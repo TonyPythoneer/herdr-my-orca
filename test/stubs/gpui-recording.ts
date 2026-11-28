@@ -42,7 +42,7 @@ export function recordedElement(name: string, ...args: unknown[]): Builder {
         }
         if (key === "id" && typeof values[0] === "string") id = values[0];
         if (key.startsWith("on_")) {
-          const handler = values[0];
+          const handler = key === "on_mouse_down" || key === "on_mouse_up" ? values[1] : values[0];
           if (typeof handler === "function")
             agentConfigRuntime()?.handlers.push([key, handler as AgentConfigHandler[1], id]);
         }
