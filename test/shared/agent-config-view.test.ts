@@ -21,6 +21,7 @@ type TestGlobal = typeof globalThis & {
   __herdrExec?: (command: string, args?: string[]) => Promise<{ code: number; stdout?: string }>;
   __herdrTheme?: () => Record<string, string>;
   __herdrSpaces?: () => unknown[];
+  __herdrShared?: (key: string) => unknown;
 };
 
 const host: TestGlobal = globalThis;
@@ -109,6 +110,7 @@ afterEach(() => {
   delete host.__herdrExec;
   delete host.__herdrTheme;
   delete host.__herdrSpaces;
+  delete host.__herdrShared;
 });
 
 it("installs core methods while preserving both Herdr view and standalone base prototypes", () => {
@@ -258,12 +260,70 @@ it("closes the flyout overlay and menu after the terminal opens, passing missing
   const order = log
     .map(([kind]) => kind)
     .filter((kind) => kind === "run" || kind === "setShared" || kind === "closeOverlay");
-  assert.deepEqual(order, ["run", "setShared", "closeOverlay", "closeOverlay"]);
+  assert.deepEqual(order, ["run", "setShared", "setShared", "closeOverlay", "closeOverlay"]);
   assert.deepEqual(
     log.filter(([kind]) => kind === "closeOverlay"),
     [
       ["closeOverlay", undefined],
       ["closeOverlay", undefined],
+    ],
+  );
+});
+
+it("keeps the flyout open on an internal mouse-down and closes both overlays on Escape", () => {
+  const harness = startWorld({ key: "claude", argv: [], checking: true });
+  harness.menu.init({}, asContext(harness.cx));
+  harness.menu.render();
+  const mouseDown = harness.runtime.handlers.find(
+    ([name, , id]) => name === "on_mouse_down" && id === "orca-agent-flyout",
+  );
+  const keyDown = harness.runtime.handlers.find(
+    ([name, , id]) => name === "on_key_down" && id === "orca-agent-flyout",
+  );
+  const outsideDown = harness.runtime.handlers.find(
+    ([name, , id]) => name === "on_mouse_down_out" && id === "orca-agent-flyout",
+  );
+  assert.ok(mouseDown);
+  assert.ok(keyDown);
+  assert.ok(outsideDown);
+
+  mouseDown[1]({}, harness.cx);
+  assert.ok(harness.runtime.log.some(([kind]) => kind === "stop"));
+  assert.equal(
+    harness.runtime.log.some(
+      ([kind, key, value]) =>
+        kind === "closeOverlay" || (kind === "setShared" && key === "orca-agent-flyout" && value === null),
+    ),
+    false,
+  );
+
+  host.__herdrShared = (key) =>
+    key === "orca-tab-dropdown.bounds"
+      ? { left: 100, top: 100, right: 400, bottom: 300 }
+      : null;
+  outsideDown[1]({ position: { x: 200, y: 200 } }, harness.cx);
+  assert.equal(harness.runtime.log.some(([kind]) => kind === "closeOverlay"), false);
+
+  outsideDown[1]({ position: { x: 500, y: 400 } }, harness.cx);
+  assert.deepEqual(
+    harness.runtime.log.filter(([kind]) => kind === "setShared" || kind === "closeOverlay"),
+    [
+      ["setShared", "orca-agent-flyout", null],
+    ["setShared", "orca-tab-dropdown.bounds", null],
+      ["closeOverlay", "ov"],
+      ["closeOverlay", "menu"],
+    ],
+  );
+
+  harness.runtime.log.length = 0;
+  keyDown[1]({ key: "escape" }, harness.cx);
+  assert.deepEqual(
+    harness.runtime.log.filter(([kind]) => kind === "setShared" || kind === "closeOverlay"),
+    [
+      ["setShared", "orca-agent-flyout", null],
+      ["setShared", "orca-tab-dropdown.bounds", null],
+      ["closeOverlay", "ov"],
+      ["closeOverlay", "menu"],
     ],
   );
 });
@@ -1189,6 +1249,7 @@ it("selects a provider from the source list and opens provider settings from Add
   assert.deepEqual(harness.runtime.log, [
     ["run", "layout.select", { stack: "main", child: "main-providers" }],
     ["setShared", "orca-agent-flyout", null],
+      ["setShared", "orca-tab-dropdown.bounds", null],
     ["closeOverlay", "ov"],
     ["closeOverlay", "menu"],
   ]);
@@ -1314,6 +1375,7 @@ it("opens full agent settings from the header and closes the flyout", () => {
     ["setShared", "agent-manager.open-agent", { key: "codex" }],
     ["run", "orca-header.agent-settings"],
     ["setShared", "orca-agent-flyout", null],
+    ["setShared", "orca-tab-dropdown.bounds", null],
     ["closeOverlay", "ov"],
     ["closeOverlay", "menu"],
   ]);

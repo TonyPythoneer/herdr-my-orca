@@ -24,6 +24,7 @@ import {
   props,
   closeOverlay,
   theme,
+  shared,
   setShared,
   exec,
   appHome,
@@ -1123,6 +1124,7 @@ class AgentConfigCore {
       cx?.notify();
     } else {
       setShared("orca-agent-flyout", null);
+      setShared("orca-tab-dropdown.bounds", null);
       closeOverlay(p.overlay as string);
       closeOverlay(p.menu as string);
     }
@@ -1578,6 +1580,7 @@ class AgentConfigCore {
     const p = this.context();
     run("layout.select", { stack: "main", child: "main-providers" });
     setShared("orca-agent-flyout", null);
+    setShared("orca-tab-dropdown.bounds", null);
     if (!this.settingsContext) {
       closeOverlay(p.overlay as string);
       closeOverlay(p.menu as string);
@@ -2039,6 +2042,7 @@ class AgentConfigCore {
     setShared("agent-manager.open-agent", { key: this.key });
     run("orca-header.agent-settings");
     setShared("orca-agent-flyout", null);
+    setShared("orca-tab-dropdown.bounds", null);
     closeOverlay(p.overlay as string);
     closeOverlay(p.menu as string);
   }
@@ -2294,7 +2298,38 @@ class AgentConfigCore {
     const sections = sectionsOf(this.spec);
     return v_flex()
       .id("orca-agent-flyout")
-
+      .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+      .on_mouse_down_out((e, cx) => {
+        const bounds = shared("orca-tab-dropdown.bounds") as {
+          left: number;
+          top: number;
+          right: number;
+          bottom: number;
+        } | null;
+        if (
+          bounds &&
+          e.position.x >= bounds.left &&
+          e.position.x <= bounds.right &&
+          e.position.y >= bounds.top &&
+          e.position.y <= bounds.bottom
+        )
+          return;
+        const p = props() as { overlay?: string; menu?: string } | null;
+        setShared("orca-agent-flyout", null);
+        setShared("orca-tab-dropdown.bounds", null);
+        if (p?.overlay) closeOverlay(p.overlay);
+        if (p?.menu) closeOverlay(p.menu);
+        cx.stop_propagation();
+      })
+      .on_key_down((e, cx) => {
+        if (e.key !== "escape") return;
+        const p = props() as { overlay?: string; menu?: string } | null;
+        setShared("orca-agent-flyout", null);
+        setShared("orca-tab-dropdown.bounds", null);
+        if (p?.overlay) closeOverlay(p.overlay);
+        if (p?.menu) closeOverlay(p.menu);
+        cx.stop_propagation();
+      })
       .w_full()
       .p(6)
       .gap(2)

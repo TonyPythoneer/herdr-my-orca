@@ -789,6 +789,20 @@ test("crossing onto a non-agent action drops the open agent flyout", async () =>
   assert.deepEqual(plain(log.at(-1)), ["setShared", "orca-agent-flyout", null]);
 });
 
+test("the parent outside capture handler preserves the flyout while it is active", async () => {
+  const log: Effects = [];
+  const w = await opened(HOSTS["local, fresh inventory, freebuff on"], log);
+  const claude = w.menu.agents?.find((a) => a.key === "claude");
+  assert.ok(claude);
+  w.menu.hoverConfig(claude, true, false);
+  const outside = handlerOf(renderedTree(w), "on_mouse_down_out");
+  assert.ok(outside);
+
+  outside({ position: { x: 700, y: 500 } }, w.cx);
+  assert.equal(log.some(([kind]) => kind === "closeOverlay"), false);
+  assert.deepEqual(w.shared.get("orca-agent-flyout"), { id: "pop1", key: "claude" });
+});
+
 test("the flyout opens through the orca-agent-flyout popup and swaps for another agent", async () => {
   const log: Effects = [];
   const w = await opened(HOSTS["local, fresh inventory, freebuff on"], log);

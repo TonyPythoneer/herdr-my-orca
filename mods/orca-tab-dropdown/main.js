@@ -52,6 +52,7 @@ const FLYOUT_GAP = 6;
 const FIT = { models: 11 };
 const FLYOUT_W = 480;
 const FLYOUT_H = 440;
+const MENU_BOUNDS_KEY = "orca-tab-dropdown.bounds";
 const WINDOW_MARGIN = 8;
 const MENU_PAD = 6;
 const AGENT_FULL = 5;
@@ -465,7 +466,7 @@ var NewMenu = class extends View {
 		if (open?.id) closeOverlay(open.id);
 		const id = openOverlay({
 			mod: "orca-agent-flyout",
-			kind: "popup",
+			kind: "window",
 			width: FLYOUT_W,
 			at: this.flyoutAt(agent),
 			props: {
@@ -494,6 +495,21 @@ var NewMenu = class extends View {
 		this.closeFlyout();
 		const overlay = props()?.overlay;
 		if (overlay) closeOverlay(overlay);
+		setShared(MENU_BOUNDS_KEY, null);
+	}
+	trackBounds(e) {
+		if (!e.local_position || !e.bounds) return;
+		const left = e.position.x - e.local_position.x;
+		const top = e.position.y - e.local_position.y;
+		const bounds = {
+			left,
+			top,
+			right: left + e.bounds.width,
+			bottom: top + e.bounds.height
+		};
+		const previous = shared(MENU_BOUNDS_KEY);
+		if (previous?.left === bounds.left && previous.top === bounds.top && previous.right === bounds.right && previous.bottom === bounds.bottom) return;
+		setShared(MENU_BOUNDS_KEY, bounds);
 	}
 	trackMenu(e) {
 		if (!e.local_position || !e.bounds) return;
@@ -634,7 +650,9 @@ var NewMenu = class extends View {
 		return this.picking ? this.renderPicker(t) : this.renderPalette(t);
 	}
 	renderPalette(t) {
-		return v_flex().id("orca-tab-dropdown").track_focus(this.handle).w(menuWidth(this.agentRows().length)).p(MENU_PAD).gap(6).bg(t.popover).rounded(8).border_1().border_color(t.border).shadow_md().on_mouse_down_out(() => this.closeMenu()).text_size(12).on_key_down((e, cx) => this.onKey(e, cx, null)).on_scroll_wheel((e, cx) => {
+		return v_flex().id("orca-tab-dropdown").track_focus(this.handle).w(menuWidth(this.agentRows().length)).p(MENU_PAD).gap(6).bg(t.popover).rounded(8).border_1().border_color(t.border).shadow_md().on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_mouse_move((e) => this.trackBounds(e)).on_mouse_down_out(() => {
+			if (!shared("orca-agent-flyout")) this.closeMenu();
+		}).text_size(12).on_key_down((e, cx) => this.onKey(e, cx, null)).on_scroll_wheel((e, cx) => {
 			if (!e.delta.y) return;
 			this.move(e.delta.y > 0 ? 1 : -1);
 			cx.notify();
@@ -643,7 +661,9 @@ var NewMenu = class extends View {
 	renderPicker(t) {
 		const picking = this.picking;
 		const page = this.wheel(FIT.models);
-		return v_flex().id("orca-tab-dropdown").track_focus(this.handle).w_full().min_h(0).p(4).bg(t.popover).rounded(8).border_1().border_color(t.border).shadow_md().on_mouse_down_out(() => this.closeMenu()).text_size(12).on_key_down((e, cx) => this.onKey(e, cx, picking)).on_scroll_wheel((e, cx) => {
+		return v_flex().id("orca-tab-dropdown").track_focus(this.handle).w_full().min_h(0).p(4).bg(t.popover).rounded(8).border_1().border_color(t.border).shadow_md().on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_mouse_move((e) => this.trackBounds(e)).on_mouse_down_out(() => {
+			if (!shared("orca-agent-flyout")) this.closeMenu();
+		}).text_size(12).on_key_down((e, cx) => this.onKey(e, cx, picking)).on_scroll_wheel((e, cx) => {
 			if (!e.delta.y) return;
 			this.move(e.delta.y > 0 ? 1 : -1);
 			cx.notify();

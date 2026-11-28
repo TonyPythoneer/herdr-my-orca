@@ -5,7 +5,7 @@ import { themeColor } from "./theme-color.js";
 import { SPECS, buildArgv, defaultValues, parseModels, presetOf, readGroup, readValues, sectionsOf } from "./agent-flyout.js";
 import { div, image, svg } from "gpui-kit";
 import { HoverCard, Input, InputState, Scrollbar, Textarea, TextareaState, h_flex, v_flex } from "gpui-base";
-import { appHome, checking, closeOverlay, exec, home, props, readTextFile, run, setShared, settings, spaces, theme, writeTextFile } from "herdr";
+import { appHome, checking, closeOverlay, exec, home, props, readTextFile, run, setShared, settings, shared, spaces, theme, writeTextFile } from "herdr";
 
                                   
 const errorMessage = (error) => String(error?.message ?? error);
@@ -769,6 +769,7 @@ var AgentConfigCore = class {
 			cx?.notify();
 		} else {
 			setShared("orca-agent-flyout", null);
+			setShared("orca-tab-dropdown.bounds", null);
 			closeOverlay(p.overlay);
 			closeOverlay(p.menu);
 		}
@@ -906,6 +907,7 @@ var AgentConfigCore = class {
 			child: "main-providers"
 		});
 		setShared("orca-agent-flyout", null);
+		setShared("orca-tab-dropdown.bounds", null);
 		if (!this.settingsContext) {
 			closeOverlay(p.overlay);
 			closeOverlay(p.menu);
@@ -1086,6 +1088,7 @@ var AgentConfigCore = class {
 		setShared("agent-manager.open-agent", { key: this.key });
 		run("orca-header.agent-settings");
 		setShared("orca-agent-flyout", null);
+		setShared("orca-tab-dropdown.bounds", null);
 		closeOverlay(p.overlay);
 		closeOverlay(p.menu);
 	}
@@ -1174,7 +1177,24 @@ var AgentConfigCore = class {
 	render() {
 		const t = themeTokens();
 		const sections = sectionsOf(this.spec);
-		return v_flex().id("orca-agent-flyout").w_full().p(6).gap(2).bg(t.popover).text_size(12).when(this.models || this.showSettingsShortcut(), (el) => el.child(this.header(t))).when(!this.models && !this.error, (el) => el.child(div().px(14).py(6).text_color(t.muted).child("Loading models…"))).when(Boolean(this.error), (el) => el.child(div().px(14).py(6).text_color(t.blocked).child(this.error))).when(this.models, (el) => el.children(sections.flatMap((section, at) => [
+		return v_flex().id("orca-agent-flyout").on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_mouse_down_out((e, cx) => {
+			const bounds = shared("orca-tab-dropdown.bounds");
+			if (bounds && e.position.x >= bounds.left && e.position.x <= bounds.right && e.position.y >= bounds.top && e.position.y <= bounds.bottom) return;
+			const p = props();
+			setShared("orca-agent-flyout", null);
+			setShared("orca-tab-dropdown.bounds", null);
+			if (p?.overlay) closeOverlay(p.overlay);
+			if (p?.menu) closeOverlay(p.menu);
+			cx.stop_propagation();
+		}).on_key_down((e, cx) => {
+			if (e.key !== "escape") return;
+			const p = props();
+			setShared("orca-agent-flyout", null);
+			setShared("orca-tab-dropdown.bounds", null);
+			if (p?.overlay) closeOverlay(p.overlay);
+			if (p?.menu) closeOverlay(p.menu);
+			cx.stop_propagation();
+		}).w_full().p(6).gap(2).bg(t.popover).text_size(12).when(this.models || this.showSettingsShortcut(), (el) => el.child(this.header(t))).when(!this.models && !this.error, (el) => el.child(div().px(14).py(6).text_color(t.muted).child("Loading models…"))).when(Boolean(this.error), (el) => el.child(div().px(14).py(6).text_color(t.blocked).child(this.error))).when(this.models, (el) => el.children(sections.flatMap((section, at) => [
 			...at > 0 ? [this.divider(t)] : [],
 			this.sectionHead(section.title, t, at === 0),
 			...section.title === "HARNESS CLI ADVANCED ARGUMENTS" && this.collapsedAdvanced ? [] : [this.sectionBody(section, t)]

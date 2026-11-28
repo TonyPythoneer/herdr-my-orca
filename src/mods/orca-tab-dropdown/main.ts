@@ -147,6 +147,7 @@ const FLYOUT_GAP = 6;
 const FIT = { models: 11 };
 const FLYOUT_W = 480;
 const FLYOUT_H = 440;
+const MENU_BOUNDS_KEY = "orca-tab-dropdown.bounds";
 const WINDOW_MARGIN = 8;
 const MENU_PAD = 6;
 const AGENT_FULL = 5;
@@ -654,7 +655,7 @@ export default class NewMenu extends View {
     if (open?.id) closeOverlay(open.id);
     const id = openOverlay({
       mod: "orca-agent-flyout",
-      kind: "popup",
+      kind: "window",
       width: FLYOUT_W,
       at: this.flyoutAt(agent),
       props: {
@@ -682,6 +683,28 @@ export default class NewMenu extends View {
     this.closeFlyout();
     const overlay = (props() as { overlay?: string } | null)?.overlay;
     if (overlay) closeOverlay(overlay);
+    setShared(MENU_BOUNDS_KEY, null);
+  }
+
+  trackBounds(e: MouseMoveEvent): void {
+    if (!e.local_position || !e.bounds) return;
+    const left = e.position.x - e.local_position.x;
+    const top = e.position.y - e.local_position.y;
+    const bounds = {
+      left,
+      top,
+      right: left + e.bounds.width,
+      bottom: top + e.bounds.height,
+    };
+    const previous = shared(MENU_BOUNDS_KEY) as typeof bounds | null;
+    if (
+      previous?.left === bounds.left &&
+      previous.top === bounds.top &&
+      previous.right === bounds.right &&
+      previous.bottom === bounds.bottom
+    )
+      return;
+    setShared(MENU_BOUNDS_KEY, bounds);
   }
 
   trackMenu(e: MouseMoveEvent): void {
@@ -1004,7 +1027,11 @@ export default class NewMenu extends View {
       .border_1()
       .border_color(t.border)
       .shadow_md()
-      .on_mouse_down_out(() => this.closeMenu())
+      .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+      .on_mouse_move((e) => this.trackBounds(e))
+      .on_mouse_down_out(() => {
+        if (!shared("orca-agent-flyout")) this.closeMenu();
+      })
       .text_size(12)
       .on_key_down((e, cx) => this.onKey(e, cx, null))
       .on_scroll_wheel((e, cx) => {
@@ -1031,7 +1058,11 @@ export default class NewMenu extends View {
       .border_1()
       .border_color(t.border)
       .shadow_md()
-      .on_mouse_down_out(() => this.closeMenu())
+      .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+      .on_mouse_move((e) => this.trackBounds(e))
+      .on_mouse_down_out(() => {
+        if (!shared("orca-agent-flyout")) this.closeMenu();
+      })
       .text_size(12)
       .on_key_down((e, cx) => this.onKey(e, cx, picking))
       .on_scroll_wheel((e, cx) => {
