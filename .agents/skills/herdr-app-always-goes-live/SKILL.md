@@ -1,6 +1,6 @@
 ---
 name: herdr-app-always-goes-live
-description: Required before you create, edit, rename or delete any Herdr App UI file (mods/, layouts/, themes/, keys.json, programs.json, settings.json) in a herdr-my-orca checkout or worktree, or in ~/.config/herdr-app/. The repo is the owner: its new result is always applied to live, even when live differs. Use the aggressive form only when the user asks for it.
+description: "Required before you create, edit, rename or delete any Herdr App UI file (mods/, layouts/, themes/, keys.json, programs.json, settings.json) in a herdr-my-orca checkout or worktree, or in ~/.config/herdr-app/. The repo is the owner: its new result is always applied to live, even when live differs. Use the aggressive form only when the user asks for it."
 ---
 
 # Herdr App always goes live
