@@ -5,6 +5,7 @@ jsconfig.json
 .agents/settings.local.json
 .agents/worktrees/
 .worktrees/
+.DS_Store
 artifacts
 
 # Unified Vite+ toolchain and isolated build candidates
