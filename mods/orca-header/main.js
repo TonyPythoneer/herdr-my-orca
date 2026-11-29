@@ -5,6 +5,7 @@ import { selectTabPanes } from "./tab-panes.js";
 import { edgeZone } from "./drop-zone.js";
 import { planPanelRestore, storedPanels } from "./panel-restore.js";
 import { paneForLabel, tabLabel, unofficialAppOf } from "./tab-label.js";
+import { insertionSide, reorderedTabPosition } from "./tab-reorder.js";
 import { SmoothSidebarMotion } from "./smooth-sidebar-motion.js";
 import { PanelVisibility } from "./panel-visibility.js";
 import { isCollapsed, settingsHoldPx, settingsPillLeft, settingsReturnPage, settingsSidebarPlan } from "./agent-settings-route.js";
@@ -19,7 +20,7 @@ import { clampTabListScroll, revealTabListSlot, tabListActiveSlot, tabListArrowS
 import { headerTheme } from "./theme.js";
 import { DROP_KEY, currentDrop, dragRecord, dropHalf, dropTrace, globalWindow, handOffToDropOverlay, moveTabToSplit, panelRect, setDragRecord, unsplitPaneToTab } from "./tab-drop.js";
 import { TAB_LIST_SLIDE_MS } from "./tab-item.js";
-import { TAB_BAR__DRAG_POLL_MS, TAB_BAR__HEIGHT_PX, TAB_BAR__OVERLAY_PROBE_MS, TAB_BAR__PANEL_MIN_OPEN_PX, TAB_BAR__PANEL_RESTORE_TIMEOUT_MS, TAB_BAR__RIGHT_PANEL_DEFAULT_OPEN_PX, TAB_BAR__SETTINGS_BUTTON_HEIGHT_PX, TAB_BAR__SETTINGS_BUTTON_INSET_PX, TAB_BAR__SIDEBAR_DEFAULT_OPEN_PX, TAB_BAR__SLIDE_GRACE_MS, TAB_BAR__TAB_DRAG_DISTANCE_PX } from "./tab-bar.js";
+import { TAB_BAR__DRAG_POLL_MS, TAB_BAR__HEIGHT_PX, TAB_BAR__OVERLAY_PROBE_MS, TAB_BAR__PANEL_MIN_OPEN_PX, TAB_BAR__PANEL_RESTORE_TIMEOUT_MS, TAB_BAR__RIGHT_PANEL_DEFAULT_OPEN_PX, TAB_BAR__SETTINGS_BUTTON_HEIGHT_PX, TAB_BAR__SETTINGS_BUTTON_INSET_PX, TAB_BAR__SIDEBAR_DEFAULT_OPEN_PX, TAB_BAR__SLIDE_GRACE_MS, TAB_BAR__TAB_DEFAULT_WIDTH_PX, TAB_BAR__TAB_DRAG_DISTANCE_PX } from "./tab-bar.js";
 import { settingsFrom, settingsSettled } from "./sidebar-plan.js";
 import { View, div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
@@ -39,10 +40,6 @@ function lightsOverlap(w, lights) {
 function trafficLightPadding(root, w) {
 	const lights = root?.traffic_lights;
 	return lightsOverlap(w, lights) && lights ? Math.max(0, (lights[0] + 64) / zoomOf()) : 0;
-}
-function insertionSide(event) {
-	const width = event.bounds?.width ?? 144;
-	return (event.local_position?.x ?? width / 2) < width / 2 ? "left" : "right";
 }
 function newSplitOverlay(half, t) {
 	return div().absolute().left(half.left).top(half.top).w(half.width).h(half.height).bg("#3b82f633").border_2().border_color("#3b82f680").rounded(4).child(div().absolute().bottom(8).left(8).px(6).py(2).rounded(2).text_size(11).font_medium().text_color(t.solid_foreground).bg("#5b8def33").child("New split"));
@@ -467,7 +464,7 @@ var Tabs = class extends View {
 		});
 		if (this.triggerSplit(e.bounds ?? this.stripBounds, e.position, cx)) return;
 		if (this.pressed === null) return;
-		const side = insertionSide(e);
+		const side = insertionSide(e, 144);
 		if (this.overTab === tab.id && this.overSide === side) return;
 		this.overTab = tab.id;
 		this.overSide = side;
@@ -480,18 +477,14 @@ var Tabs = class extends View {
 		this.overTab = null;
 		this.overSide = null;
 		if (from === null) return;
-		if (from !== i) {
-			const oldIndex = from;
-			const rawInsertIndex = i + (overSide === "right" ? 1 : 0);
-			const nextIndex = oldIndex < rawInsertIndex ? rawInsertIndex - 1 : rawInsertIndex;
-			if (oldIndex !== nextIndex) {
-				run("tab.move", {
-					id: shown[from].id,
-					index: nextIndex + 1
-				});
-				cx.notify();
-				return;
-			}
+		const position = reorderedTabPosition(from, i, overSide);
+		if (position !== null) {
+			run("tab.move", {
+				id: shown[from].id,
+				index: position
+			});
+			cx.notify();
+			return;
 		}
 		run("tab.select", { id: tab.id });
 		run("layout.select", {

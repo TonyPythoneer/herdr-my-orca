@@ -529,6 +529,11 @@
       "id": "orca-header-close-request",
       "source": "src/services/tabs/close-request.ts",
       "output": "mods/orca-header/close-request.js"
+    },
+    {
+      "id": "orca-header-tab-reorder",
+      "source": "src/composables/tab-drag/tab-reorder.ts",
+      "output": "mods/orca-header/tab-reorder.js"
     }
   ]
 }

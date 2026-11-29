@@ -53,6 +53,7 @@ import {
   unofficialAppOf,
   type TabLabelSource,
 } from "../../services/tabs/tab-label.js";
+import { insertionSide, reorderedTabPosition } from "../../composables/tab-drag/tab-reorder.js";
 import { SmoothSidebarMotion } from "../../composables/sidebar-visibility/smooth-sidebar-motion.js";
 import {
   PanelVisibility,
@@ -121,6 +122,7 @@ import { TAB_LIST_SLIDE_MS } from "./tab-item.js";
 import {
   TAB_BAR__HEIGHT_PX,
   TAB_BAR__PANEL_MIN_OPEN_PX,
+  TAB_BAR__TAB_DEFAULT_WIDTH_PX,
   TAB_BAR__SIDEBAR_DEFAULT_OPEN_PX,
   TAB_BAR__RIGHT_PANEL_DEFAULT_OPEN_PX,
   TAB_BAR__SETTINGS_BUTTON_INSET_PX,
@@ -167,12 +169,6 @@ function lightsOverlap(w: WindowState, lights: number[] | undefined): boolean {
 function trafficLightPadding(root: LayoutNode | null | undefined, w: WindowState): number {
   const lights = root?.traffic_lights;
   return lightsOverlap(w, lights) && lights ? Math.max(0, (lights[0] + 64) / zoomOf()) : 0;
-}
-
-function insertionSide(event: MouseMoveEvent): "left" | "right" {
-  const width = event.bounds?.width ?? 144;
-  const localX = event.local_position?.x ?? width / 2;
-  return localX < width / 2 ? "left" : "right";
 }
 
 function newSplitOverlay(
@@ -705,7 +701,7 @@ export default class Tabs extends View {
     }
     if (this.triggerSplit(e.bounds ?? this.stripBounds, e.position, cx)) return;
     if (this.pressed === null) return;
-    const side = insertionSide(e);
+    const side = insertionSide(e, TAB_BAR__TAB_DEFAULT_WIDTH_PX);
     if (this.overTab === tab.id && this.overSide === side) return;
     this.overTab = tab.id;
     this.overSide = side;
@@ -719,15 +715,11 @@ export default class Tabs extends View {
     this.overTab = null;
     this.overSide = null;
     if (from === null) return;
-    if (from !== i) {
-      const oldIndex = from;
-      const rawInsertIndex = i + (overSide === "right" ? 1 : 0);
-      const nextIndex = oldIndex < rawInsertIndex ? rawInsertIndex - 1 : rawInsertIndex;
-      if (oldIndex !== nextIndex) {
-        run("tab.move", { id: shown[from].id, index: nextIndex + 1 });
-        cx.notify();
-        return;
-      }
+    const position = reorderedTabPosition(from, i, overSide);
+    if (position !== null) {
+      run("tab.move", { id: shown[from].id, index: position });
+      cx.notify();
+      return;
     }
     run("tab.select", { id: tab.id });
     run("layout.select", {
