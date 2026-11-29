@@ -106,7 +106,7 @@ Evidence:
 - Gate run: test:ts 166 files / 1421 tests passed; check:ts exit 0.
 - Not started in Task 2: model retrieval and cache operations, agent availability detection, launch argument construction, selection state composables, static dimensions and cache policy centralization, asset definitions. (`src/services/new-tab-menu/model-cache.ts`, `src/config/ui-settings/new-tab-menu.ts`, `src/config/system-settings/new-tab-menu.ts`). Remaining work is not started in this pass.
 
-- New tab menu (brief Task 5 slice): catalog and launch-argument helpers in services/new-tab-menu/catalog.ts and launch-args.ts with tests; geometry in config/ui-settings/new-tab-menu.ts. The tab-dropdown item identifiers are not migrated yet. Commit e8708e2.
+- New tab menu (brief Task 5 slice): catalog and launch-argument helpers in services/new-tab-menu/catalog.ts and launch-args.ts with tests; geometry in config/ui-settings/new-tab-menu.ts. The tab-dropdown identifiers were migrated afterwards (see Task 17). Commit e8708e2.
 
 ## Task 3: Complete Workspace Settings Responsibility Separation
 
@@ -614,7 +614,7 @@ Evidence: `src/components/new-tab-menu/native-new-tab-menu.ts` is mapped by a bu
 
 ## Task 17: Complete Static UI ID Migration
 
-Status: TODO
+Status: IN PROGRESS
 
 - [ ] Ensure every project-owned static UI ID is an individually exported complete string literal.
 - [ ] Place every definition under `src/config/definitions/ui-ids/`.
@@ -631,6 +631,8 @@ Required format: `COMPONENT__PROPERTY_ID` and `COMPONENT__PROPERTY_ID_PREFIX`; v
 Expected result: Every static UI identity has exactly one discoverable canonical owner.
 
 Evidence: `src/config/definitions/ui-ids/` exists with 29 surface files; `check:ui-ids` passes at baseline.
+
+- New Tab Menu identifiers (brief Task 17 slice): tab-dropdown--popup, --model-picker, --tip- and --item- are now new-tab-menu--popup, --model-picker, --tip-, --new-terminal-tab, --open-agent-settings, --back-to-agent-list, --new-agent-tab-<agent key>, --select-model-<agent>-<model> in config/definitions/ui-ids/new-tab-menu-ids.ts. The old-to-new table is in docs/ui-id-classification.md and the reverse mapping is tested. Golden hashes changed only through these renames: with the new ids mapped back to the old ones, the previous golden hashes are reproduced exactly (checked by temporarily mapping inside the hash, then restored). Mod id orca-tab-dropdown and the shared key orca-tab-dropdown.bounds are unchanged. Commit e1924da.
 
 ## Task 18: Complete Dynamic UI ID Migration
 
