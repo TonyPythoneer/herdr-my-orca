@@ -90,7 +90,7 @@ function chip(t, reading) {
 	if (tightest) return h_flex().gap(5).items_center().child(mark(t, reading.provider, 11)).child(div().text_color(t.foreground).child(`${tightest.usedPercent}% ${formatBucketChipLabel(tightest)}`));
 	return h_flex().gap(3).items_center().text_color(t.muted).child(mark(t, reading.provider, 11)).child(svg("mods/orca-assets/triangle-alert.svg").size(9).flex_none().text_color(t.muted)).child(div().text_size(11).child(reading.label));
 }
-var OrcaStatus = class extends View {
+var BottomStatusBar = class extends View {
 	readings = null;
 	gatewayUsage = [];
 	isRefreshing = false;
@@ -167,4 +167,4 @@ var OrcaStatus = class extends View {
 	}
 };
 
-export { OrcaStatus as default };
+export { BottomStatusBar as default };

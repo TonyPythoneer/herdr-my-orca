@@ -276,7 +276,7 @@ function chip(t: StatusTheme, reading: UsageReading): NativeElement {
     .child(div().text_size(11).child(reading.label));
 }
 
-export default class OrcaStatus extends View {
+export default class BottomStatusBar extends View {
   readings: UsageReading[] | null = null;
   gatewayUsage: UsageReading[] = [];
   isRefreshing = false;
