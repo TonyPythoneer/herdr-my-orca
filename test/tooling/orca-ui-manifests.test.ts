@@ -95,6 +95,16 @@ it("the real repo loads and every managed destination is under its mod", () => {
   assert.equal(feature.length, 1);
   for (const dest of feature) assert.match(dest, /^mods\/orca-right-sidebar-header\/[^/]+$/);
   assert.equal([...table.values()].filter((r) => r.kind === "shared").length, 230);
+  assert.deepEqual(table.get("mods/orca-agent-flyout/main.js"), {
+    kind: "entry",
+    id: "orca-agent-flyout-main",
+    source: "src/components/agent-launch/native-agent-flyout.ts",
+    mode: 0o644,
+    consumers: ["orca-agent-flyout"],
+    tests: [],
+    layoutSlots: {},
+    packId: "orca-agent-flyout-main",
+  });
   assert.deepEqual(table.get("mods/orca-agent-flyout/pi-provider.js"), {
     kind: "entry",
     id: "orca-agent-flyout-pi-provider",

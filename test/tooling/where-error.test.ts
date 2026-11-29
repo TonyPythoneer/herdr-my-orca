@@ -184,15 +184,15 @@ it("the last mods/ in a path is the frame, so a prefix containing mods/ still re
 
 it("an in-place mod with an app.mjs entry gets its tests, layouts and next in the hint", async () => {
   const { features, inPlace } = await import("../../orca-ui/app.mjs");
-  const [hit] = locate("at r (/p/mods/orca-agent-flyout/main.js:40:37)", table, {
+  const [hit] = locate("at r (/p/mods/orca-status-bar/main.js:40:37)", table, {
     features,
     inPlace,
   });
   assert.equal(hit.kind, "in-place");
-  assert.equal(hit.edit, "mods/orca-agent-flyout/main.js:40:37");
+  assert.equal(hit.edit, "mods/orca-status-bar/main.js:40:37");
   assert.match(
     hit.note,
-    /^edit this file in place; mod "orca-agent-flyout" is in app\.mjs; tests -; layouts -;/,
+    /^edit this file in place; mod "orca-status-bar" is in app\.mjs; tests -; layouts orca#status-indicators; next mods\/orca-float-workspace\/main\.js$/,
   );
   assert.match(hit.note, /next mods\/orca-files\/main\.js$/);
 });

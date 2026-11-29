@@ -1,6 +1,11 @@
 {
   "entries": [
     {
+      "id": "orca-agent-flyout-main",
+      "source": "src/components/agent-launch/native-agent-flyout.ts",
+      "output": "mods/orca-agent-flyout/main.js"
+    },
+    {
       "id": "orca-agent-flyout-pi-provider",
       "source": "src/services/model-providers/pi-provider.ts",
       "output": "mods/orca-agent-flyout/pi-provider.js"
