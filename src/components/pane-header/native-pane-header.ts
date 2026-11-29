@@ -1,8 +1,13 @@
 import {
   PANE_HEADER__CLOSE_PANE_ID_PREFIX,
   PANE_HEADER__CLOSE_PANE_TITLE_ID_PREFIX,
+  PANE_HEADER__CLOSE_TAB_FROM_PANE_ID_PREFIX,
+  PANE_HEADER__OPEN_PANE_COMMANDS_ID_PREFIX,
   PANE_HEADER__ROOT_ID_PREFIX,
   PANE_HEADER__SHOW_PANE_AGENT_GROUP_ID_PREFIX,
+  PANE_HEADER__SPLIT_PANE_DOWN_ID_PREFIX,
+  PANE_HEADER__SPLIT_PANE_RIGHT_FROM_TITLE_ID_PREFIX,
+  PANE_HEADER__SPLIT_PANE_RIGHT_ID_PREFIX,
 } from "../../config/definitions/ui-ids/pane-header-ids.js";
 import {
   PANE_AGENT_GROUP__MEMBER_ITEM_ID_PREFIX,
@@ -697,6 +702,7 @@ export default class Pane extends View {
       )
       .child(
         div()
+          .id(`${PANE_HEADER__SPLIT_PANE_RIGHT_FROM_TITLE_ID_PREFIX}${p.pane}`)
           .size(PANE_HEADER__SPLIT_BUTTON_SIZE_PX)
           .flex()
           .items_center()
@@ -705,6 +711,8 @@ export default class Pane extends View {
           .text_color(PALETTE.faint)
           .hover((s) => s.text_color(PALETTE.soft).bg(PALETTE.ghost))
           .tooltip(SPLIT_RIGHT_LABEL)
+          .role(BUTTON_ROLE)
+          .accessibility_label(SPLIT_RIGHT_LABEL)
           .on_click((_e, clickCx) => {
             clickCx.stop_propagation();
             run(RUN.splitPane, { direction: DIRECTION.right, pane: p.pane });
@@ -764,6 +772,7 @@ export default class Pane extends View {
 
   commandButton(p: PaneInfo, isFocused: boolean): NativeElement {
     return h_flex()
+      .id(`${PANE_HEADER__OPEN_PANE_COMMANDS_ID_PREFIX}${p.pane}`)
       .h(PANE_HEADER__COMMAND_BUTTON_HEIGHT_PX)
       .px(PANE_HEADER__COMMAND_BUTTON_HORIZONTAL_PADDING_PX)
       .gap(PANE_HEADER__COMMAND_BUTTON_GAP_PX)
@@ -774,6 +783,8 @@ export default class Pane extends View {
       .text_color(isFocused ? PALETTE.white : PALETTE.muted)
       .hover((s) => s.bg(PALETTE.ghost).text_color(PALETTE.white))
       .tooltip("Open pane commands")
+      .role(BUTTON_ROLE)
+      .accessibility_label("Open pane commands")
       .on_click((_e, clickCx) => {
         clickCx.stop_propagation();
         this.openPaneMenu(p.pane, p.terminal);
@@ -815,7 +826,7 @@ export default class Pane extends View {
 
       .child(
         this.button(
-          `pane-header--split-pane-right-${pane}`,
+          `${PANE_HEADER__SPLIT_PANE_RIGHT_ID_PREFIX}${pane}`,
           SPLIT_RIGHT_LABEL,
           "square-split-vertical",
           RUN.splitPane,
@@ -827,7 +838,7 @@ export default class Pane extends View {
       )
       .child(
         this.button(
-          `pane-header--split-pane-down-${pane}`,
+          `${PANE_HEADER__SPLIT_PANE_DOWN_ID_PREFIX}${pane}`,
           "Split terminal down",
           "split-down",
           RUN.splitPane,
@@ -840,7 +851,7 @@ export default class Pane extends View {
 
       .child(
         this.closeButton(p, paneCount, {
-          id: `${PANE_HEADER__CLOSE_PANE_ID_PREFIX}${pane}`,
+          id: `${paneCount > 1 ? PANE_HEADER__CLOSE_PANE_ID_PREFIX : PANE_HEADER__CLOSE_TAB_FROM_PANE_ID_PREFIX}${pane}`,
           size: PANE_HEADER__CLOSE_BUTTON_SIZE_PX,
           radius: PANE_HEADER__CLOSE_BUTTON_RADIUS_PX,
           glyph: PANE_HEADER__CLOSE_BUTTON_GLYPH_SIZE_PX,

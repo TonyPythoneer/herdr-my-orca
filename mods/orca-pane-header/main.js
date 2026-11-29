@@ -1,4 +1,4 @@
-import { PANE_HEADER__CLOSE_PANE_ID_PREFIX, PANE_HEADER__CLOSE_PANE_TITLE_ID_PREFIX, PANE_HEADER__ROOT_ID_PREFIX, PANE_HEADER__SHOW_PANE_AGENT_GROUP_ID_PREFIX } from "./pane-header-ids.js";
+import { PANE_HEADER__CLOSE_PANE_ID_PREFIX, PANE_HEADER__CLOSE_PANE_TITLE_ID_PREFIX, PANE_HEADER__CLOSE_TAB_FROM_PANE_ID_PREFIX, PANE_HEADER__OPEN_PANE_COMMANDS_ID_PREFIX, PANE_HEADER__ROOT_ID_PREFIX, PANE_HEADER__SHOW_PANE_AGENT_GROUP_ID_PREFIX, PANE_HEADER__SPLIT_PANE_DOWN_ID_PREFIX, PANE_HEADER__SPLIT_PANE_RIGHT_FROM_TITLE_ID_PREFIX, PANE_HEADER__SPLIT_PANE_RIGHT_ID_PREFIX } from "./pane-header-ids.js";
 import { PANE_AGENT_GROUP__MEMBER_ITEM_ID_PREFIX, PANE_AGENT_GROUP__POPUP_ID } from "./pane-agent-group-ids.js";
 import { IconButton } from "./icon-button.js";
 import { crewGroups, crewMembers, crewOf, crewSignature } from "./crew.js";
@@ -341,7 +341,7 @@ var Pane = class extends View {
 		});
 	}
 	titleCluster(p, tabTitle, isFocused, paneCount) {
-		return h_flex().items_center().gap(4).child(h_flex().h(26).px(8).gap(6).items_center().rounded(4).bg(isFocused ? PALETTE.titleFocused : PALETTE.title).border_1().border_color(isFocused ? PALETTE.focusedBorder : PALETTE.titleBorder).cursor_pointer().child(div().text_size(11).text_color(PALETTE.caret).child(">")).child(div().max_w(180).truncate().text_size(12).font_medium().text_color(isFocused ? PALETTE.white : PALETTE.muted).child(tabTitle || "terminal")).child(this.titleCloseButton(p, paneCount))).child(div().size(24).flex().items_center().justify_center().rounded(4).text_color(PALETTE.faint).hover((s) => s.text_color(PALETTE.soft).bg(PALETTE.ghost)).tooltip(SPLIT_RIGHT_LABEL).on_click((_e, clickCx) => {
+		return h_flex().items_center().gap(4).child(h_flex().h(26).px(8).gap(6).items_center().rounded(4).bg(isFocused ? PALETTE.titleFocused : PALETTE.title).border_1().border_color(isFocused ? PALETTE.focusedBorder : PALETTE.titleBorder).cursor_pointer().child(div().text_size(11).text_color(PALETTE.caret).child(">")).child(div().max_w(180).truncate().text_size(12).font_medium().text_color(isFocused ? PALETTE.white : PALETTE.muted).child(tabTitle || "terminal")).child(this.titleCloseButton(p, paneCount))).child(div().id(`${PANE_HEADER__SPLIT_PANE_RIGHT_FROM_TITLE_ID_PREFIX}${p.pane}`).size(24).flex().items_center().justify_center().rounded(4).text_color(PALETTE.faint).hover((s) => s.text_color(PALETTE.soft).bg(PALETTE.ghost)).tooltip(SPLIT_RIGHT_LABEL).role(BUTTON_ROLE).accessibility_label(SPLIT_RIGHT_LABEL).on_click((_e, clickCx) => {
 			clickCx.stop_propagation();
 			run(RUN.splitPane, {
 				direction: DIRECTION.right,
@@ -370,21 +370,21 @@ var Pane = class extends View {
 		}).when(this.hovered && paneCount > 1, (el) => el.child(this.gripDots()));
 	}
 	commandButton(p, isFocused) {
-		return h_flex().h(22).px(6).gap(4).items_center().rounded(4).border_1().border_color(PALETTE.ghost).text_color(isFocused ? PALETTE.white : PALETTE.muted).hover((s) => s.bg(PALETTE.ghost).text_color(PALETTE.white)).tooltip("Open pane commands").on_click((_e, clickCx) => {
+		return h_flex().id(`${PANE_HEADER__OPEN_PANE_COMMANDS_ID_PREFIX}${p.pane}`).h(22).px(6).gap(4).items_center().rounded(4).border_1().border_color(PALETTE.ghost).text_color(isFocused ? PALETTE.white : PALETTE.muted).hover((s) => s.bg(PALETTE.ghost).text_color(PALETTE.white)).tooltip("Open pane commands").role(BUTTON_ROLE).accessibility_label("Open pane commands").on_click((_e, clickCx) => {
 			clickCx.stop_propagation();
 			this.openPaneMenu(p.pane, p.terminal);
 		}).child(div().text_size(9).text_color(PALETTE.muted).child("▷")).child(div().text_size(11).font_medium().child("Command"));
 	}
 	actionCluster(p, isFocused, paneCount) {
 		const pane = p.pane;
-		return h_flex().items_center().gap(2).when(!isFocused, (el) => el.opacity(PANE_HEADER__ACTION_INACTIVE_OPACITY).hover((s) => s.opacity(1))).when(crewMembers(this.crew).length > 0, (el) => el.child(this.crewChip(pane, themeColors()))).child(this.commandButton(p, isFocused)).child(this.button(`pane-header--open-pane-actions-button-${pane}`, "Pane actions", "ellipsis", () => this.openPaneMenu(pane, p.terminal))).child(this.button(`pane-header--split-pane-right-${pane}`, SPLIT_RIGHT_LABEL, "square-split-vertical", RUN.splitPane, {
+		return h_flex().items_center().gap(2).when(!isFocused, (el) => el.opacity(PANE_HEADER__ACTION_INACTIVE_OPACITY).hover((s) => s.opacity(1))).when(crewMembers(this.crew).length > 0, (el) => el.child(this.crewChip(pane, themeColors()))).child(this.commandButton(p, isFocused)).child(this.button(`pane-header--open-pane-actions-button-${pane}`, "Pane actions", "ellipsis", () => this.openPaneMenu(pane, p.terminal))).child(this.button(`${PANE_HEADER__SPLIT_PANE_RIGHT_ID_PREFIX}${pane}`, SPLIT_RIGHT_LABEL, "square-split-vertical", RUN.splitPane, {
 			direction: DIRECTION.right,
 			pane
-		})).child(this.button(`pane-header--split-pane-down-${pane}`, "Split terminal down", "split-down", RUN.splitPane, {
+		})).child(this.button(`${PANE_HEADER__SPLIT_PANE_DOWN_ID_PREFIX}${pane}`, "Split terminal down", "split-down", RUN.splitPane, {
 			direction: DIRECTION.down,
 			pane
 		})).child(this.closeButton(p, paneCount, {
-			id: `${PANE_HEADER__CLOSE_PANE_ID_PREFIX}${pane}`,
+			id: `${paneCount > 1 ? PANE_HEADER__CLOSE_PANE_ID_PREFIX : PANE_HEADER__CLOSE_TAB_FROM_PANE_ID_PREFIX}${pane}`,
 			size: 24,
 			radius: 6,
 			glyph: 12

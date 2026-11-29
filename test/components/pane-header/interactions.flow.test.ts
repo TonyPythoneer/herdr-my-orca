@@ -144,6 +144,11 @@ it("header buttons focus, open the pane menu, split and close the correct target
       },
     ];
     assert.ok(by("child", "My Tab"));
+    assert.ok(by("id", split ? "pane-header--close-pane-p" : "pane-header--close-tab-from-pane-p"));
+    assert.ok(by("id", "pane-header--open-pane-commands-p"));
+    assert.ok(by("id", "pane-header--split-pane-right-from-title-p"));
+    assert.ok(by("accessibility_label", "Open pane commands"));
+    assert.ok(by("accessibility_label", "Split terminal right"));
     const targets: Array<[RecordedNode | undefined, string, string?]> = [
       [root[0], "on_mouse_down", "right"],
       [by("tooltip", "Open pane commands"), "on_click"],

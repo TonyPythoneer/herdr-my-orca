@@ -55,7 +55,7 @@ export const AGENT_SETTINGS__PROVIDER_OFFER_ID_PREFIX = "agent-settings--provide
 export const AGENT_SETTINGS__PERMISSION_POPOVER_ID_PREFIX = "agent-settings--permission-popover-";
 export const AGENT_SETTINGS__TOGGLE_API_KEY_VISIBILITY_BUTTON_ID_PREFIX =
   "agent-settings--toggle-api-key-visibility-button-";
-export const AGENT_SETTINGS__INSTALL_OPEN_LINK_ID_PREFIX = "agent-settings--install-open-link-";
+export const AGENT_SETTINGS__INSTALL_AGENT_ID_PREFIX = "agent-settings--install-agent-";
 export const AGENT_SETTINGS__PROVIDER_MODEL_ITEM_ID_PREFIX = "agent-settings--provider-model-item-";
 export const AGENT_SETTINGS__MODEL_SELECTION_ITEM_ID_PREFIX =
   "agent-settings--model-selection-item-";

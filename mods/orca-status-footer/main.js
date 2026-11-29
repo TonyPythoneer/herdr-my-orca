@@ -50,8 +50,8 @@ var WorkspaceChrome = class extends View {
 			active,
 			onActivate: action
 		});
-		const onAgents = find(layout(), LAYOUT__CENTER_STACK_ID)?.active === LAYOUT__AGENT_SETTINGS_PAGE_ID;
-		return h_flex().size_full().items_center().bg(themeColor(t.surface)).border_t(1).border_color(themeColor(t.border)).pl(SPACE_PX).pr(SPACE_PX).text_size(TEXT_PX).child(h_flex().flex_1().items_center().justify_end().gap(SPACE_PX).child(row("agents", "bot", "Agents", () => run(COMMAND.agentSettings), onAgents)).child(row("tasks", "clock", "Tasks", () => run(COMMAND.selectLayout, {
+		const agentsActive = find(layout(), LAYOUT__CENTER_STACK_ID)?.active === LAYOUT__AGENT_SETTINGS_PAGE_ID;
+		return h_flex().size_full().items_center().bg(themeColor(t.surface)).border_t(1).border_color(themeColor(t.border)).pl(SPACE_PX).pr(SPACE_PX).text_size(TEXT_PX).child(h_flex().flex_1().items_center().justify_end().gap(SPACE_PX).child(row("agents", "bot", "Agents", () => run(COMMAND.agentSettings), agentsActive)).child(row("tasks", "clock", "Tasks", () => run(COMMAND.selectLayout, {
 			stack: LAYOUT__CENTER_STACK_ID,
 			child: LAYOUT__TASKS_PAGE_ID
 		}))).child(row("settings", "settings", "Settings", () => run(COMMAND.settings))).child(row("help", "circle-help", "Help", () => run(COMMAND.palette))).child(div().w(1).h(DIVIDER_PX).flex_none().bg(tint(themeColor(t.muted), .5))));

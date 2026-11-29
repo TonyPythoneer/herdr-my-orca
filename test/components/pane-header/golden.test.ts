@@ -156,7 +156,7 @@ const SCENARIOS: Array<[string, ScenarioOptions]> = [
   ["popup, no space", { terminals: CREW, props: { overlay: "ov", pane: "p" }, spaces: [] }],
 ];
 
-const GOLDEN: string = "06dac35d384f260863b50383857d34cc9ff4c436982a1574695b005c0a38b033";
+const GOLDEN: string = "b3f6501c8cff6dc219ae76767c33c6140d525cc58833b71af3da5012d8126739";
 
 it("golden render over the pane header and popup states", () => {
   const text = SCENARIOS.map(([name, options]) =>

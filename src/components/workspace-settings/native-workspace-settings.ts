@@ -1,6 +1,6 @@
 import {
   WORKSPACE_SETTINGS__GROUP_BY_ID_PREFIX,
-  WORKSPACE_SETTINGS__OPTION_ID_PREFIX,
+  WORKSPACE_OPTIONS__OPTION_ID_PREFIX,
 } from "../../config/definitions/ui-ids/workspace-settings-ids.js";
 import { LEFT_SIDEBAR__SEARCH_WORKTREES_TRIGGER_ID } from "../../config/definitions/ui-ids/left-sidebar-ids.js";
 import {
@@ -822,7 +822,7 @@ export default class Nav extends View {
     const disabled = row.kind === ROW.gap || Boolean(row.disabled);
     return h_flex()
       .when(row.kind !== ROW.gap, (el) =>
-        el.id(`${WORKSPACE_SETTINGS__OPTION_ID_PREFIX}${optionIdentity(row)}`),
+        el.id(`${WORKSPACE_OPTIONS__OPTION_ID_PREFIX}${optionIdentity(row)}`),
       )
       .h(WORKSPACE_SETTINGS__OPTION_ROW_HEIGHT_PX)
       .px(WORKSPACE_SETTINGS__OPTION_ROW_HORIZONTAL_PADDING_PX)

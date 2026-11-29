@@ -1,4 +1,4 @@
-import { AGENT_SETTINGS__INSTALL_OPEN_LINK_ID_PREFIX, AGENT_SETTINGS__LIST_ITEM_HIGHLIGHT_ID_PREFIX, AGENT_SETTINGS__LIST_ITEM_ID_PREFIX, AGENT_SETTINGS__LIST_ITEM_MORE_BUTTON_ID_PREFIX, AGENT_SETTINGS__LIST_ITEM_NAME_ID_PREFIX } from "./agent-settings-ids.js";
+import { AGENT_SETTINGS__INSTALL_AGENT_ID_PREFIX, AGENT_SETTINGS__LIST_ITEM_HIGHLIGHT_ID_PREFIX, AGENT_SETTINGS__LIST_ITEM_ID_PREFIX, AGENT_SETTINGS__LIST_ITEM_MORE_BUTTON_ID_PREFIX, AGENT_SETTINGS__LIST_ITEM_NAME_ID_PREFIX } from "./agent-settings-ids.js";
 import { LIST_ROW_HEIGHT, argsEditable, draftRun, formatArgv } from "./state.js";
 import { installMethodFor } from "./install.js";
 import { sameRun } from "./util.js";
@@ -33,7 +33,7 @@ function agentCommandTitle(owner, row, t, open, quiet) {
 	}))).when(row.supports && (row.permission !== "own" || row.permissionOverride), (el) => el.child(permissionBadge(row.permission ?? "own", t)))).child(owner.commandLine(row, t, quiet));
 }
 function installLink(row, t) {
-	return Link.new(`${AGENT_SETTINGS__INSTALL_OPEN_LINK_ID_PREFIX}${row.key}`).href(row.homepage ?? "").tooltip(`Open ${row.name} installation guide`).child(h_flex().h(24).px(8).flex_none().items_center().justify_center().rounded(6).border_1().border_color(t.border).text_size(12).font_medium().text_color(t.foreground).cursor_pointer().hover((style) => style.bg(t.hover)).child("Install"));
+	return Link.new(`${AGENT_SETTINGS__INSTALL_AGENT_ID_PREFIX}${row.key}`).href(row.homepage ?? "").tooltip(`Open ${row.name} installation guide`).child(h_flex().h(24).px(8).flex_none().items_center().justify_center().rounded(6).border_1().border_color(t.border).text_size(12).font_medium().text_color(t.foreground).cursor_pointer().hover((style) => style.bg(t.hover)).child("Install"));
 }
 function agentCommandEditorTrigger(owner, row, t, open) {
 	return div().id(`${AGENT_SETTINGS__LIST_ITEM_MORE_BUTTON_ID_PREFIX}${row.key}`).size(26).flex_none().flex().items_center().justify_center().rounded(6).text_color(t.muted).cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground)).role("button").accessibility_label(open ? `Hide ${row.name} command` : `Edit ${row.name} command`).tooltip(open ? "Hide command editor" : "Edit command and arguments").on_click((_event, cx) => {

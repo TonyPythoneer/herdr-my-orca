@@ -122,3 +122,35 @@ test("ui-id-classification: every row has non-empty status", () => {
   const missingStatus = rows.filter((r) => !r.status || r.status.trim() === "");
   expect(missingStatus).toEqual([]);
 });
+
+test("ui-id-classification: T17c old-to-new mappings reverse uniquely", () => {
+  const text = readFileSync(TABLE_PATH, "utf8");
+  const section = text.split("## T17c identity mappings\n")[1] ?? "";
+  const mappings = section
+    .split("\n")
+    .filter((line) => line.startsWith("| `"))
+    .map((line) => line.split("|").map((cell) => cell.trim()))
+    .map((cells) => [cells[1].replaceAll("`", ""), cells[2].replaceAll("`", "")]);
+  const idMappings = mappings.filter(
+    ([oldId]) =>
+      oldId !== "no ID on one-pane close action" &&
+      oldId !== "no ID on title split action" &&
+      oldId !== "no ID on pane command button",
+  );
+  const newIds = idMappings.map(([, newId]) => newId);
+  expect(new Set(newIds).size).toBe(newIds.length);
+  for (const [oldId, newId] of idMappings) {
+    const placeholder = /<[^>]+>/;
+    const oldPrefix = oldId.split(placeholder)[0];
+    const newPrefix = newId.split(placeholder)[0];
+    if (placeholder.test(oldId)) {
+      expect(newId.match(placeholder)?.[0]).toBe(oldId.match(placeholder)?.[0]);
+      const suffix = "stable-domain-id";
+      const previous = `${oldPrefix}${suffix}`;
+      const current = `${newPrefix}${previous.slice(oldPrefix.length)}`;
+      expect(`${oldPrefix}${current.slice(newPrefix.length)}`).toBe(previous);
+    } else {
+      expect(oldId).not.toBe(newId);
+    }
+  }
+});

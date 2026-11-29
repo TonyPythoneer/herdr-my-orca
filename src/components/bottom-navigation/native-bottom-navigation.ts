@@ -86,7 +86,7 @@ export default class WorkspaceChrome extends View {
         active,
         onActivate: action,
       });
-    const onAgents =
+    const agentsActive =
       find(layout() as LayoutNode | undefined, LAYOUT__CENTER_STACK_ID)?.active ===
       LAYOUT__AGENT_SETTINGS_PAGE_ID;
 
@@ -106,7 +106,7 @@ export default class WorkspaceChrome extends View {
           .justify_end()
           .gap(SPACE_PX)
 
-          .child(row("agents", "bot", "Agents", () => run(COMMAND.agentSettings), onAgents))
+          .child(row("agents", "bot", "Agents", () => run(COMMAND.agentSettings), agentsActive))
 
           .child(
             row("tasks", "clock", "Tasks", () =>

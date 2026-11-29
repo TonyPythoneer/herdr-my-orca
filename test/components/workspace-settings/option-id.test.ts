@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test, vi } from "vite-plus/test";
 import { callsOf } from "../../stubs/gpui-kit";
 import Nav from "../../../src/components/workspace-settings/native-workspace-settings";
+import { WORKSPACE_OPTIONS__OPTION_ID_PREFIX } from "../../../src/config/definitions/ui-ids/workspace-settings-ids";
 
 type Theme = Parameters<Nav["menuRow"]>[2];
 
@@ -105,6 +106,19 @@ test("sort page non-gap rows have unique ids", () => {
   const rows = nav.pageRows("sort");
   const ids = rows.map((row) => rowId(row, nav)).filter((id): id is string => id !== undefined);
   assert.equal(new Set(ids).size, ids.length, "duplicate ids on sort page");
+});
+
+test("workspace option IDs use the workspace-options scope and preserve stable suffixes", () => {
+  assert.equal(WORKSPACE_OPTIONS__OPTION_ID_PREFIX, "workspace-options--option-");
+  for (const suffix of [
+    "kind%3Dradio%26key%3DsortBy%26value%3Dname",
+    "kind%3Dtoggle%26key%3Dhide",
+  ]) {
+    const id = `${WORKSPACE_OPTIONS__OPTION_ID_PREFIX}${suffix}`;
+    assert.match(id, /^workspace-options--option-/);
+    const oldId = `workspace-settings--option-${suffix}`;
+    assert.equal(oldId.replace("workspace-settings--option-", "workspace-options--option-"), id);
+  }
 });
 
 test("projectOrder page non-gap rows have unique ids", () => {

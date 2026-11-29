@@ -4,7 +4,7 @@ import {
   AGENT_SETTINGS__LIST_ITEM_ID_PREFIX,
   AGENT_SETTINGS__LIST_ITEM_MORE_BUTTON_ID_PREFIX,
   AGENT_SETTINGS__LIST_ITEM_NAME_ID_PREFIX,
-  AGENT_SETTINGS__INSTALL_OPEN_LINK_ID_PREFIX,
+  AGENT_SETTINGS__INSTALL_AGENT_ID_PREFIX,
 } from "../../config/definitions/ui-ids/agent-settings-ids.js";
 import {
   v_flex,
@@ -192,7 +192,7 @@ function agentCommandTitle(
 }
 
 function installLink(row: ViewRow, t: PartsTheme): NativeElement {
-  return Link.new(`${AGENT_SETTINGS__INSTALL_OPEN_LINK_ID_PREFIX}${row.key}`)
+  return Link.new(`${AGENT_SETTINGS__INSTALL_AGENT_ID_PREFIX}${row.key}`)
     .href(row.homepage ?? "")
     .tooltip(`Open ${row.name} installation guide`)
     .child(
