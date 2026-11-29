@@ -110,6 +110,30 @@ function collectDynamicIdentityViolations(
   }
 }
 
+const injectedBindingPattern = /\b([a-z][A-Za-z0-9]*IdPrefix)\s*:\s*([^;{}]*?),\n/g;
+const injectedUsePattern = /`\$\{\s*([a-z][A-Za-z0-9]*IdPrefix)\s*\}/g;
+
+function checkInjectedPrefixes(
+  bindings: [string, string, string][],
+  uses: [string, string][],
+  report: ContractReport,
+): void {
+  const bound = new Set<string>();
+  for (const [path, name, expression] of bindings) {
+    bound.add(name);
+    for (const branch of prefixBranches(expression))
+      if (!canonicalPrefixName.test(branch))
+        report.errors.push(
+          `${path}: injected prefix ${name} must be bound to canonical *_PREFIX values, found: ${branch}`,
+        );
+  }
+  for (const [path, name] of uses)
+    if (!bound.has(name))
+      report.errors.push(
+        `${path}: injected prefix ${name} is used but never bound to a canonical *_PREFIX`,
+      );
+}
+
 export function checkContract(files: Map<string, string>): ContractReport {
   const report: ContractReport = {
     errors: [],
@@ -117,6 +141,8 @@ export function checkContract(files: Map<string, string>): ContractReport {
     hardcodedSites: [],
     definitionCount: 0,
   };
+  const injectedBindings: [string, string, string][] = [];
+  const injectedUses: [string, string][] = [];
   const owners = {
     name: new Map<string, string>() as Owners,
     value: new Map<string, string>() as Owners,
@@ -130,7 +156,11 @@ export function checkContract(files: Map<string, string>): ContractReport {
     checkImports(path, text, files, report);
     collectHardcodedSites(path, text, report);
     collectDynamicIdentityViolations(path, text, report);
+    for (const [, name, expression] of text.matchAll(injectedBindingPattern))
+      injectedBindings.push([path, name, expression]);
+    for (const [, name] of text.matchAll(injectedUsePattern)) injectedUses.push([path, name]);
   }
+  checkInjectedPrefixes(injectedBindings, injectedUses, report);
   return report;
 }
 

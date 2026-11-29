@@ -205,3 +205,17 @@ it("fails closed on source that cannot be parsed", () => {
   assert.equal(errors.length, 1);
   assert.ok(errors[0].startsWith("unparseable: src/services/broken.ts:"));
 });
+
+it("rejects a relative import in src that resolves to no file and accepts one that resolves", () => {
+  assert.deepEqual(
+    errorsFor([["src/services/a.ts", 'import { x } from "./missing.js";\nexport const a = x;']]),
+    ["unresolved-import: src/services/a.ts: ./missing.js"],
+  );
+  assert.deepEqual(
+    errorsFor([
+      ["src/services/a.ts", 'import { x } from "./b.js";\nexport const a = x;'],
+      ["src/services/b.ts", "export const x = 1;"],
+    ]),
+    [],
+  );
+});

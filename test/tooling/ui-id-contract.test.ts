@@ -125,10 +125,41 @@ it("accepts stable identities behind a canonical prefix, a surface-selected pref
           "const a = foo.id(`${AGENT_ROW__ID_PREFIX}${agent.id}`);",
           "const b = foo.id(`${AGENT_ROW__ID_PREFIX}${stableKey(row)}`);",
           "const c = foo.id(`${settingsContext ? AGENT_SETTINGS__SAVE_ID_PREFIX : AGENT_LAUNCH__SAVE_ID_PREFIX}${id}`);",
+          "const e = Item({\n  visibilityIdPrefix: settings ? AGENT_SETTINGS__VISIBILITY_ID_PREFIX : AGENT_LAUNCH__VISIBILITY_ID_PREFIX,\n});",
           "const d = foo.id(`${visibilityIdPrefix}${model.id}`);",
         ].join("\n"),
       ],
     ]),
   );
   assert.deepEqual(report.errors, []);
+});
+
+it("accepts injected prefixes bound to canonical values and rejects other bindings and unbound uses", () => {
+  const valid = checkContract(
+    new Map([
+      [
+        "src/components/x/main.ts",
+        "const v = ModelSelectionItem({\n  itemIdPrefix: settings ? A_SETTINGS__ITEM_ID_PREFIX : A_LAUNCH__ITEM_ID_PREFIX,\n});\nconst id = SelectionListItem(`${itemIdPrefix}${model.id}`);",
+      ],
+    ]),
+  );
+  assert.deepEqual(valid.errors, []);
+  const invalid = checkContract(
+    new Map([
+      [
+        "src/components/x/main.ts",
+        "const v = ModelSelectionItem({\n  itemIdPrefix: rowKey,\n});\nconst id = foo.id(`${visibilityIdPrefix}${model.id}`);",
+      ],
+    ]),
+  );
+  assert.ok(
+    invalid.errors.some((e) =>
+      e.includes("must be bound to canonical *_PREFIX values, found: rowKey"),
+    ),
+  );
+  assert.ok(
+    invalid.errors.some((e) =>
+      e.includes("injected prefix visibilityIdPrefix is used but never bound"),
+    ),
+  );
 });

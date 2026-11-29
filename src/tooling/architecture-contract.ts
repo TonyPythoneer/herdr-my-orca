@@ -242,8 +242,8 @@ function checkSourceFile(
       continue;
     }
     const target = resolveSource(path, specifier, files);
-    if (target !== undefined)
-      runtimeEdges += checkResolvedImport(path, layer, target, errors, runtimeGraph);
+    if (target === undefined) errors.push(`unresolved-import: ${path}: ${specifier}`);
+    else runtimeEdges += checkResolvedImport(path, layer, target, errors, runtimeGraph);
   }
   return runtimeEdges;
 }
