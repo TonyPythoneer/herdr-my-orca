@@ -1,6 +1,6 @@
-import { AGENT_LAUNCH_OPTIONS__COPY_LAUNCH_COMMAND_BUTTON_ID, AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_POPUP_ID, AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_TRIGGER_ID, AGENT_LAUNCH_OPTIONS__HIDDEN_MODELS_COLLAPSIBLE_PANEL_ID, AGENT_LAUNCH_OPTIONS__LAUNCH_ACTION_BAR_ID, AGENT_LAUNCH_OPTIONS__LAUNCH_AGENT_BUTTON_ID, AGENT_LAUNCH_OPTIONS__MODEL_GROUP_SELECT_TRIGGER_ID, AGENT_LAUNCH_OPTIONS__MODEL_SELECTION_ITEM_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OPEN_AGENT_SETTINGS_BUTTON_ID, AGENT_LAUNCH_OPTIONS__REFRESH_MODEL_LIST_BUTTON_ID, AGENT_LAUNCH_OPTIONS__RESET_LAUNCH_DEFAULTS_BUTTON_ID, AGENT_LAUNCH_OPTIONS__ROOT_ID, AGENT_LAUNCH_OPTIONS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX, AGENT_LAUNCH_OPTIONS__TOGGLE_MODEL_VISIBILITY_BUTTON_ID_PREFIX } from "./agent-launch-options-ids.js";
-import { AGENT_SETTINGS__COPY_LAUNCH_COMMAND_BUTTON_ID, AGENT_SETTINGS__FAST_HOVER_CARD_POPUP_ID, AGENT_SETTINGS__FAST_HOVER_CARD_TRIGGER_ID, AGENT_SETTINGS__HIDDEN_MODELS_COLLAPSIBLE_PANEL_ID, AGENT_SETTINGS__LAUNCH_ACTION_BAR_ID, AGENT_SETTINGS__LAUNCH_AGENT_BUTTON_ID, AGENT_SETTINGS__LAUNCH_CONFIGURATION_FORM_ID, AGENT_SETTINGS__MODEL_GROUP_SELECT_TRIGGER_ID, AGENT_SETTINGS__MODEL_SELECTION_ITEM_ID_PREFIX, AGENT_SETTINGS__OPEN_AGENT_SETTINGS_BUTTON_ID, AGENT_SETTINGS__REFRESH_MODEL_LIST_BUTTON_ID, AGENT_SETTINGS__RESET_LAUNCH_DEFAULTS_BUTTON_ID, AGENT_SETTINGS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX, AGENT_SETTINGS__TOGGLE_MODEL_VISIBILITY_BUTTON_ID_PREFIX } from "./agent-settings-ids.js";
-import { ModelSelectionItem } from "./model-selection-item.js";
+import { AGENT_LAUNCH_OPTIONS__COPY_LAUNCH_COMMAND_BUTTON_ID, AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_POPUP_ID, AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_TRIGGER_ID, AGENT_LAUNCH_OPTIONS__LAUNCH_ACTION_BAR_ID, AGENT_LAUNCH_OPTIONS__LAUNCH_AGENT_BUTTON_ID, AGENT_LAUNCH_OPTIONS__MODEL_GROUP_SELECT_TRIGGER_ID, AGENT_LAUNCH_OPTIONS__OPEN_AGENT_SETTINGS_BUTTON_ID, AGENT_LAUNCH_OPTIONS__RESET_LAUNCH_DEFAULTS_BUTTON_ID, AGENT_LAUNCH_OPTIONS__ROOT_ID, AGENT_LAUNCH_OPTIONS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX } from "./agent-launch-options-ids.js";
+import { AGENT_SETTINGS__COPY_LAUNCH_COMMAND_BUTTON_ID, AGENT_SETTINGS__FAST_HOVER_CARD_POPUP_ID, AGENT_SETTINGS__FAST_HOVER_CARD_TRIGGER_ID, AGENT_SETTINGS__LAUNCH_ACTION_BAR_ID, AGENT_SETTINGS__LAUNCH_AGENT_BUTTON_ID, AGENT_SETTINGS__LAUNCH_CONFIGURATION_FORM_ID, AGENT_SETTINGS__MODEL_GROUP_SELECT_TRIGGER_ID, AGENT_SETTINGS__OPEN_AGENT_SETTINGS_BUTTON_ID, AGENT_SETTINGS__RESET_LAUNCH_DEFAULTS_BUTTON_ID, AGENT_SETTINGS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX } from "./agent-settings-ids.js";
+import { modelList } from "./model-list.js";
 import { hoverCardIds, hoverCardPopup } from "./hover-card-popup.js";
 import { providerIcon } from "./provider-list.js";
 import { LAYOUT__CENTER_STACK_ID, LAYOUT__MODEL_PROVIDERS_ID, LAYOUT__TERMINALS_PAGE_ID } from "./layout-ids.js";
@@ -568,27 +568,6 @@ var AgentConfigCore = class {
 		if (this.effort == null) return;
 		await rememberModelVariant(this.model, this.effort);
 	}
-	modelSelectionItem(m, t) {
-		return this.tip(hoverCardIds("model", m.id, this.settingsContext !== void 0), `model-${m.id}`, m.label, ModelSelectionItem({
-			itemIdPrefix: this.settingsContext ? AGENT_SETTINGS__MODEL_SELECTION_ITEM_ID_PREFIX : AGENT_LAUNCH_OPTIONS__MODEL_SELECTION_ITEM_ID_PREFIX,
-			visibilityIdPrefix: this.settingsContext ? AGENT_SETTINGS__TOGGLE_MODEL_VISIBILITY_BUTTON_ID_PREFIX : AGENT_LAUNCH_OPTIONS__TOGGLE_MODEL_VISIBILITY_BUTTON_ID_PREFIX,
-			model: m,
-			isSelected: this.model === m.id,
-			isHidden: this.hidden.has(m.id),
-			theme: t,
-			onSelect: (cx) => {
-				this.choose(m, this.effort);
-				this.open = null;
-				this.groupOpen = false;
-				this.persistModelSelectionAndVisibility();
-				cx.notify();
-			},
-			onToggleVisibility: (cx) => {
-				this.toggleModelVisibility(m.id);
-				cx.notify();
-			}
-		}), true);
-	}
 	groupSelect(t) {
 		const option = this.groupOption();
 		return h_flex().id(this.settingsContext ? AGENT_SETTINGS__MODEL_GROUP_SELECT_TRIGGER_ID : AGENT_LAUNCH_OPTIONS__MODEL_GROUP_SELECT_TRIGGER_ID).w(80).h(ROW.height).px(8).gap(6).items_center().justify_between().rounded(ROW.radius).border_1().border_color(this.groupOpen ? t.ring : t.input).bg(t.raised).cursor_pointer().on_click((_e, cx) => {
@@ -600,13 +579,6 @@ var AgentConfigCore = class {
 		if (!this.groupOption()) return this.activeModels() ?? [];
 		return (this.models ?? []).filter((m) => this.modelGroup === "all" || (m.group ?? (m.free ? "free" : "paid")) === this.modelGroup);
 	}
-	hiddenRows(hiddenModels, t) {
-		if (hiddenModels.length === 0) return [];
-		return [div().id(this.settingsContext ? AGENT_SETTINGS__HIDDEN_MODELS_COLLAPSIBLE_PANEL_ID : AGENT_LAUNCH_OPTIONS__HIDDEN_MODELS_COLLAPSIBLE_PANEL_ID).px(14).pt(6).text_size(11).text_color(t.dim).cursor_pointer().on_click((_e, cx) => {
-			this.showHidden = !this.showHidden;
-			cx.notify();
-		}).child("-- hidden --"), ...this.showHidden ? hiddenModels.map((m) => this.modelSelectionItem(m, t)) : []];
-	}
 	withGroupFilter(el, t) {
 		const option = this.groupOption();
 		return el.child(h_flex().mx(6).mb(2).h(ROW.height).px(4).gap(8).items_center().child(div().flex_1().text_size(11).text_color(t.muted).child("SHOW")).child(this.groupSelect(t))).when(this.groupOpen, (inner) => inner.child(v_flex().mx(6).mb(2).py(2).rounded(6).border_1().border_color(t.border).bg(t.popover).child(this.scrollArea("group-list", option.groups.map((g) => this.selectionListItem(`group-${g.id}`, t, 4).on_click((_e, cx) => {
@@ -616,12 +588,44 @@ var AgentConfigCore = class {
 			cx.notify();
 		}).child(div().flex_1().text_size(12).text_color(t.foreground).child(g.label)).when(this.modelGroup === g.id, (row) => row.child(div().text_color(t.accent).child("✓"))))))));
 	}
+	modelListOptions(t) {
+		return {
+			models: this.shownModels(),
+			selectedModel: this.model,
+			effort: this.effort,
+			hidden: this.hidden,
+			showHidden: this.showHidden,
+			hotTip: this.hotTip,
+			refreshing: this.refreshing,
+			isSettingsSurface: this.settingsContext !== void 0,
+			theme: t,
+			withGroupFilter: this.groupOption() ? (element) => this.withGroupFilter(element, t) : void 0,
+			scrollArea: (id, rows, fixedHeight) => this.scrollArea(id, rows, fixedHeight),
+			onHoverTip: (optionId, hovered, cx) => {
+				if (hovered) this.hotTip = optionId;
+				else if (this.hotTip === optionId) this.hotTip = null;
+				cx.notify();
+			},
+			onSelect: (model, effort, cx) => {
+				this.choose(model, effort);
+				this.open = null;
+				this.groupOpen = false;
+				this.persistModelSelectionAndVisibility();
+				cx.notify();
+			},
+			onToggleVisibility: (id, cx) => {
+				this.toggleModelVisibility(id);
+				cx.notify();
+			},
+			onToggleHidden: (cx) => {
+				this.showHidden = !this.showHidden;
+				cx.notify();
+			},
+			onRefresh: (cx) => this.refresh(cx)
+		};
+	}
 	modelList(t) {
-		const all = this.shownModels();
-		const visible = all.filter((m) => !this.hidden.has(m.id));
-		const hiddenModels = all.filter((m) => this.hidden.has(m.id));
-		const rows = [...visible.map((m) => this.modelSelectionItem(m, t)), ...this.hiddenRows(hiddenModels, t)];
-		return v_flex().gap(2).when(this.groupOption(), (el) => this.withGroupFilter(el, t)).child(this.scrollArea("agent-config-models", rows, true)).child(div().id(this.settingsContext ? AGENT_SETTINGS__REFRESH_MODEL_LIST_BUTTON_ID : AGENT_LAUNCH_OPTIONS__REFRESH_MODEL_LIST_BUTTON_ID).mx(6).px(4).h(ROW.height).flex().items_center().text_size(11).text_color(t.muted).cursor_pointer().on_click((_e, cx) => this.refresh(cx)).child(this.refreshing ? "Refreshing…" : "↻ Refresh list"));
+		return modelList(this.modelListOptions(t));
 	}
 	fastHoverCardIds() {
 		return this.settingsContext ? {

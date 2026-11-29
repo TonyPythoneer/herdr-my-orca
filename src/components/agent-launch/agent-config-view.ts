@@ -2,35 +2,27 @@ import {
   AGENT_LAUNCH_OPTIONS__COPY_LAUNCH_COMMAND_BUTTON_ID,
   AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_POPUP_ID,
   AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_TRIGGER_ID,
-  AGENT_LAUNCH_OPTIONS__HIDDEN_MODELS_COLLAPSIBLE_PANEL_ID,
   AGENT_LAUNCH_OPTIONS__LAUNCH_ACTION_BAR_ID,
   AGENT_LAUNCH_OPTIONS__LAUNCH_AGENT_BUTTON_ID,
   AGENT_LAUNCH_OPTIONS__MODEL_GROUP_SELECT_TRIGGER_ID,
-  AGENT_LAUNCH_OPTIONS__MODEL_SELECTION_ITEM_ID_PREFIX,
   AGENT_LAUNCH_OPTIONS__OPEN_AGENT_SETTINGS_BUTTON_ID,
-  AGENT_LAUNCH_OPTIONS__REFRESH_MODEL_LIST_BUTTON_ID,
   AGENT_LAUNCH_OPTIONS__RESET_LAUNCH_DEFAULTS_BUTTON_ID,
   AGENT_LAUNCH_OPTIONS__ROOT_ID,
   AGENT_LAUNCH_OPTIONS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX,
-  AGENT_LAUNCH_OPTIONS__TOGGLE_MODEL_VISIBILITY_BUTTON_ID_PREFIX,
 } from "../../config/definitions/ui-ids/agent-launch-options-ids.js";
 import {
   AGENT_SETTINGS__COPY_LAUNCH_COMMAND_BUTTON_ID,
   AGENT_SETTINGS__FAST_HOVER_CARD_POPUP_ID,
   AGENT_SETTINGS__FAST_HOVER_CARD_TRIGGER_ID,
-  AGENT_SETTINGS__HIDDEN_MODELS_COLLAPSIBLE_PANEL_ID,
   AGENT_SETTINGS__LAUNCH_ACTION_BAR_ID,
   AGENT_SETTINGS__LAUNCH_AGENT_BUTTON_ID,
   AGENT_SETTINGS__LAUNCH_CONFIGURATION_FORM_ID,
   AGENT_SETTINGS__MODEL_GROUP_SELECT_TRIGGER_ID,
-  AGENT_SETTINGS__MODEL_SELECTION_ITEM_ID_PREFIX,
   AGENT_SETTINGS__OPEN_AGENT_SETTINGS_BUTTON_ID,
-  AGENT_SETTINGS__REFRESH_MODEL_LIST_BUTTON_ID,
   AGENT_SETTINGS__RESET_LAUNCH_DEFAULTS_BUTTON_ID,
   AGENT_SETTINGS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX,
-  AGENT_SETTINGS__TOGGLE_MODEL_VISIBILITY_BUTTON_ID_PREFIX,
 } from "../../config/definitions/ui-ids/agent-settings-ids.js";
-import { ModelSelectionItem } from "./model-selection-item.js";
+import { modelList } from "./model-list.js";
 import { hoverCardPopup, hoverCardIds, type HoverCardIds } from "./hover-card-popup.js";
 import { providerIcon } from "./provider-list.js";
 import {
@@ -907,38 +899,6 @@ class AgentConfigCore {
     await rememberModelVariant(this.model as string, this.effort);
   }
 
-  modelSelectionItem(m: CatalogModel, t: ThemeTokens): Element {
-    return this.tip(
-      hoverCardIds("model", m.id, this.settingsContext !== undefined),
-      `model-${m.id}`,
-      m.label,
-      ModelSelectionItem({
-        itemIdPrefix: this.settingsContext
-          ? AGENT_SETTINGS__MODEL_SELECTION_ITEM_ID_PREFIX
-          : AGENT_LAUNCH_OPTIONS__MODEL_SELECTION_ITEM_ID_PREFIX,
-        visibilityIdPrefix: this.settingsContext
-          ? AGENT_SETTINGS__TOGGLE_MODEL_VISIBILITY_BUTTON_ID_PREFIX
-          : AGENT_LAUNCH_OPTIONS__TOGGLE_MODEL_VISIBILITY_BUTTON_ID_PREFIX,
-        model: m,
-        isSelected: this.model === m.id,
-        isHidden: this.hidden.has(m.id),
-        theme: t,
-        onSelect: (cx) => {
-          this.choose(m, this.effort);
-          this.open = null;
-          this.groupOpen = false;
-          this.persistModelSelectionAndVisibility();
-          cx.notify();
-        },
-        onToggleVisibility: (cx) => {
-          this.toggleModelVisibility(m.id);
-          cx.notify();
-        },
-      }),
-      true,
-    );
-  }
-
   groupSelect(t: ThemeTokens): Element {
     const option = this.groupOption() as GroupOption;
     return h_flex()
@@ -980,29 +940,6 @@ class AgentConfigCore {
       (m) =>
         this.modelGroup === "all" || (m.group ?? (m.free ? "free" : "paid")) === this.modelGroup,
     );
-  }
-
-  hiddenRows(hiddenModels: CatalogModel[], t: ThemeTokens): Element[] {
-    if (hiddenModels.length === 0) return [];
-    return [
-      div()
-        .id(
-          this.settingsContext
-            ? AGENT_SETTINGS__HIDDEN_MODELS_COLLAPSIBLE_PANEL_ID
-            : AGENT_LAUNCH_OPTIONS__HIDDEN_MODELS_COLLAPSIBLE_PANEL_ID,
-        )
-        .px(14)
-        .pt(6)
-        .text_size(11)
-        .text_color(t.dim)
-        .cursor_pointer()
-        .on_click((_e, cx) => {
-          this.showHidden = !this.showHidden;
-          cx.notify();
-        })
-        .child("-- hidden --"),
-      ...(this.showHidden ? hiddenModels.map((m) => this.modelSelectionItem(m, t)) : []),
-    ];
   }
 
   withGroupFilter(el: Element, t: ThemeTokens): Element {
@@ -1051,37 +988,47 @@ class AgentConfigCore {
       );
   }
 
-  modelList(t: ThemeTokens): Element {
-    const all = this.shownModels();
-    const visible = all.filter((m) => !this.hidden.has(m.id));
-    const hiddenModels = all.filter((m) => this.hidden.has(m.id));
+  modelListOptions(t: ThemeTokens): Parameters<typeof modelList>[0] {
+    return {
+      models: this.shownModels(),
+      selectedModel: this.model,
+      effort: this.effort,
+      hidden: this.hidden,
+      showHidden: this.showHidden,
+      hotTip: this.hotTip,
+      refreshing: this.refreshing,
+      isSettingsSurface: this.settingsContext !== undefined,
+      theme: t,
+      withGroupFilter: this.groupOption()
+        ? (element) => this.withGroupFilter(element, t)
+        : undefined,
+      scrollArea: (id, rows, fixedHeight) => this.scrollArea(id, rows, fixedHeight),
+      onHoverTip: (optionId, hovered, cx) => {
+        if (hovered) this.hotTip = optionId;
+        else if (this.hotTip === optionId) this.hotTip = null;
+        cx.notify();
+      },
+      onSelect: (model, effort, cx) => {
+        this.choose(model, effort);
+        this.open = null;
+        this.groupOpen = false;
+        this.persistModelSelectionAndVisibility();
+        cx.notify();
+      },
+      onToggleVisibility: (id, cx) => {
+        this.toggleModelVisibility(id);
+        cx.notify();
+      },
+      onToggleHidden: (cx) => {
+        this.showHidden = !this.showHidden;
+        cx.notify();
+      },
+      onRefresh: (cx) => this.refresh(cx),
+    };
+  }
 
-    const rows = [
-      ...visible.map((m) => this.modelSelectionItem(m, t)),
-      ...this.hiddenRows(hiddenModels, t),
-    ];
-    return v_flex()
-      .gap(2)
-      .when(this.groupOption(), (el) => this.withGroupFilter(el, t))
-      .child(this.scrollArea("agent-config-models", rows, true))
-      .child(
-        div()
-          .id(
-            this.settingsContext
-              ? AGENT_SETTINGS__REFRESH_MODEL_LIST_BUTTON_ID
-              : AGENT_LAUNCH_OPTIONS__REFRESH_MODEL_LIST_BUTTON_ID,
-          )
-          .mx(6)
-          .px(4)
-          .h(ROW.height)
-          .flex()
-          .items_center()
-          .text_size(11)
-          .text_color(t.muted)
-          .cursor_pointer()
-          .on_click((_e, cx) => this.refresh(cx))
-          .child(this.refreshing ? "Refreshing…" : "↻ Refresh list"),
-      );
+  modelList(t: ThemeTokens): Element {
+    return modelList(this.modelListOptions(t));
   }
 
   fastHoverCardIds(): HoverCardIds {

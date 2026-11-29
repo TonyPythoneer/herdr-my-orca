@@ -36,6 +36,10 @@
       ]
     },
     {
+      "source": "src/components/agent-launch/model-list.ts",
+      "outputs": ["mods/orca-agent-flyout/model-list.js", "mods/orca-agent-settings/model-list.js"]
+    },
+    {
       "source": "src/config/ui-settings/agent-settings/agent-settings-page-layout.ts",
       "outputs": ["mods/orca-agent-settings/agent-settings-page-layout.js"]
     },
