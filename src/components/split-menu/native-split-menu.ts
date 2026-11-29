@@ -311,7 +311,7 @@ export default class SplitMenu extends View {
     it.action(cx, (props() as unknown as SplitProps | undefined)?.overlay);
   }
 
-  onKey(e: KeyEvent, cx: Context, list: Row[]): void {
+  handleKeyDown(e: KeyEvent, cx: Context, list: Row[]): void {
     if (list.length === 0) return;
     if (Object.hasOwn(CURSOR_KEYS, e.key)) {
       this.at = CURSOR_KEYS[e.key](this.at, list.length);
@@ -401,7 +401,7 @@ export default class SplitMenu extends View {
       .p(SPLIT_MENU__ROOT_PADDING_PX)
       .bg(t.popover)
       .text_size(SPLIT_MENU__ROOT_TEXT_SIZE_PX)
-      .on_key_down((e: KeyEvent, cx: Context) => this.onKey(e, cx, list))
+      .on_key_down((e: KeyEvent, cx: Context) => this.handleKeyDown(e, cx, list))
       .children([
         h_flex()
           .px(SPLIT_MENU__HEADER_PADDING_X_PX)

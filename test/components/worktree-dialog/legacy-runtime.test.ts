@@ -153,7 +153,7 @@ test("null props render the new dialog and the bare reads throw as legacy did", 
   });
   assert.equal(view.repo?.name, "repo");
   assert.ok(texts(recOf(view.render(cx))).includes("New worktree of repo"));
-  assert.throws(() => view.key({ key: "escape" }, cx), TypeError);
+  assert.throws(() => view.handleKeyDown({ key: "escape" }, cx), TypeError);
   view.go(cx);
   await Promise.all(tasks);
   assert.match(view.error, /Cannot read properties of null \(reading 'action'\)/);

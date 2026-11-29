@@ -1078,7 +1078,7 @@ export default class Menu extends View {
     dismiss(p);
   }
 
-  onKey(e: KeyEvent, cx: Context, count: number): void {
+  handleKeyDown(e: KeyEvent, cx: Context, count: number): void {
     if (e.key === "down") this.at = (this.at + 1) % count;
     else if (e.key === "up") this.at = (this.at + count - 1) % count;
     else if (e.key === "home") this.at = 0;
@@ -1167,7 +1167,7 @@ export default class Menu extends View {
       .p(4)
       .bg(t.popover)
       .text_size(13)
-      .on_key_down((e: KeyEvent, cx: Context) => this.onKey(e, cx, list.length))
+      .on_key_down((e: KeyEvent, cx: Context) => this.handleKeyDown(e, cx, list.length))
       .children([
         ...(p?.tab === MENU.space && p?.multi
           ? [

@@ -990,7 +990,7 @@ export default class NewMenu extends View {
       );
   }
 
-  onKey(e: KeyEvent, cx: Context, picking: AgentRow | null): void {
+  handleKeyDown(e: KeyEvent, cx: Context, picking: AgentRow | null): void {
     if (e.key === "down" || e.key === "right") this.move(1);
     else if (e.key === "up" || e.key === "left") this.move(-1);
     else if (e.key === "home") this.edge(false);
@@ -1028,7 +1028,7 @@ export default class NewMenu extends View {
         if (!shared("orca-agent-flyout")) this.closeMenu();
       })
       .text_size(12)
-      .on_key_down((e, cx) => this.onKey(e, cx, null))
+      .on_key_down((e, cx) => this.handleKeyDown(e, cx, null))
       .on_scroll_wheel((e, cx) => {
         if (!e.delta.y) return;
         this.move(e.delta.y > 0 ? 1 : -1);
@@ -1059,7 +1059,7 @@ export default class NewMenu extends View {
         if (!shared("orca-agent-flyout")) this.closeMenu();
       })
       .text_size(12)
-      .on_key_down((e, cx) => this.onKey(e, cx, picking))
+      .on_key_down((e, cx) => this.handleKeyDown(e, cx, picking))
       .on_scroll_wheel((e, cx) => {
         if (!e.delta.y) return;
         this.move(e.delta.y > 0 ? 1 : -1);

@@ -577,7 +577,7 @@ var NewMenu = class extends View {
 			cx.notify();
 		}).on_click((_e, cx) => onClick ? onClick(cx) : this.choose(i, cx))).child(this.icon(row, 16, t)).child(div().flex_1().min_w(0).truncate().child(row.label)).child(div().flex_none().pl(16).max_w(110).truncate().text_color(t.muted).child(row.hint ?? "")));
 	}
-	onKey(e, cx, picking) {
+	handleKeyDown(e, cx, picking) {
 		if (e.key === "down" || e.key === "right") this.move(1);
 		else if (e.key === "up" || e.key === "left") this.move(-1);
 		else if (e.key === "home") this.edge(false);
@@ -596,7 +596,7 @@ var NewMenu = class extends View {
 	renderPalette(t) {
 		return v_flex().id(NEW_TAB_MENU__POPUP_ID).track_focus(this.handle).w(menuWidth(this.agentRows().length)).p(6).gap(6).bg(t.popover).rounded(8).border_1().border_color(t.border).shadow_md().on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_mouse_move((e) => this.trackBounds(e)).on_mouse_down_out(() => {
 			if (!shared("orca-agent-flyout")) this.closeMenu();
-		}).text_size(12).on_key_down((e, cx) => this.onKey(e, cx, null)).on_scroll_wheel((e, cx) => {
+		}).text_size(12).on_key_down((e, cx) => this.handleKeyDown(e, cx, null)).on_scroll_wheel((e, cx) => {
 			if (!e.delta.y) return;
 			this.move(e.delta.y > 0 ? 1 : -1);
 			cx.notify();
@@ -607,7 +607,7 @@ var NewMenu = class extends View {
 		const page = this.wheel(11);
 		return v_flex().id(NEW_TAB_MENU__MODEL_PICKER_ID).track_focus(this.handle).w_full().min_h(0).p(4).bg(t.popover).rounded(8).border_1().border_color(t.border).shadow_md().on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_mouse_move((e) => this.trackBounds(e)).on_mouse_down_out(() => {
 			if (!shared("orca-agent-flyout")) this.closeMenu();
-		}).text_size(12).on_key_down((e, cx) => this.onKey(e, cx, picking)).on_scroll_wheel((e, cx) => {
+		}).text_size(12).on_key_down((e, cx) => this.handleKeyDown(e, cx, picking)).on_scroll_wheel((e, cx) => {
 			if (!e.delta.y) return;
 			this.move(e.delta.y > 0 ? 1 : -1);
 			cx.notify();

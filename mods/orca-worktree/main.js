@@ -245,7 +245,7 @@ var Worktree = class extends View {
 	async remove() {
 		return removeWorktree();
 	}
-	key(e, cx) {
+	handleKeyDown(e, cx) {
 		if (e.key === KEY.escape) return this.close();
 		if (this.opening || this.switching) {
 			const rows = this.visible();
@@ -259,7 +259,7 @@ var Worktree = class extends View {
 		if (e.key === KEY.enter && dialogProps()?.action === ACTION.remove) return this.go(cx);
 	}
 	dialogFrame(t) {
-		return v_flex().id(WORKTREE__ROOT_ID).track_focus(this.handle).on_key_down((e, cx) => this.key(e, cx)).size_full().p(16).gap(10).bg(t.popover).text_size(13);
+		return v_flex().id(WORKTREE__ROOT_ID).track_focus(this.handle).on_key_down((e, cx) => this.handleKeyDown(e, cx)).size_full().p(16).gap(10).bg(t.popover).text_size(13);
 	}
 	filterInput(t) {
 		return Input.new(this.input).h(32).px(10).items_center().rounded(6).border(1).border_color(this.inputFocused ? t.accent : t.input).bg(t.background).text_color(t.foreground);

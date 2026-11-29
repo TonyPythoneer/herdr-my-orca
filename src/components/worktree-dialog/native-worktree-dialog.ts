@@ -348,7 +348,7 @@ export default class Worktree extends View {
     return removeWorktree();
   }
 
-  key(e: { key: string }, cx: Context): void {
+  handleKeyDown(e: { key: string }, cx: Context): void {
     if (e.key === KEY.escape) return this.close();
     if (this.opening || this.switching) {
       const rows = this.visible();
@@ -367,7 +367,7 @@ export default class Worktree extends View {
     return v_flex()
       .id(WORKTREE__ROOT_ID)
       .track_focus(this.handle)
-      .on_key_down((e, cx) => this.key(e, cx))
+      .on_key_down((e, cx) => this.handleKeyDown(e, cx))
       .size_full()
       .p(WORKTREE_DIALOG__FRAME_PADDING_PX)
       .gap(WORKTREE_DIALOG__FRAME_GAP_PX)

@@ -228,7 +228,7 @@ var SplitMenu = class extends View {
 		if (!it) return;
 		it.action(cx, props()?.overlay);
 	}
-	onKey(e, cx, list) {
+	handleKeyDown(e, cx, list) {
 		if (list.length === 0) return;
 		if (Object.hasOwn(CURSOR_KEYS, e.key)) {
 			this.at = CURSOR_KEYS[e.key](this.at, list.length);
@@ -264,7 +264,7 @@ var SplitMenu = class extends View {
 			t,
 			bad: destructiveColor()
 		};
-		return v_flex().id(SPLIT_MENU__ROOT_ID).track_focus(this.handle).w_full().min_h(0).p(6).bg(t.popover).text_size(13).on_key_down((e, cx) => this.onKey(e, cx, list)).children([h_flex().px(10).pt(4).pb(6).items_center().justify_between().child(div().text_size(11).font_semibold().text_color(t.muted).child("SPLIT TERMINAL")).child(div().text_size(10).text_color(t.muted).child("↑↓ Navigate • ↵ Select • Esc")), ...list.map((_it, i) => this.row(list, i, look))]);
+		return v_flex().id(SPLIT_MENU__ROOT_ID).track_focus(this.handle).w_full().min_h(0).p(6).bg(t.popover).text_size(13).on_key_down((e, cx) => this.handleKeyDown(e, cx, list)).children([h_flex().px(10).pt(4).pb(6).items_center().justify_between().child(div().text_size(11).font_semibold().text_color(t.muted).child("SPLIT TERMINAL")).child(div().text_size(10).text_color(t.muted).child("↑↓ Navigate • ↵ Select • Esc")), ...list.map((_it, i) => this.row(list, i, look))]);
 	}
 };
 const SHARED_ASSET_PATHS = Object.freeze({

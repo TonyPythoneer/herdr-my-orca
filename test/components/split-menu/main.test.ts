@@ -304,7 +304,7 @@ it("passes absent overlay props through direct choice, keyboard selection and cl
     ["run", "pane.split", { direction: "right", pane: undefined }],
   ]);
   effects.length = 0;
-  menu.onKey({ key: "escape" } as KeyEvent, cx, menu.items());
+  menu.handleKeyDown({ key: "escape" } as KeyEvent, cx, menu.items());
   assert.deepEqual(effects, [["closeOverlay", undefined]]);
   handlers.length = 0;
   menu.render();

@@ -1013,7 +1013,7 @@ var Menu = class extends View {
 		else if (!isOrca) run(command, args);
 		dismiss(p);
 	}
-	onKey(e, cx, count) {
+	handleKeyDown(e, cx, count) {
 		if (e.key === "down") this.at = (this.at + 1) % count;
 		else if (e.key === "up") this.at = (this.at + count - 1) % count;
 		else if (e.key === "home") this.at = 0;
@@ -1048,7 +1048,7 @@ var Menu = class extends View {
 			bad: destructive(),
 			zoomed: panes().find((x) => x.pane === p?.target?.pane)?.zoomed
 		};
-		return v_flex().id(CONTEXT_MENU__ROOT_ID).track_focus(this.handle).w_full().min_h(0).p(4).bg(t.popover).text_size(13).on_key_down((e, cx) => this.onKey(e, cx, list.length)).children([
+		return v_flex().id(CONTEXT_MENU__ROOT_ID).track_focus(this.handle).w_full().min_h(0).p(4).bg(t.popover).text_size(13).on_key_down((e, cx) => this.handleKeyDown(e, cx, list.length)).children([
 			...p?.tab === MENU.space && p?.multi ? [div().px(10).pt(5).pb(3).text_size(11).font_semibold().text_color(t.muted).child("Workspace")] : [],
 			...p?.tab === MENU.tab ? [contextHeader(p, t)] : [],
 			...list.map((_it, i) => this.row(p, list, i, look))

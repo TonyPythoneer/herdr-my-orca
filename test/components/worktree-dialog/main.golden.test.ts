@@ -603,17 +603,19 @@ test("worktree dialog behaves as recorded: renders, handlers and flows", async (
     props: { action: "new", space: "missing" },
   });
   await flow("visible-modes", (env) => ({ new: env.view.visible() }), { props: MODES.new });
-  await flow("key-escape", (env) => env.view.key({ key: "escape" }, env.cx), { props: MODES.open });
+  await flow("key-escape", (env) => env.view.handleKeyDown({ key: "escape" }, env.cx), {
+    props: MODES.open,
+  });
   await flow(
     "key-nav-empty",
-    (env) => env.view.key({ key: "down" }, env.cx),
+    (env) => env.view.handleKeyDown({ key: "down" }, env.cx),
     { props: MODES.open },
     { text: "zzz" },
   );
   await flow(
     "key-up-wrap",
     (env) => {
-      env.view.key({ key: "up" }, env.cx);
+      env.view.handleKeyDown({ key: "up" }, env.cx);
       return env.view.at;
     },
     { props: MODES.open },
@@ -621,21 +623,23 @@ test("worktree dialog behaves as recorded: renders, handlers and flows", async (
   await flow(
     "key-down-wrap",
     (env) => {
-      for (let i = 0; i < 4; i++) env.view.key({ key: "down" }, env.cx);
+      for (let i = 0; i < 4; i++) env.view.handleKeyDown({ key: "down" }, env.cx);
       return env.view.at;
     },
     { props: MODES.open },
   );
-  await flow("key-enter-remove", (env) => env.view.key({ key: "enter" }, env.cx), {
+  await flow("key-enter-remove", (env) => env.view.handleKeyDown({ key: "enter" }, env.cx), {
     props: MODES.remove,
   });
   await flow(
     "key-enter-new",
-    (env) => env.view.key({ key: "enter" }, env.cx),
+    (env) => env.view.handleKeyDown({ key: "enter" }, env.cx),
     { props: MODES.new },
     { text: "feat" },
   );
-  await flow("key-other-new", (env) => env.view.key({ key: "x" }, env.cx), { props: MODES.new });
+  await flow("key-other-new", (env) => env.view.handleKeyDown({ key: "x" }, env.cx), {
+    props: MODES.new,
+  });
 
   const remoteProps = { action: "new", folder: "/r", machine: "host" };
   for (const shell of ["ok", "throw", "empty", "powershell-fail"]) {
