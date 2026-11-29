@@ -46,6 +46,77 @@ import {
   TASK_WINDOW_LABELS,
 } from "../../config/definitions/task-providers.js";
 import { TASK__REFRESH_INTERVAL_MS } from "../../config/system-settings/task-policy.js";
+import {
+  TASKS__BACK_BUTTON_BORDER_RADIUS_PX,
+  TASKS__BACK_BUTTON_SIZE_PX,
+  TASKS__BACK_ICON_SIZE_PX,
+  TASKS__BADGE_BORDER_RADIUS_PX,
+  TASKS__BADGE_HEIGHT_PX,
+  TASKS__BADGE_PX_PX,
+  TASKS__BADGE_TEXT_SIZE_PX,
+  TASKS__BANNER_BORDER_RADIUS_PX,
+  TASKS__BANNER_PX_PX,
+  TASKS__BANNER_TEXT_SIZE_PX,
+  TASKS__BUTTON_HEIGHT_PX,
+  TASKS__BUTTON_PX_PX,
+  TASKS__BUTTON_TEXT_SIZE_PX,
+  TASKS__CARD_ACTIONS_GAP_PX,
+  TASKS__CARD_BORDER_RADIUS_PX,
+  TASKS__CARD_GAP_PX,
+  TASKS__CARD_MAX_WIDTH_PX,
+  TASKS__CARD_PB_PX,
+  TASKS__CARD_PADDING_PX,
+  TASKS__CARD_PX_PX,
+  TASKS__CARD_ROW_GAP_PX,
+  TASKS__COMMAND_TEXT_SIZE_PX,
+  TASKS__EMPTY_BORDER_RADIUS_PX,
+  TASKS__EMPTY_PX_PX,
+  TASKS__EMPTY_TEXT_SIZE_PX,
+  TASKS__EDITOR_ACTIONS_GAP_PX,
+  TASKS__EDITOR_BORDER_RADIUS_PX,
+  TASKS__EDITOR_GAP_PX,
+  TASKS__EDITOR_NOTE_TEXT_SIZE_PX,
+  TASKS__EDITOR_PX_PX,
+  TASKS__EDITOR_ROWS,
+  TASKS__EDITOR_TEXT_SIZE_PX,
+  TASKS__EDITOR_WRAPPER_BORDER_RADIUS_PX,
+  TASKS__EDITOR_WRAPPER_PX_PX,
+  TASKS__EDITOR_WRAPPER_PY_PX,
+  TASKS__HEAD_ACTIONS_GAP_PX,
+  TASKS__HEADER_GAP_PX,
+  TASKS__HEADER_MAX_WIDTH_PX,
+  TASKS__HEADER_PB_PX,
+  TASKS__HEADER_PT_PX,
+  TASKS__HEADER_PX_PX,
+  TASKS__HEADER_TITLE_TEXT_SIZE_PX,
+  TASKS__ICON_SIZE_PX,
+  TASKS__INTRO_TEXT_SIZE_PX,
+  TASKS__LAST_RUN_TEXT_SIZE_PX,
+  TASKS__PAGE_TEXT_SIZE_PX,
+  TASKS__RESET_GAP_PX,
+  TASKS__RESET_PROVIDER_COL_W_PX,
+  TASKS__RESET_ROWS_BORDER_RADIUS_PX,
+  TASKS__RESET_ROWS_GAP_PX,
+  TASKS__RESET_ROWS_PX_PX,
+  TASKS__RESET_ROW_GAP_PX,
+  TASKS__RESET_TEXT_SIZE_PX,
+  TASKS__RESET_TIME_TEXT_SIZE_PX,
+  TASKS__RESET_WINDOW_COL_W_PX,
+  TASKS__ROW_DISABLED_OPACITY,
+  TASKS__RUNNING_TEXT_SIZE_PX,
+  TASKS__SAVED_TEXT_SIZE_PX,
+  TASKS__SECTION_GAP_PX,
+  TASKS__SECTION_HEAD_TEXT_SIZE_PX,
+  TASKS__SCHEDULE_TEXT_SIZE_PX,
+  TASKS__SUMMARY_GAP_PX,
+  TASKS__SUMMARY_ROW_GAP_PX,
+  TASKS__TASK_NAME_TEXT_SIZE_PX,
+  TASKS__TASK_SECTION_GAP_PX,
+  TASKS__TOGGLE_BORDER_RADIUS_PX,
+  TASKS__TOGGLE_HEIGHT_PX,
+  TASKS__TOGGLE_PX_PX,
+  TASKS__TOGGLE_TEXT_SIZE_PX,
+} from "../../config/ui-settings/task-layout.js";
 import { themeColor } from "../../primitives/theme-color.js";
 
 type TasksTheme = {
@@ -290,7 +361,7 @@ export default class Tasks extends View {
     this.error = "";
     this.editor = TextareaState.new({
       value: sharedText(),
-      rows: 8,
+      rows: TASKS__EDITOR_ROWS,
     });
     this.editor.set_soft_wrap(false);
     this.editor.on("change", (_event, changeCx) => {
@@ -330,9 +401,9 @@ export default class Tasks extends View {
       t,
       name: options.label ?? label,
       tooltip: options.label ?? label,
-      h: options.height ?? 26,
-      px: options.px ?? 9,
-      size: options.size ?? 11,
+      h: options.height ?? TASKS__BUTTON_HEIGHT_PX,
+      px: options.px ?? TASKS__BUTTON_PX_PX,
+      size: options.size ?? TASKS__BUTTON_TEXT_SIZE_PX,
       color: options.color ?? t.muted,
       border: options.border ?? t.border,
       hoverBg: t.hover,
@@ -346,16 +417,16 @@ export default class Tasks extends View {
     const label = enabled ? TURN_OFF : TURN_ON;
     return div()
       .id(id)
-      .h(20)
-      .px(7)
+      .h(TASKS__TOGGLE_HEIGHT_PX)
+      .px(TASKS__TOGGLE_PX_PX)
       .flex_none()
       .flex()
       .items_center()
-      .rounded(10)
+      .rounded(TASKS__TOGGLE_BORDER_RADIUS_PX)
       .cursor_pointer()
       .bg(enabled ? t.accent : t.raised)
       .text_color(enabled ? t.accent_foreground : t.muted)
-      .text_size(10)
+      .text_size(TASKS__TOGGLE_TEXT_SIZE_PX)
       .font_medium()
       .role("button")
       .accessibility_label(label)
@@ -366,25 +437,25 @@ export default class Tasks extends View {
 
   taskDisabledBadge(t: TasksTheme): NativeElement {
     return div()
-      .h(20)
-      .px(7)
+      .h(TASKS__BADGE_HEIGHT_PX)
+      .px(TASKS__BADGE_PX_PX)
       .flex_none()
       .flex()
       .items_center()
-      .rounded(10)
+      .rounded(TASKS__BADGE_BORDER_RADIUS_PX)
       .border_1()
       .border_color(t.border)
-      .text_size(10)
+      .text_size(TASKS__BADGE_TEXT_SIZE_PX)
       .text_color(t.dim)
       .child(DISABLED_PILL);
   }
 
   taskAgentLogoIcon(agent: keyof typeof MARKS, t: TasksTheme): NativeElement {
-    return svg(MARKS[agent]).size(14).flex_none().text_color(t.muted);
+    return svg(MARKS[agent]).size(TASKS__ICON_SIZE_PX).flex_none().text_color(t.muted);
   }
 
   taskScheduleIcon(t: TasksTheme): NativeElement {
-    return svg(CLOCK_MARK).size(14).flex_none().text_color(t.muted);
+    return svg(CLOCK_MARK).size(TASKS__ICON_SIZE_PX).flex_none().text_color(t.muted);
   }
 
   sectionHead(
@@ -396,9 +467,19 @@ export default class Tasks extends View {
     return h_flex()
       .w_full()
       .items_center()
-      .gap(8)
-      .child(div().text_size(11).font_semibold().text_color(t.dim).child(title))
-      .children(note ? [div().text_size(11).text_color(t.dim).child(note)] : [])
+      .gap(TASKS__SECTION_GAP_PX)
+      .child(
+        div()
+          .text_size(TASKS__SECTION_HEAD_TEXT_SIZE_PX)
+          .font_semibold()
+          .text_color(t.dim)
+          .child(title),
+      )
+      .children(
+        note
+          ? [div().text_size(TASKS__SECTION_HEAD_TEXT_SIZE_PX).text_color(t.dim).child(note)]
+          : [],
+      )
       .child(div().flex_1())
       .children(extra ? [extra] : []);
   }
@@ -411,7 +492,7 @@ export default class Tasks extends View {
       .min_h(0)
       .overflow_hidden()
       .bg(t.background)
-      .text_size(12)
+      .text_size(TASKS__PAGE_TEXT_SIZE_PX)
       .child(this.pageHeader(t))
       .child(
         v_flex()
@@ -423,14 +504,14 @@ export default class Tasks extends View {
           .child(
             v_flex()
               .w_full()
-              .max_w(760)
+              .max_w(TASKS__CARD_MAX_WIDTH_PX)
               .mx_auto()
-              .px(24)
-              .pb(24)
-              .gap(16)
+              .px(TASKS__CARD_PX_PX)
+              .pb(TASKS__CARD_PB_PX)
+              .gap(TASKS__CARD_GAP_PX)
               .child(
                 div()
-                  .text_size(11)
+                  .text_size(TASKS__INTRO_TEXT_SIZE_PX)
                   .text_color(t.dim)
                   .child(
                     "Schedules run while Herdr is open. Times are local; the last run of each task is kept by Herdr.",
@@ -445,22 +526,22 @@ export default class Tasks extends View {
   pageHeader(t: TasksTheme): NativeElement {
     return h_flex()
       .w_full()
-      .max_w(760)
+      .max_w(TASKS__HEADER_MAX_WIDTH_PX)
       .mx_auto()
-      .px(24)
-      .pt(20)
-      .pb(12)
+      .px(TASKS__HEADER_PX_PX)
+      .pt(TASKS__HEADER_PT_PX)
+      .pb(TASKS__HEADER_PB_PX)
       .items_center()
-      .gap(8)
+      .gap(TASKS__HEADER_GAP_PX)
       .child(
         div()
           .id(TASKS__BACK_BUTTON_ID)
-          .size(28)
+          .size(TASKS__BACK_BUTTON_SIZE_PX)
           .flex_none()
           .flex()
           .items_center()
           .justify_center()
-          .rounded(6)
+          .rounded(TASKS__BACK_BUTTON_BORDER_RADIUS_PX)
           .text_color(t.muted)
           .cursor_pointer()
           .hover((s) => s.bg(t.hover).text_color(t.foreground))
@@ -473,9 +554,19 @@ export default class Tasks extends View {
               child: LAYOUT__TERMINALS_PAGE_ID,
             }),
           )
-          .child(svg("mods/orca-assets/chevron-left--orca-agent-settings.svg").size(16)),
+          .child(
+            svg("mods/orca-assets/chevron-left--orca-agent-settings.svg").size(
+              TASKS__BACK_ICON_SIZE_PX,
+            ),
+          ),
       )
-      .child(div().text_size(20).font_semibold().text_color(t.foreground).child("Task management"))
+      .child(
+        div()
+          .text_size(TASKS__HEADER_TITLE_TEXT_SIZE_PX)
+          .font_semibold()
+          .text_color(t.foreground)
+          .child("Task management"),
+      )
       .child(div().flex_1())
       .child(
         this.button("tm-add", NEW_TASK_NAME, t, (_event, eventCx) =>
@@ -491,8 +582,10 @@ export default class Tasks extends View {
       count,
       h_flex()
         .items_center()
-        .gap(8)
-        .when(this.saved, (el) => el.child(div().text_size(11).text_color(t.done).child("Saved.")))
+        .gap(TASKS__HEAD_ACTIONS_GAP_PX)
+        .when(this.saved, (el) =>
+          el.child(div().text_size(TASKS__SAVED_TEXT_SIZE_PX).text_color(t.done).child("Saved.")),
+        )
         .child(
           this.button("tm-json", this.editing ? CLOSE_JSON : EDIT_JSON, t, (_event, eventCx) =>
             this.editing ? this.closeEditor(eventCx) : this.openEditor(eventCx),
@@ -504,11 +597,11 @@ export default class Tasks extends View {
   errorBanner(t: TasksTheme, error: string): NativeElement {
     return div()
       .w_full()
-      .p(10)
-      .rounded(8)
+      .p(TASKS__BANNER_PX_PX)
+      .rounded(TASKS__BANNER_BORDER_RADIUS_PX)
       .border_1()
       .border_color(t.blocked)
-      .text_size(11)
+      .text_size(TASKS__BANNER_TEXT_SIZE_PX)
       .text_color(t.blocked)
       .child(error);
   }
@@ -518,12 +611,12 @@ export default class Tasks extends View {
       ? tasks.map((task) => this.taskCard(task, t))
       : [
           div()
-            .p(16)
-            .rounded(8)
+            .p(TASKS__EMPTY_PX_PX)
+            .rounded(TASKS__EMPTY_BORDER_RADIUS_PX)
             .border_1()
             .border_color(t.border)
             .border_dashed()
-            .text_size(12)
+            .text_size(TASKS__EMPTY_TEXT_SIZE_PX)
             .text_color(t.muted)
             .child(NO_TASKS),
         ];
@@ -535,11 +628,17 @@ export default class Tasks extends View {
     const tasks = config?.tasks ?? [];
     return v_flex()
       .w_full()
-      .gap(8)
+      .gap(TASKS__TASK_SECTION_GAP_PX)
       .child(this.tasksHead(t, `${tasks.length}`))
       .when(error, (el) => el.child(this.errorBanner(t, error)))
       .when(!config && !error, (el) =>
-        el.child(div().p(16).text_size(12).text_color(t.muted).child(WAITING)),
+        el.child(
+          div()
+            .p(TASKS__EMPTY_PX_PX)
+            .text_size(TASKS__EMPTY_TEXT_SIZE_PX)
+            .text_color(t.muted)
+            .child(WAITING),
+        ),
       )
       .children(this.editing ? [this.editorCard(t)] : this.taskRows(t, tasks));
   }
@@ -554,32 +653,42 @@ export default class Tasks extends View {
         .id(`${TASKS__RESET_H5_ID_PREFIX}${provider}`)
         .w_full()
         .items_center()
-        .gap(8)
+        .gap(TASKS__RESET_ROW_GAP_PX)
         .child(
-          div().w(64).flex_none().text_size(11).text_color(t.muted).child(providerLabel(provider)),
+          div()
+            .w(TASKS__RESET_PROVIDER_COL_W_PX)
+            .flex_none()
+            .text_size(TASKS__RESET_TEXT_SIZE_PX)
+            .text_color(t.muted)
+            .child(providerLabel(provider)),
         )
         .child(
-          div().w(52).flex_none().text_size(11).text_color(t.dim).child(windowLabel(FIVE_HOUR)),
+          div()
+            .w(TASKS__RESET_WINDOW_COL_W_PX)
+            .flex_none()
+            .text_size(TASKS__RESET_TEXT_SIZE_PX)
+            .text_color(t.dim)
+            .child(windowLabel(FIVE_HOUR)),
         )
         .child(
           div()
             .flex_1()
             .min_w(0)
-            .text_size(11)
+            .text_size(TASKS__RESET_TIME_TEXT_SIZE_PX)
             .text_color(at ? t.foreground : t.dim)
             .child(resetText(exempt, at, now)),
         );
     };
     return v_flex()
       .w_full()
-      .gap(8)
+      .gap(TASKS__RESET_GAP_PX)
       .child(this.sectionHead("RESET WINDOWS", t, windowLabel(FIVE_HOUR), null))
       .child(
         v_flex()
           .w_full()
-          .p(12)
-          .gap(6)
-          .rounded(8)
+          .p(TASKS__RESET_ROWS_PX_PX)
+          .gap(TASKS__RESET_ROWS_GAP_PX)
+          .rounded(TASKS__RESET_ROWS_BORDER_RADIUS_PX)
           .border_1()
           .border_color(t.border)
           .bg(t.surface)
@@ -595,18 +704,18 @@ export default class Tasks extends View {
     return v_flex()
       .id(`${TASKS__TASK_ITEM_ID_PREFIX}${task.id}`)
       .w_full()
-      .p(12)
-      .gap(6)
-      .rounded(8)
+      .p(TASKS__CARD_PADDING_PX)
+      .gap(TASKS__CARD_ROW_GAP_PX)
+      .rounded(TASKS__CARD_BORDER_RADIUS_PX)
       .border_1()
       .border_color(live.running ? t.accent : t.border)
       .bg(t.surface)
-      .opacity(disabled ? 0.55 : 1)
+      .opacity(disabled ? TASKS__ROW_DISABLED_OPACITY : 1)
       .child(
         h_flex()
           .w_full()
           .items_center()
-          .gap(8)
+          .gap(TASKS__CARD_ACTIONS_GAP_PX)
           .child(icon)
           .child(this.taskSummary(task, t, live, disabled))
           .child(
@@ -633,7 +742,7 @@ export default class Tasks extends View {
       )
       .child(
         div()
-          .text_size(11)
+          .text_size(TASKS__LAST_RUN_TEXT_SIZE_PX)
           .text_color(lastRunTone(live.last ?? null, t))
           .truncate()
           .child(lastRunText(live.last ?? null)),
@@ -644,14 +753,14 @@ export default class Tasks extends View {
     return v_flex()
       .flex_1()
       .min_w(0)
-      .gap(3)
+      .gap(TASKS__SUMMARY_GAP_PX)
       .child(
         h_flex()
           .items_center()
-          .gap(6)
+          .gap(TASKS__SUMMARY_ROW_GAP_PX)
           .child(
             div()
-              .text_size(13)
+              .text_size(TASKS__TASK_NAME_TEXT_SIZE_PX)
               .font_semibold()
               .text_color(t.foreground)
               .truncate()
@@ -666,18 +775,20 @@ export default class Tasks extends View {
             ),
           )
           .when(live.running, (el) =>
-            el.child(div().text_size(10).text_color(t.accent).child("running…")),
+            el.child(
+              div().text_size(TASKS__RUNNING_TEXT_SIZE_PX).text_color(t.accent).child("running…"),
+            ),
           ),
       )
       .child(
         div()
-          .text_size(11)
+          .text_size(TASKS__SCHEDULE_TEXT_SIZE_PX)
           .text_color(t.muted)
           .child(scheduleText(task, disabled, live.nextAt ?? null)),
       )
       .child(
         div()
-          .text_size(11)
+          .text_size(TASKS__COMMAND_TEXT_SIZE_PX)
           .text_color(t.dim)
           .font_family(monoFamily())
           .truncate()
@@ -689,15 +800,15 @@ export default class Tasks extends View {
     return v_flex()
       .id(TASKS__TASK_EDITOR_FORM_ID)
       .w_full()
-      .gap(8)
-      .p(12)
-      .rounded(8)
+      .gap(TASKS__EDITOR_GAP_PX)
+      .p(TASKS__EDITOR_PX_PX)
+      .rounded(TASKS__EDITOR_BORDER_RADIUS_PX)
       .border_1()
       .border_color(t.input)
       .bg(t.background)
       .child(
         div()
-          .text_size(11)
+          .text_size(TASKS__EDITOR_NOTE_TEXT_SIZE_PX)
           .text_color(t.dim)
           .child(
             `tasks.json · a task needs id, name, argv and trigger (reset or daily). version ${TASKS_VERSION}.`,
@@ -706,17 +817,17 @@ export default class Tasks extends View {
       .child(
         div()
           .w_full()
-          .rounded(6)
+          .rounded(TASKS__EDITOR_WRAPPER_BORDER_RADIUS_PX)
           .border_1()
           .border_color(t.input)
           .bg(t.background)
-          .px(8)
-          .py(6)
+          .px(TASKS__EDITOR_WRAPPER_PX_PX)
+          .py(TASKS__EDITOR_WRAPPER_PY_PX)
           .child(
             Textarea.new(this.editor as TextareaState)
               .w_full()
               .font_family(monoFamily())
-              .text_size(11)
+              .text_size(TASKS__EDITOR_TEXT_SIZE_PX)
               .text_color(t.foreground)
               .bg(TRANSPARENT),
           ),
@@ -724,7 +835,7 @@ export default class Tasks extends View {
       .child(
         h_flex()
           .w_full()
-          .gap(8)
+          .gap(TASKS__EDITOR_ACTIONS_GAP_PX)
           .items_center()
           .child(
             this.button(

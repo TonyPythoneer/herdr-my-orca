@@ -4,6 +4,8 @@ import { IconButton } from "./icon-button.js";
 import { crewGroups, crewMembers, crewOf, crewSignature } from "./crew.js";
 import { ASSET_DIR, agentMark, statusMark } from "./status.js";
 import { themeColor } from "./theme-color.js";
+import { PANE_HEADER__ACTION_ACTIVE_OPACITY, PANE_HEADER__ACTION_BUTTON_RADIUS_PX, PANE_HEADER__ACTION_BUTTON_SIZE_PX, PANE_HEADER__ACTION_CLUSTER_GAP_PX, PANE_HEADER__ACTION_INACTIVE_OPACITY, PANE_HEADER__BORDER_WIDTH_PX, PANE_HEADER__BREADCRUMB_TEXT_SIZE_PX, PANE_HEADER__CLOSE_BUTTON_GLYPH_SIZE_PX, PANE_HEADER__CLOSE_BUTTON_RADIUS_PX, PANE_HEADER__CLOSE_BUTTON_SIZE_PX, PANE_HEADER__COMMAND_BUTTON_GAP_PX, PANE_HEADER__COMMAND_BUTTON_HEIGHT_PX, PANE_HEADER__COMMAND_BUTTON_HORIZONTAL_PADDING_PX, PANE_HEADER__COMMAND_BUTTON_RADIUS_PX, PANE_HEADER__COMMAND_ICON_TEXT_SIZE_PX, PANE_HEADER__COMMAND_LABEL_TEXT_SIZE_PX, PANE_HEADER__CREW_CARD_HEADER_HEIGHT_PX, PANE_HEADER__CREW_CARD_HEADER_PADDING_PX, PANE_HEADER__CREW_CARD_TITLE_TEXT_SIZE_PX, PANE_HEADER__CREW_CHIP_GAP_PX, PANE_HEADER__CREW_CHIP_HEIGHT_PX, PANE_HEADER__CREW_CHIP_HORIZONTAL_PADDING_PX, PANE_HEADER__CREW_CHIP_RADIUS_PX, PANE_HEADER__CREW_COUNT_TEXT_SIZE_PX, PANE_HEADER__CREW_MARK_SIZE_PX, PANE_HEADER__CREW_OVERFLOW_MARGIN_PX, PANE_HEADER__CREW_OVERFLOW_TEXT_SIZE_PX, PANE_HEADER__CREW_POPUP_WIDTH_PX, PANE_HEADER__CREW_ROW_GAP_PX, PANE_HEADER__CREW_ROW_HEIGHT_PX, PANE_HEADER__CREW_ROW_LEFT_PADDING_PX, PANE_HEADER__CREW_ROW_RIGHT_PADDING_PX, PANE_HEADER__CREW_ROW_TEXT_SIZE_PX, PANE_HEADER__CREW_SECTION_BOTTOM_PADDING_PX, PANE_HEADER__CREW_SECTION_GAP_PX, PANE_HEADER__CREW_SECTION_LABEL_TEXT_SIZE_PX, PANE_HEADER__CREW_SECTION_TOP_PADDING_PX, PANE_HEADER__CREW_SLOT_OVERLAP_PX, PANE_HEADER__CREW_SLOT_SIZE_PX, PANE_HEADER__CREW_STACK_GAP_PX, PANE_HEADER__CREW_STACK_VISIBLE_COUNT, PANE_HEADER__DRAG_START_DISTANCE_PX, PANE_HEADER__DRAG_STILL_TICK_COUNT, PANE_HEADER__GRIP_COLUMN_COUNT, PANE_HEADER__GRIP_DOT_SIZE_PX, PANE_HEADER__GRIP_GAP_PX, PANE_HEADER__GRIP_ROW_COUNT, PANE_HEADER__HEIGHT_PX, PANE_HEADER__HORIZONTAL_PADDING_PX, PANE_HEADER__ICON_SIZE_PX, PANE_HEADER__INACTIVE_OPACITY, PANE_HEADER__MENU_WIDTH_PX, PANE_HEADER__SPLIT_BUTTON_RADIUS_PX, PANE_HEADER__SPLIT_BUTTON_SIZE_PX, PANE_HEADER__TAB_STRIP_HEIGHT_PX, PANE_HEADER__TEXT_SIZE_PX, PANE_HEADER__TITLE_CLOSE_GLYPH_SIZE_PX, PANE_HEADER__TITLE_CLOSE_RADIUS_PX, PANE_HEADER__TITLE_CLOSE_SIZE_PX, PANE_HEADER__TITLE_CONTENT_GAP_PX, PANE_HEADER__TITLE_GAP_PX, PANE_HEADER__TITLE_HEIGHT_PX, PANE_HEADER__TITLE_HORIZONTAL_PADDING_PX, PANE_HEADER__TITLE_MAX_WIDTH_PX, PANE_HEADER__TITLE_RADIUS_PX, PANE_HEADER__TITLE_TEXT_SIZE_PX } from "./pane-header.js";
+import { PANE_HEADER__CREW_REFRESH_INTERVAL_MS, PANE_HEADER__DRAG_POLL_INTERVAL_MS } from "./pane-header-policy.js";
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { closeOverlay, openOverlay, panes, props, run, setShared, settings, spaces, terminals, theme } from "herdr";
@@ -17,12 +19,6 @@ const GROUP_WORD = {
 	idle: "idle"
 };
 const titleOf = (m) => m.title?.trim() || m.report?.app || m.program?.name || m.address;
-const CREW_POLL_MS = 1e3;
-const DRAG_POLL_MS = 16;
-const DRAG_START_PX = 8;
-const DRAG_STILL_TICKS = 15;
-const TAB_STRIP_HEIGHT = 48;
-const STACK_SHOWN = 3;
 const PANE_HEADER_DIR = "mods/orca-pane-header";
 const POPUP = "popup";
 const BUTTON_ROLE = "button";
@@ -97,7 +93,7 @@ function cancelQuietly(timer) {
 function pointerAt(fallback = null) {
 	return typeof window !== "undefined" ? pointerOf(window) : fallback;
 }
-const stripBottom = () => TAB_STRIP_HEIGHT * zoomLevel();
+const stripBottom = () => 48 * zoomLevel();
 const paneMenu = (pane, terminal) => ({
 	mod: CONTEXT_MENU_MOD,
 	kind: POPUP,
@@ -140,13 +136,13 @@ var Pane = class extends View {
 		};
 		read();
 		this.crewSeen = crewSignature(this.crew);
-		cx.timer.every(CREW_POLL_MS, (tickCx) => {
+		cx.timer.every(PANE_HEADER__CREW_REFRESH_INTERVAL_MS, (tickCx) => {
 			const before = this.crewSeen;
 			read();
 			this.crewSeen = crewSignature(this.crew);
 			if (this.crewSeen !== before) tickCx.notify();
 		});
-		if (paneProps().overlay) cx.timer.every(CREW_POLL_MS, () => {
+		if (paneProps().overlay) cx.timer.every(PANE_HEADER__CREW_REFRESH_INTERVAL_MS, () => {
 			const overlay = paneProps().overlay;
 			if (this.crewPaneGone() && overlay) closeOverlay(overlay);
 		});
@@ -180,7 +176,7 @@ var Pane = class extends View {
 			y: pos.y
 		};
 		this.stopPollTimer();
-		this.pollTimer = cx.timer.every(DRAG_POLL_MS, (tickCx) => this.pollPaneDrag(tickCx));
+		this.pollTimer = cx.timer.every(16, (tickCx) => this.pollPaneDrag(tickCx));
 	}
 	stopPollTimer() {
 		if (!this.pollTimer) return;
@@ -195,7 +191,7 @@ var Pane = class extends View {
 		const at = pointerAt();
 		if (!at) return;
 		const dist = Math.hypot(at.x - this.dragStart.x, at.y - this.dragStart.y);
-		if (!this.isDragging && dist >= DRAG_START_PX) this.isDragging = true;
+		if (!this.isDragging && dist >= 8) this.isDragging = true;
 		if (!this.isDragging) return;
 		setShared(DRAG_STATE_KEY, {
 			active: true,
@@ -211,7 +207,7 @@ var Pane = class extends View {
 			y: at.y
 		};
 		this.still = moved ? 0 : (this.still ?? 0) + 1;
-		if (this.still >= DRAG_STILL_TICKS) this.finishPaneDrag(at, cx);
+		if (this.still >= 15) this.finishPaneDrag(at, cx);
 	}
 	finishPaneDrag(at, cx) {
 		const drag = this.dragStart;
@@ -272,12 +268,15 @@ var Pane = class extends View {
 		}).child(svg(ICON.workflow).size(12).flex_none()).when(this.crew.managing.length > 0, (el) => el.child(div().text_size(11).child(String(this.crew.managing.length)))).children(groups.map((g) => h_flex().gap(2).items_center().flex_none().child(statusMark(g.status, 12, t)).child(this.agentStack(g.members, t))));
 	}
 	agentStack(members, t) {
-		const shown = members.slice(0, STACK_SHOWN);
+		const shown = members.slice(0, 3);
 		return h_flex().items_center().flex_none().children(shown.map((m, i) => {
 			const mark = agentMark(m, 13, t);
 			const slot = div().size(16).rounded_full().flex().items_center().justify_center().bg(t.surface).when(i > 0, (el) => el.ml(-6));
 			return mark ? slot.child(mark) : slot;
 		})).when(members.length > shown.length, (el) => el.child(div().ml(2).text_size(10).text_color(t.muted).child(`+${members.length - shown.length}`)));
+	}
+	crewCardHeading(t) {
+		return h_flex().h(36).flex_none().px(12).items_center().border_b(1).border_color(t.border).child(div().text_size(12).font_medium().child("Orchestration"));
 	}
 	crewCard() {
 		if (this.crewPaneGone()) {
@@ -288,7 +287,7 @@ var Pane = class extends View {
 		const t = themeColors();
 		const crew = this.crew;
 		const sections = [["Managing", crew.managing], ["Managed by", crew.managedBy ? [crew.managedBy] : []]].filter(([, rows]) => rows.length > 0);
-		return v_flex().id(PANE_AGENT_GROUP__POPUP_ID).w_full().bg(t.surface).text_color(t.foreground).child(h_flex().h(36).flex_none().px(12).items_center().border_b(1).border_color(t.border).child(div().text_size(12).font_medium().child("Orchestration"))).children(sections.map(([title, rows]) => v_flex().pt(12).pb(6).child(h_flex().px(12).pb(6).gap(6).items_center().child(div().text_size(10).font_semibold().text_color(t.muted).child(title.toUpperCase())).child(div().text_size(10).font_semibold().text_color(t.muted).child(String(rows.length)))).children(rows.map((m) => this.crewRow(m, t)))));
+		return v_flex().id(PANE_AGENT_GROUP__POPUP_ID).w_full().bg(t.surface).text_color(t.foreground).child(this.crewCardHeading(t)).children(sections.map(([title, rows]) => v_flex().pt(12).pb(6).child(h_flex().px(12).pb(6).gap(6).items_center().child(div().text_size(10).font_semibold().text_color(t.muted).child(title.toUpperCase())).child(div().text_size(10).font_semibold().text_color(t.muted).child(String(rows.length)))).children(rows.map((m) => this.crewRow(m, t)))));
 	}
 	crewRow(m, t) {
 		const mark = agentMark(m, 13, t);
@@ -309,7 +308,7 @@ var Pane = class extends View {
 		const tabTitle = tab && tab.named ? tab.name : p.title;
 		const isFocused = Boolean(p.focused);
 		const paneCount = panes().filter((x) => x.tab === p.tab).length;
-		return h_flex().id(`${PANE_HEADER__ROOT_ID_PREFIX}${pane}`).size_full().h(32).px(6).items_center().relative().bg(PALETTE.header).border_b(1).border_color(isFocused ? PALETTE.focusedBorder : PALETTE.border).when(!isFocused, (el) => el.opacity(.95)).text_size(12).font_family("JetBrains Mono").on_hover((hovered, hoverCx) => {
+		return h_flex().id(`${PANE_HEADER__ROOT_ID_PREFIX}${pane}`).size_full().h(32).px(6).items_center().relative().bg(PALETTE.header).border_b(1).border_color(isFocused ? PALETTE.focusedBorder : PALETTE.border).when(!isFocused, (el) => el.opacity(PANE_HEADER__INACTIVE_OPACITY)).text_size(12).font_family("JetBrains Mono").on_hover((hovered, hoverCx) => {
 			this.hovered = hovered;
 			hoverCx.notify();
 		}).on_click(() => run(RUN.focusPane, { pane })).on_mouse_down(MOUSE.right, (_e, downCx) => {
@@ -333,13 +332,16 @@ var Pane = class extends View {
 			}
 		});
 	}
-	titleCluster(p, tabTitle, isFocused, paneCount) {
-		return h_flex().items_center().gap(4).child(h_flex().h(26).px(8).gap(6).items_center().rounded(4).bg(isFocused ? PALETTE.titleFocused : PALETTE.title).border_1().border_color(isFocused ? PALETTE.focusedBorder : PALETTE.titleBorder).cursor_pointer().child(div().text_size(11).text_color(PALETTE.caret).child(">")).child(div().max_w(180).truncate().text_size(12).font_medium().text_color(isFocused ? PALETTE.white : PALETTE.muted).child(tabTitle || "terminal")).child(this.closeButton(p, paneCount, {
+	titleCloseButton(p, paneCount) {
+		return this.closeButton(p, paneCount, {
 			id: `${PANE_HEADER__CLOSE_PANE_TITLE_ID_PREFIX}${p.pane}`,
 			size: 16,
 			radius: 3,
 			glyph: 10
-		}))).child(div().size(24).flex().items_center().justify_center().rounded(4).text_color(PALETTE.faint).hover((s) => s.text_color(PALETTE.soft).bg(PALETTE.ghost)).tooltip(SPLIT_RIGHT_LABEL).on_click((_e, clickCx) => {
+		});
+	}
+	titleCluster(p, tabTitle, isFocused, paneCount) {
+		return h_flex().items_center().gap(4).child(h_flex().h(26).px(8).gap(6).items_center().rounded(4).bg(isFocused ? PALETTE.titleFocused : PALETTE.title).border_1().border_color(isFocused ? PALETTE.focusedBorder : PALETTE.titleBorder).cursor_pointer().child(div().text_size(11).text_color(PALETTE.caret).child(">")).child(div().max_w(180).truncate().text_size(12).font_medium().text_color(isFocused ? PALETTE.white : PALETTE.muted).child(tabTitle || "terminal")).child(this.titleCloseButton(p, paneCount))).child(div().size(24).flex().items_center().justify_center().rounded(4).text_color(PALETTE.faint).hover((s) => s.text_color(PALETTE.soft).bg(PALETTE.ghost)).tooltip(SPLIT_RIGHT_LABEL).on_click((_e, clickCx) => {
 			clickCx.stop_propagation();
 			run(RUN.splitPane, {
 				direction: DIRECTION.right,
@@ -348,11 +350,7 @@ var Pane = class extends View {
 		}).child(svg(ICON.plus).size(12)));
 	}
 	gripDots() {
-		return div().flex().flex_col().gap(3).items_center().children([0, 1].map(() => div().flex().gap(3).children([
-			0,
-			1,
-			2
-		].map(() => div().size(2).rounded_full().bg(PALETTE.grip)))));
+		return div().flex().flex_col().gap(3).items_center().children(Array.from({ length: 2 }).map(() => div().flex().gap(3).children(Array.from({ length: 3 }).map(() => div().size(2).rounded_full().bg(PALETTE.grip)))));
 	}
 	dragHandle(p, paneCount) {
 		const pane = p.pane;
@@ -379,7 +377,7 @@ var Pane = class extends View {
 	}
 	actionCluster(p, isFocused, paneCount) {
 		const pane = p.pane;
-		return h_flex().items_center().gap(2).when(!isFocused, (el) => el.opacity(.6).hover((s) => s.opacity(1))).when(crewMembers(this.crew).length > 0, (el) => el.child(this.crewChip(pane, themeColors()))).child(this.commandButton(p, isFocused)).child(this.button(`pane-header--open-pane-actions-button-${pane}`, "Pane actions", "ellipsis", () => this.openPaneMenu(pane, p.terminal))).child(this.button(`pane-header--split-pane-right-${pane}`, SPLIT_RIGHT_LABEL, "square-split-vertical", RUN.splitPane, {
+		return h_flex().items_center().gap(2).when(!isFocused, (el) => el.opacity(PANE_HEADER__ACTION_INACTIVE_OPACITY).hover((s) => s.opacity(1))).when(crewMembers(this.crew).length > 0, (el) => el.child(this.crewChip(pane, themeColors()))).child(this.commandButton(p, isFocused)).child(this.button(`pane-header--open-pane-actions-button-${pane}`, "Pane actions", "ellipsis", () => this.openPaneMenu(pane, p.terminal))).child(this.button(`pane-header--split-pane-right-${pane}`, SPLIT_RIGHT_LABEL, "square-split-vertical", RUN.splitPane, {
 			direction: DIRECTION.right,
 			pane
 		})).child(this.button(`pane-header--split-pane-down-${pane}`, "Split terminal down", "split-down", RUN.splitPane, {

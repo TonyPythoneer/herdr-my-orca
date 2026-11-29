@@ -280,6 +280,10 @@
       "outputs": ["mods/orca-tasks/tasks-ids.js"]
     },
     {
+      "source": "src/config/ui-settings/task-layout.ts",
+      "outputs": ["mods/orca-tasks/task-layout.js"]
+    },
+    {
       "source": "src/config/definitions/ui-ids/left-sidebar-ids.ts",
       "outputs": ["mods/orca-workspace-settings/left-sidebar-ids.js"]
     },
@@ -333,6 +337,14 @@
     {
       "source": "src/config/definitions/ui-ids/pane-header-ids.ts",
       "outputs": ["mods/orca-pane-header/pane-header-ids.js"]
+    },
+    {
+      "source": "src/config/ui-settings/pane-header.ts",
+      "outputs": ["mods/orca-pane-header/pane-header.js"]
+    },
+    {
+      "source": "src/config/system-settings/pane-header-policy.ts",
+      "outputs": ["mods/orca-pane-header/pane-header-policy.js"]
     },
     {
       "source": "src/config/definitions/ui-ids/diff-ids.ts",
