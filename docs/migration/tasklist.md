@@ -11,10 +11,10 @@ environment in this session).
 
 ## Last verified state
 
-Work branch: `ai-first-migration-work` (worktree `scratchpad/work`), HEAD `9cfeed6`.
+Work branch: `ai-first-migration-work` (worktree `scratchpad/work`), HEAD `d9c91d7`.
 
-- Unit and logic tests: 169 files, 1444 tests, all passing.
-- Architecture check: 0 errors (446 files, 228 runtime edges, 0 cycles).
+- Unit and logic tests: 171 files, 1453 tests, all passing.
+- Architecture check: 0 errors (446 files, 227 runtime edges, 0 cycles).
 - Strict UI ID check: 0 errors.
 - Type and lint check, configuration check, vp check: pass.
 - Build `--check`: 215 managed files match. Delivery pack and verify: pass.
@@ -70,6 +70,9 @@ Work branch: `ai-first-migration-work` (worktree `scratchpad/work`), HEAD `9cfee
 - `7de8057` refactor: move worktree creation, branch discovery and switching out of the dialog
 - `1e89333` docs: record the worktree dialog migration in the tracking checklist
 - `9cfeed6` refactor: move settings persistence and provider memory out of the agent launch view
+- `fe7f580` docs: save the task list as a status view of the migration brief
+- `ae3119c` refactor: move launch provider lookup and option expansions out of the launch view
+- `d9c91d7` refactor: move the remembered model variant write out of the launch view
 
 ## Owner decisions needed
 
