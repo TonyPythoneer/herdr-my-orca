@@ -4,6 +4,68 @@ import {
 } from "../../config/definitions/ui-ids/workspace-settings-ids.js";
 import { LEFT_SIDEBAR__SEARCH_WORKTREES_TRIGGER_ID } from "../../config/definitions/ui-ids/left-sidebar-ids.js";
 import {
+  WORKSPACE_SETTINGS__BADGE_HORIZONTAL_PADDING_PX,
+  WORKSPACE_SETTINGS__BADGE_LINE_HEIGHT_PX,
+  WORKSPACE_SETTINGS__BADGE_MAX_COUNT,
+  WORKSPACE_SETTINGS__BADGE_RIGHT_PX,
+  WORKSPACE_SETTINGS__BADGE_SIZE_PX,
+  WORKSPACE_SETTINGS__BADGE_TEXT_SIZE_PX,
+  WORKSPACE_SETTINGS__BADGE_TOP_PX,
+  WORKSPACE_SETTINGS__COLLAPSE_ALL_ICON_SIZE_PX,
+  WORKSPACE_SETTINGS__GROUP_TOGGLE_BOTTOM_MARGIN_PX,
+  WORKSPACE_SETTINGS__GROUP_TOGGLE_BORDER_RADIUS_PX,
+  WORKSPACE_SETTINGS__GROUP_TOGGLE_HEIGHT_PX,
+  WORKSPACE_SETTINGS__GROUP_TOGGLE_HORIZONTAL_MARGIN_PX,
+  WORKSPACE_SETTINGS__GROUP_TOGGLE_ITEM_HORIZONTAL_PADDING_PX,
+  WORKSPACE_SETTINGS__GROUP_TOGGLE_ITEM_HEIGHT_PX,
+  WORKSPACE_SETTINGS__GROUP_TOGGLE_ITEM_TEXT_SIZE_PX,
+  WORKSPACE_SETTINGS__GROUP_TOGGLE_TOP_MARGIN_PX,
+  WORKSPACE_SETTINGS__HEADING_BOTTOM_PADDING_PX,
+  WORKSPACE_SETTINGS__HEADING_HORIZONTAL_PADDING_PX,
+  WORKSPACE_SETTINGS__HEADING_TEXT_SIZE_PX,
+  WORKSPACE_SETTINGS__HEADING_TOP_PADDING_PX,
+  WORKSPACE_SETTINGS__HEADER_ACTIONS_GAP_PX,
+  WORKSPACE_SETTINGS__HEADER_GAP_PX,
+  WORKSPACE_SETTINGS__HEADER_HEIGHT_PX,
+  WORKSPACE_SETTINGS__HEADER_TOP_MARGIN_PX,
+  WORKSPACE_SETTINGS__LABEL_HORIZONTAL_PADDING_PX,
+  WORKSPACE_SETTINGS__LABEL_TEXT_SIZE_PX,
+  WORKSPACE_SETTINGS__LABEL_TOP_PADDING_PX,
+  WORKSPACE_SETTINGS__OPTION_DISABLED_OPACITY,
+  WORKSPACE_SETTINGS__OPTION_MARK_TEXT_SIZE_PX,
+  WORKSPACE_SETTINGS__OPTION_MARK_WIDTH_PX,
+  WORKSPACE_SETTINGS__OPTION_ROW_BORDER_RADIUS_PX,
+  WORKSPACE_SETTINGS__OPTION_ROW_GAP_PX,
+  WORKSPACE_SETTINGS__OPTION_ROW_HORIZONTAL_PADDING_PX,
+  WORKSPACE_SETTINGS__OPTION_ROW_HEIGHT_PX,
+  WORKSPACE_SETTINGS__OPTION_ROW_LINE_HEIGHT_PX,
+  WORKSPACE_SETTINGS__OPTION_ROW_TEXT_SIZE_PX,
+  WORKSPACE_SETTINGS__OPTION_VALUE_MAX_WIDTH_PX,
+  WORKSPACE_SETTINGS__OPTION_VALUE_TEXT_SIZE_PX,
+  WORKSPACE_SETTINGS__OPTIONS_ICON_SIZE_PX,
+  WORKSPACE_SETTINGS__OPTIONS_POPUP_HEIGHT_PX,
+  WORKSPACE_SETTINGS__OPTIONS_POPUP_WIDTH_PX,
+  WORKSPACE_SETTINGS__OPTIONS_VIEW_PADDING_PX,
+  WORKSPACE_SETTINGS__OPTIONS_VIEW_TEXT_SIZE_PX,
+  WORKSPACE_SETTINGS__ROOT_BOTTOM_PADDING_PX,
+  WORKSPACE_SETTINGS__ROOT_GAP_PX,
+  WORKSPACE_SETTINGS__ROOT_HORIZONTAL_PADDING_PX,
+  WORKSPACE_SETTINGS__ROOT_TOP_PADDING_PX,
+  WORKSPACE_SETTINGS__SEARCH_TRIGGER_BORDER_RADIUS_PX,
+  WORKSPACE_SETTINGS__SEARCH_TRIGGER_GAP_PX,
+  WORKSPACE_SETTINGS__SEARCH_TRIGGER_HEIGHT_PX,
+  WORKSPACE_SETTINGS__SEARCH_TRIGGER_HORIZONTAL_PADDING_PX,
+  WORKSPACE_SETTINGS__SEARCH_TRIGGER_ICON_SIZE_PX,
+  WORKSPACE_SETTINGS__SEARCH_TRIGGER_TEXT_SIZE_PX,
+  WORKSPACE_SETTINGS__SEPARATOR_HEIGHT_PX,
+  WORKSPACE_SETTINGS__SEPARATOR_HORIZONTAL_MARGIN_PX,
+  WORKSPACE_SETTINGS__SEPARATOR_VERTICAL_MARGIN_PX,
+  WORKSPACE_SETTINGS__TITLE_LEFT_PADDING_PX,
+  WORKSPACE_SETTINGS__TITLE_RIGHT_PADDING_PX,
+  WORKSPACE_SETTINGS__TITLE_TEXT_SIZE_PX,
+  WORKSPACE_SETTINGS__ADD_PROJECT_ICON_SIZE_PX,
+} from "../../config/ui-settings/workspace-settings-layout.js";
+import {
   View,
   div,
   svg,
@@ -106,7 +168,6 @@ const THIS_COMPUTER_LABEL = "This computer";
 const PROJECTS_LABEL = "Projects";
 const BACK_LABEL = "Back";
 const UNAVAILABLE_LABEL = "Unavailable";
-const BADGE_MAX = 9;
 const BADGE_OVERFLOW_TEXT = "9+";
 const CHECK_MARK = "✓";
 const RADIO_MARK = "●";
@@ -246,13 +307,13 @@ function SearchWorktreesTrigger(): NativeElement {
   return h_flex()
     .id(LEFT_SIDEBAR__SEARCH_WORKTREES_TRIGGER_ID)
     .w_full()
-    .h(31.5)
-    .px(8)
-    .gap(8)
+    .h(WORKSPACE_SETTINGS__SEARCH_TRIGGER_HEIGHT_PX)
+    .px(WORKSPACE_SETTINGS__SEARCH_TRIGGER_HORIZONTAL_PADDING_PX)
+    .gap(WORKSPACE_SETTINGS__SEARCH_TRIGGER_GAP_PX)
     .items_center()
-    .rounded(6)
+    .rounded(WORKSPACE_SETTINGS__SEARCH_TRIGGER_BORDER_RADIUS_PX)
     .bg(COLOR.searchBg)
-    .text_size(13)
+    .text_size(WORKSPACE_SETTINGS__SEARCH_TRIGGER_TEXT_SIZE_PX)
     .font_medium()
     .text_color(COLOR.searchText)
     .cursor_pointer()
@@ -260,7 +321,12 @@ function SearchWorktreesTrigger(): NativeElement {
     .accessibility_label("Search worktrees")
     .hover((s) => s.bg(COLOR.searchHoverBg))
     .on_click(() => run("mod.open", { name: PICKER_MOD }))
-    .child(svg(ICON.search).size(16).flex_none().text_color(COLOR.searchIcon))
+    .child(
+      svg(ICON.search)
+        .size(WORKSPACE_SETTINGS__SEARCH_TRIGGER_ICON_SIZE_PX)
+        .flex_none()
+        .text_color(COLOR.searchIcon),
+    )
     .child(div().flex_1().child("Search"));
 }
 
@@ -268,7 +334,9 @@ function collapseAllButton(t: NavTheme, allCollapsed: boolean): NativeElement {
   return IconButton(
     "proj-collapse-all",
     allCollapsed ? "Expand all projects" : "Collapse all projects",
-    svg(allCollapsed ? ICON.chevronsUpDown : ICON.chevronsDownUp).size(12),
+    svg(allCollapsed ? ICON.chevronsUpDown : ICON.chevronsDownUp).size(
+      WORKSPACE_SETTINGS__COLLAPSE_ALL_ICON_SIZE_PX,
+    ),
     {
       t,
       onActivate: () =>
@@ -282,20 +350,20 @@ function collapseAllButton(t: NavTheme, allCollapsed: boolean): NativeElement {
 function badge(t: NavTheme, filters: number): NativeElement {
   return div()
     .absolute()
-    .top(-2)
-    .right(-2)
-    .h(12)
-    .min_w(12)
-    .px(2)
+    .top(WORKSPACE_SETTINGS__BADGE_TOP_PX)
+    .right(WORKSPACE_SETTINGS__BADGE_RIGHT_PX)
+    .h(WORKSPACE_SETTINGS__BADGE_SIZE_PX)
+    .min_w(WORKSPACE_SETTINGS__BADGE_SIZE_PX)
+    .px(WORKSPACE_SETTINGS__BADGE_HORIZONTAL_PADDING_PX)
     .rounded_full()
     .bg(t.accent)
     .flex()
     .items_center()
     .justify_center()
-    .text_size(9)
-    .line_height("9px")
+    .text_size(WORKSPACE_SETTINGS__BADGE_TEXT_SIZE_PX)
+    .line_height(`${WORKSPACE_SETTINGS__BADGE_LINE_HEIGHT_PX}px`)
     .text_color(t.accent_foreground)
-    .child(filters > BADGE_MAX ? BADGE_OVERFLOW_TEXT : String(filters));
+    .child(filters > WORKSPACE_SETTINGS__BADGE_MAX_COUNT ? BADGE_OVERFLOW_TEXT : String(filters));
 }
 
 function optionsButton(t: NavTheme): NativeElement {
@@ -308,7 +376,7 @@ function optionsButton(t: NavTheme): NativeElement {
     filters
       ? `${WORKSPACE_OPTIONS_LABEL} (${filterCount(filters)} active)`
       : WORKSPACE_OPTIONS_LABEL,
-    svg(ICON.slidersHorizontal).size(14).flex_none(),
+    svg(ICON.slidersHorizontal).size(WORKSPACE_SETTINGS__OPTIONS_ICON_SIZE_PX).flex_none(),
     {
       t,
       tooltip: summary,
@@ -316,8 +384,8 @@ function optionsButton(t: NavTheme): NativeElement {
         openOverlay({
           mod: SELF_MOD,
           kind: "popup",
-          width: 288,
-          height: 560,
+          width: WORKSPACE_SETTINGS__OPTIONS_POPUP_WIDTH_PX,
+          height: WORKSPACE_SETTINGS__OPTIONS_POPUP_HEIGHT_PX,
           props: { navMenu: WORKSPACE_OPTIONS_MENU },
         }),
     },
@@ -333,12 +401,17 @@ function addProject(folder: string | null | undefined): void {
 }
 
 function addProjectButton(t: NavTheme): NativeElement {
-  return IconButton("proj-add-repo", "Add project", svg(ICON.folderPlus).size(14), {
-    t,
-    onActivate: () => {
-      void pickFolder().then(addProject);
+  return IconButton(
+    "proj-add-repo",
+    "Add project",
+    svg(ICON.folderPlus).size(WORKSPACE_SETTINGS__ADD_PROJECT_ICON_SIZE_PX),
+    {
+      t,
+      onActivate: () => {
+        void pickFolder().then(addProject);
+      },
     },
-  });
+  );
 }
 
 function hostPatch(row: Row, o: Options): Partial<Options> | null {
@@ -374,20 +447,25 @@ const OPTION_PATCH: Partial<Record<RowKind, (row: Row, o: Options) => Partial<Op
 };
 
 function staticRow(row: Row, t: NavTheme): NativeElement | null {
-  if (row.kind === ROW.separator) return div().mx(10).my(5).h(1).bg(t.border);
+  if (row.kind === ROW.separator)
+    return div()
+      .mx(WORKSPACE_SETTINGS__SEPARATOR_HORIZONTAL_MARGIN_PX)
+      .my(WORKSPACE_SETTINGS__SEPARATOR_VERTICAL_MARGIN_PX)
+      .h(WORKSPACE_SETTINGS__SEPARATOR_HEIGHT_PX)
+      .bg(t.border);
   if (row.kind === ROW.label)
     return div()
-      .px(10)
-      .pt(5)
-      .text_size(14)
+      .px(WORKSPACE_SETTINGS__LABEL_HORIZONTAL_PADDING_PX)
+      .pt(WORKSPACE_SETTINGS__LABEL_TOP_PADDING_PX)
+      .text_size(WORKSPACE_SETTINGS__LABEL_TEXT_SIZE_PX)
       .text_color(t.foreground)
       .child(row.text as string);
   if (row.kind === ROW.heading)
     return div()
-      .px(10)
-      .pt(5)
-      .pb(3)
-      .text_size(11)
+      .px(WORKSPACE_SETTINGS__HEADING_HORIZONTAL_PADDING_PX)
+      .pt(WORKSPACE_SETTINGS__HEADING_TOP_PADDING_PX)
+      .pb(WORKSPACE_SETTINGS__HEADING_BOTTOM_PADDING_PX)
+      .text_size(WORKSPACE_SETTINGS__HEADING_TEXT_SIZE_PX)
       .font_semibold()
       .text_color(t.muted)
       .child(row.text as string);
@@ -561,12 +639,12 @@ function groupToggleItem(value: string, label: string, o: Options, t: NavTheme):
   return div()
     .id(`${WORKSPACE_SETTINGS__GROUP_BY_ID_PREFIX}${value}`)
     .flex_1()
-    .h(24)
+    .h(WORKSPACE_SETTINGS__GROUP_TOGGLE_ITEM_HEIGHT_PX)
     .flex()
     .items_center()
     .justify_center()
-    .px(4)
-    .text_size(10)
+    .px(WORKSPACE_SETTINGS__GROUP_TOGGLE_ITEM_HORIZONTAL_PADDING_PX)
+    .text_size(WORKSPACE_SETTINGS__GROUP_TOGGLE_ITEM_TEXT_SIZE_PX)
     .cursor_pointer()
     .when(o.groupBy === value, (el) =>
       el.bg(COLOR.groupSelectedBg).font_semibold().text_color(t.foreground),
@@ -606,10 +684,10 @@ export default class Nav extends View {
     return v_flex()
       .w_full()
       .flex_none()
-      .px(8)
-      .pt(8)
-      .pb(4)
-      .gap(2)
+      .px(WORKSPACE_SETTINGS__ROOT_HORIZONTAL_PADDING_PX)
+      .pt(WORKSPACE_SETTINGS__ROOT_TOP_PADDING_PX)
+      .pb(WORKSPACE_SETTINGS__ROOT_BOTTOM_PADDING_PX)
+      .gap(WORKSPACE_SETTINGS__ROOT_GAP_PX)
       .bg(t.surface)
       .child(SearchWorktreesTrigger())
       .child(this.projectsHeader(t));
@@ -618,9 +696,9 @@ export default class Nav extends View {
   projectsHeader(t: NavTheme): NativeElement {
     return h_flex()
       .w_full()
-      .h(32)
-      .mt(8)
-      .gap(6)
+      .h(WORKSPACE_SETTINGS__HEADER_HEIGHT_PX)
+      .mt(WORKSPACE_SETTINGS__HEADER_TOP_MARGIN_PX)
+      .gap(WORKSPACE_SETTINGS__HEADER_GAP_PX)
       .items_center()
       .justify_between()
       .on_hover((on, eventCx) => {
@@ -635,7 +713,7 @@ export default class Nav extends View {
         h_flex()
           .flex_none()
           .items_center()
-          .gap(4)
+          .gap(WORKSPACE_SETTINGS__HEADER_ACTIONS_GAP_PX)
           .child(optionsButton(t))
           .child(addProjectButton(t)),
       );
@@ -649,9 +727,9 @@ export default class Nav extends View {
       .items_center()
       .child(
         div()
-          .pl(8)
-          .pr(2)
-          .text_size(12)
+          .pl(WORKSPACE_SETTINGS__TITLE_LEFT_PADDING_PX)
+          .pr(WORKSPACE_SETTINGS__TITLE_RIGHT_PADDING_PX)
+          .text_size(WORKSPACE_SETTINGS__TITLE_TEXT_SIZE_PX)
           .font_semibold()
           .text_color(COLOR.projectsTitle)
           .child(PROJECTS_LABEL),
@@ -671,9 +749,9 @@ export default class Nav extends View {
       .track_focus(this.handle)
       .w_full()
       .min_h(0)
-      .p(4)
+      .p(WORKSPACE_SETTINGS__OPTIONS_VIEW_PADDING_PX)
       .bg(t.popover)
-      .text_size(13)
+      .text_size(WORKSPACE_SETTINGS__OPTIONS_VIEW_TEXT_SIZE_PX)
       .on_key_down((e: KeyEvent, eventCx: Context) => {
         if (e.key === "down" || e.key === "up") {
           const i = Math.max(0, nav.indexOf(rows[this.at]));
@@ -746,16 +824,18 @@ export default class Nav extends View {
       .when(row.kind !== ROW.gap, (el) =>
         el.id(`${WORKSPACE_SETTINGS__OPTION_ID_PREFIX}${optionIdentity(row)}`),
       )
-      .h(24)
-      .px(10)
-      .gap(8)
+      .h(WORKSPACE_SETTINGS__OPTION_ROW_HEIGHT_PX)
+      .px(WORKSPACE_SETTINGS__OPTION_ROW_HORIZONTAL_PADDING_PX)
+      .gap(WORKSPACE_SETTINGS__OPTION_ROW_GAP_PX)
       .items_center()
       .justify_between()
-      .rounded(6)
-      .text_size(13)
-      .line_height("16px")
+      .rounded(WORKSPACE_SETTINGS__OPTION_ROW_BORDER_RADIUS_PX)
+      .text_size(WORKSPACE_SETTINGS__OPTION_ROW_TEXT_SIZE_PX)
+      .line_height(`${WORKSPACE_SETTINGS__OPTION_ROW_LINE_HEIGHT_PX}px`)
       .text_color(disabled ? t.muted : t.foreground)
-      .when(disabled, (el) => el.opacity(0.4).tooltip(row.note as string))
+      .when(disabled, (el) =>
+        el.opacity(WORKSPACE_SETTINGS__OPTION_DISABLED_OPACITY).tooltip(row.note as string),
+      )
       .when(current && !disabled, (el) => el.bg(t.selected))
       .when(!disabled, (el) =>
         el
@@ -770,7 +850,13 @@ export default class Nav extends View {
           .on_click((_e, clickCx) => this.act(row, clickCx)),
       )
       .when(CHECK_KINDS.has(row.kind), (el) =>
-        el.child(div().w(14).flex_none().text_size(12).child(checkMark(row))),
+        el.child(
+          div()
+            .w(WORKSPACE_SETTINGS__OPTION_MARK_WIDTH_PX)
+            .flex_none()
+            .text_size(WORKSPACE_SETTINGS__OPTION_MARK_TEXT_SIZE_PX)
+            .child(checkMark(row)),
+        ),
       )
       .child(
         div()
@@ -782,9 +868,9 @@ export default class Nav extends View {
       .child(
         div()
           .flex_none()
-          .max_w(150)
+          .max_w(WORKSPACE_SETTINGS__OPTION_VALUE_MAX_WIDTH_PX)
           .truncate()
-          .text_size(11)
+          .text_size(WORKSPACE_SETTINGS__OPTION_VALUE_TEXT_SIZE_PX)
           .font_medium()
           .text_color(t.muted)
           .child(valueText(row)),
@@ -793,11 +879,11 @@ export default class Nav extends View {
 
   groupToggle(o: Options, t: NavTheme): NativeElement {
     return h_flex()
-      .mx(8)
-      .mt(2)
-      .mb(4)
-      .h(24)
-      .rounded(6)
+      .mx(WORKSPACE_SETTINGS__GROUP_TOGGLE_HORIZONTAL_MARGIN_PX)
+      .mt(WORKSPACE_SETTINGS__GROUP_TOGGLE_TOP_MARGIN_PX)
+      .mb(WORKSPACE_SETTINGS__GROUP_TOGGLE_BOTTOM_MARGIN_PX)
+      .h(WORKSPACE_SETTINGS__GROUP_TOGGLE_HEIGHT_PX)
+      .rounded(WORKSPACE_SETTINGS__GROUP_TOGGLE_BORDER_RADIUS_PX)
       .border_1()
       .border_color(t.border)
       .children(GROUP_BY_CHOICES.map(([value, label]) => groupToggleItem(value, label, o, t)));

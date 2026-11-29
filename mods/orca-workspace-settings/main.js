@@ -1,5 +1,6 @@
 import { WORKSPACE_SETTINGS__GROUP_BY_ID_PREFIX, WORKSPACE_SETTINGS__OPTION_ID_PREFIX } from "./workspace-settings-ids.js";
 import { LEFT_SIDEBAR__SEARCH_WORKTREES_TRIGGER_ID } from "./left-sidebar-ids.js";
+import { WORKSPACE_SETTINGS__ADD_PROJECT_ICON_SIZE_PX, WORKSPACE_SETTINGS__BADGE_HORIZONTAL_PADDING_PX, WORKSPACE_SETTINGS__BADGE_LINE_HEIGHT_PX, WORKSPACE_SETTINGS__BADGE_MAX_COUNT, WORKSPACE_SETTINGS__BADGE_RIGHT_PX, WORKSPACE_SETTINGS__BADGE_SIZE_PX, WORKSPACE_SETTINGS__BADGE_TEXT_SIZE_PX, WORKSPACE_SETTINGS__BADGE_TOP_PX, WORKSPACE_SETTINGS__COLLAPSE_ALL_ICON_SIZE_PX, WORKSPACE_SETTINGS__GROUP_TOGGLE_BORDER_RADIUS_PX, WORKSPACE_SETTINGS__GROUP_TOGGLE_BOTTOM_MARGIN_PX, WORKSPACE_SETTINGS__GROUP_TOGGLE_HEIGHT_PX, WORKSPACE_SETTINGS__GROUP_TOGGLE_HORIZONTAL_MARGIN_PX, WORKSPACE_SETTINGS__GROUP_TOGGLE_ITEM_HEIGHT_PX, WORKSPACE_SETTINGS__GROUP_TOGGLE_ITEM_HORIZONTAL_PADDING_PX, WORKSPACE_SETTINGS__GROUP_TOGGLE_ITEM_TEXT_SIZE_PX, WORKSPACE_SETTINGS__GROUP_TOGGLE_TOP_MARGIN_PX, WORKSPACE_SETTINGS__HEADER_ACTIONS_GAP_PX, WORKSPACE_SETTINGS__HEADER_GAP_PX, WORKSPACE_SETTINGS__HEADER_HEIGHT_PX, WORKSPACE_SETTINGS__HEADER_TOP_MARGIN_PX, WORKSPACE_SETTINGS__HEADING_BOTTOM_PADDING_PX, WORKSPACE_SETTINGS__HEADING_HORIZONTAL_PADDING_PX, WORKSPACE_SETTINGS__HEADING_TEXT_SIZE_PX, WORKSPACE_SETTINGS__HEADING_TOP_PADDING_PX, WORKSPACE_SETTINGS__LABEL_HORIZONTAL_PADDING_PX, WORKSPACE_SETTINGS__LABEL_TEXT_SIZE_PX, WORKSPACE_SETTINGS__LABEL_TOP_PADDING_PX, WORKSPACE_SETTINGS__OPTIONS_ICON_SIZE_PX, WORKSPACE_SETTINGS__OPTIONS_POPUP_HEIGHT_PX, WORKSPACE_SETTINGS__OPTIONS_POPUP_WIDTH_PX, WORKSPACE_SETTINGS__OPTIONS_VIEW_PADDING_PX, WORKSPACE_SETTINGS__OPTIONS_VIEW_TEXT_SIZE_PX, WORKSPACE_SETTINGS__OPTION_DISABLED_OPACITY, WORKSPACE_SETTINGS__OPTION_MARK_TEXT_SIZE_PX, WORKSPACE_SETTINGS__OPTION_MARK_WIDTH_PX, WORKSPACE_SETTINGS__OPTION_ROW_BORDER_RADIUS_PX, WORKSPACE_SETTINGS__OPTION_ROW_GAP_PX, WORKSPACE_SETTINGS__OPTION_ROW_HEIGHT_PX, WORKSPACE_SETTINGS__OPTION_ROW_HORIZONTAL_PADDING_PX, WORKSPACE_SETTINGS__OPTION_ROW_LINE_HEIGHT_PX, WORKSPACE_SETTINGS__OPTION_ROW_TEXT_SIZE_PX, WORKSPACE_SETTINGS__OPTION_VALUE_MAX_WIDTH_PX, WORKSPACE_SETTINGS__OPTION_VALUE_TEXT_SIZE_PX, WORKSPACE_SETTINGS__ROOT_BOTTOM_PADDING_PX, WORKSPACE_SETTINGS__ROOT_GAP_PX, WORKSPACE_SETTINGS__ROOT_HORIZONTAL_PADDING_PX, WORKSPACE_SETTINGS__ROOT_TOP_PADDING_PX, WORKSPACE_SETTINGS__SEARCH_TRIGGER_BORDER_RADIUS_PX, WORKSPACE_SETTINGS__SEARCH_TRIGGER_GAP_PX, WORKSPACE_SETTINGS__SEARCH_TRIGGER_HEIGHT_PX, WORKSPACE_SETTINGS__SEARCH_TRIGGER_HORIZONTAL_PADDING_PX, WORKSPACE_SETTINGS__SEARCH_TRIGGER_ICON_SIZE_PX, WORKSPACE_SETTINGS__SEARCH_TRIGGER_TEXT_SIZE_PX, WORKSPACE_SETTINGS__SEPARATOR_HEIGHT_PX, WORKSPACE_SETTINGS__SEPARATOR_HORIZONTAL_MARGIN_PX, WORKSPACE_SETTINGS__SEPARATOR_VERTICAL_MARGIN_PX, WORKSPACE_SETTINGS__TITLE_LEFT_PADDING_PX, WORKSPACE_SETTINGS__TITLE_RIGHT_PADDING_PX, WORKSPACE_SETTINGS__TITLE_TEXT_SIZE_PX } from "./workspace-settings-layout.js";
 import { IconButton } from "./icon-button.js";
 import { themeColor } from "./theme-color.js";
 import { SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY, SIDEBAR_PROJECTS_COUNT_KEY, activeFilterCount, migrateLegacyProjectsShared, readOptions, readProjectChoices, rememberProjectFolder, writeOptions } from "./workspace-options.js";
@@ -41,7 +42,6 @@ const THIS_COMPUTER_LABEL = "This computer";
 const PROJECTS_LABEL = "Projects";
 const BACK_LABEL = "Back";
 const UNAVAILABLE_LABEL = "Unavailable";
-const BADGE_MAX = 9;
 const BADGE_OVERFLOW_TEXT = "9+";
 const CHECK_MARK = "✓";
 const RADIO_MARK = "●";
@@ -146,7 +146,7 @@ function sidebarFrame(inner) {
 	return div().size_full().overflow_hidden().relative().child(div().w(open).h_full().relative().left(-(1 - k) * 28).child(inner)).child(div().absolute().top(0).left(0).right(0).bottom(0).bg(HEX6.test(surface) ? withAlpha(surface, alpha) : surface));
 }
 function SearchWorktreesTrigger() {
-	return h_flex().id(LEFT_SIDEBAR__SEARCH_WORKTREES_TRIGGER_ID).w_full().h(31.5).px(8).gap(8).items_center().rounded(6).bg(COLOR.searchBg).text_size(13).font_medium().text_color(COLOR.searchText).cursor_pointer().role("button").accessibility_label("Search worktrees").hover((s) => s.bg(COLOR.searchHoverBg)).on_click(() => run("mod.open", { name: PICKER_MOD })).child(svg(ICON.search).size(16).flex_none().text_color(COLOR.searchIcon)).child(div().flex_1().child("Search"));
+	return h_flex().id(LEFT_SIDEBAR__SEARCH_WORKTREES_TRIGGER_ID).w_full().h(WORKSPACE_SETTINGS__SEARCH_TRIGGER_HEIGHT_PX).px(8).gap(8).items_center().rounded(6).bg(COLOR.searchBg).text_size(13).font_medium().text_color(COLOR.searchText).cursor_pointer().role("button").accessibility_label("Search worktrees").hover((s) => s.bg(COLOR.searchHoverBg)).on_click(() => run("mod.open", { name: PICKER_MOD })).child(svg(ICON.search).size(16).flex_none().text_color(COLOR.searchIcon)).child(div().flex_1().child("Search"));
 }
 function collapseAllButton(t, allCollapsed) {
 	return IconButton("proj-collapse-all", allCollapsed ? "Expand all projects" : "Collapse all projects", svg(allCollapsed ? ICON.chevronsUpDown : ICON.chevronsDownUp).size(12), {
@@ -155,7 +155,7 @@ function collapseAllButton(t, allCollapsed) {
 	});
 }
 function badge(t, filters) {
-	return div().absolute().top(-2).right(-2).h(12).min_w(12).px(2).rounded_full().bg(t.accent).flex().items_center().justify_center().text_size(9).line_height("9px").text_color(t.accent_foreground).child(filters > BADGE_MAX ? BADGE_OVERFLOW_TEXT : String(filters));
+	return div().absolute().top(-2).right(-2).h(12).min_w(12).px(2).rounded_full().bg(t.accent).flex().items_center().justify_center().text_size(9).line_height(`${9}px`).text_color(t.accent_foreground).child(filters > 9 ? BADGE_OVERFLOW_TEXT : String(filters));
 }
 function optionsButton(t) {
 	const filters = activeFilterCount(readOptions());
@@ -475,7 +475,7 @@ var Nav = class extends View {
 	optionRow(row, i, t) {
 		const current = this.at === i;
 		const disabled = row.kind === ROW.gap || Boolean(row.disabled);
-		return h_flex().when(row.kind !== ROW.gap, (el) => el.id(`${WORKSPACE_SETTINGS__OPTION_ID_PREFIX}${optionIdentity(row)}`)).h(24).px(10).gap(8).items_center().justify_between().rounded(6).text_size(13).line_height("16px").text_color(disabled ? t.muted : t.foreground).when(disabled, (el) => el.opacity(.4).tooltip(row.note)).when(current && !disabled, (el) => el.bg(t.selected)).when(!disabled, (el) => el.cursor_pointer().hover((s) => s.bg(t.hover)).on_hover((on, hoverCx) => {
+		return h_flex().when(row.kind !== ROW.gap, (el) => el.id(`${WORKSPACE_SETTINGS__OPTION_ID_PREFIX}${optionIdentity(row)}`)).h(24).px(10).gap(8).items_center().justify_between().rounded(6).text_size(13).line_height(`${16}px`).text_color(disabled ? t.muted : t.foreground).when(disabled, (el) => el.opacity(WORKSPACE_SETTINGS__OPTION_DISABLED_OPACITY).tooltip(row.note)).when(current && !disabled, (el) => el.bg(t.selected)).when(!disabled, (el) => el.cursor_pointer().hover((s) => s.bg(t.hover)).on_hover((on, hoverCx) => {
 			if (on && this.at !== i) {
 				this.at = i;
 				hoverCx.notify();

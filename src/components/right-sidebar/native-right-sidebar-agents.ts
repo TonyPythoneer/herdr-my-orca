@@ -13,7 +13,6 @@ import {
   spaces,
   run,
   theme,
-  exec,
   type AgentInfo,
   type Program,
   type SpaceInfo,
@@ -23,10 +22,15 @@ import { panelFrame } from "./panel-motion.js";
 import { AGENT } from "../../config/definitions/agent-catalog.js";
 import {
   SESSION_HISTORY__RESCAN_INTERVAL_MS,
-  SESSION_HISTORY__SCAN_COUNT,
-  SESSION_HISTORY__SCAN_TIMEOUT_MS,
+  SESSION_HISTORY__REPAINT_INTERVAL_MS,
 } from "../../config/system-settings/session-history.js";
 import { themeColor } from "../../primitives/theme-color.js";
+import {
+  scanSessionHistory,
+  type Preview,
+  type Session,
+} from "../../services/agent-sessions/omp-session-history.js";
+import * as layout from "../../config/ui-settings/right-sidebar-agents-layout.js";
 
 type AgentsTheme = {
   foreground: Color;
@@ -43,57 +47,9 @@ type AgentsTheme = {
   input: Color;
 };
 const ROLE = { user: "user", assistant: "assistant" } as const;
-type Role = (typeof ROLE)[keyof typeof ROLE];
-const TITLE_SOURCE = { user: "user", auto: "auto" } as const;
-type TitleSource = (typeof TITLE_SOURCE)[keyof typeof TITLE_SOURCE];
-const RECORD = {
-  session: "session",
-  sessionInfo: "session_info",
-  title: "title",
-  titleChange: "title_change",
-  message: "message",
-  modelChange: "model_change",
-} as const;
 const SCOPE = { workspace: "workspace", project: "project", all: "all" } as const;
-type Preview = { role: Role; text: string };
-type Session = {
-  id: string;
-  path: string;
-  cwd: string | null;
-  title: string;
-  model: string | null;
-  updatedAt: number | null;
-  preview: Preview | null;
-};
-type Title = { title: string; source: TitleSource; at: number | null };
 type GitEntry = { repo?: string; top?: string; worktrees?: Array<{ path?: string }> };
 type GitCache = Record<string, GitEntry | null>;
-type Message = { role?: string; content?: unknown; model?: string };
-type SessionRecord = {
-  type?: string;
-  id?: string;
-  cwd?: string;
-  timestamp?: string;
-  source?: string;
-  titleSource?: string;
-  title?: string;
-  name?: string;
-  v?: number;
-  updatedAt?: string;
-  model?: string;
-  modelId?: string;
-  message?: Message;
-};
-type ScanState = {
-  sessionId: string;
-  cwd: string | null;
-  named: Title | null;
-  model: string | null;
-  createdAt: number | null;
-  updatedAt: number | null;
-  fallback: string | null;
-  preview: Preview | null;
-};
 
 const TRANSPARENT: Color = "#00000000";
 const SEPARATOR = "·";
@@ -152,19 +108,40 @@ function title(a: Pick<AgentInfo, "title" | "app" | "program">): string {
 }
 
 function stateDot(status: Status, t: AgentsTheme): NativeElement {
-  const box = div().size(10).flex_none().flex().items_center().justify_center();
+  const box = div()
+    .size(layout.RIGHT_SIDEBAR_AGENTS__STATUS_ICON_SIZE_PX)
+    .flex_none()
+    .flex()
+    .items_center()
+    .justify_center();
   if (status === "working") {
-    return box.child(svg(ICON.spinner).size(10).flex_none().text_color(t.working).spin(1000));
+    return box.child(
+      svg(ICON.spinner)
+        .size(layout.RIGHT_SIDEBAR_AGENTS__STATUS_ICON_SIZE_PX)
+        .flex_none()
+        .text_color(t.working)
+        .spin(layout.RIGHT_SIDEBAR_AGENTS__STATUS_SPINNER_INTERVAL_MS),
+    );
   }
   if (status === "blocked") {
-    return box.child(svg(ICON.blocked).size(10).flex_none().text_color(t.blocked));
+    return box.child(
+      svg(ICON.blocked)
+        .size(layout.RIGHT_SIDEBAR_AGENTS__STATUS_ICON_SIZE_PX)
+        .flex_none()
+        .text_color(t.blocked),
+    );
   }
   if (status === "done") {
-    return box.child(svg(ICON.done).size(10).flex_none().text_color(t.done));
+    return box.child(
+      svg(ICON.done)
+        .size(layout.RIGHT_SIDEBAR_AGENTS__STATUS_ICON_SIZE_PX)
+        .flex_none()
+        .text_color(t.done),
+    );
   }
   return box.child(
     div()
-      .size(6)
+      .size(layout.RIGHT_SIDEBAR_AGENTS__IDLE_DOT_SIZE_PX)
       .rounded_full()
       .flex_none()
       .bg(themeColor(`${t.idle}66`)),
@@ -179,28 +156,34 @@ function rowTitle(text: string, t: AgentsTheme): NativeElement {
   return div()
     .min_w(0)
     .truncate()
-    .text_size(13)
+    .text_size(layout.RIGHT_SIDEBAR_AGENTS__ROW_TITLE_FONT_SIZE_PX)
     .font_medium()
-    .line_height("20px")
+    .line_height(`${layout.RIGHT_SIDEBAR_AGENTS__ROW_TITLE_LINE_HEIGHT_PX}px`)
     .text_color(t.foreground)
     .child(text);
 }
 
 function agentMeta(a: AgentInfo, t: AgentsTheme): NativeElement {
   return h_flex()
-    .mt(4)
-    .gap(6)
+    .mt(layout.RIGHT_SIDEBAR_AGENTS__AGENT_META_MARGIN_TOP_PX)
+    .gap(layout.RIGHT_SIDEBAR_AGENTS__AGENT_META_GAP_PX)
     .items_center()
-    .text_size(11)
-    .line_height("16px")
+    .text_size(layout.RIGHT_SIDEBAR_AGENTS__META_FONT_SIZE_PX)
+    .line_height(`${layout.RIGHT_SIDEBAR_AGENTS__META_LINE_HEIGHT_PX}px`)
     .text_color(t.muted)
     .child(
       h_flex()
-        .size(16)
+        .size(layout.RIGHT_SIDEBAR_AGENTS__PROGRAM_ICON_FRAME_SIZE_PX)
         .flex_none()
         .items_center()
         .justify_center()
-        .child(icon(a.program, 14, t.muted) as NativeElement),
+        .child(
+          icon(
+            a.program,
+            layout.RIGHT_SIDEBAR_AGENTS__PROGRAM_ICON_SIZE_PX,
+            t.muted,
+          ) as NativeElement,
+        ),
     )
     .child(stateDot(a.status, t))
     .child(
@@ -227,11 +210,11 @@ function agentMeta(a: AgentInfo, t: AgentsTheme): NativeElement {
 
 function previewRow(preview: Preview | null, t: AgentsTheme): NativeElement {
   const line = h_flex()
-    .mt(2)
+    .mt(layout.RIGHT_SIDEBAR_AGENTS__PREVIEW_MARGIN_TOP_PX)
     .w_full()
     .min_w(0)
-    .text_size(12)
-    .line_height("16px")
+    .text_size(layout.RIGHT_SIDEBAR_AGENTS__PREVIEW_FONT_SIZE_PX)
+    .line_height(`${layout.RIGHT_SIDEBAR_AGENTS__PREVIEW_LINE_HEIGHT_PX}px`)
     .text_color(t.muted);
   if (!preview) return line.child(div().min_w(0).truncate().child(PREVIEW_EMPTY));
   return line
@@ -239,7 +222,7 @@ function previewRow(preview: Preview | null, t: AgentsTheme): NativeElement {
       div()
         .flex_none()
         .font_medium()
-        .text_color(fade(t.foreground, 0.8))
+        .text_color(fade(t.foreground, layout.RIGHT_SIDEBAR_AGENTS__FADE_FOREGROUND_OPACITY))
         .child(preview.role === ROLE.user ? "You" : AGENT_LABEL),
     )
     .child(div().flex_1().min_w(0).truncate().child(`: ${preview.text}`));
@@ -247,11 +230,11 @@ function previewRow(preview: Preview | null, t: AgentsTheme): NativeElement {
 
 function sessionMeta(s: Session, t: AgentsTheme): NativeElement {
   const line = h_flex()
-    .mt(4)
-    .gap(6)
+    .mt(layout.RIGHT_SIDEBAR_AGENTS__AGENT_META_MARGIN_TOP_PX)
+    .gap(layout.RIGHT_SIDEBAR_AGENTS__AGENT_META_GAP_PX)
     .items_center()
-    .text_size(11)
-    .line_height("16px")
+    .text_size(layout.RIGHT_SIDEBAR_AGENTS__META_FONT_SIZE_PX)
+    .line_height(`${layout.RIGHT_SIDEBAR_AGENTS__META_LINE_HEIGHT_PX}px`)
     .text_color(t.muted)
     .child(div().flex_none().child(OMP_LABEL))
     .child(separator(t))
@@ -369,185 +352,23 @@ function countLabel(shown: number, loaded: number): string {
 
 function countBar(shown: number, loaded: number, t: AgentsTheme): NativeElement {
   return h_flex()
-    .h(32)
+    .h(layout.RIGHT_SIDEBAR_AGENTS__COUNT_BAR_HEIGHT_PX)
     .flex_none()
     .items_center()
-    .pl(12)
-    .pr(6)
-    .border_b(1)
+    .pl(layout.RIGHT_SIDEBAR_AGENTS__COUNT_BAR_PADDING_LEFT_PX)
+    .pr(layout.RIGHT_SIDEBAR_AGENTS__COUNT_BAR_PADDING_RIGHT_PX)
+    .border_b(layout.RIGHT_SIDEBAR_AGENTS__COUNT_BAR_BORDER_WIDTH_PX)
     .border_color(t.border)
-    .bg(fade(t.raised, 0.6))
+    .bg(fade(t.raised, layout.RIGHT_SIDEBAR_AGENTS__COUNT_BAR_BACKGROUND_OPACITY))
     .child(
       div()
         .flex_1()
         .min_w(0)
         .truncate()
-        .text_size(12)
+        .text_size(layout.RIGHT_SIDEBAR_AGENTS__COUNT_FONT_SIZE_PX)
         .font_semibold()
         .child(countLabel(shown, loaded)),
     );
-}
-
-const REPAINT_MS = 1000;
-const OMP_LIST =
-  'root="${OMP_CODING_AGENT_DIR:-${PI_CODING_AGENT_DIR:-$HOME/.omp/agent}}"; ' +
-  'case "$root" in */sessions) ;; *) root="$root/sessions" ;; esac; ' +
-  `ls -1t "$root"/*/*.jsonl 2>/dev/null | head -n ${SESSION_HISTORY__SCAN_COUNT}`;
-
-const OMP_READ = 'head -c 65536 "$1"; printf "\\n"; tail -c 16384 "$1" | tail -n 2';
-
-function sessionIdFromFileName(fileName: string): string {
-  const name = fileName.replace(/\.jsonl$/, "");
-  const match = name.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
-  return match ? match[0] : name;
-}
-
-function partText(part: unknown): string {
-  if (typeof part === "string") return part;
-  if (part === null || (typeof part !== "object" && typeof part !== "function")) return "";
-  return "text" in part && typeof part.text === "string" ? part.text : "";
-}
-function messageText(content: unknown): string {
-  if (typeof content === "string") return content.trim();
-  if (!Array.isArray(content)) return "";
-  return content.map(partText).join(" ").trim();
-}
-
-const TITLE_RECORD_TYPES = new Set<string>([
-  RECORD.session,
-  RECORD.sessionInfo,
-  RECORD.title,
-  RECORD.titleChange,
-]);
-
-function titleSourceOf(record: SessionRecord): TitleSource | null {
-  if (record.type === RECORD.sessionInfo) return TITLE_SOURCE.user;
-  const raw = record.source ?? record.titleSource;
-  if (raw === undefined) return TITLE_SOURCE.auto;
-  return raw === TITLE_SOURCE.user || raw === TITLE_SOURCE.auto ? raw : null;
-}
-
-function titleCandidate(record: SessionRecord): Title | null {
-  if (!TITLE_RECORD_TYPES.has(record.type ?? "")) return null;
-  if (record.type === RECORD.title && record.v !== 1) return null;
-  const value = String(
-    (record.type === RECORD.sessionInfo ? record.name : record.title) ?? "",
-  ).trim();
-  const source = titleSourceOf(record);
-  if (!value || source === null) return null;
-  const stamp = record.type === RECORD.title ? record.updatedAt : record.timestamp;
-  const parsed = stamp ? Date.parse(stamp) : NaN;
-  return { title: value, source, at: Number.isFinite(parsed) ? parsed : null };
-}
-
-function foldTitle(current: Title | null, record: SessionRecord): Title | null {
-  const next = titleCandidate(record);
-  if (!next) return current;
-  if (current?.source === TITLE_SOURCE.user && next.source !== TITLE_SOURCE.user) return current;
-  if (
-    current?.source === next.source &&
-    current.at !== null &&
-    next.at !== null &&
-    next.at < current.at
-  )
-    return current;
-  return next;
-}
-
-function foldTimeline(
-  acc: Pick<ScanState, "createdAt" | "updatedAt">,
-  timestamp: string | undefined,
-): void {
-  const parsed = timestamp ? Date.parse(timestamp) : NaN;
-  if (!Number.isFinite(parsed)) return;
-  if (acc.createdAt === null || parsed < acc.createdAt) acc.createdAt = parsed;
-  if (acc.updatedAt === null || parsed > acc.updatedAt) acc.updatedAt = parsed;
-}
-
-function foldSessionRecord(acc: Pick<ScanState, "sessionId" | "cwd">, record: SessionRecord): void {
-  if (typeof record.id === "string" && record.id.trim()) acc.sessionId = record.id.trim();
-  if (acc.cwd === null && typeof record.cwd === "string" && record.cwd.trim())
-    acc.cwd = record.cwd.trim();
-}
-
-function foldMessage(
-  acc: Pick<ScanState, "fallback" | "model" | "preview">,
-  message: Message,
-): void {
-  const role = message.role;
-  if (role !== ROLE.user && role !== ROLE.assistant) return;
-  const text = messageText(message.content);
-  if (role === ROLE.user) acc.fallback ??= text;
-  else acc.model = message.model || acc.model;
-  if (text) acc.preview = { role, text };
-}
-
-function foldRecord(acc: ScanState, record: SessionRecord): void {
-  foldTimeline(acc, record.timestamp);
-  acc.named = foldTitle(acc.named, record);
-  if (record.type === RECORD.session) foldSessionRecord(acc, record);
-  else if (record.type === RECORD.modelChange)
-    acc.model = record.modelId || record.model || acc.model;
-  else if (record.type === RECORD.message && record.message) foldMessage(acc, record.message);
-}
-
-function parseRecordLine(line: string): SessionRecord | null {
-  if (line.charAt(0) !== "{") return null;
-  try {
-    const record: SessionRecord | null = JSON.parse(line);
-    return record && typeof record === "object" ? record : null;
-  } catch {
-    return null;
-  }
-}
-
-function parseOmpSession(path: string, content: string): Session {
-  const fileName = path.slice(path.lastIndexOf("/") + 1);
-  const acc: ScanState = {
-    sessionId: sessionIdFromFileName(fileName),
-    cwd: null,
-    named: null,
-    model: null,
-    createdAt: null,
-    updatedAt: null,
-    fallback: null,
-    preview: null,
-  };
-  for (const line of content.split("\n")) {
-    const record = parseRecordLine(line);
-    if (record) foldRecord(acc, record);
-  }
-  return {
-    id: acc.sessionId,
-    path,
-    cwd: acc.cwd,
-    title: acc.named?.title || acc.fallback || `${OMP_LABEL} ${acc.sessionId.slice(0, 8)}`,
-    model: typeof acc.model === "string" ? acc.model : null,
-    updatedAt: acc.updatedAt ?? acc.createdAt,
-    preview: acc.preview,
-  };
-}
-
-async function scanOmpSessions(): Promise<Session[]> {
-  const listing = await exec("sh", ["-c", OMP_LIST], {
-    timeout: SESSION_HISTORY__SCAN_TIMEOUT_MS,
-  });
-  const paths = listing.stdout.split("\n").filter(Boolean).slice(0, SESSION_HISTORY__SCAN_COUNT);
-  const contents = await Promise.all(
-    paths.map(async (path): Promise<[string, string]> => {
-      try {
-        const read = await exec("sh", ["-c", OMP_READ, "read", path], {
-          timeout: SESSION_HISTORY__SCAN_TIMEOUT_MS,
-        });
-        return [path, read.stdout];
-      } catch {
-        return [path, ""];
-      }
-    }),
-  );
-  return contents
-    .map(([path, content]) => parseOmpSession(path, content))
-    .sort((left, right) => (right.updatedAt ?? 0) - (left.updatedAt ?? 0));
 }
 
 function effectiveScopeOf(
@@ -605,22 +426,38 @@ function liveAgents(
 }
 
 function noLiveAgentsLine(t: AgentsTheme): NativeElement {
-  return h_flex().px(12).py(6).text_size(11).text_color(t.muted).child("No live agents");
+  return h_flex()
+    .px(layout.RIGHT_SIDEBAR_AGENTS__NO_LIVE_AGENTS_PADDING_X_PX)
+    .py(layout.RIGHT_SIDEBAR_AGENTS__NO_LIVE_AGENTS_PADDING_Y_PX)
+    .text_size(layout.RIGHT_SIDEBAR_AGENTS__NO_LIVE_AGENTS_FONT_SIZE_PX)
+    .text_color(t.muted)
+    .child("No live agents");
 }
 
 function errorLine(message: string, t: AgentsTheme): NativeElement {
-  return v_flex().px(12).py(8).text_size(11).text_color(t.blocked).child(message);
+  return v_flex()
+    .px(layout.RIGHT_SIDEBAR_AGENTS__ERROR_PADDING_X_PX)
+    .py(layout.RIGHT_SIDEBAR_AGENTS__ERROR_PADDING_Y_PX)
+    .text_size(layout.RIGHT_SIDEBAR_AGENTS__ERROR_FONT_SIZE_PX)
+    .text_color(t.blocked)
+    .child(message);
 }
 
 function loadingLine(t: AgentsTheme): NativeElement {
   return h_flex()
-    .px(12)
-    .py(12)
-    .gap(6)
+    .px(layout.RIGHT_SIDEBAR_AGENTS__LOADING_PADDING_X_PX)
+    .py(layout.RIGHT_SIDEBAR_AGENTS__LOADING_PADDING_Y_PX)
+    .gap(layout.RIGHT_SIDEBAR_AGENTS__LOADING_GAP_PX)
     .items_center()
-    .text_size(11)
+    .text_size(layout.RIGHT_SIDEBAR_AGENTS__LOADING_FONT_SIZE_PX)
     .text_color(t.muted)
-    .child(svg(ICON.spinner).size(14).flex_none().text_color(t.working).spin(1000))
+    .child(
+      svg(ICON.spinner)
+        .size(layout.RIGHT_SIDEBAR_AGENTS__LOADING_ICON_SIZE_PX)
+        .flex_none()
+        .text_color(t.working)
+        .spin(layout.RIGHT_SIDEBAR_AGENTS__STATUS_SPINNER_INTERVAL_MS),
+    )
     .child("Scanning sessions");
 }
 
@@ -641,7 +478,7 @@ export default class RightSidebarAgents extends View {
     this.historyLoading = false;
     this.historyError = null;
 
-    cx.timer.every(REPAINT_MS, (tickCx: Context) => {
+    cx.timer.every(SESSION_HISTORY__REPAINT_INTERVAL_MS, (tickCx: Context) => {
       const now = (agents() ?? []).map((a) => `${a.address}:${a.status}`).join(",");
       if (now === this.seen) return;
       this.seen = now;
@@ -660,7 +497,7 @@ export default class RightSidebarAgents extends View {
     this.historyLoading = true;
     cx.spawn(async (jobCx: Context) => {
       try {
-        this.history = await scanOmpSessions();
+        this.history = await scanSessionHistory();
         this.historyError = null;
       } catch (e) {
         this.historyError = e instanceof Error ? e.message : String(e);
@@ -685,11 +522,11 @@ export default class RightSidebarAgents extends View {
       .w_full()
       .min_w(0)
       .flex_none()
-      .px(12)
-      .py(8)
-      .gap(6)
+      .px(layout.RIGHT_SIDEBAR_AGENTS__ROW_PADDING_X_PX)
+      .py(layout.RIGHT_SIDEBAR_AGENTS__ROW_PADDING_Y_PX)
+      .gap(layout.RIGHT_SIDEBAR_AGENTS__ROW_GAP_PX)
       .items_start()
-      .border_b(1)
+      .border_b(layout.RIGHT_SIDEBAR_AGENTS__LIVE_AGENT_ROW_BORDER_WIDTH_PX)
       .border_color(t.border)
       .cursor_pointer()
       .hover((s: ReturnType<typeof h_flex>) => s.bg(t.hover))
@@ -711,11 +548,11 @@ export default class RightSidebarAgents extends View {
       .w_full()
       .min_w(0)
       .flex_none()
-      .px(12)
-      .py(8)
-      .gap(6)
+      .px(layout.RIGHT_SIDEBAR_AGENTS__ROW_PADDING_X_PX)
+      .py(layout.RIGHT_SIDEBAR_AGENTS__ROW_PADDING_Y_PX)
+      .gap(layout.RIGHT_SIDEBAR_AGENTS__ROW_GAP_PX)
       .items_start()
-      .border_b(1)
+      .border_b(layout.RIGHT_SIDEBAR_AGENTS__SESSION_ROW_BORDER_WIDTH_PX)
       .border_color(t.border)
       .cursor_pointer()
       .hover((st: ReturnType<typeof h_flex>) => st.bg(t.hover))
@@ -735,26 +572,34 @@ export default class RightSidebarAgents extends View {
   groupHeader(label: string, count: number, t: AgentsTheme): NativeElement {
     return h_flex()
       .w_full()
-      .h(32)
+      .h(layout.RIGHT_SIDEBAR_AGENTS__GROUP_HEADER_HEIGHT_PX)
       .flex_none()
       .items_center()
-      .gap(6)
-      .px(12)
-      .border_t(1)
-      .border_b(1)
+      .gap(layout.RIGHT_SIDEBAR_AGENTS__GROUP_HEADER_GAP_PX)
+      .px(layout.RIGHT_SIDEBAR_AGENTS__GROUP_HEADER_PADDING_X_PX)
+      .border_t(layout.RIGHT_SIDEBAR_AGENTS__GROUP_HEADER_BORDER_WIDTH_PX)
+      .border_b(layout.RIGHT_SIDEBAR_AGENTS__GROUP_HEADER_BORDER_WIDTH_PX)
       .border_color(t.border)
-      .bg(fade(t.raised, 0.6))
-      .child(div().flex_1().min_w(0).truncate().text_size(12).font_semibold().child(label))
+      .bg(fade(t.raised, layout.RIGHT_SIDEBAR_AGENTS__COUNT_BAR_BACKGROUND_OPACITY))
+      .child(
+        div()
+          .flex_1()
+          .min_w(0)
+          .truncate()
+          .text_size(layout.RIGHT_SIDEBAR_AGENTS__COUNT_FONT_SIZE_PX)
+          .font_semibold()
+          .child(label),
+      )
       .child(
         div()
           .flex_none()
-          .px(6)
-          .py(2)
-          .rounded(4)
+          .px(layout.RIGHT_SIDEBAR_AGENTS__COUNT_BADGE_PADDING_X_PX)
+          .py(layout.RIGHT_SIDEBAR_AGENTS__COUNT_BADGE_PADDING_Y_PX)
+          .rounded(layout.RIGHT_SIDEBAR_AGENTS__COUNT_BADGE_RADIUS_PX)
           .border_1()
           .border_color(t.border)
           .bg(t.background)
-          .text_size(11)
+          .text_size(layout.RIGHT_SIDEBAR_AGENTS__COUNT_BADGE_FONT_SIZE_PX)
           .font_semibold()
           .child(String(count)),
       );
@@ -772,16 +617,20 @@ export default class RightSidebarAgents extends View {
         .id(`${AGENT_SESSIONS__SCOPE_TOGGLE_ID_PREFIX}${key}`)
         .flex_1()
         .min_w(0)
-        .h(24)
+        .h(layout.RIGHT_SIDEBAR_AGENTS__SCOPE_TOGGLE_HEIGHT_PX)
         .flex()
         .items_center()
         .justify_center()
-        .rounded(4)
-        .px(6)
-        .text_size(11)
+        .rounded(layout.RIGHT_SIDEBAR_AGENTS__SCOPE_TOGGLE_RADIUS_PX)
+        .px(layout.RIGHT_SIDEBAR_AGENTS__SCOPE_TOGGLE_PADDING_X_PX)
+        .text_size(layout.RIGHT_SIDEBAR_AGENTS__SCOPE_TOGGLE_FONT_SIZE_PX)
         .font_medium()
         .when(active, (e: NativeElement) =>
-          e.bg(fade(t.foreground, 0.1)).text_color(t.foreground).border_1().border_color(t.border),
+          e
+            .bg(fade(t.foreground, layout.RIGHT_SIDEBAR_AGENTS__SCOPE_ACTIVE_BACKGROUND_OPACITY))
+            .text_color(t.foreground)
+            .border_1()
+            .border_color(t.border),
         )
         .when(!active && available, (e: NativeElement) =>
           e
@@ -789,7 +638,9 @@ export default class RightSidebarAgents extends View {
             .cursor_pointer()
             .hover((s: ReturnType<typeof h_flex>) => s.bg(t.hover).text_color(t.foreground)),
         )
-        .when(!available, (e: NativeElement) => e.text_color(t.dim).opacity(0.4))
+        .when(!available, (e: NativeElement) =>
+          e.text_color(t.dim).opacity(layout.RIGHT_SIDEBAR_AGENTS__UNAVAILABLE_SCOPE_OPACITY),
+        )
         .on_click((_e: unknown, clickCx: Context) => {
           if (!available || this.scope === key) return;
           this.scope = key;
@@ -800,12 +651,12 @@ export default class RightSidebarAgents extends View {
 
     return h_flex()
       .w_full()
-      .p(2)
-      .gap(2)
-      .rounded(6)
+      .p(layout.RIGHT_SIDEBAR_AGENTS__SCOPE_TOGGLE_GROUP_PADDING_PX)
+      .gap(layout.RIGHT_SIDEBAR_AGENTS__SCOPE_TOGGLE_GROUP_GAP_PX)
+      .rounded(layout.RIGHT_SIDEBAR_AGENTS__SCOPE_TOGGLE_GROUP_RADIUS_PX)
       .border_1()
       .border_color(t.border)
-      .bg(fade(t.raised, 0.4))
+      .bg(fade(t.raised, layout.RIGHT_SIDEBAR_AGENTS__SCOPE_GROUP_BACKGROUND_OPACITY))
       .child(seg(SCOPE.workspace, "Workspace", workspaceAvailable))
       .child(seg(SCOPE.project, "Project", projectAvailable))
       .child(seg(SCOPE.all, "All", true));
@@ -815,20 +666,25 @@ export default class RightSidebarAgents extends View {
     const q = this.search.value();
     return h_flex()
       .w_full()
-      .h(30)
-      .px(8)
-      .gap(6)
+      .h(layout.RIGHT_SIDEBAR_AGENTS__SEARCH_BAR_HEIGHT_PX)
+      .px(layout.RIGHT_SIDEBAR_AGENTS__SEARCH_BAR_PADDING_X_PX)
+      .gap(layout.RIGHT_SIDEBAR_AGENTS__SEARCH_BAR_GAP_PX)
       .items_center()
-      .rounded(6)
+      .rounded(layout.RIGHT_SIDEBAR_AGENTS__SEARCH_BAR_RADIUS_PX)
       .border_1()
       .border_color(t.border)
-      .bg(fade(t.input, 0.4))
-      .child(svg(ICON.search).size(13).flex_none().text_color(t.muted))
+      .bg(fade(t.input, layout.RIGHT_SIDEBAR_AGENTS__SEARCH_BAR_BACKGROUND_OPACITY))
+      .child(
+        svg(ICON.search)
+          .size(layout.RIGHT_SIDEBAR_AGENTS__SEARCH_ICON_SIZE_PX)
+          .flex_none()
+          .text_color(t.muted),
+      )
       .child(
         Input.new(this.search)
           .flex_1()
           .min_w(0)
-          .text_size(12)
+          .text_size(layout.RIGHT_SIDEBAR_AGENTS__SEARCH_INPUT_FONT_SIZE_PX)
           .text_color(t.foreground)
           .bg(TRANSPARENT),
       )
@@ -836,12 +692,12 @@ export default class RightSidebarAgents extends View {
         e.child(
           div()
             .id(AGENT_SESSIONS__SEARCH_CLEAR_BUTTON_ID)
-            .size(18)
+            .size(layout.RIGHT_SIDEBAR_AGENTS__SEARCH_CLEAR_BUTTON_SIZE_PX)
             .flex_none()
             .flex()
             .items_center()
             .justify_center()
-            .rounded(4)
+            .rounded(layout.RIGHT_SIDEBAR_AGENTS__SEARCH_CLEAR_BUTTON_RADIUS_PX)
             .cursor_pointer()
             .text_color(t.muted)
             .hover((s: ReturnType<typeof h_flex>) => s.text_color(t.foreground).bg(t.hover))
@@ -849,7 +705,7 @@ export default class RightSidebarAgents extends View {
               this.search.set_value("");
               clickCx.notify();
             })
-            .child(svg(ICON.clear).size(12)),
+            .child(svg(ICON.clear).size(layout.RIGHT_SIDEBAR_AGENTS__CLEAR_ICON_SIZE_PX)),
         ),
       );
   }
@@ -862,17 +718,29 @@ export default class RightSidebarAgents extends View {
   ): NativeElement {
     return v_flex()
       .flex_none()
-      .px(10)
-      .py(8)
-      .gap(8)
-      .border_b(1)
+      .px(layout.RIGHT_SIDEBAR_AGENTS__CONTROLS_PADDING_X_PX)
+      .py(layout.RIGHT_SIDEBAR_AGENTS__CONTROLS_PADDING_Y_PX)
+      .gap(layout.RIGHT_SIDEBAR_AGENTS__CONTROLS_GAP_PX)
+      .border_b(layout.RIGHT_SIDEBAR_AGENTS__CONTROLS_BORDER_WIDTH_PX)
       .border_color(t.border)
       .child(
         v_flex()
           .w_full()
           .min_w(0)
-          .child(div().truncate().text_size(12).font_semibold().child("Agent Session History"))
-          .child(div().truncate().text_size(11).text_color(t.muted).child("Resume past sessions")),
+          .child(
+            div()
+              .truncate()
+              .text_size(layout.RIGHT_SIDEBAR_AGENTS__CONTROLS_TITLE_FONT_SIZE_PX)
+              .font_semibold()
+              .child("Agent Session History"),
+          )
+          .child(
+            div()
+              .truncate()
+              .text_size(layout.RIGHT_SIDEBAR_AGENTS__CONTROLS_DESCRIPTION_FONT_SIZE_PX)
+              .text_color(t.muted)
+              .child("Resume past sessions"),
+          ),
       )
       .child(this.agentSessionScopeToggleGroup(scope, workspaceAvailable, projectAvailable, t))
       .child(this.searchBar(t));
@@ -917,12 +785,17 @@ export default class RightSidebarAgents extends View {
       .size_full()
       .items_center()
       .justify_center()
-      .px(16)
+      .px(layout.RIGHT_SIDEBAR_AGENTS__EMPTY_STATE_PADDING_X_PX)
       .text_color(t.muted)
-      .child(div().mb(12).opacity(0.5).child(svg(ICON.empty).size(28)))
       .child(
         div()
-          .text_size(14)
+          .mb(layout.RIGHT_SIDEBAR_AGENTS__EMPTY_ICON_MARGIN_BOTTOM_PX)
+          .opacity(layout.RIGHT_SIDEBAR_AGENTS__EMPTY_ICON_OPACITY)
+          .child(svg(ICON.empty).size(layout.RIGHT_SIDEBAR_AGENTS__EMPTY_ICON_SIZE_PX)),
+      )
+      .child(
+        div()
+          .text_size(layout.RIGHT_SIDEBAR_AGENTS__EMPTY_TITLE_FONT_SIZE_PX)
           .font_medium()
           .text_center()
           .child(

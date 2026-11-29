@@ -224,6 +224,14 @@
       "outputs": ["mods/orca-right-sidebar-agents/session-history.js"]
     },
     {
+      "source": "src/config/ui-settings/right-sidebar-agents-layout.ts",
+      "outputs": ["mods/orca-right-sidebar-agents/right-sidebar-agents-layout.js"]
+    },
+    {
+      "source": "src/services/agent-sessions/omp-session-history.ts",
+      "outputs": ["mods/orca-right-sidebar-agents/omp-session-history.js"]
+    },
+    {
       "source": "src/config/system-settings/context-handoff.ts",
       "outputs": [
         "mods/orca-context-menu/context-handoff.js",
@@ -333,6 +341,10 @@
     {
       "source": "src/config/definitions/ui-ids/workspace-settings-ids.ts",
       "outputs": ["mods/orca-workspace-settings/workspace-settings-ids.js"]
+    },
+    {
+      "source": "src/config/ui-settings/workspace-settings-layout.ts",
+      "outputs": ["mods/orca-workspace-settings/workspace-settings-layout.js"]
     },
     {
       "source": "src/config/definitions/ui-ids/pane-header-ids.ts",
