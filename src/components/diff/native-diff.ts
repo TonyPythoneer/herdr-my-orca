@@ -9,7 +9,12 @@ import {
 import { v_flex, h_flex } from "gpui-base";
 import { exec, focused, panes, nextCommand, props, run, settings, shared, theme } from "herdr";
 import { DIFF__CLOSE_BUTTON_ID } from "../../config/definitions/ui-ids/diff-ids.js";
-import { diffRows, diffWidth, MIN_WIDTH, ROW, type DiffRow } from "./diff-rows.js";
+import { diffRows, ROW, type DiffRow } from "../../services/source-control/diff-rows.js";
+import {
+  DIFF_VIEWER__CHARACTER_WIDTH_PX,
+  DIFF_VIEWER__GUTTER_WIDTH_PX,
+  DIFF_VIEWER__MIN_WIDTH_PX,
+} from "../../config/ui-settings/diff-viewer.js";
 import { diffBody, type DiffBodyTheme } from "./diff-body.js";
 import { themeColor } from "../../primitives/theme-color.js";
 import {
@@ -20,6 +25,16 @@ import {
 } from "../../services/source-control/diff-data.js";
 
 const MOD = "orca-diff";
+
+export function diffWidth(rows: DiffRow[]): number {
+  return Math.max(
+    DIFF_VIEWER__MIN_WIDTH_PX,
+    ...rows.map(
+      (row) =>
+        (row.text.length + 1) * DIFF_VIEWER__CHARACTER_WIDTH_PX + DIFF_VIEWER__GUTTER_WIDTH_PX,
+    ),
+  );
+}
 const TARGET_SHARED_KEY = `${MOD}.target`;
 const RELOAD_INTERVAL_MS = 10000;
 const DEFAULT_FONT = "JetBrains Mono";
@@ -72,14 +87,14 @@ function title(target: DiffTarget): string {
 export default class Diff extends View {
   target: DiffTarget | null = null;
   rows: DiffRow[] = [];
-  width = MIN_WIDTH;
+  width = DIFF_VIEWER__MIN_WIDTH_PX;
   loadGeneration = 0;
 
   init(_props: unknown, cx: AsyncContext): void {
     const value: DiffTarget | undefined = props();
     this.target = value?.root ? props() : null;
     this.rows = [];
-    this.width = MIN_WIDTH;
+    this.width = DIFF_VIEWER__MIN_WIDTH_PX;
     this.loadGeneration = 0;
     this.load(cx);
     cx.timer.every(RELOAD_INTERVAL_MS, (timerCx) => this.load(timerCx));

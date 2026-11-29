@@ -3,7 +3,7 @@ import { beforeEach, vi } from "vite-plus/test";
 import type { AsyncContext, Context } from "gpui-kit";
 import { goldenSuite } from "../../delivered/orca-diff/golden.js";
 import { diffBody, type DiffBodyTheme } from "../../../src/components/diff/diff-body.js";
-import type { DiffRow } from "../../../src/components/diff/diff-rows.js";
+import type { DiffRow } from "../../../src/services/source-control/diff-rows.js";
 import type { DiffTarget } from "../../../src/services/source-control/diff-data.js";
 import Diff from "../../../src/components/diff/native-diff.js";
 import { fake, handler, nodeOrValue, resetHost, world } from "../../delivered/orca-diff/host.js";

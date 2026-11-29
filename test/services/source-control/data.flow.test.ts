@@ -8,9 +8,9 @@ import {
 import {
   diffRows,
   diffLines,
-  diffWidth,
   untrackedPreview,
-} from "../../../src/components/diff/diff-rows.js";
+} from "../../../src/services/source-control/diff-rows.js";
+import { diffWidth } from "../../../src/components/diff/native-diff.js";
 import { goldenSuite } from "../../delivered/orca-diff/golden.js";
 
 const READ_LENGTH = 8;

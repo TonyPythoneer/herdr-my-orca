@@ -1,4 +1,4 @@
-import { diffLines, untrackedPreview } from "../../components/diff/diff-rows.js";
+import { diffLines, untrackedPreview } from "./diff-rows.js";
 import {
   GIT_DIFF__BATCH_BYTES,
   GIT_DIFF__BATCH_PATHS_COUNT,

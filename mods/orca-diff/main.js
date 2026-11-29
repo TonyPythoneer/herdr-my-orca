@@ -1,5 +1,5 @@
 import { DIFF__CLOSE_BUTTON_ID } from "./diff-ids.js";
-import { MIN_WIDTH, ROW, diffRows, diffWidth } from "./diff-rows.js";
+import { ROW, diffRows } from "./diff-rows.js";
 import { diffBody } from "./diff.js";
 import { themeColor } from "./theme-color.js";
 import { SECTION, UNTRACKED_STATUS, loadDiff } from "./diff-data.js";
@@ -9,6 +9,9 @@ import { exec, focused, nextCommand, panes, props, run, settings, shared, theme 
 
                                      
 const MOD = "orca-diff";
+function diffWidth(rows) {
+	return Math.max(300, ...rows.map((row) => (row.text.length + 1) * 7 + 50));
+}
 const TARGET_SHARED_KEY = `${MOD}.target`;
 const RELOAD_INTERVAL_MS = 1e4;
 const DEFAULT_FONT = "JetBrains Mono";
@@ -106,4 +109,4 @@ var Diff = class extends View {
 	}
 };
 
-export { Diff as default };
+export { Diff as default, diffWidth };

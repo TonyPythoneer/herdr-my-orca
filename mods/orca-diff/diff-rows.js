@@ -2,9 +2,6 @@ const MAX_LINES = 1500;
 const MAX_LINE_CHARS = 4e3;
 const TAB_WIDTH = 4;
 const UNTRACKED_PREVIEW_MAX = 20;
-const WIDTH_PER_CHAR = 7;
-const WIDTH_GUTTER = 50;
-const MIN_WIDTH = 300;
 const DIFF_HEADER = "diff --git ";
 const BLANK = " ";
 const ROW = {
@@ -93,6 +90,5 @@ function untrackedPreview(paths) {
 		omitted: Math.max(0, paths.length - UNTRACKED_PREVIEW_MAX)
 	};
 }
-const diffWidth = (rows) => Math.max(300, ...rows.map((row) => (row.text.length + 1) * WIDTH_PER_CHAR + WIDTH_GUTTER));
 
-export { MIN_WIDTH, ROW, diffLines, diffRows, diffWidth, untrackedPreview };
+export { ROW, diffLines, diffRows, untrackedPreview };

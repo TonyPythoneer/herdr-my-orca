@@ -9,7 +9,7 @@ import {
   type Exec,
   type ExecOptions,
 } from "../../../src/services/source-control/diff-data.js";
-import { diffRows } from "../../../src/components/diff/diff-rows.js";
+import { diffRows } from "../../../src/services/source-control/diff-rows.js";
 
 const gitExec: Exec = async (cmd, args, opts: ExecOptions) => {
   const r = spawnSync(cmd, args, { cwd: opts.cwd, encoding: "utf8" });

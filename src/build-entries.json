@@ -107,7 +107,7 @@
     },
     {
       "id": "diff-rows",
-      "source": "src/components/diff/diff-rows.ts",
+      "source": "src/services/source-control/diff-rows.ts",
       "output": "mods/orca-diff/diff-rows.js"
     },
     {

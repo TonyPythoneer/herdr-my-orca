@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { diffRows, diffLines, untrackedPreview } from "../../../src/components/diff/diff-rows.js";
+import {
+  diffRows,
+  diffLines,
+  untrackedPreview,
+} from "../../../src/services/source-control/diff-rows.js";
 
 test("untracked preview reports omitted files", () => {
   const paths = Array.from({ length: 23 }, (_, i) => `file ${i}`);

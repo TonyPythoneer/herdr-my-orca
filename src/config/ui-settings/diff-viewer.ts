@@ -1,0 +1,3 @@
+export const DIFF_VIEWER__MIN_WIDTH_PX = 300;
+export const DIFF_VIEWER__CHARACTER_WIDTH_PX = 7;
+export const DIFF_VIEWER__GUTTER_WIDTH_PX = 50;

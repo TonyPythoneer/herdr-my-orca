@@ -1,6 +1,6 @@
 import { div, type Color, type NativeElement } from "gpui-kit";
 import { h_flex, Scrollbar, v_virtual_list } from "gpui-base";
-import { ROW, type DiffRow } from "./diff-rows.js";
+import { ROW, type DiffRow } from "../../services/source-control/diff-rows.js";
 
 export type DiffBodyTheme = {
   raised: Color;
