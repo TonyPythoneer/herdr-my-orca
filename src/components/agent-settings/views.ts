@@ -27,6 +27,11 @@ import { permissionRow } from "./permission-menu.js";
 import { badge, icon, monoFont, permissionBadge, type PartsTheme } from "./parts.js";
 import { themeColor } from "../../primitives/theme-color.js";
 import { AGENT_SETTINGS__SHARED_ASSET_PATHS } from "../../config/definitions/agent-settings-assets.js";
+import {
+  AGENT_SETTINGS__AGENT_ITEM_EDIT_BUTTON_SIZE_PX,
+  AGENT_SETTINGS__AGENT_ITEM_INSTALL_BUTTON_HEIGHT_PX,
+  AGENT_SETTINGS__AGENT_ITEM_LOGO_TILE_SIZE_PX,
+} from "../../config/ui-settings/agent-settings/agent-settings-page-layout.js";
 
 type ViewOwner = Record<string, unknown>;
 type ViewRow = Record<string, unknown> & {
@@ -119,8 +124,8 @@ export function agentSettingsListItem(
 
 function AgentLogoTile(row: ViewRow, t: PartsTheme, quiet: boolean): NativeElement {
   return h_flex()
-    .w(32)
-    .h(32)
+    .w(AGENT_SETTINGS__AGENT_ITEM_LOGO_TILE_SIZE_PX)
+    .h(AGENT_SETTINGS__AGENT_ITEM_LOGO_TILE_SIZE_PX)
     .flex_none()
     .items_center()
     .justify_center()
@@ -192,7 +197,7 @@ function installLink(row: ViewRow, t: PartsTheme): NativeElement {
     .tooltip(`Open ${row.name} installation guide`)
     .child(
       h_flex()
-        .h(24)
+        .h(AGENT_SETTINGS__AGENT_ITEM_INSTALL_BUTTON_HEIGHT_PX)
         .px(8)
         .flex_none()
         .items_center()
@@ -217,7 +222,7 @@ function agentCommandEditorTrigger(
 ): NativeElement {
   return div()
     .id(`${AGENT_SETTINGS__LIST_ITEM_MORE_BUTTON_ID_PREFIX}${row.key}`)
-    .size(26)
+    .size(AGENT_SETTINGS__AGENT_ITEM_EDIT_BUTTON_SIZE_PX)
     .flex_none()
     .flex()
     .items_center()

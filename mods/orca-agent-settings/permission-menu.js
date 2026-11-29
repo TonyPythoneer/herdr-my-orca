@@ -1,6 +1,7 @@
 import { AGENT_SETTINGS__PERMISSION_ITEM_ID_PREFIX, AGENT_SETTINGS__PERMISSION_MENU_ITEM_ID_PREFIX, AGENT_SETTINGS__PERMISSION_POPOVER_ID_PREFIX } from "./agent-settings-ids.js";
 import { AGENT_SETTINGS__SHARED_ASSET_PATHS } from "./agent-settings-assets.js";
 import { PERMISSION_DESCRIPTIONS, PERMISSION_LABELS, permissionChoices } from "./permissions.js";
+import { AGENT_SETTINGS__PERMISSION_MENU_DEFAULT_WIDTH_PX, AGENT_SETTINGS__PERMISSION_ROW_ACTION_HEIGHT_PX, AGENT_SETTINGS__PERMISSION_ROW_NOTE_MIN_WIDTH_PX } from "./agent-settings-page-layout.js";
 import { div, svg } from "gpui-kit";
 import { Popover, h_flex, v_flex } from "gpui-base";
 

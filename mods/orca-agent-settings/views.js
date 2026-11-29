@@ -6,6 +6,7 @@ import { permissionRow } from "./permission-menu.js";
 import { badge, icon, monoFont, permissionBadge } from "./parts.js";
 import { themeColor } from "./theme-color.js";
 import { AGENT_SETTINGS__SHARED_ASSET_PATHS } from "./agent-settings-assets.js";
+import { AGENT_SETTINGS__AGENT_ITEM_EDIT_BUTTON_SIZE_PX, AGENT_SETTINGS__AGENT_ITEM_INSTALL_BUTTON_HEIGHT_PX, AGENT_SETTINGS__AGENT_ITEM_LOGO_TILE_SIZE_PX } from "./agent-settings-page-layout.js";
 import { div, svg } from "gpui-kit";
 import { Input, Link, Textarea, h_flex, v_flex } from "gpui-base";
 

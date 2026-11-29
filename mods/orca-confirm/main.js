@@ -1,4 +1,5 @@
 import { themeColor } from "./theme-color.js";
+import { CONFIRM_DIALOG__ACTIONS_GAP_PX, CONFIRM_DIALOG__ACTIONS_TEXT_SIZE_PX, CONFIRM_DIALOG__BUTTON_HEIGHT_PX, CONFIRM_DIALOG__BUTTON_HOVER_OPACITY, CONFIRM_DIALOG__BUTTON_PADDING_X_PX, CONFIRM_DIALOG__HEADER_TITLE_TEXT_SIZE_PX, CONFIRM_DIALOG__HINT_TEXT_SIZE_PX, CONFIRM_DIALOG__RADIUS_PX, CONFIRM_DIALOG__ROOT_GAP_PX, CONFIRM_DIALOG__ROOT_PADDING_PX, CONFIRM_DIALOG__ROOT_TEXT_SIZE_PX } from "./confirm-dialog-layout.js";
 import { View, div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { closeOverlay, props, run, setShared, theme } from "herdr";
@@ -13,7 +14,6 @@ const DEFAULT_TITLE = "Are you sure?";
 const CANCEL_LABEL = "Cancel";
 const CONFIRM_LABEL = "Confirm";
 const ESCAPE_HINT = "Esc";
-const RADIUS = 8;
 const readConfirm = () => props();
 const readDialog = () => props() ?? {};
 const dismiss = () => {
@@ -39,7 +39,7 @@ function dialogDescription(t, detail) {
 	return div().flex_1().min_h(0).overflow_y_scrollbar().text_color(t.muted).child(detail);
 }
 function confirmButton(id, label, style, handleClick) {
-	return h_flex().id(id).h(32).px(14).items_center().rounded(RADIUS).border_1().border_color(style.border).bg(style.bg).text_color(style.fg).cursor_pointer().hover((s) => s.opacity(.88)).on_click(handleClick).child(label);
+	return h_flex().id(id).h(32).px(14).items_center().rounded(8).border_1().border_color(style.border).bg(style.bg).text_color(style.fg).cursor_pointer().hover((s) => s.opacity(CONFIRM_DIALOG__BUTTON_HOVER_OPACITY)).on_click(handleClick).child(label);
 }
 function dialogActions(t, onCancel, onConfirm) {
 	return h_flex().justify_end().gap(8).text_size(12).child(confirmButton(CANCEL_ID, CANCEL_LABEL, {
@@ -72,7 +72,7 @@ var Confirm = class extends View {
 			else if (e.key === ESCAPE_KEY) dismiss();
 			else return;
 			cx.stop_propagation();
-		}).size_full().min_h(0).p(18).gap(12).rounded(RADIUS).bg(t.popover).text_size(13).child(dialogHeader(t, p.title ?? DEFAULT_TITLE)).child(dialogDescription(t, p.detail ?? "")).child(dialogActions(t, dismiss, () => this.yes()));
+		}).size_full().min_h(0).p(18).gap(12).rounded(8).bg(t.popover).text_size(13).child(dialogHeader(t, p.title ?? DEFAULT_TITLE)).child(dialogDescription(t, p.detail ?? "")).child(dialogActions(t, dismiss, () => this.yes()));
 	}
 };
 

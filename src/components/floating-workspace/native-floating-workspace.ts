@@ -28,18 +28,66 @@ import {
 import { AGENT } from "../../config/definitions/agent-catalog.js";
 import { IconButton } from "../../primitives/icon-button.js";
 import { themeColor } from "../../primitives/theme-color.js";
+import {
+  FLOAT_WORKSPACE__DEFAULT_WIDTH_PX,
+  FLOAT_WORKSPACE__DEFAULT_HEIGHT_PX,
+  FLOAT_WORKSPACE__MIN_WIDTH_PX,
+  FLOAT_WORKSPACE__MIN_HEIGHT_PX,
+  FLOAT_WORKSPACE__WIDTH_MARGIN_PX,
+  FLOAT_WORKSPACE__HEIGHT_MARGIN_PX,
+  FLOAT_WORKSPACE__EMPTY_WIDTH_PX,
+  FLOAT_WORKSPACE__NEW_MENU_WIDTH_PX,
+  FLOAT_WORKSPACE__STATE_DOT_SIZE_PX,
+  FLOAT_WORKSPACE__SPINNER_SIZE_PX,
+  FLOAT_WORKSPACE__SPIN_INTERVAL_MS,
+  FLOAT_WORKSPACE__STATUS_ICON_SIZE_PX,
+  FLOAT_WORKSPACE__IDLE_DOT_SIZE_PX,
+  FLOAT_WORKSPACE__AGENT_ICON_SIZE_PX,
+  FLOAT_WORKSPACE__EMPTY_STATE_GAP_PX,
+  FLOAT_WORKSPACE__EMPTY_HEADING_HEIGHT_PX,
+  FLOAT_WORKSPACE__EMPTY_HEADING_PADDING_X_PX,
+  FLOAT_WORKSPACE__EMPTY_HEADING_GAP_PX,
+  FLOAT_WORKSPACE__EMPTY_HEADING_RADIUS_PX,
+  FLOAT_WORKSPACE__EMPTY_HEADING_ICON_SIZE_PX,
+  FLOAT_WORKSPACE__EMPTY_HEADING_TEXT_SIZE_PX,
+  FLOAT_WORKSPACE__EMPTY_HEADING_LINE_HEIGHT_PX,
+  FLOAT_WORKSPACE__EMPTY_ROW_HEIGHT_PX,
+  FLOAT_WORKSPACE__EMPTY_ROW_PADDING_X_PX,
+  FLOAT_WORKSPACE__EMPTY_ROW_GAP_PX,
+  FLOAT_WORKSPACE__EMPTY_ROW_RADIUS_PX,
+  FLOAT_WORKSPACE__EMPTY_ROW_ICON_OPACITY,
+  FLOAT_WORKSPACE__EMPTY_ROW_ICON_SIZE_PX,
+  FLOAT_WORKSPACE__EMPTY_ROW_TEXT_SIZE_PX,
+  FLOAT_WORKSPACE__EMPTY_ROW_LINE_HEIGHT_PX,
+  FLOAT_WORKSPACE__EMPTY_ROW_CHORD_TEXT_SIZE_PX,
+  FLOAT_WORKSPACE__EMPTY_ROW_CHORD_LINE_HEIGHT_PX,
+  FLOAT_WORKSPACE__HEADER_HEIGHT_PX,
+  FLOAT_WORKSPACE__HEADER_PADDING_X_PX,
+  FLOAT_WORKSPACE__HEADER_GAP_PX,
+  FLOAT_WORKSPACE__HEADER_BORDER_WIDTH_PX,
+  FLOAT_WORKSPACE__HEADER_TITLE_TEXT_SIZE_PX,
+  FLOAT_WORKSPACE__HEADER_SUBTITLE_TEXT_SIZE_PX,
+  FLOAT_WORKSPACE__HEADER_ICON_SIZE_PX,
+  FLOAT_WORKSPACE__HEADER_BUTTON_SIZE_PX,
+  FLOAT_WORKSPACE__HEADER_BUTTON_RADIUS_PX,
+  FLOAT_WORKSPACE__HEADER_CLOSE_TEXT_SIZE_PX,
+  FLOAT_WORKSPACE__LIST_HEADER_HEIGHT_PX,
+  FLOAT_WORKSPACE__LIST_HEADER_PADDING_LEFT_PX,
+  FLOAT_WORKSPACE__LIST_HEADER_PADDING_RIGHT_PX,
+  FLOAT_WORKSPACE__LIST_HEADER_BORDER_WIDTH_PX,
+  FLOAT_WORKSPACE__LIST_HEADER_TEXT_SIZE_PX,
+  FLOAT_WORKSPACE__ROW_HEIGHT_PX,
+  FLOAT_WORKSPACE__ROW_PADDING_LEFT_PX,
+  FLOAT_WORKSPACE__ROW_PADDING_RIGHT_PX,
+  FLOAT_WORKSPACE__ROW_GAP_PX,
+  FLOAT_WORKSPACE__ROW_TEXT_SIZE_PX,
+  FLOAT_WORKSPACE__ROW_LINE_HEIGHT_PX,
+} from "../../config/ui-settings/floating-workspace-layout.js";
+import { FLOAT_WORKSPACE__POLL_INTERVAL_MS } from "../../config/system-settings/floating-workspace.js";
 
 declare const window: { viewport_size(): ViewportSize };
 
 const MOD = "orca-float-workspace";
-const DEFAULT_WIDTH = 920;
-const DEFAULT_HEIGHT = 560;
-const MIN_WIDTH = 420;
-const MIN_HEIGHT = 280;
-const WIDTH_MARGIN = 48;
-const HEIGHT_MARGIN = 96;
-const EMPTY_WIDTH = 360;
-const POLL_MS = 1000;
 const IDLE_ALPHA = "66";
 const LIST_BAR_ALPHA = "99";
 const ROW_HOVER: Color = "#4040402e";
@@ -51,7 +99,6 @@ const CHORD_ACTION_NEW_TAB = "orca-header.new-tab";
 const SHARED_OPEN = `${MOD}.open`;
 const SHARED_ATTENTION = `${MOD}.attention`;
 const NEW_MENU_MOD = "orca-tab-dropdown";
-const NEW_MENU_WIDTH = 288;
 const TERMINAL_ICON = "mods/orca-assets/terminal-square.svg";
 const MINIMIZE_ICON = "mods/orca-assets/minus--orca-float-workspace.svg";
 const PLUS_ICON = "mods/orca-assets/plus--orca-float-workspace.svg";
@@ -116,8 +163,14 @@ function floatTheme(raw: Readonly<Record<string, unknown>>): FloatTheme {
 
 function panelSize({ width, height }: ViewportSize): ViewportSize {
   return {
-    width: Math.min(DEFAULT_WIDTH, Math.max(MIN_WIDTH, width - WIDTH_MARGIN)),
-    height: Math.min(DEFAULT_HEIGHT, Math.max(MIN_HEIGHT, height - HEIGHT_MARGIN)),
+    width: Math.min(
+      FLOAT_WORKSPACE__DEFAULT_WIDTH_PX,
+      Math.max(FLOAT_WORKSPACE__MIN_WIDTH_PX, width - FLOAT_WORKSPACE__WIDTH_MARGIN_PX),
+    ),
+    height: Math.min(
+      FLOAT_WORKSPACE__DEFAULT_HEIGHT_PX,
+      Math.max(FLOAT_WORKSPACE__MIN_HEIGHT_PX, height - FLOAT_WORKSPACE__HEIGHT_MARGIN_PX),
+    ),
   };
 }
 
@@ -126,27 +179,41 @@ function chordOf(action: string): string {
 }
 
 function stateDot(status: Status, t: FloatTheme): NativeElement {
-  const box = div().size(10).flex_none().flex().items_center().justify_center();
+  const box = div()
+    .size(FLOAT_WORKSPACE__STATE_DOT_SIZE_PX)
+    .flex_none()
+    .flex()
+    .items_center()
+    .justify_center();
   if (status === "working")
     return box.child(
       svg("mods/orca-assets/agent-working-spinner.svg")
-        .size(6)
+        .size(FLOAT_WORKSPACE__SPINNER_SIZE_PX)
         .flex_none()
         .text_color(t.working)
-        .spin(1000),
+        .spin(FLOAT_WORKSPACE__SPIN_INTERVAL_MS),
     );
   if (status === "blocked")
     return box.child(
       svg("mods/orca-assets/message-circle-question.svg")
-        .size(10)
+        .size(FLOAT_WORKSPACE__STATUS_ICON_SIZE_PX)
         .flex_none()
         .text_color(t.blocked),
     );
   if (status === "done")
     return box.child(
-      svg("mods/orca-assets/circle-check.svg").size(10).flex_none().text_color(t.done),
+      svg("mods/orca-assets/circle-check.svg")
+        .size(FLOAT_WORKSPACE__STATUS_ICON_SIZE_PX)
+        .flex_none()
+        .text_color(t.done),
     );
-  return box.child(div().size(6).rounded_full().flex_none().bg(withAlpha(t.idle, IDLE_ALPHA)));
+  return box.child(
+    div()
+      .size(FLOAT_WORKSPACE__IDLE_DOT_SIZE_PX)
+      .rounded_full()
+      .flex_none()
+      .bg(withAlpha(t.idle, IDLE_ALPHA)),
+  );
 }
 
 function agentMark(a: AgentInfo, t: FloatTheme): NativeElement | null {
@@ -154,15 +221,23 @@ function agentMark(a: AgentInfo, t: FloatTheme): NativeElement | null {
   const app = a.app ?? "";
   const override = AGENT_MARKS[app];
   if (override === MONO_MARK)
-    return program?.icon ? svg(program.icon).size(13).flex_none().text_color(t.muted) : null;
+    return program?.icon
+      ? svg(program.icon).size(FLOAT_WORKSPACE__AGENT_ICON_SIZE_PX).flex_none().text_color(t.muted)
+      : null;
   if (override)
     return OWN_FILL_APPS.has(app) || !override.endsWith(SVG_EXTENSION)
-      ? image(override).w(13).h(13).flex_none()
-      : svg(override).size(13).flex_none().text_color(t.muted);
+      ? image(override)
+          .w(FLOAT_WORKSPACE__AGENT_ICON_SIZE_PX)
+          .h(FLOAT_WORKSPACE__AGENT_ICON_SIZE_PX)
+          .flex_none()
+      : svg(override).size(FLOAT_WORKSPACE__AGENT_ICON_SIZE_PX).flex_none().text_color(t.muted);
   if (!program?.icon) return null;
   return program.tint
-    ? svg(program.icon).size(13).flex_none().text_color(t.muted)
-    : image(program.icon).w(13).h(13).flex_none();
+    ? svg(program.icon).size(FLOAT_WORKSPACE__AGENT_ICON_SIZE_PX).flex_none().text_color(t.muted)
+    : image(program.icon)
+        .w(FLOAT_WORKSPACE__AGENT_ICON_SIZE_PX)
+        .h(FLOAT_WORKSPACE__AGENT_ICON_SIZE_PX)
+        .flex_none();
 }
 
 const title = (a: AgentInfo): string => a.title?.trim() || a.app || a.program?.name || "Agent";
@@ -186,25 +261,31 @@ function emptyStateAction(
 ): NativeElement {
   return h_flex()
     .id(id)
-    .h(32)
+    .h(FLOAT_WORKSPACE__EMPTY_ROW_HEIGHT_PX)
     .w_full()
-    .px(12)
-    .gap(10)
-    .rounded(6)
+    .px(FLOAT_WORKSPACE__EMPTY_ROW_PADDING_X_PX)
+    .gap(FLOAT_WORKSPACE__EMPTY_ROW_GAP_PX)
+    .rounded(FLOAT_WORKSPACE__EMPTY_ROW_RADIUS_PX)
     .items_center()
     .cursor_pointer()
     .hover((s: ReturnType<typeof h_flex>) => s.bg(t.hover))
     .role("button")
     .accessibility_label(a11y)
     .on_click(handleClick)
-    .child(div().flex_none().opacity(0.9).text_color(t.foreground).child(svg(icon).size(14)))
+    .child(
+      div()
+        .flex_none()
+        .opacity(FLOAT_WORKSPACE__EMPTY_ROW_ICON_OPACITY)
+        .text_color(t.foreground)
+        .child(svg(icon).size(FLOAT_WORKSPACE__EMPTY_ROW_ICON_SIZE_PX)),
+    )
     .child(
       div()
         .flex_1()
         .min_w(0)
         .truncate()
-        .text_size(14)
-        .line_height("14px")
+        .text_size(FLOAT_WORKSPACE__EMPTY_ROW_TEXT_SIZE_PX)
+        .line_height(`${FLOAT_WORKSPACE__EMPTY_ROW_LINE_HEIGHT_PX}px`)
         .text_color(t.foreground)
         .child(label),
     )
@@ -212,9 +293,9 @@ function emptyStateAction(
       el.child(
         div()
           .flex_none()
-          .text_size(10)
-          .line_height("12px")
-          .opacity(0.9)
+          .text_size(FLOAT_WORKSPACE__EMPTY_ROW_CHORD_TEXT_SIZE_PX)
+          .line_height(`${FLOAT_WORKSPACE__EMPTY_ROW_CHORD_LINE_HEIGHT_PX}px`)
+          .opacity(FLOAT_WORKSPACE__EMPTY_ROW_ICON_OPACITY)
           .text_color(t.foreground)
           .child(chord),
       ),
@@ -232,21 +313,25 @@ function openNewTerminal(hide: Hide, cx: Context): void {
 
 function emptyHeading(t: FloatTheme): NativeElement {
   return h_flex()
-    .h(32)
+    .h(FLOAT_WORKSPACE__EMPTY_HEADING_HEIGHT_PX)
     .w_full()
-    .px(12)
-    .gap(10)
-    .rounded(6)
+    .px(FLOAT_WORKSPACE__EMPTY_HEADING_PADDING_X_PX)
+    .gap(FLOAT_WORKSPACE__EMPTY_HEADING_GAP_PX)
+    .rounded(FLOAT_WORKSPACE__EMPTY_HEADING_RADIUS_PX)
     .items_center()
     .child(
-      div().flex_none().opacity(0.9).text_color(t.foreground).child(svg(TERMINAL_ICON).size(14)),
+      div()
+        .flex_none()
+        .opacity(0.9)
+        .text_color(t.foreground)
+        .child(svg(TERMINAL_ICON).size(FLOAT_WORKSPACE__EMPTY_HEADING_ICON_SIZE_PX)),
     )
     .child(
       div()
         .min_w(0)
         .truncate()
-        .text_size(14)
-        .line_height("14px")
+        .text_size(FLOAT_WORKSPACE__EMPTY_HEADING_TEXT_SIZE_PX)
+        .line_height(`${FLOAT_WORKSPACE__EMPTY_HEADING_LINE_HEIGHT_PX}px`)
         .text_color(t.foreground)
         .child("No live agent sessions"),
     );
@@ -259,9 +344,9 @@ function emptyState(t: FloatTheme, chords: Chords, hide: Hide): NativeElement {
     .justify_center()
     .child(
       v_flex()
-        .w(EMPTY_WIDTH)
+        .w(FLOAT_WORKSPACE__EMPTY_WIDTH_PX)
         .items_center()
-        .gap(6)
+        .gap(FLOAT_WORKSPACE__EMPTY_STATE_GAP_PX)
         .child(emptyHeading(t))
         .child(
           emptyStateAction(t, {
@@ -289,8 +374,8 @@ function emptyState(t: FloatTheme, chords: Chords, hide: Hide): NativeElement {
 function headerButton(t: FloatTheme): Omit<IconButtonOptions, "onActivate"> {
   return {
     t,
-    size: 24,
-    radius: 6,
+    size: FLOAT_WORKSPACE__HEADER_BUTTON_SIZE_PX,
+    radius: FLOAT_WORKSPACE__HEADER_BUTTON_RADIUS_PX,
     border: t.border,
     bg: t.raised,
     color: t.foreground,
@@ -299,31 +384,53 @@ function headerButton(t: FloatTheme): Omit<IconButtonOptions, "onActivate"> {
 
 function header(t: FloatTheme, hide: Hide): NativeElement {
   return h_flex()
-    .h(36)
+    .h(FLOAT_WORKSPACE__HEADER_HEIGHT_PX)
     .flex_none()
-    .px(12)
-    .gap(6)
+    .px(FLOAT_WORKSPACE__HEADER_PADDING_X_PX)
+    .gap(FLOAT_WORKSPACE__HEADER_GAP_PX)
     .items_center()
-    .border_b(1)
+    .border_b(FLOAT_WORKSPACE__HEADER_BORDER_WIDTH_PX)
     .border_color(t.border)
     .child(
       v_flex()
         .flex_1()
         .min_w(0)
-        .child(div().truncate().text_size(12).font_semibold().child("Floating Workspace"))
-        .child(div().truncate().text_size(11).text_color(t.muted).child("Live agent sessions")),
+        .child(
+          div()
+            .truncate()
+            .text_size(FLOAT_WORKSPACE__HEADER_TITLE_TEXT_SIZE_PX)
+            .font_semibold()
+            .child("Floating Workspace"),
+        )
+        .child(
+          div()
+            .truncate()
+            .text_size(FLOAT_WORKSPACE__HEADER_SUBTITLE_TEXT_SIZE_PX)
+            .text_color(t.muted)
+            .child("Live agent sessions"),
+        ),
     )
     .child(
-      IconButton("orca-float-start-agent", "Start an agent", svg(PLUS_ICON).size(14).flex_none(), {
-        ...headerButton(t),
-        onActivate: () =>
-          openOverlay({ mod: NEW_MENU_MOD, kind: "popup", frame: "none", width: NEW_MENU_WIDTH }),
-      }),
+      IconButton(
+        "orca-float-start-agent",
+        "Start an agent",
+        svg(PLUS_ICON).size(FLOAT_WORKSPACE__HEADER_ICON_SIZE_PX).flex_none(),
+        {
+          ...headerButton(t),
+          onActivate: () =>
+            openOverlay({
+              mod: NEW_MENU_MOD,
+              kind: "popup",
+              frame: "none",
+              width: FLOAT_WORKSPACE__NEW_MENU_WIDTH_PX,
+            }),
+        },
+      ),
     )
     .child(
       IconButton("orca-float-close", "Hide floating workspace", "×", {
         ...headerButton(t),
-        textSize: 14,
+        textSize: FLOAT_WORKSPACE__HEADER_CLOSE_TEXT_SIZE_PX,
         onActivate: (_e, cx) => hide(cx),
       }),
     );
@@ -331,12 +438,12 @@ function header(t: FloatTheme, hide: Hide): NativeElement {
 
 function agentListHeader(count: number, t: FloatTheme): NativeElement {
   return h_flex()
-    .h(32)
+    .h(FLOAT_WORKSPACE__LIST_HEADER_HEIGHT_PX)
     .flex_none()
     .items_center()
-    .pl(12)
-    .pr(6)
-    .border_b(1)
+    .pl(FLOAT_WORKSPACE__LIST_HEADER_PADDING_LEFT_PX)
+    .pr(FLOAT_WORKSPACE__LIST_HEADER_PADDING_RIGHT_PX)
+    .border_b(FLOAT_WORKSPACE__LIST_HEADER_BORDER_WIDTH_PX)
     .border_color(t.border)
     .bg(withAlpha(t.raised, LIST_BAR_ALPHA))
     .child(
@@ -344,7 +451,7 @@ function agentListHeader(count: number, t: FloatTheme): NativeElement {
         .flex_1()
         .min_w(0)
         .truncate()
-        .text_size(12)
+        .text_size(FLOAT_WORKSPACE__LIST_HEADER_TEXT_SIZE_PX)
         .font_semibold()
         .child(`${count} agent${count === 1 ? "" : "s"}`),
     );
@@ -363,7 +470,7 @@ export default class FloatWorkspace extends View {
         taskCx.notify();
       }
     });
-    cx.timer.every(POLL_MS, (tickCx: Context) => {
+    cx.timer.every(FLOAT_WORKSPACE__POLL_INTERVAL_MS, (tickCx: Context) => {
       this.publish();
       const now = agents()
         .map((a) => `${a.address}:${a.status}`)
@@ -393,16 +500,16 @@ export default class FloatWorkspace extends View {
     const mark = agentMark(a, t);
     return h_flex()
       .id(`${FLOAT_WORKSPACE__AGENT_ID_PREFIX}${a.address}`)
-      .h(24)
+      .h(FLOAT_WORKSPACE__ROW_HEIGHT_PX)
       .w_full()
       .min_w(0)
       .flex_none()
-      .pl(12)
-      .pr(6)
-      .gap(4)
+      .pl(FLOAT_WORKSPACE__ROW_PADDING_LEFT_PX)
+      .pr(FLOAT_WORKSPACE__ROW_PADDING_RIGHT_PX)
+      .gap(FLOAT_WORKSPACE__ROW_GAP_PX)
       .items_center()
-      .text_size(11)
-      .line_height("11px")
+      .text_size(FLOAT_WORKSPACE__ROW_TEXT_SIZE_PX)
+      .line_height(`${FLOAT_WORKSPACE__ROW_LINE_HEIGHT_PX}px`)
       .text_color(t.muted)
       .cursor_pointer()
       .hover((s: ReturnType<typeof h_flex>) => s.bg(ROW_HOVER))

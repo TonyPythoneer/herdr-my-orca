@@ -3,6 +3,26 @@ import {
   SPLIT_MENU__ITEM_ID_PREFIX,
 } from "../../config/definitions/ui-ids/split-menu-ids.js";
 import {
+  SPLIT_MENU__ROW_HEIGHT_PX,
+  SPLIT_MENU__ROW_PADDING_X_PX,
+  SPLIT_MENU__ROW_GAP_PX,
+  SPLIT_MENU__ROW_RADIUS_PX,
+  SPLIT_MENU__ROW_LINE_HEIGHT_PX,
+  SPLIT_MENU__SHORTCUT_PADDING_LEFT_PX,
+  SPLIT_MENU__SHORTCUT_TEXT_SIZE_PX,
+  SPLIT_MENU__ICON_SIZE_PX,
+  SPLIT_MENU__SEPARATOR_MARGIN_X_PX,
+  SPLIT_MENU__SEPARATOR_MARGIN_Y_PX,
+  SPLIT_MENU__SEPARATOR_HEIGHT_PX,
+  SPLIT_MENU__ROOT_PADDING_PX,
+  SPLIT_MENU__ROOT_TEXT_SIZE_PX,
+  SPLIT_MENU__HEADER_PADDING_X_PX,
+  SPLIT_MENU__HEADER_PADDING_TOP_PX,
+  SPLIT_MENU__HEADER_PADDING_BOTTOM_PX,
+  SPLIT_MENU__HEADER_LABEL_TEXT_SIZE_PX,
+  SPLIT_MENU__HEADER_HINT_TEXT_SIZE_PX,
+} from "../../config/ui-settings/split-menu-layout.js";
+import {
   View,
   div,
   svg,
@@ -293,17 +313,25 @@ export default class SplitMenu extends View {
     const isRed = Boolean(it.destructive);
 
     return v_flex()
-      .when(hasSeparator, (el: NativeElement) => el.child(div().mx(8).my(4).h(1).bg(t.border)))
+      .when(hasSeparator, (el: NativeElement) =>
+        el.child(
+          div()
+            .mx(SPLIT_MENU__SEPARATOR_MARGIN_X_PX)
+            .my(SPLIT_MENU__SEPARATOR_MARGIN_Y_PX)
+            .h(SPLIT_MENU__SEPARATOR_HEIGHT_PX)
+            .bg(t.border),
+        ),
+      )
       .child(
         h_flex()
           .id(`${SPLIT_MENU__ITEM_ID_PREFIX}${it.id}`)
-          .h(28)
-          .px(10)
-          .gap(10)
-          .rounded(6)
+          .h(SPLIT_MENU__ROW_HEIGHT_PX)
+          .px(SPLIT_MENU__ROW_PADDING_X_PX)
+          .gap(SPLIT_MENU__ROW_GAP_PX)
+          .rounded(SPLIT_MENU__ROW_RADIUS_PX)
           .items_center()
           .justify_between()
-          .line_height("16px")
+          .line_height(`${SPLIT_MENU__ROW_LINE_HEIGHT_PX}px`)
           .whitespace_nowrap()
           .text_color((isRed ? bad : t.foreground) as Color)
           .when(isSelected, (el: NativeElement) =>
@@ -318,18 +346,18 @@ export default class SplitMenu extends View {
           .on_click((_e: unknown, cx: Context) => this.choose(i, cx))
           .child(
             svg(sharedAsset(`mods/orca-split-menu/${it.icon}`))
-              .size(14)
+              .size(SPLIT_MENU__ICON_SIZE_PX)
               .flex_none()
               .text_color((isRed ? bad : t.muted) as Color),
           )
           .child(div().flex_1().min_w(0).truncate().child(it.label))
           .child(
             div()
-              .pl(14)
+              .pl(SPLIT_MENU__SHORTCUT_PADDING_LEFT_PX)
               .flex_none()
               .whitespace_nowrap()
               .text_color(t.muted)
-              .text_size(11)
+              .text_size(SPLIT_MENU__SHORTCUT_TEXT_SIZE_PX)
               .child(it.shortcut),
           ),
       );
@@ -346,19 +374,30 @@ export default class SplitMenu extends View {
       .track_focus(this.handle)
       .w_full()
       .min_h(0)
-      .p(6)
+      .p(SPLIT_MENU__ROOT_PADDING_PX)
       .bg(t.popover)
-      .text_size(13)
+      .text_size(SPLIT_MENU__ROOT_TEXT_SIZE_PX)
       .on_key_down((e: KeyEvent, cx: Context) => this.onKey(e, cx, list))
       .children([
         h_flex()
-          .px(10)
-          .pt(4)
-          .pb(6)
+          .px(SPLIT_MENU__HEADER_PADDING_X_PX)
+          .pt(SPLIT_MENU__HEADER_PADDING_TOP_PX)
+          .pb(SPLIT_MENU__HEADER_PADDING_BOTTOM_PX)
           .items_center()
           .justify_between()
-          .child(div().text_size(11).font_semibold().text_color(t.muted).child("SPLIT TERMINAL"))
-          .child(div().text_size(10).text_color(t.muted).child("↑↓ Navigate • ↵ Select • Esc")),
+          .child(
+            div()
+              .text_size(SPLIT_MENU__HEADER_LABEL_TEXT_SIZE_PX)
+              .font_semibold()
+              .text_color(t.muted)
+              .child("SPLIT TERMINAL"),
+          )
+          .child(
+            div()
+              .text_size(SPLIT_MENU__HEADER_HINT_TEXT_SIZE_PX)
+              .text_color(t.muted)
+              .child("↑↓ Navigate • ↵ Select • Esc"),
+          ),
         ...list.map((_it, i) => this.row(list, i, look)),
       ]);
   }

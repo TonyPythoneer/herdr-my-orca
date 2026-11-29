@@ -36,6 +36,10 @@
       ]
     },
     {
+      "source": "src/config/ui-settings/agent-settings/agent-settings-page-layout.ts",
+      "outputs": ["mods/orca-agent-settings/agent-settings-page-layout.js"]
+    },
+    {
       "source": "src/services/source-control/checkout-kind.ts",
       "outputs": ["mods/orca-context-menu/checkout-kind.js"]
     },
@@ -489,6 +493,26 @@
     {
       "source": "src/services/new-tab-menu/launch-args.ts",
       "outputs": ["mods/orca-tab-dropdown/launch-args.js"]
+    },
+    {
+      "source": "src/config/ui-settings/floating-workspace-layout.ts",
+      "outputs": ["mods/orca-float-workspace/floating-workspace-layout.js"]
+    },
+    {
+      "source": "src/config/ui-settings/split-menu-layout.ts",
+      "outputs": ["mods/orca-split-menu/split-menu-layout.js"]
+    },
+    {
+      "source": "src/config/ui-settings/welcome-page-layout.ts",
+      "outputs": ["mods/orca-landing/welcome-page-layout.js"]
+    },
+    {
+      "source": "src/config/ui-settings/confirm-dialog-layout.ts",
+      "outputs": ["mods/orca-confirm/confirm-dialog-layout.js"]
+    },
+    {
+      "source": "src/config/system-settings/floating-workspace.ts",
+      "outputs": ["mods/orca-float-workspace/floating-workspace.js"]
     }
   ]
 }

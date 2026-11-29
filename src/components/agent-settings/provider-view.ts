@@ -12,6 +12,16 @@ import { Button, type InputState, v_flex, h_flex, Input } from "gpui-base";
 import { appHome, theme } from "herdr";
 import { keyHint, linkInfo, presetFor } from "../../services/model-providers/codex-provider.js";
 import { backButton, icon, type PartsTheme } from "./parts.js";
+import {
+  AGENT_SETTINGS__PROVIDER_EDITOR_MIN_INPUT_WIDTH_PX,
+  AGENT_SETTINGS__PROVIDERS_EMPTY_STATE_MAX_WIDTH_PX,
+  AGENT_SETTINGS__PROVIDERS_EMPTY_STATE_MIN_HEIGHT_PX,
+  AGENT_SETTINGS__PROVIDERS_PAGE_CONTENT_BOTTOM_PADDING_PX,
+  AGENT_SETTINGS__PROVIDERS_PAGE_CONTENT_MAX_WIDTH_PX,
+  AGENT_SETTINGS__PROVIDERS_PAGE_HEADER_BOTTOM_PADDING_PX,
+  AGENT_SETTINGS__PROVIDERS_PAGE_HEADER_TOP_PADDING_PX,
+  AGENT_SETTINGS__PROVIDERS_PAGE_HORIZONTAL_PADDING_PX,
+} from "../../config/ui-settings/agent-settings/agent-settings-page-layout.js";
 
 const HARD_DRIVE = "mods/orca-assets/hard-drive.svg";
 
@@ -99,11 +109,11 @@ export function providersPageView(owner: ProviderOwner): NativeElement {
     .child(
       h_flex()
         .w_full()
-        .max_w(760)
+        .max_w(AGENT_SETTINGS__PROVIDERS_PAGE_CONTENT_MAX_WIDTH_PX)
         .mx_auto()
-        .px(24)
-        .pt(20)
-        .pb(12)
+        .px(AGENT_SETTINGS__PROVIDERS_PAGE_HORIZONTAL_PADDING_PX)
+        .pt(AGENT_SETTINGS__PROVIDERS_PAGE_HEADER_TOP_PADDING_PX)
+        .pb(AGENT_SETTINGS__PROVIDERS_PAGE_HEADER_BOTTOM_PADDING_PX)
         .items_center()
         .gap(8)
         .child(backButton(t, () => owner.showTerminals?.()))
@@ -121,10 +131,10 @@ export function providersPageView(owner: ProviderOwner): NativeElement {
         .child(
           v_flex()
             .w_full()
-            .max_w(760)
+            .max_w(AGENT_SETTINGS__PROVIDERS_PAGE_CONTENT_MAX_WIDTH_PX)
             .mx_auto()
-            .px(24)
-            .pb(24)
+            .px(AGENT_SETTINGS__PROVIDERS_PAGE_HORIZONTAL_PADDING_PX)
+            .pb(AGENT_SETTINGS__PROVIDERS_PAGE_CONTENT_BOTTOM_PADDING_PX)
             .gap(8)
             .child(
               div()
@@ -147,10 +157,10 @@ export function modelProvidersView(owner: ProviderOwner, t: PartsTheme): NativeE
   }
   return v_flex()
     .w_full()
-    .max_w(520)
+    .max_w(AGENT_SETTINGS__PROVIDERS_EMPTY_STATE_MAX_WIDTH_PX)
     .items_center()
     .justify_center()
-    .min_h(240)
+    .min_h(AGENT_SETTINGS__PROVIDERS_EMPTY_STATE_MIN_HEIGHT_PX)
     .rounded(12)
     .border_1()
     .border_color(t.border)
@@ -418,7 +428,7 @@ const fieldColumn = (id: string, label: string, t: PartsTheme): NativeElement =>
   v_flex()
     .id(id)
     .flex_1()
-    .min_w(170)
+    .min_w(AGENT_SETTINGS__PROVIDER_EDITOR_MIN_INPUT_WIDTH_PX)
     .gap(4)
     .child(div().text_size(10).font_semibold().text_color(t.dim).child(label));
 

@@ -11,6 +11,19 @@ import {
 import { v_flex, h_flex } from "gpui-base";
 import { run, props, closeOverlay, theme, setShared } from "herdr";
 import { themeColor } from "../../primitives/theme-color.js";
+import {
+  CONFIRM_DIALOG__RADIUS_PX,
+  CONFIRM_DIALOG__HEADER_TITLE_TEXT_SIZE_PX,
+  CONFIRM_DIALOG__HINT_TEXT_SIZE_PX,
+  CONFIRM_DIALOG__BUTTON_HEIGHT_PX,
+  CONFIRM_DIALOG__BUTTON_PADDING_X_PX,
+  CONFIRM_DIALOG__BUTTON_HOVER_OPACITY,
+  CONFIRM_DIALOG__ACTIONS_GAP_PX,
+  CONFIRM_DIALOG__ACTIONS_TEXT_SIZE_PX,
+  CONFIRM_DIALOG__ROOT_PADDING_PX,
+  CONFIRM_DIALOG__ROOT_GAP_PX,
+  CONFIRM_DIALOG__ROOT_TEXT_SIZE_PX,
+} from "../../config/ui-settings/confirm-dialog-layout.js";
 
 type ConfirmProps = {
   overlay: string;
@@ -42,7 +55,6 @@ const DEFAULT_TITLE = "Are you sure?";
 const CANCEL_LABEL = "Cancel";
 const CONFIRM_LABEL = "Confirm";
 const ESCAPE_HINT = "Esc";
-const RADIUS = 8;
 
 const readConfirm = (): ConfirmProps => props();
 const readDialog = (): Partial<ConfirmProps> => props() ?? {};
@@ -67,8 +79,15 @@ function readTheme(): ConfirmTheme {
 function dialogHeader(t: ConfirmTheme, title: string): Element {
   return h_flex()
     .items_center()
-    .child(div().flex_1().text_size(15).font_semibold().text_color(t.foreground).child(title))
-    .child(div().text_size(11).text_color(t.dim).child(ESCAPE_HINT));
+    .child(
+      div()
+        .flex_1()
+        .text_size(CONFIRM_DIALOG__HEADER_TITLE_TEXT_SIZE_PX)
+        .font_semibold()
+        .text_color(t.foreground)
+        .child(title),
+    )
+    .child(div().text_size(CONFIRM_DIALOG__HINT_TEXT_SIZE_PX).text_color(t.dim).child(ESCAPE_HINT));
 }
 
 function dialogDescription(t: ConfirmTheme, detail: string): Element {
@@ -83,16 +102,16 @@ function confirmButton(
 ): Element {
   return h_flex()
     .id(id)
-    .h(32)
-    .px(14)
+    .h(CONFIRM_DIALOG__BUTTON_HEIGHT_PX)
+    .px(CONFIRM_DIALOG__BUTTON_PADDING_X_PX)
     .items_center()
-    .rounded(RADIUS)
+    .rounded(CONFIRM_DIALOG__RADIUS_PX)
     .border_1()
     .border_color(style.border)
     .bg(style.bg)
     .text_color(style.fg)
     .cursor_pointer()
-    .hover((s) => s.opacity(0.88))
+    .hover((s) => s.opacity(CONFIRM_DIALOG__BUTTON_HOVER_OPACITY))
     .on_click(handleClick)
     .child(label);
 }
@@ -100,8 +119,8 @@ function confirmButton(
 function dialogActions(t: ConfirmTheme, onCancel: () => void, onConfirm: () => void): Element {
   return h_flex()
     .justify_end()
-    .gap(8)
-    .text_size(12)
+    .gap(CONFIRM_DIALOG__ACTIONS_GAP_PX)
+    .text_size(CONFIRM_DIALOG__ACTIONS_TEXT_SIZE_PX)
     .child(
       confirmButton(
         CANCEL_ID,
@@ -149,11 +168,11 @@ export default class Confirm extends View {
       })
       .size_full()
       .min_h(0)
-      .p(18)
-      .gap(12)
-      .rounded(RADIUS)
+      .p(CONFIRM_DIALOG__ROOT_PADDING_PX)
+      .gap(CONFIRM_DIALOG__ROOT_GAP_PX)
+      .rounded(CONFIRM_DIALOG__RADIUS_PX)
       .bg(t.popover)
-      .text_size(13)
+      .text_size(CONFIRM_DIALOG__ROOT_TEXT_SIZE_PX)
       .child(dialogHeader(t, p.title ?? DEFAULT_TITLE))
       .child(dialogDescription(t, p.detail ?? ""))
       .child(dialogActions(t, dismiss, () => this.yes()));

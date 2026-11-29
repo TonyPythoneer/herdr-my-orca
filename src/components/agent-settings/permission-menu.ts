@@ -12,6 +12,11 @@ import {
   permissionChoices,
 } from "../../services/agent-settings/permissions.js";
 import { type PartsTheme } from "./parts.js";
+import {
+  AGENT_SETTINGS__PERMISSION_MENU_DEFAULT_WIDTH_PX,
+  AGENT_SETTINGS__PERMISSION_ROW_ACTION_HEIGHT_PX,
+  AGENT_SETTINGS__PERMISSION_ROW_NOTE_MIN_WIDTH_PX,
+} from "../../config/ui-settings/agent-settings/agent-settings-page-layout.js";
 
 const AGENT_OWN = "Terminals and chats follow the agent's own permission settings.";
 const DETAIL_NAMES = 3;
@@ -187,7 +192,14 @@ export function permissionRow(
         .gap(10)
         .items_center()
         .flex_wrap()
-        .child(div().flex_1().min_w(140).text_size(11).text_color(t.muted).child(noteText)),
+        .child(
+          div()
+            .flex_1()
+            .min_w(AGENT_SETTINGS__PERMISSION_ROW_NOTE_MIN_WIDTH_PX)
+            .text_size(11)
+            .text_color(t.muted)
+            .child(noteText),
+        ),
     );
 }
 
@@ -309,7 +321,7 @@ export function permissionSelect(spec: PermissionSelectSpec, t: PartsTheme): Nat
   const prefix = spec.prefix ?? "";
   const trigger = h_flex()
     .id(`${AGENT_SETTINGS__PERMISSION_ITEM_ID_PREFIX}${spec.id}`)
-    .h(28)
+    .h(AGENT_SETTINGS__PERMISSION_ROW_ACTION_HEIGHT_PX)
     .px(10)
     .gap(6)
     .flex_none()
@@ -340,7 +352,7 @@ export function permissionSelect(spec: PermissionSelectSpec, t: PartsTheme): Nat
     .trigger(trigger)
     .content(
       v_flex()
-        .w(spec.width ?? 320)
+        .w(spec.width ?? AGENT_SETTINGS__PERMISSION_MENU_DEFAULT_WIDTH_PX)
         .p(4)
         .gap(1)
         .rounded(8)
