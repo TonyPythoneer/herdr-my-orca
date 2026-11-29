@@ -145,7 +145,13 @@ Target: `src/components/right-sidebar/native-agents-panel.ts` (957 lines at base
 
 Expected result: Agent discovery, session retrieval, and refresh behavior are independently maintainable without modifying the sidebar rendering implementation.
 
-Evidence: none yet.
+Evidence:
+
+- Slice T3-A (pi worker, reported; independently verified by the lead by reading the diff): the legacy projects.* migration moved to services/workspace-settings/workspace-options.ts as migrateLegacyProjectsShared, with SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY and SIDEBAR_PROJECTS_COUNT_KEY. Conditions, order and persisted key strings are unchanged. Known cleanup: the component imports the constants with alias names; rename them in a later pass.
+- Delivered: mods/orca-workspace-settings/main.js and workspace-options.js regenerated (build --check 212 match).
+- Native load: herdr-app check mods/orca-workspace-settings exit 0, no warnings.
+- Gate run: test:ts 166 files / 1421 tests passed; check:ts exit 0; architecture check: the known blocked item only.
+- Not started in Task 3: workspace discovery and creation/modification/deletion services, runtime policy centralization, selection coordination.
 
 ## Task 5: Complete Context Menu Responsibility Separation
 
