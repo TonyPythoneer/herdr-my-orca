@@ -2,6 +2,7 @@ import { AGENT_LAUNCH_OPTIONS__COPY_LAUNCH_COMMAND_BUTTON_ID, AGENT_LAUNCH_OPTIO
 import { AGENT_SETTINGS__COPY_LAUNCH_COMMAND_BUTTON_ID, AGENT_SETTINGS__FAST_HOVER_CARD_POPUP_ID, AGENT_SETTINGS__FAST_HOVER_CARD_TRIGGER_ID, AGENT_SETTINGS__HIDDEN_MODELS_COLLAPSIBLE_PANEL_ID, AGENT_SETTINGS__LAUNCH_ACTION_BAR_ID, AGENT_SETTINGS__LAUNCH_AGENT_BUTTON_ID, AGENT_SETTINGS__LAUNCH_CONFIGURATION_FORM_ID, AGENT_SETTINGS__MODEL_GROUP_SELECT_TRIGGER_ID, AGENT_SETTINGS__MODEL_SELECTION_ITEM_ID_PREFIX, AGENT_SETTINGS__OPEN_AGENT_SETTINGS_BUTTON_ID, AGENT_SETTINGS__REFRESH_MODEL_LIST_BUTTON_ID, AGENT_SETTINGS__RESET_LAUNCH_DEFAULTS_BUTTON_ID, AGENT_SETTINGS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX, AGENT_SETTINGS__TOGGLE_MODEL_VISIBILITY_BUTTON_ID_PREFIX } from "./agent-settings-ids.js";
 import { ModelSelectionItem } from "./model-selection-item.js";
 import { hoverCardIds, hoverCardPopup } from "./hover-card-popup.js";
+import { providerIcon } from "./provider-list.js";
 import { LAYOUT__CENTER_STACK_ID, LAYOUT__MODEL_PROVIDERS_ID, LAYOUT__TERMINALS_PAGE_ID } from "./layout-ids.js";
 import { selectModelAndEffort } from "./model-selection.js";
 import { SelectList, SelectTrigger, SelectionListItem, SelectionScrollArea } from "./select.js";
@@ -19,22 +20,15 @@ import { ROW } from "./list-viewport.js";
 import { selectionMark } from "./selection-ui.js";
 import { themeColor } from "./theme-color.js";
 import { agentDisabledMessage, buildArgv, buildCommandPreviewSignature, defaultValues, getAvailableModelsForSource, getSelectedModel, isFastModeAvailable, openAgentTab, presetOf, readGroup, readValues, sectionsOf, withHerdrEnvArgv } from "./agent-flyout.js";
-import { div, image, svg } from "gpui-kit";
+import { div, svg } from "gpui-kit";
 import { HoverCard, Input, InputState, Textarea, TextareaState, h_flex, v_flex } from "gpui-base";
-import { appHome, checking, closeOverlay, props, run, setShared, settings, shared, spaces, theme } from "herdr";
+import { checking, closeOverlay, props, run, setShared, settings, shared, spaces, theme } from "herdr";
 
                                                    
 const dangerColor = () => settings()?.dark ? "#ef4444" : "#dc2626";
 const themeTokens = () => new Proxy(theme(), { get: (tokens, key) => themeColor(tokens[key]) });
 function gridColumn(element, span, minWidth = 0) {
 	return element.flex_basis(0).flex_grow(span).flex_shrink(1).min_w(minWidth);
-}
-function providerLogoIcon(record, t) {
-	if (!record) return svg("mods/orca-assets/circle.svg").size(13).text_color(t.muted);
-	const appDir = `${appHome()}/`;
-	const path = String(record.iconPath ?? "");
-	if (path.startsWith(appDir)) return image(path.slice(appDir.length)).w(20).h(20).rounded(4);
-	return svg("mods/orca-assets/hard-drive.svg").size(14).text_color(t.muted);
 }
 function jsonValidationBadge(editor, danger, t) {
 	if (editor.error) return {
@@ -649,9 +643,6 @@ var AgentConfigCore = class {
 	fieldLabelIcon(id, icon, label, t) {
 		return this.tip(hoverCardIds("control", id, this.settingsContext !== void 0), id, label, div().size(18).flex_none().flex().items_center().justify_center().accessibility_label(label).child(svg(`mods/orca-assets/${icon}`).size(12).flex_none().text_color(t.foreground)));
 	}
-	providerIcon(record, t) {
-		return div().relative().size(24).flex_none().flex().items_center().justify_center().rounded(6).bg(t.raised).child(providerLogoIcon(record, t)).when(Boolean(record) && this.litellmEnabled === true, (el) => el.child(div().absolute().right(-3).bottom(-3).size(13).rounded_full().bg(t.surface).border_2().border_color(t.surface).flex().items_center().justify_center().tooltip("LiteLLM enabled").child(image("mods/orca-assets/litellm_favicon_light_32.png").w(9).h(9).rounded_full())));
-	}
 	agentIcon(t) {
 		const p = this.context();
 		const file = {
@@ -678,7 +669,7 @@ var AgentConfigCore = class {
 		}, ...Object.entries(this.providers ?? {}).map(([id, record]) => ({
 			id,
 			label: record?.name ?? id,
-			icon: this.providerIcon(record, t)
+			icon: providerIcon(record, t, this.litellmEnabled)
 		}))];
 		return v_flex().gap(2).child(this.scrollArea("source-list", rows.map((option) => this.tip(hoverCardIds("source", option.id, this.settingsContext !== void 0), `source-${option.id}`, option.label, this.selectionListItem(`source-${option.id}`, t, 0).w_full().pl(8).pr(2).gap(4).justify_start().accessibility_label(option.label).when(!enabled, (el) => el.opacity(.5)).when(enabled, (el) => el.on_click((_e, cx) => this.setProvider(option.id, cx))).child(option.icon).child(div().flex_1()).child(selectionMark(this.providerId === option.id, t)), true)), true));
 	}
@@ -688,16 +679,6 @@ var AgentConfigCore = class {
 	}
 	separator(t) {
 		return div().h(1).mx(6).mt(14).bg(t.border);
-	}
-	providerList(t) {
-		const options = [{
-			id: "none",
-			label: "None"
-		}, ...Object.entries(this.providers ?? {}).map(([id, record]) => ({
-			id,
-			label: record?.name ?? id
-		}))];
-		return this.scrollArea("provider-list", options.map((option) => this.selectionListItem(`provider-${option.id}`, t).on_click((_e, cx) => this.setProvider(option.id, cx)).child(this.providerIcon(option.id === "none" ? null : this.providers[option.id], t)).child(div().flex_1().min_w(0).truncate().child(option.label)).child(selectionMark(this.providerId === option.id, t))).concat(this.selectionListItem("provider-add", t).on_click(() => this.openProviders()).child(div().size(24).flex_none().flex().items_center().justify_center().rounded(6).bg(t.raised).child(svg("mods/orca-assets/plus--orca-agent-flyout.svg").size(13).text_color(t.muted))).child(div().flex_1().min_w(0).truncate().child("Add More"))), true);
 	}
 	openProviders() {
 		const p = this.context();

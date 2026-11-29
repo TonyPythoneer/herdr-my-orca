@@ -6,6 +6,7 @@ import { div, type Context, type Element, type ViewClass } from "gpui-kit";
 import type { spaces } from "herdr";
 import { createAgentConfigClass } from "../../src/components/agent-launch/agent-config-view.js";
 import { hoverCardIds } from "../../src/components/agent-launch/hover-card-popup.js";
+import { providerIcon, providerList } from "../../src/components/agent-launch/provider-list.js";
 import { SPECS } from "../../src/services/agent-launch/agent-flyout.js";
 import {
   clearAgentConfigRuntime,
@@ -926,9 +927,18 @@ it("renders long model lists with scroll handling, hover tips, and provider stat
 
   harness.menu.open = "provider";
   viewOf(harness);
-  const providerText = JSON.stringify(plain(nodeOf(harness.menu.providerList(themeFixture()))));
+  const providerText = JSON.stringify(
+    plain(
+      nodeOf(
+        providerList(harness.menu.providers, harness.menu.providerId, themeFixture(), true, {
+          setProvider: () => {},
+          openProviders: () => {},
+        }),
+      ),
+    ),
+  );
   const providerIconText = JSON.stringify(
-    plain(nodeOf(harness.menu.providerIcon(harness.menu.providers.local, themeFixture()))),
+    plain(nodeOf(providerIcon(harness.menu.providers.local, themeFixture(), true))),
   );
   assert.match(providerText, /Add More/);
   assert.match(providerIconText, /litellm_favicon_light_32/);
@@ -1253,7 +1263,10 @@ it("selects a provider from the source list and opens provider settings from Add
   const menu = harness.menu;
   menu.open = "provider";
   harness.runtime.handlers.length = 0;
-  menu.providerList(themeFixture());
+  providerList(menu.providers, menu.providerId, themeFixture(), menu.litellmEnabled, {
+    setProvider: (id, cx) => menu.setProvider(id, cx),
+    openProviders: () => menu.openProviders(),
+  });
 
   handlerNamed(harness, "provider-omlx")({}, asContext(harness.cx));
   await settle(harness);

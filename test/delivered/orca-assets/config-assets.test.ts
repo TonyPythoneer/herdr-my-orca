@@ -1,10 +1,10 @@
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { SPINNER__PERIOD_MS } from "../../src/config/ui-settings/primitives/ui-settings.ts";
+import { SPINNER__PERIOD_MS } from "../../../src/config/ui-settings/primitives/ui-settings.ts";
 
 it("visual assets have one canonical config path and a consumer manifest", () => {
-  const root = new URL("../../", import.meta.url);
+  const root = new URL("../../../", import.meta.url);
   const asset = "mods/orca-assets/refresh-cw.svg";
   assert.match(readFileSync(new URL(asset, root), "utf8"), /<svg\b/);
   for (const [mod, file] of [

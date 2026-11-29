@@ -13,7 +13,7 @@ import {
   saveReviewCache,
   type ReviewCache,
   type ReviewEntry,
-} from "../../src/services/source-control/review-store";
+} from "../../../src/services/source-control/review-store";
 
 type StorageLike = Pick<Storage, "getItem" | "setItem">;
 type TestGlobal = {

@@ -29,6 +29,13 @@
       ]
     },
     {
+      "source": "src/components/agent-launch/provider-list.ts",
+      "outputs": [
+        "mods/orca-agent-flyout/provider-list.js",
+        "mods/orca-agent-settings/provider-list.js"
+      ]
+    },
+    {
       "source": "src/services/source-control/checkout-kind.ts",
       "outputs": ["mods/orca-context-menu/checkout-kind.js"]
     },

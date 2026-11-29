@@ -1,4 +1,5 @@
 import { afterEach, test, vi } from "vite-plus/test";
+import { providerList } from "../../../src/components/agent-launch/provider-list.js";
 import assert from "node:assert/strict";
 import {
   SPECS,
@@ -94,6 +95,12 @@ function rowsIn(node: unknown): Rec[] {
 const metric = (row: Rec, op: string): string =>
   JSON.stringify(row.c.find(([name]) => name === op)?.[1]);
 
+const providerListOf = (view: ReturnType<typeof flyout>) =>
+  providerList(view.providers, view.providerId, t, view.litellmEnabled, {
+    setProvider: () => {},
+    openProviders: () => {},
+  });
+
 test("the rule: exact up to five rows, then five rows, five gaps and half a row", () => {
   assert.equal(FULL_ROWS, 5);
   assert.equal(VISIBLE_ROWS, 5.5);
@@ -144,8 +151,8 @@ test("the provider list counts None and Add More as rows", () => {
   const record = (name: string) => ({ name, host: "http://h/v1", models: ["x"], iconPath: "" });
   const providers = (count: number) =>
     Object.fromEntries(n(count).map((i) => [`p${i}`, record(`P${i}`)]));
-  assert.equal(hasScroll(flyout("codex", { providers: providers(3) }).providerList(t)), false);
-  const six = flyout("codex", { providers: providers(4) }).providerList(t);
+  assert.equal(hasScroll(providerListOf(flyout("codex", { providers: providers(3) }))), false);
+  const six = providerListOf(flyout("codex", { providers: providers(4) }));
   assert.equal(hasScroll(six), true);
   assert.ok(text(six).includes('["h",[175]]'));
 });
@@ -177,8 +184,8 @@ test("a chosen row is marked by its check only: no list gives it a background, s
   const record = { name: "P", host: "http://h/v1", models: ["x"], iconPath: "" };
   const providers = { p0: record };
   assert.equal(
-    bgs(flyout("codex", { providers, providerId: "none" }).providerList(t)),
-    bgs(flyout("codex", { providers, providerId: "p0" }).providerList(t)),
+    bgs(providerListOf(flyout("codex", { providers, providerId: "none" }))),
+    bgs(providerListOf(flyout("codex", { providers, providerId: "p0" }))),
   );
   const models = [{ id: "m0", label: "M", efforts: ["a", "b"], fallbackEffort: "a" }];
   const chosen = (effort: string) =>
@@ -215,7 +222,7 @@ test("every list row has the same look, whichever list it is in", () => {
       values: { ...defaultValues(SPECS.pi), model: "m0", effort: "a" },
     }).effortList(t),
     choice: flyout("claude").selectList("outputStyle", ["default", "eli5"], "default", () => {}, t),
-    provider: flyout("codex", { providers: { p0: record } }).providerList(t),
+    provider: providerListOf(flyout("codex", { providers: { p0: record } })),
     checklist: flyout("codex").checkboxGroup("codexOff", t),
     group: flyout("opencode", { models, modelGroup: "free", groupOpen: true }).modelList(t),
   };

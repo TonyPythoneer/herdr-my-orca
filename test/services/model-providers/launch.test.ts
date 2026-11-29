@@ -1,4 +1,5 @@
 import { afterEach, test, vi } from "vite-plus/test";
+import { providerList } from "../../../src/components/agent-launch/provider-list.js";
 import assert from "node:assert/strict";
 import type { Context } from "gpui-kit";
 import { WRAPPER } from "../../../src/services/model-providers/codex-provider.js";
@@ -122,6 +123,12 @@ function argvOf(runs: Run[]): string[] | undefined {
 }
 
 afterEach(() => resetHost());
+
+const providerListOf = (view: ReturnType<typeof flyout>) =>
+  providerList(view.providers, view.providerId, t, view.litellmEnabled, {
+    setProvider: () => {},
+    openProviders: () => {},
+  });
 
 test("None launches Codex with exactly today's argv", async () => {
   const { view, runs } = flyout();
@@ -269,7 +276,7 @@ test("zero providers: the row shows Origin source and still opens, for Add More;
 
 test("the provider list ends with Add More, which opens the Model providers page and closes the menu", () => {
   const { view, runs } = flyout({ providers: { omlx: record() } });
-  const list = text(view.providerList(t));
+  const list = text(providerListOf(view));
   assert.ok(list.includes("Add More") && list.includes("plus--orca-agent-flyout.svg"));
   assert.ok(list.indexOf("oMLX") < list.indexOf("Add More"));
   view.openProviders();

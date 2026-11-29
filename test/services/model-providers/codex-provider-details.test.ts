@@ -19,7 +19,7 @@ import {
   validateHost,
   writeProviderFile,
   wrapperFor,
-} from "../../src/services/model-providers/codex-provider.ts";
+} from "../../../src/services/model-providers/codex-provider.ts";
 
 const ERROR = { error: "Enter a link like https://github.com/owner/repo or https://example.com" };
 const NONE = { link: "", name: "", iconUrl: "" };

@@ -32,6 +32,7 @@ import {
 } from "../../config/definitions/ui-ids/agent-settings-ids.js";
 import { ModelSelectionItem } from "./model-selection-item.js";
 import { hoverCardPopup, hoverCardIds, type HoverCardIds } from "./hover-card-popup.js";
+import { providerIcon } from "./provider-list.js";
 import {
   LAYOUT__CENTER_STACK_ID,
   LAYOUT__MODEL_PROVIDERS_ID,
@@ -99,7 +100,6 @@ import {
 } from "../../services/agent-launch/agent-configuration.js";
 import {
   div,
-  image,
   svg,
   type Color,
   type Context,
@@ -118,7 +118,6 @@ import {
   theme,
   shared,
   setShared,
-  appHome,
   settings,
   spaces,
 } from "herdr";
@@ -190,17 +189,6 @@ const themeTokens = (): ThemeTokens =>
 
 function gridColumn(element: NativeElement, span: number, minWidth = 0): NativeElement {
   return element.flex_basis(0).flex_grow(span).flex_shrink(1).min_w(minWidth);
-}
-
-function providerLogoIcon(
-  record: ProviderRecord | null | undefined,
-  t: ThemeTokens,
-): NativeElement {
-  if (!record) return svg("mods/orca-assets/circle.svg").size(13).text_color(t.muted);
-  const appDir = `${appHome()}/`;
-  const path = String(record.iconPath ?? "");
-  if (path.startsWith(appDir)) return image(path.slice(appDir.length)).w(20).h(20).rounded(4);
-  return svg("mods/orca-assets/hard-drive.svg").size(14).text_color(t.muted);
 }
 
 function jsonValidationBadge(
@@ -1142,37 +1130,6 @@ class AgentConfigCore {
     );
   }
 
-  providerIcon(record: ProviderRecord | null, t: ThemeTokens): Element {
-    return div()
-      .relative()
-      .size(24)
-      .flex_none()
-      .flex()
-      .items_center()
-      .justify_center()
-      .rounded(6)
-      .bg(t.raised)
-      .child(providerLogoIcon(record, t))
-      .when(Boolean(record) && this.litellmEnabled === true, (el) =>
-        el.child(
-          div()
-            .absolute()
-            .right(-3)
-            .bottom(-3)
-            .size(13)
-            .rounded_full()
-            .bg(t.surface)
-            .border_2()
-            .border_color(t.surface)
-            .flex()
-            .items_center()
-            .justify_center()
-            .tooltip("LiteLLM enabled")
-            .child(image("mods/orca-assets/litellm_favicon_light_32.png").w(9).h(9).rounded_full()),
-        ),
-      );
-  }
-
   agentIcon(t: ThemeTokens): Element {
     const p = this.context();
 
@@ -1225,7 +1182,7 @@ class AgentConfigCore {
       ...Object.entries(this.providers ?? {}).map(([id, record]) => ({
         id,
         label: record?.name ?? id,
-        icon: this.providerIcon(record, t),
+        icon: providerIcon(record, t, this.litellmEnabled),
       })),
     ];
     return v_flex()
@@ -1289,46 +1246,6 @@ class AgentConfigCore {
 
   separator(t: ThemeTokens): Element {
     return div().h(1).mx(6).mt(14).bg(t.border);
-  }
-
-  providerList(t: ThemeTokens): Element {
-    const options = [
-      { id: "none", label: "None" },
-      ...Object.entries(this.providers ?? {}).map(([id, record]) => ({
-        id,
-        label: record?.name ?? id,
-      })),
-    ];
-    return this.scrollArea(
-      "provider-list",
-      options
-        .map((option) =>
-          this.selectionListItem(`provider-${option.id}`, t)
-            .on_click((_e, cx) => this.setProvider(option.id, cx))
-            .child(this.providerIcon(option.id === "none" ? null : this.providers[option.id], t))
-            .child(div().flex_1().min_w(0).truncate().child(option.label))
-            .child(selectionMark(this.providerId === option.id, t)),
-        )
-        .concat(
-          this.selectionListItem("provider-add", t)
-            .on_click(() => this.openProviders())
-            .child(
-              div()
-                .size(24)
-                .flex_none()
-                .flex()
-                .items_center()
-                .justify_center()
-                .rounded(6)
-                .bg(t.raised)
-                .child(
-                  svg("mods/orca-assets/plus--orca-agent-flyout.svg").size(13).text_color(t.muted),
-                ),
-            )
-            .child(div().flex_1().min_w(0).truncate().child("Add More")),
-        ),
-      true,
-    );
   }
 
   openProviders(): void {

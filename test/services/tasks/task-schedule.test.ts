@@ -14,7 +14,7 @@ import {
   serializeTasks,
   tail,
   windowMinutes,
-} from "../../src/services/tasks/tasks";
+} from "../../../src/services/tasks/tasks";
 
 const MIN = 60_000;
 const NOW = new Date(2026, 5, 15, 12, 0, 0).getTime();
