@@ -240,7 +240,11 @@ test("the tint helper leaves non-hex colours alone and clamps the alpha", () => 
 });
 
 test("a panelVisibility whose node has a null width keeps its open width and opens to the default", () => {
-  const panelVisibility = new PanelVisibility({ id: "left-sidebar", defaultOpen: 259, measure: "measureSidebar" });
+  const panelVisibility = new PanelVisibility({
+    id: "left-sidebar",
+    defaultOpen: 259,
+    measure: "measureSidebar",
+  });
   assert.equal(panelVisibility.open({ size: { px: null as never } }), 259);
   assert.equal(panelVisibility.openPx, 0);
   assert.equal(panelVisibility.open({ size: { px: 300 } }), 300);

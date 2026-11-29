@@ -41,6 +41,16 @@ import {
 } from "herdr";
 import { selectTabPanes } from "../../services/tabs/tab-panes.js";
 import { edgeZone, type Box, type Zone } from "../../composables/tab-drag/drop-zone.js";
+import {
+  planPanelRestore,
+  storedPanels,
+} from "../../composables/sidebar-visibility/panel-restore.js";
+import {
+  paneForLabel,
+  tabLabel,
+  unofficialAppOf,
+  type TabLabelSource,
+} from "../../services/tabs/tab-label.js";
 import { SmoothSidebarMotion } from "../../composables/sidebar-visibility/smooth-sidebar-motion.js";
 import {
   PanelVisibility,
@@ -54,7 +64,6 @@ import {
   settingsSidebarPlan,
   type SidebarPlan,
 } from "../../composables/agent-settings/agent-settings-route.js";
-import { stripLeadingAgentTitleDecoration } from "../../services/tabs/tab-title.js";
 import { addEndControls, addSidebarToggle, addTabTrack } from "./header-controls.js";
 import {
   find,
@@ -67,7 +76,6 @@ import {
 import { renderCloseDialog, type DialogView } from "./close-dialog.js";
 import { newTabArgs } from "../../services/tabs/new-tab.js";
 import {
-  UNOFFICIAL_APPS,
   unofficialByTerminal,
   type UnofficialApp,
 } from "../../config/definitions/unofficial-apps.js";
@@ -126,7 +134,6 @@ import {
 
 const DROP_REV = 13;
 
-type TabLike = { id: string; name: string; named?: boolean };
 type PanelVisibilityByName = { sidebar: PanelVisibility; panel: PanelVisibility };
 type StripState = { t: HeaderTheme; bar: Color; leftPad: number };
 export type Frame = StripState &
@@ -139,40 +146,6 @@ export type Frame = StripState &
       | { inTabStrip?: boolean; active?: boolean; terminal?: string | null; pane?: string | null }
       | undefined;
   };
-
-function paneForLabel(tabId: string): PaneInfo | undefined {
-  return (
-    (panes() ?? []).find((p) => p.tab === tabId && p.program?.agent) ??
-    (panes() ?? []).find((p) => p.tab === tabId)
-  );
-}
-
-function derivedTabName(
-  raw: string,
-  pane: PaneInfo | null | undefined,
-  unofficial: UnofficialApp | null | undefined,
-): string {
-  return unofficial?.name || pane?.title || pane?.program?.name || raw || "Terminal";
-}
-
-function tabLabel(
-  c: TabLike,
-  pane: PaneInfo | null | undefined,
-  unofficial: UnofficialApp | null | undefined,
-): string {
-  const raw = c.name ?? "Terminal";
-  const name = c.named ? raw : derivedTabName(raw, pane, unofficial);
-  return pane?.program?.agent ? stripLeadingAgentTitleDecoration(name) : name;
-}
-
-function storedPanels(): Record<string, string | null> {
-  try {
-    const stored: unknown = JSON.parse(localStorage.getItem("panels") ?? "{}");
-    return stored && typeof stored === "object" ? (stored as Record<string, string | null>) : {};
-  } catch {
-    return {};
-  }
-}
 
 function takeToggle(view: Tabs, field: "wantToggle" | "wantPanelToggle"): boolean {
   const count = view[field];
@@ -509,17 +482,21 @@ export default class Tabs extends View {
   ): void {
     this.space = space.id;
     this.pending = null;
-    const stored = this.panels[space.id] ?? null;
-    const want = enabled.includes(stored) ? stored : null;
-    if (want) {
-      if (want !== now || panel.hidden)
-        this.pending = { want, until: Date.now() + TAB_BAR__PANEL_RESTORE_TIMEOUT_MS };
-      if (want !== now) run("layout.select", { stack: LAYOUT__RIGHT_SIDEBAR_BODY_ID, child: want });
-      if (panel.hidden) run("layout.show", { id: "right-sidebar" });
-    } else if (space.id in this.panels && this.panels[space.id] === null && !panel.hidden) {
-      this.pending = { want: null, until: Date.now() + TAB_BAR__PANEL_RESTORE_TIMEOUT_MS };
-      run("layout.hide", { id: "right-sidebar" });
-    }
+    const plan = planPanelRestore({
+      stored: this.panels[space.id],
+      known: space.id in this.panels,
+      enabled,
+      current: now,
+      hidden: Boolean(panel.hidden),
+      bodyId: LAYOUT__RIGHT_SIDEBAR_BODY_ID,
+      panelId: "right-sidebar",
+    });
+    if (plan.pendingWant !== undefined)
+      this.pending = {
+        want: plan.pendingWant,
+        until: Date.now() + TAB_BAR__PANEL_RESTORE_TIMEOUT_MS,
+      };
+    for (const [name, args] of plan.commands) run(name, args);
   }
 
   measureTabWidth(id: string, width: number, cx: Context): void {
@@ -657,15 +634,11 @@ export default class Tabs extends View {
     pane: PaneInfo | null | undefined,
     byTerminal?: Map<unknown, UnofficialApp>,
   ): UnofficialApp | null {
-    if (!pane) return null;
-    const direct = UNOFFICIAL_APPS.find((a) => a.key === pane.app);
-    if (direct) return direct;
-    if (pane.program?.agent) return null;
-    return (byTerminal ?? unofficialByTerminal(terminals() ?? [])).get(pane.terminal) ?? null;
+    return unofficialAppOf(pane, byTerminal);
   }
 
   getTabLabel(
-    c: TabLike,
+    c: TabLabelSource,
     pane: PaneInfo | null | undefined = undefined,
     unofficial: UnofficialApp | null | undefined = undefined,
   ): string {

@@ -3,15 +3,16 @@ import { AGENT_SETTINGS__EXIT_AGENT_SETTINGS_BUTTON_ID } from "./agent-settings-
 import { LAYOUT__AGENT_SETTINGS_PAGE_ID, LAYOUT__CENTER_STACK_ID, LAYOUT__RIGHT_SIDEBAR_BODY_ID, LAYOUT__TERMINALS_PAGE_ID } from "./layout-ids.js";
 import { selectTabPanes } from "./tab-panes.js";
 import { edgeZone } from "./drop-zone.js";
+import { planPanelRestore, storedPanels } from "./panel-restore.js";
+import { paneForLabel, tabLabel, unofficialAppOf } from "./tab-label.js";
 import { SmoothSidebarMotion } from "./smooth-sidebar-motion.js";
 import { PanelVisibility } from "./panel-visibility.js";
 import { isCollapsed, settingsHoldPx, settingsPillLeft, settingsReturnPage, settingsSidebarPlan } from "./agent-settings-route.js";
-import { stripLeadingAgentTitleDecoration } from "./tab-title.js";
 import { addEndControls, addSidebarToggle, addTabTrack } from "./header-controls.js";
 import { find, layoutTree, scaledWidth, toggleLeft, visibleSize, zoomOf } from "./header-layout.js";
 import { renderCloseDialog } from "./close-dialog.js";
 import { newTabArgs } from "./new-tab.js";
-import { UNOFFICIAL_APPS, unofficialByTerminal } from "./unofficial-apps.js";
+import { unofficialByTerminal } from "./unofficial-apps.js";
 import { clampTabStripScroll, revealTabStripSlot, tabStripActiveSlot, tabStripArrowState, tabStripContentWidth, tabStripOffset, tabStripScrollTarget } from "./tab-strip-scroll.js";
 import { headerTheme } from "./theme.js";
 import { DROP_KEY, currentDrop, dragRecord, dropHalf, dropTrace, globalWindow, moveTabToSplit, panelRect, pollDrop, setDragRecord, unsplitPaneToTab } from "./tab-drop.js";
@@ -24,25 +25,6 @@ import { closeOverlay, nextCommand, openOverlay, panes, props, run, setShared, s
 
                                           
 const DROP_REV = 13;
-function paneForLabel(tabId) {
-	return (panes() ?? []).find((p) => p.tab === tabId && p.program?.agent) ?? (panes() ?? []).find((p) => p.tab === tabId);
-}
-function derivedTabName(raw, pane, unofficial) {
-	return unofficial?.name || pane?.title || pane?.program?.name || raw || "Terminal";
-}
-function tabLabel(c, pane, unofficial) {
-	const raw = c.name ?? "Terminal";
-	const name = c.named ? raw : derivedTabName(raw, pane, unofficial);
-	return pane?.program?.agent ? stripLeadingAgentTitleDecoration(name) : name;
-}
-function storedPanels() {
-	try {
-		const stored = JSON.parse(localStorage.getItem("panels") ?? "{}");
-		return stored && typeof stored === "object" ? stored : {};
-	} catch {
-		return {};
-	}
-}
 function takeToggle(view, field) {
 	const count = view[field];
 	if (!count) return false;
@@ -317,25 +299,20 @@ var Tabs = class extends View {
 	restorePanel(space, panel, now, enabled) {
 		this.space = space.id;
 		this.pending = null;
-		const stored = this.panels[space.id] ?? null;
-		const want = enabled.includes(stored) ? stored : null;
-		if (want) {
-			if (want !== now || panel.hidden) this.pending = {
-				want,
-				until: Date.now() + TAB_BAR__PANEL_RESTORE_TIMEOUT_MS
-			};
-			if (want !== now) run("layout.select", {
-				stack: LAYOUT__RIGHT_SIDEBAR_BODY_ID,
-				child: want
-			});
-			if (panel.hidden) run("layout.show", { id: "right-sidebar" });
-		} else if (space.id in this.panels && this.panels[space.id] === null && !panel.hidden) {
-			this.pending = {
-				want: null,
-				until: Date.now() + TAB_BAR__PANEL_RESTORE_TIMEOUT_MS
-			};
-			run("layout.hide", { id: "right-sidebar" });
-		}
+		const plan = planPanelRestore({
+			stored: this.panels[space.id],
+			known: space.id in this.panels,
+			enabled,
+			current: now,
+			hidden: Boolean(panel.hidden),
+			bodyId: LAYOUT__RIGHT_SIDEBAR_BODY_ID,
+			panelId: "right-sidebar"
+		});
+		if (plan.pendingWant !== void 0) this.pending = {
+			want: plan.pendingWant,
+			until: Date.now() + TAB_BAR__PANEL_RESTORE_TIMEOUT_MS
+		};
+		for (const [name, args] of plan.commands) run(name, args);
 	}
 	measureTabWidth(id, width, cx) {
 		const known = this.tabWidths.get(id);
@@ -446,15 +423,12 @@ var Tabs = class extends View {
 		};
 	}
 	unofficialApp(pane, byTerminal) {
-		if (!pane) return null;
-		const direct = UNOFFICIAL_APPS.find((a) => a.key === pane.app);
-		if (direct) return direct;
-		if (pane.program?.agent) return null;
-		return (byTerminal ?? unofficialByTerminal(terminals() ?? [])).get(pane.terminal) ?? null;
+		return unofficialAppOf(pane, byTerminal);
 	}
 	getTabLabel(c, pane = void 0, unofficial = void 0) {
 		const resolvedPane = pane === void 0 ? paneForLabel(c.id) : pane;
-		return tabLabel(c, resolvedPane, unofficial === void 0 ? this.unofficialApp(resolvedPane) : unofficial);
+		const resolvedUnofficial = unofficial === void 0 ? this.unofficialApp(resolvedPane) : unofficial;
+		return tabLabel(c, resolvedPane, resolvedUnofficial);
 	}
 	requestCloseTab(c) {
 		const label = this.getTabLabel(c);

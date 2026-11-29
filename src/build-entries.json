@@ -509,6 +509,16 @@
       "id": "orca-header-smooth-sidebar-motion",
       "source": "src/composables/sidebar-visibility/smooth-sidebar-motion.ts",
       "output": "mods/orca-header/smooth-sidebar-motion.js"
+    },
+    {
+      "id": "orca-header-tab-label",
+      "source": "src/services/tabs/tab-label.ts",
+      "output": "mods/orca-header/tab-label.js"
+    },
+    {
+      "id": "orca-header-panel-restore",
+      "source": "src/composables/sidebar-visibility/panel-restore.ts",
+      "output": "mods/orca-header/panel-restore.js"
     }
   ]
 }
