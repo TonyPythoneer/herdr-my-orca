@@ -13,7 +13,7 @@ environment in this session).
 
 Work branch: `ai-first-migration-work` (worktree `scratchpad/work`), HEAD `a1a4fbb` plus the commits below.
 
-- Unit and logic tests: 188 files, 1505 tests, all passing.
+- Unit and logic tests: 190 files, 1508 tests, all passing.
 - Architecture check: 0 errors (448 files, 228 runtime edges, 0 cycles).
 - Strict UI ID check: 0 errors.
 - Type and lint check, configuration check, vp check: pass.
@@ -91,6 +91,7 @@ Work branch: `ai-first-migration-work` (worktree `scratchpad/work`), HEAD `a1a4f
 - `3a8aa3d` refactor: move context menu row rules to a service and rename flyoutX and railUnofficialOrder
 - `1058344` refactor: extract the model list section from the agent launch view
 - `e1924da` refactor: migrate the tab dropdown UI ids to action-specific new tab menu ids
+- `adc8d9d` refactor: migrate split menu and context menu ids and reject generic item ids
 
 ## Decisions taken by the lead (owner delegated technical decisions)
 

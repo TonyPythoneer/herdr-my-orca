@@ -634,6 +634,9 @@ Evidence: `src/config/definitions/ui-ids/` exists with 29 surface files; `check:
 
 - New Tab Menu identifiers (brief Task 17 slice): tab-dropdown--popup, --model-picker, --tip- and --item- are now new-tab-menu--popup, --model-picker, --tip-, --new-terminal-tab, --open-agent-settings, --back-to-agent-list, --new-agent-tab-<agent key>, --select-model-<agent>-<model> in config/definitions/ui-ids/new-tab-menu-ids.ts. The old-to-new table is in docs/ui-id-classification.md and the reverse mapping is tested. Golden hashes changed only through these renames: with the new ids mapped back to the old ones, the previous golden hashes are reproduced exactly (checked by temporarily mapping inside the hash, then restored). Mod id orca-tab-dropdown and the shared key orca-tab-dropdown.bounds are unchanged. Commit e1924da.
 
+- Split menu and context menu identifiers (brief Task 17 slice): split-menu--item- became one action-specific constant per row (split-terminal-right, split-right-with-file-browser, toggle-pane-expansion, close-split-pane and so on) and context-menu--item- became context-menu--command-<command identity>. Old-to-new tables are in docs/ui-id-classification.md, reverse mappings are tested, and the golden render hashes were verified by mapping the new ids back to the old ones against the original goldens. Commit adc8d9d.
+- Generic prefix-word rule (brief Task 24 slice): src/tooling/ui-id-contract.ts rejects a UI id whose semantic name is the generic word item, with passing and failing fixtures; the repo is at 0 errors (206 definitions). Commit adc8d9d.
+
 ## Task 18: Complete Dynamic UI ID Migration
 
 Status: TODO
