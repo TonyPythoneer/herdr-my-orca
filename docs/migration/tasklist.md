@@ -82,6 +82,8 @@ Work branch: `ai-first-migration-work` (worktree `scratchpad/work`), HEAD `a1a4f
 - `ffd9f42` refactor: move saved configuration parsing out of the agent launch view
 - `06b9735` refactor: extract the hover card section, layout ids and checkout classification
 - `aab56f0` refactor: migrate layout id literals, move project choices, harden the architecture check
+- `389ffa4` refactor: extract the provider list section and move shared tests to their owners
+- `74140b4` test: move the agent config view test to its component owner
 
 ## Owner decisions needed
 
