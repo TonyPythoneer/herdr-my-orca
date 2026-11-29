@@ -14,6 +14,7 @@ import {
   type Color,
   type Context,
   type NativeElement,
+  type Task as HostTask,
 } from "gpui-kit";
 import { v_flex, h_flex, TextareaState, Textarea } from "gpui-base";
 import { layout, run, shared, theme, settings } from "herdr";
@@ -285,19 +286,26 @@ function monoFamily(): string {
 }
 
 export default class Tasks extends View {
+  timers: HostTask[] = [];
   editing = false;
   editor: TextareaState | null = null;
   error = "";
   saved = false;
 
   init(_props: unknown, cx: Context): void {
-    cx.timer.every(TASK__REFRESH_INTERVAL_MS, (tickCx: Context) => {
-      if (
-        find(layout() as LayoutNode | null, LAYOUT__CENTER_STACK_ID)?.active ===
-        LAYOUT__TASKS_PAGE_ID
-      )
-        tickCx.notify();
-    });
+    this.timers.push(
+      cx.timer.every(TASK__REFRESH_INTERVAL_MS, (tickCx: Context) => {
+        if (
+          find(layout() as LayoutNode | null, LAYOUT__CENTER_STACK_ID)?.active ===
+          LAYOUT__TASKS_PAGE_ID
+        )
+          tickCx.notify();
+      }),
+    );
+  }
+
+  close(): void {
+    for (const timer of this.timers) timer.cancel();
   }
 
   get config(): TaskConfig | null {

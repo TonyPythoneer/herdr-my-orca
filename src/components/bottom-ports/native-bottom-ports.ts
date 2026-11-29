@@ -14,6 +14,7 @@ import {
   type ClickEvent,
   type Color,
   type Context,
+  type Task,
 } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import {
@@ -119,6 +120,7 @@ function fade(hex: Color | undefined, alpha: number): Color {
 }
 
 export default class Ports extends View {
+  timers: Task[] = [];
   declare hoveredPortId: string | null;
   declare scanError: string | null;
   declare scanning: boolean;
@@ -138,7 +140,7 @@ export default class Ports extends View {
     this.refresh(cx);
 
     if (this.isPanel()) return;
-    cx.timer.every(PORTS__SCAN_INTERVAL_MS, (cxInner) => this.refresh(cxInner));
+    this.timers.push(cx.timer.every(PORTS__SCAN_INTERVAL_MS, (cxInner) => this.refresh(cxInner)));
 
     cx.spawn(async (cxInner) => {
       for (;;) {
@@ -591,6 +593,10 @@ export default class Ports extends View {
       .w(PANEL.width)
       .child(this.header(t, view))
       .child(v_flex().max_h(PANEL.maxBody).overflow_y_scrollbar().children(body));
+  }
+
+  close(): void {
+    for (const timer of this.timers) timer.cancel();
   }
 
   render(cx: Context) {

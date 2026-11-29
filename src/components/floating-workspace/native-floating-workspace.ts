@@ -11,6 +11,7 @@ import {
   type Color,
   type Context,
   type NativeElement,
+  type Task,
 } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import {
@@ -458,6 +459,7 @@ function agentListHeader(count: number, t: FloatTheme): NativeElement {
 }
 
 export default class FloatWorkspace extends View {
+  timers: Task[] = [];
   open = false;
   published: Published = { open: null, attention: null };
   seen = "";
@@ -470,15 +472,21 @@ export default class FloatWorkspace extends View {
         taskCx.notify();
       }
     });
-    cx.timer.every(FLOAT_WORKSPACE__POLL_INTERVAL_MS, (tickCx: Context) => {
-      this.publish();
-      const now = agents()
-        .map((a) => `${a.address}:${a.status}`)
-        .join(",");
-      if (now === this.seen) return;
-      this.seen = now;
-      tickCx.notify();
-    });
+    this.timers.push(
+      cx.timer.every(FLOAT_WORKSPACE__POLL_INTERVAL_MS, (tickCx: Context) => {
+        this.publish();
+        const now = agents()
+          .map((a) => `${a.address}:${a.status}`)
+          .join(",");
+        if (now === this.seen) return;
+        this.seen = now;
+        tickCx.notify();
+      }),
+    );
+  }
+
+  close(): void {
+    for (const timer of this.timers) timer.cancel();
   }
 
   setOpen(open: boolean, cx?: Context): void {

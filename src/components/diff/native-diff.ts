@@ -5,6 +5,7 @@ import {
   type Color,
   type Context,
   type NativeElement,
+  type Task,
 } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { exec, focused, panes, nextCommand, props, run, settings, shared, theme } from "herdr";
@@ -85,6 +86,7 @@ function title(target: DiffTarget): string {
 }
 
 export default class Diff extends View {
+  timers: Task[] = [];
   target: DiffTarget | null = null;
   rows: DiffRow[] = [];
   width = DIFF_VIEWER__MIN_WIDTH_PX;
@@ -97,7 +99,9 @@ export default class Diff extends View {
     this.width = DIFF_VIEWER__MIN_WIDTH_PX;
     this.loadGeneration = 0;
     this.load(cx);
-    cx.timer.every(DIFF_VIEWER__RELOAD_INTERVAL_MS, (timerCx) => this.load(timerCx));
+    this.timers.push(
+      cx.timer.every(DIFF_VIEWER__RELOAD_INTERVAL_MS, (timerCx) => this.load(timerCx)),
+    );
     cx.spawn(async (taskCx) => {
       for (;;) {
         if ((await nextCommand()) === "show") {
@@ -205,6 +209,10 @@ export default class Diff extends View {
           .child(label(target)),
       )
       .child(this.closeButton(t));
+  }
+
+  close(): void {
+    for (const timer of this.timers) timer.cancel();
   }
 
   render(_cx: Context): NativeElement {

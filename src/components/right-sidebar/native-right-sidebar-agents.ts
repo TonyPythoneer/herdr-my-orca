@@ -6,7 +6,16 @@ import {
   AGENT_SESSIONS__SEARCH_CLEAR_BUTTON_ID,
   AGENT_SESSIONS__SESSION_HISTORY_ID_PREFIX,
 } from "../../config/definitions/ui-ids/agent-sessions-ids.js";
-import { View, div, svg, image, type Color, type Context, type NativeElement } from "gpui-kit";
+import {
+  View,
+  div,
+  svg,
+  image,
+  type Color,
+  type Context,
+  type NativeElement,
+  type Task,
+} from "gpui-kit";
 import { v_flex, h_flex, Input, InputState } from "gpui-base";
 import {
   agents,
@@ -462,6 +471,7 @@ function loadingLine(t: AgentsTheme): NativeElement {
 }
 
 export default class RightSidebarAgents extends View {
+  timers: Task[] = [];
   seen = "";
   scope: string = SCOPE.workspace;
   search!: InputState;
@@ -478,17 +488,21 @@ export default class RightSidebarAgents extends View {
     this.historyLoading = false;
     this.historyError = null;
 
-    cx.timer.every(SESSION_HISTORY__REPAINT_INTERVAL_MS, (tickCx: Context) => {
-      const now = (agents() ?? []).map((a) => `${a.address}:${a.status}`).join(",");
-      if (now === this.seen) return;
-      this.seen = now;
-      tickCx.notify();
-    });
+    this.timers.push(
+      cx.timer.every(SESSION_HISTORY__REPAINT_INTERVAL_MS, (tickCx: Context) => {
+        const now = (agents() ?? []).map((a) => `${a.address}:${a.status}`).join(",");
+        if (now === this.seen) return;
+        this.seen = now;
+        tickCx.notify();
+      }),
+    );
 
     this.refreshHistory(cx);
 
-    cx.timer.every(SESSION_HISTORY__RESCAN_INTERVAL_MS, (tickCx: Context) =>
-      this.refreshHistory(tickCx),
+    this.timers.push(
+      cx.timer.every(SESSION_HISTORY__RESCAN_INTERVAL_MS, (tickCx: Context) =>
+        this.refreshHistory(tickCx),
+      ),
     );
   }
 
@@ -744,6 +758,10 @@ export default class RightSidebarAgents extends View {
       )
       .child(this.agentSessionScopeToggleGroup(scope, workspaceAvailable, projectAvailable, t))
       .child(this.searchBar(t));
+  }
+
+  close(): void {
+    for (const timer of this.timers) timer.cancel();
   }
 
   render(): NativeElement {

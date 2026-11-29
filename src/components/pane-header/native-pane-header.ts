@@ -236,6 +236,7 @@ const paneMenu = (pane: string, terminal: string | null): OverlaySpec => ({
 const terminalList = (): TerminalInfo[] => terminals() as unknown as TerminalInfo[];
 
 export default class Pane extends View {
+  timers: Task[] = [];
   hovered = false;
   dragStart: DragStart | null = null;
   isDragging = false;
@@ -261,18 +262,22 @@ export default class Pane extends View {
     };
     read();
     this.crewSeen = crewSignature(this.crew);
-    cx.timer.every(PANE_HEADER__CREW_REFRESH_INTERVAL_MS, (tickCx) => {
-      const before = this.crewSeen;
-      read();
-      this.crewSeen = crewSignature(this.crew);
-      if (this.crewSeen !== before) tickCx.notify();
-    });
+    this.timers.push(
+      cx.timer.every(PANE_HEADER__CREW_REFRESH_INTERVAL_MS, (tickCx) => {
+        const before = this.crewSeen;
+        read();
+        this.crewSeen = crewSignature(this.crew);
+        if (this.crewSeen !== before) tickCx.notify();
+      }),
+    );
 
     if (paneProps().overlay) {
-      cx.timer.every(PANE_HEADER__CREW_REFRESH_INTERVAL_MS, () => {
-        const overlay = paneProps().overlay;
-        if (this.crewPaneGone() && overlay) closeOverlay(overlay);
-      });
+      this.timers.push(
+        cx.timer.every(PANE_HEADER__CREW_REFRESH_INTERVAL_MS, () => {
+          const overlay = paneProps().overlay;
+          if (this.crewPaneGone() && overlay) closeOverlay(overlay);
+        }),
+      );
     }
   }
 
@@ -584,6 +589,10 @@ export default class Pane extends View {
         .text_size(PANE_HEADER__CREW_ROW_TEXT_SIZE_PX)
         .child(titleOf(m)),
     );
+  }
+
+  close(): void {
+    for (const timer of [...this.timers, this.pollTimer]) timer?.cancel();
   }
 
   render(_cx: Context): NativeElement {
