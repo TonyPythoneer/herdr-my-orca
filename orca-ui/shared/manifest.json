@@ -312,6 +312,10 @@
       "outputs": ["mods/orca-status-ports/bottom-ports-ids.js"]
     },
     {
+      "source": "src/config/ui-settings/bottom-ports-layout.ts",
+      "outputs": ["mods/orca-status-ports/bottom-ports-layout.js"]
+    },
+    {
       "source": "src/config/definitions/ui-ids/ports-ids.ts",
       "outputs": ["mods/orca-status-ports/ports-ids.js"]
     },

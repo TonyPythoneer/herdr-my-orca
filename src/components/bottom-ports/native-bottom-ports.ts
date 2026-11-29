@@ -1,4 +1,17 @@
 import {
+  BOTTOM_PORTS__BAR_PADDING_RIGHT_PX,
+  BOTTOM_PORTS__BUTTON_BORDER_RADIUS_PX,
+  BOTTOM_PORTS__BUTTON_COUNT_TEXT_SIZE_PX,
+  BOTTOM_PORTS__BUTTON_GAP_PX,
+  BOTTOM_PORTS__BUTTON_HORIZONTAL_PADDING_PX,
+  BOTTOM_PORTS__BUTTON_ICON_SIZE_PX,
+  BOTTOM_PORTS__BUTTON_SPINNER_INTERVAL_MS,
+  BOTTOM_PORTS__BUTTON_VERTICAL_PADDING_PX,
+  BOTTOM_PORTS__ROW_ACTION_BUTTON_BORDER_RADIUS_PX,
+  BOTTOM_PORTS__ROW_ACTION_BUTTON_SIZE_PX,
+  BOTTOM_PORTS__ROW_ACTION_ICON_SIZE_PX,
+} from "../../config/ui-settings/bottom-ports-layout.js";
+import {
   BOTTOM_PORTS__CLOSE_BUTTON_ID,
   BOTTOM_PORTS__COPY_PORT_ADDRESS_BUTTON_ID_PREFIX,
   BOTTOM_PORTS__GO_TO_WORKTREE_BUTTON_ID_PREFIX,
@@ -197,7 +210,7 @@ export default class Ports extends View {
       .h_full()
       .items_center()
       .justify_center()
-      .pr(10)
+      .pr(BOTTOM_PORTS__BAR_PADDING_RIGHT_PX)
       .bg(t.surface)
       .border_t(1)
       .border_color(t.border)
@@ -205,10 +218,10 @@ export default class Ports extends View {
         h_flex()
           .id(BOTTOM_PORTS__PORTS_BUTTON_ID)
           .items_center()
-          .gap(5)
-          .px(4)
-          .py(2)
-          .rounded(4)
+          .gap(BOTTOM_PORTS__BUTTON_GAP_PX)
+          .px(BOTTOM_PORTS__BUTTON_HORIZONTAL_PADDING_PX)
+          .py(BOTTOM_PORTS__BUTTON_VERTICAL_PADDING_PX)
+          .rounded(BOTTOM_PORTS__BUTTON_BORDER_RADIUS_PX)
           .role("button")
           .cursor_pointer()
           .accessibility_label(
@@ -219,10 +232,22 @@ export default class Ports extends View {
           .on_click(() => this.openPanel())
           .child(
             this.scanning
-              ? svg(`${ICON}/loader-circle.svg`).size(11).flex_none().text_color(t.muted).spin(1000)
-              : svg(PLUG_ICON).size(11).flex_none().text_color(t.muted),
+              ? svg(`${ICON}/loader-circle.svg`)
+                  .size(BOTTOM_PORTS__BUTTON_ICON_SIZE_PX)
+                  .flex_none()
+                  .text_color(t.muted)
+                  .spin(BOTTOM_PORTS__BUTTON_SPINNER_INTERVAL_MS)
+              : svg(PLUG_ICON)
+                  .size(BOTTOM_PORTS__BUTTON_ICON_SIZE_PX)
+                  .flex_none()
+                  .text_color(t.muted),
           )
-          .child(div().text_size(10).text_color(t.muted).child(String(view.workspaceCount))),
+          .child(
+            div()
+              .text_size(BOTTOM_PORTS__BUTTON_COUNT_TEXT_SIZE_PX)
+              .text_color(t.muted)
+              .child(String(view.workspaceCount)),
+          ),
       );
   }
 
@@ -321,13 +346,18 @@ export default class Ports extends View {
     label: string,
     onActivate: (event: ClickEvent, cx: Context) => void,
   ) {
-    return IconButton(id, label, svg(`${ICON}/${icon}.svg`).size(12).flex_none(), {
-      t: portTheme(),
-      size: 20,
-      radius: 4,
-      tooltip: label,
-      onActivate,
-    });
+    return IconButton(
+      id,
+      label,
+      svg(`${ICON}/${icon}.svg`).size(BOTTOM_PORTS__ROW_ACTION_ICON_SIZE_PX).flex_none(),
+      {
+        t: portTheme(),
+        size: BOTTOM_PORTS__ROW_ACTION_BUTTON_SIZE_PX,
+        radius: BOTTOM_PORTS__ROW_ACTION_BUTTON_BORDER_RADIUS_PX,
+        tooltip: label,
+        onActivate,
+      },
+    );
   }
 
   header(t: PortTheme, view: PortSections) {
