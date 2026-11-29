@@ -1,7 +1,7 @@
 import { AGENT_CONFIGURATION_FILE, MODEL_GATEWAY_FILE } from "./agent-launch-storage.js";
 import { PROVIDER_FILE, parseProviderFile, serializeProviderFile, validateHost, writeProviderFile } from "./codex-provider.js";
 import { errorMessage } from "./option-json.js";
-import { appHome, exec, readTextFile, writeTextFile } from "herdr";
+import { appHome, exec, home, readTextFile, writeTextFile } from "herdr";
 
                                                    
 function parseManagerSettings(text) {
@@ -93,6 +93,18 @@ async function rememberSelectedProviderModel(providerId, agentKey, model) {
 		}, serializeProviderFile(parsed.providers), text);
 	} catch {}
 }
+async function rememberModelVariant(model, effort) {
+	const file = `${home()}/.local/state/opencode/model.json`;
+	try {
+		const current = await readTextFile(file).catch(() => null);
+		const all = current ? JSON.parse(current) : {};
+		const variant = all.variant && typeof all.variant === "object" ? all.variant : {};
+		if (effort) variant[model] = effort;
+		else delete variant[model];
+		all.variant = variant;
+		await writeTextFile(file, `${JSON.stringify(all, null, 2)}\n`, current);
+	} catch {}
+}
 const providerFilePath = () => `${appHome()}/${PROVIDER_FILE}`;
 async function resolveLaunchProvider(providerId) {
 	const file = providerFilePath();
@@ -108,4 +120,4 @@ async function resolveLaunchProvider(providerId) {
 	};
 }
 
-export { gatewayEnabled, gatewayFilePath, parseManagerSettings, providerFilePath, readConfigurationWriteBase, readGatewayEnabledFlag, readProviderRecords, readSavedSettingsText, rememberSelectedProviderModel, resolveLaunchProvider, saveSettingsMutation, settingsFilePath };
+export { gatewayEnabled, gatewayFilePath, parseManagerSettings, providerFilePath, readConfigurationWriteBase, readGatewayEnabledFlag, readProviderRecords, readSavedSettingsText, rememberModelVariant, rememberSelectedProviderModel, resolveLaunchProvider, saveSettingsMutation, settingsFilePath };

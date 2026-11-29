@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
 import {
+  rememberModelVariant,
   rememberSelectedProviderModel,
   resolveLaunchProvider,
   saveSettingsMutation,
@@ -16,6 +17,7 @@ const env = vi.hoisted(() => ({
 
 vi.mock("herdr", () => ({
   appHome: () => "/home",
+  home: () => "/home",
   exec: async () => ({ code: 0, stdout: "/home/.provider-write.stage", stderr: "" }),
   readTextFile: async (path: string) => {
     const text = env.files.get(path);
@@ -133,4 +135,42 @@ test("a launch provider resolves only when the record exists and its host is val
   assert.equal(found.provider.configPath, `/home/${PROVIDER_FILE}`);
   assert.equal(await resolveLaunchProvider("missing"), null);
   assert.equal(await resolveLaunchProvider("broken"), null);
+});
+
+test("rememberModelVariant sets the model's effort and keeps other keys and models unchanged", async () => {
+  const variantFile = "/home/.local/state/opencode/model.json";
+  const original = JSON.stringify({ variant: { other: "low", model: "old" }, otherKey: "keep" });
+  env.files.set(variantFile, original);
+  await rememberModelVariant("model", "high");
+  const written = env.writes.find((w) => w.path === variantFile);
+  assert.ok(written);
+  assert.equal(
+    written.text,
+    JSON.stringify({ variant: { other: "low", model: "high" }, otherKey: "keep" }, null, 2) + "\n",
+  );
+  assert.equal(written.expected, original);
+});
+
+test("rememberModelVariant with empty effort removes the model's entry", async () => {
+  const variantFile = "/home/.local/state/opencode/model.json";
+  env.files.set(variantFile, JSON.stringify({ variant: { model: "high", other: "low" } }));
+  await rememberModelVariant("model", "");
+  const written = env.writes.find((w) => w.path === variantFile);
+  assert.ok(written);
+  assert.equal(written.text, JSON.stringify({ variant: { other: "low" } }, null, 2) + "\n");
+});
+
+test("rememberModelVariant with invalid JSON writes nothing", async () => {
+  const variantFile = "/home/.local/state/opencode/model.json";
+  env.files.set(variantFile, "{invalid json");
+  await rememberModelVariant("model", "high");
+  assert.equal(env.writes.filter((w) => w.path === variantFile).length, 0);
+});
+
+test("rememberModelVariant with missing file creates it with the variant object", async () => {
+  const variantFile = "/home/.local/state/opencode/model.json";
+  await rememberModelVariant("claude", "high");
+  const written = env.writes.find((w) => w.path === variantFile);
+  assert.ok(written);
+  assert.equal(written.text, JSON.stringify({ variant: { claude: "high" } }, null, 2) + "\n");
 });

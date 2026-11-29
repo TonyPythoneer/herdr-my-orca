@@ -1,4 +1,4 @@
-import { appHome, exec, readTextFile, writeTextFile } from "herdr";
+import { appHome, exec, home, readTextFile, writeTextFile } from "herdr";
 import {
   AGENT_CONFIGURATION_FILE,
   MODEL_GATEWAY_FILE,
@@ -128,6 +128,22 @@ export async function rememberSelectedProviderModel(
       serializeProviderFile(parsed.providers),
       text,
     );
+  } catch {}
+}
+
+export async function rememberModelVariant(
+  model: string,
+  effort: string | null | undefined,
+): Promise<void> {
+  const file = `${home()}/.local/state/opencode/model.json`;
+  try {
+    const current = await readTextFile(file).catch(() => null);
+    const all = (current ? JSON.parse(current) : {}) as { variant?: Record<string, string> };
+    const variant = all.variant && typeof all.variant === "object" ? all.variant : {};
+    if (effort) variant[model] = effort;
+    else delete variant[model];
+    all.variant = variant;
+    await writeTextFile(file, `${JSON.stringify(all, null, 2)}\n`, current);
   } catch {}
 }
 

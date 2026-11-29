@@ -96,6 +96,7 @@ import {
   readGatewayEnabledFlag,
   readProviderRecords,
   readSavedSettingsText,
+  rememberModelVariant,
   rememberSelectedProviderModel,
   resolveLaunchProvider,
   saveSettingsMutation,
@@ -122,9 +123,7 @@ import {
   shared,
   setShared,
   appHome,
-  home,
   readTextFile,
-  writeTextFile,
   settings,
   spaces,
 } from "herdr";
@@ -928,16 +927,7 @@ class AgentConfigCore {
 
   async rememberVariant() {
     if (this.effort == null) return;
-    const file = `${home()}/.local/state/opencode/model.json`;
-    try {
-      const current = await readTextFile(file).catch(() => null);
-      const all = (current ? JSON.parse(current) : {}) as { variant?: Record<string, string> };
-      const variant = all.variant && typeof all.variant === "object" ? all.variant : {};
-      if (this.effort) variant[this.model as string] = this.effort;
-      else delete variant[this.model as string];
-      all.variant = variant;
-      await writeTextFile(file, `${JSON.stringify(all, null, 2)}\n`, current);
-    } catch {}
+    await rememberModelVariant(this.model as string, this.effort);
   }
 
   modelSelectionItem(m: CatalogModel, t: ThemeTokens): Element {

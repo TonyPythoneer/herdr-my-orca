@@ -11,14 +11,14 @@ import { applyGatewayRoute, prepareGatewayRoute, providerLaunchArgv } from "./mo
 import { BUILTIN_STYLES, EFFORT_LABEL, MODEL_CATALOG__SCHEMA_VERSION, NEW_STYLE } from "./agent-launch-storage.js";
 import { STYLE_NAME_INPUT__MOUNT_DELAY_MS } from "./agent-launch-options.js";
 import { catalogEntry, currentCatalogModels, fetchAgentCLIModels, fetchAgentCLIVersion, isFresh } from "./model-catalog.js";
-import { parseManagerSettings, readGatewayEnabledFlag, readProviderRecords, readSavedSettingsText, rememberSelectedProviderModel, resolveLaunchProvider, saveSettingsMutation } from "./agent-configuration.js";
+import { parseManagerSettings, readGatewayEnabledFlag, readProviderRecords, readSavedSettingsText, rememberModelVariant, rememberSelectedProviderModel, resolveLaunchProvider, saveSettingsMutation } from "./agent-configuration.js";
 import { ROW } from "./list-viewport.js";
 import { selectionMark } from "./selection-ui.js";
 import { themeColor } from "./theme-color.js";
 import { buildArgv, buildCommandPreviewSignature, defaultValues, getAvailableModelsForSource, getSelectedModel, isFastModeAvailable, presetOf, readGroup, readValues, sectionsOf } from "./agent-flyout.js";
 import { div, image, svg } from "gpui-kit";
 import { HoverCard, Input, InputState, Textarea, TextareaState, h_flex, v_flex } from "gpui-base";
-import { appHome, checking, closeOverlay, home, props, readTextFile, run, setShared, settings, shared, spaces, theme, writeTextFile } from "herdr";
+import { appHome, checking, closeOverlay, props, readTextFile, run, setShared, settings, shared, spaces, theme } from "herdr";
 
                                                    
 const dangerColor = () => settings()?.dark ? "#ef4444" : "#dc2626";
@@ -578,16 +578,7 @@ var AgentConfigCore = class {
 	}
 	async rememberVariant() {
 		if (this.effort == null) return;
-		const file = `${home()}/.local/state/opencode/model.json`;
-		try {
-			const current = await readTextFile(file).catch(() => null);
-			const all = current ? JSON.parse(current) : {};
-			const variant = all.variant && typeof all.variant === "object" ? all.variant : {};
-			if (this.effort) variant[this.model] = this.effort;
-			else delete variant[this.model];
-			all.variant = variant;
-			await writeTextFile(file, `${JSON.stringify(all, null, 2)}\n`, current);
-		} catch {}
+		await rememberModelVariant(this.model, this.effort);
 	}
 	modelSelectionItem(m, t) {
 		return this.tip(this.hoverCardIds("model", m.id), `model-${m.id}`, m.label, ModelSelectionItem({
