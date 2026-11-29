@@ -29,7 +29,7 @@ const RENDER = `ORCA_PROBE_R
 
 it("TypeScript generated entries and shared copies omit unmapped runtime coordinates", () => {
   const [helper, entry] = locate(RENDER, table);
-  assert.equal(helper.edit, "src/shared/panel-motion.ts");
+  assert.equal(helper.edit, "src/components/right-sidebar/panel-motion.ts");
   assert.equal(helper.kind, "shared");
   assert.match(helper.note, /orca-right-sidebar-agents/);
   assert.equal(
@@ -37,11 +37,11 @@ it("TypeScript generated entries and shared copies omit unmapped runtime coordin
     "shared helper, copied into orca-files, orca-changes, orca-right-sidebar-agents, orca-right-sidebar-placeholders; runtime frame coordinates are not mapped to the source",
   );
   assert.equal(helper.frame, "mods/orca-right-sidebar-placeholders/panel-motion.js:22:13");
-  assert.equal(entry.edit, "src/mods/orca-right-sidebar-placeholders/main.ts");
+  assert.equal(entry.edit, "src/components/right-sidebar/native-right-sidebar-placeholders.ts");
   assert.equal(entry.kind, "entry");
   assert.equal(
     entry.note,
-    "generated entry from src/mods/orca-right-sidebar-placeholders/main.ts; runtime frame coordinates are not mapped to the source",
+    "generated entry from src/components/right-sidebar/native-right-sidebar-placeholders.ts; runtime frame coordinates are not mapped to the source",
   );
   assert.equal(entry.frame, "mods/orca-right-sidebar-placeholders/main.js:40:37");
 });
@@ -51,12 +51,9 @@ it("a migrated header entry points at its TypeScript source", () => {
     "at <anonymous> (/Users/u/.config/herdr-app/mods/orca-right-sidebar-header/panel-views.js?v=1:12:3)",
     table,
   );
-  assert.equal(hit.edit, "src/mods/orca-right-sidebar-header/panel-views.ts");
+  assert.equal(hit.edit, "src/composables/right-sidebar/panel-views.ts");
   assert.equal(hit.kind, "entry");
-  assert.match(
-    hit.note,
-    /generated entry from src\/mods\/orca-right-sidebar-header\/panel-views\.ts/,
-  );
+  assert.match(hit.note, /generated entry from src\/composables\/right-sidebar\/panel-views\.ts/);
 });
 
 it("the CLI reads stdin and fails when there is no frame", () => {
@@ -174,7 +171,7 @@ it("the last mods/ in a path is the frame, so a prefix containing mods/ still re
     "at x (/data/mods/u/.config/herdr-app/mods/orca-right-sidebar-header/main.js?v=1:3:1)",
     table,
   );
-  assert.equal(hit.edit, "src/mods/orca-right-sidebar-header/main.ts");
+  assert.equal(hit.edit, "src/components/right-sidebar/native-right-sidebar-header.ts");
   assert.equal(hit.frame, "mods/orca-right-sidebar-header/main.js:3:1");
   assert.equal(
     locate(

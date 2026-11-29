@@ -27,14 +27,14 @@ ROOT = Path(__file__).resolve().parent.parent
 LAYOUTS = ("orca",)
 BUDGETS = {"feedback_ms": 100, "warm_match_ms": 200, "local_ready_ms": 500}
 # The right panel deliberately hides routes which are not relevant to the workspace.
-FIXTURES = {"workspaces": "folder", "pr-checks": "folder", "ports": "ssh"}
+FIXTURES = {"workspaces": "folder", "pr-checks-tab": "folder", "ports": "ssh"}
 
 
 def origin_page(row):
     # Sparse Providers needs a visually distinct origin, not a blank terminal.
-    if row["stack"] == "main":
-        return "main-agents" if row["page"] in ("main-terminals", "main-providers") else "main-terminals"
-    return "agent-sessions" if row["page"] == "files" else "files"
+    if row["stack"] == "center-stack":
+        return "agent-settings" if row["page"] in ("terminals", "model-providers") else "terminals"
+    return "agents" if row["page"] == "files" else "files"
 
 
 def stable_reference(driver, row, roi, settle, tolerance):
@@ -300,7 +300,7 @@ class Native:
             time.sleep(.4)
         # Keep panel visible for panel tests and hide it for main tests; compare
         # screenshots only within identical fixture/layout/viewport conditions.
-        self.do("layout.show" if row["stack"] == "panel-body" else "layout.hide", {"id": "panel"})
+        self.do("layout.show" if row["stack"] == "right-sidebar-body" else "layout.hide", {"id": "right-sidebar"})
         self.check(row["layout"])
 
     def shot(self):
@@ -452,7 +452,7 @@ def run(args):
                 other = origin_page(row)
                 if args.capture or args.candidate_baseline:
                     driver.select(row, row["page"])
-                    roi = [.30, .13, .95, .85] if row["stack"] == "main" else [.72, .15, .98, .88]
+                    roi = [.30, .13, .95, .85] if row["stack"] == "center-stack" else [.72, .15, .98, .88]
                     image = stable_reference(driver, row, roi, args.settle, args.tolerance)
                     image.save(output / (key + ".png"))
                     # Candidate capture also exercises the native resource sampler, but is not a latency baseline.
@@ -567,7 +567,7 @@ if __name__ == "__main__":
     mode.add_argument("--references")
     p.add_argument("--app", default="herdr-app")
     p.add_argument("--layout", choices=LAYOUTS)
-    p.add_argument("--stack", choices=("main", "panel-body"))
+    p.add_argument("--stack", choices=("center-stack", "right-sidebar-body"))
     p.add_argument("--page", action="append", help="Repeat to select specific stack children")
     p.add_argument("--output", default="page-benchmark-" + time.strftime("%Y%m%d-%H%M%S"))
     p.add_argument("--samples", type=int, default=30)

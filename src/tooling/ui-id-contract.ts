@@ -1,0 +1,127 @@
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = fileURLToPath(new URL("../../", import.meta.url));
+const definitionsDir = "src/config/definitions/ui-ids/";
+const constantPattern = /export const ([A-Z][A-Z0-9_]*) =\s*"([^"]*)";/g;
+const constantName = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*__[A-Z0-9]+(?:_[A-Z0-9]+)*_ID(?:_PREFIX)?$/;
+const idValue = /^[a-z0-9]+(?:-[a-z0-9]+)*--[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const prefixValue = /^[a-z0-9]+(?:-[a-z0-9]+)*--[a-z0-9]+(?:-[a-z0-9]+)*-$/;
+const literalId = /\.id\(\s*"([^"]*)"\s*\)/g;
+const templateId = /(?:\.id|\.new|\bIconButton)\(\s*`([^`]*)`\s*\)?/g;
+const importedIds = /import\s*\{([^}]*)\}\s*from\s*"([^"]*ui-ids\/[^"]*)"/g;
+const scannedDirs = ["src/components/", "src/primitives/", "src/composables/"];
+
+export type ContractReport = {
+  errors: string[];
+  legacyValues: string[];
+  hardcodedSites: string[];
+  definitionCount: number;
+};
+
+type Owners = Map<string, string>;
+
+function checkDefinition(
+  path: string,
+  name: string,
+  value: string,
+  owners: { name: Owners; value: Owners },
+  report: ContractReport,
+): void {
+  report.definitionCount += 1;
+  if (!constantName.test(name))
+    report.errors.push(`${path}: constant name ${name} breaks COMPONENT__PROPERTY_ID`);
+  if (owners.name.has(name))
+    report.errors.push(`duplicate definition of ${name}: ${owners.name.get(name)} and ${path}`);
+  owners.name.set(name, path);
+  if (owners.value.has(value))
+    report.errors.push(`duplicate UI ID value "${value}": ${owners.value.get(value)} and ${path}`);
+  owners.value.set(value, path);
+  const conforming = name.endsWith("_PREFIX") ? prefixValue.test(value) : idValue.test(value);
+  if (!conforming) report.legacyValues.push(`${path}: ${name} = "${value}"`);
+}
+
+function checkImports(
+  path: string,
+  text: string,
+  files: Map<string, string>,
+  report: ContractReport,
+): void {
+  for (const [, specifiers, source] of text.matchAll(importedIds)) {
+    const targetRel = resolve(root, path, "..", source.replace(/\.js$/, ".ts")).slice(root.length);
+    const targetText = files.get(targetRel);
+    if (targetText === undefined) {
+      report.errors.push(`${path}: unresolved UI ID module ${source}`);
+      continue;
+    }
+    const defined = new Set([...targetText.matchAll(constantPattern)].map(([, name]) => name));
+    for (const raw of specifiers.split(",")) {
+      const name = raw.trim();
+      if (name && !defined.has(name))
+        report.errors.push(`${path}: ${name} is not defined in ${source}`);
+    }
+  }
+}
+
+function collectHardcodedSites(path: string, text: string, report: ContractReport): void {
+  for (const [, value] of text.matchAll(literalId))
+    report.hardcodedSites.push(`${path}: .id("${value}")`);
+  for (const match of text.matchAll(templateId)) {
+    const literals = match[1].split(/\$\{[^}]*\}/);
+    if (literals.some((piece) => /[a-z]/.test(piece)))
+      report.hardcodedSites.push(`${path}: ${match[0]}`);
+  }
+}
+
+export function checkContract(files: Map<string, string>): ContractReport {
+  const report: ContractReport = {
+    errors: [],
+    legacyValues: [],
+    hardcodedSites: [],
+    definitionCount: 0,
+  };
+  const owners = {
+    name: new Map<string, string>() as Owners,
+    value: new Map<string, string>() as Owners,
+  };
+  for (const [path, text] of files) {
+    if (path.startsWith(definitionsDir) && path.endsWith(".ts")) {
+      for (const [, name, value] of text.matchAll(constantPattern))
+        checkDefinition(path, name, value, owners, report);
+    }
+    if (!scannedDirs.some((dir) => path.startsWith(dir)) || !path.endsWith(".ts")) continue;
+    checkImports(path, text, files, report);
+    collectHardcodedSites(path, text, report);
+  }
+  return report;
+}
+
+function loadFiles(): Map<string, string> {
+  const tracked = execFileSync("git", ["ls-files", "-z", "src"], { cwd: root, encoding: "utf8" })
+    .split("\0")
+    .filter(Boolean);
+  return new Map(tracked.map((path) => [path, readFileSync(resolve(root, path), "utf8")]));
+}
+
+export function main(argv: string[]): number {
+  const strict = argv.includes("--strict");
+  const report = checkContract(loadFiles());
+  for (const error of report.errors) console.error(`error: ${error}`);
+  console.log(
+    `ui-ids: ${report.definitionCount} definitions, ${report.errors.length} errors, ` +
+      `${report.legacyValues.length} non-conforming values, ${report.hardcodedSites.length} hardcoded ID sites`,
+  );
+  if (argv.includes("--list")) {
+    for (const value of report.legacyValues) console.log(`legacy value: ${value}`);
+    for (const site of report.hardcodedSites) console.log(`hardcoded: ${site}`);
+  }
+  if (report.errors.length) return 1;
+  if (strict && (report.legacyValues.length || report.hardcodedSites.length)) return 1;
+  return 0;
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+  process.exitCode = main(process.argv.slice(2));
+}

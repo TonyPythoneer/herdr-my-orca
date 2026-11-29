@@ -88,17 +88,17 @@ it("registry problems: a missing, duplicate, extra entry and a dead next link ea
 it("the real repo loads and every managed destination is under its mod", () => {
   const { table, features: loaded, shared, entries } = loadManifests();
   assert.deepEqual([...loaded.keys()], ["orca-ui/features/right-sidebar/header/manifest.json"]);
-  assert.equal(shared.files.length, 16);
-  assert.equal(entries.entries.length, 45);
-  assert.equal(table.size, 118);
+  assert.equal(shared.files.length, 68);
+  assert.equal(entries.entries.length, 62);
+  assert.equal(table.size, 212);
   const feature = [...table].filter(([, row]) => row.kind === "feature").map(([dest]) => dest);
   assert.equal(feature.length, 1);
   for (const dest of feature) assert.match(dest, /^mods\/orca-right-sidebar-header\/[^/]+$/);
-  assert.equal([...table.values()].filter((r) => r.kind === "shared").length, 72);
+  assert.equal([...table.values()].filter((r) => r.kind === "shared").length, 149);
   assert.deepEqual(table.get("mods/orca-agent-flyout/pi-provider.js"), {
     kind: "entry",
     id: "orca-agent-flyout-pi-provider",
-    source: "src/mods/orca-agent-flyout/pi-provider.ts",
+    source: "src/services/model-providers/pi-provider.ts",
     mode: 0o644,
     consumers: ["orca-agent-flyout"],
     tests: [],
@@ -108,7 +108,7 @@ it("the real repo loads and every managed destination is under its mod", () => {
   assert.deepEqual(table.get("mods/orca-right-sidebar-placeholders/main.js"), {
     kind: "entry",
     id: "orca-right-sidebar-placeholders-main",
-    source: "src/mods/orca-right-sidebar-placeholders/main.ts",
+    source: "src/components/right-sidebar/native-right-sidebar-placeholders.ts",
     mode: 0o644,
     consumers: ["orca-right-sidebar-placeholders"],
     tests: [],
@@ -118,7 +118,7 @@ it("the real repo loads and every managed destination is under its mod", () => {
   assert.deepEqual(table.get("mods/orca-sidebar-projects/worktree-plan.js"), {
     kind: "entry",
     id: "orca-sidebar-projects-worktree-plan",
-    source: "src/mods/orca-sidebar-projects/worktree-plan.ts",
+    source: "src/services/worktrees/worktree-plan.ts",
     mode: 0o644,
     consumers: ["orca-sidebar-projects"],
     tests: [],
@@ -128,7 +128,7 @@ it("the real repo loads and every managed destination is under its mod", () => {
   assert.deepEqual(table.get("mods/orca-status-ports/main.js"), {
     kind: "entry",
     id: "orca-status-ports-main",
-    source: "src/mods/orca-status-ports/main.ts",
+    source: "src/components/bottom-ports/native-bottom-ports.ts",
     mode: 0o644,
     consumers: ["orca-status-ports"],
     tests: [],
@@ -138,7 +138,7 @@ it("the real repo loads and every managed destination is under its mod", () => {
   assert.deepEqual(table.get("mods/orca-confirm/main.js"), {
     kind: "entry",
     id: "orca-confirm-main",
-    source: "src/mods/orca-confirm/main.ts",
+    source: "src/components/dialogs/native-confirm.ts",
     mode: 0o644,
     consumers: ["orca-confirm"],
     tests: [],
@@ -148,7 +148,7 @@ it("the real repo loads and every managed destination is under its mod", () => {
   assert.deepEqual(table.get("mods/orca-landing/main.js"), {
     kind: "entry",
     id: "orca-landing-main",
-    source: "src/mods/orca-landing/main.ts",
+    source: "src/components/welcome-page/native-welcome-page.ts",
     mode: 0o644,
     consumers: ["orca-landing"],
     tests: [],
@@ -158,7 +158,7 @@ it("the real repo loads and every managed destination is under its mod", () => {
   assert.deepEqual(table.get("mods/orca-float-workspace/main.js"), {
     kind: "entry",
     id: "orca-float-workspace-main",
-    source: "src/mods/orca-float-workspace/main.ts",
+    source: "src/components/floating-workspace/native-floating-workspace.ts",
     mode: 0o644,
     consumers: ["orca-float-workspace"],
     tests: [],
@@ -168,7 +168,7 @@ it("the real repo loads and every managed destination is under its mod", () => {
   assert.deepEqual(table.get("mods/orca-split-menu/main.js"), {
     kind: "entry",
     id: "orca-split-menu-main",
-    source: "src/mods/orca-split-menu/main.ts",
+    source: "src/components/split-menu/native-split-menu.ts",
     mode: 0o644,
     consumers: ["orca-split-menu"],
     tests: [],
@@ -178,7 +178,7 @@ it("the real repo loads and every managed destination is under its mod", () => {
   assert.deepEqual(table.get("mods/orca-handoff/main.js"), {
     kind: "entry",
     id: "orca-handoff-main",
-    source: "src/mods/orca-handoff/main.ts",
+    source: "src/components/agent-handoff/native-agent-handoff.ts",
     mode: 0o644,
     consumers: ["orca-handoff"],
     tests: [],
@@ -188,7 +188,7 @@ it("the real repo loads and every managed destination is under its mod", () => {
   assert.deepEqual(table.get("mods/orca-tasks/main.js"), {
     kind: "entry",
     id: "orca-tasks-main",
-    source: "src/mods/orca-tasks/main.ts",
+    source: "src/components/tasks/native-tasks.ts",
     mode: 0o644,
     consumers: ["orca-tasks"],
     tests: [],
@@ -198,7 +198,7 @@ it("the real repo loads and every managed destination is under its mod", () => {
   assert.deepEqual(table.get("mods/orca-pane-header/main.js"), {
     kind: "entry",
     id: "orca-pane-header-main",
-    source: "src/mods/orca-pane-header/main.ts",
+    source: "src/components/pane-header/native-pane-header.ts",
     mode: 0o644,
     consumers: ["orca-pane-header"],
     tests: [],
@@ -208,7 +208,7 @@ it("the real repo loads and every managed destination is under its mod", () => {
   assert.deepEqual(table.get("mods/orca-pane-header/crew.js"), {
     kind: "entry",
     id: "crew",
-    source: "src/mods/orca-pane-header/crew.ts",
+    source: "src/composables/agent-group/crew.ts",
     mode: 0o644,
     consumers: ["orca-pane-header"],
     tests: [],
@@ -218,7 +218,7 @@ it("the real repo loads and every managed destination is under its mod", () => {
   assert.deepEqual(table.get("mods/orca-pane-header/status.js"), {
     kind: "entry",
     id: "status",
-    source: "src/mods/orca-pane-header/status.ts",
+    source: "src/components/pane-header/status.ts",
     mode: 0o644,
     consumers: ["orca-pane-header"],
     tests: [],
@@ -228,7 +228,7 @@ it("the real repo loads and every managed destination is under its mod", () => {
   assert.deepEqual(table.get("mods/orca-status-footer/main.js"), {
     kind: "entry",
     id: "orca-status-footer-main",
-    source: "src/mods/orca-status-footer/main.ts",
+    source: "src/components/bottom-navigation/native-bottom-navigation.ts",
     mode: 0o644,
     consumers: ["orca-status-footer"],
     tests: [],
@@ -238,7 +238,7 @@ it("the real repo loads and every managed destination is under its mod", () => {
   assert.deepEqual(table.get("mods/orca-status-footer/scheduler.js"), {
     kind: "entry",
     id: "scheduler",
-    source: "src/mods/orca-status-footer/scheduler.ts",
+    source: "src/composables/bottom-navigation/scheduler.ts",
     mode: 0o644,
     consumers: ["orca-status-footer"],
     tests: [],

@@ -1,9 +1,9 @@
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
 
-type AgentApi = typeof import("../../src/shared/agent-flyout.ts");
+type AgentApi = typeof import("../../src/services/agent-launch/agent-flyout.ts");
 
-const api: AgentApi = await import("../../src/shared/agent-flyout.ts");
+const api: AgentApi = await import("../../src/services/agent-launch/agent-flyout.ts");
 
 it("canonical agent settings preserve saved values, launch arguments and model catalog edge cases", () => {
   const {

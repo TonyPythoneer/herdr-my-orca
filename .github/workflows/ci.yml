@@ -40,6 +40,8 @@ jobs:
         run: npm run check:ts
       - name: Validate configuration and mod manifests
         run: node scripts/check-config.mjs
+      - name: Strict UI ID validation
+        run: npm run check:ui-ids
 
   test:
     name: Test

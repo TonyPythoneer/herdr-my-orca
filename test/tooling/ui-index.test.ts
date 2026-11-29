@@ -27,7 +27,7 @@ it("every reading-map mod is indexed with its files", () => {
 
 it("a stable id resolves to its real source line and label", () => {
   const hit = findEntity(index, "am-back");
-  assert.equal(hit.file, "src/mods/orca-agent-settings/parts.ts");
+  assert.equal(hit.file, "src/components/agent-settings/parts.ts");
   assert.equal(hit.label, "Back to terminals");
   const line = readFileSync(`${ROOT}/${hit.file}`, "utf8").split(/\r?\n/)[hit.line - 1];
   assert.match(line, /export function backButton/, "index line is not the declaration");
@@ -49,20 +49,20 @@ it("audit skips the IconButton helper but still counts other shared controls", (
   assert.ok(
     report.missingIds.every(
       (item) =>
-        !item.file.startsWith("src/shared/icon-button.ts") &&
-        !item.file.startsWith("src/shared/dialog-button.ts"),
+        !item.file.startsWith("src/primitives/icon-button.ts") &&
+        !item.file.startsWith("src/primitives/dialog-button.ts"),
     ),
     "helper internals are not screen controls",
   );
 });
 
 it("a DialogButton call site names its id and label for the index", () => {
-  const hit = findEntity(index, "close-cancel");
-  assert.equal(hit.file, "src/mods/orca-header/close-dialog.ts");
+  const hit = findEntity(index, "header--close-tab-cancel-button");
+  assert.equal(hit.file, "mods/orca-header/close-dialog.js");
   assert.equal(hit.label, "Cancel");
   assert.equal(hit.role, "button");
 
-  assert.equal(findEntity(index, "close-confirm").label, "");
+  assert.equal(findEntity(index, "header--close-tab-confirm-button").label, "");
 });
 
 it("the shared control names are one list, used by both the reader and the audit", () => {
@@ -88,16 +88,16 @@ it("a migrated feature mod points at registered TypeScript sources and tests", (
   const header = index.components.find(
     (item) => item.mod === "orca-right-sidebar-header" && item.kind === "control",
   );
-  assert.equal(header.file, "src/mods/orca-right-sidebar-header/main.ts");
+  assert.equal(header.file, "src/components/right-sidebar/native-right-sidebar-header.ts");
   assert.deepEqual(index.mods["orca-right-sidebar-header"].files, [
-    "src/mods/orca-right-sidebar-header/main.ts",
-    "src/mods/orca-right-sidebar-header/panel-gating.ts",
-    "src/mods/orca-right-sidebar-header/panel-views.ts",
+    "src/components/right-sidebar/native-right-sidebar-header.ts",
+    "src/composables/right-sidebar/panel-gating.ts",
+    "src/composables/right-sidebar/panel-views.ts",
   ]);
   assert.deepEqual(index.mods["orca-right-sidebar-header"].tests, [
-    "test/mods/orca-right-sidebar-header/main.test.ts",
-    "test/mods/orca-right-sidebar-header/panel-gating.test.ts",
-    "test/mods/orca-right-sidebar-header/panel-views.test.ts",
+    "test/components/right-sidebar/main.test.ts",
+    "test/composables/right-sidebar/panel-gating.test.ts",
+    "test/composables/right-sidebar/panel-views.test.ts",
   ]);
 });
 
@@ -119,33 +119,36 @@ it("keeps declared feature paths rooted at their source folder beside Pack sourc
       'export function featureHelper() { return div().id("feature-helper"); }',
     );
     write(
-      "src/mods/demo/main.ts",
+      "src/components/demo/main.ts",
       'export function typedMain() { return div().id("typed-main"); }',
     );
     write(
       "src/build-entries.json",
       JSON.stringify({
         entries: [
-          { id: "demo-main", source: "src/mods/demo/main.ts", output: "mods/demo/main.js" },
+          { id: "demo-main", source: "src/components/demo/main.ts", output: "mods/demo/main.js" },
         ],
       }),
     );
     const built = await buildIndex(root);
     assert.equal(findEntity(built, "feature-helper").file, "orca-ui/features/demo/helper.js");
-    assert.equal(findEntity(built, "typed-main").file, "src/mods/demo/main.ts");
+    assert.equal(findEntity(built, "typed-main").file, "src/components/demo/main.ts");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 });
 
 it("layout pages name the mod they mount", () => {
-  const agents = index.pages.find((page) => page.node === "main-agents");
+  const agents = index.pages.find((page) => page.node === "agent-settings");
   assert.deepEqual(
     { mod: agents.mod, stack: agents.stack },
-    { mod: "orca-agent-settings", stack: "main" },
+    { mod: "orca-agent-settings", stack: "center-stack" },
   );
-  const terminals = index.pages.find((page) => page.node === "main-terminals");
-  assert.deepEqual({ mod: terminals.mod, stack: terminals.stack }, { mod: null, stack: "main" });
+  const terminals = index.pages.find((page) => page.node === "terminals");
+  assert.deepEqual(
+    { mod: terminals.mod, stack: terminals.stack },
+    { mod: null, stack: "center-stack" },
+  );
 });
 
 it("search finds a component by its accessible label", () => {
@@ -226,7 +229,7 @@ it("the canonical TypeScript mod source is indexed instead of its generated copy
   const source = index.components.find(
     (item) =>
       item.mod === "orca-sidebar-projects" &&
-      item.file === "src/mods/orca-sidebar-projects/worktree-plan.ts",
+      item.file === "src/services/worktrees/worktree-plan.ts",
   );
   assert.ok(source);
   assert.equal(
@@ -282,11 +285,11 @@ it("a partially migrated mod excludes exact generated outputs and keeps same-nam
       'export function generatedShared() { return div().id("generated-shared"); }',
     );
     write(
-      "src/mods/demo/main.ts",
+      "src/components/demo/main.ts",
       'export function canonicalMain() { return div().id("canonical-main"); }',
     );
     write(
-      "src/mods/demo/nested/page.ts",
+      "src/components/demo/nested/page.ts",
       'export function canonicalPage() { return div().id("canonical-page"); }',
     );
     write(
@@ -315,7 +318,7 @@ it("a partially migrated mod excludes exact generated outputs and keeps same-nam
     assert.equal(findEntity(built, "generated-page"), null);
     assert.equal(findEntity(built, "generated-shared"), null);
     assert.equal(findEntity(built, "generated-legacy-shared"), null);
-    assert.equal(findEntity(built, "canonical-page").file, "src/mods/demo/nested/page.ts");
+    assert.equal(findEntity(built, "canonical-page").file, "src/components/demo/nested/page.ts");
     assert.ok(built.mods.demo.files.includes("mods/demo/main.js"));
     assert.ok(built.mods.demo.files.includes("mods/demo/handwritten/page.js"));
     assert.ok(!built.mods.demo.files.includes("mods/demo/generated/page.js"));

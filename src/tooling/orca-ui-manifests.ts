@@ -275,14 +275,18 @@ function sharedOutputName(root: string, source: unknown, seen: OwnerMap, fail: F
       return name;
     }
   }
-  if (typeof source === "string" && source.startsWith("src/shared/")) {
-    const name = source.slice("src/shared/".length);
-    if (/^[\w.-]+\.ts$/.test(name)) {
-      if (seen.sources.has(source)) fail(`source ${source} is declared twice`);
-      seen.sources.add(source);
-      requireSourceFile(root, "src/shared", name, fail);
-      return name.replace(/\.ts$/, ".js");
-    }
+  if (
+    typeof source === "string" &&
+    /^src\/(?:shared|config|primitives|components|composables|services)\/(?:[\w.-]+\/)*[\w.-]+\.ts$/.test(
+      source,
+    )
+  ) {
+    const name = source.slice("src/".length);
+    if (relativeInside(name) !== name) fail(`invalid source "${source}"`);
+    if (seen.sources.has(source)) fail(`source ${source} is declared twice`);
+    seen.sources.add(source);
+    requireSourceFile(root, "src", name, fail);
+    return posix.basename(name).replace(/\.ts$/, ".js");
   }
   fail(`source "${source}" must be ${SHARED}/<name>.js or src/shared/<name>.ts`);
 }
@@ -357,13 +361,8 @@ function checkBuildEntryOutput(
   outputs: Set<string>,
   fail: Fail,
 ): void {
-  const expected = `mods/${entry.source.slice("src/mods/".length).replace(/\.ts$/, ".js")}`;
-  if (
-    !entry.source.startsWith("src/mods/") ||
-    entry.output !== expected ||
-    !relativeInside(entry.output)
-  )
-    fail(`output "${entry.output}" must mirror its src/mods TypeScript source as mods/**/*.js`);
+  if (!relativeInside(entry.output) || !/^mods\/[^/]+\/[^/]+\.js$/.test(entry.output))
+    fail(`output "${entry.output}" must be mods/<mod>/<name>.js`);
   if (outputs.has(entry.output)) fail(`output ${entry.output} is declared twice`);
   const mod = modOf(entry.output);
   if (!existsSync(join(root, "mods", mod, "mod.json")))

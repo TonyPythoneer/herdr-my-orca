@@ -26,11 +26,11 @@ describe("verifier manifest row selection", () => {
   it("keeps each output row for shared TypeScript sources and build-entry sources", () => {
     const files = [
       {
-        source: "src/shared/list-viewport.ts",
+        source: "src/primitives/list-viewport.ts",
         outputs: ["mods/a/list-viewport.js", "mods/b/list-viewport.js"],
       },
       {
-        source: "src/mods/orca-sidebar-projects/worktree-plan.ts",
+        source: "src/services/worktrees/worktree-plan.ts",
         outputs: ["mods/orca-sidebar-projects/worktree-plan.js"],
       },
       { source: "orca-ui/shared/legacy.js", outputs: ["mods/a/legacy.js"] },

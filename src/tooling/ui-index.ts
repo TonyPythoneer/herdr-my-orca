@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { basename, join, relative, sep } from "node:path";
+import { basename, dirname, join, relative, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Component, Indexed, Mod, Page, SharedHelper } from "../../types/herdr/ui-tooling";
 
@@ -16,8 +16,8 @@ const CLICK = /\.on_click\s*\(/;
 export const SHARED_CONTROLS = ["IconButton", "DialogButton"];
 
 export const SHARED_CONTROL_FILES = new Set([
-  "src/shared/icon-button.ts",
-  "src/shared/dialog-button.ts",
+  "src/primitives/icon-button.ts",
+  "src/primitives/dialog-button.ts",
 ]);
 const CONTROL_CALL = new RegExp(`(?<!function\\s+)\\b(?:${SHARED_CONTROLS.join("|")})\\s*\\(`);
 
@@ -400,24 +400,29 @@ function generatedOutputs(root: string): Set<string> {
   return outputs;
 }
 
+function buildEntrySources(root: string, mod: string): string[] {
+  const buildEntriesPath = join(root, "src", "build-entries.json");
+  if (!existsSync(buildEntriesPath)) return [];
+  return (JSON.parse(readFileSync(buildEntriesPath, "utf8")).entries ?? [])
+    .filter(
+      (entry: { source?: unknown; output?: unknown }) =>
+        typeof entry.source === "string" &&
+        typeof entry.output === "string" &&
+        entry.output.startsWith(`mods/${mod}/`),
+    )
+    .map((entry: { source: string }) => entry.source);
+}
+
 function sourceLocation(
   root: string,
   mod: string,
   feature: FeatureMapEntry | undefined,
   generated: Set<string>,
 ): SourceLocation {
+  const typedSources = buildEntrySources(root, mod);
+  const deliveredDir = `mods/${mod}`;
   if (feature) {
-    const prefix = feature.manifest?.source ?? `mods/${mod}`;
-    const buildEntriesPath = join(root, "src", "build-entries.json");
-    const buildEntries = existsSync(buildEntriesPath)
-      ? (JSON.parse(readFileSync(buildEntriesPath, "utf8")).entries ?? [])
-      : [];
-    const typedSources = buildEntries
-      .filter(
-        (entry: { source?: string }) =>
-          typeof entry.source === "string" && entry.source.startsWith(`src/mods/${mod}/`),
-      )
-      .map((entry: { source: string }) => entry.source);
+    const prefix = feature.manifest?.source ?? deliveredDir;
     const featureFiles =
       feature.manifest?.files?.filter((file) => /\.(?:js|mjs|ts|mts)$/.test(file)) ??
       readDirFiles(join(root, prefix));
@@ -425,33 +430,60 @@ function sourceLocation(
       files: [...featureFiles.map((file) => `${prefix}/${file}`), ...typedSources],
     };
   }
-  const sourceDir = join("src", "mods", mod);
-  const deliveredDir = `mods/${mod}`;
-  if (!existsSync(join(root, sourceDir))) {
-    return {
-      files: deliveredFiles(root, deliveredDir, null).filter((file) => !generated.has(file)),
-    };
-  }
-  const sourceFiles = readDirFiles(join(root, sourceDir)).map((file) => `${sourceDir}/${file}`);
   return {
     files: [
-      ...sourceFiles,
+      ...typedSources,
       ...deliveredFiles(root, deliveredDir, null).filter((file) => !generated.has(file)),
     ],
   };
 }
 
-function modTests(root: string, name: string, feature: FeatureMapEntry | undefined): string[] {
+function sourceTreeComponents(root: string, indexed: Set<string>): Component[] {
+  const out: Component[] = [];
+  for (const dir of ["src/components", "src/primitives", "src/composables"]) {
+    for (const name of readDirFiles(join(root, dir))) {
+      const file = `${dir}/${name}`;
+      if (!file.endsWith(".ts") || file.endsWith(".test.ts") || indexed.has(file)) continue;
+      out.push(
+        ...parseComponents(
+          readFileSync(join(root, file), "utf8"),
+          file.split("/").slice(1, -1).join("/"),
+          file,
+        ),
+      );
+    }
+  }
+  return out;
+}
+
+const TEST_IMPORT_SPECIFIER =
+  /(?:\bfrom\s*|\bimport\s*\(\s*|\bvi\.(?:mock|doMock|importActual|importMock)\(\s*)["'](\.{1,2}\/[^"']+)["']/g;
+
+function importedTests(root: string, files: string[]): string[] {
+  const wanted = new Set(files.map((file) => file.replace(/\.(?:js|mjs|ts|mts)$/, "")));
+  return readTestFiles(join(root, "test"), "test/").filter((test) =>
+    [...readFileSync(join(root, test), "utf8").matchAll(TEST_IMPORT_SPECIFIER)].some(([, spec]) =>
+      wanted.has(join(dirname(test), spec).replace(/\.(?:js|mjs|ts|mts)$/, "")),
+    ),
+  );
+}
+
+function modTests(
+  root: string,
+  name: string,
+  feature: FeatureMapEntry | undefined,
+  files: string[],
+  inPlace: string[],
+): string[] {
   const prefix = feature?.manifest?.source ?? `mods/${name}`;
   const declared = feature
     ? (feature.manifest?.tests
         ?.filter((file) => /\.test\.(?:js|mjs|ts|mts)$/.test(file))
         .map((file) => `${prefix}/${file}`) ?? [])
-    : [];
-  const typed = feature
-    ? readTestFiles(join(root, "test", "mods", name), `test/mods/${name}/`)
-    : [];
-  return [...new Set([...declared, ...typed])].filter((test) => existsSync(join(root, test)));
+    : inPlace;
+  return [...new Set([...declared, ...importedTests(root, files)])].filter((test) =>
+    existsSync(join(root, test)),
+  );
 }
 
 function attachFiles(
@@ -466,9 +498,7 @@ function attachFiles(
     const feature = featureMods.get(name);
     const { files } = sourceLocation(root, name, feature, generated);
     mod.files = files;
-    mod.tests = feature
-      ? modTests(root, name, feature)
-      : (mod.tests ?? []).filter((test) => existsSync(join(root, test)));
+    mod.tests = modTests(root, name, feature, files, mod.tests ?? []);
     if (!mod.tests.length) mod.tests = mod.files.filter((file) => /\.test\./.test(file));
     mod.componentCount = components.filter((item) => item.mod === name).length;
   }
@@ -509,6 +539,14 @@ export async function buildIndex(root: string): Promise<Indexed> {
   const components = readModComponents(root, mods, featureMods, helpers);
   const shared = sharedComponents(root, helpers);
   components.push(...shared);
+  const generated = generatedOutputs(root);
+  const indexed = new Set([
+    ...Object.keys(mods).flatMap(
+      (name) => sourceLocation(root, name, featureMods.get(name), generated).files,
+    ),
+    ...helpers.map((row) => row.source),
+  ]);
+  components.push(...sourceTreeComponents(root, indexed));
   mods.shared = {
     name: "shared",
     area: "shared",

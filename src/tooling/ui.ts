@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import type { Component, Indexed, Page, OcrRow } from "../../types/herdr/ui-tooling";
 import { buildIndex, findEntity, searchIndex, audit, outline, textMap } from "./ui-index";
 import * as live from "./ui-live";
+import { readConfigIndex, findConfig, auditConfig } from "./config-index";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const ARTIFACTS = join(ROOT, "artifacts", "ui");
@@ -20,6 +21,11 @@ const USAGE = `usage: vpx src/tooling/ui.ts <command> [terms] [--json] [--out pa
     pages                  layout blocks and the command that opens each
     audit                  interactive components missing a stable id
     index [--out path]     the whole index as JSON
+    config list            canonical exported config declarations
+    config find <term>     match config name, path or declaration
+    config where <name>    exact config name with source location
+    config audit           report config naming/category violations
+    config validate        fail on detected config naming/category violations
 
   run the app (native Herdr APIs; input needs an unlocked Mac)
     status                 layout, space, tab, overlays, errors
@@ -482,10 +488,46 @@ export async function cmdScroll(indexed: Indexed, flags: Flags): Promise<void> {
   console.log(`scrolled ${direction} at ${point[0]},${point[1]}`);
 }
 
+function printConfigAudit(
+  entries: ReturnType<typeof readConfigIndex>,
+  operation: string,
+  flags: Flags,
+): void {
+  const violations = auditConfig(entries);
+  if (flags.json) emit(violations, true);
+  else for (const violation of violations) console.log(violation);
+  if (operation === "validate" && violations.length)
+    throw new Error(`${violations.length} config naming/category violations`);
+}
+
+function printConfigMatches(
+  entries: ReturnType<typeof readConfigIndex>,
+  operation: string,
+  terms: string[],
+  flags: Flags,
+): void {
+  if (!["list", "find", "where"].includes(operation))
+    throw new Error("config needs list, find, where, audit or validate");
+  const term = terms.join(" ");
+  if (operation !== "list" && !term) throw new Error("config find/where needs a term");
+  const matches = operation === "list" ? entries : findConfig(entries, term, operation === "where");
+  if (flags.json) return emit(matches, true);
+  for (const entry of matches) console.log(`${entry.file}:${entry.line}  ${entry.name}`);
+}
+
+export function cmdConfig(root: string, flags: Flags): void {
+  const [operation = "list", ...terms] = flags._ ?? [];
+  const entries = readConfigIndex(root);
+  if (operation === "audit" || operation === "validate")
+    return printConfigAudit(entries, operation, flags);
+  printConfigMatches(entries, operation, terms, flags);
+}
+
 async function main(): Promise<void> {
   const [command, ...rest] = process.argv.slice(2);
   const flags = parseArgs(rest);
   if (!command || command === "help" || command === "--help") return console.log(USAGE);
+  if (command === "config") return cmdConfig(ROOT, flags);
   const indexed = await getIndex();
   const local: Record<string, () => void | Promise<void>> = {
     find: () => cmdFind(indexed, flags),

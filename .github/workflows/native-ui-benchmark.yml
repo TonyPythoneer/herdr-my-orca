@@ -195,10 +195,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - page: main-terminals
-            stack: main
+          - page: terminals
+            stack: center-stack
           - page: files
-            stack: panel-body
+            stack: right-sidebar-body
     runs-on: macos-15
     timeout-minutes: 20
     steps:

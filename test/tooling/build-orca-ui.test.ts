@@ -86,12 +86,12 @@ it("the real repo builds every managed file and matches", () => {
   assert.equal(run("--check", "--out", out).status, 0);
 }, 60_000);
 
-it("the real repo builds its 4 panel-head files and matches", () => {
+it("the real repo builds its 4 right-sidebar-header files and matches", () => {
   const out = temp(fixtureContext);
   assert.equal(run("--out", out).status, 0);
   assert.equal(
     files(out).filter((file) => file.startsWith("mods/orca-right-sidebar-header/")).length,
-    4,
+    6,
   );
   for (const file of files(out)) {
     const expected = packedExpectedBytes(file, readFileSync(join(out, file)), loadManifests());

@@ -1,0 +1,97 @@
+import assert from "node:assert/strict";
+import { it } from "vite-plus/test";
+import { checkContract } from "../../src/tooling/ui-id-contract.ts";
+
+const definitions = "src/config/definitions/ui-ids/";
+
+it("reports duplicate names, duplicate values, unresolved imports and non-conforming values", () => {
+  const report = checkContract(
+    new Map([
+      [
+        `${definitions}header-ids.ts`,
+        'export const HEADER__TAB_BAR_LIST_ID = "header--tab-bar-list";\nexport const HEADER__BAD_ID = "bad value";',
+      ],
+      [
+        `${definitions}other-ids.ts`,
+        'export const HEADER__TAB_BAR_LIST_ID = "header--other";\nexport const OTHER__SAME_ID = "header--tab-bar-list";',
+      ],
+      [
+        "src/components/x.ts",
+        'import { HEADER__TAB_BAR_LIST_ID, MISSING_ID } from "../config/definitions/ui-ids/header-ids.js";\nconst y = foo.id("header--literal");',
+      ],
+      ["src/components/z.ts", 'import { A_ID } from "../config/definitions/ui-ids/absent-ids.js";'],
+    ]),
+  );
+  assert.ok(
+    report.errors.some((e) => e.includes("duplicate definition of HEADER__TAB_BAR_LIST_ID")),
+  );
+  assert.ok(report.errors.some((e) => e.includes('duplicate UI ID value "header--tab-bar-list"')));
+  assert.ok(report.errors.some((e) => e.includes("MISSING_ID is not defined")));
+  assert.ok(report.errors.some((e) => e.includes("unresolved UI ID module")));
+  assert.deepEqual(report.legacyValues, [
+    `${definitions}header-ids.ts: HEADER__BAD_ID = "bad value"`,
+  ]);
+  assert.deepEqual(report.hardcodedSites, ['src/components/x.ts: .id("header--literal")']);
+});
+
+it("accepts resolved, unique and conforming definitions with no hardcoded sites", () => {
+  const report = checkContract(
+    new Map([
+      [
+        `${definitions}header-ids.ts`,
+        'export const HEADER__TAB_BAR_LIST_ID = "header--tab-bar-list";',
+      ],
+      [
+        "src/components/x.ts",
+        'import { HEADER__TAB_BAR_LIST_ID } from "../config/definitions/ui-ids/header-ids.js";\nconst y = foo.id(HEADER__TAB_BAR_LIST_ID);',
+      ],
+    ]),
+  );
+  assert.deepEqual(report.errors, []);
+  assert.deepEqual(report.legacyValues, []);
+  assert.deepEqual(report.hardcodedSites, []);
+  assert.equal(report.definitionCount, 1);
+});
+
+it("accepts complete prefix constants that end with a separator", () => {
+  const report = checkContract(
+    new Map([
+      [
+        `${definitions}header-ids.ts`,
+        'export const HEADER__MODEL_HOVER_CARD_TRIGGER_ID_PREFIX = "header--model-hover-card-trigger-";',
+      ],
+    ]),
+  );
+  assert.deepEqual(report.legacyValues, []);
+  assert.deepEqual(report.errors, []);
+});
+
+it("a template that starts with a constant prefix is not a hardcoded id", () => {
+  const report = checkContract(
+    new Map([
+      [
+        "src/components/x/main.ts",
+        "const a = foo.id(`${HEADER__CLOSE_TAB_ID_PREFIX}${tab.id}`);\nconst b = foo.id(`tab-${tab.id}`);\nconst c = foo.id(`${MOD}-close`);",
+      ],
+    ]),
+  );
+  assert.deepEqual(report.hardcodedSites, [
+    "src/components/x/main.ts: .id(`tab-${tab.id}`)",
+    "src/components/x/main.ts: .id(`${MOD}-close`)",
+  ]);
+});
+
+it("builder ids passed as the first argument of a popover, hover card or icon button are checked too", () => {
+  const report = checkContract(
+    new Map([
+      [
+        "src/components/x/main.ts",
+        "const p = Popover.new(`am-perm-pop-${spec.id}`);\nconst q = IconButton(`tab-scroll-${direction}`, label);\nconst r = Popover.new(`${PREFIX}${spec.id}`);",
+      ],
+    ]),
+  );
+  assert.deepEqual(report.hardcodedSites, [
+    "src/components/x/main.ts: .new(`am-perm-pop-${spec.id}`)",
+    "src/components/x/main.ts: IconButton(`tab-scroll-${direction}`",
+  ]);
+});

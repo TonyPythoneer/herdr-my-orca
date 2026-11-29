@@ -111,45 +111,21 @@ The wrapper passes the payload on to `$HERDR_STATUSLINE`, then `ccstatusline` fr
 
 ## How the repo is organized
 
-- The repo holds only our own mods (`orca-*` and `orca-agent-flyout`). Herdr ships its own mods and layouts (`confirm`,
-  `picker`, `main`, `terminals`, …); they stay in the live config and are not tracked here.
-- Orca UI starts at [orca-ui/app.mjs](orca-ui/app.mjs): a reading map. `features` lists each
-  generated feature, the screen it draws and the files to follow next; `inPlace` lists every other
-  mod (edited under `mods/<mod>/`) with its layout nodes, keys, what it opens or shares, tests and
-  `next`. A test checks that all 23 mods are covered and that the entries match the repo. A feature is edited in
-  `orca-ui/features/<area>/<feature>/` and regenerated with
-  `npx --no-install vp pack && npx --no-install vpx src/tooling/build-orca-ui.ts --out .`. Its `manifest.json` lists every managed output, test,
-  layout slot and key section, so the copy under `mods/` is delivery format, not an edit location.
-  `npx --no-install vp pack && npx --no-install vpx src/tooling/build-orca-ui.ts --check --out .` reports drift and undeclared files in a feature's
-  mod folder. A build stops, writing nothing, when a copy that differs is newer than its source
-  (a likely hand edit, or a fresh `git checkout`); compare, then rerun with `--force` to overwrite.
-  Run `--check` before you start editing to find existing drift. Anything no manifest lists is
-  still edited in place.
-- On a Herdr error (`herdr-app check`, `status`, or the window's Copy details), do not open the
-  `mods/` file it names: `herdr-app check mods/<mod> 2>&1 | node scripts/where-error.mjs` prints the
-  file and line to edit (a shared copy has the same line numbers as its source in
-  [orca-ui/shared/](orca-ui/shared/)), plus the feature, tests, layouts and `next` hint that own it.
-- A mod may import only files inside its own folder: `../x.js` and symlinks fail
-  `herdr-app check`. Code several mods need lives in [orca-ui/shared/](orca-ui/shared/); its
-  `manifest.json` lists the mods each helper is copied into, and the same builder writes the copies
-  with a generated-file line as the last line, so error line numbers match the source. `--check`
-  (and a test) fails on drift. Edit only the file in `orca-ui/shared/`, never a copy. Asset paths
-  such as `mods/<other>/x.svg` may cross folders.
-- Big mods are split into pure logic files, each with its own test (for example
-  `orca-agent-settings/{util,parts,views}.js`, `orca-sidebar-projects/{storage,cards}.js`,
-  `orca-header/{drop-zone,tab-title}.js`). `scripts/gpui-stub-loader.mjs` stubs `gpui-kit`,
-  `gpui-base` and `herdr`, so `render.test.js` renders the real `main.js` and compares it with
-  `render.snap.json` (delete the snapshot to re-record after an intended view change).
+- Canonical source is TypeScript under `src/`, split by responsibility: `primitives/` (business-agnostic UI),
+  `components/` (application UI), `composables/` (reusable stateful logic), `services/` (I/O and business
+  operations), `config/` (static settings and definitions), `mods/` (Herdr entry points), `tooling/` (development
+  and verification). See [AGENTS.md](AGENTS.md) for the binding contract and [docs/naming.md](docs/naming.md)
+  for naming and configuration ownership.
+- `mods/` holds generated delivery JavaScript. Do not edit it by hand; change the TypeScript source and rebuild.
+- Shared helpers are declared in [orca-ui/shared/manifest.json](orca-ui/shared/manifest.json), which lists the
+  mods each helper is copied into. The builder writes the copies; `--check` fails on drift.
+- Build and verification: `npm run pack:ts` (Vite+ `vp pack`), then
+  `./node_modules/.bin/vpx src/tooling/build-orca-ui.ts --out .` to write the managed outputs and
+  `--check --out .` to report drift. `npm run pack:delivery` and `vpx src/tooling/verify-output.ts --delivery`
+  verify the delivery.
+- Type and lint checks: `npm run check:ts` and `./node_modules/.bin/vp check`. Tests: `./node_modules/.bin/vp test run test`.
 - Live config is `~/.config/herdr-app`; changes are copied file by file, never mirrored
   (see [.agents/skills/herdr-app-always-goes-live/SKILL.md](.agents/skills/herdr-app-always-goes-live/SKILL.md)).
-- Checks: `node --test mods scripts orca-ui/features`, `herdr-app check <mod>`, `herdr-app status`,
-  `npx --no-install vp pack && npx --no-install vpx src/tooling/build-orca-ui.ts --check --out .`. Quality gates: `npm ci` then `npx --no-install vp lint mods scripts orca-ui`
-  (complexity, nesting, function length, parameters, shadowing; generated files are skipped) and
-  `node --test --experimental-test-coverage mods scripts orca-ui/features`.
-  CI runs unit/contract and behavior suites separately; the aggregate check requires both.
-  The synthetic Git branch-header benchmark (`python3 scripts/benchmark-git-status.py`) reports paired p50/p95 timings, not native UI latency.
-- Not used: a bundler. Measured on two sample mods with Vite+, source maps doubled the output and
-  herdr-app 0.1.17 ignores them, so errors would name bundle lines.
 
 ## Setup
 
@@ -174,7 +150,7 @@ These are runtime state or files Herdr writes itself, so they are not in this re
 
 ### Retired Skillshare panel
 
-The Skillshare UI was removed from both layouts and is no longer shipped. For an existing live config, update both layout files and the panel-head mod together, and remove only the obsolete repo-owned `mods/skillshare` directory after checking for local edits. This does not uninstall the external Skillshare CLI or delete any installed skills or their data.
+The Skillshare UI was removed from both layouts and is no longer shipped. For an existing live config, update both layout files and the right-sidebar-header mod together, and remove only the obsolete repo-owned `mods/skillshare` directory after checking for local edits. This does not uninstall the external Skillshare CLI or delete any installed skills or their data.
 
 ## Page performance benchmark
 
@@ -195,7 +171,7 @@ python3 -m venv /tmp/herdr-bench-venv
 # Collect candidate reference images. Start with one page, then capture both layouts.
 # Keep the display/viewport/zoom and Herdr version identical between runs.
 /tmp/herdr-bench-venv/bin/python scripts/benchmark-pages.py --capture \
-  --layout orca --page main-agents --output /tmp/herdr-bench-reference
+  --layout orca --page agent-settings --output /tmp/herdr-bench-reference
 ```
 
 Open the reference PNGs, verify the actual requested page and that the expected local data is
@@ -207,7 +183,7 @@ fixture, screen geometry, theme or upstream version changes.
 
 ```sh
 /tmp/herdr-bench-venv/bin/python scripts/benchmark-pages.py \
-  --references /tmp/herdr-bench-reference --layout orca --page main-agents \
+  --references /tmp/herdr-bench-reference --layout orca --page agent-settings \
   --samples 30 --output /tmp/herdr-bench-result
 ```
 
@@ -257,14 +233,14 @@ Run the latency baseline without probes; use a separate diagnostic run for attri
 
 ```sh
 python scripts/benchmark-pages.py --references /tmp/herdr-bench-reference \
-  --layout orca --page main-agents --samples 30 --output /tmp/baseline
+  --layout orca --page agent-settings --samples 30 --output /tmp/baseline
 
 python scripts/benchmark-pages.py --references /tmp/herdr-bench-reference \
-  --layout orca --page main-agents --samples 5 --diagnostic --output /tmp/diagnostic
+  --layout orca --page agent-settings --samples 5 --diagnostic --output /tmp/diagnostic
 
 # After a targeted change, use the exact same fixture, reference and device:
 python scripts/benchmark-pages.py --references /tmp/herdr-bench-reference \
-  --layout orca --page main-agents --samples 30 --output /tmp/candidate
+  --layout orca --page agent-settings --samples 30 --output /tmp/candidate
 python scripts/benchmark-compare.py /tmp/baseline/report.json /tmp/candidate/report.json \
   --output /tmp/comparison.json
 ```

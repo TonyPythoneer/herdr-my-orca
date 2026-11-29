@@ -69,12 +69,12 @@ def build(destination):
     replace_once('  rowElements({ r, t, ps, mine, groupBy }) {', """  virtualIds({ r, groupBy }) {
     const key = r.w.id, ids = [];
     if (groupBy === "repo" && r.head) {
-      ids.push(`space-head-${key}`);
-      if (r.count > 0) ids.push(`space-fold-${key}`);
-      ids.push(`space-more-${key}`, `space-new-${key}`);
+      ids.push(`sidebar-projects--space-head-${key}`);
+      if (r.count > 0) ids.push(`${SIDEBAR_PROJECTS__WORKSPACE_GROUP_COLLAPSE_ID_PREFIX}${key}`);
+      ids.push(`${SIDEBAR_PROJECTS__WORKSPACE_GROUP_MENU_ID_PREFIX}${key}`, `${SIDEBAR_PROJECTS__NEW_WORKSPACE_ID_PREFIX}${key}`);
     }
     if (groupBy !== "repo" || !this.foldedRepos.has(foldKey(r))) {
-      ids.push(`space-${key}`);
+      ids.push(`sidebar-projects--space-${key}`);
       if (this.reviewOf(r.g)) ids.push(`pr-${key}`);
     }
     return ids;
@@ -239,17 +239,17 @@ def build(destination):
     replace_once('    const { groupBy, sortBy } = workspaceOptions();\n    const rowAgents =', avatar_loop + '\n    const { groupBy, sortBy } = workspaceOptions();\n    const rowAgents =')
     replace_once('  rowElements({ r, t, ps, mine, groupBy }) {', '''  rowElements({ r, t, ps, mine, groupBy }) {
     const descriptor = r.w.descriptor;
-    if (descriptor?.kind === "status") return [this.statusHead(descriptor.label, descriptor.count, t)];
-    if (descriptor?.kind === "host") return [this.machineHead(descriptor, t)];''')
+    if (descriptor?.kind === "status") return [this.workspaceStatusGroupHeader(descriptor.label, descriptor.count, t)];
+    if (descriptor?.kind === "host") return [this.workspaceHostGroupHeader(descriptor, t)];''')
     replace_once('    const key = r.w.id, ids = [];', '''    const key = r.w.id, ids = [];
     const descriptor = r.w.descriptor;
     if (descriptor?.kind === "status") return ids;
     if (descriptor?.kind === "host") {
       const m = descriptor.machine, repair = this.reconnecting[m];
       const machine = this.machines.find(k => k.name === m) ?? repair?.machine;
-      ids.push(`machine-${m ?? "local"}`);
-      if (this.rebuilt(machine) || repair) ids.push(`machine-connect-${m}`);
-      if (!m || machine?.state === "connected") ids.push(`machine-add-${m ?? "local"}`);
+      ids.push(`sidebar-projects--machine-${m ?? "local"}`);
+      if (this.rebuilt(machine) || repair) ids.push(`sidebar-projects--machine-connect-${m}`);
+      if (!m || machine?.state === "connected") ids.push(`sidebar-projects--machine-add-${m ?? "local"}`);
       return ids;
     }''')
     replace_once('      const next = this.virtualRows[index + direction];', '      let nextIndex = index + direction;\n      while (this.virtualRows[nextIndex] && !this.virtualIds(this.virtualRows[nextIndex]).length) nextIndex += direction;\n      const next = this.virtualRows[nextIndex];')

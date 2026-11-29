@@ -30,9 +30,9 @@ describe("packed source byte contract", () => {
       mkdirSync(join(root, "typed"));
       writeFileSync(
         join(root, "typed/main.js"),
-        '// src/mods/orca-demo/main.ts\nconst value = "π"; // emitted note',
+        '// src/components/orca-demo/main.ts\nconst value = "π"; // emitted note',
       );
-      expect(compiledSourceBytes("src/mods/orca-demo/main.ts", root)).toEqual(
+      expect(compiledSourceBytes("src/components/orca-demo/main.ts", root)).toEqual(
         Buffer.from('const value = "π";                \n'),
       );
     } finally {
@@ -60,13 +60,16 @@ describe("packed source byte contract", () => {
       mkdirSync(join(root, "typed"));
       writeFileSync(
         join(root, "typed/orca-demo.js"),
-        "// src/mods/orca-demo/main.ts\nexport const value = 1;",
+        "// src/components/orca-demo/main.ts\nexport const value = 1;",
       );
       process.env.HERDR_PACKED_ARTIFACT_DIR = root;
       const legacy = Buffer.from("legacy");
       const loaded = {
         table: new Map([
-          ["mods/orca-demo/main.js", { source: "src/mods/orca-demo/main.ts", packId: "orca-demo" }],
+          [
+            "mods/orca-demo/main.js",
+            { source: "src/components/orca-demo/main.ts", packId: "orca-demo" },
+          ],
           ["mods/orca-legacy/main.js", { source: "mods/orca-legacy/main.js" }],
         ]),
       };

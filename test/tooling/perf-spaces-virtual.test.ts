@@ -643,8 +643,12 @@ it("host projection keeps per-host descriptors unique and respects folding and r
     { name: "remote-a", state: "connected" },
     { name: "remote-b", state: "connected" },
   ];
-  owner.machineHead = (descriptor: unknown) => ({ kind: "machine-head", descriptor });
-  owner.statusHead = (label: unknown, count: unknown) => ({ kind: "status-head", label, count });
+  owner.workspaceHostGroupHeader = (descriptor: unknown) => ({ kind: "machine-head", descriptor });
+  owner.workspaceStatusGroupHeader = (label: unknown, count: unknown) => ({
+    kind: "status-head",
+    label,
+    count,
+  });
   (owner.projectVirtualRows as (cx: unknown) => void)({});
   const hosts = (
     owner.virtualRows as Array<{
@@ -709,9 +713,9 @@ it("host projection keeps per-host descriptors unique and respects folding and r
     (data) => data.r.w.descriptor?.kind === "host" && data.r.w.descriptor.machine === "remote-a",
   );
   assert.deepEqual(Array.from((owner.virtualIds as (row: unknown) => string[])(remoteHost)), [
-    "machine-remote-a",
-    "machine-connect-remote-a",
-    "machine-add-remote-a",
+    "sidebar-projects--machine-remote-a",
+    "sidebar-projects--machine-connect-remote-a",
+    "sidebar-projects--machine-add-remote-a",
   ]);
 });
 
@@ -754,14 +758,14 @@ it("workspace virtual keys stay distinct from host heading ids and retained entr
 
 it("keyboard movement skips status descriptors and host focus controls invalidate signatures", () => {
   const rows = [worktree("fixture-a", null, "blocked"), worktree("fixture-b", null, "working")];
-  let focused = "space-fixture-a";
+  let focused = "sidebar-projects--space-fixture-a";
   const requests: unknown[][] = [];
   const { owner } = projectedOwner(rows, "workspace-status", { onStop: () => focused });
   owner.virtualRequest = (key: string, direction: number) => requests.push([key, direction]);
   (owner.projectVirtualRows as (cx: unknown) => void)({});
   (owner.virtualMove as (direction: number, cx: unknown) => void)(1, {});
   assert.deepEqual(requests.pop(), [JSON.stringify(["workspace", "fixture-b"]), 1]);
-  focused = "space-fixture-b";
+  focused = "sidebar-projects--space-fixture-b";
   (owner.virtualMove as (direction: number, cx: unknown) => void)(-1, {});
   assert.deepEqual(requests.pop(), [JSON.stringify(["workspace", "fixture-a"]), -1]);
 
@@ -784,10 +788,14 @@ it("keyboard movement skips status descriptors and host focus controls invalidat
       flag,
     );
   const base = signature(host, null, false);
-  for (const id of ["machine-remote", "machine-connect-remote", "machine-add-remote"]) {
+  for (const id of [
+    "sidebar-projects--machine-remote",
+    "sidebar-projects--machine-connect-remote",
+    "sidebar-projects--machine-add-remote",
+  ]) {
     assert.notEqual(signature(host, id, false), base, `focus on ${id} changes signature`);
   }
-  assert.equal(signature(host, "space-unrelated", false), base);
+  assert.equal(signature(host, "sidebar-projects--space-unrelated", false), base);
 
   hostOwner.hot = "machine-add-remote";
   const hotSignature = signature(host, null, false);
@@ -802,5 +810,8 @@ it("keyboard movement skips status descriptors and host focus controls invalidat
     mine: [],
     groupBy: "repo",
   };
-  assert.equal(signature(workspace, "machine-remote", false), signature(workspace, null, false));
+  assert.equal(
+    signature(workspace, "sidebar-projects--machine-remote", false),
+    signature(workspace, null, false),
+  );
 });
