@@ -1,16 +1,15 @@
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import type { Context } from "gpui-kit";
 import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
 } from "../../support/agent-config-runtime.js";
+import { fakeCx } from "../../support/fake-async-context.js";
 import {
   avatarFile,
   avatarUrlFor,
   ensureAvatar,
   parseRemote,
-  repoMark,
   tint,
 } from "../../../src/services/projects/project.js";
 
@@ -29,26 +28,6 @@ vi.mock("herdr", () => ({
     return { code: host.codes[command] ?? 0, stdout: "", stderr: "" };
   },
 }));
-
-type Job = (cx: { notify(): void }) => Promise<void>;
-
-function fakeCx() {
-  const jobs: Job[] = [];
-  let notified = 0;
-  const cx = {
-    spawn(body: Job) {
-      jobs.push(body);
-    },
-  };
-  return {
-    cx: cx as unknown as Context,
-    jobs,
-    run: async () => {
-      for (const job of jobs.splice(0)) await job({ notify: () => notified++ });
-    },
-    notified: () => notified,
-  };
-}
 
 const commandsRun = () => host.calls.map(([command]) => command);
 
@@ -179,27 +158,4 @@ test("an exec that throws ends the job quietly", async () => {
   await run();
   assert.equal(avatarFile(url), null);
   assert.equal(notified(), 0);
-});
-
-function markOf(size: number, url: string | null): Rec {
-  return (repoMark(size, url) as unknown as { __node: Rec }).__node;
-}
-
-test("repoMark draws the repo's avatar when it exists, else a grey folder", async () => {
-  const missing = markOf(16, "https://avatars.test/unseen.png");
-  const folder = missing.c.find(([call]) => call === "child")?.[1][0] as Rec;
-  assert.equal(folder.n, "svg");
-  assert.deepEqual(folder.a, ["mods/orca-assets/folder--orca-sidebar-projects.svg"]);
-  assert.deepEqual(folder.c.find(([call]) => call === "text_color")?.[1], ["#737373"]);
-  assert.deepEqual(folder.c.find(([call]) => call === "size")?.[1], [14]);
-
-  const url = "https://avatars.test/ready.png";
-  const { cx, run } = fakeCx();
-  ensureAvatar(url, cx);
-  await run();
-  const shown = markOf(16, url);
-  const image = shown.c.find(([call]) => call === "child")?.[1][0] as Rec;
-  assert.equal(image.n, "image");
-  assert.deepEqual(image.a, [avatarFile(url)]);
-  assert.deepEqual(image.c.find(([call]) => call === "size")?.[1], [16]);
 });

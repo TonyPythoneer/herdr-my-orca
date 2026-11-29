@@ -1,6 +1,6 @@
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { edgeZone } from "../../../src/components/header/drop-zone.js";
+import { edgeZone } from "../../../src/composables/tab-drag/drop-zone.js";
 
 const panel = { left: 100, top: 0, width: 1000, height: 600 };
 

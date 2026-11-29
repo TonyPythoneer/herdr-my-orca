@@ -267,7 +267,7 @@
     },
     {
       "id": "orca-header-drop-zone",
-      "source": "src/components/header/drop-zone.ts",
+      "source": "src/composables/tab-drag/drop-zone.ts",
       "output": "mods/orca-header/drop-zone.js"
     },
     {

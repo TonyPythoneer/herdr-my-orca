@@ -1,6 +1,5 @@
-import { SPECS } from "./agent-launch-specs.js";
 import { AGENT_CLI__TIMEOUT_MS } from "./agent-launch-policy.js";
-import "./agent-flyout.js";
+import { SPECS } from "./agent-launch-specs.js";
 import { exec, home } from "herdr";
 
                                            

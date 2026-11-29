@@ -1,5 +1,5 @@
 import { layout, settings } from "herdr";
-import type { LayoutNode, WindowState } from "./types.js";
+import type { LayoutNode, WindowState } from "../../components/header/types.js";
 
 export function layoutTree(): LayoutNode | undefined {
   return layout() as LayoutNode | undefined;

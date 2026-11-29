@@ -1,5 +1,4 @@
-import { svg, image, type Context } from "gpui-kit";
-import { h_flex } from "gpui-base";
+import type { Context } from "gpui-kit";
 import { appHome, exec } from "herdr";
 
 const PALETTE: [string, string][] = [
@@ -29,8 +28,6 @@ export function tint(name: string, dark: boolean): string {
   for (const g of seed) i = (i * 31 + (g.codePointAt(0) ?? 0)) % PALETTE.length;
   return PALETTE[i][dark ? 0 : 1];
 }
-
-const REPO_BADGE_COLOR = "#737373";
 
 export type RemoteRepo = { host: string; owner: string; repo: string };
 
@@ -101,22 +98,4 @@ export function ensureAvatar(url: string | null | undefined, cx: Context): void 
 
 export function avatarFile(url: string | null | undefined): string | null {
   return url && avatarWritten.has(url) ? avatarPath(url) : null;
-}
-
-export function repoMark(size: number, avatarUrl: string | null | undefined) {
-  const file = avatarFile(avatarUrl);
-  return h_flex()
-    .size(size)
-    .flex_none()
-    .items_center()
-    .justify_center()
-    .rounded(4)
-    .overflow_hidden()
-    .child(
-      file
-        ? image(file).size(size)
-        : svg("mods/orca-assets/folder--orca-sidebar-projects.svg")
-            .size(14)
-            .text_color(REPO_BADGE_COLOR),
-    );
 }

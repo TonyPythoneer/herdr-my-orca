@@ -12,7 +12,7 @@ import { div, svg, type ClickEvent, type Context, type NativeElement } from "gpu
 import { h_flex } from "gpui-base";
 import { openOverlay, panes, run, type TabInfo } from "herdr";
 import { IconButton } from "../../primitives/icon-button.js";
-import { find, layoutTree, toggleLeft, zoomOf } from "./header-layout.js";
+import { find, layoutTree, toggleLeft, zoomOf } from "../../composables/tab-strip/header-layout.js";
 import {
   handleMouseDown,
   renderTabItem,

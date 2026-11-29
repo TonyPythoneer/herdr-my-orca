@@ -13,7 +13,7 @@ import {
   scaledWidth,
   toggleLeft,
   visibleSize,
-} from "../../../src/components/header/header-layout.js";
+} from "../../../src/composables/tab-strip/header-layout.js";
 import { newTabArgs } from "../../../src/services/tabs/new-tab.js";
 import {
   matchUnofficialApp,

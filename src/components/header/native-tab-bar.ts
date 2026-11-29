@@ -34,7 +34,7 @@ import {
   type TabInfo,
 } from "herdr";
 import { selectTabPanes } from "../../services/tabs/tab-panes.js";
-import { edgeZone, type Box, type Zone } from "./drop-zone.js";
+import { edgeZone, type Box, type Zone } from "../../composables/tab-drag/drop-zone.js";
 import { sidebarEase } from "../../composables/sidebar-visibility/sidebar-motion.js";
 import { Drawer, type DrawerEnv } from "../../composables/sidebar-visibility/drawer.js";
 import {
@@ -47,7 +47,14 @@ import {
 } from "../../composables/agent-settings/agent-settings-route.js";
 import { stripLeadingAgentTitleDecoration } from "../../services/tabs/tab-title.js";
 import { addEndControls, addSidebarToggle, addTabTrack } from "./header-controls.js";
-import { find, layoutTree, scaledWidth, toggleLeft, visibleSize, zoomOf } from "./header-layout.js";
+import {
+  find,
+  layoutTree,
+  scaledWidth,
+  toggleLeft,
+  visibleSize,
+  zoomOf,
+} from "../../composables/tab-strip/header-layout.js";
 import { renderCloseDialog, type DialogView } from "./close-dialog.js";
 import { newTabArgs } from "../../services/tabs/new-tab.js";
 import {

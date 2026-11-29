@@ -12,7 +12,7 @@ import {
   within,
   type FocusHost,
   type Hosted,
-} from "../../../src/composables/left-sidebar/focus.js";
+} from "../../../src/components/left-sidebar/focus.js";
 
 const MODE = "t3-focus";
 const POOL = 64;

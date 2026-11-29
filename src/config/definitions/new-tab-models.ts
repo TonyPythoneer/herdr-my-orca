@@ -1,6 +1,6 @@
 import { exec, home } from "herdr";
 import { AGENT_CLI__TIMEOUT_MS } from "../system-settings/agent-launch-policy.js";
-import { SPECS } from "../../services/agent-launch/agent-flyout.js";
+import { SPECS } from "./agent-launch-specs.js";
 
 type ModelRow = { id: string; label: string };
 type ModelSpec = {
