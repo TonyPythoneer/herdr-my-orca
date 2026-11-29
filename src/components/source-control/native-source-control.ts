@@ -1,4 +1,11 @@
 import {
+  SOURCE_CONTROL__CREATE_PR_CANCEL_BUTTON_ID,
+  SOURCE_CONTROL__CREATE_PR_CONFIRM_BUTTON_ID,
+  SOURCE_CONTROL__DISCARD_ALL_CONFIRM_BUTTON_ID,
+  SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID,
+  SOURCE_CONTROL__DISCARD_CONFIRM_BUTTON_ID,
+  SOURCE_CONTROL__FORCE_PUSH_CANCEL_BUTTON_ID,
+  SOURCE_CONTROL__FORCE_PUSH_CONFIRM_BUTTON_ID,
   SOURCE_CONTROL__CHANGES_SECTION_ID,
   SOURCE_CONTROL__CHANGE_LIST_ID,
   SOURCE_CONTROL__COMMIT_ACTIONS_TRIGGER_ID,
@@ -170,7 +177,7 @@ const dialogShell = (t: Palette, width: number, title: string) =>
     .child(div().text_size(13).font_weight(500).text_color(themeColor(t.foreground)).child(title));
 
 const discardCancelButton = (t: Palette) =>
-  DialogButton("discard-cancel", "Cancel", {
+  DialogButton(SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID, "Cancel", {
     t: { foreground: themeColor(t.foreground) },
     h: 24,
     size: 11,
@@ -285,7 +292,7 @@ function createPrButtons(
     .justify_end()
     .gap(8)
     .child(
-      DialogButton("create-pr-cancel", "Cancel", {
+      DialogButton(SOURCE_CONTROL__CREATE_PR_CANCEL_BUTTON_ID, "Cancel", {
         t: { foreground: themeColor(t.foreground) },
         h: null,
         px: 12,
@@ -296,7 +303,7 @@ function createPrButtons(
       }),
     )
     .child(
-      DialogButton("create-pr-confirm", "Create PR", {
+      DialogButton(SOURCE_CONTROL__CREATE_PR_CONFIRM_BUTTON_ID, "Create PR", {
         t: { foreground: themeColor(t.foreground) },
         h: null,
         px: 12,
@@ -795,7 +802,7 @@ export default class Changes extends View {
             .justify_end()
             .gap(8)
             .child(
-              DialogButton("force-push-cancel", "Cancel", {
+              DialogButton(SOURCE_CONTROL__FORCE_PUSH_CANCEL_BUTTON_ID, "Cancel", {
                 t: { foreground: themeColor(t.foreground) },
                 h: 24,
                 border: themeColor(t.border),
@@ -804,7 +811,7 @@ export default class Changes extends View {
               }),
             )
             .child(
-              DialogButton("force-push-confirm", "Force Push", {
+              DialogButton(SOURCE_CONTROL__FORCE_PUSH_CONFIRM_BUTTON_ID, "Force Push", {
                 t: { foreground: themeColor(t.foreground) },
                 h: 24,
                 bg: themeColor(t.blocked),
@@ -1269,7 +1276,7 @@ export default class Changes extends View {
               .gap(8)
               .child(discardCancelButton(t))
               .child(
-                DialogButton("discard-confirm", copy.label, {
+                DialogButton(SOURCE_CONTROL__DISCARD_CONFIRM_BUTTON_ID, copy.label, {
                   t: { foreground: themeColor(t.foreground) },
                   h: 24,
                   size: 11,
@@ -1316,7 +1323,7 @@ export default class Changes extends View {
               .gap(8)
               .child(discardCancelButton(t))
               .child(
-                DialogButton("discard-all-confirm", "Discard all", {
+                DialogButton(SOURCE_CONTROL__DISCARD_ALL_CONFIRM_BUTTON_ID, "Discard all", {
                   t: { foreground: themeColor(t.foreground) },
                   h: 24,
                   size: 11,
