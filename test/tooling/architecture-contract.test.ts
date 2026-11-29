@@ -263,3 +263,51 @@ it("rejects a relative import in src that resolves to no file and accepts one th
     [],
   );
 });
+
+it("rejects composables that reach components through a multi-hop chain and accepts type-only chains", () => {
+  const rule = "composables-import-components";
+  assert.ok(
+    ruleErrors(
+      [
+        ["src/composables/x/c.ts", 'import { a } from "../../services/a.js";'],
+        ["src/services/a.ts", 'export { b } from "./b.js";'],
+        ["src/services/b.ts", 'export * from "../components/w/w.js";'],
+        ["src/components/w/w.ts", "export const b = 1;"],
+      ],
+      rule,
+    ).some((error) => error.startsWith(`${rule}: src/composables/x/c.ts: indirectly imports`)),
+  );
+  assert.deepEqual(
+    errorsFor([
+      ["src/composables/x/c.ts", 'export type * from "../../components/w/w.js";'],
+      ["src/components/w/w.ts", "export type B = 1;"],
+    ]),
+    [],
+  );
+});
+
+it("rejects a dynamic import that reaches a UI library through another module", () => {
+  assert.equal(
+    ruleErrors(
+      [
+        ["src/services/s.ts", 'export const load = () => import("../primitives/p.js");'],
+        ["src/primitives/p.ts", 'export { div } from "gpui-kit";'],
+      ],
+      "non-ui-layer-renders",
+    ).length,
+    1,
+  );
+});
+
+it("rejects generic directories at any depth and the src/mods directory itself", () => {
+  assert.deepEqual(errorsFor([["src/components/panel/utils/x.ts", "export {};"]]), [
+    "generic-architecture-directory: src/components/panel/utils/x.ts",
+  ]);
+  assert.deepEqual(errorsFor([["src/shared/x.ts", "export {};"]]), [
+    "generic-architecture-directory: src/shared/x.ts",
+  ]);
+  assert.deepEqual(errorsFor([["src/mods", "export {};"]]), [
+    "mods-directory-reintroduced: src/mods",
+  ]);
+  assert.deepEqual(errorsFor([["src/components/utilsx/x.ts", "export {};"]]), []);
+});

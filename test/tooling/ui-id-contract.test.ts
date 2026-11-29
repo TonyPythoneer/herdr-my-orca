@@ -84,6 +84,24 @@ it("rejects item as the unqualified semantic name and accepts qualified menu row
   assert.deepEqual(report.legacyValues, []);
 });
 
+it("rejects one-word generic semantic names as static ids and prefixes", () => {
+  const report = checkContract(
+    new Map([
+      [
+        `${definitions}menu-ids.ts`,
+        [
+          'export const MENU__ENTRY_ID_PREFIX = "menu--entry-";',
+          'export const MENU__VALUE_ID = "menu--value";',
+          'export const MENU__NODE_ID_PREFIX = "menu--node-";',
+          'export const MENU__ENTRY_ACTION_ID_PREFIX = "menu--entry-action-";',
+        ].join("\n"),
+      ],
+    ]),
+  );
+  assert.equal(report.errors.length, 3);
+  assert.ok(report.errors.every((error) => error.includes("generic semantic name")));
+});
+
 it("a template that starts with a constant prefix is not a hardcoded id", () => {
   const report = checkContract(
     new Map([
