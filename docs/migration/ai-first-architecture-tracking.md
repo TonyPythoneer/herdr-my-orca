@@ -338,6 +338,8 @@ Evidence:
 - Static settings for floating workspace, split menu, welcome page and confirm dialog (brief Task 15 slice): per-component layout files under config/ui-settings, timer intervals in config/system-settings, values unchanged. Commit 90b7324.
 - Agent settings geometry (brief Task 9 slice): config/ui-settings/agent-settings/agent-settings-page-layout.ts (14 values) consumed by views, permission-menu and provider-view; the persistence, install and provider operations were already in services/agent-settings. Switch 27x17 stays pinned by test/config/ui-settings/agent-settings/agent-rail.test.ts. Commit 90b7324.
 - Context menu rules (brief Task 8 slice): worktreeFacts, worktreeRows, moveTabRows and the section break rules in services/tabs/context-menu.ts with 11 unit tests; rendering and host reads stay in the component. Commit 3a8aa3d.
+- Model list section (brief Task 4 UI slice): modelList, hiddenRows and modelSelectionItem in components/agent-launch/model-list.ts, mapped to the flyout and settings mods; agent-config-view.ts is now 1990 lines. Commit 1058344.
+- Primitive and asset audit (brief Tasks 21 and 22): findings and proposals in docs/migration/audit-primitives-assets.md; no safe automatic fix was found.
 
 - Agent manager file (approved decision, 2026-11-29): one parser (parseManagerSettings) and one reader (readManagerSettings) in services/agent-launch/manager-config.ts. The duplicate parser in agent-configuration.ts is removed. The launch view and the new tab menu use the service. The single-output build row is superseded and the file is mapped through the shared manifest to the flyout, settings and tab dropdown mods. Service tests: test/services/agent-launch/manager-config.test.ts. Commit e3f5683.
 

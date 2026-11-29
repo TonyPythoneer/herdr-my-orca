@@ -89,6 +89,7 @@ Work branch: `ai-first-migration-work` (worktree `scratchpad/work`), HEAD `a1a4f
 - `757849e` refactor: move workspace settings and right sidebar agents settings and session history out of the components
 - `90b7324` refactor: move floating workspace, split menu, welcome page, confirm and agent settings geometry to config
 - `3a8aa3d` refactor: move context menu row rules to a service and rename flyoutX and railUnofficialOrder
+- `1058344` refactor: extract the model list section from the agent launch view
 
 ## Owner decisions needed
 
