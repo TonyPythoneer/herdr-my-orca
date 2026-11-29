@@ -19,3 +19,7 @@ Not verified: whether herdr shared values persist across restarts. The migration
 - `files`, `changes`: the host sets `workspace.panels` (read by `orca-header` and `mods/orca-header/main.js`, never written in this repo). Its values are an external contract, so these names are not renamed.
 - `checks`, `ports`, `workspaces`: same tab names as the right-sidebar panels; kept until the host contract for panel names is confirmed.
 - `nav`, `body`, `under`, `work-body`, `root`: structural container ids, no approved name.
+
+## Mod ids kept for now
+
+Decision recorded 2026-11-30 (the owner delegated technical decisions to the lead). The six legacy mod ids in the tracking checklist (`orca-agent-flyout`, `orca-tab-dropdown`, `orca-status-footer`, `orca-status-bar`, `orca-float-workspace`, `orca-landing`) are not renamed in this branch. They appear in `layouts/orca.json`, in the live `layouts/.state`, in `~/.config/herdr-app/mods/` directory names, in keymaps and in shared runtime keys (`orca-agent-flyout`, `orca-tab-dropdown.bounds`). A rename needs a live state migration that cannot be verified without the native app (NOT RUN), and the delivered mods without a build row are still hand-written (#37). The rename waits for #37 and a verified native environment. `src/config/definitions/mod-ids.ts` is created together with that rename, not before, so it never holds two competing spellings.
