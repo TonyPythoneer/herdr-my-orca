@@ -51,6 +51,10 @@
       "outputs": ["mods/orca-agent-settings/agent-settings-page-layout.js"]
     },
     {
+      "source": "src/config/ui-settings/agent-settings/agent-settings-parts-layout.ts",
+      "outputs": ["mods/orca-agent-settings/agent-settings-parts-layout.js"]
+    },
+    {
       "source": "src/services/source-control/checkout-kind.ts",
       "outputs": ["mods/orca-context-menu/checkout-kind.js"]
     },

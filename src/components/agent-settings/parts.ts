@@ -1,6 +1,31 @@
 import { div, svg, image, type Color, type NativeElement } from "gpui-kit";
 import { h_flex, v_flex, type ColorTokens } from "gpui-base";
 import { settings } from "herdr";
+import {
+  AGENT_SETTINGS__BACK_BUTTON_SIZE_PX,
+  AGENT_SETTINGS__BACK_ICON_SIZE_PX,
+  AGENT_SETTINGS__BADGE_BORDER_RADIUS_PX,
+  AGENT_SETTINGS__BADGE_HEIGHT_PX,
+  AGENT_SETTINGS__BADGE_HORIZONTAL_PADDING_PX,
+  AGENT_SETTINGS__BADGE_TEXT_SIZE_PX,
+  AGENT_SETTINGS__BANNER_BODY_GAP_PX,
+  AGENT_SETTINGS__BANNER_BORDER_RADIUS_PX,
+  AGENT_SETTINGS__BANNER_GAP_PX,
+  AGENT_SETTINGS__BANNER_PADDING_PX,
+  AGENT_SETTINGS__BANNER_TEXT_SIZE_PX,
+  AGENT_SETTINGS__EMPTY_STATE_BORDER_RADIUS_PX,
+  AGENT_SETTINGS__EMPTY_STATE_PADDING_PX,
+  AGENT_SETTINGS__EMPTY_STATE_TEXT_SIZE_PX,
+  AGENT_SETTINGS__GROUP_BOTTOM_PADDING_PX,
+  AGENT_SETTINGS__GROUP_GAP_PX,
+  AGENT_SETTINGS__GROUP_NOTE_TEXT_SIZE_PX,
+  AGENT_SETTINGS__GROUP_TITLE_TEXT_SIZE_PX,
+  AGENT_SETTINGS__GROUP_TOP_PADDING_PX,
+  AGENT_SETTINGS__ICON_BORDER_RADIUS_PX,
+  AGENT_SETTINGS__SECTION_GAP_PX,
+  AGENT_SETTINGS__SECTION_NOTE_TEXT_SIZE_PX,
+  AGENT_SETTINGS__SECTION_TITLE_TEXT_SIZE_PX,
+} from "../../config/ui-settings/agent-settings/agent-settings-parts-layout.js";
 import { themeColor } from "../../primitives/theme-color.js";
 import { LIST_HEADER_HEIGHT } from "../../services/agent-settings/state.js";
 import {
@@ -31,15 +56,15 @@ export function badge(
   const color = options.color ?? themeColor(t.muted);
   const bg = options.bg ?? null;
   return div()
-    .h(18)
-    .px(6)
+    .h(AGENT_SETTINGS__BADGE_HEIGHT_PX)
+    .px(AGENT_SETTINGS__BADGE_HORIZONTAL_PADDING_PX)
     .flex_none()
     .flex()
     .items_center()
-    .rounded(4)
+    .rounded(AGENT_SETTINGS__BADGE_BORDER_RADIUS_PX)
     .bg(bg === null ? themeColor(t.muted) : themeColor(bg as Color))
     .when(options.border === true, (el) => el.border_1().border_color(themeColor(t.border)))
-    .text_size(10)
+    .text_size(AGENT_SETTINGS__BADGE_TEXT_SIZE_PX)
     .font_medium()
     .text_color(color)
     .child(text);
@@ -53,12 +78,16 @@ export function icon(
   if (row.icon) {
     const iconPath: string = row.icon;
     if (row.tint) return svg(iconPath).size(size).flex_none().text_color(themeColor(t.muted));
-    return image(iconPath).w(size).h(size).flex_none().rounded(3);
+    return image(iconPath)
+      .w(size)
+      .h(size)
+      .flex_none()
+      .rounded(AGENT_SETTINGS__ICON_BORDER_RADIUS_PX);
   }
   return div()
     .size(size)
     .flex_none()
-    .rounded(3)
+    .rounded(AGENT_SETTINGS__ICON_BORDER_RADIUS_PX)
     .bg(themeColor(t.raised))
     .flex()
     .items_center()
@@ -86,12 +115,12 @@ export function section(
     .w_full()
     .items_center()
     .h(LIST_HEADER_HEIGHT)
-    .gap(8)
+    .gap(AGENT_SETTINGS__SECTION_GAP_PX)
     .pt(0)
     .pb(0)
     .child(
       div()
-        .text_size(13)
+        .text_size(AGENT_SETTINGS__SECTION_TITLE_TEXT_SIZE_PX)
         .font_semibold()
         .text_color(muted ? themeColor(t.muted) : themeColor(t.foreground))
         .child(title),
@@ -105,7 +134,7 @@ export function section(
     .when(note !== undefined, (el) =>
       el.child(
         div()
-          .text_size(11)
+          .text_size(AGENT_SETTINGS__SECTION_NOTE_TEXT_SIZE_PX)
           .text_color(themeColor(t.dim))
           .child(note as string),
       ),
@@ -122,9 +151,9 @@ export function banner(
   const bgColor = options.bg === null ? themeColor(t.muted) : themeColor(options.bg as Color);
   return h_flex()
     .w_full()
-    .gap(8)
-    .p(10)
-    .rounded(8)
+    .gap(AGENT_SETTINGS__BANNER_GAP_PX)
+    .p(AGENT_SETTINGS__BANNER_PADDING_PX)
+    .rounded(AGENT_SETTINGS__BANNER_BORDER_RADIUS_PX)
     .border_1()
     .border_color(borderColor)
     .bg(bgColor)
@@ -132,7 +161,7 @@ export function banner(
     .child(
       div()
         .flex_none()
-        .text_size(12)
+        .text_size(AGENT_SETTINGS__BANNER_TEXT_SIZE_PX)
         .text_color(options.color ?? themeColor(t.blocked))
         .child("!"),
     )
@@ -140,10 +169,10 @@ export function banner(
       v_flex()
         .flex_1()
         .min_w(0)
-        .gap(4)
+        .gap(AGENT_SETTINGS__BANNER_BODY_GAP_PX)
         .child(
           div()
-            .text_size(12)
+            .text_size(AGENT_SETTINGS__BANNER_TEXT_SIZE_PX)
             .text_color(options.color ?? themeColor(t.blocked))
             .child(text),
         )
@@ -154,12 +183,12 @@ export function banner(
 export function empty(text: string, t: PartsTheme): NativeElement {
   return div()
     .w_full()
-    .p(16)
-    .rounded(8)
+    .p(AGENT_SETTINGS__EMPTY_STATE_PADDING_PX)
+    .rounded(AGENT_SETTINGS__EMPTY_STATE_BORDER_RADIUS_PX)
     .border_1()
     .border_color(themeColor(t.border))
     .border_dashed()
-    .text_size(12)
+    .text_size(AGENT_SETTINGS__EMPTY_STATE_TEXT_SIZE_PX)
     .text_color(themeColor(t.muted))
     .child(text);
 }
@@ -167,20 +196,36 @@ export function empty(text: string, t: PartsTheme): NativeElement {
 export function group(title: string, note: string, t: PartsTheme): NativeElement {
   return v_flex()
     .w_full()
-    .pt(14)
-    .pb(2)
-    .gap(2)
-    .child(div().text_size(15).font_semibold().text_color(themeColor(t.foreground)).child(title))
-    .child(div().text_size(11).text_color(themeColor(t.dim)).child(note));
+    .pt(AGENT_SETTINGS__GROUP_TOP_PADDING_PX)
+    .pb(AGENT_SETTINGS__GROUP_BOTTOM_PADDING_PX)
+    .gap(AGENT_SETTINGS__GROUP_GAP_PX)
+    .child(
+      div()
+        .text_size(AGENT_SETTINGS__GROUP_TITLE_TEXT_SIZE_PX)
+        .font_semibold()
+        .text_color(themeColor(t.foreground))
+        .child(title),
+    )
+    .child(
+      div()
+        .text_size(AGENT_SETTINGS__GROUP_NOTE_TEXT_SIZE_PX)
+        .text_color(themeColor(t.dim))
+        .child(note),
+    );
 }
 
 export function backButton(t: PartsTheme, onActivate: unknown): NativeElement {
   return IconButton(
     "am-back",
     "Back to terminals",
-    svg("mods/orca-assets/chevron-left--orca-agent-settings.svg").size(16),
-    { t, size: 28, tooltip: "Back to terminals", onActivate } as unknown as Parameters<
-      typeof IconButton
-    >[3],
+    svg("mods/orca-assets/chevron-left--orca-agent-settings.svg").size(
+      AGENT_SETTINGS__BACK_ICON_SIZE_PX,
+    ),
+    {
+      t,
+      size: AGENT_SETTINGS__BACK_BUTTON_SIZE_PX,
+      tooltip: "Back to terminals",
+      onActivate,
+    } as unknown as Parameters<typeof IconButton>[3],
   );
 }
