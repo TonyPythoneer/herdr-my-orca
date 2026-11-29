@@ -94,7 +94,7 @@ function dialogDescription(t: ConfirmTheme, detail: string): Element {
   return div().flex_1().min_h(0).overflow_y_scrollbar().text_color(t.muted).child(detail);
 }
 
-function confirmButton(
+export function confirmButton(
   id: string,
   label: string,
   style: ButtonStyle,

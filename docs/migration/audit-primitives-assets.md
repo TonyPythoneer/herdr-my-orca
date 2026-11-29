@@ -98,4 +98,37 @@ No brand logo, agent logo, or provider logo was removed, re-encoded, or remapped
 - Duplicated selection-list or scroll-viewport consumers found: 0; inspected consumers reuse `src/primitives/select.ts`.
 - Inline hand-drawn SVG definitions found: 0.
 - Duplicate delivered SVG file contents found: 0 of 179.
-- Safe fixes applied: 0. Every candidate above has a behavior difference, a missing native capability, or lacks tests that establish behavior-identical replacement; the concrete reasons are recorded per candidate above.
+- Safe fixes applied: 2. `copyLaunchCommandButton` → `DialogButton` and `saveOptionEditorButton` → `IconButton` are behavior-identical under their new dedicated tests. `actionButton`, `confirmButton`, `resetDefaultsButton`, and `AgentAvailabilitySwitch` are retained with documented deltas below.
+
+## Task 21/22 follow-up
+
+Dedicated tests were added under `test/` mirroring each source owner, snapshotting layout, size, text size, alignment, role, label, handlers, and hover/disabled for the current implementation. Each helper was then replaced with the existing primitive where behavior-identical.
+
+| Helper | Primitive | Disposition | Test |
+|---|---|---|---|
+| `copyLaunchCommandButton` | `DialogButton` | done — byte-identical, no primitive extension required | `test/components/agent-launch/copy-launch-command-button.test.ts` |
+| `saveOptionEditorButton` | `IconButton` | done — byte-identical; `IconButton` gained a backward-compatible `hover` option (default `true`) so the save button, which has no hover styling, can opt out | `test/components/agent-launch/save-option-editor-button.test.ts` |
+| `actionButton` | `DialogButton` | retained — real delta below | `test/components/welcome-page/action-button.test.ts` |
+| `confirmButton` | `DialogButton` | retained — real delta below | `test/components/dialogs/confirm-button.test.ts` |
+| `resetDefaultsButton` | `DialogButton` | retained — real delta below | `test/components/agent-launch/reset-defaults-button.test.ts` |
+
+### `copyLaunchCommandButton` → `DialogButton` (done)
+Replaced the hand-rolled `div()` with `DialogButton(id, "Copy", { name: "Copy command", t: { foreground: t.foreground }, h: 24, px: 8, rounded: 6, hoverBg: t.hover, onActivate })`. `DialogButton` already supports height, padding, radius, hover background, accessible name, and click handler, so the dedicated test stays byte-identical. `orca-ui/shared/manifest.json` now also delivers `dialog-button.js` to the `orca-agent-flyout` and `orca-agent-settings` mods so the shared primitive reaches its consumers.
+
+### `saveOptionEditorButton` → `IconButton` (done)
+Replaced the hand-rolled `h_flex()` with `IconButton(id, "Save", svg(...).size(14), { t, size: 22, radius: 5, color: t.accent_foreground, bg: t.accent, tooltip: "Save", hover: false, onActivate })`. `IconButton` already supports size, radius, fill, text color, tooltip, label, and click handler. A backward-compatible `hover` option (default `true`) was added to `src/primitives/icon-button.ts` so this button, which intentionally has no hover styling, can opt out; existing primitive consumers are unchanged. The test stays byte-identical. `orca-ui/shared/manifest.json` now also delivers `icon-button.js` to the `orca-agent-flyout` mod.
+
+### `actionButton` → `DialogButton` (retained; real behavior delta)
+- Property: **content layout / gap**. Before: `gap(6)` is applied on the root `h_flex()` and the icon+label are direct children. After: `DialogButton` always wraps icon+label in an inner `div().flex().items_center().gap(6).justify_center()` and adds `justify_center` on the root, changing the alignment and introducing a wrapper element. This is structural and cannot be supplied by an optional prop without restructuring the primitive.
+
+### `confirmButton` → `DialogButton` (retained; real behavior delta)
+- Property: **`role` / `accessibility_label` / `text_size`**. Before: the confirm helper sets none of these. After: `DialogButton` always adds `role("button")`, `accessibility_label(name)`, default `text_size` 12, `flex_none`, and `justify_center`. Suppressing them would regress the dialog's accessibility contract, so the helper is retained.
+
+### `resetDefaultsButton` → `DialogButton` (retained; real behavior delta)
+- Property: **gap placement, child order, label element**. Before: `gap(6)` on the root between a styled label `div` (text size 10, muted) and the icon, label before icon. After: `DialogButton` puts `gap` on the inner wrapper, always orders icon before label, and renders the label as plain text. Structural; retained.
+
+### AgentAvailabilitySwitch (Task 21) — native Switch cannot match 27×17
+The pinned Herdr host types declare `export const Switch: ComponentType;` (`types/herdr/host.d.ts:7395`), with the release doc "/** A controlled switch. No styling. */" (gpui-kit.d.ts:20755-20756). `Switch` is a plain `ComponentType` exposing no width/height/track/thumb geometry property. It cannot be styled to the product's 27×17 track / 11×11 thumb (inset 2, `config/ui-settings/agent-settings/sidebar.ts:9-18`). Missing property precisely: **no track/thumb sizing API on `Switch`**. The custom switch (track/thumb geometry, row-scoped hover via `owner.railControlHover`, `cx.stop_propagation()`, `role("switch")`) is retained; a styled switch primitive would be required for safe migration.
+
+### Native icon consolidation (Task 22) — impossible
+The pinned gpui-kit/gpui-base host surface declares `export function svg(path: string): NativeElement;` (gpui-kit.d.ts:20329) and components `Button`/`Checkbox`/`Switch`/`Popover`/`HoverCard`/`Select`, but **no icon glyph catalog or native icon component**. Icons therefore remain asset-path lookups into `mods/orca-assets/`; there is no native icon equivalent to consolidate onto. Cited type-definition line: gpui-kit.d.ts:20329. No asset removal or consolidation is safe (0 of 179 delivered SVGs are byte-identical duplicates).

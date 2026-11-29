@@ -101,6 +101,7 @@ import {
   type ViewClass,
 } from "gpui-kit";
 import { v_flex, h_flex, TextareaState, Textarea, InputState, Input, HoverCard } from "gpui-base";
+import { IconButton, type IconButtonTheme } from "../../primitives/icon-button.js";
 import {
   checking,
   run,
@@ -203,26 +204,26 @@ const launchSpace = (p: { space?: string }): ReturnType<typeof spaces>[number] |
   spaces().find((candidate) => candidate.id === p.space) ??
   spaces().find((candidate) => candidate.active);
 
-function saveOptionEditorButton(menu: AgentConfigCore, id: string, t: ThemeTokens): Element {
-  return h_flex()
-    .id(
-      `${
-        menu.settingsContext
-          ? AGENT_SETTINGS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX
-          : AGENT_LAUNCH_OPTIONS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX
-      }${id}`,
-    )
-    .items_center()
-    .justify_center()
-    .size(22)
-    .rounded(5)
-    .bg(t.accent)
-    .text_color(t.accent_foreground)
-    .cursor_pointer()
-    .tooltip("Save")
-    .accessibility_label("Save")
-    .on_click((_e, cx) => menu.saveOptionEditor(id, cx))
-    .child(svg("mods/orca-assets/save.svg").size(14));
+export function saveOptionEditorButton(menu: AgentConfigCore, id: string, t: ThemeTokens): Element {
+  return IconButton(
+    `${
+      menu.settingsContext
+        ? AGENT_SETTINGS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX
+        : AGENT_LAUNCH_OPTIONS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX
+    }${id}`,
+    "Save",
+    svg("mods/orca-assets/save.svg").size(14),
+    {
+      t: t as unknown as IconButtonTheme,
+      size: 22,
+      radius: 5,
+      color: t.accent_foreground,
+      bg: t.accent,
+      tooltip: "Save",
+      hover: false,
+      onActivate: (_e, cx) => menu.saveOptionEditor(id, cx),
+    },
+  );
 }
 
 function optionEditorInput(
@@ -248,6 +249,31 @@ function optionEditorInput(
           .text_color(t.foreground)
           .bg("#00000000"),
       ),
+    );
+}
+
+export function resetDefaultsButton(
+  settingsContext: AgentSettingsContext | undefined,
+  t: ThemeTokens,
+  onReset: (event: unknown, cx: Context) => void,
+): Element {
+  return h_flex()
+    .id(
+      settingsContext
+        ? AGENT_SETTINGS__RESET_LAUNCH_DEFAULTS_BUTTON_ID
+        : AGENT_LAUNCH_OPTIONS__RESET_LAUNCH_DEFAULTS_BUTTON_ID,
+    )
+    .h(24)
+    .px(6)
+    .gap(6)
+    .items_center()
+    .rounded(6)
+    .cursor_pointer()
+    .hover((s) => s.bg(t.hover))
+    .on_click(onReset)
+    .child(div().text_size(10).text_color(t.muted).child("Reset defaults"))
+    .child(
+      svg("mods/orca-assets/rotate-ccw--orca-agent-flyout.svg").size(14).text_color(t.muted),
     );
 }
 
@@ -1587,24 +1613,7 @@ class AgentConfigCore {
   }
 
   resetDefaultsButton(t: ThemeTokens): Element {
-    return h_flex()
-      .id(
-        this.settingsContext
-          ? AGENT_SETTINGS__RESET_LAUNCH_DEFAULTS_BUTTON_ID
-          : AGENT_LAUNCH_OPTIONS__RESET_LAUNCH_DEFAULTS_BUTTON_ID,
-      )
-      .h(24)
-      .px(6)
-      .gap(6)
-      .items_center()
-      .rounded(6)
-      .cursor_pointer()
-      .hover((s) => s.bg(t.hover))
-      .on_click((_e, cx) => this.resetLaunchDefaults(cx))
-      .child(div().text_size(10).text_color(t.muted).child("Reset defaults"))
-      .child(
-        svg("mods/orca-assets/rotate-ccw--orca-agent-flyout.svg").size(14).text_color(t.muted),
-      );
+    return resetDefaultsButton(this.settingsContext, t, (_e, cx) => this.resetLaunchDefaults(cx));
   }
 
   header(t: ThemeTokens): Element {

@@ -121,6 +121,8 @@
     {
       "source": "src/primitives/dialog-button.ts",
       "outputs": [
+        "mods/orca-agent-flyout/dialog-button.js",
+        "mods/orca-agent-settings/dialog-button.js",
         "mods/orca-changes/dialog-button.js",
         "mods/orca-handoff/dialog-button.js",
         "mods/orca-header/dialog-button.js",
@@ -130,6 +132,7 @@
     {
       "source": "src/primitives/icon-button.ts",
       "outputs": [
+        "mods/orca-agent-flyout/icon-button.js",
         "mods/orca-agent-settings/icon-button.js",
         "mods/orca-float-workspace/icon-button.js",
         "mods/orca-header/icon-button.js",

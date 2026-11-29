@@ -130,7 +130,7 @@ function brandMark() {
     );
 }
 
-function actionButton(
+export function actionButton(
   id: string,
   icon: string,
   label: string,
