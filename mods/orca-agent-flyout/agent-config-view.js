@@ -1,6 +1,7 @@
-import { AGENT_LAUNCH_OPTIONS__COPY_LAUNCH_COMMAND_BUTTON_ID, AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_POPUP_ID, AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_TRIGGER_ID, AGENT_LAUNCH_OPTIONS__LAUNCH_ACTION_BAR_ID, AGENT_LAUNCH_OPTIONS__LAUNCH_AGENT_BUTTON_ID, AGENT_LAUNCH_OPTIONS__MODEL_GROUP_SELECT_TRIGGER_ID, AGENT_LAUNCH_OPTIONS__OPEN_AGENT_SETTINGS_BUTTON_ID, AGENT_LAUNCH_OPTIONS__RESET_LAUNCH_DEFAULTS_BUTTON_ID, AGENT_LAUNCH_OPTIONS__ROOT_ID, AGENT_LAUNCH_OPTIONS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX } from "./agent-launch-options-ids.js";
-import { AGENT_SETTINGS__COPY_LAUNCH_COMMAND_BUTTON_ID, AGENT_SETTINGS__FAST_HOVER_CARD_POPUP_ID, AGENT_SETTINGS__FAST_HOVER_CARD_TRIGGER_ID, AGENT_SETTINGS__LAUNCH_ACTION_BAR_ID, AGENT_SETTINGS__LAUNCH_AGENT_BUTTON_ID, AGENT_SETTINGS__LAUNCH_CONFIGURATION_FORM_ID, AGENT_SETTINGS__MODEL_GROUP_SELECT_TRIGGER_ID, AGENT_SETTINGS__OPEN_AGENT_SETTINGS_BUTTON_ID, AGENT_SETTINGS__RESET_LAUNCH_DEFAULTS_BUTTON_ID, AGENT_SETTINGS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX } from "./agent-settings-ids.js";
+import { AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_POPUP_ID, AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_TRIGGER_ID, AGENT_LAUNCH_OPTIONS__LAUNCH_ACTION_BAR_ID, AGENT_LAUNCH_OPTIONS__LAUNCH_AGENT_BUTTON_ID, AGENT_LAUNCH_OPTIONS__MODEL_GROUP_SELECT_TRIGGER_ID, AGENT_LAUNCH_OPTIONS__OPEN_AGENT_SETTINGS_BUTTON_ID, AGENT_LAUNCH_OPTIONS__RESET_LAUNCH_DEFAULTS_BUTTON_ID, AGENT_LAUNCH_OPTIONS__ROOT_ID, AGENT_LAUNCH_OPTIONS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX } from "./agent-launch-options-ids.js";
+import { AGENT_SETTINGS__FAST_HOVER_CARD_POPUP_ID, AGENT_SETTINGS__FAST_HOVER_CARD_TRIGGER_ID, AGENT_SETTINGS__LAUNCH_ACTION_BAR_ID, AGENT_SETTINGS__LAUNCH_AGENT_BUTTON_ID, AGENT_SETTINGS__LAUNCH_CONFIGURATION_FORM_ID, AGENT_SETTINGS__MODEL_GROUP_SELECT_TRIGGER_ID, AGENT_SETTINGS__OPEN_AGENT_SETTINGS_BUTTON_ID, AGENT_SETTINGS__RESET_LAUNCH_DEFAULTS_BUTTON_ID, AGENT_SETTINGS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX } from "./agent-settings-ids.js";
 import { modelList } from "./model-list.js";
+import { launchCommandPreview } from "./command-preview.js";
 import { hoverCardIds, hoverCardPopup } from "./hover-card-popup.js";
 import { providerIcon } from "./provider-list.js";
 import { LAYOUT__CENTER_STACK_ID, LAYOUT__MODEL_PROVIDERS_ID, LAYOUT__TERMINALS_PAGE_ID } from "./layout-ids.js";
@@ -53,11 +54,6 @@ function jsonValidationBadge(editor, danger, t) {
 const launchSpace = (p) => spaces().find((candidate) => candidate.id === p.space) ?? spaces().find((candidate) => candidate.active);
 function saveOptionEditorButton(menu, id, t) {
 	return h_flex().id(`${menu.settingsContext ? AGENT_SETTINGS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX : AGENT_LAUNCH_OPTIONS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX}${id}`).items_center().justify_center().size(22).rounded(5).bg(t.accent).text_color(t.accent_foreground).cursor_pointer().tooltip("Save").accessibility_label("Save").on_click((_e, cx) => menu.saveOptionEditor(id, cx)).child(svg("mods/orca-assets/save.svg").size(14));
-}
-function copyLaunchCommandButton(menu, command, argv, t, copy) {
-	return div().id(menu.settingsContext ? AGENT_SETTINGS__COPY_LAUNCH_COMMAND_BUTTON_ID : AGENT_LAUNCH_OPTIONS__COPY_LAUNCH_COMMAND_BUTTON_ID).px(8).h(24).rounded(6).flex().items_center().role("button").accessibility_label("Copy command").cursor_pointer().hover((s) => s.bg(t.hover)).on_click((_e, eventCx) => {
-		if (menu.previewKey === menu.previewSignature(argv)) copy(command, eventCx);
-	}).child("Copy");
 }
 function optionEditorInput(editor, t, json, mono, danger) {
 	return v_flex().mx(6).rounded(8).border_1().border_color(editor.error ? danger : t.border).bg(t.raised).child((json ? div().px(8).py(6).font_family(mono) : div().px(8).py(6)).child((json ? Textarea.new(editor.input).w_full().font_family(mono) : Textarea.new(editor.input).w_full()).text_size(json ? 11 : 12).text_color(t.foreground).bg("#00000000")));
@@ -925,19 +921,21 @@ var AgentConfigCore = class {
 			...at ? [this.separator(t)] : [],
 			this.sectionHeading(section.title, t, at === 0),
 			...section.title === "HARNESS CLI ADVANCED ARGUMENTS" && this.collapsedAdvanced ? [] : [this.sectionBody(section, t)]
-		]))).child(this.separator(t)).child(this.launchCommandPreview(t, {
+		]))).child(this.separator(t)).child(launchCommandPreview(t, {
 			command,
 			argv,
-			copy
+			copy,
+			unavailable: this.error ? "Command preview unavailable." : "Building command…",
+			previewError: this.previewResult?.error,
+			herdrEnvEnabled: this.settingsContext?.herdrEnv !== false,
+			showOpencodeVariantNote: this.spec.wrap?.after === "opencodeVariant",
+			isSettingsSurface: Boolean(this.settingsContext),
+			isPreviewCurrent: () => this.previewKey === this.previewSignature(argv)
 		})).child(this.settingsLaunchActions(t, {
 			command,
 			argv,
 			enabled
 		}));
-	}
-	launchCommandPreview(t, { command, argv, copy }) {
-		const unavailable = this.error ? "Command preview unavailable." : "Building command…";
-		return v_flex().w_full().gap(6).child(h_flex().items_center().gap(8).child(div().flex_1().font_semibold().text_color(t.foreground).child("Preview command")).when(Boolean(command), (el) => el.child(copyLaunchCommandButton(this, command, argv, t, copy)))).child(div().w_full().p(10).rounded(8).bg(t.surface).border_1().border_color(t.border).font_family(settings()?.font_family ?? "JetBrains Mono").text_size(11).text_color(command ? t.foreground : t.muted).child(command ?? this.previewResult?.error ?? unavailable)).when(Boolean(command), (el) => el.child(div().text_size(10).text_color(this.settingsContext?.herdrEnv === false ? t.dim : t.done).child(this.settingsContext?.herdrEnv === false ? "HERDR_ENV: not set" : "HERDR_ENV=1"))).when(this.spec.wrap?.after === "opencodeVariant" && Boolean(command), (el) => el.child(div().text_size(11).text_color(t.muted).child("OpenCode effort is stored separately as its model variant; it is not an argv flag.")));
 	}
 	settingsLaunchActions(t, { command, argv, enabled }) {
 		const active = (spaces() ?? []).find((space) => space.active);

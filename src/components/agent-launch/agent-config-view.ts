@@ -1,5 +1,4 @@
 import {
-  AGENT_LAUNCH_OPTIONS__COPY_LAUNCH_COMMAND_BUTTON_ID,
   AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_POPUP_ID,
   AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_TRIGGER_ID,
   AGENT_LAUNCH_OPTIONS__LAUNCH_ACTION_BAR_ID,
@@ -11,7 +10,6 @@ import {
   AGENT_LAUNCH_OPTIONS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX,
 } from "../../config/definitions/ui-ids/agent-launch-options-ids.js";
 import {
-  AGENT_SETTINGS__COPY_LAUNCH_COMMAND_BUTTON_ID,
   AGENT_SETTINGS__FAST_HOVER_CARD_POPUP_ID,
   AGENT_SETTINGS__FAST_HOVER_CARD_TRIGGER_ID,
   AGENT_SETTINGS__LAUNCH_ACTION_BAR_ID,
@@ -23,6 +21,7 @@ import {
   AGENT_SETTINGS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX,
 } from "../../config/definitions/ui-ids/agent-settings-ids.js";
 import { modelList } from "./model-list.js";
+import { launchCommandPreview } from "./command-preview.js";
 import { hoverCardPopup, hoverCardIds, type HoverCardIds } from "./hover-card-popup.js";
 import { providerIcon } from "./provider-list.js";
 import {
@@ -224,34 +223,6 @@ function saveOptionEditorButton(menu: AgentConfigCore, id: string, t: ThemeToken
     .accessibility_label("Save")
     .on_click((_e, cx) => menu.saveOptionEditor(id, cx))
     .child(svg("mods/orca-assets/save.svg").size(14));
-}
-
-function copyLaunchCommandButton(
-  menu: AgentConfigCore,
-  command: string | null,
-  argv: string[],
-  t: ThemeTokens,
-  copy: PreviewCommand["copy"],
-): Element {
-  return div()
-    .id(
-      menu.settingsContext
-        ? AGENT_SETTINGS__COPY_LAUNCH_COMMAND_BUTTON_ID
-        : AGENT_LAUNCH_OPTIONS__COPY_LAUNCH_COMMAND_BUTTON_ID,
-    )
-    .px(8)
-    .h(24)
-    .rounded(6)
-    .flex()
-    .items_center()
-    .role("button")
-    .accessibility_label("Copy command")
-    .cursor_pointer()
-    .hover((s) => s.bg(t.hover))
-    .on_click((_e, eventCx) => {
-      if (menu.previewKey === menu.previewSignature(argv)) copy(command as string, eventCx);
-    })
-    .child("Copy");
 }
 
 function optionEditorInput(
@@ -1763,62 +1734,20 @@ class AgentConfigCore {
         ),
       )
       .child(this.separator(t))
-      .child(this.launchCommandPreview(t, { command, argv, copy }))
+      .child(
+        launchCommandPreview(t, {
+          command,
+          argv,
+          copy,
+          unavailable: this.error ? "Command preview unavailable." : "Building command…",
+          previewError: this.previewResult?.error,
+          herdrEnvEnabled: this.settingsContext?.herdrEnv !== false,
+          showOpencodeVariantNote: this.spec.wrap?.after === "opencodeVariant",
+          isSettingsSurface: Boolean(this.settingsContext),
+          isPreviewCurrent: () => this.previewKey === this.previewSignature(argv),
+        }),
+      )
       .child(this.settingsLaunchActions(t, { command, argv, enabled }));
-  }
-
-  launchCommandPreview(
-    t: ThemeTokens,
-    {
-      command,
-      argv,
-      copy,
-    }: { command: string | null; argv: string[]; copy: PreviewCommand["copy"] },
-  ): Element {
-    const unavailable = this.error ? "Command preview unavailable." : "Building command…";
-    return v_flex()
-      .w_full()
-      .gap(6)
-      .child(
-        h_flex()
-          .items_center()
-          .gap(8)
-          .child(div().flex_1().font_semibold().text_color(t.foreground).child("Preview command"))
-          .when(Boolean(command), (el) =>
-            el.child(copyLaunchCommandButton(this, command, argv, t, copy)),
-          ),
-      )
-      .child(
-        div()
-          .w_full()
-          .p(10)
-          .rounded(8)
-          .bg(t.surface)
-          .border_1()
-          .border_color(t.border)
-          .font_family((settings()?.font_family ?? "JetBrains Mono") as string)
-          .text_size(11)
-          .text_color(command ? t.foreground : t.muted)
-          .child(command ?? this.previewResult?.error ?? unavailable),
-      )
-      .when(Boolean(command), (el) =>
-        el.child(
-          div()
-            .text_size(10)
-            .text_color(this.settingsContext?.herdrEnv === false ? t.dim : t.done)
-            .child(this.settingsContext?.herdrEnv === false ? "HERDR_ENV: not set" : "HERDR_ENV=1"),
-        ),
-      )
-      .when(this.spec.wrap?.after === "opencodeVariant" && Boolean(command), (el) =>
-        el.child(
-          div()
-            .text_size(11)
-            .text_color(t.muted)
-            .child(
-              "OpenCode effort is stored separately as its model variant; it is not an argv flag.",
-            ),
-        ),
-      );
   }
 
   settingsLaunchActions(
