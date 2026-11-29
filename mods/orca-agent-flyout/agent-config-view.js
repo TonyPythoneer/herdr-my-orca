@@ -11,7 +11,7 @@ import { describeJsonError, errorMessage, formatJson, normalizeJson, validateJso
 import { applyGatewayRoute, prepareGatewayRoute, providerLaunchArgv } from "./model-gateway.js";
 import { BUILTIN_STYLES, EFFORT_LABEL, MODEL_CATALOG__SCHEMA_VERSION, NEW_STYLE } from "./agent-launch-storage.js";
 import { STYLE_NAME_INPUT__MOUNT_DELAY_MS } from "./agent-launch-options.js";
-import { catalogEntry, currentCatalogModels, fetchAgentCLIModels, fetchAgentCLIVersion, isFresh } from "./model-catalog.js";
+import { catalogEntry, currentCatalogModels, discoverModelCatalog, fetchAgentCLIModels, isFresh } from "./model-catalog.js";
 import { readGatewayEnabledFlag, readProviderRecords, readSavedSettingsText, rememberModelVariant, rememberSelectedProviderModel, resolveLaunchProvider, saveSettingsMutation } from "./agent-configuration.js";
 import { ROW } from "./list-viewport.js";
 import { selectionMark } from "./selection-ui.js";
@@ -187,8 +187,7 @@ var AgentConfigCore = class {
 		}
 	}
 	async checkCatalog(cx, saved, cached, cachedModels) {
-		const [version, models] = await Promise.all([fetchAgentCLIVersion(this.spec.command).catch(() => cached?.version ?? null), this.listModels()]);
-		if (!models.length) throw new Error("no models available");
+		const { version, models } = await discoverModelCatalog(this.spec, cached?.version ?? null, () => this.listModels());
 		if (JSON.stringify(models) !== JSON.stringify(cachedModels ?? [])) {
 			this.models = models;
 			const keep = models.find((m) => m.id === this.model);
@@ -218,9 +217,6 @@ var AgentConfigCore = class {
 	hasSource(source) {
 		return Object.values(this.spec.options).some((option) => option.source === source);
 	}
-	async listModels() {
-		return fetchAgentCLIModels(this.spec);
-	}
 	fastAvailable(model = this.current()) {
 		return isFastModeAvailable(this.spec, this.providerId, model);
 	}
@@ -229,6 +225,9 @@ var AgentConfigCore = class {
 	}
 	current() {
 		return getSelectedModel(this.activeModels(), this.model);
+	}
+	async listModels() {
+		return fetchAgentCLIModels(this.spec);
 	}
 	async loadProviders() {
 		this.providers = await readProviderRecords();
@@ -450,8 +449,7 @@ var AgentConfigCore = class {
 		cx.notify();
 		cx.spawn(async (taskCx) => {
 			try {
-				const [version, models] = await Promise.all([fetchAgentCLIVersion(this.spec.command).catch(() => null), this.listModels()]);
-				if (!models.length) throw new Error("no models available");
+				const { version, models } = await discoverModelCatalog(this.spec, null, () => this.listModels());
 				this.models = models;
 				const pick = models.find((m) => m.id === this.model) ?? models[0];
 				this.choose(pick, this.effort);

@@ -86,7 +86,7 @@ import {
   catalogEntry,
   currentCatalogModels,
   isFresh,
-  fetchAgentCLIVersion,
+  discoverModelCatalog,
   fetchAgentCLIModels,
   type CatalogEntry,
   type CatalogModel,
@@ -484,11 +484,9 @@ class AgentConfigCore {
     cached: CatalogEntry | undefined,
     cachedModels: CatalogModel[] | null | undefined,
   ): Promise<void> {
-    const [version, models] = await Promise.all([
-      fetchAgentCLIVersion(this.spec.command).catch(() => cached?.version ?? null),
+    const { version, models } = await discoverModelCatalog(this.spec, cached?.version ?? null, () =>
       this.listModels(),
-    ]);
-    if (!models.length) throw new Error("no models available");
+    );
     if (JSON.stringify(models) !== JSON.stringify(cachedModels ?? [])) {
       this.models = models;
       const keep = models.find((m) => m.id === this.model);
@@ -522,10 +520,6 @@ class AgentConfigCore {
     return Object.values(this.spec.options).some((option) => option.source === source);
   }
 
-  async listModels(): Promise<CatalogModel[]> {
-    return fetchAgentCLIModels(this.spec);
-  }
-
   fastAvailable(model: CatalogModel | undefined = this.current()): boolean {
     return isFastModeAvailable(this.spec, this.providerId, model);
   }
@@ -536,6 +530,10 @@ class AgentConfigCore {
 
   current(): CatalogModel | undefined {
     return getSelectedModel(this.activeModels(), this.model);
+  }
+
+  async listModels(): Promise<CatalogModel[]> {
+    return fetchAgentCLIModels(this.spec);
   }
 
   async loadProviders(): Promise<Record<string, ProviderRecord>> {
@@ -767,11 +765,9 @@ class AgentConfigCore {
     cx.notify();
     cx.spawn(async (taskCx) => {
       try {
-        const [version, models] = await Promise.all([
-          fetchAgentCLIVersion(this.spec.command).catch(() => null),
+        const { version, models } = await discoverModelCatalog(this.spec, null, () =>
           this.listModels(),
-        ]);
-        if (!models.length) throw new Error("no models available");
+        );
         this.models = models;
         const pick = models.find((m) => m.id === this.model) ?? models[0];
         this.choose(pick, this.effort);
