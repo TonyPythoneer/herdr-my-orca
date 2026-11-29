@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Component, Indexed, Page, OcrRow } from "../../types/herdr/ui-tooling";
@@ -85,10 +85,20 @@ export function componentLine(item: Component): string {
   return bits.join("  ");
 }
 
+const CANONICAL_SOURCE_DIRS = ["src/components", "src/primitives", "src/composables", "src/services", "src/config"];
+
+function canonicalSourceFiles(): string[] {
+  return CANONICAL_SOURCE_DIRS.flatMap((dir) =>
+    readdirSync(join(ROOT, dir), { recursive: true })
+      .filter((entry) => entry.endsWith(".ts"))
+      .map((entry) => `${dir}/${entry}`),
+  );
+}
+
 export function knownSources(indexed: Indexed): string[] {
   const modFiles = Object.values(indexed.mods).flatMap((mod) => mod.files ?? []);
   const sharedSources = indexed.shared.map((helper: { source: string }) => helper.source);
-  return [...new Set([...modFiles, ...sharedSources])];
+  return [...new Set([...canonicalSourceFiles(), ...modFiles, ...sharedSources])];
 }
 
 export function references(indexed: Indexed, needle: string, limit = 12): string[] {

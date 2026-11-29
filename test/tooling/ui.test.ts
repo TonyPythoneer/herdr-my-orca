@@ -99,6 +99,12 @@ it("references returns empty for empty needle", () => {
   assert.deepEqual(references(index, ""), []);
 });
 
+it("references lists canonical src consumers before delivered mod copies", () => {
+  const hits = references(index, "HEADER__CLOSE_TAB_ID_PREFIX", 4);
+  assert.ok(hits.some((hit) => hit.startsWith("src/components/header/tab-item.ts:")));
+  assert.ok(hits[0].startsWith("src/"));
+});
+
 it("cmdFind throws when no term is given", () => {
   assert.throws(() => cmdFind(index, { _: [] }), /find needs a term/);
 });
