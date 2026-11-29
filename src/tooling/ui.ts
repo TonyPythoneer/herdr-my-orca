@@ -85,7 +85,13 @@ export function componentLine(item: Component): string {
   return bits.join("  ");
 }
 
-const CANONICAL_SOURCE_DIRS = ["src/components", "src/primitives", "src/composables", "src/services", "src/config"];
+const CANONICAL_SOURCE_DIRS = [
+  "src/components",
+  "src/primitives",
+  "src/composables",
+  "src/services",
+  "src/config",
+];
 
 function canonicalSourceFiles(): string[] {
   return CANONICAL_SOURCE_DIRS.flatMap((dir) =>
