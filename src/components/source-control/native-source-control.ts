@@ -42,14 +42,23 @@ import {
 } from "herdr";
 import {
   conflictResolutions,
-  readNumstat,
-  statusRows,
   type Entry,
   type Resolution,
   type Section,
 } from "../../services/source-control/change-status.js";
+import {
+  discardPathsInTree,
+  rebaseOntoRemoteBase,
+  resolveConflictFile,
+  runGitSequence,
+} from "../../services/source-control/git-operations.js";
+import { commitActionFor, type CommitAction } from "../../services/source-control/commit-action.js";
+import { readRepositoryChanges } from "../../services/source-control/repository-status.js";
 import { ghIn, gitIn } from "../../services/source-control/git-commands.js";
-import { SOURCE_CONTROL__REFRESH_INTERVAL_MS } from "../../config/system-settings/source-control.js";
+import {
+  SOURCE_CONTROL__MAX_STATUS_ENTRIES_COUNT,
+  SOURCE_CONTROL__REFRESH_INTERVAL_MS,
+} from "../../config/system-settings/source-control.js";
 import {
   SOURCE_CONTROL__ADDED_COLOR,
   SOURCE_CONTROL__CONFLICT_COLOR,
@@ -69,10 +78,7 @@ import {
   type OperationTarget,
 } from "../../services/source-control/operation-target.js";
 import { ORCA_CHANGES__SHARED_ASSET_PATHS } from "../../config/definitions/orca-changes-assets.js";
-import {
-  GIT_OPTIONS as READ,
-  chunkPaths as chunks,
-} from "../../services/source-control/git-options.js";
+import { chunkPaths as chunks } from "../../services/source-control/git-options.js";
 import {
   assertDiscardUnchanged,
   discardSnapshot,
@@ -101,13 +107,6 @@ type ChangesProps = {
   entry?: Entry;
   target?: OperationTarget;
   overlay?: string;
-};
-
-type Action = {
-  kind: "commit" | "stage";
-  label: string;
-  disabled: boolean;
-  reason: string | null;
 };
 
 type OpenTarget = { path: string; section: Section };
@@ -216,8 +215,6 @@ function platformRevealLabel(): string {
   if (platform === "macos") return "Reveal in Finder";
   return platform === "windows" ? "Reveal in File Explorer" : "Open Containing Folder";
 }
-
-const MAX_STATUS_ENTRIES = 1000;
 
 type PrFields = { title: InputState; body: InputState; draft: { value: boolean } };
 
@@ -630,73 +627,30 @@ export default class Changes extends View {
     context: string,
     taskCx: Context,
   ): Promise<void> {
-    const top = await exec("git", [...READ, "rev-parse", "--show-toplevel"], { cwd, on });
-    if (key() !== context) return;
-    if (top.code !== 0) {
+    const result = await readRepositoryChanges(cwd, on, () => key() === context);
+    if (!result) return;
+    if (result.kind === "not-repository") {
       this.root = null;
       this.files = [];
       this.error = "Source Control is only available for Git repositories";
       return;
     }
-    const root = top.stdout.trim(),
-      git = (args: string[]) => exec("git", [...READ, ...args], { cwd: root, on });
-    const status = await git([
-      "status",
-      "--porcelain=v1",
-      "-z",
-      "--no-renames",
-      "--untracked-files=all",
-    ]);
-    if (status.code !== 0) throw new Error(status.stderr);
-    const stagedStats = await readNumstat(git, [
-      "diff",
-      "--cached",
-      "--numstat",
-      "-z",
-      "--no-renames",
-    ]);
-    const unstagedStats = await readNumstat(git, ["diff", "--numstat", "-z", "--no-renames"]);
-    const rawEntries = status.stdout.split("\0").filter(Boolean);
-    const files = rawEntries
-      .slice(0, MAX_STATUS_ENTRIES)
-      .flatMap((entry) => statusRows(entry, stagedStats, unstagedStats));
+    const { root } = result;
     this.root = root;
     this.on = on;
-    this.files = files;
-    this.limited = rawEntries.length > MAX_STATUS_ENTRIES;
+    this.files = result.files;
+    this.limited = result.limited;
     this.error = null;
     this.watch(root, taskCx);
   }
 
-  primaryAction(): Action {
-    const staged = this.files.filter((f) => f.section === "staged");
-    const changes = this.files.filter((f) => f.section === "changes");
-    const conflicts = this.files.filter((f) => f.section === "conflicts");
-    if (this.busy)
-      return { kind: "commit", label: "Commit", disabled: true, reason: this.busyReason };
-    if (conflicts.length)
-      return {
-        kind: "commit",
-        label: "Commit",
-        disabled: true,
-        reason: "Resolve conflicts before committing",
-      };
-    if (staged.length && this.message.trim())
-      return { kind: "commit", label: "Commit", disabled: false, reason: null };
-    if (staged.length)
-      return {
-        kind: "commit",
-        label: "Commit",
-        disabled: true,
-        reason: "Enter a commit message to commit",
-      };
-    if (changes.length) return { kind: "stage", label: "Stage All", disabled: false, reason: null };
-    return {
-      kind: "commit",
-      label: "Commit",
-      disabled: true,
-      reason: "Stage at least one file to commit",
-    };
+  primaryAction(): CommitAction {
+    return commitActionFor({
+      files: this.files,
+      message: this.message,
+      busy: this.busy,
+      busyReason: this.busyReason,
+    });
   }
 
   finishOperation(cx: Context): void {
@@ -740,11 +694,8 @@ export default class Changes extends View {
         const pushed = await commitAndPush(
           (step) =>
             step === "commit"
-              ? exec("git", [...READ, "commit", "-m", message], { cwd: root, on })
-              : pushConfigured(
-                  (args) => exec("git", [...READ, ...args], { cwd: root, on }),
-                  () => key() === context,
-                ),
+              ? gitIn({ root, on })(["commit", "-m", message])
+              : pushConfigured(gitIn({ root, on }), () => key() === context),
           () => key() === context,
           () => {
             if (this.message.trim() === message) {
@@ -776,10 +727,7 @@ export default class Changes extends View {
     cx.notify();
     cx.spawn(async (taskCx) => {
       try {
-        const r = await pushConfigured(
-          (args) => exec("git", [...READ, ...args], { cwd: root, on }),
-          () => key() === context,
-        );
+        const r = await pushConfigured(gitIn({ root, on }), () => key() === context);
         if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim() || "Push failed");
         if (key() === context) this.note = "Push completed.";
       } catch (e) {
@@ -911,21 +859,7 @@ export default class Changes extends View {
     cx.notify();
     cx.spawn(async (taskCx) => {
       try {
-        const sym = await exec("git", [...READ, "symbolic-ref", "refs/remotes/origin/HEAD"], {
-          cwd: root,
-          on,
-        });
-        const full = sym.code === 0 ? sym.stdout.trim() : "";
-        const prefix = "refs/remotes/origin/";
-        const base = full.startsWith(prefix) ? full.slice(prefix.length) : "";
-        if (!base) throw new Error("Choose a remote base branch to rebase from");
-        for (const args of [
-          ["fetch", "--prune", "origin", base],
-          ["rebase", `origin/${base}`],
-        ]) {
-          const r = await exec("git", [...READ, ...args], { cwd: root, on });
-          if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim());
-        }
+        await rebaseOntoRemoteBase(gitIn({ root, on }));
       } catch (e) {
         if (key() === context) this.note = String(e).trim();
       } finally {
@@ -1086,12 +1020,7 @@ export default class Changes extends View {
     this.note = null;
     cx.spawn(async (taskCx) => {
       try {
-        for (const args of commands) {
-          if (key() !== context)
-            throw new Error("Workspace or host changed; remaining actions were cancelled.");
-          const r = await exec("git", [...READ, ...args], { cwd: root as string, on });
-          if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim());
-        }
+        await runGitSequence(gitIn({ root, on }), commands, () => key() === context);
         if (key() === context && done) done();
       } catch (e) {
         if (key() === context) this.note = String(e).trim();
@@ -1295,43 +1224,14 @@ export default class Changes extends View {
   ): void {
     if (!this.matchesTarget(target) || this.busy || isKeepDeletion(resolution)) return;
     const { root, on, context } = target;
-    const command = isKeepDeletion(resolution)
-      ? ["rm", "--force", "--quiet", "--", f.path]
-      : ["add", "--", f.path];
     this.busy = true;
     this.note = null;
     cx.notify();
     cx.spawn(async (taskCx) => {
       try {
-        const st = await exec(
-          "git",
-          [
-            ...READ,
-            "--literal-pathspecs",
-            "status",
-            "--porcelain=v2",
-            "-z",
-            "--untracked-files=no",
-            "--",
-            f.path,
-          ],
-          { cwd: root as string, on },
+        await resolveConflictFile(gitIn({ root: root as string, on }), f.path, resolution, () =>
+          this.matchesTarget(target),
         );
-        if (st.code !== 0) throw new Error((st.stderr || st.stdout).trim());
-        const record = st.stdout.split("\0").find((line) => line.startsWith("u "));
-        if (!record)
-          throw new Error(`${f.path} is no longer in conflict. Refresh to see its current state.`);
-        if (!isKeepDeletion(resolution) && record.split(" ")[6] === "000000")
-          throw new Error(
-            `${f.path} has changed since this list loaded. Refresh to see its current state.`,
-          );
-        if (!this.matchesTarget(target))
-          throw new Error("Workspace changed; conflict resolution cancelled.");
-        const r = await exec("git", [...READ, "--literal-pathspecs", ...command], {
-          cwd: root as string,
-          on,
-        });
-        if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim());
         if (mainChangesView) mainChangesView.refresh(taskCx);
         run("orca-changes.refresh");
       } catch (e) {
@@ -1449,29 +1349,17 @@ export default class Changes extends View {
       cx.notify();
       return;
     }
-    const git = async (args: string[]): Promise<string> => {
-      if (key() !== context)
-        throw new Error("Workspace or host changed; remaining actions were cancelled.");
-      const r = await exec("git", [...READ, ...args], { cwd: root as string, on });
-      if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim());
-      return r.stdout;
-    };
     this.busy = true;
     this.note = null;
     cx.notify();
     cx.spawn(async (taskCx) => {
       try {
-        if (area === "staged")
-          for (const c of chunks(paths)) await git(["reset", "--quiet", "--", ...c]);
-        const tracked = new Set<string>();
-        for (const c of chunks(paths)) {
-          for (const p of (await git(["ls-files", "-z", "--", ...c])).split("\0"))
-            if (p) tracked.add(p);
-        }
-        for (const c of chunks(paths.filter((p) => tracked.has(p))))
-          await git(["restore", "--worktree", "--", ...c]);
-        for (const c of chunks(paths.filter((p) => !tracked.has(p))))
-          await git(["clean", "-f", "--", ...c]);
+        await discardPathsInTree(
+          gitIn({ root: root as string, on }),
+          paths,
+          area,
+          () => key() === context,
+        );
       } catch (e) {
         if (key() === context) this.note = String(e).trim();
       } finally {
@@ -1676,7 +1564,7 @@ export default class Changes extends View {
       .child("View all");
   }
 
-  commitForm(t: Palette, action: Action, cx: Context): NativeElement {
+  commitForm(t: Palette, action: CommitAction, cx: Context): NativeElement {
     return v_flex()
       .flex_none()
       .px(12)
@@ -1702,7 +1590,7 @@ export default class Changes extends View {
       .child(Textarea.new(this.input).w_full().text_size(12).text_color(themeColor(t.foreground)));
   }
 
-  commitActionGroup(t: Palette, action: Action): NativeElement {
+  commitActionGroup(t: Palette, action: CommitAction): NativeElement {
     return h_flex()
       .mt(4)
       .gap(4)
@@ -1726,7 +1614,7 @@ export default class Changes extends View {
       );
   }
 
-  commitPrimaryActionButton(t: Palette, action: Action): NativeElement {
+  commitPrimaryActionButton(t: Palette, action: CommitAction): NativeElement {
     return div()
       .id(SOURCE_CONTROL__COMMIT_PRIMARY_BUTTON_ID)
       .h(24)
@@ -1769,7 +1657,7 @@ export default class Changes extends View {
       );
   }
 
-  commitActionMenuList(t: Palette, action: Action, cx: Context): NativeElement {
+  commitActionMenuList(t: Palette, action: CommitAction, cx: Context): NativeElement {
     const canCommit = !action.disabled && action.kind === "commit";
     return v_flex()
       .w_full()
@@ -2009,7 +1897,7 @@ export default class Changes extends View {
               .text_size(12)
               .text_color(themeColor(t.foreground))
               .child(
-                `Too many changes detected. Only the first ${MAX_STATUS_ENTRIES.toLocaleString()} changes are shown.`,
+                `Too many changes detected. Only the first ${SOURCE_CONTROL__MAX_STATUS_ENTRIES_COUNT.toLocaleString()} changes are shown.`,
               ),
           ),
       )

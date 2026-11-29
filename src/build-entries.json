@@ -464,6 +464,21 @@
       "id": "orca-status-bar-refresh-gate",
       "source": "src/composables/usage-refresh/refresh-gate.ts",
       "output": "mods/orca-status-bar/refresh-gate.js"
+    },
+    {
+      "id": "orca-changes-repository-status",
+      "source": "src/services/source-control/repository-status.ts",
+      "output": "mods/orca-changes/repository-status.js"
+    },
+    {
+      "id": "orca-changes-git-operations",
+      "source": "src/services/source-control/git-operations.ts",
+      "output": "mods/orca-changes/git-operations.js"
+    },
+    {
+      "id": "orca-changes-commit-action",
+      "source": "src/services/source-control/commit-action.ts",
+      "output": "mods/orca-changes/commit-action.js"
     }
   ]
 }

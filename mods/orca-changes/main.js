@@ -1,14 +1,17 @@
 import { SOURCE_CONTROL__CHANGES_SECTION_ID, SOURCE_CONTROL__CHANGE_LIST_ID, SOURCE_CONTROL__COMMIT_ACTIONS_TRIGGER_ID, SOURCE_CONTROL__COMMIT_MESSAGE_INPUT_ID, SOURCE_CONTROL__COMMIT_PRIMARY_BUTTON_ID, SOURCE_CONTROL__CONTEXT_MENU_ITEM_ID_PREFIX, SOURCE_CONTROL__ENTRY_MENU_ID, SOURCE_CONTROL__FILE_LIST_ITEM_ID_PREFIX, SOURCE_CONTROL__SECTION_ID_PREFIX, SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ID, SOURCE_CONTROL__VIEW_ALL_BUTTON_ID_PREFIX } from "./source-control-ids.js";
-import { conflictResolutions, readNumstat, statusRows } from "./change-status.js";
+import { conflictResolutions } from "./change-status.js";
+import { discardPathsInTree, rebaseOntoRemoteBase, resolveConflictFile, runGitSequence } from "./git-operations.js";
+import { commitActionFor } from "./commit-action.js";
+import { readRepositoryChanges } from "./repository-status.js";
 import { ghIn, gitIn } from "./git-commands.js";
-import { SOURCE_CONTROL__REFRESH_INTERVAL_MS } from "./source-control-settings.js";
+import { SOURCE_CONTROL__MAX_STATUS_ENTRIES_COUNT, SOURCE_CONTROL__REFRESH_INTERVAL_MS } from "./source-control-settings.js";
 import { SOURCE_CONTROL__ADDED_COLOR, SOURCE_CONTROL__CONFLICT_COLOR, SOURCE_CONTROL__DELETED_COLOR, SOURCE_CONTROL__MODIFIED_COLOR, SOURCE_CONTROL__RENAMED_COLOR } from "./source-control-status-colors.js";
 import { copyText, reveal } from "./clip.js";
 import { commitAndPush } from "./commit-push.js";
 import { createPr, prepareCreatePr } from "./create-pr.js";
 import { sameOperationTarget } from "./operation-target.js";
 import { ORCA_CHANGES__SHARED_ASSET_PATHS } from "./orca-changes-assets.js";
-import { GIT_OPTIONS, chunkPaths } from "./git-options.js";
+import { chunkPaths } from "./git-options.js";
 import { assertDiscardUnchanged, discardSnapshot } from "./discard-snapshot.js";
 import { displayPushDestination, forcePushConfirmed, forcePushTarget, pushConfigured } from "./push-target.js";
 import { panelFrame } from "./panel-motion.js";
@@ -95,7 +98,6 @@ function platformRevealLabel() {
 	if (platform === "macos") return "Reveal in Finder";
 	return platform === "windows" ? "Reveal in File Explorer" : "Open Containing Folder";
 }
-const MAX_STATUS_ENTRIES = 1e3;
 function createPrDialog(view, t, target, snapshot, fields) {
 	const { title, body, draft } = fields;
 	return dialogShell(t, 420, "Create Pull Request").child(div().text_size(11).text_color(themeColor(t.muted)).child(`${snapshot.name} · ${snapshot.head} → ${snapshot.base}\nHost: ${target.on ?? "local"} · already-pushed branch`)).child(Input.new(title).h(30).px(8).border_1().border_color(themeColor(t.input)).text_color(themeColor(t.foreground))).child(Input.new(body).h(56).px(8).border_1().border_color(themeColor(t.input)).text_color(themeColor(t.foreground))).child(draftToggle(t, draft)).child(createPrButtons(view, t, target, snapshot, fields));
@@ -292,95 +294,29 @@ var Changes = class extends View {
 		this.limited = false;
 	}
 	async readChanges(cwd, on, context, taskCx) {
-		const top = await exec("git", [
-			...GIT_OPTIONS,
-			"rev-parse",
-			"--show-toplevel"
-		], {
-			cwd,
-			on
-		});
-		if (key() !== context) return;
-		if (top.code !== 0) {
+		const result = await readRepositoryChanges(cwd, on, () => key() === context);
+		if (!result) return;
+		if (result.kind === "not-repository") {
 			this.root = null;
 			this.files = [];
 			this.error = "Source Control is only available for Git repositories";
 			return;
 		}
-		const root = top.stdout.trim(), git = (args) => exec("git", [...GIT_OPTIONS, ...args], {
-			cwd: root,
-			on
-		});
-		const status = await git([
-			"status",
-			"--porcelain=v1",
-			"-z",
-			"--no-renames",
-			"--untracked-files=all"
-		]);
-		if (status.code !== 0) throw new Error(status.stderr);
-		const stagedStats = await readNumstat(git, [
-			"diff",
-			"--cached",
-			"--numstat",
-			"-z",
-			"--no-renames"
-		]);
-		const unstagedStats = await readNumstat(git, [
-			"diff",
-			"--numstat",
-			"-z",
-			"--no-renames"
-		]);
-		const rawEntries = status.stdout.split("\0").filter(Boolean);
-		const files = rawEntries.slice(0, MAX_STATUS_ENTRIES).flatMap((entry) => statusRows(entry, stagedStats, unstagedStats));
+		const { root } = result;
 		this.root = root;
 		this.on = on;
-		this.files = files;
-		this.limited = rawEntries.length > MAX_STATUS_ENTRIES;
+		this.files = result.files;
+		this.limited = result.limited;
 		this.error = null;
 		this.watch(root, taskCx);
 	}
 	primaryAction() {
-		const staged = this.files.filter((f) => f.section === "staged");
-		const changes = this.files.filter((f) => f.section === "changes");
-		const conflicts = this.files.filter((f) => f.section === "conflicts");
-		if (this.busy) return {
-			kind: "commit",
-			label: "Commit",
-			disabled: true,
-			reason: this.busyReason
-		};
-		if (conflicts.length) return {
-			kind: "commit",
-			label: "Commit",
-			disabled: true,
-			reason: "Resolve conflicts before committing"
-		};
-		if (staged.length && this.message.trim()) return {
-			kind: "commit",
-			label: "Commit",
-			disabled: false,
-			reason: null
-		};
-		if (staged.length) return {
-			kind: "commit",
-			label: "Commit",
-			disabled: true,
-			reason: "Enter a commit message to commit"
-		};
-		if (changes.length) return {
-			kind: "stage",
-			label: "Stage All",
-			disabled: false,
-			reason: null
-		};
-		return {
-			kind: "commit",
-			label: "Commit",
-			disabled: true,
-			reason: "Stage at least one file to commit"
-		};
+		return commitActionFor({
+			files: this.files,
+			message: this.message,
+			busy: this.busy,
+			busyReason: this.busyReason
+		});
 	}
 	finishOperation(cx) {
 		this.busy = false;
@@ -415,16 +351,15 @@ var Changes = class extends View {
 		this.note = null;
 		cx.spawn(async (taskCx) => {
 			try {
-				if (await commitAndPush((step) => step === "commit" ? exec("git", [
-					...GIT_OPTIONS,
+				if (await commitAndPush((step) => step === "commit" ? gitIn({
+					root,
+					on
+				})([
 					"commit",
 					"-m",
 					message
-				], {
-					cwd: root,
-					on
-				}) : pushConfigured((args) => exec("git", [...GIT_OPTIONS, ...args], {
-					cwd: root,
+				]) : pushConfigured(gitIn({
+					root,
 					on
 				}), () => key() === context), () => key() === context, () => {
 					if (this.message.trim() === message) {
@@ -451,8 +386,8 @@ var Changes = class extends View {
 		cx.notify();
 		cx.spawn(async (taskCx) => {
 			try {
-				const r = await pushConfigured((args) => exec("git", [...GIT_OPTIONS, ...args], {
-					cwd: root,
+				const r = await pushConfigured(gitIn({
+					root,
 					on
 				}), () => key() === context);
 				if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim() || "Push failed");
@@ -557,29 +492,10 @@ var Changes = class extends View {
 		cx.notify();
 		cx.spawn(async (taskCx) => {
 			try {
-				const sym = await exec("git", [
-					...GIT_OPTIONS,
-					"symbolic-ref",
-					"refs/remotes/origin/HEAD"
-				], {
-					cwd: root,
+				await rebaseOntoRemoteBase(gitIn({
+					root,
 					on
-				});
-				const full = sym.code === 0 ? sym.stdout.trim() : "";
-				const base = full.startsWith("refs/remotes/origin/") ? full.slice(20) : "";
-				if (!base) throw new Error("Choose a remote base branch to rebase from");
-				for (const args of [[
-					"fetch",
-					"--prune",
-					"origin",
-					base
-				], ["rebase", `origin/${base}`]]) {
-					const r = await exec("git", [...GIT_OPTIONS, ...args], {
-						cwd: root,
-						on
-					});
-					if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim());
-				}
+				}));
 			} catch (e) {
 				if (key() === context) this.note = String(e).trim();
 			} finally {
@@ -712,14 +628,10 @@ var Changes = class extends View {
 		this.note = null;
 		cx.spawn(async (taskCx) => {
 			try {
-				for (const args of commands) {
-					if (key() !== context) throw new Error("Workspace or host changed; remaining actions were cancelled.");
-					const r = await exec("git", [...GIT_OPTIONS, ...args], {
-						cwd: root,
-						on
-					});
-					if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim());
-				}
+				await runGitSequence(gitIn({
+					root,
+					on
+				}), commands, () => key() === context);
 				if (key() === context && done) done();
 			} catch (e) {
 				if (key() === context) this.note = String(e).trim();
@@ -839,49 +751,15 @@ var Changes = class extends View {
 	resolveConflict(f, resolution, cx, target = this.operationTarget()) {
 		if (!this.matchesTarget(target) || this.busy || isKeepDeletion(resolution)) return;
 		const { root, on, context } = target;
-		const command = isKeepDeletion(resolution) ? [
-			"rm",
-			"--force",
-			"--quiet",
-			"--",
-			f.path
-		] : [
-			"add",
-			"--",
-			f.path
-		];
 		this.busy = true;
 		this.note = null;
 		cx.notify();
 		cx.spawn(async (taskCx) => {
 			try {
-				const st = await exec("git", [
-					...GIT_OPTIONS,
-					"--literal-pathspecs",
-					"status",
-					"--porcelain=v2",
-					"-z",
-					"--untracked-files=no",
-					"--",
-					f.path
-				], {
-					cwd: root,
+				await resolveConflictFile(gitIn({
+					root,
 					on
-				});
-				if (st.code !== 0) throw new Error((st.stderr || st.stdout).trim());
-				const record = st.stdout.split("\0").find((line) => line.startsWith("u "));
-				if (!record) throw new Error(`${f.path} is no longer in conflict. Refresh to see its current state.`);
-				if (!isKeepDeletion(resolution) && record.split(" ")[6] === "000000") throw new Error(`${f.path} has changed since this list loaded. Refresh to see its current state.`);
-				if (!this.matchesTarget(target)) throw new Error("Workspace changed; conflict resolution cancelled.");
-				const r = await exec("git", [
-					...GIT_OPTIONS,
-					"--literal-pathspecs",
-					...command
-				], {
-					cwd: root,
-					on
-				});
-				if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim());
+				}), f.path, resolution, () => this.matchesTarget(target));
 				if (mainChangesView) mainChangesView.refresh(taskCx);
 				run("orca-changes.refresh");
 			} catch (e) {
@@ -942,45 +820,15 @@ var Changes = class extends View {
 			cx.notify();
 			return;
 		}
-		const git = async (args) => {
-			if (key() !== context) throw new Error("Workspace or host changed; remaining actions were cancelled.");
-			const r = await exec("git", [...GIT_OPTIONS, ...args], {
-				cwd: root,
-				on
-			});
-			if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim());
-			return r.stdout;
-		};
 		this.busy = true;
 		this.note = null;
 		cx.notify();
 		cx.spawn(async (taskCx) => {
 			try {
-				if (area === "staged") for (const c of chunkPaths(paths)) await git([
-					"reset",
-					"--quiet",
-					"--",
-					...c
-				]);
-				const tracked =                 new Set();
-				for (const c of chunkPaths(paths)) for (const p of (await git([
-					"ls-files",
-					"-z",
-					"--",
-					...c
-				])).split("\0")) if (p) tracked.add(p);
-				for (const c of chunkPaths(paths.filter((p) => tracked.has(p)))) await git([
-					"restore",
-					"--worktree",
-					"--",
-					...c
-				]);
-				for (const c of chunkPaths(paths.filter((p) => !tracked.has(p)))) await git([
-					"clean",
-					"-f",
-					"--",
-					...c
-				]);
+				await discardPathsInTree(gitIn({
+					root,
+					on
+				}), paths, area, () => key() === context);
 			} catch (e) {
 				if (key() === context) this.note = String(e).trim();
 			} finally {
@@ -1135,7 +983,7 @@ var Changes = class extends View {
 	}
 	tooManyBanner(t, cx) {
 		const amber = t.is_dark ? "#fbbf24" : "#d97706";
-		return v_flex().id(SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ID).mx(12).mb(8).gap(6).rounded(6).border_1().border_color("#f59e0b40").bg("#f59e0b0d").px(12).py(8).child(h_flex().items_start().gap(8).child(svg("mods/orca-assets/triangle-alert.svg").size(16).flex_none().text_color(amber)).child(div().flex_1().min_w(0).text_size(12).text_color(themeColor(t.foreground)).child(`Too many changes detected. Only the first ${MAX_STATUS_ENTRIES.toLocaleString()} changes are shown.`))).child(h_flex().justify_end().gap(8).child(bannerButton(t, "Stage All", (_e, eventCx) => this.apply([[
+		return v_flex().id(SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ID).mx(12).mb(8).gap(6).rounded(6).border_1().border_color("#f59e0b40").bg("#f59e0b0d").px(12).py(8).child(h_flex().items_start().gap(8).child(svg("mods/orca-assets/triangle-alert.svg").size(16).flex_none().text_color(amber)).child(div().flex_1().min_w(0).text_size(12).text_color(themeColor(t.foreground)).child(`Too many changes detected. Only the first ${SOURCE_CONTROL__MAX_STATUS_ENTRIES_COUNT.toLocaleString()} changes are shown.`))).child(h_flex().justify_end().gap(8).child(bannerButton(t, "Stage All", (_e, eventCx) => this.apply([[
 			"add",
 			"--all",
 			"--",
