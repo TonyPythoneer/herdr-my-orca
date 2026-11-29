@@ -32,23 +32,23 @@ function addModelProviderForm(owner, t) {
 function getProviderHealthPresentation(health, t) {
 	return {
 		healthy: {
-			tone: t.done,
+			color: t.done,
 			label: "Healthy"
 		},
 		checking: {
-			tone: t.accent,
+			color: t.accent,
 			label: "Checking…"
 		},
 		unhealthy: {
-			tone: t.blocked,
+			color: t.blocked,
 			label: "Unhealthy"
 		},
 		unknown: {
-			tone: t.dim,
+			color: t.dim,
 			label: "Not checked"
 		}
 	}[health.state] ?? {
-		tone: t.dim,
+		color: t.dim,
 		label: "Not checked"
 	};
 }
@@ -56,9 +56,9 @@ function modelProviderDetail(owner, id, t) {
 	const record = owner.providers[id];
 	const card = owner.cards.get(id);
 	const health = owner.providerHealthState(id);
-	const { tone: healthTone, label: healthLabel } = getProviderHealthPresentation(health, t);
+	const { color: healthColor, label: healthLabel } = getProviderHealthPresentation(health, t);
 	const models = health.models?.length ? health.models : record?.models ?? [];
-	return v_flex().w_full().gap(12).child(h_flex().w_full().gap(12).items_center().p(12).rounded(10).border_1().border_color(t.border).bg(t.raised).child(icon(providerIcon(record?.iconPath ?? null), 40, t)).child(v_flex().flex_1().min_w(0).gap(3).child(div().min_w(0).truncate().text_size(16).font_semibold().text_color(t.foreground).child(record?.name || "Provider")).child(div().min_w(0).truncate().text_size(11).text_color(t.muted).child(record?.host ?? ""))).child(div().size(9).flex_none().rounded_full().bg(healthTone).tooltip(healthLabel)).child(div().flex_none().text_size(11).text_color(healthTone).child(healthLabel))).child(providerActionRow(owner, id, card, t, health.state)).when(health.error, (el) => el.child(div().text_size(11).text_color(t.blocked).child(health.error))).when(card !== void 0, (el) => el.child(owner.providerCard(card, t))).child(providerModelList(id, models, t));
+	return v_flex().w_full().gap(12).child(h_flex().w_full().gap(12).items_center().p(12).rounded(10).border_1().border_color(t.border).bg(t.raised).child(icon(providerIcon(record?.iconPath ?? null), 40, t)).child(v_flex().flex_1().min_w(0).gap(3).child(div().min_w(0).truncate().text_size(16).font_semibold().text_color(t.foreground).child(record?.name || "Provider")).child(div().min_w(0).truncate().text_size(11).text_color(t.muted).child(record?.host ?? ""))).child(div().size(9).flex_none().rounded_full().bg(healthColor).tooltip(healthLabel)).child(div().flex_none().text_size(11).text_color(healthColor).child(healthLabel))).child(providerActionRow(owner, id, card, t, health.state)).when(health.error, (el) => el.child(div().text_size(11).text_color(t.blocked).child(health.error))).when(card !== void 0, (el) => el.child(owner.providerCard(card, t))).child(providerModelList(id, models, t));
 }
 function providerActionRow(owner, id, card, t, healthState) {
 	return h_flex().w_full().gap(8).items_center().child(owner.button(`${AGENT_SETTINGS__CHECK_PROVIDER_BUTTON_ID_PREFIX}${id}`, "Check health", t, (_e, cx) => owner.refreshProviderHealth(id, cx), {
@@ -153,15 +153,15 @@ function cancelNewProviderButton(owner, card, t) {
 	});
 }
 function providerFormActions(owner, card, t) {
-	let tone = t.muted;
-	if (card.status?.tone === "blocked") tone = t.blocked;
-	else if (card.status?.tone === "done") tone = t.done;
+	let statusColor = t.muted;
+	if (card.status?.tone === "blocked") statusColor = t.blocked;
+	else if (card.status?.tone === "done") statusColor = t.done;
 	return h_flex().w_full().gap(10).items_center().flex_wrap().child(owner.button(`${AGENT_SETTINGS__SAVE_PROVIDER_BUTTON_ID_PREFIX}${card.id ?? "new"}`, card.testing ? "Testing…" : "Test and save", t, (_e, cx) => owner.saveCard(card, cx), {
 		height: 26,
 		px: 12,
 		color: t.accent,
 		disabled: card.testing
-	})).when(!card.id, (inner) => inner.child(cancelNewProviderButton(owner, card, t))).when(card.status !== void 0, (inner) => inner.child(div().flex_1().min_w(120).text_size(11).text_color(tone).child(card.status.text ?? ""))).when(card.status === void 0, (inner) => inner.child(div().flex_1())).when(card.id !== void 0, (inner) => inner.child(owner.button(`${AGENT_SETTINGS__DELETE_PROVIDER_BUTTON_ID_PREFIX}${card.id}`, "Delete", t, (_e, cx) => owner.deleteProvider(card, cx), {
+	})).when(!card.id, (inner) => inner.child(cancelNewProviderButton(owner, card, t))).when(card.status !== void 0, (inner) => inner.child(div().flex_1().min_w(120).text_size(11).text_color(statusColor).child(card.status.text ?? ""))).when(card.status === void 0, (inner) => inner.child(div().flex_1())).when(card.id !== void 0, (inner) => inner.child(owner.button(`${AGENT_SETTINGS__DELETE_PROVIDER_BUTTON_ID_PREFIX}${card.id}`, "Delete", t, (_e, cx) => owner.deleteProvider(card, cx), {
 		height: 26,
 		px: 10,
 		color: t.blocked,

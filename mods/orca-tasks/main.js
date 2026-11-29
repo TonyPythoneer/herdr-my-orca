@@ -85,7 +85,7 @@ function lastRunText(last) {
 	const fails = last.code !== 0 && (last.fails ?? 0) >= 1 ? ` · ${last.fails}×` : "";
 	return `Last ${formatClock(last.at)} · ${outcome}${note}${fails}`;
 }
-function lastRunTone(last, t) {
+function lastRunColor(last, t) {
 	if (!last) return t.dim;
 	return last.code === 0 ? t.done : t.blocked;
 }
@@ -276,7 +276,7 @@ var Tasks = class extends View {
 		})).child(this.button(`${TASKS__DELETE_TASK_BUTTON_ID_PREFIX}${task.id}`, "Delete", t, (_event, eventCx) => eventCx.spawn((taskCx) => this.remove(taskCx, task)), {
 			label: `Delete ${task.name}`,
 			color: t.dim
-		}))).child(div().text_size(11).text_color(lastRunTone(live.last ?? null, t)).truncate().child(lastRunText(live.last ?? null)));
+		}))).child(div().text_size(11).text_color(lastRunColor(live.last ?? null, t)).truncate().child(lastRunText(live.last ?? null)));
 	}
 	taskSummary(task, t, live, disabled) {
 		return v_flex().flex_1().min_w(0).gap(3).child(h_flex().items_center().gap(6).child(div().text_size(13).font_semibold().text_color(t.foreground).truncate().child(task.name)).when(disabled, (el) => el.child(this.taskDisabledBadge(t))).when(!disabled, (el) => el.child(this.taskEnabledToggle(`${TASKS__TOGGLE_TASK_ENABLED_SWITCH_ID_PREFIX}${task.id}`, task.enabled, t, (_event, eventCx) => eventCx.spawn((taskCx) => this.toggle(taskCx, task))))).when(live.running, (el) => el.child(div().text_size(10).text_color(t.accent).child("running…")))).child(div().text_size(11).text_color(t.muted).child(scheduleText(task, disabled, live.nextAt ?? null))).child(div().text_size(11).text_color(t.dim).font_family(monoFamily()).truncate().child(taskText(task)));

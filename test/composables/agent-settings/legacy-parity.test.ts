@@ -2,7 +2,7 @@ import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
   settingsHoldPx,
-  settingsPillLeft,
+  settingsButtonLeft,
   settingsReturnPage,
   settingsSidebarPlan,
 } from "../../../src/composables/agent-settings/agent-settings-route.js";
@@ -37,14 +37,14 @@ afterEach(() => {
 });
 
 test("the settings pill position matches legacy for missing, text and out-of-range rails", () => {
-  assert.equal(settingsPillLeft(undefined, 0, 0), null);
-  assert.equal(settingsPillLeft(null, 0, 0), null);
-  assert.equal(settingsPillLeft("900" as never, 0, 0), null);
-  assert.equal(settingsPillLeft(Number.NaN, 0, 0), null);
-  assert.equal(settingsPillLeft(1000, null as never, undefined as never), 444);
-  assert.equal(settingsPillLeft(1000, "40" as never, -5), 404);
-  assert.equal(settingsPillLeft(1000, 0, 0, undefined), 444);
-  assert.equal(settingsPillLeft(100, 0, 0, 200), 0);
+  assert.equal(settingsButtonLeft(undefined, 0, 0), null);
+  assert.equal(settingsButtonLeft(null, 0, 0), null);
+  assert.equal(settingsButtonLeft("900" as never, 0, 0), null);
+  assert.equal(settingsButtonLeft(Number.NaN, 0, 0), null);
+  assert.equal(settingsButtonLeft(1000, null as never, undefined as never), 444);
+  assert.equal(settingsButtonLeft(1000, "40" as never, -5), 404);
+  assert.equal(settingsButtonLeft(1000, 0, 0, undefined), 444);
+  assert.equal(settingsButtonLeft(100, 0, 0, 200), 0);
 });
 
 test("the return page matches legacy when the previous page or the children are missing", () => {

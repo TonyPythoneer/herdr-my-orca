@@ -5,7 +5,7 @@ import { selectTabPanes } from "./tab-panes.js";
 import { edgeZone } from "./drop-zone.js";
 import { sidebarEase } from "./sidebar-motion.js";
 import { SidebarVisibilityController } from "./sidebar-visibility-controller.js";
-import { isCollapsed, settingsHoldPx, settingsPillLeft, settingsReturnPage, settingsSidebarPlan } from "./agent-settings-route.js";
+import { isCollapsed, settingsButtonLeft, settingsHoldPx, settingsReturnPage, settingsSidebarPlan } from "./agent-settings-route.js";
 import { stripLeadingAgentTitleDecoration } from "./tab-title.js";
 import { addEndControls, addSidebarToggle, addTabTrack } from "./header-controls.js";
 import { find, layoutTree, scaledWidth, toggleLeft, visibleSize, zoomOf } from "./header-layout.js";
@@ -910,19 +910,19 @@ var Tabs = class extends View {
 	}
 	settingsHeader(header) {
 		const t = headerTheme();
-		const desiredLeft = this.settingsPillPosition();
+		const desiredLeft = this.settingsButtonPosition();
 		const back = this.settingsBack(t);
 		const w = window() ?? this.windowState ?? {};
 		return header.relative().items_center().justify_center().bg(t.surface).child(desiredLeft == null ? back : div().absolute().left(desiredLeft).top(4).child(back)).when(Boolean(w.platform && w.platform !== "macos"), (el) => el.child(this.settingsWindowControls(w, t)));
 	}
-	settingsPillPosition() {
+	settingsButtonPosition() {
 		const root = layoutTree();
 		const panel = find(root, "right-sidebar");
 		const zoom = zoomOf();
 		const vp = globalWindow()?.viewport_size();
 		const left = 0;
 		const right = panel ? this.settingsRailWidth(panel, 350, zoom) : 0;
-		return settingsPillLeft(vp?.width, left, right, 112);
+		return settingsButtonLeft(vp?.width, left, right, 112);
 	}
 	settingsRailWidth(rail, fallback, zoom) {
 		if (rail.hidden) return 0;

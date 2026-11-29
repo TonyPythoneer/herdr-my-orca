@@ -105,7 +105,7 @@ type ProviderState = {
   id: string;
   key: string;
   label: string;
-  tone: Color;
+  healthColor: Color;
   src: string;
   geometry: AgentListGeometry;
   selected: boolean;
@@ -316,12 +316,12 @@ function providerState(
     hovered,
     geometry: agentListGeometry(selected, hovered),
     label: `${provider.name || "Model provider"} · ${HEALTH_LABEL[health] ?? "Not checked"}`,
-    tone: getProviderHealthStatusColor(health, t),
+    healthColor: getProviderHealthStatusColor(health, t),
     src: iconPath.startsWith(home) ? iconPath.slice(home.length) : iconPath,
   };
 }
 
-function providerAvatar(owner: AgentListOwner, s: ProviderState, t: AgentListTheme): NativeElement {
+function providerLogo(owner: AgentListOwner, s: ProviderState, t: AgentListTheme): NativeElement {
   return div()
     .id(`${SIDEBAR_PROJECTS__SELECT_PROVIDER_ID_PREFIX}${s.id}`)
     .absolute()
@@ -358,7 +358,7 @@ function providerAvatar(owner: AgentListOwner, s: ProviderState, t: AgentListThe
             .bottom(2)
             .size(11)
             .rounded_full()
-            .bg(s.tone)
+            .bg(s.healthColor)
             .border_2()
             .border_color(t.raised)
             .tooltip(s.label),
@@ -386,7 +386,7 @@ function providerItem(
         t,
       ),
     )
-    .child(providerAvatar(owner, s, t));
+    .child(providerLogo(owner, s, t));
 }
 
 function providerAddItem(owner: AgentListOwner, t: AgentListTheme): NativeElement {

@@ -253,7 +253,7 @@ function lastRunText(last: LastRun | null): string {
   return `Last ${formatClock(last.at)} · ${outcome}${note}${fails}`;
 }
 
-function lastRunTone(last: LastRun | null, t: TasksTheme): Color {
+function lastRunColor(last: LastRun | null, t: TasksTheme): Color {
   if (!last) return t.dim;
   return last.code === 0 ? t.done : t.blocked;
 }
@@ -759,7 +759,7 @@ export default class Tasks extends View {
       .child(
         div()
           .text_size(TASKS__LAST_RUN_TEXT_SIZE_PX)
-          .text_color(lastRunTone(live.last ?? null, t))
+          .text_color(lastRunColor(live.last ?? null, t))
           .truncate()
           .child(lastRunText(live.last ?? null)),
       );

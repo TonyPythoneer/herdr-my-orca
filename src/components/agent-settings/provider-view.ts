@@ -200,14 +200,14 @@ function addModelProviderForm(owner: ProviderOwner, t: PartsTheme): NativeElemen
 function getProviderHealthPresentation(
   health: ProviderHealthState,
   t: PartsTheme,
-): { tone: Color; label: string } {
-  const map: Record<string, { tone: Color; label: string }> = {
-    healthy: { tone: t.done, label: "Healthy" },
-    checking: { tone: t.accent, label: "Checking…" },
-    unhealthy: { tone: t.blocked, label: "Unhealthy" },
-    unknown: { tone: t.dim, label: "Not checked" },
+): { color: Color; label: string } {
+  const map: Record<string, { color: Color; label: string }> = {
+    healthy: { color: t.done, label: "Healthy" },
+    checking: { color: t.accent, label: "Checking…" },
+    unhealthy: { color: t.blocked, label: "Unhealthy" },
+    unknown: { color: t.dim, label: "Not checked" },
   };
-  return map[health.state] ?? { tone: t.dim, label: "Not checked" };
+  return map[health.state] ?? { color: t.dim, label: "Not checked" };
 }
 
 function modelProviderDetail(owner: ProviderOwner, id: string, t: PartsTheme): NativeElement {
@@ -216,7 +216,7 @@ function modelProviderDetail(owner: ProviderOwner, id: string, t: PartsTheme): N
   const cards = owner.cards;
   const card = cards.get(id);
   const health = owner.providerHealthState(id);
-  const { tone: healthTone, label: healthLabel } = getProviderHealthPresentation(health, t);
+  const { color: healthColor, label: healthLabel } = getProviderHealthPresentation(health, t);
   const models = health.models?.length ? health.models : (record?.models ?? []);
   return v_flex()
     .w_full()
@@ -255,8 +255,8 @@ function modelProviderDetail(owner: ProviderOwner, id: string, t: PartsTheme): N
                 .child(record?.host ?? ""),
             ),
         )
-        .child(div().size(9).flex_none().rounded_full().bg(healthTone).tooltip(healthLabel))
-        .child(div().flex_none().text_size(11).text_color(healthTone).child(healthLabel)),
+        .child(div().size(9).flex_none().rounded_full().bg(healthColor).tooltip(healthLabel))
+        .child(div().flex_none().text_size(11).text_color(healthColor).child(healthLabel)),
     )
     .child(providerActionRow(owner, id, card, t, health.state))
     .when(health.error, (el) =>
@@ -651,9 +651,9 @@ function providerFormActions(
   card: ProviderEditorState,
   t: PartsTheme,
 ): NativeElement {
-  let tone = t.muted;
-  if (card.status?.tone === "blocked") tone = t.blocked;
-  else if (card.status?.tone === "done") tone = t.done;
+  let statusColor = t.muted;
+  if (card.status?.tone === "blocked") statusColor = t.blocked;
+  else if (card.status?.tone === "done") statusColor = t.done;
   return h_flex()
     .w_full()
     .gap(10)
@@ -680,7 +680,7 @@ function providerFormActions(
           .flex_1()
           .min_w(120)
           .text_size(11)
-          .text_color(tone)
+          .text_color(statusColor)
           .child(card.status!.text ?? ""),
       ),
     )

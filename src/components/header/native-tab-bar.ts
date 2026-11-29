@@ -49,7 +49,7 @@ import {
 import {
   isCollapsed,
   settingsHoldPx,
-  settingsPillLeft,
+  settingsButtonLeft,
   settingsReturnPage,
   settingsSidebarPlan,
   type SidebarPlan,
@@ -1271,7 +1271,7 @@ export default class Tabs extends View {
 
   settingsHeader(header: NativeElement): NativeElement {
     const t = headerTheme();
-    const desiredLeft = this.settingsPillPosition();
+    const desiredLeft = this.settingsButtonPosition();
     const back = this.settingsBack(t);
     const w: WindowState = herdrWindow() ?? this.windowState ?? {};
     return header
@@ -1289,14 +1289,14 @@ export default class Tabs extends View {
       );
   }
 
-  settingsPillPosition(): number | null {
+  settingsButtonPosition(): number | null {
     const root = layoutTree();
     const panel = find(root, "right-sidebar");
     const zoom = zoomOf();
     const vp = globalWindow()?.viewport_size();
     const left = 0;
     const right = panel ? this.settingsRailWidth(panel, 350, zoom) : 0;
-    return settingsPillLeft(vp?.width, left, right, 112);
+    return settingsButtonLeft(vp?.width, left, right, 112);
   }
 
   settingsRailWidth(rail: LayoutNode, fallback: number, zoom: number): number {

@@ -1598,12 +1598,16 @@ test("a settings page's rail width follows the panel's size, and a hidden panel 
       ],
     },
   });
-  assert.equal(w.view.settingsPillPosition(), null, "no viewport measured yet");
+  assert.equal(w.view.settingsButtonPosition(), null, "no viewport measured yet");
   const pointer = viewport();
   pointer.viewport_size = () => ({ width: 800, height: 600 });
-  assert.equal(w.view.settingsPillPosition(), 278, "the open rail takes its width from the strip");
+  assert.equal(
+    w.view.settingsButtonPosition(),
+    278,
+    "the open rail takes its width from the strip",
+  );
   (w.layout.children as Layout[])[2].hidden = true;
-  assert.equal(w.view.settingsPillPosition(), 344, "a hidden rail takes no width");
+  assert.equal(w.view.settingsButtonPosition(), 344, "a hidden rail takes no width");
 });
 
 test("the native clocks and the pinned header measure through their own handlers", () => {
