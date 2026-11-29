@@ -929,11 +929,7 @@ var AgentConfigCore = class {
 	async buildLaunchCommandPreview(argv) {
 		if (!this.settingsLoaded || !this.current()) return { error: "Choose an available model before previewing the command." };
 		const result = await this.buildAgentLaunchCommand({ argv }, { preview: true });
-		if (result.argv && this.settingsContext?.herdrEnv !== false) result.argv = [
-			"env",
-			"HERDR_ENV=1",
-			...result.argv
-		];
+		if (result.argv) result.argv = withHerdrEnvArgv(result.argv, this.settingsContext?.herdrEnv !== false);
 		return result.argv ? result : { error: result.error ?? "Fix invalid JSON to preview the command." };
 	}
 	refreshLaunchCommandPreview(argv, cx) {
