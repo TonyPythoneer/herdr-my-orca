@@ -89,7 +89,7 @@ const CANONICAL_SOURCE_DIRS = ["src/components", "src/primitives", "src/composab
 
 function canonicalSourceFiles(): string[] {
   return CANONICAL_SOURCE_DIRS.flatMap((dir) =>
-    readdirSync(join(ROOT, dir), { recursive: true })
+    readdirSync(join(ROOT, dir), { recursive: true, encoding: "utf8" })
       .filter((entry) => entry.endsWith(".ts"))
       .map((entry) => `${dir}/${entry}`),
   );
