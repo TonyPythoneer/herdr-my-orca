@@ -91,7 +91,7 @@ it("the real repo builds its 4 right-sidebar-header files and matches", () => {
   assert.equal(run("--out", out).status, 0);
   assert.equal(
     files(out).filter((file) => file.startsWith("mods/orca-right-sidebar-header/")).length,
-    6,
+    7,
   );
   for (const file of files(out)) {
     const expected = packedExpectedBytes(file, readFileSync(join(out, file)), loadManifests());

@@ -150,6 +150,50 @@ it("rejects services and composables that value-import a UI library, including r
   );
 });
 
+it("rejects services and composables that reach UI libraries through re-export chains", () => {
+  for (const layer of ["services", "composables"])
+    assert.equal(
+      ruleErrors(
+        [
+          [`src/${layer}/render.ts`, 'import { row } from "../primitives/exports.js";'],
+          ["src/primitives/exports.ts", 'export * from "./elements.js";'],
+          ["src/primitives/elements.ts", 'export { h_flex as row } from "gpui-base";'],
+        ],
+        "non-ui-layer-renders",
+      ).length,
+      1,
+    );
+});
+
+it("rejects services that launder component imports through named and star re-exports", () => {
+  for (const reExport of [
+    'export * from "../components/widget/widget.js";',
+    'export { Widget } from "../components/widget/widget.js";',
+  ])
+    assert.equal(
+      ruleErrors(
+        [
+          ["src/services/exports.ts", reExport],
+          ["src/components/widget/widget.ts", "export const Widget = {};"],
+        ],
+        "services-import-components",
+      ).length,
+      1,
+    );
+  assert.ok(
+    ruleErrors(
+      [
+        ["src/services/api.ts", 'export { Widget } from "./exports.js";'],
+        ["src/services/exports.ts", 'export * from "../components/widget/widget.js";'],
+        ["src/components/widget/widget.ts", "export const Widget = {};"],
+      ],
+      "services-import-components",
+    ).some((error) =>
+      error.startsWith("services-import-components: src/services/api.ts: indirectly imports"),
+    ),
+  );
+});
+
 it("rejects an import cycle among runtime modules and accepts a one-way chain", () => {
   const cycle = errorsFor([
     ["src/services/a.ts", 'import { b } from "./b.js";\nexport const a = b;'],

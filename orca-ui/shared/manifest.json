@@ -34,7 +34,15 @@
     },
     {
       "source": "src/config/definitions/layout-ids.ts",
-      "outputs": ["mods/orca-tasks/layout-ids.js", "mods/orca-status-footer/layout-ids.js"]
+      "outputs": [
+        "mods/orca-agent-flyout/layout-ids.js",
+        "mods/orca-agent-settings/layout-ids.js",
+        "mods/orca-context-menu/layout-ids.js",
+        "mods/orca-right-sidebar-header/layout-ids.js",
+        "mods/orca-status-footer/layout-ids.js",
+        "mods/orca-tab-dropdown/layout-ids.js",
+        "mods/orca-tasks/layout-ids.js"
+      ]
     },
     {
       "source": "src/config/definitions/task-providers.ts",

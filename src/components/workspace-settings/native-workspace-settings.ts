@@ -35,6 +35,8 @@ import {
   activeFilterCount,
   migrateLegacyProjectsShared,
   readOptions,
+  readProjectChoices,
+  rememberProjectFolder,
   writeOptions,
   type OptionKey,
   type Options,
@@ -86,7 +88,6 @@ type Row = {
   note?: string;
 };
 type Choice = readonly [string, string];
-type GitCacheEntry = { repo?: string; name?: string } | null;
 
 const PAGE = {
   hosts: "hosts",
@@ -99,8 +100,6 @@ const SELF_MOD = "orca-workspace-settings";
 const PICKER_MOD = "picker";
 const LEFT_SIDEBAR_ID = "left-sidebar";
 const LEFT_SIDEBAR_OPEN_PX_KEY = "left-sidebar.openPx";
-const PROJECTS_SAVED_KEY = "projects.saved.v1";
-const GIT_CACHE_KEY = "git.cache.v2";
 const WORKSPACE_OPTIONS_LABEL = "Workspace options";
 const ALL_PROJECTS_LABEL = "All projects";
 const THIS_COMPUTER_LABEL = "This computer";
@@ -196,18 +195,6 @@ function hostChoices(): Array<{ id: string | null; label: string }> {
   for (const m of machines())
     if (!seen.has(m.name)) seen.set(m.name, m.name ?? THIS_COMPUTER_LABEL);
   return [...seen].map(([id, label]) => ({ id, label }));
-}
-
-function projectChoices(): Array<{ id: string; label: string }> {
-  try {
-    const cache: Record<string, GitCacheEntry> =
-      JSON.parse(localStorage.getItem(GIT_CACHE_KEY) ?? "{}") ?? {};
-    const seen = new Map<string, string>();
-    for (const g of Object.values(cache)) if (g?.repo) seen.set(g.repo, g.name ?? g.repo);
-    return [...seen].map(([id, label]) => ({ id, label }));
-  } catch {
-    return [];
-  }
 }
 
 function labelOf(choices: Choice[], value: string): string {
@@ -341,15 +328,7 @@ function optionsButton(t: NavTheme): NativeElement {
 
 function addProject(folder: string | null | undefined): void {
   if (!folder) return;
-  let existing: string[] = [];
-  try {
-    const value: unknown = JSON.parse(localStorage.getItem(PROJECTS_SAVED_KEY) || "[]");
-    if (Array.isArray(value)) existing = value;
-  } catch {}
-  if (!existing.includes(folder)) {
-    existing.push(folder);
-    localStorage.setItem(PROJECTS_SAVED_KEY, JSON.stringify(existing));
-  }
+  rememberProjectFolder(folder);
   run("space.new", { folder });
 }
 
@@ -556,7 +535,7 @@ function projectsPageRows(o: Options): Row[] {
   const rows: Row[] = [
     { kind: ROW.projectClear, label: "Clear", disabled: o.filterRepoIds.length === 0 },
   ];
-  for (const p of projectChoices())
+  for (const p of readProjectChoices())
     rows.push({
       kind: ROW.project,
       project: p.id,
@@ -722,7 +701,7 @@ export default class Nav extends View {
         label: "Refresh branches",
         value: ALL_PROJECTS_LABEL,
       },
-      ...showRows(o, hostChoices().length, projectChoices().length),
+      ...showRows(o, hostChoices().length, readProjectChoices().length),
       ...groupRows(),
       ...sortRows(o),
       ...filterRows(),

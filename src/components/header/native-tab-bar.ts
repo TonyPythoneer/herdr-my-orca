@@ -5,6 +5,12 @@ import {
 } from "../../config/definitions/ui-ids/header-ids.js";
 import { AGENT_SETTINGS__EXIT_AGENT_SETTINGS_BUTTON_ID } from "../../config/definitions/ui-ids/agent-settings-ids.js";
 import {
+  LAYOUT__AGENT_SETTINGS_PAGE_ID,
+  LAYOUT__CENTER_STACK_ID,
+  LAYOUT__RIGHT_SIDEBAR_BODY_ID,
+  LAYOUT__TERMINALS_PAGE_ID,
+} from "../../config/definitions/layout-ids.js";
+import {
   View,
   div,
   svg,
@@ -466,9 +472,11 @@ export default class Tabs extends View {
           continue;
         }
         if (command === "agent-settings") {
-          if (find(layoutTree(), "center-stack")?.active === "agent-settings")
+          if (
+            find(layoutTree(), LAYOUT__CENTER_STACK_ID)?.active === LAYOUT__AGENT_SETTINGS_PAGE_ID
+          )
             this.returnToApp(taskCx);
-          else this.requestSettingsPage("agent-settings", taskCx);
+          else this.requestSettingsPage(LAYOUT__AGENT_SETTINGS_PAGE_ID, taskCx);
           continue;
         }
         if (command === "toggle-sidebar") this.wantToggle = (this.wantToggle ?? 0) + 1;
@@ -535,16 +543,17 @@ export default class Tabs extends View {
   }
 
   syncLanding(_cx: AsyncContext): void {
-    if (find(layoutTree(), "center-stack")?.active === "agent-settings") return;
+    if (find(layoutTree(), LAYOUT__CENTER_STACK_ID)?.active === LAYOUT__AGENT_SETTINGS_PAGE_ID)
+      return;
     const active = (spaces() ?? []).find((s) => s.active);
-    const want = (active?.tabs?.length ?? 0) > 0 ? "terminals" : "landing";
+    const want = (active?.tabs?.length ?? 0) > 0 ? LAYOUT__TERMINALS_PAGE_ID : "landing";
     if (this.landing === undefined) {
-      const stack = find(layoutTree(), "center-stack");
+      const stack = find(layoutTree(), LAYOUT__CENTER_STACK_ID);
       this.landing = stack && "active" in stack ? stack.active : null;
     }
     if (this.landing === want) return;
     this.landing = want;
-    run("layout.select", { stack: "center-stack", child: want });
+    run("layout.select", { stack: LAYOUT__CENTER_STACK_ID, child: want });
   }
 
   syncPanel(
@@ -578,7 +587,7 @@ export default class Tabs extends View {
     if (want) {
       if (want !== now || panel.hidden)
         this.pending = { want, until: Date.now() + PANEL_RESTORE_TIMEOUT_MS };
-      if (want !== now) run("layout.select", { stack: "right-sidebar-body", child: want });
+      if (want !== now) run("layout.select", { stack: LAYOUT__RIGHT_SIDEBAR_BODY_ID, child: want });
       if (panel.hidden) run("layout.show", { id: "right-sidebar" });
     } else if (space.id in this.panels && this.panels[space.id] === null && !panel.hidden) {
       this.pending = { want: null, until: Date.now() + PANEL_RESTORE_TIMEOUT_MS };
@@ -715,7 +724,7 @@ export default class Tabs extends View {
       write: (path, text) => writeTextFile(path, text, null),
       pin: (px) => {
         this.nativePinned = true;
-        run("layout.resize", { id: "center-stack", px });
+        run("layout.resize", { id: LAYOUT__CENTER_STACK_ID, px });
       },
       release: () => this.releaseNativePin(),
     };
@@ -735,7 +744,7 @@ export default class Tabs extends View {
 
   releaseNativePin(): void {
     if (this.nativePinned && !this.drawers.sidebar.busy && !this.drawers.panel.busy) {
-      run("layout.resize", { id: "center-stack", weight: 1 });
+      run("layout.resize", { id: LAYOUT__CENTER_STACK_ID, weight: 1 });
       this.nativePinned = false;
     }
   }
@@ -954,7 +963,10 @@ export default class Tabs extends View {
       }
     }
     run("tab.select", { id: tab.id });
-    run("layout.select", { stack: "center-stack", child: "terminals" });
+    run("layout.select", {
+      stack: LAYOUT__CENTER_STACK_ID,
+      child: LAYOUT__TERMINALS_PAGE_ID,
+    });
     cx.notify();
   }
 
@@ -984,7 +996,7 @@ export default class Tabs extends View {
       !this.drawers.sidebar.busy &&
       !this.drawers.panel.busy &&
       !this.nativeRecovering &&
-      find(root, "center-stack")?.size?.px != null
+      find(root, LAYOUT__CENTER_STACK_ID)?.size?.px != null
     ) {
       this.nativeRecovering = true;
       cx.spawn(async (taskCx) => {
@@ -992,9 +1004,9 @@ export default class Tabs extends View {
         if (
           !this.drawers.sidebar.busy &&
           !this.drawers.panel.busy &&
-          find(layoutTree(), "center-stack")?.size?.px != null
+          find(layoutTree(), LAYOUT__CENTER_STACK_ID)?.size?.px != null
         )
-          run("layout.resize", { id: "center-stack", weight: 1 });
+          run("layout.resize", { id: LAYOUT__CENTER_STACK_ID, weight: 1 });
         this.nativeRecovering = false;
       });
     }
@@ -1101,11 +1113,11 @@ export default class Tabs extends View {
   render(cx: AsyncContext): NativeElement {
     const overlay = this.renderOverlay(cx);
     if (overlay) return overlay;
-    const currentPage = find(layoutTree(), "center-stack")?.active;
+    const currentPage = find(layoutTree(), LAYOUT__CENTER_STACK_ID)?.active;
     const requestedPage = this.settlePageRequest(currentPage);
     this.syncTabsHeight();
-    this.syncSettingsSidebar(cx, requestedPage === "agent-settings");
-    if (requestedPage === "agent-settings") this.closePanelForSettings(cx);
+    this.syncSettingsSidebar(cx, requestedPage === LAYOUT__AGENT_SETTINGS_PAGE_ID);
+    if (requestedPage === LAYOUT__AGENT_SETTINGS_PAGE_ID) this.closePanelForSettings(cx);
     const frame = this.frameForPage(cx, currentPage);
     const base = h_flex().size_full().min_w(0);
     if (frame) base.pl(frame.leftPad).gap(0).items_center().bg(frame.bar);
@@ -1134,7 +1146,7 @@ export default class Tabs extends View {
   }
 
   frameForPage(cx: AsyncContext, currentPage: string | null | undefined): Frame | undefined {
-    if (currentPage === "agent-settings") {
+    if (currentPage === LAYOUT__AGENT_SETTINGS_PAGE_ID) {
       this.wantToggle = 0;
       this.wantPanelToggle = 0;
       return undefined;
@@ -1159,7 +1171,7 @@ export default class Tabs extends View {
     const request = this.settingsPageRequest;
     if (!request || request.sent) return;
     request.sent = true;
-    run("layout.select", { stack: "center-stack", child: request.page });
+    run("layout.select", { stack: LAYOUT__CENTER_STACK_ID, child: request.page });
   }
 
   finishSettings(open: boolean): void {
@@ -1340,10 +1352,10 @@ export default class Tabs extends View {
     const active = (spaces() ?? []).find((s) => s.active);
     const target = settingsReturnPage(
       this.lastAppPage,
-      find(layoutTree(), "center-stack")?.children,
+      find(layoutTree(), LAYOUT__CENTER_STACK_ID)?.children,
       active,
     );
-    this.landing = active?.tabs?.length ? "terminals" : "landing";
+    this.landing = active?.tabs?.length ? LAYOUT__TERMINALS_PAGE_ID : "landing";
     this.requestSettingsPage(target, cx);
   }
 
@@ -1427,7 +1439,13 @@ export default class Tabs extends View {
     const flushable = (c: TabInfo, i: number) =>
       c.active && i === 0 && !geometry.arrows.hasOverflow && this.scrollX <= 0;
     const panel = find(root, "right-sidebar");
-    this.syncChrome(cx, { space, sidebar, panel, body: find(root, "right-sidebar-body"), zoomK });
+    this.syncChrome(cx, {
+      space,
+      sidebar,
+      panel,
+      body: find(root, LAYOUT__RIGHT_SIDEBAR_BODY_ID),
+      zoomK,
+    });
     return {
       t,
       bar,

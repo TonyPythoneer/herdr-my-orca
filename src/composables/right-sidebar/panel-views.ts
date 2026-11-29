@@ -1,3 +1,5 @@
+import { LAYOUT__RIGHT_SIDEBAR_BODY_ID } from "../../config/definitions/layout-ids.js";
+
 type ViewTarget = { child: string; mod?: string };
 type ViewCommand = { name: string; args?: Record<string, string> };
 
@@ -13,7 +15,10 @@ export function viewCommands(view: string): ViewCommand[] | null {
   if (!target) return null;
   const commands: ViewCommand[] = [
     { name: "layout.show", args: { id: "right-sidebar" } },
-    { name: "layout.select", args: { stack: "right-sidebar-body", child: target.child } },
+    {
+      name: "layout.select",
+      args: { stack: LAYOUT__RIGHT_SIDEBAR_BODY_ID, child: target.child },
+    },
   ];
   if (target.mod) commands.push({ name: target.mod });
   return commands;

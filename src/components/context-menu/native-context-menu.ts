@@ -3,6 +3,10 @@ import {
   CONTEXT_MENU__ROOT_ID,
 } from "../../config/definitions/ui-ids/context-menu-ids.js";
 import {
+  LAYOUT__CENTER_STACK_ID,
+  LAYOUT__TERMINALS_PAGE_ID,
+} from "../../config/definitions/layout-ids.js";
+import {
   View,
   div,
   svg,
@@ -174,7 +178,7 @@ function owningSpace(tabId: string | undefined): SpaceInfo | undefined {
 function panesOfTab(tabId: string | undefined): PaneInfo[] {
   return panes().filter((x) => x.tab === tabId);
 }
-const LAYOUT_CHILD = { stack: "center-stack", child: "terminals" };
+const LAYOUT_CHILD = { stack: LAYOUT__CENTER_STACK_ID, child: LAYOUT__TERMINALS_PAGE_ID };
 
 function terminalRow(label: string, command: string, term: Terminal, tg: MenuTarget): Row {
   return [label, command, { terminal: term.address, pane: tg.pane }];

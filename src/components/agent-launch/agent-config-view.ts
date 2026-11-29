@@ -33,6 +33,11 @@ import {
 import { ModelSelectionItem } from "./model-selection-item.js";
 import { hoverCardPopup, hoverCardIds, type HoverCardIds } from "./hover-card-popup.js";
 import {
+  LAYOUT__CENTER_STACK_ID,
+  LAYOUT__MODEL_PROVIDERS_ID,
+  LAYOUT__TERMINALS_PAGE_ID,
+} from "../../config/definitions/layout-ids.js";
+import {
   selectModelAndEffort,
   type ValueState,
 } from "../../composables/agent-launch/model-selection.js";
@@ -896,7 +901,10 @@ class AgentConfigCore {
     openAgentTab(space, argv);
     if (this.settingsContext) {
       this.launching = false;
-      run("layout.select", { stack: "center-stack", child: "terminals" });
+      run("layout.select", {
+        stack: LAYOUT__CENTER_STACK_ID,
+        child: LAYOUT__TERMINALS_PAGE_ID,
+      });
       cx?.notify();
     } else {
       setShared("orca-agent-flyout", null);
@@ -1325,7 +1333,10 @@ class AgentConfigCore {
 
   openProviders(): void {
     const p = this.context();
-    run("layout.select", { stack: "center-stack", child: "model-providers" });
+    run("layout.select", {
+      stack: LAYOUT__CENTER_STACK_ID,
+      child: LAYOUT__MODEL_PROVIDERS_ID,
+    });
     setShared("orca-agent-flyout", null);
     setShared("orca-tab-dropdown.bounds", null);
     if (!this.settingsContext) {

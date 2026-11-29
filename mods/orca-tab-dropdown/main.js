@@ -1,4 +1,5 @@
 import { TAB_DROPDOWN__ITEM_ID_PREFIX, TAB_DROPDOWN__MODEL_PICKER_ID, TAB_DROPDOWN__POPUP_ID, TAB_DROPDOWN__TIP_ID_PREFIX } from "./tab-dropdown-ids.js";
+import { LAYOUT__AGENT_SETTINGS_PAGE_ID, LAYOUT__CENTER_STACK_ID } from "./layout-ids.js";
 import { MODELS } from "./models.js";
 import { currentInventory, emptyAgentState, freebuffRun, freebuffVisible, installedEnabledAgents, mergeInventory } from "./rows.js";
 import { detectFreebuff } from "./freebuff.js";
@@ -260,8 +261,8 @@ var NewMenu = class extends View {
 			settings: true,
 			id: "settings",
 			run: () => run("layout.select", {
-				stack: "center-stack",
-				child: "agent-settings"
+				stack: LAYOUT__CENTER_STACK_ID,
+				child: LAYOUT__AGENT_SETTINGS_PAGE_ID
 			})
 		};
 		if (emptyAgentState(official.length, showFreebuff)) return [settings];

@@ -64,5 +64,31 @@ function activeFilterCount(o) {
 	n += o.filterRepoIds.length;
 	return n;
 }
+const PROJECTS_SAVED_KEY = "projects.saved.v1";
+const GIT_CACHE_KEY = "git.cache.v2";
+function readProjectChoices() {
+	try {
+		const cache = JSON.parse(localStorage.getItem(GIT_CACHE_KEY) ?? "{}") ?? {};
+		const seen =                 new Map();
+		for (const g of Object.values(cache)) if (g?.repo) seen.set(g.repo, g.name ?? g.repo);
+		return [...seen].map(([id, label]) => ({
+			id,
+			label
+		}));
+	} catch {
+		return [];
+	}
+}
+function rememberProjectFolder(folder) {
+	let existing = [];
+	try {
+		const value = JSON.parse(localStorage.getItem(PROJECTS_SAVED_KEY) || "[]");
+		if (Array.isArray(value)) existing = value;
+	} catch {}
+	if (!existing.includes(folder)) {
+		existing.push(folder);
+		localStorage.setItem(PROJECTS_SAVED_KEY, JSON.stringify(existing));
+	}
+}
 
-export { SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY, SIDEBAR_PROJECTS_COUNT_KEY, activeFilterCount, migrateLegacyProjectsShared, readOptions, writeOptions };
+export { SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY, SIDEBAR_PROJECTS_COUNT_KEY, activeFilterCount, migrateLegacyProjectsShared, readOptions, readProjectChoices, rememberProjectFolder, writeOptions };

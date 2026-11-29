@@ -5,6 +5,10 @@ import {
   TAB_DROPDOWN__ITEM_ID_PREFIX,
 } from "../../config/definitions/ui-ids/tab-dropdown-ids.js";
 import {
+  LAYOUT__AGENT_SETTINGS_PAGE_ID,
+  LAYOUT__CENTER_STACK_ID,
+} from "../../config/definitions/layout-ids.js";
+import {
   View,
   div,
   svg,
@@ -422,7 +426,11 @@ export default class NewMenu extends View {
       icon: "bot",
       settings: true,
       id: "settings",
-      run: () => run("layout.select", { stack: "center-stack", child: "agent-settings" }),
+      run: () =>
+        run("layout.select", {
+          stack: LAYOUT__CENTER_STACK_ID,
+          child: LAYOUT__AGENT_SETTINGS_PAGE_ID,
+        }),
     };
     if (emptyAgentState(official.length, showFreebuff)) return [settings];
     return [...rows, settings];

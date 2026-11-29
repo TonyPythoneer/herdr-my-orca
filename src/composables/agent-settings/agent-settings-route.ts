@@ -1,4 +1,8 @@
 import type { Flag, LayoutNode } from "../../components/header/types.js";
+import {
+  LAYOUT__AGENT_SETTINGS_PAGE_ID,
+  LAYOUT__TERMINALS_PAGE_ID,
+} from "../../config/definitions/layout-ids.js";
 
 export const SETTINGS_SIDEBAR_PX = 76;
 const MIN_OPEN_PX = 120;
@@ -28,11 +32,11 @@ export function settingsReturnPage(
   children: Pick<LayoutNode, "id">[] | undefined,
   activeSpace: SettingsSpace,
 ): string {
-  const fallback = activeSpace?.tabs?.length ? "terminals" : "landing";
+  const fallback = activeSpace?.tabs?.length ? LAYOUT__TERMINALS_PAGE_ID : "landing";
   if (
     !previous ||
-    previous === "agent-settings" ||
-    previous === "terminals" ||
+    previous === LAYOUT__AGENT_SETTINGS_PAGE_ID ||
+    previous === LAYOUT__TERMINALS_PAGE_ID ||
     previous === "landing"
   )
     return fallback;

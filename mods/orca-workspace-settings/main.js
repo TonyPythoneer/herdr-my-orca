@@ -2,7 +2,7 @@ import { WORKSPACE_SETTINGS__GROUP_BY_ID_PREFIX, WORKSPACE_SETTINGS__OPTION_ID_P
 import { LEFT_SIDEBAR__SEARCH_WORKTREES_TRIGGER_ID } from "./left-sidebar-ids.js";
 import { IconButton } from "./icon-button.js";
 import { themeColor } from "./theme-color.js";
-import { SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY, SIDEBAR_PROJECTS_COUNT_KEY, activeFilterCount, migrateLegacyProjectsShared, readOptions, writeOptions } from "./workspace-options.js";
+import { SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY, SIDEBAR_PROJECTS_COUNT_KEY, activeFilterCount, migrateLegacyProjectsShared, readOptions, readProjectChoices, rememberProjectFolder, writeOptions } from "./workspace-options.js";
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { closeOverlay, layout, machines, openOverlay, pickFolder, props, run, shared, spaces, theme, window } from "herdr";
@@ -35,8 +35,6 @@ const SELF_MOD = "orca-workspace-settings";
 const PICKER_MOD = "picker";
 const LEFT_SIDEBAR_ID = "left-sidebar";
 const LEFT_SIDEBAR_OPEN_PX_KEY = "left-sidebar.openPx";
-const PROJECTS_SAVED_KEY = "projects.saved.v1";
-const GIT_CACHE_KEY = "git.cache.v2";
 const WORKSPACE_OPTIONS_LABEL = "Workspace options";
 const ALL_PROJECTS_LABEL = "All projects";
 const THIS_COMPUTER_LABEL = "This computer";
@@ -128,19 +126,6 @@ function hostChoices() {
 		label
 	}));
 }
-function projectChoices() {
-	try {
-		const cache = JSON.parse(localStorage.getItem(GIT_CACHE_KEY) ?? "{}") ?? {};
-		const seen =                 new Map();
-		for (const g of Object.values(cache)) if (g?.repo) seen.set(g.repo, g.name ?? g.repo);
-		return [...seen].map(([id, label]) => ({
-			id,
-			label
-		}));
-	} catch {
-		return [];
-	}
-}
 function labelOf(choices, value) {
 	return choices.find(([id]) => id === value)?.[1] ?? choices[0][1];
 }
@@ -189,15 +174,7 @@ function optionsButton(t) {
 }
 function addProject(folder) {
 	if (!folder) return;
-	let existing = [];
-	try {
-		const value = JSON.parse(localStorage.getItem(PROJECTS_SAVED_KEY) || "[]");
-		if (Array.isArray(value)) existing = value;
-	} catch {}
-	if (!existing.includes(folder)) {
-		existing.push(folder);
-		localStorage.setItem(PROJECTS_SAVED_KEY, JSON.stringify(existing));
-	}
+	rememberProjectFolder(folder);
 	run("space.new", { folder });
 }
 function addProjectButton(t) {
@@ -365,7 +342,7 @@ function projectsPageRows(o) {
 		label: "Clear",
 		disabled: o.filterRepoIds.length === 0
 	}];
-	for (const p of projectChoices()) rows.push({
+	for (const p of readProjectChoices()) rows.push({
 		kind: ROW.project,
 		project: p.id,
 		label: p.label,
@@ -458,7 +435,7 @@ var Nav = class extends View {
 				label: "Refresh branches",
 				value: ALL_PROJECTS_LABEL
 			},
-			...showRows(o, hostChoices().length, projectChoices().length),
+			...showRows(o, hostChoices().length, readProjectChoices().length),
 			...groupRows(),
 			...sortRows(o),
 			...filterRows()

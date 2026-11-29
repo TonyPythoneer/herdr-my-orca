@@ -83,3 +83,31 @@ export function activeFilterCount(o: Options): number {
   n += o.filterRepoIds.length;
   return n;
 }
+
+const PROJECTS_SAVED_KEY = "projects.saved.v1";
+const GIT_CACHE_KEY = "git.cache.v2";
+type GitCacheEntry = { repo?: string; name?: string } | null;
+
+export function readProjectChoices(): Array<{ id: string; label: string }> {
+  try {
+    const cache: Record<string, GitCacheEntry> =
+      JSON.parse(localStorage.getItem(GIT_CACHE_KEY) ?? "{}") ?? {};
+    const seen = new Map<string, string>();
+    for (const g of Object.values(cache)) if (g?.repo) seen.set(g.repo, g.name ?? g.repo);
+    return [...seen].map(([id, label]) => ({ id, label }));
+  } catch {
+    return [];
+  }
+}
+
+export function rememberProjectFolder(folder: string): void {
+  let existing: string[] = [];
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(PROJECTS_SAVED_KEY) || "[]");
+    if (Array.isArray(value)) existing = value;
+  } catch {}
+  if (!existing.includes(folder)) {
+    existing.push(folder);
+    localStorage.setItem(PROJECTS_SAVED_KEY, JSON.stringify(existing));
+  }
+}

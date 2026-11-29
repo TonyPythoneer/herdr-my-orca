@@ -39,6 +39,11 @@ const valueImportRules = [
 type Module = { specifier: string; typeOnly: boolean };
 type AstNode = { type: string } & Record<string, unknown>;
 type Visit = { index: number; low: number };
+type ArchitectureDependencies = {
+  runtimeGraph: Map<string, string[]>;
+  sourceGraph: Map<string, string[]>;
+  uiImports: Map<string, string[]>;
+};
 
 export type ArchitectureReport = {
   errors: string[];
@@ -224,7 +229,7 @@ function checkSourceFile(
   text: string,
   files: Map<string, string>,
   errors: string[],
-  runtimeGraph: Map<string, string[]>,
+  dependencies: ArchitectureDependencies,
 ): number {
   let modules: Module[];
   try {
@@ -239,18 +244,73 @@ function checkSourceFile(
     if (typeOnly) continue;
     if (!specifier.startsWith(".")) {
       checkExternalImport(path, layer, specifier, errors);
+      if (uiLibraries.includes(specifier))
+        dependencies.uiImports.set(path, [...(dependencies.uiImports.get(path) ?? []), specifier]);
       continue;
     }
     const target = resolveSource(path, specifier, files);
     if (target === undefined) errors.push(`unresolved-import: ${path}: ${specifier}`);
-    else runtimeEdges += checkResolvedImport(path, layer, target, errors, runtimeGraph);
+    else {
+      dependencies.sourceGraph.set(path, [...(dependencies.sourceGraph.get(path) ?? []), target]);
+      runtimeEdges += checkResolvedImport(path, layer, target, errors, dependencies.runtimeGraph);
+    }
   }
   return runtimeEdges;
 }
 
+function checkIndirectImport(
+  target: string,
+  {
+    path,
+    layer,
+    firstHop,
+    dependencies,
+    errors,
+  }: {
+    path: string;
+    layer: string;
+    firstHop: string;
+    dependencies: ArchitectureDependencies;
+    errors: string[];
+  },
+): void {
+  if (firstHop !== target && layerOf(target) === "components")
+    errors.push(`${layer}-import-components: ${path}: indirectly imports ${target}`);
+  for (const library of dependencies.uiImports.get(target) ?? [])
+    errors.push(`non-ui-layer-renders: ${path}: indirectly imports ${library} via ${target}`);
+}
+
+function checkIndirectNonUiImports(
+  files: Map<string, string>,
+  dependencies: ArchitectureDependencies,
+  errors: string[],
+): void {
+  for (const path of files.keys()) {
+    const layer = layerOf(path);
+    if (!layer || !nonUiLayers.includes(layer)) continue;
+    const pending = (dependencies.sourceGraph.get(path) ?? []).map((target) => ({
+      target,
+      firstHop: target,
+    }));
+    const visited = new Set<string>([path]);
+    while (pending.length) {
+      const { target, firstHop } = pending.pop()!;
+      if (visited.has(target)) continue;
+      visited.add(target);
+      checkIndirectImport(target, { path, layer, firstHop, dependencies, errors });
+      for (const next of dependencies.sourceGraph.get(target) ?? [])
+        pending.push({ target: next, firstHop });
+    }
+  }
+}
+
 export function checkArchitecture(files: Map<string, string>): ArchitectureReport {
   const errors: string[] = [];
-  const runtimeGraph = new Map<string, string[]>();
+  const dependencies: ArchitectureDependencies = {
+    runtimeGraph: new Map(),
+    sourceGraph: new Map(),
+    uiImports: new Map(),
+  };
   let runtimeEdgeCount = 0;
   for (const [path, text] of files) {
     if (path === "src/mods" || path.startsWith("src/mods/"))
@@ -264,10 +324,11 @@ export function checkArchitecture(files: Map<string, string>): ArchitectureRepor
     )
       errors.push(`generic-architecture-directory: ${path}`);
     if (path.startsWith("src/") && path.endsWith(".ts"))
-      runtimeEdgeCount += checkSourceFile(path, text, files, errors, runtimeGraph);
+      runtimeEdgeCount += checkSourceFile(path, text, files, errors, dependencies);
     if (path.startsWith("mods/") && path.endsWith(".js")) checkDeliveredMod(path, text, errors);
   }
-  for (const cycle of stronglyConnectedCycles(runtimeGraph))
+  checkIndirectNonUiImports(files, dependencies, errors);
+  for (const cycle of stronglyConnectedCycles(dependencies.runtimeGraph))
     errors.push(`circular-dependency: ${cycle.join(" <-> ")}`);
   return { errors, fileCount: files.size, runtimeEdgeCount };
 }

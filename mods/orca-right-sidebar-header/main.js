@@ -1,5 +1,6 @@
 import { RIGHT_SIDEBAR__VIEW_SWITCHER_ID } from "./right-sidebar-ids.js";
 import { RIGHT_SIDEBAR_HEADER__PANEL_TOGGLE_BUTTON_ID_PREFIX } from "./right-sidebar-header-ids.js";
+import { LAYOUT__RIGHT_SIDEBAR_BODY_ID } from "./layout-ids.js";
 import { fallbackChild, visibleTools } from "./panel-gating.js";
 import { viewCommands } from "./panel-views.js";
 import { View, div, svg } from "gpui-kit";
@@ -139,14 +140,14 @@ function selectFallback(cx, tools, active) {
 	const fallback = fallbackChild(tools, active);
 	if (fallback && fallback !== active) cx.spawn(() => {
 		run("layout.select", {
-			stack: "right-sidebar-body",
+			stack: LAYOUT__RIGHT_SIDEBAR_BODY_ID,
 			child: fallback
 		});
 	});
 }
 function sidebarViewTrigger(t, { id, icon, title }, isActive) {
 	return Button.new(`${RIGHT_SIDEBAR_HEADER__PANEL_TOGGLE_BUTTON_ID_PREFIX}${id}`).selected(isActive).h(24).flex_1().min_w(0).flex().items_center().justify_center().relative().rounded(6).text_color(isActive ? t.foreground : INACTIVE_ICON).when(isActive, (element) => element.bg(tint(t.foreground, TINT_ACTIVE))).when(!isActive, (element) => element.hover((style) => style.bg(tint(t.foreground, TINT_HOVER)).text_color(t.muted))).role("button").accessibility_label(title).tooltip(title).on_mouse_down("left", (_event, eventCx) => eventCx.stop_propagation()).on_click(() => run("layout.select", {
-		stack: "right-sidebar-body",
+		stack: LAYOUT__RIGHT_SIDEBAR_BODY_ID,
 		child: id
 	})).child(svg(sharedAsset(`mods/orca-right-sidebar-header/${icon}.svg`)).size(16));
 }

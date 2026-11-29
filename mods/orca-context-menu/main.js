@@ -1,4 +1,5 @@
 import { CONTEXT_MENU__ITEM_ID_PREFIX, CONTEXT_MENU__ROOT_ID } from "./context-menu-ids.js";
+import { LAYOUT__CENTER_STACK_ID, LAYOUT__TERMINALS_PAGE_ID } from "./layout-ids.js";
 import { copyText } from "./clip.js";
 import { buildBoundedSessionTranscript } from "./transcript.js";
 import { classifyCheckout } from "./checkout-kind.js";
@@ -54,8 +55,8 @@ function panesOfTab(tabId) {
 	return panes().filter((x) => x.tab === tabId);
 }
 const LAYOUT_CHILD = {
-	stack: "center-stack",
-	child: "terminals"
+	stack: LAYOUT__CENTER_STACK_ID,
+	child: LAYOUT__TERMINALS_PAGE_ID
 };
 function terminalRow(label, command, term, tg) {
 	return [

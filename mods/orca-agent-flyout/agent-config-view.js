@@ -2,6 +2,7 @@ import { AGENT_LAUNCH_OPTIONS__COPY_LAUNCH_COMMAND_BUTTON_ID, AGENT_LAUNCH_OPTIO
 import { AGENT_SETTINGS__COPY_LAUNCH_COMMAND_BUTTON_ID, AGENT_SETTINGS__FAST_HOVER_CARD_POPUP_ID, AGENT_SETTINGS__FAST_HOVER_CARD_TRIGGER_ID, AGENT_SETTINGS__HIDDEN_MODELS_COLLAPSIBLE_PANEL_ID, AGENT_SETTINGS__LAUNCH_ACTION_BAR_ID, AGENT_SETTINGS__LAUNCH_AGENT_BUTTON_ID, AGENT_SETTINGS__LAUNCH_CONFIGURATION_FORM_ID, AGENT_SETTINGS__MODEL_GROUP_SELECT_TRIGGER_ID, AGENT_SETTINGS__MODEL_SELECTION_ITEM_ID_PREFIX, AGENT_SETTINGS__OPEN_AGENT_SETTINGS_BUTTON_ID, AGENT_SETTINGS__REFRESH_MODEL_LIST_BUTTON_ID, AGENT_SETTINGS__RESET_LAUNCH_DEFAULTS_BUTTON_ID, AGENT_SETTINGS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX, AGENT_SETTINGS__TOGGLE_MODEL_VISIBILITY_BUTTON_ID_PREFIX } from "./agent-settings-ids.js";
 import { ModelSelectionItem } from "./model-selection-item.js";
 import { hoverCardIds, hoverCardPopup } from "./hover-card-popup.js";
+import { LAYOUT__CENTER_STACK_ID, LAYOUT__MODEL_PROVIDERS_ID, LAYOUT__TERMINALS_PAGE_ID } from "./layout-ids.js";
 import { selectModelAndEffort } from "./model-selection.js";
 import { SelectList, SelectTrigger, SelectionListItem, SelectionScrollArea } from "./select.js";
 import { ensureOutputStyleFile, listCustomOutputStyles, styleDir } from "./output-style.js";
@@ -558,8 +559,8 @@ var AgentConfigCore = class {
 		if (this.settingsContext) {
 			this.launching = false;
 			run("layout.select", {
-				stack: "center-stack",
-				child: "terminals"
+				stack: LAYOUT__CENTER_STACK_ID,
+				child: LAYOUT__TERMINALS_PAGE_ID
 			});
 			cx?.notify();
 		} else {
@@ -701,8 +702,8 @@ var AgentConfigCore = class {
 	openProviders() {
 		const p = this.context();
 		run("layout.select", {
-			stack: "center-stack",
-			child: "model-providers"
+			stack: LAYOUT__CENTER_STACK_ID,
+			child: LAYOUT__MODEL_PROVIDERS_ID
 		});
 		setShared("orca-agent-flyout", null);
 		setShared("orca-tab-dropdown.bounds", null);

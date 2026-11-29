@@ -1,5 +1,9 @@
 import { v_flex, ScrollHandle } from "gpui-base";
 import { shared, setShared, layout } from "herdr";
+import {
+  LAYOUT__AGENT_SETTINGS_PAGE_ID,
+  LAYOUT__CENTER_STACK_ID,
+} from "../../config/definitions/layout-ids.js";
 import { railView, type ProviderRow, type RailOwner, type RailTheme } from "./agent-rail-view.js";
 import type { RailRow } from "./agent-rail.js";
 import type { NativeElement } from "gpui-kit";
@@ -21,7 +25,10 @@ const listOf = <T>(value: unknown): T[] => (Array.isArray(value) ? value : []);
 export function agentSettingsOpen(): boolean {
   const root = layout() as LayoutNode | undefined;
   const nav = find(root, "sidebar-top");
-  return find(root, "center-stack")?.active === "agent-settings" && (!nav || Boolean(nav.hidden));
+  return (
+    find(root, LAYOUT__CENTER_STACK_ID)?.active === LAYOUT__AGENT_SETTINGS_PAGE_ID &&
+    (!nav || Boolean(nav.hidden))
+  );
 }
 
 export function agentRailOwner(): RailOwner {
