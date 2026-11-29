@@ -1,6 +1,4 @@
 import {
-  SOURCE_CONTROL__CREATE_PR_CANCEL_BUTTON_ID,
-  SOURCE_CONTROL__CREATE_PR_CONFIRM_BUTTON_ID,
   SOURCE_CONTROL__DISCARD_ALL_CONFIRM_BUTTON_ID,
   SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID,
   SOURCE_CONTROL__DISCARD_CONFIRM_BUTTON_ID,
@@ -28,9 +26,8 @@ import {
   type Context,
   type FocusHandle,
   type NativeElement,
-  type Window as GpuiWindow,
 } from "gpui-kit";
-import { v_flex, h_flex, TextareaState, Textarea, Input, InputState } from "gpui-base";
+import { v_flex, h_flex, TextareaState, Textarea, InputState } from "gpui-base";
 import {
   spaces,
   exec,
@@ -76,6 +73,13 @@ import {
   SOURCE_CONTROL__MODIFIED_COLOR,
   SOURCE_CONTROL__RENAMED_COLOR,
 } from "../../config/ui-settings/source-control-status-colors.js";
+import { createPrDialog } from "./create-pr-dialog.js";
+import { dialogShell, windowHandle, windowValue } from "./dialog-shell.js";
+import type { Palette } from "./palette.js";
+import {
+  SOURCE_CONTROL__DISCARD_DIALOG_WIDTH_PX,
+  SOURCE_CONTROL__FORCE_PUSH_DIALOG_WIDTH_PX,
+} from "../../config/ui-settings/source-control-dialogs.js";
 import { copyText, reveal } from "../../services/desktop/clip.js";
 import { commitAndPush } from "../../services/source-control/commit-push.js";
 import {
@@ -85,6 +89,7 @@ import {
 } from "../../services/source-control/create-pr.js";
 import {
   sameOperationTarget,
+  type CapturedTarget,
   type OperationTarget,
 } from "../../services/source-control/operation-target.js";
 import { ORCA_CHANGES__SHARED_ASSET_PATHS } from "../../config/definitions/orca-changes-assets.js";
@@ -103,7 +108,6 @@ import { panelFrame } from "../right-sidebar/panel-motion.js";
 import { DialogButton } from "../../primitives/dialog-button.js";
 import { themeColor } from "../../primitives/theme-color.js";
 
-type Palette = Record<string, string | boolean>;
 export type EntryLike = Partial<Entry> & {
   all?: boolean;
   sectionAll?: boolean;
@@ -119,8 +123,6 @@ type ChangesProps = {
 };
 
 type OpenTarget = { path: string; section: Section };
-
-type Captured = OperationTarget & { root: string | null };
 
 let mainChangesView: Changes | null = null;
 
@@ -167,17 +169,6 @@ const RESOLUTION: Record<Resolution, [string, string]> = {
   keep_deletion: ["file-x.svg", "Keep deletion"],
 };
 
-const dialogShell = (t: Palette, width: number, title: string) =>
-  v_flex()
-    .w(width)
-    .p(16)
-    .gap(12)
-    .rounded(8)
-    .bg(themeColor(t.popover))
-    .border_1()
-    .border_color(themeColor(t.border))
-    .child(div().text_size(13).font_weight(500).text_color(themeColor(t.foreground)).child(title));
-
 const discardCancelButton = (t: Palette) =>
   DialogButton(SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID, "Cancel", {
     t: { foreground: themeColor(t.foreground) },
@@ -216,116 +207,10 @@ const discardKind = (f: Entry): keyof typeof DISCARD_COPY => {
 const absolutePath = (root: string | null | undefined, path: string): string =>
   root ? `${root.replace(/\/+$/, "")}/${path}` : path;
 
-const windowValue = (): unknown => herdrWindow;
-const windowHandle = (): GpuiWindow => windowValue() as GpuiWindow;
-
 function platformRevealLabel(): string {
   const platform = typeof windowValue() === "function" ? herdrWindow()?.platform : null;
   if (platform === "macos") return "Reveal in Finder";
   return platform === "windows" ? "Reveal in File Explorer" : "Open Containing Folder";
-}
-
-type PrFields = { title: InputState; body: InputState; draft: { value: boolean } };
-
-function createPrDialog(
-  view: Changes,
-  t: Palette,
-  target: Captured,
-  snapshot: PrSnapshot,
-  fields: PrFields,
-): NativeElement {
-  const { title, body, draft } = fields;
-  return dialogShell(t, 420, "Create Pull Request")
-    .child(
-      div()
-        .text_size(11)
-        .text_color(themeColor(t.muted))
-        .child(
-          `${snapshot.name} · ${snapshot.head} → ${snapshot.base}\nHost: ${target.on ?? "local"} · already-pushed branch`,
-        ),
-    )
-    .child(
-      Input.new(title)
-        .h(30)
-        .px(8)
-        .border_1()
-        .border_color(themeColor(t.input))
-        .text_color(themeColor(t.foreground)),
-    )
-    .child(
-      Input.new(body)
-        .h(56)
-        .px(8)
-        .border_1()
-        .border_color(themeColor(t.input))
-        .text_color(themeColor(t.foreground)),
-    )
-    .child(draftToggle(t, draft))
-    .child(createPrButtons(view, t, target, snapshot, fields));
-}
-
-function draftToggle(t: Palette, draft: { value: boolean }): NativeElement {
-  return h_flex()
-    .gap(6)
-    .cursor_pointer()
-    .on_click((_e, eventCx) => {
-      draft.value = !draft.value;
-      eventCx.notify();
-    })
-    .child(
-      div()
-        .size(14)
-        .border_1()
-        .border_color(themeColor(t.border))
-        .bg(themeColor(draft.value ? t.accent : t.popover)),
-    )
-    .child(div().text_size(11).text_color(themeColor(t.muted)).child("Create as draft PR"));
-}
-
-function createPrButtons(
-  view: Changes,
-  t: Palette,
-  target: Captured,
-  snapshot: PrSnapshot,
-  fields: PrFields,
-): NativeElement {
-  const { title, body, draft } = fields;
-  return h_flex()
-    .justify_end()
-    .gap(8)
-    .child(
-      DialogButton(SOURCE_CONTROL__CREATE_PR_CANCEL_BUTTON_ID, "Cancel", {
-        t: { foreground: themeColor(t.foreground) },
-        h: null,
-        px: 12,
-        py: 5,
-        rounded: null,
-        color: themeColor(t.muted),
-        onActivate: () => windowHandle().close_dialog(),
-      }),
-    )
-    .child(
-      DialogButton(SOURCE_CONTROL__CREATE_PR_CONFIRM_BUTTON_ID, "Create PR", {
-        t: { foreground: themeColor(t.foreground) },
-        h: null,
-        px: 12,
-        py: 5,
-        rounded: 4,
-        bg: themeColor(t.done),
-        color: themeColor(t.canvas),
-        onActivate: (_e, eventCx) => {
-          const text = title.value().trim();
-          if (!text) return;
-          windowHandle().close_dialog();
-          view.submitCreatePr(
-            target,
-            snapshot,
-            { title: text, body: body.value(), draft: draft.value },
-            eventCx,
-          );
-        },
-      }),
-    );
 }
 
 function pathLabel(name: string, parts: string[], t: Palette): NativeElement {
@@ -777,11 +662,11 @@ export default class Changes extends View {
     });
   }
 
-  forcePushDialog(captured: Captured, target: ForcePushTarget): () => NativeElement {
+  forcePushDialog(captured: CapturedTarget, target: ForcePushTarget): () => NativeElement {
     const t = theme();
     const destination = displayPushDestination(target.destination);
     return () =>
-      dialogShell(t, 420, "Force Push?")
+      dialogShell(t, SOURCE_CONTROL__FORCE_PUSH_DIALOG_WIDTH_PX, "Force Push?")
         .child(
           div()
             .text_size(12)
@@ -818,7 +703,7 @@ export default class Changes extends View {
         );
   }
 
-  confirmForcePush(captured: Captured, target: ForcePushTarget, cx: Context): void {
+  confirmForcePush(captured: CapturedTarget, target: ForcePushTarget, cx: Context): void {
     if (!this.matchesTarget(captured) || this.busy || this.loading) {
       this.note =
         "Workspace or host changed, or an operation is in progress. Force Push cancelled.";
@@ -887,7 +772,7 @@ export default class Changes extends View {
     });
   }
 
-  showCreatePrDialog(target: Captured, snapshot: PrSnapshot): void {
+  showCreatePrDialog(target: CapturedTarget, snapshot: PrSnapshot): void {
     const title = InputState.new({ placeholder: "Title" });
     title.set_value(this.message.trim() || snapshot.branch);
     const body = InputState.new({ placeholder: "Description (optional)" });
@@ -899,7 +784,7 @@ export default class Changes extends View {
   }
 
   submitCreatePr(
-    target: Captured,
+    target: CapturedTarget,
     snapshot: PrSnapshot,
     { title, body, draft }: { title: string; body: string; draft: boolean },
     cx: Context,
@@ -930,7 +815,7 @@ export default class Changes extends View {
     });
   }
 
-  operationTarget(): Captured {
+  operationTarget(): CapturedTarget {
     return { root: this.root, on: this.on, context: this.context };
   }
 
@@ -939,7 +824,7 @@ export default class Changes extends View {
   }
 
   prepareDiscard(
-    target: Captured,
+    target: CapturedTarget,
     paths: string[],
     cx: Context,
     open: (snapshot: string) => void,
@@ -962,7 +847,7 @@ export default class Changes extends View {
   }
 
   verifyDiscard(
-    target: Captured,
+    target: CapturedTarget,
     paths: string[],
     snapshot: string,
     cx: Context,
@@ -1235,7 +1120,7 @@ export default class Changes extends View {
       : ["restore", "--worktree", "--", f.path];
     this.prepareDiscard(target, [f.path], cx, (snapshot) =>
       windowHandle().open_dialog(() =>
-        dialogShell(t, 360, copy.title(name))
+        dialogShell(t, SOURCE_CONTROL__DISCARD_DIALOG_WIDTH_PX, copy.title(name))
           .child(
             div()
               .text_size(12)
@@ -1277,7 +1162,7 @@ export default class Changes extends View {
     const count = `${paths.length} ${paths.length === 1 ? "file" : "files"}`;
     this.prepareDiscard(target, paths, cx, (snapshot) =>
       windowHandle().open_dialog(() =>
-        dialogShell(t, 360, "Discard all changes?")
+        dialogShell(t, SOURCE_CONTROL__DISCARD_DIALOG_WIDTH_PX, "Discard all changes?")
           .child(
             div()
               .max_h(200)

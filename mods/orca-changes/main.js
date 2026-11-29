@@ -1,4 +1,4 @@
-import { SOURCE_CONTROL__CHANGES_SECTION_ID, SOURCE_CONTROL__CHANGE_LIST_ID, SOURCE_CONTROL__COMMIT_ACTIONS_TRIGGER_ID, SOURCE_CONTROL__COMMIT_MESSAGE_INPUT_ID, SOURCE_CONTROL__COMMIT_PRIMARY_BUTTON_ID, SOURCE_CONTROL__CONTEXT_MENU_ITEM_ID_PREFIX, SOURCE_CONTROL__CREATE_PR_CANCEL_BUTTON_ID, SOURCE_CONTROL__CREATE_PR_CONFIRM_BUTTON_ID, SOURCE_CONTROL__DISCARD_ALL_CONFIRM_BUTTON_ID, SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID, SOURCE_CONTROL__DISCARD_CONFIRM_BUTTON_ID, SOURCE_CONTROL__ENTRY_MENU_ID, SOURCE_CONTROL__FILE_LIST_ITEM_ID_PREFIX, SOURCE_CONTROL__FORCE_PUSH_CANCEL_BUTTON_ID, SOURCE_CONTROL__FORCE_PUSH_CONFIRM_BUTTON_ID, SOURCE_CONTROL__SECTION_ID_PREFIX, SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ID, SOURCE_CONTROL__VIEW_ALL_BUTTON_ID_PREFIX } from "./source-control-ids.js";
+import { SOURCE_CONTROL__CHANGES_SECTION_ID, SOURCE_CONTROL__CHANGE_LIST_ID, SOURCE_CONTROL__COMMIT_ACTIONS_TRIGGER_ID, SOURCE_CONTROL__COMMIT_MESSAGE_INPUT_ID, SOURCE_CONTROL__COMMIT_PRIMARY_BUTTON_ID, SOURCE_CONTROL__CONTEXT_MENU_ITEM_ID_PREFIX, SOURCE_CONTROL__DISCARD_ALL_CONFIRM_BUTTON_ID, SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID, SOURCE_CONTROL__DISCARD_CONFIRM_BUTTON_ID, SOURCE_CONTROL__ENTRY_MENU_ID, SOURCE_CONTROL__FILE_LIST_ITEM_ID_PREFIX, SOURCE_CONTROL__FORCE_PUSH_CANCEL_BUTTON_ID, SOURCE_CONTROL__FORCE_PUSH_CONFIRM_BUTTON_ID, SOURCE_CONTROL__SECTION_ID_PREFIX, SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ID, SOURCE_CONTROL__VIEW_ALL_BUTTON_ID_PREFIX } from "./source-control-ids.js";
 import { conflictResolutions } from "./change-status.js";
 import { discardPathsInTree, rebaseOntoRemoteBase, resolveConflictFile, runGitSequence, stageCommands, unstageCommands } from "./git-operations.js";
 import { commitActionFor } from "./commit-action.js";
@@ -7,6 +7,9 @@ import { beginOperation, endOperation } from "./operation-state.js";
 import { ghIn, gitIn } from "./git-commands.js";
 import { SOURCE_CONTROL__MAX_STATUS_ENTRIES_COUNT, SOURCE_CONTROL__REFRESH_INTERVAL_MS } from "./source-control-settings.js";
 import { SOURCE_CONTROL__ADDED_COLOR, SOURCE_CONTROL__CONFLICT_COLOR, SOURCE_CONTROL__DELETED_COLOR, SOURCE_CONTROL__MODIFIED_COLOR, SOURCE_CONTROL__RENAMED_COLOR } from "./source-control-status-colors.js";
+import { createPrDialog } from "./create-pr-dialog.js";
+import { dialogShell, windowHandle, windowValue } from "./dialog-shell.js";
+import { SOURCE_CONTROL__DISCARD_DIALOG_WIDTH_PX, SOURCE_CONTROL__FORCE_PUSH_DIALOG_WIDTH_PX } from "./source-control-dialogs.js";
 import { copyText, reveal } from "./clip.js";
 import { commitAndPush } from "./commit-push.js";
 import { createPr, prepareCreatePr } from "./create-pr.js";
@@ -18,7 +21,7 @@ import { panelFrame } from "./panel-motion.js";
 import { DialogButton } from "./dialog-button.js";
 import { themeColor } from "./theme-color.js";
 import { View, div, svg } from "gpui-kit";
-import { Input, InputState, Textarea, TextareaState, h_flex, v_flex } from "gpui-base";
+import { InputState, Textarea, TextareaState, h_flex, v_flex } from "gpui-base";
 import { closeOverlay, exec, focused, nextCommand, openOverlay, panes, props, run, setShared, shared, spaces, theme, watchFolder, window } from "herdr";
 
                                                          
@@ -57,7 +60,6 @@ const RESOLUTION = {
 	keep_file: ["file-check.svg", "Keep file"],
 	keep_deletion: ["file-x.svg", "Keep deletion"]
 };
-const dialogShell = (t, width, title) => v_flex().w(width).p(16).gap(12).rounded(8).bg(themeColor(t.popover)).border_1().border_color(themeColor(t.border)).child(div().text_size(13).font_weight(500).text_color(themeColor(t.foreground)).child(title));
 const discardCancelButton = (t) => DialogButton(SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID, "Cancel", {
 	t: { foreground: themeColor(t.foreground) },
 	h: 24,
@@ -91,52 +93,10 @@ const discardKind = (f) => {
 	return f.status === "D" ? "restore" : "discard";
 };
 const absolutePath = (root, path) => root ? `${root.replace(/\/+$/, "")}/${path}` : path;
-const windowValue = () => window;
-const windowHandle = () => windowValue();
 function platformRevealLabel() {
 	const platform = typeof windowValue() === "function" ? window()?.platform : null;
 	if (platform === "macos") return "Reveal in Finder";
 	return platform === "windows" ? "Reveal in File Explorer" : "Open Containing Folder";
-}
-function createPrDialog(view, t, target, snapshot, fields) {
-	const { title, body, draft } = fields;
-	return dialogShell(t, 420, "Create Pull Request").child(div().text_size(11).text_color(themeColor(t.muted)).child(`${snapshot.name} · ${snapshot.head} → ${snapshot.base}\nHost: ${target.on ?? "local"} · already-pushed branch`)).child(Input.new(title).h(30).px(8).border_1().border_color(themeColor(t.input)).text_color(themeColor(t.foreground))).child(Input.new(body).h(56).px(8).border_1().border_color(themeColor(t.input)).text_color(themeColor(t.foreground))).child(draftToggle(t, draft)).child(createPrButtons(view, t, target, snapshot, fields));
-}
-function draftToggle(t, draft) {
-	return h_flex().gap(6).cursor_pointer().on_click((_e, eventCx) => {
-		draft.value = !draft.value;
-		eventCx.notify();
-	}).child(div().size(14).border_1().border_color(themeColor(t.border)).bg(themeColor(draft.value ? t.accent : t.popover))).child(div().text_size(11).text_color(themeColor(t.muted)).child("Create as draft PR"));
-}
-function createPrButtons(view, t, target, snapshot, fields) {
-	const { title, body, draft } = fields;
-	return h_flex().justify_end().gap(8).child(DialogButton(SOURCE_CONTROL__CREATE_PR_CANCEL_BUTTON_ID, "Cancel", {
-		t: { foreground: themeColor(t.foreground) },
-		h: null,
-		px: 12,
-		py: 5,
-		rounded: null,
-		color: themeColor(t.muted),
-		onActivate: () => windowHandle().close_dialog()
-	})).child(DialogButton(SOURCE_CONTROL__CREATE_PR_CONFIRM_BUTTON_ID, "Create PR", {
-		t: { foreground: themeColor(t.foreground) },
-		h: null,
-		px: 12,
-		py: 5,
-		rounded: 4,
-		bg: themeColor(t.done),
-		color: themeColor(t.canvas),
-		onActivate: (_e, eventCx) => {
-			const text = title.value().trim();
-			if (!text) return;
-			windowHandle().close_dialog();
-			view.submitCreatePr(target, snapshot, {
-				title: text,
-				body: body.value(),
-				draft: draft.value
-			}, eventCx);
-		}
-	}));
 }
 function pathLabel(name, parts, t) {
 	return h_flex().flex_1().min_w(0).items_center().child(div().flex_none().max_w(260).truncate().text_color(themeColor(t.foreground)).child(name)).when(parts.length > 0, (e) => e.child(div().ml(6).flex_1().min_w(0).truncate().text_size(11).text_color(themeColor(t.muted)).child(parts.join("/"))));

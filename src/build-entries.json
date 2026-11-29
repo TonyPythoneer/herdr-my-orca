@@ -484,6 +484,26 @@
       "id": "orca-changes-operation-state",
       "source": "src/composables/source-control/operation-state.ts",
       "output": "mods/orca-changes/operation-state.js"
+    },
+    {
+      "id": "orca-changes-palette",
+      "source": "src/components/source-control/palette.ts",
+      "output": "mods/orca-changes/palette.js"
+    },
+    {
+      "id": "orca-changes-dialog-shell",
+      "source": "src/components/source-control/dialog-shell.ts",
+      "output": "mods/orca-changes/dialog-shell.js"
+    },
+    {
+      "id": "orca-changes-create-pr-dialog",
+      "source": "src/components/source-control/create-pr-dialog.ts",
+      "output": "mods/orca-changes/create-pr-dialog.js"
+    },
+    {
+      "id": "orca-changes-source-control-dialogs",
+      "source": "src/config/ui-settings/source-control-dialogs.ts",
+      "output": "mods/orca-changes/source-control-dialogs.js"
     }
   ]
 }

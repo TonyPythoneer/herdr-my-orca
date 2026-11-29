@@ -5,6 +5,8 @@ export type OperationTarget = {
   activeContext?: string | null;
 };
 
+export type CapturedTarget = OperationTarget & { root: string | null };
+
 export function sameOperationTarget(
   expected: OperationTarget | null | undefined,
   current: OperationTarget,
