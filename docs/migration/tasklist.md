@@ -92,6 +92,7 @@ Work branch: `ai-first-migration-work` (worktree `scratchpad/work`), HEAD `a1a4f
 - `1058344` refactor: extract the model list section from the agent launch view
 - `e1924da` refactor: migrate the tab dropdown UI ids to action-specific new tab menu ids
 - `adc8d9d` refactor: migrate split menu and context menu ids and reject generic item ids
+- `264974b` refactor: extract the launch command preview section from the agent launch view
 
 ## Decisions taken by the lead (owner delegated technical decisions)
 
