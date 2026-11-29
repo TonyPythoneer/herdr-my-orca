@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import type { AsyncContext } from "gpui-kit";
 import Pane from "../../../src/components/pane-header/native-pane-header.js";
 import { agentMark } from "../../../src/components/pane-header/status.js";
-import type { TerminalInfo } from "../../../src/composables/agent-group/crew.js";
+import type { TerminalInfo } from "../../../src/composables/agent-group/agent-group-membership.js";
 import {
   asyncContext,
   host,
@@ -89,7 +89,7 @@ function event(node: RecordedNode | undefined, method: string, button?: string):
   return handler;
 }
 
-function setup(crew: TerminalInfo[] = [], zoom?: number) {
+function setup(agentGroup: TerminalInfo[] = [], zoom?: number) {
   const pane: TestPane = { pane: "p", tab: "tab", terminal: "tty", title: "Shell", focused: true };
   const visible: TestPane[] = [pane];
   const calls: unknown[][] = [];
@@ -97,7 +97,7 @@ function setup(crew: TerminalInfo[] = [], zoom?: number) {
   resetHost({
     settings: zoom ? { zoom } : {},
     panes: visible,
-    terminals: crew,
+    terminals: agentGroup,
     props: { pane: "p" },
     spaces: [{ tabs: [{ id: "tab", named: true, name: "My Tab", active: true }] }],
     theme: {},
@@ -418,11 +418,11 @@ it("a second press cancels the first poll, a poll with no drag stops itself and 
   assert.deepEqual(calls.at(-1), ["pane.split", { direction: "right", pane: "p" }]);
 });
 
-it("a terminal without an address still counts as crew, as before", () => {
+it("a terminal without an address still counts as agentGroup, as before", () => {
   const { view, cx } = setup();
   host.terminals = [{ parent: "tty", state: "live", status: "working" }];
   view.init({}, cx);
-  assert.equal(view.crew.managing.length, 1);
+  assert.equal(view.agentGroup.managing.length, 1);
 });
 
 it("a header without props renders empty, as before", () => {
@@ -436,7 +436,7 @@ it("a header without props renders empty, as before", () => {
 it("pane props pass through unchecked, as before", () => {
   const { view } = setup();
   host.props = { pane: 5 };
-  assert.equal(view.crewPaneId(), 5);
+  assert.equal(view.agentGroupPaneId(), 5);
 });
 
 it("zoom is coerced in the strip height, as before", () => {

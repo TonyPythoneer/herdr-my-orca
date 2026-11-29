@@ -1,11 +1,11 @@
 import { PANE_HEADER__CLOSE_PANE_ID_PREFIX, PANE_HEADER__CLOSE_PANE_TITLE_ID_PREFIX, PANE_HEADER__CLOSE_TAB_FROM_PANE_ID_PREFIX, PANE_HEADER__OPEN_PANE_ACTIONS_BUTTON_ID_PREFIX, PANE_HEADER__OPEN_PANE_COMMANDS_ID_PREFIX, PANE_HEADER__ROOT_ID_PREFIX, PANE_HEADER__SHOW_PANE_AGENT_GROUP_ID_PREFIX, PANE_HEADER__SPLIT_PANE_DOWN_ID_PREFIX, PANE_HEADER__SPLIT_PANE_RIGHT_FROM_TITLE_ID_PREFIX, PANE_HEADER__SPLIT_PANE_RIGHT_ID_PREFIX } from "./pane-header-ids.js";
 import { PANE_AGENT_GROUP__MEMBER_ITEM_ID_PREFIX, PANE_AGENT_GROUP__POPUP_ID } from "./pane-agent-group-ids.js";
 import { IconButton } from "./icon-button.js";
-import { crewGroups, crewMembers, crewOf, crewSignature } from "./crew.js";
+import { agentGroupMembers, agentGroupMembershipOf, agentGroupSections, agentGroupSignature } from "./agent-group-membership.js";
 import { ASSET_DIR, agentMark, statusMark } from "./status.js";
 import { themeColor } from "./theme-color.js";
-import { PANE_HEADER__ACTION_ACTIVE_OPACITY, PANE_HEADER__ACTION_BUTTON_RADIUS_PX, PANE_HEADER__ACTION_BUTTON_SIZE_PX, PANE_HEADER__ACTION_CLUSTER_GAP_PX, PANE_HEADER__ACTION_INACTIVE_OPACITY, PANE_HEADER__BORDER_WIDTH_PX, PANE_HEADER__BREADCRUMB_TEXT_SIZE_PX, PANE_HEADER__CLOSE_BUTTON_GLYPH_SIZE_PX, PANE_HEADER__CLOSE_BUTTON_RADIUS_PX, PANE_HEADER__CLOSE_BUTTON_SIZE_PX, PANE_HEADER__COMMAND_BUTTON_GAP_PX, PANE_HEADER__COMMAND_BUTTON_HEIGHT_PX, PANE_HEADER__COMMAND_BUTTON_HORIZONTAL_PADDING_PX, PANE_HEADER__COMMAND_BUTTON_RADIUS_PX, PANE_HEADER__COMMAND_ICON_TEXT_SIZE_PX, PANE_HEADER__COMMAND_LABEL_TEXT_SIZE_PX, PANE_HEADER__CREW_CARD_HEADER_HEIGHT_PX, PANE_HEADER__CREW_CARD_HEADER_PADDING_PX, PANE_HEADER__CREW_CARD_TITLE_TEXT_SIZE_PX, PANE_HEADER__CREW_CHIP_GAP_PX, PANE_HEADER__CREW_CHIP_HEIGHT_PX, PANE_HEADER__CREW_CHIP_HORIZONTAL_PADDING_PX, PANE_HEADER__CREW_CHIP_RADIUS_PX, PANE_HEADER__CREW_COUNT_TEXT_SIZE_PX, PANE_HEADER__CREW_MARK_SIZE_PX, PANE_HEADER__CREW_OVERFLOW_MARGIN_PX, PANE_HEADER__CREW_OVERFLOW_TEXT_SIZE_PX, PANE_HEADER__CREW_POPUP_WIDTH_PX, PANE_HEADER__CREW_ROW_GAP_PX, PANE_HEADER__CREW_ROW_HEIGHT_PX, PANE_HEADER__CREW_ROW_LEFT_PADDING_PX, PANE_HEADER__CREW_ROW_RIGHT_PADDING_PX, PANE_HEADER__CREW_ROW_TEXT_SIZE_PX, PANE_HEADER__CREW_SECTION_BOTTOM_PADDING_PX, PANE_HEADER__CREW_SECTION_GAP_PX, PANE_HEADER__CREW_SECTION_LABEL_TEXT_SIZE_PX, PANE_HEADER__CREW_SECTION_TOP_PADDING_PX, PANE_HEADER__CREW_SLOT_OVERLAP_PX, PANE_HEADER__CREW_SLOT_SIZE_PX, PANE_HEADER__CREW_STACK_GAP_PX, PANE_HEADER__CREW_STACK_VISIBLE_COUNT, PANE_HEADER__DRAG_START_DISTANCE_PX, PANE_HEADER__DRAG_STILL_TICK_COUNT, PANE_HEADER__GRIP_COLUMN_COUNT, PANE_HEADER__GRIP_DOT_SIZE_PX, PANE_HEADER__GRIP_GAP_PX, PANE_HEADER__GRIP_ROW_COUNT, PANE_HEADER__HEIGHT_PX, PANE_HEADER__HORIZONTAL_PADDING_PX, PANE_HEADER__ICON_SIZE_PX, PANE_HEADER__INACTIVE_OPACITY, PANE_HEADER__MENU_WIDTH_PX, PANE_HEADER__SPLIT_BUTTON_RADIUS_PX, PANE_HEADER__SPLIT_BUTTON_SIZE_PX, PANE_HEADER__TAB_STRIP_HEIGHT_PX, PANE_HEADER__TEXT_SIZE_PX, PANE_HEADER__TITLE_CLOSE_GLYPH_SIZE_PX, PANE_HEADER__TITLE_CLOSE_RADIUS_PX, PANE_HEADER__TITLE_CLOSE_SIZE_PX, PANE_HEADER__TITLE_CONTENT_GAP_PX, PANE_HEADER__TITLE_GAP_PX, PANE_HEADER__TITLE_HEIGHT_PX, PANE_HEADER__TITLE_HORIZONTAL_PADDING_PX, PANE_HEADER__TITLE_MAX_WIDTH_PX, PANE_HEADER__TITLE_RADIUS_PX, PANE_HEADER__TITLE_TEXT_SIZE_PX } from "./pane-header.js";
-import { PANE_HEADER__CREW_REFRESH_INTERVAL_MS, PANE_HEADER__DRAG_POLL_INTERVAL_MS } from "./pane-header-policy.js";
+import { PANE_HEADER__ACTION_ACTIVE_OPACITY, PANE_HEADER__ACTION_BUTTON_RADIUS_PX, PANE_HEADER__ACTION_BUTTON_SIZE_PX, PANE_HEADER__ACTION_CLUSTER_GAP_PX, PANE_HEADER__ACTION_INACTIVE_OPACITY, PANE_HEADER__AGENT_GROUP_CARD_HEADER_HEIGHT_PX, PANE_HEADER__AGENT_GROUP_CARD_HEADER_PADDING_PX, PANE_HEADER__AGENT_GROUP_CARD_TITLE_TEXT_SIZE_PX, PANE_HEADER__AGENT_GROUP_CHIP_GAP_PX, PANE_HEADER__AGENT_GROUP_CHIP_HEIGHT_PX, PANE_HEADER__AGENT_GROUP_CHIP_HORIZONTAL_PADDING_PX, PANE_HEADER__AGENT_GROUP_CHIP_RADIUS_PX, PANE_HEADER__AGENT_GROUP_COUNT_TEXT_SIZE_PX, PANE_HEADER__AGENT_GROUP_MARK_SIZE_PX, PANE_HEADER__AGENT_GROUP_OVERFLOW_MARGIN_PX, PANE_HEADER__AGENT_GROUP_OVERFLOW_TEXT_SIZE_PX, PANE_HEADER__AGENT_GROUP_POPUP_WIDTH_PX, PANE_HEADER__AGENT_GROUP_ROW_GAP_PX, PANE_HEADER__AGENT_GROUP_ROW_HEIGHT_PX, PANE_HEADER__AGENT_GROUP_ROW_LEFT_PADDING_PX, PANE_HEADER__AGENT_GROUP_ROW_RIGHT_PADDING_PX, PANE_HEADER__AGENT_GROUP_ROW_TEXT_SIZE_PX, PANE_HEADER__AGENT_GROUP_SECTION_BOTTOM_PADDING_PX, PANE_HEADER__AGENT_GROUP_SECTION_GAP_PX, PANE_HEADER__AGENT_GROUP_SECTION_LABEL_TEXT_SIZE_PX, PANE_HEADER__AGENT_GROUP_SECTION_TOP_PADDING_PX, PANE_HEADER__AGENT_GROUP_SLOT_OVERLAP_PX, PANE_HEADER__AGENT_GROUP_SLOT_SIZE_PX, PANE_HEADER__AGENT_GROUP_STACK_GAP_PX, PANE_HEADER__AGENT_GROUP_STACK_VISIBLE_COUNT, PANE_HEADER__BORDER_WIDTH_PX, PANE_HEADER__BREADCRUMB_TEXT_SIZE_PX, PANE_HEADER__CLOSE_BUTTON_GLYPH_SIZE_PX, PANE_HEADER__CLOSE_BUTTON_RADIUS_PX, PANE_HEADER__CLOSE_BUTTON_SIZE_PX, PANE_HEADER__COMMAND_BUTTON_GAP_PX, PANE_HEADER__COMMAND_BUTTON_HEIGHT_PX, PANE_HEADER__COMMAND_BUTTON_HORIZONTAL_PADDING_PX, PANE_HEADER__COMMAND_BUTTON_RADIUS_PX, PANE_HEADER__COMMAND_ICON_TEXT_SIZE_PX, PANE_HEADER__COMMAND_LABEL_TEXT_SIZE_PX, PANE_HEADER__DRAG_START_DISTANCE_PX, PANE_HEADER__DRAG_STILL_TICK_COUNT, PANE_HEADER__GRIP_COLUMN_COUNT, PANE_HEADER__GRIP_DOT_SIZE_PX, PANE_HEADER__GRIP_GAP_PX, PANE_HEADER__GRIP_ROW_COUNT, PANE_HEADER__HEIGHT_PX, PANE_HEADER__HORIZONTAL_PADDING_PX, PANE_HEADER__ICON_SIZE_PX, PANE_HEADER__INACTIVE_OPACITY, PANE_HEADER__MENU_WIDTH_PX, PANE_HEADER__SPLIT_BUTTON_RADIUS_PX, PANE_HEADER__SPLIT_BUTTON_SIZE_PX, PANE_HEADER__TAB_STRIP_HEIGHT_PX, PANE_HEADER__TEXT_SIZE_PX, PANE_HEADER__TITLE_CLOSE_GLYPH_SIZE_PX, PANE_HEADER__TITLE_CLOSE_RADIUS_PX, PANE_HEADER__TITLE_CLOSE_SIZE_PX, PANE_HEADER__TITLE_CONTENT_GAP_PX, PANE_HEADER__TITLE_GAP_PX, PANE_HEADER__TITLE_HEIGHT_PX, PANE_HEADER__TITLE_HORIZONTAL_PADDING_PX, PANE_HEADER__TITLE_MAX_WIDTH_PX, PANE_HEADER__TITLE_RADIUS_PX, PANE_HEADER__TITLE_TEXT_SIZE_PX } from "./pane-header.js";
+import { PANE_HEADER__AGENT_GROUP_REFRESH_INTERVAL_MS, PANE_HEADER__DRAG_POLL_INTERVAL_MS } from "./pane-header-policy.js";
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { closeOverlay, openOverlay, panes, props, run, setShared, settings, spaces, terminals, theme } from "herdr";
@@ -59,7 +59,7 @@ const PALETTE = {
 	muted: "#a1a1aa",
 	danger: "#ef4444",
 	grip: "#ffffff66",
-	crewRowHover: "#4040402e"
+	agentGroupRowHover: "#4040402e"
 };
 const paneHeaderIcon = (name) => `${ASSET_DIR}/${name}--orca-pane-header.svg`;
 const ICON = {
@@ -115,11 +115,11 @@ var Pane = class extends View {
 	pollTimer = null;
 	lastPos = null;
 	still = 0;
-	crew = {
+	agentGroup = {
 		managing: [],
 		managedBy: null
 	};
-	crewSeen = "";
+	agentGroupSeen = "";
 	init(_props, cx) {
 		this.hovered = false;
 		this.dragStart = null;
@@ -127,35 +127,35 @@ var Pane = class extends View {
 		this.pollTimer = null;
 		this.lastPos = null;
 		this.still = 0;
-		this.crew = {
+		this.agentGroup = {
 			managing: [],
 			managedBy: null
 		};
-		this.crewSeen = "";
+		this.agentGroupSeen = "";
 		const read = () => {
-			this.crew = crewOf(terminalList(), this.crewAddress());
+			this.agentGroup = agentGroupMembershipOf(terminalList(), this.agentGroupAddress());
 		};
 		read();
-		this.crewSeen = crewSignature(this.crew);
-		this.timers.push(cx.timer.every(PANE_HEADER__CREW_REFRESH_INTERVAL_MS, (tickCx) => {
-			const before = this.crewSeen;
+		this.agentGroupSeen = agentGroupSignature(this.agentGroup);
+		this.timers.push(cx.timer.every(PANE_HEADER__AGENT_GROUP_REFRESH_INTERVAL_MS, (tickCx) => {
+			const before = this.agentGroupSeen;
 			read();
-			this.crewSeen = crewSignature(this.crew);
-			if (this.crewSeen !== before) tickCx.notify();
+			this.agentGroupSeen = agentGroupSignature(this.agentGroup);
+			if (this.agentGroupSeen !== before) tickCx.notify();
 		}));
-		if (paneProps().overlay) this.timers.push(cx.timer.every(PANE_HEADER__CREW_REFRESH_INTERVAL_MS, () => {
+		if (paneProps().overlay) this.timers.push(cx.timer.every(PANE_HEADER__AGENT_GROUP_REFRESH_INTERVAL_MS, () => {
 			const overlay = paneProps().overlay;
-			if (this.crewPaneGone() && overlay) closeOverlay(overlay);
+			if (this.agentGroupPaneGone() && overlay) closeOverlay(overlay);
 		}));
 	}
-	crewPaneId() {
+	agentGroupPaneId() {
 		return paneProps().pane ?? panes().find((x) => x.focused)?.pane;
 	}
-	crewAddress() {
-		return panes().find((x) => x.pane === this.crewPaneId())?.terminal ?? null;
+	agentGroupAddress() {
+		return panes().find((x) => x.pane === this.agentGroupPaneId())?.terminal ?? null;
 	}
-	crewPaneGone() {
-		const p = panes().find((x) => x.pane === this.crewPaneId());
+	agentGroupPaneGone() {
+		const p = panes().find((x) => x.pane === this.agentGroupPaneId());
 		if (!p) return true;
 		return !spaces().find((s) => s.tabs.some((t) => t.id === p.tab))?.tabs.find((t) => t.id === p.tab)?.active;
 	}
@@ -255,8 +255,8 @@ var Pane = class extends View {
 			}
 		});
 	}
-	crewChip(pane, t) {
-		const groups = crewGroups(this.crew);
+	agentGroupChip(pane, t) {
+		const groups = agentGroupSections(this.agentGroup);
 		const label = groups.map((g) => `${g.members.length} ${GROUP_WORD[g.status]}`).join(", ");
 		return h_flex().id(`${PANE_HEADER__SHOW_PANE_AGENT_GROUP_ID_PREFIX}${pane}`).h(22).px(5).gap(4).items_center().flex_none().rounded(4).border_1().border_color(PALETTE.ghost).bg(PALETTE.chip).text_color(PALETTE.muted).hover((s) => s.bg(PALETTE.ghost).text_color(PALETTE.white)).cursor_pointer().tooltip(`Orchestration: ${label}`).role(BUTTON_ROLE).accessibility_label(`Show orchestration: ${label}`).on_click((_e, cx) => {
 			cx.stop_propagation();
@@ -266,7 +266,7 @@ var Pane = class extends View {
 				width: 300,
 				props: { pane }
 			});
-		}).child(svg(ICON.workflow).size(12).flex_none()).when(this.crew.managing.length > 0, (el) => el.child(div().text_size(11).child(String(this.crew.managing.length)))).children(groups.map((g) => h_flex().gap(2).items_center().flex_none().child(statusMark(g.status, 12, t)).child(this.agentStack(g.members, t))));
+		}).child(svg(ICON.workflow).size(12).flex_none()).when(this.agentGroup.managing.length > 0, (el) => el.child(div().text_size(11).child(String(this.agentGroup.managing.length)))).children(groups.map((g) => h_flex().gap(2).items_center().flex_none().child(statusMark(g.status, 12, t)).child(this.agentStack(g.members, t))));
 	}
 	agentStack(members, t) {
 		const shown = members.slice(0, 3);
@@ -276,23 +276,23 @@ var Pane = class extends View {
 			return mark ? slot.child(mark) : slot;
 		})).when(members.length > shown.length, (el) => el.child(div().ml(2).text_size(10).text_color(t.muted).child(`+${members.length - shown.length}`)));
 	}
-	crewCardHeading(t) {
+	agentGroupCardHeading(t) {
 		return h_flex().h(36).flex_none().px(12).items_center().border_b(1).border_color(t.border).child(div().text_size(12).font_medium().child("Orchestration"));
 	}
-	crewCard() {
-		if (this.crewPaneGone()) {
+	agentGroupCard() {
+		if (this.agentGroupPaneGone()) {
 			const overlay = paneProps().overlay;
 			if (overlay) closeOverlay(overlay);
 			return div();
 		}
 		const t = themeColors();
-		const crew = this.crew;
-		const sections = [["Managing", crew.managing], ["Managed by", crew.managedBy ? [crew.managedBy] : []]].filter(([, rows]) => rows.length > 0);
-		return v_flex().id(PANE_AGENT_GROUP__POPUP_ID).w_full().bg(t.surface).text_color(t.foreground).child(this.crewCardHeading(t)).children(sections.map(([title, rows]) => v_flex().pt(12).pb(6).child(h_flex().px(12).pb(6).gap(6).items_center().child(div().text_size(10).font_semibold().text_color(t.muted).child(title.toUpperCase())).child(div().text_size(10).font_semibold().text_color(t.muted).child(String(rows.length)))).children(rows.map((m) => this.crewRow(m, t)))));
+		const agentGroup = this.agentGroup;
+		const sections = [["Managing", agentGroup.managing], ["Managed by", agentGroup.managedBy ? [agentGroup.managedBy] : []]].filter(([, rows]) => rows.length > 0);
+		return v_flex().id(PANE_AGENT_GROUP__POPUP_ID).w_full().bg(t.surface).text_color(t.foreground).child(this.agentGroupCardHeading(t)).children(sections.map(([title, rows]) => v_flex().pt(12).pb(6).child(h_flex().px(12).pb(6).gap(6).items_center().child(div().text_size(10).font_semibold().text_color(t.muted).child(title.toUpperCase())).child(div().text_size(10).font_semibold().text_color(t.muted).child(String(rows.length)))).children(rows.map((m) => this.agentGroupRow(m, t)))));
 	}
-	crewRow(m, t) {
+	agentGroupRow(m, t) {
 		const mark = agentMark(m, 13, t);
-		const row = h_flex().id(`${PANE_AGENT_GROUP__MEMBER_ITEM_ID_PREFIX}${m.address}`).h(24).w_full().pl(12).pr(6).gap(4).items_center().cursor_pointer().hover((s) => s.bg(PALETTE.crewRowHover)).role(BUTTON_ROLE).accessibility_label(`${titleOf(m)} - ${m.status}`).on_click((_e, cx) => {
+		const row = h_flex().id(`${PANE_AGENT_GROUP__MEMBER_ITEM_ID_PREFIX}${m.address}`).h(24).w_full().pl(12).pr(6).gap(4).items_center().cursor_pointer().hover((s) => s.bg(PALETTE.agentGroupRowHover)).role(BUTTON_ROLE).accessibility_label(`${titleOf(m)} - ${m.status}`).on_click((_e, cx) => {
 			cx.stop_propagation();
 			run(RUN.focusAgent, { terminal: m.address });
 			const overlay = paneProps().overlay;
@@ -304,7 +304,7 @@ var Pane = class extends View {
 		for (const timer of [...this.timers, this.pollTimer]) timer?.cancel();
 	}
 	render(_cx) {
-		if (paneProps().overlay) return this.crewCard();
+		if (paneProps().overlay) return this.agentGroupCard();
 		const p = this.me();
 		if (!p) return div();
 		const pane = p.pane;
@@ -381,7 +381,7 @@ var Pane = class extends View {
 	}
 	actionCluster(p, isFocused, paneCount) {
 		const pane = p.pane;
-		return h_flex().items_center().gap(2).when(!isFocused, (el) => el.opacity(PANE_HEADER__ACTION_INACTIVE_OPACITY).hover((s) => s.opacity(1))).when(crewMembers(this.crew).length > 0, (el) => el.child(this.crewChip(pane, themeColors()))).child(this.commandButton(p, isFocused)).child(this.button(`${PANE_HEADER__OPEN_PANE_ACTIONS_BUTTON_ID_PREFIX}${pane}`, "Pane actions", "ellipsis", () => this.openPaneMenu(pane, p.terminal))).child(this.button(`${PANE_HEADER__SPLIT_PANE_RIGHT_ID_PREFIX}${pane}`, SPLIT_RIGHT_LABEL, "square-split-vertical", RUN.splitPane, {
+		return h_flex().items_center().gap(2).when(!isFocused, (el) => el.opacity(PANE_HEADER__ACTION_INACTIVE_OPACITY).hover((s) => s.opacity(1))).when(agentGroupMembers(this.agentGroup).length > 0, (el) => el.child(this.agentGroupChip(pane, themeColors()))).child(this.commandButton(p, isFocused)).child(this.button(`${PANE_HEADER__OPEN_PANE_ACTIONS_BUTTON_ID_PREFIX}${pane}`, "Pane actions", "ellipsis", () => this.openPaneMenu(pane, p.terminal))).child(this.button(`${PANE_HEADER__SPLIT_PANE_RIGHT_ID_PREFIX}${pane}`, SPLIT_RIGHT_LABEL, "square-split-vertical", RUN.splitPane, {
 			direction: DIRECTION.right,
 			pane
 		})).child(this.button(`${PANE_HEADER__SPLIT_PANE_DOWN_ID_PREFIX}${pane}`, "Split terminal down", "split-down", RUN.splitPane, {

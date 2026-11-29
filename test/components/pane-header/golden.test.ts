@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import Pane from "../../../src/components/pane-header/native-pane-header.js";
-import type { TerminalInfo } from "../../../src/composables/agent-group/crew.js";
+import type { TerminalInfo } from "../../../src/composables/agent-group/agent-group-membership.js";
 import {
   asyncContext,
   resetHost,
@@ -40,7 +40,7 @@ const member = (
   status: string | null,
   extra: Partial<TerminalInfo> = {},
 ): TerminalInfo => ({ address, parent: "tty", state: "live", status, ...extra });
-const CREW: TerminalInfo[] = [
+const AGENT_GROUP_TERMINALS: TerminalInfo[] = [
   member("c1", "working", {
     title: "build",
     report: { app: "codex" },
@@ -107,7 +107,7 @@ const SCENARIOS: Array<[string, ScenarioOptions]> = [
   ["pane title missing", { panes: [{ ...PANE, title: "" }], spaces: [{ tabs: [{ id: "tab" }] }] }],
   ["tab not found", { spaces: [{ tabs: [] }] }],
   ["no pane", { props: { pane: "gone" } }],
-  ["crew chip with every status", { terminals: CREW }],
+  ["crew chip with every status", { terminals: AGENT_GROUP_TERMINALS }],
   [
     "crew chip, only a manager",
     {
@@ -118,20 +118,23 @@ const SCENARIOS: Array<[string, ScenarioOptions]> = [
     },
   ],
   ["crew chip, one managed agent", { terminals: [member("c1", "done")], state: {} }],
-  ["unfocused with crew", { terminals: CREW, panes: [{ ...PANE, focused: false }, SPLIT[1]] }],
+  [
+    "unfocused with crew",
+    { terminals: AGENT_GROUP_TERMINALS, panes: [{ ...PANE, focused: false }, SPLIT[1]] },
+  ],
   [
     "header after the crew changes",
     {
-      terminals: CREW,
+      terminals: AGENT_GROUP_TERMINALS,
       steps: [
         () => {},
         (view) => {
-          view.crew = { managing: [], managedBy: null };
+          view.agentGroup = { managing: [], managedBy: null };
         },
       ],
     },
   ],
-  ["popup, crew", { terminals: CREW, props: { overlay: "ov", pane: "p" } }],
+  ["popup, crew", { terminals: AGENT_GROUP_TERMINALS, props: { overlay: "ov", pane: "p" } }],
   [
     "popup, managed only",
     {
@@ -143,17 +146,26 @@ const SCENARIOS: Array<[string, ScenarioOptions]> = [
     },
   ],
   ["popup, empty crew", { props: { overlay: "ov", pane: "p" } }],
-  ["popup follows the focused pane", { terminals: CREW, props: { overlay: "ov" } }],
-  ["popup, pane gone", { terminals: CREW, props: { overlay: "ov", pane: "gone" } }],
+  [
+    "popup follows the focused pane",
+    { terminals: AGENT_GROUP_TERMINALS, props: { overlay: "ov" } },
+  ],
+  [
+    "popup, pane gone",
+    { terminals: AGENT_GROUP_TERMINALS, props: { overlay: "ov", pane: "gone" } },
+  ],
   [
     "popup, tab no longer shown",
     {
-      terminals: CREW,
+      terminals: AGENT_GROUP_TERMINALS,
       props: { overlay: "ov", pane: "p" },
       spaces: [{ tabs: [{ ...TAB, active: false }] }],
     },
   ],
-  ["popup, no space", { terminals: CREW, props: { overlay: "ov", pane: "p" }, spaces: [] }],
+  [
+    "popup, no space",
+    { terminals: AGENT_GROUP_TERMINALS, props: { overlay: "ov", pane: "p" }, spaces: [] },
+  ],
 ];
 
 const GOLDEN: string = "b3f6501c8cff6dc219ae76767c33c6140d525cc58833b71af3da5012d8126739";

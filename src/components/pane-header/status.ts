@@ -1,7 +1,7 @@
 import { div, svg, image, type Color, type Length, type NativeElement } from "gpui-kit";
 import { AGENT } from "../../config/definitions/agent-catalog.js";
 import { themeColor } from "../../primitives/theme-color.js";
-import { STATUS, type TerminalInfo } from "../../composables/agent-group/crew.js";
+import { STATUS, type TerminalInfo } from "../../composables/agent-group/agent-group-membership.js";
 
 export const ASSET_DIR = "mods/orca-assets";
 

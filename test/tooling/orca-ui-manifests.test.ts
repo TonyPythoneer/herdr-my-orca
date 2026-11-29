@@ -205,15 +205,15 @@ it("the real repo loads and every managed destination is under its mod", () => {
     layoutSlots: {},
     packId: "orca-pane-header-main",
   });
-  assert.deepEqual(table.get("mods/orca-pane-header/crew.js"), {
+  assert.deepEqual(table.get("mods/orca-pane-header/agent-group-membership.js"), {
     kind: "entry",
-    id: "crew",
-    source: "src/composables/agent-group/crew.ts",
+    id: "agent-group-membership",
+    source: "src/composables/agent-group/agent-group-membership.ts",
     mode: 0o644,
     consumers: ["orca-pane-header"],
     tests: [],
     layoutSlots: {},
-    packId: "crew",
+    packId: "agent-group-membership",
   });
   assert.deepEqual(table.get("mods/orca-pane-header/status.js"), {
     kind: "entry",
