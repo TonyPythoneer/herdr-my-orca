@@ -22,3 +22,10 @@ Scope: TypeScript component and primitive sources named by `src/build-entries.js
 - Updated the split-menu and worktree-dialog direct test callers; render-bound keyboard tests continue to exercise the other handlers.
 
 No event names, commands, IDs, persisted keys, host fields, or behavior changed.
+
+## Resolutions after the audit
+
+- Hover booleans are named `isHovered` (bottom ports, workspace settings) and the stored port identity is `hoveredPortId`.
+- Repeating timers: the pinned `gpui-kit` types give `Timer.every` a returned `Task` with `cancel()` and `is_done()`, and `View.close(cx)` for application roots. Diff, bottom ports, floating workspace, right sidebar agents, tasks and pane header now retain their timers and cancel them in `close`. Missing capability: nested (non-root) views have no close or drop hook in the pinned types, so a nested copy cannot cancel its timers when it is dropped. The long-lived `nextCommand` loops started by `cx.spawn` are also left running: no per-view stop signal exists for them.
+- Keyboard equivalents for generic clickable elements (Ports button, model and provider rows): the pinned types document `tab_stop`, `tab_index` and `on_key_down`, but state Enter handling only for `Select` and `Combobox`. Whether a plain element with `role("button")` and `on_click` activates on Enter or Space is not documented, so adding a local handler could double-activate. This stays open until a native run (NOT RUN) shows the host behavior.
+- Nested stop-propagation order is asserted only for the agent-settings header; no further assertions were added without a native event chain to compare against.
