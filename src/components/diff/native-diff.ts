@@ -15,6 +15,7 @@ import {
   DIFF_VIEWER__GUTTER_WIDTH_PX,
   DIFF_VIEWER__MIN_WIDTH_PX,
 } from "../../config/ui-settings/diff-viewer.js";
+import { DIFF_VIEWER__RELOAD_INTERVAL_MS } from "../../config/system-settings/diff-viewer.js";
 import { diffBody, type DiffBodyTheme } from "./diff-body.js";
 import { themeColor } from "../../primitives/theme-color.js";
 import {
@@ -36,7 +37,6 @@ export function diffWidth(rows: DiffRow[]): number {
   );
 }
 const TARGET_SHARED_KEY = `${MOD}.target`;
-const RELOAD_INTERVAL_MS = 10000;
 const DEFAULT_FONT = "JetBrains Mono";
 const CLOSE_LABEL = "Close diff";
 const STAGED_LABEL = "Staged";
@@ -97,7 +97,7 @@ export default class Diff extends View {
     this.width = DIFF_VIEWER__MIN_WIDTH_PX;
     this.loadGeneration = 0;
     this.load(cx);
-    cx.timer.every(RELOAD_INTERVAL_MS, (timerCx) => this.load(timerCx));
+    cx.timer.every(DIFF_VIEWER__RELOAD_INTERVAL_MS, (timerCx) => this.load(timerCx));
     cx.spawn(async (taskCx) => {
       for (;;) {
         if ((await nextCommand()) === "show") {

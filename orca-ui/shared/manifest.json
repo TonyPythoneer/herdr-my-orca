@@ -216,6 +216,10 @@
       "outputs": ["mods/orca-diff/git-diff.js"]
     },
     {
+      "source": "src/config/system-settings/diff-viewer.ts",
+      "outputs": ["mods/orca-diff/diff-viewer.js"]
+    },
+    {
       "source": "src/config/system-settings/session-history.ts",
       "outputs": ["mods/orca-right-sidebar-agents/session-history.js"]
     },
@@ -453,6 +457,14 @@
     {
       "source": "src/config/system-settings/new-tab-menu.ts",
       "outputs": ["mods/orca-tab-dropdown/new-tab-menu.js"]
+    },
+    {
+      "source": "src/services/new-tab-menu/catalog.ts",
+      "outputs": ["mods/orca-tab-dropdown/catalog.js"]
+    },
+    {
+      "source": "src/services/new-tab-menu/launch-args.ts",
+      "outputs": ["mods/orca-tab-dropdown/launch-args.js"]
     }
   ]
 }

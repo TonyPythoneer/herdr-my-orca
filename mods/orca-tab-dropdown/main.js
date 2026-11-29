@@ -3,11 +3,13 @@ import { LAYOUT__AGENT_SETTINGS_PAGE_ID, LAYOUT__CENTER_STACK_ID } from "./layou
 import { MODELS } from "./models.js";
 import { currentInventory, emptyAgentState, freebuffRun, freebuffVisible, installedEnabledAgents, mergeInventory } from "./rows.js";
 import { detectFreebuff } from "./freebuff.js";
-import { readManagerSettings, withLocalProgramRuns } from "./manager-config.js";
+import { readManagerSettings } from "./manager-config.js";
 import { cachedModels, rememberModels } from "./model-cache.js";
+import { fetchAgentCatalog } from "./catalog.js";
+import { buildLaunchArgv } from "./launch-args.js";
 import { View, div, image, svg } from "gpui-kit";
 import { HoverCard, Input, InputState, h_flex, v_flex } from "gpui-base";
-import { checking, closeOverlay, exec, keys, knownAgents, openOverlay, props, run, setShared, shared, spaces, theme, window } from "herdr";
+import { checking, closeOverlay, exec, keys, openOverlay, props, run, setShared, shared, spaces, theme, window } from "herdr";
 
                                                      
 const agentsByMachine =                 new Map();
@@ -22,19 +24,6 @@ const AGENT_VIEW = 5 * 36 + 5 * 4 + 18;
 function launchTarget(agent, unofficial, state) {
 	if (unofficial) return freebuffVisible(state.freebuff) ? agent : null;
 	return installedEnabledAgents(state.agents, state.disabled).find((item) => item.key === agent.key) ?? null;
-}
-function launchArgv(target, model, herdrEnv) {
-	const seed = MODELS[target.key ?? ""];
-	const argv = seed && model && seed.flag ? [
-		...target.run ?? [],
-		seed.flag,
-		model
-	] : target.run;
-	return herdrEnv ? [
-		"env",
-		"HERDR_ENV=1",
-		...argv ?? []
-	] : argv;
 }
 function flyoutX(left, right, windowWidth) {
 	return Math.max(8, Math.min((left + right) / 2 - 480 / 2, windowWidth - 480 - 8));
@@ -178,7 +167,7 @@ var NewMenu = class extends View {
 	async refreshCatalog(taskCx, { machine, key, inventory, cached }) {
 		let known;
 		try {
-			known = await knownAgents({ on: machine });
+			known = await fetchAgentCatalog(machine);
 		} catch {
 			agentsFailedByMachine.set(key, true);
 			if (this.machine === machine) {
@@ -188,7 +177,6 @@ var NewMenu = class extends View {
 			}
 			return;
 		}
-		if (!machine) known = await withLocalProgramRuns(known);
 		agentsByMachine.set(key, known);
 		agentsFailedByMachine.set(key, false);
 		if (this.machine === machine) {
@@ -383,7 +371,7 @@ var NewMenu = class extends View {
 		run("tab.new", {
 			space: space?.id,
 			...space?.folder ? { folder: space.folder } : {},
-			argv: launchArgv(target, model, state.herdrEnv)
+			argv: buildLaunchArgv(target, model, state.herdrEnv)
 		});
 	}
 	choose(i, cx) {

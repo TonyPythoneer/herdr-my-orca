@@ -1,3 +1,8 @@
 export const WORKTREE_DIALOG__INPUT_FOCUS_DELAY_MS = 100;
 export const WORKTREE_DIALOG__SPINNER_FRAMES = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
 export const WORKTREE_DIALOG__SPINNER_FRAME_MS = 90;
+export const WORKTREE_DIALOG__FRAME_PADDING_PX = 16;
+export const WORKTREE_DIALOG__FRAME_GAP_PX = 10;
+export const WORKTREE_DIALOG__FILTER_INPUT_HEIGHT_PX = 32;
+export const WORKTREE_DIALOG__CHECKOUT_ROW_HEIGHT_PX = 44;
+export const WORKTREE_DIALOG__BRANCH_ROW_HEIGHT_PX = 32;

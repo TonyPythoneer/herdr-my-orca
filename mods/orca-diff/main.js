@@ -1,5 +1,6 @@
 import { DIFF__CLOSE_BUTTON_ID } from "./diff-ids.js";
 import { ROW, diffRows } from "./diff-rows.js";
+import { DIFF_VIEWER__RELOAD_INTERVAL_MS } from "./diff-viewer.js";
 import { diffBody } from "./diff.js";
 import { themeColor } from "./theme-color.js";
 import { SECTION, UNTRACKED_STATUS, loadDiff } from "./diff-data.js";
@@ -13,7 +14,6 @@ function diffWidth(rows) {
 	return Math.max(300, ...rows.map((row) => (row.text.length + 1) * 7 + 50));
 }
 const TARGET_SHARED_KEY = `${MOD}.target`;
-const RELOAD_INTERVAL_MS = 1e4;
 const DEFAULT_FONT = "JetBrains Mono";
 const CLOSE_LABEL = "Close diff";
 const STAGED_LABEL = "Staged";
@@ -58,7 +58,7 @@ var Diff = class extends View {
 		this.width = 300;
 		this.loadGeneration = 0;
 		this.load(cx);
-		cx.timer.every(RELOAD_INTERVAL_MS, (timerCx) => this.load(timerCx));
+		cx.timer.every(DIFF_VIEWER__RELOAD_INTERVAL_MS, (timerCx) => this.load(timerCx));
 		cx.spawn(async (taskCx) => {
 			for (;;) {
 				if (await nextCommand() === "show") {

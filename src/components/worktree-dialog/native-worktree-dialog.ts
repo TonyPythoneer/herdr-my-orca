@@ -38,6 +38,11 @@ import {
   switchToBranch,
 } from "../../services/worktrees/helpers.js";
 import {
+  WORKTREE_DIALOG__BRANCH_ROW_HEIGHT_PX,
+  WORKTREE_DIALOG__CHECKOUT_ROW_HEIGHT_PX,
+  WORKTREE_DIALOG__FILTER_INPUT_HEIGHT_PX,
+  WORKTREE_DIALOG__FRAME_GAP_PX,
+  WORKTREE_DIALOG__FRAME_PADDING_PX,
   WORKTREE_DIALOG__INPUT_FOCUS_DELAY_MS,
   WORKTREE_DIALOG__SPINNER_FRAME_MS,
   WORKTREE_DIALOG__SPINNER_FRAMES,
@@ -364,15 +369,15 @@ export default class Worktree extends View {
       .track_focus(this.handle)
       .on_key_down((e, cx) => this.key(e, cx))
       .size_full()
-      .p(16)
-      .gap(10)
+      .p(WORKTREE_DIALOG__FRAME_PADDING_PX)
+      .gap(WORKTREE_DIALOG__FRAME_GAP_PX)
       .bg(t.popover)
       .text_size(13);
   }
 
   filterInput(t: WorktreeTheme): NativeElement {
     return Input.new(this.input)
-      .h(32)
+      .h(WORKTREE_DIALOG__FILTER_INPUT_HEIGHT_PX)
       .px(10)
       .items_center()
       .rounded(6)
@@ -428,7 +433,7 @@ export default class Worktree extends View {
     return v_flex()
       .id(`${WORKTREE__CHECKOUT_ID_PREFIX}${encodeURIComponent(c.path)}`)
       .flex_none()
-      .h(44)
+      .h(WORKTREE_DIALOG__CHECKOUT_ROW_HEIGHT_PX)
       .px(10)
       .justify_center()
       .rounded(7)
@@ -531,7 +536,7 @@ export default class Worktree extends View {
     return h_flex()
       .id(`${WORKTREE__BRANCH_ID_PREFIX}${encodeURIComponent(b.branch)}`)
       .flex_none()
-      .h(32)
+      .h(WORKTREE_DIALOG__BRANCH_ROW_HEIGHT_PX)
       .px(10)
       .gap(8)
       .items_center()

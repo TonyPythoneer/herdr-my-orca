@@ -26,7 +26,6 @@ import {
   checking,
   theme,
   spaces,
-  knownAgents,
   run,
   props,
   closeOverlay,
@@ -48,16 +47,16 @@ import {
   type AgentRow,
 } from "./rows.js";
 import { detectFreebuff } from "../../services/agent-launch/freebuff.js";
-import {
-  readManagerSettings,
-  withLocalProgramRuns,
-} from "../../services/agent-launch/manager-config.js";
+import { readManagerSettings } from "../../services/agent-launch/manager-config.js";
 import {
   cachedModels,
   rememberModels,
   type ModelRow,
 } from "../../services/new-tab-menu/model-cache.js";
+import { fetchAgentCatalog } from "../../services/new-tab-menu/catalog.js";
+import { buildLaunchArgv } from "../../services/new-tab-menu/launch-args.js";
 import {
+  NEW_TAB_MENU__AGENT_MENU_WIDTH_PX,
   NEW_TAB_MENU__AGENT_ARROW_PX,
   NEW_TAB_MENU__AGENT_CELL_WIDTH_PX,
   NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT,
@@ -66,7 +65,9 @@ import {
   NEW_TAB_MENU__FLYOUT_GAP_PX,
   NEW_TAB_MENU__FLYOUT_HEIGHT_PX,
   NEW_TAB_MENU__FLYOUT_WIDTH_PX,
+  NEW_TAB_MENU__HOVER_CARD_OPEN_DELAY_MS,
   NEW_TAB_MENU__PADDING_PX,
+  NEW_TAB_MENU__AGENT_RAIL_TRANSITION_MS,
   NEW_TAB_MENU__VISIBLE_MODEL_COUNT,
   NEW_TAB_MENU__WINDOW_MARGIN_PX,
 } from "../../config/ui-settings/new-tab-menu.js";
@@ -139,16 +140,6 @@ function launchTarget(agent: AgentRow, unofficial: boolean, state: MenuState): A
   );
 }
 
-function launchArgv(
-  target: AgentRow,
-  model: string | undefined,
-  herdrEnv: boolean,
-): string[] | undefined {
-  const seed = MODELS[target.key ?? ""];
-  const argv = seed && model && seed.flag ? [...(target.run ?? []), seed.flag, model] : target.run;
-  return herdrEnv ? ["env", "HERDR_ENV=1", ...(argv ?? [])] : argv;
-}
-
 function flyoutX(left: number, right: number, windowWidth: number): number {
   return Math.max(
     NEW_TAB_MENU__WINDOW_MARGIN_PX,
@@ -160,8 +151,14 @@ function flyoutX(left: number, right: number, windowWidth: number): number {
 }
 
 function menuWidth(n: number): number {
-  if (n > NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT) return 288;
-  return 2 * NEW_TAB_MENU__PADDING_PX + Math.max(36, n * 36 + (n - 1) * NEW_TAB_MENU__AGENT_GAP_PX);
+  if (n > NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT) return NEW_TAB_MENU__AGENT_MENU_WIDTH_PX;
+  return (
+    2 * NEW_TAB_MENU__PADDING_PX +
+    Math.max(
+      NEW_TAB_MENU__AGENT_CELL_WIDTH_PX,
+      n * NEW_TAB_MENU__AGENT_CELL_WIDTH_PX + (n - 1) * NEW_TAB_MENU__AGENT_GAP_PX,
+    )
+  );
 }
 
 // The rail's Unofficial swap order (shared key "rail.order", set by orca-sidebar-projects) decides
@@ -336,7 +333,7 @@ export default class NewMenu extends View {
   ): Promise<void> {
     let known: AgentRow[];
     try {
-      known = await knownAgents({ on: machine });
+      known = await fetchAgentCatalog(machine);
     } catch {
       agentsFailedByMachine.set(key, true);
       if (this.machine === machine) {
@@ -346,7 +343,6 @@ export default class NewMenu extends View {
       }
       return;
     }
-    if (!machine) known = await withLocalProgramRuns(known);
     agentsByMachine.set(key, known);
     agentsFailedByMachine.set(key, false);
     if (this.machine === machine) {
@@ -561,7 +557,7 @@ export default class NewMenu extends View {
     run("tab.new", {
       space: space?.id,
       ...(space?.folder ? { folder: space.folder } : {}),
-      argv: launchArgv(target, model, state.herdrEnv),
+      argv: buildLaunchArgv(target, model, state.herdrEnv),
     });
   }
 
@@ -787,7 +783,7 @@ export default class NewMenu extends View {
     return HoverCard.new(`${TAB_DROPDOWN__TIP_ID_PREFIX}${row.tip}`)
       .flex_none()
       .anchor("top_center")
-      .open_delay(150)
+      .open_delay(NEW_TAB_MENU__HOVER_CARD_OPEN_DELAY_MS)
       .close_delay(0)
       .trigger(button)
       .content(this.tipHot === row.tip ? this.terminalTip(row) : div());
@@ -869,7 +865,7 @@ export default class NewMenu extends View {
       .items_center()
       .gap(NEW_TAB_MENU__AGENT_GAP_PX)
       .left(-at * (36 + NEW_TAB_MENU__AGENT_GAP_PX))
-      .transition("left", { duration: 150, easing: "ease-out" })
+      .transition("left", { duration: NEW_TAB_MENU__AGENT_RAIL_TRANSITION_MS, easing: "ease-out" })
       .children(rows.map((row, n) => this.tipButton(row, 1 + n, t)));
     const viewport = div().w(AGENT_VIEW).flex_none().overflow_x_hidden().child(icons);
     return h_flex()

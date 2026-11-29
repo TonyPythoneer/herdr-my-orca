@@ -1,6 +1,12 @@
 import { div, type Color, type NativeElement } from "gpui-kit";
 import { h_flex, Scrollbar, v_virtual_list } from "gpui-base";
 import { ROW, type DiffRow } from "../../services/source-control/diff-rows.js";
+import {
+  DIFF_VIEWER__ROW_GAP_PX,
+  DIFF_VIEWER__ROW_GUTTER_WIDTH_PX,
+  DIFF_VIEWER__ROW_HEIGHT_PX,
+  DIFF_VIEWER__ROW_PADDING_PX,
+} from "../../config/ui-settings/diff-viewer.js";
 
 export type DiffBodyTheme = {
   raised: Color;
@@ -11,10 +17,6 @@ export type DiffBodyTheme = {
   ansi2: Color;
 };
 
-const ROW_HEIGHT = 20;
-const ROW_PADDING = 12;
-const ROW_GAP = 10;
-const GUTTER_WIDTH = 34;
 const TINT_ALPHA = "18";
 const FONT_SIZE = 11;
 const ROWS_ID = "orca-diff-rows";
@@ -24,8 +26,8 @@ function diffRow({ kind, number, text }: DiffRow, t: DiffBodyTheme): NativeEleme
   if (kind === ROW.hunk)
     return div()
       .w_full()
-      .px(ROW_PADDING)
-      .h(ROW_HEIGHT)
+      .px(DIFF_VIEWER__ROW_PADDING_PX)
+      .h(DIFF_VIEWER__ROW_HEIGHT_PX)
       .flex_none()
       .truncate()
       .bg(t.raised)
@@ -34,8 +36,8 @@ function diffRow({ kind, number, text }: DiffRow, t: DiffBodyTheme): NativeEleme
   if (kind === ROW.file)
     return div()
       .w_full()
-      .px(ROW_PADDING)
-      .h(ROW_HEIGHT)
+      .px(DIFF_VIEWER__ROW_PADDING_PX)
+      .h(DIFF_VIEWER__ROW_HEIGHT_PX)
       .flex_none()
       .truncate()
       .font_semibold()
@@ -45,20 +47,27 @@ function diffRow({ kind, number, text }: DiffRow, t: DiffBodyTheme): NativeEleme
   if (kind === ROW.plain)
     return div()
       .w_full()
-      .px(ROW_PADDING)
-      .h(ROW_HEIGHT)
+      .px(DIFF_VIEWER__ROW_PADDING_PX)
+      .h(DIFF_VIEWER__ROW_HEIGHT_PX)
       .flex_none()
       .truncate()
       .text_color(t.dim)
       .child(text);
   return h_flex()
     .w_full()
-    .h(ROW_HEIGHT)
+    .h(DIFF_VIEWER__ROW_HEIGHT_PX)
     .flex_none()
-    .gap(ROW_GAP)
+    .gap(DIFF_VIEWER__ROW_GAP_PX)
     .when(kind === ROW.added, (e) => e.bg(`${t.ansi2}${TINT_ALPHA}`))
     .when(kind === ROW.removed, (e) => e.bg(`${t.ansi1}${TINT_ALPHA}`))
-    .child(div().w(GUTTER_WIDTH).flex_none().text_right().text_color(t.dim).child(String(number)))
+    .child(
+      div()
+        .w(DIFF_VIEWER__ROW_GUTTER_WIDTH_PX)
+        .flex_none()
+        .text_right()
+        .text_color(t.dim)
+        .child(String(number)),
+    )
     .child(div().flex_1().min_w(0).truncate().child(text));
 }
 
@@ -88,7 +97,7 @@ export function diffBody(
               v_virtual_list(
                 ROWS_ID,
                 rows.length,
-                ROW_HEIGHT,
+                DIFF_VIEWER__ROW_HEIGHT_PX,
                 (i) => String(i),
                 (range) => rows.slice(range.start, range.end).map((row) => diffRow(row, t)),
               ).size_full(),

@@ -1,0 +1,1 @@
+export const DIFF_VIEWER__RELOAD_INTERVAL_MS = 10000;
