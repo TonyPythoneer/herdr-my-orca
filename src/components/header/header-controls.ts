@@ -15,12 +15,12 @@ import { div, svg, type ClickEvent, type Context, type NativeElement } from "gpu
 import { h_flex } from "gpui-base";
 import { openOverlay, panes, run, type TabInfo } from "herdr";
 import { IconButton } from "../../primitives/icon-button.js";
-import { find, layoutTree, toggleLeft, zoomOf } from "../../composables/tab-strip/header-layout.js";
+import { find, layoutTree, toggleLeft, zoomOf } from "../../composables/tab-list/header-layout.js";
 import {
   handleMouseDown,
   renderTabItem,
   tint,
-  TAB_STRIP_SLIDE_MS,
+  TAB_LIST_SLIDE_MS,
   type StripFrame,
 } from "./tab-item.js";
 import type { HeaderTheme, LayoutNode, Tabs, WindowState } from "./types.js";
@@ -105,7 +105,7 @@ function tabScrollButton(
       disabled,
       hoverBg: tint(t.foreground, 0.1),
       onActivate: (_e, cx) => {
-        if (!disabled) view.scrollTabStrip(direction, cx);
+        if (!disabled) view.scrollTabList(direction, cx);
       },
     },
   )
@@ -125,7 +125,7 @@ function tabBarList(view: Tabs, frame: TabTrackFrame): NativeElement {
     .gap(0)
     .flex_none()
     .when(view.sliding(), (el) =>
-      el.transition("left", { duration: TAB_STRIP_SLIDE_MS, easing: "ease-out" as const }),
+      el.transition("left", { duration: TAB_LIST_SLIDE_MS, easing: "ease-out" as const }),
     )
     .children(
       shown.map((tab, index) =>
@@ -155,7 +155,7 @@ function tabBarViewport(view: Tabs, frame: TabTrackFrame): NativeElement {
       view.viewportWidth = size.width;
       cx.notify();
     })
-    .on_scroll_wheel((e, cx) => view.wheelTabStrip(e, cx))
+    .on_scroll_wheel((e, cx) => view.wheelTabList(e, cx))
     .child(tabBarList(view, frame))
     .when(geometry.docked, (el) =>
       el.child(

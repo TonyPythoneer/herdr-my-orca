@@ -392,7 +392,7 @@
     },
     {
       "id": "header-layout",
-      "source": "src/composables/tab-strip/header-layout.ts",
+      "source": "src/composables/tab-list/header-layout.ts",
       "output": "mods/orca-header/header-layout.js"
     },
     {
@@ -401,9 +401,9 @@
       "output": "mods/orca-header/tab-item.js"
     },
     {
-      "id": "orca-header-tab-strip-scroll",
-      "source": "src/composables/tab-strip/tab-strip-scroll.ts",
-      "output": "mods/orca-header/tab-strip-scroll.js"
+      "id": "orca-header-tab-list-scroll",
+      "source": "src/composables/tab-list/tab-list-scroll.ts",
+      "output": "mods/orca-header/tab-list-scroll.js"
     },
     {
       "id": "orca-header-unofficial-apps",

@@ -15,10 +15,10 @@ import { seedWindowState } from "./window-state.js";
 import { requestTabClose } from "./close-request.js";
 import { newTabArgs } from "./new-tab.js";
 import { unofficialByTerminal } from "./unofficial-apps.js";
-import { clampTabStripScroll, revealTabStripSlot, tabStripActiveSlot, tabStripArrowState, tabStripContentWidth, tabStripOffset, tabStripScrollTarget } from "./tab-strip-scroll.js";
+import { clampTabListScroll, revealTabListSlot, tabListActiveSlot, tabListArrowState, tabListContentWidth, tabListOffset, tabListScrollTarget } from "./tab-list-scroll.js";
 import { headerTheme } from "./theme.js";
 import { DROP_KEY, currentDrop, dragRecord, dropHalf, dropTrace, globalWindow, handOffToDropOverlay, moveTabToSplit, panelRect, setDragRecord, unsplitPaneToTab } from "./tab-drop.js";
-import { TAB_STRIP_SLIDE_MS } from "./tab-item.js";
+import { TAB_LIST_SLIDE_MS } from "./tab-item.js";
 import { TAB_BAR__DRAG_POLL_MS, TAB_BAR__HEIGHT_PX, TAB_BAR__OVERLAY_PROBE_MS, TAB_BAR__PANEL_MIN_OPEN_PX, TAB_BAR__PANEL_RESTORE_TIMEOUT_MS, TAB_BAR__SETTINGS_BUTTON_HEIGHT_PX, TAB_BAR__SETTINGS_BUTTON_INSET_PX, TAB_BAR__SLIDE_GRACE_MS, TAB_BAR__TAB_DRAG_DISTANCE_PX } from "./tab-bar.js";
 import { settingsFrom, settingsSettled } from "./sidebar-plan.js";
 import { View, div, svg } from "gpui-kit";
@@ -294,7 +294,7 @@ var Tabs = class extends View {
 		this.animatedUntil = 0;
 	}
 	setStripScroll(x, cx) {
-		const next = clampTabStripScroll(x, this.viewportWidth, this.contentWidth);
+		const next = clampTabListScroll(x, this.viewportWidth, this.contentWidth);
 		if (next === this.scrollX) return;
 		this.scrollX = next;
 		cx.notify();
@@ -339,8 +339,8 @@ var Tabs = class extends View {
 			this.nativePinned = false;
 		}
 	}
-	scrollTabStrip(direction, cx) {
-		const to = tabStripScrollTarget(this.scrollX, this.viewportWidth, this.contentWidth, direction);
+	scrollTabList(direction, cx) {
+		const to = tabListScrollTarget(this.scrollX, this.viewportWidth, this.contentWidth, direction);
 		if (to === this.scrollX) return;
 		this.animatedUntil = Date.now() + 150 + 60;
 		this.setStripScroll(to, cx);
@@ -348,7 +348,7 @@ var Tabs = class extends View {
 	sliding() {
 		return Boolean(this.animatedUntil) && Date.now() < this.animatedUntil;
 	}
-	wheelTabStrip(e, cx) {
+	wheelTabList(e, cx) {
 		const dx = Math.abs(e.delta?.x ?? 0) >= Math.abs(e.delta?.y ?? 0) ? e.delta?.x ?? 0 : e.delta?.y ?? 0;
 		if (!dx) return;
 		this.stopSlide();
@@ -361,7 +361,7 @@ var Tabs = class extends View {
 	stripGeometry(shown) {
 		const ids = shown.map((tab) => tab.id);
 		const widths = this.measuredWidths(ids);
-		const contentWidth = tabStripContentWidth(widths);
+		const contentWidth = tabListContentWidth(widths);
 		this.contentWidth = contentWidth;
 		const activeIndex = shown.findIndex((c) => c.active);
 		const activeId = activeIndex >= 0 ? ids[activeIndex] : null;
@@ -371,20 +371,20 @@ var Tabs = class extends View {
 		}
 		const measured = this.viewportWidth > 0 && widths.every((w) => w > 0);
 		if (this.revealPending && activeIndex >= 0 && measured) {
-			this.scrollX = revealTabStripSlot(this.scrollX, this.viewportWidth, contentWidth, tabStripOffset(widths, activeIndex), widths[activeIndex]);
+			this.scrollX = revealTabListSlot(this.scrollX, this.viewportWidth, contentWidth, tabListOffset(widths, activeIndex), widths[activeIndex]);
 			this.revealPending = false;
 		}
-		this.scrollX = clampTabStripScroll(this.scrollX, this.viewportWidth, contentWidth);
+		this.scrollX = clampTabListScroll(this.scrollX, this.viewportWidth, contentWidth);
 		const activeWidth = activeIndex >= 0 ? widths[activeIndex] : 0;
-		const slot = tabStripActiveSlot({
+		const slot = tabListActiveSlot({
 			scrollLeft: this.scrollX,
 			viewportWidth: this.viewportWidth,
 			contentWidth,
-			activeOffset: activeIndex >= 0 ? tabStripOffset(widths, activeIndex) : 0,
+			activeOffset: activeIndex >= 0 ? tabListOffset(widths, activeIndex) : 0,
 			activeWidth
 		});
 		return {
-			arrows: tabStripArrowState(this.scrollX, this.viewportWidth, contentWidth),
+			arrows: tabListArrowState(this.scrollX, this.viewportWidth, contentWidth),
 			slot,
 			activeTab: activeIndex >= 0 ? shown[activeIndex] : null,
 			activeIndex,

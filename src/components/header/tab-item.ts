@@ -27,7 +27,7 @@ import {
 import { IconButton } from "../../primitives/icon-button.js";
 import { AGENT } from "../../config/definitions/agent-catalog.js";
 import type { UnofficialApp } from "../../config/definitions/unofficial-apps.js";
-import type { TabArrows, TabSlot } from "../../composables/tab-strip/tab-strip-scroll.js";
+import type { TabArrows, TabSlot } from "../../composables/tab-list/tab-list-scroll.js";
 import type { HeaderTheme, Tabs } from "./types.js";
 
 export function tint(hex: Color, alpha: number): Color {
@@ -37,7 +37,7 @@ export function tint(hex: Color, alpha: number): Color {
   return /^#[0-9a-f]{6}$/i.test(hex) ? `${hex}${a}` : hex;
 }
 
-export const TAB_STRIP_SLIDE_MS = 150;
+export const TAB_LIST_SLIDE_MS = 150;
 
 export const handleMouseDown = (_e: ClickEvent, cx: Context): void => cx.stop_propagation();
 
@@ -395,7 +395,7 @@ export function renderTabItem(
       mode.overlay ? el.absolute().top(0).left(mode.overlay.visualLeft).w(mode.overlay.width) : el,
     )
     .when(Boolean(mode.overlay) && Boolean(mode.sliding), (el) =>
-      el.transition("left", { duration: TAB_STRIP_SLIDE_MS, easing: "ease-out" as const }),
+      el.transition("left", { duration: TAB_LIST_SLIDE_MS, easing: "ease-out" as const }),
     )
     .when(Boolean(mode.hidden), (el) => el.opacity(0))
     .child(pill)

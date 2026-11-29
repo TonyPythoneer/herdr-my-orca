@@ -1,6 +1,6 @@
 import type { Color, Context, MouseMoveEvent } from "gpui-kit";
 import type { PaneInfo, SpaceInfo, TabInfo } from "herdr";
-import type { TabArrows, TabSlot } from "../../composables/tab-strip/tab-strip-scroll.js";
+import type { TabArrows, TabSlot } from "../../composables/tab-list/tab-list-scroll.js";
 import type { UnofficialApp } from "../../config/definitions/unofficial-apps.js";
 
 export type HeaderTheme = {
@@ -94,9 +94,9 @@ export type Tabs = {
   dragTerminal?: string | null;
   dragPane?: string | null;
   newMenuAt(): "pointer" | { x: number; y: number };
-  scrollTabStrip(direction: "start" | "end", cx: Context): void;
+  scrollTabList(direction: "start" | "end", cx: Context): void;
   sliding(): boolean;
-  wheelTabStrip(e: { delta?: { x?: number; y?: number } }, cx: Context): void;
+  wheelTabList(e: { delta?: { x?: number; y?: number } }, cx: Context): void;
   moveOverTab(tab: TabInfo, i: number, e: MouseMoveEvent, cx: Context): void;
   releaseTab(tab: TabInfo, i: number, shown: TabInfo[], cx: Context): void;
   measureTabWidth(id: string, width: number, cx: Context): void;

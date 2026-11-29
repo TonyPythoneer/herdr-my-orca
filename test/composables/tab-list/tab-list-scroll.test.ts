@@ -1,33 +1,33 @@
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
-  TAB_STRIP_EPSILON_PX,
-  TAB_STRIP_MIN_SCROLL_STEP_PX,
-  clampTabStripScroll,
-  revealTabStripSlot,
-  tabStripActiveSlot,
-  tabStripArrowState,
-  tabStripCanDock,
-  tabStripContentWidth,
-  tabStripDockedLeft,
-  tabStripMaxScroll,
-  tabStripOffset,
-  tabStripScrollStep,
-  tabStripScrollTarget,
-} from "../../../src/composables/tab-strip/tab-strip-scroll.js";
+  TAB_LIST_EPSILON_PX,
+  TAB_LIST_MIN_SCROLL_STEP_PX,
+  clampTabListScroll,
+  revealTabListSlot,
+  tabListActiveSlot,
+  tabListArrowState,
+  tabListCanDock,
+  tabListContentWidth,
+  tabListDockedLeft,
+  tabListMaxScroll,
+  tabListOffset,
+  tabListScrollStep,
+  tabListScrollTarget,
+} from "../../../src/composables/tab-list/tab-list-scroll.js";
 
 const TAB_WIDTH = 200;
 const VIEWPORT = 600;
 const widths = Array.from({ length: 10 }, () => TAB_WIDTH);
-const contentWidth = tabStripContentWidth(widths);
-const maxScrollLeft = tabStripMaxScroll(VIEWPORT, contentWidth);
+const contentWidth = tabListContentWidth(widths);
+const maxScrollLeft = tabListMaxScroll(VIEWPORT, contentWidth);
 
 const slotAt = (scrollLeft: number, activeIndex: number) =>
-  tabStripActiveSlot({
+  tabListActiveSlot({
     scrollLeft,
     viewportWidth: VIEWPORT,
     contentWidth,
-    activeOffset: tabStripOffset(widths, activeIndex),
+    activeOffset: tabListOffset(widths, activeIndex),
     activeWidth: TAB_WIDTH,
   });
 
@@ -35,7 +35,7 @@ test("content width and offsets come from every tab, so the track never shrinks"
   assert.equal(contentWidth, 2000);
   assert.equal(maxScrollLeft, 1400);
   assert.deepEqual(
-    [0, 1, 2, 9].map((index) => tabStripOffset(widths, index)),
+    [0, 1, 2, 9].map((index) => tabListOffset(widths, index)),
     [0, 200, 400, 1800],
   );
 });
@@ -62,13 +62,13 @@ test("Test A: the active tab docks left and later tabs keep scrolling to the rea
     assert.equal(slot.docked, true);
     assert.equal(slot.side, "start");
     assert.equal(slot.maxScrollLeft, maxScrollLeft, "docking never changes the scroll limits");
-    const arrows = tabStripArrowState(scrollLeft, VIEWPORT, contentWidth);
-    assert.equal(arrows.rightDisabled, scrollLeft >= maxScrollLeft - TAB_STRIP_EPSILON_PX);
+    const arrows = tabListArrowState(scrollLeft, VIEWPORT, contentWidth);
+    assert.equal(arrows.rightDisabled, scrollLeft >= maxScrollLeft - TAB_LIST_EPSILON_PX);
   }
 
   const end = slotAt(maxScrollLeft, activeIndex);
   assert.equal(end.maxScrollLeft, contentWidth - VIEWPORT);
-  const lastTabRightEdge = tabStripOffset(widths, 9) + TAB_WIDTH - maxScrollLeft;
+  const lastTabRightEdge = tabListOffset(widths, 9) + TAB_WIDTH - maxScrollLeft;
   assert.equal(lastTabRightEdge, VIEWPORT);
 });
 
@@ -96,8 +96,8 @@ test("Test B: the active tab docks right and earlier tabs keep scrolling to the 
   assert.equal(inView.visualLeft, 400);
   assert.equal(inView.docked, false, "back inside the viewport it scrolls normally again");
 
-  assert.equal(tabStripArrowState(0, VIEWPORT, contentWidth).leftDisabled, true);
-  assert.equal(tabStripArrowState(500, VIEWPORT, contentWidth).leftDisabled, false);
+  assert.equal(tabListArrowState(0, VIEWPORT, contentWidth).leftDisabled, true);
+  assert.equal(tabListArrowState(500, VIEWPORT, contentWidth).leftDisabled, false);
 });
 
 test("Test C: reversing direction leaves the dock without a jump", () => {
@@ -114,11 +114,11 @@ test("Test C: reversing direction leaves the dock without a jump", () => {
   }
   const last = positions[positions.length - 1];
   assert.equal(last.docked, false);
-  assert.equal(last.visualLeft, tabStripOffset(widths, activeIndex) - 400);
+  assert.equal(last.visualLeft, tabListOffset(widths, activeIndex) - 400);
 });
 
 test("Test D: arrow states follow the track only, never the dock", () => {
-  const at = (scrollLeft: number) => tabStripArrowState(scrollLeft, VIEWPORT, contentWidth);
+  const at = (scrollLeft: number) => tabListArrowState(scrollLeft, VIEWPORT, contentWidth);
 
   assert.deepEqual(at(0), {
     maxScrollLeft,
@@ -139,61 +139,61 @@ test("Test D: arrow states follow the track only, never the dock", () => {
     rightDisabled: false,
   });
 
-  const narrow = tabStripArrowState(0, VIEWPORT, VIEWPORT - TAB_STRIP_EPSILON_PX);
+  const narrow = tabListArrowState(0, VIEWPORT, VIEWPORT - TAB_LIST_EPSILON_PX);
   assert.equal(narrow.hasOverflow, false);
   assert.equal(narrow.leftDisabled, true);
   assert.equal(narrow.rightDisabled, true);
-  const empty = tabStripArrowState(0, VIEWPORT, 0);
+  const empty = tabListArrowState(0, VIEWPORT, 0);
   assert.equal(empty.hasOverflow, false);
   assert.equal(empty.maxScrollLeft, 0);
 });
 
 test("arrow presses move most of a screen and stop at the real limits", () => {
-  assert.equal(tabStripScrollStep(VIEWPORT), 450);
-  assert.equal(tabStripScrollStep(80), TAB_STRIP_MIN_SCROLL_STEP_PX);
-  assert.equal(tabStripScrollTarget(0, VIEWPORT, contentWidth, "end"), 450);
-  assert.equal(tabStripScrollTarget(450, VIEWPORT, contentWidth, "end"), 900);
-  assert.equal(tabStripScrollTarget(1300, VIEWPORT, contentWidth, "end"), maxScrollLeft);
-  assert.equal(tabStripScrollTarget(100, VIEWPORT, contentWidth, "start"), 0);
-  assert.equal(tabStripScrollTarget(maxScrollLeft, VIEWPORT, contentWidth, "start"), 950);
-  assert.equal(tabStripScrollTarget(0, VIEWPORT, 400, "end"), 0);
+  assert.equal(tabListScrollStep(VIEWPORT), 450);
+  assert.equal(tabListScrollStep(80), TAB_LIST_MIN_SCROLL_STEP_PX);
+  assert.equal(tabListScrollTarget(0, VIEWPORT, contentWidth, "end"), 450);
+  assert.equal(tabListScrollTarget(450, VIEWPORT, contentWidth, "end"), 900);
+  assert.equal(tabListScrollTarget(1300, VIEWPORT, contentWidth, "end"), maxScrollLeft);
+  assert.equal(tabListScrollTarget(100, VIEWPORT, contentWidth, "start"), 0);
+  assert.equal(tabListScrollTarget(maxScrollLeft, VIEWPORT, contentWidth, "start"), 950);
+  assert.equal(tabListScrollTarget(0, VIEWPORT, 400, "end"), 0);
 });
 
 test("scroll offsets are clamped into the real track", () => {
-  assert.equal(clampTabStripScroll(-50, VIEWPORT, contentWidth), 0);
-  assert.equal(clampTabStripScroll(Number.NaN, VIEWPORT, contentWidth), 0);
-  assert.equal(clampTabStripScroll(99_999, VIEWPORT, contentWidth), maxScrollLeft);
-  assert.equal(clampTabStripScroll(400, VIEWPORT, contentWidth), 400);
-  assert.equal(clampTabStripScroll(400, VIEWPORT, 100), 0);
+  assert.equal(clampTabListScroll(-50, VIEWPORT, contentWidth), 0);
+  assert.equal(clampTabListScroll(Number.NaN, VIEWPORT, contentWidth), 0);
+  assert.equal(clampTabListScroll(99_999, VIEWPORT, contentWidth), maxScrollLeft);
+  assert.equal(clampTabListScroll(400, VIEWPORT, contentWidth), 400);
+  assert.equal(clampTabListScroll(400, VIEWPORT, 100), 0);
 });
 
 test("selecting a tab scrolls the least amount that shows it", () => {
-  assert.equal(revealTabStripSlot(400, VIEWPORT, contentWidth, 600, TAB_WIDTH), 400);
-  assert.equal(revealTabStripSlot(400, VIEWPORT, contentWidth, 500, TAB_WIDTH), 400);
-  assert.equal(revealTabStripSlot(400, VIEWPORT, contentWidth, 200, TAB_WIDTH), 200);
-  assert.equal(revealTabStripSlot(0, VIEWPORT, contentWidth, 1800, TAB_WIDTH), 1400);
-  assert.equal(revealTabStripSlot(0, VIEWPORT, contentWidth, 1600, TAB_WIDTH), 1200);
-  assert.equal(revealTabStripSlot(900, VIEWPORT, contentWidth, 0, TAB_WIDTH), 0);
-  assert.equal(revealTabStripSlot(800, VIEWPORT, contentWidth, 1000, 700), 1000);
+  assert.equal(revealTabListSlot(400, VIEWPORT, contentWidth, 600, TAB_WIDTH), 400);
+  assert.equal(revealTabListSlot(400, VIEWPORT, contentWidth, 500, TAB_WIDTH), 400);
+  assert.equal(revealTabListSlot(400, VIEWPORT, contentWidth, 200, TAB_WIDTH), 200);
+  assert.equal(revealTabListSlot(0, VIEWPORT, contentWidth, 1800, TAB_WIDTH), 1400);
+  assert.equal(revealTabListSlot(0, VIEWPORT, contentWidth, 1600, TAB_WIDTH), 1200);
+  assert.equal(revealTabListSlot(900, VIEWPORT, contentWidth, 0, TAB_WIDTH), 0);
+  assert.equal(revealTabListSlot(800, VIEWPORT, contentWidth, 1000, 700), 1000);
 });
 
 test("docking needs room for a second tab, as in Orca", () => {
-  assert.equal(tabStripCanDock(VIEWPORT, TAB_WIDTH), true);
-  assert.equal(tabStripCanDock(VIEWPORT, 300), true);
-  assert.equal(tabStripCanDock(VIEWPORT, 301), false);
-  assert.equal(tabStripCanDock(0, TAB_WIDTH), false);
-  assert.equal(tabStripCanDock(VIEWPORT, 0), false);
-  assert.equal(tabStripDockedLeft(-400, VIEWPORT, 400), -400);
-  assert.equal(tabStripDockedLeft(-400, VIEWPORT, 200), 0);
-  assert.equal(tabStripDockedLeft(900, VIEWPORT, 200), VIEWPORT - TAB_WIDTH);
+  assert.equal(tabListCanDock(VIEWPORT, TAB_WIDTH), true);
+  assert.equal(tabListCanDock(VIEWPORT, 300), true);
+  assert.equal(tabListCanDock(VIEWPORT, 301), false);
+  assert.equal(tabListCanDock(0, TAB_WIDTH), false);
+  assert.equal(tabListCanDock(VIEWPORT, 0), false);
+  assert.equal(tabListDockedLeft(-400, VIEWPORT, 400), -400);
+  assert.equal(tabListDockedLeft(-400, VIEWPORT, 200), 0);
+  assert.equal(tabListDockedLeft(900, VIEWPORT, 200), VIEWPORT - TAB_WIDTH);
 });
 
 test("a single tab or an empty strip has nothing to scroll and nothing to dock", () => {
   const one = [TAB_WIDTH];
-  const oneWidth = tabStripContentWidth(one);
-  assert.equal(tabStripMaxScroll(VIEWPORT, oneWidth), 0);
-  assert.equal(tabStripArrowState(0, VIEWPORT, oneWidth).hasOverflow, false);
-  const slot = tabStripActiveSlot({
+  const oneWidth = tabListContentWidth(one);
+  assert.equal(tabListMaxScroll(VIEWPORT, oneWidth), 0);
+  assert.equal(tabListArrowState(0, VIEWPORT, oneWidth).hasOverflow, false);
+  const slot = tabListActiveSlot({
     scrollLeft: 0,
     viewportWidth: 6000,
     contentWidth: oneWidth,
@@ -202,7 +202,7 @@ test("a single tab or an empty strip has nothing to scroll and nothing to dock",
   });
   assert.equal(slot.docked, false);
   assert.equal(slot.visualLeft, 0);
-  const empty = tabStripActiveSlot({
+  const empty = tabListActiveSlot({
     scrollLeft: 0,
     viewportWidth: VIEWPORT,
     contentWidth: 0,

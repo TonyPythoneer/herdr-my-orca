@@ -11,7 +11,7 @@ import {
   type PaneInfo,
 } from "herdr";
 import { edgeZone, type Box, type Zone } from "./drop-zone.js";
-import { find, layoutTree, scaledWidth, visibleSize, zoomOf } from "../tab-strip/header-layout.js";
+import { find, layoutTree, scaledWidth, visibleSize, zoomOf } from "../tab-list/header-layout.js";
 import type { Point } from "../../components/header/types.js";
 
 export const DROP_KEY = "orca-header.drop";

@@ -10,7 +10,7 @@ function tint(hex, alpha) {
 	const a = Math.round(Math.max(0, Math.min(1, alpha)) * 255).toString(16).padStart(2, "0");
 	return /^#[0-9a-f]{6}$/i.test(hex) ? `${hex}${a}` : hex;
 }
-const TAB_STRIP_SLIDE_MS = 150;
+const TAB_LIST_SLIDE_MS = 150;
 const handleMouseDown = (_e, cx) => cx.stop_propagation();
 const OWN_FILLS =                 new Set([
 	"omp",
@@ -152,4 +152,4 @@ function renderTabItem(view, strip, tab, index, mode) {
 	})).when(Boolean(mode.hidden), (el) => el.opacity(0)).child(pill).when(showsDivider(view, shown, tab, index, mode), (el) => el.child(divider(t)));
 }
 
-export { TAB_STRIP_SLIDE_MS, handleMouseDown, renderTabItem, tint };
+export { TAB_LIST_SLIDE_MS, handleMouseDown, renderTabItem, tint };
