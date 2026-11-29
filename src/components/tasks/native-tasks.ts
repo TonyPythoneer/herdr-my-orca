@@ -16,25 +16,20 @@ import {
   type NativeElement,
 } from "gpui-kit";
 import { v_flex, h_flex, TextareaState, Textarea } from "gpui-base";
-import {
-  appHome,
-  layout,
-  run,
-  setShared,
-  shared,
-  theme,
-  readTextFile,
-  writeTextFile,
-  settings,
-} from "herdr";
+import { layout, run, setShared, shared, theme, settings } from "herdr";
 import { AGENT } from "../../config/definitions/agent-catalog.js";
 import { DialogButton } from "../../primitives/dialog-button.js";
 import {
+  CHANGED_WHILE_SAVING,
   PING_PROMPT,
-  TASKS_FILE,
+  SHARED,
   TASKS_VERSION,
+  WRITE_ATTEMPTS,
+  adoptFreshText,
+  commitTasks,
   parseTasks,
   serializeTasks,
+  sharedText,
   type Task,
   type TaskConfig,
   type TaskProvider,
@@ -76,22 +71,12 @@ type Action = (event: ClickEvent, cx: Context) => void;
 const TERMINALS_PAGE = "terminals";
 const TASKS_PAGE = "tasks";
 const MAIN_STACK = "center-stack";
-const FILE = `${appHome()}/${TASKS_FILE}`;
 const SCAN_COMMAND = "orca-status-footer.tasks-scan";
-const SHARED = {
-  text: "tasks.text",
-  config: "tasks.config",
-  error: "tasks.error",
-  resets: "tasks.resets",
-  state: "tasks.state",
-  request: "tasks.request",
-} as const;
 const PROVIDERS: readonly TaskProvider[] = [AGENT.claude, AGENT.codex];
 const FIVE_HOUR: TaskWindow = "h5";
 const WINDOW_LABEL = { h5: "5h", wk: "weekly" };
 const PROVIDER_LABEL = { claude: "Claude", codex: "Codex" };
 
-const WRITE_ATTEMPTS = 2;
 const REFRESH_MS = 30_000;
 const MARKS = {
   [AGENT.claude]: "mods/orca-assets/claude.svg",
@@ -116,7 +101,6 @@ const NEW_TASK_NAME = "New task";
 const NEW_TASK_ID_PREFIX = "task-";
 const NEW_TASK_TIME = "09:00";
 const NEW_TASK_ARGV = [AGENT.claude, "-p", PING_PROMPT, "--model", "haiku", "--effort", "low"];
-const CHANGED_WHILE_SAVING = "tasks.json changed while saving; try again.";
 const CHANGED_WHILE_EDITING = "tasks.json changed while saving; cancel and reopen the editor.";
 const WAITING = "Waiting for the task runner…";
 const NO_TASKS = "No tasks. New task adds a disabled template; Edit JSON writes the file directly.";
@@ -173,28 +157,8 @@ function find(node: LayoutNode | null, id: string): LayoutNode | null {
   return null;
 }
 
-function sharedText(): string {
-  return (shared(SHARED.text) ?? "") as string;
-}
-
 function messageOf(error: unknown): unknown {
   return (error as { message?: unknown } | null | undefined)?.message ?? error;
-}
-
-async function adoptFreshText(expected: string): Promise<void> {
-  const fresh = await readTextFile(FILE).catch(() => null);
-  if (fresh === null || fresh === expected) return;
-  const parsedFresh = parseTasks(fresh);
-  setShared(SHARED.text, fresh);
-  setShared(SHARED.config, parsedFresh.config);
-  setShared(SHARED.error, parsedFresh.error ?? "");
-}
-
-async function commitTasks(text: string, expected: string, config: TaskConfig): Promise<void> {
-  await writeTextFile(FILE, text, expected === "" ? null : expected);
-  setShared(SHARED.text, text);
-  setShared(SHARED.config, config);
-  setShared(SHARED.error, "");
 }
 
 function resetText(exempt: boolean, at: number | null, now: number): string {

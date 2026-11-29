@@ -1,9 +1,21 @@
 import { TASK__DEFAULT_DELAY_SECONDS, TASK__NOTE_MAX_LENGTH, TASK__RETRY_INTERVAL_MS, TASK__SLOW_RETRY_AFTER_COUNT, TASK__SLOW_RETRY_INTERVAL_MS, TASK__TIMEOUT_MS } from "./task-policy.js";
+import { appHome, readTextFile, setShared, shared, writeTextFile } from "herdr";
 
                               
 const TASKS_FILE = "tasks.json";
 const TASKS_VERSION = 1;
 const PING_PROMPT = "ping";
+const FILE = `${appHome()}/${TASKS_FILE}`;
+const SHARED = {
+	text: "tasks.text",
+	config: "tasks.config",
+	error: "tasks.error",
+	resets: "tasks.resets",
+	state: "tasks.state",
+	request: "tasks.request"
+};
+const WRITE_ATTEMPTS = 2;
+const CHANGED_WHILE_SAVING = "tasks.json changed while saving; try again.";
 const MS_PER_SECOND = 1e3;
 const MS_PER_MINUTE = 60 * MS_PER_SECOND;
 const WINDOW_MINUTES = {
@@ -145,6 +157,23 @@ function serializeTasks(config) {
 		version: prop(config, "version") ?? 1,
 		tasks: prop(config, "tasks") ?? []
 	}, null, 2)}\n`;
+}
+function sharedText() {
+	return shared(SHARED.text) ?? "";
+}
+async function adoptFreshText(expected) {
+	const fresh = await readTextFile(FILE).catch(() => null);
+	if (fresh === null || fresh === expected) return;
+	const parsedFresh = parseTasks(fresh);
+	setShared(SHARED.text, fresh);
+	setShared(SHARED.config, parsedFresh.config);
+	setShared(SHARED.error, parsedFresh.error ?? "");
+}
+async function commitTasks(text, expected, config) {
+	await writeTextFile(FILE, text, expected === "" ? null : expected);
+	setShared(SHARED.text, text);
+	setShared(SHARED.config, config);
+	setShared(SHARED.error, "");
 }
 function windowMinutes(window) {
 	return hasOwn(WINDOW_MINUTES, window) ? WINDOW_MINUTES[window] : WINDOW_MINUTES.h5;
@@ -368,4 +397,4 @@ function newest(a, b) {
 	return Math.max(a, b);
 }
 
-export { PING_PROMPT, RESET_SCRIPT, TASKS_FILE, TASKS_VERSION, TASK__TIMEOUT_MS as TASK_TIMEOUT_MS, WINDOW_MINUTES, defaultTasks, isDue, latestDaily, nextDaily, nextRunAt, parseResets, parseTasks, recordRun, resetMs, runTask, serializeTasks, tail, windowMinutes };
+export { CHANGED_WHILE_SAVING, PING_PROMPT, RESET_SCRIPT, SHARED, TASKS_FILE, TASKS_VERSION, TASK__TIMEOUT_MS as TASK_TIMEOUT_MS, WINDOW_MINUTES, WRITE_ATTEMPTS, adoptFreshText, commitTasks, defaultTasks, isDue, latestDaily, nextDaily, nextRunAt, parseResets, parseTasks, recordRun, resetMs, runTask, serializeTasks, sharedText, tail, windowMinutes };

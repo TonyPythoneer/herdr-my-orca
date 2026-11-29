@@ -1,26 +1,17 @@
 import { TASKS__BACK_BUTTON_ID, TASKS__PAGE_CONTENT_ID, TASKS__PAGE_ROOT_ID, TASKS__RESET_H5_ID_PREFIX, TASKS__TASK_EDITOR_FORM_ID, TASKS__TASK_ITEM_ID_PREFIX } from "./tasks-ids.js";
 import { AGENT } from "./agent-catalog.js";
 import { DialogButton } from "./dialog-button.js";
-import { PING_PROMPT, TASKS_FILE, TASKS_VERSION, parseTasks, serializeTasks } from "./tasks.js";
+import { CHANGED_WHILE_SAVING, PING_PROMPT, SHARED, TASKS_VERSION, WRITE_ATTEMPTS, adoptFreshText, commitTasks, parseTasks, serializeTasks, sharedText } from "./tasks.js";
 import { themeColor } from "./theme-color.js";
 import { View, div, svg } from "gpui-kit";
 import { Textarea, TextareaState, h_flex, v_flex } from "gpui-base";
-import { appHome, layout, readTextFile, run, setShared, settings, shared, theme, writeTextFile } from "herdr";
+import { layout, run, setShared, settings, shared, theme } from "herdr";
 
                                        
 const TERMINALS_PAGE = "terminals";
 const TASKS_PAGE = "tasks";
 const MAIN_STACK = "center-stack";
-const FILE = `${appHome()}/${TASKS_FILE}`;
 const SCAN_COMMAND = "orca-status-footer.tasks-scan";
-const SHARED = {
-	text: "tasks.text",
-	config: "tasks.config",
-	error: "tasks.error",
-	resets: "tasks.resets",
-	state: "tasks.state",
-	request: "tasks.request"
-};
 const PROVIDERS = [AGENT.claude, AGENT.codex];
 const FIVE_HOUR = "h5";
 const WINDOW_LABEL = {
@@ -31,7 +22,6 @@ const PROVIDER_LABEL = {
 	claude: "Claude",
 	codex: "Codex"
 };
-const WRITE_ATTEMPTS = 2;
 const REFRESH_MS = 3e4;
 const MARKS = {
 	[AGENT.claude]: "mods/orca-assets/claude.svg",
@@ -63,7 +53,6 @@ const NEW_TASK_ARGV = [
 	"--effort",
 	"low"
 ];
-const CHANGED_WHILE_SAVING = "tasks.json changed while saving; try again.";
 const CHANGED_WHILE_EDITING = "tasks.json changed while saving; cancel and reopen the editor.";
 const WAITING = "Waiting for the task runner…";
 const NO_TASKS = "No tasks. New task adds a disabled template; Edit JSON writes the file directly.";
@@ -103,25 +92,8 @@ function find(node, id) {
 	}
 	return null;
 }
-function sharedText() {
-	return shared(SHARED.text) ?? "";
-}
 function messageOf(error) {
 	return error?.message ?? error;
-}
-async function adoptFreshText(expected) {
-	const fresh = await readTextFile(FILE).catch(() => null);
-	if (fresh === null || fresh === expected) return;
-	const parsedFresh = parseTasks(fresh);
-	setShared(SHARED.text, fresh);
-	setShared(SHARED.config, parsedFresh.config);
-	setShared(SHARED.error, parsedFresh.error ?? "");
-}
-async function commitTasks(text, expected, config) {
-	await writeTextFile(FILE, text, expected === "" ? null : expected);
-	setShared(SHARED.text, text);
-	setShared(SHARED.config, config);
-	setShared(SHARED.error, "");
 }
 function resetText(exempt, at, now) {
 	if (exempt) return NO_5H_LIMIT;
@@ -195,7 +167,7 @@ var Tasks = class extends View {
 	async apply(cx, mutate, options = {}) {
 		this.error = "";
 		this.saved = false;
-		for (let attempt = 0; attempt < WRITE_ATTEMPTS; attempt += 1) {
+		for (let attempt = 0; attempt < 2; attempt += 1) {
 			const expected = sharedText();
 			const parsed = parseTasks(expected);
 			if (!parsed.config) return this.fail(cx, parsed.error);

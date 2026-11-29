@@ -6,6 +6,7 @@ import {
   TASK__TIMEOUT_MS,
   TASK__DEFAULT_DELAY_SECONDS,
 } from "../../config/system-settings/task-policy.js";
+import { appHome, readTextFile, setShared, shared, writeTextFile } from "herdr";
 type JsonRecord = Record<string, unknown>;
 type Loose = JsonRecord | null | undefined;
 export type TaskProvider = "claude" | "codex";
@@ -51,6 +52,21 @@ type RunTaskOptions = { cwd?: string; timeout?: number };
 export const TASKS_FILE = "tasks.json";
 export const TASKS_VERSION = 1;
 export const PING_PROMPT = "ping";
+
+const FILE = `${appHome()}/${TASKS_FILE}`;
+
+export const SHARED = {
+  text: "tasks.text",
+  config: "tasks.config",
+  error: "tasks.error",
+  resets: "tasks.resets",
+  state: "tasks.state",
+  request: "tasks.request",
+} as const;
+
+export const WRITE_ATTEMPTS = 2;
+
+export const CHANGED_WHILE_SAVING = "tasks.json changed while saving; try again.";
 
 const MS_PER_SECOND = 1000;
 const MS_PER_MINUTE = 60 * MS_PER_SECOND;
@@ -183,6 +199,30 @@ function taskProblem(task: unknown, index: number): string | null {
 
 export function serializeTasks(config: unknown): string {
   return `${JSON.stringify({ version: prop(config, "version") ?? TASKS_VERSION, tasks: prop(config, "tasks") ?? [] }, null, 2)}\n`;
+}
+
+export function sharedText(): string {
+  return (shared(SHARED.text) ?? "") as string;
+}
+
+export async function adoptFreshText(expected: string): Promise<void> {
+  const fresh = await readTextFile(FILE).catch(() => null);
+  if (fresh === null || fresh === expected) return;
+  const parsedFresh = parseTasks(fresh);
+  setShared(SHARED.text, fresh);
+  setShared(SHARED.config, parsedFresh.config);
+  setShared(SHARED.error, parsedFresh.error ?? "");
+}
+
+export async function commitTasks(
+  text: string,
+  expected: string,
+  config: TaskConfig,
+): Promise<void> {
+  await writeTextFile(FILE, text, expected === "" ? null : expected);
+  setShared(SHARED.text, text);
+  setShared(SHARED.config, config);
+  setShared(SHARED.error, "");
 }
 
 export function windowMinutes(window: unknown): number {
