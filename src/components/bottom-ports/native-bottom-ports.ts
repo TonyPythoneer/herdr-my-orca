@@ -119,7 +119,7 @@ function fade(hex: Color | undefined, alpha: number): Color {
 }
 
 export default class Ports extends View {
-  declare hoveredPort: string | null;
+  declare hoveredPortId: string | null;
   declare scanError: string | null;
   declare scanning: boolean;
   declare externalOpen: boolean;
@@ -127,7 +127,7 @@ export default class Ports extends View {
   declare lastSignature: string | undefined;
 
   init(_props: unknown, cx: AsyncContext): void {
-    this.hoveredPort = null;
+    this.hoveredPortId = null;
     this.scanError = null;
     this.scanning = false;
     this.externalOpen = panelProps()?.externalOpen === true;
@@ -448,7 +448,7 @@ export default class Ports extends View {
   }
 
   portListItem(t: PortTheme, port: Port, external: boolean) {
-    const hovered = this.hoveredPort === port.id;
+    const hovered = this.hoveredPortId === port.id;
     const name = port.processName ?? (port.pid ? `PID ${port.pid}` : "Unknown process");
     const address = addressForPort(port);
     return h_flex()
@@ -462,12 +462,12 @@ export default class Ports extends View {
       .py(5)
       .rounded(6)
       .when(hovered, (element) => element.bg(t.hover))
-      .on_hover((on, cx) => {
-        let next = this.hoveredPort;
-        if (on) next = port.id;
-        else if (this.hoveredPort === port.id) next = null;
-        if (next !== this.hoveredPort) {
-          this.hoveredPort = next;
+      .on_hover((isHovered, cx) => {
+        let next = this.hoveredPortId;
+        if (isHovered) next = port.id;
+        else if (this.hoveredPortId === port.id) next = null;
+        if (next !== this.hoveredPortId) {
+          this.hoveredPortId = next;
           cx.notify();
         }
       })

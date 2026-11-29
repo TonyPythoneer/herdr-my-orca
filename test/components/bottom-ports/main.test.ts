@@ -446,7 +446,7 @@ it("renders accessible status and workspace/external sections with row actions",
     }),
   ];
   instance.externalOpen = true;
-  instance.hoveredPort = instance.scanned[0].id;
+  instance.hoveredPortId = instance.scanned[0].id;
   const panel = instance.renderPanel(emptyContext);
   const text = textIn(panel).join(" ");
   assert.match(text, /Alpha/);
@@ -469,11 +469,11 @@ it("renders accessible status and workspace/external sections with row actions",
   assert.deepEqual(elements.copied, ["localhost:5173"]);
   const priorNotifyCount = calls.filter(([kind]) => kind === "notify").length;
   const hover = callback(nodeById(panel, "ports--port-list-item-localhost:5173:42")!, "on_hover");
-  instance.hoveredPort = null;
+  instance.hoveredPortId = null;
   hover?.(true, context());
-  assert.equal(instance.hoveredPort, "localhost:5173:42");
+  assert.equal(instance.hoveredPortId, "localhost:5173:42");
   hover?.(false, context());
-  assert.equal(instance.hoveredPort, null);
+  assert.equal(instance.hoveredPortId, null);
   assert.equal(calls.filter(([kind]) => kind === "notify").length - priorNotifyCount, 2);
   callback(nodeById(panel, "ports--external-ports-collapsible-trigger")!, "on_click")?.();
   assert.equal(overlays.length, 1);
@@ -943,16 +943,16 @@ it("tracks the hovered row only when it changes, names an unnamed process by PID
   });
   instance.scanned = [workspace, external];
   instance.externalOpen = true;
-  instance.hoveredPort = external.id;
+  instance.hoveredPortId = external.id;
   const panel = instance.renderPanel(emptyContext);
   assert.ok(textIn(panel).includes("PID 99"));
   assert.equal(nodeById(panel, "stop-remote:8080:99"), undefined);
   const hover = (id: string) =>
     callback(nodeById(panel, `ports--port-list-item-${id}`)!, "on_hover");
   hover(workspace.id)?.(true, context());
-  assert.equal(instance.hoveredPort, workspace.id);
+  assert.equal(instance.hoveredPortId, workspace.id);
   hover(external.id)?.(false, context());
-  assert.equal(instance.hoveredPort, workspace.id);
+  assert.equal(instance.hoveredPortId, workspace.id);
   hover(workspace.id)?.(false, context());
-  assert.equal(instance.hoveredPort, null);
+  assert.equal(instance.hoveredPortId, null);
 });

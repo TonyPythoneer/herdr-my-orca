@@ -701,8 +701,8 @@ export default class Nav extends View {
       .gap(WORKSPACE_SETTINGS__HEADER_GAP_PX)
       .items_center()
       .justify_between()
-      .on_hover((on, eventCx) => {
-        const live = on && appWindow()!.active;
+      .on_hover((isHovered, eventCx) => {
+        const live = isHovered && appWindow()!.active;
         if (live !== this.headerHover) {
           this.headerHover = live;
           eventCx.notify();
@@ -841,8 +841,8 @@ export default class Nav extends View {
         el
           .cursor_pointer()
           .hover((s) => s.bg(t.hover))
-          .on_hover((on, hoverCx) => {
-            if (on && this.at !== i) {
+          .on_hover((isHovered, hoverCx) => {
+            if (isHovered && this.at !== i) {
               this.at = i;
               hoverCx.notify();
             }
