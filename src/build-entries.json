@@ -266,7 +266,7 @@
       "output": "mods/orca-files/file-mutation.js"
     },
     {
-      "id": "orca-header-drop-zone",
+      "id": "drop-zone",
       "source": "src/composables/tab-drag/drop-zone.ts",
       "output": "mods/orca-header/drop-zone.js"
     },
@@ -391,7 +391,7 @@
       "output": "mods/orca-header/header-controls.js"
     },
     {
-      "id": "orca-header-header-layout",
+      "id": "header-layout",
       "source": "src/composables/tab-strip/header-layout.ts",
       "output": "mods/orca-header/header-layout.js"
     },
