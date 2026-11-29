@@ -1,0 +1,108 @@
+{
+  "revision": "b1d80ce526636c1b71a1a7c1d6e6da726ae9efd7",
+  "uncommittedInputs": [],
+  "entry": "mods/orca-agent-settings/main.js",
+  "vitePlusVersion": "1.8.0",
+  "packExitStatus": 0,
+  "unresolvedImports": ["gpui-kit", "gpui-base", "herdr"],
+  "missingExports": [],
+  "inputClosure": {
+    "mods/orca-agent-settings/main.js": "06224fcea963888e69872717afc56afa778a0857cbd3300fa745729cc77b30a6",
+    "mods/orca-agent-settings/state.js": "ae4df05f8ff9aa37ef103f20a89dd5cd4693c18d58a104d5d41a72d38726b03c",
+    "mods/orca-agent-settings/permissions.js": "b45ea9aa03455c600ca0a393124590374af4c52feaa356117a51816b9024184f",
+    "mods/orca-agent-settings/list-viewport.js": "99b3ddb4e8f80d465b1555b875056dffa028f54b76a310dfdee53ee7e372bbdb",
+    "mods/orca-agent-settings/permission-plan.js": "3aff8ab833b9e118f42d35dff3f5bc0792ac3031a088fe00771853130debdb62",
+    "mods/orca-agent-settings/util.js": "b4a0f8cad98d0887345658f68c279c875bf3ae721a4891c121160c9397926d56",
+    "mods/orca-agent-settings/install.js": "34f9f599318602dd7127168ea974bba647f74b11ab3865ecc396e50d6d7131bd",
+    "mods/orca-agent-settings/parts.js": "79ba9ae2d631efaeaa1df416c5edcb8e0f7dbc3ee6c0467cf0e42a7ae124cc18",
+    "mods/orca-agent-settings/theme-color.js": "e7254a0094a9e1d28f5c8110a11d329f04fcd560b71adbe250bb7612ab19bf54",
+    "mods/orca-agent-settings/icon-button.js": "f23dead2b9db6772a443feebf24e862de450ebf59090fbb1220e663cc0b573b8",
+    "mods/orca-agent-settings/page-view.js": "c50b92293f71aeb44f94c8341407bc4039847f19346e737bbbf36ab302fb9056",
+    "mods/orca-agent-settings/permission-menu.js": "df80a2bb6ba4d8d703697ebdda25b25268bb9ed82707e8928fcbb01df6f43d21",
+    "mods/orca-agent-settings/agent-settings-ids.js": "52c74bef6dd836229e0f9d38adbd0f1190432b7241d8259dc69825eb50479a0a",
+    "mods/orca-agent-settings/agent-rail.js": "96a1d765c9efe69f70d15033cc2eb7c2dd5c43473edae292256f352aae57fd9e",
+    "mods/orca-agent-settings/provider-view.js": "d96ff534b988915f1f00a0f066e15b0301073da2fb766cae42ffd0fad8b63a99",
+    "mods/orca-agent-settings/codex-provider.js": "8dfdcecdd338a8e335c7d66478facaa39846c3f768f0a3645bb8909010e3ab0d",
+    "mods/orca-agent-settings/model-provider-policy.js": "66ee7bf3c8d5016acedd3aec3349dd8b9373b99c35771bd06f8829f9dd8f53e6",
+    "mods/orca-agent-settings/views.js": "7a06ab1ee4263c5f05a40af68d531ca24e917cc650b2ffd6aa670435d974b880",
+    "mods/orca-agent-settings/agent-config-view.js": "12a042fe1dd74f95cf6a36d64888faeedc2ae630c1eafabab3b1aa5d873af522",
+    "mods/orca-agent-settings/agent-launch-options-ids.js": "23157213ccd26337bcbc4d4f87a84ce23ad8383a8e5f5c93f170c9a9f6009f2f",
+    "mods/orca-agent-settings/model-selection-item.js": "ea2184520e4bbcbccaee149f9f6b755daccd5664da1e6cb0a165ccc5f13f1d2e",
+    "mods/orca-agent-settings/select.js": "a2392915750a04c3997464491d65ed1b7e1d8d86ba5773dbec5a1ce009ff2041",
+    "mods/orca-agent-settings/select-geometry.js": "9ba169593e8af6be247ba8b2beb0c3d2f73aa604c9426dc839cb8a79cbdda4b1",
+    "mods/orca-agent-settings/selection-ui.js": "41d3f05fdb4a024b6067be2c1587f64f66e8e7abdbfbc50fd423a2eec4cce9b3",
+    "mods/orca-agent-settings/model-selection.js": "d7c4f1623d572c8cdfef2e2bedadff0a3f85592ff9d6bd54036cadafd8b9deb4",
+    "mods/orca-agent-settings/agent-flyout.js": "3b409719dbeb9fd22f5c6580f0553b2b6a34157dcd9def966a0fe58d737bfcc3",
+    "mods/orca-agent-settings/agent-launch-specs.js": "be2a720a86695bcbe6a0b05c82481c1e70a01fe01802943722b0b7e4835f7204",
+    "mods/orca-agent-settings/output-style.js": "c7ecfd6aad72c19a35adaa427821de38f6227a60afa96c2cba8fc88379cb4c97",
+    "mods/orca-agent-settings/option-expansions.js": "89d30faebf70f2dc1e5ee4799c47ff29689d5a8c25efcefb55d8bb55f68ebb64",
+    "mods/orca-agent-settings/option-json.js": "6cb41fd71aa04fb56734fc47900865b05f8fcc9c2f04813f3956e3797cb82920",
+    "mods/orca-agent-settings/model-gateway.js": "20688d5ef03dd54b6453c27135cbefc266423e3415665236f53e5710093bb953",
+    "mods/orca-agent-settings/agent-launch-policy.js": "bd66c4a72781100de616742b8a2b8cdd347f8555a5bc96d64f8e93f64ff16e8d",
+    "mods/orca-agent-settings/agent-launch-storage.js": "014b8162ff6ef260255584f58da16e0d16b8cdd74adc3ac0a06d1ebbbd9b22e4",
+    "mods/orca-agent-settings/agent-launch-options.js": "f4ffaf4e73c3a80c8dbb9ad9c0cea736eca11e25da92151583220f35585a95d0",
+    "mods/orca-agent-settings/model-catalog.js": "de39631c527893c6695e4804383ec486bc86deaacc8fddde3b7c05ffc0c5b208",
+    "mods/orca-agent-settings/agent-configuration.js": "619fbe55eef7e08061e5902cb7c39201a94e8e650a37e4e6ec543d9710e70146",
+    "mods/orca-agent-settings/clip.js": "ca349b42ea945ed2172bbda0456bad2232536cdf28330ae458d7cd3efd756f8a"
+  },
+  "artifacts": [
+    {
+      "path": "spike/dist/agent-settings/main.mjs",
+      "bytes": 252362,
+      "sha256": "478606fef107ecaadf19649e980c767c98e6737b09a03f5ee1b309a61c7c6e88"
+    }
+  ],
+  "imports": {
+    "internal": [],
+    "hostExternal": ["gpui-kit", "gpui-base", "herdr"],
+    "otherBare": []
+  },
+  "exports": ["AgentManager as default"],
+  "assets": {
+    "sharedStaticAsset": [
+      "mods/orca-assets/chevron-left--orca-agent-settings.svg",
+      "mods/orca-assets/chevron-down--orca-agent-settings.svg",
+      "mods/orca-assets/chevron-right--orca-agent-settings.svg",
+      "mods/orca-assets/eye--orca-agent-flyout.svg",
+      "mods/orca-assets/square-terminal--orca-agent-settings.svg",
+      "mods/orca-assets/litellm_favicon_light_32.png",
+      "mods/orca-assets/refresh-cw.svg",
+      "mods/orca-assets/hard-drive.svg",
+      "mods/orca-assets/eye-off.svg",
+      "mods/orca-assets/circle.svg",
+      "mods/orca-assets/save.svg",
+      "mods/orca-assets/tip-arrow--orca-tab-dropdown.svg",
+      "mods/orca-assets/bot.svg",
+      "mods/orca-assets/plus--orca-agent-flyout.svg",
+      "mods/orca-assets/zap--orca-agent-flyout.svg",
+      "mods/orca-assets/rotate-ccw--orca-agent-flyout.svg",
+      "mods/orca-assets/square-terminal--orca-agent-flyout.svg",
+      "mods/orca-assets/freebuff--orca-tab-dropdown.png"
+    ],
+    "ownModAsset": [],
+    "aliasKeysWithoutFile": [
+      "mods/orca-agent-settings/chevron-down.svg",
+      "mods/orca-agent-settings/chevron-left.svg",
+      "mods/orca-agent-settings/chevron-right.svg",
+      "mods/orca-agent-settings/eye.svg",
+      "mods/orca-agent-settings/square-terminal.svg"
+    ],
+    "unresolved": [],
+    "aliasPairCount": 10,
+    "brokenAliasTargets": []
+  },
+  "verdict": {
+    "packSucceeded": true,
+    "onlyHostExternalsUnresolved": true,
+    "noMissingExports": true,
+    "inputClosureStaysInModDir": true,
+    "noOtherBareImports": true,
+    "noUnresolvedAssetRefs": true,
+    "aliasTargetsExist": true
+  },
+  "notVerified": [
+    "native host loading",
+    "live Herdr rendering",
+    "runtime behavior of the packed bundle"
+  ]
+}
