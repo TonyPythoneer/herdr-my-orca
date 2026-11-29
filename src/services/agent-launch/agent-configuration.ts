@@ -14,25 +14,6 @@ import {
 import { errorMessage } from "./option-json.js";
 import type { SettingsFile } from "./model-catalog.js";
 
-export function parseManagerSettings(text: string | null): {
-  disabled: Set<string>;
-  herdrEnv: boolean;
-} {
-  try {
-    const saved = JSON.parse(text ?? "{}") as { disabled?: string[]; herdrEnv?: boolean };
-    return {
-      disabled: new Set(
-        Array.isArray(saved.disabled)
-          ? saved.disabled.filter((key) => typeof key === "string")
-          : [],
-      ),
-      herdrEnv: saved.herdrEnv !== false,
-    };
-  } catch {
-    return { disabled: new Set(), herdrEnv: true };
-  }
-}
-
 export const gatewayEnabled = (text: string | null): boolean => {
   try {
     return (JSON.parse(text as string) as { enabled?: unknown }).enabled === true;

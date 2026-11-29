@@ -4,21 +4,22 @@ import { ModelSelectionItem } from "./model-selection-item.js";
 import { selectModelAndEffort } from "./model-selection.js";
 import { SelectList, SelectTrigger, SelectionListItem, SelectionScrollArea } from "./select.js";
 import { ensureOutputStyleFile, listCustomOutputStyles, styleDir } from "./output-style.js";
-import { resolveSelectedExpansions } from "./option-expansions.js";
+import { readManagerSettings } from "./manager-config.js";
 import { SPECS } from "./agent-launch-specs.js";
+import { resolveSelectedExpansions } from "./option-expansions.js";
 import { describeJsonError, errorMessage, formatJson, normalizeJson, validateJsonText } from "./option-json.js";
 import { applyGatewayRoute, prepareGatewayRoute, providerLaunchArgv } from "./model-gateway.js";
 import { BUILTIN_STYLES, EFFORT_LABEL, MODEL_CATALOG__SCHEMA_VERSION, NEW_STYLE } from "./agent-launch-storage.js";
 import { STYLE_NAME_INPUT__MOUNT_DELAY_MS } from "./agent-launch-options.js";
 import { catalogEntry, currentCatalogModels, fetchAgentCLIModels, fetchAgentCLIVersion, isFresh } from "./model-catalog.js";
-import { parseManagerSettings, readGatewayEnabledFlag, readProviderRecords, readSavedSettingsText, rememberModelVariant, rememberSelectedProviderModel, resolveLaunchProvider, saveSettingsMutation } from "./agent-configuration.js";
+import { readGatewayEnabledFlag, readProviderRecords, readSavedSettingsText, rememberModelVariant, rememberSelectedProviderModel, resolveLaunchProvider, saveSettingsMutation } from "./agent-configuration.js";
 import { ROW } from "./list-viewport.js";
 import { selectionMark } from "./selection-ui.js";
 import { themeColor } from "./theme-color.js";
 import { buildArgv, buildCommandPreviewSignature, defaultValues, getAvailableModelsForSource, getSelectedModel, isFastModeAvailable, presetOf, readGroup, readValues, sectionsOf } from "./agent-flyout.js";
 import { div, image, svg } from "gpui-kit";
 import { HoverCard, Input, InputState, Textarea, TextareaState, h_flex, v_flex } from "gpui-base";
-import { appHome, checking, closeOverlay, props, readTextFile, run, setShared, settings, shared, spaces, theme } from "herdr";
+import { appHome, checking, closeOverlay, props, run, setShared, settings, shared, spaces, theme } from "herdr";
 
                                                    
 const dangerColor = () => settings()?.dark ? "#ef4444" : "#dc2626";
@@ -519,10 +520,6 @@ var AgentConfigCore = class {
 	providerLaunchArgv(provider, model, argv) {
 		return providerLaunchArgv(this.key, provider, model, argv);
 	}
-	async readManagerSettings() {
-		const manager = await readTextFile(`${appHome()}/agent-manager.json`).catch(() => null);
-		return parseManagerSettings(manager);
-	}
 	failLaunch(message, cx) {
 		if (message) this.error = message;
 		this.launching = false;
@@ -537,7 +534,7 @@ var AgentConfigCore = class {
 			this.failLaunch(null, cx);
 			return;
 		}
-		const manager = await this.readManagerSettings();
+		const manager = await readManagerSettings();
 		if (!space?.machine && manager.disabled.has(p.key)) {
 			this.failLaunch(`${p.name ?? p.key} is disabled in Agent Settings.`, cx);
 			return;

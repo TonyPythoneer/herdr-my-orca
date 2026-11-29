@@ -301,11 +301,6 @@
       "output": "mods/orca-tab-dropdown/model-cache.js"
     },
     {
-      "id": "agent-manager-config",
-      "source": "src/services/agent-launch/manager-config.ts",
-      "output": "mods/orca-tab-dropdown/manager-config.js"
-    },
-    {
       "id": "workspace-settings-options",
       "source": "src/services/workspace-settings/workspace-options.ts",
       "output": "mods/orca-workspace-settings/workspace-options.js"

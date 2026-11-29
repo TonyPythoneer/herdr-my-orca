@@ -59,6 +59,7 @@ import {
   listCustomOutputStyles,
   ensureOutputStyleFile,
 } from "../../services/agent-launch/output-style.js";
+import { readManagerSettings } from "../../services/agent-launch/manager-config.js";
 import { resolveSelectedExpansions } from "../../services/agent-launch/option-expansions.js";
 import {
   errorMessage,
@@ -92,7 +93,6 @@ import {
   type SettingsFile,
 } from "../../services/agent-launch/model-catalog.js";
 import {
-  parseManagerSettings,
   readGatewayEnabledFlag,
   readProviderRecords,
   readSavedSettingsText,
@@ -123,7 +123,6 @@ import {
   shared,
   setShared,
   appHome,
-  readTextFile,
   settings,
   spaces,
 } from "herdr";
@@ -866,11 +865,6 @@ class AgentConfigCore {
     return providerLaunchArgv(this.key, provider, model, argv);
   }
 
-  async readManagerSettings(): Promise<{ disabled: Set<string>; herdrEnv: boolean }> {
-    const manager = await readTextFile(`${appHome()}/agent-manager.json`).catch(() => null);
-    return parseManagerSettings(manager);
-  }
-
   failLaunch(message: string | null | undefined, cx?: Context): void {
     if (message) this.error = message;
     this.launching = false;
@@ -886,7 +880,7 @@ class AgentConfigCore {
       this.failLaunch(null, cx);
       return;
     }
-    const manager = await this.readManagerSettings();
+    const manager = await readManagerSettings();
     if (!space?.machine && manager.disabled.has(p.key as string)) {
       this.failLaunch(`${p.name ?? p.key} is disabled in Agent Settings.`, cx);
       return;

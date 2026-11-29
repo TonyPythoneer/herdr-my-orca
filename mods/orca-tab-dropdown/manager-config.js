@@ -2,8 +2,22 @@ import { appHome, readTextFile } from "herdr";
 
                                               
 const MANAGER_FILE = `${appHome()}/agent-manager.json`;
-async function readManagerConfig() {
-	return parseManager(await readTextFile(MANAGER_FILE).catch(() => null));
+function parseManagerSettings(text) {
+	try {
+		const saved = JSON.parse(text ?? "{}");
+		return {
+			disabled: new Set(Array.isArray(saved.disabled) ? saved.disabled.filter((key) => typeof key === "string") : []),
+			herdrEnv: saved.herdrEnv !== false
+		};
+	} catch {
+		return {
+			disabled:                 new Set(),
+			herdrEnv: true
+		};
+	}
+}
+async function readManagerSettings() {
+	return parseManagerSettings(await readTextFile(MANAGER_FILE).catch(() => null));
 }
 async function withLocalProgramRuns(agents) {
 	const text = await readTextFile(`${appHome()}/programs.json`).catch(() => void 0);
@@ -23,19 +37,5 @@ async function withLocalProgramRuns(agents) {
 		return agent;
 	});
 }
-function parseManager(text) {
-	try {
-		const saved = JSON.parse(text ?? "{}");
-		return {
-			disabled: new Set(Array.isArray(saved.disabled) ? saved.disabled.filter((key) => typeof key === "string") : []),
-			herdrEnv: saved.herdrEnv !== false
-		};
-	} catch {
-		return {
-			disabled:                 new Set(),
-			herdrEnv: true
-		};
-	}
-}
 
-export { parseManager, readManagerConfig, withLocalProgramRuns };
+export { parseManagerSettings, readManagerSettings, withLocalProgramRuns };

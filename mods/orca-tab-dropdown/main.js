@@ -2,7 +2,7 @@ import { TAB_DROPDOWN__ITEM_ID_PREFIX, TAB_DROPDOWN__MODEL_PICKER_ID, TAB_DROPDO
 import { MODELS } from "./models.js";
 import { currentInventory, emptyAgentState, freebuffRun, freebuffVisible, installedEnabledAgents, mergeInventory } from "./rows.js";
 import { detectFreebuff } from "./freebuff.js";
-import { readManagerConfig, withLocalProgramRuns } from "./manager-config.js";
+import { readManagerSettings, withLocalProgramRuns } from "./manager-config.js";
 import { cachedModels, rememberModels } from "./model-cache.js";
 import { View, div, image, svg } from "gpui-kit";
 import { HoverCard, Input, InputState, h_flex, v_flex } from "gpui-base";
@@ -166,7 +166,7 @@ var NewMenu = class extends View {
 		this.freebuff = typeof inventory?.freebuff === "boolean" ? inventory.freebuff : void 0;
 	}
 	async loadManager(taskCx) {
-		const manager = await readManagerConfig();
+		const manager = await readManagerSettings();
 		this.disabled = this.machine ?                 new Set() : manager.disabled;
 		this.herdrEnv = manager.herdrEnv;
 		if (!this.machine) disabledAgents = new Set(this.disabled);

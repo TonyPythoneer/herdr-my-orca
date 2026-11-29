@@ -45,7 +45,7 @@ import {
 } from "./rows.js";
 import { detectFreebuff } from "../../services/agent-launch/freebuff.js";
 import {
-  readManagerConfig,
+  readManagerSettings,
   withLocalProgramRuns,
 } from "../../services/agent-launch/manager-config.js";
 import {
@@ -307,7 +307,7 @@ export default class NewMenu extends View {
   }
 
   async loadManager(taskCx: Context): Promise<void> {
-    const manager = await readManagerConfig();
+    const manager = await readManagerSettings();
     this.disabled = this.machine ? new Set() : manager.disabled;
     this.herdrEnv = manager.herdrEnv;
     if (!this.machine) disabledAgents = new Set(this.disabled);

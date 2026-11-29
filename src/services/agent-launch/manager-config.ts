@@ -1,10 +1,28 @@
 import { appHome, readTextFile } from "herdr";
 
+export type ManagerSettings = { disabled: Set<string>; herdrEnv: boolean };
+
 const MANAGER_FILE = `${appHome()}/agent-manager.json`;
 
-export async function readManagerConfig(): Promise<ReturnType<typeof parseManager>> {
+export function parseManagerSettings(text: string | null | undefined): ManagerSettings {
+  try {
+    const saved = JSON.parse(text ?? "{}") as { disabled?: unknown; herdrEnv?: unknown };
+    return {
+      disabled: new Set(
+        Array.isArray(saved.disabled)
+          ? saved.disabled.filter((key): key is string => typeof key === "string")
+          : [],
+      ),
+      herdrEnv: saved.herdrEnv !== false,
+    };
+  } catch {
+    return { disabled: new Set(), herdrEnv: true };
+  }
+}
+
+export async function readManagerSettings(): Promise<ManagerSettings> {
   const text = await readTextFile(MANAGER_FILE).catch(() => null);
-  return parseManager(text);
+  return parseManagerSettings(text);
 }
 
 export async function withLocalProgramRuns<T extends { key?: string; run?: string[] }>(
@@ -28,23 +46,4 @@ export async function withLocalProgramRuns<T extends { key?: string; run?: strin
       return { ...agent, run: [...override] };
     return agent;
   });
-}
-
-export function parseManager(text: string | null | undefined): {
-  disabled: Set<string>;
-  herdrEnv: boolean;
-} {
-  try {
-    const saved = JSON.parse(text ?? "{}") as { disabled?: unknown; herdrEnv?: unknown };
-    return {
-      disabled: new Set(
-        Array.isArray(saved.disabled)
-          ? saved.disabled.filter((key): key is string => typeof key === "string")
-          : [],
-      ),
-      herdrEnv: saved.herdrEnv !== false,
-    };
-  } catch {
-    return { disabled: new Set(), herdrEnv: true };
-  }
 }

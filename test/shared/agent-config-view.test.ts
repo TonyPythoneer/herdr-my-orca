@@ -1,3 +1,4 @@
+import { readManagerSettings } from "../../src/services/agent-launch/manager-config.js";
 import { prepareGatewayRoute } from "../../src/services/agent-launch/model-gateway.js";
 import { afterEach, it } from "vite-plus/test";
 import assert from "node:assert/strict";
@@ -1177,7 +1178,7 @@ it("reads a malformed agent-manager.json as no disabled agents with HERDR_ENV on
     checking: true,
     files: { "/home/agent-manager.json": "{" },
   });
-  assert.deepEqual(await malformed.menu.readManagerSettings(), {
+  assert.deepEqual(await readManagerSettings(), {
     disabled: new Set(),
     herdrEnv: true,
   });
@@ -1188,7 +1189,7 @@ it("reads a malformed agent-manager.json as no disabled agents with HERDR_ENV on
     checking: true,
     files: { "/home/agent-manager.json": '{"disabled":["pi",4],"herdrEnv":false}' },
   });
-  assert.deepEqual(await saved.menu.readManagerSettings(), {
+  assert.deepEqual(await readManagerSettings(), {
     disabled: new Set(["pi"]),
     herdrEnv: false,
   });

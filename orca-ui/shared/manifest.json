@@ -42,6 +42,14 @@
       ]
     },
     {
+      "source": "src/services/agent-launch/manager-config.ts",
+      "outputs": [
+        "mods/orca-agent-flyout/manager-config.js",
+        "mods/orca-agent-settings/manager-config.js",
+        "mods/orca-tab-dropdown/manager-config.js"
+      ]
+    },
+    {
       "source": "src/services/desktop/clip.ts",
       "outputs": [
         "mods/orca-agent-settings/clip.js",
