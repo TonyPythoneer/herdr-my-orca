@@ -17,3 +17,6 @@ export const HEADER__TAB_HOVER_ID_PREFIX = "header--tab-hover-";
 export const HEADER__TAB_ID_PREFIX = "header--tab-";
 export const HEADER__EDGE_FILLET_ID_PREFIX = "header--edge-fillet-";
 export const HEADER__TAB_COLLAPSE_BUTTON_ID_PREFIX = "header--tab-collapse-";
+export const HEADER__MINIMIZE_WINDOW_BUTTON_ID = "header--minimize-window-button";
+export const HEADER__MAXIMIZE_WINDOW_BUTTON_ID = "header--maximize-window-button";
+export const HEADER__CLOSE_WINDOW_BUTTON_ID = "header--close-window-button";

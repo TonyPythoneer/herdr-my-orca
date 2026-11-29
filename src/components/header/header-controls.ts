@@ -1,5 +1,8 @@
 import {
+  HEADER__CLOSE_WINDOW_BUTTON_ID,
   HEADER__EDGE_FILLET_ID_PREFIX,
+  HEADER__MAXIMIZE_WINDOW_BUTTON_ID,
+  HEADER__MINIMIZE_WINDOW_BUTTON_ID,
   HEADER__NEW_TAB_MENU_TRIGGER_ID,
   HEADER__PANE_DROP_STRIP_INDICATOR_ID,
   HEADER__TAB_BAR_LIST_ID,
@@ -344,7 +347,7 @@ function windowControls(t: HeaderTheme, w: WindowState): NativeElement {
     .items_center()
     .child(
       windowControlButton(t, {
-        id: "minimize",
+        id: HEADER__MINIMIZE_WINDOW_BUTTON_ID,
         label: "Minimize",
         glyph: svg("mods/orca-assets/win-min.svg").size(10),
         action: () => run("window.minimize"),
@@ -353,7 +356,7 @@ function windowControls(t: HeaderTheme, w: WindowState): NativeElement {
     )
     .child(
       windowControlButton(t, {
-        id: "maximize",
+        id: HEADER__MAXIMIZE_WINDOW_BUTTON_ID,
         label: "Maximize",
         glyph: svg(
           sharedAsset(`mods/orca-header/${w.maximized ? "win-restore" : "win-max"}.svg`),
@@ -364,7 +367,7 @@ function windowControls(t: HeaderTheme, w: WindowState): NativeElement {
     )
     .child(
       windowControlButton(t, {
-        id: "header--close-window-button",
+        id: HEADER__CLOSE_WINDOW_BUTTON_ID,
         label: "Close window",
         glyph: svg("mods/orca-assets/win-close.svg").size(10),
         action: () => run("window.close"),

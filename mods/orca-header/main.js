@@ -1,4 +1,4 @@
-import { HEADER__PANEL_NATIVE_CLOCK_ID, HEADER__SIDEBAR_NATIVE_CLOCK_ID, HEADER__TAB_DRAG_DROP_TARGET_ID } from "./header-ids.js";
+import { HEADER__CLOSE_WINDOW_BUTTON_ID, HEADER__MAXIMIZE_WINDOW_BUTTON_ID, HEADER__MINIMIZE_WINDOW_BUTTON_ID, HEADER__PANEL_NATIVE_CLOCK_ID, HEADER__SIDEBAR_NATIVE_CLOCK_ID, HEADER__TAB_DRAG_DROP_TARGET_ID } from "./header-ids.js";
 import { AGENT_SETTINGS__EXIT_AGENT_SETTINGS_BUTTON_ID } from "./agent-settings-ids.js";
 import { LAYOUT__AGENT_SETTINGS_PAGE_ID, LAYOUT__CENTER_STACK_ID, LAYOUT__RIGHT_SIDEBAR_BODY_ID, LAYOUT__TERMINALS_PAGE_ID } from "./layout-ids.js";
 import { selectTabPanes } from "./tab-panes.js";
@@ -775,7 +775,7 @@ var Tabs = class extends View {
 		const winControl = (id, label, glyph, action) => div().id(id).w(46).h_full().flex_none().flex().items_center().justify_center().text_color(t.muted).hover((s) => s.bg(t.hover)).role("button").accessibility_label(label).tooltip(label).on_mouse_down("left", (_e, eventCx) => eventCx.stop_propagation()).on_click(() => {
 			action();
 		}).child(svg(glyph).size(10));
-		return h_flex().absolute().right(0).top(0).bottom(0).items_center().child(winControl("minimize", "Minimize", "mods/orca-assets/win-min.svg", () => run("window.minimize"))).child(winControl("maximize", "Maximize", w.maximized ? "mods/orca-assets/win-restore.svg" : "mods/orca-assets/win-max.svg", () => run("window.maximize"))).child(winControl("header--close-window-button", "Close window", "mods/orca-assets/win-close.svg", () => run("window.close")));
+		return h_flex().absolute().right(0).top(0).bottom(0).items_center().child(winControl(HEADER__MINIMIZE_WINDOW_BUTTON_ID, "Minimize", "mods/orca-assets/win-min.svg", () => run("window.minimize"))).child(winControl(HEADER__MAXIMIZE_WINDOW_BUTTON_ID, "Maximize", w.maximized ? "mods/orca-assets/win-restore.svg" : "mods/orca-assets/win-max.svg", () => run("window.maximize"))).child(winControl(HEADER__CLOSE_WINDOW_BUTTON_ID, "Close window", "mods/orca-assets/win-close.svg", () => run("window.close")));
 	}
 	currentWindow() {
 		const live = window();

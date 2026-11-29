@@ -1186,7 +1186,12 @@ test("the header's buttons act on the sidebar, the panel, the new-tab menu and t
   click("titlebar-collapse");
   assert.deepEqual(w.runLog(), [["pane.zoom", { pane: "p1" }]]);
   w.log.length = 0;
-  for (const id of ["minimize", "maximize", "header--close-window-button"]) click(id);
+  for (const id of [
+    "header--minimize-window-button",
+    "header--maximize-window-button",
+    "header--close-window-button",
+  ])
+    click(id);
   assert.deepEqual(w.runLog(), [
     ["window.minimize", undefined],
     ["window.maximize", undefined],
@@ -1221,7 +1226,7 @@ test("the header's buttons act on the sidebar, the panel, the new-tab menu and t
   w.view.plusBounds = { x: 1990, y: 4, width: 28, height: 28 };
   assert.deepEqual(w.view.newMenuAt(), { x: 1704, y: 36 });
   w.host.window = { platform: "windows", maximized: true };
-  assert.ok(byId(w.render(), "maximize"));
+  assert.ok(byId(w.render(), "header--maximize-window-button"));
 });
 
 test("toggles only count a press, and the next render consumes it with a live context", () => {
@@ -1565,7 +1570,9 @@ test("the settings page shows the back and window controls off macOS, and both a
   });
   const tree = w.render();
   assert.ok(
-    byId(tree, "minimize") && byId(tree, "maximize") && byId(tree, "header--close-window-button"),
+    byId(tree, "header--minimize-window-button") &&
+      byId(tree, "header--maximize-window-button") &&
+      byId(tree, "header--close-window-button"),
   );
   const back = byId(tree, "agent-settings--exit-agent-settings-button") as RawNode;
   handler(back, "on_mouse_down", "left")({}, w.hcx);
@@ -1573,9 +1580,13 @@ test("the settings page shows the back and window controls off macOS, and both a
   handler(back, "on_click")({}, w.hcx);
   assert.deepEqual(w.view.settingsPageRequest, { page: "terminals", sent: false });
   w.log.length = 0;
-  handler(byId(tree, "minimize"), "on_mouse_down", "left")({}, w.hcx);
+  handler(byId(tree, "header--minimize-window-button"), "on_mouse_down", "left")({}, w.hcx);
   assert.deepEqual(w.log, [["stop", "handler"]]);
-  for (const id of ["minimize", "maximize", "header--close-window-button"])
+  for (const id of [
+    "header--minimize-window-button",
+    "header--maximize-window-button",
+    "header--close-window-button",
+  ])
     handler(byId(tree, id), "on_click")({}, w.hcx);
   assert.deepEqual(w.runLog(), [
     ["window.minimize", undefined],
@@ -1631,8 +1642,17 @@ test("a native motion that measures writes its samples, and a hidden node is sho
   const hidden = setup({
     layout: { children: [{ id: "left-sidebar", size: { px: 259 }, hidden: true }] },
   });
-  Object.assign(hidden.view.panelVisibility.sidebar, { busy: true, active: true, goal: 1, openPx: 259 });
-  hidden.view.panelVisibility.sidebar.size({ width: 100 }, hidden.hcx, hidden.view.panelVisibilityEnv());
+  Object.assign(hidden.view.panelVisibility.sidebar, {
+    busy: true,
+    active: true,
+    goal: 1,
+    openPx: 259,
+  });
+  hidden.view.panelVisibility.sidebar.size(
+    { width: 100 },
+    hidden.hcx,
+    hidden.view.panelVisibilityEnv(),
+  );
   assert.deepEqual(hidden.calls("layout.show"), [{ id: "left-sidebar" }]);
 });
 

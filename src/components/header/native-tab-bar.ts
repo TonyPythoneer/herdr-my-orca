@@ -1,4 +1,7 @@
 import {
+  HEADER__CLOSE_WINDOW_BUTTON_ID,
+  HEADER__MAXIMIZE_WINDOW_BUTTON_ID,
+  HEADER__MINIMIZE_WINDOW_BUTTON_ID,
   HEADER__PANEL_NATIVE_CLOCK_ID,
   HEADER__SIDEBAR_NATIVE_CLOCK_ID,
   HEADER__TAB_DRAG_DROP_TARGET_ID,
@@ -1162,13 +1165,16 @@ export default class Tabs extends View {
       .bottom(0)
       .items_center()
       .child(
-        winControl("minimize", "Minimize", "mods/orca-assets/win-min.svg", () =>
-          run("window.minimize"),
+        winControl(
+          HEADER__MINIMIZE_WINDOW_BUTTON_ID,
+          "Minimize",
+          "mods/orca-assets/win-min.svg",
+          () => run("window.minimize"),
         ),
       )
       .child(
         winControl(
-          "maximize",
+          HEADER__MAXIMIZE_WINDOW_BUTTON_ID,
           "Maximize",
           w.maximized ? "mods/orca-assets/win-restore.svg" : "mods/orca-assets/win-max.svg",
           () => run("window.maximize"),
@@ -1176,7 +1182,7 @@ export default class Tabs extends View {
       )
       .child(
         winControl(
-          "header--close-window-button",
+          HEADER__CLOSE_WINDOW_BUTTON_ID,
           "Close window",
           "mods/orca-assets/win-close.svg",
           () => run("window.close"),

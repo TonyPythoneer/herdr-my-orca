@@ -1,4 +1,4 @@
-import { HEADER__EDGE_FILLET_ID_PREFIX, HEADER__NEW_TAB_MENU_TRIGGER_ID, HEADER__PANE_DROP_STRIP_INDICATOR_ID, HEADER__TAB_BAR_LIST_ID, HEADER__TAB_BAR_VIEWPORT_ID, HEADER__TAB_SCROLL_END_BUTTON_ID, HEADER__TAB_SCROLL_START_BUTTON_ID, HEADER__UNIFIED_GAP_ID } from "./header-ids.js";
+import { HEADER__CLOSE_WINDOW_BUTTON_ID, HEADER__EDGE_FILLET_ID_PREFIX, HEADER__MAXIMIZE_WINDOW_BUTTON_ID, HEADER__MINIMIZE_WINDOW_BUTTON_ID, HEADER__NEW_TAB_MENU_TRIGGER_ID, HEADER__PANE_DROP_STRIP_INDICATOR_ID, HEADER__TAB_BAR_LIST_ID, HEADER__TAB_BAR_VIEWPORT_ID, HEADER__TAB_SCROLL_END_BUTTON_ID, HEADER__TAB_SCROLL_START_BUTTON_ID, HEADER__UNIFIED_GAP_ID } from "./header-ids.js";
 import { IconButton } from "./icon-button.js";
 import { find, layoutTree, toggleLeft, zoomOf } from "./header-layout.js";
 import { TAB_STRIP_SLIDE_MS, handleMouseDown, renderTabItem, tint } from "./tab-item.js";
@@ -140,19 +140,19 @@ function panelToggle(view, t) {
 }
 function windowControls(t, w) {
 	return h_flex().h_full().items_center().child(windowControlButton(t, {
-		id: "minimize",
+		id: HEADER__MINIMIZE_WINDOW_BUTTON_ID,
 		label: "Minimize",
 		glyph: svg("mods/orca-assets/win-min.svg").size(10),
 		action: () => run("window.minimize"),
 		close: false
 	})).child(windowControlButton(t, {
-		id: "maximize",
+		id: HEADER__MAXIMIZE_WINDOW_BUTTON_ID,
 		label: "Maximize",
 		glyph: svg(sharedAsset(`mods/orca-header/${w.maximized ? "win-restore" : "win-max"}.svg`)).size(10),
 		action: () => run("window.maximize"),
 		close: false
 	})).child(windowControlButton(t, {
-		id: "header--close-window-button",
+		id: HEADER__CLOSE_WINDOW_BUTTON_ID,
 		label: "Close window",
 		glyph: svg("mods/orca-assets/win-close.svg").size(10),
 		action: () => run("window.close"),

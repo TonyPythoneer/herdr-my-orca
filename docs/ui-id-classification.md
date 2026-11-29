@@ -351,5 +351,8 @@ Dynamic IDs keep their original stable suffix (`row.key`, `w.id`, `title`, or an
 | SOURCE_CONTROL__FORCE_PUSH_CONFIRM_BUTTON_ID | `source-control--force-push-confirm-button` | source-control (mod orca-changes) | UI element ID | src/components/source-control/native-source-control.ts:692 | migrated |
 | SOURCE_CONTROL__CREATE_PR_CANCEL_BUTTON_ID | `source-control--create-pr-cancel-button` | source-control (mod orca-changes) | UI element ID | src/components/source-control/create-pr-dialog.ts:93 | migrated |
 | SOURCE_CONTROL__CREATE_PR_CONFIRM_BUTTON_ID | `source-control--create-pr-confirm-button` | source-control (mod orca-changes) | UI element ID | src/components/source-control/create-pr-dialog.ts:104 | migrated |
+| HEADER__MINIMIZE_WINDOW_BUTTON_ID | `header--minimize-window-button` | header (mod orca-header) | UI element ID | src/components/header/header-controls.ts:340 | migrated |
+| HEADER__MAXIMIZE_WINDOW_BUTTON_ID | `header--maximize-window-button` | header (mod orca-header) | UI element ID | src/components/header/header-controls.ts:340 | migrated |
+| HEADER__CLOSE_WINDOW_BUTTON_ID | `header--close-window-button` | header (mod orca-header) | UI element ID | src/components/header/header-controls.ts:340 | migrated |
 
 For each mapping with an old ID, the suffix is preserved. The mapping is reversible because the current prefixes and values in this table are unique.
