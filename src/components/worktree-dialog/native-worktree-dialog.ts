@@ -22,20 +22,26 @@ import {
   slug,
   ago,
   spaceOf,
-  branchRows,
-  switchBlocker,
   checkouts,
-  git,
   remoteHome,
   repoOf,
-  BRANCH_REF_ARGS,
   type WorktreeRepo,
   type WorktreeCheckout,
   type BranchRow,
   type Checkout,
   type SpaceRef,
   type TabRef,
+  addWorktree,
+  branchNameError,
+  loadBranchState,
+  switchBlockerFor,
+  switchToBranch,
 } from "../../services/worktrees/helpers.js";
+import {
+  WORKTREE_DIALOG__INPUT_FOCUS_DELAY_MS,
+  WORKTREE_DIALOG__SPINNER_FRAME_MS,
+  WORKTREE_DIALOG__SPINNER_FRAMES,
+} from "../../config/ui-settings/worktree-dialog.js";
 
 const ACTION = { open: "open", switch: "switch", remove: "remove" } as const;
 type Action = (typeof ACTION)[keyof typeof ACTION];
@@ -88,11 +94,6 @@ type WorktreeSpace = {
   active?: boolean;
   tabs?: TabRef[];
 };
-const INPUT_FOCUS_DELAY_MS = 100;
-
-const WORKTREE_ADD_TIMEOUT_MS = 600_000;
-const SPINNER_FRAMES = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"],
-  SPINNER_FRAME_MS = 90;
 
 const PLACEHOLDER = new Map<Action | undefined, string>([
   [ACTION.open, "filter worktrees"],
@@ -194,7 +195,7 @@ export default class Worktree extends View {
       this.handle.focus();
       const p = dialogProps() ?? {};
       if (p.action !== ACTION.remove)
-        cx.timer.after(INPUT_FOCUS_DELAY_MS, () => this.input.focus());
+        cx.timer.after(WORKTREE_DIALOG__INPUT_FOCUS_DELAY_MS, () => this.input.focus());
       if (p.branch) await this.work(cx);
     } catch (error) {
       this.repo = null;
@@ -262,23 +263,11 @@ export default class Worktree extends View {
 
   async create(): Promise<string> {
     const branch = this.text.trim();
-    if (!branch) return "Type a branch name.";
-
-    if (branch.startsWith("-")) return "Branch names cannot start with -.";
-    if (!slug(branch)) return "Branch name must contain a letter or number.";
+    const invalid = branchNameError(branch);
+    if (invalid) return invalid;
     const path = `${ROOT(this.userHome!)}/${this.repo!.name}/${slug(branch)}`;
-    const exists = (
-      await git(
-        this.repo!.main,
-        ["show-ref", "--verify", "--quiet", `refs/heads/${branch}`],
-        this.on,
-      )
-    ).ok;
-    const add = exists
-      ? ["worktree", "add", path, branch]
-      : ["worktree", "add", "-b", branch, path, "HEAD"];
-    const r = await git(this.repo!.top, add, this.on, WORKTREE_ADD_TIMEOUT_MS);
-    if (!r.ok) return r.err || "git worktree add failed.";
+    const failure = await addWorktree(this.repo!.top, this.repo!.main, branch, path, this.on);
+    if (failure) return failure;
     const p = props();
 
     run(RUN.spaceNew, { folder: path, machine: this.on ?? "", tab: p.tab, argv: p.argv });
@@ -309,28 +298,18 @@ export default class Worktree extends View {
   }
 
   async loadBranches(repo: { main: string }): Promise<void> {
-    const head = await git(this.folder, ["symbolic-ref", "--quiet", "--short", "HEAD"], this.on);
-    const refs = await git(repo.main, BRANCH_REF_ARGS, this.on);
-    const list =
-      refs.ok && refs.out
-        ? refs.out
-            .split("\n")
-            .map((line) => line.split("\t"))
-            .map(([branch, at]) => ({ branch, at: Number(at) || 0 }))
-        : [];
-    this.current = head.ok ? head.out : null;
-    this.branches = branchRows(list, this.list ?? [], this.current);
+    const state = await loadBranchState(this.folder, repo.main, this.on, this.list ?? []);
+    this.current = state.current;
+    this.branches = state.branches;
     this.blocker = await this.blockerNow();
   }
 
   async blockerNow(): Promise<string> {
-    const status = await git(this.folder, ["status", "--porcelain"], this.on);
     const tabs = new Set((this.space()?.tabs ?? []).map((tab) => tab.id));
     const agentWorking = agents().some(
       (a) => tabs.has(a.tab) && (a.status === "working" || a.status === "blocked"),
     );
-    const dirtyCount = status.ok ? status.out.split("\n").filter(Boolean).length : 0;
-    return switchBlocker({ agentWorking, statusKnown: status.ok, dirtyCount });
+    return switchBlockerFor(this.folder, this.on, agentWorking);
   }
 
   async switchTo(row: SwitchRow | undefined, cx: Context): Promise<void> {
@@ -345,9 +324,9 @@ export default class Worktree extends View {
       cx.notify();
       return;
     }
-    const r = await git(this.folder, ["switch", row.branch], this.on);
+    const failure = await switchToBranch(this.folder, row.branch, this.on);
     this.busy = false;
-    if (!r.ok) this.error = r.err || "git switch failed.";
+    if (failure) this.error = failure;
     else this.close();
     cx.notify();
   }
@@ -409,7 +388,9 @@ export default class Worktree extends View {
       .text_size(11)
       .text_color(t.dim)
       .gap(6)
-      .when(busy, (el) => el.child(div().frames(SPINNER_FRAMES, SPINNER_FRAME_MS)))
+      .when(busy, (el) =>
+        el.child(div().frames(WORKTREE_DIALOG__SPINNER_FRAMES, WORKTREE_DIALOG__SPINNER_FRAME_MS)),
+      )
       .child(text);
   }
 

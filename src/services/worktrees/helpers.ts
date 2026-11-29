@@ -1,4 +1,5 @@
 import { exec, type ExecResult } from "herdr";
+import { WORKTREE__ADD_TIMEOUT_MS } from "../../config/system-settings/worktree-policy.js";
 
 export const ROOT = (home: string): string => `${home}/.herdr/worktrees`;
 
@@ -182,4 +183,69 @@ export async function repoOf(folder: string, on: string | null): Promise<Worktre
     name: main.split("/").pop() ?? "",
     linked: main !== top.out,
   };
+}
+
+export function branchNameError(branch: string): string | null {
+  if (!branch) return "Type a branch name.";
+  if (branch.startsWith("-")) return "Branch names cannot start with -.";
+  if (!slug(branch)) return "Branch name must contain a letter or number.";
+  return null;
+}
+
+export function worktreeAddArgs(branchExists: boolean, branch: string, path: string): string[] {
+  return branchExists
+    ? ["worktree", "add", path, branch]
+    : ["worktree", "add", "-b", branch, path, "HEAD"];
+}
+
+export async function addWorktree(
+  repoTop: string,
+  repoMain: string,
+  branch: string,
+  path: string,
+  on: string | null,
+): Promise<string> {
+  const exists = (
+    await git(repoMain, ["show-ref", "--verify", "--quiet", `refs/heads/${branch}`], on)
+  ).ok;
+  const r = await git(repoTop, worktreeAddArgs(exists, branch, path), on, WORKTREE__ADD_TIMEOUT_MS);
+  return r.ok ? "" : r.err || "git worktree add failed.";
+}
+
+export async function loadBranchState(
+  folder: string,
+  repoMain: string,
+  on: string | null,
+  knownCheckouts: readonly Checkout[],
+): Promise<{ current: string | null; branches: BranchRow[] }> {
+  const head = await git(folder, ["symbolic-ref", "--quiet", "--short", "HEAD"], on);
+  const refs = await git(repoMain, BRANCH_REF_ARGS, on);
+  const list =
+    refs.ok && refs.out
+      ? refs.out
+          .split("\n")
+          .map((line) => line.split("\t"))
+          .map(([branch, at]) => ({ branch, at: Number(at) || 0 }))
+      : [];
+  const current = head.ok ? head.out : null;
+  return { current, branches: branchRows(list, [...knownCheckouts], current) };
+}
+
+export async function switchBlockerFor(
+  folder: string,
+  on: string | null,
+  agentWorking: boolean,
+): Promise<string> {
+  const status = await git(folder, ["status", "--porcelain"], on);
+  const dirtyCount = status.ok ? status.out.split("\n").filter(Boolean).length : 0;
+  return switchBlocker({ agentWorking, statusKnown: status.ok, dirtyCount });
+}
+
+export async function switchToBranch(
+  folder: string,
+  branch: string,
+  on: string | null,
+): Promise<string> {
+  const r = await git(folder, ["switch", branch], on);
+  return r.ok ? "" : r.err || "git switch failed.";
 }

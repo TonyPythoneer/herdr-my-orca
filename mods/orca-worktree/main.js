@@ -1,7 +1,8 @@
 import { WORKTREE__BRANCH_ID_PREFIX, WORKTREE__CHECKOUT_ID_PREFIX, WORKTREE__ROOT_ID } from "./worktree-ids.js";
 import { themeColor } from "./theme-color.js";
 import { REMOVE_UNAVAILABLE, removeWorktree } from "./remove.js";
-import { BRANCH_REF_ARGS, ROOT, ago, branchRows, checkouts, git, remoteHome, repoOf, slug, spaceOf, switchBlocker, tilde } from "./helpers.js";
+import { ROOT, addWorktree, ago, branchNameError, checkouts, loadBranchState, remoteHome, repoOf, slug, spaceOf, switchBlockerFor, switchToBranch, tilde } from "./helpers.js";
+import { WORKTREE_DIALOG__INPUT_FOCUS_DELAY_MS, WORKTREE_DIALOG__SPINNER_FRAMES, WORKTREE_DIALOG__SPINNER_FRAME_MS } from "./worktree-dialog.js";
 import { View, div } from "gpui-kit";
 import { Input, InputState, Scrollbar, h_flex, v_flex } from "gpui-base";
 import { agents, closeOverlay, home, panes, props, run, spaces, theme } from "herdr";
@@ -26,21 +27,6 @@ const NO_FOLDER = "This folder";
 const ELLIPSIS = "…";
 const ESC_CLOSE = "esc close";
 const NAV_HINT = "↑↓ choose · ";
-const INPUT_FOCUS_DELAY_MS = 100;
-const WORKTREE_ADD_TIMEOUT_MS = 6e5;
-const SPINNER_FRAMES = [
-	"⠋",
-	"⠙",
-	"⠹",
-	"⠸",
-	"⠼",
-	"⠴",
-	"⠦",
-	"⠧",
-	"⠇",
-	"⠏"
-];
-const SPINNER_FRAME_MS = 90;
 const PLACEHOLDER =                 new Map([[ACTION.open, "filter worktrees"], [ACTION.switch, "filter branches"]]);
 const dialogProps = () => props();
 const worktreeTheme = (colors) => ({
@@ -125,7 +111,7 @@ var Worktree = class extends View {
 			cx.notify();
 			this.handle.focus();
 			const p = dialogProps() ?? {};
-			if (p.action !== ACTION.remove) cx.timer.after(INPUT_FOCUS_DELAY_MS, () => this.input.focus());
+			if (p.action !== ACTION.remove) cx.timer.after(100, () => this.input.focus());
 			if (p.branch) await this.work(cx);
 		} catch (error) {
 			this.repo = null;
@@ -186,30 +172,11 @@ var Worktree = class extends View {
 	}
 	async create() {
 		const branch = this.text.trim();
-		if (!branch) return "Type a branch name.";
-		if (branch.startsWith("-")) return "Branch names cannot start with -.";
-		if (!slug(branch)) return "Branch name must contain a letter or number.";
+		const invalid = branchNameError(branch);
+		if (invalid) return invalid;
 		const path = `${ROOT(this.userHome)}/${this.repo.name}/${slug(branch)}`;
-		const add = (await git(this.repo.main, [
-			"show-ref",
-			"--verify",
-			"--quiet",
-			`refs/heads/${branch}`
-		], this.on)).ok ? [
-			"worktree",
-			"add",
-			path,
-			branch
-		] : [
-			"worktree",
-			"add",
-			"-b",
-			branch,
-			path,
-			"HEAD"
-		];
-		const r = await git(this.repo.top, add, this.on, WORKTREE_ADD_TIMEOUT_MS);
-		if (!r.ok) return r.err || "git worktree add failed.";
+		const failure = await addWorktree(this.repo.top, this.repo.main, branch, path, this.on);
+		if (failure) return failure;
 		const p = props();
 		run(RUN.spaceNew, {
 			folder: path,
@@ -237,31 +204,15 @@ var Worktree = class extends View {
 		} else if (this.switching && isBranchRow(row)) this.switchTo(row, cx);
 	}
 	async loadBranches(repo) {
-		const head = await git(this.folder, [
-			"symbolic-ref",
-			"--quiet",
-			"--short",
-			"HEAD"
-		], this.on);
-		const refs = await git(repo.main, BRANCH_REF_ARGS, this.on);
-		const list = refs.ok && refs.out ? refs.out.split("\n").map((line) => line.split("	")).map(([branch, at]) => ({
-			branch,
-			at: Number(at) || 0
-		})) : [];
-		this.current = head.ok ? head.out : null;
-		this.branches = branchRows(list, this.list ?? [], this.current);
+		const state = await loadBranchState(this.folder, repo.main, this.on, this.list ?? []);
+		this.current = state.current;
+		this.branches = state.branches;
 		this.blocker = await this.blockerNow();
 	}
 	async blockerNow() {
-		const status = await git(this.folder, ["status", "--porcelain"], this.on);
 		const tabs = new Set((this.space()?.tabs ?? []).map((tab) => tab.id));
 		const agentWorking = agents().some((a) => tabs.has(a.tab) && (a.status === "working" || a.status === "blocked"));
-		const dirtyCount = status.ok ? status.out.split("\n").filter(Boolean).length : 0;
-		return switchBlocker({
-			agentWorking,
-			statusKnown: status.ok,
-			dirtyCount
-		});
+		return switchBlockerFor(this.folder, this.on, agentWorking);
 	}
 	async switchTo(row, cx) {
 		if (!row || row.current || row.held || this.busy) return;
@@ -275,9 +226,9 @@ var Worktree = class extends View {
 			cx.notify();
 			return;
 		}
-		const r = await git(this.folder, ["switch", row.branch], this.on);
+		const failure = await switchToBranch(this.folder, row.branch, this.on);
 		this.busy = false;
-		if (!r.ok) this.error = r.err || "git switch failed.";
+		if (failure) this.error = failure;
 		else this.close();
 		cx.notify();
 	}
@@ -314,7 +265,7 @@ var Worktree = class extends View {
 		return Input.new(this.input).h(32).px(10).items_center().rounded(6).border(1).border_color(this.inputFocused ? t.accent : t.input).bg(t.background).text_color(t.foreground);
 	}
 	footerRow(t, busy, text) {
-		return h_flex().justify_end().text_size(11).text_color(t.dim).gap(6).when(busy, (el) => el.child(div().frames(SPINNER_FRAMES, SPINNER_FRAME_MS))).child(text);
+		return h_flex().justify_end().text_size(11).text_color(t.dim).gap(6).when(busy, (el) => el.child(div().frames(WORKTREE_DIALOG__SPINNER_FRAMES, 90))).child(text);
 	}
 	rowList(t, id, rows, row, emptyText) {
 		return div().relative().flex_1().min_h(0).child(v_flex().id(id).size_full().overflow_y_scroll().children(rows.map(row)).when(rows.length === 0, (el) => el.child(div().p(10).text_color(t.dim).child(emptyText)))).child(Scrollbar.vertical(id).absolute().inset_0());

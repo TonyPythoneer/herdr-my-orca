@@ -1,3 +1,4 @@
+import { WORKTREE__ADD_TIMEOUT_MS } from "./worktree-policy.js";
 import { exec } from "herdr";
 
                                     
@@ -118,5 +119,67 @@ async function repoOf(folder, on) {
 		linked: main !== top.out
 	};
 }
+function branchNameError(branch) {
+	if (!branch) return "Type a branch name.";
+	if (branch.startsWith("-")) return "Branch names cannot start with -.";
+	if (!slug(branch)) return "Branch name must contain a letter or number.";
+	return null;
+}
+function worktreeAddArgs(branchExists, branch, path) {
+	return branchExists ? [
+		"worktree",
+		"add",
+		path,
+		branch
+	] : [
+		"worktree",
+		"add",
+		"-b",
+		branch,
+		path,
+		"HEAD"
+	];
+}
+async function addWorktree(repoTop, repoMain, branch, path, on) {
+	const exists = (await git(repoMain, [
+		"show-ref",
+		"--verify",
+		"--quiet",
+		`refs/heads/${branch}`
+	], on)).ok;
+	const r = await git(repoTop, worktreeAddArgs(exists, branch, path), on, WORKTREE__ADD_TIMEOUT_MS);
+	return r.ok ? "" : r.err || "git worktree add failed.";
+}
+async function loadBranchState(folder, repoMain, on, knownCheckouts) {
+	const head = await git(folder, [
+		"symbolic-ref",
+		"--quiet",
+		"--short",
+		"HEAD"
+	], on);
+	const refs = await git(repoMain, BRANCH_REF_ARGS, on);
+	const list = refs.ok && refs.out ? refs.out.split("\n").map((line) => line.split("	")).map(([branch, at]) => ({
+		branch,
+		at: Number(at) || 0
+	})) : [];
+	const current = head.ok ? head.out : null;
+	return {
+		current,
+		branches: branchRows(list, [...knownCheckouts], current)
+	};
+}
+async function switchBlockerFor(folder, on, agentWorking) {
+	const status = await git(folder, ["status", "--porcelain"], on);
+	const dirtyCount = status.ok ? status.out.split("\n").filter(Boolean).length : 0;
+	return switchBlocker({
+		agentWorking,
+		statusKnown: status.ok,
+		dirtyCount
+	});
+}
+async function switchToBranch(folder, branch, on) {
+	const r = await git(folder, ["switch", branch], on);
+	return r.ok ? "" : r.err || "git switch failed.";
+}
 
-export { BRANCH_REF_ARGS, ROOT, ago, branchRows, checkouts, git, inside, place, remoteHome, repoOf, slug, spaceOf, switchBlocker, tilde };
+export { BRANCH_REF_ARGS, ROOT, addWorktree, ago, branchNameError, branchRows, checkouts, git, inside, loadBranchState, place, remoteHome, repoOf, slug, spaceOf, switchBlocker, switchBlockerFor, switchToBranch, tilde, worktreeAddArgs };

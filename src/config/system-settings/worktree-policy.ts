@@ -1,0 +1,1 @@
+export const WORKTREE__ADD_TIMEOUT_MS = 600_000;

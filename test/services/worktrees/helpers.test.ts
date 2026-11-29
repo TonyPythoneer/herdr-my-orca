@@ -1,4 +1,4 @@
-import { test } from "vite-plus/test";
+import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
   ROOT,
@@ -10,7 +10,28 @@ import {
   spaceOf,
   branchRows,
   switchBlocker,
+  BRANCH_REF_ARGS,
+  addWorktree,
+  branchNameError,
+  loadBranchState,
+  switchBlockerFor,
+  switchToBranch,
+  worktreeAddArgs,
 } from "../../../src/services/worktrees/helpers.js";
+import { WORKTREE__ADD_TIMEOUT_MS } from "../../../src/config/system-settings/worktree-policy.js";
+
+const git = vi.hoisted(() => ({
+  replies: new Map<string, { code: number; stdout?: string; stderr?: string }>(),
+  calls: [] as { cwd: string; args: string[]; timeout: number | undefined }[],
+}));
+
+vi.mock("herdr", () => ({
+  exec: async (_command: string, args: string[], options: { cwd: string; timeout?: number }) => {
+    git.calls.push({ cwd: options.cwd, args, timeout: options.timeout });
+    const reply = git.replies.get(args.join(" ")) ?? { code: 0 };
+    return { code: reply.code, stdout: reply.stdout ?? "", stderr: reply.stderr ?? "" };
+  },
+}));
 
 test("ROOT, tilde, slug keep their display semantics", () => {
   assert.equal(ROOT("/home/u"), "/home/u/.herdr/worktrees");
@@ -83,4 +104,70 @@ test("a switch is blocked by a working agent, then unreadable changes, then a di
   assert.match(switchBlocker({ dirtyCount: 1 }), /1 changed file before/);
   assert.match(switchBlocker({ dirtyCount: 2 }), /2 changed files before/);
   assert.equal(switchBlocker({}), "");
+});
+
+test("the branch name rules match the dialog messages", () => {
+  assert.equal(branchNameError(""), "Type a branch name.");
+  assert.equal(branchNameError("-x"), "Branch names cannot start with -.");
+  assert.equal(branchNameError("!!!"), "Branch name must contain a letter or number.");
+  assert.equal(branchNameError("feat/x"), null);
+});
+
+test("worktree add uses an existing branch or creates one from HEAD", () => {
+  assert.deepEqual(worktreeAddArgs(true, "feat", "/p"), ["worktree", "add", "/p", "feat"]);
+  assert.deepEqual(worktreeAddArgs(false, "feat", "/p"), [
+    "worktree",
+    "add",
+    "-b",
+    "feat",
+    "/p",
+    "HEAD",
+  ]);
+});
+
+test("adding a worktree checks the branch, runs in the repository top with the add timeout", async () => {
+  git.replies.clear();
+  git.calls.length = 0;
+  git.replies.set("show-ref --verify --quiet refs/heads/feat", { code: 1 });
+  assert.equal(await addWorktree("/top", "/main", "feat", "/p", null), "");
+  assert.deepEqual(git.calls[1], {
+    cwd: "/top",
+    args: ["worktree", "add", "-b", "feat", "/p", "HEAD"],
+    timeout: WORKTREE__ADD_TIMEOUT_MS,
+  });
+});
+
+test("a failed worktree add reports git stderr or the fallback message", async () => {
+  git.replies.clear();
+  git.calls.length = 0;
+  git.replies.set("show-ref --verify --quiet refs/heads/feat", { code: 1 });
+  git.replies.set("worktree add -b feat /p HEAD", { code: 128, stderr: "fatal: exists" });
+  assert.equal(await addWorktree("/top", "/main", "feat", "/p", null), "fatal: exists");
+  git.replies.set("worktree add -b feat /p HEAD", { code: 1 });
+  assert.equal(await addWorktree("/top", "/main", "feat", "/p", null), "git worktree add failed.");
+});
+
+test("branch state lists refs and reports the current branch", async () => {
+  git.replies.clear();
+  git.replies.set("symbolic-ref --quiet --short HEAD", { code: 0, stdout: "main\n" });
+  git.replies.set(BRANCH_REF_ARGS.join(" "), { code: 0, stdout: "feat\t100\nmain\t200" });
+  const state = await loadBranchState("/work", "/main", null, []);
+  assert.equal(state.current, "main");
+  assert.deepEqual(state.branches.map((row) => row.branch).sort(), ["feat", "main"]);
+});
+
+test("the switch blocker counts dirty files and stays empty for a clean tree", async () => {
+  git.replies.clear();
+  git.replies.set("status --porcelain", { code: 0, stdout: " M a\n?? b" });
+  assert.match(await switchBlockerFor("/work", null, false), /2 changed files/);
+  git.replies.set("status --porcelain", { code: 0, stdout: "" });
+  assert.equal(await switchBlockerFor("/work", null, false), "");
+});
+
+test("switching reports git stderr and returns empty on success", async () => {
+  git.replies.clear();
+  git.replies.set("switch feat", { code: 1, stderr: "error: local changes" });
+  assert.equal(await switchToBranch("/work", "feat", null), "error: local changes");
+  git.replies.set("switch feat", { code: 0 });
+  assert.equal(await switchToBranch("/work", "feat", null), "");
 });

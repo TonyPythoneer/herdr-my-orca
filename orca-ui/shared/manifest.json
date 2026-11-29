@@ -26,6 +26,14 @@
       "outputs": ["mods/orca-tasks/task-providers.js"]
     },
     {
+      "source": "src/config/system-settings/worktree-policy.ts",
+      "outputs": ["mods/orca-worktree/worktree-policy.js"]
+    },
+    {
+      "source": "src/config/ui-settings/worktree-dialog.ts",
+      "outputs": ["mods/orca-worktree/worktree-dialog.js"]
+    },
+    {
       "source": "src/services/agent-launch/agent-flyout.ts",
       "outputs": [
         "mods/orca-agent-flyout/agent-flyout.js",
