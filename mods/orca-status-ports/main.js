@@ -1,13 +1,13 @@
 import { PORTS__EXTERNAL_PORTS_COLLAPSIBLE_TRIGGER_ID, PORTS__LIST_ITEM_ID_PREFIX } from "./ports-ids.js";
 import { BOTTOM_PORTS__PORTS_BUTTON_ID, BOTTOM_PORTS__PORTS_POPOVER_ID } from "./bottom-ports-ids.js";
-import { PANEL, addressForPort, browserUrlForPort, buildPorts, knownSpaces, panelAt, panelHeight, parseCwds, parseListeners, sections } from "./scan.js";
+import { PANEL, addressForPort, browserUrlForPort, buildPorts, knownSpaces, openPortUrlInBrowser, panelAt, panelHeight, scanListeningProcesses, sections, terminatePortProcess } from "./scan.js";
 import { copyText } from "./clip.js";
 import { IconButton } from "./icon-button.js";
 import { themeColor } from "./theme-color.js";
 import { PORTS__CACHE_TTL_MS, PORTS__SCAN_INTERVAL_MS } from "./ports.js";
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { checking, closeOverlay, exec, nextCommand, notify, openOverlay, panes, props, run, setShared, settings, shared, spaces, theme, window } from "herdr";
+import { checking, closeOverlay, nextCommand, notify, openOverlay, panes, props, run, setShared, settings, shared, spaces, theme, window } from "herdr";
 
                                                      
 const MOD = "orca-status-ports";
@@ -78,23 +78,7 @@ var Ports = class extends View {
 		this.scanError = null;
 		cx.notify();
 		try {
-			const listeners = parseListeners((await exec("lsof", [
-				"-O",
-				"-nP",
-				"-iTCP",
-				"-sTCP:LISTEN",
-				"-Fpcn"
-			])).stdout);
-			const pids = [...new Set(listeners.map((listener) => listener.pid).filter((pid) => pid !== null))];
-			const cwds = pids.length ? parseCwds((await exec("lsof", [
-				"-O",
-				"-a",
-				"-p",
-				pids.join(","),
-				"-d",
-				"cwd",
-				"-Fn"
-			])).stdout) :                 new Map();
+			const { listeners, cwds } = await scanListeningProcesses();
 			this.scanned = buildPorts(listeners, cwds, knownSpaces(spaces(), panes()));
 			const signature = this.scanned.map((port) => `${port.id}:${port.kind}`).join("|");
 			if (signature !== this.lastSignature) {
@@ -172,8 +156,7 @@ var Ports = class extends View {
 	}
 	openInBrowser(port) {
 		const url = browserUrlForPort(port);
-		const opener = window().platform === "macos" ? "open" : "xdg-open";
-		exec(opener, [url]).catch((error) => notify({
+		openPortUrlInBrowser(url, window().platform).catch((error) => notify({
 			title: "Failed to open browser",
 			body: String(messageOf(error) ?? error),
 			level: "error"
@@ -191,7 +174,7 @@ var Ports = class extends View {
 	}
 	stop(port, cx) {
 		if (!this.canStop(port)) return;
-		exec("/bin/kill", ["-TERM", String(port.pid)]).then(() => {
+		terminatePortProcess(port.pid).then(() => {
 			notify({
 				title: `Stopped process on :${port.port}`,
 				level: "success"

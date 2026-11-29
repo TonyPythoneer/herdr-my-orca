@@ -19,7 +19,6 @@ import { v_flex, h_flex } from "gpui-base";
 import {
   checking,
   closeOverlay,
-  exec,
   nextCommand,
   notify,
   openOverlay,
@@ -39,11 +38,12 @@ import {
   browserUrlForPort,
   buildPorts,
   knownSpaces,
+  openPortUrlInBrowser,
   panelAt,
   panelHeight,
-  parseCwds,
-  parseListeners,
+  scanListeningProcesses,
   sections,
+  terminatePortProcess,
   type Port,
 } from "../../services/ports/scan.js";
 import { copyText } from "../../services/desktop/clip.js";
@@ -163,19 +163,7 @@ export default class Ports extends View {
     this.scanError = null;
     cx.notify();
     try {
-      const listeners = parseListeners(
-        (await exec("lsof", ["-O", "-nP", "-iTCP", "-sTCP:LISTEN", "-Fpcn"])).stdout,
-      );
-      const pids = [
-        ...new Set(
-          listeners.map((listener) => listener.pid).filter((pid): pid is number => pid !== null),
-        ),
-      ];
-      const cwds = pids.length
-        ? parseCwds(
-            (await exec("lsof", ["-O", "-a", "-p", pids.join(","), "-d", "cwd", "-Fn"])).stdout,
-          )
-        : new Map<number, string | null>();
+      const { listeners, cwds } = await scanListeningProcesses();
       this.scanned = buildPorts(listeners, cwds, knownSpaces(spaces(), panes()));
       const signature = this.scanned.map((port) => `${port.id}:${port.kind}`).join("|");
       if (signature !== this.lastSignature) {
@@ -281,13 +269,13 @@ export default class Ports extends View {
 
   openInBrowser(port: Port): void {
     const url = browserUrlForPort(port);
-    const opener = (appWindow() as { platform: string }).platform === "macos" ? "open" : "xdg-open";
-    exec(opener, [url]).catch((error: unknown) =>
-      notify({
-        title: "Failed to open browser",
-        body: String(messageOf(error) ?? error),
-        level: "error",
-      }),
+    openPortUrlInBrowser(url, (appWindow() as { platform: string }).platform).catch(
+      (error: unknown) =>
+        notify({
+          title: "Failed to open browser",
+          body: String(messageOf(error) ?? error),
+          level: "error",
+        }),
     );
   }
 
@@ -302,7 +290,7 @@ export default class Ports extends View {
 
   stop(port: Port, cx: AsyncContext): void {
     if (!this.canStop(port)) return;
-    exec("/bin/kill", ["-TERM", String(port.pid)])
+    terminatePortProcess(port.pid!)
       .then(() => {
         notify({ title: `Stopped process on :${port.port}`, level: "success" });
         return this.refresh(cx);

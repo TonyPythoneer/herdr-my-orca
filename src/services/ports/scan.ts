@@ -1,3 +1,4 @@
+import { exec } from "herdr";
 import { PORTS__MAX_COUNT } from "../../config/system-settings/ports.js";
 
 const HTTPS_PORTS = new Set([443, 8443]);
@@ -152,6 +153,32 @@ export function addressForPort(port: Pick<PortListener, "connectHost" | "port">)
 export function browserUrlForPort(port: Pick<Port, "connectHost" | "port" | "protocol">): string {
   const scheme = port.protocol === PROTOCOL.https ? PROTOCOL.https : PROTOCOL.http;
   return `${scheme}://${addressForPort(port)}`;
+}
+
+export async function scanListeningProcesses(): Promise<{
+  listeners: PortListener[];
+  cwds: Map<number, string | null>;
+}> {
+  const listeners = parseListeners(
+    (await exec("lsof", ["-O", "-nP", "-iTCP", "-sTCP:LISTEN", "-Fpcn"])).stdout,
+  );
+  const pids = [
+    ...new Set(
+      listeners.map((listener) => listener.pid).filter((pid): pid is number => pid !== null),
+    ),
+  ];
+  const cwds = pids.length
+    ? parseCwds((await exec("lsof", ["-O", "-a", "-p", pids.join(","), "-d", "cwd", "-Fn"])).stdout)
+    : new Map<number, string | null>();
+  return { listeners, cwds };
+}
+
+export function openPortUrlInBrowser(url: string, platform: string): Promise<unknown> {
+  return exec(platform === "macos" ? "open" : "xdg-open", [url]);
+}
+
+export function terminatePortProcess(pid: number): Promise<unknown> {
+  return exec("/bin/kill", ["-TERM", String(pid)]);
 }
 
 const stripTrailingSlash = (path: unknown): string => String(path ?? "").replace(/\/+$/, "");
