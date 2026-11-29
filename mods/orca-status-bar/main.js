@@ -1,50 +1,21 @@
 import { BOTTOM_STATUS_BAR__FLOATING_WORKSPACE_TRIGGER_ID } from "./bottom-status-bar-ids.js";
 import { themeColor } from "./theme-color.js";
 import { SPINNER__PERIOD_MS } from "./ui-settings.js";
+import { PROVIDER_MARKS, PROVIDER_ORDER } from "./usage-provider-marks.js";
+import { STATUS_BAR__FALLBACK_REFRESH_INTERVAL_MS, STATUS_BAR__MIN_REFRESH_INTERVAL_MS, STATUS_BAR__WATCHED_USAGE_FOLDERS, STATUS_BAR__WORKTREE_CHECKOUT_CACHE_TTL_MS } from "./status-bar-settings.js";
+import { ensureTargetSpace, finishMove, moveTerminalInto, movedState } from "./follow-terminal.js";
 import { gatewayReadings } from "./gateway-usage.js";
 import { probeLocal } from "./local-usage.js";
-import { FOLLOW_EVERY_MS, FOLLOW_STATE_KEY, parseCheckout, planFollow } from "./wt-follow.js";
+import { FOLLOW_EVERY_MS, parseCheckout, planFollow } from "./wt-follow.js";
 import { formatBucketChipLabel, getTightestUsageBucket, isRecord, probeAllProviders } from "./usage.js";
 import { View, div, image, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { appHome, checking, exec, hc, home, keys, knownAgents, machines, nextCommand, notify, panes, readTextFile, run, setShared, shared, spaces, theme, updates, watchFolder } from "herdr";
+import { appHome, checking, exec, hc, home, keys, knownAgents, machines, nextCommand, notify, panes, readTextFile, run, shared, spaces, theme, updates, watchFolder } from "herdr";
 
                                                                
-const MARKS = {
-	antigravity: {
-		path: "antigravity.png",
-		image: true
-	},
-	commandcode: { path: "command-code.svg" },
-	"github-copilot": { path: "copilot.svg" },
-	claude: { path: "claude.svg" },
-	anthropic: { path: "claude.svg" },
-	codex: { path: "codex.svg" },
-	openai: { path: "codex.svg" },
-	opencode: { path: "opencode.svg" },
-	cursor: {
-		path: "cursor.png",
-		image: true
-	},
-	omp: {
-		path: "omp.svg",
-		image: true
-	}
-};
-const ORDER = [
-	"antigravity",
-	"claude",
-	"anthropic",
-	"codex",
-	"openai",
-	"opencode",
-	"commandcode",
-	"github-copilot",
-	"cursor"
-];
 const rank = (provider) => {
-	const i = ORDER.indexOf(provider);
-	return i === -1 ? ORDER.length : i;
+	const i = PROVIDER_ORDER.indexOf(provider);
+	return i === -1 ? PROVIDER_ORDER.length : i;
 };
 const HOUR_S = 3600;
 const DAY_S = 86400;
@@ -58,16 +29,6 @@ const resetIn = (iso) => {
 	return `${Math.floor(s / DAY_S)}d ${Math.floor(s % DAY_S / HOUR_S)}h`;
 };
 const letterFor = (provider) => (provider.trim()[0] ?? "?").toUpperCase();
-const WATCHED_DIRS = (h) => [
-	`${h}/.cache/herdr-usage`,
-	`${h}/.codex/sessions`,
-	`${h}/.local/share/opencode`
-];
-const MIN_REFRESH_MS = 2e3;
-const FALLBACK_MS = 3e5;
-const FOLLOW_TTL_MS = 6e4;
-const FOLLOW_POLL_MS = 50;
-const FOLLOW_WAIT_MS = 4e3;
 const SHARED_ASSET_PATHS = { "mods/orca-status-bar/codex.svg": "mods/orca-assets/codex--orca-status-bar.svg" };
 function sharedAsset(path) {
 	return SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
@@ -85,82 +46,12 @@ function statusTheme() {
 		done: themeColor(t.done)
 	};
 }
-function movedState() {
-	return shared("wt-follow.moved") ?? {};
-}
 const isAgentPane = (p) => Boolean(p.terminal && p.program?.agent);
 const isPresent = (value) => Boolean(value);
 function foregroundCwd(stdout) {
 	const parsed = JSON.parse(stdout);
 	const foreground = isRecord(parsed) ? parsed.foreground : void 0;
 	return (isRecord(foreground) ? foreground.cwd : void 0) ?? null;
-}
-async function till(cx, ok, ms = FOLLOW_WAIT_MS) {
-	for (let i = 0; i < ms / FOLLOW_POLL_MS; i++) {
-		if (ok()) return true;
-		await cx.sleep(FOLLOW_POLL_MS);
-	}
-	return ok();
-}
-async function ensureTargetSpace(move, known, cx) {
-	const existing = known.find((s) => s.checkout?.top === move.to);
-	if (existing) return {
-		target: existing,
-		spareTab: null
-	};
-	run("space.new", {
-		folder: move.to,
-		focus: false
-	});
-	await till(cx, () => (spaces() ?? []).some((s) => s.folder === move.to));
-	const target = (spaces() ?? []).find((s) => s.folder === move.to);
-	if (!target) return null;
-	return {
-		target,
-		spareTab: (target.tabs ?? [])[0]?.id ?? null
-	};
-}
-function landedTab(move, target) {
-	const tab = (panes() ?? []).find((p) => p.terminal === move.terminal)?.tab;
-	const space = (spaces() ?? []).find((s) => s.id === target.id);
-	return tab && (space?.tabs ?? []).some((t) => t.id === tab) ? tab : null;
-}
-async function moveTerminalInto(move, target, cx) {
-	const source = (spaces() ?? []).find((s) => s.id === move.from.space);
-	if (move.from.onlyTerminal && source) run("tab.new", {
-		space: source.id,
-		folder: source.folder,
-		focus: false
-	});
-	run("space.select", { id: target.id });
-	await till(cx, () => (spaces() ?? []).find((s) => s.active)?.id === target.id);
-	run("terminal.park", { terminal: move.terminal });
-	await till(cx, () => !(panes() ?? []).some((p) => p.terminal === move.terminal));
-	run("terminal.keep", {
-		terminal: move.terminal,
-		place: "tab"
-	});
-	const landed = () => landedTab(move, target);
-	if (landed()) return landed();
-	await till(cx, () => Boolean(landed()));
-	return landed();
-}
-function finishMove(move, tabId, spareTab, before) {
-	run("tab.rename", {
-		id: tabId,
-		name: move.from.tabName || move.app
-	});
-	if (spareTab && spareTab !== tabId) run("tab.close", { id: spareTab });
-	setShared(FOLLOW_STATE_KEY, {
-		...movedState(),
-		[move.terminal]: move.to
-	});
-	if (!move.from.active && before) run("space.select", { id: before });
-	notify({
-		title: `${move.app} is in ${move.branch || move.to.split("/").pop()}`,
-		body: `Its tab moved to ${move.to}.`,
-		level: "success"
-	});
 }
 function segment(t, id, iconName, label, opts = {}) {
 	return h_flex().id(id).gap(5).px(3).py(2).rounded(3).items_center().text_size(9).text_color(opts.muted ? t.muted : t.foreground).when(Boolean(opts.on), (el) => el.role("button").accessibility_label(label).tooltip(label).cursor_pointer().hover((s) => s.bg("#404040b3").text_color(t.foreground)).on_click(() => opts.on?.())).child(svg(iconName === "refresh-cw" ? "mods/orca-assets/refresh-cw.svg" : sharedAsset(`mods/orca-status-bar/${iconName}.svg`)).size(10).flex_none().text_color(opts.iconColor ?? t.muted).when(Boolean(opts.spin), (el) => el.spin(SPINNER__PERIOD_MS))).child(label);
@@ -173,7 +64,7 @@ function floatToggle(t) {
 	return div().id(BOTTOM_STATUS_BAR__FLOATING_WORKSPACE_TRIGGER_ID).relative().size(17).flex_none().flex().items_center().justify_center().rounded(3).border_1().border_color(t.border).bg(t.raised).text_color(t.foreground).cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground)).role("button").accessibility_label(floatAttention ? `${floatLabel}, new activity` : floatLabel).tooltip(floatChord ? `${floatLabel} (${floatChord})` : floatLabel).on_click(() => run("orca-float-workspace.toggle")).child(svg("mods/orca-assets/panels-top-left.svg").size(14).flex_none()).when(floatAttention, (el) => el.child(div().absolute().top(2).right(2).size(5).rounded_full().flex_none().bg("#f59e0b").border_1().border_color(t.raised)));
 }
 function mark(t, provider, size) {
-	const m = MARKS[provider];
+	const m = PROVIDER_MARKS[provider];
 	if (m?.image) return image(sharedAsset(`mods/orca-status-bar/${m.path}`)).w(size).h(size).flex_none().rounded(2);
 	if (m) return svg(sharedAsset(`mods/orca-status-bar/${m.path}`)).size(size).flex_none();
 	return div().size(size).flex_none().flex().items_center().justify_center().text_size(9).text_color(t.muted).child(letterFor(provider));
@@ -228,10 +119,10 @@ var OrcaStatus = class extends View {
 		cx.spawn(async (jobCx) => {
 			for (;;) if (await nextCommand() === "refresh") this.refreshUsage(jobCx, true);
 		});
-		cx.timer.every(FALLBACK_MS, (tickCx) => this.refreshUsage(tickCx));
+		cx.timer.every(STATUS_BAR__FALLBACK_REFRESH_INTERVAL_MS, (tickCx) => this.refreshUsage(tickCx));
 	}
 	watch(cx) {
-		for (const dir of WATCHED_DIRS(home())) cx.spawn(async (jobCx) => {
+		for (const dir of STATUS_BAR__WATCHED_USAGE_FOLDERS(home())) cx.spawn(async (jobCx) => {
 			try {
 				for (;;) {
 					await watchFolder(dir);
@@ -248,7 +139,7 @@ var OrcaStatus = class extends View {
 	}
 	async wtCheckout(folder) {
 		const hit = this.wtCheckouts?.get(folder);
-		if (hit && Date.now() - hit.at < FOLLOW_TTL_MS) return hit.value;
+		if (hit && Date.now() - hit.at < 6e4) return hit.value;
 		let value = null;
 		try {
 			const r = await exec("git", [
@@ -353,7 +244,7 @@ var OrcaStatus = class extends View {
 	}
 	refreshUsage(cx, force = false) {
 		if (this.isRefreshing) return;
-		if (!force && Date.now() - this.lastRefresh < MIN_REFRESH_MS) return;
+		if (!force && Date.now() - this.lastRefresh < 2e3) return;
 		this.isRefreshing = true;
 		this.lastRefresh = Date.now();
 		cx.notify();

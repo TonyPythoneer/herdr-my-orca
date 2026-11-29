@@ -4,7 +4,7 @@ import {
   type AgentConfigHandler,
 } from "../../support/agent-config-runtime.js";
 import { recordedElement } from "../../stubs/gpui-recording.js";
-import type { Cx } from "../../../src/components/bottom-status-bar/native-bottom-status-bar.js";
+import type { Cx } from "../../../src/services/worktrees/follow-terminal.js";
 import type { UsageBucket, UsageReading } from "../../../src/services/usage/usage.js";
 
 export type ExecResult = { code: number; stdout: string; stderr: string };

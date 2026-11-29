@@ -15,7 +15,6 @@ import {
   panes,
   readTextFile,
   run,
-  setShared,
   shared,
   spaces,
   theme,
@@ -25,11 +24,25 @@ import {
 } from "herdr";
 import { themeColor } from "../../primitives/theme-color.js";
 import { SPINNER__PERIOD_MS } from "../../config/ui-settings/primitives/ui-settings.js";
+import { PROVIDER_MARKS, PROVIDER_ORDER } from "../../config/definitions/usage-provider-marks.js";
+import {
+  STATUS_BAR__FALLBACK_REFRESH_INTERVAL_MS,
+  STATUS_BAR__MIN_REFRESH_INTERVAL_MS,
+  STATUS_BAR__WATCHED_USAGE_FOLDERS,
+  STATUS_BAR__WORKTREE_CHECKOUT_CACHE_TTL_MS,
+} from "../../config/system-settings/status-bar.js";
+import {
+  ensureTargetSpace,
+  finishMove,
+  moveTerminalInto,
+  movedState,
+  type Cx,
+  type KnownSpace,
+} from "../../services/worktrees/follow-terminal.js";
 import { gatewayReadings } from "../../services/usage/gateway-usage.js";
 import { probeLocal } from "../../services/usage/local-usage.js";
 import {
   FOLLOW_EVERY_MS,
-  FOLLOW_STATE_KEY,
   parseCheckout,
   planFollow,
   type Checkout,
@@ -45,36 +58,9 @@ import {
   type UsageReading,
 } from "../../services/usage/usage.js";
 
-type Mark = { path: string; image?: boolean };
-
-const MARKS: Partial<Record<string, Mark>> = {
-  antigravity: { path: "antigravity.png", image: true },
-  commandcode: { path: "command-code.svg" },
-  "github-copilot": { path: "copilot.svg" },
-  claude: { path: "claude.svg" },
-  anthropic: { path: "claude.svg" },
-  codex: { path: "codex.svg" },
-  openai: { path: "codex.svg" },
-  opencode: { path: "opencode.svg" },
-  cursor: { path: "cursor.png", image: true },
-  omp: { path: "omp.svg", image: true },
-};
-
-const ORDER = [
-  "antigravity",
-  "claude",
-  "anthropic",
-  "codex",
-  "openai",
-  "opencode",
-  "commandcode",
-  "github-copilot",
-  "cursor",
-];
-
 const rank = (provider: string): number => {
-  const i = ORDER.indexOf(provider);
-  return i === -1 ? ORDER.length : i;
+  const i = PROVIDER_ORDER.indexOf(provider);
+  return i === -1 ? PROVIDER_ORDER.length : i;
 };
 
 const HOUR_S = 3600;
@@ -92,18 +78,6 @@ const resetIn = (iso: string | null | undefined): string => {
 
 const letterFor = (provider: string): string => (provider.trim()[0] ?? "?").toUpperCase();
 
-const WATCHED_DIRS = (h: string): string[] => [
-  `${h}/.cache/herdr-usage`,
-  `${h}/.codex/sessions`,
-  `${h}/.local/share/opencode`,
-];
-
-const MIN_REFRESH_MS = 2000;
-const FALLBACK_MS = 300000;
-const FOLLOW_TTL_MS = 60000;
-const FOLLOW_POLL_MS = 50;
-const FOLLOW_WAIT_MS = 4000;
-
 const SHARED_ASSET_PATHS: Record<string, string> = {
   "mods/orca-status-bar/codex.svg": "mods/orca-assets/codex--orca-status-bar.svg",
 };
@@ -112,23 +86,12 @@ function sharedAsset(path: string): string {
   return SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
 }
 
-export type Cx = {
-  notify(): void;
-  sleep(ms: number): Promise<void>;
-  spawn(job: (cx: Cx) => unknown): unknown;
-  timer: { every(ms: number, fn: (cx: Cx) => unknown): unknown };
-};
-
 type StatusTheme = Record<
   "surface" | "border" | "raised" | "hover" | "foreground" | "muted" | "blocked" | "done",
   Color
 >;
 
 type SegmentOptions = { muted?: boolean; on?: () => void; iconColor?: Color; spin?: boolean };
-
-type KnownSpace = SpaceRef & { checkout: Checkout | null };
-
-type TargetSpace = { id: string };
 
 type AgentPane = { terminal: string; cwd?: string | null };
 
@@ -148,10 +111,6 @@ function statusTheme(): StatusTheme {
   };
 }
 
-function movedState(): Record<string, unknown> {
-  return (shared(FOLLOW_STATE_KEY) ?? {}) as Record<string, unknown>;
-}
-
 const isAgentPane = (p: PaneInfo): p is PaneInfo & { terminal: string } =>
   Boolean(p.terminal && p.program?.agent);
 
@@ -162,66 +121,6 @@ function foregroundCwd(stdout: string): string | null {
   const foreground = isRecord(parsed) ? parsed.foreground : undefined;
   const cwd = isRecord(foreground) ? foreground.cwd : undefined;
   return (cwd ?? null) as string | null;
-}
-
-async function till(cx: Cx, ok: () => boolean, ms = FOLLOW_WAIT_MS): Promise<boolean> {
-  for (let i = 0; i < ms / FOLLOW_POLL_MS; i++) {
-    if (ok()) return true;
-    await cx.sleep(FOLLOW_POLL_MS);
-  }
-  return ok();
-}
-
-async function ensureTargetSpace(
-  move: Move,
-  known: KnownSpace[],
-  cx: Cx,
-): Promise<{ target: TargetSpace; spareTab: string | null } | null> {
-  const existing = known.find((s) => s.checkout?.top === move.to);
-  if (existing) return { target: existing, spareTab: null };
-  run("space.new", { folder: move.to, focus: false });
-  await till(cx, () => (spaces() ?? []).some((s) => s.folder === move.to));
-  const target = (spaces() ?? []).find((s) => s.folder === move.to);
-  if (!target) return null;
-  return { target, spareTab: (target.tabs ?? [])[0]?.id ?? null };
-}
-
-function landedTab(move: Move, target: TargetSpace): string | null {
-  const tab = (panes() ?? []).find((p) => p.terminal === move.terminal)?.tab;
-  const space = (spaces() ?? []).find((s) => s.id === target.id);
-  return tab && (space?.tabs ?? []).some((t) => t.id === tab) ? tab : null;
-}
-
-async function moveTerminalInto(move: Move, target: TargetSpace, cx: Cx): Promise<string | null> {
-  const source = (spaces() ?? []).find((s) => s.id === move.from.space);
-  if (move.from.onlyTerminal && source)
-    run("tab.new", { space: source.id, folder: source.folder, focus: false });
-  run("space.select", { id: target.id });
-  await till(cx, () => (spaces() ?? []).find((s) => s.active)?.id === target.id);
-  run("terminal.park", { terminal: move.terminal });
-  await till(cx, () => !(panes() ?? []).some((p) => p.terminal === move.terminal));
-  run("terminal.keep", { terminal: move.terminal, place: "tab" });
-  const landed = () => landedTab(move, target);
-  if (landed()) return landed();
-  await till(cx, () => Boolean(landed()));
-  return landed();
-}
-
-function finishMove(
-  move: Move,
-  tabId: string,
-  spareTab: string | null,
-  before: string | null,
-): void {
-  run("tab.rename", { id: tabId, name: move.from.tabName || move.app });
-  if (spareTab && spareTab !== tabId) run("tab.close", { id: spareTab });
-  setShared(FOLLOW_STATE_KEY, { ...movedState(), [move.terminal]: move.to });
-  if (!move.from.active && before) run("space.select", { id: before });
-  notify({
-    title: `${move.app} is in ${move.branch || move.to.split("/").pop()}`,
-    body: `Its tab moved to ${move.to}.`,
-    level: "success",
-  });
 }
 
 function segment(
@@ -306,7 +205,7 @@ function floatToggle(t: StatusTheme): NativeElement {
 }
 
 function mark(t: StatusTheme, provider: string, size: number): NativeElement {
-  const m = MARKS[provider];
+  const m = PROVIDER_MARKS[provider];
   if (m?.image)
     return image(sharedAsset(`mods/orca-status-bar/${m.path}`))
       .w(size)
@@ -448,11 +347,11 @@ export default class OrcaStatus extends View {
         if ((await nextCommand()) === "refresh") this.refreshUsage(jobCx, true);
       }
     });
-    cx.timer.every(FALLBACK_MS, (tickCx) => this.refreshUsage(tickCx));
+    cx.timer.every(STATUS_BAR__FALLBACK_REFRESH_INTERVAL_MS, (tickCx) => this.refreshUsage(tickCx));
   }
 
   watch(cx: Cx): void {
-    for (const dir of WATCHED_DIRS(home())) {
+    for (const dir of STATUS_BAR__WATCHED_USAGE_FOLDERS(home())) {
       cx.spawn(async (jobCx) => {
         try {
           for (;;) {
@@ -473,7 +372,7 @@ export default class OrcaStatus extends View {
 
   async wtCheckout(folder: string): Promise<Checkout | null> {
     const hit = this.wtCheckouts?.get(folder);
-    if (hit && Date.now() - hit.at < FOLLOW_TTL_MS) return hit.value;
+    if (hit && Date.now() - hit.at < STATUS_BAR__WORKTREE_CHECKOUT_CACHE_TTL_MS) return hit.value;
     let value: Checkout | null = null;
     try {
       const r = await exec("git", [
@@ -585,7 +484,7 @@ export default class OrcaStatus extends View {
 
   refreshUsage(cx: Cx, force = false): void {
     if (this.isRefreshing) return;
-    if (!force && Date.now() - this.lastRefresh < MIN_REFRESH_MS) return;
+    if (!force && Date.now() - this.lastRefresh < STATUS_BAR__MIN_REFRESH_INTERVAL_MS) return;
     this.isRefreshing = true;
     this.lastRefresh = Date.now();
     cx.notify();

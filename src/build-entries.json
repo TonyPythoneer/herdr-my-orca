@@ -429,6 +429,21 @@
       "id": "orca-changes-status-colors",
       "source": "src/config/ui-settings/source-control-status-colors.ts",
       "output": "mods/orca-changes/source-control-status-colors.js"
+    },
+    {
+      "id": "orca-status-bar-follow-terminal",
+      "source": "src/services/worktrees/follow-terminal.ts",
+      "output": "mods/orca-status-bar/follow-terminal.js"
+    },
+    {
+      "id": "orca-status-bar-provider-marks",
+      "source": "src/config/definitions/usage-provider-marks.ts",
+      "output": "mods/orca-status-bar/usage-provider-marks.js"
+    },
+    {
+      "id": "orca-status-bar-settings",
+      "source": "src/config/system-settings/status-bar.ts",
+      "output": "mods/orca-status-bar/status-bar-settings.js"
     }
   ]
 }
