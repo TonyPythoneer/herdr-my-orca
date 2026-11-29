@@ -64,6 +64,7 @@
         "mods/orca-agent-flyout/layout-ids.js",
         "mods/orca-agent-settings/layout-ids.js",
         "mods/orca-context-menu/layout-ids.js",
+        "mods/orca-header/layout-ids.js",
         "mods/orca-right-sidebar-header/layout-ids.js",
         "mods/orca-status-footer/layout-ids.js",
         "mods/orca-tab-dropdown/layout-ids.js",
@@ -528,6 +529,22 @@
     {
       "source": "src/config/system-settings/floating-workspace.ts",
       "outputs": ["mods/orca-float-workspace/floating-workspace.js"]
+    },
+    {
+      "source": "src/composables/tab-drag/tab-drop.ts",
+      "outputs": ["mods/orca-header/tab-drop.js"]
+    },
+    {
+      "source": "src/config/ui-settings/header/tab-bar.ts",
+      "outputs": ["mods/orca-header/tab-bar.js"]
+    },
+    {
+      "source": "src/config/ui-settings/sidebar-animation.ts",
+      "outputs": ["mods/orca-header/sidebar-animation.js"]
+    },
+    {
+      "source": "src/components/header/theme.ts",
+      "outputs": ["mods/orca-header/theme.js"]
     }
   ]
 }

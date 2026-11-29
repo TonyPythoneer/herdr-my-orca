@@ -57,12 +57,19 @@ it("audit skips the IconButton helper but still counts other shared controls", (
 });
 
 it("a DialogButton call site names its id and label for the index", () => {
-  const hit = findEntity(index, "header--close-tab-cancel-button");
-  assert.equal(hit.file, "mods/orca-header/close-dialog.js");
-  assert.equal(hit.label, "Cancel");
-  assert.equal(hit.role, "button");
-
-  assert.equal(findEntity(index, "header--close-tab-confirm-button").label, "");
+  const source = [
+    "function cancelButton(t) {",
+    '  return DialogButton("demo--cancel-button", "Cancel", { t });',
+    "}",
+    "function confirmButton(t, label) {",
+    '  return DialogButton("demo--confirm-button", label, { t });',
+    "}",
+  ].join("\n");
+  const found = parseComponents(source, "demo", "mods/demo/dialog.js");
+  const cancel = found.find((item) => item.name === "cancelButton");
+  assert.deepEqual(cancel.ids, ["demo--cancel-button"]);
+  assert.deepEqual(cancel.labels, ["Cancel"]);
+  assert.deepEqual(found.find((item) => item.name === "confirmButton").labels, []);
 });
 
 it("the shared control names are one list, used by both the reader and the audit", () => {

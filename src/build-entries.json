@@ -364,6 +364,51 @@
       "id": "orca-changes-push-target",
       "source": "src/services/source-control/push-target.ts",
       "output": "mods/orca-changes/push-target.js"
+    },
+    {
+      "id": "orca-header-main",
+      "source": "src/components/header/native-tab-bar.ts",
+      "output": "mods/orca-header/main.js"
+    },
+    {
+      "id": "orca-header-agent-settings-route",
+      "source": "src/composables/agent-settings/agent-settings-route.ts",
+      "output": "mods/orca-header/agent-settings-route.js"
+    },
+    {
+      "id": "orca-header-close-dialog",
+      "source": "src/components/header/close-dialog.ts",
+      "output": "mods/orca-header/close-dialog.js"
+    },
+    {
+      "id": "orca-header-drawer",
+      "source": "src/composables/sidebar-visibility/drawer.ts",
+      "output": "mods/orca-header/drawer.js"
+    },
+    {
+      "id": "orca-header-header-controls",
+      "source": "src/components/header/header-controls.ts",
+      "output": "mods/orca-header/header-controls.js"
+    },
+    {
+      "id": "orca-header-header-layout",
+      "source": "src/composables/tab-strip/header-layout.ts",
+      "output": "mods/orca-header/header-layout.js"
+    },
+    {
+      "id": "orca-header-tab-item",
+      "source": "src/components/header/tab-item.ts",
+      "output": "mods/orca-header/tab-item.js"
+    },
+    {
+      "id": "orca-header-tab-strip-scroll",
+      "source": "src/composables/tab-strip/tab-strip-scroll.ts",
+      "output": "mods/orca-header/tab-strip-scroll.js"
+    },
+    {
+      "id": "orca-header-unofficial-apps",
+      "source": "src/config/definitions/unofficial-apps.ts",
+      "output": "mods/orca-header/unofficial-apps.js"
     }
   ]
 }
