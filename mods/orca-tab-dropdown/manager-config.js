@@ -1,3 +1,28 @@
+import { appHome, readTextFile } from "herdr";
+
+                                              
+const MANAGER_FILE = `${appHome()}/agent-manager.json`;
+async function readManagerConfig() {
+	return parseManager(await readTextFile(MANAGER_FILE).catch(() => null));
+}
+async function withLocalProgramRuns(agents) {
+	const text = await readTextFile(`${appHome()}/programs.json`).catch(() => void 0);
+	if (text === void 0 || text === null) return agents ?? [];
+	let root;
+	try {
+		root = JSON.parse(text);
+	} catch {
+		return agents ?? [];
+	}
+	return (agents ?? []).map((agent) => {
+		const override = root?.programs?.[agent.key ?? ""]?.run;
+		if (Array.isArray(override) && override.length && override.every((part) => typeof part === "string")) return {
+			...agent,
+			run: [...override]
+		};
+		return agent;
+	});
+}
 function parseManager(text) {
 	try {
 		const saved = JSON.parse(text ?? "{}");
@@ -13,4 +38,4 @@ function parseManager(text) {
 	}
 }
 
-export { parseManager };
+export { parseManager, readManagerConfig, withLocalProgramRuns };

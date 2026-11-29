@@ -31,8 +31,6 @@ import {
   window as appWindow,
   shared,
   setShared,
-  appHome,
-  readTextFile,
   exec,
 } from "herdr";
 import { MODELS } from "../../config/definitions/new-tab-models.js";
@@ -46,7 +44,10 @@ import {
   type AgentRow,
 } from "./rows.js";
 import { detectFreebuff } from "../../services/agent-launch/freebuff.js";
-import { parseManager } from "../../services/agent-launch/manager-config.js";
+import {
+  readManagerConfig,
+  withLocalProgramRuns,
+} from "../../services/agent-launch/manager-config.js";
 import {
   cachedModels,
   rememberModels,
@@ -115,7 +116,6 @@ const agentsFailedByMachine = new Map<string, boolean>();
 const INVENTORY_KEY = "agent-manager.inventory";
 
 let disabledAgents = new Set<string>();
-const MANAGER_FILE = `${appHome()}/agent-manager.json`;
 
 function recentInventory(): InventoryState | null {
   return currentInventory(shared(INVENTORY_KEY)) as InventoryState | null;
@@ -307,8 +307,7 @@ export default class NewMenu extends View {
   }
 
   async loadManager(taskCx: Context): Promise<void> {
-    const text = await readTextFile(MANAGER_FILE).catch(() => null);
-    const manager = parseManager(text);
+    const manager = await readManagerConfig();
     this.disabled = this.machine ? new Set() : manager.disabled;
     this.herdrEnv = manager.herdrEnv;
     if (!this.machine) disabledAgents = new Set(this.disabled);
@@ -343,7 +342,7 @@ export default class NewMenu extends View {
       }
       return;
     }
-    if (!machine) known = await this.withLocalRuns(known);
+    if (!machine) known = await withLocalProgramRuns(known);
     agentsByMachine.set(key, known);
     agentsFailedByMachine.set(key, false);
     if (this.machine === machine) {
@@ -351,27 +350,6 @@ export default class NewMenu extends View {
       this.agentsFailed = false;
       taskCx.notify();
     }
-  }
-
-  async withLocalRuns(agents: AgentRow[] | null | undefined): Promise<AgentRow[]> {
-    const text = await readTextFile(`${appHome()}/programs.json`).catch(() => undefined);
-    if (text === undefined || text === null) return agents ?? [];
-    let root: { programs?: Record<string, { run?: unknown }> } | null;
-    try {
-      root = JSON.parse(text) as typeof root;
-    } catch {
-      return agents ?? [];
-    }
-    return (agents ?? []).map((agent) => {
-      const override = root?.programs?.[agent.key ?? ""]?.run;
-      if (
-        Array.isArray(override) &&
-        override.length &&
-        override.every((part) => typeof part === "string")
-      )
-        return { ...agent, run: [...override] };
-      return agent;
-    });
   }
 
   machineChanged(): boolean {

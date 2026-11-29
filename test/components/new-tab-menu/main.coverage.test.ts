@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import { InputState } from "gpui-base";
 import NewMenu from "../../../src/components/new-tab-menu/native-new-tab-menu.js";
+import { withLocalProgramRuns } from "../../../src/services/agent-launch/manager-config.js";
 import type { AgentRow } from "../../../src/components/new-tab-menu/rows.js";
 
 type Calls = [string, unknown[]][];
@@ -400,13 +401,13 @@ test("local runs come from programs.json only for agents with a valid override",
   globals.__herdrReadTextFile = async () =>
     '{"programs":{"claude":{"run":["/opt/claude"]},"codex":{"run":["bad",3]}}}';
   assert.deepEqual(
-    await menu.withLocalRuns([claude, { key: "codex", run: ["codex"] }, { key: "gemini" }]),
+    await withLocalProgramRuns([claude, { key: "codex", run: ["codex"] }, { key: "gemini" }]),
     [{ ...claude, run: ["/opt/claude"] }, { key: "codex", run: ["codex"] }, { key: "gemini" }],
   );
   globals.__herdrReadTextFile = async () => "{broken";
-  assert.deepEqual(await menu.withLocalRuns([claude]), [claude]);
+  assert.deepEqual(await withLocalProgramRuns([claude]), [claude]);
   globals.__herdrReadTextFile = async () => null;
-  assert.deepEqual(await menu.withLocalRuns(null), []);
+  assert.deepEqual(await withLocalProgramRuns(null), []);
 });
 
 test("New Terminal opens a tab in the active space, in its folder when it has one", () => {

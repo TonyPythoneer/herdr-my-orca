@@ -2,18 +2,17 @@ import { TAB_DROPDOWN__ITEM_ID_PREFIX, TAB_DROPDOWN__MODEL_PICKER_ID, TAB_DROPDO
 import { MODELS } from "./models.js";
 import { currentInventory, emptyAgentState, freebuffRun, freebuffVisible, installedEnabledAgents, mergeInventory } from "./rows.js";
 import { detectFreebuff } from "./freebuff.js";
-import { parseManager } from "./manager-config.js";
+import { readManagerConfig, withLocalProgramRuns } from "./manager-config.js";
 import { cachedModels, rememberModels } from "./model-cache.js";
 import { View, div, image, svg } from "gpui-kit";
 import { HoverCard, Input, InputState, h_flex, v_flex } from "gpui-base";
-import { appHome, checking, closeOverlay, exec, keys, knownAgents, openOverlay, props, readTextFile, run, setShared, shared, spaces, theme, window } from "herdr";
+import { checking, closeOverlay, exec, keys, knownAgents, openOverlay, props, run, setShared, shared, spaces, theme, window } from "herdr";
 
                                                      
 const agentsByMachine =                 new Map();
 const agentsFailedByMachine =                 new Map();
 const INVENTORY_KEY = "agent-manager.inventory";
 let disabledAgents =                 new Set();
-const MANAGER_FILE = `${appHome()}/agent-manager.json`;
 function recentInventory() {
 	return currentInventory(shared(INVENTORY_KEY));
 }
@@ -167,8 +166,7 @@ var NewMenu = class extends View {
 		this.freebuff = typeof inventory?.freebuff === "boolean" ? inventory.freebuff : void 0;
 	}
 	async loadManager(taskCx) {
-		const text = await readTextFile(MANAGER_FILE).catch(() => null);
-		const manager = parseManager(text);
+		const manager = await readManagerConfig();
 		this.disabled = this.machine ?                 new Set() : manager.disabled;
 		this.herdrEnv = manager.herdrEnv;
 		if (!this.machine) disabledAgents = new Set(this.disabled);
@@ -189,7 +187,7 @@ var NewMenu = class extends View {
 			}
 			return;
 		}
-		if (!machine) known = await this.withLocalRuns(known);
+		if (!machine) known = await withLocalProgramRuns(known);
 		agentsByMachine.set(key, known);
 		agentsFailedByMachine.set(key, false);
 		if (this.machine === machine) {
@@ -197,24 +195,6 @@ var NewMenu = class extends View {
 			this.agentsFailed = false;
 			taskCx.notify();
 		}
-	}
-	async withLocalRuns(agents) {
-		const text = await readTextFile(`${appHome()}/programs.json`).catch(() => void 0);
-		if (text === void 0 || text === null) return agents ?? [];
-		let root;
-		try {
-			root = JSON.parse(text);
-		} catch {
-			return agents ?? [];
-		}
-		return (agents ?? []).map((agent) => {
-			const override = root?.programs?.[agent.key ?? ""]?.run;
-			if (Array.isArray(override) && override.length && override.every((part) => typeof part === "string")) return {
-				...agent,
-				run: [...override]
-			};
-			return agent;
-		});
 	}
 	machineChanged() {
 		return (spaces().find((s) => s.active)?.machine ?? null) !== this.machine;

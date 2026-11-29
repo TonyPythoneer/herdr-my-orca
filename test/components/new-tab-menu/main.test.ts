@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
 import NewMenu from "../../../src/components/new-tab-menu/native-new-tab-menu.ts";
+import { withLocalProgramRuns } from "../../../src/services/agent-launch/manager-config.js";
 import type { AgentRow } from "../../../src/components/new-tab-menu/rows.ts";
 
 type Call = [string, unknown[]];
@@ -151,7 +152,7 @@ test("local inventory is ready after probes, managed commands launch only while 
   ]);
   globals.__herdrReadTextFile = async (path) =>
     path === "/home/programs.json" ? '{"programs":{"kimi":{"run":["override"]}}}' : null;
-  assert.deepEqual(await menu.withLocalRuns([agent]), [{ ...agent, run: ["override"] }]);
+  assert.deepEqual(await withLocalProgramRuns([agent]), [{ ...agent, run: ["override"] }]);
 });
 
 test("flyout centers under the menu, then clamps to the viewport", () => {
