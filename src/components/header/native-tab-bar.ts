@@ -41,8 +41,11 @@ import {
 } from "herdr";
 import { selectTabPanes } from "../../services/tabs/tab-panes.js";
 import { edgeZone, type Box, type Zone } from "../../composables/tab-drag/drop-zone.js";
-import { sidebarEase } from "../../composables/sidebar-visibility/sidebar-motion.js";
-import { PanelVisibility, type PanelVisibilityEnv } from "../../composables/sidebar-visibility/panel-visibility.js";
+import { SmoothSidebarMotion } from "../../composables/sidebar-visibility/smooth-sidebar-motion.js";
+import {
+  PanelVisibility,
+  type PanelVisibilityEnv,
+} from "../../composables/sidebar-visibility/panel-visibility.js";
 import {
   isCollapsed,
   settingsHoldPx,
@@ -105,11 +108,6 @@ import type {
 import { TAB_STRIP_SLIDE_MS } from "./tab-item.js";
 import {
   TAB_BAR__HEIGHT_PX,
-  TAB_BAR__SIDEBAR_STEP_MS,
-  TAB_BAR__SIDEBAR_RESIZE_SETTLE_MS,
-  TAB_BAR__SIDEBAR_SHOW_SETTLE_MS,
-  TAB_BAR__SIDEBAR_HIDE_SETTLE_MS,
-  TAB_BAR__LEAVE_RENDER_MS,
   TAB_BAR__PANEL_MIN_OPEN_PX,
   TAB_BAR__SETTINGS_BUTTON_INSET_PX,
   TAB_BAR__SETTINGS_BUTTON_HEIGHT_PX,
@@ -122,11 +120,8 @@ import {
   TAB_BAR__DRAG_POLL_MS,
 } from "../../config/ui-settings/header/tab-bar.js";
 import {
-  layoutEase,
   settingsFrom,
   settingsSettled,
-  sidebarMotionMs,
-  sidebarPlan,
 } from "../../composables/sidebar-visibility/sidebar-plan.js";
 
 const DROP_REV = 13;
@@ -197,45 +192,6 @@ function trafficLightPadding(root: LayoutNode | null | undefined, w: WindowState
   return lightsOverlap(w, lights) && lights ? Math.max(0, (lights[0] + 64) / zoomOf()) : 0;
 }
 
-const sidebarHiddenNow = (): boolean => Boolean(find(layoutTree(), "left-sidebar")?.hidden);
-
-type SidebarMotion = {
-  open: number;
-  target: number;
-  from: number;
-  dur: number;
-  t0: number;
-  kind: string;
-  samples: { ms: number; px: number }[] | null;
-};
-
-function sidebarMotionOf(open: number, target: number, from: number): SidebarMotion {
-  return {
-    open,
-    target,
-    from,
-    dur: sidebarMotionMs(Math.abs(target - from)),
-    t0: Date.now(),
-    kind: props()?.motion === "layout" ? "layout" : "smooth",
-    samples: props()?.measureSidebar ? [] : null,
-  };
-}
-
-function writeSidebarSamples(motion: SidebarMotion): void {
-  if (!motion.samples) return;
-  writeTextFile(
-    `/tmp/sidebar-motion-${motion.t0}.json`,
-    JSON.stringify({
-      motion: motion.kind,
-      open: motion.open,
-      target: motion.target,
-      dur: motion.dur,
-      samples: motion.samples,
-    }),
-    null,
-  ).catch(() => {});
-}
-
 function insertionSide(event: MouseMoveEvent): "left" | "right" {
   const width = event.bounds?.width ?? 144;
   const localX = event.local_position?.x ?? width / 2;
@@ -276,6 +232,7 @@ export default class Tabs extends View {
   nativePinned!: boolean;
   nativeHeaderWidth!: number;
   panelVisibility!: PanelVisibilityByName;
+  smoothSidebar!: SmoothSidebarMotion;
   pressed?: number | null;
   overTab?: string | null;
   overSide?: "left" | "right" | null;
@@ -317,6 +274,14 @@ export default class Tabs extends View {
   }
 
   initPanelVisibility(): void {
+    this.smoothSidebar = new SmoothSidebarMotion(() => this.panelVisibility.sidebar, {
+      run,
+      find,
+      layout: layoutTree,
+      props,
+      setShared,
+      write: (path, text) => writeTextFile(path, text, null),
+    });
     this.nativePinned = false;
     this.nativeHeaderWidth = 0;
     this.panelVisibility = {
@@ -577,103 +542,7 @@ export default class Tabs extends View {
 
   toggleSidebar(cx: AsyncContext): void {
     if (props()?.motion === "native") return this.toggleSidebarNative(cx);
-    this.startSidebarMotion(
-      cx,
-      sidebarPlan(this.panelVisibility.sidebar, find(layoutTree(), "left-sidebar")),
-    );
-  }
-
-  startSidebarMotion(
-    cx: AsyncContext,
-    plan: { open: number; target: number; from: number },
-    onFinish?: () => void,
-  ): void {
-    const visibility = this.panelVisibility.sidebar;
-    const token = ++visibility.token;
-    visibility.busy = true;
-    visibility.goal = plan.target;
-    cx.spawn((taskCx) => this.runSidebarMotion(taskCx, token, plan, onFinish));
-  }
-
-  async runSidebarMotion(
-    cx: AsyncContext,
-    token: number,
-    { open, target, from }: { open: number; target: number; from: number },
-    onFinish?: () => void,
-  ): Promise<void> {
-    const visibility = this.panelVisibility.sidebar;
-    await cx.sleep(TAB_BAR__LEAVE_RENDER_MS);
-    if (token !== visibility.token) return;
-    if (!(await this.showSidebarFromHidden(cx, token, target))) return;
-    const motion = sidebarMotionOf(open, target, from);
-    if (!(await this.stepSidebar(cx, token, motion))) return;
-    writeSidebarSamples(motion);
-    if (target === 0) {
-      run("layout.hide", { id: "left-sidebar" });
-      await cx.sleep(TAB_BAR__SIDEBAR_HIDE_SETTLE_MS);
-      if (token !== visibility.token) return;
-      if (onFinish) run("layout.resize", { id: "left-sidebar", px: open });
-    }
-    if (onFinish) onFinish();
-    else {
-      run("layout.resize", { id: "left-sidebar", px: open });
-      setShared("left-sidebar.collapsed", target === 0);
-    }
-    visibility.busy = false;
-    visibility.goal = undefined;
-    cx.notify();
-  }
-
-  async showSidebarFromHidden(cx: AsyncContext, token: number, target: number): Promise<boolean> {
-    if (target <= 0 || !sidebarHiddenNow()) return true;
-    const visibility = this.panelVisibility.sidebar;
-    run("layout.resize", { id: "left-sidebar", px: 1 });
-    await cx.sleep(TAB_BAR__SIDEBAR_RESIZE_SETTLE_MS);
-    if (token !== visibility.token) return false;
-    run("layout.show", { id: "left-sidebar" });
-    await cx.sleep(TAB_BAR__SIDEBAR_SHOW_SETTLE_MS);
-    return token === visibility.token;
-  }
-
-  async stepSidebar(
-    cx: AsyncContext,
-    token: number,
-    {
-      open,
-      target,
-      from,
-      dur,
-      t0,
-      kind,
-      samples,
-    }: {
-      open: number;
-      target: number;
-      from: number;
-      dur: number;
-      t0: number;
-      kind: string;
-      samples: { ms: number; px: number }[] | null;
-    },
-  ): Promise<boolean> {
-    const visibility = this.panelVisibility.sidebar;
-    const ease = kind === "layout" ? layoutEase : sidebarEase;
-    let lastPx = -1;
-    for (;;) {
-      const k = Math.min(1, (Date.now() - t0) / dur);
-      visibility.p = from + (target - from) * ease(k);
-      const px = Math.max(1, Math.round(open * visibility.p));
-      if (px !== lastPx) {
-        lastPx = px;
-        if (samples) samples.push({ ms: Date.now() - t0, px });
-        run("layout.resize", { id: "left-sidebar", px });
-        if (target > 0 && sidebarHiddenNow()) run("layout.show", { id: "left-sidebar" });
-        cx.notify();
-      }
-      if (k >= 1) return true;
-      await cx.sleep(TAB_BAR__SIDEBAR_STEP_MS);
-      if (token !== visibility.token) return false;
-    }
+    this.smoothSidebar.toggle(cx);
   }
 
   panelVisibilityEnv(): PanelVisibilityEnv {
@@ -705,7 +574,11 @@ export default class Tabs extends View {
   }
 
   releaseNativePin(): void {
-    if (this.nativePinned && !this.panelVisibility.sidebar.busy && !this.panelVisibility.panel.busy) {
+    if (
+      this.nativePinned &&
+      !this.panelVisibility.sidebar.busy &&
+      !this.panelVisibility.panel.busy
+    ) {
       run("layout.resize", { id: LAYOUT__CENTER_STACK_ID, weight: 1 });
       this.nativePinned = false;
     }
@@ -1039,9 +912,14 @@ export default class Tabs extends View {
           .left(0)
           .top(0)
           .h(1)
-          .w(this.panelVisibility.panel.clockPx ?? (panel?.hidden ? 1 : (panel?.size?.px ?? 350)) / zoomK)
+          .w(
+            this.panelVisibility.panel.clockPx ??
+              (panel?.hidden ? 1 : (panel?.size?.px ?? 350)) / zoomK,
+          )
           .transition("width", { duration: 500, easing: "ease-in-out" as const })
-          .on_size_change((size, cx) => this.panelVisibility.panel.size(size, cx, this.panelVisibilityEnv())),
+          .on_size_change((size, cx) =>
+            this.panelVisibility.panel.size(size, cx, this.panelVisibilityEnv()),
+          ),
       )
       .on_mouse_move((e, cx) => {
         if (this.pressed !== null && this.stripBounds)
@@ -1067,7 +945,9 @@ export default class Tabs extends View {
             .h(1)
             .w(this.panelVisibility.sidebar.clockPx)
             .transition("width", { duration: 500, easing: "ease-in-out" as const })
-            .on_size_change((size, cx) => this.panelVisibility.sidebar.size(size, cx, this.panelVisibilityEnv())),
+            .on_size_change((size, cx) =>
+              this.panelVisibility.sidebar.size(size, cx, this.panelVisibilityEnv()),
+            ),
         ),
       );
   }
@@ -1148,7 +1028,9 @@ export default class Tabs extends View {
     const prior = shared("left-sidebar.settingsPrior") as Flag | null | undefined;
     const visibility = this.panelVisibility.sidebar;
     const wide =
-      (shared("left-sidebar.openPx") as number | undefined) || visibility.openPx || visibility.defaultOpen;
+      (shared("left-sidebar.openPx") as number | undefined) ||
+      visibility.openPx ||
+      visibility.defaultOpen;
     const plan = settingsSidebarPlan({
       open,
       prior,
@@ -1202,7 +1084,7 @@ export default class Tabs extends View {
       this.moveSettingsNative(cx, open, resize, { sidebar, restore, target, from });
       return;
     }
-    this.startSidebarMotion(cx, { open: restore, target, from: from / restore }, () => {
+    this.smoothSidebar.start(cx, { open: restore, target, from: from / restore }, () => {
       setShared("left-sidebar.collapsed", target === 0);
       this.finishSettings(open);
     });
@@ -1451,6 +1333,7 @@ export default class Tabs extends View {
     this.syncPanel(space, panel, body, enabled);
     this.syncLanding(cx);
     if (!this.panelVisibility.sidebar.busy)
-      this.panelVisibility.sidebar.clockPx = (sidebar?.hidden ? 1 : (sidebar?.size?.px ?? 259)) / zoomK;
+      this.panelVisibility.sidebar.clockPx =
+        (sidebar?.hidden ? 1 : (sidebar?.size?.px ?? 259)) / zoomK;
   }
 }

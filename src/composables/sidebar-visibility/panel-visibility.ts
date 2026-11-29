@@ -152,7 +152,13 @@ export class PanelVisibility {
     return true;
   }
 
-  stepByTimer(cx: AsyncContext, env: PanelVisibilityEnv, token: number, target: number, open: number): void {
+  stepByTimer(
+    cx: AsyncContext,
+    env: PanelVisibilityEnv,
+    token: number,
+    target: number,
+    open: number,
+  ): void {
     const to = Math.max(1, Math.round(open * target));
     const current = Math.round(env.find(env.layout(), this.id)?.size?.px ?? to);
     const from = Math.max(1, Math.min(open, current));

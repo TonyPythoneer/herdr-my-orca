@@ -3,7 +3,7 @@ import { AGENT_SETTINGS__EXIT_AGENT_SETTINGS_BUTTON_ID } from "./agent-settings-
 import { LAYOUT__AGENT_SETTINGS_PAGE_ID, LAYOUT__CENTER_STACK_ID, LAYOUT__RIGHT_SIDEBAR_BODY_ID, LAYOUT__TERMINALS_PAGE_ID } from "./layout-ids.js";
 import { selectTabPanes } from "./tab-panes.js";
 import { edgeZone } from "./drop-zone.js";
-import { sidebarEase } from "./sidebar-motion.js";
+import { SmoothSidebarMotion } from "./smooth-sidebar-motion.js";
 import { PanelVisibility } from "./panel-visibility.js";
 import { isCollapsed, settingsHoldPx, settingsPillLeft, settingsReturnPage, settingsSidebarPlan } from "./agent-settings-route.js";
 import { stripLeadingAgentTitleDecoration } from "./tab-title.js";
@@ -16,8 +16,8 @@ import { clampTabStripScroll, revealTabStripSlot, tabStripActiveSlot, tabStripAr
 import { headerTheme } from "./theme.js";
 import { DROP_KEY, currentDrop, dragRecord, dropHalf, dropTrace, globalWindow, moveTabToSplit, panelRect, pollDrop, setDragRecord, unsplitPaneToTab } from "./tab-drop.js";
 import { TAB_STRIP_SLIDE_MS } from "./tab-item.js";
-import { TAB_BAR__DRAG_POLL_MS, TAB_BAR__HEIGHT_PX, TAB_BAR__LEAVE_RENDER_MS, TAB_BAR__OVERLAY_PROBE_MS, TAB_BAR__PANEL_MIN_OPEN_PX, TAB_BAR__PANEL_RESTORE_TIMEOUT_MS, TAB_BAR__SETTINGS_BUTTON_HEIGHT_PX, TAB_BAR__SETTINGS_BUTTON_INSET_PX, TAB_BAR__SIDEBAR_HIDE_SETTLE_MS, TAB_BAR__SIDEBAR_RESIZE_SETTLE_MS, TAB_BAR__SIDEBAR_SHOW_SETTLE_MS, TAB_BAR__SIDEBAR_STEP_MS, TAB_BAR__SLIDE_GRACE_MS, TAB_BAR__TAB_DRAG_DISTANCE_PX, TAB_BAR__WINDOW_RETRY_COUNT, TAB_BAR__WINDOW_RETRY_MS } from "./tab-bar.js";
-import { layoutEase, settingsFrom, settingsSettled, sidebarMotionMs, sidebarPlan } from "./sidebar-plan.js";
+import { TAB_BAR__DRAG_POLL_MS, TAB_BAR__HEIGHT_PX, TAB_BAR__OVERLAY_PROBE_MS, TAB_BAR__PANEL_MIN_OPEN_PX, TAB_BAR__PANEL_RESTORE_TIMEOUT_MS, TAB_BAR__SETTINGS_BUTTON_HEIGHT_PX, TAB_BAR__SETTINGS_BUTTON_INSET_PX, TAB_BAR__SLIDE_GRACE_MS, TAB_BAR__TAB_DRAG_DISTANCE_PX, TAB_BAR__WINDOW_RETRY_COUNT, TAB_BAR__WINDOW_RETRY_MS } from "./tab-bar.js";
+import { settingsFrom, settingsSettled } from "./sidebar-plan.js";
 import { View, div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { closeOverlay, nextCommand, openOverlay, panes, props, run, setShared, shared, spaces, terminals, window, writeTextFile } from "herdr";
@@ -56,28 +56,6 @@ function trafficLightPadding(root, w) {
 	const lights = root?.traffic_lights;
 	return lightsOverlap(w, lights) && lights ? Math.max(0, (lights[0] + 64) / zoomOf()) : 0;
 }
-const sidebarHiddenNow = () => Boolean(find(layoutTree(), "left-sidebar")?.hidden);
-function sidebarMotionOf(open, target, from) {
-	return {
-		open,
-		target,
-		from,
-		dur: sidebarMotionMs(Math.abs(target - from)),
-		t0: Date.now(),
-		kind: props()?.motion === "layout" ? "layout" : "smooth",
-		samples: props()?.measureSidebar ? [] : null
-	};
-}
-function writeSidebarSamples(motion) {
-	if (!motion.samples) return;
-	writeTextFile(`/tmp/sidebar-motion-${motion.t0}.json`, JSON.stringify({
-		motion: motion.kind,
-		open: motion.open,
-		target: motion.target,
-		dur: motion.dur,
-		samples: motion.samples
-	}), null).catch(() => {});
-}
 function insertionSide(event) {
 	const width = event.bounds?.width ?? 144;
 	return (event.local_position?.x ?? width / 2) < width / 2 ? "left" : "right";
@@ -89,6 +67,7 @@ var Tabs = class extends View {
 	nativePinned;
 	nativeHeaderWidth;
 	panelVisibility;
+	smoothSidebar;
 	pressed;
 	overTab;
 	overSide;
@@ -128,6 +107,14 @@ var Tabs = class extends View {
 		this.initPanelVisibility();
 	}
 	initPanelVisibility() {
+		this.smoothSidebar = new SmoothSidebarMotion(() => this.panelVisibility.sidebar, {
+			run,
+			find,
+			layout: layoutTree,
+			props,
+			setShared,
+			write: (path, text) => writeTextFile(path, text, null)
+		});
 		this.nativePinned = false;
 		this.nativeHeaderWidth = 0;
 		this.panelVisibility = {
@@ -367,82 +354,7 @@ var Tabs = class extends View {
 	}
 	toggleSidebar(cx) {
 		if (props()?.motion === "native") return this.toggleSidebarNative(cx);
-		this.startSidebarMotion(cx, sidebarPlan(this.panelVisibility.sidebar, find(layoutTree(), "left-sidebar")));
-	}
-	startSidebarMotion(cx, plan, onFinish) {
-		const visibility = this.panelVisibility.sidebar;
-		const token = ++visibility.token;
-		visibility.busy = true;
-		visibility.goal = plan.target;
-		cx.spawn((taskCx) => this.runSidebarMotion(taskCx, token, plan, onFinish));
-	}
-	async runSidebarMotion(cx, token, { open, target, from }, onFinish) {
-		const visibility = this.panelVisibility.sidebar;
-		await cx.sleep(1);
-		if (token !== visibility.token) return;
-		if (!await this.showSidebarFromHidden(cx, token, target)) return;
-		const motion = sidebarMotionOf(open, target, from);
-		if (!await this.stepSidebar(cx, token, motion)) return;
-		writeSidebarSamples(motion);
-		if (target === 0) {
-			run("layout.hide", { id: "left-sidebar" });
-			await cx.sleep(80);
-			if (token !== visibility.token) return;
-			if (onFinish) run("layout.resize", {
-				id: "left-sidebar",
-				px: open
-			});
-		}
-		if (onFinish) onFinish();
-		else {
-			run("layout.resize", {
-				id: "left-sidebar",
-				px: open
-			});
-			setShared("left-sidebar.collapsed", target === 0);
-		}
-		visibility.busy = false;
-		visibility.goal = void 0;
-		cx.notify();
-	}
-	async showSidebarFromHidden(cx, token, target) {
-		if (target <= 0 || !sidebarHiddenNow()) return true;
-		const visibility = this.panelVisibility.sidebar;
-		run("layout.resize", {
-			id: "left-sidebar",
-			px: 1
-		});
-		await cx.sleep(80);
-		if (token !== visibility.token) return false;
-		run("layout.show", { id: "left-sidebar" });
-		await cx.sleep(50);
-		return token === visibility.token;
-	}
-	async stepSidebar(cx, token, { open, target, from, dur, t0, kind, samples }) {
-		const visibility = this.panelVisibility.sidebar;
-		const ease = kind === "layout" ? layoutEase : sidebarEase;
-		let lastPx = -1;
-		for (;;) {
-			const k = Math.min(1, (Date.now() - t0) / dur);
-			visibility.p = from + (target - from) * ease(k);
-			const px = Math.max(1, Math.round(open * visibility.p));
-			if (px !== lastPx) {
-				lastPx = px;
-				if (samples) samples.push({
-					ms: Date.now() - t0,
-					px
-				});
-				run("layout.resize", {
-					id: "left-sidebar",
-					px
-				});
-				if (target > 0 && sidebarHiddenNow()) run("layout.show", { id: "left-sidebar" });
-				cx.notify();
-			}
-			if (k >= 1) return true;
-			await cx.sleep(16);
-			if (token !== visibility.token) return false;
-		}
+		this.smoothSidebar.toggle(cx);
 	}
 	panelVisibilityEnv() {
 		return {
@@ -865,7 +777,7 @@ var Tabs = class extends View {
 			});
 			return;
 		}
-		this.startSidebarMotion(cx, {
+		this.smoothSidebar.start(cx, {
 			open: restore,
 			target,
 			from: from / restore

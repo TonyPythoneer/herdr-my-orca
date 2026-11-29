@@ -504,6 +504,11 @@
       "id": "orca-changes-source-control-dialogs",
       "source": "src/config/ui-settings/source-control-dialogs.ts",
       "output": "mods/orca-changes/source-control-dialogs.js"
+    },
+    {
+      "id": "orca-header-smooth-sidebar-motion",
+      "source": "src/composables/sidebar-visibility/smooth-sidebar-motion.ts",
+      "output": "mods/orca-header/smooth-sidebar-motion.js"
     }
   ]
 }
