@@ -1,8 +1,9 @@
 import { SOURCE_CONTROL__CHANGES_SECTION_ID, SOURCE_CONTROL__CHANGE_LIST_ID, SOURCE_CONTROL__COMMIT_ACTIONS_TRIGGER_ID, SOURCE_CONTROL__COMMIT_MESSAGE_INPUT_ID, SOURCE_CONTROL__COMMIT_PRIMARY_BUTTON_ID, SOURCE_CONTROL__CONTEXT_MENU_ITEM_ID_PREFIX, SOURCE_CONTROL__CREATE_PR_CANCEL_BUTTON_ID, SOURCE_CONTROL__CREATE_PR_CONFIRM_BUTTON_ID, SOURCE_CONTROL__DISCARD_ALL_CONFIRM_BUTTON_ID, SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID, SOURCE_CONTROL__DISCARD_CONFIRM_BUTTON_ID, SOURCE_CONTROL__ENTRY_MENU_ID, SOURCE_CONTROL__FILE_LIST_ITEM_ID_PREFIX, SOURCE_CONTROL__FORCE_PUSH_CANCEL_BUTTON_ID, SOURCE_CONTROL__FORCE_PUSH_CONFIRM_BUTTON_ID, SOURCE_CONTROL__SECTION_ID_PREFIX, SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ID, SOURCE_CONTROL__VIEW_ALL_BUTTON_ID_PREFIX } from "./source-control-ids.js";
 import { conflictResolutions } from "./change-status.js";
-import { discardPathsInTree, rebaseOntoRemoteBase, resolveConflictFile, runGitSequence } from "./git-operations.js";
+import { discardPathsInTree, rebaseOntoRemoteBase, resolveConflictFile, runGitSequence, stageCommands, unstageCommands } from "./git-operations.js";
 import { commitActionFor } from "./commit-action.js";
 import { readRepositoryChanges } from "./repository-status.js";
+import { beginOperation, endOperation } from "./operation-state.js";
 import { ghIn, gitIn } from "./git-commands.js";
 import { SOURCE_CONTROL__MAX_STATUS_ENTRIES_COUNT, SOURCE_CONTROL__REFRESH_INTERVAL_MS } from "./source-control-settings.js";
 import { SOURCE_CONTROL__ADDED_COLOR, SOURCE_CONTROL__CONFLICT_COLOR, SOURCE_CONTROL__DELETED_COLOR, SOURCE_CONTROL__MODIFIED_COLOR, SOURCE_CONTROL__RENAMED_COLOR } from "./source-control-status-colors.js";
@@ -11,7 +12,6 @@ import { commitAndPush } from "./commit-push.js";
 import { createPr, prepareCreatePr } from "./create-pr.js";
 import { sameOperationTarget } from "./operation-target.js";
 import { ORCA_CHANGES__SHARED_ASSET_PATHS } from "./orca-changes-assets.js";
-import { chunkPaths } from "./git-options.js";
 import { assertDiscardUnchanged, discardSnapshot } from "./discard-snapshot.js";
 import { displayPushDestination, forcePushConfirmed, forcePushTarget, pushConfigured } from "./push-target.js";
 import { panelFrame } from "./panel-motion.js";
@@ -220,8 +220,7 @@ var Changes = class extends View {
 		};
 		this.hovered = null;
 		this.collapsed = {};
-		this.busy = false;
-		this.busyReason = null;
+		endOperation(this);
 		this.typing = false;
 		this.menuOpen = false;
 		this.input = TextareaState.new({
@@ -319,8 +318,7 @@ var Changes = class extends View {
 		});
 	}
 	finishOperation(cx) {
-		this.busy = false;
-		this.busyReason = null;
+		endOperation(this);
 		this.refresh(cx);
 		cx.notify();
 	}
@@ -346,9 +344,7 @@ var Changes = class extends View {
 		const action = this.primaryAction();
 		if (action.disabled || action.kind !== "commit" || !this.root || this.busy || this.loading || key() !== this.context) return;
 		const root = this.root, on = this.on, context = this.context, message = this.message.trim();
-		this.busy = true;
-		this.busyReason = "Commit in progress…";
-		this.note = null;
+		beginOperation(this, "Commit in progress…");
 		cx.spawn(async (taskCx) => {
 			try {
 				if (await commitAndPush((step) => step === "commit" ? gitIn({
@@ -380,9 +376,7 @@ var Changes = class extends View {
 	runPush(cx) {
 		if (!this.root || this.busy || this.loading || key() !== this.context) return;
 		const root = this.root, on = this.on, context = this.context;
-		this.busy = true;
-		this.busyReason = "Push in progress…";
-		this.note = null;
+		beginOperation(this, "Push in progress…");
 		cx.notify();
 		cx.spawn(async (taskCx) => {
 			try {
@@ -414,9 +408,7 @@ var Changes = class extends View {
 	runForcePush(cx) {
 		if (!this.root || this.busy || this.loading || key() !== this.context) return;
 		const captured = this.operationTarget(), git = gitIn(captured);
-		this.busy = true;
-		this.busyReason = "Checking Force Push target…";
-		this.note = null;
+		beginOperation(this, "Checking Force Push target…");
 		cx.notify();
 		cx.spawn(async (taskCx) => {
 			try {
@@ -426,8 +418,7 @@ var Changes = class extends View {
 			} catch (e) {
 				if (this.matchesTarget(captured)) this.note = String(e.message || e);
 			} finally {
-				this.busy = false;
-				this.busyReason = null;
+				endOperation(this);
 				taskCx.notify();
 			}
 		});
@@ -459,9 +450,7 @@ var Changes = class extends View {
 			return;
 		}
 		const git = gitIn(captured);
-		this.busy = true;
-		this.busyReason = "Force Push in progress…";
-		this.note = null;
+		beginOperation(this, "Force Push in progress…");
 		cx.notify();
 		cx.spawn(async (taskCx) => {
 			try {
@@ -487,8 +476,7 @@ var Changes = class extends View {
 	runRebase(cx) {
 		const root = this.root, on = this.on, context = this.context;
 		if (!root || this.busy || this.loading) return;
-		this.busy = true;
-		this.note = null;
+		beginOperation(this);
 		cx.notify();
 		cx.spawn(async (taskCx) => {
 			try {
@@ -507,9 +495,7 @@ var Changes = class extends View {
 		const target = this.operationTarget();
 		if (!this.matchesTarget(target) || this.busy || this.loading) return;
 		const git = gitIn(target), gh = ghIn(target);
-		this.busy = true;
-		this.busyReason = "Checking GitHub branch…";
-		this.note = null;
+		beginOperation(this, "Checking GitHub branch…");
 		cx.notify();
 		cx.spawn(async (taskCx) => {
 			try {
@@ -519,8 +505,7 @@ var Changes = class extends View {
 			} catch (e) {
 				if (this.matchesTarget(target)) this.note = `Cannot prepare PR: ${e.message || e}`;
 			} finally {
-				this.busy = false;
-				this.busyReason = null;
+				endOperation(this);
 				taskCx.notify();
 			}
 		});
@@ -539,9 +524,7 @@ var Changes = class extends View {
 	}
 	submitCreatePr(target, snapshot, { title, body, draft }, cx) {
 		if (!this.matchesTarget(target) || this.busy || this.loading) return;
-		this.busy = true;
-		this.busyReason = "Creating pull request…";
-		this.note = null;
+		beginOperation(this, "Creating pull request…");
 		cx.notify();
 		const git = gitIn(target), gh = ghIn(target);
 		cx.spawn(async (taskCx) => {
@@ -578,8 +561,7 @@ var Changes = class extends View {
 	}
 	prepareDiscard(target, paths, cx, open) {
 		if (!this.matchesTarget(target) || this.busy || this.loading) return;
-		this.busy = true;
-		this.note = null;
+		beginOperation(this);
 		cx.notify();
 		cx.spawn(async (taskCx) => {
 			try {
@@ -599,8 +581,7 @@ var Changes = class extends View {
 			cx.notify();
 			return;
 		}
-		this.busy = true;
-		this.note = null;
+		beginOperation(this);
 		cx.notify();
 		cx.spawn(async (taskCx) => {
 			let verified = false;
@@ -623,9 +604,7 @@ var Changes = class extends View {
 			return;
 		}
 		const root = this.root, on = this.on, context = this.context;
-		this.busy = true;
-		this.busyReason = commands[0]?.[0] === "commit" ? "Commit in progress…" : null;
-		this.note = null;
+		beginOperation(this, commands[0]?.[0] === "commit" ? "Commit in progress…" : null);
 		cx.spawn(async (taskCx) => {
 			try {
 				await runGitSequence(gitIn({
@@ -642,19 +621,10 @@ var Changes = class extends View {
 		cx.notify();
 	}
 	stagePaths(paths, cx) {
-		this.apply(chunkPaths(paths).map((c) => [
-			"add",
-			"--",
-			...c
-		]), cx);
+		this.apply(stageCommands(paths), cx);
 	}
 	unstagePaths(paths, cx) {
-		this.apply(chunkPaths(paths).map((c) => [
-			"reset",
-			"--quiet",
-			"--",
-			...c
-		]), cx);
+		this.apply(unstageCommands(paths), cx);
 	}
 	actionButton(icon, t, onClick, title, enabled = true) {
 		const label = title ?? icon.replace(/\.svg$/, "");
@@ -751,8 +721,7 @@ var Changes = class extends View {
 	resolveConflict(f, resolution, cx, target = this.operationTarget()) {
 		if (!this.matchesTarget(target) || this.busy || isKeepDeletion(resolution)) return;
 		const { root, on, context } = target;
-		this.busy = true;
-		this.note = null;
+		beginOperation(this);
 		cx.notify();
 		cx.spawn(async (taskCx) => {
 			try {
@@ -820,8 +789,7 @@ var Changes = class extends View {
 			cx.notify();
 			return;
 		}
-		this.busy = true;
-		this.note = null;
+		beginOperation(this);
 		cx.notify();
 		cx.spawn(async (taskCx) => {
 			try {

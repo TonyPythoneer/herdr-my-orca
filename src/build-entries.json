@@ -479,6 +479,11 @@
       "id": "orca-changes-commit-action",
       "source": "src/services/source-control/commit-action.ts",
       "output": "mods/orca-changes/commit-action.js"
+    },
+    {
+      "id": "orca-changes-operation-state",
+      "source": "src/composables/source-control/operation-state.ts",
+      "output": "mods/orca-changes/operation-state.js"
     }
   ]
 }

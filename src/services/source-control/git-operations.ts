@@ -89,3 +89,9 @@ export async function discardPathsInTree(
   for (const chunk of chunkPaths(paths.filter((path) => !tracked.has(path))))
     await read(["clean", "-f", "--", ...chunk]);
 }
+
+export const stageCommands = (paths: string[]): string[][] =>
+  chunkPaths(paths).map((chunk) => ["add", "--", ...chunk]);
+
+export const unstageCommands = (paths: string[]): string[][] =>
+  chunkPaths(paths).map((chunk) => ["reset", "--quiet", "--", ...chunk]);

@@ -85,5 +85,16 @@ async function discardPathsInTree(git, paths, area, isCurrent) {
 		...chunk
 	]);
 }
+const stageCommands = (paths) => chunkPaths(paths).map((chunk) => [
+	"add",
+	"--",
+	...chunk
+]);
+const unstageCommands = (paths) => chunkPaths(paths).map((chunk) => [
+	"reset",
+	"--quiet",
+	"--",
+	...chunk
+]);
 
-export { discardPathsInTree, rebaseOntoRemoteBase, resolveConflictFile, runGitSequence };
+export { discardPathsInTree, rebaseOntoRemoteBase, resolveConflictFile, runGitSequence, stageCommands, unstageCommands };

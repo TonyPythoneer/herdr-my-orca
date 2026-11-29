@@ -58,9 +58,12 @@ import {
   rebaseOntoRemoteBase,
   resolveConflictFile,
   runGitSequence,
+  stageCommands,
+  unstageCommands,
 } from "../../services/source-control/git-operations.js";
 import { commitActionFor, type CommitAction } from "../../services/source-control/commit-action.js";
 import { readRepositoryChanges } from "../../services/source-control/repository-status.js";
+import { beginOperation, endOperation } from "../../composables/source-control/operation-state.js";
 import { ghIn, gitIn } from "../../services/source-control/git-commands.js";
 import {
   SOURCE_CONTROL__MAX_STATUS_ENTRIES_COUNT,
@@ -85,7 +88,6 @@ import {
   type OperationTarget,
 } from "../../services/source-control/operation-target.js";
 import { ORCA_CHANGES__SHARED_ASSET_PATHS } from "../../config/definitions/orca-changes-assets.js";
-import { chunkPaths as chunks } from "../../services/source-control/git-options.js";
 import {
   assertDiscardUnchanged,
   discardSnapshot,
@@ -552,8 +554,7 @@ export default class Changes extends View {
     this.sectionViewFocus = { changes: cx.focus_handle(), staged: cx.focus_handle() };
     this.hovered = null;
     this.collapsed = {};
-    this.busy = false;
-    this.busyReason = null;
+    endOperation(this);
     this.typing = false;
     this.menuOpen = false;
     this.input = TextareaState.new({ placeholder: "Message", rows: 2 });
@@ -661,8 +662,7 @@ export default class Changes extends View {
   }
 
   finishOperation(cx: Context): void {
-    this.busy = false;
-    this.busyReason = null;
+    endOperation(this);
     this.refresh(cx);
     cx.notify();
   }
@@ -693,9 +693,7 @@ export default class Changes extends View {
       on = this.on,
       context = this.context,
       message = this.message.trim();
-    this.busy = true;
-    this.busyReason = "Commit in progress…";
-    this.note = null;
+    beginOperation(this, "Commit in progress…");
     cx.spawn(async (taskCx) => {
       try {
         const pushed = await commitAndPush(
@@ -728,9 +726,7 @@ export default class Changes extends View {
     const root = this.root,
       on = this.on,
       context = this.context;
-    this.busy = true;
-    this.busyReason = "Push in progress…";
-    this.note = null;
+    beginOperation(this, "Push in progress…");
     cx.notify();
     cx.spawn(async (taskCx) => {
       try {
@@ -764,9 +760,7 @@ export default class Changes extends View {
     if (!this.root || this.busy || this.loading || key() !== this.context) return;
     const captured = this.operationTarget(),
       git = gitIn(captured);
-    this.busy = true;
-    this.busyReason = "Checking Force Push target…";
-    this.note = null;
+    beginOperation(this, "Checking Force Push target…");
     cx.notify();
     cx.spawn(async (taskCx) => {
       try {
@@ -777,8 +771,7 @@ export default class Changes extends View {
         if (this.matchesTarget(captured))
           this.note = String((e as { message?: unknown }).message || e);
       } finally {
-        this.busy = false;
-        this.busyReason = null;
+        endOperation(this);
         taskCx.notify();
       }
     });
@@ -833,9 +826,7 @@ export default class Changes extends View {
       return;
     }
     const git = gitIn(captured);
-    this.busy = true;
-    this.busyReason = "Force Push in progress…";
-    this.note = null;
+    beginOperation(this, "Force Push in progress…");
     cx.notify();
     cx.spawn(async (taskCx) => {
       try {
@@ -861,8 +852,7 @@ export default class Changes extends View {
       on = this.on,
       context = this.context;
     if (!root || this.busy || this.loading) return;
-    this.busy = true;
-    this.note = null;
+    beginOperation(this);
     cx.notify();
     cx.spawn(async (taskCx) => {
       try {
@@ -880,9 +870,7 @@ export default class Changes extends View {
     if (!this.matchesTarget(target) || this.busy || this.loading) return;
     const git = gitIn(target),
       gh = ghIn(target);
-    this.busy = true;
-    this.busyReason = "Checking GitHub branch…";
-    this.note = null;
+    beginOperation(this, "Checking GitHub branch…");
     cx.notify();
     cx.spawn(async (taskCx) => {
       try {
@@ -893,8 +881,7 @@ export default class Changes extends View {
         if (this.matchesTarget(target))
           this.note = `Cannot prepare PR: ${(e as { message?: unknown }).message || e}`;
       } finally {
-        this.busy = false;
-        this.busyReason = null;
+        endOperation(this);
         taskCx.notify();
       }
     });
@@ -918,9 +905,7 @@ export default class Changes extends View {
     cx: Context,
   ): void {
     if (!this.matchesTarget(target) || this.busy || this.loading) return;
-    this.busy = true;
-    this.busyReason = "Creating pull request…";
-    this.note = null;
+    beginOperation(this, "Creating pull request…");
     cx.notify();
     const git = gitIn(target),
       gh = ghIn(target);
@@ -960,8 +945,7 @@ export default class Changes extends View {
     open: (snapshot: string) => void,
   ): void {
     if (!this.matchesTarget(target) || this.busy || this.loading) return;
-    this.busy = true;
-    this.note = null;
+    beginOperation(this);
     cx.notify();
     cx.spawn(async (taskCx) => {
       try {
@@ -989,8 +973,7 @@ export default class Changes extends View {
       cx.notify();
       return;
     }
-    this.busy = true;
-    this.note = null;
+    beginOperation(this);
     cx.notify();
     cx.spawn(async (taskCx) => {
       let verified = false;
@@ -1022,9 +1005,7 @@ export default class Changes extends View {
     const root = this.root,
       on = this.on,
       context = this.context;
-    this.busy = true;
-    this.busyReason = commands[0]?.[0] === "commit" ? "Commit in progress…" : null;
-    this.note = null;
+    beginOperation(this, commands[0]?.[0] === "commit" ? "Commit in progress…" : null);
     cx.spawn(async (taskCx) => {
       try {
         await runGitSequence(gitIn({ root, on }), commands, () => key() === context);
@@ -1039,17 +1020,11 @@ export default class Changes extends View {
   }
 
   stagePaths(paths: string[], cx: Context): void {
-    this.apply(
-      chunks(paths).map((c) => ["add", "--", ...c]),
-      cx,
-    );
+    this.apply(stageCommands(paths), cx);
   }
 
   unstagePaths(paths: string[], cx: Context): void {
-    this.apply(
-      chunks(paths).map((c) => ["reset", "--quiet", "--", ...c]),
-      cx,
-    );
+    this.apply(unstageCommands(paths), cx);
   }
 
   actionButton(
@@ -1231,8 +1206,7 @@ export default class Changes extends View {
   ): void {
     if (!this.matchesTarget(target) || this.busy || isKeepDeletion(resolution)) return;
     const { root, on, context } = target;
-    this.busy = true;
-    this.note = null;
+    beginOperation(this);
     cx.notify();
     cx.spawn(async (taskCx) => {
       try {
@@ -1356,8 +1330,7 @@ export default class Changes extends View {
       cx.notify();
       return;
     }
-    this.busy = true;
-    this.note = null;
+    beginOperation(this);
     cx.notify();
     cx.spawn(async (taskCx) => {
       try {
