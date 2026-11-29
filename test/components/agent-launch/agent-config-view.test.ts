@@ -1,21 +1,21 @@
-import { readManagerSettings } from "../../src/services/agent-launch/manager-config.js";
-import { prepareGatewayRoute } from "../../src/services/agent-launch/model-gateway.js";
+import { readManagerSettings } from "../../../src/services/agent-launch/manager-config.js";
+import { prepareGatewayRoute } from "../../../src/services/agent-launch/model-gateway.js";
 import { afterEach, it } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { div, type Context, type Element, type ViewClass } from "gpui-kit";
 import type { spaces } from "herdr";
-import { createAgentConfigClass } from "../../src/components/agent-launch/agent-config-view.js";
-import { hoverCardIds } from "../../src/components/agent-launch/hover-card-popup.js";
-import { providerIcon, providerList } from "../../src/components/agent-launch/provider-list.js";
-import { SPECS } from "../../src/services/agent-launch/agent-flyout.js";
+import { createAgentConfigClass } from "../../../src/components/agent-launch/agent-config-view.js";
+import { hoverCardIds } from "../../../src/components/agent-launch/hover-card-popup.js";
+import { providerIcon, providerList } from "../../../src/components/agent-launch/provider-list.js";
+import { SPECS } from "../../../src/services/agent-launch/agent-flyout.js";
 import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
   type AgentConfigContext,
   type AgentConfigRuntime,
   type AgentConfigWorld,
-} from "../support/agent-config-runtime.js";
-import { AGENT_CONFIG_WORLDS } from "../support/agent-config-worlds.js";
+} from "../../support/agent-config-runtime.js";
+import { AGENT_CONFIG_WORLDS } from "../../support/agent-config-worlds.js";
 
 type TestGlobal = typeof globalThis & {
   __herdrChecking?: () => boolean;
