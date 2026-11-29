@@ -252,6 +252,10 @@
       "outputs": ["mods/orca-right-sidebar-agents/omp-session-history.js"]
     },
     {
+      "source": "src/services/agent-sessions/session-scope.ts",
+      "outputs": ["mods/orca-right-sidebar-agents/session-scope.js"]
+    },
+    {
       "source": "src/config/system-settings/context-handoff.ts",
       "outputs": [
         "mods/orca-context-menu/context-handoff.js",

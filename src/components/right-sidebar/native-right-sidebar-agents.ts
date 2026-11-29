@@ -24,7 +24,6 @@ import {
   theme,
   type AgentInfo,
   type Program,
-  type SpaceInfo,
   type Status,
 } from "herdr";
 import { panelFrame } from "./panel-motion.js";
@@ -39,6 +38,14 @@ import {
   type Preview,
   type Session,
 } from "../../services/agent-sessions/omp-session-history.js";
+import {
+  SCOPE,
+  effectiveScopeOf,
+  liveAgents,
+  resolveProjectScope,
+  scopedHistory,
+  searchedHistory,
+} from "../../services/agent-sessions/session-scope.js";
 import * as layout from "../../config/ui-settings/right-sidebar-agents-layout.js";
 
 type AgentsTheme = {
@@ -56,16 +63,12 @@ type AgentsTheme = {
   input: Color;
 };
 const ROLE = { user: "user", assistant: "assistant" } as const;
-const SCOPE = { workspace: "workspace", project: "project", all: "all" } as const;
-type GitEntry = { repo?: string; top?: string; worktrees?: Array<{ path?: string }> };
-type GitCache = Record<string, GitEntry | null>;
 
 const TRANSPARENT: Color = "#00000000";
 const SEPARATOR = "·";
 const AGENT_LABEL = "Agent";
 const OMP_LABEL = "OMP";
 const UNKNOWN_FOLDER = "unknown folder";
-const GIT_CACHE_KEY = "git.cache.v2";
 const PREVIEW_EMPTY = "No conversation preview available";
 const ICON = {
   spinner: "mods/orca-assets/agent-working-spinner.svg",
@@ -259,86 +262,6 @@ function sessionMeta(s: Session, t: AgentsTheme): NativeElement {
   );
 }
 
-function inFolder(root: string | null, path: string | null): boolean {
-  return Boolean(
-    root && path && (path === root || path.startsWith(root + "/") || root.startsWith(path + "/")),
-  );
-}
-
-function gitCache(): GitCache {
-  try {
-    const cache: GitCache | null = JSON.parse(localStorage.getItem(GIT_CACHE_KEY) ?? "{}");
-    return cache ?? {};
-  } catch {
-    return {};
-  }
-}
-
-function addRepoPaths(paths: Set<string>, cache: GitCache, repo: string | null): void {
-  if (!repo) return;
-  for (const g of Object.values(cache)) {
-    if (g?.repo !== repo) continue;
-    if (g.top) paths.add(g.top);
-    for (const wt of g.worktrees ?? []) {
-      if (wt.path) paths.add(wt.path);
-    }
-  }
-}
-
-function findActiveGit(
-  cache: GitCache,
-  activeSpace: SpaceInfo,
-  projectFolder: string | null,
-): GitEntry | null {
-  const activeKey = JSON.stringify([activeSpace.machine ?? null, projectFolder]);
-  return (
-    cache[activeKey] ??
-    Object.values(cache).find(
-      (g) =>
-        g?.top === projectFolder || (g?.worktrees ?? []).some((wt) => wt.path === projectFolder),
-    ) ??
-    null
-  );
-}
-
-export function resolveProjectScope(
-  activeSpace: SpaceInfo | undefined,
-  sp: SpaceInfo[],
-): {
-  projectFolder: string | null;
-  projectPaths: Set<string>;
-  isSameProject: (space: SpaceInfo | undefined) => boolean;
-} {
-  if (!activeSpace) {
-    return { projectFolder: null, projectPaths: new Set(), isSameProject: () => false };
-  }
-  const projectFolder = activeSpace.folder ?? null;
-  const cache = gitCache();
-  const activeRepo = findActiveGit(cache, activeSpace, projectFolder)?.repo ?? null;
-  const projectPaths = new Set<string>();
-  if (projectFolder) projectPaths.add(projectFolder);
-  addRepoPaths(projectPaths, cache, activeRepo);
-
-  const sharesRepo = (space: SpaceInfo): boolean =>
-    cache[JSON.stringify([space.machine ?? null, space.folder])]?.repo === activeRepo ||
-    Boolean(space.folder && projectPaths.has(space.folder));
-
-  const isSameProject = (space: SpaceInfo | undefined): boolean => {
-    if (!space) return false;
-    if (space.id === activeSpace.id) return true;
-    if (activeRepo && sharesRepo(space)) return true;
-    return Boolean(projectFolder && space.folder && inFolder(projectFolder, space.folder));
-  };
-
-  for (const s of sp) {
-    if (s.folder && isSameProject(s)) {
-      projectPaths.add(s.folder);
-    }
-  }
-
-  return { projectFolder, projectPaths, isSameProject };
-}
-
 function ago(ms: number | null): string {
   if (ms === null || !Number.isFinite(ms)) return "Unknown time";
   const diff = Date.now() - ms;
@@ -378,60 +301,6 @@ function countBar(shown: number, loaded: number, t: AgentsTheme): NativeElement 
         .font_semibold()
         .child(countLabel(shown, loaded)),
     );
-}
-
-function effectiveScopeOf(
-  scope: string,
-  workspaceAvailable: boolean,
-  projectAvailable: boolean,
-): string {
-  if (scope === SCOPE.workspace && !workspaceAvailable) {
-    return projectAvailable ? SCOPE.project : SCOPE.all;
-  }
-  if (scope === SCOPE.project && !projectAvailable) return SCOPE.all;
-  return scope;
-}
-
-function scopedHistory(
-  history: Session[],
-  scope: string,
-  activeSpace: SpaceInfo | undefined,
-  projectPaths: Set<string> | null,
-): Session[] {
-  if (scope === SCOPE.workspace && activeSpace?.folder) {
-    return history.filter((s) => inFolder(activeSpace.folder, s.cwd));
-  }
-  if (scope === SCOPE.project && projectPaths) {
-    const paths = [...projectPaths];
-    return history.filter((s) => s.cwd && paths.some((p) => inFolder(p, s.cwd)));
-  }
-  return history;
-}
-
-function searchedHistory(history: Session[], query: string): Session[] {
-  if (!query) return history;
-  return history.filter((s) =>
-    [s.title, s.cwd || "", s.model || "", AGENT.omp].some((value) =>
-      value.toLowerCase().includes(query),
-    ),
-  );
-}
-
-function liveAgents(
-  scope: string,
-  activeSpace: SpaceInfo | undefined,
-  sp: SpaceInfo[],
-  projectAvailable: boolean,
-  isSameProject: (space: SpaceInfo | undefined) => boolean,
-): AgentInfo[] {
-  const all = agents() ?? [];
-  if (scope === SCOPE.workspace && activeSpace) {
-    return all.filter((a) => a.space === activeSpace.id);
-  }
-  if (scope === SCOPE.project && projectAvailable) {
-    return all.filter((a) => isSameProject(sp.find((x) => x.id === a.space)));
-  }
-  return all;
 }
 
 function noLiveAgentsLine(t: AgentsTheme): NativeElement {

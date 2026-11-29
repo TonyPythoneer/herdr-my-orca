@@ -4,9 +4,8 @@ import { InputState } from "gpui-base";
 import type { Context } from "gpui-kit";
 import type { SpaceInfo } from "herdr";
 import { setAgentConfigRuntime } from "../../support/agent-config-runtime.js";
-import Agents, {
-  resolveProjectScope,
-} from "../../../src/components/right-sidebar/native-right-sidebar-agents.js";
+import Agents from "../../../src/components/right-sidebar/native-right-sidebar-agents.js";
+import { resolveProjectScope } from "../../../src/services/agent-sessions/session-scope.js";
 
 type Exec = (_cmd: string, args: string[]) => { stdout: string };
 const host = vi.hoisted((): { exec: Exec | null; agents: () => unknown[] } => ({

@@ -4,6 +4,7 @@ import { AGENT } from "./agent-catalog.js";
 import { SESSION_HISTORY__REPAINT_INTERVAL_MS, SESSION_HISTORY__RESCAN_INTERVAL_MS } from "./session-history.js";
 import { themeColor } from "./theme-color.js";
 import { scanSessionHistory } from "./omp-session-history.js";
+import { SCOPE, effectiveScopeOf, liveAgents, resolveProjectScope, scopedHistory, searchedHistory } from "./session-scope.js";
 import { RIGHT_SIDEBAR_AGENTS__AGENT_META_GAP_PX, RIGHT_SIDEBAR_AGENTS__AGENT_META_MARGIN_TOP_PX, RIGHT_SIDEBAR_AGENTS__CLEAR_ICON_SIZE_PX, RIGHT_SIDEBAR_AGENTS__CONTROLS_BORDER_WIDTH_PX, RIGHT_SIDEBAR_AGENTS__CONTROLS_DESCRIPTION_FONT_SIZE_PX, RIGHT_SIDEBAR_AGENTS__CONTROLS_GAP_PX, RIGHT_SIDEBAR_AGENTS__CONTROLS_PADDING_X_PX, RIGHT_SIDEBAR_AGENTS__CONTROLS_PADDING_Y_PX, RIGHT_SIDEBAR_AGENTS__CONTROLS_TITLE_FONT_SIZE_PX, RIGHT_SIDEBAR_AGENTS__COUNT_BADGE_FONT_SIZE_PX, RIGHT_SIDEBAR_AGENTS__COUNT_BADGE_PADDING_X_PX, RIGHT_SIDEBAR_AGENTS__COUNT_BADGE_PADDING_Y_PX, RIGHT_SIDEBAR_AGENTS__COUNT_BADGE_RADIUS_PX, RIGHT_SIDEBAR_AGENTS__COUNT_BAR_BACKGROUND_OPACITY, RIGHT_SIDEBAR_AGENTS__COUNT_BAR_BORDER_WIDTH_PX, RIGHT_SIDEBAR_AGENTS__COUNT_BAR_HEIGHT_PX, RIGHT_SIDEBAR_AGENTS__COUNT_BAR_PADDING_LEFT_PX, RIGHT_SIDEBAR_AGENTS__COUNT_BAR_PADDING_RIGHT_PX, RIGHT_SIDEBAR_AGENTS__COUNT_FONT_SIZE_PX, RIGHT_SIDEBAR_AGENTS__EMPTY_ICON_MARGIN_BOTTOM_PX, RIGHT_SIDEBAR_AGENTS__EMPTY_ICON_OPACITY, RIGHT_SIDEBAR_AGENTS__EMPTY_ICON_SIZE_PX, RIGHT_SIDEBAR_AGENTS__EMPTY_STATE_PADDING_X_PX, RIGHT_SIDEBAR_AGENTS__EMPTY_TITLE_FONT_SIZE_PX, RIGHT_SIDEBAR_AGENTS__ERROR_FONT_SIZE_PX, RIGHT_SIDEBAR_AGENTS__ERROR_PADDING_X_PX, RIGHT_SIDEBAR_AGENTS__ERROR_PADDING_Y_PX, RIGHT_SIDEBAR_AGENTS__FADE_FOREGROUND_OPACITY, RIGHT_SIDEBAR_AGENTS__GROUP_HEADER_BORDER_WIDTH_PX, RIGHT_SIDEBAR_AGENTS__GROUP_HEADER_GAP_PX, RIGHT_SIDEBAR_AGENTS__GROUP_HEADER_HEIGHT_PX, RIGHT_SIDEBAR_AGENTS__GROUP_HEADER_PADDING_X_PX, RIGHT_SIDEBAR_AGENTS__IDLE_DOT_SIZE_PX, RIGHT_SIDEBAR_AGENTS__LIVE_AGENT_ROW_BORDER_WIDTH_PX, RIGHT_SIDEBAR_AGENTS__LOADING_FONT_SIZE_PX, RIGHT_SIDEBAR_AGENTS__LOADING_GAP_PX, RIGHT_SIDEBAR_AGENTS__LOADING_ICON_SIZE_PX, RIGHT_SIDEBAR_AGENTS__LOADING_PADDING_X_PX, RIGHT_SIDEBAR_AGENTS__LOADING_PADDING_Y_PX, RIGHT_SIDEBAR_AGENTS__META_FONT_SIZE_PX, RIGHT_SIDEBAR_AGENTS__META_LINE_HEIGHT_PX, RIGHT_SIDEBAR_AGENTS__NO_LIVE_AGENTS_FONT_SIZE_PX, RIGHT_SIDEBAR_AGENTS__NO_LIVE_AGENTS_PADDING_X_PX, RIGHT_SIDEBAR_AGENTS__NO_LIVE_AGENTS_PADDING_Y_PX, RIGHT_SIDEBAR_AGENTS__PREVIEW_FONT_SIZE_PX, RIGHT_SIDEBAR_AGENTS__PREVIEW_LINE_HEIGHT_PX, RIGHT_SIDEBAR_AGENTS__PREVIEW_MARGIN_TOP_PX, RIGHT_SIDEBAR_AGENTS__PROGRAM_ICON_FRAME_SIZE_PX, RIGHT_SIDEBAR_AGENTS__PROGRAM_ICON_SIZE_PX, RIGHT_SIDEBAR_AGENTS__ROW_GAP_PX, RIGHT_SIDEBAR_AGENTS__ROW_PADDING_X_PX, RIGHT_SIDEBAR_AGENTS__ROW_PADDING_Y_PX, RIGHT_SIDEBAR_AGENTS__ROW_TITLE_FONT_SIZE_PX, RIGHT_SIDEBAR_AGENTS__ROW_TITLE_LINE_HEIGHT_PX, RIGHT_SIDEBAR_AGENTS__SCOPE_ACTIVE_BACKGROUND_OPACITY, RIGHT_SIDEBAR_AGENTS__SCOPE_GROUP_BACKGROUND_OPACITY, RIGHT_SIDEBAR_AGENTS__SCOPE_TOGGLE_FONT_SIZE_PX, RIGHT_SIDEBAR_AGENTS__SCOPE_TOGGLE_GROUP_GAP_PX, RIGHT_SIDEBAR_AGENTS__SCOPE_TOGGLE_GROUP_PADDING_PX, RIGHT_SIDEBAR_AGENTS__SCOPE_TOGGLE_GROUP_RADIUS_PX, RIGHT_SIDEBAR_AGENTS__SCOPE_TOGGLE_HEIGHT_PX, RIGHT_SIDEBAR_AGENTS__SCOPE_TOGGLE_PADDING_X_PX, RIGHT_SIDEBAR_AGENTS__SCOPE_TOGGLE_RADIUS_PX, RIGHT_SIDEBAR_AGENTS__SEARCH_BAR_BACKGROUND_OPACITY, RIGHT_SIDEBAR_AGENTS__SEARCH_BAR_GAP_PX, RIGHT_SIDEBAR_AGENTS__SEARCH_BAR_HEIGHT_PX, RIGHT_SIDEBAR_AGENTS__SEARCH_BAR_PADDING_X_PX, RIGHT_SIDEBAR_AGENTS__SEARCH_BAR_RADIUS_PX, RIGHT_SIDEBAR_AGENTS__SEARCH_CLEAR_BUTTON_RADIUS_PX, RIGHT_SIDEBAR_AGENTS__SEARCH_CLEAR_BUTTON_SIZE_PX, RIGHT_SIDEBAR_AGENTS__SEARCH_ICON_SIZE_PX, RIGHT_SIDEBAR_AGENTS__SEARCH_INPUT_FONT_SIZE_PX, RIGHT_SIDEBAR_AGENTS__SESSION_ROW_BORDER_WIDTH_PX, RIGHT_SIDEBAR_AGENTS__STATUS_ICON_SIZE_PX, RIGHT_SIDEBAR_AGENTS__STATUS_SPINNER_INTERVAL_MS, RIGHT_SIDEBAR_AGENTS__UNAVAILABLE_SCOPE_OPACITY } from "./right-sidebar-agents-layout.js";
 import { View, div, image, svg } from "gpui-kit";
 import { Input, InputState, h_flex, v_flex } from "gpui-base";
@@ -14,17 +15,11 @@ const ROLE = {
 	user: "user",
 	assistant: "assistant"
 };
-const SCOPE = {
-	workspace: "workspace",
-	project: "project",
-	all: "all"
-};
 const TRANSPARENT = "#00000000";
 const SEPARATOR = "·";
 const AGENT_LABEL = "Agent";
 const OMP_LABEL = "OMP";
 const UNKNOWN_FOLDER = "unknown folder";
-const GIT_CACHE_KEY = "git.cache.v2";
 const PREVIEW_EMPTY = "No conversation preview available";
 const ICON = {
 	spinner: "mods/orca-assets/agent-working-spinner.svg",
@@ -88,53 +83,6 @@ function sessionMeta(s, t) {
 	const line = h_flex().mt(4).gap(6).items_center().text_size(11).line_height(`${16}px`).text_color(t.muted).child(div().flex_none().child(OMP_LABEL)).child(separator(t)).child(div().flex_none().child(ago(s.updatedAt)));
 	return (s.model ? line.child(separator(t)).child(div().min_w(0).truncate().child(s.model)) : line).child(separator(t)).child(div().min_w(0).truncate().child(s.cwd || UNKNOWN_FOLDER));
 }
-function inFolder(root, path) {
-	return Boolean(root && path && (path === root || path.startsWith(root + "/") || root.startsWith(path + "/")));
-}
-function gitCache() {
-	try {
-		return JSON.parse(localStorage.getItem(GIT_CACHE_KEY) ?? "{}") ?? {};
-	} catch {
-		return {};
-	}
-}
-function addRepoPaths(paths, cache, repo) {
-	if (!repo) return;
-	for (const g of Object.values(cache)) {
-		if (g?.repo !== repo) continue;
-		if (g.top) paths.add(g.top);
-		for (const wt of g.worktrees ?? []) if (wt.path) paths.add(wt.path);
-	}
-}
-function findActiveGit(cache, activeSpace, projectFolder) {
-	return cache[JSON.stringify([activeSpace.machine ?? null, projectFolder])] ?? Object.values(cache).find((g) => g?.top === projectFolder || (g?.worktrees ?? []).some((wt) => wt.path === projectFolder)) ?? null;
-}
-function resolveProjectScope(activeSpace, sp) {
-	if (!activeSpace) return {
-		projectFolder: null,
-		projectPaths:                 new Set(),
-		isSameProject: () => false
-	};
-	const projectFolder = activeSpace.folder ?? null;
-	const cache = gitCache();
-	const activeRepo = findActiveGit(cache, activeSpace, projectFolder)?.repo ?? null;
-	const projectPaths =                 new Set();
-	if (projectFolder) projectPaths.add(projectFolder);
-	addRepoPaths(projectPaths, cache, activeRepo);
-	const sharesRepo = (space) => cache[JSON.stringify([space.machine ?? null, space.folder])]?.repo === activeRepo || Boolean(space.folder && projectPaths.has(space.folder));
-	const isSameProject = (space) => {
-		if (!space) return false;
-		if (space.id === activeSpace.id) return true;
-		if (activeRepo && sharesRepo(space)) return true;
-		return Boolean(projectFolder && space.folder && inFolder(projectFolder, space.folder));
-	};
-	for (const s of sp) if (s.folder && isSameProject(s)) projectPaths.add(s.folder);
-	return {
-		projectFolder,
-		projectPaths,
-		isSameProject
-	};
-}
 function ago(ms) {
 	if (ms === null || !Number.isFinite(ms)) return "Unknown time";
 	const diff = Date.now() - ms;
@@ -155,34 +103,6 @@ function countLabel(shown, loaded) {
 }
 function countBar(shown, loaded, t) {
 	return h_flex().h(32).flex_none().items_center().pl(12).pr(6).border_b(1).border_color(t.border).bg(fade(t.raised, RIGHT_SIDEBAR_AGENTS__COUNT_BAR_BACKGROUND_OPACITY)).child(div().flex_1().min_w(0).truncate().text_size(12).font_semibold().child(countLabel(shown, loaded)));
-}
-function effectiveScopeOf(scope, workspaceAvailable, projectAvailable) {
-	if (scope === SCOPE.workspace && !workspaceAvailable) return projectAvailable ? SCOPE.project : SCOPE.all;
-	if (scope === SCOPE.project && !projectAvailable) return SCOPE.all;
-	return scope;
-}
-function scopedHistory(history, scope, activeSpace, projectPaths) {
-	if (scope === SCOPE.workspace && activeSpace?.folder) return history.filter((s) => inFolder(activeSpace.folder, s.cwd));
-	if (scope === SCOPE.project && projectPaths) {
-		const paths = [...projectPaths];
-		return history.filter((s) => s.cwd && paths.some((p) => inFolder(p, s.cwd)));
-	}
-	return history;
-}
-function searchedHistory(history, query) {
-	if (!query) return history;
-	return history.filter((s) => [
-		s.title,
-		s.cwd || "",
-		s.model || "",
-		AGENT.omp
-	].some((value) => value.toLowerCase().includes(query)));
-}
-function liveAgents(scope, activeSpace, sp, projectAvailable, isSameProject) {
-	const all = agents() ?? [];
-	if (scope === SCOPE.workspace && activeSpace) return all.filter((a) => a.space === activeSpace.id);
-	if (scope === SCOPE.project && projectAvailable) return all.filter((a) => isSameProject(sp.find((x) => x.id === a.space)));
-	return all;
 }
 function noLiveAgentsLine(t) {
 	return h_flex().px(12).py(6).text_size(11).text_color(t.muted).child("No live agents");
@@ -293,4 +213,4 @@ var RightSidebarAgents = class extends View {
 	}
 };
 
-export { RightSidebarAgents as default, resolveProjectScope };
+export { RightSidebarAgents as default };
