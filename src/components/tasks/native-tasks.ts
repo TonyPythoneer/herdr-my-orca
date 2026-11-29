@@ -33,6 +33,7 @@ import {
   requestTaskRun,
   saveTaskMutation,
   sharedText,
+  editorFeedback,
   saveTasksText,
   toggleTask,
   type Task,
@@ -388,13 +389,9 @@ export default class Tasks extends View {
   }
 
   async saveEditor(cx: Context): Promise<void> {
-    const outcome = await saveTasksText(this.editor?.value() ?? "");
-    if (outcome.status === "saved") {
-      this.error = "";
-      this.saved = true;
-    } else {
-      this.error = outcome.error;
-    }
+    const feedback = editorFeedback(await saveTasksText(this.editor?.value() ?? ""));
+    this.error = feedback.error;
+    if (feedback.saved) this.saved = true;
     cx.notify();
   }
 

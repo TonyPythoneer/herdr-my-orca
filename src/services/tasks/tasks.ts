@@ -517,6 +517,11 @@ export type TaskTextSaveOutcome =
   | { status: "invalid"; error: string }
   | { status: "conflict"; error: string };
 
+export type TaskEditorFeedback = { saved: boolean; error: string };
+
+export const editorFeedback = (outcome: TaskTextSaveOutcome): TaskEditorFeedback =>
+  outcome.status === "saved" ? { saved: true, error: "" } : { saved: false, error: outcome.error };
+
 async function writeConfig(next: TaskConfig, expected: string): Promise<boolean> {
   try {
     await commitTasks(serializeTasks(next), expected, next);

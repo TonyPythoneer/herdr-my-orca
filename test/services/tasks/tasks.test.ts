@@ -16,6 +16,7 @@ import {
   removeTask,
   requestTaskRun,
   saveTaskMutation,
+  editorFeedback,
   saveTasksText,
   serializeTasks,
   toggleTask,
@@ -181,4 +182,12 @@ test("toggle, remove, add and run-now operate on the task identities", () => {
   requestTaskRun(first.id, 1234);
   assert.deepEqual(env.shared.get(SHARED.request), { id: first.id, at: 1234 });
   assert.deepEqual(env.runs, ["orca-status-footer.tasks-scan"]);
+});
+
+test("editor feedback marks a save as saved and carries failure messages without marking saved", () => {
+  assert.deepEqual(editorFeedback({ status: "saved" }), { saved: true, error: "" });
+  assert.deepEqual(editorFeedback({ status: "invalid", error: "bad" }), {
+    saved: false,
+    error: "bad",
+  });
 });
