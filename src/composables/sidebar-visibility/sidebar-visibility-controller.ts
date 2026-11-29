@@ -11,7 +11,7 @@ const RESIZE_SETTLE_MS = 80;
 const SHOW_SETTLE_MS = 50;
 const HIDE_SETTLE_MS = 80;
 
-export type DrawerSpec = {
+export type SidebarVisibilityConfig = {
   id: string;
   defaultOpen: number;
   measure: "measureSidebar" | "measurePanel";
@@ -19,7 +19,7 @@ export type DrawerSpec = {
   after?: (target: number) => void;
 };
 
-export type DrawerEnv = {
+export type SidebarVisibilityEnv = {
   run: (name: string, args?: Record<string, unknown>) => unknown;
   find: (node: LayoutNode | null | undefined, id: string) => LayoutNode | null;
   layout: () => LayoutNode | undefined;
@@ -41,7 +41,7 @@ export type MoveOptions = {
 
 type Sample = { ms: number; px: number };
 
-export class Drawer {
+export class SidebarVisibilityController {
   id: string;
   defaultOpen: number;
   pin: (open: number, wasHidden: boolean) => number | null;
@@ -61,7 +61,7 @@ export class Drawer {
   holdPx: number | null | undefined = undefined;
   afterMove: (() => void) | undefined = undefined;
 
-  constructor(spec: DrawerSpec) {
+  constructor(spec: SidebarVisibilityConfig) {
     this.id = spec.id;
     this.defaultOpen = spec.defaultOpen;
     this.pin = spec.pin ?? (() => null);
@@ -75,14 +75,14 @@ export class Drawer {
     return this.openPx || this.defaultOpen;
   }
 
-  toggle(cx: AsyncContext, env: DrawerEnv): void {
+  toggle(cx: AsyncContext, env: SidebarVisibilityEnv): void {
     const node = env.find(env.layout(), this.id);
     this.move(cx, env, { node, open: this.open(node), target: this.nextGoal(node) });
   }
 
   move(
     cx: AsyncContext,
-    env: DrawerEnv,
+    env: SidebarVisibilityEnv,
     { node, open, target, before, after, pin }: MoveOptions,
   ): void {
     const wasHidden = Boolean(node?.hidden);
@@ -119,7 +119,7 @@ export class Drawer {
 
   async prepare(
     cx: AsyncContext,
-    env: DrawerEnv,
+    env: SidebarVisibilityEnv,
     {
       token,
       target,
@@ -152,7 +152,13 @@ export class Drawer {
     return true;
   }
 
-  stepByTimer(cx: AsyncContext, env: DrawerEnv, token: number, target: number, open: number): void {
+  stepByTimer(
+    cx: AsyncContext,
+    env: SidebarVisibilityEnv,
+    token: number,
+    target: number,
+    open: number,
+  ): void {
     const to = Math.max(1, Math.round(open * target));
     const current = Math.round(env.find(env.layout(), this.id)?.size?.px ?? to);
     const from = Math.max(1, Math.min(open, current));
@@ -170,7 +176,7 @@ export class Drawer {
     });
   }
 
-  size(size: { width: number }, cx: AsyncContext, env: DrawerEnv): void {
+  size(size: { width: number }, cx: AsyncContext, env: SidebarVisibilityEnv): void {
     if (!this.busy || !this.active || this.finishing) return;
     const open = this.openPx || this.defaultOpen;
     const to = Math.max(1, Math.round(open * (this.goal ?? 0)));
@@ -185,14 +191,14 @@ export class Drawer {
     this.finish(cx, env, open);
   }
 
-  emitWidth(px: number, env: DrawerEnv): void {
+  emitWidth(px: number, env: SidebarVisibilityEnv): void {
     if (px === this.lastPx) return;
     this.lastPx = px;
     if (this.samples) this.samples.push({ ms: Date.now() - this.start, px });
     env.run("layout.resize", { id: this.id, px });
   }
 
-  finish(cx: AsyncContext, env: DrawerEnv, open: number): void {
+  finish(cx: AsyncContext, env: SidebarVisibilityEnv, open: number): void {
     const token = this.token;
     const target = this.goal ?? 0;
     const start = this.start;

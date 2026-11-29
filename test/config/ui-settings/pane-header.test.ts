@@ -12,7 +12,7 @@ it("pane header geometry and interaction settings preserve their existing values
   assert.equal(UI.PANE_HEADER__MENU_WIDTH_PX, 240);
   assert.equal(UI.PANE_HEADER__AGENT_GROUP_POPUP_WIDTH_PX, 300);
   assert.equal(UI.PANE_HEADER__DRAG_START_DISTANCE_PX, 8);
-  assert.equal(UI.PANE_HEADER__TAB_STRIP_HEIGHT_PX, 48);
+  assert.equal(UI.PANE_HEADER__TAB_BAR_HEIGHT_PX, 48);
   assert.equal(UI.PANE_HEADER__AGENT_GROUP_STACK_VISIBLE_COUNT, 3);
   assert.equal(UI.PANE_HEADER__DRAG_STILL_TICK_COUNT, 15);
   assert.equal(UI.PANE_HEADER__INACTIVE_OPACITY, 0.95);

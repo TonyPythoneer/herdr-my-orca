@@ -381,9 +381,9 @@
       "output": "mods/orca-header/close-dialog.js"
     },
     {
-      "id": "orca-header-drawer",
-      "source": "src/composables/sidebar-visibility/drawer.ts",
-      "output": "mods/orca-header/drawer.js"
+      "id": "orca-header-sidebar-visibility-controller",
+      "source": "src/composables/sidebar-visibility/sidebar-visibility-controller.ts",
+      "output": "mods/orca-header/sidebar-visibility-controller.js"
     },
     {
       "id": "orca-header-header-controls",
@@ -392,7 +392,7 @@
     },
     {
       "id": "header-layout",
-      "source": "src/composables/tab-strip/header-layout.ts",
+      "source": "src/composables/tab-bar/header-layout.ts",
       "output": "mods/orca-header/header-layout.js"
     },
     {
@@ -401,9 +401,9 @@
       "output": "mods/orca-header/tab-item.js"
     },
     {
-      "id": "orca-header-tab-strip-scroll",
-      "source": "src/composables/tab-strip/tab-strip-scroll.ts",
-      "output": "mods/orca-header/tab-strip-scroll.js"
+      "id": "orca-header-tab-bar-scroll",
+      "source": "src/composables/tab-bar/tab-bar-scroll.ts",
+      "output": "mods/orca-header/tab-bar-scroll.js"
     },
     {
       "id": "orca-header-unofficial-apps",

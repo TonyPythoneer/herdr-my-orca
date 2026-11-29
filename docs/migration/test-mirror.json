@@ -76,7 +76,7 @@
   "test/mods/orca-header/sidebar-motion.test.ts": "test/composables/sidebar-visibility/sidebar-motion.test.ts",
   "test/mods/orca-header/sidebar-native.test.ts": "test/components/header/sidebar-native.test.ts",
   "test/mods/orca-header/tab-panes.test.ts": "test/services/tabs/tab-panes.test.ts",
-  "test/mods/orca-header/tab-strip-scroll.test.ts": "test/composables/tab-strip/tab-strip-scroll.test.ts",
+  "test/mods/orca-header/tab-bar-scroll.test.ts": "test/composables/tab-bar/tab-bar-scroll.test.ts",
   "test/mods/orca-header/tab-title.test.ts": "test/services/tabs/tab-title.test.ts",
   "test/mods/orca-header/unofficial-apps.test.ts": "test/config/definitions/unofficial-apps.test.ts",
   "test/mods/orca-landing/main.test.ts": "test/components/welcome-page/main.test.ts",

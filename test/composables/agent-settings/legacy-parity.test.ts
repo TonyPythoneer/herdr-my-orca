@@ -7,13 +7,13 @@ import {
   settingsSidebarPlan,
 } from "../../../src/composables/agent-settings/agent-settings-route.js";
 import { closePlan } from "../../../src/services/tabs/close-plan.js";
-import { Drawer } from "../../../src/composables/sidebar-visibility/drawer.js";
+import { SidebarVisibilityController } from "../../../src/composables/sidebar-visibility/sidebar-visibility-controller.js";
 import {
   find,
   scaledWidth,
   toggleLeft,
   visibleSize,
-} from "../../../src/composables/tab-strip/header-layout.js";
+} from "../../../src/composables/tab-bar/header-layout.js";
 import { newTabArgs } from "../../../src/services/tabs/new-tab.js";
 import {
   matchUnofficialApp,
@@ -239,12 +239,16 @@ test("the tint helper leaves non-hex colours alone and clamps the alpha", () => 
   assert.equal(tint("#abcdef" as never, -1), "#abcdef00");
 });
 
-test("a drawer whose node has a null width keeps its open width and opens to the default", () => {
-  const drawer = new Drawer({ id: "left-sidebar", defaultOpen: 259, measure: "measureSidebar" });
-  assert.equal(drawer.open({ size: { px: null as never } }), 259);
-  assert.equal(drawer.openPx, 0);
-  assert.equal(drawer.open({ size: { px: 300 } }), 300);
-  assert.equal(drawer.openPx, 300);
+test("a sidebar visibility controller whose node has a null width keeps its open width and opens to the default", () => {
+  const controller = new SidebarVisibilityController({
+    id: "left-sidebar",
+    defaultOpen: 259,
+    measure: "measureSidebar",
+  });
+  assert.equal(controller.open({ size: { px: null as never } }), 259);
+  assert.equal(controller.openPx, 0);
+  assert.equal(controller.open({ size: { px: 300 } }), 300);
+  assert.equal(controller.openPx, 300);
 });
 
 test("the theme reader hands every token through unchanged", () => {

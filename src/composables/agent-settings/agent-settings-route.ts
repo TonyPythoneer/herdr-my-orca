@@ -20,10 +20,10 @@ export function settingsPillLeft(
   if (typeof viewportWidth !== "number" || !Number.isFinite(viewportWidth)) return null;
   const left = Math.max(0, leftRailWidth || 0);
   const right = Math.max(0, rightRailWidth || 0);
-  const stripWidth = Math.max(0, viewportWidth - left - right);
+  const tabBarWidth = Math.max(0, viewportWidth - left - right);
   return Math.max(
     0,
-    Math.min(Math.max(0, stripWidth - pillWidth), viewportWidth / 2 - left - pillWidth / 2),
+    Math.min(Math.max(0, tabBarWidth - pillWidth), viewportWidth / 2 - left - pillWidth / 2),
   );
 }
 

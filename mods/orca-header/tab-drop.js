@@ -76,8 +76,8 @@ function dropHalf(zone, width, height) {
 function containsPointer(panel, at) {
 	return at.x >= panel.left && at.x <= panel.left + panel.width && at.y >= panel.top && at.y <= panel.top + panel.height;
 }
-function releasedBelowStrip(record, at, strip) {
-	return (record.still ?? 0) >= DROP_STILL_TICKS && at.y > strip.y + strip.stripHeight;
+function releasedBelowTabBar(record, at, strip) {
+	return (record.still ?? 0) >= DROP_STILL_TICKS && at.y > strip.y + strip.tabBarHeight;
 }
 function trackPointer(record, at) {
 	const moved = !record.lastPos || record.lastPos.x !== at.x || record.lastPos.y !== at.y;
@@ -110,7 +110,7 @@ function pollDrop(cx) {
 		if (!at) return;
 		const strip = record.strip;
 		const zone = sampleDrop(record, at, strip, poll);
-		if (releasedBelowStrip(record, at, strip)) {
+		if (releasedBelowTabBar(record, at, strip)) {
 			record.still = 0;
 			dropResolve(zone, tickCx);
 		}
@@ -124,7 +124,7 @@ function sampleDrop(record, at, strip, poll) {
 		height: strip.height
 	};
 	const inside = containsPointer(panel, at);
-	const zone = inside ? edgeZone(panel, at, strip.stripHeight) : null;
+	const zone = inside ? edgeZone(panel, at, strip.tabBarHeight) : null;
 	if (poll.seq++ < INITIAL_TRACE_TICKS || zone !== poll.lastZone) dropTrace("poll", {
 		at,
 		zone,
@@ -233,7 +233,7 @@ function dropResolve(zone, cx) {
 	if (!zone || !fromTabId) return;
 	moveTabToSplit(fromTabId, zone, cx, fromTerminal);
 }
-function panelRect(top, stripHeight) {
+function panelRect(top, tabBarHeight) {
 	const vp = globalWindow()?.viewport_size() ?? null;
 	if (!vp) return null;
 	const root = layoutTree();
@@ -249,7 +249,7 @@ function panelRect(top, stripHeight) {
 		top,
 		width: Math.max(0, vp.width - left - right),
 		height: Math.max(0, vp.height - top - bottom),
-		stripHeight
+		tabBarHeight
 	};
 }
 

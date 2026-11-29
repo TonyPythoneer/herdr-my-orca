@@ -1,7 +1,7 @@
 import { HEADER__EDGE_FILLET_ID_PREFIX, HEADER__NEW_TAB_MENU_TRIGGER_ID, HEADER__PANE_DROP_STRIP_INDICATOR_ID, HEADER__TAB_BAR_LIST_ID, HEADER__TAB_BAR_VIEWPORT_ID, HEADER__TAB_SCROLL_END_BUTTON_ID, HEADER__TAB_SCROLL_START_BUTTON_ID, HEADER__UNIFIED_GAP_ID } from "./header-ids.js";
 import { IconButton } from "./icon-button.js";
 import { find, layoutTree, toggleLeft, zoomOf } from "./header-layout.js";
-import { TAB_STRIP_SLIDE_MS, handleMouseDown, renderTabItem, tint } from "./tab-item.js";
+import { TAB_BAR__SLIDE_MS, handleMouseDown, renderTabItem, tint } from "./tab-item.js";
 import { div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { openOverlay, panes, run } from "herdr";
@@ -51,7 +51,7 @@ function tabScrollButton(view, t, direction, disabled) {
 		disabled,
 		hoverBg: tint(t.foreground, .1),
 		onActivate: (_e, cx) => {
-			if (!disabled) view.scrollTabStrip(direction, cx);
+			if (!disabled) view.scrollTabBar(direction, cx);
 		}
 	}).when(direction === "start", (el) => el.ml(2).mr(16)).when(direction === "end", (el) => el.ml(16).mr(2)).when(!disabled, (el) => el.on_mouse_down("left", handleMouseDown));
 }
@@ -69,7 +69,7 @@ function tabBarViewport(view, frame) {
 		if (Math.abs(size.width - view.viewportWidth) < .5) return;
 		view.viewportWidth = size.width;
 		cx.notify();
-	}).on_scroll_wheel((e, cx) => view.wheelTabStrip(e, cx)).child(tabBarList(view, frame)).when(geometry.docked, (el) => el.child(item(geometry.activeTab, geometry.activeIndex, {
+	}).on_scroll_wheel((e, cx) => view.wheelTabBar(e, cx)).child(tabBarList(view, frame)).when(geometry.docked, (el) => el.child(item(geometry.activeTab, geometry.activeIndex, {
 		overlay: {
 			...geometry.slot,
 			width: geometry.activeWidth
@@ -98,7 +98,7 @@ function addEndControls(row, view, { t, paneDrag, shown, w }) {
 		view.plusBounds = e.bounds;
 		handleMouseDown(e, cx);
 	});
-	return row.when(Boolean(paneDrag?.inTabStrip), (el) => el.child(dropIndicator(t))).child(tabNew(() => openOverlay({
+	return row.when(Boolean(paneDrag?.inTabBar), (el) => el.child(dropIndicator(t))).child(tabNew(() => openOverlay({
 		mod: "orca-tab-dropdown",
 		kind: "popup",
 		frame: "none",

@@ -7,8 +7,8 @@ function settingsPillLeft(viewportWidth, leftRailWidth, rightRailWidth, pillWidt
 	if (typeof viewportWidth !== "number" || !Number.isFinite(viewportWidth)) return null;
 	const left = Math.max(0, leftRailWidth || 0);
 	const right = Math.max(0, rightRailWidth || 0);
-	const stripWidth = Math.max(0, viewportWidth - left - right);
-	return Math.max(0, Math.min(Math.max(0, stripWidth - pillWidth), viewportWidth / 2 - left - pillWidth / 2));
+	const tabBarWidth = Math.max(0, viewportWidth - left - right);
+	return Math.max(0, Math.min(Math.max(0, tabBarWidth - pillWidth), viewportWidth / 2 - left - pillWidth / 2));
 }
 function settingsReturnPage(previous, children, activeSpace) {
 	const fallback = activeSpace?.tabs?.length ? LAYOUT__TERMINALS_PAGE_ID : "landing";

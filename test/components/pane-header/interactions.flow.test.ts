@@ -57,10 +57,8 @@ function argsOf(entry: unknown): unknown[] {
 }
 
 const isHandler = (value: unknown): value is Handler => typeof value === "function";
-const inTabStripOf = (value: unknown): unknown =>
-  typeof value === "object" && value !== null && "inTabStrip" in value
-    ? value.inTabStrip
-    : undefined;
+const inTabBarOf = (value: unknown): unknown =>
+  typeof value === "object" && value !== null && "inTabBar" in value ? value.inTabBar : undefined;
 
 function nodes(root: RecordedNode): RecordedNode[] {
   const children = root.c.flatMap(([method, args]) => {
@@ -192,7 +190,7 @@ it("drag starts at eight pixels and releases after fifteen stationary ticks", ()
   timer.tick(cx);
   assert.deepEqual(calls[0], [
     "orca-header.pane-drag",
-    { active: true, pane: "p", terminal: "tty", ...at, inTabStrip: true },
+    { active: true, pane: "p", terminal: "tty", ...at, inTabBar: true },
   ]);
   for (let i = 0; i < 14; i++) timer.tick(cx);
   assert.equal(timer.cancelled, undefined);
@@ -352,11 +350,11 @@ it("a drag released below the strip clears the broadcast without unsplitting, an
   nth(ticks).tick(cx);
   assert.deepEqual(calls[0], [
     "orca-header.pane-drag",
-    { active: true, pane: "p", terminal: "tty", x: 20, y: 120, inTabStrip: false },
+    { active: true, pane: "p", terminal: "tty", x: 20, y: 120, inTabBar: false },
   ]);
   at = { x: 20, y: 96 };
   nth(ticks).tick(cx);
-  assert.equal(inTabStripOf(calls[1][1]), true, "48 times the zoom is still inside the strip");
+  assert.equal(inTabBarOf(calls[1][1]), true, "48 times the zoom is still inside the strip");
   for (let i = 0; i < 15; i++) nth(ticks).tick(cx);
   assert.deepEqual(calls.at(-2), ["orca-header.pane-drag", null]);
   assert.deepEqual(calls.at(-1), [
@@ -449,7 +447,7 @@ it("zoom is coerced in the strip height, as before", () => {
   nth(ticks).tick(cx);
   assert.deepEqual(calls[0], [
     "orca-header.pane-drag",
-    { active: true, pane: "p", terminal: "tty", x: 20, y: 96, inTabStrip: true },
+    { active: true, pane: "p", terminal: "tty", x: 20, y: 96, inTabBar: true },
   ]);
   clearPointer();
 });

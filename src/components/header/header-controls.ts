@@ -12,13 +12,13 @@ import { div, svg, type ClickEvent, type Context, type NativeElement } from "gpu
 import { h_flex } from "gpui-base";
 import { openOverlay, panes, run, type TabInfo } from "herdr";
 import { IconButton } from "../../primitives/icon-button.js";
-import { find, layoutTree, toggleLeft, zoomOf } from "../../composables/tab-strip/header-layout.js";
+import { find, layoutTree, toggleLeft, zoomOf } from "../../composables/tab-bar/header-layout.js";
 import {
   handleMouseDown,
   renderTabItem,
   tint,
-  TAB_STRIP_SLIDE_MS,
-  type StripFrame,
+  TAB_BAR__SLIDE_MS,
+  type TabBarFrame,
 } from "./tab-item.js";
 import type { HeaderTheme, LayoutNode, Tabs, WindowState } from "./types.js";
 
@@ -102,7 +102,7 @@ function tabScrollButton(
       disabled,
       hoverBg: tint(t.foreground, 0.1),
       onActivate: (_e, cx) => {
-        if (!disabled) view.scrollTabStrip(direction, cx);
+        if (!disabled) view.scrollTabBar(direction, cx);
       },
     },
   )
@@ -122,7 +122,7 @@ function tabBarList(view: Tabs, frame: TabTrackFrame): NativeElement {
     .gap(0)
     .flex_none()
     .when(view.sliding(), (el) =>
-      el.transition("left", { duration: TAB_STRIP_SLIDE_MS, easing: "ease-out" as const }),
+      el.transition("left", { duration: TAB_BAR__SLIDE_MS, easing: "ease-out" as const }),
     )
     .children(
       shown.map((tab, index) =>
@@ -152,7 +152,7 @@ function tabBarViewport(view: Tabs, frame: TabTrackFrame): NativeElement {
       view.viewportWidth = size.width;
       cx.notify();
     })
-    .on_scroll_wheel((e, cx) => view.wheelTabStrip(e, cx))
+    .on_scroll_wheel((e, cx) => view.wheelTabBar(e, cx))
     .child(tabBarList(view, frame))
     .when(geometry.docked, (el) =>
       el.child(
@@ -193,7 +193,7 @@ function edgeFillet(side: "left" | "right", tab: TabInfo, t: HeaderTheme): Nativ
     );
 }
 
-export type TabTrackFrame = StripFrame;
+export type TabTrackFrame = TabBarFrame;
 
 export function addTabTrack(row: NativeElement, view: Tabs, frame: TabTrackFrame): NativeElement {
   const { t, geometry } = frame;
@@ -224,7 +224,7 @@ export function addTabTrack(row: NativeElement, view: Tabs, frame: TabTrackFrame
 
 export type EndFrame = {
   t: HeaderTheme;
-  paneDrag: { inTabStrip?: boolean } | undefined;
+  paneDrag: { inTabBar?: boolean } | undefined;
   shown: TabInfo[];
   w: WindowState;
 };
@@ -254,7 +254,7 @@ export function addEndControls(
         handleMouseDown(e, cx);
       });
   return row
-    .when(Boolean(paneDrag?.inTabStrip), (el) => el.child(dropIndicator(t)))
+    .when(Boolean(paneDrag?.inTabBar), (el) => el.child(dropIndicator(t)))
     .child(
       tabNew(() =>
         openOverlay({

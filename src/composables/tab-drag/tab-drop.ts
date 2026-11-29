@@ -10,7 +10,7 @@ import {
   type PaneInfo,
 } from "herdr";
 import { edgeZone, type Box, type Zone } from "./drop-zone.js";
-import { find, layoutTree, scaledWidth, visibleSize, zoomOf } from "../tab-strip/header-layout.js";
+import { find, layoutTree, scaledWidth, visibleSize, zoomOf } from "../tab-bar/header-layout.js";
 import type { Point } from "../../components/header/types.js";
 
 export const DROP_KEY = "orca-header.drop";
@@ -20,19 +20,19 @@ const DRAG_POLL_MS = 16;
 const MOUNT_POLL_LIMIT = 60;
 const INITIAL_TRACE_TICKS = 8;
 
-export type DropStrip = {
+export type DropTabBar = {
   x: number;
   y: number;
   width: number;
   height: number;
-  stripHeight: number;
+  tabBarHeight: number;
 };
 
 export type DropRecord = {
   tab?: string | null;
   terminal?: string | null;
   pane?: string | null;
-  strip?: DropStrip;
+  strip?: DropTabBar;
   overlay?: string;
   zone?: Zone | null;
   released?: Zone;
@@ -109,8 +109,8 @@ function containsPointer(panel: Box, at: Point): boolean {
   );
 }
 
-function releasedBelowStrip(record: DropRecord, at: Point, strip: DropStrip): boolean {
-  return (record.still ?? 0) >= DROP_STILL_TICKS && at.y > strip.y + strip.stripHeight;
+function releasedBelowTabBar(record: DropRecord, at: Point, strip: DropTabBar): boolean {
+  return (record.still ?? 0) >= DROP_STILL_TICKS && at.y > strip.y + strip.tabBarHeight;
 }
 
 function trackPointer(record: DropRecord, at: Point): void {
@@ -137,9 +137,9 @@ export function pollDrop(cx: AsyncContext): void {
     }
     const at = globalWindow()?.mouse_position() ?? null;
     if (!at) return;
-    const strip = record.strip as DropStrip;
+    const strip = record.strip as DropTabBar;
     const zone = sampleDrop(record, at, strip, poll);
-    if (releasedBelowStrip(record, at, strip)) {
+    if (releasedBelowTabBar(record, at, strip)) {
       record.still = 0;
       dropResolve(zone, tickCx);
     }
@@ -149,12 +149,12 @@ export function pollDrop(cx: AsyncContext): void {
 function sampleDrop(
   record: DropRecord,
   at: Point,
-  strip: DropStrip,
+  strip: DropTabBar,
   poll: { lastZone: Zone | null; seq: number },
 ): Zone | null {
   const panel = { left: strip.x, top: strip.y, width: strip.width, height: strip.height };
   const inside = containsPointer(panel, at);
-  const zone = inside ? edgeZone(panel, at, strip.stripHeight) : null;
+  const zone = inside ? edgeZone(panel, at, strip.tabBarHeight) : null;
   if (poll.seq++ < INITIAL_TRACE_TICKS || zone !== poll.lastZone)
     dropTrace("poll", { at, zone, inside });
   trackPointer(record, at);
@@ -273,8 +273,8 @@ export function dropResolve(zone: Zone | null | undefined, cx: AsyncContext | un
 
 export function panelRect(
   top: number,
-  stripHeight: number,
-): (Box & { stripHeight: number }) | null {
+  tabBarHeight: number,
+): (Box & { tabBarHeight: number }) | null {
   const vp = globalWindow()?.viewport_size() ?? null;
   if (!vp) return null;
   const root = layoutTree();
@@ -290,6 +290,6 @@ export function panelRect(
     top,
     width: Math.max(0, vp.width - left - right),
     height: Math.max(0, vp.height - top - bottom),
-    stripHeight,
+    tabBarHeight,
   };
 }

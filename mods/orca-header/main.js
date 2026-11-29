@@ -4,7 +4,7 @@ import { LAYOUT__AGENT_SETTINGS_PAGE_ID, LAYOUT__CENTER_STACK_ID, LAYOUT__RIGHT_
 import { selectTabPanes } from "./tab-panes.js";
 import { edgeZone } from "./drop-zone.js";
 import { sidebarEase } from "./sidebar-motion.js";
-import { Drawer } from "./drawer.js";
+import { SidebarVisibilityController } from "./sidebar-visibility-controller.js";
 import { isCollapsed, settingsHoldPx, settingsPillLeft, settingsReturnPage, settingsSidebarPlan } from "./agent-settings-route.js";
 import { stripLeadingAgentTitleDecoration } from "./tab-title.js";
 import { addEndControls, addSidebarToggle, addTabTrack } from "./header-controls.js";
@@ -12,12 +12,12 @@ import { find, layoutTree, scaledWidth, toggleLeft, visibleSize, zoomOf } from "
 import { renderCloseDialog } from "./close-dialog.js";
 import { newTabArgs } from "./new-tab.js";
 import { UNOFFICIAL_APPS, unofficialByTerminal } from "./unofficial-apps.js";
-import { clampTabStripScroll, revealTabStripSlot, tabStripActiveSlot, tabStripArrowState, tabStripContentWidth, tabStripOffset, tabStripScrollTarget } from "./tab-strip-scroll.js";
+import { clampTabBarScroll, revealTabBarSlot, tabBarActiveSlot, tabBarArrowState, tabBarContentWidth, tabBarOffset, tabBarScrollTarget } from "./tab-bar-scroll.js";
 import { headerTheme } from "./theme.js";
 import { DROP_KEY, currentDrop, dragRecord, dropHalf, dropTrace, globalWindow, moveTabToSplit, panelRect, pollDrop, setDragRecord, unsplitPaneToTab } from "./tab-drop.js";
-import { TAB_STRIP_SLIDE_MS } from "./tab-item.js";
-import { TAB_BAR__DRAG_POLL_MS, TAB_BAR__DRAWER_MIN_OPEN_PX, TAB_BAR__HEIGHT_PX, TAB_BAR__LEAVE_RENDER_MS, TAB_BAR__OVERLAY_PROBE_MS, TAB_BAR__PANEL_RESTORE_TIMEOUT_MS, TAB_BAR__SETTINGS_BUTTON_HEIGHT_PX, TAB_BAR__SETTINGS_BUTTON_INSET_PX, TAB_BAR__SIDEBAR_HIDE_SETTLE_MS, TAB_BAR__SIDEBAR_RESIZE_SETTLE_MS, TAB_BAR__SIDEBAR_SHOW_SETTLE_MS, TAB_BAR__SIDEBAR_STEP_MS, TAB_BAR__SLIDE_GRACE_MS, TAB_BAR__TAB_DRAG_DISTANCE_PX, TAB_BAR__WINDOW_RETRY_COUNT, TAB_BAR__WINDOW_RETRY_MS } from "./tab-bar.js";
-import { drawerEase, settingsFrom, settingsSettled, sidebarMotionMs, sidebarPlan } from "./sidebar-plan.js";
+import { TAB_BAR__SLIDE_MS } from "./tab-item.js";
+import { TAB_BAR__DRAG_POLL_MS, TAB_BAR__HEIGHT_PX, TAB_BAR__LEAVE_RENDER_MS, TAB_BAR__OVERLAY_PROBE_MS, TAB_BAR__PANEL_RESTORE_TIMEOUT_MS, TAB_BAR__SETTINGS_BUTTON_HEIGHT_PX, TAB_BAR__SETTINGS_BUTTON_INSET_PX, TAB_BAR__SIDEBAR_HIDE_SETTLE_MS, TAB_BAR__SIDEBAR_MIN_OPEN_PX, TAB_BAR__SIDEBAR_RESIZE_SETTLE_MS, TAB_BAR__SIDEBAR_SHOW_SETTLE_MS, TAB_BAR__SIDEBAR_STEP_MS, TAB_BAR__SLIDE_GRACE_MS, TAB_BAR__TAB_DRAG_DISTANCE_PX, TAB_BAR__WINDOW_RETRY_COUNT, TAB_BAR__WINDOW_RETRY_MS } from "./tab-bar.js";
+import { layoutSidebarEase, settingsFrom, settingsSettled, sidebarMotionMs, sidebarPlan } from "./sidebar-plan.js";
 import { View, div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { closeOverlay, nextCommand, openOverlay, panes, props, run, setShared, shared, spaces, terminals, window, writeTextFile } from "herdr";
@@ -88,7 +88,7 @@ function newSplitOverlay(half, t) {
 var Tabs = class extends View {
 	nativePinned;
 	nativeHeaderWidth;
-	drawers;
+	visibilityControllers;
 	pressed;
 	overTab;
 	overSide;
@@ -118,27 +118,27 @@ var Tabs = class extends View {
 	zone;
 	drag;
 	plusBounds;
-	stripBounds;
+	tabBarBounds;
 	pressAt;
 	dragTab;
 	dragTerminal;
 	dragPane;
 	constructor(...args) {
 		super(...args);
-		this.initDrawers();
+		this.initSidebarVisibilityControllers();
 	}
-	initDrawers() {
+	initSidebarVisibilityControllers() {
 		this.nativePinned = false;
 		this.nativeHeaderWidth = 0;
-		this.drawers = {
-			sidebar: new Drawer({
+		this.visibilityControllers = {
+			sidebar: new SidebarVisibilityController({
 				id: "left-sidebar",
 				defaultOpen: 259,
 				measure: "measureSidebar",
 				pin: () => props()?.pinSidebarTerminal && !this.nativePinned && this.nativeHeaderWidth > 0 ? this.nativeHeaderWidth / zoomOf() : null,
 				after: (target) => setShared("left-sidebar.collapsed", target === 0)
 			}),
-			panel: new Drawer({
+			panel: new SidebarVisibilityController({
 				id: "right-sidebar",
 				defaultOpen: 350,
 				measure: "measurePanel",
@@ -251,8 +251,8 @@ var Tabs = class extends View {
 		if (((spaces() ?? []).find((s) => s.active)?.tabs ?? []).length <= 1) return false;
 		const rect = box?.width ? panelRect(box.y, box.height) : null;
 		if (!rect || at.y - this.pressAt.y < 12) return false;
-		const bodyTop = rect.top + rect.stripHeight;
-		const bodyHeight = Math.max(1, rect.height - rect.stripHeight);
+		const bodyTop = rect.top + rect.tabBarHeight;
+		const bodyHeight = Math.max(1, rect.height - rect.tabBarHeight);
 		const record = {
 			tab: this.dragTab,
 			terminal: this.dragTerminal,
@@ -262,7 +262,7 @@ var Tabs = class extends View {
 				y: rect.top,
 				width: rect.width,
 				height: rect.height,
-				stripHeight: rect.stripHeight
+				tabBarHeight: rect.tabBarHeight
 			}
 		};
 		setDragRecord(record);
@@ -359,27 +359,27 @@ var Tabs = class extends View {
 	stopSlide() {
 		this.animatedUntil = 0;
 	}
-	setStripScroll(x, cx) {
-		const next = clampTabStripScroll(x, this.viewportWidth, this.contentWidth);
+	setTabBarScroll(x, cx) {
+		const next = clampTabBarScroll(x, this.viewportWidth, this.contentWidth);
 		if (next === this.scrollX) return;
 		this.scrollX = next;
 		cx.notify();
 	}
 	toggleSidebar(cx) {
 		if (props()?.motion === "native") return this.toggleSidebarNative(cx);
-		this.startSidebarMotion(cx, sidebarPlan(this.drawers.sidebar, find(layoutTree(), "left-sidebar")));
+		this.startSidebarMotion(cx, sidebarPlan(this.visibilityControllers.sidebar, find(layoutTree(), "left-sidebar")));
 	}
 	startSidebarMotion(cx, plan, onFinish) {
-		const drawer = this.drawers.sidebar;
-		const token = ++drawer.token;
-		drawer.busy = true;
-		drawer.goal = plan.target;
+		const controller = this.visibilityControllers.sidebar;
+		const token = ++controller.token;
+		controller.busy = true;
+		controller.goal = plan.target;
 		cx.spawn((taskCx) => this.runSidebarMotion(taskCx, token, plan, onFinish));
 	}
 	async runSidebarMotion(cx, token, { open, target, from }, onFinish) {
-		const drawer = this.drawers.sidebar;
+		const controller = this.visibilityControllers.sidebar;
 		await cx.sleep(1);
-		if (token !== drawer.token) return;
+		if (token !== controller.token) return;
 		if (!await this.showSidebarFromHidden(cx, token, target)) return;
 		const motion = sidebarMotionOf(open, target, from);
 		if (!await this.stepSidebar(cx, token, motion)) return;
@@ -387,7 +387,7 @@ var Tabs = class extends View {
 		if (target === 0) {
 			run("layout.hide", { id: "left-sidebar" });
 			await cx.sleep(80);
-			if (token !== drawer.token) return;
+			if (token !== controller.token) return;
 			if (onFinish) run("layout.resize", {
 				id: "left-sidebar",
 				px: open
@@ -401,31 +401,31 @@ var Tabs = class extends View {
 			});
 			setShared("left-sidebar.collapsed", target === 0);
 		}
-		drawer.busy = false;
-		drawer.goal = void 0;
+		controller.busy = false;
+		controller.goal = void 0;
 		cx.notify();
 	}
 	async showSidebarFromHidden(cx, token, target) {
 		if (target <= 0 || !sidebarHiddenNow()) return true;
-		const drawer = this.drawers.sidebar;
+		const controller = this.visibilityControllers.sidebar;
 		run("layout.resize", {
 			id: "left-sidebar",
 			px: 1
 		});
 		await cx.sleep(80);
-		if (token !== drawer.token) return false;
+		if (token !== controller.token) return false;
 		run("layout.show", { id: "left-sidebar" });
 		await cx.sleep(50);
-		return token === drawer.token;
+		return token === controller.token;
 	}
 	async stepSidebar(cx, token, { open, target, from, dur, t0, kind, samples }) {
-		const drawer = this.drawers.sidebar;
-		const ease = kind === "layout" ? drawerEase : sidebarEase;
+		const controller = this.visibilityControllers.sidebar;
+		const ease = kind === "layout" ? layoutSidebarEase : sidebarEase;
 		let lastPx = -1;
 		for (;;) {
 			const k = Math.min(1, (Date.now() - t0) / dur);
-			drawer.p = from + (target - from) * ease(k);
-			const px = Math.max(1, Math.round(open * drawer.p));
+			controller.p = from + (target - from) * ease(k);
+			const px = Math.max(1, Math.round(open * controller.p));
 			if (px !== lastPx) {
 				lastPx = px;
 				if (samples) samples.push({
@@ -441,10 +441,10 @@ var Tabs = class extends View {
 			}
 			if (k >= 1) return true;
 			await cx.sleep(16);
-			if (token !== drawer.token) return false;
+			if (token !== controller.token) return false;
 		}
 	}
-	drawerEnv() {
+	sidebarVisibilityEnv() {
 		return {
 			run,
 			find,
@@ -463,16 +463,16 @@ var Tabs = class extends View {
 		};
 	}
 	toggleSidebarNative(cx) {
-		this.drawers.sidebar.toggle(cx, this.drawerEnv());
+		this.visibilityControllers.sidebar.toggle(cx, this.sidebarVisibilityEnv());
 	}
 	togglePanel(cx) {
 		this.togglePanelNative(cx);
 	}
 	togglePanelNative(cx) {
-		this.drawers.panel.toggle(cx, this.drawerEnv());
+		this.visibilityControllers.panel.toggle(cx, this.sidebarVisibilityEnv());
 	}
 	releaseNativePin() {
-		if (this.nativePinned && !this.drawers.sidebar.busy && !this.drawers.panel.busy) {
+		if (this.nativePinned && !this.visibilityControllers.sidebar.busy && !this.visibilityControllers.panel.busy) {
 			run("layout.resize", {
 				id: LAYOUT__CENTER_STACK_ID,
 				weight: 1
@@ -480,29 +480,29 @@ var Tabs = class extends View {
 			this.nativePinned = false;
 		}
 	}
-	scrollTabStrip(direction, cx) {
-		const to = tabStripScrollTarget(this.scrollX, this.viewportWidth, this.contentWidth, direction);
+	scrollTabBar(direction, cx) {
+		const to = tabBarScrollTarget(this.scrollX, this.viewportWidth, this.contentWidth, direction);
 		if (to === this.scrollX) return;
 		this.animatedUntil = Date.now() + 150 + 60;
-		this.setStripScroll(to, cx);
+		this.setTabBarScroll(to, cx);
 	}
 	sliding() {
 		return Boolean(this.animatedUntil) && Date.now() < this.animatedUntil;
 	}
-	wheelTabStrip(e, cx) {
+	wheelTabBar(e, cx) {
 		const dx = Math.abs(e.delta?.x ?? 0) >= Math.abs(e.delta?.y ?? 0) ? e.delta?.x ?? 0 : e.delta?.y ?? 0;
 		if (!dx) return;
 		this.stopSlide();
-		this.setStripScroll(this.scrollX + dx, cx);
+		this.setTabBarScroll(this.scrollX + dx, cx);
 	}
 	measuredWidths(ids) {
 		for (const id of [...this.tabWidths.keys()]) if (!ids.includes(id)) this.tabWidths.delete(id);
 		return ids.map((id) => this.tabWidths.get(id) ?? 0);
 	}
-	stripGeometry(shown) {
+	tabBarGeometry(shown) {
 		const ids = shown.map((tab) => tab.id);
 		const widths = this.measuredWidths(ids);
-		const contentWidth = tabStripContentWidth(widths);
+		const contentWidth = tabBarContentWidth(widths);
 		this.contentWidth = contentWidth;
 		const activeIndex = shown.findIndex((c) => c.active);
 		const activeId = activeIndex >= 0 ? ids[activeIndex] : null;
@@ -512,20 +512,20 @@ var Tabs = class extends View {
 		}
 		const measured = this.viewportWidth > 0 && widths.every((w) => w > 0);
 		if (this.revealPending && activeIndex >= 0 && measured) {
-			this.scrollX = revealTabStripSlot(this.scrollX, this.viewportWidth, contentWidth, tabStripOffset(widths, activeIndex), widths[activeIndex]);
+			this.scrollX = revealTabBarSlot(this.scrollX, this.viewportWidth, contentWidth, tabBarOffset(widths, activeIndex), widths[activeIndex]);
 			this.revealPending = false;
 		}
-		this.scrollX = clampTabStripScroll(this.scrollX, this.viewportWidth, contentWidth);
+		this.scrollX = clampTabBarScroll(this.scrollX, this.viewportWidth, contentWidth);
 		const activeWidth = activeIndex >= 0 ? widths[activeIndex] : 0;
-		const slot = tabStripActiveSlot({
+		const slot = tabBarActiveSlot({
 			scrollLeft: this.scrollX,
 			viewportWidth: this.viewportWidth,
 			contentWidth,
-			activeOffset: activeIndex >= 0 ? tabStripOffset(widths, activeIndex) : 0,
+			activeOffset: activeIndex >= 0 ? tabBarOffset(widths, activeIndex) : 0,
 			activeWidth
 		});
 		return {
-			arrows: tabStripArrowState(this.scrollX, this.viewportWidth, contentWidth),
+			arrows: tabBarArrowState(this.scrollX, this.viewportWidth, contentWidth),
 			slot,
 			activeTab: activeIndex >= 0 ? shown[activeIndex] : null,
 			activeIndex,
@@ -581,7 +581,7 @@ var Tabs = class extends View {
 		const box = drag?.strip;
 		if (!box) return div().size_full();
 		const bodyWidth = box.width;
-		const bodyHeight = Math.max(1, box.height - box.stripHeight);
+		const bodyHeight = Math.max(1, box.height - box.tabBarHeight);
 		const panel = {
 			left: box.x,
 			top: box.y,
@@ -589,7 +589,7 @@ var Tabs = class extends View {
 			height: box.height
 		};
 		const half = dropHalf(this.zone, bodyWidth, bodyHeight);
-		return div().id(HEADER__TAB_DRAG_DROP_TARGET_ID).track_focus(this.handle).w(bodyWidth).h(bodyHeight).relative().overflow_hidden().on_mouse_down("left", (_e, downCx) => downCx.stop_propagation()).on_mouse_move((e, moveCx) => this.moveDrop(panel, box.stripHeight, e.position, moveCx)).on_mouse_up("left", (e) => {
+		return div().id(HEADER__TAB_DRAG_DROP_TARGET_ID).track_focus(this.handle).w(bodyWidth).h(bodyHeight).relative().overflow_hidden().on_mouse_down("left", (_e, downCx) => downCx.stop_propagation()).on_mouse_move((e, moveCx) => this.moveDrop(panel, box.tabBarHeight, e.position, moveCx)).on_mouse_up("left", (e) => {
 			dropTrace("drop-up", {
 				at: e.position,
 				zone: this.zone
@@ -597,8 +597,8 @@ var Tabs = class extends View {
 			this.drop();
 		}).on_key_down((e, keyCx) => this.escapeDrop(e.key, keyCx)).when(Boolean(half), (el) => half ? el.child(newSplitOverlay(half, t)) : el);
 	}
-	moveDrop(panel, stripHeight, at, moveCx) {
-		const next = edgeZone(panel, at, stripHeight || find(layoutTree(), "header")?.size?.px || 32);
+	moveDrop(panel, tabBarHeight, at, moveCx) {
+		const next = edgeZone(panel, at, tabBarHeight || find(layoutTree(), "header")?.size?.px || 32);
 		dropTrace("drop-move", {
 			panel,
 			at,
@@ -633,7 +633,7 @@ var Tabs = class extends View {
 			busy: Boolean(currentDrop()),
 			hasBounds: Boolean(e.bounds?.width)
 		});
-		if (this.triggerSplit(e.bounds ?? this.stripBounds, e.position, cx)) return;
+		if (this.triggerSplit(e.bounds ?? this.tabBarBounds, e.position, cx)) return;
 		if (this.pressed === null) return;
 		const side = insertionSide(e);
 		if (this.overTab === tab.id && this.overSide === side) return;
@@ -677,11 +677,11 @@ var Tabs = class extends View {
 		}
 	}
 	recoverMainWidth(root, cx) {
-		if (!this.drawers.sidebar.busy && !this.drawers.panel.busy && !this.nativeRecovering && find(root, "center-stack")?.size?.px != null) {
+		if (!this.visibilityControllers.sidebar.busy && !this.visibilityControllers.panel.busy && !this.nativeRecovering && find(root, "center-stack")?.size?.px != null) {
 			this.nativeRecovering = true;
 			cx.spawn(async (taskCx) => {
 				await taskCx.sleep(1);
-				if (!this.drawers.sidebar.busy && !this.drawers.panel.busy && find(layoutTree(), "center-stack")?.size?.px != null) run("layout.resize", {
+				if (!this.visibilityControllers.sidebar.busy && !this.visibilityControllers.panel.busy && find(layoutTree(), "center-stack")?.size?.px != null) run("layout.resize", {
 					id: LAYOUT__CENTER_STACK_ID,
 					weight: 1
 				});
@@ -693,26 +693,26 @@ var Tabs = class extends View {
 		if (shared("left-sidebar.settingsPrior")) return;
 		if (takeToggle(this, "wantToggle")) this.toggleSidebar(cx);
 		const px = sidebar?.size?.px;
-		const drawer = this.drawers.sidebar;
-		if (!drawer.busy && !sidebar?.hidden && px !== void 0 && px >= 120 && drawer.openPx !== px) {
-			drawer.openPx = px;
-			setShared("left-sidebar.openPx", drawer.openPx);
+		const controller = this.visibilityControllers.sidebar;
+		if (!controller.busy && !sidebar?.hidden && px !== void 0 && px >= 120 && controller.openPx !== px) {
+			controller.openPx = px;
+			setShared("left-sidebar.openPx", controller.openPx);
 		}
 	}
 	syncPanelToggle(cx, panel, zoom) {
 		if (takeToggle(this, "wantPanelToggle")) this.togglePanel(cx);
-		if (this.drawers.panel.busy) return;
+		if (this.visibilityControllers.panel.busy) return;
 		if (shared("right-sidebar.openPx") === void 0 && shared("panel.openPx") !== void 0) setShared("right-sidebar.openPx", shared("panel.openPx"));
 		this.rememberPanelWidth(panel);
-		this.drawers.panel.clockPx = (panel?.hidden ? 1 : panel?.size?.px ?? 350) / zoom;
+		this.visibilityControllers.panel.clockPx = (panel?.hidden ? 1 : panel?.size?.px ?? 350) / zoom;
 	}
 	rememberPanelWidth(panel) {
 		const px = panel?.size?.px;
 		if (panel?.hidden || px === void 0 || px < 120) return;
-		this.drawers.panel.openPx = px;
-		setShared("right-sidebar.openPx", this.drawers.panel.openPx);
+		this.visibilityControllers.panel.openPx = px;
+		setShared("right-sidebar.openPx", this.visibilityControllers.panel.openPx);
 	}
-	releaseStrip(cx) {
+	releaseTabBar(cx) {
 		const paneDrag = shared("orca-header.pane-drag");
 		if (paneDrag?.active) {
 			setShared("orca-header.pane-drag", null);
@@ -729,20 +729,20 @@ var Tabs = class extends View {
 		cx.notify();
 	}
 	headerSurface(header, { panel, zoomK }) {
-		return header.relative().child(div().id(HEADER__PANEL_NATIVE_CLOCK_ID).absolute().left(0).top(0).h(1).w(this.drawers.panel.clockPx ?? (panel?.hidden ? 1 : panel?.size?.px ?? 350) / zoomK).transition("width", {
+		return header.relative().child(div().id(HEADER__PANEL_NATIVE_CLOCK_ID).absolute().left(0).top(0).h(1).w(this.visibilityControllers.panel.clockPx ?? (panel?.hidden ? 1 : panel?.size?.px ?? 350) / zoomK).transition("width", {
 			duration: 500,
 			easing: "ease-in-out"
-		}).on_size_change((size, cx) => this.drawers.panel.size(size, cx, this.drawerEnv()))).on_mouse_move((e, cx) => {
-			if (this.pressed !== null && this.stripBounds) this.triggerSplit(this.stripBounds, e.position, cx);
-		}).on_mouse_up("left", (_e, cx) => this.releaseStrip(cx));
+		}).on_size_change((size, cx) => this.visibilityControllers.panel.size(size, cx, this.sidebarVisibilityEnv()))).on_mouse_move((e, cx) => {
+			if (this.pressed !== null && this.tabBarBounds) this.triggerSplit(this.tabBarBounds, e.position, cx);
+		}).on_mouse_up("left", (_e, cx) => this.releaseTabBar(cx));
 	}
 	sidebarClock(header) {
 		return header.when(Boolean(props()?.pinSidebarTerminal), (el) => el.on_size_change((size) => {
 			this.nativeHeaderWidth = size.width;
-		})).when(props()?.motion === "native", (el) => el.relative().child(div().id(HEADER__SIDEBAR_NATIVE_CLOCK_ID).absolute().left(0).top(0).h(1).w(this.drawers.sidebar.clockPx).transition("width", {
+		})).when(props()?.motion === "native", (el) => el.relative().child(div().id(HEADER__SIDEBAR_NATIVE_CLOCK_ID).absolute().left(0).top(0).h(1).w(this.visibilityControllers.sidebar.clockPx).transition("width", {
 			duration: 500,
 			easing: "ease-in-out"
-		}).on_size_change((size, cx) => this.drawers.sidebar.size(size, cx, this.drawerEnv()))));
+		}).on_size_change((size, cx) => this.visibilityControllers.sidebar.size(size, cx, this.sidebarVisibilityEnv()))));
 	}
 	render(cx) {
 		const overlay = this.renderOverlay(cx);
@@ -785,7 +785,7 @@ var Tabs = class extends View {
 		}
 		if (currentPage) this.lastAppPage = currentPage;
 		this.applyTabAction(cx);
-		return this.stripFrame(cx);
+		return this.tabBarFrame(cx);
 	}
 	requestSettingsPage(page, cx) {
 		this.settingsPageRequest = {
@@ -796,7 +796,7 @@ var Tabs = class extends View {
 	}
 	closePanelForSettings(cx) {
 		const panel = find(layoutTree(), "right-sidebar");
-		if (!panel || panel.hidden || this.drawers.panel.busy) return;
+		if (!panel || panel.hidden || this.visibilityControllers.panel.busy) return;
 		this.togglePanelNative(cx);
 	}
 	selectRequestedSettingsPage() {
@@ -817,18 +817,18 @@ var Tabs = class extends View {
 	syncSettingsSidebar(cx, open) {
 		const sidebar = find(layoutTree(), "left-sidebar");
 		const prior = shared("left-sidebar.settingsPrior");
-		const drawer = this.drawers.sidebar;
-		const wide = shared("left-sidebar.openPx") || drawer.openPx || drawer.defaultOpen;
+		const controller = this.visibilityControllers.sidebar;
+		const wide = shared("left-sidebar.openPx") || controller.openPx || controller.defaultOpen;
 		const plan = settingsSidebarPlan({
 			open,
 			prior,
 			sidebar,
-			busy: drawer.busy,
+			busy: controller.busy,
 			zoom: zoomOf(),
 			wide
 		});
 		if (!plan) {
-			if (!drawer.busy) this.idleSettingsSidebar(open, prior, sidebar);
+			if (!controller.busy) this.idleSettingsSidebar(open, prior, sidebar);
 			return;
 		}
 		if (open && plan.flag !== prior) setShared("left-sidebar.settingsPrior", plan.flag);
@@ -851,7 +851,7 @@ var Tabs = class extends View {
 	}
 	moveSettingsSidebar(cx, open, plan, resize, { sidebar, prior, wide }) {
 		const restore = (open ? plan.flag?.px : prior?.px) ?? wide;
-		this.drawers.sidebar.openPx = restore;
+		this.visibilityControllers.sidebar.openPx = restore;
 		if (shared("left-sidebar.openPx") !== restore) setShared("left-sidebar.openPx", restore);
 		const from = settingsFrom(sidebar, restore);
 		if (settingsSettled(resize, sidebar, from)) return this.finishSettings(open);
@@ -875,7 +875,7 @@ var Tabs = class extends View {
 		});
 	}
 	moveSettingsNative(cx, open, resize, { sidebar, restore, target, from }) {
-		const drawer = this.drawers.sidebar;
+		const controller = this.visibilityControllers.sidebar;
 		const zoom = zoomOf();
 		const full = this.nativeHeaderWidth / zoom;
 		const current = visibleSize(sidebar, 0);
@@ -892,8 +892,8 @@ var Tabs = class extends View {
 			full,
 			sidebar: open ? left : Math.min(current, resize)
 		}) : null;
-		drawer.clockPx = from / zoom;
-		drawer.move(cx, this.drawerEnv(), {
+		controller.clockPx = from / zoom;
+		controller.move(cx, this.sidebarVisibilityEnv(), {
 			node: sidebar,
 			open: restore,
 			target,
@@ -950,14 +950,14 @@ var Tabs = class extends View {
 		if (live) this.windowState = live;
 		return live ?? this.windowState ?? {};
 	}
-	stripFrame(cx) {
+	tabBarFrame(cx) {
 		const t = headerTheme();
 		const bar = t.surface;
 		const space = (spaces() ?? []).find((candidate) => candidate.active);
 		const shown = space?.tabs ?? [];
 		const tabPanes = selectTabPanes(panes() ?? []);
 		const unofficialPanes = unofficialByTerminal(terminals() ?? []);
-		const geometry = this.stripGeometry(shown);
+		const geometry = this.tabBarGeometry(shown);
 		const root = layoutTree();
 		const sidebar = find(root, "left-sidebar");
 		this.recoverMainWidth(root, cx);
@@ -1000,7 +1000,7 @@ var Tabs = class extends View {
 		const enabled = [...shared("workspace.panels") ?? ["files", "changes"]];
 		this.syncPanel(space, panel, body, enabled);
 		this.syncLanding(cx);
-		if (!this.drawers.sidebar.busy) this.drawers.sidebar.clockPx = (sidebar?.hidden ? 1 : sidebar?.size?.px ?? 259) / zoomK;
+		if (!this.visibilityControllers.sidebar.busy) this.visibilityControllers.sidebar.clockPx = (sidebar?.hidden ? 1 : sidebar?.size?.px ?? 259) / zoomK;
 	}
 };
 

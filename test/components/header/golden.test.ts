@@ -290,8 +290,8 @@ const SCENARIOS: Scenario[] = [
       props: { motion: "native" },
       steps: [
         (t) => {
-          t.drawers.sidebar.clockPx = 77;
-          t.drawers.panel.clockPx = 55;
+          t.visibilityControllers.sidebar.clockPx = 77;
+          t.visibilityControllers.panel.clockPx = 55;
         },
       ],
     },
@@ -302,8 +302,8 @@ const SCENARIOS: Scenario[] = [
       window: MAC,
       steps: [
         (t) => {
-          t.drawers.sidebar.busy = true;
-          t.drawers.panel.busy = true;
+          t.visibilityControllers.sidebar.busy = true;
+          t.visibilityControllers.panel.busy = true;
         },
       ],
     },
@@ -342,13 +342,13 @@ const SCENARIOS: Scenario[] = [
     {
       window: MAC,
       shared: {
-        "orca-header.pane-drag": { active: true, inTabStrip: true, pane: "p1", terminal: "tty-p1" },
+        "orca-header.pane-drag": { active: true, inTabBar: true, pane: "p1", terminal: "tty-p1" },
       },
     },
   ],
   [
     "pane drag below the strip",
-    { window: MAC, shared: { "orca-header.pane-drag": { active: true, inTabStrip: false } } },
+    { window: MAC, shared: { "orca-header.pane-drag": { active: true, inTabBar: false } } },
   ],
   [
     "mixed apps",
@@ -410,7 +410,7 @@ const SCENARIOS: Scenario[] = [
         "orca-header.drop": {
           tab: "a",
           zone: "left",
-          strip: { x: 0, y: 0, width: 900, height: 600, stripHeight: 36 },
+          strip: { x: 0, y: 0, width: 900, height: 600, tabBarHeight: 36 },
         },
       },
     },
@@ -440,7 +440,7 @@ for (const cfg of DIALOGS) {
     ]);
   }
 }
-const STRIP = { x: 100, y: 50, width: 800, height: 601, stripHeight: 36 };
+const STRIP = { x: 100, y: 50, width: 800, height: 601, tabBarHeight: 36 };
 for (const zone of [null, "up", "down", "left", "right"]) {
   SCENARIOS.push([
     `drop overlay ${zone}`,
@@ -462,7 +462,7 @@ SCENARIOS.push([
     initProps: { drop: true },
     state: { zone: "down" },
     shared: {
-      "orca-header.drop": { tab: "a", zone: "down", strip: { ...STRIP, stripHeight: 0 } },
+      "orca-header.drop": { tab: "a", zone: "down", strip: { ...STRIP, tabBarHeight: 0 } },
     },
   },
 ]);
