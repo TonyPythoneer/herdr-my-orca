@@ -160,7 +160,11 @@ it("rejects a concurrent settings write when this agent changed on disk", async 
   subject.snapshot = JSON.stringify({ claude: { model: "old-model" } });
   host.__herdrReadTextFile = async () => JSON.stringify({ claude: { model: "new-model" } });
 
-  await assert.rejects(subject.readConfigurationWriteBase(), /changed on disk/);
+  subject.enqueueConfigurationWrite((all) => {
+    all.claude = { model: "mine" };
+  });
+  await subject.saving;
+  assert.match(subject.settingsSaveError ?? "", /changed on disk/);
 });
 
 it("clears a selected provider when its persisted provider file is malformed", async () => {
@@ -1195,7 +1199,9 @@ it("refuses to save when agent-config.json is valid JSON but not an object", asy
   subject.snapshot = "{}";
   for (const text of ["[]", "null"]) {
     host.__herdrReadTextFile = async () => text;
-    await assert.rejects(subject.readConfigurationWriteBase(), /Invalid agent-config.json/);
+    subject.enqueueConfigurationWrite(() => {});
+    await subject.saving;
+    assert.equal(subject.settingsSaveError, "Invalid agent-config.json");
   }
   host.__herdrReadTextFile = async () => "[]";
   subject.persistModelSelectionAndVisibility();

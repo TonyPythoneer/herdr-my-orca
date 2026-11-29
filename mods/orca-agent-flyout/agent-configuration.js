@@ -1,4 +1,7 @@
-import { readTextFile } from "herdr";
+import { AGENT_CONFIGURATION_FILE, MODEL_GATEWAY_FILE } from "./agent-launch-storage.js";
+import { PROVIDER_FILE, parseProviderFile, serializeProviderFile, writeProviderFile } from "./codex-provider.js";
+import { errorMessage } from "./option-json.js";
+import { appHome, exec, readTextFile, writeTextFile } from "herdr";
 
                                                    
 function parseManagerSettings(text) {
@@ -33,5 +36,62 @@ async function readConfigurationWriteBase(file, snapshot, agentKey) {
 		base
 	};
 }
+const settingsFilePath = () => `${appHome()}/${AGENT_CONFIGURATION_FILE}`;
+const gatewayFilePath = () => `${appHome()}/${MODEL_GATEWAY_FILE}`;
+const readSavedSettingsText = () => readTextFile(settingsFilePath()).catch(() => null);
+async function readGatewayEnabledFlag() {
+	return gatewayEnabled(await readTextFile(gatewayFilePath()).catch(() => null));
+}
+async function saveSettingsMutation(input) {
+	let all = {};
+	let base = input.snapshot;
+	if (input.scoped) try {
+		({all, base} = await readConfigurationWriteBase(settingsFilePath(), input.snapshot, input.agentKey));
+	} catch (error) {
+		return {
+			saved: false,
+			error: errorMessage(error)
+		};
+	}
+	else try {
+		all = JSON.parse(base ?? "{}");
+	} catch {}
+	input.mutate(all);
+	const text = `${JSON.stringify(all, null, 2)}\n`;
+	try {
+		await writeTextFile(settingsFilePath(), text, base);
+		return {
+			saved: true,
+			text
+		};
+	} catch (error) {
+		return {
+			saved: false,
+			error: input.scoped ? errorMessage(error) : null
+		};
+	}
+}
+async function readProviderRecords() {
+	const text = await readTextFile(`${appHome()}/${PROVIDER_FILE}`).catch(() => null);
+	return parseProviderFile(text).providers ?? {};
+}
+async function rememberSelectedProviderModel(providerId, agentKey, model) {
+	const file = `${appHome()}/${PROVIDER_FILE}`;
+	const text = await readTextFile(file).catch(() => null);
+	const parsed = parseProviderFile(text);
+	const record = parsed.providers?.[providerId];
+	if (!record) return;
+	record.selectedModel = {
+		...record.selectedModel ?? {},
+		[agentKey]: model
+	};
+	try {
+		await writeProviderFile({
+			appHome,
+			exec,
+			writeTextFile
+		}, serializeProviderFile(parsed.providers), text);
+	} catch {}
+}
 
-export { gatewayEnabled, parseManagerSettings, readConfigurationWriteBase };
+export { gatewayEnabled, gatewayFilePath, parseManagerSettings, readConfigurationWriteBase, readGatewayEnabledFlag, readProviderRecords, readSavedSettingsText, rememberSelectedProviderModel, saveSettingsMutation, settingsFilePath };

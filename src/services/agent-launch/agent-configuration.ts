@@ -1,4 +1,15 @@
-import { readTextFile } from "herdr";
+import { appHome, exec, readTextFile, writeTextFile } from "herdr";
+import {
+  AGENT_CONFIGURATION_FILE,
+  MODEL_GATEWAY_FILE,
+} from "../../config/definitions/agent-launch-storage.js";
+import {
+  PROVIDER_FILE,
+  parseProviderFile,
+  serializeProviderFile,
+  writeProviderFile,
+} from "../model-providers/codex-provider.js";
+import { errorMessage } from "./option-json.js";
 import type { SettingsFile } from "./model-catalog.js";
 
 export function parseManagerSettings(text: string | null): {
@@ -42,4 +53,78 @@ export async function readConfigurationWriteBase(
     throw new Error("This agent changed on disk. Reopen its settings before saving again.");
   }
   return { all, base };
+}
+
+export const settingsFilePath = (): string => `${appHome()}/${AGENT_CONFIGURATION_FILE}`;
+export const gatewayFilePath = (): string => `${appHome()}/${MODEL_GATEWAY_FILE}`;
+
+export const readSavedSettingsText = (): Promise<string | null> =>
+  readTextFile(settingsFilePath()).catch(() => null);
+
+export async function readGatewayEnabledFlag(): Promise<boolean> {
+  return gatewayEnabled(await readTextFile(gatewayFilePath()).catch(() => null));
+}
+
+export type SettingsSaveOutcome =
+  | { saved: true; text: string }
+  | { saved: false; error: string | null };
+
+export async function saveSettingsMutation(input: {
+  scoped: boolean;
+  snapshot: string | null;
+  agentKey: string;
+  mutate: (all: SettingsFile) => void;
+}): Promise<SettingsSaveOutcome> {
+  let all: SettingsFile = {};
+  let base = input.snapshot;
+  if (input.scoped) {
+    try {
+      ({ all, base } = await readConfigurationWriteBase(
+        settingsFilePath(),
+        input.snapshot,
+        input.agentKey,
+      ));
+    } catch (error) {
+      return { saved: false, error: errorMessage(error) };
+    }
+  } else {
+    try {
+      all = JSON.parse(base ?? "{}") as SettingsFile;
+    } catch {}
+  }
+  input.mutate(all);
+  const text = `${JSON.stringify(all, null, 2)}\n`;
+  try {
+    await writeTextFile(settingsFilePath(), text, base);
+    return { saved: true, text };
+  } catch (error) {
+    return { saved: false, error: input.scoped ? errorMessage(error) : null };
+  }
+}
+
+export async function readProviderRecords(): Promise<Record<string, unknown>> {
+  const text = await readTextFile(`${appHome()}/${PROVIDER_FILE}`).catch(() => null);
+  return (parseProviderFile(text) as { providers?: Record<string, unknown> }).providers ?? {};
+}
+
+export async function rememberSelectedProviderModel(
+  providerId: string,
+  agentKey: string,
+  model: unknown,
+): Promise<void> {
+  const file = `${appHome()}/${PROVIDER_FILE}`;
+  const text = await readTextFile(file).catch(() => null);
+  const parsed = parseProviderFile(text) as {
+    providers?: Record<string, { selectedModel?: Record<string, unknown> }>;
+  };
+  const record = parsed.providers?.[providerId];
+  if (!record) return;
+  record.selectedModel = { ...(record.selectedModel ?? {}), [agentKey]: model };
+  try {
+    await writeProviderFile(
+      { appHome, exec, writeTextFile },
+      serializeProviderFile(parsed.providers),
+      text,
+    );
+  } catch {}
 }

@@ -81,8 +81,6 @@ import {
   BUILTIN_STYLES,
   NEW_STYLE,
   MODEL_CATALOG__SCHEMA_VERSION,
-  AGENT_CONFIGURATION_FILE,
-  MODEL_GATEWAY_FILE,
 } from "../../config/definitions/agent-launch-storage.js";
 import { STYLE_NAME_INPUT__MOUNT_DELAY_MS } from "../../config/ui-settings/agent-launch-options.js";
 import {
@@ -96,9 +94,12 @@ import {
   type SettingsFile,
 } from "../../services/agent-launch/model-catalog.js";
 import {
-  gatewayEnabled,
   parseManagerSettings,
-  readConfigurationWriteBase,
+  readGatewayEnabledFlag,
+  readProviderRecords,
+  readSavedSettingsText,
+  rememberSelectedProviderModel,
+  saveSettingsMutation,
 } from "../../services/agent-launch/agent-configuration.js";
 import {
   div,
@@ -121,7 +122,6 @@ import {
   theme,
   shared,
   setShared,
-  exec,
   appHome,
   home,
   readTextFile,
@@ -132,9 +132,7 @@ import {
 import {
   PROVIDER_FILE,
   parseProviderFile,
-  serializeProviderFile,
   validateHost,
-  writeProviderFile,
   type ModelInfo,
   type Provider,
 } from "../../services/model-providers/codex-provider.js";
@@ -204,8 +202,6 @@ type SavedState = JsonRecord & {
   preset?: Record<string, unknown>;
 };
 type PreviewResult = { argv?: string[]; error?: string };
-const SETTINGS = `${appHome()}/${AGENT_CONFIGURATION_FILE}`;
-const GATEWAY = `${appHome()}/${MODEL_GATEWAY_FILE}`;
 const dangerColor = (): Color => (settings()?.dark ? "#ef4444" : "#dc2626");
 const themeTokens = (): ThemeTokens =>
   new Proxy(theme(), { get: (tokens, key: string) => themeColor(tokens[key]) }) as ThemeTokens;
@@ -432,8 +428,8 @@ class AgentConfigCore {
 
   async loadSavedConfiguration(cx: Context): Promise<void> {
     try {
-      this.snapshot = await readTextFile(SETTINGS).catch(() => null);
-      this.litellmEnabled = gatewayEnabled(await readTextFile(GATEWAY).catch(() => null));
+      this.snapshot = await readSavedSettingsText();
+      this.litellmEnabled = await readGatewayEnabledFlag();
       cx.notify();
       const all = JSON.parse(this.snapshot ?? "{}") as SettingsFile;
       const saved = (all[this.key] ?? {}) as SavedState;
@@ -549,9 +545,7 @@ class AgentConfigCore {
   }
 
   async loadProviders(): Promise<Record<string, ProviderRecord>> {
-    const text = await readTextFile(`${appHome()}/${PROVIDER_FILE}`).catch(() => null);
-    this.providers =
-      (parseProviderFile(text) as { providers?: Record<string, ProviderRecord> }).providers ?? {};
+    this.providers = (await readProviderRecords()) as Record<string, ProviderRecord>;
     if (this.providerId !== "none" && !this.providers[this.providerId]) this.providerId = "none";
     return this.providers;
   }
@@ -582,54 +576,26 @@ class AgentConfigCore {
     const id = this.providerId;
     const key = this.key;
     const model = this.model;
-    const file = `${appHome()}/${PROVIDER_FILE}`;
-    this.savingProvider = (this.savingProvider ?? Promise.resolve()).then(async () => {
-      const text = await readTextFile(file).catch(() => null);
-      const parsed = parseProviderFile(text) as { providers?: Record<string, ProviderRecord> };
-      const record = parsed.providers?.[id];
-      if (!record) return;
-      record.selectedModel = { ...(record.selectedModel ?? {}), [key]: model };
-      try {
-        await writeProviderFile(
-          { appHome, exec, writeTextFile },
-          serializeProviderFile(parsed.providers),
-          text,
-        );
-      } catch {}
-    });
+    this.savingProvider = (this.savingProvider ?? Promise.resolve()).then(() =>
+      rememberSelectedProviderModel(id, key, model),
+    );
   }
 
   enqueueConfigurationWrite(mutate: (all: SettingsFile) => void): void {
     this.saving = (this.saving ?? Promise.resolve()).then(async () => {
-      let all: SettingsFile = {};
-      let base = this.snapshot;
-
-      if (this.settingsContext) {
-        try {
-          ({ all, base } = await this.readConfigurationWriteBase());
-        } catch (e) {
-          this.settingsSaveError = errorMessage(e);
-          return;
-        }
-      } else {
-        try {
-          all = JSON.parse(base ?? "{}") as SettingsFile;
-        } catch {}
-      }
-      mutate(all);
-      const text = `${JSON.stringify(all, null, 2)}\n`;
-      try {
-        await writeTextFile(SETTINGS, text, base);
-        this.snapshot = text;
+      const outcome = await saveSettingsMutation({
+        scoped: Boolean(this.settingsContext),
+        snapshot: this.snapshot,
+        agentKey: this.key,
+        mutate,
+      });
+      if (outcome.saved) {
+        this.snapshot = outcome.text;
         this.settingsSaveError = null;
-      } catch (e) {
-        if (this.settingsContext) this.settingsSaveError = errorMessage(e);
+      } else if (outcome.error !== null) {
+        this.settingsSaveError = outcome.error;
       }
     });
-  }
-
-  async readConfigurationWriteBase(): Promise<{ all: SettingsFile; base: string | null }> {
-    return readConfigurationWriteBase(SETTINGS, this.snapshot, this.key);
   }
 
   persistModelSelectionAndVisibility(): void {

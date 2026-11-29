@@ -8,22 +8,20 @@ import { EXPANSIONS } from "./option-expansions.js";
 import { SPECS } from "./agent-launch-specs.js";
 import { describeJsonError, errorMessage, formatJson, normalizeJson, validateJsonText } from "./option-json.js";
 import { parseGatewayRoute, prepareGatewayRoute, providerLaunchArgv, validGatewayRoute } from "./model-gateway.js";
-import { AGENT_CONFIGURATION_FILE, BUILTIN_STYLES, EFFORT_LABEL, MODEL_CATALOG__SCHEMA_VERSION, MODEL_GATEWAY_FILE, NEW_STYLE } from "./agent-launch-storage.js";
+import { BUILTIN_STYLES, EFFORT_LABEL, MODEL_CATALOG__SCHEMA_VERSION, NEW_STYLE } from "./agent-launch-storage.js";
 import { STYLE_NAME_INPUT__MOUNT_DELAY_MS } from "./agent-launch-options.js";
 import { catalogEntry, currentCatalogModels, fetchAgentCLIModels, fetchAgentCLIVersion, isFresh } from "./model-catalog.js";
-import { gatewayEnabled, parseManagerSettings, readConfigurationWriteBase } from "./agent-configuration.js";
-import { PROVIDER_FILE, parseProviderFile, serializeProviderFile, validateHost, writeProviderFile } from "./codex-provider.js";
+import { parseManagerSettings, readGatewayEnabledFlag, readProviderRecords, readSavedSettingsText, rememberSelectedProviderModel, saveSettingsMutation } from "./agent-configuration.js";
+import { PROVIDER_FILE, parseProviderFile, validateHost } from "./codex-provider.js";
 import { ROW } from "./list-viewport.js";
 import { selectionMark } from "./selection-ui.js";
 import { themeColor } from "./theme-color.js";
 import { buildArgv, buildCommandPreviewSignature, defaultValues, getAvailableModelsForSource, getSelectedModel, isFastModeAvailable, presetOf, readGroup, readValues, sectionsOf } from "./agent-flyout.js";
 import { div, image, svg } from "gpui-kit";
 import { HoverCard, Input, InputState, Textarea, TextareaState, h_flex, v_flex } from "gpui-base";
-import { appHome, checking, closeOverlay, exec, home, props, readTextFile, run, setShared, settings, shared, spaces, theme, writeTextFile } from "herdr";
+import { appHome, checking, closeOverlay, home, props, readTextFile, run, setShared, settings, shared, spaces, theme, writeTextFile } from "herdr";
 
                                                    
-const SETTINGS = `${appHome()}/${AGENT_CONFIGURATION_FILE}`;
-const GATEWAY = `${appHome()}/${MODEL_GATEWAY_FILE}`;
 const dangerColor = () => settings()?.dark ? "#ef4444" : "#dc2626";
 const themeTokens = () => new Proxy(theme(), { get: (tokens, key) => themeColor(tokens[key]) });
 function gridColumn(element, span, minWidth = 0) {
@@ -139,8 +137,8 @@ var AgentConfigCore = class {
 	}
 	async loadSavedConfiguration(cx) {
 		try {
-			this.snapshot = await readTextFile(SETTINGS).catch(() => null);
-			this.litellmEnabled = gatewayEnabled(await readTextFile(GATEWAY).catch(() => null));
+			this.snapshot = await readSavedSettingsText();
+			this.litellmEnabled = await readGatewayEnabledFlag();
 			cx.notify();
 			const all = JSON.parse(this.snapshot ?? "{}");
 			const saved = all[this.key] ?? {};
@@ -233,8 +231,7 @@ var AgentConfigCore = class {
 		return getSelectedModel(this.activeModels(), this.model);
 	}
 	async loadProviders() {
-		const text = await readTextFile(`${appHome()}/${PROVIDER_FILE}`).catch(() => null);
-		this.providers = parseProviderFile(text).providers ?? {};
+		this.providers = await readProviderRecords();
 		if (this.providerId !== "none" && !this.providers[this.providerId]) this.providerId = "none";
 		return this.providers;
 	}
@@ -256,51 +253,21 @@ var AgentConfigCore = class {
 		const id = this.providerId;
 		const key = this.key;
 		const model = this.model;
-		const file = `${appHome()}/${PROVIDER_FILE}`;
-		this.savingProvider = (this.savingProvider ?? Promise.resolve()).then(async () => {
-			const text = await readTextFile(file).catch(() => null);
-			const parsed = parseProviderFile(text);
-			const record = parsed.providers?.[id];
-			if (!record) return;
-			record.selectedModel = {
-				...record.selectedModel ?? {},
-				[key]: model
-			};
-			try {
-				await writeProviderFile({
-					appHome,
-					exec,
-					writeTextFile
-				}, serializeProviderFile(parsed.providers), text);
-			} catch {}
-		});
+		this.savingProvider = (this.savingProvider ?? Promise.resolve()).then(() => rememberSelectedProviderModel(id, key, model));
 	}
 	enqueueConfigurationWrite(mutate) {
 		this.saving = (this.saving ?? Promise.resolve()).then(async () => {
-			let all = {};
-			let base = this.snapshot;
-			if (this.settingsContext) try {
-				({all, base} = await this.readConfigurationWriteBase());
-			} catch (e) {
-				this.settingsSaveError = errorMessage(e);
-				return;
-			}
-			else try {
-				all = JSON.parse(base ?? "{}");
-			} catch {}
-			mutate(all);
-			const text = `${JSON.stringify(all, null, 2)}\n`;
-			try {
-				await writeTextFile(SETTINGS, text, base);
-				this.snapshot = text;
+			const outcome = await saveSettingsMutation({
+				scoped: Boolean(this.settingsContext),
+				snapshot: this.snapshot,
+				agentKey: this.key,
+				mutate
+			});
+			if (outcome.saved) {
+				this.snapshot = outcome.text;
 				this.settingsSaveError = null;
-			} catch (e) {
-				if (this.settingsContext) this.settingsSaveError = errorMessage(e);
-			}
+			} else if (outcome.error !== null) this.settingsSaveError = outcome.error;
 		});
-	}
-	async readConfigurationWriteBase() {
-		return readConfigurationWriteBase(SETTINGS, this.snapshot, this.key);
 	}
 	persistModelSelectionAndVisibility() {
 		const key = this.key;

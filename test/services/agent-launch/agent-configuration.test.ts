@@ -1,0 +1,122 @@
+import assert from "node:assert/strict";
+import { beforeEach, test, vi } from "vite-plus/test";
+import {
+  rememberSelectedProviderModel,
+  saveSettingsMutation,
+  settingsFilePath,
+} from "../../../src/services/agent-launch/agent-configuration.js";
+import { PROVIDER_FILE } from "../../../src/services/model-providers/codex-provider.js";
+
+const env = vi.hoisted(() => ({
+  files: new Map<string, string>(),
+  writes: [] as { path: string; text: string; expected: string | null | undefined }[],
+  failWrite: false,
+}));
+
+vi.mock("herdr", () => ({
+  appHome: () => "/home",
+  exec: async () => ({ code: 0, stdout: "/home/.provider-write.stage", stderr: "" }),
+  readTextFile: async (path: string) => {
+    const text = env.files.get(path);
+    if (text === undefined) throw new Error("missing file");
+    return text;
+  },
+  writeTextFile: async (path: string, text: string, expected?: string | null) => {
+    env.writes.push({ path, text, expected });
+    if (env.failWrite) throw new Error("disk full");
+    env.files.set(path, text);
+  },
+}));
+
+const SETTINGS = settingsFilePath();
+
+beforeEach(() => {
+  env.files.clear();
+  env.writes.length = 0;
+  env.failWrite = false;
+});
+
+test("a scoped save merges the mutation and reports the written text", async () => {
+  env.files.set(SETTINGS, JSON.stringify({ claude: { model: "old" } }));
+  const outcome = await saveSettingsMutation({
+    scoped: true,
+    snapshot: JSON.stringify({ claude: { model: "old" } }),
+    agentKey: "claude",
+    mutate: (all) => {
+      all.claude = { model: "new" };
+    },
+  });
+  assert.equal(outcome.saved, true);
+  assert.equal(
+    env.files.get(SETTINGS),
+    JSON.stringify({ claude: { model: "new" } }, null, 2) + "\n",
+  );
+  assert.equal(env.writes.length, 1);
+});
+
+test("a scoped save stops before writing when the agent changed on disk", async () => {
+  env.files.set(SETTINGS, JSON.stringify({ claude: { model: "other" } }));
+  const outcome = await saveSettingsMutation({
+    scoped: true,
+    snapshot: JSON.stringify({ claude: { model: "mine" } }),
+    agentKey: "claude",
+    mutate: () => {},
+  });
+  assert.equal(outcome.saved, false);
+  assert.match(outcome.saved ? "" : (outcome.error ?? ""), /changed on disk/);
+  assert.equal(env.writes.length, 0);
+});
+
+test("an unscoped save writes without a conflict check and keeps quiet on write failure", async () => {
+  env.failWrite = true;
+  const outcome = await saveSettingsMutation({
+    scoped: false,
+    snapshot: "{}",
+    agentKey: "claude",
+    mutate: (all) => {
+      all.gateway = true;
+    },
+  });
+  assert.deepEqual(outcome, { saved: false, error: null });
+  assert.equal(env.writes[0].expected, "{}");
+});
+
+test("a scoped write failure is reported with its message", async () => {
+  env.files.set(SETTINGS, "{}");
+  env.failWrite = true;
+  const outcome = await saveSettingsMutation({
+    scoped: true,
+    snapshot: "{}",
+    agentKey: "claude",
+    mutate: () => {},
+  });
+  assert.deepEqual(outcome, { saved: false, error: "disk full" });
+});
+
+test("a non-object settings file is refused before any write", async () => {
+  env.files.set(SETTINGS, "[]");
+  const outcome = await saveSettingsMutation({
+    scoped: true,
+    snapshot: "{}",
+    agentKey: "claude",
+    mutate: () => {},
+  });
+  assert.deepEqual(outcome, { saved: false, error: "Invalid agent-config.json" });
+  assert.equal(env.writes.length, 0);
+});
+
+test("remembering a model stages only a known provider with the new selection", async () => {
+  const providers = JSON.stringify({
+    acme: { host: "a.test", selectedModel: { codex: "old" } },
+  });
+  env.files.set(`/home/${PROVIDER_FILE}`, providers);
+  await rememberSelectedProviderModel("unknown", "codex", "m1");
+  assert.equal(env.writes.length, 0);
+  await rememberSelectedProviderModel("acme", "claude", "m2");
+  const staged = env.writes.find((write) => write.text.includes("m2"));
+  assert.ok(staged);
+  assert.deepEqual(JSON.parse(staged.text).acme.selectedModel, {
+    codex: "old",
+    claude: "m2",
+  });
+});
