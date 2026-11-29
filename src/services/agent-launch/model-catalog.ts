@@ -14,20 +14,6 @@ export type CatalogEntry = {
   models?: CatalogModel[];
 };
 export type SettingsFile = { catalog?: Record<string, CatalogEntry> } & Record<string, unknown>;
-export type SavedAgentState = Record<string, unknown> & {
-  model?: string | null;
-  effort?: string | null;
-  hidden?: string[];
-  advancedArgumentsCollapsed?: boolean;
-  preset?: Record<string, unknown>;
-};
-export const parseSavedAgentSettings = (
-  snapshot: string | null,
-  agentKey: string,
-): { all: SettingsFile; saved: SavedAgentState } => {
-  const all = JSON.parse(snapshot ?? "{}") as SettingsFile;
-  return { all, saved: (all[agentKey] ?? {}) as SavedAgentState };
-};
 export const catalogEntry = (all: SettingsFile, key: string): CatalogEntry | undefined =>
   all.catalog?.[key];
 export const currentCatalogModels = (

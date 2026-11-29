@@ -4,6 +4,13 @@ import { errorMessage } from "./option-json.js";
 import { appHome, exec, home, readTextFile, writeTextFile } from "herdr";
 
                                                    
+const parseSavedAgentSettings = (snapshot, agentKey) => {
+	const all = JSON.parse(snapshot ?? "{}");
+	return {
+		all,
+		saved: all[agentKey] ?? {}
+	};
+};
 const gatewayEnabled = (text) => {
 	try {
 		return JSON.parse(text).enabled === true;
@@ -106,4 +113,4 @@ async function resolveLaunchProvider(providerId) {
 	};
 }
 
-export { gatewayEnabled, gatewayFilePath, providerFilePath, readConfigurationWriteBase, readGatewayEnabledFlag, readProviderRecords, readSavedSettingsText, rememberModelVariant, rememberSelectedProviderModel, resolveLaunchProvider, saveSettingsMutation, settingsFilePath };
+export { gatewayEnabled, gatewayFilePath, parseSavedAgentSettings, providerFilePath, readConfigurationWriteBase, readGatewayEnabledFlag, readProviderRecords, readSavedSettingsText, rememberModelVariant, rememberSelectedProviderModel, resolveLaunchProvider, saveSettingsMutation, settingsFilePath };

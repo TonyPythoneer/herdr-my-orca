@@ -1,28 +1,38 @@
 import assert from "node:assert/strict";
-import { test } from "vite-plus/test";
-import {
-  discoverModelCatalog,
-  parseSavedAgentSettings,
-} from "../../../src/services/agent-launch/model-catalog.js";
+import { beforeEach, test, vi } from "vite-plus/test";
 import type { AgentSpec } from "../../../src/services/agent-launch/agent-flyout.js";
+import { discoverModelCatalog } from "../../../src/services/agent-launch/model-catalog.js";
 
-test("parseSavedAgentSettings reads one agent and defaults missing input", () => {
-  const snapshot = JSON.stringify({ claude: { model: "m" }, codex: { effort: "high" } });
-  assert.deepEqual(parseSavedAgentSettings(snapshot, "claude").saved, { model: "m" });
-  assert.deepEqual(parseSavedAgentSettings(snapshot, "absent").saved, {});
-  assert.deepEqual(parseSavedAgentSettings(null, "claude"), { all: {}, saved: {} });
-  assert.throws(() => parseSavedAgentSettings("{", "claude"));
+const env = vi.hoisted(() => ({ version: null as string | null }));
+
+vi.mock("herdr", () => ({
+  exec: async () => {
+    if (env.version === null) throw new Error("not installed");
+    return { code: 0, stdout: env.version, stderr: "" };
+  },
+}));
+
+beforeEach(() => {
+  env.version = null;
 });
 
-test("discoverModelCatalog rejects an empty model list and falls back on the version", async () => {
-  const spec = { command: "__no_such_cli__" } as AgentSpec;
+const spec = { command: "agent" } as AgentSpec;
+const model = { id: "a", label: "a", efforts: [], fallbackEffort: "" };
+
+test("discoverModelCatalog rejects an empty model list", async () => {
   await assert.rejects(
     () => discoverModelCatalog(spec, "1.0", async () => []),
     /no models available/,
   );
-  const found = await discoverModelCatalog(spec, "1.0", async () => [
-    { id: "a", label: "a", efforts: [], fallbackEffort: "" },
-  ]);
-  assert.equal(found.version, "1.0");
-  assert.equal(found.models.length, 1);
+});
+
+test("discoverModelCatalog keeps the fallback version when the probe fails", async () => {
+  const found = await discoverModelCatalog(spec, "1.0", async () => [model]);
+  assert.deepEqual(found, { version: "1.0", models: [model] });
+});
+
+test("discoverModelCatalog prefers the probed version", async () => {
+  env.version = "agent 2.3.4\n";
+  const found = await discoverModelCatalog(spec, "1.0", async () => [model]);
+  assert.equal(found.version, "agent 2.3.4");
 });

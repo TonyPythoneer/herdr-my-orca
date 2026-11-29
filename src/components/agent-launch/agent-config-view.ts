@@ -87,15 +87,15 @@ import {
   currentCatalogModels,
   isFresh,
   discoverModelCatalog,
-  parseSavedAgentSettings,
-  type SavedAgentState,
   fetchAgentCLIModels,
   type CatalogEntry,
   type CatalogModel,
   type SettingsFile,
 } from "../../services/agent-launch/model-catalog.js";
 import {
+  parseSavedAgentSettings,
   readGatewayEnabledFlag,
+  type SavedAgentState,
   readProviderRecords,
   readSavedSettingsText,
   rememberModelVariant,
@@ -190,7 +190,6 @@ type EditorState = {
   dirty: boolean;
   error: { message: string; line: number } | null;
 };
-type SavedState = SavedAgentState;
 type PreviewResult = { argv?: string[]; error?: string };
 const dangerColor = (): Color => (settings()?.dark ? "#ef4444" : "#dc2626");
 const themeTokens = (): ThemeTokens =>
@@ -436,7 +435,7 @@ class AgentConfigCore {
     }
   }
 
-  async applySavedConfiguration(saved: SavedState, cx: Context): Promise<void> {
+  async applySavedConfiguration(saved: SavedAgentState, cx: Context): Promise<void> {
     this.values = { ...this.values, ...readValues(this.spec, saved) };
     this.collapsedAdvanced = saved.advancedArgumentsCollapsed !== false;
     for (const [id, editor] of Object.entries(this.editors)) {
@@ -453,14 +452,14 @@ class AgentConfigCore {
     if (this.groupOption()) this.modelGroup = readGroup(this.groupOption() as GroupOption, saved);
   }
 
-  applyCachedModelCatalog(cachedModels: CatalogModel[], saved: SavedState, cx: Context): void {
+  applyCachedModelCatalog(cachedModels: CatalogModel[], saved: SavedAgentState, cx: Context): void {
     this.models = cachedModels;
     this.restoreSavedModelSelection(saved);
     cx.notify();
     this.launchIfAsked(cx);
   }
 
-  restoreSavedModelSelection(saved: SavedState): void {
+  restoreSavedModelSelection(saved: SavedAgentState): void {
     if (!this.models?.length) return;
     const pick = this.models.find((m) => m.id === saved.model) ?? this.models[0];
     this.choose(pick, saved.effort);
@@ -475,7 +474,7 @@ class AgentConfigCore {
 
   async checkCatalog(
     cx: Context,
-    saved: SavedState,
+    saved: SavedAgentState,
     cached: CatalogEntry | undefined,
     cachedModels: CatalogModel[] | null | undefined,
   ): Promise<void> {
@@ -592,7 +591,11 @@ class AgentConfigCore {
 
     const viaProvider = Boolean(this.spec.options.provider) && this.providerId !== "none";
     this.enqueueConfigurationWrite((all) => {
-      all[key] = { ...(all[key] as SavedState), hidden, ...(viaProvider ? {} : { model, effort }) };
+      all[key] = {
+        ...(all[key] as SavedAgentState),
+        hidden,
+        ...(viaProvider ? {} : { model, effort }),
+      };
     });
     if (viaProvider) this.rememberProviderModel();
   }
@@ -602,7 +605,7 @@ class AgentConfigCore {
     const collapsed = this.collapsedAdvanced;
     this.enqueueConfigurationWrite((all) => {
       all[this.key] = {
-        ...(all[this.key] as SavedState),
+        ...(all[this.key] as SavedAgentState),
         advancedArgumentsCollapsed: collapsed,
       };
     });
@@ -613,14 +616,14 @@ class AgentConfigCore {
     const key = this.key;
     const group = this.modelGroup;
     this.enqueueConfigurationWrite((all) => {
-      all[key] = { ...(all[key] as SavedState), group };
+      all[key] = { ...(all[key] as SavedAgentState), group };
     });
   }
 
   persistLaunchPreset(patch: Record<string, unknown> = {}): void {
     const preset = { ...presetOf(this.spec, this.values), ...patch };
     this.enqueueConfigurationWrite((all) => {
-      const current = all[this.key] as SavedState;
+      const current = all[this.key] as SavedAgentState;
       all[this.key] = {
         ...current,
         preset: this.settingsContext ? { ...current?.preset, ...preset } : preset,

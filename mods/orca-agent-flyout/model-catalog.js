@@ -4,13 +4,6 @@ import { MODEL_CATALOG__SCHEMA_VERSION } from "./agent-launch-storage.js";
 import { exec } from "herdr";
 
                                              
-const parseSavedAgentSettings = (snapshot, agentKey) => {
-	const all = JSON.parse(snapshot ?? "{}");
-	return {
-		all,
-		saved: all[agentKey] ?? {}
-	};
-};
 const catalogEntry = (all, key) => all.catalog?.[key];
 const currentCatalogModels = (cached) => cached?.schema === 4 ? cached.models : null;
 const isFresh = (cached, cachedModels) => Boolean(cachedModels) && typeof cached?.checkedAt === "number" && Date.now() - cached.checkedAt < 6e5;
@@ -42,4 +35,4 @@ async function discoverModelCatalog(spec, fallbackVersion, listModels) {
 	};
 }
 
-export { catalogEntry, currentCatalogModels, discoverModelCatalog, fetchAgentCLIModels, fetchAgentCLIVersion, isFresh, parseSavedAgentSettings };
+export { catalogEntry, currentCatalogModels, discoverModelCatalog, fetchAgentCLIModels, fetchAgentCLIVersion, isFresh };

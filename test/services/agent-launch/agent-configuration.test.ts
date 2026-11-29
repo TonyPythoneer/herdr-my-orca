@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
 import {
+  parseSavedAgentSettings,
   rememberModelVariant,
   rememberSelectedProviderModel,
   resolveLaunchProvider,
@@ -173,4 +174,12 @@ test("rememberModelVariant with missing file creates it with the variant object"
   const written = env.writes.find((w) => w.path === variantFile);
   assert.ok(written);
   assert.equal(written.text, JSON.stringify({ variant: { claude: "high" } }, null, 2) + "\n");
+});
+
+test("parseSavedAgentSettings reads one agent and defaults missing input", () => {
+  const snapshot = JSON.stringify({ claude: { model: "m" }, codex: { effort: "high" } });
+  assert.deepEqual(parseSavedAgentSettings(snapshot, "claude").saved, { model: "m" });
+  assert.deepEqual(parseSavedAgentSettings(snapshot, "absent").saved, {});
+  assert.deepEqual(parseSavedAgentSettings(null, "claude"), { all: {}, saved: {} });
+  assert.throws(() => parseSavedAgentSettings("{", "claude"));
 });

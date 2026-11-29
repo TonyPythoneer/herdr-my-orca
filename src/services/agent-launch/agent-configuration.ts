@@ -14,6 +14,20 @@ import {
 import { errorMessage } from "./option-json.js";
 import type { SettingsFile } from "./model-catalog.js";
 
+export type SavedAgentState = Record<string, unknown> & {
+  model?: string | null;
+  effort?: string | null;
+  hidden?: string[];
+  advancedArgumentsCollapsed?: boolean;
+  preset?: Record<string, unknown>;
+};
+export const parseSavedAgentSettings = (
+  snapshot: string | null,
+  agentKey: string,
+): { all: SettingsFile; saved: SavedAgentState } => {
+  const all = JSON.parse(snapshot ?? "{}") as SettingsFile;
+  return { all, saved: (all[agentKey] ?? {}) as SavedAgentState };
+};
 export const gatewayEnabled = (text: string | null): boolean => {
   try {
     return (JSON.parse(text as string) as { enabled?: unknown }).enabled === true;
