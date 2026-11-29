@@ -232,7 +232,7 @@
     },
     {
       "source": "src/config/system-settings/git-diff.ts",
-      "outputs": ["mods/orca-diff/git-diff.js"]
+      "outputs": ["mods/orca-changes/git-diff.js", "mods/orca-diff/git-diff.js"]
     },
     {
       "source": "src/config/system-settings/diff-viewer.ts",

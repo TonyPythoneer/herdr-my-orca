@@ -329,6 +329,41 @@
       "id": "orca-status-bar-wt-follow",
       "source": "src/services/worktrees/wt-follow.ts",
       "output": "mods/orca-status-bar/wt-follow.js"
+    },
+    {
+      "id": "orca-changes-main",
+      "source": "src/components/source-control/native-source-control.ts",
+      "output": "mods/orca-changes/main.js"
+    },
+    {
+      "id": "orca-changes-commit-push",
+      "source": "src/services/source-control/commit-push.ts",
+      "output": "mods/orca-changes/commit-push.js"
+    },
+    {
+      "id": "orca-changes-create-pr",
+      "source": "src/services/source-control/create-pr.ts",
+      "output": "mods/orca-changes/create-pr.js"
+    },
+    {
+      "id": "orca-changes-operation-target",
+      "source": "src/services/source-control/operation-target.ts",
+      "output": "mods/orca-changes/operation-target.js"
+    },
+    {
+      "id": "orca-changes-git-options",
+      "source": "src/services/source-control/git-options.ts",
+      "output": "mods/orca-changes/git-options.js"
+    },
+    {
+      "id": "orca-changes-discard-snapshot",
+      "source": "src/services/source-control/discard-snapshot.ts",
+      "output": "mods/orca-changes/discard-snapshot.js"
+    },
+    {
+      "id": "orca-changes-push-target",
+      "source": "src/services/source-control/push-target.ts",
+      "output": "mods/orca-changes/push-target.js"
     }
   ]
 }
