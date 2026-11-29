@@ -211,7 +211,7 @@ test("unofficial CLI matching matches legacy for odd terminal rows and argv shap
   assert.equal(matchUnofficialApp(["zsh", "-c", "  "]), null);
 });
 
-test("the agent title strip matches legacy for non-strings and whitespace", () => {
+test("the agent title tabList matches legacy for non-strings and whitespace", () => {
   assert.equal(stripLeadingAgentTitleDecoration(null), null);
   assert.equal(stripLeadingAgentTitleDecoration(""), "");
   assert.equal(stripLeadingAgentTitleDecoration(42 as never), "42");

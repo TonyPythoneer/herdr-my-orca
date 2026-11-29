@@ -307,7 +307,7 @@ test("settings renders one narrowing motion and restores from the saved width af
   const settingsTree = nodeOf(restarted.render(cx));
   layoutTree = tree("terminals");
   Object.assign(restarted, {
-    stripFrame: () => ({
+    tabListFrame: () => ({
       leftPad: 0,
       bar: "#000",
       shown: [],

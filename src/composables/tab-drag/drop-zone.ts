@@ -4,17 +4,17 @@ export type Box = { left: number; top: number; width: number; height: number };
 export function edgeZone(
   panel: Box,
   point: { x: number; y: number },
-  stripHeight: number,
+  tabListHeight: number,
 ): Zone | null {
-  const stripBottom = panel.top + stripHeight;
-  if (point.y < stripBottom) return null;
+  const tabListBottom = panel.top + tabListHeight;
+  if (point.y < tabListBottom) return null;
   const localX = point.x - panel.left;
   const horizontalEdge = panel.width * 0.2;
   if (localX < horizontalEdge) return "left";
   if (localX > panel.width - horizontalEdge) return "right";
-  const bodyHeight = Math.max(0, panel.height - stripHeight);
+  const bodyHeight = Math.max(0, panel.height - tabListHeight);
   if (bodyHeight <= 0) return null;
-  const bodyLocalY = point.y - stripBottom;
+  const bodyLocalY = point.y - tabListBottom;
   const verticalEdge = bodyHeight * 0.2;
   if (bodyLocalY < verticalEdge) return "up";
   if (bodyLocalY > bodyHeight - verticalEdge) return "down";

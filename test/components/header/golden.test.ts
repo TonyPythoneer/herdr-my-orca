@@ -338,17 +338,17 @@ const SCENARIOS: Scenario[] = [
   ],
   ["pressed on own tab", { window: MAC, state: { pressed: 0, overTab: "a", overSide: null } }],
   [
-    "pane drag over the strip",
+    "pane drag over the tab list",
     {
       window: MAC,
       shared: {
-        "orca-header.pane-drag": { active: true, inTabStrip: true, pane: "p1", terminal: "tty-p1" },
+        "orca-header.pane-drag": { active: true, inTabList: true, pane: "p1", terminal: "tty-p1" },
       },
     },
   ],
   [
-    "pane drag below the strip",
-    { window: MAC, shared: { "orca-header.pane-drag": { active: true, inTabStrip: false } } },
+    "pane drag below the tab list",
+    { window: MAC, shared: { "orca-header.pane-drag": { active: true, inTabList: false } } },
   ],
   [
     "mixed apps",
@@ -410,7 +410,7 @@ const SCENARIOS: Scenario[] = [
         "orca-header.drop": {
           tab: "a",
           zone: "left",
-          strip: { x: 0, y: 0, width: 900, height: 600, stripHeight: 36 },
+          tabList: { x: 0, y: 0, width: 900, height: 600, tabListHeight: 36 },
         },
       },
     },
@@ -440,14 +440,14 @@ for (const cfg of DIALOGS) {
     ]);
   }
 }
-const STRIP = { x: 100, y: 50, width: 800, height: 601, stripHeight: 36 };
+const TAB_LIST = { x: 100, y: 50, width: 800, height: 601, tabListHeight: 36 };
 for (const zone of [null, "up", "down", "left", "right"]) {
   SCENARIOS.push([
     `drop overlay ${zone}`,
     {
       props: { drop: true, overlay: "ov" },
       initProps: { drop: true },
-      shared: { "orca-header.drop": { tab: "a", zone, strip: STRIP } },
+      shared: { "orca-header.drop": { tab: "a", zone, tabList: TAB_LIST } },
     },
   ]);
 }
@@ -462,7 +462,7 @@ SCENARIOS.push([
     initProps: { drop: true },
     state: { zone: "down" },
     shared: {
-      "orca-header.drop": { tab: "a", zone: "down", strip: { ...STRIP, stripHeight: 0 } },
+      "orca-header.drop": { tab: "a", zone: "down", tabList: { ...TAB_LIST, tabListHeight: 0 } },
     },
   },
 ]);
@@ -475,7 +475,7 @@ SCENARIOS.push([
   },
 ]);
 
-const GOLDEN = "edf0ce4ea3d8256b4b3763f5d2985eae335ba8786448437955d9dba39a80ae25";
+const GOLDEN = "c3aad7202073c5edf54c9eb6e1995fb7f9dda7015ea2d1d6fcd54a1b7a065916";
 
 test("golden render and commands over the state matrix", () => {
   const realNow = Date.now;

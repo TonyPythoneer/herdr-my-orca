@@ -67,7 +67,7 @@ export type TabGeometry = {
   docked: boolean;
 };
 
-export type StripFrame = {
+export type TabListFrame = {
   t: HeaderTheme;
   shown: TabInfo[];
   space: SpaceInfo;
@@ -88,7 +88,7 @@ export type Tabs = {
   scrollX: number;
   viewportWidth: number;
   plusBounds?: { x: number; y: number; width: number; height: number };
-  stripBounds?: { x: number; y: number; width: number; height: number };
+  tabListBounds?: { x: number; y: number; width: number; height: number };
   pressAt?: { x: number; y: number };
   dragTab?: string;
   dragTerminal?: string | null;

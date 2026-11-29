@@ -614,7 +614,7 @@ test("the dialog copy depends on kind and bulk scope, and bulk hides the checkbo
   assert.ok(texts({ kind: "pinned" }).includes("Don't ask again for pinned tabs"));
 });
 
-test("a tab press, move and release reorders along the strip and selects on a plain click", () => {
+test("a tab press, move and release reorders along the tabList and selects on a plain click", () => {
   const w = setup({ panes: [pane("p1", "a"), pane("p2", "b"), pane("p3", "c")] });
   const slot = (id: string) => pillOf(w.render(), `header--tab-${id}`);
   mouse(w, slot("a"), "on_mouse_down", "left", event({ click_count: 2 }));
@@ -711,7 +711,7 @@ test("a tab's hover, middle click, right click, close and collapse buttons act o
   assert.equal(notified(w, "handler"), 1, "a width that did not change is not a repaint");
 });
 
-test("the strip's own handlers measure, scroll, reveal the active tab and slide for arrows", () => {
+test("the tabList's own handlers measure, scroll, reveal the active tab and slide for arrows", () => {
   const w = setup({
     spaces: [
       {
@@ -772,9 +772,9 @@ test("pressing a tab and dragging down hands over to a drop overlay and the poll
     "left",
     event({ position: { x: 5, y: 10 } }),
   );
-  const strip = event().bounds;
+  const tabList = event().bounds;
   assert.equal(
-    w.view.triggerSplit(strip, { x: 5, y: 15 }, w.hcx),
+    w.view.triggerSplit(tabList, { x: 5, y: 15 }, w.hcx),
     false,
     "below the activation distance",
   );
@@ -786,7 +786,7 @@ test("pressing a tab and dragging down hands over to a drop overlay and the poll
     tab: "b",
     terminal: "tty-p2",
     pane: "p2",
-    strip: { x: 259, y: 0, width: 591, height: 776, stripHeight: 36 },
+    tabList: { x: 259, y: 0, width: 591, height: 776, tabListHeight: 36 },
   };
   assert.deepEqual(w.log.slice(0, 2), [
     ["setShared", "orca-header.drop", record],
@@ -852,7 +852,7 @@ test("the poll waits for a pointer outside the panel, stops without a record and
   assert.deepEqual(w.log, [], "outside the panel nothing is published or resolved");
   pointer.at = { x: 500, y: 20 };
   for (let tick = 0; tick < 25; tick++) poll.fn(w.hcx);
-  assert.equal(poll.cancelled, false, "inside the strip band is not a drop");
+  assert.equal(poll.cancelled, false, "inside the tabList band is not a drop");
   assert.equal(
     w.log.some((entry) => entry[0] === "closeOverlay"),
     false,
@@ -1019,12 +1019,12 @@ test("a pane dragged out of a split becomes its own tab once it has been parked"
   );
 });
 
-test("a pane drag released over the strip unsplits it; any other release clears the press", () => {
+test("a pane drag released over the tabList unsplits it; any other release clears the press", () => {
   const w = setup({ panes: [pane("p1", "a"), pane("p2", "a")] });
   w.shared["orca-header.pane-drag"] = { active: true, terminal: "tty-p2", pane: "p2" };
-  const strip = w.render();
+  const tabList = w.render();
   w.log.length = 0;
-  handler(strip, "on_mouse_up", "left")({}, w.hcx);
+  handler(tabList, "on_mouse_up", "left")({}, w.hcx);
   assert.deepEqual(w.log.slice(0, 2), [
     ["setShared", "orca-header.pane-drag", null],
     ["run", "terminal.park", { terminal: "tty-p2" }],
@@ -1046,9 +1046,9 @@ test("a pane drag released over the strip unsplits it; any other release clears 
   handler(idle, "on_mouse_move")({ position: { x: 0, y: 0 } }, w.hcx);
   assert.deepEqual(w.log, []);
   w.view.pressed = 0;
-  w.view.stripBounds = { x: 0, y: 0, width: 10, height: 36 };
+  w.view.tabListBounds = { x: 0, y: 0, width: 10, height: 36 };
   handler(idle, "on_mouse_move")({ position: { x: 0, y: 0 } }, w.hcx);
-  assert.deepEqual(w.log, [], "a press that has not travelled far enough stays on the strip");
+  assert.deepEqual(w.log, [], "a press that has not travelled far enough stays on the tabList");
 });
 
 test("the drop overlay follows the pointer, takes the release and closes on escape", () => {
@@ -1056,7 +1056,7 @@ test("the drop overlay follows the pointer, takes the release and closes on esca
     tab: "a",
     terminal: "tty-p1",
     zone: null,
-    strip: { x: 100, y: 50, width: 800, height: 601, stripHeight: 36 },
+    tabList: { x: 100, y: 50, width: 800, height: 601, tabListHeight: 36 },
   };
   const w = setup({
     props: { drop: true, overlay: "ov" },
@@ -1084,7 +1084,7 @@ test("the drop overlay follows the pointer, takes the release and closes on esca
   w.log.length = 0;
   handler(overlay, "on_mouse_down", "left")({}, w.hcx);
   assert.deepEqual(w.log, [["stop", "handler"]]);
-  assert.equal(w.view.zone, "left", "the render takes the zone the strip's poll published");
+  assert.equal(w.view.zone, "left", "the render takes the zone the tabList's poll published");
   handler(overlay, "on_mouse_move")({ position: { x: 880, y: 300 } }, w.hcx);
   assert.equal(w.view.zone, "right");
   assert.equal(notified(w, "handler"), 1);
@@ -1114,11 +1114,11 @@ test("the drop overlay follows the pointer, takes the release and closes on esca
   ]);
 });
 
-test("the drop overlay measures the strip from the layout when the record has no strip height", () => {
+test("the drop overlay measures the tabList from the layout when the record has no tabList height", () => {
   const record = {
     tab: "a",
     zone: null,
-    strip: { x: 0, y: 0, width: 100, height: 100, stripHeight: 0 },
+    tabList: { x: 0, y: 0, width: 100, height: 100, tabListHeight: 0 },
   };
   const w = setup({
     props: { drop: true, overlay: "ov" },
@@ -1130,7 +1130,7 @@ test("the drop overlay measures the strip from the layout when the record has no
     { position: { x: 50, y: 30 } },
     w.hcx,
   );
-  assert.equal(w.view.zone, null, "inside the layout's own strip height");
+  assert.equal(w.view.zone, null, "inside the layout's own tabList height");
   handler(byId(w.render(), "header--tab-drag-drop-target"), "on_mouse_move")(
     { position: { x: 50, y: 50 } },
     w.hcx,
@@ -1151,7 +1151,7 @@ test("the drop overlay measures the strip from the layout when the record has no
     { position: { x: 50, y: 40 } },
     fallback.hcx,
   );
-  assert.equal(fallback.view.zone, "up", "the fallback strip is 32px tall");
+  assert.equal(fallback.view.zone, "up", "the fallback tabList is 32px tall");
 });
 
 test("the header's buttons act on the sidebar, the panel, the new-tab menu and the window", () => {
@@ -1612,7 +1612,7 @@ test("a settings page's rail width follows the panel's size, and a hidden panel 
   assert.equal(w.view.settingsPillPosition(), null, "no viewport measured yet");
   const pointer = viewport();
   pointer.viewport_size = () => ({ width: 800, height: 600 });
-  assert.equal(w.view.settingsPillPosition(), 278, "the open rail takes its width from the strip");
+  assert.equal(w.view.settingsPillPosition(), 278, "the open rail takes its width from the tabList");
   (w.layout.children as Layout[])[2].hidden = true;
   assert.equal(w.view.settingsPillPosition(), 344, "a hidden rail takes no width");
 });

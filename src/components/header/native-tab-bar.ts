@@ -114,7 +114,7 @@ import type {
   HeaderTheme,
   LayoutNode,
   Point,
-  StripFrame,
+  TabListFrame,
   TabGeometry,
   WindowState,
 } from "./types.js";
@@ -141,15 +141,15 @@ import {
 const DROP_REV = 13;
 
 type PanelVisibilityByName = { sidebar: PanelVisibility; panel: PanelVisibility };
-type StripState = { t: HeaderTheme; bar: Color; leftPad: number };
-export type Frame = StripState &
-  StripFrame & {
+type TabListState = { t: HeaderTheme; bar: Color; leftPad: number };
+export type Frame = TabListState &
+  TabListFrame & {
     sidebar: LayoutNode | null | undefined;
     panel: LayoutNode | null | undefined;
     zoomK: number;
     w: WindowState;
     paneDrag:
-      | { inTabStrip?: boolean; active?: boolean; terminal?: string | null; pane?: string | null }
+      | { inTabList?: boolean; active?: boolean; terminal?: string | null; pane?: string | null }
       | undefined;
   };
 
@@ -235,7 +235,7 @@ export default class Tabs extends View {
   zone?: Zone | null;
   drag?: DropRecord;
   plusBounds?: { x: number; y: number; width: number; height: number };
-  stripBounds?: { x: number; y: number; width: number; height: number };
+  tabListBounds?: { x: number; y: number; width: number; height: number };
   pressAt?: { x: number; y: number };
   dragTab?: string;
   dragTerminal?: string | null;
@@ -289,7 +289,7 @@ export default class Tabs extends View {
       rev: DROP_REV,
       drop: Boolean(p?.drop),
       stale: Boolean(shared(DROP_KEY)),
-      from: p?.drop ? "overlay" : "strip",
+      from: p?.drop ? "overlay" : "tabList",
     });
     if (p?.confirmClose) {
       this.isDialog = true;
@@ -485,7 +485,7 @@ export default class Tabs extends View {
     this.animatedUntil = 0;
   }
 
-  setStripScroll(x: number, cx: Context): void {
+  setTabListScroll(x: number, cx: Context): void {
     const next = clampTabListScroll(x, this.viewportWidth, this.contentWidth);
     if (next === this.scrollX) return;
     this.scrollX = next;
@@ -540,7 +540,7 @@ export default class Tabs extends View {
     const to = tabListScrollTarget(this.scrollX, this.viewportWidth, this.contentWidth, direction);
     if (to === this.scrollX) return;
     this.animatedUntil = Date.now() + TAB_LIST_SLIDE_MS + TAB_BAR__SLIDE_GRACE_MS;
-    this.setStripScroll(to, cx);
+    this.setTabListScroll(to, cx);
   }
 
   sliding(): boolean {
@@ -554,7 +554,7 @@ export default class Tabs extends View {
         : (e.delta?.y ?? 0);
     if (!dx) return;
     this.stopSlide();
-    this.setStripScroll(this.scrollX + dx, cx);
+    this.setTabListScroll(this.scrollX + dx, cx);
   }
 
   measuredWidths(ids: string[]): number[] {
@@ -564,7 +564,7 @@ export default class Tabs extends View {
     return ids.map((id) => this.tabWidths.get(id) ?? 0);
   }
 
-  stripGeometry(shown: TabInfo[]): TabGeometry {
+  tabListGeometry(shown: TabInfo[]): TabGeometry {
     const ids = shown.map((tab) => tab.id);
     const widths = this.measuredWidths(ids);
     const contentWidth = tabListContentWidth(widths);
@@ -635,10 +635,10 @@ export default class Tabs extends View {
     const t = headerTheme();
     const drag = dragRecord() ?? this.drag;
     if (drag && this.zone !== drag.zone) this.zone = drag.zone;
-    const box = drag?.strip;
+    const box = drag?.tabList;
     if (!box) return div().size_full();
     const bodyWidth = box.width;
-    const bodyHeight = Math.max(1, box.height - box.stripHeight);
+    const bodyHeight = Math.max(1, box.height - box.tabListHeight);
     const panel = { left: box.x, top: box.y, width: box.width, height: box.height };
     const half = dropHalf(this.zone, bodyWidth, bodyHeight);
     return div()
@@ -649,7 +649,7 @@ export default class Tabs extends View {
       .relative()
       .overflow_hidden()
       .on_mouse_down("left", (_e, downCx) => downCx.stop_propagation())
-      .on_mouse_move((e, moveCx) => this.moveDrop(panel, box.stripHeight, e.position, moveCx))
+      .on_mouse_move((e, moveCx) => this.moveDrop(panel, box.tabListHeight, e.position, moveCx))
       .on_mouse_up("left", (e) => {
         dropTrace("drop-up", { at: e.position, zone: this.zone });
         this.drop();
@@ -658,11 +658,11 @@ export default class Tabs extends View {
       .when(Boolean(half), (el) => (half ? el.child(newSplitOverlay(half, t)) : el));
   }
 
-  moveDrop(panel: Box, stripHeight: number, at: Point, moveCx: Context): void {
+  moveDrop(panel: Box, tabListHeight: number, at: Point, moveCx: Context): void {
     const next = edgeZone(
       panel,
       at,
-      stripHeight || find(layoutTree(), "header")?.size?.px || TAB_BAR__HEIGHT_PX,
+      tabListHeight || find(layoutTree(), "header")?.size?.px || TAB_BAR__HEIGHT_PX,
     );
     dropTrace("drop-move", { panel, at, zone: next });
     if (next === this.zone) return;
@@ -699,7 +699,7 @@ export default class Tabs extends View {
         hasBounds: Boolean(e.bounds?.width),
       });
     }
-    if (this.triggerSplit(e.bounds ?? this.stripBounds, e.position, cx)) return;
+    if (this.triggerSplit(e.bounds ?? this.tabListBounds, e.position, cx)) return;
     if (this.pressed === null) return;
     const side = insertionSide(e, TAB_BAR__TAB_DEFAULT_WIDTH_PX);
     if (this.overTab === tab.id && this.overSide === side) return;
@@ -805,7 +805,7 @@ export default class Tabs extends View {
     setShared("right-sidebar.openPx", this.panelVisibility.panel.openPx);
   }
 
-  releaseStrip(cx: AsyncContext): void {
+  releaseTabList(cx: AsyncContext): void {
     const paneDrag = shared("orca-header.pane-drag") as
       | { active?: boolean; terminal?: string | null; pane?: string | null }
       | undefined;
@@ -848,10 +848,10 @@ export default class Tabs extends View {
           ),
       )
       .on_mouse_move((e, cx) => {
-        if (this.pressed !== null && this.stripBounds)
-          this.triggerSplit(this.stripBounds, e.position, cx);
+        if (this.pressed !== null && this.tabListBounds)
+          this.triggerSplit(this.tabListBounds, e.position, cx);
       })
-      .on_mouse_up("left", (_e, cx) => this.releaseStrip(cx));
+      .on_mouse_up("left", (_e, cx) => this.releaseTabList(cx));
   }
 
   sidebarClock(header: NativeElement): NativeElement {
@@ -921,7 +921,7 @@ export default class Tabs extends View {
     }
     if (currentPage) this.lastAppPage = currentPage;
     this.applyTabAction(cx);
-    return this.stripFrame(cx);
+    return this.tabListFrame(cx);
   }
 
   requestSettingsPage(page: string, cx: Context): void {
@@ -1194,14 +1194,14 @@ export default class Tabs extends View {
     return live ?? this.windowState ?? {};
   }
 
-  stripFrame(cx: AsyncContext): Frame {
+  tabListFrame(cx: AsyncContext): Frame {
     const t = headerTheme();
     const bar = t.surface;
     const space = (spaces() ?? []).find((candidate) => candidate.active);
     const shown = space?.tabs ?? [];
     const tabPanes = selectTabPanes(panes() ?? []);
     const unofficialPanes = unofficialByTerminal(terminals() ?? []);
-    const geometry = this.stripGeometry(shown);
+    const geometry = this.tabListGeometry(shown);
     const root = layoutTree();
     const sidebar = find(root, "left-sidebar");
     this.recoverMainWidth(root, cx);

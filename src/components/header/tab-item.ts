@@ -66,7 +66,7 @@ export type TabGeometry = {
   docked: boolean;
 };
 
-export type StripFrame = {
+export type TabListFrame = {
   t: HeaderTheme;
   shown: TabInfo[];
   space: SpaceInfo;
@@ -135,7 +135,7 @@ function ActiveTabBottomCurve(
 
 function tabSurface(
   view: Tabs,
-  { t, gapToCard, flushable }: StripFrame,
+  { t, gapToCard, flushable }: TabListFrame,
   { tab, index, copyId }: TabItem,
 ): NativeElement {
   const flush = flushable(tab, index);
@@ -192,7 +192,7 @@ function tabPressEvents(
       view.pressed = index;
       view.overTab = tab.id;
       view.overSide = null;
-      view.stripBounds = e.bounds;
+      view.tabListBounds = e.bounds;
       view.pressAt = e.position;
       view.dragTab = tab.id;
       view.dragTerminal = pane?.terminal ?? null;
@@ -363,12 +363,12 @@ function divider(t: HeaderTheme): NativeElement {
 
 export function renderTabItem(
   view: Tabs,
-  strip: StripFrame,
+  tabList: TabListFrame,
   tab: TabInfo,
   index: number,
   mode: TabMode,
 ): NativeElement {
-  const { t, shown, tabPanes, unofficialPanes } = strip;
+  const { t, shown, tabPanes, unofficialPanes } = tabList;
   const pane = tabPanes.get(tab.id) ?? null;
   const program = pane?.program;
   const unofficial = view.unofficialApp(pane, unofficialPanes);
@@ -376,8 +376,8 @@ export function renderTabItem(
   const copyId = mode.overlay ? "-dock" : "";
   const identity = agentIcon(unofficial?.key ?? pane?.app, program, t);
   const item: TabItem = { tab, index, pane, copyId, identity, label };
-  const surface = tabSurface(view, strip, item);
-  const interactive = tabEvents(surface, view, strip, item);
+  const surface = tabSurface(view, tabList, item);
+  const interactive = tabEvents(surface, view, tabList, item);
   const pill = tabContent(interactive, view, t, item);
   return h_flex()
     .id(`${HEADER__TAB_ID_PREFIX}${tab.id}${copyId}`)

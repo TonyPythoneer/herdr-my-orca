@@ -188,7 +188,7 @@ test("docking needs room for a second tab, as in Orca", () => {
   assert.equal(tabListDockedLeft(900, VIEWPORT, 200), VIEWPORT - TAB_WIDTH);
 });
 
-test("a single tab or an empty strip has nothing to scroll and nothing to dock", () => {
+test("a single tab or an empty tabList has nothing to scroll and nothing to dock", () => {
   const one = [TAB_WIDTH];
   const oneWidth = tabListContentWidth(one);
   assert.equal(tabListMaxScroll(VIEWPORT, oneWidth), 0);

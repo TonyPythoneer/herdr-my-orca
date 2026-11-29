@@ -4,7 +4,7 @@ import {
   HEADER__MAXIMIZE_WINDOW_BUTTON_ID,
   HEADER__MINIMIZE_WINDOW_BUTTON_ID,
   HEADER__NEW_TAB_MENU_TRIGGER_ID,
-  HEADER__PANE_DROP_STRIP_INDICATOR_ID,
+  HEADER__PANE_DROP_TAB_LIST_INDICATOR_ID,
   HEADER__TAB_BAR_LIST_ID,
   HEADER__TAB_BAR_VIEWPORT_ID,
   HEADER__TAB_SCROLL_END_BUTTON_ID,
@@ -21,7 +21,7 @@ import {
   renderTabItem,
   tint,
   TAB_LIST_SLIDE_MS,
-  type StripFrame,
+  type TabListFrame,
 } from "./tab-item.js";
 import type { HeaderTheme, LayoutNode, Tabs, WindowState } from "./types.js";
 
@@ -196,7 +196,7 @@ function edgeFillet(side: "left" | "right", tab: TabInfo, t: HeaderTheme): Nativ
     );
 }
 
-export type TabTrackFrame = StripFrame;
+export type TabTrackFrame = TabListFrame;
 
 export function addTabTrack(row: NativeElement, view: Tabs, frame: TabTrackFrame): NativeElement {
   const { t, geometry } = frame;
@@ -227,7 +227,7 @@ export function addTabTrack(row: NativeElement, view: Tabs, frame: TabTrackFrame
 
 export type EndFrame = {
   t: HeaderTheme;
-  paneDrag: { inTabStrip?: boolean } | undefined;
+  paneDrag: { inTabList?: boolean } | undefined;
   shown: TabInfo[];
   w: WindowState;
 };
@@ -257,7 +257,7 @@ export function addEndControls(
         handleMouseDown(e, cx);
       });
   return row
-    .when(Boolean(paneDrag?.inTabStrip), (el) => el.child(dropIndicator(t)))
+    .when(Boolean(paneDrag?.inTabList), (el) => el.child(dropIndicator(t)))
     .child(
       tabNew(() =>
         openOverlay({
@@ -279,7 +279,7 @@ export function addEndControls(
 
 function dropIndicator(t: HeaderTheme): NativeElement {
   return h_flex()
-    .id(HEADER__PANE_DROP_STRIP_INDICATOR_ID)
+    .id(HEADER__PANE_DROP_TAB_LIST_INDICATOR_ID)
     .h(28)
     .px(8)
     .ml(4)

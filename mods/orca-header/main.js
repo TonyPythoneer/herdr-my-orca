@@ -78,7 +78,7 @@ var Tabs = class extends View {
 	zone;
 	drag;
 	plusBounds;
-	stripBounds;
+	tabListBounds;
 	pressAt;
 	dragTab;
 	dragTerminal;
@@ -126,7 +126,7 @@ var Tabs = class extends View {
 			rev: DROP_REV,
 			drop: Boolean(p?.drop),
 			stale: Boolean(shared(DROP_KEY)),
-			from: p?.drop ? "overlay" : "strip"
+			from: p?.drop ? "overlay" : "tabList"
 		});
 		if (p?.confirmClose) {
 			this.isDialog = true;
@@ -290,7 +290,7 @@ var Tabs = class extends View {
 	stopSlide() {
 		this.animatedUntil = 0;
 	}
-	setStripScroll(x, cx) {
+	setTabListScroll(x, cx) {
 		const next = clampTabListScroll(x, this.viewportWidth, this.contentWidth);
 		if (next === this.scrollX) return;
 		this.scrollX = next;
@@ -340,7 +340,7 @@ var Tabs = class extends View {
 		const to = tabListScrollTarget(this.scrollX, this.viewportWidth, this.contentWidth, direction);
 		if (to === this.scrollX) return;
 		this.animatedUntil = Date.now() + 150 + 60;
-		this.setStripScroll(to, cx);
+		this.setTabListScroll(to, cx);
 	}
 	sliding() {
 		return Boolean(this.animatedUntil) && Date.now() < this.animatedUntil;
@@ -349,13 +349,13 @@ var Tabs = class extends View {
 		const dx = Math.abs(e.delta?.x ?? 0) >= Math.abs(e.delta?.y ?? 0) ? e.delta?.x ?? 0 : e.delta?.y ?? 0;
 		if (!dx) return;
 		this.stopSlide();
-		this.setStripScroll(this.scrollX + dx, cx);
+		this.setTabListScroll(this.scrollX + dx, cx);
 	}
 	measuredWidths(ids) {
 		for (const id of [...this.tabWidths.keys()]) if (!ids.includes(id)) this.tabWidths.delete(id);
 		return ids.map((id) => this.tabWidths.get(id) ?? 0);
 	}
-	stripGeometry(shown) {
+	tabListGeometry(shown) {
 		const ids = shown.map((tab) => tab.id);
 		const widths = this.measuredWidths(ids);
 		const contentWidth = tabListContentWidth(widths);
@@ -407,10 +407,10 @@ var Tabs = class extends View {
 		const t = headerTheme();
 		const drag = dragRecord() ?? this.drag;
 		if (drag && this.zone !== drag.zone) this.zone = drag.zone;
-		const box = drag?.strip;
+		const box = drag?.tabList;
 		if (!box) return div().size_full();
 		const bodyWidth = box.width;
-		const bodyHeight = Math.max(1, box.height - box.stripHeight);
+		const bodyHeight = Math.max(1, box.height - box.tabListHeight);
 		const panel = {
 			left: box.x,
 			top: box.y,
@@ -418,7 +418,7 @@ var Tabs = class extends View {
 			height: box.height
 		};
 		const half = dropHalf(this.zone, bodyWidth, bodyHeight);
-		return div().id(HEADER__TAB_DRAG_DROP_TARGET_ID).track_focus(this.handle).w(bodyWidth).h(bodyHeight).relative().overflow_hidden().on_mouse_down("left", (_e, downCx) => downCx.stop_propagation()).on_mouse_move((e, moveCx) => this.moveDrop(panel, box.stripHeight, e.position, moveCx)).on_mouse_up("left", (e) => {
+		return div().id(HEADER__TAB_DRAG_DROP_TARGET_ID).track_focus(this.handle).w(bodyWidth).h(bodyHeight).relative().overflow_hidden().on_mouse_down("left", (_e, downCx) => downCx.stop_propagation()).on_mouse_move((e, moveCx) => this.moveDrop(panel, box.tabListHeight, e.position, moveCx)).on_mouse_up("left", (e) => {
 			dropTrace("drop-up", {
 				at: e.position,
 				zone: this.zone
@@ -426,8 +426,8 @@ var Tabs = class extends View {
 			this.drop();
 		}).on_key_down((e, keyCx) => this.escapeDrop(e.key, keyCx)).when(Boolean(half), (el) => half ? el.child(newSplitOverlay(half, t)) : el);
 	}
-	moveDrop(panel, stripHeight, at, moveCx) {
-		const next = edgeZone(panel, at, stripHeight || find(layoutTree(), "header")?.size?.px || 32);
+	moveDrop(panel, tabListHeight, at, moveCx) {
+		const next = edgeZone(panel, at, tabListHeight || find(layoutTree(), "header")?.size?.px || 32);
 		dropTrace("drop-move", {
 			panel,
 			at,
@@ -462,7 +462,7 @@ var Tabs = class extends View {
 			busy: Boolean(currentDrop()),
 			hasBounds: Boolean(e.bounds?.width)
 		});
-		if (this.triggerSplit(e.bounds ?? this.stripBounds, e.position, cx)) return;
+		if (this.triggerSplit(e.bounds ?? this.tabListBounds, e.position, cx)) return;
 		if (this.pressed === null) return;
 		const side = insertionSide(e, 144);
 		if (this.overTab === tab.id && this.overSide === side) return;
@@ -537,7 +537,7 @@ var Tabs = class extends View {
 		this.panelVisibility.panel.openPx = px;
 		setShared("right-sidebar.openPx", this.panelVisibility.panel.openPx);
 	}
-	releaseStrip(cx) {
+	releaseTabList(cx) {
 		const paneDrag = shared("orca-header.pane-drag");
 		if (paneDrag?.active) {
 			setShared("orca-header.pane-drag", null);
@@ -558,8 +558,8 @@ var Tabs = class extends View {
 			duration: 500,
 			easing: "ease-in-out"
 		}).on_size_change((size, cx) => this.panelVisibility.panel.size(size, cx, this.panelVisibilityEnv()))).on_mouse_move((e, cx) => {
-			if (this.pressed !== null && this.stripBounds) this.triggerSplit(this.stripBounds, e.position, cx);
-		}).on_mouse_up("left", (_e, cx) => this.releaseStrip(cx));
+			if (this.pressed !== null && this.tabListBounds) this.triggerSplit(this.tabListBounds, e.position, cx);
+		}).on_mouse_up("left", (_e, cx) => this.releaseTabList(cx));
 	}
 	sidebarClock(header) {
 		return header.when(Boolean(props()?.pinSidebarTerminal), (el) => el.on_size_change((size) => {
@@ -610,7 +610,7 @@ var Tabs = class extends View {
 		}
 		if (currentPage) this.lastAppPage = currentPage;
 		this.applyTabAction(cx);
-		return this.stripFrame(cx);
+		return this.tabListFrame(cx);
 	}
 	requestSettingsPage(page, cx) {
 		this.settingsPageRequest = {
@@ -775,14 +775,14 @@ var Tabs = class extends View {
 		if (live) this.windowState = live;
 		return live ?? this.windowState ?? {};
 	}
-	stripFrame(cx) {
+	tabListFrame(cx) {
 		const t = headerTheme();
 		const bar = t.surface;
 		const space = (spaces() ?? []).find((candidate) => candidate.active);
 		const shown = space?.tabs ?? [];
 		const tabPanes = selectTabPanes(panes() ?? []);
 		const unofficialPanes = unofficialByTerminal(terminals() ?? []);
-		const geometry = this.stripGeometry(shown);
+		const geometry = this.tabListGeometry(shown);
 		const root = layoutTree();
 		const sidebar = find(root, "left-sidebar");
 		this.recoverMainWidth(root, cx);

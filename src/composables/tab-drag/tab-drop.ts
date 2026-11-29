@@ -23,19 +23,19 @@ import type { Point } from "../../components/header/types.js";
 
 export const DROP_KEY = "orca-header.drop";
 
-export type DropStrip = {
+export type DropTabList = {
   x: number;
   y: number;
   width: number;
   height: number;
-  stripHeight: number;
+  tabListHeight: number;
 };
 
 export type DropRecord = {
   tab?: string | null;
   terminal?: string | null;
   pane?: string | null;
-  strip?: DropStrip;
+  tabList?: DropTabList;
   overlay?: string;
   zone?: Zone | null;
   released?: Zone;
@@ -112,9 +112,9 @@ function containsPointer(panel: Box, at: Point): boolean {
   );
 }
 
-function releasedBelowStrip(record: DropRecord, at: Point, strip: DropStrip): boolean {
+function releasedBelowTabList(record: DropRecord, at: Point, tabList: DropTabList): boolean {
   return (
-    (record.still ?? 0) >= TAB_BAR__DROP_STILL_TICK_COUNT && at.y > strip.y + strip.stripHeight
+    (record.still ?? 0) >= TAB_BAR__DROP_STILL_TICK_COUNT && at.y > tabList.y + tabList.tabListHeight
   );
 }
 
@@ -142,9 +142,9 @@ export function pollDrop(cx: AsyncContext): void {
     }
     const at = globalWindow()?.mouse_position() ?? null;
     if (!at) return;
-    const strip = record.strip as DropStrip;
-    const zone = sampleDrop(record, at, strip, poll);
-    if (releasedBelowStrip(record, at, strip)) {
+    const tabList = record.tabList as DropTabList;
+    const zone = sampleDrop(record, at, tabList, poll);
+    if (releasedBelowTabList(record, at, tabList)) {
       record.still = 0;
       dropResolve(zone, tickCx);
     }
@@ -154,12 +154,12 @@ export function pollDrop(cx: AsyncContext): void {
 function sampleDrop(
   record: DropRecord,
   at: Point,
-  strip: DropStrip,
+  tabList: DropTabList,
   poll: { lastZone: Zone | null; seq: number },
 ): Zone | null {
-  const panel = { left: strip.x, top: strip.y, width: strip.width, height: strip.height };
+  const panel = { left: tabList.x, top: tabList.y, width: tabList.width, height: tabList.height };
   const inside = containsPointer(panel, at);
-  const zone = inside ? edgeZone(panel, at, strip.stripHeight) : null;
+  const zone = inside ? edgeZone(panel, at, tabList.tabListHeight) : null;
   if (poll.seq++ < TAB_BAR__DROP_INITIAL_TRACE_TICK_COUNT || zone !== poll.lastZone)
     dropTrace("poll", { at, zone, inside });
   trackPointer(record, at);
@@ -278,8 +278,8 @@ export function dropResolve(zone: Zone | null | undefined, cx: AsyncContext | un
 
 export function panelRect(
   top: number,
-  stripHeight: number,
-): (Box & { stripHeight: number }) | null {
+  tabListHeight: number,
+): (Box & { tabListHeight: number }) | null {
   const vp = globalWindow()?.viewport_size() ?? null;
   if (!vp) return null;
   const root = layoutTree();
@@ -295,13 +295,13 @@ export function panelRect(
     top,
     width: Math.max(0, vp.width - left - right),
     height: Math.max(0, vp.height - top - bottom),
-    stripHeight,
+    tabListHeight,
   };
 }
 
 export function handOffToDropOverlay(
   input: {
-    rect: Box & { stripHeight: number };
+    rect: Box & { tabListHeight: number };
     press: Point;
     at: Point;
     tab?: string | null;
@@ -315,18 +315,18 @@ export function handOffToDropOverlay(
     tab: input.tab,
     terminal: input.terminal,
     pane: input.pane,
-    strip: {
+    tabList: {
       x: rect.left,
       y: rect.top,
       width: rect.width,
       height: rect.height,
-      stripHeight: rect.stripHeight,
+      tabListHeight: rect.tabListHeight,
     },
   };
   setDragRecord(record);
   dropTrace("handoff", { press, at, rect });
-  const bodyTop = rect.top + rect.stripHeight;
-  const bodyHeight = Math.max(1, rect.height - rect.stripHeight);
+  const bodyTop = rect.top + rect.tabListHeight;
+  const bodyHeight = Math.max(1, rect.height - rect.tabListHeight);
   record.overlay = openOverlay({
     mod: "orca-header",
     kind: "popup",

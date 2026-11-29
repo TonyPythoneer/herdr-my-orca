@@ -57,7 +57,7 @@ function tabPressEvents(pill, view, { tab, index, pane }, shown, space) {
 		view.pressed = index;
 		view.overTab = tab.id;
 		view.overSide = null;
-		view.stripBounds = e.bounds;
+		view.tabListBounds = e.bounds;
 		view.pressAt = e.position;
 		view.dragTab = tab.id;
 		view.dragTerminal = pane?.terminal ?? null;
@@ -130,8 +130,8 @@ function showsDivider(view, shown, tab, index, mode) {
 function divider(t) {
 	return div().absolute().right(0).top(0).bottom(0).flex().items_center().child(div().w(1).h(14).bg(tint(t.foreground, .14)));
 }
-function renderTabItem(view, strip, tab, index, mode) {
-	const { t, shown, tabPanes, unofficialPanes } = strip;
+function renderTabItem(view, tabList, tab, index, mode) {
+	const { t, shown, tabPanes, unofficialPanes } = tabList;
 	const pane = tabPanes.get(tab.id) ?? null;
 	const program = pane?.program;
 	const unofficial = view.unofficialApp(pane, unofficialPanes);
@@ -145,7 +145,7 @@ function renderTabItem(view, strip, tab, index, mode) {
 		identity: agentIcon(unofficial?.key ?? pane?.app, program, t),
 		label
 	};
-	const pill = tabContent(tabEvents(tabSurface(view, strip, item), view, strip, item), view, t, item);
+	const pill = tabContent(tabEvents(tabSurface(view, tabList, item), view, tabList, item), view, t, item);
 	return h_flex().id(`${HEADER__TAB_ID_PREFIX}${tab.id}${copyId}`).h_full().px(2).relative().items_center().flex_none().min_w(144).max_w(300).when(!mode.overlay, (el) => el.on_size_change((size, cx) => view.measureTabWidth(tab.id, size.width, cx))).when(mode.overlay !== void 0, (el) => mode.overlay ? el.absolute().top(0).left(mode.overlay.visualLeft).w(mode.overlay.width) : el).when(Boolean(mode.overlay) && Boolean(mode.sliding), (el) => el.transition("left", {
 		duration: 150,
 		easing: "ease-out"
