@@ -54,7 +54,11 @@ import {
   SelectList,
   type SelectTriggerOptions,
 } from "../../primitives/select.js";
-import { styleDir, styleTemplate } from "../../services/agent-launch/output-style.js";
+import {
+  styleDir,
+  listCustomOutputStyles,
+  ensureOutputStyleFile,
+} from "../../services/agent-launch/output-style.js";
 import { EXPANSIONS } from "../../services/agent-launch/option-expansions.js";
 import {
   errorMessage,
@@ -728,11 +732,7 @@ class AgentConfigCore {
 
   loadOutputStyles(cx: Context): void {
     cx.spawn(async (taskCx) => {
-      const { stdout } = await exec("ls", [styleDir()]).catch(() => ({ stdout: "" }));
-      const custom = stdout
-        .split("\n")
-        .filter((f) => f.endsWith(".md"))
-        .map((f) => f.slice(0, -3));
+      const custom = await listCustomOutputStyles();
       this.styles = [...BUILTIN_STYLES, ...custom.filter((n) => !BUILTIN_STYLES.includes(n))];
       taskCx.notify();
     });
@@ -776,11 +776,7 @@ class AgentConfigCore {
       (key) => this.spec.options[key].source === "claudeOutputStyles",
     );
     cx.spawn(async (taskCx) => {
-      const file = `${styleDir()}/${name}.md`;
-      if ((await readTextFile(file).catch(() => null)) === null) {
-        await exec("mkdir", ["-p", styleDir()]);
-        await writeTextFile(file, styleTemplate(name), null);
-      }
+      await ensureOutputStyleFile(name);
       this.values[String(id)] = name;
       this.persistLaunchPreset();
       this.loadOutputStyles(taskCx);

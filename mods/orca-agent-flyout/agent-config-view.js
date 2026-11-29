@@ -3,7 +3,7 @@ import { AGENT_SETTINGS__CONTROL_HOVER_CARD_POPUP_ID_PREFIX, AGENT_SETTINGS__CON
 import { ModelSelectionItem } from "./model-selection-item.js";
 import { selectModelAndEffort } from "./model-selection.js";
 import { SelectList, SelectTrigger, SelectionListItem, SelectionScrollArea } from "./select.js";
-import { styleDir, styleTemplate } from "./output-style.js";
+import { ensureOutputStyleFile, listCustomOutputStyles, styleDir } from "./output-style.js";
 import { EXPANSIONS } from "./option-expansions.js";
 import { SPECS } from "./agent-launch-specs.js";
 import { describeJsonError, errorMessage, formatJson, normalizeJson, validateJsonText } from "./option-json.js";
@@ -408,8 +408,7 @@ var AgentConfigCore = class {
 	}
 	loadOutputStyles(cx) {
 		cx.spawn(async (taskCx) => {
-			const { stdout } = await exec("ls", [styleDir()]).catch(() => ({ stdout: "" }));
-			const custom = stdout.split("\n").filter((f) => f.endsWith(".md")).map((f) => f.slice(0, -3));
+			const custom = await listCustomOutputStyles();
 			this.styles = [...BUILTIN_STYLES, ...custom.filter((n) => !BUILTIN_STYLES.includes(n))];
 			taskCx.notify();
 		});
@@ -450,11 +449,7 @@ var AgentConfigCore = class {
 		this.styleInput.set_value("");
 		const id = Object.keys(this.spec.options).find((key) => this.spec.options[key].source === "claudeOutputStyles");
 		cx.spawn(async (taskCx) => {
-			const file = `${styleDir()}/${name}.md`;
-			if (await readTextFile(file).catch(() => null) === null) {
-				await exec("mkdir", ["-p", styleDir()]);
-				await writeTextFile(file, styleTemplate(name), null);
-			}
+			await ensureOutputStyleFile(name);
 			this.values[String(id)] = name;
 			this.persistLaunchPreset();
 			this.loadOutputStyles(taskCx);
