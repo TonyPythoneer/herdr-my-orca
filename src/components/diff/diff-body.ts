@@ -1,3 +1,7 @@
+import {
+  DIFF__HORIZONTAL_SCROLL_AREA_ID,
+  DIFF__ROWS_LIST_ID,
+} from "../../config/definitions/ui-ids/diff-ids.js";
 import { div, type Color, type NativeElement } from "gpui-kit";
 import { h_flex, Scrollbar, v_virtual_list } from "gpui-base";
 import { ROW, type DiffRow } from "../../services/source-control/diff-rows.js";
@@ -19,8 +23,6 @@ export type DiffBodyTheme = {
 
 const TINT_ALPHA = "18";
 const FONT_SIZE = 11;
-const ROWS_ID = "orca-diff-rows";
-const SCROLL_X_ID = "orca-diff-x";
 
 function diffRow({ kind, number, text }: DiffRow, t: DiffBodyTheme): NativeElement {
   if (kind === ROW.hunk)
@@ -85,7 +87,7 @@ export function diffBody(
     .text_size(FONT_SIZE)
     .child(
       div()
-        .id(SCROLL_X_ID)
+        .id(DIFF__HORIZONTAL_SCROLL_AREA_ID)
         .size_full()
         .overflow_x_scrollbar()
         .child(
@@ -95,7 +97,7 @@ export function diffBody(
             .h_full()
             .child(
               v_virtual_list(
-                ROWS_ID,
+                DIFF__ROWS_LIST_ID,
                 rows.length,
                 DIFF_VIEWER__ROW_HEIGHT_PX,
                 (i) => String(i),
@@ -104,5 +106,5 @@ export function diffBody(
             ),
         ),
     )
-    .child(Scrollbar.vertical(ROWS_ID).viewport_from_layout().absolute().inset_0());
+    .child(Scrollbar.vertical(DIFF__ROWS_LIST_ID).viewport_from_layout().absolute().inset_0());
 }

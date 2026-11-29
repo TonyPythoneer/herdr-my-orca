@@ -3,6 +3,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { test } from "vite-plus/test";
 
 const MIGRATED_IDS: ReadonlyArray<readonly [previous: string, current: string]> = [
+  ["orca-diff-rows", "diff--rows-list"],
+  ["orca-diff-x", "diff--horizontal-scroll-area"],
   ["tm-add", "tasks--add-task-button"],
   ["tm-json", "tasks--toggle-json-editor-button"],
   ["tm-save", "tasks--save-json-button"],

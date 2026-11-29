@@ -318,14 +318,14 @@ Dynamic IDs keep their original stable suffix (`row.key`, `w.id`, `title`, or an
 | WORKTREE__CHECKOUT_LIST_ID                         | `worktree--checkout-list`                                  | worktree (mod orca-worktree)                          | UI element ID | src/components/worktree-dialog/native-worktree-dialog.ts:535       | migrated |
 | WORKTREE__BRANCH_LIST_ID                           | `worktree--branch-list`                                    | worktree (mod orca-worktree)                          | UI element ID | src/components/worktree-dialog/native-worktree-dialog.ts:636       | migrated |
 | AGENT_SETTINGS__BACK_TO_TERMINALS_BUTTON_ID        | `agent-settings--back-to-terminals-button`                 | agent-settings (mod orca-agent-settings)              | UI element ID | src/components/agent-settings/parts.ts:1                           | migrated |
-| AGENT_SETTINGS__CANCEL_NEW_PROVIDER_BUTTON_ID      | `agent-settings--cancel-new-provider-button`               | agent-settings (mod orca-agent-settings)              | UI element ID | src/components/agent-settings/provider-view.ts:641 | migrated |
+| AGENT_SETTINGS__CANCEL_NEW_PROVIDER_BUTTON_ID      | `agent-settings--cancel-new-provider-button`               | agent-settings (mod orca-agent-settings)              | UI element ID | src/components/agent-settings/provider-view.ts:641                 | migrated |
 | AGENT_SETTINGS__CHECK_PROVIDER_BUTTON_ID_PREFIX    | `agent-settings--check-provider-button-`                   | agent-settings (mod orca-agent-settings)              | UI element ID | src/components/agent-settings/provider-view.ts:287                 | migrated |
 | AGENT_SETTINGS__EDIT_PROVIDER_BUTTON_ID_PREFIX     | `agent-settings--edit-provider-button-`                    | agent-settings (mod orca-agent-settings)              | UI element ID | src/components/agent-settings/provider-view.ts:296                 | migrated |
 | AGENT_SETTINGS__REPLACE_API_KEY_BUTTON_ID_PREFIX   | `agent-settings--replace-api-key-button-`                  | agent-settings (mod orca-agent-settings)              | UI element ID | src/components/agent-settings/provider-view.ts:489                 | migrated |
 | AGENT_SETTINGS__API_KEY_FIELD_ID_PREFIX            | `agent-settings--api-key-field-`                           | agent-settings (mod orca-agent-settings)              | UI element ID | src/components/agent-settings/provider-view.ts:502                 | migrated |
 | AGENT_SETTINGS__PROVIDER_NAME_FIELD_ID_PREFIX      | `agent-settings--provider-name-field-`                     | agent-settings (mod orca-agent-settings)              | UI element ID | src/components/agent-settings/provider-view.ts:607                 | migrated |
 | AGENT_SETTINGS__PROVIDER_HOST_FIELD_ID_PREFIX      | `agent-settings--provider-host-field-`                     | agent-settings (mod orca-agent-settings)              | UI element ID | src/components/agent-settings/provider-view.ts:608                 | migrated |
-| AGENT_SETTINGS__PROVIDER_LINK_FIELD_ID_PREFIX      | `agent-settings--provider-link-field-`                     | agent-settings (mod orca-agent-settings)              | UI element ID | src/components/agent-settings/provider-view.ts:619 | migrated |
+| AGENT_SETTINGS__PROVIDER_LINK_FIELD_ID_PREFIX      | `agent-settings--provider-link-field-`                     | agent-settings (mod orca-agent-settings)              | UI element ID | src/components/agent-settings/provider-view.ts:619                 | migrated |
 | AGENT_SETTINGS__SAVE_PROVIDER_BUTTON_ID_PREFIX     | `agent-settings--save-provider-button-`                    | agent-settings (mod orca-agent-settings)              | UI element ID | src/components/agent-settings/provider-view.ts:664                 | migrated |
 | AGENT_SETTINGS__DELETE_PROVIDER_BUTTON_ID_PREFIX   | `agent-settings--delete-provider-button-`                  | agent-settings (mod orca-agent-settings)              | UI element ID | src/components/agent-settings/provider-view.ts:691                 | migrated |
 | AGENT_SETTINGS__RELOAD_AGENT_BUTTON_ID_PREFIX      | `agent-settings--reload-agent-button-`                     | agent-settings (mod orca-agent-settings)              | UI element ID | src/components/agent-settings/views.ts:519                         | migrated |
@@ -340,25 +340,27 @@ Dynamic IDs keep their original stable suffix (`row.key`, `w.id`, `title`, or an
 | AGENT_SETTINGS__UNINSTALL_AGENT_BUTTON_ID_PREFIX   | `agent-settings--uninstall-agent-button-`                  | agent-settings (mod orca-agent-settings)              | UI element ID | src/components/agent-settings/views.ts:837                         | migrated |
 | FLOAT_WORKSPACE__HIDE_BUTTON_ID                    | `float-workspace--hide-button`                             | float-workspace (mod orca-float-workspace)            | UI element ID | src/components/floating-workspace/native-floating-workspace.ts:433 | migrated |
 | TASKS__ADD_TASK_BUTTON_ID                          | `tasks--add-task-button`                                   | tasks (mod orca-tasks)                                | UI element ID | src/components/tasks/native-tasks.ts:584                           | migrated |
-| TASKS__TOGGLE_JSON_EDITOR_BUTTON_ID                | `tasks--toggle-json-editor-button`                         | tasks (mod orca-tasks)                                | UI element ID | src/components/tasks/native-tasks.ts:603 | migrated |
-| TASKS__SAVE_JSON_BUTTON_ID                         | `tasks--save-json-button`                                  | tasks (mod orca-tasks)                                | UI element ID | src/components/tasks/native-tasks.ts:861 | migrated |
+| TASKS__TOGGLE_JSON_EDITOR_BUTTON_ID                | `tasks--toggle-json-editor-button`                         | tasks (mod orca-tasks)                                | UI element ID | src/components/tasks/native-tasks.ts:603                           | migrated |
+| TASKS__SAVE_JSON_BUTTON_ID                         | `tasks--save-json-button`                                  | tasks (mod orca-tasks)                                | UI element ID | src/components/tasks/native-tasks.ts:861                           | migrated |
 | TASKS__CANCEL_JSON_EDIT_BUTTON_ID                  | `tasks--cancel-json-edit-button`                           | tasks (mod orca-tasks)                                | UI element ID | src/components/tasks/native-tasks.ts:869                           | migrated |
 | TASKS__RUN_TASK_BUTTON_ID_PREFIX                   | `tasks--run-task-button-`                                  | tasks (mod orca-tasks)                                | UI element ID | src/components/tasks/native-tasks.ts:739                           | migrated |
 | TASKS__DELETE_TASK_BUTTON_ID_PREFIX                | `tasks--delete-task-button-`                               | tasks (mod orca-tasks)                                | UI element ID | src/components/tasks/native-tasks.ts:751                           | migrated |
 | TASKS__TOGGLE_TASK_ENABLED_SWITCH_ID_PREFIX        | `tasks--toggle-task-enabled-switch-`                       | tasks (mod orca-tasks)                                | UI element ID | src/components/tasks/native-tasks.ts:789                           | migrated |
 | PANE_HEADER__OPEN_PANE_ACTIONS_BUTTON_ID_PREFIX    | `pane-header--open-pane-actions-button-`                   | pane-header (mod orca-pane-header)                    | UI element ID | src/components/pane-header/native-pane-header.ts:830               | migrated |
+| DIFF__ROWS_LIST_ID                                 | `diff--rows-list`                                          | diff (mod orca-diff)                                  | UI element ID | src/components/diff/diff-body.ts:98                                | migrated |
+| DIFF__HORIZONTAL_SCROLL_AREA_ID                    | `diff--horizontal-scroll-area`                             | diff (mod orca-diff)                                  | UI element ID | src/components/diff/diff-body.ts:88                                | migrated |
 
 ## 統計摘要
 
-- 總常數數：253
-- UI element ID：253
+- 總常數數：255
+- UI element ID：255
 - Layout ID：0
 - Mod ID：0
 - Command：0
 - external native contract：0
 - persisted identity：0
 - test-only key：0
-- 狀態 migrated：253
+- 狀態 migrated：255
 - 狀態 keep：0
 - needs-review：0
 - unused：0
@@ -431,5 +433,7 @@ Each previous ID was a project-owned, unprefixed string. Suffixes (stable task, 
 | `am-uninstall-confirm-<agent-key>`                                 | `agent-settings--confirm-uninstall-button-<agent-key>`                                                                |
 | `am-uninstall-<agent-key>`                                         | `agent-settings--uninstall-agent-button-<agent-key>`                                                                  |
 | `pane-header--open-pane-actions-button-<pane-id>` (inline literal) | `pane-header--open-pane-actions-button-<pane-id>` (same value, now `PANE_HEADER__OPEN_PANE_ACTIONS_BUTTON_ID_PREFIX`) |
+| `orca-diff-rows`                                                   | `diff--rows-list`                                                                                                     |
+| `orca-diff-x`                                                      | `diff--horizontal-scroll-area`                                                                                        |
 
 The mapping is reversible because every current prefix is unique and every previous ID maps to one current ID. `am-save-<provider-id>` and `am-save-<agent-key>` shared one previous prefix; they now differ by surface prefix and the two identity domains (provider id, agent key) never overlapped on one page.
