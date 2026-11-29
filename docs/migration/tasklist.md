@@ -13,7 +13,7 @@ environment in this session).
 
 Work branch: `ai-first-migration-work` (worktree `scratchpad/work`), HEAD `a1a4fbb` plus the commits below.
 
-- Unit and logic tests: 190 files, 1508 tests, all passing.
+- Unit and logic tests: 190 files, 1510 tests, all passing.
 - Architecture check: 0 errors (448 files, 228 runtime edges, 0 cycles).
 - Strict UI ID check: 0 errors.
 - Type and lint check, configuration check, vp check: pass.
@@ -93,6 +93,7 @@ Work branch: `ai-first-migration-work` (worktree `scratchpad/work`), HEAD `a1a4f
 - `e1924da` refactor: migrate the tab dropdown UI ids to action-specific new tab menu ids
 - `adc8d9d` refactor: migrate split menu and context menu ids and reject generic item ids
 - `264974b` refactor: extract the launch command preview section from the agent launch view
+- `4f44958` refactor: complete the pane header, workspace options and agent settings identity review
 
 ## Decisions taken by the lead (owner delegated technical decisions)
 

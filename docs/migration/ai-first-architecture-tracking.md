@@ -638,6 +638,8 @@ Evidence: `src/config/definitions/ui-ids/` exists with 29 surface files; `check:
 - Split menu and context menu identifiers (brief Task 17 slice): split-menu--item- became one action-specific constant per row (split-terminal-right, split-right-with-file-browser, toggle-pane-expansion, close-split-pane and so on) and context-menu--item- became context-menu--command-<command identity>. Old-to-new tables are in docs/ui-id-classification.md, reverse mappings are tested, and the golden render hashes were verified by mapping the new ids back to the old ones against the original goldens. Commit adc8d9d.
 - Generic prefix-word rule (brief Task 24 slice): src/tooling/ui-id-contract.ts rejects a UI id whose semantic name is the generic word item, with passing and failing fixtures; the repo is at 0 errors (206 definitions). Commit adc8d9d.
 
+- UI identity review (brief Task 17 slice): per-target verdicts in docs/migration/ui-id-review.md. Migrated: pane-header ids (close-tab-from-pane, split-pane-right, split-pane-down) plus new ids, role and accessible labels for the split-from-title and open-pane-commands controls; workspace-options option id; agent-settings install link id. Pane header golden proof: stripping the added id, role and accessibility_label entries from 26 nodes and mapping close-tab-from-pane back to close-pane in the new dump reproduces the previous sha256 06dac35d... exactly. Blocked by #37: header tab bar, source control, bottom status bar, agent launch options entry, agent rail ids (agent-rail-view.ts has no build row). Commit 4f44958.
+
 ## Task 18: Complete Dynamic UI ID Migration
 
 Status: TODO
