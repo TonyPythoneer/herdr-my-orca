@@ -63,3 +63,37 @@ export const AGENT_SETTINGS__TOGGLE_MODEL_VISIBILITY_BUTTON_ID_PREFIX =
   "agent-settings--toggle-model-visibility-button-";
 export const AGENT_SETTINGS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX =
   "agent-settings--save-option-editor-button-";
+export const AGENT_SETTINGS__BACK_TO_TERMINALS_BUTTON_ID =
+  "agent-settings--back-to-terminals-button";
+export const AGENT_SETTINGS__CANCEL_NEW_PROVIDER_BUTTON_ID =
+  "agent-settings--cancel-new-provider-button";
+export const AGENT_SETTINGS__CHECK_PROVIDER_BUTTON_ID_PREFIX =
+  "agent-settings--check-provider-button-";
+export const AGENT_SETTINGS__EDIT_PROVIDER_BUTTON_ID_PREFIX =
+  "agent-settings--edit-provider-button-";
+export const AGENT_SETTINGS__REPLACE_API_KEY_BUTTON_ID_PREFIX =
+  "agent-settings--replace-api-key-button-";
+export const AGENT_SETTINGS__API_KEY_FIELD_ID_PREFIX = "agent-settings--api-key-field-";
+export const AGENT_SETTINGS__PROVIDER_NAME_FIELD_ID_PREFIX = "agent-settings--provider-name-field-";
+export const AGENT_SETTINGS__PROVIDER_HOST_FIELD_ID_PREFIX = "agent-settings--provider-host-field-";
+export const AGENT_SETTINGS__PROVIDER_LINK_FIELD_ID_PREFIX = "agent-settings--provider-link-field-";
+export const AGENT_SETTINGS__SAVE_PROVIDER_BUTTON_ID_PREFIX =
+  "agent-settings--save-provider-button-";
+export const AGENT_SETTINGS__DELETE_PROVIDER_BUTTON_ID_PREFIX =
+  "agent-settings--delete-provider-button-";
+export const AGENT_SETTINGS__RELOAD_AGENT_BUTTON_ID_PREFIX = "agent-settings--reload-agent-button-";
+export const AGENT_SETTINGS__OVERWRITE_AGENT_BUTTON_ID_PREFIX =
+  "agent-settings--overwrite-agent-button-";
+export const AGENT_SETTINGS__INSTALL_GUIDE_LINK_ID_PREFIX = "agent-settings--install-guide-link-";
+export const AGENT_SETTINGS__RESET_AGENT_BUTTON_ID_PREFIX = "agent-settings--reset-agent-button-";
+export const AGENT_SETTINGS__CANCEL_AGENT_EDIT_BUTTON_ID_PREFIX =
+  "agent-settings--cancel-agent-edit-button-";
+export const AGENT_SETTINGS__SAVE_AGENT_BUTTON_ID_PREFIX = "agent-settings--save-agent-button-";
+export const AGENT_SETTINGS__UNINSTALL_GUIDE_LINK_ID_PREFIX =
+  "agent-settings--uninstall-guide-link-";
+export const AGENT_SETTINGS__CANCEL_UNINSTALL_BUTTON_ID_PREFIX =
+  "agent-settings--cancel-uninstall-button-";
+export const AGENT_SETTINGS__CONFIRM_UNINSTALL_BUTTON_ID_PREFIX =
+  "agent-settings--confirm-uninstall-button-";
+export const AGENT_SETTINGS__UNINSTALL_AGENT_BUTTON_ID_PREFIX =
+  "agent-settings--uninstall-agent-button-";

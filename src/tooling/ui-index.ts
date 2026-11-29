@@ -1,9 +1,40 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { basename, dirname, join, relative, sep } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import type { Component, Indexed, Mod, Page, SharedHelper } from "../../types/herdr/ui-tooling";
 
 export const SCHEMA_VERSION = 1;
+
+const UI_ID_DIRECTORY = fileURLToPath(new URL("../config/definitions/ui-ids/", import.meta.url));
+const UI_ID_CONSTANT = /export const ([A-Z][A-Z0-9_]*) =\s*"([^"]*)";/g;
+const UI_ID_REFERENCE =
+  /\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*__[A-Z0-9]+(?:_[A-Z0-9]+)*_ID(?:_PREFIX)?\b/g;
+let uiIdValues: Map<string, string> | undefined;
+
+function uiIdValueOf(name: string): string | undefined {
+  uiIdValues ??= new Map(
+    readdirSync(UI_ID_DIRECTORY)
+      .filter((file) => file.endsWith(".ts"))
+      .flatMap((file) =>
+        [...readFileSync(join(UI_ID_DIRECTORY, file), "utf8").matchAll(UI_ID_CONSTANT)].map(
+          ([, constant, value]): [string, string] => [constant, value],
+        ),
+      ),
+  );
+  return uiIdValues.get(name);
+}
+
+function resolveUiIdReferences(body: string): string {
+  return body
+    .replace(
+      /\$\{\s*([A-Z][A-Z0-9_]*_ID_PREFIX)\s*\}/g,
+      (match, name: string) => uiIdValueOf(name) ?? match,
+    )
+    .replace(UI_ID_REFERENCE, (name) => {
+      const value = uiIdValueOf(name);
+      return value === undefined ? name : `"${value}"`;
+    });
+}
 const SKIP_FILE = /\.test\.(?:js|mjs|ts|mts)$|\.loader\.(?:js|mjs|ts|mts)$|\.json$/;
 
 const DECL =
@@ -120,7 +151,7 @@ interface ComponentParts {
 
 function component(parts: ComponentParts): Component {
   const bodyLines = parts.lines.slice(parts.start, parts.end);
-  const body = bodyLines.join("\n");
+  const body = resolveUiIdReferences(bodyLines.join("\n"));
   return {
     id: `${parts.mod}:${parts.fileName}:${parts.label}`,
     name: parts.name,

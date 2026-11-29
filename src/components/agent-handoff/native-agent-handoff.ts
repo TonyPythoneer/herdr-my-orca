@@ -1,6 +1,8 @@
 import {
+  HANDOFF__COPY_PROMPT_BUTTON_ID,
   HANDOFF__DIALOG_CLOSE_BUTTON_ID,
   HANDOFF__DIALOG_ID,
+  HANDOFF__START_ACTION_BUTTON_ID,
   HANDOFF__TARGET_AGENT_SELECTION_ITEM_ID_PREFIX,
 } from "../../config/definitions/ui-ids/handoff-ids.js";
 import {
@@ -430,7 +432,7 @@ export default class HandoffDialog extends View {
       .justify_end()
       .gap(8)
       .children([
-        DialogButton("btn-copy-prompt", this.copied ? "Copied!" : "Copy Prompt", {
+        DialogButton(HANDOFF__COPY_PROMPT_BUTTON_ID, this.copied ? "Copied!" : "Copy Prompt", {
           t,
           h: 28,
           px: 10,
@@ -440,7 +442,7 @@ export default class HandoffDialog extends View {
           icon: svg("mods/orca-assets/copy.svg").size(12).text_color(t.foreground),
           onActivate: (_e, cx) => void this.copyCurrentPrompt(cx),
         }),
-        DialogButton("btn-start-action", this.startLabel(isFork), {
+        DialogButton(HANDOFF__START_ACTION_BUTTON_ID, this.startLabel(isFork), {
           t,
           h: 28,
           px: 12,

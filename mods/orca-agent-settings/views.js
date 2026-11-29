@@ -1,4 +1,4 @@
-import { AGENT_SETTINGS__INSTALL_AGENT_ID_PREFIX, AGENT_SETTINGS__LIST_ITEM_HIGHLIGHT_ID_PREFIX, AGENT_SETTINGS__LIST_ITEM_ID_PREFIX, AGENT_SETTINGS__LIST_ITEM_MORE_BUTTON_ID_PREFIX, AGENT_SETTINGS__LIST_ITEM_NAME_ID_PREFIX } from "./agent-settings-ids.js";
+import { AGENT_SETTINGS__CANCEL_AGENT_EDIT_BUTTON_ID_PREFIX, AGENT_SETTINGS__CANCEL_UNINSTALL_BUTTON_ID_PREFIX, AGENT_SETTINGS__CONFIRM_UNINSTALL_BUTTON_ID_PREFIX, AGENT_SETTINGS__INSTALL_AGENT_ID_PREFIX, AGENT_SETTINGS__INSTALL_GUIDE_LINK_ID_PREFIX, AGENT_SETTINGS__LIST_ITEM_HIGHLIGHT_ID_PREFIX, AGENT_SETTINGS__LIST_ITEM_ID_PREFIX, AGENT_SETTINGS__LIST_ITEM_MORE_BUTTON_ID_PREFIX, AGENT_SETTINGS__LIST_ITEM_NAME_ID_PREFIX, AGENT_SETTINGS__OVERWRITE_AGENT_BUTTON_ID_PREFIX, AGENT_SETTINGS__RELOAD_AGENT_BUTTON_ID_PREFIX, AGENT_SETTINGS__RESET_AGENT_BUTTON_ID_PREFIX, AGENT_SETTINGS__SAVE_AGENT_BUTTON_ID_PREFIX, AGENT_SETTINGS__UNINSTALL_AGENT_BUTTON_ID_PREFIX, AGENT_SETTINGS__UNINSTALL_GUIDE_LINK_ID_PREFIX } from "./agent-settings-ids.js";
 import { LIST_ROW_HEIGHT, argsEditable, draftRun, formatArgv } from "./state.js";
 import { installMethodFor } from "./install.js";
 import { sameRun } from "./util.js";
@@ -108,10 +108,10 @@ function AgentCommandConflictNotice(owner, row, editor, t) {
 }
 function conflictActions(owner, row, editor, t) {
 	const button = owner.button;
-	return h_flex().gap(8).child(button(`am-reload-${row.key}`, "Reload", t, (_event, cx) => owner.reloadRow(row, cx), {
+	return h_flex().gap(8).child(button(`${AGENT_SETTINGS__RELOAD_AGENT_BUTTON_ID_PREFIX}${row.key}`, "Reload", t, (_event, cx) => owner.reloadRow(row, cx), {
 		height: 24,
 		px: 8
-	})).child(button(`am-force-${row.key}`, "Overwrite", t, (_event, cx) => {
+	})).child(button(`${AGENT_SETTINGS__OVERWRITE_AGENT_BUTTON_ID_PREFIX}${row.key}`, "Overwrite", t, (_event, cx) => {
 		editor.force = true;
 		owner.save(row, cx);
 	}, {
@@ -121,7 +121,7 @@ function conflictActions(owner, row, editor, t) {
 	}));
 }
 function notInstalledNotice(row, t) {
-	return h_flex().gap(6).items_center().flex_wrap().child(note(t.dim, "This CLI is not installed.")).when(row.homepage, (inner) => inner.child(guideLink(`am-guide-${row.key}`, "Install guide ↗", row, t)));
+	return h_flex().gap(6).items_center().flex_wrap().child(note(t.dim, "This CLI is not installed.")).when(row.homepage, (inner) => inner.child(guideLink(`${AGENT_SETTINGS__INSTALL_GUIDE_LINK_ID_PREFIX}${row.key}`, "Install guide ↗", row, t)));
 }
 function executableField(editor, mono, t) {
 	return h_flex().w_full().h(30).px(8).rounded(6).border_1().border_color(t.input).bg(t.background).child(Input.new(editor.command).w_full().font_family(mono).text_size(12).text_color(t.foreground).bg("#00000000"));
@@ -145,7 +145,7 @@ function previewLine(draft, preview, mono, t) {
 	return div().min_w(0).truncate().font_family(mono).text_size(11).text_color(previewColor(draft, preview, t)).child(previewText(draft, preview));
 }
 function resetRow(owner, row, mono, t) {
-	return h_flex().gap(6).items_center().child(div().font_family(mono).text_size(11).text_color(t.dim).child(`Default: ${formatArgv(row.defaultCmd ?? [])}`)).child(owner.button(`am-reset-${row.key}`, "Reset to default", t, (_event, cx) => owner.reset(row, cx), {
+	return h_flex().gap(6).items_center().child(div().font_family(mono).text_size(11).text_color(t.dim).child(`Default: ${formatArgv(row.defaultCmd ?? [])}`)).child(owner.button(`${AGENT_SETTINGS__RESET_AGENT_BUTTON_ID_PREFIX}${row.key}`, "Reset to default", t, (_event, cx) => owner.reset(row, cx), {
 		height: 24,
 		px: 8,
 		color: t.muted
@@ -153,11 +153,11 @@ function resetRow(owner, row, mono, t) {
 }
 function editorActions(owner, row, opts, t) {
 	const button = owner.button;
-	return h_flex().w_full().flex_wrap().gap(8).items_center().justify_end().when(owner.savedKey === row.key, (el) => el.child(note(t.done, "Saved · commands re-checked"))).child(button(`am-cancel-${row.key}`, "Cancel", t, (_event, cx) => owner.cancelEdit(row, cx), {
+	return h_flex().w_full().flex_wrap().gap(8).items_center().justify_end().when(owner.savedKey === row.key, (el) => el.child(note(t.done, "Saved · commands re-checked"))).child(button(`${AGENT_SETTINGS__CANCEL_AGENT_EDIT_BUTTON_ID_PREFIX}${row.key}`, "Cancel", t, (_event, cx) => owner.cancelEdit(row, cx), {
 		height: 26,
 		px: 10,
 		color: t.muted
-	})).child(button(`am-save-${row.key}`, opts.saveLabel, t, (_event, cx) => owner.save(row, cx), {
+	})).child(button(`${AGENT_SETTINGS__SAVE_AGENT_BUTTON_ID_PREFIX}${row.key}`, opts.saveLabel, t, (_event, cx) => owner.save(row, cx), {
 		height: 26,
 		px: 12,
 		primary: true,
@@ -177,26 +177,26 @@ function uninstallState(owner, row) {
 }
 function agentUninstallSection(owner, row, t) {
 	const { request, action, phase, method } = uninstallState(owner, row);
-	return v_flex().w_full().gap(6).pt(12).mt(4).border_t(1).border_color(t.border).child(label("UNINSTALL", t)).when(!method, (el) => el.child(note(t.muted, "No verified automatic uninstall is defined for this CLI. Use its official install guide to remove it.")).when(row.homepage, (inner) => inner.child(guideLink(`am-uninstall-guide-${row.key}`, "Official guide ↗", row, t)))).when(Boolean(method) && (!request || phase === "error"), (el) => el.child(AgentUninstallActions(owner, row, t))).when(phase === "confirm", (el) => el.child(uninstallConfirmationContent(owner, row, request, t))).when(phase === "checking" || phase === "running", (el) => el.child(uninstallProgressStatus(request, t))).when(phase === "error", (el) => el.child(note(t.blocked, request.message))).when(action && action.phase !== "running", (el) => el.child(note(action.phase === "done" ? t.muted : t.blocked, action.message)));
+	return v_flex().w_full().gap(6).pt(12).mt(4).border_t(1).border_color(t.border).child(label("UNINSTALL", t)).when(!method, (el) => el.child(note(t.muted, "No verified automatic uninstall is defined for this CLI. Use its official install guide to remove it.")).when(row.homepage, (inner) => inner.child(guideLink(`${AGENT_SETTINGS__UNINSTALL_GUIDE_LINK_ID_PREFIX}${row.key}`, "Official guide ↗", row, t)))).when(Boolean(method) && (!request || phase === "error"), (el) => el.child(AgentUninstallActions(owner, row, t))).when(phase === "confirm", (el) => el.child(uninstallConfirmationContent(owner, row, request, t))).when(phase === "checking" || phase === "running", (el) => el.child(uninstallProgressStatus(request, t))).when(phase === "error", (el) => el.child(note(t.blocked, request.message))).when(action && action.phase !== "running", (el) => el.child(note(action.phase === "done" ? t.muted : t.blocked, action.message)));
 }
 function AgentUninstallActions(owner, row, t) {
-	return h_flex().gap(8).items_center().child(owner.button(`am-uninstall-${row.key}`, "Uninstall…", t, (_event, cx) => owner.requestUninstall(row, cx), {
+	return h_flex().gap(8).items_center().child(owner.button(`${AGENT_SETTINGS__UNINSTALL_AGENT_BUTTON_ID_PREFIX}${row.key}`, "Uninstall…", t, (_event, cx) => owner.requestUninstall(row, cx), {
 		height: 26,
 		px: 10,
 		color: t.blocked,
 		disabled: owner.action?.phase === "running" || owner.uninstall?.phase === "checking"
-	})).when(row.homepage, (inner) => inner.child(guideLink(`am-uninstall-guide-${row.key}`, "Official guide ↗", row, t)));
+	})).when(row.homepage, (inner) => inner.child(guideLink(`${AGENT_SETTINGS__UNINSTALL_GUIDE_LINK_ID_PREFIX}${row.key}`, "Official guide ↗", row, t)));
 }
 function uninstallConfirmationContent(owner, row, request, t) {
 	return v_flex().gap(8).p(10).rounded(8).border_1().border_color(t.blocked).bg("#ef444414").child(note(t.blocked, `Remove ${row.name}? This runs npm uninstall -g ${request.status?.method?.package}. It does not delete settings, sessions, or your command override.`)).child(confirmActions(owner, row, t));
 }
 function confirmActions(owner, row, t) {
 	const button = owner.button;
-	return h_flex().gap(8).child(button(`am-uninstall-cancel-${row.key}`, "Cancel", t, (_event, cx) => owner.cancelUninstall(cx), {
+	return h_flex().gap(8).child(button(`${AGENT_SETTINGS__CANCEL_UNINSTALL_BUTTON_ID_PREFIX}${row.key}`, "Cancel", t, (_event, cx) => owner.cancelUninstall(cx), {
 		height: 24,
 		px: 8,
 		color: t.muted
-	})).child(button(`am-uninstall-confirm-${row.key}`, "Confirm uninstall", t, (_event, cx) => owner.confirmUninstall(row, cx), {
+	})).child(button(`${AGENT_SETTINGS__CONFIRM_UNINSTALL_BUTTON_ID_PREFIX}${row.key}`, "Confirm uninstall", t, (_event, cx) => owner.confirmUninstall(row, cx), {
 		height: 24,
 		px: 8,
 		color: t.blocked

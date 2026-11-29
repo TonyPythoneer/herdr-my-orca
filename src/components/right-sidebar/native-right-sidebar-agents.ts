@@ -17,15 +17,7 @@ import {
   type Task,
 } from "gpui-kit";
 import { v_flex, h_flex, Input, InputState } from "gpui-base";
-import {
-  agents,
-  spaces,
-  run,
-  theme,
-  type AgentInfo,
-  type Program,
-  type Status,
-} from "herdr";
+import { agents, spaces, run, theme, type AgentInfo, type Program, type Status } from "herdr";
 import { panelFrame } from "./panel-motion.js";
 import { AGENT } from "../../config/definitions/agent-catalog.js";
 import {

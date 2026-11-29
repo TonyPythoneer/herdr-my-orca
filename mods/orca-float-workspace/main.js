@@ -1,4 +1,4 @@
-import { FLOAT_WORKSPACE__AGENT_ID_PREFIX, FLOAT_WORKSPACE__WORKSPACE_LIST_ID } from "./float-workspace-ids.js";
+import { FLOAT_WORKSPACE__AGENT_ID_PREFIX, FLOAT_WORKSPACE__HIDE_BUTTON_ID, FLOAT_WORKSPACE__WORKSPACE_LIST_ID } from "./float-workspace-ids.js";
 import { AGENT } from "./agent-catalog.js";
 import { IconButton } from "./icon-button.js";
 import { themeColor } from "./theme-color.js";
@@ -142,7 +142,7 @@ function header(t, hide) {
 			frame: "none",
 			width: 288
 		})
-	})).child(IconButton("orca-float-close", "Hide floating workspace", "×", {
+	})).child(IconButton(FLOAT_WORKSPACE__HIDE_BUTTON_ID, "Hide floating workspace", "×", {
 		...headerButton(t),
 		textSize: 14,
 		onActivate: (_e, cx) => hide(cx)

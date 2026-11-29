@@ -260,7 +260,7 @@ test("the folder picker keeps non-string saved projects as given", async () => {
   const nav = new Nav();
   const cx = contextOf();
   const onClick = first(
-    nodeWith(nav.renderBody(asContext(cx)), "id", "proj-add-repo"),
+    nodeWith(nav.renderBody(asContext(cx)), "id", "workspace-settings--add-project-button"),
     "on_click",
   ) as ClickHandler;
   onClick({}, asContext(cx));

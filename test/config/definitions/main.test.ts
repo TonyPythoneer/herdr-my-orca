@@ -463,24 +463,24 @@ test("rendered task controls never reuse expired render or event contexts", asyn
     valid = false;
     await pending;
   };
-  await click("tm-json");
+  await click("tasks--toggle-json-editor-button");
   assert.equal(pageView.editing, true);
-  await click("tm-cancel");
+  await click("tasks--cancel-json-edit-button");
   assert.equal(pageView.editing, false);
-  await click("tm-json");
+  await click("tasks--toggle-json-editor-button");
   pageView.editor = editorStub(JSON.stringify({ tasks: current() }));
-  await click("tm-save");
+  await click("tasks--save-json-button");
   assert.equal(pageView.saved, true);
-  await click("tm-json");
+  await click("tasks--toggle-json-editor-button");
   assert.equal(pageView.editing, false);
-  await click("tm-on-a");
+  await click("tasks--toggle-task-enabled-switch-a");
   assert.equal(current()[0].enabled, true);
-  await click("tm-run-a");
+  await click("tasks--run-task-button-a");
   assert.equal(requestedId(), "a");
-  await click("tm-add");
+  await click("tasks--add-task-button");
   assert.equal(current().length, 2);
   assert.equal(current()[1].enabled, false);
-  await click("tm-del-a");
+  await click("tasks--delete-task-button-a");
   assert.equal(current().length, 1);
 });
 
@@ -490,7 +490,10 @@ test("editing tasks JSON presents the editor ahead of the task cards and hides t
   view.editing = true;
   view.editor = editorStub("");
   const rendered = JSON.stringify(calls(view.render()));
-  assert.match(rendered, /Close JSON[\s\S]*tasks--task-editor-form[\s\S]*tm-save[\s\S]*tm-cancel/);
+  assert.match(
+    rendered,
+    /Close JSON[\s\S]*tasks--task-editor-form[\s\S]*tasks--save-json-button[\s\S]*tasks--cancel-json-edit-button/,
+  );
   assert.doesNotMatch(rendered, /tm-task-a|RESET WINDOWS/);
 });
 

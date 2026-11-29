@@ -25,10 +25,10 @@ it("every reading-map mod is indexed with its files", () => {
   assert.ok(index.mods.shared, "shared helpers are a mod-like entry");
 });
 
-it("a stable id resolves to its real source line and label", () => {
-  const hit = findEntity(index, "am-back");
+it("a control label resolves to its real source line", () => {
+  const hit = findEntity(index, "backButton");
   assert.equal(hit.file, "src/components/agent-settings/parts.ts");
-  assert.equal(hit.label, "Back to terminals");
+  assert.ok(hit.labels.includes("Back to terminals"));
   const line = readFileSync(`${ROOT}/${hit.file}`, "utf8").split(/\r?\n/)[hit.line - 1];
   assert.match(line, /export function backButton/, "index line is not the declaration");
 });

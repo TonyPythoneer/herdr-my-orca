@@ -157,7 +157,7 @@ it("every control of an open panel does its one job and hides the panel where it
   click(byId(asNode(view.render()), "orca-float-minimize"), cx);
   assert.equal(view.open, false);
   view.open = true;
-  click(byId(asNode(view.render()), "orca-float-close"), cx);
+  click(byId(asNode(view.render()), "float-workspace--hide-button"), cx);
   assert.equal(view.open, false);
   view.open = true;
   log.length = 0;

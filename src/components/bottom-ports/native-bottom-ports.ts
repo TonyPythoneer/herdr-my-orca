@@ -1,11 +1,16 @@
 import {
+  BOTTOM_PORTS__CLOSE_BUTTON_ID,
+  BOTTOM_PORTS__COPY_PORT_ADDRESS_BUTTON_ID_PREFIX,
+  BOTTOM_PORTS__GO_TO_WORKTREE_BUTTON_ID_PREFIX,
+  BOTTOM_PORTS__OPEN_PORT_BUTTON_ID_PREFIX,
+  BOTTOM_PORTS__PORTS_BUTTON_ID,
+  BOTTOM_PORTS__PORTS_POPOVER_ID,
+  BOTTOM_PORTS__STOP_PORT_PROCESS_BUTTON_ID_PREFIX,
+} from "../../config/definitions/ui-ids/bottom-ports-ids.js";
+import {
   PORTS__EXTERNAL_PORTS_COLLAPSIBLE_TRIGGER_ID,
   PORTS__LIST_ITEM_ID_PREFIX,
 } from "../../config/definitions/ui-ids/ports-ids.js";
-import {
-  BOTTOM_PORTS__PORTS_BUTTON_ID,
-  BOTTOM_PORTS__PORTS_POPOVER_ID,
-} from "../../config/definitions/ui-ids/bottom-ports-ids.js";
 import {
   View,
   div,
@@ -364,7 +369,7 @@ export default class Ports extends View {
               .child(`${view.workspaceCount} workspace · ${view.externalCount} external`),
           )
           .child(
-            IconButton("ports-close", "Close", "×", {
+            IconButton(BOTTOM_PORTS__CLOSE_BUTTON_ID, "Close", "×", {
               t,
               size: 24,
               radius: 6,
@@ -406,8 +411,11 @@ export default class Ports extends View {
           .items_center()
           .gap(6)
           .child(
-            this.iconButton(`go-${group.spaceId}`, "folder-open", "Go to Worktree", () =>
-              this.goToSpace(group.spaceId),
+            this.iconButton(
+              `${BOTTOM_PORTS__GO_TO_WORKTREE_BUTTON_ID_PREFIX}${group.spaceId}`,
+              "folder-open",
+              "Go to Worktree",
+              () => this.goToSpace(group.spaceId),
             ),
           )
           .child(
@@ -511,17 +519,26 @@ export default class Ports extends View {
 
   rowActions(t: PortTheme, port: Port) {
     const actions = [
-      this.iconButton(`open-${port.id}`, "external-link", "Open in Browser", () =>
-        this.openInBrowser(port),
+      this.iconButton(
+        `${BOTTOM_PORTS__OPEN_PORT_BUTTON_ID_PREFIX}${port.id}`,
+        "external-link",
+        "Open in Browser",
+        () => this.openInBrowser(port),
       ),
-      this.iconButton(`copy-${port.id}`, "copy", `Copy ${addressForPort(port)}`, (event, cx) =>
-        this.copyAddress(port, cx),
+      this.iconButton(
+        `${BOTTOM_PORTS__COPY_PORT_ADDRESS_BUTTON_ID_PREFIX}${port.id}`,
+        "copy",
+        `Copy ${addressForPort(port)}`,
+        (event, cx) => this.copyAddress(port, cx),
       ),
     ];
     if (this.canStop(port)) {
       actions.push(
-        this.iconButton(`stop-${port.id}`, "trash", "Stop Process", (event, cx) =>
-          this.stop(port, cx),
+        this.iconButton(
+          `${BOTTOM_PORTS__STOP_PORT_PROCESS_BUTTON_ID_PREFIX}${port.id}`,
+          "trash",
+          "Stop Process",
+          (event, cx) => this.stop(port, cx),
         ),
       );
     }

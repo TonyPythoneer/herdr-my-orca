@@ -1,4 +1,4 @@
-import { TASKS__BACK_BUTTON_ID, TASKS__PAGE_CONTENT_ID, TASKS__PAGE_ROOT_ID, TASKS__RESET_H5_ID_PREFIX, TASKS__TASK_EDITOR_FORM_ID, TASKS__TASK_ITEM_ID_PREFIX } from "./tasks-ids.js";
+import { TASKS__ADD_TASK_BUTTON_ID, TASKS__BACK_BUTTON_ID, TASKS__CANCEL_JSON_EDIT_BUTTON_ID, TASKS__DELETE_TASK_BUTTON_ID_PREFIX, TASKS__PAGE_CONTENT_ID, TASKS__PAGE_ROOT_ID, TASKS__RESET_H5_ID_PREFIX, TASKS__RUN_TASK_BUTTON_ID_PREFIX, TASKS__SAVE_JSON_BUTTON_ID, TASKS__TASK_EDITOR_FORM_ID, TASKS__TASK_ITEM_ID_PREFIX, TASKS__TOGGLE_JSON_EDITOR_BUTTON_ID, TASKS__TOGGLE_TASK_ENABLED_SWITCH_ID_PREFIX } from "./tasks-ids.js";
 import { AGENT } from "./agent-catalog.js";
 import { LAYOUT__CENTER_STACK_ID, LAYOUT__TASKS_PAGE_ID, LAYOUT__TERMINALS_PAGE_ID } from "./layout-ids.js";
 import { DialogButton } from "./dialog-button.js";
@@ -238,10 +238,10 @@ var Tasks = class extends View {
 		return h_flex().w_full().max_w(760).mx_auto().px(24).pt(20).pb(12).items_center().gap(8).child(div().id(TASKS__BACK_BUTTON_ID).size(28).flex_none().flex().items_center().justify_center().rounded(6).text_color(t.muted).cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground)).role("button").accessibility_label("Back to terminals").tooltip("Back to terminals").on_click(() => run("layout.select", {
 			stack: LAYOUT__CENTER_STACK_ID,
 			child: LAYOUT__TERMINALS_PAGE_ID
-		})).child(svg("mods/orca-assets/chevron-left--orca-agent-settings.svg").size(16))).child(div().text_size(20).font_semibold().text_color(t.foreground).child("Task management")).child(div().flex_1()).child(this.button("tm-add", NEW_TASK_NAME, t, (_event, eventCx) => eventCx.spawn((taskCx) => this.add(taskCx))));
+		})).child(svg("mods/orca-assets/chevron-left--orca-agent-settings.svg").size(16))).child(div().text_size(20).font_semibold().text_color(t.foreground).child("Task management")).child(div().flex_1()).child(this.button(TASKS__ADD_TASK_BUTTON_ID, NEW_TASK_NAME, t, (_event, eventCx) => eventCx.spawn((taskCx) => this.add(taskCx))));
 	}
 	tasksHead(t, count) {
-		return this.sectionHead("TASKS", t, count, h_flex().items_center().gap(8).when(this.saved, (el) => el.child(div().text_size(11).text_color(t.done).child("Saved."))).child(this.button("tm-json", this.editing ? CLOSE_JSON : EDIT_JSON, t, (_event, eventCx) => this.editing ? this.closeEditor(eventCx) : this.openEditor(eventCx))));
+		return this.sectionHead("TASKS", t, count, h_flex().items_center().gap(8).when(this.saved, (el) => el.child(div().text_size(11).text_color(t.done).child("Saved."))).child(this.button(TASKS__TOGGLE_JSON_EDITOR_BUTTON_ID, this.editing ? CLOSE_JSON : EDIT_JSON, t, (_event, eventCx) => this.editing ? this.closeEditor(eventCx) : this.openEditor(eventCx))));
 	}
 	errorBanner(t, error) {
 		return div().w_full().p(10).rounded(8).border_1().border_color(t.blocked).text_size(11).text_color(t.blocked).child(error);
@@ -270,22 +270,22 @@ var Tasks = class extends View {
 		const disabled = this.exempt(task);
 		const agent = String(task.agent);
 		const icon = isMarkedAgent(agent) ? this.taskAgentLogoIcon(agent, t) : this.taskScheduleIcon(t);
-		return v_flex().id(`${TASKS__TASK_ITEM_ID_PREFIX}${task.id}`).w_full().p(12).gap(6).rounded(8).border_1().border_color(live.running ? t.accent : t.border).bg(t.surface).opacity(disabled ? TASKS__ROW_DISABLED_OPACITY : 1).child(h_flex().w_full().items_center().gap(8).child(icon).child(this.taskSummary(task, t, live, disabled)).child(this.button(`tm-run-${task.id}`, live.running ? "…" : "Run", t, (_event, eventCx) => this.runNow(eventCx, task), {
+		return v_flex().id(`${TASKS__TASK_ITEM_ID_PREFIX}${task.id}`).w_full().p(12).gap(6).rounded(8).border_1().border_color(live.running ? t.accent : t.border).bg(t.surface).opacity(disabled ? TASKS__ROW_DISABLED_OPACITY : 1).child(h_flex().w_full().items_center().gap(8).child(icon).child(this.taskSummary(task, t, live, disabled)).child(this.button(`${TASKS__RUN_TASK_BUTTON_ID_PREFIX}${task.id}`, live.running ? "…" : "Run", t, (_event, eventCx) => this.runNow(eventCx, task), {
 			label: disabled ? DISABLED_RUN : "Run now",
 			disabled: disabled || live.running
-		})).child(this.button(`tm-del-${task.id}`, "Delete", t, (_event, eventCx) => eventCx.spawn((taskCx) => this.remove(taskCx, task)), {
+		})).child(this.button(`${TASKS__DELETE_TASK_BUTTON_ID_PREFIX}${task.id}`, "Delete", t, (_event, eventCx) => eventCx.spawn((taskCx) => this.remove(taskCx, task)), {
 			label: `Delete ${task.name}`,
 			color: t.dim
 		}))).child(div().text_size(11).text_color(lastRunTone(live.last ?? null, t)).truncate().child(lastRunText(live.last ?? null)));
 	}
 	taskSummary(task, t, live, disabled) {
-		return v_flex().flex_1().min_w(0).gap(3).child(h_flex().items_center().gap(6).child(div().text_size(13).font_semibold().text_color(t.foreground).truncate().child(task.name)).when(disabled, (el) => el.child(this.taskDisabledBadge(t))).when(!disabled, (el) => el.child(this.taskEnabledToggle(`tm-on-${task.id}`, task.enabled, t, (_event, eventCx) => eventCx.spawn((taskCx) => this.toggle(taskCx, task))))).when(live.running, (el) => el.child(div().text_size(10).text_color(t.accent).child("running…")))).child(div().text_size(11).text_color(t.muted).child(scheduleText(task, disabled, live.nextAt ?? null))).child(div().text_size(11).text_color(t.dim).font_family(monoFamily()).truncate().child(taskText(task)));
+		return v_flex().flex_1().min_w(0).gap(3).child(h_flex().items_center().gap(6).child(div().text_size(13).font_semibold().text_color(t.foreground).truncate().child(task.name)).when(disabled, (el) => el.child(this.taskDisabledBadge(t))).when(!disabled, (el) => el.child(this.taskEnabledToggle(`${TASKS__TOGGLE_TASK_ENABLED_SWITCH_ID_PREFIX}${task.id}`, task.enabled, t, (_event, eventCx) => eventCx.spawn((taskCx) => this.toggle(taskCx, task))))).when(live.running, (el) => el.child(div().text_size(10).text_color(t.accent).child("running…")))).child(div().text_size(11).text_color(t.muted).child(scheduleText(task, disabled, live.nextAt ?? null))).child(div().text_size(11).text_color(t.dim).font_family(monoFamily()).truncate().child(taskText(task)));
 	}
 	editorCard(t) {
-		return v_flex().id(TASKS__TASK_EDITOR_FORM_ID).w_full().gap(8).p(12).rounded(8).border_1().border_color(t.input).bg(t.background).child(div().text_size(11).text_color(t.dim).child(`tasks.json · a task needs id, name, argv and trigger (reset or daily). version ${1}.`)).child(div().w_full().rounded(6).border_1().border_color(t.input).bg(t.background).px(8).py(6).child(Textarea.new(this.editor).w_full().font_family(monoFamily()).text_size(11).text_color(t.foreground).bg(TRANSPARENT))).child(h_flex().w_full().gap(8).items_center().child(this.button("tm-save", "Save", t, (_event, eventCx) => eventCx.spawn((taskCx) => this.saveEditor(taskCx)), {
+		return v_flex().id(TASKS__TASK_EDITOR_FORM_ID).w_full().gap(8).p(12).rounded(8).border_1().border_color(t.input).bg(t.background).child(div().text_size(11).text_color(t.dim).child(`tasks.json · a task needs id, name, argv and trigger (reset or daily). version ${1}.`)).child(div().w_full().rounded(6).border_1().border_color(t.input).bg(t.background).px(8).py(6).child(Textarea.new(this.editor).w_full().font_family(monoFamily()).text_size(11).text_color(t.foreground).bg(TRANSPARENT))).child(h_flex().w_full().gap(8).items_center().child(this.button(TASKS__SAVE_JSON_BUTTON_ID, "Save", t, (_event, eventCx) => eventCx.spawn((taskCx) => this.saveEditor(taskCx)), {
 			border: t.accent,
 			color: t.foreground
-		})).child(this.button("tm-cancel", "Cancel", t, (_event, eventCx) => this.closeEditor(eventCx))).child(div().flex_1()));
+		})).child(this.button(TASKS__CANCEL_JSON_EDIT_BUTTON_ID, "Cancel", t, (_event, eventCx) => this.closeEditor(eventCx))).child(div().flex_1()));
 	}
 };
 

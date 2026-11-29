@@ -1,6 +1,9 @@
 import {
-  WORKSPACE_SETTINGS__GROUP_BY_ID_PREFIX,
   WORKSPACE_OPTIONS__OPTION_ID_PREFIX,
+  WORKSPACE_SETTINGS__ADD_PROJECT_BUTTON_ID,
+  WORKSPACE_SETTINGS__GROUP_BY_ID_PREFIX,
+  WORKSPACE_SETTINGS__OPEN_OPTIONS_BUTTON_ID,
+  WORKSPACE_SETTINGS__TOGGLE_ALL_PROJECTS_BUTTON_ID,
 } from "../../config/definitions/ui-ids/workspace-settings-ids.js";
 import { LEFT_SIDEBAR__SEARCH_WORKTREES_TRIGGER_ID } from "../../config/definitions/ui-ids/left-sidebar-ids.js";
 import {
@@ -330,7 +333,7 @@ function SearchWorktreesTrigger(): NativeElement {
 
 function collapseAllButton(t: NavTheme, allCollapsed: boolean): NativeElement {
   return IconButton(
-    "proj-collapse-all",
+    WORKSPACE_SETTINGS__TOGGLE_ALL_PROJECTS_BUTTON_ID,
     allCollapsed ? "Expand all projects" : "Collapse all projects",
     svg(allCollapsed ? ICON.chevronsUpDown : ICON.chevronsDownUp).size(
       WORKSPACE_SETTINGS__COLLAPSE_ALL_ICON_SIZE_PX,
@@ -370,7 +373,7 @@ function optionsButton(t: NavTheme): NativeElement {
     ? `${WORKSPACE_OPTIONS_LABEL} (${filterCount(filters)})`
     : WORKSPACE_OPTIONS_LABEL;
   return IconButton(
-    "proj-options",
+    WORKSPACE_SETTINGS__OPEN_OPTIONS_BUTTON_ID,
     filters
       ? `${WORKSPACE_OPTIONS_LABEL} (${filterCount(filters)} active)`
       : WORKSPACE_OPTIONS_LABEL,
@@ -400,7 +403,7 @@ function addProject(folder: string | null | undefined): void {
 
 function addProjectButton(t: NavTheme): NativeElement {
   return IconButton(
-    "proj-add-repo",
+    WORKSPACE_SETTINGS__ADD_PROJECT_BUTTON_ID,
     "Add project",
     svg(ICON.folderPlus).size(WORKSPACE_SETTINGS__ADD_PROJECT_ICON_SIZE_PX),
     {

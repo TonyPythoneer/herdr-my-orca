@@ -2,6 +2,7 @@ import {
   PANE_HEADER__CLOSE_PANE_ID_PREFIX,
   PANE_HEADER__CLOSE_PANE_TITLE_ID_PREFIX,
   PANE_HEADER__CLOSE_TAB_FROM_PANE_ID_PREFIX,
+  PANE_HEADER__OPEN_PANE_ACTIONS_BUTTON_ID_PREFIX,
   PANE_HEADER__OPEN_PANE_COMMANDS_ID_PREFIX,
   PANE_HEADER__ROOT_ID_PREFIX,
   PANE_HEADER__SHOW_PANE_AGENT_GROUP_ID_PREFIX,
@@ -826,7 +827,7 @@ export default class Pane extends View {
 
       .child(
         this.button(
-          `pane-header--open-pane-actions-button-${pane}`,
+          `${PANE_HEADER__OPEN_PANE_ACTIONS_BUTTON_ID_PREFIX}${pane}`,
           "Pane actions",
           "ellipsis",
           () => this.openPaneMenu(pane, p.terminal),
