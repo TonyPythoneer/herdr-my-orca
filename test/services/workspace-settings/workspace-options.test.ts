@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
 import {
+  hostChoicesOf,
   readProjectChoices,
   rememberProjectFolder,
+  toggledVisibleHosts,
 } from "../../../src/services/workspace-settings/workspace-options.js";
 
 const store = vi.hoisted(() => new Map<string, string>());
@@ -38,4 +40,22 @@ test("a folder is remembered once and a corrupt saved list is replaced", () => {
   store.set("projects.saved.v1", "nope");
   rememberProjectFolder("/b");
   assert.equal(store.get("projects.saved.v1"), '["/b"]');
+});
+
+test("host choices merge workspace and machine hosts with this computer first seen", () => {
+  assert.deepEqual(
+    hostChoicesOf([{ machine: null }, { machine: "m1" }], [{ name: "m1" }, { name: "m2" }]),
+    [
+      { id: null, label: "This computer" },
+      { id: "m1", label: "m1" },
+      { id: "m2", label: "m2" },
+    ],
+  );
+});
+
+test("toggling a host hides it, restores the all-hosts state and never hides every host", () => {
+  const all = [null, "m1"];
+  assert.deepEqual(toggledVisibleHosts("m1", all, null), { visibleWorkspaceHostIds: [null] });
+  assert.deepEqual(toggledVisibleHosts("m1", all, [null]), { visibleWorkspaceHostIds: null });
+  assert.equal(toggledVisibleHosts(null, all, [null]), null);
 });

@@ -111,3 +111,32 @@ export function rememberProjectFolder(folder: string): void {
     localStorage.setItem(PROJECTS_SAVED_KEY, JSON.stringify(existing));
   }
 }
+
+const THIS_COMPUTER_LABEL = "This computer";
+
+export type HostChoice = { id: string | null; label: string };
+
+export function hostChoicesOf(
+  spaceList: ReadonlyArray<{ machine?: string | null }>,
+  machineList: ReadonlyArray<{ name?: string | null }>,
+): HostChoice[] {
+  const seen = new Map<string | null, string>();
+  for (const space of spaceList)
+    seen.set(space.machine ?? null, space.machine ?? THIS_COMPUTER_LABEL);
+  for (const machine of machineList) {
+    const name = machine.name ?? null;
+    if (!seen.has(name)) seen.set(name, name ?? THIS_COMPUTER_LABEL);
+  }
+  return [...seen].map(([id, label]) => ({ id, label }));
+}
+
+export function toggledVisibleHosts(
+  host: string | null,
+  allHostIds: Array<string | null>,
+  visible: Array<string | null> | null,
+): Partial<Options> | null {
+  const current = visible === null ? allHostIds : visible;
+  const next = current.includes(host) ? current.filter((id) => id !== host) : [...current, host];
+  if (next.length === 0) return null;
+  return { visibleWorkspaceHostIds: next.length === allHostIds.length ? null : next };
+}

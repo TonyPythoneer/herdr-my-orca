@@ -90,5 +90,24 @@ function rememberProjectFolder(folder) {
 		localStorage.setItem(PROJECTS_SAVED_KEY, JSON.stringify(existing));
 	}
 }
+const THIS_COMPUTER_LABEL = "This computer";
+function hostChoicesOf(spaceList, machineList) {
+	const seen =                 new Map();
+	for (const space of spaceList) seen.set(space.machine ?? null, space.machine ?? THIS_COMPUTER_LABEL);
+	for (const machine of machineList) {
+		const name = machine.name ?? null;
+		if (!seen.has(name)) seen.set(name, name ?? THIS_COMPUTER_LABEL);
+	}
+	return [...seen].map(([id, label]) => ({
+		id,
+		label
+	}));
+}
+function toggledVisibleHosts(host, allHostIds, visible) {
+	const current = visible === null ? allHostIds : visible;
+	const next = current.includes(host) ? current.filter((id) => id !== host) : [...current, host];
+	if (next.length === 0) return null;
+	return { visibleWorkspaceHostIds: next.length === allHostIds.length ? null : next };
+}
 
-export { SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY, SIDEBAR_PROJECTS_COUNT_KEY, activeFilterCount, migrateLegacyProjectsShared, readOptions, readProjectChoices, rememberProjectFolder, writeOptions };
+export { SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY, SIDEBAR_PROJECTS_COUNT_KEY, activeFilterCount, hostChoicesOf, migrateLegacyProjectsShared, readOptions, readProjectChoices, rememberProjectFolder, toggledVisibleHosts, writeOptions };

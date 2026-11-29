@@ -95,11 +95,14 @@ import {
   SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY as PROJECTS_ALL_COLLAPSED_KEY,
   SIDEBAR_PROJECTS_COUNT_KEY as PROJECTS_COUNT_KEY,
   activeFilterCount,
+  hostChoicesOf,
   migrateLegacyProjectsShared,
   readOptions,
   readProjectChoices,
   rememberProjectFolder,
+  toggledVisibleHosts,
   writeOptions,
+  type HostChoice,
   type OptionKey,
   type Options,
 } from "../../services/workspace-settings/workspace-options.js";
@@ -164,7 +167,6 @@ const LEFT_SIDEBAR_ID = "left-sidebar";
 const LEFT_SIDEBAR_OPEN_PX_KEY = "left-sidebar.openPx";
 const WORKSPACE_OPTIONS_LABEL = "Workspace options";
 const ALL_PROJECTS_LABEL = "All projects";
-const THIS_COMPUTER_LABEL = "This computer";
 const PROJECTS_LABEL = "Projects";
 const BACK_LABEL = "Back";
 const UNAVAILABLE_LABEL = "Unavailable";
@@ -250,12 +252,8 @@ function find(node: NavNode, id: string): NavNode | null {
   return null;
 }
 
-function hostChoices(): Array<{ id: string | null; label: string }> {
-  const seen = new Map<string | null, string>();
-  for (const s of spaces()) seen.set(s.machine ?? null, s.machine ?? THIS_COMPUTER_LABEL);
-  for (const m of machines())
-    if (!seen.has(m.name)) seen.set(m.name, m.name ?? THIS_COMPUTER_LABEL);
-  return [...seen].map(([id, label]) => ({ id, label }));
+function hostChoices(): HostChoice[] {
+  return hostChoicesOf(spaces(), machines());
 }
 
 function labelOf(choices: Choice[], value: string): string {
@@ -415,12 +413,11 @@ function addProjectButton(t: NavTheme): NativeElement {
 }
 
 function hostPatch(row: Row, o: Options): Partial<Options> | null {
-  const all = hostChoices().map((h) => h.id);
-  const host = row.host as string | null;
-  const current = o.visibleWorkspaceHostIds === null ? all : o.visibleWorkspaceHostIds;
-  const next = current.includes(host) ? current.filter((id) => id !== host) : [...current, host];
-  if (next.length === 0) return null;
-  return { visibleWorkspaceHostIds: next.length === all.length ? null : next };
+  return toggledVisibleHosts(
+    row.host as string | null,
+    hostChoices().map((h) => h.id),
+    o.visibleWorkspaceHostIds,
+  );
 }
 
 const OPTION_PATCH: Partial<Record<RowKind, (row: Row, o: Options) => Partial<Options> | null>> = {
