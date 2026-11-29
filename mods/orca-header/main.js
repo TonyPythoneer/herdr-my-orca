@@ -16,50 +16,14 @@ import { clampTabStripScroll, revealTabStripSlot, tabStripActiveSlot, tabStripAr
 import { headerTheme } from "./theme.js";
 import { DROP_KEY, currentDrop, dragRecord, dropHalf, dropTrace, globalWindow, moveTabToSplit, panelRect, pollDrop, setDragRecord, unsplitPaneToTab } from "./tab-drop.js";
 import { TAB_STRIP_SLIDE_MS } from "./tab-item.js";
-import { TAB_BAR__HEIGHT_PX } from "./tab-bar.js";
+import { TAB_BAR__DRAG_POLL_MS, TAB_BAR__DRAWER_MIN_OPEN_PX, TAB_BAR__HEIGHT_PX, TAB_BAR__LEAVE_RENDER_MS, TAB_BAR__OVERLAY_PROBE_MS, TAB_BAR__PANEL_RESTORE_TIMEOUT_MS, TAB_BAR__SETTINGS_BUTTON_HEIGHT_PX, TAB_BAR__SETTINGS_BUTTON_INSET_PX, TAB_BAR__SIDEBAR_HIDE_SETTLE_MS, TAB_BAR__SIDEBAR_RESIZE_SETTLE_MS, TAB_BAR__SIDEBAR_SHOW_SETTLE_MS, TAB_BAR__SIDEBAR_STEP_MS, TAB_BAR__SLIDE_GRACE_MS, TAB_BAR__TAB_DRAG_DISTANCE_PX, TAB_BAR__WINDOW_RETRY_COUNT, TAB_BAR__WINDOW_RETRY_MS } from "./tab-bar.js";
+import { drawerEase, settingsFrom, settingsSettled, sidebarMotionMs, sidebarPlan } from "./sidebar-plan.js";
 import { View, div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { closeOverlay, nextCommand, openOverlay, panes, props, run, setShared, shared, spaces, terminals, window, writeTextFile } from "herdr";
 
                                           
-const SIDEBAR_STEP_MS = 16;
-const SIDEBAR_RESIZE_SETTLE_MS = 80;
-const SIDEBAR_SHOW_SETTLE_MS = 50;
-const SIDEBAR_HIDE_SETTLE_MS = 80;
-const LEAVE_RENDER_MS = 1;
-const SIDEBAR_DEFAULT_OPEN = 259;
-const DRAWER_MIN_OPEN_PX = 120;
-const SETTINGS_BUTTON_INSET = 4;
-const SETTINGS_BUTTON_HEIGHT = 32 - 8;
-const TAB_DRAG_DISTANCE = 12;
-const WINDOW_RETRY_MS = 50;
-const PANEL_RESTORE_TIMEOUT_MS = 1e3;
-const WINDOW_RETRIES = 20;
-const OVERLAY_PROBE_MS = 300;
-const SLIDE_GRACE_MS = 60;
-const DRAG_POLL_MS = 16;
 const DROP_REV = 13;
-const drawerEase = (() => {
-	const [x1, y1, x2, y2] = [
-		.32,
-		.72,
-		0,
-		1
-	];
-	const bx = (t) => 3 * x1 * t * (1 - t) ** 2 + 3 * x2 * t * t * (1 - t) + t ** 3;
-	const by = (t) => 3 * y1 * t * (1 - t) ** 2 + 3 * y2 * t * t * (1 - t) + t ** 3;
-	return (x) => {
-		let lo = 0;
-		let hi = 1;
-		let t = x;
-		for (let i = 0; i < 24; i++) {
-			if (bx(t) < x) lo = t;
-			else hi = t;
-			t = (lo + hi) / 2;
-		}
-		return by(t);
-	};
-})();
 function paneForLabel(tabId) {
 	return (panes() ?? []).find((p) => p.tab === tabId && p.program?.agent) ?? (panes() ?? []).find((p) => p.tab === tabId);
 }
@@ -93,23 +57,6 @@ function trafficLightPadding(root, w) {
 	return lightsOverlap(w, lights) && lights ? Math.max(0, (lights[0] + 64) / zoomOf()) : 0;
 }
 const sidebarHiddenNow = () => Boolean(find(layoutTree(), "left-sidebar")?.hidden);
-function sidebarMotionMs(distance) {
-	return (320 + 120 * distance) * (.5 + .5 * distance) + 60;
-}
-function sidebarPlan(drawer, node) {
-	const hidden = Boolean(node?.hidden);
-	const open = drawer.openPx > 0 ? drawer.openPx : SIDEBAR_DEFAULT_OPEN;
-	if (drawer.busy) return {
-		open,
-		target: drawer.goal === 1 ? 0 : 1,
-		from: drawer.p
-	};
-	return {
-		open,
-		target: hidden ? 1 : 0,
-		from: hidden ? 0 : Math.min(1, (node?.size?.px ?? open) / open)
-	};
-}
 function sidebarMotionOf(open, target, from) {
 	return {
 		open,
@@ -134,13 +81,6 @@ function writeSidebarSamples(motion) {
 function insertionSide(event) {
 	const width = event.bounds?.width ?? 144;
 	return (event.local_position?.x ?? width / 2) < width / 2 ? "left" : "right";
-}
-function settingsFrom(sidebar, restore) {
-	return sidebar?.hidden ? 1 : sidebar?.size?.px ?? restore;
-}
-function settingsSettled(resize, sidebar, from) {
-	if (resize === 0 && sidebar?.hidden) return true;
-	return !sidebar?.hidden && from === resize;
 }
 function newSplitOverlay(half, t) {
 	return div().absolute().left(half.left).top(half.top).w(half.width).h(half.height).bg("#3b82f633").border_2().border_color("#3b82f680").rounded(4).child(div().absolute().bottom(8).left(8).px(6).py(2).rounded(2).text_size(11).font_medium().text_color(t.solid_foreground).bg("#5b8def33").child("New split"));
@@ -251,7 +191,7 @@ var Tabs = class extends View {
 		this.zone = null;
 		this.handle = cx.focus_handle();
 		this.handle.focus();
-		cx.timer.after(OVERLAY_PROBE_MS, (probeCx) => {
+		cx.timer.after(300, (probeCx) => {
 			const seen = dragRecord();
 			dropTrace("overlay-alive", {
 				seesRecord: Boolean(seen),
@@ -260,7 +200,7 @@ var Tabs = class extends View {
 			});
 			probeCx.notify();
 		});
-		cx.timer.every(DRAG_POLL_MS, (tickCx) => {
+		cx.timer.every(16, (tickCx) => {
 			const drag = dragRecord();
 			if (!drag) {
 				if (this.zone !== null) {
@@ -283,9 +223,9 @@ var Tabs = class extends View {
 				seedCx.notify();
 				return;
 			}
-			if (tries > 0) seedCx.timer.after(WINDOW_RETRY_MS, (retryCx) => seed(retryCx, tries - 1));
+			if (tries > 0) seedCx.timer.after(50, (retryCx) => seed(retryCx, tries - 1));
 		};
-		if (!this.windowState) cx.timer.after(0, (firstCx) => seed(firstCx, WINDOW_RETRIES));
+		if (!this.windowState) cx.timer.after(0, (firstCx) => seed(firstCx, 20));
 	}
 	listenForCommands(cx) {
 		cx.spawn(async (taskCx) => {
@@ -310,7 +250,7 @@ var Tabs = class extends View {
 		if (this.pressed === null || dragRecord() || !this.pressAt) return false;
 		if (((spaces() ?? []).find((s) => s.active)?.tabs ?? []).length <= 1) return false;
 		const rect = box?.width ? panelRect(box.y, box.height) : null;
-		if (!rect || at.y - this.pressAt.y < TAB_DRAG_DISTANCE) return false;
+		if (!rect || at.y - this.pressAt.y < 12) return false;
 		const bodyTop = rect.top + rect.stripHeight;
 		const bodyHeight = Math.max(1, rect.height - rect.stripHeight);
 		const record = {
@@ -395,7 +335,7 @@ var Tabs = class extends View {
 		if (want) {
 			if (want !== now || panel.hidden) this.pending = {
 				want,
-				until: Date.now() + PANEL_RESTORE_TIMEOUT_MS
+				until: Date.now() + TAB_BAR__PANEL_RESTORE_TIMEOUT_MS
 			};
 			if (want !== now) run("layout.select", {
 				stack: LAYOUT__RIGHT_SIDEBAR_BODY_ID,
@@ -405,7 +345,7 @@ var Tabs = class extends View {
 		} else if (space.id in this.panels && this.panels[space.id] === null && !panel.hidden) {
 			this.pending = {
 				want: null,
-				until: Date.now() + PANEL_RESTORE_TIMEOUT_MS
+				until: Date.now() + TAB_BAR__PANEL_RESTORE_TIMEOUT_MS
 			};
 			run("layout.hide", { id: "right-sidebar" });
 		}
@@ -438,7 +378,7 @@ var Tabs = class extends View {
 	}
 	async runSidebarMotion(cx, token, { open, target, from }, onFinish) {
 		const drawer = this.drawers.sidebar;
-		await cx.sleep(LEAVE_RENDER_MS);
+		await cx.sleep(1);
 		if (token !== drawer.token) return;
 		if (!await this.showSidebarFromHidden(cx, token, target)) return;
 		const motion = sidebarMotionOf(open, target, from);
@@ -446,7 +386,7 @@ var Tabs = class extends View {
 		writeSidebarSamples(motion);
 		if (target === 0) {
 			run("layout.hide", { id: "left-sidebar" });
-			await cx.sleep(SIDEBAR_HIDE_SETTLE_MS);
+			await cx.sleep(80);
 			if (token !== drawer.token) return;
 			if (onFinish) run("layout.resize", {
 				id: "left-sidebar",
@@ -472,10 +412,10 @@ var Tabs = class extends View {
 			id: "left-sidebar",
 			px: 1
 		});
-		await cx.sleep(SIDEBAR_RESIZE_SETTLE_MS);
+		await cx.sleep(80);
 		if (token !== drawer.token) return false;
 		run("layout.show", { id: "left-sidebar" });
-		await cx.sleep(SIDEBAR_SHOW_SETTLE_MS);
+		await cx.sleep(50);
 		return token === drawer.token;
 	}
 	async stepSidebar(cx, token, { open, target, from, dur, t0, kind, samples }) {
@@ -500,7 +440,7 @@ var Tabs = class extends View {
 				cx.notify();
 			}
 			if (k >= 1) return true;
-			await cx.sleep(SIDEBAR_STEP_MS);
+			await cx.sleep(16);
 			if (token !== drawer.token) return false;
 		}
 	}
@@ -543,7 +483,7 @@ var Tabs = class extends View {
 	scrollTabStrip(direction, cx) {
 		const to = tabStripScrollTarget(this.scrollX, this.viewportWidth, this.contentWidth, direction);
 		if (to === this.scrollX) return;
-		this.animatedUntil = Date.now() + 150 + SLIDE_GRACE_MS;
+		this.animatedUntil = Date.now() + 150 + 60;
 		this.setStripScroll(to, cx);
 	}
 	sliding() {
@@ -754,7 +694,7 @@ var Tabs = class extends View {
 		if (takeToggle(this, "wantToggle")) this.toggleSidebar(cx);
 		const px = sidebar?.size?.px;
 		const drawer = this.drawers.sidebar;
-		if (!drawer.busy && !sidebar?.hidden && px !== void 0 && px >= DRAWER_MIN_OPEN_PX && drawer.openPx !== px) {
+		if (!drawer.busy && !sidebar?.hidden && px !== void 0 && px >= 120 && drawer.openPx !== px) {
 			drawer.openPx = px;
 			setShared("left-sidebar.openPx", drawer.openPx);
 		}
@@ -768,7 +708,7 @@ var Tabs = class extends View {
 	}
 	rememberPanelWidth(panel) {
 		const px = panel?.size?.px;
-		if (panel?.hidden || px === void 0 || px < DRAWER_MIN_OPEN_PX) return;
+		if (panel?.hidden || px === void 0 || px < 120) return;
 		this.drawers.panel.openPx = px;
 		setShared("right-sidebar.openPx", this.drawers.panel.openPx);
 	}
@@ -973,7 +913,7 @@ var Tabs = class extends View {
 		const desiredLeft = this.settingsPillPosition();
 		const back = this.settingsBack(t);
 		const w = window() ?? this.windowState ?? {};
-		return header.relative().items_center().justify_center().bg(t.surface).child(desiredLeft == null ? back : div().absolute().left(desiredLeft).top(SETTINGS_BUTTON_INSET).child(back)).when(Boolean(w.platform && w.platform !== "macos"), (el) => el.child(this.settingsWindowControls(w, t)));
+		return header.relative().items_center().justify_center().bg(t.surface).child(desiredLeft == null ? back : div().absolute().left(desiredLeft).top(4).child(back)).when(Boolean(w.platform && w.platform !== "macos"), (el) => el.child(this.settingsWindowControls(w, t)));
 	}
 	settingsPillPosition() {
 		const root = layoutTree();
@@ -989,7 +929,7 @@ var Tabs = class extends View {
 		return (rail.size?.px ?? fallback) / zoom;
 	}
 	settingsBack(t) {
-		return h_flex().id(AGENT_SETTINGS__EXIT_AGENT_SETTINGS_BUTTON_ID).h(SETTINGS_BUTTON_HEIGHT).w(112).flex_none().items_center().justify_center().gap(5).rounded_full().border_1().border_color(t.border).bg(t.raised).text_color(t.foreground).cursor_pointer().hover((s) => s.bg(t.hover)).role("button").accessibility_label("Back to app").on_mouse_down("left", (_e, eventCx) => eventCx.stop_propagation()).on_click((_e, eventCx) => {
+		return h_flex().id(AGENT_SETTINGS__EXIT_AGENT_SETTINGS_BUTTON_ID).h(24).w(112).flex_none().items_center().justify_center().gap(5).rounded_full().border_1().border_color(t.border).bg(t.raised).text_color(t.foreground).cursor_pointer().hover((s) => s.bg(t.hover)).role("button").accessibility_label("Back to app").on_mouse_down("left", (_e, eventCx) => eventCx.stop_propagation()).on_click((_e, eventCx) => {
 			this.returnToApp(eventCx);
 		}).child(svg("mods/orca-assets/chevron-left--orca-header.svg").size(13)).child(div().text_size(12).child("Back to app"));
 	}

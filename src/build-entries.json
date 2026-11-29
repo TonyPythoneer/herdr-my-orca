@@ -444,6 +444,11 @@
       "id": "orca-status-bar-settings",
       "source": "src/config/system-settings/status-bar.ts",
       "output": "mods/orca-status-bar/status-bar-settings.js"
+    },
+    {
+      "id": "orca-header-sidebar-plan",
+      "source": "src/composables/sidebar-visibility/sidebar-plan.ts",
+      "output": "mods/orca-header/sidebar-plan.js"
     }
   ]
 }
