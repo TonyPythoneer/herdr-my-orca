@@ -7,7 +7,7 @@ import { View, div, image, svg } from "gpui-kit";
 import { Input, InputState, h_flex, v_flex } from "gpui-base";
 import { agents, exec, run, spaces, theme } from "herdr";
 
-                                                      
+                                                              
 const ROLE = {
 	user: "user",
 	assistant: "assistant"
@@ -331,7 +331,7 @@ function errorLine(message, t) {
 function loadingLine(t) {
 	return h_flex().px(12).py(12).gap(6).items_center().text_size(11).text_color(t.muted).child(svg(ICON.spinner).size(14).flex_none().text_color(t.working).spin(1e3)).child("Scanning sessions");
 }
-var AgentsPanel = class extends View {
+var RightSidebarAgents = class extends View {
 	seen = "";
 	scope = SCOPE.workspace;
 	search;
@@ -427,4 +427,4 @@ var AgentsPanel = class extends View {
 	}
 };
 
-export { AgentsPanel as default, resolveProjectScope };
+export { RightSidebarAgents as default, resolveProjectScope };

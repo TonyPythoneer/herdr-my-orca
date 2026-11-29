@@ -82,7 +82,7 @@
     },
     {
       "id": "right-sidebar-agents-main",
-      "source": "src/components/right-sidebar/native-agents-panel.ts",
+      "source": "src/components/right-sidebar/native-right-sidebar-agents.ts",
       "output": "mods/orca-right-sidebar-agents/main.js"
     },
     {

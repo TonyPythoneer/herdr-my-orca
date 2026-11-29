@@ -6,7 +6,7 @@ import type { SpaceInfo } from "herdr";
 import { setAgentConfigRuntime } from "../../support/agent-config-runtime.js";
 import Agents, {
   resolveProjectScope,
-} from "../../../src/components/right-sidebar/native-agents-panel.js";
+} from "../../../src/components/right-sidebar/native-right-sidebar-agents.js";
 
 type Exec = (_cmd: string, args: string[]) => { stdout: string };
 const host = vi.hoisted((): { exec: Exec | null; agents: () => unknown[] } => ({

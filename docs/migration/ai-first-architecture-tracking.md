@@ -128,7 +128,7 @@ Evidence: prior partial work exists (`src/services/workspace-settings/workspace-
 
 ## Task 4: Complete Right Sidebar Agents Responsibility Separation
 
-Status: TODO
+Status: IN PROGRESS
 
 Target: `src/components/right-sidebar/native-agents-panel.ts` (957 lines at baseline).
 
@@ -176,7 +176,12 @@ In particular, inspect `checkout()` and its direct Git commands.
 
 Expected result: Context menus describe available actions and present them, while execution and repository inspection belong to the corresponding business services.
 
-Evidence: none yet.
+Evidence:
+
+- Item 1 done: src/components/right-sidebar/native-agents-panel.ts renamed to native-right-sidebar-agents.ts (git mv); default class AgentsPanel renamed RightSidebarAgents; build row right-sidebar-agents-main source updated; test import and docs/naming.md updated. Delivered mods/orca-right-sidebar-agents/main.js regenerated (only the class name and banner changed).
+- Native load: herdr-app check exit 0; its two WARN lines are identical to the baseline commit b52c57b.
+- Gate run: test:ts 166 files / 1421 tests passed; check:ts exit 0; architecture: only the known blocked item.
+- Not started in Task 4: separating live discovery from session history, process and filesystem access, session parsing, polling and error state, list dimension centralization, the live versus historical identity split.
 
 ## Task 6: Complete Tasks Responsibility Separation
 

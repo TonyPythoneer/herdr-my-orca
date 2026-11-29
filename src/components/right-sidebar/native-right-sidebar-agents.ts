@@ -624,7 +624,7 @@ function loadingLine(t: AgentsTheme): NativeElement {
     .child("Scanning sessions");
 }
 
-export default class AgentsPanel extends View {
+export default class RightSidebarAgents extends View {
   seen = "";
   scope: string = SCOPE.workspace;
   search!: InputState;

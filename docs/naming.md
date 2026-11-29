@@ -158,7 +158,7 @@ Stored data keeps its original names on purpose, so nothing the person saved is 
 | ------------------------------ | ------------------------------ | ------------------------------------------------------------- | -------------- | --------- |
 | `toolButton`                   | `sidebarViewTrigger`           | `src/components/right-sidebar/native-right-sidebar-header.ts` | Function       | (applied) |
 | `toolGroup`                    | `sidebarViewSwitcher`          | `src/components/right-sidebar/native-right-sidebar-header.ts` | Function       | (applied) |
-| `AgentSessionScopeToggleGroup` | `agentSessionScopeToggleGroup` | `src/components/right-sidebar/native-agents-panel.ts`         | Method         | (applied) |
+| `AgentSessionScopeToggleGroup` | `agentSessionScopeToggleGroup` | `src/components/right-sidebar/native-right-sidebar-agents.ts` | Method         | (applied) |
 | `trackViewport`                | `tabBarList`                   | `src/components/header/header-controls.ts`                    | Function       | (applied) |
 | —                              | `tabBarViewport`               | `src/components/header/header-controls.ts`                    | Function (new) | (applied) |
 | `winButton`                    | `windowControlButton`          | `src/components/header/header-controls.ts`                    | Function       | (applied) |
