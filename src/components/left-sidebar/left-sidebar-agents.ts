@@ -4,12 +4,17 @@ import {
   LAYOUT__AGENT_SETTINGS_PAGE_ID,
   LAYOUT__CENTER_STACK_ID,
 } from "../../config/definitions/layout-ids.js";
-import { railView, type ProviderRow, type RailOwner, type RailTheme } from "./agent-rail-view.js";
-import type { RailRow } from "./agent-rail.js";
+import {
+  agentListView,
+  type ProviderRow,
+  type AgentListOwner,
+  type AgentListTheme,
+} from "./agent-rail-view.js";
+import type { AgentListRow } from "./agent-rail.js";
 import type { NativeElement } from "gpui-kit";
 
 type LayoutNode = { id?: string; hidden?: boolean; active?: string; children?: LayoutNode[] };
-type Inventory = { agents?: RailRow[]; unofficial?: RailRow[] } | null | undefined;
+type Inventory = { agents?: AgentListRow[]; unofficial?: AgentListRow[] } | null | undefined;
 
 const find = (node: LayoutNode | null | undefined, id: string): LayoutNode | null => {
   if (node?.id === id) return node;
@@ -31,38 +36,41 @@ export function agentSettingsOpen(): boolean {
   );
 }
 
-export function agentRailOwner(): RailOwner {
+export function agentAgentListOwner(): AgentListOwner {
   return {
-    railHover: null,
-    railDrag: null,
-    officialRailScroll: ScrollHandle.new(),
-    unofficialRailScroll: ScrollHandle.new(),
-    providerRailScroll: ScrollHandle.new(),
-    providerRailOpen: true,
+    agentListHover: null,
+    agentListDrag: null,
+    officialAgentListScroll: ScrollHandle.new(),
+    unofficialAgentListScroll: ScrollHandle.new(),
+    providerAgentListScroll: ScrollHandle.new(),
+    providerAgentListOpen: true,
     get litellmEnabled() {
       return shared("agent-manager.litellm-enabled") === true;
     },
-    get railSelection() {
+    get agentListSelection() {
       return (
         (shared("agent-manager.selected") as { key?: string } | null | undefined)?.key ?? "global"
       );
     },
-    selectRail: (key) => setShared("agent-manager.open-agent", { key }),
+    selectAgentList: (key) => setShared("agent-manager.open-agent", { key }),
     toggleEnabled: (row) => setShared("agent-manager.toggle-agent", { key: row.key }),
   };
 }
 
-export function leftSidebarAgentRail(host: { agentRail: RailOwner }, t: RailTheme): NativeElement {
+export function leftSidebarAgentAgentList(
+  host: { agentAgentList: AgentListOwner },
+  t: AgentListTheme,
+): NativeElement {
   const inventory = shared("agent-manager.inventory") as Inventory;
   return v_flex()
     .size_full()
     .min_h(0)
     .items_start()
     .child(
-      railView(
-        host.agentRail,
-        listOf<RailRow>(inventory?.agents),
-        listOf<RailRow>(inventory?.unofficial),
+      agentListView(
+        host.agentAgentList,
+        listOf<AgentListRow>(inventory?.agents),
+        listOf<AgentListRow>(inventory?.unofficial),
         listOf<ProviderRow>(shared("agent-manager.providers")),
         t,
       ).h_full(),

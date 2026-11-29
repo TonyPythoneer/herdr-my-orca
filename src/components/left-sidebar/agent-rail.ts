@@ -2,7 +2,7 @@ import { viewportHeight, scrolls } from "../../primitives/list-viewport.js";
 
 import * as SidebarUI from "../../config/ui-settings/agent-settings/sidebar.js";
 
-export type RailRow = {
+export type AgentListRow = {
   key: string;
   name?: string;
   installed?: boolean;
@@ -12,7 +12,7 @@ export type RailRow = {
   homepage?: string;
 };
 
-export type RailGeometry = {
+export type AgentListGeometry = {
   avatarLeft: number;
   avatarTop: number;
   indicatorLeft: number;
@@ -20,11 +20,11 @@ export type RailGeometry = {
   indicatorHeight: number;
 };
 
-export type RailViewport = { height: number; scroll: boolean };
+export type AgentListViewport = { height: number; scroll: boolean };
 
-export type RailControl = { kind: "switch"; checked: boolean } | { kind: "install" };
+export type AgentListControl = { kind: "switch"; checked: boolean } | { kind: "install" };
 
-export function railGeometry(selected = false, hovered = false): RailGeometry {
+export function agentListGeometry(selected = false, hovered = false): AgentListGeometry {
   const idleHeight = hovered
     ? SidebarUI.SELECTION_INDICATOR__HOVER_HEIGHT_PX
     : SidebarUI.SELECTION_INDICATOR__IDLE_HEIGHT_PX;
@@ -38,14 +38,17 @@ export function railGeometry(selected = false, hovered = false): RailGeometry {
   };
 }
 
-export function railViewport(count: number): RailViewport {
+export function agentListViewport(count: number): AgentListViewport {
   return { height: viewportHeight(count, SidebarUI.ROW__HEIGHT_PX), scroll: scrolls(count) };
 }
 
-export function railRows<T extends { installed?: boolean }>(rows: T[]): T[] {
+export function agentListRows<T extends { installed?: boolean }>(rows: T[]): T[] {
   return [...rows.filter((row) => row.installed), ...rows.filter((row) => !row.installed)];
 }
 
-export function railControl(row: { installed?: boolean; enabled?: boolean }): RailControl {
+export function agentListControl(row: {
+  installed?: boolean;
+  enabled?: boolean;
+}): AgentListControl {
   return row.installed ? { kind: "switch", checked: Boolean(row.enabled) } : { kind: "install" };
 }

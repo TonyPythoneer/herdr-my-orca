@@ -1631,8 +1631,17 @@ test("a native motion that measures writes its samples, and a hidden node is sho
   const hidden = setup({
     layout: { children: [{ id: "left-sidebar", size: { px: 259 }, hidden: true }] },
   });
-  Object.assign(hidden.view.visibilityControllers.sidebar, { busy: true, active: true, goal: 1, openPx: 259 });
-  hidden.view.visibilityControllers.sidebar.size({ width: 100 }, hidden.hcx, hidden.view.sidebarVisibilityEnv());
+  Object.assign(hidden.view.visibilityControllers.sidebar, {
+    busy: true,
+    active: true,
+    goal: 1,
+    openPx: 259,
+  });
+  hidden.view.visibilityControllers.sidebar.size(
+    { width: 100 },
+    hidden.hcx,
+    hidden.view.sidebarVisibilityEnv(),
+  );
   assert.deepEqual(hidden.calls("layout.show"), [{ id: "left-sidebar" }]);
 });
 

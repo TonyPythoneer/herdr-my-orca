@@ -1,8 +1,8 @@
 import { shared, setShared } from "herdr";
 
-export const RAIL_ORDER_KEY = "rail.order";
+export const AGENT_LIST_ORDER_KEY = "rail.order";
 
-export type RailOrder = {
+export type AgentListOrder = {
   unofficial: string[];
   providers: string[];
 };
@@ -11,8 +11,8 @@ function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item): item is string => typeof item === "string");
 }
 
-export function readRailOrder(): RailOrder {
-  const raw = shared(RAIL_ORDER_KEY);
+export function readAgentListOrder(): AgentListOrder {
+  const raw = shared(AGENT_LIST_ORDER_KEY);
   const record =
     raw !== null && typeof raw === "object" && !Array.isArray(raw)
       ? (raw as Record<string, unknown>)
@@ -23,11 +23,11 @@ export function readRailOrder(): RailOrder {
   };
 }
 
-export function persistRailOrder(order: RailOrder): void {
-  setShared(RAIL_ORDER_KEY, order);
+export function persistAgentListOrder(order: AgentListOrder): void {
+  setShared(AGENT_LIST_ORDER_KEY, order);
 }
 
-export function applyRailOrder<T>(
+export function applyAgentListOrder<T>(
   list: readonly T[],
   order: readonly string[],
   keyOf: (item: T) => string,

@@ -3,16 +3,16 @@ import assert from "node:assert/strict";
 import { ScrollHandle } from "gpui-base";
 import { nodeOf, resetHost, type RecordedNode } from "../../delivered/orca-diff/host.js";
 import {
-  agentRailOwner,
+  agentAgentListOwner,
   agentSettingsOpen,
-  leftSidebarAgentRail,
+  leftSidebarAgentAgentList,
 } from "../../../src/components/left-sidebar/left-sidebar-agents.js";
 import {
-  railItem,
-  type RailOwner,
-  type RailTheme,
+  agentListItem,
+  type AgentListOwner,
+  type AgentListTheme,
 } from "../../../src/components/left-sidebar/agent-rail-view.js";
-import type { RailRow } from "../../../src/components/left-sidebar/agent-rail.js";
+import type { AgentListRow } from "../../../src/components/left-sidebar/agent-rail.js";
 
 vi.mock("gpui-base", async (importOriginal) => {
   const { recordedElement } = await import("../../stubs/gpui-recording.js");
@@ -31,7 +31,7 @@ type TestGlobal = typeof globalThis & {
 
 const host = globalThis as TestGlobal;
 
-const t: RailTheme = {
+const t: AgentListTheme = {
   accent: "#accent",
   blocked: "#blocked",
   border: "#border",
@@ -45,7 +45,7 @@ const t: RailTheme = {
   surface: "#surface",
 };
 
-const inventory: { agents: RailRow[]; unofficial: RailRow[] } = {
+const inventory: { agents: AgentListRow[]; unofficial: AgentListRow[] } = {
   agents: [
     { key: "codex", name: "Codex", installed: false },
     { key: "claude", name: "Claude", installed: true, enabled: true },
@@ -61,14 +61,14 @@ const inventory: { agents: RailRow[]; unofficial: RailRow[] } = {
   ],
 };
 
-const rail = (over: Partial<RailOwner> = {}): RailOwner => ({
-  railHover: null,
-  railSelection: "global",
+const agentList = (over: Partial<AgentListOwner> = {}): AgentListOwner => ({
+  agentListHover: null,
+  agentListSelection: "global",
   litellmEnabled: false,
-  officialRailScroll: ScrollHandle.new(),
-  unofficialRailScroll: ScrollHandle.new(),
-  providerRailScroll: ScrollHandle.new(),
-  selectRail: () => {},
+  officialAgentListScroll: ScrollHandle.new(),
+  unofficialAgentListScroll: ScrollHandle.new(),
+  providerAgentListScroll: ScrollHandle.new(),
+  selectAgentList: () => {},
   toggleEnabled: () => {},
   ...over,
 });
@@ -78,7 +78,9 @@ const childrenOf = (node: RecordedNode): RecordedNode[] =>
 
 const draw = (values: Record<string, unknown>) => {
   host.__herdrShared = (key) => values[key];
-  return JSON.stringify(nodeOf(leftSidebarAgentRail({ agentRail: agentRailOwner() }, t)));
+  return JSON.stringify(
+    nodeOf(leftSidebarAgentAgentList({ agentAgentList: agentAgentListOwner() }, t)),
+  );
 };
 
 beforeEach(() => {
@@ -147,8 +149,8 @@ it("until the agent settings has published, the rail shows Global alone", () => 
 
 it("the tile keeps the same rounded square while its hover colour fades", () => {
   const [row] = inventory.agents;
-  for (const over of [{}, { railHover: row.key }, { railSelection: row.key }]) {
-    const [indicator, tile] = childrenOf(nodeOf(railItem(rail(over), row, t)));
+  for (const over of [{}, { agentListHover: row.key }, { agentListSelection: row.key }]) {
+    const [indicator, tile] = childrenOf(nodeOf(agentListItem(agentList(over), row, t)));
     const [pill] = childrenOf(indicator);
     const [fill] = childrenOf(tile);
     assert.ok(tile.c.some(([name, args]) => name === "rounded" && args[0] === 13));
@@ -159,8 +161,8 @@ it("the tile keeps the same rounded square while its hover colour fades", () => 
 });
 
 it("Global uses robot and gear, and FreeBuff keeps its brand icon", () => {
-  const render = (row: RailRow, selected = row.key) =>
-    JSON.stringify(nodeOf(railItem(rail({ railSelection: selected }), row, t)));
+  const render = (row: AgentListRow, selected = row.key) =>
+    JSON.stringify(nodeOf(agentListItem(agentList({ agentListSelection: selected }), row, t)));
   const global = render({ key: "global" });
   assert.ok(global.includes("mods/orca-assets/bot.svg"));
   assert.ok(global.includes("mods/orca-assets/settings.svg"));
@@ -187,16 +189,16 @@ it("the rail owner reads the manager's shared values and sends one-shot requests
   host.__herdrSetShared = (key, value) => {
     sent.push([key, value]);
   };
-  const owner = agentRailOwner();
+  const owner = agentAgentListOwner();
   assert.equal(owner.litellmEnabled, true);
-  assert.equal(owner.railSelection, "claude");
-  assert.equal(owner.railHover, null);
-  assert.equal(owner.providerRailOpen, true);
+  assert.equal(owner.agentListSelection, "claude");
+  assert.equal(owner.agentListHover, null);
+  assert.equal(owner.providerAgentListOpen, true);
   values["agent-manager.selected"] = undefined;
-  assert.equal(owner.railSelection, "global");
+  assert.equal(owner.agentListSelection, "global");
   values["agent-manager.litellm-enabled"] = "yes";
   assert.equal(owner.litellmEnabled, false);
-  owner.selectRail("codex");
+  owner.selectAgentList("codex");
   owner.toggleEnabled({ key: "claude" });
   assert.deepEqual(sent, [
     ["agent-manager.open-agent", { key: "codex" }],
