@@ -1,4 +1,12 @@
-import { BOTTOM_STATUS_BAR__FLOATING_WORKSPACE_TRIGGER_ID } from "../../config/definitions/ui-ids/bottom-status-bar-ids.js";
+import {
+  BOTTOM_STATUS_BAR__APP_UPDATE_READY_SEGMENT_ID,
+  BOTTOM_STATUS_BAR__CORE_UPDATE_FAILED_SEGMENT_ID,
+  BOTTOM_STATUS_BAR__CORE_UPDATING_SEGMENT_ID,
+  BOTTOM_STATUS_BAR__FLOATING_WORKSPACE_TRIGGER_ID,
+  BOTTOM_STATUS_BAR__HOSTS_SEGMENT_ID,
+  BOTTOM_STATUS_BAR__REFRESH_USAGE_BUTTON_ID,
+  BOTTOM_STATUS_BAR__USAGE_CLUSTER_ID,
+} from "../../config/definitions/ui-ids/bottom-status-bar-ids.js";
 import { View, div, image, svg, type Color, type NativeElement } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import {
@@ -17,10 +25,7 @@ import {
 import { themeColor } from "../../primitives/theme-color.js";
 import { SPINNER__PERIOD_MS } from "../../config/ui-settings/primitives/ui-settings.js";
 import { PROVIDER_MARKS, PROVIDER_ORDER } from "../../config/definitions/usage-provider-marks.js";
-import {
-  STATUS_BAR__FALLBACK_REFRESH_INTERVAL_MS,
-  STATUS_BAR__MIN_REFRESH_INTERVAL_MS,
-} from "../../config/system-settings/status-bar.js";
+import { STATUS_BAR__FALLBACK_REFRESH_INTERVAL_MS } from "../../config/system-settings/status-bar.js";
 import {
   ensureTargetSpace,
   finishMove,
@@ -29,6 +34,7 @@ import {
   type Cx,
   type KnownSpace,
 } from "../../services/worktrees/follow-terminal.js";
+import { canStartUsageRefresh } from "../../composables/usage-refresh/refresh-gate.js";
 import {
   readGatewayUsage,
   readProviderUsage,
@@ -419,8 +425,7 @@ export default class OrcaStatus extends View {
   }
 
   refreshUsage(cx: Cx, force = false): void {
-    if (this.isRefreshing) return;
-    if (!force && Date.now() - this.lastRefresh < STATUS_BAR__MIN_REFRESH_INTERVAL_MS) return;
+    if (!canStartUsageRefresh(this, Date.now(), force)) return;
     this.isRefreshing = true;
     this.lastRefresh = Date.now();
     cx.notify();
@@ -478,6 +483,7 @@ export default class OrcaStatus extends View {
       .gap(10)
       .child(
         h_flex()
+          .id(BOTTOM_STATUS_BAR__USAGE_CLUSTER_ID)
           .gap(10)
           .items_center()
           .px(3)
@@ -509,6 +515,7 @@ export default class OrcaStatus extends View {
 
   refreshUsageButton(t: StatusTheme): NativeElement {
     return h_flex()
+      .id(BOTTOM_STATUS_BAR__REFRESH_USAGE_BUTTON_ID)
       .px(2.5)
       .py(2)
       .rounded(3)
@@ -532,7 +539,8 @@ export default class OrcaStatus extends View {
   maintenanceGroup(t: StatusTheme): NativeElement {
     const up = updates();
     const openSettings = (section: string) => () => run("app.settings", { section });
-
+    const updateSegment = (id: string, icon: string, label: string, iconColor?: Color) =>
+      segment(t, id, icon, label, { iconColor, on: openSettings("updates") });
     const hosts = (machines() ?? []).filter((m) => m.name !== null);
     const connected = hosts.filter((m) => m.layout === "ready").length;
     const hostsKnown = hosts.length > 0 && !hosts.some((m) => m.layout === "loading");
@@ -542,7 +550,7 @@ export default class OrcaStatus extends View {
       .items_center()
       .when(up.core.updating, (el) =>
         el.child(
-          segment(t, "st-core-updating", "refresh-cw", "Updating", {
+          segment(t, BOTTOM_STATUS_BAR__CORE_UPDATING_SEGMENT_ID, "refresh-cw", "Updating", {
             spin: true,
             on: openSettings("updates"),
           }),
@@ -550,26 +558,33 @@ export default class OrcaStatus extends View {
       )
       .when(!up.core.updating && Boolean(up.core.error), (el) =>
         el.child(
-          segment(t, "st-core-failed", "alert-circle", "1 server update failed", {
-            iconColor: t.blocked,
-            on: openSettings("updates"),
-          }),
+          updateSegment(
+            BOTTOM_STATUS_BAR__CORE_UPDATE_FAILED_SEGMENT_ID,
+            "alert-circle",
+            "1 server update failed",
+            t.blocked,
+          ),
         ),
       )
       .when(Boolean(up.app.ready), (el) =>
         el.child(
-          segment(t, "st-app-ready", "circle-check", "Update ready", {
-            iconColor: t.done,
-            on: openSettings("updates"),
-          }),
+          updateSegment(
+            BOTTOM_STATUS_BAR__APP_UPDATE_READY_SEGMENT_ID,
+            "circle-check",
+            "Update ready",
+            t.done,
+          ),
         ),
       )
       .when(hostsKnown, (el) =>
         el.child(
-          segment(t, "st-hosts", "server", `${connected} host${connected === 1 ? "" : "s"}`, {
-            muted: true,
-            on: openSettings("machines"),
-          }),
+          segment(
+            t,
+            BOTTOM_STATUS_BAR__HOSTS_SEGMENT_ID,
+            "server",
+            `${connected} host${connected === 1 ? "" : "s"}`,
+            { muted: true, on: openSettings("machines") },
+          ),
         ),
       )
       .child(floatToggle(t));

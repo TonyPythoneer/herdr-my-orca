@@ -459,6 +459,11 @@
       "id": "orca-status-bar-checkout-query",
       "source": "src/services/worktrees/checkout-query.ts",
       "output": "mods/orca-status-bar/checkout-query.js"
+    },
+    {
+      "id": "orca-status-bar-refresh-gate",
+      "source": "src/composables/usage-refresh/refresh-gate.ts",
+      "output": "mods/orca-status-bar/refresh-gate.js"
     }
   ]
 }

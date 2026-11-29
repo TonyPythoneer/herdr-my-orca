@@ -1,9 +1,10 @@
-import { BOTTOM_STATUS_BAR__FLOATING_WORKSPACE_TRIGGER_ID } from "./bottom-status-bar-ids.js";
+import { BOTTOM_STATUS_BAR__APP_UPDATE_READY_SEGMENT_ID, BOTTOM_STATUS_BAR__CORE_UPDATE_FAILED_SEGMENT_ID, BOTTOM_STATUS_BAR__CORE_UPDATING_SEGMENT_ID, BOTTOM_STATUS_BAR__FLOATING_WORKSPACE_TRIGGER_ID, BOTTOM_STATUS_BAR__HOSTS_SEGMENT_ID, BOTTOM_STATUS_BAR__REFRESH_USAGE_BUTTON_ID, BOTTOM_STATUS_BAR__USAGE_CLUSTER_ID } from "./bottom-status-bar-ids.js";
 import { themeColor } from "./theme-color.js";
 import { SPINNER__PERIOD_MS } from "./ui-settings.js";
 import { PROVIDER_MARKS, PROVIDER_ORDER } from "./usage-provider-marks.js";
-import { STATUS_BAR__FALLBACK_REFRESH_INTERVAL_MS, STATUS_BAR__MIN_REFRESH_INTERVAL_MS } from "./status-bar-settings.js";
+import { STATUS_BAR__FALLBACK_REFRESH_INTERVAL_MS } from "./status-bar-settings.js";
 import { ensureTargetSpace, finishMove, moveTerminalInto, movedState } from "./follow-terminal.js";
+import { canStartUsageRefresh } from "./refresh-gate.js";
 import { readGatewayUsage, readProviderUsage, watchUsageFolders } from "./usage-sources.js";
 import { isAgentPane, readAgentCwds, readCheckout, withCheckouts } from "./checkout-query.js";
 import { FOLLOW_EVERY_MS, planFollow } from "./wt-follow.js";
@@ -186,8 +187,7 @@ var OrcaStatus = class extends View {
 		});
 	}
 	refreshUsage(cx, force = false) {
-		if (this.isRefreshing) return;
-		if (!force && Date.now() - this.lastRefresh < 2e3) return;
+		if (!canStartUsageRefresh(this, Date.now(), force)) return;
 		this.isRefreshing = true;
 		this.lastRefresh = Date.now();
 		cx.notify();
@@ -207,27 +207,25 @@ var OrcaStatus = class extends View {
 		return h_flex().w_full().h(20).min_h(20).flex_none().pl(0).pr(10).gap(13).items_center().bg(t.surface).border_t(1).border_color(t.border).text_size(10).text_color(t.foreground).child(this.usageCluster(t, readings, drawn)).child(this.maintenanceGroup(t));
 	}
 	usageCluster(t, readings, drawn) {
-		return h_flex().flex_1().min_w(0).items_center().gap(10).child(h_flex().gap(10).items_center().px(3).py(2).rounded(3).text_size(9).role("button").cursor_pointer().hover((s) => s.bg("#404040b3")).when(drawn.length > 0 || readings === null, (el) => el.child(div().text_color(t.muted).child("Used"))).when(readings === null, (el) => el.children(["antigravity", "omp"].map((p) => h_flex().gap(5).items_center().text_color(t.muted).child(mark(t, p, 11)).child(div().child("···"))))).children(drawn.map((reading) => chip(t, reading)))).child(this.refreshUsageButton(t));
+		return h_flex().flex_1().min_w(0).items_center().gap(10).child(h_flex().id(BOTTOM_STATUS_BAR__USAGE_CLUSTER_ID).gap(10).items_center().px(3).py(2).rounded(3).text_size(9).role("button").cursor_pointer().hover((s) => s.bg("#404040b3")).when(drawn.length > 0 || readings === null, (el) => el.child(div().text_color(t.muted).child("Used"))).when(readings === null, (el) => el.children(["antigravity", "omp"].map((p) => h_flex().gap(5).items_center().text_color(t.muted).child(mark(t, p, 11)).child(div().child("···"))))).children(drawn.map((reading) => chip(t, reading)))).child(this.refreshUsageButton(t));
 	}
 	refreshUsageButton(t) {
-		return h_flex().px(2.5).py(2).rounded(3).items_center().justify_center().role("button").accessibility_label("Refresh rate limits").tooltip("Refresh usage data").cursor_pointer().hover((s) => s.bg("#404040b3")).on_click((_event, clickCx) => this.refreshUsage(clickCx, true)).child(svg("mods/orca-assets/refresh-cw.svg").size(9).flex_none().text_color(t.muted).when(this.isRefreshing, (el) => el.spin(SPINNER__PERIOD_MS).text_color(t.foreground)));
+		return h_flex().id(BOTTOM_STATUS_BAR__REFRESH_USAGE_BUTTON_ID).px(2.5).py(2).rounded(3).items_center().justify_center().role("button").accessibility_label("Refresh rate limits").tooltip("Refresh usage data").cursor_pointer().hover((s) => s.bg("#404040b3")).on_click((_event, clickCx) => this.refreshUsage(clickCx, true)).child(svg("mods/orca-assets/refresh-cw.svg").size(9).flex_none().text_color(t.muted).when(this.isRefreshing, (el) => el.spin(SPINNER__PERIOD_MS).text_color(t.foreground)));
 	}
 	maintenanceGroup(t) {
 		const up = updates();
 		const openSettings = (section) => () => run("app.settings", { section });
+		const updateSegment = (id, icon, label, iconColor) => segment(t, id, icon, label, {
+			iconColor,
+			on: openSettings("updates")
+		});
 		const hosts = (machines() ?? []).filter((m) => m.name !== null);
 		const connected = hosts.filter((m) => m.layout === "ready").length;
 		const hostsKnown = hosts.length > 0 && !hosts.some((m) => m.layout === "loading");
-		return h_flex().gap(10).items_center().when(up.core.updating, (el) => el.child(segment(t, "st-core-updating", "refresh-cw", "Updating", {
+		return h_flex().gap(10).items_center().when(up.core.updating, (el) => el.child(segment(t, BOTTOM_STATUS_BAR__CORE_UPDATING_SEGMENT_ID, "refresh-cw", "Updating", {
 			spin: true,
 			on: openSettings("updates")
-		}))).when(!up.core.updating && Boolean(up.core.error), (el) => el.child(segment(t, "st-core-failed", "alert-circle", "1 server update failed", {
-			iconColor: t.blocked,
-			on: openSettings("updates")
-		}))).when(Boolean(up.app.ready), (el) => el.child(segment(t, "st-app-ready", "circle-check", "Update ready", {
-			iconColor: t.done,
-			on: openSettings("updates")
-		}))).when(hostsKnown, (el) => el.child(segment(t, "st-hosts", "server", `${connected} host${connected === 1 ? "" : "s"}`, {
+		}))).when(!up.core.updating && Boolean(up.core.error), (el) => el.child(updateSegment(BOTTOM_STATUS_BAR__CORE_UPDATE_FAILED_SEGMENT_ID, "alert-circle", "1 server update failed", t.blocked))).when(Boolean(up.app.ready), (el) => el.child(updateSegment(BOTTOM_STATUS_BAR__APP_UPDATE_READY_SEGMENT_ID, "circle-check", "Update ready", t.done))).when(hostsKnown, (el) => el.child(segment(t, BOTTOM_STATUS_BAR__HOSTS_SEGMENT_ID, "server", `${connected} host${connected === 1 ? "" : "s"}`, {
 			muted: true,
 			on: openSettings("machines")
 		}))).child(floatToggle(t));

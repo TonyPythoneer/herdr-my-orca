@@ -291,7 +291,7 @@ test("the bar draws update, host and floating-workspace segments from the app mo
   world.keys = [{ section: "", action: "orca-float-workspace.toggle", keys: "cmd-f" }];
   const bar = treeOf(view.render());
   for (const part of [
-    "st-core-updating",
+    "bottom-status-bar--core-updating-segment",
     "Update ready",
     "2 hosts",
     "Show Floating Workspace, new activity",
@@ -434,13 +434,13 @@ test("the refresh button and the segments run their commands when clicked", () =
   world.updates = { core: { updating: true }, app: { ready: true } };
   view.render();
   const spawned: Array<(cx: Cx) => unknown> = [];
-  const refresh = handler("on_click");
+  const refresh = handler("on_click", "bottom-status-bar--refresh-usage-button");
   assert.ok(refresh);
   refresh({}, fakeCx({ spawn: (job) => spawned.push(job) }));
   assert.equal(view.isRefreshing, true);
   assert.equal(spawned.length, 1);
 
-  const updates = handler("on_click", "st-core-updating");
+  const updates = handler("on_click", "bottom-status-bar--core-updating-segment");
   assert.ok(updates);
   updates();
   assert.deepEqual(world.runs.at(-1), ["app.settings", { section: "updates" }]);
