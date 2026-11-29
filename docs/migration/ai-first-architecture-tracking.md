@@ -425,7 +425,12 @@ Bottom Ports:
 
 Expected result: Both components contain presentation and interaction composition rather than reusable business operations.
 
-Evidence: partial prior work exists (`src/services/ports/`, `src/config/system-settings/ports.ts`).
+Evidence:
+- Slice T13-A (pi worker, reported; diff reviewed and verified by the lead): the two lsof scans moved into services/ports/scan.ts as scanListeningProcesses; the opener choice and exec as openPortUrlInBrowser; the kill call as terminatePortProcess. Component keeps state, notify calls, the signature and the panel rendering. Known cleanup: a non-null assertion on port.pid remains; the canStop guard makes it safe.
+- Delivered: mods/orca-status-ports/main.js and scan.js regenerated (build --check 212 match after pack:ts).
+- Native load: herdr-app check mods/orca-status-ports exit 0, no warnings.
+- Gate run: test:ts 166 files / 1421 tests passed; check:ts exit 0; architecture: only the blocked diff-data item.
+- Not started in Task 13: pane header (all items), bottom ports polling policy centralization and stable port identity review. (`src/services/ports/`, `src/config/system-settings/ports.ts`).
 
 ## Task 14: Audit All Remaining Source Files
 
