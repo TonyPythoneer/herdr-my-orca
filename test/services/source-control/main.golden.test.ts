@@ -1,3 +1,4 @@
+import { conflictResolutions } from "../../../src/services/source-control/change-status.js";
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -1122,13 +1123,13 @@ test(
     {
       const env = await setup();
       out.flows.tones = plain(
-        ["A", "D", "M", "R", "U", "C", "!", "Z"].map((m) => env.mod.gitTone(m, { dim: "#dim" })),
+        ["A", "D", "M", "R", "U", "C", "!", "Z"].map((m) => env.mod.changeStatusColor(m, { dim: "#dim" })),
       );
     }
     {
       const env = await setup();
       out.flows.conflictResolutions = plain(
-        ["DD", "DU", "UD", "UU", "AA"].map((xy) => env.mod.conflictResolutions(xy)),
+        ["DD", "DU", "UD", "UU", "AA"].map((xy) => conflictResolutions(xy)),
       );
     }
 

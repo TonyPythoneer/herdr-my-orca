@@ -39,15 +39,30 @@ import {
   openOverlay,
   closeOverlay,
   nextCommand,
-  type ExecResult,
 } from "herdr";
+import {
+  conflictResolutions,
+  readNumstat,
+  statusRows,
+  type Entry,
+  type Resolution,
+  type Section,
+} from "../../services/source-control/change-status.js";
+import { ghIn, gitIn } from "../../services/source-control/git-commands.js";
+import { SOURCE_CONTROL__REFRESH_INTERVAL_MS } from "../../config/system-settings/source-control.js";
+import {
+  SOURCE_CONTROL__ADDED_COLOR,
+  SOURCE_CONTROL__CONFLICT_COLOR,
+  SOURCE_CONTROL__DELETED_COLOR,
+  SOURCE_CONTROL__MODIFIED_COLOR,
+  SOURCE_CONTROL__RENAMED_COLOR,
+} from "../../config/ui-settings/source-control-status-colors.js";
 import { copyText, reveal } from "../../services/desktop/clip.js";
 import { commitAndPush } from "../../services/source-control/commit-push.js";
 import {
   prepareCreatePr,
   createPr,
   type PrSnapshot,
-  type Run,
 } from "../../services/source-control/create-pr.js";
 import {
   sameOperationTarget,
@@ -74,21 +89,6 @@ import { DialogButton } from "../../primitives/dialog-button.js";
 import { themeColor } from "../../primitives/theme-color.js";
 
 type Palette = Record<string, string | boolean>;
-type Section = "conflicts" | "changes" | "staged";
-type Resolution = "mark_resolved" | "keep_file" | "keep_deletion";
-type Stats = { add: number; del: number; binary?: boolean };
-
-export type Entry = {
-  path: string;
-  section: Section;
-  status: string;
-  fresh: boolean;
-  add: number;
-  del: number;
-  binary?: boolean;
-  xy?: string;
-};
-
 export type EntryLike = Partial<Entry> & {
   all?: boolean;
   sectionAll?: boolean;
@@ -132,10 +132,23 @@ export function relPath(from: string, to: string): string {
   return [...Array(a.length - i).fill(".."), ...b.slice(i)].join("/");
 }
 
-export function conflictResolutions(xy: string | undefined): Resolution[] {
-  if (xy === "DD") return ["keep_deletion"];
-  if (xy === "DU" || xy === "UD") return ["keep_file", "keep_deletion"];
-  return ["mark_resolved"];
+export function changeStatusColor(mark: string, t: Palette): Color {
+  switch (mark) {
+    case "A":
+      return SOURCE_CONTROL__ADDED_COLOR;
+    case "D":
+      return SOURCE_CONTROL__DELETED_COLOR;
+    case "M":
+      return SOURCE_CONTROL__MODIFIED_COLOR;
+    case "R":
+    case "U":
+    case "C":
+      return SOURCE_CONTROL__RENAMED_COLOR;
+    case "!":
+      return SOURCE_CONTROL__CONFLICT_COLOR;
+    default:
+      return themeColor(t.dim);
+  }
 }
 
 const isKeepDeletion = (resolution: Resolution): boolean => resolution === "keep_deletion";
@@ -145,34 +158,6 @@ const RESOLUTION: Record<Resolution, [string, string]> = {
   keep_file: ["file-check.svg", "Keep file"],
   keep_deletion: ["file-x.svg", "Keep deletion"],
 };
-
-export function gitTone(mark: string, t: Palette): Color {
-  switch (mark) {
-    case "A":
-      return "#81b88b";
-    case "D":
-      return "#c74e39";
-    case "M":
-      return "#e2c08d";
-    case "R":
-    case "U":
-    case "C":
-      return "#73c991";
-    case "!":
-      return "#808080";
-    default:
-      return themeColor(t.dim);
-  }
-}
-
-const gitIn =
-  (target: Captured) =>
-  (args: string[]): Promise<ExecResult> =>
-    exec("git", [...READ, ...args], { cwd: target.root as string, on: target.on });
-const ghIn =
-  (target: Captured) =>
-  (args: string[]): Promise<ExecResult> =>
-    exec("gh", args, { cwd: target.root as string, on: target.on });
 
 const dialogShell = (t: Palette, width: number, title: string) =>
   v_flex()
@@ -233,51 +218,6 @@ function platformRevealLabel(): string {
 }
 
 const MAX_STATUS_ENTRIES = 1000;
-const REFRESH_INTERVAL_MS = 10_000;
-
-async function readNumstat(git: Run, args: string[]): Promise<Record<string, Stats>> {
-  const r = await git(args);
-  if (r.code !== 0) throw new Error(r.stderr);
-  const stats: Record<string, Stats> = {};
-  for (const entry of r.stdout.split("\0")) {
-    const [a, d, ...parts] = entry.split("\t");
-    if (!parts.length) continue;
-    stats[parts.join("\t")] = { add: Number(a) || 0, del: Number(d) || 0, binary: a === "-" };
-  }
-  return stats;
-}
-
-const rowStatus = (letter: string): string => (letter === "A" || letter === "D" ? letter : "M");
-
-function statusRows(
-  entry: string,
-  stagedStats: Record<string, Stats>,
-  unstagedStats: Record<string, Stats>,
-): Entry[] {
-  const xy = entry.slice(0, 2),
-    path = entry.slice(3);
-  if (xy === "??") return [{ path, section: "changes", status: "U", fresh: true, add: 0, del: 0 }];
-  if (xy.includes("U") || xy === "AA" || xy === "DD")
-    return [{ path, section: "conflicts", status: "!", xy, fresh: false, add: 0, del: 0 }];
-  const rows: Entry[] = [];
-  if (xy[0] !== " " && xy[0] !== "?")
-    rows.push({
-      path,
-      section: "staged",
-      status: rowStatus(xy[0]),
-      fresh: false,
-      ...(stagedStats[path] ?? { add: 0, del: 0 }),
-    });
-  if (xy[1] !== " " && xy[1] !== "?")
-    rows.push({
-      path,
-      section: "changes",
-      status: rowStatus(xy[1]),
-      fresh: false,
-      ...(unstagedStats[path] ?? { add: 0, del: 0 }),
-    });
-  return rows;
-}
 
 type PrFields = { title: InputState; body: InputState; draft: { value: boolean } };
 
@@ -410,7 +350,7 @@ function changeCounts(f: Entry, t: Palette): NativeElement {
       x.child(
         div()
           .text_size(10)
-          .text_color(themeColor(gitTone("A", t)))
+          .text_color(themeColor(changeStatusColor("A", t)))
           .child(`+${f.add}`),
       ),
     )
@@ -418,7 +358,7 @@ function changeCounts(f: Entry, t: Palette): NativeElement {
       x.child(
         div()
           .text_size(10)
-          .text_color(themeColor(gitTone("D", t)))
+          .text_color(themeColor(changeStatusColor("D", t)))
           .child(`-${f.del}`),
       ),
     );
@@ -431,8 +371,8 @@ function unresolvedBadge(t: Palette): NativeElement {
     .py(1)
     .text_size(10)
     .font_weight(600)
-    .bg(themeColor(`${gitTone("D", t)}1f`))
-    .text_color(themeColor(gitTone("D", t)))
+    .bg(themeColor(`${changeStatusColor("D", t)}1f`))
+    .text_color(themeColor(changeStatusColor("D", t)))
     .child("Unresolved");
 }
 
@@ -443,7 +383,7 @@ function statusLetter(f: Entry, t: Palette): NativeElement {
     .text_center()
     .text_size(10)
     .font_bold()
-    .text_color(themeColor(gitTone(f.status, t)))
+    .text_color(themeColor(changeStatusColor(f.status, t)))
     .child(f.status);
 }
 
@@ -628,7 +568,7 @@ export default class Changes extends View {
       eventCx.notify();
     });
     this.refresh(cx);
-    cx.timer.every(REFRESH_INTERVAL_MS, (timerCx) => this.refresh(timerCx));
+    cx.timer.every(SOURCE_CONTROL__REFRESH_INTERVAL_MS, (timerCx) => this.refresh(timerCx));
     cx.spawn(async (taskCx) => {
       for (;;) {
         const c = await nextCommand();
@@ -1300,7 +1240,7 @@ export default class Changes extends View {
         svg("mods/orca-assets/file.svg")
           .size(14)
           .flex_none()
-          .text_color(themeColor(gitTone(f.status, t))),
+          .text_color(themeColor(changeStatusColor(f.status, t))),
       )
       .child(pathLabel(name, parts, t))
       .when(f.add > 0 || f.del > 0, (e) => e.child(changeCounts(f, t)))

@@ -1,4 +1,8 @@
 import { SOURCE_CONTROL__CHANGES_SECTION_ID, SOURCE_CONTROL__CHANGE_LIST_ID, SOURCE_CONTROL__COMMIT_ACTIONS_TRIGGER_ID, SOURCE_CONTROL__COMMIT_MESSAGE_INPUT_ID, SOURCE_CONTROL__COMMIT_PRIMARY_BUTTON_ID, SOURCE_CONTROL__CONTEXT_MENU_ITEM_ID_PREFIX, SOURCE_CONTROL__ENTRY_MENU_ID, SOURCE_CONTROL__FILE_LIST_ITEM_ID_PREFIX, SOURCE_CONTROL__SECTION_ID_PREFIX, SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ID, SOURCE_CONTROL__VIEW_ALL_BUTTON_ID_PREFIX } from "./source-control-ids.js";
+import { conflictResolutions, readNumstat, statusRows } from "./change-status.js";
+import { ghIn, gitIn } from "./git-commands.js";
+import { SOURCE_CONTROL__REFRESH_INTERVAL_MS } from "./source-control-settings.js";
+import { SOURCE_CONTROL__ADDED_COLOR, SOURCE_CONTROL__CONFLICT_COLOR, SOURCE_CONTROL__DELETED_COLOR, SOURCE_CONTROL__MODIFIED_COLOR, SOURCE_CONTROL__RENAMED_COLOR } from "./source-control-status-colors.js";
 import { copyText, reveal } from "./clip.js";
 import { commitAndPush } from "./commit-push.js";
 import { createPr, prepareCreatePr } from "./create-pr.js";
@@ -32,10 +36,17 @@ function relPath(from, to) {
 	while (i < a.length && i < b.length && a[i] === b[i]) i++;
 	return [...Array(a.length - i).fill(".."), ...b.slice(i)].join("/");
 }
-function conflictResolutions(xy) {
-	if (xy === "DD") return ["keep_deletion"];
-	if (xy === "DU" || xy === "UD") return ["keep_file", "keep_deletion"];
-	return ["mark_resolved"];
+function changeStatusColor(mark, t) {
+	switch (mark) {
+		case "A": return SOURCE_CONTROL__ADDED_COLOR;
+		case "D": return SOURCE_CONTROL__DELETED_COLOR;
+		case "M": return SOURCE_CONTROL__MODIFIED_COLOR;
+		case "R":
+		case "U":
+		case "C": return SOURCE_CONTROL__RENAMED_COLOR;
+		case "!": return SOURCE_CONTROL__CONFLICT_COLOR;
+		default: return themeColor(t.dim);
+	}
 }
 const isKeepDeletion = (resolution) => resolution === "keep_deletion";
 const RESOLUTION = {
@@ -43,26 +54,6 @@ const RESOLUTION = {
 	keep_file: ["file-check.svg", "Keep file"],
 	keep_deletion: ["file-x.svg", "Keep deletion"]
 };
-function gitTone(mark, t) {
-	switch (mark) {
-		case "A": return "#81b88b";
-		case "D": return "#c74e39";
-		case "M": return "#e2c08d";
-		case "R":
-		case "U":
-		case "C": return "#73c991";
-		case "!": return "#808080";
-		default: return themeColor(t.dim);
-	}
-}
-const gitIn = (target) => (args) => exec("git", [...GIT_OPTIONS, ...args], {
-	cwd: target.root,
-	on: target.on
-});
-const ghIn = (target) => (args) => exec("gh", args, {
-	cwd: target.root,
-	on: target.on
-});
 const dialogShell = (t, width, title) => v_flex().w(width).p(16).gap(12).rounded(8).bg(themeColor(t.popover)).border_1().border_color(themeColor(t.border)).child(div().text_size(13).font_weight(500).text_color(themeColor(t.foreground)).child(title));
 const discardCancelButton = (t) => DialogButton("discard-cancel", "Cancel", {
 	t: { foreground: themeColor(t.foreground) },
@@ -105,65 +96,6 @@ function platformRevealLabel() {
 	return platform === "windows" ? "Reveal in File Explorer" : "Open Containing Folder";
 }
 const MAX_STATUS_ENTRIES = 1e3;
-const REFRESH_INTERVAL_MS = 1e4;
-async function readNumstat(git, args) {
-	const r = await git(args);
-	if (r.code !== 0) throw new Error(r.stderr);
-	const stats = {};
-	for (const entry of r.stdout.split("\0")) {
-		const [a, d, ...parts] = entry.split("	");
-		if (!parts.length) continue;
-		stats[parts.join("	")] = {
-			add: Number(a) || 0,
-			del: Number(d) || 0,
-			binary: a === "-"
-		};
-	}
-	return stats;
-}
-const rowStatus = (letter) => letter === "A" || letter === "D" ? letter : "M";
-function statusRows(entry, stagedStats, unstagedStats) {
-	const xy = entry.slice(0, 2), path = entry.slice(3);
-	if (xy === "??") return [{
-		path,
-		section: "changes",
-		status: "U",
-		fresh: true,
-		add: 0,
-		del: 0
-	}];
-	if (xy.includes("U") || xy === "AA" || xy === "DD") return [{
-		path,
-		section: "conflicts",
-		status: "!",
-		xy,
-		fresh: false,
-		add: 0,
-		del: 0
-	}];
-	const rows = [];
-	if (xy[0] !== " " && xy[0] !== "?") rows.push({
-		path,
-		section: "staged",
-		status: rowStatus(xy[0]),
-		fresh: false,
-		...stagedStats[path] ?? {
-			add: 0,
-			del: 0
-		}
-	});
-	if (xy[1] !== " " && xy[1] !== "?") rows.push({
-		path,
-		section: "changes",
-		status: rowStatus(xy[1]),
-		fresh: false,
-		...unstagedStats[path] ?? {
-			add: 0,
-			del: 0
-		}
-	});
-	return rows;
-}
 function createPrDialog(view, t, target, snapshot, fields) {
 	const { title, body, draft } = fields;
 	return dialogShell(t, 420, "Create Pull Request").child(div().text_size(11).text_color(themeColor(t.muted)).child(`${snapshot.name} · ${snapshot.head} → ${snapshot.base}\nHost: ${target.on ?? "local"} · already-pushed branch`)).child(Input.new(title).h(30).px(8).border_1().border_color(themeColor(t.input)).text_color(themeColor(t.foreground))).child(Input.new(body).h(56).px(8).border_1().border_color(themeColor(t.input)).text_color(themeColor(t.foreground))).child(draftToggle(t, draft)).child(createPrButtons(view, t, target, snapshot, fields));
@@ -208,13 +140,13 @@ function pathLabel(name, parts, t) {
 	return h_flex().flex_1().min_w(0).items_center().child(div().flex_none().max_w(260).truncate().text_color(themeColor(t.foreground)).child(name)).when(parts.length > 0, (e) => e.child(div().ml(6).flex_1().min_w(0).truncate().text_size(11).text_color(themeColor(t.muted)).child(parts.join("/"))));
 }
 function changeCounts(f, t) {
-	return h_flex().flex_none().gap(3).when(f.add > 0, (x) => x.child(div().text_size(10).text_color(themeColor(gitTone("A", t))).child(`+${f.add}`))).when(f.del > 0, (x) => x.child(div().text_size(10).text_color(themeColor(gitTone("D", t))).child(`-${f.del}`)));
+	return h_flex().flex_none().gap(3).when(f.add > 0, (x) => x.child(div().text_size(10).text_color(themeColor(changeStatusColor("A", t))).child(`+${f.add}`))).when(f.del > 0, (x) => x.child(div().text_size(10).text_color(themeColor(changeStatusColor("D", t))).child(`-${f.del}`)));
 }
 function unresolvedBadge(t) {
-	return div().rounded(999).px(8).py(1).text_size(10).font_weight(600).bg(themeColor(`${gitTone("D", t)}1f`)).text_color(themeColor(gitTone("D", t))).child("Unresolved");
+	return div().rounded(999).px(8).py(1).text_size(10).font_weight(600).bg(themeColor(`${changeStatusColor("D", t)}1f`)).text_color(themeColor(changeStatusColor("D", t))).child("Unresolved");
 }
 function statusLetter(f, t) {
-	return div().w(16).flex_none().text_center().text_size(10).font_bold().text_color(themeColor(gitTone(f.status, t))).child(f.status);
+	return div().w(16).flex_none().text_center().text_size(10).font_bold().text_color(themeColor(changeStatusColor(f.status, t))).child(f.status);
 }
 function changeItemActionToolbar(t, buttons) {
 	return h_flex().absolute().right(0).top(0).bottom(0).flex_none().items_center().gap(6).bg(themeColor(t.hover)).pr(12).pl(8).children(buttons);
@@ -309,7 +241,7 @@ var Changes = class extends View {
 			eventCx.notify();
 		});
 		this.refresh(cx);
-		cx.timer.every(REFRESH_INTERVAL_MS, (timerCx) => this.refresh(timerCx));
+		cx.timer.every(SOURCE_CONTROL__REFRESH_INTERVAL_MS, (timerCx) => this.refresh(timerCx));
 		cx.spawn(async (taskCx) => {
 			for (;;) {
 				if (await nextCommand() === "refresh") this.refresh(taskCx);
@@ -861,7 +793,7 @@ var Changes = class extends View {
 					target: this.operationTarget()
 				}
 			});
-		}).child(svg("mods/orca-assets/file.svg").size(14).flex_none().text_color(themeColor(gitTone(f.status, t)))).child(pathLabel(name, parts, t)).when(f.add > 0 || f.del > 0, (e) => e.child(changeCounts(f, t))).when(f.section === "conflicts", (e) => e.child(unresolvedBadge(t))).when(f.section !== "conflicts", (e) => e.child(statusLetter(f, t))).when(hovered && buttons.length > 0, (e) => e.child(changeItemActionToolbar(t, buttons)));
+		}).child(svg("mods/orca-assets/file.svg").size(14).flex_none().text_color(themeColor(changeStatusColor(f.status, t)))).child(pathLabel(name, parts, t)).when(f.add > 0 || f.del > 0, (e) => e.child(changeCounts(f, t))).when(f.section === "conflicts", (e) => e.child(unresolvedBadge(t))).when(f.section !== "conflicts", (e) => e.child(statusLetter(f, t))).when(hovered && buttons.length > 0, (e) => e.child(changeItemActionToolbar(t, buttons)));
 	}
 	openDiff(f, root = this.root, on = location().on) {
 		if (f.section === "conflicts") return this.openEntry(f, root);
@@ -1221,4 +1153,4 @@ function sharedAsset(path) {
 	return ORCA_CHANGES__SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
 }
 
-export { conflictResolutions, Changes as default, gitTone, relPath };
+export { changeStatusColor, Changes as default, relPath };

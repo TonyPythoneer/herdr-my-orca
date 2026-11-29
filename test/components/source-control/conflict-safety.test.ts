@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import type { Context } from "gpui-kit";
 import type { ExecResult } from "herdr";
 import Changes from "../../../src/components/source-control/native-source-control.js";
-import type { Entry } from "../../../src/components/source-control/native-source-control.js";
+import type { Entry } from "../../../src/services/source-control/change-status.js";
 
 type Space = { id: string; folder: string; machine: string; active: boolean };
 type Exec = (command: string, args: string[], options?: unknown) => Promise<ExecResult>;

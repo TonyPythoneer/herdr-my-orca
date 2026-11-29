@@ -409,6 +409,26 @@
       "id": "orca-header-unofficial-apps",
       "source": "src/config/definitions/unofficial-apps.ts",
       "output": "mods/orca-header/unofficial-apps.js"
+    },
+    {
+      "id": "orca-changes-change-status",
+      "source": "src/services/source-control/change-status.ts",
+      "output": "mods/orca-changes/change-status.js"
+    },
+    {
+      "id": "orca-changes-git-commands",
+      "source": "src/services/source-control/git-commands.ts",
+      "output": "mods/orca-changes/git-commands.js"
+    },
+    {
+      "id": "orca-changes-settings",
+      "source": "src/config/system-settings/source-control.ts",
+      "output": "mods/orca-changes/source-control-settings.js"
+    },
+    {
+      "id": "orca-changes-status-colors",
+      "source": "src/config/ui-settings/source-control-status-colors.ts",
+      "output": "mods/orca-changes/source-control-status-colors.js"
     }
   ]
 }
