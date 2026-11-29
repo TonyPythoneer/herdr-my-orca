@@ -400,6 +400,13 @@ function newest(a, b) {
 function messageOf(error) {
 	return error?.message ?? error;
 }
+const editorFeedback = (outcome) => outcome.status === "saved" ? {
+	saved: true,
+	error: ""
+} : {
+	saved: false,
+	error: outcome.error
+};
 async function writeConfig(next, expected) {
 	try {
 		await commitTasks(serializeTasks(next), expected, next);
@@ -499,4 +506,4 @@ function addDefaultTask(config, now) {
 	};
 }
 
-export { CHANGED_WHILE_EDITING, CHANGED_WHILE_SAVING, RESET_SCRIPT, SHARED, TASKS_FILE, TASKS_VERSION, TASK__TIMEOUT_MS as TASK_TIMEOUT_MS, WINDOW_MINUTES, WRITE_ATTEMPTS, addDefaultTask, adoptFreshText, commitTasks, defaultTasks, isDue, latestDaily, nextDaily, nextRunAt, parseResets, parseTasks, recordRun, removeTask, requestTaskRun, resetMs, rewriteTask, runTask, saveTaskMutation, saveTasksText, serializeTasks, sharedText, tail, toggleTask, windowMinutes };
+export { CHANGED_WHILE_EDITING, CHANGED_WHILE_SAVING, RESET_SCRIPT, SHARED, TASKS_FILE, TASKS_VERSION, TASK__TIMEOUT_MS as TASK_TIMEOUT_MS, WINDOW_MINUTES, WRITE_ATTEMPTS, addDefaultTask, adoptFreshText, commitTasks, defaultTasks, editorFeedback, isDue, latestDaily, nextDaily, nextRunAt, parseResets, parseTasks, recordRun, removeTask, requestTaskRun, resetMs, rewriteTask, runTask, saveTaskMutation, saveTasksText, serializeTasks, sharedText, tail, toggleTask, windowMinutes };
