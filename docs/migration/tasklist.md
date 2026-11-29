@@ -13,7 +13,7 @@ environment in this session).
 
 Work branch: `ai-first-migration-work` (worktree `scratchpad/work`), HEAD `a1a4fbb` plus the commits below.
 
-- Unit and logic tests: 187 files, 1495 tests, all passing.
+- Unit and logic tests: 188 files, 1504 tests, all passing.
 - Architecture check: 0 errors (448 files, 228 runtime edges, 0 cycles).
 - Strict UI ID check: 0 errors.
 - Type and lint check, configuration check, vp check: pass.
@@ -88,6 +88,7 @@ Work branch: `ai-first-migration-work` (worktree `scratchpad/work`), HEAD `a1a4f
 - `00bf0b9` refactor: move tasks and pane header static settings to config
 - `757849e` refactor: move workspace settings and right sidebar agents settings and session history out of the components
 - `90b7324` refactor: move floating workspace, split menu, welcome page, confirm and agent settings geometry to config
+- `3a8aa3d` refactor: move context menu row rules to a service and rename flyoutX and railUnofficialOrder
 
 ## Owner decisions needed
 
