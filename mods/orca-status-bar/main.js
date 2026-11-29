@@ -2,15 +2,15 @@ import { BOTTOM_STATUS_BAR__FLOATING_WORKSPACE_TRIGGER_ID } from "./bottom-statu
 import { themeColor } from "./theme-color.js";
 import { SPINNER__PERIOD_MS } from "./ui-settings.js";
 import { PROVIDER_MARKS, PROVIDER_ORDER } from "./usage-provider-marks.js";
-import { STATUS_BAR__FALLBACK_REFRESH_INTERVAL_MS, STATUS_BAR__MIN_REFRESH_INTERVAL_MS, STATUS_BAR__WATCHED_USAGE_FOLDERS, STATUS_BAR__WORKTREE_CHECKOUT_CACHE_TTL_MS } from "./status-bar-settings.js";
+import { STATUS_BAR__FALLBACK_REFRESH_INTERVAL_MS, STATUS_BAR__MIN_REFRESH_INTERVAL_MS } from "./status-bar-settings.js";
 import { ensureTargetSpace, finishMove, moveTerminalInto, movedState } from "./follow-terminal.js";
-import { gatewayReadings } from "./gateway-usage.js";
-import { probeLocal } from "./local-usage.js";
-import { FOLLOW_EVERY_MS, parseCheckout, planFollow } from "./wt-follow.js";
-import { formatBucketChipLabel, getTightestUsageBucket, isRecord, probeAllProviders } from "./usage.js";
+import { readGatewayUsage, readProviderUsage, watchUsageFolders } from "./usage-sources.js";
+import { isAgentPane, readAgentCwds, readCheckout, withCheckouts } from "./checkout-query.js";
+import { FOLLOW_EVERY_MS, planFollow } from "./wt-follow.js";
+import { formatBucketChipLabel, getTightestUsageBucket } from "./usage.js";
 import { View, div, image, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { appHome, checking, exec, hc, home, keys, knownAgents, machines, nextCommand, notify, panes, readTextFile, run, shared, spaces, theme, updates, watchFolder } from "herdr";
+import { checking, keys, machines, nextCommand, notify, panes, run, shared, spaces, theme, updates } from "herdr";
 
                                                                
 const rank = (provider) => {
@@ -46,13 +46,7 @@ function statusTheme() {
 		done: themeColor(t.done)
 	};
 }
-const isAgentPane = (p) => Boolean(p.terminal && p.program?.agent);
 const isPresent = (value) => Boolean(value);
-function foregroundCwd(stdout) {
-	const parsed = JSON.parse(stdout);
-	const foreground = isRecord(parsed) ? parsed.foreground : void 0;
-	return (isRecord(foreground) ? foreground.cwd : void 0) ?? null;
-}
 function segment(t, id, iconName, label, opts = {}) {
 	return h_flex().id(id).gap(5).px(3).py(2).rounded(3).items_center().text_size(9).text_color(opts.muted ? t.muted : t.foreground).when(Boolean(opts.on), (el) => el.role("button").accessibility_label(label).tooltip(label).cursor_pointer().hover((s) => s.bg("#404040b3").text_color(t.foreground)).on_click(() => opts.on?.())).child(svg(iconName === "refresh-cw" ? "mods/orca-assets/refresh-cw.svg" : sharedAsset(`mods/orca-status-bar/${iconName}.svg`)).size(10).flex_none().text_color(opts.iconColor ?? t.muted).when(Boolean(opts.spin), (el) => el.spin(SPINNER__PERIOD_MS))).child(label);
 }
@@ -122,14 +116,7 @@ var OrcaStatus = class extends View {
 		cx.timer.every(STATUS_BAR__FALLBACK_REFRESH_INTERVAL_MS, (tickCx) => this.refreshUsage(tickCx));
 	}
 	watch(cx) {
-		for (const dir of STATUS_BAR__WATCHED_USAGE_FOLDERS(home())) cx.spawn(async (jobCx) => {
-			try {
-				for (;;) {
-					await watchFolder(dir);
-					this.refreshUsage(jobCx);
-				}
-			} catch {}
-		});
+		watchUsageFolders(cx, (jobCx) => this.refreshUsage(jobCx));
 	}
 	followIntoWorktree(cx) {
 		if (checking()) return;
@@ -137,56 +124,14 @@ var OrcaStatus = class extends View {
 		this.wtCheckouts =                 new Map();
 		cx.timer.every(FOLLOW_EVERY_MS, (tickCx) => this.followTick(tickCx));
 	}
-	async wtCheckout(folder) {
-		const hit = this.wtCheckouts?.get(folder);
-		if (hit && Date.now() - hit.at < 6e4) return hit.value;
-		let value = null;
-		try {
-			const r = await exec("git", [
-				"-C",
-				folder,
-				"rev-parse",
-				"--path-format=absolute",
-				"--show-toplevel",
-				"--git-dir",
-				"--git-common-dir",
-				"--abbrev-ref",
-				"HEAD"
-			]);
-			if (r.code === 0) value = parseCheckout(r.stdout);
-		} catch {}
-		this.wtCheckouts?.set(folder, {
-			at: Date.now(),
-			value
-		});
-		return value;
+	wtCheckout(folder) {
+		return readCheckout(folder, this.wtCheckouts);
 	}
-	async agentCwds(agentPanes) {
-		const cwds = {};
-		for (const pane of agentPanes) {
-			cwds[pane.terminal] = typeof pane.cwd === "string" && pane.cwd ? pane.cwd : null;
-			if (cwds[pane.terminal]) continue;
-			try {
-				const r = await hc([
-					"get",
-					pane.terminal,
-					"--json"
-				]);
-				if (r.code === 0) cwds[pane.terminal] = foregroundCwd(r.stdout);
-			} catch {}
-		}
-		return cwds;
+	agentCwds(agentPanes) {
+		return readAgentCwds(agentPanes);
 	}
-	async knownSpaces(snapshot, checkouts =                 new Map()) {
-		const known = [];
-		for (const space of snapshot) {
-			if (!space.machine && !checkouts.has(space.folder)) checkouts.set(space.folder, await this.wtCheckout(space.folder));
-			known.push({
-				...space,
-				checkout: space.machine ? null : checkouts.get(space.folder) ?? null
-			});
-		}
-		return known;
+	knownSpaces(snapshot, checkouts =                 new Map()) {
+		return withCheckouts(snapshot, checkouts, (folder) => this.wtCheckout(folder));
 	}
 	followTick(cx) {
 		if (this.wtBusy) return;
@@ -232,10 +177,8 @@ var OrcaStatus = class extends View {
 		this.gatewayRefreshing = true;
 		cx.spawn(async (jobCx) => {
 			try {
-				const root = `${appHome()}/litellm-gateway/events.jsonl`;
-				const texts = await Promise.all([root + ".1", root].map((path) => readTextFile(path).catch(() => null)));
-				if (texts.every((text) => text === null)) return;
-				this.gatewayUsage = gatewayReadings(texts);
+				const readings = await readGatewayUsage();
+				if (readings) this.gatewayUsage = readings;
 			} catch {} finally {
 				this.gatewayRefreshing = false;
 				jobCx.notify();
@@ -250,12 +193,7 @@ var OrcaStatus = class extends View {
 		cx.notify();
 		cx.spawn(async (jobCx) => {
 			try {
-				const { providers } = await probeAllProviders({
-					exec,
-					home: home()
-				});
-				const installed = await knownAgents().then((a) => new Set(a.filter((x) => x.installed).map((x) => x.run[0]))).catch(() => null);
-				this.readings = [...await probeLocal(exec, installed), ...providers];
+				this.readings = await readProviderUsage();
 			} catch {} finally {
 				this.isRefreshing = false;
 				jobCx.notify();

@@ -449,6 +449,16 @@
       "id": "orca-header-sidebar-plan",
       "source": "src/composables/sidebar-visibility/sidebar-plan.ts",
       "output": "mods/orca-header/sidebar-plan.js"
+    },
+    {
+      "id": "orca-status-bar-usage-sources",
+      "source": "src/services/usage/usage-sources.ts",
+      "output": "mods/orca-status-bar/usage-sources.js"
+    },
+    {
+      "id": "orca-status-bar-checkout-query",
+      "source": "src/services/worktrees/checkout-query.ts",
+      "output": "mods/orca-status-bar/checkout-query.js"
     }
   ]
 }

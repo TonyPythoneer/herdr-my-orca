@@ -89,7 +89,7 @@ it("the real repo loads and every managed destination is under its mod", () => {
   const { table, features: loaded, shared, entries } = loadManifests();
   assert.deepEqual([...loaded.keys()], ["orca-ui/features/right-sidebar/header/manifest.json"]);
   assert.equal(shared.files.length, 101);
-  assert.equal(entries.entries.length, 90);
+  assert.equal(entries.entries.length, 92);
   assert.equal(table.size, 287);
   const feature = [...table].filter(([, row]) => row.kind === "feature").map(([dest]) => dest);
   assert.equal(feature.length, 1);
