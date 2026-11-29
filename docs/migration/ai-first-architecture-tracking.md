@@ -328,6 +328,9 @@ Evidence:
 - Architecture validator (brief Task 23 slice): transitive checks reject a service or composable that reaches a UI library or a component through a re-export chain; fixtures in test/tooling/architecture-contract.test.ts. Commit aab56f0.
 - Provider list section (brief Task 4 UI slice): providerIcon and providerList in components/agent-launch/provider-list.ts, mapped to the flyout and settings mods. providerList has no production caller (only tests), so it is kept as extracted. Commit 389ffa4.
 - Test ownership (brief Task 25 slice): every file under test/shared moved to its mirrored owner path (primitives, services, config/definitions, components, delivered/orca-assets); test/shared is gone. Commits 389ffa4 and 74140b4.
+- Diff viewer settings (brief Task 14 slice): reload interval in config/system-settings/diff-viewer.ts, row height, padding, gap and gutter width in config/ui-settings/diff-viewer.ts, values unchanged. Raw identifiers orca-diff-rows and orca-diff-x untouched. Commit e8708e2.
+- New tab menu (brief Task 5 slice): catalog and launch-argument helpers in services/new-tab-menu/catalog.ts and launch-args.ts with tests; geometry in config/ui-settings/new-tab-menu.ts. The tab-dropdown item identifiers are not migrated yet. Commit e8708e2.
+- Worktree dialog geometry (brief Task 3 slice): frame padding and gap, filter input height and row heights in config/ui-settings/worktree-dialog.ts. Commit e8708e2.
 
 - Agent manager file (approved decision, 2026-11-29): one parser (parseManagerSettings) and one reader (readManagerSettings) in services/agent-launch/manager-config.ts. The duplicate parser in agent-configuration.ts is removed. The launch view and the new tab menu use the service. The single-output build row is superseded and the file is mapped through the shared manifest to the flyout, settings and tab dropdown mods. Service tests: test/services/agent-launch/manager-config.test.ts. Commit e3f5683.
 
