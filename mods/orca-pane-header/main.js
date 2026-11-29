@@ -108,6 +108,7 @@ const paneMenu = (pane, terminal) => ({
 });
 const terminalList = () => terminals();
 var Pane = class extends View {
+	timers = [];
 	hovered = false;
 	dragStart = null;
 	isDragging = false;
@@ -136,16 +137,16 @@ var Pane = class extends View {
 		};
 		read();
 		this.crewSeen = crewSignature(this.crew);
-		cx.timer.every(PANE_HEADER__CREW_REFRESH_INTERVAL_MS, (tickCx) => {
+		this.timers.push(cx.timer.every(PANE_HEADER__CREW_REFRESH_INTERVAL_MS, (tickCx) => {
 			const before = this.crewSeen;
 			read();
 			this.crewSeen = crewSignature(this.crew);
 			if (this.crewSeen !== before) tickCx.notify();
-		});
-		if (paneProps().overlay) cx.timer.every(PANE_HEADER__CREW_REFRESH_INTERVAL_MS, () => {
+		}));
+		if (paneProps().overlay) this.timers.push(cx.timer.every(PANE_HEADER__CREW_REFRESH_INTERVAL_MS, () => {
 			const overlay = paneProps().overlay;
 			if (this.crewPaneGone() && overlay) closeOverlay(overlay);
-		});
+		}));
 	}
 	crewPaneId() {
 		return paneProps().pane ?? panes().find((x) => x.focused)?.pane;
@@ -298,6 +299,9 @@ var Pane = class extends View {
 			if (overlay) closeOverlay(overlay);
 		}).child(statusMark(m.status, 12, t));
 		return (mark ? row.child(mark) : row).child(div().min_w(0).flex_1().truncate().text_size(12).child(titleOf(m)));
+	}
+	close() {
+		for (const timer of [...this.timers, this.pollTimer]) timer?.cancel();
 	}
 	render(_cx) {
 		if (paneProps().overlay) return this.crewCard();

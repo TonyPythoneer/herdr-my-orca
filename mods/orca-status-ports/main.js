@@ -47,6 +47,7 @@ function fade(hex, alpha) {
 	return `${value}${Math.round(Math.max(0, Math.min(1, alpha)) * 255).toString(16).padStart(2, "0")}`;
 }
 var Ports = class extends View {
+	timers = [];
 	init(_props, cx) {
 		this.hoveredPortId = null;
 		this.scanError = null;
@@ -57,7 +58,7 @@ var Ports = class extends View {
 		if (checking()) return;
 		this.refresh(cx);
 		if (this.isPanel()) return;
-		cx.timer.every(PORTS__SCAN_INTERVAL_MS, (cxInner) => this.refresh(cxInner));
+		this.timers.push(cx.timer.every(PORTS__SCAN_INTERVAL_MS, (cxInner) => this.refresh(cxInner)));
 		cx.spawn(async (cxInner) => {
 			for (;;) {
 				const command = await nextCommand();
@@ -263,6 +264,9 @@ var Ports = class extends View {
 			...externalRows()
 		];
 		return v_flex().id(BOTTOM_PORTS__PORTS_POPOVER_ID).w(PANEL.width).child(this.header(t, view)).child(v_flex().max_h(PANEL.maxBody).overflow_y_scrollbar().children(body));
+	}
+	close() {
+		for (const timer of this.timers) timer.cancel();
 	}
 	render(cx) {
 		return this.isPanel() ? this.renderPanel(cx) : this.renderButton(cx);

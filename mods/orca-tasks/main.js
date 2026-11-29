@@ -120,14 +120,18 @@ function monoFamily() {
 	return settings()?.font_family ?? DEFAULT_MONO_FONT;
 }
 var Tasks = class extends View {
+	timers = [];
 	editing = false;
 	editor = null;
 	error = "";
 	saved = false;
 	init(_props, cx) {
-		cx.timer.every(TASK__REFRESH_INTERVAL_MS, (tickCx) => {
+		this.timers.push(cx.timer.every(TASK__REFRESH_INTERVAL_MS, (tickCx) => {
 			if (find(layout(), "center-stack")?.active === "tasks") tickCx.notify();
-		});
+		}));
+	}
+	close() {
+		for (const timer of this.timers) timer.cancel();
 	}
 	get config() {
 		return shared(SHARED.config) ?? null;

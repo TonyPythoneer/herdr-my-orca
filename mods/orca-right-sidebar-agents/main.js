@@ -194,6 +194,7 @@ function loadingLine(t) {
 	return h_flex().px(12).py(12).gap(6).items_center().text_size(11).text_color(t.muted).child(svg(ICON.spinner).size(14).flex_none().text_color(t.working).spin(RIGHT_SIDEBAR_AGENTS__STATUS_SPINNER_INTERVAL_MS)).child("Scanning sessions");
 }
 var RightSidebarAgents = class extends View {
+	timers = [];
 	seen = "";
 	scope = SCOPE.workspace;
 	search;
@@ -208,14 +209,14 @@ var RightSidebarAgents = class extends View {
 		this.history = [];
 		this.historyLoading = false;
 		this.historyError = null;
-		cx.timer.every(SESSION_HISTORY__REPAINT_INTERVAL_MS, (tickCx) => {
+		this.timers.push(cx.timer.every(SESSION_HISTORY__REPAINT_INTERVAL_MS, (tickCx) => {
 			const now = (agents() ?? []).map((a) => `${a.address}:${a.status}`).join(",");
 			if (now === this.seen) return;
 			this.seen = now;
 			tickCx.notify();
-		});
+		}));
 		this.refreshHistory(cx);
-		cx.timer.every(SESSION_HISTORY__RESCAN_INTERVAL_MS, (tickCx) => this.refreshHistory(tickCx));
+		this.timers.push(cx.timer.every(SESSION_HISTORY__RESCAN_INTERVAL_MS, (tickCx) => this.refreshHistory(tickCx)));
 	}
 	refreshHistory(cx) {
 		if (this.historyLoading) return;
@@ -265,6 +266,9 @@ var RightSidebarAgents = class extends View {
 	}
 	controls(t, scope, workspaceAvailable, projectAvailable) {
 		return v_flex().flex_none().px(10).py(8).gap(8).border_b(1).border_color(t.border).child(v_flex().w_full().min_w(0).child(div().truncate().text_size(12).font_semibold().child("Agent Session History")).child(div().truncate().text_size(11).text_color(t.muted).child("Resume past sessions"))).child(this.agentSessionScopeToggleGroup(scope, workspaceAvailable, projectAvailable, t)).child(this.searchBar(t));
+	}
+	close() {
+		for (const timer of this.timers) timer.cancel();
 	}
 	render() {
 		return panelFrame(this.renderBody());

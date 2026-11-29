@@ -152,6 +152,7 @@ function agentListHeader(count, t) {
 	return h_flex().h(32).flex_none().items_center().pl(12).pr(6).border_b(1).border_color(t.border).bg(withAlpha(t.raised, LIST_BAR_ALPHA)).child(div().flex_1().min_w(0).truncate().text_size(12).font_semibold().child(`${count} agent${count === 1 ? "" : "s"}`));
 }
 var FloatWorkspace = class extends View {
+	timers = [];
 	open = false;
 	published = {
 		open: null,
@@ -165,13 +166,16 @@ var FloatWorkspace = class extends View {
 				taskCx.notify();
 			}
 		});
-		cx.timer.every(FLOAT_WORKSPACE__POLL_INTERVAL_MS, (tickCx) => {
+		this.timers.push(cx.timer.every(FLOAT_WORKSPACE__POLL_INTERVAL_MS, (tickCx) => {
 			this.publish();
 			const now = agents().map((a) => `${a.address}:${a.status}`).join(",");
 			if (now === this.seen) return;
 			this.seen = now;
 			tickCx.notify();
-		});
+		}));
+	}
+	close() {
+		for (const timer of this.timers) timer.cancel();
 	}
 	setOpen(open, cx) {
 		if (this.open === open) return;
