@@ -1123,7 +1123,9 @@ test(
     {
       const env = await setup();
       out.flows.tones = plain(
-        ["A", "D", "M", "R", "U", "C", "!", "Z"].map((m) => env.mod.changeStatusColor(m, { dim: "#dim" })),
+        ["A", "D", "M", "R", "U", "C", "!", "Z"].map((m) =>
+          env.mod.changeStatusColor(m, { dim: "#dim" }),
+        ),
       );
     }
     {
