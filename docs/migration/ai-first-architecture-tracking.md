@@ -1,0 +1,971 @@
+# AI-First Architecture Migration: Tracking Checklist
+
+This is the single resume point for the remaining migration. It keeps the full
+31-task checklist from the owner's brief, with one status per task and the
+evidence for each completed item. Do not shorten it, remove tasks, or narrow the
+acceptance criteria. The architecture contract is `AGENTS.md`; this document
+records progress against it.
+
+## Status legend
+
+```text
+TODO
+IN PROGRESS
+IMPLEMENTED
+VERIFIED
+BLOCKED BY EXTERNAL DEPENDENCY
+NATIVE VALIDATION NOT RUN
+```
+
+A task is `VERIFIED` only when every applicable acceptance criterion is met and
+the evidence is recorded below. Native validation (native-* scripts, native UI
+E2E, screenshots, native benchmarks, native mouse input, hit-testing, AI
+readability benchmark) is recorded as `NATIVE VALIDATION NOT RUN` unless the
+designated native CI environment has produced evidence. It is never `PASSED`.
+
+## Baseline gates (before this migration pass)
+
+Measured on branch `refactor/ai-first-ui-architecture` at `b52c57b` after
+`npm ci` (the worktree's `node_modules` was empty before the install). Commands
+mirror the non-native steps of `.github/workflows/ci.yml`.
+
+| Gate                                | Command                                                                | Result                                                                        |
+| ----------------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Format and lint                     | `./node_modules/.bin/vp check`                                         | exit 1: formatting issue in `spike/REPORT.md` (pre-existing baseline failure) |
+| Type-aware lint and type check      | `npm run check:ts`                                                     | exit 0                                                                        |
+| Configuration and manifests         | `node scripts/check-config.mjs`                                        | exit 0                                                                        |
+| Strict UI ID validation             | `npm run check:ui-ids`                                                 | exit 0                                                                        |
+| Pack TypeScript                     | `npm run pack:ts`                                                      | exit 0                                                                        |
+| Unit and logic tests                | `npm run test:ts`                                                      | exit 0, 165 files, 1405 tests passed                                          |
+| Generated Orca UI                   | `./node_modules/.bin/vpx src/tooling/build-orca-ui.ts --check --out .` | exit 0                                                                        |
+| Pack delivery                       | `npm run pack:delivery`                                                | exit 0                                                                        |
+| Verify delivery                     | `./node_modules/.bin/vpx src/tooling/verify-output.ts --delivery`      | exit 0                                                                        |
+| Tests leave tracked files unchanged | `git diff --exit-code`                                                 | exit 0                                                                        |
+| Native validation                   | native-* scripts, native UI E2E, screenshots, benchmarks               | NATIVE VALIDATION NOT RUN (no native environment in this session)             |
+
+Note: an earlier run with empty `node_modules` produced 27 false failures
+(`exit null`, missing `vpx`). Those were environment failures and are not
+baseline code failures.
+
+## Coordination
+
+- Lead: `t1p2` (Claude Code, this session).
+- Helper: pi + kilo worker `t1p3` in this worktree, requested by the owner. The
+  helper receives small, scoped briefs, owns only the files listed in its brief,
+  does not commit, and reports back with `hc send t1p2`.
+- Only the lead commits. Commits use explicit paths.
+
+## Task 1: Preserve the Canonical Architecture
+
+Status: IN PROGRESS
+
+- [ ] Ensure the canonical source structure remains: `src/primitives/`, `src/components/`, `src/composables/`, `src/services/`, `src/config/`, `src/tooling/`.
+- [ ] Ensure `src/mods/` does not exist.
+- [ ] Keep root `mods/` as the deployment destination only.
+- [ ] Keep native entry points colocated with their semantic component owners using `native-<role>.ts`.
+- [ ] Eliminate any remaining source organization that mirrors deployment mod directories rather than actual responsibilities.
+- [ ] Ensure tests mirror their canonical source owners.
+- [ ] Preserve `test/delivered/` exclusively for delivered-only implementations.
+
+Do not introduce generic `shared`, `common`, `helpers`, `utils`, `features`, `containers`, or `misc` directories.
+
+Expected result: Every source file has a clear semantic owner, and its location communicates its responsibility without requiring additional documentation.
+
+Evidence:
+
+- Baseline: `src/mods/` absent; top-level `src/` holds only the six canonical layers plus `build-entries.json`.
+- Open: `test/helpers/` and `test/shared/` exist; `test/helpers` is a generic-name directory and must be reviewed (Task 27, Task 25 rule).
+
+## Task 2: Complete New Tab Menu Responsibility Separation
+
+Status: TODO
+
+Target: `src/components/new-tab-menu/native-new-tab-menu.ts` (1106 lines at baseline).
+
+- [ ] Move agent catalog retrieval and refresh operations into the appropriate agent catalog service.
+- [ ] Move agent availability detection into agent discovery services.
+- [ ] Move model retrieval and model cache operations into model-related services.
+- [ ] Move agent manager configuration reading and parsing into configuration services.
+- [ ] Move launch argument construction into agent launch services.
+- [ ] Move reusable agent and model selection state into appropriately named composables where genuine reuse or workflow coordination exists.
+- [ ] Move loading, error, and asynchronous refresh coordination out of rendering methods.
+- [ ] Move remaining static layout, spacing, dimensions, and interaction settings into `config/ui-settings/new-tab-menu.ts`.
+- [ ] Move remaining polling, caching, retry, and refresh policy into `config/system-settings/new-tab-menu.ts` or existing semantic owners.
+- [ ] Move static asset definitions into the appropriate configuration definitions.
+- [ ] Keep menu rendering, product-specific composition, and interaction bindings within the component.
+- [ ] Update tests and existing authorized build mappings.
+
+Reuse existing services instead of creating duplicate implementations.
+
+Expected result: Changing model discovery, launch arguments, agent availability, or cache policy does not require understanding the menu rendering implementation.
+
+Evidence: partial prior work exists (`src/services/new-tab-menu/model-cache.ts`, `src/config/ui-settings/new-tab-menu.ts`, `src/config/system-settings/new-tab-menu.ts`). Remaining work is not started in this pass.
+
+## Task 3: Complete Workspace Settings Responsibility Separation
+
+Status: TODO
+
+Target: `src/components/workspace-settings/native-workspace-settings.ts` (833 lines at baseline).
+
+- [ ] Move workspace discovery and retrieval into workspace services.
+- [ ] Move workspace creation, modification, and deletion operations into workspace services where applicable.
+- [ ] Move configuration persistence and filesystem operations into services.
+- [ ] Separate reusable workspace selection and asynchronous workflow coordination from rendering.
+- [ ] Move static workspace settings UI dimensions and interaction geometry into UI settings.
+- [ ] Move runtime policy, retry, timeout, and refresh settings into system settings.
+- [ ] Centralize remaining project-owned identifiers.
+- [ ] Preserve existing workspace selection and configuration behavior.
+- [ ] Update tests and authorized deployment mappings.
+
+Expected result: The component owns workspace settings presentation, while workspace business operations can be understood, modified, and tested independently.
+
+Evidence: prior partial work exists (`src/services/workspace-settings/workspace-options.ts`).
+
+## Task 4: Complete Right Sidebar Agents Responsibility Separation
+
+Status: TODO
+
+Target: `src/components/right-sidebar/native-agents-panel.ts` (957 lines at baseline).
+
+- [ ] Rename the file according to its actual Right Sidebar Agents responsibility.
+- [ ] Separate live agent discovery from session-history discovery.
+- [ ] Move process inspection, filesystem access, CLI calls, and session retrieval into relevant services.
+- [ ] Move session parsing and transformation into services.
+- [ ] Separate polling, refresh coordination, loading state, and error state from rendering.
+- [ ] Preserve watcher and subscription cleanup.
+- [ ] Move static list dimensions, spacing, icon sizes, and interaction settings into UI configuration.
+- [ ] Move session discovery limits, refresh intervals, and cache policy into system configuration.
+- [ ] Distinguish live agent identity from historical session identity.
+- [ ] Update component names, function names, identifiers, tests, and discovery mappings.
+
+Expected result: Agent discovery, session retrieval, and refresh behavior are independently maintainable without modifying the sidebar rendering implementation.
+
+Evidence: none yet.
+
+## Task 5: Complete Context Menu Responsibility Separation
+
+Status: TODO
+
+Target: `src/components/context-menu/native-context-menu.ts` (1315 lines at baseline).
+
+- [ ] Move Git repository classification into Git services.
+- [ ] Move repository root and common-directory queries into Git services.
+- [ ] Move business command execution into the corresponding domain services.
+- [ ] Move terminal operations into terminal services.
+- [ ] Move workspace operations into workspace services.
+- [ ] Move tab operations into tab services.
+- [ ] Move worktree operations into worktree services.
+- [ ] Separate business action availability from menu rendering.
+- [ ] Keep menu item composition and native menu interaction within the component.
+- [ ] Centralize reusable menu dimensions and interaction settings.
+- [ ] Replace index-based or ambiguous menu identifiers with stable action identifiers.
+- [ ] Preserve menu dismissal, focus, cancellation, nested actions, and event propagation.
+
+In particular, inspect `checkout()` and its direct Git commands.
+
+Expected result: Context menus describe available actions and present them, while execution and repository inspection belong to the corresponding business services.
+
+Evidence: none yet.
+
+## Task 6: Complete Tasks Responsibility Separation
+
+Status: TODO
+
+Target: `src/components/tasks/native-tasks.ts` (844 lines at baseline).
+
+- [ ] Separate task retrieval and persistence from rendering.
+- [ ] Move task creation, update, deletion, and execution operations into task services.
+- [ ] Move scheduling calculations and task policy into appropriate services.
+- [ ] Move static scheduling defaults and runtime limits into system settings.
+- [ ] Separate reusable task editor and selection coordination where appropriate.
+- [ ] Centralize task UI dimensions, spacing, and identifiers.
+- [ ] Rename ambiguous task controls according to their actual behavior.
+- [ ] Distinguish task enable toggles from visual status badges.
+- [ ] Preserve task scheduling, reset, enablement, and execution behavior.
+
+Expected result: Task scheduling and persistence can be changed without modifying task editor rendering.
+
+Evidence: partial prior work exists (`src/services/tasks/tasks.ts`, `src/config/system-settings/task-policy.ts`).
+
+## Task 7: Complete Worktree Dialog Responsibility Separation
+
+Status: IN PROGRESS
+
+Target: `src/components/worktree-dialog/native-worktree-dialog.ts` (758 lines at baseline).
+
+- [ ] Move Git worktree retrieval into worktree services.
+- [ ] Move Git branch retrieval into Git services.
+- [ ] Move worktree creation and removal operations into worktree services.
+- [ ] Move repository validation and filesystem operations into services.
+- [ ] Separate loading and error handling from dialog rendering.
+- [ ] Separate reusable branch and worktree selection coordination.
+- [ ] Centralize dialog dimensions, spacing, and interaction settings.
+- [ ] Centralize runtime limits, retry policy, and timeout settings.
+- [ ] Replace array-index-based worktree and branch identifiers with stable domain identities.
+- [ ] Preserve confirmation, cancellation, focus, and existing Git behavior.
+
+Expected result: The dialog presents and coordinates worktree operations without implementing Git operations directly.
+
+Evidence:
+- Slice T7-A done by pi worker t1p3 (report received), verified by the lead: moved checkouts, git, remoteHome, repoOf and types WorktreeRepo, WorktreeCheckout, BRANCH_REF_ARGS from src/components/worktree-dialog/native-worktree-dialog.ts into the existing src/services/worktrees/helpers.ts. Moved bodies are identical to HEAD except that git, remoteHome and repoOf gained `export`. switch.test.ts import path updated.
+- Delivered: mods/orca-worktree/helpers.js and main.js regenerated by build-orca-ui (--out .). Gate run 2: vp test passed.
+- Not started in Task 7: worktree and branch list stable identities audit, loading and error separation, selection coordination, dialog dimensions and runtime limits centralization, creation and removal service review.
+
+## Task 8: Complete Agent Settings Responsibility Separation
+
+Status: TODO
+
+Targets: `src/components/agent-settings/`, `src/components/left-sidebar/agent-rail-view.ts` (904 lines at baseline).
+
+- [ ] Rename legacy Agent Rail terminology according to actual Agent Settings Sidebar or agent-list responsibilities.
+- [ ] Separate agent configuration persistence from rendering.
+- [ ] Separate agent installation and installation-status detection.
+- [ ] Separate agent inventory retrieval.
+- [ ] Separate provider configuration operations.
+- [ ] Separate model provider addition, modification, and deletion operations.
+- [ ] Separate reusable agent/provider selection coordination.
+- [ ] Preserve global selection as a distinct semantic identity.
+- [ ] Reuse existing Selectable Avatar implementations.
+- [ ] Reuse existing Agent Logo and Provider Logo components where appropriate.
+- [ ] Preserve independent avatar selection, enablement, and installation actions.
+- [ ] Centralize remaining sidebar geometry, row dimensions, avatar dimensions, selection indicators, and switch geometry.
+- [ ] Centralize all remaining project-owned UI identifiers.
+
+Mandatory enable switch geometry:
+
+- [ ] Visible switch width is exactly 27px.
+- [ ] Visible switch height is exactly 17px.
+- [ ] Clickable area is exactly 27 × 17px.
+- [ ] Remove the previous oversized invisible clickable area of approximately 34 × 27px.
+- [ ] Preserve switch position and appearance.
+- [ ] Preserve thumb geometry.
+- [ ] Preserve the surrounding selectable avatar dimensions.
+- [ ] Clicking the switch does not accidentally select the avatar.
+- [ ] Clicking the avatar does not accidentally toggle the switch.
+- [ ] Add or update relevant non-native regression tests.
+
+Expected result: Agent Settings has independently maintainable business operations and UI components, with clearly separated interactive controls.
+
+Evidence: `orca-agent-settings` is a hand-written delivered mod (#37 debt); see the divergence record below.
+
+## Task 9: Complete Agent Launch Options Responsibility Separation
+
+Status: TODO
+
+Target: `src/components/agent-launch/agent-config-view.ts` (2277 lines at baseline).
+
+- [ ] Move saved configuration retrieval into agent configuration services.
+- [ ] Move configuration writes and persistence into services.
+- [ ] Move output style file discovery into output style services.
+- [ ] Move directory creation and filesystem operations into services.
+- [ ] Move direct CLI execution into relevant services.
+- [ ] Move model and provider resolution into services.
+- [ ] Move configuration parsing and business validation into services.
+- [ ] Move launch command construction into launch services.
+- [ ] Separate reusable loading, saving, selection, and error coordination.
+- [ ] Separate independently cohesive product UI sections where doing so improves task locality.
+- [ ] Centralize UI settings.
+- [ ] Centralize system settings.
+- [ ] Centralize identifiers and static definitions.
+- [ ] Complete legacy Flyout naming migration.
+- [ ] Preserve existing configuration file formats and user data.
+
+Inspect direct operations such as `exec("ls", ...)`, `exec("mkdir", ...)`, `writeTextFile(...)`. These business and filesystem operations must not remain embedded inside reusable UI rendering logic.
+
+Expected result: Agent configuration, output styles, provider selection, model selection, and launch operations each have clear semantic owners. Changing one business operation must not require loading a 2,278-line UI implementation into context.
+
+Evidence: partial prior work exists (`src/services/agent-launch/*`, `src/config/definitions/agent-launch-*.ts`).
+
+## Task 10: Complete Source Control Responsibility Separation
+
+Status: TODO
+
+Target: `src/components/source-control/native-source-control.ts` (2141 lines at baseline).
+
+- [ ] Move Git command execution into Git or source-control services.
+- [ ] Move GitHub CLI execution into appropriate services.
+- [ ] Move repository status retrieval into services.
+- [ ] Move Numstat retrieval and parsing into services.
+- [ ] Move conflict classification and resolution operations into services.
+- [ ] Move staging and unstaging operations into services.
+- [ ] Move discard operations into services.
+- [ ] Move commit and push operations into services.
+- [ ] Move pull request creation and retrieval into services.
+- [ ] Move business action availability calculations into appropriate domain logic.
+- [ ] Separate reusable refresh, loading, and error coordination.
+- [ ] Separate cohesive source-control UI sections where appropriate.
+- [ ] Keep rendering of change groups, file entries, action toolbars, dialogs, and status indicators within product components.
+- [ ] Centralize source-control UI settings.
+- [ ] Centralize source-control runtime policy.
+- [ ] Centralize static identifiers and assets.
+- [ ] Rename ambiguous vocabulary, including `gitTone`.
+- [ ] Preserve staged, unstaged, and conflict status distinctions.
+- [ ] Preserve existing confirmation and destructive-action behavior.
+- [ ] Preserve Git and GitHub command semantics.
+
+Expected result: Git operations, source-control state coordination, and UI rendering are separate, independently testable responsibilities.
+
+Evidence: partial prior work exists (`src/services/source-control/`, `src/config/system-settings/git-review-policy.ts`). `source-control` is a hand-written delivered mod (#37 debt).
+
+## Task 11: Complete Header Responsibility Separation
+
+Status: TODO
+
+Target: `src/components/header/native-tab-bar.ts` (1469 lines at baseline).
+
+- [ ] Move sidebar visibility coordination into the existing sidebar visibility composable.
+- [ ] Rename legacy `Drawer` terminology.
+- [ ] Separate reusable drag and reorder coordination.
+- [ ] Separate layout restoration logic from rendering.
+- [ ] Move window retry and host operations into their correct semantic owners.
+- [ ] Move tab business operations into tab services.
+- [ ] Separate tab label and agent identity resolution from rendering where appropriate.
+- [ ] Keep tab bar composition and product-specific event bindings within components.
+- [ ] Centralize header and sidebar animation settings.
+- [ ] Centralize retry, polling, and timeout settings.
+- [ ] Complete header-related naming migration.
+- [ ] Complete header-related UI identifier migration.
+- [ ] Preserve sticky active tabs.
+- [ ] Preserve tab drag-and-drop behavior.
+- [ ] Preserve left, right, and middle-click behavior.
+- [ ] Preserve nested close-button propagation.
+- [ ] Preserve sidebar animation and width transitions.
+
+Settings to review and migrate, preserving values: `SIDEBAR_STEP_MS = 16`, `SIDEBAR_RESIZE_SETTLE_MS = 80`, `SIDEBAR_SHOW_SETTLE_MS = 50`, `SIDEBAR_HIDE_SETTLE_MS = 80`, `LEAVE_RENDER_MS = 1`, `SIDEBAR_DEFAULT_OPEN = 259`, `DRAWER_MIN_OPEN_PX = 120`, `SETTINGS_BUTTON_INSET = 4`, `TAB_DRAG_DISTANCE = 12`, `WINDOW_RETRY_MS = 50`, `PANEL_RESTORE_TIMEOUT_MS = 1000`, `WINDOW_RETRIES = 20`, `OVERLAY_PROBE_MS = 300`, `SLIDE_GRACE_MS = 60`, `DRAG_POLL_MS = 16`.
+
+Expected result: Header rendering, sidebar visibility, drag coordination, tab operations, and runtime policy have clear and independent ownership.
+
+Evidence: partial prior work exists (`src/composables/sidebar-visibility/`, `src/composables/tab-drag/`, `src/config/ui-settings/sidebar-animation.ts`, `src/config/ui-settings/header/tab-bar.ts`).
+
+## Task 12: Complete Bottom Status Bar Responsibility Separation
+
+Status: TODO
+
+Target: `src/components/bottom-status-bar/native-bottom-status-bar.ts` (746 lines at baseline).
+
+- [ ] Move usage retrieval into usage services.
+- [ ] Move gateway usage operations into gateway usage services.
+- [ ] Move local provider usage discovery into services.
+- [ ] Separate polling and refresh coordination from rendering.
+- [ ] Separate watcher registration and lifecycle coordination.
+- [ ] Move terminal movement operations into terminal or workspace services.
+- [ ] Move Git queries into Git services.
+- [ ] Move usage parsing and transformation into usage services.
+- [ ] Preserve refresh-button behavior.
+- [ ] Preserve provider usage indicators.
+- [ ] Preserve terminal movement behavior.
+- [ ] Preserve watcher cleanup.
+- [ ] Centralize static UI settings.
+- [ ] Centralize provider usage and refresh policy.
+- [ ] Complete legacy status-bar naming migration.
+
+Settings to review and migrate, preserving values: `MIN_REFRESH_MS = 2000`, `FALLBACK_MS = 300000`, `FOLLOW_TTL_MS = 60000`, `FOLLOW_POLL_MS = 50`, `FOLLOW_WAIT_MS = 4000`.
+
+Expected result: Usage retrieval, polling policy, terminal operations, and visual status indicators are independently maintainable.
+
+Evidence: partial prior work exists (`src/services/usage/`). `orca-status-bar` is a hand-written delivered mod (#37 debt) and has the known refresh-button divergence.
+
+## Task 13: Complete Pane Header and Bottom Ports Migration
+
+Status: TODO
+
+Targets: `src/components/pane-header/` (745-line main), `src/components/bottom-ports/` (611-line main).
+
+Pane Header:
+
+- [ ] Separate pane and terminal business operations from rendering.
+- [ ] Separate agent group discovery and membership operations.
+- [ ] Separate reusable interaction coordination where appropriate.
+- [ ] Centralize pane header dimensions, icon sizes, and spacing.
+- [ ] Centralize pane action identifiers.
+- [ ] Distinguish close-pane from close-tab behavior.
+- [ ] Distinguish title controls from toolbar controls.
+- [ ] Preserve split-right and split-down behavior.
+- [ ] Preserve independent nested actions.
+- [ ] Complete legacy Crew terminology migration.
+
+Bottom Ports:
+
+- [ ] Move port and process discovery into services.
+- [ ] Move external port operations into services.
+- [ ] Move process inspection and termination operations into services.
+- [ ] Separate refresh and watcher coordination.
+- [ ] Centralize polling intervals and resource limits.
+- [ ] Centralize list dimensions and interaction settings.
+- [ ] Use stable port/process identities.
+- [ ] Preserve external port behavior.
+- [ ] Preserve existing popover and collapsible behavior.
+
+Expected result: Both components contain presentation and interaction composition rather than reusable business operations.
+
+Evidence: partial prior work exists (`src/services/ports/`, `src/config/system-settings/ports.ts`).
+
+## Task 14: Audit All Remaining Source Files
+
+Status: IN PROGRESS
+
+- [ ] Inspect every canonical runtime TypeScript file.
+- [ ] Identify any remaining business operations embedded in rendering.
+- [ ] Identify rendering logic inside services or composables.
+- [ ] Identify product-specific logic inside primitives.
+- [ ] Identify static configuration inside implementation files.
+- [ ] Identify duplicate business implementations.
+- [ ] Identify unnecessary wrappers.
+- [ ] Identify incorrect dependency direction.
+- [ ] Identify legacy naming.
+- [ ] Correct all independently actionable violations.
+
+Layer rules: Primitives are business-agnostic UI and intrinsic UI interactions. Components are product-specific presentation and composition. Composables are reusable stateful coordination and lifecycle. Services are business operations, I/O, persistence and external integrations. Config is immutable static configuration and definitions. Tooling is build, development, discovery and validation.
+
+Do not split files merely because they are large. Do not force every component to have a composable. Do not create one file per function. Do not introduce speculative abstractions.
+
+Expected result: Every remaining source file satisfies its semantic layer responsibility.
+
+Evidence:
+
+- Baseline (validator, Task 25): 8 layer violations. Fixed 7:
+  1. config/definitions/new-tab-models.ts imported SPECS from services; now imports config/definitions/agent-launch-specs.ts (the definition owner). Build row "models" regenerated: the side-effect import of agent-flyout.js is gone. The import chain has no module-level side effects (grep check: agent-flyout.ts none; codex-provider.ts top-level only string constants).
+  2. composables/left-sidebar/flow-nodes.ts was a pure re-export of gpui-kit div; removed with its test, which asserted only that re-export identity.
+  3. composables/left-sidebar/focus.ts renders gpui elements; moved to components/left-sidebar/focus.ts (its only consumer is its test; no product consumer found).
+  4. components/header/drop-zone.ts (pure geometry) moved to composables/tab-drag/drop-zone.ts; build row orca-header-drop-zone source updated; test moved to test/composables/tab-drag/.
+  5. components/header/header-layout.ts moved to composables/tab-strip/header-layout.ts; importers updated (header-controls, native-tab-bar, tab-drop, legacy-parity test).
+  6. services/projects/project.ts rendered repoMark (gpui svg, image, h_flex) moved to components/left-sidebar/repo-mark.ts; constants to config/ui-settings/repo-mark.ts and config/definitions/repo-mark-assets.ts; fakeCx moved to test/support/fake-async-context.ts; test moved to test/components/left-sidebar/repo-mark.test.ts.
+     DIVERGENCE: delivered mods/orca-sidebar-projects/project.js is hand-written legacy (no build row) and still contains repoMark. This source change does not ship until #37.
+- BLOCKED BY EXTERNAL DEPENDENCY (1): services/source-control/diff-data.ts imports diffLines and untrackedPreview from components/diff/diff-rows.ts. Moving them out removes exports that the delivered hand-written mods/orca-diff/diff-data.js imports from the generated mods/orca-diff/diff-rows.js, which would break delivery. Sharing them through a service needs a shared-copy/manifest change (orca-ui/shared/manifest.json) that is outside this task. Decision needed from the maintainer (#37/#38).
+- Build after moves: `build-orca-ui.ts --out . --force` wrote 2 files (mods/orca-header/drop-zone.js, mods/orca-tab-dropdown/models.js); `--check --out .` reports 212 managed files match.
+
+## Task 15: Complete Static Configuration Centralization
+
+Status: TODO
+
+UI settings:
+
+- [ ] Centralize reusable widths and heights.
+- [ ] Centralize padding and margin.
+- [ ] Centralize spacing and gaps.
+- [ ] Centralize border radius.
+- [ ] Centralize icon dimensions.
+- [ ] Centralize typography settings.
+- [ ] Centralize opacity settings.
+- [ ] Centralize animation durations.
+- [ ] Centralize hover delays.
+- [ ] Centralize drag activation distances.
+- [ ] Centralize clickable areas.
+- [ ] Centralize scroll behavior settings.
+- [ ] Centralize layout stabilization delays.
+- [ ] Centralize visible item counts.
+
+System settings:
+
+- [ ] Centralize polling intervals.
+- [ ] Centralize refresh intervals.
+- [ ] Centralize minimum refresh intervals.
+- [ ] Centralize cache TTL.
+- [ ] Distinguish positive and negative cache TTL.
+- [ ] Centralize retry intervals.
+- [ ] Centralize retry limits.
+- [ ] Centralize timeouts.
+- [ ] Centralize debounce intervals.
+- [ ] Centralize resource limits.
+- [ ] Centralize retention limits.
+- [ ] Centralize static scheduling policy.
+- [ ] Centralize watcher policy.
+- [ ] Centralize failure thresholds.
+- [ ] Centralize editable static defaults.
+
+Definitions:
+
+- [ ] Centralize project-owned UI identifiers.
+- [ ] Centralize project-owned Layout identifiers.
+- [ ] Centralize project-owned Mod identifiers.
+- [ ] Centralize static command definitions.
+- [ ] Centralize agent and provider definitions.
+- [ ] Centralize static status definitions.
+- [ ] Centralize reusable asset definitions.
+- [ ] Centralize reusable logo definitions.
+- [ ] Centralize static storage and schema contracts where appropriate.
+
+Configuration naming uses semantic names with explicit units, for example `TAB_BAR__HEIGHT_PX`, `AGENT_ROW__HEIGHT_PX`, `SIDEBAR__RESIZE_STABILIZATION_DELAY_MS`, `TAB_DRAG__ACTIVATION_DISTANCE_PX`, `USAGE__MIN_REFRESH_INTERVAL_MS`, `USAGE__FALLBACK_REFRESH_INTERVAL_MS`, `SOURCE_CONTROL__MAX_STATUS_ENTRY_COUNT`, `SOURCE_CONTROL__REFRESH_INTERVAL_MS`.
+
+- [ ] Remove duplicate canonical definitions.
+- [ ] Preserve all existing values except explicitly approved behavior changes.
+- [ ] Keep derived values as calculations.
+- [ ] Keep algorithm-local and protocol-specific constants near their implementation.
+- [ ] Keep runtime state, user overrides, secrets, and credentials outside static configuration.
+- [ ] Preserve native JSON as actual runtime inputs.
+
+Do not create arbitrary global design tokens. Do not merge unrelated constants because their values happen to match. Do not blindly extract every number or string.
+
+Expected result: An AI changing an application setting can locate its canonical definition without inspecting rendering or business implementation files.
+
+Evidence: partial prior work exists under `src/config/ui-settings/` and `src/config/system-settings/`.
+
+## Task 16: Complete Semantic Naming Migration
+
+Status: TODO
+
+Vocabulary to apply according to actual behavior: Flyout → Agent Launch Options; Rail → Agent Settings Sidebar or actual list role; Drawer → Sidebar Visibility Controller; DrawerSpec → Sidebar Visibility Config; Panel → Right Sidebar (when describing that region); Pane → Pane or Terminal Pane; Avatar → Selectable Avatar or actual logo-button role; Pill → Selection Indicator or actual toggle/badge role; Tile → Agent Logo Highlight / Avatar Highlight; Mark → Location-specific Logo Icon; Canvas → App Background; Fillet → Active Tab Bottom Curve; Own Fills → Agents With Original Logo Colors; Mono Mark → Theme-Tinted Program Logo; Hit Area → Clickable Area; Glyph → Location-specific Icon; Tone → Status Color; Inset → Offset or Padding; Settle → Layout Stabilization Delay; Probe → Purpose-specific Check; Rail Geometry → Agent Settings Sidebar Row Layout; New Menu → New Tab Menu; Native Clock → Width Transition Driver; Switch Knob → Switch Thumb; Switch Body → Switch Track or Root; Strip → Tab Bar; Crew → Agent Group; Footer → Bottom Navigation; Landing → Welcome Page; Float Workspace → Floating Workspace; Handoff → Agent Context Handoff, where applicable.
+
+Explicitly inspect and migrate: `Drawer`, `DrawerEnv`, `DrawerSpec`, `flyoutX`, `railUnofficialOrder`, `gitTone`, `TAB_STRIP_SLIDE_MS`, `native-agents-panel.ts`, `agent-rail-view.ts`.
+
+- [ ] Rename applicable files.
+- [ ] Rename applicable directories.
+- [ ] Rename applicable component names.
+- [ ] Rename applicable types.
+- [ ] Rename applicable functions.
+- [ ] Rename applicable state variables.
+- [ ] Rename applicable configuration constants.
+- [ ] Update all consumers.
+- [ ] Update tests and mocks.
+- [ ] Update discovery mappings.
+- [ ] Update active documentation.
+
+Use precise names describing behavior. Use PascalCase for components and types, camelCase for functions and state, kebab-case for filenames, and `useX` only for genuinely composable logic. Preserve external APIs, native contracts, protocol values, and persisted identities unless a compatible migration is implemented.
+
+Expected result: No unexplained legacy vocabulary remains in active canonical source. Every retained legacy occurrence has a legitimate external, compatibility, or historical reason.
+
+Evidence: none yet.
+
+## Task 17: Complete Static UI ID Migration
+
+Status: TODO
+
+- [ ] Ensure every project-owned static UI ID is an individually exported complete string literal.
+- [ ] Place every definition under `src/config/definitions/ui-ids/`.
+- [ ] Group definitions according to their actual UI surfaces.
+- [ ] Ensure constant names describe the actual control or action.
+- [ ] Ensure ID values describe the actual control or action.
+- [ ] Eliminate duplicate canonical definitions.
+- [ ] Eliminate hardcoded project-owned IDs from implementation files.
+- [ ] Ensure independent surfaces have independent identities.
+- [ ] Preserve accessible labels.
+
+Required format: `COMPONENT__PROPERTY_ID` and `COMPONENT__PROPERTY_ID_PREFIX`; values `scope--semantic-identifier` or `scope--semantic-identifier-stable-target-identity`.
+
+Expected result: Every static UI identity has exactly one discoverable canonical owner.
+
+Evidence: `src/config/definitions/ui-ids/` exists with 29 surface files; `check:ui-ids` passes at baseline.
+
+## Task 18: Complete Dynamic UI ID Migration
+
+Status: TODO
+
+- [ ] Inspect every dynamic project-owned UI ID.
+- [ ] Eliminate array indices used as runtime identities.
+- [ ] Eliminate translated labels used as runtime identities.
+- [ ] Eliminate ambiguous action identifiers.
+- [ ] Eliminate generic scope-concatenation helpers.
+- [ ] Ensure every dynamic ID consumes a complete canonical semantic prefix.
+- [ ] Ensure stable identities survive sorting.
+- [ ] Ensure stable identities survive filtering.
+- [ ] Ensure stable identities survive insertion and removal.
+- [ ] Ensure simultaneously rendered copies cannot collide.
+- [ ] Ensure agents, providers, and global selection cannot collide.
+- [ ] Ensure independently actionable controls have distinct IDs.
+
+Do not introduce `scopedId(id)`, `createId(scope, id)`, or `buildScopedId(scope, name)`. Dedicated identity composition is permitted only when actual deterministic encoding or collision prevention is required.
+
+Required New Tab Menu identities: `new-tab-menu--popup`, `new-tab-menu--new-terminal-tab`, `new-tab-menu--new-agent-tab-<agent-id>`, `new-tab-menu--open-agent-settings`, `new-tab-menu--select-model-<stable-model-id>`, `new-tab-menu--back-to-agent-list`. Replace `TAB_DROPDOWN__ITEM_ID_PREFIX` / `"tab-dropdown--item-"` with action-specific definitions.
+
+Required UI identity review: `header--close-tab-<tab-id>`, `header--tab-drag-drop-target-<tab-id>`, `pane-header--close-pane-<pane-id>`, `pane-header--close-tab-from-pane-<pane-id>`, `pane-header--split-pane-right-<pane-id>`, `pane-header--split-pane-down-<pane-id>`, `agent-settings--select-agent-<agent-id>`, `agent-settings--select-provider-<provider-id>`, `agent-settings--select-global`, `agent-settings--agent-enable-switch-<agent-id>`, `agent-settings--install-agent-<agent-id>`, `agent-settings--add-more-selection-provider`, `left-sidebar--search-worktrees-trigger`, `left-sidebar--width-transition-driver`, `right-sidebar--view-switcher`, `right-sidebar--width-transition-driver`, `agent-sessions--live-agent-item-<agent-id>`, `agent-sessions--session-history-item-<session-id>`, `source-control--change-list-viewport`, `source-control--context-menu-item-<action-id>`, `workspace-options--option-<stable-option-id>`. Also: context menus, split menus, worktree lists, branch lists, port lists, task controls, dialogs, floating workspace, bottom status bar, bottom navigation, agent context handoff.
+
+For every changed ID: update canonical source, all consumers, unit and logic tests, discovery, native interaction scripts, relevant snapshots, and golden mappings; preserve external contracts and persisted data. Golden changes require exact identifier mapping and reverse-mapping equivalence. Do not blindly regenerate golden files.
+
+Expected result: UI identities describe actual actions, remain stable, and can be reliably discovered and used by AI agents and native automation.
+
+Evidence: none yet.
+
+## Task 19: Complete Layout ID Migration
+
+Status: TODO
+
+- [ ] Inventory all current Layout IDs.
+- [ ] Identify every consumer.
+- [ ] Classify project-owned versus external host identities.
+- [ ] Identify persisted state dependencies.
+- [ ] Implement compatible migrations for project-owned identities.
+- [ ] Update layout JSON.
+- [ ] Update runtime consumers.
+- [ ] Update configuration definitions.
+- [ ] Update tests.
+- [ ] Update discovery.
+- [ ] Update native interaction definitions.
+- [ ] Preserve installation and upgrade behavior.
+- [ ] Preserve existing user data.
+
+Canonical definitions go in `src/config/definitions/layout-ids.ts`. Target layout IDs: `header-tab-bar`, `left-sidebar-navigation`, `left-sidebar-projects`, `main-content`, `terminal-page`, `welcome-page`, `agent-settings-page`, `model-providers-page`, `tasks-page`, `right-sidebar`, `right-sidebar-header`, `right-sidebar-content`, `right-sidebar-explorer`, `right-sidebar-agent-sessions`, `right-sidebar-attached-worktrees`, `right-sidebar-pr-checks`, `right-sidebar-source-control`, `right-sidebar-checks`, `right-sidebar-ports`, `bottom-navigation`, `bottom-status-bar`, `bottom-ports`, `floating-workspace`.
+
+Do not introduce duplicate mutable layout configuration. Do not blindly replace generic strings throughout the repository.
+
+Expected result: Layout identities are semantically named, centrally discoverable, and compatible with existing runtime and persisted state.
+
+Evidence: none yet. Persisted-state constraints are in `docs/persisted-state-compatibility.md`.
+
+## Task 20: Complete Mod ID Migration
+
+Status: TODO
+
+Canonical definitions go in `src/config/definitions/mod-ids.ts`.
+
+| Legacy ID              | Target ID                   |
+| ---------------------- | --------------------------- |
+| `orca-agent-flyout`    | `orca-agent-launch-options` |
+| `orca-tab-dropdown`    | `orca-new-tab-menu`         |
+| `orca-status-footer`   | `orca-bottom-navigation`    |
+| `orca-status-bar`      | `orca-bottom-status-bar`    |
+| `orca-float-workspace` | `orca-floating-workspace`   |
+| `orca-landing`         | `orca-welcome-page`         |
+
+- [ ] Audit all remaining Mod IDs.
+- [ ] Update applicable mod manifests.
+- [ ] Update applicable layout references.
+- [ ] Update applicable build manifests.
+- [ ] Update command references.
+- [ ] Update keymaps.
+- [ ] Update resource paths.
+- [ ] Update asset references.
+- [ ] Update installation references.
+- [ ] Update upgrade references.
+- [ ] Update discovery mappings.
+- [ ] Update tests.
+- [ ] Preserve compatibility and user data.
+
+Do not leave references pointing to obsolete Mod IDs. Where a build or deployment dependency prevents a rename, document the exact affected identity, consumers, dependency, and required migration.
+
+Expected result: Mod identities consistently describe their actual responsibilities, with no unexplained legacy naming or broken integration references.
+
+Evidence: none yet. Renaming a Mod ID touches live data directories, `keys.json`, layouts and native installation; see `docs/layout-mod-migration-plan.md`.
+
+## Task 21: Complete Primitive Reuse Audit
+
+Status: TODO
+
+Primitive families to audit: Button, IconButton, Switch, Toggle, ToggleGroup, Checkbox, RadioGroup, Select, Menu, ContextMenu, Popover, Collapsible, ScrollArea, Dialog, AlertDialog, Toolbar, Tooltip, HoverCard, Avatar, Badge, Separator, Field, List, Tree.
+
+For each applicable primitive:
+
+- [ ] Identify existing implementations.
+- [ ] Identify actual native equivalents.
+- [ ] Identify duplicate implementations.
+- [ ] Identify existing consumers.
+- [ ] Reuse native functionality where equivalent.
+- [ ] Otherwise reuse existing project primitives.
+- [ ] Otherwise compose existing native functionality.
+- [ ] Retain custom implementations only when a genuine missing capability justifies them.
+- [ ] Update consumers.
+- [ ] Preserve behavior and appearance.
+- [ ] Preserve accessibility.
+- [ ] Preserve native lifecycle behavior.
+
+Do not create every primitive simply because it appears in this list. Do not wrap native APIs merely to rename them. Do not introduce web UI frameworks.
+
+Expected result: Common UI behavior is implemented once under the appropriate primitive owner wherever genuine reuse exists.
+
+Evidence: none yet. Existing primitives: `src/primitives/` (see its directory listing).
+
+## Task 22: Complete Icon and Asset Audit
+
+Status: TODO
+
+- [ ] Inventory existing generic close icons.
+- [ ] Inventory chevron icons.
+- [ ] Inventory add icons.
+- [ ] Inventory search icons.
+- [ ] Inventory check icons.
+- [ ] Inventory menu icons.
+- [ ] Inventory refresh icons.
+- [ ] Inventory collapse and expand icons.
+- [ ] Identify equivalent native icons.
+- [ ] Identify duplicate visual assets.
+- [ ] Reuse existing assets where geometry, appearance, theming, and licensing are equivalent.
+- [ ] Remove safely redundant assets.
+- [ ] Centralize reusable static asset definitions.
+- [ ] Preserve brand logos.
+- [ ] Preserve agent logos.
+- [ ] Preserve provider logos.
+- [ ] Preserve original logo color policy.
+- [ ] Preserve theme-tinting policy.
+- [ ] Preserve licensing and notices.
+
+Different UI identities do not automatically require different visual assets. Do not introduce hand-drawn duplicates of existing generic icons.
+
+Expected result: Equivalent icons and visual resources have clear ownership without unnecessary duplicate implementations.
+
+Evidence: none yet.
+
+## Task 23: Complete Native Interaction Migration
+
+Status: TODO
+
+- [ ] Primary click.
+- [ ] Secondary click.
+- [ ] Middle click.
+- [ ] Mouse down.
+- [ ] Mouse up.
+- [ ] Mouse move.
+- [ ] Hover enter and leave.
+- [ ] Scroll wheel.
+- [ ] Drag start.
+- [ ] Drag move.
+- [ ] Drag end.
+- [ ] Drop.
+- [ ] Cancellation.
+- [ ] Focus.
+- [ ] Keyboard interaction.
+- [ ] Nested action propagation.
+- [ ] Event cleanup.
+- [ ] Watcher cleanup.
+
+Raw handler naming: `handleClick`, `handleMouseDown`, `handleMouseUp`, `handleMouseMove`, `handleHoverChange`, `handleScrollWheel`, `handleDragStart`, `handleDragMove`, `handleDragEnd`, `handleDrop`. Public callbacks: `onSelect`, `onValueChange`, `onOpenChange`, `onActivate`, `onReorder`, `onContextMenu`. Business actions: `selectAgent`, `closeTab`, `openFileDiff`. State: `isHovered`, `isPressed`, `isDragging`, `hoveredItemId`, `selectedItemId`, `draggedItemId`, `dropTargetId`.
+
+- [ ] Distinguish visual hover styling from hover state.
+- [ ] Distinguish mouse-down from click.
+- [ ] Distinguish scroll wheel from scroll-position changes.
+- [ ] Distinguish selected, hovered, focused, and highlighted state.
+- [ ] Centralize reusable interaction settings.
+- [ ] Extract genuinely reusable interaction coordination.
+- [ ] Preserve native event names and signatures.
+- [ ] Preserve event ordering.
+- [ ] Preserve propagation.
+- [ ] Preserve cancellation.
+- [ ] Preserve keyboard equivalents.
+- [ ] Preserve independent actions.
+- [ ] Preserve lifecycle cleanup.
+
+Do not introduce a global event bus, a global mouse store, or a global event dispatcher. Do not indiscriminately add `stopPropagation`.
+
+Expected result: Interaction behavior follows consistent ownership and naming without unnecessary abstractions or changes to native behavior.
+
+Evidence: inventory exists in `docs/native-interaction-inventory.md`.
+
+## Task 24: Resolve Source and Deployment Consistency
+
+Status: TODO
+
+Entries requiring explicit investigation: `orca-agent-flyout`, `orca-header`, `orca-changes`, `orca-status-bar`, `orca-agent-settings`, `orca-sidebar-projects`, `orca-files`.
+
+- [ ] Refresh the actual deployment inventory.
+- [ ] Identify the canonical source of each deployment entry.
+- [ ] Identify which entry points are generated.
+- [ ] Identify which entry points remain legacy JavaScript.
+- [ ] Identify typed sources that do not reach the deployed application.
+- [ ] Identify duplicated editable implementations.
+- [ ] Identify any source/deployment behavioral divergence.
+- [ ] Investigate the known Bottom Status Bar refresh-button divergence.
+- [ ] Complete independently actionable source and configuration migration.
+- [ ] Update existing authorized build mappings where required.
+- [ ] Preserve existing deployed behavior.
+- [ ] Verify generated outputs through the existing build process.
+
+Do not hand-edit generated JavaScript. Do not create parallel editable implementations. Do not introduce unauthorized build-system changes. Do not replace native bundling with custom compiler transformations, import rewriting, or post-build string substitution.
+
+If an entry requires a separate build-system migration, record: the exact entry; its canonical TypeScript source; its deployed JavaScript source; the exact missing build capability; the current divergence; the required resolution.
+
+Expected result: Every deployment entry is accounted for, all independently actionable inconsistencies are resolved, and no unverified deployment implementation is represented as completed.
+
+Evidence: none yet. `src/build-entries.json` has the current row list.
+
+## Task 25: Implement Architecture Boundary Validation
+
+Status: IMPLEMENTED; one violation BLOCKED BY EXTERNAL DEPENDENCY (see Task 14)
+
+- [ ] Config importing implementation layers.
+- [ ] Runtime importing tooling.
+- [ ] Primitives importing product components.
+- [ ] Primitives importing business services.
+- [ ] Composables importing product components.
+- [ ] Services importing product components.
+- [ ] Prohibited rendering dependencies inside services.
+- [ ] Prohibited rendering dependencies inside composables.
+- [ ] Circular dependencies among canonical runtime modules.
+- [ ] Reintroduction of `src/mods/`.
+- [ ] Introduction of forbidden generic architecture directories.
+- [ ] Unsupported runtime cross-mod dependencies.
+
+Distinguish valid type-only dependencies from prohibited runtime dependencies. Reuse existing parsers and tooling where appropriate. Do not introduce a heavy compiler or custom compilation transformation.
+
+For every automated rule: add a valid test fixture, add an invalid test fixture, prove the invalid fixture is rejected, and prove the valid fixture is accepted. Integrate lightweight architecture validation into ordinary CI.
+
+Expected result: Future changes cannot silently violate objectively enforceable architectural boundaries while ordinary CI remains green.
+
+Evidence:
+
+- Validator: src/tooling/architecture-contract.ts (`npm run check:architecture`). CI step "Architecture boundary validation" added to .github/workflows/ci.yml after the UI ID step.
+- Rules: config-imports-implementation, runtime-imports-tooling, primitives-import-product, composables-import-components, services-import-components, non-ui-layer-renders (value imports of gpui-kit/gpui-base in services, composables, config), circular-dependency (Tarjan SCC over runtime value edges), mods-directory-reintroduced, generic-architecture-directory (src/ only), cross-mod-import (delivered mods), unparseable (fails closed).
+- Type-only imports are not runtime dependencies and are accepted. Value imports, re-exports and dynamic import() are checked.
+- Fixtures: test/tooling/architecture-contract.test.ts, 12 tests. Every rule has an accepted and a rejected fixture.
+- Real repository: 435 files, 214 runtime edges, 0 cycles, 1 error (the blocked diff-data.ts item in Task 14). CI is red on that one item until the maintainer decides.
+
+## Task 26: Strengthen UI ID Validation
+
+Status: IN PROGRESS
+
+- [ ] Duplicate canonical definitions.
+- [ ] Invalid constant names.
+- [ ] Invalid ID formats.
+- [ ] Hardcoded project-owned IDs.
+- [ ] Missing canonical definitions.
+- [ ] Invalid identifier imports.
+- [ ] Prohibited generic scope concatenation.
+- [ ] Clearly identifiable index-based runtime identities.
+- [ ] Duplicate static identities.
+- [ ] Invalid dynamic prefixes.
+
+Add positive and negative test fixtures. Do not claim that automated format validation proves semantic correctness.
+
+Expected result: UI ID formatting, definition ownership, and objectively detectable identity violations are automatically enforced.
+
+Evidence:
+
+- Existing checks kept: duplicate definitions, constant naming, ID value format, hardcoded sites, unresolved imports, duplicate values.
+- Added (src/tooling/ui-id-contract.ts, tests in test/tooling/ui-id-contract.test.ts): generic scope helpers (scopedId, createId, buildScopedId) are rejected; index-based runtime identities (interpolated i, index, *Index, position, pos) are rejected; a dynamic identity must start with a canonical *_PREFIX (or a single or ternary of them), or with a surface-injected *IdPrefix parameter.
+- Current result: `vpx src/tooling/ui-id-contract.ts --strict` → 191 definitions, 0 errors, 0 non-conforming values, 0 hardcoded sites.
+- Manual check: ModelSelectionItem's injected visibilityIdPrefix receives a canonical ternary at components/agent-launch/agent-config-view.ts:1034 (read and verified).
+- Pending: generic prefix-word rule (for example TAB_DROPDOWN__ITEM_ID_PREFIX = "tab-dropdown--item-", CONTEXT_MENU__ITEM_ID_PREFIX, SPLIT_MENU__ITEM_ID_PREFIX). It is enforced after the New Tab Menu migration in Task 18.
+
+## Task 27: Complete Test Ownership and Regression Coverage
+
+Status: TODO
+
+- [ ] Ensure tests mirror the final source ownership.
+- [ ] Move business operation tests alongside corresponding service ownership.
+- [ ] Move state coordination tests alongside corresponding composable ownership.
+- [ ] Keep product UI tests alongside corresponding component ownership.
+- [ ] Keep primitive tests alongside primitive ownership.
+- [ ] Keep delivered-only tests under `test/delivered/`.
+- [ ] Update moved imports.
+- [ ] Update mocked module paths.
+- [ ] Update dynamic imports.
+- [ ] Update test fixtures.
+- [ ] Preserve existing coverage.
+- [ ] Add missing regression coverage for extracted responsibilities.
+- [ ] Add regression tests for dynamic ID stability.
+- [ ] Add regression tests for independent interactive controls.
+- [ ] Add regression tests for architecture validation.
+- [ ] Verify tests do not unexpectedly modify tracked files.
+
+Do not remove tests. Do not weaken assertions. Do not introduce excessive mocking. Do not update golden files merely to make failing tests pass.
+
+Expected result: Each migrated responsibility remains independently testable, and existing behavior is protected against regression.
+
+Evidence: none yet. Baseline 165 test files, 1405 tests.
+
+## Task 28: Complete Discovery Tooling Migration
+
+Status: TODO
+
+Commands to verify: `vpx src/tooling/ui.ts find button`, `vpx src/tooling/ui.ts where <id>`, `vpx src/tooling/ui.ts outline <mod>`, `vpx src/tooling/ui.ts pages`, `vpx src/tooling/ui.ts config find <term>`.
+
+- [ ] Ensure discovery reflects the current canonical source architecture.
+- [ ] Ensure identifier lookup resolves the canonical definition.
+- [ ] Ensure identifier lookup resolves actual consumers.
+- [ ] Ensure component lookup resolves the correct semantic owner.
+- [ ] Ensure native entry lookup resolves the actual typed entry.
+- [ ] Ensure configuration lookup resolves the canonical setting.
+- [ ] Ensure associated tests are discoverable.
+- [ ] Ensure deployment mapping is discoverable.
+- [ ] Remove stale source-directory assumptions.
+- [ ] Remove stale identifier mappings.
+- [ ] Remove obsolete active naming aliases unless compatibility requires them.
+
+Verify representative discovery for: Header, New Tab Menu, Agent Launch Options, Agent Settings, Right Sidebar Agents, Source Control, Bottom Status Bar, Workspace Settings, Tasks, Worktree Dialog.
+
+Expected result: An AI can directly locate the relevant component, service, composable, configuration, identifier, test, and deployment entry without scanning unrelated implementation files.
+
+Evidence: none yet.
+
+## Task 29: Complete Documentation and Agent Instructions
+
+Status: TODO
+
+Documents: `AGENTS.md`, `README.md`, `docs/naming.md`, `.agents/skills/`.
+
+- [ ] Remove obsolete source architecture instructions.
+- [ ] Remove obsolete active naming instructions.
+- [ ] Document actual layer responsibilities.
+- [ ] Document current source locations.
+- [ ] Document current discovery commands.
+- [ ] Document current configuration ownership.
+- [ ] Document current UI ID conventions.
+- [ ] Document actual native entry ownership.
+- [ ] Document test ownership.
+- [ ] Document native validation policy.
+- [ ] Ensure active documentation agrees with the implementation.
+- [ ] Clearly mark historical plans as superseded.
+- [ ] Avoid creating multiple conflicting sources of truth.
+
+Do not use documentation to justify unfinished implementation.
+
+Expected result: Future AI agents receive one consistent architecture contract and can navigate the actual implementation correctly.
+
+Evidence: none yet.
+
+## Task 30: Execute All Available Non-Native Validation
+
+Status: TODO
+
+Baseline results are in the table above. Commands to run after each batch: `npm run check:ts`, `npm run test:ts`, `npm run check:ui-ids`, `npm run pack:ts`, `npm run pack:delivery`, `./node_modules/.bin/vp check`, `node scripts/check-config.mjs`, `./node_modules/.bin/vpx src/tooling/build-orca-ui.ts --check --out .`, `./node_modules/.bin/vpx src/tooling/verify-output.ts --delivery`, `git diff --exit-code`.
+
+- [ ] Type checking passes.
+- [ ] Lint passes.
+- [ ] Unit tests pass.
+- [ ] Logic tests pass.
+- [ ] Relevant Python tests pass.
+- [ ] Configuration validation passes.
+- [ ] UI ID validation passes.
+- [ ] Architecture validation passes.
+- [ ] Circular dependency validation passes.
+- [ ] Discovery validation passes.
+- [ ] Existing authorized build verification passes.
+- [ ] Existing delivery verification passes.
+- [ ] Tests leave tracked files unchanged.
+- [ ] No new unexplained warnings remain.
+- [ ] No validation has been weakened.
+- [ ] Review the complete final diff.
+- [ ] Commit and push verified changes.
+- [ ] Inspect applicable remote CI results.
+- [ ] Investigate and fix failures within the authorized scope.
+
+Evidence: gate run 2 on the working tree (uncommitted), exit codes and counts:
+- vp check: exit 0 (after formatting the 12 files flagged at baseline, including spike/REPORT.md)
+- check:ts: exit 0 · check-config: exit 0 · check:ui-ids: exit 0 (191 definitions, 0 errors, 0 hardcoded sites)
+- check:architecture: exit 1 · 435 files, 214 runtime edges, 0 cycles, 1 error (BLOCKED, see Task 14)
+- pack:ts: exit 0 · test:ts: exit 0, 166 files, 1418 tests passed (baseline 165 files, 1405 tests)
+- build-orca-ui --check --out .: exit 0, 212 managed files match · pack:delivery: exit 0 · verify-output --delivery: exit 0
+- tests leave tracked files unchanged: yes (git diff digest before and after test:ts is identical)
+- Native validation: NATIVE VALIDATION NOT RUN.
+Commit and push: commits are local only. Push not performed (memory: ask before pushing; CI is red on the blocked architecture item). Commit and push are gated by the local-first rule (`feedback_local-first-no-pr`): push this branch only, no PR and no merge without explicit approval.
+
+## Task 31: Native Validation Policy
+
+Status: NATIVE VALIDATION NOT RUN
+
+Native validation is a separate acceptance stage. Unavailable native infrastructure is recorded as `NATIVE VALIDATION NOT RUN`, is not a development blocker, and does not reduce any independently actionable task.
+
+- [ ] Record the unavailable validation as `NATIVE VALIDATION NOT RUN`.
+- [ ] Preserve existing native tests.
+- [ ] Preserve existing native workflows.
+- [ ] Preserve native compatibility requirements.
+- [ ] Continue all non-native implementation.
+- [ ] Complete all available verification.
+
+Evidence: the `native-ui-*.yml` workflows are present in `.github/workflows/` and were not run locally.
+
+---
+
+## Divergence record for hand-written delivered mods
+
+`AGENTS.md` forbids hand-editing a delivered `main.js` that has no build row and forbids adding build rows outside #37. Source changes for these surfaces are implemented but do not ship until #37 lands. Each entry below is recorded as "implemented in source, not delivered" until a build row exists.
+
+| Surface                         | Source                                                                             | Delivered                                                                                                            | Divergence                                                                                | Required resolution                                    |
+| ------------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| orca-sidebar-projects: repoMark | src/components/left-sidebar/repo-mark.ts (moved from services/projects/project.ts) | mods/orca-sidebar-projects/project.js (hand-written legacy, no build row)                                            | source no longer has repoMark in services; delivered file still has it                    | #37: typed entry plus build row                        |
+| orca-diff: diff-data            | src/services/source-control/diff-data.ts imports components/diff/diff-rows.ts      | mods/orca-diff/diff-data.js (hand-written legacy) imports diffLines and untrackedPreview from generated diff-rows.js | 1 architecture violation blocked                                                          | #37 or shared-copy manifest decision by the maintainer |
+| orca-header: drop-zone          | src/composables/tab-drag/drop-zone.ts                                              | mods/orca-header/drop-zone.js (generated, regenerated)                                                               | none in delivered behaviour                                                               | none                                                   |
+| orca-tab-dropdown: models       | src/config/definitions/new-tab-models.ts                                           | mods/orca-tab-dropdown/models.js (generated, regenerated)                                                            | side-effect import of agent-flyout.js removed; no module-level side effects in that chain | none                                                   |
+
+## Final completion criteria
+
+Not yet met. See the Final Completion Criteria in the owner brief. The migration
+is not complete while any task above is not `VERIFIED` or explicitly
+`BLOCKED BY EXTERNAL DEPENDENCY`.
