@@ -7,7 +7,6 @@ import { planPanelRestore, storedPanels } from "./panel-restore.js";
 import { paneForLabel, tabLabel, unofficialAppOf } from "./tab-label.js";
 import { insertionSide, reorderedTabPosition } from "./tab-reorder.js";
 import { listenForHeaderCommands } from "./header-commands.js";
-import { SmoothSidebarMotion } from "./smooth-sidebar-motion.js";
 import { PanelVisibility } from "./panel-visibility.js";
 import { isCollapsed, settingsHoldPx, settingsPillLeft, settingsReturnPage, settingsSidebarPlan } from "./agent-settings-route.js";
 import { addEndControls, addSidebarToggle, addTabTrack } from "./header-controls.js";
@@ -21,7 +20,7 @@ import { headerTheme } from "./theme.js";
 import { DROP_KEY, currentDrop, dragRecord, dropHalf, dropTrace, globalWindow, handOffToDropOverlay, moveTabToSplit, panelRect, setDragRecord, unsplitPaneToTab } from "./tab-drop.js";
 import { TAB_LIST_SLIDE_MS } from "./tab-item.js";
 import { TAB_BAR__DRAG_POLL_MS, TAB_BAR__HEIGHT_PX, TAB_BAR__OVERLAY_PROBE_MS, TAB_BAR__PANEL_MIN_OPEN_PX, TAB_BAR__PANEL_RESTORE_TIMEOUT_MS, TAB_BAR__RIGHT_PANEL_DEFAULT_OPEN_PX, TAB_BAR__SETTINGS_BUTTON_HEIGHT_PX, TAB_BAR__SETTINGS_BUTTON_INSET_PX, TAB_BAR__SIDEBAR_DEFAULT_OPEN_PX, TAB_BAR__SLIDE_GRACE_MS, TAB_BAR__TAB_DEFAULT_WIDTH_PX, TAB_BAR__TAB_DRAG_DISTANCE_PX } from "./tab-bar.js";
-import { settingsFrom, settingsSettled } from "./sidebar-plan.js";
+import { settingsFrom, settingsSettled, sidebarPlan } from "./sidebar-plan.js";
 import { View, div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { closeOverlay, panes, props, run, setShared, shared, spaces, terminals, window, writeTextFile } from "herdr";
@@ -48,7 +47,6 @@ var Tabs = class extends View {
 	nativePinned;
 	nativeHeaderWidth;
 	panelVisibility;
-	smoothSidebar;
 	pressed;
 	overTab;
 	overSide;
@@ -88,14 +86,6 @@ var Tabs = class extends View {
 		this.initPanelVisibility();
 	}
 	initPanelVisibility() {
-		this.smoothSidebar = new SmoothSidebarMotion(() => this.panelVisibility.sidebar, {
-			run,
-			find,
-			layout: layoutTree,
-			props,
-			setShared,
-			write: (path, text) => writeTextFile(path, text, null)
-		});
 		this.nativePinned = false;
 		this.nativeHeaderWidth = 0;
 		this.panelVisibility = {
@@ -293,7 +283,7 @@ var Tabs = class extends View {
 	}
 	toggleSidebar(cx) {
 		if (props()?.motion === "native") return this.toggleSidebarNative(cx);
-		this.smoothSidebar.toggle(cx);
+		this.panelVisibility.sidebar.moveStepped(cx, this.panelVisibilityEnv(), sidebarPlan(this.panelVisibility.sidebar, find(layoutTree(), "left-sidebar")));
 	}
 	panelVisibilityEnv() {
 		return {
@@ -685,7 +675,7 @@ var Tabs = class extends View {
 			});
 			return;
 		}
-		this.smoothSidebar.start(cx, {
+		this.panelVisibility.sidebar.moveStepped(cx, this.panelVisibilityEnv(), {
 			open: restore,
 			target,
 			from: from / restore

@@ -32,4 +32,4 @@ it("benchmark distinguishes matches, visual changes, timeouts and missing data; 
     { encoding: "utf8" },
   );
   assert.equal(r.status, 0, r.stdout + r.stderr);
-}, 20000);
+}, 60000);

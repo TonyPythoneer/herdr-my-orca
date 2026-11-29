@@ -506,11 +506,6 @@
       "output": "mods/orca-changes/source-control-dialogs.js"
     },
     {
-      "id": "orca-header-smooth-sidebar-motion",
-      "source": "src/composables/sidebar-visibility/smooth-sidebar-motion.ts",
-      "output": "mods/orca-header/smooth-sidebar-motion.js"
-    },
-    {
       "id": "orca-header-tab-label",
       "source": "src/services/tabs/tab-label.ts",
       "output": "mods/orca-header/tab-label.js"

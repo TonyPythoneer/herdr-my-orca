@@ -11,6 +11,8 @@ import {
   TAB_BAR__SIDEBAR_STEP_MS,
 } from "../../config/ui-settings/header/tab-bar.js";
 import { SIDEBAR_ANIMATION__DURATION_MS } from "../../config/ui-settings/sidebar-animation.js";
+import { sidebarEase } from "./sidebar-motion.js";
+import { layoutEase, sidebarMotionMs } from "./sidebar-plan.js";
 
 export type PanelVisibilitySpec = {
   id: string;
@@ -41,6 +43,15 @@ export type MoveOptions = {
 };
 
 type Sample = { ms: number; px: number };
+
+export type SteppedPlan = { open: number; target: number; from: number };
+
+type SteppedMotion = SteppedPlan & {
+  dur: number;
+  t0: number;
+  kind: string;
+  samples: Sample[] | null;
+};
 
 export class PanelVisibility {
   id: string;
@@ -230,5 +241,115 @@ export class PanelVisibility {
       afterMove?.();
       finishCx.notify();
     });
+  }
+  moveStepped(
+    cx: AsyncContext,
+    env: PanelVisibilityEnv,
+    plan: SteppedPlan,
+    onFinish?: () => void,
+  ): void {
+    const token = ++this.token;
+    this.busy = true;
+    this.goal = plan.target;
+    cx.spawn((taskCx) => this.runStepped(taskCx, env, token, plan, onFinish));
+  }
+
+  private async runStepped(
+    cx: AsyncContext,
+    env: PanelVisibilityEnv,
+    token: number,
+    plan: SteppedPlan,
+    onFinish?: () => void,
+  ): Promise<void> {
+    const { open, target } = plan;
+    await cx.sleep(TAB_BAR__LEAVE_RENDER_MS);
+    if (token !== this.token) return;
+    if (!(await this.showWhenHidden(cx, env, token, target))) return;
+    const motion = this.steppedMotionOf(env, plan);
+    if (!(await this.stepThrough(cx, env, token, motion))) return;
+    this.writeSteppedSamples(env, motion);
+    if (target === 0) {
+      env.run("layout.hide", { id: this.id });
+      await cx.sleep(TAB_BAR__SIDEBAR_HIDE_SETTLE_MS);
+      if (token !== this.token) return;
+      if (onFinish) env.run("layout.resize", { id: this.id, px: open });
+    }
+    if (onFinish) onFinish();
+    else {
+      env.run("layout.resize", { id: this.id, px: open });
+      this.after(target);
+    }
+    this.busy = false;
+    this.goal = undefined;
+    cx.notify();
+  }
+
+  private async showWhenHidden(
+    cx: AsyncContext,
+    env: PanelVisibilityEnv,
+    token: number,
+    target: number,
+  ): Promise<boolean> {
+    if (target <= 0 || !env.find(env.layout(), this.id)?.hidden) return true;
+    env.run("layout.resize", { id: this.id, px: 1 });
+    await cx.sleep(TAB_BAR__SIDEBAR_RESIZE_SETTLE_MS);
+    if (token !== this.token) return false;
+    env.run("layout.show", { id: this.id });
+    await cx.sleep(TAB_BAR__SIDEBAR_SHOW_SETTLE_MS);
+    return token === this.token;
+  }
+
+  private steppedMotionOf(env: PanelVisibilityEnv, plan: SteppedPlan): SteppedMotion {
+    const props = env.props();
+    return {
+      ...plan,
+      dur: sidebarMotionMs(Math.abs(plan.target - plan.from)),
+      t0: Date.now(),
+      kind: props?.motion === "layout" ? "layout" : "smooth",
+      samples: props?.[this.measure] ? [] : null,
+    };
+  }
+
+  private writeSteppedSamples(env: PanelVisibilityEnv, motion: SteppedMotion): void {
+    if (!motion.samples) return;
+    env
+      .write(
+        `/tmp/sidebar-motion-${motion.t0}.json`,
+        JSON.stringify({
+          motion: motion.kind,
+          open: motion.open,
+          target: motion.target,
+          dur: motion.dur,
+          samples: motion.samples,
+        }),
+      )
+      .catch(() => {});
+  }
+
+  private async stepThrough(
+    cx: AsyncContext,
+    env: PanelVisibilityEnv,
+    token: number,
+    motion: SteppedMotion,
+  ): Promise<boolean> {
+    const { open, target, from, dur, t0, kind, samples } = motion;
+    const ease = kind === "layout" ? layoutEase : sidebarEase;
+    let lastPx = -1;
+    for (;;) {
+      const k = Math.min(1, (Date.now() - t0) / dur);
+      this.p = from + (target - from) * ease(k);
+      const px = Math.max(1, Math.round(open * this.p));
+      if (px !== lastPx) {
+        lastPx = px;
+        if (samples) samples.push({ ms: Date.now() - t0, px });
+        env.run("layout.resize", { id: this.id, px });
+        if (target > 0 && env.find(env.layout(), this.id)?.hidden)
+          env.run("layout.show", { id: this.id });
+        cx.notify();
+      }
+      if (k >= 1) return true;
+      await cx.sleep(TAB_BAR__SIDEBAR_STEP_MS);
+      if (token !== this.token) return false;
+    }
   }
 }

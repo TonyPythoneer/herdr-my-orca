@@ -54,7 +54,6 @@ import {
 } from "../../services/tabs/tab-label.js";
 import { insertionSide, reorderedTabPosition } from "../../composables/tab-drag/tab-reorder.js";
 import { listenForHeaderCommands } from "../../composables/header-commands/header-commands.js";
-import { SmoothSidebarMotion } from "../../composables/sidebar-visibility/smooth-sidebar-motion.js";
 import {
   PanelVisibility,
   type PanelVisibilityEnv,
@@ -135,6 +134,7 @@ import {
 import {
   settingsFrom,
   settingsSettled,
+  sidebarPlan,
 } from "../../composables/sidebar-visibility/sidebar-plan.js";
 
 const DROP_REV = 13;
@@ -204,7 +204,6 @@ export default class Tabs extends View {
   nativePinned!: boolean;
   nativeHeaderWidth!: number;
   panelVisibility!: PanelVisibilityByName;
-  smoothSidebar!: SmoothSidebarMotion;
   pressed?: number | null;
   overTab?: string | null;
   overSide?: "left" | "right" | null;
@@ -246,14 +245,6 @@ export default class Tabs extends View {
   }
 
   initPanelVisibility(): void {
-    this.smoothSidebar = new SmoothSidebarMotion(() => this.panelVisibility.sidebar, {
-      run,
-      find,
-      layout: layoutTree,
-      props,
-      setShared,
-      write: (path, text) => writeTextFile(path, text, null),
-    });
     this.nativePinned = false;
     this.nativeHeaderWidth = 0;
     this.panelVisibility = {
@@ -486,7 +477,11 @@ export default class Tabs extends View {
 
   toggleSidebar(cx: AsyncContext): void {
     if (props()?.motion === "native") return this.toggleSidebarNative(cx);
-    this.smoothSidebar.toggle(cx);
+    this.panelVisibility.sidebar.moveStepped(
+      cx,
+      this.panelVisibilityEnv(),
+      sidebarPlan(this.panelVisibility.sidebar, find(layoutTree(), "left-sidebar")),
+    );
   }
 
   panelVisibilityEnv(): PanelVisibilityEnv {
@@ -1002,10 +997,15 @@ export default class Tabs extends View {
       this.moveSettingsNative(cx, open, resize, { sidebar, restore, target, from });
       return;
     }
-    this.smoothSidebar.start(cx, { open: restore, target, from: from / restore }, () => {
-      setShared("left-sidebar.collapsed", target === 0);
-      this.finishSettings(open);
-    });
+    this.panelVisibility.sidebar.moveStepped(
+      cx,
+      this.panelVisibilityEnv(),
+      { open: restore, target, from: from / restore },
+      () => {
+        setShared("left-sidebar.collapsed", target === 0);
+        this.finishSettings(open);
+      },
+    );
   }
 
   moveSettingsNative(

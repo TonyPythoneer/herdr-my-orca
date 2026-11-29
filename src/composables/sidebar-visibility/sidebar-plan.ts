@@ -1,6 +1,13 @@
 import type { LayoutNode } from "../../components/header/types.js";
-import { TAB_BAR__SIDEBAR_DEFAULT_OPEN_PX } from "../../config/ui-settings/header/tab-bar.js";
-import type { PanelVisibility } from "./panel-visibility.js";
+import {
+  TAB_BAR__SIDEBAR_DEFAULT_OPEN_PX,
+  TAB_BAR__STEPPED_MOTION_BASE_MS,
+  TAB_BAR__STEPPED_MOTION_DISTANCE_MS,
+  TAB_BAR__STEPPED_MOTION_DISTANCE_WEIGHT,
+  TAB_BAR__STEPPED_MOTION_TAIL_MS,
+} from "../../config/ui-settings/header/tab-bar.js";
+
+export type PlannedPanel = { openPx: number; busy: boolean; goal: number | undefined; p: number };
 
 export const layoutEase = (() => {
   const [x1, y1, x2, y2] = [0.32, 0.72, 0, 1];
@@ -20,11 +27,16 @@ export const layoutEase = (() => {
 })();
 
 export function sidebarMotionMs(distance: number): number {
-  return (320 + 120 * distance) * (0.5 + 0.5 * distance) + 60;
+  return (
+    (TAB_BAR__STEPPED_MOTION_BASE_MS + TAB_BAR__STEPPED_MOTION_DISTANCE_MS * distance) *
+      (TAB_BAR__STEPPED_MOTION_DISTANCE_WEIGHT +
+        TAB_BAR__STEPPED_MOTION_DISTANCE_WEIGHT * distance) +
+    TAB_BAR__STEPPED_MOTION_TAIL_MS
+  );
 }
 
 export function sidebarPlan(
-  visibility: PanelVisibility,
+  visibility: PlannedPanel,
   node: LayoutNode | null | undefined,
 ): { open: number; target: number; from: number } {
   const hidden = Boolean(node?.hidden);

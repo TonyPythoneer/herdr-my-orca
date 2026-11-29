@@ -209,7 +209,6 @@ test("settings renders one narrowing motion and restores from the saved width af
   hostState.spaces = () => [{ active: true, tabs: [{ id: "one" }] }];
   hostState.theme = () => new Proxy({}, { get: (_t, k) => String(k) });
   const view = new Tabs();
-  Object.assign(view, { panelVisibility: { sidebar: { token: 0 } } });
   layoutTree = tree("agent-settings");
   view.render(cx);
   view.render(cx);
@@ -229,7 +228,6 @@ test("settings renders one narrowing motion and restores from the saved width af
   log.length = 0;
   layoutTree = tree("terminals");
   const reloaded = new Tabs();
-  Object.assign(reloaded, { panelVisibility: { sidebar: { token: 0 } } });
   reloaded.syncSettingsSidebar(cx, false);
   assert.deepEqual(log, [["layout.show", { id: "sidebar-top" }]]);
   await tasks.shift()?.(cx);

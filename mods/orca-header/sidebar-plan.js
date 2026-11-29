@@ -1,4 +1,4 @@
-import { TAB_BAR__SIDEBAR_DEFAULT_OPEN_PX } from "./tab-bar.js";
+import { TAB_BAR__SIDEBAR_DEFAULT_OPEN_PX, TAB_BAR__STEPPED_MOTION_BASE_MS, TAB_BAR__STEPPED_MOTION_DISTANCE_MS, TAB_BAR__STEPPED_MOTION_DISTANCE_WEIGHT, TAB_BAR__STEPPED_MOTION_TAIL_MS } from "./tab-bar.js";
 
                                                      
 const layoutEase = (() => {
@@ -23,7 +23,7 @@ const layoutEase = (() => {
 	};
 })();
 function sidebarMotionMs(distance) {
-	return (320 + 120 * distance) * (.5 + .5 * distance) + 60;
+	return (320 + 120 * distance) * (TAB_BAR__STEPPED_MOTION_DISTANCE_WEIGHT + TAB_BAR__STEPPED_MOTION_DISTANCE_WEIGHT * distance) + 60;
 }
 function sidebarPlan(visibility, node) {
 	const hidden = Boolean(node?.hidden);
