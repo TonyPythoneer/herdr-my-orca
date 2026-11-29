@@ -1,3 +1,4 @@
+import { run } from "herdr";
 import {
   SPECS,
   PI_THINKING,
@@ -368,4 +369,26 @@ export function parseModels(parser: string, stdout: unknown): ModelEntry[] {
   const parse = PARSERS[parser];
   if (!parse) throw new Error(`no model parser named ${parser}`);
   return parse(String(stdout ?? ""));
+}
+
+export function agentDisabledMessage(input: {
+  key: string;
+  name: string;
+  remote: boolean;
+  disabled: Set<string>;
+}): string | null {
+  if (!input.remote && input.disabled.has(input.key))
+    return `${input.name} is disabled in Agent Settings.`;
+  return null;
+}
+
+export function withHerdrEnvArgv(argv: string[], herdrEnv: boolean): string[] {
+  return herdrEnv ? ["env", "HERDR_ENV=1", ...argv] : argv;
+}
+
+export function openAgentTab(
+  space: { id: string; folder?: string } | undefined,
+  argv: string[],
+): void {
+  run("tab.new", { space: space?.id, ...(space?.folder ? { folder: space.folder } : {}), argv });
 }

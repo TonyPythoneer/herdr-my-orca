@@ -1,4 +1,4 @@
-import { describe, test } from "vite-plus/test";
+import { describe, test, vi, beforeEach } from "vite-plus/test";
 import assert from "node:assert/strict";
 import type { AgentSpec } from "../../../src/services/agent-launch/agent-flyout.js";
 import {
@@ -16,6 +16,9 @@ import {
   readGroup,
   readValues,
   sectionsOf,
+  agentDisabledMessage,
+  withHerdrEnvArgv,
+  openAgentTab,
 } from "../../../src/services/agent-launch/agent-flyout.js";
 describe("agent flyout specs", () => {
   const SOURCES = new Set(["claudeOutputStyles"]);
@@ -570,5 +573,87 @@ describe("agent flyout specs", () => {
     ]);
     assert.throws(() => parseModels("claudeInitialize", "nothing"), /did not list/);
     assert.throws(() => parseModels("nope", ""), /no model parser/);
+  });
+});
+
+describe("agentDisabledMessage", () => {
+  test("disabled key on a local machine returns the message", () => {
+    assert.equal(
+      agentDisabledMessage({
+        key: "claude",
+        name: "Claude",
+        remote: false,
+        disabled: new Set(["claude"]),
+      }),
+      "Claude is disabled in Agent Settings.",
+    );
+  });
+
+  test("disabled key on a remote space returns null", () => {
+    assert.equal(
+      agentDisabledMessage({
+        key: "claude",
+        name: "Claude",
+        remote: true,
+        disabled: new Set(["claude"]),
+      }),
+      null,
+    );
+  });
+
+  test("enabled key returns null", () => {
+    assert.equal(
+      agentDisabledMessage({
+        key: "claude",
+        name: "Claude",
+        remote: false,
+        disabled: new Set(["codex"]),
+      }),
+      null,
+    );
+  });
+});
+
+describe("withHerdrEnvArgv", () => {
+  test("adds env prefix when herdrEnv is true", () => {
+    const argv = ["opencode", "--standalone"];
+    const result = withHerdrEnvArgv(argv, true);
+    assert.deepEqual(result, ["env", "HERDR_ENV=1", "opencode", "--standalone"]);
+  });
+
+  test("returns the same argv when herdrEnv is false", () => {
+    const argv = ["opencode", "--standalone"];
+    assert.equal(withHerdrEnvArgv(argv, false), argv);
+  });
+});
+
+const calls: string[] = [];
+vi.mock("herdr", () => ({
+  run: vi.fn((req: string, props: Record<string, unknown>) => {
+    calls.push(JSON.stringify([req, props]));
+    return undefined;
+  }),
+}));
+
+describe("openAgentTab", () => {
+  beforeEach(() => {
+    calls.length = 0;
+  });
+
+  test("with a space that has id and folder", () => {
+    openAgentTab({ id: "space-1", folder: "/home/project" }, ["opencode", "--standalone"]);
+    assert.deepEqual(calls, [
+      JSON.stringify([
+        "tab.new",
+        { space: "space-1", folder: "/home/project", argv: ["opencode", "--standalone"] },
+      ]),
+    ]);
+  });
+
+  test("with undefined space", () => {
+    openAgentTab(undefined, ["opencode", "--standalone"]);
+    assert.deepEqual(calls, [
+      JSON.stringify(["tab.new", { space: undefined, argv: ["opencode", "--standalone"] }]),
+    ]);
   });
 });

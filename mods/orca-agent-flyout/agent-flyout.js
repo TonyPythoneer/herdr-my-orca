@@ -1,5 +1,6 @@
 import { DEFAULT_AGENTS, DEFAULT_AGENTS_TEXT, DEFAULT_PROMPT, PI_THINKING, SPECS } from "./agent-launch-specs.js";
 import { piModelLimits, supportsCodingModel } from "./codex-provider.js";
+import { run } from "herdr";
 
                                             
 const hasFlyout = (key) => Object.hasOwn(SPECS, key);
@@ -220,5 +221,23 @@ function parseModels(parser, stdout) {
 	if (!parse) throw new Error(`no model parser named ${parser}`);
 	return parse(String(stdout ?? ""));
 }
+function agentDisabledMessage(input) {
+	if (!input.remote && input.disabled.has(input.key)) return `${input.name} is disabled in Agent Settings.`;
+	return null;
+}
+function withHerdrEnvArgv(argv, herdrEnv) {
+	return herdrEnv ? [
+		"env",
+		"HERDR_ENV=1",
+		...argv
+	] : argv;
+}
+function openAgentTab(space, argv) {
+	run("tab.new", {
+		space: space?.id,
+		...space?.folder ? { folder: space.folder } : {},
+		argv
+	});
+}
 
-export { DEFAULT_AGENTS, DEFAULT_AGENTS_TEXT, DEFAULT_PROMPT, PARSERS, PI_THINKING, SPECS, buildArgv, buildCommandPreviewSignature, defaultValues, getAvailableModelsForSource, getSelectedModel, hasFlyout, isFastModeAvailable, optionArgs, parseModels, presetOf, readGroup, readValues, sectionsOf };
+export { DEFAULT_AGENTS, DEFAULT_AGENTS_TEXT, DEFAULT_PROMPT, PARSERS, PI_THINKING, SPECS, agentDisabledMessage, buildArgv, buildCommandPreviewSignature, defaultValues, getAvailableModelsForSource, getSelectedModel, hasFlyout, isFastModeAvailable, openAgentTab, optionArgs, parseModels, presetOf, readGroup, readValues, sectionsOf, withHerdrEnvArgv };

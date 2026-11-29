@@ -142,6 +142,9 @@ import {
   isFastModeAvailable,
   getAvailableModelsForSource,
   getSelectedModel,
+  agentDisabledMessage,
+  withHerdrEnvArgv,
+  openAgentTab,
   type AgentSpec,
   type OptionSpec,
 } from "../../services/agent-launch/agent-flyout.js";
@@ -881,8 +884,14 @@ class AgentConfigCore {
       return;
     }
     const manager = await readManagerSettings();
-    if (!space?.machine && manager.disabled.has(p.key as string)) {
-      this.failLaunch(`${p.name ?? p.key} is disabled in Agent Settings.`, cx);
+    const disabledMessage = agentDisabledMessage({
+      key: p.key as string,
+      name: (p.name ?? p.key) as string,
+      remote: Boolean(space?.machine),
+      disabled: manager.disabled,
+    });
+    if (disabledMessage) {
+      this.failLaunch(disabledMessage, cx);
       return;
     }
     const built = await this.buildAgentLaunchCommand(p);
@@ -890,7 +899,7 @@ class AgentConfigCore {
       this.failLaunch(built.error, cx);
       return;
     }
-    const argv = manager.herdrEnv ? ["env", "HERDR_ENV=1", ...built.argv] : built.argv;
+    const argv = withHerdrEnvArgv(built.argv, manager.herdrEnv);
     await this.startTerminal(p, space, argv, cx);
   }
 
@@ -902,11 +911,7 @@ class AgentConfigCore {
   ): Promise<void> {
     this.persistModelSelectionAndVisibility();
     if (this.spec.wrap?.after === "opencodeVariant") await this.rememberVariant();
-    run("tab.new", {
-      space: space?.id,
-      ...(space?.folder ? { folder: space.folder } : {}),
-      argv,
-    });
+    openAgentTab(space, argv);
     if (this.settingsContext) {
       this.launching = false;
       run("layout.select", { stack: "center-stack", child: "terminals" });

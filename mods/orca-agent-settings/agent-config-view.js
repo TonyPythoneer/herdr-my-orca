@@ -16,7 +16,7 @@ import { readGatewayEnabledFlag, readProviderRecords, readSavedSettingsText, rem
 import { ROW } from "./list-viewport.js";
 import { selectionMark } from "./selection-ui.js";
 import { themeColor } from "./theme-color.js";
-import { buildArgv, buildCommandPreviewSignature, defaultValues, getAvailableModelsForSource, getSelectedModel, isFastModeAvailable, presetOf, readGroup, readValues, sectionsOf } from "./agent-flyout.js";
+import { agentDisabledMessage, buildArgv, buildCommandPreviewSignature, defaultValues, getAvailableModelsForSource, getSelectedModel, isFastModeAvailable, openAgentTab, presetOf, readGroup, readValues, sectionsOf, withHerdrEnvArgv } from "./agent-flyout.js";
 import { div, image, svg } from "gpui-kit";
 import { HoverCard, Input, InputState, Textarea, TextareaState, h_flex, v_flex } from "gpui-base";
 import { appHome, checking, closeOverlay, props, run, setShared, settings, shared, spaces, theme } from "herdr";
@@ -535,8 +535,14 @@ var AgentConfigCore = class {
 			return;
 		}
 		const manager = await readManagerSettings();
-		if (!space?.machine && manager.disabled.has(p.key)) {
-			this.failLaunch(`${p.name ?? p.key} is disabled in Agent Settings.`, cx);
+		const disabledMessage = agentDisabledMessage({
+			key: p.key,
+			name: p.name ?? p.key,
+			remote: Boolean(space?.machine),
+			disabled: manager.disabled
+		});
+		if (disabledMessage) {
+			this.failLaunch(disabledMessage, cx);
 			return;
 		}
 		const built = await this.buildAgentLaunchCommand(p);
@@ -544,21 +550,13 @@ var AgentConfigCore = class {
 			this.failLaunch(built.error, cx);
 			return;
 		}
-		const argv = manager.herdrEnv ? [
-			"env",
-			"HERDR_ENV=1",
-			...built.argv
-		] : built.argv;
+		const argv = withHerdrEnvArgv(built.argv, manager.herdrEnv);
 		await this.startTerminal(p, space, argv, cx);
 	}
 	async startTerminal(p, space, argv, cx) {
 		this.persistModelSelectionAndVisibility();
 		if (this.spec.wrap?.after === "opencodeVariant") await this.rememberVariant();
-		run("tab.new", {
-			space: space?.id,
-			...space?.folder ? { folder: space.folder } : {},
-			argv
-		});
+		openAgentTab(space, argv);
 		if (this.settingsContext) {
 			this.launching = false;
 			run("layout.select", {
