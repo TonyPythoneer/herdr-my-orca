@@ -2,8 +2,8 @@ import { afterEach, it } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { div, type Context, type Element, type ViewClass } from "gpui-kit";
 import type { spaces } from "herdr";
-import { createAgentConfigClass } from "../../src/shared/agent-config-view.js";
-import { SPECS } from "../../src/shared/agent-flyout.js";
+import { createAgentConfigClass } from "../../src/components/agent-launch/agent-config-view.js";
+import { SPECS } from "../../src/services/agent-launch/agent-flyout.js";
 import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
@@ -125,7 +125,7 @@ it("installs core methods while preserving both Herdr view and standalone base p
   const standalone = subjectFor();
 
   assert.ok(view instanceof ViewBase);
-  assert.equal(typeof view.loadSaved, "function");
+  assert.equal(typeof view.loadSavedConfiguration, "function");
   assert.equal(
     Object.getOwnPropertyDescriptor(Object.getPrototypeOf(view), "render")?.value instanceof
       Function,
@@ -139,7 +139,7 @@ it("rejects malformed persisted settings without throwing out of the view loader
   host.__herdrReadTextFile = async (path) => (path.endsWith("agent-config.json") ? "{" : null);
   const subject = subjectFor();
 
-  await subject.loadSaved(context);
+  await subject.loadSavedConfiguration(context);
 
   assert.match(subject.error, /Could not list models/);
   assert.equal(subject.models, null);
@@ -149,7 +149,7 @@ it("blocks a launch preview when an editor contains malformed JSON and records i
   const subject = subjectFor();
   subject.editors.agents.input.set_value('{"broken": }');
 
-  assert.equal(subject.readEditors({ ...subject.values }), true);
+  assert.equal(subject.readAndValidateOptionEditors({ ...subject.values }), true);
   assert.equal(subject.editors.agents.error?.line, 1);
   assert.equal(subject.editors.agents.dirty, true);
 });
@@ -160,7 +160,7 @@ it("rejects a concurrent settings write when this agent changed on disk", async 
   subject.snapshot = JSON.stringify({ claude: { model: "old-model" } });
   host.__herdrReadTextFile = async () => JSON.stringify({ claude: { model: "new-model" } });
 
-  await assert.rejects(subject.settingsWriteBase(), /changed on disk/);
+  await assert.rejects(subject.readConfigurationWriteBase(), /changed on disk/);
 });
 
 it("clears a selected provider when its persisted provider file is malformed", async () => {
@@ -187,7 +187,7 @@ it("omits effort when switching to a model that has no supported effort values",
   };
 
   subject.choose(subject.models[1]);
-  subject.remember();
+  subject.persistModelSelectionAndVisibility();
   await subject.saving;
 
   assert.equal(subject.effort, undefined);
@@ -247,7 +247,7 @@ it("creates a style for a spec without a style option under the legacy undefined
     AGENT_CONFIG_WORLDS["codex, fresh cache, providers, saved choices"],
   );
   setMockValue(harness.menu.styleInput, "fresh");
-  harness.menu.createStyle(asContext(harness.cx));
+  harness.menu.createOutputStyle(asContext(harness.cx));
   await settle(harness);
   assert.equal(harness.menu.values["undefined"], "fresh");
 });
@@ -275,13 +275,13 @@ it("keeps the flyout open on an internal mouse-down and closes both overlays on 
   harness.menu.init({}, asContext(harness.cx));
   harness.menu.render();
   const mouseDown = harness.runtime.handlers.find(
-    ([name, , id]) => name === "on_mouse_down" && id === "orca-agent-flyout",
+    ([name, , id]) => name === "on_mouse_down" && id === "agent-launch-options--root",
   );
   const keyDown = harness.runtime.handlers.find(
-    ([name, , id]) => name === "on_key_down" && id === "orca-agent-flyout",
+    ([name, , id]) => name === "on_key_down" && id === "agent-launch-options--root",
   );
   const outsideDown = harness.runtime.handlers.find(
-    ([name, , id]) => name === "on_mouse_down_out" && id === "orca-agent-flyout",
+    ([name, , id]) => name === "on_mouse_down_out" && id === "agent-launch-options--root",
   );
   assert.ok(mouseDown);
   assert.ok(keyDown);
@@ -292,24 +292,26 @@ it("keeps the flyout open on an internal mouse-down and closes both overlays on 
   assert.equal(
     harness.runtime.log.some(
       ([kind, key, value]) =>
-        kind === "closeOverlay" || (kind === "setShared" && key === "orca-agent-flyout" && value === null),
+        kind === "closeOverlay" ||
+        (kind === "setShared" && key === "orca-agent-flyout" && value === null),
     ),
     false,
   );
 
   host.__herdrShared = (key) =>
-    key === "orca-tab-dropdown.bounds"
-      ? { left: 100, top: 100, right: 400, bottom: 300 }
-      : null;
+    key === "orca-tab-dropdown.bounds" ? { left: 100, top: 100, right: 400, bottom: 300 } : null;
   outsideDown[1]({ position: { x: 200, y: 200 } }, harness.cx);
-  assert.equal(harness.runtime.log.some(([kind]) => kind === "closeOverlay"), false);
+  assert.equal(
+    harness.runtime.log.some(([kind]) => kind === "closeOverlay"),
+    false,
+  );
 
   outsideDown[1]({ position: { x: 500, y: 400 } }, harness.cx);
   assert.deepEqual(
     harness.runtime.log.filter(([kind]) => kind === "setShared" || kind === "closeOverlay"),
     [
       ["setShared", "orca-agent-flyout", null],
-    ["setShared", "orca-tab-dropdown.bounds", null],
+      ["setShared", "orca-tab-dropdown.bounds", null],
       ["closeOverlay", "ov"],
       ["closeOverlay", "menu"],
     ],
@@ -338,7 +340,7 @@ it("passes theme colors through unchanged instead of substituting a fallback", (
 
 it("throws when all items are requested for an option that has no item list", () => {
   const subject = subjectFor();
-  assert.throws(() => subject.setAllItems("model", true, context), TypeError);
+  assert.throws(() => subject.setAllCheckboxOptions("model", true, context), TypeError);
 });
 
 type AgentConfigMenu = InstanceType<ReturnType<typeof createAgentConfigClass>>;
@@ -486,39 +488,39 @@ const OPERATIONS: Record<string, (menu: AgentConfigMenu, harness: AgentConfigHar
     "list models": (menu) =>
       menu.listModels().then(plain, (error) => `error: ${errorMessage(error)}`),
     "set value": (menu, harness) =>
-      menu.setValue(
+      menu.setLaunchOptionValue(
         Object.keys(menu.spec.options).find((id) => menu.spec.options[id].type === "select") ?? "",
         "haiku",
         asContext(harness.cx),
       ),
     "pick new style": (menu, harness) =>
-      menu.pickChoice("outputStyle", "+ New style…", asContext(harness.cx)),
+      menu.selectOptionChoice("outputStyle", "+ New style…", asContext(harness.cx)),
     "pick style": (menu, harness) =>
-      menu.pickChoice("outputStyle", "Explanatory", asContext(harness.cx)),
+      menu.selectOptionChoice("outputStyle", "Explanatory", asContext(harness.cx)),
     "create style: empty": (menu, harness) => {
       menu.naming = true;
       setMockValue(menu.styleInput, "");
-      menu.createStyle(asContext(harness.cx));
+      menu.createOutputStyle(asContext(harness.cx));
     },
     "create style: bad name": (menu, harness) => {
       menu.naming = true;
       setMockValue(menu.styleInput, "bad name");
-      menu.createStyle(asContext(harness.cx));
+      menu.createOutputStyle(asContext(harness.cx));
     },
     "create style: new name": (menu, harness) => {
       menu.naming = true;
       setMockValue(menu.styleInput, "fresh");
-      menu.createStyle(asContext(harness.cx));
+      menu.createOutputStyle(asContext(harness.cx));
     },
     "create style: existing name": (menu, harness) => {
       menu.naming = true;
       setMockValue(menu.styleInput, "mine");
-      menu.createStyle(asContext(harness.cx));
+      menu.createOutputStyle(asContext(harness.cx));
     },
     "cancel naming": (menu, harness) => {
       menu.naming = true;
-      menu.cancelNaming(asContext(harness.cx));
-      menu.cancelNaming(asContext(harness.cx));
+      menu.cancelOutputStyleCreation(asContext(harness.cx));
+      menu.cancelOutputStyleCreation(asContext(harness.cx));
     },
     "blur and change": (menu, harness) => {
       const handlers = handlersOf(menu.styleInput);
@@ -531,7 +533,7 @@ const OPERATIONS: Record<string, (menu: AgentConfigMenu, harness: AgentConfigHar
       for (const [id, editor] of Object.entries(menu.editors))
         for (const raw of ['{"a":1}', "{bad", "plain"]) {
           setMockValue(editor.input, raw);
-          menu.saveEditor(id, asContext(harness.cx));
+          menu.saveOptionEditor(id, asContext(harness.cx));
         }
     },
     "editor change": (menu, harness) => {
@@ -540,21 +542,21 @@ const OPERATIONS: Record<string, (menu: AgentConfigMenu, harness: AgentConfigHar
         handlersOf(editor).change?.({}, asContext(harness.cx));
       }
     },
-    "reset preset": (menu, harness) => menu.resetPreset(asContext(harness.cx)),
+    "reset preset": (menu, harness) => menu.resetLaunchDefaults(asContext(harness.cx)),
     "all items": (menu, harness) => {
       for (const [id, option] of Object.entries(menu.spec.options))
         if (option.items?.length) {
-          menu.setAllItems(id, true, asContext(harness.cx));
-          menu.toggleItem(id, option.items[0].id, asContext(harness.cx));
-          menu.setAllItems(id, false, asContext(harness.cx));
+          menu.setAllCheckboxOptions(id, true, asContext(harness.cx));
+          menu.toggleCheckboxOption(id, option.items[0].id, asContext(harness.cx));
+          menu.setAllCheckboxOptions(id, false, asContext(harness.cx));
         }
     },
     "toggle hidden": (menu) => {
-      menu.toggleHidden("m1");
-      menu.toggleHidden("m1");
-      menu.toggleHidden(menu.models?.[0]?.id ?? "");
-      menu.remember();
-      menu.rememberGroup();
+      menu.toggleModelVisibility("m1");
+      menu.toggleModelVisibility("m1");
+      menu.toggleModelVisibility(menu.models?.[0]?.id ?? "");
+      menu.persistModelSelectionAndVisibility();
+      menu.persistModelGroupSelection();
     },
     "set provider": async (menu, harness) => {
       for (const id of ["omlx", "omlx", "none", "gone", "plain"]) {
@@ -573,7 +575,7 @@ const OPERATIONS: Record<string, (menu: AgentConfigMenu, harness: AgentConfigHar
       return rows;
     },
     "open providers": (menu) => menu.openProviders(),
-    "open style file": (menu) => menu.openStyleFile("mine"),
+    "open style file": (menu) => menu.openOutputStyleFile("mine"),
     variant: (menu) => {
       menu.effort = "";
       return menu.rememberVariant().then(() => {
@@ -582,11 +584,11 @@ const OPERATIONS: Record<string, (menu: AgentConfigMenu, harness: AgentConfigHar
       });
     },
     "load providers": async (menu) => plain(await menu.loadProviders()),
-    "build launch": async (menu) => plain(await menu.buildLaunch({ argv: ["x"] })),
+    "build launch": async (menu) => plain(await menu.buildAgentLaunchCommand({ argv: ["x"] })),
     "toggle select": (menu, harness) => {
       menu.open = "model";
-      menu.toggle("model", asContext(harness.cx));
-      menu.toggle("model", asContext(harness.cx));
+      menu.toggleOptionSelect("model", asContext(harness.cx));
+      menu.toggleOptionSelect("model", asContext(harness.cx));
     },
   };
 
@@ -720,7 +722,7 @@ it("renders settings previews for valid commands and reports malformed JSON and 
   harness.menu.model = "m3";
   harness.menu.settingsContext = { key: "codex", argv: ["codex"], herdrEnv: false };
 
-  const preview = await harness.menu.buildPreview(["codex"]);
+  const preview = await harness.menu.buildLaunchCommandPreview(["codex"]);
   assert.ok("argv" in preview);
   assert.ok(preview.argv);
   assert.equal(preview.argv.includes("HERDR_ENV=1"), false);
@@ -737,9 +739,11 @@ it("renders settings previews for valid commands and reports malformed JSON and 
   renderCodexSettings();
   await settle(harness);
   renderCodexSettings();
-  const copyHandler = harness.runtime.handlers.find(([, , id]) => id === "am-copy-command");
+  const copyHandler = harness.runtime.handlers.find(
+    ([, , id]) => id === "agent-settings--copy-launch-command-button",
+  );
   const launchHandler = harness.runtime.handlers.find(
-    ([, , id]) => id === "am-launch-from-settings",
+    ([, , id]) => id === "agent-settings--launch-agent-button",
   );
   assert.ok(copyHandler);
   assert.ok(launchHandler);
@@ -755,7 +759,7 @@ it("renders settings previews for valid commands and reports malformed JSON and 
   claude.menu.settingsLoaded = true;
   claude.menu.model = "haiku";
   claude.menu.editors.agents.input.set_value("{bad");
-  const invalid = await claude.menu.buildPreview(["claude"]);
+  const invalid = await claude.menu.buildLaunchCommandPreview(["claude"]);
   assert.deepEqual(invalid, { error: "Fix invalid JSON to preview the command." });
   claude.menu.settingsSaveError = "This agent changed on disk.";
   const renderSettings = () =>
@@ -803,7 +807,7 @@ it("builds provider commands through direct and aliased gateway routes and rejec
   direct.menu.providers = { omlx: provider };
   direct.menu.model = "provider-model";
 
-  const directLaunch = await direct.menu.buildLaunch({ argv: ["codex"] });
+  const directLaunch = await direct.menu.buildAgentLaunchCommand({ argv: ["codex"] });
   assert.ok("argv" in directLaunch);
   assert.ok(directLaunch.argv);
   if ("argv" in directLaunch) assert.ok(directLaunch.argv.includes("provider-model"));
@@ -822,7 +826,7 @@ it("builds provider commands through direct and aliased gateway routes and rejec
   mapped.menu.providerId = "omlx";
   mapped.menu.providers = { omlx: provider };
   mapped.menu.model = "provider-model";
-  const mappedLaunch = await mapped.menu.buildLaunch({ argv: ["codex"] });
+  const mappedLaunch = await mapped.menu.buildAgentLaunchCommand({ argv: ["codex"] });
   assert.ok("argv" in mappedLaunch);
   assert.ok(mappedLaunch.argv);
   if ("argv" in mappedLaunch) {
@@ -835,7 +839,7 @@ it("builds provider commands through direct and aliased gateway routes and rejec
   invalidRoute.menu.providerId = "omlx";
   invalidRoute.menu.providers = { omlx: provider };
   invalidRoute.menu.model = "provider-model";
-  assert.deepEqual(await invalidRoute.menu.buildLaunch({ argv: ["codex"] }), {
+  assert.deepEqual(await invalidRoute.menu.buildAgentLaunchCommand({ argv: ["codex"] }), {
     error: "LiteLLM is unavailable or the selected model is not configured.",
   });
 
@@ -905,7 +909,8 @@ it("renders long model lists with scroll handling, hover tips, and provider stat
   assert.ok(harness.runtime.log.some(([event]) => event === "stop"));
 
   const hover = harness.runtime.handlers.find(
-    ([name, , id]) => name === "on_hover" && id === "cfg-hot-model-model-0",
+    ([name, , id]) =>
+      name === "on_hover" && id === "agent-launch-options--model-hover-card-trigger-model-0",
   );
   assert.ok(hover);
   await hover[1](true, harness.cx);
@@ -932,11 +937,11 @@ it("drops a preview job whose signature changed before it resolved", async () =>
   assert.equal(harness.menu.previewKey, null);
   harness.runtime.jobs.length = 0;
 
-  harness.menu.syncPreview(["codex"], asContext(harness.cx));
+  harness.menu.refreshLaunchCommandPreview(["codex"], asContext(harness.cx));
   const stale = harness.runtime.jobs.shift();
   assert.ok(stale);
   harness.menu.values = { ...harness.menu.values, model: "m1" };
-  harness.menu.syncPreview(["codex"], asContext(harness.cx));
+  harness.menu.refreshLaunchCommandPreview(["codex"], asContext(harness.cx));
   const fresh = harness.runtime.jobs.shift();
   assert.ok(fresh);
   harness.menu.previewResult = { error: "sentinel" };
@@ -951,21 +956,21 @@ it("records a preview build failure and prefixes HERDR_ENV=1 by default", async 
   const harness = await openedWorld(
     AGENT_CONFIG_WORLDS["codex, fresh cache, providers, saved choices"],
   );
-  assert.deepEqual(await harness.menu.buildPreview(["codex"]), {
+  assert.deepEqual(await harness.menu.buildLaunchCommandPreview(["codex"]), {
     error: "Choose an available model before previewing the command.",
   });
   harness.menu.settingsLoaded = true;
   harness.menu.model = "m3";
   harness.menu.settingsContext = { key: "codex", argv: ["codex"] };
-  const preview = await harness.menu.buildPreview(["codex"]);
+  const preview = await harness.menu.buildLaunchCommandPreview(["codex"]);
   assert.ok("argv" in preview);
   assert.ok(preview.argv);
   assert.deepEqual(preview.argv.slice(0, 2), ["env", "HERDR_ENV=1"]);
 
-  harness.menu.buildPreview = async () => {
+  harness.menu.buildLaunchCommandPreview = async () => {
     throw new Error("preview exploded");
   };
-  harness.menu.syncPreview(["codex"], asContext(harness.cx));
+  harness.menu.refreshLaunchCommandPreview(["codex"], asContext(harness.cx));
   const job = harness.runtime.jobs.shift();
   assert.ok(job);
   await job(harness.cx);
@@ -977,7 +982,7 @@ it("reports save conflicts and write failures and clears the error after a succe
   subject.settingsContext = { key: "claude" };
   subject.snapshot = JSON.stringify({ claude: { model: "old-model" } });
   host.__herdrReadTextFile = async () => JSON.stringify({ claude: { model: "new-model" } });
-  subject.remember();
+  subject.persistModelSelectionAndVisibility();
   await subject.saving;
   assert.match(subject.settingsSaveError ?? "", /changed on disk/);
 
@@ -985,12 +990,12 @@ it("reports save conflicts and write failures and clears the error after a succe
   host.__herdrWriteTextFile = async () => {
     throw new Error("disk full");
   };
-  subject.remember();
+  subject.persistModelSelectionAndVisibility();
   await subject.saving;
   assert.equal(subject.settingsSaveError, "disk full");
 
   host.__herdrWriteTextFile = async () => null;
-  subject.remember();
+  subject.persistModelSelectionAndVisibility();
   await subject.saving;
   assert.equal(subject.settingsSaveError, null);
 
@@ -999,7 +1004,7 @@ it("reports save conflicts and write failures and clears the error after a succe
   host.__herdrWriteTextFile = async () => {
     throw new Error("read-only");
   };
-  standalone.remember();
+  standalone.persistModelSelectionAndVisibility();
   await standalone.saving;
   assert.equal(standalone.settingsSaveError, undefined);
 });
@@ -1011,11 +1016,14 @@ it("validates style names and cancels naming from the selector and the Escape ke
   menu.naming = true;
   handlersOf(menu.styleInput).submit?.({}, asContext(harness.cx));
   assert.equal(menu.nameError, true);
-  assert.equal(menu.choiceLabel(menu.spec.options.outputStyle, true), "LETTERS, DIGITS, - _ ONLY");
+  assert.equal(
+    menu.getOptionFieldLabel(menu.spec.options.outputStyle, true),
+    "LETTERS, DIGITS, - _ ONLY",
+  );
 
   const theme = themeFixture();
   const clickFrom = harness.runtime.handlers.length;
-  menu.choiceSelect("outputStyle", menu.spec.options.outputStyle, theme);
+  menu.optionSelectTrigger("outputStyle", menu.spec.options.outputStyle, theme);
   const toggle = harness.runtime.handlers
     .slice(clickFrom)
     .find(([name, , id]) => name === "on_click" && id === "outputStyle-select");
@@ -1029,7 +1037,7 @@ it("validates style names and cancels naming from the selector and the Escape ke
 
   const keyFrom = harness.runtime.handlers.length;
   menu.naming = true;
-  menu.nameEntry();
+  menu.outputStyleNameInput();
   const escape = harness.runtime.handlers
     .slice(keyFrom)
     .filter(([name]) => name === "on_key_down")
@@ -1050,21 +1058,21 @@ it("renders selector, checklist, grouped-model, and mixed editor controls", () =
   ];
   codex.menu.model = "fast-model";
   codex.menu.values.codexOff = ["apps"];
-  assert.ok(codex.menu.selectControl("model", t));
-  assert.ok(codex.menu.selectControl("effort", t));
-  assert.ok(codex.menu.selectControl("fast", t));
+  assert.ok(codex.menu.renderOptionField("model", t));
+  assert.ok(codex.menu.renderOptionField("effort", t));
+  assert.ok(codex.menu.renderOptionField("fast", t));
   codex.menu.model = "plain-model";
-  assert.equal(codex.menu.selectControl("effort", t), null);
+  assert.equal(codex.menu.renderOptionField("effort", t), null);
   codex.menu.model = "fast-model";
-  assert.ok(codex.menu.selectRow(["model", "effort", "fast"], t).length > 0);
-  const checklist = codex.menu.checklist("codexOff", t);
+  assert.ok(codex.menu.selectFieldGroup(["model", "effort", "fast"], t).length > 0);
+  const checklist = codex.menu.checkboxGroup("codexOff", t);
   assert.match(JSON.stringify(plain(nodeOf(checklist))), /codexOff-all/);
   assert.ok(
     codex.menu.sectionBody({ title: "OTHER", options: Object.keys(codex.menu.spec.options) }, t),
   );
-  assert.ok(codex.menu.listFor("model", t));
-  assert.ok(codex.menu.listFor("effort", t));
-  assert.ok(codex.menu.listFor("fast", t));
+  assert.ok(codex.menu.renderOptionSelectionList("model", t));
+  assert.ok(codex.menu.renderOptionSelectionList("effort", t));
+  assert.ok(codex.menu.renderOptionSelectionList("fast", t));
 
   const opencode = startWorld({ key: "opencode", argv: ["opencode"], checking: true });
   opencode.menu.init({}, asContext(opencode.cx));
@@ -1088,9 +1096,9 @@ it("renders selector, checklist, grouped-model, and mixed editor controls", () =
   claude.menu.init({}, asContext(claude.cx));
   assert.equal(claude.menu.editorElements("agents", t).length, 2);
   assert.equal(claude.menu.editorElements("systemPrompt", t).length, 2);
-  assert.ok(claude.menu.selectControl("advisorModel", t));
-  assert.ok(claude.menu.selectControl("outputStyle", t));
-  assert.ok(claude.menu.listFor("advisorModel", t));
+  assert.ok(claude.menu.renderOptionField("advisorModel", t));
+  assert.ok(claude.menu.renderOptionField("outputStyle", t));
+  assert.ok(claude.menu.renderOptionSelectionList("advisorModel", t));
 });
 
 const handlerNamed = (harness: AgentConfigHarness, id: string, event = "on_click"): Handler => {
@@ -1135,7 +1143,7 @@ it("expands the Codex MCP switch from config.toml and to nothing when the file i
   const absent = startWorld({ key: "codex", argv: ["codex"], checking: true });
   absent.menu.init({}, asContext(absent.cx));
   absent.menu.values.codexOff = ["mcp"];
-  const withoutFile = await absent.menu.buildLaunch({ argv: ["codex"] });
+  const withoutFile = await absent.menu.buildAgentLaunchCommand({ argv: ["codex"] });
 
   const present = startWorld({
     key: "codex",
@@ -1145,7 +1153,7 @@ it("expands the Codex MCP switch from config.toml and to nothing when the file i
   });
   present.menu.init({}, asContext(present.cx));
   present.menu.values.codexOff = ["mcp"];
-  const withFile = await present.menu.buildLaunch({ argv: ["codex"] });
+  const withFile = await present.menu.buildAgentLaunchCommand({ argv: ["codex"] });
 
   assert.ok("argv" in withoutFile);
   assert.ok("argv" in withFile);
@@ -1187,10 +1195,10 @@ it("refuses to save when agent-config.json is valid JSON but not an object", asy
   subject.snapshot = "{}";
   for (const text of ["[]", "null"]) {
     host.__herdrReadTextFile = async () => text;
-    await assert.rejects(subject.settingsWriteBase(), /Invalid agent-config.json/);
+    await assert.rejects(subject.readConfigurationWriteBase(), /Invalid agent-config.json/);
   }
   host.__herdrReadTextFile = async () => "[]";
-  subject.remember();
+  subject.persistModelSelectionAndVisibility();
   await subject.saving;
   assert.equal(subject.settingsSaveError, "Invalid agent-config.json");
 });
@@ -1200,9 +1208,9 @@ it("adds a checklist item that is off and keeps the items already on", async () 
     AGENT_CONFIG_WORLDS["codex, fresh cache, providers, saved choices"],
   );
   harness.menu.values.codexOff = ["apps"];
-  harness.menu.toggleItem("codexOff", "mcp", asContext(harness.cx));
+  harness.menu.toggleCheckboxOption("codexOff", "mcp", asContext(harness.cx));
   assert.deepEqual(harness.menu.values.codexOff, ["apps", "mcp"]);
-  harness.menu.toggleItem("codexOff", "apps", asContext(harness.cx));
+  harness.menu.toggleCheckboxOption("codexOff", "apps", asContext(harness.cx));
   assert.deepEqual(harness.menu.values.codexOff, ["mcp"]);
   await settle(harness);
   const saved = JSON.parse(harness.runtime.files.get("/home/agent-config.json") ?? "{}");
@@ -1216,7 +1224,7 @@ it("sets the checklist from its all and clear links and toggles one row from its
   const menu = harness.menu;
   const everyItem = (menu.spec.options.codexOff.items ?? []).map((item) => item.id);
   harness.runtime.handlers.length = 0;
-  menu.checklist("codexOff", themeFixture());
+  menu.checkboxGroup("codexOff", themeFixture());
 
   handlerNamed(harness, "codexOff-all")({}, asContext(harness.cx));
   assert.deepEqual(menu.values.codexOff, everyItem);
@@ -1247,9 +1255,9 @@ it("selects a provider from the source list and opens provider settings from Add
   harness.runtime.log.length = 0;
   handlerNamed(harness, "provider-add")({}, asContext(harness.cx));
   assert.deepEqual(harness.runtime.log, [
-    ["run", "layout.select", { stack: "main", child: "main-providers" }],
+    ["run", "layout.select", { stack: "center-stack", child: "model-providers" }],
     ["setShared", "orca-agent-flyout", null],
-      ["setShared", "orca-tab-dropdown.bounds", null],
+    ["setShared", "orca-tab-dropdown.bounds", null],
     ["closeOverlay", "ov"],
     ["closeOverlay", "menu"],
   ]);
@@ -1259,7 +1267,7 @@ it("picks an output style from its list and starts a new style from the same lis
   const harness = await openedWorld(AGENT_CONFIG_WORLDS["claude, styles and editors"]);
   const menu = harness.menu;
   harness.runtime.handlers.length = 0;
-  menu.listFor("outputStyle", themeFixture());
+  menu.renderOptionSelectionList("outputStyle", themeFixture());
 
   handlerNamed(harness, "outputStyle-Explanatory")({}, asContext(harness.cx));
   assert.equal(menu.values.outputStyle, "Explanatory");
@@ -1276,8 +1284,8 @@ it("opens and closes the model and effort selectors from their boxes", () => {
   harness.menu.models = FAST_MODELS;
   harness.menu.model = "fast-model";
   harness.runtime.handlers.length = 0;
-  harness.menu.selectControl("model", themeFixture());
-  harness.menu.selectControl("effort", themeFixture());
+  harness.menu.renderOptionField("model", themeFixture());
+  harness.menu.renderOptionField("effort", themeFixture());
 
   const modelBox = handlerNamed(harness, "model-select");
   modelBox({}, asContext(harness.cx));
@@ -1295,12 +1303,12 @@ it("shows the open selector list under its row of controls", () => {
   harness.menu.model = "fast-model";
 
   harness.menu.open = "model";
-  const modelRows = harness.menu.selectRow(["model", "effort"], themeFixture());
+  const modelRows = harness.menu.selectFieldGroup(["model", "effort"], themeFixture());
   assert.equal(modelRows.length, 2);
   assert.match(treeText([modelRows[1]]), /Plain model/);
 
   harness.menu.open = "effort";
-  const effortRows = harness.menu.selectRow(["model", "effort"], themeFixture());
+  const effortRows = harness.menu.selectFieldGroup(["model", "effort"], themeFixture());
   assert.equal(effortRows.length, 2);
   assert.match(treeText([effortRows[1]]), /High/);
   assert.doesNotMatch(treeText([effortRows[1]]), /Plain model/);
@@ -1311,7 +1319,7 @@ it("saves a JSON editor as formatted JSON and records the parse error on a faile
   const menu = harness.menu;
   harness.runtime.handlers.length = 0;
   menu.editorElements("agents", themeFixture());
-  const save = handlerNamed(harness, "save-agents");
+  const save = handlerNamed(harness, "agent-launch-options--save-option-editor-button-agents");
 
   menu.editors.agents.input.set_value("{bad");
   save({}, asContext(harness.cx));
@@ -1346,14 +1354,18 @@ it("renders an editor option that is not part of a paired row as its own editor"
     themeFixture(),
   );
   assert.match(treeText([body]), /Append system prompt/);
-  assert.match(treeText([body]), /save-systemPrompt/);
+  assert.match(treeText([body]), /agent-launch-options--save-option-editor-button-systemPrompt/);
 });
 
 it("clears a hover tip only when the pointer leaves the tip that is showing", async () => {
   const harness = startWorld({ key: "codex", argv: ["codex"], checking: true });
   harness.menu.init({}, asContext(harness.cx));
-  harness.menu.tip("probe", "Probe", div());
-  const hover = handlerNamed(harness, "cfg-hot-probe", "on_hover");
+  harness.menu.tip(harness.menu.hoverCardIds("control", "probe"), "probe", "Probe", div());
+  const hover = handlerNamed(
+    harness,
+    "agent-launch-options--control-hover-card-trigger-probe",
+    "on_hover",
+  );
 
   await hover(true, harness.cx);
   assert.equal(harness.menu.hotTip, "probe");
@@ -1369,7 +1381,7 @@ it("opens full agent settings from the header and closes the flyout", () => {
   const harness = startWorld({ key: "codex", argv: ["codex"], checking: true });
   harness.menu.init({}, asContext(harness.cx));
   harness.menu.header(themeFixture());
-  handlerNamed(harness, "agent-full-settings")({}, harness.cx);
+  handlerNamed(harness, "agent-launch-options--open-agent-settings-button")({}, harness.cx);
   assert.deepEqual(harness.runtime.log, [
     ["stop"],
     ["setShared", "agent-manager.open-agent", { key: "codex" }],
@@ -1423,7 +1435,7 @@ it("reports an unavailable gateway when the LiteLLM route helper cannot run", as
   harness.menu.providers = { omlx: omlxProvider() };
   harness.menu.model = "provider-model";
 
-  assert.deepEqual(await harness.menu.buildLaunch({ argv: ["codex"] }), {
+  assert.deepEqual(await harness.menu.buildAgentLaunchCommand({ argv: ["codex"] }), {
     error: "LiteLLM is unavailable or the selected model is not configured.",
   });
 });
@@ -1477,21 +1489,21 @@ it("toggles Fast only while the current model supports it", async () => {
   harness.menu.model = "fast-model";
 
   let from = harness.runtime.handlers.length;
-  harness.menu.fastControl(t);
+  harness.menu.fastModeToggle(t);
   const [fastButton] = clicksSince(harness, from);
   assert.ok(fastButton);
   await fastButton({}, harness.cx);
   assert.equal(harness.menu.values.fast, true);
 
   from = harness.runtime.handlers.length;
-  harness.menu.fastControl(t);
+  harness.menu.fastModeToggle(t);
   const [fastOff] = clicksSince(harness, from);
   assert.ok(fastOff);
   await fastOff({}, harness.cx);
   assert.equal(harness.menu.values.fast, false);
 
   from = harness.runtime.handlers.length;
-  harness.menu.selectControl("fast", t);
+  harness.menu.renderOptionField("fast", t);
   const [toggle] = clicksSince(harness, from);
   assert.ok(toggle);
   await toggle({}, harness.cx);
@@ -1499,8 +1511,8 @@ it("toggles Fast only while the current model supports it", async () => {
 
   harness.menu.model = "plain-model";
   from = harness.runtime.handlers.length;
-  harness.menu.selectControl("fast", t);
-  harness.menu.fastControl(t);
+  harness.menu.renderOptionField("fast", t);
+  harness.menu.fastModeToggle(t);
   assert.equal(clicksSince(harness, from).length, 0);
   assert.equal(harness.menu.values.fast, true);
 });

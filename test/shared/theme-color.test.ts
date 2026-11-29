@@ -1,6 +1,6 @@
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { themeColor } from "../../src/shared/theme-color.js";
+import { themeColor } from "../../src/primitives/theme-color.js";
 
 test("theme tokens pass through unchanged, as the legacy mods did", () => {
   assert.equal(themeColor("#808080"), "#808080");

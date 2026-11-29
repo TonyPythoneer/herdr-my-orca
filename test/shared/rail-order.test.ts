@@ -8,7 +8,7 @@ import {
   persistRailOrder,
   readRailOrder,
   type RailOrder,
-} from "../../src/shared/rail-order";
+} from "../../src/services/agent-settings/sidebar-order";
 
 type TestGlobal = typeof globalThis & {
   __herdrShared?: (key: string) => unknown;
@@ -40,13 +40,19 @@ describe("rail order", () => {
   it("applyRailOrder orders listed keys first and appends the rest in list order", () => {
     const rows = agents.map((key) => ({ key }));
     const ordered = applyRailOrder(rows, ["codex", "freebuff"], (row) => row.key);
-    assert.deepEqual(ordered.map((row) => row.key), ["codex", "freebuff", "claude"]);
+    assert.deepEqual(
+      ordered.map((row) => row.key),
+      ["codex", "freebuff", "claude"],
+    );
   });
 
   it("applyRailOrder ignores saved keys that are not in the list", () => {
     const rows = agents.map((key) => ({ key }));
     const ordered = applyRailOrder(rows, ["codex", "ghost", "freebuff"], (row) => row.key);
-    assert.deepEqual(ordered.map((row) => row.key), ["codex", "freebuff", "claude"]);
+    assert.deepEqual(
+      ordered.map((row) => row.key),
+      ["codex", "freebuff", "claude"],
+    );
   });
 
   it("applyRailOrder with an empty order returns the list unchanged", () => {
@@ -60,7 +66,10 @@ describe("rail order", () => {
   it("applyRailOrder uses keyOf so provider ids match bare ids", () => {
     const rows = providers.map((id) => ({ id }));
     const ordered = applyRailOrder(rows, ["ollama", "acme"], (row) => row.id);
-    assert.deepEqual(ordered.map((row) => row.id), ["ollama", "acme", "anthropic"]);
+    assert.deepEqual(
+      ordered.map((row) => row.id),
+      ["ollama", "acme", "anthropic"],
+    );
   });
 
   it("readRailOrder defaults to empty lists when nothing is saved", () => {

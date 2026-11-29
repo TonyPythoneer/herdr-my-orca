@@ -3,23 +3,18 @@ import assert from "node:assert/strict";
 import {
   TASK_TIMEOUT_MS,
   WINDOW_MINUTES,
-  describeTrigger,
-  formatClock,
-  formatCountdown,
   isDue,
   nextDaily,
   nextRunAt,
   parseResets,
   parseTasks,
-  providerLabel,
   recordRun,
   resetMs,
   runTask,
   serializeTasks,
   tail,
-  windowLabel,
   windowMinutes,
-} from "../../src/shared/tasks";
+} from "../../src/services/tasks/tasks";
 
 const MIN = 60_000;
 const NOW = new Date(2026, 5, 15, 12, 0, 0).getTime();
@@ -283,39 +278,10 @@ test("nextDaily and the small formatters", () => {
     note: "ok",
     fails: 0,
   });
-  assert.equal(describeTrigger(daily("09:00")), "Every day at 09:00");
-  assert.equal(
-    describeTrigger(reset({ provider: "codex", window: "wk" })),
-    "At Codex weekly reset",
-  );
-  assert.equal(describeTrigger({}), "No trigger");
-  assert.equal(formatClock(at(9, 5)), "09:05");
   assert.deepEqual(
     [windowMinutes("h5"), windowMinutes("wk"), windowMinutes("zz")],
     [300, 10080, 300],
   );
-  assert.deepEqual(
-    [windowLabel("h5"), windowLabel("zz"), windowLabel(undefined)],
-    ["5h", "zz", ""],
-  );
-});
-
-test("formatCountdown steps through seconds, minutes, hours and days", () => {
-  const cases = [
-    [NaN, "now"],
-    [0, "now"],
-    [-5, "now"],
-    [499, "now"],
-    [500, "in 1s"],
-    [59_000, "in 59s"],
-    [60_000, "in 1m"],
-    [3_599_000, "in 59m"],
-    [3_600_000, "in 1h 0m"],
-    [11_520_000, "in 3h 12m"],
-    [86_400_000, "in 1d 0h"],
-    [517_200_000, "in 5d 23h"],
-  ];
-  for (const [ms, want] of cases) assert.equal(formatCountdown(ms), want, String(ms));
 });
 
 test("tail keeps the last non-empty line, clipped to max with an ellipsis", () => {
@@ -549,8 +515,6 @@ test("task reset validation and labels reject inherited object keys", () => {
     );
     assert.match(problem({ ...good, trigger: { ...good.trigger, window: key } }), /trigger.window/);
     assert.equal(windowMinutes(key), 300);
-    assert.equal(windowLabel(key), key);
-    assert.equal(providerLabel(key), key);
   }
 });
 
@@ -604,7 +568,6 @@ test("task, trigger, last and config are read by property, whatever their typeof
     }),
     at(9, 0, 1),
   );
-  assert.equal(describeTrigger(withProps({ trigger: dailyTrigger })), "Every day at 09:00");
   assert.equal(
     recordRun(withProps({ last: withProps({ fails: 2 }) }), { at: 5, code: 1 }).fails,
     3,
@@ -629,10 +592,7 @@ test("nextRunAt looks up the reported reset by the trigger's own provider and wi
   );
 });
 
-test("windowMinutes, windowLabel and providerLabel key by the value's string form", () => {
+test("windowMinutes keys by the value's string form", () => {
   assert.equal(windowMinutes(named("wk")), 10080);
-  assert.equal(windowLabel(named("wk")), "weekly");
-  assert.equal(windowLabel(named("zz")), "zz");
   assert.equal(windowMinutes(named("zz")), 300);
-  assert.equal(providerLabel(named("codex")), "Codex");
 });

@@ -1,7 +1,7 @@
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { SPIN_PERIOD_MS } from "../../src/shared/ui-settings.ts";
+import { SPINNER__PERIOD_MS } from "../../src/config/ui-settings/primitives/ui-settings.ts";
 
 it("visual assets have one canonical config path and a consumer manifest", () => {
   const root = new URL("../../", import.meta.url);
@@ -17,12 +17,12 @@ it("visual assets have one canonical config path and a consumer manifest", () =>
     if (mod !== "orca-agent-settings") {
       assert.ok(source.includes('from "./ui-settings.js"'), mod);
       const local = readFileSync(new URL("mods/" + mod + "/ui-settings.js", root), "utf8");
-      assert.match(local, /const SPIN_PERIOD_MS = (?:1000|1e3);/);
-      assert.match(local, /export \{ SPIN_PERIOD_MS \}/);
+      assert.match(local, /const SPINNER__PERIOD_MS = (?:1000|1e3);/);
+      assert.match(local, /export \{ SPINNER__PERIOD_MS \}/);
       assert.doesNotMatch(local, /\/\*|\/\//);
     }
   }
-  assert.equal(SPIN_PERIOD_MS, 1000);
+  assert.equal(SPINNER__PERIOD_MS, 1000);
   const manifest = JSON.parse(
     readFileSync(new URL("mods/orca-assets/resources.json", root), "utf8"),
   );

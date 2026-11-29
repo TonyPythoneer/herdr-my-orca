@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { div } from "gpui-kit";
 import { callsOf } from "../stubs/gpui-kit";
-import { DialogButton } from "../../src/shared/dialog-button";
+import { DialogButton } from "../../src/primitives/dialog-button";
 
 type Call = ReturnType<typeof callsOf>[number];
 
@@ -30,8 +30,8 @@ function hoverCalls(element: object): Call[] {
 
 describe("dialog button source behavior", () => {
   it("builds a plain labeled button with default shape and no hover callback", () => {
-    const onClick = () => undefined;
-    const button = DialogButton("dialog-cancel", "Cancel", { t: theme, onClick });
+    const onActivate = () => undefined;
+    const button = DialogButton("dialog-cancel", "Cancel", { t: theme, onActivate });
 
     expect(call(button, "id")?.[1]).toEqual(["dialog-cancel"]);
     expect(call(button, "role")?.[1]).toEqual(["button"]);
@@ -42,7 +42,7 @@ describe("dialog button source behavior", () => {
     expect(call(button, "text_size")?.[1]).toEqual([12]);
     expect(call(button, "text_color")?.[1]).toEqual([theme.foreground]);
     expect(call(button, "cursor_pointer")).toBeDefined();
-    expect(call(button, "on_click")?.[1]).toEqual([onClick]);
+    expect(call(button, "on_click")?.[1]).toEqual([onActivate]);
     expect(call(button, "child")?.[1]).toEqual(["Cancel"]);
     expect(call(button, "hover")).toBeUndefined();
   });
@@ -51,7 +51,7 @@ describe("dialog button source behavior", () => {
     const icon = div().id("save-icon");
     const button = DialogButton("dialog-save", "Save", {
       t: theme,
-      onClick: () => undefined,
+      onActivate: () => undefined,
       name: "Save document",
       tooltip: "Save the current document",
       icon,
@@ -71,7 +71,7 @@ describe("dialog button source behavior", () => {
   it("preserves custom dimensions, padding, shape, font weight, background, and border", () => {
     const button = DialogButton("dialog-confirm", "Confirm", {
       t: theme,
-      onClick: () => undefined,
+      onActivate: () => undefined,
       h: null,
       py: 5,
       px: 8,
@@ -98,7 +98,7 @@ describe("dialog button source behavior", () => {
   it("omits click handling for disabled buttons while dimming their content", () => {
     const button = DialogButton("dialog-disabled", "Unavailable", {
       t: theme,
-      onClick: () => undefined,
+      onActivate: () => undefined,
       disabled: true,
       tooltip: "Unavailable right now",
       hoverBg: "#444444",
@@ -114,7 +114,7 @@ describe("dialog button source behavior", () => {
   it("applies only configured hover background, foreground, and opacity", () => {
     const button = DialogButton("dialog-hover", "Run", {
       t: theme,
-      onClick: () => undefined,
+      onActivate: () => undefined,
       hoverBg: "#555555",
       hoverFg: "#eeeeee",
       hoverOpacity: 0.85,
@@ -131,7 +131,7 @@ describe("dialog button source behavior", () => {
     const icon = div().id("copy-icon");
     const button = DialogButton("dialog-copy", "Copy", {
       t: theme,
-      onClick: () => undefined,
+      onActivate: () => undefined,
       icon,
       gap: 9,
       hoverBg: null,
@@ -147,7 +147,7 @@ describe("dialog button source behavior", () => {
   it("passes explicit null height and radius through without the legacy defaults", () => {
     const button = DialogButton("dialog-bare", "Bare", {
       t: theme,
-      onClick: () => undefined,
+      onActivate: () => undefined,
       h: null,
       rounded: null,
       border: null,
@@ -165,7 +165,7 @@ describe("dialog button source behavior", () => {
   it("applies the legacy 32-pixel height and 6-pixel radius only when they are omitted", () => {
     const button = DialogButton("dialog-default-shape", "Default shape", {
       t: theme,
-      onClick: () => undefined,
+      onActivate: () => undefined,
     });
 
     expect(call(button, "h")?.[1]).toEqual([32]);

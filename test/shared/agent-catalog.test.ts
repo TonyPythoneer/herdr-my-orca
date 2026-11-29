@@ -6,8 +6,8 @@ import {
   AGENT_KEYS,
   OFFICIAL_AGENT_KEYS,
   isAgentKey,
-} from "../../src/shared/agent-catalog.js";
-import { BUILTIN_DEFAULTS, HOMEPAGES } from "../../src/mods/orca-agent-settings/state.js";
+} from "../../src/config/definitions/agent-catalog.js";
+import { BUILTIN_DEFAULTS, HOMEPAGES } from "../../src/services/agent-settings/state.js";
 
 const LEGACY_OFFICIAL_ORDER =
   "claude codex pi opencode cursor copilot amp gemini grok antigravity boldcreate crush dsh-tui empryo goose hermes kimi kiro omp pig qoder swival".split(

@@ -1,0 +1,73 @@
+import { setShared, shared } from "herdr";
+
+export type Options = {
+  groupBy: string;
+  sortBy: string;
+  projectOrderBy: string;
+  filterRepoIds: string[];
+  visibleWorkspaceHostIds: Array<string | null> | null;
+  hideSleepingWorkspaces: boolean;
+  alwaysShowDefaultBranchWorkspace: boolean;
+  hideDefaultBranchWorkspace: boolean;
+  hideAutomationGeneratedWorkspaces: boolean;
+  hideCliCreatedWorkspaces: boolean;
+  hideWorkspacesFromOtherDevices: boolean;
+  hideDetachedHeadWorkspaces: boolean;
+};
+export type OptionKey = keyof Options;
+const OPTIONS_KEY = "workspace.options.v1";
+const OPTIONS_DEFAULT_GROUP = "repo";
+const OPTIONS_DEFAULT_SORT = "manual";
+const OPTIONS_DEFAULTS: Options = {
+  groupBy: OPTIONS_DEFAULT_GROUP,
+  sortBy: OPTIONS_DEFAULT_SORT,
+  projectOrderBy: OPTIONS_DEFAULT_SORT,
+  filterRepoIds: [],
+  visibleWorkspaceHostIds: null,
+  hideSleepingWorkspaces: false,
+  alwaysShowDefaultBranchWorkspace: true,
+  hideDefaultBranchWorkspace: false,
+  hideAutomationGeneratedWorkspaces: false,
+  hideCliCreatedWorkspaces: false,
+  hideWorkspacesFromOtherDevices: false,
+  hideDetachedHeadWorkspaces: false,
+};
+
+function isOptions(value: unknown): value is Partial<Options> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function storedOptions(): unknown {
+  try {
+    return JSON.parse(localStorage.getItem(OPTIONS_KEY) ?? "null");
+  } catch {
+    return null;
+  }
+}
+
+export function readOptions(): Options {
+  let saved: unknown = shared(OPTIONS_KEY);
+  if (!isOptions(saved)) saved = storedOptions();
+  return isOptions(saved) ? { ...OPTIONS_DEFAULTS, ...saved } : { ...OPTIONS_DEFAULTS };
+}
+
+export function writeOptions(patch: Partial<Options>): Options {
+  const next = { ...readOptions(), ...patch };
+  localStorage.setItem(OPTIONS_KEY, JSON.stringify(next));
+  setShared(OPTIONS_KEY, next);
+  return next;
+}
+
+export function activeFilterCount(o: Options): number {
+  let n = 0;
+  if (o.hideSleepingWorkspaces) n++;
+  if (o.hideSleepingWorkspaces && o.alwaysShowDefaultBranchWorkspace === false) n++;
+  if (o.hideDefaultBranchWorkspace) n++;
+  if (o.hideAutomationGeneratedWorkspaces) n++;
+  if (o.hideCliCreatedWorkspaces) n++;
+  if (o.hideWorkspacesFromOtherDevices) n++;
+  if (o.hideDetachedHeadWorkspaces) n++;
+  if (o.visibleWorkspaceHostIds !== null) n++;
+  n += o.filterRepoIds.length;
+  return n;
+}

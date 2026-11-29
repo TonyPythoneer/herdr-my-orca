@@ -1,7 +1,7 @@
 import { describe, it } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { div } from "gpui-kit";
-import { panelFrame } from "../../src/shared/panel-motion";
+import { panelFrame } from "../../src/components/right-sidebar/panel-motion";
 import { callsOf } from "../stubs/gpui-kit";
 
 type Call = ReturnType<typeof callsOf>[number];
@@ -17,7 +17,7 @@ const host: TestGlobal = globalThis;
 
 function configure(open: unknown, layout: unknown, overlay = false, surface = "#112233") {
   host.__herdrProps = () => ({ overlay });
-  host.__herdrShared = (key) => (key === "panel.openPx" ? open : undefined);
+  host.__herdrShared = (key) => (key === "right-sidebar.openPx" ? open : undefined);
   host.__herdrLayout = () => layout;
   host.__herdrTheme = () => ({ surface });
 }
@@ -41,7 +41,7 @@ function call(element: object, name: string): Call | undefined {
 describe("panel motion source behavior", () => {
   it("keeps popup overlays out of the panel animation wrapper", () => {
     const inner = div().id("inner");
-    configure(240, { id: "panel", size: { px: 80 } }, true);
+    configure(240, { id: "right-sidebar", size: { px: 80 } }, true);
     try {
       assert.deepEqual(panelFrame(inner), inner);
       assert.deepEqual(
@@ -56,12 +56,12 @@ describe("panel motion source behavior", () => {
   it("leaves the content unchanged when panel measurements are absent, invalid, or settled", () => {
     const inner = div().id("inner");
     const cases: Array<[unknown, unknown]> = [
-      [undefined, { id: "panel", size: { px: 80 } }],
-      [0, { id: "panel", size: { px: 80 } }],
+      [undefined, { id: "right-sidebar", size: { px: 80 } }],
+      [0, { id: "right-sidebar", size: { px: 80 } }],
       [240, null],
       [240, { id: "container", children: [{ id: "other", size: { px: 80 } }] }],
-      [240, { id: "panel", size: { px: 0 } }],
-      [240, { id: "panel", size: { px: 239.5 } }],
+      [240, { id: "right-sidebar", size: { px: 0 } }],
+      [240, { id: "right-sidebar", size: { px: 239.5 } }],
     ];
     try {
       for (const [open, layout] of cases) {
@@ -75,7 +75,7 @@ describe("panel motion source behavior", () => {
 
   it("compares a string panel width with JavaScript coercion as the legacy source did", () => {
     const inner = div().id("inner");
-    configure(240, { id: "panel", size: { px: "80" } });
+    configure(240, { id: "right-sidebar", size: { px: "80" } });
     try {
       const frame = panelFrame(inner);
       assert.notEqual(frame, inner);
@@ -93,7 +93,7 @@ describe("panel motion source behavior", () => {
     const inner = div().id("inner");
     configure(200, {
       id: "window",
-      children: [{ id: "sidebar", children: [{ id: "panel", size: { px: 100 } }] }],
+      children: [{ id: "sidebar", children: [{ id: "right-sidebar", size: { px: 100 } }] }],
     });
     try {
       const frame = panelFrame(inner);
@@ -123,7 +123,7 @@ describe("panel motion source behavior", () => {
       ["", ""],
     ] as const) {
       const inner = div().id("inner");
-      configure(200, { id: "panel", size: { px: 100 } }, false, surface);
+      configure(200, { id: "right-sidebar", size: { px: 100 } }, false, surface);
       try {
         const cover = asElement(
           callsOf(panelFrame(inner)).filter(([name]) => name === "child")[1]?.[1][0],
@@ -137,7 +137,7 @@ describe("panel motion source behavior", () => {
 
   it("preserves non-hex theme colors instead of appending alpha bytes", () => {
     const inner = div().id("inner");
-    configure(200, { id: "panel", size: { px: 100 } }, false, "var(--surface)");
+    configure(200, { id: "right-sidebar", size: { px: 100 } }, false, "var(--surface)");
     try {
       const frame = panelFrame(inner);
       const cover = asElement(callsOf(frame).filter(([name]) => name === "child")[1]?.[1][0]);
