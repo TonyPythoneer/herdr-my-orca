@@ -9,5 +9,10 @@ async function codexMcpOff() {
 	}
 }
 const EXPANSIONS = { codexMcp: codexMcpOff };
+async function resolveSelectedExpansions(options, values) {
+	const expansions = {};
+	for (const [id, option] of Object.entries(options)) for (const item of option.items ?? []) if (item.expand && (values[id] ?? []).includes(item.id)) expansions[item.expand] = await EXPANSIONS[item.expand]();
+	return expansions;
+}
 
-export { EXPANSIONS };
+export { EXPANSIONS, resolveSelectedExpansions };

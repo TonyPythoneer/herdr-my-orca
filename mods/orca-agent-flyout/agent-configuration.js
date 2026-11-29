@@ -1,5 +1,5 @@
 import { AGENT_CONFIGURATION_FILE, MODEL_GATEWAY_FILE } from "./agent-launch-storage.js";
-import { PROVIDER_FILE, parseProviderFile, serializeProviderFile, writeProviderFile } from "./codex-provider.js";
+import { PROVIDER_FILE, parseProviderFile, serializeProviderFile, validateHost, writeProviderFile } from "./codex-provider.js";
 import { errorMessage } from "./option-json.js";
 import { appHome, exec, readTextFile, writeTextFile } from "herdr";
 
@@ -93,5 +93,19 @@ async function rememberSelectedProviderModel(providerId, agentKey, model) {
 		}, serializeProviderFile(parsed.providers), text);
 	} catch {}
 }
+const providerFilePath = () => `${appHome()}/${PROVIDER_FILE}`;
+async function resolveLaunchProvider(providerId) {
+	const file = providerFilePath();
+	const record = (parseProviderFile(await readTextFile(file).catch(() => null)).providers ?? {})[providerId];
+	if (!record || "error" in validateHost(record.host)) return null;
+	return {
+		provider: {
+			...record,
+			id: providerId,
+			configPath: file
+		},
+		record
+	};
+}
 
-export { gatewayEnabled, gatewayFilePath, parseManagerSettings, readConfigurationWriteBase, readGatewayEnabledFlag, readProviderRecords, readSavedSettingsText, rememberSelectedProviderModel, saveSettingsMutation, settingsFilePath };
+export { gatewayEnabled, gatewayFilePath, parseManagerSettings, providerFilePath, readConfigurationWriteBase, readGatewayEnabledFlag, readProviderRecords, readSavedSettingsText, rememberSelectedProviderModel, resolveLaunchProvider, saveSettingsMutation, settingsFilePath };

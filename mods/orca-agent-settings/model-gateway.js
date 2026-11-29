@@ -41,5 +41,23 @@ function providerLaunchArgv(agentKey, provider, model, argv) {
 	}
 	return { argv: launchArgv(argv, provider, model) };
 }
+function applyGatewayRoute(provider, record, route, model) {
+	if (route.direct) return {
+		provider,
+		model
+	};
+	const aliases = route.aliases;
+	return {
+		provider: {
+			...provider,
+			host: route.host,
+			configPath: route.configPath,
+			id: route.id,
+			models: Object.values(aliases),
+			modelInfo: Object.fromEntries(Object.entries(aliases).map(([id, alias]) => [alias, record.modelInfo?.[id] ?? {}]))
+		},
+		model: route.model
+	};
+}
 
-export { parseGatewayRoute, prepareGatewayRoute, providerLaunchArgv, validGatewayRoute };
+export { applyGatewayRoute, parseGatewayRoute, prepareGatewayRoute, providerLaunchArgv, validGatewayRoute };

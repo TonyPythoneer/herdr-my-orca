@@ -12,3 +12,19 @@ async function codexMcpOff(): Promise<string[]> {
 }
 
 export const EXPANSIONS: Record<string, () => Promise<string[]>> = { codexMcp: codexMcpOff };
+
+type ExpandableOption = { items?: readonly { id: string; expand?: string }[] };
+
+export async function resolveSelectedExpansions(
+  options: Record<string, ExpandableOption>,
+  values: Record<string, unknown>,
+): Promise<Record<string, string[]>> {
+  const expansions: Record<string, string[]> = {};
+  for (const [id, option] of Object.entries(options)) {
+    for (const item of option.items ?? []) {
+      if (item.expand && ((values[id] as string[] | undefined) ?? []).includes(item.id))
+        expansions[item.expand] = await EXPANSIONS[item.expand]();
+    }
+  }
+  return expansions;
+}

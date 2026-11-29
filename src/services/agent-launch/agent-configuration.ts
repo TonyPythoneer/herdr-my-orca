@@ -7,7 +7,9 @@ import {
   PROVIDER_FILE,
   parseProviderFile,
   serializeProviderFile,
+  validateHost,
   writeProviderFile,
+  type Provider,
 } from "../model-providers/codex-provider.js";
 import { errorMessage } from "./option-json.js";
 import type { SettingsFile } from "./model-catalog.js";
@@ -127,4 +129,21 @@ export async function rememberSelectedProviderModel(
       text,
     );
   } catch {}
+}
+
+export const providerFilePath = (): string => `${appHome()}/${PROVIDER_FILE}`;
+
+export async function resolveLaunchProvider(
+  providerId: string,
+): Promise<{ provider: Provider; record: Provider } | null> {
+  const file = providerFilePath();
+  const providers =
+    (
+      parseProviderFile(await readTextFile(file).catch(() => null)) as {
+        providers?: Record<string, Provider>;
+      }
+    ).providers ?? {};
+  const record = providers[providerId];
+  if (!record || "error" in validateHost(record.host)) return null;
+  return { provider: { ...record, id: providerId, configPath: file }, record };
 }

@@ -59,7 +59,7 @@ import {
   listCustomOutputStyles,
   ensureOutputStyleFile,
 } from "../../services/agent-launch/output-style.js";
-import { EXPANSIONS } from "../../services/agent-launch/option-expansions.js";
+import { resolveSelectedExpansions } from "../../services/agent-launch/option-expansions.js";
 import {
   errorMessage,
   formatJson,
@@ -68,12 +68,10 @@ import {
   validateJsonText,
 } from "../../services/agent-launch/option-json.js";
 import {
+  applyGatewayRoute,
   prepareGatewayRoute,
-  parseGatewayRoute,
-  validGatewayRoute,
   providerLaunchArgv,
   type GatewayRoute,
-  type GatewayRouteResult,
   type LaunchResult,
 } from "../../services/agent-launch/model-gateway.js";
 import {
@@ -99,6 +97,7 @@ import {
   readProviderRecords,
   readSavedSettingsText,
   rememberSelectedProviderModel,
+  resolveLaunchProvider,
   saveSettingsMutation,
 } from "../../services/agent-launch/agent-configuration.js";
 import {
@@ -129,13 +128,7 @@ import {
   settings,
   spaces,
 } from "herdr";
-import {
-  PROVIDER_FILE,
-  parseProviderFile,
-  validateHost,
-  type ModelInfo,
-  type Provider,
-} from "../../services/model-providers/codex-provider.js";
+import { type ModelInfo, type Provider } from "../../services/model-providers/codex-provider.js";
 import { ROW } from "../../primitives/list-viewport.js";
 import { selectionMark } from "../../primitives/selection-ui.js";
 import { themeColor } from "../../primitives/theme-color.js";
@@ -803,7 +796,7 @@ class AgentConfigCore {
     const providerId = this.providerId;
     const values = { ...this.values };
     if (this.readAndValidateOptionEditors(values, preview)) return { blocked: true };
-    const expansions = await this.resolveSelectedOptionExpansions(values);
+    const expansions = await resolveSelectedExpansions(this.spec.options, values);
     if (this.spec.options.provider && (preview ? providerId : this.providerId) !== "none")
       return this.buildProviderLaunch(p, values, expansions, {
         preview,
@@ -829,17 +822,6 @@ class AgentConfigCore {
     return false;
   }
 
-  async resolveSelectedOptionExpansions(values: ValueState): Promise<Record<string, string[]>> {
-    const expansions: Record<string, string[]> = {};
-    for (const [id, option] of Object.entries(this.spec.options)) {
-      for (const item of option.items ?? []) {
-        if (item.expand && ((values[id] as string[] | undefined) ?? []).includes(item.id))
-          expansions[item.expand] = await EXPANSIONS[item.expand]();
-      }
-    }
-    return expansions;
-  }
-
   async buildProviderLaunch(
     p: AgentSettingsContext,
     values: ValueState,
@@ -849,62 +831,36 @@ class AgentConfigCore {
       providerId = this.providerId,
     }: { preview?: boolean; providerId?: string } = {},
   ): Promise<LaunchResult> {
-    const file = `${appHome()}/${PROVIDER_FILE}`;
-    const parsed = parseProviderFile(await readTextFile(file).catch(() => null)) as {
-      providers?: Record<string, ProviderRecord>;
-    };
-    const record = parsed.providers?.[providerId];
-    if (!record || "error" in validateHost(record.host)) {
+    const launch = await resolveLaunchProvider(providerId);
+    if (!launch) {
       if (!preview) {
         this.providerId = "none";
         this.open = null;
       }
       return { error: "Model provider is no longer set up." };
     }
-    let provider: Provider = { ...record, id: providerId, configPath: file };
+    let provider = launch.provider;
     let model = preview ? values.model : this.model;
     if (!preview) {
-      const prepared = await this.prepareGatewayRoute(providerId, model as string, record);
+      const prepared = await prepareGatewayRoute(
+        this.key,
+        providerId,
+        model as string,
+        launch.record,
+      );
       if (prepared.error) return prepared;
-      const route = prepared.route as GatewayRoute;
-      if (!route.direct) {
-        provider = {
-          ...provider,
-          host: route.host as string,
-          configPath: route.configPath as string,
-          id: route.id,
-          models: Object.values(route.aliases as Record<string, string>),
-          modelInfo: Object.fromEntries(
-            Object.entries(route.aliases as Record<string, string>).map(([id, alias]) => [
-              alias,
-              record.modelInfo?.[id] ?? {},
-            ]),
-          ),
-        };
-        model = route.model as string;
-      }
+      ({ provider, model } = applyGatewayRoute(
+        provider,
+        launch.record,
+        prepared.route as GatewayRoute,
+        model,
+      ));
     }
     const argv = buildArgv(this.spec, p.argv as string[], values, {
       expansions,
       skip: ["model", "effort"],
     });
     return this.providerLaunchArgv(provider, model as string, argv);
-  }
-
-  async prepareGatewayRoute(
-    providerId: string,
-    model: string,
-    record: ProviderRecord,
-  ): Promise<GatewayRouteResult> {
-    return prepareGatewayRoute(this.key, providerId, model, record);
-  }
-
-  parseGatewayRoute(stdout: string | null | undefined): GatewayRoute | null {
-    return parseGatewayRoute(stdout);
-  }
-
-  validGatewayRoute(route: GatewayRoute | null): boolean {
-    return validGatewayRoute(route);
   }
 
   providerLaunchArgv(provider: Provider, model: string, argv: string[]): LaunchResult {

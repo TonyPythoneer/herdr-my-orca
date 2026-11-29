@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
 import {
   rememberSelectedProviderModel,
+  resolveLaunchProvider,
   saveSettingsMutation,
   settingsFilePath,
 } from "../../../src/services/agent-launch/agent-configuration.js";
@@ -119,4 +120,17 @@ test("remembering a model stages only a known provider with the new selection", 
     codex: "old",
     claude: "m2",
   });
+});
+
+test("a launch provider resolves only when the record exists and its host is valid", async () => {
+  env.files.set(
+    `/home/${PROVIDER_FILE}`,
+    JSON.stringify({ acme: { host: "https://a.test" }, broken: { host: "" } }),
+  );
+  const found = await resolveLaunchProvider("acme");
+  assert.ok(found);
+  assert.equal(found.provider.id, "acme");
+  assert.equal(found.provider.configPath, `/home/${PROVIDER_FILE}`);
+  assert.equal(await resolveLaunchProvider("missing"), null);
+  assert.equal(await resolveLaunchProvider("broken"), null);
 });

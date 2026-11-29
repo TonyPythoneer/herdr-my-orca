@@ -1,3 +1,4 @@
+import { prepareGatewayRoute } from "../../src/services/agent-launch/model-gateway.js";
 import { afterEach, it } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { div, type Context, type Element, type ViewClass } from "gpui-kit";
@@ -203,7 +204,7 @@ it("returns a clear gateway error when the route command returns invalid data", 
   host.__herdrExec = async () => ({ code: 0, stdout: "not-json" });
 
   assert.deepEqual(
-    await subject.prepareGatewayRoute("local", "model-a", { host: "http://localhost:8000" }),
+    await prepareGatewayRoute(subject.key, "local", "model-a", { host: "http://localhost:8000" }),
     {
       error: "LiteLLM is unavailable or the selected model is not configured.",
     },
