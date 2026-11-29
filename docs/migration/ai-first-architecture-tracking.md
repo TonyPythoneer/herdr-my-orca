@@ -331,6 +331,8 @@ Evidence:
 - Diff viewer settings (brief Task 14 slice): reload interval in config/system-settings/diff-viewer.ts, row height, padding, gap and gutter width in config/ui-settings/diff-viewer.ts, values unchanged. Raw identifiers orca-diff-rows and orca-diff-x untouched. Commit e8708e2.
 - New tab menu (brief Task 5 slice): catalog and launch-argument helpers in services/new-tab-menu/catalog.ts and launch-args.ts with tests; geometry in config/ui-settings/new-tab-menu.ts. The tab-dropdown item identifiers are not migrated yet. Commit e8708e2.
 - Worktree dialog geometry (brief Task 3 slice): frame padding and gap, filter input height and row heights in config/ui-settings/worktree-dialog.ts. Commit e8708e2.
+- Tasks UI settings (brief Task 2 slice): static geometry in config/ui-settings/task-layout.ts (named task-layout so the delivered basename does not collide with services/tasks/tasks.ts), consumed by native-tasks.ts, values unchanged. Editor draft separation not done. Commit 00bf0b9.
+- Pane header settings (brief Task 13 slice): geometry in config/ui-settings/pane-header.ts, polling and refresh policy in config/system-settings/pane-header-policy.ts, values unchanged; no inline IO found to move. Commit 00bf0b9.
 
 - Agent manager file (approved decision, 2026-11-29): one parser (parseManagerSettings) and one reader (readManagerSettings) in services/agent-launch/manager-config.ts. The duplicate parser in agent-configuration.ts is removed. The launch view and the new tab menu use the service. The single-output build row is superseded and the file is mapped through the shared manifest to the flyout, settings and tab dropdown mods. Service tests: test/services/agent-launch/manager-config.test.ts. Commit e3f5683.
 

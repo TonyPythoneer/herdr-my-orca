@@ -13,7 +13,7 @@ environment in this session).
 
 Work branch: `ai-first-migration-work` (worktree `scratchpad/work`), HEAD `a1a4fbb` plus the commits below.
 
-- Unit and logic tests: 179 files, 1486 tests, all passing.
+- Unit and logic tests: 180 files, 1488 tests, all passing.
 - Architecture check: 0 errors (448 files, 228 runtime edges, 0 cycles).
 - Strict UI ID check: 0 errors.
 - Type and lint check, configuration check, vp check: pass.
@@ -85,6 +85,7 @@ Work branch: `ai-first-migration-work` (worktree `scratchpad/work`), HEAD `a1a4f
 - `389ffa4` refactor: extract the provider list section and move shared tests to their owners
 - `74140b4` test: move the agent config view test to its component owner
 - `e8708e2` refactor: move diff, new tab menu and worktree dialog settings to their owners
+- `00bf0b9` refactor: move tasks and pane header static settings to config
 
 ## Owner decisions needed
 
