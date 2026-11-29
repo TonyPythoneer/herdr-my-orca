@@ -2,6 +2,16 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import { InputState } from "gpui-base";
 import NewMenu from "../../../src/components/new-tab-menu/native-new-tab-menu.js";
+import {
+  NEW_TAB_MENU__BACK_TO_AGENT_LIST_ID,
+  NEW_TAB_MENU__MODEL_PICKER_ID,
+  NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX,
+  NEW_TAB_MENU__NEW_TERMINAL_TAB_ID,
+  NEW_TAB_MENU__OPEN_AGENT_SETTINGS_ID,
+  NEW_TAB_MENU__POPUP_ID,
+  NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX,
+  NEW_TAB_MENU__TIP_ID_PREFIX,
+} from "../../../src/config/definitions/ui-ids/new-tab-menu-ids.js";
 import { withLocalProgramRuns } from "../../../src/services/agent-launch/manager-config.js";
 import type { AgentRow } from "../../../src/components/new-tab-menu/rows.js";
 
@@ -116,6 +126,19 @@ const trackEvent = {
   local_position: { x: 10, y: 5 },
   bounds: { width: 200, height: 40 },
 };
+const oldToNewIds = [
+  ["tab-dropdown--popup", NEW_TAB_MENU__POPUP_ID],
+  ["tab-dropdown--model-picker", NEW_TAB_MENU__MODEL_PICKER_ID],
+  ["tab-dropdown--tip-new-terminal", `${NEW_TAB_MENU__TIP_ID_PREFIX}new-terminal`],
+  ["tab-dropdown--item-new-terminal", NEW_TAB_MENU__NEW_TERMINAL_TAB_ID],
+  ["tab-dropdown--item-settings", NEW_TAB_MENU__OPEN_AGENT_SETTINGS_ID],
+  ["tab-dropdown--item-back", NEW_TAB_MENU__BACK_TO_AGENT_LIST_ID],
+  ["tab-dropdown--item-claude", `${NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX}claude`],
+  [
+    "tab-dropdown--item-gemini-gemini-2.5-pro",
+    `${NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX}gemini-gemini-2.5-pro`,
+  ],
+] as const;
 
 const sharedValues = new Map<string, unknown>();
 const runs: unknown[][] = [];
@@ -142,6 +165,19 @@ function memoryStorage() {
   };
 }
 let storage = memoryStorage();
+
+test("New Tab Menu IDs map each old identity to one unique new identity", () => {
+  const oldIds = oldToNewIds.map(([oldId]) => oldId);
+  const newIds = oldToNewIds.map(([, newId]) => newId);
+  const reverse = new Map(oldToNewIds.map(([oldId, newId]) => [newId, oldId]));
+  assert.equal(new Set(oldIds).size, oldIds.length);
+  assert.equal(new Set(newIds).size, newIds.length);
+  assert.equal(reverse.size, oldToNewIds.length);
+  assert.deepEqual(
+    [...reverse],
+    oldToNewIds.map(([oldId, newId]) => [newId, oldId]),
+  );
+});
 
 beforeEach(() => {
   host.known = [];
@@ -445,7 +481,7 @@ test("hovering New Terminal shows its tip with the shortcut as keycaps, and leav
   const { cx } = context();
   host.keys = [{ section: "global", action: "orca-header.new-tab", keys: "ctrl-shift-t" }];
   const menu = readyMenu([]);
-  listener<Listener>(byId(palette(menu), "tab-dropdown--item-new-terminal"), "on_hover")(true, cx);
+  listener<Listener>(byId(palette(menu), NEW_TAB_MENU__NEW_TERMINAL_TAB_ID), "on_hover")(true, cx);
   assert.equal(menu.tipHot, "new-terminal");
   const shown = texts(palette(menu));
   assert.ok(shown.includes("New Terminal"));
@@ -454,7 +490,7 @@ test("hovering New Terminal shows its tip with the shortcut as keycaps, and leav
   assert.ok(shown.includes("T"));
   globals.__herdrWindow = () => ({ platform: "macos" });
   assert.ok(texts(palette(menu)).includes("⇧"));
-  listener<Listener>(byId(palette(menu), "tab-dropdown--item-new-terminal"), "on_hover")(false, cx);
+  listener<Listener>(byId(palette(menu), NEW_TAB_MENU__NEW_TERMINAL_TAB_ID), "on_hover")(false, cx);
   assert.equal(menu.tipHot, null);
   assert.equal(texts(palette(menu)).includes("New Terminal"), false);
 });
@@ -553,7 +589,7 @@ test("moving onto a configurable agent opens its flyout beside the bar, and movi
   listener<Listener>(bar[0], "on_mouse_move")(trackEvent);
   assert.deepEqual(menu.menuEdge, { left: 90, right: 290, bottom: 91 });
   assert.equal(overlays.length, 0);
-  listener<Listener>(byId(bar, "tab-dropdown--item-claude"), "on_mouse_move")(
+  listener<Listener>(byId(bar, `${NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX}claude`), "on_mouse_move")(
     { local_position: { x: 1, y: 1 }, bounds: { width: 36, height: 36 } },
     cx,
   );
@@ -577,7 +613,10 @@ test("moving onto a configurable agent opens its flyout beside the bar, and movi
     },
   ]);
   assert.deepEqual(sharedValues.get(FLYOUT_KEY), { id: "ov-1", key: "claude" });
-  const settings = listener<Listener>(byId(bar, "tab-dropdown--item-settings"), "on_mouse_move");
+  const settings = listener<Listener>(
+    byId(bar, NEW_TAB_MENU__OPEN_AGENT_SETTINGS_ID),
+    "on_mouse_move",
+  );
   settings({}, cx);
   assert.equal(menu.hoverAgent, claude);
   assert.equal(menu.at, 1);
@@ -606,7 +645,10 @@ test("a click on a configurable agent closes the menu and opens its flyout in la
   const { cx } = context();
   propsValue = { overlay: "menu-ov" };
   const menu = readyMenu([claude]);
-  listener<Listener>(byId(tree(menu.agentBar(T)), "tab-dropdown--item-claude"), "on_click")({}, cx);
+  listener<Listener>(
+    byId(tree(menu.agentBar(T)), `${NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX}claude`),
+    "on_click",
+  )({}, cx);
   assert.deepEqual(closedOverlays, ["menu-ov"]);
   assert.equal(overlays.length, 1);
   assert.equal(overlays[0].props.launchNow, true);
@@ -767,7 +809,10 @@ test("Enter on a disabled row does nothing, and the highlight never lands on a d
 test("clicking an agent with a fixed model list opens its model picker in place", () => {
   const { cx } = context();
   const menu = readyMenu([claude, gemini]);
-  listener<Listener>(byId(tree(menu.agentBar(T)), "tab-dropdown--item-gemini"), "on_click")({}, cx);
+  listener<Listener>(
+    byId(tree(menu.agentBar(T)), `${NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX}gemini`),
+    "on_click",
+  )({}, cx);
   assert.equal(menu.picking?.key, "gemini");
   assert.equal(notifications, 1);
   assert.deepEqual(labels(menu), [
@@ -789,11 +834,17 @@ test("the picker's wheel moves its highlight, hovering a model row highlights it
   assert.equal(menu.at, 1);
   listener<Listener>(nodes[0], "on_scroll_wheel")({ delta: { y: 0 } }, cx);
   assert.equal(menu.at, 1);
-  listener<Listener>(byId(nodes, "tab-dropdown--item-gemini-gemini-2.5-pro"), "on_hover")(true, cx);
+  listener<Listener>(
+    byId(nodes, `${NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX}gemini-gemini-2.5-pro`),
+    "on_hover",
+  )(true, cx);
   assert.equal(menu.at, 3);
-  listener<Listener>(byId(nodes, "tab-dropdown--item-gemini-gemini-2.5-pro"), "on_hover")(true, cx);
+  listener<Listener>(
+    byId(nodes, `${NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX}gemini-gemini-2.5-pro`),
+    "on_hover",
+  )(true, cx);
   assert.equal(menu.at, 3);
-  listener<Listener>(byId(nodes, "tab-dropdown--item-back"), "on_click")({}, cx);
+  listener<Listener>(byId(nodes, NEW_TAB_MENU__BACK_TO_AGENT_LIST_ID), "on_click")({}, cx);
   assert.equal(menu.picking, null);
   assert.equal(menu.at, 0);
 });

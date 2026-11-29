@@ -343,8 +343,8 @@
       "outputs": ["mods/orca-split-menu/split-menu-ids.js"]
     },
     {
-      "source": "src/config/definitions/ui-ids/tab-dropdown-ids.ts",
-      "outputs": ["mods/orca-tab-dropdown/tab-dropdown-ids.js"]
+      "source": "src/config/definitions/ui-ids/new-tab-menu-ids.ts",
+      "outputs": ["mods/orca-tab-dropdown/new-tab-menu-ids.js"]
     },
     {
       "source": "src/config/definitions/ui-ids/worktree-ids.ts",

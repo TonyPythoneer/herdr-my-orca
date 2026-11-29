@@ -138,7 +138,7 @@ test("local inventory is ready after probes, managed commands launch only while 
   );
   assert.match(
     JSON.stringify(collect(menu.render())),
-    /tab-dropdown--popup[\s\S]*New Terminal[\s\S]*Agent Settings/,
+    /new-tab-menu--popup[\s\S]*New Terminal[\s\S]*Agent Settings/,
   );
   const row = menu.agentRows()[0];
   row.run?.();

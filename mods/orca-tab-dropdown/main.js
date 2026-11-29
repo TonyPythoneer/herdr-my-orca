@@ -1,4 +1,4 @@
-import { TAB_DROPDOWN__ITEM_ID_PREFIX, TAB_DROPDOWN__MODEL_PICKER_ID, TAB_DROPDOWN__POPUP_ID, TAB_DROPDOWN__TIP_ID_PREFIX } from "./tab-dropdown-ids.js";
+import { NEW_TAB_MENU__BACK_TO_AGENT_LIST_ID, NEW_TAB_MENU__MODEL_PICKER_ID, NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX, NEW_TAB_MENU__NEW_TERMINAL_TAB_ID, NEW_TAB_MENU__OPEN_AGENT_SETTINGS_ID, NEW_TAB_MENU__POPUP_ID, NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX, NEW_TAB_MENU__TIP_ID_PREFIX } from "./new-tab-menu-ids.js";
 import { LAYOUT__AGENT_SETTINGS_PAGE_ID, LAYOUT__CENTER_STACK_ID } from "./layout-ids.js";
 import { MODELS } from "./models.js";
 import { currentInventory, emptyAgentState, freebuffRun, freebuffVisible, installedEnabledAgents, mergeInventory } from "./rows.js";
@@ -485,7 +485,11 @@ var NewMenu = class extends View {
 		};
 	}
 	iconButton(row, i, t) {
-		return h_flex().id(`${TAB_DROPDOWN__ITEM_ID_PREFIX}${row.id}`).size(36).flex_none().items_center().justify_center().rounded(7).cursor_pointer().when(i === this.at, (el) => el.bg(t.selected)).hover((s) => s.bg(t.hover)).role("button").accessibility_label(row.label).when(!row.config && !row.tip, (el) => el.tooltip(row.hint ? `${row.label}  ${row.hint}` : row.label)).on_mouse_move((e, cx) => {
+		let id;
+		if (row.id === "new-terminal") id = NEW_TAB_MENU__NEW_TERMINAL_TAB_ID;
+		else if (row.settings) id = NEW_TAB_MENU__OPEN_AGENT_SETTINGS_ID;
+		else id = `${NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX}${row.id}`;
+		return h_flex().id(id).size(36).flex_none().items_center().justify_center().rounded(7).cursor_pointer().when(i === this.at, (el) => el.bg(t.selected)).hover((s) => s.bg(t.hover)).role("button").accessibility_label(row.label).when(!row.config && !row.tip, (el) => el.tooltip(row.hint ? `${row.label}  ${row.hint}` : row.label)).on_mouse_move((e, cx) => {
 			if (!e.local_position || !e.bounds) return;
 			if (!row.config) {
 				this.hoverAgent = null;
@@ -516,7 +520,7 @@ var NewMenu = class extends View {
 	tipButton(row, i, t) {
 		const button = this.iconButton(row, i, t);
 		if (!row.tip) return button;
-		return HoverCard.new(`${TAB_DROPDOWN__TIP_ID_PREFIX}${row.tip}`).flex_none().anchor("top_center").open_delay(150).close_delay(0).trigger(button).content(this.tipHot === row.tip ? this.terminalTip(row) : div());
+		return HoverCard.new(`${NEW_TAB_MENU__TIP_ID_PREFIX}${row.tip}`).flex_none().anchor("top_center").open_delay(150).close_delay(0).trigger(button).content(this.tipHot === row.tip ? this.terminalTip(row) : div());
 	}
 	terminalTip(row) {
 		let caps = [];
@@ -566,7 +570,8 @@ var NewMenu = class extends View {
 		})).opacity(enabled ? 1 : .35).child(svg(dir < 0 ? "mods/orca-assets/chevron-left--orca-header.svg" : "mods/orca-assets/chevron-right--orca-header.svg").size(14).flex_none().text_color(t.muted));
 	}
 	row(row, i, t, onClick) {
-		return v_flex().when(row.sep, (el) => el.child(div().mx(6).my(5).h(1).bg(t.border))).child(h_flex().id(`${TAB_DROPDOWN__ITEM_ID_PREFIX}${row.id}`).h(32).px(8).gap(8).rounded(7).items_center().whitespace_nowrap().font_medium().text_color(row.disabled ? t.dim : t.foreground).when(i === this.at && !row.disabled, (el) => el.bg(t.selected)).when(!row.disabled, (el) => el.on_hover((hovered, cx) => {
+		const id = row.id === "back" ? NEW_TAB_MENU__BACK_TO_AGENT_LIST_ID : `${NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX}${row.id}`;
+		return v_flex().when(row.sep, (el) => el.child(div().mx(6).my(5).h(1).bg(t.border))).child(h_flex().id(id).h(32).px(8).gap(8).rounded(7).items_center().whitespace_nowrap().font_medium().text_color(row.disabled ? t.dim : t.foreground).when(i === this.at && !row.disabled, (el) => el.bg(t.selected)).when(!row.disabled, (el) => el.on_hover((hovered, cx) => {
 			if (!hovered || i < 0 || this.at === i) return;
 			this.at = i;
 			cx.notify();
@@ -589,7 +594,7 @@ var NewMenu = class extends View {
 		return this.picking ? this.renderPicker(t) : this.renderPalette(t);
 	}
 	renderPalette(t) {
-		return v_flex().id(TAB_DROPDOWN__POPUP_ID).track_focus(this.handle).w(menuWidth(this.agentRows().length)).p(6).gap(6).bg(t.popover).rounded(8).border_1().border_color(t.border).shadow_md().on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_mouse_move((e) => this.trackBounds(e)).on_mouse_down_out(() => {
+		return v_flex().id(NEW_TAB_MENU__POPUP_ID).track_focus(this.handle).w(menuWidth(this.agentRows().length)).p(6).gap(6).bg(t.popover).rounded(8).border_1().border_color(t.border).shadow_md().on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_mouse_move((e) => this.trackBounds(e)).on_mouse_down_out(() => {
 			if (!shared("orca-agent-flyout")) this.closeMenu();
 		}).text_size(12).on_key_down((e, cx) => this.onKey(e, cx, null)).on_scroll_wheel((e, cx) => {
 			if (!e.delta.y) return;
@@ -600,7 +605,7 @@ var NewMenu = class extends View {
 	renderPicker(t) {
 		const picking = this.picking;
 		const page = this.wheel(11);
-		return v_flex().id(TAB_DROPDOWN__MODEL_PICKER_ID).track_focus(this.handle).w_full().min_h(0).p(4).bg(t.popover).rounded(8).border_1().border_color(t.border).shadow_md().on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_mouse_move((e) => this.trackBounds(e)).on_mouse_down_out(() => {
+		return v_flex().id(NEW_TAB_MENU__MODEL_PICKER_ID).track_focus(this.handle).w_full().min_h(0).p(4).bg(t.popover).rounded(8).border_1().border_color(t.border).shadow_md().on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_mouse_move((e) => this.trackBounds(e)).on_mouse_down_out(() => {
 			if (!shared("orca-agent-flyout")) this.closeMenu();
 		}).text_size(12).on_key_down((e, cx) => this.onKey(e, cx, picking)).on_scroll_wheel((e, cx) => {
 			if (!e.delta.y) return;

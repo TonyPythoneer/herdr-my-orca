@@ -1,9 +1,13 @@
 import {
-  TAB_DROPDOWN__POPUP_ID,
-  TAB_DROPDOWN__MODEL_PICKER_ID,
-  TAB_DROPDOWN__TIP_ID_PREFIX,
-  TAB_DROPDOWN__ITEM_ID_PREFIX,
-} from "../../config/definitions/ui-ids/tab-dropdown-ids.js";
+  NEW_TAB_MENU__BACK_TO_AGENT_LIST_ID,
+  NEW_TAB_MENU__MODEL_PICKER_ID,
+  NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX,
+  NEW_TAB_MENU__NEW_TERMINAL_TAB_ID,
+  NEW_TAB_MENU__OPEN_AGENT_SETTINGS_ID,
+  NEW_TAB_MENU__POPUP_ID,
+  NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX,
+  NEW_TAB_MENU__TIP_ID_PREFIX,
+} from "../../config/definitions/ui-ids/new-tab-menu-ids.js";
 import {
   LAYOUT__AGENT_SETTINGS_PAGE_ID,
   LAYOUT__CENTER_STACK_ID,
@@ -727,8 +731,12 @@ export default class NewMenu extends View {
   }
 
   iconButton(row: MenuRow, i: number, t: MenuTheme): NativeElement {
+    let id: string;
+    if (row.id === "new-terminal") id = NEW_TAB_MENU__NEW_TERMINAL_TAB_ID;
+    else if (row.settings) id = NEW_TAB_MENU__OPEN_AGENT_SETTINGS_ID;
+    else id = `${NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX}${row.id}`;
     return h_flex()
-      .id(`${TAB_DROPDOWN__ITEM_ID_PREFIX}${row.id}`)
+      .id(id)
       .size(36)
       .flex_none()
       .items_center()
@@ -780,7 +788,7 @@ export default class NewMenu extends View {
   tipButton(row: MenuRow, i: number, t: MenuTheme): NativeElement {
     const button = this.iconButton(row, i, t);
     if (!row.tip) return button;
-    return HoverCard.new(`${TAB_DROPDOWN__TIP_ID_PREFIX}${row.tip}`)
+    return HoverCard.new(`${NEW_TAB_MENU__TIP_ID_PREFIX}${row.tip}`)
       .flex_none()
       .anchor("top_center")
       .open_delay(NEW_TAB_MENU__HOVER_CARD_OPEN_DELAY_MS)
@@ -941,11 +949,15 @@ export default class NewMenu extends View {
   }
 
   row(row: MenuRow, i: number, t: MenuTheme, onClick?: (cx: Context) => void): NativeElement {
+    const id =
+      row.id === "back"
+        ? NEW_TAB_MENU__BACK_TO_AGENT_LIST_ID
+        : `${NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX}${row.id}`;
     return v_flex()
       .when(row.sep, (el) => el.child(div().mx(6).my(5).h(1).bg(t.border)))
       .child(
         h_flex()
-          .id(`${TAB_DROPDOWN__ITEM_ID_PREFIX}${row.id}`)
+          .id(id)
           .h(32)
           .px(8)
           .gap(8)
@@ -1000,7 +1012,7 @@ export default class NewMenu extends View {
   // itself to its rows. A press outside the panel closes the menu.
   renderPalette(t: MenuTheme): NativeElement {
     return v_flex()
-      .id(TAB_DROPDOWN__POPUP_ID)
+      .id(NEW_TAB_MENU__POPUP_ID)
       .track_focus(this.handle)
       .w(menuWidth(this.agentRows().length))
       .p(NEW_TAB_MENU__PADDING_PX)
@@ -1031,7 +1043,7 @@ export default class NewMenu extends View {
     const picking = this.picking;
     const page = this.wheel(NEW_TAB_MENU__VISIBLE_MODEL_COUNT);
     return v_flex()
-      .id(TAB_DROPDOWN__MODEL_PICKER_ID)
+      .id(NEW_TAB_MENU__MODEL_PICKER_ID)
       .track_focus(this.handle)
       .w_full()
       .min_h(0)
