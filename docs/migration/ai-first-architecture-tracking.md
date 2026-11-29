@@ -434,6 +434,10 @@ Expected result: Every remaining source file satisfies its semantic layer respon
 
 Evidence:
 
+- Owner decision (2026-11-29): keep the diff-data item blocked until #37 (option 3). No build row or golden change.
+- Experiment (2026-11-29, verification worktree, not merged): moving diffLines and untrackedPreview into services/source-control/diff-lines.ts with a re-export gives 0 architecture errors and passes check:ts, but the generated mods/orca-diff/diff-data.js imports ./services/source-control/diff-lines.js, which is missing from mods/orca-diff. Module load fails (ERR_MODULE_NOT_FOUND) and verify-output --delivery exits 1. Patch saved in the scratchpad.
+- Validator hardening merged (fast-forward to 7789e73): unresolved relative imports in src fail; injected *IdPrefix bindings must use canonical values, and interpolated injected prefixes need such a binding.
+
 - Commit 416f7f0 (layer moves).
 - Baseline (validator, Task 25): 8 layer violations. Fixed 7:
   1. config/definitions/new-tab-models.ts imported SPECS from services; now imports config/definitions/agent-launch-specs.ts (the definition owner). Build row "models" regenerated: the side-effect import of agent-flyout.js is gone. The import chain has no module-level side effects (grep check: agent-flyout.ts none; codex-provider.ts top-level only string constants).
