@@ -20,7 +20,6 @@ import {
   openOverlay,
   closeOverlay,
   shared,
-  setShared,
   window as appWindow,
   layout,
   pickFolder,
@@ -31,7 +30,10 @@ import {
 import { IconButton } from "../../primitives/icon-button.js";
 import { themeColor } from "../../primitives/theme-color.js";
 import {
+  SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY as PROJECTS_ALL_COLLAPSED_KEY,
+  SIDEBAR_PROJECTS_COUNT_KEY as PROJECTS_COUNT_KEY,
   activeFilterCount,
+  migrateLegacyProjectsShared,
   readOptions,
   writeOptions,
   type OptionKey,
@@ -97,8 +99,6 @@ const SELF_MOD = "orca-workspace-settings";
 const PICKER_MOD = "picker";
 const LEFT_SIDEBAR_ID = "left-sidebar";
 const LEFT_SIDEBAR_OPEN_PX_KEY = "left-sidebar.openPx";
-const PROJECTS_ALL_COLLAPSED_KEY = "sidebar-projects.allCollapsed";
-const PROJECTS_COUNT_KEY = "sidebar-projects.count";
 const PROJECTS_SAVED_KEY = "projects.saved.v1";
 const GIT_CACHE_KEY = "git.cache.v2";
 const WORKSPACE_OPTIONS_LABEL = "Workspace options";
@@ -614,14 +614,7 @@ export default class Nav extends View {
     this.page = null;
     this.handle = cx.focus_handle();
     this.handle.focus();
-    // Migrate legacy projects.* shared state keys to sidebar-projects.*
-    if (
-      shared(PROJECTS_ALL_COLLAPSED_KEY) === undefined &&
-      shared("projects.allCollapsed") !== undefined
-    )
-      setShared(PROJECTS_ALL_COLLAPSED_KEY, shared("projects.allCollapsed"));
-    if (shared(PROJECTS_COUNT_KEY) === undefined && shared("projects.count") !== undefined)
-      setShared(PROJECTS_COUNT_KEY, shared("projects.count"));
+    migrateLegacyProjectsShared();
   }
 
   render(cx: Context): NativeElement {

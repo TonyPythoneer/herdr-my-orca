@@ -2,10 +2,10 @@ import { WORKSPACE_SETTINGS__GROUP_BY_ID_PREFIX, WORKSPACE_SETTINGS__OPTION_ID_P
 import { LEFT_SIDEBAR__SEARCH_WORKTREES_TRIGGER_ID } from "./left-sidebar-ids.js";
 import { IconButton } from "./icon-button.js";
 import { themeColor } from "./theme-color.js";
-import { activeFilterCount, readOptions, writeOptions } from "./workspace-options.js";
+import { SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY, SIDEBAR_PROJECTS_COUNT_KEY, activeFilterCount, migrateLegacyProjectsShared, readOptions, writeOptions } from "./workspace-options.js";
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { closeOverlay, layout, machines, openOverlay, pickFolder, props, run, setShared, shared, spaces, theme, window } from "herdr";
+import { closeOverlay, layout, machines, openOverlay, pickFolder, props, run, shared, spaces, theme, window } from "herdr";
 
                                                                  
 const ROW = {
@@ -35,8 +35,6 @@ const SELF_MOD = "orca-workspace-settings";
 const PICKER_MOD = "picker";
 const LEFT_SIDEBAR_ID = "left-sidebar";
 const LEFT_SIDEBAR_OPEN_PX_KEY = "left-sidebar.openPx";
-const PROJECTS_ALL_COLLAPSED_KEY = "sidebar-projects.allCollapsed";
-const PROJECTS_COUNT_KEY = "sidebar-projects.count";
 const PROJECTS_SAVED_KEY = "projects.saved.v1";
 const GIT_CACHE_KEY = "git.cache.v2";
 const WORKSPACE_OPTIONS_LABEL = "Workspace options";
@@ -403,8 +401,7 @@ var Nav = class extends View {
 		this.page = null;
 		this.handle = cx.focus_handle();
 		this.handle.focus();
-		if (shared(PROJECTS_ALL_COLLAPSED_KEY) === void 0 && shared("projects.allCollapsed") !== void 0) setShared(PROJECTS_ALL_COLLAPSED_KEY, shared("projects.allCollapsed"));
-		if (shared(PROJECTS_COUNT_KEY) === void 0 && shared("projects.count") !== void 0) setShared(PROJECTS_COUNT_KEY, shared("projects.count"));
+		migrateLegacyProjectsShared();
 	}
 	render(cx) {
 		return props()?.navMenu ? this.renderBody(cx) : sidebarFrame(this.renderBody(cx));
@@ -424,8 +421,8 @@ var Nav = class extends View {
 		}).child(this.projectsTitle(t)).child(h_flex().flex_none().items_center().gap(4).child(optionsButton(t)).child(addProjectButton(t)));
 	}
 	projectsTitle(t) {
-		const allCollapsed = Boolean(shared(PROJECTS_ALL_COLLAPSED_KEY));
-		const projectCount = Number(shared(PROJECTS_COUNT_KEY) ?? 0);
+		const allCollapsed = Boolean(shared(SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY));
+		const projectCount = Number(shared("sidebar-projects.count") ?? 0);
 		return h_flex().min_w(0).items_center().child(div().pl(8).pr(2).text_size(12).font_semibold().text_color(COLOR.projectsTitle).child(PROJECTS_LABEL)).when(projectCount > 0 && this.headerHover, (el) => el.child(collapseAllButton(t, allCollapsed)));
 	}
 	optionsView(cx) {

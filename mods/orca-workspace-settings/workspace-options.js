@@ -1,6 +1,8 @@
 import { setShared, shared } from "herdr";
 
                                                        
+const SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY = "sidebar-projects.allCollapsed";
+const SIDEBAR_PROJECTS_COUNT_KEY = "sidebar-projects.count";
 const OPTIONS_KEY = "workspace.options.v1";
 const OPTIONS_DEFAULT_GROUP = "repo";
 const OPTIONS_DEFAULT_SORT = "manual";
@@ -45,6 +47,10 @@ function writeOptions(patch) {
 	setShared(OPTIONS_KEY, next);
 	return next;
 }
+function migrateLegacyProjectsShared() {
+	if (shared("sidebar-projects.allCollapsed") === void 0 && shared("projects.allCollapsed") !== void 0) setShared(SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY, shared("projects.allCollapsed"));
+	if (shared("sidebar-projects.count") === void 0 && shared("projects.count") !== void 0) setShared(SIDEBAR_PROJECTS_COUNT_KEY, shared("projects.count"));
+}
 function activeFilterCount(o) {
 	let n = 0;
 	if (o.hideSleepingWorkspaces) n++;
@@ -59,4 +65,4 @@ function activeFilterCount(o) {
 	return n;
 }
 
-export { activeFilterCount, readOptions, writeOptions };
+export { SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY, SIDEBAR_PROJECTS_COUNT_KEY, activeFilterCount, migrateLegacyProjectsShared, readOptions, writeOptions };

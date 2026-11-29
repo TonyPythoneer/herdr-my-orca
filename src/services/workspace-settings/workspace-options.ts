@@ -15,6 +15,8 @@ export type Options = {
   hideDetachedHeadWorkspaces: boolean;
 };
 export type OptionKey = keyof Options;
+export const SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY = "sidebar-projects.allCollapsed";
+export const SIDEBAR_PROJECTS_COUNT_KEY = "sidebar-projects.count";
 const OPTIONS_KEY = "workspace.options.v1";
 const OPTIONS_DEFAULT_GROUP = "repo";
 const OPTIONS_DEFAULT_SORT = "manual";
@@ -56,6 +58,16 @@ export function writeOptions(patch: Partial<Options>): Options {
   localStorage.setItem(OPTIONS_KEY, JSON.stringify(next));
   setShared(OPTIONS_KEY, next);
   return next;
+}
+
+export function migrateLegacyProjectsShared(): void {
+  if (
+    shared(SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY) === undefined &&
+    shared("projects.allCollapsed") !== undefined
+  )
+    setShared(SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY, shared("projects.allCollapsed"));
+  if (shared(SIDEBAR_PROJECTS_COUNT_KEY) === undefined && shared("projects.count") !== undefined)
+    setShared(SIDEBAR_PROJECTS_COUNT_KEY, shared("projects.count"));
 }
 
 export function activeFilterCount(o: Options): number {
