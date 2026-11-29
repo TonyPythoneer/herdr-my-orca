@@ -201,6 +201,13 @@ Target: `src/components/tasks/native-tasks.ts` (844 lines at baseline).
 
 Expected result: Task scheduling and persistence can be changed without modifying task editor rendering.
 
+Evidence (brief Task 2, 2026-11-29):
+- Save workflow: the optimistic retry loop, conflict detection, commit then scan order, and the editor save moved into services/tasks/tasks.ts as saveTaskMutation and saveTasksText. The component receives an outcome and only sets its state. Test: test/services/tasks/tasks.test.ts (success, concurrent change merged by retry, exhausted retries, invalid text, throwing mutation, editor save, editor conflict, pure transforms). Mutation check: setting the retry count to 1 fails the concurrency test.
+- Task policy: WRITE_ATTEMPTS, refresh interval, scan command, ping prompt, default task name, time and launch arguments moved to config/system-settings/task-policy.ts. Provider and window labels moved to config/definitions/task-providers.ts. The shared manifest maps that definitions file to mods/orca-tasks/task-providers.js (one entry). Count assertions in three tooling tests were updated by exactly that one entry.
+- Behaviour note: the saved flag is now set only after a full save. The old code set it before the post-commit scan command, so a failing scan could leave it set on a conflict.
+- Gate run: test:ts 168 files / 1431 tests passed; architecture 0 errors; herdr-app orca-tasks warning identical to baseline.
+- Not done in Task 2: the scheduling display helpers remain in the component (presentation only); the editor draft and rendering are unchanged.
+
 Evidence:
 
 - Slice T6-A (pi worker t1p3, reported and independently verified): moved FILE, SHARED, WRITE_ATTEMPTS, CHANGED_WHILE_SAVING, sharedText, adoptFreshText and commitTasks from src/components/tasks/native-tasks.ts into src/services/tasks/tasks.ts. Logic and SHARED key names are unchanged. The save retry loop stays in the component, using the moved constants.
