@@ -338,5 +338,18 @@ Dynamic IDs keep their original stable suffix (`row.key`, `w.id`, `title`, or an
 | no ID on pane command button                                     | `pane-header--open-pane-commands-<pane-id>`          |
 | `agent-settings--install-open-link-<agent-id>`                   | `agent-settings--install-agent-<agent-id>`           |
 | `workspace-settings--option-<stable-option-id>`                  | `workspace-options--option-<stable-option-id>`       |
+| BOTTOM_STATUS_BAR__CORE_UPDATING_SEGMENT_ID | `bottom-status-bar--core-updating-segment` | bottom-status-bar (mod orca-status-bar) | UI element ID | src/components/bottom-status-bar/native-bottom-status-bar.ts:553 | migrated |
+| BOTTOM_STATUS_BAR__CORE_UPDATE_FAILED_SEGMENT_ID | `bottom-status-bar--core-update-failed-segment` | bottom-status-bar (mod orca-status-bar) | UI element ID | src/components/bottom-status-bar/native-bottom-status-bar.ts:1 | migrated |
+| BOTTOM_STATUS_BAR__APP_UPDATE_READY_SEGMENT_ID | `bottom-status-bar--app-update-ready-segment` | bottom-status-bar (mod orca-status-bar) | UI element ID | src/components/bottom-status-bar/native-bottom-status-bar.ts:1 | migrated |
+| BOTTOM_STATUS_BAR__HOSTS_SEGMENT_ID | `bottom-status-bar--hosts-segment` | bottom-status-bar (mod orca-status-bar) | UI element ID | src/components/bottom-status-bar/native-bottom-status-bar.ts:1 | migrated |
+| BOTTOM_STATUS_BAR__USAGE_CLUSTER_ID | `bottom-status-bar--usage-cluster` | bottom-status-bar (mod orca-status-bar) | UI element ID | src/components/bottom-status-bar/native-bottom-status-bar.ts:486 | migrated |
+| BOTTOM_STATUS_BAR__REFRESH_USAGE_BUTTON_ID | `bottom-status-bar--refresh-usage-button` | bottom-status-bar (mod orca-status-bar) | UI element ID | src/components/bottom-status-bar/native-bottom-status-bar.ts:518 | migrated |
+| SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID | `source-control--discard-cancel-button` | source-control (mod orca-changes) | UI element ID | src/components/source-control/native-source-control.ts:173 | migrated |
+| SOURCE_CONTROL__DISCARD_CONFIRM_BUTTON_ID | `source-control--discard-confirm-button` | source-control (mod orca-changes) | UI element ID | src/components/source-control/native-source-control.ts:1138 | migrated |
+| SOURCE_CONTROL__DISCARD_ALL_CONFIRM_BUTTON_ID | `source-control--discard-all-confirm-button` | source-control (mod orca-changes) | UI element ID | src/components/source-control/native-source-control.ts:1185 | migrated |
+| SOURCE_CONTROL__FORCE_PUSH_CANCEL_BUTTON_ID | `source-control--force-push-cancel-button` | source-control (mod orca-changes) | UI element ID | src/components/source-control/native-source-control.ts:683 | migrated |
+| SOURCE_CONTROL__FORCE_PUSH_CONFIRM_BUTTON_ID | `source-control--force-push-confirm-button` | source-control (mod orca-changes) | UI element ID | src/components/source-control/native-source-control.ts:692 | migrated |
+| SOURCE_CONTROL__CREATE_PR_CANCEL_BUTTON_ID | `source-control--create-pr-cancel-button` | source-control (mod orca-changes) | UI element ID | src/components/source-control/create-pr-dialog.ts:93 | migrated |
+| SOURCE_CONTROL__CREATE_PR_CONFIRM_BUTTON_ID | `source-control--create-pr-confirm-button` | source-control (mod orca-changes) | UI element ID | src/components/source-control/create-pr-dialog.ts:104 | migrated |
 
 For each mapping with an old ID, the suffix is preserved. The mapping is reversible because the current prefixes and values in this table are unique.

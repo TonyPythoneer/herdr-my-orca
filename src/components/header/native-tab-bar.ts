@@ -42,7 +42,7 @@ import {
 import { selectTabPanes } from "../../services/tabs/tab-panes.js";
 import { edgeZone, type Box, type Zone } from "../../composables/tab-drag/drop-zone.js";
 import { sidebarEase } from "../../composables/sidebar-visibility/sidebar-motion.js";
-import { Drawer, type DrawerEnv } from "../../composables/sidebar-visibility/drawer.js";
+import { PanelVisibility, type PanelVisibilityEnv } from "../../composables/sidebar-visibility/panel-visibility.js";
 import {
   isCollapsed,
   settingsHoldPx,
@@ -110,7 +110,7 @@ import {
   TAB_BAR__SIDEBAR_SHOW_SETTLE_MS,
   TAB_BAR__SIDEBAR_HIDE_SETTLE_MS,
   TAB_BAR__LEAVE_RENDER_MS,
-  TAB_BAR__DRAWER_MIN_OPEN_PX,
+  TAB_BAR__PANEL_MIN_OPEN_PX,
   TAB_BAR__SETTINGS_BUTTON_INSET_PX,
   TAB_BAR__SETTINGS_BUTTON_HEIGHT_PX,
   TAB_BAR__TAB_DRAG_DISTANCE_PX,
@@ -122,7 +122,7 @@ import {
   TAB_BAR__DRAG_POLL_MS,
 } from "../../config/ui-settings/header/tab-bar.js";
 import {
-  drawerEase,
+  layoutEase,
   settingsFrom,
   settingsSettled,
   sidebarMotionMs,
@@ -132,7 +132,7 @@ import {
 const DROP_REV = 13;
 
 type TabLike = { id: string; name: string; named?: boolean };
-type Drawers = { sidebar: Drawer; panel: Drawer };
+type PanelVisibilityByName = { sidebar: PanelVisibility; panel: PanelVisibility };
 type StripState = { t: HeaderTheme; bar: Color; leftPad: number };
 export type Frame = StripState &
   StripFrame & {
@@ -275,7 +275,7 @@ function newSplitOverlay(
 export default class Tabs extends View {
   nativePinned!: boolean;
   nativeHeaderWidth!: number;
-  drawers!: Drawers;
+  panelVisibility!: PanelVisibilityByName;
   pressed?: number | null;
   overTab?: string | null;
   overSide?: "left" | "right" | null;
@@ -313,14 +313,14 @@ export default class Tabs extends View {
 
   constructor(...args: ConstructorParameters<typeof View>) {
     super(...args);
-    this.initDrawers();
+    this.initPanelVisibility();
   }
 
-  initDrawers(): void {
+  initPanelVisibility(): void {
     this.nativePinned = false;
     this.nativeHeaderWidth = 0;
-    this.drawers = {
-      sidebar: new Drawer({
+    this.panelVisibility = {
+      sidebar: new PanelVisibility({
         id: "left-sidebar",
         defaultOpen: 259,
         measure: "measureSidebar",
@@ -330,7 +330,7 @@ export default class Tabs extends View {
             : null,
         after: (target) => setShared("left-sidebar.collapsed", target === 0),
       }),
-      panel: new Drawer({
+      panel: new PanelVisibility({
         id: "right-sidebar",
         defaultOpen: 350,
         measure: "measurePanel",
@@ -579,7 +579,7 @@ export default class Tabs extends View {
     if (props()?.motion === "native") return this.toggleSidebarNative(cx);
     this.startSidebarMotion(
       cx,
-      sidebarPlan(this.drawers.sidebar, find(layoutTree(), "left-sidebar")),
+      sidebarPlan(this.panelVisibility.sidebar, find(layoutTree(), "left-sidebar")),
     );
   }
 
@@ -588,10 +588,10 @@ export default class Tabs extends View {
     plan: { open: number; target: number; from: number },
     onFinish?: () => void,
   ): void {
-    const drawer = this.drawers.sidebar;
-    const token = ++drawer.token;
-    drawer.busy = true;
-    drawer.goal = plan.target;
+    const visibility = this.panelVisibility.sidebar;
+    const token = ++visibility.token;
+    visibility.busy = true;
+    visibility.goal = plan.target;
     cx.spawn((taskCx) => this.runSidebarMotion(taskCx, token, plan, onFinish));
   }
 
@@ -601,9 +601,9 @@ export default class Tabs extends View {
     { open, target, from }: { open: number; target: number; from: number },
     onFinish?: () => void,
   ): Promise<void> {
-    const drawer = this.drawers.sidebar;
+    const visibility = this.panelVisibility.sidebar;
     await cx.sleep(TAB_BAR__LEAVE_RENDER_MS);
-    if (token !== drawer.token) return;
+    if (token !== visibility.token) return;
     if (!(await this.showSidebarFromHidden(cx, token, target))) return;
     const motion = sidebarMotionOf(open, target, from);
     if (!(await this.stepSidebar(cx, token, motion))) return;
@@ -611,7 +611,7 @@ export default class Tabs extends View {
     if (target === 0) {
       run("layout.hide", { id: "left-sidebar" });
       await cx.sleep(TAB_BAR__SIDEBAR_HIDE_SETTLE_MS);
-      if (token !== drawer.token) return;
+      if (token !== visibility.token) return;
       if (onFinish) run("layout.resize", { id: "left-sidebar", px: open });
     }
     if (onFinish) onFinish();
@@ -619,20 +619,20 @@ export default class Tabs extends View {
       run("layout.resize", { id: "left-sidebar", px: open });
       setShared("left-sidebar.collapsed", target === 0);
     }
-    drawer.busy = false;
-    drawer.goal = undefined;
+    visibility.busy = false;
+    visibility.goal = undefined;
     cx.notify();
   }
 
   async showSidebarFromHidden(cx: AsyncContext, token: number, target: number): Promise<boolean> {
     if (target <= 0 || !sidebarHiddenNow()) return true;
-    const drawer = this.drawers.sidebar;
+    const visibility = this.panelVisibility.sidebar;
     run("layout.resize", { id: "left-sidebar", px: 1 });
     await cx.sleep(TAB_BAR__SIDEBAR_RESIZE_SETTLE_MS);
-    if (token !== drawer.token) return false;
+    if (token !== visibility.token) return false;
     run("layout.show", { id: "left-sidebar" });
     await cx.sleep(TAB_BAR__SIDEBAR_SHOW_SETTLE_MS);
-    return token === drawer.token;
+    return token === visibility.token;
   }
 
   async stepSidebar(
@@ -656,13 +656,13 @@ export default class Tabs extends View {
       samples: { ms: number; px: number }[] | null;
     },
   ): Promise<boolean> {
-    const drawer = this.drawers.sidebar;
-    const ease = kind === "layout" ? drawerEase : sidebarEase;
+    const visibility = this.panelVisibility.sidebar;
+    const ease = kind === "layout" ? layoutEase : sidebarEase;
     let lastPx = -1;
     for (;;) {
       const k = Math.min(1, (Date.now() - t0) / dur);
-      drawer.p = from + (target - from) * ease(k);
-      const px = Math.max(1, Math.round(open * drawer.p));
+      visibility.p = from + (target - from) * ease(k);
+      const px = Math.max(1, Math.round(open * visibility.p));
       if (px !== lastPx) {
         lastPx = px;
         if (samples) samples.push({ ms: Date.now() - t0, px });
@@ -672,11 +672,11 @@ export default class Tabs extends View {
       }
       if (k >= 1) return true;
       await cx.sleep(TAB_BAR__SIDEBAR_STEP_MS);
-      if (token !== drawer.token) return false;
+      if (token !== visibility.token) return false;
     }
   }
 
-  drawerEnv(): DrawerEnv {
+  panelVisibilityEnv(): PanelVisibilityEnv {
     return {
       run,
       find,
@@ -693,7 +693,7 @@ export default class Tabs extends View {
   }
 
   toggleSidebarNative(cx: AsyncContext): void {
-    this.drawers.sidebar.toggle(cx, this.drawerEnv());
+    this.panelVisibility.sidebar.toggle(cx, this.panelVisibilityEnv());
   }
 
   togglePanel(cx: AsyncContext): void {
@@ -701,11 +701,11 @@ export default class Tabs extends View {
   }
 
   togglePanelNative(cx: AsyncContext): void {
-    this.drawers.panel.toggle(cx, this.drawerEnv());
+    this.panelVisibility.panel.toggle(cx, this.panelVisibilityEnv());
   }
 
   releaseNativePin(): void {
-    if (this.nativePinned && !this.drawers.sidebar.busy && !this.drawers.panel.busy) {
+    if (this.nativePinned && !this.panelVisibility.sidebar.busy && !this.panelVisibility.panel.busy) {
       run("layout.resize", { id: LAYOUT__CENTER_STACK_ID, weight: 1 });
       this.nativePinned = false;
     }
@@ -955,8 +955,8 @@ export default class Tabs extends View {
 
   recoverMainWidth(root: LayoutNode | null | undefined, cx: AsyncContext): void {
     if (
-      !this.drawers.sidebar.busy &&
-      !this.drawers.panel.busy &&
+      !this.panelVisibility.sidebar.busy &&
+      !this.panelVisibility.panel.busy &&
       !this.nativeRecovering &&
       find(root, LAYOUT__CENTER_STACK_ID)?.size?.px != null
     ) {
@@ -964,8 +964,8 @@ export default class Tabs extends View {
       cx.spawn(async (taskCx) => {
         await taskCx.sleep(1);
         if (
-          !this.drawers.sidebar.busy &&
-          !this.drawers.panel.busy &&
+          !this.panelVisibility.sidebar.busy &&
+          !this.panelVisibility.panel.busy &&
           find(layoutTree(), LAYOUT__CENTER_STACK_ID)?.size?.px != null
         )
           run("layout.resize", { id: LAYOUT__CENTER_STACK_ID, weight: 1 });
@@ -978,33 +978,33 @@ export default class Tabs extends View {
     if (shared("left-sidebar.settingsPrior")) return;
     if (takeToggle(this, "wantToggle")) this.toggleSidebar(cx);
     const px = sidebar?.size?.px;
-    const drawer = this.drawers.sidebar;
+    const visibility = this.panelVisibility.sidebar;
     if (
-      !drawer.busy &&
+      !visibility.busy &&
       !sidebar?.hidden &&
       px !== undefined &&
-      px >= TAB_BAR__DRAWER_MIN_OPEN_PX &&
-      drawer.openPx !== px
+      px >= TAB_BAR__PANEL_MIN_OPEN_PX &&
+      visibility.openPx !== px
     ) {
-      drawer.openPx = px;
-      setShared("left-sidebar.openPx", drawer.openPx);
+      visibility.openPx = px;
+      setShared("left-sidebar.openPx", visibility.openPx);
     }
   }
 
   syncPanelToggle(cx: AsyncContext, panel: LayoutNode | null | undefined, zoom: number): void {
     if (takeToggle(this, "wantPanelToggle")) this.togglePanel(cx);
-    if (this.drawers.panel.busy) return;
+    if (this.panelVisibility.panel.busy) return;
     if (shared("right-sidebar.openPx") === undefined && shared("panel.openPx") !== undefined)
       setShared("right-sidebar.openPx", shared("panel.openPx") as number);
     this.rememberPanelWidth(panel);
-    this.drawers.panel.clockPx = (panel?.hidden ? 1 : (panel?.size?.px ?? 350)) / zoom;
+    this.panelVisibility.panel.clockPx = (panel?.hidden ? 1 : (panel?.size?.px ?? 350)) / zoom;
   }
 
   rememberPanelWidth(panel: LayoutNode | null | undefined): void {
     const px = panel?.size?.px;
-    if (panel?.hidden || px === undefined || px < TAB_BAR__DRAWER_MIN_OPEN_PX) return;
-    this.drawers.panel.openPx = px;
-    setShared("right-sidebar.openPx", this.drawers.panel.openPx);
+    if (panel?.hidden || px === undefined || px < TAB_BAR__PANEL_MIN_OPEN_PX) return;
+    this.panelVisibility.panel.openPx = px;
+    setShared("right-sidebar.openPx", this.panelVisibility.panel.openPx);
   }
 
   releaseStrip(cx: AsyncContext): void {
@@ -1039,9 +1039,9 @@ export default class Tabs extends View {
           .left(0)
           .top(0)
           .h(1)
-          .w(this.drawers.panel.clockPx ?? (panel?.hidden ? 1 : (panel?.size?.px ?? 350)) / zoomK)
+          .w(this.panelVisibility.panel.clockPx ?? (panel?.hidden ? 1 : (panel?.size?.px ?? 350)) / zoomK)
           .transition("width", { duration: 500, easing: "ease-in-out" as const })
-          .on_size_change((size, cx) => this.drawers.panel.size(size, cx, this.drawerEnv())),
+          .on_size_change((size, cx) => this.panelVisibility.panel.size(size, cx, this.panelVisibilityEnv())),
       )
       .on_mouse_move((e, cx) => {
         if (this.pressed !== null && this.stripBounds)
@@ -1065,9 +1065,9 @@ export default class Tabs extends View {
             .left(0)
             .top(0)
             .h(1)
-            .w(this.drawers.sidebar.clockPx)
+            .w(this.panelVisibility.sidebar.clockPx)
             .transition("width", { duration: 500, easing: "ease-in-out" as const })
-            .on_size_change((size, cx) => this.drawers.sidebar.size(size, cx, this.drawerEnv())),
+            .on_size_change((size, cx) => this.panelVisibility.sidebar.size(size, cx, this.panelVisibilityEnv())),
         ),
       );
   }
@@ -1125,7 +1125,7 @@ export default class Tabs extends View {
 
   closePanelForSettings(cx: AsyncContext): void {
     const panel = find(layoutTree(), "right-sidebar");
-    if (!panel || panel.hidden || this.drawers.panel.busy) return;
+    if (!panel || panel.hidden || this.panelVisibility.panel.busy) return;
     this.togglePanelNative(cx);
   }
 
@@ -1146,19 +1146,19 @@ export default class Tabs extends View {
   syncSettingsSidebar(cx: AsyncContext, open: boolean): void {
     const sidebar = find(layoutTree(), "left-sidebar");
     const prior = shared("left-sidebar.settingsPrior") as Flag | null | undefined;
-    const drawer = this.drawers.sidebar;
+    const visibility = this.panelVisibility.sidebar;
     const wide =
-      (shared("left-sidebar.openPx") as number | undefined) || drawer.openPx || drawer.defaultOpen;
+      (shared("left-sidebar.openPx") as number | undefined) || visibility.openPx || visibility.defaultOpen;
     const plan = settingsSidebarPlan({
       open,
       prior,
       sidebar,
-      busy: drawer.busy,
+      busy: visibility.busy,
       zoom: zoomOf(),
       wide,
     });
     if (!plan) {
-      if (!drawer.busy) this.idleSettingsSidebar(open, prior, sidebar);
+      if (!visibility.busy) this.idleSettingsSidebar(open, prior, sidebar);
       return;
     }
     if (open && plan.flag !== prior) setShared("left-sidebar.settingsPrior", plan.flag);
@@ -1193,7 +1193,7 @@ export default class Tabs extends View {
     }: { sidebar: LayoutNode | null | undefined; prior: Flag | null | undefined; wide: number },
   ): void {
     const restore = (open ? plan.flag?.px : prior?.px) ?? wide;
-    this.drawers.sidebar.openPx = restore;
+    this.panelVisibility.sidebar.openPx = restore;
     if (shared("left-sidebar.openPx") !== restore) setShared("left-sidebar.openPx", restore);
     const from = settingsFrom(sidebar, restore);
     if (settingsSettled(resize, sidebar, from)) return this.finishSettings(open);
@@ -1219,7 +1219,7 @@ export default class Tabs extends View {
       from,
     }: { sidebar: LayoutNode | null | undefined; restore: number; target: number; from: number },
   ): void {
-    const drawer = this.drawers.sidebar;
+    const visibility = this.panelVisibility.sidebar;
     const zoom = zoomOf();
     const full = this.nativeHeaderWidth / zoom;
     const current = visibleSize(sidebar, 0);
@@ -1230,8 +1230,8 @@ export default class Tabs extends View {
       props()?.pinSidebarTerminal && !this.nativePinned
         ? settingsHoldPx({ full, sidebar: open ? left : Math.min(current, resize) })
         : null;
-    drawer.clockPx = from / zoom;
-    drawer.move(cx, this.drawerEnv(), {
+    visibility.clockPx = from / zoom;
+    visibility.move(cx, this.panelVisibilityEnv(), {
       node: sidebar,
       open: restore,
       target,
@@ -1450,7 +1450,7 @@ export default class Tabs extends View {
     ];
     this.syncPanel(space, panel, body, enabled);
     this.syncLanding(cx);
-    if (!this.drawers.sidebar.busy)
-      this.drawers.sidebar.clockPx = (sidebar?.hidden ? 1 : (sidebar?.size?.px ?? 259)) / zoomK;
+    if (!this.panelVisibility.sidebar.busy)
+      this.panelVisibility.sidebar.clockPx = (sidebar?.hidden ? 1 : (sidebar?.size?.px ?? 259)) / zoomK;
   }
 }

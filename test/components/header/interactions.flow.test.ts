@@ -1233,7 +1233,7 @@ test("toggles only count a press, and the next render consumes it with a live co
   assert.deepEqual(w.log, [["notify", "handler"]], "the press notifies through its own context");
   w.render();
   assert.equal(w.view.wantToggle, 0);
-  assert.equal(w.view.drawers.sidebar.busy, true);
+  assert.equal(w.view.panelVisibility.sidebar.busy, true);
   assert.equal(
     w.tasks.length > 0 && w.tasks.every((task) => task.label === "render"),
     true,
@@ -1247,9 +1247,9 @@ test("toggles only count a press, and the next render consumes it with a live co
   assert.equal(w.view.wantPanelToggle, 1);
   assert.deepEqual(w.log, [["notify", "handler"]]);
   w.render();
-  assert.equal(w.view.drawers.panel.busy, true);
+  assert.equal(w.view.panelVisibility.panel.busy, true);
   w.view.wantToggle = 2;
-  w.view.drawers.sidebar.busy = false;
+  w.view.panelVisibility.sidebar.busy = false;
   w.tasks.length = 0;
   w.render();
   assert.equal(w.tasks.length, 0, "an even count cancels out");
@@ -1260,15 +1260,15 @@ test("the toggles run the drawers", () => {
   native.view.toggleSidebar(native.cx);
   native.view.togglePanel(native.cx);
   assert.equal(native.tasks.length, 2, "one task per drawer");
-  assert.equal(native.view.drawers.sidebar.busy, true);
-  assert.equal(native.view.drawers.panel.busy, true);
+  assert.equal(native.view.panelVisibility.sidebar.busy, true);
+  assert.equal(native.view.panelVisibility.panel.busy, true);
 });
 
 test("the smooth collapse steps the sidebar down, hides it and publishes", async () => {
   const w = setup();
   w.view.toggleSidebar(w.cx);
-  assert.equal(w.view.drawers.sidebar.busy, true);
-  assert.equal(w.view.drawers.sidebar.goal, 0);
+  assert.equal(w.view.panelVisibility.sidebar.busy, true);
+  assert.equal(w.view.panelVisibility.sidebar.goal, 0);
   await w.runTasks();
   const resizes = w.calls("layout.resize").map((args) => (args as { px: number }).px);
   assert.deepEqual(
@@ -1284,12 +1284,12 @@ test("the smooth collapse steps the sidebar down, hides it and publishes", async
     "left-sidebar.collapsed",
     true,
   ]);
-  assert.equal(w.view.drawers.sidebar.busy, false);
-  assert.equal(w.view.drawers.sidebar.goal, undefined);
+  assert.equal(w.view.panelVisibility.sidebar.busy, false);
+  assert.equal(w.view.panelVisibility.sidebar.goal, undefined);
   assert.equal(notified(w, "handler") > 2, true);
   w.log.length = 0;
   w.view.toggleSidebar(w.cx);
-  assert.equal(w.view.drawers.sidebar.goal, 1);
+  assert.equal(w.view.panelVisibility.sidebar.goal, 1);
   await w.runTasks();
   assert.deepEqual(w.runLog().slice(0, 2), [
     ["layout.resize", { id: "left-sidebar", px: 1 }],
@@ -1307,12 +1307,12 @@ test("a second sidebar press reverses the motion and a stale task stops quietly"
   const w = setup({ props: { motion: "layout", measureSidebar: true } });
   w.view.toggleSidebar(w.cx);
   w.view.toggleSidebar(w.cx);
-  assert.equal(w.view.drawers.sidebar.goal, 1, "reversing from the collapse");
+  assert.equal(w.view.panelVisibility.sidebar.goal, 1, "reversing from the collapse");
   const [stale, current] = w.tasks.splice(0) as [Task, Task];
   await stale.fn(w.hcx);
   assert.deepEqual(w.runLog(), [], "the first press was superseded before it did anything");
   await current.fn(w.hcx);
-  assert.equal(w.view.drawers.sidebar.busy, false);
+  assert.equal(w.view.panelVisibility.sidebar.busy, false);
   const sampled = [...w.files].find(([path]) => path.startsWith("/tmp/sidebar-motion-")) as [
     string,
     string,
@@ -1338,23 +1338,23 @@ test("a press during a late hide keeps the sidebar shown", async () => {
 test("the native pin is released only when no drawer is moving", () => {
   const w = setup();
   w.view.nativePinned = true;
-  w.view.drawers.panel.busy = true;
+  w.view.panelVisibility.panel.busy = true;
   w.view.releaseNativePin();
   assert.deepEqual(w.runLog(), []);
-  w.view.drawers.panel.busy = false;
+  w.view.panelVisibility.panel.busy = false;
   w.view.releaseNativePin();
   assert.deepEqual(w.runLog(), [["layout.resize", { id: "center-stack", weight: 1 }]]);
   assert.equal(w.view.nativePinned, false);
-  const env = w.view.drawerEnv();
+  const env = w.view.panelVisibilityEnv();
   assert.equal(env.zoom(), 1);
   env.pin(500);
   assert.equal(w.view.nativePinned, true);
   assert.deepEqual(w.runLog().at(-1), ["layout.resize", { id: "center-stack", px: 500 }]);
-  assert.equal(w.view.drawers.sidebar.pin(0, false), null);
+  assert.equal(w.view.panelVisibility.sidebar.pin(0, false), null);
   w.view.nativeHeaderWidth = 800;
-  assert.equal(w.view.drawers.panel.pin(100, false), 800 + 350 - 100 - 259);
+  assert.equal(w.view.panelVisibility.panel.pin(100, false), 800 + 350 - 100 - 259);
   w.host.settings = { zoom: 2 };
-  assert.equal(w.view.drawers.panel.pin(100, false), 400 + 350 - 100 - 259);
+  assert.equal(w.view.panelVisibility.panel.pin(100, false), 400 + 350 - 100 - 259);
 });
 
 test("a remembered panel choice is restored per space and recorded when it changes", () => {
@@ -1433,7 +1433,7 @@ test("a render with an idle layout resets the terminal width once", async () => 
     [["layout.resize", { id: "center-stack", weight: 1 }]],
   );
   assert.equal(w.view.nativeRecovering, false);
-  w.view.drawers.sidebar.busy = true;
+  w.view.panelVisibility.sidebar.busy = true;
   w.tasks.length = 0;
   w.render();
   assert.equal(w.tasks.length, 0);
@@ -1456,8 +1456,8 @@ test("a render with an idle layout resets the terminal width once", async () => 
       ["setShared", "right-sidebar.openPx", 410],
     ],
   );
-  assert.equal(open.view.drawers.sidebar.openPx, 300);
-  assert.equal(open.view.drawers.panel.openPx, 410);
+  assert.equal(open.view.panelVisibility.sidebar.openPx, 300);
+  assert.equal(open.view.panelVisibility.panel.openPx, 410);
 });
 
 test("a dialog copy that was not told at init still takes focus when it first renders", () => {
@@ -1512,13 +1512,13 @@ test("a pending panel restore waits until the saved choice appears or the deadli
 
 test("a partial native drawer transition completes at the fallback deadline", async () => {
   const w = setup();
-  const drawer = w.view.drawers.sidebar;
+  const drawer = w.view.panelVisibility.sidebar;
   const waits: number[] = [];
   const cx = {
     ...w.hcx,
     sleep: async (ms: number) => {
       waits.push(ms);
-      if (ms === 120) drawer.size({ width: 100 }, w.hcx, w.view.drawerEnv());
+      if (ms === 120) drawer.size({ width: 100 }, w.hcx, w.view.panelVisibilityEnv());
     },
   } as AsyncContext;
   w.view.toggleSidebarNative(w.cx);
@@ -1614,11 +1614,11 @@ test("the native clocks and the pinned header measure through their own handlers
   handler(byId(tree, "header--sidebar-native-clock"), "on_size_change")({ width: 77 }, w.hcx);
   handler(byId(tree, "header--panel-native-clock"), "on_size_change")({ width: 50 }, w.hcx);
   assert.equal(
-    w.view.drawers.sidebar.busy,
+    w.view.panelVisibility.sidebar.busy,
     false,
     "a clock reading with no motion changes nothing",
   );
-  assert.equal(w.view.drawers.panel.busy, false);
+  assert.equal(w.view.panelVisibility.panel.busy, false);
 });
 
 test("a native motion that measures writes its samples, and a hidden node is shown while it grows", async () => {
@@ -1631,8 +1631,8 @@ test("a native motion that measures writes its samples, and a hidden node is sho
   const hidden = setup({
     layout: { children: [{ id: "left-sidebar", size: { px: 259 }, hidden: true }] },
   });
-  Object.assign(hidden.view.drawers.sidebar, { busy: true, active: true, goal: 1, openPx: 259 });
-  hidden.view.drawers.sidebar.size({ width: 100 }, hidden.hcx, hidden.view.drawerEnv());
+  Object.assign(hidden.view.panelVisibility.sidebar, { busy: true, active: true, goal: 1, openPx: 259 });
+  hidden.view.panelVisibility.sidebar.size({ width: 100 }, hidden.hcx, hidden.view.panelVisibilityEnv());
   assert.deepEqual(hidden.calls("layout.show"), [{ id: "left-sidebar" }]);
 });
 
@@ -1670,8 +1670,8 @@ test("a panel or sidebar reporting a null width is not remembered as an open wid
     w.log.filter(([kind, key]) => kind === "setShared" && (key as string).endsWith(".openPx")),
     [],
   );
-  assert.equal(w.view.drawers.panel.openPx, 0);
-  assert.equal(w.view.drawers.sidebar.openPx, 0);
+  assert.equal(w.view.panelVisibility.panel.openPx, 0);
+  assert.equal(w.view.panelVisibility.sidebar.openPx, 0);
 });
 
 test("a zoom given as text divides the layout like a number, and a zero zoom reads as one", () => {

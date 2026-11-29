@@ -381,9 +381,9 @@
       "output": "mods/orca-header/close-dialog.js"
     },
     {
-      "id": "orca-header-drawer",
-      "source": "src/composables/sidebar-visibility/drawer.ts",
-      "output": "mods/orca-header/drawer.js"
+      "id": "orca-header-panel-visibility",
+      "source": "src/composables/sidebar-visibility/panel-visibility.ts",
+      "output": "mods/orca-header/panel-visibility.js"
     },
     {
       "id": "orca-header-header-controls",

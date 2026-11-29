@@ -209,7 +209,7 @@ test("settings renders one narrowing motion and restores from the saved width af
   hostState.spaces = () => [{ active: true, tabs: [{ id: "one" }] }];
   hostState.theme = () => new Proxy({}, { get: (_t, k) => String(k) });
   const view = new Tabs();
-  Object.assign(view, { drawers: { sidebar: { token: 0 } } });
+  Object.assign(view, { panelVisibility: { sidebar: { token: 0 } } });
   layoutTree = tree("agent-settings");
   view.render(cx);
   view.render(cx);
@@ -229,7 +229,7 @@ test("settings renders one narrowing motion and restores from the saved width af
   log.length = 0;
   layoutTree = tree("terminals");
   const reloaded = new Tabs();
-  Object.assign(reloaded, { drawers: { sidebar: { token: 0 } } });
+  Object.assign(reloaded, { panelVisibility: { sidebar: { token: 0 } } });
   reloaded.syncSettingsSidebar(cx, false);
   assert.deepEqual(log, [["layout.show", { id: "sidebar-top" }]]);
   await tasks.shift()?.(cx);
@@ -246,11 +246,11 @@ test("settings renders one narrowing motion and restores from the saved width af
   restarted.nativeHeaderWidth = 900;
   layoutTree = tree("agent-settings");
   assert.match(JSON.stringify(nodeOf(restarted.render(cx))), /sidebar-native-clock/);
-  const drawer = restarted.drawers.sidebar;
+  const panelVisibility = restarted.panelVisibility.sidebar;
   const driveClock = (first: number, last: number) => {
     clockTick = () => {
-      drawer.size({ width: first }, cx, restarted.drawerEnv());
-      drawer.size({ width: last }, cx, restarted.drawerEnv());
+      panelVisibility.size({ width: first }, cx, restarted.panelVisibilityEnv());
+      panelVisibility.size({ width: last }, cx, restarted.panelVisibilityEnv());
     };
   };
   driveClock(40, 76);

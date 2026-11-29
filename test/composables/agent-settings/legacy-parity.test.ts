@@ -7,7 +7,7 @@ import {
   settingsSidebarPlan,
 } from "../../../src/composables/agent-settings/agent-settings-route.js";
 import { closePlan } from "../../../src/services/tabs/close-plan.js";
-import { Drawer } from "../../../src/composables/sidebar-visibility/drawer.js";
+import { PanelVisibility } from "../../../src/composables/sidebar-visibility/panel-visibility.js";
 import {
   find,
   scaledWidth,
@@ -239,12 +239,12 @@ test("the tint helper leaves non-hex colours alone and clamps the alpha", () => 
   assert.equal(tint("#abcdef" as never, -1), "#abcdef00");
 });
 
-test("a drawer whose node has a null width keeps its open width and opens to the default", () => {
-  const drawer = new Drawer({ id: "left-sidebar", defaultOpen: 259, measure: "measureSidebar" });
-  assert.equal(drawer.open({ size: { px: null as never } }), 259);
-  assert.equal(drawer.openPx, 0);
-  assert.equal(drawer.open({ size: { px: 300 } }), 300);
-  assert.equal(drawer.openPx, 300);
+test("a panelVisibility whose node has a null width keeps its open width and opens to the default", () => {
+  const panelVisibility = new PanelVisibility({ id: "left-sidebar", defaultOpen: 259, measure: "measureSidebar" });
+  assert.equal(panelVisibility.open({ size: { px: null as never } }), 259);
+  assert.equal(panelVisibility.openPx, 0);
+  assert.equal(panelVisibility.open({ size: { px: 300 } }), 300);
+  assert.equal(panelVisibility.openPx, 300);
 });
 
 test("the theme reader hands every token through unchanged", () => {

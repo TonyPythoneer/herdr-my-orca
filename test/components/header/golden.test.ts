@@ -290,8 +290,8 @@ const SCENARIOS: Scenario[] = [
       props: { motion: "native" },
       steps: [
         (t) => {
-          t.drawers.sidebar.clockPx = 77;
-          t.drawers.panel.clockPx = 55;
+          t.panelVisibility.sidebar.clockPx = 77;
+          t.panelVisibility.panel.clockPx = 55;
         },
       ],
     },
@@ -302,8 +302,8 @@ const SCENARIOS: Scenario[] = [
       window: MAC,
       steps: [
         (t) => {
-          t.drawers.sidebar.busy = true;
-          t.drawers.panel.busy = true;
+          t.panelVisibility.sidebar.busy = true;
+          t.panelVisibility.panel.busy = true;
         },
       ],
     },

@@ -1,6 +1,6 @@
 import { SIDEBAR_ANIMATION__DURATION_MS } from "./sidebar-animation.js";
 
-                                               
+                                                         
 const FALLBACK_MS = 650;
 const CLOCK_GUARD_MS = 120;
 const STEP_MS = 16;
@@ -9,7 +9,7 @@ const PIN_SETTLE_MS = 80;
 const RESIZE_SETTLE_MS = 80;
 const SHOW_SETTLE_MS = 50;
 const HIDE_SETTLE_MS = 80;
-var Drawer = class {
+var PanelVisibility = class {
 	id;
 	defaultOpen;
 	pin;
@@ -182,4 +182,4 @@ var Drawer = class {
 	}
 };
 
-export { Drawer };
+export { PanelVisibility };

@@ -1,7 +1,7 @@
 import { TAB_BAR__SIDEBAR_DEFAULT_OPEN_PX } from "./tab-bar.js";
 
                                                      
-const drawerEase = (() => {
+const layoutEase = (() => {
 	const [x1, y1, x2, y2] = [
 		.32,
 		.72,
@@ -25,13 +25,13 @@ const drawerEase = (() => {
 function sidebarMotionMs(distance) {
 	return (320 + 120 * distance) * (.5 + .5 * distance) + 60;
 }
-function sidebarPlan(drawer, node) {
+function sidebarPlan(visibility, node) {
 	const hidden = Boolean(node?.hidden);
-	const open = drawer.openPx > 0 ? drawer.openPx : 259;
-	if (drawer.busy) return {
+	const open = visibility.openPx > 0 ? visibility.openPx : 259;
+	if (visibility.busy) return {
 		open,
-		target: drawer.goal === 1 ? 0 : 1,
-		from: drawer.p
+		target: visibility.goal === 1 ? 0 : 1,
+		from: visibility.p
 	};
 	return {
 		open,
@@ -47,4 +47,4 @@ function settingsSettled(resize, sidebar, from) {
 	return !sidebar?.hidden && from === resize;
 }
 
-export { drawerEase, settingsFrom, settingsSettled, sidebarMotionMs, sidebarPlan };
+export { layoutEase, settingsFrom, settingsSettled, sidebarMotionMs, sidebarPlan };
