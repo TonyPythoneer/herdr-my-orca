@@ -30,3 +30,21 @@ export function rememberModels(key: string, models: ModelRow[]): void {
     localStorage.setItem(MODEL_CACHE_STORAGE_KEY, JSON.stringify(all));
   } catch {}
 }
+
+const probesInFlight = new Map<string, Promise<ModelRow[] | undefined>>();
+
+export function probeModels(
+  key: string,
+  probe: () => Promise<ModelRow[] | undefined>,
+): Promise<ModelRow[] | undefined> {
+  const running = probesInFlight.get(key);
+  if (running) return running;
+  const started = probe()
+    .then((models) => {
+      if (models) rememberModels(key, models);
+      return models;
+    })
+    .finally(() => probesInFlight.delete(key));
+  probesInFlight.set(key, started);
+  return started;
+}

@@ -20,5 +20,16 @@ function rememberModels(key, models) {
 		localStorage.setItem(MODEL_CACHE_STORAGE_KEY, JSON.stringify(all));
 	} catch {}
 }
+const probesInFlight =                 new Map();
+function probeModels(key, probe) {
+	const running = probesInFlight.get(key);
+	if (running) return running;
+	const started = probe().then((models) => {
+		if (models) rememberModels(key, models);
+		return models;
+	}).finally(() => probesInFlight.delete(key));
+	probesInFlight.set(key, started);
+	return started;
+}
 
-export { cachedModels, rememberModels };
+export { cachedModels, probeModels, rememberModels };

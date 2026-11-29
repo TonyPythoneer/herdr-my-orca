@@ -54,7 +54,7 @@ import { detectFreebuff } from "../../services/agent-launch/freebuff.js";
 import { readManagerSettings } from "../../services/agent-launch/manager-config.js";
 import {
   cachedModels,
-  rememberModels,
+  probeModels,
   type ModelRow,
 } from "../../services/new-tab-menu/model-cache.js";
 import { fetchAgentCatalog } from "../../services/new-tab-menu/catalog.js";
@@ -522,13 +522,12 @@ export default class NewMenu extends View {
     this.modelsFailed = false;
     this.input.focus();
     cx.timer.after(0, () => this.input.focus());
-    const seed = MODELS[agent.key ?? ""];
-    if (this.models || !seed.probe) return;
+    const probe = MODELS[agent.key ?? ""].probe;
+    if (this.models || !probe) return;
     cx.spawn(async (taskCx) => {
       try {
-        const models = await seed.probe?.();
+        const models = await probeModels(agent.key ?? "", probe);
         if (!models) return;
-        rememberModels(agent.key ?? "", models);
         if (this.picking === agent) this.models = models;
       } catch {
         if (this.picking === agent) this.modelsFailed = true;

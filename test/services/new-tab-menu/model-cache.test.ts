@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
-import { cachedModels, rememberModels } from "../../../src/services/new-tab-menu/model-cache.js";
+import {
+  cachedModels,
+  probeModels,
+  rememberModels,
+} from "../../../src/services/new-tab-menu/model-cache.js";
 
 const storage = vi.hoisted(() => new Map<string, string>());
 
@@ -30,4 +34,29 @@ test("cachedModels treats malformed storage as a cache miss", () => {
   storage.set("new-menu.models.v1", "{");
   assert.equal(cachedModels("codex"), null);
   vi.useRealTimers();
+});
+
+test("concurrent probes for one agent share a single call and remember the result", async () => {
+  const models = [{ id: "m", label: "M" }];
+  let calls = 0;
+  const probe = async () => {
+    calls += 1;
+    return models;
+  };
+  const [first, second] = await Promise.all([probeModels("pi", probe), probeModels("pi", probe)]);
+  assert.deepEqual([first, second], [models, models]);
+  assert.equal(calls, 1);
+  assert.deepEqual(cachedModels("pi"), models);
+  await probeModels("pi", probe);
+  assert.equal(calls, 2);
+});
+
+test("a failed probe is not remembered and does not block the next probe", async () => {
+  await assert.rejects(
+    probeModels("pi", async () => {
+      throw new Error("down");
+    }),
+  );
+  assert.equal(cachedModels("pi"), null);
+  assert.deepEqual(await probeModels("pi", async () => []), []);
 });

@@ -4,7 +4,7 @@ import { MODELS } from "./models.js";
 import { currentInventory, emptyAgentState, freebuffRun, freebuffVisible, installedEnabledAgents, mergeInventory } from "./rows.js";
 import { detectFreebuff } from "./freebuff.js";
 import { readManagerSettings } from "./manager-config.js";
-import { cachedModels, rememberModels } from "./model-cache.js";
+import { cachedModels, probeModels } from "./model-cache.js";
 import { fetchAgentCatalog } from "./catalog.js";
 import { buildLaunchArgv } from "./launch-args.js";
 import { View, div, image, svg } from "gpui-kit";
@@ -337,13 +337,12 @@ var NewMenu = class extends View {
 		this.modelsFailed = false;
 		this.input.focus();
 		cx.timer.after(0, () => this.input.focus());
-		const seed = MODELS[agent.key ?? ""];
-		if (this.models || !seed.probe) return;
+		const probe = MODELS[agent.key ?? ""].probe;
+		if (this.models || !probe) return;
 		cx.spawn(async (taskCx) => {
 			try {
-				const models = await seed.probe?.();
+				const models = await probeModels(agent.key ?? "", probe);
 				if (!models) return;
-				rememberModels(agent.key ?? "", models);
 				if (this.picking === agent) this.models = models;
 			} catch {
 				if (this.picking === agent) this.modelsFailed = true;
