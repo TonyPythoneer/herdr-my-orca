@@ -519,6 +519,16 @@
       "id": "orca-header-panel-restore",
       "source": "src/composables/sidebar-visibility/panel-restore.ts",
       "output": "mods/orca-header/panel-restore.js"
+    },
+    {
+      "id": "orca-header-window-state",
+      "source": "src/services/desktop/window-state.ts",
+      "output": "mods/orca-header/window-state.js"
+    },
+    {
+      "id": "orca-header-close-request",
+      "source": "src/services/tabs/close-request.ts",
+      "output": "mods/orca-header/close-request.js"
     }
   ]
 }

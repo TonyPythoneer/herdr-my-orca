@@ -17,3 +17,5 @@ export const TAB_BAR__WINDOW_RETRY_COUNT = 20;
 export const TAB_BAR__OVERLAY_PROBE_MS = 300;
 export const TAB_BAR__SLIDE_GRACE_MS = 60;
 export const TAB_BAR__DRAG_POLL_MS = 16;
+export const TAB_BAR__CLOSE_DIALOG_WIDTH_PX = 384;
+export const TAB_BAR__CLOSE_DIALOG_HEIGHT_PX = 200;

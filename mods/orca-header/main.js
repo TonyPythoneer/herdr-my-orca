@@ -11,17 +11,19 @@ import { isCollapsed, settingsHoldPx, settingsPillLeft, settingsReturnPage, sett
 import { addEndControls, addSidebarToggle, addTabTrack } from "./header-controls.js";
 import { find, layoutTree, scaledWidth, toggleLeft, visibleSize, zoomOf } from "./header-layout.js";
 import { renderCloseDialog } from "./close-dialog.js";
+import { seedWindowState } from "./window-state.js";
+import { requestTabClose } from "./close-request.js";
 import { newTabArgs } from "./new-tab.js";
 import { unofficialByTerminal } from "./unofficial-apps.js";
 import { clampTabStripScroll, revealTabStripSlot, tabStripActiveSlot, tabStripArrowState, tabStripContentWidth, tabStripOffset, tabStripScrollTarget } from "./tab-strip-scroll.js";
 import { headerTheme } from "./theme.js";
-import { DROP_KEY, currentDrop, dragRecord, dropHalf, dropTrace, globalWindow, moveTabToSplit, panelRect, pollDrop, setDragRecord, unsplitPaneToTab } from "./tab-drop.js";
+import { DROP_KEY, currentDrop, dragRecord, dropHalf, dropTrace, globalWindow, handOffToDropOverlay, moveTabToSplit, panelRect, setDragRecord, unsplitPaneToTab } from "./tab-drop.js";
 import { TAB_STRIP_SLIDE_MS } from "./tab-item.js";
-import { TAB_BAR__DRAG_POLL_MS, TAB_BAR__HEIGHT_PX, TAB_BAR__OVERLAY_PROBE_MS, TAB_BAR__PANEL_MIN_OPEN_PX, TAB_BAR__PANEL_RESTORE_TIMEOUT_MS, TAB_BAR__SETTINGS_BUTTON_HEIGHT_PX, TAB_BAR__SETTINGS_BUTTON_INSET_PX, TAB_BAR__SLIDE_GRACE_MS, TAB_BAR__TAB_DRAG_DISTANCE_PX, TAB_BAR__WINDOW_RETRY_COUNT, TAB_BAR__WINDOW_RETRY_MS } from "./tab-bar.js";
+import { TAB_BAR__DRAG_POLL_MS, TAB_BAR__HEIGHT_PX, TAB_BAR__OVERLAY_PROBE_MS, TAB_BAR__PANEL_MIN_OPEN_PX, TAB_BAR__PANEL_RESTORE_TIMEOUT_MS, TAB_BAR__SETTINGS_BUTTON_HEIGHT_PX, TAB_BAR__SETTINGS_BUTTON_INSET_PX, TAB_BAR__SLIDE_GRACE_MS, TAB_BAR__TAB_DRAG_DISTANCE_PX } from "./tab-bar.js";
 import { settingsFrom, settingsSettled } from "./sidebar-plan.js";
 import { View, div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { closeOverlay, nextCommand, openOverlay, panes, props, run, setShared, shared, spaces, terminals, window, writeTextFile } from "herdr";
+import { closeOverlay, nextCommand, panes, props, run, setShared, shared, spaces, terminals, window, writeTextFile } from "herdr";
 
                                           
 const DROP_REV = 13;
@@ -185,16 +187,10 @@ var Tabs = class extends View {
 	}
 	seedWindow(cx) {
 		this.windowState = window();
-		const seed = (seedCx, tries) => {
-			const w = window();
-			if (w) {
-				this.windowState = w;
-				seedCx.notify();
-				return;
-			}
-			if (tries > 0) seedCx.timer.after(50, (retryCx) => seed(retryCx, tries - 1));
-		};
-		if (!this.windowState) cx.timer.after(0, (firstCx) => seed(firstCx, 20));
+		seedWindowState(cx, this.windowState, (state, seedCx) => {
+			this.windowState = state;
+			seedCx.notify();
+		});
 	}
 	listenForCommands(cx) {
 		cx.spawn(async (taskCx) => {
@@ -220,43 +216,17 @@ var Tabs = class extends View {
 		if (((spaces() ?? []).find((s) => s.active)?.tabs ?? []).length <= 1) return false;
 		const rect = box?.width ? panelRect(box.y, box.height) : null;
 		if (!rect || at.y - this.pressAt.y < 12) return false;
-		const bodyTop = rect.top + rect.stripHeight;
-		const bodyHeight = Math.max(1, rect.height - rect.stripHeight);
-		const record = {
-			tab: this.dragTab,
-			terminal: this.dragTerminal,
-			pane: this.dragPane,
-			strip: {
-				x: rect.left,
-				y: rect.top,
-				width: rect.width,
-				height: rect.height,
-				stripHeight: rect.stripHeight
-			}
-		};
-		setDragRecord(record);
 		this.pressed = null;
 		this.overTab = null;
 		this.overSide = null;
-		dropTrace("handoff", {
+		handOffToDropOverlay({
+			rect,
 			press: this.pressAt,
 			at,
-			rect
-		});
-		record.overlay = openOverlay({
-			mod: "orca-header",
-			kind: "popup",
-			frame: "none",
-			at: {
-				x: rect.left,
-				y: bodyTop
-			},
-			width: rect.width,
-			height: bodyHeight,
-			props: { drop: true }
-		});
-		setShared(DROP_KEY, { ...record });
-		pollDrop(cx);
+			tab: this.dragTab,
+			terminal: this.dragTerminal,
+			pane: this.dragPane
+		}, cx);
 		cx.notify();
 		return true;
 	}
@@ -431,31 +401,7 @@ var Tabs = class extends View {
 		return tabLabel(c, resolvedPane, resolvedUnofficial);
 	}
 	requestCloseTab(c) {
-		const label = this.getTabLabel(c);
-		if (c.settled) {
-			let skipPinned = false;
-			try {
-				skipPinned = localStorage.getItem("orca.confirmClosePinnedTab") === "false";
-			} catch {}
-			if (!skipPinned) {
-				openOverlay({
-					mod: "orca-header",
-					kind: "dialog",
-					modal: true,
-					width: 384,
-					height: 200,
-					props: { confirmClose: {
-						kind: "pinned",
-						tabId: c.id,
-						tabLabel: label
-					} }
-				});
-				return;
-			}
-			run("tab.close", { id: c.id });
-			return;
-		}
-		run("tab.close", { id: c.id });
+		requestTabClose(c, this.getTabLabel(c));
 	}
 	renderConfirmDialog(cx) {
 		return renderCloseDialog(this, cx);

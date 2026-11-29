@@ -1,6 +1,6 @@
 import { edgeZone } from "./drop-zone.js";
 import { find, layoutTree, scaledWidth, visibleSize, zoomOf } from "./header-layout.js";
-import { closeOverlay, panes, run, setShared, shared, spaces, writeTextFile } from "herdr";
+import { closeOverlay, openOverlay, panes, run, setShared, shared, spaces, writeTextFile } from "herdr";
 
                                        
 const DROP_KEY = "orca-header.drop";
@@ -252,5 +252,42 @@ function panelRect(top, stripHeight) {
 		stripHeight
 	};
 }
+function handOffToDropOverlay(input, cx) {
+	const { rect, press, at } = input;
+	const record = {
+		tab: input.tab,
+		terminal: input.terminal,
+		pane: input.pane,
+		strip: {
+			x: rect.left,
+			y: rect.top,
+			width: rect.width,
+			height: rect.height,
+			stripHeight: rect.stripHeight
+		}
+	};
+	setDragRecord(record);
+	dropTrace("handoff", {
+		press,
+		at,
+		rect
+	});
+	const bodyTop = rect.top + rect.stripHeight;
+	const bodyHeight = Math.max(1, rect.height - rect.stripHeight);
+	record.overlay = openOverlay({
+		mod: "orca-header",
+		kind: "popup",
+		frame: "none",
+		at: {
+			x: rect.left,
+			y: bodyTop
+		},
+		width: rect.width,
+		height: bodyHeight,
+		props: { drop: true }
+	});
+	setShared(DROP_KEY, { ...record });
+	pollDrop(cx);
+}
 
-export { DROP_KEY, currentDrop, dragRecord, dropHalf, dropResolve, dropTrace, globalWindow, moveTabToSplit, panelRect, pollDrop, setDragRecord, unsplitPaneToTab };
+export { DROP_KEY, currentDrop, dragRecord, dropHalf, dropResolve, dropTrace, globalWindow, handOffToDropOverlay, moveTabToSplit, panelRect, pollDrop, setDragRecord, unsplitPaneToTab };

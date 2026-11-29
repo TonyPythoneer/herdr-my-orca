@@ -25,7 +25,6 @@ import { h_flex } from "gpui-base";
 import {
   closeOverlay,
   nextCommand,
-  openOverlay,
   panes,
   props,
   run,
@@ -74,6 +73,8 @@ import {
   zoomOf,
 } from "../../composables/tab-strip/header-layout.js";
 import { renderCloseDialog, type DialogView } from "./close-dialog.js";
+import { seedWindowState } from "../../services/desktop/window-state.js";
+import { requestTabClose } from "../../services/tabs/close-request.js";
 import { newTabArgs } from "../../services/tabs/new-tab.js";
 import {
   unofficialByTerminal,
@@ -96,7 +97,7 @@ import {
   globalWindow,
   moveTabToSplit,
   panelRect,
-  pollDrop,
+  handOffToDropOverlay,
   setDragRecord,
   currentDrop,
   unsplitPaneToTab,
@@ -120,9 +121,7 @@ import {
   TAB_BAR__SETTINGS_BUTTON_INSET_PX,
   TAB_BAR__SETTINGS_BUTTON_HEIGHT_PX,
   TAB_BAR__TAB_DRAG_DISTANCE_PX,
-  TAB_BAR__WINDOW_RETRY_MS,
   TAB_BAR__PANEL_RESTORE_TIMEOUT_MS,
-  TAB_BAR__WINDOW_RETRY_COUNT,
   TAB_BAR__OVERLAY_PROBE_MS,
   TAB_BAR__SLIDE_GRACE_MS,
   TAB_BAR__DRAG_POLL_MS,
@@ -349,18 +348,10 @@ export default class Tabs extends View {
 
   seedWindow(cx: AsyncContext): void {
     this.windowState = herdrWindow();
-    const seed = (seedCx: AsyncContext, tries: number): void => {
-      const w = herdrWindow();
-      if (w) {
-        this.windowState = w;
-        seedCx.notify();
-        return;
-      }
-      if (tries > 0)
-        seedCx.timer.after(TAB_BAR__WINDOW_RETRY_MS, (retryCx) => seed(retryCx, tries - 1));
-    };
-    if (!this.windowState)
-      cx.timer.after(0, (firstCx) => seed(firstCx, TAB_BAR__WINDOW_RETRY_COUNT));
+    seedWindowState(cx, this.windowState, (state, seedCx) => {
+      this.windowState = state;
+      seedCx.notify();
+    });
   }
 
   listenForCommands(cx: AsyncContext): void {
@@ -397,37 +388,20 @@ export default class Tabs extends View {
     if (shown.length <= 1) return false;
     const rect = box?.width ? panelRect(box.y, box.height) : null;
     if (!rect || at.y - this.pressAt.y < TAB_BAR__TAB_DRAG_DISTANCE_PX) return false;
-    const bodyTop = rect.top + rect.stripHeight;
-    const bodyHeight = Math.max(1, rect.height - rect.stripHeight);
-    const record: DropRecord = {
-      tab: this.dragTab,
-      terminal: this.dragTerminal,
-      pane: this.dragPane,
-      strip: {
-        x: rect.left,
-        y: rect.top,
-        width: rect.width,
-        height: rect.height,
-        stripHeight: rect.stripHeight,
-      },
-    };
-    setDragRecord(record);
     this.pressed = null;
     this.overTab = null;
     this.overSide = null;
-    dropTrace("handoff", { press: this.pressAt, at, rect });
-    const overlayId = openOverlay({
-      mod: "orca-header",
-      kind: "popup",
-      frame: "none",
-      at: { x: rect.left, y: bodyTop },
-      width: rect.width,
-      height: bodyHeight,
-      props: { drop: true },
-    });
-    record.overlay = overlayId;
-    setShared(DROP_KEY, { ...record });
-    pollDrop(cx);
+    handOffToDropOverlay(
+      {
+        rect,
+        press: this.pressAt,
+        at,
+        tab: this.dragTab,
+        terminal: this.dragTerminal,
+        pane: this.dragPane,
+      },
+      cx,
+    );
     cx.notify();
     return true;
   }
@@ -649,27 +623,7 @@ export default class Tabs extends View {
   }
 
   requestCloseTab(c: TabInfo): void {
-    const label = this.getTabLabel(c);
-    if (c.settled) {
-      let skipPinned = false;
-      try {
-        skipPinned = localStorage.getItem("orca.confirmClosePinnedTab") === "false";
-      } catch {}
-      if (!skipPinned) {
-        openOverlay({
-          mod: "orca-header",
-          kind: "dialog",
-          modal: true,
-          width: 384,
-          height: 200,
-          props: { confirmClose: { kind: "pinned", tabId: c.id, tabLabel: label } },
-        });
-        return;
-      }
-      run("tab.close", { id: c.id });
-      return;
-    }
-    run("tab.close", { id: c.id });
+    requestTabClose(c, this.getTabLabel(c));
   }
 
   renderConfirmDialog(cx: AsyncContext): NativeElement {

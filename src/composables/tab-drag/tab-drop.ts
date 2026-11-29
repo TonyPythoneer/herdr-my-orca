@@ -1,6 +1,7 @@
 import type { AsyncContext, Task } from "gpui-kit";
 import {
   closeOverlay,
+  openOverlay,
   panes,
   run,
   shared,
@@ -292,4 +293,45 @@ export function panelRect(
     height: Math.max(0, vp.height - top - bottom),
     stripHeight,
   };
+}
+
+export function handOffToDropOverlay(
+  input: {
+    rect: Box & { stripHeight: number };
+    press: Point;
+    at: Point;
+    tab?: string | null;
+    terminal?: string | null;
+    pane?: string | null;
+  },
+  cx: AsyncContext,
+): void {
+  const { rect, press, at } = input;
+  const record: DropRecord = {
+    tab: input.tab,
+    terminal: input.terminal,
+    pane: input.pane,
+    strip: {
+      x: rect.left,
+      y: rect.top,
+      width: rect.width,
+      height: rect.height,
+      stripHeight: rect.stripHeight,
+    },
+  };
+  setDragRecord(record);
+  dropTrace("handoff", { press, at, rect });
+  const bodyTop = rect.top + rect.stripHeight;
+  const bodyHeight = Math.max(1, rect.height - rect.stripHeight);
+  record.overlay = openOverlay({
+    mod: "orca-header",
+    kind: "popup",
+    frame: "none",
+    at: { x: rect.left, y: bodyTop },
+    width: rect.width,
+    height: bodyHeight,
+    props: { drop: true },
+  });
+  setShared(DROP_KEY, { ...record });
+  pollDrop(cx);
 }
