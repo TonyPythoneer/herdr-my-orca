@@ -13,7 +13,7 @@ environment in this session).
 
 Work branch: `ai-first-migration-work` (worktree `scratchpad/work`), HEAD `a1a4fbb` plus the commits below.
 
-- Unit and logic tests: 175 files, 1475 tests, all passing.
+- Unit and logic tests: 176 files, 1480 tests, all passing.
 - Architecture check: 0 errors (448 files, 228 runtime edges, 0 cycles).
 - Strict UI ID check: 0 errors.
 - Type and lint check, configuration check, vp check: pass.
@@ -81,6 +81,7 @@ Work branch: `ai-first-migration-work` (worktree `scratchpad/work`), HEAD `a1a4f
 - `e523ad6` docs: record the model discovery slice in the tracking checklist
 - `ffd9f42` refactor: move saved configuration parsing out of the agent launch view
 - `06b9735` refactor: extract the hover card section, layout ids and checkout classification
+- `aab56f0` refactor: migrate layout id literals, move project choices, harden the architecture check
 
 ## Owner decisions needed
 
