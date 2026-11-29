@@ -389,8 +389,8 @@ var Nav = class extends View {
 		return v_flex().w_full().flex_none().px(8).pt(8).pb(4).gap(2).bg(t.surface).child(SearchWorktreesTrigger()).child(this.projectsHeader(t));
 	}
 	projectsHeader(t) {
-		return h_flex().w_full().h(32).mt(8).gap(6).items_center().justify_between().on_hover((on, eventCx) => {
-			const live = on && window().active;
+		return h_flex().w_full().h(32).mt(8).gap(6).items_center().justify_between().on_hover((isHovered, eventCx) => {
+			const live = isHovered && window().active;
 			if (live !== this.headerHover) {
 				this.headerHover = live;
 				eventCx.notify();
@@ -475,8 +475,8 @@ var Nav = class extends View {
 	optionRow(row, i, t) {
 		const current = this.at === i;
 		const disabled = row.kind === ROW.gap || Boolean(row.disabled);
-		return h_flex().when(row.kind !== ROW.gap, (el) => el.id(`${WORKSPACE_OPTIONS__OPTION_ID_PREFIX}${optionIdentity(row)}`)).h(24).px(10).gap(8).items_center().justify_between().rounded(6).text_size(13).line_height(`${16}px`).text_color(disabled ? t.muted : t.foreground).when(disabled, (el) => el.opacity(WORKSPACE_SETTINGS__OPTION_DISABLED_OPACITY).tooltip(row.note)).when(current && !disabled, (el) => el.bg(t.selected)).when(!disabled, (el) => el.cursor_pointer().hover((s) => s.bg(t.hover)).on_hover((on, hoverCx) => {
-			if (on && this.at !== i) {
+		return h_flex().when(row.kind !== ROW.gap, (el) => el.id(`${WORKSPACE_OPTIONS__OPTION_ID_PREFIX}${optionIdentity(row)}`)).h(24).px(10).gap(8).items_center().justify_between().rounded(6).text_size(13).line_height(`${16}px`).text_color(disabled ? t.muted : t.foreground).when(disabled, (el) => el.opacity(WORKSPACE_SETTINGS__OPTION_DISABLED_OPACITY).tooltip(row.note)).when(current && !disabled, (el) => el.bg(t.selected)).when(!disabled, (el) => el.cursor_pointer().hover((s) => s.bg(t.hover)).on_hover((isHovered, hoverCx) => {
+			if (isHovered && this.at !== i) {
 				this.at = i;
 				hoverCx.notify();
 			}
