@@ -794,7 +794,7 @@ Evidence: none yet.
 
 ## Task 23: Complete Native Interaction Migration
 
-Status: TODO
+Status: IN PROGRESS
 
 - [ ] Primary click.
 - [ ] Secondary click.
@@ -836,6 +836,8 @@ Do not introduce a global event bus, a global mouse store, or a global event dis
 Expected result: Interaction behavior follows consistent ownership and naming without unnecessary abstractions or changes to native behavior.
 
 Evidence: inventory exists in `docs/native-interaction-inventory.md`.
+
+- Native interaction vocabulary (brief Task 22 slice): findings in docs/migration/audit-native-interaction.md; raw key handlers renamed to handleKeyDown in the context menu, split menu, new tab menu and worktree dialog (tests updated, behavior unchanged). Cleanup and keyboard-equivalence gaps are listed in the audit, not changed. Native behavior: NOT RUN. Commit 2991ecc.
 
 ## Task 24: Resolve Source and Deployment Consistency
 
