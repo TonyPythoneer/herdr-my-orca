@@ -48,7 +48,6 @@ import {
   worktreeRows,
 } from "../../services/tabs/context-menu.js";
 
-export { section };
 import { themeColor } from "../../primitives/theme-color.js";
 import {
   COMMAND,

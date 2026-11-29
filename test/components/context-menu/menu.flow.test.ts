@@ -2,6 +2,7 @@ import { it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { contextOf, host, resetHost, plain } from "../../delivered/orca-context-menu/host.js";
 import type { MenuProps, Row } from "../../../src/components/context-menu/native-context-menu.js";
+import { section } from "../../../src/services/tabs/context-menu.js";
 
 vi.mock("gpui-kit", async () => {
   const { element } = await import("../../delivered/orca-context-menu/host.js");
@@ -19,11 +20,7 @@ vi.mock("../../../src/services/agent-handoff/transcript.ts", () => ({
   buildBoundedSessionTranscript: () => null,
 }));
 
-import Menu, {
-  items,
-  menuIcon,
-  section,
-} from "../../../src/components/context-menu/native-context-menu.js";
+import Menu, { items, menuIcon } from "../../../src/components/context-menu/native-context-menu.js";
 
 function fixture(tab: string): {
   menu: Menu;

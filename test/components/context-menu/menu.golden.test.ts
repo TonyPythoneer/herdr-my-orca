@@ -6,6 +6,7 @@ import type {
   MenuProps,
   MenuTarget,
 } from "../../../src/components/context-menu/native-context-menu.js";
+import { section } from "../../../src/services/tabs/context-menu.js";
 import {
   digest,
   flush,
@@ -46,7 +47,6 @@ import Menu, {
   items,
   keyHint,
   menuIcon,
-  section,
   shortcut,
   stored,
 } from "../../../src/components/context-menu/native-context-menu.js";

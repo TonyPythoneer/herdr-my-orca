@@ -1070,4 +1070,4 @@ function sharedAsset(path) {
 	return SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
 }
 
-export { closeRow, Menu as default, isDestructive, items, keyHint, menuIcon, section, shortcut, stored, unpinnedTabs };
+export { closeRow, Menu as default, isDestructive, items, keyHint, menuIcon, shortcut, stored, unpinnedTabs };
