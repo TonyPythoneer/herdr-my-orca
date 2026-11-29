@@ -6,6 +6,7 @@ import { edgeZone } from "./drop-zone.js";
 import { planPanelRestore, storedPanels } from "./panel-restore.js";
 import { paneForLabel, tabLabel, unofficialAppOf } from "./tab-label.js";
 import { insertionSide, reorderedTabPosition } from "./tab-reorder.js";
+import { listenForHeaderCommands } from "./header-commands.js";
 import { SmoothSidebarMotion } from "./smooth-sidebar-motion.js";
 import { PanelVisibility } from "./panel-visibility.js";
 import { isCollapsed, settingsHoldPx, settingsPillLeft, settingsReturnPage, settingsSidebarPlan } from "./agent-settings-route.js";
@@ -14,7 +15,6 @@ import { find, layoutTree, scaledWidth, toggleLeft, visibleSize, zoomOf } from "
 import { renderCloseDialog } from "./close-dialog.js";
 import { seedWindowState } from "./window-state.js";
 import { requestTabClose } from "./close-request.js";
-import { newTabArgs } from "./new-tab.js";
 import { unofficialByTerminal } from "./unofficial-apps.js";
 import { clampTabListScroll, revealTabListSlot, tabListActiveSlot, tabListArrowState, tabListContentWidth, tabListOffset, tabListScrollTarget } from "./tab-list-scroll.js";
 import { headerTheme } from "./theme.js";
@@ -24,7 +24,7 @@ import { TAB_BAR__DRAG_POLL_MS, TAB_BAR__HEIGHT_PX, TAB_BAR__OVERLAY_PROBE_MS, T
 import { settingsFrom, settingsSettled } from "./sidebar-plan.js";
 import { View, div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { closeOverlay, nextCommand, panes, props, run, setShared, shared, spaces, terminals, window, writeTextFile } from "herdr";
+import { closeOverlay, panes, props, run, setShared, shared, spaces, terminals, window, writeTextFile } from "herdr";
 
                                           
 const DROP_REV = 13;
@@ -190,21 +190,16 @@ var Tabs = class extends View {
 		});
 	}
 	listenForCommands(cx) {
-		cx.spawn(async (taskCx) => {
-			for (;;) {
-				const command = await nextCommand();
-				if (command === "new-tab") {
-					run("tab.new", newTabArgs(spaces().find((s) => s.active)));
-					continue;
-				}
-				if (command === "agent-settings") {
-					if (find(layoutTree(), "center-stack")?.active === "agent-settings") this.returnToApp(taskCx);
-					else this.requestSettingsPage(LAYOUT__AGENT_SETTINGS_PAGE_ID, taskCx);
-					continue;
-				}
-				if (command === "toggle-sidebar") this.wantToggle = (this.wantToggle ?? 0) + 1;
-				if (command === "toggle-panel") this.wantPanelToggle = (this.wantPanelToggle ?? 0) + 1;
-				if (command === "toggle-sidebar" || command === "toggle-panel") taskCx.notify();
+		listenForHeaderCommands(cx, {
+			toggleAgentSettings: (taskCx) => {
+				if (find(layoutTree(), "center-stack")?.active === "agent-settings") this.returnToApp(taskCx);
+				else this.requestSettingsPage(LAYOUT__AGENT_SETTINGS_PAGE_ID, taskCx);
+			},
+			requestSidebarToggle: () => {
+				this.wantToggle = (this.wantToggle ?? 0) + 1;
+			},
+			requestPanelToggle: () => {
+				this.wantPanelToggle = (this.wantPanelToggle ?? 0) + 1;
 			}
 		});
 	}

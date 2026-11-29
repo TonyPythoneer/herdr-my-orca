@@ -27,7 +27,6 @@ import {
 import { h_flex } from "gpui-base";
 import {
   closeOverlay,
-  nextCommand,
   panes,
   props,
   run,
@@ -54,6 +53,7 @@ import {
   type TabLabelSource,
 } from "../../services/tabs/tab-label.js";
 import { insertionSide, reorderedTabPosition } from "../../composables/tab-drag/tab-reorder.js";
+import { listenForHeaderCommands } from "../../composables/header-commands/header-commands.js";
 import { SmoothSidebarMotion } from "../../composables/sidebar-visibility/smooth-sidebar-motion.js";
 import {
   PanelVisibility,
@@ -79,7 +79,6 @@ import {
 import { renderCloseDialog, type DialogView } from "./close-dialog.js";
 import { seedWindowState } from "../../services/desktop/window-state.js";
 import { requestTabClose } from "../../services/tabs/close-request.js";
-import { newTabArgs } from "../../services/tabs/new-tab.js";
 import {
   unofficialByTerminal,
   type UnofficialApp,
@@ -356,25 +355,18 @@ export default class Tabs extends View {
   }
 
   listenForCommands(cx: AsyncContext): void {
-    cx.spawn(async (taskCx) => {
-      for (;;) {
-        const command = await nextCommand();
-        if (command === "new-tab") {
-          run("tab.new", newTabArgs(spaces().find((s) => s.active)));
-          continue;
-        }
-        if (command === "agent-settings") {
-          if (
-            find(layoutTree(), LAYOUT__CENTER_STACK_ID)?.active === LAYOUT__AGENT_SETTINGS_PAGE_ID
-          )
-            this.returnToApp(taskCx);
-          else this.requestSettingsPage(LAYOUT__AGENT_SETTINGS_PAGE_ID, taskCx);
-          continue;
-        }
-        if (command === "toggle-sidebar") this.wantToggle = (this.wantToggle ?? 0) + 1;
-        if (command === "toggle-panel") this.wantPanelToggle = (this.wantPanelToggle ?? 0) + 1;
-        if (command === "toggle-sidebar" || command === "toggle-panel") taskCx.notify();
-      }
+    listenForHeaderCommands(cx, {
+      toggleAgentSettings: (taskCx) => {
+        if (find(layoutTree(), LAYOUT__CENTER_STACK_ID)?.active === LAYOUT__AGENT_SETTINGS_PAGE_ID)
+          this.returnToApp(taskCx);
+        else this.requestSettingsPage(LAYOUT__AGENT_SETTINGS_PAGE_ID, taskCx);
+      },
+      requestSidebarToggle: () => {
+        this.wantToggle = (this.wantToggle ?? 0) + 1;
+      },
+      requestPanelToggle: () => {
+        this.wantPanelToggle = (this.wantPanelToggle ?? 0) + 1;
+      },
     });
   }
 

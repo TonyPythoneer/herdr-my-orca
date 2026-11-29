@@ -544,6 +544,11 @@
       "id": "orca-status-bar-worktree-follow",
       "source": "src/composables/bottom-status-bar/worktree-follow.ts",
       "output": "mods/orca-status-bar/worktree-follow.js"
+    },
+    {
+      "id": "orca-header-header-commands",
+      "source": "src/composables/header-commands/header-commands.ts",
+      "output": "mods/orca-header/header-commands.js"
     }
   ]
 }

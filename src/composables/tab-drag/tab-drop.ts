@@ -114,7 +114,8 @@ function containsPointer(panel: Box, at: Point): boolean {
 
 function releasedBelowTabList(record: DropRecord, at: Point, tabList: DropTabList): boolean {
   return (
-    (record.still ?? 0) >= TAB_BAR__DROP_STILL_TICK_COUNT && at.y > tabList.y + tabList.tabListHeight
+    (record.still ?? 0) >= TAB_BAR__DROP_STILL_TICK_COUNT &&
+    at.y > tabList.y + tabList.tabListHeight
   );
 }
 
