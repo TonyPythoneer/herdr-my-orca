@@ -202,6 +202,7 @@ Target: `src/components/tasks/native-tasks.ts` (844 lines at baseline).
 Expected result: Task scheduling and persistence can be changed without modifying task editor rendering.
 
 Evidence (brief Task 2, 2026-11-29):
+
 - Save workflow: the optimistic retry loop, conflict detection, commit then scan order, and the editor save moved into services/tasks/tasks.ts as saveTaskMutation and saveTasksText. The component receives an outcome and only sets its state. Test: test/services/tasks/tasks.test.ts (success, concurrent change merged by retry, exhausted retries, invalid text, throwing mutation, editor save, editor conflict, pure transforms). Mutation check: setting the retry count to 1 fails the concurrency test.
 - Task policy: WRITE_ATTEMPTS, refresh interval, scan command, ping prompt, default task name, time and launch arguments moved to config/system-settings/task-policy.ts. Provider and window labels moved to config/definitions/task-providers.ts. The shared manifest maps that definitions file to mods/orca-tasks/task-providers.js (one entry). Count assertions in three tooling tests were updated by exactly that one entry.
 - Behaviour note: the saved flag is now set only after a full save. The old code set it before the post-commit scan command, so a failing scan could leave it set on a conflict.
@@ -233,6 +234,16 @@ Target: `src/components/worktree-dialog/native-worktree-dialog.ts` (758 lines at
 - [ ] Preserve confirmation, cancellation, focus, and existing Git behavior.
 
 Expected result: The dialog presents and coordinates worktree operations without implementing Git operations directly.
+
+Evidence (brief Task 3, 2026-11-29):
+
+- Creation: branch-name validation (branchNameError), the add argument construction (worktreeAddArgs) and the add operation (addWorktree, with show-ref and the add timeout) moved to services/worktrees/helpers.ts. The dialog computes the target path and then opens the space.
+- Branch discovery: loadBranchState (symbolic-ref, for-each-ref, branch rows). Switching: switchBlockerFor (status porcelain, with the agent state passed in) and switchToBranch. The dialog keeps the busy flag, error and close behaviour.
+- Constants: WORKTREE__ADD_TIMEOUT_MS to config/system-settings/worktree-policy.ts; focus delay and spinner to config/ui-settings/worktree-dialog.ts. Both are mapped through the shared manifest to mods/orca-worktree (two entries).
+- Tests: test/services/worktrees/helpers.test.ts now covers the branch name rules, add arguments, add timeout, add failure fallback, branch state, switch blocker and switch failure, with a recording git mock.
+- Manifest counts (tooling tests): shared sources 71, shared copies 152, managed outputs 215.
+- Gate run: test:ts 168 files / 1438 tests; architecture 0 errors; herdr-app orca-worktree warnings identical to the baseline.
+- Not done in Task 3 (brief items): removal is still the removeWorktree stub in services/worktrees/remove.ts, which always reports unavailable; repository resolution beyond repoOf is in the component; dialog dimensions are not yet centralized; identifier review for worktree and branch lists is not finished.
 
 Evidence:
 
