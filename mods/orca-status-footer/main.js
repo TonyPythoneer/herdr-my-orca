@@ -1,6 +1,7 @@
 import { startTaskRunner } from "./scheduler.js";
 import { IconButton } from "./icon-button.js";
 import { themeColor } from "./theme-color.js";
+import { LAYOUT__AGENT_SETTINGS_PAGE_ID, LAYOUT__CENTER_STACK_ID, LAYOUT__TASKS_PAGE_ID } from "./layout-ids.js";
 import { View, div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { layout, run, theme } from "herdr";
@@ -8,9 +9,6 @@ import { layout, run, theme } from "herdr";
                                                                
 const FOOTER_ICON_DIR = "mods/orca-status-footer";
 const SHARED_ASSET_DIR = "mods/orca-assets";
-const MAIN_STACK = "center-stack";
-const AGENTS_PAGE = "agent-settings";
-const TASKS_PAGE = "tasks";
 const COMMAND = {
 	selectLayout: "layout.select",
 	agentSettings: "orca-header.agent-settings",
@@ -52,10 +50,10 @@ var WorkspaceChrome = class extends View {
 			active,
 			onActivate: action
 		});
-		const onAgents = find(layout(), MAIN_STACK)?.active === AGENTS_PAGE;
+		const onAgents = find(layout(), LAYOUT__CENTER_STACK_ID)?.active === LAYOUT__AGENT_SETTINGS_PAGE_ID;
 		return h_flex().size_full().items_center().bg(themeColor(t.surface)).border_t(1).border_color(themeColor(t.border)).pl(SPACE_PX).pr(SPACE_PX).text_size(TEXT_PX).child(h_flex().flex_1().items_center().justify_end().gap(SPACE_PX).child(row("agents", "bot", "Agents", () => run(COMMAND.agentSettings), onAgents)).child(row("tasks", "clock", "Tasks", () => run(COMMAND.selectLayout, {
-			stack: MAIN_STACK,
-			child: TASKS_PAGE
+			stack: LAYOUT__CENTER_STACK_ID,
+			child: LAYOUT__TASKS_PAGE_ID
 		}))).child(row("settings", "settings", "Settings", () => run(COMMAND.settings))).child(row("help", "circle-help", "Help", () => run(COMMAND.palette))).child(div().w(1).h(DIVIDER_PX).flex_none().bg(tint(themeColor(t.muted), .5))));
 	}
 	render() {

@@ -1,5 +1,6 @@
 import { TASKS__BACK_BUTTON_ID, TASKS__PAGE_CONTENT_ID, TASKS__PAGE_ROOT_ID, TASKS__RESET_H5_ID_PREFIX, TASKS__TASK_EDITOR_FORM_ID, TASKS__TASK_ITEM_ID_PREFIX } from "./tasks-ids.js";
 import { AGENT } from "./agent-catalog.js";
+import { LAYOUT__CENTER_STACK_ID, LAYOUT__TASKS_PAGE_ID, LAYOUT__TERMINALS_PAGE_ID } from "./layout-ids.js";
 import { DialogButton } from "./dialog-button.js";
 import { SHARED, TASKS_VERSION, addDefaultTask, removeTask, requestTaskRun, saveTaskMutation, saveTasksText, sharedText, toggleTask } from "./tasks.js";
 import { TASK_FIVE_HOUR_WINDOW, TASK_PROVIDERS, TASK_PROVIDER_LABELS, TASK_WINDOW_LABELS } from "./task-providers.js";
@@ -10,9 +11,6 @@ import { Textarea, TextareaState, h_flex, v_flex } from "gpui-base";
 import { layout, run, settings, shared, theme } from "herdr";
 
                                        
-const TERMINALS_PAGE = "terminals";
-const TASKS_PAGE = "tasks";
-const MAIN_STACK = "center-stack";
 const PROVIDERS = TASK_PROVIDERS;
 const FIVE_HOUR = "h5";
 const WINDOW_LABEL = TASK_WINDOW_LABELS;
@@ -127,7 +125,7 @@ var Tasks = class extends View {
 	saved = false;
 	init(_props, cx) {
 		cx.timer.every(TASK__REFRESH_INTERVAL_MS, (tickCx) => {
-			if (find(layout(), MAIN_STACK)?.active === TASKS_PAGE) tickCx.notify();
+			if (find(layout(), "center-stack")?.active === "tasks") tickCx.notify();
 		});
 	}
 	get config() {
@@ -235,8 +233,8 @@ var Tasks = class extends View {
 	}
 	pageHeader(t) {
 		return h_flex().w_full().max_w(760).mx_auto().px(24).pt(20).pb(12).items_center().gap(8).child(div().id(TASKS__BACK_BUTTON_ID).size(28).flex_none().flex().items_center().justify_center().rounded(6).text_color(t.muted).cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground)).role("button").accessibility_label("Back to terminals").tooltip("Back to terminals").on_click(() => run("layout.select", {
-			stack: MAIN_STACK,
-			child: TERMINALS_PAGE
+			stack: LAYOUT__CENTER_STACK_ID,
+			child: LAYOUT__TERMINALS_PAGE_ID
 		})).child(svg("mods/orca-assets/chevron-left--orca-agent-settings.svg").size(16))).child(div().text_size(20).font_semibold().text_color(t.foreground).child("Task management")).child(div().flex_1()).child(this.button("tm-add", NEW_TASK_NAME, t, (_event, eventCx) => eventCx.spawn((taskCx) => this.add(taskCx))));
 	}
 	tasksHead(t, count) {

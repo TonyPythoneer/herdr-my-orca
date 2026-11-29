@@ -22,6 +22,21 @@
       ]
     },
     {
+      "source": "src/components/agent-launch/hover-card-popup.ts",
+      "outputs": [
+        "mods/orca-agent-flyout/hover-card-popup.js",
+        "mods/orca-agent-settings/hover-card-popup.js"
+      ]
+    },
+    {
+      "source": "src/services/source-control/checkout-kind.ts",
+      "outputs": ["mods/orca-context-menu/checkout-kind.js"]
+    },
+    {
+      "source": "src/config/definitions/layout-ids.ts",
+      "outputs": ["mods/orca-tasks/layout-ids.js", "mods/orca-status-footer/layout-ids.js"]
+    },
+    {
       "source": "src/config/definitions/task-providers.ts",
       "outputs": ["mods/orca-tasks/task-providers.js"]
     },

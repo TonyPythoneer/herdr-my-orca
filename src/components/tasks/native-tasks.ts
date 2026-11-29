@@ -18,6 +18,11 @@ import {
 import { v_flex, h_flex, TextareaState, Textarea } from "gpui-base";
 import { layout, run, shared, theme, settings } from "herdr";
 import { AGENT } from "../../config/definitions/agent-catalog.js";
+import {
+  LAYOUT__CENTER_STACK_ID,
+  LAYOUT__TASKS_PAGE_ID,
+  LAYOUT__TERMINALS_PAGE_ID,
+} from "../../config/definitions/layout-ids.js";
 import { DialogButton } from "../../primitives/dialog-button.js";
 import {
   SHARED,
@@ -74,9 +79,6 @@ type ButtonOptions = {
 };
 type Action = (event: ClickEvent, cx: Context) => void;
 
-const TERMINALS_PAGE = "terminals";
-const TASKS_PAGE = "tasks";
-const MAIN_STACK = "center-stack";
 const PROVIDERS: readonly TaskProvider[] = TASK_PROVIDERS;
 const FIVE_HOUR: TaskWindow = TASK_FIVE_HOUR_WINDOW;
 const WINDOW_LABEL = TASK_WINDOW_LABELS;
@@ -219,7 +221,11 @@ export default class Tasks extends View {
 
   init(_props: unknown, cx: Context): void {
     cx.timer.every(TASK__REFRESH_INTERVAL_MS, (tickCx: Context) => {
-      if (find(layout() as LayoutNode | null, MAIN_STACK)?.active === TASKS_PAGE) tickCx.notify();
+      if (
+        find(layout() as LayoutNode | null, LAYOUT__CENTER_STACK_ID)?.active ===
+        LAYOUT__TASKS_PAGE_ID
+      )
+        tickCx.notify();
     });
   }
 
@@ -461,7 +467,12 @@ export default class Tasks extends View {
           .role("button")
           .accessibility_label("Back to terminals")
           .tooltip("Back to terminals")
-          .on_click(() => run("layout.select", { stack: MAIN_STACK, child: TERMINALS_PAGE }))
+          .on_click(() =>
+            run("layout.select", {
+              stack: LAYOUT__CENTER_STACK_ID,
+              child: LAYOUT__TERMINALS_PAGE_ID,
+            }),
+          )
           .child(svg("mods/orca-assets/chevron-left--orca-agent-settings.svg").size(16)),
       )
       .child(div().text_size(20).font_semibold().text_color(t.foreground).child("Task management"))

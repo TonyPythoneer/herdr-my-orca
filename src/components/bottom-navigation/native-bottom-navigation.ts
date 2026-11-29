@@ -4,6 +4,11 @@ import { theme, run, layout } from "herdr";
 import { startTaskRunner } from "../../composables/bottom-navigation/scheduler.js";
 import { IconButton } from "../../primitives/icon-button.js";
 import { themeColor } from "../../primitives/theme-color.js";
+import {
+  LAYOUT__AGENT_SETTINGS_PAGE_ID,
+  LAYOUT__CENTER_STACK_ID,
+  LAYOUT__TASKS_PAGE_ID,
+} from "../../config/definitions/layout-ids.js";
 
 type LayoutNode = {
   id?: unknown;
@@ -25,9 +30,6 @@ type SharedAssetPath = `mods/orca-assets/${string}`;
 
 const FOOTER_ICON_DIR = "mods/orca-status-footer";
 const SHARED_ASSET_DIR = "mods/orca-assets";
-const MAIN_STACK = "center-stack";
-const AGENTS_PAGE = "agent-settings";
-const TASKS_PAGE = "tasks";
 const COMMAND = {
   selectLayout: "layout.select",
   agentSettings: "orca-header.agent-settings",
@@ -84,7 +86,9 @@ export default class WorkspaceChrome extends View {
         active,
         onActivate: action,
       });
-    const onAgents = find(layout() as LayoutNode | undefined, MAIN_STACK)?.active === AGENTS_PAGE;
+    const onAgents =
+      find(layout() as LayoutNode | undefined, LAYOUT__CENTER_STACK_ID)?.active ===
+      LAYOUT__AGENT_SETTINGS_PAGE_ID;
 
     const footerBar = h_flex()
       .size_full()
@@ -106,7 +110,10 @@ export default class WorkspaceChrome extends View {
 
           .child(
             row("tasks", "clock", "Tasks", () =>
-              run(COMMAND.selectLayout, { stack: MAIN_STACK, child: TASKS_PAGE }),
+              run(COMMAND.selectLayout, {
+                stack: LAYOUT__CENTER_STACK_ID,
+                child: LAYOUT__TASKS_PAGE_ID,
+              }),
             ),
           )
           .child(row("settings", "settings", "Settings", () => run(COMMAND.settings)))

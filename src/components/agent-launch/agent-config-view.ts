@@ -1,6 +1,4 @@
 import {
-  AGENT_LAUNCH_OPTIONS__CONTROL_HOVER_CARD_POPUP_ID_PREFIX,
-  AGENT_LAUNCH_OPTIONS__CONTROL_HOVER_CARD_TRIGGER_ID_PREFIX,
   AGENT_LAUNCH_OPTIONS__COPY_LAUNCH_COMMAND_BUTTON_ID,
   AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_POPUP_ID,
   AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_TRIGGER_ID,
@@ -8,21 +6,15 @@ import {
   AGENT_LAUNCH_OPTIONS__LAUNCH_ACTION_BAR_ID,
   AGENT_LAUNCH_OPTIONS__LAUNCH_AGENT_BUTTON_ID,
   AGENT_LAUNCH_OPTIONS__MODEL_GROUP_SELECT_TRIGGER_ID,
-  AGENT_LAUNCH_OPTIONS__MODEL_HOVER_CARD_POPUP_ID_PREFIX,
-  AGENT_LAUNCH_OPTIONS__MODEL_HOVER_CARD_TRIGGER_ID_PREFIX,
   AGENT_LAUNCH_OPTIONS__MODEL_SELECTION_ITEM_ID_PREFIX,
   AGENT_LAUNCH_OPTIONS__OPEN_AGENT_SETTINGS_BUTTON_ID,
   AGENT_LAUNCH_OPTIONS__REFRESH_MODEL_LIST_BUTTON_ID,
   AGENT_LAUNCH_OPTIONS__RESET_LAUNCH_DEFAULTS_BUTTON_ID,
   AGENT_LAUNCH_OPTIONS__ROOT_ID,
   AGENT_LAUNCH_OPTIONS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX,
-  AGENT_LAUNCH_OPTIONS__SOURCE_HOVER_CARD_POPUP_ID_PREFIX,
-  AGENT_LAUNCH_OPTIONS__SOURCE_HOVER_CARD_TRIGGER_ID_PREFIX,
   AGENT_LAUNCH_OPTIONS__TOGGLE_MODEL_VISIBILITY_BUTTON_ID_PREFIX,
 } from "../../config/definitions/ui-ids/agent-launch-options-ids.js";
 import {
-  AGENT_SETTINGS__CONTROL_HOVER_CARD_POPUP_ID_PREFIX,
-  AGENT_SETTINGS__CONTROL_HOVER_CARD_TRIGGER_ID_PREFIX,
   AGENT_SETTINGS__COPY_LAUNCH_COMMAND_BUTTON_ID,
   AGENT_SETTINGS__FAST_HOVER_CARD_POPUP_ID,
   AGENT_SETTINGS__FAST_HOVER_CARD_TRIGGER_ID,
@@ -31,18 +23,15 @@ import {
   AGENT_SETTINGS__LAUNCH_AGENT_BUTTON_ID,
   AGENT_SETTINGS__LAUNCH_CONFIGURATION_FORM_ID,
   AGENT_SETTINGS__MODEL_GROUP_SELECT_TRIGGER_ID,
-  AGENT_SETTINGS__MODEL_HOVER_CARD_POPUP_ID_PREFIX,
-  AGENT_SETTINGS__MODEL_HOVER_CARD_TRIGGER_ID_PREFIX,
   AGENT_SETTINGS__MODEL_SELECTION_ITEM_ID_PREFIX,
   AGENT_SETTINGS__OPEN_AGENT_SETTINGS_BUTTON_ID,
   AGENT_SETTINGS__REFRESH_MODEL_LIST_BUTTON_ID,
   AGENT_SETTINGS__RESET_LAUNCH_DEFAULTS_BUTTON_ID,
   AGENT_SETTINGS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX,
-  AGENT_SETTINGS__SOURCE_HOVER_CARD_POPUP_ID_PREFIX,
-  AGENT_SETTINGS__SOURCE_HOVER_CARD_TRIGGER_ID_PREFIX,
   AGENT_SETTINGS__TOGGLE_MODEL_VISIBILITY_BUTTON_ID_PREFIX,
 } from "../../config/definitions/ui-ids/agent-settings-ids.js";
 import { ModelSelectionItem } from "./model-selection-item.js";
+import { hoverCardPopup, hoverCardIds, type HoverCardIds } from "./hover-card-popup.js";
 import {
   selectModelAndEffort,
   type ValueState,
@@ -160,7 +149,6 @@ type PreviewCommand = {
   copy: (command: string, cx: Context) => void;
   enabled?: boolean;
 };
-type HoverCardIds = { trigger: string; popup: string };
 type JsonRecord = Record<string, unknown>;
 type JsonEditor = { error: { line: number } | null; dirty: boolean };
 type AgentSettingsContext = {
@@ -925,7 +913,7 @@ class AgentConfigCore {
 
   modelSelectionItem(m: CatalogModel, t: ThemeTokens): Element {
     return this.tip(
-      this.hoverCardIds("model", m.id),
+      hoverCardIds("model", m.id, this.settingsContext !== undefined),
       `model-${m.id}`,
       m.label,
       ModelSelectionItem({
@@ -1100,57 +1088,6 @@ class AgentConfigCore {
       );
   }
 
-  hoverCardPopup(label: string): Element {
-    return div()
-      .relative()
-      .mt(4)
-      .pt(7)
-      .child(
-        h_flex()
-          .min_h(30)
-          .px(10)
-          .py(4)
-          .items_center()
-          .rounded(8)
-          .border_1()
-          .border_color("#e4e4e7")
-          .bg("#f4f4f5")
-          .shadow_md()
-          .child(div().max_w(260).text_size(12).font_medium().text_color("#18181b").child(label)),
-      )
-      .child(
-        div()
-          .absolute()
-          .top(0)
-          .left(0)
-          .right(0)
-          .flex()
-          .justify_center()
-          .child(svg("mods/orca-assets/tip-arrow--orca-tab-dropdown.svg").w(14).h(8).flex_none()),
-      );
-  }
-
-  hoverCardIds(kind: "model" | "source" | "control", identity: string): HoverCardIds {
-    const isSettingsSurface = this.settingsContext !== undefined;
-    switch (kind) {
-      case "model":
-        return {
-          trigger: `${isSettingsSurface ? AGENT_SETTINGS__MODEL_HOVER_CARD_TRIGGER_ID_PREFIX : AGENT_LAUNCH_OPTIONS__MODEL_HOVER_CARD_TRIGGER_ID_PREFIX}${identity}`,
-          popup: `${isSettingsSurface ? AGENT_SETTINGS__MODEL_HOVER_CARD_POPUP_ID_PREFIX : AGENT_LAUNCH_OPTIONS__MODEL_HOVER_CARD_POPUP_ID_PREFIX}${identity}`,
-        };
-      case "source":
-        return {
-          trigger: `${isSettingsSurface ? AGENT_SETTINGS__SOURCE_HOVER_CARD_TRIGGER_ID_PREFIX : AGENT_LAUNCH_OPTIONS__SOURCE_HOVER_CARD_TRIGGER_ID_PREFIX}${identity}`,
-          popup: `${isSettingsSurface ? AGENT_SETTINGS__SOURCE_HOVER_CARD_POPUP_ID_PREFIX : AGENT_LAUNCH_OPTIONS__SOURCE_HOVER_CARD_POPUP_ID_PREFIX}${identity}`,
-        };
-      case "control":
-        return {
-          trigger: `${isSettingsSurface ? AGENT_SETTINGS__CONTROL_HOVER_CARD_TRIGGER_ID_PREFIX : AGENT_LAUNCH_OPTIONS__CONTROL_HOVER_CARD_TRIGGER_ID_PREFIX}${identity}`,
-          popup: `${isSettingsSurface ? AGENT_SETTINGS__CONTROL_HOVER_CARD_POPUP_ID_PREFIX : AGENT_LAUNCH_OPTIONS__CONTROL_HOVER_CARD_POPUP_ID_PREFIX}${identity}`,
-        };
-    }
-  }
-
   fastHoverCardIds(): HoverCardIds {
     return this.settingsContext
       ? {
@@ -1178,12 +1115,12 @@ class AgentConfigCore {
       .open_delay(150)
       .close_delay(0)
       .trigger(lit)
-      .content(this.hotTip === optionId ? this.hoverCardPopup(label) : div());
+      .content(this.hotTip === optionId ? hoverCardPopup(label) : div());
   }
 
   fieldLabelIcon(id: string, icon: string, label: string, t: ThemeTokens): Element {
     return this.tip(
-      this.hoverCardIds("control", id),
+      hoverCardIds("control", id, this.settingsContext !== undefined),
       id,
       label,
       div()
@@ -1290,7 +1227,7 @@ class AgentConfigCore {
           "source-list",
           rows.map((option) =>
             this.tip(
-              this.hoverCardIds("source", option.id),
+              hoverCardIds("source", option.id, this.settingsContext !== undefined),
               `source-${option.id}`,
               option.label,
               this.selectionListItem(`source-${option.id}`, t, 0)

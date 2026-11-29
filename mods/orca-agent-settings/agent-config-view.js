@@ -1,6 +1,7 @@
-import { AGENT_LAUNCH_OPTIONS__CONTROL_HOVER_CARD_POPUP_ID_PREFIX, AGENT_LAUNCH_OPTIONS__CONTROL_HOVER_CARD_TRIGGER_ID_PREFIX, AGENT_LAUNCH_OPTIONS__COPY_LAUNCH_COMMAND_BUTTON_ID, AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_POPUP_ID, AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_TRIGGER_ID, AGENT_LAUNCH_OPTIONS__HIDDEN_MODELS_COLLAPSIBLE_PANEL_ID, AGENT_LAUNCH_OPTIONS__LAUNCH_ACTION_BAR_ID, AGENT_LAUNCH_OPTIONS__LAUNCH_AGENT_BUTTON_ID, AGENT_LAUNCH_OPTIONS__MODEL_GROUP_SELECT_TRIGGER_ID, AGENT_LAUNCH_OPTIONS__MODEL_HOVER_CARD_POPUP_ID_PREFIX, AGENT_LAUNCH_OPTIONS__MODEL_HOVER_CARD_TRIGGER_ID_PREFIX, AGENT_LAUNCH_OPTIONS__MODEL_SELECTION_ITEM_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OPEN_AGENT_SETTINGS_BUTTON_ID, AGENT_LAUNCH_OPTIONS__REFRESH_MODEL_LIST_BUTTON_ID, AGENT_LAUNCH_OPTIONS__RESET_LAUNCH_DEFAULTS_BUTTON_ID, AGENT_LAUNCH_OPTIONS__ROOT_ID, AGENT_LAUNCH_OPTIONS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX, AGENT_LAUNCH_OPTIONS__SOURCE_HOVER_CARD_POPUP_ID_PREFIX, AGENT_LAUNCH_OPTIONS__SOURCE_HOVER_CARD_TRIGGER_ID_PREFIX, AGENT_LAUNCH_OPTIONS__TOGGLE_MODEL_VISIBILITY_BUTTON_ID_PREFIX } from "./agent-launch-options-ids.js";
-import { AGENT_SETTINGS__CONTROL_HOVER_CARD_POPUP_ID_PREFIX, AGENT_SETTINGS__CONTROL_HOVER_CARD_TRIGGER_ID_PREFIX, AGENT_SETTINGS__COPY_LAUNCH_COMMAND_BUTTON_ID, AGENT_SETTINGS__FAST_HOVER_CARD_POPUP_ID, AGENT_SETTINGS__FAST_HOVER_CARD_TRIGGER_ID, AGENT_SETTINGS__HIDDEN_MODELS_COLLAPSIBLE_PANEL_ID, AGENT_SETTINGS__LAUNCH_ACTION_BAR_ID, AGENT_SETTINGS__LAUNCH_AGENT_BUTTON_ID, AGENT_SETTINGS__LAUNCH_CONFIGURATION_FORM_ID, AGENT_SETTINGS__MODEL_GROUP_SELECT_TRIGGER_ID, AGENT_SETTINGS__MODEL_HOVER_CARD_POPUP_ID_PREFIX, AGENT_SETTINGS__MODEL_HOVER_CARD_TRIGGER_ID_PREFIX, AGENT_SETTINGS__MODEL_SELECTION_ITEM_ID_PREFIX, AGENT_SETTINGS__OPEN_AGENT_SETTINGS_BUTTON_ID, AGENT_SETTINGS__REFRESH_MODEL_LIST_BUTTON_ID, AGENT_SETTINGS__RESET_LAUNCH_DEFAULTS_BUTTON_ID, AGENT_SETTINGS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX, AGENT_SETTINGS__SOURCE_HOVER_CARD_POPUP_ID_PREFIX, AGENT_SETTINGS__SOURCE_HOVER_CARD_TRIGGER_ID_PREFIX, AGENT_SETTINGS__TOGGLE_MODEL_VISIBILITY_BUTTON_ID_PREFIX } from "./agent-settings-ids.js";
+import { AGENT_LAUNCH_OPTIONS__COPY_LAUNCH_COMMAND_BUTTON_ID, AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_POPUP_ID, AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_TRIGGER_ID, AGENT_LAUNCH_OPTIONS__HIDDEN_MODELS_COLLAPSIBLE_PANEL_ID, AGENT_LAUNCH_OPTIONS__LAUNCH_ACTION_BAR_ID, AGENT_LAUNCH_OPTIONS__LAUNCH_AGENT_BUTTON_ID, AGENT_LAUNCH_OPTIONS__MODEL_GROUP_SELECT_TRIGGER_ID, AGENT_LAUNCH_OPTIONS__MODEL_SELECTION_ITEM_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OPEN_AGENT_SETTINGS_BUTTON_ID, AGENT_LAUNCH_OPTIONS__REFRESH_MODEL_LIST_BUTTON_ID, AGENT_LAUNCH_OPTIONS__RESET_LAUNCH_DEFAULTS_BUTTON_ID, AGENT_LAUNCH_OPTIONS__ROOT_ID, AGENT_LAUNCH_OPTIONS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX, AGENT_LAUNCH_OPTIONS__TOGGLE_MODEL_VISIBILITY_BUTTON_ID_PREFIX } from "./agent-launch-options-ids.js";
+import { AGENT_SETTINGS__COPY_LAUNCH_COMMAND_BUTTON_ID, AGENT_SETTINGS__FAST_HOVER_CARD_POPUP_ID, AGENT_SETTINGS__FAST_HOVER_CARD_TRIGGER_ID, AGENT_SETTINGS__HIDDEN_MODELS_COLLAPSIBLE_PANEL_ID, AGENT_SETTINGS__LAUNCH_ACTION_BAR_ID, AGENT_SETTINGS__LAUNCH_AGENT_BUTTON_ID, AGENT_SETTINGS__LAUNCH_CONFIGURATION_FORM_ID, AGENT_SETTINGS__MODEL_GROUP_SELECT_TRIGGER_ID, AGENT_SETTINGS__MODEL_SELECTION_ITEM_ID_PREFIX, AGENT_SETTINGS__OPEN_AGENT_SETTINGS_BUTTON_ID, AGENT_SETTINGS__REFRESH_MODEL_LIST_BUTTON_ID, AGENT_SETTINGS__RESET_LAUNCH_DEFAULTS_BUTTON_ID, AGENT_SETTINGS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX, AGENT_SETTINGS__TOGGLE_MODEL_VISIBILITY_BUTTON_ID_PREFIX } from "./agent-settings-ids.js";
 import { ModelSelectionItem } from "./model-selection-item.js";
+import { hoverCardIds, hoverCardPopup } from "./hover-card-popup.js";
 import { selectModelAndEffort } from "./model-selection.js";
 import { SelectList, SelectTrigger, SelectionListItem, SelectionScrollArea } from "./select.js";
 import { ensureOutputStyleFile, listCustomOutputStyles, styleDir } from "./output-style.js";
@@ -573,7 +574,7 @@ var AgentConfigCore = class {
 		await rememberModelVariant(this.model, this.effort);
 	}
 	modelSelectionItem(m, t) {
-		return this.tip(this.hoverCardIds("model", m.id), `model-${m.id}`, m.label, ModelSelectionItem({
+		return this.tip(hoverCardIds("model", m.id, this.settingsContext !== void 0), `model-${m.id}`, m.label, ModelSelectionItem({
 			itemIdPrefix: this.settingsContext ? AGENT_SETTINGS__MODEL_SELECTION_ITEM_ID_PREFIX : AGENT_LAUNCH_OPTIONS__MODEL_SELECTION_ITEM_ID_PREFIX,
 			visibilityIdPrefix: this.settingsContext ? AGENT_SETTINGS__TOGGLE_MODEL_VISIBILITY_BUTTON_ID_PREFIX : AGENT_LAUNCH_OPTIONS__TOGGLE_MODEL_VISIBILITY_BUTTON_ID_PREFIX,
 			model: m,
@@ -627,26 +628,6 @@ var AgentConfigCore = class {
 		const rows = [...visible.map((m) => this.modelSelectionItem(m, t)), ...this.hiddenRows(hiddenModels, t)];
 		return v_flex().gap(2).when(this.groupOption(), (el) => this.withGroupFilter(el, t)).child(this.scrollArea("agent-config-models", rows, true)).child(div().id(this.settingsContext ? AGENT_SETTINGS__REFRESH_MODEL_LIST_BUTTON_ID : AGENT_LAUNCH_OPTIONS__REFRESH_MODEL_LIST_BUTTON_ID).mx(6).px(4).h(ROW.height).flex().items_center().text_size(11).text_color(t.muted).cursor_pointer().on_click((_e, cx) => this.refresh(cx)).child(this.refreshing ? "Refreshing…" : "↻ Refresh list"));
 	}
-	hoverCardPopup(label) {
-		return div().relative().mt(4).pt(7).child(h_flex().min_h(30).px(10).py(4).items_center().rounded(8).border_1().border_color("#e4e4e7").bg("#f4f4f5").shadow_md().child(div().max_w(260).text_size(12).font_medium().text_color("#18181b").child(label))).child(div().absolute().top(0).left(0).right(0).flex().justify_center().child(svg("mods/orca-assets/tip-arrow--orca-tab-dropdown.svg").w(14).h(8).flex_none()));
-	}
-	hoverCardIds(kind, identity) {
-		const isSettingsSurface = this.settingsContext !== void 0;
-		switch (kind) {
-			case "model": return {
-				trigger: `${isSettingsSurface ? AGENT_SETTINGS__MODEL_HOVER_CARD_TRIGGER_ID_PREFIX : AGENT_LAUNCH_OPTIONS__MODEL_HOVER_CARD_TRIGGER_ID_PREFIX}${identity}`,
-				popup: `${isSettingsSurface ? AGENT_SETTINGS__MODEL_HOVER_CARD_POPUP_ID_PREFIX : AGENT_LAUNCH_OPTIONS__MODEL_HOVER_CARD_POPUP_ID_PREFIX}${identity}`
-			};
-			case "source": return {
-				trigger: `${isSettingsSurface ? AGENT_SETTINGS__SOURCE_HOVER_CARD_TRIGGER_ID_PREFIX : AGENT_LAUNCH_OPTIONS__SOURCE_HOVER_CARD_TRIGGER_ID_PREFIX}${identity}`,
-				popup: `${isSettingsSurface ? AGENT_SETTINGS__SOURCE_HOVER_CARD_POPUP_ID_PREFIX : AGENT_LAUNCH_OPTIONS__SOURCE_HOVER_CARD_POPUP_ID_PREFIX}${identity}`
-			};
-			case "control": return {
-				trigger: `${isSettingsSurface ? AGENT_SETTINGS__CONTROL_HOVER_CARD_TRIGGER_ID_PREFIX : AGENT_LAUNCH_OPTIONS__CONTROL_HOVER_CARD_TRIGGER_ID_PREFIX}${identity}`,
-				popup: `${isSettingsSurface ? AGENT_SETTINGS__CONTROL_HOVER_CARD_POPUP_ID_PREFIX : AGENT_LAUNCH_OPTIONS__CONTROL_HOVER_CARD_POPUP_ID_PREFIX}${identity}`
-			};
-		}
-	}
 	fastHoverCardIds() {
 		return this.settingsContext ? {
 			trigger: AGENT_SETTINGS__FAST_HOVER_CARD_TRIGGER_ID,
@@ -662,10 +643,10 @@ var AgentConfigCore = class {
 			else if (this.hotTip === optionId) this.hotTip = null;
 			cx.notify();
 		}).child(trigger);
-		return HoverCard.new(ids.popup).anchor("top_center").open_delay(150).close_delay(0).trigger(lit).content(this.hotTip === optionId ? this.hoverCardPopup(label) : div());
+		return HoverCard.new(ids.popup).anchor("top_center").open_delay(150).close_delay(0).trigger(lit).content(this.hotTip === optionId ? hoverCardPopup(label) : div());
 	}
 	fieldLabelIcon(id, icon, label, t) {
-		return this.tip(this.hoverCardIds("control", id), id, label, div().size(18).flex_none().flex().items_center().justify_center().accessibility_label(label).child(svg(`mods/orca-assets/${icon}`).size(12).flex_none().text_color(t.foreground)));
+		return this.tip(hoverCardIds("control", id, this.settingsContext !== void 0), id, label, div().size(18).flex_none().flex().items_center().justify_center().accessibility_label(label).child(svg(`mods/orca-assets/${icon}`).size(12).flex_none().text_color(t.foreground)));
 	}
 	providerIcon(record, t) {
 		return div().relative().size(24).flex_none().flex().items_center().justify_center().rounded(6).bg(t.raised).child(providerLogoIcon(record, t)).when(Boolean(record) && this.litellmEnabled === true, (el) => el.child(div().absolute().right(-3).bottom(-3).size(13).rounded_full().bg(t.surface).border_2().border_color(t.surface).flex().items_center().justify_center().tooltip("LiteLLM enabled").child(image("mods/orca-assets/litellm_favicon_light_32.png").w(9).h(9).rounded_full())));
@@ -698,7 +679,7 @@ var AgentConfigCore = class {
 			label: record?.name ?? id,
 			icon: this.providerIcon(record, t)
 		}))];
-		return v_flex().gap(2).child(this.scrollArea("source-list", rows.map((option) => this.tip(this.hoverCardIds("source", option.id), `source-${option.id}`, option.label, this.selectionListItem(`source-${option.id}`, t, 0).w_full().pl(8).pr(2).gap(4).justify_start().accessibility_label(option.label).when(!enabled, (el) => el.opacity(.5)).when(enabled, (el) => el.on_click((_e, cx) => this.setProvider(option.id, cx))).child(option.icon).child(div().flex_1()).child(selectionMark(this.providerId === option.id, t)), true)), true));
+		return v_flex().gap(2).child(this.scrollArea("source-list", rows.map((option) => this.tip(hoverCardIds("source", option.id, this.settingsContext !== void 0), `source-${option.id}`, option.label, this.selectionListItem(`source-${option.id}`, t, 0).w_full().pl(8).pr(2).gap(4).justify_start().accessibility_label(option.label).when(!enabled, (el) => el.opacity(.5)).when(enabled, (el) => el.on_click((_e, cx) => this.setProvider(option.id, cx))).child(option.icon).child(div().flex_1()).child(selectionMark(this.providerId === option.id, t)), true)), true));
 	}
 	sectionHeading(title, t, first = false) {
 		const advanced = title === "HARNESS CLI ADVANCED ARGUMENTS";

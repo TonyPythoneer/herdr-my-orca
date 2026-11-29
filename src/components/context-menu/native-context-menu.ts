@@ -25,7 +25,6 @@ import {
   terminals,
   spaces,
   panes,
-  exec,
   hc,
   home,
   setShared,
@@ -35,6 +34,7 @@ import {
 } from "herdr";
 import { copyText } from "../../services/desktop/clip.js";
 import { buildBoundedSessionTranscript } from "../../services/agent-handoff/transcript.js";
+import { classifyCheckout, type GitKind } from "../../services/source-control/checkout-kind.js";
 import { closeSideTabs, type CloseSide } from "../../services/tabs/close-sides.js";
 import { closeRows } from "../../services/tabs/close-space.js";
 import { themeColor } from "../../primitives/theme-color.js";
@@ -47,8 +47,6 @@ import {
   OVERLAY_KIND,
   STATUS,
 } from "../../config/ui-settings/context-menu.js";
-
-export type GitKind = "main" | "linked";
 
 export type RowArgs = {
   id?: string;
@@ -165,16 +163,6 @@ export function stored(key: string, fallback: unknown): unknown {
 
 function place(s: { folder?: string } | null | undefined): string | null {
   return s?.folder ?? null;
-}
-
-async function checkout(folder: string, on: string | null): Promise<GitKind | null> {
-  const top = await exec("git", ["rev-parse", "--show-toplevel"], { cwd: folder, on });
-  const common = await exec("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], {
-    cwd: folder,
-    on,
-  });
-  if (top.code !== 0 || common.code !== 0) return null;
-  return common.stdout.trim() === `${top.stdout.trim()}/.git` ? "main" : "linked";
 }
 
 function tabsOf(space: { tabs?: readonly TabInfo[] } | null | undefined): readonly TabInfo[] {
@@ -1171,7 +1159,9 @@ export default class Menu extends View {
     const folder = space ? place(space) : (tg.folder ?? tg.top ?? null);
     if (p?.tab === MENU.space && folder && typeof tg.linked !== "boolean")
       cx.spawn(async (taskCx) => {
-        this.git = await checkout(folder, tg.machine ?? space?.machine ?? null).catch(() => null);
+        this.git = await classifyCheckout(folder, tg.machine ?? space?.machine ?? null).catch(
+          () => null,
+        );
         taskCx.notify();
       });
   }

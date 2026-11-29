@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { div, type Context, type Element, type ViewClass } from "gpui-kit";
 import type { spaces } from "herdr";
 import { createAgentConfigClass } from "../../src/components/agent-launch/agent-config-view.js";
+import { hoverCardIds } from "../../src/components/agent-launch/hover-card-popup.js";
 import { SPECS } from "../../src/services/agent-launch/agent-flyout.js";
 import {
   clearAgentConfigRuntime,
@@ -1368,7 +1369,7 @@ it("renders an editor option that is not part of a paired row as its own editor"
 it("clears a hover tip only when the pointer leaves the tip that is showing", async () => {
   const harness = startWorld({ key: "codex", argv: ["codex"], checking: true });
   harness.menu.init({}, asContext(harness.cx));
-  harness.menu.tip(harness.menu.hoverCardIds("control", "probe"), "probe", "Probe", div());
+  harness.menu.tip(hoverCardIds("control", "probe", false), "probe", "Probe", div());
   const hover = handlerNamed(
     harness,
     "agent-launch-options--control-hover-card-trigger-probe",

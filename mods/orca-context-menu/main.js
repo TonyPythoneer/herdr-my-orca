@@ -1,13 +1,14 @@
 import { CONTEXT_MENU__ITEM_ID_PREFIX, CONTEXT_MENU__ROOT_ID } from "./context-menu-ids.js";
 import { copyText } from "./clip.js";
 import { buildBoundedSessionTranscript } from "./transcript.js";
+import { classifyCheckout } from "./checkout-kind.js";
 import { closeSideTabs } from "./close-sides.js";
 import { closeRows } from "./close-space.js";
 import { themeColor } from "./theme-color.js";
 import { COMMAND, CONFIRM_KIND, KEY, LABEL, MENU, OVERLAY_KIND, STATUS } from "./constants.js";
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { closeOverlay, exec, hc, home, keys, openOverlay, panes, props, run, setShared, spaces, terminals, theme } from "herdr";
+import { closeOverlay, hc, home, keys, openOverlay, panes, props, run, setShared, spaces, terminals, theme } from "herdr";
 
                                                      
 function menuProps() {
@@ -42,22 +43,6 @@ function stored(key, fallback) {
 }
 function place(s) {
 	return s?.folder ?? null;
-}
-async function checkout(folder, on) {
-	const top = await exec("git", ["rev-parse", "--show-toplevel"], {
-		cwd: folder,
-		on
-	});
-	const common = await exec("git", [
-		"rev-parse",
-		"--path-format=absolute",
-		"--git-common-dir"
-	], {
-		cwd: folder,
-		on
-	});
-	if (top.code !== 0 || common.code !== 0) return null;
-	return common.stdout.trim() === `${top.stdout.trim()}/.git` ? "main" : "linked";
 }
 function tabsOf(space) {
 	return space?.tabs ?? [];
@@ -1133,7 +1118,7 @@ var Menu = class extends View {
 		const space = p?.tab === MENU.space ? spaces().find((s) => s.id === tg.id) : void 0;
 		const folder = space ? place(space) : tg.folder ?? tg.top ?? null;
 		if (p?.tab === MENU.space && folder && typeof tg.linked !== "boolean") cx.spawn(async (taskCx) => {
-			this.git = await checkout(folder, tg.machine ?? space?.machine ?? null).catch(() => null);
+			this.git = await classifyCheckout(folder, tg.machine ?? space?.machine ?? null).catch(() => null);
 			taskCx.notify();
 		});
 	}
