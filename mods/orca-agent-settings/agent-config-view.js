@@ -11,7 +11,7 @@ import { describeJsonError, errorMessage, formatJson, normalizeJson, validateJso
 import { applyGatewayRoute, prepareGatewayRoute, providerLaunchArgv } from "./model-gateway.js";
 import { BUILTIN_STYLES, EFFORT_LABEL, MODEL_CATALOG__SCHEMA_VERSION, NEW_STYLE } from "./agent-launch-storage.js";
 import { STYLE_NAME_INPUT__MOUNT_DELAY_MS } from "./agent-launch-options.js";
-import { catalogEntry, currentCatalogModels, discoverModelCatalog, fetchAgentCLIModels, isFresh } from "./model-catalog.js";
+import { catalogEntry, currentCatalogModels, discoverModelCatalog, fetchAgentCLIModels, isFresh, parseSavedAgentSettings } from "./model-catalog.js";
 import { readGatewayEnabledFlag, readProviderRecords, readSavedSettingsText, rememberModelVariant, rememberSelectedProviderModel, resolveLaunchProvider, saveSettingsMutation } from "./agent-configuration.js";
 import { ROW } from "./list-viewport.js";
 import { selectionMark } from "./selection-ui.js";
@@ -140,8 +140,7 @@ var AgentConfigCore = class {
 			this.snapshot = await readSavedSettingsText();
 			this.litellmEnabled = await readGatewayEnabledFlag();
 			cx.notify();
-			const all = JSON.parse(this.snapshot ?? "{}");
-			const saved = all[this.key] ?? {};
+			const { all, saved } = parseSavedAgentSettings(this.snapshot, this.key);
 			await this.applySavedConfiguration(saved, cx);
 			if (this.settingsContext) this.settingsLoaded = true;
 			const cached = catalogEntry(all, this.key);

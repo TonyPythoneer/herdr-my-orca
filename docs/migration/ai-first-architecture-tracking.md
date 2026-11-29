@@ -319,6 +319,7 @@ Evidence:
 
 - Launch decision and tab request (brief Task 4 slice): agentDisabledMessage, withHerdrEnvArgv and openAgentTab in services/agent-launch/agent-flyout.ts, with tests in test/services/agent-launch/agent-flyout.test.ts. The disabled check still runs before the command is built. Commit a334f64.
 - Model discovery (brief Task 4 slice): discoverModelCatalog in services/agent-launch/model-catalog.ts runs the version probe and model listing and rejects an empty list. checkCatalog and refresh in the view share it, and listModels stays as the view-level test seam. Commit 428a4eb.
+- Saved-configuration parsing (brief Task 4 slice): parseSavedAgentSettings and SavedAgentState in services/agent-launch/model-catalog.ts replace the inline JSON parse in loadSavedConfiguration, with tests in test/services/agent-launch/model-catalog.test.ts.
 
 - Agent manager file (approved decision, 2026-11-29): one parser (parseManagerSettings) and one reader (readManagerSettings) in services/agent-launch/manager-config.ts. The duplicate parser in agent-configuration.ts is removed. The launch view and the new tab menu use the service. The single-output build row is superseded and the file is mapped through the shared manifest to the flyout, settings and tab dropdown mods. Service tests: test/services/agent-launch/manager-config.test.ts. Commit e3f5683.
 

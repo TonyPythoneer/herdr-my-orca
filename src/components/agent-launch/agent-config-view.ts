@@ -87,6 +87,8 @@ import {
   currentCatalogModels,
   isFresh,
   discoverModelCatalog,
+  parseSavedAgentSettings,
+  type SavedAgentState,
   fetchAgentCLIModels,
   type CatalogEntry,
   type CatalogModel,
@@ -188,13 +190,7 @@ type EditorState = {
   dirty: boolean;
   error: { message: string; line: number } | null;
 };
-type SavedState = JsonRecord & {
-  model?: string | null;
-  effort?: string | null;
-  hidden?: string[];
-  advancedArgumentsCollapsed?: boolean;
-  preset?: Record<string, unknown>;
-};
+type SavedState = SavedAgentState;
 type PreviewResult = { argv?: string[]; error?: string };
 const dangerColor = (): Color => (settings()?.dark ? "#ef4444" : "#dc2626");
 const themeTokens = (): ThemeTokens =>
@@ -425,8 +421,7 @@ class AgentConfigCore {
       this.snapshot = await readSavedSettingsText();
       this.litellmEnabled = await readGatewayEnabledFlag();
       cx.notify();
-      const all = JSON.parse(this.snapshot ?? "{}") as SettingsFile;
-      const saved = (all[this.key] ?? {}) as SavedState;
+      const { all, saved } = parseSavedAgentSettings(this.snapshot, this.key);
       await this.applySavedConfiguration(saved, cx);
       if (this.settingsContext) this.settingsLoaded = true;
 
