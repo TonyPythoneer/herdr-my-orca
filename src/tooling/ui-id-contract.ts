@@ -9,7 +9,8 @@ const constantPattern = /export const ([A-Z][A-Z0-9_]*) =\s*"([^"]*)";/g;
 const constantName = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*__[A-Z0-9]+(?:_[A-Z0-9]+)*_ID(?:_PREFIX)?$/;
 const idValue = /^[a-z0-9]+(?:-[a-z0-9]+)*--[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const prefixValue = /^[a-z0-9]+(?:-[a-z0-9]+)*--[a-z0-9]+(?:-[a-z0-9]+)*-$/;
-const genericSemanticNames = /--(?:items|element|elements|entry|entries|node|nodes|value|values|cell|cells|id|ids)-?$/;
+const genericSemanticNames =
+  /--(?:items|element|elements|entry|entries|node|nodes|value|values|cell|cells|id|ids)-?$/;
 const literalId = /\.id\(\s*"([^"]*)"\s*\)/g;
 const templateId = /(?:\.id|\.new|\bIconButton)\(\s*`([^`]*)`\s*\)?/g;
 const importedIds = /import\s*\{([^}]*)\}\s*from\s*"([^"]*ui-ids\/[^"]*)"/g;
