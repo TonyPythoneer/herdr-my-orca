@@ -1,8 +1,8 @@
 import { WORKTREE__BRANCH_ID_PREFIX, WORKTREE__CHECKOUT_ID_PREFIX, WORKTREE__ROOT_ID } from "./worktree-ids.js";
 import { themeColor } from "./theme-color.js";
-import { REMOVE_UNAVAILABLE, removeWorktree } from "./remove.js";
+import { inspectRemoval, removalBlocker, removeWorktree } from "./remove.js";
 import { ROOT, addWorktree, ago, branchNameError, checkouts, loadBranchState, remoteHome, repoOf, slug, spaceOf, switchBlockerFor, switchToBranch, tilde } from "./helpers.js";
-import { WORKTREE_DIALOG__BRANCH_ROW_HEIGHT_PX, WORKTREE_DIALOG__CHECKOUT_ROW_HEIGHT_PX, WORKTREE_DIALOG__FILTER_INPUT_HEIGHT_PX, WORKTREE_DIALOG__FRAME_GAP_PX, WORKTREE_DIALOG__FRAME_PADDING_PX, WORKTREE_DIALOG__INPUT_FOCUS_DELAY_MS, WORKTREE_DIALOG__SPINNER_FRAMES, WORKTREE_DIALOG__SPINNER_FRAME_MS } from "./worktree-dialog.js";
+import { WORKTREE_DIALOG__BRANCH_ROW_HEIGHT_PX, WORKTREE_DIALOG__CHECKOUT_ROW_HEIGHT_PX, WORKTREE_DIALOG__FILTER_INPUT_HEIGHT_PX, WORKTREE_DIALOG__FRAME_GAP_PX, WORKTREE_DIALOG__FRAME_PADDING_PX, WORKTREE_DIALOG__INPUT_FOCUS_DELAY_MS, WORKTREE_DIALOG__REMOVAL_LISTED_FILE_COUNT, WORKTREE_DIALOG__SPINNER_FRAMES, WORKTREE_DIALOG__SPINNER_FRAME_MS } from "./worktree-dialog.js";
 import { View, div } from "gpui-kit";
 import { Input, InputState, Scrollbar, h_flex, v_flex } from "gpui-base";
 import { agents, closeOverlay, home, panes, props, run, spaces, theme } from "herdr";
@@ -62,6 +62,7 @@ var Worktree = class extends View {
 	busy;
 	error;
 	repo;
+	removal;
 	folder;
 	init(_props, cx) {
 		this.initialIdentity = this.identity();
@@ -101,6 +102,7 @@ var Worktree = class extends View {
 		this.busy = false;
 		this.error = "";
 		this.repo = void 0;
+		this.removal = void 0;
 		cx.spawn((taskCx) => this.load(taskCx));
 	}
 	async load(cx) {
@@ -112,7 +114,7 @@ var Worktree = class extends View {
 			this.handle.focus();
 			const p = dialogProps() ?? {};
 			if (p.action !== ACTION.remove) cx.timer.after(100, () => this.input.focus());
-			if (p.branch) await this.work(cx);
+			if (p.branch && p.action !== ACTION.remove) await this.work(cx);
 		} catch (error) {
 			this.repo = null;
 			this.error = String(error);
@@ -124,6 +126,7 @@ var Worktree = class extends View {
 		if (repo && (this.opening || this.switching)) this.list = await checkouts(repo, this.on);
 		if (repo && this.switching) await this.loadBranches(repo);
 		this.repo = repo;
+		if (repo && dialogProps()?.action === ACTION.remove) this.removal = await inspectRemoval(repo, this.on);
 	}
 	space() {
 		const p = dialogProps() ?? {};
@@ -152,7 +155,8 @@ var Worktree = class extends View {
 		closeOverlay(props().overlay);
 	}
 	go(cx) {
-		if (this.busy || !this.repo || dialogProps()?.action === ACTION.remove) return;
+		if (this.busy || !this.repo) return;
+		if (dialogProps()?.action === ACTION.remove && !this.removalReady()) return;
 		if (this.switching) return this.act(this.visible()[this.at], cx);
 		cx.spawn((taskCx) => this.work(taskCx));
 	}
@@ -242,8 +246,12 @@ var Worktree = class extends View {
 			machine: this.on ?? ""
 		});
 	}
+	removalReady() {
+		return typeof this.removal === "object" && !removalBlocker(this.removal);
+	}
 	async remove() {
-		return removeWorktree();
+		if (!this.removalReady()) return "Wait until the checkout's files are checked.";
+		return removeWorktree(this.repo, this.on);
 	}
 	handleKeyDown(e, cx) {
 		if (e.key === KEY.escape) return this.close();
@@ -318,8 +326,25 @@ var Worktree = class extends View {
 		const detail = this.switchDetail(r);
 		return this.dialogFrame(t).child(h_flex().child(div().flex_1().font_semibold().text_color(t.foreground).child(`Checkout branch in ${name}`)).child(div().text_size(11).text_color(t.dim).child(this.blocker ? "" : count))).when(this.branchesLoading(r), (el) => el.child(div().text_color(t.muted).child(ELLIPSIS))).when(Boolean(r) && this.branches !== void 0, (el) => el.child(div().text_color(this.blocker ? t.blocked : t.muted).child(detail))).when(Boolean(r && this.branches && !this.blocker), (el) => el.child(this.filterInput(t)).child(this.rowList(t, "br-list", rows, row, "No matching branches."))).when(Boolean(this.error) && this.error !== this.blocker, (el) => el.child(div().text_color(t.blocked).child(this.error))).child(div().flex_1()).child(this.footerRow(t, this.busy, this.switchFooterText()));
 	}
+	removalFiles() {
+		if (typeof this.removal !== "object") return [];
+		const files = this.removal.changed.length ? this.removal.changed : this.removal.ignored;
+		const shown = files.slice(0, 8);
+		const more = files.length - shown.length;
+		return more > 0 ? [...shown, `and ${more} more`] : shown;
+	}
+	removalDetail(r) {
+		if (r === void 0) return ELLIPSIS;
+		if (r === null) return notARepo(this.folder, this.userHome);
+		if (this.removal === void 0) return ELLIPSIS;
+		if (typeof this.removal === "string") return this.removal;
+		const blocker = removalBlocker(this.removal);
+		if (blocker) return blocker;
+		const where = tilde(r.top, this.userHome ?? "");
+		return this.removal.ignored.length ? `Removes ${where}. Git will also delete these ignored files:` : `Removes ${where}. The branch is kept.`;
+	}
 	newDetail(remove, r) {
-		if (remove) return REMOVE_UNAVAILABLE;
+		if (remove) return this.removalDetail(r);
 		if (r === void 0) return ELLIPSIS;
 		if (r === null) return notARepo(this.folder, this.userHome);
 		return `A new space on a checkout in ${tilde(ROOT(this.userHome), this.userHome)}/${r.name}/. A branch that exists is checked out; a new one starts from here.`;
@@ -338,8 +363,8 @@ var Worktree = class extends View {
 		const r = this.repo;
 		const title = remove ? `Remove worktree ${s?.name ?? ""}?` : `New worktree${r ? ` of ${r.name}` : ""}`;
 		const detail = this.newDetail(remove, r);
-		const blocked = !r || remove;
-		return this.dialogFrame(t).child(div().font_semibold().text_color(t.foreground).child(title)).child(div().text_color(t.muted).child(detail)).when(!remove && !blocked, (el) => el.child(this.filterInput(t))).when(Boolean(this.error), (el) => el.child(div().text_color(t.blocked).child(this.error))).child(div().flex_1()).child(this.footerRow(t, this.busy, this.newFooterText(remove, blocked)));
+		const blocked = remove ? !this.removalReady() : !r;
+		return this.dialogFrame(t).child(div().font_semibold().text_color(t.foreground).child(title)).child(div().text_color(t.muted).child(detail)).when(remove, (el) => this.removalFiles().reduce((list, file) => list.child(div().text_size(11).text_color(t.dim).truncate().child(file)), el)).when(!remove && !blocked, (el) => el.child(this.filterInput(t))).when(Boolean(this.error), (el) => el.child(div().text_color(t.blocked).child(this.error))).child(div().flex_1()).child(this.footerRow(t, this.busy, this.newFooterText(remove, blocked)));
 	}
 };
 
