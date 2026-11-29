@@ -866,18 +866,18 @@ Evidence: none yet. `src/build-entries.json` has the current row list.
 
 Status: VERIFIED (architecture check 0 errors after the diff relocation)
 
-- [ ] Config importing implementation layers.
-- [ ] Runtime importing tooling.
-- [ ] Primitives importing product components.
-- [ ] Primitives importing business services.
-- [ ] Composables importing product components.
-- [ ] Services importing product components.
-- [ ] Prohibited rendering dependencies inside services.
-- [ ] Prohibited rendering dependencies inside composables.
-- [ ] Circular dependencies among canonical runtime modules.
-- [ ] Reintroduction of `src/mods/`.
-- [ ] Introduction of forbidden generic architecture directories.
-- [ ] Unsupported runtime cross-mod dependencies.
+- [x] Config importing implementation layers.
+- [x] Runtime importing tooling.
+- [x] Primitives importing product components.
+- [x] Primitives importing business services.
+- [x] Composables importing product components.
+- [x] Services importing product components.
+- [x] Prohibited rendering dependencies inside services.
+- [x] Prohibited rendering dependencies inside composables.
+- [x] Circular dependencies among canonical runtime modules.
+- [x] Reintroduction of `src/mods/`.
+- [x] Introduction of forbidden generic architecture directories.
+- [x] Unsupported runtime cross-mod dependencies.
 
 Distinguish valid type-only dependencies from prohibited runtime dependencies. Reuse existing parsers and tooling where appropriate. Do not introduce a heavy compiler or custom compilation transformation.
 
@@ -891,7 +891,7 @@ Evidence:
 - Rules: config-imports-implementation, runtime-imports-tooling, primitives-import-product, composables-import-components, services-import-components, non-ui-layer-renders (value imports of gpui-kit/gpui-base in services, composables, config), circular-dependency (Tarjan SCC over runtime value edges), mods-directory-reintroduced, generic-architecture-directory (src/ only), cross-mod-import (delivered mods), unparseable (fails closed).
 - Type-only imports are not runtime dependencies and are accepted. Value imports, re-exports and dynamic import() are checked.
 - Fixtures: test/tooling/architecture-contract.test.ts, 12 tests. Every rule has an accepted and a rejected fixture.
-- Real repository: 435 files, 214 runtime edges, 0 cycles, 1 error (the blocked diff-data.ts item in Task 14). CI is red on that one item until the maintainer decides.
+- Real repository (2026-11-30, commit 207666b and later): 499 files, 274 runtime edges, 0 cycles, 0 errors. Transitive checks (service or composable reaching a UI library or a component through a re-export chain) were added with fixtures in test/tooling/architecture-contract.test.ts.
 
 - Architecture validator (brief Task 23 slice): transitive checks reject a service or composable that reaches a UI library or a component through a re-export chain; fixtures in test/tooling/architecture-contract.test.ts. Commit aab56f0.
 
@@ -931,17 +931,17 @@ Status: IN PROGRESS
 - [ ] Move state coordination tests alongside corresponding composable ownership.
 - [ ] Keep product UI tests alongside corresponding component ownership.
 - [ ] Keep primitive tests alongside primitive ownership.
-- [ ] Keep delivered-only tests under `test/delivered/`.
-- [ ] Update moved imports.
-- [ ] Update mocked module paths.
-- [ ] Update dynamic imports.
+- [x] Keep delivered-only tests under `test/delivered/`.
+- [x] Update moved imports.
+- [x] Update mocked module paths.
+- [x] Update dynamic imports.
 - [ ] Update test fixtures.
-- [ ] Preserve existing coverage.
+- [x] Preserve existing coverage.
 - [ ] Add missing regression coverage for extracted responsibilities.
 - [ ] Add regression tests for dynamic ID stability.
 - [ ] Add regression tests for independent interactive controls.
-- [ ] Add regression tests for architecture validation.
-- [ ] Verify tests do not unexpectedly modify tracked files.
+- [x] Add regression tests for architecture validation.
+- [x] Verify tests do not unexpectedly modify tracked files.
 
 Do not remove tests. Do not weaken assertions. Do not introduce excessive mocking. Do not update golden files merely to make failing tests pass.
 
@@ -950,7 +950,7 @@ Expected result: Each migrated responsibility remains independently testable, an
 Evidence:
 
 - Read-only mirror audit (2026-11-29): 166 test files; 90 of them (excluding test/delivered) have no same-path owner under src/ or mods/. Examples: test/components/new-tab-menu/main.test.ts, test/services/source-control/data.flow.test.ts, test/shared/agent-config-view.test.ts. Most mirror the legacy mod names. Moving them is Task 27 work, not started.
-- test/helpers (2 files), test/shared (15 files), test/support and test/stubs are generic-name or legacy directories under test/. They are not in the src scope of the Task 1 rule and remain debt.
+- test/shared is gone (all files moved to mirrored owners, commit 389ffa4 and the follow-up move of agent-config-view.test.ts). test/helpers (shared fixtures), test/support and test/stubs stay as shared test infrastructure, not source-owner tests. Gate evidence: 190 files, 1508 tests, the gate checks that running tests leaves tracked files unchanged.
 - Test ownership moves so far: test/composables/tab-drag/drop-zone.test.ts, test/components/left-sidebar/focus.test.ts and test/components/left-sidebar/repo-mark.test.ts follow their new source owners. test/support/fake-async-context.ts is a shared test helper.
 - Baseline 165 test files, 1405 tests; now 166 files, 1418 tests (commits a2eea6a, 416f7f0, 83bce62).
 
