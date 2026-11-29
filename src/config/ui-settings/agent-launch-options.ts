@@ -1,0 +1,1 @@
+export const STYLE_NAME_INPUT__MOUNT_DELAY_MS = 30;

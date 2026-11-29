@@ -1,0 +1,1 @@
+export const NEW_TAB_MENU__MODEL_CACHE_TTL_MS = 10 * 60_000;

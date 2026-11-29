@@ -1,0 +1,1 @@
+export const SIDEBAR_ANIMATION__DURATION_MS = 500;

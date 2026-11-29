@@ -1,0 +1,11 @@
+export const NEW_TAB_MENU__FLYOUT_GAP_PX = 6;
+export const NEW_TAB_MENU__VISIBLE_MODEL_COUNT = 11;
+export const NEW_TAB_MENU__FLYOUT_WIDTH_PX = 480;
+export const NEW_TAB_MENU__FLYOUT_HEIGHT_PX = 440;
+export const NEW_TAB_MENU__WINDOW_MARGIN_PX = 8;
+export const NEW_TAB_MENU__PADDING_PX = 6;
+export const NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT = 5;
+export const NEW_TAB_MENU__AGENT_GAP_PX = 4;
+export const NEW_TAB_MENU__AGENT_CELL_WIDTH_PX = 36;
+export const NEW_TAB_MENU__AGENT_VIEW_PADDING_PX = 18;
+export const NEW_TAB_MENU__AGENT_ARROW_PX = 20;
