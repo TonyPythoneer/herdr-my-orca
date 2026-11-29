@@ -20,7 +20,7 @@ vi.mock("../../../src/services/agent-handoff/transcript.ts", () => ({
   buildBoundedSessionTranscript: () => null,
 }));
 
-import { items } from "../../../src/components/context-menu/native-context-menu.js";
+import { items } from "../../../src/services/tabs/context-menu-items.js";
 
 function fixture(spaces: unknown[]): (p: MenuProps | undefined, git: GitKind | null) => Row[] {
   resetHost({ props: undefined, spaces, panes: [], terminals: [], keys: [], theme: {} });

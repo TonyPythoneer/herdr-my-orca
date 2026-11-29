@@ -6,6 +6,7 @@ import type {
   MenuProps,
   MenuTarget,
 } from "../../../src/components/context-menu/native-context-menu.js";
+import { items } from "../../../src/services/tabs/context-menu-items.js";
 import { section } from "../../../src/services/tabs/context-menu.js";
 import {
   digest,
@@ -44,7 +45,6 @@ vi.mock("../../../src/services/agent-handoff/transcript.ts", () => ({
 import Menu, {
   closeRow,
   isDestructive,
-  items,
   keyHint,
   menuIcon,
   shortcut,

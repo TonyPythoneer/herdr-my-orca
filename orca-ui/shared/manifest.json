@@ -59,6 +59,10 @@
       "outputs": ["mods/orca-context-menu/context-menu.js"]
     },
     {
+      "source": "src/services/tabs/context-menu-items.ts",
+      "outputs": ["mods/orca-context-menu/context-menu-items.js"]
+    },
+    {
       "source": "src/config/definitions/layout-ids.ts",
       "outputs": [
         "mods/orca-agent-flyout/layout-ids.js",

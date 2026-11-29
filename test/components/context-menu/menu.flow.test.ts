@@ -20,7 +20,8 @@ vi.mock("../../../src/services/agent-handoff/transcript.ts", () => ({
   buildBoundedSessionTranscript: () => null,
 }));
 
-import Menu, { items, menuIcon } from "../../../src/components/context-menu/native-context-menu.js";
+import Menu, { menuIcon } from "../../../src/components/context-menu/native-context-menu.js";
+import { items } from "../../../src/services/tabs/context-menu-items.js";
 
 function fixture(tab: string): {
   menu: Menu;
