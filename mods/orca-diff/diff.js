@@ -2,7 +2,7 @@ import { ROW } from "./diff-rows.js";
 import { div } from "gpui-kit";
 import { Scrollbar, h_flex, v_virtual_list } from "gpui-base";
 
-                             
+                                   
 const ROW_HEIGHT = 20;
 const ROW_PADDING = 12;
 const ROW_GAP = 10;

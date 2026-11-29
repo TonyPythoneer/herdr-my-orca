@@ -14,10 +14,11 @@ import { getProjectGroupHeaderPaddingLeft } from "./indentation.js";
 import { tip, tipMark } from "./tip.js";
 import { stopsInit, stop, focusRoot, enter, within, onStop } from "./focus.js";
 import { parseWorktreeList, place, where, base, readPair, foldKey, projectWorktreePlan, pruneGitCache, forgetProject as forgetProjectCache, agentsByRow, activeReviewKeys, planRenderRows, groupSpaceIds } from "./worktree-plan.js";
-import { cardView } from "./cards.js";
+import { workspaceCard } from "./cards.js";
 import { agentSettingsOpen, agentRailOwner, leftSidebarAgentRail } from "./left-sidebar-agents.js";
 import { stored, workspaceOptions } from "./storage.js";
 import { loadReviewCache, saveReviewCache, isReviewFresh, MAX_INFLIGHT_PR_LOOKUPS, BRANCH_PR_LOOKUP_PAGE_SIZE } from "./review-store.js";
+import { SIDEBAR_PROJECTS__MACHINE_ADD_ID_PREFIX, SIDEBAR_PROJECTS__MACHINE_CONNECT_ID_PREFIX, SIDEBAR_PROJECTS__MACHINE_FOLD_ID_PREFIX, SIDEBAR_PROJECTS__MACHINE_ID_PREFIX, SIDEBAR_PROJECTS__MACHINE_STATE_ID_PREFIX, SIDEBAR_PROJECTS__NEW_WORKSPACE_ID_PREFIX, SIDEBAR_PROJECTS__PULL_REQUEST_ID_PREFIX, SIDEBAR_PROJECTS__SAVED_PROJECT_ID_PREFIX, SIDEBAR_PROJECTS__SAVED_PROJECT_REMOVE_ID_PREFIX, SIDEBAR_PROJECTS__SPACE_HEAD_ID_PREFIX, SIDEBAR_PROJECTS__WORKSPACE_GROUP_COLLAPSE_ID_PREFIX, SIDEBAR_PROJECTS__WORKSPACE_GROUP_MENU_ID_PREFIX } from "./sidebar-projects-ids.js";
 
 // `BRANCH_PR_LOOKUP_PAGE_SIZE` (pr-branch-lookup.ts:28): "GitHub lists a branch's PRs newest
 // first, so with a page of one a closed PR opened after the live one wins." Exported by review-store.js.
@@ -184,7 +185,7 @@ function isBusy(pane) {
 // A new space in the project's folder on its host, then the terminals page.
 function newSpaceIn(w, g) {
   run("space.new", { folder: g?.top ?? w.folder, machine: w.machine ?? "" });
-  run("layout.select", { stack: "main", child: "main-terminals" });
+  run("layout.select", { stack: "center-stack", child: "terminals" });
 }
 
 // A review's glyph and tone by state; an unknown state draws the plain pull-request icon, muted.
@@ -213,7 +214,7 @@ export default class Spaces extends View {
           // space button is the nearest stop; `header()` emits it on every headed row and
           // `repo-header-project-actions.tsx:250` names the create button.
           const first = this.ordered().find((r) => r.head);
-          if (first) enter(this, taskCx, `space-new-${first.w.id}`);
+          if (first) enter(this, taskCx, `${SIDEBAR_PROJECTS__NEW_WORKSPACE_ID_PREFIX}${first.w.id}`);
         }
         // `project-collapse-all.ts` setAllProjectsCollapsed: collapsing adds every project key;
         // expanding clears all project keys (nested ones included), keeping machine folds.
@@ -901,8 +902,8 @@ export default class Spaces extends View {
     }
     return this.renderPlan.flatMap((item) => {
       if (item.kind === "row") return draw(rows[item.index], item.position);
-      if (item.kind === "status") return [this.statusHead(item.label, item.count, t)];
-      return [this.machineHead(item, t)];
+      if (item.kind === "status") return [this.workspaceStatusGroupHeader(item.label, item.count, t)];
+      return [this.workspaceHostGroupHeader(item, t)];
     });
   }
 
@@ -913,24 +914,25 @@ export default class Spaces extends View {
     return { repair, machine, connected: !m || machine?.state === "connected", rebuilt: this.rebuilt(machine) || !!repair };
   }
 
-  machineHead(item, t) {
+  workspaceHostGroupHeader(item, t) {
     const m = item.machine;
     const count = item.count;
     const slug = m ?? "local";
     const { repair, machine, connected, rebuilt } = this.machineStatus(m);
     const folded = this.folded.has(m);
     const stateWords = (machine?.state ?? "asleep").replace(/_/g, " ");
+    const machineId = `${SIDEBAR_PROJECTS__MACHINE_ID_PREFIX}${slug}`;
     // Drawn as the agents list's group headers, each 8px below what's above it, the heading included: right under it,
     // its + and chevron crowded the heading's buttons, a column of icons unevenly spaced.
     // Its + and chevron stand under the heading's two buttons, in slots built as those are (26px, 2px apart, 10px from the edge), so any zoom rounds them alike.
-    const head = h_flex().id(`machine-${slug}`).pt(8).h(30).flex_none().pl(8).pr(2).gap(4).items_center()
+    const head = h_flex().id(machineId).pt(8).h(30).flex_none().pl(8).pr(2).gap(4).items_center()
       // `ProjectHeaderHostLabel.tsx:25`: `text-muted-foreground` (full #acacac, not `t.dim`).
       .text_size(12).font_medium().text_color(t.muted)
       .role("button").accessibility_label(`${folded ? "Expand" : "Collapse"} ${m ?? "This computer"}`)
       .on_hover((on, cx) => {
         // By the row's id: this computer's m is null, which a cleared field would equal.
-        if (on) this.overMachine = `machine-${slug}`;
-        else if (this.overMachine === `machine-${slug}`) this.overMachine = null;
+        if (on) this.overMachine = machineId;
+        else if (this.overMachine === machineId) this.overMachine = null;
         this.notify(cx);
       })
       .on_click((_e, cx) => {
@@ -943,33 +945,34 @@ export default class Spaces extends View {
       // The dot describes the machine, so it follows its name, however short.
       .child(h_flex().flex_1().min_w(0).gap(6).items_center()
         .child(div().min_w(0).truncate().child(m ?? "This computer"))
-        .child(tipMark(this, t, { id: `machine-state-${slug}`, label: connected ? "Connected" : stateWords.replace(/^./, c => c.toUpperCase()), mark: div().size(6).rounded_full().flex_none().bg(connected ? t.ansi2 : t.dim) })))
+        .child(tipMark(this, t, { id: `machine-state-${slug}`, triggerId: `${SIDEBAR_PROJECTS__MACHINE_STATE_ID_PREFIX}${slug}`, label: connected ? "Connected" : stateWords.replace(/^./, c => c.toUpperCase()), mark: div().size(6).rounded_full().flex_none().bg(connected ? t.ansi2 : t.dim) })))
       // `HostSectionHeader.tsx:11-35,119`: the count badge is always drawn beside the label
       // (its `count` is the host's workspace rows, folded groups included).
       .child(div().flex_none().h(16).px(6).flex().items_center().justify_center().rounded_full().border_1().border_color(t.border).bg(t.hover).text_size(9).line_height("9px").text_color(t.muted).child(String(count)))
       .when(!connected && !rebuilt, el => el.child(div().flex_none().child(stateWords)))
-      .when(rebuilt, el => el.child(this.machineConnect(m, machine, repair, t)))
+      .when(rebuilt, el => el.child(this.connectWorkspaceHostButton(m, machine, repair, t)))
       .child(h_flex().flex_none().gap(2).items_center()
-        .when(connected, el => el.child(this.machineAdd(m, t)))
+        .when(connected, el => el.child(this.newWorkspaceOnHostButton(m, t)))
         // An indicator, not a button: the whole row folds, so it lights with the row and has no label of its own.
         // `HostSectionHeader.tsx:121-125`: the chevron is `can-hover:opacity-0` until the
         // header is hovered (`group-hover/host-header:opacity-100`), keeping its slot; and
         // `SectionHeader.tsx:190-192` draws a collapse affordance only when there is something
         // to collapse (`row.count > 0`).
-        .when(count > 0, el => el.child(div().id(`machine-fold-${slug}`).w(26).flex_none().flex().items_center().justify_center()
-          .opacity(this.overMachine === `machine-${slug}` ? 1 : 0)
+        .when(count > 0, el => el.child(div().id(`${SIDEBAR_PROJECTS__MACHINE_FOLD_ID_PREFIX}${slug}`).w(26).flex_none().flex().items_center().justify_center()
+          .opacity(this.overMachine === machineId ? 1 : 0)
           .child(svg(sharedAsset(`mods/orca-sidebar-projects/chevron-${folded ? "right" : "down"}.svg`)).size(12).flex_none()))));
     // `host-section-rows.ts:236-246`: a host header exists only for a host with rows, and a
     // host with no rows draws no section — and no placeholder beneath it.
-    return stop(this, t, `machine-${slug}`, head, { radius: 8 });
+    return stop(this, t, machineId, head, { radius: 8 });
   }
 
   // The "Connect" control of a host that was rebuilt or is being reconnected.
-  machineConnect(m, machine, repair, t) {
+  connectWorkspaceHostButton(m, machine, repair, t) {
     const id = `machine-connect-${m}`;
+    const triggerId = `${SIDEBAR_PROJECTS__MACHINE_CONNECT_ID_PREFIX}${m}`;
     return h_flex().flex_none().gap(3).items_center()
       .child(div().max_w(140).truncate().child(repair?.error || "rebuilt ·"))
-      .child(tip({ hot: this.hot, t, id, label: `Connect ${m}`, trigger: stop(this, t, id, div().id(id).text_color(repair?.error ? t.blocked : t.muted)
+      .child(tip({ hot: this.hot, t, id, label: `Connect ${m}`, trigger: stop(this, t, triggerId, div().id(triggerId).text_color(repair?.error ? t.blocked : t.muted)
         .hover(s => s.text_color(t.foreground)).on_hover(this.glow(id))
         .role("button").accessibility_label(`Connect ${m}`)
         .on_click((_e, cx) => { cx.stop_propagation(); this.reconnect(machine, cx); })
@@ -977,17 +980,18 @@ export default class Spaces extends View {
   }
 
   // The + that makes a space on this host.
-  machineAdd(m, t) {
+  newWorkspaceOnHostButton(m, t) {
     const id = `machine-add-${m ?? "local"}`;
-    return tip({ hot: this.hot, t, id, label: "New space here", trigger: stop(this, t, id, div().id(id).w(26).h(20).flex_none().flex().items_center().justify_center().rounded(4)
+    const triggerId = `${SIDEBAR_PROJECTS__MACHINE_ADD_ID_PREFIX}${m ?? "local"}`;
+    return tip({ hot: this.hot, t, id, label: "New space here", trigger: stop(this, t, triggerId, div().id(triggerId).w(26).h(20).flex_none().flex().items_center().justify_center().rounded(4)
       .text_color(this.hot === id ? t.foreground : t.dim).on_hover(this.glow(id))
       .role("button").accessibility_label("New space here")
-      .on_click((_e, cx) => { cx.stop_propagation(); run("space.new", { machine: m ?? "" }); run("layout.select", { stack: "main", child: "main-terminals" }); }).child(svg("mods/orca-assets/plus--orca-float-workspace.svg").size(12)), { radius: 4 }),
+      .on_click((_e, cx) => { cx.stop_propagation(); run("space.new", { machine: m ?? "" }); run("layout.select", { stack: "center-stack", child: "terminals" }); }).child(svg("mods/orca-assets/plus--orca-float-workspace.svg").size(12)), { radius: 4 }),
       // The key makes a space on the current space's machine: it names this + only on that one.
       action: (spaces().find(s => s.active)?.machine ?? null) === m ? "space.new" : null });
   }
 
-  statusHead(label, count, t) {
+  workspaceStatusGroupHeader(label, count, t) {
     // SectionHeader.tsx project-header geometry: 28px row, 8px left inset, 12px semibold muted.
     return h_flex().h(28).pl(8).pr(2).gap(6).items_center().text_size(12).font_semibold().text_color(t.muted)
       .child(div().child(label))
@@ -999,7 +1003,7 @@ export default class Spaces extends View {
   // PullRequestIcon — and the tone is `getStateTone` (:54-70): merged purple-400/70, open
   // emerald-500/80, closed muted-foreground/60, draft muted-foreground/50. `size-3` is the
   // MetaIconBadge glyph size.
-  prBadge(pr, t, id, info) {
+  pullRequestStatusBadge(pr, t, id, info) {
     const icon = PR_ICONS[pr.state] ?? "git-pull-request";
     // `getStateTone` (worktree-review-presentation.tsx:58-72), dark-mode values:
     //   merged  text-purple-400/70           -> #c084fcb3
@@ -1017,7 +1021,7 @@ export default class Spaces extends View {
     return div().flex_none().flex().items_center().justify_center().pr(6)
       .child(tip({
         hot: this.hot, t, id: `pr-${id}`, label: `Open PR #${pr.number}`,
-        trigger: stop(this, t, `pr-${id}`, div().id(`pr-${id}`).size(20).flex_none().flex().items_center().justify_center().rounded(6)
+        trigger: stop(this, t, `${SIDEBAR_PROJECTS__PULL_REQUEST_ID_PREFIX}${id}`, div().id(`${SIDEBAR_PROJECTS__PULL_REQUEST_ID_PREFIX}${id}`).size(20).flex_none().flex().items_center().justify_center().rounded(6)
           .cursor_pointer().hover(s => s.bg("#404040b3"))
           // The badge is an action, not decoration: it opens the pull request's own page.
           // The card under it switches spaces, so the click must not reach that handler.
@@ -1065,7 +1069,7 @@ export default class Spaces extends View {
   header({ w, g, count }, t, ps) {
     const key = foldKey({ w, g });
     const folded = this.foldedRepos.has(key);
-    const id = `space-head-${w.id}`;
+    const id = `${SIDEBAR_PROJECTS__SPACE_HEAD_ID_PREFIX}${w.id}`;
     // One list serves both the right-click and the ellipsis menu; the menu turns it into a project
     // "Delete all tabs" (it covers linked worktrees, which a folder-prefix match would miss).
     const groupSpaces = groupSpaceIds((this.plan?.groups ?? []).find((x) => x.key === key), spaces().map((s) => s.id));
@@ -1100,7 +1104,7 @@ export default class Spaces extends View {
   headerActions(w, g, { id, key, folded, count, groupSpaces }, t) {
     return h_flex().absolute().right(4).top(4).flex_none().items_center().gap(2).rounded(6).bg(t.surface).pl(4)
       .opacity(this.hoveredRepo === key || this.menuKey === key ||
-        within(this, [id, `space-fold-${w.id}`, `space-more-${w.id}`, `space-new-${w.id}`]) ? 1 : 0)
+        within(this, [id, `${SIDEBAR_PROJECTS__WORKSPACE_GROUP_COLLAPSE_ID_PREFIX}${w.id}`, `${SIDEBAR_PROJECTS__WORKSPACE_GROUP_MENU_ID_PREFIX}${w.id}`, `${SIDEBAR_PROJECTS__NEW_WORKSPACE_ID_PREFIX}${w.id}`]) ? 1 : 0)
       // ORDER, from SectionHeader.tsx:355-414 — the collapse chevron comes FIRST in
       // `ProjectHeaderActions`, then `RepoHeaderProjectActionsMenu` (the ellipsis, size-3.5,
       // repo-header-project-actions.tsx:113), then `RepoHeaderCreateWorkspaceButton`
@@ -1109,14 +1113,14 @@ export default class Spaces extends View {
       // rows (`row.count > 0`); the menus/plus are not gated on it.
       // SectionHeader.tsx:358: size-5 rounded-md text-muted-foreground,
       // hover:bg-accent/70 and hover:text-foreground — a 70% accent wash, not a 70% white one.
-      .when(count > 0, el => el.child(stop(this, t, `space-fold-${w.id}`,
+      .when(count > 0, el => el.child(stop(this, t, `${SIDEBAR_PROJECTS__WORKSPACE_GROUP_COLLAPSE_ID_PREFIX}${w.id}`,
         div().size(20).flex_none().flex().items_center().justify_center().rounded(6)
           .role("button").accessibility_label(folded ? "Expand group" : "Collapse group")
           .text_color(t.muted).hover((s) => s.bg("#404040b3").text_color(t.foreground))
           .on_click((_e, cx) => { cx.stop_propagation(); this.toggleRepo(key, cx); })
           .child(svg(sharedAsset(`mods/orca-sidebar-projects/chevron-${folded ? "right" : "down"}.svg`)).size(14).flex_none()),
         { radius: 6, enter: () => this.toggleRepo(key, null) })))
-      .child(stop(this, t, `space-more-${w.id}`,
+      .child(stop(this, t, `${SIDEBAR_PROJECTS__WORKSPACE_GROUP_MENU_ID_PREFIX}${w.id}`,
         div().size(20).flex_none().flex().items_center().justify_center().rounded(6)
           .role("button").accessibility_label("Group menu")
           .text_color(t.muted).hover((s) => s.bg("#404040b3").text_color(t.foreground))
@@ -1130,7 +1134,7 @@ export default class Spaces extends View {
           })
           .child(svg("mods/orca-assets/ellipsis--orca-pane-header.svg").size(14).flex_none()),
         { radius: 6, enter: () => { this.menuKey = key; this.openGroupMenu(w, g, groupSpaces); } }))
-      .child(stop(this, t, `space-new-${w.id}`,
+      .child(stop(this, t, `${SIDEBAR_PROJECTS__NEW_WORKSPACE_ID_PREFIX}${w.id}`,
         div().size(20).flex_none().flex().items_center().justify_center().rounded(6)
           .role("button").accessibility_label("New space")
           .text_color(t.muted).hover((s) => s.bg("#404040b3").text_color(t.foreground))
@@ -1142,7 +1146,7 @@ export default class Spaces extends View {
   // Orca's worktree card (worktree-card-surface.tsx): ml-1, py-2 (36px single line), rounded-lg,
   // a status lane, a 13px/20px title, the primary pill on the main checkout.
   card(row, t, ps, mine) {
-    return cardView(this, row, t, ps, mine);
+    return workspaceCard(this, row, t, ps, mine);
   }
 
   row(r, t, ps, mine) {
@@ -1176,7 +1180,7 @@ export default class Spaces extends View {
     // Orca project row geometry (SectionHeader.tsx:355-399; folder-row.tsx): 24px row,
     // folder glyph + 13px name, muted hover. This is the saved-project entry.
     return div()
-      .id(`saved-${folder}`)
+      .id(`${SIDEBAR_PROJECTS__SAVED_PROJECT_ID_PREFIX}${folder}`)
       .h(24)
       .w_full()
       .flex()
@@ -1191,14 +1195,14 @@ export default class Spaces extends View {
       .accessibility_label(missing ? `Saved project ${basename} (folder missing)` : `Open saved project ${basename}`)
       .on_click((_e, clickCx) => {
         clickCx.spawn(async () => {
-          run("space.new", { folder }); run("layout.select", { stack: "main", child: "main-terminals" });
+          run("space.new", { folder }); run("layout.select", { stack: "center-stack", child: "terminals" });
         });
       })
       .child(svg("mods/orca-assets/folder--orca-sidebar-projects.svg").size(14).flex_none())
       .child(div().flex_1().truncate().text_size(13).child(basename))
       .when(missing, el => el.child(div().flex_none().text_size(11).text_color(t.dim).child("missing")))
       .child(div()
-        .id(`saved-remove-${folder}`)
+        .id(`${SIDEBAR_PROJECTS__SAVED_PROJECT_REMOVE_ID_PREFIX}${folder}`)
         .size(20)
         .flex_none()
         .flex()

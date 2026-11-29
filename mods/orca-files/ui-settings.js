@@ -1,3 +1,3 @@
-const SPIN_PERIOD_MS = 1e3;
+const SPINNER__PERIOD_MS = 1e3;
 
-export { SPIN_PERIOD_MS };
+export { SPINNER__PERIOD_MS };

@@ -58,10 +58,10 @@ function confirmCheckbox(view, t, isPinned) {
 function dialogFooter(t, confirmLabel, cancel, confirm) {
   // Outline, size-sm, then destructive, size-sm.
   return h_flex().justify_end().gap(8)
-    .child(DialogButton("close-cancel", "Cancel", { t, medium: true, bg: t.raised, color: t.foreground, border: t.border,
-      hoverBg: t.hover, onClick: () => cancel() }))
-    .child(DialogButton("close-confirm", confirmLabel, { t, medium: true, bg: "#dc2626", color: "#ffffff",
-      hoverBg: "#b91c1c", onClick: () => confirm() }));
+    .child(DialogButton("header--close-tab-cancel-button", "Cancel", { t, medium: true, bg: t.raised, color: t.foreground, border: t.border,
+      hoverBg: t.hover, onActivate: () => cancel() }))
+    .child(DialogButton("header--close-tab-confirm-button", confirmLabel, { t, medium: true, bg: "#dc2626", color: "#ffffff",
+      hoverBg: "#b91c1c", onActivate: () => confirm() }));
 }
 
 // Dialog ported from Orca: CloseTerminalDialog.tsx:101-184, PinnedTabCloseDialog.tsx:52-94,
@@ -88,7 +88,7 @@ export function renderCloseDialog(view, cx) {
 
 
   return v_flex()
-    .id("orca-close-dialog")
+    .id("header--close-dialog")
     .track_focus(view.handle)
     .on_key_down((e, keyCx) => {
       if (e.key === "enter") {

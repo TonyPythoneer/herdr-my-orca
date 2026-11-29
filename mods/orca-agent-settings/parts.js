@@ -6,7 +6,7 @@ import { div, image, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { settings } from "herdr";
 
-                                        
+                                         
 const monoFont = () => String(settings()?.font_family ?? "JetBrains Mono");
 function badge(text, t, options) {
 	const color = options.color ?? themeColor(t.muted);
@@ -44,12 +44,12 @@ function empty(text, t) {
 function group(title, note, t) {
 	return v_flex().w_full().pt(14).pb(2).gap(2).child(div().text_size(15).font_semibold().text_color(themeColor(t.foreground)).child(title)).child(div().text_size(11).text_color(themeColor(t.dim)).child(note));
 }
-function backButton(t, onClick) {
+function backButton(t, onActivate) {
 	return IconButton("am-back", "Back to terminals", svg("mods/orca-assets/chevron-left--orca-agent-settings.svg").size(16), {
 		t,
 		size: 28,
 		tooltip: "Back to terminals",
-		onClick
+		onActivate
 	});
 }
 

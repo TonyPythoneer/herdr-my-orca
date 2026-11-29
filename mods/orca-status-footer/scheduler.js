@@ -1,7 +1,7 @@
 import { RESET_SCRIPT, TASKS_FILE, defaultTasks, isDue, nextRunAt, parseResets, parseTasks, recordRun, runTask, serializeTasks } from "./tasks.js";
 import { appHome, checking, exec, home, nextCommand, notify, readTextFile, setShared, shared, writeTextFile } from "herdr";
 
-                                           
+                                                 
 const FILE = `${appHome()}/${TASKS_FILE}`;
 const SHELL = "sh";
 const SCAN_COMMAND = "tasks-scan";

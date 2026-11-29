@@ -1,7 +1,7 @@
 import { themeColor } from "./theme-color.js";
 import { div } from "gpui-kit";
 
-                              
+                                  
 const DEFAULT_HEIGHT = 32;
 const DEFAULT_RADIUS = 6;
 const DEFAULT_PADDING_X = 12;
@@ -10,12 +10,12 @@ const DEFAULT_TEXT_SIZE = 12;
 const DEFAULT_ICON_GAP = 6;
 const DISABLED_OPACITY = .4;
 function DialogButton(id, label, options) {
-	const { name = label, tooltip = null, disabled = false, onClick, icon = null } = options;
+	const { name = label, tooltip = null, disabled = false, onActivate, icon = null } = options;
 	const named = box(id, options).role("button").accessibility_label(name);
 	const tipped = tooltip === null ? named : named.tooltip(tooltip);
 	const content = icon === null ? label : div().flex().items_center().gap(options.gap ?? DEFAULT_ICON_GAP).child(icon).child(label);
 	if (disabled) return tipped.opacity(DISABLED_OPACITY).child(content);
-	return hoverable(tipped.cursor_pointer().on_click(onClick), options).child(content);
+	return hoverable(tipped.cursor_pointer().on_click(onActivate), options).child(content);
 }
 function box(id, { t, h = DEFAULT_HEIGHT, py = DEFAULT_PADDING_Y, px = DEFAULT_PADDING_X, rounded = DEFAULT_RADIUS, size = DEFAULT_TEXT_SIZE, medium = false, bg = null, color = themeColor(t.foreground), border = null }) {
 	return boxColor(boxShape(div().id(id), h, py, px, rounded), {

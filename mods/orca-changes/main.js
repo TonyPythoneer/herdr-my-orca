@@ -12,6 +12,13 @@ import { assertDiscardUnchanged, discardSnapshot } from "./discard-snapshot.js";
 import { displayPushDestination, forcePushConfirmed, forcePushTarget, pushConfigured } from "./push-target.js";
 import { panelFrame } from "./panel-motion.js";
 import { DialogButton } from "./dialog-button.js";
+import {
+  SOURCE_CONTROL__CONTEXT_MENU_ITEM_ID_PREFIX,
+  SOURCE_CONTROL__FILE_LIST_ITEM_ID_PREFIX,
+  SOURCE_CONTROL__SECTION_ID_PREFIX,
+  SOURCE_CONTROL__VIEW_ALL_BUTTON_ID_PREFIX,
+} from "./source-control-ids.js";
+import { ORCA_CHANGES__SHARED_ASSET_PATHS } from "./orca-changes-assets.js";
 
 let mainChangesView = null;
 
@@ -70,7 +77,7 @@ const dialogShell = (t, width, title) => v_flex().w(width).p(16).gap(12).rounded
   .child(div().text_size(13).font_weight(500).text_color(t.foreground).child(title));
 
 const discardCancelButton = (t) => DialogButton("discard-cancel", "Cancel", { t, h: 24, size: 11, color: t.muted,
-  border: t.border, hoverBg: t.hover, onClick: () => { window.close_dialog(); } });
+  border: t.border, hoverBg: t.hover, onActivate: () => { window.close_dialog(); } });
 
 // Orca gates every per-row discard/delete behind a confirmation dialog
 // (discard-confirmation.ts:13-62, use-discard-confirmation.ts:190-201).
@@ -309,9 +316,9 @@ export default class Changes extends View {
       .child(div().text_size(12).text_color(t.muted).child(`This can overwrite remote history.\nRepository: ${captured.root}\nHost: ${captured.on ?? "local"}\nBranch: ${target.branch}\nRemote: ${target.remote} (${destination})\nTarget: ${target.ref}\nLease from local tracking: ${target.expected}\nPush commit: ${target.oid}`))
       .child(h_flex().justify_end().gap(8)
         .child(DialogButton("force-push-cancel", "Cancel", { t, h: 24, border: t.border, color: t.muted,
-          onClick: () => window.close_dialog() }))
+          onActivate: () => window.close_dialog() }))
         .child(DialogButton("force-push-confirm", "Force Push", { t, h: 24, bg: t.blocked, color: t.canvas,
-          onClick: (_e, eventCx) => { window.close_dialog(); this.confirmForcePush(captured, target, eventCx); } })));
+          onActivate: (_e, eventCx) => { window.close_dialog(); this.confirmForcePush(captured, target, eventCx); } })));
   }
 
   confirmForcePush(captured, target, cx) {
@@ -391,9 +398,9 @@ export default class Changes extends View {
         .child(div().text_size(11).text_color(t.muted).child("Create as draft PR")))
       .child(h_flex().justify_end().gap(8)
         .child(DialogButton("create-pr-cancel", "Cancel", { t, h: null, px: 12, py: 5, rounded: null, color: t.muted,
-          onClick: () => window.close_dialog() }))
+          onActivate: () => window.close_dialog() }))
         .child(DialogButton("create-pr-confirm", "Create PR", { t, h: null, px: 12, py: 5, rounded: 4, bg: t.done, color: t.canvas,
-          onClick: (_e, eventCx) => { const text = title.value().trim(); if (!text) return; window.close_dialog(); this.submitCreatePr(target, snapshot, { title: text, body: body.value(), draft }, eventCx); } }))));
+          onActivate: (_e, eventCx) => { const text = title.value().trim(); if (!text) return; window.close_dialog(); this.submitCreatePr(target, snapshot, { title: text, body: body.value(), draft }, eventCx); } }))));
   }
 
   submitCreatePr(target, snapshot, { title, body, draft }, cx) {
@@ -508,7 +515,7 @@ export default class Changes extends View {
   }
 
   fileRow(f, t, cx) {
-    const id = `${f.section}-${f.path}`, parts = f.path.split("/"), name = parts.pop();
+    const id = `${SOURCE_CONTROL__FILE_LIST_ITEM_ID_PREFIX}${f.section}-${f.path}`, parts = f.path.split("/"), name = parts.pop();
     const hovered = this.hovered === id, buttons = this.rowButtons(f, name, t, cx);
     // Row click opens the file's diff in the diff pane (openDiff); Open in File Explorer opens the file itself.
     const selected = this.openTarget?.path === f.path && this.openTarget?.section === f.section;
@@ -611,7 +618,7 @@ export default class Changes extends View {
       .child(h_flex().justify_end().gap(8)
         .child(discardCancelButton(t))
         .child(DialogButton("discard-confirm", copy.label, { t, h: 24, size: 11, bg: deleting ? t.blocked : t.done, color: t.canvas,
-          onClick: (_e, eventCx) => { window.close_dialog(); this.verifyDiscard(target, [f.path], snapshot, eventCx, (callbackCx) => this.apply([command], callbackCx, null, target)); } })))));
+          onActivate: (_e, eventCx) => { window.close_dialog(); this.verifyDiscard(target, [f.path], snapshot, eventCx, (callbackCx) => this.apply([command], callbackCx, null, target)); } })))));
   }
 
   // Discard all is gated by the same destructive confirmation as one row
@@ -628,7 +635,7 @@ export default class Changes extends View {
       .child(h_flex().justify_end().gap(8)
         .child(discardCancelButton(t))
         .child(DialogButton("discard-all-confirm", "Discard all", { t, h: 24, size: 11, bg: t.blocked, color: t.canvas,
-          onClick: (_e, eventCx) => { window.close_dialog(); this.verifyDiscard(target, paths, snapshot, eventCx, (callbackCx) => this.discardPaths(paths, area, callbackCx, target)); } })))));
+          onActivate: (_e, eventCx) => { window.close_dialog(); this.verifyDiscard(target, paths, snapshot, eventCx, (callbackCx) => this.discardPaths(paths, area, callbackCx, target)); } })))));
   }
 
   discardPaths(paths, area, cx, expected = this.operationTarget()) {
@@ -659,7 +666,7 @@ export default class Changes extends View {
     });
   }
 
-  section(sectionKey, label, t, cx) {
+  sourceControlChangeGroup(sectionKey, label, t, cx) {
     const items = this.files.filter((f) => f.section === sectionKey);
     if (!items.length) return null;
     const collapsed = Boolean(this.collapsed[sectionKey]), bulk = [];
@@ -677,13 +684,13 @@ export default class Changes extends View {
     return div().child(
       div().pl(4).pr(12).pt(12).pb(4).child(
         h_flex().rounded(6).pr(4).gap(4).items_center()
-          .child(div().id(`section-${sectionKey}`).flex_1().min_w(0).flex().items_center().gap(4).cursor_pointer()
+          .child(div().id(`${SOURCE_CONTROL__SECTION_ID_PREFIX}${sectionKey}`).flex_1().min_w(0).flex().items_center().gap(4).cursor_pointer()
             .on_click((_e, eventCx) => { this.collapsed[sectionKey] = !collapsed; eventCx.notify(); })
             .child(svg(sharedAsset(`mods/orca-changes/${collapsed ? "chevron-right.svg" : "chevron-down.svg"}`)).size(14).flex_none().text_color(t.muted))
             .child(div().truncate().text_size(12).font_weight(600).text_color(t.muted).child(label.toUpperCase()))
             .child(div().flex_none().text_size(11).text_color(t.muted).child(String(items.length))))
           .child(h_flex().flex_none().items_center().gap(6).children(bulk)
-            .when(sectionKey !== "conflicts", (e) => e.child(div().id(`view-all-${sectionKey}`).h(24).px(6).flex().items_center().rounded(4)
+            .when(sectionKey !== "conflicts", (e) => e.child(div().id(`${SOURCE_CONTROL__VIEW_ALL_BUTTON_ID_PREFIX}${sectionKey}`).h(24).px(6).flex().items_center().rounded(4)
               .text_size(11).text_color(t.muted).cursor_pointer().role("button").accessibility_label(`View all ${label}`)
               .track_focus(this.sectionViewFocus[sectionKey]).tab_index(0)
               .when(this.sectionViewFocus[sectionKey].is_focused(), (el) => el.border_1().border_color(t.accent))
@@ -694,26 +701,26 @@ export default class Changes extends View {
       .when(!collapsed, (e) => e.child(v_flex().children(items.map((f) => this.fileRow(f, t, cx)))));
   }
 
-  commitArea(t, action, cx) {
+  commitForm(t, action, cx) {
     // Orca renders the commit surface above the list (panel/panel-content.tsx:130): wrapper
     // px-3 pb-2 (commit-area.tsx:216), textarea min-h-14 rounded-md border-input bg-background
     // px-2 py-1.5 text-xs (commit-message-composer.tsx:46), actions on an mt-1 row (:32-80).
     // Orca has no top inset here; pt(12) keeps the box off the header border (same as section headers).
     return v_flex().flex_none().px(12).pt(12).pb(8)
-      .child(div().id("commit-message").min_h(56).rounded(6).border_1()
+      .child(div().id("source-control--commit-message-input").min_h(56).rounded(6).border_1()
         .border_color(this.typing ? t.accent : t.input).bg(t.canvas).px(8).py(6).cursor_text()
         .on_mouse_down("left", (_e, eventCx) => eventCx.stop_propagation())
         .child(Textarea.new(this.input).w_full().text_size(12).text_color(t.foreground)))
       .child(h_flex().mt(4).gap(4).items_center()
         // commit-action-menu.tsx:34-85: split button pairing primary action with chevron dropdown
         .child(h_flex().rounded(6).border_1().border_color(t.border).items_stretch()
-          .child(div().id("commit-primary").h(24).px(12).flex().flex_none().items_center().rounded_l(5)
+          .child(div().id("source-control--commit-primary-button").h(24).px(12).flex().flex_none().items_center().rounded_l(5)
             .text_size(11)
             .text_color(action.disabled ? t.dim : t.foreground)
             .when(!action.disabled, (e) => e.cursor_pointer().hover((s) => s.bg(t.hover)))
             .on_click((_e, eventCx) => { if (!action.disabled) this.runPrimary(eventCx); })
             .child(action.label))
-          .child(div().id("commit-chevron").h(24).w(22).flex().flex_none().items_center().justify_center().rounded_r(5)
+          .child(div().id("source-control--commit-actions-trigger").h(24).w(22).flex().flex_none().items_center().justify_center().rounded_r(5)
             .border_l(1).border_color(t.border)
             .cursor_pointer().hover((s) => s.bg(t.hover))
             .on_click((_e, eventCx) => {
@@ -722,10 +729,10 @@ export default class Changes extends View {
             })
             .child(svg("mods/orca-assets/chevron-down--orca-agent-settings.svg").size(12).text_color(t.muted))))
         .when(Boolean(action.reason), (e) => e.child(div().text_size(11).text_color(t.dim).child(action.reason))))
-      .when(this.menuOpen, (e) => e.child(this.actionMenu(t, action, cx)));
+      .when(this.menuOpen, (e) => e.child(this.commitActionMenuList(t, action, cx)));
   }
 
-  actionMenu(t, action, cx) {
+  commitActionMenuList(t, action, cx) {
     // commit-action-menu.tsx:34-85 & source-control-dropdown-items.ts:128-143. Entries in Orca's
     // order: Commit, Commit & Push, [separator], Push, Force Push, Create PR…, Push & Create PR…,
     // Pull, Sync, Rebase, Fetch, Publish. Commit & Sync, the fast-forward Pull and the abort entries
@@ -767,7 +774,7 @@ export default class Changes extends View {
     const close = () => { if (overlay) closeOverlay(overlay); };
     const revealLabel = platformRevealLabel();
 
-    const item = (i, label, icon, onClick, enabled = true) => h_flex().id(`scm-${i}`).h(28).flex_none().px(8).gap(8).items_center().rounded(6)
+    const item = (i, label, icon, onClick, enabled = true) => h_flex().id(`${SOURCE_CONTROL__CONTEXT_MENU_ITEM_ID_PREFIX}${i}`).h(28).flex_none().px(8).gap(8).items_center().rounded(6)
       .when(enabled, s => s.cursor_pointer().hover(x => x.bg(t.hover)).on_click((_e, clickCx) => { onClick(clickCx); close(); }))
       .when(!enabled, s => s.opacity(0.5))
       .child(svg(sharedAsset(`mods/orca-changes/${icon}.svg`)).size(14).flex_none().text_color(t.muted))
@@ -777,15 +784,15 @@ export default class Changes extends View {
     // Conflict resolutions if conflicted (entry-context-menu.tsx:100-113)
     const resolutions = entry.section === "conflicts" ? conflictResolutions(entry.xy) : [];
 
-    return v_flex().id("orca-changes-entry-menu").w_full().min_h(0).p(5).bg(t.popover).text_size(12.8).text_color(t.foreground)
+    return v_flex().id("source-control--entry-menu").w_full().min_h(0).p(5).bg(t.popover).text_size(12.8).text_color(t.foreground)
       .child(div().px(8).py(4).text_size(11).text_color(t.dim).child(entry.path ?? ""))
       // View — entry-context-menu.tsx:93-99
       .child(item(0, "View", "eye", () => { if (mainChangesView?.matchesTarget(target)) mainChangesView.openDiff(entry, target.root, target.on); }))
       .when(resolutions.length > 0, el => el
         .child(sep())
-        .children(resolutions.map((r, idx) => {
+        .children(resolutions.map((r) => {
           const [icon, title] = RESOLUTION[r];
-          return item(`res-${idx}`, title, icon.replace(/\.svg$/, ""), (clickCx) => { if (mainChangesView?.matchesTarget(target)) mainChangesView.resolveConflict(entry, r, clickCx, target); }, r !== "keep_deletion");
+          return item(`resolution-${r}`, title, icon.replace(/\.svg$/, ""), (clickCx) => { if (mainChangesView?.matchesTarget(target)) mainChangesView.resolveConflict(entry, r, clickCx, target); }, r !== "keep_deletion");
         }))
       )
       .child(sep())
@@ -823,7 +830,7 @@ export default class Changes extends View {
     // section, Committed on Branch (listing/branch-section.tsx:92-99), needs a base ref and a branch
     // compare; this panel has no base-ref setting, so it is not drawn.
     const sections = [["conflicts", "Conflicts"], ["changes", "Changes"], ["staged", "Staged Changes"]];
-    return v_flex().id("changes").size_full().min_h(0).overflow_hidden().text_color(t.foreground).text_size(13).track_focus(this.handle)
+    return v_flex().id("source-control--changes-section").size_full().min_h(0).overflow_hidden().text_color(t.foreground).text_size(13).track_focus(this.handle)
       .on_key_down((e, eventCx) => {
         if (e.key === "escape") {
           if (this.menuOpen) { this.menuOpen = false; eventCx.notify(); return; }
@@ -836,14 +843,14 @@ export default class Changes extends View {
       })
       // Toolbar, filter and branch context (panel/header-toolbar.tsx:210-322) are not drawn: no
       // filter or branch-compare state is exposed to a mod.
-      .child(this.commitArea(t, action, cx))
+      .child(this.commitForm(t, action, cx))
       // content-status.tsx:99-108 renders the too-many card in a px-3 pb-2 block above the list;
       // Stage All stages every change on the host, past the cap, and Retry re-runs the status read.
       .when(this.limited, (e) => e.child(this.tooManyBanner(t, cx)))
       // Orca opens a Monaco DiffEditor in an editor tab (open-uncommitted-entry.ts:28-31); Herdr's
       // EditorState is one buffer with no diff model, so a row click opens the `orca-diff` pane.
-      .child(v_flex().id("changes-list").flex_1().min_h(0).overflow_y_scrollbar()
-        .children(sections.map(([sectionKey, label]) => this.section(sectionKey, label, t, cx)).filter(Boolean))
+      .child(v_flex().id("source-control--change-list").flex_1().min_h(0).overflow_y_scrollbar()
+        .children(sections.map(([sectionKey, label]) => this.sourceControlChangeGroup(sectionKey, label, t, cx)).filter(Boolean))
         .when(!this.files.length, (e) => e.child(this.emptyState(t))))
       .when(Boolean(this.note), (e) => e.child(div().px(12).pb(8).text_size(11).text_color(this.note === "Push completed." ? t.ansi2 : t.ansi1).child(this.note)));
   }
@@ -856,7 +863,7 @@ export default class Changes extends View {
       .border_1().border_color(t.border).text_size(11).text_color(enabled ? t.foreground : t.dim)
       .when(enabled, (s) => s.cursor_pointer().hover((x) => x.bg(t.hover)).on_click(onClick))
       .child(label);
-    return v_flex().id("too-many-changes").mx(12).mb(8).gap(6).rounded(6).border_1()
+    return v_flex().id("source-control--too-many-changes-notice").mx(12).mb(8).gap(6).rounded(6).border_1()
       .border_color("#f59e0b40").bg("#f59e0b0d").px(12).py(8)
       .child(h_flex().items_start().gap(8)
         .child(svg("mods/orca-assets/triangle-alert.svg").size(16).flex_none().text_color(amber))
@@ -882,13 +889,6 @@ export default class Changes extends View {
   }
 }
 
-const SHARED_ASSET_PATHS = Object.freeze({
-  "mods/orca-changes/chevron-down.svg": "mods/orca-assets/chevron-down--orca-agent-settings.svg",
-  "mods/orca-changes/chevron-right.svg": "mods/orca-assets/chevron-right--orca-changes.svg",
-  "mods/orca-changes/eye.svg": "mods/orca-assets/eye--orca-changes.svg",
-  "mods/orca-changes/minus.svg": "mods/orca-assets/minus--orca-changes.svg",
-  "mods/orca-changes/plus.svg": "mods/orca-assets/plus--orca-changes.svg"
-});
 function sharedAsset(path) {
-  return SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
+  return ORCA_CHANGES__SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
 }

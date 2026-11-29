@@ -1,10 +1,13 @@
+import { WORKSPACE_SETTINGS__GROUP_BY_ID_PREFIX, WORKSPACE_SETTINGS__OPTION_ID_PREFIX } from "./workspace-settings-ids.js";
+import { LEFT_SIDEBAR__SEARCH_WORKTREES_TRIGGER_ID } from "./left-sidebar-ids.js";
 import { IconButton } from "./icon-button.js";
 import { themeColor } from "./theme-color.js";
+import { activeFilterCount, readOptions, writeOptions } from "./workspace-options.js";
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { closeOverlay, layout, machines, openOverlay, pickFolder, props, run, setShared, shared, spaces, theme, window } from "herdr";
 
-                                           
+                                                                 
 const ROW = {
 	label: "label",
 	heading: "heading",
@@ -32,13 +35,10 @@ const SELF_MOD = "orca-workspace-settings";
 const PICKER_MOD = "picker";
 const LEFT_SIDEBAR_ID = "left-sidebar";
 const LEFT_SIDEBAR_OPEN_PX_KEY = "left-sidebar.openPx";
-const PROJECTS_ALL_COLLAPSED_KEY = "projects.allCollapsed";
-const PROJECTS_COUNT_KEY = "projects.count";
+const PROJECTS_ALL_COLLAPSED_KEY = "sidebar-projects.allCollapsed";
+const PROJECTS_COUNT_KEY = "sidebar-projects.count";
 const PROJECTS_SAVED_KEY = "projects.saved.v1";
 const GIT_CACHE_KEY = "git.cache.v2";
-const OPTIONS_KEY = "workspace.options.v1";
-const OPTIONS_DEFAULT_GROUP = "repo";
-const OPTIONS_DEFAULT_SORT = "manual";
 const WORKSPACE_OPTIONS_LABEL = "Workspace options";
 const ALL_PROJECTS_LABEL = "All projects";
 const THIS_COMPUTER_LABEL = "This computer";
@@ -65,20 +65,6 @@ const COLOR = {
 	searchIcon: "#f0f0f04d",
 	groupSelectedBg: "#f0f0f01a",
 	projectsTitle: "#8a8a8a"
-};
-const OPTIONS_DEFAULTS = {
-	groupBy: OPTIONS_DEFAULT_GROUP,
-	sortBy: OPTIONS_DEFAULT_SORT,
-	projectOrderBy: OPTIONS_DEFAULT_SORT,
-	filterRepoIds: [],
-	visibleWorkspaceHostIds: null,
-	hideSleepingWorkspaces: false,
-	alwaysShowDefaultBranchWorkspace: true,
-	hideDefaultBranchWorkspace: false,
-	hideAutomationGeneratedWorkspaces: false,
-	hideCliCreatedWorkspaces: false,
-	hideWorkspacesFromOtherDevices: false,
-	hideDetachedHeadWorkspaces: false
 };
 const SORT_CHOICES = [
 	["name", "Name"],
@@ -135,46 +121,6 @@ function find(node, id) {
 	}
 	return null;
 }
-function isOptions(value) {
-	return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
-function storedOptions() {
-	try {
-		return JSON.parse(localStorage.getItem(OPTIONS_KEY) ?? "null");
-	} catch {
-		return null;
-	}
-}
-function readOptions() {
-	let saved = shared(OPTIONS_KEY);
-	if (!isOptions(saved)) saved = storedOptions();
-	return isOptions(saved) ? {
-		...OPTIONS_DEFAULTS,
-		...saved
-	} : { ...OPTIONS_DEFAULTS };
-}
-function writeOptions(patch) {
-	const next = {
-		...readOptions(),
-		...patch
-	};
-	localStorage.setItem(OPTIONS_KEY, JSON.stringify(next));
-	setShared(OPTIONS_KEY, next);
-	return next;
-}
-function activeFilterCount(o) {
-	let n = 0;
-	if (o.hideSleepingWorkspaces) n++;
-	if (o.hideSleepingWorkspaces && o.alwaysShowDefaultBranchWorkspace === false) n++;
-	if (o.hideDefaultBranchWorkspace) n++;
-	if (o.hideAutomationGeneratedWorkspaces) n++;
-	if (o.hideCliCreatedWorkspaces) n++;
-	if (o.hideWorkspacesFromOtherDevices) n++;
-	if (o.hideDetachedHeadWorkspaces) n++;
-	if (o.visibleWorkspaceHostIds !== null) n++;
-	n += o.filterRepoIds.length;
-	return n;
-}
 function hostChoices() {
 	const seen =                 new Map();
 	for (const s of spaces()) seen.set(s.machine ?? null, s.machine ?? THIS_COMPUTER_LABEL);
@@ -216,13 +162,13 @@ function sidebarFrame(inner) {
 	const alpha = Math.round(cover * 255).toString(16).padStart(2, "0");
 	return div().size_full().overflow_hidden().relative().child(div().w(open).h_full().relative().left(-(1 - k) * 28).child(inner)).child(div().absolute().top(0).left(0).right(0).bottom(0).bg(HEX6.test(surface) ? withAlpha(surface, alpha) : surface));
 }
-function searchButton() {
-	return h_flex().id("nav-search").w_full().h(31.5).px(8).gap(8).items_center().rounded(6).bg(COLOR.searchBg).text_size(13).font_medium().text_color(COLOR.searchText).cursor_pointer().role("button").accessibility_label("Search worktrees").hover((s) => s.bg(COLOR.searchHoverBg)).on_click(() => run("mod.open", { name: PICKER_MOD })).child(svg(ICON.search).size(16).flex_none().text_color(COLOR.searchIcon)).child(div().flex_1().child("Search"));
+function SearchWorktreesTrigger() {
+	return h_flex().id(LEFT_SIDEBAR__SEARCH_WORKTREES_TRIGGER_ID).w_full().h(31.5).px(8).gap(8).items_center().rounded(6).bg(COLOR.searchBg).text_size(13).font_medium().text_color(COLOR.searchText).cursor_pointer().role("button").accessibility_label("Search worktrees").hover((s) => s.bg(COLOR.searchHoverBg)).on_click(() => run("mod.open", { name: PICKER_MOD })).child(svg(ICON.search).size(16).flex_none().text_color(COLOR.searchIcon)).child(div().flex_1().child("Search"));
 }
 function collapseAllButton(t, allCollapsed) {
 	return IconButton("proj-collapse-all", allCollapsed ? "Expand all projects" : "Collapse all projects", svg(allCollapsed ? ICON.chevronsUpDown : ICON.chevronsDownUp).size(12), {
 		t,
-		onClick: () => run(allCollapsed ? "orca-sidebar-projects.expand-all" : "orca-sidebar-projects.collapse-all")
+		onActivate: () => run(allCollapsed ? "orca-sidebar-projects.expand-all" : "orca-sidebar-projects.collapse-all")
 	});
 }
 function badge(t, filters) {
@@ -234,7 +180,7 @@ function optionsButton(t) {
 	return IconButton("proj-options", filters ? `${WORKSPACE_OPTIONS_LABEL} (${filterCount(filters)} active)` : WORKSPACE_OPTIONS_LABEL, svg(ICON.slidersHorizontal).size(14).flex_none(), {
 		t,
 		tooltip: summary,
-		onClick: () => openOverlay({
+		onActivate: () => openOverlay({
 			mod: SELF_MOD,
 			kind: "popup",
 			width: 288,
@@ -259,7 +205,7 @@ function addProject(folder) {
 function addProjectButton(t) {
 	return IconButton("proj-add-repo", "Add project", svg(ICON.folderPlus).size(14), {
 		t,
-		onClick: () => {
+		onActivate: () => {
 			pickFolder().then(addProject);
 		}
 	});
@@ -298,6 +244,20 @@ function staticRow(row, t) {
 function checkMark(row) {
 	if (!row.checked) return "";
 	return row.kind === ROW.radio ? RADIO_MARK : CHECK_MARK;
+}
+function optionIdentity(row) {
+	const parts = [];
+	const push = (name, value) => {
+		if (value !== void 0 && value !== null) parts.push(`${name}=${value}`);
+	};
+	push("kind", row.kind);
+	push("key", row.key);
+	push("value", row.value);
+	push("host", row.host);
+	push("project", row.project);
+	push("command", row.command);
+	push("page", row.page);
+	return encodeURIComponent(parts.join("&"));
 }
 const VALUE_TEXT = {
 	[ROW.page]: (row) => `${row.value} ›`,
@@ -427,7 +387,7 @@ function choicePageRows(o, page) {
 	}));
 }
 function groupToggleItem(value, label, o, t) {
-	return div().id(`opt-group-${value}`).flex_1().h(24).flex().items_center().justify_center().px(4).text_size(10).cursor_pointer().when(o.groupBy === value, (el) => el.bg(COLOR.groupSelectedBg).font_semibold().text_color(t.foreground)).when(o.groupBy !== value, (el) => el.text_color(t.muted).hover((s) => s.text_color(t.foreground))).on_click((_e, clickCx) => {
+	return div().id(`${WORKSPACE_SETTINGS__GROUP_BY_ID_PREFIX}${value}`).flex_1().h(24).flex().items_center().justify_center().px(4).text_size(10).cursor_pointer().when(o.groupBy === value, (el) => el.bg(COLOR.groupSelectedBg).font_semibold().text_color(t.foreground)).when(o.groupBy !== value, (el) => el.text_color(t.muted).hover((s) => s.text_color(t.foreground))).on_click((_e, clickCx) => {
 		writeOptions({ groupBy: value });
 		clickCx.notify();
 	}).child(label);
@@ -443,6 +403,8 @@ var Nav = class extends View {
 		this.page = null;
 		this.handle = cx.focus_handle();
 		this.handle.focus();
+		if (shared(PROJECTS_ALL_COLLAPSED_KEY) === void 0 && shared("projects.allCollapsed") !== void 0) setShared(PROJECTS_ALL_COLLAPSED_KEY, shared("projects.allCollapsed"));
+		if (shared(PROJECTS_COUNT_KEY) === void 0 && shared("projects.count") !== void 0) setShared(PROJECTS_COUNT_KEY, shared("projects.count"));
 	}
 	render(cx) {
 		return props()?.navMenu ? this.renderBody(cx) : sidebarFrame(this.renderBody(cx));
@@ -450,7 +412,7 @@ var Nav = class extends View {
 	renderBody(cx) {
 		if (props()?.navMenu === WORKSPACE_OPTIONS_MENU) return this.optionsView(cx);
 		const t = readTheme();
-		return v_flex().w_full().flex_none().px(8).pt(8).pb(4).gap(2).bg(t.surface).child(searchButton()).child(this.projectsHeader(t));
+		return v_flex().w_full().flex_none().px(8).pt(8).pb(4).gap(2).bg(t.surface).child(SearchWorktreesTrigger()).child(this.projectsHeader(t));
 	}
 	projectsHeader(t) {
 		return h_flex().w_full().h(32).mt(8).gap(6).items_center().justify_between().on_hover((on, eventCx) => {
@@ -539,7 +501,7 @@ var Nav = class extends View {
 	optionRow(row, i, t) {
 		const current = this.at === i;
 		const disabled = row.kind === ROW.gap || Boolean(row.disabled);
-		return h_flex().id(`opt-${i}`).h(24).px(10).gap(8).items_center().justify_between().rounded(6).text_size(13).line_height("16px").text_color(disabled ? t.muted : t.foreground).when(disabled, (el) => el.opacity(.4).tooltip(row.note)).when(current && !disabled, (el) => el.bg(t.selected)).when(!disabled, (el) => el.cursor_pointer().hover((s) => s.bg(t.hover)).on_hover((on, hoverCx) => {
+		return h_flex().when(row.kind !== ROW.gap, (el) => el.id(`${WORKSPACE_SETTINGS__OPTION_ID_PREFIX}${optionIdentity(row)}`)).h(24).px(10).gap(8).items_center().justify_between().rounded(6).text_size(13).line_height("16px").text_color(disabled ? t.muted : t.foreground).when(disabled, (el) => el.opacity(.4).tooltip(row.note)).when(current && !disabled, (el) => el.bg(t.selected)).when(!disabled, (el) => el.cursor_pointer().hover((s) => s.bg(t.hover)).on_hover((on, hoverCx) => {
 			if (on && this.at !== i) {
 				this.at = i;
 				hoverCx.notify();

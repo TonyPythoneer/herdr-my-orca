@@ -1,7 +1,7 @@
 {
   "files": [
     {
-      "source": "src/shared/agent-catalog.ts",
+      "source": "src/config/definitions/agent-catalog.ts",
       "outputs": [
         "mods/orca-agent-flyout/agent-catalog.js",
         "mods/orca-agent-settings/agent-catalog.js",
@@ -15,14 +15,14 @@
       ]
     },
     {
-      "source": "src/shared/agent-config-view.ts",
+      "source": "src/components/agent-launch/agent-config-view.ts",
       "outputs": [
         "mods/orca-agent-flyout/agent-config-view.js",
         "mods/orca-agent-settings/agent-config-view.js"
       ]
     },
     {
-      "source": "src/shared/agent-flyout.ts",
+      "source": "src/services/agent-launch/agent-flyout.ts",
       "outputs": [
         "mods/orca-agent-flyout/agent-flyout.js",
         "mods/orca-agent-settings/agent-flyout.js",
@@ -30,7 +30,7 @@
       ]
     },
     {
-      "source": "src/shared/clip.ts",
+      "source": "src/services/desktop/clip.ts",
       "outputs": [
         "mods/orca-agent-settings/clip.js",
         "mods/orca-changes/clip.js",
@@ -41,14 +41,15 @@
       ]
     },
     {
-      "source": "src/shared/codex-provider.ts",
+      "source": "src/services/model-providers/codex-provider.ts",
       "outputs": [
         "mods/orca-agent-flyout/codex-provider.js",
-        "mods/orca-agent-settings/codex-provider.js"
+        "mods/orca-agent-settings/codex-provider.js",
+        "mods/orca-tab-dropdown/codex-provider.js"
       ]
     },
     {
-      "source": "src/shared/dialog-button.ts",
+      "source": "src/primitives/dialog-button.ts",
       "outputs": [
         "mods/orca-changes/dialog-button.js",
         "mods/orca-handoff/dialog-button.js",
@@ -57,7 +58,7 @@
       ]
     },
     {
-      "source": "src/shared/icon-button.ts",
+      "source": "src/primitives/icon-button.ts",
       "outputs": [
         "mods/orca-agent-settings/icon-button.js",
         "mods/orca-float-workspace/icon-button.js",
@@ -69,7 +70,7 @@
       ]
     },
     {
-      "source": "src/shared/list-viewport.ts",
+      "source": "src/primitives/list-viewport.ts",
       "outputs": [
         "mods/orca-agent-flyout/list-viewport.js",
         "mods/orca-agent-settings/list-viewport.js",
@@ -77,7 +78,7 @@
       ]
     },
     {
-      "source": "src/shared/panel-motion.ts",
+      "source": "src/components/right-sidebar/panel-motion.ts",
       "outputs": [
         "mods/orca-files/panel-motion.js",
         "mods/orca-changes/panel-motion.js",
@@ -86,15 +87,15 @@
       ]
     },
     {
-      "source": "src/shared/review-store.ts",
+      "source": "src/services/source-control/review-store.ts",
       "outputs": ["mods/orca-sidebar-projects/review-store.js"]
     },
     {
-      "source": "src/shared/scan.ts",
+      "source": "src/services/ports/scan.ts",
       "outputs": ["mods/orca-status-ports/scan.js"]
     },
     {
-      "source": "src/shared/selection-ui.ts",
+      "source": "src/primitives/selection-ui.ts",
       "outputs": [
         "mods/orca-agent-flyout/selection-ui.js",
         "mods/orca-agent-settings/selection-ui.js",
@@ -102,11 +103,11 @@
       ]
     },
     {
-      "source": "src/shared/tasks.ts",
+      "source": "src/services/tasks/tasks.ts",
       "outputs": ["mods/orca-status-footer/tasks.js", "mods/orca-tasks/tasks.js"]
     },
     {
-      "source": "src/shared/theme-color.ts",
+      "source": "src/primitives/theme-color.ts",
       "outputs": [
         "mods/orca-agent-flyout/theme-color.js",
         "mods/orca-agent-settings/theme-color.js",
@@ -132,12 +133,276 @@
       ]
     },
     {
-      "source": "src/shared/transcript.ts",
+      "source": "src/services/agent-handoff/transcript.ts",
       "outputs": ["mods/orca-context-menu/transcript.js", "mods/orca-handoff/transcript.js"]
     },
     {
-      "source": "src/shared/ui-settings.ts",
+      "source": "src/config/ui-settings/primitives/ui-settings.ts",
       "outputs": ["mods/orca-files/ui-settings.js", "mods/orca-status-bar/ui-settings.js"]
+    },
+    {
+      "source": "src/services/agent-launch/model-catalog.ts",
+      "outputs": [
+        "mods/orca-agent-flyout/model-catalog.js",
+        "mods/orca-agent-settings/model-catalog.js"
+      ]
+    },
+    {
+      "source": "src/services/agent-launch/agent-configuration.ts",
+      "outputs": [
+        "mods/orca-agent-flyout/agent-configuration.js",
+        "mods/orca-agent-settings/agent-configuration.js"
+      ]
+    },
+    {
+      "source": "src/config/definitions/agent-launch-storage.ts",
+      "outputs": [
+        "mods/orca-agent-flyout/agent-launch-storage.js",
+        "mods/orca-agent-settings/agent-launch-storage.js"
+      ]
+    },
+    {
+      "source": "src/config/system-settings/git-diff.ts",
+      "outputs": ["mods/orca-diff/git-diff.js"]
+    },
+    {
+      "source": "src/config/system-settings/session-history.ts",
+      "outputs": ["mods/orca-right-sidebar-agents/session-history.js"]
+    },
+    {
+      "source": "src/config/system-settings/context-handoff.ts",
+      "outputs": [
+        "mods/orca-context-menu/context-handoff.js",
+        "mods/orca-handoff/context-handoff.js"
+      ]
+    },
+    {
+      "source": "src/config/definitions/ui-ids/agent-settings-ids.ts",
+      "outputs": [
+        "mods/orca-agent-flyout/agent-settings-ids.js",
+        "mods/orca-agent-settings/agent-settings-ids.js",
+        "mods/orca-header/agent-settings-ids.js",
+        "mods/orca-sidebar-projects/agent-settings-ids.js"
+      ]
+    },
+    {
+      "source": "src/config/definitions/agent-settings-assets.ts",
+      "outputs": ["mods/orca-agent-settings/agent-settings-assets.js"]
+    },
+    {
+      "source": "src/config/definitions/ui-ids/agent-settings-page-ids.ts",
+      "outputs": ["mods/orca-agent-settings/agent-settings-page-ids.js"]
+    },
+    {
+      "source": "src/config/definitions/ui-ids/files-ids.ts",
+      "outputs": ["mods/orca-files/files-ids.js"]
+    },
+    {
+      "source": "src/config/definitions/ui-ids/header-ids.ts",
+      "outputs": ["mods/orca-header/header-ids.js"]
+    },
+    {
+      "source": "src/config/definitions/ui-ids/pane-agent-group-ids.ts",
+      "outputs": ["mods/orca-pane-header/pane-agent-group-ids.js"]
+    },
+    {
+      "source": "src/config/definitions/ui-ids/right-sidebar-ids.ts",
+      "outputs": ["mods/orca-right-sidebar-header/right-sidebar-ids.js"]
+    },
+    {
+      "source": "src/config/definitions/ui-ids/bottom-status-bar-ids.ts",
+      "outputs": ["mods/orca-status-bar/bottom-status-bar-ids.js"]
+    },
+    {
+      "source": "src/config/definitions/ui-ids/bottom-ports-ids.ts",
+      "outputs": ["mods/orca-status-ports/bottom-ports-ids.js"]
+    },
+    {
+      "source": "src/config/definitions/ui-ids/ports-ids.ts",
+      "outputs": ["mods/orca-status-ports/ports-ids.js"]
+    },
+    {
+      "source": "src/config/definitions/ui-ids/tasks-ids.ts",
+      "outputs": ["mods/orca-tasks/tasks-ids.js"]
+    },
+    {
+      "source": "src/config/definitions/ui-ids/left-sidebar-ids.ts",
+      "outputs": ["mods/orca-workspace-settings/left-sidebar-ids.js"]
+    },
+    {
+      "source": "src/config/definitions/ui-ids/agent-launch-options-ids.ts",
+      "outputs": [
+        "mods/orca-agent-flyout/agent-launch-options-ids.js",
+        "mods/orca-agent-settings/agent-launch-options-ids.js"
+      ]
+    },
+    {
+      "source": "src/config/definitions/ui-ids/agent-sessions-ids.ts",
+      "outputs": ["mods/orca-right-sidebar-agents/agent-sessions-ids.js"]
+    },
+    {
+      "source": "src/config/definitions/ui-ids/context-menu-ids.ts",
+      "outputs": ["mods/orca-context-menu/context-menu-ids.js"]
+    },
+    {
+      "source": "src/config/definitions/ui-ids/float-workspace-ids.ts",
+      "outputs": ["mods/orca-float-workspace/float-workspace-ids.js"]
+    },
+    {
+      "source": "src/config/definitions/ui-ids/handoff-ids.ts",
+      "outputs": ["mods/orca-handoff/handoff-ids.js"]
+    },
+    {
+      "source": "src/config/definitions/ui-ids/source-control-ids.ts",
+      "outputs": ["mods/orca-changes/source-control-ids.js"]
+    },
+    {
+      "source": "src/config/definitions/orca-changes-assets.ts",
+      "outputs": ["mods/orca-changes/orca-changes-assets.js"]
+    },
+    {
+      "source": "src/config/definitions/ui-ids/split-menu-ids.ts",
+      "outputs": ["mods/orca-split-menu/split-menu-ids.js"]
+    },
+    {
+      "source": "src/config/definitions/ui-ids/tab-dropdown-ids.ts",
+      "outputs": ["mods/orca-tab-dropdown/tab-dropdown-ids.js"]
+    },
+    {
+      "source": "src/config/definitions/ui-ids/worktree-ids.ts",
+      "outputs": ["mods/orca-worktree/worktree-ids.js"]
+    },
+    {
+      "source": "src/config/definitions/ui-ids/workspace-settings-ids.ts",
+      "outputs": ["mods/orca-workspace-settings/workspace-settings-ids.js"]
+    },
+    {
+      "source": "src/config/definitions/ui-ids/pane-header-ids.ts",
+      "outputs": ["mods/orca-pane-header/pane-header-ids.js"]
+    },
+    {
+      "source": "src/config/definitions/ui-ids/diff-ids.ts",
+      "outputs": ["mods/orca-diff/diff-ids.js"]
+    },
+    {
+      "source": "src/config/definitions/ui-ids/right-sidebar-placeholders-ids.ts",
+      "outputs": ["mods/orca-right-sidebar-placeholders/right-sidebar-placeholders-ids.js"]
+    },
+    {
+      "source": "src/config/definitions/ui-ids/right-sidebar-header-ids.ts",
+      "outputs": ["mods/orca-right-sidebar-header/right-sidebar-header-ids.js"]
+    },
+    {
+      "source": "src/config/definitions/ui-ids/sidebar-projects-ids.ts",
+      "outputs": ["mods/orca-sidebar-projects/sidebar-projects-ids.js"]
+    },
+    {
+      "source": "src/config/system-settings/ports.ts",
+      "outputs": ["mods/orca-status-ports/ports.js"]
+    },
+    {
+      "source": "src/config/system-settings/agent-launch-policy.ts",
+      "outputs": [
+        "mods/orca-agent-flyout/agent-launch-policy.js",
+        "mods/orca-agent-settings/agent-launch-policy.js",
+        "mods/orca-tab-dropdown/agent-launch-policy.js"
+      ]
+    },
+    {
+      "source": "src/config/ui-settings/agent-launch-options.ts",
+      "outputs": [
+        "mods/orca-agent-flyout/agent-launch-options.js",
+        "mods/orca-agent-settings/agent-launch-options.js"
+      ]
+    },
+    {
+      "source": "src/config/ui-settings/agent-settings/sidebar.ts",
+      "outputs": ["mods/orca-sidebar-projects/sidebar.js"]
+    },
+    {
+      "source": "src/services/agent-settings/sidebar-order.ts",
+      "outputs": ["mods/orca-sidebar-projects/sidebar-order.js"]
+    },
+    {
+      "source": "src/services/agent-launch/model-gateway.ts",
+      "outputs": [
+        "mods/orca-agent-flyout/model-gateway.js",
+        "mods/orca-agent-settings/model-gateway.js"
+      ]
+    },
+    {
+      "source": "src/services/agent-launch/option-json.ts",
+      "outputs": [
+        "mods/orca-agent-flyout/option-json.js",
+        "mods/orca-agent-settings/option-json.js"
+      ]
+    },
+    {
+      "source": "src/services/agent-launch/output-style.ts",
+      "outputs": [
+        "mods/orca-agent-flyout/output-style.js",
+        "mods/orca-agent-settings/output-style.js"
+      ]
+    },
+    {
+      "source": "src/services/agent-launch/option-expansions.ts",
+      "outputs": [
+        "mods/orca-agent-flyout/option-expansions.js",
+        "mods/orca-agent-settings/option-expansions.js"
+      ]
+    },
+    {
+      "source": "src/primitives/select.ts",
+      "outputs": ["mods/orca-agent-flyout/select.js", "mods/orca-agent-settings/select.js"]
+    },
+    {
+      "source": "src/config/ui-settings/primitives/select-geometry.ts",
+      "outputs": [
+        "mods/orca-agent-flyout/select-geometry.js",
+        "mods/orca-agent-settings/select-geometry.js"
+      ]
+    },
+    {
+      "source": "src/composables/agent-launch/model-selection.ts",
+      "outputs": [
+        "mods/orca-agent-flyout/model-selection.js",
+        "mods/orca-agent-settings/model-selection.js"
+      ]
+    },
+    {
+      "source": "src/components/agent-launch/model-selection-item.ts",
+      "outputs": [
+        "mods/orca-agent-flyout/model-selection-item.js",
+        "mods/orca-agent-settings/model-selection-item.js"
+      ]
+    },
+    {
+      "source": "src/config/system-settings/git-review-policy.ts",
+      "outputs": ["mods/orca-sidebar-projects/git-review-policy.js"]
+    },
+    {
+      "source": "src/config/definitions/agent-launch-specs.ts",
+      "outputs": [
+        "mods/orca-agent-flyout/agent-launch-specs.js",
+        "mods/orca-agent-settings/agent-launch-specs.js",
+        "mods/orca-tab-dropdown/agent-launch-specs.js"
+      ]
+    },
+    {
+      "source": "src/config/system-settings/task-policy.ts",
+      "outputs": ["mods/orca-status-footer/task-policy.js", "mods/orca-tasks/task-policy.js"]
+    },
+    {
+      "source": "src/config/system-settings/model-provider-policy.ts",
+      "outputs": [
+        "mods/orca-agent-flyout/model-provider-policy.js",
+        "mods/orca-agent-settings/model-provider-policy.js",
+        "mods/orca-tab-dropdown/model-provider-policy.js"
+      ]
+    },
+    {
+      "source": "src/config/system-settings/new-tab-menu.ts",
+      "outputs": ["mods/orca-tab-dropdown/new-tab-menu.js"]
     }
   ]
 }

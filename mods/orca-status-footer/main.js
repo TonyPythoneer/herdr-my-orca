@@ -5,12 +5,12 @@ import { View, div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { layout, run, theme } from "herdr";
 
-                                      
+                                                               
 const FOOTER_ICON_DIR = "mods/orca-status-footer";
 const SHARED_ASSET_DIR = "mods/orca-assets";
-const MAIN_STACK = "main";
-const AGENTS_PAGE = "main-agents";
-const TASKS_PAGE = "main-tasks";
+const MAIN_STACK = "center-stack";
+const AGENTS_PAGE = "agent-settings";
+const TASKS_PAGE = "tasks";
 const COMMAND = {
 	selectLayout: "layout.select",
 	agentSettings: "orca-header.agent-settings",
@@ -50,7 +50,7 @@ var WorkspaceChrome = class extends View {
 			radius: RADIUS_PX,
 			tooltip: label,
 			active,
-			onClick: action
+			onActivate: action
 		});
 		const onAgents = find(layout(), MAIN_STACK)?.active === AGENTS_PAGE;
 		return h_flex().size_full().items_center().bg(themeColor(t.surface)).border_t(1).border_color(themeColor(t.border)).pl(SPACE_PX).pr(SPACE_PX).text_size(TEXT_PX).child(h_flex().flex_1().items_center().justify_end().gap(SPACE_PX).child(row("agents", "bot", "Agents", () => run(COMMAND.agentSettings), onAgents)).child(row("tasks", "clock", "Tasks", () => run(COMMAND.selectLayout, {

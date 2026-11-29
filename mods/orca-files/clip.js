@@ -1,6 +1,6 @@
 import { exec } from "herdr";
 
-                     
+                               
 const SHELL = "sh";
 const SHELL_SCRIPT_FLAG = "-c";
 const COPY_LABEL = "copy";

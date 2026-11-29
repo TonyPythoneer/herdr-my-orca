@@ -1,8 +1,9 @@
+import { SPLIT_MENU__ITEM_ID_PREFIX, SPLIT_MENU__ROOT_ID } from "./split-menu-ids.js";
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { closeOverlay, panes, pickFolder, props, run, theme } from "herdr";
 
-                                   
+                                                 
 function destructiveColor() {
 	return theme().appearance === "dark" ? "#ff6568" : "#e40014";
 }
@@ -235,7 +236,7 @@ var SplitMenu = class extends View {
 		const hasSeparator = prev && prev.section !== it.section;
 		const isSelected = i === this.at;
 		const isRed = Boolean(it.destructive);
-		return v_flex().when(hasSeparator, (el) => el.child(div().mx(8).my(4).h(1).bg(t.border))).child(h_flex().id(`split-item-${i}`).h(28).px(10).gap(10).rounded(6).items_center().justify_between().line_height("16px").whitespace_nowrap().text_color(isRed ? bad : t.foreground).when(isSelected, (el) => el.bg(isRed ? `${bad}1a` : t.selected)).on_hover((hovered, cx) => {
+		return v_flex().when(hasSeparator, (el) => el.child(div().mx(8).my(4).h(1).bg(t.border))).child(h_flex().id(`${SPLIT_MENU__ITEM_ID_PREFIX}${it.id}`).h(28).px(10).gap(10).rounded(6).items_center().justify_between().line_height("16px").whitespace_nowrap().text_color(isRed ? bad : t.foreground).when(isSelected, (el) => el.bg(isRed ? `${bad}1a` : t.selected)).on_hover((hovered, cx) => {
 			if (hovered && this.at !== i) {
 				this.at = i;
 				cx.notify();
@@ -250,7 +251,7 @@ var SplitMenu = class extends View {
 			t,
 			bad: destructiveColor()
 		};
-		return v_flex().id("orca-split-menu").track_focus(this.handle).w_full().min_h(0).p(6).bg(t.popover).text_size(13).on_key_down((e, cx) => this.onKey(e, cx, list)).children([h_flex().px(10).pt(4).pb(6).items_center().justify_between().child(div().text_size(11).font_semibold().text_color(t.muted).child("SPLIT TERMINAL")).child(div().text_size(10).text_color(t.muted).child("↑↓ Navigate • ↵ Select • Esc")), ...list.map((_it, i) => this.row(list, i, look))]);
+		return v_flex().id(SPLIT_MENU__ROOT_ID).track_focus(this.handle).w_full().min_h(0).p(6).bg(t.popover).text_size(13).on_key_down((e, cx) => this.onKey(e, cx, list)).children([h_flex().px(10).pt(4).pb(6).items_center().justify_between().child(div().text_size(11).font_semibold().text_color(t.muted).child("SPLIT TERMINAL")).child(div().text_size(10).text_color(t.muted).child("↑↓ Navigate • ↵ Select • Esc")), ...list.map((_it, i) => this.row(list, i, look))]);
 	}
 };
 const SHARED_ASSET_PATHS = Object.freeze({

@@ -509,7 +509,7 @@ export function agentsPageView(owner, t) {
   const header = pageHeader(owner, split.all, t, contentPad);
   const body = pageBody(owner, split, t, contentPad);
   return v_flex()
-    .id("am-root")
+    .id("agent-settings--page-root")
     .track_focus(owner.handle)
     .size_full()
     .min_h(0)
@@ -524,7 +524,7 @@ export function agentsPageView(owner, t) {
       }
     })
     .child(header.flex_none())
-    .child(v_flex().id("am-list").w_full().min_h(0).overflow_y_scrollbar().flex_1().child(body));
+    .child(v_flex().id("agent-settings--scroll-area-viewport").w_full().min_h(0).overflow_y_scrollbar().flex_1().child(body));
 }
 
 // Settings route uses the existing native refresh and conflict controls.
@@ -569,7 +569,7 @@ export function settingsPageView(owner, t, cx) {
       .child(gatewayCardView(owner, t)))
     .when(!loading && !providersSelected && owner.railSelection !== "global", el => el.child(selected ? owner.agentDetail(selected, t, cx) : empty("Agent unavailable on this computer. Refresh or select another agent.", t)))
     .when(!providersSelected, el => el.child(div().pt(12).text_size(11).text_color(t.dim).child(timeLabel(owner.lastChecked))));
-  return v_flex().id("am-root").size_full().min_h(0).overflow_hidden().bg(t.background).text_size(12)
+  return v_flex().id("agent-settings--page-root").size_full().min_h(0).overflow_hidden().bg(t.background).text_size(12)
     .on_key_down((event, keyCx) => { if (owner.permissionOpen && owner.onPermissionKey(String(event.key ?? ""), keyCx)) keyCx.stop_propagation(); })
     .on_size_change((size, sizeCx) => {
       const wasNarrow = (owner.width || 800) < NARROW_WIDTH;
@@ -578,8 +578,8 @@ export function settingsPageView(owner, t, cx) {
     })
     // The agent list lives in the left sidebar (orca-sidebar-projects). Its keys go to this childless element,
     // as they did to the rail, so a key typed in a field or on a button below never selects or toggles an agent.
-    .child(div().id("am-keys").size(0).flex_none().track_focus(owner.handle).on_key_down((event, keyCx) => { if (owner.onKey(event, keyCx)) keyCx.stop_propagation(); }))
-    .child(v_flex().id("am-list").w_full().min_w(0).min_h(0).overflow_y_scrollbar().flex_1()
+    .child(div().id("agent-settings--keyboard-focus-target").size(0).flex_none().track_focus(owner.handle).on_key_down((event, keyCx) => { if (owner.onKey(event, keyCx)) keyCx.stop_propagation(); }))
+    .child(v_flex().id("agent-settings--scroll-area-viewport").w_full().min_w(0).min_h(0).overflow_y_scrollbar().flex_1()
       .when(anchor, el => el.w(anchor.width / zoom).relative().left((anchor.left - currentLeft) / zoom))
       .child(header).child(body));
 }

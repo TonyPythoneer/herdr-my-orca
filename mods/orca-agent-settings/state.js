@@ -1,7 +1,7 @@
 import { normalizePermissions } from "./permissions.js";
 import { FULL_ROWS, VISIBLE_ROWS, viewportHeight } from "./list-viewport.js";
 
-                                        
+                                       
 const BUILTIN_DEFAULTS = {
 	claude: ["claude"],
 	codex: ["codex", "--no-daemon"],

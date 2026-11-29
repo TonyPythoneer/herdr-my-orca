@@ -12,11 +12,11 @@ function viewCommands(view) {
 	if (!target) return null;
 	const commands = [{
 		name: "layout.show",
-		args: { id: "panel" }
+		args: { id: "right-sidebar" }
 	}, {
 		name: "layout.select",
 		args: {
-			stack: "panel-body",
+			stack: "right-sidebar-body",
 			child: target.child
 		}
 	}];

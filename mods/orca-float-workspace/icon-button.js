@@ -1,7 +1,7 @@
 import { themeColor } from "./theme-color.js";
 import { div } from "gpui-kit";
 
-                            
+                                
 const FULL_EXTENT = "full";
 const DEFAULT_SIZE = 24;
 const DEFAULT_RADIUS = 6;
@@ -12,7 +12,7 @@ function IconButton(id, label, glyph, options) {
 	if (disabled) return base.text_color(themeColor(t.dim));
 	return hover(base.text_color(color), hoverBg, hoverFg);
 }
-function frame(id, label, glyph, { size = DEFAULT_SIZE, w = null, h = null, radius = DEFAULT_RADIUS, border = null, bg = null, textSize = null, tooltip = null, disabled = false, onClick }) {
+function frame(id, label, glyph, { size = DEFAULT_SIZE, w = null, h = null, radius = DEFAULT_RADIUS, border = null, bg = null, textSize = null, tooltip = null, disabled = false, onActivate }) {
 	const named = outline(corners(box(id, {
 		size,
 		w,
@@ -22,7 +22,7 @@ function frame(id, label, glyph, { size = DEFAULT_SIZE, w = null, h = null, radi
 		bg,
 		textSize
 	}).when(!disabled, (element) => element.cursor_pointer()).role("button").accessibility_label(label);
-	return (tooltip ? named.tooltip(tooltip) : named).on_click(onClick).child(glyph);
+	return (tooltip ? named.tooltip(tooltip) : named).on_click(onActivate).child(glyph);
 }
 function outline(element, { border, bg, textSize }) {
 	let out = element;

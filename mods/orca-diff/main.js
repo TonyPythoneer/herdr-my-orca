@@ -1,3 +1,4 @@
+import { DIFF__CLOSE_BUTTON_ID } from "./diff-ids.js";
 import { MIN_WIDTH, ROW, diffRows, diffWidth } from "./diff-rows.js";
 import { diffBody } from "./diff.js";
 import { themeColor } from "./theme-color.js";
@@ -6,7 +7,7 @@ import { View, div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { exec, focused, nextCommand, panes, props, run, settings, shared, theme } from "herdr";
 
-                             
+                                     
 const MOD = "orca-diff";
 const TARGET_SHARED_KEY = `${MOD}.target`;
 const RELOAD_INTERVAL_MS = 1e4;
@@ -91,7 +92,7 @@ var Diff = class extends View {
 		return div().size_full().p(16).text_size(12).text_color(t.muted).child("Pick a file in Changes");
 	}
 	closeButton(t) {
-		return div().id(`${MOD}-close`).w(22).h(22).flex().items_center().justify_center().rounded(6).cursor_pointer().role("button").accessibility_label(CLOSE_LABEL).tooltip(CLOSE_LABEL).text_color(t.muted).hover((s) => s.bg(t.hover)).on_click(() => this.dismiss()).child("×");
+		return div().id(DIFF__CLOSE_BUTTON_ID).w(22).h(22).flex().items_center().justify_center().rounded(6).cursor_pointer().role("button").accessibility_label(CLOSE_LABEL).tooltip(CLOSE_LABEL).text_color(t.muted).hover((s) => s.bg(t.hover)).on_click(() => this.dismiss()).child("×");
 	}
 	header(t, target) {
 		const parts = title(target).split("/"), name = parts.pop();

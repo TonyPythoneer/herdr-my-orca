@@ -1,15 +1,16 @@
+import { TASKS__BACK_BUTTON_ID, TASKS__PAGE_CONTENT_ID, TASKS__PAGE_ROOT_ID, TASKS__RESET_H5_ID_PREFIX, TASKS__TASK_EDITOR_FORM_ID, TASKS__TASK_ITEM_ID_PREFIX } from "./tasks-ids.js";
 import { AGENT } from "./agent-catalog.js";
 import { DialogButton } from "./dialog-button.js";
-import { PING_PROMPT, TASKS_FILE, TASKS_VERSION, describeTrigger, formatClock, formatCountdown, parseTasks, providerLabel, serializeTasks, windowLabel } from "./tasks.js";
+import { PING_PROMPT, TASKS_FILE, TASKS_VERSION, parseTasks, serializeTasks } from "./tasks.js";
 import { themeColor } from "./theme-color.js";
 import { View, div, svg } from "gpui-kit";
 import { Textarea, TextareaState, h_flex, v_flex } from "gpui-base";
 import { appHome, layout, readTextFile, run, setShared, settings, shared, theme, writeTextFile } from "herdr";
 
-                              
-const TERMINALS_PAGE = "main-terminals";
-const TASKS_PAGE = "main-tasks";
-const MAIN_STACK = "main";
+                                       
+const TERMINALS_PAGE = "terminals";
+const TASKS_PAGE = "tasks";
+const MAIN_STACK = "center-stack";
 const FILE = `${appHome()}/${TASKS_FILE}`;
 const SCAN_COMMAND = "orca-status-footer.tasks-scan";
 const SHARED = {
@@ -22,6 +23,14 @@ const SHARED = {
 };
 const PROVIDERS = [AGENT.claude, AGENT.codex];
 const FIVE_HOUR = "h5";
+const WINDOW_LABEL = {
+	h5: "5h",
+	wk: "weekly"
+};
+const PROVIDER_LABEL = {
+	claude: "Claude",
+	codex: "Codex"
+};
 const WRITE_ATTEMPTS = 2;
 const REFRESH_MS = 3e4;
 const MARKS = {
@@ -58,6 +67,34 @@ const CHANGED_WHILE_SAVING = "tasks.json changed while saving; try again.";
 const CHANGED_WHILE_EDITING = "tasks.json changed while saving; cancel and reopen the editor.";
 const WAITING = "Waiting for the task runner…";
 const NO_TASKS = "No tasks. New task adds a disabled template; Edit JSON writes the file directly.";
+const prop = (value, key) => value?.[key];
+function windowLabel(window) {
+	return Object.hasOwn(WINDOW_LABEL, window) ? WINDOW_LABEL[window] : String(window ?? "");
+}
+function providerLabel(provider) {
+	return Object.hasOwn(PROVIDER_LABEL, provider) ? PROVIDER_LABEL[provider] : String(provider ?? "");
+}
+function describeTrigger(task) {
+	const trigger = prop(task, "trigger") ?? {};
+	if (prop(trigger, "type") === "daily") return `Every day at ${prop(trigger, "time")}`;
+	if (prop(trigger, "type") === "reset") return `At ${providerLabel(prop(trigger, "provider"))} ${windowLabel(prop(trigger, "window"))} reset`;
+	return "No trigger";
+}
+const SECONDS_PER_MINUTE = 60;
+const SECONDS_PER_HOUR = 3600;
+const SECONDS_PER_DAY = 24 * SECONDS_PER_HOUR;
+function formatCountdown(ms) {
+	const left = Math.round(Number(ms) / 1e3);
+	if (!Number.isFinite(left) || left <= 0) return "now";
+	if (left < SECONDS_PER_MINUTE) return `in ${left}s`;
+	if (left < SECONDS_PER_HOUR) return `in ${Math.floor(left / SECONDS_PER_MINUTE)}m`;
+	if (left < SECONDS_PER_DAY) return `in ${Math.floor(left / SECONDS_PER_HOUR)}h ${Math.floor(left % SECONDS_PER_HOUR / SECONDS_PER_MINUTE)}m`;
+	return `in ${Math.floor(left / SECONDS_PER_DAY)}d ${Math.floor(left % SECONDS_PER_DAY / SECONDS_PER_HOUR)}h`;
+}
+function formatClock(ms) {
+	const at = new Date(ms);
+	return `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`;
+}
 function find(node, id) {
 	if (node?.id === id) return node;
 	for (const child of node?.children ?? []) {
@@ -288,29 +325,31 @@ var Tasks = class extends View {
 			hoverBg: t.hover,
 			hoverFg: t.foreground,
 			disabled: Boolean(options.disabled),
-			onClick: action
+			onActivate: action
 		});
 	}
-	togglePill(id, enabled, t, action) {
+	taskEnabledToggle(id, enabled, t, action) {
 		const label = enabled ? TURN_OFF : TURN_ON;
 		return div().id(id).h(20).px(7).flex_none().flex().items_center().rounded(10).cursor_pointer().bg(enabled ? t.accent : t.raised).text_color(enabled ? t.accent_foreground : t.muted).text_size(10).font_medium().role("button").accessibility_label(label).tooltip(label).on_click(action).child(enabled ? "On" : "Off");
 	}
-	disabledPill(t) {
+	taskDisabledBadge(t) {
 		return div().h(20).px(7).flex_none().flex().items_center().rounded(10).border_1().border_color(t.border).text_size(10).text_color(t.dim).child(DISABLED_PILL);
 	}
-	mark(agent, t) {
-		const icon = isMarkedAgent(agent) ? MARKS[agent] : CLOCK_MARK;
-		return svg(icon).size(14).flex_none().text_color(t.muted);
+	taskAgentLogoIcon(agent, t) {
+		return svg(MARKS[agent]).size(14).flex_none().text_color(t.muted);
+	}
+	taskScheduleIcon(t) {
+		return svg(CLOCK_MARK).size(14).flex_none().text_color(t.muted);
 	}
 	sectionHead(title, t, note, extra) {
 		return h_flex().w_full().items_center().gap(8).child(div().text_size(11).font_semibold().text_color(t.dim).child(title)).children(note ? [div().text_size(11).text_color(t.dim).child(note)] : []).child(div().flex_1()).children(extra ? [extra] : []);
 	}
 	render() {
 		const t = tasksTheme();
-		return v_flex().id("tm-root").size_full().min_h(0).overflow_hidden().bg(t.background).text_size(12).child(this.pageHeader(t)).child(v_flex().id("tm-body").w_full().min_h(0).flex_1().overflow_y_scrollbar().child(v_flex().w_full().max_w(760).mx_auto().px(24).pb(24).gap(16).child(div().text_size(11).text_color(t.dim).child("Schedules run while Herdr is open. Times are local; the last run of each task is kept by Herdr.")).when(!this.editing, (el) => el.child(this.resetCard(t))).child(this.taskSection(t))));
+		return v_flex().id(TASKS__PAGE_ROOT_ID).size_full().min_h(0).overflow_hidden().bg(t.background).text_size(12).child(this.pageHeader(t)).child(v_flex().id(TASKS__PAGE_CONTENT_ID).w_full().min_h(0).flex_1().overflow_y_scrollbar().child(v_flex().w_full().max_w(760).mx_auto().px(24).pb(24).gap(16).child(div().text_size(11).text_color(t.dim).child("Schedules run while Herdr is open. Times are local; the last run of each task is kept by Herdr.")).when(!this.editing, (el) => el.child(this.resetCard(t))).child(this.taskSection(t))));
 	}
 	pageHeader(t) {
-		return h_flex().w_full().max_w(760).mx_auto().px(24).pt(20).pb(12).items_center().gap(8).child(div().id("tm-back").size(28).flex_none().flex().items_center().justify_center().rounded(6).text_color(t.muted).cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground)).role("button").accessibility_label("Back to terminals").tooltip("Back to terminals").on_click(() => run("layout.select", {
+		return h_flex().w_full().max_w(760).mx_auto().px(24).pt(20).pb(12).items_center().gap(8).child(div().id(TASKS__BACK_BUTTON_ID).size(28).flex_none().flex().items_center().justify_center().rounded(6).text_color(t.muted).cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground)).role("button").accessibility_label("Back to terminals").tooltip("Back to terminals").on_click(() => run("layout.select", {
 			stack: MAIN_STACK,
 			child: TERMINALS_PAGE
 		})).child(svg("mods/orca-assets/chevron-left--orca-agent-settings.svg").size(16))).child(div().text_size(20).font_semibold().text_color(t.foreground).child("Task management")).child(div().flex_1()).child(this.button("tm-add", NEW_TASK_NAME, t, (_event, eventCx) => eventCx.spawn((taskCx) => this.add(taskCx))));
@@ -336,14 +375,16 @@ var Tasks = class extends View {
 			const entry = this.resets[provider] ?? {};
 			const exempt = entry.metered5h === false;
 			const at = typeof entry.h5 === "number" && entry.h5 > now ? entry.h5 : null;
-			return h_flex().id(`tm-reset-${provider}-h5`).w_full().items_center().gap(8).child(div().w(64).flex_none().text_size(11).text_color(t.muted).child(providerLabel(provider))).child(div().w(52).flex_none().text_size(11).text_color(t.dim).child(windowLabel(FIVE_HOUR))).child(div().flex_1().min_w(0).text_size(11).text_color(at ? t.foreground : t.dim).child(resetText(exempt, at, now)));
+			return h_flex().id(`${TASKS__RESET_H5_ID_PREFIX}${provider}`).w_full().items_center().gap(8).child(div().w(64).flex_none().text_size(11).text_color(t.muted).child(providerLabel(provider))).child(div().w(52).flex_none().text_size(11).text_color(t.dim).child(windowLabel(FIVE_HOUR))).child(div().flex_1().min_w(0).text_size(11).text_color(at ? t.foreground : t.dim).child(resetText(exempt, at, now)));
 		};
 		return v_flex().w_full().gap(8).child(this.sectionHead("RESET WINDOWS", t, windowLabel(FIVE_HOUR), null)).child(v_flex().w_full().p(12).gap(6).rounded(8).border_1().border_color(t.border).bg(t.surface).children(PROVIDERS.map((provider) => row(provider))));
 	}
 	taskCard(task, t) {
 		const live = this.state[task.id] ?? {};
 		const disabled = this.exempt(task);
-		return v_flex().id(`tm-task-${task.id}`).w_full().p(12).gap(6).rounded(8).border_1().border_color(live.running ? t.accent : t.border).bg(t.surface).opacity(disabled ? .55 : 1).child(h_flex().w_full().items_center().gap(8).child(this.mark(String(task.agent), t)).child(this.taskSummary(task, t, live, disabled)).child(this.button(`tm-run-${task.id}`, live.running ? "…" : "Run", t, (_event, eventCx) => this.runNow(eventCx, task), {
+		const agent = String(task.agent);
+		const icon = isMarkedAgent(agent) ? this.taskAgentLogoIcon(agent, t) : this.taskScheduleIcon(t);
+		return v_flex().id(`${TASKS__TASK_ITEM_ID_PREFIX}${task.id}`).w_full().p(12).gap(6).rounded(8).border_1().border_color(live.running ? t.accent : t.border).bg(t.surface).opacity(disabled ? .55 : 1).child(h_flex().w_full().items_center().gap(8).child(icon).child(this.taskSummary(task, t, live, disabled)).child(this.button(`tm-run-${task.id}`, live.running ? "…" : "Run", t, (_event, eventCx) => this.runNow(eventCx, task), {
 			label: disabled ? DISABLED_RUN : "Run now",
 			disabled: disabled || live.running
 		})).child(this.button(`tm-del-${task.id}`, "Delete", t, (_event, eventCx) => eventCx.spawn((taskCx) => this.remove(taskCx, task)), {
@@ -352,14 +393,14 @@ var Tasks = class extends View {
 		}))).child(div().text_size(11).text_color(lastRunTone(live.last ?? null, t)).truncate().child(lastRunText(live.last ?? null)));
 	}
 	taskSummary(task, t, live, disabled) {
-		return v_flex().flex_1().min_w(0).gap(3).child(h_flex().items_center().gap(6).child(div().text_size(13).font_semibold().text_color(t.foreground).truncate().child(task.name)).when(disabled, (el) => el.child(this.disabledPill(t))).when(!disabled, (el) => el.child(this.togglePill(`tm-on-${task.id}`, task.enabled, t, (_event, eventCx) => eventCx.spawn((taskCx) => this.toggle(taskCx, task))))).when(live.running, (el) => el.child(div().text_size(10).text_color(t.accent).child("running…")))).child(div().text_size(11).text_color(t.muted).child(scheduleText(task, disabled, live.nextAt ?? null))).child(div().text_size(11).text_color(t.dim).font_family(monoFamily()).truncate().child(taskText(task)));
+		return v_flex().flex_1().min_w(0).gap(3).child(h_flex().items_center().gap(6).child(div().text_size(13).font_semibold().text_color(t.foreground).truncate().child(task.name)).when(disabled, (el) => el.child(this.taskDisabledBadge(t))).when(!disabled, (el) => el.child(this.taskEnabledToggle(`tm-on-${task.id}`, task.enabled, t, (_event, eventCx) => eventCx.spawn((taskCx) => this.toggle(taskCx, task))))).when(live.running, (el) => el.child(div().text_size(10).text_color(t.accent).child("running…")))).child(div().text_size(11).text_color(t.muted).child(scheduleText(task, disabled, live.nextAt ?? null))).child(div().text_size(11).text_color(t.dim).font_family(monoFamily()).truncate().child(taskText(task)));
 	}
 	editorCard(t) {
-		return v_flex().id("tm-editor").w_full().gap(8).p(12).rounded(8).border_1().border_color(t.input).bg(t.background).child(div().text_size(11).text_color(t.dim).child(`tasks.json · a task needs id, name, argv and trigger (reset or daily). version ${1}.`)).child(div().w_full().rounded(6).border_1().border_color(t.input).bg(t.background).px(8).py(6).child(Textarea.new(this.editor).w_full().font_family(monoFamily()).text_size(11).text_color(t.foreground).bg(TRANSPARENT))).child(h_flex().w_full().gap(8).items_center().child(this.button("tm-save", "Save", t, (_event, eventCx) => eventCx.spawn((taskCx) => this.saveEditor(taskCx)), {
+		return v_flex().id(TASKS__TASK_EDITOR_FORM_ID).w_full().gap(8).p(12).rounded(8).border_1().border_color(t.input).bg(t.background).child(div().text_size(11).text_color(t.dim).child(`tasks.json · a task needs id, name, argv and trigger (reset or daily). version ${1}.`)).child(div().w_full().rounded(6).border_1().border_color(t.input).bg(t.background).px(8).py(6).child(Textarea.new(this.editor).w_full().font_family(monoFamily()).text_size(11).text_color(t.foreground).bg(TRANSPARENT))).child(h_flex().w_full().gap(8).items_center().child(this.button("tm-save", "Save", t, (_event, eventCx) => eventCx.spawn((taskCx) => this.saveEditor(taskCx)), {
 			border: t.accent,
 			color: t.foreground
 		})).child(this.button("tm-cancel", "Cancel", t, (_event, eventCx) => this.closeEditor(eventCx))).child(div().flex_1()));
 	}
 };
 
-export { Tasks as default };
+export { Tasks as default, describeTrigger, formatClock, formatCountdown, providerLabel, windowLabel };

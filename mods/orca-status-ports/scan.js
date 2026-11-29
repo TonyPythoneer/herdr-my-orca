@@ -1,4 +1,6 @@
-const MAX_PORTS = 200;
+import { PORTS__MAX_COUNT } from "./ports.js";
+
+                             
 const HTTPS_PORTS =                 new Set([443, 8443]);
 const HTTP_PORTS =                 new Set([
 	80,
@@ -164,7 +166,7 @@ function buildPorts(listeners, cwds, known) {
 			} : void 0
 		});
 	}
-	return dedupePorts(ports).slice(0, MAX_PORTS);
+	return dedupePorts(ports).slice(0, 200);
 }
 const comparePorts = (a, b) => a.port - b.port || String(a.processName ?? "").localeCompare(String(b.processName ?? ""));
 function sections(ports) {

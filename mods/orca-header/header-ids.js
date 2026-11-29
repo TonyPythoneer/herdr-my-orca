@@ -1,0 +1,21 @@
+const HEADER__NEW_TAB_MENU_TRIGGER_ID = "header--new-tab-menu-trigger";
+const HEADER__TAB_BAR_LIST_ID = "header--tab-bar-list";
+const HEADER__TAB_BAR_VIEWPORT_ID = "header--tab-bar-viewport";
+const HEADER__TAB_DRAG_DROP_TARGET_ID = "header--tab-drag-drop-target";
+const HEADER__CLOSE_DIALOG_ID = "header--close-dialog";
+const HEADER__PANEL_NATIVE_CLOCK_ID = "header--panel-native-clock";
+const HEADER__SIDEBAR_NATIVE_CLOCK_ID = "header--sidebar-native-clock";
+const HEADER__UNIFIED_GAP_ID = "header--unified-gap";
+const HEADER__TAB_SCROLL_START_BUTTON_ID = "header--tab-scroll-start-button";
+const HEADER__TAB_SCROLL_END_BUTTON_ID = "header--tab-scroll-end-button";
+const HEADER__PANE_DROP_STRIP_INDICATOR_ID = "header--pane-drop-strip-indicator";
+const HEADER__CLOSE_TAB_ID_PREFIX = "header--close-tab-";
+const HEADER__CLOSE_TAB_CANCEL_BUTTON_ID = "header--close-tab-cancel-button";
+const HEADER__CLOSE_TAB_CONFIRM_BUTTON_ID = "header--close-tab-confirm-button";
+const HEADER__TAB_ACTIVE_ID_PREFIX = "header--tab-active-";
+const HEADER__TAB_HOVER_ID_PREFIX = "header--tab-hover-";
+const HEADER__TAB_ID_PREFIX = "header--tab-";
+const HEADER__EDGE_FILLET_ID_PREFIX = "header--edge-fillet-";
+const HEADER__TAB_COLLAPSE_BUTTON_ID_PREFIX = "header--tab-collapse-";
+
+export { HEADER__CLOSE_DIALOG_ID, HEADER__CLOSE_TAB_CANCEL_BUTTON_ID, HEADER__CLOSE_TAB_CONFIRM_BUTTON_ID, HEADER__CLOSE_TAB_ID_PREFIX, HEADER__EDGE_FILLET_ID_PREFIX, HEADER__NEW_TAB_MENU_TRIGGER_ID, HEADER__PANEL_NATIVE_CLOCK_ID, HEADER__PANE_DROP_STRIP_INDICATOR_ID, HEADER__SIDEBAR_NATIVE_CLOCK_ID, HEADER__TAB_ACTIVE_ID_PREFIX, HEADER__TAB_BAR_LIST_ID, HEADER__TAB_BAR_VIEWPORT_ID, HEADER__TAB_COLLAPSE_BUTTON_ID_PREFIX, HEADER__TAB_DRAG_DROP_TARGET_ID, HEADER__TAB_HOVER_ID_PREFIX, HEADER__TAB_ID_PREFIX, HEADER__TAB_SCROLL_END_BUTTON_ID, HEADER__TAB_SCROLL_START_BUTTON_ID, HEADER__UNIFIED_GAP_ID };

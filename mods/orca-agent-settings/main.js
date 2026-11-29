@@ -14,6 +14,7 @@
 import { View, div } from "gpui-kit";
 import { Button, v_flex, h_flex, InputState, TextareaState, ScrollHandle, Scrollbar, Link } from "gpui-base";
 import { appHome, checking, exec, knownAgents, props, readTextFile, run, shared, setShared, terminals, theme, settings, writeTextFile } from "herdr";
+import { AGENT_SETTINGS__AGENT_AVAILABILITY_SWITCH_ID_PREFIX, AGENT_SETTINGS__AGENT_CATALOG_LIST_ID_PREFIX } from "./agent-settings-page-ids.js";
 import {
   LIST_ROW_HEIGHT,
   applyFreshInstalled,
@@ -59,7 +60,7 @@ import { errorText, sameRun, tail } from "./util.js";
 import { icon, monoFont, empty } from "./parts.js";
 import { settingsPageView, permissionsCardView } from "./page-view.js";
 import { modelProvidersView, providerCardView, providersPageView } from "./provider-view.js";
-import { rowView, editorView, uninstallSectionView } from "./views.js";
+import { agentSettingsListItem, agentCommandEditorForm, agentUninstallSection } from "./views.js";
 import { agentPermissionItems, defaultPermissionItems, permissionRow } from "./permission-menu.js";
 import { PROVIDER_FILE, judgeModels, linkInfo, iconFromHtml, parseProviderFile, recordLink, serializeProviderFile, slugId, validateHost, writeProviderFile } from "./codex-provider.js";
 
@@ -99,7 +100,7 @@ const ICON_MAX_BYTES = 256 * 1024;
 const ICO_MAGIC = "00000100";
 const IMAGE_MAGIC = ["89504e47", "ffd8ff", ICO_MAGIC];
 const CACHE_KEY = "agent-manager.inventory.v1";
-const TERMINALS_PAGE = "main-terminals";
+const TERMINALS_PAGE = "terminals";
 const POLL_MS = 4000;
 // How long each outside program may run before the page gives up on it.
 const SHELL_PROBE_MS = 5000;
@@ -215,7 +216,7 @@ export default class AgentManager extends View {
     if (this.providersPage) {
       if (!checking()) {
         setShared("agent-manager.open-agent", { key: "providers" });
-        run("layout.select", { stack: "main", child: "main-agents" });
+        run("layout.select", { stack: "center-stack", child: "agent-settings" });
       }
       return;
     }
@@ -1656,7 +1657,7 @@ export default class AgentManager extends View {
     const on = installed && row.enabled;
     const verb = on ? "Disable" : "Enable";
     return div()
-      .id(`am-toggle-${row.key}`)
+      .id(`${AGENT_SETTINGS__AGENT_AVAILABILITY_SWITCH_ID_PREFIX}${row.key}`)
       .w(36)
       .h(20)
       .flex_none()
@@ -1689,7 +1690,7 @@ export default class AgentManager extends View {
 
   catalog(rows, t, listName) {
     const viewport = listViewportHeight(rows.length, rows.some((row) => this.expanded.has(row.key)));
-    const id = `am-catalog-${listName}`;
+    const id = `${AGENT_SETTINGS__AGENT_CATALOG_LIST_ID_PREFIX}${listName}`;
     const list = v_flex()
       .id(id)
       .track_scroll(listName === "installed" ? this.installedScroll : this.availableScroll)
@@ -1750,7 +1751,7 @@ export default class AgentManager extends View {
   }
 
   row(row, t, last = false) {
-    return rowView(this, row, t, last);
+    return agentSettingsListItem(this, row, t, last);
   }
 
   // The Model providers page: a back arrow, a title and the card, nothing else.
@@ -1979,7 +1980,7 @@ export default class AgentManager extends View {
 
   // The main stack's terminals page is the way back to the work.
   showTerminals() {
-    run("layout.select", { stack: "main", child: TERMINALS_PAGE });
+    run("layout.select", { stack: "center-stack", child: TERMINALS_PAGE });
   }
 
   /** The all-agents permission: one choice, plus the agents that keep their own. */
@@ -1988,11 +1989,11 @@ export default class AgentManager extends View {
   }
 
   editor(row, editor, t) {
-    return editorView(this, row, editor, t);
+    return agentCommandEditorForm(this, row, editor, t);
   }
 
   uninstallSection(row, t) {
-    return uninstallSectionView(this, row, t);
+    return agentUninstallSection(this, row, t);
   }
 
   unofficialRows() {
@@ -2044,7 +2045,7 @@ export default class AgentManager extends View {
     return v_flex().w_full().gap(6)
       .child(h_flex().items_center().gap(8)
         .child(div().flex_1().font_semibold().text_color(t.foreground).child("Preview command"))
-        .child(this.button("am-copy-command", "Copy", t, (_e,cx) => copyText(command,cx), { height: 24, px: 8 })))
+        .child(this.button("agent-settings--copy-launch-command-button", "Copy", t, (_e,cx) => copyText(command,cx), { height: 24, px: 8 })))
       .child(div().w_full().p(10).rounded(8).border_1().border_color(t.border).bg(t.surface)
         .font_family(settings()?.font_family ?? "JetBrains Mono").text_size(11).text_color(t.foreground).child(command))
       .child(div().text_size(10).text_color(this.herdrEnv ? t.done : t.dim).child(this.herdrEnv ? "HERDR_ENV=1" : "HERDR_ENV: not set"));

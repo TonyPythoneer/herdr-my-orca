@@ -14,7 +14,7 @@
   "terminal_menu": "orca-context-menu",
   "children": [
     {
-      "id": "tabs",
+      "id": "header",
       "type": "block",
       "size": {
         "px": 32
@@ -33,7 +33,7 @@
       "type": "row",
       "floating": [
         {
-          "id": "float-workspace",
+          "id": "floating-workspace",
           "content": {
             "mod": "orca-float-workspace"
           },
@@ -43,7 +43,7 @@
       ],
       "children": [
         {
-          "id": "left",
+          "id": "left-area",
           "type": "column",
           "resizable": false,
           "children": [
@@ -68,7 +68,7 @@
                       "resizable": false,
                       "children": [
                         {
-                          "id": "nav-top",
+                          "id": "sidebar-top",
                           "type": "block",
                           "content": {
                             "mod": "orca-workspace-settings"
@@ -78,7 +78,7 @@
                           }
                         },
                         {
-                          "id": "projects",
+                          "id": "sidebar-projects",
                           "type": "block",
                           "size": {
                             "weight": 1
@@ -96,12 +96,12 @@
                   "type": "row",
                   "children": [
                     {
-                      "id": "main",
+                      "id": "center-stack",
                       "type": "stack",
-                      "active": "main-terminals",
+                      "active": "terminals",
                       "children": [
                         {
-                          "id": "main-terminals",
+                          "id": "terminals",
                           "type": "block",
                           "movable": false,
                           "content": {
@@ -122,21 +122,21 @@
                           }
                         },
                         {
-                          "id": "main-landing",
+                          "id": "landing",
                           "type": "block",
                           "content": {
                             "mod": "orca-landing"
                           }
                         },
                         {
-                          "id": "main-agents",
+                          "id": "agent-settings",
                           "type": "block",
                           "content": {
                             "mod": "orca-agent-settings"
                           }
                         },
                         {
-                          "id": "main-providers",
+                          "id": "model-providers",
                           "type": "block",
                           "content": {
                             "mod": "orca-agent-settings",
@@ -146,7 +146,7 @@
                           }
                         },
                         {
-                          "id": "main-tasks",
+                          "id": "tasks",
                           "type": "block",
                           "content": {
                             "mod": "orca-tasks"
@@ -161,7 +161,7 @@
           ]
         },
         {
-          "id": "panel",
+          "id": "right-sidebar",
           "type": "column",
           "size": {
             "px": 350
@@ -170,7 +170,7 @@
           "max": 900,
           "children": [
             {
-              "id": "panel-head",
+              "id": "right-sidebar-header",
               "type": "block",
               "size": {
                 "px": 31
@@ -180,7 +180,7 @@
               }
             },
             {
-              "id": "panel-body",
+              "id": "right-sidebar-body",
               "type": "stack",
               "active": "files",
               "children": [
@@ -192,7 +192,7 @@
                   }
                 },
                 {
-                  "id": "agent-sessions",
+                  "id": "agents",
                   "type": "block",
                   "content": {
                     "mod": "orca-right-sidebar-agents"
@@ -209,12 +209,12 @@
                   }
                 },
                 {
-                  "id": "pr-checks",
+                  "id": "pr-checks-tab",
                   "type": "block",
                   "content": {
                     "mod": "orca-right-sidebar-placeholders",
                     "props": {
-                      "tab": "pr-checks"
+                      "tab": "pr-checks-tab"
                     }
                   }
                 },
@@ -256,7 +256,7 @@
       ]
     },
     {
-      "id": "status",
+      "id": "bottom-bar",
       "type": "row",
       "size": {
         "px": 20
@@ -265,7 +265,7 @@
       "resizable": false,
       "children": [
         {
-          "id": "status-footer",
+          "id": "bottom-navigation",
           "type": "block",
           "size": {
             "weight": 1
@@ -276,7 +276,7 @@
           }
         },
         {
-          "id": "status-bar",
+          "id": "status-indicators",
           "type": "block",
           "size": {
             "weight": 12
@@ -286,7 +286,7 @@
           }
         },
         {
-          "id": "status-ports",
+          "id": "ports-button",
           "type": "block",
           "size": {
             "px": 46

@@ -1,10 +1,12 @@
+import { RIGHT_SIDEBAR__VIEW_SWITCHER_ID } from "./right-sidebar-ids.js";
+import { RIGHT_SIDEBAR_HEADER__PANEL_TOGGLE_BUTTON_ID_PREFIX } from "./right-sidebar-header-ids.js";
 import { fallbackChild, visibleTools } from "./panel-gating.js";
 import { viewCommands } from "./panel-views.js";
 import { View, div, svg } from "gpui-kit";
 import { Button, h_flex } from "gpui-base";
 import { exec, focused, layout, nextCommand, panes, run, spaces, theme } from "herdr";
 
-                                             
+                                                              
 function findNode(node, id) {
 	if (!node) return null;
 	if (node.id === id) return node;
@@ -98,7 +100,7 @@ const ITEMS = [
 		title: "Explorer"
 	},
 	{
-		id: "agent-sessions",
+		id: "agents",
 		icon: "agent-session-history",
 		title: "Agents"
 	},
@@ -109,7 +111,7 @@ const ITEMS = [
 		gating: "folderOnly"
 	},
 	{
-		id: "pr-checks",
+		id: "pr-checks-tab",
 		icon: "list-checks",
 		title: "PR Checks",
 		gating: "folderOnly"
@@ -137,19 +139,19 @@ function selectFallback(cx, tools, active) {
 	const fallback = fallbackChild(tools, active);
 	if (fallback && fallback !== active) cx.spawn(() => {
 		run("layout.select", {
-			stack: "panel-body",
+			stack: "right-sidebar-body",
 			child: fallback
 		});
 	});
 }
-function toolButton(t, { id, icon, title }, isActive) {
-	return Button.new(`panel-${id}`).selected(isActive).h(24).flex_1().min_w(0).flex().items_center().justify_center().relative().rounded(6).text_color(isActive ? t.foreground : INACTIVE_ICON).when(isActive, (element) => element.bg(tint(t.foreground, TINT_ACTIVE))).when(!isActive, (element) => element.hover((style) => style.bg(tint(t.foreground, TINT_HOVER)).text_color(t.muted))).role("button").accessibility_label(title).tooltip(title).on_mouse_down("left", (_event, eventCx) => eventCx.stop_propagation()).on_click(() => run("layout.select", {
-		stack: "panel-body",
+function sidebarViewTrigger(t, { id, icon, title }, isActive) {
+	return Button.new(`${RIGHT_SIDEBAR_HEADER__PANEL_TOGGLE_BUTTON_ID_PREFIX}${id}`).selected(isActive).h(24).flex_1().min_w(0).flex().items_center().justify_center().relative().rounded(6).text_color(isActive ? t.foreground : INACTIVE_ICON).when(isActive, (element) => element.bg(tint(t.foreground, TINT_ACTIVE))).when(!isActive, (element) => element.hover((style) => style.bg(tint(t.foreground, TINT_HOVER)).text_color(t.muted))).role("button").accessibility_label(title).tooltip(title).on_mouse_down("left", (_event, eventCx) => eventCx.stop_propagation()).on_click(() => run("layout.select", {
+		stack: "right-sidebar-body",
 		child: id
 	})).child(svg(sharedAsset(`mods/orca-right-sidebar-header/${icon}.svg`)).size(16));
 }
-function toolGroup(t, tools, active) {
-	return div().id("panel-tools").flex_1().min_w(0).flex().items_center().gap(1).p(1).rounded(8).bg(tint(t.foreground, .05)).children(tools.map((tool) => toolButton(t, tool, active === tool.id)));
+function sidebarViewSwitcher(t, tools, active) {
+	return div().id(RIGHT_SIDEBAR__VIEW_SWITCHER_ID).flex_1().min_w(0).flex().items_center().gap(1).p(1).rounded(8).bg(tint(t.foreground, .05)).children(tools.map((tool) => sidebarViewTrigger(t, tool, active === tool.id)));
 }
 var PanelHead = class extends View {
 	init(_props, cx) {
@@ -165,7 +167,7 @@ var PanelHead = class extends View {
 	}
 	render(cx) {
 		const t = theme();
-		const active = findNode(layout(), "panel-body")?.active ?? "files";
+		const active = findNode(layout(), "right-sidebar-body")?.active ?? "files";
 		const currentLocation = location();
 		refreshRepoState(cx, currentLocation);
 		const isFolder = gitCache.resolved && !gitCache.ok;
@@ -175,7 +177,7 @@ var PanelHead = class extends View {
 			onSshHost
 		});
 		selectFallback(cx, tools, active);
-		return h_flex().w_full().h_full().items_center().pl(8).pr(4).child(toolGroup(t, tools, active));
+		return h_flex().w_full().h_full().items_center().pl(8).pr(4).child(sidebarViewSwitcher(t, tools, active));
 	}
 };
 const SHARED_ASSET_PATHS = Object.freeze({

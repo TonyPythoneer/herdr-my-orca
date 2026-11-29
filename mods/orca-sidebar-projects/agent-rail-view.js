@@ -6,6 +6,7 @@ import { appHome } from "herdr";
 import { RAIL, railGeometry, railViewport, railRows, railControl } from "./agent-rail.js";
 import { hoverHighlight } from "./selection-ui.js";
 import { applyRailOrder, dragSlot, moveInOrder, persistRailOrder, readRailOrder } from "./rail-order.js";
+import { SIDEBAR_PROJECTS__AGENT_RAIL_ID_PREFIX, SIDEBAR_PROJECTS__AGENT_RAIL_PILL_ID_PREFIX, SIDEBAR_PROJECTS__AGENT_RAIL_SELECT_ID_PREFIX, SIDEBAR_PROJECTS__AGENT_RAIL_TILE_ID_PREFIX, SIDEBAR_PROJECTS__AGENT_RAIL_TOGGLE_ID_PREFIX, SIDEBAR_PROJECTS__AGENT_RAIL_INSTALL_ID_PREFIX, SIDEBAR_PROJECTS__AGENT_RAIL_FOLDER_ID_PREFIX, SIDEBAR_PROJECTS__AGENT_RAIL_LIST_ID_PREFIX, SIDEBAR_PROJECTS__AGENT_RAIL_PROVIDER_ADD_ID, SIDEBAR_PROJECTS__AGENT_RAIL_SELECT_PROVIDER_ADD_ID, SIDEBAR_PROJECTS__AGENT_RAIL_FOLDER_MODEL_PROVIDERS_ID, SIDEBAR_PROJECTS__AGENT_RAIL_LIST_MODEL_PROVIDERS_ID, SIDEBAR_PROJECTS__AGENT_RAIL_ROOT_ID } from "./sidebar-projects-ids.js";
 
 const MOTION = { duration: 200, easing: "ease-out" };
 const LITELLM_ICON = "mods/orca-assets/litellm_favicon_light_32.png";
@@ -34,7 +35,7 @@ export function railItem(owner, row, t, tile = t.raised) {
   const g = railGeometry(selected, hovered);
   const control = global || row.installed === undefined ? null : railControl(row);
   const label = global ? "Global Agent Settings" : row.name;
-  let item = div().id("am-rail-" + row.key).relative().w(RAIL.width).h(RAIL.row).flex_none()
+  let item = div().id(`${SIDEBAR_PROJECTS__AGENT_RAIL_ID_PREFIX}${row.key}`).relative().w(RAIL.width).h(RAIL.row).flex_none()
     .on_hover((hoverIn, cx) => {
       if (!hoverIn && owner.railHover !== row.key) return;
       const next = hoverIn ? row.key : null;
@@ -43,20 +44,20 @@ export function railItem(owner, row, t, tile = t.raised) {
       cx.notify();
     });
   item = item.child(div().absolute().left(g.indicatorLeft).top(0).bottom(0).w(RAIL.indicatorWidth).flex().items_center()
-    .child(div().id("am-rail-pill-" + row.key).w_full().h(g.indicatorHeight)
+    .child(div().id(`${SIDEBAR_PROJECTS__AGENT_RAIL_PILL_ID_PREFIX}${row.key}`).w_full().h(g.indicatorHeight)
       .rounded_r(RAIL.indicatorWidth).bg(t.foreground).transition("height", MOTION)));
-  item = item.child(div().id("am-rail-select-" + row.key).absolute().left(g.avatarLeft).top(g.avatarTop)
+  item = item.child(div().id(`${SIDEBAR_PROJECTS__AGENT_RAIL_SELECT_ID_PREFIX}${row.key}`).absolute().left(g.avatarLeft).top(g.avatarTop)
     .size(RAIL.avatar).rounded(RAIL.avatarRadius).bg(tile)
     .flex().items_center().justify_center().cursor_pointer().role("button")
     .accessibility_label(label).tooltip(label)
     .on_click((_e,cx) => owner.selectRail(row.key,cx))
-    .child(div().id("am-rail-tile-" + row.key).absolute().inset_0().rounded(RAIL.avatarRadius)
+    .child(div().id(`${SIDEBAR_PROJECTS__AGENT_RAIL_TILE_ID_PREFIX}${row.key}`).absolute().inset_0().rounded(RAIL.avatarRadius)
       .bg(t.hover).opacity(selected || tileHovered ? 1 : 0).transition("opacity", MOTION))
     .child(div().size_full().relative().flex().items_center().justify_center()
       .child(global ? svg("mods/orca-assets/bot.svg").size(25).text_color(t.foreground)
         : div().when(!row.installed, el => el.opacity(0.45)).child(icon(row,28,t)))
       .when(!global && owner.litellmEnabled, el => el.child(litellmBadge(t)))));
-  return item.child(railAction(owner, row, t, control, label));
+  return item.child(agentAvailabilityAction(owner, row, t, control, label));
 }
 
 function providerItem(owner, provider, t) {
@@ -68,7 +69,7 @@ function providerItem(owner, provider, t) {
   const tone = { healthy: t.done, checking: t.accent, unhealthy: t.blocked, unknown: t.dim }[health] ?? t.dim;
   const label = `${provider.name || "Model provider"} · ${{ healthy: "Healthy", checking: "Checking", unhealthy: "Unhealthy", unknown: "Not checked" }[health] ?? "Not checked"}`;
   const src = String(provider.iconPath ?? "").startsWith(`${appHome()}/`) ? String(provider.iconPath).slice(appHome().length + 1) : provider.iconPath;
-  const item = div().id(`am-rail-${key}`).relative().w(RAIL.width).h(RAIL.row).flex_none()
+  const item = div().id(`${SIDEBAR_PROJECTS__AGENT_RAIL_ID_PREFIX}${key}`).relative().w(RAIL.width).h(RAIL.row).flex_none()
     .on_hover((inside, cx) => {
       if (!inside && owner.railHover !== key) return;
       const next = inside ? key : null;
@@ -77,8 +78,8 @@ function providerItem(owner, provider, t) {
       cx.notify();
     })
     .child(div().absolute().left(g.indicatorLeft).top(0).bottom(0).w(RAIL.indicatorWidth).flex().items_center()
-      .child(div().id(`am-rail-pill-${key}`).w_full().h(g.indicatorHeight).rounded_r(RAIL.indicatorWidth).bg(t.foreground).transition("height", MOTION)))
-    .child(div().id(`am-rail-select-${key}`).absolute().left(g.avatarLeft).top(g.avatarTop).size(RAIL.avatar).rounded(RAIL.avatarRadius).bg(t.surface)
+      .child(div().id(`${SIDEBAR_PROJECTS__AGENT_RAIL_PILL_ID_PREFIX}${key}`).w_full().h(g.indicatorHeight).rounded_r(RAIL.indicatorWidth).bg(t.foreground).transition("height", MOTION)))
+    .child(div().id(`${SIDEBAR_PROJECTS__AGENT_RAIL_SELECT_ID_PREFIX}${key}`).absolute().left(g.avatarLeft).top(g.avatarTop).size(RAIL.avatar).rounded(RAIL.avatarRadius).bg(t.surface)
       .flex().items_center().justify_center().cursor_pointer().role("button").accessibility_label(label).tooltip(label)
       .on_click((_e,cx) => owner.selectRail(key,cx))
       .child(div().size_full().relative().flex().items_center().justify_center()
@@ -93,7 +94,7 @@ function providerAddItem(owner, t) {
   const selected = owner.railSelection === key;
   const hovered = owner.railHover === key;
   const g = railGeometry(selected, hovered);
-  return div().id("am-rail-provider-add").relative().w(RAIL.width).h(RAIL.row).flex_none()
+  return div().id(SIDEBAR_PROJECTS__AGENT_RAIL_PROVIDER_ADD_ID).relative().w(RAIL.width).h(RAIL.row).flex_none()
     .on_hover((inside, cx) => {
       if (!inside && owner.railHover !== key) return;
       const next = inside ? key : null;
@@ -103,7 +104,7 @@ function providerAddItem(owner, t) {
     })
     .child(div().absolute().left(g.indicatorLeft).top(0).bottom(0).w(RAIL.indicatorWidth).flex().items_center()
       .child(div().w_full().h(g.indicatorHeight).rounded_r(RAIL.indicatorWidth).bg(t.foreground).transition("height", MOTION)))
-    .child(div().id("am-rail-select-provider-add").absolute().left(g.avatarLeft).top(g.avatarTop).size(RAIL.avatar).rounded_full()
+    .child(div().id(SIDEBAR_PROJECTS__AGENT_RAIL_SELECT_PROVIDER_ADD_ID).absolute().left(g.avatarLeft).top(g.avatarTop).size(RAIL.avatar).rounded_full()
       .border_1().border_dashed().border_color(t.border).bg(t.surface).flex().items_center().justify_center().cursor_pointer()
       .role("button").accessibility_label("Add model provider").tooltip("Add model provider")
       .on_click((_e,cx) => owner.selectRail(key,cx))
@@ -119,7 +120,7 @@ function controlHover(owner, key, hovered, cx) {
   cx.notify();
 }
 
-function railAction(owner, row, t, control, label) {
+function agentAvailabilityAction(owner, row, t, control, label) {
   const avatarRight = (RAIL.width + RAIL.avatar) / 2;
   if (row.key === "global") {
     return div().absolute().left(avatarRight - 20).top(39).size(20).rounded_full().bg(t.raised)
@@ -129,10 +130,8 @@ function railAction(owner, row, t, control, label) {
   }
   if (control?.kind === "switch") {
     // t.input is translucent in the dark theme; the off track must stay opaque.
-    // Center the visible switch in its hit area, then align its right edge with the avatar.
-    const hitLeft = avatarRight - (RAIL.hitWidth + RAIL.switchWidth) / 2;
-    return div().id("am-rail-toggle-" + row.key).absolute().left(hitLeft).top(33)
-      .w(RAIL.hitWidth).h(RAIL.hitHeight).flex().items_center().justify_center()
+    return div().id(`${SIDEBAR_PROJECTS__AGENT_RAIL_TOGGLE_ID_PREFIX}${row.key}`).absolute().left(avatarRight - RAIL.switchWidth).top(38)
+      .w(RAIL.switchWidth).h(RAIL.switchHeight).flex().items_center().justify_center()
       .role("switch").checked(control.checked).accessibility_label("Enable " + row.name)
       .on_hover((hovered, cx) => controlHover(owner, row.key, hovered, cx))
       .cursor_pointer().on_click((_e,cx) => { cx.stop_propagation(); owner.toggleEnabled(row,cx); })
@@ -150,8 +149,8 @@ function railAction(owner, row, t, control, label) {
     // A missing guide opens that agent's details, never a guessed shell command.
     const hit = h_flex().w(30).h(27).items_center().justify_center().child(glyph);
     const action = row.homepage
-      ? Link.new("am-rail-install-" + row.key).href(row.homepage).tooltip("Install " + row.name).child(hit)
-      : div().id("am-rail-install-" + row.key).role("button").accessibility_label("Install " + row.name)
+      ? Link.new(`${SIDEBAR_PROJECTS__AGENT_RAIL_INSTALL_ID_PREFIX}${row.key}`).href(row.homepage).tooltip("Install " + row.name).child(hit)
+      : div().id(`${SIDEBAR_PROJECTS__AGENT_RAIL_INSTALL_ID_PREFIX}${row.key}`).role("button").accessibility_label("Install " + row.name)
         .tooltip("Install " + row.name).cursor_pointer().on_click((_e,cx) => {
           cx.stop_propagation(); owner.selectRail(row.key,cx);
         }).child(hit);
@@ -215,7 +214,7 @@ function dragRows(owner, group, items, keyOf, render) {
   );
 }
 
-function groupView(owner, title, rows, scroll, t) {
+function agentCategoryGroup(owner, title, rows, scroll, t) {
   const key = title === "Official" ? "officialRailOpen" : "unofficialRailOpen";
   const open = owner[key] !== false;
   const action = `${open ? "Collapse" : "Expand"} ${title}`;
@@ -224,11 +223,11 @@ function groupView(owner, title, rows, scroll, t) {
   const displayed = isUnofficial ? applyRailOrder(railRows(rows), readRailOrder().unofficial, row => row.key) : railRows(rows);
   if (isUnofficial) owner.railDisplayed = {...owner.railDisplayed, unofficial: displayed.map(row => row.key)};
   const {height,scroll:overflow} = railViewport(displayed.length);
-  const id = "am-rail-list-" + title.toLowerCase();
+  const id = `${SIDEBAR_PROJECTS__AGENT_RAIL_LIST_ID_PREFIX}${title.toLowerCase()}`;
   return div().relative().w(RAIL.width).flex_none().mb(RAIL.groupGap)
     .child(div().absolute().left(RAIL.groupLeft).w(RAIL.groupWidth).top(0).bottom(0).rounded(RAIL.groupRadius).bg(t.raised))
     .child(v_flex().w(RAIL.width)
-      .child(div().id("am-rail-folder-" + title.toLowerCase()).relative().w(RAIL.width).h(RAIL.row).flex_none()
+      .child(div().id(`${SIDEBAR_PROJECTS__AGENT_RAIL_FOLDER_ID_PREFIX}${title.toLowerCase()}`).relative().w(RAIL.width).h(RAIL.row).flex_none()
         .flex().items_center().justify_center().cursor_pointer().role("button")
         .accessibility_label(action).tooltip(action)
         .on_click((_e,cx) => { owner[key] = !open; cx.notify(); })
@@ -247,7 +246,7 @@ function groupView(owner, title, rows, scroll, t) {
             : displayed.map(row => railItem(owner,row,t,t.surface)))))));
 }
 
-function providerGroupView(owner, providers, t) {
+function modelProviderGroup(owner, providers, t) {
   const open = owner.providerRailOpen !== false;
   const action = `${open ? "Collapse" : "Expand"} Model providers`;
   const displayed = applyRailOrder(providers, readRailOrder().providers, provider => provider.id);
@@ -256,7 +255,7 @@ function providerGroupView(owner, providers, t) {
   return div().relative().w(RAIL.width).flex_none().mb(RAIL.groupGap)
     .child(div().absolute().left(RAIL.groupLeft).w(RAIL.groupWidth).top(0).bottom(0).rounded(RAIL.groupRadius).bg(t.raised))
     .child(v_flex().w(RAIL.width)
-      .child(div().id("am-rail-folder-model-providers").relative().w(RAIL.width).h(RAIL.row).flex_none()
+      .child(div().id(SIDEBAR_PROJECTS__AGENT_RAIL_FOLDER_MODEL_PROVIDERS_ID).relative().w(RAIL.width).h(RAIL.row).flex_none()
         .flex().items_center().justify_center().cursor_pointer().role("button")
         .accessibility_label(action).tooltip(action)
         .on_click((_e,cx) => { owner.providerRailOpen = !open; cx.notify(); })
@@ -270,7 +269,7 @@ function providerGroupView(owner, providers, t) {
           .child(
             div().relative().w(RAIL.width).h(height).overflow_hidden()
               .child(
-                v_flex().id("am-rail-list-model-providers").on_mouse_move((e, cx) => railDragMove(owner, "providers", e, cx)).on_mouse_up("left", (_e, cx) => railDragEnd(owner, cx)).w(RAIL.width).track_scroll(owner.providerRailScroll)
+                v_flex().id(SIDEBAR_PROJECTS__AGENT_RAIL_LIST_MODEL_PROVIDERS_ID).on_mouse_move((e, cx) => railDragMove(owner, "providers", e, cx)).on_mouse_up("left", (_e, cx) => railDragEnd(owner, cx)).w(RAIL.width).track_scroll(owner.providerRailScroll)
                   .when(overflow, inner => inner.absolute().inset_0().overflow_y_scroll())
                   .children([dragRows(owner, "providers", displayed, provider => provider.id, provider => providerItem(owner,provider,t))])
                   .child(providerAddItem(owner,t)),
@@ -281,12 +280,12 @@ function providerGroupView(owner, providers, t) {
 }
 
 export function railView(owner, official, unofficial, providers, t) {
-  return v_flex().id("am-agent-rail").w(RAIL.width).flex_none().min_h(0)
+  return v_flex().id(SIDEBAR_PROJECTS__AGENT_RAIL_ROOT_ID).w(RAIL.width).flex_none().min_h(0)
     .bg(t.surface).overflow_y_scrollbar()
     .child(railItem(owner,{key:"global"},t))
     .child(div().w_full().h(12).flex().items_center().justify_center().child(div().w(32).h(2).rounded_full().bg(t.border)))
-    .child(groupView(owner,"Official",official,owner.officialRailScroll,t))
-    .child(groupView(owner,"Unofficial",unofficial,owner.unofficialRailScroll,t))
+    .child(agentCategoryGroup(owner,"Official",official,owner.officialRailScroll,t))
+    .child(agentCategoryGroup(owner,"Unofficial",unofficial,owner.unofficialRailScroll,t))
     .child(div().w_full().h(12).flex().items_center().justify_center().child(div().w(32).h(2).rounded_full().bg(t.border)))
-    .child(providerGroupView(owner,providers,t));
+    .child(modelProviderGroup(owner,providers,t));
 }

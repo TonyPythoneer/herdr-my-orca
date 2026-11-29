@@ -1,7 +1,7 @@
 import { themeColor } from "./theme-color.js";
 import { div, svg } from "gpui-kit";
 
-                             
+                                 
 const MOTION = {
 	duration: 200,
 	easing: "ease-out"

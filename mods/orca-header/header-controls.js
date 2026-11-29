@@ -5,6 +5,7 @@ import { h_flex } from "gpui-base";
 import { layout, openOverlay, panes, run, settings } from "herdr";
 import { find, toggleLeft } from "./header-layout.js";
 import { renderTabItem, stop, tint, TAB_STRIP_SLIDE_MS } from "./tab-item.js";
+import { HEADER__EDGE_FILLET_ID_PREFIX } from "./header-ids.js";
 import { IconButton } from "./icon-button.js";
 
 export function addSidebarToggle(row, view, { t, sidebar, w, leftPad }) {
@@ -15,7 +16,7 @@ export function addSidebarToggle(row, view, { t, sidebar, w, leftPad }) {
   // header spans the sidebar too, so it draws that toggle always. Its glyph names what the click does
   // (`PanelLeftClose` while the column is open, `PanelLeftOpen` while it is hidden), and the label follows it.
   const sidebarToggle = (glyph, action, ml, label) => IconButton("sidebar-toggle", label, glyph,
-    { t, w: 32, h: 24, radius: 8, tooltip: label, hoverBg: tint(t.foreground, 0.1), onClick: action })
+    { t, w: 32, h: 24, radius: 8, tooltip: label, hoverBg: tint(t.foreground, 0.1), onActivate: action })
     .ml(ml).mr(4).on_mouse_down("left", stop);
   return row
     // Same x (75, or 8 in full screen) in every state so the button does not jump on collapse.
@@ -30,7 +31,7 @@ export function addSidebarToggle(row, view, { t, sidebar, w, leftPad }) {
     .when(!sidebar?.hidden, el => {
       const zoom = settings()?.zoom || 1;
       const toggleRight = toggleLeft(w) + 36;
-      return el.child(div().id("unified-gap").w(Math.max(0, (sidebar?.size?.px ?? 0) / zoom - toggleRight)).h(1).flex_none());
+      return el.child(div().id("header--unified-gap").w(Math.max(0, (sidebar?.size?.px ?? 0) / zoom - toggleRight)).h(1).flex_none());
     });
 }
 
@@ -42,14 +43,14 @@ export function addTabTrack(row, view, frame) {
   const tabScrollButton = (direction, disabled) => {
     const label = direction === "start" ? "Scroll tabs left" : "Scroll tabs right";
     const glyph = sharedAsset(`mods/orca-header/chevron-${direction === "start" ? "left" : "right"}.svg`);
-    return IconButton(`tab-scroll-${direction}`, label, svg(glyph).size(14).flex_none(),
+    return IconButton(direction === "start" ? "header--tab-scroll-start-button" : "header--tab-scroll-end-button", label, svg(glyph).size(14).flex_none(),
       { t, w: 20, h: 24, radius: 8, tooltip: label, disabled, hoverBg: tint(t.foreground, 0.1),
-        onClick: (_e, cx) => { if (!disabled) view.scrollTabStrip(direction, cx); } })
+        onActivate: (_e, cx) => { if (!disabled) view.scrollTabStrip(direction, cx); } })
       .when(direction === "start", el => el.ml(2).mr(16)).when(direction === "end", el => el.ml(16).mr(2))
       .when(!disabled, el => el.on_mouse_down("left", stop));
   };
   const item = (tab, index, mode) => renderTabItem(view, frame, tab, index, mode);
-  const edgeFillet = (side, tab) => div().id(`tab-active-${side}-${tab.id}`).w(14).h_full().flex_none().relative()
+  const edgeFillet = (side, tab) => div().id(`${HEADER__EDGE_FILLET_ID_PREFIX}${side}-${tab.id}`).w(14).h_full().flex_none().relative()
     .when(side === "left", el => el.ml(-14)).when(side === "right", el => el.mr(-14))
     .child(div().absolute().bottom(0).size(14).overflow_hidden()
       .child(div().absolute().top(-28).when(side === "left", el => el.left(-28)).when(side === "right", el => el.left(-14))
@@ -68,22 +69,22 @@ export function addTabTrack(row, view, frame) {
     // pinned — its slot in the track (unpainted, but still holding the width) and the overlay at
     // the clamped left — which is what keeps `contentWidth` and the scroll limits independent of
     // the dock (§4). The arrows sit outside this box, so the pinned tab can never slide under them.
-    .when(geometry.arrows.hasOverflow, el => el.child(tabScrollButton("start", geometry.arrows.leftDisabled).id("tab-scroll-start").relative()))
+    .when(geometry.arrows.hasOverflow, el => el.child(tabScrollButton("start", geometry.arrows.leftDisabled).id("header--tab-scroll-start-button").relative()))
     .when(geometry.arrows.hasOverflow && geometry.activeTab && geometry.slot.visualLeft <= 1, el => el.child(edgeFillet("left", geometry.activeTab)))
-    .child(div().id("tab-viewport").relative().flex_shrink(1).min_w(0).h_full().overflow_hidden()
+    .child(div().id("header--tab-bar-viewport").relative().flex_shrink(1).min_w(0).h_full().overflow_hidden()
       .on_size_change((size, cx) => {
         if (Math.abs(size.width - view.viewportWidth) < 0.5) return;
         view.viewportWidth = size.width;
         cx.notify();
       })
       .on_scroll_wheel((e, cx) => view.wheelTabStrip(e, cx))
-      .child(h_flex().id("tab-track").relative().left(-view.scrollX).h_full().items_center().gap(0).flex_none()
+      .child(h_flex().id("header--tab-bar-list").relative().left(-view.scrollX).h_full().items_center().gap(0).flex_none()
         .when(view.sliding(), el => el.transition("left", { duration: TAB_STRIP_SLIDE_MS, easing: "ease-out" }))
         .children(shown.map((c, i) => item(c, i, { hidden: geometry.docked && i === geometry.activeIndex }))))
       .when(geometry.docked, el => el.child(item(geometry.activeTab, geometry.activeIndex, { overlay: { ...geometry.slot, width: geometry.activeWidth }, sliding: view.sliding() }))))
     .when(geometry.activeTab && geometry.slot.visualLeft + geometry.activeWidth >= geometry.slot.viewportWidth - 1, el =>
       el.child(edgeFillet("right", geometry.activeTab)))
-    .when(geometry.arrows.hasOverflow, el => el.child(tabScrollButton("end", geometry.arrows.rightDisabled).id("tab-scroll-end").relative()));
+    .when(geometry.arrows.hasOverflow, el => el.child(tabScrollButton("end", geometry.arrows.rightDisabled).id("header--tab-scroll-end-button").relative()));
 }
 
 export function addEndControls(row, view, { t, paneDrag, shown, w }) {
@@ -92,27 +93,27 @@ export function addEndControls(row, view, { t, paneDrag, shown, w }) {
   // holding a Lucide `Plus` at `w-3.5 h-3.5` (14px). It is a DropdownMenuTrigger, not a bare
   // action: it opens the new-tab menu, which `orca-tab-dropdown` provides.
   // `rounded-md` resolves to 8px, not 6: --radius .625rem x .8 (main.css:175,195).
-  const tabNew = (action) => IconButton("tab-new", "New tab", svg("mods/orca-assets/plus--orca-header.svg").size(14).flex_none(),
-    { t, size: 28, radius: "full", tooltip: "New tab", hoverBg: tint(t.foreground, 0.1), onClick: action })
+  const tabNew = (action) => IconButton("header--new-tab-menu-trigger", "New tab", svg("mods/orca-assets/plus--orca-header.svg").size(14).flex_none(),
+    { t, size: 28, radius: "full", tooltip: "New tab", hoverBg: tint(t.foreground, 0.1), onActivate: action })
     .ml(8).on_mouse_down("left", (e, cx) => { view.plusBounds = e.bounds; stop(e, cx); });
   const winBtn = (id, label, glyph, action, close) => IconButton(id, label, glyph,
     { t, w: 46, h: "full", radius: null, tooltip: label, hoverBg: close ? "#c42b1c" : tint(t.foreground, 0.1),
-      hoverFg: close ? "#ffffff" : t.foreground, onClick: action })
+      hoverFg: close ? "#ffffff" : t.foreground, onActivate: action })
     .on_mouse_down("left", stop);
   // Keep the right-sidebar toggle in the tab header in both states, like the left-sidebar toggle.
   // The glyph names the action: open when hidden, close when visible.
-  const panelHidden = Boolean(find(layout(), "panel")?.hidden);
+  const panelHidden = Boolean(find(layout(), "right-sidebar")?.hidden);
   const panelLabel = panelHidden ? "Expand right sidebar" : "Collapse right sidebar";
   const panelToggle = (action) => IconButton("panel-toggle", panelLabel,
     svg(panelHidden ? "mods/orca-assets/panel-right-open.svg" : "mods/orca-assets/panel-right-close--orca-right-sidebar-header.svg").size(16),
-    { t, w: 32, h: 24, radius: 8, tooltip: panelLabel, hoverBg: tint(t.foreground, 0.1), onClick: action })
+    { t, w: 32, h: 24, radius: 8, tooltip: panelLabel, hoverBg: tint(t.foreground, 0.1), onActivate: action })
     .mr(8).on_mouse_down("left", stop);
   return row
     // Orca terminal-tab-strip-drop-target.ts:39-52 — visual drop indicator when a pane is dragged to the tab strip.
     .when(Boolean(paneDrag?.inTabStrip), el =>
       el.child(
         h_flex()
-          .id("pane-drop-strip-indicator")
+          .id("header--pane-drop-strip-indicator")
           .h(28)
           .px(8)
           .ml(4)
@@ -126,7 +127,7 @@ export function addEndControls(row, view, { t, paneDrag, shown, w }) {
       )
     )
     // tab-bar-surface.tsx:232 — the create menu is `w-72` (288).
-    .child(tabNew(() => openOverlay({ mod: "orca-tab-dropdown", kind: "popup", frame: "none", width: 288, at: view.newMenuAt() })).id("tab-new").relative())
+    .child(tabNew(() => openOverlay({ mod: "orca-tab-dropdown", kind: "popup", frame: "none", width: 288, at: view.newMenuAt() })).id("header--new-tab-menu-trigger").relative())
     .child(div().flex_1())
     // TitlebarMainStrip.tsx:58-69 — the single-tab case gets a `Minimize2`
     // (`showTitlebarExpandButton` = `!hasTabBar && effectiveActiveTabExpanded`,
@@ -135,7 +136,7 @@ export function addEndControls(row, view, { t, paneDrag, shown, w }) {
     .when(shown.length === 1 && shown[0].zoomed, el => el.child(IconButton("titlebar-collapse", "Collapse pane",
       svg("mods/orca-assets/minimize-2--orca-header.svg").size(14),
       { t, size: 22, radius: "full", tooltip: "Collapse pane", hoverBg: tint(t.foreground, 0.1),
-        onClick: () => {
+        onActivate: () => {
           const z = (panes() ?? []).find(p => p.tab === shown[0].id && p.zoomed);
           if (z) run("pane.zoom", { pane: z.pane });
         } })
@@ -149,7 +150,7 @@ export function addEndControls(row, view, { t, paneDrag, shown, w }) {
     .when(w.platform !== "macos", el => el.child(h_flex().h_full().items_center()
       .child(winBtn("minimize", "Minimize", svg("mods/orca-assets/win-min.svg").size(10), () => run("window.minimize"), false))
       .child(winBtn("maximize", "Maximize", svg(sharedAsset(`mods/orca-header/${w.maximized ? "win-restore" : "win-max"}.svg`)).size(10), () => run("window.maximize"), false))
-      .child(winBtn("close-window", "Close window", svg("mods/orca-assets/win-close.svg").size(10), () => run("window.close"), true))));
+      .child(winBtn("header--close-window-button", "Close window", svg("mods/orca-assets/win-close.svg").size(10), () => run("window.close"), true))));
 }
 
 const SHARED_ASSET_PATHS = Object.freeze({

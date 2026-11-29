@@ -1,7 +1,7 @@
 import { PERMISSION_LABELS, permissionChoices, withPermission } from "./permissions.js";
 import { sameRun } from "./util.js";
 
-                                                  
+                                                 
 function planDefaultPermission(rows, choice) {
 	const plan = {
 		runs:                 new Map(),

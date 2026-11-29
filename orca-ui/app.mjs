@@ -5,7 +5,7 @@
 // owns, the mod they build into, the layout slots that mount it, the keys it uses and its tests.
 // Herdr loads the built copies under `mods/`; those are delivery format, not edit locations.
 //
-// Only panel-head is a generated feature. Every other mod is edited in place under `mods/<mod>/`
+// Only right-sidebar-header is a generated feature. Every other mod is edited in place under `mods/<mod>/`
 // and listed in `inPlace` below, with its layout mounts, keys, hand-offs and tests. Helpers several
 // mods import live in `orca-ui/shared/`; the builder copies each one into every mod that lists it.
 //
@@ -58,8 +58,8 @@ export const inPlace = [
     area: "center",
     description:
       "Settings-style page for the agent catalog: installs, commands, permissions, model providers.",
-    layouts: ["orca#main-agents", "orca#main-providers"],
-    props: "main-providers: props.page=providers; props.expand deep link via tab.new",
+    layouts: ["orca#agent-settings", "orca#model-providers"],
+    props: "model-providers: props.page=providers; props.expand deep link via tab.new",
     opens: ["layout.select"],
     reachedBy: ["tab: deep link tab.new {mod:orca-agent-settings, props:{expand}}"],
     shared: [
@@ -74,7 +74,7 @@ export const inPlace = [
     mod: "orca-right-sidebar-agents",
     area: "panel-right",
     description: "Agents panel: live agents above on-disk session history, with search and resume.",
-    layouts: ["orca#agent-sessions"],
+    layouts: ["orca#agents"],
     opens: ["terminal.open", "agent.focus"],
     tests: [],
   },
@@ -97,10 +97,10 @@ export const inPlace = [
   },
   {
     mod: "orca-status-footer",
-    area: "status-bar",
+    area: "status-indicators",
     description:
       "The status bar's leftmost footer with Agents, Providers, Tasks, Settings and Help buttons; also keeps the task runner alive.",
-    layouts: ["orca#status-footer"],
+    layouts: ["orca#bottom-navigation"],
     opens: ["layout.select", "app.settings", "app.palette"],
     shared: ["tasks.config", "tasks.text", "tasks.state", "tasks.resets"],
     tests: [],
@@ -157,7 +157,7 @@ export const inPlace = [
     mod: "orca-float-workspace",
     area: "overlay-or-menu",
     description: "Floating bottom-right workspace panel toggled by Ctrl+Alt+A; opens new tabs.",
-    layouts: ["orca#float-workspace"],
+    layouts: ["orca#floating-workspace"],
     props: "floating: edge bottom, align end",
     keys: ["layout:orca:ctrl-alt-a"],
     opens: ["overlay:orca-tab-dropdown", "tab.new", "agent.focus"],
@@ -178,7 +178,7 @@ export const inPlace = [
     mod: "orca-landing",
     area: "center",
     description: "Welcome page shown with no workspace open; tiles start a new space or tab.",
-    layouts: ["orca#main-landing"],
+    layouts: ["orca#landing"],
     opens: ["space.new", "overlay:orca-tab-dropdown"],
     tests: [],
     next: ["mods/orca-tab-dropdown/main.js"],
@@ -206,7 +206,7 @@ export const inPlace = [
     mod: "orca-workspace-settings",
     area: "sidebar-left",
     description: "Sidebar top: search field, page rows (Tasks etc.), and the Projects header.",
-    layouts: ["orca#nav-top"],
+    layouts: ["orca#sidebar-top"],
     opens: [
       "mod.open:picker",
       "layout.select",
@@ -243,8 +243,8 @@ export const inPlace = [
     mod: "orca-pane-header",
     area: "header",
     description: "Pane title bar: on hover, split and close buttons; click focuses the pane.",
-    layouts: ["orca#main-terminals"],
-    props: "pane.header on main-terminals (height 32, top); props {pane, terminal}",
+    layouts: ["orca#terminals"],
+    props: "pane.header on terminals (height 32, top); props {pane, terminal}",
     opens: [
       "pane.focus",
       "pane.split",
@@ -261,7 +261,7 @@ export const inPlace = [
     mod: "orca-right-sidebar-placeholders",
     area: "panel-right",
     description: "Placeholder for panel tabs Herdr lacks: Workspaces, PR Checks, Checks and Ports.",
-    layouts: ["orca#workspaces", "orca#pr-checks", "orca#checks", "orca#ports"],
+    layouts: ["orca#workspaces", "orca#pr-checks-tab", "orca#checks", "orca#ports"],
     props: "tab: workspaces|pr-checks|checks|ports",
     tests: [],
   },
@@ -269,7 +269,7 @@ export const inPlace = [
     mod: "orca-sidebar-projects",
     area: "sidebar-left",
     description: "Project tree of workspaces by repo and machine; click switches, drag reorders.",
-    layouts: ["orca#projects"],
+    layouts: ["orca#sidebar-projects"],
     opens: ["space.new", "layout.select", "overlay:orca-context-menu"],
     reachedBy: ["command:focus", "command:collapse-all", "command:expand-all"],
     shared: [
@@ -309,7 +309,7 @@ export const inPlace = [
     area: "status",
     description:
       "Bottom bar plug button: counts the listening ports the open spaces own and opens the Ports popover.",
-    layouts: ["orca#status-ports"],
+    layouts: ["orca#ports-button"],
     opens: ["space.select", "overlay:popup"],
     reachedBy: ["command:open"],
     shared: ["orca-status-ports.scan", "orca-status-ports.overlay"],
@@ -319,7 +319,7 @@ export const inPlace = [
     mod: "orca-status-bar",
     area: "status",
     description: "Bottom status bar: provider usage, maintenance segments, float toggle, updates.",
-    layouts: ["orca#status-bar"],
+    layouts: ["orca#status-indicators"],
     opens: [
       "orca-float-workspace.toggle",
       "space.new",
@@ -338,7 +338,7 @@ export const inPlace = [
     area: "header",
     description:
       "Tab strip with sidebar and panel toggles, drag-to-split, new tab and window controls.",
-    layouts: ["orca#tabs"],
+    layouts: ["orca#header"],
     props: "motion:'native', pinSidebarTerminal:true",
     keys: [
       "global:cmd-t",
@@ -371,7 +371,7 @@ export const inPlace = [
     mod: "orca-tasks",
     area: "center",
     description: "Task page: scheduled tasks with toggles, New task, delete and a JSON view.",
-    layouts: ["orca#main-tasks"],
+    layouts: ["orca#tasks"],
     opens: ["orca-status-footer.tasks-scan", "layout.select"],
     shared: [
       "tasks.config",

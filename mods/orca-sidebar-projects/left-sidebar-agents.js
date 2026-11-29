@@ -10,8 +10,8 @@ const find = (n, id) => { if (n?.id === id) return n; for (const c of n?.childre
 
 export function agentSettingsOpen() {
   const root = layout();
-  const nav = find(root, "nav-top");
-  return find(root, "main")?.active === "main-agents" && (!nav || Boolean(nav.hidden));
+  const nav = find(root, "sidebar-top");
+  return find(root, "center-stack")?.active === "agent-settings" && (!nav || Boolean(nav.hidden));
 }
 
 // What the rail needs from its owner, backed by shared values instead of the page's own state.

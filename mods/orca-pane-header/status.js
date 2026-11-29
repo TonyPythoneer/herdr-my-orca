@@ -3,7 +3,7 @@ import { themeColor } from "./theme-color.js";
 import { STATUS } from "./crew.js";
 import { div, image, svg } from "gpui-kit";
 
-                                      
+                                       
 const ASSET_DIR = "mods/orca-assets";
 const STATUS_COLORS = {
 	blocked: "#ea580c",

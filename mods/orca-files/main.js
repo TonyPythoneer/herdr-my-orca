@@ -13,7 +13,8 @@ import { resolveTreeKey } from "./tree-nav.js";
 import { splitGlobs, searchResults } from "./text-search.js";
 import { parseStatus } from "./git-status.js";
 import { panelFrame } from "./panel-motion.js";
-import { SPIN_PERIOD_MS } from "./ui-settings.js";
+import { SPINNER__PERIOD_MS } from "./ui-settings.js";
+import { FILES__CONTEXT_MENU_ITEM_ID_PREFIX, FILES__MORE_ACTION_ID_PREFIX, FILES__MORE_FILTER_TOGGLE_ID_PREFIX, FILES__OPEN_IN_APP_ITEM_ID_PREFIX, FILES__SEARCH_CLEAR_BUTTON_ID_PREFIX, FILES__SEARCH_FILE_RESULT_ID_PREFIX, FILES__SEARCH_MATCH_RESULT_ID_PREFIX, FILES__TREE_ROW_ID_PREFIX } from "./files-ids.js";
 
 const plat = () => (typeof window === "function" ? window()?.platform : null);
 // The entry of `table` for the host platform, or `fallback`.
@@ -190,7 +191,7 @@ const isDeleteKey = (e, mods) => mods.platform && e.key === "backspace" && !mods
 
 const centeredBox = () => div().flex_1().flex().items_center().justify_center();
 const statusMessage = (t, text) => centeredBox().px(16).text_center().text_size(11).text_color(t.muted).child(text);
-const spinner = (t) => svg("mods/orca-assets/loader-circle.svg").size(16).flex_none().text_color(t.muted).spin(SPIN_PERIOD_MS);
+const spinner = (t) => svg("mods/orca-assets/loader-circle.svg").size(16).flex_none().text_color(t.muted).spin(SPINNER__PERIOD_MS);
 
 function previewPath(path, root) {
   if (path.startsWith("/")) return path;
@@ -959,7 +960,7 @@ export default class Files extends View {
   rowIcon({ path, name, dir, link, open }, failed, t) {
     const glyph = (file) => svg(sharedAsset(`mods/orca-files/${file}.svg`)).size(12).flex_none();
     if (!dir) return (link ? glyph("link") : glyph(fileIcon(name))).text_color(t.muted);
-    if (this.pending.has(path)) return glyph("loader-circle").text_color(t.muted).spin(SPIN_PERIOD_MS);
+    if (this.pending.has(path)) return glyph("loader-circle").text_color(t.muted).spin(SPINNER__PERIOD_MS);
     if (failed) return glyph("circle-alert").text_color(t.blocked);
     return glyph(open ? "folder-open" : "folder").text_color(t.muted);
   }
@@ -977,7 +978,7 @@ export default class Files extends View {
     const mark = this.marks[path] ?? (dir ? this.folderMarks[path] : undefined);
     const failed = dir ? this.folderErrors[path] : null;
     const icon = this.rowIcon(r, failed, t);
-    return h_flex().id(`file-${path}`).w_full().h(24).flex_none().pl(8 + depth * 16).pr(8).gap(4).items_center().rounded(2).text_size(12).cursor_pointer()
+    return h_flex().id(`${FILES__TREE_ROW_ID_PREFIX}${path}`).w_full().h(24).flex_none().pl(8 + depth * 16).pr(8).gap(4).items_center().rounded(2).text_size(12).cursor_pointer()
       .role("button").accessibility_label(name)
       .when(this.file === path, el => el.bg(fade(t.accent, 0.7)).border_1().border_color(t.border).text_color(t.accent_foreground).hover(s => s.bg(fade(t.accent, 0.8))))
       .when(this.file !== path, el => el.hover(s => s.bg(t.accent)))
@@ -1020,8 +1021,8 @@ export default class Files extends View {
 
     // Rows are 26 tall with the shortcut right-aligned and muted, as in Orca's menu. The shortcuts are
     // display only: Herdr binds none of them.
-    const item = (i, label, icon, name, { shortcut, destructive = false, chevron = false, onClick, track } = {}) =>
-      h_flex().id(`fx-${i}`).h(26).flex_none().px(8).gap(8).items_center().rounded(6).cursor_pointer()
+    const item = (identity, label, icon, name, { shortcut, destructive = false, chevron = false, onClick, track } = {}) =>
+      h_flex().id(`${FILES__CONTEXT_MENU_ITEM_ID_PREFIX}${identity}`).h(26).flex_none().px(8).gap(8).items_center().rounded(6).cursor_pointer()
         .hover(s => s.bg(t.hover)).on_click((_e, cx) => onClick ? onClick(cx) : this.act(name, cx))
         // Dropdown behaviour: the flyout opens while the pointer is on "Open in" and folds back as soon
         // as it moves onto any other row of this menu; moving onto the flyout itself keeps it open.
@@ -1033,28 +1034,28 @@ export default class Files extends View {
     const sep = () => div().h(1).my(3).mx(4).bg(t.border);
 
     return v_flex().id("orca-files-menu").w_full().min_h(0).p(4).bg(t.popover).text_size(12.8).text_color(t.foreground)
-      .child(item(0, "New File", "file-plus", "new-file"))
-      .child(item(1, "New Folder", "folder-plus", "new-folder"))
+      .child(item("new-file", "New File", "file-plus", "new-file"))
+      .child(item("new-folder", "New Folder", "folder-plus", "new-folder"))
       .child(sep())
-      .child(item(2, "Copy", "copy", "copy-file"))
-      .child(item(3, "Copy Path", "copy", "copy-path"))
-      .child(item(4, "Copy Relative Path", "copy", "copy-rel"))
+      .child(item("copy-file", "Copy", "copy", "copy-file"))
+      .child(item("copy-path", "Copy Path", "copy", "copy-path"))
+      .child(item("copy-relative-path", "Copy Relative Path", "copy", "copy-rel"))
       // Duplicate — file-explorer-row-context-menu.tsx:197-202 (files only)
-      .when(!dir, el => el.child(item(5, "Duplicate", "files", "duplicate")))
+      .when(!dir, el => el.child(item("duplicate-file", "Duplicate", "files", "duplicate")))
       // Open in Terminal — file-explorer-row-context-menu.tsx:210 (directories only)
-      .when(Boolean(dir), el => el.child(item(6, "Open in Terminal", "terminal", "terminal")))
+      .when(Boolean(dir), el => el.child(item("open-in-terminal", "Open in Terminal", "terminal", "terminal")))
       // View File — file-explorer-row-context-menu.tsx:216-221 (files only)
-      .when(!dir, el => el.child(item(7, "View File", "file", "view-file")))
+      .when(!dir, el => el.child(item("view-file", "View File", "file", "view-file")))
       // "Open in Orca Browser" is left out on purpose: Herdr has no browser.
-      .child(item(8, "Open in", "folder-open", null, { chevron: true,
+      .child(item("open-in", "Open in", "folder-open", null, { chevron: true,
         track: (e) => { if (e.local_position && e.bounds) { const left = e.position.x - e.local_position.x; this.rowEdge = { left, right: left + e.bounds.width, y: e.position.y - e.local_position.y }; } },
         onClick: () => { if (!shared("orca-files.openIn")) this.openIn(); } }))
       // Reveal in File Manager / Open Containing Folder — file-explorer-row-context-menu.tsx:254-263
-      .child(item(9, revealLabel, "external-link", "reveal"))
+      .child(item("reveal", revealLabel, "external-link", "reveal"))
       .child(sep())
       // Rename & Delete — file-explorer-row-context-menu.tsx:265-276
-      .child(item(10, "Rename", "pencil", "rename"))
-      .child(item(11, "Delete", "trash", "delete", { destructive: true }));
+      .child(item("rename", "Rename", "pencil", "rename"))
+      .child(item("delete", "Delete", "trash", "delete", { destructive: true }));
   }
 
   // The "Open in" flyout is its own popup (as orca-tab-dropdown's agent setup is), level with the row and
@@ -1093,13 +1094,13 @@ export default class Files extends View {
       cx.spawn(async (taskCx) => { this.openApps = await openInApps(full); taskCx.notify(); });
     }
     const close = () => { closeOverlay(props().overlay); if (menu) closeOverlay(menu); setShared("orca-files.openIn", null); };
-    const row = (i, label, onClick, icon) => h_flex().id(`oi-${i}`).h(26).flex_none().px(8).gap(8).items_center().rounded(6).cursor_pointer()
+    const row = (identity, label, onClick, icon) => h_flex().id(`${FILES__OPEN_IN_APP_ITEM_ID_PREFIX}${identity}`).h(26).flex_none().px(8).gap(8).items_center().rounded(6).cursor_pointer()
       .hover(s => s.bg(t.hover)).on_click(onClick)
       .child(svg(sharedAsset(`mods/orca-files/${icon ?? "folder-open"}.svg`)).size(14).flex_none().text_color(t.muted))
       .child(div().flex_1().text_color(t.foreground).child(label));
     // shortcut: no per-app icon (Orca shows a favicon); a generic one stands in until Herdr can load remote images.
     return v_flex().id("orca-files-open-in").w_full().min_h(0).p(4).bg(t.popover).text_size(12.8).text_color(t.foreground)
-      .children(this.openApps.map((a, i) => row(i, a.label, () => {
+      .children(this.openApps.map((a) => row(a.app, a.label, () => {
         exec("open", ["-a", a.app, full]).catch(() => { /* The host action is best effort. */ });
         close();
       })))
@@ -1135,7 +1136,7 @@ export default class Files extends View {
       // :107-144 — Refresh Explorer; Loader2-style spinner while `refresh.isRefreshing`,
       // disabled outside the files view (`aria-disabled={!canRefresh || refresh.isRefreshing}`).
       .child(btn("files-refresh", "Refresh Explorer",
-        this.loading ? svg("mods/orca-assets/refresh-cw.svg").size(12).flex_none().spin(SPIN_PERIOD_MS) : svg("mods/orca-assets/refresh-cw.svg").size(12).flex_none(),
+        this.loading ? svg("mods/orca-assets/refresh-cw.svg").size(12).flex_none().spin(SPINNER__PERIOD_MS) : svg("mods/orca-assets/refresh-cw.svg").size(12).flex_none(),
         (_e, cx) => this.refresh(cx), files && !this.loading))
       // :145-198 — More Explorer Actions; the dropdown opens at the pointer.
       .child(btn("files-more", "More Explorer Actions", svg("mods/orca-assets/ellipsis--orca-files.svg").size(12).flex_none(),
@@ -1148,11 +1149,11 @@ export default class Files extends View {
   moreView(t) {
     const { root, git } = props() ?? {}, f = filters(root);
     const close = () => closeOverlay(props().overlay);
-    const check = (i, label, on, action) => h_flex().id(`fx-${i}`).h(28).flex_none().px(8).gap(8).items_center().rounded(6).cursor_pointer()
+    const check = (identity, label, on, action) => h_flex().id(`${FILES__MORE_FILTER_TOGGLE_ID_PREFIX}${identity}`).h(28).flex_none().px(8).gap(8).items_center().rounded(6).cursor_pointer()
       .hover(s => s.bg(t.hover)).on_click(action)
       .child(div().w(14).flex_none().text_size(12).child(on ? "✓" : ""))
       .child(div().child(label));
-    const item = (i, label, icon, action) => h_flex().id(`fx-${i}`).h(30).flex_none().px(8).gap(8).items_center().rounded(6).cursor_pointer()
+    const item = (identity, label, icon, action) => h_flex().id(`${FILES__MORE_ACTION_ID_PREFIX}${identity}`).h(30).flex_none().px(8).gap(8).items_center().rounded(6).cursor_pointer()
       .hover(s => s.bg(t.hover)).on_click(action)
       .child(svg(sharedAsset(`mods/orca-files/${icon}.svg`)).size(14).flex_none().text_color(t.muted))
       .child(div().child(label));
@@ -1161,15 +1162,15 @@ export default class Files extends View {
       // The plain tree reads `filters()` every render, but the name projection caches its
       // rows, so a toggle also asks the main copy to rebuild it (FileExplorer.tsx:134-148
       // recomputes it from the new state).
-      .child(check(0, "Show Dotfiles", f.dotfiles, () => { setFilter(root, "dotfiles", !f.dotfiles); run("orca-files.filters"); }))
+      .child(check("show-dotfiles", "Show Dotfiles", f.dotfiles, () => { setFilter(root, "dotfiles", !f.dotfiles); run("orca-files.filters"); }))
       // Orca renders this item while the repo supports Git (FileExplorerToolbar.tsx:177-187).
-      .when(git, el => el.child(check(1, "Show Git Ignored Files", f.ignored, () => { setFilter(root, "ignored", !f.ignored); run("orca-files.filters"); })))
+      .when(git, el => el.child(check("show-git-ignored", "Show Git Ignored Files", f.ignored, () => { setFilter(root, "ignored", !f.ignored); run("orca-files.filters"); })))
       .child(div().h(1).mt(4).mb(4).bg(t.border))
       // WorktreeOpenInMenuItems (:189-196): Orca lists its `openInApplications` editors then
       // the file manager. Herdr has no editor setting or editor command, so only the rows it
       // can drive are ported.
-      .child(item(2, "Open in Terminal", "terminal", () => { if (root) run("terminal.open", { folder: root }); close(); }))
-      .child(item(3, `Open in ${fm}`, "folder-open", () => { if (root) void reveal(root); close(); }));
+      .child(item("open-in-terminal", "Open in Terminal", "terminal", () => { if (root) run("terminal.open", { folder: root }); close(); }))
+      .child(item("reveal-root", `Open in ${fm}`, "folder-open", () => { if (root) void reveal(root); close(); }));
   }
 
   // FileExplorerQueryStrip.tsx:35-52 — `border-b border-border px-2 py-2` around a
@@ -1210,8 +1211,8 @@ export default class Files extends View {
       .when(!active, el => el.hidden())
       .child(svg("mods/orca-assets/list-filter.svg").size(14).flex_none().text_color(t.muted))
       .child(Input.new(state).flex_1().min_w(0).text_size(12).text_color(t.foreground).bg("#00000000"))
-      .when(busy, el => el.child(svg("mods/orca-assets/loader-circle.svg").size(12).flex_none().text_color(t.muted).spin(SPIN_PERIOD_MS)))
-      .when(Boolean(state.value().trim()), el => el.child(div().id(`files-clear-${id}`).p(2).flex_none().rounded(6).cursor_pointer().text_color(t.muted).hover(s => s.text_color(t.foreground))
+      .when(busy, el => el.child(svg("mods/orca-assets/loader-circle.svg").size(12).flex_none().text_color(t.muted).spin(SPINNER__PERIOD_MS)))
+      .when(Boolean(state.value().trim()), el => el.child(div().id(`${FILES__SEARCH_CLEAR_BUTTON_ID_PREFIX}${id}`).p(2).flex_none().rounded(6).cursor_pointer().text_color(t.muted).hover(s => s.text_color(t.foreground))
         .on_click((_e, cx) => {
           state.set_value("");
           if (state === this.q) { this.hits = null; this.searching = false; this.collapsedSearch = new Set(); }
@@ -1296,7 +1297,7 @@ export default class Files extends View {
     const slash = file.path.lastIndexOf("/");
     const name = slash === -1 ? file.path : file.path.slice(slash + 1);
     const dir = slash === -1 ? "" : file.path.slice(0, slash);
-    const row = h_flex().id(`files-hit-file-${file.path}`).w_full().h(28).flex_none().pt(6).pr(8).pl(8).gap(4)
+    const row = h_flex().id(`${FILES__SEARCH_FILE_RESULT_ID_PREFIX}${file.path}`).w_full().h(28).flex_none().pt(6).pr(8).pl(8).gap(4)
       .items_center().rounded(2).cursor_pointer().hover(s => s.bg(t.hover)).tooltip(file.path)
       .on_click((_e, cx) => {
         if (collapsed) this.collapsedSearch.delete(file.path);
@@ -1309,7 +1310,7 @@ export default class Files extends View {
         .child(div().min_w(0).truncate().text_size(12).text_color(t.foreground).child(name))
         .when(Boolean(dir), el => el.child(div().min_w(0).truncate().text_size(11).text_color(t.muted).child(dir))))
       .child(div().flex_none().text_size(10).text_color(t.muted).rounded(999).px(6).bg(fade(t.raised, 0.8)).child(String(file.matches.length)));
-    return collapsed ? [row] : [row, ...file.matches.map((m, i) => this.searchMatch(file.path, m, i, t))];
+    return collapsed ? [row] : [row, ...file.matches.map((match) => this.searchMatch(file.path, match, t))];
   }
 
   // SearchResultItems.tsx:134-199 MatchResultRow — pl-7 (28px) indent, py-px, a 10px
@@ -1325,8 +1326,8 @@ export default class Files extends View {
   // (state.rs:3121) — stop at the Rust API. So the click opens the file at its top, which is
   // the closest the primitives allow; no padding pretends otherwise.
   // SearchResultsPane.tsx:68-69 sizes a match row 20px.
-  searchMatch(path, match, i, t) {
-    return h_flex().id(`files-hit-${path}-${i}`).w_full().h(20).flex_none().pl(28).pr(8).gap(4).items_center()
+  searchMatch(path, match, t) {
+    return h_flex().id(`${FILES__SEARCH_MATCH_RESULT_ID_PREFIX}${path}-${match.line}-${match.column}`).w_full().h(20).flex_none().pl(28).pr(8).gap(4).items_center()
       .cursor_pointer().hover(s => s.bg(t.hover))
       .on_click((_e, cx) => this.show(path, cx))
       .child(div().flex_none().text_size(10).text_color(t.muted).child(String(match.line)))

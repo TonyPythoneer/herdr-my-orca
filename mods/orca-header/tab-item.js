@@ -1,6 +1,12 @@
 // Derived from Herdr App's defaults/mods/tabs/main.js (Apache-2.0, Copyright Herdr App authors).
 // Modified for herdr-orca; see LICENSE and NOTICE.
 import { div, image, svg } from "gpui-kit";
+import {
+  HEADER__CLOSE_TAB_ID_PREFIX,
+  HEADER__TAB_ACTIVE_ID_PREFIX,
+  HEADER__TAB_HOVER_ID_PREFIX,
+  HEADER__TAB_ID_PREFIX,
+} from "./header-ids.js";
 import { h_flex } from "gpui-base";
 import { openOverlay, panes, run } from "herdr";
 import { IconButton } from "./icon-button.js";
@@ -83,11 +89,11 @@ function tabSurface(view, { t, gapToCard, flushable }, { tab, index, copyId }) {
   // constant, so a click moves no pixel and re-measures no width. Only these two layers react.
   // The active layer is instant (click feedback). The hover pill is never inset: the neighbour's
   // fillet wedge paints over its corner, which is the intended Chrome-style bite.
-  const activeLayer = div().id(`tab-active-${tab.id}${copyId}`).absolute().top(0).bottom(0)
+  const activeLayer = div().id(`${HEADER__TAB_ACTIVE_ID_PREFIX}${tab.id}${copyId}`).absolute().top(0).bottom(0)
     .left(flush && gapToCard <= 0 ? -2 : 0).right(0)
     .rounded_t(14).bg(t.background).opacity(tab.active ? 1 : 0)
     .child(fillet("left")).child(fillet("right"));
-  const hoverLayer = div().id(`tab-hover-${tab.id}${copyId}`).absolute().top(4).bottom(4)
+  const hoverLayer = div().id(`${HEADER__TAB_HOVER_ID_PREFIX}${tab.id}${copyId}`).absolute().top(4).bottom(4)
     .left(0).right(0)
     .rounded(10).bg(tint(t.foreground, 0.08)).opacity(!tab.active && view.hoveredTab === tab.id ? 1 : 0).transition("opacity", fade);
   return h_flex().w_full().h_full().min_w(0).px(10).gap(4).relative().items_center().text_size(12)
@@ -185,7 +191,7 @@ function tabContent(pill, view, t, { tab, copyId, identity, label }) {
       svg("mods/orca-assets/minimize-2--orca-header.svg").size(12),
       { t, size: 16, radius: 8, tooltip: "Collapse pane", color: tab.active || view.hoveredTab === tab.id ? t.muted : t.dim,
         hoverBg: tint(t.foreground, 0.14),
-        onClick: (_e, cx) => {
+        onActivate: (_e, cx) => {
           cx.stop_propagation();
           // The ZOOMED pane, not the focused one: a split tab can have another pane zoomed.
           const z = (panes() ?? []).find(p => p.tab === tab.id && p.zoomed);
@@ -196,7 +202,7 @@ function tabContent(pill, view, t, { tab, copyId, identity, label }) {
     // button; Herdr's pin analogue is `settled`, TabInfo.settled). The box is `w-4 h-4`
     // (16px), the glyph `w-3` (12px); inactive is `text-transparent` and becomes muted on
     // TAB hover (`group-hover`), not on its own box.
-    .when(!tab.settled, el => el.child(div().id(`close-${tab.id}${copyId}`).size(16).flex_none().flex().items_center().justify_center().rounded(8)
+    .when(!tab.settled, el => el.child(div().id(`${HEADER__CLOSE_TAB_ID_PREFIX}${tab.id}${copyId}`).size(16).flex_none().flex().items_center().justify_center().rounded(8)
       .text_color(tab.active || view.hoveredTab === tab.id ? t.muted : t.dim)
       .hover(s => s.text_color(t.foreground).bg(tint(t.foreground, 0.14)))
       .on_mouse_down("left", stop).accessibility_label("Close").tooltip("Close")
@@ -230,7 +236,7 @@ export function renderTabItem(view, strip, tab, index, mode) {
   // The SLOT around the pill keeps its place and its width, so the track stays exactly as long
   // as the tab list. The width of a tab is its label's, so the strip measures the slot rather
   // than guessing (`on_size_change`, gpui-kit.d.ts:734-736 — the only measurement a mod gets).
-  return h_flex().id(`tab-${tab.id}${copyId}`).h_full().px(2).relative().items_center().flex_none().min_w(144).max_w(300)
+  return h_flex().id(`${HEADER__TAB_ID_PREFIX}${tab.id}${copyId}`).h_full().px(2).relative().items_center().flex_none().min_w(144).max_w(300)
     .when(!mode.overlay, el => el.on_size_change((size, cx) => view.measureTabWidth(tab.id, size.width, cx)))
     // The pinned copy: drawn after the track, so it paints above the inactive tabs passing
     // underneath, and given the clamped left the geometry asked for. It is the same tab — its

@@ -7,13 +7,13 @@ export function settingsPillLeft(viewportWidth, leftRailWidth, rightRailWidth, p
 }
 
 export function settingsReturnPage(previous, children, activeSpace) {
-  const fallback = activeSpace?.tabs?.length ? "main-terminals" : "main-landing";
-  if (!previous || previous === "main-agents" || previous === "main-terminals" || previous === "main-landing") return fallback;
+  const fallback = activeSpace?.tabs?.length ? "terminals" : "landing";
+  if (!previous || previous === "agent-settings" || previous === "terminals" || previous === "landing") return fallback;
   return (children ?? []).some(child => child.id === previous) ? previous : fallback;
 }
 
 // While Agent Settings is open the left sidebar shrinks to the agent rail (orca-sidebar-projects RAIL.width) and
-// loses Search and its title (`nav-top`). Keep the wide width and initial visibility across reloads.
+// loses Search and its title (`sidebar-top`). Keep the wide width and initial visibility across reloads.
 export const SETTINGS_SIDEBAR_PX = 76;
 const MIN_OPEN_PX = 120; // a narrower node is mid-motion, not a width worth restoring
 

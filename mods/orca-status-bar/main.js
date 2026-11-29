@@ -9,7 +9,7 @@ import { h_flex } from "gpui-base";
 import { machines, updates, theme, run, exec, knownAgents, home, shared, keys, watchFolder, nextCommand, panes, spaces, hc, setShared, checking, notify, appHome, readTextFile } from "herdr";
 import { gatewayReadings } from "./gateway-usage.js";
 import { probeLocal } from "./local-usage.js";
-import { SPIN_PERIOD_MS } from "./ui-settings.js";
+import { SPINNER__PERIOD_MS } from "./ui-settings.js";
 import { FOLLOW_EVERY_MS, FOLLOW_STATE_KEY, planFollow, parseCheckout } from "./wt-follow.js";
 import { probeAllProviders, getTightestUsageBucket, formatBucketChipLabel } from "./usage.js";
 
@@ -130,7 +130,7 @@ function segment(t, id, iconName, label, opts = {}) {
       .cursor_pointer().hover(s => s.bg("#404040b3").text_color(t.foreground)).on_click(opts.on))
     .child(svg(iconName === "refresh-cw" ? "mods/orca-assets/refresh-cw.svg" : sharedAsset(`mods/orca-status-bar/${iconName}.svg`)).size(10).flex_none()
       .text_color(opts.iconColor ?? t.muted)
-      .when(Boolean(opts.spin), el => el.spin(SPIN_PERIOD_MS)))
+      .when(Boolean(opts.spin), el => el.spin(SPINNER__PERIOD_MS)))
     .child(label);
 }
 
@@ -147,7 +147,7 @@ function floatToggle(t) {
   const floatAttention = !floatOpen && shared("orca-float-workspace.attention") === true;
   const floatLabel = floatOpen ? "Minimize Floating Workspace" : "Show Floating Workspace";
   const floatChord = (keys() ?? []).find(k => k.action === "orca-float-workspace.toggle")?.keys ?? "";
-  return div().id("st-float").relative().size(17).flex_none().flex().items_center().justify_center().rounded(3)
+  return div().id("bottom-status-bar--floating-workspace-trigger").relative().size(17).flex_none().flex().items_center().justify_center().rounded(3)
     .border_1().border_color(t.border).bg(t.raised).text_color(t.foreground)
     .cursor_pointer().hover(s => s.bg(t.hover).text_color(t.foreground))
     .role("button")
@@ -441,7 +441,7 @@ export default class OrcaStatus extends View {
           .child(
             svg("mods/orca-assets/refresh-cw.svg").size(9).flex_none()
               .text_color(t.muted)
-              .when(this.isRefreshing, el => el.spin(SPIN_PERIOD_MS).text_color(t.foreground))
+              .when(this.isRefreshing, el => el.spin(SPINNER__PERIOD_MS).text_color(t.foreground))
           )
       );
   }

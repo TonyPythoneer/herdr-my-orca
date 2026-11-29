@@ -1,64 +1,24 @@
+import { TAB_DROPDOWN__ITEM_ID_PREFIX, TAB_DROPDOWN__MODEL_PICKER_ID, TAB_DROPDOWN__POPUP_ID, TAB_DROPDOWN__TIP_ID_PREFIX } from "./tab-dropdown-ids.js";
 import { MODELS } from "./models.js";
 import { currentInventory, emptyAgentState, freebuffRun, freebuffVisible, installedEnabledAgents, mergeInventory } from "./rows.js";
 import { detectFreebuff } from "./freebuff.js";
+import { parseManager } from "./manager-config.js";
+import { cachedModels, rememberModels } from "./model-cache.js";
 import { View, div, image, svg } from "gpui-kit";
 import { HoverCard, Input, InputState, h_flex, v_flex } from "gpui-base";
 import { appHome, checking, closeOverlay, exec, keys, knownAgents, openOverlay, props, readTextFile, run, setShared, shared, spaces, theme, window } from "herdr";
 
-                                     
+                                                     
 const agentsByMachine =                 new Map();
 const agentsFailedByMachine =                 new Map();
 const INVENTORY_KEY = "agent-manager.inventory";
 let disabledAgents =                 new Set();
 const MANAGER_FILE = `${appHome()}/agent-manager.json`;
-function parseManager(text) {
-	try {
-		const saved = JSON.parse(text ?? "{}");
-		return {
-			disabled: new Set(Array.isArray(saved.disabled) ? saved.disabled.filter((key) => typeof key === "string") : []),
-			herdrEnv: saved.herdrEnv !== false
-		};
-	} catch {
-		return {
-			disabled:                 new Set(),
-			herdrEnv: true
-		};
-	}
-}
 function recentInventory() {
 	return currentInventory(shared(INVENTORY_KEY));
 }
-const MODELS_KEY = "new-menu.models.v1";
-const MODELS_FRESH_MS = 6e5;
-function cachedModels(key) {
-	try {
-		const hit = JSON.parse(localStorage.getItem(MODELS_KEY) ?? "{}")[key];
-		return hit && Date.now() - hit.at < MODELS_FRESH_MS ? hit.models : null;
-	} catch {
-		return null;
-	}
-}
-function rememberModels(key, models) {
-	try {
-		const all = JSON.parse(localStorage.getItem(MODELS_KEY) ?? "{}");
-		all[key] = {
-			at: Date.now(),
-			models
-		};
-		localStorage.setItem(MODELS_KEY, JSON.stringify(all));
-	} catch {}
-}
-const FLYOUT_GAP = 6;
-const FIT = { models: 11 };
-const FLYOUT_W = 480;
-const FLYOUT_H = 440;
 const MENU_BOUNDS_KEY = "orca-tab-dropdown.bounds";
-const WINDOW_MARGIN = 8;
-const MENU_PAD = 6;
-const AGENT_FULL = 5;
-const AGENT_GAP = 4;
-const AGENT_VIEW = 218;
-const AGENT_ARROW = 20;
+const AGENT_VIEW = 5 * 36 + 5 * 4 + 18;
 function launchTarget(agent, unofficial, state) {
 	if (unofficial) return freebuffVisible(state.freebuff) ? agent : null;
 	return installedEnabledAgents(state.agents, state.disabled).find((item) => item.key === agent.key) ?? null;
@@ -77,11 +37,11 @@ function launchArgv(target, model, herdrEnv) {
 	] : argv;
 }
 function flyoutX(left, right, windowWidth) {
-	return Math.max(WINDOW_MARGIN, Math.min((left + right) / 2 - FLYOUT_W / 2, windowWidth - FLYOUT_W - WINDOW_MARGIN));
+	return Math.max(8, Math.min((left + right) / 2 - 480 / 2, windowWidth - 480 - 8));
 }
 function menuWidth(n) {
-	if (n > AGENT_FULL) return 288;
-	return 12 + Math.max(36, n * 36 + (n - 1) * AGENT_GAP);
+	if (n > 5) return 288;
+	return 2 * 6 + Math.max(36, n * 36 + (n - 1) * 4);
 }
 function railUnofficialOrder(rows) {
 	const saved = shared("rail.order");
@@ -207,7 +167,8 @@ var NewMenu = class extends View {
 		this.freebuff = typeof inventory?.freebuff === "boolean" ? inventory.freebuff : void 0;
 	}
 	async loadManager(taskCx) {
-		const manager = parseManager(await readTextFile(MANAGER_FILE).catch(() => null));
+		const text = await readTextFile(MANAGER_FILE).catch(() => null);
+		const manager = parseManager(text);
 		this.disabled = this.machine ?                 new Set() : manager.disabled;
 		this.herdrEnv = manager.herdrEnv;
 		if (!this.machine) disabledAgents = new Set(this.disabled);
@@ -277,6 +238,7 @@ var NewMenu = class extends View {
 			icon: "square-terminal",
 			hint: shortcut("orca-header.new-tab"),
 			tip: "new-terminal",
+			id: "new-terminal",
 			run: () => run("tab.new", space ? {
 				space: space.id,
 				...space.folder ? { folder: space.folder } : {}
@@ -293,6 +255,7 @@ var NewMenu = class extends View {
 			label: a.name ?? a.key ?? "",
 			program: a,
 			hint: "",
+			id: a.key,
 			...this.agentAction(a)
 		}));
 		if (showFreebuff) {
@@ -307,6 +270,7 @@ var NewMenu = class extends View {
 				image: "freebuff.png",
 				section: "Unofficial",
 				tip: "freebuff",
+				id: "freebuff",
 				run: () => this.launch(freebuff, void 0, true)
 			});
 		}
@@ -314,9 +278,10 @@ var NewMenu = class extends View {
 			label: "Agent Settings",
 			icon: "bot",
 			settings: true,
+			id: "settings",
 			run: () => run("layout.select", {
-				stack: "main",
-				child: "main-agents"
+				stack: "center-stack",
+				child: "agent-settings"
 			})
 		};
 		if (emptyAgentState(official.length, showFreebuff)) return [settings];
@@ -338,11 +303,13 @@ var NewMenu = class extends View {
 		const rows = [{
 			label: "Default",
 			hint: "its own",
+			id: `${agent.key}-default`,
 			run: () => this.launch(agent)
 		}];
 		if (!all) return [...rows, {
 			label: this.modelsFailed ? "Could not list its models" : "Asking the agent…",
-			disabled: true
+			disabled: true,
+			id: `${agent.key}-error`
 		}];
 		const q = this.filter.trim().toLowerCase();
 		const matching = q ? all.filter((m) => `${m.label} ${m.id}`.toLowerCase().includes(q)) : all;
@@ -351,14 +318,17 @@ var NewMenu = class extends View {
 			...all.length ? matching.map((m) => ({
 				label: m.label,
 				hint: m.id,
+				id: `${agent.key}-${m.id}`,
 				run: () => this.launch(agent, m.id)
 			})) : [{
 				label: "No models listed",
-				disabled: true
+				disabled: true,
+				id: `${agent.key}-none`
 			}],
 			...all.length && q && !matching.length ? [{
 				label: "No models match",
-				disabled: true
+				disabled: true,
+				id: `${agent.key}-no-match`
 			}] : []
 		];
 	}
@@ -467,7 +437,7 @@ var NewMenu = class extends View {
 		const id = openOverlay({
 			mod: "orca-agent-flyout",
 			kind: "window",
-			width: FLYOUT_W,
+			width: 480,
 			at: this.flyoutAt(agent),
 			props: {
 				menu: props()?.overlay,
@@ -517,7 +487,7 @@ var NewMenu = class extends View {
 		this.menuEdge = {
 			left,
 			right: left + e.bounds.width,
-			bottom: e.position.y - e.local_position.y + e.bounds.height + MENU_PAD
+			bottom: e.position.y - e.local_position.y + e.bounds.height + 6
 		};
 		this.openHover();
 	}
@@ -535,18 +505,18 @@ var NewMenu = class extends View {
 		const r = this.rowEdge;
 		if (!r || r.key !== agent.key) return "pointer";
 		const vp = globalThis.window?.viewport_size?.() ?? null;
-		const y = r.bottom + FLYOUT_GAP;
+		const y = r.bottom + 6;
 		if (!vp) return {
 			x: flyoutX(r.left, r.right, Number.MAX_SAFE_INTEGER),
 			y
 		};
 		return {
 			x: flyoutX(r.left, r.right, vp.width),
-			y: Math.max(WINDOW_MARGIN, Math.min(y, vp.height - FLYOUT_H - WINDOW_MARGIN))
+			y: Math.max(8, Math.min(y, vp.height - 440 - 8))
 		};
 	}
 	iconButton(row, i, t) {
-		return h_flex().id(`new-${i}`).size(36).flex_none().items_center().justify_center().rounded(7).cursor_pointer().when(i === this.at, (el) => el.bg(t.selected)).hover((s) => s.bg(t.hover)).role("button").accessibility_label(row.label).when(!row.config && !row.tip, (el) => el.tooltip(row.hint ? `${row.label}  ${row.hint}` : row.label)).on_mouse_move((e, cx) => {
+		return h_flex().id(`${TAB_DROPDOWN__ITEM_ID_PREFIX}${row.id}`).size(36).flex_none().items_center().justify_center().rounded(7).cursor_pointer().when(i === this.at, (el) => el.bg(t.selected)).hover((s) => s.bg(t.hover)).role("button").accessibility_label(row.label).when(!row.config && !row.tip, (el) => el.tooltip(row.hint ? `${row.label}  ${row.hint}` : row.label)).on_mouse_move((e, cx) => {
 			if (!e.local_position || !e.bounds) return;
 			if (!row.config) {
 				this.hoverAgent = null;
@@ -577,7 +547,7 @@ var NewMenu = class extends View {
 	tipButton(row, i, t) {
 		const button = this.iconButton(row, i, t);
 		if (!row.tip) return button;
-		return HoverCard.new(`tip-${row.tip}`).flex_none().anchor("top_center").open_delay(150).close_delay(0).trigger(button).content(this.tipHot === row.tip ? this.terminalTip(row) : div());
+		return HoverCard.new(`${TAB_DROPDOWN__TIP_ID_PREFIX}${row.tip}`).flex_none().anchor("top_center").open_delay(150).close_delay(0).trigger(button).content(this.tipHot === row.tip ? this.terminalTip(row) : div());
 	}
 	terminalTip(row) {
 		let caps = [];
@@ -600,34 +570,34 @@ var NewMenu = class extends View {
 			...groups.unofficial,
 			...groups.settings ? [groups.settings] : []
 		];
-		const last = Math.max(0, rows.length - AGENT_FULL);
+		const last = Math.max(0, rows.length - 5);
 		const at = Math.max(0, Math.min(this.agentAt, last));
-		const overflow = rows.length > AGENT_FULL;
-		const icons = h_flex().relative().flex_none().items_center().gap(AGENT_GAP).left(-at * 40).transition("left", {
+		const overflow = rows.length > 5;
+		const icons = h_flex().relative().flex_none().items_center().gap(4).left(-at * (36 + 4)).transition("left", {
 			duration: 150,
 			easing: "ease-out"
 		}).children(rows.map((row, n) => this.tipButton(row, 1 + n, t)));
 		const viewport = div().w(AGENT_VIEW).flex_none().overflow_x_hidden().child(icons);
-		return h_flex().w_full().items_center().justify_center().gap(AGENT_GAP).on_mouse_move((e) => this.trackMenu(e)).on_scroll_wheel((e, cx) => {
+		return h_flex().w_full().items_center().justify_center().gap(4).on_mouse_move((e) => this.trackMenu(e)).on_scroll_wheel((e, cx) => {
 			if (!e.delta.y || !overflow) return;
 			this.agentAt = Math.max(0, Math.min(this.agentAt + (e.delta.y > 0 ? 1 : -1), last));
 			cx.stop_propagation();
 			cx.notify();
-		}).when(overflow, (el) => el.child(this.agentArrow(-1, at > 0, t)).child(viewport).child(this.agentArrow(1, at < last, t))).when(!overflow, (el) => el.child(h_flex().items_center().gap(AGENT_GAP).children(rows.map((row, n) => this.tipButton(row, 1 + n, t)))));
+		}).when(overflow, (el) => el.child(this.agentArrow(-1, at > 0, t)).child(viewport).child(this.agentArrow(1, at < last, t))).when(!overflow, (el) => el.child(h_flex().items_center().gap(4).children(rows.map((row, n) => this.tipButton(row, 1 + n, t)))));
 	}
 	agentArrow(dir, enabled, t) {
-		return div().size(AGENT_ARROW).flex_none().flex().items_center().justify_center().rounded(5).role("button").accessibility_label(dir < 0 ? "Previous agents" : "More agents").on_hover((hovered) => {
+		return div().size(20).flex_none().flex().items_center().justify_center().rounded(5).role("button").accessibility_label(dir < 0 ? "Previous agents" : "More agents").on_hover((hovered) => {
 			if (!hovered) return;
 			this.hoverAgent = null;
 			this.closeFlyout();
 		}).when(enabled, (el) => el.cursor_pointer().hover((s) => s.bg(t.hover)).on_click((_e, cx) => {
 			this.agentAt += dir;
-			this.agentAt = Math.max(0, Math.min(this.agentAt, Math.max(0, this.agentRows().length - AGENT_FULL)));
+			this.agentAt = Math.max(0, Math.min(this.agentAt, Math.max(0, this.agentRows().length - 5)));
 			cx.notify();
 		})).opacity(enabled ? 1 : .35).child(svg(dir < 0 ? "mods/orca-assets/chevron-left--orca-header.svg" : "mods/orca-assets/chevron-right--orca-header.svg").size(14).flex_none().text_color(t.muted));
 	}
 	row(row, i, t, onClick) {
-		return v_flex().when(row.sep, (el) => el.child(div().mx(6).my(5).h(1).bg(t.border))).child(h_flex().id(`new-${i}`).h(32).px(8).gap(8).rounded(7).items_center().whitespace_nowrap().font_medium().text_color(row.disabled ? t.dim : t.foreground).when(i === this.at && !row.disabled, (el) => el.bg(t.selected)).when(!row.disabled, (el) => el.on_hover((hovered, cx) => {
+		return v_flex().when(row.sep, (el) => el.child(div().mx(6).my(5).h(1).bg(t.border))).child(h_flex().id(`${TAB_DROPDOWN__ITEM_ID_PREFIX}${row.id}`).h(32).px(8).gap(8).rounded(7).items_center().whitespace_nowrap().font_medium().text_color(row.disabled ? t.dim : t.foreground).when(i === this.at && !row.disabled, (el) => el.bg(t.selected)).when(!row.disabled, (el) => el.on_hover((hovered, cx) => {
 			if (!hovered || i < 0 || this.at === i) return;
 			this.at = i;
 			cx.notify();
@@ -650,7 +620,7 @@ var NewMenu = class extends View {
 		return this.picking ? this.renderPicker(t) : this.renderPalette(t);
 	}
 	renderPalette(t) {
-		return v_flex().id("orca-tab-dropdown").track_focus(this.handle).w(menuWidth(this.agentRows().length)).p(MENU_PAD).gap(6).bg(t.popover).rounded(8).border_1().border_color(t.border).shadow_md().on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_mouse_move((e) => this.trackBounds(e)).on_mouse_down_out(() => {
+		return v_flex().id(TAB_DROPDOWN__POPUP_ID).track_focus(this.handle).w(menuWidth(this.agentRows().length)).p(6).gap(6).bg(t.popover).rounded(8).border_1().border_color(t.border).shadow_md().on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_mouse_move((e) => this.trackBounds(e)).on_mouse_down_out(() => {
 			if (!shared("orca-agent-flyout")) this.closeMenu();
 		}).text_size(12).on_key_down((e, cx) => this.onKey(e, cx, null)).on_scroll_wheel((e, cx) => {
 			if (!e.delta.y) return;
@@ -660,8 +630,8 @@ var NewMenu = class extends View {
 	}
 	renderPicker(t) {
 		const picking = this.picking;
-		const page = this.wheel(FIT.models);
-		return v_flex().id("orca-tab-dropdown").track_focus(this.handle).w_full().min_h(0).p(4).bg(t.popover).rounded(8).border_1().border_color(t.border).shadow_md().on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_mouse_move((e) => this.trackBounds(e)).on_mouse_down_out(() => {
+		const page = this.wheel(11);
+		return v_flex().id(TAB_DROPDOWN__MODEL_PICKER_ID).track_focus(this.handle).w_full().min_h(0).p(4).bg(t.popover).rounded(8).border_1().border_color(t.border).shadow_md().on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_mouse_move((e) => this.trackBounds(e)).on_mouse_down_out(() => {
 			if (!shared("orca-agent-flyout")) this.closeMenu();
 		}).text_size(12).on_key_down((e, cx) => this.onKey(e, cx, picking)).on_scroll_wheel((e, cx) => {
 			if (!e.delta.y) return;
@@ -670,7 +640,8 @@ var NewMenu = class extends View {
 		}).child(this.heading(picking?.name ?? "", t)).child(this.filterRow(t)).children(page.rows.map((row, j) => this.row(row, page.start + j, t))).child(this.row({
 			label: "Back",
 			icon: "chevron-left",
-			sep: true
+			sep: true,
+			id: "back"
 		}, -1, t, (clickCx) => {
 			this.back();
 			clickCx.notify();

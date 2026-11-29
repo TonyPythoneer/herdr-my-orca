@@ -1,0 +1,10 @@
+const FILES__TREE_ROW_ID_PREFIX = "files--tree-row-";
+const FILES__CONTEXT_MENU_ITEM_ID_PREFIX = "files--context-menu-item-";
+const FILES__OPEN_IN_APP_ITEM_ID_PREFIX = "files--open-in-app-item-";
+const FILES__MORE_FILTER_TOGGLE_ID_PREFIX = "files--more-filter-toggle-";
+const FILES__MORE_ACTION_ID_PREFIX = "files--more-action-";
+const FILES__SEARCH_CLEAR_BUTTON_ID_PREFIX = "files--search-clear-button-";
+const FILES__SEARCH_FILE_RESULT_ID_PREFIX = "files--search-file-result-";
+const FILES__SEARCH_MATCH_RESULT_ID_PREFIX = "files--search-match-result-";
+
+export { FILES__CONTEXT_MENU_ITEM_ID_PREFIX, FILES__MORE_ACTION_ID_PREFIX, FILES__MORE_FILTER_TOGGLE_ID_PREFIX, FILES__OPEN_IN_APP_ITEM_ID_PREFIX, FILES__SEARCH_CLEAR_BUTTON_ID_PREFIX, FILES__SEARCH_FILE_RESULT_ID_PREFIX, FILES__SEARCH_MATCH_RESULT_ID_PREFIX, FILES__TREE_ROW_ID_PREFIX };

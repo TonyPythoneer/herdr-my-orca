@@ -1,3 +1,4 @@
+import { CONTEXT_MENU__ITEM_ID_PREFIX, CONTEXT_MENU__ROOT_ID } from "./context-menu-ids.js";
 import { copyText } from "./clip.js";
 import { buildBoundedSessionTranscript } from "./transcript.js";
 import { closeSideTabs } from "./close-sides.js";
@@ -8,7 +9,7 @@ import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { closeOverlay, exec, hc, home, keys, openOverlay, panes, props, run, setShared, spaces, terminals, theme } from "herdr";
 
-                                     
+                                                     
 function menuProps() {
 	return props();
 }
@@ -68,8 +69,8 @@ function panesOfTab(tabId) {
 	return panes().filter((x) => x.tab === tabId);
 }
 const LAYOUT_CHILD = {
-	stack: "main",
-	child: "main-terminals"
+	stack: "center-stack",
+	child: "terminals"
 };
 function terminalRow(label, command, term, tg) {
 	return [
@@ -1114,6 +1115,10 @@ function rowColor(accent, off, { t, bad }) {
 function dismiss(p) {
 	closeOverlay(p?.overlay);
 }
+function itemIdentity(command, args) {
+	const encodedArgs = args === void 0 ? "" : JSON.stringify(Object.entries(args).sort(([x], [y]) => x.localeCompare(y)));
+	return encodeURIComponent(`${command}${encodedArgs}`);
+}
 var Menu = class extends View {
 	at = 0;
 	git = null;
@@ -1166,7 +1171,7 @@ var Menu = class extends View {
 		const warn = closeRow(p, it) && current;
 		const inset = INSET_COMMANDS.includes(it[1]);
 		const accent = red || warn;
-		return v_flex().when(section(p, list, i), (el) => el.child(div().mx(10).my(5).h(1).bg(t.border))).child(h_flex().id(`mi-${i}`).h(p?.tab === MENU.tab ? 30 : 24).px(10).when(inset, (el) => el.pl(32)).gap(8).rounded(6).items_center().justify_between().line_height("16px").whitespace_nowrap().text_color(rowColor(accent, off, look)).when(current, (el) => el.bg(accent ? `${bad}1a` : t.selected)).on_hover((hovered, cx) => {
+		return v_flex().when(section(p, list, i), (el) => el.child(div().mx(10).my(5).h(1).bg(t.border))).child(h_flex().id(`${CONTEXT_MENU__ITEM_ID_PREFIX}${itemIdentity(it[1], it[2])}`).h(p?.tab === MENU.tab ? 30 : 24).px(10).when(inset, (el) => el.pl(32)).gap(8).rounded(6).items_center().justify_between().line_height("16px").whitespace_nowrap().text_color(rowColor(accent, off, look)).when(current, (el) => el.bg(accent ? `${bad}1a` : t.selected)).on_hover((hovered, cx) => {
 			if (hovered && !off && this.at !== i) {
 				this.at = i;
 				cx.notify();
@@ -1182,7 +1187,7 @@ var Menu = class extends View {
 			bad: destructive(),
 			zoomed: panes().find((x) => x.pane === p?.target?.pane)?.zoomed
 		};
-		return v_flex().id("menu").track_focus(this.handle).w_full().min_h(0).p(4).bg(t.popover).text_size(13).on_key_down((e, cx) => this.onKey(e, cx, list.length)).children([
+		return v_flex().id(CONTEXT_MENU__ROOT_ID).track_focus(this.handle).w_full().min_h(0).p(4).bg(t.popover).text_size(13).on_key_down((e, cx) => this.onKey(e, cx, list.length)).children([
 			...p?.tab === MENU.space && p?.multi ? [div().px(10).pt(5).pb(3).text_size(11).font_semibold().text_color(t.muted).child("Workspace")] : [],
 			...p?.tab === MENU.tab ? [contextHeader(p, t)] : [],
 			...list.map((_it, i) => this.row(p, list, i, look))

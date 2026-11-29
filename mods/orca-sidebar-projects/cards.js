@@ -6,6 +6,7 @@ import { statusMark, agentStateMark } from "./status.js";
 import { getFolderWorkspaceRowGeometry, getFlushWorktreeCardPaddingLeft, WORKTREE_CARD_SURFACE_MARGIN, LEGACY_STATUS_LANE_WIDTH } from "./indentation.js";
 import { stop } from "./focus.js";
 import { place, base, otherTabs, STATUS_RANK } from "./worktree-plan.js";
+import { SIDEBAR_PROJECTS__SPACE_AGENTS_ID_PREFIX, SIDEBAR_PROJECTS__SPACE_UNREAD_ID_PREFIX, SIDEBAR_PROJECTS__SPACE_ID_PREFIX } from "./sidebar-projects-ids.js";
 
 // `CompactAgentSummaryButton` (worktree-card-compact-agents.tsx:75-186): the collapsed pill
 // draws per-state clusters — `AgentStateDot` + up to 3 overlapping `size-4` agent-type
@@ -38,7 +39,7 @@ const AGENT_ICON_OVERRIDES = {
 };
 
 // An agent row shows the agent, not the folder it shares with the space.
-function agentTitle(a, w) {
+function workspaceAgentTitle(a, w) {
   // `program.agent` is a boolean ("is an agent"), never a name; the user-facing name is
   // `program.name` ("Claude Code", "Neovim"). An empty title/app used to draw `true`.
   const label = a.title || a.app || a.program?.name || "agent";
@@ -63,7 +64,7 @@ function agentIcon(a, size, t) {
 // Herdr's `AgentInfo` has no parent/lineage, child count, timestamp or turn text, so Orca's
 // `+N` child disclosure, `text-[10px]` timestamp, `" - "` secondary line and `.75rem`
 // lineage indent (`worktree-card-compact-agent-row.tsx:226-297`) have no data here.
-function agentRow(a, t, w) {
+function workspaceAgentListItem(a, t, w) {
   const type = agentIcon(a, AGENT_ICON_SIZE, t);
   return h_flex().min_w(0).h(24).px(4).gap(4).items_center()
     .text_size(11).line_height("11px").text_color(t.muted)
@@ -85,7 +86,7 @@ function agentRow(a, t, w) {
     // (`src/renderer/src/components/AgentStateDot.tsx:114-116,148-157`) — not the card lane's StatusIndicator.
     .child(agentStateMark(a.status))
     .when(Boolean(type), (el) => el.child(type))
-    .child(div().min_w(0).flex_1().truncate().child(agentTitle(a, w)));
+    .child(div().min_w(0).flex_1().truncate().child(workspaceAgentTitle(a, w)));
 }
 
 // The states that have agents, in summary order: the first few draw, the rest are only counted.
@@ -99,7 +100,7 @@ function summaryGroups(mine) {
   };
 }
 
-function cluster(group, mine, t) {
+function agentSummaryGroup(group, mine, t) {
   // Herdr has no agent-type; the program table's icon fills Orca's `size-4` identity
   // circle, and is dropped when the table has none — the dot and `+N` still draw.
   const icons = [];
@@ -121,14 +122,14 @@ function cluster(group, mine, t) {
 
 // One collapsible list for any number of agents, a lone one included. It starts collapsed
 // (`worktree-card-agents-expansion-state.ts:12-16`). Non-agent tabs are only counted, below it.
-function agentBlock(owner, { w, also }, mine, t) {
+function workspaceAgentList(owner, { w, also }, mine, t) {
   const expanded = owner.expandedAgents.has(w.id);
   const others = otherTabs({ w, also }, mine);
   const otherLabel = `${others.length} other tab${others.length === 1 ? "" : "s"}`;
   const listLabel = `${mine.length} agent${mine.length === 1 ? "" : "s"}`;
   const { visible, hiddenCount } = summaryGroups(mine);
   return v_flex().min_w(0).mt(4).gap(2)
-    .child(h_flex().id(`space-agents-${w.id}`).h(24).w_full().min_w(0).px(4).gap(4).items_center().rounded(2)
+    .child(h_flex().id(`${SIDEBAR_PROJECTS__SPACE_AGENTS_ID_PREFIX}${w.id}`).h(24).w_full().min_w(0).px(4).gap(4).items_center().rounded(2)
       .text_size(11).line_height("11px").text_color(t.muted).cursor_pointer()
       .role("button")
       .accessibility_label(expanded ? `Collapse ${listLabel}` : `Expand ${listLabel}`)
@@ -146,11 +147,11 @@ function agentBlock(owner, { w, also }, mine, t) {
       .on_mouse_up("left", (_e, cx) => cx.stop_propagation())
       .when(expanded, el => el.child(div().min_w(0).flex_1().truncate().px(4).font_medium().child(listLabel)))
       .when(!expanded, el => el.child(h_flex().min_w(0).flex_1().items_center().gap(4).overflow_hidden()
-        .children(visible.map((group) => cluster(group, mine, t)))
+        .children(visible.map((group) => agentSummaryGroup(group, mine, t)))
         .when(hiddenCount > 0, (s) => s.child(div().flex_none().text_size(10).text_color(t.dim).child(`+${hiddenCount}`)))))
       .when(others.length > 0, el => el.child(div().flex_none().text_size(10).text_color(t.dim).child(otherLabel)))
       .child(svg(sharedAsset(`mods/orca-sidebar-projects/chevron-${expanded ? "down" : "right"}.svg`)).size(12).flex_none()))
-    .when(expanded, el => el.child(v_flex().min_w(0).gap(2).pt(2).children(mine.map((a) => agentRow(a, t, w)))));
+    .when(expanded, el => el.child(v_flex().min_w(0).gap(2).pt(2).children(mine.map((a) => workspaceAgentListItem(a, t, w)))));
 }
 
 // A merged card lights with any of its spaces and rolls all of their tabs up, as one
@@ -187,7 +188,7 @@ function cardGeometry(g) {
 function activateCard(w, g, unopened) {
   if (unopened) run("space.new", { folder: g.top, machine: w.machine ?? "" });
   else run("space.select", { id: w.id });
-  run("layout.select", { stack: "main", child: "main-terminals" });
+  run("layout.select", { stack: "center-stack", child: "terminals" });
 }
 
 // `WorktreeSidebarDropIndicator.tsx:17-25` — the indicator is not a bar: it is
@@ -261,7 +262,7 @@ function releaseCard(owner, { w, g, unopened }, e, cx) {
 // `WorktreeCardStatusSlot.tsx:246-247` sizes that button `size-4` = 16px even when the
 // card is not the new style, so the LANE is 16px wide while StatusIndicator's own box
 // stays `h-3 w-3` (12px) holding an 8px dot.
-function statusLane(owner, w, t, dot) {
+function workspaceStatusIndicatorColumn(owner, w, t, dot) {
   // `unreadActionEnabled = showUnreadAction && !newCardStyle` (`WorktreeCardStatusSlot.tsx:220`):
   // the legacy card always draws the unread button, and `isUnread` is the mod's flag.
   const unread = owner.unread.has(w.id);
@@ -269,7 +270,7 @@ function statusLane(owner, w, t, dot) {
   return div().flex_none().w(LEGACY_STATUS_LANE_WIDTH).flex().items_start().justify_center().pt(2)
     // The button itself (`WorktreeCardStatusSlot.tsx:240-252`): `size-4`, centered,
     // `rounded`, `hover:bg-accent/80`; `aria-label` names the action it performs.
-    .child(div().id(`space-unread-${w.id}`).size(16).flex_none().flex().items_center().justify_center()
+    .child(div().id(`${SIDEBAR_PROJECTS__SPACE_UNREAD_ID_PREFIX}${w.id}`).size(16).flex_none().flex().items_center().justify_center()
       .rounded(4).cursor_pointer().role("button")
       .accessibility_label(unread ? "Mark as read" : "Mark as unread")
       .tooltip(unread ? "Mark as read" : "Mark as unread")
@@ -323,7 +324,7 @@ function cardText(owner, { w, g }, t, { title, metaText, metaMono, others, mine,
     .when(Boolean(metaText) || Boolean(owner.reviewOf(g)), el => el.child(h_flex().w_full().min_w(0).items_center()
       .when(Boolean(metaText), row => row.child(div().min_w(0).truncate().text_size(11).line_height("11px").text_color(t.muted).when(metaMono, m => m.font_family("JetBrains Mono")).child(metaText)))
       .child(div().flex_1())
-      .when(Boolean(owner.reviewOf(g)), row => row.child(owner.prBadge(owner.reviewOf(g), t, w.id, g)))))
+      .when(Boolean(owner.reviewOf(g)), row => row.child(owner.pullRequestStatusBadge(owner.reviewOf(g), t, w.id, g)))))
     // Orca's compact agent summary (worktree-card-compact-agents.tsx): h-6, px-1, 11px
     // muted; the collapsed pill draws state clusters and the rows carry AgentStateDot.
     .when(mine.length > 0, el => el.child(agentBlockOf()))
@@ -332,7 +333,7 @@ function cardText(owner, { w, g }, t, { title, metaText, metaMono, others, mine,
     .when(others.length > 0 && mine.length === 0, el => el.child(div().mt(4).px(4).text_size(11).line_height("11px").text_color(t.muted).child(otherLabel)));
 }
 
-export function cardView(owner, row, t, ps, mine) {
+export function workspaceCard(owner, row, t, ps, mine) {
   const { w, g, also, unopened, pos } = row;
   const group = [w, ...(also ?? []).map(a => a.w)];
   const on = group.some(s => s.active);
@@ -347,7 +348,7 @@ export function cardView(owner, row, t, ps, mine) {
     // The host already rolled each space's agents up (model.rs:92-97 `priority`).
     others: otherTabs({ w, also }, mine),
     mine,
-    agentBlockOf: () => agentBlock(owner, { w, also }, mine, t),
+    agentBlockOf: () => workspaceAgentList(owner, { w, also }, mine, t),
   };
   // Herdr has no sleep state (`Model::status`, model.rs:528-536) and Orca dims only the new
   // card style (`worktree-card-surface.tsx:115-120`), so there is no sleeping dim to port.
@@ -358,9 +359,9 @@ export function cardView(owner, row, t, ps, mine) {
   // `singleLine` (`default-workspace-card.json:34`) is false even while the card has no agent.
   // `worktree-card-surface.tsx:67` then always draws `pt-1.25 pb-1.5` = 5/6px. Fixed here so
   // an agent starting/stopping cannot resize the row; `mine.length` must not feed the padding.
-  return stop(owner, t, `space-${w.id}`, v_flex()
+  return stop(owner, t, `${SIDEBAR_PROJECTS__SPACE_ID_PREFIX}${w.id}`, v_flex()
     .relative()
-    .id(`space-${w.id}`)
+    .id(`${SIDEBAR_PROJECTS__SPACE_ID_PREFIX}${w.id}`)
     .ml(WORKTREE_CARD_SURFACE_MARGIN + surfaceInset).pr(6)
     .pt(5).pb(6)
     .flex_none()
@@ -393,7 +394,7 @@ export function cardView(owner, row, t, ps, mine) {
     // the old `pt(2)` on the lane plus `items_start` is Orca's own optical nudge, and the
     // title's 20px line box is what puts the mark on the first line.
     .child(h_flex().w_full().min_w(0).items_start().gap(2).pl(getFlushWorktreeCardPaddingLeft(cardContentIndent, false))
-      .child(statusLane(owner, w, t, rolledUpStatus(group)))
+      .child(workspaceStatusIndicatorColumn(owner, w, t, rolledUpStatus(group)))
       .child(cardText(owner, row, t, text))),
     // A worktree with no space opens one in its folder; anything else selects the space.
     { radius: 8, enter: () => activateCard(w, g, unopened) });

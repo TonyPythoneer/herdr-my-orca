@@ -1,10 +1,11 @@
+import { RIGHT_SIDEBAR_PLACEHOLDERS__GAP_ID_PREFIX } from "./right-sidebar-placeholders-ids.js";
 import { panelFrame } from "./panel-motion.js";
 import { themeColor } from "./theme-color.js";
 import { View, div, svg } from "gpui-kit";
 import { v_flex } from "gpui-base";
 import { props, theme } from "herdr";
 
-                                                   
+                                                                    
 const MOD_NAME = "orca-right-sidebar-placeholders";
 const ASSET_DIR = "mods/orca-assets";
 const DEFAULT_TAB = "checks";
@@ -15,7 +16,7 @@ const GAPS = {
 		title: "Attached worktrees",
 		body: "Herdr has no folder-workspace model, so there are no attached worktrees to list. Spaces and their checkouts are in the left sidebar."
 	},
-	"pr-checks": {
+	"pr-checks-tab": {
 		icon: "list-checks",
 		title: "PR Checks",
 		body: "PR Checks read Orca's hosted-review cache. Herdr has no GitHub or GitLab integration."
@@ -50,7 +51,7 @@ var PanelGap = class extends View {
 		const t = theme();
 		const tab = props()?.tab;
 		const gap = gapFor(tab);
-		return v_flex().id(`gap-${tab ?? DEFAULT_TAB}`).size_full().items_center().justify_center().px(16).text_color(themeColor(t.muted)).child(div().mb(12).opacity(.5).child(svg(iconAsset(gap.icon)).size(32))).child(div().text_size(TEXT_SIZE).font_medium().text_color(themeColor(t.foreground)).child(gap.title)).child(div().mt(4).max_w(260).text_size(TEXT_SIZE).text_center().child(gap.body));
+		return v_flex().id(`${RIGHT_SIDEBAR_PLACEHOLDERS__GAP_ID_PREFIX}${tab ?? DEFAULT_TAB}`).size_full().items_center().justify_center().px(16).text_color(themeColor(t.muted)).child(div().mb(12).opacity(.5).child(svg(iconAsset(gap.icon)).size(32))).child(div().text_size(TEXT_SIZE).font_medium().text_color(themeColor(t.foreground)).child(gap.title)).child(div().mt(4).max_w(260).text_size(TEXT_SIZE).text_center().child(gap.body));
 	}
 };
 

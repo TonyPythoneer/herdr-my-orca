@@ -1,3 +1,4 @@
+import { WORKTREE__BRANCH_ID_PREFIX, WORKTREE__CHECKOUT_ID_PREFIX, WORKTREE__ROOT_ID } from "./worktree-ids.js";
 import { themeColor } from "./theme-color.js";
 import { REMOVE_UNAVAILABLE, removeWorktree } from "./remove.js";
 import { ROOT, ago, branchRows, slug, spaceOf, switchBlocker, tilde } from "./helpers.js";
@@ -5,7 +6,7 @@ import { View, div } from "gpui-kit";
 import { Input, InputState, Scrollbar, h_flex, v_flex } from "gpui-base";
 import { agents, closeOverlay, exec, home, panes, props, run, spaces, theme } from "herdr";
 
-                                 
+                                                           
 const ACTION = {
 	open: "open",
 	switch: "switch",
@@ -378,7 +379,7 @@ var Worktree = class extends View {
 		if (e.key === KEY.enter && dialogProps()?.action === ACTION.remove) return this.go(cx);
 	}
 	dialogFrame(t) {
-		return v_flex().id("worktree").track_focus(this.handle).on_key_down((e, cx) => this.key(e, cx)).size_full().p(16).gap(10).bg(t.popover).text_size(13);
+		return v_flex().id(WORKTREE__ROOT_ID).track_focus(this.handle).on_key_down((e, cx) => this.key(e, cx)).size_full().p(16).gap(10).bg(t.popover).text_size(13);
 	}
 	filterInput(t) {
 		return Input.new(this.input).h(32).px(10).items_center().rounded(6).border(1).border_color(this.inputFocused ? t.accent : t.input).bg(t.background).text_color(t.foreground);
@@ -391,7 +392,7 @@ var Worktree = class extends View {
 	}
 	openRow(t, c, i, there) {
 		const on = i === this.at;
-		return v_flex().id(`wt-${i}`).flex_none().h(44).px(10).justify_center().rounded(7).cursor_pointer().when(on, (el) => el.bg(t.selected)).when(!on, (el) => el.hover((s) => s.bg(t.hover))).on_click(() => this.open(c)).child(h_flex().gap(8).items_center().child(div().flex_1().min_w(0).truncate().text_color(t.foreground).child(c.branch ?? "detached")).when(c.main, (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child("main checkout"))).when(Boolean(there), (el) => el.child(div().flex_none().text_size(11).text_color(t.accent).child("open"))).when(!there && c.at > 0, (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child(ago(c.at))))).child(div().truncate().text_size(11.5).text_color(t.dim).child(tilde(c.path, this.userHome ?? "")));
+		return v_flex().id(`${WORKTREE__CHECKOUT_ID_PREFIX}${encodeURIComponent(c.path)}`).flex_none().h(44).px(10).justify_center().rounded(7).cursor_pointer().when(on, (el) => el.bg(t.selected)).when(!on, (el) => el.hover((s) => s.bg(t.hover))).on_click(() => this.open(c)).child(h_flex().gap(8).items_center().child(div().flex_1().min_w(0).truncate().text_color(t.foreground).child(c.branch ?? "detached")).when(c.main, (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child("main checkout"))).when(Boolean(there), (el) => el.child(div().flex_none().text_size(11).text_color(t.accent).child("open"))).when(!there && c.at > 0, (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child(ago(c.at))))).child(div().truncate().text_size(11.5).text_color(t.dim).child(tilde(c.path, this.userHome ?? "")));
 	}
 	renderOpen(t) {
 		const r = this.repo;
@@ -410,7 +411,7 @@ var Worktree = class extends View {
 	switchRow(t, b, i) {
 		const on = i === this.at && !this.blocker;
 		const disabled = b.current || Boolean(b.held);
-		return h_flex().id(`br-${i}`).flex_none().h(32).px(10).gap(8).items_center().rounded(7).when(on && !disabled, (el) => el.bg(t.selected)).when(!on && !disabled, (el) => el.hover((s) => s.bg(t.hover))).when(disabled, (el) => el.opacity(.45)).when(!disabled, (el) => el.cursor_pointer().on_click((_e, cx) => void this.switchTo(b, cx))).child(div().flex_1().min_w(0).truncate().text_color(t.foreground).child(b.branch)).child(div().flex_none().text_size(11).text_color(b.current ? t.accent : t.dim).child(this.branchTag(b)));
+		return h_flex().id(`${WORKTREE__BRANCH_ID_PREFIX}${encodeURIComponent(b.branch)}`).flex_none().h(32).px(10).gap(8).items_center().rounded(7).when(on && !disabled, (el) => el.bg(t.selected)).when(!on && !disabled, (el) => el.hover((s) => s.bg(t.hover))).when(disabled, (el) => el.opacity(.45)).when(!disabled, (el) => el.cursor_pointer().on_click((_e, cx) => void this.switchTo(b, cx))).child(div().flex_1().min_w(0).truncate().text_color(t.foreground).child(b.branch)).child(div().flex_none().text_size(11).text_color(b.current ? t.accent : t.dim).child(this.branchTag(b)));
 	}
 	switchDetail(r) {
 		if (r === void 0) return ELLIPSIS;

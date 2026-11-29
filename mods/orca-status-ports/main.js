@@ -1,17 +1,18 @@
+import { PORTS__EXTERNAL_PORTS_COLLAPSIBLE_TRIGGER_ID, PORTS__LIST_ITEM_ID_PREFIX } from "./ports-ids.js";
+import { BOTTOM_PORTS__PORTS_BUTTON_ID, BOTTOM_PORTS__PORTS_POPOVER_ID } from "./bottom-ports-ids.js";
 import { PANEL, addressForPort, browserUrlForPort, buildPorts, knownSpaces, panelAt, panelHeight, parseCwds, parseListeners, sections } from "./scan.js";
 import { copyText } from "./clip.js";
 import { IconButton } from "./icon-button.js";
 import { themeColor } from "./theme-color.js";
+import { PORTS__CACHE_TTL_MS, PORTS__SCAN_INTERVAL_MS } from "./ports.js";
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { checking, closeOverlay, exec, nextCommand, notify, openOverlay, panes, props, run, setShared, settings, shared, spaces, theme, window } from "herdr";
 
-                                     
+                                                     
 const MOD = "orca-status-ports";
 const SCAN_KEY = "orca-status-ports.scan";
 const OVERLAY_KEY = "orca-status-ports.overlay";
-const SCAN_EVERY_MS = 3e4;
-const CACHE_FRESH_MS = 3e4;
 const ICON = "mods/orca-assets";
 const PLUG_ICON = `${ICON}/plug--orca-right-sidebar-placeholders.svg`;
 function panelProps() {
@@ -52,11 +53,11 @@ var Ports = class extends View {
 		this.scanning = false;
 		this.externalOpen = panelProps()?.externalOpen === true;
 		const saved = savedScan();
-		this.scanned = saved && Date.now() - saved.at < CACHE_FRESH_MS ? saved.ports : null;
+		this.scanned = saved && Date.now() - saved.at < 3e4 ? saved.ports : null;
 		if (checking()) return;
 		this.refresh(cx);
 		if (this.isPanel()) return;
-		cx.timer.every(SCAN_EVERY_MS, (cxInner) => this.refresh(cxInner));
+		cx.timer.every(PORTS__SCAN_INTERVAL_MS, (cxInner) => this.refresh(cxInner));
 		cx.spawn(async (cxInner) => {
 			for (;;) {
 				const command = await nextCommand();
@@ -114,7 +115,7 @@ var Ports = class extends View {
 		const t = portTheme();
 		const view = sections(this.ports);
 		const label = view.externalCount > 0 ? `Ports — ${view.workspaceCount} workspace port${view.workspaceCount === 1 ? "" : "s"} · ${view.externalCount} external` : `Ports — ${view.workspaceCount} workspace port${view.workspaceCount === 1 ? "" : "s"}`;
-		return h_flex().w_full().h_full().items_center().justify_center().pr(10).bg(t.surface).border_t(1).border_color(t.border).child(h_flex().id("orca-ports-button").items_center().gap(5).px(4).py(2).rounded(4).role("button").cursor_pointer().accessibility_label(`Ports, ${view.workspaceCount} workspace port${view.workspaceCount === 1 ? "" : "s"}`).tooltip(label).hover((style) => style.bg(t.hover)).on_click(() => this.openPanel()).child(this.scanning ? svg(`${ICON}/loader-circle.svg`).size(11).flex_none().text_color(t.muted).spin(1e3) : svg(PLUG_ICON).size(11).flex_none().text_color(t.muted)).child(div().text_size(10).text_color(t.muted).child(String(view.workspaceCount))));
+		return h_flex().w_full().h_full().items_center().justify_center().pr(10).bg(t.surface).border_t(1).border_color(t.border).child(h_flex().id(BOTTOM_PORTS__PORTS_BUTTON_ID).items_center().gap(5).px(4).py(2).rounded(4).role("button").cursor_pointer().accessibility_label(`Ports, ${view.workspaceCount} workspace port${view.workspaceCount === 1 ? "" : "s"}`).tooltip(label).hover((style) => style.bg(t.hover)).on_click(() => this.openPanel()).child(this.scanning ? svg(`${ICON}/loader-circle.svg`).size(11).flex_none().text_color(t.muted).spin(1e3) : svg(PLUG_ICON).size(11).flex_none().text_color(t.muted)).child(div().text_size(10).text_color(t.muted).child(String(view.workspaceCount))));
 	}
 	openPanel() {
 		const open = savedOverlay();
@@ -205,13 +206,13 @@ var Ports = class extends View {
 	mono() {
 		return settings()?.font_family ?? "JetBrains Mono";
 	}
-	iconButton(id, icon, label, onClick) {
+	iconButton(id, icon, label, onActivate) {
 		return IconButton(id, label, svg(`${ICON}/${icon}.svg`).size(12).flex_none(), {
 			t: portTheme(),
 			size: 20,
 			radius: 4,
 			tooltip: label,
-			onClick
+			onActivate
 		});
 	}
 	header(t, view) {
@@ -224,21 +225,21 @@ var Ports = class extends View {
 			color: t.foreground,
 			textSize: 14,
 			tooltip: "Close",
-			onClick: () => this.closePanel()
+			onActivate: () => this.closePanel()
 		})));
 	}
 	groupHeader(t, group, first) {
 		return h_flex().w_full().h(PANEL.group).flex_none().items_center().justify_between().gap(8).px(12).border_b(1).border_color(fade(t.border, .4)).when(!first, (element) => element.border_t(1).border_color(fade(t.border, .4))).child(div().min_w(0).truncate().text_size(12).font_medium().text_color(t.foreground).child(group.displayName || "Workspace")).child(h_flex().flex_none().items_center().gap(6).child(this.iconButton(`go-${group.spaceId}`, "folder-open", "Go to Worktree", () => this.goToSpace(group.spaceId))).child(div().font_family(this.mono()).text_size(10).text_color(t.dim).child(String(group.ports.length))));
 	}
-	externalHeader(t, view) {
+	ExternalPortsCollapsibleTrigger(t, view) {
 		const chevron = this.externalOpen ? "chevron-down--orca-files" : "chevron-right--orca-files";
-		return h_flex().id("external-ports-toggle").w_full().h(PANEL.group).flex_none().items_center().gap(6).px(12).border_t(1).border_color(fade(t.border, .6)).role("button").cursor_pointer().hover((style) => style.bg(t.hover)).on_click(() => this.toggleExternal()).child(svg(`${ICON}/${chevron}.svg`).size(12).flex_none().text_color(t.muted)).child(div().text_size(11).font_medium().text_color(t.muted).child("EXTERNAL PORTS")).child(div().flex_1()).child(div().flex_none().font_family(this.mono()).text_size(10).text_color(t.dim).child(String(view.externalCount)));
+		return h_flex().id(PORTS__EXTERNAL_PORTS_COLLAPSIBLE_TRIGGER_ID).w_full().h(PANEL.group).flex_none().items_center().gap(6).px(12).border_t(1).border_color(fade(t.border, .6)).role("button").cursor_pointer().hover((style) => style.bg(t.hover)).on_click(() => this.toggleExternal()).child(svg(`${ICON}/${chevron}.svg`).size(12).flex_none().text_color(t.muted)).child(div().text_size(11).font_medium().text_color(t.muted).child("EXTERNAL PORTS")).child(div().flex_1()).child(div().flex_none().font_family(this.mono()).text_size(10).text_color(t.dim).child(String(view.externalCount)));
 	}
-	portRow(t, port, external) {
+	portListItem(t, port, external) {
 		const hovered = this.hoveredPort === port.id;
 		const name = port.processName ?? (port.pid ? `PID ${port.pid}` : "Unknown process");
 		const address = addressForPort(port);
-		return h_flex().id(`port-${port.id}`).w_full().h(PANEL.row).flex_none().items_start().gap(8).px(8).py(5).rounded(6).when(hovered, (element) => element.bg(t.hover)).on_hover((on, cx) => {
+		return h_flex().id(`${PORTS__LIST_ITEM_ID_PREFIX}${port.id}`).w_full().h(PANEL.row).flex_none().items_start().gap(8).px(8).py(5).rounded(6).when(hovered, (element) => element.bg(t.hover)).on_hover((on, cx) => {
 			let next = this.hoveredPort;
 			if (on) next = port.id;
 			else if (this.hoveredPort === port.id) next = null;
@@ -265,20 +266,20 @@ var Ports = class extends View {
 		const rows = [];
 		for (const [index, group] of view.groups.entries()) {
 			rows.push(this.groupHeader(t, group, index === 0));
-			for (const port of group.ports) rows.push(this.portRow(t, port, false));
+			for (const port of group.ports) rows.push(this.portListItem(t, port, false));
 		}
 		const externalRows = () => {
 			if (!this.externalOpen) return [];
 			if (view.external.length === 0) return [div().px(12).py(8).text_size(11).text_color(t.muted).child("No external ports detected")];
-			return view.external.map((port) => this.portRow(t, port, true));
+			return view.external.map((port) => this.portListItem(t, port, true));
 		};
 		const body = [
 			...empty ? [empty] : [],
 			...rows,
-			this.externalHeader(t, view),
+			this.ExternalPortsCollapsibleTrigger(t, view),
 			...externalRows()
 		];
-		return v_flex().id("orca-ports-panel").w(PANEL.width).child(this.header(t, view)).child(v_flex().max_h(PANEL.maxBody).overflow_y_scrollbar().children(body));
+		return v_flex().id(BOTTOM_PORTS__PORTS_POPOVER_ID).w(PANEL.width).child(this.header(t, view)).child(v_flex().max_h(PANEL.maxBody).overflow_y_scrollbar().children(body));
 	}
 	render(cx) {
 		return this.isPanel() ? this.renderPanel(cx) : this.renderButton(cx);

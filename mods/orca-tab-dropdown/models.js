@@ -1,7 +1,9 @@
-import { SPECS } from "./agent-flyout.js";
+import { SPECS } from "./agent-launch-specs.js";
+import { AGENT_CLI__TIMEOUT_MS } from "./agent-launch-policy.js";
+import "./agent-flyout.js";
 import { exec, home } from "herdr";
 
-                                       
+                                           
 const INSTALL_DIRS = [
 	".bun/bin",
 	".local/bin",
@@ -15,7 +17,7 @@ const INSTALL_DIRS = [
 async function agentExec(command, args) {
 	let first;
 	for (const program of [command, ...INSTALL_DIRS.map((dir) => `${home()}/${dir}/${command}`)]) try {
-		return await exec(program, args, { timeout: 6e4 });
+		return await exec(program, args, { timeout: AGENT_CLI__TIMEOUT_MS });
 	} catch (error) {
 		first ??= error;
 	}

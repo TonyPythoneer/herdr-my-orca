@@ -1,3 +1,5 @@
+import { PANE_HEADER__CLOSE_PANE_ID_PREFIX, PANE_HEADER__CLOSE_PANE_TITLE_ID_PREFIX, PANE_HEADER__ROOT_ID_PREFIX, PANE_HEADER__SHOW_PANE_AGENT_GROUP_ID_PREFIX } from "./pane-header-ids.js";
+import { PANE_AGENT_GROUP__MEMBER_ITEM_ID_PREFIX, PANE_AGENT_GROUP__POPUP_ID } from "./pane-agent-group-ids.js";
 import { IconButton } from "./icon-button.js";
 import { crewGroups, crewMembers, crewOf, crewSignature } from "./crew.js";
 import { ASSET_DIR, agentMark, statusMark } from "./status.js";
@@ -6,7 +8,7 @@ import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { closeOverlay, openOverlay, panes, props, run, setShared, settings, spaces, terminals, theme } from "herdr";
 
-                                    
+                                                   
 const pointerOf = (host) => Reflect.apply(Reflect.get(host, "mouse_position"), host, []);
 const GROUP_WORD = {
 	blocked: "need you",
@@ -249,7 +251,7 @@ var Pane = class extends View {
 			color: PALETTE.faint,
 			hoverBg: null,
 			hoverFg: PALETTE.soft,
-			onClick: (_e, cx) => {
+			onActivate: (_e, cx) => {
 				cx.stop_propagation();
 				if (typeof action === "function") action(cx);
 				else run(action, args);
@@ -259,7 +261,7 @@ var Pane = class extends View {
 	crewChip(pane, t) {
 		const groups = crewGroups(this.crew);
 		const label = groups.map((g) => `${g.members.length} ${GROUP_WORD[g.status]}`).join(", ");
-		return h_flex().id(`pane-crew-${pane}`).h(22).px(5).gap(4).items_center().flex_none().rounded(4).border_1().border_color(PALETTE.ghost).bg(PALETTE.chip).text_color(PALETTE.muted).hover((s) => s.bg(PALETTE.ghost).text_color(PALETTE.white)).cursor_pointer().tooltip(`Orchestration: ${label}`).role(BUTTON_ROLE).accessibility_label(`Show orchestration: ${label}`).on_click((_e, cx) => {
+		return h_flex().id(`${PANE_HEADER__SHOW_PANE_AGENT_GROUP_ID_PREFIX}${pane}`).h(22).px(5).gap(4).items_center().flex_none().rounded(4).border_1().border_color(PALETTE.ghost).bg(PALETTE.chip).text_color(PALETTE.muted).hover((s) => s.bg(PALETTE.ghost).text_color(PALETTE.white)).cursor_pointer().tooltip(`Orchestration: ${label}`).role(BUTTON_ROLE).accessibility_label(`Show orchestration: ${label}`).on_click((_e, cx) => {
 			cx.stop_propagation();
 			openOverlay({
 				mod: PANE_HEADER_MOD,
@@ -286,11 +288,11 @@ var Pane = class extends View {
 		const t = themeColors();
 		const crew = this.crew;
 		const sections = [["Managing", crew.managing], ["Managed by", crew.managedBy ? [crew.managedBy] : []]].filter(([, rows]) => rows.length > 0);
-		return v_flex().id("orca-crew-card").w_full().bg(t.surface).text_color(t.foreground).child(h_flex().h(36).flex_none().px(12).items_center().border_b(1).border_color(t.border).child(div().text_size(12).font_medium().child("Orchestration"))).children(sections.map(([title, rows]) => v_flex().pt(12).pb(6).child(h_flex().px(12).pb(6).gap(6).items_center().child(div().text_size(10).font_semibold().text_color(t.muted).child(title.toUpperCase())).child(div().text_size(10).font_semibold().text_color(t.muted).child(String(rows.length)))).children(rows.map((m) => this.crewRow(m, t)))));
+		return v_flex().id(PANE_AGENT_GROUP__POPUP_ID).w_full().bg(t.surface).text_color(t.foreground).child(h_flex().h(36).flex_none().px(12).items_center().border_b(1).border_color(t.border).child(div().text_size(12).font_medium().child("Orchestration"))).children(sections.map(([title, rows]) => v_flex().pt(12).pb(6).child(h_flex().px(12).pb(6).gap(6).items_center().child(div().text_size(10).font_semibold().text_color(t.muted).child(title.toUpperCase())).child(div().text_size(10).font_semibold().text_color(t.muted).child(String(rows.length)))).children(rows.map((m) => this.crewRow(m, t)))));
 	}
 	crewRow(m, t) {
 		const mark = agentMark(m, 13, t);
-		const row = h_flex().id(`crew-row-${m.address}`).h(24).w_full().pl(12).pr(6).gap(4).items_center().cursor_pointer().hover((s) => s.bg(PALETTE.crewRowHover)).role(BUTTON_ROLE).accessibility_label(`${titleOf(m)} - ${m.status}`).on_click((_e, cx) => {
+		const row = h_flex().id(`${PANE_AGENT_GROUP__MEMBER_ITEM_ID_PREFIX}${m.address}`).h(24).w_full().pl(12).pr(6).gap(4).items_center().cursor_pointer().hover((s) => s.bg(PALETTE.crewRowHover)).role(BUTTON_ROLE).accessibility_label(`${titleOf(m)} - ${m.status}`).on_click((_e, cx) => {
 			cx.stop_propagation();
 			run(RUN.focusAgent, { terminal: m.address });
 			const overlay = paneProps().overlay;
@@ -307,7 +309,7 @@ var Pane = class extends View {
 		const tabTitle = tab && tab.named ? tab.name : p.title;
 		const isFocused = Boolean(p.focused);
 		const paneCount = panes().filter((x) => x.tab === p.tab).length;
-		return h_flex().id(`pane-head-${pane}`).size_full().h(32).px(6).items_center().relative().bg(PALETTE.header).border_b(1).border_color(isFocused ? PALETTE.focusedBorder : PALETTE.border).when(!isFocused, (el) => el.opacity(.95)).text_size(12).font_family("JetBrains Mono").on_hover((hovered, hoverCx) => {
+		return h_flex().id(`${PANE_HEADER__ROOT_ID_PREFIX}${pane}`).size_full().h(32).px(6).items_center().relative().bg(PALETTE.header).border_b(1).border_color(isFocused ? PALETTE.focusedBorder : PALETTE.border).when(!isFocused, (el) => el.opacity(.95)).text_size(12).font_family("JetBrains Mono").on_hover((hovered, hoverCx) => {
 			this.hovered = hovered;
 			hoverCx.notify();
 		}).on_click(() => run(RUN.focusPane, { pane })).on_mouse_down(MOUSE.right, (_e, downCx) => {
@@ -325,7 +327,7 @@ var Pane = class extends View {
 			color: PALETTE.faint,
 			hoverBg: PALETTE.ghost,
 			hoverFg: PALETTE.danger,
-			onClick: (_e, clickCx) => {
+			onActivate: (_e, clickCx) => {
 				clickCx.stop_propagation();
 				run(paneCount > 1 ? RUN.closePane : RUN.closeTab, paneCount > 1 ? { pane: p.pane } : { id: p.tab });
 			}
@@ -333,7 +335,7 @@ var Pane = class extends View {
 	}
 	titleCluster(p, tabTitle, isFocused, paneCount) {
 		return h_flex().items_center().gap(4).child(h_flex().h(26).px(8).gap(6).items_center().rounded(4).bg(isFocused ? PALETTE.titleFocused : PALETTE.title).border_1().border_color(isFocused ? PALETTE.focusedBorder : PALETTE.titleBorder).cursor_pointer().child(div().text_size(11).text_color(PALETTE.caret).child(">")).child(div().max_w(180).truncate().text_size(12).font_medium().text_color(isFocused ? PALETTE.white : PALETTE.muted).child(tabTitle || "terminal")).child(this.closeButton(p, paneCount, {
-			id: `ph-x-title-${p.pane}`,
+			id: `${PANE_HEADER__CLOSE_PANE_TITLE_ID_PREFIX}${p.pane}`,
 			size: 16,
 			radius: 3,
 			glyph: 10
@@ -369,19 +371,22 @@ var Pane = class extends View {
 			this.openPaneMenu(pane, p.terminal);
 		}).when(this.hovered && paneCount > 1, (el) => el.child(this.gripDots()));
 	}
+	commandButton(p, isFocused) {
+		return h_flex().h(22).px(6).gap(4).items_center().rounded(4).border_1().border_color(PALETTE.ghost).text_color(isFocused ? PALETTE.white : PALETTE.muted).hover((s) => s.bg(PALETTE.ghost).text_color(PALETTE.white)).tooltip("Open pane commands").on_click((_e, clickCx) => {
+			clickCx.stop_propagation();
+			this.openPaneMenu(p.pane, p.terminal);
+		}).child(div().text_size(9).text_color(PALETTE.muted).child("▷")).child(div().text_size(11).font_medium().child("Command"));
+	}
 	actionCluster(p, isFocused, paneCount) {
 		const pane = p.pane;
-		return h_flex().items_center().gap(2).when(!isFocused, (el) => el.opacity(.6).hover((s) => s.opacity(1))).when(crewMembers(this.crew).length > 0, (el) => el.child(this.crewChip(pane, themeColors()))).child(h_flex().h(22).px(6).gap(4).items_center().rounded(4).border_1().border_color(PALETTE.ghost).text_color(isFocused ? PALETTE.white : PALETTE.muted).hover((s) => s.bg(PALETTE.ghost).text_color(PALETTE.white)).tooltip("Open pane commands").on_click((_e, clickCx) => {
-			clickCx.stop_propagation();
-			this.openPaneMenu(pane, p.terminal);
-		}).child(div().text_size(9).text_color(PALETTE.muted).child("▷")).child(div().text_size(11).font_medium().child("Command"))).child(this.button(`ph-m-${pane}`, "Pane actions", "ellipsis", () => this.openPaneMenu(pane, p.terminal))).child(this.button(`ph-r-${pane}`, SPLIT_RIGHT_LABEL, "square-split-vertical", RUN.splitPane, {
+		return h_flex().items_center().gap(2).when(!isFocused, (el) => el.opacity(.6).hover((s) => s.opacity(1))).when(crewMembers(this.crew).length > 0, (el) => el.child(this.crewChip(pane, themeColors()))).child(this.commandButton(p, isFocused)).child(this.button(`pane-header--open-pane-actions-button-${pane}`, "Pane actions", "ellipsis", () => this.openPaneMenu(pane, p.terminal))).child(this.button(`pane-header--split-pane-right-${pane}`, SPLIT_RIGHT_LABEL, "square-split-vertical", RUN.splitPane, {
 			direction: DIRECTION.right,
 			pane
-		})).child(this.button(`ph-d-${pane}`, "Split terminal down", "split-down", RUN.splitPane, {
+		})).child(this.button(`pane-header--split-pane-down-${pane}`, "Split terminal down", "split-down", RUN.splitPane, {
 			direction: DIRECTION.down,
 			pane
 		})).child(this.closeButton(p, paneCount, {
-			id: `ph-x-${pane}`,
+			id: `${PANE_HEADER__CLOSE_PANE_ID_PREFIX}${pane}`,
 			size: 24,
 			radius: 6,
 			glyph: 12

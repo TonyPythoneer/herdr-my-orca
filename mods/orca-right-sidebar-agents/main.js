@@ -1,11 +1,13 @@
+import { AGENT_SESSIONS__LIVE_AGENTS_LIST_ID, AGENT_SESSIONS__LIVE_AGENT_ID_PREFIX, AGENT_SESSIONS__ROOT_ID, AGENT_SESSIONS__SCOPE_TOGGLE_ID_PREFIX, AGENT_SESSIONS__SEARCH_CLEAR_BUTTON_ID, AGENT_SESSIONS__SESSION_HISTORY_ID_PREFIX } from "./agent-sessions-ids.js";
 import { panelFrame } from "./panel-motion.js";
 import { AGENT } from "./agent-catalog.js";
+import { SESSION_HISTORY__RESCAN_INTERVAL_MS, SESSION_HISTORY__SCAN_COUNT, SESSION_HISTORY__SCAN_TIMEOUT_MS } from "./session-history.js";
 import { themeColor } from "./theme-color.js";
 import { View, div, image, svg } from "gpui-kit";
 import { Input, InputState, h_flex, v_flex } from "gpui-base";
 import { agents, exec, run, spaces, theme } from "herdr";
 
-                                             
+                                                      
 const ROLE = {
 	user: "user",
 	assistant: "assistant"
@@ -164,11 +166,8 @@ function countLabel(shown, loaded) {
 function countBar(shown, loaded, t) {
 	return h_flex().h(32).flex_none().items_center().pl(12).pr(6).border_b(1).border_color(t.border).bg(fade(t.raised, .6)).child(div().flex_1().min_w(0).truncate().text_size(12).font_semibold().child(countLabel(shown, loaded)));
 }
-const MAX_SESSIONS = 12;
-const SCAN_TIMEOUT_MS = 15e3;
 const REPAINT_MS = 1e3;
-const RESCAN_MS = 6e4;
-const OMP_LIST = `root="\${OMP_CODING_AGENT_DIR:-\${PI_CODING_AGENT_DIR:-\$HOME/.omp/agent}}"; case "\$root" in */sessions) ;; *) root="\$root/sessions" ;; esac; ls -1t "$root"/*/*.jsonl 2>/dev/null | head -n ${MAX_SESSIONS}`;
+const OMP_LIST = `root="\${OMP_CODING_AGENT_DIR:-\${PI_CODING_AGENT_DIR:-\$HOME/.omp/agent}}"; case "\$root" in */sessions) ;; *) root="\$root/sessions" ;; esac; ls -1t "$root"/*/*.jsonl 2>/dev/null | head -n ${12}`;
 const OMP_READ = "head -c 65536 \"$1\"; printf \"\\n\"; tail -c 16384 \"$1\" | tail -n 2";
 function sessionIdFromFileName(fileName) {
 	const name = fileName.replace(/\.jsonl$/, "");
@@ -281,7 +280,7 @@ function parseOmpSession(path, content) {
 	};
 }
 async function scanOmpSessions() {
-	const paths = (await exec("sh", ["-c", OMP_LIST], { timeout: SCAN_TIMEOUT_MS })).stdout.split("\n").filter(Boolean).slice(0, MAX_SESSIONS);
+	const paths = (await exec("sh", ["-c", OMP_LIST], { timeout: SESSION_HISTORY__SCAN_TIMEOUT_MS })).stdout.split("\n").filter(Boolean).slice(0, 12);
 	return (await Promise.all(paths.map(async (path) => {
 		try {
 			return [path, (await exec("sh", [
@@ -289,7 +288,7 @@ async function scanOmpSessions() {
 				OMP_READ,
 				"read",
 				path
-			], { timeout: SCAN_TIMEOUT_MS })).stdout];
+			], { timeout: SESSION_HISTORY__SCAN_TIMEOUT_MS })).stdout];
 		} catch {
 			return [path, ""];
 		}
@@ -354,7 +353,7 @@ var AgentsPanel = class extends View {
 			tickCx.notify();
 		});
 		this.refreshHistory(cx);
-		cx.timer.every(RESCAN_MS, (tickCx) => this.refreshHistory(tickCx));
+		cx.timer.every(SESSION_HISTORY__RESCAN_INTERVAL_MS, (tickCx) => this.refreshHistory(tickCx));
 	}
 	refreshHistory(cx) {
 		if (this.historyLoading) return;
@@ -376,18 +375,18 @@ var AgentsPanel = class extends View {
 		run("terminal.open", args);
 	}
 	row(a, t) {
-		return h_flex().id(`agent-${a.address}`).w_full().min_w(0).flex_none().px(12).py(8).gap(6).items_start().border_b(1).border_color(t.border).cursor_pointer().hover((s) => s.bg(t.hover)).role("button").accessibility_label(`${title(a)} — ${a.status}`).on_click(() => run("agent.focus", { terminal: a.address })).child(v_flex().flex_1().min_w(0).child(rowTitle(title(a), t)).child(agentMeta(a, t)));
+		return h_flex().id(`${AGENT_SESSIONS__LIVE_AGENT_ID_PREFIX}${a.address}`).w_full().min_w(0).flex_none().px(12).py(8).gap(6).items_start().border_b(1).border_color(t.border).cursor_pointer().hover((s) => s.bg(t.hover)).role("button").accessibility_label(`${title(a)} — ${a.status}`).on_click(() => run("agent.focus", { terminal: a.address })).child(v_flex().flex_1().min_w(0).child(rowTitle(title(a), t)).child(agentMeta(a, t)));
 	}
 	historyRow(s, t) {
-		return h_flex().id(`session-${s.path}`).w_full().min_w(0).flex_none().px(12).py(8).gap(6).items_start().border_b(1).border_color(t.border).cursor_pointer().hover((st) => st.bg(t.hover)).role("button").accessibility_label(`Resume ${s.title}`).on_click(() => this.resume(s)).child(v_flex().flex_1().min_w(0).child(rowTitle(s.title, t)).child(previewRow(s.preview, t)).child(sessionMeta(s, t)));
+		return h_flex().id(`${AGENT_SESSIONS__SESSION_HISTORY_ID_PREFIX}${s.path}`).w_full().min_w(0).flex_none().px(12).py(8).gap(6).items_start().border_b(1).border_color(t.border).cursor_pointer().hover((st) => st.bg(t.hover)).role("button").accessibility_label(`Resume ${s.title}`).on_click(() => this.resume(s)).child(v_flex().flex_1().min_w(0).child(rowTitle(s.title, t)).child(previewRow(s.preview, t)).child(sessionMeta(s, t)));
 	}
 	groupHeader(label, count, t) {
 		return h_flex().w_full().h(32).flex_none().items_center().gap(6).px(12).border_t(1).border_b(1).border_color(t.border).bg(fade(t.raised, .6)).child(div().flex_1().min_w(0).truncate().text_size(12).font_semibold().child(label)).child(div().flex_none().px(6).py(2).rounded(4).border_1().border_color(t.border).bg(t.background).text_size(11).font_semibold().child(String(count)));
 	}
-	scopeSwitch(scope, workspaceAvailable, projectAvailable, t) {
+	agentSessionScopeToggleGroup(scope, workspaceAvailable, projectAvailable, t) {
 		const seg = (key, label, available) => {
 			const active = scope === key;
-			return div().id(`agent-sessions-scope-${key}`).flex_1().min_w(0).h(24).flex().items_center().justify_center().rounded(4).px(6).text_size(11).font_medium().when(active, (e) => e.bg(fade(t.foreground, .1)).text_color(t.foreground).border_1().border_color(t.border)).when(!active && available, (e) => e.text_color(t.muted).cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground))).when(!available, (e) => e.text_color(t.dim).opacity(.4)).on_click((_e, clickCx) => {
+			return div().id(`${AGENT_SESSIONS__SCOPE_TOGGLE_ID_PREFIX}${key}`).flex_1().min_w(0).h(24).flex().items_center().justify_center().rounded(4).px(6).text_size(11).font_medium().when(active, (e) => e.bg(fade(t.foreground, .1)).text_color(t.foreground).border_1().border_color(t.border)).when(!active && available, (e) => e.text_color(t.muted).cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground))).when(!available, (e) => e.text_color(t.dim).opacity(.4)).on_click((_e, clickCx) => {
 				if (!available || this.scope === key) return;
 				this.scope = key;
 				clickCx.notify();
@@ -397,13 +396,13 @@ var AgentsPanel = class extends View {
 	}
 	searchBar(t) {
 		const q = this.search.value();
-		return h_flex().w_full().h(30).px(8).gap(6).items_center().rounded(6).border_1().border_color(t.border).bg(fade(t.input, .4)).child(svg(ICON.search).size(13).flex_none().text_color(t.muted)).child(Input.new(this.search).flex_1().min_w(0).text_size(12).text_color(t.foreground).bg(TRANSPARENT)).when(Boolean(q), (e) => e.child(div().id("agents-search-clear").size(18).flex_none().flex().items_center().justify_center().rounded(4).cursor_pointer().text_color(t.muted).hover((s) => s.text_color(t.foreground).bg(t.hover)).on_click((_e, clickCx) => {
+		return h_flex().w_full().h(30).px(8).gap(6).items_center().rounded(6).border_1().border_color(t.border).bg(fade(t.input, .4)).child(svg(ICON.search).size(13).flex_none().text_color(t.muted)).child(Input.new(this.search).flex_1().min_w(0).text_size(12).text_color(t.foreground).bg(TRANSPARENT)).when(Boolean(q), (e) => e.child(div().id(AGENT_SESSIONS__SEARCH_CLEAR_BUTTON_ID).size(18).flex_none().flex().items_center().justify_center().rounded(4).cursor_pointer().text_color(t.muted).hover((s) => s.text_color(t.foreground).bg(t.hover)).on_click((_e, clickCx) => {
 			this.search.set_value("");
 			clickCx.notify();
 		}).child(svg(ICON.clear).size(12))));
 	}
 	controls(t, scope, workspaceAvailable, projectAvailable) {
-		return v_flex().flex_none().px(10).py(8).gap(8).border_b(1).border_color(t.border).child(v_flex().w_full().min_w(0).child(div().truncate().text_size(12).font_semibold().child("Agent Session History")).child(div().truncate().text_size(11).text_color(t.muted).child("Resume past sessions"))).child(this.scopeSwitch(scope, workspaceAvailable, projectAvailable, t)).child(this.searchBar(t));
+		return v_flex().flex_none().px(10).py(8).gap(8).border_b(1).border_color(t.border).child(v_flex().w_full().min_w(0).child(div().truncate().text_size(12).font_semibold().child("Agent Session History")).child(div().truncate().text_size(11).text_color(t.muted).child("Resume past sessions"))).child(this.agentSessionScopeToggleGroup(scope, workspaceAvailable, projectAvailable, t)).child(this.searchBar(t));
 	}
 	render() {
 		return panelFrame(this.renderBody());
@@ -418,13 +417,13 @@ var AgentsPanel = class extends View {
 		const effectiveScope = effectiveScopeOf(this.scope, workspaceAvailable, projectAvailable);
 		const filtered = liveAgents(effectiveScope, activeSpace, sp, projectAvailable, isSameProject);
 		const history = searchedHistory(scopedHistory(this.history, effectiveScope, activeSpace, projectAvailable ? projectPaths : null), this.search.value().trim().toLowerCase());
-		return v_flex().id("agents").size_full().min_h(0).overflow_hidden().text_color(t.foreground).child(this.controls(t, effectiveScope, workspaceAvailable, projectAvailable)).child(countBar(history.length, this.history.length, t)).child(this.sessionList(t, filtered, history));
+		return v_flex().id(AGENT_SESSIONS__ROOT_ID).size_full().min_h(0).overflow_hidden().text_color(t.foreground).child(this.controls(t, effectiveScope, workspaceAvailable, projectAvailable)).child(countBar(history.length, this.history.length, t)).child(this.sessionList(t, filtered, history));
 	}
 	emptyState(t) {
 		return v_flex().size_full().items_center().justify_center().px(16).text_color(t.muted).child(div().mb(12).opacity(.5).child(svg(ICON.empty).size(28))).child(div().text_size(14).font_medium().text_center().child(this.history.length ? "No sessions match the current filters" : "No agent sessions found"));
 	}
 	sessionList(t, filtered, history) {
-		return v_flex().id("agents-list").flex_1().min_h(0).overflow_y_scrollbar().child(this.groupHeader("Live agents", filtered.length, t)).children(filtered.map((a) => this.row(a, t))).when(!filtered.length, (el) => el.child(noLiveAgentsLine(t))).child(this.groupHeader("Past sessions", history.length, t)).when(Boolean(this.historyError), (el) => el.child(errorLine(this.historyError ?? "", t))).when(this.historyLoading && !this.history.length, (el) => el.child(loadingLine(t))).children(history.map((s) => this.historyRow(s, t))).when(!this.historyLoading && !history.length, (el) => el.child(this.emptyState(t)));
+		return v_flex().id(AGENT_SESSIONS__LIVE_AGENTS_LIST_ID).flex_1().min_h(0).overflow_y_scrollbar().child(this.groupHeader("Live agents", filtered.length, t)).children(filtered.map((a) => this.row(a, t))).when(!filtered.length, (el) => el.child(noLiveAgentsLine(t))).child(this.groupHeader("Past sessions", history.length, t)).when(Boolean(this.historyError), (el) => el.child(errorLine(this.historyError ?? "", t))).when(this.historyLoading && !this.history.length, (el) => el.child(loadingLine(t))).children(history.map((s) => this.historyRow(s, t))).when(!this.historyLoading && !history.length, (el) => el.child(this.emptyState(t)));
 	}
 };
 

@@ -1,8 +1,10 @@
+import { AGENT_SETTINGS__PERMISSION_ITEM_ID_PREFIX, AGENT_SETTINGS__PERMISSION_MENU_ITEM_ID_PREFIX, AGENT_SETTINGS__PERMISSION_POPOVER_ID_PREFIX } from "./agent-settings-ids.js";
+import { AGENT_SETTINGS__SHARED_ASSET_PATHS } from "./agent-settings-assets.js";
 import { PERMISSION_DESCRIPTIONS, PERMISSION_LABELS, permissionChoices } from "./permissions.js";
 import { div, svg } from "gpui-kit";
 import { Popover, h_flex, v_flex } from "gpui-base";
 
-                                                  
+                                                   
 const AGENT_OWN = "Terminals and chats follow the agent's own permission settings.";
 const DETAIL_NAMES = 3;
 function choiceDetail(choice, names) {
@@ -114,15 +116,8 @@ const ICONS = {
 function isIconChoice(choice) {
 	return Object.hasOwn(ICONS, choice);
 }
-const SHARED_ASSET_PATHS = Object.freeze({
-	"mods/orca-agent-settings/chevron-down.svg": "mods/orca-assets/chevron-down--orca-agent-settings.svg",
-	"mods/orca-agent-settings/chevron-left.svg": "mods/orca-assets/chevron-left--orca-agent-settings.svg",
-	"mods/orca-agent-settings/chevron-right.svg": "mods/orca-assets/chevron-right--orca-agent-settings.svg",
-	"mods/orca-agent-settings/eye.svg": "mods/orca-assets/eye--orca-agent-flyout.svg",
-	"mods/orca-agent-settings/square-terminal.svg": "mods/orca-assets/square-terminal--orca-agent-settings.svg"
-});
 function sharedAsset(path) {
-	return SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
+	return AGENT_SETTINGS__SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
 }
 function permissionIcon(choice, color, size = 14) {
 	const name = isIconChoice(choice) ? ICONS[choice] : ICONS.own;
@@ -137,13 +132,13 @@ function menuItem(menuId, item, active, t) {
 	const choice = item.choice ?? "";
 	const description = item.description ?? "";
 	const detail = item.detail ?? "";
-	return v_flex().w_full().when(item.separator, (el) => el.child(div().w_full().h(1).my(4).bg(t.border))).child(h_flex().id(`am-perm-${menuId}-${item.id}`).w_full().px(8).py(6).gap(8).items_start().rounded(6).cursor_pointer().bg(active ? t.hover : "#00000000").hover((style) => style.bg(t.hover)).role("button").accessibility_label(item.label).on_click((_event, cx) => item.onPick(cx)).child(div().size(5).mt(6).flex_none().rounded_full().bg(item.selected ? t.foreground : "#00000000")).child(v_flex().flex_1().min_w(0).gap(2).child(h_flex().gap(6).items_center().when(choice, (el) => el.child(permissionIcon(choice, tone))).child(div().text_size(12).font_medium().text_color(tone).child(item.label)).when(item.suffix, (el) => suffixChildren(el, item.suffix, t))).when(description, (el) => el.child(div().text_size(11).line_height("15px").text_color(t.muted).child(description))).when(detail, (el) => el.child(div().text_size(10).text_color(t.dim).child(detail)))));
+	return v_flex().w_full().when(item.separator, (el) => el.child(div().w_full().h(1).my(4).bg(t.border))).child(h_flex().id(`${AGENT_SETTINGS__PERMISSION_MENU_ITEM_ID_PREFIX}${menuId}-${item.id}`).w_full().px(8).py(6).gap(8).items_start().rounded(6).cursor_pointer().bg(active ? t.hover : "#00000000").hover((style) => style.bg(t.hover)).role("button").accessibility_label(item.label).on_click((_event, cx) => item.onPick(cx)).child(div().size(5).mt(6).flex_none().rounded_full().bg(item.selected ? t.foreground : "#00000000")).child(v_flex().flex_1().min_w(0).gap(2).child(h_flex().gap(6).items_center().when(choice, (el) => el.child(permissionIcon(choice, tone))).child(div().text_size(12).font_medium().text_color(tone).child(item.label)).when(item.suffix, (el) => suffixChildren(el, item.suffix, t))).when(description, (el) => el.child(div().text_size(11).line_height("15px").text_color(t.muted).child(description))).when(detail, (el) => el.child(div().text_size(10).text_color(t.dim).child(detail)))));
 }
 function permissionSelect(spec, t) {
 	const tone = spec.warn ? t.blocked : t.foreground;
 	const prefix = spec.prefix ?? "";
-	const trigger = h_flex().id(`am-perm-${spec.id}`).h(28).px(10).gap(6).flex_none().items_center().rounded(6).border_1().border_color(spec.open ? t.ring : t.input).bg(t.raised).cursor_pointer().role("button").accessibility_label(`${spec.label}: choose permission`).tooltip("Choose how much this agent may do without asking").child(permissionIcon(spec.choice, tone)).when(prefix, (el) => el.child(div().text_size(12).font_medium().text_color(t.muted).child(`${prefix} ·`))).child(div().text_size(12).font_medium().text_color(tone).child(spec.label)).child(svg("mods/orca-assets/chevron-down--orca-agent-settings.svg").size(12).flex_none().text_color(t.muted));
-	return Popover.new(`am-perm-pop-${spec.id}`).open(spec.open).anchor("top_right").on_open_change((open, cx) => spec.onOpenChange(open, cx)).trigger(trigger).content(v_flex().w(spec.width ?? 320).p(4).gap(1).rounded(8).border_1().border_color(t.border).bg(t.popover).children(spec.items.map((item, index) => menuItem(spec.id, item, spec.active === index, t))));
+	const trigger = h_flex().id(`${AGENT_SETTINGS__PERMISSION_ITEM_ID_PREFIX}${spec.id}`).h(28).px(10).gap(6).flex_none().items_center().rounded(6).border_1().border_color(spec.open ? t.ring : t.input).bg(t.raised).cursor_pointer().role("button").accessibility_label(`${spec.label}: choose permission`).tooltip("Choose how much this agent may do without asking").child(permissionIcon(spec.choice, tone)).when(prefix, (el) => el.child(div().text_size(12).font_medium().text_color(t.muted).child(`${prefix} ·`))).child(div().text_size(12).font_medium().text_color(tone).child(spec.label)).child(svg("mods/orca-assets/chevron-down--orca-agent-settings.svg").size(12).flex_none().text_color(t.muted));
+	return Popover.new(`${AGENT_SETTINGS__PERMISSION_POPOVER_ID_PREFIX}${spec.id}`).open(spec.open).anchor("top_right").on_open_change((open, cx) => spec.onOpenChange(open, cx)).trigger(trigger).content(v_flex().w(spec.width ?? 320).p(4).gap(1).rounded(8).border_1().border_color(t.border).bg(t.popover).children(spec.items.map((item, index) => menuItem(spec.id, item, spec.active === index, t))));
 }
 
 export { agentPermissionItems, defaultPermissionItems, permissionRow, permissionSelect };

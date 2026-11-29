@@ -3,7 +3,7 @@ import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { keys, openOverlay, run, spaces, theme } from "herdr";
 
-                                
+                                                     
 const LANDING_ASSET_DIR = "mods/orca-landing";
 const SHARED_ASSET_DIR = "mods/orca-assets";
 const SHARED_ASSET_PATHS = Object.freeze({
@@ -37,14 +37,14 @@ function landingTheme(raw) {
 		canvas: themeColor(raw.canvas)
 	};
 }
-function keyCap(label, t) {
+function keyboardShortcutKey(label, t) {
 	return div().flex_none().h(20).min_w(24).px(6).py(2).flex().items_center().justify_center().rounded(4).border_1().border_color(t.border).bg(KEYCAP_BACKGROUND).text_size(TEXT_SMALL).font_medium().text_color(t.muted).child(label);
 }
 function combo(caps, t) {
 	const row = h_flex().items_center().gap(4);
 	caps.forEach((k, i) => {
 		if (i) row.child(div().text_size(TEXT_SMALL).text_color(t.muted).child(KEY_SEPARATOR));
-		row.child(keyCap(k, t));
+		row.child(keyboardShortcutKey(k, t));
 	});
 	return row;
 }
@@ -55,8 +55,8 @@ function keysFor(action) {
 function brandMark() {
 	return div().size(80).flex_none().flex().items_center().justify_center().rounded(16).border_1().border_color(BRAND_BORDER).bg(BRAND_BACKGROUND).child(div().text_size(16).font_bold().text_color(BRAND_FOREGROUND).child("HERDR"));
 }
-function actionButton(id, icon, label, onClick, t) {
-	return h_flex().id(id).flex_none().h(36).px(16).gap(6).items_center().rounded(6).border_1().border_color(t.border).bg(BUTTON_BACKGROUND).text_size(TEXT_BODY).font_medium().text_color(t.foreground).cursor_pointer().role("button").accessibility_label(label).hover((s) => s.bg(BUTTON_HOVER_BACKGROUND)).on_click(onClick).child(svg(sharedAsset(`${LANDING_ASSET_DIR}/${icon}.svg`)).size(ICON_SIZE).flex_none()).child(label);
+function actionButton(id, icon, label, handleClick, t) {
+	return h_flex().id(id).flex_none().h(36).px(16).gap(6).items_center().rounded(6).border_1().border_color(t.border).bg(BUTTON_BACKGROUND).text_size(TEXT_BODY).font_medium().text_color(t.foreground).cursor_pointer().role("button").accessibility_label(label).hover((s) => s.bg(BUTTON_HOVER_BACKGROUND)).on_click(handleClick).child(svg(sharedAsset(`${LANDING_ASSET_DIR}/${icon}.svg`)).size(ICON_SIZE).flex_none()).child(label);
 }
 function actionRow(t) {
 	return h_flex().items_center().justify_center().gap(10).child(actionButton("landing-add", "folder-plus", "Add project", () => run(ACTION.newSpace), t)).child(actionButton("landing-create", "git-branch-plus", CREATE_WORKSPACE, () => openOverlay({

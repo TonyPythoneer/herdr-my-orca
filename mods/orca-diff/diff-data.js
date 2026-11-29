@@ -1,6 +1,7 @@
 import { diffLines, untrackedPreview } from "./diff-rows.js";
+import { GIT_DIFF__BATCH_BYTES, GIT_DIFF__BATCH_PATHS_COUNT, GIT_DIFF__MAX_LINES_COUNT } from "./git-diff.js";
 
-                                  
+                                           
 const READ = [
 	"--no-optional-locks",
 	"--literal-pathspecs",
@@ -18,10 +19,7 @@ const TAIL = [
 	"--no-renames",
 	"--"
 ];
-const BATCH_MAX_PATHS = 200;
-const BATCH_MAX_BYTES = 16e3;
 const BYTES_PER_CHAR = 3;
-const MAX_DIFF_LINES = 5e3;
 const NO_INDEX = "--no-index";
 const CACHED = "--cached";
 const DEV_NULL = "/dev/null";
@@ -36,7 +34,7 @@ function batches(paths) {
 	let part = [], size = 0;
 	for (const path of paths) {
 		const bytes = path.length * BYTES_PER_CHAR + 1;
-		if (part.length && (part.length === BATCH_MAX_PATHS || size + bytes > BATCH_MAX_BYTES)) {
+		if (part.length && (part.length === 200 || size + bytes > 16e3)) {
 			out.push(part);
 			part = [];
 			size = 0;
@@ -181,7 +179,7 @@ function jobLines(job, r, many) {
 	return {
 		lines: [...job.title ? [job.title] : [], ...diffLines(r.stdout, many ? {
 			files: true,
-			max: MAX_DIFF_LINES
+			max: GIT_DIFF__MAX_LINES_COUNT
 		} : {})],
 		content: true
 	};
@@ -208,7 +206,7 @@ async function loadDiff(target, exec) {
 		if (!added.lines.length) continue;
 		hasDiff = true;
 		lines.push(...added.lines);
-		if (added.content && many && lines.length > MAX_DIFF_LINES) return [...lines.slice(0, MAX_DIFF_LINES), `… diff cut at ${MAX_DIFF_LINES} lines`];
+		if (added.content && many && lines.length > 5e3) return [...lines.slice(0, GIT_DIFF__MAX_LINES_COUNT), `… diff cut at ${GIT_DIFF__MAX_LINES_COUNT} lines`];
 	}
 	if (!hasDiff) lines.push(NO_CHANGES);
 	return lines;

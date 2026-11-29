@@ -1,3 +1,6 @@
+import { TASK__DEFAULT_DELAY_SECONDS, TASK__NOTE_MAX_LENGTH, TASK__RETRY_INTERVAL_MS, TASK__SLOW_RETRY_AFTER_COUNT, TASK__SLOW_RETRY_INTERVAL_MS, TASK__TIMEOUT_MS } from "./task-policy.js";
+
+                              
 const TASKS_FILE = "tasks.json";
 const TASKS_VERSION = 1;
 const PING_PROMPT = "ping";
@@ -7,20 +10,10 @@ const WINDOW_MINUTES = {
 	h5: 300,
 	wk: 10080
 };
-const WINDOW_LABEL = {
-	h5: "5h",
-	wk: "weekly"
+const PROVIDERS = {
+	claude: true,
+	codex: true
 };
-const PROVIDER_LABEL = {
-	claude: "Claude",
-	codex: "Codex"
-};
-const RETRY_MS = 2 * MS_PER_MINUTE;
-const RETRY_SLOW_MS = 30 * MS_PER_MINUTE;
-const RETRY_SLOW_AFTER = 4;
-const NOTE_MAX = 300;
-const TASK_TIMEOUT_MS = 18e4;
-const DEFAULT_DELAY_SECONDS = 5;
 const NOT_RUN_CODE = -1;
 const DAILY_TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
 const prop = (value, key) => value?.[key];
@@ -37,7 +30,7 @@ function defaultTasks(options = {}) {
 				type: "reset",
 				provider: "claude",
 				window: "h5",
-				delaySeconds: DEFAULT_DELAY_SECONDS
+				delaySeconds: 5
 			},
 			argv: [
 				"claude",
@@ -58,7 +51,7 @@ function defaultTasks(options = {}) {
 				type: "reset",
 				provider: "codex",
 				window: "h5",
-				delaySeconds: DEFAULT_DELAY_SECONDS
+				delaySeconds: 5
 			},
 			argv: [
 				"codex",
@@ -129,7 +122,7 @@ const objectOrNull = (value) => isObjectLike(value) ? value : null;
 const isArgvOfStrings = (argv) => Array.isArray(argv) && argv.length > 0 && argv.every((arg) => typeof arg === "string");
 const hasOwn = (object, key) => Object.hasOwn(object, key);
 function resetTriggerProblem(trigger, where) {
-	if (!hasOwn(PROVIDER_LABEL, trigger.provider)) return `${where} needs trigger.provider "claude" or "codex".`;
+	if (!hasOwn(PROVIDERS, trigger.provider)) return `${where} needs trigger.provider "claude" or "codex".`;
 	if (!hasOwn(WINDOW_MINUTES, trigger.window)) return `${where} needs trigger.window "h5" or "wk".`;
 	return null;
 }
@@ -155,12 +148,6 @@ function serializeTasks(config) {
 }
 function windowMinutes(window) {
 	return hasOwn(WINDOW_MINUTES, window) ? WINDOW_MINUTES[window] : WINDOW_MINUTES.h5;
-}
-function windowLabel(window) {
-	return hasOwn(WINDOW_LABEL, window) ? WINDOW_LABEL[window] : String(window ?? "");
-}
-function providerLabel(provider) {
-	return hasOwn(PROVIDER_LABEL, provider) ? PROVIDER_LABEL[provider] : String(provider ?? "");
 }
 function nextRunAt(task, ctx = {}) {
 	const now = ctx.now ?? Date.now();
@@ -189,9 +176,9 @@ function nextResetRun(task, trigger, resets, now) {
 }
 const isUnmetered = (trigger, reported) => prop(trigger, "window") === "h5" && prop(reported, "metered5h") === false;
 function retryAt(lastAt, fails) {
-	return lastAt + (Number(fails ?? 1) < RETRY_SLOW_AFTER ? RETRY_MS : RETRY_SLOW_MS);
+	return lastAt + (Number(fails ?? 1) < 4 ? TASK__RETRY_INTERVAL_MS : TASK__SLOW_RETRY_INTERVAL_MS);
 }
-const pingDelayMs = (trigger) => Math.max(0, Number(prop(trigger, "delaySeconds") ?? DEFAULT_DELAY_SECONDS)) * MS_PER_SECOND;
+const pingDelayMs = (trigger) => Math.max(0, Number(prop(trigger, "delaySeconds") ?? 5)) * MS_PER_SECOND;
 function isDue(task, ctx = {}) {
 	const next = nextRunAt(task, ctx);
 	return typeof next === "number" && next <= (ctx.now ?? Date.now());
@@ -227,28 +214,7 @@ function recordRun(task, run) {
 		fails
 	};
 }
-function describeTrigger(task) {
-	const trigger = prop(task, "trigger") ?? {};
-	if (prop(trigger, "type") === "daily") return `Every day at ${prop(trigger, "time")}`;
-	if (prop(trigger, "type") === "reset") return `At ${providerLabel(prop(trigger, "provider"))} ${windowLabel(prop(trigger, "window"))} reset`;
-	return "No trigger";
-}
-const SECONDS_PER_MINUTE = 60;
-const SECONDS_PER_HOUR = 3600;
-const SECONDS_PER_DAY = 24 * SECONDS_PER_HOUR;
-function formatCountdown(ms) {
-	const left = Math.round(Number(ms) / MS_PER_SECOND);
-	if (!Number.isFinite(left) || left <= 0) return "now";
-	if (left < SECONDS_PER_MINUTE) return `in ${left}s`;
-	if (left < SECONDS_PER_HOUR) return `in ${Math.floor(left / SECONDS_PER_MINUTE)}m`;
-	if (left < SECONDS_PER_DAY) return `in ${Math.floor(left / SECONDS_PER_HOUR)}h ${Math.floor(left % SECONDS_PER_HOUR / SECONDS_PER_MINUTE)}m`;
-	return `in ${Math.floor(left / SECONDS_PER_DAY)}d ${Math.floor(left % SECONDS_PER_DAY / SECONDS_PER_HOUR)}h`;
-}
-function formatClock(ms) {
-	const at = new Date(ms);
-	return `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`;
-}
-function tail(text, max = NOTE_MAX) {
+function tail(text, max = 300) {
 	const lines = String(text ?? "").split("\n").map((line) => line.trim()).filter(Boolean);
 	const line = lines.length ? lines[lines.length - 1] : "";
 	return line.length > max ? `${line.slice(0, max - 1)}…` : line;
@@ -402,4 +368,4 @@ function newest(a, b) {
 	return Math.max(a, b);
 }
 
-export { PING_PROMPT, RESET_SCRIPT, TASKS_FILE, TASKS_VERSION, TASK_TIMEOUT_MS, WINDOW_MINUTES, defaultTasks, describeTrigger, formatClock, formatCountdown, isDue, latestDaily, nextDaily, nextRunAt, parseResets, parseTasks, providerLabel, recordRun, resetMs, runTask, serializeTasks, tail, windowLabel, windowMinutes };
+export { PING_PROMPT, RESET_SCRIPT, TASKS_FILE, TASKS_VERSION, TASK__TIMEOUT_MS as TASK_TIMEOUT_MS, WINDOW_MINUTES, defaultTasks, isDue, latestDaily, nextDaily, nextRunAt, parseResets, parseTasks, recordRun, resetMs, runTask, serializeTasks, tail, windowMinutes };

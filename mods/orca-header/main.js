@@ -144,12 +144,12 @@ function panelRect(top, stripHeight) {
   const vp = typeof window !== "undefined" ? window.viewport_size() : null;
   if (!vp) return null;
   const root = layout();
-  const sidebar = find(root, "left-sidebar"), panel = find(root, "panel");
+  const sidebar = find(root, "left-sidebar"), panel = find(root, "right-sidebar");
   const zoom = settings()?.zoom || 1;
   const left = scaledWidth(sidebar, 280, zoom);
   const right = scaledWidth(panel, 350, zoom);
   // the layout's `status` node, so a resized or hidden bar stays right.
-  const status = find(root, "status");
+  const status = find(root, "bottom-bar");
   const bottom = visibleSize(status, STATUS_BAR_HEIGHT) / zoom;
   return {
     left,
@@ -396,11 +396,11 @@ export default class Tabs extends View {
       }),
       // Size the PTY for the open panel before moving the panel, and hold that width during motion.
       panel: new Drawer({
-        id: "panel", defaultOpen: 350, measure: "measurePanel",
+        id: "right-sidebar", defaultOpen: 350, measure: "measurePanel",
         pin: (open) => {
           if (!(this.nativeHeaderWidth > 0)) return null;
           const root = layout();
-          const sb = find(root, "left-sidebar"), panel = find(root, "panel");
+          const sb = find(root, "left-sidebar"), panel = find(root, "right-sidebar");
           const sidebarWidth = visibleSize(sb, 0);
           const panelWidth = visibleSize(panel, 0);
           return Math.max(1, this.nativeHeaderWidth / (settings()?.zoom || 1) + panelWidth - open - sidebarWidth);
@@ -506,8 +506,8 @@ export default class Tabs extends View {
           continue;
         }
         if (command === "agent-settings") {
-          if (find(layout(), "main")?.active === "main-agents") this.returnToApp(taskCx);
-          else this.requestSettingsPage("main-agents", taskCx);
+          if (find(layout(), "center-stack")?.active === "agent-settings") this.returnToApp(taskCx);
+          else this.requestSettingsPage("agent-settings", taskCx);
           continue;
         }
         if (command === "toggle-sidebar") this.wantToggle = (this.wantToggle ?? 0) + 1;
@@ -574,25 +574,25 @@ export default class Tabs extends View {
   //   activeView === 'terminal' && !hasActiveWorktree && !creationLayoutActive
   // In Herdr the equivalent of `!hasActiveWorktree` is "no space is active": with none open
   // there is no tab surface to draw, which is exactly the blank canvas Orca puts the page on.
-  // The center is a stack (`main`) holding `main-terminals` and `main-landing`, so switching is
-  // `layout.select` — the same call this mod already makes for `panel-body`.
+  // The center is a stack (`main`) holding `terminals` and `landing`, so switching is
+  // `layout.select` — the same call this mod already makes for `right-sidebar-body`.
   syncLanding(cx) {
-    if (find(layout(), "main")?.active === "main-agents") return;
+    if (find(layout(), "center-stack")?.active === "agent-settings") return;
     // Orca's `hasActiveWorktree` is about the SELECTED worktree, not about whether any exists:
     // a selected space with no tabs open is still "no active worktree", and that is the blank
     // canvas Landing sits on. So the test is "the active space has at least one tab".
     const active = (spaces() ?? []).find((s) => s.active);
-    const want = (active?.tabs?.length ?? 0) > 0 ? "main-terminals" : "main-landing";
+    const want = (active?.tabs?.length ?? 0) > 0 ? "terminals" : "landing";
     // Seed from the layout rather than from `undefined`: on the first render there is nothing
     // to compare against, so a `this.landing` of undefined would either skip the switch when
     // it was needed or fire one that was not.
     if (this.landing === undefined) {
-      const stack = find(layout(), "main");
+      const stack = find(layout(), "center-stack");
       this.landing = stack && "active" in stack ? stack.active : null;
     }
     if (this.landing === want) return;
     this.landing = want;
-    run("layout.select", { stack: "main", child: want });
+    run("layout.select", { stack: "center-stack", child: want });
   }
 
   syncPanel(space, panel, body, enabled) {
@@ -616,11 +616,11 @@ export default class Tabs extends View {
     const stored = this.panels[space.id] ?? null, want = enabled.includes(stored) ? stored : null;
     if (want) {
       if (want !== now || panel.hidden) this.pending = { want, until: Date.now() + PANEL_RESTORE_TIMEOUT_MS };
-      if (want !== now) run("layout.select", { stack: "panel-body", child: want });
-      if (panel.hidden) run("layout.show", { id: "panel" });
+      if (want !== now) run("layout.select", { stack: "right-sidebar-body", child: want });
+      if (panel.hidden) run("layout.show", { id: "right-sidebar" });
     } else if (space.id in this.panels && this.panels[space.id] === null && !panel.hidden) {
       this.pending = { want: null, until: Date.now() + PANEL_RESTORE_TIMEOUT_MS };
-      run("layout.hide", { id: "panel" });
+      run("layout.hide", { id: "right-sidebar" });
     }
   }
 
@@ -744,7 +744,7 @@ export default class Tabs extends View {
       run, find, layout, props,
       zoom: () => settings()?.zoom || 1,
       write: (path, text) => writeTextFile(path, text, null),
-      pin: (px) => { this.nativePinned = true; run("layout.resize", { id: "main", px }); },
+      pin: (px) => { this.nativePinned = true; run("layout.resize", { id: "center-stack", px }); },
       release: () => this.releaseNativePin(),
     };
   }
@@ -759,7 +759,7 @@ export default class Tabs extends View {
 
   releaseNativePin() {
     if (this.nativePinned && !this.drawers.sidebar.busy && !this.drawers.panel.busy) {
-      run("layout.resize", { id: "main", weight: 1 });
+      run("layout.resize", { id: "center-stack", weight: 1 });
       this.nativePinned = false;
     }
   }
@@ -922,7 +922,7 @@ export default class Tabs extends View {
     const panel = { left: box.x, top: box.y, width: box.width, height: box.height };
     const half = dropHalf(this.zone, bodyWidth, bodyHeight);
     return div()
-      .id("tab-drop")
+      .id("header--tab-drag-drop-target")
       .track_focus(this.handle)
       .w(bodyWidth)
       .h(bodyHeight)
@@ -931,7 +931,7 @@ export default class Tabs extends View {
       // A window would follow any press it isn't told to stop (herdr.d.ts OverlaySpec).
       .on_mouse_down("left", (_e, downCx) => downCx.stop_propagation())
       .on_mouse_move((e, moveCx) => {
-        const next = edgeZone(panel, e.position, box.stripHeight || find(layout(), "tabs")?.size?.px || TAB_STRIP_FALLBACK);
+        const next = edgeZone(panel, e.position, box.stripHeight || find(layout(), "header")?.size?.px || TAB_STRIP_FALLBACK);
         dropTrace("drop-move", { panel, at: e.position, zone: next });
         if (next === this.zone) return;
         this.zone = next;
@@ -1014,9 +1014,9 @@ export default class Tabs extends View {
       }
     }
 
-    // Plain click — select tab and restore main-terminals layout stack
+    // Plain click — select tab and restore terminals layout stack
     run("tab.select", { id: tab.id });
-    run("layout.select", { stack: "main", child: "main-terminals" });
+    run("layout.select", { stack: "center-stack", child: "terminals" });
     cx.notify();
   }
 
@@ -1034,11 +1034,11 @@ export default class Tabs extends View {
   }
 
   recoverMainWidth(root, cx) {
-    if (!this.drawers.sidebar.busy && !this.drawers.panel.busy && !this.nativeRecovering && find(root, "main")?.size?.px != null) {
+    if (!this.drawers.sidebar.busy && !this.drawers.panel.busy && !this.nativeRecovering && find(root, "center-stack")?.size?.px != null) {
       this.nativeRecovering = true;
       cx.spawn(async taskCx => {
         await taskCx.sleep(1);
-        if (!this.drawers.sidebar.busy && !this.drawers.panel.busy && find(layout(), "main")?.size?.px != null) run("layout.resize", { id: "main", weight: 1 });
+        if (!this.drawers.sidebar.busy && !this.drawers.panel.busy && find(layout(), "center-stack")?.size?.px != null) run("layout.resize", { id: "center-stack", weight: 1 });
         this.nativeRecovering = false;
       });
     }
@@ -1056,6 +1056,8 @@ export default class Tabs extends View {
   syncPanelToggle(cx, panel, zoom) {
     if (takeToggle(this, "wantPanelToggle")) this.togglePanel(cx);
     if (this.drawers.panel.busy) return;
+    if (shared("right-sidebar.openPx") === undefined && shared("panel.openPx") !== undefined)
+      setShared("right-sidebar.openPx", shared("panel.openPx"));
     this.rememberPanelWidth(panel);
     this.drawers.panel.clockPx = (panel?.hidden ? 1 : (panel?.size?.px ?? 350)) / zoom;
   }
@@ -1065,7 +1067,7 @@ export default class Tabs extends View {
     if (panel?.hidden || (panel?.size?.px ?? 0) < DRAWER_MIN_OPEN_PX) return;
     this.drawers.panel.openPx = panel.size.px;
     // The panel mods keep their content at this width while the panel narrows (panel-motion.js).
-    setShared("panel.openPx", this.drawers.panel.openPx);
+    setShared("right-sidebar.openPx", this.drawers.panel.openPx);
   }
 
   releaseStrip(cx) {
@@ -1094,7 +1096,7 @@ export default class Tabs extends View {
     // bar only inside the right sidebar (`right-sidebar-top-activity-bar.tsx:40`), which
     // `orca-right-sidebar-header` owns. Drawing them twice put two strip icons in the titlebar corner.
     return header
-      .relative().child(div().id("panel-native-clock").absolute().left(0).top(0).h(1).w(this.drawers.panel.clockPx ?? (panel?.hidden ? 1 : (panel?.size?.px ?? 350)) / zoomK).transition("width", { duration: 500, easing: "ease-in-out" })
+      .relative().child(div().id("header--panel-native-clock").absolute().left(0).top(0).h(1).w(this.drawers.panel.clockPx ?? (panel?.hidden ? 1 : (panel?.size?.px ?? 350)) / zoomK).transition("width", { duration: 500, easing: "ease-in-out" })
         .on_size_change((size, cx) => this.drawers.panel.size(size, cx, this.drawerEnv())))
       .on_mouse_move((e, cx) => {
         if (this.pressed !== null && this.stripBounds) {
@@ -1107,7 +1109,7 @@ export default class Tabs extends View {
   sidebarClock(header) {
     return header
       .when(props()?.pinSidebarTerminal, el => el.on_size_change(size => { this.nativeHeaderWidth = size.width; }))
-      .when(props()?.motion === "native", el => el.relative().child(div().id("sidebar-native-clock").absolute().left(0).top(0).h(1).w(this.drawers.sidebar.clockPx).transition("width", { duration: 500, easing: "ease-in-out" })
+      .when(props()?.motion === "native", el => el.relative().child(div().id("header--sidebar-native-clock").absolute().left(0).top(0).h(1).w(this.drawers.sidebar.clockPx).transition("width", { duration: 500, easing: "ease-in-out" })
         .on_size_change((size, cx) => this.drawers.sidebar.size(size, cx, this.drawerEnv()))));
   }
 
@@ -1121,15 +1123,15 @@ export default class Tabs extends View {
       return this.renderDrop(cx);
     }
 
-    const currentPage = find(layout(), "main")?.active;
+    const currentPage = find(layout(), "center-stack")?.active;
     if (this.settingsPageRequest?.page === currentPage) this.settingsPageRequest = null;
     const requestedPage = this.settingsPageRequest?.page ?? currentPage;
-    const tabs = find(layout(), "tabs");
-    if (tabs && tabs.size?.px !== SETTINGS_HEADER_HEIGHT) run("layout.resize", { id: "tabs", px: SETTINGS_HEADER_HEIGHT });
-    this.syncSettingsSidebar(cx, requestedPage === "main-agents");
-    if (requestedPage === "main-agents") this.closePanelForSettings(cx);
+    const tabs = find(layout(), "header");
+    if (tabs && tabs.size?.px !== SETTINGS_HEADER_HEIGHT) run("layout.resize", { id: "header", px: SETTINGS_HEADER_HEIGHT });
+    this.syncSettingsSidebar(cx, requestedPage === "agent-settings");
+    if (requestedPage === "agent-settings") this.closePanelForSettings(cx);
     let frame;
-    if (currentPage === "main-agents") {
+    if (currentPage === "agent-settings") {
       // The strip is not drawn here, so nothing would consume a sidebar or panel key pressed on this page;
       // left queued, it would fire after Back.
       this.wantToggle = this.wantPanelToggle = 0;
@@ -1155,7 +1157,7 @@ export default class Tabs extends View {
   // Agent Settings has no right sidebar. Called on every render while it is requested, so the `busy`
   // guard stops a second call from flipping the Drawer back open.
   closePanelForSettings(cx) {
-    const panel = find(layout(), "panel");
+    const panel = find(layout(), "right-sidebar");
     if (!panel || panel.hidden || this.drawers.panel.busy) return;
     this.togglePanelNative(cx);
   }
@@ -1164,7 +1166,7 @@ export default class Tabs extends View {
     const request = this.settingsPageRequest;
     if (!request || request.sent) return;
     request.sent = true;
-    run("layout.select", { stack: "main", child: request.page });
+    run("layout.select", { stack: "center-stack", child: request.page });
   }
 
   // eslint-disable-next-line complexity -- shortcut: this function's branches are inherited from main, refactor when this area is next changed
@@ -1232,7 +1234,7 @@ export default class Tabs extends View {
   }
 
   showSettingsNav(show) {
-    const nav = find(layout(), "nav-top");
+    const nav = find(layout(), "sidebar-top");
     // `layout()` can still show the old state in the next render; ask once per direction.
     if (!nav || Boolean(nav.hidden) !== show || this.navAsked === show) return;
     this.navAsked = show;
@@ -1251,7 +1253,7 @@ export default class Tabs extends View {
 
   settingsPillPosition() {
     const root = layout();
-    const panel = find(root, "panel");
+    const panel = find(root, "right-sidebar");
     const zoom = settings()?.zoom || 1;
     const vp = typeof window !== "undefined" ? window.viewport_size() : null;
     const left = 0;
@@ -1266,7 +1268,7 @@ export default class Tabs extends View {
   }
 
   settingsBack(t) {
-    return h_flex().id("agent-settings-back").h(SETTINGS_BUTTON_HEIGHT).w(112).flex_none().items_center().justify_center().gap(5)
+    return h_flex().id("agent-settings--exit-agent-settings-button").h(SETTINGS_BUTTON_HEIGHT).w(112).flex_none().items_center().justify_center().gap(5)
       .rounded_full().border_1().border_color(t.border).bg(t.raised).text_color(t.foreground)
       .cursor_pointer().hover(s => s.bg(t.hover)).role("button").accessibility_label("Back to app")
       .on_mouse_down("left", (_e, eventCx) => eventCx.stop_propagation()).on_click((_e, eventCx) => {
@@ -1278,8 +1280,8 @@ export default class Tabs extends View {
 
   returnToApp(cx) {
     const active = (spaces() ?? []).find(s => s.active);
-    const target = settingsReturnPage(this.lastAppPage, find(layout(), "main")?.children, active);
-    this.landing = active?.tabs?.length ? "main-terminals" : "main-landing";
+    const target = settingsReturnPage(this.lastAppPage, find(layout(), "center-stack")?.children, active);
+    this.landing = active?.tabs?.length ? "terminals" : "landing";
     this.requestSettingsPage(target, cx);
   }
 
@@ -1290,7 +1292,7 @@ export default class Tabs extends View {
     return h_flex().absolute().right(0).top(0).bottom(0).items_center()
       .child(winControl("minimize","Minimize","mods/orca-assets/win-min.svg",()=>run("window.minimize")))
       .child(winControl("maximize","Maximize",w.maximized ? "mods/orca-assets/win-restore.svg" : "mods/orca-assets/win-max.svg",()=>run("window.maximize")))
-      .child(winControl("close-window","Close window","mods/orca-assets/win-close.svg",()=>run("window.close")));
+      .child(winControl("header--close-window-button","Close window","mods/orca-assets/win-close.svg",()=>run("window.close")));
   }
 
   // Live read keeps maximize/restore current (Orca subscribes to onMaximizeChanged,
@@ -1330,8 +1332,8 @@ export default class Tabs extends View {
     const sbPx = scaledWidth(sidebar, 0, zoomK);
     const gapToCard = Math.max(sbPx, toggleRightX) - sbPx;
     const flushable = (c, i) => c.active && i === 0 && !geometry.arrows.hasOverflow && this.scrollX <= 0;
-    const panel = find(root, "panel");
-    this.syncChrome(cx, { space, sidebar, panel, body: find(root, "panel-body"), zoomK });
+    const panel = find(root, "right-sidebar");
+    this.syncChrome(cx, { space, sidebar, panel, body: find(root, "right-sidebar-body"), zoomK });
     return { t, bar, sidebar, panel, zoomK, w, leftPad, paneDrag: shared("orca-header.pane-drag"),
       shown, space, geometry, tabPanes, unofficialPanes, gapToCard, flushable };
   }
