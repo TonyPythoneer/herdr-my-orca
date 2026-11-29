@@ -426,6 +426,7 @@ Bottom Ports:
 Expected result: Both components contain presentation and interaction composition rather than reusable business operations.
 
 Evidence:
+
 - Slice T13-A (pi worker, reported; diff reviewed and verified by the lead): the two lsof scans moved into services/ports/scan.ts as scanListeningProcesses; the opener choice and exec as openPortUrlInBrowser; the kill call as terminatePortProcess. Component keeps state, notify calls, the signature and the panel rendering. Known cleanup: a non-null assertion on port.pid remains; the canStop guard makes it safe.
 - Delivered: mods/orca-status-ports/main.js and scan.js regenerated (build --check 212 match after pack:ts).
 - Native load: herdr-app check mods/orca-status-ports exit 0, no warnings.
@@ -455,7 +456,7 @@ Expected result: Every remaining source file satisfies its semantic layer respon
 
 Evidence:
 
-- Owner decision (2026-11-29): keep the diff-data item blocked until #37 (option 3). No build row or golden change.
+- Superseded (2026-11-29, new brief Task 1): the blocker was resolved without a manifest change and without a contract change. components/diff/diff-rows.ts moved to services/source-control/diff-rows.ts; the existing build row diff-rows now maps that service source to the same deployed mods/orca-diff/diff-rows.js. Parsing functions and ROW stay in the service. Width constants moved to config/ui-settings/diff-viewer.ts and diffWidth stays in native-diff.ts (its row exists). Generated diff-data.js and diff.js import ./diff-rows.js inside the mod; herdr-app check shows the same warning as the baseline.
 - Experiment (2026-11-29, verification worktree, not merged): moving diffLines and untrackedPreview into services/source-control/diff-lines.ts with a re-export gives 0 architecture errors and passes check:ts, but the generated mods/orca-diff/diff-data.js imports ./services/source-control/diff-lines.js, which is missing from mods/orca-diff. Module load fails (ERR_MODULE_NOT_FOUND) and verify-output --delivery exits 1. Patch saved in the scratchpad.
 - Validator hardening merged (fast-forward to 7789e73): unresolved relative imports in src fail; injected *IdPrefix bindings must use canonical values, and interpolated injected prefixes need such a binding.
 
@@ -804,7 +805,7 @@ Evidence: none yet. `src/build-entries.json` has the current row list.
 
 ## Task 25: Implement Architecture Boundary Validation
 
-Status: IMPLEMENTED; one violation BLOCKED BY EXTERNAL DEPENDENCY (see Task 14)
+Status: VERIFIED (architecture check 0 errors after the diff relocation)
 
 - [ ] Config importing implementation layers.
 - [ ] Runtime importing tooling.
