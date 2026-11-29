@@ -117,7 +117,7 @@ var NewMenu = class extends View {
 		this.filter = "";
 		this.handle = cx.focus_handle();
 		this.handle.focus();
-		this.closeFlyout();
+		this.closeAgentLaunchOptions();
 		this.input = InputState.new({ placeholder: "Search models…" });
 		this.input.on("change", (_e, eventCx) => {
 			this.filter = this.input.value();
@@ -258,7 +258,7 @@ var NewMenu = class extends View {
 	}
 	agentAction(agent) {
 		const seed = MODELS[agent.key ?? ""];
-		if (seed?.flyout) return {
+		if (seed?.launchOptions) return {
 			run: () => this.launchConfigured(agent),
 			config: agent
 		};
@@ -406,7 +406,7 @@ var NewMenu = class extends View {
 			mod: "orca-agent-flyout",
 			kind: "window",
 			width: 480,
-			at: this.flyoutAt(agent),
+			at: this.agentLaunchOptionsAt(agent),
 			props: {
 				menu: props()?.overlay,
 				space: spaces().find((s) => s.active)?.id,
@@ -423,14 +423,14 @@ var NewMenu = class extends View {
 			key: agent.key
 		});
 	}
-	closeFlyout() {
+	closeAgentLaunchOptions() {
 		const open = shared("orca-agent-flyout");
 		if (!open) return;
 		if (open.id) closeOverlay(open.id);
 		setShared("orca-agent-flyout", null);
 	}
 	closeMenu() {
-		this.closeFlyout();
+		this.closeAgentLaunchOptions();
 		const overlay = props()?.overlay;
 		if (overlay) closeOverlay(overlay);
 		setShared(MENU_BOUNDS_KEY, null);
@@ -469,7 +469,7 @@ var NewMenu = class extends View {
 		};
 		this.hoverConfig(this.hoverAgent, true);
 	}
-	flyoutAt(agent) {
+	agentLaunchOptionsAt(agent) {
 		const r = this.rowEdge;
 		if (!r || r.key !== agent.key) return "pointer";
 		const vp = globalThis.window?.viewport_size?.() ?? null;
@@ -492,7 +492,7 @@ var NewMenu = class extends View {
 			if (!e.local_position || !e.bounds) return;
 			if (!row.config) {
 				this.hoverAgent = null;
-				this.closeFlyout();
+				this.closeAgentLaunchOptions();
 			} else {
 				this.hoverAgent = row.config;
 				this.openHover();
@@ -561,7 +561,7 @@ var NewMenu = class extends View {
 		return div().size(20).flex_none().flex().items_center().justify_center().rounded(5).role("button").accessibility_label(dir < 0 ? "Previous agents" : "More agents").on_hover((hovered) => {
 			if (!hovered) return;
 			this.hoverAgent = null;
-			this.closeFlyout();
+			this.closeAgentLaunchOptions();
 		}).when(enabled, (el) => el.cursor_pointer().hover((s) => s.bg(t.hover)).on_click((_e, cx) => {
 			this.agentAt += dir;
 			this.agentAt = Math.max(0, Math.min(this.agentAt, Math.max(0, this.agentRows().length - 5)));

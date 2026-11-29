@@ -6,7 +6,7 @@ import {
   SPECS,
   buildArgv,
   defaultValues,
-  hasFlyout,
+  hasAgentLaunchSpec,
   optionArgs,
   parseModels,
   presetOf,
@@ -130,8 +130,8 @@ test("opencodeCatalog: omlx models, free models (every tier costs nothing) and p
 });
 
 test("spec lookup and generated sections preserve explicit and inferred layouts", () => {
-  assert.equal(hasFlyout("claude"), true);
-  assert.equal(hasFlyout("unknown"), false);
+  assert.equal(hasAgentLaunchSpec("claude"), true);
+  assert.equal(hasAgentLaunchSpec("unknown"), false);
   assert.deepEqual(sectionsOf(SPECS.pi), SPECS.pi.ui.sections);
   assert.deepEqual(
     sectionsOf({

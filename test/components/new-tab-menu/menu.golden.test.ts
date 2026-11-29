@@ -816,7 +816,7 @@ test("the flyout opens through the orca-agent-flyout popup and swaps for another
   w.menu.hoverConfig(claude, true, false);
   w.menu.hoverConfig(codex, true, false);
   w.menu.hoverConfig(codex, false, false);
-  w.menu.closeFlyout();
+  w.menu.closeAgentLaunchOptions();
   assert.deepEqual(plain(log.filter((e) => e[0] === "closeOverlay" || e[0] === "setShared")), [
     ["setShared", "orca-agent-flyout", { id: "pop1", key: "claude" }],
     ["closeOverlay", "pop1"],

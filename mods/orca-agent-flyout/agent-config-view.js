@@ -950,7 +950,7 @@ var AgentConfigCore = class {
 			this.launch(eventCx);
 		})).child("Launch terminal"));
 	}
-	closeFlyoutOverlays() {
+	closeAgentLaunchOptionsOverlays() {
 		const p = props();
 		setShared("orca-agent-flyout", null);
 		setShared("orca-tab-dropdown.bounds", null);
@@ -960,12 +960,12 @@ var AgentConfigCore = class {
 	handleMouseDownOut(e, cx) {
 		const bounds = shared("orca-tab-dropdown.bounds");
 		if (bounds && e.position.x >= bounds.left && e.position.x <= bounds.right && e.position.y >= bounds.top && e.position.y <= bounds.bottom) return;
-		this.closeFlyoutOverlays();
+		this.closeAgentLaunchOptionsOverlays();
 		cx.stop_propagation();
 	}
 	handleKeyDown(e, cx) {
 		if (e.key !== "escape") return;
-		this.closeFlyoutOverlays();
+		this.closeAgentLaunchOptionsOverlays();
 		cx.stop_propagation();
 	}
 	render() {

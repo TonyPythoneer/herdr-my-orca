@@ -3,7 +3,7 @@ import { piModelLimits, supportsCodingModel } from "./codex-provider.js";
 import { run } from "herdr";
 
                                             
-const hasFlyout = (key) => Object.hasOwn(SPECS, key);
+const hasAgentLaunchSpec = (key) => Object.hasOwn(SPECS, key);
 function sectionsOf(spec) {
 	if (spec.ui?.sections) return spec.ui.sections;
 	const ids = Object.keys(spec.options);
@@ -240,4 +240,4 @@ function openAgentTab(space, argv) {
 	});
 }
 
-export { DEFAULT_AGENTS, DEFAULT_AGENTS_TEXT, DEFAULT_PROMPT, PARSERS, PI_THINKING, SPECS, agentDisabledMessage, buildArgv, buildCommandPreviewSignature, defaultValues, getAvailableModelsForSource, getSelectedModel, hasFlyout, isFastModeAvailable, openAgentTab, optionArgs, parseModels, presetOf, readGroup, readValues, sectionsOf, withHerdrEnvArgv };
+export { DEFAULT_AGENTS, DEFAULT_AGENTS_TEXT, DEFAULT_PROMPT, PARSERS, PI_THINKING, SPECS, agentDisabledMessage, buildArgv, buildCommandPreviewSignature, defaultValues, getAvailableModelsForSource, getSelectedModel, hasAgentLaunchSpec, isFastModeAvailable, openAgentTab, optionArgs, parseModels, presetOf, readGroup, readValues, sectionsOf, withHerdrEnvArgv };

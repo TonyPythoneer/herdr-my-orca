@@ -682,11 +682,11 @@ test("a flyout for the same agent is not reopened on hover, and another agent's 
 test("closing the flyout or the menu removes their overlays and clears the flyout record", () => {
   propsValue = { overlay: "menu-ov" };
   const menu = readyMenu([]);
-  menu.closeFlyout();
+  menu.closeAgentLaunchOptions();
   assert.deepEqual(closedOverlays, []);
   assert.equal(sharedValues.has(FLYOUT_KEY), false);
   sharedValues.set(FLYOUT_KEY, { id: "ov-4" });
-  menu.closeFlyout();
+  menu.closeAgentLaunchOptions();
   assert.deepEqual(closedOverlays, ["ov-4"]);
   assert.equal(sharedValues.get(FLYOUT_KEY), null);
   sharedValues.set(FLYOUT_KEY, { key: "codex" });

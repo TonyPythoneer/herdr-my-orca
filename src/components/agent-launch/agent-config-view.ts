@@ -1799,7 +1799,7 @@ class AgentConfigCore {
       );
   }
 
-  closeFlyoutOverlays(): void {
+  closeAgentLaunchOptionsOverlays(): void {
     const p = props() as { overlay?: string; menu?: string } | null;
     setShared("orca-agent-flyout", null);
     setShared("orca-tab-dropdown.bounds", null);
@@ -1822,13 +1822,13 @@ class AgentConfigCore {
       e.position.y <= bounds.bottom
     )
       return;
-    this.closeFlyoutOverlays();
+    this.closeAgentLaunchOptionsOverlays();
     cx.stop_propagation();
   }
 
   handleKeyDown(e: KeyEvent, cx: Context): void {
     if (e.key !== "escape") return;
-    this.closeFlyoutOverlays();
+    this.closeAgentLaunchOptionsOverlays();
     cx.stop_propagation();
   }
 
