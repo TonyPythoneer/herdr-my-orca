@@ -95,3 +95,40 @@ it("builder ids passed as the first argument of a popover, hover card or icon bu
     "src/components/x/main.ts: IconButton(`tab-scroll-${direction}`",
   ]);
 });
+
+it("rejects generic scope helpers, index-based runtime ids and non-canonical dynamic prefixes", () => {
+  const report = checkContract(
+    new Map([
+      [
+        "src/components/x/main.ts",
+        [
+          "const a = scopedId(ROW__ID);",
+          "const b = foo.id(`${ROW__ITEM_ID_PREFIX}${rowIndex}`);",
+          "const c = foo.id(`${rowKey}${model.id}`);",
+        ].join("\n"),
+      ],
+    ]),
+  );
+  assert.ok(report.errors.some((e) => e.includes("generic scope helper scopedId")));
+  assert.ok(report.errors.some((e) => e.includes("index-based runtime UI identity")));
+  assert.ok(
+    report.errors.some((e) => e.includes("does not start with a canonical *_PREFIX: rowKey")),
+  );
+});
+
+it("accepts stable identities behind a canonical prefix, a surface-selected prefix or an injected prefix", () => {
+  const report = checkContract(
+    new Map([
+      [
+        "src/components/x/main.ts",
+        [
+          "const a = foo.id(`${AGENT_ROW__ID_PREFIX}${agent.id}`);",
+          "const b = foo.id(`${AGENT_ROW__ID_PREFIX}${stableKey(row)}`);",
+          "const c = foo.id(`${settingsContext ? AGENT_SETTINGS__SAVE_ID_PREFIX : AGENT_LAUNCH__SAVE_ID_PREFIX}${id}`);",
+          "const d = foo.id(`${visibilityIdPrefix}${model.id}`);",
+        ].join("\n"),
+      ],
+    ]),
+  );
+  assert.deepEqual(report.errors, []);
+});

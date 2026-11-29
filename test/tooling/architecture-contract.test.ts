@@ -1,0 +1,207 @@
+import assert from "node:assert/strict";
+import { it } from "vite-plus/test";
+import { checkArchitecture } from "../../src/tooling/architecture-contract.ts";
+
+const errorsFor = (entries: [string, string][]): string[] =>
+  checkArchitecture(new Map(entries)).errors;
+
+const ruleErrors = (entries: [string, string][], rule: string): string[] =>
+  errorsFor(entries).filter((error) => error.startsWith(`${rule}:`));
+
+it("rejects config that value-imports implementation and accepts type-only references", () => {
+  const rule = "config-imports-implementation";
+  assert.equal(
+    ruleErrors(
+      [
+        ["src/config/a.ts", 'import { x } from "../services/s.js";'],
+        ["src/services/s.ts", "export const x = 1;"],
+      ],
+      rule,
+    ).length,
+    1,
+  );
+  assert.deepEqual(
+    ruleErrors(
+      [
+        ["src/config/a.ts", 'import type { X } from "../services/s.js";'],
+        ["src/services/s.ts", "export type X = 1;"],
+      ],
+      rule,
+    ),
+    [],
+  );
+});
+
+it("rejects runtime layers that value-import tooling and accepts tooling importing runtime", () => {
+  const rule = "runtime-imports-tooling";
+  assert.equal(
+    ruleErrors(
+      [
+        ["src/services/s.ts", 'import { t } from "../tooling/t.js";'],
+        ["src/tooling/t.ts", "export const t = 1;"],
+      ],
+      rule,
+    ).length,
+    1,
+  );
+  assert.deepEqual(
+    errorsFor([
+      ["src/tooling/t.ts", 'import { s } from "../services/s.js";'],
+      ["src/services/s.ts", "export const s = 1;"],
+    ]),
+    [],
+  );
+});
+
+it("rejects primitives that import product components and accepts primitives importing config", () => {
+  const rule = "primitives-import-product";
+  assert.equal(
+    ruleErrors(
+      [
+        ["src/primitives/p.ts", 'import { c } from "../components/c.js";'],
+        ["src/components/c.ts", "export const c = 1;"],
+      ],
+      rule,
+    ).length,
+    1,
+  );
+  assert.deepEqual(
+    errorsFor([
+      ["src/primitives/p.ts", 'import { k } from "../config/k.js";'],
+      ["src/config/k.ts", "export const k = 1;"],
+    ]),
+    [],
+  );
+});
+
+it("rejects composables that value-import components and accepts their type-only use", () => {
+  const rule = "composables-import-components";
+  assert.equal(
+    ruleErrors(
+      [
+        ["src/composables/x/c.ts", 'import { v } from "../../components/v.js";'],
+        ["src/components/v.ts", "export const v = 1;"],
+      ],
+      rule,
+    ).length,
+    1,
+  );
+  assert.deepEqual(
+    errorsFor([
+      ["src/composables/x/c.ts", 'import type { V } from "../../components/v.js";'],
+      ["src/components/v.ts", "export type V = 1;"],
+    ]),
+    [],
+  );
+});
+
+it("rejects services that value-import components and accepts service-to-service imports", () => {
+  const rule = "services-import-components";
+  assert.equal(
+    ruleErrors(
+      [
+        ["src/services/s/a.ts", 'import { d } from "../../components/d/d.js";'],
+        ["src/components/d/d.ts", "export const d = 1;"],
+      ],
+      rule,
+    ).length,
+    1,
+  );
+  assert.deepEqual(
+    errorsFor([
+      ["src/services/s/a.ts", 'import { b } from "../t/b.js";'],
+      ["src/services/t/b.ts", "export const b = 1;"],
+    ]),
+    [],
+  );
+});
+
+it("rejects a dynamic import that reaches a forbidden layer", () => {
+  assert.equal(
+    ruleErrors(
+      [
+        ["src/services/s.ts", 'export const load = () => import("../components/c.js");'],
+        ["src/components/c.ts", "export const c = 1;"],
+      ],
+      "services-import-components",
+    ).length,
+    1,
+  );
+});
+
+it("rejects services and composables that value-import a UI library, including re-exports", () => {
+  const rule = "non-ui-layer-renders";
+  assert.equal(
+    ruleErrors([["src/services/r.ts", 'import { h_flex } from "gpui-base";']], rule).length,
+    1,
+  );
+  assert.equal(
+    ruleErrors([["src/composables/f.ts", 'export { div } from "gpui-kit";']], rule).length,
+    1,
+  );
+  assert.deepEqual(
+    errorsFor([
+      [
+        "src/services/r.ts",
+        'import type { Context } from "gpui-kit";\nimport { exec } from "herdr";',
+      ],
+    ]),
+    [],
+  );
+});
+
+it("rejects an import cycle among runtime modules and accepts a one-way chain", () => {
+  const cycle = errorsFor([
+    ["src/services/a.ts", 'import { b } from "./b.js";\nexport const a = b;'],
+    ["src/services/b.ts", 'import { a } from "./a.js";\nexport const b = a;'],
+  ]);
+  assert.deepEqual(
+    cycle.filter((error) => error.startsWith("circular-dependency:")),
+    ["circular-dependency: src/services/a.ts <-> src/services/b.ts"],
+  );
+  assert.deepEqual(
+    errorsFor([
+      ["src/services/a.ts", 'import { b } from "./b.js";\nexport const a = b;'],
+      ["src/services/b.ts", "export const b = 1;"],
+    ]),
+    [],
+  );
+});
+
+it("rejects a reintroduced src/mods directory", () => {
+  assert.deepEqual(errorsFor([["src/mods/orca-x/main.ts", "export {};"]]), [
+    "mods-directory-reintroduced: src/mods/orca-x/main.ts",
+  ]);
+  assert.deepEqual(errorsFor([["mods/orca-x/main.js", "export {};"]]), []);
+});
+
+it("rejects generic architecture directories under src and accepts semantic owners", () => {
+  for (const generic of ["shared", "common", "helpers", "utils", "features", "containers", "misc"])
+    assert.deepEqual(errorsFor([[`src/services/${generic}/x.ts`, "export {};"]]), [
+      `generic-architecture-directory: src/services/${generic}/x.ts`,
+    ]);
+  assert.deepEqual(errorsFor([["src/services/tabs/x.ts", "export {};"]]), []);
+});
+
+it("rejects a delivered mod that imports another mod and accepts its own shared copies", () => {
+  assert.deepEqual(
+    errorsFor([
+      ["mods/orca-a/main.js", 'import { x } from "../orca-b/clip.js";'],
+      ["mods/orca-b/clip.js", "export const x = 1;"],
+    ]),
+    ["cross-mod-import: mods/orca-a/main.js: imports ../orca-b/clip.js outside mods/orca-a"],
+  );
+  assert.deepEqual(
+    errorsFor([
+      ["mods/orca-a/main.js", 'import { x } from "./clip.js";'],
+      ["mods/orca-a/clip.js", "export const x = 1;"],
+    ]),
+    [],
+  );
+});
+
+it("fails closed on source that cannot be parsed", () => {
+  const errors = errorsFor([["src/services/broken.ts", "export const = ;"]]);
+  assert.equal(errors.length, 1);
+  assert.ok(errors[0].startsWith("unparseable: src/services/broken.ts:"));
+});

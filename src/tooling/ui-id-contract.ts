@@ -75,6 +75,41 @@ function collectHardcodedSites(path: string, text: string, report: ContractRepor
   }
 }
 
+const genericScopeHelper = /\b(scopedId|createId|buildScopedId)\b/g;
+const indexInterpolation = /\$\{\s*(i|j|k|n|idx|index|\w*Index|position|pos)\s*\}/;
+const leadingInterpolation = /(?:\.id|\.new)\(\s*`\$\{\s*([^}]*)\}/g;
+const canonicalPrefixName = /^[A-Z][A-Z0-9_]*_PREFIX$/;
+const surfaceInjectedPrefixName = /^[a-z][A-Za-z0-9]*IdPrefix$/;
+
+const prefixBranches = (expression: string): string[] => {
+  const branchText = expression.includes("?")
+    ? expression.slice(expression.indexOf("?") + 1)
+    : expression;
+  return branchText.split(":").map((branch) => branch.trim());
+};
+
+const isPrefixReference = (name: string): boolean =>
+  canonicalPrefixName.test(name) || surfaceInjectedPrefixName.test(name);
+
+function collectDynamicIdentityViolations(
+  path: string,
+  text: string,
+  report: ContractReport,
+): void {
+  for (const [helper] of text.matchAll(genericScopeHelper))
+    report.errors.push(`${path}: generic scope helper ${helper} is prohibited`);
+  for (const match of text.matchAll(templateId)) {
+    if (indexInterpolation.test(match[1] ?? ""))
+      report.errors.push(`${path}: index-based runtime UI identity ${match[0]}`);
+  }
+  for (const [, expression] of text.matchAll(leadingInterpolation)) {
+    if (!prefixBranches(expression).every(isPrefixReference))
+      report.errors.push(
+        `${path}: dynamic UI identity does not start with a canonical *_PREFIX: ${expression.trim()}`,
+      );
+  }
+}
+
 export function checkContract(files: Map<string, string>): ContractReport {
   const report: ContractReport = {
     errors: [],
@@ -94,6 +129,7 @@ export function checkContract(files: Map<string, string>): ContractReport {
     if (!scannedDirs.some((dir) => path.startsWith(dir)) || !path.endsWith(".ts")) continue;
     checkImports(path, text, files, report);
     collectHardcodedSites(path, text, report);
+    collectDynamicIdentityViolations(path, text, report);
   }
   return report;
 }
