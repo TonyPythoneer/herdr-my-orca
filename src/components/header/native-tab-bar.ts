@@ -121,6 +121,8 @@ import { TAB_LIST_SLIDE_MS } from "./tab-item.js";
 import {
   TAB_BAR__HEIGHT_PX,
   TAB_BAR__PANEL_MIN_OPEN_PX,
+  TAB_BAR__SIDEBAR_DEFAULT_OPEN_PX,
+  TAB_BAR__RIGHT_PANEL_DEFAULT_OPEN_PX,
   TAB_BAR__SETTINGS_BUTTON_INSET_PX,
   TAB_BAR__SETTINGS_BUTTON_HEIGHT_PX,
   TAB_BAR__TAB_DRAG_DISTANCE_PX,
@@ -262,7 +264,7 @@ export default class Tabs extends View {
     this.panelVisibility = {
       sidebar: new PanelVisibility({
         id: "left-sidebar",
-        defaultOpen: 259,
+        defaultOpen: TAB_BAR__SIDEBAR_DEFAULT_OPEN_PX,
         measure: "measureSidebar",
         pin: () =>
           props()?.pinSidebarTerminal && !this.nativePinned && this.nativeHeaderWidth > 0
@@ -272,7 +274,7 @@ export default class Tabs extends View {
       }),
       panel: new PanelVisibility({
         id: "right-sidebar",
-        defaultOpen: 350,
+        defaultOpen: TAB_BAR__RIGHT_PANEL_DEFAULT_OPEN_PX,
         measure: "measurePanel",
         pin: (open) => {
           if (!(this.nativeHeaderWidth > 0)) return null;
@@ -800,7 +802,8 @@ export default class Tabs extends View {
     if (shared("right-sidebar.openPx") === undefined && shared("panel.openPx") !== undefined)
       setShared("right-sidebar.openPx", shared("panel.openPx") as number);
     this.rememberPanelWidth(panel);
-    this.panelVisibility.panel.clockPx = (panel?.hidden ? 1 : (panel?.size?.px ?? 350)) / zoom;
+    this.panelVisibility.panel.clockPx =
+      (panel?.hidden ? 1 : (panel?.size?.px ?? TAB_BAR__RIGHT_PANEL_DEFAULT_OPEN_PX)) / zoom;
   }
 
   rememberPanelWidth(panel: LayoutNode | null | undefined): void {
@@ -844,7 +847,8 @@ export default class Tabs extends View {
           .h(1)
           .w(
             this.panelVisibility.panel.clockPx ??
-              (panel?.hidden ? 1 : (panel?.size?.px ?? 350)) / zoomK,
+              (panel?.hidden ? 1 : (panel?.size?.px ?? TAB_BAR__RIGHT_PANEL_DEFAULT_OPEN_PX)) /
+                zoomK,
           )
           .transition("width", { duration: 500, easing: "ease-in-out" as const })
           .on_size_change((size, cx) =>
@@ -1087,7 +1091,9 @@ export default class Tabs extends View {
     const zoom = zoomOf();
     const vp = globalWindow()?.viewport_size();
     const left = 0;
-    const right = panel ? this.settingsRailWidth(panel, 350, zoom) : 0;
+    const right = panel
+      ? this.settingsRailWidth(panel, TAB_BAR__RIGHT_PANEL_DEFAULT_OPEN_PX, zoom)
+      : 0;
     return settingsPillLeft(vp?.width, left, right, 112);
   }
 
@@ -1267,6 +1273,6 @@ export default class Tabs extends View {
     this.syncLanding(cx);
     if (!this.panelVisibility.sidebar.busy)
       this.panelVisibility.sidebar.clockPx =
-        (sidebar?.hidden ? 1 : (sidebar?.size?.px ?? 259)) / zoomK;
+        (sidebar?.hidden ? 1 : (sidebar?.size?.px ?? TAB_BAR__SIDEBAR_DEFAULT_OPEN_PX)) / zoomK;
   }
 }
