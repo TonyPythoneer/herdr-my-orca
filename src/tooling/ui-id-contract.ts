@@ -39,6 +39,8 @@ function checkDefinition(
   if (owners.value.has(value))
     report.errors.push(`duplicate UI ID value "${value}": ${owners.value.get(value)} and ${path}`);
   owners.value.set(value, path);
+  if (/--item(?:-|$)/.test(value))
+    report.errors.push(`${path}: generic item semantic name is prohibited in UI ID ${name}`);
   const conforming = name.endsWith("_PREFIX") ? prefixValue.test(value) : idValue.test(value);
   if (!conforming) report.legacyValues.push(`${path}: ${name} = "${value}"`);
 }

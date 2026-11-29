@@ -1,5 +1,5 @@
 import {
-  CONTEXT_MENU__ITEM_ID_PREFIX,
+  CONTEXT_MENU__COMMAND_ID_PREFIX,
   CONTEXT_MENU__ROOT_ID,
 } from "../../config/definitions/ui-ids/context-menu-ids.js";
 import {
@@ -1104,7 +1104,7 @@ export default class Menu extends View {
       )
       .child(
         h_flex()
-          .id(`${CONTEXT_MENU__ITEM_ID_PREFIX}${itemIdentity(it[1], it[2])}`)
+          .id(`${CONTEXT_MENU__COMMAND_ID_PREFIX}${itemIdentity(it[1], it[2])}`)
 
           .h(p?.tab === MENU.tab ? 30 : 24)
           .px(10)

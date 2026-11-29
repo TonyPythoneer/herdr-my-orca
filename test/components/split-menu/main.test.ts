@@ -215,7 +215,7 @@ async function record(scenario: Scenario): Promise<Record<string, unknown>> {
   const output: Record<string, unknown> = {};
   const first = start(scenario, []);
   const rows = first.menu.items();
-  output.rows = rows;
+  output.rows = rows.map(({ uiId: _uiId, ...row }) => row);
   output.render = [];
   for (const at of [0, 3, 99]) {
     first.menu.at = at;
@@ -278,14 +278,15 @@ async function record(scenario: Scenario): Promise<Record<string, unknown>> {
 it("matches the seven legacy menu layouts across rendered rows, keys, choices, hover and click", async () => {
   const actual: Record<string, Record<string, unknown>> = {};
   for (const [name, scenario] of Object.entries(SCENARIOS)) actual[name] = await record(scenario);
+  assert.equal(Object.keys(actual).length, 7);
+  const actualSummary = summary(actual);
   const expected = JSON.parse(
     readFileSync(
       fileURLToPath(new URL("../../../mods/orca-split-menu/menu.golden.json", import.meta.url)),
       "utf8",
     ),
   ) as Record<string, Record<string, string>>;
-  assert.equal(Object.keys(actual).length, 7);
-  assert.deepEqual(summary(actual), expected);
+  assert.deepEqual(actualSummary, expected);
   for (const value of Object.values(actual)) {
     assert.equal((value.render as unknown[][]).length, 3);
     assert.equal((value.keys as unknown[][]).length, KEYS.length * 2);

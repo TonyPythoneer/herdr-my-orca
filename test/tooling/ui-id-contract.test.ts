@@ -66,6 +66,24 @@ it("accepts complete prefix constants that end with a separator", () => {
   assert.deepEqual(report.errors, []);
 });
 
+it("rejects item as the unqualified semantic name and accepts qualified menu rows", () => {
+  const report = checkContract(
+    new Map([
+      [
+        `${definitions}menu-ids.ts`,
+        [
+          'export const MENU__ITEM_ID_PREFIX = "menu--item-";',
+          'export const MENU__ITEM_ID = "menu--item";',
+          'export const MENU__ROW_ID_PREFIX = "menu--menu-row-";',
+        ].join("\\n"),
+      ],
+    ]),
+  );
+  assert.equal(report.errors.length, 2);
+  assert.ok(report.errors.every((error) => error.includes("generic item semantic name")));
+  assert.deepEqual(report.legacyValues, []);
+});
+
 it("a template that starts with a constant prefix is not a hardcoded id", () => {
   const report = checkContract(
     new Map([

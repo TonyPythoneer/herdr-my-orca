@@ -1,4 +1,4 @@
-import { CONTEXT_MENU__ITEM_ID_PREFIX, CONTEXT_MENU__ROOT_ID } from "./context-menu-ids.js";
+import { CONTEXT_MENU__COMMAND_ID_PREFIX, CONTEXT_MENU__ROOT_ID } from "./context-menu-ids.js";
 import { LAYOUT__CENTER_STACK_ID, LAYOUT__TERMINALS_PAGE_ID } from "./layout-ids.js";
 import { copyText } from "./clip.js";
 import { buildBoundedSessionTranscript } from "./transcript.js";
@@ -1032,7 +1032,7 @@ var Menu = class extends View {
 		const warn = closeRow(p, it) && current;
 		const inset = INSET_COMMANDS.includes(it[1]);
 		const accent = red || warn;
-		return v_flex().when(section(p, list, i), (el) => el.child(div().mx(10).my(5).h(1).bg(t.border))).child(h_flex().id(`${CONTEXT_MENU__ITEM_ID_PREFIX}${itemIdentity(it[1], it[2])}`).h(p?.tab === MENU.tab ? 30 : 24).px(10).when(inset, (el) => el.pl(32)).gap(8).rounded(6).items_center().justify_between().line_height("16px").whitespace_nowrap().text_color(rowColor(accent, off, look)).when(current, (el) => el.bg(accent ? `${bad}1a` : t.selected)).on_hover((hovered, cx) => {
+		return v_flex().when(section(p, list, i), (el) => el.child(div().mx(10).my(5).h(1).bg(t.border))).child(h_flex().id(`${CONTEXT_MENU__COMMAND_ID_PREFIX}${itemIdentity(it[1], it[2])}`).h(p?.tab === MENU.tab ? 30 : 24).px(10).when(inset, (el) => el.pl(32)).gap(8).rounded(6).items_center().justify_between().line_height("16px").whitespace_nowrap().text_color(rowColor(accent, off, look)).when(current, (el) => el.bg(accent ? `${bad}1a` : t.selected)).on_hover((hovered, cx) => {
 			if (hovered && !off && this.at !== i) {
 				this.at = i;
 				cx.notify();

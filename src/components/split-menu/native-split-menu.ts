@@ -1,6 +1,17 @@
 import {
   SPLIT_MENU__ROOT_ID,
-  SPLIT_MENU__ITEM_ID_PREFIX,
+  SPLIT_MENU__SPLIT_TERMINAL_RIGHT_ID,
+  SPLIT_MENU__SPLIT_TERMINAL_LEFT_ID,
+  SPLIT_MENU__SPLIT_TERMINAL_DOWN_ID,
+  SPLIT_MENU__SPLIT_TERMINAL_UP_ID,
+  SPLIT_MENU__SPLIT_RIGHT_WITH_FILE_BROWSER_ID,
+  SPLIT_MENU__SPLIT_DOWN_WITH_FILE_BROWSER_ID,
+  SPLIT_MENU__SPLIT_RIGHT_WITH_GIT_CHANGES_ID,
+  SPLIT_MENU__SPLIT_DOWN_WITH_GIT_CHANGES_ID,
+  SPLIT_MENU__SPLIT_IN_FOLDER_RIGHT_ID,
+  SPLIT_MENU__SPLIT_IN_FOLDER_DOWN_ID,
+  SPLIT_MENU__TOGGLE_PANE_EXPANSION_ID,
+  SPLIT_MENU__CLOSE_SPLIT_PANE_ID,
 } from "../../config/definitions/ui-ids/split-menu-ids.js";
 import {
   SPLIT_MENU__ROW_HEIGHT_PX,
@@ -46,6 +57,7 @@ type SplitTheme = {
 type SplitProps = { overlay?: string; target?: { pane?: string } };
 type SplitSpec = {
   id: string;
+  uiId: string;
   label: string;
   icon: string;
   shortcut: string;
@@ -81,6 +93,7 @@ function resolveFocusedPane(): PaneInfo | undefined {
 const SPLIT_ROWS: SplitSpec[] = [
   {
     id: "split-right",
+    uiId: SPLIT_MENU__SPLIT_TERMINAL_RIGHT_ID,
     label: "Split Terminal Right",
     icon: "panel-right-close.svg",
     shortcut: "1",
@@ -90,6 +103,7 @@ const SPLIT_ROWS: SplitSpec[] = [
   },
   {
     id: "split-left",
+    uiId: SPLIT_MENU__SPLIT_TERMINAL_LEFT_ID,
     label: "Split Terminal Left",
     icon: "arrow-left.svg",
     shortcut: "2",
@@ -100,6 +114,7 @@ const SPLIT_ROWS: SplitSpec[] = [
   },
   {
     id: "split-down",
+    uiId: SPLIT_MENU__SPLIT_TERMINAL_DOWN_ID,
     label: "Split Terminal Down",
     icon: "panel-bottom-close.svg",
     shortcut: "3",
@@ -109,6 +124,7 @@ const SPLIT_ROWS: SplitSpec[] = [
   },
   {
     id: "split-up",
+    uiId: SPLIT_MENU__SPLIT_TERMINAL_UP_ID,
     label: "Split Terminal Up",
     icon: "arrow-up.svg",
     shortcut: "4",
@@ -119,6 +135,7 @@ const SPLIT_ROWS: SplitSpec[] = [
   },
   {
     id: "split-right-files",
+    uiId: SPLIT_MENU__SPLIT_RIGHT_WITH_FILE_BROWSER_ID,
     label: "Split Right with File Browser",
     icon: "file-text.svg",
     shortcut: "F",
@@ -129,6 +146,7 @@ const SPLIT_ROWS: SplitSpec[] = [
   },
   {
     id: "split-down-files",
+    uiId: SPLIT_MENU__SPLIT_DOWN_WITH_FILE_BROWSER_ID,
     label: "Split Down with File Browser",
     icon: "file-text.svg",
     shortcut: "⇧F",
@@ -139,6 +157,7 @@ const SPLIT_ROWS: SplitSpec[] = [
   },
   {
     id: "split-right-changes",
+    uiId: SPLIT_MENU__SPLIT_RIGHT_WITH_GIT_CHANGES_ID,
     label: "Split Right with Git Changes",
     icon: "git-branch.svg",
     shortcut: "C",
@@ -149,6 +168,7 @@ const SPLIT_ROWS: SplitSpec[] = [
   },
   {
     id: "split-down-changes",
+    uiId: SPLIT_MENU__SPLIT_DOWN_WITH_GIT_CHANGES_ID,
     label: "Split Down with Git Changes",
     icon: "git-branch.svg",
     shortcut: "⇧C",
@@ -162,6 +182,7 @@ const SPLIT_ROWS: SplitSpec[] = [
 const FOLDER_ROWS: SplitSpec[] = [
   {
     id: "split-folder-right",
+    uiId: SPLIT_MENU__SPLIT_IN_FOLDER_RIGHT_ID,
     label: "Split in Folder… (Right)",
     icon: "folder.svg",
     shortcut: "O",
@@ -171,6 +192,7 @@ const FOLDER_ROWS: SplitSpec[] = [
   },
   {
     id: "split-folder-down",
+    uiId: SPLIT_MENU__SPLIT_IN_FOLDER_DOWN_ID,
     label: "Split in Folder… (Down)",
     icon: "folder.svg",
     shortcut: "⇧O",
@@ -214,6 +236,7 @@ function paneRows(focusedPane: PaneInfo | undefined, tabPanes: PaneInfo[]): Row[
   return [
     {
       id: "zoom-pane",
+      uiId: SPLIT_MENU__TOGGLE_PANE_EXPANSION_ID,
       label: "Toggle Expand / Collapse Pane",
       icon: focusedPane?.zoomed ? "minimize-2.svg" : "maximize-2.svg",
       shortcut: "Z",
@@ -226,6 +249,7 @@ function paneRows(focusedPane: PaneInfo | undefined, tabPanes: PaneInfo[]): Row[
     },
     {
       id: "close-split",
+      uiId: SPLIT_MENU__CLOSE_SPLIT_PANE_ID,
       label: "Close Split Pane",
       icon: "x.svg",
       shortcut: "X",
@@ -324,7 +348,7 @@ export default class SplitMenu extends View {
       )
       .child(
         h_flex()
-          .id(`${SPLIT_MENU__ITEM_ID_PREFIX}${it.id}`)
+          .id(it.uiId)
           .h(SPLIT_MENU__ROW_HEIGHT_PX)
           .px(SPLIT_MENU__ROW_PADDING_X_PX)
           .gap(SPLIT_MENU__ROW_GAP_PX)
