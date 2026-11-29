@@ -1,3 +1,5 @@
+import { exec, type ExecResult } from "herdr";
+
 export const ROOT = (home: string): string => `${home}/.herdr/worktrees`;
 
 export const tilde = (path: string, userHome: string): string => {
@@ -64,11 +66,11 @@ export function spaceOf(
 
 export function branchRows(
   refs: BranchRef[],
-  checkouts: Checkout[] = [],
+  checkoutList: Checkout[] = [],
   current: string | null = null,
 ): BranchRow[] {
   const held = new Map<string, string>();
-  for (const c of checkouts) if (c.branch && c.branch !== current) held.set(c.branch, c.path);
+  for (const c of checkoutList) if (c.branch && c.branch !== current) held.set(c.branch, c.path);
   return refs
     .map((r) => ({
       branch: r.branch,
@@ -93,4 +95,91 @@ export function switchBlocker({
       ? "Commit or discard 1 changed file before switching branches."
       : `Commit or discard ${dirtyCount} changed files before switching branches.`;
   return "";
+}
+
+export type WorktreeRepo = {
+  top: string;
+  main: string;
+  common: string;
+  name: string;
+  linked: boolean;
+};
+export type WorktreeCheckout = Checkout & { main: boolean; at: number };
+type GitResult = { ok: boolean; out: string; err: string };
+
+export const BRANCH_REF_ARGS = [
+  "for-each-ref",
+  "--format=%(refname:short)%09%(committerdate:unix)",
+  "refs/heads",
+];
+
+export async function checkouts(
+  repo: WorktreeRepo,
+  on: string | null,
+): Promise<WorktreeCheckout[]> {
+  const list = await git(repo.main, ["worktree", "list", "--porcelain"], on);
+  if (!list.ok) return [];
+  const refs = await git(repo.main, BRANCH_REF_ARGS, on);
+  const when = new Map<string, number>(
+    refs.out
+      .split("\n")
+      .map((l) => l.split("\t"))
+      .map(([b, at]): [string, number] => [b, Number(at) || 0]),
+  );
+  const out: WorktreeCheckout[] = [];
+  for (const block of list.out.split(/\n\n+/)) {
+    const lines = block.split("\n");
+    const path = lines.find((l) => l.startsWith("worktree "))?.slice(9);
+    if (!path || lines.some((l) => l === "bare" || l.startsWith("prunable"))) continue;
+    const branch =
+      lines
+        .find((l) => l.startsWith("branch "))
+        ?.slice(7)
+        .replace(/^refs\/heads\//, "") ?? null;
+    out.push({ path, branch, main: out.length === 0, at: branch ? (when.get(branch) ?? 0) : 0 });
+  }
+  return out.sort((a, b) => Number(b.main) - Number(a.main) || b.at - a.at);
+}
+
+export async function git(
+  cwd: string,
+  args: string[],
+  on: string | null,
+  timeout?: number,
+): Promise<GitResult> {
+  const r = await exec("git", args, { cwd, on, ...(timeout === undefined ? {} : { timeout }) });
+  return {
+    ok: r.code === 0,
+    out: (r.stdout ?? "").trim(),
+    err: (r.stderr ?? r.stdout ?? "").trim(),
+  };
+}
+
+export async function remoteHome(on: string): Promise<string> {
+  let result: ExecResult | undefined;
+
+  try {
+    result = await exec("sh", ["-c", 'printf %s "$HOME"'], { on });
+  } catch {}
+  if (!result || result.code !== 0 || !result.stdout.trim())
+    result = await exec("powershell.exe", ["-NoProfile", "-Command", "[Console]::Write($HOME)"], {
+      on,
+    });
+  if (result.code !== 0 || !result.stdout.trim())
+    throw new Error("Could not find the remote home folder.");
+  return result.stdout.trim().replace(/\\/g, "/");
+}
+
+export async function repoOf(folder: string, on: string | null): Promise<WorktreeRepo | null> {
+  const top = await git(folder, ["rev-parse", "--show-toplevel"], on);
+  const common = await git(folder, ["rev-parse", "--path-format=absolute", "--git-common-dir"], on);
+  if (!top.ok || !common.ok) return null;
+  const main = common.out.endsWith("/.git") ? common.out.slice(0, -5) : common.out;
+  return {
+    top: top.out,
+    main,
+    common: common.out,
+    name: main.split("/").pop() ?? "",
+    linked: main !== top.out,
+  };
 }

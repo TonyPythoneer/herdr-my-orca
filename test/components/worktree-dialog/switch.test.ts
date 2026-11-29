@@ -47,9 +47,8 @@ vi.mock("herdr", () => ({
   exec: (cmd: string, args: string[], opts?: ExecOptions) => host.exec(cmd, args, opts),
 }));
 
-import Worktree, {
-  checkouts,
-} from "../../../src/components/worktree-dialog/native-worktree-dialog.js";
+import Worktree from "../../../src/components/worktree-dialog/native-worktree-dialog.js";
+import { checkouts } from "../../../src/services/worktrees/helpers.js";
 
 const failureCode = (error: { code?: string | number | null }): number =>
   typeof error.code === "number" ? error.code : 1;

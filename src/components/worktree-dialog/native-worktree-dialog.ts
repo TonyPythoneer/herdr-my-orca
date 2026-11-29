@@ -13,18 +13,7 @@ import {
   type NativeElement,
 } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, Scrollbar } from "gpui-base";
-import {
-  run,
-  props,
-  closeOverlay,
-  theme,
-  spaces,
-  panes,
-  agents,
-  exec,
-  home,
-  type ExecResult,
-} from "herdr";
+import { run, props, closeOverlay, theme, spaces, panes, agents, home } from "herdr";
 import { themeColor } from "../../primitives/theme-color.js";
 import { removeWorktree, REMOVE_UNAVAILABLE } from "../../services/worktrees/remove.js";
 import {
@@ -35,6 +24,13 @@ import {
   spaceOf,
   branchRows,
   switchBlocker,
+  checkouts,
+  git,
+  remoteHome,
+  repoOf,
+  BRANCH_REF_ARGS,
+  type WorktreeRepo,
+  type WorktreeCheckout,
   type BranchRow,
   type Checkout,
   type SpaceRef,
@@ -46,11 +42,6 @@ type Action = (typeof ACTION)[keyof typeof ACTION];
 
 const KEY = { escape: "escape", enter: "enter", up: "up", down: "down" } as const;
 const RUN = { spaceNew: "space.new", spaceSelect: "space.select" } as const;
-const BRANCH_REF_ARGS = [
-  "for-each-ref",
-  "--format=%(refname:short)%09%(committerdate:unix)",
-  "refs/heads",
-];
 const NO_FOLDER = "This folder";
 const ELLIPSIS = "…";
 const ESC_CLOSE = "esc close";
@@ -80,8 +71,6 @@ type WorktreeTheme = {
   blocked: Color;
 };
 
-type WorktreeRepo = { top: string; main: string; common: string; name: string; linked: boolean };
-type WorktreeCheckout = Checkout & { main: boolean; at: number };
 type SwitchRow = { branch: string; current?: boolean | null; held?: string | null };
 type Identity = {
   spaceId: string | null;
@@ -99,8 +88,6 @@ type WorktreeSpace = {
   active?: boolean;
   tabs?: TabRef[];
 };
-type GitResult = { ok: boolean; out: string; err: string };
-
 const INPUT_FOCUS_DELAY_MS = 100;
 
 const WORKTREE_ADD_TIMEOUT_MS = 600_000;
@@ -134,77 +121,6 @@ const isCheckout = (row: WorktreeCheckout | BranchRow | undefined): row is Workt
   row !== undefined && "path" in row;
 const isBranchRow = (row: WorktreeCheckout | BranchRow | undefined): row is BranchRow =>
   row !== undefined && "held" in row;
-
-export async function checkouts(
-  repo: WorktreeRepo,
-  on: string | null,
-): Promise<WorktreeCheckout[]> {
-  const list = await git(repo.main, ["worktree", "list", "--porcelain"], on);
-  if (!list.ok) return [];
-  const refs = await git(repo.main, BRANCH_REF_ARGS, on);
-  const when = new Map<string, number>(
-    refs.out
-      .split("\n")
-      .map((l) => l.split("\t"))
-      .map(([b, at]): [string, number] => [b, Number(at) || 0]),
-  );
-  const out: WorktreeCheckout[] = [];
-  for (const block of list.out.split(/\n\n+/)) {
-    const lines = block.split("\n");
-    const path = lines.find((l) => l.startsWith("worktree "))?.slice(9);
-    if (!path || lines.some((l) => l === "bare" || l.startsWith("prunable"))) continue;
-    const branch =
-      lines
-        .find((l) => l.startsWith("branch "))
-        ?.slice(7)
-        .replace(/^refs\/heads\//, "") ?? null;
-    out.push({ path, branch, main: out.length === 0, at: branch ? (when.get(branch) ?? 0) : 0 });
-  }
-  return out.sort((a, b) => Number(b.main) - Number(a.main) || b.at - a.at);
-}
-
-async function git(
-  cwd: string,
-  args: string[],
-  on: string | null,
-  timeout?: number,
-): Promise<GitResult> {
-  const r = await exec("git", args, { cwd, on, ...(timeout === undefined ? {} : { timeout }) });
-  return {
-    ok: r.code === 0,
-    out: (r.stdout ?? "").trim(),
-    err: (r.stderr ?? r.stdout ?? "").trim(),
-  };
-}
-
-async function remoteHome(on: string): Promise<string> {
-  let result: ExecResult | undefined;
-
-  try {
-    result = await exec("sh", ["-c", 'printf %s "$HOME"'], { on });
-  } catch {}
-  if (!result || result.code !== 0 || !result.stdout.trim())
-    result = await exec("powershell.exe", ["-NoProfile", "-Command", "[Console]::Write($HOME)"], {
-      on,
-    });
-  if (result.code !== 0 || !result.stdout.trim())
-    throw new Error("Could not find the remote home folder.");
-  return result.stdout.trim().replace(/\\/g, "/");
-}
-
-async function repoOf(folder: string, on: string | null): Promise<WorktreeRepo | null> {
-  const top = await git(folder, ["rev-parse", "--show-toplevel"], on);
-  const common = await git(folder, ["rev-parse", "--path-format=absolute", "--git-common-dir"], on);
-  if (!top.ok || !common.ok) return null;
-  const main = common.out.endsWith("/.git") ? common.out.slice(0, -5) : common.out;
-  return {
-    top: top.out,
-    main,
-    common: common.out,
-    name: main.split("/").pop() ?? "",
-    linked: main !== top.out,
-  };
-}
 
 export default class Worktree extends View {
   initialIdentity!: Identity;
