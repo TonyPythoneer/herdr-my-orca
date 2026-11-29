@@ -304,6 +304,31 @@
       "id": "workspace-settings-options",
       "source": "src/services/workspace-settings/workspace-options.ts",
       "output": "mods/orca-workspace-settings/workspace-options.js"
+    },
+    {
+      "id": "orca-status-bar-main",
+      "source": "src/components/bottom-status-bar/native-bottom-status-bar.ts",
+      "output": "mods/orca-status-bar/main.js"
+    },
+    {
+      "id": "orca-status-bar-gateway-usage",
+      "source": "src/services/usage/gateway-usage.ts",
+      "output": "mods/orca-status-bar/gateway-usage.js"
+    },
+    {
+      "id": "orca-status-bar-local-usage",
+      "source": "src/services/usage/local-usage.ts",
+      "output": "mods/orca-status-bar/local-usage.js"
+    },
+    {
+      "id": "orca-status-bar-usage",
+      "source": "src/services/usage/usage.ts",
+      "output": "mods/orca-status-bar/usage.js"
+    },
+    {
+      "id": "orca-status-bar-wt-follow",
+      "source": "src/services/worktrees/wt-follow.ts",
+      "output": "mods/orca-status-bar/wt-follow.js"
     }
   ]
 }

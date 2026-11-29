@@ -194,11 +194,7 @@ it("an in-place mod with an app.mjs entry gets its tests, layouts and next in th
     hit.note,
     /^edit this file in place; mod "orca-agent-flyout" is in app\.mjs; tests -; layouts -;/,
   );
-  const [chrome] = locate("at r (/p/mods/orca-status-bar/main.js:9)", table, {
-    features,
-    inPlace,
-  });
-  assert.match(chrome.note, /next mods\/orca-float-workspace\/main\.js$/);
+  assert.match(hit.note, /next mods\/orca-files\/main\.js$/);
 });
 
 it("an in-place file that is a symlink out of its mod is reported as unknown, not as an edit target", () => {
