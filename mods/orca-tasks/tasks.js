@@ -1,10 +1,10 @@
-import { TASK__DEFAULT_DELAY_SECONDS, TASK__NOTE_MAX_LENGTH, TASK__RETRY_INTERVAL_MS, TASK__SLOW_RETRY_AFTER_COUNT, TASK__SLOW_RETRY_INTERVAL_MS, TASK__TIMEOUT_MS } from "./task-policy.js";
-import { appHome, readTextFile, setShared, shared, writeTextFile } from "herdr";
+import { TASK__DEFAULT_DELAY_SECONDS, TASK__NEW_TASK_ARGV, TASK__NEW_TASK_ID_PREFIX, TASK__NEW_TASK_NAME, TASK__NEW_TASK_TIME_OF_DAY, TASK__NOTE_MAX_LENGTH, TASK__PING_PROMPT, TASK__RETRY_INTERVAL_MS, TASK__SCAN_COMMAND, TASK__SLOW_RETRY_AFTER_COUNT, TASK__SLOW_RETRY_INTERVAL_MS, TASK__TIMEOUT_MS, TASK__WRITE_ATTEMPT_COUNT } from "./task-policy.js";
+import { AGENT } from "./agent-catalog.js";
+import { appHome, readTextFile, run, setShared, shared, writeTextFile } from "herdr";
 
                               
 const TASKS_FILE = "tasks.json";
 const TASKS_VERSION = 1;
-const PING_PROMPT = "ping";
 const FILE = `${appHome()}/${TASKS_FILE}`;
 const SHARED = {
 	text: "tasks.text",
@@ -16,6 +16,7 @@ const SHARED = {
 };
 const WRITE_ATTEMPTS = 2;
 const CHANGED_WHILE_SAVING = "tasks.json changed while saving; try again.";
+const CHANGED_WHILE_EDITING = "tasks.json changed while saving; cancel and reopen the editor.";
 const MS_PER_SECOND = 1e3;
 const MS_PER_MINUTE = 60 * MS_PER_SECOND;
 const WINDOW_MINUTES = {
@@ -47,7 +48,7 @@ function defaultTasks(options = {}) {
 			argv: [
 				"claude",
 				"-p",
-				PING_PROMPT,
+				TASK__PING_PROMPT,
 				"--model",
 				"haiku",
 				"--effort",
@@ -73,7 +74,7 @@ function defaultTasks(options = {}) {
 				codexModel,
 				"-c",
 				"model_reasoning_effort=low",
-				PING_PROMPT
+				TASK__PING_PROMPT
 			],
 			cwd: null
 		}]
@@ -396,5 +397,106 @@ function newest(a, b) {
 	if (b === null || b === void 0) return a;
 	return Math.max(a, b);
 }
+function messageOf(error) {
+	return error?.message ?? error;
+}
+async function writeConfig(next, expected) {
+	try {
+		await commitTasks(serializeTasks(next), expected, next);
+		run(TASK__SCAN_COMMAND);
+		return true;
+	} catch {
+		return false;
+	}
+}
+async function saveTaskMutation(mutate) {
+	for (let attempt = 0; attempt < 2; attempt += 1) {
+		const expected = sharedText();
+		const parsed = parseTasks(expected);
+		if (!parsed.config) return {
+			status: "invalid",
+			error: parsed.error
+		};
+		let next;
+		try {
+			next = mutate(parsed.config);
+		} catch (error) {
+			return {
+				status: "invalid",
+				error: String(messageOf(error))
+			};
+		}
+		if (await writeConfig(next, expected)) return {
+			status: "saved",
+			config: next
+		};
+		await adoptFreshText(expected);
+	}
+	return {
+		status: "conflict",
+		error: CHANGED_WHILE_SAVING
+	};
+}
+async function saveTasksText(value) {
+	const parsed = parseTasks(value);
+	if (!parsed.config) return {
+		status: "invalid",
+		error: parsed.error
+	};
+	const text = value.endsWith("\n") ? value : `${value}\n`;
+	const expected = sharedText();
+	try {
+		await commitTasks(text, expected, parsed.config);
+		run(TASK__SCAN_COMMAND);
+		return { status: "saved" };
+	} catch {
+		return {
+			status: "conflict",
+			error: CHANGED_WHILE_EDITING
+		};
+	}
+}
+function requestTaskRun(id, at) {
+	setShared(SHARED.request, {
+		id,
+		at
+	});
+	run(TASK__SCAN_COMMAND);
+}
+function rewriteTask(config, id, change) {
+	return {
+		...config,
+		tasks: config.tasks.map((task) => task.id === id ? change(task) : task)
+	};
+}
+function toggleTask(config, id) {
+	return rewriteTask(config, id, (task) => ({
+		...task,
+		enabled: !task.enabled
+	}));
+}
+function removeTask(config, id) {
+	return {
+		...config,
+		tasks: config.tasks.filter((task) => task.id !== id)
+	};
+}
+function addDefaultTask(config, now) {
+	return {
+		...config,
+		tasks: [...config.tasks, {
+			id: `${TASK__NEW_TASK_ID_PREFIX}${now.toString(36)}`,
+			name: TASK__NEW_TASK_NAME,
+			enabled: false,
+			agent: AGENT.claude,
+			trigger: {
+				type: "daily",
+				time: TASK__NEW_TASK_TIME_OF_DAY
+			},
+			argv: [...TASK__NEW_TASK_ARGV],
+			cwd: null
+		}]
+	};
+}
 
-export { CHANGED_WHILE_SAVING, PING_PROMPT, RESET_SCRIPT, SHARED, TASKS_FILE, TASKS_VERSION, TASK__TIMEOUT_MS as TASK_TIMEOUT_MS, WINDOW_MINUTES, WRITE_ATTEMPTS, adoptFreshText, commitTasks, defaultTasks, isDue, latestDaily, nextDaily, nextRunAt, parseResets, parseTasks, recordRun, resetMs, runTask, serializeTasks, sharedText, tail, windowMinutes };
+export { CHANGED_WHILE_EDITING, CHANGED_WHILE_SAVING, RESET_SCRIPT, SHARED, TASKS_FILE, TASKS_VERSION, TASK__TIMEOUT_MS as TASK_TIMEOUT_MS, WINDOW_MINUTES, WRITE_ATTEMPTS, addDefaultTask, adoptFreshText, commitTasks, defaultTasks, isDue, latestDaily, nextDaily, nextRunAt, parseResets, parseTasks, recordRun, removeTask, requestTaskRun, resetMs, rewriteTask, runTask, saveTaskMutation, saveTasksText, serializeTasks, sharedText, tail, toggleTask, windowMinutes };

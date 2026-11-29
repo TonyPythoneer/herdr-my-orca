@@ -5,8 +5,23 @@ import {
   TASK__NOTE_MAX_LENGTH,
   TASK__TIMEOUT_MS,
   TASK__DEFAULT_DELAY_SECONDS,
+  TASK__WRITE_ATTEMPT_COUNT,
+  TASK__SCAN_COMMAND,
+  TASK__PING_PROMPT,
+  TASK__NEW_TASK_ID_PREFIX,
+  TASK__NEW_TASK_NAME,
+  TASK__NEW_TASK_TIME_OF_DAY,
+  TASK__NEW_TASK_ARGV,
 } from "../../config/system-settings/task-policy.js";
-import { appHome, readTextFile, setShared, shared, writeTextFile } from "herdr";
+import { AGENT } from "../../config/definitions/agent-catalog.js";
+import {
+  appHome,
+  readTextFile,
+  run as runHostCommand,
+  setShared,
+  shared,
+  writeTextFile,
+} from "herdr";
 type JsonRecord = Record<string, unknown>;
 type Loose = JsonRecord | null | undefined;
 export type TaskProvider = "claude" | "codex";
@@ -51,7 +66,6 @@ type RunTaskOptions = { cwd?: string; timeout?: number };
 
 export const TASKS_FILE = "tasks.json";
 export const TASKS_VERSION = 1;
-export const PING_PROMPT = "ping";
 
 const FILE = `${appHome()}/${TASKS_FILE}`;
 
@@ -67,6 +81,8 @@ export const SHARED = {
 export const WRITE_ATTEMPTS = 2;
 
 export const CHANGED_WHILE_SAVING = "tasks.json changed while saving; try again.";
+export const CHANGED_WHILE_EDITING =
+  "tasks.json changed while saving; cancel and reopen the editor.";
 
 const MS_PER_SECOND = 1000;
 const MS_PER_MINUTE = 60 * MS_PER_SECOND;
@@ -100,7 +116,7 @@ export function defaultTasks(options: { codexModel?: unknown } = {}): TaskConfig
           delaySeconds: TASK__DEFAULT_DELAY_SECONDS,
         },
 
-        argv: ["claude", "-p", PING_PROMPT, "--model", "haiku", "--effort", "low"],
+        argv: ["claude", "-p", TASK__PING_PROMPT, "--model", "haiku", "--effort", "low"],
         cwd: null,
       },
       {
@@ -122,7 +138,7 @@ export function defaultTasks(options: { codexModel?: unknown } = {}): TaskConfig
           codexModel,
           "-c",
           "model_reasoning_effort=low",
-          PING_PROMPT,
+          TASK__PING_PROMPT,
         ],
         cwd: null,
       },
@@ -486,3 +502,102 @@ function newest(a: number | null | undefined, b: number | null | undefined): num
 }
 
 export { TASK__TIMEOUT_MS as TASK_TIMEOUT_MS };
+
+function messageOf(error: unknown): unknown {
+  return (error as { message?: unknown } | null | undefined)?.message ?? error;
+}
+
+export type TaskSaveOutcome =
+  | { status: "saved"; config: TaskConfig }
+  | { status: "invalid"; error: string }
+  | { status: "conflict"; error: string };
+
+export type TaskTextSaveOutcome =
+  | { status: "saved" }
+  | { status: "invalid"; error: string }
+  | { status: "conflict"; error: string };
+
+async function writeConfig(next: TaskConfig, expected: string): Promise<boolean> {
+  try {
+    await commitTasks(serializeTasks(next), expected, next);
+    runHostCommand(TASK__SCAN_COMMAND);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function saveTaskMutation(
+  mutate: (config: TaskConfig) => TaskConfig,
+): Promise<TaskSaveOutcome> {
+  for (let attempt = 0; attempt < TASK__WRITE_ATTEMPT_COUNT; attempt += 1) {
+    const expected = sharedText();
+    const parsed = parseTasks(expected);
+    if (!parsed.config) return { status: "invalid", error: parsed.error };
+    let next: TaskConfig;
+    try {
+      next = mutate(parsed.config);
+    } catch (error) {
+      return { status: "invalid", error: String(messageOf(error)) };
+    }
+    if (await writeConfig(next, expected)) return { status: "saved", config: next };
+    await adoptFreshText(expected);
+  }
+  return { status: "conflict", error: CHANGED_WHILE_SAVING };
+}
+
+export async function saveTasksText(value: string): Promise<TaskTextSaveOutcome> {
+  const parsed = parseTasks(value);
+  if (!parsed.config) return { status: "invalid", error: parsed.error };
+  const text = value.endsWith("\n") ? value : `${value}\n`;
+  const expected = sharedText();
+  try {
+    await commitTasks(text, expected, parsed.config);
+    runHostCommand(TASK__SCAN_COMMAND);
+    return { status: "saved" };
+  } catch {
+    return { status: "conflict", error: CHANGED_WHILE_EDITING };
+  }
+}
+
+export function requestTaskRun(id: string, at: number): void {
+  setShared(SHARED.request, { id, at });
+  runHostCommand(TASK__SCAN_COMMAND);
+}
+
+export function rewriteTask(
+  config: TaskConfig,
+  id: string,
+  change: (task: Task) => Task,
+): TaskConfig {
+  return {
+    ...config,
+    tasks: config.tasks.map((task) => (task.id === id ? change(task) : task)),
+  };
+}
+
+export function toggleTask(config: TaskConfig, id: string): TaskConfig {
+  return rewriteTask(config, id, (task) => ({ ...task, enabled: !task.enabled }));
+}
+
+export function removeTask(config: TaskConfig, id: string): TaskConfig {
+  return { ...config, tasks: config.tasks.filter((task) => task.id !== id) };
+}
+
+export function addDefaultTask(config: TaskConfig, now: number): TaskConfig {
+  return {
+    ...config,
+    tasks: [
+      ...config.tasks,
+      {
+        id: `${TASK__NEW_TASK_ID_PREFIX}${now.toString(36)}`,
+        name: TASK__NEW_TASK_NAME,
+        enabled: false,
+        agent: AGENT.claude,
+        trigger: { type: "daily", time: TASK__NEW_TASK_TIME_OF_DAY },
+        argv: [...TASK__NEW_TASK_ARGV],
+        cwd: null,
+      },
+    ],
+  };
+}

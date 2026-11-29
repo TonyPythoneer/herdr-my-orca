@@ -22,6 +22,10 @@
       ]
     },
     {
+      "source": "src/config/definitions/task-providers.ts",
+      "outputs": ["mods/orca-tasks/task-providers.js"]
+    },
+    {
       "source": "src/services/agent-launch/agent-flyout.ts",
       "outputs": [
         "mods/orca-agent-flyout/agent-flyout.js",

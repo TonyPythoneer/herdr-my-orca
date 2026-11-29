@@ -1,6 +1,24 @@
+import { AGENT } from "../definitions/agent-catalog.js";
+
 export const TASK__RETRY_INTERVAL_MS = 2 * 60_000;
 export const TASK__SLOW_RETRY_INTERVAL_MS = 30 * 60_000;
 export const TASK__SLOW_RETRY_AFTER_COUNT = 4;
 export const TASK__NOTE_MAX_LENGTH = 300;
 export const TASK__TIMEOUT_MS = 180_000;
 export const TASK__DEFAULT_DELAY_SECONDS = 5;
+export const TASK__WRITE_ATTEMPT_COUNT = 2;
+export const TASK__REFRESH_INTERVAL_MS = 30_000;
+export const TASK__SCAN_COMMAND = "orca-status-footer.tasks-scan";
+export const TASK__PING_PROMPT = "ping";
+export const TASK__NEW_TASK_ID_PREFIX = "task-";
+export const TASK__NEW_TASK_NAME = "New task";
+export const TASK__NEW_TASK_TIME_OF_DAY = "09:00";
+export const TASK__NEW_TASK_ARGV = [
+  AGENT.claude,
+  "-p",
+  TASK__PING_PROMPT,
+  "--model",
+  "haiku",
+  "--effort",
+  "low",
+];

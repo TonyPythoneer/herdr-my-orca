@@ -1,28 +1,22 @@
 import { TASKS__BACK_BUTTON_ID, TASKS__PAGE_CONTENT_ID, TASKS__PAGE_ROOT_ID, TASKS__RESET_H5_ID_PREFIX, TASKS__TASK_EDITOR_FORM_ID, TASKS__TASK_ITEM_ID_PREFIX } from "./tasks-ids.js";
 import { AGENT } from "./agent-catalog.js";
 import { DialogButton } from "./dialog-button.js";
-import { CHANGED_WHILE_SAVING, PING_PROMPT, SHARED, TASKS_VERSION, WRITE_ATTEMPTS, adoptFreshText, commitTasks, parseTasks, serializeTasks, sharedText } from "./tasks.js";
+import { SHARED, TASKS_VERSION, addDefaultTask, removeTask, requestTaskRun, saveTaskMutation, saveTasksText, sharedText, toggleTask } from "./tasks.js";
+import { TASK_FIVE_HOUR_WINDOW, TASK_PROVIDERS, TASK_PROVIDER_LABELS, TASK_WINDOW_LABELS } from "./task-providers.js";
+import { TASK__REFRESH_INTERVAL_MS } from "./task-policy.js";
 import { themeColor } from "./theme-color.js";
 import { View, div, svg } from "gpui-kit";
 import { Textarea, TextareaState, h_flex, v_flex } from "gpui-base";
-import { layout, run, setShared, settings, shared, theme } from "herdr";
+import { layout, run, settings, shared, theme } from "herdr";
 
                                        
 const TERMINALS_PAGE = "terminals";
 const TASKS_PAGE = "tasks";
 const MAIN_STACK = "center-stack";
-const SCAN_COMMAND = "orca-status-footer.tasks-scan";
-const PROVIDERS = [AGENT.claude, AGENT.codex];
+const PROVIDERS = TASK_PROVIDERS;
 const FIVE_HOUR = "h5";
-const WINDOW_LABEL = {
-	h5: "5h",
-	wk: "weekly"
-};
-const PROVIDER_LABEL = {
-	claude: "Claude",
-	codex: "Codex"
-};
-const REFRESH_MS = 3e4;
+const WINDOW_LABEL = TASK_WINDOW_LABELS;
+const PROVIDER_LABEL = TASK_PROVIDER_LABELS;
 const MARKS = {
 	[AGENT.claude]: "mods/orca-assets/claude.svg",
 	[AGENT.codex]: "mods/orca-assets/codex--orca-status-bar.svg"
@@ -42,18 +36,6 @@ const TURN_OFF = "Turn off";
 const EDIT_JSON = "Edit JSON";
 const CLOSE_JSON = "Close JSON";
 const NEW_TASK_NAME = "New task";
-const NEW_TASK_ID_PREFIX = "task-";
-const NEW_TASK_TIME = "09:00";
-const NEW_TASK_ARGV = [
-	AGENT.claude,
-	"-p",
-	PING_PROMPT,
-	"--model",
-	"haiku",
-	"--effort",
-	"low"
-];
-const CHANGED_WHILE_EDITING = "tasks.json changed while saving; cancel and reopen the editor.";
 const WAITING = "Waiting for the task runner…";
 const NO_TASKS = "No tasks. New task adds a disabled template; Edit JSON writes the file directly.";
 const prop = (value, key) => value?.[key];
@@ -91,9 +73,6 @@ function find(node, id) {
 		if (found) return found;
 	}
 	return null;
-}
-function messageOf(error) {
-	return error?.message ?? error;
 }
 function resetText(exempt, at, now) {
 	if (exempt) return NO_5H_LIMIT;
@@ -147,7 +126,7 @@ var Tasks = class extends View {
 	error = "";
 	saved = false;
 	init(_props, cx) {
-		cx.timer.every(REFRESH_MS, (tickCx) => {
+		cx.timer.every(TASK__REFRESH_INTERVAL_MS, (tickCx) => {
 			if (find(layout(), MAIN_STACK)?.active === TASKS_PAGE) tickCx.notify();
 		});
 	}
@@ -167,81 +146,27 @@ var Tasks = class extends View {
 	async apply(cx, mutate, options = {}) {
 		this.error = "";
 		this.saved = false;
-		for (let attempt = 0; attempt < 2; attempt += 1) {
-			const expected = sharedText();
-			const parsed = parseTasks(expected);
-			if (!parsed.config) return this.fail(cx, parsed.error);
-			let next;
-			try {
-				next = mutate(parsed.config);
-			} catch (error) {
-				return this.fail(cx, String(messageOf(error)));
-			}
-			if (await this.tryWrite(next, expected, options)) {
-				cx.notify();
-				return;
-			}
-			await adoptFreshText(expected);
-		}
-		this.fail(cx, CHANGED_WHILE_SAVING);
+		const outcome = await saveTaskMutation(mutate);
+		if (outcome.status !== "saved") return this.fail(cx, outcome.error);
+		this.saved = Boolean(options.saved);
+		cx.notify();
 	}
 	fail(cx, message) {
 		this.error = message;
 		cx.notify();
 	}
-	async tryWrite(next, expected, options) {
-		const text = serializeTasks(next);
-		try {
-			await commitTasks(text, expected, next);
-			this.saved = Boolean(options.saved);
-			run(SCAN_COMMAND);
-			return true;
-		} catch {
-			return false;
-		}
-	}
-	rewrite(id, change) {
-		return (config) => ({
-			...config,
-			tasks: config.tasks.map((task) => task.id === id ? change(task) : task)
-		});
-	}
 	toggle(cx, task) {
-		return this.apply(cx, this.rewrite(task.id, (t) => ({
-			...t,
-			enabled: !t.enabled
-		})));
+		return this.apply(cx, (config) => toggleTask(config, task.id));
 	}
 	remove(cx, task) {
-		return this.apply(cx, (config) => ({
-			...config,
-			tasks: config.tasks.filter((t) => t.id !== task.id)
-		}));
+		return this.apply(cx, (config) => removeTask(config, task.id));
 	}
 	add(cx) {
-		const id = `${NEW_TASK_ID_PREFIX}${Date.now().toString(36)}`;
-		return this.apply(cx, (config) => ({
-			...config,
-			tasks: [...config.tasks, {
-				id,
-				name: NEW_TASK_NAME,
-				enabled: false,
-				agent: AGENT.claude,
-				trigger: {
-					type: "daily",
-					time: NEW_TASK_TIME
-				},
-				argv: [...NEW_TASK_ARGV],
-				cwd: null
-			}]
-		}), { saved: true });
+		const now = Date.now();
+		return this.apply(cx, (config) => addDefaultTask(config, now), { saved: true });
 	}
 	runNow(cx, task) {
-		setShared(SHARED.request, {
-			id: task.id,
-			at: Date.now()
-		});
-		run(SCAN_COMMAND);
+		requestTaskRun(task.id, Date.now());
 		cx.notify();
 	}
 	openEditor(cx) {
@@ -265,23 +190,11 @@ var Tasks = class extends View {
 		cx.notify();
 	}
 	async saveEditor(cx) {
-		const value = this.editor?.value() ?? "";
-		const parsed = parseTasks(value);
-		if (!parsed.config) {
-			this.error = parsed.error;
-			cx.notify();
-			return;
-		}
-		const text = value.endsWith("\n") ? value : `${value}\n`;
-		const expected = sharedText();
-		try {
-			await commitTasks(text, expected, parsed.config);
+		const outcome = await saveTasksText(this.editor?.value() ?? "");
+		if (outcome.status === "saved") {
 			this.error = "";
 			this.saved = true;
-			run(SCAN_COMMAND);
-		} catch {
-			this.error = CHANGED_WHILE_EDITING;
-		}
+		} else this.error = outcome.error;
 		cx.notify();
 	}
 	button(id, label, t, action, options = {}) {
