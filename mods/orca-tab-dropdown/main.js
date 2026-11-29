@@ -25,14 +25,14 @@ function launchTarget(agent, unofficial, state) {
 	if (unofficial) return freebuffVisible(state.freebuff) ? agent : null;
 	return installedEnabledAgents(state.agents, state.disabled).find((item) => item.key === agent.key) ?? null;
 }
-function flyoutX(left, right, windowWidth) {
+function agentLaunchOptionsX(left, right, windowWidth) {
 	return Math.max(8, Math.min((left + right) / 2 - 480 / 2, windowWidth - 480 - 8));
 }
 function menuWidth(n) {
 	if (n > 5) return 288;
 	return 2 * 6 + Math.max(36, n * 36 + (n - 1) * 4);
 }
-function railUnofficialOrder(rows) {
+function unofficialAgentGroupOrder(rows) {
 	const saved = shared("rail.order");
 	const order = Array.isArray(saved?.unofficial) ? saved?.unofficial : [];
 	const rank = (row) => {
@@ -476,11 +476,11 @@ var NewMenu = class extends View {
 		const vp = globalThis.window?.viewport_size?.() ?? null;
 		const y = r.bottom + 6;
 		if (!vp) return {
-			x: flyoutX(r.left, r.right, Number.MAX_SAFE_INTEGER),
+			x: agentLaunchOptionsX(r.left, r.right, Number.MAX_SAFE_INTEGER),
 			y
 		};
 		return {
-			x: flyoutX(r.left, r.right, vp.width),
+			x: agentLaunchOptionsX(r.left, r.right, vp.width),
 			y: Math.max(8, Math.min(y, vp.height - 440 - 8))
 		};
 	}
@@ -528,7 +528,7 @@ var NewMenu = class extends View {
 		const rows = this.agentRows();
 		return {
 			official: rows.filter((row) => !row.section && !row.settings),
-			unofficial: railUnofficialOrder(rows.filter((row) => row.section === "Unofficial")),
+			unofficial: unofficialAgentGroupOrder(rows.filter((row) => row.section === "Unofficial")),
 			settings: rows.find((row) => row.settings)
 		};
 	}

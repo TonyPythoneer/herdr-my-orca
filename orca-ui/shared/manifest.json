@@ -44,6 +44,10 @@
       "outputs": ["mods/orca-context-menu/checkout-kind.js"]
     },
     {
+      "source": "src/services/tabs/context-menu.ts",
+      "outputs": ["mods/orca-context-menu/context-menu.js"]
+    },
+    {
       "source": "src/config/definitions/layout-ids.ts",
       "outputs": [
         "mods/orca-agent-flyout/layout-ids.js",

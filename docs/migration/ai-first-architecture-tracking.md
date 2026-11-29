@@ -585,17 +585,17 @@ Status: TODO
 
 Vocabulary to apply according to actual behavior: Flyout → Agent Launch Options; Rail → Agent Settings Sidebar or actual list role; Drawer → Sidebar Visibility Controller; DrawerSpec → Sidebar Visibility Config; Panel → Right Sidebar (when describing that region); Pane → Pane or Terminal Pane; Avatar → Selectable Avatar or actual logo-button role; Pill → Selection Indicator or actual toggle/badge role; Tile → Agent Logo Highlight / Avatar Highlight; Mark → Location-specific Logo Icon; Canvas → App Background; Fillet → Active Tab Bottom Curve; Own Fills → Agents With Original Logo Colors; Mono Mark → Theme-Tinted Program Logo; Hit Area → Clickable Area; Glyph → Location-specific Icon; Tone → Status Color; Inset → Offset or Padding; Settle → Layout Stabilization Delay; Probe → Purpose-specific Check; Rail Geometry → Agent Settings Sidebar Row Layout; New Menu → New Tab Menu; Native Clock → Width Transition Driver; Switch Knob → Switch Thumb; Switch Body → Switch Track or Root; Strip → Tab Bar; Crew → Agent Group; Footer → Bottom Navigation; Landing → Welcome Page; Float Workspace → Floating Workspace; Handoff → Agent Context Handoff, where applicable.
 
-Explicitly inspect and migrate: `Drawer`, `DrawerEnv`, `DrawerSpec`, `flyoutX`, `railUnofficialOrder`, `gitTone`, `TAB_STRIP_SLIDE_MS`, `native-agents-panel.ts`, `agent-rail-view.ts`.
+Inspected for this slice: `flyoutX` → `agentLaunchOptionsX`; `railUnofficialOrder` → `unofficialAgentGroupOrder`. `native-agents-panel.ts` and `agent-rail-view.ts` were already renamed in earlier slices. `Drawer`, `DrawerEnv`, `DrawerSpec`, and `TAB_STRIP_SLIDE_MS` remain blocked by #37 because their only production consumers are in hand-written `orca-header` delivery files with no build row. `gitTone` remains blocked by #37 because `native-source-control.ts` has no build row and its test exercises the hand-written delivered mod.
 
 - [ ] Rename applicable files.
 - [ ] Rename applicable directories.
 - [ ] Rename applicable component names.
 - [ ] Rename applicable types.
-- [ ] Rename applicable functions.
+- [x] Rename applicable functions in the built new-tab menu.
 - [ ] Rename applicable state variables.
 - [ ] Rename applicable configuration constants.
-- [ ] Update all consumers.
-- [ ] Update tests and mocks.
+- [x] Update all consumers in the built new-tab menu.
+- [x] Existing new-tab behavior tests exercise the renamed functions through their public behavior.
 - [ ] Update discovery mappings.
 - [ ] Update active documentation.
 
@@ -603,7 +603,7 @@ Use precise names describing behavior. Use PascalCase for components and types, 
 
 Expected result: No unexplained legacy vocabulary remains in active canonical source. Every retained legacy occurrence has a legitimate external, compatibility, or historical reason.
 
-Evidence: none yet.
+Evidence: `src/components/new-tab-menu/native-new-tab-menu.ts` is mapped by a build row. The header and source-control names listed above are retained until #37 provides verified build rows for their hand-written delivery files.
 
 ## Task 17: Complete Static UI ID Migration
 

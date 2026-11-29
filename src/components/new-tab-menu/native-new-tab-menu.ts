@@ -140,7 +140,7 @@ function launchTarget(agent: AgentRow, unofficial: boolean, state: MenuState): A
   );
 }
 
-function flyoutX(left: number, right: number, windowWidth: number): number {
+function agentLaunchOptionsX(left: number, right: number, windowWidth: number): number {
   return Math.max(
     NEW_TAB_MENU__WINDOW_MARGIN_PX,
     Math.min(
@@ -163,7 +163,7 @@ function menuWidth(n: number): number {
 
 // The rail's Unofficial swap order (shared key "rail.order", set by orca-sidebar-projects) decides
 // this group's order. A row's tip is its agent key. Unsaved rows keep their place after saved ones.
-function railUnofficialOrder(rows: MenuRow[]): MenuRow[] {
+function unofficialAgentGroupOrder(rows: MenuRow[]): MenuRow[] {
   const saved = shared("rail.order") as { unofficial?: unknown } | null;
   const order = Array.isArray(saved?.unofficial) ? (saved?.unofficial as string[]) : [];
   const rank = (row: MenuRow): number => {
@@ -716,9 +716,9 @@ export default class NewMenu extends View {
           | undefined
       )?.viewport_size?.() ?? null;
     const y = r.bottom + NEW_TAB_MENU__FLYOUT_GAP_PX;
-    if (!vp) return { x: flyoutX(r.left, r.right, Number.MAX_SAFE_INTEGER), y };
+    if (!vp) return { x: agentLaunchOptionsX(r.left, r.right, Number.MAX_SAFE_INTEGER), y };
     return {
-      x: flyoutX(r.left, r.right, vp.width),
+      x: agentLaunchOptionsX(r.left, r.right, vp.width),
       y: Math.max(
         NEW_TAB_MENU__WINDOW_MARGIN_PX,
         Math.min(y, vp.height - NEW_TAB_MENU__FLYOUT_HEIGHT_PX - NEW_TAB_MENU__WINDOW_MARGIN_PX),
@@ -844,7 +844,7 @@ export default class NewMenu extends View {
     const rows = this.agentRows();
     return {
       official: rows.filter((row) => !row.section && !row.settings),
-      unofficial: railUnofficialOrder(rows.filter((row) => row.section === "Unofficial")),
+      unofficial: unofficialAgentGroupOrder(rows.filter((row) => row.section === "Unofficial")),
       settings: rows.find((row) => row.settings),
     };
   }
