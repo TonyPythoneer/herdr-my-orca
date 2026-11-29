@@ -9,3 +9,4 @@ export const STATUS_BAR__WATCHED_USAGE_FOLDERS = (home: string): string[] => [
   `${home}/.codex/sessions`,
   `${home}/.local/share/opencode`,
 ];
+export const STATUS_BAR__GATEWAY_REFRESH_INTERVAL_MS = 15000;

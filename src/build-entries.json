@@ -534,6 +534,16 @@
       "id": "orca-header-tab-reorder",
       "source": "src/composables/tab-drag/tab-reorder.ts",
       "output": "mods/orca-header/tab-reorder.js"
+    },
+    {
+      "id": "orca-status-bar-status-polling",
+      "source": "src/composables/bottom-status-bar/status-polling.ts",
+      "output": "mods/orca-status-bar/status-polling.js"
+    },
+    {
+      "id": "orca-status-bar-worktree-follow",
+      "source": "src/composables/bottom-status-bar/worktree-follow.ts",
+      "output": "mods/orca-status-bar/worktree-follow.js"
     }
   ]
 }

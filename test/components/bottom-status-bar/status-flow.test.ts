@@ -1,3 +1,4 @@
+import { watchUsageFolders } from "../../../src/services/usage/usage-sources.js";
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import Status, {
@@ -87,7 +88,7 @@ test("follow poll finds the linked checkout and moves the pane in command order"
     if (command === "terminal.keep") world.panes = [{ ...pane, tab: "two" }];
   };
   const jobs: Array<(cx: Cx) => unknown> = [];
-  view.followTick(
+  view.worktreeFollow.tick(
     fakeCx({ spawn: (job) => jobs.push(job), sleep: () => assert.fail("unexpected wait") }),
   );
   const [job] = jobs;
@@ -97,7 +98,7 @@ test("follow poll finds the linked checkout and moves the pane in command order"
     world.runs.map(([command]) => command),
     ["tab.new", "space.select", "terminal.park", "terminal.keep", "tab.rename"],
   );
-  assert.equal(view.wtBusy, false);
+  assert.equal(view.worktreeFollow.busy, false);
 });
 
 test("status bar formats pending, detail, error and tightest quota chips", () => {
@@ -170,7 +171,7 @@ test("followMove opens the worktree's space, moves the tab, drops the spare shel
       world.panes = [{ ...pane, tab: "landed" }];
     }
   };
-  await new Status().followMove(move, known, cx);
+  await new Status().worktreeFollow.move(move, known, cx);
   assert.deepEqual(runs, [
     ["space.new", { folder: "/wt", focus: false }],
     ["tab.new", { space: "src", folder: "/repo", focus: false }],
@@ -197,7 +198,7 @@ test("followMove keeps a string moved-state as its spread characters, as legacy 
     if (command === "terminal.park") world.panes = [];
     if (command === "terminal.keep") world.panes = [{ ...pane, tab: "landed" }];
   };
-  await new Status().followMove(
+  await new Status().worktreeFollow.move(
     move,
     [...known, { ...target, checkout: checkout("/wt", true) }],
     cx,
@@ -207,7 +208,7 @@ test("followMove keeps a string moved-state as its spread characters, as legacy 
 
 test("followMove gives up quietly when the space never appears and warns when the pane is lost", async () => {
   const first = moveFixture();
-  await new Status().followMove(first.move, first.known, first.cx);
+  await new Status().worktreeFollow.move(first.move, first.known, first.cx);
   assert.deepEqual(
     world.runs.map(([command]) => command),
     ["space.new"],
@@ -222,7 +223,7 @@ test("followMove gives up quietly when the space never appears and warns when th
     if (command === "space.select") for (const s of lost.spaces) s.active = s.id === args?.id;
     if (command === "terminal.park") world.panes = [];
   };
-  await new Status().followMove(lost.move, lost.known, lost.cx);
+  await new Status().worktreeFollow.move(lost.move, lost.known, lost.cx);
   assert.deepEqual(
     world.runs.map(([command]) => command),
     ["tab.new", "space.select", "terminal.park", "terminal.keep"],
@@ -346,7 +347,7 @@ test("an invalid usage reset time does not render NaN", () => {
 
 test("agent CWD uses the native pane value and queries core only for missing values", async () => {
   resetHost();
-  const result = await new Status().agentCwds([
+  const result = await new Status().worktreeFollow.agentCwds([
     { terminal: "native", cwd: "/native" },
     { terminal: "fallback", cwd: null },
   ]);
@@ -357,7 +358,7 @@ test("a non-string foreground cwd is kept as the legacy ?? null value", async ()
   resetHost({
     hc: async () => ({ code: 0, stdout: JSON.stringify({ foreground: { cwd: 7 } }), stderr: "" }),
   });
-  const result = await new Status().agentCwds([{ terminal: "t", cwd: null }]);
+  const result = await new Status().worktreeFollow.agentCwds([{ terminal: "t", cwd: null }]);
   assert.deepEqual(result, { t: 7 });
 });
 
@@ -365,7 +366,7 @@ test("known spaces reuse already probed folders and skip remote folders", async 
   resetHost();
   const view = new Status();
   const calls: string[] = [];
-  view.wtCheckout = async (folder) => {
+  view.worktreeFollow.checkout = async (folder) => {
     calls.push(folder);
     return checkout(folder);
   };
@@ -375,7 +376,10 @@ test("known spaces reuse already probed folders and skip remote folders", async 
     { id: "c", folder: "/new" },
     { id: "d", folder: "/remote", machine: "remote" },
   ];
-  const known = await view.knownSpaces(snapshot, new Map([["/already", checkout("/already")]]));
+  const known = await view.worktreeFollow.knownSpaces(
+    snapshot,
+    new Map([["/already", checkout("/already")]]),
+  );
   assert.deepEqual(calls, ["/new"]);
   assert.deepEqual(
     known.map((s) => s.checkout?.top ?? null),
@@ -386,7 +390,7 @@ test("known spaces reuse already probed folders and skip remote folders", async 
 test("performance contract: native CWD, subprocess budget and worktree cache hits", async () => {
   resetHost();
   const view = new Status();
-  view.wtCheckouts = new Map();
+  view.worktreeFollow.checkouts = new Map();
   let subprocesses = 0;
   world.exec = async (_command, args) => {
     subprocesses++;
@@ -398,15 +402,15 @@ test("performance contract: native CWD, subprocess budget and worktree cache hit
     };
   };
   const snapshot = Array.from({ length: 20 }, (_, i) => ({ id: String(i), folder: "/fixture" }));
-  await view.knownSpaces(snapshot);
+  await view.worktreeFollow.knownSpaces(snapshot);
   const cold = subprocesses;
-  await view.knownSpaces(snapshot);
+  await view.worktreeFollow.knownSpaces(snapshot);
   const warm = subprocesses - cold;
   assert.equal(cold, 1);
   assert.equal(warm, 0);
   const panes = Array.from({ length: 20 }, (_, i) => ({ terminal: String(i), cwd: "/fixture" }));
   const hcBefore = world.hcCalls;
-  const cwds = await view.agentCwds(panes);
+  const cwds = await view.worktreeFollow.agentCwds(panes);
   const cliFallbacks = world.hcCalls - hcBefore;
   assert.equal(Object.keys(cwds).length, 20);
   assert.equal(cliFallbacks, 0);
@@ -554,23 +558,19 @@ test("follow ticks do nothing without an agent pane or while a poll is in flight
   const jobs: Array<(cx: Cx) => unknown> = [];
   const cx = fakeCx({ spawn: (job) => jobs.push(job) });
   world.panes = [{ terminal: "shell", tab: "one", program: { agent: false } }];
-  view.followTick(cx);
+  view.worktreeFollow.tick(cx);
   assert.equal(jobs.length, 0);
   world.panes = [{ terminal: "t", tab: "one", program: { agent: true, name: "OMP" } }];
-  view.followTick(cx);
-  view.followTick(cx);
+  view.worktreeFollow.tick(cx);
+  view.worktreeFollow.tick(cx);
   assert.equal(jobs.length, 1);
 });
 
 test("a folder watch that closes or has no folder leaves the timer to refresh", async () => {
   resetHost();
-  const view = new Status();
   const jobs: Array<(cx: Cx) => unknown> = [];
   const refreshed: number[] = [];
-  view.refreshUsage = () => {
-    refreshed.push(1);
-  };
-  view.watch(fakeCx({ spawn: (job) => jobs.push(job) }));
+  watchUsageFolders(fakeCx({ spawn: (job) => jobs.push(job) }), () => refreshed.push(1));
   assert.equal(jobs.length, 3);
   await jobs[0](fakeCx());
   assert.deepEqual(refreshed, []);

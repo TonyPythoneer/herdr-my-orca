@@ -9,51 +9,15 @@ import {
 } from "../../config/definitions/ui-ids/bottom-status-bar-ids.js";
 import { View, div, image, svg, type Color, type NativeElement } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import {
-  checking,
-  keys,
-  machines,
-  nextCommand,
-  notify,
-  panes,
-  run,
-  shared,
-  spaces,
-  theme,
-  updates,
-} from "herdr";
+import { keys, machines, run, shared, theme, updates } from "herdr";
 import { themeColor } from "../../primitives/theme-color.js";
 import { SPINNER__PERIOD_MS } from "../../config/ui-settings/primitives/ui-settings.js";
 import { PROVIDER_MARKS, PROVIDER_ORDER } from "../../config/definitions/usage-provider-marks.js";
-import { STATUS_BAR__FALLBACK_REFRESH_INTERVAL_MS } from "../../config/system-settings/status-bar.js";
-import {
-  ensureTargetSpace,
-  finishMove,
-  moveTerminalInto,
-  movedState,
-  type Cx,
-  type KnownSpace,
-} from "../../services/worktrees/follow-terminal.js";
+import { type Cx } from "../../services/worktrees/follow-terminal.js";
+import { startStatusPolling } from "../../composables/bottom-status-bar/status-polling.js";
+import { WorktreeFollow } from "../../composables/bottom-status-bar/worktree-follow.js";
 import { canStartUsageRefresh } from "../../composables/usage-refresh/refresh-gate.js";
-import {
-  readGatewayUsage,
-  readProviderUsage,
-  watchUsageFolders,
-} from "../../services/usage/usage-sources.js";
-import {
-  isAgentPane,
-  readAgentCwds,
-  readCheckout,
-  withCheckouts,
-  type AgentPane,
-} from "../../services/worktrees/checkout-query.js";
-import {
-  FOLLOW_EVERY_MS,
-  planFollow,
-  type Checkout,
-  type Move,
-  type SpaceRef,
-} from "../../services/worktrees/wt-follow.js";
+import { readGatewayUsage, readProviderUsage } from "../../services/usage/usage-sources.js";
 import {
   formatBucketChipLabel,
   getTightestUsageBucket,
@@ -111,8 +75,6 @@ function statusTheme(): StatusTheme {
     done: themeColor(t.done),
   };
 }
-
-const isPresent = (value: string | null): value is string => Boolean(value);
 
 function segment(
   t: StatusTheme,
@@ -320,93 +282,18 @@ export default class OrcaStatus extends View {
   isRefreshing = false;
   lastRefresh = 0;
   gatewayRefreshing = false;
-  wtBusy = false;
-  wtCheckouts: Map<string, { at: number; value: Checkout | null }> | undefined;
+  readonly worktreeFollow = new WorktreeFollow();
 
   init(_props: unknown, cx: Cx): void {
     this.readings = null;
     this.gatewayUsage = [];
-    this.refreshGatewayUsage(cx);
-    cx.timer.every(15000, (tickCx) => this.refreshGatewayUsage(tickCx));
     this.isRefreshing = false;
     this.lastRefresh = 0;
-    this.refreshUsage(cx);
-    this.watch(cx);
-    this.followIntoWorktree(cx);
-    cx.spawn(async (jobCx) => {
-      for (;;) {
-        if ((await nextCommand()) === "refresh") this.refreshUsage(jobCx, true);
-      }
+    startStatusPolling(cx, {
+      refreshGateway: (gatewayCx) => this.refreshGatewayUsage(gatewayCx),
+      refreshUsage: (...args) => this.refreshUsage(...args),
+      startFollow: (followCx) => this.worktreeFollow.start(followCx),
     });
-    cx.timer.every(STATUS_BAR__FALLBACK_REFRESH_INTERVAL_MS, (tickCx) => this.refreshUsage(tickCx));
-  }
-
-  watch(cx: Cx): void {
-    watchUsageFolders(cx, (jobCx) => this.refreshUsage(jobCx));
-  }
-
-  followIntoWorktree(cx: Cx): void {
-    if (checking()) return;
-    this.wtBusy = false;
-    this.wtCheckouts = new Map();
-    cx.timer.every(FOLLOW_EVERY_MS, (tickCx) => this.followTick(tickCx));
-  }
-
-  wtCheckout(folder: string): Promise<Checkout | null> {
-    return readCheckout(folder, this.wtCheckouts);
-  }
-
-  agentCwds(agentPanes: AgentPane[]): Promise<Record<string, string | null>> {
-    return readAgentCwds(agentPanes);
-  }
-
-  knownSpaces<S extends SpaceRef>(
-    snapshot: S[],
-    checkouts = new Map<string, Checkout | null>(),
-  ): Promise<(S & { checkout: Checkout | null })[]> {
-    return withCheckouts(snapshot, checkouts, (folder) => this.wtCheckout(folder));
-  }
-
-  followTick(cx: Cx): void {
-    if (this.wtBusy) return;
-    const agentPanes = (panes() ?? []).filter(isAgentPane);
-    if (!agentPanes.length) return;
-    this.wtBusy = true;
-    cx.spawn(async (jobCx) => {
-      try {
-        const cwds = await this.agentCwds(agentPanes);
-        const checkouts = new Map<string, Checkout | null>();
-        for (const cwd of new Set(Object.values(cwds).filter(isPresent)))
-          checkouts.set(cwd, await this.wtCheckout(cwd));
-        const known = await this.knownSpaces(spaces() ?? [], checkouts);
-        const move = planFollow({
-          spaces: known,
-          panes: agentPanes,
-          cwds,
-          cwdCheckouts: Object.fromEntries(checkouts),
-          moved: movedState(),
-        });
-        if (move) await this.followMove(move, known, jobCx);
-      } finally {
-        this.wtBusy = false;
-      }
-    });
-  }
-
-  async followMove(move: Move, known: KnownSpace[], cx: Cx): Promise<void> {
-    const before = (spaces() ?? []).find((s) => s.active)?.id ?? null;
-    const found = await ensureTargetSpace(move, known, cx);
-    if (!found) return;
-    const tabId = await moveTerminalInto(move, found.target, cx);
-    if (!tabId) {
-      notify({
-        title: `${move.app} lost its pane`,
-        body: "It is still running without one; keep it from the Agents list.",
-        level: "error",
-      });
-      return;
-    }
-    finishMove(move, tabId, found.spareTab, before);
   }
 
   refreshGatewayUsage(cx: Cx): void {
