@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 import unittest
 from typing import Any
 
 SCRIPT = Path(__file__).with_name("migrate-mod-id-config.py")
+STATUSLINE = SCRIPT.parent.parent / "mods/orca-status-bar/claude-statusline.sh"
 RENAMES = {
     "orca-agent-flyout": "orca-agent-launch-options",
     "orca-tab-dropdown": "orca-new-tab-menu",
@@ -53,6 +56,51 @@ class ModIdConfigMigrationTest(unittest.TestCase):
         migrated = self.migrate("layout", original)
         self.assertEqual(migrated, expected)
         self.assertEqual(self.migrate("layout", migrated), migrated)
+
+    def test_claude_statusline_install_path_and_other_settings(self) -> None:
+        old = "sh ~/.config/herdr-app/mods/orca-status-bar/claude-statusline.sh"
+        new = "sh ~/.config/herdr-app/mods/orca-bottom-status-bar/claude-statusline.sh"
+        original = {"statusLine": {"type": "command", "command": old, "padding": 1}, "env": {"CUSTOM": old}}
+        expected = {"statusLine": {"type": "command", "command": new, "padding": 1}, "env": {"CUSTOM": old}}
+        migrated = self.migrate("claude-settings", original)
+        self.assertEqual(migrated, expected)
+        self.assertEqual(self.migrate("claude-settings", migrated), migrated)
+
+    def test_custom_claude_statusline_command_is_preserved(self) -> None:
+        original = {"statusLine": {"type": "command", "command": "sh ~/custom.sh && echo orca-status-bar"}}
+        self.assertEqual(self.migrate("claude-settings", original), original)
+
+    def test_statusline_refresh_compatibility(self) -> None:
+        canonical = "orca-bottom-status-bar.refresh"
+        legacy = "orca-status-bar.refresh"
+        scenarios = (
+            (False, legacy, [legacy]),
+            (True, canonical, [canonical]),
+            (True, legacy, [canonical, legacy]),
+        )
+        for installed, accepted, expected in scenarios:
+            with self.subTest(installed=installed, accepted=accepted), TemporaryDirectory() as root:
+                home = Path(root)
+                binary = home / "herdr-app"
+                binary.write_text('#!/bin/sh\nprintf "%s\\n" "$2" >> "$TEST_COMMAND_LOG"\n[ "$1" = do ] && [ "$2" = "$TEST_ACCEPTED_COMMAND" ]\n')
+                binary.chmod(0o700)
+                manifest = home / "mods/orca-bottom-status-bar/mod.json"
+                if installed:
+                    manifest.parent.mkdir(parents=True)
+                    manifest.write_text("{}")
+                log = home / "commands.log"
+                cache = home / "cache"
+                env = {**os.environ, "PATH": str(home) + os.pathsep + os.environ["PATH"], "HERDR_APP_HOME": root, "HERDR_USAGE_CACHE": str(cache), "HERDR_STATUSLINE": "echo DRAWN", "TEST_COMMAND_LOG": str(log), "TEST_ACCEPTED_COMMAND": accepted}
+                payload = json.dumps({"session_id": "migration-test", "rate_limits": {"five_hour": {"used_percentage": 42, "resets_at": 1794802200}}})
+                first = subprocess.run(["sh", str(STATUSLINE)], input=payload, text=True, capture_output=True, env=env)
+                self.assertEqual(first.returncode, 0, first.stderr)
+                self.assertEqual(first.stdout.strip(), "DRAWN")
+                self.assertEqual(log.read_text().splitlines(), expected)
+                self.assertEqual(json.loads((cache / "claude-statusline.json").read_text())["five_hour"]["used_percentage"], 42)
+                again = subprocess.run(["sh", str(STATUSLINE)], input=payload, text=True, capture_output=True, env=env)
+                self.assertEqual(again.returncode, 0, again.stderr)
+                self.assertEqual(again.stdout.strip(), "DRAWN")
+                self.assertEqual(log.read_text().splitlines(), expected)
 
     def test_invalid_input_refused_without_output(self) -> None:
         for payload in ('{"global":{"a":"old","a":"new"}}', '[]', '{"x":NaN}', '{"x":1e400}', '{'):

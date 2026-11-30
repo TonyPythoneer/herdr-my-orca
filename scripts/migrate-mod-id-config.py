@@ -64,6 +64,20 @@ def migrate_layout(layout: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+def migrate_claude_settings(settings: dict[str, Any]) -> dict[str, Any]:
+    result = deepcopy(settings)
+    status_line = result.get("statusLine")
+    if not isinstance(status_line, dict):
+        return result
+    command = status_line.get("command")
+    if not isinstance(command, str):
+        return result
+    old_path = "~/.config/herdr-app/mods/orca-status-bar/claude-statusline.sh"
+    if command == f"sh {old_path}":
+        status_line["command"] = f"sh {old_path.replace('orca-status-bar', MOD_ID_MIGRATION['orca-status-bar'])}"
+    return result
+
+
 def unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     result: dict[str, Any] = {}
     for key, value in pairs:
@@ -79,13 +93,14 @@ def reject_constant(value: str) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Stage Mod ID migration from JSON stdin to stdout; never modify installed files.")
-    parser.add_argument("kind", choices=("keymap", "layout"))
+    parser.add_argument("kind", choices=("keymap", "layout", "claude-settings"))
     args = parser.parse_args()
     try:
         data = json.load(sys.stdin, object_pairs_hook=unique_object, parse_constant=reject_constant)
         if not isinstance(data, dict):
             raise ValueError("expected a JSON object")
-        migrated = migrate_keymap(data) if args.kind == "keymap" else migrate_layout(data)
+        migrations = {"keymap": migrate_keymap, "layout": migrate_layout, "claude-settings": migrate_claude_settings}
+        migrated = migrations[args.kind](data)
         output = json.dumps(migrated, indent=2, ensure_ascii=False, allow_nan=False)
         sys.stdout.write(output + "\n")
         return 0
