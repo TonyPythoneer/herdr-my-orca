@@ -12,13 +12,15 @@ import {
 import { edgeZone, type Box, type Zone } from "./drop-zone.js";
 import { find, layoutTree, scaledWidth, visibleSize, zoomOf } from "../tab-bar/header-layout.js";
 import type { Point } from "../../components/header/types.js";
+import {
+  TAB_DRAG__DROP_STILL_TICK_COUNT,
+  TAB_DRAG__INITIAL_TRACE_TICK_COUNT,
+  TAB_DRAG__MOUNT_POLL_LIMIT,
+  TAB_DRAG__POLL_INTERVAL_MS,
+  TAB_DRAG__STATUS_BAR_HEIGHT_PX,
+} from "../../config/system-settings/tab-drag-policy.js";
 
 export const DROP_KEY = "orca-header.drop";
-const STATUS_BAR_HEIGHT = 24;
-const DROP_STILL_TICKS = 20;
-const DRAG_POLL_MS = 16;
-const MOUNT_POLL_LIMIT = 60;
-const INITIAL_TRACE_TICKS = 8;
 
 export type DropTabBar = {
   x: number;
@@ -110,7 +112,9 @@ function containsPointer(panel: Box, at: Point): boolean {
 }
 
 function releasedBelowTabBar(record: DropRecord, at: Point, strip: DropTabBar): boolean {
-  return (record.still ?? 0) >= DROP_STILL_TICKS && at.y > strip.y + strip.tabBarHeight;
+  return (
+    (record.still ?? 0) >= TAB_DRAG__DROP_STILL_TICK_COUNT && at.y > strip.y + strip.tabBarHeight
+  );
 }
 
 function trackPointer(record: DropRecord, at: Point): void {
@@ -122,7 +126,7 @@ function trackPointer(record: DropRecord, at: Point): void {
 export function pollDrop(cx: AsyncContext): void {
   const poll = { lastZone: null as Zone | null, seq: 0 };
   stopDropPoll();
-  pollTimer = cx.timer.every(DRAG_POLL_MS, (tickCx) => {
+  pollTimer = cx.timer.every(TAB_DRAG__POLL_INTERVAL_MS, (tickCx) => {
     const record = dropDrag;
     if (!record || !shared(DROP_KEY)) {
       dropDrag = null;
@@ -155,7 +159,7 @@ function sampleDrop(
   const panel = { left: strip.x, top: strip.y, width: strip.width, height: strip.height };
   const inside = containsPointer(panel, at);
   const zone = inside ? edgeZone(panel, at, strip.tabBarHeight) : null;
-  if (poll.seq++ < INITIAL_TRACE_TICKS || zone !== poll.lastZone)
+  if (poll.seq++ < TAB_DRAG__INITIAL_TRACE_TICK_COUNT || zone !== poll.lastZone)
     dropTrace("poll", { at, zone, inside });
   trackPointer(record, at);
   if (zone !== poll.lastZone) {
@@ -177,10 +181,10 @@ function whenParked(
   keep: (tickCx: AsyncContext) => void,
 ): void {
   let ticks = 0;
-  const timer = cx.timer.every(DRAG_POLL_MS, (tickCx) => {
+  const timer = cx.timer.every(TAB_DRAG__POLL_INTERVAL_MS, (tickCx) => {
     ticks++;
     const attached = (panes() ?? []).some((p) => p.terminal === terminal);
-    if (attached && ticks < MOUNT_POLL_LIMIT) return;
+    if (attached && ticks < TAB_DRAG__MOUNT_POLL_LIMIT) return;
     cancelTimer(timer);
     if (attached) dropTrace(timeoutEvent, { terminal });
     else keep(tickCx);
@@ -194,13 +198,13 @@ function swapWhenMounted(
   targetPane: string | null | undefined,
 ): void {
   let ticks = 0;
-  const timer = cx.timer.every(DRAG_POLL_MS, () => {
+  const timer = cx.timer.every(TAB_DRAG__POLL_INTERVAL_MS, () => {
     ticks++;
     const current = panes() ?? [];
     const mounted = targetPane
       ? current.some((p) => p.pane === targetPane)
       : current.some((p) => p.terminal === terminal);
-    if (!mounted && ticks < MOUNT_POLL_LIMIT) return;
+    if (!mounted && ticks < TAB_DRAG__MOUNT_POLL_LIMIT) return;
     cancelTimer(timer);
     if (!mounted) return;
     const pane = targetPane ?? current.find((p) => p.terminal === terminal)?.pane;
@@ -284,7 +288,7 @@ export function panelRect(
   const left = scaledWidth(sidebar, 280, zoom);
   const right = scaledWidth(panel, 350, zoom);
   const status = find(root, "bottom-bar");
-  const bottom = visibleSize(status, STATUS_BAR_HEIGHT) / zoom;
+  const bottom = visibleSize(status, TAB_DRAG__STATUS_BAR_HEIGHT_PX) / zoom;
   return {
     left,
     top,

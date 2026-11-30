@@ -60,6 +60,10 @@ import {
   OVERLAY_KIND,
   STATUS,
 } from "../../config/ui-settings/context-menu.js";
+import {
+  CONTEXT_MENU__COPIED_CONTEXT_LINE_COUNT,
+  CONTEXT_MENU__TERMINAL_BUFFER_LINE_COUNT,
+} from "../../config/system-settings/context-menu-policy.js";
 
 export type RowArgs = {
   id?: string;
@@ -374,9 +378,6 @@ const WORKTREE_CONFIRM_DIALOG = { width: 440, height: 260 };
 const HANDOFF_DIALOG = { width: 480, height: 380 };
 const FORK_DIALOG = { width: 480, height: 320 };
 
-const CONTEXT_LINES = 1000;
-const BUFFER_LINES = 10000;
-
 function openConfirmClose(confirmClose: Record<string, unknown>, size = CONFIRM_DIALOG): void {
   openOverlay({
     mod: "orca-header",
@@ -494,7 +495,7 @@ function splitThenSwap(direction: "right" | "down"): Action {
 function copyContext(args: RowArgs | undefined, { cx }: ActionContext): void {
   if (!args!.terminal) return;
   focusPane(args);
-  hc(["read", "--lines", String(CONTEXT_LINES), args!.terminal])
+  hc(["read", "--lines", String(CONTEXT_MENU__COPIED_CONTEXT_LINE_COUNT), args!.terminal])
     .then((r) => {
       if (!r?.stdout) return;
       const clean = buildBoundedSessionTranscript(r.stdout);
@@ -506,7 +507,7 @@ function copyContext(args: RowArgs | undefined, { cx }: ActionContext): void {
 function selectAll(args: RowArgs | undefined, { cx }: ActionContext): void {
   if (!args!.terminal) return;
   focusPane(args);
-  hc(["read", "--lines", String(BUFFER_LINES), args!.terminal])
+  hc(["read", "--lines", String(CONTEXT_MENU__TERMINAL_BUFFER_LINE_COUNT), args!.terminal])
     .then((r) => {
       if (r?.code === 0 && r.stdout.trim()) copyText(r.stdout, cx);
     })

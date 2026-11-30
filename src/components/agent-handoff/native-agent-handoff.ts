@@ -34,6 +34,7 @@ import {
   buildAgentSessionForkPrompt,
   buildAgentSessionContinuationPrompt,
 } from "../../services/agent-handoff/transcript.js";
+import { HANDOFF__COPY_CLOSE_DELAY_MS } from "../../config/system-settings/context-handoff.js";
 
 type AgentSpec = { id: string; name: string; run: string[] };
 
@@ -67,7 +68,6 @@ const AGENT_CATALOG: AgentSpec[] = [
   { id: "aider", name: "Aider", run: ["aider"] },
 ];
 
-const COPY_CLOSE_DELAY_MS = 600;
 const FORK_TAB_FALLBACK_NAME = "Session Fork";
 
 const overlayId = (): string => (props() as HandoffProps | undefined)?.overlay as string;
@@ -200,7 +200,7 @@ export default class HandoffDialog extends View {
     this.copied = true;
     this.statusMessage = "Prompt copied to clipboard";
     cx.notify();
-    cx.timer.after(COPY_CLOSE_DELAY_MS, () => {
+    cx.timer.after(HANDOFF__COPY_CLOSE_DELAY_MS, () => {
       closeOverlay(overlayId());
     });
   }

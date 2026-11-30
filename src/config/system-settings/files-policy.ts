@@ -1,0 +1,1 @@
+export const FILES__MAX_SEARCH_HIT_COUNT = 200;

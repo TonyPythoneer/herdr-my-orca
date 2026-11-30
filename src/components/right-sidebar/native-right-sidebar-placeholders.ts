@@ -4,11 +4,11 @@ import { theme, props } from "herdr";
 import { RIGHT_SIDEBAR_PLACEHOLDERS__GAP_ID_PREFIX } from "../../config/definitions/ui-ids/right-sidebar-placeholders-ids.js";
 import { panelFrame } from "./panel-motion.js";
 import { themeColor } from "../../primitives/theme-color.js";
+import { RIGHT_SIDEBAR_PLACEHOLDERS__TEXT_SIZE_PX } from "../../config/ui-settings/right-sidebar-placeholders-layout.js";
 
 const MOD_NAME = "orca-right-sidebar-placeholders";
 const ASSET_DIR = "mods/orca-assets";
 const DEFAULT_TAB = "checks";
-const TEXT_SIZE = 14;
 
 type Gap = { icon: string; title: string; body: string };
 
@@ -73,11 +73,18 @@ export default class PanelGap extends View {
       )
       .child(
         div()
-          .text_size(TEXT_SIZE)
+          .text_size(RIGHT_SIDEBAR_PLACEHOLDERS__TEXT_SIZE_PX)
           .font_medium()
           .text_color(themeColor(t.foreground))
           .child(gap.title),
       )
-      .child(div().mt(4).max_w(260).text_size(TEXT_SIZE).text_center().child(gap.body));
+      .child(
+        div()
+          .mt(4)
+          .max_w(260)
+          .text_size(RIGHT_SIDEBAR_PLACEHOLDERS__TEXT_SIZE_PX)
+          .text_center()
+          .child(gap.body),
+      );
   }
 }

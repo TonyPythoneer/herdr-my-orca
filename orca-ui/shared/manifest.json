@@ -575,6 +575,42 @@
     {
       "source": "src/components/header/theme.ts",
       "outputs": ["mods/orca-header/theme.js"]
+    },
+    {
+      "source": "src/config/ui-settings/bottom-navigation-layout.ts",
+      "outputs": ["mods/orca-status-footer/bottom-navigation-layout.js"]
+    },
+    {
+      "source": "src/config/system-settings/right-sidebar-header-policy.ts",
+      "outputs": ["mods/orca-right-sidebar-header/right-sidebar-header-policy.js"]
+    },
+    {
+      "source": "src/config/ui-settings/right-sidebar-header-layout.ts",
+      "outputs": ["mods/orca-right-sidebar-header/right-sidebar-header-layout.js"]
+    },
+    {
+      "source": "src/config/system-settings/context-menu-policy.ts",
+      "outputs": ["mods/orca-context-menu/context-menu-policy.js"]
+    },
+    {
+      "source": "src/config/system-settings/files-policy.ts",
+      "outputs": ["mods/orca-files/files-policy.js"]
+    },
+    {
+      "source": "src/config/system-settings/bottom-navigation-policy.ts",
+      "outputs": ["mods/orca-status-footer/bottom-navigation-policy.js"]
+    },
+    {
+      "source": "src/config/ui-settings/sidebar-visibility.ts",
+      "outputs": ["mods/orca-header/sidebar-visibility.js"]
+    },
+    {
+      "source": "src/config/system-settings/tab-drag-policy.ts",
+      "outputs": ["mods/orca-header/tab-drag-policy.js"]
+    },
+    {
+      "source": "src/config/ui-settings/right-sidebar-placeholders-layout.ts",
+      "outputs": ["mods/orca-right-sidebar-placeholders/right-sidebar-placeholders-layout.js"]
     }
   ]
 }

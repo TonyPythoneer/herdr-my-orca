@@ -5,3 +5,4 @@ export const DIFF_VIEWER__ROW_HEIGHT_PX = 20;
 export const DIFF_VIEWER__ROW_PADDING_PX = 12;
 export const DIFF_VIEWER__ROW_GAP_PX = 10;
 export const DIFF_VIEWER__ROW_GUTTER_WIDTH_PX = 34;
+export const DIFF_VIEWER__FONT_SIZE_PX = 11;

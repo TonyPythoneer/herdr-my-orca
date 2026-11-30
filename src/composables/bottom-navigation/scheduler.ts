@@ -26,6 +26,11 @@ import {
   type Task,
   type TaskConfig,
 } from "../../services/tasks/tasks.js";
+import {
+  BOTTOM_NAVIGATION__PROBE_TIMEOUT_MS,
+  BOTTOM_NAVIGATION__REQUEST_FRESH_MS,
+  BOTTOM_NAVIGATION__TICK_INTERVAL_MS,
+} from "../../config/system-settings/bottom-navigation-policy.js";
 
 const FILE = `${appHome()}/${TASKS_FILE}`;
 const SHELL = "sh";
@@ -33,10 +38,7 @@ const SCAN_COMMAND = "tasks-scan";
 const NOT_STARTED_NOTE = "Could not start.";
 const NOT_STARTED_CODE = -1;
 const WARNING_LEVEL = "warning";
-const TICK_MS = 10_000;
 const PROBE_MS = 5 * 60_000;
-const PROBE_TIMEOUT_MS = 20_000;
-const REQUEST_FRESH_MS = 60_000;
 
 export const TASK_KEYS = {
   text: "tasks.text",
@@ -107,7 +109,9 @@ function adopt(state: RunnerState, text: string, config: TaskConfig | null, erro
 async function probeResets(state: RunnerState): Promise<void> {
   state.probedAt = Date.now();
   try {
-    const { stdout } = await exec(SHELL, ["-c", RESET_SCRIPT], { timeout: PROBE_TIMEOUT_MS });
+    const { stdout } = await exec(SHELL, ["-c", RESET_SCRIPT], {
+      timeout: BOTTOM_NAVIGATION__PROBE_TIMEOUT_MS,
+    });
     state.resets = parseResets(stdout);
     publish(TASK_KEYS.resets, state.resets);
   } catch {}
@@ -158,7 +162,9 @@ async function fire(state: RunnerState, task: Task): Promise<void> {
 async function serveRunRequest(state: RunnerState, now: number): Promise<void> {
   const request = shared(TASK_KEYS.request) as RunRequest;
   const fresh =
-    request && typeof request.id === "string" && now - Number(request.at ?? 0) < REQUEST_FRESH_MS;
+    request &&
+    typeof request.id === "string" &&
+    now - Number(request.at ?? 0) < BOTTOM_NAVIGATION__REQUEST_FRESH_MS;
   if (!fresh) return;
   setShared(TASK_KEYS.request, null);
   const asked = state.config?.tasks?.find((task) => task.id === request.id);
@@ -216,7 +222,7 @@ export function startTaskRunner(cx: AsyncContext): void {
     });
   };
 
-  cx.timer.every(TICK_MS, (timerCx) => tick(timerCx));
+  cx.timer.every(BOTTOM_NAVIGATION__TICK_INTERVAL_MS, (timerCx) => tick(timerCx));
 
   cx.spawn(async (jobCx) => {
     for (;;) {

@@ -8,6 +8,7 @@ import { section } from "./context-menu.js";
 import { items, owningSpace, panesOfTab, place, tabsOf, unpinnedTabs, worktreeArgs } from "./context-menu-items.js";
 import { themeColor } from "./theme-color.js";
 import { COMMAND, CONFIRM_KIND, KEY, LABEL, MENU, OVERLAY_KIND, STATUS } from "./constants.js";
+import { CONTEXT_MENU__COPIED_CONTEXT_LINE_COUNT, CONTEXT_MENU__TERMINAL_BUFFER_LINE_COUNT } from "./context-menu-policy.js";
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { closeOverlay, hc, home, keys, openOverlay, panes, props, run, setShared, spaces, theme } from "herdr";
@@ -206,8 +207,6 @@ const FORK_DIALOG = {
 	width: 480,
 	height: 320
 };
-const CONTEXT_LINES = 1e3;
-const BUFFER_LINES = 1e4;
 function openConfirmClose(confirmClose, size = CONFIRM_DIALOG) {
 	openOverlay({
 		mod: "orca-header",
@@ -323,7 +322,7 @@ function copyContext(args, { cx }) {
 	hc([
 		"read",
 		"--lines",
-		String(CONTEXT_LINES),
+		String(CONTEXT_MENU__COPIED_CONTEXT_LINE_COUNT),
 		args.terminal
 	]).then((r) => {
 		if (!r?.stdout) return;
@@ -337,7 +336,7 @@ function selectAll(args, { cx }) {
 	hc([
 		"read",
 		"--lines",
-		String(BUFFER_LINES),
+		String(CONTEXT_MENU__TERMINAL_BUFFER_LINE_COUNT),
 		args.terminal
 	]).then((r) => {
 		if (r?.code === 0 && r.stdout.trim()) copyText(r.stdout, cx);

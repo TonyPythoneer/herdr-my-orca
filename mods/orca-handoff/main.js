@@ -2,6 +2,7 @@ import { HANDOFF__COPY_PROMPT_BUTTON_ID, HANDOFF__DIALOG_CLOSE_BUTTON_ID, HANDOF
 import { copyText } from "./clip.js";
 import { DialogButton } from "./dialog-button.js";
 import { buildAgentSessionContinuationPrompt, buildAgentSessionForkPrompt } from "./transcript.js";
+import { HANDOFF__COPY_CLOSE_DELAY_MS } from "./context-handoff.js";
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { agents, closeOverlay, exec, hc, knownAgents, panes, props, run, spaces, theme } from "herdr";
@@ -49,7 +50,6 @@ const AGENT_CATALOG = [
 		run: ["aider"]
 	}
 ];
-const COPY_CLOSE_DELAY_MS = 600;
 const FORK_TAB_FALLBACK_NAME = "Session Fork";
 const overlayId = () => props()?.overlay;
 var HandoffDialog = class extends View {
@@ -163,7 +163,7 @@ var HandoffDialog = class extends View {
 		this.copied = true;
 		this.statusMessage = "Prompt copied to clipboard";
 		cx.notify();
-		cx.timer.after(COPY_CLOSE_DELAY_MS, () => {
+		cx.timer.after(600, () => {
 			closeOverlay(overlayId());
 		});
 	}

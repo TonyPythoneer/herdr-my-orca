@@ -9,6 +9,14 @@ import {
   LAYOUT__CENTER_STACK_ID,
   LAYOUT__TASKS_PAGE_ID,
 } from "../../config/definitions/layout-ids.js";
+import {
+  BOTTOM_NAVIGATION__BUTTON_PX,
+  BOTTOM_NAVIGATION__DIVIDER_PX,
+  BOTTOM_NAVIGATION__ICON_PX,
+  BOTTOM_NAVIGATION__RADIUS_PX,
+  BOTTOM_NAVIGATION__SPACE_PX,
+  BOTTOM_NAVIGATION__TEXT_PX,
+} from "../../config/ui-settings/bottom-navigation-layout.js";
 
 type LayoutNode = {
   id?: unknown;
@@ -36,12 +44,6 @@ const COMMAND = {
   settings: "app.settings",
   palette: "app.palette",
 } as const;
-const SPACE_PX = 8;
-const RADIUS_PX = 8;
-const ICON_PX = 14;
-const BUTTON_PX = 18;
-const TEXT_PX = 12;
-const DIVIDER_PX = 12;
 
 const SHARED_ASSET_PATHS: Readonly<Partial<Record<string, SharedAssetPath>>> = Object.freeze({});
 
@@ -78,14 +80,19 @@ export default class WorkspaceChrome extends View {
       action: () => void,
       active = false,
     ): NativeElement =>
-      IconButton(id, label, svg(sharedAsset(`${FOOTER_ICON_DIR}/${icon}.svg`)).size(ICON_PX), {
-        t,
-        size: BUTTON_PX,
-        radius: RADIUS_PX,
-        tooltip: label,
-        active,
-        onActivate: action,
-      });
+      IconButton(
+        id,
+        label,
+        svg(sharedAsset(`${FOOTER_ICON_DIR}/${icon}.svg`)).size(BOTTOM_NAVIGATION__ICON_PX),
+        {
+          t,
+          size: BOTTOM_NAVIGATION__BUTTON_PX,
+          radius: BOTTOM_NAVIGATION__RADIUS_PX,
+          tooltip: label,
+          active,
+          onActivate: action,
+        },
+      );
     const agentsActive =
       find(layout() as LayoutNode | undefined, LAYOUT__CENTER_STACK_ID)?.active ===
       LAYOUT__AGENT_SETTINGS_PAGE_ID;
@@ -96,15 +103,15 @@ export default class WorkspaceChrome extends View {
       .bg(themeColor(t.surface))
       .border_t(1)
       .border_color(themeColor(t.border))
-      .pl(SPACE_PX)
-      .pr(SPACE_PX)
-      .text_size(TEXT_PX)
+      .pl(BOTTOM_NAVIGATION__SPACE_PX)
+      .pr(BOTTOM_NAVIGATION__SPACE_PX)
+      .text_size(BOTTOM_NAVIGATION__TEXT_PX)
       .child(
         h_flex()
           .flex_1()
           .items_center()
           .justify_end()
-          .gap(SPACE_PX)
+          .gap(BOTTOM_NAVIGATION__SPACE_PX)
 
           .child(row("agents", "bot", "Agents", () => run(COMMAND.agentSettings), agentsActive))
 
@@ -123,7 +130,7 @@ export default class WorkspaceChrome extends View {
           .child(
             div()
               .w(1)
-              .h(DIVIDER_PX)
+              .h(BOTTOM_NAVIGATION__DIVIDER_PX)
               .flex_none()
               .bg(tint(themeColor(t.muted), 0.5)),
           ),

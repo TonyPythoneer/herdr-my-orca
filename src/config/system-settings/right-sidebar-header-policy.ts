@@ -1,0 +1,1 @@
+export const RIGHT_SIDEBAR_HEADER__PROBE_TTL_MS = 5000;
