@@ -1,45 +1,35 @@
-import { terminals, spaces, panes, type PaneInfo, type SpaceInfo, type TabInfo } from "herdr";
-import type { MenuProps, MenuTarget, Row, RowArgs } from "./context-menu-types.js";
+import type { PaneInfo, SpaceInfo, TabInfo } from "herdr";
+import type { MenuProps, MenuTarget, Row } from "../../services/tabs/context-menu-types.js";
 import {
   CONTEXT_MENU__COMMAND_ID,
-  CONTEXT_MENU__EXTERNAL_KEY,
   CONTEXT_MENU__ACTION_LABEL,
   CONTEXT_MENU__TARGET_KIND,
-  CONTEXT_MENU__AGENT_STATUS,
 } from "../../config/ui-settings/context-menu.js";
-import type { GitKind } from "../source-control/checkout-kind.js";
-import { closeSideTabs } from "./close-sides.js";
-import { closeRows } from "./close-space.js";
-import { moveTabRows, worktreeFacts, worktreeRows } from "./context-menu.js";
+import type { GitKind } from "../../services/source-control/checkout-kind.js";
+import { closeSideTabs } from "../../services/tabs/close-sides.js";
+import { closeRows } from "../../services/tabs/close-space.js";
+import {
+  groupMenuFacts,
+  workspaceArgs,
+  workspaceIsOpen,
+} from "../../services/workspaces/workspace-context-menu-actions.js";
+import { tabMenuFacts, unpinnedTabs } from "../../services/tabs/tab-context-menu-actions.js";
+import { worktreeFacts } from "../../services/worktrees/worktree-context-menu.js";
+import {
+  paneMenuFacts,
+  type MenuTerminal,
+} from "../../services/terminals/terminal-context-menu-actions.js";
+import { moveTabRows, worktreeRows } from "./context-menu.js";
 
-export type Terminal = {
-  address?: string;
-  name?: string;
-  parent?: string;
-  agent?: boolean;
-  labels?: Record<string, string>;
-};
-
-export function place(s: { folder?: string } | null | undefined): string | null {
-  return s?.folder ?? null;
-}
-
-export function tabsOf(
-  space: { tabs?: readonly TabInfo[] } | null | undefined,
-): readonly TabInfo[] {
-  return space?.tabs ?? [];
-}
-export function owningSpace(tabId: string | undefined): SpaceInfo | undefined {
-  return spaces().find((s) => tabsOf(s).some((x) => x.id === tabId));
-}
-export function panesOfTab(tabId: string | undefined): PaneInfo[] {
-  return panes().filter((x) => x.tab === tabId);
-}
-function terminalRow(label: string, command: string, term: Terminal, tg: MenuTarget): Row {
+function terminalRow(label: string, command: string, term: MenuTerminal, tg: MenuTarget): Row {
   return [label, command, { terminal: term.address, pane: tg.pane }];
 }
 
-function paneClipboardRows(tg: MenuTarget, term: Terminal | undefined, isAgent: boolean): Row[] {
+function paneClipboardRows(
+  tg: MenuTarget,
+  term: MenuTerminal | undefined,
+  isAgent: boolean,
+): Row[] {
   return [
     ["Copy", CONTEXT_MENU__COMMAND_ID.terminalCopy, {}],
 
@@ -64,7 +54,11 @@ function paneClipboardRows(tg: MenuTarget, term: Terminal | undefined, isAgent: 
   ];
 }
 
-function paneSplitRows(tg: MenuTarget, term: Terminal | undefined, hasSiblings: boolean): Row[] {
+function paneSplitRows(
+  tg: MenuTarget,
+  term: MenuTerminal | undefined,
+  hasSiblings: boolean,
+): Row[] {
   return [
     [
       "Split Terminal Right",
@@ -127,8 +121,8 @@ function paneTitleRows(own: PaneInfo | undefined, curTab: TabInfo | undefined): 
 }
 
 function paneIdentityRows(
-  term: Terminal | undefined,
-  parent: Terminal | undefined,
+  term: MenuTerminal | undefined,
+  parent: MenuTerminal | undefined,
   toProgram: boolean,
 ): Row[] {
   if (!term) return [];
@@ -169,48 +163,29 @@ function paneCloseRows(
     : [["Close Pane", CONTEXT_MENU__COMMAND_ID.paneClose, { pane: tg.pane }]];
 }
 
-function paneTerminal(tg: MenuTarget): {
-  term: Terminal | undefined;
-  parent: Terminal | undefined;
-  toProgram: boolean;
-} {
-  const all = terminals() as Terminal[];
-  const term = all.find((t) => t.address === tg.terminal);
-  const parent = term?.parent ? all.find((t) => t.address === term.parent) : undefined;
-  const toProgram = term?.labels?.[CONTEXT_MENU__EXTERNAL_KEY.rightClickLabel] === "program";
-  return { term, parent, toProgram };
-}
-
-function isWorking(x: { status: string | null } | undefined): boolean {
-  return (
-    x?.status === CONTEXT_MENU__AGENT_STATUS.working ||
-    x?.status === CONTEXT_MENU__AGENT_STATUS.blocked
-  );
-}
-function paneIsAgent(own: PaneInfo | undefined, term: Terminal | undefined): boolean {
-  return Boolean(own?.program?.agent || isWorking(own) || term?.agent);
-}
-
 function paneItems(tg: MenuTarget): Row[] {
-  const { term, parent, toProgram } = paneTerminal(tg);
-  const own = panes().find((x) => x.pane === tg.pane);
-  const paneCount = own ? panesOfTab(own.tab).length : 0;
-  const alone = Boolean(own) && paneCount < 2;
-  const curTab = spaces()
-    .flatMap(tabsOf)
-    .find((t) => t.id === own?.tab);
+  const {
+    terminal: term,
+    parent,
+    toProgram,
+    pane: own,
+    paneCount,
+    alone,
+    tab,
+    isAgent,
+  } = paneMenuFacts(tg);
   return [
-    ...paneClipboardRows(tg, term, paneIsAgent(own, term)),
+    ...paneClipboardRows(tg, term, isAgent),
     ...paneSplitRows(tg, term, Boolean(own) && paneCount > 1),
     [
       own?.zoomed ? "Collapse Pane" : "Expand Pane",
       CONTEXT_MENU__COMMAND_ID.paneZoom,
       { pane: tg.pane },
     ],
-    ...paneTitleRows(own, curTab),
+    ...paneTitleRows(own, tab),
     ...paneIdentityRows(term, parent, toProgram),
     ["Copy Pane ID", CONTEXT_MENU__COMMAND_ID.copyPaneId, { id: tg.pane ?? "" }],
-    ...paneCloseRows(tg, own, alone, curTab),
+    ...paneCloseRows(tg, own, alone, tab),
 
     ...(term
       ? ([
@@ -237,11 +212,8 @@ function closeSideRows(owner: SpaceInfo | undefined, tg: MenuTarget): Row[] {
 }
 
 function tabItems(tg: MenuTarget): Row[] {
-  const owner = owningSpace(tg.id);
-  const several = tabsOf(owner).length > 1;
-  const tab = tabsOf(owner).find((x) => x.id === tg.id);
-  const mine = panesOfTab(tg.id);
-  const pane = (mine.find((x) => x.focused) ?? mine[0])?.pane;
+  const { owner, tabs, selected: tab, panes: mine, pane } = tabMenuFacts(tg.id);
+  const several = tabs.length > 1;
   return [
     ...(several ? moveTabRows(tg) : []),
     ...(pane
@@ -278,31 +250,8 @@ function tabItems(tg: MenuTarget): Row[] {
   ];
 }
 
-export function worktreeArgs(
-  space: string | null | undefined,
-  folder: string | null | undefined,
-  machine: string | null | undefined,
-): RowArgs {
-  return {
-    ...(space ? { space } : {}),
-    ...(folder ? { folder } : {}),
-    ...(machine ? { machine } : {}),
-  };
-}
-
 function groupItems(tg: MenuTarget): Row[] {
-  const open = spaces().some((s) => s.id === tg.id);
-  const inGroup = (s: SpaceInfo) =>
-    s.id === tg.id ||
-    Boolean(tg.path && (s.folder === tg.path || s.folder?.startsWith(tg.path + "/")));
-  const groupSpaces = spaces().filter(inGroup);
-
-  const groupIds = (tg.spaces?.length ? tg.spaces : groupSpaces.map((s) => s.id)).filter((id) =>
-    spaces().some((s) => s.id === id),
-  );
-  const openSpace = groupSpaces[0];
-  const folder = tg.path ?? (openSpace ? place(openSpace) : null);
-  const args = worktreeArgs(open ? tg.id : openSpace?.id, folder, tg.machine);
+  const { openSpace, folder, groupIds, worktreeArgs: args } = groupMenuFacts(tg);
   return [
     ["New worktree", CONTEXT_MENU__COMMAND_ID.worktree, { ...args, action: "new" }],
     ["Open worktree", CONTEXT_MENU__COMMAND_ID.worktree, { ...args, action: "open" }],
@@ -334,10 +283,10 @@ function groupItems(tg: MenuTarget): Row[] {
 }
 
 function spaceItems(tg: MenuTarget, git: GitKind | null): Row[] {
-  const open = spaces().some((s) => s.id === tg.id);
+  const open = workspaceIsOpen(tg.id);
   const { linked, repo } = worktreeFacts(tg, git);
   const folder = tg.top || tg.folder || tg.path || null;
-  const args = worktreeArgs(open ? tg.id : null, folder, tg.machine);
+  const args = workspaceArgs(open ? tg.id : null, folder, tg.machine);
   return [
     ...(open
       ? ([["Update", CONTEXT_MENU__COMMAND_ID.spaceRename, { id: tg.id }]] satisfies Row[])
@@ -404,26 +353,4 @@ export function items(p: MenuProps | undefined, git: GitKind | null): Row[] {
     default:
       return globalItems();
   }
-}
-
-export function unpinnedTabs(ids: unknown): string[] {
-  const all = spaces();
-  const out: string[] = [];
-  const seen = new Set<string>();
-  for (const id of toList(ids)) {
-    const me = all.find((s) => s.id === id);
-    if (!me) continue;
-    const sameCheckout = all.filter((s) => s.machine === me.machine && place(s) === place(me));
-    for (const t of sameCheckout.flatMap(tabsOf)) {
-      if (t.settled || seen.has(t.id)) continue;
-      seen.add(t.id);
-      out.push(t.id);
-    }
-  }
-  return out;
-}
-
-function toList(ids: unknown): unknown[] {
-  if (Array.isArray(ids)) return ids;
-  return ids == null ? [] : [ids];
 }

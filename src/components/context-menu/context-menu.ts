@@ -1,18 +1,14 @@
-import type { GitKind } from "../source-control/checkout-kind.js";
-import type { MenuProps, MenuTarget, Row, RowArgs } from "./context-menu-types.js";
+import type {
+  MenuProps,
+  MenuTarget,
+  Row,
+  RowArgs,
+} from "../../services/tabs/context-menu-types.js";
 import {
   CONTEXT_MENU__COMMAND_ID,
   CONTEXT_MENU__ACTION_LABEL,
   CONTEXT_MENU__TARGET_KIND,
 } from "../../config/ui-settings/context-menu.js";
-
-export function worktreeFacts(
-  tg: MenuTarget,
-  git: GitKind | null,
-): { linked: boolean; repo: boolean } {
-  const known = typeof tg.linked === "boolean";
-  return { linked: known ? Boolean(tg.linked) : git === "linked", repo: known || git !== null };
-}
 
 export function worktreeRows(args: RowArgs, repo: boolean, linked: boolean): Row[] {
   return [
@@ -37,6 +33,51 @@ export function moveTabRows(tg: MenuTarget): Row[] {
     CONTEXT_MENU__COMMAND_ID.moveTabSplit,
     { id: tg.id, direction },
   ]);
+}
+
+export function itemIdentity(
+  command: string,
+  args?: RowArgs,
+  target?: MenuProps["target"],
+): string {
+  return encodeURIComponent(
+    JSON.stringify([
+      command,
+      argsTargetId(args) || menuTargetId(target),
+      args?.machine ?? target?.machine ?? "",
+      itemVariant(command, args),
+    ]),
+  );
+}
+
+function argsTargetId(args?: RowArgs): string {
+  return (
+    [args?.id, args?.pane, args?.terminal, args?.space, args?.repo].find((value) =>
+      Boolean(value),
+    ) ?? ""
+  );
+}
+
+function menuTargetId(target?: MenuProps["target"]): string {
+  return (
+    [target?.id, target?.pane, target?.terminal, target?.space, target?.repo].find((value) =>
+      Boolean(value),
+    ) ?? ""
+  );
+}
+
+const ITEM_VARIANTS = new Map<string, (args?: RowArgs) => string | undefined>([
+  [CONTEXT_MENU__COMMAND_ID.worktree, (args) => args?.action],
+  [CONTEXT_MENU__COMMAND_ID.paneSplit, (args) => args?.direction],
+  [CONTEXT_MENU__COMMAND_ID.moveTabSplit, (args) => args?.direction],
+  [CONTEXT_MENU__COMMAND_ID.paneSwap, (args) => args?.direction],
+  [CONTEXT_MENU__COMMAND_ID.terminalRightClick, (args) => args?.to],
+  [CONTEXT_MENU__COMMAND_ID.appTheme, (args) => args?.name ?? undefined],
+  [CONTEXT_MENU__COMMAND_ID.tabRename, (args) => (args?.name === "" ? "clear" : undefined)],
+]);
+
+function itemVariant(command: string, args?: RowArgs): string | undefined {
+  return ITEM_VARIANTS.get(command)?.(args);
 }
 
 const SPLIT_COMMANDS: readonly string[] = [

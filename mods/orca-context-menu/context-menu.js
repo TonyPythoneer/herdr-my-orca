@@ -1,13 +1,6 @@
 import { CONTEXT_MENU__ACTION_LABEL, CONTEXT_MENU__COMMAND_ID, CONTEXT_MENU__TARGET_KIND } from "./constants.js";
 
-                                    
-function worktreeFacts(tg, git) {
-	const known = typeof tg.linked === "boolean";
-	return {
-		linked: known ? Boolean(tg.linked) : git === "linked",
-		repo: known || git !== null
-	};
-}
+                                              
 function worktreeRows(args, repo, linked) {
 	return [...repo ? [
 		[
@@ -57,6 +50,44 @@ function moveTabRows(tg) {
 			direction
 		}
 	]);
+}
+function itemIdentity(command, args, target) {
+	return encodeURIComponent(JSON.stringify([
+		command,
+		argsTargetId(args) || menuTargetId(target),
+		args?.machine ?? target?.machine ?? "",
+		itemVariant(command, args)
+	]));
+}
+function argsTargetId(args) {
+	return [
+		args?.id,
+		args?.pane,
+		args?.terminal,
+		args?.space,
+		args?.repo
+	].find((value) => Boolean(value)) ?? "";
+}
+function menuTargetId(target) {
+	return [
+		target?.id,
+		target?.pane,
+		target?.terminal,
+		target?.space,
+		target?.repo
+	].find((value) => Boolean(value)) ?? "";
+}
+const ITEM_VARIANTS =                 new Map([
+	[CONTEXT_MENU__COMMAND_ID.worktree, (args) => args?.action],
+	[CONTEXT_MENU__COMMAND_ID.paneSplit, (args) => args?.direction],
+	[CONTEXT_MENU__COMMAND_ID.moveTabSplit, (args) => args?.direction],
+	[CONTEXT_MENU__COMMAND_ID.paneSwap, (args) => args?.direction],
+	[CONTEXT_MENU__COMMAND_ID.terminalRightClick, (args) => args?.to],
+	[CONTEXT_MENU__COMMAND_ID.appTheme, (args) => args?.name ?? void 0],
+	[CONTEXT_MENU__COMMAND_ID.tabRename, (args) => args?.name === "" ? "clear" : void 0]
+]);
+function itemVariant(command, args) {
+	return ITEM_VARIANTS.get(command)?.(args);
 }
 const SPLIT_COMMANDS = [
 	CONTEXT_MENU__COMMAND_ID.paneSplit,
@@ -128,4 +159,4 @@ function section(p, list, i) {
 	return Object.hasOwn(BREAK_BY_MENU, menu) ? BREAK_BY_MENU[menu](it, prev) : false;
 }
 
-export { BREAK_BY_MENU, globalBreak, groupBreak, moveTabRows, paneBreak, section, spaceBreak, tabBreak, worktreeFacts, worktreeRows };
+export { BREAK_BY_MENU, globalBreak, groupBreak, itemIdentity, moveTabRows, paneBreak, section, spaceBreak, tabBreak, worktreeRows };

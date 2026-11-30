@@ -1,17 +1,17 @@
 import { CONTEXT_MENU__COMMAND_ID_PREFIX, CONTEXT_MENU__ROOT_ID } from "./context-menu-ids.js";
-import { LAYOUT__CENTER_STACK_ID, LAYOUT__TERMINALS_PAGE_ID } from "./layout-ids.js";
 import { copyText } from "./clip.js";
-import { buildBoundedSessionTranscript } from "./transcript.js";
 import { classifyCheckout } from "./checkout-kind.js";
 import { closeSideTabs } from "./close-sides.js";
-import { section } from "./context-menu.js";
-import { items, owningSpace, panesOfTab, place, tabsOf, unpinnedTabs, worktreeArgs } from "./context-menu-items.js";
+import { itemIdentity, section } from "./context-menu.js";
+import { closeOthersTabIds, closeTab as closeTab$1, deleteTabsConfirmation, moveTabToSplit, owningSpace, panesOfTab, tabsOf, unpinnedTabs, unsplitToTab } from "./tab-context-menu-actions.js";
+import { items } from "./context-menu-items.js";
 import { themeColor } from "./theme-color.js";
-import { CONTEXT_MENU__ACTION_LABEL, CONTEXT_MENU__AGENT_CLOSE_DIALOG_SIZE_PX, CONTEXT_MENU__AGENT_STATUS, CONTEXT_MENU__COMMAND_CLOSE_DIALOG_SIZE_PX, CONTEXT_MENU__COMMAND_ID, CONTEXT_MENU__CONFIRM_DIALOG_SIZE_PX, CONTEXT_MENU__CONFIRM_KIND, CONTEXT_MENU__EXTERNAL_KEY, CONTEXT_MENU__FORK_DIALOG_SIZE_PX, CONTEXT_MENU__HANDOFF_DIALOG_SIZE_PX, CONTEXT_MENU__OVERLAY_KIND, CONTEXT_MENU__PINNED_CLOSE_DIALOG_SIZE_PX, CONTEXT_MENU__TARGET_KIND, CONTEXT_MENU__WORKTREE_CONFIRM_DIALOG_SIZE_PX, CONTEXT_MENU__WORKTREE_PICKER_DIALOG_SIZE_PX } from "./constants.js";
-import { CONTEXT_MENU__COPIED_CONTEXT_LINE_COUNT, CONTEXT_MENU__TERMINAL_BUFFER_LINE_COUNT } from "./context-menu-policy.js";
+import { CONTEXT_MENU__ACTION_LABEL, CONTEXT_MENU__COMMAND_ID, CONTEXT_MENU__CONFIRM_DIALOG_SIZE_PX, CONTEXT_MENU__CONFIRM_KIND, CONTEXT_MENU__DESTRUCTIVE_COLOR, CONTEXT_MENU__FORK_DIALOG_SIZE_PX, CONTEXT_MENU__HANDOFF_DIALOG_SIZE_PX, CONTEXT_MENU__ICON_SIZE_PX, CONTEXT_MENU__OVERLAY_KIND, CONTEXT_MENU__ROOT_PADDING_PX, CONTEXT_MENU__ROOT_TEXT_SIZE_PX, CONTEXT_MENU__ROW_GAP_PX, CONTEXT_MENU__ROW_HEIGHT_PX, CONTEXT_MENU__ROW_HORIZONTAL_PADDING_PX, CONTEXT_MENU__ROW_INSET_LEFT_PX, CONTEXT_MENU__ROW_RADIUS_PX, CONTEXT_MENU__SECTION_LABEL_PADDING_PX, CONTEXT_MENU__SECTION_LABEL_TEXT_SIZE_PX, CONTEXT_MENU__SEPARATOR_MARGIN_Y_PX, CONTEXT_MENU__SHORTCUT_PADDING_LEFT_PX, CONTEXT_MENU__TAB_HEADER_GAP_PX, CONTEXT_MENU__TAB_HEADER_PADDING_PX, CONTEXT_MENU__TAB_HEADER_PIN_ICON_SIZE_PX, CONTEXT_MENU__TAB_HEADER_PIN_PADDING_PX, CONTEXT_MENU__TAB_HEADER_PIN_RADIUS_PX, CONTEXT_MENU__TAB_HEADER_TITLE_GAP_PX, CONTEXT_MENU__TAB_HEADER_TITLE_TEXT_SIZE_PX, CONTEXT_MENU__TAB_HEADER_WHERE_TEXT_SIZE_PX, CONTEXT_MENU__TAB_ROW_HEIGHT_PX, CONTEXT_MENU__TARGET_KIND, CONTEXT_MENU__WORKTREE_CONFIRM_DIALOG_SIZE_PX, CONTEXT_MENU__WORKTREE_PICKER_DIALOG_SIZE_PX } from "./constants.js";
+import { closeGroup, copyName as copyName$1, copyPath as copyPath$1, forgetProject, openTerminalInSpace, toggleUnread, workspaceFolder } from "./workspace-context-menu-actions.js";
+import { closeSplitPanes as closeSplitPanes$1, copyContext as copyContext$1, focusPane, readTerminalBuffer, runPaneCommand, splitPane as splitPane$1, splitThenSwap as splitThenSwap$1, swapPane, writeTerminalInput, zoomPane } from "./terminal-context-menu-actions.js";
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { closeOverlay, hc, home, keys, openOverlay, panes, props, run, setShared, spaces, theme } from "herdr";
+import { closeOverlay, keys, openOverlay, panes, props, run, spaces, theme } from "herdr";
 
                                                      
 function menuProps() {
@@ -27,27 +27,6 @@ function menuTheme() {
 		border: themeColor(raw.border)
 	};
 }
-const _storedCache =                 new Map();
-function stored(key, fallback) {
-	try {
-		const raw = globalThis.localStorage.getItem(key);
-		const cached = _storedCache.get(key);
-		if (cached && cached.raw === raw) return cached.value;
-		const v = JSON.parse(raw ?? "null");
-		const value = v && typeof v === "object" ? v : fallback;
-		_storedCache.set(key, {
-			raw,
-			value
-		});
-		return value;
-	} catch {
-		return fallback;
-	}
-}
-const LAYOUT_CHILD = {
-	stack: LAYOUT__CENTER_STACK_ID,
-	child: LAYOUT__TERMINALS_PAGE_ID
-};
 function iconPath(name) {
 	return sharedAsset(`mods/orca-context-menu/${name}.svg`);
 }
@@ -107,7 +86,7 @@ function menuIcon(it, zoomed) {
 	return iconPath(named ?? ICON_BY_SUFFIX.find(([suffix]) => command.endsWith(suffix))?.[1] ?? "terminal");
 }
 function destructive() {
-	return globalThis.window.appearance() === "dark" ? "#ff6568" : "#e40014";
+	return CONTEXT_MENU__DESTRUCTIVE_COLOR[globalThis.window.appearance() === "dark" ? "dark" : "light"];
 }
 const ALWAYS_DESTRUCTIVE = [
 	CONTEXT_MENU__COMMAND_ID.paneClose,
@@ -157,7 +136,7 @@ function contextHeader(p, t) {
 	if (!tab) return div();
 	const label = tabLabel(tab, leadPane(tab.id));
 	const where = [space?.name, space?.branch].filter(Boolean).join(" · ");
-	return v_flex().px(8).pt(6).pb(8).gap(3).child(h_flex().items_center().gap(7).child(div().flex_1().min_w(0).truncate().text_size(13).font_semibold().text_color(t.foreground).child(label)).when(Boolean(tab.settled), (el) => el.child(h_flex().flex_none().items_center().justify_center().p(4).rounded(5).border_1().border_color(t.border).child(svg("mods/orca-assets/pin.svg").size(10).text_color(t.muted))))).when(Boolean(where), (el) => el.child(div().truncate().text_size(10).text_color(t.muted).child(where)));
+	return v_flex().px(CONTEXT_MENU__TAB_HEADER_PADDING_PX.x).pt(CONTEXT_MENU__TAB_HEADER_PADDING_PX.top).pb(CONTEXT_MENU__TAB_HEADER_PADDING_PX.bottom).gap(3).child(h_flex().items_center().gap(7).child(div().flex_1().min_w(0).truncate().text_size(13).font_semibold().text_color(t.foreground).child(label)).when(Boolean(tab.settled), (el) => el.child(h_flex().flex_none().items_center().justify_center().p(4).rounded(5).border_1().border_color(t.border).child(svg("mods/orca-assets/pin.svg").size(10).text_color(t.muted))))).when(Boolean(where), (el) => el.child(div().truncate().text_size(10).text_color(t.muted).child(where)));
 }
 const CLOSE_ROW_COMMANDS = [
 	CONTEXT_MENU__COMMAND_ID.tabClose,
@@ -184,57 +163,14 @@ function openConfirmClose(confirmClose, size = CONTEXT_MENU__CONFIRM_DIALOG_SIZE
 		props: { confirmClose }
 	});
 }
-function focusPane(args) {
-	if (args?.pane) run(CONTEXT_MENU__COMMAND_ID.paneFocus, { pane: args.pane });
-}
-function paneArg(args) {
-	return args?.pane ? { pane: args.pane } : {};
-}
-function targetSpace(p) {
-	const target = p?.target ?? {};
-	const space = spaces().find((s) => s.id === (target.id ?? ""));
-	return {
-		target,
-		space,
-		folder: space ? place(space) : ""
-	};
-}
 function copyPath(args, { p, cx }) {
-	const { target, space, folder } = targetSpace(p);
-	copyText(args?.path || target.path || target.folder || target.top || folder || (space ? home() : ""), cx);
-}
-function customName({ target, space }) {
-	return space?.named || target.named ? space?.name || target.name || null : null;
-}
-function folderName(args, { target, space, folder }) {
-	return String(args?.folder ?? target.folder ?? target.path ?? folder ?? "").replace(/\/+$/, "").split("/").pop() || space?.name || "";
-}
-function displayName(args, at) {
-	return customName(at) || args?.name || at.target.branch || folderName(args, at);
+	copyText(copyPath$1(args, p), cx);
 }
 function copyName(args, { p, cx }) {
-	copyText(displayName(args, targetSpace(p)), cx);
-}
-function forgetProject(args) {
-	if (!args?.repo) return;
-	setShared(CONTEXT_MENU__EXTERNAL_KEY.projectsForget, {
-		repo: args.repo,
-		at: Date.now()
-	});
-	run(CONTEXT_MENU__COMMAND_ID.projectsForgetProject);
-}
-function toggleUnread(args) {
-	try {
-		const list = stored(CONTEXT_MENU__EXTERNAL_KEY.unreadStorage, []);
-		const set = new Set(Array.isArray(list) ? list : []);
-		if (!set.delete(args.id)) set.add(args.id);
-		const updated = [...set];
-		globalThis.localStorage.setItem(CONTEXT_MENU__EXTERNAL_KEY.unreadStorage, JSON.stringify(updated));
-		setShared(CONTEXT_MENU__EXTERNAL_KEY.unreadStorage, updated);
-	} catch {}
+	copyText(copyName$1(args, p), cx);
 }
 function closeOthers(args) {
-	const tabIds = tabsOf(owningSpace(args.id)).filter((x) => x.id !== args.id && !x.settled).map((x) => x.id);
+	const tabIds = closeOthersTabIds(tabsOf(owningSpace(args.id)), args.id);
 	if (tabIds.length > 0) openConfirmClose({
 		kind: CONTEXT_MENU__CONFIRM_KIND.bulk,
 		scope: "others",
@@ -254,72 +190,39 @@ function closeSide(side) {
 function deleteAllTabs(args) {
 	const ids = unpinnedTabs(args.ids ?? [args.id]);
 	if (ids.length === 0) return;
-	const wanted = new Set(ids);
-	const owners = new Set(spaces().filter((s) => tabsOf(s).some((t) => wanted.has(t.id))).map((s) => `${s.machine ?? ""}\u0000${place(s)}`));
-	const detail = owners.size > 1 ? `${ids.length} tabs in ${owners.size} worktrees` : void 0;
+	const confirmation = deleteTabsConfirmation(ids, spaces());
 	openConfirmClose({
 		kind: CONTEXT_MENU__CONFIRM_KIND.bulk,
 		scope: "all",
-		tabIds: ids,
-		...detail ? { detail } : {}
+		...confirmation
 	});
 }
 function closeSplitPanes(args) {
-	const mine = panesOfTab(args.id);
-	const keep = mine.find((x) => x.focused) ?? mine[0];
-	for (const x of mine) if (x !== keep) run(CONTEXT_MENU__COMMAND_ID.paneClose, { pane: x.pane });
+	closeSplitPanes$1(args.id);
 }
 function splitThenSwap(direction) {
-	return (args) => {
-		const pane = args?.pane ?? panes().find((p) => p.focused)?.pane;
-		if (!pane) return;
-		focusPane({ pane });
-		run(CONTEXT_MENU__COMMAND_ID.paneSplit, {
-			direction,
-			pane
-		});
-		run(CONTEXT_MENU__COMMAND_ID.paneSwap, {
-			direction,
-			pane
-		});
-	};
+	return (args) => splitThenSwap$1(direction, args?.pane);
 }
 function copyContext(args, { cx }) {
 	if (!args.terminal) return;
-	focusPane(args);
-	hc([
-		"read",
-		"--lines",
-		String(CONTEXT_MENU__COPIED_CONTEXT_LINE_COUNT),
-		args.terminal
-	]).then((r) => {
-		if (!r?.stdout) return;
-		const clean = buildBoundedSessionTranscript(r.stdout);
-		if (clean) copyText(clean, cx);
-	}).catch(() => {});
+	focusPane(args?.pane);
+	copyContext$1(args.terminal).then((text) => text && copyText(text, cx));
 }
 function selectAll(args, { cx }) {
 	if (!args.terminal) return;
-	focusPane(args);
-	hc([
-		"read",
-		"--lines",
-		String(CONTEXT_MENU__TERMINAL_BUFFER_LINE_COUNT),
-		args.terminal
-	]).then((r) => {
-		if (r?.code === 0 && r.stdout.trim()) copyText(r.stdout, cx);
-	}).catch(() => {});
+	focusPane(args?.pane);
+	readTerminalBuffer(args.terminal).then((text) => text && copyText(text, cx));
 }
-function writeToTerminal(hcArgs) {
+function writeToTerminal(action) {
 	return (args) => {
 		if (!args.terminal) return;
-		focusPane(args);
-		hc(hcArgs(args.terminal));
+		focusPane(args?.pane);
+		writeTerminalInput(args.terminal, action);
 	};
 }
 function terminalDialog(size, action) {
 	return (args) => {
-		focusPane(args);
+		focusPane(args?.pane);
 		openOverlay({
 			mod: "orca-handoff",
 			kind: CONTEXT_MENU__OVERLAY_KIND.dialog,
@@ -339,28 +242,15 @@ const ORCA_ACTIONS =                 new Map([
 	[CONTEXT_MENU__COMMAND_ID.copyTabId, (args, { cx }) => copyText(`orcaTabId: ${args.id}`, cx)],
 	[CONTEXT_MENU__COMMAND_ID.copyPath, copyPath],
 	[CONTEXT_MENU__COMMAND_ID.copyName, copyName],
-	[CONTEXT_MENU__COMMAND_ID.closeGroup, (args) => {
-		for (const id of args?.ids ?? []) run(CONTEXT_MENU__COMMAND_ID.spaceClose, {
-			id,
-			confirmed: true
-		});
-	}],
-	[CONTEXT_MENU__COMMAND_ID.forgetProject, forgetProject],
-	[CONTEXT_MENU__COMMAND_ID.toggleUnread, toggleUnread],
+	[CONTEXT_MENU__COMMAND_ID.closeGroup, (args) => closeGroup(args?.ids)],
+	[CONTEXT_MENU__COMMAND_ID.forgetProject, (args) => forgetProject(args?.repo)],
+	[CONTEXT_MENU__COMMAND_ID.toggleUnread, (args) => toggleUnread(args?.id)],
 	[CONTEXT_MENU__COMMAND_ID.closeOthers, closeOthers],
 	[CONTEXT_MENU__COMMAND_ID.closeRight, closeSide("right")],
 	[CONTEXT_MENU__COMMAND_ID.closeLeft, closeSide("left")],
 	[CONTEXT_MENU__COMMAND_ID.deleteAllTabs, deleteAllTabs],
-	[CONTEXT_MENU__COMMAND_ID.moveTabSplit, (args) => setShared(CONTEXT_MENU__EXTERNAL_KEY.headerAction, {
-		kind: "move-tab-split",
-		tab: args.id,
-		direction: args.direction
-	})],
-	[CONTEXT_MENU__COMMAND_ID.unsplitToTab, (args) => setShared(CONTEXT_MENU__EXTERNAL_KEY.headerAction, {
-		kind: "unsplit-to-tab",
-		terminal: args.terminal,
-		pane: args.pane
-	})],
+	[CONTEXT_MENU__COMMAND_ID.moveTabSplit, (args) => moveTabToSplit(args?.id, args?.direction)],
+	[CONTEXT_MENU__COMMAND_ID.unsplitToTab, (args) => unsplitToTab(args?.terminal, args?.pane)],
 	[CONTEXT_MENU__COMMAND_ID.closeSplitPanes, closeSplitPanes],
 	[CONTEXT_MENU__COMMAND_ID.splitLeft, splitThenSwap("right")],
 	[CONTEXT_MENU__COMMAND_ID.splitUp, splitThenSwap("down")],
@@ -370,42 +260,16 @@ const ORCA_ACTIONS =                 new Map([
 	[CONTEXT_MENU__COMMAND_ID.handoff, terminalDialog(CONTEXT_MENU__HANDOFF_DIALOG_SIZE_PX, "handoff")],
 	[CONTEXT_MENU__COMMAND_ID.fork, terminalDialog(CONTEXT_MENU__FORK_DIALOG_SIZE_PX, "fork")],
 	[CONTEXT_MENU__COMMAND_ID.selectAll, selectAll],
-	[CONTEXT_MENU__COMMAND_ID.clearScreen, writeToTerminal((terminal) => [
-		"keys",
-		terminal,
-		"ctrl+l"
-	])],
-	[CONTEXT_MENU__COMMAND_ID.resetTerminal, writeToTerminal((terminal) => [
-		"send",
-		terminal,
-		"reset"
-	])]
+	[CONTEXT_MENU__COMMAND_ID.clearScreen, writeToTerminal("clear")],
+	[CONTEXT_MENU__COMMAND_ID.resetTerminal, writeToTerminal("reset")]
 ]);
 function copyOrPaste(args, { p, command }) {
 	const tg = p?.target ?? {};
-	if (tg.pane || tg.terminal) run(CONTEXT_MENU__COMMAND_ID.paneFocus, tg.pane ? { pane: tg.pane } : { terminal: tg.terminal });
-	run(command, args);
+	runPaneCommand(command, args, tg.pane, tg.terminal);
 }
 function splitPane(args, { p }) {
-	const tabId = p?.target?.id;
-	if (p?.tab === CONTEXT_MENU__TARGET_KIND.tab && tabId) run(CONTEXT_MENU__COMMAND_ID.tabSelect, { id: tabId });
-	focusPane(args);
-	run(CONTEXT_MENU__COMMAND_ID.paneSplit, args);
-}
-function openTerminalInSpace(args, { p, command }) {
-	if (p?.tab !== CONTEXT_MENU__TARGET_KIND.space) {
-		run(command, args);
-		return;
-	}
-	const tg = p?.target ?? {};
-	if (spaces().some((s) => s.id === tg.id)) {
-		run(CONTEXT_MENU__COMMAND_ID.spaceSelect, { id: tg.id });
-		run(CONTEXT_MENU__COMMAND_ID.terminalOpen, args);
-	} else {
-		const folder = args?.folder || tg.folder || tg.top || tg.path;
-		run(CONTEXT_MENU__COMMAND_ID.spaceNew, worktreeArgs(null, folder, tg.machine));
-	}
-	run(CONTEXT_MENU__COMMAND_ID.layoutSelect, { ...LAYOUT_CHILD });
+	const tabId = p?.tab === CONTEXT_MENU__TARGET_KIND.tab ? p.target?.id : void 0;
+	splitPane$1(tabId, args?.pane, args);
 }
 function openWorktreeDialog(args) {
 	const picker = args.action === "open" || args.action === "switch";
@@ -418,53 +282,22 @@ function openWorktreeDialog(args) {
 }
 function closeTab(args) {
 	const tab = tabsOf(owningSpace(args.id)).find((x) => x.id === args.id);
-	if (tab && !confirmCloseTab(tab)) return;
-	run(CONTEXT_MENU__COMMAND_ID.tabClose, args);
-}
-function confirmCloseTab(tab) {
-	const tabPanes = panesOfTab(tab.id);
-	const label = tabLabel(tab, tabPanes.find((x) => x.program?.agent) ?? tabPanes[0]);
-	if (tab.settled && !storageFlag(CONTEXT_MENU__EXTERNAL_KEY.confirmClosePinnedTab, "false")) {
-		openConfirmClose({
-			kind: CONTEXT_MENU__CONFIRM_KIND.pinned,
-			tabId: tab.id,
-			tabLabel: label
-		}, CONTEXT_MENU__PINNED_CLOSE_DIALOG_SIZE_PX);
-		return false;
-	}
-	const isAgent = tabPanes.some((x) => x.program?.agent || x.status === CONTEXT_MENU__AGENT_STATUS.working || x.status === CONTEXT_MENU__AGENT_STATUS.blocked) || tab.status === CONTEXT_MENU__AGENT_STATUS.working || tab.status === CONTEXT_MENU__AGENT_STATUS.blocked;
-	const isRunningCommand = tabPanes.some((x) => x.program && !x.program.shell && !x.program.agent);
-	if (storageFlag(CONTEXT_MENU__EXTERNAL_KEY.skipCloseRunningProcess, "true") || !(isAgent || isRunningCommand)) return true;
-	openConfirmClose({
-		kind: isAgent ? CONTEXT_MENU__CONFIRM_KIND.agent : CONTEXT_MENU__CONFIRM_KIND.command,
-		tabId: tab.id,
-		tabLabel: label
-	}, isAgent ? CONTEXT_MENU__AGENT_CLOSE_DIALOG_SIZE_PX : CONTEXT_MENU__COMMAND_CLOSE_DIALOG_SIZE_PX);
-	return false;
-}
-function storageFlag(key, value) {
-	try {
-		return globalThis.localStorage.getItem(key) === value;
-	} catch {
-		return false;
-	}
+	const tabPanes = tab ? panesOfTab(tab.id) : [];
+	const pane = tabPanes.find((x) => x.program?.agent) ?? tabPanes[0];
+	const confirmation = closeTab$1(tab, tabPanes, tab ? tabLabel(tab, pane) : "", args.id);
+	if (confirmation) openConfirmClose({
+		kind: confirmation.kind,
+		tabId: confirmation.tabId,
+		tabLabel: confirmation.tabLabel
+	}, confirmation.size);
 }
 const HOST_ACTIONS =                 new Map([
 	[CONTEXT_MENU__COMMAND_ID.terminalCopy, copyOrPaste],
 	[CONTEXT_MENU__COMMAND_ID.terminalPaste, copyOrPaste],
-	[CONTEXT_MENU__COMMAND_ID.paneSwap, (args) => {
-		focusPane(args);
-		run(CONTEXT_MENU__COMMAND_ID.paneSwap, {
-			direction: args.direction,
-			...paneArg(args)
-		});
-	}],
-	[CONTEXT_MENU__COMMAND_ID.paneZoom, (args) => {
-		focusPane(args);
-		run(CONTEXT_MENU__COMMAND_ID.paneZoom, args);
-	}],
+	[CONTEXT_MENU__COMMAND_ID.paneSwap, (args) => swapPane(args.direction, args?.pane)],
+	[CONTEXT_MENU__COMMAND_ID.paneZoom, (args) => zoomPane(args, args?.pane)],
 	[CONTEXT_MENU__COMMAND_ID.paneSplit, splitPane],
-	[CONTEXT_MENU__COMMAND_ID.terminalOpen, openTerminalInSpace],
+	[CONTEXT_MENU__COMMAND_ID.terminalOpen, (args, { p, command }) => openTerminalInSpace(args, p, command)],
 	[CONTEXT_MENU__COMMAND_ID.worktree, openWorktreeDialog],
 	[CONTEXT_MENU__COMMAND_ID.tabClose, closeTab]
 ]);
@@ -472,12 +305,12 @@ function rowColor(accent, off, { t, bad }) {
 	if (accent) return bad;
 	return off ? t.muted : t.foreground;
 }
+function shortcutElement(p, it, muted) {
+	const value = shortcut(it[1], it[2]);
+	return div().pl(16).flex_none().whitespace_nowrap().text_color(muted).child(p?.tab === CONTEXT_MENU__TARGET_KIND.tab ? keyHint(value) : value);
+}
 function dismiss(p) {
 	closeOverlay(p?.overlay);
-}
-function itemIdentity(command, args) {
-	const encodedArgs = args === void 0 ? "" : JSON.stringify(Object.entries(args).sort(([x], [y]) => x.localeCompare(y)));
-	return encodeURIComponent(`${command}${encodedArgs}`);
 }
 var Menu = class extends View {
 	at = 0;
@@ -491,15 +324,14 @@ var Menu = class extends View {
 		const p = menuProps();
 		const tg = p?.target ?? {};
 		const space = p?.tab === CONTEXT_MENU__TARGET_KIND.space ? spaces().find((s) => s.id === tg.id) : void 0;
-		const folder = space ? place(space) : tg.folder ?? tg.top ?? null;
+		const folder = space ? workspaceFolder(space) : tg.folder ?? tg.top ?? null;
 		if (p?.tab === CONTEXT_MENU__TARGET_KIND.space && folder && typeof tg.linked !== "boolean") cx.spawn(async (taskCx) => {
 			this.git = await classifyCheckout(folder, tg.machine ?? space?.machine ?? null).catch(() => null);
 			taskCx.notify();
 		});
 	}
-	choose(i, cx) {
+	choose(it, cx) {
 		const p = menuProps();
-		const it = items(p, this.git)[i];
 		if (!it || it[2]?.disabled) return;
 		const [, command, args] = it;
 		const isOrca = command.startsWith(ORCA_PREFIX);
@@ -512,12 +344,12 @@ var Menu = class extends View {
 		else if (!isOrca) run(command, args);
 		dismiss(p);
 	}
-	handleKeyDown(e, cx, count) {
-		if (e.key === "down") this.at = (this.at + 1) % count;
-		else if (e.key === "up") this.at = (this.at + count - 1) % count;
+	handleKeyDown(e, cx, list) {
+		if (e.key === "down") this.at = (this.at + 1) % list.length;
+		else if (e.key === "up") this.at = (this.at + list.length - 1) % list.length;
 		else if (e.key === "home") this.at = 0;
-		else if (e.key === "end") this.at = count - 1;
-		else if (e.key === "enter" || e.key === "space") this.choose(this.at, cx);
+		else if (e.key === "end") this.at = list.length - 1;
+		else if (e.key === "enter" || e.key === "space") this.choose(list[this.at], cx);
 		else if (e.key === "escape") dismiss(menuProps());
 		else return;
 		cx.notify();
@@ -531,12 +363,12 @@ var Menu = class extends View {
 		const warn = closeRow(p, it) && current;
 		const inset = INSET_COMMANDS.includes(it[1]);
 		const accent = red || warn;
-		return v_flex().when(section(p, list, i), (el) => el.child(div().mx(10).my(5).h(1).bg(t.border))).child(h_flex().id(`${CONTEXT_MENU__COMMAND_ID_PREFIX}${itemIdentity(it[1], it[2])}`).h(p?.tab === CONTEXT_MENU__TARGET_KIND.tab ? 30 : 24).px(10).when(inset, (el) => el.pl(32)).gap(8).rounded(6).items_center().justify_between().line_height("16px").whitespace_nowrap().text_color(rowColor(accent, off, look)).when(current, (el) => el.bg(accent ? `${bad}1a` : t.selected)).on_hover((hovered, cx) => {
+		return v_flex().when(section(p, list, i), (el) => el.child(div().mx(10).my(5).h(1).bg(t.border))).child(h_flex().id(`${CONTEXT_MENU__COMMAND_ID_PREFIX}${itemIdentity(it[1], it[2], p?.target)}`).h(p?.tab === CONTEXT_MENU__TARGET_KIND.tab ? 30 : 24).px(10).when(inset, (el) => el.pl(32)).gap(8).rounded(6).items_center().justify_between().line_height("16px").whitespace_nowrap().text_color(rowColor(accent, off, look)).when(current, (el) => el.bg(accent ? `${bad}1a` : t.selected)).on_hover((hovered, cx) => {
 			if (hovered && !off && this.at !== i) {
 				this.at = i;
 				cx.notify();
 			}
-		}).on_click((_e, cx) => this.choose(i, cx)).when(!inset, (el) => el.child(svg(menuIcon(it, zoomed)).size(14).flex_none().text_color(accent ? bad : t.muted))).child(div().flex_1().min_w(0).truncate().child(it[0])).child(div().pl(16).flex_none().whitespace_nowrap().text_color(t.muted).child(p?.tab === CONTEXT_MENU__TARGET_KIND.tab ? keyHint(shortcut(it[1], it[2])) : shortcut(it[1], it[2]))));
+		}).on_click((_e, cx) => this.choose(it, cx)).when(!inset, (el) => el.child(svg(menuIcon(it, zoomed)).size(14).flex_none().text_color(accent ? bad : t.muted))).child(div().flex_1().min_w(0).truncate().child(it[0])).child(shortcutElement(p, it, t.muted)));
 	}
 	render() {
 		const t = menuTheme();
@@ -547,8 +379,8 @@ var Menu = class extends View {
 			bad: destructive(),
 			zoomed: panes().find((x) => x.pane === p?.target?.pane)?.zoomed
 		};
-		return v_flex().id(CONTEXT_MENU__ROOT_ID).track_focus(this.handle).w_full().min_h(0).p(4).bg(t.popover).text_size(13).on_key_down((e, cx) => this.handleKeyDown(e, cx, list.length)).children([
-			...p?.tab === CONTEXT_MENU__TARGET_KIND.space && p?.multi ? [div().px(10).pt(5).pb(3).text_size(11).font_semibold().text_color(t.muted).child("Workspace")] : [],
+		return v_flex().id(CONTEXT_MENU__ROOT_ID).track_focus(this.handle).w_full().min_h(0).p(4).bg(t.popover).text_size(13).on_key_down((e, cx) => this.handleKeyDown(e, cx, list)).children([
+			...p?.tab === CONTEXT_MENU__TARGET_KIND.space && p?.multi ? [div().px(CONTEXT_MENU__SECTION_LABEL_PADDING_PX.x).pt(CONTEXT_MENU__SECTION_LABEL_PADDING_PX.top).pb(CONTEXT_MENU__SECTION_LABEL_PADDING_PX.bottom).text_size(11).font_semibold().text_color(t.muted).child("Workspace")] : [],
 			...p?.tab === CONTEXT_MENU__TARGET_KIND.tab ? [contextHeader(p, t)] : [],
 			...list.map((_it, i) => this.row(p, list, i, look))
 		]);
@@ -569,4 +401,4 @@ function sharedAsset(path) {
 	return SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
 }
 
-export { closeRow, Menu as default, isDestructive, keyHint, menuIcon, shortcut, stored };
+export { closeRow, Menu as default, isDestructive, keyHint, menuIcon, shortcut };

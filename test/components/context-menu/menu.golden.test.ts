@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import type { AsyncContext } from "gpui-kit";
 import type { MenuProps, MenuTarget } from "../../../src/services/tabs/context-menu-types.js";
-import { items } from "../../../src/services/tabs/context-menu-items.js";
-import { section } from "../../../src/services/tabs/context-menu.js";
+import { items } from "../../../src/components/context-menu/context-menu-items.js";
+import { section } from "../../../src/components/context-menu/context-menu.js";
 import {
   digest,
   flush,
@@ -43,8 +43,8 @@ import Menu, {
   keyHint,
   menuIcon,
   shortcut,
-  stored,
 } from "../../../src/components/context-menu/native-context-menu.js";
+import { stored } from "../../../src/services/workspaces/workspace-context-menu-actions.js";
 
 const GOLDEN = new URL("../../../mods/orca-context-menu/menu.golden.json", import.meta.url);
 
@@ -357,7 +357,7 @@ async function record(scn: Scenario): Promise<Record<string, unknown>> {
     const effects: Effect[] = [];
     const w = await started(scn, effects);
     effects.length = 0;
-    w.menu.choose(i, w.cx);
+    w.menu.choose(rows[i], w.cx);
     await flush();
     choose.push(plain(effects));
   }
@@ -405,7 +405,7 @@ it("copy and transcript rows act on their own data", async () => {
   for (const label of ["Copy Context", "Copy Terminal Buffer", "Clear Screen", "Reset Terminal"]) {
     effects.length = 0;
     menu.choose(
-      items(scn.props, null).findIndex((row) => row[0] === label),
+      items(scn.props, null).find((row) => row[0] === label),
       cx,
     );
     await flush();

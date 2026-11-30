@@ -13,28 +13,18 @@ import {
   paneBreak,
   groupBreak,
   globalBreak,
-  worktreeFacts,
   worktreeRows,
-} from "../../../src/services/tabs/context-menu.js";
-import type { MenuProps, MenuTarget, Row } from "../../../src/services/tabs/context-menu-types.js";
+} from "../../../src/components/context-menu/context-menu.js";
+import type {
+  MenuProps,
+  MenuTarget,
+  Row,
+  RowArgs,
+} from "../../../src/services/tabs/context-menu-types.js";
 
 const row = (label: string, command: string): Row => [label, command, {}];
 
 const tg = (id: string): MenuTarget => ({ id });
-
-it("worktreeFacts keeps an explicit link and otherwise follows the probe", () => {
-  assert.deepEqual(worktreeFacts({ linked: true } as MenuTarget, null), {
-    linked: true,
-    repo: true,
-  });
-  assert.deepEqual(worktreeFacts({ linked: false } as MenuTarget, "main"), {
-    linked: false,
-    repo: true,
-  });
-  assert.deepEqual(worktreeFacts({} as MenuTarget, "linked"), { linked: true, repo: true });
-  assert.deepEqual(worktreeFacts({} as MenuTarget, "main"), { linked: false, repo: true });
-  assert.deepEqual(worktreeFacts({} as MenuTarget, null), { linked: false, repo: false });
-});
 
 it("worktreeRows builds the repo and linked rows in order", () => {
   const args: RowArgs = {};

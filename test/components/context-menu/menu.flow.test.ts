@@ -1,8 +1,10 @@
 import { it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { contextOf, host, resetHost, plain } from "../../support/context-menu-test-host.js";
+import { contextOf, flush, host, resetHost, plain } from "../../support/context-menu-test-host.js";
 import type { MenuProps, Row } from "../../../src/services/tabs/context-menu-types.js";
-import { section } from "../../../src/services/tabs/context-menu.js";
+import { itemIdentity, section } from "../../../src/components/context-menu/context-menu.js";
+import { CONTEXT_MENU__COMMAND_ID_PREFIX } from "../../../src/config/definitions/ui-ids/context-menu-ids.js";
+import { CONTEXT_MENU__COMMAND_ID } from "../../../src/config/ui-settings/context-menu.js";
 
 vi.mock("gpui-kit", async () => {
   const { element } = await import("../../support/context-menu-test-host.js");
@@ -13,13 +15,16 @@ vi.mock("gpui-base", async () => {
   return { h_flex: element("h_flex"), v_flex: element("v_flex") };
 });
 vi.mock("herdr", async () => (await import("../../support/context-menu-test-host.js")).herdrMock());
-vi.mock("../../../src/services/desktop/clip.ts", () => ({ copyText: () => {} }));
+vi.mock("../../../src/services/desktop/clip.ts", async () => {
+  const { host } = await import("../../support/context-menu-test-host.js");
+  return { copyText: (text: unknown, cx: unknown) => host.onCopy?.(text, cx) };
+});
 vi.mock("../../../src/services/agent-handoff/transcript.ts", () => ({
   buildBoundedSessionTranscript: () => null,
 }));
 
 import Menu, { menuIcon } from "../../../src/components/context-menu/native-context-menu.js";
-import { items } from "../../../src/services/tabs/context-menu-items.js";
+import { items } from "../../../src/components/context-menu/context-menu-items.js";
 
 function fixture(tab: string): {
   menu: Menu;
@@ -101,9 +106,32 @@ it("context rows keep command-specific icons and separators", () => {
   }
 });
 
+it("rendered action IDs are unique and map one-to-one from the prior IDs", () => {
+  for (const tab of ["pane", "tab", "group", "space", "global"]) {
+    const { rows } = fixture(tab);
+    const target = (host.props as MenuProps).target;
+    const previous = rows.map(
+      ([, command, args]) =>
+        `${CONTEXT_MENU__COMMAND_ID_PREFIX}${encodeURIComponent(
+          `${command}${args === undefined ? "" : JSON.stringify(Object.entries(args).sort(([a], [b]) => a.localeCompare(b)))}`,
+        )}`,
+    );
+    const current = rows.map(
+      ([, command, args]) =>
+        `${CONTEXT_MENU__COMMAND_ID_PREFIX}${itemIdentity(command, args, target)}`,
+    );
+    const forward = new Map(previous.map((id, index) => [id, current[index]]));
+    const reverse = new Map(current.map((id, index) => [id, previous[index]]));
+    assert.equal(new Set(previous).size, rows.length, tab);
+    assert.equal(new Set(current).size, rows.length, tab);
+    assert.equal(forward.size, rows.length, tab);
+    assert.equal(reverse.size, rows.length, tab);
+  }
+});
+
 it("copy focuses its target and bulk deletion confirms before closing the overlay", () => {
   const pane = fixture("pane");
-  pane.menu.choose(0, contextOf({}));
+  pane.menu.choose(pane.rows[0], contextOf({}));
   assert.deepEqual(plain(pane.events), [
     ["pane.focus", { pane: "p" }],
     ["terminal.copy", {}],
@@ -111,7 +139,7 @@ it("copy focuses its target and bulk deletion confirms before closing the overla
   ]);
   const group = fixture("space");
   group.menu.choose(
-    group.rows.findIndex((row) => row[0] === "Delete all tabs"),
+    group.rows.find((row) => row[0] === "Delete all tabs"),
     contextOf({}),
   );
   const opened = plain<{ props: { confirmClose: unknown } }>(group.events[0]);
@@ -130,7 +158,7 @@ it("left/up context splits swap the original target explicitly", () => {
   ] as const) {
     const { menu, rows, events } = fixture("pane");
     menu.choose(
-      rows.findIndex((row) => row[0] === label),
+      rows.find((row) => row[0] === label),
       contextOf({}),
     );
     assert.deepEqual(plain(events), [
@@ -140,4 +168,52 @@ it("left/up context splits swap the original target explicitly", () => {
       "popup",
     ]);
   }
+});
+
+it("Select All focuses the pane and copies only a non-empty terminal buffer", async () => {
+  for (const [stdout, copied] of [
+    ["buffer", true],
+    ["  \n", false],
+  ] as const) {
+    const { menu, rows, events } = fixture("pane");
+    host.onHc = async () => ({ code: 0, stdout });
+    host.onCopy = (text) => events.push(["copyText", text]);
+    menu.choose(
+      rows.find((row) => row[1] === CONTEXT_MENU__COMMAND_ID.selectAll),
+      contextOf({}),
+    );
+    await flush();
+    assert.deepEqual(plain(events[0]), ["pane.focus", { pane: "p" }]);
+    assert.equal(
+      events.some((event) => Array.isArray(event) && event[0] === "copyText"),
+      copied,
+    );
+    assert.ok(events.includes("popup"));
+  }
+});
+
+it("running tab close opens confirmation without closing the tab", () => {
+  const { menu, rows, events } = fixture("tab");
+  const index = rows.findIndex((row) => row[1] === CONTEXT_MENU__COMMAND_ID.tabClose);
+  assert.notEqual(index, -1);
+  Object.assign(globalThis, { window: { appearance: () => "dark" } });
+  host.handlers.length = 0;
+  menu.render();
+  const click = host.handlers.filter(([name]) => name === "on_click")[index][1];
+  host.spaces = [{ id: "a", tabs: [{ id: "a", status: "working" }] }];
+  host.panes = [{ pane: "p", tab: "a", focused: true, status: "working" }];
+  Object.assign(globalThis, { localStorage: { getItem: () => "false" } });
+  click({}, contextOf({}));
+  assert.ok(events[0], JSON.stringify(events));
+  const opened = plain<{ props: { confirmClose: unknown } }>(events[0]);
+  assert.deepEqual(plain(opened.props.confirmClose), {
+    kind: "agent",
+    tabId: "a",
+    tabLabel: "Terminal",
+  });
+  assert.equal(
+    events.some((event) => Array.isArray(event) && event[0] === "tab.close"),
+    false,
+  );
+  assert.equal(events[1], "popup");
 });

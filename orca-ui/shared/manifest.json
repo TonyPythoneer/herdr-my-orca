@@ -84,12 +84,28 @@
       "outputs": ["mods/orca-context-menu/checkout-kind.js"]
     },
     {
-      "source": "src/services/tabs/context-menu.ts",
+      "source": "src/services/worktrees/worktree-context-menu.ts",
+      "outputs": ["mods/orca-context-menu/worktree-context-menu.js"]
+    },
+    {
+      "source": "src/services/workspaces/workspace-context-menu-actions.ts",
+      "outputs": ["mods/orca-context-menu/workspace-context-menu-actions.js"]
+    },
+    {
+      "source": "src/components/context-menu/context-menu.ts",
       "outputs": ["mods/orca-context-menu/context-menu.js"]
     },
     {
-      "source": "src/services/tabs/context-menu-items.ts",
+      "source": "src/services/tabs/tab-context-menu-actions.ts",
+      "outputs": ["mods/orca-context-menu/tab-context-menu-actions.js"]
+    },
+    {
+      "source": "src/components/context-menu/context-menu-items.ts",
       "outputs": ["mods/orca-context-menu/context-menu-items.js"]
+    },
+    {
+      "source": "src/services/terminals/terminal-context-menu-actions.ts",
+      "outputs": ["mods/orca-context-menu/terminal-context-menu-actions.js"]
     },
     {
       "source": "src/config/definitions/layout-ids.ts",

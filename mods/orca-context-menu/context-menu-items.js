@@ -1,22 +1,13 @@
-import { CONTEXT_MENU__ACTION_LABEL, CONTEXT_MENU__AGENT_STATUS, CONTEXT_MENU__COMMAND_ID, CONTEXT_MENU__EXTERNAL_KEY, CONTEXT_MENU__TARGET_KIND } from "./constants.js";
+import { CONTEXT_MENU__ACTION_LABEL, CONTEXT_MENU__COMMAND_ID, CONTEXT_MENU__TARGET_KIND } from "./constants.js";
 import { closeSideTabs } from "./close-sides.js";
 import { closeRows } from "./close-space.js";
-import { moveTabRows, worktreeFacts, worktreeRows } from "./context-menu.js";
-import { panes, spaces, terminals } from "herdr";
+import { groupMenuFacts, workspaceArgs, workspaceIsOpen } from "./workspace-context-menu-actions.js";
+import { tabMenuFacts, unpinnedTabs } from "./tab-context-menu-actions.js";
+import { worktreeFacts } from "./worktree-context-menu.js";
+import { paneMenuFacts } from "./terminal-context-menu-actions.js";
+import { moveTabRows, worktreeRows } from "./context-menu.js";
 
-                                          
-function place(s) {
-	return s?.folder ?? null;
-}
-function tabsOf(space) {
-	return space?.tabs ?? [];
-}
-function owningSpace(tabId) {
-	return spaces().find((s) => tabsOf(s).some((x) => x.id === tabId));
-}
-function panesOfTab(tabId) {
-	return panes().filter((x) => x.tab === tabId);
-}
+                                                    
 function terminalRow(label, command, term, tg) {
 	return [
 		label,
@@ -181,43 +172,24 @@ function paneCloseRows(tg, own, alone, curTab) {
 		{ pane: tg.pane }
 	]];
 }
-function paneTerminal(tg) {
-	const all = terminals();
-	const term = all.find((t) => t.address === tg.terminal);
-	return {
-		term,
-		parent: term?.parent ? all.find((t) => t.address === term.parent) : void 0,
-		toProgram: term?.labels?.[CONTEXT_MENU__EXTERNAL_KEY.rightClickLabel] === "program"
-	};
-}
-function isWorking(x) {
-	return x?.status === CONTEXT_MENU__AGENT_STATUS.working || x?.status === CONTEXT_MENU__AGENT_STATUS.blocked;
-}
-function paneIsAgent(own, term) {
-	return Boolean(own?.program?.agent || isWorking(own) || term?.agent);
-}
 function paneItems(tg) {
-	const { term, parent, toProgram } = paneTerminal(tg);
-	const own = panes().find((x) => x.pane === tg.pane);
-	const paneCount = own ? panesOfTab(own.tab).length : 0;
-	const alone = Boolean(own) && paneCount < 2;
-	const curTab = spaces().flatMap(tabsOf).find((t) => t.id === own?.tab);
+	const { terminal: term, parent, toProgram, pane: own, paneCount, alone, tab, isAgent } = paneMenuFacts(tg);
 	return [
-		...paneClipboardRows(tg, term, paneIsAgent(own, term)),
+		...paneClipboardRows(tg, term, isAgent),
 		...paneSplitRows(tg, term, Boolean(own) && paneCount > 1),
 		[
 			own?.zoomed ? "Collapse Pane" : "Expand Pane",
 			CONTEXT_MENU__COMMAND_ID.paneZoom,
 			{ pane: tg.pane }
 		],
-		...paneTitleRows(own, curTab),
+		...paneTitleRows(own, tab),
 		...paneIdentityRows(term, parent, toProgram),
 		[
 			"Copy Pane ID",
 			CONTEXT_MENU__COMMAND_ID.copyPaneId,
 			{ id: tg.pane ?? "" }
 		],
-		...paneCloseRows(tg, own, alone, curTab),
+		...paneCloseRows(tg, own, alone, tab),
 		...term ? [terminalRow("Clear Screen", CONTEXT_MENU__COMMAND_ID.clearScreen, term, tg), terminalRow("Reset Terminal", CONTEXT_MENU__COMMAND_ID.resetTerminal, term, tg)] : []
 	];
 }
@@ -233,11 +205,8 @@ function closeSideRows(owner, tg) {
 	]] : []];
 }
 function tabItems(tg) {
-	const owner = owningSpace(tg.id);
-	const several = tabsOf(owner).length > 1;
-	const tab = tabsOf(owner).find((x) => x.id === tg.id);
-	const mine = panesOfTab(tg.id);
-	const pane = (mine.find((x) => x.focused) ?? mine[0])?.pane;
+	const { owner, tabs, selected: tab, panes: mine, pane } = tabMenuFacts(tg.id);
+	const several = tabs.length > 1;
 	return [
 		...several ? moveTabRows(tg) : [],
 		...pane ? [[
@@ -292,21 +261,8 @@ function tabItems(tg) {
 		]
 	];
 }
-function worktreeArgs(space, folder, machine) {
-	return {
-		...space ? { space } : {},
-		...folder ? { folder } : {},
-		...machine ? { machine } : {}
-	};
-}
 function groupItems(tg) {
-	const open = spaces().some((s) => s.id === tg.id);
-	const inGroup = (s) => s.id === tg.id || Boolean(tg.path && (s.folder === tg.path || s.folder?.startsWith(tg.path + "/")));
-	const groupSpaces = spaces().filter(inGroup);
-	const groupIds = (tg.spaces?.length ? tg.spaces : groupSpaces.map((s) => s.id)).filter((id) => spaces().some((s) => s.id === id));
-	const openSpace = groupSpaces[0];
-	const folder = tg.path ?? (openSpace ? place(openSpace) : null);
-	const args = worktreeArgs(open ? tg.id : openSpace?.id, folder, tg.machine);
+	const { openSpace, folder, groupIds, worktreeArgs: args } = groupMenuFacts(tg);
 	return [
 		[
 			"New worktree",
@@ -354,10 +310,10 @@ function groupItems(tg) {
 	];
 }
 function spaceItems(tg, git) {
-	const open = spaces().some((s) => s.id === tg.id);
+	const open = workspaceIsOpen(tg.id);
 	const { linked, repo } = worktreeFacts(tg, git);
 	const folder = tg.top || tg.folder || tg.path || null;
-	const args = worktreeArgs(open ? tg.id : null, folder, tg.machine);
+	const args = workspaceArgs(open ? tg.id : null, folder, tg.machine);
 	return [
 		...open ? [[
 			"Update",
@@ -453,25 +409,5 @@ function items(p, git) {
 		default: return globalItems();
 	}
 }
-function unpinnedTabs(ids) {
-	const all = spaces();
-	const out = [];
-	const seen =                 new Set();
-	for (const id of toList(ids)) {
-		const me = all.find((s) => s.id === id);
-		if (!me) continue;
-		const sameCheckout = all.filter((s) => s.machine === me.machine && place(s) === place(me));
-		for (const t of sameCheckout.flatMap(tabsOf)) {
-			if (t.settled || seen.has(t.id)) continue;
-			seen.add(t.id);
-			out.push(t.id);
-		}
-	}
-	return out;
-}
-function toList(ids) {
-	if (Array.isArray(ids)) return ids;
-	return ids == null ? [] : [ids];
-}
 
-export { items, owningSpace, panesOfTab, place, tabsOf, unpinnedTabs, worktreeArgs };
+export { items };

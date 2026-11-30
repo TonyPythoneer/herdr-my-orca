@@ -17,6 +17,7 @@ vi.mock("../../../src/services/agent-handoff/transcript.ts", () => ({
 }));
 
 import Menu from "../../../src/components/context-menu/native-context-menu.js";
+import { items } from "../../../src/components/context-menu/context-menu-items.js";
 
 Object.assign(globalThis, { window: { appearance: () => "dark" } });
 
@@ -51,7 +52,7 @@ it("a theme without a token renders that token as undefined, without throwing", 
 it("choosing with no overlay id closes the overlay with undefined", () => {
   const closed: unknown[] = [];
   resetHost({ props: undefined, onRun: () => {}, onCloseOverlay: (id) => closed.push(id) });
-  new Menu().choose(0, contextOf({}));
+  new Menu().choose(items(undefined, null)[0], contextOf({}));
   assert.deepEqual(closed, [undefined]);
 });
 
