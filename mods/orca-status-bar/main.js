@@ -1,13 +1,13 @@
-import { BOTTOM_STATUS_BAR__FLOATING_WORKSPACE_TRIGGER_ID } from "./bottom-status-bar-ids.js";
+import { BOTTOM_STATUS_BAR__APP_UPDATE_READY_SEGMENT_ID, BOTTOM_STATUS_BAR__CORE_UPDATE_FAILED_SEGMENT_ID, BOTTOM_STATUS_BAR__CORE_UPDATING_SEGMENT_ID, BOTTOM_STATUS_BAR__FLOATING_WORKSPACE_TRIGGER_ID, BOTTOM_STATUS_BAR__HOSTS_SEGMENT_ID, BOTTOM_STATUS_BAR__REFRESH_USAGE_BUTTON_ID } from "./bottom-status-bar-ids.js";
 import { themeColor } from "./theme-color.js";
 import { SPINNER__PERIOD_MS } from "./ui-settings.js";
 import { gatewayReadings } from "./gateway-usage.js";
 import { probeLocal } from "./local-usage.js";
-import { FOLLOW_EVERY_MS, FOLLOW_STATE_KEY, moveIntoWorktree, parseForegroundCwd, planFollow, readCheckout } from "./wt-follow.js";
+import { WorktreeFollow } from "./worktree-follow.js";
 import { formatBucketChipLabel, getTightestUsageBucket, probeAllProviders } from "./usage.js";
 import { View, div, image, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { appHome, checking, exec, hc, home, keys, knownAgents, machines, nextCommand, panes, readTextFile, run, shared, spaces, theme, updates, watchFolder } from "herdr";
+import { appHome, exec, home, keys, knownAgents, machines, nextCommand, readTextFile, run, shared, theme, updates, watchFolder } from "herdr";
 
                                                                
 const MARKS = {
@@ -65,9 +65,6 @@ const WATCHED_DIRS = (h) => [
 ];
 const MIN_REFRESH_MS = 2e3;
 const FALLBACK_MS = 3e5;
-const FOLLOW_TTL_MS = 6e4;
-const FOLLOW_POLL_MS = 50;
-const FOLLOW_WAIT_MS = 4e3;
 const SHARED_ASSET_PATHS = { "mods/orca-status-bar/codex.svg": "mods/orca-assets/codex--orca-status-bar.svg" };
 function sharedAsset(path) {
 	return SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
@@ -85,11 +82,6 @@ function statusTheme() {
 		done: themeColor(t.done)
 	};
 }
-function movedState() {
-	return shared("wt-follow.moved") ?? {};
-}
-const isAgentPane = (p) => Boolean(p.terminal && p.program?.agent);
-const isPresent = (value) => Boolean(value);
 function segment(t, id, iconName, label, opts = {}) {
 	return h_flex().id(id).gap(5).px(3).py(2).rounded(3).items_center().text_size(9).text_color(opts.muted ? t.muted : t.foreground).when(Boolean(opts.on), (el) => el.role("button").accessibility_label(label).tooltip(label).cursor_pointer().hover((s) => s.bg("#404040b3").text_color(t.foreground)).on_click(() => opts.on?.())).child(svg(iconName === "refresh-cw" ? "mods/orca-assets/refresh-cw.svg" : sharedAsset(`mods/orca-status-bar/${iconName}.svg`)).size(10).flex_none().text_color(opts.iconColor ?? t.muted).when(Boolean(opts.spin), (el) => el.spin(SPINNER__PERIOD_MS))).child(label);
 }
@@ -141,8 +133,7 @@ var OrcaStatus = class extends View {
 	isRefreshing = false;
 	lastRefresh = 0;
 	gatewayRefreshing = false;
-	wtBusy = false;
-	wtCheckouts;
+	worktreeFollow = new WorktreeFollow();
 	init(_props, cx) {
 		this.readings = null;
 		this.gatewayUsage = [];
@@ -152,7 +143,7 @@ var OrcaStatus = class extends View {
 		this.lastRefresh = 0;
 		this.refreshUsage(cx);
 		this.watch(cx);
-		this.followIntoWorktree(cx);
+		this.worktreeFollow.start(cx);
 		cx.spawn(async (jobCx) => {
 			for (;;) if (await nextCommand() === "refresh") this.refreshUsage(jobCx, true);
 		});
@@ -167,76 +158,6 @@ var OrcaStatus = class extends View {
 				}
 			} catch {}
 		});
-	}
-	followIntoWorktree(cx) {
-		if (checking()) return;
-		this.wtBusy = false;
-		this.wtCheckouts =                 new Map();
-		cx.timer.every(FOLLOW_EVERY_MS, (tickCx) => this.followTick(tickCx));
-	}
-	async wtCheckout(folder) {
-		const hit = this.wtCheckouts?.get(folder);
-		if (hit && Date.now() - hit.at < FOLLOW_TTL_MS) return hit.value;
-		const value = await readCheckout(folder, exec);
-		this.wtCheckouts?.set(folder, {
-			at: Date.now(),
-			value
-		});
-		return value;
-	}
-	async agentCwds(agentPanes) {
-		const cwds = {};
-		for (const pane of agentPanes) {
-			cwds[pane.terminal] = typeof pane.cwd === "string" && pane.cwd ? pane.cwd : null;
-			if (cwds[pane.terminal]) continue;
-			try {
-				const r = await hc([
-					"get",
-					pane.terminal,
-					"--json"
-				]);
-				if (r.code === 0) cwds[pane.terminal] = parseForegroundCwd(r.stdout);
-			} catch {}
-		}
-		return cwds;
-	}
-	async knownSpaces(snapshot, checkouts =                 new Map()) {
-		const known = [];
-		for (const space of snapshot) {
-			if (!space.machine && !checkouts.has(space.folder)) checkouts.set(space.folder, await this.wtCheckout(space.folder));
-			known.push({
-				...space,
-				checkout: space.machine ? null : checkouts.get(space.folder) ?? null
-			});
-		}
-		return known;
-	}
-	followTick(cx) {
-		if (this.wtBusy) return;
-		const agentPanes = (panes() ?? []).filter(isAgentPane);
-		if (!agentPanes.length) return;
-		this.wtBusy = true;
-		cx.spawn(async (jobCx) => {
-			try {
-				const cwds = await this.agentCwds(agentPanes);
-				const checkouts =                 new Map();
-				for (const cwd of new Set(Object.values(cwds).filter(isPresent))) checkouts.set(cwd, await this.wtCheckout(cwd));
-				const known = await this.knownSpaces(spaces() ?? [], checkouts);
-				const move = planFollow({
-					spaces: known,
-					panes: agentPanes,
-					cwds,
-					cwdCheckouts: Object.fromEntries(checkouts),
-					moved: movedState()
-				});
-				if (move) await this.followMove(move, known, jobCx);
-			} finally {
-				this.wtBusy = false;
-			}
-		});
-	}
-	async followMove(move, known, cx) {
-		return moveIntoWorktree(move, known, cx, FOLLOW_POLL_MS, FOLLOW_WAIT_MS);
 	}
 	refreshGatewayUsage(cx) {
 		if (this.gatewayRefreshing) return;
@@ -283,7 +204,7 @@ var OrcaStatus = class extends View {
 		return h_flex().flex_1().min_w(0).items_center().gap(10).child(h_flex().gap(10).items_center().px(3).py(2).rounded(3).text_size(9).role("button").cursor_pointer().hover((s) => s.bg("#404040b3")).when(drawn.length > 0 || readings === null, (el) => el.child(div().text_color(t.muted).child("Used"))).when(readings === null, (el) => el.children(["antigravity", "omp"].map((p) => h_flex().gap(5).items_center().text_color(t.muted).child(mark(t, p, 11)).child(div().child("···"))))).children(drawn.map((reading) => chip(t, reading)))).child(this.refreshUsageButton(t));
 	}
 	refreshUsageButton(t) {
-		return h_flex().px(2.5).py(2).rounded(3).items_center().justify_center().role("button").accessibility_label("Refresh rate limits").tooltip("Refresh usage data").cursor_pointer().hover((s) => s.bg("#404040b3")).on_click((_event, clickCx) => this.refreshUsage(clickCx, true)).child(svg("mods/orca-assets/refresh-cw.svg").size(9).flex_none().text_color(t.muted).when(this.isRefreshing, (el) => el.spin(SPINNER__PERIOD_MS).text_color(t.foreground)));
+		return h_flex().id(BOTTOM_STATUS_BAR__REFRESH_USAGE_BUTTON_ID).px(2.5).py(2).rounded(3).items_center().justify_center().role("button").accessibility_label("Refresh rate limits").tooltip("Refresh usage data").cursor_pointer().hover((s) => s.bg("#404040b3")).on_click((_event, clickCx) => this.refreshUsage(clickCx, true)).child(svg("mods/orca-assets/refresh-cw.svg").size(9).flex_none().text_color(t.muted).when(this.isRefreshing, (el) => el.spin(SPINNER__PERIOD_MS).text_color(t.foreground)));
 	}
 	maintenanceGroup(t) {
 		const up = updates();
@@ -291,16 +212,16 @@ var OrcaStatus = class extends View {
 		const hosts = (machines() ?? []).filter((m) => m.name !== null);
 		const connected = hosts.filter((m) => m.layout === "ready").length;
 		const hostsKnown = hosts.length > 0 && !hosts.some((m) => m.layout === "loading");
-		return h_flex().gap(10).items_center().when(up.core.updating, (el) => el.child(segment(t, "st-core-updating", "refresh-cw", "Updating", {
+		return h_flex().gap(10).items_center().when(up.core.updating, (el) => el.child(segment(t, BOTTOM_STATUS_BAR__CORE_UPDATING_SEGMENT_ID, "refresh-cw", "Updating", {
 			spin: true,
 			on: openSettings("updates")
-		}))).when(!up.core.updating && Boolean(up.core.error), (el) => el.child(segment(t, "st-core-failed", "alert-circle", "1 server update failed", {
+		}))).when(!up.core.updating && Boolean(up.core.error), (el) => el.child(segment(t, BOTTOM_STATUS_BAR__CORE_UPDATE_FAILED_SEGMENT_ID, "alert-circle", "1 server update failed", {
 			iconColor: t.blocked,
 			on: openSettings("updates")
-		}))).when(Boolean(up.app.ready), (el) => el.child(segment(t, "st-app-ready", "circle-check", "Update ready", {
+		}))).when(Boolean(up.app.ready), (el) => el.child(segment(t, BOTTOM_STATUS_BAR__APP_UPDATE_READY_SEGMENT_ID, "circle-check", "Update ready", {
 			iconColor: t.done,
 			on: openSettings("updates")
-		}))).when(hostsKnown, (el) => el.child(segment(t, "st-hosts", "server", `${connected} host${connected === 1 ? "" : "s"}`, {
+		}))).when(hostsKnown, (el) => el.child(segment(t, BOTTOM_STATUS_BAR__HOSTS_SEGMENT_ID, "server", `${connected} host${connected === 1 ? "" : "s"}`, {
 			muted: true,
 			on: openSettings("machines")
 		}))).child(floatToggle(t));

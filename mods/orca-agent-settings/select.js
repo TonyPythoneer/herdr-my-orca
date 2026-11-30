@@ -18,8 +18,8 @@ function SelectionScrollArea(id, rows, fixedHeight = false) {
 function SelectTrigger({ id, label, value, open, onToggle, t, valueEl = null, borderColor = null, disabled = false }) {
 	return h_flex().id(id).flex_1().min_w(0).h(40).px(10).gap(8).items_center().justify_between().rounded(7).border_1().border_color(borderColor ?? (open ? t.ring : t.input)).bg(t.raised).when(!disabled, (el) => el.cursor_pointer().on_click((_e, cx) => onToggle(cx))).child(v_flex().min_w(0).child(div().text_size(9).text_color(t.dim).child(label)).child(valueEl ?? div().text_size(12).text_color(t.foreground).truncate().child(value))).child(div().flex_none().text_size(11).text_color(t.muted).child("▾"));
 }
-function SelectList(id, options, current, onPick, t) {
-	return SelectionScrollArea(`${id}-list`, options.map((name) => SelectionListItem(`${id}-${name}`, t).on_click((_e, cx) => onPick(name, cx)).child(div().flex_1().child(name)).when(name === current, (el) => el.child(div().text_color(t.accent).child("✓")))));
+function SelectList({ listId, options, current, onPick, t }) {
+	return SelectionScrollArea(listId, options.map((option) => SelectionListItem(option.id, t).on_click((_e, cx) => onPick(option.value, cx)).child(div().flex_1().child(option.label)).when(option.value === current, (el) => el.child(div().text_color(t.accent).child("✓")))));
 }
 
 export { SelectList, SelectTrigger, SelectionListItem, SelectionScrollArea };

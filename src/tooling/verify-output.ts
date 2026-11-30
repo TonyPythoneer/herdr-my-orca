@@ -2,13 +2,14 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, realpathSync } from "node:fs";
 import { copyFile, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { register } from "node:module";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { loadManifests } from "./orca-ui-manifests.js";
 
 const root = new URL("../../", import.meta.url);
 const dist = new URL("../../tools/vite-plus-pilot/dist/", import.meta.url);
 
-type ManifestSource = { source: string; outputs: string[] };
+type ManifestSource = { source: string; outputs: string[]; packId?: string };
 type BuildEntry = { id: string; source: string; output: string };
 type ExportMap = Record<string, unknown>;
 type ViewportModule = ExportMap & {
@@ -191,9 +192,11 @@ async function stageBuildEntries(
       artifacts.set(artifact.href, pathToFileURL(join(stageRoot, entry.output)));
     }
     for (const row of typedManifestRows(sharedRows)) {
-      const sourceName = row.source.split("/").at(-1)?.replace(/\.ts$/, ".js") ?? "";
-      const artifact = new URL(`typed/${sourceName}`, dist);
-      for (const output of row.outputs) await stage(artifact, output);
+      const artifact = new URL(`typed/${row.packId ?? basename(row.source, ".ts")}.js`, dist);
+      for (const output of row.outputs) {
+        await stage(artifact, output);
+        artifacts.set(new URL(output, root).href, pathToFileURL(join(stageRoot, output)));
+      }
     }
   } catch (error) {
     await rm(stageRoot, { recursive: true, force: true });
@@ -206,10 +209,13 @@ export async function verifyManifestOutputs(
   rows: readonly ManifestSource[],
   delivery: boolean,
   load: (url: URL) => Promise<ExportMap>,
+  artifacts?: ReadonlyMap<string, URL>,
 ): Promise<void> {
   for (const row of rows) {
-    const sourceName = row.source.split("/").at(-1)?.replace(/\.ts$/, ".js") ?? "";
-    const candidate = await load(new URL(`typed/${sourceName}`, dist));
+    const candidateUrl =
+      artifacts?.get(new URL(row.outputs[0], root).href) ??
+      new URL(`typed/${row.packId ?? basename(row.source, ".ts")}.js`, dist);
+    const candidate = await load(candidateUrl);
     const original = await load(new URL(row.outputs[0], root));
     if (row.source === "src/primitives/list-viewport.ts")
       compareViewport(
@@ -253,18 +259,27 @@ async function main(): Promise<void> {
   const manifest = JSON.parse(
     await readFile(new URL("orca-ui/shared/manifest.json", root), "utf8"),
   ) as { files: ManifestSource[] };
-  const rows = typedManifestRows(manifest.files);
+  const loaded = loadManifests();
+  const rows = typedManifestRows(manifest.files).map((row) => {
+    const packId = loaded.table.get(row.outputs[0])?.packId;
+    assert.ok(packId, `missing pack ID for ${row.source}`);
+    return { ...row, packId };
+  });
   assert.ok(rows.length, "typed sources must be managed");
   const buildEntries = JSON.parse(
     await readFile(new URL("src/build-entries.json", root), "utf8"),
   ) as { entries: BuildEntry[] };
-  const staged = delivery ? null : await stageBuildEntries(buildEntries.entries, manifest.files);
+  const staged = await stageBuildEntries(buildEntries.entries, rows);
   try {
     register(new URL("../../scripts/gpui-stub-loader.mjs", import.meta.url));
-    const load = (url: URL): Promise<ExportMap> =>
-      import((staged?.artifacts.get(url.href) ?? url).href);
-    await verifyManifestOutputs(rows, delivery, load);
-    await verifyBuildEntries(buildEntries.entries, delivery, load, staged?.artifacts);
+    const load = (url: URL): Promise<ExportMap> => import(url.href);
+    await verifyManifestOutputs(rows, delivery, load, staged?.artifacts);
+    await verifyBuildEntries(
+      buildEntries.entries,
+      delivery,
+      load,
+      delivery ? undefined : staged.artifacts,
+    );
 
     const piEntry = buildEntries.entries.find(({ id }) => id === "orca-agent-flyout-pi-provider");
     assert.ok(piEntry, "missing Pi provider build entry");
@@ -291,7 +306,7 @@ async function main(): Promise<void> {
       "Export shapes and configured runtime probes passed for typed sources, manifest outputs, and build entries.",
     );
   } finally {
-    if (staged) await rm(staged.root, { recursive: true, force: true });
+    await rm(staged.root, { recursive: true, force: true });
   }
 }
 

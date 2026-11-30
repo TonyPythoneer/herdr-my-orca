@@ -182,19 +182,19 @@ it("the last mods/ in a path is the frame, so a prefix containing mods/ still re
   );
 });
 
-it("an in-place mod with an app.mjs entry gets its tests, layouts and next in the hint", async () => {
+it("a generated app entry maps runtime frames to its TypeScript source", async () => {
   const { features, inPlace } = await import("../../orca-ui/app.mjs");
   const [hit] = locate("at r (/p/mods/orca-status-bar/main.js:40:37)", table, {
     features,
     inPlace,
   });
-  assert.equal(hit.kind, "in-place");
-  assert.equal(hit.edit, "mods/orca-status-bar/main.js:40:37");
-  assert.match(
+  assert.equal(hit.kind, "entry");
+  assert.equal(hit.edit, "src/components/bottom-status-bar/native-bottom-status-bar.ts");
+  assert.equal(
     hit.note,
-    /^edit this file in place; mod "orca-status-bar" is in app\.mjs; tests -; layouts orca#status-indicators; next mods\/orca-float-workspace\/main\.js$/,
+    "generated entry from src/components/bottom-status-bar/native-bottom-status-bar.ts; runtime frame coordinates are not mapped to the source",
   );
-  assert.match(hit.note, /next mods\/orca-files\/main\.js$/);
+  assert.equal(hit.frame, "mods/orca-status-bar/main.js:40:37");
 });
 
 it("an in-place file that is a symlink out of its mod is reported as unknown, not as an edit target", () => {

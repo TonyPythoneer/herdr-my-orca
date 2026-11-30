@@ -1,5 +1,5 @@
-import { AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_POPUP_ID, AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_TRIGGER_ID, AGENT_LAUNCH_OPTIONS__LAUNCH_ACTION_BAR_ID, AGENT_LAUNCH_OPTIONS__LAUNCH_AGENT_BUTTON_ID, AGENT_LAUNCH_OPTIONS__MODEL_GROUP_SELECT_TRIGGER_ID, AGENT_LAUNCH_OPTIONS__OPEN_AGENT_SETTINGS_BUTTON_ID, AGENT_LAUNCH_OPTIONS__RESET_LAUNCH_DEFAULTS_BUTTON_ID, AGENT_LAUNCH_OPTIONS__ROOT_ID, AGENT_LAUNCH_OPTIONS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX } from "./agent-launch-options-ids.js";
-import { AGENT_SETTINGS__FAST_HOVER_CARD_POPUP_ID, AGENT_SETTINGS__FAST_HOVER_CARD_TRIGGER_ID, AGENT_SETTINGS__LAUNCH_ACTION_BAR_ID, AGENT_SETTINGS__LAUNCH_AGENT_BUTTON_ID, AGENT_SETTINGS__LAUNCH_CONFIGURATION_FORM_ID, AGENT_SETTINGS__MODEL_GROUP_SELECT_TRIGGER_ID, AGENT_SETTINGS__OPEN_AGENT_SETTINGS_BUTTON_ID, AGENT_SETTINGS__RESET_LAUNCH_DEFAULTS_BUTTON_ID, AGENT_SETTINGS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX } from "./agent-settings-ids.js";
+import { AGENT_LAUNCH_OPTIONS__EFFORT_ITEM_ID_PREFIX, AGENT_LAUNCH_OPTIONS__EFFORT_LIST_ID, AGENT_LAUNCH_OPTIONS__EFFORT_SELECT_TRIGGER_ID, AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_POPUP_ID, AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_TRIGGER_ID, AGENT_LAUNCH_OPTIONS__LAUNCH_ACTION_BAR_ID, AGENT_LAUNCH_OPTIONS__LAUNCH_AGENT_BUTTON_ID, AGENT_LAUNCH_OPTIONS__MODEL_GROUP_ITEM_ID_PREFIX, AGENT_LAUNCH_OPTIONS__MODEL_GROUP_LIST_ID, AGENT_LAUNCH_OPTIONS__MODEL_GROUP_SELECT_TRIGGER_ID, AGENT_LAUNCH_OPTIONS__MODEL_SELECT_TRIGGER_ID, AGENT_LAUNCH_OPTIONS__MODEL_SOURCE_ITEM_ID_PREFIX, AGENT_LAUNCH_OPTIONS__MODEL_SOURCE_LIST_ID, AGENT_LAUNCH_OPTIONS__OPEN_AGENT_SETTINGS_BUTTON_ID, AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_CLEAR_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_ITEM_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_LIST_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_SELECT_ALL_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OPTION_SELECT_ITEM_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OPTION_SELECT_LIST_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OPTION_SELECT_TRIGGER_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OUTPUT_STYLE_CREATE_NEW_ID, AGENT_LAUNCH_OPTIONS__RESET_LAUNCH_DEFAULTS_BUTTON_ID, AGENT_LAUNCH_OPTIONS__ROOT_ID, AGENT_LAUNCH_OPTIONS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX } from "./agent-launch-options-ids.js";
+import { AGENT_SETTINGS__EFFORT_ITEM_ID_PREFIX, AGENT_SETTINGS__EFFORT_LIST_ID, AGENT_SETTINGS__EFFORT_SELECT_TRIGGER_ID, AGENT_SETTINGS__FAST_HOVER_CARD_POPUP_ID, AGENT_SETTINGS__FAST_HOVER_CARD_TRIGGER_ID, AGENT_SETTINGS__LAUNCH_ACTION_BAR_ID, AGENT_SETTINGS__LAUNCH_AGENT_BUTTON_ID, AGENT_SETTINGS__LAUNCH_CONFIGURATION_FORM_ID, AGENT_SETTINGS__MODEL_GROUP_ITEM_ID_PREFIX, AGENT_SETTINGS__MODEL_GROUP_LIST_ID, AGENT_SETTINGS__MODEL_GROUP_SELECT_TRIGGER_ID, AGENT_SETTINGS__MODEL_SELECT_TRIGGER_ID, AGENT_SETTINGS__MODEL_SOURCE_ITEM_ID_PREFIX, AGENT_SETTINGS__MODEL_SOURCE_LIST_ID, AGENT_SETTINGS__OPEN_AGENT_SETTINGS_BUTTON_ID, AGENT_SETTINGS__OPTION_CHECKBOX_CLEAR_ID_PREFIX, AGENT_SETTINGS__OPTION_CHECKBOX_ITEM_ID_PREFIX, AGENT_SETTINGS__OPTION_CHECKBOX_LIST_ID_PREFIX, AGENT_SETTINGS__OPTION_CHECKBOX_SELECT_ALL_ID_PREFIX, AGENT_SETTINGS__OPTION_SELECT_ITEM_ID_PREFIX, AGENT_SETTINGS__OPTION_SELECT_LIST_ID_PREFIX, AGENT_SETTINGS__OPTION_SELECT_TRIGGER_ID_PREFIX, AGENT_SETTINGS__OUTPUT_STYLE_CREATE_NEW_ID, AGENT_SETTINGS__RESET_LAUNCH_DEFAULTS_BUTTON_ID, AGENT_SETTINGS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX } from "./agent-settings-ids.js";
 import { booleanOptionToggle, fastModeButton } from "./option-toggles.js";
 import { modelList } from "./model-list.js";
 import { launchCommandPreview } from "./command-preview.js";
@@ -591,7 +591,7 @@ var AgentConfigCore = class {
 	}
 	withGroupFilter(el, t) {
 		const option = this.groupOption();
-		return el.child(h_flex().mx(6).mb(2).h(ROW.height).px(4).gap(8).items_center().child(div().flex_1().text_size(11).text_color(t.muted).child("SHOW")).child(this.groupSelect(t))).when(this.groupOpen, (inner) => inner.child(v_flex().mx(6).mb(2).py(2).rounded(6).border_1().border_color(t.border).bg(t.popover).child(this.scrollArea("group-list", option.groups.map((g) => this.selectionListItem(`group-${g.id}`, t, 4).on_click((_e, cx) => {
+		return el.child(h_flex().mx(6).mb(2).h(ROW.height).px(4).gap(8).items_center().child(div().flex_1().text_size(11).text_color(t.muted).child("SHOW")).child(this.groupSelect(t))).when(this.groupOpen, (inner) => inner.child(v_flex().mx(6).mb(2).py(2).rounded(6).border_1().border_color(t.border).bg(t.popover).child(this.scrollArea(this.settingsContext ? AGENT_SETTINGS__MODEL_GROUP_LIST_ID : AGENT_LAUNCH_OPTIONS__MODEL_GROUP_LIST_ID, option.groups.map((g) => this.selectionListItem(`${this.settingsContext ? AGENT_SETTINGS__MODEL_GROUP_ITEM_ID_PREFIX : AGENT_LAUNCH_OPTIONS__MODEL_GROUP_ITEM_ID_PREFIX}${g.id}`, t, 4).on_click((_e, cx) => {
 			this.modelGroup = g.id;
 			this.groupOpen = false;
 			this.persistModelGroupSelection();
@@ -685,7 +685,7 @@ var AgentConfigCore = class {
 			label: record?.name ?? id,
 			icon: providerIcon(record, t, this.litellmEnabled)
 		}))];
-		return v_flex().gap(2).child(this.scrollArea("source-list", rows.map((option) => this.tip(hoverCardIds("source", option.id, this.settingsContext !== void 0), `source-${option.id}`, option.label, this.selectionListItem(`source-${option.id}`, t, 0).w_full().pl(8).pr(2).gap(4).justify_start().accessibility_label(option.label).when(!enabled, (el) => el.opacity(.5)).when(enabled, (el) => el.on_click((_e, cx) => this.setProvider(option.id, cx))).child(option.icon).child(div().flex_1()).child(selectionMark(this.providerId === option.id, t)), true)), true));
+		return v_flex().gap(2).child(this.scrollArea(this.settingsContext ? AGENT_SETTINGS__MODEL_SOURCE_LIST_ID : AGENT_LAUNCH_OPTIONS__MODEL_SOURCE_LIST_ID, rows.map((option) => this.tip(hoverCardIds("source", option.id, this.settingsContext !== void 0), `${this.settingsContext ? AGENT_SETTINGS__MODEL_SOURCE_ITEM_ID_PREFIX : AGENT_LAUNCH_OPTIONS__MODEL_SOURCE_ITEM_ID_PREFIX}${option.id}`, option.label, this.selectionListItem(`${this.settingsContext ? AGENT_SETTINGS__MODEL_SOURCE_ITEM_ID_PREFIX : AGENT_LAUNCH_OPTIONS__MODEL_SOURCE_ITEM_ID_PREFIX}${option.id}`, t, 0).w_full().pl(8).pr(2).gap(4).justify_start().accessibility_label(option.label).when(!enabled, (el) => el.opacity(.5)).when(enabled, (el) => el.on_click((_e, cx) => this.setProvider(option.id, cx))).child(option.icon).child(div().flex_1()).child(selectionMark(this.providerId === option.id, t)), true)), true));
 	}
 	sectionHeading(title, t, first = false) {
 		const advanced = title === "HARNESS CLI ADVANCED ARGUMENTS";
@@ -708,7 +708,7 @@ var AgentConfigCore = class {
 		}
 	}
 	effortList(t) {
-		return this.scrollArea("effort-list", (this.current()?.efforts ?? []).map((e) => this.selectionListItem(`effort-${e}`, t).on_click((_e, cx) => {
+		return this.scrollArea(this.settingsContext ? AGENT_SETTINGS__EFFORT_LIST_ID : AGENT_LAUNCH_OPTIONS__EFFORT_LIST_ID, (this.current()?.efforts ?? []).map((e) => this.selectionListItem(`${this.settingsContext ? AGENT_SETTINGS__EFFORT_ITEM_ID_PREFIX : AGENT_LAUNCH_OPTIONS__EFFORT_ITEM_ID_PREFIX}${e}`, t).on_click((_e, cx) => {
 			this.effort = e;
 			this.open = null;
 			this.persistModelSelectionAndVisibility();
@@ -724,8 +724,20 @@ var AgentConfigCore = class {
 	selectTrigger(options) {
 		return SelectTrigger(options);
 	}
-	selectList(id, options, current, onPick, t) {
-		return SelectList(id, options, current, onPick, t);
+	selectTriggerId(id) {
+		const settingsSurface = this.settingsContext !== void 0;
+		if (id === "model") return settingsSurface ? AGENT_SETTINGS__MODEL_SELECT_TRIGGER_ID : AGENT_LAUNCH_OPTIONS__MODEL_SELECT_TRIGGER_ID;
+		if (id === "effort") return settingsSurface ? AGENT_SETTINGS__EFFORT_SELECT_TRIGGER_ID : AGENT_LAUNCH_OPTIONS__EFFORT_SELECT_TRIGGER_ID;
+		return `${settingsSurface ? AGENT_SETTINGS__OPTION_SELECT_TRIGGER_ID_PREFIX : AGENT_LAUNCH_OPTIONS__OPTION_SELECT_TRIGGER_ID_PREFIX}${id}`;
+	}
+	selectList(listId, options, current, onPick, t) {
+		return SelectList({
+			listId,
+			options,
+			current,
+			onPick,
+			t
+		});
 	}
 	toggleOptionSelect(id, cx) {
 		this.open = this.open === id ? null : id;
@@ -735,7 +747,7 @@ var AgentConfigCore = class {
 	renderOptionField(id, t) {
 		const option = this.spec.options[id];
 		if (option.type === "model") return this.selectTrigger({
-			id: "model-select",
+			id: this.selectTriggerId(id),
 			label: option.label,
 			value: this.current()?.label ?? "…",
 			open: this.open === "model",
@@ -745,7 +757,7 @@ var AgentConfigCore = class {
 		if (option.type === "effort") {
 			if ((this.current()?.efforts ?? []).length === 0) return null;
 			return this.selectTrigger({
-				id: "effort-select",
+				id: this.selectTriggerId(id),
 				label: option.label,
 				value: EFFORT_LABEL[this.effort] ?? this.effort ?? "…",
 				open: this.open === "effort",
@@ -759,7 +771,7 @@ var AgentConfigCore = class {
 	optionSelectTrigger(id, option, t) {
 		const styles = option.source === "claudeOutputStyles";
 		return this.selectTrigger({
-			id: `${id}-select`,
+			id: this.selectTriggerId(id),
 			label: this.getOptionFieldLabel(option, styles),
 			value: this.values[id],
 			open: this.open === id || styles && this.naming,
@@ -790,20 +802,37 @@ var AgentConfigCore = class {
 		if (option.type === "effort") return this.effortList(t);
 		if (option.type === "toggle") return v_flex();
 		const choices = option.source === "claudeOutputStyles" ? [...this.styles, NEW_STYLE] : option.choices;
-		return this.selectList(id, choices, this.values[id], (name, cx) => this.selectOptionChoice(id, name, cx), t);
+		const settingsSurface = this.settingsContext !== void 0;
+		const itemIdPrefix = settingsSurface ? AGENT_SETTINGS__OPTION_SELECT_ITEM_ID_PREFIX : AGENT_LAUNCH_OPTIONS__OPTION_SELECT_ITEM_ID_PREFIX;
+		const items = choices.map((value) => {
+			let itemId = `${itemIdPrefix}${id}-${value}`;
+			if (value === "+ New style…") itemId = settingsSurface ? AGENT_SETTINGS__OUTPUT_STYLE_CREATE_NEW_ID : AGENT_LAUNCH_OPTIONS__OUTPUT_STYLE_CREATE_NEW_ID;
+			return {
+				id: itemId,
+				label: value,
+				value
+			};
+		});
+		return this.selectList(`${settingsSurface ? AGENT_SETTINGS__OPTION_SELECT_LIST_ID_PREFIX : AGENT_LAUNCH_OPTIONS__OPTION_SELECT_LIST_ID_PREFIX}${id}`, items, this.values[id], (name, cx) => this.selectOptionChoice(id, name, cx), t);
 	}
 	selectFieldGroup(ids, t) {
 		const box = (list) => v_flex().mx(6).py(4).rounded(8).border_1().border_color(t.border).bg(t.popover).child(list);
 		const cells = ids.map((id) => this.renderOptionField(id, t)).filter(Boolean);
 		return [h_flex().mx(6).gap(8).children(cells), ...ids.filter((id) => this.open === id && this.renderOptionField(id, t)).map((id) => box(this.renderOptionSelectionList(id, t)))];
 	}
+	checkboxOptionAction(id, label, all, t) {
+		let actionId;
+		if (all) actionId = this.settingsContext ? `${AGENT_SETTINGS__OPTION_CHECKBOX_SELECT_ALL_ID_PREFIX}${id}` : `${AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_SELECT_ALL_ID_PREFIX}${id}`;
+		else actionId = this.settingsContext ? `${AGENT_SETTINGS__OPTION_CHECKBOX_CLEAR_ID_PREFIX}${id}` : `${AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_CLEAR_ID_PREFIX}${id}`;
+		return div().id(actionId).cursor_pointer().text_size(10).text_color(t.accent).hover((s) => s.opacity(.7)).on_click((_e, cx) => this.setAllCheckboxOptions(id, all, cx)).child(label);
+	}
 	checkboxGroup(id, t) {
 		const option = this.spec.options[id];
 		const on = new Set(this.values[id]);
-		const link = (key, label, all) => div().id(key).cursor_pointer().text_size(10).text_color(t.accent).hover((s) => s.opacity(.7)).on_click((_e, cx) => this.setAllCheckboxOptions(id, all, cx)).child(label);
-		return v_flex().mx(6).py(6).px(10).gap(4).rounded(7).border_1().border_color(t.input).bg(t.raised).child(h_flex().gap(8).items_center().child(div().flex_1().text_size(9).text_color(t.dim).child(option.label)).when(option.bulk, (el) => el.child(link(`${id}-all`, "all", true)).child(link(`${id}-clear`, "clear", false)))).child(this.scrollArea(`${id}-list`, option.items.map((item) => {
+		const settingsSurface = this.settingsContext !== void 0;
+		return v_flex().mx(6).py(6).px(10).gap(4).rounded(7).border_1().border_color(t.input).bg(t.raised).child(h_flex().gap(8).items_center().child(div().flex_1().text_size(9).text_color(t.dim).child(option.label)).when(option.bulk, (el) => el.child(this.checkboxOptionAction(id, "all", true, t)).child(this.checkboxOptionAction(id, "clear", false, t)))).child(this.scrollArea(`${settingsSurface ? AGENT_SETTINGS__OPTION_CHECKBOX_LIST_ID_PREFIX : AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_LIST_ID_PREFIX}${id}`, option.items.map((item) => {
 			const checked = on.has(item.id);
-			return this.selectionListItem(`${id}-${item.id}`, t, 0).flex_shrink(0).on_click((_e, cx) => this.toggleCheckboxOption(id, item.id, cx)).child(div().size(14).flex_none().flex().items_center().justify_center().rounded(3).border_1().border_color(checked ? t.accent : t.muted).text_size(10).text_color(t.accent).child(checked ? "✓" : "")).child(item.label ?? item.id);
+			return this.selectionListItem(`${settingsSurface ? AGENT_SETTINGS__OPTION_CHECKBOX_ITEM_ID_PREFIX : AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_ITEM_ID_PREFIX}${id}-${item.id}`, t, 0).flex_shrink(0).on_click((_e, cx) => this.toggleCheckboxOption(id, item.id, cx)).child(div().size(14).flex_none().flex().items_center().justify_center().rounded(3).border_1().border_color(checked ? t.accent : t.muted).text_size(10).text_color(t.accent).child(checked ? "✓" : "")).child(item.label ?? item.id);
 		})));
 	}
 	editorElements(id, t) {

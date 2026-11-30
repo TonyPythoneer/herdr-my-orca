@@ -8,6 +8,7 @@ import {
   isDirectEntry,
   runPiProviderContract,
   typedManifestRows,
+  verifyManifestOutputs,
 } from "../../src/tooling/verify-output.ts";
 
 describe("verifier manifest row selection", () => {
@@ -36,6 +37,23 @@ describe("verifier manifest row selection", () => {
       { source: "orca-ui/shared/legacy.js", outputs: ["mods/a/legacy.js"] },
     ];
     expect(typedManifestRows(files)).toEqual(files.slice(0, 2));
+  });
+
+  it("loads typed shared outputs in their mod-local staging path", async () => {
+    const output = "mods/a/helper.js";
+    const sourceUrl = new URL(`../../${output}`, import.meta.url);
+    const stagedUrl = new URL("file:///tmp/staged/mods/a/helper.js");
+    const requested: string[] = [];
+    await verifyManifestOutputs(
+      [{ source: "src/shared/helper.ts", outputs: [output], packId: "helper" }],
+      false,
+      async (url) => {
+        requested.push(url.href);
+        return { value: true };
+      },
+      new Map([[sourceUrl.href, stagedUrl]]),
+    );
+    expect(requested).toEqual([stagedUrl.href, sourceUrl.href, sourceUrl.href]);
   });
 
   it("does not resolve a missing argv path in the direct-entry guard", () => {

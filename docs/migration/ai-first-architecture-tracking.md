@@ -1063,7 +1063,22 @@ Baseline results are in the table above. Commands to run after each batch: `npm 
 - [ ] Inspect applicable remote CI results.
 - [ ] Investigate and fix failures within the authorized scope.
 
-Evidence: gate run 2 on the working tree (uncommitted), exit codes and counts:
+Evidence: final local validation on the merged target at `85777519` (before recording this result):
+
+- `pnpm pack:ts`: exit 0.
+- `pnpm check:ts`: exit 0; 302 files, 17 rules, 0 warnings or errors.
+- `pnpm test:ts`: exit 1; 210 files, 1,588 passed, 1 failed. The remaining failure is the existing source-control golden digest mismatch in `test/components/source-control/main.golden.test.ts`; expected hashes were not regenerated.
+- `pnpm check:ui-ids`: exit 0; 333 definitions, 0 errors, 0 non-conforming values, 0 hardcoded ID sites.
+- `pnpm check:architecture`: exit 0; 650 files, 430 runtime edges, 0 errors.
+- `node scripts/check-config.mjs`: exit 0; 67 JSON files, 24 mod manifests, 1 layout.
+- `vpx src/tooling/build-orca-ui.ts --check --out .`: exit 0; 365 managed files match.
+- Typed and delivery output probes: exit 0 for both; export shapes and configured runtime probes passed.
+- `pnpm pack:delivery`: exit 0; 365 manifest outputs.
+- `git diff --check`: exit 0.
+- `vp check` still reports formatting issues in 39 files. Applying its formatter caused `pnpm check:ts` warnings, so those broad formatter edits were reverted.
+- Native validation: NATIVE VALIDATION NOT RUN.
+
+Earlier gate evidence:
 
 - Latest targeted checks after the Task 12 and Task 18 changes: Agent Config View 45/45; Bottom Status Bar flow 28/28; `pnpm check:ts` exit 0; `pnpm check:architecture` exit 0 (636 files, 374 runtime edges, 0 errors); `pnpm check:ui-ids` exit 0 (303 definitions, 0 errors).
 
