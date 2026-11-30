@@ -86,6 +86,26 @@
       "output": "mods/orca-tab-dropdown/models.js"
     },
     {
+      "id": "new-tab-menu-ui-settings",
+      "source": "src/config/ui-settings/new-tab-menu.ts",
+      "output": "mods/orca-tab-dropdown/new-tab-menu.js"
+    },
+    {
+      "id": "new-tab-menu-assets",
+      "source": "src/config/definitions/new-tab-menu-assets.ts",
+      "output": "mods/orca-tab-dropdown/new-tab-menu-assets.js"
+    },
+    {
+      "id": "new-tab-menu-agent-catalog",
+      "source": "src/composables/new-tab-menu/new-tab-menu-agent-catalog.ts",
+      "output": "mods/orca-tab-dropdown/new-tab-menu-agent-catalog.js"
+    },
+    {
+      "id": "new-tab-menu-model-selection",
+      "source": "src/composables/new-tab-menu/new-tab-menu-model-selection.ts",
+      "output": "mods/orca-tab-dropdown/new-tab-menu-model-selection.js"
+    },
+    {
       "id": "rows",
       "source": "src/components/new-tab-menu/rows.ts",
       "output": "mods/orca-tab-dropdown/rows.js"

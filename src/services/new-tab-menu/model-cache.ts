@@ -1,8 +1,26 @@
-import { NEW_TAB_MENU__MODEL_CACHE_TTL_MS } from "../../config/system-settings/new-tab-menu.js";
+import { exec, home } from "herdr";
+import { AGENT_CLI__TIMEOUT_MS } from "../../config/system-settings/agent-launch-policy.js";
+import {
+  NEW_TAB_MENU__MODEL_SPECS,
+  type NewTabModelRow,
+} from "../../config/definitions/new-tab-models.js";
+import { NEW_TAB_MENU__MODEL_CACHE_TTL_MS } from "../../config/system-settings/new-tab-menu-policy.js";
 
-export type ModelRow = { id: string; label: string };
+export type ModelRow = NewTabModelRow;
 
 type ModelCacheEntry = { at: number; models: ModelRow[] };
+type RawModel = { selector?: string; provider?: string; id?: string; name?: string };
+
+const INSTALL_DIRS = [
+  ".bun/bin",
+  ".local/bin",
+  ".volta/bin",
+  ".asdf/shims",
+  ".local/share/mise/shims",
+  ".local/share/pnpm",
+  ".yarn/bin",
+  "Library/pnpm",
+];
 
 const MODEL_CACHE_STORAGE_KEY = "new-menu.models.v1";
 
@@ -33,13 +51,51 @@ export function rememberModels(key: string, models: ModelRow[]): void {
 
 const probesInFlight = new Map<string, Promise<ModelRow[] | undefined>>();
 
-export function probeModels(
-  key: string,
-  probe: () => Promise<ModelRow[] | undefined>,
-): Promise<ModelRow[] | undefined> {
+async function agentExec(command: string, args: string[]): Promise<{ stdout: string }> {
+  let first: unknown;
+  for (const program of [command, ...INSTALL_DIRS.map((dir) => `${home()}/${dir}/${command}`)]) {
+    try {
+      return await exec(program, args, { timeout: AGENT_CLI__TIMEOUT_MS });
+    } catch (error) {
+      first ??= error;
+    }
+  }
+  throw first;
+}
+
+async function probeOmpModels(): Promise<ModelRow[]> {
+  const { stdout } = await agentExec("omp", ["models", "--json"]);
+  const start = stdout.indexOf("{");
+  const end = stdout.lastIndexOf("}");
+  if (start === -1 || end <= start) return [];
+  const rows = (JSON.parse(stdout.slice(start, end + 1)) as { models?: RawModel[] }).models;
+  if (!Array.isArray(rows)) return [];
+  return rows.flatMap((model) => {
+    const id =
+      model?.selector || (model?.provider && model.id ? `${model.provider}/${model.id}` : "");
+    return !id || id === "default" ? [] : [{ id, label: model.name || model.id || id }];
+  });
+}
+
+async function probeAgyModels(): Promise<ModelRow[]> {
+  const { stdout } = await agentExec("agy", ["models"]);
+  return stdout.split("\n").flatMap((line) => {
+    const [id, label] = line.split("\t");
+    return id && label?.trim() ? [{ id: id.trim(), label: label.trim() }] : [];
+  });
+}
+
+const MODEL_PROBES = { agy: probeAgyModels, omp: probeOmpModels };
+
+async function readModels(key: string): Promise<ModelRow[] | undefined> {
+  const probe = NEW_TAB_MENU__MODEL_SPECS[key]?.probe;
+  return probe ? MODEL_PROBES[probe]() : undefined;
+}
+
+export function probeModels(key: string): Promise<ModelRow[] | undefined> {
   const running = probesInFlight.get(key);
   if (running) return running;
-  const started = probe()
+  const started = readModels(key)
     .then((models) => {
       if (models) rememberModels(key, models);
       return models;

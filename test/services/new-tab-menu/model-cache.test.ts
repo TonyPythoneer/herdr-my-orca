@@ -6,7 +6,15 @@ import {
   rememberModels,
 } from "../../../src/services/new-tab-menu/model-cache.js";
 
+type Exec = (command: string, args?: string[]) => Promise<{ code: number; stdout?: string }>;
+const host = vi.hoisted(() => ({ exec: undefined as Exec | undefined }));
 const storage = vi.hoisted(() => new Map<string, string>());
+
+vi.mock("herdr", () => ({
+  exec: (command: string, args?: string[]) =>
+    host.exec?.(command, args) ?? Promise.resolve({ code: 0 }),
+  home: () => "/home/test",
+}));
 
 beforeEach(() => {
   storage.clear();
@@ -18,6 +26,10 @@ beforeEach(() => {
       getItem: (key: string) => storage.get(key) ?? null,
       setItem: (key: string, value: string) => storage.set(key, value),
     },
+  });
+  host.exec = async () => ({
+    code: 0,
+    stdout: '{"models":[{"selector":"m","name":"Model"}]}',
   });
 });
 
@@ -36,27 +48,33 @@ test("cachedModels treats malformed storage as a cache miss", () => {
   vi.useRealTimers();
 });
 
-test("concurrent probes for one agent share a single call and remember the result", async () => {
-  const models = [{ id: "m", label: "M" }];
+test("concurrent probes for one agent share a single CLI call and remember the result", async () => {
   let calls = 0;
-  const probe = async () => {
+  let release!: (result: { code: number; stdout: string }) => void;
+  host.exec = () => {
     calls += 1;
-    return models;
+    if (calls === 1) return new Promise((resolve) => (release = resolve));
+    return Promise.resolve({ code: 0, stdout: '{"models":[{"selector":"m","name":"Model"}]}' });
   };
-  const [first, second] = await Promise.all([probeModels("pi", probe), probeModels("pi", probe)]);
-  assert.deepEqual([first, second], [models, models]);
+  const first = probeModels("omp");
+  const second = probeModels("omp");
+  release({ code: 0, stdout: '{"models":[{"selector":"m","name":"Model"}]}' });
+  const models = [{ id: "m", label: "Model" }];
+  assert.deepEqual(await Promise.all([first, second]), [models, models]);
   assert.equal(calls, 1);
-  assert.deepEqual(cachedModels("pi"), models);
-  await probeModels("pi", probe);
+  assert.deepEqual(cachedModels("omp"), models);
+  await probeModels("omp");
   assert.equal(calls, 2);
+  vi.useRealTimers();
 });
 
 test("a failed probe is not remembered and does not block the next probe", async () => {
-  await assert.rejects(
-    probeModels("pi", async () => {
-      throw new Error("down");
-    }),
-  );
-  assert.equal(cachedModels("pi"), null);
-  assert.deepEqual(await probeModels("pi", async () => []), []);
+  host.exec = async () => {
+    throw new Error("agent unavailable");
+  };
+  await assert.rejects(probeModels("omp"));
+  assert.equal(cachedModels("omp"), null);
+  host.exec = async () => ({ code: 0, stdout: '{"models":[]}' });
+  assert.deepEqual(await probeModels("omp"), []);
+  vi.useRealTimers();
 });

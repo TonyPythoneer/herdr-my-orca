@@ -8,6 +8,7 @@ import {
   NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX,
   NEW_TAB_MENU__TIP_ID_PREFIX,
 } from "../../config/definitions/ui-ids/new-tab-menu-ids.js";
+import { NEW_TAB_MENU__ASSET_PATHS } from "../../config/definitions/new-tab-menu-assets.js";
 import {
   LAYOUT__AGENT_SETTINGS_PAGE_ID,
   LAYOUT__CENTER_STACK_ID,
@@ -40,37 +41,81 @@ import {
   setShared,
   exec,
 } from "herdr";
-import { MODELS } from "../../config/definitions/new-tab-models.js";
+import { NEW_TAB_MENU__MODEL_SPECS } from "../../config/definitions/new-tab-models.js";
 import {
-  currentInventory,
+  createNewTabMenuAgentCatalog,
+  type NewTabMenuInventory,
+} from "../../composables/new-tab-menu/new-tab-menu-agent-catalog.js";
+import { createNewTabMenuModelSelection } from "../../composables/new-tab-menu/new-tab-menu-model-selection.js";
+import { detectFreebuff } from "../../services/agent-discovery/catalog.js";
+import {
   emptyAgentState,
   freebuffRun,
   freebuffVisible,
   installedEnabledAgents,
-  mergeInventory,
   type AgentRow,
 } from "./rows.js";
-import { detectFreebuff } from "../../services/agent-launch/freebuff.js";
 import { readManagerSettings } from "../../services/agent-launch/manager-config.js";
-import {
-  cachedModels,
-  probeModels,
-  type ModelRow,
-} from "../../services/new-tab-menu/model-cache.js";
-import { fetchAgentCatalog } from "../../services/new-tab-menu/catalog.js";
+import type { ModelRow } from "../../services/new-tab-menu/model-cache.js";
 import { buildLaunchArgv } from "../../services/new-tab-menu/launch-args.js";
 import {
   NEW_TAB_MENU__AGENT_MENU_WIDTH_PX,
+  NEW_TAB_MENU__AGENT_ARROW_ICON_SIZE_PX,
   NEW_TAB_MENU__AGENT_ARROW_PX,
+  NEW_TAB_MENU__AGENT_BUTTON_RADIUS_PX,
+  NEW_TAB_MENU__AGENT_ARROW_RADIUS_PX,
   NEW_TAB_MENU__AGENT_CELL_WIDTH_PX,
   NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT,
   NEW_TAB_MENU__AGENT_GAP_PX,
   NEW_TAB_MENU__AGENT_VIEW_PADDING_PX,
+  NEW_TAB_MENU__DISABLED_AGENT_ARROW_OPACITY,
+  NEW_TAB_MENU__FILTER_INPUT_TEXT_SIZE_PX,
+  NEW_TAB_MENU__FILTER_ROW_GAP_PX,
+  NEW_TAB_MENU__FILTER_ROW_HEIGHT_PX,
+  NEW_TAB_MENU__FILTER_ROW_MARGIN_BOTTOM_PX,
+  NEW_TAB_MENU__FILTER_ROW_PADDING_X_PX,
+  NEW_TAB_MENU__FILTER_ROW_RADIUS_PX,
   NEW_TAB_MENU__FLYOUT_GAP_PX,
   NEW_TAB_MENU__FLYOUT_HEIGHT_PX,
   NEW_TAB_MENU__FLYOUT_WIDTH_PX,
+  NEW_TAB_MENU__HEADING_PADDING_BOTTOM_PX,
+  NEW_TAB_MENU__HEADING_PADDING_TOP_PX,
+  NEW_TAB_MENU__HEADING_PADDING_X_PX,
+  NEW_TAB_MENU__HEADING_TEXT_SIZE_PX,
   NEW_TAB_MENU__HOVER_CARD_OPEN_DELAY_MS,
+  NEW_TAB_MENU__HOVER_CARD_CLOSE_DELAY_MS,
+  NEW_TAB_MENU__MENU_ROW_GAP_PX,
+  NEW_TAB_MENU__MENU_ROW_HEIGHT_PX,
+  NEW_TAB_MENU__MENU_ROW_HINT_MAX_WIDTH_PX,
+  NEW_TAB_MENU__MENU_ROW_HINT_PADDING_LEFT_PX,
+  NEW_TAB_MENU__MENU_ROW_ICON_SIZE_PX,
+  NEW_TAB_MENU__MENU_ROW_PADDING_X_PX,
+  NEW_TAB_MENU__MENU_ROW_RADIUS_PX,
   NEW_TAB_MENU__PADDING_PX,
+  NEW_TAB_MENU__PANEL_GAP_PX,
+  NEW_TAB_MENU__PANEL_RADIUS_PX,
+  NEW_TAB_MENU__PANEL_SEPARATOR_HEIGHT_PX,
+  NEW_TAB_MENU__PANEL_TEXT_SIZE_PX,
+  NEW_TAB_MENU__PICKER_PADDING_PX,
+  NEW_TAB_MENU__PROGRAM_IMAGE_RADIUS_PX,
+  NEW_TAB_MENU__ROW_SEPARATOR_HEIGHT_PX,
+  NEW_TAB_MENU__ROW_SEPARATOR_MARGIN_X_PX,
+  NEW_TAB_MENU__ROW_SEPARATOR_MARGIN_Y_PX,
+  NEW_TAB_MENU__SEARCH_ICON_SIZE_PX,
+  NEW_TAB_MENU__TIP_ARROW_HEIGHT_PX,
+  NEW_TAB_MENU__TIP_ARROW_PADDING_TOP_PX,
+  NEW_TAB_MENU__TIP_ARROW_WIDTH_PX,
+  NEW_TAB_MENU__TIP_BUTTON_ICON_SIZE_PX,
+  NEW_TAB_MENU__TIP_GAP_PX,
+  NEW_TAB_MENU__TIP_HEIGHT_PX,
+  NEW_TAB_MENU__TIP_KEY_GAP_PX,
+  NEW_TAB_MENU__TIP_KEY_RADIUS_PX,
+  NEW_TAB_MENU__TIP_KEY_SIZE_PX,
+  NEW_TAB_MENU__TIP_KEY_TEXT_SIZE_PX,
+  NEW_TAB_MENU__TIP_LABEL_TEXT_SIZE_PX,
+  NEW_TAB_MENU__TIP_MARGIN_TOP_PX,
+  NEW_TAB_MENU__TIP_PADDING_X_PX,
+  NEW_TAB_MENU__TIP_RADIUS_PX,
   NEW_TAB_MENU__AGENT_RAIL_TRANSITION_MS,
   NEW_TAB_MENU__VISIBLE_MODEL_COUNT,
   NEW_TAB_MENU__WINDOW_MARGIN_PX,
@@ -115,13 +160,11 @@ function uniqueModelRows(models: ModelRow[]): ModelRow[] {
   });
 }
 
-type InventoryState = {
-  at?: number;
-  agents?: AgentRow[];
-  disabled?: string[];
-  freebuff?: boolean;
-  herdrEnv?: boolean;
-};
+function hintCaps(hint: string | undefined): string[] {
+  if (!hint) return [];
+  return hint.includes("+") ? hint.split("+") : [...hint];
+}
+
 type MenuState = {
   agents: AgentRow[] | null;
   disabled: Set<string>;
@@ -130,15 +173,9 @@ type MenuState = {
   ready: boolean;
 };
 
-const agentsByMachine = new Map<string, AgentRow[]>();
-const agentsFailedByMachine = new Map<string, boolean>();
 const INVENTORY_KEY = "agent-manager.inventory";
 
 let disabledAgents = new Set<string>();
-
-function recentInventory(): InventoryState | null {
-  return currentInventory(shared(INVENTORY_KEY)) as InventoryState | null;
-}
 
 const MENU_BOUNDS_KEY = "orca-tab-dropdown.bounds";
 const AGENT_VIEW =
@@ -225,7 +262,7 @@ function shortcut(name: string): string {
 
 function resolveFreebuff(
   detected: boolean | undefined,
-  inventory: InventoryState | null,
+  inventory: NewTabMenuInventory | null,
   disabled: Set<string>,
 ): boolean | undefined {
   const found =
@@ -235,25 +272,23 @@ function resolveFreebuff(
   return found === true && disabled.has("freebuff") ? false : found;
 }
 
-function firstPaintDisabled(machine: string | null, inventory: InventoryState | null): Set<string> {
+function firstPaintDisabled(
+  machine: string | null,
+  inventory: NewTabMenuInventory | null,
+): Set<string> {
   if (machine) return new Set();
   return new Set(Array.isArray(inventory?.disabled) ? inventory.disabled : disabledAgents);
 }
 
 export default class NewMenu extends View {
+  catalog = createNewTabMenuAgentCatalog();
+  modelSelection = createNewTabMenuModelSelection();
   at = 0;
-  backAt = 0;
   agentAt = 0;
   tipHot: string | null = null;
-  picking: AgentRow | null = null;
-  models: ModelRow[] | null = null;
-  modelsFailed = false;
-  filter = "";
   handle!: FocusHandle;
   input!: InputState;
   machine: string | null = null;
-  agents: AgentRow[] | null = null;
-  agentsFailed = false;
   disabled = new Set<string>();
   disabledReady = false;
   herdrEnv = true;
@@ -265,19 +300,15 @@ export default class NewMenu extends View {
 
   init(_props: unknown, cx: AsyncContext): void {
     this.at = 0;
-    this.backAt = 0;
     this.agentAt = 0;
     this.tipHot = null;
-    this.picking = null;
-    this.models = null;
-    this.modelsFailed = false;
-    this.filter = "";
+    this.modelSelection.reset();
     this.handle = cx.focus_handle();
     this.handle.focus();
     this.closeAgentLaunchOptions();
     this.input = InputState.new({ placeholder: "Search models…" });
     this.input.on("change", (_e, eventCx) => {
-      this.filter = this.input.value();
+      this.modelSelection.state.filter = this.input.value();
       this.at = 0;
       eventCx.notify();
     });
@@ -285,10 +316,9 @@ export default class NewMenu extends View {
 
     const machine = spaces().find((s) => s.active)?.machine ?? null;
     this.machine = machine;
-    const key = machine ?? "__local__";
-    const inventory = machine ? null : recentInventory();
-    const cached = agentsByMachine.get(key);
-    this.restoreFirstPaint(machine, key, inventory, cached);
+    const restored = this.catalog.restore(machine, machine ? null : shared(INVENTORY_KEY));
+    const inventory = restored.inventory;
+    this.restoreFirstPaint(machine, inventory);
 
     cx.spawn((taskCx) => this.loadManager(taskCx));
     if (!checking()) {
@@ -297,25 +327,23 @@ export default class NewMenu extends View {
         taskCx.notify();
       });
     }
-    cx.spawn((taskCx) => this.refreshCatalog(taskCx, { machine, key, inventory, cached }));
+    cx.spawn(async (taskCx) => {
+      const changed = await this.catalog.refresh(
+        machine,
+        inventory?.agents ?? restored.cached ?? null,
+        () => this.machine === machine,
+      );
+      if (changed) taskCx.notify();
+    });
   }
 
-  restoreFirstPaint(
-    machine: string | null,
-    key: string,
-    inventory: InventoryState | null,
-    cached: AgentRow[] | undefined,
-  ): void {
-    this.agents = cached?.length
-      ? mergeInventory(cached, inventory?.agents)
-      : (inventory?.agents ?? cached ?? null);
-    this.agentsFailed = agentsFailedByMachine.get(key) ?? false;
+  restoreFirstPaint(machine: string | null, inventory: NewTabMenuInventory | null): void {
     this.disabled = firstPaintDisabled(machine, inventory);
     this.disabledReady = Array.isArray(inventory?.disabled) || Boolean(machine);
     this.restoreInventoryOptions(inventory);
   }
 
-  restoreInventoryOptions(inventory: InventoryState | null): void {
+  restoreInventoryOptions(inventory: NewTabMenuInventory | null): void {
     this.herdrEnvReady = typeof inventory?.herdrEnv === "boolean";
     this.herdrEnv = this.herdrEnvReady ? Boolean(inventory?.herdrEnv) : true;
     this.freebuff = typeof inventory?.freebuff === "boolean" ? inventory.freebuff : undefined;
@@ -331,50 +359,14 @@ export default class NewMenu extends View {
     taskCx.notify();
   }
 
-  async refreshCatalog(
-    taskCx: Context,
-    {
-      machine,
-      key,
-      inventory,
-      cached,
-    }: {
-      machine: string | null;
-      key: string;
-      inventory: InventoryState | null;
-      cached: AgentRow[] | undefined;
-    },
-  ): Promise<void> {
-    let known: AgentRow[];
-    try {
-      known = await fetchAgentCatalog(machine);
-    } catch {
-      agentsFailedByMachine.set(key, true);
-      if (this.machine === machine) {
-        this.agentsFailed = true;
-        if (!this.agents) this.agents = inventory?.agents ?? cached ?? null;
-        taskCx.notify();
-      }
-      return;
-    }
-    agentsByMachine.set(key, known);
-    agentsFailedByMachine.set(key, false);
-    if (this.machine === machine) {
-      this.agents = known;
-      this.agentsFailed = false;
-      taskCx.notify();
-    }
-  }
-
   machineChanged(): boolean {
     return (spaces().find((s) => s.active)?.machine ?? null) !== this.machine;
   }
 
   currentState(): MenuState {
-    const inventory = this.machine ? null : recentInventory();
-    const agents = inventory?.agents
-      ? mergeInventory(this.agents ?? [], inventory.agents)
-      : this.agents;
+    const inventoryValue = this.machine ? null : shared(INVENTORY_KEY);
+    const inventory = this.catalog.inventory(inventoryValue);
+    const agents = this.catalog.current(inventoryValue);
     const disabled = new Set(
       Array.isArray(inventory?.disabled) ? inventory.disabled : this.disabled,
     );
@@ -447,17 +439,17 @@ export default class NewMenu extends View {
   }
 
   agentAction(agent: AgentRow): Pick<MenuRow, "run" | "stay" | "config"> {
-    const seed = MODELS[agent.key ?? ""];
+    const seed = NEW_TAB_MENU__MODEL_SPECS[agent.key ?? ""];
     if (seed?.launchOptions) return { run: () => this.launchConfigured(agent), config: agent };
     if (seed) return { stay: (cx) => this.pickModel(agent, cx) };
     return { run: () => this.launch(agent) };
   }
 
   modelRows(): MenuRow[] {
-    const agent = this.picking;
+    const { agent, models, failed, filter } = this.modelSelection.state;
     if (!agent) return [];
-    const seed = MODELS[agent.key ?? ""];
-    const models = seed?.models ?? this.models;
+    const seed = NEW_TAB_MENU__MODEL_SPECS[agent.key ?? ""];
+    const modelRows = seed?.models ?? models;
     const rows: MenuRow[] = [
       {
         label: "Default",
@@ -466,17 +458,17 @@ export default class NewMenu extends View {
         run: () => this.launch(agent),
       },
     ];
-    if (!models)
+    if (!modelRows)
       return [
         ...rows,
         {
-          label: this.modelsFailed ? "Could not list its models" : "Asking the agent…",
+          label: failed ? "Could not list its models" : "Asking the agent…",
           disabled: true,
           id: `${agent.key}-error`,
         },
       ];
-    const all = uniqueModelRows(models);
-    const q = this.filter.trim().toLowerCase();
+    const all = uniqueModelRows(modelRows);
+    const q = filter.trim().toLowerCase();
     const matching = q ? all.filter((m) => `${m.label} ${m.id}`.toLowerCase().includes(q)) : all;
     return [
       ...rows,
@@ -495,7 +487,9 @@ export default class NewMenu extends View {
   }
 
   list(): MenuRow[] {
-    return this.picking ? this.modelRows() : [...this.createRows(), ...this.agentRows()];
+    return this.modelSelection.state.agent
+      ? this.modelRows()
+      : [...this.createRows(), ...this.agentRows()];
   }
 
   wheel(rows: number): { start: number; rows: MenuRow[] } {
@@ -524,32 +518,21 @@ export default class NewMenu extends View {
   }
 
   pickModel(agent: AgentRow, cx: Context): void {
-    this.backAt = this.at;
-    this.picking = agent;
+    const request = this.modelSelection.select(agent, this.at);
     this.at = 0;
-    this.filter = "";
     this.input.set_value("");
-    this.models = cachedModels(agent.key ?? "");
-    this.modelsFailed = false;
     this.input.focus();
     cx.timer.after(0, () => this.input.focus());
-    const probe = MODELS[agent.key ?? ""].probe;
-    if (this.models || !probe) return;
+    if (request === null) return;
     cx.spawn(async (taskCx) => {
-      try {
-        const models = await probeModels(agent.key ?? "", probe);
-        if (!models) return;
-        if (this.picking === agent) this.models = models;
-      } catch {
-        if (this.picking === agent) this.modelsFailed = true;
-      }
+      await this.modelSelection.load(agent, request);
       taskCx.notify();
     });
   }
 
   back(): void {
-    this.picking = null;
-    this.at = this.backAt;
+    this.at = this.modelSelection.state.backAt;
+    this.modelSelection.back();
     this.handle.focus();
   }
 
@@ -597,7 +580,7 @@ export default class NewMenu extends View {
       return image(sharedAsset(`mods/orca-tab-dropdown/${row.image}`))
         .size(size)
         .flex_none()
-        .rounded(4);
+        .rounded(NEW_TAB_MENU__PROGRAM_IMAGE_RADIUS_PX);
     if (row.icon)
       return svg(sharedAsset(`mods/orca-tab-dropdown/${row.icon}.svg`))
         .size(size)
@@ -607,25 +590,31 @@ export default class NewMenu extends View {
   }
 
   heading(label: string, t: MenuTheme): NativeElement {
-    return div().px(8).pt(8).pb(4).text_size(11).text_color(t.dim).child(label);
+    return div()
+      .px(NEW_TAB_MENU__HEADING_PADDING_X_PX)
+      .pt(NEW_TAB_MENU__HEADING_PADDING_TOP_PX)
+      .pb(NEW_TAB_MENU__HEADING_PADDING_BOTTOM_PX)
+      .text_size(NEW_TAB_MENU__HEADING_TEXT_SIZE_PX)
+      .text_color(t.dim)
+      .child(label);
   }
 
   filterRow(t: MenuTheme): NativeElement {
     return h_flex()
       .w_full()
-      .h(32)
+      .h(NEW_TAB_MENU__FILTER_ROW_HEIGHT_PX)
       .min_h(0)
-      .px(8)
-      .gap(6)
+      .px(NEW_TAB_MENU__FILTER_ROW_PADDING_X_PX)
+      .gap(NEW_TAB_MENU__FILTER_ROW_GAP_PX)
       .items_center()
-      .rounded(8)
-      .mb(4)
+      .rounded(NEW_TAB_MENU__FILTER_ROW_RADIUS_PX)
+      .mb(NEW_TAB_MENU__FILTER_ROW_MARGIN_BOTTOM_PX)
       .border_1()
       .border_color(t.ring)
       .bg(t.input)
       .child(
         svg("mods/orca-assets/search--orca-tab-dropdown.svg")
-          .size(14)
+          .size(NEW_TAB_MENU__SEARCH_ICON_SIZE_PX)
           .flex_none()
           .text_color(t.muted),
       )
@@ -633,7 +622,7 @@ export default class NewMenu extends View {
         Input.new(this.input)
           .flex_1()
           .min_w(0)
-          .text_size(12)
+          .text_size(NEW_TAB_MENU__FILTER_INPUT_TEXT_SIZE_PX)
           .text_color(t.foreground)
           .bg("#00000000"),
       );
@@ -747,11 +736,11 @@ export default class NewMenu extends View {
     else id = `${NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX}${row.id}`;
     return h_flex()
       .id(id)
-      .size(36)
+      .size(NEW_TAB_MENU__AGENT_CELL_WIDTH_PX)
       .flex_none()
       .items_center()
       .justify_center()
-      .rounded(7)
+      .rounded(NEW_TAB_MENU__AGENT_BUTTON_RADIUS_PX)
       .cursor_pointer()
       .when(i === this.at, (el) => el.bg(t.selected))
       .hover((s) => s.bg(t.hover))
@@ -785,7 +774,7 @@ export default class NewMenu extends View {
         if (!hovered && this.hoverAgent === (row.config ?? null)) this.hoverAgent = null;
       })
       .on_click((_e, cx) => this.choose(i, cx))
-      .child(this.icon(row, 18, t));
+      .child(this.icon(row, NEW_TAB_MENU__TIP_BUTTON_ICON_SIZE_PX, t));
   }
 
   operationBar(t: MenuTheme): NativeElement {
@@ -802,39 +791,44 @@ export default class NewMenu extends View {
       .flex_none()
       .anchor("top_center")
       .open_delay(NEW_TAB_MENU__HOVER_CARD_OPEN_DELAY_MS)
-      .close_delay(0)
+      .close_delay(NEW_TAB_MENU__HOVER_CARD_CLOSE_DELAY_MS)
       .trigger(button)
       .content(this.tipHot === row.tip ? this.terminalTip(row) : div());
   }
 
   terminalTip(row: MenuRow): NativeElement {
-    let caps: string[] = [];
-    if (row.hint) caps = row.hint.includes("+") ? row.hint.split("+") : [...row.hint];
+    const caps = hintCaps(row.hint);
     const card = h_flex()
-      .h(34)
-      .px(10)
-      .gap(10)
+      .h(NEW_TAB_MENU__TIP_HEIGHT_PX)
+      .px(NEW_TAB_MENU__TIP_PADDING_X_PX)
+      .gap(NEW_TAB_MENU__TIP_GAP_PX)
       .items_center()
-      .rounded(8)
+      .rounded(NEW_TAB_MENU__TIP_RADIUS_PX)
       .border_1()
       .border_color("#e4e4e7")
       .bg("#f4f4f5")
       .shadow_md()
-      .child(div().text_size(13).font_medium().text_color("#18181b").child(row.label))
+      .child(
+        div()
+          .text_size(NEW_TAB_MENU__TIP_LABEL_TEXT_SIZE_PX)
+          .font_medium()
+          .text_color("#18181b")
+          .child(row.label),
+      )
       .when(caps.length > 0, (el) =>
         el.child(
           h_flex()
-            .gap(4)
+            .gap(NEW_TAB_MENU__TIP_KEY_GAP_PX)
             .children(
               caps.map((key) =>
                 div()
-                  .size(20)
-                  .rounded(4)
+                  .size(NEW_TAB_MENU__TIP_KEY_SIZE_PX)
+                  .rounded(NEW_TAB_MENU__TIP_KEY_RADIUS_PX)
                   .bg("#a1a1aa")
                   .flex()
                   .items_center()
                   .justify_center()
-                  .text_size(12)
+                  .text_size(NEW_TAB_MENU__TIP_KEY_TEXT_SIZE_PX)
                   .text_color("#18181b")
                   .child(key),
               ),
@@ -843,8 +837,8 @@ export default class NewMenu extends View {
       );
     return div()
       .relative()
-      .mt(4)
-      .pt(7)
+      .mt(NEW_TAB_MENU__TIP_MARGIN_TOP_PX)
+      .pt(NEW_TAB_MENU__TIP_ARROW_PADDING_TOP_PX)
       .child(card)
       .child(
         div()
@@ -854,7 +848,12 @@ export default class NewMenu extends View {
           .right(0)
           .flex()
           .justify_center()
-          .child(svg("mods/orca-assets/tip-arrow--orca-tab-dropdown.svg").w(14).h(8).flex_none()),
+          .child(
+            svg("mods/orca-assets/tip-arrow--orca-tab-dropdown.svg")
+              .w(NEW_TAB_MENU__TIP_ARROW_WIDTH_PX)
+              .h(NEW_TAB_MENU__TIP_ARROW_HEIGHT_PX)
+              .flex_none(),
+          ),
       );
   }
 
@@ -882,7 +881,7 @@ export default class NewMenu extends View {
       .flex_none()
       .items_center()
       .gap(NEW_TAB_MENU__AGENT_GAP_PX)
-      .left(-at * (36 + NEW_TAB_MENU__AGENT_GAP_PX))
+      .left(-at * (NEW_TAB_MENU__AGENT_CELL_WIDTH_PX + NEW_TAB_MENU__AGENT_GAP_PX))
       .transition("left", { duration: NEW_TAB_MENU__AGENT_RAIL_TRANSITION_MS, easing: "ease-out" })
       .children(rows.map((row, n) => this.tipButton(row, 1 + n, t)));
     const viewport = div().w(AGENT_VIEW).flex_none().overflow_x_hidden().child(icons);
@@ -921,7 +920,7 @@ export default class NewMenu extends View {
       .flex()
       .items_center()
       .justify_center()
-      .rounded(5)
+      .rounded(NEW_TAB_MENU__AGENT_ARROW_RADIUS_PX)
       .role("button")
       .accessibility_label(dir < 0 ? "Previous agents" : "More agents")
       .on_hover((hovered) => {
@@ -945,14 +944,14 @@ export default class NewMenu extends View {
             cx.notify();
           }),
       )
-      .opacity(enabled ? 1 : 0.35)
+      .opacity(enabled ? 1 : NEW_TAB_MENU__DISABLED_AGENT_ARROW_OPACITY)
       .child(
         svg(
           dir < 0
             ? "mods/orca-assets/chevron-left--orca-header.svg"
             : "mods/orca-assets/chevron-right--orca-header.svg",
         )
-          .size(14)
+          .size(NEW_TAB_MENU__AGENT_ARROW_ICON_SIZE_PX)
           .flex_none()
           .text_color(t.muted),
       );
@@ -964,14 +963,22 @@ export default class NewMenu extends View {
         ? NEW_TAB_MENU__BACK_TO_AGENT_LIST_ID
         : `${NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX}${row.id}`;
     return v_flex()
-      .when(row.sep, (el) => el.child(div().mx(6).my(5).h(1).bg(t.border)))
+      .when(row.sep, (el) =>
+        el.child(
+          div()
+            .mx(NEW_TAB_MENU__ROW_SEPARATOR_MARGIN_X_PX)
+            .my(NEW_TAB_MENU__ROW_SEPARATOR_MARGIN_Y_PX)
+            .h(NEW_TAB_MENU__ROW_SEPARATOR_HEIGHT_PX)
+            .bg(t.border),
+        ),
+      )
       .child(
         h_flex()
           .id(id)
-          .h(32)
-          .px(8)
-          .gap(8)
-          .rounded(7)
+          .h(NEW_TAB_MENU__MENU_ROW_HEIGHT_PX)
+          .px(NEW_TAB_MENU__MENU_ROW_PADDING_X_PX)
+          .gap(NEW_TAB_MENU__MENU_ROW_GAP_PX)
+          .rounded(NEW_TAB_MENU__MENU_ROW_RADIUS_PX)
           .items_center()
           .whitespace_nowrap()
           .font_medium()
@@ -986,13 +993,13 @@ export default class NewMenu extends View {
               })
               .on_click((_e, cx) => (onClick ? onClick(cx) : this.choose(i, cx))),
           )
-          .child(this.icon(row, 16, t))
+          .child(this.icon(row, NEW_TAB_MENU__MENU_ROW_ICON_SIZE_PX, t))
           .child(div().flex_1().min_w(0).truncate().child(row.label))
           .child(
             div()
               .flex_none()
-              .pl(16)
-              .max_w(110)
+              .pl(NEW_TAB_MENU__MENU_ROW_HINT_PADDING_LEFT_PX)
+              .max_w(NEW_TAB_MENU__MENU_ROW_HINT_MAX_WIDTH_PX)
               .truncate()
               .text_color(t.muted)
               .child(row.hint ?? ""),
@@ -1015,7 +1022,7 @@ export default class NewMenu extends View {
 
   render(): NativeElement {
     const t = theme() as unknown as MenuTheme;
-    return this.picking ? this.renderPicker(t) : this.renderPalette(t);
+    return this.modelSelection.state.agent ? this.renderPicker(t) : this.renderPalette(t);
   }
 
   // The popup is frame "none" and fixed at 288px, so this panel draws its own box and sizes
@@ -1026,9 +1033,9 @@ export default class NewMenu extends View {
       .track_focus(this.handle)
       .w(menuWidth(this.agentRows().length))
       .p(NEW_TAB_MENU__PADDING_PX)
-      .gap(6)
+      .gap(NEW_TAB_MENU__PANEL_GAP_PX)
       .bg(t.popover)
-      .rounded(8)
+      .rounded(NEW_TAB_MENU__PANEL_RADIUS_PX)
       .border_1()
       .border_color(t.border)
       .shadow_md()
@@ -1037,7 +1044,7 @@ export default class NewMenu extends View {
       .on_mouse_down_out(() => {
         if (!shared("orca-agent-flyout")) this.closeMenu();
       })
-      .text_size(12)
+      .text_size(NEW_TAB_MENU__PANEL_TEXT_SIZE_PX)
       .on_key_down((e, cx) => this.handleKeyDown(e, cx, null))
       .on_scroll_wheel((e, cx) => {
         if (!e.delta.y) return;
@@ -1045,21 +1052,21 @@ export default class NewMenu extends View {
         cx.notify();
       })
       .child(this.operationBar(t))
-      .child(div().w_full().h(1).bg(t.border))
+      .child(div().w_full().h(NEW_TAB_MENU__PANEL_SEPARATOR_HEIGHT_PX).bg(t.border))
       .child(this.agentBar(t));
   }
 
   renderPicker(t: MenuTheme): NativeElement {
-    const picking = this.picking;
+    const picking = this.modelSelection.state.agent;
     const page = this.wheel(NEW_TAB_MENU__VISIBLE_MODEL_COUNT);
     return v_flex()
       .id(NEW_TAB_MENU__MODEL_PICKER_ID)
       .track_focus(this.handle)
       .w_full()
       .min_h(0)
-      .p(4)
+      .p(NEW_TAB_MENU__PICKER_PADDING_PX)
       .bg(t.popover)
-      .rounded(8)
+      .rounded(NEW_TAB_MENU__PANEL_RADIUS_PX)
       .border_1()
       .border_color(t.border)
       .shadow_md()
@@ -1068,7 +1075,7 @@ export default class NewMenu extends View {
       .on_mouse_down_out(() => {
         if (!shared("orca-agent-flyout")) this.closeMenu();
       })
-      .text_size(12)
+      .text_size(NEW_TAB_MENU__PANEL_TEXT_SIZE_PX)
       .on_key_down((e, cx) => this.handleKeyDown(e, cx, picking))
       .on_scroll_wheel((e, cx) => {
         if (!e.delta.y) return;
@@ -1092,19 +1099,8 @@ export default class NewMenu extends View {
   }
 }
 
-const SHARED_ASSET_PATHS: Record<string, string> = Object.freeze({
-  "mods/orca-tab-dropdown/chevron-left.svg":
-    "mods/orca-assets/chevron-left--orca-agent-settings.svg",
-  "mods/orca-tab-dropdown/chevron-right.svg":
-    "mods/orca-assets/chevron-right--orca-agent-settings.svg",
-  "mods/orca-tab-dropdown/freebuff.png": "mods/orca-assets/freebuff--orca-tab-dropdown.png",
-  "mods/orca-tab-dropdown/git-branch-plus.svg":
-    "mods/orca-assets/git-branch-plus--orca-context-menu.svg",
-  "mods/orca-tab-dropdown/search.svg": "mods/orca-assets/search--orca-tab-dropdown.svg",
-  "mods/orca-tab-dropdown/square-terminal.svg":
-    "mods/orca-assets/square-terminal--orca-agent-flyout.svg",
-  "mods/orca-tab-dropdown/workflow.svg": "mods/orca-assets/workflow--orca-context-menu.svg",
-});
 function sharedAsset(path: string): string {
-  return SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
+  return (
+    NEW_TAB_MENU__ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`
+  );
 }

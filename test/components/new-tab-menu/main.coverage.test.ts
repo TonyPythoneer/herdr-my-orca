@@ -241,7 +241,7 @@ function context() {
 
 function readyMenu(agents: AgentRow[] | null): NewMenu {
   const menu = new NewMenu();
-  menu.agents = agents;
+  menu.catalog.state.agents = agents;
   menu.disabledReady = true;
   menu.herdrEnvReady = true;
   menu.handle = { focus() {} } as never;
@@ -347,7 +347,7 @@ test("a fresh cached model list skips the probe, a stale one is probed, and an u
   );
   const fresh = readyMenu([]);
   fresh.pickModel(omp, cx as never);
-  assert.deepEqual(fresh.models, [{ id: "a/b", label: "A B" }]);
+  assert.deepEqual(fresh.modelSelection.state.models, [{ id: "a/b", label: "A B" }]);
   assert.equal(jobs.length, 0);
   storage.data.set(
     MODELS_KEY,
@@ -355,15 +355,15 @@ test("a fresh cached model list skips the probe, a stale one is probed, and an u
   );
   const stale = readyMenu([]);
   stale.pickModel(omp, cx as never);
-  assert.equal(stale.models, null);
+  assert.equal(stale.modelSelection.state.models, null);
   assert.equal(jobs.length, 1);
   await jobs[0](cx);
-  assert.equal(stale.modelsFailed, true);
-  assert.equal(stale.models, null);
+  assert.equal(stale.modelSelection.state.failed, true);
+  assert.equal(stale.modelSelection.state.models, null);
   storage.failRead = true;
   const unreadable = readyMenu([]);
   unreadable.pickModel(omp, cx as never);
-  assert.equal(unreadable.models, null);
+  assert.equal(unreadable.modelSelection.state.models, null);
   assert.equal(jobs.length, 2);
 });
 
@@ -374,8 +374,8 @@ test("a successful probe fills the picker and is remembered for later, unless th
   const menu = readyMenu([]);
   menu.pickModel(omp, cx as never);
   await jobs[0](cx);
-  assert.deepEqual(menu.models, [{ id: "p/m", label: "P M" }]);
-  assert.equal(menu.modelsFailed, false);
+  assert.deepEqual(menu.modelSelection.state.models, [{ id: "p/m", label: "P M" }]);
+  assert.equal(menu.modelSelection.state.failed, false);
   const saved = JSON.parse(storage.data.get(MODELS_KEY) ?? "{}") as Record<
     string,
     { models: unknown }
@@ -386,10 +386,10 @@ test("a successful probe fills the picker and is remembered for later, unless th
   const moved = context();
   const away = readyMenu([]);
   away.pickModel(omp, moved.cx as never);
-  away.picking = gemini;
+  away.modelSelection.select(gemini, 0);
   await moved.jobs[0](moved.cx);
-  assert.equal(away.models, null);
-  assert.equal(away.modelsFailed, false);
+  assert.equal(away.modelSelection.state.models, null);
+  assert.equal(away.modelSelection.state.failed, false);
   assert.ok(storage.data.has(MODELS_KEY));
 });
 
@@ -402,34 +402,24 @@ test("an unreadable or unwritable model cache does not stop a probed list from s
   menu.pickModel(omp, cx as never);
   assert.equal(jobs.length, 1);
   await jobs[0](cx);
-  assert.deepEqual(menu.models, [{ id: "p/m", label: "P M" }]);
+  assert.deepEqual(menu.modelSelection.state.models, [{ id: "p/m", label: "P M" }]);
 });
 
 test("a failed catalog probe marks the active machine failed and keeps its last known agents", async () => {
   host.knownError = new Error("unreachable");
-  const { cx } = context();
   const menu = readyMenu(null);
   menu.machine = "box";
-  await menu.refreshCatalog(cx as never, {
-    machine: "box",
-    key: "box",
-    inventory: null,
-    cached: [claude],
-  });
-  assert.equal(menu.agentsFailed, true);
-  assert.deepEqual(menu.agents, [claude]);
-  assert.equal(notifications, 1);
+  assert.equal(await menu.catalog.refresh("box", [claude], () => menu.machine === "box"), true);
+  assert.equal(menu.catalog.state.failed, true);
+  assert.deepEqual(menu.catalog.state.agents, [claude]);
   const elsewhere = readyMenu(null);
   elsewhere.machine = "elsewhere";
-  await elsewhere.refreshCatalog(cx as never, {
-    machine: "box",
-    key: "box",
-    inventory: { agents: [gemini] },
-    cached: undefined,
-  });
-  assert.equal(elsewhere.agentsFailed, false);
-  assert.equal(elsewhere.agents, null);
-  assert.equal(notifications, 1);
+  assert.equal(
+    await elsewhere.catalog.refresh("box", [gemini], () => elsewhere.machine === "box"),
+    false,
+  );
+  assert.equal(elsewhere.catalog.state.failed, false);
+  assert.equal(elsewhere.catalog.state.agents, null);
 });
 
 test("local runs come from programs.json only for agents with a valid override", async () => {
@@ -498,7 +488,7 @@ test("hovering New Terminal shows its tip with the shortcut as keycaps, and leav
 test("FreeBuff appears only when detected and launches its configured command, and Agent Settings opens the agents layout", () => {
   const menu = readyMenu([]);
   menu.freebuff = true;
-  menu.agents = [{ key: "freebuff", run: ["/opt/freebuff"] }];
+  menu.catalog.state.agents = [{ key: "freebuff", run: ["/opt/freebuff"] }];
   assert.deepEqual(labels(menu), ["New Terminal", "FreeBuff CLI", "Agent Settings"]);
   menu.agentRows()[0].run?.();
   menu.agentRows()[1].run?.();
@@ -725,7 +715,7 @@ test("the palette's keys and wheel move its highlight, other keys do nothing, an
   assert.equal(menu.at, 0);
   press("escape");
   assert.deepEqual(closedOverlays, ["menu-ov"]);
-  assert.equal(menu.picking, null);
+  assert.equal(menu.modelSelection.state.agent, null);
 });
 
 test("in the model picker, keys move through the models, Enter launches the highlighted one, and Escape goes back", () => {
@@ -756,7 +746,7 @@ test("in the model picker, keys move through the models, Enter launches the high
     ],
   ]);
   press("escape");
-  assert.equal(menu.picking, null);
+  assert.equal(menu.modelSelection.state.agent, null);
   assert.equal(menu.at, 2);
 });
 
@@ -771,18 +761,18 @@ test("the model picker lists Default first, filters by label or id, and says why
     "Gemini 2.5 Pro",
     "Gemini 2.5 Flash",
   ]);
-  menu.filter = " 2.5 ";
+  menu.modelSelection.state.filter = " 2.5 ";
   assert.deepEqual(labels(menu), ["Default", "Gemini 2.5 Pro", "Gemini 2.5 Flash"]);
-  menu.filter = "zzz";
+  menu.modelSelection.state.filter = "zzz";
   assert.deepEqual(labels(menu), ["Default", "No models match"]);
   const probing = readyMenu([omp]);
   probing.pickModel(omp, cx as never);
   assert.deepEqual(labels(probing), ["Default", "Asking the agent…"]);
-  probing.modelsFailed = true;
+  probing.modelSelection.state.failed = true;
   assert.deepEqual(labels(probing), ["Default", "Could not list its models"]);
-  probing.models = [];
+  probing.modelSelection.state.models = [];
   assert.deepEqual(labels(probing), ["Default", "No models listed"]);
-  probing.models = [{ id: "x/y", label: "X Y" }];
+  probing.modelSelection.state.models = [{ id: "x/y", label: "X Y" }];
   assert.deepEqual(labels(probing), ["Default", "X Y"]);
   assert.equal(probing.list()[1].hint, "x/y");
 });
@@ -791,7 +781,7 @@ test("a reported default model keeps the dedicated Default row identity", () => 
   const { cx } = context();
   const menu = readyMenu([omp]);
   menu.pickModel(omp, cx as never);
-  menu.models = [
+  menu.modelSelection.state.models = [
     { id: "default", label: "Provider default" },
     { id: "alpha", label: "Alpha" },
   ];
@@ -818,7 +808,7 @@ test("repeated provider model IDs keep the first row in provider order", () => {
   const { cx } = context();
   const menu = readyMenu([omp]);
   menu.pickModel(omp, cx as never);
-  menu.models = [
+  menu.modelSelection.state.models = [
     { id: "alpha", label: "Alpha first" },
     { id: "beta", label: "Beta" },
     { id: "alpha", label: "Alpha duplicate" },
@@ -847,12 +837,12 @@ test("Enter on a disabled row does nothing, and the highlight never lands on a d
   const { cx } = context();
   const menu = readyMenu([omp]);
   menu.pickModel(omp, cx as never);
-  menu.models = [];
+  menu.modelSelection.state.models = [];
   assert.deepEqual(labels(menu), ["Default", "No models listed"]);
   menu.at = 1;
   listener<Listener>(palette(menu)[0], "on_key_down")({ key: "enter" }, cx);
   assert.deepEqual(runs, []);
-  assert.equal(menu.picking?.key, "omp");
+  assert.equal(menu.modelSelection.state.agent?.key, "omp");
   menu.at = 0;
   menu.move(1);
   assert.equal(menu.at, 0);
@@ -869,7 +859,7 @@ test("clicking an agent with a fixed model list opens its model picker in place"
     byId(tree(menu.agentBar(T)), `${NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX}gemini`),
     "on_click",
   )({}, cx);
-  assert.equal(menu.picking?.key, "gemini");
+  assert.equal(menu.modelSelection.state.agent?.key, "gemini");
   assert.equal(notifications, 1);
   assert.deepEqual(labels(menu), [
     "Default",
@@ -901,7 +891,7 @@ test("the picker's wheel moves its highlight, hovering a model row highlights it
   )(true, cx);
   assert.equal(menu.at, 3);
   listener<Listener>(byId(nodes, NEW_TAB_MENU__BACK_TO_AGENT_LIST_ID), "on_click")({}, cx);
-  assert.equal(menu.picking, null);
+  assert.equal(menu.modelSelection.state.agent, null);
   assert.equal(menu.at, 0);
 });
 
@@ -916,7 +906,7 @@ test("typing in the search box filters the list and resets the highlight, and En
   menu.at = 2;
   host.text = "Gem";
   change({}, cx);
-  assert.equal(menu.filter, "Gem");
+  assert.equal(menu.modelSelection.state.filter, "Gem");
   assert.equal(menu.at, 0);
   submit({}, cx);
   assert.deepEqual(runs, [["tab.new", { space: "s", folder: "/repo" }]]);

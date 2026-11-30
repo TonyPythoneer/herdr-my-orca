@@ -1,12 +1,14 @@
 import { NEW_TAB_MENU__BACK_TO_AGENT_LIST_ID, NEW_TAB_MENU__MODEL_PICKER_ID, NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX, NEW_TAB_MENU__NEW_TERMINAL_TAB_ID, NEW_TAB_MENU__OPEN_AGENT_SETTINGS_ID, NEW_TAB_MENU__POPUP_ID, NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX, NEW_TAB_MENU__TIP_ID_PREFIX } from "./new-tab-menu-ids.js";
+import { NEW_TAB_MENU__ASSET_PATHS } from "./new-tab-menu-assets.js";
 import { LAYOUT__AGENT_SETTINGS_PAGE_ID, LAYOUT__CENTER_STACK_ID } from "./layout-ids.js";
-import { MODELS } from "./models.js";
-import { currentInventory, emptyAgentState, freebuffRun, freebuffVisible, installedEnabledAgents, mergeInventory } from "./rows.js";
-import { detectFreebuff } from "./freebuff.js";
+import { NEW_TAB_MENU__MODEL_SPECS } from "./models.js";
+import { createNewTabMenuAgentCatalog } from "./new-tab-menu-agent-catalog.js";
+import { createNewTabMenuModelSelection } from "./new-tab-menu-model-selection.js";
+import { detectFreebuff } from "./catalog.js";
+import { emptyAgentState, freebuffRun, freebuffVisible, installedEnabledAgents } from "./rows.js";
 import { readManagerSettings } from "./manager-config.js";
-import { cachedModels, probeModels } from "./model-cache.js";
-import { fetchAgentCatalog } from "./catalog.js";
 import { buildLaunchArgv } from "./launch-args.js";
+import { NEW_TAB_MENU__AGENT_ARROW_ICON_SIZE_PX, NEW_TAB_MENU__AGENT_ARROW_PX, NEW_TAB_MENU__AGENT_ARROW_RADIUS_PX, NEW_TAB_MENU__AGENT_BUTTON_RADIUS_PX, NEW_TAB_MENU__AGENT_CELL_WIDTH_PX, NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT, NEW_TAB_MENU__AGENT_GAP_PX, NEW_TAB_MENU__AGENT_MENU_WIDTH_PX, NEW_TAB_MENU__AGENT_RAIL_TRANSITION_MS, NEW_TAB_MENU__AGENT_VIEW_PADDING_PX, NEW_TAB_MENU__DISABLED_AGENT_ARROW_OPACITY, NEW_TAB_MENU__FILTER_INPUT_TEXT_SIZE_PX, NEW_TAB_MENU__FILTER_ROW_GAP_PX, NEW_TAB_MENU__FILTER_ROW_HEIGHT_PX, NEW_TAB_MENU__FILTER_ROW_MARGIN_BOTTOM_PX, NEW_TAB_MENU__FILTER_ROW_PADDING_X_PX, NEW_TAB_MENU__FILTER_ROW_RADIUS_PX, NEW_TAB_MENU__FLYOUT_GAP_PX, NEW_TAB_MENU__FLYOUT_HEIGHT_PX, NEW_TAB_MENU__FLYOUT_WIDTH_PX, NEW_TAB_MENU__HEADING_PADDING_BOTTOM_PX, NEW_TAB_MENU__HEADING_PADDING_TOP_PX, NEW_TAB_MENU__HEADING_PADDING_X_PX, NEW_TAB_MENU__HEADING_TEXT_SIZE_PX, NEW_TAB_MENU__HOVER_CARD_CLOSE_DELAY_MS, NEW_TAB_MENU__HOVER_CARD_OPEN_DELAY_MS, NEW_TAB_MENU__MENU_ROW_GAP_PX, NEW_TAB_MENU__MENU_ROW_HEIGHT_PX, NEW_TAB_MENU__MENU_ROW_HINT_MAX_WIDTH_PX, NEW_TAB_MENU__MENU_ROW_HINT_PADDING_LEFT_PX, NEW_TAB_MENU__MENU_ROW_ICON_SIZE_PX, NEW_TAB_MENU__MENU_ROW_PADDING_X_PX, NEW_TAB_MENU__MENU_ROW_RADIUS_PX, NEW_TAB_MENU__PADDING_PX, NEW_TAB_MENU__PANEL_GAP_PX, NEW_TAB_MENU__PANEL_RADIUS_PX, NEW_TAB_MENU__PANEL_SEPARATOR_HEIGHT_PX, NEW_TAB_MENU__PANEL_TEXT_SIZE_PX, NEW_TAB_MENU__PICKER_PADDING_PX, NEW_TAB_MENU__PROGRAM_IMAGE_RADIUS_PX, NEW_TAB_MENU__ROW_SEPARATOR_HEIGHT_PX, NEW_TAB_MENU__ROW_SEPARATOR_MARGIN_X_PX, NEW_TAB_MENU__ROW_SEPARATOR_MARGIN_Y_PX, NEW_TAB_MENU__SEARCH_ICON_SIZE_PX, NEW_TAB_MENU__TIP_ARROW_HEIGHT_PX, NEW_TAB_MENU__TIP_ARROW_PADDING_TOP_PX, NEW_TAB_MENU__TIP_ARROW_WIDTH_PX, NEW_TAB_MENU__TIP_BUTTON_ICON_SIZE_PX, NEW_TAB_MENU__TIP_GAP_PX, NEW_TAB_MENU__TIP_HEIGHT_PX, NEW_TAB_MENU__TIP_KEY_GAP_PX, NEW_TAB_MENU__TIP_KEY_RADIUS_PX, NEW_TAB_MENU__TIP_KEY_SIZE_PX, NEW_TAB_MENU__TIP_KEY_TEXT_SIZE_PX, NEW_TAB_MENU__TIP_LABEL_TEXT_SIZE_PX, NEW_TAB_MENU__TIP_MARGIN_TOP_PX, NEW_TAB_MENU__TIP_PADDING_X_PX, NEW_TAB_MENU__TIP_RADIUS_PX, NEW_TAB_MENU__VISIBLE_MODEL_COUNT, NEW_TAB_MENU__WINDOW_MARGIN_PX } from "./new-tab-menu.js";
 import { View, div, image, svg } from "gpui-kit";
 import { HoverCard, Input, InputState, h_flex, v_flex } from "gpui-base";
 import { checking, closeOverlay, exec, keys, openOverlay, props, run, setShared, shared, spaces, theme, window } from "herdr";
@@ -20,13 +22,12 @@ function uniqueModelRows(models) {
 		return true;
 	});
 }
-const agentsByMachine =                 new Map();
-const agentsFailedByMachine =                 new Map();
+function hintCaps(hint) {
+	if (!hint) return [];
+	return hint.includes("+") ? hint.split("+") : [...hint];
+}
 const INVENTORY_KEY = "agent-manager.inventory";
 let disabledAgents =                 new Set();
-function recentInventory() {
-	return currentInventory(shared(INVENTORY_KEY));
-}
 const MENU_BOUNDS_KEY = "orca-tab-dropdown.bounds";
 const AGENT_VIEW = 5 * 36 + 5 * 4 + 18;
 function launchTarget(agent, unofficial, state) {
@@ -93,19 +94,14 @@ function firstPaintDisabled(machine, inventory) {
 	return new Set(Array.isArray(inventory?.disabled) ? inventory.disabled : disabledAgents);
 }
 var NewMenu = class extends View {
+	catalog = createNewTabMenuAgentCatalog();
+	modelSelection = createNewTabMenuModelSelection();
 	at = 0;
-	backAt = 0;
 	agentAt = 0;
 	tipHot = null;
-	picking = null;
-	models = null;
-	modelsFailed = false;
-	filter = "";
 	handle;
 	input;
 	machine = null;
-	agents = null;
-	agentsFailed = false;
 	disabled =                 new Set();
 	disabledReady = false;
 	herdrEnv = true;
@@ -116,44 +112,34 @@ var NewMenu = class extends View {
 	rowEdge = null;
 	init(_props, cx) {
 		this.at = 0;
-		this.backAt = 0;
 		this.agentAt = 0;
 		this.tipHot = null;
-		this.picking = null;
-		this.models = null;
-		this.modelsFailed = false;
-		this.filter = "";
+		this.modelSelection.reset();
 		this.handle = cx.focus_handle();
 		this.handle.focus();
 		this.closeAgentLaunchOptions();
 		this.input = InputState.new({ placeholder: "Search models…" });
 		this.input.on("change", (_e, eventCx) => {
-			this.filter = this.input.value();
+			this.modelSelection.state.filter = this.input.value();
 			this.at = 0;
 			eventCx.notify();
 		});
 		this.input.on("submit", (_e, eventCx) => this.choose(this.at, eventCx));
 		const machine = spaces().find((s) => s.active)?.machine ?? null;
 		this.machine = machine;
-		const key = machine ?? "__local__";
-		const inventory = machine ? null : recentInventory();
-		const cached = agentsByMachine.get(key);
-		this.restoreFirstPaint(machine, key, inventory, cached);
+		const restored = this.catalog.restore(machine, machine ? null : shared(INVENTORY_KEY));
+		const inventory = restored.inventory;
+		this.restoreFirstPaint(machine, inventory);
 		cx.spawn((taskCx) => this.loadManager(taskCx));
 		if (!checking()) cx.spawn(async (taskCx) => {
 			this.freebuff = await detectFreebuff(exec, machine);
 			taskCx.notify();
 		});
-		cx.spawn((taskCx) => this.refreshCatalog(taskCx, {
-			machine,
-			key,
-			inventory,
-			cached
-		}));
+		cx.spawn(async (taskCx) => {
+			if (await this.catalog.refresh(machine, inventory?.agents ?? restored.cached ?? null, () => this.machine === machine)) taskCx.notify();
+		});
 	}
-	restoreFirstPaint(machine, key, inventory, cached) {
-		this.agents = cached?.length ? mergeInventory(cached, inventory?.agents) : inventory?.agents ?? cached ?? null;
-		this.agentsFailed = agentsFailedByMachine.get(key) ?? false;
+	restoreFirstPaint(machine, inventory) {
 		this.disabled = firstPaintDisabled(machine, inventory);
 		this.disabledReady = Array.isArray(inventory?.disabled) || Boolean(machine);
 		this.restoreInventoryOptions(inventory);
@@ -172,33 +158,13 @@ var NewMenu = class extends View {
 		this.herdrEnvReady = true;
 		taskCx.notify();
 	}
-	async refreshCatalog(taskCx, { machine, key, inventory, cached }) {
-		let known;
-		try {
-			known = await fetchAgentCatalog(machine);
-		} catch {
-			agentsFailedByMachine.set(key, true);
-			if (this.machine === machine) {
-				this.agentsFailed = true;
-				if (!this.agents) this.agents = inventory?.agents ?? cached ?? null;
-				taskCx.notify();
-			}
-			return;
-		}
-		agentsByMachine.set(key, known);
-		agentsFailedByMachine.set(key, false);
-		if (this.machine === machine) {
-			this.agents = known;
-			this.agentsFailed = false;
-			taskCx.notify();
-		}
-	}
 	machineChanged() {
 		return (spaces().find((s) => s.active)?.machine ?? null) !== this.machine;
 	}
 	currentState() {
-		const inventory = this.machine ? null : recentInventory();
-		const agents = inventory?.agents ? mergeInventory(this.agents ?? [], inventory.agents) : this.agents;
+		const inventoryValue = this.machine ? null : shared(INVENTORY_KEY);
+		const inventory = this.catalog.inventory(inventoryValue);
+		const agents = this.catalog.current(inventoryValue);
 		const disabled = new Set(Array.isArray(inventory?.disabled) ? inventory.disabled : this.disabled);
 		return {
 			agents,
@@ -265,7 +231,7 @@ var NewMenu = class extends View {
 		return [...rows, settings];
 	}
 	agentAction(agent) {
-		const seed = MODELS[agent.key ?? ""];
+		const seed = NEW_TAB_MENU__MODEL_SPECS[agent.key ?? ""];
 		if (seed?.launchOptions) return {
 			run: () => this.launchConfigured(agent),
 			config: agent
@@ -274,22 +240,22 @@ var NewMenu = class extends View {
 		return { run: () => this.launch(agent) };
 	}
 	modelRows() {
-		const agent = this.picking;
+		const { agent, models, failed, filter } = this.modelSelection.state;
 		if (!agent) return [];
-		const models = MODELS[agent.key ?? ""]?.models ?? this.models;
+		const modelRows = NEW_TAB_MENU__MODEL_SPECS[agent.key ?? ""]?.models ?? models;
 		const rows = [{
 			label: "Default",
 			hint: "its own",
 			id: `${agent.key}-default`,
 			run: () => this.launch(agent)
 		}];
-		if (!models) return [...rows, {
-			label: this.modelsFailed ? "Could not list its models" : "Asking the agent…",
+		if (!modelRows) return [...rows, {
+			label: failed ? "Could not list its models" : "Asking the agent…",
 			disabled: true,
 			id: `${agent.key}-error`
 		}];
-		const all = uniqueModelRows(models);
-		const q = this.filter.trim().toLowerCase();
+		const all = uniqueModelRows(modelRows);
+		const q = filter.trim().toLowerCase();
 		const matching = q ? all.filter((m) => `${m.label} ${m.id}`.toLowerCase().includes(q)) : all;
 		return [
 			...rows,
@@ -311,7 +277,7 @@ var NewMenu = class extends View {
 		];
 	}
 	list() {
-		return this.picking ? this.modelRows() : [...this.createRows(), ...this.agentRows()];
+		return this.modelSelection.state.agent ? this.modelRows() : [...this.createRows(), ...this.agentRows()];
 	}
 	wheel(rows) {
 		const list = this.list();
@@ -337,31 +303,20 @@ var NewMenu = class extends View {
 		if (i >= 0) this.at = i;
 	}
 	pickModel(agent, cx) {
-		this.backAt = this.at;
-		this.picking = agent;
+		const request = this.modelSelection.select(agent, this.at);
 		this.at = 0;
-		this.filter = "";
 		this.input.set_value("");
-		this.models = cachedModels(agent.key ?? "");
-		this.modelsFailed = false;
 		this.input.focus();
 		cx.timer.after(0, () => this.input.focus());
-		const probe = MODELS[agent.key ?? ""].probe;
-		if (this.models || !probe) return;
+		if (request === null) return;
 		cx.spawn(async (taskCx) => {
-			try {
-				const models = await probeModels(agent.key ?? "", probe);
-				if (!models) return;
-				if (this.picking === agent) this.models = models;
-			} catch {
-				if (this.picking === agent) this.modelsFailed = true;
-			}
+			await this.modelSelection.load(agent, request);
 			taskCx.notify();
 		});
 	}
 	back() {
-		this.picking = null;
-		this.at = this.backAt;
+		this.at = this.modelSelection.state.backAt;
+		this.modelSelection.back();
 		this.handle.focus();
 	}
 	launchConfigured(agent) {
@@ -531,8 +486,7 @@ var NewMenu = class extends View {
 		return HoverCard.new(`${NEW_TAB_MENU__TIP_ID_PREFIX}${row.tip}`).flex_none().anchor("top_center").open_delay(150).close_delay(0).trigger(button).content(this.tipHot === row.tip ? this.terminalTip(row) : div());
 	}
 	terminalTip(row) {
-		let caps = [];
-		if (row.hint) caps = row.hint.includes("+") ? row.hint.split("+") : [...row.hint];
+		const caps = hintCaps(row.hint);
 		const card = h_flex().h(34).px(10).gap(10).items_center().rounded(8).border_1().border_color("#e4e4e7").bg("#f4f4f5").shadow_md().child(div().text_size(13).font_medium().text_color("#18181b").child(row.label)).when(caps.length > 0, (el) => el.child(h_flex().gap(4).children(caps.map((key) => div().size(20).rounded(4).bg("#a1a1aa").flex().items_center().justify_center().text_size(12).text_color("#18181b").child(key)))));
 		return div().relative().mt(4).pt(7).child(card).child(div().absolute().top(0).left(0).right(0).flex().justify_center().child(svg("mods/orca-assets/tip-arrow--orca-tab-dropdown.svg").w(14).h(8).flex_none()));
 	}
@@ -575,7 +529,7 @@ var NewMenu = class extends View {
 			this.agentAt += dir;
 			this.agentAt = Math.max(0, Math.min(this.agentAt, Math.max(0, this.agentRows().length - 5)));
 			cx.notify();
-		})).opacity(enabled ? 1 : .35).child(svg(dir < 0 ? "mods/orca-assets/chevron-left--orca-header.svg" : "mods/orca-assets/chevron-right--orca-header.svg").size(14).flex_none().text_color(t.muted));
+		})).opacity(enabled ? 1 : NEW_TAB_MENU__DISABLED_AGENT_ARROW_OPACITY).child(svg(dir < 0 ? "mods/orca-assets/chevron-left--orca-header.svg" : "mods/orca-assets/chevron-right--orca-header.svg").size(14).flex_none().text_color(t.muted));
 	}
 	row(row, i, t, onClick) {
 		const id = row.id === "back" ? NEW_TAB_MENU__BACK_TO_AGENT_LIST_ID : `${NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX}${row.id}`;
@@ -599,7 +553,7 @@ var NewMenu = class extends View {
 	}
 	render() {
 		const t = theme();
-		return this.picking ? this.renderPicker(t) : this.renderPalette(t);
+		return this.modelSelection.state.agent ? this.renderPicker(t) : this.renderPalette(t);
 	}
 	renderPalette(t) {
 		return v_flex().id(NEW_TAB_MENU__POPUP_ID).track_focus(this.handle).w(menuWidth(this.agentRows().length)).p(6).gap(6).bg(t.popover).rounded(8).border_1().border_color(t.border).shadow_md().on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_mouse_move((e) => this.trackBounds(e)).on_mouse_down_out(() => {
@@ -611,7 +565,7 @@ var NewMenu = class extends View {
 		}).child(this.operationBar(t)).child(div().w_full().h(1).bg(t.border)).child(this.agentBar(t));
 	}
 	renderPicker(t) {
-		const picking = this.picking;
+		const picking = this.modelSelection.state.agent;
 		const page = this.wheel(11);
 		return v_flex().id(NEW_TAB_MENU__MODEL_PICKER_ID).track_focus(this.handle).w_full().min_h(0).p(4).bg(t.popover).rounded(8).border_1().border_color(t.border).shadow_md().on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_mouse_move((e) => this.trackBounds(e)).on_mouse_down_out(() => {
 			if (!shared("orca-agent-flyout")) this.closeMenu();
@@ -630,17 +584,8 @@ var NewMenu = class extends View {
 		}));
 	}
 };
-const SHARED_ASSET_PATHS = Object.freeze({
-	"mods/orca-tab-dropdown/chevron-left.svg": "mods/orca-assets/chevron-left--orca-agent-settings.svg",
-	"mods/orca-tab-dropdown/chevron-right.svg": "mods/orca-assets/chevron-right--orca-agent-settings.svg",
-	"mods/orca-tab-dropdown/freebuff.png": "mods/orca-assets/freebuff--orca-tab-dropdown.png",
-	"mods/orca-tab-dropdown/git-branch-plus.svg": "mods/orca-assets/git-branch-plus--orca-context-menu.svg",
-	"mods/orca-tab-dropdown/search.svg": "mods/orca-assets/search--orca-tab-dropdown.svg",
-	"mods/orca-tab-dropdown/square-terminal.svg": "mods/orca-assets/square-terminal--orca-agent-flyout.svg",
-	"mods/orca-tab-dropdown/workflow.svg": "mods/orca-assets/workflow--orca-context-menu.svg"
-});
 function sharedAsset(path) {
-	return SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
+	return NEW_TAB_MENU__ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
 }
 
 export { NewMenu as default };

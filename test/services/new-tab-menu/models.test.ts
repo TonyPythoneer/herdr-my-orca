@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "vite-plus/test";
-import { MODELS } from "../../../src/config/definitions/new-tab-models.js";
+import { NEW_TAB_MENU__MODEL_SPECS } from "../../../src/config/definitions/new-tab-models.js";
+import { probeModels } from "../../../src/services/new-tab-menu/model-cache.js";
 
 type Exec = (command: string, args?: string[]) => Promise<{ code: number; stdout?: string }>;
 const globals = globalThis as typeof globalThis & { __herdrExec?: Exec };
@@ -24,9 +25,7 @@ afterEach(() => {
 });
 
 async function probe(key: string): Promise<unknown> {
-  const run = MODELS[key].probe;
-  assert.ok(run);
-  return run();
+  return probeModels(key);
 }
 
 test("the probe tries the bare command, then each install directory in order, and keeps the first that runs", async () => {
@@ -79,13 +78,14 @@ test("agy models are tab-separated id and label pairs, trimmed, with incomplete 
 });
 
 test("the built-in specs mark the flyout agents, the static model lists and the probed lists", () => {
-  assert.equal(MODELS.claude.launchOptions, true);
-  assert.equal(MODELS.gemini.flag, "-m");
-  assert.equal(MODELS.gemini.probe, undefined);
+  assert.equal(NEW_TAB_MENU__MODEL_SPECS.claude.launchOptions, true);
+  assert.equal(NEW_TAB_MENU__MODEL_SPECS.gemini.flag, "-m");
+  assert.equal(NEW_TAB_MENU__MODEL_SPECS.gemini.probe, undefined);
   assert.deepEqual(
-    MODELS.grok.models?.map((model) => model.id),
+    NEW_TAB_MENU__MODEL_SPECS.grok.models?.map((model) => model.id),
     ["grok-4.7", "grok-4.6", "grok-4.5"],
   );
-  assert.equal(MODELS.antigravity.flag, "--model");
-  assert.equal(typeof MODELS.omp.probe, "function");
+  assert.equal(NEW_TAB_MENU__MODEL_SPECS.antigravity.flag, "--model");
+  assert.equal(NEW_TAB_MENU__MODEL_SPECS.antigravity.probe, "agy");
+  assert.equal(NEW_TAB_MENU__MODEL_SPECS.omp.probe, "omp");
 });
