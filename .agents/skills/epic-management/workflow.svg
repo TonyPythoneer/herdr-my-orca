@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 540" role="img" aria-labelledby="title desc">
+<title id="title">Epic management workflow</title>
+<desc id="desc">Formatting initializes the task board. Execution encloses Todo, Doing, Done and task environment cleanup. Speech bubbles describe transitions and activities, not additional states. Report reads the entire Execution state independently.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#64748b"/></marker></defs>
+<rect width="1000" height="540" rx="12" fill="#f8fafc"/>
+<g font-family="system-ui,sans-serif" fill="#172554" text-anchor="middle">
+<rect x="82" y="18" width="184" height="42" rx="7" fill="#e2e8f0" stroke="#94a3b8"/>
+<text x="174" y="44" font-size="17" font-weight="600">Formatting</text>
+<rect x="24" y="88" width="704" height="428" rx="10" fill="#fff" stroke="#64748b" stroke-width="2"/>
+<text x="376" y="114" font-size="18" font-weight="600">Execution</text>
+<rect x="82" y="140" width="184" height="42" rx="6" fill="#e5e7eb"/>
+<text x="174" y="166" font-size="16" font-weight="600">Todo</text>
+<path d="M310 128H696Q704 128 704 136V182Q704 190 696 190H310Q302 190 302 182V169L280 161L302 153V136Q302 128 310 128Z" fill="#f8fafc" stroke="#94a3b8"/>
+<text x="503" y="149" font-size="14" font-weight="600">On claim</text>
+<text x="503" y="167" font-size="12">Create contract-named branch + worktree from Source</text>
+<text x="503" y="182" font-size="12">Record Base, Branch, Worktree, Target and attribution</text>
+<rect x="82" y="251" width="184" height="42" rx="6" fill="#dbeafe"/>
+<text x="174" y="277" font-size="16" font-weight="600">Doing</text>
+<path d="M310 221H696Q704 221 704 229V315Q704 323 696 323H310Q302 323 302 315V280L280 272L302 264V229Q302 221 310 221Z" fill="#eff6ff" stroke="#94a3b8"/>
+<text x="503" y="242" font-size="14" font-weight="600">Implement · test · fix · verify · commit</text>
+<text x="503" y="260" font-size="12">Handoff (~60 min stalled): reuse branch/worktree</text>
+<text x="503" y="282" font-size="12">Squash related commits · push · rebase on Target</text>
+<text x="503" y="300" font-size="12">Reverify · push with lease if needed</text>
+<rect x="82" y="362" width="184" height="42" rx="6" fill="#dcfce7"/>
+<text x="174" y="388" font-size="16" font-weight="600">Done</text>
+<path d="M310 350H696Q704 350 704 358V408Q704 416 696 416H310Q302 416 302 408V391L280 383L302 375V358Q302 350 310 350Z" fill="#ecfdf5" stroke="#15803d"/>
+<text x="503" y="374" font-size="14" font-weight="600">Merge into Target · verify integration</text>
+<text x="503" y="394" font-size="12">All BDD scenarios pass; record SHA and finish time</text>
+<rect x="48" y="450" width="252" height="44" rx="6" fill="#f1f5f9" stroke="#94a3b8"/>
+<text x="174" y="469" font-size="14" font-weight="600">Remove task branch + worktree</text>
+<text x="174" y="485" font-size="11">Clean and fully merged only</text>
+<rect x="310" y="450" width="394" height="44" rx="6" fill="#f8fafc" stroke="#e2e8f0"/>
+<text x="507" y="469" font-size="12">All tasks Done + exit gate passed</text>
+<text x="507" y="485" font-size="12">Preserve Git history; remove Epic records</text>
+<rect x="782" y="219" width="194" height="108" rx="8" fill="#fff" stroke="#94a3b8" stroke-dasharray="5 4"/>
+<text x="879" y="243" font-size="13" fill="#475569">Human observer</text>
+<text x="879" y="268" font-size="18" font-weight="600">Report</text>
+<text x="879" y="288" font-size="12">report.py → HTML</text>
+<text x="879" y="307" font-size="12">Read-only · on demand</text>
+<text x="755" y="263" font-size="10" fill="#475569">Read</text>
+</g>
+<g stroke="#64748b" stroke-width="1.6" fill="none" marker-end="url(#arrow)">
+<path d="M174 60V138"/><path d="M174 182V249"/><path d="M174 293V360"/><path d="M174 404V448"/>
+<path d="M782 273H730" stroke-dasharray="4 4"/>
+</g>
+</svg>

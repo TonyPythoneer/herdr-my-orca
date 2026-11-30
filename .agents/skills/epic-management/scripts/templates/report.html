@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Epic Report</title>
+<style>
+body{font:15px system-ui,sans-serif;max-width:960px;margin:32px auto;padding:0 16px;color:#222;background:#fff}
+h2{margin-top:32px}
+nav{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
+button{font:inherit;padding:8px 12px;border:1px solid #aaa;background:#fff;cursor:pointer}
+button[aria-pressed=true]{background:#e7edf3;font-weight:600;border-color:#334155}
+table{border-collapse:collapse;width:100%}
+td,th{padding:8px;text-align:left;border-bottom:1px solid #ddd}
+details{border-bottom:1px solid #ddd;padding:12px 0}
+summary{cursor:pointer}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
+dd{overflow-wrap:anywhere}
+progress{accent-color:#39825c;width:min(240px,50%)}
+.bar{display:flex;height:16px}
+.todo{background:#9ca3af}
+.doing{background:#467eb5}
+.done{background:#39825c}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<h1>Epic Report</h1>
+<p>$branch · <code>$commit</code> · $dirty$pr</p>
+<p>Generated: $generated</p>
+<p>Read-only snapshot. Counts reflect recorded checkboxes, not independent verification of Git ancestry or tests.</p>
+$epics
+<script>
+document.querySelectorAll("[data-tabs]").forEach(root => {
+  const buttons = [...root.children[0].children];
+  const panels = [...root.children].slice(1);
+  buttons.forEach((button, i) => button.addEventListener("click", () => {
+    buttons.forEach((other, j) => other.setAttribute("aria-pressed", String(j === i)));
+    panels.forEach((panel, j) => panel.hidden = j !== i);
+  }));
+});
+</script>
+</body>
+</html>
+
+<template id="epic">
+<section>
+  <h2>$name</h2>
+  <p>Target: $target</p>
+  <h3>Overview</h3>
+  <p>Verified scenarios: $progress</p>
+  <p>Integrated tasks: $done/$total</p>
+  <h4>By status</h4>
+  <div class="bar" aria-label="$legend">$bars</div>
+  <p>$legend</p>
+  <h4>By task type × status</h4>
+  <table>
+    <thead><tr><th>Type</th><th>Todo</th><th>Doing</th><th>Done</th></tr></thead>
+    <tbody>$rows</tbody>
+  </table>
+  <h4>Exit gate</h4>$gate
+  <h3>Tasks</h3>$tasks
+</section>
+</template>
+<template id="task">
+<details>
+  <summary>$title — $progress</summary>
+  <h4>Claim history</h4>$history
+  <p>Done: $completion</p>
+  <dl>$metadata</dl>
+  <h4>Scope</h4><pre>$scope</pre>
+  <h4>Expected output</h4>$expected
+</details>
+</template>
+<template id="history"><table><thead><tr><th>CLI</th><th>Model</th><th>Effort</th><th>Claimed at</th></tr></thead><tbody>$rows</tbody></table></template>
+<template id="row"><tr>$cells</tr></template>
+<template id="cell"><td>$value</td></template>
+<template id="type_row"><tr><th>$kind</th>$cells</tr></template>
+<template id="metadata"><dt>$key</dt><dd>$value</dd></template>
+<template id="progress"><progress value="$passed" max="$maximum"></progress> $passed/$total ($percent%)</template>
+<template id="checklist"><ul>$items</ul></template>
+<template id="check"><li>$mark $label</li></template>
+<template id="scenario"><li>$mark $label<ul>$steps</ul></li></template>
+<template id="step"><li>$value</li></template>
+<template id="tabs"><div data-tabs><nav>$buttons</nav>$panels</div></template>
+<template id="button"><button type="button" aria-pressed="$active">$label</button></template>
+<template id="panel"><div data-panel$hidden>$content</div></template>
+<template id="bar"><span class="$state" style="flex:$count"></span></template>
+<template id="pr"> · <a href="$url">PR</a></template>
+<template id="empty"><p>$message</p></template>
