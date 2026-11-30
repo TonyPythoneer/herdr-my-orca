@@ -95,7 +95,8 @@ function collectHardcodedSites(path: string, text: string, report: ContractRepor
 }
 
 const genericScopeHelper = /\b(scopedId|createId|buildScopedId)\b/g;
-const indexInterpolation = /\$\{\s*(i|j|k|n|idx|index|\w*Index|position|pos)\s*\}/;
+const indexInterpolation =
+  /\$\{[^}]*\b(?:i|j|k|n|idx|index|[A-Za-z_$][\w$]*Index|position|pos)\b[^}]*\}|\$\{[^}]*\.\s*(?:findIndex|indexOf)\s*\(/;
 const leadingInterpolation = /(?:\.id|\.new)\(\s*`\$\{\s*([^}]*)\}/g;
 const canonicalPrefixName = /^[A-Z][A-Z0-9_]*_PREFIX$/;
 const surfaceInjectedPrefixName = /^[a-z][A-Za-z0-9]*IdPrefix$/;

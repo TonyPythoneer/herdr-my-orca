@@ -928,18 +928,18 @@ Evidence:
 
 ## Task 26: Strengthen UI ID Validation
 
-Status: IN PROGRESS
+Status: VERIFIED
 
-- [ ] Duplicate canonical definitions.
-- [ ] Invalid constant names.
-- [ ] Invalid ID formats.
-- [ ] Hardcoded project-owned IDs.
-- [ ] Missing canonical definitions.
-- [ ] Invalid identifier imports.
-- [ ] Prohibited generic scope concatenation.
-- [ ] Clearly identifiable index-based runtime identities.
-- [ ] Duplicate static identities.
-- [ ] Invalid dynamic prefixes.
+- [x] Duplicate canonical definitions.
+- [x] Invalid constant names.
+- [x] Invalid ID formats.
+- [x] Hardcoded project-owned IDs.
+- [x] Missing canonical definitions.
+- [x] Invalid identifier imports.
+- [x] Prohibited generic scope concatenation.
+- [x] Clearly identifiable index-based runtime identities.
+- [x] Duplicate static identities.
+- [x] Invalid dynamic prefixes.
 
 Add positive and negative test fixtures. Do not claim that automated format validation proves semantic correctness.
 
@@ -953,7 +953,8 @@ Evidence:
 - Added malformed-definition coverage: all exported definitions are inventoried, malformed constant names and non-string initializers are reported, and malformed exports remain visible to import resolution. Tests: `test/tooling/ui-id-contract.test.ts` (10 cases). Targeted test and lint/type check passed; included in commit `5ca96bb9`.
 - Manual check: ModelSelectionItem's injected visibilityIdPrefix receives a canonical ternary at components/agent-launch/agent-config-view.ts:1034 (read and verified).
 - Named import aliases now resolve against the imported export name before `as`: aliasing a defined ID export passes, while aliasing a missing export still fails. Focused tests: 13 passed; `pnpm check:ts` passed; strict UI ID validation reports 333 definitions before the latest agent-detail prefix, and 334 now. Included in commit `5ca96bb9`.
-- Pending: generic prefix-word rule (for example TAB_DROPDOWN__ITEM_ID_PREFIX = "tab-dropdown--item-", CONTEXT_MENU__ITEM_ID_PREFIX, SPLIT_MENU__ITEM_ID_PREFIX). It is enforced after the New Tab Menu migration in Task 18.
+- Extended index-identity detection to arithmetic expressions, `findIndex()` and `indexOf()` inside dynamic IDs. Tests reject each form and accept a stable domain ID containing a number. The New Tab Menu migration replaced `TAB_DROPDOWN__ITEM_ID_PREFIX` with action-specific IDs, satisfying the generic-prefix gate.
+- Current verification: `pnpm exec vp test run test/tooling/ui-id-contract.test.ts` → 14 passed; `pnpm check:ts`, `pnpm check:ui-ids` (334 definitions, 0 errors), `vp check` and `git diff --check` pass. `vp check` retains the existing `scripts/orca-ui-fixture.mjs` function-length warning.
 
 ## Task 27: Complete Test Ownership and Regression Coverage
 

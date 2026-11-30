@@ -198,6 +198,9 @@ it("rejects generic scope helpers, index-based runtime ids and non-canonical dyn
           "const a = scopedId(ROW__ID);",
           "const b = foo.id(`${ROW__ITEM_ID_PREFIX}${rowIndex}`);",
           "const c = foo.id(`${rowKey}${model.id}`);",
+          "const d = foo.id(`${ROW__ID_PREFIX}${rowIndex + 1}`);",
+          "const e = foo.id(`${ROW__ID_PREFIX}${rows.findIndex((row) => row.id === id)}`);",
+          "const f = foo.id(`${ROW__ID_PREFIX}${rows.indexOf(row)}`);",
         ].join("\n"),
       ],
     ]),
@@ -207,6 +210,13 @@ it("rejects generic scope helpers, index-based runtime ids and non-canonical dyn
   assert.ok(
     report.errors.some((e) => e.includes("does not start with a canonical *_PREFIX: rowKey")),
   );
+});
+
+it("accepts a stable domain identity that contains a number", () => {
+  const report = checkContract(
+    new Map([["src/components/x/main.ts", "const id = foo.id(`${TASK__ID_PREFIX}${taskId}`);"]]),
+  );
+  assert.deepEqual(report.errors, []);
 });
 
 it("accepts stable identities behind a canonical prefix, a surface-selected prefix or an injected prefix", () => {
