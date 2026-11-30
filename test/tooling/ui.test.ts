@@ -143,6 +143,16 @@ it("cmdWhere reports no match for unknown term", () => {
   assert.ok(logged.length > 0, "expected console.log output");
 });
 
+it("cmdWhere resolves a component to its semantic owner and mirrored tests", () => {
+  captureLog();
+  cmdWhere(index, { _: ["Menu"] });
+  releaseLog();
+  const output = logged.join("\n");
+  assert.match(output, /source:\s+src\/components\/context-menu\/native-context-menu\.ts/);
+  assert.match(output, /owner:\s+orca-context-menu/);
+  assert.match(output, /tests:.*test\/components\/context-menu\/context-menu\.test\.ts/);
+});
+
 it("cmdWhere reports the canonical definition and runtime consumer for a UI ID", () => {
   captureLog();
   cmdWhere(index, { _: ["sidebar-projects--workspace-list"] });

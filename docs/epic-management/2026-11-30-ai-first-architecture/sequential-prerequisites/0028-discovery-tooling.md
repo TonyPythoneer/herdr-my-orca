@@ -50,7 +50,7 @@
 
 ## Expected output
 
-- [ ] Complete delivery outcome
+- [x] Complete delivery outcome
   - Given the task's Scope, current Source and existing behavior
   - When the final candidate is implemented and verified against the full task contract
   - Then Current find/where/outline/mod/pages/config queries resolve actual semantic owner, canonical definition, consumers, native entry, config, associated tests and delivery mapping across all named surfaces. Remove stale path assumptions/aliases except compatibility; provide representative command/output and regression tests.
@@ -70,7 +70,7 @@
   - When the implementer and verifier run the relevant find, where, outline, pages and config queries and discovery regression tests
   - Then identifier lookup resolves actual consumers.
 
-- [ ] Ensure component lookup resolves the correct semantic owner.
+- [x] Ensure component lookup resolves the correct semantic owner.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier run the relevant find, where, outline, pages and config queries and discovery regression tests
   - Then component lookup resolves the correct semantic owner.
@@ -85,7 +85,7 @@
   - When the implementer and verifier run the relevant find, where, outline, pages and config queries and discovery regression tests
   - Then configuration lookup resolves the canonical setting.
 
-- [ ] Ensure associated tests are discoverable.
+- [x] Ensure associated tests are discoverable.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier run the relevant find, where, outline, pages and config queries and discovery regression tests
   - Then associated tests are discoverable.
@@ -109,3 +109,5 @@
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier run the relevant find, where, outline, pages and config queries and discovery regression tests
   - Then the specified obsolete or redundant items are absent: obsolete active naming aliases unless compatibility requires them.
+
+- Logic: 2026-11-30 closure: `ui.ts where <component>` now prints owner mod and mirrored tests (e.g. `where Menu` → owner orca-context-menu, tests test/components/context-menu/*). Regression: test/tooling/ui.test.ts. find/where/outline/mod/pages/config queries exercised; vp test 224+ files pass.

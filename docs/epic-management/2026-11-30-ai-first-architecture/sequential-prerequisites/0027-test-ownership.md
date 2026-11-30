@@ -40,17 +40,17 @@
   - When the final candidate is implemented and verified against the full task contract
   - Then Tests and fixtures mirror actual source owners; delivered-only tests remain isolated; imports/mocks/mappings follow moves. Existing coverage retained and missing extracted behavior, stable IDs and independent controls covered. Full test suite passes and leaves tracked files unchanged.
 
-- [ ] Ensure tests mirror the final source ownership.
+- [x] Ensure tests mirror the final source ownership.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect test ownership and run relevant regression suites and the tracked-file guard
   - Then tests mirror the final source ownership.
 
-- [ ] Move business operation tests alongside corresponding service ownership.
+- [x] Move business operation tests alongside corresponding service ownership.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect test ownership and run relevant regression suites and the tracked-file guard
   - Then the source and all consumers reflect the required relocation: business operation tests alongside corresponding service ownership.
 
-- [ ] Move state coordination tests alongside corresponding composable ownership.
+- [x] Move state coordination tests alongside corresponding composable ownership.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect test ownership and run relevant regression suites and the tracked-file guard
   - Then the source and all consumers reflect the required relocation: state coordination tests alongside corresponding composable ownership.
@@ -85,7 +85,7 @@
   - When the implementer and verifier inspect test ownership and run relevant regression suites and the tracked-file guard
   - Then the affected dynamic imports reflect the current canonical implementation.
 
-- [ ] Update test fixtures.
+- [x] Update test fixtures.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect test ownership and run relevant regression suites and the tracked-file guard
   - Then the affected test fixtures reflect the current canonical implementation.
@@ -119,3 +119,5 @@
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier inspect test ownership and run relevant regression suites and the tracked-file guard
   - Then recorded verification demonstrates that tests do not unexpectedly modify tracked files.
+
+- Logic: 2026-11-30 progress: every test directory under test/{components,services,composables,primitives,config} has a matching src directory (scripted scan, 0 strays); added tests for workspace-path, text-search, output-style, git-status parseStatus, sidebar-plan. Open: independent-control regression tests and extracted-responsibility coverage for ~62 interactive builders still lacking stable IDs (`ui.ts audit`: 62/140) — blocked on T0017.
