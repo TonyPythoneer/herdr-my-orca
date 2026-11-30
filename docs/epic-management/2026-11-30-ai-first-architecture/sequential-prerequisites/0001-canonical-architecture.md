@@ -2,9 +2,8 @@
 
 ## Status
 
-- [x] Doing
-  - `<Codex | GPT-6 | N/A | 2026-11-30T17:00+08:00>`
-- [ ] Done
+- [ ] Doing
+- [x] Done `<2026-11-30T17:16+08:00 | bcff44a4>`
 
 ## Metadata
 
