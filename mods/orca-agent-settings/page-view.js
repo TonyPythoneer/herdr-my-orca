@@ -4,6 +4,8 @@ import { permissionSummary } from "./permission-plan.js";
 import { timeLabel } from "./util.js";
 import { backButton, badge, banner, empty, group, section } from "./parts.js";
 import { railRows } from "./agent-rail.js";
+import { AGENT_SETTINGS__PAGE_ROOT_ID } from "./agent-settings-ids.js";
+import { AGENT_SETTINGS__HERDR_ENVIRONMENT_CARD_ID, AGENT_SETTINGS__HERDR_ENVIRONMENT_TOGGLE_ID, AGENT_SETTINGS__KEYBOARD_FOCUS_TARGET_ID, AGENT_SETTINGS__LITELLM_CARD_ID, AGENT_SETTINGS__LITELLM_TOGGLE_ID, AGENT_SETTINGS__SCROLL_AREA_VIEWPORT_ID } from "./agent-settings-page-ids.js";
 import { div, image, svg } from "gpui-kit";
 import { Button, Input, Link, h_flex, v_flex } from "gpui-base";
 import { layout, settings, shared } from "herdr";
@@ -26,7 +28,7 @@ function permissionsCardView(owner, rows, t, compact = false) {
 }
 function environmentCardView(owner, t) {
 	const on = owner.herdrEnv;
-	return v_flex().id("am-herdr-env-card").w_full().p(12).gap(10).rounded(10).border_1().border_color(t.border).bg(t.surface).child(h_flex().w_full().items_center().gap(16).child(v_flex().flex_1().min_w(0).gap(3).child(div().text_size(13).font_semibold().text_color(t.foreground).child("Agent environment")).child(div().text_size(11).line_height("16px").text_color(t.muted).child("Adds HERDR_ENV=1 to new agent commands, so tools can tell they are running inside Herdr."))).child(div().id("am-herdr-env-toggle").w(36).h(20).flex_none().flex().items_center().p(2).rounded_full().bg(on ? t.foreground : t.input).when(owner.herdrEnvSaving || owner.persisting || owner.managerError, (el) => el.opacity(.45)).when(!owner.herdrEnvSaving && !owner.persisting && !owner.managerError, (el) => el.cursor_pointer()).role("switch").checked(on).accessibility_label("Add HERDR_ENV=1 to new agent commands").tooltip(owner.herdrEnvSaving ? "Saving…" : "Add HERDR_ENV=1 to new agent commands").when(!owner.herdrEnvSaving && !owner.persisting && !owner.managerError, (el) => el.on_click((_event, cx) => owner.setHerdrEnv(!on, cx))).child(h_flex().w_full().items_center().when(on, (el) => el.justify_end()).when(!on, (el) => el.justify_start()).child(div().size(16).rounded_full().bg(on ? t.background : t.muted)))));
+	return v_flex().id(AGENT_SETTINGS__HERDR_ENVIRONMENT_CARD_ID).w_full().p(12).gap(10).rounded(10).border_1().border_color(t.border).bg(t.surface).child(h_flex().w_full().items_center().gap(16).child(v_flex().flex_1().min_w(0).gap(3).child(div().text_size(13).font_semibold().text_color(t.foreground).child("Agent environment")).child(div().text_size(11).line_height("16px").text_color(t.muted).child("Adds HERDR_ENV=1 to new agent commands, so tools can tell they are running inside Herdr."))).child(div().id(AGENT_SETTINGS__HERDR_ENVIRONMENT_TOGGLE_ID).w(36).h(20).flex_none().flex().items_center().p(2).rounded_full().bg(on ? t.foreground : t.input).when(owner.herdrEnvSaving || owner.persisting || owner.managerError, (el) => el.opacity(.45)).when(!owner.herdrEnvSaving && !owner.persisting && !owner.managerError, (el) => el.cursor_pointer()).role("switch").checked(on).accessibility_label("Add HERDR_ENV=1 to new agent commands").tooltip(owner.herdrEnvSaving ? "Saving…" : "Add HERDR_ENV=1 to new agent commands").when(!owner.herdrEnvSaving && !owner.persisting && !owner.managerError, (el) => el.on_click((_event, cx) => owner.setHerdrEnv(!on, cx))).child(h_flex().w_full().items_center().when(on, (el) => el.justify_end()).when(!on, (el) => el.justify_start()).child(div().size(16).rounded_full().bg(on ? t.background : t.muted)))));
 }
 function gatewayField(t, id, label, state) {
 	return v_flex().w_full().gap(4).child(div().text_size(10).font_semibold().text_color(t.dim).child(label)).child(h_flex().w_full().h(32).px(8).rounded(6).border_1().border_color(t.input).bg(t.background).child(Input.new(state).flex_1().min_w(0).text_size(12).text_color(t.foreground).bg("#00000000")));
@@ -104,7 +106,7 @@ function gatewayHealth(owner, t) {
 	};
 }
 function gatewayHeader(owner, t, on) {
-	return h_flex().w_full().items_center().gap(16).child(v_flex().flex_1().min_w(0).gap(3).child(h_flex().items_center().gap(6).child(image("mods/orca-assets/litellm_favicon_light_32.png").w(16).h(16).rounded_full()).child(div().text_size(13).font_semibold().text_color(t.foreground).child("LiteLLM"))).child(div().text_size(11).line_height("16px").text_color(t.muted).child("Managed records usage; existing checks health. Running sessions keep their current route."))).child(div().id("am-litellm-toggle").w(36).h(20).flex_none().flex().items_center().p(2).rounded_full().bg(on ? t.foreground : t.input).when(owner.litellmBusy, (el) => el.opacity(.45)).when(!owner.litellmBusy, (el) => el.cursor_pointer()).role("switch").checked(on).accessibility_label("Enable LiteLLM for Model Provider launches").tooltip(owner.litellmBusy ? "Saving…" : "Applies to new Model Provider launches").when(!owner.litellmBusy, (el) => el.on_click((_event, cx) => owner.toggleLiteLLM(cx))).child(h_flex().w_full().items_center().when(on, (el) => el.justify_end()).when(!on, (el) => el.justify_start()).child(div().size(16).rounded_full().bg(on ? t.background : t.muted))));
+	return h_flex().w_full().items_center().gap(16).child(v_flex().flex_1().min_w(0).gap(3).child(h_flex().items_center().gap(6).child(image("mods/orca-assets/litellm_favicon_light_32.png").w(16).h(16).rounded_full()).child(div().text_size(13).font_semibold().text_color(t.foreground).child("LiteLLM"))).child(div().text_size(11).line_height("16px").text_color(t.muted).child("Managed records usage; existing checks health. Running sessions keep their current route."))).child(div().id(AGENT_SETTINGS__LITELLM_TOGGLE_ID).w(36).h(20).flex_none().flex().items_center().p(2).rounded_full().bg(on ? t.foreground : t.input).when(owner.litellmBusy, (el) => el.opacity(.45)).when(!owner.litellmBusy, (el) => el.cursor_pointer()).role("switch").checked(on).accessibility_label("Enable LiteLLM for Model Provider launches").tooltip(owner.litellmBusy ? "Saving…" : "Applies to new Model Provider launches").when(!owner.litellmBusy, (el) => el.on_click((_event, cx) => owner.toggleLiteLLM(cx))).child(h_flex().w_full().items_center().when(on, (el) => el.justify_end()).when(!on, (el) => el.justify_start()).child(div().size(16).rounded_full().bg(on ? t.background : t.muted))));
 }
 function gatewayModeButtons(owner, t) {
 	return h_flex().gap(6).child(owner.button("am-litellm-local", "Managed", t, (_event, cx) => owner.setLiteLLMMode("local", cx), {
@@ -152,7 +154,7 @@ function gatewayCardView(owner, t) {
 	const local = owner.litellmStatus?.local;
 	const remote = owner.litellmStatus?.remote;
 	const health = gatewayHealth(owner, t);
-	return v_flex().id("am-litellm-card").w_full().p(12).gap(10).rounded(10).border_1().border_color(t.border).bg(t.surface).child(gatewayHeader(owner, t, on)).child(gatewayModeButtons(owner, t)).when(on, (el) => el.child(div().text_size(11).text_color(t.muted).child("Turn off LiteLLM to change mode."))).when(on && owner.litellmMode === "local" && Boolean(local) && !local?.usable, (el) => el.child(div().text_size(11).line_height("16px").text_color(t.blocked).child("LiteLLM is on, but the managed gateway is not ready. New Model Provider launches will fail. If you use litellm-gateway, switch to Quickstart."))).when(owner.litellmMode === "local", (el) => el.child(gatewayLocalSection(owner, t, local, health))).when(owner.litellmMode === "quickstart", (el) => remote ? el.child(gatewayQuickstartSection(owner, t, remote, health, on)) : el).when(owner.litellmMode === "remote", (el) => remote ? el.child(gatewayRemoteSection(owner, t, remote, health, on)) : el).when(Boolean(owner.litellmError), (el) => el.child(div().text_size(11).text_color(t.blocked).child(owner.litellmError ?? "")));
+	return v_flex().id(AGENT_SETTINGS__LITELLM_CARD_ID).w_full().p(12).gap(10).rounded(10).border_1().border_color(t.border).bg(t.surface).child(gatewayHeader(owner, t, on)).child(gatewayModeButtons(owner, t)).when(on, (el) => el.child(div().text_size(11).text_color(t.muted).child("Turn off LiteLLM to change mode."))).when(on && owner.litellmMode === "local" && Boolean(local) && !local?.usable, (el) => el.child(div().text_size(11).line_height("16px").text_color(t.blocked).child("LiteLLM is on, but the managed gateway is not ready. New Model Provider launches will fail. If you use litellm-gateway, switch to Quickstart."))).when(owner.litellmMode === "local", (el) => el.child(gatewayLocalSection(owner, t, local, health))).when(owner.litellmMode === "quickstart", (el) => remote ? el.child(gatewayQuickstartSection(owner, t, remote, health, on)) : el).when(owner.litellmMode === "remote", (el) => remote ? el.child(gatewayRemoteSection(owner, t, remote, health, on)) : el).when(Boolean(owner.litellmError), (el) => el.child(div().text_size(11).text_color(t.blocked).child(owner.litellmError ?? "")));
 }
 function permissionTitleRow(owner, managed, permissions, t, compact) {
 	return (compact ? v_flex().w_full().gap(8) : h_flex().w_full().items_start().gap(16)).child((compact ? v_flex().w_full() : v_flex().flex_1()).min_w(0).gap(3).child(div().text_size(13).font_semibold().text_color(t.foreground).child("Permissions")).child(div().text_size(11).line_height("16px").text_color(t.muted).child("How much every agent may do without asking. Each agent can keep its own."))).child(div().when(compact, (el) => el.w_full().max_w(300)).child(permissionSelect({
@@ -250,12 +252,12 @@ function agentsPageView(owner, t) {
 	const contentPad = (owner.width || 800) < NARROW_WIDTH ? 12 : 24;
 	const header = pageHeader(owner, split.all, t, contentPad);
 	const body = pageBody(owner, split, t, contentPad);
-	return v_flex().id("agent-settings--page-root").track_focus(owner.handle).size_full().min_h(0).overflow_hidden().bg(t.background).text_size(12).on_key_down((event, cx) => owner.onKey(event, cx)).on_size_change((size, cx) => {
+	return v_flex().id(AGENT_SETTINGS__PAGE_ROOT_ID).track_focus(owner.handle).size_full().min_h(0).overflow_hidden().bg(t.background).text_size(12).on_key_down((event, cx) => owner.onKey(event, cx)).on_size_change((size, cx) => {
 		if (owner.width !== size.width) {
 			owner.width = size.width;
 			cx.notify();
 		}
-	}).child(header.flex_none()).child(v_flex().id("agent-settings--scroll-area-viewport").w_full().min_h(0).overflow_y_scrollbar().flex_1().child(body));
+	}).child(header.flex_none()).child(v_flex().id(AGENT_SETTINGS__SCROLL_AREA_VIEWPORT_ID).w_full().min_h(0).overflow_y_scrollbar().flex_1().child(body));
 }
 function isSidebarNode(value) {
 	return Boolean(value && typeof value === "object" && !("id" in value && typeof value.id !== "string"));
@@ -294,15 +296,15 @@ function anchorLayout(element, anchor, zoom, currentLeft) {
 }
 function settingsRoot(owner, viewport, header, body, t) {
 	const { anchor, zoom, currentLeft } = viewport;
-	return v_flex().id("agent-settings--page-root").size_full().min_h(0).overflow_hidden().bg(t.background).text_size(12).on_key_down((event, keyCx) => {
+	return v_flex().id(AGENT_SETTINGS__PAGE_ROOT_ID).size_full().min_h(0).overflow_hidden().bg(t.background).text_size(12).on_key_down((event, keyCx) => {
 		if (owner.permissionOpen && owner.onPermissionKey(String(event.key ?? ""), keyCx)) keyCx.stop_propagation();
 	}).on_size_change((size, sizeCx) => {
 		const wasNarrow = (owner.width || 800) < NARROW_WIDTH;
 		owner.width = size.width;
 		if (!anchor && wasNarrow !== size.width < NARROW_WIDTH) sizeCx.notify();
-	}).child(div().id("agent-settings--keyboard-focus-target").size(0).flex_none().track_focus(owner.handle).on_key_down((event, keyCx) => {
+	}).child(div().id(AGENT_SETTINGS__KEYBOARD_FOCUS_TARGET_ID).size(0).flex_none().track_focus(owner.handle).on_key_down((event, keyCx) => {
 		if (owner.onKey(event, keyCx)) keyCx.stop_propagation();
-	})).child(v_flex().id("agent-settings--scroll-area-viewport").w_full().min_w(0).min_h(0).overflow_y_scrollbar().flex_1().when(anchor, (element) => anchorLayout(element, anchor, zoom, currentLeft)).child(header).child(body));
+	})).child(v_flex().id(AGENT_SETTINGS__SCROLL_AREA_VIEWPORT_ID).w_full().min_w(0).min_h(0).overflow_y_scrollbar().flex_1().when(anchor, (element) => anchorLayout(element, anchor, zoom, currentLeft)).child(header).child(body));
 }
 function settingsPageView(owner, t, cx) {
 	const rows = railRows(owner.allRows().all);

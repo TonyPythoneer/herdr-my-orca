@@ -10,6 +10,15 @@ import { timeLabel } from "../../services/agent-settings/run-summary.js";
 import { backButton, badge, banner, empty, group, section, type PartsTheme } from "./parts.js";
 import { railRows } from "./agent-settings-sidebar.js";
 import type { AgentRows, AgentSettingRow, AgentSettingsViewOwner, GatewayLocalStatus, GatewayQuickstartStatus, LiteLLMStatus, UnofficialAgentRow } from "./agent-settings-types.js";
+import { AGENT_SETTINGS__PAGE_ROOT_ID } from "../../config/definitions/ui-ids/agent-settings-ids.js";
+import {
+  AGENT_SETTINGS__HERDR_ENVIRONMENT_CARD_ID,
+  AGENT_SETTINGS__HERDR_ENVIRONMENT_TOGGLE_ID,
+  AGENT_SETTINGS__KEYBOARD_FOCUS_TARGET_ID,
+  AGENT_SETTINGS__LITELLM_CARD_ID,
+  AGENT_SETTINGS__LITELLM_TOGGLE_ID,
+  AGENT_SETTINGS__SCROLL_AREA_VIEWPORT_ID,
+} from "../../config/definitions/ui-ids/agent-settings-page-ids.js";
 
 
 const NARROW_WIDTH = 520;
@@ -41,7 +50,7 @@ export function permissionsCardView(owner: AgentSettingsViewOwner, rows: AgentSe
 export function environmentCardView(owner: AgentSettingsViewOwner, t: PartsTheme): NativeElement {
   const on = owner.herdrEnv;
   return v_flex()
-    .id("am-herdr-env-card")
+    .id(AGENT_SETTINGS__HERDR_ENVIRONMENT_CARD_ID)
     .w_full()
     .p(12)
     .gap(10)
@@ -56,7 +65,7 @@ export function environmentCardView(owner: AgentSettingsViewOwner, t: PartsTheme
           .child(div().text_size(11).line_height("16px").text_color(t.muted)
             .child("Adds HERDR_ENV=1 to new agent commands, so tools can tell they are running inside Herdr.")))
         .child(
-          div().id("am-herdr-env-toggle").w(36).h(20).flex_none().flex().items_center().p(2).rounded_full()
+          div().id(AGENT_SETTINGS__HERDR_ENVIRONMENT_TOGGLE_ID).w(36).h(20).flex_none().flex().items_center().p(2).rounded_full()
             .bg(on ? t.foreground : t.input)
             .when(owner.herdrEnvSaving || owner.persisting || owner.managerError, el => el.opacity(0.45))
             .when(!owner.herdrEnvSaving && !owner.persisting && !owner.managerError, el => el.cursor_pointer())
@@ -129,7 +138,7 @@ function gatewayHeader(owner: AgentSettingsViewOwner, t: PartsTheme, on: boolean
         .child(div().text_size(13).font_semibold().text_color(t.foreground).child("LiteLLM")))
       .child(div().text_size(11).line_height("16px").text_color(t.muted)
         .child("Managed records usage; existing checks health. Running sessions keep their current route.")))
-    .child(div().id("am-litellm-toggle").w(36).h(20).flex_none().flex().items_center().p(2).rounded_full()
+    .child(div().id(AGENT_SETTINGS__LITELLM_TOGGLE_ID).w(36).h(20).flex_none().flex().items_center().p(2).rounded_full()
       .bg(on ? t.foreground : t.input)
       .when(owner.litellmBusy, el => el.opacity(0.45))
       .when(!owner.litellmBusy, el => el.cursor_pointer())
@@ -207,7 +216,7 @@ export function gatewayCardView(owner: AgentSettingsViewOwner, t: PartsTheme): N
   const remote = owner.litellmStatus?.remote;
   const health = gatewayHealth(owner, t);
   return v_flex()
-    .id("am-litellm-card")
+    .id(AGENT_SETTINGS__LITELLM_CARD_ID)
     .w_full()
     .p(12)
     .gap(10)
@@ -511,7 +520,7 @@ export function agentsPageView(owner: AgentSettingsViewOwner, t: PartsTheme): Na
   const header = pageHeader(owner, split.all, t, contentPad);
   const body = pageBody(owner, split, t, contentPad);
   return v_flex()
-    .id("agent-settings--page-root")
+    .id(AGENT_SETTINGS__PAGE_ROOT_ID)
     .track_focus(owner.handle)
     .size_full()
     .min_h(0)
@@ -526,7 +535,7 @@ export function agentsPageView(owner: AgentSettingsViewOwner, t: PartsTheme): Na
       }
     })
     .child(header.flex_none())
-    .child(v_flex().id("agent-settings--scroll-area-viewport").w_full().min_h(0).overflow_y_scrollbar().flex_1().child(body));
+    .child(v_flex().id(AGENT_SETTINGS__SCROLL_AREA_VIEWPORT_ID).w_full().min_h(0).overflow_y_scrollbar().flex_1().child(body));
 }
 
 
@@ -606,15 +615,15 @@ function anchorLayout(element: NativeElement, anchor: SettingsAnchor | null, zoo
 
 function settingsRoot(owner: AgentSettingsViewOwner, viewport: SettingsViewport, header: NativeElement, body: NativeElement, t: PartsTheme): NativeElement {
   const { anchor, zoom, currentLeft } = viewport;
-  return v_flex().id("agent-settings--page-root").size_full().min_h(0).overflow_hidden().bg(t.background).text_size(12)
+  return v_flex().id(AGENT_SETTINGS__PAGE_ROOT_ID).size_full().min_h(0).overflow_hidden().bg(t.background).text_size(12)
     .on_key_down((event, keyCx) => { if (owner.permissionOpen && owner.onPermissionKey(String(event.key ?? ""), keyCx)) keyCx.stop_propagation(); })
     .on_size_change((size, sizeCx) => {
       const wasNarrow = (owner.width || 800) < NARROW_WIDTH;
       owner.width = size.width;
       if (!anchor && wasNarrow !== (size.width < NARROW_WIDTH)) sizeCx.notify();
     })
-    .child(div().id("agent-settings--keyboard-focus-target").size(0).flex_none().track_focus(owner.handle).on_key_down((event, keyCx) => { if (owner.onKey(event, keyCx)) keyCx.stop_propagation(); }))
-    .child(v_flex().id("agent-settings--scroll-area-viewport").w_full().min_w(0).min_h(0).overflow_y_scrollbar().flex_1()
+    .child(div().id(AGENT_SETTINGS__KEYBOARD_FOCUS_TARGET_ID).size(0).flex_none().track_focus(owner.handle).on_key_down((event, keyCx) => { if (owner.onKey(event, keyCx)) keyCx.stop_propagation(); }))
+    .child(v_flex().id(AGENT_SETTINGS__SCROLL_AREA_VIEWPORT_ID).w_full().min_w(0).min_h(0).overflow_y_scrollbar().flex_1()
       .when(anchor, element => anchorLayout(element, anchor, zoom, currentLeft))
       .child(header).child(body));
 }

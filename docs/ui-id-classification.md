@@ -53,6 +53,12 @@
 | AGENT_SETTINGS__GROUP_PANEL_MODEL_PROVIDERS_ID                 | `agent-settings--group-panel-model-providers`                                       | agent-settings (legacy sidebar-projects mod)                      | UI element ID | mods/orca-sidebar-projects/main.js:21                                        | migrated |
 | AGENT_SETTINGS__LAUNCH_CONFIGURATION_FORM_ID                   | `agent-settings--launch-configuration-form`                                         | agent-settings (mod orca-agent-settings / component agent-launch) | UI element ID | src/components/agent-launch/agent-config-view.ts:2022                        | migrated |
 | AGENT_SETTINGS__PAGE_ROOT_ID                                   | `agent-settings--page-root`                                                         | agent-settings (mod orca-agent-settings / component agent-launch) | UI element ID | src/components/agent-settings/provider-view.ts:93                            | migrated |
+| AGENT_SETTINGS__HERDR_ENVIRONMENT_CARD_ID | `agent-settings--herdr-environment-card` | agent-settings (mod orca-agent-settings) | UI element ID | src/components/agent-settings/page-view.ts:44 | migrated |
+| AGENT_SETTINGS__HERDR_ENVIRONMENT_TOGGLE_ID | `agent-settings--herdr-environment-toggle` | agent-settings (mod orca-agent-settings) | UI element ID | src/components/agent-settings/page-view.ts:59 | migrated |
+| AGENT_SETTINGS__LITELLM_TOGGLE_ID | `agent-settings--litellm-toggle` | agent-settings (mod orca-agent-settings) | UI element ID | src/components/agent-settings/page-view.ts:132 | migrated |
+| AGENT_SETTINGS__LITELLM_CARD_ID | `agent-settings--litellm-card` | agent-settings (mod orca-agent-settings) | UI element ID | src/components/agent-settings/page-view.ts:210 | migrated |
+| AGENT_SETTINGS__SCROLL_AREA_VIEWPORT_ID | `agent-settings--scroll-area-viewport` | agent-settings (mod orca-agent-settings) | UI element ID | src/components/agent-settings/page-view.ts:529 | migrated |
+| AGENT_SETTINGS__KEYBOARD_FOCUS_TARGET_ID | `agent-settings--keyboard-focus-target` | agent-settings (mod orca-agent-settings) | UI element ID | src/components/agent-settings/page-view.ts:616 | migrated |
 | AGENT_SETTINGS__SELECT_PROVIDER_ADD_ID                         | `agent-settings--select-provider-add`                                               | agent-settings (legacy sidebar-projects mod)                      | UI element ID | mods/orca-sidebar-projects/main.js:21                                        | migrated |
 | AGENT_SETTINGS__SIDEBAR_ID                                     | `agent-settings--sidebar`                                                           | agent-settings (legacy sidebar-projects mod)                      | UI element ID | mods/orca-sidebar-projects/main.js:21                                        | migrated |
 | AGENT_SETTINGS__REFRESH_MODEL_LIST_BUTTON_ID                   | `agent-settings--refresh-model-list-button`                                         | agent-settings (mod orca-agent-settings / component agent-launch) | UI element ID | src/components/agent-launch/agent-config-view.ts:38                          | migrated |
@@ -380,15 +386,15 @@ Dynamic IDs keep their original stable suffix (`row.key`, `w.id`, `title`, or an
 
 ## 統計摘要
 
-- 總常數數：279
-- UI element ID：279
+- 總常數數：301
+- UI element ID：301
 - Layout ID：0
 - Mod ID：0
 - Command：0
 - external native contract：0
 - persisted identity：0
 - test-only key：0
-- 狀態 migrated：279
+- 狀態 migrated：301
 - 狀態 keep：0
 - needs-review：0
 - unused：0
@@ -498,6 +504,10 @@ Each previous ID was a project-owned, unprefixed string. Suffixes (stable task, 
 | `am-uninstall-cancel-<agent-key>`                                  | `agent-settings--cancel-uninstall-button-<agent-key>`                                                                 |
 | `am-uninstall-confirm-<agent-key>`                                 | `agent-settings--confirm-uninstall-button-<agent-key>`                                                                |
 | `am-uninstall-<agent-key>`                                         | `agent-settings--uninstall-agent-button-<agent-key>`                                                                  |
+| `am-herdr-env-card` | `agent-settings--herdr-environment-card` |
+| `am-herdr-env-toggle` | `agent-settings--herdr-environment-toggle` |
+| `am-litellm-toggle` | `agent-settings--litellm-toggle` |
+| `am-litellm-card` | `agent-settings--litellm-card` |
 | `pane-header--open-pane-actions-button-<pane-id>` (inline literal) | `pane-header--open-pane-actions-button-<pane-id>` (same value, now `PANE_HEADER__OPEN_PANE_ACTIONS_BUTTON_ID_PREFIX`) |
 | `orca-diff-rows`                                                   | `diff--rows-list`                                                                                                     |
 | `orca-diff-x`                                                      | `diff--horizontal-scroll-area`                                                                                        |
