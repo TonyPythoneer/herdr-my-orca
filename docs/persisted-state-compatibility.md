@@ -14,14 +14,12 @@ New key wins; copy old value only if new absent. Verify migration tests and gene
 
 This is a read-only source inventory recorded for the draft PR, not acceptance or an execution ownership claim. All six existing main entries are mapped. Counts below are output path occurrences in the two checked-in manifests, not evidence of a successful build.
 
-| Current deployed ID | Target ID | Build entry outputs | Shared manifest outputs |
-|---|---|---:|---:|
-| orca-agent-flyout | orca-agent-launch-options | 2 | 37 |
-| orca-tab-dropdown | orca-new-tab-menu | 5 | 12 |
-| orca-status-footer | orca-bottom-navigation | 2 | 10 |
-| orca-status-bar | orca-bottom-status-bar | 13 | 3 |
-| orca-float-workspace | orca-floating-workspace | 1 | 7 |
-| orca-landing | orca-welcome-page | 1 | 3 |
+- `orca-agent-flyout` → `orca-agent-launch-options`: 2 build entry outputs, 37 shared manifest outputs.
+- `orca-tab-dropdown` → `orca-new-tab-menu`: 5 build entry outputs, 12 shared manifest outputs.
+- `orca-status-footer` → `orca-bottom-navigation`: 2 build entry outputs, 10 shared manifest outputs.
+- `orca-status-bar` → `orca-bottom-status-bar`: 13 build entry outputs, 3 shared manifest outputs.
+- `orca-float-workspace` → `orca-floating-workspace`: 1 build entry output, 7 shared manifest outputs.
+- `orca-landing` → `orca-welcome-page`: 1 build entry output, 3 shared manifest outputs.
 
 ### Concrete consumers requiring coordinated changes
 
@@ -31,13 +29,20 @@ This is a read-only source inventory recorded for the draft PR, not acceptance o
 - `layouts/orca.json`: four direct mod references (floating workspace, welcome page, bottom navigation, bottom status bar); these are Mod IDs, not Layout IDs. Keep T0019's separate layout migration distinct.
 - `keys.json:107`: ctrl-alt-a invokes `orca-float-workspace.toggle`. Migrate the shipped default and preserve custom user bindings to the old command on upgrade. The root file is not listed as a write path in T0020; obtain explicit scope authorization before changing it.
 - `src/components/new-tab-menu/native-new-tab-menu.ts`: old popup Mod ID, shared flyout state, menu bounds key, resource paths and shared asset aliases. `src/components/floating-workspace/native-floating-workspace.ts`: old self and new-menu Mod IDs and shared asset paths. `src/components/welcome-page/native-welcome-page.ts`: old asset directory, aliases and popup Mod ID. `src/components/bottom-navigation/native-bottom-navigation.ts`: old icon directory. `src/components/bottom-status-bar/native-bottom-status-bar.ts`: old icon directory and floating-workspace command, open/attention state and keymap lookup.
-- `.github/workflows/ci.yml:71`: stub explicitly expects `orca-status-bar.refresh`. This is a read-only scope path under T0020; changing the contract requires a scoped exception or a compatible alias that retains the verified stub behavior. Ordinary PR CI only triggers automatically for main/develop/ci/main targets; native E2E targets ci/main. Do not retarget this draft or alter triggers simply to obtain green checks.
+- `.github/workflows/ci.yml:71`: stub explicitly expects `orca-status-bar.refresh`. This is a read-only scope path under T0020; changing the contract requires a scoped exception or a compatible alias that retains the verified stub behavior. At the audited source, ordinary PR CI only triggered automatically for main/develop/ci/main targets; native E2E targets ci/main. Upstream 7136b8b enables ordinary CI for child PRs. Do not retarget this draft or alter triggers simply to obtain green checks.
 - Asset filenames under `mods/orca-assets/` are distinct from Mod IDs; reconcile aliases and physical filenames together only if required, preserving shared consumers and licensed assets.
 
 ### Upgrade acceptance still outstanding
 
-Inventory installed mod directories and unmanaged files, user keymaps and layout state, shared keys (including `orca-agent-flyout`, `orca-tab-dropdown.bounds`, `orca-float-workspace.open`, `orca-float-workspace.attention`), and installed status-line script references before removal. Preserve new values when present, copy old values only when new values are absent, keep non-owned data, verify repeated upgrades are idempotent, and ensure old command bindings and installed script paths remain functional or are migrated safely. Verify installation into a clean directory and upgrade from a legacy fixture; verify native restart behavior separately. No implementation, build, test execution or live upgrade is claimed here.
+Inventory installed mod directories and unmanaged files, user keymaps and layout state, shared keys (including `orca-agent-flyout`, `orca-tab-dropdown.bounds`, `orca-float-workspace.open`, `orca-float-workspace.attention`), and installed status-line script references before removal. Preserve new values when present, copy old values only when new values are absent, keep non-owned data, verify repeated upgrades are idempotent, and ensure old command bindings and installed script paths remain functional or are migrated safely. Verify installation into a clean directory and upgrade from a legacy fixture; verify native restart behavior separately. This remains the final upgrade acceptance requirement.
 
 ### Execution blockers at audited source
 
 T0019 is not Done; the Epic classifies T0020 as sequential. A dedicated local worktree could not be created or verified in the current environment (no checkout; GitHub host resolution failed). A remote draft branch alone does not satisfy the Epic's Todo-to-Doing gate. Keep both status boxes unchanged and retain all unchecked BDD scenarios. Resolve prerequisite/worktree and exact scope exceptions before implementation; #37 missing main rows are not a blocker for these six mapped entries.
+
+## Partial implementation evidence
+
+- `3791f2a`: stage six Mod ID mappings for keymap actions and layout Mod references without altering installed files.
+- `dda5e7c`: migrate the documented Claude status-line command; prefer the canonical refresh command when its manifest exists and fall back to the legacy command. Preserve custom status-line commands.
+- `d7dd9ee`: refuse partial live synchronization on removed or renamed Mod manifests. Eight Python regression tests passed in an isolated fixture; all four runtime/config files and their committed blobs were checked against the tested content. The existing Vitest suite invokes the migration regression suite.
+- `284e468`: incorporate upstream `7136b8b`; CI Build passed, Vitest passed, and Check reported formatting in this document. The draft remains incomplete: no canonical Mod directories or generated outputs have been switched, no native upgrade has been verified, and no additional BDD scenario is accepted.
