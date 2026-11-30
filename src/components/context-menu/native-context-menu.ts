@@ -52,6 +52,14 @@ import {
 
 import { themeColor } from "../../primitives/theme-color.js";
 import {
+  CONTEXT_MENU__AGENT_CLOSE_DIALOG_SIZE_PX,
+  CONTEXT_MENU__COMMAND_CLOSE_DIALOG_SIZE_PX,
+  CONTEXT_MENU__CONFIRM_DIALOG_SIZE_PX,
+  CONTEXT_MENU__FORK_DIALOG_SIZE_PX,
+  CONTEXT_MENU__HANDOFF_DIALOG_SIZE_PX,
+  CONTEXT_MENU__PINNED_CLOSE_DIALOG_SIZE_PX,
+  CONTEXT_MENU__WORKTREE_CONFIRM_DIALOG_SIZE_PX,
+  CONTEXT_MENU__WORKTREE_PICKER_DIALOG_SIZE_PX,
   COMMAND,
   CONFIRM_KIND,
   KEY,
@@ -369,16 +377,11 @@ const INSET_COMMANDS: readonly string[] = [
 ];
 
 const ORCA_PREFIX = "orca-context-menu.";
-const CONFIRM_DIALOG = { width: 384, height: 180 };
-const PINNED_CLOSE_DIALOG = { width: 384, height: 200 };
-const AGENT_CLOSE_DIALOG = { width: 384, height: 240 };
-const COMMAND_CLOSE_DIALOG = { width: 384, height: 208 };
-const WORKTREE_PICKER_DIALOG = { width: 560, height: 480 };
-const WORKTREE_CONFIRM_DIALOG = { width: 440, height: 260 };
-const HANDOFF_DIALOG = { width: 480, height: 380 };
-const FORK_DIALOG = { width: 480, height: 320 };
 
-function openConfirmClose(confirmClose: Record<string, unknown>, size = CONFIRM_DIALOG): void {
+function openConfirmClose(
+  confirmClose: Record<string, unknown>,
+  size = CONTEXT_MENU__CONFIRM_DIALOG_SIZE_PX,
+): void {
   openOverlay({
     mod: "orca-header",
     kind: OVERLAY_KIND.dialog,
@@ -579,9 +582,9 @@ const ORCA_ACTIONS = new Map<string, Action>([
   [COMMAND.copyPaneId, copyId],
   [COMMAND.copyContext, copyContext],
 
-  [COMMAND.handoff, terminalDialog(HANDOFF_DIALOG, "handoff")],
+  [COMMAND.handoff, terminalDialog(CONTEXT_MENU__HANDOFF_DIALOG_SIZE_PX, "handoff")],
 
-  [COMMAND.fork, terminalDialog(FORK_DIALOG, "fork")],
+  [COMMAND.fork, terminalDialog(CONTEXT_MENU__FORK_DIALOG_SIZE_PX, "fork")],
   [COMMAND.selectAll, selectAll],
   [COMMAND.clearScreen, writeToTerminal((terminal) => ["keys", terminal, "ctrl+l"])],
   [COMMAND.resetTerminal, writeToTerminal((terminal) => ["send", terminal, "reset"])],
@@ -622,7 +625,9 @@ function openWorktreeDialog(args: RowArgs | undefined): void {
   openOverlay({
     mod: "orca-worktree",
     kind: OVERLAY_KIND.dialog,
-    ...(picker ? WORKTREE_PICKER_DIALOG : WORKTREE_CONFIRM_DIALOG),
+    ...(picker
+      ? CONTEXT_MENU__WORKTREE_PICKER_DIALOG_SIZE_PX
+      : CONTEXT_MENU__WORKTREE_CONFIRM_DIALOG_SIZE_PX),
     props: args,
   });
 }
@@ -640,7 +645,7 @@ function confirmCloseTab(tab: TabInfo): boolean {
   if (tab.settled && !storageFlag(KEY.confirmClosePinnedTab, "false")) {
     openConfirmClose(
       { kind: CONFIRM_KIND.pinned, tabId: tab.id, tabLabel: label },
-      PINNED_CLOSE_DIALOG,
+      CONTEXT_MENU__PINNED_CLOSE_DIALOG_SIZE_PX,
     );
     return false;
   }
@@ -655,7 +660,7 @@ function confirmCloseTab(tab: TabInfo): boolean {
     return true;
   openConfirmClose(
     { kind: isAgent ? CONFIRM_KIND.agent : CONFIRM_KIND.command, tabId: tab.id, tabLabel: label },
-    isAgent ? AGENT_CLOSE_DIALOG : COMMAND_CLOSE_DIALOG,
+    isAgent ? CONTEXT_MENU__AGENT_CLOSE_DIALOG_SIZE_PX : CONTEXT_MENU__COMMAND_CLOSE_DIALOG_SIZE_PX,
   );
   return false;
 }
