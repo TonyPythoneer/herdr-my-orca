@@ -13,7 +13,6 @@
 - Target: refactor/ai-first-ui-architecture
 
 ## Scope
-
 - Read: AGENTS.md
 - Read: docs/naming.md
 - Read: .agents/skills/herdr-app-always-goes-live/SKILL.md
@@ -33,7 +32,6 @@
 - Logic: Historical status (reference only; no current claim or completion): IN PROGRESS.
 - Logic: Target src/components/worktree-dialog/native-worktree-dialog.ts. services/worktrees/helpers.ts owns add, branch validation/discovery/switch/blockers, checkouts/repoOf; worktree-policy.ts/worktree-dialog.ts config. remove.ts now implements inspectRemoval/removalBlocker/removeWorktree; tests cover changed/untracked refusal, ignored-file warning/deletion after confirmation, main-checkout protection and status-read failure. Component displays ignored paths before deletion. Never risk new files. Review repository resolution, IDs, state/dimensions. Evidence 83bce62, e8708e2.
 - Logic: Progress reconciliation on merged base 6c4b210: 3 scenario checkboxes carry matching recorded acceptance from the source audit/tracker at 0cf68f9 and the reconciliation evidence above or prior Scope evidence. This records incremental delivery progress, not a fresh test pass on the merged base. Reverify affected checks on the final candidate; overall delivery and task completion remain open.
-
 ## Expected output
 
 - [ ] Complete delivery outcome

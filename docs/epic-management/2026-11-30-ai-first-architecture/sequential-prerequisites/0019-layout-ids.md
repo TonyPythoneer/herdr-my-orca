@@ -13,7 +13,6 @@
 - Target: refactor/ai-first-ui-architecture
 
 ## Scope
-
 - Read: AGENTS.md
 - Read: docs/naming.md
 - Read: .agents/skills/herdr-app-always-goes-live/SKILL.md
@@ -31,7 +30,6 @@
 - Logic: Historical status (reference only; no current claim or completion): IN PROGRESS.
 - Logic: Definitions src/config/definitions/layout-ids.ts. Existing center/terminal/tasks/settings/provider/right-sidebar-body values consumed by typed surfaces; header main entry mapped (T0024); verify remaining shared consumers. [Compatibility](../../../persisted-state-compatibility.md); map live layouts/.state before renames. Evidence 06b9735, aab56f0.
 - Logic: Canonical definitions go in `src/config/definitions/layout-ids.ts`. Target layout IDs: `header-tab-bar`, `left-sidebar-navigation`, `left-sidebar-projects`, `main-content`, `terminal-page`, `welcome-page`, `agent-settings-page`, `model-providers-page`, `tasks-page`, `right-sidebar`, `right-sidebar-header`, `right-sidebar-content`, `right-sidebar-explorer`, `right-sidebar-agent-sessions`, `right-sidebar-attached-worktrees`, `right-sidebar-pr-checks`, `right-sidebar-source-control`, `right-sidebar-checks`, `right-sidebar-ports`, `bottom-navigation`, `bottom-status-bar`, `bottom-ports`, `floating-workspace`.
-
 ## Expected output
 
 - [ ] Complete delivery outcome

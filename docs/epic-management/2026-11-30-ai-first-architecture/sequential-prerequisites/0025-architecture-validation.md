@@ -13,7 +13,6 @@
 - Target: refactor/ai-first-ui-architecture
 
 ## Scope
-
 - Read: AGENTS.md
 - Read: docs/naming.md
 - Read: .agents/skills/herdr-app-always-goes-live/SKILL.md
@@ -27,7 +26,6 @@
 - Logic: Historical status (reference only; no current claim or completion): VERIFIED.
 - Logic: Previously verified: src/tooling/architecture-contract.ts + test/tooling/architecture-contract.test.ts, CI architecture step. Runtime/transitive edges/cycles/unparseable imports/prohibited layers/folders/cross-mod imports; type-only allowed. Every rule needs valid+invalid fixtures. Evidence 207666b, aab56f0; T0030 recorded 650 files/430 edges/0 errors.
 - Logic: Progress reconciliation on merged base 6c4b210: 12 scenario checkboxes carry matching recorded acceptance from the source audit/tracker at 0cf68f9 and the reconciliation evidence above or prior Scope evidence. This records incremental delivery progress, not a fresh test pass on the merged base. Reverify affected checks on the final candidate; overall delivery and task completion remain open.
-
 ## Expected output
 
 - [ ] Complete delivery outcome

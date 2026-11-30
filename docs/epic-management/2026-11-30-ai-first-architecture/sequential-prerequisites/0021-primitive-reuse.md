@@ -13,7 +13,6 @@
 - Target: refactor/ai-first-ui-architecture
 
 ## Scope
-
 - Read: AGENTS.md
 - Read: docs/naming.md
 - Read: .agents/skills/herdr-app-always-goes-live/SKILL.md
@@ -35,7 +34,6 @@
 - Logic: DialogButton/IconButton/Select/list viewport/native HoverCard reused. copyLaunchCommandButton→DialogButton, saveOptionEditorButton→IconButton tested. Keep welcome actionButton, confirmButton, resetDefaultsButton until structure/alignment/role/order parity; native Switch lacks exact 27×17 behavior/geometry. Family inventory complete; two behavior-compatible cases reused; native event/accessibility/lifecycle and remaining acceptance open. [Primitive audit](https://github.com/TonyPythoneer/herdr-my-orca/blob/37fff98eaebed27827cc8c81460cde3dbbc0719f/docs/migration/audit-primitives-assets.md). Native NOT RUN; no speculative primitives.
 - Logic: Primitive families to audit: Button, IconButton, Switch, Toggle, ToggleGroup, Checkbox, RadioGroup, Select, Menu, ContextMenu, Popover, Collapsible, ScrollArea, Dialog, AlertDialog, Toolbar, Tooltip, HoverCard, Avatar, Badge, Separator, Field, List, Tree.
 - Logic: Progress reconciliation on merged base 6c4b210: 11 scenario checkboxes carry matching recorded acceptance from the source audit/tracker at 0cf68f9 and the reconciliation evidence above or prior Scope evidence. This records incremental delivery progress, not a fresh test pass on the merged base. Reverify affected checks on the final candidate; overall delivery and task completion remain open.
-
 ## Expected output
 
 - [ ] Complete delivery outcome

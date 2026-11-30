@@ -13,7 +13,6 @@
 - Target: refactor/ai-first-ui-architecture
 
 ## Scope
-
 - Read: AGENTS.md
 - Read: docs/naming.md
 - Read: .agents/skills/herdr-app-always-goes-live/SKILL.md
@@ -35,7 +34,6 @@
 - Logic: Required UI identity review: `header--close-tab-<tab-id>`, `header--tab-drag-drop-target-<tab-id>`, `pane-header--close-pane-<pane-id>`, `pane-header--close-tab-from-pane-<pane-id>`, `pane-header--split-pane-right-<pane-id>`, `pane-header--split-pane-down-<pane-id>`, `agent-settings--select-agent-<agent-id>`, `agent-settings--select-provider-<provider-id>`, `agent-settings--select-global`, `agent-settings--agent-enable-switch-<agent-id>`, `agent-settings--install-agent-<agent-id>`, `agent-settings--add-more-selection-provider`, `left-sidebar--search-worktrees-trigger`, `left-sidebar--width-transition-driver`, `right-sidebar--view-switcher`, `right-sidebar--width-transition-driver`, `agent-sessions--live-agent-item-<agent-id>`, `agent-sessions--session-history-item-<session-id>`, `source-control--change-list-viewport`, `source-control--context-menu-item-<action-id>`, `workspace-options--option-<stable-option-id>`. Also: context menus, split menus, worktree lists, branch lists, port lists, task controls, dialogs, floating workspace, bottom status bar, bottom navigation, agent context handoff.
 - Logic: Upstream a6e5cd7 (historical, reverify final candidate): New Tab Menu model rows now reserve the dedicated `default` identity and keep only the first row for each model ID, preserving provider order. Regression coverage verifies reserved-default and repeated-ID cases render unique selector IDs. Focused coverage passed 29/29; full suite passed (214 files / 1,621 tests); strict UI-ID validation reports 340 definitions with 0 errors and 0 hardcoded sites; architecture check passed (657 files, 436 runtime edges); delivery pack and verification passed. Native validation: `NOT RUN`.
 - Logic: Progress reconciliation on merged base 6c4b210: 5 scenario checkboxes carry matching recorded acceptance from the source audit/tracker at 0cf68f9 and the reconciliation evidence above or prior Scope evidence. This records incremental delivery progress, not a fresh test pass on the merged base. Reverify affected checks on the final candidate; overall delivery and task completion remain open.
-
 ## Expected output
 
 - [ ] Complete delivery outcome

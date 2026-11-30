@@ -14,7 +14,6 @@
 - Target: refactor/ai-first-ui-architecture
 
 ## Scope
-
 - Read: AGENTS.md
 - Read: docs/naming.md
 - Read: .agents/skills/herdr-app-always-goes-live/SKILL.md
@@ -43,7 +42,6 @@
 - Logic: Upstream 0cf68f9 (historical, reverify final candidate): Workspace Settings service follow-up (2026-11-30): moved live `spaces()` / `machines()` host inventory reads and the folder-to-`space.new` operation into `services/workspace-settings/workspace-options.ts`; persistence remains there. Focused component and service tests pass (30 tests), and the prescribed build regenerated two mapped outputs with all 368 managed files matching. UI IDs pass strict validation. Remaining boundary: `sidebarFrame` still uses the shared 28px slide offset, whose owner is `sidebar-animation.ts`; mapping that setting into this mod needs #37 scope.
 - Logic: Progress reconciliation on merged base 6c4b210: 6 scenario checkboxes carry matching recorded acceptance from the source audit/tracker at 0cf68f9 and the reconciliation evidence above or prior Scope evidence. This records incremental delivery progress, not a fresh test pass on the merged base. Reverify affected checks on the final candidate; overall delivery and task completion remain open.
 - Logic: Final T0003 verification after rebase (2026-11-30): shared sidebar translate is `SIDEBAR_ANIMATION__CONTENT_TRANSLATE_X_PX` in `config/ui-settings/sidebar-animation.ts`; both workspace settings and sidebar projects consume it, with generated copies mapped through the existing shared manifest row. `workspace-options.ts` owns discovery, selection, persistence and the picker → save → `space.new` flow. No polling, retry, timeout or refresh policy exists; refresh dispatches an explicit command, so no runtime setting was available to move. Tests pass: full suite 218 files / 1,642 tests; focused workspace, sidebar, config and build registry suite 16 files / 150 tests. `check:ts`, `check:herdr-types`, architecture (665 files / 445 edges), strict UI IDs (360 definitions / 0 errors), config (66 JSON / 24 manifests / 1 layout), `pack:ts`, `pack:delivery`, `verify-output.ts --delivery`, `build-orca-ui.ts --check --out .` (374 managed files), format and `git diff --check` pass. Native validation: NOT RUN.
-
 ## Expected output
 
 - [x] Complete delivery outcome

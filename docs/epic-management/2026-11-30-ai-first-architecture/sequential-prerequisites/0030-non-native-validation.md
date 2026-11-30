@@ -13,7 +13,6 @@
 - Target: refactor/ai-first-ui-architecture
 
 ## Scope
-
 - Read: AGENTS.md
 - Read: docs/naming.md
 - Read: .agents/skills/herdr-app-always-goes-live/SKILL.md
@@ -33,7 +32,6 @@
 - Logic: Run current package/CI equivalents: pnpm check:ts, test:ts, check:ui-ids, check:architecture, pack:ts, pack:delivery; vp check; node scripts/check-config.mjs; vpx src/tooling/build-orca-ui.ts --check --out .; vpx src/tooling/verify-output.ts --delivery; git diff --exit-code (tests must not alter tracked files); git diff --check. Latest upstream gates at 37fff98 (recorded 9f0873c): vp check exit 0 (583 files formatted; existing max-lines warning scripts/orca-ui-fixture.mjs); check:ts exit 0; test:ts 1589/1589 (210 files); Python UI snapshot 34/34, LiteLLM remote health 3/3, quickstart self-check, benchmark pages 24/24; config 67 JSON/24 manifests/1 layout; UI IDs 333/0; architecture 650 files/430 edges/0; pack:ts/build-check/pack:delivery/verify-output passed (365 outputs). Remote run 46351423269: Check/Test/Build/CI and tracked-file guard passed. Context-menu focused lint/type and 25 tests passed. Upstream T0030 verified; this documentation PR requires its own applicable CI. Native NOT RUN.
 - Logic: Upstream a6e5cd7 (historical, reverify final candidate): Latest local verification for the current uncommitted batch (2026-11-30): `vp test run` passed (214 files, 1,619 tests); `npm run check:ts`, `npm run check:ui-ids` (340 definitions), `npm run check:architecture` (657 files, 435 runtime edges), `node scripts/check-config.mjs`, build check (368 managed files), `npm run pack:delivery` (602 installation files; 368 managed outputs), `verify-output.ts --delivery`, `vp check`, and `git diff --check` passed. `vp check` reports one existing max-lines warning in `scripts/orca-ui-fixture.mjs`. Native validation: NOT RUN.
 - Logic: Progress reconciliation on merged base 6c4b210: 19 previously checked source-tracker criteria are retained as historical evidence but not marked passed because this task requires verification against the final candidate/current documentation after the consolidation.
-
 ## Expected output
 
 - [ ] Complete delivery outcome
