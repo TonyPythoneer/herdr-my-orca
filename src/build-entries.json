@@ -544,6 +544,36 @@
       "id": "orca-header-header-commands",
       "source": "src/composables/header-commands/header-commands.ts",
       "output": "mods/orca-header/header-commands.js"
+    },
+    {
+      "id": "orca-changes-change-list-view",
+      "source": "src/components/source-control/change-list-view.ts",
+      "output": "mods/orca-changes/change-list-view.js"
+    },
+    {
+      "id": "orca-changes-commit-form-view",
+      "source": "src/components/source-control/commit-form-view.ts",
+      "output": "mods/orca-changes/commit-form-view.js"
+    },
+    {
+      "id": "orca-changes-entry-menu-view",
+      "source": "src/components/source-control/entry-menu-view.ts",
+      "output": "mods/orca-changes/entry-menu-view.js"
+    },
+    {
+      "id": "orca-changes-change-presentation",
+      "source": "src/components/source-control/change-presentation.ts",
+      "output": "mods/orca-changes/change-presentation.js"
+    },
+    {
+      "id": "orca-changes-workspace-location",
+      "source": "src/components/source-control/workspace-location.ts",
+      "output": "mods/orca-changes/workspace-location.js"
+    },
+    {
+      "id": "orca-changes-main-changes-view",
+      "source": "src/components/source-control/main-changes-view.ts",
+      "output": "mods/orca-changes/main-changes-view.js"
     }
   ]
 }

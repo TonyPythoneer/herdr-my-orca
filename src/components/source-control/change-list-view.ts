@@ -1,0 +1,567 @@
+import { openOverlay } from "herdr";
+import {
+  SOURCE_CONTROL__FILE_LIST_ITEM_ID_PREFIX,
+  SOURCE_CONTROL__SECTION_ID_PREFIX,
+  SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ID,
+  SOURCE_CONTROL__VIEW_ALL_BUTTON_ID_PREFIX,
+} from "../../config/definitions/ui-ids/source-control-ids.js";
+import { div, svg, type ClickEvent, type Context, type NativeElement } from "gpui-kit";
+import { v_flex, h_flex } from "gpui-base";
+import {
+  conflictResolutions,
+  type Entry,
+  type Section,
+} from "../../services/source-control/change-status.js";
+import { SOURCE_CONTROL__MAX_STATUS_ENTRIES_COUNT } from "../../config/system-settings/source-control.js";
+import type { Palette } from "./palette.js";
+import { themeColor } from "../../primitives/theme-color.js";
+
+import { location } from "./workspace-location.js";
+import {
+  changeStatusColor,
+  isKeepDeletion,
+  RESOLUTION,
+  sharedAsset,
+} from "./change-presentation.js";
+import type { ChangesHost } from "./changes-host.js";
+
+function pathLabel(name: string, parts: string[], t: Palette): NativeElement {
+  return h_flex()
+    .flex_1()
+    .min_w(0)
+    .items_center()
+    .child(div().flex_none().max_w(260).truncate().text_color(themeColor(t.foreground)).child(name))
+    .when(parts.length > 0, (e) =>
+      e.child(
+        div()
+          .ml(6)
+          .flex_1()
+          .min_w(0)
+          .truncate()
+          .text_size(11)
+          .text_color(themeColor(t.muted))
+          .child(parts.join("/")),
+      ),
+    );
+}
+
+function changeCounts(f: Entry, t: Palette): NativeElement {
+  return h_flex()
+    .flex_none()
+    .gap(3)
+    .when(f.add > 0, (x) =>
+      x.child(
+        div()
+          .text_size(10)
+          .text_color(themeColor(changeStatusColor("A", t)))
+          .child(`+${f.add}`),
+      ),
+    )
+    .when(f.del > 0, (x) =>
+      x.child(
+        div()
+          .text_size(10)
+          .text_color(themeColor(changeStatusColor("D", t)))
+          .child(`-${f.del}`),
+      ),
+    );
+}
+
+function unresolvedBadge(t: Palette): NativeElement {
+  return div()
+    .rounded(999)
+    .px(8)
+    .py(1)
+    .text_size(10)
+    .font_weight(600)
+    .bg(themeColor(`${changeStatusColor("D", t)}1f`))
+    .text_color(themeColor(changeStatusColor("D", t)))
+    .child("Unresolved");
+}
+
+function statusLetter(f: Entry, t: Palette): NativeElement {
+  return div()
+    .w(16)
+    .flex_none()
+    .text_center()
+    .text_size(10)
+    .font_bold()
+    .text_color(themeColor(changeStatusColor(f.status, t)))
+    .child(f.status);
+}
+
+function changeItemActionToolbar(t: Palette, buttons: NativeElement[]): NativeElement {
+  return h_flex()
+    .absolute()
+    .right(0)
+    .top(0)
+    .bottom(0)
+    .flex_none()
+    .items_center()
+    .gap(6)
+    .bg(themeColor(t.hover))
+    .pr(12)
+    .pl(8)
+    .children(buttons);
+}
+
+function bannerButton(
+  t: Palette,
+  label: string,
+  handleClick: (_e: ClickEvent, eventCx: Context) => void,
+  enabled: boolean,
+): NativeElement {
+  return div()
+    .h(24)
+    .px(8)
+    .flex()
+    .items_center()
+    .rounded(6)
+    .border_1()
+    .border_color(themeColor(t.border))
+    .text_size(11)
+    .text_color(themeColor(enabled ? t.foreground : t.dim))
+    .when(enabled, (s) =>
+      s
+        .cursor_pointer()
+        .hover((x) => x.bg(themeColor(t.hover)))
+        .on_click(handleClick),
+    )
+    .child(label);
+}
+
+export function actionButton(
+  icon: string,
+  t: Palette,
+  onClick: () => void,
+  title?: string,
+  enabled = true,
+): NativeElement {
+  const label = title ?? icon.replace(/\.svg$/, "");
+  return div()
+    .w(24)
+    .h(24)
+    .flex()
+    .flex_none()
+    .items_center()
+    .justify_center()
+    .rounded(4)
+    .role("button")
+    .accessibility_label(label)
+    .tooltip(label)
+    .disabled(!enabled)
+    .when(enabled, (s) =>
+      s
+        .cursor_pointer()
+        .hover((x) => x.bg(themeColor(t.chrome)))
+        .on_click((_e, eventCx) => {
+          eventCx.stop_propagation();
+          onClick();
+        }),
+    )
+    .when(!enabled, (s) => s.opacity(0.5))
+    .child(
+      svg(sharedAsset(`mods/orca-changes/${icon}`))
+        .size(14)
+        .text_color(themeColor(t.muted)),
+    );
+}
+
+export function rowButtons(
+  host: ChangesHost,
+  f: Entry,
+  name: string,
+  t: Palette,
+  cx: Context,
+): NativeElement[] {
+  const buttons: NativeElement[] = [];
+  if (f.section === "changes") {
+    buttons.push(
+      actionButton(
+        f.fresh ? "trash.svg" : "undo.svg",
+        t,
+        () => host.confirmDiscard(f, name, cx),
+        f.fresh ? "Delete untracked file" : "Discard changes",
+        !host.busy,
+      ),
+    );
+    buttons.push(
+      actionButton(
+        "plus.svg",
+        t,
+        () => host.apply([["add", "--", f.path]], cx),
+        "Stage",
+        !host.busy,
+      ),
+    );
+  } else if (f.section === "staged") {
+    buttons.push(
+      actionButton(
+        "minus.svg",
+        t,
+        () => host.apply([["reset", "--quiet", "--", f.path]], cx),
+        "Unstage",
+        !host.busy,
+      ),
+    );
+  } else if (f.section === "conflicts") {
+    for (const r of conflictResolutions(f.xy)) {
+      const [icon, title] = RESOLUTION[r];
+      buttons.push(
+        actionButton(
+          icon,
+          t,
+          () => host.resolveConflict(f, r, cx),
+          title,
+          !host.busy && !isKeepDeletion(r),
+        ),
+      );
+    }
+  }
+  return buttons;
+}
+
+export function fileRow(host: ChangesHost, f: Entry, t: Palette, cx: Context): NativeElement {
+  const id = `${SOURCE_CONTROL__FILE_LIST_ITEM_ID_PREFIX}${f.section}-${f.path}`,
+    parts = f.path.split("/"),
+    name = parts.pop() as string;
+  const hovered = host.hovered === id,
+    buttons = rowButtons(host, f, name, t, cx);
+  const selected = host.openTarget?.path === f.path && host.openTarget?.section === f.section;
+  return h_flex()
+    .id(id)
+    .w_full()
+    .h(24)
+    .flex_none()
+    .pl(20)
+    .pr(12)
+    .gap(4)
+    .items_center()
+    .relative()
+    .hover((s) => s.bg(themeColor(`${t.hover}66`)))
+    .when(selected, (e) => e.bg(themeColor(t.selected)))
+    .on_hover((on, eventCx) => {
+      if (on !== hovered) {
+        host.hovered = on ? id : null;
+        eventCx.notify();
+      }
+    })
+    .on_click(() => host.openDiff(f))
+    .on_mouse_down("right", (_e, eventCx) => {
+      eventCx.stop_propagation();
+      openOverlay({
+        mod: "orca-changes",
+        kind: "popup",
+        width: 208,
+        props: { tab: "entry-menu", entry: f, target: host.operationTarget() },
+      });
+    })
+    .child(
+      svg("mods/orca-assets/file.svg")
+        .size(14)
+        .flex_none()
+        .text_color(themeColor(changeStatusColor(f.status, t))),
+    )
+    .child(pathLabel(name, parts, t))
+    .when(f.add > 0 || f.del > 0, (e) => e.child(changeCounts(f, t)))
+    .when(f.section === "conflicts", (e) => e.child(unresolvedBadge(t)))
+    .when(f.section !== "conflicts", (e) => e.child(statusLetter(f, t)))
+    .when(hovered && buttons.length > 0, (e) => e.child(changeItemActionToolbar(t, buttons)));
+}
+
+export function sourceControlChangeGroup(
+  host: ChangesHost,
+  sectionKey: Section,
+  label: string,
+  t: Palette,
+  cx: Context,
+): NativeElement | null {
+  const items = host.files.filter((f) => f.section === sectionKey);
+  if (!items.length) return null;
+  const collapsed = Boolean(host.collapsed[sectionKey]);
+  const bulk = sectionBulkButtons(host, sectionKey, items, t, cx);
+  const viewAll = () => {
+    if (host.context !== JSON.stringify(location())) {
+      host.note = "Workspace or host changed; action cancelled.";
+      return;
+    }
+    host.openDiff(
+      {
+        sectionAll: true,
+        section: sectionKey,
+        paths: items.map((item) => item.path),
+        limited: host.limited,
+      },
+      host.root,
+      host.on,
+    );
+  };
+  return div()
+    .child(
+      div()
+        .pl(4)
+        .pr(12)
+        .pt(12)
+        .pb(4)
+        .child(
+          h_flex()
+            .rounded(6)
+            .pr(4)
+            .gap(4)
+            .items_center()
+            .child(sectionToggle(host, t, { sectionKey, label, collapsed, count: items.length }))
+            .child(
+              h_flex()
+                .flex_none()
+                .items_center()
+                .gap(6)
+                .children(bulk)
+                .when(sectionKey !== "conflicts", (e) =>
+                  e.child(viewAllButton(host, sectionKey, label, t, viewAll)),
+                ),
+            ),
+        ),
+    )
+    .when(!collapsed, (e) => e.child(v_flex().children(items.map((f) => fileRow(host, f, t, cx)))));
+}
+
+export function sectionBulkButtons(
+  host: ChangesHost,
+  sectionKey: Section,
+  items: Entry[],
+  t: Palette,
+  cx: Context,
+): NativeElement[] {
+  const bulk: NativeElement[] = [];
+  if (sectionKey !== "conflicts")
+    bulk.push(
+      actionButton(
+        "undo.svg",
+        t,
+        () =>
+          host.confirmDiscardAll(
+            sectionKey,
+            items.map((f) => f.path),
+            cx,
+          ),
+        "Discard all",
+        !host.busy,
+      ),
+    );
+  if (sectionKey === "changes")
+    bulk.push(
+      actionButton(
+        "plus.svg",
+        t,
+        () =>
+          host.stagePaths(
+            items.map((f) => f.path),
+            cx,
+          ),
+        "Stage all",
+        !host.busy,
+      ),
+    );
+  if (sectionKey === "staged")
+    bulk.push(
+      actionButton(
+        "minus.svg",
+        t,
+        () =>
+          host.unstagePaths(
+            items.map((f) => f.path),
+            cx,
+          ),
+        "Unstage all",
+        !host.busy,
+      ),
+    );
+  return bulk;
+}
+
+type SectionToggleSpec = {
+  sectionKey: Section;
+  label: string;
+  collapsed: boolean;
+  count: number;
+};
+
+export function sectionToggle(
+  host: ChangesHost,
+  t: Palette,
+  { sectionKey, label, collapsed, count }: SectionToggleSpec,
+): NativeElement {
+  return div()
+    .id(`${SOURCE_CONTROL__SECTION_ID_PREFIX}${sectionKey}`)
+    .flex_1()
+    .min_w(0)
+    .flex()
+    .items_center()
+    .gap(4)
+    .cursor_pointer()
+    .on_click((_e, eventCx) => {
+      host.collapsed[sectionKey] = !collapsed;
+      eventCx.notify();
+    })
+    .child(
+      svg(sharedAsset(`mods/orca-changes/${collapsed ? "chevron-right.svg" : "chevron-down.svg"}`))
+        .size(14)
+        .flex_none()
+        .text_color(themeColor(t.muted)),
+    )
+    .child(
+      div()
+        .truncate()
+        .text_size(12)
+        .font_weight(600)
+        .text_color(themeColor(t.muted))
+        .child(label.toUpperCase()),
+    )
+    .child(div().flex_none().text_size(11).text_color(themeColor(t.muted)).child(String(count)));
+}
+
+export function viewAllButton(
+  host: ChangesHost,
+  sectionKey: Section,
+  label: string,
+  t: Palette,
+  viewAll: () => void,
+): NativeElement {
+  return div()
+    .id(`${SOURCE_CONTROL__VIEW_ALL_BUTTON_ID_PREFIX}${sectionKey}`)
+    .h(24)
+    .px(6)
+    .flex()
+    .items_center()
+    .rounded(4)
+    .text_size(11)
+    .text_color(themeColor(t.muted))
+    .cursor_pointer()
+    .role("button")
+    .accessibility_label(`View all ${label}`)
+    .track_focus(host.sectionViewFocus[sectionKey])
+    .tab_index(0)
+    .when(host.sectionViewFocus[sectionKey].is_focused(), (el) =>
+      el.border_1().border_color(themeColor(t.accent)),
+    )
+    .hover((el) => el.bg(themeColor(t.hover)))
+    .on_click((_e, eventCx) => {
+      eventCx.stop_propagation();
+      viewAll();
+      eventCx.notify();
+    })
+    .on_key_down((event, eventCx) => {
+      if (
+        host.sectionViewFocus[sectionKey].is_focused() &&
+        !event.modifiers?.platform &&
+        !event.modifiers?.control &&
+        !event.modifiers?.alt &&
+        !event.modifiers?.shift &&
+        (event.key === "enter" || event.key === "space")
+      ) {
+        eventCx.stop_propagation();
+        viewAll();
+        eventCx.notify();
+      }
+    })
+    .child("View all");
+}
+
+export function sectionNodes(host: ChangesHost, t: Palette, cx: Context): NativeElement[] {
+  const sections: [Section, string][] = [
+    ["conflicts", "Conflicts"],
+    ["changes", "Changes"],
+    ["staged", "Staged Changes"],
+  ];
+  return sections
+    .map(([sectionKey, label]) => sourceControlChangeGroup(host, sectionKey, label, t, cx))
+    .filter((el): el is NativeElement => Boolean(el));
+}
+
+export function tooManyBanner(host: ChangesHost, t: Palette, cx: Context): NativeElement {
+  const amber = t.is_dark ? "#fbbf24" : "#d97706";
+  return v_flex()
+    .id(SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ID)
+    .mx(12)
+    .mb(8)
+    .gap(6)
+    .rounded(6)
+    .border_1()
+    .border_color("#f59e0b40")
+    .bg("#f59e0b0d")
+    .px(12)
+    .py(8)
+    .child(
+      h_flex()
+        .items_start()
+        .gap(8)
+        .child(svg("mods/orca-assets/triangle-alert.svg").size(16).flex_none().text_color(amber))
+        .child(
+          div()
+            .flex_1()
+            .min_w(0)
+            .text_size(12)
+            .text_color(themeColor(t.foreground))
+            .child(
+              `Too many changes detected. Only the first ${SOURCE_CONTROL__MAX_STATUS_ENTRIES_COUNT.toLocaleString()} changes are shown.`,
+            ),
+        ),
+    )
+    .child(
+      h_flex()
+        .justify_end()
+        .gap(8)
+        .child(
+          bannerButton(
+            t,
+            "Stage All",
+            (_e, eventCx) => host.apply([["add", "--all", "--", "."]], eventCx),
+            !host.busy,
+          ),
+        )
+        .child(
+          bannerButton(
+            t,
+            "Retry",
+            (_e, eventCx) => host.refresh(eventCx),
+            !host.loading && !host.busy,
+          ),
+        ),
+    );
+}
+
+export function emptyState(host: ChangesHost, t: Palette): NativeElement {
+  if (host.error)
+    return div().px(16).py(24).text_size(12).text_color(themeColor(t.muted)).child(host.error);
+  if (host.loading)
+    return div()
+      .px(16)
+      .py(24)
+      .text_size(12)
+      .text_color(themeColor(t.muted))
+      .child("Loading changes…");
+  if (!host.root)
+    return div()
+      .px(16)
+      .py(24)
+      .text_size(12)
+      .text_color(themeColor(t.muted))
+      .child("Select a workspace to view changes");
+  return div()
+    .px(16)
+    .py(24)
+    .child(
+      div()
+        .text_size(14)
+        .font_weight(500)
+        .text_color(themeColor(t.foreground))
+        .child("No changes on this branch"),
+    )
+    .child(
+      div()
+        .mt(4)
+        .text_size(12)
+        .text_color(themeColor(t.muted))
+        .child("This workspace is clean and this branch has no changes ahead of base"),
+    );
+}

@@ -1,3 +1,4 @@
+import { sourceControlChangeGroup } from "../../../src/components/source-control/change-list-view.js";
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import type { Context } from "gpui-kit";
@@ -144,7 +145,7 @@ test("section View all opens only its own paths with mouse and keyboard", () => 
     cx = asContext({ notify() {}, stop_propagation() {} });
   const button = asProbe(
     f.find(
-      f.view.sourceControlChangeGroup("changes", "Changes", {}, cx),
+      sourceControlChangeGroup(f.view, "changes", "Changes", {}, cx),
       "source-control--view-all-button-changes",
     ),
   );
@@ -162,7 +163,7 @@ test("section View all opens only its own paths with mouse and keyboard", () => 
   assert.equal(first[2], "host");
   const staged = asProbe(
     f.find(
-      f.view.sourceControlChangeGroup("staged", "Staged Changes", {}, cx),
+      sourceControlChangeGroup(f.view, "staged", "Staged Changes", {}, cx),
       "source-control--view-all-button-staged",
     ),
   );
@@ -171,7 +172,7 @@ test("section View all opens only its own paths with mouse and keyboard", () => 
   assert.deepEqual(Array.from(third[0].paths), ["staged"]);
   assert.equal(
     f.find(
-      f.view.sourceControlChangeGroup("conflicts", "Conflicts", {}, cx),
+      sourceControlChangeGroup(f.view, "conflicts", "Conflicts", {}, cx),
       "source-control--view-all-button-conflicts",
     ),
     undefined,

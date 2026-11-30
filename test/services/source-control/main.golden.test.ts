@@ -1,3 +1,7 @@
+import {
+  changeStatusColor,
+  relPath,
+} from "../../../src/components/source-control/change-presentation.js";
 import { conflictResolutions } from "../../../src/services/source-control/change-status.js";
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
@@ -556,8 +560,10 @@ test(
     }
     {
       const env = await ready();
+      const { tooManyBanner } =
+        await import("../../../src/components/source-control/change-list-view.js");
       out.renders.tooMany = plain(
-        recFrom(env.view.tooManyBanner({ ...theme, is_dark: true }, env.cx)),
+        recFrom(tooManyBanner(env.view, { ...theme, is_dark: true }, env.cx)),
       );
     }
 
@@ -1117,15 +1123,13 @@ test(
           ["/a/b", "/a/b/c.js"],
           ["/a/b/", "/a/c/d.js"],
           ["/a", "/b"],
-        ].map(([from, to]) => env.mod.relPath(from, to)),
+        ].map(([from, to]) => relPath(from, to)),
       );
     }
     {
       const env = await setup();
       out.flows.tones = plain(
-        ["A", "D", "M", "R", "U", "C", "!", "Z"].map((m) =>
-          env.mod.changeStatusColor(m, { dim: "#dim" }),
-        ),
+        ["A", "D", "M", "R", "U", "C", "!", "Z"].map((m) => changeStatusColor(m, { dim: "#dim" })),
       );
     }
     {

@@ -1,35 +1,4 @@
 import {
-  SOURCE_CONTROL__DISCARD_ALL_CONFIRM_BUTTON_ID,
-  SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID,
-  SOURCE_CONTROL__DISCARD_CONFIRM_BUTTON_ID,
-  SOURCE_CONTROL__FORCE_PUSH_CANCEL_BUTTON_ID,
-  SOURCE_CONTROL__FORCE_PUSH_CONFIRM_BUTTON_ID,
-  SOURCE_CONTROL__CHANGES_SECTION_ID,
-  SOURCE_CONTROL__CHANGE_LIST_ID,
-  SOURCE_CONTROL__COMMIT_ACTIONS_TRIGGER_ID,
-  SOURCE_CONTROL__COMMIT_MESSAGE_INPUT_ID,
-  SOURCE_CONTROL__COMMIT_PRIMARY_BUTTON_ID,
-  SOURCE_CONTROL__CONTEXT_MENU_ITEM_ID_PREFIX,
-  SOURCE_CONTROL__ENTRY_MENU_ID,
-  SOURCE_CONTROL__FILE_LIST_ITEM_ID_PREFIX,
-  SOURCE_CONTROL__SECTION_ID_PREFIX,
-  SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ID,
-  SOURCE_CONTROL__VIEW_ALL_BUTTON_ID_PREFIX,
-} from "../../config/definitions/ui-ids/source-control-ids.js";
-import {
-  View,
-  div,
-  svg,
-  type ClickEvent,
-  type Color,
-  type KeyEvent,
-  type Context,
-  type FocusHandle,
-  type NativeElement,
-} from "gpui-kit";
-import { v_flex, h_flex, TextareaState, Textarea, InputState } from "gpui-base";
-import {
-  spaces,
   exec,
   watchFolder,
   theme,
@@ -37,19 +6,28 @@ import {
   panes,
   shared,
   setShared,
-  window as herdrWindow,
   run,
-  props,
-  openOverlay,
-  closeOverlay,
   nextCommand,
 } from "herdr";
 import {
-  conflictResolutions,
-  type Entry,
-  type Resolution,
-  type Section,
-} from "../../services/source-control/change-status.js";
+  SOURCE_CONTROL__DISCARD_ALL_CONFIRM_BUTTON_ID,
+  SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID,
+  SOURCE_CONTROL__DISCARD_CONFIRM_BUTTON_ID,
+  SOURCE_CONTROL__FORCE_PUSH_CANCEL_BUTTON_ID,
+  SOURCE_CONTROL__FORCE_PUSH_CONFIRM_BUTTON_ID,
+  SOURCE_CONTROL__CHANGES_SECTION_ID,
+  SOURCE_CONTROL__CHANGE_LIST_ID,
+} from "../../config/definitions/ui-ids/source-control-ids.js";
+import {
+  View,
+  div,
+  type KeyEvent,
+  type Context,
+  type FocusHandle,
+  type NativeElement,
+} from "gpui-kit";
+import { v_flex, h_flex, TextareaState, InputState } from "gpui-base";
+import { type Entry, type Resolution } from "../../services/source-control/change-status.js";
 import {
   discardPathsInTree,
   rebaseOntoRemoteBase,
@@ -62,25 +40,21 @@ import { commitActionFor, type CommitAction } from "../../services/source-contro
 import { readRepositoryChanges } from "../../services/source-control/repository-status.js";
 import { beginOperation, endOperation } from "../../composables/source-control/operation-state.js";
 import { ghIn, gitIn } from "../../services/source-control/git-commands.js";
-import {
-  SOURCE_CONTROL__MAX_STATUS_ENTRIES_COUNT,
-  SOURCE_CONTROL__REFRESH_INTERVAL_MS,
-} from "../../config/system-settings/source-control.js";
-import {
-  SOURCE_CONTROL__ADDED_COLOR,
-  SOURCE_CONTROL__CONFLICT_COLOR,
-  SOURCE_CONTROL__DELETED_COLOR,
-  SOURCE_CONTROL__MODIFIED_COLOR,
-  SOURCE_CONTROL__RENAMED_COLOR,
-} from "../../config/ui-settings/source-control-status-colors.js";
+import { SOURCE_CONTROL__REFRESH_INTERVAL_MS } from "../../config/system-settings/source-control.js";
+import { commitForm } from "./commit-form-view.js";
+import { sectionNodes, tooManyBanner, emptyState } from "./change-list-view.js";
+import { entryMenuView } from "./entry-menu-view.js";
+import { type ChangesHost, type EntryLike, type OpenTarget } from "./changes-host.js";
+import { hostProps, key, location } from "./workspace-location.js";
+import { getMainChangesView, setMainChangesView } from "./main-changes-view.js";
+import { isKeepDeletion, relPath } from "./change-presentation.js";
 import { createPrDialog } from "./create-pr-dialog.js";
-import { dialogShell, windowHandle, windowValue } from "./dialog-shell.js";
+import { dialogShell, windowHandle } from "./dialog-shell.js";
 import type { Palette } from "./palette.js";
 import {
   SOURCE_CONTROL__DISCARD_DIALOG_WIDTH_PX,
   SOURCE_CONTROL__FORCE_PUSH_DIALOG_WIDTH_PX,
 } from "../../config/ui-settings/source-control-dialogs.js";
-import { copyText, reveal } from "../../services/desktop/clip.js";
 import { commitAndPush } from "../../services/source-control/commit-push.js";
 import {
   prepareCreatePr,
@@ -92,7 +66,6 @@ import {
   type CapturedTarget,
   type OperationTarget,
 } from "../../services/source-control/operation-target.js";
-import { ORCA_CHANGES__SHARED_ASSET_PATHS } from "../../config/definitions/orca-changes-assets.js";
 import {
   assertDiscardUnchanged,
   discardSnapshot,
@@ -107,67 +80,6 @@ import {
 import { panelFrame } from "../right-sidebar/panel-motion.js";
 import { DialogButton } from "../../primitives/dialog-button.js";
 import { themeColor } from "../../primitives/theme-color.js";
-
-export type EntryLike = Partial<Entry> & {
-  all?: boolean;
-  sectionAll?: boolean;
-  paths?: string[];
-  limited?: boolean;
-};
-
-type ChangesProps = {
-  tab?: string;
-  entry?: Entry;
-  target?: OperationTarget;
-  overlay?: string;
-};
-
-type OpenTarget = { path: string; section: Section };
-
-let mainChangesView: Changes | null = null;
-
-function location() {
-  const space = (spaces() ?? []).find((s) => s.active);
-  return { cwd: space?.folder ?? null, on: space?.machine ?? null, space: space?.id };
-}
-const key = (): string => JSON.stringify(location());
-
-const hostProps = (): ChangesProps | undefined => props();
-
-export function relPath(from: string, to: string): string {
-  const a = from.replace(/\/+$/, "").split("/"),
-    b = to.split("/");
-  let i = 0;
-  while (i < a.length && i < b.length && a[i] === b[i]) i++;
-  return [...Array(a.length - i).fill(".."), ...b.slice(i)].join("/");
-}
-
-export function changeStatusColor(mark: string, t: Palette): Color {
-  switch (mark) {
-    case "A":
-      return SOURCE_CONTROL__ADDED_COLOR;
-    case "D":
-      return SOURCE_CONTROL__DELETED_COLOR;
-    case "M":
-      return SOURCE_CONTROL__MODIFIED_COLOR;
-    case "R":
-    case "U":
-    case "C":
-      return SOURCE_CONTROL__RENAMED_COLOR;
-    case "!":
-      return SOURCE_CONTROL__CONFLICT_COLOR;
-    default:
-      return themeColor(t.dim);
-  }
-}
-
-const isKeepDeletion = (resolution: Resolution): boolean => resolution === "keep_deletion";
-
-const RESOLUTION: Record<Resolution, [string, string]> = {
-  mark_resolved: ["check.svg", "Mark as resolved"],
-  keep_file: ["file-check.svg", "Keep file"],
-  keep_deletion: ["file-x.svg", "Keep deletion"],
-};
 
 const discardCancelButton = (t: Palette) =>
   DialogButton(SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID, "Cancel", {
@@ -204,95 +116,6 @@ const discardKind = (f: Entry): keyof typeof DISCARD_COPY => {
   return f.status === "D" ? "restore" : "discard";
 };
 
-const absolutePath = (root: string | null | undefined, path: string): string =>
-  root ? `${root.replace(/\/+$/, "")}/${path}` : path;
-
-function platformRevealLabel(): string {
-  const platform = typeof windowValue() === "function" ? herdrWindow()?.platform : null;
-  if (platform === "macos") return "Reveal in Finder";
-  return platform === "windows" ? "Reveal in File Explorer" : "Open Containing Folder";
-}
-
-function pathLabel(name: string, parts: string[], t: Palette): NativeElement {
-  return h_flex()
-    .flex_1()
-    .min_w(0)
-    .items_center()
-    .child(div().flex_none().max_w(260).truncate().text_color(themeColor(t.foreground)).child(name))
-    .when(parts.length > 0, (e) =>
-      e.child(
-        div()
-          .ml(6)
-          .flex_1()
-          .min_w(0)
-          .truncate()
-          .text_size(11)
-          .text_color(themeColor(t.muted))
-          .child(parts.join("/")),
-      ),
-    );
-}
-
-function changeCounts(f: Entry, t: Palette): NativeElement {
-  return h_flex()
-    .flex_none()
-    .gap(3)
-    .when(f.add > 0, (x) =>
-      x.child(
-        div()
-          .text_size(10)
-          .text_color(themeColor(changeStatusColor("A", t)))
-          .child(`+${f.add}`),
-      ),
-    )
-    .when(f.del > 0, (x) =>
-      x.child(
-        div()
-          .text_size(10)
-          .text_color(themeColor(changeStatusColor("D", t)))
-          .child(`-${f.del}`),
-      ),
-    );
-}
-
-function unresolvedBadge(t: Palette): NativeElement {
-  return div()
-    .rounded(999)
-    .px(8)
-    .py(1)
-    .text_size(10)
-    .font_weight(600)
-    .bg(themeColor(`${changeStatusColor("D", t)}1f`))
-    .text_color(themeColor(changeStatusColor("D", t)))
-    .child("Unresolved");
-}
-
-function statusLetter(f: Entry, t: Palette): NativeElement {
-  return div()
-    .w(16)
-    .flex_none()
-    .text_center()
-    .text_size(10)
-    .font_bold()
-    .text_color(themeColor(changeStatusColor(f.status, t)))
-    .child(f.status);
-}
-
-function changeItemActionToolbar(t: Palette, buttons: NativeElement[]): NativeElement {
-  return h_flex()
-    .absolute()
-    .right(0)
-    .top(0)
-    .bottom(0)
-    .flex_none()
-    .items_center()
-    .gap(6)
-    .bg(themeColor(t.hover))
-    .pr(12)
-    .pl(8)
-    .children(buttons);
-}
-
 function rootKeyDown(view: Changes) {
   return (e: KeyEvent, eventCx: Context): void => {
     if (e.key === "escape") {
@@ -321,95 +144,9 @@ function rootKeyDown(view: Changes) {
   };
 }
 
-function bannerButton(
-  t: Palette,
-  label: string,
-  handleClick: (_e: ClickEvent, eventCx: Context) => void,
-  enabled: boolean,
-): NativeElement {
-  return div()
-    .h(24)
-    .px(8)
-    .flex()
-    .items_center()
-    .rounded(6)
-    .border_1()
-    .border_color(themeColor(t.border))
-    .text_size(11)
-    .text_color(themeColor(enabled ? t.foreground : t.dim))
-    .when(enabled, (s) =>
-      s
-        .cursor_pointer()
-        .hover((x) => x.bg(themeColor(t.hover)))
-        .on_click(handleClick),
-    )
-    .child(label);
-}
+export type { EntryLike };
 
-function overlayCloser(overlay: string | undefined): () => void {
-  return () => {
-    if (overlay) closeOverlay(overlay);
-  };
-}
-
-function entryPathCaption(t: Palette, path: string): NativeElement {
-  return div().px(8).py(4).text_size(11).text_color(themeColor(t.dim)).child(path);
-}
-
-function viewEntryDiff(target: OperationTarget, entry: Entry): void {
-  if (mainChangesView?.matchesTarget(target))
-    mainChangesView.openDiff(entry, target.root, target.on);
-}
-
-function openEntryInExplorer(target: OperationTarget, entry: Entry, abs: string): void {
-  if (!mainChangesView?.matchesTarget(target)) return;
-  const cwd = location().cwd;
-  const file = cwd ? relPath(cwd, abs) : entry.path;
-  run("tab.new", { mod: "orca-files", props: { file } });
-}
-
-function menuSeparator(t: Palette): NativeElement {
-  return div().h(1).my(3).mx(4).bg(themeColor(t.border));
-}
-
-type EntryItem = {
-  id: string | number;
-  label: string;
-  icon: string;
-  onClick: (clickCx: Context) => void;
-  enabled?: boolean;
-};
-
-function entryMenuItem(t: Palette, close: () => void, item: EntryItem): NativeElement {
-  const enabled = item.enabled ?? true;
-  return h_flex()
-    .id(`${SOURCE_CONTROL__CONTEXT_MENU_ITEM_ID_PREFIX}${item.id}`)
-    .h(28)
-    .flex_none()
-    .px(8)
-    .gap(8)
-    .items_center()
-    .rounded(6)
-    .when(enabled, (s) =>
-      s
-        .cursor_pointer()
-        .hover((x) => x.bg(themeColor(t.hover)))
-        .on_click((_e, clickCx) => {
-          item.onClick(clickCx);
-          close();
-        }),
-    )
-    .when(!enabled, (s) => s.opacity(0.5))
-    .child(
-      svg(sharedAsset(`mods/orca-changes/${item.icon}.svg`))
-        .size(14)
-        .flex_none()
-        .text_color(themeColor(t.muted)),
-    )
-    .child(div().child(item.label));
-}
-
-export default class Changes extends View {
+export default class Changes extends View implements ChangesHost {
   declare files: Entry[];
   declare message: string;
   declare handle: FocusHandle;
@@ -432,7 +169,7 @@ export default class Changes extends View {
   declare openTarget: OpenTarget | undefined;
 
   init(_props: unknown, cx: Context): void {
-    if (hostProps()?.tab !== "entry-menu") mainChangesView = this;
+    if (hostProps()?.tab !== "entry-menu") setMainChangesView(this);
     this.files = [];
     this.message = "";
     this.handle = cx.focus_handle();
@@ -912,139 +649,6 @@ export default class Changes extends View {
     this.apply(unstageCommands(paths), cx);
   }
 
-  actionButton(
-    icon: string,
-    t: Palette,
-    onClick: () => void,
-    title?: string,
-    enabled = true,
-  ): NativeElement {
-    const label = title ?? icon.replace(/\.svg$/, "");
-    return div()
-      .w(24)
-      .h(24)
-      .flex()
-      .flex_none()
-      .items_center()
-      .justify_center()
-      .rounded(4)
-      .role("button")
-      .accessibility_label(label)
-      .tooltip(label)
-      .disabled(!enabled)
-      .when(enabled, (s) =>
-        s
-          .cursor_pointer()
-          .hover((x) => x.bg(themeColor(t.chrome)))
-          .on_click((_e, eventCx) => {
-            eventCx.stop_propagation();
-            onClick();
-          }),
-      )
-      .when(!enabled, (s) => s.opacity(0.5))
-      .child(
-        svg(sharedAsset(`mods/orca-changes/${icon}`))
-          .size(14)
-          .text_color(themeColor(t.muted)),
-      );
-  }
-
-  rowButtons(f: Entry, name: string, t: Palette, cx: Context): NativeElement[] {
-    const buttons: NativeElement[] = [];
-    if (f.section === "changes") {
-      buttons.push(
-        this.actionButton(
-          f.fresh ? "trash.svg" : "undo.svg",
-          t,
-          () => this.confirmDiscard(f, name, cx),
-          f.fresh ? "Delete untracked file" : "Discard changes",
-          !this.busy,
-        ),
-      );
-      buttons.push(
-        this.actionButton(
-          "plus.svg",
-          t,
-          () => this.apply([["add", "--", f.path]], cx),
-          "Stage",
-          !this.busy,
-        ),
-      );
-    } else if (f.section === "staged") {
-      buttons.push(
-        this.actionButton(
-          "minus.svg",
-          t,
-          () => this.apply([["reset", "--quiet", "--", f.path]], cx),
-          "Unstage",
-          !this.busy,
-        ),
-      );
-    } else if (f.section === "conflicts") {
-      for (const r of conflictResolutions(f.xy)) {
-        const [icon, title] = RESOLUTION[r];
-        buttons.push(
-          this.actionButton(
-            icon,
-            t,
-            () => this.resolveConflict(f, r, cx),
-            title,
-            !this.busy && !isKeepDeletion(r),
-          ),
-        );
-      }
-    }
-    return buttons;
-  }
-
-  fileRow(f: Entry, t: Palette, cx: Context): NativeElement {
-    const id = `${SOURCE_CONTROL__FILE_LIST_ITEM_ID_PREFIX}${f.section}-${f.path}`,
-      parts = f.path.split("/"),
-      name = parts.pop() as string;
-    const hovered = this.hovered === id,
-      buttons = this.rowButtons(f, name, t, cx);
-    const selected = this.openTarget?.path === f.path && this.openTarget?.section === f.section;
-    return h_flex()
-      .id(id)
-      .w_full()
-      .h(24)
-      .flex_none()
-      .pl(20)
-      .pr(12)
-      .gap(4)
-      .items_center()
-      .relative()
-      .hover((s) => s.bg(themeColor(`${t.hover}66`)))
-      .when(selected, (e) => e.bg(themeColor(t.selected)))
-      .on_hover((on, eventCx) => {
-        if (on !== hovered) {
-          this.hovered = on ? id : null;
-          eventCx.notify();
-        }
-      })
-      .on_click(() => this.openDiff(f))
-      .on_mouse_down("right", (_e, eventCx) => {
-        eventCx.stop_propagation();
-        openOverlay({
-          mod: "orca-changes",
-          kind: "popup",
-          width: 208,
-          props: { tab: "entry-menu", entry: f, target: this.operationTarget() },
-        });
-      })
-      .child(
-        svg("mods/orca-assets/file.svg")
-          .size(14)
-          .flex_none()
-          .text_color(themeColor(changeStatusColor(f.status, t))),
-      )
-      .child(pathLabel(name, parts, t))
-      .when(f.add > 0 || f.del > 0, (e) => e.child(changeCounts(f, t)))
-      .when(f.section === "conflicts", (e) => e.child(unresolvedBadge(t)))
-      .when(f.section !== "conflicts", (e) => e.child(statusLetter(f, t)))
-      .when(hovered && buttons.length > 0, (e) => e.child(changeItemActionToolbar(t, buttons)));
-  }
-
   openDiff(
     f: EntryLike,
     root: string | null | undefined = this.root,
@@ -1098,7 +702,7 @@ export default class Changes extends View {
         await resolveConflictFile(gitIn({ root: root as string, on }), f.path, resolution, () =>
           this.matchesTarget(target),
         );
-        if (mainChangesView) mainChangesView.refresh(taskCx);
+        getMainChangesView()?.refresh(taskCx);
         run("orca-changes.refresh");
       } catch (e) {
         if (key() === context) this.note = String(e).trim();
@@ -1235,455 +839,6 @@ export default class Changes extends View {
     });
   }
 
-  sourceControlChangeGroup(
-    sectionKey: Section,
-    label: string,
-    t: Palette,
-    cx: Context,
-  ): NativeElement | null {
-    const items = this.files.filter((f) => f.section === sectionKey);
-    if (!items.length) return null;
-    const collapsed = Boolean(this.collapsed[sectionKey]);
-    const bulk = this.sectionBulkButtons(sectionKey, items, t, cx);
-    const viewAll = () => {
-      if (this.context !== JSON.stringify(location())) {
-        this.note = "Workspace or host changed; action cancelled.";
-        return;
-      }
-      this.openDiff(
-        {
-          sectionAll: true,
-          section: sectionKey,
-          paths: items.map((item) => item.path),
-          limited: this.limited,
-        },
-        this.root,
-        this.on,
-      );
-    };
-    return div()
-      .child(
-        div()
-          .pl(4)
-          .pr(12)
-          .pt(12)
-          .pb(4)
-          .child(
-            h_flex()
-              .rounded(6)
-              .pr(4)
-              .gap(4)
-              .items_center()
-              .child(this.sectionToggle(sectionKey, label, t, collapsed, items.length))
-              .child(
-                h_flex()
-                  .flex_none()
-                  .items_center()
-                  .gap(6)
-                  .children(bulk)
-                  .when(sectionKey !== "conflicts", (e) =>
-                    e.child(this.viewAllButton(sectionKey, label, t, viewAll)),
-                  ),
-              ),
-          ),
-      )
-      .when(!collapsed, (e) =>
-        e.child(v_flex().children(items.map((f) => this.fileRow(f, t, cx)))),
-      );
-  }
-
-  sectionBulkButtons(
-    sectionKey: Section,
-    items: Entry[],
-    t: Palette,
-    cx: Context,
-  ): NativeElement[] {
-    const bulk: NativeElement[] = [];
-    if (sectionKey !== "conflicts")
-      bulk.push(
-        this.actionButton(
-          "undo.svg",
-          t,
-          () =>
-            this.confirmDiscardAll(
-              sectionKey,
-              items.map((f) => f.path),
-              cx,
-            ),
-          "Discard all",
-          !this.busy,
-        ),
-      );
-    if (sectionKey === "changes")
-      bulk.push(
-        this.actionButton(
-          "plus.svg",
-          t,
-          () =>
-            this.stagePaths(
-              items.map((f) => f.path),
-              cx,
-            ),
-          "Stage all",
-          !this.busy,
-        ),
-      );
-    if (sectionKey === "staged")
-      bulk.push(
-        this.actionButton(
-          "minus.svg",
-          t,
-          () =>
-            this.unstagePaths(
-              items.map((f) => f.path),
-              cx,
-            ),
-          "Unstage all",
-          !this.busy,
-        ),
-      );
-    return bulk;
-  }
-
-  sectionToggle(
-    sectionKey: Section,
-    label: string,
-    t: Palette,
-    collapsed: boolean,
-    count: number,
-  ): NativeElement {
-    return div()
-      .id(`${SOURCE_CONTROL__SECTION_ID_PREFIX}${sectionKey}`)
-      .flex_1()
-      .min_w(0)
-      .flex()
-      .items_center()
-      .gap(4)
-      .cursor_pointer()
-      .on_click((_e, eventCx) => {
-        this.collapsed[sectionKey] = !collapsed;
-        eventCx.notify();
-      })
-      .child(
-        svg(
-          sharedAsset(`mods/orca-changes/${collapsed ? "chevron-right.svg" : "chevron-down.svg"}`),
-        )
-          .size(14)
-          .flex_none()
-          .text_color(themeColor(t.muted)),
-      )
-      .child(
-        div()
-          .truncate()
-          .text_size(12)
-          .font_weight(600)
-          .text_color(themeColor(t.muted))
-          .child(label.toUpperCase()),
-      )
-      .child(div().flex_none().text_size(11).text_color(themeColor(t.muted)).child(String(count)));
-  }
-
-  viewAllButton(
-    sectionKey: Section,
-    label: string,
-    t: Palette,
-    viewAll: () => void,
-  ): NativeElement {
-    return div()
-      .id(`${SOURCE_CONTROL__VIEW_ALL_BUTTON_ID_PREFIX}${sectionKey}`)
-      .h(24)
-      .px(6)
-      .flex()
-      .items_center()
-      .rounded(4)
-      .text_size(11)
-      .text_color(themeColor(t.muted))
-      .cursor_pointer()
-      .role("button")
-      .accessibility_label(`View all ${label}`)
-      .track_focus(this.sectionViewFocus[sectionKey])
-      .tab_index(0)
-      .when(this.sectionViewFocus[sectionKey].is_focused(), (el) =>
-        el.border_1().border_color(themeColor(t.accent)),
-      )
-      .hover((el) => el.bg(themeColor(t.hover)))
-      .on_click((_e, eventCx) => {
-        eventCx.stop_propagation();
-        viewAll();
-        eventCx.notify();
-      })
-      .on_key_down((event, eventCx) => {
-        if (
-          this.sectionViewFocus[sectionKey].is_focused() &&
-          !event.modifiers?.platform &&
-          !event.modifiers?.control &&
-          !event.modifiers?.alt &&
-          !event.modifiers?.shift &&
-          (event.key === "enter" || event.key === "space")
-        ) {
-          eventCx.stop_propagation();
-          viewAll();
-          eventCx.notify();
-        }
-      })
-      .child("View all");
-  }
-
-  commitForm(t: Palette, action: CommitAction, cx: Context): NativeElement {
-    return v_flex()
-      .flex_none()
-      .px(12)
-      .pt(12)
-      .pb(8)
-      .child(this.commitBox(t))
-      .child(this.commitActionGroup(t, action))
-      .when(this.menuOpen, (e) => e.child(this.commitActionMenuList(t, action, cx)));
-  }
-
-  commitBox(t: Palette): NativeElement {
-    return div()
-      .id(SOURCE_CONTROL__COMMIT_MESSAGE_INPUT_ID)
-      .min_h(56)
-      .rounded(6)
-      .border_1()
-      .border_color(themeColor(this.typing ? t.accent : t.input))
-      .bg(themeColor(t.canvas))
-      .px(8)
-      .py(6)
-      .cursor_text()
-      .on_mouse_down("left", (_e, eventCx) => eventCx.stop_propagation())
-      .child(Textarea.new(this.input).w_full().text_size(12).text_color(themeColor(t.foreground)));
-  }
-
-  commitActionGroup(t: Palette, action: CommitAction): NativeElement {
-    return h_flex()
-      .mt(4)
-      .gap(4)
-      .items_center()
-      .child(
-        h_flex()
-          .rounded(6)
-          .border_1()
-          .border_color(themeColor(t.border))
-          .items_stretch()
-          .child(this.commitPrimaryActionButton(t, action))
-          .child(this.commitActionsMenuTrigger(t)),
-      )
-      .when(Boolean(action.reason), (e) =>
-        e.child(
-          div()
-            .text_size(11)
-            .text_color(themeColor(t.dim))
-            .child(action.reason as string),
-        ),
-      );
-  }
-
-  commitPrimaryActionButton(t: Palette, action: CommitAction): NativeElement {
-    return div()
-      .id(SOURCE_CONTROL__COMMIT_PRIMARY_BUTTON_ID)
-      .h(24)
-      .px(12)
-      .flex()
-      .flex_none()
-      .items_center()
-      .rounded_l(5)
-      .text_size(11)
-      .text_color(themeColor(action.disabled ? t.dim : t.foreground))
-      .when(!action.disabled, (e) => e.cursor_pointer().hover((s) => s.bg(themeColor(t.hover))))
-      .on_click((_e, eventCx) => {
-        if (!action.disabled) this.runPrimary(eventCx);
-      })
-      .child(action.label);
-  }
-
-  commitActionsMenuTrigger(t: Palette): NativeElement {
-    return div()
-      .id(SOURCE_CONTROL__COMMIT_ACTIONS_TRIGGER_ID)
-      .h(24)
-      .w(22)
-      .flex()
-      .flex_none()
-      .items_center()
-      .justify_center()
-      .rounded_r(5)
-      .border_l(1)
-      .border_color(themeColor(t.border))
-      .cursor_pointer()
-      .hover((s) => s.bg(themeColor(t.hover)))
-      .on_click((_e, eventCx) => {
-        this.menuOpen = !this.menuOpen;
-        eventCx.notify();
-      })
-      .child(
-        svg("mods/orca-assets/chevron-down--orca-agent-settings.svg")
-          .size(12)
-          .text_color(themeColor(t.muted)),
-      );
-  }
-
-  commitActionMenuList(t: Palette, action: CommitAction, cx: Context): NativeElement {
-    const canCommit = !action.disabled && action.kind === "commit";
-    return v_flex()
-      .w_full()
-      .mt(4)
-      .p(4)
-      .gap(2)
-      .rounded(6)
-      .border_1()
-      .border_color(themeColor(t.border))
-      .bg(themeColor(t.popover))
-      .child(this.actionMenuItem(t, "Commit", canCommit, (eventCx) => this.runPrimary(eventCx)))
-      .child(
-        this.actionMenuItem(t, "Commit & Push · destination binding unavailable", false, () => {}),
-      )
-      .child(div().h(1).my(2).bg(themeColor(t.border)))
-      .child(this.actionMenuItem(t, "Push · destination binding unavailable", false, () => {}))
-      .child(
-        this.actionMenuItem(t, "Force Push · destination binding unavailable", false, () => {}),
-      )
-      .child(
-        this.actionMenuItem(
-          t,
-          "Create PR…",
-          Boolean(this.root),
-          (eventCx) => this.openCreatePrDialog(eventCx),
-          "mods/orca-assets/git-pull-request.svg",
-        ),
-      )
-      .child(
-        this.actionMenuItem(
-          t,
-          "Push & Create PR · target unavailable",
-          false,
-          () => {},
-          "mods/orca-assets/git-pull-request.svg",
-        ),
-      )
-      .child(this.actionMenuItem(t, "Pull", Boolean(this.root), (eventCx) => this.runPull(eventCx)))
-      .child(this.actionMenuItem(t, "Sync · target unavailable", false, () => {}))
-      .child(this.actionMenuItem(t, "Rebase · base unavailable", false, () => {}))
-      .child(
-        this.actionMenuItem(t, "Fetch", Boolean(this.root), (eventCx) => this.runFetch(eventCx)),
-      )
-      .child(this.actionMenuItem(t, "Publish · target unavailable", false, () => {}));
-  }
-
-  actionMenuItem(
-    t: Palette,
-    label: string,
-    enabled: boolean,
-    onClick: (eventCx: Context) => void,
-    icon?: string,
-  ): NativeElement {
-    return div()
-      .h(26)
-      .px(10)
-      .flex()
-      .items_center()
-      .gap(6)
-      .rounded(4)
-      .text_size(11)
-      .text_color(themeColor(enabled ? t.foreground : t.dim))
-      .when(enabled, (e) => e.cursor_pointer().hover((s) => s.bg(themeColor(t.hover))))
-      .on_click((_e, eventCx) => {
-        if (!enabled) return;
-        this.menuOpen = false;
-        onClick(eventCx);
-      })
-      .when(Boolean(icon), (e) =>
-        e.child(
-          svg(icon as string)
-            .size(12)
-            .text_color(themeColor(enabled ? t.muted : t.dim)),
-        ),
-      )
-      .child(label);
-  }
-
-  entryMenuView(t: Palette, cx: Context): NativeElement {
-    const { entry, target } = hostProps() ?? {};
-    if (!entry || !target) return div();
-    const abs = absolutePath(target.root, entry.path);
-    const close = overlayCloser(hostProps()?.overlay);
-    const item = (spec: EntryItem) => entryMenuItem(t, close, spec);
-    const revealLabel = platformRevealLabel();
-    const resolutions = entry.section === "conflicts" ? conflictResolutions(entry.xy) : [];
-
-    return v_flex()
-      .id(SOURCE_CONTROL__ENTRY_MENU_ID)
-      .w_full()
-      .min_h(0)
-      .p(5)
-      .bg(themeColor(t.popover))
-      .text_size(12.8)
-      .text_color(themeColor(t.foreground))
-      .child(entryPathCaption(t, entry.path))
-      .child(
-        item({ id: 0, label: "View", icon: "eye", onClick: () => viewEntryDiff(target, entry) }),
-      )
-      .when(resolutions.length > 0, (el) =>
-        el.child(menuSeparator(t)).children(this.resolutionItems(item, entry, target, resolutions)),
-      )
-      .child(menuSeparator(t))
-      .child(
-        item({
-          id: 1,
-          label: "Copy Path",
-          icon: "copy",
-          onClick: (clickCx) => void copyText(abs, clickCx),
-        }),
-      )
-      .child(
-        item({
-          id: 2,
-          label: "Copy Relative Path",
-          icon: "copy",
-          onClick: (clickCx) => void copyText(entry.path, clickCx),
-        }),
-      )
-      .child(menuSeparator(t))
-      .child(
-        item({
-          id: 3,
-          label: revealLabel,
-          icon: "external-link",
-          onClick: () => void reveal(abs, false),
-          enabled: entry.status !== "D",
-        }),
-      )
-      .child(menuSeparator(t))
-      .child(
-        item({
-          id: 4,
-          label: "Open in File Explorer",
-          icon: "folder-open",
-          onClick: () => openEntryInExplorer(target, entry, abs),
-        }),
-      );
-  }
-
-  resolutionItems(
-    item: (spec: EntryItem) => NativeElement,
-    entry: Entry,
-    target: OperationTarget,
-    resolutions: Resolution[],
-  ): NativeElement[] {
-    return resolutions.map((r) => {
-      const [icon, title] = RESOLUTION[r];
-      return item({
-        id: `resolution-${r}`,
-        label: title,
-        icon: icon.replace(/\.svg$/, ""),
-        onClick: (clickCx) => {
-          if (mainChangesView?.matchesTarget(target))
-            mainChangesView.resolveConflict(entry, r, clickCx, target);
-        },
-        enabled: !isKeepDeletion(r),
-      });
-    });
-  }
-
   render(cx: Context): NativeElement {
     return panelFrame(this.renderBody(cx));
   }
@@ -1693,7 +848,7 @@ export default class Changes extends View {
     this.openTarget = shared("orca-diff.target") as OpenTarget | undefined;
     const t = theme(),
       action = this.primaryAction();
-    if (hostProps()?.tab === "entry-menu") return this.entryMenuView(t, cx);
+    if (hostProps()?.tab === "entry-menu") return entryMenuView(this, t, cx);
     return v_flex()
       .id(SOURCE_CONTROL__CHANGES_SECTION_ID)
       .size_full()
@@ -1703,16 +858,16 @@ export default class Changes extends View {
       .text_size(13)
       .track_focus(this.handle)
       .on_key_down(rootKeyDown(this))
-      .child(this.commitForm(t, action, cx))
-      .when(this.limited, (e) => e.child(this.tooManyBanner(t, cx)))
+      .child(commitForm(this, t, action, cx))
+      .when(this.limited, (e) => e.child(tooManyBanner(this, t, cx)))
       .child(
         v_flex()
           .id(SOURCE_CONTROL__CHANGE_LIST_ID)
           .flex_1()
           .min_h(0)
           .overflow_y_scrollbar()
-          .children(this.sectionNodes(t, cx))
-          .when(!this.files.length, (e) => e.child(this.emptyState(t))),
+          .children(sectionNodes(this, t, cx))
+          .when(!this.files.length, (e) => e.child(emptyState(this, t))),
       )
       .when(Boolean(this.note), (e) =>
         e.child(
@@ -1725,110 +880,4 @@ export default class Changes extends View {
         ),
       );
   }
-
-  sectionNodes(t: Palette, cx: Context): NativeElement[] {
-    const sections: [Section, string][] = [
-      ["conflicts", "Conflicts"],
-      ["changes", "Changes"],
-      ["staged", "Staged Changes"],
-    ];
-    return sections
-      .map(([sectionKey, label]) => this.sourceControlChangeGroup(sectionKey, label, t, cx))
-      .filter((el): el is NativeElement => Boolean(el));
-  }
-
-  tooManyBanner(t: Palette, cx: Context): NativeElement {
-    const amber = t.is_dark ? "#fbbf24" : "#d97706";
-    return v_flex()
-      .id(SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ID)
-      .mx(12)
-      .mb(8)
-      .gap(6)
-      .rounded(6)
-      .border_1()
-      .border_color("#f59e0b40")
-      .bg("#f59e0b0d")
-      .px(12)
-      .py(8)
-      .child(
-        h_flex()
-          .items_start()
-          .gap(8)
-          .child(svg("mods/orca-assets/triangle-alert.svg").size(16).flex_none().text_color(amber))
-          .child(
-            div()
-              .flex_1()
-              .min_w(0)
-              .text_size(12)
-              .text_color(themeColor(t.foreground))
-              .child(
-                `Too many changes detected. Only the first ${SOURCE_CONTROL__MAX_STATUS_ENTRIES_COUNT.toLocaleString()} changes are shown.`,
-              ),
-          ),
-      )
-      .child(
-        h_flex()
-          .justify_end()
-          .gap(8)
-          .child(
-            bannerButton(
-              t,
-              "Stage All",
-              (_e, eventCx) => this.apply([["add", "--all", "--", "."]], eventCx),
-              !this.busy,
-            ),
-          )
-          .child(
-            bannerButton(
-              t,
-              "Retry",
-              (_e, eventCx) => this.refresh(eventCx),
-              !this.loading && !this.busy,
-            ),
-          ),
-      );
-  }
-
-  emptyState(t: Palette): NativeElement {
-    if (this.error)
-      return div().px(16).py(24).text_size(12).text_color(themeColor(t.muted)).child(this.error);
-    if (this.loading)
-      return div()
-        .px(16)
-        .py(24)
-        .text_size(12)
-        .text_color(themeColor(t.muted))
-        .child("Loading changes…");
-    if (!this.root)
-      return div()
-        .px(16)
-        .py(24)
-        .text_size(12)
-        .text_color(themeColor(t.muted))
-        .child("Select a workspace to view changes");
-    return div()
-      .px(16)
-      .py(24)
-      .child(
-        div()
-          .text_size(14)
-          .font_weight(500)
-          .text_color(themeColor(t.foreground))
-          .child("No changes on this branch"),
-      )
-      .child(
-        div()
-          .mt(4)
-          .text_size(12)
-          .text_color(themeColor(t.muted))
-          .child("This workspace is clean and this branch has no changes ahead of base"),
-      );
-  }
-}
-
-function sharedAsset(path: string): string {
-  return (
-    ORCA_CHANGES__SHARED_ASSET_PATHS[path] ??
-    `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`
-  );
 }
