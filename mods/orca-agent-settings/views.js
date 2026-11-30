@@ -74,7 +74,7 @@ function agentCommandEditorForm(owner, row, editor, t) {
 	const mono = monoFont();
 	const unsafeArgs = !argsEditable(editor.originalArgs);
 	const { draft, preview, dirty, saveLabel } = draftSummary(editor, row);
-	return agentCommandEditorActions(v_flex().w_full().pl(52).pr(2).pb(14).gap(8).when(editor.conflict, (el) => el.child(AgentCommandConflictNotice(owner, row, editor, t))).when(!row.installed, (el) => el.child(notInstalledNotice(row, t))).when(row.supports, (el) => el.child(permissionRow(owner, row, t))).child(label("EXECUTABLE", t)).child(executableField(editor, mono, t)).on_key_down((_event, cx) => {
+	return agentCommandEditorActions(v_flex().w_full().pl(52).pr(2).pb(14).gap(8).when(editor.conflict, (el) => el.child(AgentCommandConflictNotice(owner, row, editor, t))).when(!row.installed, (el) => el.child(notInstalledNotice(row, t))).when(row.supports, (el) => el.child(permissionRow(owner.permissions, row, t))).child(label("EXECUTABLE", t)).child(executableField(editor, mono, t)).on_key_down((_event, cx) => {
 		handleEditorEscapeKey(owner, row, cx);
 	}).child(note(t.dim, "A name from PATH or an absolute path. Spaces are allowed; quotes are literal.")).child(label("LAUNCH ARGUMENTS", t)).when(unsafeArgs, (el) => el.child(unsafeArgsBox(editor, mono, t))).when(!unsafeArgs, (el) => el.child(argsField(editor, mono, t))), {
 		owner,

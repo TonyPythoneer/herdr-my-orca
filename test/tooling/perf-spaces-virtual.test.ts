@@ -52,8 +52,10 @@ it("both fixtures use fixed spaces, agents, panes and machines", () => {
     const source = readFileSync(join(destination, "main.js"), "utf8");
     assert.match(
       source,
-      /spaces as hostSpaces, machines as hostMachines, panes as hostPanes, agents as hostAgents/,
+      /spaces as hostSpaces/,
     );
+    for (const [name, host] of [["machines", "hostMachines"], ["panes", "hostPanes"], ["agents", "hostAgents"]])
+      assert.ok(source.includes(`${name} as ${host}`));
     for (const name of ["spaces", "agents", "panes", "machines"]) {
       assert.match(source, new RegExp(`const ${name} = \\(\\) => `));
     }
@@ -69,13 +71,21 @@ function candidate(extras: Record<string, unknown> = {}) {
   ]);
   const source = readFileSync(join(destination, "main.js"), "utf8")
     .replace(/^import .*;$/gm, "")
-    .replace("export default class Spaces", "class Spaces");
+    .replace(/^export default .*;$/gm, "")
+    .replace(/^export \{[^}]+\};$/gm, "")
+    .replace("var Spaces = class extends View", "class Spaces extends View");
   const scope = {
     View: class {},
+    SIDEBAR_PROJECTS__WORKSPACE_LIST_ID: "sidebar-projects--workspace-list",
+    SIDEBAR_PROJECTS__WORKSPACE_CONTENT_ID: "sidebar-projects--workspace-content",
     onStop: () => null,
     shared: () => null,
     planRenderRows,
+    agentsByRow,
+    foldKey,
     agentSettingsOpen: () => false,
+    theme: () => ({}),
+    themeColor: (value: unknown) => value,
     stored,
     workspaceOptions,
     ...extras,

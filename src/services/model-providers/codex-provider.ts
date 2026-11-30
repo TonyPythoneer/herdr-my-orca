@@ -21,6 +21,18 @@ export type Provider = {
   models?: string[];
   modelInfo?: Record<string, ModelInfo>;
 };
+export type ProviderConfigRecord = {
+  name?: string;
+  host?: string;
+  apiKey?: string;
+  link?: string;
+  iconPath?: string;
+  models?: unknown[];
+  verifiedAt?: number | string | Date;
+  modelInfo?: Record<string, unknown>;
+  selectedModel?: Record<string, unknown>;
+  [key: string]: unknown;
+};
 type ProviderExecResult = { code: number; stdout?: string };
 type ProviderExec = (
   command: string,
@@ -538,7 +550,7 @@ export function launchArgv(
   ];
 }
 
-type ProviderFile = Record<string, unknown>;
+type ProviderFile = Record<string, ProviderConfigRecord>;
 type ParseProviderFileResult = { providers: ProviderFile } | { error: string };
 
 export function parseProviderFile(text: unknown): ParseProviderFileResult {
@@ -552,7 +564,7 @@ export function parseProviderFile(text: unknown): ParseProviderFileResult {
   if (!isRecord(root)) {
     return { error: "model-providers.json must contain a JSON object." };
   }
-  return { providers: root };
+  return { providers: root as ProviderFile };
 }
 
 export function serializeProviderFile(providers: ProviderFile | null | undefined): string {

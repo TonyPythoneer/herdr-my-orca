@@ -1,4 +1,4 @@
-import { div, svg, type NativeElement } from "gpui-kit";
+import { div, svg, type Context, type NativeElement } from "gpui-kit";
 import {
   AGENT_SETTINGS__CANCEL_AGENT_EDIT_BUTTON_ID_PREFIX,
   AGENT_SETTINGS__CANCEL_UNINSTALL_BUTTON_ID_PREFIX,
@@ -37,25 +37,16 @@ import { permissionRow } from "./permission-menu.js";
 import { badge, icon, monoFont, permissionBadge, type PartsTheme } from "./parts.js";
 import { themeColor } from "../../primitives/theme-color.js";
 import { AGENT_SETTINGS__SHARED_ASSET_PATHS } from "../../config/definitions/agent-settings-assets.js";
+import type { AgentEditor, AgentSettingRow, AgentSettingsViewOwner } from "./agent-settings-types.js";
 import {
   AGENT_SETTINGS__AGENT_ITEM_EDIT_BUTTON_SIZE_PX,
   AGENT_SETTINGS__AGENT_ITEM_INSTALL_BUTTON_HEIGHT_PX,
   AGENT_SETTINGS__AGENT_ITEM_LOGO_TILE_SIZE_PX,
 } from "../../config/ui-settings/agent-settings/agent-settings-page-layout.js";
 
-type ViewOwner = Record<string, unknown>;
-type ViewRow = Record<string, unknown> & {
-  homepage?: string;
-  icon?: string;
-  tint?: boolean;
-  name?: string;
-};
-type EditorLike = Record<string, unknown> & {
-  command: InputState;
-  args: TextareaState;
-  originalArgs: unknown;
-  conflict?: boolean;
-};
+type ViewOwner = AgentSettingsViewOwner;
+type ViewRow = AgentSettingRow;
+type EditorLike = AgentEditor;
 type ButtonOptions = {
   height?: number;
   px?: number;
@@ -67,7 +58,7 @@ type SettingsButton = (
   id: string,
   label: string,
   t: PartsTheme,
-  handler: (_event: unknown, cx: unknown) => void,
+  handler: (_event: unknown, cx: Context) => void,
   opts?: ButtonOptions,
 ) => NativeElement;
 
@@ -175,10 +166,8 @@ function agentCommandTitle(
             .role("button")
             .accessibility_label(`${row.name}: edit command`)
             .tooltip(open ? "Hide command editor" : "Edit command and arguments")
-            .on_click((_event: unknown, cx: { notify(): void }) =>
-              (
-                owner as { toggleExpand: (row: ViewRow, cx: { notify(): void }) => void }
-              ).toggleExpand(row, cx),
+            .on_click((_event: unknown, cx: Context) =>
+              owner.toggleExpand(row, cx),
             )
             .child(row.name as string),
         )
@@ -244,12 +233,9 @@ function agentCommandEditorTrigger(
     .role("button")
     .accessibility_label(open ? `Hide ${row.name} command` : `Edit ${row.name} command`)
     .tooltip(open ? "Hide command editor" : "Edit command and arguments")
-    .on_click((_event: unknown, cx: { notify(): void; stop_propagation(): void }) => {
+    .on_click((_event: unknown, cx: Context) => {
       cx.stop_propagation();
-      (owner as { toggleExpand: (row: ViewRow, cx: { notify(): void }) => void }).toggleExpand(
-        row,
-        cx,
-      );
+      owner.toggleExpand(row, cx);
     })
     .child(
       svg(
@@ -302,7 +288,7 @@ function draftSummary(
 function handleEditorEscapeKey(
   owner: ViewOwner,
   row: ViewRow,
-  cx: { stop_propagation(): void; notify(): void; focus(): void },
+  cx: Context,
 ): void {
   cancelEditing(owner, row, cx);
 }
@@ -310,30 +296,21 @@ function handleEditorEscapeKey(
 function handleEditorSubmitKey(
   owner: ViewOwner,
   row: ViewRow,
-  cx: { stop_propagation(): void; notify(): void },
+  cx: Context,
 ): void {
   cx.stop_propagation();
   (owner as { typing: boolean }).typing = false;
-  (
-    owner as { save: (row: ViewRow, cx: { stop_propagation(): void; notify(): void }) => void }
-  ).save(row, cx);
+  owner.save(row, cx);
 }
 
 function cancelEditing(
   owner: ViewOwner,
   row: ViewRow,
-  cx: { stop_propagation(): void; notify(): void; focus(): void },
+  cx: Context,
 ): void {
   cx.stop_propagation();
   (owner as { typing: boolean }).typing = false;
-  (
-    owner as {
-      cancelEdit: (
-        row: ViewRow,
-        cx: { stop_propagation(): void; notify(): void; focus(): void },
-      ) => void;
-    }
-  ).cancelEdit(row, cx);
+  owner.cancelEdit(row, cx);
   (owner as { handle: { focus(): void } }).handle.focus();
 }
 
@@ -356,23 +333,16 @@ export function agentCommandEditorForm(
     .when(!(row.installed as boolean), (el) => el.child(notInstalledNotice(row, t)))
     .when(row.supports as boolean, (el) =>
       el.child(
-        permissionRow(
-          owner as {
-            permissions: { default: string };
-            setAgentPermission: (row: ViewRow, choice: string | null, cx: unknown) => void;
-          },
-          row,
-          t,
-        ),
+        permissionRow(owner.permissions, row, t),
       ),
     )
     .child(label("EXECUTABLE", t))
     .child(executableField(editor as { command: InputState }, mono, t))
-    .on_key_down((_event: { key: string }, cx: { stop_propagation(): void }) => {
+    .on_key_down((_event: { key: string }, cx: Context) => {
       handleEditorEscapeKey(
         owner,
         row,
-        cx as { stop_propagation(): void; notify(): void; focus(): void },
+        cx,
       );
     })
     .child(
@@ -417,7 +387,7 @@ function agentCommandEditorActions(
     .on_key_down(
       (
         _event: { key: string; keystroke?: string },
-        cx: { stop_propagation(): void; notify(): void },
+        cx: Context,
       ) => {
         if (_event.keystroke === "cmd-enter" || _event.keystroke === "ctrl-enter") {
           handleEditorSubmitKey(owner, row, cx);
@@ -425,7 +395,7 @@ function agentCommandEditorActions(
           handleEditorEscapeKey(
             owner,
             row,
-            cx as { stop_propagation(): void; notify(): void; focus(): void },
+            cx,
           );
         }
       },
@@ -897,7 +867,7 @@ function confirmActions(owner: ViewOwner, row: ViewRow, t: PartsTheme): NativeEl
         `${AGENT_SETTINGS__CANCEL_UNINSTALL_BUTTON_ID_PREFIX}${row.key}`,
         "Cancel",
         t,
-        (_event, cx) => (owner as { cancelUninstall: (cx: unknown) => void }).cancelUninstall(cx),
+        (_event: unknown, cx: Context) => owner.cancelUninstall(cx),
         { height: 24, px: 8, color: t.muted },
       ),
     )
@@ -906,11 +876,7 @@ function confirmActions(owner: ViewOwner, row: ViewRow, t: PartsTheme): NativeEl
         `${AGENT_SETTINGS__CONFIRM_UNINSTALL_BUTTON_ID_PREFIX}${row.key}`,
         "Confirm uninstall",
         t,
-        (_event, cx) =>
-          (owner as { confirmUninstall: (row: ViewRow, cx: unknown) => void }).confirmUninstall(
-            row,
-            cx,
-          ),
+        (_event: unknown, cx: Context) => owner.confirmUninstall(row, cx),
         { height: 24, px: 8, color: t.blocked },
       ),
     );

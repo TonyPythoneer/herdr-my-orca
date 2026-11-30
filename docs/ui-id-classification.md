@@ -85,6 +85,12 @@
 | AGENT_SETTINGS__GROUP_PANEL_MODEL_PROVIDERS_ID                 | `agent-settings--group-panel-model-providers`                                       | agent-settings (legacy sidebar-projects mod)                      | UI element ID | mods/orca-sidebar-projects/main.js:21                                        | migrated |
 | AGENT_SETTINGS__LAUNCH_CONFIGURATION_FORM_ID                   | `agent-settings--launch-configuration-form`                                         | agent-settings (mod orca-agent-settings / component agent-launch) | UI element ID | src/components/agent-launch/agent-config-view.ts:2022                        | migrated |
 | AGENT_SETTINGS__PAGE_ROOT_ID                                   | `agent-settings--page-root`                                                         | agent-settings (mod orca-agent-settings / component agent-launch) | UI element ID | src/components/agent-settings/provider-view.ts:93                            | migrated |
+| AGENT_SETTINGS__HERDR_ENVIRONMENT_CARD_ID | `agent-settings--herdr-environment-card` | agent-settings (mod orca-agent-settings) | UI element ID | src/components/agent-settings/page-view.ts:44 | migrated |
+| AGENT_SETTINGS__HERDR_ENVIRONMENT_TOGGLE_ID | `agent-settings--herdr-environment-toggle` | agent-settings (mod orca-agent-settings) | UI element ID | src/components/agent-settings/page-view.ts:59 | migrated |
+| AGENT_SETTINGS__LITELLM_TOGGLE_ID | `agent-settings--litellm-toggle` | agent-settings (mod orca-agent-settings) | UI element ID | src/components/agent-settings/page-view.ts:132 | migrated |
+| AGENT_SETTINGS__LITELLM_CARD_ID | `agent-settings--litellm-card` | agent-settings (mod orca-agent-settings) | UI element ID | src/components/agent-settings/page-view.ts:210 | migrated |
+| AGENT_SETTINGS__SCROLL_AREA_VIEWPORT_ID | `agent-settings--scroll-area-viewport` | agent-settings (mod orca-agent-settings) | UI element ID | src/components/agent-settings/page-view.ts:529 | migrated |
+| AGENT_SETTINGS__KEYBOARD_FOCUS_TARGET_ID | `agent-settings--keyboard-focus-target` | agent-settings (mod orca-agent-settings) | UI element ID | src/components/agent-settings/page-view.ts:616 | migrated |
 | AGENT_SETTINGS__SELECT_PROVIDER_ADD_ID                         | `agent-settings--select-provider-add`                                               | agent-settings (legacy sidebar-projects mod)                      | UI element ID | mods/orca-sidebar-projects/main.js:21                                        | migrated |
 | AGENT_SETTINGS__SIDEBAR_ID                                     | `agent-settings--sidebar`                                                           | agent-settings (legacy sidebar-projects mod)                      | UI element ID | mods/orca-sidebar-projects/main.js:21                                        | migrated |
 | AGENT_SETTINGS__REFRESH_MODEL_LIST_BUTTON_ID                   | `agent-settings--refresh-model-list-button`                                         | agent-settings (mod orca-agent-settings / component agent-launch) | UI element ID | src/components/agent-launch/agent-config-view.ts:38                          | migrated |
@@ -179,6 +185,10 @@
 | SIDEBAR_PROJECTS__WORKSPACE_GROUP_COLLAPSE_ID_PREFIX           | `sidebar-projects--workspace-group-collapse-`                                       | sidebar-projects (mod orca-sidebar-projects)                      | UI element ID | mods/orca-sidebar-projects/main.js:1116                                      | migrated |
 | SIDEBAR_PROJECTS__WORKSPACE_GROUP_MENU_ID_PREFIX               | `sidebar-projects--workspace-group-menu-`                                           | sidebar-projects (mod orca-sidebar-projects)                      | UI element ID | mods/orca-sidebar-projects/main.js:1123                                      | migrated |
 | SIDEBAR_PROJECTS__NEW_WORKSPACE_ID_PREFIX                      | `sidebar-projects--new-workspace-`                                                  | sidebar-projects (mod orca-sidebar-projects)                      | UI element ID | mods/orca-sidebar-projects/main.js:1137                                      | migrated |
+| SIDEBAR_PROJECTS__WORKSPACE_CONTENT_ID                         | `sidebar-projects--workspace-content`                                               | sidebar-projects (mod orca-sidebar-projects)                      | UI element ID | src/components/left-sidebar/native-sidebar-projects.ts:1130                  | migrated |
+| SIDEBAR_PROJECTS__WORKSPACE_LIST_ID                            | `sidebar-projects--workspace-list`                                                  | sidebar-projects (mod orca-sidebar-projects)                      | UI element ID | src/components/left-sidebar/native-sidebar-projects.ts:1121,1146              | migrated |
+| `space-content`                                 | `SIDEBAR_PROJECTS__WORKSPACE_CONTENT_ID`                  | `sidebar-projects--workspace-content`                 |
+| `space-list`                                     | `SIDEBAR_PROJECTS__WORKSPACE_LIST_ID`                     | `sidebar-projects--workspace-list`                    |
 | SIDEBAR_PROJECTS__AGENT_ENABLE_SWITCH_ID_PREFIX                | `sidebar-projects--agent-enable-switch-`                                            | sidebar-projects (mod orca-sidebar-projects)                      | UI element ID | src/components/left-sidebar/agent-rail-view.ts:454                           | migrated |
 | SIDEBAR_PROJECTS__AGENT_GROUP_PANEL_ID_PREFIX                  | `sidebar-projects--group-panel-`                                                    | sidebar-projects (mod orca-sidebar-projects)                      | UI element ID | src/components/left-sidebar/agent-rail-view.ts:749                           | migrated |
 | SIDEBAR_PROJECTS__AGENT_INSTALL_LINK_ID_PREFIX                 | `sidebar-projects--install-agent-`                                                  | sidebar-projects (mod orca-sidebar-projects)                      | UI element ID | src/components/left-sidebar/agent-rail-view.ts:510,515                       | migrated |
@@ -257,14 +267,36 @@
 | WORKTREE__BRANCH_ID_PREFIX                                     | `worktree--branch-`                                                                 | worktree (mod orca-worktree)                                      | UI element ID | src/components/worktree-dialog/native-worktree-dialog.ts:631                 | migrated |
 | AGENT_SETTINGS__AGENT_AVAILABILITY_SWITCH_ID_PREFIX            | `agent-settings--agent-availability-switch-`                                        | agent-settings (mod orca-agent-settings)                          | UI element ID | mods/orca-agent-settings/main.js:1660                                        | migrated |
 | AGENT_SETTINGS__AGENT_CATALOG_LIST_ID_PREFIX                   | `agent-settings--agent-catalog-list-`                                               | agent-settings (mod orca-agent-settings)                          | UI element ID | mods/orca-agent-settings/main.js:1693                                        | migrated |
-| FILES__TREE_ROW_ID_PREFIX                                      | `files--tree-row-`                                                                  | files (mod orca-files)                                            | UI element ID | mods/orca-files/main.js:981                                                  | migrated |
-| FILES__CONTEXT_MENU_ITEM_ID_PREFIX                             | `files--context-menu-item-`                                                         | files (mod orca-files)                                            | UI element ID | mods/orca-files/main.js:1025                                                 | migrated |
-| FILES__OPEN_IN_APP_ITEM_ID_PREFIX                              | `files--open-in-app-item-`                                                          | files (mod orca-files)                                            | UI element ID | mods/orca-files/main.js:1097                                                 | migrated |
-| FILES__MORE_FILTER_TOGGLE_ID_PREFIX                            | `files--more-filter-toggle-`                                                        | files (mod orca-files)                                            | UI element ID | mods/orca-files/main.js:1152                                                 | migrated |
-| FILES__MORE_ACTION_ID_PREFIX                                   | `files--more-action-`                                                               | files (mod orca-files)                                            | UI element ID | mods/orca-files/main.js:1156                                                 | migrated |
-| FILES__SEARCH_CLEAR_BUTTON_ID_PREFIX                           | `files--search-clear-button-`                                                       | files (mod orca-files)                                            | UI element ID | mods/orca-files/main.js:1215                                                 | migrated |
-| FILES__SEARCH_FILE_RESULT_ID_PREFIX                            | `files--search-file-result-`                                                        | files (mod orca-files)                                            | UI element ID | mods/orca-files/main.js:1300                                                 | migrated |
-| FILES__SEARCH_MATCH_RESULT_ID_PREFIX                           | `files--search-match-result-`                                                       | files (mod orca-files)                                            | UI element ID | mods/orca-files/main.js:1330                                                 | migrated |
+| FILES__TREE_ROW_ID_PREFIX                                      | `files--tree-row-`                                                                  | files (mod orca-files)                                            | UI element ID | src/components/file-explorer/native-file-explorer.ts:1139                                                  | migrated |
+| FILES__CONTEXT_MENU_ITEM_ID_PREFIX                             | `files--context-menu-item-`                                                         | files (mod orca-files)                                            | UI element ID | src/components/file-explorer/native-file-explorer.ts:1186                                                 | migrated |
+| FILES__OPEN_IN_APP_ITEM_ID_PREFIX                              | `files--open-in-app-item-`                                                          | files (mod orca-files)                                            | UI element ID | src/components/file-explorer/native-file-explorer.ts:1259                                                 | migrated |
+| FILES__MORE_FILTER_TOGGLE_ID_PREFIX                            | `files--more-filter-toggle-`                                                        | files (mod orca-files)                                            | UI element ID | src/components/file-explorer/native-file-explorer.ts:1311                                                 | migrated |
+| FILES__MORE_ACTION_ID_PREFIX                                   | `files--more-action-`                                                               | files (mod orca-files)                                            | UI element ID | src/components/file-explorer/native-file-explorer.ts:1315                                                 | migrated |
+| FILES__SEARCH_CLEAR_BUTTON_ID_PREFIX                           | `files--search-clear-button-`                                                       | files (mod orca-files)                                            | UI element ID | src/components/file-explorer/native-file-explorer.ts:1374                                                 | migrated |
+| FILES__SEARCH_FILE_RESULT_ID_PREFIX                            | `files--search-file-result-`                                                        | files (mod orca-files)                                            | UI element ID | src/components/file-explorer/native-file-explorer.ts:1460                                                 | migrated |
+| FILES__SEARCH_MATCH_RESULT_ID_PREFIX                           | `files--search-match-result-`                                                       | files (mod orca-files)                                            | UI element ID | src/components/file-explorer/native-file-explorer.ts:1490                                                 | migrated |
+| FILES__EXPLORER_ID                                          | `files--explorer` | files (mod orca-files)                                            | UI element ID | src/components/file-explorer/native-file-explorer.ts:1512               | migrated |
+| FILES__PROMPT_ID                                            | `files--name-prompt` | files (mod orca-files)                                            | UI element ID | src/components/file-explorer/native-file-explorer.ts:1161               | migrated |
+| FILES__PROMPT_CANCEL_BUTTON_ID                              | `files--prompt-cancel-button` | files (mod orca-files)                                            | UI element ID | src/components/file-explorer/native-file-explorer.ts:1172               | migrated |
+| FILES__PROMPT_SAVE_BUTTON_ID                                | `files--prompt-save-button` | files (mod orca-files)                                            | UI element ID | src/components/file-explorer/native-file-explorer.ts:1173               | migrated |
+| FILES__MENU_ID                                              | `files--context-menu` | files (mod orca-files)                                            | UI element ID | src/components/file-explorer/native-file-explorer.ts:1198               | migrated |
+| FILES__OPEN_IN_MENU_ID                                      | `files--open-in-menu` | files (mod orca-files)                                            | UI element ID | src/components/file-explorer/native-file-explorer.ts:1264               | migrated |
+| FILES__TOOLBAR_ID                                           | `files--toolbar` | files (mod orca-files)                                            | UI element ID | src/components/file-explorer/native-file-explorer.ts:1285               | migrated |
+| FILES__COLLAPSE_ALL_BUTTON_ID                               | `files--collapse-all-button` | files (mod orca-files)                                            | UI element ID | src/components/file-explorer/native-file-explorer.ts:1290               | migrated |
+| FILES__REFRESH_BUTTON_ID                                    | `files--refresh-button` | files (mod orca-files)                                            | UI element ID | src/components/file-explorer/native-file-explorer.ts:1294               | migrated |
+| FILES__MORE_BUTTON_ID                                       | `files--more-button` | files (mod orca-files)                                            | UI element ID | src/components/file-explorer/native-file-explorer.ts:1298               | migrated |
+| FILES__MORE_MENU_ID                                         | `files--more-menu` | files (mod orca-files)                                            | UI element ID | src/components/file-explorer/native-file-explorer.ts:1320               | migrated |
+| FILES__QUERY_PANEL_ID                                       | `files--query-panel` | files (mod orca-files)                                            | UI element ID | src/components/file-explorer/native-file-explorer.ts:1352               | migrated |
+| FILES__NAME_SEARCH_BUTTON_ID                                | `files--name-search-button` | files (mod orca-files)                                            | UI element ID | src/components/file-explorer/native-file-explorer.ts:1354               | migrated |
+| FILES__CONTENT_SEARCH_BUTTON_ID                             | `files--content-search-button` | files (mod orca-files)                                            | UI element ID | src/components/file-explorer/native-file-explorer.ts:1355               | migrated |
+| FILES__SEARCH_INCLUDE_FIELD_ID                              | `files--search-include-field` | files (mod orca-files)                                            | UI element ID | src/components/file-explorer/native-file-explorer.ts:1425               | migrated |
+| FILES__SEARCH_EXCLUDE_FIELD_ID                              | `files--search-exclude-field` | files (mod orca-files)                                            | UI element ID | src/components/file-explorer/native-file-explorer.ts:1426               | migrated |
+| FILES__FILTERS_PANEL_ID                                     | `files--filters-panel` | files (mod orca-files)                                            | UI element ID | src/components/file-explorer/native-file-explorer.ts:1415               | migrated |
+| FILES__FILTERS_TOGGLE_BUTTON_ID                             | `files--filters-toggle-button` | files (mod orca-files)                                            | UI element ID | src/components/file-explorer/native-file-explorer.ts:1419               | migrated |
+| FILES__SEARCH_SUMMARY_ID                                    | `files--search-summary` | files (mod orca-files)                                            | UI element ID | src/components/file-explorer/native-file-explorer.ts:1436               | migrated |
+| FILES__BACK_BUTTON_ID                                       | `files--back-button` | files (mod orca-files)                                            | UI element ID | src/components/file-explorer/native-file-explorer.ts:1539               | migrated |
+| FILES__TREE_PANEL_ID                                        | `files--tree-panel` | files (mod orca-files)                                            | UI element ID | src/components/file-explorer/native-file-explorer.ts:1562               | migrated |
+| FILES__TREE_LIST_ID                                         | `files--tree-list` | files (mod orca-files)                                            | UI element ID | src/components/file-explorer/native-file-explorer.ts:1094               | migrated |
 
 ## Split-menu and context-menu item ID migration
 
@@ -337,6 +369,8 @@ Dynamic IDs keep their original stable suffix (`row.key`, `w.id`, `title`, or an
 | `space-fold-`                                      | `SIDEBAR_PROJECTS__WORKSPACE_GROUP_COLLAPSE_ID_PREFIX`     | `sidebar-projects--workspace-group-collapse-`         |
 | `space-more-`                                      | `SIDEBAR_PROJECTS__WORKSPACE_GROUP_MENU_ID_PREFIX`         | `sidebar-projects--workspace-group-menu-`             |
 | `space-new-`                                       | `SIDEBAR_PROJECTS__NEW_WORKSPACE_ID_PREFIX`                | `sidebar-projects--new-workspace-`                    |
+| `space-content`                                 | `SIDEBAR_PROJECTS__WORKSPACE_CONTENT_ID`                  | `sidebar-projects--workspace-content`                 |
+| `space-list`                                     | `SIDEBAR_PROJECTS__WORKSPACE_LIST_ID`                     | `sidebar-projects--workspace-list`                    |
 | BOTTOM_PORTS__CLOSE_BUTTON_ID                      | `bottom-ports--close-button`                               | bottom-ports (mod orca-status-ports)                  | UI element ID | src/components/bottom-ports/native-bottom-ports.ts:372             | migrated |
 | BOTTOM_PORTS__GO_TO_WORKTREE_BUTTON_ID_PREFIX      | `bottom-ports--go-to-worktree-button-`                     | bottom-ports (mod orca-status-ports)                  | UI element ID | src/components/bottom-ports/native-bottom-ports.ts:415             | migrated |
 | BOTTOM_PORTS__OPEN_PORT_BUTTON_ID_PREFIX           | `bottom-ports--open-port-button-`                          | bottom-ports (mod orca-status-ports)                  | UI element ID | src/components/bottom-ports/native-bottom-ports.ts:523             | migrated |
@@ -384,15 +418,15 @@ Dynamic IDs keep their original stable suffix (`row.key`, `w.id`, `title`, or an
 
 ## 統計摘要
 
-- 總常數數：255
-- UI element ID：255
+- 總常數數：301
+- UI element ID：301
 - Layout ID：0
 - Mod ID：0
 - Command：0
 - external native contract：0
 - persisted identity：0
 - test-only key：0
-- 狀態 migrated：255
+- 狀態 migrated：301
 - 狀態 keep：0
 - needs-review：0
 - unused：0
@@ -413,6 +447,28 @@ Dynamic IDs keep their original stable suffix (`row.key`, `w.id`, `title`, or an
 | no ID on title split action                                      | `pane-header--split-pane-right-from-title-<pane-id>` |
 | no ID on pane command button                                     | `pane-header--open-pane-commands-<pane-id>`          |
 | `agent-settings--install-open-link-<agent-id>`                   | `agent-settings--install-agent-<agent-id>`           |
+| `orca-files-prompt` | `files--name-prompt` |
+| `fx-cancel` | `files--prompt-cancel-button` |
+| `fx-save` | `files--prompt-save-button` |
+| `orca-files-menu` | `files--context-menu` |
+| `orca-files-open-in` | `files--open-in-menu` |
+| `files-toolbar` | `files--toolbar` |
+| `files-collapse` | `files--collapse-all-button` |
+| `files-refresh` | `files--refresh-button` |
+| `files-more` | `files--more-button` |
+| `orca-files-more` | `files--more-menu` |
+| `files-query` | `files--query-panel` |
+| `files-names` | `files--name-search-button` |
+| `files-contents` | `files--content-search-button` |
+| `files-include` | `files--search-include-field` |
+| `files-exclude` | `files--search-exclude-field` |
+| `files-filters` | `files--filters-panel` |
+| `files-filters-toggle` | `files--filters-toggle-button` |
+| `files-search-summary` | `files--search-summary` |
+| `files` | `files--explorer` |
+| `files-back` | `files--back-button` |
+| `files-tree` | `files--tree-panel` |
+| `files-rows` | `files--tree-list` |
 | `workspace-settings--option-<stable-option-id>`                  | `workspace-options--option-<stable-option-id>`       |
 | BOTTOM_STATUS_BAR__CORE_UPDATING_SEGMENT_ID | `bottom-status-bar--core-updating-segment` | bottom-status-bar (mod orca-status-bar) | UI element ID | src/components/bottom-status-bar/native-bottom-status-bar.ts:553 | migrated |
 | BOTTOM_STATUS_BAR__CORE_UPDATE_FAILED_SEGMENT_ID | `bottom-status-bar--core-update-failed-segment` | bottom-status-bar (mod orca-status-bar) | UI element ID | src/components/bottom-status-bar/native-bottom-status-bar.ts:1 | migrated |
@@ -480,6 +536,10 @@ Each previous ID was a project-owned, unprefixed string. Suffixes (stable task, 
 | `am-uninstall-cancel-<agent-key>`                                  | `agent-settings--cancel-uninstall-button-<agent-key>`                                                                 |
 | `am-uninstall-confirm-<agent-key>`                                 | `agent-settings--confirm-uninstall-button-<agent-key>`                                                                |
 | `am-uninstall-<agent-key>`                                         | `agent-settings--uninstall-agent-button-<agent-key>`                                                                  |
+| `am-herdr-env-card` | `agent-settings--herdr-environment-card` |
+| `am-herdr-env-toggle` | `agent-settings--herdr-environment-toggle` |
+| `am-litellm-toggle` | `agent-settings--litellm-toggle` |
+| `am-litellm-card` | `agent-settings--litellm-card` |
 | `pane-header--open-pane-actions-button-<pane-id>` (inline literal) | `pane-header--open-pane-actions-button-<pane-id>` (same value, now `PANE_HEADER__OPEN_PANE_ACTIONS_BUTTON_ID_PREFIX`) |
 | `orca-diff-rows`                                                   | `diff--rows-list`                                                                                                     |
 | `orca-diff-x`                                                      | `diff--horizontal-scroll-area`                                                                                        |

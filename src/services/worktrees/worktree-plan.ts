@@ -1,29 +1,33 @@
-type MachineId = unknown;
-type Tab = { id: string; changed_at?: number | null; [key: string]: unknown };
-type Workspace = {
-  id?: string;
-  folder?: unknown;
+import type { AgentInfo, Status } from "herdr";
+
+type MachineId = string | null;
+type Tab = { id: string; changed_at?: number | null };
+export type Workspace = {
+  id: string;
+  folder?: string | null;
   machine?: MachineId;
   tabs?: Tab[];
-  status?: string | null;
+  status?: Status | null;
   branch?: string | null;
   name?: string;
   named?: boolean;
   active?: boolean;
-  [key: string]: unknown;
 };
-type Worktree = { path: string; branch?: string | null };
+export type Worktree = { path: string; branch?: string | null };
 type Checkout = { path: unknown; branch?: string | null };
-type GitInfo = {
+export type GitInfo = {
   repo: string;
-  top?: unknown;
+  top?: string;
   name?: string;
   branch?: string | null;
   linked?: boolean;
   worktrees?: Worktree[];
   pr?: unknown;
+  owner?: string | null;
+  base?: string | null;
+  head?: string | null;
 };
-type PlanRow = {
+export type PlanRow = {
   w: Workspace;
   g?: GitInfo | null;
   i?: number;
@@ -34,9 +38,10 @@ type PlanRow = {
   head?: boolean;
   kids?: number;
   count?: number;
+  pos?: number;
 };
 type WorkspaceOptions = {
-  visibleWorkspaceHostIds?: MachineId[];
+  visibleWorkspaceHostIds?: MachineId[] | null;
   filterRepoIds?: string[];
   hideDefaultBranchWorkspace?: boolean;
   hideDetachedHeadWorkspaces?: boolean;
@@ -55,8 +60,7 @@ type PlanInput = {
 };
 type WorktreeRowGroup = { key: string; repo: string | null; rows: PlanRow[] };
 type WorkspaceGroup = { rows?: { w?: Workspace; also?: { w?: Workspace }[] }[] };
-type Agent = { tab: string; [key: string]: unknown };
-type RowDescriptor =
+export type RowDescriptor =
   | { kind: "host"; machine: MachineId; count: number }
   | { kind: "status"; label: string; count: number }
   | { kind: "row"; index: number; position: number };
@@ -143,8 +147,8 @@ export const base = (path: unknown): string =>
 
 export const readPair = (s: string): unknown[] => {
   try {
-    const v = JSON.parse(s);
-    return Array.isArray(v) ? v : [];
+    const value: unknown = JSON.parse(s);
+    return Array.isArray(value) ? value : [];
   } catch {
     return [];
   }
@@ -181,7 +185,7 @@ export function planRenderRows(
   });
   const names: MachineId[] = [
     null,
-    ...new Set([...rows.map((r) => r.w.machine).filter(Boolean), ...repairing]),
+    ...new Set([...rows.map((r) => r.w.machine).filter((machine): machine is string => Boolean(machine)), ...repairing]),
   ].filter((m) => hosts.has(m) || repairing.has(m));
   const result: RowDescriptor[] = [];
   const addRows = (indices: number[]): void => {
@@ -211,8 +215,8 @@ export function planRenderRows(
   return result;
 }
 
-export function agentsByRow(rows: PlanRow[], agents: Agent[]): Map<PlanRow, Agent[]> {
-  const result = new Map(rows.map((row) => [row, [] as Agent[]] as const));
+export function agentsByRow(rows: PlanRow[], agents: AgentInfo[]): Map<PlanRow, AgentInfo[]> {
+  const result = new Map(rows.map((row) => [row, [] as AgentInfo[]] as const));
   const tabs = new Map<string, PlanRow[]>();
   for (const row of rows) {
     const ids = new Set(
@@ -228,13 +232,13 @@ export function agentsByRow(rows: PlanRow[], agents: Agent[]): Map<PlanRow, Agen
   return result;
 }
 
-export function otherTabs(row: PlanRow, agents: Agent[]): Tab[] {
+export function otherTabs(row: PlanRow, agents: AgentInfo[]): Tab[] {
   const withAgent = new Set(agents.map((a) => a.tab));
   const tabs = [row.w, ...(row.also ?? []).map((a) => a.w)].flatMap((w) => w.tabs ?? []);
   return [...new Map(tabs.filter((t) => !withAgent.has(t.id)).map((t) => [t.id, t])).values()];
 }
 
-export const otherTabCount = (row: PlanRow, agents: Agent[]): number =>
+export const otherTabCount = (row: PlanRow, agents: AgentInfo[]): number =>
   otherTabs(row, agents).length;
 
 export function recentOf(r: PlanRow): number {
@@ -315,9 +319,9 @@ export function applyWorkspaceOptions(rows: PlanRow[], o: WorkspaceOptions = {})
 }
 
 function mainCheckout(key: string, g: GitInfo): Checkout | null {
-  return (
-    g.worktrees?.[0] ?? (g.linked ? null : { path: readPair(key)[1] ?? null, branch: g.branch })
-  );
+  if (g.worktrees?.[0]) return g.worktrees[0];
+  if (g.linked) return null;
+  return { path: readPair(key)[1] ?? null, branch: g.branch };
 }
 
 function unopenedMainRows(
@@ -333,7 +337,8 @@ function unopenedMainRows(
     const main = mainCheckout(key, g);
     if (!main?.path) continue;
     const [on] = readPair(key);
-    const mainKey = JSON.stringify([on ?? null, main.path]);
+    const machine = on ?? null;
+    const mainKey = JSON.stringify([machine, main.path]);
     if (open.has(mainKey)) continue;
     mainRows.push({
       w: {
@@ -343,11 +348,11 @@ function unopenedMainRows(
         tabs: [],
         active: false,
         status: null,
-        machine: on ?? null,
-        folder: main.path,
+        machine: machine as MachineId,
+        folder: main.path as string | null,
       },
       i: -1,
-      g: { ...g, top: main.path, linked: false, branch: main.branch ?? g.branch },
+      g: { ...g, top: main.path as string, linked: false, branch: main.branch ?? g.branch },
       ok: true,
       unopened: true,
     });
@@ -460,7 +465,7 @@ export function projectWorktreePlan({
   list: PlanRow[];
   visibleRows: PlanRow[];
   projectKeys: string[];
-  rowIndex: Map<string | undefined, number>;
+  rowIndex: Map<string, number>;
   out: PlanRow[];
 } {
   const getWhere = (w: Workspace): string => (whereFn ? whereFn(w, ps) : where(w, ps));

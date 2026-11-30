@@ -1,34 +1,71 @@
-import { SOURCE_CONTROL__DISCARD_LIST_MAX_HEIGHT_PX, SOURCE_CONTROL__NOTE_PADDING_BOTTOM_PX, SOURCE_CONTROL__NOTE_PADDING_X_PX } from "./source-control-layout.js";
-import { SOURCE_CONTROL__CHANGES_SECTION_ID, SOURCE_CONTROL__CHANGE_LIST_ID, SOURCE_CONTROL__DISCARD_ALL_CONFIRM_BUTTON_ID, SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID, SOURCE_CONTROL__DISCARD_CONFIRM_BUTTON_ID, SOURCE_CONTROL__FORCE_PUSH_CANCEL_BUTTON_ID, SOURCE_CONTROL__FORCE_PUSH_CONFIRM_BUTTON_ID } from "./source-control-ids.js";
-import { discardPathsInTree, rebaseOntoRemoteBase, resolveConflictFile, runGitSequence, stageCommands, unstageCommands } from "./git-operations.js";
-import { commitActionFor } from "./commit-action.js";
-import { readRepositoryChanges } from "./repository-status.js";
-import { beginOperation, endOperation } from "./operation-state.js";
-import { ghIn, gitIn } from "./git-commands.js";
-import { SOURCE_CONTROL__REFRESH_INTERVAL_MS } from "./source-control-settings.js";
-import { commitForm } from "./commit-form-view.js";
-import { emptyState, sectionNodes, tooManyBanner } from "./change-list-view.js";
-import { entryMenuView } from "./entry-menu-view.js";
-import { hostProps, key, location } from "./workspace-location.js";
-import { getMainChangesView, setMainChangesView } from "./main-changes-view.js";
-import { isKeepDeletion, relPath } from "./change-presentation.js";
-import { createPrDialog } from "./create-pr-dialog.js";
-import { dialogShell, windowHandle } from "./dialog-shell.js";
-import { SOURCE_CONTROL__DISCARD_DIALOG_WIDTH_PX, SOURCE_CONTROL__FORCE_PUSH_DIALOG_WIDTH_PX } from "./source-control-dialogs.js";
+import { SOURCE_CONTROL__CHANGES_SECTION_ID, SOURCE_CONTROL__CHANGE_LIST_ID, SOURCE_CONTROL__COMMIT_ACTIONS_TRIGGER_ID, SOURCE_CONTROL__COMMIT_MESSAGE_INPUT_ID, SOURCE_CONTROL__COMMIT_PRIMARY_BUTTON_ID, SOURCE_CONTROL__CONTEXT_MENU_ITEM_ID_PREFIX, SOURCE_CONTROL__ENTRY_MENU_ID, SOURCE_CONTROL__FILE_LIST_ITEM_ID_PREFIX, SOURCE_CONTROL__SECTION_ID_PREFIX, SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ID, SOURCE_CONTROL__VIEW_ALL_BUTTON_ID_PREFIX } from "./source-control-ids.js";
+import { copyText, reveal } from "./clip.js";
 import { commitAndPush } from "./commit-push.js";
 import { createPr, prepareCreatePr } from "./create-pr.js";
 import { sameOperationTarget } from "./operation-target.js";
+import { ORCA_CHANGES__SHARED_ASSET_PATHS } from "./orca-changes-assets.js";
+import { GIT_OPTIONS, chunkPaths } from "./git-options.js";
 import { assertDiscardUnchanged, discardSnapshot } from "./discard-snapshot.js";
 import { displayPushDestination, forcePushConfirmed, forcePushTarget, pushConfigured } from "./push-target.js";
+import { loadStatus } from "./git-status.js";
 import { panelFrame } from "./panel-motion.js";
 import { DialogButton } from "./dialog-button.js";
 import { themeColor } from "./theme-color.js";
-import { View, div } from "gpui-kit";
-import { InputState, TextareaState, h_flex, v_flex } from "gpui-base";
-import { exec, focused, nextCommand, panes, run, setShared, shared, theme, watchFolder } from "herdr";
+import { View, div, svg } from "gpui-kit";
+import { Input, InputState, Textarea, TextareaState, h_flex, v_flex } from "gpui-base";
+import { closeOverlay, exec, focused, nextCommand, openOverlay, panes, props, run, setShared, shared, spaces, theme, watchFolder, window } from "herdr";
 
                                                          
-const discardCancelButton = (t) => DialogButton(SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID, "Cancel", {
+let mainChangesView = null;
+function location() {
+	const space = (spaces() ?? []).find((s) => s.active);
+	return {
+		cwd: space?.folder ?? null,
+		on: space?.machine ?? null,
+		space: space?.id
+	};
+}
+const key = () => JSON.stringify(location());
+const hostProps = () => props();
+function relPath(from, to) {
+	const a = from.replace(/\/+$/, "").split("/"), b = to.split("/");
+	let i = 0;
+	while (i < a.length && i < b.length && a[i] === b[i]) i++;
+	return [...Array(a.length - i).fill(".."), ...b.slice(i)].join("/");
+}
+function conflictResolutions(xy) {
+	if (xy === "DD") return ["keep_deletion"];
+	if (xy === "DU" || xy === "UD") return ["keep_file", "keep_deletion"];
+	return ["mark_resolved"];
+}
+const isKeepDeletion = (resolution) => resolution === "keep_deletion";
+const RESOLUTION = {
+	mark_resolved: ["check.svg", "Mark as resolved"],
+	keep_file: ["file-check.svg", "Keep file"],
+	keep_deletion: ["file-x.svg", "Keep deletion"]
+};
+function gitTone(mark, t) {
+	switch (mark) {
+		case "A": return "#81b88b";
+		case "D": return "#c74e39";
+		case "M": return "#e2c08d";
+		case "R":
+		case "U":
+		case "C": return "#73c991";
+		case "!": return "#808080";
+		default: return themeColor(t.dim);
+	}
+}
+const gitIn = (target) => (args) => exec("git", [...GIT_OPTIONS, ...args], {
+	cwd: target.root,
+	on: target.on
+});
+const ghIn = (target) => (args) => exec("gh", args, {
+	cwd: target.root,
+	on: target.on
+});
+const dialogShell = (t, width, title) => v_flex().w(width).p(16).gap(12).rounded(8).bg(themeColor(t.popover)).border_1().border_color(themeColor(t.border)).child(div().text_size(13).font_weight(500).text_color(themeColor(t.foreground)).child(title));
+const discardCancelButton = (t) => DialogButton("discard-cancel", "Cancel", {
 	t: { foreground: themeColor(t.foreground) },
 	h: 24,
 	size: 11,
@@ -60,16 +97,81 @@ const discardKind = (f) => {
 	if (f.fresh) return "delete";
 	return f.status === "D" ? "restore" : "discard";
 };
+const absolutePath = (root, path) => root ? `${root.replace(/\/+$/, "")}/${path}` : path;
+const windowValue = () => window;
+const windowHandle = () => windowValue();
+function platformRevealLabel() {
+	const platform = typeof windowValue() === "function" ? window()?.platform : null;
+	if (platform === "macos") return "Reveal in Finder";
+	return platform === "windows" ? "Reveal in File Explorer" : "Open Containing Folder";
+}
+const MAX_STATUS_ENTRIES = 1e3;
+const REFRESH_INTERVAL_MS = 1e4;
+function createPrDialog(view, t, target, snapshot, fields) {
+	const { title, body, draft } = fields;
+	return dialogShell(t, 420, "Create Pull Request").child(div().text_size(11).text_color(themeColor(t.muted)).child(`${snapshot.name} · ${snapshot.head} → ${snapshot.base}\nHost: ${target.on ?? "local"} · already-pushed branch`)).child(Input.new(title).h(30).px(8).border_1().border_color(themeColor(t.input)).text_color(themeColor(t.foreground))).child(Input.new(body).h(56).px(8).border_1().border_color(themeColor(t.input)).text_color(themeColor(t.foreground))).child(draftToggle(t, draft)).child(createPrButtons(view, t, target, snapshot, fields));
+}
+function draftToggle(t, draft) {
+	return h_flex().gap(6).cursor_pointer().on_click((_e, eventCx) => {
+		draft.value = !draft.value;
+		eventCx.notify();
+	}).child(div().size(14).border_1().border_color(themeColor(t.border)).bg(themeColor(draft.value ? t.accent : t.popover))).child(div().text_size(11).text_color(themeColor(t.muted)).child("Create as draft PR"));
+}
+function createPrButtons(view, t, target, snapshot, fields) {
+	const { title, body, draft } = fields;
+	return h_flex().justify_end().gap(8).child(DialogButton("create-pr-cancel", "Cancel", {
+		t: { foreground: themeColor(t.foreground) },
+		h: null,
+		px: 12,
+		py: 5,
+		rounded: null,
+		color: themeColor(t.muted),
+		onActivate: () => windowHandle().close_dialog()
+	})).child(DialogButton("create-pr-confirm", "Create PR", {
+		t: { foreground: themeColor(t.foreground) },
+		h: null,
+		px: 12,
+		py: 5,
+		rounded: 4,
+		bg: themeColor(t.done),
+		color: themeColor(t.canvas),
+		onActivate: (_e, eventCx) => {
+			const text = title.value().trim();
+			if (!text) return;
+			windowHandle().close_dialog();
+			view.submitCreatePr(target, snapshot, {
+				title: text,
+				body: body.value(),
+				draft: draft.value
+			}, eventCx);
+		}
+	}));
+}
+function pathLabel(name, parts, t) {
+	return h_flex().flex_1().min_w(0).items_center().child(div().flex_none().max_w(260).truncate().text_color(themeColor(t.foreground)).child(name)).when(parts.length > 0, (e) => e.child(div().ml(6).flex_1().min_w(0).truncate().text_size(11).text_color(themeColor(t.muted)).child(parts.join("/"))));
+}
+function changeCounts(f, t) {
+	return h_flex().flex_none().gap(3).when(f.add > 0, (x) => x.child(div().text_size(10).text_color(themeColor(gitTone("A", t))).child(`+${f.add}`))).when(f.del > 0, (x) => x.child(div().text_size(10).text_color(themeColor(gitTone("D", t))).child(`-${f.del}`)));
+}
+function unresolvedBadge(t) {
+	return div().rounded(999).px(8).py(1).text_size(10).font_weight(600).bg(themeColor(`${gitTone("D", t)}1f`)).text_color(themeColor(gitTone("D", t))).child("Unresolved");
+}
+function statusLetter(f, t) {
+	return div().w(16).flex_none().text_center().text_size(10).font_bold().text_color(themeColor(gitTone(f.status, t))).child(f.status);
+}
+function changeItemActionToolbar(t, buttons) {
+	return h_flex().absolute().right(0).top(0).bottom(0).flex_none().items_center().gap(6).bg(themeColor(t.hover)).pr(12).pl(8).children(buttons);
+}
 function rootKeyDown(view) {
 	return (e, eventCx) => {
 		if (e.key === "escape") {
-			if (view.isCommitMenuOpen) {
-				view.isCommitMenuOpen = false;
+			if (view.menuOpen) {
+				view.menuOpen = false;
 				eventCx.notify();
 				return;
 			}
-			if (view.isCommitMessageFocused) {
-				view.isCommitMessageFocused = false;
+			if (view.typing) {
+				view.typing = false;
 				view.handle.focus();
 				eventCx.stop_propagation();
 				eventCx.notify();
@@ -82,9 +184,42 @@ function rootKeyDown(view) {
 		}
 	};
 }
+function bannerButton(t, label, handleClick, enabled) {
+	return div().h(24).px(8).flex().items_center().rounded(6).border_1().border_color(themeColor(t.border)).text_size(11).text_color(themeColor(enabled ? t.foreground : t.dim)).when(enabled, (s) => s.cursor_pointer().hover((x) => x.bg(themeColor(t.hover))).on_click(handleClick)).child(label);
+}
+function overlayCloser(overlay) {
+	return () => {
+		if (overlay) closeOverlay(overlay);
+	};
+}
+function entryPathCaption(t, path) {
+	return div().px(8).py(4).text_size(11).text_color(themeColor(t.dim)).child(path);
+}
+function viewEntryDiff(target, entry) {
+	if (mainChangesView?.matchesTarget(target)) mainChangesView.openDiff(entry, target.root, target.on);
+}
+function openEntryInExplorer(target, entry, abs) {
+	if (!mainChangesView?.matchesTarget(target)) return;
+	const cwd = location().cwd;
+	const file = cwd ? relPath(cwd, abs) : entry.path;
+	run("tab.new", {
+		mod: "orca-files",
+		props: { file }
+	});
+}
+function menuSeparator(t) {
+	return div().h(1).my(3).mx(4).bg(themeColor(t.border));
+}
+function entryMenuItem(t, close, item) {
+	const enabled = item.enabled ?? true;
+	return h_flex().id(`${SOURCE_CONTROL__CONTEXT_MENU_ITEM_ID_PREFIX}${item.id}`).h(28).flex_none().px(8).gap(8).items_center().rounded(6).when(enabled, (s) => s.cursor_pointer().hover((x) => x.bg(themeColor(t.hover))).on_click((_e, clickCx) => {
+		item.onClick(clickCx);
+		close();
+	})).when(!enabled, (s) => s.opacity(.5)).child(svg(sharedAsset(`mods/orca-changes/${item.icon}.svg`)).size(14).flex_none().text_color(themeColor(t.muted))).child(div().child(item.label));
+}
 var Changes = class extends View {
 	init(_props, cx) {
-		if (hostProps()?.tab !== "entry-menu") setMainChangesView(this);
+		if (hostProps()?.tab !== "entry-menu") mainChangesView = this;
 		this.files = [];
 		this.message = "";
 		this.handle = cx.focus_handle();
@@ -92,11 +227,12 @@ var Changes = class extends View {
 			changes: cx.focus_handle(),
 			staged: cx.focus_handle()
 		};
-		this.hoveredFilePath = null;
+		this.hovered = null;
 		this.collapsed = {};
-		endOperation(this);
-		this.isCommitMessageFocused = false;
-		this.isCommitMenuOpen = false;
+		this.busy = false;
+		this.busyReason = null;
+		this.typing = false;
+		this.menuOpen = false;
 		this.input = TextareaState.new({
 			placeholder: "Message",
 			rows: 2
@@ -108,15 +244,15 @@ var Changes = class extends View {
 			if (hadMessage !== Boolean(this.message.trim())) eventCx.notify();
 		});
 		this.input.on("focus", (_e, eventCx) => {
-			this.isCommitMessageFocused = true;
+			this.typing = true;
 			eventCx.notify();
 		});
 		this.input.on("blur", (_e, eventCx) => {
-			this.isCommitMessageFocused = false;
+			this.typing = false;
 			eventCx.notify();
 		});
 		this.refresh(cx);
-		cx.timer.every(SOURCE_CONTROL__REFRESH_INTERVAL_MS, (timerCx) => this.refresh(timerCx));
+		cx.timer.every(REFRESH_INTERVAL_MS, (timerCx) => this.refresh(timerCx));
 		cx.spawn(async (taskCx) => {
 			for (;;) {
 				if (await nextCommand() === "refresh") this.refresh(taskCx);
@@ -167,32 +303,65 @@ var Changes = class extends View {
 		this.limited = false;
 	}
 	async readChanges(cwd, on, context, taskCx) {
-		const result = await readRepositoryChanges(cwd, on, () => key() === context);
-		if (!result) return;
-		if (result.kind === "not-repository") {
+		const result = await loadStatus(cwd, on, MAX_STATUS_ENTRIES, (args, options) => exec("git", [...GIT_OPTIONS, ...args], options), () => key() === context);
+		if (result.stale) return;
+		if (!result.root) {
 			this.root = null;
 			this.files = [];
 			this.error = "Source Control is only available for Git repositories";
 			return;
 		}
-		const { root } = result;
-		this.root = root;
+		this.root = result.root;
 		this.on = on;
 		this.files = result.files;
 		this.limited = result.limited;
 		this.error = null;
-		this.watch(root, taskCx);
+		this.watch(result.root, taskCx);
 	}
 	primaryAction() {
-		return commitActionFor({
-			files: this.files,
-			message: this.message,
-			busy: this.busy,
-			busyReason: this.busyReason
-		});
+		const staged = this.files.filter((f) => f.section === "staged");
+		const changes = this.files.filter((f) => f.section === "changes");
+		const conflicts = this.files.filter((f) => f.section === "conflicts");
+		if (this.busy) return {
+			kind: "commit",
+			label: "Commit",
+			disabled: true,
+			reason: this.busyReason
+		};
+		if (conflicts.length) return {
+			kind: "commit",
+			label: "Commit",
+			disabled: true,
+			reason: "Resolve conflicts before committing"
+		};
+		if (staged.length && this.message.trim()) return {
+			kind: "commit",
+			label: "Commit",
+			disabled: false,
+			reason: null
+		};
+		if (staged.length) return {
+			kind: "commit",
+			label: "Commit",
+			disabled: true,
+			reason: "Enter a commit message to commit"
+		};
+		if (changes.length) return {
+			kind: "stage",
+			label: "Stage All",
+			disabled: false,
+			reason: null
+		};
+		return {
+			kind: "commit",
+			label: "Commit",
+			disabled: true,
+			reason: "Stage at least one file to commit"
+		};
 	}
 	finishOperation(cx) {
-		endOperation(this);
+		this.busy = false;
+		this.busyReason = null;
 		this.refresh(cx);
 		cx.notify();
 	}
@@ -218,18 +387,21 @@ var Changes = class extends View {
 		const action = this.primaryAction();
 		if (action.disabled || action.kind !== "commit" || !this.root || this.busy || this.loading || key() !== this.context) return;
 		const root = this.root, on = this.on, context = this.context, message = this.message.trim();
-		beginOperation(this, "Commit in progress…");
+		this.busy = true;
+		this.busyReason = "Commit in progress…";
+		this.note = null;
 		cx.spawn(async (taskCx) => {
 			try {
-				if (await commitAndPush((step) => step === "commit" ? gitIn({
-					root,
-					on
-				})([
+				if (await commitAndPush((step) => step === "commit" ? exec("git", [
+					...GIT_OPTIONS,
 					"commit",
 					"-m",
 					message
-				]) : pushConfigured(gitIn({
-					root,
+				], {
+					cwd: root,
+					on
+				}) : pushConfigured((args) => exec("git", [...GIT_OPTIONS, ...args], {
+					cwd: root,
 					on
 				}), () => key() === context), () => key() === context, () => {
 					if (this.message.trim() === message) {
@@ -250,12 +422,14 @@ var Changes = class extends View {
 	runPush(cx) {
 		if (!this.root || this.busy || this.loading || key() !== this.context) return;
 		const root = this.root, on = this.on, context = this.context;
-		beginOperation(this, "Push in progress…");
+		this.busy = true;
+		this.busyReason = "Push in progress…";
+		this.note = null;
 		cx.notify();
 		cx.spawn(async (taskCx) => {
 			try {
-				const r = await pushConfigured(gitIn({
-					root,
+				const r = await pushConfigured((args) => exec("git", [...GIT_OPTIONS, ...args], {
+					cwd: root,
 					on
 				}), () => key() === context);
 				if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim() || "Push failed");
@@ -282,7 +456,9 @@ var Changes = class extends View {
 	runForcePush(cx) {
 		if (!this.root || this.busy || this.loading || key() !== this.context) return;
 		const captured = this.operationTarget(), git = gitIn(captured);
-		beginOperation(this, "Checking Force Push target…");
+		this.busy = true;
+		this.busyReason = "Checking Force Push target…";
+		this.note = null;
 		cx.notify();
 		cx.spawn(async (taskCx) => {
 			try {
@@ -292,7 +468,8 @@ var Changes = class extends View {
 			} catch (e) {
 				if (this.matchesTarget(captured)) this.note = String(e.message || e);
 			} finally {
-				endOperation(this);
+				this.busy = false;
+				this.busyReason = null;
 				taskCx.notify();
 			}
 		});
@@ -300,13 +477,13 @@ var Changes = class extends View {
 	forcePushDialog(captured, target) {
 		const t = theme();
 		const destination = displayPushDestination(target.destination);
-		return () => dialogShell(t, 420, "Force Push?").child(div().text_size(12).text_color(themeColor(t.muted)).child(`This can overwrite remote history.\nRepository: ${captured.root}\nHost: ${captured.on ?? "local"}\nBranch: ${target.branch}\nRemote: ${target.remote} (${destination})\nTarget: ${target.ref}\nLease from local tracking: ${target.expected}\nPush commit: ${target.oid}`)).child(h_flex().justify_end().gap(8).child(DialogButton(SOURCE_CONTROL__FORCE_PUSH_CANCEL_BUTTON_ID, "Cancel", {
+		return () => dialogShell(t, 420, "Force Push?").child(div().text_size(12).text_color(themeColor(t.muted)).child(`This can overwrite remote history.\nRepository: ${captured.root}\nHost: ${captured.on ?? "local"}\nBranch: ${target.branch}\nRemote: ${target.remote} (${destination})\nTarget: ${target.ref}\nLease from local tracking: ${target.expected}\nPush commit: ${target.oid}`)).child(h_flex().justify_end().gap(8).child(DialogButton("force-push-cancel", "Cancel", {
 			t: { foreground: themeColor(t.foreground) },
 			h: 24,
 			border: themeColor(t.border),
 			color: themeColor(t.muted),
 			onActivate: () => windowHandle().close_dialog()
-		})).child(DialogButton(SOURCE_CONTROL__FORCE_PUSH_CONFIRM_BUTTON_ID, "Force Push", {
+		})).child(DialogButton("force-push-confirm", "Force Push", {
 			t: { foreground: themeColor(t.foreground) },
 			h: 24,
 			bg: themeColor(t.blocked),
@@ -324,7 +501,9 @@ var Changes = class extends View {
 			return;
 		}
 		const git = gitIn(captured);
-		beginOperation(this, "Force Push in progress…");
+		this.busy = true;
+		this.busyReason = "Force Push in progress…";
+		this.note = null;
 		cx.notify();
 		cx.spawn(async (taskCx) => {
 			try {
@@ -350,14 +529,34 @@ var Changes = class extends View {
 	runRebase(cx) {
 		const root = this.root, on = this.on, context = this.context;
 		if (!root || this.busy || this.loading) return;
-		beginOperation(this);
+		this.busy = true;
+		this.note = null;
 		cx.notify();
 		cx.spawn(async (taskCx) => {
 			try {
-				await rebaseOntoRemoteBase(gitIn({
-					root,
+				const sym = await exec("git", [
+					...GIT_OPTIONS,
+					"symbolic-ref",
+					"refs/remotes/origin/HEAD"
+				], {
+					cwd: root,
 					on
-				}));
+				});
+				const full = sym.code === 0 ? sym.stdout.trim() : "";
+				const base = full.startsWith("refs/remotes/origin/") ? full.slice(20) : "";
+				if (!base) throw new Error("Choose a remote base branch to rebase from");
+				for (const args of [[
+					"fetch",
+					"--prune",
+					"origin",
+					base
+				], ["rebase", `origin/${base}`]]) {
+					const r = await exec("git", [...GIT_OPTIONS, ...args], {
+						cwd: root,
+						on
+					});
+					if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim());
+				}
 			} catch (e) {
 				if (key() === context) this.note = String(e).trim();
 			} finally {
@@ -369,7 +568,9 @@ var Changes = class extends View {
 		const target = this.operationTarget();
 		if (!this.matchesTarget(target) || this.busy || this.loading) return;
 		const git = gitIn(target), gh = ghIn(target);
-		beginOperation(this, "Checking GitHub branch…");
+		this.busy = true;
+		this.busyReason = "Checking GitHub branch…";
+		this.note = null;
 		cx.notify();
 		cx.spawn(async (taskCx) => {
 			try {
@@ -379,7 +580,8 @@ var Changes = class extends View {
 			} catch (e) {
 				if (this.matchesTarget(target)) this.note = `Cannot prepare PR: ${e.message || e}`;
 			} finally {
-				endOperation(this);
+				this.busy = false;
+				this.busyReason = null;
 				taskCx.notify();
 			}
 		});
@@ -398,7 +600,9 @@ var Changes = class extends View {
 	}
 	submitCreatePr(target, snapshot, { title, body, draft }, cx) {
 		if (!this.matchesTarget(target) || this.busy || this.loading) return;
-		beginOperation(this, "Creating pull request…");
+		this.busy = true;
+		this.busyReason = "Creating pull request…";
+		this.note = null;
 		cx.notify();
 		const git = gitIn(target), gh = ghIn(target);
 		cx.spawn(async (taskCx) => {
@@ -435,7 +639,8 @@ var Changes = class extends View {
 	}
 	prepareDiscard(target, paths, cx, open) {
 		if (!this.matchesTarget(target) || this.busy || this.loading) return;
-		beginOperation(this);
+		this.busy = true;
+		this.note = null;
 		cx.notify();
 		cx.spawn(async (taskCx) => {
 			try {
@@ -455,7 +660,8 @@ var Changes = class extends View {
 			cx.notify();
 			return;
 		}
-		beginOperation(this);
+		this.busy = true;
+		this.note = null;
 		cx.notify();
 		cx.spawn(async (taskCx) => {
 			let verified = false;
@@ -478,13 +684,19 @@ var Changes = class extends View {
 			return;
 		}
 		const root = this.root, on = this.on, context = this.context;
-		beginOperation(this, commands[0]?.[0] === "commit" ? "Commit in progress…" : null);
+		this.busy = true;
+		this.busyReason = commands[0]?.[0] === "commit" ? "Commit in progress…" : null;
+		this.note = null;
 		cx.spawn(async (taskCx) => {
 			try {
-				await runGitSequence(gitIn({
-					root,
-					on
-				}), commands, () => key() === context);
+				for (const args of commands) {
+					if (key() !== context) throw new Error("Workspace or host changed; remaining actions were cancelled.");
+					const r = await exec("git", [...GIT_OPTIONS, ...args], {
+						cwd: root,
+						on
+					});
+					if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim());
+				}
 				if (key() === context && done) done();
 			} catch (e) {
 				if (key() === context) this.note = String(e).trim();
@@ -495,10 +707,70 @@ var Changes = class extends View {
 		cx.notify();
 	}
 	stagePaths(paths, cx) {
-		this.apply(stageCommands(paths), cx);
+		this.apply(chunkPaths(paths).map((c) => [
+			"add",
+			"--",
+			...c
+		]), cx);
 	}
 	unstagePaths(paths, cx) {
-		this.apply(unstageCommands(paths), cx);
+		this.apply(chunkPaths(paths).map((c) => [
+			"reset",
+			"--quiet",
+			"--",
+			...c
+		]), cx);
+	}
+	actionButton(icon, t, onClick, title, enabled = true) {
+		const label = title ?? icon.replace(/\.svg$/, "");
+		return div().w(24).h(24).flex().flex_none().items_center().justify_center().rounded(4).role("button").accessibility_label(label).tooltip(label).disabled(!enabled).when(enabled, (s) => s.cursor_pointer().hover((x) => x.bg(themeColor(t.chrome))).on_click((_e, eventCx) => {
+			eventCx.stop_propagation();
+			onClick();
+		})).when(!enabled, (s) => s.opacity(.5)).child(svg(sharedAsset(`mods/orca-changes/${icon}`)).size(14).text_color(themeColor(t.muted)));
+	}
+	rowButtons(f, name, t, cx) {
+		const buttons = [];
+		if (f.section === "changes") {
+			buttons.push(this.actionButton(f.fresh ? "trash.svg" : "undo.svg", t, () => this.confirmDiscard(f, name, cx), f.fresh ? "Delete untracked file" : "Discard changes", !this.busy));
+			buttons.push(this.actionButton("plus.svg", t, () => this.apply([[
+				"add",
+				"--",
+				f.path
+			]], cx), "Stage", !this.busy));
+		} else if (f.section === "staged") buttons.push(this.actionButton("minus.svg", t, () => this.apply([[
+			"reset",
+			"--quiet",
+			"--",
+			f.path
+		]], cx), "Unstage", !this.busy));
+		else if (f.section === "conflicts") for (const r of conflictResolutions(f.xy)) {
+			const [icon, title] = RESOLUTION[r];
+			buttons.push(this.actionButton(icon, t, () => this.resolveConflict(f, r, cx), title, !this.busy && !isKeepDeletion(r)));
+		}
+		return buttons;
+	}
+	fileRow(f, t, cx) {
+		const id = `${SOURCE_CONTROL__FILE_LIST_ITEM_ID_PREFIX}${f.section}-${f.path}`, parts = f.path.split("/"), name = parts.pop();
+		const hovered = this.hovered === id, buttons = this.rowButtons(f, name, t, cx);
+		const selected = this.openTarget?.path === f.path && this.openTarget?.section === f.section;
+		return h_flex().id(id).w_full().h(24).flex_none().pl(20).pr(12).gap(4).items_center().relative().hover((s) => s.bg(themeColor(`${t.hover}66`))).when(selected, (e) => e.bg(themeColor(t.selected))).on_hover((on, eventCx) => {
+			if (on !== hovered) {
+				this.hovered = on ? id : null;
+				eventCx.notify();
+			}
+		}).on_click(() => this.openDiff(f)).on_mouse_down("right", (_e, eventCx) => {
+			eventCx.stop_propagation();
+			openOverlay({
+				mod: "orca-changes",
+				kind: "popup",
+				width: 208,
+				props: {
+					tab: "entry-menu",
+					entry: f,
+					target: this.operationTarget()
+				}
+			});
+		}).child(svg("mods/orca-assets/file.svg").size(14).flex_none().text_color(themeColor(gitTone(f.status, t)))).child(pathLabel(name, parts, t)).when(f.add > 0 || f.del > 0, (e) => e.child(changeCounts(f, t))).when(f.section === "conflicts", (e) => e.child(unresolvedBadge(t))).when(f.section !== "conflicts", (e) => e.child(statusLetter(f, t))).when(hovered && buttons.length > 0, (e) => e.child(changeItemActionToolbar(t, buttons)));
 	}
 	openDiff(f, root = this.root, on = location().on) {
 		if (f.section === "conflicts") return this.openEntry(f, root);
@@ -544,15 +816,50 @@ var Changes = class extends View {
 	resolveConflict(f, resolution, cx, target = this.operationTarget()) {
 		if (!this.matchesTarget(target) || this.busy || isKeepDeletion(resolution)) return;
 		const { root, on, context } = target;
-		beginOperation(this);
+		const command = isKeepDeletion(resolution) ? [
+			"rm",
+			"--force",
+			"--quiet",
+			"--",
+			f.path
+		] : [
+			"add",
+			"--",
+			f.path
+		];
+		this.busy = true;
+		this.note = null;
 		cx.notify();
 		cx.spawn(async (taskCx) => {
 			try {
-				await resolveConflictFile(gitIn({
-					root,
+				const st = await exec("git", [
+					...GIT_OPTIONS,
+					"--literal-pathspecs",
+					"status",
+					"--porcelain=v2",
+					"-z",
+					"--untracked-files=no",
+					"--",
+					f.path
+				], {
+					cwd: root,
 					on
-				}), f.path, resolution, () => this.matchesTarget(target));
-				getMainChangesView()?.refresh(taskCx);
+				});
+				if (st.code !== 0) throw new Error((st.stderr || st.stdout).trim());
+				const record = st.stdout.split("\0").find((line) => line.startsWith("u "));
+				if (!record) throw new Error(`${f.path} is no longer in conflict. Refresh to see its current state.`);
+				if (!isKeepDeletion(resolution) && record.split(" ")[6] === "000000") throw new Error(`${f.path} has changed since this list loaded. Refresh to see its current state.`);
+				if (!this.matchesTarget(target)) throw new Error("Workspace changed; conflict resolution cancelled.");
+				const r = await exec("git", [
+					...GIT_OPTIONS,
+					"--literal-pathspecs",
+					...command
+				], {
+					cwd: root,
+					on
+				});
+				if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim());
+				if (mainChangesView) mainChangesView.refresh(taskCx);
 				run("orca-changes.refresh");
 			} catch (e) {
 				if (key() === context) this.note = String(e).trim();
@@ -577,7 +884,7 @@ var Changes = class extends View {
 			"--",
 			f.path
 		];
-		this.prepareDiscard(target, [f.path], cx, (snapshot) => windowHandle().open_dialog(() => dialogShell(t, 360, copy.title(name)).child(div().text_size(12).text_color(themeColor(t.muted)).child(`${copy.text}\nRepository: ${target.root}\nHost: ${target.on ?? "local"}\nPath: ${f.path}`)).child(h_flex().justify_end().gap(8).child(discardCancelButton(t)).child(DialogButton(SOURCE_CONTROL__DISCARD_CONFIRM_BUTTON_ID, copy.label, {
+		this.prepareDiscard(target, [f.path], cx, (snapshot) => windowHandle().open_dialog(() => dialogShell(t, 360, copy.title(name)).child(div().text_size(12).text_color(themeColor(t.muted)).child(`${copy.text}\nRepository: ${target.root}\nHost: ${target.on ?? "local"}\nPath: ${f.path}`)).child(h_flex().justify_end().gap(8).child(discardCancelButton(t)).child(DialogButton("discard-confirm", copy.label, {
 			t: { foreground: themeColor(t.foreground) },
 			h: 24,
 			size: 11,
@@ -593,7 +900,7 @@ var Changes = class extends View {
 		if (!paths.length || this.busy) return;
 		const t = theme(), target = this.operationTarget(), area = sectionKey === "staged" ? "staged" : "changes";
 		const count = `${paths.length} ${paths.length === 1 ? "file" : "files"}`;
-		this.prepareDiscard(target, paths, cx, (snapshot) => windowHandle().open_dialog(() => dialogShell(t, 360, "Discard all changes?").child(div().max_h(200).overflow_y_scrollbar().text_size(12).text_color(themeColor(t.muted)).child((area === "staged" ? `This will unstage and discard the changes to ${count}. This cannot be undone.` : `This will revert the unstaged changes to ${count}. This cannot be undone.`) + `\nRepository: ${target.root}\nHost: ${target.on ?? "local"}\n${paths.join("\n")}`)).child(h_flex().justify_end().gap(8).child(discardCancelButton(t)).child(DialogButton(SOURCE_CONTROL__DISCARD_ALL_CONFIRM_BUTTON_ID, "Discard all", {
+		this.prepareDiscard(target, paths, cx, (snapshot) => windowHandle().open_dialog(() => dialogShell(t, 360, "Discard all changes?").child(div().max_h(200).overflow_y_scrollbar().text_size(12).text_color(themeColor(t.muted)).child((area === "staged" ? `This will unstage and discard the changes to ${count}. This cannot be undone.` : `This will revert the unstaged changes to ${count}. This cannot be undone.`) + `\nRepository: ${target.root}\nHost: ${target.on ?? "local"}\n${paths.join("\n")}`)).child(h_flex().justify_end().gap(8).child(discardCancelButton(t)).child(DialogButton("discard-all-confirm", "Discard all", {
 			t: { foreground: themeColor(t.foreground) },
 			h: 24,
 			size: 11,
@@ -612,14 +919,45 @@ var Changes = class extends View {
 			cx.notify();
 			return;
 		}
-		beginOperation(this);
+		const git = async (args) => {
+			if (key() !== context) throw new Error("Workspace or host changed; remaining actions were cancelled.");
+			const r = await exec("git", [...GIT_OPTIONS, ...args], {
+				cwd: root,
+				on
+			});
+			if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim());
+			return r.stdout;
+		};
+		this.busy = true;
+		this.note = null;
 		cx.notify();
 		cx.spawn(async (taskCx) => {
 			try {
-				await discardPathsInTree(gitIn({
-					root,
-					on
-				}), paths, area, () => key() === context);
+				if (area === "staged") for (const c of chunkPaths(paths)) await git([
+					"reset",
+					"--quiet",
+					"--",
+					...c
+				]);
+				const tracked =                 new Set();
+				for (const c of chunkPaths(paths)) for (const p of (await git([
+					"ls-files",
+					"-z",
+					"--",
+					...c
+				])).split("\0")) if (p) tracked.add(p);
+				for (const c of chunkPaths(paths.filter((p) => tracked.has(p)))) await git([
+					"restore",
+					"--worktree",
+					"--",
+					...c
+				]);
+				for (const c of chunkPaths(paths.filter((p) => !tracked.has(p)))) await git([
+					"clean",
+					"-f",
+					"--",
+					...c
+				]);
 			} catch (e) {
 				if (key() === context) this.note = String(e).trim();
 			} finally {
@@ -629,6 +967,132 @@ var Changes = class extends View {
 			}
 		});
 	}
+	sourceControlChangeGroup(sectionKey, label, t, cx) {
+		const items = this.files.filter((f) => f.section === sectionKey);
+		if (!items.length) return null;
+		const collapsed = Boolean(this.collapsed[sectionKey]);
+		const bulk = this.sectionBulkButtons(sectionKey, items, t, cx);
+		const viewAll = () => {
+			if (this.context !== JSON.stringify(location())) {
+				this.note = "Workspace or host changed; action cancelled.";
+				return;
+			}
+			this.openDiff({
+				sectionAll: true,
+				section: sectionKey,
+				paths: items.map((item) => item.path),
+				limited: this.limited
+			}, this.root, this.on);
+		};
+		return div().child(div().pl(4).pr(12).pt(12).pb(4).child(h_flex().rounded(6).pr(4).gap(4).items_center().child(this.sectionToggle(sectionKey, label, t, collapsed, items.length)).child(h_flex().flex_none().items_center().gap(6).children(bulk).when(sectionKey !== "conflicts", (e) => e.child(this.viewAllButton(sectionKey, label, t, viewAll)))))).when(!collapsed, (e) => e.child(v_flex().children(items.map((f) => this.fileRow(f, t, cx)))));
+	}
+	sectionBulkButtons(sectionKey, items, t, cx) {
+		const bulk = [];
+		if (sectionKey !== "conflicts") bulk.push(this.actionButton("undo.svg", t, () => this.confirmDiscardAll(sectionKey, items.map((f) => f.path), cx), "Discard all", !this.busy));
+		if (sectionKey === "changes") bulk.push(this.actionButton("plus.svg", t, () => this.stagePaths(items.map((f) => f.path), cx), "Stage all", !this.busy));
+		if (sectionKey === "staged") bulk.push(this.actionButton("minus.svg", t, () => this.unstagePaths(items.map((f) => f.path), cx), "Unstage all", !this.busy));
+		return bulk;
+	}
+	sectionToggle(sectionKey, label, t, collapsed, count) {
+		return div().id(`${SOURCE_CONTROL__SECTION_ID_PREFIX}${sectionKey}`).flex_1().min_w(0).flex().items_center().gap(4).cursor_pointer().on_click((_e, eventCx) => {
+			this.collapsed[sectionKey] = !collapsed;
+			eventCx.notify();
+		}).child(svg(sharedAsset(`mods/orca-changes/${collapsed ? "chevron-right.svg" : "chevron-down.svg"}`)).size(14).flex_none().text_color(themeColor(t.muted))).child(div().truncate().text_size(12).font_weight(600).text_color(themeColor(t.muted)).child(label.toUpperCase())).child(div().flex_none().text_size(11).text_color(themeColor(t.muted)).child(String(count)));
+	}
+	viewAllButton(sectionKey, label, t, viewAll) {
+		return div().id(`${SOURCE_CONTROL__VIEW_ALL_BUTTON_ID_PREFIX}${sectionKey}`).h(24).px(6).flex().items_center().rounded(4).text_size(11).text_color(themeColor(t.muted)).cursor_pointer().role("button").accessibility_label(`View all ${label}`).track_focus(this.sectionViewFocus[sectionKey]).tab_index(0).when(this.sectionViewFocus[sectionKey].is_focused(), (el) => el.border_1().border_color(themeColor(t.accent))).hover((el) => el.bg(themeColor(t.hover))).on_click((_e, eventCx) => {
+			eventCx.stop_propagation();
+			viewAll();
+			eventCx.notify();
+		}).on_key_down((event, eventCx) => {
+			if (this.sectionViewFocus[sectionKey].is_focused() && !event.modifiers?.platform && !event.modifiers?.control && !event.modifiers?.alt && !event.modifiers?.shift && (event.key === "enter" || event.key === "space")) {
+				eventCx.stop_propagation();
+				viewAll();
+				eventCx.notify();
+			}
+		}).child("View all");
+	}
+	commitForm(t, action, cx) {
+		return v_flex().flex_none().px(12).pt(12).pb(8).child(this.commitBox(t)).child(this.commitActionGroup(t, action)).when(this.menuOpen, (e) => e.child(this.commitActionMenuList(t, action, cx)));
+	}
+	commitBox(t) {
+		return div().id(SOURCE_CONTROL__COMMIT_MESSAGE_INPUT_ID).min_h(56).rounded(6).border_1().border_color(themeColor(this.typing ? t.accent : t.input)).bg(themeColor(t.canvas)).px(8).py(6).cursor_text().on_mouse_down("left", (_e, eventCx) => eventCx.stop_propagation()).child(Textarea.new(this.input).w_full().text_size(12).text_color(themeColor(t.foreground)));
+	}
+	commitActionGroup(t, action) {
+		return h_flex().mt(4).gap(4).items_center().child(h_flex().rounded(6).border_1().border_color(themeColor(t.border)).items_stretch().child(this.commitPrimaryActionButton(t, action)).child(this.commitActionsMenuTrigger(t))).when(Boolean(action.reason), (e) => e.child(div().text_size(11).text_color(themeColor(t.dim)).child(action.reason)));
+	}
+	commitPrimaryActionButton(t, action) {
+		return div().id(SOURCE_CONTROL__COMMIT_PRIMARY_BUTTON_ID).h(24).px(12).flex().flex_none().items_center().rounded_l(5).text_size(11).text_color(themeColor(action.disabled ? t.dim : t.foreground)).when(!action.disabled, (e) => e.cursor_pointer().hover((s) => s.bg(themeColor(t.hover)))).on_click((_e, eventCx) => {
+			if (!action.disabled) this.runPrimary(eventCx);
+		}).child(action.label);
+	}
+	commitActionsMenuTrigger(t) {
+		return div().id(SOURCE_CONTROL__COMMIT_ACTIONS_TRIGGER_ID).h(24).w(22).flex().flex_none().items_center().justify_center().rounded_r(5).border_l(1).border_color(themeColor(t.border)).cursor_pointer().hover((s) => s.bg(themeColor(t.hover))).on_click((_e, eventCx) => {
+			this.menuOpen = !this.menuOpen;
+			eventCx.notify();
+		}).child(svg("mods/orca-assets/chevron-down--orca-agent-settings.svg").size(12).text_color(themeColor(t.muted)));
+	}
+	commitActionMenuList(t, action, cx) {
+		const canCommit = !action.disabled && action.kind === "commit";
+		return v_flex().w_full().mt(4).p(4).gap(2).rounded(6).border_1().border_color(themeColor(t.border)).bg(themeColor(t.popover)).child(this.actionMenuItem(t, "Commit", canCommit, (eventCx) => this.runPrimary(eventCx))).child(this.actionMenuItem(t, "Commit & Push · destination binding unavailable", false, () => {})).child(div().h(1).my(2).bg(themeColor(t.border))).child(this.actionMenuItem(t, "Push · destination binding unavailable", false, () => {})).child(this.actionMenuItem(t, "Force Push · destination binding unavailable", false, () => {})).child(this.actionMenuItem(t, "Create PR…", Boolean(this.root), (eventCx) => this.openCreatePrDialog(eventCx), "mods/orca-assets/git-pull-request.svg")).child(this.actionMenuItem(t, "Push & Create PR · target unavailable", false, () => {}, "mods/orca-assets/git-pull-request.svg")).child(this.actionMenuItem(t, "Pull", Boolean(this.root), (eventCx) => this.runPull(eventCx))).child(this.actionMenuItem(t, "Sync · target unavailable", false, () => {})).child(this.actionMenuItem(t, "Rebase · base unavailable", false, () => {})).child(this.actionMenuItem(t, "Fetch", Boolean(this.root), (eventCx) => this.runFetch(eventCx))).child(this.actionMenuItem(t, "Publish · target unavailable", false, () => {}));
+	}
+	actionMenuItem(t, label, enabled, onClick, icon) {
+		return div().h(26).px(10).flex().items_center().gap(6).rounded(4).text_size(11).text_color(themeColor(enabled ? t.foreground : t.dim)).when(enabled, (e) => e.cursor_pointer().hover((s) => s.bg(themeColor(t.hover)))).on_click((_e, eventCx) => {
+			if (!enabled) return;
+			this.menuOpen = false;
+			onClick(eventCx);
+		}).when(Boolean(icon), (e) => e.child(svg(icon).size(12).text_color(themeColor(enabled ? t.muted : t.dim)))).child(label);
+	}
+	entryMenuView(t, cx) {
+		const { entry, target } = hostProps() ?? {};
+		if (!entry || !target) return div();
+		const abs = absolutePath(target.root, entry.path);
+		const close = overlayCloser(hostProps()?.overlay);
+		const item = (spec) => entryMenuItem(t, close, spec);
+		const revealLabel = platformRevealLabel();
+		const resolutions = entry.section === "conflicts" ? conflictResolutions(entry.xy) : [];
+		return v_flex().id(SOURCE_CONTROL__ENTRY_MENU_ID).w_full().min_h(0).p(5).bg(themeColor(t.popover)).text_size(12.8).text_color(themeColor(t.foreground)).child(entryPathCaption(t, entry.path)).child(item({
+			id: 0,
+			label: "View",
+			icon: "eye",
+			onClick: () => viewEntryDiff(target, entry)
+		})).when(resolutions.length > 0, (el) => el.child(menuSeparator(t)).children(this.resolutionItems(item, entry, target, resolutions))).child(menuSeparator(t)).child(item({
+			id: 1,
+			label: "Copy Path",
+			icon: "copy",
+			onClick: (clickCx) => void copyText(abs, clickCx)
+		})).child(item({
+			id: 2,
+			label: "Copy Relative Path",
+			icon: "copy",
+			onClick: (clickCx) => void copyText(entry.path, clickCx)
+		})).child(menuSeparator(t)).child(item({
+			id: 3,
+			label: revealLabel,
+			icon: "external-link",
+			onClick: () => void reveal(abs, false),
+			enabled: entry.status !== "D"
+		})).child(menuSeparator(t)).child(item({
+			id: 4,
+			label: "Open in File Explorer",
+			icon: "folder-open",
+			onClick: () => openEntryInExplorer(target, entry, abs)
+		}));
+	}
+	resolutionItems(item, entry, target, resolutions) {
+		return resolutions.map((r) => {
+			const [icon, title] = RESOLUTION[r];
+			return item({
+				id: `resolution-${r}`,
+				label: title,
+				icon: icon.replace(/\.svg$/, ""),
+				onClick: (clickCx) => {
+					if (mainChangesView?.matchesTarget(target)) mainChangesView.resolveConflict(entry, r, clickCx, target);
+				},
+				enabled: !isKeepDeletion(r)
+			});
+		});
+	}
 	render(cx) {
 		return panelFrame(this.renderBody(cx));
 	}
@@ -636,9 +1100,34 @@ var Changes = class extends View {
 		if (key() !== this.context) cx.timer.after(0, (timerCx) => this.refresh(timerCx));
 		this.openTarget = shared("orca-diff.target");
 		const t = theme(), action = this.primaryAction();
-		if (hostProps()?.tab === "entry-menu") return entryMenuView(this, t, cx);
-		return v_flex().id(SOURCE_CONTROL__CHANGES_SECTION_ID).size_full().min_h(0).overflow_hidden().text_color(themeColor(t.foreground)).text_size(13).track_focus(this.handle).on_key_down(rootKeyDown(this)).child(commitForm(this, t, action, cx)).when(this.limited, (e) => e.child(tooManyBanner(this, t, cx))).child(v_flex().id(SOURCE_CONTROL__CHANGE_LIST_ID).flex_1().min_h(0).overflow_y_scrollbar().children(sectionNodes(this, t, cx)).when(!this.files.length, (e) => e.child(emptyState(this, t)))).when(Boolean(this.note), (e) => e.child(div().px(12).pb(8).text_size(11).text_color(themeColor(this.note === "Push completed." ? t.ansi2 : t.ansi1)).child(this.note)));
+		if (hostProps()?.tab === "entry-menu") return this.entryMenuView(t, cx);
+		return v_flex().id(SOURCE_CONTROL__CHANGES_SECTION_ID).size_full().min_h(0).overflow_hidden().text_color(themeColor(t.foreground)).text_size(13).track_focus(this.handle).on_key_down(rootKeyDown(this)).child(this.commitForm(t, action, cx)).when(this.limited, (e) => e.child(this.tooManyBanner(t, cx))).child(v_flex().id(SOURCE_CONTROL__CHANGE_LIST_ID).flex_1().min_h(0).overflow_y_scrollbar().children(this.sectionNodes(t, cx)).when(!this.files.length, (e) => e.child(this.emptyState(t)))).when(Boolean(this.note), (e) => e.child(div().px(12).pb(8).text_size(11).text_color(themeColor(this.note === "Push completed." ? t.ansi2 : t.ansi1)).child(this.note)));
+	}
+	sectionNodes(t, cx) {
+		return [
+			["conflicts", "Conflicts"],
+			["changes", "Changes"],
+			["staged", "Staged Changes"]
+		].map(([sectionKey, label]) => this.sourceControlChangeGroup(sectionKey, label, t, cx)).filter((el) => Boolean(el));
+	}
+	tooManyBanner(t, cx) {
+		const amber = t.is_dark ? "#fbbf24" : "#d97706";
+		return v_flex().id(SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ID).mx(12).mb(8).gap(6).rounded(6).border_1().border_color("#f59e0b40").bg("#f59e0b0d").px(12).py(8).child(h_flex().items_start().gap(8).child(svg("mods/orca-assets/triangle-alert.svg").size(16).flex_none().text_color(amber)).child(div().flex_1().min_w(0).text_size(12).text_color(themeColor(t.foreground)).child(`Too many changes detected. Only the first ${MAX_STATUS_ENTRIES.toLocaleString()} changes are shown.`))).child(h_flex().justify_end().gap(8).child(bannerButton(t, "Stage All", (_e, eventCx) => this.apply([[
+			"add",
+			"--all",
+			"--",
+			"."
+		]], eventCx), !this.busy)).child(bannerButton(t, "Retry", (_e, eventCx) => this.refresh(eventCx), !this.loading && !this.busy)));
+	}
+	emptyState(t) {
+		if (this.error) return div().px(16).py(24).text_size(12).text_color(themeColor(t.muted)).child(this.error);
+		if (this.loading) return div().px(16).py(24).text_size(12).text_color(themeColor(t.muted)).child("Loading changes…");
+		if (!this.root) return div().px(16).py(24).text_size(12).text_color(themeColor(t.muted)).child("Select a workspace to view changes");
+		return div().px(16).py(24).child(div().text_size(14).font_weight(500).text_color(themeColor(t.foreground)).child("No changes on this branch")).child(div().mt(4).text_size(12).text_color(themeColor(t.muted)).child("This workspace is clean and this branch has no changes ahead of base"));
 	}
 };
+function sharedAsset(path) {
+	return ORCA_CHANGES__SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
+}
 
-export { Changes as default };
+export { conflictResolutions, Changes as default, gitTone, relPath };

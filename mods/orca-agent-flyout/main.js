@@ -1,4 +1,7 @@
-// Popup view uses the same controller as the full Agent Settings page.
-import { View } from "gpui-kit";
 import { createAgentConfigClass } from "./agent-config-view.js";
-export default createAgentConfigClass(View);
+import { View } from "gpui-kit";
+
+                                                     
+var native_agent_flyout_default = createAgentConfigClass(View);
+
+export { native_agent_flyout_default as default };

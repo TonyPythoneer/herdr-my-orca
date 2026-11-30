@@ -1,4 +1,4 @@
-import { div, svg, type Color, type NativeElement } from "gpui-kit";
+import { div, svg, type Color, type Context, type NativeElement } from "gpui-kit";
 import {
   AGENT_SETTINGS__PERMISSION_ITEM_ID_PREFIX,
   AGENT_SETTINGS__PERMISSION_MENU_ITEM_ID_PREFIX,
@@ -10,8 +10,11 @@ import {
   PERMISSION_DESCRIPTIONS,
   PERMISSION_LABELS,
   permissionChoices,
+  type Permissions,
+  type PermissionChoice,
 } from "../../services/agent-settings/permissions.js";
 import { type PartsTheme } from "./parts.js";
+import type { AgentSettingRow } from "./agent-settings-types.js";
 import {
   AGENT_SETTINGS__PERMISSION_MENU_DEFAULT_WIDTH_PX,
   AGENT_SETTINGS__PERMISSION_ROW_ACTION_HEIGHT_PX,
@@ -21,14 +24,12 @@ import {
 const AGENT_OWN = "Terminals and chats follow the agent's own permission settings.";
 const DETAIL_NAMES = 3;
 
-type OwnerLike = Record<string, unknown>;
-type RowLike = Record<string, unknown>;
-// The mod's methods that a picked item calls (main.js); the owner object carries them at runtime.
-type PermissionActions = {
-  setDefaultPermission: (choice: string, cx: unknown) => unknown;
-  setAgentPermission: (row: RowLike, choice: string, cx: unknown) => unknown;
+type OwnerLike = {
+  permissions: Permissions;
+  setDefaultPermission: (choice: PermissionChoice, cx: Context) => unknown;
+  setAgentPermission: (row: AgentSettingRow, choice: PermissionChoice | "default", cx: Context) => unknown;
 };
-
+type RowLike = AgentSettingRow;
 function choiceDetail(choice: string, names: string[]): string | null {
   if (choice === "own") return null;
   if (names.length === 0) return "No installed agent supports this choice";
@@ -46,20 +47,18 @@ type MenuItem = {
   suffix?: { choice: string; label: string; warn?: boolean };
   description?: string;
   detail?: string | null;
-  onPick: (cx: unknown) => void;
+  onPick: (cx: Context) => void;
 };
 
 export function defaultPermissionItems(owner: OwnerLike, managed: RowLike[]): MenuItem[] {
-  const permissions = (owner as { permissions?: { default?: string } }).permissions ?? {
-    default: "ask",
-  };
-  const defaultChoice = (permissions.default as string) ?? "ask";
-  const actions = owner as PermissionActions;
+  const permissions = owner.permissions;
+  const defaultChoice = permissions.default ?? "ask";
+  const actions = owner;
   const order = ["ask", "auto", "full-access", "own"] as const;
   return order.map((choice) => {
     const names = managed
-      .filter((row) => (permissionChoices(row.key as string) ?? []).includes(choice))
-      .map((row) => row.name as string);
+      .filter((row) => (permissionChoices(row.key) ?? []).includes(choice))
+      .map((row) => row.name);
     return {
       id: choice,
       label: PERMISSION_LABELS[choice as keyof typeof PERMISSION_LABELS],
@@ -77,9 +76,8 @@ export function defaultPermissionItems(owner: OwnerLike, managed: RowLike[]): Me
 }
 
 export function agentPermissionItems(owner: OwnerLike, row: RowLike): MenuItem[] {
-  const choices = (permissionChoices(row.key as string) ?? []) as string[];
-  const inherited =
-    ((owner as { permissions?: { default?: string } }).permissions?.default as string) ?? "ask";
+  const choices = permissionChoices(row.key) ?? [];
+  const inherited = owner.permissions.default ?? "ask";
 
   const following =
     choices.includes(inherited) && !row.permissionOverride && row.permission !== "custom";
@@ -104,7 +102,7 @@ function makeDefaultItem(
   owner: OwnerLike,
   row: RowLike,
 ): MenuItem {
-  const actions = owner as PermissionActions;
+  const actions = owner;
   return {
     id: "default",
     label: "Same as all agents",
@@ -122,12 +120,12 @@ function makeDefaultItem(
 }
 
 function makeChoiceItem(
-  choice: string,
+  choice: PermissionChoice,
   following: boolean,
   owner: OwnerLike,
   row: RowLike,
 ): MenuItem {
-  const actions = owner as PermissionActions;
+  const actions = owner;
   return {
     id: choice,
     label: PERMISSION_LABELS[choice as keyof typeof PERMISSION_LABELS],
@@ -148,7 +146,7 @@ function makeOwnItem(
   row: RowLike,
   hasPrev: boolean,
 ): MenuItem {
-  const actions = owner as PermissionActions;
+  const actions = owner;
   return {
     id: "own",
     label: `Use ${String(row.name)}'s own settings`,
@@ -162,16 +160,15 @@ function makeOwnItem(
   };
 }
 
-type PermissionRowOwner = Record<string, unknown>;
-type PermissionRowRow = Record<string, unknown>;
+type PermissionRowOwner = Permissions;
+type PermissionRowRow = Pick<AgentSettingRow, "permission" | "permissionOverride">;
 
 export function permissionRow(
   owner: PermissionRowOwner,
   row: PermissionRowRow,
   t: PartsTheme,
 ): NativeElement {
-  const inherited =
-    ((owner as { permissions?: { default?: string } }).permissions?.default as string) ?? "ask";
+  const inherited = owner.default ?? "ask";
   const inheritedLabel =
     PERMISSION_LABELS[inherited as keyof typeof PERMISSION_LABELS].toLowerCase();
   let noteText: string;
@@ -313,7 +310,7 @@ type PermissionSelectSpec = {
   active?: number | null;
   width?: number;
   items: MenuItem[];
-  onOpenChange: (open: boolean, cx: unknown) => void;
+  onOpenChange: (open: boolean, cx: Context) => void;
 };
 
 export function permissionSelect(spec: PermissionSelectSpec, t: PartsTheme): NativeElement {

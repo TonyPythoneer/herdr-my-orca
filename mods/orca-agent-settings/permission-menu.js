@@ -15,7 +15,7 @@ function choiceDetail(choice, names) {
 	return `${names.slice(0, DETAIL_NAMES).join(", ")}${extra}`;
 }
 function defaultPermissionItems(owner, managed) {
-	const defaultChoice = (owner.permissions ?? { default: "ask" }).default ?? "ask";
+	const defaultChoice = owner.permissions.default ?? "ask";
 	const actions = owner;
 	return [
 		"ask",
@@ -41,7 +41,7 @@ function defaultPermissionItems(owner, managed) {
 }
 function agentPermissionItems(owner, row) {
 	const choices = permissionChoices(row.key) ?? [];
-	const inherited = owner.permissions?.default ?? "ask";
+	const inherited = owner.permissions.default ?? "ask";
 	const following = choices.includes(inherited) && !row.permissionOverride && row.permission !== "custom";
 	const items = [];
 	if (choices.includes(inherited)) items.push(makeDefaultItem(inherited, following, owner, row));
@@ -99,7 +99,7 @@ function makeOwnItem(following, owner, row, hasPrev) {
 	};
 }
 function permissionRow(owner, row, t) {
-	const inherited = owner.permissions?.default ?? "ask";
+	const inherited = owner.default ?? "ask";
 	const inheritedLabel = PERMISSION_LABELS[inherited].toLowerCase();
 	let noteText;
 	if (row.permission === "custom") noteText = "This command sets its own permission flags; a choice here replaces them.";

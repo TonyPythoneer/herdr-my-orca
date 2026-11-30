@@ -17,7 +17,7 @@ import {
   AGENT_SETTINGS__SAVE_PROVIDER_BUTTON_ID_PREFIX,
   AGENT_SETTINGS__TOGGLE_API_KEY_VISIBILITY_BUTTON_ID_PREFIX,
 } from "../../config/definitions/ui-ids/agent-settings-ids.js";
-import { div, svg, type Color, type NativeElement } from "gpui-kit";
+import { div, svg, type Color, type Context, type NativeElement } from "gpui-kit";
 import { Button, type InputState, v_flex, h_flex, Input } from "gpui-base";
 import { appHome, theme } from "herdr";
 import { keyHint, linkInfo, presetFor } from "../../services/model-providers/codex-provider.js";
@@ -32,71 +32,15 @@ import {
   AGENT_SETTINGS__PROVIDERS_PAGE_HEADER_TOP_PADDING_PX,
   AGENT_SETTINGS__PROVIDERS_PAGE_HORIZONTAL_PADDING_PX,
 } from "../../config/ui-settings/agent-settings/agent-settings-page-layout.js";
+import type { AgentSettingsViewOwner, ProviderCard, ProviderHealth, ProviderRecord } from "./agent-settings-types.js";
 
 const HARD_DRIVE = "mods/orca-assets/hard-drive.svg";
 
-type ContextLike = { notify(): void };
+type ContextLike = Context;
 
-type Handler = (e: unknown, cx: ContextLike) => void;
-type ButtonOpts = {
-  height?: number;
-  px?: number;
-  color?: Color;
-  disabled?: boolean;
-};
-
-type ProviderOwner = {
-  adding: unknown;
-  providers: Record<string, ProviderRecord>;
-  selectedProviderId: string | null;
-  showTerminals?: () => void;
-  modelProvidersCard: (t: PartsTheme) => NativeElement;
-  providerCard: (adding: unknown, t: PartsTheme) => NativeElement;
-  providerHealthState: (id: string) => ProviderHealthState;
-  refreshProviderHealth: (id: string, cx: ContextLike) => void;
-  button: (
-    id: string,
-    label: string,
-    t: PartsTheme,
-    handler: Handler,
-    opts?: ButtonOpts,
-  ) => NativeElement;
-  cards: Map<string, ProviderEditorState>;
-  linkChanged: (card: ProviderEditorState, cx: ContextLike) => void;
-  saveCard: (card: ProviderEditorState, cx: ContextLike) => void;
-  cancelNewCard: (card: ProviderEditorState, cx: ContextLike) => void;
-  deleteProvider: (card: ProviderEditorState, cx: ContextLike) => void;
-  providersError?: string;
-};
-
-type ProviderRecord = {
-  name?: string;
-  host?: string;
-  iconPath?: string;
-  models?: unknown[];
-  verifiedAt?: number | string | Date;
-  apiKey?: string;
-};
-
-type ProviderEditorState = {
-  id?: string;
-  open?: boolean;
-  replacing?: boolean;
-  reveal?: boolean;
-  key?: { value(): string; set_masked(v: boolean): void };
-  name?: { value(): string; set_value(v: string): void };
-  host?: { value(): string; set_value(v: string): void };
-  link?: { value(): string; set_value(v: string): void };
-  fetched?: { path: string };
-  status?: { tone?: string; text?: string };
-  testing?: boolean;
-};
-
-type ProviderHealthState = {
-  state: string;
-  models?: unknown[];
-  error?: string;
-};
+type ProviderOwner = AgentSettingsViewOwner;
+type ProviderEditorState = ProviderCard;
+type ProviderHealthState = ProviderHealth;
 
 const iconSrc = (path: string): string => {
   const home = appHome();
@@ -194,7 +138,7 @@ function addModelProviderForm(owner: ProviderOwner, t: PartsTheme): NativeElemen
         .text_color(t.dim)
         .child("A provider is added after its /models endpoint returns a model list."),
     )
-    .child(owner.providerCard(owner.adding, t));
+    .child(owner.providerCard(owner.adding as ProviderCard, t));
 }
 
 function getProviderHealthPresentation(
@@ -267,7 +211,7 @@ function modelProviderDetail(owner: ProviderOwner, id: string, t: PartsTheme): N
           .child(health.error as string),
       ),
     )
-    .when(card !== undefined, (el) => el.child(owner.providerCard(card, t)))
+    .when(card !== undefined, (el) => el.child(owner.providerCard(card as ProviderCard, t)))
     .child(providerModelList(id, models, t));
 }
 

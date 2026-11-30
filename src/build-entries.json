@@ -1,6 +1,11 @@
 {
   "entries": [
     {
+      "id": "orca-agent-flyout-main",
+      "source": "src/components/agent-launch/native-agent-flyout.ts",
+      "output": "mods/orca-agent-flyout/main.js"
+    },
+    {
       "id": "orca-agent-flyout-pi-provider",
       "source": "src/services/model-providers/pi-provider.ts",
       "output": "mods/orca-agent-flyout/pi-provider.js"
@@ -14,6 +19,16 @@
       "id": "orca-sidebar-projects-worktree-plan",
       "source": "src/services/worktrees/worktree-plan.ts",
       "output": "mods/orca-sidebar-projects/worktree-plan.js"
+    },
+    {
+      "id": "orca-sidebar-projects-main",
+      "source": "src/components/left-sidebar/native-sidebar-projects.ts",
+      "output": "mods/orca-sidebar-projects/main.js"
+    },
+    {
+      "id": "orca-sidebar-projects-status",
+      "source": "src/components/left-sidebar/status.ts",
+      "output": "mods/orca-sidebar-projects/status.js"
     },
     {
       "id": "orca-status-ports-main",
@@ -191,9 +206,19 @@
       "output": "mods/orca-agent-settings/install.js"
     },
     {
+      "id": "orca-agent-settings-main",
+      "source": "src/components/agent-settings/native-agent-settings.ts",
+      "output": "mods/orca-agent-settings/main.js"
+    },
+    {
       "id": "orca-agent-settings-parts",
       "source": "src/components/agent-settings/parts.ts",
       "output": "mods/orca-agent-settings/parts.js"
+    },
+    {
+      "id": "orca-agent-settings-page-view",
+      "source": "src/components/agent-settings/page-view.ts",
+      "output": "mods/orca-agent-settings/page-view.js"
     },
     {
       "id": "orca-agent-settings-permission-menu",
@@ -231,6 +256,11 @@
       "output": "mods/orca-agent-settings/views.js"
     },
     {
+      "id": "orca-files-main",
+      "source": "src/components/file-explorer/native-file-explorer.ts",
+      "output": "mods/orca-files/main.js"
+    },
+    {
       "id": "orca-files-save-queue",
       "source": "src/services/files/save-queue.ts",
       "output": "mods/orca-files/save-queue.js"
@@ -249,11 +279,6 @@
       "id": "orca-files-delete-target",
       "source": "src/services/files/delete-target.ts",
       "output": "mods/orca-files/delete-target.js"
-    },
-    {
-      "id": "orca-files-git-status",
-      "source": "src/services/source-control/git-status.ts",
-      "output": "mods/orca-files/git-status.js"
     },
     {
       "id": "orca-files-text-search",

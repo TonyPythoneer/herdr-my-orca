@@ -45,6 +45,8 @@ export type PartsTheme = Pick<
   dim: Color;
   popover: Color;
   done: Color;
+  solid: Color;
+  solid_foreground: Color;
 };
 
 export const monoFont = (): string => String(settings()?.font_family ?? "JetBrains Mono");
@@ -54,7 +56,7 @@ export function badge(
   t: PartsTheme,
   options: { color?: Color; bg?: string | null; border?: boolean },
 ): NativeElement {
-  const color = options.color ?? themeColor(t.muted);
+  const color = options!.color ?? themeColor(t.muted);
   const bg = options.bg ?? null;
   return div()
     .h(AGENT_SETTINGS__BADGE_HEIGHT_PX)
@@ -72,7 +74,7 @@ export function badge(
 }
 
 export function icon(
-  row: { icon?: string; tint?: boolean; name?: string },
+  row: { icon?: string | null; tint?: boolean; name?: string },
   size: number,
   t: PartsTheme,
 ): NativeElement {
@@ -109,7 +111,7 @@ export function section(
   title: string,
   count: number | string,
   t: PartsTheme,
-  note?: string,
+  note?: string | null,
   muted = false,
 ): NativeElement {
   return h_flex()
@@ -146,10 +148,10 @@ export function section(
 export function banner(
   text: string,
   t: PartsTheme,
-  options: { border?: Color | null; bg?: string | null; color?: Color | null; actions?: unknown },
+  options?: { border?: Color | null; bg?: string | null; color?: Color | null; actions?: unknown },
 ): NativeElement {
-  const borderColor = options.border ?? themeColor(t.blocked);
-  const bgColor = options.bg === null ? themeColor(t.muted) : themeColor(options.bg as Color);
+  const borderColor = options!.border ?? themeColor(t.blocked);
+  const bgColor = options!.bg === null ? themeColor(t.muted) : themeColor(options!.bg as Color);
   return h_flex()
     .w_full()
     .gap(AGENT_SETTINGS__BANNER_GAP_PX)
@@ -163,7 +165,7 @@ export function banner(
       div()
         .flex_none()
         .text_size(AGENT_SETTINGS__BANNER_TEXT_SIZE_PX)
-        .text_color(options.color ?? themeColor(t.blocked))
+        .text_color(options!.color ?? themeColor(t.blocked))
         .child("!"),
     )
     .child(
@@ -174,10 +176,10 @@ export function banner(
         .child(
           div()
             .text_size(AGENT_SETTINGS__BANNER_TEXT_SIZE_PX)
-            .text_color(options.color ?? themeColor(t.blocked))
+            .text_color(options!.color ?? themeColor(t.blocked))
             .child(text),
         )
-        .when(options.actions !== undefined, (el) => el.child(options.actions as NativeElement)),
+        .when(options!.actions !== undefined, (el) => el.child(options!.actions as NativeElement)),
     );
 }
 
