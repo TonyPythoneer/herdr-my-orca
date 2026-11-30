@@ -589,7 +589,11 @@
     },
     {
       "source": "src/config/ui-settings/sidebar-animation.ts",
-      "outputs": ["mods/orca-header/sidebar-animation.js"]
+      "outputs": [
+        "mods/orca-header/sidebar-animation.js",
+        "mods/orca-workspace-settings/sidebar-animation.js",
+        "mods/orca-sidebar-projects/sidebar-animation.js"
+      ]
     },
     {
       "source": "src/components/header/theme.ts",

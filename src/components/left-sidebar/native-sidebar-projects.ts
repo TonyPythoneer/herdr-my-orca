@@ -103,6 +103,7 @@ import {
   SIDEBAR_PROJECTS__WORKSPACE_GROUP_MENU_ID_PREFIX,
   SIDEBAR_PROJECTS__WORKSPACE_LIST_ID,
 } from "../../config/definitions/ui-ids/sidebar-projects-ids.js";
+import { SIDEBAR_ANIMATION__CONTENT_TRANSLATE_X_PX } from "../../config/ui-settings/sidebar-animation.js";
 
 const FALLBACK = 60000;
 
@@ -204,7 +205,7 @@ function sidebarFrame(inner: Element): NativeElement {
         .w(open)
         .h_full()
         .relative()
-        .left(-(1 - k) * 28)
+        .left(-(1 - k) * SIDEBAR_ANIMATION__CONTENT_TRANSLATE_X_PX)
         .child(inner),
     )
     .child(

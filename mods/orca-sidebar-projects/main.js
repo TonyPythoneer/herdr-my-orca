@@ -11,6 +11,7 @@ import { stored, workspaceOptions } from "./storage.js";
 import { isReviewFresh, loadReviewCache, saveReviewCache } from "./review-store.js";
 import { themeColor } from "./theme-color.js";
 import { SIDEBAR_PROJECTS__MACHINE_ADD_ID_PREFIX, SIDEBAR_PROJECTS__MACHINE_CONNECT_ID_PREFIX, SIDEBAR_PROJECTS__MACHINE_FOLD_ID_PREFIX, SIDEBAR_PROJECTS__MACHINE_ID_PREFIX, SIDEBAR_PROJECTS__MACHINE_STATE_ID_PREFIX, SIDEBAR_PROJECTS__NEW_WORKSPACE_ID_PREFIX, SIDEBAR_PROJECTS__PULL_REQUEST_ID_PREFIX, SIDEBAR_PROJECTS__SAVED_PROJECT_ID_PREFIX, SIDEBAR_PROJECTS__SAVED_PROJECT_REMOVE_ID_PREFIX, SIDEBAR_PROJECTS__SPACE_HEAD_ID_PREFIX, SIDEBAR_PROJECTS__WORKSPACE_CONTENT_ID, SIDEBAR_PROJECTS__WORKSPACE_GROUP_COLLAPSE_ID_PREFIX, SIDEBAR_PROJECTS__WORKSPACE_GROUP_MENU_ID_PREFIX, SIDEBAR_PROJECTS__WORKSPACE_LIST_ID } from "./sidebar-projects-ids.js";
+import { SIDEBAR_ANIMATION__CONTENT_TRANSLATE_X_PX } from "./sidebar-animation.js";
 import { View, div, svg } from "gpui-kit";
 import { Scrollbar, h_flex, v_flex } from "gpui-base";
 import { agents, exec, hc, layout, machines, nextCommand, notify, openOverlay, panes, run, setShared, shared, spaces, theme, watchFolder, window } from "herdr";

@@ -91,6 +91,7 @@ import {
 } from "herdr";
 import { IconButton } from "../../primitives/icon-button.js";
 import { themeColor } from "../../primitives/theme-color.js";
+import { SIDEBAR_ANIMATION__CONTENT_TRANSLATE_X_PX } from "../../config/ui-settings/sidebar-animation.js";
 import {
   SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY as PROJECTS_ALL_COLLAPSED_KEY,
   SIDEBAR_PROJECTS_COUNT_KEY as PROJECTS_COUNT_KEY,
@@ -283,7 +284,7 @@ function sidebarFrame(inner: NativeElement): NativeElement {
         .w(open)
         .h_full()
         .relative()
-        .left(-(1 - k) * 28)
+        .left(-(1 - k) * SIDEBAR_ANIMATION__CONTENT_TRANSLATE_X_PX)
         .child(inner),
     )
     .child(

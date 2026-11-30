@@ -22,6 +22,7 @@
 - Read: .github/workflows
 - Read: docs/persisted-state-compatibility.md
 - Write: src/components/workspace-settings
+- Write: src/components/left-sidebar/native-sidebar-projects.ts
 - Write: src/services
 - Write: src/composables
 - Write: src/config
@@ -31,6 +32,7 @@
 - Write: mods
 - Logic: Limit changes to this task's named responsibilities and actual affected consumers inside the listed paths; directory paths are boundaries, not blanket authorization. Use discovery to identify exact affected files before edits. Generated delivery may change only via existing authorized build mappings; no hand edits, new unauthorized mappings or weakened validation.
 - Logic: Historical status (reference only; no current claim or completion): IN PROGRESS.
+- Logic: Maintainer directive on 2026-11-30 to complete all task lists authorizes the T0003 affected-consumer scope expansion to `src/components/left-sidebar/native-sidebar-projects.ts` and the two outputs `mods/orca-workspace-settings/sidebar-animation.js` and `mods/orca-sidebar-projects/sidebar-animation.js` on the existing `sidebar-animation.ts` shared manifest row. This keeps the shared 28px translate in its semantic owner and allows both consumers to use it without cross-mod imports or duplicate settings.
 - Logic: Target src/components/workspace-settings/native-workspace-settings.ts. services/workspace-settings/workspace-options.ts handles choices, saved folders and projects.* key migration; config/ui-settings/workspace-settings-layout.ts. Preserve git.cache.v2, projects.saved.v1; review aliases and remaining I/O/state. Evidence aab56f0, 757849e.
 - Logic: Upstream 0cf68f9 (historical, reverify final candidate): [x] Move workspace discovery and retrieval into workspace services.
 - Logic: Upstream 0cf68f9 (historical, reverify final candidate): [x] Move workspace creation, modification, and deletion operations into workspace services where applicable.
@@ -40,11 +42,11 @@
 - Logic: Upstream 0cf68f9 (historical, reverify final candidate): [x] Update tests and authorized deployment mappings.
 - Logic: Upstream 0cf68f9 (historical, reverify final candidate): Workspace Settings service follow-up (2026-11-30): moved live `spaces()` / `machines()` host inventory reads and the folder-to-`space.new` operation into `services/workspace-settings/workspace-options.ts`; persistence remains there. Focused component and service tests pass (30 tests), and the prescribed build regenerated two mapped outputs with all 368 managed files matching. UI IDs pass strict validation. Remaining boundary: `sidebarFrame` still uses the shared 28px slide offset, whose owner is `sidebar-animation.ts`; mapping that setting into this mod needs #37 scope.
 - Logic: Progress reconciliation on merged base 6c4b210: 6 scenario checkboxes carry matching recorded acceptance from the source audit/tracker at 0cf68f9 and the reconciliation evidence above or prior Scope evidence. This records incremental delivery progress, not a fresh test pass on the merged base. Reverify affected checks on the final candidate; overall delivery and task completion remain open.
-- Logic: Final T0003 audit (2026-11-30): `workspace-options.ts` already owns workspace/host/project selection and persistence. The component's folder-picker → remember → `space.new` async flow is now coordinated by that service; cancellation and successful creation are covered by service tests. No polling, retry, timeout or refresh policy exists: refresh is an explicit `orca-sidebar-projects.refresh` command, so no system-settings value was available to move. `vpx src/tooling/ui.ts outline orca-workspace-settings` confirms the component/config/service ownership. All component-specific layout values use `workspace-settings-layout.ts` except a shared 28px sidebar translate also used by `native-sidebar-projects.ts`. Its semantic UI-settings owner is `sidebar-animation.ts`, but the existing manifest maps it only to `mods/orca-header/sidebar-animation.js`; using the constant in both consumers requires shared outputs `mods/orca-workspace-settings/sidebar-animation.js` and `mods/orca-sidebar-projects/sidebar-animation.js` in #37. This mapping is not authorized by the T0003 contract; no cross-mod import, duplicate config constant or generated-file edit was used. Latest checks: focused workspace tests 32 passed; full tests 217 files / 1,641 passed; check:ts, check:herdr-types, architecture (663 files / 443 edges), strict UI IDs (360 definitions / 0 errors), config (66 JSON / 24 manifests / 1 layout), pack:delivery, verify-output --delivery, build --check (372 files), format and diff checks pass. Native: NOT RUN.
+- Logic: Final T0003 verification (2026-11-30): shared sidebar translate is `SIDEBAR_ANIMATION__CONTENT_TRANSLATE_X_PX` in `config/ui-settings/sidebar-animation.ts`; both workspace settings and sidebar projects consume it, with generated copies mapped through the existing shared manifest row. `workspace-options.ts` owns discovery, selection, persistence and the picker → save → `space.new` flow. No polling, retry, timeout or refresh policy exists; refresh dispatches an explicit command, so no runtime setting was available to move. Tests pass: full suite 218 files / 1,642 tests; focused workspace, sidebar, config and build registry suite 16 files / 150 tests. `check:ts`, `check:herdr-types`, architecture (663 files / 445 edges), strict UI IDs (360 definitions / 0 errors), config (66 JSON / 24 manifests / 1 layout), `pack:ts`, `pack:delivery`, `verify-output.ts --delivery`, `build-orca-ui.ts --check --out .` (374 managed files), format and `git diff --check` pass. Native validation: NOT RUN.
 
 ## Expected output
 
-- [ ] Complete delivery outcome
+- [x] Complete delivery outcome
   - Given the task's Scope, current Source and existing behavior
   - When the final candidate is implemented and verified against the full task contract
   - Then Workspace Settings component renders and binds events; service owns discovery/mutations/persistence, reusable selection/async workflow is separated, dimensions/policy/IDs are canonical. Existing selection, saved folders and project keys behave identically; tests and delivery reflect changes.
@@ -69,7 +71,7 @@
   - When the implementer and verifier inspect Workspace Settings owners and exercise workspace selection, persistence and regression tests
   - Then reusable workspace selection and asynchronous workflow coordination and rendering have distinct responsibilities and no inappropriate coupling.
 
-- [ ] Move static workspace settings UI dimensions and interaction geometry into UI settings.
+- [x] Move static workspace settings UI dimensions and interaction geometry into UI settings.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect Workspace Settings owners and exercise workspace selection, persistence and regression tests
   - Then the canonical owner for static workspace settings UI dimensions and interaction geometry is UI settings, not the previous inappropriate owner.
