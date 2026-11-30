@@ -85,7 +85,7 @@
   - When the implementer and verifier inspect test ownership and run relevant regression suites and the tracked-file guard
   - Then the affected dynamic imports reflect the current canonical implementation.
 
-- [x] Update test fixtures.
+- [ ] Update test fixtures.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect test ownership and run relevant regression suites and the tracked-file guard
   - Then the affected test fixtures reflect the current canonical implementation.

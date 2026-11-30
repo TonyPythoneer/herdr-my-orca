@@ -50,7 +50,7 @@
 
 ## Expected output
 
-- [x] Complete delivery outcome
+- [ ] Complete delivery outcome
   - Given the task's Scope, current Source and existing behavior
   - When the final candidate is implemented and verified against the full task contract
   - Then Current find/where/outline/mod/pages/config queries resolve actual semantic owner, canonical definition, consumers, native entry, config, associated tests and delivery mapping across all named surfaces. Remove stale path assumptions/aliases except compatibility; provide representative command/output and regression tests.
