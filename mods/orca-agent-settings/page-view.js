@@ -20,6 +20,13 @@ const SPINNER_FRAMES = [
 ];
 const SPINNER_FRAME_MS = 120;
 const spinner = (t, size) => div().flex_none().text_size(size).text_color(t.muted).frames(SPINNER_FRAMES, SPINNER_FRAME_MS);
+function environmentDescription(t) {
+	return v_flex().flex_1().min_w(0).gap(3).child(div().text_size(13).font_semibold().text_color(t.foreground).child("Agent environment")).child(div().text_size(11).line_height("16px").text_color(t.muted).child("Adds HERDR_ENV=1 to new agent commands, so tools can tell they are running inside Herdr."));
+}
+function environmentSwitch(owner, t, on) {
+	const disabled = owner.herdrEnvSaving || owner.persisting || owner.managerError;
+	return div().id(AGENT_SETTINGS__HERDR_ENVIRONMENT_TOGGLE_ID).w(36).h(20).flex_none().flex().items_center().p(2).rounded_full().bg(on ? t.foreground : t.input).when(disabled, (el) => el.opacity(.45)).when(!disabled, (el) => el.cursor_pointer()).role("switch").checked(on).accessibility_label("Add HERDR_ENV=1 to new agent commands").tooltip(owner.herdrEnvSaving ? "Saving…" : "Add HERDR_ENV=1 to new agent commands").when(!disabled, (el) => el.on_click((_event, cx) => owner.setHerdrEnv(!on, cx))).child(h_flex().w_full().items_center().when(on, (el) => el.justify_end()).when(!on, (el) => el.justify_start()).child(div().size(16).rounded_full().bg(on ? t.background : t.muted)));
+}
 function permissionsCardView(owner, rows, t, compact = false) {
 	const permissions = owner.currentPermissions(rows);
 	const managed = rows.filter((row) => row.supports);
@@ -28,7 +35,7 @@ function permissionsCardView(owner, rows, t, compact = false) {
 }
 function environmentCardView(owner, t) {
 	const on = owner.herdrEnv;
-	return v_flex().id(AGENT_SETTINGS__HERDR_ENVIRONMENT_CARD_ID).w_full().p(12).gap(10).rounded(10).border_1().border_color(t.border).bg(t.surface).child(h_flex().w_full().items_center().gap(16).child(v_flex().flex_1().min_w(0).gap(3).child(div().text_size(13).font_semibold().text_color(t.foreground).child("Agent environment")).child(div().text_size(11).line_height("16px").text_color(t.muted).child("Adds HERDR_ENV=1 to new agent commands, so tools can tell they are running inside Herdr."))).child(div().id(AGENT_SETTINGS__HERDR_ENVIRONMENT_TOGGLE_ID).w(36).h(20).flex_none().flex().items_center().p(2).rounded_full().bg(on ? t.foreground : t.input).when(owner.herdrEnvSaving || owner.persisting || owner.managerError, (el) => el.opacity(.45)).when(!owner.herdrEnvSaving && !owner.persisting && !owner.managerError, (el) => el.cursor_pointer()).role("switch").checked(on).accessibility_label("Add HERDR_ENV=1 to new agent commands").tooltip(owner.herdrEnvSaving ? "Saving…" : "Add HERDR_ENV=1 to new agent commands").when(!owner.herdrEnvSaving && !owner.persisting && !owner.managerError, (el) => el.on_click((_event, cx) => owner.setHerdrEnv(!on, cx))).child(h_flex().w_full().items_center().when(on, (el) => el.justify_end()).when(!on, (el) => el.justify_start()).child(div().size(16).rounded_full().bg(on ? t.background : t.muted)))));
+	return v_flex().id(AGENT_SETTINGS__HERDR_ENVIRONMENT_CARD_ID).w_full().p(12).gap(10).rounded(10).border_1().border_color(t.border).bg(t.surface).child(h_flex().w_full().items_center().gap(16).child(environmentDescription(t)).child(environmentSwitch(owner, t, on)));
 }
 function gatewayField(t, id, label, state) {
 	return v_flex().w_full().gap(4).child(div().text_size(10).font_semibold().text_color(t.dim).child(label)).child(h_flex().w_full().h(32).px(8).rounded(6).border_1().border_color(t.input).bg(t.background).child(Input.new(state).flex_1().min_w(0).text_size(12).text_color(t.foreground).bg("#00000000")));
@@ -105,8 +112,14 @@ function gatewayHealth(owner, t) {
 		color: remote ? t.blocked : t.muted
 	};
 }
+function gatewayToggle(owner, t, on) {
+	return div().id(AGENT_SETTINGS__LITELLM_TOGGLE_ID).w(36).h(20).flex_none().flex().items_center().p(2).rounded_full().bg(on ? t.foreground : t.input).when(owner.litellmBusy, (el) => el.opacity(.45)).when(!owner.litellmBusy, (el) => el.cursor_pointer()).role("switch").checked(on).accessibility_label("Enable LiteLLM for Model Provider launches").tooltip(owner.litellmBusy ? "Saving…" : "Applies to new Model Provider launches").when(!owner.litellmBusy, (el) => el.on_click((_event, cx) => owner.toggleLiteLLM(cx))).child(h_flex().w_full().items_center().when(on, (el) => el.justify_end()).when(!on, (el) => el.justify_start()).child(div().size(16).rounded_full().bg(on ? t.background : t.muted)));
+}
+function gatewayDescription(t) {
+	return v_flex().flex_1().min_w(0).gap(3).child(h_flex().items_center().gap(6).child(image("mods/orca-assets/litellm_favicon_light_32.png").w(16).h(16).rounded_full()).child(div().text_size(13).font_semibold().text_color(t.foreground).child("LiteLLM"))).child(div().text_size(11).line_height("16px").text_color(t.muted).child("Managed records usage; existing checks health. Running sessions keep their current route."));
+}
 function gatewayHeader(owner, t, on) {
-	return h_flex().w_full().items_center().gap(16).child(v_flex().flex_1().min_w(0).gap(3).child(h_flex().items_center().gap(6).child(image("mods/orca-assets/litellm_favicon_light_32.png").w(16).h(16).rounded_full()).child(div().text_size(13).font_semibold().text_color(t.foreground).child("LiteLLM"))).child(div().text_size(11).line_height("16px").text_color(t.muted).child("Managed records usage; existing checks health. Running sessions keep their current route."))).child(div().id(AGENT_SETTINGS__LITELLM_TOGGLE_ID).w(36).h(20).flex_none().flex().items_center().p(2).rounded_full().bg(on ? t.foreground : t.input).when(owner.litellmBusy, (el) => el.opacity(.45)).when(!owner.litellmBusy, (el) => el.cursor_pointer()).role("switch").checked(on).accessibility_label("Enable LiteLLM for Model Provider launches").tooltip(owner.litellmBusy ? "Saving…" : "Applies to new Model Provider launches").when(!owner.litellmBusy, (el) => el.on_click((_event, cx) => owner.toggleLiteLLM(cx))).child(h_flex().w_full().items_center().when(on, (el) => el.justify_end()).when(!on, (el) => el.justify_start()).child(div().size(16).rounded_full().bg(on ? t.background : t.muted))));
+	return h_flex().w_full().items_center().gap(16).child(gatewayDescription(t)).child(gatewayToggle(owner, t, on));
 }
 function gatewayModeButtons(owner, t) {
 	return h_flex().gap(6).child(owner.button("am-litellm-local", "Managed", t, (_event, cx) => owner.setLiteLLMMode("local", cx), {
@@ -136,8 +149,11 @@ function gatewayQuickstartSection(owner, t, remote, health, on) {
 		disabled: owner.litellmBusy
 	})).child(div().text_size(10).text_color(t.dim).child(timeLabel(owner.litellmCheckedAt))));
 }
+function gatewayRemoteStatus(element, owner, t, remote, on) {
+	return element.when(remote?.healthy && remote.models.length === 0, (inner) => inner.child(div().text_size(11).line_height("16px").text_color(t.blocked).child(on ? "The server is reachable, but advertises no models. New Model Provider launches will fail until it returns one." : "The server is reachable, but advertises no models. Add one before enabling LiteLLM."))).when(Boolean(remote?.models?.length), (inner) => inner.child(div().text_size(10).line_height("15px").text_color(t.dim).child(`Models: ${remote.models.slice(0, 5).join(", ")}${remote.models.length > 5 ? ", …" : ""}`))).when(owner.litellmRemoteDirty, (inner) => inner.child(div().text_size(10).text_color(t.dim).child("Connection status is for the saved settings.")));
+}
 function gatewayRemoteSection(owner, t, remote, health, on) {
-	return v_flex().w_full().gap(8).child(gatewayField(t, "am-litellm-host", "API HOST", owner.litellmHost)).child(gatewayKeyField(owner, t)).child(div().text_size(10).text_color(t.dim).child("Use an inference-only LiteLLM API key where available.")).child(div().text_size(11).text_color(health.color).child(health.text)).when(remote?.healthy && remote.models.length === 0, (inner) => inner.child(div().text_size(11).line_height("16px").text_color(t.blocked).child(on ? "The server is reachable, but advertises no models. New Model Provider launches will fail until it returns one." : "The server is reachable, but advertises no models. Add one before enabling LiteLLM."))).when(Boolean(remote?.models?.length), (inner) => inner.child(div().text_size(10).line_height("15px").text_color(t.dim).child(`Models: ${remote.models.slice(0, 5).join(", ")}${remote.models.length > 5 ? ", …" : ""}`))).when(owner.litellmRemoteDirty, (inner) => inner.child(div().text_size(10).text_color(t.dim).child("Connection status is for the saved settings."))).child(h_flex().items_center().gap(8).child(owner.button("am-litellm-save-remote", owner.litellmBusy ? "Checking…" : "Save & check", t, (_event, cx) => owner.saveRemoteLiteLLM(cx), {
+	return gatewayRemoteStatus(v_flex().w_full().gap(8).child(gatewayField(t, "am-litellm-host", "API HOST", owner.litellmHost)).child(gatewayKeyField(owner, t)).child(div().text_size(10).text_color(t.dim).child("Use an inference-only LiteLLM API key where available.")).child(div().text_size(11).text_color(health.color).child(health.text)), owner, t, remote, on).child(h_flex().items_center().gap(8).child(owner.button("am-litellm-save-remote", owner.litellmBusy ? "Checking…" : "Save & check", t, (_event, cx) => owner.saveRemoteLiteLLM(cx), {
 		height: 24,
 		px: 8,
 		primary: true,
@@ -207,13 +223,16 @@ function conflictActions(owner, rows, t) {
 	}));
 }
 const bannerNote = (text, t) => div().text_size(11).text_color(t.blocked).child(text);
-function addBanners(el, owner, rows, t) {
-	const actions = conflictActions(owner, rows, t);
-	return el.when(owner.managerError, (inner) => inner.child(banner(`agent-manager.json is invalid: ${owner.managerError}`, t, { actions: bannerNote("Agent settings switches are paused until the file is fixed.", t) }))).when(owner.programsError, (inner) => inner.child(banner(owner.programsError ?? "", t, { actions: bannerNote("Built-in commands are shown; editing is paused so valid JSON is not destroyed.", t) }))).when(owner.detectionError, (inner) => inner.child(banner(owner.detectionError ?? "", t, { actions: h_flex().gap(8).child(owner.button("am-retry-detection", "Retry", t, (_event, cx) => owner.refresh(cx), {
+function detectionErrorBanner(owner, t) {
+	return banner(owner.detectionError ?? "", t, { actions: h_flex().gap(8).child(owner.button("am-retry-detection", "Retry", t, (_event, cx) => owner.refresh(cx), {
 		height: 24,
 		px: 8,
 		color: t.blocked
-	})) }))).when(owner.freshWarning, (inner) => inner.child(banner(owner.freshWarning ?? "", t, {
+	})) });
+}
+function addBanners(el, owner, rows, t) {
+	const actions = conflictActions(owner, rows, t);
+	return el.when(owner.managerError, (inner) => inner.child(banner(`agent-manager.json is invalid: ${owner.managerError}`, t, { actions: bannerNote("Agent settings switches are paused until the file is fixed.", t) }))).when(owner.programsError, (inner) => inner.child(banner(owner.programsError ?? "", t, { actions: bannerNote("Built-in commands are shown; editing is paused so valid JSON is not destroyed.", t) }))).when(owner.detectionError, (inner) => inner.child(detectionErrorBanner(owner, t))).when(owner.freshWarning, (inner) => inner.child(banner(owner.freshWarning ?? "", t, {
 		border: t.blocked,
 		bg: "#f59e0b14",
 		color: t.blocked

@@ -69,6 +69,13 @@ const SHARED_ASSET_PATHS = { "mods/orca-status-bar/codex.svg": "mods/orca-assets
 function sharedAsset(path) {
 	return SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
 }
+function hostSummary() {
+	const hosts = (machines() ?? []).filter((machine) => machine.name !== null);
+	return {
+		connected: hosts.filter((machine) => machine.layout === "ready").length,
+		known: hosts.length > 0 && !hosts.some((machine) => machine.layout === "loading")
+	};
+}
 function statusTheme() {
 	const t = theme();
 	return {
@@ -209,9 +216,7 @@ var OrcaStatus = class extends View {
 	maintenanceGroup(t) {
 		const up = updates();
 		const openSettings = (section) => () => run("app.settings", { section });
-		const hosts = (machines() ?? []).filter((m) => m.name !== null);
-		const connected = hosts.filter((m) => m.layout === "ready").length;
-		const hostsKnown = hosts.length > 0 && !hosts.some((m) => m.layout === "loading");
+		const hosts = hostSummary();
 		return h_flex().gap(10).items_center().when(up.core.updating, (el) => el.child(segment(t, BOTTOM_STATUS_BAR__CORE_UPDATING_SEGMENT_ID, "refresh-cw", "Updating", {
 			spin: true,
 			on: openSettings("updates")
@@ -221,7 +226,7 @@ var OrcaStatus = class extends View {
 		}))).when(Boolean(up.app.ready), (el) => el.child(segment(t, BOTTOM_STATUS_BAR__APP_UPDATE_READY_SEGMENT_ID, "circle-check", "Update ready", {
 			iconColor: t.done,
 			on: openSettings("updates")
-		}))).when(hostsKnown, (el) => el.child(segment(t, BOTTOM_STATUS_BAR__HOSTS_SEGMENT_ID, "server", `${connected} host${connected === 1 ? "" : "s"}`, {
+		}))).when(hosts.known, (el) => el.child(segment(t, BOTTOM_STATUS_BAR__HOSTS_SEGMENT_ID, "server", `${hosts.connected} host${hosts.connected === 1 ? "" : "s"}`, {
 			muted: true,
 			on: openSettings("machines")
 		}))).child(floatToggle(t));

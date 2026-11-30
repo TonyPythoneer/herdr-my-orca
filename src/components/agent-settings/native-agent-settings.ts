@@ -1,20 +1,34 @@
-
-
-
-
-
-
-
-
-
-
-
-
-
 import { View, div, type Context, type NativeElement } from "gpui-kit";
-import { Button, v_flex, h_flex, InputState, TextareaState, ScrollHandle, Scrollbar, Link, type ColorTokens } from "gpui-base";
-import { appHome, checking, exec, knownAgents, props, readTextFile, run, shared, setShared, terminals, theme, settings, writeTextFile } from "herdr";
-import { AGENT_SETTINGS__AGENT_AVAILABILITY_SWITCH_ID_PREFIX, AGENT_SETTINGS__AGENT_CATALOG_LIST_ID_PREFIX } from "../../config/definitions/ui-ids/agent-settings-page-ids.js";
+import {
+  Button,
+  v_flex,
+  h_flex,
+  InputState,
+  TextareaState,
+  ScrollHandle,
+  Scrollbar,
+  Link,
+  type ColorTokens,
+} from "gpui-base";
+import {
+  appHome,
+  checking,
+  exec,
+  knownAgents,
+  props,
+  readTextFile,
+  run,
+  shared,
+  setShared,
+  terminals,
+  theme,
+  settings,
+  writeTextFile,
+} from "herdr";
+import {
+  AGENT_SETTINGS__AGENT_AVAILABILITY_SWITCH_ID_PREFIX,
+  AGENT_SETTINGS__AGENT_CATALOG_LIST_ID_PREFIX,
+} from "../../config/definitions/ui-ids/agent-settings-page-ids.js";
 import {
   LIST_ROW_HEIGHT,
   applyFreshInstalled,
@@ -52,7 +66,10 @@ import {
   type Permissions,
   type PermissionChoice,
 } from "../../services/agent-settings/permissions.js";
-import { defaultPermissionNotice, planDefaultPermission } from "../../services/agent-settings/permission-plan.js";
+import {
+  defaultPermissionNotice,
+  planDefaultPermission,
+} from "../../services/agent-settings/permission-plan.js";
 import {
   activeSessions,
   installMethodFor,
@@ -65,7 +82,18 @@ import { settingsPageView, permissionsCardView } from "./page-view.js";
 import { modelProvidersView, providerCardView, providersPageView } from "./provider-view.js";
 import { agentSettingsListItem, agentCommandEditorForm, agentUninstallSection } from "./views.js";
 import { agentPermissionItems, defaultPermissionItems, permissionRow } from "./permission-menu.js";
-import { PROVIDER_FILE, judgeModels, linkInfo, iconFromHtml, parseProviderFile, recordLink, serializeProviderFile, slugId, validateHost, writeProviderFile } from "../../services/model-providers/codex-provider.js";
+import {
+  PROVIDER_FILE,
+  judgeModels,
+  linkInfo,
+  iconFromHtml,
+  parseProviderFile,
+  recordLink,
+  serializeProviderFile,
+  slugId,
+  validateHost,
+  writeProviderFile,
+} from "../../services/model-providers/codex-provider.js";
 
 import { railRows } from "./agent-settings-sidebar.js";
 import { createAgentConfigClass } from "../agent-launch/agent-config-view.js";
@@ -94,11 +122,22 @@ import type {
   UnofficialAgentRow,
 } from "./agent-settings-types.js";
 const LITELLM_MODES = ["local", "remote", "quickstart"] as const;
-function litellmErrorDetail(result: { stdout?: string } | null | undefined, fallback: string): string {
-  try { return JSON.parse(result?.stdout ?? "").error ?? fallback; } catch { return fallback; }
+function litellmErrorDetail(
+  result: { stdout?: string } | null | undefined,
+  fallback: string,
+): string {
+  try {
+    return JSON.parse(result?.stdout ?? "").error ?? fallback;
+  } catch {
+    return fallback;
+  }
 }
 
-function loadedRunError(programsError: string | null, loaded: boolean, result: { error: string } | { run: string[] | null }): string | null {
+function loadedRunError(
+  programsError: string | null,
+  loaded: boolean,
+  result: { error: string } | { run: string[] | null },
+): string | null {
   if (programsError || !loaded) return null;
   return "error" in result ? result.error : null;
 }
@@ -111,21 +150,26 @@ const MANAGER = `${appHome()}/agent-manager.json`;
 const PROVIDERS = `${appHome()}/${PROVIDER_FILE}`;
 const ICON_DIR = "provider-icons";
 
-
 const ownedIcon = (path: string | null | undefined): string | null => {
   const prefix = `${appHome()}/${ICON_DIR}/`;
   const rest = String(path ?? "").slice(prefix.length);
-  return String(path ?? "").startsWith(prefix) && rest !== "" && !rest.includes("/") && rest !== ".." ? path ?? null : null;
+  return String(path ?? "").startsWith(prefix) &&
+    rest !== "" &&
+    !rest.includes("/") &&
+    rest !== ".."
+    ? (path ?? null)
+    : null;
 };
 
-const readFile = (path: string): Promise<string | null | undefined> => readTextFile(path).catch(() => undefined);
+const readFile = (path: string): Promise<string | null | undefined> =>
+  readTextFile(path).catch(() => undefined);
 
 const MAGIC_PROBE_BYTES = 8;
 
-const removeFile = (path: string): Promise<unknown> => exec("rm", ["-f", path]).catch(() => undefined);
+const removeFile = (path: string): Promise<unknown> =>
+  exec("rm", ["-f", path]).catch(() => undefined);
 
 const ICON_MAX_BYTES = 256 * 1024;
-
 
 const ICO_MAGIC = "00000100";
 const IMAGE_MAGIC = ["89504e47", "ffd8ff", ICO_MAGIC];
@@ -148,8 +192,8 @@ const SAVED_NOTICE_MS = 2200;
 const PERMISSION_NOTICE_MS = 6000;
 
 const INSTALL_IDENTITY = ["path", "real", "npm", "root"] as const;
-const SESSION_STARTED_MESSAGE = "A session started while you were confirming. Close it before uninstalling.";
-
+const SESSION_STARTED_MESSAGE =
+  "A session started while you were confirming. Close it before uninstalling.";
 
 const ROW_MOVES: Record<"down" | "up" | "home" | "end", (at: number, count: number) => number> = {
   down: (at, count) => (at + 1) % count,
@@ -166,7 +210,9 @@ const rowMove = (key: string): ((at: number, count: number) => number) | null =>
   isRowMove(key) ? ROW_MOVES[key] : null;
 
 function hasStringKey(value: unknown): value is { key: string } {
-  return value !== null && typeof value === "object" && "key" in value && typeof value.key === "string";
+  return (
+    value !== null && typeof value === "object" && "key" in value && typeof value.key === "string"
+  );
 }
 
 export default class AgentManager extends View {
@@ -250,7 +296,6 @@ export default class AgentManager extends View {
     this.writeError = null;
     this.disabled = new Set();
 
-
     this.permissions = { default: "own", overrides: {} };
     this.herdrEnv = true;
     this.herdrEnvSaving = false;
@@ -281,7 +326,11 @@ export default class AgentManager extends View {
   }
 
   initProviders(routeProps: typeof props, cx: Context) {
+    this.initProviderInputs(cx);
+    this.initProviderState(routeProps, cx);
+  }
 
+  initProviderInputs(cx: Context): void {
     this.providers = {};
     this.providersError = null;
     this.litellmEnabled = false;
@@ -303,9 +352,18 @@ export default class AgentManager extends View {
         this.litellmError = null;
         inputCx.notify();
       });
-      input.on("focus", (_event, inputCx) => { this.typing = true; inputCx.notify(); });
-      input.on("blur", (_event, inputCx) => { this.typing = false; inputCx.notify(); });
+      input.on("focus", (_event, inputCx) => {
+        this.typing = true;
+        inputCx.notify();
+      });
+      input.on("blur", (_event, inputCx) => {
+        this.typing = false;
+        inputCx.notify();
+      });
     }
+  }
+
+  initProviderState(routeProps: typeof props, cx: Context): void {
     this.cards = new Map();
     this.selectedProviderId = null;
     this.selectedProviderBeforeAdd = null;
@@ -316,11 +374,11 @@ export default class AgentManager extends View {
     this.providerText = undefined;
     this.providerWrittenAt = 0;
 
-
-
     const expand = routeProps()?.expand;
-    if (typeof expand === "string") { this.railSelection = expand; this.focusKey = expand; }
-
+    if (typeof expand === "string") {
+      this.railSelection = expand;
+      this.focusKey = expand;
+    }
 
     this.providersPage = routeProps()?.page === "providers";
     if (this.providersPage) {
@@ -342,29 +400,25 @@ export default class AgentManager extends View {
     cx.timer.every(POLL_MS, (tickCx) => this.poll(tickCx));
   }
 
-
-
   restoreCache(): void {
     try {
       const rows = JSON.parse(localStorage.getItem(CACHE_KEY) ?? "null");
       if (!Array.isArray(rows)) return;
-      const usable = rows.filter((row) => row && typeof row.key === "string" && Array.isArray(row.run));
+      const usable = rows.filter(
+        (row) => row && typeof row.key === "string" && Array.isArray(row.run),
+      );
       if (usable.length) {
         this.agents = usable;
         this.loading = false;
         this.fromCache = true;
       }
-    } catch {
-
-    }
+    } catch {}
   }
 
   cache(): void {
     try {
       localStorage.setItem(CACHE_KEY, JSON.stringify(this.agents ?? []));
-    } catch {
-
-    }
+    } catch {}
   }
 
   applyPrograms(text: string | null | undefined): boolean {
@@ -388,19 +442,17 @@ export default class AgentManager extends View {
     return true;
   }
 
-  rowInfo(agent: KnownAgent, readOverride: (key: string) => ReturnType<typeof readRunOverride> = (key: string) => readRunOverride(this.programsText, key)): AgentRowInfo & { run: string[] } {
-
-
-
+  rowInfo(
+    agent: KnownAgent,
+    readOverride: (key: string) => ReturnType<typeof readRunOverride> = (key: string) =>
+      readRunOverride(this.programsText, key),
+  ): AgentRowInfo & { run: string[] } {
     const loaded = this.programsText !== undefined;
     const parsed = loaded ? readOverride(agent.key) : { run: null };
     const override = "error" in parsed ? null : parsed.run;
     const builtin = defaultRun(agent.key);
 
-
-
-
-    const effectiveRun = override ?? (loaded ? builtin ?? agent.run : agent.run) ?? agent.run;
+    const effectiveRun = override ?? (loaded ? (builtin ?? agent.run) : agent.run) ?? agent.run;
     const supports = supportsPermissions(agent.key);
     return {
       override,
@@ -416,10 +468,9 @@ export default class AgentManager extends View {
   }
 
   allRows(): AgentRows {
-
-
     const seen = new Set<string>();
-    const readOverride = this.programsText === undefined ? undefined : createRunOverrideReader(this.programsText);
+    const readOverride =
+      this.programsText === undefined ? undefined : createRunOverrideReader(this.programsText);
     const base = (this.agents ?? [])
       .filter((agent) => {
         if (!isBuiltinAgent(agent.key) || seen.has(agent.key)) return false;
@@ -430,8 +481,9 @@ export default class AgentManager extends View {
     const split = splitInventory(base, this.disabled);
     const all = [...split.installed, ...split.available];
 
-
-    const overrides = this.programsError ? this.permissions.overrides : reconcilePermissions(all, this.permissions);
+    const overrides = this.programsError
+      ? this.permissions.overrides
+      : reconcilePermissions(all, this.permissions);
     const annotate = (row: Omit<AgentSettingRow, "permissionOverride">): AgentSettingRow => ({
       ...row,
       permissionOverride: Object.prototype.hasOwnProperty.call(overrides, row.key),
@@ -443,10 +495,13 @@ export default class AgentManager extends View {
     };
   }
 
-
   currentPermissions(rows?: AgentSettingRow[]): Permissions {
-    if (this.programsError) return { default: this.permissions.default, overrides: this.permissions.overrides };
-    return { default: this.permissions.default, overrides: reconcilePermissions(rows ?? this.allRows().all, this.permissions) };
+    if (this.programsError)
+      return { default: this.permissions.default, overrides: this.permissions.overrides };
+    return {
+      default: this.permissions.default,
+      overrides: reconcilePermissions(rows ?? this.allRows().all, this.permissions),
+    };
   }
 
   refresh(cx: Context): void {
@@ -474,7 +529,6 @@ export default class AgentManager extends View {
       this.syncEditorsSafely();
       if (!this.externalConflict) this.shareInventory();
     } finally {
-
       if (gen === this.refreshGen) {
         this.loading = false;
         this.refreshing = false;
@@ -483,7 +537,6 @@ export default class AgentManager extends View {
       }
     }
   }
-
 
   async readDisk(): Promise<DiskRead> {
     const disk: DiskRead = { known: null, failure: null, programs: undefined, manager: undefined };
@@ -503,11 +556,10 @@ export default class AgentManager extends View {
   }
 
   applyDiskRead({ known, failure, programs, manager }: DiskRead): void {
-
-
-
     if (!this.persisting) {
-      this.adoptProgramsUpdate(programsUpdate(this.programsText ?? undefined, programs ?? undefined, this.anyDirty()));
+      this.adoptProgramsUpdate(
+        programsUpdate(this.programsText ?? undefined, programs ?? undefined, this.anyDirty()),
+      );
       this.applyManager(manager);
     }
     if (known) {
@@ -518,7 +570,6 @@ export default class AgentManager extends View {
     if (failure) this.detectionError = `Could not detect installed agents: ${errorText(failure)}`;
     if (failure && !this.agents) this.loading = false;
   }
-
 
   async probeFresh(): Promise<Map<string, boolean> | null> {
     if (!this.agents?.length) return null;
@@ -531,7 +582,6 @@ export default class AgentManager extends View {
       return null;
     }
   }
-
 
   adoptProgramsUpdate(update: ProgramsUpdate): void {
     if (update.kind === "apply") {
@@ -547,7 +597,9 @@ export default class AgentManager extends View {
   async shellPath(): Promise<string> {
     if (this.shell) return this.shell;
     try {
-      const result = await exec("/bin/sh", ["-c", 'printf %s "${SHELL:-/bin/sh}"'], { timeout: SHELL_PROBE_MS });
+      const result = await exec("/bin/sh", ["-c", 'printf %s "${SHELL:-/bin/sh}"'], {
+        timeout: SHELL_PROBE_MS,
+      });
       const path = result.code === 0 ? result.stdout.trim() : "";
       this.shell = path.startsWith("/") ? path : "/bin/sh";
     } catch {
@@ -556,20 +608,23 @@ export default class AgentManager extends View {
     return this.shell;
   }
 
-
-
   async freshInstallCheck(): Promise<Map<string, boolean> | null> {
-
     const rows = this.allRows().all;
     const commands = [...checkCommands(rows), "freebuff"];
     if (rows.length === 0) return null;
     const shell = await this.shellPath();
     const script = commandCheckScript(shell);
     const attempt = async (interactive: boolean): Promise<Map<string, boolean>> => {
-      const result = await exec(shell, checkArgs(shell, script, commands, interactive), { timeout: INSTALL_CHECK_MS });
-      if (result.code !== 0) throw new Error(result.stderr.trim() || `${shell} exited ${result.code}`);
+      const result = await exec(shell, checkArgs(shell, script, commands, interactive), {
+        timeout: INSTALL_CHECK_MS,
+      });
+      if (result.code !== 0)
+        throw new Error(result.stderr.trim() || `${shell} exited ${result.code}`);
       const answers = parseCommandCheck(result.stdout, commands.length);
-      return new Map<string, boolean>([...rows.map((row, index): [string, boolean] => [row.key, answers[index]]), ["freebuff", answers[rows.length]]]);
+      return new Map<string, boolean>([
+        ...rows.map((row, index): [string, boolean] => [row.key, answers[index]]),
+        ["freebuff", answers[rows.length]],
+      ]);
     };
     try {
       return await attempt(true);
@@ -582,8 +637,6 @@ export default class AgentManager extends View {
     }
   }
 
-
-
   poll(cx: Context): void {
     if (this.refreshing || this.persisting || this.herdrEnvSaving) return;
     cx.spawn((taskCx) => this.readOutsideChanges(taskCx));
@@ -594,7 +647,11 @@ export default class AgentManager extends View {
     const manager = await readFile(MANAGER);
 
     if (this.persisting) return;
-    const update = programsUpdate(this.programsText ?? undefined, programs ?? undefined, this.anyDirty());
+    const update = programsUpdate(
+      this.programsText ?? undefined,
+      programs ?? undefined,
+      this.anyDirty(),
+    );
     this.adoptProgramsUpdate(update);
     if (update.kind === "apply") {
       this.writeError = null;
@@ -607,7 +664,6 @@ export default class AgentManager extends View {
     if (changed || this.externalConflict) cx.notify();
   }
 
-
   shareInventory(): void {
     if (!this.agents) return;
     try {
@@ -619,9 +675,7 @@ export default class AgentManager extends View {
 
         unofficial: this.unofficialRows(),
       });
-    } catch {
-
-    }
+    } catch {}
   }
 
   syncEditors(): void {
@@ -639,28 +693,22 @@ export default class AgentManager extends View {
     }
   }
 
-
   loadEditorRun(editor: AgentEditor, command: readonly string[]): void {
     editor.originalArgs = command.slice(1);
     editor.command.set_value(command[0] ?? "");
     editor.args.set_value(argsToText(command.slice(1)));
   }
 
-
   syncEditorsSafely(): void {
     try {
       this.syncEditors();
-    } catch {
-
-    }
+    } catch {}
   }
 
   anyDirty(): boolean {
     for (const editor of this.editors.values()) if (editor.dirty) return true;
     return false;
   }
-
-
 
   ensureEditor(row: AgentSettingRow): AgentEditor {
     const found = this.editors.get(row.key);
@@ -684,7 +732,7 @@ export default class AgentManager extends View {
       const draft = draftRun(command.value(), args.value(), editor.originalArgs);
       const current = this.agents?.find((candidate) => candidate.key === row.key);
       const effective = current ? this.rowInfo(current).run : row.run;
-      editor.dirty = ("error" in draft) || !sameRun(("run" in draft ? draft.run : []), effective);
+      editor.dirty = "error" in draft || !sameRun("run" in draft ? draft.run : [], effective);
       editor.error = null;
       eventCx.notify();
     };
@@ -735,7 +783,6 @@ export default class AgentManager extends View {
     }
     cx.notify();
   }
-
 
   reloadAllFromDisk(rows: AgentSettingRow[], cx: Context): void {
     if (this.pendingProgramsText !== undefined) this.applyPrograms(this.pendingProgramsText);
@@ -799,7 +846,6 @@ export default class AgentManager extends View {
     this.writeError = null;
     const latest = await readTextFile(PROGRAMS).catch(() => this.programsText);
     if (latest !== this.programsText && !editor.force) {
-
       editor.conflict = true;
       this.pendingProgramsText = latest;
       this.externalConflict = true;
@@ -847,14 +893,14 @@ export default class AgentManager extends View {
     this.refresh(cx);
   }
 
-
-
-
-
   async commandPath(command: string): Promise<string | null> {
     try {
       const shell = await this.shellPath();
-      const result = await exec(shell, checkArgs(shell, commandPathScript(shell), [command], false), { timeout: COMMAND_PATH_MS });
+      const result = await exec(
+        shell,
+        checkArgs(shell, commandPathScript(shell), [command], false),
+        { timeout: COMMAND_PATH_MS },
+      );
       return result.code === 0 ? parseCommandPath(result.stdout) : null;
     } catch {
       return null;
@@ -916,15 +962,30 @@ export default class AgentManager extends View {
         }
         const status = await this.npmStatusFor(row);
         if (!status.method) {
-          this.uninstall = { key: row.key, phase: "error", message: "No verified automatic uninstall is available for this CLI. Use its official install guide." };
+          this.uninstall = {
+            key: row.key,
+            phase: "error",
+            message:
+              "No verified automatic uninstall is available for this CLI. Use its official install guide.",
+          };
           return;
         }
         if (!status.path) {
-          this.uninstall = { key: row.key, phase: "error", message: "The executable is not on PATH, so the installation method cannot be verified. Use the official install guide to remove it." };
+          this.uninstall = {
+            key: row.key,
+            phase: "error",
+            message:
+              "The executable is not on PATH, so the installation method cannot be verified. Use the official install guide to remove it.",
+          };
           return;
         }
         if (!status.managed) {
-          this.uninstall = { key: row.key, phase: "error", message: "This executable does not belong to the expected npm package in the global root. Herdr will not guess at another uninstall method; use the official install guide." };
+          this.uninstall = {
+            key: row.key,
+            phase: "error",
+            message:
+              "This executable does not belong to the expected npm package in the global root. Herdr will not guess at another uninstall method; use the official install guide.",
+          };
           return;
         }
         this.uninstall = {
@@ -967,8 +1028,12 @@ export default class AgentManager extends View {
     this.action = { key: row.key, kind: "uninstall", phase, message };
   }
 
-
-  async runUninstall(row: AgentSettingRow, request: ConfirmUninstallRequest, command: { executable: string; args: string[] }, cx: Context): Promise<void> {
+  async runUninstall(
+    row: AgentSettingRow,
+    request: ConfirmUninstallRequest,
+    command: { executable: string; args: string[] },
+    cx: Context,
+  ): Promise<void> {
     let removed = false;
     try {
       const status = await this.npmStatusFor(row);
@@ -978,18 +1043,25 @@ export default class AgentManager extends View {
         this.uninstall = { ...request, phase: "error", message: stale };
         return;
       }
-      if (!status.managed) throw new Error("The installation changed. Check it again before uninstalling.");
+      if (!status.managed)
+        throw new Error("The installation changed. Check it again before uninstalling.");
       const result = await exec(status.npm, command.args, { timeout: UNINSTALL_MS });
       if (result.code !== 0) {
         const detail = tail(result.stderr || result.stdout);
-        this.setUninstallAction(row, "error", `npm exited ${result.code}${detail ? `: ${detail}` : "."}`);
+        this.setUninstallAction(
+          row,
+          "error",
+          `npm exited ${result.code}${detail ? `: ${detail}` : "."}`,
+        );
         this.uninstall = { ...request, phase: "error", message: "The CLI was not removed." };
         return;
       }
       removed = true;
       this.finishUninstall(row, request, await this.recheckAgent(row.key));
     } catch (error) {
-      const message = removed ? "npm finished, but the executable could not be rechecked." : "Could not complete the uninstall.";
+      const message = removed
+        ? "npm finished, but the executable could not be rechecked."
+        : "Could not complete the uninstall.";
       this.setUninstallAction(row, removed ? "warning" : "error", `${message} ${errorText(error)}`);
       this.uninstall = { ...request, phase: "error", message };
     } finally {
@@ -997,8 +1069,11 @@ export default class AgentManager extends View {
     }
   }
 
-
-  staleUninstallMessage(row: AgentSettingRow, request: ConfirmUninstallRequest, status: NpmStatus): string | null {
+  staleUninstallMessage(
+    row: AgentSettingRow,
+    request: ConfirmUninstallRequest,
+    status: NpmStatus,
+  ): string | null {
     const confirmed = request.status;
     if (!status.managed || INSTALL_IDENTITY.some((field) => status[field] !== confirmed[field])) {
       return "The installation changed. Check it again before uninstalling.";
@@ -1007,18 +1082,29 @@ export default class AgentManager extends View {
     return null;
   }
 
-  finishUninstall(row: AgentSettingRow, request: ConfirmUninstallRequest, stillInstalled: boolean): void {
+  finishUninstall(
+    row: AgentSettingRow,
+    request: ConfirmUninstallRequest,
+    stillInstalled: boolean,
+  ): void {
     if (stillInstalled) {
-      this.setUninstallAction(row, "warning", "npm finished, but the executable is still detected. It may have another copy on PATH.");
+      this.setUninstallAction(
+        row,
+        "warning",
+        "npm finished, but the executable is still detected. It may have another copy on PATH.",
+      );
       this.uninstall = { ...request, phase: "error", message: "The executable is still detected." };
     } else {
-      this.setUninstallAction(row, "done", "Uninstalled. Its command override and settings were left untouched.");
+      this.setUninstallAction(
+        row,
+        "done",
+        "Uninstalled. Its command override and settings were left untouched.",
+      );
       this.uninstall = null;
     }
   }
 
   toggleEnabled(row: Pick<AgentToggleRow, "key"> & { installed?: boolean }, cx: Context): void {
-
     if (!row.installed || this.herdrEnvSaving) return;
     if (this.managerError) return;
     cx.spawn(async (taskCx) => {
@@ -1053,7 +1139,8 @@ export default class AgentManager extends View {
   }
 
   setHerdrEnv(enabled: boolean, cx: Context): void {
-    if (this.herdrEnvSaving || this.persisting || this.managerError || this.herdrEnv === enabled) return;
+    if (this.herdrEnvSaving || this.persisting || this.managerError || this.herdrEnv === enabled)
+      return;
     this.herdrEnvSaving = true;
     cx.spawn(async (taskCx) => {
       try {
@@ -1082,21 +1169,25 @@ export default class AgentManager extends View {
     });
   }
 
-
-
-
-
   permissionBlocked(cx: Context): boolean {
     if (!this.anyDirty()) return false;
-    this.flashPermission("Save or cancel your command edits first: a permission change rewrites the same command.", "blocked", cx);
+    this.flashPermission(
+      "Save or cancel your command edits first: a permission change rewrites the same command.",
+      "blocked",
+      cx,
+    );
     return true;
   }
 
-  flashPermission(text: string, tone: PermissionNotice["tone"], cx: Context, retry: PermissionNotice["retry"] = null): void {
+  flashPermission(
+    text: string,
+    tone: PermissionNotice["tone"],
+    cx: Context,
+    retry: PermissionNotice["retry"] = null,
+  ): void {
     this.permissionNotice = { text, tone, retry };
     cx.notify();
     cx.timer.after(PERMISSION_NOTICE_MS, () => {
-
       if (this.permissionNotice?.text === text && !this.permissionNotice.retry) {
         this.permissionNotice = null;
         cx.notify();
@@ -1104,23 +1195,29 @@ export default class AgentManager extends View {
     });
   }
 
-
   permissionReady(cx: Context): boolean {
     if (this.herdrEnvSaving) {
       this.flashPermission("Wait for the agent environment setting to save first.", "blocked", cx);
       return false;
     }
     if (this.programsError) {
-      this.flashPermission("programs.json is invalid; fix it before changing permissions.", "blocked", cx);
+      this.flashPermission(
+        "programs.json is invalid; fix it before changing permissions.",
+        "blocked",
+        cx,
+      );
       return false;
     }
     if (this.managerError) {
-      this.flashPermission("agent-manager.json is invalid; fix it before changing permissions.", "blocked", cx);
+      this.flashPermission(
+        "agent-manager.json is invalid; fix it before changing permissions.",
+        "blocked",
+        cx,
+      );
       return false;
     }
     return true;
   }
-
 
   setPermissionMenu(id: string, open: boolean, cx: Context): void {
     if (open) this.permissionOpen = id;
@@ -1129,14 +1226,16 @@ export default class AgentManager extends View {
     cx.notify();
   }
 
-
   permissionMenuItems(): ReturnType<typeof defaultPermissionItems> {
     const rows = this.allRows().all;
-    if (this.permissionOpen === "default") return defaultPermissionItems(this, rows.filter((row) => row.supports));
+    if (this.permissionOpen === "default")
+      return defaultPermissionItems(
+        this,
+        rows.filter((row) => row.supports),
+      );
     const row = rows.find((candidate) => candidate.key === this.permissionOpen);
     return row ? agentPermissionItems(this, row) : [];
   }
-
 
   onPermissionKey(key: string, cx: Context): boolean {
     const items = this.permissionMenuItems();
@@ -1153,7 +1252,6 @@ export default class AgentManager extends View {
     return true;
   }
 
-
   async writePrograms(runs: ReadonlyMap<string, string[]> | null, cx: Context): Promise<boolean> {
     if (!runs || runs.size === 0) return true;
     const latest = await readTextFile(PROGRAMS).catch(() => this.programsText);
@@ -1166,7 +1264,11 @@ export default class AgentManager extends View {
     try {
       await writeTextFile(PROGRAMS, written.text, base ?? null);
     } catch (error) {
-      this.flashPermission(`Could not save programs.json: ${errorText(error)}. Nothing was changed.`, "blocked", cx);
+      this.flashPermission(
+        `Could not save programs.json: ${errorText(error)}. Nothing was changed.`,
+        "blocked",
+        cx,
+      );
       return false;
     }
 
@@ -1190,7 +1292,11 @@ export default class AgentManager extends View {
     try {
       await writeTextFile(MANAGER, text, base ?? null);
     } catch (error) {
-      this.flashPermission(`Could not save agent-manager.json: ${errorText(error)}. The command change is kept.`, "blocked", cx);
+      this.flashPermission(
+        `Could not save agent-manager.json: ${errorText(error)}. The command change is kept.`,
+        "blocked",
+        cx,
+      );
       return false;
     }
     this.managerText = text;
@@ -1202,8 +1308,11 @@ export default class AgentManager extends View {
     return true;
   }
 
-
-  applyPermissionChange(runs: ReadonlyMap<string, string[]>, permissions: Permissions, cx: Context): boolean {
+  applyPermissionChange(
+    runs: ReadonlyMap<string, string[]>,
+    permissions: Permissions,
+    cx: Context,
+  ): boolean {
     if (runs.size > 0) {
       const written = writeRunOverrides(this.programsText, [...runs]);
       if ("error" in written) {
@@ -1220,7 +1329,6 @@ export default class AgentManager extends View {
     return true;
   }
 
-
   persistPermissions(cx: Context, retry: (cx: Context) => Promise<boolean>): Promise<boolean> {
     const flush = async () => {
       const runs = this.pendingRuns ?? new Map();
@@ -1231,7 +1339,10 @@ export default class AgentManager extends View {
       return (await this.writePrograms(runs, cx)) && (await this.writePermissions(permissions, cx));
     };
     const done = (this.writeChain ?? Promise.resolve()).then(flush);
-    this.writeChain = done.then(() => {}, () => {});
+    this.writeChain = done.then(
+      () => {},
+      () => {},
+    );
     return done.then(async (ok) => {
       this.persisting -= 1;
       if (!ok) this.persistFailed = true;
@@ -1244,20 +1355,14 @@ export default class AgentManager extends View {
       try {
         this.syncEditors();
         this.shareInventory();
-      } catch {
-
-      }
+      } catch {}
       cx.notify();
       return ok;
     });
   }
 
-
   async reloadFromDisk(cx: Context): Promise<void> {
-    const [programs, manager] = await Promise.all([
-      readFile(PROGRAMS),
-      readFile(MANAGER),
-    ]);
+    const [programs, manager] = await Promise.all([readFile(PROGRAMS), readFile(MANAGER)]);
     if (programs !== undefined) {
       this.programsText = undefined;
       this.applyPrograms(programs);
@@ -1269,19 +1374,25 @@ export default class AgentManager extends View {
     cx.notify();
   }
 
-
   async setDefaultPermission(choice: PermissionChoice, cx: Context): Promise<boolean> {
     this.permissionOpen = null;
     if (!this.permissionReady(cx) || this.permissionBlocked(cx)) return false;
-    const plan = planDefaultPermission(this.allRows().all.filter((row) => row.supports), choice);
+    const plan = planDefaultPermission(
+      this.allRows().all.filter((row) => row.supports),
+      choice,
+    );
 
-    if (!this.applyPermissionChange(plan.runs, { default: choice, overrides: {} }, cx)) return false;
+    if (!this.applyPermissionChange(plan.runs, { default: choice, overrides: {} }, cx))
+      return false;
     this.flashPermission(defaultPermissionNotice(plan), "muted", cx);
     return this.persistPermissions(cx, (retryCx) => this.setDefaultPermission(choice, retryCx));
   }
 
-
-  async setAgentPermission(row: AgentSettingRow, choice: PermissionChoice | "default", cx: Context): Promise<boolean> {
+  async setAgentPermission(
+    row: AgentSettingRow,
+    choice: PermissionChoice | "default",
+    cx: Context,
+  ): Promise<boolean> {
     this.permissionOpen = null;
     if (!this.permissionReady(cx) || this.permissionBlocked(cx)) return false;
     const permissions = this.currentPermissions();
@@ -1292,20 +1403,18 @@ export default class AgentManager extends View {
     const overrides = { ...permissions.overrides };
     if (choice === "default") delete overrides[row.key];
     else overrides[row.key] = choice;
-    if (!this.applyPermissionChange(runs, { default: permissions.default, overrides }, cx)) return false;
-    this.flashPermission(`${row.name} now uses ${PERMISSION_LABELS[target].toLowerCase()}.`, "muted", cx);
+    if (!this.applyPermissionChange(runs, { default: permissions.default, overrides }, cx))
+      return false;
+    this.flashPermission(
+      `${row.name} now uses ${PERMISSION_LABELS[target].toLowerCase()}.`,
+      "muted",
+      cx,
+    );
     return this.persistPermissions(cx, (retryCx) => {
       const fresh = this.allRows().all.find((candidate) => candidate.key === row.key) ?? row;
       return this.setAgentPermission(fresh, choice, retryCx);
     });
   }
-
-
-
-
-
-
-
 
   makeCard(id: string | null, record: ProviderRecord | null): ProviderCard {
     const card = {
@@ -1359,11 +1468,9 @@ export default class AgentManager extends View {
     card.fetched = { link: "error" in info ? "" : info.link, path: record?.iconPath ?? "" };
   }
 
-
-
-
   applyProviders(text: string | null | undefined, readAt = Date.now()): boolean {
-    if (text === undefined || text === this.providerText || readAt <= this.providerWrittenAt) return false;
+    if (text === undefined || text === this.providerText || readAt <= this.providerWrittenAt)
+      return false;
     this.providerText = text;
     const parsed = parseProviderFile(text);
     this.providers = "error" in parsed ? {} : parsed.providers;
@@ -1379,19 +1486,28 @@ export default class AgentManager extends View {
         this.providerHealth.delete(id);
       }
     }
-    if (this.selectedProviderId && !Object.hasOwn(this.providers, this.selectedProviderId)) this.selectedProviderId = null;
+    if (this.selectedProviderId && !Object.hasOwn(this.providers, this.selectedProviderId))
+      this.selectedProviderId = null;
     for (const [id, record] of Object.entries(this.providers)) {
       const card = this.cards.get(id);
       if (!card) this.cards.set(id, this.makeCard(id, record));
       else if (!card.touched) this.fillCard(card, record);
     }
-    if (!this.selectedProviderId && this.railSelection === "providers" && !this.adding) this.selectedProviderId = Object.keys(this.providers)[0] ?? null;
+    if (!this.selectedProviderId && this.railSelection === "providers" && !this.adding)
+      this.selectedProviderId = Object.keys(this.providers)[0] ?? null;
   }
 
   providerHealthState(id: string): ProviderHealth {
-    return this.providerHealth.get(id) ?? (this.providers[id]?.verifiedAt
-      ? { state: "healthy", checkedAt: this.providers[id].verifiedAt, models: this.providers[id].models }
-      : { state: "unknown", models: this.providers[id]?.models ?? [] });
+    return (
+      this.providerHealth.get(id) ??
+      (this.providers[id]?.verifiedAt
+        ? {
+            state: "healthy",
+            checkedAt: this.providers[id].verifiedAt,
+            models: this.providers[id].models,
+          }
+        : { state: "unknown", models: this.providers[id]?.models ?? [] })
+    );
   }
 
   selectProvider(id: string | null, cx?: Context): void {
@@ -1410,9 +1526,17 @@ export default class AgentManager extends View {
     const result = await this.testProvider(record.host, record.apiKey);
     this.providerChecks.delete(id);
     if (this.providers[id] !== record) return;
-    this.providerHealth.set(id, result.ok
-      ? { state: "healthy", checkedAt: new Date().toISOString(), models: result.models }
-      : { state: "unhealthy", checkedAt: new Date().toISOString(), models: previous.models ?? record.models ?? [], error: result.error });
+    this.providerHealth.set(
+      id,
+      result.ok
+        ? { state: "healthy", checkedAt: new Date().toISOString(), models: result.models }
+        : {
+            state: "unhealthy",
+            checkedAt: new Date().toISOString(),
+            models: previous.models ?? record.models ?? [],
+            error: result.error,
+          },
+    );
     cx?.notify();
   }
 
@@ -1420,7 +1544,6 @@ export default class AgentManager extends View {
     card.status = { tone, text };
     cx?.notify();
   }
-
 
   async linkChanged(card: ProviderCard, cx: Context): Promise<void> {
     const info = linkInfo(card.link.value());
@@ -1437,7 +1560,6 @@ export default class AgentManager extends View {
     cx?.notify();
   }
 
-
   readCardInput(card: ProviderCard): ProviderInput {
     const host = validateHost(card.host.value());
     if ("error" in host) return { error: host.error };
@@ -1450,8 +1572,6 @@ export default class AgentManager extends View {
     const name = card.name.value().trim() || info.name || new URL(host.host).hostname;
     return { host: host.host, key, info, name };
   }
-
-
 
   async saveCard(card: ProviderCard, cx: Context): Promise<void> {
     if (card.testing || card.retired) return;
@@ -1467,7 +1587,14 @@ export default class AgentManager extends View {
         return;
       }
       await this.refreshIcon(card, input.info);
-      const saved = await this.saveProvider(card, { name: input.name, host: input.host, key: input.key, link: input.info.link, models: verdict.models, modelInfo: verdict.modelInfo ?? {} });
+      const saved = await this.saveProvider(card, {
+        name: input.name,
+        host: input.host,
+        key: input.key,
+        link: input.info.link,
+        models: verdict.models,
+        modelInfo: verdict.modelInfo ?? {},
+      });
       if (saved) this.adoptSavedCard(card, saved);
     } catch (error) {
       this.showCardStatus(card, cx, "blocked", errorText(error) || "Could not save provider.");
@@ -1479,7 +1606,6 @@ export default class AgentManager extends View {
 
   adoptSavedCard(card: ProviderCard, saved: SavedProvider): void {
     if (!card.id) {
-
       const wasActiveDraft = this.adding === card && this.railSelection === "providers";
       if (this.adding === card) this.adding = null;
       this.cards.set(saved.id, card);
@@ -1490,21 +1616,32 @@ export default class AgentManager extends View {
         this.selectedProviderBeforeAdd = null;
       }
     }
-    this.providerHealth.set(card.id, { state: "healthy", checkedAt: saved.record.verifiedAt, models: saved.record.models });
+    this.providerHealth.set(card.id, {
+      state: "healthy",
+      checkedAt: saved.record.verifiedAt,
+      models: saved.record.models,
+    });
     card.touched = false;
     card.replacing = false;
     card.reveal = false;
     card.key.set_masked(true);
     card.key.set_value("");
-    card.status = saved.error ? { tone: "blocked", text: saved.error } : { tone: "done", text: `Saved · ${saved.record.models.length} models` };
+    card.status = saved.error
+      ? { tone: "blocked", text: saved.error }
+      : { tone: "done", text: `Saved · ${saved.record.models.length} models` };
   }
 
-
-  async testProvider(host: string | undefined, key: string | undefined): Promise<ReturnType<typeof judgeModels>> {
+  async testProvider(
+    host: string | undefined,
+    key: string | undefined,
+  ): Promise<ReturnType<typeof judgeModels>> {
     if (/[\r\n]/.test(String(key))) return judgeModels(0, "");
-    const made = await exec("mktemp", ["-d", `${appHome()}/.provider-test.XXXXXX`], { timeout: CURL_TIMEOUT_MS }).catch(() => null);
+    const made = await exec("mktemp", ["-d", `${appHome()}/.provider-test.XXXXXX`], {
+      timeout: CURL_TIMEOUT_MS,
+    }).catch(() => null);
     const dir = String(made?.stdout ?? "").trim();
-    if (made?.code !== 0 || !dir.startsWith(`${appHome()}/.provider-test.`)) return judgeModels(0, "");
+    if (made?.code !== 0 || !dir.startsWith(`${appHome()}/.provider-test.`))
+      return judgeModels(0, "");
     const headers = `${dir}/headers`;
     try {
       await writeTextFile(headers, `Authorization: Bearer ${key}\n`, null);
@@ -1512,7 +1649,17 @@ export default class AgentManager extends View {
       if (privateFile.code !== 0) return judgeModels(0, "");
       const result = await exec(
         "curl",
-        ["-q", "-sS", "--max-time", String(CURL_MAX_SECONDS), "-w", "\n%{http_code}", "-H", `@${headers}`, `${host}/models`],
+        [
+          "-q",
+          "-sS",
+          "--max-time",
+          String(CURL_MAX_SECONDS),
+          "-w",
+          "\n%{http_code}",
+          "-H",
+          `@${headers}`,
+          `${host}/models`,
+        ],
         { timeout: CURL_TIMEOUT_MS },
       );
       const text = result.stdout ?? "";
@@ -1526,7 +1673,10 @@ export default class AgentManager extends View {
     }
   }
 
-  async saveProvider(card: ProviderCard, { name, host, key, link, models, modelInfo }: ProviderSaveInput): Promise<SavedProvider | undefined> {
+  async saveProvider(
+    card: ProviderCard,
+    { name, host, key, link, models, modelInfo }: ProviderSaveInput,
+  ): Promise<SavedProvider | undefined> {
     const text = await readTextFile(PROVIDERS).catch(() => null);
     const parsed = parseProviderFile(text);
     if ("error" in parsed) {
@@ -1586,7 +1736,8 @@ export default class AgentManager extends View {
     this.providerWrittenAt = Date.now();
     this.providers = parsed.providers;
     this.providerHealth.delete(id);
-    if (this.selectedProviderId === id) this.selectedProviderId = Object.keys(this.providers)[0] ?? null;
+    if (this.selectedProviderId === id)
+      this.selectedProviderId = Object.keys(this.providers)[0] ?? null;
 
     for (const path of new Set([record.iconPath, card.fetched.path])) {
       const stale = ownedIcon(path);
@@ -1596,15 +1747,14 @@ export default class AgentManager extends View {
     cx?.notify();
   }
 
-
-
-
   async resolveIconUrl(info: ProviderLinkInfo): Promise<string> {
     const url = new URL(info.link);
     const host = url.hostname.toLowerCase().replace(/^www\./, "");
     if (host === "github.com") {
       const html = await this.fetchIconHtml(info.link);
-      const m = html.match(/<img[^>]+data-component="Avatar"[^>]+data-testid="github-avatar"[^>]*src="([^"]+)"/i);
+      const m = html.match(
+        /<img[^>]+data-component="Avatar"[^>]+data-testid="github-avatar"[^>]*src="([^"]+)"/i,
+      );
       if (m) return m[1];
       return info.iconUrl;
     }
@@ -1614,17 +1764,30 @@ export default class AgentManager extends View {
     return info.iconUrl;
   }
 
-
   async fetchIconHtml(url: string): Promise<string> {
     try {
-      const result = await exec("curl", ["-q", "-fsL", "--proto", "=https", "--proto-redir", "=https", "--max-time", String(CURL_MAX_SECONDS), "--max-filesize", String(ICON_HTML_MAX_BYTES), url], { timeout: CURL_TIMEOUT_MS });
-      return result.code === 0 ? result.stdout ?? "" : "";
+      const result = await exec(
+        "curl",
+        [
+          "-q",
+          "-fsL",
+          "--proto",
+          "=https",
+          "--proto-redir",
+          "=https",
+          "--max-time",
+          String(CURL_MAX_SECONDS),
+          "--max-filesize",
+          String(ICON_HTML_MAX_BYTES),
+          url,
+        ],
+        { timeout: CURL_TIMEOUT_MS },
+      );
+      return result.code === 0 ? (result.stdout ?? "") : "";
     } catch {
       return "";
     }
   }
-
-
 
   refreshIcon(card: ProviderCard, info: ProviderLinkInfo): Promise<void> {
     if (card.retired) return Promise.resolve();
@@ -1635,8 +1798,11 @@ export default class AgentManager extends View {
   async previewIconPath(card: ProviderCard, info: ProviderLinkInfo): Promise<string | null> {
     let iconUrl = info.iconUrl;
     if (iconUrl) {
-      try { iconUrl = await this.resolveIconUrl(info); }
-      catch { iconUrl = info.iconUrl; }
+      try {
+        iconUrl = await this.resolveIconUrl(info);
+      } catch {
+        iconUrl = info.iconUrl;
+      }
     }
     if (card.retired) return null;
     const path = iconUrl ? await this.fetchProviderIcon(iconUrl) : null;
@@ -1660,8 +1826,6 @@ export default class AgentManager extends View {
     card.fetched = { link: info.link, path: path ?? "" };
   }
 
-
-
   async fetchProviderIcon(url: string): Promise<string | null> {
     const dir = `${appHome()}/${ICON_DIR}`;
     const path = `${dir}/icon-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}.png`;
@@ -1671,18 +1835,41 @@ export default class AgentManager extends View {
       await exec("mkdir", ["-p", dir]);
       const result = await exec(
         "curl",
-        ["-q", "-sL", "--proto", "=https", "--proto-redir", "=https", "--max-time", String(CURL_MAX_SECONDS), "--max-filesize", String(ICON_MAX_BYTES), "-o", partial, "-w", "\n%{http_code}", url],
+        [
+          "-q",
+          "-sL",
+          "--proto",
+          "=https",
+          "--proto-redir",
+          "=https",
+          "--max-time",
+          String(CURL_MAX_SECONDS),
+          "--max-filesize",
+          String(ICON_MAX_BYTES),
+          "-o",
+          partial,
+          "-w",
+          "\n%{http_code}",
+          url,
+        ],
         { timeout: CURL_TIMEOUT_MS },
       );
       const text = result.stdout ?? "";
       const status = Number(text.slice(text.lastIndexOf("\n") + 1).trim());
-      const head = (await exec("xxd", ["-p", "-l", String(MAGIC_PROBE_BYTES), partial]).catch(() => ({ stdout: "" }))).stdout.trim();
-      if (result.code !== 0 || status !== 200 || !IMAGE_MAGIC.some((magic) => head.startsWith(magic))) {
+      const head = (
+        await exec("xxd", ["-p", "-l", String(MAGIC_PROBE_BYTES), partial]).catch(() => ({
+          stdout: "",
+        }))
+      ).stdout.trim();
+      if (
+        result.code !== 0 ||
+        status !== 200 ||
+        !IMAGE_MAGIC.some((magic) => head.startsWith(magic))
+      ) {
         await drop();
         return null;
       }
       if (head.startsWith(ICO_MAGIC)) {
-
         const converted = await exec("sips", ["-s", "format", "png", partial, "--out", path]);
         await drop();
         return converted.code ? null : path;
@@ -1699,8 +1886,16 @@ export default class AgentManager extends View {
     if (this.typing) return false;
     const key = String(event.key ?? "");
     if (this.permissionOpen && this.onPermissionKey(key, cx)) return true;
-    const rows: Array<{ key: string; installed?: boolean }> = [{ key: "global" }, ...railRows(this.allRows().all), ...this.unofficialRows(), { key: "providers" }];
-    const at = Math.max(0, rows.findIndex(row => row.key === this.railSelection));
+    const rows: Array<{ key: string; installed?: boolean }> = [
+      { key: "global" },
+      ...railRows(this.allRows().all),
+      ...this.unofficialRows(),
+      { key: "providers" },
+    ];
+    const at = Math.max(
+      0,
+      rows.findIndex((row) => row.key === this.railSelection),
+    );
     const move = rowMove(key);
     if (move) this.selectRail(rows[move(at, rows.length)].key, cx);
     else if (key === "enter") this.selectRail(rows[at].key, cx);
@@ -1711,10 +1906,19 @@ export default class AgentManager extends View {
     return true;
   }
 
-
-
-
-  applyRowKey(key: string, { rows, at, current }: { rows: Array<{ key: string; installed?: boolean }>; at: number; current: { key: string; installed?: boolean } }, cx: Context): boolean {
+  applyRowKey(
+    key: string,
+    {
+      rows,
+      at,
+      current,
+    }: {
+      rows: Array<{ key: string; installed?: boolean }>;
+      at: number;
+      current: { key: string; installed?: boolean };
+    },
+    cx: Context,
+  ): boolean {
     const move = rowMove(key);
     if (move) this.focusKey = rows[move(at, rows.length)].key;
     else if (key === "space" || key === " ") this.toggleEnabled(current, cx);
@@ -1735,9 +1939,20 @@ export default class AgentManager extends View {
     if (availableIndex >= 0) this.availableScroll.scroll_to_item(availableIndex);
   }
 
-
-
-  button(id: string, label: string, t: PartsTheme, onClick: (event: unknown, cx: Context) => void, options: { disabled?: boolean; height?: number; px?: number; primary?: boolean; color?: ColorTokens["foreground"]; size?: number } = {}) {
+  button(
+    id: string,
+    label: string,
+    t: PartsTheme,
+    onClick: (event: unknown, cx: Context) => void,
+    options: {
+      disabled?: boolean;
+      height?: number;
+      px?: number;
+      primary?: boolean;
+      color?: ColorTokens["foreground"];
+      size?: number;
+    } = {},
+  ) {
     return Button.new(id)
       .disabled(Boolean(options.disabled))
       .h(options.height ?? 28)
@@ -1752,8 +1967,10 @@ export default class AgentManager extends View {
       .bg(options.primary ? t.solid : "#00000000")
       .text_size(options.size ?? 12)
       .font_medium()
-      .text_color(options.primary ? t.solid_foreground : options.color ?? t.foreground)
-      .when(!options.disabled, (el) => el.cursor_pointer().hover((s) => s.bg(options.primary ? t.solid : t.hover)))
+      .text_color(options.primary ? t.solid_foreground : (options.color ?? t.foreground))
+      .when(!options.disabled, (el) =>
+        el.cursor_pointer().hover((s) => s.bg(options.primary ? t.solid : t.hover)),
+      )
       .when(options.disabled, (el) => el.opacity(0.45))
       .role("button")
       .accessibility_label(label)
@@ -1780,8 +1997,14 @@ export default class AgentManager extends View {
       .when(!installed, (el) => el.opacity(0.45))
       .role("switch")
       .checked(on)
-      .accessibility_label(installed ? `${row.name} availability` : `${row.name} is unavailable; not installed`)
-      .tooltip(installed ? `${verb} ${row.name}` : `Install ${row.name} first; this switch is unavailable until its CLI is installed`)
+      .accessibility_label(
+        installed ? `${row.name} availability` : `${row.name} is unavailable; not installed`,
+      )
+      .tooltip(
+        installed
+          ? `${verb} ${row.name}`
+          : `Install ${row.name} first; this switch is unavailable until its CLI is installed`,
+      )
       .when(installed, (el) =>
         el.on_click((_event, cx) => {
           cx.stop_propagation();
@@ -1794,12 +2017,24 @@ export default class AgentManager extends View {
           .items_center()
           .when(on, (el) => el.justify_end())
           .when(!on, (el) => el.justify_start())
-          .child(div().size(16).rounded_full().bg(on ? t.background : t.muted)),
+          .child(
+            div()
+              .size(16)
+              .rounded_full()
+              .bg(on ? t.background : t.muted),
+          ),
       );
   }
 
-  catalog(rows: AgentSettingRow[], t: PartsTheme, listName: "installed" | "available"): NativeElement {
-    const viewport = listViewportHeight(rows.length, rows.some((row) => this.expanded.has(row.key)));
+  catalog(
+    rows: AgentSettingRow[],
+    t: PartsTheme,
+    listName: "installed" | "available",
+  ): NativeElement {
+    const viewport = listViewportHeight(
+      rows.length,
+      rows.some((row) => this.expanded.has(row.key)),
+    );
     const id = `${AGENT_SETTINGS__AGENT_CATALOG_LIST_ID_PREFIX}${listName}`;
     const list = v_flex()
       .id(id)
@@ -1819,30 +2054,83 @@ export default class AgentManager extends View {
       .bg(t.surface)
       .overflow_hidden()
 
-      .when(viewport, (el) => el.h(viewport ?? 0).on_scroll_wheel((_e, cx) => cx.stop_propagation()))
+      .when(viewport, (el) =>
+        el.h(viewport ?? 0).on_scroll_wheel((_e, cx) => cx.stop_propagation()),
+      )
       .child(list)
       .when(viewport, (el) => el.child(Scrollbar.vertical(id).absolute().inset_0()));
   }
 
   unofficialRow(t: PartsTheme, installed: boolean): NativeElement {
-    const row = { key: "freebuff", name: "FreeBuff CLI", installed, enabled: Boolean(installed) && !this.disabled.has("freebuff") };
+    const row = {
+      key: "freebuff",
+      name: "FreeBuff CLI",
+      installed,
+      enabled: Boolean(installed) && !this.disabled.has("freebuff"),
+    };
     const mono = monoFont();
-    return div().w_full().flex_none().rounded(10).border_1().border_color(t.border).bg(t.surface).child(
-      h_flex().w_full().h(LIST_ROW_HEIGHT - 12).my(6).px(18).gap(12).items_center()
-        .child(h_flex().w(32).h(32).flex_none().items_center().justify_center().rounded(8).border_1().border_color(t.border)
-          .child(icon({ name: "freebuff", icon: "mods/orca-assets/freebuff--orca-tab-dropdown.png" }, 18, t)))
-        .child(v_flex().flex_1().min_w(0).gap(3)
-          .child(div().text_size(13).font_medium().text_color(t.foreground).child("freebuff"))
-          .child(div().min_w(0).truncate().font_family(mono).text_size(11).text_color(t.muted).child("freebuff")))
-        .child(this.toggle(row, t)),
-    );
+    return div()
+      .w_full()
+      .flex_none()
+      .rounded(10)
+      .border_1()
+      .border_color(t.border)
+      .bg(t.surface)
+      .child(
+        h_flex()
+          .w_full()
+          .h(LIST_ROW_HEIGHT - 12)
+          .my(6)
+          .px(18)
+          .gap(12)
+          .items_center()
+          .child(
+            h_flex()
+              .w(32)
+              .h(32)
+              .flex_none()
+              .items_center()
+              .justify_center()
+              .rounded(8)
+              .border_1()
+              .border_color(t.border)
+              .child(
+                icon(
+                  { name: "freebuff", icon: "mods/orca-assets/freebuff--orca-tab-dropdown.png" },
+                  18,
+                  t,
+                ),
+              ),
+          )
+          .child(
+            v_flex()
+              .flex_1()
+              .min_w(0)
+              .gap(3)
+              .child(div().text_size(13).font_medium().text_color(t.foreground).child("freebuff"))
+              .child(
+                div()
+                  .min_w(0)
+                  .truncate()
+                  .font_family(mono)
+                  .text_size(11)
+                  .text_color(t.muted)
+                  .child("freebuff"),
+              ),
+          )
+          .child(this.toggle(row, t)),
+      );
   }
 
   commandLine(row: AgentSettingRow, t: PartsTheme, quiet: boolean): NativeElement {
     const mono = monoFont();
     const effective = formatArgv(row.run);
-    const commandText = () => div().min_w(0).truncate().font_family(mono).text_size(11).text_color(t.muted);
-    if (!row.customized || !row.defaultCmd) return commandText().when(quiet, (el) => el.opacity(0.45)).child(effective);
+    const commandText = () =>
+      div().min_w(0).truncate().font_family(mono).text_size(11).text_color(t.muted);
+    if (!row.customized || !row.defaultCmd)
+      return commandText()
+        .when(quiet, (el) => el.opacity(0.45))
+        .child(effective);
     const fallback = commandText().child(effective);
     return h_flex()
       .min_w(0)
@@ -1857,18 +2145,18 @@ export default class AgentManager extends View {
           .line_through()
           .child(formatArgv(row.defaultCmd)),
       )
-      .when(row.override, (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child("→")).child(fallback));
+      .when(row.override, (el) =>
+        el.child(div().flex_none().text_size(11).text_color(t.dim).child("→")).child(fallback),
+      );
   }
 
   row(row: AgentSettingRow, t: PartsTheme, last = false): NativeElement {
     return agentSettingsListItem(this, row, t, last);
   }
 
-
   providersView(): NativeElement {
     return providersPageView(this);
   }
-
 
   providerCard(card: ProviderCard, t: PartsTheme): NativeElement {
     return providerCardView(this, card, t);
@@ -1880,7 +2168,11 @@ export default class AgentManager extends View {
 
   async readLiteLLMStatus(): Promise<void> {
     try {
-      const result = await exec("python3", [`${appHome()}/mods/orca-agent-flyout/litellm_gateway.py`, appHome(), "status"], { timeout: 15000 });
+      const result = await exec(
+        "python3",
+        [`${appHome()}/mods/orca-agent-flyout/litellm_gateway.py`, appHome(), "status"],
+        { timeout: 15000 },
+      );
       if (result?.code !== 0) throw new Error("status");
       const status = JSON.parse(result.stdout);
       this.litellmStatus = status;
@@ -1911,13 +2203,24 @@ export default class AgentManager extends View {
   }
 
   async setLiteLLMMode(mode: (typeof LITELLM_MODES)[number], cx: Context): Promise<void> {
-    if (this.litellmBusy || this.litellmEnabled || !LITELLM_MODES.includes(mode) || mode === this.litellmMode) return;
+    if (
+      this.litellmBusy ||
+      this.litellmEnabled ||
+      !LITELLM_MODES.includes(mode) ||
+      mode === this.litellmMode
+    )
+      return;
     this.litellmBusy = true;
     this.litellmError = null;
     cx.notify();
     try {
-      const result = await exec("python3", [`${appHome()}/mods/orca-agent-flyout/litellm_gateway.py`, appHome(), mode]);
-      if (result?.code !== 0) throw new Error(litellmErrorDetail(result, "Could not save LiteLLM mode."));
+      const result = await exec("python3", [
+        `${appHome()}/mods/orca-agent-flyout/litellm_gateway.py`,
+        appHome(),
+        mode,
+      ]);
+      if (result?.code !== 0)
+        throw new Error(litellmErrorDetail(result, "Could not save LiteLLM mode."));
       this.litellmMode = mode;
       await this.readLiteLLMStatus();
     } catch (error) {
@@ -1953,10 +2256,14 @@ export default class AgentManager extends View {
     }
   }
 
-  async stageRemoteLiteLLM(host: string, apiKey: string): Promise<{ dir: string; error: string } | { dir: string; path: string }> {
+  async stageRemoteLiteLLM(
+    host: string,
+    apiKey: string,
+  ): Promise<{ dir: string; error: string } | { dir: string; path: string }> {
     const made = await exec("mktemp", ["-d", `${appHome()}/.litellm-settings.XXXXXX`]);
     const dir = String(made?.stdout ?? "").trim();
-    if (made?.code !== 0 || !dir.startsWith(`${appHome()}/.litellm-settings.`)) return { dir, error: "stage" };
+    if (made?.code !== 0 || !dir.startsWith(`${appHome()}/.litellm-settings.`))
+      return { dir, error: "stage" };
     if ((await exec("chmod", ["700", dir])).code !== 0) return { dir, error: "permissions" };
     const path = `${dir}/remote.json`;
     try {
@@ -1970,17 +2277,27 @@ export default class AgentManager extends View {
   remoteInputs(): { host: string; apiKey: string; problem: string | null } {
     const host = this.litellmHost.value().trim();
     const apiKey = this.litellmApiKey.value();
-    const error = !host || (this.litellmReplaceKey && !apiKey) || (!this.litellmHasApiKey && !apiKey)
-      ? "Enter the existing LiteLLM host and API key."
-      : null;
+    const error =
+      !host || (this.litellmReplaceKey && !apiKey) || (!this.litellmHasApiKey && !apiKey)
+        ? "Enter the existing LiteLLM host and API key."
+        : null;
     return { host, apiKey, problem: error };
   }
 
   async checkRemoteLiteLLM(staged: string): Promise<LiteLLMStatus> {
-    const saved = await exec("python3", [`${appHome()}/mods/orca-agent-flyout/litellm_gateway.py`, appHome(), "save-remote", staged], { timeout: 15000 });
+    const saved = await exec(
+      "python3",
+      [`${appHome()}/mods/orca-agent-flyout/litellm_gateway.py`, appHome(), "save-remote", staged],
+      { timeout: 15000 },
+    );
     let status: LiteLLMStatus | null;
-    try { status = JSON.parse(saved?.stdout ?? "{}"); } catch { status = null; }
-    if (saved?.code !== 0 || !status) throw new Error(status?.error ?? "Could not save existing LiteLLM settings.");
+    try {
+      status = JSON.parse(saved?.stdout ?? "{}");
+    } catch {
+      status = null;
+    }
+    if (saved?.code !== 0 || !status)
+      throw new Error(status?.error ?? "Could not save existing LiteLLM settings.");
     return status;
   }
 
@@ -2005,9 +2322,13 @@ export default class AgentManager extends View {
     this.litellmError = null;
     cx.notify();
     try {
-      const result = await exec("python3", [`${appHome()}/mods/orca-agent-flyout/litellm_gateway.py`,
-        appHome(), this.litellmEnabled ? "disable" : "enable"]);
-      if (result?.code !== 0) throw new Error(litellmErrorDetail(result, "Could not save LiteLLM setting."));
+      const result = await exec("python3", [
+        `${appHome()}/mods/orca-agent-flyout/litellm_gateway.py`,
+        appHome(),
+        this.litellmEnabled ? "disable" : "enable",
+      ]);
+      if (result?.code !== 0)
+        throw new Error(litellmErrorDetail(result, "Could not save LiteLLM setting."));
       const saved = JSON.parse(result.stdout);
       this.litellmEnabled = saved.enabled === true;
       this.litellmMode = ["remote", "quickstart"].includes(saved.mode) ? saved.mode : "local";
@@ -2028,10 +2349,12 @@ export default class AgentManager extends View {
   }
 
   remoteEnableError(): string | null {
-    if (this.litellmRemoteDirty) return "Save and check the existing server before enabling LiteLLM.";
+    if (this.litellmRemoteDirty)
+      return "Save and check the existing server before enabling LiteLLM.";
     const remote = this.litellmStatus?.remote;
     if (!remote?.healthy) return "Save and check a reachable existing server before enabling it.";
-    if (remote.models.length === 0) return "The existing server advertises no models. Add one before enabling it.";
+    if (remote.models.length === 0)
+      return "The existing server advertises no models. Add one before enabling it.";
     return null;
   }
 
@@ -2044,8 +2367,10 @@ export default class AgentManager extends View {
 
   quickstartEnableError(): string | null {
     const remote = this.litellmStatus?.remote;
-    if (!remote?.healthy) return remote?.error ?? "Start the LiteLLM quickstart on this Mac, then check it again.";
-    if (remote.models.length === 0) return "The quickstart advertises no models. Add one in its Admin UI before enabling it.";
+    if (!remote?.healthy)
+      return remote?.error ?? "Start the LiteLLM quickstart on this Mac, then check it again.";
+    if (remote.models.length === 0)
+      return "The quickstart advertises no models. Add one in its Admin UI before enabling it.";
     return null;
   }
 
@@ -2088,11 +2413,9 @@ export default class AgentManager extends View {
     return true;
   }
 
-
   showTerminals(): void {
     run("layout.select", { stack: "center-stack", child: TERMINALS_PAGE });
   }
-
 
   permissionsCard(rows: AgentSettingRow[], t: PartsTheme): NativeElement {
     return permissionsCardView(this, rows, t);
@@ -2107,18 +2430,27 @@ export default class AgentManager extends View {
   }
 
   unofficialRows(): UnofficialAgentRow[] {
-    const agent = this.agents?.find(a => a.key === "freebuff");
-    const runOverride = this.programsText === undefined ? null : readRunOverride(this.programsText, "freebuff");
+    const agent = this.agents?.find((a) => a.key === "freebuff");
+    const runOverride =
+      this.programsText === undefined ? null : readRunOverride(this.programsText, "freebuff");
     const configured = runOverride && !("error" in runOverride) ? runOverride.run : null;
-    const installed = typeof this.freebuffInstalled === "boolean" ? this.freebuffInstalled : agent?.installed;
-    return [{
-      key: "freebuff", name: "FreeBuff CLI", icon: "mods/orca-assets/freebuff--orca-tab-dropdown.png",
-      homepage: "https://github.com/CodebuffAI/freebuff#quick-start",
+    const installed =
+      typeof this.freebuffInstalled === "boolean" ? this.freebuffInstalled : agent?.installed;
+    return [
+      {
+        key: "freebuff",
+        name: "FreeBuff CLI",
+        icon: "mods/orca-assets/freebuff--orca-tab-dropdown.png",
+        homepage: "https://github.com/CodebuffAI/freebuff#quick-start",
 
-      run: configured ?? agent?.run ?? ["zsh", "-lic", "exec freebuff"],
-      installed, enabled: Boolean(installed) && !this.disabled.has("freebuff"), supports: false,
-      permission: "own", permissionOverride: false,
-    }];
+        run: configured ?? agent?.run ?? ["zsh", "-lic", "exec freebuff"],
+        installed,
+        enabled: Boolean(installed) && !this.disabled.has("freebuff"),
+        supports: false,
+        permission: "own",
+        permissionOverride: false,
+      },
+    ];
   }
 
   selectRail(key: string, cx: Context): void {
@@ -2129,16 +2461,24 @@ export default class AgentManager extends View {
     cx.notify();
   }
 
-  harnessFor(row: AgentSettingRow, cx: Context): InstanceType<ReturnType<typeof createAgentConfigClass>> | { initError: string } | null {
+  harnessFor(
+    row: AgentSettingRow,
+    cx: Context,
+  ): InstanceType<ReturnType<typeof createAgentConfigClass>> | { initError: string } | null {
     if (this.harnesses.has(row.key)) return this.harnesses.get(row.key) ?? null;
     if (this.harnessPending.has(row.key) || checking()) return null;
     this.harnessPending.add(row.key);
-    cx.spawn(async taskCx => {
+    cx.spawn(async (taskCx) => {
       try {
-
         await taskCx.sleep(1);
         const controller = new Harness();
-        controller.settingsContext = { key: row.key, name: row.name, argv: row.run, icon: row.icon, tint: row.tint };
+        controller.settingsContext = {
+          key: row.key,
+          name: row.name,
+          argv: row.run,
+          icon: row.icon,
+          tint: row.tint,
+        };
         controller.init({}, taskCx);
         this.harnesses.set(row.key, controller);
       } catch (e) {
@@ -2154,13 +2494,43 @@ export default class AgentManager extends View {
   readonlyCommand(argv: readonly string[], t: PartsTheme): NativeElement {
     const previewArgv = this.herdrEnv ? ["env", "HERDR_ENV=1", ...argv] : argv;
     const command = formatArgv(previewArgv);
-    return v_flex().w_full().gap(6)
-      .child(h_flex().items_center().gap(8)
-        .child(div().flex_1().font_semibold().text_color(t.foreground).child("Preview command"))
-        .child(this.button("agent-settings--copy-launch-command-button", "Copy", t, (_e,cx) => copyText(command,cx), { height: 24, px: 8 })))
-      .child(div().w_full().p(10).rounded(8).border_1().border_color(t.border).bg(t.surface)
-        .font_family((settings()?.font_family ?? "JetBrains Mono") as string).text_size(11).text_color(t.foreground).child(command))
-      .child(div().text_size(10).text_color(this.herdrEnv ? t.done : t.dim).child(this.herdrEnv ? "HERDR_ENV=1" : "HERDR_ENV: not set"));
+    return v_flex()
+      .w_full()
+      .gap(6)
+      .child(
+        h_flex()
+          .items_center()
+          .gap(8)
+          .child(div().flex_1().font_semibold().text_color(t.foreground).child("Preview command"))
+          .child(
+            this.button(
+              "agent-settings--copy-launch-command-button",
+              "Copy",
+              t,
+              (_e, cx) => copyText(command, cx),
+              { height: 24, px: 8 },
+            ),
+          ),
+      )
+      .child(
+        div()
+          .w_full()
+          .p(10)
+          .rounded(8)
+          .border_1()
+          .border_color(t.border)
+          .bg(t.surface)
+          .font_family((settings()?.font_family ?? "JetBrains Mono") as string)
+          .text_size(11)
+          .text_color(t.foreground)
+          .child(command),
+      )
+      .child(
+        div()
+          .text_size(10)
+          .text_color(this.herdrEnv ? t.done : t.dim)
+          .child(this.herdrEnv ? "HERDR_ENV=1" : "HERDR_ENV: not set"),
+      );
   }
 
   installationStatus(row: AgentSettingRow): string {
@@ -2171,40 +2541,154 @@ export default class AgentManager extends View {
 
   agentDetailHeader(row: AgentSettingRow, t: PartsTheme): NativeElement {
     const status = this.installationStatus(row);
-    const guide = () => row.homepage
-      ? Link.new("am-detail-install-" + row.key).href(row.homepage).tooltip("Open installation guide")
-        .child(div().px(12).h(30).flex().items_center().rounded(7).border_1().border_color(t.border)
-          .text_color(t.accent).child("Install"))
-      : div().text_size(12).text_color(t.muted).child("No verified installation guide is available for this CLI.");
-    return v_flex().id("am-agent-detail-" + row.key).w_full().gap(14)
-      .child(h_flex().items_center().gap(12)
-        .child(div().size(52).rounded_full().bg(t.surface).flex().items_center().justify_center().child(icon(row,32,t)))
-        .child(v_flex().flex_1().gap(4)
-          .child(div().text_size(20).font_semibold().text_color(t.foreground).child(row.name))
-          .child(div().text_size(11).text_color(t.muted).child(status + (row.key === "freebuff" ? " · Unofficial" : " · Official"))))
-        .when(row.installed === false, el => el.child(guide())));
+    const guide = () =>
+      row.homepage
+        ? Link.new("am-detail-install-" + row.key)
+            .href(row.homepage)
+            .tooltip("Open installation guide")
+            .child(
+              div()
+                .px(12)
+                .h(30)
+                .flex()
+                .items_center()
+                .rounded(7)
+                .border_1()
+                .border_color(t.border)
+                .text_color(t.accent)
+                .child("Install"),
+            )
+        : div()
+            .text_size(12)
+            .text_color(t.muted)
+            .child("No verified installation guide is available for this CLI.");
+    return v_flex()
+      .id("am-agent-detail-" + row.key)
+      .w_full()
+      .gap(14)
+      .child(
+        h_flex()
+          .items_center()
+          .gap(12)
+          .child(
+            div()
+              .size(52)
+              .rounded_full()
+              .bg(t.surface)
+              .flex()
+              .items_center()
+              .justify_center()
+              .child(icon(row, 32, t)),
+          )
+          .child(
+            v_flex()
+              .flex_1()
+              .gap(4)
+              .child(div().text_size(20).font_semibold().text_color(t.foreground).child(row.name))
+              .child(
+                div()
+                  .text_size(11)
+                  .text_color(t.muted)
+                  .child(status + (row.key === "freebuff" ? " · Unofficial" : " · Official")),
+              ),
+          )
+          .when(row.installed === false, (el) => el.child(guide())),
+      );
   }
 
   agentDetail(row: AgentSettingRow, t: PartsTheme, cx: Context): NativeElement {
     const detail = this.agentDetailHeader(row, t);
-    if (!row.installed) return detail.child(v_flex().gap(8).p(16).rounded(8).border_1().border_color(t.border).bg(t.surface)
-      .child(div().text_size(13).text_color(t.foreground).child(row.installed === undefined ? "Refresh to verify this CLI." : "Install this CLI to configure its harness."))
-      .when(row.installed === false, el => el.child(div().text_size(11).text_color(t.muted).child("After installation, Refresh to recheck the executable."))));
-    const availability = v_flex().w_full().gap(10).p(12).rounded(8).border_1().border_color(t.border).bg(t.surface)
-      .child(h_flex().items_center().gap(10)
-        .child(v_flex().flex_1().gap(4)
-          .child(div().font_semibold().text_color(t.foreground).child("Show in Start an agent menu"))
-          .child(div().text_size(11).text_color(t.muted).child("Disable without uninstalling the CLI.")))
-        .child(this.toggle(row,t)))
-      .when(row.supports, el => el.child(permissionRow(this.permissions,row,t)))
-      .when(Boolean(this.permissionNotice), el => el.child(div().text_size(11)
-        .text_color(this.permissionNotice?.tone === "blocked" ? t.blocked : t.muted).child(this.permissionNotice?.text ?? "")));
-    let body = detail.child(availability);
-    if (row.entryError || this.programsError) return body.child(empty("Fix programs.json before previewing the command.",t));
-    if (row.key !== "freebuff") body = body.child(this.uninstallSection(row,t));
+    if (!row.installed)
+      return detail.child(
+        v_flex()
+          .gap(8)
+          .p(16)
+          .rounded(8)
+          .border_1()
+          .border_color(t.border)
+          .bg(t.surface)
+          .child(
+            div()
+              .text_size(13)
+              .text_color(t.foreground)
+              .child(
+                row.installed === undefined
+                  ? "Refresh to verify this CLI."
+                  : "Install this CLI to configure its harness.",
+              ),
+          )
+          .when(row.installed === false, (el) =>
+            el.child(
+              div()
+                .text_size(11)
+                .text_color(t.muted)
+                .child("After installation, Refresh to recheck the executable."),
+            ),
+          ),
+      );
+    return this.agentConfiguration(detail.child(this.agentAvailability(row, t)), row, t, cx);
+  }
+
+  agentAvailability(row: AgentSettingRow, t: PartsTheme): NativeElement {
+    return v_flex()
+      .w_full()
+      .gap(10)
+      .p(12)
+      .rounded(8)
+      .border_1()
+      .border_color(t.border)
+      .bg(t.surface)
+      .child(
+        h_flex()
+          .items_center()
+          .gap(10)
+          .child(
+            v_flex()
+              .flex_1()
+              .gap(4)
+              .child(
+                div().font_semibold().text_color(t.foreground).child("Show in Start an agent menu"),
+              )
+              .child(
+                div()
+                  .text_size(11)
+                  .text_color(t.muted)
+                  .child("Disable without uninstalling the CLI."),
+              ),
+          )
+          .child(this.toggle(row, t)),
+      )
+      .when(row.supports, (el) => el.child(permissionRow(this.permissions, row, t)))
+      .when(Boolean(this.permissionNotice), (el) =>
+        el.child(
+          div()
+            .text_size(11)
+            .text_color(this.permissionNotice?.tone === "blocked" ? t.blocked : t.muted)
+            .child(this.permissionNotice?.text ?? ""),
+        ),
+      );
+  }
+
+  agentConfiguration(
+    body: NativeElement,
+    row: AgentSettingRow,
+    t: PartsTheme,
+    cx: Context,
+  ): NativeElement {
+    if (row.entryError || this.programsError)
+      return body.child(empty("Fix programs.json before previewing the command.", t));
+    if (row.key !== "freebuff") body = body.child(this.uninstallSection(row, t));
     if (Object.hasOwn(SPECS, row.key)) return body.child(this.harnessView(row, t, cx));
-    return body.child(div().text_size(12).text_color(t.muted).child("This agent has no dedicated harness options. Its configured command is used unchanged."))
-      .child(this.readonlyCommand(row.run,t));
+    return body
+      .child(
+        div()
+          .text_size(12)
+          .text_color(t.muted)
+          .child(
+            "This agent has no dedicated harness options. Its configured command is used unchanged.",
+          ),
+      )
+      .child(this.readonlyCommand(row.run, t));
   }
 
   harnessView(row: AgentSettingRow, t: PartsTheme, cx: Context): NativeElement {
@@ -2214,7 +2698,12 @@ export default class AgentManager extends View {
     const settingsContext = harness.settingsContext;
     if (!settingsContext) return empty("Harness settings are unavailable.", t);
     settingsContext.herdrEnv = this.herdrEnv;
-    return harness.renderSettings(t, cx, { argv: row.run, format: formatArgv, copy: copyText, enabled: row.enabled });
+    return harness.renderSettings(t, cx, {
+      argv: row.run,
+      format: formatArgv,
+      copy: copyText,
+      enabled: row.enabled,
+    });
   }
 
   openRequestedAgent(key: string, cx: Context): void {
@@ -2225,16 +2714,24 @@ export default class AgentManager extends View {
     if (key === "provider:add") this.openProviderAdd();
     else if (key.startsWith("provider:")) this.openProvider(key.slice("provider:".length));
     else this.openAgent(key);
-    this.focusKey = this.railSelection === "global" || this.railSelection === "providers" ? null : this.railSelection;
+    this.focusKey =
+      this.railSelection === "global" || this.railSelection === "providers"
+        ? null
+        : this.railSelection;
     this.permissionOpen = null;
     const prior = this.harnesses.get(this.railSelection);
-    if (prior && ("initError" in prior || !Object.values(prior.editors ?? {}).some(editor => editor.dirty))) this.harnesses.delete(key);
+    if (
+      prior &&
+      ("initError" in prior || !Object.values(prior.editors ?? {}).some((editor) => editor.dirty))
+    )
+      this.harnesses.delete(key);
     setShared("agent-manager.open-agent", null);
   }
 
   openProviderAdd(): void {
     this.railSelection = "providers";
-    if (!this.adding && !this.addRequested) this.selectedProviderBeforeAdd = this.selectedProviderId;
+    if (!this.adding && !this.addRequested)
+      this.selectedProviderBeforeAdd = this.selectedProviderId;
     this.addRequested = true;
     this.selectedProviderId = null;
     if (this.newProviderCard) {
@@ -2247,7 +2744,9 @@ export default class AgentManager extends View {
   openProvider(id: string): void {
     this.addRequested = false;
     this.railSelection = "providers";
-    this.selectedProviderId = Object.hasOwn(this.providers, id) ? id : Object.keys(this.providers)[0] ?? null;
+    this.selectedProviderId = Object.hasOwn(this.providers, id)
+      ? id
+      : (Object.keys(this.providers)[0] ?? null);
     this.adding = null;
     this.selectedProviderBeforeAdd = null;
   }
@@ -2260,24 +2759,34 @@ export default class AgentManager extends View {
 
   toggleRequestedAgent(key: string, cx: Context): void {
     setShared("agent-manager.toggle-agent", null);
-    const row = [...this.allRows().all, ...this.unofficialRows()].find(candidate => candidate.key === key);
+    const row = [...this.allRows().all, ...this.unofficialRows()].find(
+      (candidate) => candidate.key === key,
+    );
     if (row) this.toggleEnabled(row, cx);
   }
 
   syncSharedState(): void {
     let selectedKey = this.railSelection;
     if (this.railSelection === "providers") {
-      selectedKey = this.adding || !this.selectedProviderId ? "provider:add" : `provider:${this.selectedProviderId}`;
+      selectedKey =
+        this.adding || !this.selectedProviderId
+          ? "provider:add"
+          : `provider:${this.selectedProviderId}`;
     }
     const selected = shared("agent-manager.selected");
-    if (!hasStringKey(selected) || selected.key !== selectedKey) setShared("agent-manager.selected", { key: selectedKey });
-    if (shared("agent-manager.litellm-enabled") !== this.litellmEnabled) setShared("agent-manager.litellm-enabled", this.litellmEnabled);
+    if (!hasStringKey(selected) || selected.key !== selectedKey)
+      setShared("agent-manager.selected", { key: selectedKey });
+    if (shared("agent-manager.litellm-enabled") !== this.litellmEnabled)
+      setShared("agent-manager.litellm-enabled", this.litellmEnabled);
     const providerRail = Object.entries(this.providers).map(([id, record]) => ({
-      id, name: record.name, iconPath: record.iconPath, health: this.providerHealthState(id).state,
+      id,
+      name: record.name,
+      iconPath: record.iconPath,
+      health: this.providerHealthState(id).state,
     }));
-    if (JSON.stringify(shared("agent-manager.providers") ?? []) !== JSON.stringify(providerRail)) setShared("agent-manager.providers", providerRail);
+    if (JSON.stringify(shared("agent-manager.providers") ?? []) !== JSON.stringify(providerRail))
+      setShared("agent-manager.providers", providerRail);
   }
-
 
   render(cx: Context): NativeElement {
     if (this.providersPage) return this.providersView();

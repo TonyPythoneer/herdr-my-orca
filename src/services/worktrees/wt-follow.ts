@@ -53,7 +53,12 @@ export function parseForegroundCwd(stdout: string): string | null {
   return (cwd ?? null) as string | null;
 }
 
-async function till(cx: Sleeper, ok: () => boolean, pollMs: number, waitMs: number): Promise<boolean> {
+async function till(
+  cx: Sleeper,
+  ok: () => boolean,
+  pollMs: number,
+  waitMs: number,
+): Promise<boolean> {
   for (let i = 0; i < waitMs / pollMs; i++) {
     if (ok()) return true;
     await cx.sleep(pollMs);
@@ -104,10 +109,18 @@ async function moveTerminalInto(
   return landed();
 }
 
-function finishMove(move: Move, tabId: string, spareTab: string | null, before: string | null): void {
+function finishMove(
+  move: Move,
+  tabId: string,
+  spareTab: string | null,
+  before: string | null,
+): void {
   run("tab.rename", { id: tabId, name: move.from.tabName || move.app });
   if (spareTab && spareTab !== tabId) run("tab.close", { id: spareTab });
-  setShared(FOLLOW_STATE_KEY, { ...((shared(FOLLOW_STATE_KEY) ?? {}) as Record<string, unknown>), [move.terminal]: move.to });
+  setShared(FOLLOW_STATE_KEY, {
+    ...((shared(FOLLOW_STATE_KEY) ?? {}) as Record<string, unknown>),
+    [move.terminal]: move.to,
+  });
   if (!move.from.active && before) run("space.select", { id: before });
   notify({
     title: `${move.app} is in ${move.branch || move.to.split("/").pop()}`,
@@ -202,8 +215,8 @@ function moveFor(
       active: Boolean(space.active),
       tabName: tab?.named ? tab.name : null,
       onlyTerminal:
-        paneRows.filter((p) => p.terminal && (space.tabs ?? []).some((t) => t.id === p.tab)).length ===
-        1,
+        paneRows.filter((p) => p.terminal && (space.tabs ?? []).some((t) => t.id === p.tab))
+          .length === 1,
     },
   };
 }

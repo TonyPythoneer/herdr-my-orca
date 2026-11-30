@@ -185,7 +185,10 @@ export function planRenderRows(
   });
   const names: MachineId[] = [
     null,
-    ...new Set([...rows.map((r) => r.w.machine).filter((machine): machine is string => Boolean(machine)), ...repairing]),
+    ...new Set([
+      ...rows.map((r) => r.w.machine).filter((machine): machine is string => Boolean(machine)),
+      ...repairing,
+    ]),
   ].filter((m) => hosts.has(m) || repairing.has(m));
   const result: RowDescriptor[] = [];
   const addRows = (indices: number[]): void => {

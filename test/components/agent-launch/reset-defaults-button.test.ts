@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { clearAgentConfigRuntime, setAgentConfigRuntime } from "../../support/agent-config-runtime.js";
+import {
+  clearAgentConfigRuntime,
+  setAgentConfigRuntime,
+} from "../../support/agent-config-runtime.js";
 import { handler } from "../../delivered/orca-diff/host.js";
 import { resetDefaultsButton } from "../../../src/components/agent-launch/agent-config-view";
 
@@ -40,9 +43,7 @@ describe("reset defaults button", () => {
     const onReset = vi.fn();
     const node = nodeOf(resetDefaultsButton(undefined, t, onReset));
 
-    expect(callOf(node, "id")?.[1]).toEqual([
-      "agent-launch-options--reset-launch-defaults-button",
-    ]);
+    expect(callOf(node, "id")?.[1]).toEqual(["agent-launch-options--reset-launch-defaults-button"]);
     expect(callOf(node, "h")?.[1]).toEqual([24]);
     expect(callOf(node, "px")?.[1]).toEqual([6]);
     expect(callOf(node, "gap")?.[1]).toEqual([6]);
@@ -70,8 +71,6 @@ describe("reset defaults button", () => {
   it("uses the agent-settings id when a settings context is present", () => {
     const node = nodeOf(resetDefaultsButton({} as never, t, () => undefined));
 
-    expect(callOf(node, "id")?.[1]).toEqual([
-      "agent-settings--reset-launch-defaults-button",
-    ]);
+    expect(callOf(node, "id")?.[1]).toEqual(["agent-settings--reset-launch-defaults-button"]);
   });
 });

@@ -306,9 +306,7 @@ export function resetDefaultsButton(
     .hover((s) => s.bg(t.hover))
     .on_click(onReset)
     .child(div().text_size(10).text_color(t.muted).child("Reset defaults"))
-    .child(
-      svg("mods/orca-assets/rotate-ccw--orca-agent-flyout.svg").size(14).text_color(t.muted),
-    );
+    .child(svg("mods/orca-assets/rotate-ccw--orca-agent-flyout.svg").size(14).text_color(t.muted));
 }
 
 class AgentConfigCore {

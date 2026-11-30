@@ -2,7 +2,11 @@ import type { Program } from "herdr";
 import type { InputState, ScrollHandle, TextareaState } from "gpui-base";
 import type { Context, NativeElement } from "gpui-kit";
 import type { InstallMethod } from "../../services/agent-settings/install.js";
-import type { Permissions, PermissionChoice, StoredPermission } from "../../services/agent-settings/permissions.js";
+import type {
+  Permissions,
+  PermissionChoice,
+  StoredPermission,
+} from "../../services/agent-settings/permissions.js";
 import type { ProviderConfigRecord } from "../../services/model-providers/codex-provider.js";
 
 export type KnownAgent = Program & { run: string[]; installed: boolean };
@@ -16,10 +20,11 @@ export type AgentRowInfo = {
   supports: boolean;
   permission: StoredPermission;
 };
-export type AgentSettingRow = KnownAgent & AgentRowInfo & {
-  permissionOverride: boolean;
-  enabled: boolean;
-};
+export type AgentSettingRow = KnownAgent &
+  AgentRowInfo & {
+    permissionOverride: boolean;
+    enabled: boolean;
+  };
 export type UnofficialAgentRow = {
   key: "freebuff";
   name: string;
@@ -32,7 +37,12 @@ export type UnofficialAgentRow = {
   permission: StoredPermission;
   permissionOverride: false;
 };
-export type AgentToggleRow = { key: string; name: string; installed: boolean | undefined; enabled: boolean };
+export type AgentToggleRow = {
+  key: string;
+  name: string;
+  installed: boolean | undefined;
+  enabled: boolean;
+};
 export type AgentRows = {
   installed: AgentSettingRow[];
   available: AgentSettingRow[];
@@ -67,7 +77,14 @@ export type ProviderCard = {
 };
 export type NpmStatus =
   | { method: null; managed: false; path?: null; npm?: undefined; root?: null; real?: null }
-  | { method: InstallMethod; managed: false; path?: string | null; npm?: string; root?: string | null; real?: string | null }
+  | {
+      method: InstallMethod;
+      managed: false;
+      path?: string | null;
+      npm?: string;
+      root?: string | null;
+      real?: string | null;
+    }
   | { method: InstallMethod; managed: true; path: string; npm: string; root: string; real: string };
 export type ConfirmUninstallRequest = {
   key: string;
@@ -99,7 +116,13 @@ export type LiteLLMStatus = {
   error?: string;
   enabled?: boolean;
   hasApiKey?: boolean;
-  remote?: { usable?: boolean; healthy?: boolean; models: unknown[]; error?: string; configured?: boolean };
+  remote?: {
+    usable?: boolean;
+    healthy?: boolean;
+    models: unknown[];
+    error?: string;
+    configured?: boolean;
+  };
   local?: GatewayLocalStatus;
 };
 export type GatewayQuickstartStatus = {
@@ -110,13 +133,13 @@ export type GatewayQuickstartStatus = {
   error?: string;
 };
 export type GatewayLocalStatus = {
-    healthy?: boolean;
-    usable?: boolean;
-    running?: boolean;
-    installed?: boolean;
-    cli?: string;
-    quickstart?: GatewayQuickstartStatus;
-    error?: string;
+  healthy?: boolean;
+  usable?: boolean;
+  running?: boolean;
+  installed?: boolean;
+  cli?: string;
+  quickstart?: GatewayQuickstartStatus;
+  error?: string;
 };
 export type ProviderSettings = Record<string, ProviderRecord>;
 export type DiskRead = {
@@ -125,7 +148,10 @@ export type DiskRead = {
   programs: string | null | undefined;
   manager: string | null | undefined;
 };
-export type ProviderLinkInfo = Extract<ReturnType<typeof import("../../services/model-providers/codex-provider.js").linkInfo>, { link: string }>;
+export type ProviderLinkInfo = Extract<
+  ReturnType<typeof import("../../services/model-providers/codex-provider.js").linkInfo>,
+  { link: string }
+>;
 export type ProviderInput =
   | { error: string }
   | { host: string; key: string; info: ProviderLinkInfo; name: string };
@@ -142,7 +168,9 @@ export type SavedProvider = {
   record: ProviderRecord & { models: unknown[]; verifiedAt: string };
   error: string | null;
 };
-export type HarnessController = InstanceType<ReturnType<typeof import("../agent-launch/agent-config-view.js").createAgentConfigClass>>;
+export type HarnessController = InstanceType<
+  ReturnType<typeof import("../agent-launch/agent-config-view.js").createAgentConfigClass>
+>;
 export type AgentSettingsState = {
   handle: ReturnType<import("gpui-kit").Context["focus_handle"]>;
   width: number;
@@ -217,16 +245,41 @@ export type AgentSettingsState = {
 export type AgentSettingsViewOwner = AgentSettingsState & {
   allRows(): AgentRows;
   anyDirty(): boolean;
-  button(id: string, label: string, t: import("./parts.js").PartsTheme, onClick: (event: unknown, cx: Context) => void, options?: { disabled?: boolean; height?: number; px?: number; primary?: boolean; color?: import("gpui-base").ColorTokens["foreground"]; size?: number }): NativeElement;
-  catalog(rows: AgentSettingRow[], t: import("./parts.js").PartsTheme, listName: "installed" | "available"): NativeElement;
+  button(
+    id: string,
+    label: string,
+    t: import("./parts.js").PartsTheme,
+    onClick: (event: unknown, cx: Context) => void,
+    options?: {
+      disabled?: boolean;
+      height?: number;
+      px?: number;
+      primary?: boolean;
+      color?: import("gpui-base").ColorTokens["foreground"];
+      size?: number;
+    },
+  ): NativeElement;
+  catalog(
+    rows: AgentSettingRow[],
+    t: import("./parts.js").PartsTheme,
+    listName: "installed" | "available",
+  ): NativeElement;
   currentPermissions(rows?: AgentSettingRow[]): Permissions;
   cancelEdit(row: AgentSettingRow, cx: Context): void;
   cancelNewCard(card: ProviderCard, cx: Context): boolean;
   cancelUninstall(cx: Context): void;
-  commandLine(row: AgentSettingRow, t: import("./parts.js").PartsTheme, quiet: boolean): NativeElement;
+  commandLine(
+    row: AgentSettingRow,
+    t: import("./parts.js").PartsTheme,
+    quiet: boolean,
+  ): NativeElement;
   confirmUninstall(row: AgentSettingRow, cx: Context): void;
   deleteProvider(card: ProviderCard, cx: Context): Promise<void>;
-  editor(row: AgentSettingRow, editor: AgentEditor, t: import("./parts.js").PartsTheme): NativeElement;
+  editor(
+    row: AgentSettingRow,
+    editor: AgentEditor,
+    t: import("./parts.js").PartsTheme,
+  ): NativeElement;
   ensureEditor(row: AgentSettingRow): AgentEditor;
   linkChanged(card: ProviderCard, cx: Context): Promise<void>;
   providerCard(card: ProviderCard, t: import("./parts.js").PartsTheme): NativeElement;
@@ -237,11 +290,19 @@ export type AgentSettingsViewOwner = AgentSettingsState & {
   reset(row: AgentSettingRow, cx: Context): Promise<void>;
   save(row: AgentSettingRow, cx: Context): Promise<void>;
   saveCard(card: ProviderCard, cx: Context): Promise<void>;
-  setAgentPermission(row: AgentSettingRow, choice: PermissionChoice | "default", cx: Context): Promise<boolean>;
+  setAgentPermission(
+    row: AgentSettingRow,
+    choice: PermissionChoice | "default",
+    cx: Context,
+  ): Promise<boolean>;
   toggleExpand(row: AgentSettingRow, cx: Context): void;
   uninstallSection(row: AgentSettingRow, t: import("./parts.js").PartsTheme): NativeElement;
   modelProvidersCard(t: import("./parts.js").PartsTheme): NativeElement;
-  agentDetail(row: AgentSettingRow | UnofficialAgentRow, t: import("./parts.js").PartsTheme, cx: Context): NativeElement;
+  agentDetail(
+    row: AgentSettingRow | UnofficialAgentRow,
+    t: import("./parts.js").PartsTheme,
+    cx: Context,
+  ): NativeElement;
   onKey(event: { key?: string }, cx: Context): boolean;
   onPermissionKey(key: string, cx: Context): boolean;
   permissionsCard(rows: AgentSettingRow[], t: import("./parts.js").PartsTheme): NativeElement;
@@ -253,7 +314,12 @@ export type AgentSettingsViewOwner = AgentSettingsState & {
   setHerdrEnv(enabled: boolean, cx: Context): void;
   setLiteLLMMode(mode: AgentSettingsState["litellmMode"], cx: Context): void;
   setPermissionMenu(id: string, open: boolean, cx: Context): void;
-  showCardStatus(card: ProviderCard, cx: Context | null | undefined, tone: string, text: string): void;
+  showCardStatus(
+    card: ProviderCard,
+    cx: Context | null | undefined,
+    tone: string,
+    text: string,
+  ): void;
   showTerminals(): void;
   toggleLiteLLM(cx: Context): void;
   toggle(row: AgentToggleRow, t: import("./parts.js").PartsTheme): NativeElement;

@@ -50,11 +50,12 @@ it("both fixtures use fixed spaces, agents, panes and machines", () => {
       destination,
     ]);
     const source = readFileSync(join(destination, "main.js"), "utf8");
-    assert.match(
-      source,
-      /spaces as hostSpaces/,
-    );
-    for (const [name, host] of [["machines", "hostMachines"], ["panes", "hostPanes"], ["agents", "hostAgents"]])
+    assert.match(source, /spaces as hostSpaces/);
+    for (const [name, host] of [
+      ["machines", "hostMachines"],
+      ["panes", "hostPanes"],
+      ["agents", "hostAgents"],
+    ])
       assert.ok(source.includes(`${name} as ${host}`));
     for (const name of ["spaces", "agents", "panes", "machines"]) {
       assert.match(source, new RegExp(`const ${name} = \\(\\) => `));

@@ -45,6 +45,11 @@ export type SidebarCardOwner = {
   notify(cx: Context): void;
   menu(w: Workspace, g: GitInfo | null | undefined): void;
   reviewOf(g: GitInfo | null | undefined): Review | null;
-  pullRequestStatusBadge(pr: Review | null, t: SidebarTheme, id: string, info: GitInfo | null | undefined): import("gpui-kit").NativeElement;
+  pullRequestStatusBadge(
+    pr: Review | null,
+    t: SidebarTheme,
+    id: string,
+    info: GitInfo | null | undefined,
+  ): import("gpui-kit").NativeElement;
 };
 export type SidebarWorkspace = SpaceInfo & Workspace;

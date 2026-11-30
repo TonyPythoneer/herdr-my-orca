@@ -253,8 +253,12 @@ it("the canonical TypeScript mod source is indexed instead of its generated copy
 it("a partially migrated mod keeps its remaining delivered components", () => {
   const hit = findEntity(index, "No workspaces found");
   assert.equal(hit.file, "src/components/left-sidebar/native-sidebar-projects.ts");
-  assert.ok(!index.mods["orca-sidebar-projects"].files.includes("mods/orca-sidebar-projects/main.js"));
-  assert.ok(index.mods["orca-sidebar-projects"].files.includes("mods/orca-sidebar-projects/flow-host.mjs"));
+  assert.ok(
+    !index.mods["orca-sidebar-projects"].files.includes("mods/orca-sidebar-projects/main.js"),
+  );
+  assert.ok(
+    index.mods["orca-sidebar-projects"].files.includes("mods/orca-sidebar-projects/flow-host.mjs"),
+  );
 });
 
 it("a partially migrated mod excludes exact generated outputs and keeps same-named handwritten files", async () => {
@@ -349,7 +353,8 @@ it("every mod's outline references only existing files and its components are de
         `${name}: component ${component.name} in ${component.file} not in mod.files`,
       );
     }
-    if (mod.files?.length) assert.ok(Object.keys(grouped).length > 0, `${name}: outline empty but has files`);
+    if (mod.files?.length)
+      assert.ok(Object.keys(grouped).length > 0, `${name}: outline empty but has files`);
   }
 });
 
@@ -376,7 +381,9 @@ it("find returns canonical src sources before delivered copies for migrated ids"
   for (const item of index.components) {
     if (!item.ids.length || !item.file.startsWith("src/")) continue;
     const hits = searchIndex(index, item.ids[0], 5);
-    const delivered = hits.find((hit) => typeof hit.file === "string" && hit.file.startsWith("mods/"));
+    const delivered = hits.find(
+      (hit) => typeof hit.file === "string" && hit.file.startsWith("mods/"),
+    );
     const src = hits.find((hit) => typeof hit.file === "string" && hit.file.startsWith("src/"));
     if (delivered && src) {
       assert.ok(

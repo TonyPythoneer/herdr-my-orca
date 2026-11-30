@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { clearAgentConfigRuntime, setAgentConfigRuntime } from "../../support/agent-config-runtime.js";
+import {
+  clearAgentConfigRuntime,
+  setAgentConfigRuntime,
+} from "../../support/agent-config-runtime.js";
 import { handler } from "../../delivered/orca-diff/host.js";
 import { confirmButton } from "../../../src/components/dialogs/native-confirm";
 

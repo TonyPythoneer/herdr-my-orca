@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { clearAgentConfigRuntime, setAgentConfigRuntime } from "../../support/agent-config-runtime.js";
+import {
+  clearAgentConfigRuntime,
+  setAgentConfigRuntime,
+} from "../../support/agent-config-runtime.js";
 import { handler } from "../../delivered/orca-diff/host.js";
-import { copyLaunchCommandButton, type LaunchCommandPreviewInput } from "../../../src/components/agent-launch/command-preview";
+import {
+  copyLaunchCommandButton,
+  type LaunchCommandPreviewInput,
+} from "../../../src/components/agent-launch/command-preview";
 
 type Rec = { n: string; a: unknown[]; c: [string, unknown[]][] };
 
@@ -47,9 +53,7 @@ describe("copy launch command button", () => {
   it("renders a labeled copy button in the agent-launch-options surface", () => {
     const node = nodeOf(copyLaunchCommandButton(t, buildInput()));
 
-    expect(callOf(node, "id")?.[1]).toEqual([
-      "agent-launch-options--copy-launch-command-button",
-    ]);
+    expect(callOf(node, "id")?.[1]).toEqual(["agent-launch-options--copy-launch-command-button"]);
     expect(callOf(node, "px")?.[1]).toEqual([8]);
     expect(callOf(node, "h")?.[1]).toEqual([24]);
     expect(callOf(node, "rounded")?.[1]).toEqual([6]);
@@ -65,9 +69,7 @@ describe("copy launch command button", () => {
   it("uses the agent-settings id on the settings surface", () => {
     const node = nodeOf(copyLaunchCommandButton(t, buildInput({ isSettingsSurface: true })));
 
-    expect(callOf(node, "id")?.[1]).toEqual([
-      "agent-settings--copy-launch-command-button",
-    ]);
+    expect(callOf(node, "id")?.[1]).toEqual(["agent-settings--copy-launch-command-button"]);
   });
 
   it("only copies when the preview is current", () => {

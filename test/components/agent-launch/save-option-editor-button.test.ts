@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { clearAgentConfigRuntime, setAgentConfigRuntime } from "../../support/agent-config-runtime.js";
+import {
+  clearAgentConfigRuntime,
+  setAgentConfigRuntime,
+} from "../../support/agent-config-runtime.js";
 import { handler } from "../../delivered/orca-diff/host.js";
 import { saveOptionEditorButton } from "../../../src/components/agent-launch/agent-config-view";
 
@@ -66,9 +69,7 @@ describe("save option editor button", () => {
   it("uses the agent-settings id prefix in the settings surface", () => {
     const node = nodeOf(saveOptionEditorButton(menu({ settingsContext: true }), "option", t));
 
-    expect(callOf(node, "id")?.[1]).toEqual([
-      "agent-settings--save-option-editor-button-option",
-    ]);
+    expect(callOf(node, "id")?.[1]).toEqual(["agent-settings--save-option-editor-button-option"]);
   });
 
   it("invokes menu.saveOptionEditor with the id on click", () => {

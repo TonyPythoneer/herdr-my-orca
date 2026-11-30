@@ -32,7 +32,12 @@ import {
   AGENT_SETTINGS__PROVIDERS_PAGE_HEADER_TOP_PADDING_PX,
   AGENT_SETTINGS__PROVIDERS_PAGE_HORIZONTAL_PADDING_PX,
 } from "../../config/ui-settings/agent-settings/agent-settings-page-layout.js";
-import type { AgentSettingsViewOwner, ProviderCard, ProviderHealth, ProviderRecord } from "./agent-settings-types.js";
+import type {
+  AgentSettingsViewOwner,
+  ProviderCard,
+  ProviderHealth,
+  ProviderRecord,
+} from "./agent-settings-types.js";
 
 const HARD_DRIVE = "mods/orca-assets/hard-drive.svg";
 

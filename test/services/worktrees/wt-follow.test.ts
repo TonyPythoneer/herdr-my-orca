@@ -88,7 +88,12 @@ test("reads a checkout from Git and treats failed commands as unavailable", asyn
   assert.equal(calls[0][0], "git");
   assert.equal(calls[0][1][1], "/repo/wt");
   assert.equal(await readCheckout("/repo", async () => ({ code: 1, stdout: "" })), null);
-  assert.equal(await readCheckout("/repo", async () => { throw Error("offline"); }), null);
+  assert.equal(
+    await readCheckout("/repo", async () => {
+      throw Error("offline");
+    }),
+    null,
+  );
 });
 
 test("reads a foreground terminal cwd and ignores absent nested state", () => {

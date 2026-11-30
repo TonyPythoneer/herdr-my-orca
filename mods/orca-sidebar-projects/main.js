@@ -279,11 +279,19 @@ var Spaces = class extends View {
 	renderPlan;
 	renderPlanSignature;
 	init(_props, cx) {
+		this.initRetainedRows(cx);
+		this.listenForCommands(cx);
+		this.restoreWorkspaceState();
+		this.startWorkspaceRefresh(cx);
+	}
+	initRetainedRows(cx) {
 		stopsInit(this, cx, "entry");
 		this.retainedRows =                 new Map();
 		this.retainedPending =                 new Map();
 		this.ownerCx = cx;
 		this.agentRail = agentRailOwner();
+	}
+	listenForCommands(cx) {
 		cx.spawn(async (taskCx) => {
 			for (;;) {
 				const cmd = await nextCommand();
@@ -301,6 +309,8 @@ var Spaces = class extends View {
 				else if (cmd === "forget-project") this.forgetProject(taskCx);
 			}
 		});
+	}
+	restoreWorkspaceState() {
 		this.git = { ...stored("git.cache.v2", {}) };
 		this.prCache = loadReviewCache();
 		this.lastSharedPrCache = null;
@@ -327,6 +337,8 @@ var Spaces = class extends View {
 		this.expandedAgents = new Set(stored("agents.expanded", []));
 		this.unread = new Set(stored("spaces.unread.v1", []));
 		this.laneHot = null;
+	}
+	startWorkspaceRefresh(cx) {
 		this.refreshMachines(cx);
 		cx.timer.every(15e3, (timerCx) => this.refreshMachines(timerCx));
 		cx.timer.every(15e3, (timerCx) => {
@@ -910,11 +922,9 @@ var Spaces = class extends View {
 	}
 	workspaceHostGroupHeader(item, t) {
 		const m = item.machine;
-		const count = item.count;
 		const slug = m ?? "local";
-		const { repair, machine, connected, rebuilt } = this.machineStatus(m);
+		const status = this.machineStatus(m);
 		const folded = this.folded.has(m);
-		const stateWords = (machine?.state ?? "asleep").replace(/_/g, " ");
 		const machineId = `${SIDEBAR_PROJECTS__MACHINE_ID_PREFIX}${slug}`;
 		const head = h_flex().id(machineId).pt(8).h(30).flex_none().pl(8).pr(2).gap(4).items_center().text_size(12).font_medium().text_color(t.muted).role("button").accessibility_label(`${folded ? "Expand" : "Collapse"} ${m ?? "This computer"}`).on_hover((on, cx) => {
 			if (on) this.overMachine = machineId;
@@ -924,13 +934,31 @@ var Spaces = class extends View {
 			folded ? this.folded.delete(m) : this.folded.add(m);
 			localStorage.setItem("machines.folded", JSON.stringify([...this.folded]));
 			this.notify(cx);
-		}).child(svg(sharedAsset(`mods/orca-sidebar-projects/${m ? "server" : "monitor"}.svg`)).size(14).ml(-1).flex_none()).child(h_flex().flex_1().min_w(0).gap(6).items_center().child(div().min_w(0).truncate().child(m ?? "This computer")).child(tipMark(this, t, {
+		}).child(this.workspaceHostIcon(m)).child(this.workspaceHostDetails(m, status, t, slug)).child(this.workspaceHostCount(item.count, t)).when(!status.connected && !status.rebuilt, (el) => el.child(div().flex_none().child(this.workspaceHostState(status.machine)))).when(status.rebuilt, (el) => el.child(this.connectWorkspaceHostButton(m, status.machine, status.repair, t))).child(this.workspaceHostActions(item, status, t, slug, folded));
+		return stop(this, t, machineId, head, { radius: 8 });
+	}
+	workspaceHostIcon(m) {
+		return svg(sharedAsset(`mods/orca-sidebar-projects/${m ? "server" : "monitor"}.svg`)).size(14).ml(-1).flex_none();
+	}
+	workspaceHostDetails(m, status, t, slug) {
+		const { machine, connected } = status;
+		return h_flex().flex_1().min_w(0).gap(6).items_center().child(div().min_w(0).truncate().child(m ?? "This computer")).child(tipMark(this, t, {
 			id: `machine-state-${slug}`,
 			triggerId: `${SIDEBAR_PROJECTS__MACHINE_STATE_ID_PREFIX}${slug}`,
-			label: connected ? "Connected" : stateWords.replace(/^./, (c) => c.toUpperCase()),
+			label: connected ? "Connected" : this.workspaceHostState(machine).replace(/^./, (c) => c.toUpperCase()),
 			mark: div().size(6).rounded_full().flex_none().bg(connected ? t.ansi2 : t.dim)
-		}))).child(div().flex_none().h(16).px(6).flex().items_center().justify_center().rounded_full().border_1().border_color(t.border).bg(t.hover).text_size(9).line_height("9px").text_color(t.muted).child(String(count))).when(!connected && !rebuilt, (el) => el.child(div().flex_none().child(stateWords))).when(rebuilt, (el) => el.child(this.connectWorkspaceHostButton(m, machine, repair, t))).child(h_flex().flex_none().gap(2).items_center().when(connected, (el) => el.child(this.newWorkspaceOnHostButton(m, t))).when(count > 0, (el) => el.child(div().id(`${SIDEBAR_PROJECTS__MACHINE_FOLD_ID_PREFIX}${slug}`).w(26).flex_none().flex().items_center().justify_center().opacity(this.overMachine === machineId ? 1 : 0).child(svg(sharedAsset(`mods/orca-sidebar-projects/chevron-${folded ? "right" : "down"}.svg`)).size(12).flex_none()))));
-		return stop(this, t, machineId, head, { radius: 8 });
+		}));
+	}
+	workspaceHostState(machine) {
+		return (machine?.state ?? "asleep").replace(/_/g, " ");
+	}
+	workspaceHostCount(count, t) {
+		return div().flex_none().h(16).px(6).flex().items_center().justify_center().rounded_full().border_1().border_color(t.border).bg(t.hover).text_size(9).line_height("9px").text_color(t.muted).child(String(count));
+	}
+	workspaceHostActions(item, status, t, slug, folded) {
+		const { connected } = status;
+		const machineId = `${SIDEBAR_PROJECTS__MACHINE_ID_PREFIX}${slug}`;
+		return h_flex().flex_none().gap(2).items_center().when(connected, (el) => el.child(this.newWorkspaceOnHostButton(item.machine, t))).when(item.count > 0, (el) => el.child(div().id(`${SIDEBAR_PROJECTS__MACHINE_FOLD_ID_PREFIX}${slug}`).w(26).flex_none().flex().items_center().justify_center().opacity(this.overMachine === machineId ? 1 : 0).child(svg(sharedAsset(`mods/orca-sidebar-projects/chevron-${folded ? "right" : "down"}.svg`)).size(12).flex_none())));
 	}
 	connectWorkspaceHostButton(m, machine, repair, t) {
 		const id = `machine-connect-${m}`;
@@ -1041,18 +1069,25 @@ var Spaces = class extends View {
 		});
 	}
 	headerActions(w, g, { id, key, folded, count = 0, groupSpaces }, t) {
-		return h_flex().absolute().right(4).top(4).flex_none().items_center().gap(2).rounded(6).bg(t.surface).pl(4).opacity(this.hoveredRepo === key || this.menuKey === key || within(this, [
+		const visible = this.hoveredRepo === key || this.menuKey === key || within(this, [
 			id,
 			`${"sidebar-projects--workspace-group-collapse-"}${w.id}`,
 			`${"sidebar-projects--workspace-group-menu-"}${w.id}`,
 			`${"sidebar-projects--new-workspace-"}${w.id}`
-		]) ? 1 : 0).when(count > 0, (el) => el.child(stop(this, t, `${SIDEBAR_PROJECTS__WORKSPACE_GROUP_COLLAPSE_ID_PREFIX}${w.id}`, div().size(20).flex_none().flex().items_center().justify_center().rounded(6).role("button").accessibility_label(folded ? "Expand group" : "Collapse group").text_color(t.muted).hover((s) => s.bg("#404040b3").text_color(t.foreground)).on_click((_e, cx) => {
+		]);
+		return h_flex().absolute().right(4).top(4).flex_none().items_center().gap(2).rounded(6).bg(t.surface).pl(4).opacity(visible ? 1 : 0).when(count > 0, (el) => el.child(this.workspaceGroupCollapseAction(w, key, folded, t))).child(this.workspaceGroupMenuAction(w, g, key, groupSpaces, t)).child(this.newWorkspaceAction(w, g, t));
+	}
+	workspaceGroupCollapseAction(w, key, folded, t) {
+		return stop(this, t, `${SIDEBAR_PROJECTS__WORKSPACE_GROUP_COLLAPSE_ID_PREFIX}${w.id}`, div().size(20).flex_none().flex().items_center().justify_center().rounded(6).role("button").accessibility_label(folded ? "Expand group" : "Collapse group").text_color(t.muted).hover((s) => s.bg("#404040b3").text_color(t.foreground)).on_click((_e, cx) => {
 			cx.stop_propagation();
 			this.toggleRepo(key, cx);
 		}).child(svg(sharedAsset(`mods/orca-sidebar-projects/chevron-${folded ? "right" : "down"}.svg`)).size(14).flex_none()), {
 			radius: 6,
 			enter: () => this.toggleRepo(key, null)
-		}))).child(stop(this, t, `${SIDEBAR_PROJECTS__WORKSPACE_GROUP_MENU_ID_PREFIX}${w.id}`, div().size(20).flex_none().flex().items_center().justify_center().rounded(6).role("button").accessibility_label("Group menu").text_color(t.muted).hover((s) => s.bg("#404040b3").text_color(t.foreground)).on_click((_e, cx) => {
+		});
+	}
+	workspaceGroupMenuAction(w, g, key, groupSpaces, t) {
+		return stop(this, t, `${SIDEBAR_PROJECTS__WORKSPACE_GROUP_MENU_ID_PREFIX}${w.id}`, div().size(20).flex_none().flex().items_center().justify_center().rounded(6).role("button").accessibility_label("Group menu").text_color(t.muted).hover((s) => s.bg("#404040b3").text_color(t.foreground)).on_click((_e, cx) => {
 			cx.stop_propagation();
 			this.menuKey = key;
 			this.openGroupMenu(w, g, groupSpaces);
@@ -1063,7 +1098,10 @@ var Spaces = class extends View {
 				this.menuKey = key;
 				this.openGroupMenu(w, g, groupSpaces);
 			}
-		})).child(stop(this, t, `${SIDEBAR_PROJECTS__NEW_WORKSPACE_ID_PREFIX}${w.id}`, div().size(20).flex_none().flex().items_center().justify_center().rounded(6).role("button").accessibility_label("New space").text_color(t.muted).hover((s) => s.bg("#404040b3").text_color(t.foreground)).on_click((_e, cx) => {
+		});
+	}
+	newWorkspaceAction(w, g, t) {
+		return stop(this, t, `${SIDEBAR_PROJECTS__NEW_WORKSPACE_ID_PREFIX}${w.id}`, div().size(20).flex_none().flex().items_center().justify_center().rounded(6).role("button").accessibility_label("New space").text_color(t.muted).hover((s) => s.bg("#404040b3").text_color(t.foreground)).on_click((_e, cx) => {
 			cx.stop_propagation();
 			newSpaceIn(w, g);
 		}).child(svg("mods/orca-assets/plus--orca-float-workspace.svg").size(12).flex_none()), {
@@ -1071,7 +1109,7 @@ var Spaces = class extends View {
 			enter: () => {
 				newSpaceIn(w, g);
 			}
-		}));
+		});
 	}
 	card(row, t, ps, mine) {
 		return workspaceCard(this, row, t, ps, mine);
@@ -1125,8 +1163,17 @@ var Spaces = class extends View {
 		if (JSON.stringify(colors) !== JSON.stringify(shared("space.colors") ?? {})) setShared("space.colors", colors);
 		this.publishProjectState(cx);
 		for (const g of Object.values(this.git)) if (g?.owner) ensureAvatar(g.owner, cx);
-		const savedRows = stored("projects.saved.v1", []).filter((folder) => !sp.some((s) => typeof s.folder === "string" && (s.folder === folder || s.folder.startsWith(folder + "/")))).map((folder) => this.savedProjectRow(folder, t));
-		return focusRoot(this, v_flex().size_full().min_h(0).bg(t.surface).text_size(13).child(div().w_full().flex_1().min_h(0).relative().child(v_flex().id(SIDEBAR_PROJECTS__WORKSPACE_LIST_ID).absolute().inset_0().overflow_y_scroll().on_mouse_up("left", (_e, upCx) => {
+		const savedRows = this.savedProjectRows(sp, t);
+		return focusRoot(this, this.workspaceList(t, cx, rows, savedRows));
+	}
+	savedProjectRows(sp, t) {
+		return stored("projects.saved.v1", []).filter((folder) => !sp.some((s) => typeof s.folder === "string" && (s.folder === folder || s.folder.startsWith(folder + "/")))).map((folder) => this.savedProjectRow(folder, t));
+	}
+	workspaceList(t, cx, rows, savedRows) {
+		return v_flex().size_full().min_h(0).bg(t.surface).text_size(13).child(this.workspaceListViewport(t, cx, rows, savedRows));
+	}
+	workspaceListViewport(t, cx, rows, savedRows) {
+		return div().w_full().flex_1().min_h(0).relative().child(v_flex().id(SIDEBAR_PROJECTS__WORKSPACE_LIST_ID).absolute().inset_0().overflow_y_scroll().on_mouse_up("left", (_e, upCx) => {
 			this.pressed = this.over = null;
 			this.notify(upCx);
 		}).on_hover((on, hoverCx) => {
@@ -1137,7 +1184,19 @@ var Spaces = class extends View {
 			if (on || this.pressed === null) return;
 			this.pressed = this.over = null;
 			this.notify(hoverCx);
-		}).child(v_flex().id(SIDEBAR_PROJECTS__WORKSPACE_CONTENT_ID).w_full().flex_none().pr(12).pb(8).when(!this.loaded || this.refreshingAll, (el) => el.child(h_flex().flex_none().mx(12).mb(8).gap(8).items_center().text_size(12).text_color(t.muted).child(svg("mods/orca-assets/loader-circle.svg").size(16).flex_none().spin(1e3)).child(div().child(this.loaded ? "Refreshing workspaces…" : "Loading workspaces…")))).when(this.loaded && rows.length === 0, (el) => el.child(div().flex().flex_col().items_center().gap(8).px(16).py(24).w_full().text_size(11).text_center().text_color(t.muted).child(div().child("No workspaces found")))).children(rows.length ? this.grouped(t, cx, rows) : []).when(savedRows.length > 0, (el) => el.child(v_flex().flex_none().w_full().mt(8).gap(4).child(div().text_size(11).text_color("#6a6a6a").child("Saved Projects")).children(savedRows))))).child(Scrollbar.vertical(SIDEBAR_PROJECTS__WORKSPACE_LIST_ID).mode(this.listHover ? "always" : "hover").absolute().inset_0())));
+		}).child(this.workspaceListContent(t, cx, rows, savedRows))).child(Scrollbar.vertical(SIDEBAR_PROJECTS__WORKSPACE_LIST_ID).mode(this.listHover ? "always" : "hover").absolute().inset_0());
+	}
+	workspaceListContent(t, cx, rows, savedRows) {
+		return v_flex().id(SIDEBAR_PROJECTS__WORKSPACE_CONTENT_ID).w_full().flex_none().pr(12).pb(8).when(!this.loaded || this.refreshingAll, (el) => el.child(this.workspaceLoadingRow(t))).when(this.loaded && rows.length === 0, (el) => el.child(this.workspaceEmptyState(t))).children(rows.length ? this.grouped(t, cx, rows) : []).when(savedRows.length > 0, (el) => el.child(this.savedProjectsSection(savedRows)));
+	}
+	workspaceLoadingRow(t) {
+		return h_flex().flex_none().mx(12).mb(8).gap(8).items_center().text_size(12).text_color(t.muted).child(svg("mods/orca-assets/loader-circle.svg").size(16).flex_none().spin(1e3)).child(div().child(this.loaded ? "Refreshing workspaces…" : "Loading workspaces…"));
+	}
+	workspaceEmptyState(t) {
+		return div().flex().flex_col().items_center().gap(8).px(16).py(24).w_full().text_size(11).text_center().text_color(t.muted).child(div().child("No workspaces found"));
+	}
+	savedProjectsSection(rows) {
+		return v_flex().flex_none().w_full().mt(8).gap(4).child(div().text_size(11).text_color("#6a6a6a").child("Saved Projects")).children(rows);
 	}
 };
 var WorkspaceRow = class extends View {

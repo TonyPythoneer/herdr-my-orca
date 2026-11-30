@@ -96,8 +96,11 @@ const machines = () => [];
     if 'const saved = stored("projects.saved.v1", []);' in source:
         replace_once('const saved = stored("projects.saved.v1", []);', 'const saved = [];')
     else:
-        replace_once('const savedRows = stored("projects.saved.v1", []).filter', 'const savedRows = [].filter')
-    replace_once('return focusRoot(this, v_flex().size_full()', 'const result = focusRoot(this, v_flex().size_full()')
+        replace_once('return stored("projects.saved.v1", []).filter(', 'return [].filter(')
+    focus_root = 'return focusRoot(this, v_flex().size_full()'
+    if focus_root not in source:
+        focus_root = 'return focusRoot(this, this.workspaceList('
+    replace_once(focus_root, focus_root.replace('return ', 'const result = '))
     label = json.dumps(revision or 'working-tree')
     close = source.find('\n\t}\n};\nvar WorkspaceRow', render_entry.start())
     close_indent = '\t\t'

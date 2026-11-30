@@ -76,7 +76,11 @@ function agentSummaryGroup(group, mine, t) {
 	const hidden = group.count - icons.length;
 	return h_flex().flex_none().items_center().gap(2).rounded(2).px(4).py(2).bg("#2a2a2ab3").child(agentStateMark(group.state)).child(h_flex().flex_none().items_center().pl(2).children(icons.map((type, i) => div().size(16).flex_none().flex().items_center().justify_center().rounded_full().border_1().border_color("#ffffff0d").bg(t.chrome).when(i > 0, (el) => el.ml(-2)).child(type)))).when(hidden > 0, (el) => el.child(div().flex_none().text_size(10).text_color(t.dim).child(`+${hidden}`)));
 }
-function workspaceAgentList(owner, { w, also }, mine, t) {
+function workspaceAgentList(owner, row, mine, t) {
+	const expanded = owner.expandedAgents.has(row.w.id);
+	return v_flex().min_w(0).mt(4).gap(2).child(workspaceAgentListTrigger(owner, row, mine, t)).when(expanded, (el) => el.child(expandedWorkspaceAgentRows(row.w, mine, t)));
+}
+function workspaceAgentListTrigger(owner, { w, also }, mine, t) {
 	const expanded = owner.expandedAgents.has(w.id);
 	const others = otherTabs({
 		w,
@@ -85,10 +89,13 @@ function workspaceAgentList(owner, { w, also }, mine, t) {
 	const otherLabel = `${others.length} other tab${others.length === 1 ? "" : "s"}`;
 	const listLabel = `${mine.length} agent${mine.length === 1 ? "" : "s"}`;
 	const { visible, hiddenCount } = summaryGroups(mine);
-	return v_flex().min_w(0).mt(4).gap(2).child(h_flex().id(`${SIDEBAR_PROJECTS__SPACE_AGENTS_ID_PREFIX}${w.id}`).h(24).w_full().min_w(0).px(4).gap(4).items_center().rounded(2).text_size(11).line_height("11px").text_color(t.muted).cursor_pointer().role("button").accessibility_label(expanded ? `Collapse ${listLabel}` : `Expand ${listLabel}`).when(!expanded, (el) => el.border_1().border_color("#ffffff0d").bg("#35353559")).hover((s) => s.bg("#f0f0f009")).on_click((_e, cx) => {
+	return h_flex().id(`${SIDEBAR_PROJECTS__SPACE_AGENTS_ID_PREFIX}${w.id}`).h(24).w_full().min_w(0).px(4).gap(4).items_center().rounded(2).text_size(11).line_height("11px").text_color(t.muted).cursor_pointer().role("button").accessibility_label(expanded ? `Collapse ${listLabel}` : `Expand ${listLabel}`).when(!expanded, (el) => el.border_1().border_color("#ffffff0d").bg("#35353559")).hover((s) => s.bg("#f0f0f009")).on_click((_e, cx) => {
 		cx.stop_propagation();
 		owner.toggleAgents(w.id, cx);
-	}).on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_mouse_up("left", (_e, cx) => cx.stop_propagation()).when(expanded, (el) => el.child(div().min_w(0).flex_1().truncate().px(4).font_medium().child(listLabel))).when(!expanded, (el) => el.child(h_flex().min_w(0).flex_1().items_center().gap(4).overflow_hidden().children(visible.map((group) => agentSummaryGroup(group, mine, t))).when(hiddenCount > 0, (s) => s.child(div().flex_none().text_size(10).text_color(t.dim).child(`+${hiddenCount}`))))).when(others.length > 0, (el) => el.child(div().flex_none().text_size(10).text_color(t.dim).child(otherLabel))).child(svg(sharedAsset(`mods/orca-sidebar-projects/chevron-${expanded ? "down" : "right"}.svg`)).size(12).flex_none())).when(expanded, (el) => el.child(v_flex().min_w(0).gap(2).pt(2).children(mine.map((a) => workspaceAgentListItem(a, t, w)))));
+	}).on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_mouse_up("left", (_e, cx) => cx.stop_propagation()).when(expanded, (el) => el.child(div().min_w(0).flex_1().truncate().px(4).font_medium().child(listLabel))).when(!expanded, (el) => el.child(h_flex().min_w(0).flex_1().items_center().gap(4).overflow_hidden().children(visible.map((group) => agentSummaryGroup(group, mine, t))).when(hiddenCount > 0, (s) => s.child(div().flex_none().text_size(10).text_color(t.dim).child(`+${hiddenCount}`))))).when(others.length > 0, (el) => el.child(div().flex_none().text_size(10).text_color(t.dim).child(otherLabel))).child(svg(sharedAsset(`mods/orca-sidebar-projects/chevron-${expanded ? "down" : "right"}.svg`)).size(12).flex_none());
+}
+function expandedWorkspaceAgentRows(w, mine, t) {
+	return v_flex().min_w(0).gap(2).pt(2).children(mine.map((a) => workspaceAgentListItem(a, t, w)));
 }
 function rolledUpStatus(group) {
 	const rank = (status) => status ? STATUS_RANK[status] ?? 0 : 0;
@@ -172,10 +179,18 @@ function workspaceStatusIndicatorColumn(owner, w, t, dot) {
 		owner.toggleUnread(w.id, cx);
 	}).on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_mouse_up("left", (_e, cx) => cx.stop_propagation()).when(unread, (el) => el.child(svg("mods/orca-assets/bell-filled.svg").size(13).flex_none().text_color("#f59e0b"))).when(!unread && hot, (el) => el.child(svg("mods/orca-assets/bell--orca-context-menu.svg").size(12).flex_none().text_color(t.muted))).when(!unread && !hot, (el) => el.child(statusMark(dot, 12))));
 }
-function cardText(owner, { w, g }, t, { title, metaText, metaMono, others, mine, agentBlockOf }) {
+function cardTitleRow({ w, g }, title, t) {
 	const isPrimary = Boolean(g && !g.linked);
+	return h_flex().w_full().min_w(0).gap(6).items_center().child(div().min_w(0).max_w(150).truncate().text_size(13).line_height("20px").text_color(t.foreground).when(title === (g?.branch ?? w.branch), (el) => el.tooltip(title ?? "")).child(title ?? "")).when(isPrimary, (el) => el.child(div().flex_none().h(16).px(6).rounded(4).border_1().border_color("#f0f0f033").bg("#f0f0f00f").text_size(10).font_medium().line_height("14px").text_color("#f0f0f0b3").child("primary"))).child(div().flex_1());
+}
+function cardMetadataRow(owner, { w, g }, t, { metaText, metaMono }) {
+	return h_flex().w_full().min_w(0).items_center().when(Boolean(metaText), (row) => row.child(div().min_w(0).truncate().text_size(11).line_height("11px").text_color(t.muted).when(metaMono, (m) => m.font_family("JetBrains Mono")).child(metaText ?? ""))).child(div().flex_1()).when(Boolean(owner.reviewOf(g)), (row) => row.child(owner.pullRequestStatusBadge(owner.reviewOf(g) ?? null, t, w.id, g)));
+}
+function cardText(owner, row, t, data) {
+	const { g } = row;
+	const { title, metaText, others, mine, agentBlockOf } = data;
 	const otherLabel = `${others.length} other tab${others.length === 1 ? "" : "s"}`;
-	return v_flex().flex_1().min_w(0).gap(6).child(h_flex().w_full().min_w(0).gap(6).items_center().child(div().min_w(0).max_w(150).truncate().text_size(13).line_height("20px").text_color(t.foreground).when(title === (g?.branch ?? w.branch), (el) => el.tooltip(title ?? "")).child(title ?? "")).when(isPrimary, (el) => el.child(div().flex_none().h(16).px(6).rounded(4).border_1().border_color("#f0f0f033").bg("#f0f0f00f").text_size(10).font_medium().line_height("14px").text_color("#f0f0f0b3").child("primary"))).child(div().flex_1())).when(Boolean(metaText) || Boolean(owner.reviewOf(g)), (el) => el.child(h_flex().w_full().min_w(0).items_center().when(Boolean(metaText), (row) => row.child(div().min_w(0).truncate().text_size(11).line_height("11px").text_color(t.muted).when(metaMono, (m) => m.font_family("JetBrains Mono")).child(metaText ?? ""))).child(div().flex_1()).when(Boolean(owner.reviewOf(g)), (row) => row.child(owner.pullRequestStatusBadge(owner.reviewOf(g) ?? null, t, w.id, g))))).when(mine.length > 0, (el) => el.child(agentBlockOf())).when(others.length > 0 && mine.length === 0, (el) => el.child(div().mt(4).px(4).text_size(11).line_height("11px").text_color(t.muted).child(otherLabel)));
+	return v_flex().flex_1().min_w(0).gap(6).child(cardTitleRow(row, title, t)).when(Boolean(metaText) || Boolean(owner.reviewOf(g)), (el) => el.child(cardMetadataRow(owner, row, t, data))).when(mine.length > 0, (el) => el.child(agentBlockOf())).when(others.length > 0 && mine.length === 0, (el) => el.child(div().mt(4).px(4).text_size(11).line_height("11px").text_color(t.muted).child(otherLabel)));
 }
 function workspaceCard(owner, row, t, ps, mine) {
 	const { w, g, also, unopened, pos } = row;

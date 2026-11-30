@@ -100,6 +100,14 @@ function sharedAsset(path: string): string {
   return SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
 }
 
+function hostSummary(): { connected: number; known: boolean } {
+  const hosts = (machines() ?? []).filter((machine) => machine.name !== null);
+  return {
+    connected: hosts.filter((machine) => machine.layout === "ready").length,
+    known: hosts.length > 0 && !hosts.some((machine) => machine.layout === "loading"),
+  };
+}
+
 export type Cx = {
   notify(): void;
   sleep(ms: number): Promise<void>;
@@ -507,10 +515,7 @@ export default class OrcaStatus extends View {
   maintenanceGroup(t: StatusTheme): NativeElement {
     const up = updates();
     const openSettings = (section: string) => () => run("app.settings", { section });
-
-    const hosts = (machines() ?? []).filter((m) => m.name !== null);
-    const connected = hosts.filter((m) => m.layout === "ready").length;
-    const hostsKnown = hosts.length > 0 && !hosts.some((m) => m.layout === "loading");
+    const hosts = hostSummary();
 
     return h_flex()
       .gap(10)
@@ -525,26 +530,44 @@ export default class OrcaStatus extends View {
       )
       .when(!up.core.updating && Boolean(up.core.error), (el) =>
         el.child(
-          segment(t, BOTTOM_STATUS_BAR__CORE_UPDATE_FAILED_SEGMENT_ID, "alert-circle", "1 server update failed", {
-            iconColor: t.blocked,
-            on: openSettings("updates"),
-          }),
+          segment(
+            t,
+            BOTTOM_STATUS_BAR__CORE_UPDATE_FAILED_SEGMENT_ID,
+            "alert-circle",
+            "1 server update failed",
+            {
+              iconColor: t.blocked,
+              on: openSettings("updates"),
+            },
+          ),
         ),
       )
       .when(Boolean(up.app.ready), (el) =>
         el.child(
-          segment(t, BOTTOM_STATUS_BAR__APP_UPDATE_READY_SEGMENT_ID, "circle-check", "Update ready", {
-            iconColor: t.done,
-            on: openSettings("updates"),
-          }),
+          segment(
+            t,
+            BOTTOM_STATUS_BAR__APP_UPDATE_READY_SEGMENT_ID,
+            "circle-check",
+            "Update ready",
+            {
+              iconColor: t.done,
+              on: openSettings("updates"),
+            },
+          ),
         ),
       )
-      .when(hostsKnown, (el) =>
+      .when(hosts.known, (el) =>
         el.child(
-          segment(t, BOTTOM_STATUS_BAR__HOSTS_SEGMENT_ID, "server", `${connected} host${connected === 1 ? "" : "s"}`, {
-            muted: true,
-            on: openSettings("machines"),
-          }),
+          segment(
+            t,
+            BOTTOM_STATUS_BAR__HOSTS_SEGMENT_ID,
+            "server",
+            `${hosts.connected} host${hosts.connected === 1 ? "" : "s"}`,
+            {
+              muted: true,
+              on: openSettings("machines"),
+            },
+          ),
         ),
       )
       .child(floatToggle(t));

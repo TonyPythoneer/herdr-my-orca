@@ -133,6 +133,10 @@ var AgentManager = class extends View {
 		this.initProviders(props, cx);
 	}
 	initProviders(routeProps, cx) {
+		this.initProviderInputs(cx);
+		this.initProviderState(routeProps, cx);
+	}
+	initProviderInputs(cx) {
 		this.providers = {};
 		this.providersError = null;
 		this.litellmEnabled = false;
@@ -163,6 +167,8 @@ var AgentManager = class extends View {
 				inputCx.notify();
 			});
 		}
+	}
+	initProviderState(routeProps, cx) {
 		this.cards =                 new Map();
 		this.selectedProviderId = null;
 		this.selectedProviderBeforeAdd = null;
@@ -1986,8 +1992,12 @@ var AgentManager = class extends View {
 	agentDetail(row, t, cx) {
 		const detail = this.agentDetailHeader(row, t);
 		if (!row.installed) return detail.child(v_flex().gap(8).p(16).rounded(8).border_1().border_color(t.border).bg(t.surface).child(div().text_size(13).text_color(t.foreground).child(row.installed === void 0 ? "Refresh to verify this CLI." : "Install this CLI to configure its harness.")).when(row.installed === false, (el) => el.child(div().text_size(11).text_color(t.muted).child("After installation, Refresh to recheck the executable."))));
-		const availability = v_flex().w_full().gap(10).p(12).rounded(8).border_1().border_color(t.border).bg(t.surface).child(h_flex().items_center().gap(10).child(v_flex().flex_1().gap(4).child(div().font_semibold().text_color(t.foreground).child("Show in Start an agent menu")).child(div().text_size(11).text_color(t.muted).child("Disable without uninstalling the CLI."))).child(this.toggle(row, t))).when(row.supports, (el) => el.child(permissionRow(this.permissions, row, t))).when(Boolean(this.permissionNotice), (el) => el.child(div().text_size(11).text_color(this.permissionNotice?.tone === "blocked" ? t.blocked : t.muted).child(this.permissionNotice?.text ?? "")));
-		let body = detail.child(availability);
+		return this.agentConfiguration(detail.child(this.agentAvailability(row, t)), row, t, cx);
+	}
+	agentAvailability(row, t) {
+		return v_flex().w_full().gap(10).p(12).rounded(8).border_1().border_color(t.border).bg(t.surface).child(h_flex().items_center().gap(10).child(v_flex().flex_1().gap(4).child(div().font_semibold().text_color(t.foreground).child("Show in Start an agent menu")).child(div().text_size(11).text_color(t.muted).child("Disable without uninstalling the CLI."))).child(this.toggle(row, t))).when(row.supports, (el) => el.child(permissionRow(this.permissions, row, t))).when(Boolean(this.permissionNotice), (el) => el.child(div().text_size(11).text_color(this.permissionNotice?.tone === "blocked" ? t.blocked : t.muted).child(this.permissionNotice?.text ?? "")));
+	}
+	agentConfiguration(body, row, t, cx) {
 		if (row.entryError || this.programsError) return body.child(empty("Fix programs.json before previewing the command.", t));
 		if (row.key !== "freebuff") body = body.child(this.uninstallSection(row, t));
 		if (Object.hasOwn(SPECS, row.key)) return body.child(this.harnessView(row, t, cx));

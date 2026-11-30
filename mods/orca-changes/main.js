@@ -165,13 +165,13 @@ function changeItemActionToolbar(t, buttons) {
 function rootKeyDown(view) {
 	return (e, eventCx) => {
 		if (e.key === "escape") {
-			if (view.menuOpen) {
-				view.menuOpen = false;
+			if (view.isCommitMenuOpen) {
+				view.isCommitMenuOpen = false;
 				eventCx.notify();
 				return;
 			}
-			if (view.typing) {
-				view.typing = false;
+			if (view.isCommitMessageFocused) {
+				view.isCommitMessageFocused = false;
 				view.handle.focus();
 				eventCx.stop_propagation();
 				eventCx.notify();
@@ -227,12 +227,12 @@ var Changes = class extends View {
 			changes: cx.focus_handle(),
 			staged: cx.focus_handle()
 		};
-		this.hovered = null;
+		this.hoveredFilePath = null;
 		this.collapsed = {};
 		this.busy = false;
 		this.busyReason = null;
-		this.typing = false;
-		this.menuOpen = false;
+		this.isCommitMessageFocused = false;
+		this.isCommitMenuOpen = false;
 		this.input = TextareaState.new({
 			placeholder: "Message",
 			rows: 2
@@ -244,11 +244,11 @@ var Changes = class extends View {
 			if (hadMessage !== Boolean(this.message.trim())) eventCx.notify();
 		});
 		this.input.on("focus", (_e, eventCx) => {
-			this.typing = true;
+			this.isCommitMessageFocused = true;
 			eventCx.notify();
 		});
 		this.input.on("blur", (_e, eventCx) => {
-			this.typing = false;
+			this.isCommitMessageFocused = false;
 			eventCx.notify();
 		});
 		this.refresh(cx);
@@ -751,11 +751,11 @@ var Changes = class extends View {
 	}
 	fileRow(f, t, cx) {
 		const id = `${SOURCE_CONTROL__FILE_LIST_ITEM_ID_PREFIX}${f.section}-${f.path}`, parts = f.path.split("/"), name = parts.pop();
-		const hovered = this.hovered === id, buttons = this.rowButtons(f, name, t, cx);
+		const hovered = this.hoveredFilePath === id, buttons = this.rowButtons(f, name, t, cx);
 		const selected = this.openTarget?.path === f.path && this.openTarget?.section === f.section;
 		return h_flex().id(id).w_full().h(24).flex_none().pl(20).pr(12).gap(4).items_center().relative().hover((s) => s.bg(themeColor(`${t.hover}66`))).when(selected, (e) => e.bg(themeColor(t.selected))).on_hover((on, eventCx) => {
 			if (on !== hovered) {
-				this.hovered = on ? id : null;
+				this.hoveredFilePath = on ? id : null;
 				eventCx.notify();
 			}
 		}).on_click(() => this.openDiff(f)).on_mouse_down("right", (_e, eventCx) => {
@@ -1013,10 +1013,10 @@ var Changes = class extends View {
 		}).child("View all");
 	}
 	commitForm(t, action, cx) {
-		return v_flex().flex_none().px(12).pt(12).pb(8).child(this.commitBox(t)).child(this.commitActionGroup(t, action)).when(this.menuOpen, (e) => e.child(this.commitActionMenuList(t, action, cx)));
+		return v_flex().flex_none().px(12).pt(12).pb(8).child(this.commitBox(t)).child(this.commitActionGroup(t, action)).when(this.isCommitMenuOpen, (e) => e.child(this.commitActionMenuList(t, action, cx)));
 	}
 	commitBox(t) {
-		return div().id(SOURCE_CONTROL__COMMIT_MESSAGE_INPUT_ID).min_h(56).rounded(6).border_1().border_color(themeColor(this.typing ? t.accent : t.input)).bg(themeColor(t.canvas)).px(8).py(6).cursor_text().on_mouse_down("left", (_e, eventCx) => eventCx.stop_propagation()).child(Textarea.new(this.input).w_full().text_size(12).text_color(themeColor(t.foreground)));
+		return div().id(SOURCE_CONTROL__COMMIT_MESSAGE_INPUT_ID).min_h(56).rounded(6).border_1().border_color(themeColor(this.isCommitMessageFocused ? t.accent : t.input)).bg(themeColor(t.canvas)).px(8).py(6).cursor_text().on_mouse_down("left", (_e, eventCx) => eventCx.stop_propagation()).child(Textarea.new(this.input).w_full().text_size(12).text_color(themeColor(t.foreground)));
 	}
 	commitActionGroup(t, action) {
 		return h_flex().mt(4).gap(4).items_center().child(h_flex().rounded(6).border_1().border_color(themeColor(t.border)).items_stretch().child(this.commitPrimaryActionButton(t, action)).child(this.commitActionsMenuTrigger(t))).when(Boolean(action.reason), (e) => e.child(div().text_size(11).text_color(themeColor(t.dim)).child(action.reason)));
@@ -1028,7 +1028,7 @@ var Changes = class extends View {
 	}
 	commitActionsMenuTrigger(t) {
 		return div().id(SOURCE_CONTROL__COMMIT_ACTIONS_TRIGGER_ID).h(24).w(22).flex().flex_none().items_center().justify_center().rounded_r(5).border_l(1).border_color(themeColor(t.border)).cursor_pointer().hover((s) => s.bg(themeColor(t.hover))).on_click((_e, eventCx) => {
-			this.menuOpen = !this.menuOpen;
+			this.isCommitMenuOpen = !this.isCommitMenuOpen;
 			eventCx.notify();
 		}).child(svg("mods/orca-assets/chevron-down--orca-agent-settings.svg").size(12).text_color(themeColor(t.muted)));
 	}
@@ -1039,7 +1039,7 @@ var Changes = class extends View {
 	actionMenuItem(t, label, enabled, onClick, icon) {
 		return div().h(26).px(10).flex().items_center().gap(6).rounded(4).text_size(11).text_color(themeColor(enabled ? t.foreground : t.dim)).when(enabled, (e) => e.cursor_pointer().hover((s) => s.bg(themeColor(t.hover)))).on_click((_e, eventCx) => {
 			if (!enabled) return;
-			this.menuOpen = false;
+			this.isCommitMenuOpen = false;
 			onClick(eventCx);
 		}).when(Boolean(icon), (e) => e.child(svg(icon).size(12).text_color(themeColor(enabled ? t.muted : t.dim)))).child(label);
 	}

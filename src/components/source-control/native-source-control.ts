@@ -410,13 +410,13 @@ function changeItemActionToolbar(t: Palette, buttons: NativeElement[]): NativeEl
 function rootKeyDown(view: Changes) {
   return (e: KeyEvent, eventCx: Context): void => {
     if (e.key === "escape") {
-      if (view.menuOpen) {
-        view.menuOpen = false;
+      if (view.isCommitMenuOpen) {
+        view.isCommitMenuOpen = false;
         eventCx.notify();
         return;
       }
-      if (view.typing) {
-        view.typing = false;
+      if (view.isCommitMessageFocused) {
+        view.isCommitMessageFocused = false;
         view.handle.focus();
         eventCx.stop_propagation();
         eventCx.notify();
@@ -528,12 +528,12 @@ export default class Changes extends View {
   declare message: string;
   declare handle: FocusHandle;
   declare sectionViewFocus: Record<string, FocusHandle>;
-  declare hovered: string | null;
+  declare hoveredFilePath: string | null;
   declare collapsed: Record<string, boolean>;
   declare busy: boolean;
   declare busyReason: string | null;
-  declare typing: boolean;
-  declare menuOpen: boolean;
+  declare isCommitMessageFocused: boolean;
+  declare isCommitMenuOpen: boolean;
   declare input: TextareaState;
   declare context: string | undefined;
   declare root: string | null;
@@ -551,12 +551,12 @@ export default class Changes extends View {
     this.message = "";
     this.handle = cx.focus_handle();
     this.sectionViewFocus = { changes: cx.focus_handle(), staged: cx.focus_handle() };
-    this.hovered = null;
+    this.hoveredFilePath = null;
     this.collapsed = {};
     this.busy = false;
     this.busyReason = null;
-    this.typing = false;
-    this.menuOpen = false;
+    this.isCommitMessageFocused = false;
+    this.isCommitMenuOpen = false;
     this.input = TextareaState.new({ placeholder: "Message", rows: 2 });
     this.input.set_auto_grow(2, 12);
     this.input.on("change", (_e, eventCx) => {
@@ -565,11 +565,11 @@ export default class Changes extends View {
       if (hadMessage !== Boolean(this.message.trim())) eventCx.notify();
     });
     this.input.on("focus", (_e, eventCx) => {
-      this.typing = true;
+      this.isCommitMessageFocused = true;
       eventCx.notify();
     });
     this.input.on("blur", (_e, eventCx) => {
-      this.typing = false;
+      this.isCommitMessageFocused = false;
       eventCx.notify();
     });
     this.refresh(cx);
@@ -635,8 +635,11 @@ export default class Changes extends View {
     context: string,
     taskCx: Context,
   ): Promise<void> {
-    const result = await loadStatus(cwd, on, MAX_STATUS_ENTRIES, (args, options) =>
-      exec("git", [...READ, ...args], options),
+    const result = await loadStatus(
+      cwd,
+      on,
+      MAX_STATUS_ENTRIES,
+      (args, options) => exec("git", [...READ, ...args], options),
       () => key() === context,
     );
     if (result.stale) return;
@@ -1191,7 +1194,7 @@ export default class Changes extends View {
     const id = `${SOURCE_CONTROL__FILE_LIST_ITEM_ID_PREFIX}${f.section}-${f.path}`,
       parts = f.path.split("/"),
       name = parts.pop() as string;
-    const hovered = this.hovered === id,
+    const hovered = this.hoveredFilePath === id,
       buttons = this.rowButtons(f, name, t, cx);
     const selected = this.openTarget?.path === f.path && this.openTarget?.section === f.section;
     return h_flex()
@@ -1208,7 +1211,7 @@ export default class Changes extends View {
       .when(selected, (e) => e.bg(themeColor(t.selected)))
       .on_hover((on, eventCx) => {
         if (on !== hovered) {
-          this.hovered = on ? id : null;
+          this.hoveredFilePath = on ? id : null;
           eventCx.notify();
         }
       })
@@ -1670,7 +1673,7 @@ export default class Changes extends View {
       .pb(8)
       .child(this.commitBox(t))
       .child(this.commitActionGroup(t, action))
-      .when(this.menuOpen, (e) => e.child(this.commitActionMenuList(t, action, cx)));
+      .when(this.isCommitMenuOpen, (e) => e.child(this.commitActionMenuList(t, action, cx)));
   }
 
   commitBox(t: Palette): NativeElement {
@@ -1679,7 +1682,7 @@ export default class Changes extends View {
       .min_h(56)
       .rounded(6)
       .border_1()
-      .border_color(themeColor(this.typing ? t.accent : t.input))
+      .border_color(themeColor(this.isCommitMessageFocused ? t.accent : t.input))
       .bg(themeColor(t.canvas))
       .px(8)
       .py(6)
@@ -1745,7 +1748,7 @@ export default class Changes extends View {
       .cursor_pointer()
       .hover((s) => s.bg(themeColor(t.hover)))
       .on_click((_e, eventCx) => {
-        this.menuOpen = !this.menuOpen;
+        this.isCommitMenuOpen = !this.isCommitMenuOpen;
         eventCx.notify();
       })
       .child(
@@ -1821,7 +1824,7 @@ export default class Changes extends View {
       .when(enabled, (e) => e.cursor_pointer().hover((s) => s.bg(themeColor(t.hover))))
       .on_click((_e, eventCx) => {
         if (!enabled) return;
-        this.menuOpen = false;
+        this.isCommitMenuOpen = false;
         onClick(eventCx);
       })
       .when(Boolean(icon), (e) =>

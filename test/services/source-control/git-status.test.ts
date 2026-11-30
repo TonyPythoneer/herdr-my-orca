@@ -12,7 +12,8 @@ test("loads Git status and numstat into staged, unstaged, untracked and conflict
     if (args.includes("--show-toplevel")) return result("/repo\n");
     if (args.includes("status"))
       return result(" M work.txt\0A  staged.txt\0?? new.txt\0UU conflict.txt\0");
-    if (args.includes("--numstat") && args.includes("--cached")) return result("2\t1\tstaged.txt\0");
+    if (args.includes("--numstat") && args.includes("--cached"))
+      return result("2\t1\tstaged.txt\0");
     if (args.includes("--numstat")) return result("3\t4\twork.txt\0");
     throw new Error(`Unexpected Git command: ${args.join(" ")}`);
   };
@@ -22,13 +23,40 @@ test("loads Git status and numstat into staged, unstaged, untracked and conflict
     root: "/repo",
     limited: false,
     files: [
-      { path: "work.txt", section: "changes", status: "M", fresh: false, add: 3, del: 4, binary: false },
-      { path: "staged.txt", section: "staged", status: "A", fresh: false, add: 2, del: 1, binary: false },
+      {
+        path: "work.txt",
+        section: "changes",
+        status: "M",
+        fresh: false,
+        add: 3,
+        del: 4,
+        binary: false,
+      },
+      {
+        path: "staged.txt",
+        section: "staged",
+        status: "A",
+        fresh: false,
+        add: 2,
+        del: 1,
+        binary: false,
+      },
       { path: "new.txt", section: "changes", status: "U", fresh: true, add: 0, del: 0 },
-      { path: "conflict.txt", section: "conflicts", status: "!", xy: "UU", fresh: false, add: 0, del: 0 },
+      {
+        path: "conflict.txt",
+        section: "conflicts",
+        status: "!",
+        xy: "UU",
+        fresh: false,
+        add: 0,
+        del: 0,
+      },
     ],
   });
-  assert.deepEqual(calls.map(({ cwd }) => cwd), ["/repo/subdir", "/repo", "/repo", "/repo"]);
+  assert.deepEqual(
+    calls.map(({ cwd }) => cwd),
+    ["/repo/subdir", "/repo", "/repo", "/repo"],
+  );
 });
 
 test("caps displayed Git entries and reports failed queries", async () => {
@@ -45,8 +73,12 @@ test("caps displayed Git entries and reports failed queries", async () => {
   });
 
   await assert.rejects(
-    loadStatus("/repo", null, 1, async (args) =>
-      args.includes("status") ? result("", 128, "status failed") : result("/repo\n"),
+    loadStatus(
+      "/repo",
+      null,
+      1,
+      async (args) =>
+        args.includes("status") ? result("", 128, "status failed") : result("/repo\n"),
       () => true,
     ),
     /status failed/,

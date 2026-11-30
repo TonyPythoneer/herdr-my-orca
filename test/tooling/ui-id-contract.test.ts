@@ -115,7 +115,9 @@ it("rejects malformed exported definitions instead of silently omitting them", (
   );
   assert.ok(report.errors.some((error) => error.includes("constant name bad_name")));
   assert.ok(
-    report.errors.some((error) => error.includes("HEADER__DYNAMIC_ID must be a complete string literal")),
+    report.errors.some((error) =>
+      error.includes("HEADER__DYNAMIC_ID must be a complete string literal"),
+    ),
   );
   assert.ok(!report.errors.some((error) => error.includes("HEADER__DYNAMIC_ID is not defined")));
   assert.equal(report.definitionCount, 2);

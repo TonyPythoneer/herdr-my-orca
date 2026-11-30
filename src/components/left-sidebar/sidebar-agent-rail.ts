@@ -21,18 +21,28 @@ function find(n: LayoutNode | null | undefined, id: string): LayoutNode | null {
 }
 
 function isLayoutNode(value: unknown): value is LayoutNode {
-  return typeof value === "object" && value !== null && ("id" in value || "children" in value || "active" in value || "hidden" in value);
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    ("id" in value || "children" in value || "active" in value || "hidden" in value)
+  );
 }
 
 function agentRows(value: unknown): AgentListRow[] {
   return Array.isArray(value)
-    ? value.filter((row): row is AgentListRow => typeof row === "object" && row !== null && "key" in row && typeof row.key === "string")
+    ? value.filter(
+        (row): row is AgentListRow =>
+          typeof row === "object" && row !== null && "key" in row && typeof row.key === "string",
+      )
     : [];
 }
 
 function providerRows(value: unknown): ProviderRow[] {
   return Array.isArray(value)
-    ? value.filter((row): row is ProviderRow => typeof row === "object" && row !== null && "id" in row && typeof row.id === "string")
+    ? value.filter(
+        (row): row is ProviderRow =>
+          typeof row === "object" && row !== null && "id" in row && typeof row.id === "string",
+      )
     : [];
 }
 
@@ -51,7 +61,12 @@ export function agentRailOwner(): AgentListOwner {
     agentListDisplayed: {},
     get agentListSelection() {
       const selected: unknown = shared("agent-manager.selected");
-      return typeof selected === "object" && selected !== null && "key" in selected && typeof selected.key === "string" ? selected.key : "global";
+      return typeof selected === "object" &&
+        selected !== null &&
+        "key" in selected &&
+        typeof selected.key === "string"
+        ? selected.key
+        : "global";
     },
     officialAgentListOpen: true,
     unofficialAgentListOpen: true,
@@ -59,7 +74,9 @@ export function agentRailOwner(): AgentListOwner {
     officialAgentListScroll: ScrollHandle.new(),
     unofficialAgentListScroll: ScrollHandle.new(),
     providerAgentListScroll: ScrollHandle.new(),
-    get litellmEnabled() { return shared("agent-manager.litellm-enabled") === true; },
+    get litellmEnabled() {
+      return shared("agent-manager.litellm-enabled") === true;
+    },
     selectAgentList(key: string, _cx: Context) {
       setShared("agent-manager.open-agent", { key });
     },
@@ -73,7 +90,9 @@ export function leftSidebarAgentRail(host: { agentRail: AgentListOwner }, t: Age
   const inventory: unknown = shared("agent-manager.inventory");
   const inventoryRecord = typeof inventory === "object" && inventory !== null ? inventory : {};
   const official = agentRows("agents" in inventoryRecord ? inventoryRecord.agents : undefined);
-  const unofficial = agentRows("unofficial" in inventoryRecord ? inventoryRecord.unofficial : undefined);
+  const unofficial = agentRows(
+    "unofficial" in inventoryRecord ? inventoryRecord.unofficial : undefined,
+  );
   const providerValue: unknown = shared("agent-manager.providers");
   const providers = providerRows(providerValue);
   return agentListView(host.agentRail, official, unofficial, providers, t).h_full();

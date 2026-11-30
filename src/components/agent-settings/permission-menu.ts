@@ -27,7 +27,11 @@ const DETAIL_NAMES = 3;
 type OwnerLike = {
   permissions: Permissions;
   setDefaultPermission: (choice: PermissionChoice, cx: Context) => unknown;
-  setAgentPermission: (row: AgentSettingRow, choice: PermissionChoice | "default", cx: Context) => unknown;
+  setAgentPermission: (
+    row: AgentSettingRow,
+    choice: PermissionChoice | "default",
+    cx: Context,
+  ) => unknown;
 };
 type RowLike = AgentSettingRow;
 function choiceDetail(choice: string, names: string[]): string | null {

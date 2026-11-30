@@ -156,7 +156,7 @@ const FILE_ICONS = Object.assign(Object.create(null), {
 	"file-video": "avi m4v mkv mov mp4 mpeg mpg webm",
 	"file-music": "aac flac m4a mp3 ogg opus wav",
 	"file-key": "asc cer crt gpg key pem pub",
-	"database": "db duckdb prisma sql sqlite sqlite3",
+	database: "db duckdb prisma sql sqlite sqlite3",
 	"file-spreadsheet": "csv ods tsv xls xlsx",
 	"file-chart-column": "ipynb mmd ppt pptx",
 	"file-json": "json json5 jsonc",
@@ -376,6 +376,13 @@ var Files = class extends View {
 		this.nfMap = null;
 		this.nfCollapsed =                 new Set();
 		this.nfLoading = false;
+		this.initSearchInputs();
+		this.initPromptInput();
+		this.refresh(cx);
+		cx.timer.every(REFRESH_INTERVAL_MS, (timerCx) => this.refresh(timerCx));
+		this.listenForCommands(cx);
+	}
+	initSearchInputs() {
 		this.name = InputState.new({ placeholder: "Find files" });
 		this.name.on("change", (_e, eventCx) => {
 			if (this.name.value().trim()) {
@@ -404,14 +411,16 @@ var Files = class extends View {
 			this.qFocused = false;
 			eventCx.notify();
 		});
+	}
+	initPromptInput() {
 		this.input = InputState.new({ placeholder: "Name" });
 		this.input.on("change", (_e, eventCx) => eventCx.notify());
 		this.input.on("submit", (_e, eventCx) => {
 			this.apply(this.input.value(), eventCx);
 			eventCx.notify();
 		});
-		this.refresh(cx);
-		cx.timer.every(REFRESH_INTERVAL_MS, (timerCx) => this.refresh(timerCx));
+	}
+	listenForCommands(cx) {
 		cx.spawn(async (taskCx) => {
 			for (;;) {
 				const c = await nextCommand();
@@ -1304,7 +1313,14 @@ var Files = class extends View {
 		const mark = this.marks[path] ?? (dir ? this.folderMarks[path] : void 0);
 		const failed = dir ? this.folderErrors[path] : null;
 		const icon = this.rowIcon(r, failed, t);
-		return h_flex().id(`${FILES__TREE_ROW_ID_PREFIX}${path}`).w_full().h(24).flex_none().pl(8 + depth * 16).pr(8).gap(4).items_center().rounded(2).text_size(12).cursor_pointer().role("button").accessibility_label(name).when(this.file === path, (el) => el.bg(fade(t.accent, .7)).border_1().border_color(t.border).text_color(t.accent_foreground).hover((s) => s.bg(fade(t.accent, .8)))).when(this.file !== path, (el) => el.hover((s) => s.bg(t.accent))).when(this.selected === path && this.file !== path, (el) => el.bg(fade(t.accent, .55))).child(dir ? svg(sharedAsset(`mods/orca-files/chevron-${open ? "down" : "right"}.svg`)).size(12).flex_none().text_color(t.dim) : div().w(12).flex_none()).child(icon).child(div().flex_1().min_w(0).truncate().when(Boolean(mark), (el) => el.text_color(gitTone(mark, t))).child(name)).when(Boolean(failed), (el) => el.child(div().w(0).flex_1().truncate().text_color(t.blocked).tooltip(failed ?? "").child(failed ?? ""))).when(mark === "!", (el) => el.child(div().mr(8).flex_none().child(svg("mods/orca-assets/circle-slash.svg").size(12).flex_none().text_color(gitTone(mark, t))))).when(Boolean(mark) && mark !== "!", (el) => el.child(div().mr(8).flex_none().text_size(10).font_semibold().text_color(gitTone(mark, t)).child(mark)));
+		return h_flex().id(`${FILES__TREE_ROW_ID_PREFIX}${path}`).w_full().h(24).flex_none().pl(8 + depth * 16).pr(8).gap(4).items_center().rounded(2).text_size(12).cursor_pointer().role("button").accessibility_label(name).when(this.file === path, (el) => el.bg(fade(t.accent, .7)).border_1().border_color(t.border).text_color(t.accent_foreground).hover((s) => s.bg(fade(t.accent, .8)))).when(this.file !== path, (el) => el.hover((s) => s.bg(t.accent))).when(this.selected === path && this.file !== path, (el) => el.bg(fade(t.accent, .55))).child(dir ? svg(sharedAsset(`mods/orca-files/chevron-${open ? "down" : "right"}.svg`)).size(12).flex_none().text_color(t.dim) : div().w(12).flex_none()).child(icon).child(div().flex_1().min_w(0).truncate().when(Boolean(mark), (el) => el.text_color(gitTone(mark, t))).child(name)).children(this.rowStatusIndicators(mark, failed, t));
+	}
+	rowStatusIndicators(mark, failed, t) {
+		const indicators = [];
+		if (failed) indicators.push(div().w(0).flex_1().truncate().text_color(t.blocked).tooltip(failed).child(failed));
+		if (mark === "!") indicators.push(div().mr(8).flex_none().child(svg("mods/orca-assets/circle-slash.svg").size(12).flex_none().text_color(gitTone(mark, t))));
+		if (mark && mark !== "!") indicators.push(div().mr(8).flex_none().text_size(10).font_semibold().text_color(gitTone(mark, t)).child(mark));
+		return indicators;
 	}
 	promptView(t) {
 		const prompt = this.prompt;
@@ -1325,10 +1341,22 @@ var Files = class extends View {
 				this.apply(this.input.value(), cx);
 				cx.stop_propagation();
 			}
-		})).child(h_flex().gap(8).justify_end().child(h_flex().id(FILES__PROMPT_CANCEL_BUTTON_ID).h(30).px(12).items_center().rounded(7).border_1().border_color(t.input).text_size(12).cursor_pointer().hover((s) => s.opacity(.88)).on_click((_e, cx) => close(cx)).child("Cancel")).child(h_flex().id(FILES__PROMPT_SAVE_BUTTON_ID).h(30).px(12).items_center().rounded(7).bg(t.solid).text_color(t.solid_foreground).text_size(12).font_medium().cursor_pointer().hover((s) => s.opacity(.88)).on_click((_e, cx) => {
+		})).child(this.promptActions(prompt, close, t));
+	}
+	promptActions(prompt, close, t) {
+		return h_flex().gap(8).justify_end().child(h_flex().id(FILES__PROMPT_CANCEL_BUTTON_ID).h(30).px(12).items_center().rounded(7).border_1().border_color(t.input).text_size(12).cursor_pointer().hover((s) => s.opacity(.88)).on_click((_e, cx) => close(cx)).child("Cancel")).child(h_flex().id(FILES__PROMPT_SAVE_BUTTON_ID).h(30).px(12).items_center().rounded(7).bg(t.solid).text_color(t.solid_foreground).text_size(12).font_medium().cursor_pointer().hover((s) => s.opacity(.88)).on_click((_e, cx) => {
 			this.apply(this.input.value(), cx);
 			cx.notify();
-		}).child(prompt.busy ? "Saving…" : "Save")));
+		}).child(prompt.busy ? "Saving…" : "Save"));
+	}
+	menuItem(t, item) {
+		const { identity, label, icon, name, shortcut, destructive = false, chevron = false, onClick, track } = item;
+		return h_flex().id(`${FILES__CONTEXT_MENU_ITEM_ID_PREFIX}${identity}`).h(26).flex_none().px(8).gap(8).items_center().rounded(6).cursor_pointer().hover((s) => s.bg(t.hover)).on_click((_e, cx) => onClick ? onClick() : this.act(name, cx)).on_mouse_move((e) => {
+			if (track) {
+				track(e);
+				if (!shared("orca-files.openIn")) this.openIn();
+			} else this.closeOpenIn();
+		}).child(svg(sharedAsset(`mods/orca-files/${icon}.svg`)).size(14).flex_none().text_color(destructive ? "#ff6568" : t.muted)).child(div().flex_1().text_color(destructive ? "#ff6568" : t.foreground).child(label)).when(Boolean(shortcut), (el) => el.child(div().flex_none().text_size(12).text_color(t.muted).child(shortcut ?? ""))).when(chevron, (el) => el.child(svg("mods/orca-assets/chevron-right--orca-files.svg").size(14).flex_none().text_color(t.muted)));
 	}
 	menuView(t) {
 		const value = props()?.target;
@@ -1337,15 +1365,13 @@ var Files = class extends View {
 			macos: "Reveal in Finder",
 			windows: "Reveal in File Explorer"
 		}, "Open Containing Folder");
-		const item = (identity, label, icon, name, options = {}) => {
-			const { shortcut, destructive = false, chevron = false, onClick, track } = options;
-			return h_flex().id(`${FILES__CONTEXT_MENU_ITEM_ID_PREFIX}${identity}`).h(26).flex_none().px(8).gap(8).items_center().rounded(6).cursor_pointer().hover((s) => s.bg(t.hover)).on_click((_e, cx) => onClick ? onClick() : this.act(name, cx)).on_mouse_move((e) => {
-				if (track) {
-					track(e);
-					if (!shared("orca-files.openIn")) this.openIn();
-				} else this.closeOpenIn();
-			}).child(svg(sharedAsset(`mods/orca-files/${icon}.svg`)).size(14).flex_none().text_color(destructive ? "#ff6568" : t.muted)).child(div().flex_1().text_color(destructive ? "#ff6568" : t.foreground).child(label)).when(Boolean(shortcut), (el) => el.child(div().flex_none().text_size(12).text_color(t.muted).child(shortcut ?? ""))).when(chevron, (el) => el.child(svg("mods/orca-assets/chevron-right--orca-files.svg").size(14).flex_none().text_color(t.muted)));
-		};
+		const item = (identity, label, icon, name, options) => this.menuItem(t, {
+			identity,
+			label,
+			icon,
+			name,
+			...options
+		});
 		const sep = () => div().h(1).my(3).mx(4).bg(t.border);
 		return v_flex().id(FILES__MENU_ID).w_full().min_h(0).p(4).bg(t.popover).text_size(12.8).text_color(t.foreground).child(item("new-file", "New File", "file-plus", "new-file")).child(item("new-folder", "New Folder", "folder-plus", "new-folder")).child(sep()).child(item("copy-file", "Copy", "copy", "copy-file")).child(item("copy-path", "Copy Path", "copy", "copy-path")).child(item("copy-relative-path", "Copy Relative Path", "copy", "copy-rel")).when(!dir, (el) => el.child(item("duplicate-file", "Duplicate", "files", "duplicate"))).when(Boolean(dir), (el) => el.child(item("open-in-terminal", "Open in Terminal", "terminal", "terminal"))).when(!dir, (el) => el.child(item("view-file", "View File", "file", "view-file"))).child(item("open-in", "Open in", "folder-open", "open-in", {
 			chevron: true,
@@ -1421,58 +1447,91 @@ var Files = class extends View {
 			customizeApps(this.openApps ?? [], close);
 		}, "square-pen"));
 	}
+	toolbarButton({ id, label, icon, action, enabled, theme: t }) {
+		return div().id(id).size(24).flex_none().flex().items_center().justify_center().rounded(6).text_color(t.muted).tooltip(label).disabled(!enabled).when(enabled, (s) => s.cursor_pointer().hover((x) => x.bg(t.hover).text_color(t.foreground))).when(!enabled, (s) => s.opacity(.5)).role("button").accessibility_label(label).when(enabled, (s) => s.on_click(action)).child(icon);
+	}
+	toolbarActions(t, files, collapse) {
+		const button = (id, label, icon, action, enabled) => this.toolbarButton({
+			id,
+			label,
+			icon,
+			action,
+			enabled,
+			theme: t
+		});
+		return [
+			button(FILES__COLLAPSE_ALL_BUTTON_ID, "Collapse All", svg("mods/orca-assets/list-collapse.svg").size(12).flex_none(), (_e, cx) => this.collapseAll(cx), collapse),
+			button(FILES__REFRESH_BUTTON_ID, "Refresh Explorer", this.loading ? svg("mods/orca-assets/refresh-cw.svg").size(12).flex_none().spin(SPINNER__PERIOD_MS) : svg("mods/orca-assets/refresh-cw.svg").size(12).flex_none(), (_e, cx) => this.refresh(cx), files && !this.loading),
+			button(FILES__MORE_BUTTON_ID, "More Explorer Actions", svg("mods/orca-assets/ellipsis--orca-files.svg").size(12).flex_none(), () => openOverlay({
+				mod: "orca-files",
+				kind: "popup",
+				width: 192,
+				height: this.git ? 140 : 112,
+				props: {
+					tab: "more",
+					root: this.root,
+					git: this.git
+				}
+			}), true)
+		];
+	}
 	toolbar(t) {
 		const name = this.repo(), files = this.view === "files";
 		const collapse = files && !this.name.value().trim() && this.folders.size > 0;
-		const btn = (id, label, icon, action, enabled) => div().id(id).size(24).flex_none().flex().items_center().justify_center().rounded(6).text_color(t.muted).tooltip(label).disabled(!enabled).when(enabled, (s) => s.cursor_pointer().hover((x) => x.bg(t.hover).text_color(t.foreground))).when(!enabled, (s) => s.opacity(.5)).role("button").accessibility_label(label).when(enabled, (s) => s.on_click(action)).child(icon);
-		return h_flex().id(FILES__TOOLBAR_ID).h(32).flex_none().px(8).gap(8).items_center().border_b(1).border_color(t.border).child(div().flex_1().min_w(0).truncate().text_size(12).font_medium().text_color(t.foreground).when(Boolean(name), (s) => s.tooltip(name)).child(name)).child(btn(FILES__COLLAPSE_ALL_BUTTON_ID, "Collapse All", svg("mods/orca-assets/list-collapse.svg").size(12).flex_none(), (_e, cx) => this.collapseAll(cx), collapse)).child(btn(FILES__REFRESH_BUTTON_ID, "Refresh Explorer", this.loading ? svg("mods/orca-assets/refresh-cw.svg").size(12).flex_none().spin(SPINNER__PERIOD_MS) : svg("mods/orca-assets/refresh-cw.svg").size(12).flex_none(), (_e, cx) => this.refresh(cx), files && !this.loading)).child(btn(FILES__MORE_BUTTON_ID, "More Explorer Actions", svg("mods/orca-assets/ellipsis--orca-files.svg").size(12).flex_none(), () => openOverlay({
-			mod: "orca-files",
-			kind: "popup",
-			width: 192,
-			height: this.git ? 140 : 112,
-			props: {
-				tab: "more",
-				root: this.root,
-				git: this.git
-			}
-		}), true));
+		return h_flex().id(FILES__TOOLBAR_ID).h(32).flex_none().px(8).gap(8).items_center().border_b(1).border_color(t.border).child(div().flex_1().min_w(0).truncate().text_size(12).font_medium().text_color(t.foreground).when(Boolean(name), (s) => s.tooltip(name)).child(name)).children(this.toolbarActions(t, files, collapse));
+	}
+	moreFilterToggle(identity, label, on, action, t) {
+		return h_flex().id(`${FILES__MORE_FILTER_TOGGLE_ID_PREFIX}${identity}`).h(28).flex_none().px(8).gap(8).items_center().rounded(6).cursor_pointer().hover((s) => s.bg(t.hover)).on_click(action).child(div().w(14).flex_none().text_size(12).child(on ? "✓" : "")).child(div().child(label));
+	}
+	moreActionItem(identity, label, icon, action, t) {
+		return h_flex().id(`${FILES__MORE_ACTION_ID_PREFIX}${identity}`).h(30).flex_none().px(8).gap(8).items_center().rounded(6).cursor_pointer().hover((s) => s.bg(t.hover)).on_click(action).child(svg(sharedAsset(`mods/orca-files/${icon}.svg`)).size(14).flex_none().text_color(t.muted)).child(div().child(label));
+	}
+	moreActions({ root, git, currentFilters, fileManager, close, theme: t }) {
+		return [
+			this.moreFilterToggle("show-dotfiles", "Show Dotfiles", currentFilters.dotfiles, () => {
+				setFilter(root, "dotfiles", !currentFilters.dotfiles);
+				run("orca-files.filters");
+			}, t),
+			...git ? [this.moreFilterToggle("show-git-ignored", "Show Git Ignored Files", currentFilters.ignored, () => {
+				setFilter(root, "ignored", !currentFilters.ignored);
+				run("orca-files.filters");
+			}, t)] : [],
+			div().h(1).mt(4).mb(4).bg(t.border),
+			this.moreActionItem("open-in-terminal", "Open in Terminal", "terminal", () => {
+				if (root) run("terminal.open", { folder: root });
+				close();
+			}, t),
+			this.moreActionItem("reveal-root", `Open in ${fileManager}`, "folder-open", () => {
+				if (root) reveal(root);
+				close();
+			}, t)
+		];
 	}
 	moreView(t) {
 		const data = props() ?? {};
 		const root = isRecord(data) && typeof data.root === "string" ? data.root : null;
 		const git = isRecord(data) && data.git === true;
-		const f = filters(root);
+		const currentFilters = filters(root);
 		const close = () => {
 			const overlay = props()?.overlay;
 			if (typeof overlay === "string") closeOverlay(overlay);
 		};
-		const check = (identity, label, on, action) => h_flex().id(`${FILES__MORE_FILTER_TOGGLE_ID_PREFIX}${identity}`).h(28).flex_none().px(8).gap(8).items_center().rounded(6).cursor_pointer().hover((s) => s.bg(t.hover)).on_click(action).child(div().w(14).flex_none().text_size(12).child(on ? "✓" : "")).child(div().child(label));
-		const item = (identity, label, icon, action) => h_flex().id(`${FILES__MORE_ACTION_ID_PREFIX}${identity}`).h(30).flex_none().px(8).gap(8).items_center().rounded(6).cursor_pointer().hover((s) => s.bg(t.hover)).on_click(action).child(svg(sharedAsset(`mods/orca-files/${icon}.svg`)).size(14).flex_none().text_color(t.muted)).child(div().child(label));
 		const fm = byPlatform({
 			windows: "File Explorer",
 			macos: "Finder"
 		}, "File Manager");
-		return v_flex().id(FILES__MORE_MENU_ID).w_full().min_h(0).p(5).bg(t.popover).text_size(12.8).text_color(t.foreground).child(check("show-dotfiles", "Show Dotfiles", f.dotfiles, () => {
-			setFilter(root, "dotfiles", !f.dotfiles);
-			run("orca-files.filters");
-		})).when(git, (el) => el.child(check("show-git-ignored", "Show Git Ignored Files", f.ignored, () => {
-			setFilter(root, "ignored", !f.ignored);
-			run("orca-files.filters");
-		}))).child(div().h(1).mt(4).mb(4).bg(t.border)).child(item("open-in-terminal", "Open in Terminal", "terminal", () => {
-			if (root) run("terminal.open", { folder: root });
-			close();
-		})).child(item("reveal-root", `Open in ${fm}`, "folder-open", () => {
-			if (root) reveal(root);
-			close();
+		return v_flex().id(FILES__MORE_MENU_ID).w_full().min_h(0).p(5).bg(t.popover).text_size(12.8).text_color(t.foreground).children(this.moreActions({
+			root,
+			git,
+			currentFilters,
+			fileManager: fm,
+			close,
+			theme: t
 		}));
 	}
 	queryStrip(t) {
 		const search = this.view === "search";
-		const seg = (id, label, view) => div().id(id).flex_1().h(24).flex().items_center().justify_center().rounded(6).text_size(12).cursor_pointer().role("button").accessibility_label(label).tooltip(label).when(this.view === view, (s) => s.bg(t.hover).text_color(t.foreground)).when(this.view !== view, (s) => s.text_color(t.muted).hover((x) => x.text_color(t.foreground))).on_click((_e, cx) => {
-			this.view = view;
-			cx.notify();
-		}).child(label);
-		return v_flex().id(FILES__QUERY_PANEL_ID).flex_none().p(8).gap(8).border_b(1).border_color(t.border).child(h_flex().w_full().h(28).p(2).gap(4).rounded(6).bg(t.raised).child(seg(FILES__NAME_SEARCH_BUTTON_ID, "Names", "files")).child(seg(FILES__CONTENT_SEARCH_BUTTON_ID, "Contents", "search"))).child(this.queryRow({
+		return v_flex().id(FILES__QUERY_PANEL_ID).flex_none().p(8).gap(8).border_b(1).border_color(t.border).child(h_flex().w_full().h(28).p(2).gap(4).rounded(6).bg(t.raised).child(this.queryModeButton(FILES__NAME_SEARCH_BUTTON_ID, "Names", "files", t)).child(this.queryModeButton(FILES__CONTENT_SEARCH_BUTTON_ID, "Contents", "search", t))).child(this.queryRow({
 			state: this.name,
 			id: "names",
 			active: !search,
@@ -1485,8 +1544,17 @@ var Files = class extends View {
 			controls: this.searchToggles(t)
 		}, t)).child(this.filtersRow(t));
 	}
+	queryModeButton(id, label, view, t) {
+		return div().id(id).flex_1().h(24).flex().items_center().justify_center().rounded(6).text_size(12).cursor_pointer().role("button").accessibility_label(label).tooltip(label).when(this.view === view, (s) => s.bg(t.hover).text_color(t.foreground)).when(this.view !== view, (s) => s.text_color(t.muted).hover((x) => x.text_color(t.foreground))).on_click((_e, cx) => {
+			this.view = view;
+			cx.notify();
+		}).child(label);
+	}
 	queryRow({ state, id, active, busy, controls }, t) {
-		return h_flex().w_full().h(32).min_h(0).px(8).gap(4).items_center().rounded(8).overflow_hidden().border_1().border_color(this.qFocused ? t.ring : t.border).bg(fade(t.input, .5)).when(!active, (el) => el.hidden()).child(svg("mods/orca-assets/list-filter.svg").size(14).flex_none().text_color(t.muted)).child(Input.new(state).flex_1().min_w(0).text_size(12).text_color(t.foreground).bg(themeColor("#00000000"))).when(busy, (el) => el.child(svg("mods/orca-assets/loader-circle.svg").size(12).flex_none().text_color(t.muted).spin(SPINNER__PERIOD_MS))).when(Boolean(state.value().trim()), (el) => el.child(div().id(`${FILES__SEARCH_CLEAR_BUTTON_ID_PREFIX}${id}`).p(2).flex_none().rounded(6).cursor_pointer().text_color(t.muted).hover((s) => s.text_color(t.foreground)).on_click((_e, cx) => {
+		return h_flex().w_full().h(32).min_h(0).px(8).gap(4).items_center().rounded(8).overflow_hidden().border_1().border_color(this.qFocused ? t.ring : t.border).bg(fade(t.input, .5)).when(!active, (el) => el.hidden()).child(svg("mods/orca-assets/list-filter.svg").size(14).flex_none().text_color(t.muted)).child(Input.new(state).flex_1().min_w(0).text_size(12).text_color(t.foreground).bg(themeColor("#00000000"))).when(busy, (el) => el.child(svg("mods/orca-assets/loader-circle.svg").size(12).flex_none().text_color(t.muted).spin(SPINNER__PERIOD_MS))).when(Boolean(state.value().trim()), (el) => el.child(this.searchClearButton(id, state, t))).children(controls ?? []);
+	}
+	searchClearButton(id, state, t) {
+		return div().id(`${FILES__SEARCH_CLEAR_BUTTON_ID_PREFIX}${id}`).p(2).flex_none().rounded(6).cursor_pointer().text_color(t.muted).hover((s) => s.text_color(t.foreground)).on_click((_e, cx) => {
 			state.set_value("");
 			if (state === this.q) {
 				this.hits = null;
@@ -1498,7 +1566,7 @@ var Files = class extends View {
 				this.nfLoading = false;
 			}
 			cx.notify();
-		}).child(svg("mods/orca-assets/x--orca-files.svg").size(12)))).children(controls ?? []);
+		}).child(svg("mods/orca-assets/x--orca-files.svg").size(12));
 	}
 	searchToggles(t) {
 		const toggle = (id, active, flip, label, icon) => div().id(id).flex_none().p(2).rounded(4).cursor_pointer().role("button").accessibility_label(label).tooltip(label).when(active, (s) => s.bg(t.accent).text_color(t.accent_foreground)).when(!active, (s) => s.text_color(t.muted).hover((h) => h.bg(t.hover).text_color(t.foreground))).on_click((_e, cx) => {
@@ -1520,11 +1588,19 @@ var Files = class extends View {
 	filtersRow(t) {
 		const include = this.include.value(), exclude = this.exclude.value();
 		const activeCount = Number(Boolean(include.trim())) + Number(Boolean(exclude.trim()));
-		const field = (id, label, state) => v_flex().id(id).gap(2).accessibility_label(label).tooltip(label).child(div().text_size(10).text_color(t.muted).child(label)).child(Input.new(state).h(26).px(6).rounded(6).border_1().border_color(t.input).bg(t.surface).text_size(12).text_color(t.foreground));
-		return v_flex().id(FILES__FILTERS_PANEL_ID).w_full().gap(4).when(this.view !== "search", (el) => el.hidden()).child(h_flex().w_full().h(24).items_center().justify_end().gap(6).when(activeCount > 0, (el) => el.child(div().text_size(10).text_color(t.muted).child(`${activeCount} active`))).child(div().id(FILES__FILTERS_TOGGLE_BUTTON_ID).p(2).flex_none().flex().items_center().justify_center().rounded(4).cursor_pointer().role("button").accessibility_label("Toggle search details").tooltip("Toggle search details").text_color(t.muted).hover((s) => s.bg(t.hover).text_color(t.foreground)).on_click((_e, cx) => {
+		return v_flex().id(FILES__FILTERS_PANEL_ID).w_full().gap(4).when(this.view !== "search", (el) => el.hidden()).child(this.filterToggleRow(activeCount, t)).when(this.filtersOpen, (el) => el.child(this.filterFields(t)));
+	}
+	filterToggleRow(activeCount, t) {
+		return h_flex().w_full().h(24).items_center().justify_end().gap(6).when(activeCount > 0, (el) => el.child(div().text_size(10).text_color(t.muted).child(`${activeCount} active`))).child(div().id(FILES__FILTERS_TOGGLE_BUTTON_ID).p(2).flex_none().flex().items_center().justify_center().rounded(4).cursor_pointer().role("button").accessibility_label("Toggle search details").tooltip("Toggle search details").text_color(t.muted).hover((s) => s.bg(t.hover).text_color(t.foreground)).on_click((_e, cx) => {
 			this.filtersOpen = !this.filtersOpen;
 			cx.notify();
-		}).child(svg("mods/orca-assets/ellipsis--orca-files.svg").size(14)))).when(this.filtersOpen, (el) => el.child(v_flex().gap(6).pb(2).child(field(FILES__SEARCH_INCLUDE_FIELD_ID, "files to include", this.include)).child(field(FILES__SEARCH_EXCLUDE_FIELD_ID, "files to exclude", this.exclude))));
+		}).child(svg("mods/orca-assets/ellipsis--orca-files.svg").size(14)));
+	}
+	filterField(id, label, state, t) {
+		return v_flex().id(id).gap(2).accessibility_label(label).tooltip(label).child(div().text_size(10).text_color(t.muted).child(label)).child(Input.new(state).h(26).px(6).rounded(6).border_1().border_color(t.input).bg(t.surface).text_size(12).text_color(t.foreground));
+	}
+	filterFields(t) {
+		return v_flex().gap(6).pb(2).child(this.filterField(FILES__SEARCH_INCLUDE_FIELD_ID, "files to include", this.include, t)).child(this.filterField(FILES__SEARCH_EXCLUDE_FIELD_ID, "files to exclude", this.exclude, t));
 	}
 	searchSummary(t) {
 		const hits = this.hits;
@@ -1543,12 +1619,15 @@ var Files = class extends View {
 		const slash = file.path.lastIndexOf("/");
 		const name = slash === -1 ? file.path : file.path.slice(slash + 1);
 		const dir = slash === -1 ? "" : file.path.slice(0, slash);
-		const row = h_flex().id(`${FILES__SEARCH_FILE_RESULT_ID_PREFIX}${file.path}`).w_full().h(28).flex_none().pt(6).pr(8).pl(8).gap(4).items_center().rounded(2).cursor_pointer().hover((s) => s.bg(t.hover)).tooltip(file.path).on_click((_e, cx) => {
+		const row = this.searchResultRow(file, collapsed, name, dir, t);
+		return collapsed ? [row] : [row, ...file.matches.map((match) => this.searchMatch(file.path, match, t))];
+	}
+	searchResultRow(file, collapsed, name, dir, t) {
+		return h_flex().id(`${FILES__SEARCH_FILE_RESULT_ID_PREFIX}${file.path}`).w_full().h(28).flex_none().pt(6).pr(8).pl(8).gap(4).items_center().rounded(2).cursor_pointer().hover((s) => s.bg(t.hover)).tooltip(file.path).on_click((_e, cx) => {
 			if (collapsed) this.collapsedSearch.delete(file.path);
 			else this.collapsedSearch.add(file.path);
 			cx.notify();
 		}).child(svg(sharedAsset(`mods/orca-files/chevron-${collapsed ? "right" : "down"}.svg`)).size(12).flex_none().text_color(t.muted)).child(svg(sharedAsset(`mods/orca-files/${fileIcon(name)}.svg`)).size(14).flex_none().text_color(t.muted)).child(h_flex().flex_1().min_w(0).items_center().gap(6).child(div().min_w(0).truncate().text_size(12).text_color(t.foreground).child(name)).when(Boolean(dir), (el) => el.child(div().min_w(0).truncate().text_size(11).text_color(t.muted).child(dir)))).child(div().flex_none().text_size(10).text_color(t.muted).rounded(999).px(6).bg(fade(t.raised, .8)).child(String(file.matches.length)));
-		return collapsed ? [row] : [row, ...file.matches.map((match) => this.searchMatch(file.path, match, t))];
 	}
 	searchMatch(path, match, t) {
 		return h_flex().id(`${FILES__SEARCH_MATCH_RESULT_ID_PREFIX}${path}-${match.line}-${match.column}`).w_full().h(20).flex_none().pl(28).pr(8).gap(4).items_center().cursor_pointer().hover((s) => s.bg(t.hover)).on_click((_e, cx) => this.show(path, cx)).child(div().flex_none().text_size(10).text_color(t.muted).child(String(match.line))).child(div().flex_1().min_w(0).truncate().text_size(12).text_color(t.muted).child(match.text));

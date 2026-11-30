@@ -1063,7 +1063,8 @@ it("validates style names and cancels naming from the selector and the Escape ke
     .slice(clickFrom)
     .find(
       ([name, , id]) =>
-        name === "on_click" && id === `${AGENT_LAUNCH_OPTIONS__OPTION_SELECT_TRIGGER_ID_PREFIX}outputStyle`,
+        name === "on_click" &&
+        id === `${AGENT_LAUNCH_OPTIONS__OPTION_SELECT_TRIGGER_ID_PREFIX}outputStyle`,
     );
   assert.ok(toggle);
   menu.open = null;
@@ -1270,20 +1271,20 @@ it("sets the checklist from its all and clear links and toggles one row from its
   harness.runtime.handlers.length = 0;
   menu.checkboxGroup("codexOff", themeFixture());
 
-  handlerNamed(
-    harness,
-    `${AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_SELECT_ALL_ID_PREFIX}codexOff`,
-  )({}, asContext(harness.cx));
+  handlerNamed(harness, `${AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_SELECT_ALL_ID_PREFIX}codexOff`)(
+    {},
+    asContext(harness.cx),
+  );
   assert.deepEqual(menu.values.codexOff, everyItem);
-  handlerNamed(
-    harness,
-    `${AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_CLEAR_ID_PREFIX}codexOff`,
-  )({}, asContext(harness.cx));
+  handlerNamed(harness, `${AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_CLEAR_ID_PREFIX}codexOff`)(
+    {},
+    asContext(harness.cx),
+  );
   assert.deepEqual(menu.values.codexOff, []);
-  handlerNamed(
-    harness,
-    `${AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_ITEM_ID_PREFIX}codexOff-apps`,
-  )({}, asContext(harness.cx));
+  handlerNamed(harness, `${AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_ITEM_ID_PREFIX}codexOff-apps`)(
+    {},
+    asContext(harness.cx),
+  );
   assert.deepEqual(menu.values.codexOff, ["apps"]);
   await settle(harness);
   const saved = JSON.parse(harness.runtime.files.get("/home/agent-config.json") ?? "{}");
@@ -1354,10 +1355,7 @@ it("opens and closes the model and effort selectors from their boxes", () => {
   assert.equal(harness.menu.open, "model");
   modelBox({}, asContext(harness.cx));
   assert.equal(harness.menu.open, null);
-  handlerNamed(harness, AGENT_LAUNCH_OPTIONS__EFFORT_SELECT_TRIGGER_ID)(
-    {},
-    asContext(harness.cx),
-  );
+  handlerNamed(harness, AGENT_LAUNCH_OPTIONS__EFFORT_SELECT_TRIGGER_ID)({}, asContext(harness.cx));
   assert.equal(harness.menu.open, "effort");
 });
 
@@ -1376,7 +1374,11 @@ it("uses Agent Settings scoped IDs for its option selectors", () => {
   handlerNamed(harness, AGENT_SETTINGS__EFFORT_SELECT_TRIGGER_ID)({}, asContext(harness.cx));
   assert.equal(harness.menu.open, "effort");
   harness.runtime.handlers.length = 0;
-  harness.menu.optionSelectTrigger("outputStyle", harness.menu.spec.options.outputStyle, themeFixture());
+  harness.menu.optionSelectTrigger(
+    "outputStyle",
+    harness.menu.spec.options.outputStyle,
+    themeFixture(),
+  );
   assert.ok(
     harness.runtime.handlers.some(
       ([name, , id]) =>
@@ -1386,15 +1388,12 @@ it("uses Agent Settings scoped IDs for its option selectors", () => {
   );
   harness.runtime.handlers.length = 0;
   harness.menu.renderOptionSelectionList("outputStyle", themeFixture());
-  handlerNamed(harness, AGENT_SETTINGS__OUTPUT_STYLE_CREATE_NEW_ID)(
+  handlerNamed(harness, AGENT_SETTINGS__OUTPUT_STYLE_CREATE_NEW_ID)({}, asContext(harness.cx));
+  assert.equal(harness.menu.naming, true);
+  handlerNamed(harness, `${AGENT_SETTINGS__OPTION_SELECT_ITEM_ID_PREFIX}outputStyle-Explanatory`)(
     {},
     asContext(harness.cx),
   );
-  assert.equal(harness.menu.naming, true);
-  handlerNamed(
-    harness,
-    `${AGENT_SETTINGS__OPTION_SELECT_ITEM_ID_PREFIX}outputStyle-Explanatory`,
-  )({}, asContext(harness.cx));
   assert.equal(harness.menu.values.outputStyle, "Explanatory");
 });
 

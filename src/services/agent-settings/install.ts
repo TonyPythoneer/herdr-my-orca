@@ -31,10 +31,13 @@ function isTerminal(value: unknown): value is Terminal {
   if (value === null || typeof value !== "object") return false;
   const terminal = value as Record<string, unknown>;
   const fields: Array<[string, (field: unknown) => boolean]> = [
-    ["address", field => typeof field === "string"],
-    ["state", field => typeof field === "string"],
-    ["program", field => field === null || typeof field === "object"],
-    ["argv", field => Array.isArray(field) && field.every(argument => typeof argument === "string")],
+    ["address", (field) => typeof field === "string"],
+    ["state", (field) => typeof field === "string"],
+    ["program", (field) => field === null || typeof field === "object"],
+    [
+      "argv",
+      (field) => Array.isArray(field) && field.every((argument) => typeof argument === "string"),
+    ],
   ];
   return fields.every(([name, valid]) => terminal[name] === undefined || valid(terminal[name]));
 }
@@ -102,10 +105,12 @@ export function activeSessions(
   run: readonly string[] | null | undefined,
 ): Terminal[] {
   const executable = base(run?.[0] ?? key);
-  return (terminals ?? []).filter((value): value is Terminal => isTerminal(value)).filter((terminal) => {
-    if (terminal.state === "closed") return false;
-    if (terminal.program?.key === key) return true;
-    const argv = Array.isArray(terminal.argv) ? terminal.argv : [];
-    return Boolean(executable && argv.length && base(argv[0]) === executable);
-  });
+  return (terminals ?? [])
+    .filter((value): value is Terminal => isTerminal(value))
+    .filter((terminal) => {
+      if (terminal.state === "closed") return false;
+      if (terminal.program?.key === key) return true;
+      const argv = Array.isArray(terminal.argv) ? terminal.argv : [];
+      return Boolean(executable && argv.length && base(argv[0]) === executable);
+    });
 }

@@ -45,14 +45,27 @@ def build(destination):
         replace_once(legacy_adoption, 'return [];')
     else:
         replace_once('return !keyboardMode && held?.signature === signature ? [held.entity] : this.rowElements(data);', 'return [];')
-    replace_once('const result = focusRoot(this, v_flex().size_full()', '''    this.grouped(t, cx, rows);
+    if 'const result = focusRoot(this, this.workspaceList(' in source:
+        replace_once('const result = focusRoot(this, this.workspaceList(t, cx, rows, savedRows));', '''this.grouped(t, cx, rows);
+    const result = focusRoot(this, this.workspaceList(t, cx, rows, savedRows)
+      .on_size_change((size, cx) => {
+        const height = Math.max(1, size.height - 8);
+        if (this.virtualHeight === height) return;
+        this.virtualHeight = height; cx.notify();
+      }))''')
+        child_rows = '.children(rows.length ? this.grouped(t, cx, rows) : [])'
+        if child_rows not in source:
+            child_rows = '.children(rows.length ? this.grouped(t,cx,rows):[])'
+    else:
+        replace_once('const result = focusRoot(this, v_flex().size_full()', '''    this.grouped(t, cx, rows);
     const result = focusRoot(this, v_flex().size_full()
       .on_size_change((size, cx) => {
         const height = Math.max(1, size.height - 8);
         if (this.virtualHeight === height) return;
         this.virtualHeight = height; cx.notify();
       })''')
-    replace_once('.children(rows.length ? this.grouped(t, cx, rows) : [])', '''.child(v_virtual_list("virtual-workspaces", rows.length,
+        child_rows = '.children(rows.length ? this.grouped(t, cx, rows) : [])'
+    replace_once(child_rows, '''.child(v_virtual_list("virtual-workspaces", rows.length,
               rows.map(r => Math.max(1, this.virtualSizes.get(r.virtualKey) ?? 64)), i => rows[i].w.id, range => {
               const visible = [];
               this.virtualVisible = [];
@@ -325,12 +338,23 @@ def build(destination):
     replace_once('v_flex().id(SIDEBAR_PROJECTS__WORKSPACE_LIST_ID).absolute().inset_0().overflow_y_scroll()', 'v_flex().id("space-list-host").absolute().inset_0().overflow_hidden()')
     replace_once('Scrollbar.vertical(SIDEBAR_PROJECTS__WORKSPACE_LIST_ID).mode', 'Scrollbar.vertical("space-list").mode')
     replace_once('v_virtual_list("virtual-workspaces",', 'v_virtual_list("space-list",')
-    replace_once('.child(h_flex().flex_none().mx(12).mb(8).gap(8).items_center()', '''.child(h_flex().flex_none().mx(12).mb(8).gap(8).items_center()
+    loading_row = '.child(h_flex().flex_none().mx(12).mb(8).gap(8).items_center()'
+    if loading_row not in source:
+        loading_row = 'return h_flex().flex_none().mx(12).mb(8).gap(8).items_center()'
+        loading_row_replacement = '''return h_flex().flex_none().mx(12).mb(8).gap(8).items_center()
+      .on_size_change((size, cx) => {
+        const height = size.height + 8;
+        if (this.virtualLoadingHeight === height) return;
+        this.virtualLoadingHeight = height; cx.notify();
+      })'''
+    else:
+        loading_row_replacement = '''.child(h_flex().flex_none().mx(12).mb(8).gap(8).items_center()
               .on_size_change((size, cx) => {
                 const height = size.height + 8;
                 if (this.virtualLoadingHeight === height) return;
                 this.virtualLoadingHeight = height; cx.notify();
-              })''')
+              })'''
+    replace_once(loading_row, loading_row_replacement)
     if 'projectVirtualRows(cx) {' not in source:
         replace_once('  prepareVirtualRows(preferVisible = false) {', '''  projectVirtualRows(cx) {
     const t = theme(), ps = panes(), rows = this.ordered();

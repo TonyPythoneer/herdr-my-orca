@@ -37,7 +37,11 @@ import { permissionRow } from "./permission-menu.js";
 import { badge, icon, monoFont, permissionBadge, type PartsTheme } from "./parts.js";
 import { themeColor } from "../../primitives/theme-color.js";
 import { AGENT_SETTINGS__SHARED_ASSET_PATHS } from "../../config/definitions/agent-settings-assets.js";
-import type { AgentEditor, AgentSettingRow, AgentSettingsViewOwner } from "./agent-settings-types.js";
+import type {
+  AgentEditor,
+  AgentSettingRow,
+  AgentSettingsViewOwner,
+} from "./agent-settings-types.js";
 import {
   AGENT_SETTINGS__AGENT_ITEM_EDIT_BUTTON_SIZE_PX,
   AGENT_SETTINGS__AGENT_ITEM_INSTALL_BUTTON_HEIGHT_PX,
@@ -166,9 +170,7 @@ function agentCommandTitle(
             .role("button")
             .accessibility_label(`${row.name}: edit command`)
             .tooltip(open ? "Hide command editor" : "Edit command and arguments")
-            .on_click((_event: unknown, cx: Context) =>
-              owner.toggleExpand(row, cx),
-            )
+            .on_click((_event: unknown, cx: Context) => owner.toggleExpand(row, cx))
             .child(row.name as string),
         )
         .when(row.customized, (el) =>
@@ -285,29 +287,17 @@ function draftSummary(
   };
 }
 
-function handleEditorEscapeKey(
-  owner: ViewOwner,
-  row: ViewRow,
-  cx: Context,
-): void {
+function handleEditorEscapeKey(owner: ViewOwner, row: ViewRow, cx: Context): void {
   cancelEditing(owner, row, cx);
 }
 
-function handleEditorSubmitKey(
-  owner: ViewOwner,
-  row: ViewRow,
-  cx: Context,
-): void {
+function handleEditorSubmitKey(owner: ViewOwner, row: ViewRow, cx: Context): void {
   cx.stop_propagation();
   (owner as { typing: boolean }).typing = false;
   owner.save(row, cx);
 }
 
-function cancelEditing(
-  owner: ViewOwner,
-  row: ViewRow,
-  cx: Context,
-): void {
+function cancelEditing(owner: ViewOwner, row: ViewRow, cx: Context): void {
   cx.stop_propagation();
   (owner as { typing: boolean }).typing = false;
   owner.cancelEdit(row, cx);
@@ -331,19 +321,11 @@ export function agentCommandEditorForm(
     .gap(8)
     .when(editor.conflict, (el) => el.child(AgentCommandConflictNotice(owner, row, editor, t)))
     .when(!(row.installed as boolean), (el) => el.child(notInstalledNotice(row, t)))
-    .when(row.supports as boolean, (el) =>
-      el.child(
-        permissionRow(owner.permissions, row, t),
-      ),
-    )
+    .when(row.supports as boolean, (el) => el.child(permissionRow(owner.permissions, row, t)))
     .child(label("EXECUTABLE", t))
     .child(executableField(editor as { command: InputState }, mono, t))
     .on_key_down((_event: { key: string }, cx: Context) => {
-      handleEditorEscapeKey(
-        owner,
-        row,
-        cx,
-      );
+      handleEditorEscapeKey(owner, row, cx);
     })
     .child(
       note(t.dim, "A name from PATH or an absolute path. Spaces are allowed; quotes are literal."),
@@ -384,22 +366,13 @@ function agentCommandEditorActions(
 ): NativeElement {
   const { owner, row, t, mono, unsafeArgs, draft, preview } = options;
   const footer = fields
-    .on_key_down(
-      (
-        _event: { key: string; keystroke?: string },
-        cx: Context,
-      ) => {
-        if (_event.keystroke === "cmd-enter" || _event.keystroke === "ctrl-enter") {
-          handleEditorSubmitKey(owner, row, cx);
-        } else if (_event.key === "escape") {
-          handleEditorEscapeKey(
-            owner,
-            row,
-            cx,
-          );
-        }
-      },
-    )
+    .on_key_down((_event: { key: string; keystroke?: string }, cx: Context) => {
+      if (_event.keystroke === "cmd-enter" || _event.keystroke === "ctrl-enter") {
+        handleEditorSubmitKey(owner, row, cx);
+      } else if (_event.key === "escape") {
+        handleEditorEscapeKey(owner, row, cx);
+      }
+    })
     .when(!unsafeArgs, (el) =>
       el.child(
         note(
