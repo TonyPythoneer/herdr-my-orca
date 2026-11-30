@@ -96,7 +96,7 @@ These are path aliases needed by delivered mod boundaries, not duplicate SVG def
 
 ### Preservation
 
-No brand logo, agent logo, or provider logo was removed, re-encoded, or remapped during this audit. Existing color and theme-tinting policies were not changed. License/notice files were not changed; asset-by-asset license attribution was not independently re-audited.
+No brand logo, agent logo, or provider logo was removed, re-encoded, or remapped during this audit. Existing color and theme-tinting policies were not changed. `mods/orca-assets/LICENSE-LUCIDE` preserves the upstream Lucide license text, and `mods/orca-assets/LUCIDE-ASSETS.txt` records 83 local SVGs whose normalized XML exactly matches upstream icon files at commit `44bfe3f3ba0ec3667e1d282aa639e9f1c9bfb975`. The other 95 delivered SVGs do not exactly match that upstream snapshot and still need provenance review; this does not establish that they are unrelated to Lucide.
 
 ### Icon/asset duplication fixes evaluated
 

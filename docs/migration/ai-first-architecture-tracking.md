@@ -814,8 +814,8 @@ Evidence:
 
 - `docs/migration/audit-primitives-assets.md` inventories the eight icon categories, finds no native icon glyph catalog in the pinned host surface, and records 13 exact structural groups across 28 files among 178 delivered SVGs.
 - Consolidated the duplicate `chevron-right--orca-changes.svg` path to `chevron-right--orca-agent-settings.svg`; manifest consumers and generated references were updated. The hovered-note golden change is justified by this one SVG path substitution. The files-named alias remains because an older generated `mods/orca-sidebar-projects/cards.js` still references it and its source is absent.
-- The consolidation did not touch brand, agent or provider logo files; logo colors and theme tinting remain unchanged. No tracked license/notice files or per-asset provenance records were found, so licensing preservation remains unverified.
-- Remaining: review the other 12 structural groups, complete safe removals and finish reusable asset-path ownership without introducing runtime config imports.
+- The consolidation did not touch brand, agent or provider logo files; logo colors and theme tinting remain unchanged. Added the upstream Lucide license and an exact-match provenance list for 83 SVGs; 95 other SVGs still lack verified provenance.
+- Remaining: review the other 12 structural groups, complete safe removals, finish reusable asset-path ownership without runtime config imports, and verify provenance for the remaining 95 SVGs.
 
 ## Task 23: Complete Native Interaction Migration
 
