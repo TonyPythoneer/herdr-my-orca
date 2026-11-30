@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import shutil
 import sys
 from tempfile import TemporaryDirectory
 import unittest
@@ -10,6 +11,7 @@ from typing import Any
 
 SCRIPT = Path(__file__).with_name("migrate-mod-id-config.py")
 STATUSLINE = SCRIPT.parent.parent / "mods/orca-status-bar/claude-statusline.sh"
+LIVE_SYNC = SCRIPT.with_name("sync-refactor-live.py")
 RENAMES = {
     "orca-agent-flyout": "orca-agent-launch-options",
     "orca-tab-dropdown": "orca-new-tab-menu",
@@ -101,6 +103,49 @@ class ModIdConfigMigrationTest(unittest.TestCase):
                 self.assertEqual(again.returncode, 0, again.stderr)
                 self.assertEqual(again.stdout.strip(), "DRAWN")
                 self.assertEqual(log.read_text().splitlines(), expected)
+
+    def test_live_sync_refuses_mod_removal_or_rename_before_copying(self) -> None:
+        for rename in (False, True):
+            with self.subTest(rename=rename), TemporaryDirectory() as root:
+                home = Path(root)
+                checkout = home / "repo"
+                live = home / "live"
+                checkout.mkdir()
+                live.mkdir()
+
+                def git(*args: str) -> str:
+                    return subprocess.check_output(["git", *args], cwd=checkout, text=True).strip()
+
+                git("init", "-q")
+                git("config", "user.email", "test@example.invalid")
+                git("config", "user.name", "Migration test")
+                (checkout / "scripts").mkdir()
+                shutil.copyfile(LIVE_SYNC, checkout / "scripts/sync-refactor-live.py")
+                legacy = "mods/orca-status-bar/mod.json"
+                canonical = "mods/orca-bottom-status-bar/mod.json"
+                independent = "mods/other/main.js"
+                for relative, content in ((legacy, '{"place":"none"}'), (independent, "old")):
+                    for directory in (checkout, live):
+                        path = directory / relative
+                        path.parent.mkdir(parents=True, exist_ok=True)
+                        path.write_text(content)
+                git("add", ".")
+                git("commit", "-qm", "base")
+                base = git("rev-parse", "HEAD")
+                if rename:
+                    (checkout / canonical).parent.mkdir()
+                    git("mv", legacy, canonical)
+                else:
+                    git("rm", legacy)
+                (checkout / independent).write_text("new")
+                git("add", ".")
+                git("commit", "-qm", "candidate")
+                result = subprocess.run([sys.executable, str(checkout / "scripts/sync-refactor-live.py"), "--base", base, "--live", str(live), "--apply"], text=True, capture_output=True)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("requires a coordinated upgrade", result.stderr)
+                self.assertEqual((live / legacy).read_text(), '{"place":"none"}')
+                self.assertEqual((live / independent).read_text(), "old")
+                self.assertFalse((live / canonical).exists())
 
     def test_invalid_input_refused_without_output(self) -> None:
         for payload in ('{"global":{"a":"old","a":"new"}}', '[]', '{"x":NaN}', '{"x":1e400}', '{'):
