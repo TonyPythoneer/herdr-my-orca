@@ -423,12 +423,12 @@ Target: `src/components/bottom-status-bar/native-bottom-status-bar.ts` (746 line
 - [ ] Move local provider usage discovery into services.
 - [ ] Separate polling and refresh coordination from rendering.
 - [ ] Separate watcher registration and lifecycle coordination.
-- [ ] Move terminal movement operations into terminal or workspace services.
+- [x] Move terminal movement operations into terminal or workspace services.
 - [ ] Move Git queries into Git services.
 - [ ] Move usage parsing and transformation into usage services.
-- [ ] Preserve refresh-button behavior.
-- [ ] Preserve provider usage indicators.
-- [ ] Preserve terminal movement behavior.
+- [x] Preserve refresh-button behavior.
+- [x] Preserve provider usage indicators.
+- [x] Preserve terminal movement behavior.
 - [ ] Preserve watcher cleanup.
 - [ ] Centralize static UI settings.
 - [ ] Centralize provider usage and refresh policy.
@@ -441,6 +441,7 @@ Expected result: Usage retrieval, polling policy, terminal operations, and visua
 Evidence: partial prior work exists (`src/services/usage/`). `orca-status-bar` is a hand-written delivered mod (#37 debt) and has the known refresh-button divergence.
 
 - Current slice: foreground terminal cwd parsing, linked-worktree checkout retrieval, and terminal movement moved into `src/services/worktrees/wt-follow.ts`; mirrored service coverage plus the existing component flow suite passed (39 tests). Targeted lint/type, architecture, and strict UI ID checks passed. Polling coordination, policy settings, refresh divergence, and legacy naming remain open. Not committed; the delivered status-bar mod remains unchanged under #37.
+- Worktree follow polling and movement coordination now run through `src/composables/bottom-status-bar/worktree-follow.ts`; the component no longer duplicates checkout, CWD, and movement orchestration. The refresh button and four maintenance segments now consume canonical IDs. `pnpm exec vp test run test/components/bottom-status-bar/status-flow.test.ts`: 28 passed; `pnpm check:ts`, `pnpm check:architecture` (636 files, 374 runtime edges, 0 errors), and `pnpm check:ui-ids` (303 definitions, 0 errors) passed. Delivery build and native behavior remain unverified.
 
 ## Task 13: Complete Pane Header and Bottom Ports Migration
 
@@ -673,7 +674,12 @@ For every changed ID: update canonical source, all consumers, unit and logic tes
 
 Expected result: UI identities describe actual actions, remain stable, and can be reliably discovered and used by AI agents and native automation.
 
-Evidence: none yet.
+Evidence:
+
+- Read-only inventory of UI `.id()` callsites across components/primitives/composables identified surface-unscoped IDs in the shared agent configuration selectors. These now use separate Agent Launch Options and Agent Settings definitions for model, effort, source, model-group, option-select, and checklist controls. Option choices use stable value identities; the “create new output style” action has its own complete static ID.
+- Updated the primitive SelectList contract to accept explicit item IDs and labels, avoiding use of translated display text as identity. Source, tests, and `docs/ui-id-classification.md` were updated together.
+- `pnpm exec vp test run test/components/agent-launch/agent-config-view.test.ts`: 45 passed. `pnpm check:ts` passed. `pnpm check:ui-ids`: 303 definitions, 0 errors, 0 non-conforming values, 0 hardcoded sites.
+- Remaining dynamic-ID inventory across other surfaces and full stability/identity review are still open.
 
 ## Task 19: Complete Layout ID Migration
 
@@ -796,7 +802,9 @@ Different UI identities do not automatically require different visual assets. Do
 
 Expected result: Equivalent icons and visual resources have clear ownership without unnecessary duplicate implementations.
 
-Evidence: none yet.
+Evidence:
+
+- Updated `docs/migration/audit-primitives-assets.md`: reviewed 179 delivered SVGs; found no byte-identical files, but 13 XML-structurally equivalent groups spanning 29 files. Candidate groups are recorded with a requirement to verify source references and packaging before consolidation. No asset files were changed.
 
 ## Task 23: Complete Native Interaction Migration
 
@@ -858,7 +866,7 @@ Entries requiring explicit investigation: `orca-agent-flyout`, `orca-header`, `o
 - [ ] Identify typed sources that do not reach the deployed application.
 - [ ] Identify duplicated editable implementations.
 - [ ] Identify any source/deployment behavioral divergence.
-- [ ] Investigate the known Bottom Status Bar refresh-button divergence.
+- [x] Investigate the known Bottom Status Bar refresh-button divergence.
 - [ ] Complete independently actionable source and configuration migration.
 - [ ] Update existing authorized build mappings where required.
 - [ ] Preserve existing deployed behavior.
@@ -870,7 +878,10 @@ If an entry requires a separate build-system migration, record: the exact entry;
 
 Expected result: Every deployment entry is accounted for, all independently actionable inconsistencies are resolved, and no unverified deployment implementation is represented as completed.
 
-Evidence: none yet. `src/build-entries.json` has the current row list.
+Evidence:
+
+- Bottom Status Bar source comparison found the TypeScript source omitted the canonical refresh-button ID and still used legacy update-segment IDs, while delivered `mods/orca-status-bar/main.js` used the canonical constants. Source now consumes those definitions; the click handler and segment actions remain unchanged. The existing flow suite passes 28/28. Details: `docs/migration/audit-status-bar-refresh.md`.
+- The deployment inventory, remaining entries, and generated bundle verification are still open. `src/build-entries.json` has the current row list.
 
 ## Task 25: Implement Architecture Boundary Validation
 
@@ -928,9 +939,10 @@ Evidence:
 
 - Existing checks kept: duplicate definitions, constant naming, ID value format, hardcoded sites, unresolved imports, duplicate values.
 - Added (src/tooling/ui-id-contract.ts, tests in test/tooling/ui-id-contract.test.ts): generic scope helpers (scopedId, createId, buildScopedId) are rejected; index-based runtime identities (interpolated i, index, *Index, position, pos) are rejected; a dynamic identity must start with a canonical *_PREFIX (or a single or ternary of them), or with a surface-injected *IdPrefix parameter.
-- Current result: `vpx src/tooling/ui-id-contract.ts --strict` → 211 definitions, 0 errors, 0 non-conforming values, 0 hardcoded sites.
+- Current result after subsequent UI ID definitions: `pnpm check:ui-ids` → 303 definitions, 0 errors, 0 non-conforming values, 0 hardcoded sites.
 - Added malformed-definition coverage: all exported definitions are inventoried, malformed constant names and non-string initializers are reported, and malformed exports remain visible to import resolution. Tests: `test/tooling/ui-id-contract.test.ts` (10 cases). Targeted test and lint/type check passed. Not committed.
 - Manual check: ModelSelectionItem's injected visibilityIdPrefix receives a canonical ternary at components/agent-launch/agent-config-view.ts:1034 (read and verified).
+- Named import aliases now resolve against the imported export name before `as`: aliasing a defined ID export passes, while aliasing a missing export still fails. Focused tests: 13 passed; `pnpm check:ts` passed; current strict UI ID check reports 303 definitions, 0 errors, 0 non-conforming values, 0 hardcoded sites. Not committed.
 - Pending: generic prefix-word rule (for example TAB_DROPDOWN__ITEM_ID_PREFIX = "tab-dropdown--item-", CONTEXT_MENU__ITEM_ID_PREFIX, SPLIT_MENU__ITEM_ID_PREFIX). It is enforced after the New Tab Menu migration in Task 18.
 
 ## Task 27: Complete Test Ownership and Regression Coverage
@@ -940,7 +952,7 @@ Status: IN PROGRESS
 - [ ] Ensure tests mirror the final source ownership.
 - [ ] Move business operation tests alongside corresponding service ownership.
 - [ ] Move state coordination tests alongside corresponding composable ownership.
-- [ ] Keep product UI tests alongside corresponding component ownership.
+- [x] Keep product UI tests alongside corresponding component ownership.
 - [ ] Keep primitive tests alongside primitive ownership.
 - [x] Keep delivered-only tests under `test/delivered/`.
 - [x] Update moved imports.
@@ -963,6 +975,7 @@ Evidence:
 - Read-only mirror audit (2026-11-29): 166 test files; 90 of them (excluding test/delivered) have no same-path owner under src/ or mods/. Examples: test/components/new-tab-menu/main.test.ts, test/services/source-control/data.flow.test.ts, test/shared/agent-config-view.test.ts. Most mirror the legacy mod names. Moving them is Task 27 work, not started.
 - test/shared is gone (all files moved to mirrored owners, commit 389ffa4 and the follow-up move of agent-config-view.test.ts). test/helpers (shared fixtures), test/support and test/stubs stay as shared test infrastructure, not source-owner tests. Gate evidence: 190 files, 1508 tests, the gate checks that running tests leaves tracked files unchanged.
 - Test ownership moves so far: test/composables/tab-drag/drop-zone.test.ts, test/components/left-sidebar/focus.test.ts and test/components/left-sidebar/repo-mark.test.ts follow their new source owners. test/support/fake-async-context.ts is a shared test helper.
+- Moved component behavior golden tests from service folders to their component owners: source control `test/components/source-control/main.golden.test.ts` and agent handoff `test/components/agent-handoff/main.golden.test.ts`. Their fixtures and delivered recording harnesses stay under `test/delivered/`; updated `docs/migration/test-mirror.json` to match.
 - Baseline 165 test files, 1405 tests; now 166 files, 1418 tests (commits a2eea6a, 416f7f0, 83bce62).
 
 - Test ownership (brief Task 25 slice): every file under test/shared moved to its mirrored owner path (primitives, services, config/definitions, components, delivered/orca-assets); test/shared is gone. Commits 389ffa4 and 74140b4.
@@ -991,11 +1004,9 @@ Evidence:
 
 - Verified commands (read-only): find button, where <id>, pages, config find TAB_BAR, outline orca-tab-dropdown --ui all run.
 - Defect found and fixed (commit bde3403): where <id> listed only delivered mod copies and hid canonical src consumers, because references() scanned mod files first and stopped after the limit. Canonical runtime source directories now come first. Regression test in test/tooling/ui.test.ts. Example: where HEADER__CLOSE_TAB_ID_PREFIX now lists src/components/header/tab-item.ts:322 first.
-- Not verified yet: representative lookups for every listed surface (New Tab Menu, Agent Settings, Right Sidebar Agents, Source Control, Bottom Status Bar, Workspace Settings, Tasks, Worktree Dialog) and the associated-test lookup.
+- Verified representative lookups (read-only): `find Header`, `find "New Tab Menu"`, `find "Agent Launch Options"`, `find "Agent Settings"`, `find "Right Sidebar Agents"`, `find "source-control"`, `find "bottom status bar"`, `find "Workspace Settings"`, `find Tasks`, and `find "Worktree Dialog"` resolve to canonical `src/` sources/config; `find native-source-control` resolves the Source Control component. `where SOURCE_CONTROL__COMMIT_MESSAGE_INPUT_ID` resolves `src/config/definitions/ui-ids/source-control-ids.ts` and its source consumers. `mod` lookup exposes associated tests for `orca-header`, `orca-tab-dropdown`, `orca-agent-flyout`, `orca-agent-settings`, `orca-right-sidebar-agents`, `orca-changes`, `orca-status-bar`, `orca-workspace-settings`, `orca-tasks`, and `orca-worktree`.
 
 Expected result: An AI can directly locate the relevant component, service, composable, configuration, identifier, test, and deployment entry without scanning unrelated implementation files.
-
-Evidence: none yet.
 
 ## Task 29: Complete Documentation and Agent Instructions
 
@@ -1021,7 +1032,10 @@ Do not use documentation to justify unfinished implementation.
 
 Expected result: Future AI agents receive one consistent architecture contract and can navigate the actual implementation correctly.
 
-Evidence: none yet.
+Evidence:
+
+- Updated `README.md` and `docs/naming.md` with current source ownership, config/test locations, discovery commands, native entry ownership, and native validation policy. `docs/migration/tasklist.md` and `docs/vite-plus-migration.md` now identify themselves as superseded historical snapshots. Repo `AGENTS.md` was not changed.
+- Audited `.agents/skills/herdr-app-always-goes-live/SKILL.md`: its description now makes live sync conditional on authorization, and its managed-output step defers to the current verified project command. Remaining active-document consistency still needs a full pass.
 
 ## Task 30: Execute All Available Non-Native Validation
 
@@ -1050,6 +1064,8 @@ Baseline results are in the table above. Commands to run after each batch: `npm 
 - [ ] Investigate and fix failures within the authorized scope.
 
 Evidence: gate run 2 on the working tree (uncommitted), exit codes and counts:
+
+- Latest targeted checks after the Task 12 and Task 18 changes: Agent Config View 45/45; Bottom Status Bar flow 28/28; `pnpm check:ts` exit 0; `pnpm check:architecture` exit 0 (636 files, 374 runtime edges, 0 errors); `pnpm check:ui-ids` exit 0 (303 definitions, 0 errors).
 
 - vp check: exit 0 (after formatting the 12 files flagged at baseline, including spike/REPORT.md)
 - check:ts: exit 0 · check-config: exit 0 · check:ui-ids: exit 0 (191 definitions, 0 errors, 0 hardcoded sites)

@@ -1,10 +1,26 @@
 import {
   AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_POPUP_ID,
   AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_TRIGGER_ID,
+  AGENT_LAUNCH_OPTIONS__EFFORT_SELECT_TRIGGER_ID,
+  AGENT_LAUNCH_OPTIONS__EFFORT_ITEM_ID_PREFIX,
+  AGENT_LAUNCH_OPTIONS__EFFORT_LIST_ID,
   AGENT_LAUNCH_OPTIONS__LAUNCH_ACTION_BAR_ID,
   AGENT_LAUNCH_OPTIONS__LAUNCH_AGENT_BUTTON_ID,
+  AGENT_LAUNCH_OPTIONS__MODEL_SELECT_TRIGGER_ID,
   AGENT_LAUNCH_OPTIONS__MODEL_GROUP_SELECT_TRIGGER_ID,
+  AGENT_LAUNCH_OPTIONS__MODEL_GROUP_ITEM_ID_PREFIX,
+  AGENT_LAUNCH_OPTIONS__MODEL_GROUP_LIST_ID,
+  AGENT_LAUNCH_OPTIONS__MODEL_SOURCE_ITEM_ID_PREFIX,
+  AGENT_LAUNCH_OPTIONS__MODEL_SOURCE_LIST_ID,
   AGENT_LAUNCH_OPTIONS__OPEN_AGENT_SETTINGS_BUTTON_ID,
+  AGENT_LAUNCH_OPTIONS__OUTPUT_STYLE_CREATE_NEW_ID,
+  AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_CLEAR_ID_PREFIX,
+  AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_ITEM_ID_PREFIX,
+  AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_LIST_ID_PREFIX,
+  AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_SELECT_ALL_ID_PREFIX,
+  AGENT_LAUNCH_OPTIONS__OPTION_SELECT_ITEM_ID_PREFIX,
+  AGENT_LAUNCH_OPTIONS__OPTION_SELECT_LIST_ID_PREFIX,
+  AGENT_LAUNCH_OPTIONS__OPTION_SELECT_TRIGGER_ID_PREFIX,
   AGENT_LAUNCH_OPTIONS__RESET_LAUNCH_DEFAULTS_BUTTON_ID,
   AGENT_LAUNCH_OPTIONS__ROOT_ID,
   AGENT_LAUNCH_OPTIONS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX,
@@ -12,11 +28,27 @@ import {
 import {
   AGENT_SETTINGS__FAST_HOVER_CARD_POPUP_ID,
   AGENT_SETTINGS__FAST_HOVER_CARD_TRIGGER_ID,
+  AGENT_SETTINGS__EFFORT_SELECT_TRIGGER_ID,
+  AGENT_SETTINGS__EFFORT_ITEM_ID_PREFIX,
+  AGENT_SETTINGS__EFFORT_LIST_ID,
   AGENT_SETTINGS__LAUNCH_ACTION_BAR_ID,
   AGENT_SETTINGS__LAUNCH_AGENT_BUTTON_ID,
   AGENT_SETTINGS__LAUNCH_CONFIGURATION_FORM_ID,
+  AGENT_SETTINGS__MODEL_SELECT_TRIGGER_ID,
   AGENT_SETTINGS__MODEL_GROUP_SELECT_TRIGGER_ID,
+  AGENT_SETTINGS__MODEL_GROUP_ITEM_ID_PREFIX,
+  AGENT_SETTINGS__MODEL_GROUP_LIST_ID,
+  AGENT_SETTINGS__MODEL_SOURCE_ITEM_ID_PREFIX,
+  AGENT_SETTINGS__MODEL_SOURCE_LIST_ID,
   AGENT_SETTINGS__OPEN_AGENT_SETTINGS_BUTTON_ID,
+  AGENT_SETTINGS__OUTPUT_STYLE_CREATE_NEW_ID,
+  AGENT_SETTINGS__OPTION_CHECKBOX_CLEAR_ID_PREFIX,
+  AGENT_SETTINGS__OPTION_CHECKBOX_ITEM_ID_PREFIX,
+  AGENT_SETTINGS__OPTION_CHECKBOX_LIST_ID_PREFIX,
+  AGENT_SETTINGS__OPTION_CHECKBOX_SELECT_ALL_ID_PREFIX,
+  AGENT_SETTINGS__OPTION_SELECT_ITEM_ID_PREFIX,
+  AGENT_SETTINGS__OPTION_SELECT_LIST_ID_PREFIX,
+  AGENT_SETTINGS__OPTION_SELECT_TRIGGER_ID_PREFIX,
   AGENT_SETTINGS__RESET_LAUNCH_DEFAULTS_BUTTON_ID,
   AGENT_SETTINGS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX,
 } from "../../config/definitions/ui-ids/agent-settings-ids.js";
@@ -966,9 +998,15 @@ class AgentConfigCore {
             .bg(t.popover)
             .child(
               this.scrollArea(
-                "group-list",
+                this.settingsContext
+                  ? AGENT_SETTINGS__MODEL_GROUP_LIST_ID
+                  : AGENT_LAUNCH_OPTIONS__MODEL_GROUP_LIST_ID,
                 option.groups.map((g) =>
-                  this.selectionListItem(`group-${g.id}`, t, 4)
+                  this.selectionListItem(
+                    `${this.settingsContext ? AGENT_SETTINGS__MODEL_GROUP_ITEM_ID_PREFIX : AGENT_LAUNCH_OPTIONS__MODEL_GROUP_ITEM_ID_PREFIX}${g.id}`,
+                    t,
+                    4,
+                  )
                     .on_click((_e, cx) => {
                       this.modelGroup = g.id;
                       this.groupOpen = false;
@@ -1134,13 +1172,19 @@ class AgentConfigCore {
       .gap(2)
       .child(
         this.scrollArea(
-          "source-list",
+          this.settingsContext
+            ? AGENT_SETTINGS__MODEL_SOURCE_LIST_ID
+            : AGENT_LAUNCH_OPTIONS__MODEL_SOURCE_LIST_ID,
           rows.map((option) =>
             this.tip(
               hoverCardIds("source", option.id, this.settingsContext !== undefined),
-              `source-${option.id}`,
+              `${this.settingsContext ? AGENT_SETTINGS__MODEL_SOURCE_ITEM_ID_PREFIX : AGENT_LAUNCH_OPTIONS__MODEL_SOURCE_ITEM_ID_PREFIX}${option.id}`,
               option.label,
-              this.selectionListItem(`source-${option.id}`, t, 0)
+              this.selectionListItem(
+                `${this.settingsContext ? AGENT_SETTINGS__MODEL_SOURCE_ITEM_ID_PREFIX : AGENT_LAUNCH_OPTIONS__MODEL_SOURCE_ITEM_ID_PREFIX}${option.id}`,
+                t,
+                0,
+              )
                 .w_full()
                 .pl(8)
                 .pr(2)
@@ -1209,9 +1253,12 @@ class AgentConfigCore {
 
   effortList(t: ThemeTokens): Element {
     return this.scrollArea(
-      "effort-list",
+      this.settingsContext ? AGENT_SETTINGS__EFFORT_LIST_ID : AGENT_LAUNCH_OPTIONS__EFFORT_LIST_ID,
       (this.current()?.efforts ?? []).map((e) =>
-        this.selectionListItem(`effort-${e}`, t)
+        this.selectionListItem(
+          `${this.settingsContext ? AGENT_SETTINGS__EFFORT_ITEM_ID_PREFIX : AGENT_LAUNCH_OPTIONS__EFFORT_ITEM_ID_PREFIX}${e}`,
+          t,
+        )
           .on_click((_e, cx) => {
             this.effort = e;
             this.open = null;
@@ -1241,14 +1288,27 @@ class AgentConfigCore {
     return SelectTrigger(options);
   }
 
+  selectTriggerId(id: string): string {
+    const settingsSurface = this.settingsContext !== undefined;
+    if (id === "model")
+      return settingsSurface
+        ? AGENT_SETTINGS__MODEL_SELECT_TRIGGER_ID
+        : AGENT_LAUNCH_OPTIONS__MODEL_SELECT_TRIGGER_ID;
+    if (id === "effort")
+      return settingsSurface
+        ? AGENT_SETTINGS__EFFORT_SELECT_TRIGGER_ID
+        : AGENT_LAUNCH_OPTIONS__EFFORT_SELECT_TRIGGER_ID;
+    return `${settingsSurface ? AGENT_SETTINGS__OPTION_SELECT_TRIGGER_ID_PREFIX : AGENT_LAUNCH_OPTIONS__OPTION_SELECT_TRIGGER_ID_PREFIX}${id}`;
+  }
+
   selectList(
-    id: string,
-    options: string[],
+    listId: string,
+    options: { id: string; label: string; value: string }[],
     current: unknown,
     onPick: (name: string, cx: Context) => void,
     t: ThemeTokens,
   ): Element {
-    return SelectList(id, options, current, onPick, t);
+    return SelectList({ listId, options, current, onPick, t });
   }
 
   toggleOptionSelect(id: string, cx: Context): void {
@@ -1261,7 +1321,7 @@ class AgentConfigCore {
     const option = this.spec.options[id];
     if (option.type === "model") {
       return this.selectTrigger({
-        id: "model-select",
+        id: this.selectTriggerId(id),
         label: option.label,
         value: this.current()?.label ?? "…",
         open: this.open === "model",
@@ -1272,7 +1332,7 @@ class AgentConfigCore {
     if (option.type === "effort") {
       if ((this.current()?.efforts ?? []).length === 0) return null;
       return this.selectTrigger({
-        id: "effort-select",
+        id: this.selectTriggerId(id),
         label: option.label,
         value: EFFORT_LABEL[this.effort as string] ?? this.effort ?? "…",
         open: this.open === "effort",
@@ -1287,7 +1347,7 @@ class AgentConfigCore {
   optionSelectTrigger(id: string, option: OptionSpec, t: ThemeTokens): Element {
     const styles = option.source === "claudeOutputStyles";
     return this.selectTrigger({
-      id: `${id}-select`,
+      id: this.selectTriggerId(id),
       label: this.getOptionFieldLabel(option, styles),
       value: this.values[id] as string,
       open: this.open === id || (styles && this.naming),
@@ -1328,9 +1388,21 @@ class AgentConfigCore {
       option.source === "claudeOutputStyles"
         ? [...this.styles, NEW_STYLE]
         : (option.choices as string[]);
+    const settingsSurface = this.settingsContext !== undefined;
+    const itemIdPrefix = settingsSurface
+      ? AGENT_SETTINGS__OPTION_SELECT_ITEM_ID_PREFIX
+      : AGENT_LAUNCH_OPTIONS__OPTION_SELECT_ITEM_ID_PREFIX;
+    const items = choices.map((value) => {
+      let itemId = `${itemIdPrefix}${id}-${value}`;
+      if (value === NEW_STYLE)
+        itemId = settingsSurface
+          ? AGENT_SETTINGS__OUTPUT_STYLE_CREATE_NEW_ID
+          : AGENT_LAUNCH_OPTIONS__OUTPUT_STYLE_CREATE_NEW_ID;
+      return { id: itemId, label: value, value };
+    });
     return this.selectList(
-      id,
-      choices,
+      `${settingsSurface ? AGENT_SETTINGS__OPTION_SELECT_LIST_ID_PREFIX : AGENT_LAUNCH_OPTIONS__OPTION_SELECT_LIST_ID_PREFIX}${id}`,
+      items,
       this.values[id],
       (name, cx) => this.selectOptionChoice(id, name, cx),
       t,
@@ -1356,18 +1428,31 @@ class AgentConfigCore {
     ];
   }
 
+  checkboxOptionAction(id: string, label: string, all: boolean, t: ThemeTokens): Element {
+    let actionId: string;
+    if (all) {
+      actionId = this.settingsContext
+        ? `${AGENT_SETTINGS__OPTION_CHECKBOX_SELECT_ALL_ID_PREFIX}${id}`
+        : `${AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_SELECT_ALL_ID_PREFIX}${id}`;
+    } else {
+      actionId = this.settingsContext
+        ? `${AGENT_SETTINGS__OPTION_CHECKBOX_CLEAR_ID_PREFIX}${id}`
+        : `${AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_CLEAR_ID_PREFIX}${id}`;
+    }
+    return div()
+      .id(actionId)
+      .cursor_pointer()
+      .text_size(10)
+      .text_color(t.accent)
+      .hover((s) => s.opacity(0.7))
+      .on_click((_e, cx) => this.setAllCheckboxOptions(id, all, cx))
+      .child(label);
+  }
+
   checkboxGroup(id: string, t: ThemeTokens): Element {
     const option = this.spec.options[id];
     const on = new Set(this.values[id] as string[]);
-    const link = (key: string, label: string, all: boolean) =>
-      div()
-        .id(key)
-        .cursor_pointer()
-        .text_size(10)
-        .text_color(t.accent)
-        .hover((s) => s.opacity(0.7))
-        .on_click((_e, cx) => this.setAllCheckboxOptions(id, all, cx))
-        .child(label);
+    const settingsSurface = this.settingsContext !== undefined;
     return v_flex()
       .mx(6)
       .py(6)
@@ -1383,15 +1468,21 @@ class AgentConfigCore {
           .items_center()
           .child(div().flex_1().text_size(9).text_color(t.dim).child(option.label))
           .when(option.bulk, (el) =>
-            el.child(link(`${id}-all`, "all", true)).child(link(`${id}-clear`, "clear", false)),
+            el
+              .child(this.checkboxOptionAction(id, "all", true, t))
+              .child(this.checkboxOptionAction(id, "clear", false, t)),
           ),
       )
       .child(
         this.scrollArea(
-          `${id}-list`,
+          `${settingsSurface ? AGENT_SETTINGS__OPTION_CHECKBOX_LIST_ID_PREFIX : AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_LIST_ID_PREFIX}${id}`,
           option.items!.map((item) => {
             const checked = on.has(item.id);
-            return this.selectionListItem(`${id}-${item.id}`, t, 0)
+            return this.selectionListItem(
+              `${settingsSurface ? AGENT_SETTINGS__OPTION_CHECKBOX_ITEM_ID_PREFIX : AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_ITEM_ID_PREFIX}${id}-${item.id}`,
+              t,
+              0,
+            )
               .flex_shrink(0)
               .on_click((_e, cx) => this.toggleCheckboxOption(id, item.id, cx))
               .child(

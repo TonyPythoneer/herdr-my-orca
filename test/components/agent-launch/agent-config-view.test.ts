@@ -9,6 +9,24 @@ import { hoverCardIds } from "../../../src/components/agent-launch/hover-card-po
 import { providerIcon, providerList } from "../../../src/components/agent-launch/provider-list.js";
 import { SPECS } from "../../../src/services/agent-launch/agent-flyout.js";
 import {
+  AGENT_LAUNCH_OPTIONS__MODEL_GROUP_ITEM_ID_PREFIX,
+  AGENT_LAUNCH_OPTIONS__EFFORT_SELECT_TRIGGER_ID,
+  AGENT_LAUNCH_OPTIONS__MODEL_SELECT_TRIGGER_ID,
+  AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_CLEAR_ID_PREFIX,
+  AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_ITEM_ID_PREFIX,
+  AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_SELECT_ALL_ID_PREFIX,
+  AGENT_LAUNCH_OPTIONS__OPTION_SELECT_ITEM_ID_PREFIX,
+  AGENT_LAUNCH_OPTIONS__OUTPUT_STYLE_CREATE_NEW_ID,
+  AGENT_LAUNCH_OPTIONS__OPTION_SELECT_TRIGGER_ID_PREFIX,
+} from "../../../src/config/definitions/ui-ids/agent-launch-options-ids.js";
+import {
+  AGENT_SETTINGS__EFFORT_SELECT_TRIGGER_ID,
+  AGENT_SETTINGS__MODEL_SELECT_TRIGGER_ID,
+  AGENT_SETTINGS__OPTION_SELECT_ITEM_ID_PREFIX,
+  AGENT_SETTINGS__OPTION_SELECT_TRIGGER_ID_PREFIX,
+  AGENT_SETTINGS__OUTPUT_STYLE_CREATE_NEW_ID,
+} from "../../../src/config/definitions/ui-ids/agent-settings-ids.js";
+import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
   type AgentConfigContext,
@@ -1043,7 +1061,10 @@ it("validates style names and cancels naming from the selector and the Escape ke
   menu.optionSelectTrigger("outputStyle", menu.spec.options.outputStyle, theme);
   const toggle = harness.runtime.handlers
     .slice(clickFrom)
-    .find(([name, , id]) => name === "on_click" && id === "outputStyle-select");
+    .find(
+      ([name, , id]) =>
+        name === "on_click" && id === `${AGENT_LAUNCH_OPTIONS__OPTION_SELECT_TRIGGER_ID_PREFIX}outputStyle`,
+    );
   assert.ok(toggle);
   menu.open = null;
   await toggle[1]({}, harness.cx);
@@ -1083,7 +1104,11 @@ it("renders selector, checklist, grouped-model, and mixed editor controls", () =
   codex.menu.model = "fast-model";
   assert.ok(codex.menu.selectFieldGroup(["model", "effort", "fast"], t).length > 0);
   const checklist = codex.menu.checkboxGroup("codexOff", t);
-  assert.match(JSON.stringify(plain(nodeOf(checklist))), /codexOff-all/);
+  assert.ok(
+    JSON.stringify(plain(nodeOf(checklist))).includes(
+      `${AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_SELECT_ALL_ID_PREFIX}codexOff`,
+    ),
+  );
   assert.ok(
     codex.menu.sectionBody({ title: "OTHER", options: Object.keys(codex.menu.spec.options) }, t),
   );
@@ -1245,11 +1270,20 @@ it("sets the checklist from its all and clear links and toggles one row from its
   harness.runtime.handlers.length = 0;
   menu.checkboxGroup("codexOff", themeFixture());
 
-  handlerNamed(harness, "codexOff-all")({}, asContext(harness.cx));
+  handlerNamed(
+    harness,
+    `${AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_SELECT_ALL_ID_PREFIX}codexOff`,
+  )({}, asContext(harness.cx));
   assert.deepEqual(menu.values.codexOff, everyItem);
-  handlerNamed(harness, "codexOff-clear")({}, asContext(harness.cx));
+  handlerNamed(
+    harness,
+    `${AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_CLEAR_ID_PREFIX}codexOff`,
+  )({}, asContext(harness.cx));
   assert.deepEqual(menu.values.codexOff, []);
-  handlerNamed(harness, "codexOff-apps")({}, asContext(harness.cx));
+  handlerNamed(
+    harness,
+    `${AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_ITEM_ID_PREFIX}codexOff-apps`,
+  )({}, asContext(harness.cx));
   assert.deepEqual(menu.values.codexOff, ["apps"]);
   await settle(harness);
   const saved = JSON.parse(harness.runtime.files.get("/home/agent-config.json") ?? "{}");
@@ -1291,11 +1325,17 @@ it("picks an output style from its list and starts a new style from the same lis
   harness.runtime.handlers.length = 0;
   menu.renderOptionSelectionList("outputStyle", themeFixture());
 
-  handlerNamed(harness, "outputStyle-Explanatory")({}, asContext(harness.cx));
+  handlerNamed(
+    harness,
+    `${AGENT_LAUNCH_OPTIONS__OPTION_SELECT_ITEM_ID_PREFIX}outputStyle-Explanatory`,
+  )({}, asContext(harness.cx));
   assert.equal(menu.values.outputStyle, "Explanatory");
   assert.equal(menu.open, null);
 
-  handlerNamed(harness, "outputStyle-+ New style…")({}, asContext(harness.cx));
+  handlerNamed(harness, AGENT_LAUNCH_OPTIONS__OUTPUT_STYLE_CREATE_NEW_ID)(
+    {},
+    asContext(harness.cx),
+  );
   assert.equal(menu.naming, true);
   assert.equal(harness.runtime.timers.length, 1);
 });
@@ -1309,13 +1349,53 @@ it("opens and closes the model and effort selectors from their boxes", () => {
   harness.menu.renderOptionField("model", themeFixture());
   harness.menu.renderOptionField("effort", themeFixture());
 
-  const modelBox = handlerNamed(harness, "model-select");
+  const modelBox = handlerNamed(harness, AGENT_LAUNCH_OPTIONS__MODEL_SELECT_TRIGGER_ID);
   modelBox({}, asContext(harness.cx));
   assert.equal(harness.menu.open, "model");
   modelBox({}, asContext(harness.cx));
   assert.equal(harness.menu.open, null);
-  handlerNamed(harness, "effort-select")({}, asContext(harness.cx));
+  handlerNamed(harness, AGENT_LAUNCH_OPTIONS__EFFORT_SELECT_TRIGGER_ID)(
+    {},
+    asContext(harness.cx),
+  );
   assert.equal(harness.menu.open, "effort");
+});
+
+it("uses Agent Settings scoped IDs for its option selectors", () => {
+  const harness = startWorld({ key: "claude", argv: ["claude"], checking: true });
+  harness.menu.init({}, asContext(harness.cx));
+  harness.menu.models = FAST_MODELS;
+  harness.menu.model = "fast-model";
+  harness.menu.settingsContext = { key: "claude", argv: ["claude"] };
+  harness.runtime.handlers.length = 0;
+  harness.menu.renderOptionField("model", themeFixture());
+  harness.menu.renderOptionField("effort", themeFixture());
+
+  handlerNamed(harness, AGENT_SETTINGS__MODEL_SELECT_TRIGGER_ID)({}, asContext(harness.cx));
+  assert.equal(harness.menu.open, "model");
+  handlerNamed(harness, AGENT_SETTINGS__EFFORT_SELECT_TRIGGER_ID)({}, asContext(harness.cx));
+  assert.equal(harness.menu.open, "effort");
+  harness.runtime.handlers.length = 0;
+  harness.menu.optionSelectTrigger("outputStyle", harness.menu.spec.options.outputStyle, themeFixture());
+  assert.ok(
+    harness.runtime.handlers.some(
+      ([name, , id]) =>
+        name === "on_click" &&
+        id === `${AGENT_SETTINGS__OPTION_SELECT_TRIGGER_ID_PREFIX}outputStyle`,
+    ),
+  );
+  harness.runtime.handlers.length = 0;
+  harness.menu.renderOptionSelectionList("outputStyle", themeFixture());
+  handlerNamed(harness, AGENT_SETTINGS__OUTPUT_STYLE_CREATE_NEW_ID)(
+    {},
+    asContext(harness.cx),
+  );
+  assert.equal(harness.menu.naming, true);
+  handlerNamed(
+    harness,
+    `${AGENT_SETTINGS__OPTION_SELECT_ITEM_ID_PREFIX}outputStyle-Explanatory`,
+  )({}, asContext(harness.cx));
+  assert.equal(harness.menu.values.outputStyle, "Explanatory");
 });
 
 it("shows the open selector list under its row of controls", () => {
@@ -1495,7 +1575,10 @@ it("sets the model group from its dropdown row and saves the choice", async () =
   harness.runtime.handlers.length = 0;
   menu.withGroupFilter(div(), themeFixture());
 
-  handlerNamed(harness, "group-omlx")({}, asContext(harness.cx));
+  handlerNamed(harness, `${AGENT_LAUNCH_OPTIONS__MODEL_GROUP_ITEM_ID_PREFIX}omlx`)(
+    {},
+    asContext(harness.cx),
+  );
   await settle(harness);
   assert.equal(menu.modelGroup, "omlx");
   assert.equal(menu.groupOpen, false);

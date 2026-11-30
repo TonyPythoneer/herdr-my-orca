@@ -1,9 +1,13 @@
 # AI-first architecture migration: task list (status view)
 
-This file is a status view for the 28-task brief of 2026-11-29. It is not a second
-source of truth. The authoritative checklist, with evidence per item, is
-`docs/migration/ai-first-architecture-tracking.md`. When the two disagree, that file
-wins, and this one must be updated to match.
+> Superseded historical snapshot. This status view describes the `ai-first-migration-work`
+> branch and its earlier verification state. Use
+> [the current architecture tracker](ai-first-architecture-tracking.md) for open tasks and
+> current evidence. Do not treat this file's branch, commit, validation, or authorization
+> status as current.
+
+This file preserves the earlier status view for the 28-task brief of 2026-11-29. It is not a
+second source of truth.
 
 Status key: DONE = implemented and verified; PARTIAL = some items done, others open;
 TODO = not started. Native validation is NOT RUN for every task (no native

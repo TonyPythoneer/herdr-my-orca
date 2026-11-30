@@ -1,41 +1,33 @@
-import { BOTTOM_STATUS_BAR__FLOATING_WORKSPACE_TRIGGER_ID } from "../../config/definitions/ui-ids/bottom-status-bar-ids.js";
+import {
+  BOTTOM_STATUS_BAR__APP_UPDATE_READY_SEGMENT_ID,
+  BOTTOM_STATUS_BAR__CORE_UPDATE_FAILED_SEGMENT_ID,
+  BOTTOM_STATUS_BAR__CORE_UPDATING_SEGMENT_ID,
+  BOTTOM_STATUS_BAR__FLOATING_WORKSPACE_TRIGGER_ID,
+  BOTTOM_STATUS_BAR__HOSTS_SEGMENT_ID,
+  BOTTOM_STATUS_BAR__REFRESH_USAGE_BUTTON_ID,
+} from "../../config/definitions/ui-ids/bottom-status-bar-ids.js";
 import { View, div, image, svg, type Color, type NativeElement } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import {
   appHome,
-  checking,
   exec,
-  hc,
   home,
   keys,
   knownAgents,
   machines,
   nextCommand,
-  panes,
   readTextFile,
   run,
   shared,
-  spaces,
   theme,
   updates,
   watchFolder,
-  type PaneInfo,
 } from "herdr";
 import { themeColor } from "../../primitives/theme-color.js";
 import { SPINNER__PERIOD_MS } from "../../config/ui-settings/primitives/ui-settings.js";
 import { gatewayReadings } from "../../services/usage/gateway-usage.js";
 import { probeLocal } from "../../services/usage/local-usage.js";
-import {
-  FOLLOW_EVERY_MS,
-  FOLLOW_STATE_KEY,
-  moveIntoWorktree,
-  parseForegroundCwd,
-  planFollow,
-  readCheckout,
-  type Checkout,
-  type Move,
-  type SpaceRef,
-} from "../../services/worktrees/wt-follow.js";
+import { WorktreeFollow } from "../../composables/bottom-status-bar/worktree-follow.js";
 import {
   formatBucketChipLabel,
   getTightestUsageBucket,
@@ -99,9 +91,6 @@ const WATCHED_DIRS = (h: string): string[] => [
 
 const MIN_REFRESH_MS = 2000;
 const FALLBACK_MS = 300000;
-const FOLLOW_TTL_MS = 60000;
-const FOLLOW_POLL_MS = 50;
-const FOLLOW_WAIT_MS = 4000;
 
 const SHARED_ASSET_PATHS: Record<string, string> = {
   "mods/orca-status-bar/codex.svg": "mods/orca-assets/codex--orca-status-bar.svg",
@@ -125,10 +114,6 @@ type StatusTheme = Record<
 
 type SegmentOptions = { muted?: boolean; on?: () => void; iconColor?: Color; spin?: boolean };
 
-type KnownSpace = SpaceRef & { checkout: Checkout | null };
-
-type AgentPane = { terminal: string; cwd?: string | null };
-
 type Part = [string | null, string];
 
 function statusTheme(): StatusTheme {
@@ -144,15 +129,6 @@ function statusTheme(): StatusTheme {
     done: themeColor(t.done),
   };
 }
-
-function movedState(): Record<string, unknown> {
-  return (shared(FOLLOW_STATE_KEY) ?? {}) as Record<string, unknown>;
-}
-
-const isAgentPane = (p: PaneInfo): p is PaneInfo & { terminal: string } =>
-  Boolean(p.terminal && p.program?.agent);
-
-const isPresent = (value: string | null): value is string => Boolean(value);
 
 function segment(
   t: StatusTheme,
@@ -360,8 +336,7 @@ export default class OrcaStatus extends View {
   isRefreshing = false;
   lastRefresh = 0;
   gatewayRefreshing = false;
-  wtBusy = false;
-  wtCheckouts: Map<string, { at: number; value: Checkout | null }> | undefined;
+  worktreeFollow = new WorktreeFollow();
 
   init(_props: unknown, cx: Cx): void {
     this.readings = null;
@@ -372,7 +347,7 @@ export default class OrcaStatus extends View {
     this.lastRefresh = 0;
     this.refreshUsage(cx);
     this.watch(cx);
-    this.followIntoWorktree(cx);
+    this.worktreeFollow.start(cx);
     cx.spawn(async (jobCx) => {
       for (;;) {
         if ((await nextCommand()) === "refresh") this.refreshUsage(jobCx, true);
@@ -392,80 +367,6 @@ export default class OrcaStatus extends View {
         } catch {}
       });
     }
-  }
-
-  followIntoWorktree(cx: Cx): void {
-    if (checking()) return;
-    this.wtBusy = false;
-    this.wtCheckouts = new Map();
-    cx.timer.every(FOLLOW_EVERY_MS, (tickCx) => this.followTick(tickCx));
-  }
-
-  async wtCheckout(folder: string): Promise<Checkout | null> {
-    const hit = this.wtCheckouts?.get(folder);
-    if (hit && Date.now() - hit.at < FOLLOW_TTL_MS) return hit.value;
-    const value = await readCheckout(folder, exec);
-    this.wtCheckouts?.set(folder, { at: Date.now(), value });
-    return value;
-  }
-
-  async agentCwds(agentPanes: AgentPane[]): Promise<Record<string, string | null>> {
-    const cwds: Record<string, string | null> = {};
-    for (const pane of agentPanes) {
-      cwds[pane.terminal] = typeof pane.cwd === "string" && pane.cwd ? pane.cwd : null;
-      if (cwds[pane.terminal]) continue;
-      try {
-        const r = await hc(["get", pane.terminal, "--json"]);
-        if (r.code === 0) cwds[pane.terminal] = parseForegroundCwd(r.stdout);
-      } catch {}
-    }
-    return cwds;
-  }
-
-  async knownSpaces<S extends SpaceRef>(
-    snapshot: S[],
-    checkouts = new Map<string, Checkout | null>(),
-  ): Promise<(S & { checkout: Checkout | null })[]> {
-    const known: (S & { checkout: Checkout | null })[] = [];
-    for (const space of snapshot) {
-      if (!space.machine && !checkouts.has(space.folder))
-        checkouts.set(space.folder, await this.wtCheckout(space.folder));
-      known.push({
-        ...space,
-        checkout: space.machine ? null : (checkouts.get(space.folder) ?? null),
-      });
-    }
-    return known;
-  }
-
-  followTick(cx: Cx): void {
-    if (this.wtBusy) return;
-    const agentPanes = (panes() ?? []).filter(isAgentPane);
-    if (!agentPanes.length) return;
-    this.wtBusy = true;
-    cx.spawn(async (jobCx) => {
-      try {
-        const cwds = await this.agentCwds(agentPanes);
-        const checkouts = new Map<string, Checkout | null>();
-        for (const cwd of new Set(Object.values(cwds).filter(isPresent)))
-          checkouts.set(cwd, await this.wtCheckout(cwd));
-        const known = await this.knownSpaces(spaces() ?? [], checkouts);
-        const move = planFollow({
-          spaces: known,
-          panes: agentPanes,
-          cwds,
-          cwdCheckouts: Object.fromEntries(checkouts),
-          moved: movedState(),
-        });
-        if (move) await this.followMove(move, known, jobCx);
-      } finally {
-        this.wtBusy = false;
-      }
-    });
-  }
-
-  async followMove(move: Move, known: KnownSpace[], cx: Cx): Promise<void> {
-    return moveIntoWorktree(move, known, cx, FOLLOW_POLL_MS, FOLLOW_WAIT_MS);
   }
 
   refreshGatewayUsage(cx: Cx): void {
@@ -582,6 +483,7 @@ export default class OrcaStatus extends View {
 
   refreshUsageButton(t: StatusTheme): NativeElement {
     return h_flex()
+      .id(BOTTOM_STATUS_BAR__REFRESH_USAGE_BUTTON_ID)
       .px(2.5)
       .py(2)
       .rounded(3)
@@ -615,7 +517,7 @@ export default class OrcaStatus extends View {
       .items_center()
       .when(up.core.updating, (el) =>
         el.child(
-          segment(t, "st-core-updating", "refresh-cw", "Updating", {
+          segment(t, BOTTOM_STATUS_BAR__CORE_UPDATING_SEGMENT_ID, "refresh-cw", "Updating", {
             spin: true,
             on: openSettings("updates"),
           }),
@@ -623,7 +525,7 @@ export default class OrcaStatus extends View {
       )
       .when(!up.core.updating && Boolean(up.core.error), (el) =>
         el.child(
-          segment(t, "st-core-failed", "alert-circle", "1 server update failed", {
+          segment(t, BOTTOM_STATUS_BAR__CORE_UPDATE_FAILED_SEGMENT_ID, "alert-circle", "1 server update failed", {
             iconColor: t.blocked,
             on: openSettings("updates"),
           }),
@@ -631,7 +533,7 @@ export default class OrcaStatus extends View {
       )
       .when(Boolean(up.app.ready), (el) =>
         el.child(
-          segment(t, "st-app-ready", "circle-check", "Update ready", {
+          segment(t, BOTTOM_STATUS_BAR__APP_UPDATE_READY_SEGMENT_ID, "circle-check", "Update ready", {
             iconColor: t.done,
             on: openSettings("updates"),
           }),
@@ -639,7 +541,7 @@ export default class OrcaStatus extends View {
       )
       .when(hostsKnown, (el) =>
         el.child(
-          segment(t, "st-hosts", "server", `${connected} host${connected === 1 ? "" : "s"}`, {
+          segment(t, BOTTOM_STATUS_BAR__HOSTS_SEGMENT_ID, "server", `${connected} host${connected === 1 ? "" : "s"}`, {
             muted: true,
             on: openSettings("machines"),
           }),

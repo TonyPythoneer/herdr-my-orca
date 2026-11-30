@@ -1,5 +1,9 @@
 # Vite+ migration — status in PR #33
 
+> Superseded historical snapshot. The branch, PR state, tool counts, CI evidence, and merge
+> gates below describe an earlier migration review. Check the current `package.json`, workflows,
+> and [architecture contract](../AGENTS.md) before using those details.
+
 Base: `main` at `8e7e2be`. Branch: `refactor/vite-plus-migration`. PR:
 https://github.com/TonyPythoneer/herdr-my-orca/pull/33. This is the only migration
 PR; do not merge it until the blockers below are accepted or closed.

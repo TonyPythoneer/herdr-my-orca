@@ -62,11 +62,27 @@ Selection-list and scroll-viewport implementations in the agent-launch product c
 
 ### Duplicate visual assets
 
-Exact SHA-256 comparison of the 179 delivered `mods/**/*.svg` files (re-verified on this tree) found **0 duplicate content groups**. Surface-specific variants (for example `chevron-left--orca-header.svg` vs `chevron-left--orca-agent-settings.svg`; `close--orca-header.svg` vs `x--orca-context-menu.svg`) differ in encoding and carry distinct surface contracts, so they are intentionally distinct identities and were not treated as duplicates. No inline `<svg>`, `<path>` data, or hand-drawn SVG literal exists in `src/components/` or the asset definition files; icons are loaded by asset path through GPUI `svg(path)`.
+The 179 delivered SVGs have **0 byte-identical SHA-256 groups**. A structural comparison that ignores XML formatting and root `class` but retains viewBox, dimensions, paint attributes and path data found 13 exact equivalence groups (29 files total):
+
+- `workflow--orca-pane-header.svg`, `workflow--orca-right-sidebar-placeholders.svg`, `workflow--orca-context-menu.svg`
+- `ellipsis--orca-files.svg`, `ellipsis--orca-pane-header.svg`
+- `x--orca-files.svg`, `x--orca-context-menu.svg`, `x--orca-pane-header.svg`
+- `folder-plus--orca-files.svg`, `folder-plus--orca-landing.svg`
+- `bell--orca-sidebar-top.svg`, `bell--orca-context-menu.svg`
+- `plus--orca-changes.svg`, `plus--orca-agent-flyout.svg`
+- `minus--orca-changes.svg`, `minus--orca-float-workspace.svg`
+- `square-terminal--orca-agent-settings.svg`, `terminal-square.svg`
+- `chevron-down--orca-agent-settings.svg`, `chevron-down--orca-files.svg`
+- `git-branch-plus--orca-context-menu.svg`, `git-branch-plus--orca-landing.svg`
+- `chevron-right--orca-agent-settings.svg`, `chevron-right--orca-files.svg`, `chevron-right--orca-changes.svg`
+- `pencil--orca-context-menu.svg`, `pencil--orca-files.svg`
+- `folder--orca-sidebar-projects.svg`, `folder--orca-files.svg`
+
+These are consolidation candidates, not yet removals: before deleting a surface-named file, map every source and delivered reference and verify the shared asset packaging contract. Different UI identities do not require separate visual assets, but consumer ownership and asset lookup behavior still need preserving. Related files with different stroke widths or intrinsic dimensions are not in these equivalence groups. No inline `<svg>`, `<path>` data, or hand-drawn SVG literal exists in `src/components/` or the asset definition files; icons are loaded by asset path through GPUI `svg(path)`.
 
 ### Native icons
 
-The available gpui-kit/gpui-base host surface declares components (`Button`, `Checkbox`, `Switch`, `Popover`, `HoverCard`, `Select`) and `svg(path: string)`, but no icon glyph catalog or native icon component. Icons therefore remain asset-path lookups into `mods/orca-assets/`; there is no native icon equivalent to consolidate onto.
+The checked-in pinned host surface (`types/herdr/host.d.ts`, `svg(path: string)` at line 7119) declares native components but no icon glyph catalog or native icon component. Icons therefore remain asset-path lookups into `mods/orca-assets/`; there is no native icon equivalent to consolidate onto.
 
 ### Centralized static asset definitions
 
@@ -79,15 +95,15 @@ These are path aliases needed by delivered mod boundaries, not duplicate SVG def
 
 ### Preservation
 
-No brand logo, agent logo, or provider logo was removed, re-encoded, or remapped; the original logo color policy and theme-tinting policy are untouched; licensing and notices are untouched.
+No brand logo, agent logo, or provider logo was removed, re-encoded, or remapped during this read-only audit. Existing color and theme-tinting policies were not changed. License/notice files were not changed; asset-by-asset license attribution was not independently re-audited.
 
 ### Icon/asset duplication fixes evaluated
 
 | Candidate | Fix considered | Concrete technical reason not applied |
 |---|---|---|
-| Duplicate delivered SVG removal | Remove any byte-identical SVG and remap references | 0 of 179 files share SHA-256 content; no safely redundant asset identified by content. |
+| Duplicate delivered SVG removal | Remove duplicate files and remap references | No byte-identical file pairs; 13 structurally equivalent groups are listed above. They need consumer and delivery mapping before removal. |
 | Close-icon consolidation (`close--orca-header`, `win-close`, `x--orca-context-menu`) | Reuse one asset for all close semantics | 3 distinct encodings with distinct surface contracts (tab close, window close, context-menu close); differently encoded surface assets are distinct identities; remapping breaks host-loaded asset lookups in their consuming mods. |
-| Chevron consolidation across surfaces | Reuse `chevron-left--orca-agent-settings.svg` for header/files variants | Each variant is separately referenced (direct path or surface alias) by its consuming mod; encodings differ; no byte-identical pair exists. |
+| Chevron consolidation across surfaces | Reuse one exact equivalent path across consuming mods | `chevron-down--orca-agent-settings.svg` / `chevron-down--orca-files.svg` and three `chevron-right--*` files are structurally equivalent; source and delivery references still need a complete remapping pass. |
 | Native icon replacement | Migrate `svg(path)` usage onto a native icon API | No icon glyph catalog or native icon component is declared in the available gpui-kit/gpui-base host surface. |
 
 ## Counts and disposition
@@ -97,7 +113,7 @@ No brand logo, agent logo, or provider logo was removed, re-encoded, or remapped
 - Product hover-card duplication found: 0; the existing product uses GPUI `HoverCard` directly.
 - Duplicated selection-list or scroll-viewport consumers found: 0; inspected consumers reuse `src/primitives/select.ts`.
 - Inline hand-drawn SVG definitions found: 0.
-- Duplicate delivered SVG file contents found: 0 of 179.
+- Duplicate delivered SVG file contents found: 0 byte-identical groups; 13 structurally equivalent groups across 29 files need a reference and delivery mapping before safe removal.
 - Safe fixes applied: 2. `copyLaunchCommandButton` → `DialogButton` and `saveOptionEditorButton` → `IconButton` are behavior-identical under their new dedicated tests. `actionButton`, `confirmButton`, `resetDefaultsButton`, and `AgentAvailabilitySwitch` are retained with documented deltas below.
 
 ## Task 21/22 follow-up
@@ -128,7 +144,7 @@ Replaced the hand-rolled `h_flex()` with `IconButton(id, "Save", svg(...).size(1
 - Property: **gap placement, child order, label element**. Before: `gap(6)` on the root between a styled label `div` (text size 10, muted) and the icon, label before icon. After: `DialogButton` puts `gap` on the inner wrapper, always orders icon before label, and renders the label as plain text. Structural; retained.
 
 ### AgentAvailabilitySwitch (Task 21) — native Switch cannot match 27×17
-The pinned Herdr host types declare `export const Switch: ComponentType;` (`types/herdr/host.d.ts:7395`), with the release doc "/** A controlled switch. No styling. */" (gpui-kit.d.ts:20755-20756). `Switch` is a plain `ComponentType` exposing no width/height/track/thumb geometry property. It cannot be styled to the product's 27×17 track / 11×11 thumb (inset 2, `config/ui-settings/agent-settings/sidebar.ts:9-18`). Missing property precisely: **no track/thumb sizing API on `Switch`**. The custom switch (track/thumb geometry, row-scoped hover via `owner.railControlHover`, `cx.stop_propagation()`, `role("switch")`) is retained; a styled switch primitive would be required for safe migration.
+The pinned host types declare `Switch` as a `ComponentType` (`types/herdr/host.d.ts:7395`); `ComponentType` exposes only `new(id)` at `types/herdr/host.d.ts:7344-7346`. No width/height/track/thumb geometry options are available. It cannot be configured to match the product's 27×17 track / 11×11 thumb (inset 2, `config/ui-settings/agent-settings/sidebar.ts:9-18`). The custom switch (track/thumb geometry, row-scoped hover via `owner.railControlHover`, `cx.stop_propagation()`, `role("switch")`) is retained; a styled switch primitive would be required for safe migration.
 
-### Native icon consolidation (Task 22) — impossible
-The pinned gpui-kit/gpui-base host surface declares `export function svg(path: string): NativeElement;` (gpui-kit.d.ts:20329) and components `Button`/`Checkbox`/`Switch`/`Popover`/`HoverCard`/`Select`, but **no icon glyph catalog or native icon component**. Icons therefore remain asset-path lookups into `mods/orca-assets/`; there is no native icon equivalent to consolidate onto. Cited type-definition line: gpui-kit.d.ts:20329. No asset removal or consolidation is safe (0 of 179 delivered SVGs are byte-identical duplicates).
+### Native icon consolidation (Task 22) — no native glyph API
+The pinned host surface declares `export function svg(path: string): NativeElement;` in `types/herdr/host.d.ts:7119`, but no icon glyph catalog or native icon component. Icons remain asset-path lookups in `mods/orca-assets/`. Asset consolidation is independently actionable for the 13 structurally equivalent groups above, subject to reference and delivery mapping.

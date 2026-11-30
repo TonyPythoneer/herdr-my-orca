@@ -66,6 +66,40 @@ it("accepts complete prefix constants that end with a separator", () => {
   assert.deepEqual(report.errors, []);
 });
 
+it("accepts a TypeScript alias to a defined UI ID export", () => {
+  const report = checkContract(
+    new Map([
+      [
+        `${definitions}header-ids.ts`,
+        'export const HEADER__TAB_BAR_LIST_ID = "header--tab-bar-list";',
+      ],
+      [
+        "src/components/x.ts",
+        'import { HEADER__TAB_BAR_LIST_ID as LOCAL_ID } from "../config/definitions/ui-ids/header-ids.js";\nconst y = foo.id(LOCAL_ID);',
+      ],
+    ]),
+  );
+  assert.deepEqual(report.errors, []);
+  assert.deepEqual(report.legacyValues, []);
+  assert.deepEqual(report.hardcodedSites, []);
+});
+
+it("rejects a TypeScript alias whose imported export is missing", () => {
+  const report = checkContract(
+    new Map([
+      [
+        `${definitions}header-ids.ts`,
+        'export const HEADER__TAB_BAR_LIST_ID = "header--tab-bar-list";',
+      ],
+      [
+        "src/components/x.ts",
+        'import { MISSING_ID as LOCAL_ID } from "../config/definitions/ui-ids/header-ids.js";',
+      ],
+    ]),
+  );
+  assert.ok(report.errors.some((e) => e.includes("MISSING_ID is not defined in")));
+});
+
 it("rejects malformed exported definitions instead of silently omitting them", () => {
   const report = checkContract(
     new Map([

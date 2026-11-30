@@ -75,9 +75,11 @@ function checkImports(
     }
     const defined = new Set([...targetText.matchAll(definitionPattern)].map(([, name]) => name));
     for (const raw of specifiers.split(",")) {
-      const name = raw.trim();
-      if (name && !defined.has(name))
-        report.errors.push(`${path}: ${name} is not defined in ${source}`);
+      const specifier = raw.trim();
+      if (!specifier) continue;
+      const exported = specifier.split(/\s+as\s+/i)[0].trim();
+      if (exported && !defined.has(exported))
+        report.errors.push(`${path}: ${exported} is not defined in ${source}`);
     }
   }
 }

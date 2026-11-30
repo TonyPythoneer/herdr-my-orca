@@ -2,6 +2,19 @@
 
 The binding policy is in [AGENTS.md](../AGENTS.md). The target vocabulary is defined by [#38](https://github.com/TonyPythoneer/herdr-my-orca/issues/38). Existing legacy identifiers in the mapping below describe the current runtime, not permission to introduce new ones.
 
+## Current source ownership
+
+- `src/primitives/` owns business-agnostic UI and intrinsic interactions.
+- `src/components/` owns product UI.
+- `src/composables/` owns reusable stateful coordination.
+- `src/services/` owns business operations and I/O.
+- `src/config/` owns static settings and definitions.
+- `src/tooling/` owns development and validation.
+
+Static settings live in `src/config/ui-settings/`, `src/config/system-settings/`, or `src/config/definitions/`.
+Run `vpx src/tooling/ui.ts find <term>` to locate a component or identifier. Run `where <id>` to find its canonical definition and consumers. Run `mod <name>` to find pages and associated tests. Run `config find <term>` to locate a static declaration.
+Native TypeScript entry points stay beside their semantic owner as `native-<role>.ts`. Deployment mappings live in `src/build-entries.json`. Tests mirror source ownership under `test/`; delivered-only tests live under `test/delivered/`.
+
 | Behavior                            | Preferred anatomy                                     |
 | ----------------------------------- | ----------------------------------------------------- |
 | Execute a command                   | Button, IconButton, MenuItem                          |
@@ -21,8 +34,7 @@ Actual native behavior determines the name. Do not add a web dependency or claim
 
 ## Legacy runtime location map
 
-Say the words in the first column to a person or an AI and they land on the right mod, layout node and file.
-Mod names follow `orca-<screen area>-<what it draws>`. Layout node ids are older and shorter; the third column maps them.
+This map describes runtime mod names and layout node IDs. Use the UI discovery commands above to find current TypeScript sources. Mod names follow `orca-<screen area>-<what it draws>`. Layout node IDs are older and shorter; the third column maps them.
 
 | What you see                                                                                       | Mod (`mods/…`)                                                                     | Layout node id                                        | Notes                                                                                                                   |
 | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
@@ -102,11 +114,11 @@ Stored data keeps its original names on purpose, so nothing the person saved is 
 - Dynamic IDs use a complete prefix plus a stable identity: `agent-launch-options--model-hover-card-trigger-{modelId}`. Never put the identity before the suffix.
 - Array positions are never UI identities. A stable domain identity that happens to contain a number is valid.
 - Static identities are defined statically. Only genuinely dynamic identities are resolved at runtime.
-- Enforced by `vpx src/tooling/ui-id-contract.ts` (`npm run check:ui-ids`). `--strict` also fails on hardcoded ID sites and is not yet the gate.
+- Enforced by `pnpm check:ui-ids`, which runs `vpx src/tooling/ui-id-contract.ts --strict`.
 
-## 已套用的命名（Applied Naming）
+## Historical naming record
 
-下表記錄分支 `wip/pi1-task` 上已以程式碼變更套用的識別字重命名，依 `git diff c44b3b0..bfe4c19 -- src/ mods/` 所得。所有條目皆標 `(applied)`，已納入正式命名契約。§13 layout id 與 §14 mod 目錄名稱亦已處理（見 docs/layout-mod-migration-plan.md 的 E1–E6）。
+下表是舊遷移提交留下的識別字重命名紀錄，不是目前的原始碼位置索引。請用上方的 UI discovery 指令查找現行來源。表中的歷史分支、提交、行號與舊檔案路徑不保證對應目前工作樹。§13 layout ID 與 §14 mod 目錄名稱的歷史決策見 [layout and mod migration plan](layout-mod-migration-plan.md)。
 
 ### §1：Agent settings view names（views.ts、provider-view.ts）
 

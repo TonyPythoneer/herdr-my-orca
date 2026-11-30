@@ -100,20 +100,26 @@ export function SelectTrigger({
     );
 }
 
-export function SelectList(
-  id: string,
-  options: string[],
-  current: unknown,
-  onPick: (name: string, cx: Context) => void,
-  t: ThemeTokens,
-): Element {
+export function SelectList({
+  listId,
+  options,
+  current,
+  onPick,
+  t,
+}: {
+  listId: string;
+  options: { id: string; label: string; value: string }[];
+  current: unknown;
+  onPick: (value: string, cx: Context) => void;
+  t: ThemeTokens;
+}): Element {
   return SelectionScrollArea(
-    `${id}-list`,
-    options.map((name) =>
-      SelectionListItem(`${id}-${name}`, t)
-        .on_click((_e, cx) => onPick(name, cx))
-        .child(div().flex_1().child(name))
-        .when(name === current, (el) => el.child(div().text_color(t.accent).child("✓"))),
+    listId,
+    options.map((option) =>
+      SelectionListItem(option.id, t)
+        .on_click((_e, cx) => onPick(option.value, cx))
+        .child(div().flex_1().child(option.label))
+        .when(option.value === current, (el) => el.child(div().text_color(t.accent).child("✓"))),
     ),
   );
 }

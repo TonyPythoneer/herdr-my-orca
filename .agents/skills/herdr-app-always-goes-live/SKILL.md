@@ -1,6 +1,6 @@
 ---
 name: herdr-app-always-goes-live
-description: "Required before you create, edit, rename or delete any Herdr App UI file (mods/, layouts/, themes/, keys.json, programs.json, settings.json) in a herdr-my-orca checkout or worktree, or in ~/.config/herdr-app/. The repo is the owner: its new result is always applied to live, even when live differs. Use the aggressive form only when the user asks for it."
+description: "Required before you create, edit, rename or delete any Herdr App UI file (mods/, layouts/, themes/, keys.json, programs.json, settings.json) in a herdr-my-orca checkout or worktree, or in ~/.config/herdr-app/. The repo is authoritative when an authorized sync is performed. Use the aggressive form only when the user asks for it."
 ---
 
 # Herdr App always goes live
@@ -9,7 +9,7 @@ The repo is the owner. Live (`~/.config/herdr-app/`) is a copy that the repo ove
 
 ## Normal sync (default)
 
-1. Edit and test in the repo first. Build managed outputs (see Never).
+1. Edit and test in the repo first. Build mapped outputs with the current verified project build command (see Never).
 2. For each deliverable file the repo changed (`git status`: M, R, A or ??; skip tests and `*.golden.json`), `mkdir -p` the parent, then `cp` repo to live, one file per `cp`. The repo wins even when live differs.
 3. When the repo renamed or deleted a file or mod, delete the old live path in the same task: one `rm` per file, `rm -r` per old mod folder. Remove its layout blocks and `layouts/.state` entries too.
 4. Verify: `cmp` each file, `stat -f %Lp` on both sides for the same mode, and `herdr-app status` shows no new error. Run `herdr-app check` only on the repo tree, never on the live path.

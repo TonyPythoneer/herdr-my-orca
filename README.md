@@ -2,8 +2,8 @@
 
 My [Herdr](https://herdr.dev) config: an Orca-style window built from Herdr's layouts and mods.
 
-> **AI agents**: start with [AGENTS.md](AGENTS.md). For UI
-> work they replace reading this file: `node scripts/ui.mjs <find|where|outline|open|tree|click>`.
+> **AI agents**: start with [AGENTS.md](AGENTS.md). For UI discovery, use
+> `vpx src/tooling/ui.ts <find|where|outline|mod|pages|config>`.
 
 - **Orca**: the `orca` layout (`layouts/orca.json`) and the `orca-*` mods are a re-creation of Orca's UI in Herdr.
 - **Names**: [docs/naming.md](docs/naming.md) maps what you see on screen to mod names, layout node ids and commands.
@@ -28,7 +28,7 @@ My [Herdr](https://herdr.dev) config: an Orca-style window built from Herdr's la
   one, a named tab keeps its name, and the window only follows when the moved tab was on screen.
   The watcher is `orca-status-bar/wt-follow.js` in the always-mounted bottom bar: it reads each agent's
   own process folder (`hc get` → `foreground.cwd`) and polls every 3 s.
-- **Custom**: `orca-tab-dropdown` (the "Start an agent" menu with the `>` setup flyout), `orca-agent-flyout` (model and effort chooser, cached per CLI version), `orca-header` and `orca-right-sidebar-placeholders` changes.
+- **Custom**: `orca-tab-dropdown` (the "Start an agent" menu with the `>` Agent Launch Options action), `orca-agent-flyout` (the Agent Launch Options panel with model and effort choices, cached per CLI version), `orca-header` and `orca-right-sidebar-placeholders` changes.
 - **Refresh branches**: the Projects header's Workspace options popup starts with it. It asks
   `orca-sidebar-projects` (`orca-sidebar-projects.refresh`) to re-read every project it knows — open or closed —
   instead of waiting for the 60-second fallback or a filesystem wake: each project's branch and
@@ -111,19 +111,25 @@ The wrapper passes the payload on to `$HERDR_STATUSLINE`, then `ccstatusline` fr
 
 ## How the repo is organized
 
-- Canonical source is TypeScript under `src/`, split by responsibility: `primitives/` (business-agnostic UI),
-  `components/` (application UI), `composables/` (reusable stateful logic), `services/` (I/O and business
-  operations), `config/` (static settings and definitions), `mods/` (Herdr entry points), `tooling/` (development
-  and verification). See [AGENTS.md](AGENTS.md) for the binding contract and [docs/naming.md](docs/naming.md)
-  for naming and configuration ownership.
-- `mods/` holds generated delivery JavaScript. Do not edit it by hand; change the TypeScript source and rebuild.
-- Shared helpers are declared in [orca-ui/shared/manifest.json](orca-ui/shared/manifest.json), which lists the
-  mods each helper is copied into. The builder writes the copies; `--check` fails on drift.
-- Build and verification: `npm run pack:ts` (Vite+ `vp pack`), then
-  `./node_modules/.bin/vpx src/tooling/build-orca-ui.ts --out .` to write the managed outputs and
-  `--check --out .` to report drift. `npm run pack:delivery` and `vpx src/tooling/verify-output.ts --delivery`
-  verify the delivery.
-- Type and lint checks: `npm run check:ts` and `./node_modules/.bin/vp check`. Tests: `./node_modules/.bin/vp test run test`.
+- Canonical TypeScript source lives under `src/`: `primitives/` owns business-agnostic UI,
+  `components/` owns product UI, `composables/` owns reusable stateful coordination, `services/` owns
+  business operations and I/O, `config/` owns static settings and definitions, and `tooling/` owns
+  development and validation. `src/mods/` is not a source layer. See [AGENTS.md](AGENTS.md) for the
+  binding contract and [docs/naming.md](docs/naming.md) for naming and configuration ownership.
+- Root `mods/` contains Herdr deployment output. Entries with rows in `src/build-entries.json` are
+  generated; unmapped legacy entries remain hand-written deployment files. Do not edit generated
+  output or replace unmapped legacy files. See issue #37 before changing delivery mappings.
+- Shared helpers are declared in [orca-ui/shared/manifest.json](orca-ui/shared/manifest.json), which
+  lists the mods that receive each helper. The builder writes the copies; `--check` reports drift.
+- Run `pnpm pack:ts` for the TypeScript bundles, then `pnpm exec vpx src/tooling/build-orca-ui.ts
+  --out .` to write managed shared outputs. Add `--check` to check for drift. Run
+  `pnpm pack:delivery` and `pnpm exec vpx src/tooling/verify-output.ts --delivery` to verify delivery.
+- Run `pnpm check:ts`, `pnpm check:architecture`, `pnpm check:ui-ids`, and `pnpm test:ts` for
+  non-native checks. Native validation is a separate acceptance stage. Its unavailability does
+  not block development or available non-native checks. Record unavailable native checks as
+  `NATIVE VALIDATION NOT RUN`.
+- Tests mirror their canonical source owners under `test/`. Tests for delivered-only artifacts live
+  under `test/delivered/`.
 - Live config is `~/.config/herdr-app`; changes are copied file by file, never mirrored
   (see [.agents/skills/herdr-app-always-goes-live/SKILL.md](.agents/skills/herdr-app-always-goes-live/SKILL.md)).
 
@@ -141,7 +147,7 @@ These are runtime state or files Herdr writes itself, so they are not in this re
 
 - `data/`, `view.json`, `shared.json`, `seen.json`, `installed.json`, `window.json`, `agent-config.json` (the model cache)
 - `layouts/.state/` (saved clicks), `icons/`, `frame/`, `avatars/`, `telemetry/`
-- `AGENTS.md` (Herdr's own documentation), `*.d.ts`, `jsconfig.json`, `*.bak*`
+- `~/.config/herdr-app/AGENTS.md` (the live configuration's instructions), `*.d.ts`, `jsconfig.json`, `*.bak*`
 
 ## Things to check before using
 
