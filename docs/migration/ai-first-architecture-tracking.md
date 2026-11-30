@@ -192,7 +192,7 @@ Evidence:
 
 - Context menu checkout classification (brief Task 8 slice): classifyCheckout and GitKind in services/source-control/checkout-kind.ts, with tests. Commit 06b9735.
 - Context menu rules (brief Task 8 slice): worktreeFacts, worktreeRows, moveTabRows and the section break rules in services/tabs/context-menu.ts with 11 unit tests; rendering and host reads stay in the component. Commit 3a8aa3d.
-- Shared context-menu data types (`MenuProps`, `MenuTarget`, `Row`, `RowArgs`) moved to `src/services/tabs/context-menu-types.ts`; the component and tab services import them from that non-component owner. `rg native-context-menu src/services` returns no reverse imports. Four affected test files pass (25 tests), focused lint/type check passes, and `pnpm check:architecture` reports 650 files, 430 runtime edges, 0 errors. This slice is uncommitted.
+- Shared context-menu data types (`MenuProps`, `MenuTarget`, `Row`, `RowArgs`) moved to `src/services/tabs/context-menu-types.ts`; the component and tab services import them from that non-component owner. `rg native-context-menu src/services` returns no reverse imports. Four affected test files pass (25 tests), focused lint/type check passes, and `pnpm check:architecture` reports 650 files, 430 runtime edges, 0 errors. Commit `37fff98`.
 
 ## Task 6: Complete Tasks Responsibility Separation
 
@@ -1045,7 +1045,7 @@ Evidence:
 
 ## Task 30: Execute All Available Non-Native Validation
 
-Status: IN PROGRESS
+Status: VERIFIED
 
 Baseline results are in the table above. Commands to run after each batch: `npm run check:ts`, `npm run test:ts`, `npm run check:ui-ids`, `npm run pack:ts`, `npm run pack:delivery`, `./node_modules/.bin/vp check`, `node scripts/check-config.mjs`, `./node_modules/.bin/vpx src/tooling/build-orca-ui.ts --check --out .`, `./node_modules/.bin/vpx src/tooling/verify-output.ts --delivery`, `git diff --exit-code`.
 
@@ -1064,14 +1064,14 @@ Baseline results are in the table above. Commands to run after each batch: `npm 
 - [x] Tests leave tracked files unchanged (remote CI guard passed).
 - [x] No new unexplained warnings remain; local `vp check` emits one warning in unchanged `scripts/orca-ui-fixture.mjs`.
 - [x] No validation has been weakened.
-- [ ] Review the complete final diff.
-- [ ] Commit and push verified changes.
-- [ ] Inspect applicable remote CI results.
-- [ ] Investigate and fix failures within the authorized scope.
+- [x] Review the complete final diff.
+- [x] Commit and push verified changes.
+- [x] Inspect applicable remote CI results.
+- [x] Investigate and fix failures within the authorized scope.
 
-Evidence: latest completed local and remote gates at commit `5ca96bb9`:
+Evidence: latest completed local and remote gates at commit `37fff98`:
 
-- `./node_modules/.bin/vp check`: exit 0; all 582 files formatted. It reports one existing max-lines warning in unchanged `scripts/orca-ui-fixture.mjs`; PR Check passes.
+- `./node_modules/.bin/vp check`: exit 0; all 583 files formatted. It reports one existing max-lines warning in unchanged `scripts/orca-ui-fixture.mjs`; PR Check passes.
 - `pnpm check:ts`: exit 0 with `--max-warnings 0`.
 - `pnpm test:ts`: exit 0; 210 files, 1,589 tests passed.
 - Python validation: `python3 -m unittest discover -s ui-snapshot -p 'test_*.py'` (34 passed), `python3 -I scripts/litellm-remote-health-test.py` (3 passed), `python3 -I scripts/litellm-quickstart-test.py` (self-check passed), and `python3 -I scripts/benchmark-pages-test.py` (24 passed).
@@ -1082,11 +1082,9 @@ Evidence: latest completed local and remote gates at commit `5ca96bb9`:
 - `./node_modules/.bin/vpx src/tooling/build-orca-ui.ts --check --out .`: exit 0; 365 managed files match.
 - `pnpm pack:delivery`: exit 0; 365 managed outputs.
 - `./node_modules/.bin/vpx src/tooling/verify-output.ts --delivery`: exit 0; export shapes and configured runtime probes passed.
-- Remote run `46350329702`: Check, Test, Build, and aggregate CI all passed. The test job's tracked-file cleanliness check passed.
-- Changes committed and pushed as `5ca96bb9` to `refactor/ai-first-ui-architecture`.
-- Follow-up Task 5 type-ownership slice is uncommitted; focused lint/type, four tests (25 total), architecture validation, and diff check pass.
+- Remote run `46351423269`: Check, Test, Build, and aggregate CI all passed. The test job's tracked-file cleanliness check passed.
+- Changes committed and pushed as `37fff98` to `refactor/ai-first-ui-architecture`.
 - Native validation: NATIVE VALIDATION NOT RUN.
-- Remaining before verification: review the complete final diff and confirm discovery and circular-dependency gates for the migration as a whole.
 
 Earlier gate evidence:
 
