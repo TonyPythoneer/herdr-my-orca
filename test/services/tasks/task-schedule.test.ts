@@ -1,8 +1,10 @@
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
-  TASK_TIMEOUT_MS,
-  WINDOW_MINUTES,
+  TASK__TIMEOUT_MS,
+  TASK__WINDOW_MINUTES,
+} from "../../../src/config/system-settings/task-policy";
+import {
   isDue,
   nextDaily,
   nextRunAt,
@@ -334,21 +336,25 @@ test("runTask: argv, cwd and timeout reach exec; the note follows the exit code"
     code: 0,
     note: "last",
   });
-  assert.deepEqual(calls[0], ["tool", ["-a", "b"], { cwd: "/task", timeout: TASK_TIMEOUT_MS }]);
+  assert.deepEqual(calls[0], ["tool", ["-a", "b"], { cwd: "/task", timeout: TASK__TIMEOUT_MS }]);
   await runTask(answer({ code: 0 }), { argv: ["t"] }, { cwd: "/opt", timeout: 9 });
   assert.deepEqual(calls[1], ["t", [], { cwd: "/opt", timeout: 9 }], "options beat the task");
   await runTask(answer({ code: 0 }), { argv: ["t"] });
-  assert.deepEqual(calls[2], ["t", [], { timeout: TASK_TIMEOUT_MS }], "no cwd anywhere sends none");
+  assert.deepEqual(
+    calls[2],
+    ["t", [], { timeout: TASK__TIMEOUT_MS }],
+    "no cwd anywhere sends none",
+  );
   await runTask(answer({ code: 0 }), { argv: ["t"], cwd: 7 });
   assert.deepEqual(
     calls[3],
-    ["t", [], { cwd: 7, timeout: TASK_TIMEOUT_MS }],
+    ["t", [], { cwd: 7, timeout: TASK__TIMEOUT_MS }],
     "a truthy non-string cwd is passed on as legacy did",
   );
   await runTask(answer({ code: 0 }), { argv: ["t"], cwd: "/task" }, { cwd: null });
   assert.deepEqual(
     calls[4],
-    ["t", [], { cwd: "/task", timeout: TASK_TIMEOUT_MS }],
+    ["t", [], { cwd: "/task", timeout: TASK__TIMEOUT_MS }],
     "a null option cwd falls back to the task",
   );
   assert.deepEqual(
@@ -473,7 +479,7 @@ test("parseResets: an API-key or bedrock session is not a plan, so the 5h window
 test("parseResets: Codex reports its windows by length", () => {
   assert.deepEqual(
     codex({
-      primary: { window_minutes: WINDOW_MINUTES.h5, resets_at: 10 },
+      primary: { window_minutes: TASK__WINDOW_MINUTES.h5, resets_at: 10 },
       secondary: { window_minutes: 10080, resets_at: 20 },
     }),
     { h5: 10_000, wk: 20_000, metered5h: true },
@@ -531,7 +537,7 @@ test("runTask: a falsy cwd is omitted, whatever its type", async () => {
   for (const cwd of [0, "", null, false]) await runTask(exec, { argv: ["t"], cwd });
   assert.deepEqual(
     calls.map((args) => args[2]),
-    [0, 1, 2, 3].map(() => ({ timeout: TASK_TIMEOUT_MS })),
+    [0, 1, 2, 3].map(() => ({ timeout: TASK__TIMEOUT_MS })),
   );
   vi.restoreAllMocks();
 });

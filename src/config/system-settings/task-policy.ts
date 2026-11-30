@@ -13,7 +13,7 @@ export const TASK__PING_PROMPT = "ping";
 export const TASK__NEW_TASK_ID_PREFIX = "task-";
 export const TASK__NEW_TASK_NAME = "New task";
 export const TASK__NEW_TASK_TIME_OF_DAY = "09:00";
-export const TASK__NEW_TASK_ARGV = [
+export const TASK__CLAUDE_PING_ARGV = [
   AGENT.claude,
   "-p",
   TASK__PING_PROMPT,
@@ -22,3 +22,9 @@ export const TASK__NEW_TASK_ARGV = [
   "--effort",
   "low",
 ];
+export const TASK__CLAUDE_RESET_PING_ID = "claude-reset-ping";
+export const TASK__CLAUDE_RESET_PING_NAME = "Claude reset ping";
+export const TASK__CODEX_RESET_PING_ID = "codex-reset-ping";
+export const TASK__CODEX_RESET_PING_NAME = "Codex reset ping";
+export const TASK__DEFAULT_CODEX_MODEL = "gpt-5.6-luna";
+export const TASK__WINDOW_MINUTES = { h5: 300, wk: 10080 };

@@ -1,15 +1,15 @@
-import { TASKS__ADD_TASK_BUTTON_ID, TASKS__BACK_BUTTON_ID, TASKS__CANCEL_JSON_EDIT_BUTTON_ID, TASKS__DELETE_TASK_BUTTON_ID_PREFIX, TASKS__PAGE_CONTENT_ID, TASKS__PAGE_ROOT_ID, TASKS__RESET_H5_ID_PREFIX, TASKS__RUN_TASK_BUTTON_ID_PREFIX, TASKS__SAVE_JSON_BUTTON_ID, TASKS__TASK_EDITOR_FORM_ID, TASKS__TASK_ITEM_ID_PREFIX, TASKS__TOGGLE_JSON_EDITOR_BUTTON_ID, TASKS__TOGGLE_TASK_ENABLED_SWITCH_ID_PREFIX } from "./tasks-ids.js";
+import { TASKS__ADD_TASK_BUTTON_ID, TASKS__BACK_BUTTON_ID, TASKS__CANCEL_JSON_EDIT_BUTTON_ID, TASKS__DELETE_TASK_BUTTON_ID_PREFIX, TASKS__FIVE_HOUR_RESET_ROW_ID_PREFIX, TASKS__PAGE_CONTENT_ID, TASKS__PAGE_ROOT_ID, TASKS__RUN_TASK_BUTTON_ID_PREFIX, TASKS__SAVE_JSON_BUTTON_ID, TASKS__TASK_EDITOR_FORM_ID, TASKS__TASK_ITEM_ID_PREFIX, TASKS__TOGGLE_JSON_EDITOR_BUTTON_ID, TASKS__TOGGLE_TASK_ENABLED_SWITCH_ID_PREFIX } from "./tasks-ids.js";
 import { AGENT } from "./agent-catalog.js";
 import { LAYOUT__CENTER_STACK_ID, LAYOUT__TASKS_PAGE_ID, LAYOUT__TERMINALS_PAGE_ID } from "./layout-ids.js";
 import { DialogButton } from "./dialog-button.js";
-import { SHARED, TASKS_VERSION, addDefaultTask, editorFeedback, removeTask, requestTaskRun, saveTaskMutation, saveTasksText, sharedText, toggleTask } from "./tasks.js";
+import { TASKS_VERSION, addDefaultTask, editorFeedback, hasNoFiveHourLimit, removeTask, requestTaskRun, saveTaskMutation, saveTasksText, sharedConfig, sharedResets, sharedTaskState, sharedTasksError, sharedText, toggleTask } from "./tasks.js";
 import { TASK_FIVE_HOUR_WINDOW, TASK_PROVIDERS, TASK_PROVIDER_LABELS, TASK_WINDOW_LABELS } from "./task-providers.js";
 import { TASK__REFRESH_INTERVAL_MS } from "./task-policy.js";
-import { TASKS__BACK_BUTTON_BORDER_RADIUS_PX, TASKS__BACK_BUTTON_SIZE_PX, TASKS__BACK_ICON_SIZE_PX, TASKS__BADGE_BORDER_RADIUS_PX, TASKS__BADGE_HEIGHT_PX, TASKS__BADGE_PX_PX, TASKS__BADGE_TEXT_SIZE_PX, TASKS__BANNER_BORDER_RADIUS_PX, TASKS__BANNER_PX_PX, TASKS__BANNER_TEXT_SIZE_PX, TASKS__BUTTON_HEIGHT_PX, TASKS__BUTTON_PX_PX, TASKS__BUTTON_TEXT_SIZE_PX, TASKS__CARD_ACTIONS_GAP_PX, TASKS__CARD_BORDER_RADIUS_PX, TASKS__CARD_GAP_PX, TASKS__CARD_MAX_WIDTH_PX, TASKS__CARD_PADDING_PX, TASKS__CARD_PB_PX, TASKS__CARD_PX_PX, TASKS__CARD_ROW_GAP_PX, TASKS__COMMAND_TEXT_SIZE_PX, TASKS__EDITOR_ACTIONS_GAP_PX, TASKS__EDITOR_BORDER_RADIUS_PX, TASKS__EDITOR_GAP_PX, TASKS__EDITOR_NOTE_TEXT_SIZE_PX, TASKS__EDITOR_PX_PX, TASKS__EDITOR_ROWS, TASKS__EDITOR_TEXT_SIZE_PX, TASKS__EDITOR_WRAPPER_BORDER_RADIUS_PX, TASKS__EDITOR_WRAPPER_PX_PX, TASKS__EDITOR_WRAPPER_PY_PX, TASKS__EMPTY_BORDER_RADIUS_PX, TASKS__EMPTY_PX_PX, TASKS__EMPTY_TEXT_SIZE_PX, TASKS__HEADER_GAP_PX, TASKS__HEADER_MAX_WIDTH_PX, TASKS__HEADER_PB_PX, TASKS__HEADER_PT_PX, TASKS__HEADER_PX_PX, TASKS__HEADER_TITLE_TEXT_SIZE_PX, TASKS__HEAD_ACTIONS_GAP_PX, TASKS__ICON_SIZE_PX, TASKS__INTRO_TEXT_SIZE_PX, TASKS__LAST_RUN_TEXT_SIZE_PX, TASKS__PAGE_TEXT_SIZE_PX, TASKS__RESET_GAP_PX, TASKS__RESET_PROVIDER_COL_W_PX, TASKS__RESET_ROWS_BORDER_RADIUS_PX, TASKS__RESET_ROWS_GAP_PX, TASKS__RESET_ROWS_PX_PX, TASKS__RESET_ROW_GAP_PX, TASKS__RESET_TEXT_SIZE_PX, TASKS__RESET_TIME_TEXT_SIZE_PX, TASKS__RESET_WINDOW_COL_W_PX, TASKS__ROW_DISABLED_OPACITY, TASKS__RUNNING_TEXT_SIZE_PX, TASKS__SAVED_TEXT_SIZE_PX, TASKS__SCHEDULE_TEXT_SIZE_PX, TASKS__SECTION_GAP_PX, TASKS__SECTION_HEAD_TEXT_SIZE_PX, TASKS__SUMMARY_GAP_PX, TASKS__SUMMARY_ROW_GAP_PX, TASKS__TASK_NAME_TEXT_SIZE_PX, TASKS__TASK_SECTION_GAP_PX, TASKS__TOGGLE_BORDER_RADIUS_PX, TASKS__TOGGLE_HEIGHT_PX, TASKS__TOGGLE_PX_PX, TASKS__TOGGLE_TEXT_SIZE_PX } from "./task-layout.js";
+import { TASKS__BACK_BUTTON_BORDER_RADIUS_PX, TASKS__BACK_BUTTON_SIZE_PX, TASKS__BACK_ICON_SIZE_PX, TASKS__BADGE_BORDER_RADIUS_PX, TASKS__BADGE_HEIGHT_PX, TASKS__BADGE_PX_PX, TASKS__BADGE_TEXT_SIZE_PX, TASKS__BANNER_BORDER_RADIUS_PX, TASKS__BANNER_PADDING_PX, TASKS__BANNER_TEXT_SIZE_PX, TASKS__BUTTON_HEIGHT_PX, TASKS__BUTTON_PX_PX, TASKS__BUTTON_TEXT_SIZE_PX, TASKS__CARD_ACTIONS_GAP_PX, TASKS__CARD_BORDER_RADIUS_PX, TASKS__CARD_GAP_PX, TASKS__CARD_MAX_WIDTH_PX, TASKS__CARD_PADDING_PX, TASKS__CARD_PB_PX, TASKS__CARD_PX_PX, TASKS__CARD_ROW_GAP_PX, TASKS__COMMAND_TEXT_SIZE_PX, TASKS__EDITOR_ACTIONS_GAP_PX, TASKS__EDITOR_BORDER_RADIUS_PX, TASKS__EDITOR_GAP_PX, TASKS__EDITOR_NOTE_TEXT_SIZE_PX, TASKS__EDITOR_PADDING_PX, TASKS__EDITOR_ROWS, TASKS__EDITOR_TEXT_SIZE_PX, TASKS__EDITOR_WRAPPER_BORDER_RADIUS_PX, TASKS__EDITOR_WRAPPER_PX_PX, TASKS__EDITOR_WRAPPER_PY_PX, TASKS__EMPTY_BORDER_RADIUS_PX, TASKS__EMPTY_PADDING_PX, TASKS__EMPTY_TEXT_SIZE_PX, TASKS__HEADER_GAP_PX, TASKS__HEADER_MAX_WIDTH_PX, TASKS__HEADER_PB_PX, TASKS__HEADER_PT_PX, TASKS__HEADER_PX_PX, TASKS__HEADER_TITLE_TEXT_SIZE_PX, TASKS__HEAD_ACTIONS_GAP_PX, TASKS__ICON_SIZE_PX, TASKS__INTRO_TEXT_SIZE_PX, TASKS__LAST_RUN_TEXT_SIZE_PX, TASKS__PAGE_TEXT_SIZE_PX, TASKS__RESET_GAP_PX, TASKS__RESET_PROVIDER_COL_W_PX, TASKS__RESET_ROWS_BORDER_RADIUS_PX, TASKS__RESET_ROWS_GAP_PX, TASKS__RESET_ROWS_PADDING_PX, TASKS__RESET_ROW_GAP_PX, TASKS__RESET_TEXT_SIZE_PX, TASKS__RESET_TIME_TEXT_SIZE_PX, TASKS__RESET_WINDOW_COL_W_PX, TASKS__ROW_DISABLED_OPACITY, TASKS__RUNNING_TEXT_SIZE_PX, TASKS__SAVED_TEXT_SIZE_PX, TASKS__SCHEDULE_TEXT_SIZE_PX, TASKS__SECTION_GAP_PX, TASKS__SECTION_HEAD_TEXT_SIZE_PX, TASKS__SUMMARY_GAP_PX, TASKS__SUMMARY_ROW_GAP_PX, TASKS__TASK_NAME_TEXT_SIZE_PX, TASKS__TASK_SECTION_GAP_PX, TASKS__TOGGLE_BORDER_RADIUS_PX, TASKS__TOGGLE_HEIGHT_PX, TASKS__TOGGLE_PX_PX, TASKS__TOGGLE_TEXT_SIZE_PX } from "./task-layout.js";
 import { themeColor } from "./theme-color.js";
 import { View, div, svg } from "gpui-kit";
 import { Textarea, TextareaState, h_flex, v_flex } from "gpui-base";
-import { layout, run, settings, shared, theme } from "herdr";
+import { layout, run, settings, theme } from "herdr";
 
                                        
 const PROVIDERS = TASK_PROVIDERS;
@@ -28,8 +28,8 @@ const NO_WINDOW = "no window reported";
 const NO_NEXT_RUN = "no next run";
 const NEVER_RAN = "Never ran.";
 const PAUSED = "paused";
-const DISABLED_PILL = "Disabled";
-const DISABLED_RUN = `Disabled: ${NO_5H_LIMIT}`;
+const NO_FIVE_HOUR_LIMIT_BADGE = "Disabled";
+const NO_FIVE_HOUR_LIMIT_RUN = `Disabled: ${NO_5H_LIMIT}`;
 const TURN_ON = "Turn on";
 const TURN_OFF = "Turn off";
 const EDIT_JSON = "Edit JSON";
@@ -73,8 +73,8 @@ function find(node, id) {
 	}
 	return null;
 }
-function resetText(exempt, at, now) {
-	if (exempt) return NO_5H_LIMIT;
+function resetText(noFiveHourLimit, at, now) {
+	if (noFiveHourLimit) return NO_5H_LIMIT;
 	if (at) return `${formatClock(at)} · ${formatCountdown(at - now)}`;
 	return NO_WINDOW;
 }
@@ -89,8 +89,8 @@ function lastRunColor(last, t) {
 	if (!last) return t.dim;
 	return last.code === 0 ? t.done : t.blocked;
 }
-function scheduleText(task, disabled, next) {
-	if (disabled) return `${describeTrigger(task)} · ${NO_5H_LIMIT}`;
+function scheduleText(task, noFiveHourLimit, next) {
+	if (noFiveHourLimit) return `${describeTrigger(task)} · ${NO_5H_LIMIT}`;
 	if (!task.enabled) return `${describeTrigger(task)} · ${PAUSED}`;
 	return `${describeTrigger(task)} · ${next ? formatCountdown(next - Date.now()) : NO_NEXT_RUN}`;
 }
@@ -132,19 +132,6 @@ var Tasks = class extends View {
 	}
 	close() {
 		for (const timer of this.timers) timer.cancel();
-	}
-	get config() {
-		return shared(SHARED.config) ?? null;
-	}
-	get resets() {
-		return shared(SHARED.resets) ?? {};
-	}
-	get state() {
-		return shared(SHARED.state) ?? {};
-	}
-	exempt(task) {
-		const trigger = task?.trigger ?? {};
-		return trigger.type === "reset" && trigger.window === FIVE_HOUR && this.resets[String(trigger.provider)]?.metered5h === false;
 	}
 	async apply(cx, mutate, options = {}) {
 		this.error = "";
@@ -214,12 +201,12 @@ var Tasks = class extends View {
 			onActivate: action
 		});
 	}
-	taskEnabledToggle(id, enabled, t, action) {
+	taskEnabledSwitch(id, enabled, t, action) {
 		const label = enabled ? TURN_OFF : TURN_ON;
-		return div().id(id).h(20).px(7).flex_none().flex().items_center().rounded(10).cursor_pointer().bg(enabled ? t.accent : t.raised).text_color(enabled ? t.accent_foreground : t.muted).text_size(10).font_medium().role("button").accessibility_label(label).tooltip(label).on_click(action).child(enabled ? "On" : "Off");
+		return div().id(id).h(20).px(7).flex_none().flex().items_center().rounded(10).cursor_pointer().bg(enabled ? t.accent : t.raised).text_color(enabled ? t.accent_foreground : t.muted).text_size(10).font_medium().role("switch").checked(enabled).accessibility_label(label).tooltip(label).on_click(action).child(enabled ? "On" : "Off");
 	}
-	taskDisabledBadge(t) {
-		return div().h(20).px(7).flex_none().flex().items_center().rounded(10).border_1().border_color(t.border).text_size(10).text_color(t.dim).child(DISABLED_PILL);
+	taskNoFiveHourLimitBadge(t) {
+		return div().h(20).px(7).flex_none().flex().items_center().rounded(10).border_1().border_color(t.border).text_size(10).text_color(t.dim).child(NO_FIVE_HOUR_LIMIT_BADGE);
 	}
 	taskAgentLogoIcon(agent, t) {
 		return svg(MARKS[agent]).size(14).flex_none().text_color(t.muted);
@@ -250,36 +237,36 @@ var Tasks = class extends View {
 		return tasks.length ? tasks.map((task) => this.taskCard(task, t)) : [div().p(16).rounded(8).border_1().border_color(t.border).border_dashed().text_size(12).text_color(t.muted).child(NO_TASKS)];
 	}
 	taskSection(t) {
-		const config = this.config;
-		const error = this.error || shared(SHARED.error) || "";
+		const config = sharedConfig();
+		const error = this.error || sharedTasksError();
 		const tasks = config?.tasks ?? [];
 		return v_flex().w_full().gap(8).child(this.tasksHead(t, `${tasks.length}`)).when(error, (el) => el.child(this.errorBanner(t, error))).when(!config && !error, (el) => el.child(div().p(16).text_size(12).text_color(t.muted).child(WAITING))).children(this.editing ? [this.editorCard(t)] : this.taskRows(t, tasks));
 	}
 	resetCard(t) {
 		const now = Date.now();
 		const row = (provider) => {
-			const entry = this.resets[provider] ?? {};
-			const exempt = entry.metered5h === false;
+			const entry = sharedResets()[provider] ?? {};
+			const noFiveHourLimit = entry.metered5h === false;
 			const at = typeof entry.h5 === "number" && entry.h5 > now ? entry.h5 : null;
-			return h_flex().id(`${TASKS__RESET_H5_ID_PREFIX}${provider}`).w_full().items_center().gap(8).child(div().w(64).flex_none().text_size(11).text_color(t.muted).child(providerLabel(provider))).child(div().w(52).flex_none().text_size(11).text_color(t.dim).child(windowLabel(FIVE_HOUR))).child(div().flex_1().min_w(0).text_size(11).text_color(at ? t.foreground : t.dim).child(resetText(exempt, at, now)));
+			return h_flex().id(`${TASKS__FIVE_HOUR_RESET_ROW_ID_PREFIX}${provider}`).w_full().items_center().gap(8).child(div().w(64).flex_none().text_size(11).text_color(t.muted).child(providerLabel(provider))).child(div().w(52).flex_none().text_size(11).text_color(t.dim).child(windowLabel(FIVE_HOUR))).child(div().flex_1().min_w(0).text_size(11).text_color(at ? t.foreground : t.dim).child(resetText(noFiveHourLimit, at, now)));
 		};
 		return v_flex().w_full().gap(8).child(this.sectionHead("RESET WINDOWS", t, windowLabel(FIVE_HOUR), null)).child(v_flex().w_full().p(12).gap(6).rounded(8).border_1().border_color(t.border).bg(t.surface).children(PROVIDERS.map((provider) => row(provider))));
 	}
 	taskCard(task, t) {
-		const live = this.state[task.id] ?? {};
-		const disabled = this.exempt(task);
+		const live = sharedTaskState()[task.id] ?? {};
+		const noFiveHourLimit = hasNoFiveHourLimit(task, sharedResets());
 		const agent = String(task.agent);
 		const icon = isMarkedAgent(agent) ? this.taskAgentLogoIcon(agent, t) : this.taskScheduleIcon(t);
-		return v_flex().id(`${TASKS__TASK_ITEM_ID_PREFIX}${task.id}`).w_full().p(12).gap(6).rounded(8).border_1().border_color(live.running ? t.accent : t.border).bg(t.surface).opacity(disabled ? TASKS__ROW_DISABLED_OPACITY : 1).child(h_flex().w_full().items_center().gap(8).child(icon).child(this.taskSummary(task, t, live, disabled)).child(this.button(`${TASKS__RUN_TASK_BUTTON_ID_PREFIX}${task.id}`, live.running ? "…" : "Run", t, (_event, eventCx) => this.runNow(eventCx, task), {
-			label: disabled ? DISABLED_RUN : "Run now",
-			disabled: disabled || live.running
+		return v_flex().id(`${TASKS__TASK_ITEM_ID_PREFIX}${task.id}`).w_full().p(12).gap(6).rounded(8).border_1().border_color(live.running ? t.accent : t.border).bg(t.surface).opacity(noFiveHourLimit ? TASKS__ROW_DISABLED_OPACITY : 1).child(h_flex().w_full().items_center().gap(8).child(icon).child(this.taskSummary(task, t, live, noFiveHourLimit)).child(this.button(`${TASKS__RUN_TASK_BUTTON_ID_PREFIX}${task.id}`, live.running ? "…" : "Run", t, (_event, eventCx) => this.runNow(eventCx, task), {
+			label: noFiveHourLimit ? NO_FIVE_HOUR_LIMIT_RUN : "Run now",
+			disabled: noFiveHourLimit || live.running
 		})).child(this.button(`${TASKS__DELETE_TASK_BUTTON_ID_PREFIX}${task.id}`, "Delete", t, (_event, eventCx) => eventCx.spawn((taskCx) => this.remove(taskCx, task)), {
 			label: `Delete ${task.name}`,
 			color: t.dim
 		}))).child(div().text_size(11).text_color(lastRunColor(live.last ?? null, t)).truncate().child(lastRunText(live.last ?? null)));
 	}
-	taskSummary(task, t, live, disabled) {
-		return v_flex().flex_1().min_w(0).gap(3).child(h_flex().items_center().gap(6).child(div().text_size(13).font_semibold().text_color(t.foreground).truncate().child(task.name)).when(disabled, (el) => el.child(this.taskDisabledBadge(t))).when(!disabled, (el) => el.child(this.taskEnabledToggle(`${TASKS__TOGGLE_TASK_ENABLED_SWITCH_ID_PREFIX}${task.id}`, task.enabled, t, (_event, eventCx) => eventCx.spawn((taskCx) => this.toggle(taskCx, task))))).when(live.running, (el) => el.child(div().text_size(10).text_color(t.accent).child("running…")))).child(div().text_size(11).text_color(t.muted).child(scheduleText(task, disabled, live.nextAt ?? null))).child(div().text_size(11).text_color(t.dim).font_family(monoFamily()).truncate().child(taskText(task)));
+	taskSummary(task, t, live, noFiveHourLimit) {
+		return v_flex().flex_1().min_w(0).gap(3).child(h_flex().items_center().gap(6).child(div().text_size(13).font_semibold().text_color(t.foreground).truncate().child(task.name)).when(noFiveHourLimit, (el) => el.child(this.taskNoFiveHourLimitBadge(t))).when(!noFiveHourLimit, (el) => el.child(this.taskEnabledSwitch(`${TASKS__TOGGLE_TASK_ENABLED_SWITCH_ID_PREFIX}${task.id}`, task.enabled, t, (_event, eventCx) => eventCx.spawn((taskCx) => this.toggle(taskCx, task))))).when(live.running, (el) => el.child(div().text_size(10).text_color(t.accent).child("running…")))).child(div().text_size(11).text_color(t.muted).child(scheduleText(task, noFiveHourLimit, live.nextAt ?? null))).child(div().text_size(11).text_color(t.dim).font_family(monoFamily()).truncate().child(taskText(task)));
 	}
 	editorCard(t) {
 		return v_flex().id(TASKS__TASK_EDITOR_FORM_ID).w_full().gap(8).p(12).rounded(8).border_1().border_color(t.input).bg(t.background).child(div().text_size(11).text_color(t.dim).child(`tasks.json · a task needs id, name, argv and trigger (reset or daily). version ${1}.`)).child(div().w_full().rounded(6).border_1().border_color(t.input).bg(t.background).px(8).py(6).child(Textarea.new(this.editor).w_full().font_family(monoFamily()).text_size(11).text_color(t.foreground).bg(TRANSPARENT))).child(h_flex().w_full().gap(8).items_center().child(this.button(TASKS__SAVE_JSON_BUTTON_ID, "Save", t, (_event, eventCx) => eventCx.spawn((taskCx) => this.saveEditor(taskCx)), {

@@ -1,4 +1,4 @@
-import { TASK__DEFAULT_DELAY_SECONDS, TASK__NEW_TASK_ARGV, TASK__NEW_TASK_ID_PREFIX, TASK__NEW_TASK_NAME, TASK__NEW_TASK_TIME_OF_DAY, TASK__NOTE_MAX_LENGTH, TASK__PING_PROMPT, TASK__RETRY_INTERVAL_MS, TASK__SCAN_COMMAND, TASK__SLOW_RETRY_AFTER_COUNT, TASK__SLOW_RETRY_INTERVAL_MS, TASK__TIMEOUT_MS, TASK__WRITE_ATTEMPT_COUNT } from "./task-policy.js";
+import { TASK__CLAUDE_PING_ARGV, TASK__CLAUDE_RESET_PING_ID, TASK__CLAUDE_RESET_PING_NAME, TASK__CODEX_RESET_PING_ID, TASK__CODEX_RESET_PING_NAME, TASK__DEFAULT_CODEX_MODEL, TASK__DEFAULT_DELAY_SECONDS, TASK__NEW_TASK_ID_PREFIX, TASK__NEW_TASK_NAME, TASK__NEW_TASK_TIME_OF_DAY, TASK__NOTE_MAX_LENGTH, TASK__PING_PROMPT, TASK__RETRY_INTERVAL_MS, TASK__SCAN_COMMAND, TASK__SLOW_RETRY_AFTER_COUNT, TASK__SLOW_RETRY_INTERVAL_MS, TASK__TIMEOUT_MS, TASK__WINDOW_MINUTES, TASK__WRITE_ATTEMPT_COUNT } from "./task-policy.js";
 import { AGENT } from "./agent-catalog.js";
 import { appHome, readTextFile, run, setShared, shared, writeTextFile } from "herdr";
 
@@ -14,15 +14,10 @@ const SHARED = {
 	state: "tasks.state",
 	request: "tasks.request"
 };
-const WRITE_ATTEMPTS = 2;
 const CHANGED_WHILE_SAVING = "tasks.json changed while saving; try again.";
 const CHANGED_WHILE_EDITING = "tasks.json changed while saving; cancel and reopen the editor.";
 const MS_PER_SECOND = 1e3;
 const MS_PER_MINUTE = 60 * MS_PER_SECOND;
-const WINDOW_MINUTES = {
-	h5: 300,
-	wk: 10080
-};
 const PROVIDERS = {
 	claude: true,
 	codex: true
@@ -31,12 +26,12 @@ const NOT_RUN_CODE = -1;
 const DAILY_TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
 const prop = (value, key) => value?.[key];
 function defaultTasks(options = {}) {
-	const codexModel = typeof options.codexModel === "string" && options.codexModel ? options.codexModel : "gpt-5.6-luna";
+	const codexModel = typeof options.codexModel === "string" && options.codexModel ? options.codexModel : TASK__DEFAULT_CODEX_MODEL;
 	return {
 		version: 1,
 		tasks: [{
-			id: "claude-reset-ping",
-			name: "Claude reset ping",
+			id: TASK__CLAUDE_RESET_PING_ID,
+			name: TASK__CLAUDE_RESET_PING_NAME,
 			enabled: true,
 			agent: "claude",
 			trigger: {
@@ -45,19 +40,11 @@ function defaultTasks(options = {}) {
 				window: "h5",
 				delaySeconds: 5
 			},
-			argv: [
-				"claude",
-				"-p",
-				TASK__PING_PROMPT,
-				"--model",
-				"haiku",
-				"--effort",
-				"low"
-			],
+			argv: [...TASK__CLAUDE_PING_ARGV],
 			cwd: null
 		}, {
-			id: "codex-reset-ping",
-			name: "Codex reset ping",
+			id: TASK__CODEX_RESET_PING_ID,
+			name: TASK__CODEX_RESET_PING_NAME,
 			enabled: true,
 			agent: "codex",
 			trigger: {
@@ -136,7 +123,7 @@ const isArgvOfStrings = (argv) => Array.isArray(argv) && argv.length > 0 && argv
 const hasOwn = (object, key) => Object.hasOwn(object, key);
 function resetTriggerProblem(trigger, where) {
 	if (!hasOwn(PROVIDERS, trigger.provider)) return `${where} needs trigger.provider "claude" or "codex".`;
-	if (!hasOwn(WINDOW_MINUTES, trigger.window)) return `${where} needs trigger.window "h5" or "wk".`;
+	if (!hasOwn(TASK__WINDOW_MINUTES, trigger.window)) return `${where} needs trigger.window "h5" or "wk".`;
 	return null;
 }
 function triggerProblem(trigger, where) {
@@ -162,6 +149,10 @@ function serializeTasks(config) {
 function sharedText() {
 	return shared(SHARED.text) ?? "";
 }
+const sharedTasksError = () => shared(SHARED.error) ?? "";
+const sharedConfig = () => shared(SHARED.config) ?? null;
+const sharedResets = () => shared(SHARED.resets) ?? {};
+const sharedTaskState = () => shared(SHARED.state) ?? {};
 async function adoptFreshText(expected) {
 	const fresh = await readTextFile(FILE).catch(() => null);
 	if (fresh === null || fresh === expected) return;
@@ -177,7 +168,7 @@ async function commitTasks(text, expected, config) {
 	setShared(SHARED.error, "");
 }
 function windowMinutes(window) {
-	return hasOwn(WINDOW_MINUTES, window) ? WINDOW_MINUTES[window] : WINDOW_MINUTES.h5;
+	return hasOwn(TASK__WINDOW_MINUTES, window) ? TASK__WINDOW_MINUTES[window] : TASK__WINDOW_MINUTES.h5;
 }
 function nextRunAt(task, ctx = {}) {
 	const now = ctx.now ?? Date.now();
@@ -205,6 +196,10 @@ function nextResetRun(task, trigger, resets, now) {
 	return Math.max(now, heldUntil);
 }
 const isUnmetered = (trigger, reported) => prop(trigger, "window") === "h5" && prop(reported, "metered5h") === false;
+function hasNoFiveHourLimit(task, resets) {
+	const trigger = prop(task, "trigger");
+	return prop(trigger, "type") === "reset" && isUnmetered(trigger, prop(resets, prop(trigger, "provider")));
+}
 function retryAt(lastAt, fails) {
 	return lastAt + (Number(fails ?? 1) < 4 ? TASK__RETRY_INTERVAL_MS : TASK__SLOW_RETRY_INTERVAL_MS);
 }
@@ -370,12 +365,12 @@ function codexResets(payload) {
 	if (!isObjectLike(payload)) return emptyResets();
 	const out = emptyResets();
 	const reported = [payload.primary, payload.secondary].find(isObjectLike);
-	if (reported) out.metered5h = Number(reported.window_minutes) === WINDOW_MINUTES.h5;
+	if (reported) out.metered5h = Number(reported.window_minutes) === TASK__WINDOW_MINUTES.h5;
 	const windows = [["h5", payload.primary], ["wk", payload.secondary]];
 	for (const [id, value] of windows) {
 		const window = isObjectLike(value) ? value : null;
 		if (!window) continue;
-		const bucket = Number(window.window_minutes) === WINDOW_MINUTES.wk ? "wk" : id;
+		const bucket = Number(window.window_minutes) === TASK__WINDOW_MINUTES.wk ? "wk" : id;
 		out[bucket] = newest(out[bucket], resetMs(window.resets_at));
 	}
 	return out;
@@ -400,23 +395,27 @@ function newest(a, b) {
 function messageOf(error) {
 	return error?.message ?? error;
 }
-const editorFeedback = (outcome) => outcome.status === "saved" ? {
-	saved: true,
-	error: ""
-} : {
-	saved: false,
-	error: outcome.error
-};
+const NOT_LOADED_MESSAGE = "tasks.json has not loaded yet; try again.";
+const isLoaded = () => shared(SHARED.text) != null;
+function scanTasks() {
+	try {
+		run(TASK__SCAN_COMMAND);
+	} catch {}
+}
 async function writeConfig(next, expected) {
 	try {
 		await commitTasks(serializeTasks(next), expected, next);
-		run(TASK__SCAN_COMMAND);
-		return true;
 	} catch {
 		return false;
 	}
+	scanTasks();
+	return true;
 }
 async function saveTaskMutation(mutate) {
+	if (!isLoaded()) return {
+		status: "invalid",
+		error: NOT_LOADED_MESSAGE
+	};
 	for (let attempt = 0; attempt < 2; attempt += 1) {
 		const expected = sharedText();
 		const parsed = parseTasks(expected);
@@ -450,18 +449,22 @@ async function saveTasksText(value) {
 		status: "invalid",
 		error: parsed.error
 	};
+	if (!isLoaded()) return {
+		status: "invalid",
+		error: NOT_LOADED_MESSAGE
+	};
 	const text = value.endsWith("\n") ? value : `${value}\n`;
 	const expected = sharedText();
 	try {
 		await commitTasks(text, expected, parsed.config);
-		run(TASK__SCAN_COMMAND);
-		return { status: "saved" };
 	} catch {
 		return {
 			status: "conflict",
 			error: CHANGED_WHILE_EDITING
 		};
 	}
+	scanTasks();
+	return { status: "saved" };
 }
 function requestTaskRun(id, at) {
 	setShared(SHARED.request, {
@@ -500,10 +503,17 @@ function addDefaultTask(config, now) {
 				type: "daily",
 				time: TASK__NEW_TASK_TIME_OF_DAY
 			},
-			argv: [...TASK__NEW_TASK_ARGV],
+			argv: [...TASK__CLAUDE_PING_ARGV],
 			cwd: null
 		}]
 	};
 }
+const editorFeedback = (outcome) => outcome.status === "saved" ? {
+	saved: true,
+	error: ""
+} : {
+	saved: false,
+	error: outcome.error
+};
 
-export { CHANGED_WHILE_EDITING, CHANGED_WHILE_SAVING, RESET_SCRIPT, SHARED, TASKS_FILE, TASKS_VERSION, TASK__TIMEOUT_MS as TASK_TIMEOUT_MS, WINDOW_MINUTES, WRITE_ATTEMPTS, addDefaultTask, adoptFreshText, commitTasks, defaultTasks, editorFeedback, isDue, latestDaily, nextDaily, nextRunAt, parseResets, parseTasks, recordRun, removeTask, requestTaskRun, resetMs, rewriteTask, runTask, saveTaskMutation, saveTasksText, serializeTasks, sharedText, tail, toggleTask, windowMinutes };
+export { CHANGED_WHILE_EDITING, CHANGED_WHILE_SAVING, RESET_SCRIPT, SHARED, TASKS_FILE, TASKS_VERSION, addDefaultTask, adoptFreshText, commitTasks, defaultTasks, editorFeedback, hasNoFiveHourLimit, isDue, latestDaily, nextDaily, nextRunAt, parseResets, parseTasks, recordRun, removeTask, requestTaskRun, resetMs, rewriteTask, runTask, saveTaskMutation, saveTasksText, serializeTasks, sharedConfig, sharedResets, sharedTaskState, sharedTasksError, sharedText, tail, toggleTask, windowMinutes };

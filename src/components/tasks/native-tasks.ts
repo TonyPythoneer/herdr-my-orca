@@ -5,7 +5,7 @@ import {
   TASKS__DELETE_TASK_BUTTON_ID_PREFIX,
   TASKS__PAGE_CONTENT_ID,
   TASKS__PAGE_ROOT_ID,
-  TASKS__RESET_H5_ID_PREFIX,
+  TASKS__FIVE_HOUR_RESET_ROW_ID_PREFIX,
   TASKS__RUN_TASK_BUTTON_ID_PREFIX,
   TASKS__SAVE_JSON_BUTTON_ID,
   TASKS__TASK_EDITOR_FORM_ID,
@@ -24,7 +24,7 @@ import {
   type Task as HostTask,
 } from "gpui-kit";
 import { v_flex, h_flex, TextareaState, Textarea } from "gpui-base";
-import { layout, run, shared, theme, settings } from "herdr";
+import { layout, run, theme, settings } from "herdr";
 import { AGENT } from "../../config/definitions/agent-catalog.js";
 import {
   LAYOUT__CENTER_STACK_ID,
@@ -33,19 +33,25 @@ import {
 } from "../../config/definitions/layout-ids.js";
 import { DialogButton } from "../../primitives/dialog-button.js";
 import {
-  SHARED,
   TASKS_VERSION,
   addDefaultTask,
+  hasNoFiveHourLimit,
   removeTask,
   requestTaskRun,
   saveTaskMutation,
+  sharedConfig,
+  sharedResets,
+  sharedTaskState,
+  sharedTasksError,
   sharedText,
-  editorFeedback,
   saveTasksText,
   toggleTask,
+  type ProviderResets,
   type Task,
   type TaskConfig,
+  type TaskLiveState,
   type TaskProvider,
+  editorFeedback,
   type TaskWindow,
 } from "../../services/tasks/tasks.js";
 import {
@@ -64,7 +70,7 @@ import {
   TASKS__BADGE_PX_PX,
   TASKS__BADGE_TEXT_SIZE_PX,
   TASKS__BANNER_BORDER_RADIUS_PX,
-  TASKS__BANNER_PX_PX,
+  TASKS__BANNER_PADDING_PX,
   TASKS__BANNER_TEXT_SIZE_PX,
   TASKS__BUTTON_HEIGHT_PX,
   TASKS__BUTTON_PX_PX,
@@ -79,13 +85,13 @@ import {
   TASKS__CARD_ROW_GAP_PX,
   TASKS__COMMAND_TEXT_SIZE_PX,
   TASKS__EMPTY_BORDER_RADIUS_PX,
-  TASKS__EMPTY_PX_PX,
+  TASKS__EMPTY_PADDING_PX,
   TASKS__EMPTY_TEXT_SIZE_PX,
   TASKS__EDITOR_ACTIONS_GAP_PX,
   TASKS__EDITOR_BORDER_RADIUS_PX,
   TASKS__EDITOR_GAP_PX,
   TASKS__EDITOR_NOTE_TEXT_SIZE_PX,
-  TASKS__EDITOR_PX_PX,
+  TASKS__EDITOR_PADDING_PX,
   TASKS__EDITOR_ROWS,
   TASKS__EDITOR_TEXT_SIZE_PX,
   TASKS__EDITOR_WRAPPER_BORDER_RADIUS_PX,
@@ -106,7 +112,7 @@ import {
   TASKS__RESET_PROVIDER_COL_W_PX,
   TASKS__RESET_ROWS_BORDER_RADIUS_PX,
   TASKS__RESET_ROWS_GAP_PX,
-  TASKS__RESET_ROWS_PX_PX,
+  TASKS__RESET_ROWS_PADDING_PX,
   TASKS__RESET_ROW_GAP_PX,
   TASKS__RESET_TEXT_SIZE_PX,
   TASKS__RESET_TIME_TEXT_SIZE_PX,
@@ -145,8 +151,6 @@ type TasksTheme = {
 };
 type JsonObject = Record<string, unknown>;
 type LastRun = { at: number; code: number; note?: string; fails?: number };
-type LiveState = { running?: boolean; nextAt?: number; last?: LastRun | null };
-type ResetState = { metered5h?: boolean; h5?: number };
 type LayoutNode = JsonObject;
 type ButtonOptions = {
   label?: string;
@@ -177,8 +181,8 @@ const NO_WINDOW = "no window reported";
 const NO_NEXT_RUN = "no next run";
 const NEVER_RAN = "Never ran.";
 const PAUSED = "paused";
-const DISABLED_PILL = "Disabled";
-const DISABLED_RUN = `Disabled: ${NO_5H_LIMIT}`;
+const NO_FIVE_HOUR_LIMIT_BADGE = "Disabled";
+const NO_FIVE_HOUR_LIMIT_RUN = `Disabled: ${NO_5H_LIMIT}`;
 const TURN_ON = "Turn on";
 const TURN_OFF = "Turn off";
 const EDIT_JSON = "Edit JSON";
@@ -239,8 +243,8 @@ function find(node: LayoutNode | null, id: string): LayoutNode | null {
   return null;
 }
 
-function resetText(exempt: boolean, at: number | null, now: number): string {
-  if (exempt) return NO_5H_LIMIT;
+function resetText(noFiveHourLimit: boolean, at: number | null, now: number): string {
+  if (noFiveHourLimit) return NO_5H_LIMIT;
   if (at) return `${formatClock(at)} · ${formatCountdown(at - now)}`;
   return NO_WINDOW;
 }
@@ -258,8 +262,8 @@ function lastRunColor(last: LastRun | null, t: TasksTheme): Color {
   return last.code === 0 ? t.done : t.blocked;
 }
 
-function scheduleText(task: Task, disabled: boolean, next: number | null): string {
-  if (disabled) return `${describeTrigger(task)} · ${NO_5H_LIMIT}`;
+function scheduleText(task: Task, noFiveHourLimit: boolean, next: number | null): string {
+  if (noFiveHourLimit) return `${describeTrigger(task)} · ${NO_5H_LIMIT}`;
   if (!task.enabled) return `${describeTrigger(task)} · ${PAUSED}`;
   return `${describeTrigger(task)} · ${next ? formatCountdown(next - Date.now()) : NO_NEXT_RUN}`;
 }
@@ -314,27 +318,6 @@ export default class Tasks extends View {
 
   close(): void {
     for (const timer of this.timers) timer.cancel();
-  }
-
-  get config(): TaskConfig | null {
-    return (shared(SHARED.config) ?? null) as TaskConfig | null;
-  }
-
-  get resets(): Record<string, ResetState> {
-    return (shared(SHARED.resets) ?? {}) as Record<string, ResetState>;
-  }
-
-  get state(): Record<string, LiveState> {
-    return (shared(SHARED.state) ?? {}) as Record<string, LiveState>;
-  }
-
-  exempt(task: Task): boolean {
-    const trigger: JsonObject = task?.trigger ?? {};
-    return (
-      trigger.type === "reset" &&
-      trigger.window === FIVE_HOUR &&
-      this.resets[String(trigger.provider)]?.metered5h === false
-    );
   }
 
   async apply(
@@ -425,7 +408,7 @@ export default class Tasks extends View {
     });
   }
 
-  taskEnabledToggle(id: string, enabled: boolean, t: TasksTheme, action: Action): NativeElement {
+  taskEnabledSwitch(id: string, enabled: boolean, t: TasksTheme, action: Action): NativeElement {
     const label = enabled ? TURN_OFF : TURN_ON;
     return div()
       .id(id)
@@ -440,14 +423,15 @@ export default class Tasks extends View {
       .text_color(enabled ? t.accent_foreground : t.muted)
       .text_size(TASKS__TOGGLE_TEXT_SIZE_PX)
       .font_medium()
-      .role("button")
+      .role("switch")
+      .checked(enabled)
       .accessibility_label(label)
       .tooltip(label)
       .on_click(action)
       .child(enabled ? "On" : "Off");
   }
 
-  taskDisabledBadge(t: TasksTheme): NativeElement {
+  taskNoFiveHourLimitBadge(t: TasksTheme): NativeElement {
     return div()
       .h(TASKS__BADGE_HEIGHT_PX)
       .px(TASKS__BADGE_PX_PX)
@@ -459,7 +443,7 @@ export default class Tasks extends View {
       .border_color(t.border)
       .text_size(TASKS__BADGE_TEXT_SIZE_PX)
       .text_color(t.dim)
-      .child(DISABLED_PILL);
+      .child(NO_FIVE_HOUR_LIMIT_BADGE);
   }
 
   taskAgentLogoIcon(agent: keyof typeof MARKS, t: TasksTheme): NativeElement {
@@ -613,7 +597,7 @@ export default class Tasks extends View {
   errorBanner(t: TasksTheme, error: string): NativeElement {
     return div()
       .w_full()
-      .p(TASKS__BANNER_PX_PX)
+      .p(TASKS__BANNER_PADDING_PX)
       .rounded(TASKS__BANNER_BORDER_RADIUS_PX)
       .border_1()
       .border_color(t.blocked)
@@ -627,7 +611,7 @@ export default class Tasks extends View {
       ? tasks.map((task) => this.taskCard(task, t))
       : [
           div()
-            .p(TASKS__EMPTY_PX_PX)
+            .p(TASKS__EMPTY_PADDING_PX)
             .rounded(TASKS__EMPTY_BORDER_RADIUS_PX)
             .border_1()
             .border_color(t.border)
@@ -639,8 +623,8 @@ export default class Tasks extends View {
   }
 
   taskSection(t: TasksTheme): NativeElement {
-    const config = this.config;
-    const error = this.error || ((shared(SHARED.error) || "") as string);
+    const config = sharedConfig();
+    const error = this.error || sharedTasksError();
     const tasks = config?.tasks ?? [];
     return v_flex()
       .w_full()
@@ -650,7 +634,7 @@ export default class Tasks extends View {
       .when(!config && !error, (el) =>
         el.child(
           div()
-            .p(TASKS__EMPTY_PX_PX)
+            .p(TASKS__EMPTY_PADDING_PX)
             .text_size(TASKS__EMPTY_TEXT_SIZE_PX)
             .text_color(t.muted)
             .child(WAITING),
@@ -662,11 +646,11 @@ export default class Tasks extends View {
   resetCard(t: TasksTheme): NativeElement {
     const now = Date.now();
     const row = (provider: TaskProvider): NativeElement => {
-      const entry = this.resets[provider] ?? {};
-      const exempt = entry.metered5h === false;
+      const entry: Partial<ProviderResets> = sharedResets()[provider] ?? {};
+      const noFiveHourLimit = entry.metered5h === false;
       const at = typeof entry.h5 === "number" && entry.h5 > now ? entry.h5 : null;
       return h_flex()
-        .id(`${TASKS__RESET_H5_ID_PREFIX}${provider}`)
+        .id(`${TASKS__FIVE_HOUR_RESET_ROW_ID_PREFIX}${provider}`)
         .w_full()
         .items_center()
         .gap(TASKS__RESET_ROW_GAP_PX)
@@ -692,7 +676,7 @@ export default class Tasks extends View {
             .min_w(0)
             .text_size(TASKS__RESET_TIME_TEXT_SIZE_PX)
             .text_color(at ? t.foreground : t.dim)
-            .child(resetText(exempt, at, now)),
+            .child(resetText(noFiveHourLimit, at, now)),
         );
     };
     return v_flex()
@@ -702,7 +686,7 @@ export default class Tasks extends View {
       .child(
         v_flex()
           .w_full()
-          .p(TASKS__RESET_ROWS_PX_PX)
+          .p(TASKS__RESET_ROWS_PADDING_PX)
           .gap(TASKS__RESET_ROWS_GAP_PX)
           .rounded(TASKS__RESET_ROWS_BORDER_RADIUS_PX)
           .border_1()
@@ -713,8 +697,8 @@ export default class Tasks extends View {
   }
 
   taskCard(task: Task, t: TasksTheme): NativeElement {
-    const live = this.state[task.id] ?? {};
-    const disabled = this.exempt(task);
+    const live = sharedTaskState()[task.id] ?? {};
+    const noFiveHourLimit = hasNoFiveHourLimit(task, sharedResets());
     const agent = String(task.agent);
     const icon = isMarkedAgent(agent) ? this.taskAgentLogoIcon(agent, t) : this.taskScheduleIcon(t);
     return v_flex()
@@ -726,14 +710,14 @@ export default class Tasks extends View {
       .border_1()
       .border_color(live.running ? t.accent : t.border)
       .bg(t.surface)
-      .opacity(disabled ? TASKS__ROW_DISABLED_OPACITY : 1)
+      .opacity(noFiveHourLimit ? TASKS__ROW_DISABLED_OPACITY : 1)
       .child(
         h_flex()
           .w_full()
           .items_center()
           .gap(TASKS__CARD_ACTIONS_GAP_PX)
           .child(icon)
-          .child(this.taskSummary(task, t, live, disabled))
+          .child(this.taskSummary(task, t, live, noFiveHourLimit))
           .child(
             this.button(
               `${TASKS__RUN_TASK_BUTTON_ID_PREFIX}${task.id}`,
@@ -741,8 +725,8 @@ export default class Tasks extends View {
               t,
               (_event, eventCx) => this.runNow(eventCx, task),
               {
-                label: disabled ? DISABLED_RUN : "Run now",
-                disabled: disabled || live.running,
+                label: noFiveHourLimit ? NO_FIVE_HOUR_LIMIT_RUN : "Run now",
+                disabled: noFiveHourLimit || live.running,
               },
             ),
           )
@@ -765,7 +749,12 @@ export default class Tasks extends View {
       );
   }
 
-  taskSummary(task: Task, t: TasksTheme, live: LiveState, disabled: boolean): NativeElement {
+  taskSummary(
+    task: Task,
+    t: TasksTheme,
+    live: TaskLiveState,
+    noFiveHourLimit: boolean,
+  ): NativeElement {
     return v_flex()
       .flex_1()
       .min_w(0)
@@ -782,10 +771,10 @@ export default class Tasks extends View {
               .truncate()
               .child(task.name),
           )
-          .when(disabled, (el) => el.child(this.taskDisabledBadge(t)))
-          .when(!disabled, (el) =>
+          .when(noFiveHourLimit, (el) => el.child(this.taskNoFiveHourLimitBadge(t)))
+          .when(!noFiveHourLimit, (el) =>
             el.child(
-              this.taskEnabledToggle(
+              this.taskEnabledSwitch(
                 `${TASKS__TOGGLE_TASK_ENABLED_SWITCH_ID_PREFIX}${task.id}`,
                 task.enabled,
                 t,
@@ -803,7 +792,7 @@ export default class Tasks extends View {
         div()
           .text_size(TASKS__SCHEDULE_TEXT_SIZE_PX)
           .text_color(t.muted)
-          .child(scheduleText(task, disabled, live.nextAt ?? null)),
+          .child(scheduleText(task, noFiveHourLimit, live.nextAt ?? null)),
       )
       .child(
         div()
@@ -820,7 +809,7 @@ export default class Tasks extends View {
       .id(TASKS__TASK_EDITOR_FORM_ID)
       .w_full()
       .gap(TASKS__EDITOR_GAP_PX)
-      .p(TASKS__EDITOR_PX_PX)
+      .p(TASKS__EDITOR_PADDING_PX)
       .rounded(TASKS__EDITOR_BORDER_RADIUS_PX)
       .border_1()
       .border_color(t.input)

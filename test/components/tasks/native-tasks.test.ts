@@ -194,3 +194,21 @@ test("an exempt task has no enabled switch, while its card, run and delete IDs s
   assert.deepEqual(idsFor(before, "task-beta"), expectedIds("task-beta", false));
   assert.deepEqual(idsFor(reordered, "task-beta"), idsFor(before, "task-beta"));
 });
+
+test("the enable control is a switch that reports whether its task is enabled", () => {
+  const rows = renderRows([alpha, taskNamed("task-beta", "beta", { enabled: false })]);
+  for (const [id, checked] of [
+    ["task-alpha", true],
+    ["task-beta", false],
+  ] as const) {
+    const control = nodesOf(cardOf(rows, id)).find((node) =>
+      node.c.some(
+        ([call, args]) =>
+          call === "id" && args[0] === `${TASKS__TOGGLE_TASK_ENABLED_SWITCH_ID_PREFIX}${id}`,
+      ),
+    );
+    assert.ok(control, `enable switch for ${id} is rendered`);
+    assert.deepEqual(control.c.find(([call]) => call === "role")?.[1], ["switch"]);
+    assert.deepEqual(control.c.find(([call]) => call === "checked")?.[1], [checked]);
+  }
+});

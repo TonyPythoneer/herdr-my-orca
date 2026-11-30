@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
 import {
-  TASK__NEW_TASK_ARGV,
+  TASK__CLAUDE_PING_ARGV,
   TASK__NEW_TASK_NAME,
   TASK__NEW_TASK_TIME_OF_DAY,
   TASK__WRITE_ATTEMPT_COUNT,
@@ -13,10 +13,11 @@ import {
   TASKS_FILE,
   addDefaultTask,
   defaultTasks,
+  editorFeedback,
+  hasNoFiveHourLimit,
   removeTask,
   requestTaskRun,
   saveTaskMutation,
-  editorFeedback,
   saveTasksText,
   serializeTasks,
   toggleTask,
@@ -28,6 +29,7 @@ const env = vi.hoisted(() => ({
   files: new Map<string, string>(),
   runs: [] as string[],
   writes: 0,
+  runFails: false,
   beforeWrite: undefined as undefined | ((path: string) => void),
 }));
 
@@ -51,6 +53,7 @@ vi.mock("herdr", () => ({
   },
   run: (command: string) => {
     env.runs.push(command);
+    if (env.runFails) throw new Error("scan unavailable");
   },
 }));
 
@@ -77,7 +80,40 @@ beforeEach(() => {
   env.files.clear();
   env.runs.length = 0;
   env.writes = 0;
+  env.runFails = false;
   env.beforeWrite = undefined;
+});
+
+test("a scan failure after a committed mutation keeps the save and applies the toggle exactly once", async () => {
+  seed();
+  env.runFails = true;
+  const outcome = await saveTaskMutation((config) => toggleTask(config, "claude-reset-ping"));
+  assert.equal(outcome.status, "saved");
+  assert.equal(env.writes, 1);
+  const stored = JSON.parse(env.files.get(PATH) ?? "{}").tasks;
+  assert.equal(
+    stored.find((task: { id: string }) => task.id === "claude-reset-ping").enabled,
+    false,
+  );
+});
+
+test("a scan failure after an editor save still reports the save as saved", async () => {
+  seed();
+  env.runFails = true;
+  const outcome = await saveTasksText(JSON.stringify({ version: 1, tasks: [] }));
+  assert.deepEqual(outcome, { status: "saved" });
+  assert.deepEqual(JSON.parse(env.files.get(PATH) ?? "{}").tasks, []);
+});
+
+test("saves are refused while tasks.json is not loaded, so the file on disk is never replaced", async () => {
+  env.files.set(PATH, renamed("user tasks"));
+  const before = env.files.get(PATH);
+  const mutation = await saveTaskMutation((config) => config);
+  const editor = await saveTasksText(JSON.stringify({ version: 1, tasks: [] }));
+  assert.equal(mutation.status, "invalid");
+  assert.equal(editor.status, "invalid");
+  assert.equal(env.writes, 0);
+  assert.equal(env.files.get(PATH), before);
 });
 
 test("a mutation is written, shared, and followed by one scan", async () => {
@@ -178,10 +214,31 @@ test("toggle, remove, add and run-now operate on the task identities", () => {
   assert.equal(created.name, TASK__NEW_TASK_NAME);
   assert.equal(created.enabled, false);
   assert.deepEqual(created.trigger, { type: "daily", time: TASK__NEW_TASK_TIME_OF_DAY });
-  assert.deepEqual(created.argv, [...TASK__NEW_TASK_ARGV]);
+  assert.deepEqual(created.argv, [...TASK__CLAUDE_PING_ARGV]);
   requestTaskRun(first.id, 1234);
   assert.deepEqual(env.shared.get(SHARED.request), { id: first.id, at: 1234 });
   assert.deepEqual(env.runs, ["orca-status-footer.tasks-scan"]);
+});
+
+test("only a reset task on a plan without a metered 5h window has no 5h limit", () => {
+  const reset = defaultTasks().tasks[0];
+  assert.equal(
+    hasNoFiveHourLimit(reset, { claude: { h5: null, wk: null, metered5h: false } }),
+    true,
+  );
+  assert.equal(
+    hasNoFiveHourLimit(reset, { claude: { h5: null, wk: null, metered5h: true } }),
+    false,
+  );
+  assert.equal(hasNoFiveHourLimit(reset, {}), false);
+  const daily = {
+    ...reset,
+    trigger: { type: "daily", time: "09:00", window: "h5", provider: "claude" },
+  };
+  assert.equal(
+    hasNoFiveHourLimit(daily, { claude: { h5: null, wk: null, metered5h: false } }),
+    false,
+  );
 });
 
 test("editor feedback marks a save as saved and carries failure messages without marking saved", () => {

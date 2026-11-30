@@ -11,7 +11,13 @@ import {
   TASK__NEW_TASK_ID_PREFIX,
   TASK__NEW_TASK_NAME,
   TASK__NEW_TASK_TIME_OF_DAY,
-  TASK__NEW_TASK_ARGV,
+  TASK__CLAUDE_PING_ARGV,
+  TASK__CLAUDE_RESET_PING_ID,
+  TASK__CLAUDE_RESET_PING_NAME,
+  TASK__CODEX_RESET_PING_ID,
+  TASK__CODEX_RESET_PING_NAME,
+  TASK__DEFAULT_CODEX_MODEL,
+  TASK__WINDOW_MINUTES,
 } from "../../config/system-settings/task-policy.js";
 import { AGENT } from "../../config/definitions/agent-catalog.js";
 import {
@@ -78,8 +84,6 @@ export const SHARED = {
   request: "tasks.request",
 } as const;
 
-export const WRITE_ATTEMPTS = 2;
-
 export const CHANGED_WHILE_SAVING = "tasks.json changed while saving; try again.";
 export const CHANGED_WHILE_EDITING =
   "tasks.json changed while saving; cancel and reopen the editor.";
@@ -87,7 +91,6 @@ export const CHANGED_WHILE_EDITING =
 const MS_PER_SECOND = 1000;
 const MS_PER_MINUTE = 60 * MS_PER_SECOND;
 
-export const WINDOW_MINUTES = { h5: 300, wk: 10080 };
 const PROVIDERS = { claude: true, codex: true };
 
 const NOT_RUN_CODE = -1;
@@ -100,13 +103,13 @@ export function defaultTasks(options: { codexModel?: unknown } = {}): TaskConfig
   const codexModel =
     typeof options.codexModel === "string" && options.codexModel
       ? options.codexModel
-      : "gpt-5.6-luna";
+      : TASK__DEFAULT_CODEX_MODEL;
   return {
     version: TASKS_VERSION,
     tasks: [
       {
-        id: "claude-reset-ping",
-        name: "Claude reset ping",
+        id: TASK__CLAUDE_RESET_PING_ID,
+        name: TASK__CLAUDE_RESET_PING_NAME,
         enabled: true,
         agent: "claude",
         trigger: {
@@ -115,13 +118,12 @@ export function defaultTasks(options: { codexModel?: unknown } = {}): TaskConfig
           window: "h5",
           delaySeconds: TASK__DEFAULT_DELAY_SECONDS,
         },
-
-        argv: ["claude", "-p", TASK__PING_PROMPT, "--model", "haiku", "--effort", "low"],
+        argv: [...TASK__CLAUDE_PING_ARGV],
         cwd: null,
       },
       {
-        id: "codex-reset-ping",
-        name: "Codex reset ping",
+        id: TASK__CODEX_RESET_PING_ID,
+        name: TASK__CODEX_RESET_PING_NAME,
         enabled: true,
         agent: "codex",
         trigger: {
@@ -190,7 +192,8 @@ const hasOwn = (object: object, key: unknown): boolean => Object.hasOwn(object, 
 function resetTriggerProblem(trigger: JsonRecord, where: string): string | null {
   if (!hasOwn(PROVIDERS, trigger.provider))
     return `${where} needs trigger.provider "claude" or "codex".`;
-  if (!hasOwn(WINDOW_MINUTES, trigger.window)) return `${where} needs trigger.window "h5" or "wk".`;
+  if (!hasOwn(TASK__WINDOW_MINUTES, trigger.window))
+    return `${where} needs trigger.window "h5" or "wk".`;
   return null;
 }
 
@@ -221,6 +224,20 @@ export function sharedText(): string {
   return (shared(SHARED.text) ?? "") as string;
 }
 
+export const sharedTasksError = (): string => (shared(SHARED.error) ?? "") as string;
+
+export const sharedConfig = (): TaskConfig | null =>
+  (shared(SHARED.config) ?? null) as TaskConfig | null;
+
+export const sharedResets = (): Partial<Record<TaskProvider, ProviderResets>> =>
+  (shared(SHARED.resets) ?? {}) as Partial<Record<TaskProvider, ProviderResets>>;
+
+export const sharedTaskState = (): Record<string, TaskLiveState> =>
+  (shared(SHARED.state) ?? {}) as Record<string, TaskLiveState>;
+
+export type TaskRunRecord = { at: number; code: number; note?: string; fails?: number };
+export type TaskLiveState = { running?: boolean; nextAt?: number; last?: TaskRunRecord | null };
+
 export async function adoptFreshText(expected: string): Promise<void> {
   const fresh = await readTextFile(FILE).catch(() => null);
   if (fresh === null || fresh === expected) return;
@@ -242,7 +259,9 @@ export async function commitTasks(
 }
 
 export function windowMinutes(window: unknown): number {
-  return hasOwn(WINDOW_MINUTES, window) ? WINDOW_MINUTES[window as TaskWindow] : WINDOW_MINUTES.h5;
+  return hasOwn(TASK__WINDOW_MINUTES, window)
+    ? TASK__WINDOW_MINUTES[window as TaskWindow]
+    : TASK__WINDOW_MINUTES.h5;
 }
 
 export function nextRunAt(task: unknown, ctx: ScheduleContext = {}): number | null {
@@ -282,6 +301,14 @@ function nextResetRun(
 
 const isUnmetered = (trigger: unknown, reported: unknown): boolean =>
   prop(trigger, "window") === "h5" && prop(reported, "metered5h") === false;
+
+export function hasNoFiveHourLimit(task: unknown, resets: ScheduleContext["resets"]): boolean {
+  const trigger = prop(task, "trigger");
+  return (
+    prop(trigger, "type") === "reset" &&
+    isUnmetered(trigger, prop(resets, prop(trigger, "provider") as string))
+  );
+}
 
 function retryAt(lastAt: number, fails: unknown): number {
   return (
@@ -465,7 +492,7 @@ function codexResets(payload: unknown): ProviderResets {
   const out = emptyResets();
 
   const reported = [payload.primary, payload.secondary].find(isObjectLike);
-  if (reported) out.metered5h = Number(reported.window_minutes) === WINDOW_MINUTES.h5;
+  if (reported) out.metered5h = Number(reported.window_minutes) === TASK__WINDOW_MINUTES.h5;
   const windows: [TaskWindow, unknown][] = [
     ["h5", payload.primary],
     ["wk", payload.secondary],
@@ -474,7 +501,7 @@ function codexResets(payload: unknown): ProviderResets {
     const window = isObjectLike(value) ? value : null;
     if (!window) continue;
 
-    const bucket = Number(window.window_minutes) === WINDOW_MINUTES.wk ? "wk" : id;
+    const bucket = Number(window.window_minutes) === TASK__WINDOW_MINUTES.wk ? "wk" : id;
     out[bucket] = newest(out[bucket], resetMs(window.resets_at));
   }
   return out;
@@ -501,8 +528,6 @@ function newest(a: number | null | undefined, b: number | null | undefined): num
   return Math.max(a, b);
 }
 
-export { TASK__TIMEOUT_MS as TASK_TIMEOUT_MS };
-
 function messageOf(error: unknown): unknown {
   return (error as { message?: unknown } | null | undefined)?.message ?? error;
 }
@@ -517,24 +542,30 @@ export type TaskTextSaveOutcome =
   | { status: "invalid"; error: string }
   | { status: "conflict"; error: string };
 
-export type TaskEditorFeedback = { saved: boolean; error: string };
+const NOT_LOADED_MESSAGE = "tasks.json has not loaded yet; try again.";
 
-export const editorFeedback = (outcome: TaskTextSaveOutcome): TaskEditorFeedback =>
-  outcome.status === "saved" ? { saved: true, error: "" } : { saved: false, error: outcome.error };
+const isLoaded = (): boolean => shared(SHARED.text) != null;
+
+function scanTasks(): void {
+  try {
+    runHostCommand(TASK__SCAN_COMMAND);
+  } catch {}
+}
 
 async function writeConfig(next: TaskConfig, expected: string): Promise<boolean> {
   try {
     await commitTasks(serializeTasks(next), expected, next);
-    runHostCommand(TASK__SCAN_COMMAND);
-    return true;
   } catch {
     return false;
   }
+  scanTasks();
+  return true;
 }
 
 export async function saveTaskMutation(
   mutate: (config: TaskConfig) => TaskConfig,
 ): Promise<TaskSaveOutcome> {
+  if (!isLoaded()) return { status: "invalid", error: NOT_LOADED_MESSAGE };
   for (let attempt = 0; attempt < TASK__WRITE_ATTEMPT_COUNT; attempt += 1) {
     const expected = sharedText();
     const parsed = parseTasks(expected);
@@ -554,15 +585,16 @@ export async function saveTaskMutation(
 export async function saveTasksText(value: string): Promise<TaskTextSaveOutcome> {
   const parsed = parseTasks(value);
   if (!parsed.config) return { status: "invalid", error: parsed.error };
+  if (!isLoaded()) return { status: "invalid", error: NOT_LOADED_MESSAGE };
   const text = value.endsWith("\n") ? value : `${value}\n`;
   const expected = sharedText();
   try {
     await commitTasks(text, expected, parsed.config);
-    runHostCommand(TASK__SCAN_COMMAND);
-    return { status: "saved" };
   } catch {
     return { status: "conflict", error: CHANGED_WHILE_EDITING };
   }
+  scanTasks();
+  return { status: "saved" };
 }
 
 export function requestTaskRun(id: string, at: number): void {
@@ -600,9 +632,14 @@ export function addDefaultTask(config: TaskConfig, now: number): TaskConfig {
         enabled: false,
         agent: AGENT.claude,
         trigger: { type: "daily", time: TASK__NEW_TASK_TIME_OF_DAY },
-        argv: [...TASK__NEW_TASK_ARGV],
+        argv: [...TASK__CLAUDE_PING_ARGV],
         cwd: null,
       },
     ],
   };
 }
+
+export type TaskEditorFeedback = { saved: boolean; error: string };
+
+export const editorFeedback = (outcome: TaskTextSaveOutcome): TaskEditorFeedback =>
+  outcome.status === "saved" ? { saved: true, error: "" } : { saved: false, error: outcome.error };
