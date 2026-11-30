@@ -9,6 +9,15 @@ import {
 } from "gpui-kit";
 import type { ColorTokens } from "gpui-base";
 import { themeColor } from "./theme-color.js";
+import {
+  DIALOG_BUTTON__DISABLED_OPACITY,
+  DIALOG_BUTTON__HEIGHT_PX,
+  DIALOG_BUTTON__ICON_GAP_PX,
+  DIALOG_BUTTON__PADDING_X_PX,
+  DIALOG_BUTTON__PADDING_Y_PX,
+  DIALOG_BUTTON__RADIUS_PX,
+  DIALOG_BUTTON__TEXT_SIZE_PX,
+} from "../config/ui-settings/primitives/dialog-button-geometry.js";
 
 type DialogButtonTheme = Pick<ColorTokens, "foreground">;
 type ClickHandler = (event: ClickEvent, cx: Context) => void;
@@ -35,14 +44,6 @@ type DialogButtonOptions = {
   hoverOpacity?: number | null;
 };
 
-const DEFAULT_HEIGHT = 32;
-const DEFAULT_RADIUS = 6;
-const DEFAULT_PADDING_X = 12;
-const DEFAULT_PADDING_Y = 0;
-const DEFAULT_TEXT_SIZE = 12;
-const DEFAULT_ICON_GAP = 6;
-const DISABLED_OPACITY = 0.4;
-
 export function DialogButton(
   id: string,
   label: string,
@@ -57,10 +58,10 @@ export function DialogButton(
       : div()
           .flex()
           .items_center()
-          .gap(options.gap ?? DEFAULT_ICON_GAP)
+          .gap(options.gap ?? DIALOG_BUTTON__ICON_GAP_PX)
           .child(icon)
           .child(label);
-  if (disabled) return tipped.opacity(DISABLED_OPACITY).child(content);
+  if (disabled) return tipped.opacity(DIALOG_BUTTON__DISABLED_OPACITY).child(content);
   return hoverable(tipped.cursor_pointer().on_click(onActivate), options).child(content);
 }
 
@@ -68,11 +69,11 @@ function box(
   id: string,
   {
     t,
-    h = DEFAULT_HEIGHT,
-    py = DEFAULT_PADDING_Y,
-    px = DEFAULT_PADDING_X,
-    rounded = DEFAULT_RADIUS,
-    size = DEFAULT_TEXT_SIZE,
+    h = DIALOG_BUTTON__HEIGHT_PX,
+    py = DIALOG_BUTTON__PADDING_Y_PX,
+    px = DIALOG_BUTTON__PADDING_X_PX,
+    rounded = DIALOG_BUTTON__RADIUS_PX,
+    size = DIALOG_BUTTON__TEXT_SIZE_PX,
     medium = false,
     bg = null,
     color = themeColor(t.foreground),

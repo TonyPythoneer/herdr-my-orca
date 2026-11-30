@@ -611,6 +611,35 @@
     {
       "source": "src/config/ui-settings/right-sidebar-placeholders-layout.ts",
       "outputs": ["mods/orca-right-sidebar-placeholders/right-sidebar-placeholders-layout.js"]
+    },
+    {
+      "source": "src/config/ui-settings/primitives/dialog-button-geometry.ts",
+      "outputs": [
+        "mods/orca-changes/dialog-button-geometry.js",
+        "mods/orca-handoff/dialog-button-geometry.js",
+        "mods/orca-header/dialog-button-geometry.js",
+        "mods/orca-tasks/dialog-button-geometry.js"
+      ]
+    },
+    {
+      "source": "src/config/ui-settings/primitives/icon-button-geometry.ts",
+      "outputs": [
+        "mods/orca-agent-settings/icon-button-geometry.js",
+        "mods/orca-float-workspace/icon-button-geometry.js",
+        "mods/orca-header/icon-button-geometry.js",
+        "mods/orca-pane-header/icon-button-geometry.js",
+        "mods/orca-status-footer/icon-button-geometry.js",
+        "mods/orca-status-ports/icon-button-geometry.js",
+        "mods/orca-workspace-settings/icon-button-geometry.js"
+      ]
+    },
+    {
+      "source": "src/config/ui-settings/primitives/selection-geometry.ts",
+      "outputs": [
+        "mods/orca-agent-flyout/selection-geometry.js",
+        "mods/orca-agent-settings/selection-geometry.js",
+        "mods/orca-sidebar-projects/selection-geometry.js"
+      ]
     }
   ]
 }

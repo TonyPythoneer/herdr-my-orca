@@ -88,13 +88,13 @@ it("registry problems: a missing, duplicate, extra entry and a dead next link ea
 it("the real repo loads and every managed destination is under its mod", () => {
   const { table, features: loaded, shared, entries } = loadManifests();
   assert.deepEqual([...loaded.keys()], ["orca-ui/features/right-sidebar/header/manifest.json"]);
-  assert.equal(shared.files.length, 113);
+  assert.equal(shared.files.length, 116);
   assert.equal(entries.entries.length, 91);
-  assert.equal(table.size, 302);
+  assert.equal(table.size, 316);
   const feature = [...table].filter(([, row]) => row.kind === "feature").map(([dest]) => dest);
   assert.equal(feature.length, 1);
   for (const dest of feature) assert.match(dest, /^mods\/orca-right-sidebar-header\/[^/]+$/);
-  assert.equal([...table.values()].filter((r) => r.kind === "shared").length, 210);
+  assert.equal([...table.values()].filter((r) => r.kind === "shared").length, 224);
   assert.deepEqual(table.get("mods/orca-agent-flyout/pi-provider.js"), {
     kind: "entry",
     id: "orca-agent-flyout-pi-provider",
