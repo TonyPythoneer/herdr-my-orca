@@ -2,10 +2,10 @@
 
 ## Status
 
-- [x] Doing
+- [ ] Doing
   - <Claude Code | Haiku 5.5 | High | 2026-11-30T22:50+08:00>
   - <Claude Code | Haiku 5.5 | High | 2026-11-30T21:20+08:00>
-- [ ] Done
+- [x] Done `<2026-11-30T23:55+08:00 | 8a5ba60f>`
 
 ## Metadata
 
