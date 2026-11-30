@@ -27,6 +27,7 @@
 - Logic: [Latest upstream asset/primitive audit](https://github.com/TonyPythoneer/herdr-my-orca/blob/bd6e6354785e3089a27ad58dcefcf3b446409d05/docs/migration/audit-primitives-assets.md).
 - Logic: Upstream bd6e635 (historical): Lucide provenance: 103/178 SVGs matched (88 pinned, 15 historical), 75 unresolved; license and manifest preserved. Historical-license review and remaining groups still open. [Tracker](https://github.com/TonyPythoneer/herdr-my-orca/blob/bd6e6354785e3089a27ad58dcefcf3b446409d05/docs/migration/ai-first-architecture-tracking.md#task-22-complete-icon-and-asset-audit).
 - Logic: 7dca276 audit: 178 SVGs, 0 byte-identical groups, 13 structural-equivalence groups (28 files). Changes-named chevron-right removed; active consumers share agent-settings-named canonical asset. Keep files-named alias for generated cards.js until source recovered. SCM golden path-only change reverse-verified in audit. No native glyph catalog; re-inventory and verify refs/packaging before further removal. [Current audit](https://github.com/TonyPythoneer/herdr-my-orca/blob/7dca276e1cdd188e68afbd67fa003a145489719b/docs/migration/audit-primitives-assets.md).
+- Logic: Progress reconciliation on merged base 6c4b210: 15 scenario checkboxes carry matching recorded acceptance from the source audit/tracker at 0cf68f9 and the reconciliation evidence above or prior Scope evidence. This records incremental delivery progress, not a fresh test pass on the merged base. Reverify affected checks on the final candidate; overall delivery and task completion remain open.
 
 ## Expected output
 
@@ -35,52 +36,52 @@
   - When the final candidate is implemented and verified against the full task contract
   - Then Current inventory maps generic icon/asset consumers and canonical resources. Equivalent native/owned assets reused only with geometry, theme and license parity; remove redundant files only after all consumers and packaging are updated. Brand, agent and provider logos retain color/tint and notices; delivery checks pass.
 
-- [ ] Inventory existing generic close icons.
+- [x] Inventory existing generic close icons.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier inspect asset inventory, references, packaging, provenance and license/theme compatibility
   - Then path-specific evidence records the result of the required inspection: Inventory existing generic close icons.
 
-- [ ] Inventory chevron icons.
+- [x] Inventory chevron icons.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier inspect asset inventory, references, packaging, provenance and license/theme compatibility
   - Then path-specific evidence records the result of the required inspection: Inventory chevron icons.
 
-- [ ] Inventory add icons.
+- [x] Inventory add icons.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier inspect asset inventory, references, packaging, provenance and license/theme compatibility
   - Then path-specific evidence records the result of the required inspection: Inventory add icons.
 
-- [ ] Inventory search icons.
+- [x] Inventory search icons.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier inspect asset inventory, references, packaging, provenance and license/theme compatibility
   - Then path-specific evidence records the result of the required inspection: Inventory search icons.
 
-- [ ] Inventory check icons.
+- [x] Inventory check icons.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier inspect asset inventory, references, packaging, provenance and license/theme compatibility
   - Then path-specific evidence records the result of the required inspection: Inventory check icons.
 
-- [ ] Inventory menu icons.
+- [x] Inventory menu icons.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier inspect asset inventory, references, packaging, provenance and license/theme compatibility
   - Then path-specific evidence records the result of the required inspection: Inventory menu icons.
 
-- [ ] Inventory refresh icons.
+- [x] Inventory refresh icons.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier inspect asset inventory, references, packaging, provenance and license/theme compatibility
   - Then path-specific evidence records the result of the required inspection: Inventory refresh icons.
 
-- [ ] Inventory collapse and expand icons.
+- [x] Inventory collapse and expand icons.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier inspect asset inventory, references, packaging, provenance and license/theme compatibility
   - Then path-specific evidence records the result of the required inspection: Inventory collapse and expand icons.
 
-- [ ] Identify equivalent native icons.
+- [x] Identify equivalent native icons.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier inspect asset inventory, references, packaging, provenance and license/theme compatibility
   - Then path-specific evidence records the result of the required inspection: Identify equivalent native icons.
 
-- [ ] Identify duplicate visual assets.
+- [x] Identify duplicate visual assets.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier inspect asset inventory, references, packaging, provenance and license/theme compatibility
   - Then path-specific evidence records the result of the required inspection: Identify duplicate visual assets.
@@ -100,27 +101,27 @@
   - When the implementer and verifier inspect asset inventory, references, packaging, provenance and license/theme compatibility
   - Then there is one semantic configuration owner for reusable static asset definitions, with consumers using it and existing values preserved unless approved.
 
-- [ ] Preserve brand logos.
+- [x] Preserve brand logos.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier inspect asset inventory, references, packaging, provenance and license/theme compatibility
   - Then the candidate preserves brand logos, as shown by applicable comparison or regression evidence.
 
-- [ ] Preserve agent logos.
+- [x] Preserve agent logos.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier inspect asset inventory, references, packaging, provenance and license/theme compatibility
   - Then the candidate preserves agent logos, as shown by applicable comparison or regression evidence.
 
-- [ ] Preserve provider logos.
+- [x] Preserve provider logos.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier inspect asset inventory, references, packaging, provenance and license/theme compatibility
   - Then the candidate preserves provider logos, as shown by applicable comparison or regression evidence.
 
-- [ ] Preserve original logo color policy.
+- [x] Preserve original logo color policy.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier inspect asset inventory, references, packaging, provenance and license/theme compatibility
   - Then the candidate preserves original logo color policy, as shown by applicable comparison or regression evidence.
 
-- [ ] Preserve theme-tinting policy.
+- [x] Preserve theme-tinting policy.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier inspect asset inventory, references, packaging, provenance and license/theme compatibility
   - Then the candidate preserves theme-tinting policy, as shown by applicable comparison or regression evidence.

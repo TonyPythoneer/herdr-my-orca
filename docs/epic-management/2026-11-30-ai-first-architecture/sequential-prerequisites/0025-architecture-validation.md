@@ -23,6 +23,7 @@
 - Logic: Limit changes to this task's named responsibilities and actual affected consumers inside the listed paths; directory paths are boundaries, not blanket authorization. Use discovery to identify exact affected files before edits. Generated delivery may change only via existing authorized build mappings; no hand edits, new unauthorized mappings or weakened validation.
 - Logic: Historical status (reference only; no current claim or completion): VERIFIED.
 - Logic: Previously verified: src/tooling/architecture-contract.ts + test/tooling/architecture-contract.test.ts, CI architecture step. Runtime/transitive edges/cycles/unparseable imports/prohibited layers/folders/cross-mod imports; type-only allowed. Every rule needs valid+invalid fixtures. Evidence 207666b, aab56f0; T0030 recorded 650 files/430 edges/0 errors.
+- Logic: Progress reconciliation on merged base 6c4b210: 12 scenario checkboxes carry matching recorded acceptance from the source audit/tracker at 0cf68f9 and the reconciliation evidence above or prior Scope evidence. This records incremental delivery progress, not a fresh test pass on the merged base. Reverify affected checks on the final candidate; overall delivery and task completion remain open.
 
 ## Expected output
 
@@ -31,62 +32,62 @@
   - When the final candidate is implemented and verified against the full task contract
   - Then Executable architecture-contract checker rejects each listed forbidden edge/cycle/folder/rendering/cross-mod case and accepts valid/type-only cases with positive and negative fixtures. Current tree passes the CI check with zero violations; provide exact command/result and fixture evidence.
 
-- [ ] Config importing implementation layers.
+- [x] Config importing implementation layers.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier run the architecture-contract checker and matching positive and negative fixtures
   - Then the validator rejects the invalid case (Config importing implementation layers) and a corresponding valid fixture passes.
 
-- [ ] Runtime importing tooling.
+- [x] Runtime importing tooling.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier run the architecture-contract checker and matching positive and negative fixtures
   - Then the validator rejects the invalid case (Runtime importing tooling) and a corresponding valid fixture passes.
 
-- [ ] Primitives importing product components.
+- [x] Primitives importing product components.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier run the architecture-contract checker and matching positive and negative fixtures
   - Then the validator rejects the invalid case (Primitives importing product components) and a corresponding valid fixture passes.
 
-- [ ] Primitives importing business services.
+- [x] Primitives importing business services.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier run the architecture-contract checker and matching positive and negative fixtures
   - Then the validator rejects the invalid case (Primitives importing business services) and a corresponding valid fixture passes.
 
-- [ ] Composables importing product components.
+- [x] Composables importing product components.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier run the architecture-contract checker and matching positive and negative fixtures
   - Then the validator rejects the invalid case (Composables importing product components) and a corresponding valid fixture passes.
 
-- [ ] Services importing product components.
+- [x] Services importing product components.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier run the architecture-contract checker and matching positive and negative fixtures
   - Then the validator rejects the invalid case (Services importing product components) and a corresponding valid fixture passes.
 
-- [ ] Prohibited rendering dependencies inside services.
+- [x] Prohibited rendering dependencies inside services.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier run the architecture-contract checker and matching positive and negative fixtures
   - Then the validator rejects the invalid case (Prohibited rendering dependencies inside services) and a corresponding valid fixture passes.
 
-- [ ] Prohibited rendering dependencies inside composables.
+- [x] Prohibited rendering dependencies inside composables.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier run the architecture-contract checker and matching positive and negative fixtures
   - Then the validator rejects the invalid case (Prohibited rendering dependencies inside composables) and a corresponding valid fixture passes.
 
-- [ ] Circular dependencies among canonical runtime modules.
+- [x] Circular dependencies among canonical runtime modules.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier run the architecture-contract checker and matching positive and negative fixtures
   - Then the validator rejects the invalid case (Circular dependencies among canonical runtime modules) and a corresponding valid fixture passes.
 
-- [ ] Reintroduction of `src/mods/`.
+- [x] Reintroduction of `src/mods/`.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier run the architecture-contract checker and matching positive and negative fixtures
   - Then the validator rejects the invalid case (Reintroduction of `src/mods/`) and a corresponding valid fixture passes.
 
-- [ ] Introduction of forbidden generic architecture directories.
+- [x] Introduction of forbidden generic architecture directories.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier run the architecture-contract checker and matching positive and negative fixtures
   - Then the validator rejects the invalid case (Introduction of forbidden generic architecture directories) and a corresponding valid fixture passes.
 
-- [ ] Unsupported runtime cross-mod dependencies.
+- [x] Unsupported runtime cross-mod dependencies.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier run the architecture-contract checker and matching positive and negative fixtures
   - Then the validator rejects the invalid case (Unsupported runtime cross-mod dependencies) and a corresponding valid fixture passes.

@@ -24,6 +24,7 @@
 - Logic: Limit changes to this task's named responsibilities and actual affected consumers inside the listed paths; directory paths are boundaries, not blanket authorization. Use discovery to identify exact affected files before edits. Generated delivery may change only via existing authorized build mappings; no hand edits, new unauthorized mappings or weakened validation.
 - Logic: Historical status (reference only; no current claim or completion): VERIFIED.
 - Logic: AGENTS/README/naming/.agents/skills must match source. One authoritative file per task; Epic entry defines scope and exit gate; epic-management skill defines execution; classification test input and mapping JSON retained. No obsolete plans/duplicate policies/session instructions. Upstream documentation status verified at d183c27; #41 consolidates trackers, removes stale audits, aligns README with actual features/CI and preserves Gallery installation. Historical evidence does not prove implementation completion.
+- Logic: Progress reconciliation on merged base 6c4b210: 13 previously checked source-tracker criteria are retained as historical evidence but not marked passed because this task requires verification against the final candidate/current documentation after the consolidation.
 
 ## Expected output
 
