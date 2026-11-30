@@ -1,6 +1,6 @@
 import { HEADER__CLOSE_WINDOW_BUTTON_ID, HEADER__MAXIMIZE_WINDOW_BUTTON_ID, HEADER__MINIMIZE_WINDOW_BUTTON_ID, HEADER__PANEL_NATIVE_CLOCK_ID, HEADER__SIDEBAR_NATIVE_CLOCK_ID, HEADER__TAB_DRAG_DROP_TARGET_ID_PREFIX } from "./header-ids.js";
 import { AGENT_SETTINGS__EXIT_AGENT_SETTINGS_BUTTON_ID } from "./agent-settings-ids.js";
-import { LAYOUT__AGENT_SETTINGS_PAGE_ID, LAYOUT__CENTER_STACK_ID, LAYOUT__RIGHT_SIDEBAR_BODY_ID, LAYOUT__TERMINALS_PAGE_ID } from "./layout-ids.js";
+import { LAYOUT__AGENT_SETTINGS_PAGE_ID, LAYOUT__CENTER_STACK_ID, LAYOUT__MODEL_PROVIDERS_ID, LAYOUT__RIGHT_SIDEBAR_BODY_ID, LAYOUT__TERMINALS_PAGE_ID } from "./layout-ids.js";
 import { selectTabPanes } from "./tab-panes.js";
 import { edgeZone } from "./drop-zone.js";
 import { planPanelRestore, storedPanels } from "./panel-restore.js";
@@ -222,7 +222,8 @@ var Tabs = class extends View {
 		};
 	}
 	syncLanding(_cx) {
-		if (find(layoutTree(), "center-stack")?.active === "agent-settings") return;
+		const page = find(layoutTree(), LAYOUT__CENTER_STACK_ID)?.active;
+		if (page === "agent-settings" || page === "model-providers") return;
 		const want = ((spaces() ?? []).find((s) => s.active)?.tabs?.length ?? 0) > 0 ? LAYOUT__TERMINALS_PAGE_ID : "landing";
 		if (this.landing === void 0) {
 			const stack = find(layoutTree(), LAYOUT__CENTER_STACK_ID);
@@ -576,6 +577,13 @@ var Tabs = class extends View {
 		return null;
 	}
 	settlePageRequest(currentPage) {
+		if (currentPage === "model-providers" && this.settingsPageRequest?.page !== "agent-settings") {
+			this.settingsPageRequest = {
+				page: LAYOUT__AGENT_SETTINGS_PAGE_ID,
+				sent: false
+			};
+			setShared("agent-manager.open-agent", { key: "providers" });
+		}
 		if (this.settingsPageRequest?.page === currentPage) this.settingsPageRequest = null;
 		return this.settingsPageRequest?.page ?? currentPage;
 	}
@@ -587,7 +595,7 @@ var Tabs = class extends View {
 		});
 	}
 	frameForPage(cx, currentPage) {
-		if (currentPage === "agent-settings") {
+		if (currentPage === "agent-settings" || currentPage === "model-providers") {
 			this.wantToggle = 0;
 			this.wantPanelToggle = 0;
 			return;

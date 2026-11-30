@@ -377,3 +377,24 @@ test("settings computes the central width for each sidebar geometry", () => {
   assert.equal(settingsHoldPx({ full: 1393, sidebar: 76, panel: 350 }), 967);
   assert.equal(settingsHoldPx({ full: 0, sidebar: 280 }), null);
 });
+
+test("legacy model providers route redirects on every visit without repeated dispatch", () => {
+  const sharedCalls: unknown[] = [];
+  const commands: unknown[] = [];
+  hostState.setShared = (key, value) => sharedCalls.push([key, value]);
+  hostState.run = (command, args) => commands.push([command, args]);
+  const view = new Tabs();
+  for (let visit = 0; visit < 2; visit++) {
+    assert.equal(view.settlePageRequest("model-providers"), "agent-settings");
+    assert.equal(view.settlePageRequest("model-providers"), "agent-settings");
+    view.selectRequestedSettingsPage();
+    view.selectRequestedSettingsPage();
+    assert.equal(view.settlePageRequest("agent-settings"), "agent-settings");
+    assert.equal(view.settlePageRequest("landing"), "landing");
+  }
+  assert.deepEqual(sharedCalls, Array(2).fill(["agent-manager.open-agent", { key: "providers" }]));
+  assert.deepEqual(
+    commands,
+    Array(2).fill(["layout.select", { stack: "center-stack", child: "agent-settings" }]),
+  );
+});
