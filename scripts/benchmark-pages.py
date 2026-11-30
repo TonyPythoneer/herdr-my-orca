@@ -31,9 +31,10 @@ FIXTURES = {"workspaces": "folder", "pr-checks-tab": "folder", "ports": "ssh"}
 
 
 def origin_page(row):
-    # Sparse Providers needs a visually distinct origin, not a blank terminal.
     if row["stack"] == "center-stack":
-        return "agent-settings" if row["page"] in ("terminals", "model-providers") else "terminals"
+        if row["page"] == "model-providers":
+            return "landing"
+        return "agent-settings" if row["page"] == "terminals" else "terminals"
     return "agents" if row["page"] == "files" else "files"
 
 

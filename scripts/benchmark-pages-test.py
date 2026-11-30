@@ -26,7 +26,7 @@ class Driver:
 
 class BenchmarkTests(unittest.TestCase):
     def test_distinct_provider_origin(self):
-        self.assertEqual(bench.origin_page({"stack":"center-stack","page":"model-providers"}), "agent-settings")
+        self.assertEqual(bench.origin_page({"stack":"center-stack","page":"model-providers"}), "landing")
         self.assertEqual(bench.origin_page({"stack":"center-stack","page":"agent-settings"}), "terminals")
         self.assertEqual(bench.origin_page({"stack":"right-sidebar-body","page":"agents"}), "files")
 

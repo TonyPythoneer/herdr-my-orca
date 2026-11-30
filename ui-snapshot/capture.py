@@ -572,7 +572,7 @@ def main():
                         seed_startup(config, info.get("herdr-appVersion",""))
                         proc=launch()
                         state=wait_ready(proc)
-                        select("main","terminals")
+                        select("center-stack","terminals")
                         time.sleep(.5)
                         main_page="terminals"
                         if state.get("layout") != "orca" or blocking_overlays(state):
@@ -624,7 +624,7 @@ def main():
                         command("layout.switch", name=layout)
                         time.sleep(.7)
                     command("layout.show", id="left-sidebar")
-                    command("layout.show", id="panel")
+                    command("layout.show", id="right-sidebar")
                     select("right-sidebar-body","files")
                     if case.get("group"):
                         # Wait for the real local Git group and primary checkout before toggling.
@@ -649,7 +649,7 @@ def main():
                         wait_visible(["Find files"],region=RIGHT)
                     desired_page=case.get("page","terminals")
                     if main_page!=desired_page:
-                        select("main",desired_page)
+                        select("center-stack",desired_page)
                         main_page=desired_page
                     if case.get("panel"):
                         select("right-sidebar-body",case["panel"])

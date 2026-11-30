@@ -167,11 +167,11 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/native-benchmark"
           python - <<'PY'
-          import json, os
+          import json, os, subprocess
           from pathlib import Path
           p = Path(os.environ["RUNNER_TEMP"]) / "native-benchmark" / "runner.json"
           p.write_text(json.dumps({
-              "commit": os.environ["GITHUB_SHA"],
+              "commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
               "run_id": os.environ["GITHUB_RUN_ID"],
               "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
               "capture": os.environ["CAPTURE_OUTCOME"],
@@ -182,7 +182,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: native-benchmark-${{ matrix.layout }}-${{ matrix.stack }}-${{ github.sha }}
+          name: native-benchmark-${{ matrix.layout }}-${{ matrix.stack }}-${{ github.event.pull_request.head.sha }}
           path: ${{ runner.temp }}/native-benchmark/
           if-no-files-found: error
           retention-days: 30
@@ -286,7 +286,7 @@ jobs:
           ./node_modules/.bin/vpx src/tooling/benchmark-worktree-plan.ts "$RUNNER_TEMP/worktree-projection.json"
       - uses: actions/upload-artifact@v4
         with:
-          name: microbench-${{ github.sha }}
+          name: microbench-${{ github.event.pull_request.head.sha }}
           path: |
             ${{ runner.temp }}/git-status-benchmark.json
             ${{ runner.temp }}/worktree-projection.json
@@ -311,7 +311,7 @@ jobs:
       - uses: actions/download-artifact@v4
         continue-on-error: true
         with:
-          pattern: native-benchmark-*-${{ github.sha }}
+          pattern: native-benchmark-*-${{ github.event.pull_request.head.sha }}
           path: ${{ runner.temp }}/benchmark-input
           merge-multiple: false
       - name: Aggregate evidence and prioritize next iteration
@@ -323,7 +323,7 @@ jobs:
           python3 scripts/benchmark-report.py \
             --input "$RUNNER_TEMP/benchmark-input" \
             --output "$RUNNER_TEMP/ai-benchmark-report" \
-            --commit "$GITHUB_SHA" --head "$PR_HEAD" \
+            --commit "$(git rev-parse HEAD)" --head "$PR_HEAD" \
             --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
             --matrix-result "$MATRIX_RESULT" --selection "$NATIVE_SELECTION"
           cat "$RUNNER_TEMP/ai-benchmark-report/report.md" >> "$GITHUB_STEP_SUMMARY"
