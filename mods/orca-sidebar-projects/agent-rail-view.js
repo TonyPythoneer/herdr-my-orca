@@ -1,3 +1,4 @@
+import { ADD_PROVIDER_SELECTION_KEY, PROVIDER_SELECTION_KEY_PREFIX } from "./agent-settings-selection.js";
 import { AGENT_SETTINGS__ADD_MORE_SELECTION_PROVIDER_ID, AGENT_SETTINGS__ADD_PROVIDER_ROW_ID, AGENT_SETTINGS__AGENT_ENABLE_SWITCH_ID_PREFIX, AGENT_SETTINGS__AGENT_ROW_ID_PREFIX, AGENT_SETTINGS__AGENT_SELECTION_INDICATOR_ID_PREFIX, AGENT_SETTINGS__AVATAR_HIGHLIGHT_ID_PREFIX, AGENT_SETTINGS__GLOBAL_AVATAR_HIGHLIGHT_ID, AGENT_SETTINGS__GLOBAL_ROW_ID, AGENT_SETTINGS__GLOBAL_SELECTION_INDICATOR_ID, AGENT_SETTINGS__GROUP_PANEL_ID_PREFIX, AGENT_SETTINGS__GROUP_PANEL_MODEL_PROVIDERS_ID, AGENT_SETTINGS__GROUP_TRIGGER_ID_PREFIX, AGENT_SETTINGS__PROVIDER_ROW_ID_PREFIX, AGENT_SETTINGS__PROVIDER_SELECTION_INDICATOR_ID_PREFIX, AGENT_SETTINGS__SELECT_AGENT_ID_PREFIX, AGENT_SETTINGS__SELECT_GLOBAL_ID, AGENT_SETTINGS__SELECT_PROVIDER_ID_PREFIX, AGENT_SETTINGS__SIDEBAR_ID, AGENT_SETTINGS__SIDEBAR_INSTALL_AGENT_ID_PREFIX } from "./agent-settings-ids.js";
 import { agentListControl, agentListGeometry, agentListRows, agentListViewport } from "./agent-rail.js";
 import { AGENT_LIST_ITEM__LOGO_BUTTON_RADIUS_PX, AGENT_LIST_ITEM__LOGO_BUTTON_SIZE_PX, ENABLE_SWITCH_THUMB__CHECKED_RIGHT_OFFSET_PX, ENABLE_SWITCH_THUMB__INSET_PX, ENABLE_SWITCH_THUMB__SIZE_PX, ENABLE_SWITCH__HEIGHT_PX, ENABLE_SWITCH__TOP_OFFSET_PX, ENABLE_SWITCH__WIDTH_PX, GROUP__GAP_PX, GROUP__LEFT_OFFSET_PX, GROUP__RADIUS_PX, GROUP__WIDTH_PX, ROW__HEIGHT_PX, SELECTION_INDICATOR__WIDTH_PX, SIDEBAR__WIDTH_PX } from "./sidebar.js";
@@ -70,7 +71,7 @@ function getProviderHealthStatusColor(health, t) {
 	}[health] ?? t.dim;
 }
 function providerState(owner, provider, t) {
-	const key = `provider:${provider.id}`;
+	const key = `${PROVIDER_SELECTION_KEY_PREFIX}${provider.id}`;
 	const selected = owner.agentListSelection === key;
 	const hovered = owner.agentListHover === key;
 	const health = provider.health ?? "unknown";
@@ -95,7 +96,7 @@ function providerItem(owner, provider, t) {
 	return div().id(`${AGENT_SETTINGS__PROVIDER_ROW_ID_PREFIX}${provider.id}`).relative().w(76).h(60).flex_none().on_hover(hoverTracker(owner, s.key)).child(indicator(`${AGENT_SETTINGS__PROVIDER_SELECTION_INDICATOR_ID_PREFIX}${provider.id}`, s.geometry, t)).child(providerLogo(owner, s, t));
 }
 function providerAddItem(owner, t) {
-	const key = "provider:add";
+	const key = ADD_PROVIDER_SELECTION_KEY;
 	const selected = owner.agentListSelection === key;
 	const hovered = owner.agentListHover === key;
 	const g = agentListGeometry(selected, hovered);

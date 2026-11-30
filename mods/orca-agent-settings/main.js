@@ -1,3 +1,4 @@
+import { ADD_PROVIDER_SELECTION_KEY, PROVIDER_SELECTION_KEY_PREFIX } from "./agent-settings-selection.js";
 import { AGENT_SETTINGS__AGENT_AVAILABILITY_SWITCH_ID_PREFIX, AGENT_SETTINGS__AGENT_CATALOG_LIST_ID_PREFIX } from "./agent-settings-page-ids.js";
 import { SPECS } from "./agent-launch-specs.js";
 import { AGENT_SETTINGS__AGENT_DETAIL_ID_PREFIX, AGENT_SETTINGS__INSTALL_GUIDE_LINK_ID_PREFIX } from "./agent-settings-ids.js";
@@ -2019,12 +2020,13 @@ var AgentManager = class extends View {
 		});
 	}
 	openRequestedAgent(key, cx) {
-		if (key !== "provider:add" && this.adding) {
+		const addProvider = key === "provider-action:add" || key === `${"provider:"}add` && !Object.hasOwn(this.providers, "add");
+		if (!addProvider && this.adding) {
 			const draft = this.adding;
 			if (!this.cancelNewCard(draft, cx)) this.adding = null;
 		}
-		if (key === "provider:add") this.openProviderAdd();
-		else if (key.startsWith("provider:")) this.openProvider(key.slice(9));
+		if (addProvider) this.openProviderAdd();
+		else if (key.startsWith("provider:")) this.openProvider(key.slice(PROVIDER_SELECTION_KEY_PREFIX.length));
 		else this.openAgent(key);
 		this.focusKey = this.railSelection === "global" || this.railSelection === "providers" ? null : this.railSelection;
 		this.permissionOpen = null;
@@ -2062,7 +2064,7 @@ var AgentManager = class extends View {
 	}
 	syncSharedState() {
 		let selectedKey = this.railSelection;
-		if (this.railSelection === "providers") selectedKey = this.adding || !this.selectedProviderId ? "provider:add" : `provider:${this.selectedProviderId}`;
+		if (this.railSelection === "providers") selectedKey = this.adding || !this.selectedProviderId ? ADD_PROVIDER_SELECTION_KEY : `${PROVIDER_SELECTION_KEY_PREFIX}${this.selectedProviderId}`;
 		const selected = shared("agent-manager.selected");
 		if (!hasStringKey(selected) || selected.key !== selectedKey) setShared("agent-manager.selected", { key: selectedKey });
 		if (shared("agent-manager.litellm-enabled") !== this.litellmEnabled) setShared("agent-manager.litellm-enabled", this.litellmEnabled);
