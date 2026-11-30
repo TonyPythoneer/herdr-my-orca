@@ -4,7 +4,9 @@
 
 - [x] Doing
   - <Claude Code | Sonnet 5.5 | Unknown | 2026-11-30T23:59+08:00>
-- [ ] Done
+- [x] Done
+  - <Buffy | DeepSeek V4.1 Flash | Unknown | 2026-12-01T00:12+0800>
+  - Integrated as `72226dd9` into `refactor/ai-first-ui-architecture` (fast-forward).
 
 ## Metadata
 
