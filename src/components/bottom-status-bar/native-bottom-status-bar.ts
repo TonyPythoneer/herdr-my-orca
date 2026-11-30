@@ -8,90 +8,27 @@ import {
 } from "../../config/definitions/ui-ids/bottom-status-bar-ids.js";
 import { View, div, image, svg, type Color, type NativeElement } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import {
-  appHome,
-  exec,
-  home,
-  keys,
-  knownAgents,
-  machines,
-  nextCommand,
-  readTextFile,
-  run,
-  shared,
-  theme,
-  updates,
-  watchFolder,
-} from "herdr";
+import { keys, machines, run, shared, theme, updates } from "herdr";
 import { themeColor } from "../../primitives/theme-color.js";
 import { SPINNER__PERIOD_MS } from "../../config/ui-settings/primitives/ui-settings.js";
-import { gatewayReadings } from "../../services/usage/gateway-usage.js";
-import { probeLocal } from "../../services/usage/local-usage.js";
+import { PROVIDER_MARKS } from "../../config/definitions/usage-provider-marks.js";
+import { StatusUsageCoordinator } from "../../composables/bottom-status-bar/status-polling.js";
 import { WorktreeFollow } from "../../composables/bottom-status-bar/worktree-follow.js";
-import {
-  STATUS_BAR__FALLBACK_REFRESH_INTERVAL_MS,
-  STATUS_BAR__MIN_REFRESH_INTERVAL_MS,
-} from "../../config/system-settings/status-bar.js";
+import type { Cx } from "../../services/worktrees/follow-terminal.js";
 import {
   formatBucketChipLabel,
   getTightestUsageBucket,
-  probeAllProviders,
-  type UsageBucket,
   type UsageReading,
 } from "../../services/usage/usage.js";
+import {
+  formatUsageDetailParts,
+  visibleUsageReadings,
+  type UsageDetailPart,
+} from "../../services/usage/usage-sources.js";
 
-type Mark = { path: string; image?: boolean };
-
-const MARKS: Partial<Record<string, Mark>> = {
-  antigravity: { path: "antigravity.png", image: true },
-  commandcode: { path: "command-code.svg" },
-  "github-copilot": { path: "copilot.svg" },
-  claude: { path: "claude.svg" },
-  anthropic: { path: "claude.svg" },
-  codex: { path: "codex.svg" },
-  openai: { path: "codex.svg" },
-  opencode: { path: "opencode.svg" },
-  cursor: { path: "cursor.png", image: true },
-  omp: { path: "omp.svg", image: true },
-};
-
-const ORDER = [
-  "antigravity",
-  "claude",
-  "anthropic",
-  "codex",
-  "openai",
-  "opencode",
-  "commandcode",
-  "github-copilot",
-  "cursor",
-];
-
-const rank = (provider: string): number => {
-  const i = ORDER.indexOf(provider);
-  return i === -1 ? ORDER.length : i;
-};
-
-const HOUR_S = 3600;
-const DAY_S = 86400;
-
-const resetIn = (iso: string | null | undefined): string => {
-  if (!iso) return "";
-  const timestamp = Date.parse(iso);
-  if (!Number.isFinite(timestamp)) return "";
-  const s = Math.max(0, Math.round((timestamp - Date.now()) / 1000));
-  if (s < HOUR_S) return `${Math.floor(s / 60)}m`;
-  if (s < DAY_S) return `${Math.floor(s / HOUR_S)}h ${Math.floor((s % HOUR_S) / 60)}m`;
-  return `${Math.floor(s / DAY_S)}d ${Math.floor((s % DAY_S) / HOUR_S)}h`;
-};
+export type { Cx } from "../../services/worktrees/follow-terminal.js";
 
 const letterFor = (provider: string): string => (provider.trim()[0] ?? "?").toUpperCase();
-
-const WATCHED_DIRS = (h: string): string[] => [
-  `${h}/.cache/herdr-usage`,
-  `${h}/.codex/sessions`,
-  `${h}/.local/share/opencode`,
-];
 
 const SHARED_ASSET_PATHS: Record<string, string> = {
   "mods/orca-status-bar/codex.svg": "mods/orca-assets/codex--orca-status-bar.svg",
@@ -109,21 +46,12 @@ function hostSummary(): { connected: number; known: boolean } {
   };
 }
 
-export type Cx = {
-  notify(): void;
-  sleep(ms: number): Promise<void>;
-  spawn(job: (cx: Cx) => unknown): unknown;
-  timer: { every(ms: number, fn: (cx: Cx) => unknown): unknown };
-};
-
 type StatusTheme = Record<
   "surface" | "border" | "raised" | "hover" | "foreground" | "muted" | "blocked" | "done",
   Color
 >;
 
 type SegmentOptions = { muted?: boolean; on?: () => void; iconColor?: Color; spin?: boolean };
-
-type Part = [string | null, string];
 
 function statusTheme(): StatusTheme {
   const t = theme();
@@ -220,8 +148,8 @@ function floatToggle(t: StatusTheme): NativeElement {
     );
 }
 
-function mark(t: StatusTheme, provider: string, size: number): NativeElement {
-  const m = MARKS[provider];
+function providerLogoIcon(t: StatusTheme, provider: string, size: number): NativeElement {
+  const m = PROVIDER_MARKS[provider];
   if (m?.image)
     return image(sharedAsset(`mods/orca-status-bar/${m.path}`))
       .w(size)
@@ -266,7 +194,7 @@ const usageBar = (t: StatusTheme, usedPercent: number): NativeElement =>
       ),
     );
 
-function detailPart([pct, rest]: Part): NativeElement {
+function detailPart([pct, rest]: UsageDetailPart): NativeElement {
   const badge: NativeElement[] =
     pct === null
       ? []
@@ -283,22 +211,13 @@ function detailPart([pct, rest]: Part): NativeElement {
   return h_flex().gap(4).items_center().children(badge).child(div().child(rest));
 }
 
-function detailParts(reading: UsageReading): Part[] {
-  if (reading.text) return [[null, `${reading.text} ${resetIn(reading.resetTime)}`]];
-  return reading.buckets.map((b: UsageBucket): Part => [
-    `${b.usedPercent}%`,
-    b.idleText ??
-      (b.label === "5h" || b.label === "wk" ? resetIn(b.resetTime) : (b.label as string)),
-  ]);
-}
-
 function detailChip(t: StatusTheme, reading: UsageReading): NativeElement {
   const first = reading.buckets[0];
-  const parts = detailParts(reading);
+  const parts = formatUsageDetailParts(reading);
   return h_flex()
     .gap(7)
     .items_center()
-    .child(mark(t, reading.provider, 11))
+    .child(providerLogoIcon(t, reading.provider, 11))
     .children(first ? [usageBar(t, first.usedPercent)] : [])
     .child(
       h_flex()
@@ -323,7 +242,7 @@ function chip(t: StatusTheme, reading: UsageReading): NativeElement {
     return h_flex()
       .gap(5)
       .items_center()
-      .child(mark(t, reading.provider, 11))
+      .child(providerLogoIcon(t, reading.provider, 11))
       .child(
         div()
           .text_color(t.foreground)
@@ -334,102 +253,27 @@ function chip(t: StatusTheme, reading: UsageReading): NativeElement {
     .gap(3)
     .items_center()
     .text_color(t.muted)
-    .child(mark(t, reading.provider, 11))
+    .child(providerLogoIcon(t, reading.provider, 11))
     .child(svg("mods/orca-assets/triangle-alert.svg").size(9).flex_none().text_color(t.muted))
     .child(div().text_size(11).child(reading.label));
 }
 
-export default class OrcaStatus extends View {
-  readings: UsageReading[] | null = null;
-  gatewayUsage: UsageReading[] = [];
-  isRefreshing = false;
-  lastRefresh = 0;
-  gatewayRefreshing = false;
+export default class BottomStatusBar extends View {
+  usage = new StatusUsageCoordinator();
   worktreeFollow = new WorktreeFollow();
 
   init(_props: unknown, cx: Cx): void {
-    this.readings = null;
-    this.gatewayUsage = [];
-    this.refreshGatewayUsage(cx);
-    cx.timer.every(15000, (tickCx) => this.refreshGatewayUsage(tickCx));
-    this.isRefreshing = false;
-    this.lastRefresh = 0;
-    this.refreshUsage(cx);
-    this.watch(cx);
-    this.worktreeFollow.start(cx);
-    cx.spawn(async (jobCx) => {
-      for (;;) {
-        if ((await nextCommand()) === "refresh") this.refreshUsage(jobCx, true);
-      }
-    });
-    cx.timer.every(STATUS_BAR__FALLBACK_REFRESH_INTERVAL_MS, (tickCx) => this.refreshUsage(tickCx));
+    this.usage.start(cx, (jobCx) => this.worktreeFollow.start(jobCx));
   }
 
-  watch(cx: Cx): void {
-    for (const dir of WATCHED_DIRS(home())) {
-      cx.spawn(async (jobCx) => {
-        try {
-          for (;;) {
-            await watchFolder(dir);
-            this.refreshUsage(jobCx);
-          }
-        } catch {}
-      });
-    }
-  }
-
-  refreshGatewayUsage(cx: Cx): void {
-    if (this.gatewayRefreshing) return;
-    this.gatewayRefreshing = true;
-    cx.spawn(async (jobCx) => {
-      try {
-        const root = `${appHome()}/litellm-gateway/events.jsonl`;
-        const texts = await Promise.all(
-          [root + ".1", root].map((path) => readTextFile(path).catch(() => null)),
-        );
-        if (texts.every((text) => text === null)) return;
-        this.gatewayUsage = gatewayReadings(texts);
-      } catch {
-      } finally {
-        this.gatewayRefreshing = false;
-        jobCx.notify();
-      }
-    });
-  }
-
-  refreshUsage(cx: Cx, force = false): void {
-    if (this.isRefreshing) return;
-    if (!force && Date.now() - this.lastRefresh < STATUS_BAR__MIN_REFRESH_INTERVAL_MS) return;
-    this.isRefreshing = true;
-    this.lastRefresh = Date.now();
-    cx.notify();
-
-    cx.spawn(async (jobCx) => {
-      try {
-        const { providers } = await probeAllProviders({ exec, home: home() });
-        const installed = await knownAgents()
-          .then((a) => new Set(a.filter((x) => x.installed).map((x) => x.run[0])))
-          .catch(() => null);
-        this.readings = [...(await probeLocal(exec, installed)), ...providers];
-      } catch {
-      } finally {
-        this.isRefreshing = false;
-        jobCx.notify();
-      }
-    });
+  close(): void {
+    this.usage.stop();
   }
 
   render(): NativeElement {
     const t = statusTheme();
-    const readings = this.readings;
-    const drawn = [...(readings ?? []), ...(this.gatewayUsage ?? [])]
-      .filter(
-        (r) =>
-          r.text ||
-          (r.status === "error" && r.provider !== "antigravity") ||
-          (r.status === "ok" && r.buckets.length > 0),
-      )
-      .sort((a, b) => rank(a.provider) - rank(b.provider));
+    const readings = this.usage.readings;
+    const drawn = visibleUsageReadings(readings, this.usage.gatewayUsage);
 
     return h_flex()
       .w_full()
@@ -480,7 +324,7 @@ export default class OrcaStatus extends View {
                   .gap(5)
                   .items_center()
                   .text_color(t.muted)
-                  .child(mark(t, p, 11))
+                  .child(providerLogoIcon(t, p, 11))
                   .child(div().child("···")),
               ),
             ),
@@ -503,13 +347,13 @@ export default class OrcaStatus extends View {
       .tooltip("Refresh usage data")
       .cursor_pointer()
       .hover((s) => s.bg("#404040b3"))
-      .on_click((_event, clickCx) => this.refreshUsage(clickCx, true))
+      .on_click((_event, clickCx) => this.usage.refreshUsage(clickCx, true))
       .child(
         svg("mods/orca-assets/refresh-cw.svg")
           .size(9)
           .flex_none()
           .text_color(t.muted)
-          .when(this.isRefreshing, (el) => el.spin(SPINNER__PERIOD_MS).text_color(t.foreground)),
+          .when(this.usage.isRefreshing, (el) => el.spin(SPINNER__PERIOD_MS).text_color(t.foreground)),
       );
   }
 

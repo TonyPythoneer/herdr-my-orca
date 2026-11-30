@@ -180,7 +180,10 @@ export function herdr() {
     spaces: () => world.spaces,
     theme: () => world.theme,
     updates: () => world.updates,
-    watchFolder: (path: string) => world.watch(path),
+    watchFolder: (path: string) => {
+      const watch = world.watch(path);
+      return "cancel" in watch ? watch : Object.assign(watch, { cancel: () => undefined });
+    },
   };
 }
 
