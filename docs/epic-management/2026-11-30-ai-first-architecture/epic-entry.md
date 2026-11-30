@@ -7,7 +7,7 @@ Read [AGENTS.md](../../../AGENTS.md) and [epic-management](../../../.agents/skil
 
 Latest upstream evidence: [tracker at a6e5cd7](https://github.com/TonyPythoneer/herdr-my-orca/blob/a6e5cd7f8fc939d95be9d8d0cf29ccc818c0150d/docs/migration/ai-first-architecture-tracking.md). New evidence for T0014, T0015, T0016, T0017, T0018, T0027, T0028 and T0030 is preserved in their Scope; recorded upstream checks are historical, not new acceptance.
 
-Additional upstream evidence: [tracker at 0cf68f9](https://github.com/TonyPythoneer/herdr-my-orca/blob/0cf68f950efa24805ba30c1817b2c5b08a87f2a7/docs/migration/ai-first-architecture-tracking.md). T0001, T0003 and T0028 retain the additional upstream audit and verification records in Scope; current acceptance remains unchecked.
+Additional upstream evidence: [tracker at 0cf68f9](https://github.com/TonyPythoneer/herdr-my-orca/blob/0cf68f950efa24805ba30c1817b2c5b08a87f2a7/docs/migration/ai-first-architecture-tracking.md). T0001, T0003 and T0028 retain the additional upstream audit and verification records in Scope; later progress reconciliation below determines matching recorded acceptance.
 
 ## Expected outcome
 
@@ -22,7 +22,7 @@ A native-compatible, AI-discoverable TypeScript architecture with canonical sour
 
 ## Tasks
 
-All 31 tasks remain sequential; no task is certified independent. Directory-level Scope boundaries are restricted to each named responsibility and must be narrowed to actual affected files through discovery before edits. The 451 original requirements and 31 original overall outputs are retained as 482 BDD scenarios. Historical statuses and 114 previously checked requirements are preserved as reference evidence; no current claim, completion SHA, or current validation is inferred. Current scenarios start unchecked and require verification. Two narrower upstream Discovery checks remain partial evidence, not broader passes.
+All 31 tasks remain sequential; no task is certified independent. Directory-level Scope boundaries are restricted to each named responsibility and must be narrowed to actual affected files through discovery before edits. The 451 original requirements and 31 original overall outputs are retained as 482 BDD scenarios. Progress reconciled against merged base [6c4b210](https://github.com/TonyPythoneer/herdr-my-orca/commit/6c4b210c86b5a0a66e0a6dcbd917760c1593b92b). The source tracker recorded 135/451 checks at 0cf68f9; source inspection and existing evidence support 15 additional checks (150/451 recorded). Of those, 116 map directly to incremental BDD acceptance and are checked (101 previously recorded plus 15 newly reconciled). The 32 final/current-documentation checks in T0029/T0030 and two narrower Discovery checks remain unchecked; evidence is retained in Scope and the historical tracker. The Report therefore records 116/482 scenario checks, not a fresh full-branch verification or an estimate of implementation completeness. All 31 overall delivery scenarios and all exit gates remain open. Task state records execution ownership; no current claim, worktree, completion SHA, or Done is inferred.
 
 - [T0001 Canonical architecture](sequential-prerequisites/0001-canonical-architecture.md)
 - [T0002 New Tab Menu](sequential-prerequisites/0002-new-tab-menu.md)

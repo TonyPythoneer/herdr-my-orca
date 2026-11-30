@@ -28,6 +28,8 @@
 - Logic: Limit changes to this task's named responsibilities and actual affected consumers inside the listed paths; directory paths are boundaries, not blanket authorization. Use discovery to identify exact affected files before edits. Generated delivery may change only via existing authorized build mappings; no hand edits, new unauthorized mappings or weakened validation.
 - Logic: Historical status (reference only; no current claim or completion): IN PROGRESS.
 - Logic: Target src/components/context-menu/native-context-menu.ts; inspect checkout() and Git commands. classifyCheckout/GitKind in services/source-control/checkout-kind.ts; rules in services/tabs/context-menu.ts (11 tests). Host reads/rendering remain. Shared MenuProps/MenuTarget/Row/RowArgs now in services/tabs/context-menu-types.ts; no services→native-context-menu reverse imports. Four affected suites: 25 tests; focused lint/type and architecture 650 files/430 edges/0 errors. Evidence 06b9735, 3a8aa3d, 37fff98.
+- Logic: Progress reconciliation at `0cf68f9` (source inspection; no new runtime test run): `src/services/source-control/checkout-kind.ts:5–14` owns both `git rev-parse --show-toplevel` and `--git-common-dir`, and `native-context-menu.ts:727` calls `classifyCheckout`. The earlier 06b9735 classification evidence is corroborated; broader domain commands and host reads are still open.
+- Logic: Progress reconciliation on merged base 6c4b210: 2 scenario checkboxes carry matching recorded acceptance from the source audit/tracker at 0cf68f9 and the reconciliation evidence above or prior Scope evidence. This records incremental delivery progress, not a fresh test pass on the merged base. Reverify affected checks on the final candidate; overall delivery and task completion remain open.
 
 ## Expected output
 
@@ -36,12 +38,12 @@
   - When the final candidate is implemented and verified against the full task contract
   - Then Native context menu composes items/binds events only; Git/domain operations and availability reside in services; shared menu types do not depend on native views. Stable action IDs, focus/dismissal/cancellation/nested propagation survive; regression tests exercise allowed and blocked actions.
 
-- [ ] Move Git repository classification into Git services.
+- [x] Move Git repository classification into Git services.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect context-menu owners and exercise allowed/blocked actions, dismissal and propagation
   - Then the canonical owner for Git repository classification is Git services, not the previous inappropriate owner.
 
-- [ ] Move repository root and common-directory queries into Git services.
+- [x] Move repository root and common-directory queries into Git services.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect context-menu owners and exercise allowed/blocked actions, dismissal and propagation
   - Then the canonical owner for repository root and common-directory queries is Git services, not the previous inappropriate owner.

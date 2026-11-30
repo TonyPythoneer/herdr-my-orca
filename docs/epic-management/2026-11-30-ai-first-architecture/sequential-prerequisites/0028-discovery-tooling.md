@@ -42,6 +42,8 @@
 - Logic: Upstream 0cf68f9 (historical, reverify final candidate): [x] Remove stale identifier mappings.
 - Logic: Upstream 0cf68f9 (historical, reverify final candidate): [x] Remove obsolete active naming aliases unless compatibility requires them.
 - Logic: Upstream 0cf68f9 (historical, reverify final candidate): Final alias/mapping audit (2026-11-30): discovery source paths had no stale mappings; all 93 destinations in `docs/migration/src-mods-to-owner.json` now exist and are regression-checked. Updated seven stale destinations to current owners and removed the retired pure-reexport owner. Removed the byte-identical, non-entry `native-agent-launch-options.ts` alias; its tests now import the canonical `native-agent-flyout.ts`. Active UI ID classification paths now use the renamed Right Sidebar Agents source. The `TAB_DROPDOWN__*` references remain only in an unmapped legacy delivered file under #37; current source definitions are canonical.
+- Logic: Progress reconciliation on merged base 6c4b210: 9 scenario checkboxes carry matching recorded acceptance from the source audit/tracker at 0cf68f9 and the reconciliation evidence above or prior Scope evidence. This records incremental delivery progress, not a fresh test pass on the merged base. Reverify affected checks on the final candidate; overall delivery and task completion remain open.
+- Logic: The two specifically checked upstream requirements for Header/Agent Launch Options/Agent Settings lookup and agent-flyout shared-source test discoverability are narrower than this contract's all-surface checks; retain the broader two scenarios unchecked. At 0cf68f9, src/build-entries.json maps orca-agent-flyout-main to src/components/agent-launch/native-agent-launch-options.ts; earlier native-agent-flyout.ts references are historical.
 
 ## Expected output
 
@@ -50,17 +52,17 @@
   - When the final candidate is implemented and verified against the full task contract
   - Then Current find/where/outline/mod/pages/config queries resolve actual semantic owner, canonical definition, consumers, native entry, config, associated tests and delivery mapping across all named surfaces. Remove stale path assumptions/aliases except compatibility; provide representative command/output and regression tests.
 
-- [ ] Ensure discovery reflects the current canonical source architecture.
+- [x] Ensure discovery reflects the current canonical source architecture.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier run the relevant find, where, outline, pages and config queries and discovery regression tests
   - Then discovery reflects the current canonical source architecture.
 
-- [ ] Ensure identifier lookup resolves the canonical definition.
+- [x] Ensure identifier lookup resolves the canonical definition.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier run the relevant find, where, outline, pages and config queries and discovery regression tests
   - Then identifier lookup resolves the canonical definition.
 
-- [ ] Ensure identifier lookup resolves actual consumers.
+- [x] Ensure identifier lookup resolves actual consumers.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier run the relevant find, where, outline, pages and config queries and discovery regression tests
   - Then identifier lookup resolves actual consumers.
@@ -70,12 +72,12 @@
   - When the implementer and verifier run the relevant find, where, outline, pages and config queries and discovery regression tests
   - Then component lookup resolves the correct semantic owner.
 
-- [ ] Ensure native entry lookup resolves the actual typed entry.
+- [x] Ensure native entry lookup resolves the actual typed entry.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier run the relevant find, where, outline, pages and config queries and discovery regression tests
   - Then native entry lookup resolves the actual typed entry.
 
-- [ ] Ensure configuration lookup resolves the canonical setting.
+- [x] Ensure configuration lookup resolves the canonical setting.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier run the relevant find, where, outline, pages and config queries and discovery regression tests
   - Then configuration lookup resolves the canonical setting.
@@ -85,22 +87,22 @@
   - When the implementer and verifier run the relevant find, where, outline, pages and config queries and discovery regression tests
   - Then associated tests are discoverable.
 
-- [ ] Ensure deployment mapping is discoverable.
+- [x] Ensure deployment mapping is discoverable.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier run the relevant find, where, outline, pages and config queries and discovery regression tests
   - Then deployment mapping is discoverable.
 
-- [ ] Remove stale source-directory assumptions.
+- [x] Remove stale source-directory assumptions.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier run the relevant find, where, outline, pages and config queries and discovery regression tests
   - Then the specified obsolete or redundant items are absent: stale source-directory assumptions.
 
-- [ ] Remove stale identifier mappings.
+- [x] Remove stale identifier mappings.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier run the relevant find, where, outline, pages and config queries and discovery regression tests
   - Then the specified obsolete or redundant items are absent: stale identifier mappings.
 
-- [ ] Remove obsolete active naming aliases unless compatibility requires them.
+- [x] Remove obsolete active naming aliases unless compatibility requires them.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier run the relevant find, where, outline, pages and config queries and discovery regression tests
   - Then the specified obsolete or redundant items are absent: obsolete active naming aliases unless compatibility requires them.

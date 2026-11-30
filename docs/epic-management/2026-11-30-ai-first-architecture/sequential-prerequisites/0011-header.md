@@ -29,6 +29,8 @@
 - Logic: Historical status (reference only; no current claim or completion): IN PROGRESS.
 - Logic: Upstream bd6e635 (historical): Header main entry is mapped and pack:delivery verifies it; remaining source responsibilities open. [Tracker](https://github.com/TonyPythoneer/herdr-my-orca/blob/bd6e6354785e3089a27ad58dcefcf3b446409d05/docs/migration/ai-first-architecture-tracking.md#task-11-complete-header-responsibility-separation).
 - Logic: Target src/components/header/native-tab-bar.ts. Existing tab drag/sidebar visibility/services/settings extractions; main entry mapped (T0024); verify remaining shared outputs. Preserve SIDEBAR_STEP_MS=16, SIDEBAR_RESIZE_SETTLE_MS=80, SIDEBAR_SHOW_SETTLE_MS=50, SIDEBAR_HIDE_SETTLE_MS=80, LEAVE_RENDER_MS=1, SIDEBAR_DEFAULT_OPEN=259, DRAWER_MIN_OPEN_PX=120, SETTINGS_BUTTON_INSET=4, TAB_DRAG_DISTANCE=12, WINDOW_RETRY_MS=50, PANEL_RESTORE_TIMEOUT_MS=1000, WINDOW_RETRIES=20, OVERLAY_PROBE_MS=300, SLIDE_GRACE_MS=60, DRAG_POLL_MS=16.
+- Logic: Progress reconciliation at `0cf68f9` (source inspection; no new runtime test run): `src/components/header/native-tab-bar.ts:55–60,247–276` imports and instantiates `SidebarVisibilityController` from `composables/sidebar-visibility/sidebar-visibility-controller.ts` for both sidebar and panel. Native transitions and broader layout/drag acceptance are not newly verified.
+- Logic: Progress reconciliation on merged base 6c4b210: 1 scenario checkboxes carry matching recorded acceptance from the source audit/tracker at 0cf68f9 and the reconciliation evidence above or prior Scope evidence. This records incremental delivery progress, not a fresh test pass on the merged base. Reverify affected checks on the final candidate; overall delivery and task completion remain open.
 
 ## Expected output
 
@@ -37,7 +39,7 @@
   - When the final candidate is implemented and verified against the full task contract
   - Then Tab bar composition owns native bindings; sidebar visibility, drag/reorder and layout restore coordinated separately; host/tab operations in correct services; canonical names/IDs and unchanged animation/retry constants. Active tab, all mouse buttons, nested close, reorder and sidebar transitions preserve behavior; regression evidence.
 
-- [ ] Move sidebar visibility coordination into the existing sidebar visibility composable.
+- [x] Move sidebar visibility coordination into the existing sidebar visibility composable.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect header owners and exercise tab, mouse, sidebar, reorder and transition regression tests
   - Then the canonical owner for sidebar visibility coordination is the existing sidebar visibility composable, not the previous inappropriate owner.

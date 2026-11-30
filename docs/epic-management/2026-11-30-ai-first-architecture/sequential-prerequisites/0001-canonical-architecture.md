@@ -29,6 +29,7 @@
 - Logic: Upstream 0cf68f9 (historical, reverify final candidate): [x] Keep root `mods/` as the deployment destination only.
 - Logic: Upstream 0cf68f9 (historical, reverify final candidate): [x] Keep native entry points colocated with their semantic component owners using `native-<role>.ts`.
 - Logic: Upstream 0cf68f9 (historical, reverify final candidate): Current audit (2026-11-30): top-level `src/` still contains only the six canonical layers plus `build-entries.json`; `src/mods/` is absent; all 24 `main.js` build entries point to a `native-*.ts` under `src/components/`; root `mods/` remains deployment outputs. The remaining source-directory and test-mirror audit stays open under Task 14/27.
+- Logic: Progress reconciliation on merged base 6c4b210: 4 scenario checkboxes carry matching recorded acceptance from the source audit/tracker at 0cf68f9 and the reconciliation evidence above or prior Scope evidence. This records incremental delivery progress, not a fresh test pass on the merged base. Reverify affected checks on the final candidate; overall delivery and task completion remain open.
 
 ## Expected output
 
@@ -37,22 +38,22 @@
   - When the final candidate is implemented and verified against the full task contract
   - Then A canonical six-layer source tree; no src/mods or deployment-shaped source; native entry beside its semantic owner; tests mirror owners, delivered-only tests remain under test/delivered. Deliver actual moves/import updates and passing architecture checks, not a proposed tree.
 
-- [ ] Ensure the canonical source structure remains: `src/primitives/`, `src/components/`, `src/composables/`, `src/services/`, `src/config/`, `src/tooling/`.
+- [x] Ensure the canonical source structure remains: `src/primitives/`, `src/components/`, `src/composables/`, `src/services/`, `src/config/`, `src/tooling/`.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect the six-layer tree, imports, mirrored tests and architecture checker
   - Then the canonical source structure remains: `src/primitives/`, `src/components/`, `src/composables/`, `src/services/`, `src/config/`, `src/tooling/`.
 
-- [ ] Ensure `src/mods/` does not exist.
+- [x] Ensure `src/mods/` does not exist.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect the six-layer tree, imports, mirrored tests and architecture checker
   - Then `src/mods/` does not exist.
 
-- [ ] Keep root `mods/` as the deployment destination only.
+- [x] Keep root `mods/` as the deployment destination only.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect the six-layer tree, imports, mirrored tests and architecture checker
   - Then the candidate retains the required ownership or behavior: root `mods/` as the deployment destination only.
 
-- [ ] Keep native entry points colocated with their semantic component owners using `native-<role>.ts`.
+- [x] Keep native entry points colocated with their semantic component owners using `native-<role>.ts`.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect the six-layer tree, imports, mirrored tests and architecture checker
   - Then the candidate retains the required ownership or behavior: native entry points colocated with their semantic component owners using `native-<role>.ts`.

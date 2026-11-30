@@ -28,6 +28,8 @@
 - Logic: Limit changes to this task's named responsibilities and actual affected consumers inside the listed paths; directory paths are boundaries, not blanket authorization. Use discovery to identify exact affected files before edits. Generated delivery may change only via existing authorized build mappings; no hand edits, new unauthorized mappings or weakened validation.
 - Logic: Historical status (reference only; no current claim or completion): IN PROGRESS.
 - Logic: Target src/components/tasks/native-tasks.ts. services/tasks/tasks.ts owns saveTaskMutation/saveTasksText, optimistic conflict retry, commit/scan; task-policy.ts/task-providers.ts/task-layout.ts. Set saved only after complete save; preserve shared keys. Review scheduling, editor/selection, controls. Evidence 00bf0b9.
+- Logic: Progress reconciliation at `0cf68f9` (source inspection; no new runtime test run): `src/components/tasks/native-tasks.ts:345–373,398–400` calls `saveTaskMutation`, `toggleTask`, `removeTask`, `addDefaultTask`, `requestTaskRun`, and `saveTasksText`; `src/services/tasks/tasks.ts:345,535–609` owns execution, mutation and persistence. The component still reads shared snapshots and holds editor state, so the broader retrieval/editor and scheduling-policy requirements stay open.
+- Logic: Progress reconciliation on merged base 6c4b210: 1 scenario checkboxes carry matching recorded acceptance from the source audit/tracker at 0cf68f9 and the reconciliation evidence above or prior Scope evidence. This records incremental delivery progress, not a fresh test pass on the merged base. Reverify affected checks on the final candidate; overall delivery and task completion remain open.
 
 ## Expected output
 
@@ -41,7 +43,7 @@
   - When the implementer and verifier inspect task owners and exercise save, reset, scheduling, enablement and execution tests
   - Then task retrieval and persistence and rendering have distinct responsibilities and no inappropriate coupling.
 
-- [ ] Move task creation, update, deletion, and execution operations into task services.
+- [x] Move task creation, update, deletion, and execution operations into task services.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect task owners and exercise save, reset, scheduling, enablement and execution tests
   - Then the canonical owner for task creation, update, deletion, and execution operations is task services, not the previous inappropriate owner.

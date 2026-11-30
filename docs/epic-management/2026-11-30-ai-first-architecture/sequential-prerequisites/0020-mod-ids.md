@@ -35,6 +35,7 @@
 - Logic: - `orca-status-bar` → `orca-bottom-status-bar`
 - Logic: - `orca-float-workspace` → `orca-floating-workspace`
 - Logic: - `orca-landing` → `orca-welcome-page`
+- Logic: Progress reconciliation on merged base 6c4b210: 1 scenario checkboxes carry matching recorded acceptance from the source audit/tracker at 0cf68f9 and the reconciliation evidence above or prior Scope evidence. This records incremental delivery progress, not a fresh test pass on the merged base. Reverify affected checks on the final candidate; overall delivery and task completion remain open.
 
 ## Expected output
 
@@ -43,7 +44,7 @@
   - When the final candidate is implemented and verified against the full task contract
   - Then All six specified mod renames reach manifests, layout, command/keymap, delivery, resource and installation/upgrade consumers consistently. One canonical spelling per identity; compatibility migration preserves live user data. Verify authorized build and upgrade behavior, document real #37 dependencies rather than inventing delivery.
 
-- [ ] Audit all remaining Mod IDs.
+- [x] Audit all remaining Mod IDs.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier inspect mod consumers and migration mappings and exercise authorized build, installation and upgrade checks
   - Then path-specific evidence records the result of the required inspection: Audit all remaining Mod IDs.

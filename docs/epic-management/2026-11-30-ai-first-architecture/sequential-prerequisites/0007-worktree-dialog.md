@@ -29,6 +29,7 @@
 - Logic: Limit changes to this task's named responsibilities and actual affected consumers inside the listed paths; directory paths are boundaries, not blanket authorization. Use discovery to identify exact affected files before edits. Generated delivery may change only via existing authorized build mappings; no hand edits, new unauthorized mappings or weakened validation.
 - Logic: Historical status (reference only; no current claim or completion): IN PROGRESS.
 - Logic: Target src/components/worktree-dialog/native-worktree-dialog.ts. services/worktrees/helpers.ts owns add, branch validation/discovery/switch/blockers, checkouts/repoOf; worktree-policy.ts/worktree-dialog.ts config. remove.ts now implements inspectRemoval/removalBlocker/removeWorktree; tests cover changed/untracked refusal, ignored-file warning/deletion after confirmation, main-checkout protection and status-read failure. Component displays ignored paths before deletion. Never risk new files. Review repository resolution, IDs, state/dimensions. Evidence 83bce62, e8708e2.
+- Logic: Progress reconciliation on merged base 6c4b210: 3 scenario checkboxes carry matching recorded acceptance from the source audit/tracker at 0cf68f9 and the reconciliation evidence above or prior Scope evidence. This records incremental delivery progress, not a fresh test pass on the merged base. Reverify affected checks on the final candidate; overall delivery and task completion remain open.
 
 ## Expected output
 
@@ -37,17 +38,17 @@
   - When the final candidate is implemented and verified against the full task contract
   - Then Dialog renders branch/worktree selection and confirmation; services own Git, validation and filesystem operations; coordination owns loading/error/selection. Stable branch/worktree identities and centralized geometry/policy; regression tests preserve safe removal, ignored-file confirmation, cancellation, focus and Git behavior.
 
-- [ ] Move Git worktree retrieval into worktree services.
+- [x] Move Git worktree retrieval into worktree services.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier inspect worktree owners and exercise safe creation, selection, removal, confirmation and cancellation tests
   - Then the canonical owner for Git worktree retrieval is worktree services, not the previous inappropriate owner.
 
-- [ ] Move Git branch retrieval into Git services.
+- [x] Move Git branch retrieval into Git services.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier inspect worktree owners and exercise safe creation, selection, removal, confirmation and cancellation tests
   - Then the canonical owner for Git branch retrieval is Git services, not the previous inappropriate owner.
 
-- [ ] Move worktree creation and removal operations into worktree services.
+- [x] Move worktree creation and removal operations into worktree services.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier inspect worktree owners and exercise safe creation, selection, removal, confirmation and cancellation tests
   - Then the canonical owner for worktree creation and removal operations is worktree services, not the previous inappropriate owner.

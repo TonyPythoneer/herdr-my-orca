@@ -29,6 +29,8 @@
 - Logic: Limit changes to this task's named responsibilities and actual affected consumers inside the listed paths; directory paths are boundaries, not blanket authorization. Use discovery to identify exact affected files before edits. Generated delivery may change only via existing authorized build mappings; no hand edits, new unauthorized mappings or weakened validation.
 - Logic: Historical status (reference only; no current claim or completion): IN PROGRESS.
 - Logic: Targets src/components/{pane-header,bottom-ports}/. services/ports/scan.ts owns process discovery/open/terminate; pane-header.ts/pane-header-policy.ts config. Review remaining polling, IDs, lifecycle/pane ownership; preserve canStop guard. Evidence 00bf0b9.
+- Logic: Progress reconciliation at `0cf68f9` (source inspection; no new runtime test run): `src/components/bottom-ports/native-bottom-ports.ts:186,325` delegates to `scanListeningProcesses` and `terminatePortProcess` in `src/services/ports/scan.ts`; the earlier T13-A recorded both lsof queries and the kill operation moved. Browser opening is also delegated (line 304). Native behavior, external-port coverage and refresh coordination still require acceptance.
+- Logic: Progress reconciliation on merged base 6c4b210: 2 scenario checkboxes carry matching recorded acceptance from the source audit/tracker at 0cf68f9 and the reconciliation evidence above or prior Scope evidence. This records incremental delivery progress, not a fresh test pass on the merged base. Reverify affected checks on the final candidate; overall delivery and task completion remain open.
 
 ## Expected output
 
@@ -87,7 +89,7 @@
   - When the implementer and verifier inspect pane-header and port owners and exercise independent pane actions, port lifecycle and stop guards
   - Then the candidate and verification evidence demonstrate completion of legacy Crew terminology migration.
 
-- [ ] Bottom Ports — Move port and process discovery into services.
+- [x] Bottom Ports — Move port and process discovery into services.
   - Given the current Source and this task's mandatory Scope for Bottom Ports
   - When the implementer and verifier inspect pane-header and port owners and exercise independent pane actions, port lifecycle and stop guards
   - Then the canonical owner for port and process discovery is services, not the previous inappropriate owner.
@@ -97,7 +99,7 @@
   - When the implementer and verifier inspect pane-header and port owners and exercise independent pane actions, port lifecycle and stop guards
   - Then the canonical owner for external port operations is services, not the previous inappropriate owner.
 
-- [ ] Bottom Ports — Move process inspection and termination operations into services.
+- [x] Bottom Ports — Move process inspection and termination operations into services.
   - Given the current Source and this task's mandatory Scope for Bottom Ports
   - When the implementer and verifier inspect pane-header and port owners and exercise independent pane actions, port lifecycle and stop guards
   - Then the canonical owner for process inspection and termination operations is services, not the previous inappropriate owner.

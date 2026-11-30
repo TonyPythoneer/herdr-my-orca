@@ -30,6 +30,7 @@
 - Logic: Upstream bd6e635 (historical): Drawer/DrawerEnv/DrawerSpec/TAB_STRIP_SLIDE_MS absent from active source; gitStatusColor, WelcomePage/appBackground/activeTabBottomCurve and BottomNavigation naming slices landed. [Tracker](https://github.com/TonyPythoneer/herdr-my-orca/blob/bd6e6354785e3089a27ad58dcefcf3b446409d05/docs/migration/ai-first-architecture-tracking.md#task-16-complete-semantic-naming-migration).
 - Logic: Apply [naming](../../../naming.md) by behavior; preserve native/persisted contracts. Prior flyoutX→agentLaunchOptionsX, railUnofficialOrder→unofficialAgentGroupOrder. Recheck Drawer/DrawerEnv/DrawerSpec/TAB_STRIP_SLIDE_MS (header), gitTone (SCM) with current delivery mappings (T0024); main rows now exist.
 - Logic: Upstream a6e5cd7 (historical, reverify final candidate): Agent Settings logo-button naming slice (2026-11-30): renamed the agent-list avatar helper, hover state, geometry fields, and size/radius settings to describe the logo button; generated sidebar outputs were regenerated through `pack:ts`. UI ID values and the avatar-highlight prefix were preserved. Focused tests, all 1,619 TypeScript tests, architecture/UI-ID checks, delivery build and pack verification passed. `check:ts` did not effectively lint this worktree; `check:herdr-types` reports the pre-existing stale pinned-host snapshot. Native validation: `NOT RUN`.
+- Logic: Progress reconciliation on merged base 6c4b210: 3 scenario checkboxes carry matching recorded acceptance from the source audit/tracker at 0cf68f9 and the reconciliation evidence above or prior Scope evidence. This records incremental delivery progress, not a fresh test pass on the merged base. Reverify affected checks on the final candidate; overall delivery and task completion remain open.
 
 ## Expected output
 
@@ -58,7 +59,7 @@
   - When the implementer and verifier inspect semantic names and consumers and run relevant discovery and behavior checks
   - Then the required semantic naming is reflected in applicable types, with affected consumers updated.
 
-- [ ] Rename applicable functions in the built new-tab menu.
+- [x] Rename applicable functions in the built new-tab menu.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier inspect semantic names and consumers and run relevant discovery and behavior checks
   - Then the required semantic naming is reflected in applicable functions in the built new-tab menu, with affected consumers updated.
@@ -73,12 +74,12 @@
   - When the implementer and verifier inspect semantic names and consumers and run relevant discovery and behavior checks
   - Then the required semantic naming is reflected in applicable configuration constants, with affected consumers updated.
 
-- [ ] Update all consumers in the built new-tab menu.
+- [x] Update all consumers in the built new-tab menu.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier inspect semantic names and consumers and run relevant discovery and behavior checks
   - Then the affected all consumers in the built new-tab menu reflect the current canonical implementation.
 
-- [ ] Existing new-tab behavior tests exercise the renamed functions through their public behavior.
+- [x] Existing new-tab behavior tests exercise the renamed functions through their public behavior.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier inspect semantic names and consumers and run relevant discovery and behavior checks
   - Then Existing new-tab behavior tests exercise the renamed functions through their public behavior.

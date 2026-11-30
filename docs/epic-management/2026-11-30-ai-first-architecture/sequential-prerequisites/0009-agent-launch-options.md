@@ -29,6 +29,8 @@
 - Logic: Limit changes to this task's named responsibilities and actual affected consumers inside the listed paths; directory paths are boundaries, not blanket authorization. Use discovery to identify exact affected files before edits. Generated delivery may change only via existing authorized build mappings; no hand edits, new unauthorized mappings or weakened validation.
 - Logic: Historical status (reference only; no current claim or completion): IN PROGRESS.
 - Logic: Target src/components/agent-launch/agent-config-view.ts and both popup/settings consumers. Split surface-specific rendering and common state without duplication or popup-only rename of entire core. Direct exec/filesystem/config operations belong in services. Existing services/agent-launch/{agent-flyout,model-catalog,agent-configuration,manager-config,output-style}.ts; components/agent-launch/{hover-card-popup,provider-list,model-list,command-preview}.ts. One parseManagerSettings/readManagerSettings, shared mapping to flyout/settings/new-tab; providerList historically lacked production caller. Recheck persistence, provider/model resolution, boundaries/delivery. Evidence e3f5683, 264974b.
+- Logic: Progress reconciliation at `0cf68f9` (source inspection; no new runtime test run): `src/components/agent-launch/agent-config-view.ts:693,737` calls `listCustomOutputStyles` and `ensureOutputStyleFile` from `services/agent-launch/output-style.ts`, matching T9-A's existing verification. Other filesystem operations and shared selection ownership still require review.
+- Logic: Progress reconciliation on merged base 6c4b210: 1 scenario checkboxes carry matching recorded acceptance from the source audit/tracker at 0cf68f9 and the reconciliation evidence above or prior Scope evidence. This records incremental delivery progress, not a fresh test pass on the merged base. Reverify affected checks on the final candidate; overall delivery and task completion remain open.
 
 ## Expected output
 
@@ -47,7 +49,7 @@
   - When the implementer and verifier inspect shared launch owners and exercise both popup and settings forms through saved configuration and launch arguments
   - Then the canonical owner for configuration writes and persistence is services, not the previous inappropriate owner.
 
-- [ ] Move output style file discovery into output style services.
+- [x] Move output style file discovery into output style services.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect shared launch owners and exercise both popup and settings forms through saved configuration and launch arguments
   - Then the canonical owner for output style file discovery is output style services, not the previous inappropriate owner.

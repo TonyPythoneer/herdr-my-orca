@@ -35,6 +35,7 @@
 - Logic: Upstream 0cf68f9 (historical, reverify final candidate): [x] Preserve existing workspace selection and configuration behavior.
 - Logic: Upstream 0cf68f9 (historical, reverify final candidate): [x] Update tests and authorized deployment mappings.
 - Logic: Upstream 0cf68f9 (historical, reverify final candidate): Workspace Settings service follow-up (2026-11-30): moved live `spaces()` / `machines()` host inventory reads and the folder-to-`space.new` operation into `services/workspace-settings/workspace-options.ts`; persistence remains there. Focused component and service tests pass (30 tests), and the prescribed build regenerated two mapped outputs with all 368 managed files matching. UI IDs pass strict validation. Remaining boundary: `sidebarFrame` still uses the shared 28px slide offset, whose owner is `sidebar-animation.ts`; mapping that setting into this mod needs #37 scope.
+- Logic: Progress reconciliation on merged base 6c4b210: 6 scenario checkboxes carry matching recorded acceptance from the source audit/tracker at 0cf68f9 and the reconciliation evidence above or prior Scope evidence. This records incremental delivery progress, not a fresh test pass on the merged base. Reverify affected checks on the final candidate; overall delivery and task completion remain open.
 
 ## Expected output
 
@@ -43,17 +44,17 @@
   - When the final candidate is implemented and verified against the full task contract
   - Then Workspace Settings component renders and binds events; service owns discovery/mutations/persistence, reusable selection/async workflow is separated, dimensions/policy/IDs are canonical. Existing selection, saved folders and project keys behave identically; tests and delivery reflect changes.
 
-- [ ] Move workspace discovery and retrieval into workspace services.
+- [x] Move workspace discovery and retrieval into workspace services.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect Workspace Settings owners and exercise workspace selection, persistence and regression tests
   - Then the canonical owner for workspace discovery and retrieval is workspace services, not the previous inappropriate owner.
 
-- [ ] Move workspace creation, modification, and deletion operations into workspace services where applicable.
+- [x] Move workspace creation, modification, and deletion operations into workspace services where applicable.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect Workspace Settings owners and exercise workspace selection, persistence and regression tests
   - Then the canonical owner for workspace creation, modification, and deletion operations is workspace services where applicable, not the previous inappropriate owner.
 
-- [ ] Move configuration persistence and filesystem operations into services.
+- [x] Move configuration persistence and filesystem operations into services.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect Workspace Settings owners and exercise workspace selection, persistence and regression tests
   - Then the canonical owner for configuration persistence and filesystem operations is services, not the previous inappropriate owner.
@@ -73,17 +74,17 @@
   - When the implementer and verifier inspect Workspace Settings owners and exercise workspace selection, persistence and regression tests
   - Then the canonical owner for runtime policy, retry, timeout, and refresh settings is system settings, not the previous inappropriate owner.
 
-- [ ] Centralize remaining project-owned identifiers.
+- [x] Centralize remaining project-owned identifiers.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect Workspace Settings owners and exercise workspace selection, persistence and regression tests
   - Then there is one semantic configuration owner for remaining project-owned identifiers, with consumers using it and existing values preserved unless approved.
 
-- [ ] Preserve existing workspace selection and configuration behavior.
+- [x] Preserve existing workspace selection and configuration behavior.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect Workspace Settings owners and exercise workspace selection, persistence and regression tests
   - Then the candidate preserves existing workspace selection and configuration behavior, as shown by applicable comparison or regression evidence.
 
-- [ ] Update tests and authorized deployment mappings.
+- [x] Update tests and authorized deployment mappings.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect Workspace Settings owners and exercise workspace selection, persistence and regression tests
   - Then the affected tests and authorized deployment mappings reflect the current canonical implementation.

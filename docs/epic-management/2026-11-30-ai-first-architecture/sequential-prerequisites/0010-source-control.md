@@ -31,6 +31,8 @@
 - Logic: Historical status (reference only; no current claim or completion): IN PROGRESS.
 - Logic: Upstream bd6e635 (historical): gitTone → gitStatusColor in mapped Source Control/File Explorer; source and delivery regenerated. [Tracker](https://github.com/TonyPythoneer/herdr-my-orca/blob/bd6e6354785e3089a27ad58dcefcf3b446409d05/docs/migration/ai-first-architecture-tracking.md#task-10-complete-source-control-responsibility-separation).
 - Logic: Target src/components/source-control/native-source-control.ts. services/source-control/git-status.ts extracts retrieval/numstat/status; preserve parseStatus used by Explorer delivery. Main entry mapped (T0024). 5ca96bb9 renamed hoveredFilePath/isCommitMenuOpen/isCommitMessageFocused to the test contract; reverse mapping matched 25 render, 133 flow, 9 handler records; 35 UI IDs unchanged; golden test passed. No blind golden rewrite.
+- Logic: Progress reconciliation at `0cf68f9` (source inspection; no new runtime test run): `src/services/source-control/git-status.ts` owns `loadStatus`, `readNumstat`, the status command and both staged/unstaged numstat queries; `native-source-control.ts:78` imports `loadStatus`. Prior git-status focused tests and build checks are recorded below. Other Git/GitHub actions and conflict resolution remain open.
+- Logic: Progress reconciliation on merged base 6c4b210: 3 scenario checkboxes carry matching recorded acceptance from the source audit/tracker at 0cf68f9 and the reconciliation evidence above or prior Scope evidence. This records incremental delivery progress, not a fresh test pass on the merged base. Reverify affected checks on the final candidate; overall delivery and task completion remain open.
 
 ## Expected output
 
@@ -49,12 +51,12 @@
   - When the implementer and verifier inspect Source Control owners and exercise Git actions, status distinctions and reverse-golden regression tests
   - Then the canonical owner for GitHub CLI execution is appropriate services, not the previous inappropriate owner.
 
-- [ ] Move repository status retrieval into services.
+- [x] Move repository status retrieval into services.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect Source Control owners and exercise Git actions, status distinctions and reverse-golden regression tests
   - Then the canonical owner for repository status retrieval is services, not the previous inappropriate owner.
 
-- [ ] Move Numstat retrieval and parsing into services.
+- [x] Move Numstat retrieval and parsing into services.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect Source Control owners and exercise Git actions, status distinctions and reverse-golden regression tests
   - Then the canonical owner for Numstat retrieval and parsing is services, not the previous inappropriate owner.
@@ -119,7 +121,7 @@
   - When the implementer and verifier inspect Source Control owners and exercise Git actions, status distinctions and reverse-golden regression tests
   - Then there is one semantic configuration owner for static identifiers and assets, with consumers using it and existing values preserved unless approved.
 
-- [ ] Rename ambiguous vocabulary, including `gitTone`.
+- [x] Rename ambiguous vocabulary, including `gitTone`.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier inspect Source Control owners and exercise Git actions, status distinctions and reverse-golden regression tests
   - Then the required semantic naming is reflected in ambiguous vocabulary, including `gitTone`, with affected consumers updated.

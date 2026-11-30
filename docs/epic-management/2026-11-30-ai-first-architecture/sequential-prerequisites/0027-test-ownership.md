@@ -28,6 +28,7 @@
 - Logic: test/shared removed; helpers/support/stubs shared test infrastructure; delivered-only fixtures test/delivered. Mirror remaining owners; SCM/agent-handoff goldens component-owned. Keep mapping JSON and exact golden proof; no removing/weakening tests or excessive mocks. Evidence 389ffa4, 74140b4; 37fff98: 210 files, 1589 tests passed, tracked-file guard passed.
 - Logic: Upstream a6e5cd7 (historical, reverify final candidate): Source Control interaction coverage (2026-11-30): added separate-control assertions for file discard and discard-all dialogs. They verify Cancel closes without a git command and Confirm re-verifies before discard. The recorder harness does not dispatch native events; native UI validation remains NOT RUN. The existing render goldens are checked after reversing only the three exact discard ID mappings.
 - Logic: Upstream a6e5cd7 (historical, reverify final candidate): Latest local result after the nested interaction and discovery changes: full Vitest suite 214 files / 1,619 tests passed. Type/lint, strict UI-ID validation (340 definitions), architecture (657 files, 435 runtime edges), config validation, build check (368 managed outputs), delivery verification, formatting and diff checks passed. `vp check` retains one existing max-lines warning in `scripts/orca-ui-fixture.mjs`.
+- Logic: Progress reconciliation on merged base 6c4b210: 10 scenario checkboxes carry matching recorded acceptance from the source audit/tracker at 0cf68f9 and the reconciliation evidence above or prior Scope evidence. This records incremental delivery progress, not a fresh test pass on the merged base. Reverify affected checks on the final candidate; overall delivery and task completion remain open.
 
 ## Expected output
 
@@ -51,32 +52,32 @@
   - When the implementer and verifier inspect test ownership and run relevant regression suites and the tracked-file guard
   - Then the source and all consumers reflect the required relocation: state coordination tests alongside corresponding composable ownership.
 
-- [ ] Keep product UI tests alongside corresponding component ownership.
+- [x] Keep product UI tests alongside corresponding component ownership.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier inspect test ownership and run relevant regression suites and the tracked-file guard
   - Then the candidate retains the required ownership or behavior: product UI tests alongside corresponding component ownership.
 
-- [ ] Keep primitive tests alongside primitive ownership.
+- [x] Keep primitive tests alongside primitive ownership.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier inspect test ownership and run relevant regression suites and the tracked-file guard
   - Then the candidate retains the required ownership or behavior: primitive tests alongside primitive ownership.
 
-- [ ] Keep delivered-only tests under `test/delivered/`.
+- [x] Keep delivered-only tests under `test/delivered/`.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier inspect test ownership and run relevant regression suites and the tracked-file guard
   - Then the candidate retains the required ownership or behavior: delivered-only tests under `test/delivered/`.
 
-- [ ] Update moved imports.
+- [x] Update moved imports.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier inspect test ownership and run relevant regression suites and the tracked-file guard
   - Then the affected moved imports reflect the current canonical implementation.
 
-- [ ] Update mocked module paths.
+- [x] Update mocked module paths.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier inspect test ownership and run relevant regression suites and the tracked-file guard
   - Then the affected mocked module paths reflect the current canonical implementation.
 
-- [ ] Update dynamic imports.
+- [x] Update dynamic imports.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier inspect test ownership and run relevant regression suites and the tracked-file guard
   - Then the affected dynamic imports reflect the current canonical implementation.
@@ -86,7 +87,7 @@
   - When the implementer and verifier inspect test ownership and run relevant regression suites and the tracked-file guard
   - Then the affected test fixtures reflect the current canonical implementation.
 
-- [ ] Preserve existing coverage.
+- [x] Preserve existing coverage.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier inspect test ownership and run relevant regression suites and the tracked-file guard
   - Then the candidate preserves existing coverage, as shown by applicable comparison or regression evidence.
@@ -96,7 +97,7 @@
   - When the implementer and verifier inspect test ownership and run relevant regression suites and the tracked-file guard
   - Then the required additions exist and applicable tests pass: missing regression coverage for extracted responsibilities.
 
-- [ ] Add regression tests for dynamic ID stability.
+- [x] Add regression tests for dynamic ID stability.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier inspect test ownership and run relevant regression suites and the tracked-file guard
   - Then the required additions exist and applicable tests pass: regression tests for dynamic ID stability.
@@ -106,12 +107,12 @@
   - When the implementer and verifier inspect test ownership and run relevant regression suites and the tracked-file guard
   - Then the required additions exist and applicable tests pass: regression tests for independent interactive controls.
 
-- [ ] Add regression tests for architecture validation.
+- [x] Add regression tests for architecture validation.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier inspect test ownership and run relevant regression suites and the tracked-file guard
   - Then the required additions exist and applicable tests pass: regression tests for architecture validation.
 
-- [ ] Verify tests do not unexpectedly modify tracked files.
+- [x] Verify tests do not unexpectedly modify tracked files.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier inspect test ownership and run relevant regression suites and the tracked-file guard
   - Then recorded verification demonstrates that tests do not unexpectedly modify tracked files.
