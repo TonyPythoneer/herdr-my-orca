@@ -4,6 +4,7 @@
 import {
   SIDEBAR_PROJECTS__MAX_RETAINED_OPERATIONS_COUNT,
   SIDEBAR_PROJECTS__NEW_CHECK_INTERVAL_MS,
+  SIDEBAR_PROJECTS__SAVED_CHECK_INTERVAL_MS,
   SIDEBAR_PROJECTS__STALE_CHECK_TTL_MS,
   SIDEBAR_PROJECTS__WORKSPACE_REFRESH_INTERVAL_MS,
 } from "../../config/system-settings/sidebar-projects-policy.js";
@@ -380,7 +381,7 @@ export default class Spaces extends View implements SidebarCardOwner {
     cx.timer.every(SIDEBAR_PROJECTS__WORKSPACE_REFRESH_INTERVAL_MS, (timerCx) =>
       this.refreshMachines(timerCx),
     );
-    cx.timer.every(SIDEBAR_PROJECTS__WORKSPACE_REFRESH_INTERVAL_MS, (timerCx) => {
+    cx.timer.every(SIDEBAR_PROJECTS__SAVED_CHECK_INTERVAL_MS, (timerCx) => {
       void this.checkSaved(timerCx);
     });
 
