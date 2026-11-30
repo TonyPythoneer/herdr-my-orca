@@ -13,6 +13,7 @@
 - Target: refactor/ai-first-ui-architecture
 
 ## Scope
+
 - Read: AGENTS.md
 - Read: docs/naming.md
 - Read: .agents/skills/herdr-app-always-goes-live/SKILL.md
@@ -32,6 +33,7 @@
 - Logic: Historical status (reference only; no current claim or completion): IN PROGRESS.
 - Logic: Root timers retain/cancel on close in diff, ports, floating workspace, right-sidebar agents, tasks, pane-header. Nested views lack documented drop hook; nextCommand loops lack per-view stop. Verify lifecycle, keyboard equivalents (Ports/model/provider; no double activation), propagation beyond agent-settings header, callbacks/highlight state, pane drag/cancel, wheel-as-selection. Key/hover renames started; native NOT RUN.
 - Logic: Raw handler naming: `handleClick`, `handleMouseDown`, `handleMouseUp`, `handleMouseMove`, `handleHoverChange`, `handleScrollWheel`, `handleDragStart`, `handleDragMove`, `handleDragEnd`, `handleDrop`. Public callbacks: `onSelect`, `onValueChange`, `onOpenChange`, `onActivate`, `onReorder`, `onContextMenu`. Business actions: `selectAgent`, `closeTab`, `openFileDiff`. State: `isHovered`, `isPressed`, `isDragging`, `hoveredItemId`, `selectedItemId`, `draggedItemId`, `dropTargetId`.
+
 ## Expected output
 
 - [ ] Complete delivery outcome

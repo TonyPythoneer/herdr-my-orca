@@ -13,6 +13,7 @@
 - Target: refactor/ai-first-ui-architecture
 
 ## Scope
+
 - Read: AGENTS.md
 - Read: docs/naming.md
 - Read: .agents/skills/herdr-app-always-goes-live/SKILL.md
@@ -28,6 +29,7 @@
 - Logic: Historical status (reference only; no current claim or completion): IN PROGRESS.
 - Logic: Apply AGENTS/naming config ownership/units. No global design-token scale, equal-value merges or blind literal extraction. Existing diff/floating/split/welcome/confirm layout/timer extractions preserve values. Evidence e8708e2, 90b7324.
 - Logic: Upstream a6e5cd7 (historical, reverify final candidate): Evidence: partial prior work exists under `src/config/ui-settings/` and `src/config/system-settings/`. The status bar minimum and fallback refresh intervals now have one definition each in `src/config/system-settings/status-bar.ts`, consumed by both refresh composables and the native status bar; values remain 2,000ms and 300,000ms.
+
 ## Expected output
 
 - [ ] Complete delivery outcome

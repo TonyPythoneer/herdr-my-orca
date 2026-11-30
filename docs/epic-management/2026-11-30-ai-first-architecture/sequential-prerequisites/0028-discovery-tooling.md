@@ -13,6 +13,7 @@
 - Target: refactor/ai-first-ui-architecture
 
 ## Scope
+
 - Read: AGENTS.md
 - Read: docs/naming.md
 - Read: .agents/skills/herdr-app-always-goes-live/SKILL.md
@@ -46,6 +47,7 @@
 - Logic: Upstream 0cf68f9 (historical, reverify final candidate): Final alias/mapping audit (2026-11-30): discovery source paths had no stale mappings; all 93 destinations in `docs/migration/src-mods-to-owner.json` now exist and are regression-checked. Updated seven stale destinations to current owners and removed the retired pure-reexport owner. Removed the byte-identical, non-entry `native-agent-launch-options.ts` alias; its tests now import the canonical `native-agent-flyout.ts`. Active UI ID classification paths now use the renamed Right Sidebar Agents source. The `TAB_DROPDOWN__*` references remain only in an unmapped legacy delivered file under #37; current source definitions are canonical.
 - Logic: Progress reconciliation on merged base 6c4b210: 9 scenario checkboxes carry matching recorded acceptance from the source audit/tracker at 0cf68f9 and the reconciliation evidence above or prior Scope evidence. This records incremental delivery progress, not a fresh test pass on the merged base. Reverify affected checks on the final candidate; overall delivery and task completion remain open.
 - Logic: The two specifically checked upstream requirements for Header/Agent Launch Options/Agent Settings lookup and agent-flyout shared-source test discoverability are narrower than this contract's all-surface checks; retain the broader two scenarios unchecked. At 0cf68f9, src/build-entries.json maps orca-agent-flyout-main to src/components/agent-launch/native-agent-launch-options.ts; earlier native-agent-flyout.ts references are historical.
+
 ## Expected output
 
 - [ ] Complete delivery outcome
