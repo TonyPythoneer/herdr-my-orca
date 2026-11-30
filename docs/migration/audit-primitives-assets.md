@@ -96,7 +96,7 @@ These are path aliases needed by delivered mod boundaries, not duplicate SVG def
 
 ### Preservation
 
-No brand logo, agent logo, or provider logo was removed, re-encoded, or remapped during this audit. Existing color and theme-tinting policies were not changed. `mods/orca-assets/LICENSE-LUCIDE` preserves the upstream Lucide license text, and `mods/orca-assets/LUCIDE-ASSETS.txt` records 83 local SVGs whose normalized XML exactly matches upstream icon files at commit `44bfe3f3ba0ec3667e1d282aa639e9f1c9bfb975`. The other 95 delivered SVGs do not exactly match that upstream snapshot and still need provenance review; this does not establish that they are unrelated to Lucide.
+No brand logo, agent logo, or provider logo was removed, re-encoded, or remapped during this audit. Existing color and theme-tinting policies were not changed. `mods/orca-assets/LICENSE-LUCIDE` preserves the upstream Lucide license text, and `mods/orca-assets/LUCIDE-ASSETS.txt` records 103 local SVGs whose normalized XML exactly matches upstream Lucide icon files: 88 at commit `44bfe3f3ba0ec3667e1d282aa639e9f1c9bfb975` and 15 at earlier upstream commits listed in that file. The other 75 delivered SVGs remain unresolved (see the provenance audit below); this does not establish that they are unrelated to Lucide.
 
 ### Icon/asset duplication fixes evaluated
 
@@ -156,3 +156,58 @@ The pinned host types declare `Switch` as a `ComponentType` (`types/herdr/host.d
 ### Native icon consolidation (Task 22) — no native glyph API
 
 The pinned host surface declares `export function svg(path: string): NativeElement;` in `types/herdr/host.d.ts:7119`, but no icon glyph catalog or native icon component. Icons remain asset-path lookups in `mods/orca-assets/`. Asset consolidation is independently actionable for the 13 structurally equivalent groups above, subject to reference and delivery mapping.
+
+## Asset provenance audit (Task 22, independent)
+
+Scope: the 178 delivered SVGs under `mods/orca-assets/`. Build output under `tools/vite-plus-pilot/dist/` is excluded. Outcome: 103 SVGs now resolve to Lucide (88 at the pinned commit, 15 at earlier commits), 75 remain unresolved. No SVG bytes, asset paths, manifests or the task tracker were changed.
+
+### Method
+
+1. **Tracked history.** `git log --diff-filter=A --follow` for each of the 95 files outside the original Lucide list. 88 were added in `40e8f43c` ("Back up Herdr config"), whose message names no source. The other 7 came from `65719ed1`, `a7187a69`, `0a51d9a3`, `2e5aa2ab`, `d0437c1e` and `8e2c19cc`. Their messages describe Codex, OpenCode, provider icons and Orca UI work, and none names an upstream icon set.
+2. **Local references.** `mods/orca-assets/resources.json` maps assets to surfaces only and has no source or license fields. `LICENSE-LUCIDE` covers Lucide only.
+3. **Local copies.** `~/.config/herdr-app/mods/orca-assets/` is the live deployment of this repository's assets, so it cannot establish origin and was excluded. Independent copies checked: `~/.config/herdr-app/icons/` (131 files), `~/git/orca/docs/assets/` (9 files) and the Zed agent registry icons. Two unresolved files are byte-identical to `~/.config/herdr-app/icons/` (see below).
+4. **Upstream.** One clone of `lucide-icons/lucide` with full history (3,286 commits, 4,850 distinct `icons/*.svg` blobs). Each candidate was compared as normalized XML: parsed, attributes sorted, root `class` ignored, text trimmed, element order kept. The same method reproduces all 83 pre-existing rows, so the comparison is calibrated. Upstream's `BRAND_LOGOS_STATEMENT.md` at `44bfe3f` says Lucide does not accept brand logos. Each earlier-commit match was also checked against that commit's `LICENSE` (see Licensing).
+
+### Licensing of the earlier-commit rows
+
+Upstream `LICENSE` text differs between the 15 recorded commits: copyright lines differ, and only the pinned `44bfe3f` text has the Feather-derived icon list. `mods/orca-assets/LICENSE-LUCIDE` reproduces the pinned text, which includes an MIT block (Cole Bemis, Feather) for 115 Feather-derived icon names. Of the 15 earlier-commit rows, only `smartphone.svg` is in that list; the other 14 fall under the Lucide ISC notice in the pinned text. The per-commit license texts are not stored in the repository.
+
+### Results
+
+| Outcome                                                                                                 | Count | Files                                                                                                                                                                                                                                                                                                                               |
+| ------------------------------------------------------------------------------------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact match at pinned commit `44bfe3f` (added to the main table)                                        | 5     | `circle-alert` → `circle-exclamation-point`, `file-video` → `file-play`, `maximize-2`, `shield-alert` → `shield-exclamation-point`, `triangle-alert` → `triangle-exclamation-point`                                                                                                                                                 |
+| Exact match at an earlier upstream commit (new section of `LUCIDE-ASSETS.txt`, commit recorded per row) | 15    | `archive-restore`, `circle-help`, `eye--orca-agent-flyout`, `file`, `file-check`, `file-text--orca-split-menu`, `file-x`, `files--orca-files`, `hard-drive`, `list-checks--orca-right-sidebar-placeholders`, `list-filter`, `message-circle-question`, `message-square-plus`, `plug--orca-right-sidebar-placeholders`, `smartphone` |
+| Unresolved: byte-identical to Herdr's own icon bundle                                                   | 2     | `command-code.svg`, `copilot.svg`                                                                                                                                                                                                                                                                                                   |
+| Unresolved: same elements, different child order (not exact under the rule)                             | 2     | `arrow-down.svg`, `list.svg`                                                                                                                                                                                                                                                                                                        |
+| Unresolved: no exact upstream match                                                                     | 71    | see list below                                                                                                                                                                                                                                                                                                                      |
+
+Totals: 5 + 15 + 2 + 2 + 71 = 95.
+
+### Exact unresolved set (75)
+
+Byte-identical to Herdr's bundled icons (origin is Herdr's bundle; the upstream vendor of that file is not proven):
+
+- `command-code.svg`
+- `copilot.svg`
+
+Same elements, different child order (`icons/arrow-down.svg` and `icons/list.svg` at `44bfe3f`). Not claimed, because the audited rule keeps element order:
+
+- `arrow-down.svg`
+- `list.svg`
+
+No exact upstream match (71). Some are Lucide-named but differ in SVG encoding or geometry; for example `alert-circle.svg` draws the same circle and marks with `<path>` where upstream uses `<line>`. Others are brand marks that Lucide does not accept:
+
+- `agent-session-history.svg`, `agent-working-spinner.svg`, `aider.svg`, `alert-circle.svg`, `bell-filled.svg`, `bell-off.svg`, `calendar-clock.svg`, `changes.svg`, `chevron-left--orca-header.svg`, `chevron-right--orca-header.svg`, `circle-slash.svg`, `circle.svg`, `claude.svg`, `clipboard.svg`, `close--orca-header.svg`, `close--orca-pane-header.svg`, `codex--orca-header.svg`, `codex--orca-status-bar.svg`, `copy.svg`, `download.svg`, `droid.svg`, `eraser.svg`, `external-link.svg`, `eye--orca-changes.svg`, `eye-off.svg`, `files--orca-right-sidebar-header.svg`, `folder-plus--orca-sidebar-projects.svg`, `folder-plus--orca-sidebar-top.svg`, `git-branch--orca-right-sidebar-header.svg`, `git-pull-request-closed.svg`, `git-pull-request-draft.svg`, `kilo.svg`, `list-checks--orca-right-sidebar-header.svg`, `list-checks--orca-sidebar-top.svg`, `minimize-2--orca-header.svg`, `monitor.svg`, `omp.svg`, `opencode.svg`, `panel-left-close.svg`, `panel-left-open.svg`, `panel-right-close--orca-right-sidebar-header.svg`, `panel-right-open.svg`, `plug--orca-right-sidebar-header.svg`, `plus--orca-float-workspace.svg`, `plus--orca-header.svg`, `plus--orca-pane-header.svg`, `plus--orca-sidebar-top.svg`, `rotate-ccw--orca-agent-flyout.svg`, `rotate-ccw--orca-context-menu.svg`, `search--orca-right-sidebar-agents.svg`, `search--orca-tab-dropdown.svg`, `server.svg`, `sidebar.svg`, `sliders-horizontal.svg`, `spinner.svg`, `split-down.svg`, `split-right.svg`, `square-pen--orca-sidebar-projects.svg`, `square-terminal--orca-agent-flyout.svg`, `text-select.svg`, `tip-arrow--orca-tab-dropdown.svg`, `trash.svg`, `undo.svg`, `unzoom.svg`, `win-close.svg`, `win-max.svg`, `win-min.svg`, `win-restore.svg`, `workflow--orca-right-sidebar-header.svg`, `zap--orca-agent-flyout.svg`, `zoom.svg`
+
+### Verification
+
+- Every row of `LUCIDE-ASSETS.txt` (103 rows, no duplicates, all files present) was re-checked against `git show <commit>:icons/<upstream>.svg` in the Lucide clone: 0 mismatches.
+- `./node_modules/.bin/vp fmt --check docs/migration/audit-primitives-assets.md` passes after formatting. The CI `vp check` step also runs formatting and lint; the full CI run was not executed locally.
+- No non-Lucide attribution file was created. The only verifiable non-Lucide origin is the two Herdr-bundle copies, which are recorded here.
+
+### Decisions for a human
+
+- Whether the audited normalization should ignore element order and treat `<path>`/`<line>` encodings of the same geometry as equal. Doing so would likely resolve `arrow-down.svg`, `list.svg` and `alert-circle.svg` as Lucide. It changes the provenance rule, so it was not done here.
+- Whether the pinned `LICENSE-LUCIDE` text governs all 15 earlier-commit rows, given that upstream license text differs by commit. Settling it needs the per-commit license texts or a maintainer decision.
+- Origin of the brand marks and of the Herdr-bundle copies. Proving them needs the vendor's or Herdr's source; otherwise they stay recorded as unknown origin.

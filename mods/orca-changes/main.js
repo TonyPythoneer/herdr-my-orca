@@ -44,7 +44,7 @@ const RESOLUTION = {
 	keep_file: ["file-check.svg", "Keep file"],
 	keep_deletion: ["file-x.svg", "Keep deletion"]
 };
-function gitTone(mark, t) {
+function gitStatusColor(mark, t) {
 	switch (mark) {
 		case "A": return "#81b88b";
 		case "D": return "#c74e39";
@@ -151,13 +151,13 @@ function pathLabel(name, parts, t) {
 	return h_flex().flex_1().min_w(0).items_center().child(div().flex_none().max_w(260).truncate().text_color(themeColor(t.foreground)).child(name)).when(parts.length > 0, (e) => e.child(div().ml(6).flex_1().min_w(0).truncate().text_size(11).text_color(themeColor(t.muted)).child(parts.join("/"))));
 }
 function changeCounts(f, t) {
-	return h_flex().flex_none().gap(3).when(f.add > 0, (x) => x.child(div().text_size(10).text_color(themeColor(gitTone("A", t))).child(`+${f.add}`))).when(f.del > 0, (x) => x.child(div().text_size(10).text_color(themeColor(gitTone("D", t))).child(`-${f.del}`)));
+	return h_flex().flex_none().gap(3).when(f.add > 0, (x) => x.child(div().text_size(10).text_color(themeColor(gitStatusColor("A", t))).child(`+${f.add}`))).when(f.del > 0, (x) => x.child(div().text_size(10).text_color(themeColor(gitStatusColor("D", t))).child(`-${f.del}`)));
 }
 function unresolvedBadge(t) {
-	return div().rounded(999).px(8).py(1).text_size(10).font_weight(600).bg(themeColor(`${gitTone("D", t)}1f`)).text_color(themeColor(gitTone("D", t))).child("Unresolved");
+	return div().rounded(999).px(8).py(1).text_size(10).font_weight(600).bg(themeColor(`${gitStatusColor("D", t)}1f`)).text_color(themeColor(gitStatusColor("D", t))).child("Unresolved");
 }
 function statusLetter(f, t) {
-	return div().w(16).flex_none().text_center().text_size(10).font_bold().text_color(themeColor(gitTone(f.status, t))).child(f.status);
+	return div().w(16).flex_none().text_center().text_size(10).font_bold().text_color(themeColor(gitStatusColor(f.status, t))).child(f.status);
 }
 function changeItemActionToolbar(t, buttons) {
 	return h_flex().absolute().right(0).top(0).bottom(0).flex_none().items_center().gap(6).bg(themeColor(t.hover)).pr(12).pl(8).children(buttons);
@@ -770,7 +770,7 @@ var Changes = class extends View {
 					target: this.operationTarget()
 				}
 			});
-		}).child(svg("mods/orca-assets/file.svg").size(14).flex_none().text_color(themeColor(gitTone(f.status, t)))).child(pathLabel(name, parts, t)).when(f.add > 0 || f.del > 0, (e) => e.child(changeCounts(f, t))).when(f.section === "conflicts", (e) => e.child(unresolvedBadge(t))).when(f.section !== "conflicts", (e) => e.child(statusLetter(f, t))).when(hovered && buttons.length > 0, (e) => e.child(changeItemActionToolbar(t, buttons)));
+		}).child(svg("mods/orca-assets/file.svg").size(14).flex_none().text_color(themeColor(gitStatusColor(f.status, t)))).child(pathLabel(name, parts, t)).when(f.add > 0 || f.del > 0, (e) => e.child(changeCounts(f, t))).when(f.section === "conflicts", (e) => e.child(unresolvedBadge(t))).when(f.section !== "conflicts", (e) => e.child(statusLetter(f, t))).when(hovered && buttons.length > 0, (e) => e.child(changeItemActionToolbar(t, buttons)));
 	}
 	openDiff(f, root = this.root, on = location().on) {
 		if (f.section === "conflicts") return this.openEntry(f, root);
@@ -1130,4 +1130,4 @@ function sharedAsset(path) {
 	return ORCA_CHANGES__SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
 }
 
-export { conflictResolutions, Changes as default, gitTone, relPath };
+export { conflictResolutions, Changes as default, gitStatusColor, relPath };

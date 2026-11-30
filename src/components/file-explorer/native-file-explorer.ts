@@ -453,7 +453,7 @@ async function directory(path: string, on: string | null): Promise<FileEntry[]> 
   return out;
 }
 
-function gitTone(mark: string, t: FileTheme): Color {
+function gitStatusColor(mark: string, t: FileTheme): Color {
   switch (mark) {
     case "A":
       return themeColor("#81b88b");
@@ -1677,7 +1677,7 @@ export default class Files extends View {
           .flex_1()
           .min_w(0)
           .truncate()
-          .when(Boolean(mark), (el) => el.text_color(gitTone(mark, t)))
+          .when(Boolean(mark), (el) => el.text_color(gitStatusColor(mark, t)))
           .child(name),
       )
       .children(this.rowStatusIndicators(mark, failed, t));
@@ -1698,7 +1698,7 @@ export default class Files extends View {
             svg("mods/orca-assets/circle-slash.svg")
               .size(12)
               .flex_none()
-              .text_color(gitTone(mark, t)),
+              .text_color(gitStatusColor(mark, t)),
           ),
       );
     if (mark && mark !== "!")
@@ -1708,7 +1708,7 @@ export default class Files extends View {
           .flex_none()
           .text_size(10)
           .font_semibold()
-          .text_color(gitTone(mark, t))
+          .text_color(gitStatusColor(mark, t))
           .child(mark),
       );
     return indicators;

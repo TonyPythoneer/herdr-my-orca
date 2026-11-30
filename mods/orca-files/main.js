@@ -227,7 +227,7 @@ async function directory(path, on) {
 	});
 	return out;
 }
-function gitTone(mark, t) {
+function gitStatusColor(mark, t) {
 	switch (mark) {
 		case "A": return themeColor("#81b88b");
 		case "D": return themeColor("#c74e39");
@@ -1313,13 +1313,13 @@ var Files = class extends View {
 		const mark = this.marks[path] ?? (dir ? this.folderMarks[path] : void 0);
 		const failed = dir ? this.folderErrors[path] : null;
 		const icon = this.rowIcon(r, failed, t);
-		return h_flex().id(`${FILES__TREE_ROW_ID_PREFIX}${path}`).w_full().h(24).flex_none().pl(8 + depth * 16).pr(8).gap(4).items_center().rounded(2).text_size(12).cursor_pointer().role("button").accessibility_label(name).when(this.file === path, (el) => el.bg(fade(t.accent, .7)).border_1().border_color(t.border).text_color(t.accent_foreground).hover((s) => s.bg(fade(t.accent, .8)))).when(this.file !== path, (el) => el.hover((s) => s.bg(t.accent))).when(this.selected === path && this.file !== path, (el) => el.bg(fade(t.accent, .55))).child(dir ? svg(sharedAsset(`mods/orca-files/chevron-${open ? "down" : "right"}.svg`)).size(12).flex_none().text_color(t.dim) : div().w(12).flex_none()).child(icon).child(div().flex_1().min_w(0).truncate().when(Boolean(mark), (el) => el.text_color(gitTone(mark, t))).child(name)).children(this.rowStatusIndicators(mark, failed, t));
+		return h_flex().id(`${FILES__TREE_ROW_ID_PREFIX}${path}`).w_full().h(24).flex_none().pl(8 + depth * 16).pr(8).gap(4).items_center().rounded(2).text_size(12).cursor_pointer().role("button").accessibility_label(name).when(this.file === path, (el) => el.bg(fade(t.accent, .7)).border_1().border_color(t.border).text_color(t.accent_foreground).hover((s) => s.bg(fade(t.accent, .8)))).when(this.file !== path, (el) => el.hover((s) => s.bg(t.accent))).when(this.selected === path && this.file !== path, (el) => el.bg(fade(t.accent, .55))).child(dir ? svg(sharedAsset(`mods/orca-files/chevron-${open ? "down" : "right"}.svg`)).size(12).flex_none().text_color(t.dim) : div().w(12).flex_none()).child(icon).child(div().flex_1().min_w(0).truncate().when(Boolean(mark), (el) => el.text_color(gitStatusColor(mark, t))).child(name)).children(this.rowStatusIndicators(mark, failed, t));
 	}
 	rowStatusIndicators(mark, failed, t) {
 		const indicators = [];
 		if (failed) indicators.push(div().w(0).flex_1().truncate().text_color(t.blocked).tooltip(failed).child(failed));
-		if (mark === "!") indicators.push(div().mr(8).flex_none().child(svg("mods/orca-assets/circle-slash.svg").size(12).flex_none().text_color(gitTone(mark, t))));
-		if (mark && mark !== "!") indicators.push(div().mr(8).flex_none().text_size(10).font_semibold().text_color(gitTone(mark, t)).child(mark));
+		if (mark === "!") indicators.push(div().mr(8).flex_none().child(svg("mods/orca-assets/circle-slash.svg").size(12).flex_none().text_color(gitStatusColor(mark, t))));
+		if (mark && mark !== "!") indicators.push(div().mr(8).flex_none().text_size(10).font_semibold().text_color(gitStatusColor(mark, t)).child(mark));
 		return indicators;
 	}
 	promptView(t) {

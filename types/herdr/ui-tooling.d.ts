@@ -22,6 +22,7 @@ export interface Component {
 export interface Mod {
   name: string;
   description: string;
+  searchTerms?: string[];
   area?: string;
   files: string[];
   tests: string[];

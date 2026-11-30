@@ -175,6 +175,11 @@ Stored data keeps its original names on purpose, so nothing the person saved is 
 | —                              | `tabBarViewport`               | `src/components/header/header-controls.ts`                    | Function (new) | (applied) |
 | `winButton`                    | `windowControlButton`          | `src/components/header/header-controls.ts`                    | Function       | (applied) |
 | `stop`                         | `handleMouseDown`              | `src/components/header/tab-item.ts`                           | Function       | (applied) |
+| `edgeFillet`                   | `activeTabBottomCurve`         | `src/components/header/header-controls.ts`                    | Function       | (applied) |
+| `Landing`                      | `WelcomePage`                  | `src/components/welcome-page/native-welcome-page.ts`          | Component      | (applied) |
+| `LandingTheme`                 | `WelcomePageTheme`             | `src/components/welcome-page/native-welcome-page.ts`          | Type           | (applied) |
+| `landingTheme`                 | `welcomePageTheme`             | `src/components/welcome-page/native-welcome-page.ts`          | Function       | (applied) |
+| `canvas`                       | `appBackground`                | `src/components/welcome-page/native-welcome-page.ts`          | State property | (applied) |
 
 ### §8：Tasks 與狀態控制
 

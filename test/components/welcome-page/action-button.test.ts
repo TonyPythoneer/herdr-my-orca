@@ -5,6 +5,7 @@ import {
 } from "../../support/agent-config-runtime.js";
 import { handler } from "../../delivered/orca-diff/host.js";
 import { actionButton } from "../../../src/components/welcome-page/native-welcome-page";
+import { WELCOME_PAGE__ADD_PROJECT_BUTTON_ID } from "../../../src/config/definitions/ui-ids/welcome-page-ids.js";
 
 type Rec = { n: string; a: unknown[]; c: [string, unknown[]][] };
 
@@ -46,9 +47,11 @@ afterEach(() => {
 describe("welcome action button", () => {
   it("renders an icon-plus-label action button", () => {
     const onClick = () => undefined;
-    const node = nodeOf(actionButton("landing-add", "folder-plus", "Add project", onClick, t));
+    const node = nodeOf(
+      actionButton(WELCOME_PAGE__ADD_PROJECT_BUTTON_ID, "folder-plus", "Add project", onClick, t),
+    );
 
-    expect(callOf(node, "id")?.[1]).toEqual(["landing-add"]);
+    expect(callOf(node, "id")?.[1]).toEqual([WELCOME_PAGE__ADD_PROJECT_BUTTON_ID]);
     expect(callOf(node, "flex_none")).toBeDefined();
     expect(callOf(node, "h")?.[1]).toEqual([36]);
     expect(callOf(node, "px")?.[1]).toEqual([16]);
@@ -66,7 +69,7 @@ describe("welcome action button", () => {
     expect(callOf(node, "accessibility_label")?.[1]).toEqual(["Add project"]);
     expect(hoverOf(node)).toEqual([["bg", [BUTTON_HOVER_BACKGROUND]]]);
     expect(callOf(node, "on_click")).toBeDefined();
-    expect(handler("landing-add", "on_click")).toBe(onClick);
+    expect(handler(WELCOME_PAGE__ADD_PROJECT_BUTTON_ID, "on_click")).toBe(onClick);
 
     const children = callsOf(node, "child");
     expect(children).toHaveLength(2);

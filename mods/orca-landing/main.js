@@ -1,4 +1,5 @@
 import { themeColor } from "./theme-color.js";
+import { WELCOME_PAGE__ADD_PROJECT_BUTTON_ID, WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID } from "./welcome-page-ids.js";
 import { WELCOME_PAGE__ACTION_BUTTON_GAP_PX, WELCOME_PAGE__ACTION_BUTTON_HEIGHT_PX, WELCOME_PAGE__ACTION_BUTTON_PADDING_X_PX, WELCOME_PAGE__ACTION_BUTTON_RADIUS_PX, WELCOME_PAGE__ACTION_ROW_GAP_PX, WELCOME_PAGE__BRAND_MARK_RADIUS_PX, WELCOME_PAGE__BRAND_MARK_SIZE_PX, WELCOME_PAGE__BRAND_MARK_TEXT_SIZE_PX, WELCOME_PAGE__COLUMN_GAP_PX, WELCOME_PAGE__COLUMN_PADDING_X_PX, WELCOME_PAGE__COLUMN_PADDING_Y_PX, WELCOME_PAGE__COLUMN_WIDTH_PX, WELCOME_PAGE__CREATE_MENU_WIDTH_PX, WELCOME_PAGE__HEADING_TEXT_SIZE_PX, WELCOME_PAGE__ICON_SIZE_PX, WELCOME_PAGE__KEYCAP_HEIGHT_PX, WELCOME_PAGE__KEYCAP_MIN_WIDTH_PX, WELCOME_PAGE__KEYCAP_PADDING_X_PX, WELCOME_PAGE__KEYCAP_PADDING_Y_PX, WELCOME_PAGE__KEYCAP_RADIUS_PX, WELCOME_PAGE__KEYCAP_ROW_GAP_PX, WELCOME_PAGE__SHORTCUT_LIST_GAP_PX, WELCOME_PAGE__SHORTCUT_LIST_MARGIN_TOP_PX, WELCOME_PAGE__SHORTCUT_ROW_GAP_PX, WELCOME_PAGE__SHORTCUT_ROW_WIDTH_PX, WELCOME_PAGE__TEXT_BODY_PX, WELCOME_PAGE__TEXT_SMALL_PX } from "./welcome-page-layout.js";
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
@@ -27,12 +28,12 @@ const BUTTON_HOVER_BACKGROUND = "#f0f0f01f";
 function sharedAsset(path) {
 	return SHARED_ASSET_PATHS[path] ?? `${SHARED_ASSET_DIR}/${path.slice(path.lastIndexOf("/") + 1)}`;
 }
-function landingTheme(raw) {
+function welcomePageTheme(raw) {
 	return {
 		border: themeColor(raw.border),
 		muted: themeColor(raw.muted),
 		foreground: themeColor(raw.foreground),
-		canvas: themeColor(raw.canvas)
+		appBackground: themeColor(raw.canvas)
 	};
 }
 function keyboardShortcutKey(label, t) {
@@ -57,7 +58,7 @@ function actionButton(id, icon, label, handleClick, t) {
 	return h_flex().id(id).flex_none().h(36).px(16).gap(6).items_center().rounded(6).border_1().border_color(t.border).bg(BUTTON_BACKGROUND).text_size(14).font_medium().text_color(t.foreground).cursor_pointer().role("button").accessibility_label(label).hover((s) => s.bg(BUTTON_HOVER_BACKGROUND)).on_click(handleClick).child(svg(sharedAsset(`${LANDING_ASSET_DIR}/${icon}.svg`)).size(14).flex_none()).child(label);
 }
 function actionRow(t) {
-	return h_flex().items_center().justify_center().gap(10).child(actionButton("landing-add", "folder-plus", "Add project", () => run(ACTION.newSpace), t)).child(actionButton("landing-create", "git-branch-plus", CREATE_WORKSPACE, () => openOverlay({
+	return h_flex().items_center().justify_center().gap(10).child(actionButton(WELCOME_PAGE__ADD_PROJECT_BUTTON_ID, "folder-plus", "Add project", () => run(ACTION.newSpace), t)).child(actionButton(WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID, "git-branch-plus", CREATE_WORKSPACE, () => openOverlay({
 		mod: "orca-tab-dropdown",
 		kind: "popup",
 		frame: "none",
@@ -74,12 +75,12 @@ function shortcutList(t) {
 function column(t, hasProjects) {
 	return v_flex().items_center().gap(16).py(32).child(brandMark()).child(div().text_size(36).font_bold().text_color(t.foreground).child("Herdr Orca")).child(div().text_size(14).text_center().text_color(t.muted).child(hasProjects ? "Select a project from the sidebar to begin." : "Add a project to get started.")).child(actionRow(t)).child(shortcutList(t));
 }
-var Landing = class extends View {
+var WelcomePage = class extends View {
 	render() {
-		const t = landingTheme(theme());
+		const t = welcomePageTheme(theme());
 		const hasProjects = (spaces() ?? []).length > 0;
-		return v_flex().size_full().min_h(0).items_center().justify_center().bg(t.canvas).child(v_flex().w(512).px(24).items_center().child(column(t, hasProjects)));
+		return v_flex().size_full().min_h(0).items_center().justify_center().bg(t.appBackground).child(v_flex().w(512).px(24).items_center().child(column(t, hasProjects)));
 	}
 };
 
-export { actionButton, Landing as default };
+export { actionButton, WelcomePage as default };

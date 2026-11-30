@@ -135,7 +135,7 @@ const RESOLUTION: Record<Resolution, [string, string]> = {
   keep_deletion: ["file-x.svg", "Keep deletion"],
 };
 
-export function gitTone(mark: string, t: Palette): Color {
+export function gitStatusColor(mark: string, t: Palette): Color {
   switch (mark) {
     case "A":
       return "#81b88b";
@@ -355,7 +355,7 @@ function changeCounts(f: Entry, t: Palette): NativeElement {
       x.child(
         div()
           .text_size(10)
-          .text_color(themeColor(gitTone("A", t)))
+          .text_color(themeColor(gitStatusColor("A", t)))
           .child(`+${f.add}`),
       ),
     )
@@ -363,7 +363,7 @@ function changeCounts(f: Entry, t: Palette): NativeElement {
       x.child(
         div()
           .text_size(10)
-          .text_color(themeColor(gitTone("D", t)))
+          .text_color(themeColor(gitStatusColor("D", t)))
           .child(`-${f.del}`),
       ),
     );
@@ -376,8 +376,8 @@ function unresolvedBadge(t: Palette): NativeElement {
     .py(1)
     .text_size(10)
     .font_weight(600)
-    .bg(themeColor(`${gitTone("D", t)}1f`))
-    .text_color(themeColor(gitTone("D", t)))
+    .bg(themeColor(`${gitStatusColor("D", t)}1f`))
+    .text_color(themeColor(gitStatusColor("D", t)))
     .child("Unresolved");
 }
 
@@ -388,7 +388,7 @@ function statusLetter(f: Entry, t: Palette): NativeElement {
     .text_center()
     .text_size(10)
     .font_bold()
-    .text_color(themeColor(gitTone(f.status, t)))
+    .text_color(themeColor(gitStatusColor(f.status, t)))
     .child(f.status);
 }
 
@@ -1229,7 +1229,7 @@ export default class Changes extends View {
         svg("mods/orca-assets/file.svg")
           .size(14)
           .flex_none()
-          .text_color(themeColor(gitTone(f.status, t))),
+          .text_color(themeColor(gitStatusColor(f.status, t))),
       )
       .child(pathLabel(name, parts, t))
       .when(f.add > 0 || f.del > 0, (e) => e.child(changeCounts(f, t)))

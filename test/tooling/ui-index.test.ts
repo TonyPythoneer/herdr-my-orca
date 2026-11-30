@@ -34,6 +34,38 @@ it("a control label resolves to its real source line", () => {
   assert.match(line, /export function backButton/, "index line is not the declaration");
 });
 
+it("display names resolve to the canonical mod entry", () => {
+  const examples = [
+    ["Header", "orca-header", "src/components/header/native-tab-bar.ts"],
+    [
+      "Agent Launch Options",
+      "orca-agent-flyout",
+      "src/components/agent-launch/native-agent-flyout.ts",
+    ],
+    [
+      "Agent Settings",
+      "orca-agent-settings",
+      "src/components/agent-settings/native-agent-settings.ts",
+    ],
+  ];
+  for (const [term, mod, file] of examples) {
+    const [hit] = searchIndex(index, term, 5);
+    assert.equal(hit.type, "mod", `${term} should identify its surface mod`);
+    assert.equal(hit.mod, mod, `${term} should rank its semantic owner first`);
+    assert.equal(hit.file, file, `${term} should show its canonical TypeScript entry`);
+  }
+});
+
+it("mod test discovery includes tests for shared manifest sources", () => {
+  const tests = index.mods["orca-agent-flyout"].tests;
+  for (const test of [
+    "test/components/agent-launch/agent-config-view.test.ts",
+    "test/components/agent-launch/flyout.behavior.test.ts",
+  ]) {
+    assert.ok(tests.includes(test), `${test} should be discoverable from orca-agent-flyout`);
+  }
+});
+
 it("an IconButton's tooltip option is indexed", () => {
   const back = index.components.find((item) => item.name === "backButton");
   assert.ok(back.tooltips.includes("Back to terminals"), "tooltip option not indexed");
@@ -106,6 +138,7 @@ it("a migrated feature mod points at registered TypeScript sources and tests", (
     "test/components/right-sidebar/main.test.ts",
     "test/composables/right-sidebar/panel-gating.test.ts",
     "test/composables/right-sidebar/panel-views.test.ts",
+    "test/config/definitions/layout-ids.test.ts",
   ]);
 });
 

@@ -3,6 +3,10 @@ import { v_flex, h_flex } from "gpui-base";
 import { theme, run, openOverlay, spaces, keys } from "herdr";
 import { themeColor } from "../../primitives/theme-color.js";
 import {
+  WELCOME_PAGE__ADD_PROJECT_BUTTON_ID,
+  WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID,
+} from "../../config/definitions/ui-ids/welcome-page-ids.js";
+import {
   WELCOME_PAGE__TEXT_SMALL_PX,
   WELCOME_PAGE__TEXT_BODY_PX,
   WELCOME_PAGE__ICON_SIZE_PX,
@@ -32,7 +36,7 @@ import {
   WELCOME_PAGE__COLUMN_PADDING_X_PX,
 } from "../../config/ui-settings/welcome-page-layout.js";
 
-type LandingTheme = { border: Color; muted: Color; foreground: Color; canvas: Color };
+type WelcomePageTheme = { border: Color; muted: Color; foreground: Color; appBackground: Color };
 
 const LANDING_ASSET_DIR = "mods/orca-landing";
 const SHARED_ASSET_DIR = "mods/orca-assets";
@@ -60,16 +64,16 @@ function sharedAsset(path: string): string {
   return SHARED_ASSET_PATHS[path] ?? `${SHARED_ASSET_DIR}/${path.slice(path.lastIndexOf("/") + 1)}`;
 }
 
-function landingTheme(raw: Record<string, string>): LandingTheme {
+function welcomePageTheme(raw: Record<string, string>): WelcomePageTheme {
   return {
     border: themeColor(raw.border),
     muted: themeColor(raw.muted),
     foreground: themeColor(raw.foreground),
-    canvas: themeColor(raw.canvas),
+    appBackground: themeColor(raw.canvas),
   };
 }
 
-function keyboardShortcutKey(label: string, t: LandingTheme) {
+function keyboardShortcutKey(label: string, t: WelcomePageTheme) {
   return div()
     .flex_none()
     .h(WELCOME_PAGE__KEYCAP_HEIGHT_PX)
@@ -89,7 +93,7 @@ function keyboardShortcutKey(label: string, t: LandingTheme) {
     .child(label);
 }
 
-function combo(caps: string[], t: LandingTheme) {
+function combo(caps: string[], t: WelcomePageTheme) {
   const row = h_flex().items_center().gap(WELCOME_PAGE__KEYCAP_ROW_GAP_PX);
   caps.forEach((k, i) => {
     if (i)
@@ -135,7 +139,7 @@ export function actionButton(
   icon: string,
   label: string,
   handleClick: () => void,
-  t: LandingTheme,
+  t: WelcomePageTheme,
 ) {
   return h_flex()
     .id(id)
@@ -164,15 +168,23 @@ export function actionButton(
     .child(label);
 }
 
-function actionRow(t: LandingTheme) {
+function actionRow(t: WelcomePageTheme) {
   return h_flex()
     .items_center()
     .justify_center()
     .gap(WELCOME_PAGE__ACTION_ROW_GAP_PX)
-    .child(actionButton("landing-add", "folder-plus", "Add project", () => run(ACTION.newSpace), t))
     .child(
       actionButton(
-        "landing-create",
+        WELCOME_PAGE__ADD_PROJECT_BUTTON_ID,
+        "folder-plus",
+        "Add project",
+        () => run(ACTION.newSpace),
+        t,
+      ),
+    )
+    .child(
+      actionButton(
+        WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID,
         "git-branch-plus",
         CREATE_WORKSPACE,
         () =>
@@ -187,7 +199,7 @@ function actionRow(t: LandingTheme) {
     );
 }
 
-function shortcutRow(label: string, action: string, t: LandingTheme) {
+function shortcutRow(label: string, action: string, t: WelcomePageTheme) {
   const ks = keysFor(action);
   return h_flex()
     .w(WELCOME_PAGE__SHORTCUT_ROW_WIDTH_PX)
@@ -198,7 +210,7 @@ function shortcutRow(label: string, action: string, t: LandingTheme) {
     .child(ks.length ? combo(ks, t) : div());
 }
 
-function shortcutList(t: LandingTheme) {
+function shortcutList(t: WelcomePageTheme) {
   return v_flex()
     .mt(WELCOME_PAGE__SHORTCUT_LIST_MARGIN_TOP_PX)
     .gap(WELCOME_PAGE__SHORTCUT_LIST_GAP_PX)
@@ -208,7 +220,7 @@ function shortcutList(t: LandingTheme) {
     .child(shortcutRow("Move down workspace", ACTION.nextSpace, t));
 }
 
-function column(t: LandingTheme, hasProjects: boolean) {
+function column(t: WelcomePageTheme, hasProjects: boolean) {
   return v_flex()
     .items_center()
     .gap(WELCOME_PAGE__COLUMN_GAP_PX)
@@ -236,9 +248,9 @@ function column(t: LandingTheme, hasProjects: boolean) {
     .child(shortcutList(t));
 }
 
-export default class Landing extends View {
+export default class WelcomePage extends View {
   render() {
-    const t = landingTheme(theme());
+    const t = welcomePageTheme(theme());
     const hasProjects = (spaces() ?? []).length > 0;
 
     return v_flex()
@@ -246,7 +258,7 @@ export default class Landing extends View {
       .min_h(0)
       .items_center()
       .justify_center()
-      .bg(t.canvas)
+      .bg(t.appBackground)
       .child(
         v_flex()
           .w(WELCOME_PAGE__COLUMN_WIDTH_PX)

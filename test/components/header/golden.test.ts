@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import type { AsyncContext } from "gpui-kit";
+import { HEADER__ACTIVE_TAB_BOTTOM_CURVE_ID_PREFIX } from "../../../src/config/definitions/ui-ids/header-ids.js";
 import Tabs from "../../../src/components/header/native-tab-bar.js";
 import { hostState, nodeOf } from "../../delivered/orca-header/host.js";
 
@@ -476,6 +477,9 @@ SCENARIOS.push([
 ]);
 
 const GOLDEN = "ed83bda4d0c4918ab2f94bd57599423cc27341409aec2d9e3a32a811fba67da7";
+const HISTORICAL_ID_PREFIXES = new Map([
+  [HEADER__ACTIVE_TAB_BOTTOM_CURVE_ID_PREFIX, "header--edge-fillet-"],
+]);
 
 test("golden render and commands over the state matrix", () => {
   const realNow = Date.now;
@@ -496,6 +500,12 @@ test("golden render and commands over the state matrix", () => {
     mkdirSync(process.env.GOLDEN_DUMP, { recursive: true });
     writeFileSync(`${process.env.GOLDEN_DUMP}/orca-header-golden.json`, text);
   }
-  const hash = createHash("sha256").update(text).digest("hex");
+  const previousIds = [...HISTORICAL_ID_PREFIXES.values()];
+  assert.equal(new Set(previousIds).size, HISTORICAL_ID_PREFIXES.size);
+  const previousRender = [...HISTORICAL_ID_PREFIXES].reduce(
+    (render, [current, previous]) => render.replaceAll(current, previous),
+    text,
+  );
+  const hash = createHash("sha256").update(previousRender).digest("hex");
   assert.equal(hash, GOLDEN);
 });

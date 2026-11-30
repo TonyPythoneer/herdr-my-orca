@@ -1,6 +1,6 @@
 import {
   HEADER__CLOSE_WINDOW_BUTTON_ID,
-  HEADER__EDGE_FILLET_ID_PREFIX,
+  HEADER__ACTIVE_TAB_BOTTOM_CURVE_ID_PREFIX,
   HEADER__MAXIMIZE_WINDOW_BUTTON_ID,
   HEADER__MINIMIZE_WINDOW_BUTTON_ID,
   HEADER__NEW_TAB_MENU_TRIGGER_ID,
@@ -167,9 +167,9 @@ function tabBarViewport(view: Tabs, frame: TabTrackFrame): NativeElement {
     );
 }
 
-function edgeFillet(side: "left" | "right", tab: TabInfo, t: HeaderTheme): NativeElement {
+function activeTabBottomCurve(side: "left" | "right", tab: TabInfo, t: HeaderTheme): NativeElement {
   return div()
-    .id(`${HEADER__EDGE_FILLET_ID_PREFIX}${side}-${tab.id}`)
+    .id(`${HEADER__ACTIVE_TAB_BOTTOM_CURVE_ID_PREFIX}${side}-${tab.id}`)
     .w(14)
     .h_full()
     .flex_none()
@@ -200,9 +200,9 @@ export type TabTrackFrame = TabBarFrame;
 
 export function addTabTrack(row: NativeElement, view: Tabs, frame: TabTrackFrame): NativeElement {
   const { t, geometry } = frame;
-  const leftFillet =
+  const hasLeftActiveTabBottomCurve =
     geometry.arrows.hasOverflow && Boolean(geometry.activeTab) && geometry.slot.visualLeft <= 1;
-  const rightFillet =
+  const hasRightActiveTabBottomCurve =
     Boolean(geometry.activeTab) &&
     geometry.slot.visualLeft + geometry.activeWidth >= geometry.slot.viewportWidth - 1;
   return row
@@ -213,9 +213,13 @@ export function addTabTrack(row: NativeElement, view: Tabs, frame: TabTrackFrame
           .relative(),
       ),
     )
-    .when(leftFillet, (el) => el.child(edgeFillet("left", geometry.activeTab as TabInfo, t)))
+    .when(hasLeftActiveTabBottomCurve, (el) =>
+      el.child(activeTabBottomCurve("left", geometry.activeTab as TabInfo, t)),
+    )
     .child(tabBarViewport(view, frame))
-    .when(rightFillet, (el) => el.child(edgeFillet("right", geometry.activeTab as TabInfo, t)))
+    .when(hasRightActiveTabBottomCurve, (el) =>
+      el.child(activeTabBottomCurve("right", geometry.activeTab as TabInfo, t)),
+    )
     .when(geometry.arrows.hasOverflow, (el) =>
       el.child(
         tabScrollButton(view, t, "end", geometry.arrows.rightDisabled)

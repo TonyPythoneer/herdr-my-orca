@@ -1,4 +1,4 @@
-import { HEADER__CLOSE_WINDOW_BUTTON_ID, HEADER__EDGE_FILLET_ID_PREFIX, HEADER__MAXIMIZE_WINDOW_BUTTON_ID, HEADER__MINIMIZE_WINDOW_BUTTON_ID, HEADER__NEW_TAB_MENU_TRIGGER_ID, HEADER__PANE_DROP_TAB_BAR_INDICATOR_ID, HEADER__TAB_BAR_LIST_ID, HEADER__TAB_BAR_VIEWPORT_ID, HEADER__TAB_SCROLL_END_BUTTON_ID, HEADER__TAB_SCROLL_START_BUTTON_ID, HEADER__UNIFIED_GAP_ID } from "./header-ids.js";
+import { HEADER__ACTIVE_TAB_BOTTOM_CURVE_ID_PREFIX, HEADER__CLOSE_WINDOW_BUTTON_ID, HEADER__MAXIMIZE_WINDOW_BUTTON_ID, HEADER__MINIMIZE_WINDOW_BUTTON_ID, HEADER__NEW_TAB_MENU_TRIGGER_ID, HEADER__PANE_DROP_TAB_BAR_INDICATOR_ID, HEADER__TAB_BAR_LIST_ID, HEADER__TAB_BAR_VIEWPORT_ID, HEADER__TAB_SCROLL_END_BUTTON_ID, HEADER__TAB_SCROLL_START_BUTTON_ID, HEADER__UNIFIED_GAP_ID } from "./header-ids.js";
 import { IconButton } from "./icon-button.js";
 import { find, layoutTree, toggleLeft, zoomOf } from "./header-layout.js";
 import { TAB_BAR__SLIDE_MS, handleMouseDown, renderTabItem, tint } from "./tab-item.js";
@@ -77,14 +77,14 @@ function tabBarViewport(view, frame) {
 		sliding: view.sliding()
 	})));
 }
-function edgeFillet(side, tab, t) {
-	return div().id(`${HEADER__EDGE_FILLET_ID_PREFIX}${side}-${tab.id}`).w(14).h_full().flex_none().relative().when(side === "left", (el) => el.ml(-14)).when(side === "right", (el) => el.mr(-14)).child(div().absolute().bottom(0).size(14).overflow_hidden().child(div().absolute().top(-28).when(side === "left", (el) => el.left(-28)).when(side === "right", (el) => el.left(-14)).size(56).rounded_full().border(14).border_color(t.background)));
+function activeTabBottomCurve(side, tab, t) {
+	return div().id(`${HEADER__ACTIVE_TAB_BOTTOM_CURVE_ID_PREFIX}${side}-${tab.id}`).w(14).h_full().flex_none().relative().when(side === "left", (el) => el.ml(-14)).when(side === "right", (el) => el.mr(-14)).child(div().absolute().bottom(0).size(14).overflow_hidden().child(div().absolute().top(-28).when(side === "left", (el) => el.left(-28)).when(side === "right", (el) => el.left(-14)).size(56).rounded_full().border(14).border_color(t.background)));
 }
 function addTabTrack(row, view, frame) {
 	const { t, geometry } = frame;
-	const leftFillet = geometry.arrows.hasOverflow && Boolean(geometry.activeTab) && geometry.slot.visualLeft <= 1;
-	const rightFillet = Boolean(geometry.activeTab) && geometry.slot.visualLeft + geometry.activeWidth >= geometry.slot.viewportWidth - 1;
-	return row.when(geometry.arrows.hasOverflow, (el) => el.child(tabScrollButton(view, t, "start", geometry.arrows.leftDisabled).id(HEADER__TAB_SCROLL_START_BUTTON_ID).relative())).when(leftFillet, (el) => el.child(edgeFillet("left", geometry.activeTab, t))).child(tabBarViewport(view, frame)).when(rightFillet, (el) => el.child(edgeFillet("right", geometry.activeTab, t))).when(geometry.arrows.hasOverflow, (el) => el.child(tabScrollButton(view, t, "end", geometry.arrows.rightDisabled).id(HEADER__TAB_SCROLL_END_BUTTON_ID).relative()));
+	const hasLeftActiveTabBottomCurve = geometry.arrows.hasOverflow && Boolean(geometry.activeTab) && geometry.slot.visualLeft <= 1;
+	const hasRightActiveTabBottomCurve = Boolean(geometry.activeTab) && geometry.slot.visualLeft + geometry.activeWidth >= geometry.slot.viewportWidth - 1;
+	return row.when(geometry.arrows.hasOverflow, (el) => el.child(tabScrollButton(view, t, "start", geometry.arrows.leftDisabled).id(HEADER__TAB_SCROLL_START_BUTTON_ID).relative())).when(hasLeftActiveTabBottomCurve, (el) => el.child(activeTabBottomCurve("left", geometry.activeTab, t))).child(tabBarViewport(view, frame)).when(hasRightActiveTabBottomCurve, (el) => el.child(activeTabBottomCurve("right", geometry.activeTab, t))).when(geometry.arrows.hasOverflow, (el) => el.child(tabScrollButton(view, t, "end", geometry.arrows.rightDisabled).id(HEADER__TAB_SCROLL_END_BUTTON_ID).relative()));
 }
 function addEndControls(row, view, { t, paneDrag, shown, w }) {
 	const tabNew = (action) => IconButton(HEADER__NEW_TAB_MENU_TRIGGER_ID, "New tab", svg("mods/orca-assets/plus--orca-header.svg").size(14).flex_none(), {

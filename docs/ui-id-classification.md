@@ -159,7 +159,9 @@
 | HEADER__TAB_ACTIVE_ID_PREFIX                                   | `header--tab-active-`                                                               | header (mod orca-header)                                          | UI element ID | src/components/header/tab-item.ts:142                                        | migrated |
 | HEADER__TAB_HOVER_ID_PREFIX                                    | `header--tab-hover-`                                                                | header (mod orca-header)                                          | UI element ID | src/components/header/tab-item.ts:154                                        | migrated |
 | HEADER__TAB_ID_PREFIX                                          | `header--tab-`                                                                      | header (mod orca-header)                                          | UI element ID | src/components/header/tab-item.ts:380                                        | migrated |
-| HEADER__EDGE_FILLET_ID_PREFIX                                  | `header--edge-fillet-`                                                              | header (mod orca-header)                                          | UI element ID | src/components/header/header-controls.ts:161                                 | migrated |
+| HEADER__ACTIVE_TAB_BOTTOM_CURVE_ID_PREFIX                      | `header--active-tab-bottom-curve-`                                                  | header (mod orca-header)                                          | UI element ID | src/components/header/header-controls.ts:161                                 | migrated |
+| WELCOME_PAGE__ADD_PROJECT_BUTTON_ID                            | `welcome-page--add-project-button`                                                  | welcome-page (mod orca-landing)                                   | UI element ID | src/components/welcome-page/native-welcome-page.ts:180                       | migrated |
+| WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID                       | `welcome-page--create-workspace-button`                                             | welcome-page (mod orca-landing)                                   | UI element ID | src/components/welcome-page/native-welcome-page.ts:191                       | migrated |
 | HEADER__TAB_COLLAPSE_BUTTON_ID_PREFIX                          | `header--tab-collapse-`                                                             | header (mod orca-header)                                          | UI element ID | src/components/header/tab-item.ts:4                                          | migrated |
 | LEFT_SIDEBAR__SEARCH_WORKTREES_TRIGGER_ID                      | `left-sidebar--search-worktrees-trigger`                                            | left-sidebar (mod orca-workspace-settings)                        | UI element ID | src/components/workspace-settings/native-workspace-settings.ts:322           | migrated |
 | PANE_AGENT_GROUP__POPUP_ID                                     | `pane-agent-group--popup`                                                           | pane-agent-group (mod orca-pane-header)                           | UI element ID | src/components/pane-header/native-pane-header.ts:411                         | migrated |
@@ -320,6 +322,16 @@ Split-menu rows are static actions and each has its own complete ID. Context-men
 | `context-menu--item-<stable-command-identity>` | `context-menu--command-<stable-command-identity>` |
 
 The split-menu mapping is reverse-unique; context-menu migration replaces only the prefix, preserving its complete encoded command identity and therefore its reverse mapping.
+
+## Header and welcome-page ID migration
+
+Header curve IDs preserve the side and stable tab identity; welcome-page action IDs remain static and identify their actions.
+
+| old ID or prefix                   | new ID or prefix                               |
+| ---------------------------------- | ---------------------------------------------- |
+| `header--edge-fillet-<side>-<tab>` | `header--active-tab-bottom-curve-<side>-<tab>` |
+| `landing-add`                      | `welcome-page--add-project-button`             |
+| `landing-create`                   | `welcome-page--create-workspace-button`        |
 
 ## Sidebar-projects prefix migration
 

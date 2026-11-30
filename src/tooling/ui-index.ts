@@ -283,6 +283,7 @@ function attachMods(root: string, inPlace: InPlaceEntry[]): Record<string, Mod> 
     mods[entry.mod] = {
       name: entry.mod,
       description: entry.description ?? "",
+      searchTerms: entry.searchTerms,
       area: entry.area,
       files: entry.files ?? [],
       tests: entry.tests ?? [],
@@ -380,6 +381,7 @@ interface InPlaceEntry {
   mod: string;
   name: string;
   description?: string;
+  searchTerms?: string[];
   area?: string;
   files?: string[];
   tests?: string[];
@@ -499,37 +501,55 @@ function importedTests(root: string, files: string[]): string[] {
   );
 }
 
-function modTests(
-  root: string,
-  name: string,
-  feature: FeatureMapEntry | undefined,
-  files: string[],
-  inPlace: string[],
-): string[] {
+function modTests({
+  root,
+  name,
+  feature,
+  files,
+  inPlace,
+  helpers,
+}: {
+  root: string;
+  name: string;
+  feature: FeatureMapEntry | undefined;
+  files: string[];
+  inPlace: string[];
+  helpers: SharedHelper[];
+}): string[] {
   const prefix = feature?.manifest?.source ?? `mods/${name}`;
   const declared = feature
     ? (feature.manifest?.tests
         ?.filter((file) => /\.test\.(?:js|mjs|ts|mts)$/.test(file))
         .map((file) => `${prefix}/${file}`) ?? [])
     : inPlace;
-  return [...new Set([...declared, ...importedTests(root, files)])].filter((test) =>
-    existsSync(join(root, test)),
+  const sharedSources = helpers.flatMap((helper) =>
+    helper.outputs.some((output) => output.startsWith(`mods/${name}/`)) ? [helper.source] : [],
+  );
+  return [...new Set([...declared, ...importedTests(root, [...files, ...sharedSources])])].filter(
+    (path) => existsSync(join(root, path)),
   );
 }
 
-function attachFiles(
-  root: string,
-  mods: Record<string, Mod>,
-  components: Component[],
-  featureMods: Map<string, FeatureMapEntry>,
-): void {
+function attachFiles({
+  root,
+  mods,
+  components,
+  featureMods,
+  helpers,
+}: {
+  root: string;
+  mods: Record<string, Mod>;
+  components: Component[];
+  featureMods: Map<string, FeatureMapEntry>;
+  helpers: SharedHelper[];
+}): void {
   const generated = generatedOutputs(root);
   for (const [name, mod] of Object.entries(mods)) {
     if (name === "shared") continue;
     const feature = featureMods.get(name);
     const { files } = sourceLocation(root, name, feature, generated);
     mod.files = files;
-    mod.tests = modTests(root, name, feature, files, mod.tests ?? []);
+    mod.tests = modTests({ root, name, feature, files, inPlace: mod.tests ?? [], helpers });
     if (!mod.tests.length) mod.tests = mod.files.filter((file) => /\.test\./.test(file));
     mod.componentCount = components.filter((item) => item.mod === name).length;
   }
@@ -592,7 +612,7 @@ export async function buildIndex(root: string): Promise<Indexed> {
   for (const [name, mod] of Object.entries(mods)) {
     mod.pageNodes = pages.filter((page) => page.mod === name).map((page) => page.node);
   }
-  attachFiles(root, mods, components, featureMods);
+  attachFiles({ root, mods, components, featureMods, helpers });
   return {
     schemaVersion: SCHEMA_VERSION,
     root,
@@ -678,17 +698,17 @@ export function searchIndex(
     score?: number;
   }> = [];
   for (const [name, mod] of Object.entries(index.mods)) {
-    const hay = normalize([name, mod.description, mod.area].join(" "));
-    if (hay.includes(query))
-      hits.push({
-        type: "mod",
-        mod: name,
-        name,
-        description: mod.description ?? "",
-        file: `mods/${name}`,
-        line: 0,
-        score: normalize(name) === query ? 70 : 40,
-      });
+    const score = modSearchScore(mod, query);
+    if (score === null) continue;
+    hits.push({
+      type: "mod",
+      mod: name,
+      name,
+      description: mod.description ?? "",
+      file: canonicalModSource(mod) ?? `mods/${name}`,
+      line: 0,
+      score,
+    });
   }
   for (const item of index.components) {
     const score = componentScore(item, query);
@@ -703,6 +723,20 @@ export function searchIndex(
         a.name!.localeCompare(b.name!),
     )
     .slice(0, limit);
+}
+
+function canonicalModSource(mod: Mod): string | undefined {
+  return (
+    mod.files.find((file) => file.startsWith("src/") && /\/native-[^/]+\.tsx?$/.test(file)) ??
+    mod.files.find((file) => file.startsWith("src/"))
+  );
+}
+
+function modSearchScore(mod: Mod, query: string): number | null {
+  if (normalize(mod.name) === query) return 100;
+  if (mod.searchTerms?.some((searchTerm) => normalize(searchTerm) === query)) return 95;
+  if (normalize([mod.name, mod.description, mod.area].join(" ")).includes(query)) return 40;
+  return null;
 }
 
 function componentScore(item: Component, query: string): number {

@@ -43,6 +43,7 @@ export const inPlace = [
   {
     mod: "orca-agent-flyout",
     area: "overlay-or-menu",
+    searchTerms: ["Agent Launch Options"],
     description:
       "Agent setup flyout with model, effort and option pickers beside a chosen agent row.",
     opens: ["tab.new(mod:orca-files)", "tab.new", "layout.select"],
@@ -56,6 +57,7 @@ export const inPlace = [
   {
     mod: "orca-agent-settings",
     area: "center",
+    searchTerms: ["Agent Settings"],
     description:
       "Settings-style page for the agent catalog: installs, commands, permissions, model providers.",
     layouts: ["orca#agent-settings", "orca#model-providers"],
@@ -336,6 +338,7 @@ export const inPlace = [
   {
     mod: "orca-header",
     area: "header",
+    searchTerms: ["Header"],
     description:
       "Tab strip with sidebar and panel toggles, drag-to-split, new tab and window controls.",
     layouts: ["orca#header"],

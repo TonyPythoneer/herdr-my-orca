@@ -116,6 +116,14 @@ it("cmdFind logs mod results", () => {
   assert.ok(logged.length > 0, "expected console.log output");
 });
 
+it("cmdFind prints the canonical entry for a display-name match", () => {
+  captureLog();
+  cmdFind(index, { _: ["Agent Launch Options"], json: false });
+  releaseLog();
+  assert.ok(logged[0].startsWith("src/components/agent-launch/native-agent-flyout.ts"));
+  assert.ok(logged[0].includes("  mod  — "));
+});
+
 it("cmdFind outputs JSON when requested", () => {
   captureLog();
   cmdFind(index, { _: ["orca"], json: true });

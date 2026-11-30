@@ -321,6 +321,10 @@
       "outputs": ["mods/orca-header/header-ids.js"]
     },
     {
+      "source": "src/config/definitions/ui-ids/welcome-page-ids.ts",
+      "outputs": ["mods/orca-landing/welcome-page-ids.js"]
+    },
+    {
       "source": "src/config/definitions/ui-ids/pane-agent-group-ids.ts",
       "outputs": ["mods/orca-pane-header/pane-agent-group-ids.js"]
     },

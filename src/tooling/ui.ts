@@ -136,8 +136,10 @@ export function cmdFind(indexed: Indexed, flags: Flags): void {
     );
   for (const hit of hits) {
     if (hit.type === "mod") {
-      const where = hit.mod === "shared" ? "orca-ui/shared" : `mods/${hit.mod}`;
-      console.log(where.padEnd(36) + `mod  — ${oneLine(hit.description)}`);
+      let where = `mods/${hit.mod}`;
+      if (hit.mod === "shared") where = "orca-ui/shared";
+      else if (hit.file?.startsWith("src/")) where = hit.file;
+      console.log(`${where}  mod  — ${oneLine(hit.description)}`);
     } else {
       console.log(componentLine(hit as unknown as Component));
     }

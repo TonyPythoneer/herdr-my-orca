@@ -4,14 +4,14 @@ import assert from "node:assert/strict";
 type Call = [string, unknown[]];
 type Node = { name: string; calls: Call[] };
 type Handler = (...args: unknown[]) => unknown;
-type LandingState = {
+type WelcomePageState = {
   handlers: Handler[];
   calls: unknown[];
   keys: Array<{ action: string; keys: string | number }> | undefined;
   spaces: Array<{ id: string }> | undefined;
   theme: Record<string, string | undefined>;
 };
-const state = vi.hoisted((): LandingState => ({
+const state = vi.hoisted((): WelcomePageState => ({
   handlers: [],
   calls: [],
   keys: [],
@@ -62,7 +62,11 @@ vi.mock("herdr", () => ({
   keys: () => state.keys,
 }));
 
-import Landing from "../../../src/components/welcome-page/native-welcome-page";
+import WelcomePage from "../../../src/components/welcome-page/native-welcome-page";
+import {
+  WELCOME_PAGE__ADD_PROJECT_BUTTON_ID,
+  WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID,
+} from "../../../src/config/definitions/ui-ids/welcome-page-ids.js";
 
 function childValues([method, args]: Call): unknown[] {
   if (method === "child") return args;
@@ -102,10 +106,14 @@ function callback(node: Node, name: string): Handler {
 }
 
 it("add project runs space.new and create workspace opens the new menu", () => {
+  assert.deepEqual(
+    [WELCOME_PAGE__ADD_PROJECT_BUTTON_ID, WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID],
+    ["welcome-page--add-project-button", "welcome-page--create-workspace-button"],
+  );
   state.calls = [];
-  const tree = treeOf(new Landing().render());
-  callback(byId(tree, "landing-add"), "on_click")();
-  callback(byId(tree, "landing-create"), "on_click")();
+  const tree = treeOf(new WelcomePage().render());
+  callback(byId(tree, WELCOME_PAGE__ADD_PROJECT_BUTTON_ID), "on_click")();
+  callback(byId(tree, WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID), "on_click")();
   assert.deepEqual(state.calls, [
     ["run", "space.new"],
     ["open", { mod: "orca-tab-dropdown", kind: "popup", frame: "none", width: 288 }],
@@ -115,7 +123,7 @@ it("add project runs space.new and create workspace opens the new menu", () => {
 it("renders shortcut caps in binding order with plus separators", () => {
   state.keys = [{ action: "space.new", keys: "Ctrl + Shift + N" }];
   state.spaces = [{ id: "s" }];
-  const tree = treeOf(new Landing().render());
+  const tree = treeOf(new WelcomePage().render());
   const labels: string[] = [];
   const visit = (node: Node): void => {
     for (const [method, args] of node.calls) {
@@ -141,10 +149,16 @@ it("passes theme tokens through unchanged when missing or not #-prefixed", () =>
   const previous = state.theme;
   state.theme = { foreground: "rgb(1, 2, 3)", muted: "", border: "transparent", canvas: undefined };
   state.spaces = [];
-  const tree = treeOf(new Landing().render());
+  const tree = treeOf(new WelcomePage().render());
   state.theme = previous;
-  assert.equal(argOf(byId(tree, "landing-add"), "border_color"), "transparent");
-  assert.equal(argOf(byId(tree, "landing-add"), "text_color"), "rgb(1, 2, 3)");
+  assert.equal(
+    argOf(byId(tree, WELCOME_PAGE__ADD_PROJECT_BUTTON_ID), "border_color"),
+    "transparent",
+  );
+  assert.equal(
+    argOf(byId(tree, WELCOME_PAGE__ADD_PROJECT_BUTTON_ID), "text_color"),
+    "rgb(1, 2, 3)",
+  );
   assert.equal(argOf(tree, "bg"), undefined);
   assert.ok(nodes(tree).some((n) => n.calls.some(([m, a]) => m === "text_color" && a[0] === "")));
 });
@@ -153,7 +167,7 @@ it("treats missing keys and projects as empty, like legacy", () => {
   const previous = { keys: state.keys, spaces: state.spaces };
   state.keys = undefined;
   state.spaces = undefined;
-  const tree = treeOf(new Landing().render());
+  const tree = treeOf(new WelcomePage().render());
   Object.assign(state, previous);
   assert.ok(
     nodes(tree).some((n) =>
@@ -164,8 +178,8 @@ it("treats missing keys and projects as empty, like legacy", () => {
 });
 
 it("button hover paints the legacy hover background", () => {
-  const tree = treeOf(new Landing().render());
+  const tree = treeOf(new WelcomePage().render());
   const style = builder("style");
-  callback(byId(tree, "landing-add"), "hover")(style);
+  callback(byId(tree, WELCOME_PAGE__ADD_PROJECT_BUTTON_ID), "hover")(style);
   assert.equal(argOf(style, "bg"), "#f0f0f01f");
 });

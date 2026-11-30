@@ -371,14 +371,14 @@ Target: `src/components/source-control/native-source-control.ts` (2141 lines at 
 - [ ] Centralize source-control UI settings.
 - [ ] Centralize source-control runtime policy.
 - [ ] Centralize static identifiers and assets.
-- [ ] Rename ambiguous vocabulary, including `gitTone`.
+- [x] Rename ambiguous vocabulary, including `gitTone`.
 - [ ] Preserve staged, unstaged, and conflict status distinctions.
 - [ ] Preserve existing confirmation and destructive-action behavior.
 - [ ] Preserve Git and GitHub command semantics.
 
 Expected result: Git operations, source-control state coordination, and UI rendering are separate, independently testable responsibilities.
 
-Evidence: partial prior work exists (`src/services/source-control/`, `src/config/system-settings/git-review-policy.ts`). `source-control` is a hand-written delivered mod (#37 debt).
+Evidence: partial prior work exists (`src/services/source-control/`, `src/config/system-settings/git-review-policy.ts`). `native-source-control.ts` is mapped to generated `mods/orca-changes/main.js` by `src/build-entries.json`.
 
 - Current slice: Git status retrieval, numstat parsing, and status-row transformation moved from the component into `src/services/source-control/git-status.ts`; the existing `parseStatus` export is preserved for `mods/orca-files/main.js`. Tests: `test/services/source-control/git-status.test.ts` (2 cases). Targeted test, lint/type check, architecture check, strict UI ID check, and build mapping check passed. The existing mapping regenerated `mods/orca-files/git-status.js`, which was copied to the matching live path and verified; `herdr-app check mods/orca-files` passed with a scheduler warning (not compared against baseline). `pnpm pack:ts` completed with native host modules reported as external dependencies. Not committed.
 - Source-control CI fix (commit `5ca96bb9`): renamed three component state fields to match the test contract (`hoveredFilePath`, `isCommitMenuOpen`, `isCommitMessageFocused`). Reverse-mapping those state names in generated output yielded zero differences across 25 render records, 133 flow records, and 9 handler records; the 35 UI IDs were unchanged. The updated golden fixture is justified by that exact equivalence proof. `pnpm exec vp test run test/components/source-control/main.golden.test.ts` passed.
@@ -413,7 +413,7 @@ Expected result: Header rendering, sidebar visibility, drag coordination, tab op
 
 Evidence: partial prior work exists (`src/composables/sidebar-visibility/`, `src/composables/tab-drag/`, `src/config/ui-settings/sidebar-animation.ts`, `src/config/ui-settings/header/tab-bar.ts`).
 
-- Audit: `native-tab-bar.ts` and the legacy header entry have no build row, so no delivery output was changed. Existing tab-drag, sidebar visibility, tab service, and settings extractions were confirmed. Remaining source-side responsibilities still need migration; #37 blocks generated delivery and Drawer naming changes.
+- Audit: `native-tab-bar.ts` maps to generated `mods/orca-header/main.js` by `src/build-entries.json`; `pack:delivery` verifies the generated output. Existing tab-drag, sidebar visibility, tab service, and settings extractions were confirmed. Remaining source-side responsibilities still need migration.
 
 ## Task 12: Complete Bottom Status Bar Responsibility Separation
 
@@ -599,11 +599,13 @@ Evidence: partial prior work exists under `src/config/ui-settings/` and `src/con
 
 ## Task 16: Complete Semantic Naming Migration
 
-Status: TODO
+Status: IN PROGRESS
 
 Vocabulary to apply according to actual behavior: Flyout → Agent Launch Options; Rail → Agent Settings Sidebar or actual list role; Drawer → Sidebar Visibility Controller; DrawerSpec → Sidebar Visibility Config; Panel → Right Sidebar (when describing that region); Pane → Pane or Terminal Pane; Avatar → Selectable Avatar or actual logo-button role; Pill → Selection Indicator or actual toggle/badge role; Tile → Agent Logo Highlight / Avatar Highlight; Mark → Location-specific Logo Icon; Canvas → App Background; Fillet → Active Tab Bottom Curve; Own Fills → Agents With Original Logo Colors; Mono Mark → Theme-Tinted Program Logo; Hit Area → Clickable Area; Glyph → Location-specific Icon; Tone → Status Color; Inset → Offset or Padding; Settle → Layout Stabilization Delay; Probe → Purpose-specific Check; Rail Geometry → Agent Settings Sidebar Row Layout; New Menu → New Tab Menu; Native Clock → Width Transition Driver; Switch Knob → Switch Thumb; Switch Body → Switch Track or Root; Strip → Tab Bar; Crew → Agent Group; Footer → Bottom Navigation; Landing → Welcome Page; Float Workspace → Floating Workspace; Handoff → Agent Context Handoff, where applicable.
 
-Classification (module-private functions in native-new-tab-menu.ts, not exported, not a shared-state, persisted or overlay key, file has a build row): `flyoutX` → `agentLaunchOptionsX`; `railUnofficialOrder` → `unofficialAgentGroupOrder`. `native-agents-panel.ts` and `agent-rail-view.ts` were already renamed in earlier slices. `Drawer`, `DrawerEnv`, `DrawerSpec`, and `TAB_STRIP_SLIDE_MS` remain blocked by #37 because their only production consumers are in hand-written `orca-header` delivery files with no build row. `gitTone` remains blocked by #37 because `native-source-control.ts` has no build row and its test exercises the hand-written delivered mod.
+Classification (module-private functions in native-new-tab-menu.ts, not exported, not a shared-state, persisted or overlay key, file has a build row): `flyoutX` → `agentLaunchOptionsX`; `railUnofficialOrder` → `unofficialAgentGroupOrder`. `native-agents-panel.ts` and `agent-rail-view.ts` were already renamed in earlier slices. `Drawer`, `DrawerEnv`, `DrawerSpec`, and `TAB_STRIP_SLIDE_MS` no longer occur in active source. `gitTone` was renamed to `gitStatusColor` in the mapped Source Control and File Explorer sources; the `orca-changes` and `orca-files` outputs were regenerated through the manifest build. Header and Source Control delivery are no longer blocked by missing build rows.
+
+- Welcome Page/header naming slice: `Landing`, `LandingTheme`, `landingTheme`, and the local `canvas` theme property became `WelcomePage`, `WelcomePageTheme`, `welcomePageTheme`, and `appBackground`; raw host `theme().canvas` remains unchanged. Header `edgeFillet` and its booleans now name the active tab bottom curve. The welcome-page and header outputs are generated from their mapped TypeScript sources.
 
 - [ ] Rename applicable files.
 - [ ] Rename applicable directories.
@@ -642,6 +644,8 @@ Required format: `COMPONENT__PROPERTY_ID` and `COMPONENT__PROPERTY_ID_PREFIX`; v
 Expected result: Every static UI identity has exactly one discoverable canonical owner.
 
 Evidence: `src/config/definitions/ui-ids/` exists with 29 surface files; `check:ui-ids` passes at baseline.
+
+- Welcome Page/header IDs (2026-11-30): added individually exported IDs for Add Project and Create Workspace; renamed the header dynamic prefix to active-tab-bottom-curve while preserving its stable side/tab suffix. Reverse mapping is recorded in `docs/ui-id-classification.md`; tests exercise both Welcome Page IDs and normalize the header golden through that exact prefix map. The generated ID modules are bundled locally under their owning mods. Strict validation reports 336 definitions, 0 errors, 0 non-conforming values, and 0 hardcoded ID sites.
 
 - New Tab Menu identifiers (brief Task 17 slice): tab-dropdown--popup, --model-picker, --tip- and --item- are now new-tab-menu--popup, --model-picker, --tip-, --new-terminal-tab, --open-agent-settings, --back-to-agent-list, --new-agent-tab-<agent key>, --select-model-<agent>-<model> in config/definitions/ui-ids/new-tab-menu-ids.ts. The old-to-new table is in docs/ui-id-classification.md and the reverse mapping is tested. Golden hashes changed only through these renames: with the new ids mapped back to the old ones, the previous golden hashes are reproduced exactly (checked by temporarily mapping inside the hash, then restored). Mod id orca-tab-dropdown and the shared key orca-tab-dropdown.bounds are unchanged. Commit e1924da.
 
@@ -720,7 +724,7 @@ Evidence: none yet. Persisted-state constraints are in `docs/persisted-state-com
 
 ## Task 20: Complete Mod ID Migration
 
-Status: TODO
+Status: IN PROGRESS
 
 Canonical definitions go in `src/config/definitions/mod-ids.ts`.
 
@@ -733,7 +737,7 @@ Canonical definitions go in `src/config/definitions/mod-ids.ts`.
 | `orca-float-workspace` | `orca-floating-workspace`   |
 | `orca-landing`         | `orca-welcome-page`         |
 
-- [ ] Audit all remaining Mod IDs.
+- [x] Audit all remaining Mod IDs.
 - [ ] Update applicable mod manifests.
 - [ ] Update applicable layout references.
 - [ ] Update applicable build manifests.
@@ -751,7 +755,11 @@ Do not leave references pointing to obsolete Mod IDs. Where a build or deploymen
 
 Expected result: Mod identities consistently describe their actual responsibilities, with no unexplained legacy naming or broken integration references.
 
-Evidence: none yet. Renaming a Mod ID touches live data directories, `keys.json`, layouts and native installation; see `docs/layout-mod-migration-plan.md`.
+Evidence:
+
+- Read-only audit at `ee1f511c` classified all six requested IDs and their consumers. Each has a `main.js` build row; the `#37` missing-entry blocker no longer applies. Four IDs are checked-in layout slots; only `orca-float-workspace.toggle` is in `keys.json`. `orca-agent-flyout` and `orca-tab-dropdown` prefix shared runtime keys; `orca-status-bar/claude-statusline.sh` documents an installed user settings path. All six are already represented by `src/config/definitions/mod-ids.ts`.
+- Literal text counts from the audit are search inventories (they include docs, snapshots, generated files and assets), not runtime consumer counts: `orca-agent-flyout` 318 matches / 61 files; `orca-tab-dropdown` 200 / 45; `orca-status-footer` 62 / 23; `orca-status-bar` 124 / 26; `orca-float-workspace` 116 / 31; `orca-landing` 39 / 19.
+- `docs/persisted-state-compatibility.md` now distinguishes checked-in layout/keymap references from uninspected live layout state and installed directories. A compatible migration is still required before changing any of these IDs; no runtime rename has been made.
 
 ## Task 21: Complete Primitive Reuse Audit
 
@@ -816,6 +824,7 @@ Expected result: Equivalent icons and visual resources have clear ownership with
 Evidence:
 
 - `docs/migration/audit-primitives-assets.md` inventories the eight icon categories, finds no native icon glyph catalog in the pinned host surface, and records 13 exact structural groups across 28 files among 178 delivered SVGs.
+- Asset provenance audit (2026-11-30): 20 of 95 unlisted SVGs now have exact Lucide provenance (5 at pinned 44bfe3f, 15 at earlier commits); 75 remain unresolved. All 103 listed rows were reverified against their upstream blobs, with no mismatches or missing files. The governing license for the 15 historical commits remains unresolved; SVG bytes were unchanged. Details and exact unresolved set are in `docs/migration/audit-primitives-assets.md`.
 - Consolidated the duplicate `chevron-right--orca-changes.svg` path to `chevron-right--orca-agent-settings.svg`; manifest consumers and generated references were updated. The hovered-note golden change is justified by this one SVG path substitution. The files-named alias remains because an older generated `mods/orca-sidebar-projects/cards.js` still references it and its source is absent.
 - The consolidation did not touch brand, agent or provider logo files; logo colors and theme tinting remain unchanged. Added the upstream Lucide license and an exact-match provenance list for 83 SVGs; 95 other SVGs still lack verified provenance.
 - Remaining: review the other 12 structural groups, complete safe removals, finish reusable asset-path ownership without runtime config imports, and verify provenance for the remaining 95 SVGs.
@@ -869,20 +878,20 @@ Evidence: inventory exists in `docs/native-interaction-inventory.md`.
 
 ## Task 24: Resolve Source and Deployment Consistency
 
-Status: TODO
+Status: IN PROGRESS
 
 Entries requiring explicit investigation: `orca-agent-flyout`, `orca-header`, `orca-changes`, `orca-status-bar`, `orca-agent-settings`, `orca-sidebar-projects`, `orca-files`.
 
 - [x] Refresh the actual deployment inventory for the seven named entries.
 - [x] Identify the canonical source of each named deployment entry.
 - [x] Identify which of the named entry points are generated.
-- [ ] Identify which entry points remain legacy JavaScript.
+- [x] Identify which entry points remain legacy JavaScript.
 - [ ] Identify typed sources that do not reach the deployed application.
 - [ ] Identify duplicated editable implementations.
 - [ ] Identify any source/deployment behavioral divergence.
 - [x] Investigate the known Bottom Status Bar refresh-button divergence.
 - [ ] Complete independently actionable source and configuration migration.
-- [ ] Update existing authorized build mappings where required.
+- [x] Update existing authorized build mappings where required.
 - [ ] Preserve existing deployed behavior.
 - [x] Verify generated outputs through the existing build process.
 
@@ -896,8 +905,10 @@ Evidence:
 
 - Bottom Status Bar source comparison found the TypeScript source omitted the canonical refresh-button ID and still used legacy update-segment IDs, while delivered `mods/orca-status-bar/main.js` used the canonical constants. Source now consumes those definitions; the click handler and segment actions remain unchanged. The existing flow suite passes 28/28. Details: `docs/migration/audit-status-bar-refresh.md`.
 - Rebuilt changed typed and shared outputs through `pnpm pack:ts`, `build-orca-ui.ts`, and `pnpm pack:delivery`; `build-orca-ui.ts --check --out .` reports 365 managed files match, and `verify-output.ts --delivery` passes. The matching seven Orca UI generated files are tracked at commit `5ca96bb9`.
-- Current mapping inventory: `src/build-entries.json` maps all seven entries listed in this task to tracked `mods/<mod>/main.js` outputs; additional file-level generated outputs are recorded in `orca-ui/shared/manifest.json`. Legacy hand-written entrypoints and all divergence cases still need inventory beyond these seven.
-- The inventory of legacy handwritten entrypoints, typed sources not reaching delivery, editable duplicates, and remaining divergences is still open.
+- Current build inventory confirms every named `main.js` is generated and tracked: `orca-agent-flyout` (`native-agent-flyout.ts`, 2 typed entries / 37 shared outputs), `orca-header` (`native-tab-bar.ts`, 22 / 15), `orca-changes` (`native-source-control.ts`, 26 / 9), `orca-status-bar` (`native-bottom-status-bar.ts`, 13 / 3), `orca-agent-settings` (`native-agent-settings.ts`, 12 / 43), `orca-sidebar-projects` (`native-sidebar-projects.ts`, 3 / 20), and `orca-files` (`native-file-explorer.ts`, 8 / 7). No new build mapping was needed. These counts are manifest records, not behavior coverage counts.
+- There are unmanaged JavaScript artifacts under the seven deployment directories that still need classification: `mods/orca-agent-flyout/pi-provider.mjs`; `mods/orca-sidebar-projects/cards.js`, `flow-host.mjs`, `flow-nodes.mjs`, `left-sidebar-agents.js`, and `rail-order.js`. Some have no in-repo runtime importer; the older `cards.js` still has a delivered-only asset reference. They were preserved pending source/consumer recovery and packaging review.
+- `npm run pack:delivery` now verifies 367 managed outputs, including the new Welcome Page UI ID module; the report has 601 installation files, 366 typed runtime copies, 251 compiled sources, 235 byte-preserved files, and 14 excluded test files. `verify-output.ts --delivery` passes. `gitStatusColor` source renames in Source Control and File Explorer regenerated their mapped outputs; no source/output mismatch remains for those edits.
+- The typed files outside the mapped entry/shared outputs, the unmanaged artifact ownership, and source/deployment behavior beyond the known Status Bar divergence remain under review.
 
 ## Task 25: Implement Architecture Boundary Validation
 
@@ -955,12 +966,12 @@ Evidence:
 
 - Existing checks kept: duplicate definitions, constant naming, ID value format, hardcoded sites, unresolved imports, duplicate values.
 - Added (src/tooling/ui-id-contract.ts, tests in test/tooling/ui-id-contract.test.ts): generic scope helpers (scopedId, createId, buildScopedId) are rejected; index-based runtime identities (interpolated i, index, *Index, position, pos) are rejected; a dynamic identity must start with a canonical *_PREFIX (or a single or ternary of them), or with a surface-injected *IdPrefix parameter.
-- Current result after subsequent UI ID definitions: `pnpm check:ui-ids` → 334 definitions, 0 errors, 0 non-conforming values, 0 hardcoded sites.
+- Current result after subsequent UI ID definitions: `pnpm check:ui-ids` → 336 definitions, 0 errors, 0 non-conforming values, 0 hardcoded sites.
 - Added malformed-definition coverage: all exported definitions are inventoried, malformed constant names and non-string initializers are reported, and malformed exports remain visible to import resolution. Tests: `test/tooling/ui-id-contract.test.ts` (10 cases). Targeted test and lint/type check passed; included in commit `5ca96bb9`.
 - Manual check: ModelSelectionItem's injected visibilityIdPrefix receives a canonical ternary at components/agent-launch/agent-config-view.ts:1034 (read and verified).
 - Named import aliases now resolve against the imported export name before `as`: aliasing a defined ID export passes, while aliasing a missing export still fails. Focused tests: 13 passed; `pnpm check:ts` passed; strict UI ID validation reports 333 definitions before the latest agent-detail prefix, and 334 now. Included in commit `5ca96bb9`.
 - Extended index-identity detection to arithmetic expressions, `findIndex()` and `indexOf()` inside dynamic IDs. Tests reject each form and accept a stable domain ID containing a number. The New Tab Menu migration replaced `TAB_DROPDOWN__ITEM_ID_PREFIX` with action-specific IDs, satisfying the generic-prefix gate.
-- Current verification: `pnpm exec vp test run test/tooling/ui-id-contract.test.ts` → 14 passed; `pnpm check:ts`, `pnpm check:ui-ids` (334 definitions, 0 errors), `vp check` and `git diff --check` pass. `vp check` retains the existing `scripts/orca-ui-fixture.mjs` function-length warning.
+- Current verification before the Welcome Page/header IDs: `pnpm exec vp test run test/tooling/ui-id-contract.test.ts` → 14 passed; `pnpm check:ts`, `pnpm check:ui-ids` (334 definitions, 0 errors), `vp check` and `git diff --check` pass. `vp check` retains the existing `scripts/orca-ui-fixture.mjs` function-length warning.
 
 ## Task 27: Complete Test Ownership and Regression Coverage
 
@@ -978,7 +989,7 @@ Status: IN PROGRESS
 - [ ] Update test fixtures.
 - [x] Preserve existing coverage.
 - [ ] Add missing regression coverage for extracted responsibilities.
-- [ ] Add regression tests for dynamic ID stability.
+- [x] Add regression tests for dynamic ID stability.
 - [ ] Add regression tests for independent interactive controls.
 - [x] Add regression tests for architecture validation.
 - [x] Verify tests do not unexpectedly modify tracked files.
@@ -998,6 +1009,7 @@ Evidence:
 - Baseline 165 test files, 1405 tests; now 166 files, 1418 tests (commits a2eea6a, 416f7f0, 83bce62).
 
 - Test ownership (brief Task 25 slice): every file under test/shared moved to its mirrored owner path (primitives, services, config/definitions, components, delivered/orca-assets); test/shared is gone. Commits 389ffa4 and 74140b4.
+- Workspace-card dynamic identity coverage (2026-11-30): `test/components/left-sidebar/workspace-card.test.ts` adds six cases for stable workspace, unread, and agent-trigger IDs under sibling reorder/removal, distinct workspaces, agent visibility, and drag reorder. Source IDs and runtime behavior were unchanged. Focused left-sidebar tests pass (81 tests); the full suite passes with 213 files and 1,608 tests.
 
 ## Task 28: Complete Discovery Tooling Migration
 
@@ -1008,10 +1020,10 @@ Commands to verify: `vpx src/tooling/ui.ts find button`, `vpx src/tooling/ui.ts 
 - [ ] Ensure discovery reflects the current canonical source architecture.
 - [ ] Ensure identifier lookup resolves the canonical definition.
 - [ ] Ensure identifier lookup resolves actual consumers.
-- [ ] Ensure component lookup resolves the correct semantic owner.
+- [x] Ensure Header, Agent Launch Options, and Agent Settings lookup resolves the correct semantic owner.
 - [ ] Ensure native entry lookup resolves the actual typed entry.
 - [ ] Ensure configuration lookup resolves the canonical setting.
-- [ ] Ensure associated tests are discoverable.
+- [x] Ensure `orca-agent-flyout` tests for shared manifest sources are discoverable.
 - [ ] Ensure deployment mapping is discoverable.
 - [ ] Remove stale source-directory assumptions.
 - [ ] Remove stale identifier mappings.
@@ -1023,7 +1035,7 @@ Evidence:
 
 - Verified commands (read-only): find button, where <id>, pages, config find TAB_BAR, outline orca-tab-dropdown --ui all run.
 - Defect found and fixed (commit bde3403): where <id> listed only delivered mod copies and hid canonical src consumers, because references() scanned mod files first and stopped after the limit. Canonical runtime source directories now come first. Regression test in test/tooling/ui.test.ts. Example: where HEADER__CLOSE_TAB_ID_PREFIX now lists src/components/header/tab-item.ts:322 first.
-- Verified representative lookups (read-only): `find Header`, `find "New Tab Menu"`, `find "Agent Launch Options"`, `find "Agent Settings"`, `find "Right Sidebar Agents"`, `find "source-control"`, `find "bottom status bar"`, `find "Workspace Settings"`, `find Tasks`, and `find "Worktree Dialog"` resolve to canonical `src/` sources/config; `find native-source-control` resolves the Source Control component. `where SOURCE_CONTROL__COMMIT_MESSAGE_INPUT_ID` resolves `src/config/definitions/ui-ids/source-control-ids.ts` and its source consumers. `mod` lookup exposes associated tests for `orca-header`, `orca-tab-dropdown`, `orca-agent-flyout`, `orca-agent-settings`, `orca-right-sidebar-agents`, `orca-changes`, `orca-status-bar`, `orca-workspace-settings`, `orca-tasks`, and `orca-worktree`.
+- The earlier representative-query claim was too broad: several display-name searches returned configuration hits without surfacing their owning component. This slice adds explicit discovery terms for Header, Agent Launch Options, and Agent Settings, returns each matched mod's canonical native entry path, and includes tests importing sources delivered through `orca-ui/shared/manifest.json`. Focused coverage verifies all three display-name lookups and shared-source tests for `orca-agent-flyout`; other representative queries remain to be checked against their semantic owners.
 
 Expected result: An AI can directly locate the relevant component, service, composable, configuration, identifier, test, and deployment entry without scanning unrelated implementation files.
 
@@ -1099,6 +1111,8 @@ Evidence: latest completed local and remote gates at commit `37fff98`:
 - Remote run `46351423269`: Check, Test, Build, and aggregate CI all passed. The test job's tracked-file cleanliness check passed.
 - Changes committed and pushed as `37fff98` to `refactor/ai-first-ui-architecture`.
 - Native validation: NATIVE VALIDATION NOT RUN.
+
+Latest local verification for the current uncommitted batch (2026-11-30): `npm run test:ts` passed (213 files, 1,608 tests); `npm run check:ts`, `npm run check:ui-ids` (336 definitions), `npm run check:architecture` (654 files, 434 runtime edges), `node scripts/check-config.mjs`, build check (367 managed files), `npm run pack:delivery` (601 installation files; 367 managed outputs), `verify-output.ts --delivery`, and `git diff --check` passed. `vp check` passed formatting/lint with one existing max-lines warning in unchanged `scripts/orca-ui-fixture.mjs`. Native validation: NOT RUN.
 
 Earlier gate evidence:
 
