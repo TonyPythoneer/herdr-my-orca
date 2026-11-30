@@ -967,7 +967,7 @@ Status: IN PROGRESS
 - [ ] Move business operation tests alongside corresponding service ownership.
 - [ ] Move state coordination tests alongside corresponding composable ownership.
 - [x] Keep product UI tests alongside corresponding component ownership.
-- [ ] Keep primitive tests alongside primitive ownership.
+- [x] Keep primitive tests alongside primitive ownership.
 - [x] Keep delivered-only tests under `test/delivered/`.
 - [x] Update moved imports.
 - [x] Update mocked module paths.
@@ -990,6 +990,8 @@ Evidence:
 - test/shared is gone (all files moved to mirrored owners, commit 389ffa4 and the follow-up move of agent-config-view.test.ts). test/helpers (shared fixtures), test/support and test/stubs stay as shared test infrastructure, not source-owner tests. Latest gate at `37fff98`: 210 files, 1,589 tests passed; remote CI's tracked-file check passed.
 - Test ownership moves so far: test/composables/tab-drag/drop-zone.test.ts, test/components/left-sidebar/focus.test.ts and test/components/left-sidebar/repo-mark.test.ts follow their new source owners. test/support/fake-async-context.ts is a shared test helper.
 - Moved component behavior golden tests from service folders to their component owners: source control `test/components/source-control/main.golden.test.ts` and agent handoff `test/components/agent-handoff/main.golden.test.ts`. Their fixtures and delivered recording harnesses stay under `test/delivered/`; updated `docs/migration/test-mirror.json` to match.
+- Corrected three stale mirror destinations to the live owners: tab drag `drop-zone.test.ts`, sidebar `flow-host.test.ts`, and component `focus.test.ts`. Other stale or missing mappings remain under review; no tests were removed.
+- Added the missing owner-mirrored `test/primitives/select.test.ts` coverage for selected values, separate option click handlers, disabled triggers, and scroll viewport behavior. The full Vitest suite passed with 212 files and 1,598 tests.
 - Baseline 165 test files, 1405 tests; now 166 files, 1418 tests (commits a2eea6a, 416f7f0, 83bce62).
 
 - Test ownership (brief Task 25 slice): every file under test/shared moved to its mirrored owner path (primitives, services, config/definitions, components, delivered/orca-assets); test/shared is gone. Commits 389ffa4 and 74140b4.
