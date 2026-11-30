@@ -13,6 +13,7 @@ import {
   conflictResolutions,
   type Entry,
   type Resolution,
+  isKeepDeletion,
 } from "../../services/source-control/change-status.js";
 import type { Palette } from "./palette.js";
 import { copyText, reveal } from "../../services/desktop/clip.js";
@@ -23,7 +24,6 @@ import { hostProps, location } from "./workspace-location.js";
 import { getMainChangesView } from "./main-changes-view.js";
 import {
   absolutePath,
-  isKeepDeletion,
   platformRevealLabel,
   relPath,
   RESOLUTION,

@@ -1,13 +1,12 @@
+const isKeepDeletion = (resolution) => resolution === "keep_deletion";
 function conflictResolutions(xy) {
 	if (xy === "DD") return ["keep_deletion"];
 	if (xy === "DU" || xy === "UD") return ["keep_file", "keep_deletion"];
 	return ["mark_resolved"];
 }
-async function readNumstat(git, args) {
-	const r = await git(args);
-	if (r.code !== 0) throw new Error(r.stderr);
+function parseNumstat(stdout) {
 	const stats = {};
-	for (const entry of r.stdout.split("\0")) {
+	for (const entry of stdout.split("\0")) {
 		const [a, d, ...parts] = entry.split("	");
 		if (!parts.length) continue;
 		stats[parts.join("	")] = {
@@ -17,6 +16,11 @@ async function readNumstat(git, args) {
 		};
 	}
 	return stats;
+}
+async function readNumstat(git, args) {
+	const r = await git(args);
+	if (r.code !== 0) throw new Error(r.stderr);
+	return parseNumstat(r.stdout);
 }
 const rowStatus = (letter) => letter === "A" || letter === "D" ? letter : "M";
 function statusRows(entry, stagedStats, unstagedStats) {
@@ -62,4 +66,4 @@ function statusRows(entry, stagedStats, unstagedStats) {
 	return rows;
 }
 
-export { conflictResolutions, readNumstat, statusRows };
+export { conflictResolutions, isKeepDeletion, parseNumstat, readNumstat, statusRows };

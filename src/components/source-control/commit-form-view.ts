@@ -38,6 +38,10 @@ import { div, svg, type Context, type NativeElement } from "gpui-kit";
 import { v_flex, h_flex, Textarea } from "gpui-base";
 import { type CommitAction } from "../../services/source-control/commit-action.js";
 import type { Palette } from "./palette.js";
+import {
+  ORCA_CHANGES__COMMIT_MENU_CHEVRON_ASSET_PATH,
+  ORCA_CHANGES__PULL_REQUEST_ASSET_PATH,
+} from "../../config/definitions/orca-changes-assets.js";
 import { themeColor } from "../../primitives/theme-color.js";
 
 import type { ChangesHost } from "./changes-host.js";
@@ -147,13 +151,11 @@ export function commitActionsMenuTrigger(host: ChangesHost, t: Palette): NativeE
       eventCx.notify();
     })
     .child(
-      svg("mods/orca-assets/chevron-down--orca-agent-settings.svg")
+      svg(ORCA_CHANGES__COMMIT_MENU_CHEVRON_ASSET_PATH)
         .size(SOURCE_CONTROL__COMMIT_ICON_SIZE_PX)
         .text_color(themeColor(t.muted)),
     );
 }
-
-const PULL_REQUEST_ICON = "mods/orca-assets/git-pull-request.svg";
 
 function commitMenuSpecs(
   host: ChangesHost,
@@ -176,9 +178,9 @@ function commitMenuSpecs(
       label: "Create PR…",
       enabled: online,
       onClick: (cx) => host.openCreatePrDialog(cx),
-      icon: PULL_REQUEST_ICON,
+      icon: ORCA_CHANGES__PULL_REQUEST_ASSET_PATH,
     },
-    unavailable("Push & Create PR · target unavailable", PULL_REQUEST_ICON),
+    unavailable("Push & Create PR · target unavailable", ORCA_CHANGES__PULL_REQUEST_ASSET_PATH),
     { label: "Pull", enabled: online, onClick: (cx) => host.runPull(cx) },
     unavailable("Sync · target unavailable"),
     unavailable("Rebase · base unavailable"),

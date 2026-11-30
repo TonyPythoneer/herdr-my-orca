@@ -1,5 +1,6 @@
 import { SOURCE_CONTROL__COMMIT_ACTIONS_BORDER_RADIUS_PX, SOURCE_CONTROL__COMMIT_ACTIONS_GAP_PX, SOURCE_CONTROL__COMMIT_ACTIONS_TOP_MARGIN_PX, SOURCE_CONTROL__COMMIT_ACTIONS_TRIGGER_WIDTH_PX, SOURCE_CONTROL__COMMIT_ACTION_MENU_BORDER_RADIUS_PX, SOURCE_CONTROL__COMMIT_ACTION_MENU_GAP_PX, SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_BORDER_RADIUS_PX, SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_GAP_PX, SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_HEIGHT_PX, SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_PADDING_X_PX, SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_TEXT_SIZE_PX, SOURCE_CONTROL__COMMIT_ACTION_MENU_PADDING_PX, SOURCE_CONTROL__COMMIT_ACTION_MENU_SEPARATOR_HEIGHT_PX, SOURCE_CONTROL__COMMIT_ACTION_MENU_SEPARATOR_MARGIN_Y_PX, SOURCE_CONTROL__COMMIT_ACTION_MENU_TOP_MARGIN_PX, SOURCE_CONTROL__COMMIT_BUTTON_BORDER_RADIUS_PX, SOURCE_CONTROL__COMMIT_BUTTON_HEIGHT_PX, SOURCE_CONTROL__COMMIT_BUTTON_PADDING_X_PX, SOURCE_CONTROL__COMMIT_BUTTON_TEXT_SIZE_PX, SOURCE_CONTROL__COMMIT_FORM_PADDING_BOTTOM_PX, SOURCE_CONTROL__COMMIT_FORM_PADDING_X_PX, SOURCE_CONTROL__COMMIT_FORM_TOP_PADDING_PX, SOURCE_CONTROL__COMMIT_ICON_SIZE_PX, SOURCE_CONTROL__COMMIT_MESSAGE_BORDER_RADIUS_PX, SOURCE_CONTROL__COMMIT_MESSAGE_MIN_HEIGHT_PX, SOURCE_CONTROL__COMMIT_MESSAGE_PADDING_X_PX, SOURCE_CONTROL__COMMIT_MESSAGE_PADDING_Y_PX, SOURCE_CONTROL__COMMIT_MESSAGE_TEXT_SIZE_PX, SOURCE_CONTROL__COMMIT_REASON_TEXT_SIZE_PX } from "./source-control-layout.js";
 import { SOURCE_CONTROL__COMMIT_ACTIONS_TRIGGER_ID, SOURCE_CONTROL__COMMIT_MESSAGE_INPUT_ID, SOURCE_CONTROL__COMMIT_PRIMARY_BUTTON_ID } from "./source-control-ids.js";
+import { ORCA_CHANGES__COMMIT_MENU_CHEVRON_ASSET_PATH, ORCA_CHANGES__PULL_REQUEST_ASSET_PATH } from "./orca-changes-assets.js";
 import { themeColor } from "./theme-color.js";
 import { div, svg } from "gpui-kit";
 import { Textarea, h_flex, v_flex } from "gpui-base";
@@ -23,9 +24,8 @@ function commitActionsMenuTrigger(host, t) {
 	return div().id(SOURCE_CONTROL__COMMIT_ACTIONS_TRIGGER_ID).h(24).w(22).flex().flex_none().items_center().justify_center().rounded_r(5).border_l(1).border_color(themeColor(t.border)).cursor_pointer().hover((s) => s.bg(themeColor(t.hover))).on_click((_e, eventCx) => {
 		host.isCommitMenuOpen = !host.isCommitMenuOpen;
 		eventCx.notify();
-	}).child(svg("mods/orca-assets/chevron-down--orca-agent-settings.svg").size(12).text_color(themeColor(t.muted)));
+	}).child(svg(ORCA_CHANGES__COMMIT_MENU_CHEVRON_ASSET_PATH).size(12).text_color(themeColor(t.muted)));
 }
-const PULL_REQUEST_ICON = "mods/orca-assets/git-pull-request.svg";
 function commitMenuSpecs(host, canCommit) {
 	const unavailable = (label, icon) => ({
 		label,
@@ -48,9 +48,9 @@ function commitMenuSpecs(host, canCommit) {
 			label: "Create PR…",
 			enabled: online,
 			onClick: (cx) => host.openCreatePrDialog(cx),
-			icon: PULL_REQUEST_ICON
+			icon: ORCA_CHANGES__PULL_REQUEST_ASSET_PATH
 		},
-		unavailable("Push & Create PR · target unavailable", PULL_REQUEST_ICON),
+		unavailable("Push & Create PR · target unavailable", ORCA_CHANGES__PULL_REQUEST_ASSET_PATH),
 		{
 			label: "Pull",
 			enabled: online,

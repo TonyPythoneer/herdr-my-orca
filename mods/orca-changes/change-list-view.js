@@ -1,10 +1,13 @@
-import { SOURCE_CONTROL__ACTION_BUTTON_SIZE_PX, SOURCE_CONTROL__EMPTY_STATE_PADDING_X_PX, SOURCE_CONTROL__EMPTY_STATE_PADDING_Y_PX, SOURCE_CONTROL__ICON_SIZE_PX, SOURCE_CONTROL__NOTICE_PADDING_X_PX, SOURCE_CONTROL__PATH_LABEL_MAX_WIDTH_PX, SOURCE_CONTROL__ROW_HEIGHT_PX, SOURCE_CONTROL__ROW_PADDING_RIGHT_PX } from "./source-control-layout.js";
+import { SOURCE_CONTROL__ACTION_BUTTON_SIZE_PX, SOURCE_CONTROL__EMPTY_STATE_PADDING_X_PX, SOURCE_CONTROL__EMPTY_STATE_PADDING_Y_PX, SOURCE_CONTROL__ENTRY_MENU_WIDTH_PX, SOURCE_CONTROL__ICON_SIZE_PX, SOURCE_CONTROL__NOTICE_PADDING_X_PX, SOURCE_CONTROL__PATH_LABEL_MAX_WIDTH_PX, SOURCE_CONTROL__ROW_HEIGHT_PX, SOURCE_CONTROL__ROW_PADDING_RIGHT_PX } from "./source-control-layout.js";
+import { ORCA_CHANGES__FILE_ASSET_PATH, ORCA_CHANGES__TRIANGLE_ALERT_ASSET_PATH } from "./orca-changes-assets.js";
 import { SOURCE_CONTROL__FILE_LIST_ITEM_ID_PREFIX, SOURCE_CONTROL__SECTION_ID_PREFIX, SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ID, SOURCE_CONTROL__VIEW_ALL_BUTTON_ID_PREFIX } from "./source-control-ids.js";
-import { conflictResolutions } from "./change-status.js";
+import { conflictResolutions, isKeepDeletion } from "./change-status.js";
 import { SOURCE_CONTROL__MAX_STATUS_ENTRIES_COUNT } from "./source-control-settings.js";
 import { themeColor } from "./theme-color.js";
 import { location } from "./workspace-location.js";
-import { RESOLUTION, changeStatusColor, isKeepDeletion, sharedAsset } from "./change-presentation.js";
+import { stageAllCommands } from "./git-operations.js";
+import { RESOLUTION, changeStatusColor, sharedAsset } from "./change-presentation.js";
+import { SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ACCENT_DARK_COLOR, SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ACCENT_LIGHT_COLOR, SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_BACKGROUND_COLOR, SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_BORDER_COLOR } from "./source-control-status-colors.js";
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { openOverlay } from "herdr";
@@ -39,17 +42,8 @@ function rowButtons(host, f, name, t, cx) {
 	const buttons = [];
 	if (f.section === "changes") {
 		buttons.push(actionButton(f.fresh ? "trash.svg" : "undo.svg", t, () => host.confirmDiscard(f, name, cx), f.fresh ? "Delete untracked file" : "Discard changes", !host.busy));
-		buttons.push(actionButton("plus.svg", t, () => host.apply([[
-			"add",
-			"--",
-			f.path
-		]], cx), "Stage", !host.busy));
-	} else if (f.section === "staged") buttons.push(actionButton("minus.svg", t, () => host.apply([[
-		"reset",
-		"--quiet",
-		"--",
-		f.path
-	]], cx), "Unstage", !host.busy));
+		buttons.push(actionButton("plus.svg", t, () => host.stagePaths([f.path], cx), "Stage", !host.busy));
+	} else if (f.section === "staged") buttons.push(actionButton("minus.svg", t, () => host.unstagePaths([f.path], cx), "Unstage", !host.busy));
 	else if (f.section === "conflicts") for (const r of conflictResolutions(f.xy)) {
 		const [icon, title] = RESOLUTION[r];
 		buttons.push(actionButton(icon, t, () => host.resolveConflict(f, r, cx), title, !host.busy && !isKeepDeletion(r)));
@@ -77,7 +71,7 @@ function fileRow(host, f, t, cx) {
 				target: host.operationTarget()
 			}
 		});
-	}).child(svg("mods/orca-assets/file.svg").size(14).flex_none().text_color(themeColor(changeStatusColor(f.status, t)))).child(pathLabel(name, parts, t)).when(f.add > 0 || f.del > 0, (e) => e.child(changeCounts(f, t))).when(f.section === "conflicts", (e) => e.child(unresolvedBadge(t))).when(f.section !== "conflicts", (e) => e.child(statusLetter(f, t))).when(hoveredFilePath && buttons.length > 0, (e) => e.child(changeItemActionToolbar(t, buttons)));
+	}).child(svg(ORCA_CHANGES__FILE_ASSET_PATH).size(14).flex_none().text_color(themeColor(changeStatusColor(f.status, t)))).child(pathLabel(name, parts, t)).when(f.add > 0 || f.del > 0, (e) => e.child(changeCounts(f, t))).when(f.section === "conflicts", (e) => e.child(unresolvedBadge(t))).when(f.section !== "conflicts", (e) => e.child(statusLetter(f, t))).when(hoveredFilePath && buttons.length > 0, (e) => e.child(changeItemActionToolbar(t, buttons)));
 }
 function sourceControlChangeGroup(host, sectionKey, label, t, cx) {
 	const items = host.files.filter((f) => f.section === sectionKey);
@@ -137,13 +131,8 @@ function sectionNodes(host, t, cx) {
 	].map(([sectionKey, label]) => sourceControlChangeGroup(host, sectionKey, label, t, cx)).filter((el) => Boolean(el));
 }
 function tooManyBanner(host, t, cx) {
-	const amber = t.is_dark ? "#fbbf24" : "#d97706";
-	return v_flex().id(SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ID).mx(12).mb(8).gap(6).rounded(6).border_1().border_color("#f59e0b40").bg("#f59e0b0d").px(12).py(8).child(h_flex().items_start().gap(8).child(svg("mods/orca-assets/triangle-alert.svg").size(16).flex_none().text_color(amber)).child(div().flex_1().min_w(0).text_size(12).text_color(themeColor(t.foreground)).child(`Too many changes detected. Only the first ${SOURCE_CONTROL__MAX_STATUS_ENTRIES_COUNT.toLocaleString()} changes are shown.`))).child(h_flex().justify_end().gap(8).child(bannerButton(t, "Stage All", (_e, eventCx) => host.apply([[
-		"add",
-		"--all",
-		"--",
-		"."
-	]], eventCx), !host.busy)).child(bannerButton(t, "Retry", (_e, eventCx) => host.refresh(eventCx), !host.loading && !host.busy)));
+	const accent = t.is_dark ? SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ACCENT_DARK_COLOR : SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ACCENT_LIGHT_COLOR;
+	return v_flex().id(SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ID).mx(12).mb(8).gap(6).rounded(6).border_1().border_color(SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_BORDER_COLOR).bg(SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_BACKGROUND_COLOR).px(12).py(8).child(h_flex().items_start().gap(8).child(svg(ORCA_CHANGES__TRIANGLE_ALERT_ASSET_PATH).size(16).flex_none().text_color(accent)).child(div().flex_1().min_w(0).text_size(12).text_color(themeColor(t.foreground)).child(`Too many changes detected. Only the first ${SOURCE_CONTROL__MAX_STATUS_ENTRIES_COUNT.toLocaleString()} changes are shown.`))).child(h_flex().justify_end().gap(8).child(bannerButton(t, "Stage All", (_e, eventCx) => host.apply(stageAllCommands(), eventCx), !host.busy)).child(bannerButton(t, "Retry", (_e, eventCx) => host.refresh(eventCx), !host.loading && !host.busy)));
 }
 function emptyState(host, t) {
 	if (host.error) return div().px(16).py(24).text_size(12).text_color(themeColor(t.muted)).child(host.error);

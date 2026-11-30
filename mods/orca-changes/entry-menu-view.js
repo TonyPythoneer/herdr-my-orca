@@ -1,11 +1,11 @@
 import { SOURCE_CONTROL__ENTRY_MENU_ITEM_HEIGHT_PX, SOURCE_CONTROL__ICON_SIZE_PX } from "./source-control-layout.js";
 import { SOURCE_CONTROL__CONTEXT_MENU_ITEM_ID_PREFIX, SOURCE_CONTROL__ENTRY_MENU_ID } from "./source-control-ids.js";
-import { conflictResolutions } from "./change-status.js";
+import { conflictResolutions, isKeepDeletion } from "./change-status.js";
 import { copyText, reveal } from "./clip.js";
 import { themeColor } from "./theme-color.js";
 import { hostProps, location } from "./workspace-location.js";
 import { getMainChangesView } from "./main-changes-view.js";
-import { RESOLUTION, absolutePath, isKeepDeletion, platformRevealLabel, relPath, sharedAsset } from "./change-presentation.js";
+import { RESOLUTION, absolutePath, platformRevealLabel, relPath, sharedAsset } from "./change-presentation.js";
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { closeOverlay, run } from "herdr";

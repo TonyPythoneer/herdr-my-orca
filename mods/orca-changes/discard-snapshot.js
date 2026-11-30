@@ -1,9 +1,14 @@
 import { GIT_OPTIONS, chunkPaths } from "./git-options.js";
+import { SOURCE_CONTROL__DISCARD_MAX_GIT_OUTPUT_CHARS_COUNT } from "./source-control-settings.js";
+import { exec } from "herdr";
 
                                                   
-const MAX_GIT_OUTPUT_CHARS = 7e6;
-async function discardSnapshot(target, paths, exec) {
-	if (!target?.root || !paths.length || paths.some((p) => !p || p.startsWith("/") || p.split("/").some((s) => !s || s === "." || s === ".."))) throw new Error("Invalid discard target.");
+const isUnsafeDiscardPath = (path) => !path || path.startsWith("/") || path.split("/").some((s) => !s || s === "." || s === "..");
+function assertValidDiscardRequest(target, paths) {
+	if (!target?.root || !paths.length || paths.some(isUnsafeDiscardPath)) throw new Error("Invalid discard target.");
+}
+async function discardSnapshot(target, paths, exec$1 = exec) {
+	assertValidDiscardRequest(target, paths);
 	const result = [];
 	for (const part of chunkPaths(paths)) {
 		const opts = {
@@ -24,11 +29,11 @@ async function discardSnapshot(target, paths, exec) {
 			"--",
 			...part
 		]]) {
-			const r = await exec("git", [...GIT_OPTIONS, ...args], opts);
-			if (r.code !== 0 || r.stdout.length > MAX_GIT_OUTPUT_CHARS) throw new Error("Cannot verify Git state before discard.");
+			const r = await exec$1("git", [...GIT_OPTIONS, ...args], opts);
+			if (r.code !== 0 || r.stdout.length > 7e6) throw new Error("Cannot verify Git state before discard.");
 			result.push(r.stdout);
 		}
-		const r = await exec("sh", [
+		const r = await exec$1("sh", [
 			"-c",
 			`
 root=$1; shift
@@ -58,8 +63,8 @@ done
 	}
 	return JSON.stringify(result);
 }
-async function assertDiscardUnchanged(target, paths, snapshot, exec) {
-	if (await discardSnapshot(target, paths, exec) !== snapshot) throw new Error("Files or index changed. Refresh and confirm again.");
+async function assertDiscardUnchanged(target, paths, snapshot, exec$2 = exec) {
+	if (await discardSnapshot(target, paths, exec$2) !== snapshot) throw new Error("Files or index changed. Refresh and confirm again.");
 }
 
 export { assertDiscardUnchanged, discardSnapshot };

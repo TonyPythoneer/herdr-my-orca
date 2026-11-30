@@ -38,7 +38,6 @@ export function changeStatusColor(mark: string, t: Palette): Color {
       return themeColor(t.dim);
   }
 }
-export const isKeepDeletion = (resolution: Resolution): boolean => resolution === "keep_deletion";
 export const RESOLUTION: Record<Resolution, [string, string]> = {
   mark_resolved: ["check.svg", "Mark as resolved"],
   keep_file: ["file-check.svg", "Keep file"],

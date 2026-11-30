@@ -1,3 +1,8 @@
+const commitArgs = (message) => [
+	"commit",
+	"-m",
+	message
+];
 async function commitAndPush(git, isCurrent, committed) {
 	const commit = await git("commit");
 	if (commit.code !== 0) throw new Error((commit.stderr || commit.stdout).trim() || "Commit failed");
@@ -12,4 +17,4 @@ async function commitAndPush(git, isCurrent, committed) {
 	}
 }
 
-export { commitAndPush };
+export { commitAndPush, commitArgs };

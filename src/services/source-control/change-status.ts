@@ -15,22 +15,28 @@ export type Entry = {
   xy?: string;
 };
 
+export const isKeepDeletion = (resolution: Resolution): boolean => resolution === "keep_deletion";
+
 export function conflictResolutions(xy: string | undefined): Resolution[] {
   if (xy === "DD") return ["keep_deletion"];
   if (xy === "DU" || xy === "UD") return ["keep_file", "keep_deletion"];
   return ["mark_resolved"];
 }
 
-export async function readNumstat(git: Run, args: string[]): Promise<Record<string, Stats>> {
-  const r = await git(args);
-  if (r.code !== 0) throw new Error(r.stderr);
+export function parseNumstat(stdout: string): Record<string, Stats> {
   const stats: Record<string, Stats> = {};
-  for (const entry of r.stdout.split("\0")) {
+  for (const entry of stdout.split("\0")) {
     const [a, d, ...parts] = entry.split("\t");
     if (!parts.length) continue;
     stats[parts.join("\t")] = { add: Number(a) || 0, del: Number(d) || 0, binary: a === "-" };
   }
   return stats;
+}
+
+export async function readNumstat(git: Run, args: string[]): Promise<Record<string, Stats>> {
+  const r = await git(args);
+  if (r.code !== 0) throw new Error(r.stderr);
+  return parseNumstat(r.stdout);
 }
 
 const rowStatus = (letter: string): string => (letter === "A" || letter === "D" ? letter : "M");

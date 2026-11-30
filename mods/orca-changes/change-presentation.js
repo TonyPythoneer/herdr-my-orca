@@ -23,7 +23,6 @@ function changeStatusColor(mark, t) {
 		default: return themeColor(t.dim);
 	}
 }
-const isKeepDeletion = (resolution) => resolution === "keep_deletion";
 const RESOLUTION = {
 	mark_resolved: ["check.svg", "Mark as resolved"],
 	keep_file: ["file-check.svg", "Keep file"],
@@ -39,4 +38,4 @@ function sharedAsset(path) {
 	return ORCA_CHANGES__SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
 }
 
-export { RESOLUTION, absolutePath, changeStatusColor, isKeepDeletion, platformRevealLabel, relPath, sharedAsset };
+export { RESOLUTION, absolutePath, changeStatusColor, platformRevealLabel, relPath, sharedAsset };

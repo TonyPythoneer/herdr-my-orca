@@ -11,10 +11,8 @@ import type { Context } from "gpui-kit";
 import type { ExecResult } from "herdr";
 import type { ForcePushTarget } from "../../../src/services/source-control/push-target.js";
 import type { OperationTarget } from "../../../src/services/source-control/operation-target.js";
-import type {
-  Entry,
-  EntryLike,
-} from "../../../src/components/source-control/native-source-control.js";
+import type { EntryLike } from "../../../src/components/source-control/changes-host.js";
+import type { Entry } from "../../../src/services/source-control/change-status.js";
 import type { PrSnapshot } from "../../../src/services/source-control/create-pr.js";
 import {
   builder,

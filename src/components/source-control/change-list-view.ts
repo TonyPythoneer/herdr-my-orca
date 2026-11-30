@@ -7,7 +7,12 @@ import {
   SOURCE_CONTROL__PATH_LABEL_MAX_WIDTH_PX,
   SOURCE_CONTROL__ROW_HEIGHT_PX,
   SOURCE_CONTROL__ROW_PADDING_RIGHT_PX,
+  SOURCE_CONTROL__ENTRY_MENU_WIDTH_PX,
 } from "../../config/ui-settings/source-control-layout.js";
+import {
+  ORCA_CHANGES__FILE_ASSET_PATH,
+  ORCA_CHANGES__TRIANGLE_ALERT_ASSET_PATH,
+} from "../../config/definitions/orca-changes-assets.js";
 import { openOverlay } from "herdr";
 import {
   SOURCE_CONTROL__FILE_LIST_ITEM_ID_PREFIX,
@@ -19,6 +24,7 @@ import { div, svg, type ClickEvent, type Context, type NativeElement } from "gpu
 import { v_flex, h_flex } from "gpui-base";
 import {
   conflictResolutions,
+  isKeepDeletion,
   type Entry,
   type Section,
 } from "../../services/source-control/change-status.js";
@@ -27,12 +33,14 @@ import type { Palette } from "./palette.js";
 import { themeColor } from "../../primitives/theme-color.js";
 
 import { location } from "./workspace-location.js";
+import { stageAllCommands } from "../../services/source-control/git-operations.js";
+import { changeStatusColor, RESOLUTION, sharedAsset } from "./change-presentation.js";
 import {
-  changeStatusColor,
-  isKeepDeletion,
-  RESOLUTION,
-  sharedAsset,
-} from "./change-presentation.js";
+  SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ACCENT_DARK_COLOR,
+  SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ACCENT_LIGHT_COLOR,
+  SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_BACKGROUND_COLOR,
+  SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_BORDER_COLOR,
+} from "../../config/ui-settings/source-control-status-colors.js";
 import type { ChangesHost } from "./changes-host.js";
 
 function pathLabel(name: string, parts: string[], t: Palette): NativeElement {
@@ -203,23 +211,11 @@ export function rowButtons(
       ),
     );
     buttons.push(
-      actionButton(
-        "plus.svg",
-        t,
-        () => host.apply([["add", "--", f.path]], cx),
-        "Stage",
-        !host.busy,
-      ),
+      actionButton("plus.svg", t, () => host.stagePaths([f.path], cx), "Stage", !host.busy),
     );
   } else if (f.section === "staged") {
     buttons.push(
-      actionButton(
-        "minus.svg",
-        t,
-        () => host.apply([["reset", "--quiet", "--", f.path]], cx),
-        "Unstage",
-        !host.busy,
-      ),
+      actionButton("minus.svg", t, () => host.unstagePaths([f.path], cx), "Unstage", !host.busy),
     );
   } else if (f.section === "conflicts") {
     for (const r of conflictResolutions(f.xy)) {
@@ -269,12 +265,12 @@ export function fileRow(host: ChangesHost, f: Entry, t: Palette, cx: Context): N
       openOverlay({
         mod: "orca-changes",
         kind: "popup",
-        width: 208,
+        width: SOURCE_CONTROL__ENTRY_MENU_WIDTH_PX,
         props: { tab: "entry-menu", entry: f, target: host.operationTarget() },
       });
     })
     .child(
-      svg("mods/orca-assets/file.svg")
+      svg(ORCA_CHANGES__FILE_ASSET_PATH)
         .size(SOURCE_CONTROL__ICON_SIZE_PX)
         .flex_none()
         .text_color(themeColor(changeStatusColor(f.status, t))),
@@ -498,7 +494,9 @@ export function sectionNodes(host: ChangesHost, t: Palette, cx: Context): Native
 }
 
 export function tooManyBanner(host: ChangesHost, t: Palette, cx: Context): NativeElement {
-  const amber = t.is_dark ? "#fbbf24" : "#d97706";
+  const accent = t.is_dark
+    ? SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ACCENT_DARK_COLOR
+    : SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ACCENT_LIGHT_COLOR;
   return v_flex()
     .id(SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ID)
     .mx(12)
@@ -506,15 +504,15 @@ export function tooManyBanner(host: ChangesHost, t: Palette, cx: Context): Nativ
     .gap(6)
     .rounded(6)
     .border_1()
-    .border_color("#f59e0b40")
-    .bg("#f59e0b0d")
+    .border_color(SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_BORDER_COLOR)
+    .bg(SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_BACKGROUND_COLOR)
     .px(SOURCE_CONTROL__NOTICE_PADDING_X_PX)
     .py(8)
     .child(
       h_flex()
         .items_start()
         .gap(8)
-        .child(svg("mods/orca-assets/triangle-alert.svg").size(16).flex_none().text_color(amber))
+        .child(svg(ORCA_CHANGES__TRIANGLE_ALERT_ASSET_PATH).size(16).flex_none().text_color(accent))
         .child(
           div()
             .flex_1()
@@ -534,7 +532,7 @@ export function tooManyBanner(host: ChangesHost, t: Palette, cx: Context): Nativ
           bannerButton(
             t,
             "Stage All",
-            (_e, eventCx) => host.apply([["add", "--all", "--", "."]], eventCx),
+            (_e, eventCx) => host.apply(stageAllCommands(), eventCx),
             !host.busy,
           ),
         )

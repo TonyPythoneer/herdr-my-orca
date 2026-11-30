@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { loadStatus } from "../../../src/services/source-control/git-status.js";
+import { loadRepositoryStatus } from "../../../src/services/source-control/repository-status.js";
 import type { ExecResult } from "herdr";
 
 const result = (stdout = "", code = 0, stderr = ""): ExecResult => ({ stdout, code, stderr });
@@ -18,7 +18,7 @@ test("loads Git status and numstat into staged, unstaged, untracked and conflict
     throw new Error(`Unexpected Git command: ${args.join(" ")}`);
   };
 
-  const status = await loadStatus("/repo/subdir", "host", 10, exec, () => true);
+  const status = await loadRepositoryStatus("/repo/subdir", "host", 10, exec, () => true);
   assert.deepEqual(status, {
     root: "/repo",
     limited: false,
@@ -66,14 +66,14 @@ test("caps displayed Git entries and reports failed queries", async () => {
     if (args.includes("--numstat")) return result("");
     return result("");
   };
-  assert.deepEqual(await loadStatus("/repo", null, 1, exec, () => true), {
+  assert.deepEqual(await loadRepositoryStatus("/repo", null, 1, exec, () => true), {
     root: "/repo",
     files: [{ path: "one", section: "changes", status: "U", fresh: true, add: 0, del: 0 }],
     limited: true,
   });
 
   await assert.rejects(
-    loadStatus(
+    loadRepositoryStatus(
       "/repo",
       null,
       1,
@@ -86,7 +86,7 @@ test("caps displayed Git entries and reports failed queries", async () => {
 
   const calls: string[][] = [];
   assert.deepEqual(
-    await loadStatus(
+    await loadRepositoryStatus(
       "/repo",
       null,
       1,
