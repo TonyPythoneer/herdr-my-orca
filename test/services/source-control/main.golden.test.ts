@@ -336,10 +336,10 @@ const STATE_KEYS = [
   "busy",
   "busyReason",
   "loading",
-  "menuOpen",
-  "typing",
+  "isCommitMenuOpen",
+  "isCommitMessageFocused",
   "collapsed",
-  "hovered",
+  "hoveredFilePath",
   "message",
   "error",
   "limited",
@@ -506,25 +506,27 @@ test(
     await render("error", { root: null, files: [], error: "boom" });
     await render("clean", { files: [] });
     await render("typing-menu-message", {
-      typing: true,
-      menuOpen: true,
+      isCommitMessageFocused: true,
+      isCommitMenuOpen: true,
       message: "msg",
       note: "Push completed.",
     });
     await render("hovered-failed-note", {
-      hovered: "source-control--file-list-item-changes-src/a.js",
+      hoveredFilePath: "source-control--file-list-item-changes-src/a.js",
       note: "bad",
       collapsed: { changes: true },
     });
     await render("hover-staged-conflict", {
-      hovered: "source-control--file-list-item-conflicts-c1.js",
+      hoveredFilePath: "source-control--file-list-item-conflicts-c1.js",
     });
-    await render("hover-staged", { hovered: "source-control--file-list-item-staged-staged.js" });
+    await render("hover-staged", {
+      hoveredFilePath: "source-control--file-list-item-staged-staged.js",
+    });
     await render("busy-limited", {
       busy: true,
       limited: true,
       busyReason: "Commit in progress…",
-      hovered: "source-control--file-list-item-changes-new file.txt",
+      hoveredFilePath: "source-control--file-list-item-changes-new file.txt",
       files,
     });
     await render("conflicts-block-commit", {
@@ -532,8 +534,8 @@ test(
       files: files.filter((f) => f.section === "conflicts"),
     });
     await render("staged-no-message", { files: staged });
-    await render("staged-with-message", { message: "m", files: staged, menuOpen: true });
-    await render("menu-no-root", { menuOpen: true, root: null, files: [] });
+    await render("staged-with-message", { message: "m", files: staged, isCommitMenuOpen: true });
+    await render("menu-no-root", { isCommitMenuOpen: true, root: null, files: [] });
     const entryRenders: [string, Entry, string | null][] = [
       ["changes", files[0], "/repo"],
       ["fresh", files[1], "/repo/"],
@@ -587,9 +589,9 @@ test(
       "panel-menu",
       {},
       {
-        menuOpen: true,
+        isCommitMenuOpen: true,
         message: "m",
-        typing: true,
+        isCommitMessageFocused: true,
         limited: true,
         files: files.filter((f) => f.section !== "conflicts" || f.xy === "UU"),
       },
@@ -597,14 +599,18 @@ test(
     out.handlers.panelStaged = await explore(
       "panel-staged",
       {},
-      { message: "m", hovered: "source-control--file-list-item-staged-staged.js", files: staged },
+      {
+        message: "m",
+        hoveredFilePath: "source-control--file-list-item-staged-staged.js",
+        files: staged,
+      },
     );
     out.handlers.panelBusy = await explore(
       "panel-busy",
       {},
       {
         busy: true,
-        hovered: "source-control--file-list-item-changes-src/a.js",
+        hoveredFilePath: "source-control--file-list-item-changes-src/a.js",
         collapsed: { staged: true },
       },
     );

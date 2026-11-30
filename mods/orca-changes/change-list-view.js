@@ -1,3 +1,4 @@
+import { SOURCE_CONTROL__ACTION_BUTTON_SIZE_PX, SOURCE_CONTROL__EMPTY_STATE_PADDING_X_PX, SOURCE_CONTROL__EMPTY_STATE_PADDING_Y_PX, SOURCE_CONTROL__ICON_SIZE_PX, SOURCE_CONTROL__NOTICE_PADDING_X_PX, SOURCE_CONTROL__PATH_LABEL_MAX_WIDTH_PX, SOURCE_CONTROL__ROW_HEIGHT_PX, SOURCE_CONTROL__ROW_PADDING_RIGHT_PX } from "./source-control-layout.js";
 import { SOURCE_CONTROL__FILE_LIST_ITEM_ID_PREFIX, SOURCE_CONTROL__SECTION_ID_PREFIX, SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ID, SOURCE_CONTROL__VIEW_ALL_BUTTON_ID_PREFIX } from "./source-control-ids.js";
 import { conflictResolutions } from "./change-status.js";
 import { SOURCE_CONTROL__MAX_STATUS_ENTRIES_COUNT } from "./source-control-settings.js";
@@ -57,11 +58,11 @@ function rowButtons(host, f, name, t, cx) {
 }
 function fileRow(host, f, t, cx) {
 	const id = `${SOURCE_CONTROL__FILE_LIST_ITEM_ID_PREFIX}${f.section}-${f.path}`, parts = f.path.split("/"), name = parts.pop();
-	const hovered = host.hovered === id, buttons = rowButtons(host, f, name, t, cx);
+	const hoveredFilePath = host.hoveredFilePath === id, buttons = rowButtons(host, f, name, t, cx);
 	const selected = host.openTarget?.path === f.path && host.openTarget?.section === f.section;
 	return h_flex().id(id).w_full().h(24).flex_none().pl(20).pr(12).gap(4).items_center().relative().hover((s) => s.bg(themeColor(`${t.hover}66`))).when(selected, (e) => e.bg(themeColor(t.selected))).on_hover((on, eventCx) => {
-		if (on !== hovered) {
-			host.hovered = on ? id : null;
+		if (on !== hoveredFilePath) {
+			host.hoveredFilePath = on ? id : null;
 			eventCx.notify();
 		}
 	}).on_click(() => host.openDiff(f)).on_mouse_down("right", (_e, eventCx) => {
@@ -76,7 +77,7 @@ function fileRow(host, f, t, cx) {
 				target: host.operationTarget()
 			}
 		});
-	}).child(svg("mods/orca-assets/file.svg").size(14).flex_none().text_color(themeColor(changeStatusColor(f.status, t)))).child(pathLabel(name, parts, t)).when(f.add > 0 || f.del > 0, (e) => e.child(changeCounts(f, t))).when(f.section === "conflicts", (e) => e.child(unresolvedBadge(t))).when(f.section !== "conflicts", (e) => e.child(statusLetter(f, t))).when(hovered && buttons.length > 0, (e) => e.child(changeItemActionToolbar(t, buttons)));
+	}).child(svg("mods/orca-assets/file.svg").size(14).flex_none().text_color(themeColor(changeStatusColor(f.status, t)))).child(pathLabel(name, parts, t)).when(f.add > 0 || f.del > 0, (e) => e.child(changeCounts(f, t))).when(f.section === "conflicts", (e) => e.child(unresolvedBadge(t))).when(f.section !== "conflicts", (e) => e.child(statusLetter(f, t))).when(hoveredFilePath && buttons.length > 0, (e) => e.child(changeItemActionToolbar(t, buttons)));
 }
 function sourceControlChangeGroup(host, sectionKey, label, t, cx) {
 	const items = host.files.filter((f) => f.section === sectionKey);

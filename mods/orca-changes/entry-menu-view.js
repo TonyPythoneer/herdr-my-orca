@@ -1,3 +1,4 @@
+import { SOURCE_CONTROL__ENTRY_MENU_ITEM_HEIGHT_PX, SOURCE_CONTROL__ICON_SIZE_PX } from "./source-control-layout.js";
 import { SOURCE_CONTROL__CONTEXT_MENU_ITEM_ID_PREFIX, SOURCE_CONTROL__ENTRY_MENU_ID } from "./source-control-ids.js";
 import { conflictResolutions } from "./change-status.js";
 import { copyText, reveal } from "./clip.js";

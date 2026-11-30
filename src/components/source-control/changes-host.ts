@@ -28,12 +28,12 @@ export type ChangesHost = {
   message: string;
   handle: FocusHandle;
   sectionViewFocus: Record<string, FocusHandle>;
-  hovered: string | null;
+  hoveredFilePath: string | null;
   collapsed: Record<string, boolean>;
   busy: boolean;
   busyReason: string | null;
-  typing: boolean;
-  menuOpen: boolean;
+  isCommitMessageFocused: boolean;
+  isCommitMenuOpen: boolean;
   input: TextareaState;
   context: string | undefined;
   root: string | null;

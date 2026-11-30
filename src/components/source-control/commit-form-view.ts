@@ -1,4 +1,11 @@
 import {
+  SOURCE_CONTROL__COMMIT_BUTTON_HEIGHT_PX,
+  SOURCE_CONTROL__COMMIT_BUTTON_PADDING_X_PX,
+  SOURCE_CONTROL__COMMIT_FORM_PADDING_BOTTOM_PX,
+  SOURCE_CONTROL__COMMIT_FORM_PADDING_X_PX,
+  SOURCE_CONTROL__COMMIT_ICON_SIZE_PX,
+} from "../../config/ui-settings/source-control-layout.js";
+import {
   SOURCE_CONTROL__COMMIT_ACTIONS_TRIGGER_ID,
   SOURCE_CONTROL__COMMIT_MESSAGE_INPUT_ID,
   SOURCE_CONTROL__COMMIT_PRIMARY_BUTTON_ID,
@@ -19,12 +26,12 @@ export function commitForm(
 ): NativeElement {
   return v_flex()
     .flex_none()
-    .px(12)
+    .px(SOURCE_CONTROL__COMMIT_FORM_PADDING_X_PX)
     .pt(12)
-    .pb(8)
+    .pb(SOURCE_CONTROL__COMMIT_FORM_PADDING_BOTTOM_PX)
     .child(commitBox(host, t))
     .child(commitActionGroup(host, t, action))
-    .when(host.menuOpen, (e) => e.child(commitActionMenuList(host, t, action)));
+    .when(host.isCommitMenuOpen, (e) => e.child(commitActionMenuList(host, t, action)));
 }
 
 export function commitBox(host: ChangesHost, t: Palette): NativeElement {
@@ -33,7 +40,7 @@ export function commitBox(host: ChangesHost, t: Palette): NativeElement {
     .min_h(56)
     .rounded(6)
     .border_1()
-    .border_color(themeColor(host.typing ? t.accent : t.input))
+    .border_color(themeColor(host.isCommitMessageFocused ? t.accent : t.input))
     .bg(themeColor(t.canvas))
     .px(8)
     .py(6)
@@ -77,8 +84,8 @@ export function commitPrimaryActionButton(
 ): NativeElement {
   return div()
     .id(SOURCE_CONTROL__COMMIT_PRIMARY_BUTTON_ID)
-    .h(24)
-    .px(12)
+    .h(SOURCE_CONTROL__COMMIT_BUTTON_HEIGHT_PX)
+    .px(SOURCE_CONTROL__COMMIT_BUTTON_PADDING_X_PX)
     .flex()
     .flex_none()
     .items_center()
@@ -95,7 +102,7 @@ export function commitPrimaryActionButton(
 export function commitActionsMenuTrigger(host: ChangesHost, t: Palette): NativeElement {
   return div()
     .id(SOURCE_CONTROL__COMMIT_ACTIONS_TRIGGER_ID)
-    .h(24)
+    .h(SOURCE_CONTROL__COMMIT_BUTTON_HEIGHT_PX)
     .w(22)
     .flex()
     .flex_none()
@@ -107,12 +114,12 @@ export function commitActionsMenuTrigger(host: ChangesHost, t: Palette): NativeE
     .cursor_pointer()
     .hover((s) => s.bg(themeColor(t.hover)))
     .on_click((_e, eventCx) => {
-      host.menuOpen = !host.menuOpen;
+      host.isCommitMenuOpen = !host.isCommitMenuOpen;
       eventCx.notify();
     })
     .child(
       svg("mods/orca-assets/chevron-down--orca-agent-settings.svg")
-        .size(12)
+        .size(SOURCE_CONTROL__COMMIT_ICON_SIZE_PX)
         .text_color(themeColor(t.muted)),
     );
 }
@@ -201,13 +208,13 @@ export function actionMenuItem(
     .when(enabled, (e) => e.cursor_pointer().hover((s) => s.bg(themeColor(t.hover))))
     .on_click((_e, eventCx) => {
       if (!enabled) return;
-      host.menuOpen = false;
+      host.isCommitMenuOpen = false;
       onClick(eventCx);
     })
     .when(Boolean(icon), (e) =>
       e.child(
         svg(icon as string)
-          .size(12)
+          .size(SOURCE_CONTROL__COMMIT_ICON_SIZE_PX)
           .text_color(themeColor(enabled ? t.muted : t.dim)),
       ),
     )

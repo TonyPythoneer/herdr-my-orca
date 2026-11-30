@@ -1,4 +1,9 @@
 import {
+  SOURCE_CONTROL__DISCARD_LIST_MAX_HEIGHT_PX,
+  SOURCE_CONTROL__NOTE_PADDING_BOTTOM_PX,
+  SOURCE_CONTROL__NOTE_PADDING_X_PX,
+} from "../../config/ui-settings/source-control-layout.js";
+import {
   exec,
   watchFolder,
   theme,
@@ -119,13 +124,13 @@ const discardKind = (f: Entry): keyof typeof DISCARD_COPY => {
 function rootKeyDown(view: Changes) {
   return (e: KeyEvent, eventCx: Context): void => {
     if (e.key === "escape") {
-      if (view.menuOpen) {
-        view.menuOpen = false;
+      if (view.isCommitMenuOpen) {
+        view.isCommitMenuOpen = false;
         eventCx.notify();
         return;
       }
-      if (view.typing) {
-        view.typing = false;
+      if (view.isCommitMessageFocused) {
+        view.isCommitMessageFocused = false;
         view.handle.focus();
         eventCx.stop_propagation();
         eventCx.notify();
@@ -151,12 +156,12 @@ export default class Changes extends View implements ChangesHost {
   declare message: string;
   declare handle: FocusHandle;
   declare sectionViewFocus: Record<string, FocusHandle>;
-  declare hovered: string | null;
+  declare hoveredFilePath: string | null;
   declare collapsed: Record<string, boolean>;
   declare busy: boolean;
   declare busyReason: string | null;
-  declare typing: boolean;
-  declare menuOpen: boolean;
+  declare isCommitMessageFocused: boolean;
+  declare isCommitMenuOpen: boolean;
   declare input: TextareaState;
   declare context: string | undefined;
   declare root: string | null;
@@ -174,11 +179,11 @@ export default class Changes extends View implements ChangesHost {
     this.message = "";
     this.handle = cx.focus_handle();
     this.sectionViewFocus = { changes: cx.focus_handle(), staged: cx.focus_handle() };
-    this.hovered = null;
+    this.hoveredFilePath = null;
     this.collapsed = {};
     endOperation(this);
-    this.typing = false;
-    this.menuOpen = false;
+    this.isCommitMessageFocused = false;
+    this.isCommitMenuOpen = false;
     this.input = TextareaState.new({ placeholder: "Message", rows: 2 });
     this.input.set_auto_grow(2, 12);
     this.input.on("change", (_e, eventCx) => {
@@ -187,11 +192,11 @@ export default class Changes extends View implements ChangesHost {
       if (hadMessage !== Boolean(this.message.trim())) eventCx.notify();
     });
     this.input.on("focus", (_e, eventCx) => {
-      this.typing = true;
+      this.isCommitMessageFocused = true;
       eventCx.notify();
     });
     this.input.on("blur", (_e, eventCx) => {
-      this.typing = false;
+      this.isCommitMessageFocused = false;
       eventCx.notify();
     });
     this.refresh(cx);
@@ -769,7 +774,7 @@ export default class Changes extends View implements ChangesHost {
         dialogShell(t, SOURCE_CONTROL__DISCARD_DIALOG_WIDTH_PX, "Discard all changes?")
           .child(
             div()
-              .max_h(200)
+              .max_h(SOURCE_CONTROL__DISCARD_LIST_MAX_HEIGHT_PX)
               .overflow_y_scrollbar()
               .text_size(12)
               .text_color(themeColor(t.muted))
@@ -872,8 +877,8 @@ export default class Changes extends View implements ChangesHost {
       .when(Boolean(this.note), (e) =>
         e.child(
           div()
-            .px(12)
-            .pb(8)
+            .px(SOURCE_CONTROL__NOTE_PADDING_X_PX)
+            .pb(SOURCE_CONTROL__NOTE_PADDING_BOTTOM_PX)
             .text_size(11)
             .text_color(themeColor(this.note === "Push completed." ? t.ansi2 : t.ansi1))
             .child(this.note as string),

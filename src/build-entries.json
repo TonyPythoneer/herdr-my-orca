@@ -574,6 +574,11 @@
       "id": "orca-changes-main-changes-view",
       "source": "src/components/source-control/main-changes-view.ts",
       "output": "mods/orca-changes/main-changes-view.js"
+    },
+    {
+      "id": "orca-changes-layout",
+      "source": "src/config/ui-settings/source-control-layout.ts",
+      "output": "mods/orca-changes/source-control-layout.js"
     }
   ]
 }

@@ -1,3 +1,4 @@
+import { SOURCE_CONTROL__COMMIT_BUTTON_HEIGHT_PX, SOURCE_CONTROL__COMMIT_BUTTON_PADDING_X_PX, SOURCE_CONTROL__COMMIT_FORM_PADDING_BOTTOM_PX, SOURCE_CONTROL__COMMIT_FORM_PADDING_X_PX, SOURCE_CONTROL__COMMIT_ICON_SIZE_PX } from "./source-control-layout.js";
 import { SOURCE_CONTROL__COMMIT_ACTIONS_TRIGGER_ID, SOURCE_CONTROL__COMMIT_MESSAGE_INPUT_ID, SOURCE_CONTROL__COMMIT_PRIMARY_BUTTON_ID } from "./source-control-ids.js";
 import { themeColor } from "./theme-color.js";
 import { div, svg } from "gpui-kit";
@@ -5,10 +6,10 @@ import { Textarea, h_flex, v_flex } from "gpui-base";
 
                                                     
 function commitForm(host, t, action, cx) {
-	return v_flex().flex_none().px(12).pt(12).pb(8).child(commitBox(host, t)).child(commitActionGroup(host, t, action)).when(host.menuOpen, (e) => e.child(commitActionMenuList(host, t, action)));
+	return v_flex().flex_none().px(12).pt(12).pb(8).child(commitBox(host, t)).child(commitActionGroup(host, t, action)).when(host.isCommitMenuOpen, (e) => e.child(commitActionMenuList(host, t, action)));
 }
 function commitBox(host, t) {
-	return div().id(SOURCE_CONTROL__COMMIT_MESSAGE_INPUT_ID).min_h(56).rounded(6).border_1().border_color(themeColor(host.typing ? t.accent : t.input)).bg(themeColor(t.canvas)).px(8).py(6).cursor_text().on_mouse_down("left", (_e, eventCx) => eventCx.stop_propagation()).child(Textarea.new(host.input).w_full().text_size(12).text_color(themeColor(t.foreground)));
+	return div().id(SOURCE_CONTROL__COMMIT_MESSAGE_INPUT_ID).min_h(56).rounded(6).border_1().border_color(themeColor(host.isCommitMessageFocused ? t.accent : t.input)).bg(themeColor(t.canvas)).px(8).py(6).cursor_text().on_mouse_down("left", (_e, eventCx) => eventCx.stop_propagation()).child(Textarea.new(host.input).w_full().text_size(12).text_color(themeColor(t.foreground)));
 }
 function commitActionGroup(host, t, action) {
 	return h_flex().mt(4).gap(4).items_center().child(h_flex().rounded(6).border_1().border_color(themeColor(t.border)).items_stretch().child(commitPrimaryActionButton(host, t, action)).child(commitActionsMenuTrigger(host, t))).when(Boolean(action.reason), (e) => e.child(div().text_size(11).text_color(themeColor(t.dim)).child(action.reason)));
@@ -20,7 +21,7 @@ function commitPrimaryActionButton(host, t, action) {
 }
 function commitActionsMenuTrigger(host, t) {
 	return div().id(SOURCE_CONTROL__COMMIT_ACTIONS_TRIGGER_ID).h(24).w(22).flex().flex_none().items_center().justify_center().rounded_r(5).border_l(1).border_color(themeColor(t.border)).cursor_pointer().hover((s) => s.bg(themeColor(t.hover))).on_click((_e, eventCx) => {
-		host.menuOpen = !host.menuOpen;
+		host.isCommitMenuOpen = !host.isCommitMenuOpen;
 		eventCx.notify();
 	}).child(svg("mods/orca-assets/chevron-down--orca-agent-settings.svg").size(12).text_color(themeColor(t.muted)));
 }
@@ -73,7 +74,7 @@ function commitActionMenuList(host, t, action) {
 function actionMenuItem(host, t, { label, enabled, onClick, icon }) {
 	return div().h(26).px(10).flex().items_center().gap(6).rounded(4).text_size(11).text_color(themeColor(enabled ? t.foreground : t.dim)).when(enabled, (e) => e.cursor_pointer().hover((s) => s.bg(themeColor(t.hover)))).on_click((_e, eventCx) => {
 		if (!enabled) return;
-		host.menuOpen = false;
+		host.isCommitMenuOpen = false;
 		onClick(eventCx);
 	}).when(Boolean(icon), (e) => e.child(svg(icon).size(12).text_color(themeColor(enabled ? t.muted : t.dim)))).child(label);
 }

@@ -1,3 +1,7 @@
+import {
+  SOURCE_CONTROL__ENTRY_MENU_ITEM_HEIGHT_PX,
+  SOURCE_CONTROL__ICON_SIZE_PX,
+} from "../../config/ui-settings/source-control-layout.js";
 import { run, closeOverlay } from "herdr";
 import {
   SOURCE_CONTROL__CONTEXT_MENU_ITEM_ID_PREFIX,
@@ -65,7 +69,7 @@ function entryMenuItem(t: Palette, close: () => void, item: EntryItem): NativeEl
   const enabled = item.enabled ?? true;
   return h_flex()
     .id(`${SOURCE_CONTROL__CONTEXT_MENU_ITEM_ID_PREFIX}${item.id}`)
-    .h(28)
+    .h(SOURCE_CONTROL__ENTRY_MENU_ITEM_HEIGHT_PX)
     .flex_none()
     .px(8)
     .gap(8)
@@ -83,7 +87,7 @@ function entryMenuItem(t: Palette, close: () => void, item: EntryItem): NativeEl
     .when(!enabled, (s) => s.opacity(0.5))
     .child(
       svg(sharedAsset(`mods/orca-changes/${item.icon}.svg`))
-        .size(14)
+        .size(SOURCE_CONTROL__ICON_SIZE_PX)
         .flex_none()
         .text_color(themeColor(t.muted)),
     )

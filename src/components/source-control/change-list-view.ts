@@ -1,3 +1,13 @@
+import {
+  SOURCE_CONTROL__ACTION_BUTTON_SIZE_PX,
+  SOURCE_CONTROL__EMPTY_STATE_PADDING_X_PX,
+  SOURCE_CONTROL__EMPTY_STATE_PADDING_Y_PX,
+  SOURCE_CONTROL__ICON_SIZE_PX,
+  SOURCE_CONTROL__NOTICE_PADDING_X_PX,
+  SOURCE_CONTROL__PATH_LABEL_MAX_WIDTH_PX,
+  SOURCE_CONTROL__ROW_HEIGHT_PX,
+  SOURCE_CONTROL__ROW_PADDING_RIGHT_PX,
+} from "../../config/ui-settings/source-control-layout.js";
 import { openOverlay } from "herdr";
 import {
   SOURCE_CONTROL__FILE_LIST_ITEM_ID_PREFIX,
@@ -30,7 +40,14 @@ function pathLabel(name: string, parts: string[], t: Palette): NativeElement {
     .flex_1()
     .min_w(0)
     .items_center()
-    .child(div().flex_none().max_w(260).truncate().text_color(themeColor(t.foreground)).child(name))
+    .child(
+      div()
+        .flex_none()
+        .max_w(SOURCE_CONTROL__PATH_LABEL_MAX_WIDTH_PX)
+        .truncate()
+        .text_color(themeColor(t.foreground))
+        .child(name),
+    )
     .when(parts.length > 0, (e) =>
       e.child(
         div()
@@ -100,7 +117,7 @@ function changeItemActionToolbar(t: Palette, buttons: NativeElement[]): NativeEl
     .items_center()
     .gap(6)
     .bg(themeColor(t.hover))
-    .pr(12)
+    .pr(SOURCE_CONTROL__ROW_PADDING_RIGHT_PX)
     .pl(8)
     .children(buttons);
 }
@@ -112,7 +129,7 @@ function bannerButton(
   enabled: boolean,
 ): NativeElement {
   return div()
-    .h(24)
+    .h(SOURCE_CONTROL__ROW_HEIGHT_PX)
     .px(8)
     .flex()
     .items_center()
@@ -139,8 +156,8 @@ export function actionButton(
 ): NativeElement {
   const label = title ?? icon.replace(/\.svg$/, "");
   return div()
-    .w(24)
-    .h(24)
+    .w(SOURCE_CONTROL__ACTION_BUTTON_SIZE_PX)
+    .h(SOURCE_CONTROL__ACTION_BUTTON_SIZE_PX)
     .flex()
     .flex_none()
     .items_center()
@@ -162,7 +179,7 @@ export function actionButton(
     .when(!enabled, (s) => s.opacity(0.5))
     .child(
       svg(sharedAsset(`mods/orca-changes/${icon}`))
-        .size(14)
+        .size(SOURCE_CONTROL__ICON_SIZE_PX)
         .text_color(themeColor(t.muted)),
     );
 }
@@ -225,24 +242,24 @@ export function fileRow(host: ChangesHost, f: Entry, t: Palette, cx: Context): N
   const id = `${SOURCE_CONTROL__FILE_LIST_ITEM_ID_PREFIX}${f.section}-${f.path}`,
     parts = f.path.split("/"),
     name = parts.pop() as string;
-  const hovered = host.hovered === id,
+  const hoveredFilePath = host.hoveredFilePath === id,
     buttons = rowButtons(host, f, name, t, cx);
   const selected = host.openTarget?.path === f.path && host.openTarget?.section === f.section;
   return h_flex()
     .id(id)
     .w_full()
-    .h(24)
+    .h(SOURCE_CONTROL__ROW_HEIGHT_PX)
     .flex_none()
     .pl(20)
-    .pr(12)
+    .pr(SOURCE_CONTROL__ROW_PADDING_RIGHT_PX)
     .gap(4)
     .items_center()
     .relative()
     .hover((s) => s.bg(themeColor(`${t.hover}66`)))
     .when(selected, (e) => e.bg(themeColor(t.selected)))
     .on_hover((on, eventCx) => {
-      if (on !== hovered) {
-        host.hovered = on ? id : null;
+      if (on !== hoveredFilePath) {
+        host.hoveredFilePath = on ? id : null;
         eventCx.notify();
       }
     })
@@ -258,7 +275,7 @@ export function fileRow(host: ChangesHost, f: Entry, t: Palette, cx: Context): N
     })
     .child(
       svg("mods/orca-assets/file.svg")
-        .size(14)
+        .size(SOURCE_CONTROL__ICON_SIZE_PX)
         .flex_none()
         .text_color(themeColor(changeStatusColor(f.status, t))),
     )
@@ -266,7 +283,9 @@ export function fileRow(host: ChangesHost, f: Entry, t: Palette, cx: Context): N
     .when(f.add > 0 || f.del > 0, (e) => e.child(changeCounts(f, t)))
     .when(f.section === "conflicts", (e) => e.child(unresolvedBadge(t)))
     .when(f.section !== "conflicts", (e) => e.child(statusLetter(f, t)))
-    .when(hovered && buttons.length > 0, (e) => e.child(changeItemActionToolbar(t, buttons)));
+    .when(hoveredFilePath && buttons.length > 0, (e) =>
+      e.child(changeItemActionToolbar(t, buttons)),
+    );
 }
 
 export function sourceControlChangeGroup(
@@ -300,7 +319,7 @@ export function sourceControlChangeGroup(
     .child(
       div()
         .pl(4)
-        .pr(12)
+        .pr(SOURCE_CONTROL__ROW_PADDING_RIGHT_PX)
         .pt(12)
         .pb(4)
         .child(
@@ -405,7 +424,7 @@ export function sectionToggle(
     })
     .child(
       svg(sharedAsset(`mods/orca-changes/${collapsed ? "chevron-right.svg" : "chevron-down.svg"}`))
-        .size(14)
+        .size(SOURCE_CONTROL__ICON_SIZE_PX)
         .flex_none()
         .text_color(themeColor(t.muted)),
     )
@@ -429,7 +448,7 @@ export function viewAllButton(
 ): NativeElement {
   return div()
     .id(`${SOURCE_CONTROL__VIEW_ALL_BUTTON_ID_PREFIX}${sectionKey}`)
-    .h(24)
+    .h(SOURCE_CONTROL__ROW_HEIGHT_PX)
     .px(6)
     .flex()
     .items_center()
@@ -489,7 +508,7 @@ export function tooManyBanner(host: ChangesHost, t: Palette, cx: Context): Nativ
     .border_1()
     .border_color("#f59e0b40")
     .bg("#f59e0b0d")
-    .px(12)
+    .px(SOURCE_CONTROL__NOTICE_PADDING_X_PX)
     .py(8)
     .child(
       h_flex()
@@ -532,24 +551,29 @@ export function tooManyBanner(host: ChangesHost, t: Palette, cx: Context): Nativ
 
 export function emptyState(host: ChangesHost, t: Palette): NativeElement {
   if (host.error)
-    return div().px(16).py(24).text_size(12).text_color(themeColor(t.muted)).child(host.error);
+    return div()
+      .px(SOURCE_CONTROL__EMPTY_STATE_PADDING_X_PX)
+      .py(24)
+      .text_size(12)
+      .text_color(themeColor(t.muted))
+      .child(host.error);
   if (host.loading)
     return div()
-      .px(16)
-      .py(24)
+      .px(SOURCE_CONTROL__EMPTY_STATE_PADDING_X_PX)
+      .py(SOURCE_CONTROL__EMPTY_STATE_PADDING_Y_PX)
       .text_size(12)
       .text_color(themeColor(t.muted))
       .child("Loading changes…");
   if (!host.root)
     return div()
-      .px(16)
-      .py(24)
+      .px(SOURCE_CONTROL__EMPTY_STATE_PADDING_X_PX)
+      .py(SOURCE_CONTROL__EMPTY_STATE_PADDING_Y_PX)
       .text_size(12)
       .text_color(themeColor(t.muted))
       .child("Select a workspace to view changes");
   return div()
-    .px(16)
-    .py(24)
+    .px(SOURCE_CONTROL__EMPTY_STATE_PADDING_X_PX)
+    .py(SOURCE_CONTROL__EMPTY_STATE_PADDING_Y_PX)
     .child(
       div()
         .text_size(14)

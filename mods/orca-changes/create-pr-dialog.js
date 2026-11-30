@@ -1,3 +1,4 @@
+import { SOURCE_CONTROL__CREATE_PR_BODY_INPUT_HEIGHT_PX, SOURCE_CONTROL__CREATE_PR_TITLE_INPUT_HEIGHT_PX, SOURCE_CONTROL__ICON_SIZE_PX } from "./source-control-layout.js";
 import { SOURCE_CONTROL__CREATE_PR_DIALOG_WIDTH_PX } from "./source-control-dialogs.js";
 import { SOURCE_CONTROL__CREATE_PR_CANCEL_BUTTON_ID, SOURCE_CONTROL__CREATE_PR_CONFIRM_BUTTON_ID } from "./source-control-ids.js";
 import { DialogButton } from "./dialog-button.js";

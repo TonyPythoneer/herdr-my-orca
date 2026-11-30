@@ -1,3 +1,8 @@
+import {
+  SOURCE_CONTROL__CREATE_PR_BODY_INPUT_HEIGHT_PX,
+  SOURCE_CONTROL__CREATE_PR_TITLE_INPUT_HEIGHT_PX,
+  SOURCE_CONTROL__ICON_SIZE_PX,
+} from "../../config/ui-settings/source-control-layout.js";
 import { div, type Context, type NativeElement } from "gpui-kit";
 import { h_flex, Input, type InputState } from "gpui-base";
 import { SOURCE_CONTROL__CREATE_PR_DIALOG_WIDTH_PX } from "../../config/ui-settings/source-control-dialogs.js";
@@ -42,7 +47,7 @@ export function createPrDialog(
     )
     .child(
       Input.new(title)
-        .h(30)
+        .h(SOURCE_CONTROL__CREATE_PR_TITLE_INPUT_HEIGHT_PX)
         .px(8)
         .border_1()
         .border_color(themeColor(t.input))
@@ -50,7 +55,7 @@ export function createPrDialog(
     )
     .child(
       Input.new(body)
-        .h(56)
+        .h(SOURCE_CONTROL__CREATE_PR_BODY_INPUT_HEIGHT_PX)
         .px(8)
         .border_1()
         .border_color(themeColor(t.input))
@@ -70,7 +75,7 @@ function draftToggle(t: Palette, draft: { value: boolean }): NativeElement {
     })
     .child(
       div()
-        .size(14)
+        .size(SOURCE_CONTROL__ICON_SIZE_PX)
         .border_1()
         .border_color(themeColor(t.border))
         .bg(themeColor(draft.value ? t.accent : t.popover)),

@@ -1,3 +1,4 @@
+import { SOURCE_CONTROL__DISCARD_LIST_MAX_HEIGHT_PX, SOURCE_CONTROL__NOTE_PADDING_BOTTOM_PX, SOURCE_CONTROL__NOTE_PADDING_X_PX } from "./source-control-layout.js";
 import { SOURCE_CONTROL__CHANGES_SECTION_ID, SOURCE_CONTROL__CHANGE_LIST_ID, SOURCE_CONTROL__DISCARD_ALL_CONFIRM_BUTTON_ID, SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID, SOURCE_CONTROL__DISCARD_CONFIRM_BUTTON_ID, SOURCE_CONTROL__FORCE_PUSH_CANCEL_BUTTON_ID, SOURCE_CONTROL__FORCE_PUSH_CONFIRM_BUTTON_ID } from "./source-control-ids.js";
 import { discardPathsInTree, rebaseOntoRemoteBase, resolveConflictFile, runGitSequence, stageCommands, unstageCommands } from "./git-operations.js";
 import { commitActionFor } from "./commit-action.js";
@@ -62,13 +63,13 @@ const discardKind = (f) => {
 function rootKeyDown(view) {
 	return (e, eventCx) => {
 		if (e.key === "escape") {
-			if (view.menuOpen) {
-				view.menuOpen = false;
+			if (view.isCommitMenuOpen) {
+				view.isCommitMenuOpen = false;
 				eventCx.notify();
 				return;
 			}
-			if (view.typing) {
-				view.typing = false;
+			if (view.isCommitMessageFocused) {
+				view.isCommitMessageFocused = false;
 				view.handle.focus();
 				eventCx.stop_propagation();
 				eventCx.notify();
@@ -91,11 +92,11 @@ var Changes = class extends View {
 			changes: cx.focus_handle(),
 			staged: cx.focus_handle()
 		};
-		this.hovered = null;
+		this.hoveredFilePath = null;
 		this.collapsed = {};
 		endOperation(this);
-		this.typing = false;
-		this.menuOpen = false;
+		this.isCommitMessageFocused = false;
+		this.isCommitMenuOpen = false;
 		this.input = TextareaState.new({
 			placeholder: "Message",
 			rows: 2
@@ -107,11 +108,11 @@ var Changes = class extends View {
 			if (hadMessage !== Boolean(this.message.trim())) eventCx.notify();
 		});
 		this.input.on("focus", (_e, eventCx) => {
-			this.typing = true;
+			this.isCommitMessageFocused = true;
 			eventCx.notify();
 		});
 		this.input.on("blur", (_e, eventCx) => {
-			this.typing = false;
+			this.isCommitMessageFocused = false;
 			eventCx.notify();
 		});
 		this.refresh(cx);
