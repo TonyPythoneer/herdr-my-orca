@@ -1,0 +1,94 @@
+# T0016 Semantic naming
+
+## Status
+- [ ] Doing
+- [ ] Done
+
+## Metadata
+- Worktree:
+- Branch:
+- Base:
+- Target: refactor/ai-first-ui-architecture
+
+## Scope
+- Read: AGENTS.md
+- Read: docs/naming.md
+- Read: .agents/skills/herdr-app-always-goes-live/SKILL.md
+- Read: package.json
+- Read: .github/workflows
+- Read: docs/persisted-state-compatibility.md
+- Write: src
+- Write: test
+- Write: docs
+- Write: AGENTS.md
+- Write: README.md
+- Write: src/build-entries.json
+- Write: orca-ui/shared/manifest.json
+- Write: mods
+- Logic: Limit changes to this task's named responsibilities and actual affected consumers inside the listed paths; directory paths are boundaries, not blanket authorization. Use discovery to identify exact affected files before edits. Generated delivery may change only via existing authorized build mappings; no hand edits, new unauthorized mappings or weakened validation.
+- Logic: Historical status (reference only; no current claim or completion): IN PROGRESS.
+- Logic: Upstream bd6e635 (historical): Drawer/DrawerEnv/DrawerSpec/TAB_STRIP_SLIDE_MS absent from active source; gitStatusColor, WelcomePage/appBackground/activeTabBottomCurve and BottomNavigation naming slices landed. [Tracker](https://github.com/TonyPythoneer/herdr-my-orca/blob/bd6e6354785e3089a27ad58dcefcf3b446409d05/docs/migration/ai-first-architecture-tracking.md#task-16-complete-semantic-naming-migration).
+- Logic: Apply [naming](../../../naming.md) by behavior; preserve native/persisted contracts. Prior flyoutX→agentLaunchOptionsX, railUnofficialOrder→unofficialAgentGroupOrder. Recheck Drawer/DrawerEnv/DrawerSpec/TAB_STRIP_SLIDE_MS (header), gitTone (SCM) with current delivery mappings (T0024); main rows now exist.
+- Logic: Upstream a6e5cd7 (historical, reverify final candidate): Agent Settings logo-button naming slice (2026-11-30): renamed the agent-list avatar helper, hover state, geometry fields, and size/radius settings to describe the logo button; generated sidebar outputs were regenerated through `pack:ts`. UI ID values and the avatar-highlight prefix were preserved. Focused tests, all 1,619 TypeScript tests, architecture/UI-ID checks, delivery build and pack verification passed. `check:ts` did not effectively lint this worktree; `check:herdr-types` reports the pre-existing stale pinned-host snapshot. Native validation: `NOT RUN`.
+
+## Expected output
+
+- [ ] Complete delivery outcome
+  - Given the task's Scope, current Source and existing behavior
+  - When the final candidate is implemented and verified against the full task contract
+  - Then Actual files, directories, components, types, functions, state and constants use the naming vocabulary for their behavior; discovery and documentation resolve the renamed owners. No obsolete alias except documented compatibility. All imports/consumers updated; behavior and persisted/native contracts unchanged.
+
+- [ ] Rename applicable files.
+  - Given the current Source and this task's mandatory Scope
+  - When the implementer and verifier inspect semantic names and consumers and run relevant discovery and behavior checks
+  - Then the required semantic naming is reflected in applicable files, with affected consumers updated.
+
+- [ ] Rename applicable directories.
+  - Given the current Source and this task's mandatory Scope
+  - When the implementer and verifier inspect semantic names and consumers and run relevant discovery and behavior checks
+  - Then the required semantic naming is reflected in applicable directories, with affected consumers updated.
+
+- [ ] Rename applicable component names.
+  - Given the current Source and this task's mandatory Scope
+  - When the implementer and verifier inspect semantic names and consumers and run relevant discovery and behavior checks
+  - Then the required semantic naming is reflected in applicable component names, with affected consumers updated.
+
+- [ ] Rename applicable types.
+  - Given the current Source and this task's mandatory Scope
+  - When the implementer and verifier inspect semantic names and consumers and run relevant discovery and behavior checks
+  - Then the required semantic naming is reflected in applicable types, with affected consumers updated.
+
+- [ ] Rename applicable functions in the built new-tab menu.
+  - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
+  - When the implementer and verifier inspect semantic names and consumers and run relevant discovery and behavior checks
+  - Then the required semantic naming is reflected in applicable functions in the built new-tab menu, with affected consumers updated.
+
+- [ ] Rename applicable state variables.
+  - Given the current Source and this task's mandatory Scope
+  - When the implementer and verifier inspect semantic names and consumers and run relevant discovery and behavior checks
+  - Then the required semantic naming is reflected in applicable state variables, with affected consumers updated.
+
+- [ ] Rename applicable configuration constants.
+  - Given the current Source and this task's mandatory Scope
+  - When the implementer and verifier inspect semantic names and consumers and run relevant discovery and behavior checks
+  - Then the required semantic naming is reflected in applicable configuration constants, with affected consumers updated.
+
+- [ ] Update all consumers in the built new-tab menu.
+  - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
+  - When the implementer and verifier inspect semantic names and consumers and run relevant discovery and behavior checks
+  - Then the affected all consumers in the built new-tab menu reflect the current canonical implementation.
+
+- [ ] Existing new-tab behavior tests exercise the renamed functions through their public behavior.
+  - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
+  - When the implementer and verifier inspect semantic names and consumers and run relevant discovery and behavior checks
+  - Then Existing new-tab behavior tests exercise the renamed functions through their public behavior.
+
+- [ ] Update discovery mappings.
+  - Given the current Source and this task's mandatory Scope
+  - When the implementer and verifier inspect semantic names and consumers and run relevant discovery and behavior checks
+  - Then the affected discovery mappings reflect the current canonical implementation.
+
+- [ ] Update active documentation.
+  - Given the current Source and this task's mandatory Scope
+  - When the implementer and verifier inspect semantic names and consumers and run relevant discovery and behavior checks
+  - Then the affected active documentation reflect the current canonical implementation.
