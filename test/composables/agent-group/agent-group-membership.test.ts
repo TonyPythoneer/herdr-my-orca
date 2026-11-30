@@ -1,10 +1,12 @@
-import { it } from "vite-plus/test";
+import { describe, it } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
   agentGroupMembershipOf,
   agentGroupMembers,
   agentGroupSections,
   agentGroupSignature,
+  paneAddressOf,
+  paneIsGone,
   STATUS_ORDER,
   type TerminalInfo,
 } from "../../../src/composables/agent-group/agent-group-membership.js";
@@ -83,4 +85,22 @@ it("agentGroupSignature changes when a member's status changes", () => {
     ),
   );
   assert.notEqual(before, after);
+});
+
+describe("pane resolution", () => {
+  const paneList = [{ pane: "p", tab: "t", terminal: "tty" }] as never;
+  const spaceList = (active: boolean) => [{ tabs: [{ id: "t", active }] }] as never;
+
+  it("paneAddressOf returns the terminal or null", () => {
+    assert.equal(paneAddressOf(paneList, "p"), "tty");
+    assert.equal(paneAddressOf(paneList, "missing"), null);
+    assert.equal(paneAddressOf(paneList, undefined), null);
+  });
+
+  it("paneIsGone is true for a missing pane, or one whose tab is not shown", () => {
+    assert.equal(paneIsGone(paneList, spaceList(true), "p"), false);
+    assert.equal(paneIsGone(paneList, spaceList(false), "p"), true);
+    assert.equal(paneIsGone(paneList, [], "p"), true);
+    assert.equal(paneIsGone(paneList, spaceList(true), "missing"), true);
+  });
 });

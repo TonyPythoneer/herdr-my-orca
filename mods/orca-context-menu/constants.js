@@ -1,3 +1,6 @@
+import { PANE__COMMAND_ID } from "./pane-commands.js";
+
+                                         
 const CONTEXT_MENU__COMMAND_ID = {
 	appHelp: "app.help",
 	appPalette: "app.palette",
@@ -21,9 +24,9 @@ const CONTEXT_MENU__COMMAND_ID = {
 	layoutSelect: "layout.select",
 	modOpen: "mod.open",
 	moveTabSplit: "orca-context-menu.move-tab-split",
-	paneClose: "pane.close",
-	paneFocus: "pane.focus",
-	paneSplit: "pane.split",
+	paneClose: PANE__COMMAND_ID.close,
+	paneFocus: PANE__COMMAND_ID.focus,
+	paneSplit: PANE__COMMAND_ID.split,
 	paneSwap: "pane.swap",
 	paneZoom: "pane.zoom",
 	projectsForgetProject: "orca-sidebar-projects.forget-project",
@@ -35,7 +38,7 @@ const CONTEXT_MENU__COMMAND_ID = {
 	spaceSelect: "space.select",
 	splitLeft: "orca-context-menu.split-left",
 	splitUp: "orca-context-menu.split-up",
-	tabClose: "tab.close",
+	tabClose: PANE__COMMAND_ID.closeTab,
 	tabMove: "tab.move",
 	tabRename: "tab.rename",
 	tabSelect: "tab.select",

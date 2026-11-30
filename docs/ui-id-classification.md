@@ -207,6 +207,7 @@
 | PANE_HEADER__ROOT_ID_PREFIX                                    | `pane-header--root-`                                                                | pane-header (mod orca-pane-header)                                  | UI element ID | src/components/pane-header/native-pane-header.ts:496                         | migrated |
 | PANE_HEADER__CLOSE_PANE_TITLE_ID_PREFIX                        | `pane-header--close-pane-title-`                                                    | pane-header (mod orca-pane-header)                                  | UI element ID | src/components/pane-header/native-pane-header.ts:587                         | migrated |
 | PANE_HEADER__CLOSE_PANE_ID_PREFIX                              | `pane-header--close-pane-`                                                          | pane-header (mod orca-pane-header)                                  | UI element ID | src/components/pane-header/native-pane-header.ts:706                         | migrated |
+| PANE_HEADER__CLOSE_TAB_FROM_PANE_TITLE_ID_PREFIX               | `pane-header--close-tab-from-pane-title-`                                           | pane-header (mod orca-pane-header)                                  | UI element ID | src/components/pane-header/native-pane-header.ts:364                         | migrated |
 | PANE_HEADER__CLOSE_TAB_FROM_PANE_ID_PREFIX                     | `pane-header--close-tab-from-pane-`                                                 | pane-header (mod orca-pane-header)                                  | UI element ID | src/components/pane-header/native-pane-header.ts:845                         | migrated |
 | PANE_HEADER__SPLIT_PANE_RIGHT_ID_PREFIX                        | `pane-header--split-pane-right-`                                                    | pane-header (mod orca-pane-header)                                  | UI element ID | src/components/pane-header/native-pane-header.ts:827                         | migrated |
 | PANE_HEADER__SPLIT_PANE_DOWN_ID_PREFIX                         | `pane-header--split-pane-down-`                                                     | pane-header (mod orca-pane-header)                                  | UI element ID | src/components/pane-header/native-pane-header.ts:839                         | migrated |
@@ -493,52 +494,53 @@ Dynamic IDs keep their original stable suffix (`row.key`, `w.id`, `title`, or an
 
 ## T17c identity mappings
 
-| previous ID                                                      | current ID                                           |
-| ---------------------------------------------------------------- | ---------------------------------------------------- |
-| `pane-header--close-pane-<pane-id>` on the one-pane close action | `pane-header--close-tab-from-pane-<pane-id>`         |
-| no ID on title split action                                      | `pane-header--split-pane-right-from-title-<pane-id>` |
-| no ID on pane command button                                     | `pane-header--open-pane-commands-<pane-id>`          |
-| `header--tab-drag-drop-target`                                   | `header--tab-drag-drop-target-<tab-id>`              |
-| `agent-settings--install-open-link-<agent-id>`                   | `agent-settings--install-agent-<agent-id>`           |
-| `orca-files-prompt`                                              | `files--name-prompt`                                 |
-| `fx-cancel`                                                      | `files--prompt-cancel-button`                        |
-| `fx-save`                                                        | `files--prompt-save-button`                          |
-| `orca-files-menu`                                                | `files--context-menu`                                |
-| `orca-files-open-in`                                             | `files--open-in-menu`                                |
-| `files-toolbar`                                                  | `files--toolbar`                                     |
-| `files-collapse`                                                 | `files--collapse-all-button`                         |
-| `files-refresh`                                                  | `files--refresh-button`                              |
-| `files-more`                                                     | `files--more-button`                                 |
-| `orca-files-more`                                                | `files--more-menu`                                   |
-| `files-query`                                                    | `files--query-panel`                                 |
-| `files-names`                                                    | `files--name-search-button`                          |
-| `files-contents`                                                 | `files--content-search-button`                       |
-| `files-include`                                                  | `files--search-include-field`                        |
-| `files-exclude`                                                  | `files--search-exclude-field`                        |
-| `files-filters`                                                  | `files--filters-panel`                               |
-| `files-filters-toggle`                                           | `files--filters-toggle-button`                       |
-| `files-search-summary`                                           | `files--search-summary`                              |
-| `files`                                                          | `files--explorer`                                    |
-| `files-back`                                                     | `files--back-button`                                 |
-| `files-tree`                                                     | `files--tree-panel`                                  |
-| `files-rows`                                                     | `files--tree-list`                                   |
-| `workspace-settings--option-<stable-option-id>`                  | `workspace-options--option-<stable-option-id>`       |
-| BOTTOM_STATUS_BAR__CORE_UPDATING_SEGMENT_ID                      | `bottom-status-bar--core-updating-segment`           | bottom-status-bar (mod orca-status-bar) | UI element ID | src/components/bottom-status-bar/native-bottom-status-bar.ts:553 | migrated |
-| BOTTOM_STATUS_BAR__CORE_UPDATE_FAILED_SEGMENT_ID                 | `bottom-status-bar--core-update-failed-segment`      | bottom-status-bar (mod orca-status-bar) | UI element ID | src/components/bottom-status-bar/native-bottom-status-bar.ts:1   | migrated |
-| BOTTOM_STATUS_BAR__APP_UPDATE_READY_SEGMENT_ID                   | `bottom-status-bar--app-update-ready-segment`        | bottom-status-bar (mod orca-status-bar) | UI element ID | src/components/bottom-status-bar/native-bottom-status-bar.ts:1   | migrated |
-| BOTTOM_STATUS_BAR__HOSTS_SEGMENT_ID                              | `bottom-status-bar--hosts-segment`                   | bottom-status-bar (mod orca-status-bar) | UI element ID | src/components/bottom-status-bar/native-bottom-status-bar.ts:1   | migrated |
-| BOTTOM_STATUS_BAR__USAGE_CLUSTER_ID                              | `bottom-status-bar--usage-cluster`                   | bottom-status-bar (mod orca-status-bar) | UI element ID | src/components/bottom-status-bar/native-bottom-status-bar.ts:486 | migrated |
-| BOTTOM_STATUS_BAR__REFRESH_USAGE_BUTTON_ID                       | `bottom-status-bar--refresh-usage-button`            | bottom-status-bar (mod orca-status-bar) | UI element ID | src/components/bottom-status-bar/native-bottom-status-bar.ts:518 | migrated |
-| SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID                         | `source-control--discard-cancel-button`              | source-control (mod orca-changes)       | UI element ID | src/components/source-control/native-source-control.ts:181       | migrated |
-| SOURCE_CONTROL__DISCARD_CONFIRM_BUTTON_ID                        | `source-control--discard-confirm-button`             | source-control (mod orca-changes)       | UI element ID | src/components/source-control/native-source-control.ts:1364      | migrated |
-| SOURCE_CONTROL__DISCARD_ALL_CONFIRM_BUTTON_ID                    | `source-control--discard-all-confirm-button`         | source-control (mod orca-changes)       | UI element ID | src/components/source-control/native-source-control.ts:1411      | migrated |
-| SOURCE_CONTROL__FORCE_PUSH_CANCEL_BUTTON_ID                      | `source-control--force-push-cancel-button`           | source-control (mod orca-changes)       | UI element ID | src/components/source-control/native-source-control.ts:846       | migrated |
-| SOURCE_CONTROL__FORCE_PUSH_CONFIRM_BUTTON_ID                     | `source-control--force-push-confirm-button`          | source-control (mod orca-changes)       | UI element ID | src/components/source-control/native-source-control.ts:855       | migrated |
-| SOURCE_CONTROL__CREATE_PR_CANCEL_BUTTON_ID                       | `source-control--create-pr-cancel-button`            | source-control (mod orca-changes)       | UI element ID | src/components/source-control/native-source-control.ts:303       | migrated |
-| SOURCE_CONTROL__CREATE_PR_CONFIRM_BUTTON_ID                      | `source-control--create-pr-confirm-button`           | source-control (mod orca-changes)       | UI element ID | src/components/source-control/native-source-control.ts:314       | migrated |
-| HEADER__MINIMIZE_WINDOW_BUTTON_ID                                | `header--minimize-window-button`                     | header (mod orca-header)                | UI element ID | src/components/header/header-controls.ts:340                     | migrated |
-| HEADER__MAXIMIZE_WINDOW_BUTTON_ID                                | `header--maximize-window-button`                     | header (mod orca-header)                | UI element ID | src/components/header/header-controls.ts:340                     | migrated |
-| HEADER__CLOSE_WINDOW_BUTTON_ID                                   | `header--close-window-button`                        | header (mod orca-header)                | UI element ID | src/components/header/header-controls.ts:340                     | migrated |
+| previous ID                                                                  | current ID                                           |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `pane-header--close-pane-<pane-id>` on the one-pane close action             | `pane-header--close-tab-from-pane-<pane-id>`         |
+| `pane-header--close-pane-title-<pane-id>` on the one-pane title close action | `pane-header--close-tab-from-pane-title-<pane-id>`   |
+| no ID on title split action                                                  | `pane-header--split-pane-right-from-title-<pane-id>` |
+| no ID on pane command button                                                 | `pane-header--open-pane-commands-<pane-id>`          |
+| `header--tab-drag-drop-target`                                               | `header--tab-drag-drop-target-<tab-id>`              |
+| `agent-settings--install-open-link-<agent-id>`                               | `agent-settings--install-agent-<agent-id>`           |
+| `orca-files-prompt`                                                          | `files--name-prompt`                                 |
+| `fx-cancel`                                                                  | `files--prompt-cancel-button`                        |
+| `fx-save`                                                                    | `files--prompt-save-button`                          |
+| `orca-files-menu`                                                            | `files--context-menu`                                |
+| `orca-files-open-in`                                                         | `files--open-in-menu`                                |
+| `files-toolbar`                                                              | `files--toolbar`                                     |
+| `files-collapse`                                                             | `files--collapse-all-button`                         |
+| `files-refresh`                                                              | `files--refresh-button`                              |
+| `files-more`                                                                 | `files--more-button`                                 |
+| `orca-files-more`                                                            | `files--more-menu`                                   |
+| `files-query`                                                                | `files--query-panel`                                 |
+| `files-names`                                                                | `files--name-search-button`                          |
+| `files-contents`                                                             | `files--content-search-button`                       |
+| `files-include`                                                              | `files--search-include-field`                        |
+| `files-exclude`                                                              | `files--search-exclude-field`                        |
+| `files-filters`                                                              | `files--filters-panel`                               |
+| `files-filters-toggle`                                                       | `files--filters-toggle-button`                       |
+| `files-search-summary`                                                       | `files--search-summary`                              |
+| `files`                                                                      | `files--explorer`                                    |
+| `files-back`                                                                 | `files--back-button`                                 |
+| `files-tree`                                                                 | `files--tree-panel`                                  |
+| `files-rows`                                                                 | `files--tree-list`                                   |
+| `workspace-settings--option-<stable-option-id>`                              | `workspace-options--option-<stable-option-id>`       |
+| BOTTOM_STATUS_BAR__CORE_UPDATING_SEGMENT_ID                                  | `bottom-status-bar--core-updating-segment`           | bottom-status-bar (mod orca-status-bar) | UI element ID | src/components/bottom-status-bar/native-bottom-status-bar.ts:553 | migrated |
+| BOTTOM_STATUS_BAR__CORE_UPDATE_FAILED_SEGMENT_ID                             | `bottom-status-bar--core-update-failed-segment`      | bottom-status-bar (mod orca-status-bar) | UI element ID | src/components/bottom-status-bar/native-bottom-status-bar.ts:1   | migrated |
+| BOTTOM_STATUS_BAR__APP_UPDATE_READY_SEGMENT_ID                               | `bottom-status-bar--app-update-ready-segment`        | bottom-status-bar (mod orca-status-bar) | UI element ID | src/components/bottom-status-bar/native-bottom-status-bar.ts:1   | migrated |
+| BOTTOM_STATUS_BAR__HOSTS_SEGMENT_ID                                          | `bottom-status-bar--hosts-segment`                   | bottom-status-bar (mod orca-status-bar) | UI element ID | src/components/bottom-status-bar/native-bottom-status-bar.ts:1   | migrated |
+| BOTTOM_STATUS_BAR__USAGE_CLUSTER_ID                                          | `bottom-status-bar--usage-cluster`                   | bottom-status-bar (mod orca-status-bar) | UI element ID | src/components/bottom-status-bar/native-bottom-status-bar.ts:486 | migrated |
+| BOTTOM_STATUS_BAR__REFRESH_USAGE_BUTTON_ID                                   | `bottom-status-bar--refresh-usage-button`            | bottom-status-bar (mod orca-status-bar) | UI element ID | src/components/bottom-status-bar/native-bottom-status-bar.ts:518 | migrated |
+| SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID                                     | `source-control--discard-cancel-button`              | source-control (mod orca-changes)       | UI element ID | src/components/source-control/native-source-control.ts:181       | migrated |
+| SOURCE_CONTROL__DISCARD_CONFIRM_BUTTON_ID                                    | `source-control--discard-confirm-button`             | source-control (mod orca-changes)       | UI element ID | src/components/source-control/native-source-control.ts:1364      | migrated |
+| SOURCE_CONTROL__DISCARD_ALL_CONFIRM_BUTTON_ID                                | `source-control--discard-all-confirm-button`         | source-control (mod orca-changes)       | UI element ID | src/components/source-control/native-source-control.ts:1411      | migrated |
+| SOURCE_CONTROL__FORCE_PUSH_CANCEL_BUTTON_ID                                  | `source-control--force-push-cancel-button`           | source-control (mod orca-changes)       | UI element ID | src/components/source-control/native-source-control.ts:846       | migrated |
+| SOURCE_CONTROL__FORCE_PUSH_CONFIRM_BUTTON_ID                                 | `source-control--force-push-confirm-button`          | source-control (mod orca-changes)       | UI element ID | src/components/source-control/native-source-control.ts:855       | migrated |
+| SOURCE_CONTROL__CREATE_PR_CANCEL_BUTTON_ID                                   | `source-control--create-pr-cancel-button`            | source-control (mod orca-changes)       | UI element ID | src/components/source-control/native-source-control.ts:303       | migrated |
+| SOURCE_CONTROL__CREATE_PR_CONFIRM_BUTTON_ID                                  | `source-control--create-pr-confirm-button`           | source-control (mod orca-changes)       | UI element ID | src/components/source-control/native-source-control.ts:314       | migrated |
+| HEADER__MINIMIZE_WINDOW_BUTTON_ID                                            | `header--minimize-window-button`                     | header (mod orca-header)                | UI element ID | src/components/header/header-controls.ts:340                     | migrated |
+| HEADER__MAXIMIZE_WINDOW_BUTTON_ID                                            | `header--maximize-window-button`                     | header (mod orca-header)                | UI element ID | src/components/header/header-controls.ts:340                     | migrated |
+| HEADER__CLOSE_WINDOW_BUTTON_ID                                               | `header--close-window-button`                        | header (mod orca-header)                | UI element ID | src/components/header/header-controls.ts:340                     | migrated |
 
 For each mapping with an old ID, the suffix is preserved. The mapping is reversible because the current prefixes and values in this table are unique.
 

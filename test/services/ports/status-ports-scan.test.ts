@@ -1,7 +1,6 @@
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
-  PANEL,
   type Port,
   addressForPort,
   attributeSpace,
@@ -17,6 +16,16 @@ import {
   parseListeners,
   sections,
 } from "../../../src/services/ports/scan";
+import {
+  BOTTOM_PORTS__PANEL_BAR_HEIGHT_PX,
+  BOTTOM_PORTS__PANEL_EMPTY_HEIGHT_PX,
+  BOTTOM_PORTS__PANEL_GROUP_HEIGHT_PX,
+  BOTTOM_PORTS__PANEL_HEADER_HEIGHT_PX,
+  BOTTOM_PORTS__PANEL_MARGIN_PX,
+  BOTTOM_PORTS__PANEL_MAX_BODY_HEIGHT_PX,
+  BOTTOM_PORTS__PANEL_ROW_HEIGHT_PX,
+  BOTTOM_PORTS__PANEL_WIDTH_PX,
+} from "../../../src/config/ui-settings/bottom-ports-layout";
 
 const LSOF = [
   "p1097",
@@ -232,7 +241,12 @@ it("sections groups workspaces by space, orders by name, and sorts ports", () =>
 });
 
 it("panelHeight counts the sections it was given and stops at the scroll cap", () => {
-  assert.equal(panelHeight(sections([]), false), PANEL.header + PANEL.empty + PANEL.group);
+  assert.equal(
+    panelHeight(sections([]), false),
+    BOTTOM_PORTS__PANEL_HEADER_HEIGHT_PX +
+      BOTTOM_PORTS__PANEL_EMPTY_HEIGHT_PX +
+      BOTTOM_PORTS__PANEL_GROUP_HEIGHT_PX,
+  );
   const owned = (index: number, kind: Port["kind"]): Port => ({
     id: `p${index}`,
     bindHost: "localhost",
@@ -248,8 +262,17 @@ it("panelHeight counts the sections it was given and stops at the scroll cap", (
     owned(0, "workspace"),
     ...Array.from({ length: 40 }, (_, index) => owned(index + 1, "external")),
   ]);
-  assert.equal(panelHeight(view, false), PANEL.header + PANEL.group + PANEL.row + PANEL.group);
-  assert.equal(panelHeight(view, true), PANEL.header + PANEL.maxBody);
+  assert.equal(
+    panelHeight(view, false),
+    BOTTOM_PORTS__PANEL_HEADER_HEIGHT_PX +
+      BOTTOM_PORTS__PANEL_GROUP_HEIGHT_PX +
+      BOTTOM_PORTS__PANEL_ROW_HEIGHT_PX +
+      BOTTOM_PORTS__PANEL_GROUP_HEIGHT_PX,
+  );
+  assert.equal(
+    panelHeight(view, true),
+    BOTTOM_PORTS__PANEL_HEADER_HEIGHT_PX + BOTTOM_PORTS__PANEL_MAX_BODY_HEIGHT_PX,
+  );
 });
 
 it("handles absent, blank, and partial scan records without inventing ports", () => {
@@ -270,7 +293,12 @@ it("handles absent, blank, and partial scan records without inventing ports", ()
   assert.deepEqual(parseListeners("p1\nc\nn127.0.0.1:80")[0]?.processName, null);
   assert.deepEqual(parseListeners("p1\nnnot-an-address"), []);
   assert.equal(parseCwds("zzz\nn/orphan").size, 0);
-  assert.equal(panelHeight(null, false), PANEL.header + PANEL.empty + PANEL.group);
+  assert.equal(
+    panelHeight(null, false),
+    BOTTOM_PORTS__PANEL_HEADER_HEIGHT_PX +
+      BOTTOM_PORTS__PANEL_EMPTY_HEIGHT_PX +
+      BOTTOM_PORTS__PANEL_GROUP_HEIGHT_PX,
+  );
   assert.deepEqual(sections(null), {
     groups: [],
     external: [],
@@ -345,9 +373,9 @@ it("orders equal-port externals and equal-named groups deterministically", () =>
 
 it("panelAt keeps the panel's bottom edge above the status bar", () => {
   assert.deepEqual(panelAt(1440, 900, 300), {
-    x: 1440 - PANEL.width - PANEL.margin,
-    y: 900 - PANEL.bar - PANEL.margin - 300,
+    x: 1440 - BOTTOM_PORTS__PANEL_WIDTH_PX - BOTTOM_PORTS__PANEL_MARGIN_PX,
+    y: 900 - BOTTOM_PORTS__PANEL_BAR_HEIGHT_PX - BOTTOM_PORTS__PANEL_MARGIN_PX - 300,
   });
 
-  assert.equal(panelAt(800, 400, 900).y, PANEL.margin);
+  assert.equal(panelAt(800, 400, 900).y, BOTTOM_PORTS__PANEL_MARGIN_PX);
 });

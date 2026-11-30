@@ -317,7 +317,10 @@
     },
     {
       "source": "src/services/agent-sessions/live-agent-discovery.ts",
-      "outputs": ["mods/orca-right-sidebar-agents/live-agent-discovery.js"]
+      "outputs": [
+        "mods/orca-right-sidebar-agents/live-agent-discovery.js",
+        "mods/orca-pane-header/live-agent-discovery.js"
+      ]
     },
     {
       "source": "src/composables/right-sidebar/agent-session-coordination.ts",
@@ -815,6 +818,25 @@
     {
       "source": "src/config/system-settings/agent-settings-probes.ts",
       "outputs": ["mods/orca-agent-settings/agent-settings-probes.js"]
+    },
+    {
+      "source": "src/composables/pane-header/pane-drag.ts",
+      "outputs": ["mods/orca-pane-header/pane-drag.js"]
+    },
+    {
+      "source": "src/services/panes/pane-actions.ts",
+      "outputs": ["mods/orca-pane-header/pane-actions.js"]
+    },
+    {
+      "source": "src/config/definitions/pane-commands.ts",
+      "outputs": [
+        "mods/orca-pane-header/pane-commands.js",
+        "mods/orca-context-menu/pane-commands.js"
+      ]
+    },
+    {
+      "source": "src/composables/bottom-ports/port-refresh.ts",
+      "outputs": ["mods/orca-status-ports/port-refresh.js"]
     }
   ]
 }

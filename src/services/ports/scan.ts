@@ -1,5 +1,21 @@
-import { exec } from "herdr";
-import { PORTS__MAX_COUNT } from "../../config/system-settings/ports.js";
+import { exec, notify, panes, setShared, shared, spaces } from "herdr";
+import {
+  PORTS__CACHE_TTL_MS,
+  PORTS__MAX_COUNT,
+  PORTS__OVERLAY_SHARED_KEY,
+  PORTS__SCAN_SHARED_KEY,
+} from "../../config/system-settings/ports.js";
+import {
+  BOTTOM_PORTS__PANEL_BAR_HEIGHT_PX,
+  BOTTOM_PORTS__PANEL_EMPTY_HEIGHT_PX,
+  BOTTOM_PORTS__PANEL_GROUP_HEIGHT_PX,
+  BOTTOM_PORTS__PANEL_HEADER_HEIGHT_PX,
+  BOTTOM_PORTS__PANEL_MARGIN_PX,
+  BOTTOM_PORTS__PANEL_MAX_BODY_HEIGHT_PX,
+  BOTTOM_PORTS__PANEL_ROW_HEIGHT_PX,
+  BOTTOM_PORTS__PANEL_WIDTH_PX,
+} from "../../config/ui-settings/bottom-ports-layout.js";
+import { copyText } from "../desktop/clip.js";
 
 const HTTPS_PORTS = new Set([443, 8443]);
 const HTTP_PORTS = new Set([80, 3000, 3001, 4200, 5000, 5173, 5174, 8000, 8080, 8888]);
@@ -283,26 +299,23 @@ export function sections(ports: readonly Port[] | null | undefined): PortSection
   };
 }
 
-export const PANEL = {
-  width: 384,
-  margin: 8,
-  bar: 20,
-  header: 34,
-  group: 34,
-  row: 46,
-  empty: 48,
-  maxBody: 448,
-} as const;
-
 export function panelHeight(view: PortSections | null | undefined, externalOpen: boolean): number {
   const groups = view?.groups ?? [];
   const external = view?.external ?? [];
   const body =
-    groups.reduce((height, group) => height + PANEL.group + group.ports.length * PANEL.row, 0) +
-    (groups.length === 0 ? PANEL.empty : 0) +
-    PANEL.group +
-    (externalOpen ? external.length * PANEL.row : 0);
-  return PANEL.header + Math.min(body, PANEL.maxBody);
+    groups.reduce(
+      (height, group) =>
+        height +
+        BOTTOM_PORTS__PANEL_GROUP_HEIGHT_PX +
+        group.ports.length * BOTTOM_PORTS__PANEL_ROW_HEIGHT_PX,
+      0,
+    ) +
+    (groups.length === 0 ? BOTTOM_PORTS__PANEL_EMPTY_HEIGHT_PX : 0) +
+    BOTTOM_PORTS__PANEL_GROUP_HEIGHT_PX +
+    (externalOpen ? external.length * BOTTOM_PORTS__PANEL_ROW_HEIGHT_PX : 0);
+  return (
+    BOTTOM_PORTS__PANEL_HEADER_HEIGHT_PX + Math.min(body, BOTTOM_PORTS__PANEL_MAX_BODY_HEIGHT_PX)
+  );
 }
 
 export function panelAt(
@@ -311,7 +324,81 @@ export function panelAt(
   height: number,
 ): { x: number; y: number } {
   return {
-    x: Math.max(PANEL.margin, Math.round(viewportWidth - PANEL.width - PANEL.margin)),
-    y: Math.max(PANEL.margin, Math.round(viewportHeight - PANEL.bar - PANEL.margin - height)),
+    x: Math.max(
+      BOTTOM_PORTS__PANEL_MARGIN_PX,
+      Math.round(viewportWidth - BOTTOM_PORTS__PANEL_WIDTH_PX - BOTTOM_PORTS__PANEL_MARGIN_PX),
+    ),
+    y: Math.max(
+      BOTTOM_PORTS__PANEL_MARGIN_PX,
+      Math.round(
+        viewportHeight - BOTTOM_PORTS__PANEL_BAR_HEIGHT_PX - BOTTOM_PORTS__PANEL_MARGIN_PX - height,
+      ),
+    ),
   };
+}
+
+type ScanCache = { at: number; ports: Port[] };
+type ClipboardContext = Parameters<typeof copyText>[1];
+
+export const messageOf = (error: unknown): unknown =>
+  (error as { message?: unknown } | null)?.message;
+
+export const canStopPort = (port: Port): boolean =>
+  port.kind === KIND.workspace && Boolean(port.pid) && port.processName !== "Electron";
+
+export const portsSignature = (ports: readonly Port[]): string =>
+  ports.map((port) => `${port.id}:${port.kind}`).join("|");
+
+export async function scanPorts(): Promise<Port[]> {
+  const { listeners, cwds } = await scanListeningProcesses();
+  return buildPorts(listeners, cwds, knownSpaces(spaces(), panes()));
+}
+
+export function cachedPorts(now: number): Port[] | null {
+  const saved = shared(PORTS__SCAN_SHARED_KEY) as ScanCache | null | undefined;
+  return saved && now - saved.at < PORTS__CACHE_TTL_MS ? saved.ports : null;
+}
+
+export function cachePorts(ports: Port[], now: number): void {
+  setShared(PORTS__SCAN_SHARED_KEY, { at: now, ports });
+}
+
+export const savedPortsOverlay = (): string | null | undefined =>
+  shared(PORTS__OVERLAY_SHARED_KEY) as string | null | undefined;
+
+export function savePortsOverlay(id: string): void {
+  setShared(PORTS__OVERLAY_SHARED_KEY, id);
+}
+
+export async function openPortInBrowser(port: Port, platform: string): Promise<void> {
+  try {
+    await openPortUrlInBrowser(browserUrlForPort(port), platform);
+  } catch (error: unknown) {
+    notify({
+      title: "Failed to open browser",
+      body: String(messageOf(error) ?? error),
+      level: "error",
+    });
+  }
+}
+
+export function copyPortAddress(port: Port, cx: ClipboardContext): void {
+  copyText(addressForPort(port), cx);
+  notify({ title: `Copied ${addressForPort(port)}`, level: "success" });
+}
+
+export async function stopPortProcess(port: Port): Promise<boolean> {
+  if (!canStopPort(port)) return false;
+  try {
+    await terminatePortProcess(port.pid!);
+    notify({ title: `Stopped process on :${port.port}`, level: "success" });
+    return true;
+  } catch (error: unknown) {
+    notify({
+      title: `Could not stop :${port.port}`,
+      body: String(messageOf(error) ?? error),
+      level: "error",
+    });
+    return false;
+  }
 }

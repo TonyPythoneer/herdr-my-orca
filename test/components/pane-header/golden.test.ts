@@ -111,9 +111,9 @@ const SCENARIOS: Array<[string, ScenarioOptions]> = [
   ["pane title missing", { panes: [{ ...PANE, title: "" }], spaces: [{ tabs: [{ id: "tab" }] }] }],
   ["tab not found", { spaces: [{ tabs: [] }] }],
   ["no pane", { props: { pane: "gone" } }],
-  ["crew chip with every status", { terminals: AGENT_GROUP_TERMINALS }],
+  ["agent group chip with every status", { terminals: AGENT_GROUP_TERMINALS }],
   [
-    "crew chip, only a manager",
+    "agent group chip, only a manager",
     {
       terminals: [
         { address: "tty", parent: "boss" },
@@ -121,13 +121,13 @@ const SCENARIOS: Array<[string, ScenarioOptions]> = [
       ],
     },
   ],
-  ["crew chip, one managed agent", { terminals: [member("c1", "done")], state: {} }],
+  ["agent group chip, one managed agent", { terminals: [member("c1", "done")], state: {} }],
   [
-    "unfocused with crew",
+    "unfocused with agent group",
     { terminals: AGENT_GROUP_TERMINALS, panes: [{ ...PANE, focused: false }, SPLIT[1]] },
   ],
   [
-    "header after the crew changes",
+    "header after the agent group changes",
     {
       terminals: AGENT_GROUP_TERMINALS,
       steps: [
@@ -138,7 +138,7 @@ const SCENARIOS: Array<[string, ScenarioOptions]> = [
       ],
     },
   ],
-  ["popup, crew", { terminals: AGENT_GROUP_TERMINALS, props: { overlay: "ov", pane: "p" } }],
+  ["popup, agent group", { terminals: AGENT_GROUP_TERMINALS, props: { overlay: "ov", pane: "p" } }],
   [
     "popup, managed only",
     {
@@ -149,7 +149,7 @@ const SCENARIOS: Array<[string, ScenarioOptions]> = [
       props: { overlay: "ov", pane: "p" },
     },
   ],
-  ["popup, empty crew", { props: { overlay: "ov", pane: "p" } }],
+  ["popup, empty agent group", { props: { overlay: "ov", pane: "p" } }],
   [
     "popup follows the focused pane",
     { terminals: AGENT_GROUP_TERMINALS, props: { overlay: "ov" } },
@@ -172,7 +172,7 @@ const SCENARIOS: Array<[string, ScenarioOptions]> = [
   ],
 ];
 
-const GOLDEN: string = "f98da0b837a71c528c732fb139d98965a685921fb3ebf658a0fcde712a92b8de";
+const GOLDEN: string = "118092474bbaa209c4c400ae4364cfc90871094df89c0af8f1cf79cb8f04a003";
 
 it("golden render over the pane header and popup states", () => {
   const text = SCENARIOS.map(([name, options]) =>

@@ -1,5 +1,11 @@
 import { div, svg, image, type Color, type Length, type NativeElement } from "gpui-kit";
 import { AGENT } from "../../config/definitions/agent-catalog.js";
+import {
+  PANE_HEADER__AGENT_MARK_DEFAULT_SIZE_PX,
+  PANE_HEADER__STATUS_MARK_DEFAULT_SIZE_PX,
+  PANE_HEADER__STATUS_MARK_GLYPH_SIZE_PX,
+  PANE_HEADER__STATUS_MARK_SPINNER_INTERVAL_MS,
+} from "../../config/ui-settings/pane-header.js";
 import { themeColor } from "../../primitives/theme-color.js";
 import { STATUS, type TerminalInfo } from "../../composables/agent-group/agent-group-membership.js";
 
@@ -31,7 +37,7 @@ const dot = (size: Length, inner: Length, color: Color): NativeElement =>
 
 export function statusMark(
   status: string | null | undefined,
-  size: Length = 12,
+  size: Length = PANE_HEADER__STATUS_MARK_DEFAULT_SIZE_PX,
   colors: StatusPalette | null = STATUS_COLORS,
 ): NativeElement {
   const c = colors ?? STATUS_COLORS;
@@ -39,9 +45,19 @@ export function statusMark(
     return box(size).child(svg(BLOCKED_ICON).size(size).flex_none().text_color(c.blocked));
   }
   if (status === STATUS.working) {
-    return box(size).child(svg(WORKING_ICON).size(8).flex_none().text_color(c.working).spin(1000));
+    return box(size).child(
+      svg(WORKING_ICON)
+        .size(PANE_HEADER__STATUS_MARK_GLYPH_SIZE_PX)
+        .flex_none()
+        .text_color(c.working)
+        .spin(PANE_HEADER__STATUS_MARK_SPINNER_INTERVAL_MS),
+    );
   }
-  return dot(size, 8, status === STATUS.done ? c.done : c.idle);
+  return dot(
+    size,
+    PANE_HEADER__STATUS_MARK_GLYPH_SIZE_PX,
+    status === STATUS.done ? c.done : c.idle,
+  );
 }
 
 const MONO = "mono";
@@ -86,7 +102,7 @@ type AgentTerm = Pick<TerminalInfo, "report" | "program">;
 
 export function agentMark(
   term: AgentTerm | null | undefined,
-  size: Length = 13,
+  size: Length = PANE_HEADER__AGENT_MARK_DEFAULT_SIZE_PX,
   theme: MarkTheme,
 ): NativeElement | null {
   const app = term?.report?.app;

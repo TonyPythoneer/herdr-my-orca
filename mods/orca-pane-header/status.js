@@ -1,4 +1,5 @@
 import { AGENT } from "./agent-catalog.js";
+import { PANE_HEADER__AGENT_MARK_DEFAULT_SIZE_PX, PANE_HEADER__STATUS_MARK_DEFAULT_SIZE_PX, PANE_HEADER__STATUS_MARK_GLYPH_SIZE_PX, PANE_HEADER__STATUS_MARK_SPINNER_INTERVAL_MS } from "./pane-header.js";
 import { themeColor } from "./theme-color.js";
 import { STATUS } from "./agent-group-membership.js";
 import { div, image, svg } from "gpui-kit";
@@ -18,7 +19,7 @@ const dot = (size, inner, color) => box(size).child(div().size(inner).rounded_fu
 function statusMark(status, size = 12, colors = STATUS_COLORS) {
 	const c = colors ?? STATUS_COLORS;
 	if (status === STATUS.blocked) return box(size).child(svg(BLOCKED_ICON).size(size).flex_none().text_color(c.blocked));
-	if (status === STATUS.working) return box(size).child(svg(WORKING_ICON).size(8).flex_none().text_color(c.working).spin(1e3));
+	if (status === STATUS.working) return box(size).child(svg(WORKING_ICON).size(8).flex_none().text_color(c.working).spin(PANE_HEADER__STATUS_MARK_SPINNER_INTERVAL_MS));
 	return dot(size, 8, status === STATUS.done ? c.done : c.idle);
 }
 const MONO = "mono";

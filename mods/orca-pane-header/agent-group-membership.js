@@ -59,5 +59,11 @@ function agentGroupSections(agentGroup) {
 function agentGroupSignature(agentGroup) {
 	return agentGroupMembers(agentGroup).map((t) => `${t.address}:${t.status}`).join(",");
 }
+const paneAddressOf = (paneList, pane) => paneList.find((candidate) => candidate.pane === pane)?.terminal ?? null;
+function paneIsGone(paneList, spaceList, pane) {
+	const found = paneList.find((candidate) => candidate.pane === pane);
+	if (!found) return true;
+	return !spaceList.find((candidate) => candidate.tabs.some((tab) => tab.id === found.tab))?.tabs.find((tab) => tab.id === found.tab)?.active;
+}
 
-export { STATUS, STATUS_ORDER, agentGroupMembers, agentGroupMembershipOf, agentGroupSections, agentGroupSignature };
+export { STATUS, STATUS_ORDER, agentGroupMembers, agentGroupMembershipOf, agentGroupSections, agentGroupSignature, paneAddressOf, paneIsGone };

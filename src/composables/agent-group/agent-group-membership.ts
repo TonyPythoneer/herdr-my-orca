@@ -1,4 +1,4 @@
-import type { Status } from "herdr";
+import type { PaneInfo, SpaceInfo, Status } from "herdr";
 
 export const STATUS = {
   blocked: "blocked",
@@ -77,4 +77,20 @@ export function agentGroupSignature(agentGroup: AgentGroupMembership): string {
   return agentGroupMembers(agentGroup)
     .map((t) => `${t.address}:${t.status}`)
     .join(",");
+}
+
+export const paneAddressOf = (
+  paneList: readonly PaneInfo[],
+  pane: string | undefined,
+): string | null => paneList.find((candidate) => candidate.pane === pane)?.terminal ?? null;
+
+export function paneIsGone(
+  paneList: readonly PaneInfo[],
+  spaceList: readonly SpaceInfo[],
+  pane: string | undefined,
+): boolean {
+  const found = paneList.find((candidate) => candidate.pane === pane);
+  if (!found) return true;
+  const space = spaceList.find((candidate) => candidate.tabs.some((tab) => tab.id === found.tab));
+  return !space?.tabs.find((tab) => tab.id === found.tab)?.active;
 }

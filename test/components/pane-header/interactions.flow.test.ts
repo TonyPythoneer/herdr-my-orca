@@ -147,6 +147,12 @@ it("header buttons focus, open the pane menu, split and close the correct target
     ];
     assert.ok(by("child", "My Tab"));
     assert.ok(by("id", split ? "pane-header--close-pane-p" : "pane-header--close-tab-from-pane-p"));
+    assert.ok(
+      by(
+        "id",
+        split ? "pane-header--close-pane-title-p" : "pane-header--close-tab-from-pane-title-p",
+      ),
+    );
     assert.ok(by("id", "pane-header--open-pane-commands-p"));
     assert.ok(by("id", "pane-header--split-pane-right-from-title-p"));
     assert.ok(by("accessibility_label", "Open pane commands"));
@@ -211,7 +217,7 @@ it("drag starts at eight pixels and releases after fifteen stationary ticks", ()
   assert.deepEqual(calls.at(-1), ["orca-header.pane-drag", null]);
 });
 
-it("crew polling updates only on signature change and an abandoned popup closes", () => {
+it("agent group polling updates only on signature change and an abandoned popup closes", () => {
   const { view, cx, ticks, visible } = setup();
   let notices = 0;
   cx.notify = () => notices++;
@@ -272,7 +278,7 @@ const member = (
   extra: Partial<TerminalInfo> = {},
 ): TerminalInfo => ({ address, parent: "tty", state: "live", status, ...extra });
 
-it("the crew chip opens its popup and a crew row focuses that agent, closing the popup", () => {
+it("the agent group chip opens its popup and a agent group row focuses that agent, closing the popup", () => {
   const { view, cx, calls } = setup([
     member("c1", "working", { title: "build" }),
     member("c2", "blocked"),
@@ -326,15 +332,15 @@ it("hovering the header repaints it and a plain press on the handle only cancels
   const timer = nth(ticks);
   event(handle, "on_mouse_up", "left")({ position: { x: 0, y: 48 } }, cx);
   assert.equal(timer.cancelled, true);
-  assert.equal(view.dragStart, null);
+  assert.equal(view.drag.dragStart, null);
   timer.tick(cx);
-  assert.equal(view.pollTimer, null);
+  assert.equal(view.drag.pollTimer, null);
 });
 
 it("a drag that never reaches eight pixels or loses the pointer starts nothing", () => {
   const { view, cx, ticks, calls } = setup();
   clearPointer();
-  view.startPaneDrag({ x: 0, y: 48 }, "p", "tty", cx);
+  view.drag.start({ x: 0, y: 48 }, "p", "tty", cx);
   nth(ticks).tick(cx);
   assert.equal(calls.length, 0, "no window, no pointer");
   setPointer(null);
@@ -342,14 +348,14 @@ it("a drag that never reaches eight pixels or loses the pointer starts nothing",
   assert.equal(calls.length, 0);
   setPointer({ x: 7, y: 48 });
   nth(ticks).tick(cx);
-  assert.deepEqual([view.isDragging, calls.length], [false, 0]);
+  assert.deepEqual([view.drag.isDragging, calls.length], [false, 0]);
 });
 
 it("a drag released below the tabBar clears the broadcast without unsplitting, and zoom scales the tabBar", () => {
   const { view, cx, ticks, calls } = setup([], 2);
   let at = { x: 0, y: 120 };
   setPointer(() => at);
-  view.startPaneDrag({ x: 0, y: 120 }, "p", "tty", cx);
+  view.drag.start({ x: 0, y: 120 }, "p", "tty", cx);
   at = { x: 20, y: 120 };
   nth(ticks).tick(cx);
   assert.deepEqual(calls[0], [
@@ -365,10 +371,10 @@ it("a drag released below the tabBar clears the broadcast without unsplitting, a
     "orca-header.action",
     { kind: "unsplit-to-tab", terminal: "tty", pane: "p", dropX: 20 },
   ]);
-  view.startPaneDrag({ x: 0, y: 200 }, "p", "tty", cx);
-  view.finishPaneDrag({ x: 0, y: 200 }, cx);
+  view.drag.start({ x: 0, y: 200 }, "p", "tty", cx);
+  view.drag.finish({ x: 0, y: 200 }, cx);
   assert.deepEqual(calls.at(-1), ["orca-header.pane-drag", null], "released below the tabBar");
-  view.finishPaneDrag({ x: 0, y: 0 }, cx);
+  view.drag.finish({ x: 0, y: 0 }, cx);
   assert.deepEqual(calls.at(-1), ["orca-header.pane-drag", null], "nothing was being dragged");
 });
 
@@ -377,7 +383,7 @@ it("ending a drag that never started does nothing and one that did not travel op
   clearPointer();
   view.endPaneDrag({ x: 1, y: 2 }, "p", "tty", cx);
   assert.deepEqual(calls, []);
-  view.startPaneDrag({ x: 1, y: 200 }, "p", "tty", cx);
+  view.drag.start({ x: 1, y: 200 }, "p", "tty", cx);
   view.endPaneDrag({ x: 1, y: 200 }, "p", "tty", cx);
   assert.deepEqual(calls, [
     ["orca-header.pane-drag", null],
@@ -403,15 +409,15 @@ it("a popup polls its own pane and a header without a pane renders empty", () =>
 it("a second press cancels the first poll, a poll with no drag stops itself and the plus splits right", () => {
   const { view, cx, ticks, calls } = setup();
   setPointer({ x: 0, y: 48 });
-  view.startPaneDrag({ x: 0, y: 48 }, "p", "tty", cx);
+  view.drag.start({ x: 0, y: 48 }, "p", "tty", cx);
   const first = nth(ticks);
-  view.startPaneDrag({ x: 0, y: 48 }, "p", "tty", cx);
+  view.drag.start({ x: 0, y: 48 }, "p", "tty", cx);
   assert.equal(first.cancelled, true);
   const second = nth(ticks);
-  view.dragStart = null;
+  view.drag.dragStart = null;
   second.tick(cx);
   assert.equal(second.cancelled, true);
-  assert.equal(view.pollTimer, null);
+  assert.equal(view.drag.pollTimer, null);
   const plus = nodes(tree(view, cx)).find(
     (n) =>
       has(n, "tooltip", "Split terminal right") && !has(n, "id", "pane-header--split-pane-right-p"),
@@ -446,7 +452,7 @@ it("zoom is coerced in the tabBar height, as before", () => {
   host.settings = { zoom: "2" };
   let at = { x: 0, y: 96 };
   setPointer(() => at);
-  view.startPaneDrag({ x: 0, y: 96 }, "p", "tty", cx);
+  view.drag.start({ x: 0, y: 96 }, "p", "tty", cx);
   at = { x: 20, y: 96 };
   nth(ticks).tick(cx);
   assert.deepEqual(calls[0], [
@@ -459,7 +465,7 @@ it("zoom is coerced in the tabBar height, as before", () => {
 it("a window without a pointer read throws, as before", () => {
   const { view, cx, ticks } = setup();
   Object.defineProperty(globalThis, "window", { value: {}, configurable: true });
-  view.startPaneDrag({ x: 0, y: 48 }, "p", "tty", cx);
+  view.drag.start({ x: 0, y: 48 }, "p", "tty", cx);
   assert.throws(() => nth(ticks).tick(cx), TypeError);
   clearPointer();
 });
@@ -471,4 +477,40 @@ it("theme tokens pass through unchanged, as before", () => {
   const popup = new Pane();
   popup.init({}, cx);
   assert.ok(has(tree(popup, cx), "bg", "grey"));
+});
+
+it("every nested header action stops propagation so the header focus handler never fires", () => {
+  const { view, visible, pane, calls } = setup();
+  visible.push({ ...pane, pane: "other" });
+  let stopped = 0;
+  const cx = asyncContext({ notify() {}, stop_propagation: () => stopped++ });
+  const root = nodes(tree(view, cx));
+  const ids = [
+    "pane-header--close-pane-title-p",
+    "pane-header--split-pane-right-from-title-p",
+    "pane-header--open-pane-commands-p",
+    "pane-header--open-pane-actions-button-p",
+    "pane-header--split-pane-right-p",
+    "pane-header--split-pane-down-p",
+    "pane-header--close-pane-p",
+  ];
+  for (const id of ids) {
+    stopped = 0;
+    calls.length = 0;
+    event(
+      root.find((n) => has(n, "id", id)),
+      "on_click",
+    )({}, cx);
+    assert.equal(stopped, 1, id);
+    assert.equal(
+      calls.some(
+        (call) =>
+          call[0] === "pane.focus" &&
+          id !== "pane-header--open-pane-commands-p" &&
+          id !== "pane-header--open-pane-actions-button-p",
+      ),
+      false,
+      id,
+    );
+  }
 });
