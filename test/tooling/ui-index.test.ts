@@ -136,6 +136,7 @@ it("a migrated feature mod points at registered TypeScript sources and tests", (
     "src/composables/right-sidebar/panel-views.ts",
   ]);
   assert.deepEqual(index.mods["orca-right-sidebar-header"].tests, [
+    "test/components/header/golden.test.ts",
     "test/components/right-sidebar/main.test.ts",
     "test/composables/right-sidebar/panel-gating.test.ts",
     "test/composables/right-sidebar/panel-views.test.ts",

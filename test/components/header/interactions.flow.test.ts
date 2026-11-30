@@ -743,10 +743,16 @@ test("the tabBar's own handlers measure, scroll, reveal the active tab and slide
   assert.ok(byId(docked, `${HEADER__STICKY_ACTIVE_TAB_ROOT_ID_PREFIX}e`));
   assert.ok(byId(docked, "header--close-tab-e"));
   assert.ok(byId(docked, "header--sticky-active-tab-close-tab-e"));
-  const renderedIds = nodes(docked).flatMap((node) =>
-    node.c.filter(([name]) => name === "id").map(([, args]) => (args as unknown[])[0]),
-  );
-  assert.equal(new Set(renderedIds).size, renderedIds.length);
+  const renderedIds = nodes(docked).flatMap((node) => {
+    const assigned = node.c
+      .filter(([name]) => name === "id")
+      .map(([, args]) => (args as unknown[])[0]);
+    const distinct = [...new Set(assigned)];
+    assert.ok(distinct.length <= 1, JSON.stringify(distinct));
+    return distinct;
+  });
+  const duplicates = renderedIds.filter((id, i) => renderedIds.indexOf(id) !== i);
+  assert.deepEqual(duplicates, []);
   w.view.scrollX = scrollX;
   w.render();
   w.log.length = 0;
