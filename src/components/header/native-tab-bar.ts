@@ -106,16 +106,14 @@ import {
   DROP_KEY,
   type DropRecord,
 } from "../../composables/tab-drag/tab-drop.js";
+import type { HeaderTheme, TabBarFrame, TabGeometry } from "./types.js";
 import type {
   Flag,
   HeaderProps,
-  HeaderTheme,
   LayoutNode,
   Point,
-  TabBarFrame,
-  TabGeometry,
   WindowState,
-} from "./types.js";
+} from "../../services/desktop/layout-types.js";
 import {
   TAB_BAR__SLIDE_MS,
   TAB_BAR__HEIGHT_PX,

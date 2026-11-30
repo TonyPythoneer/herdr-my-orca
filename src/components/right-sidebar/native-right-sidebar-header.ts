@@ -1,19 +1,10 @@
+import { isGitWorkTree } from "../../services/source-control/work-tree-probe.js";
 import { RIGHT_SIDEBAR__VIEW_SWITCHER_ID } from "../../config/definitions/ui-ids/right-sidebar-ids.js";
 import { RIGHT_SIDEBAR_HEADER__PANEL_TOGGLE_BUTTON_ID_PREFIX } from "../../config/definitions/ui-ids/right-sidebar-header-ids.js";
 import { LAYOUT__RIGHT_SIDEBAR_BODY_ID } from "../../config/definitions/layout-ids.js";
 import { View, div, svg, type AsyncContext, type Color, type NativeElement } from "gpui-kit";
 import { Button, h_flex } from "gpui-base";
-import {
-  theme,
-  run,
-  layout,
-  panes,
-  spaces,
-  focused,
-  exec,
-  nextCommand,
-  type SpaceInfo,
-} from "herdr";
+import { theme, run, layout, panes, spaces, focused, nextCommand, type SpaceInfo } from "herdr";
 import { visibleTools, fallbackChild } from "../../composables/right-sidebar/panel-gating.js";
 import { viewCommands } from "../../composables/right-sidebar/panel-views.js";
 import { RIGHT_SIDEBAR_HEADER__PROBE_TTL_MS } from "../../config/system-settings/right-sidebar-header-policy.js";
@@ -53,14 +44,6 @@ function tint(hex: string, alpha: number): Color {
     .padStart(2, "0");
   return (/^#[0-9a-f]{6}$/i.test(hex) ? `${hex}${alphaHex}` : hex) as Color;
 }
-
-const READ = [
-  "--no-optional-locks",
-  "-c",
-  "core.fsmonitor=false",
-  "-c",
-  "diff.autoRefreshIndex=false",
-];
 
 const activeSpace = (): SpaceInfo | undefined => (spaces() ?? []).find((space) => space.active);
 const isInside = (path: string, folder: string): boolean =>
@@ -115,12 +98,9 @@ function refreshRepoState(cx: AsyncContext, { cwd, on }: Location): void {
     pending: true,
   };
   cx.spawn(async (spawnCx) => {
-    const result = await exec("git", [...READ, "rev-parse", "--show-toplevel"], { cwd, on }).catch(
-      () => null,
-    );
+    const ok = await isGitWorkTree({ cwd, on });
     if (gitCache.cwd !== cwd || gitCache.on !== on) return;
     gitCache.pending = false;
-    const ok = result?.code === 0;
     const changed = !gitCache.resolved || gitCache.ok !== ok;
     gitCache.ok = ok;
     gitCache.resolved = true;

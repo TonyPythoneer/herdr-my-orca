@@ -15,7 +15,8 @@ import { h_flex, v_flex } from "gpui-base";
 import { closeOverlay, props, run, spaces } from "herdr";
 import { closePlan } from "../../services/tabs/close-plan.js";
 import { DialogButton } from "../../primitives/dialog-button.js";
-import type { ConfirmClose, HeaderProps, HeaderTheme } from "./types.js";
+import type { HeaderTheme } from "./types.js";
+import type { ConfirmClose, HeaderProps } from "../../services/desktop/layout-types.js";
 import { headerTheme } from "./theme.js";
 
 export type DialogView = {

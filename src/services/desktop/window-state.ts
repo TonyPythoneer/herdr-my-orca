@@ -4,7 +4,7 @@ import {
   TAB_BAR__WINDOW_RETRY_COUNT,
   TAB_BAR__WINDOW_RETRY_MS,
 } from "../../config/ui-settings/header/tab-bar.js";
-import type { WindowState } from "../../components/header/types.js";
+import type { WindowState } from "./layout-types.js";
 
 export function seedWindowState(
   cx: AsyncContext,

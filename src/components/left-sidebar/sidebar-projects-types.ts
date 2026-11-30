@@ -1,3 +1,4 @@
+import type { Review } from "../../services/projects/git-identity.js";
 import type { Color, Context, Entity } from "gpui-kit";
 import type { AgentInfo, PaneInfo, SpaceInfo } from "herdr";
 import type { GitInfo, PlanRow, Workspace } from "../../services/worktrees/worktree-plan.js";
@@ -19,7 +20,7 @@ export type SidebarTheme = {
   surface: Color;
 };
 
-export type Review = { number: number; title?: string | null; state: string; url?: string };
+export type { Review };
 export type SidebarRowData = {
   r: PlanRow & { pos: number; count: number };
   t: SidebarTheme;

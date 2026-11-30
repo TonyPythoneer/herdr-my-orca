@@ -1,3 +1,4 @@
+import { forkTabName } from "../../services/agent-handoff/fork-tab-name.js";
 import {
   HANDOFF__COPY_PROMPT_BUTTON_ID,
   HANDOFF__DIALOG_CLOSE_BUTTON_ID,
@@ -16,18 +17,7 @@ import {
   type NativeElement,
 } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import {
-  run,
-  props,
-  closeOverlay,
-  theme,
-  panes,
-  agents,
-  knownAgents,
-  spaces,
-  hc,
-  exec,
-} from "herdr";
+import { run, props, closeOverlay, theme, panes, agents, knownAgents, spaces, hc } from "herdr";
 import { copyText } from "../../services/desktop/clip.js";
 import { DialogButton } from "../../primitives/dialog-button.js";
 import {
@@ -67,8 +57,6 @@ const AGENT_CATALOG: AgentSpec[] = [
   { id: "cursor", name: "Cursor Agent", run: ["cursor-agent"] },
   { id: "aider", name: "Aider", run: ["aider"] },
 ];
-
-const FORK_TAB_FALLBACK_NAME = "Session Fork";
 
 const overlayId = (): string => (props() as HandoffProps | undefined)?.overlay as string;
 
@@ -231,7 +219,7 @@ export default class HandoffDialog extends View {
     cx.notify();
 
     const prompt = this.getForkPrompt();
-    const name = await this.forkTabName();
+    const name = await forkTabName(this.cwd);
 
     run("tab.new", {
       name,
@@ -240,20 +228,6 @@ export default class HandoffDialog extends View {
     });
 
     closeOverlay(overlayId());
-  }
-
-  async forkTabName(): Promise<string> {
-    if (!this.cwd) return FORK_TAB_FALLBACK_NAME;
-
-    const gitTop = await exec("git", ["rev-parse", "--show-toplevel"], {
-      cwd: this.cwd,
-    }).catch(() => null);
-    if (gitTop?.code !== 0) return FORK_TAB_FALLBACK_NAME;
-    const branchRes = await exec("git", ["branch", "--show-current"], {
-      cwd: this.cwd,
-    }).catch(() => null);
-    const currentBranch = branchRes?.code === 0 ? branchRes.stdout.trim() : "main";
-    return `Fork: ${currentBranch || "session"}-fork`;
   }
 
   render(_cx: Context): NativeElement {

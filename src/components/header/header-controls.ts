@@ -21,7 +21,8 @@ import { IconButton } from "../../primitives/icon-button.js";
 import { find, layoutTree, toggleLeft, zoomOf } from "../../composables/tab-bar/header-layout.js";
 import { TAB_BAR__SLIDE_MS } from "../../config/ui-settings/header/tab-bar.js";
 import { handleMouseDown, renderTabItem, tint, type TabBarFrame } from "./tab-item.js";
-import type { HeaderTheme, LayoutNode, Tabs, WindowState } from "./types.js";
+import type { HeaderTheme, Tabs } from "./types.js";
+import type { LayoutNode, WindowState } from "../../services/desktop/layout-types.js";
 
 const SHARED_ASSET_PATHS: Record<string, string> = {
   "mods/orca-header/chevron-left.svg": "mods/orca-assets/chevron-left--orca-header.svg",

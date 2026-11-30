@@ -1,4 +1,4 @@
-import type { Flag, LayoutNode } from "../../components/header/types.js";
+import type { Flag, LayoutNode } from "../../services/desktop/layout-types.js";
 import {
   LAYOUT__AGENT_SETTINGS_PAGE_ID,
   LAYOUT__TERMINALS_PAGE_ID,

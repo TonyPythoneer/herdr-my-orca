@@ -20,7 +20,6 @@ import {
   agents,
   run,
   openOverlay,
-  exec,
   hc,
   notify,
   theme,
@@ -34,15 +33,17 @@ import {
   type AgentInfo,
   type SpaceInfo,
 } from "herdr";
-import {
-  tint,
-  parseRemote,
-  avatarUrlFor,
-  ensureAvatar,
-  avatarFile,
-  type RemoteRepo,
-} from "../../services/projects/project.js";
+import { tint, ensureAvatar, avatarFile } from "../../services/projects/project.js";
 import { repoMark } from "./project-mark.js";
+import {
+  isFolderMissing,
+  listPullRequests,
+  listRepositoryWorktrees,
+  openUrl,
+  readBranchStatus,
+  readGitInfo,
+  reviewFromPullRequests,
+} from "../../services/projects/git-identity.js";
 
 import { getProjectGroupHeaderPaddingLeft } from "./indentation.js";
 import { tip, tipMark } from "./tip.js";
@@ -51,7 +52,6 @@ import {
   parseWorktreeList,
   place,
   where,
-  base,
   readPair as readRawPair,
   foldKey,
   projectWorktreePlan,
@@ -109,18 +109,6 @@ const FALLBACK = 60000;
 
 const MAX_RETAINED_OPERATIONS = 16;
 
-type RemoteIdentity = { baseRepo: string | null; head: string | null; owner: string | null };
-type GitIdentity = { topDir: string; commonDir: string; name: string };
-type PullRequest = {
-  number?: number;
-  title?: string | null;
-  state?: string;
-  merged_at?: string | null;
-  draft?: boolean;
-  html_url?: string;
-  head?: { repo?: { owner?: { login?: string } | null } | null; user?: { login?: string } | null };
-  user?: { login?: string } | null;
-};
 type RetainedData = SidebarRowData;
 type RetainedRow = SidebarHeldRow;
 type RemoteMachine = {
@@ -217,134 +205,6 @@ function sidebarFrame(inner: Element): NativeElement {
         .bottom(0)
         .bg(themeColor(/^#[0-9a-f]{6}$/i.test(bg) ? `${bg}${alpha}` : bg)),
     );
-}
-
-async function readGitIdentity(cwd: string, on: string | null): Promise<GitIdentity> {
-  const top = await exec("git", ["rev-parse", "--show-toplevel"], { cwd, on });
-  const topDir = top.stdout.trim();
-  const common = await exec("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], {
-    cwd,
-    on,
-  });
-  const commonDir = common.stdout.trim();
-  if (top.code !== 0 || common.code !== 0 || !topDir || !commonDir)
-    throw new Error("Incomplete git identity");
-  const name = commonDir.endsWith("/.git")
-    ? base(commonDir.slice(0, -5))
-    : base(commonDir).replace(/\.git$/, "");
-  return { topDir, commonDir, name };
-}
-
-async function forkParent(
-  origin: RemoteRepo,
-  cwd: string,
-): Promise<{ owner: string; repo: string } | null> {
-  const q = await exec(
-    "gh",
-    ["repo", "view", `${origin.owner}/${origin.repo}`, "--json", "isFork,parent"],
-    { cwd },
-  ).catch(() => null);
-  if (q?.code !== 0) return null;
-  const d = JSON.parse(q.stdout);
-  const owner = d?.parent?.owner?.login;
-  const repo = d?.parent?.name;
-  return d?.isFork && owner && repo ? { owner, repo } : null;
-}
-
-async function fillRemoteIdentity(
-  found: RemoteIdentity,
-  cwd: string,
-  on: string | null,
-): Promise<void> {
-  const origin = await exec("git", ["remote", "get-url", "origin"], { cwd, on });
-  const o = origin.code === 0 ? parseRemote(origin.stdout) : null;
-  if (!o) return;
-  found.head = o.owner;
-  const u = await upstreamRemote(cwd, on);
-  found.baseRepo = `${(u ?? o).owner}/${(u ?? o).repo}`;
-  let slug = u && !(u.owner === o.owner && u.repo === o.repo) ? u : null;
-
-  const parent = !slug && !on ? await forkParent(o, cwd) : null;
-  if (parent) {
-    slug = { host: o.host, owner: parent.owner, repo: parent.repo };
-
-    found.baseRepo = `${parent.owner}/${parent.repo}`;
-  }
-  found.owner = avatarOwner(o, slug);
-}
-
-function avatarOwner(origin: RemoteRepo, slug: RemoteRepo | null): string | null {
-  return avatarUrlFor(slug && slug.repo !== origin.repo ? origin : (slug ?? origin));
-}
-
-async function upstreamRemote(cwd: string, on: string | null): Promise<RemoteRepo | null> {
-  const up = await exec("git", ["remote", "get-url", "upstream"], { cwd, on }).catch(() => null);
-  return up?.code === 0 ? parseRemote(up.stdout) : null;
-}
-
-async function readRemoteIdentity(cwd: string, on: string | null): Promise<RemoteIdentity> {
-  const found: RemoteIdentity = { baseRepo: null, head: null, owner: null };
-  try {
-    await fillRemoteIdentity(found, cwd, on);
-  } catch {}
-  return found;
-}
-
-function branchOf(status: string): string | null {
-  let branch = null;
-  for (const line of status.split("\n")) {
-    if (line.startsWith("# branch.head ")) branch = line.slice(14);
-  }
-  return branch;
-}
-
-async function readGitInfo(
-  status: string,
-  cwd: string,
-  on: string | null,
-): Promise<{ info: GitInfo; commonDir: string }> {
-  const { topDir, commonDir, name } = await readGitIdentity(cwd, on);
-  const { baseRepo, head, owner } = await readRemoteIdentity(cwd, on);
-  const info: GitInfo = {
-    name,
-    top: topDir,
-    branch: branchOf(status),
-    owner,
-    base: baseRepo,
-    head,
-    repo: JSON.stringify([on, commonDir]),
-    linked: commonDir !== `${topDir}/.git`,
-  };
-
-  const wt = await exec("git", ["worktree", "list", "--porcelain"], { cwd, on });
-  if (wt.code !== 0) throw new Error("Couldn't list git worktrees");
-  info.worktrees = parseWorktreeList(wt.stdout);
-  return { info, commonDir };
-}
-
-function pullRequestState(pr: PullRequest): string {
-  if (pr.merged_at) return "merged";
-  if (pr.draft) return "draft";
-  return String(pr.state ?? "").toLowerCase();
-}
-
-function reviewFromPullRequests(list: PullRequest[], head: string): Review | null {
-  const mine = list.filter((p) => {
-    const o = String(
-      p.head?.repo?.owner?.login ?? p.head?.user?.login ?? p.user?.login ?? "",
-    ).toLowerCase();
-    return o === String(head).toLowerCase();
-  });
-  const first = mine.find((p) => String(p.state ?? "").toLowerCase() === "open") ?? mine[0];
-  if (!first?.number) return null;
-  const review: Review = {
-    number: first.number,
-    title: first.title,
-    state: pullRequestState(first),
-  };
-
-  if (first.html_url) review.url = first.html_url;
-  return review;
 }
 
 function gitFacts(
@@ -648,8 +508,7 @@ export default class Spaces extends View implements SidebarCardOwner {
     let changed = false;
     for (const folder of unseen) {
       this.savedChecked.add(folder);
-      const r = await exec("test", ["-d", folder]).catch(() => null);
-      const missing = r ? r.code !== 0 : false;
+      const missing = await isFolderMissing(folder);
       if (missing !== this.missingFolders.has(folder)) {
         if (missing) this.missingFolders.add(folder);
         else this.missingFolders.delete(folder);
@@ -861,19 +720,7 @@ export default class Spaces extends View implements SidebarCardOwner {
     const stillCurrent = () => !this.closed && this.checked[key] === started;
     this.unsure.delete(key);
     try {
-      const r = await exec(
-        "git",
-        [
-          "--no-optional-locks",
-          "-c",
-          "core.fsmonitor=false",
-          "status",
-          "--porcelain=v2",
-          "--branch",
-          "--untracked-files=no",
-        ],
-        { cwd, on },
-      );
+      const r = await readBranchStatus(cwd, on);
       if (!stillCurrent()) return;
       if (r.code !== 0) return await this.checkFailed(key, cached, on, stillCurrent, r.stderr);
       if (!cwd) return;
@@ -923,11 +770,7 @@ export default class Spaces extends View implements SidebarCardOwner {
     if (!cached?.linked) return;
     try {
       const repoDirectory = readPair(cached.repo)[1];
-      const wt = await exec(
-        "git",
-        ["--git-dir", repoDirectory ?? "", "worktree", "list", "--porcelain"],
-        { on },
-      );
+      const wt = await listRepositoryWorktrees(repoDirectory ?? "", on);
       if (wt.code === 0 && stillCurrent()) {
         const worktrees = parseWorktreeList(wt.stdout);
         for (const entry of Object.values(this.git))
@@ -1003,8 +846,7 @@ export default class Spaces extends View implements SidebarCardOwner {
         const q =
           `repos/${owner}/${repo}/pulls?head=${encodeURIComponent(`${head}:${branch}`)}` +
           `&state=all&per_page=${BRANCH_PR_LOOKUP_PAGE_SIZE}`;
-        const r = await exec("gh", ["api", q], { cwd });
-        const list = (r.code === 0 ? JSON.parse(r.stdout || "[]") : []) as PullRequest[];
+        const list = await listPullRequests(q, cwd);
         this.setPr(key, reviewFromPullRequests(list, head));
       } catch {
         this.setPr(key, null);
@@ -1520,8 +1362,7 @@ export default class Spaces extends View implements SidebarCardOwner {
   openPR(pr: Review, info: GitInfo | null | undefined): void {
     const url = this.prURL(pr, info);
     if (!url) return;
-    const opener = window()?.platform === "macos" ? "open" : "xdg-open";
-    exec(opener, [url]).catch((error) =>
+    openUrl(url, window()?.platform).catch((error) =>
       notify({
         title: `Failed to open PR #${pr.number}`,
         body: String(error?.message ?? error),

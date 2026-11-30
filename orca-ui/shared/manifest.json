@@ -837,6 +837,37 @@
     {
       "source": "src/composables/bottom-ports/port-refresh.ts",
       "outputs": ["mods/orca-status-ports/port-refresh.js"]
+    },
+    {
+      "source": "src/services/projects/git-identity.ts",
+      "outputs": ["mods/orca-sidebar-projects/git-identity.js"]
+    },
+    {
+      "source": "src/services/agent-handoff/fork-tab-name.ts",
+      "outputs": ["mods/orca-handoff/fork-tab-name.js"]
+    },
+    {
+      "source": "src/services/source-control/work-tree-probe.ts",
+      "outputs": ["mods/orca-right-sidebar-header/work-tree-probe.js"]
+    },
+    {
+      "source": "src/services/files/directory-listing.ts",
+      "outputs": ["mods/orca-files/directory-listing.js"]
+    },
+    {
+      "source": "src/services/files/open-in-apps.ts",
+      "outputs": ["mods/orca-files/open-in-apps.js"]
+    },
+    {
+      "source": "src/services/files/workspace-files.ts",
+      "outputs": ["mods/orca-files/workspace-files.js"]
+    },
+    {
+      "source": "src/services/source-control/git-read-options.ts",
+      "outputs": [
+        "mods/orca-files/git-read-options.js",
+        "mods/orca-right-sidebar-header/git-read-options.js"
+      ]
     }
   ]
 }

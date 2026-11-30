@@ -1,5 +1,5 @@
 import type { AsyncContext } from "gpui-kit";
-import type { HeaderProps, LayoutNode } from "../../components/header/types.js";
+import type { HeaderProps, LayoutNode } from "../../services/desktop/layout-types.js";
 import { SIDEBAR_ANIMATION__DURATION_MS } from "../../config/ui-settings/sidebar-animation.js";
 import {
   SIDEBAR_VISIBILITY__CLOCK_GUARD_MS,

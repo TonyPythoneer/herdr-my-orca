@@ -1,4 +1,4 @@
-import type { LayoutNode } from "../../components/header/types.js";
+import type { LayoutNode } from "../../services/desktop/layout-types.js";
 import {
   TAB_BAR__SIDEBAR_DEFAULT_OPEN_PX,
   TAB_BAR__STEPPED_MOTION_BASE_MS,

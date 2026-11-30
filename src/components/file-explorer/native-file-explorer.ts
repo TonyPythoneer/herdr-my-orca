@@ -1,6 +1,13 @@
 // Derived from Herdr App's defaults/mods/files/main.js (Apache-2.0, Copyright Herdr App authors).
 // Modified for herdr-orca; see LICENSE and NOTICE.
 
+import { directory, type FileEntry } from "../../services/files/directory-listing.js";
+import {
+  customizeApps,
+  openInApps,
+  openWithApp,
+  type FileOpenApp,
+} from "../../services/files/open-in-apps.js";
 import {
   View,
   div,
@@ -41,7 +48,6 @@ import {
   shared,
   setShared,
   nextCommand,
-  appHome,
 } from "herdr";
 import { copyText, reveal } from "../../services/desktop/clip.js";
 import { deleteTarget, type DeleteTarget } from "../../services/files/delete-target.js";
@@ -51,7 +57,13 @@ import { canEditPath, writeEditorFile } from "../../services/files/editor-path.j
 import type { ShellExec, WorkspaceTarget } from "../../services/files/workspace-path.js";
 import { resolveTreeKey } from "../../composables/file-explorer/tree-nav.js";
 import { splitGlobs, searchResults } from "../../services/files/text-search.js";
-import { parseStatus } from "../../services/source-control/git-status.js";
+import type { parseStatus } from "../../services/source-control/git-status.js";
+import {
+  copyFileToClipboard,
+  listWorkspacePaths,
+  readGitDecorations,
+  searchWorkspaceText,
+} from "../../services/files/workspace-files.js";
 import { panelFrame } from "../right-sidebar/panel-motion.js";
 import { SPINNER__PERIOD_MS } from "../../config/ui-settings/primitives/ui-settings.js";
 import {
@@ -88,7 +100,6 @@ import {
 } from "../../config/definitions/ui-ids/files-ids.js";
 import { themeColor } from "../../primitives/theme-color.js";
 
-type FileEntry = { name: string; dir: boolean; link?: boolean };
 type FileLocation = { cwd: string | null; on: string | null; space: string | undefined };
 type FileContext = { cwd: string | null; on: string | null; key: string };
 type FileRow = FileEntry & { path: string; entry: FileEntry; depth: number; open: boolean };
@@ -136,7 +147,6 @@ type FilePreviewRequest = {
   pathSafe: boolean;
 };
 type FilePreviewResult = { text: string | null; draft: FileDraft | null };
-type FileOpenApp = { label: string; app: string };
 type FileRowEdge = { left: number; right: number; y: number };
 type ViewportSize = { width: number; height: number };
 type FileRequestTarget = {
@@ -221,16 +231,6 @@ function isFileFilterMap(value: unknown): value is FileFilterMap {
   );
 }
 
-function isOpenApp(value: unknown): value is FileOpenApp {
-  if (!value || typeof value !== "object") return false;
-  return (
-    "label" in value &&
-    typeof value.label === "string" &&
-    "app" in value &&
-    typeof value.app === "string"
-  );
-}
-
 const plat = (): string | null =>
   typeof window === "function" ? (window()?.platform ?? null) : null;
 
@@ -239,7 +239,6 @@ const byPlatform = <T>(table: Record<string, T>, fallback: T): T => {
   return Object.hasOwn(table, platform) ? table[platform] : fallback;
 };
 
-const openInFile = (): string => `${appHome()}/open-in-apps.json`;
 const fileShellExec: ShellExec = (command, args, options) => {
   const on = options?.on;
   return exec(command, [...args], { on: typeof on === "string" || on === null ? on : undefined });
@@ -254,46 +253,6 @@ function globalViewport(): ViewportSize | null {
   return isRecord(size) && typeof size.width === "number" && typeof size.height === "number"
     ? { width: size.width, height: size.height }
     : null;
-}
-
-const OPEN_WITH =
-  'ObjC.import("AppKit"); function run(argv) { const a = $.NSWorkspace.sharedWorkspace.URLsForApplicationsToOpenURL($.NSURL.fileURLWithPath(argv[0])), out = []; for (let i = 0; i < a.count; i++) out.push(ObjC.unwrap(a.objectAtIndex(i).path)); return out.join("\n"); }';
-async function systemApps(full: string): Promise<FileOpenApp[]> {
-  if (plat() !== "macos") return [];
-  const r = await exec("osascript", ["-l", "JavaScript", "-e", OPEN_WITH, full]).catch(() => null);
-  return (r?.stdout ?? "")
-    .split("\n")
-    .filter(Boolean)
-    .map((app) => ({ label: app.replace(/^.*\//, "").replace(/\.app$/, ""), app }));
-}
-async function openInApps(full: string): Promise<FileOpenApp[]> {
-  try {
-    const list: unknown = JSON.parse((await readTextFile(openInFile())) ?? "");
-    if (Array.isArray(list) && list.length) return list.filter(isOpenApp);
-  } catch {}
-  return systemApps(full);
-}
-
-async function customizeApps(apps: FileOpenApp[], close: () => void): Promise<void> {
-  if (
-    apps.length &&
-    (await readTextFile(openInFile()).then(
-      () => false,
-      () => true,
-    ))
-  ) {
-    await writeTextFile(
-      openInFile(),
-      JSON.stringify(
-        apps.map(({ label, app }) => ({ label, app })),
-        null,
-        2,
-      ) + "\n",
-      null,
-    );
-  }
-  exec("open", ["-t", openInFile()]).catch(() => {});
-  close();
 }
 
 function closeOpenInPopup(menu: string | undefined): void {
@@ -315,14 +274,6 @@ function compareEntries(a: FileEntry, b: FileEntry): number {
     compareNames(a.name, b.name)
   );
 }
-
-const READ = [
-  "--no-optional-locks",
-  "-c",
-  "core.fsmonitor=false",
-  "-c",
-  "diff.autoRefreshIndex=false",
-];
 
 function location(): FileLocation {
   const space = (spaces() ?? []).find((s) => s.active);
@@ -415,42 +366,6 @@ function fileIcon(name: string): string {
   for (const compound of ["tar.bz2", "tar.gz", "tar.xz"])
     if (lower.endsWith(`.${compound}`)) return "file-archive";
   return (dot > 0 ? FILE_ICON_EXT[lower.slice(dot + 1)] : undefined) ?? "file";
-}
-
-async function directory(path: string, on: string | null): Promise<FileEntry[]> {
-  const windowsDirectory = async () => {
-    const r = await exec(
-      "powershell",
-      [
-        "-NoProfile",
-        "-Command",
-        "[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); & { param($p) @(Get-ChildItem -LiteralPath $p -Force -ErrorAction Stop | Where-Object Name -ne '.git' | Select-Object -First 501 | ForEach-Object { @{ name=$_.Name; dir=($_.PSIsContainer -and (-not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -or -not $_.LinkType -or ($_.Target -and [IO.Directory]::Exists(([IO.Path]::Combine([IO.Path]::GetDirectoryName($_.FullName), $_.Target[0])))))); link=($_.LinkType -ne $null) } }) | ConvertTo-Json -Compress } '" +
-          path.replace(/['‘’‚‛]/g, "$&$&") +
-          "'",
-      ],
-      { on },
-    );
-    if (r.code !== 0) throw new Error(r.stderr || "Cannot list this folder");
-    const result = JSON.parse(r.stdout || "[]");
-    return Array.isArray(result) ? result : [result];
-  };
-  if (!on && window()?.platform === "windows") return windowsDirectory();
-
-  const script =
-    'n=0; for p in "$1"/* "$1"/.[!.]* "$1"/..?*; do [ -e "$p" ] || [ -L "$p" ] || continue; name=${p##*/}; [ "$name" = .git ] && continue; if [ -d "$p" ]; then kind=d; elif [ -L "$p" ]; then kind=l; else kind=f; fi; printf "%s\\0%s\\0" "$kind" "$name"; n=$((n+1)); [ "$n" -gt 500 ] && break; done; test -d "$1"';
-  let r;
-  try {
-    r = await exec("sh", ["-c", script, "files", path], { on });
-  } catch (e) {
-    if (on && String(e).includes("cannot start sh: program not found")) return windowsDirectory();
-    throw e;
-  }
-  if (r.code !== 0) throw new Error(r.stderr || "Cannot list this folder");
-  const fields = r.stdout.split("\0"),
-    out = [];
-  for (let i = 0; i + 1 < fields.length; i += 2)
-    out.push({ name: fields[i + 1], dir: fields[i] === "d", link: fields[i] === "l" });
-  return out;
 }
 
 function gitStatusColor(mark: string, t: FileTheme): Color {
@@ -797,23 +712,7 @@ export default class Files extends View {
     cwd: string,
     on: string | null,
   ): Promise<{ decorations: ReturnType<typeof parseStatus>; git: boolean }> {
-    const top = await exec("git", [...READ, "rev-parse", "--show-toplevel"], { cwd, on }).catch(
-      () => null,
-    );
-
-    const posix = (p: string): string => p.replace(/\\/g, "/").replace(/\/+$/, "");
-    const root = posix(this.root ?? ""),
-      base = top?.stdout.trim() ? posix(top.stdout.trim()) : "";
-    let stdout = "";
-    if (top?.code === 0) {
-      const status = await exec(
-        "git",
-        [...READ, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignored=matching"],
-        { cwd, on },
-      ).catch(() => null);
-      if (status?.code === 0) stdout = status.stdout;
-    }
-    return { decorations: parseStatus(stdout, base, root, TOTAL), git: top?.code === 0 };
+    return readGitDecorations(cwd, on, this.root ?? "", TOTAL);
   }
 
   toggle(path: string, cx: UiContext): void {
@@ -883,22 +782,7 @@ export default class Files extends View {
     if (this.names?.key === key) return this.names.paths;
     const root = this.root;
     if (!root) return [];
-    let paths: string[] = [];
-    if (this.git) {
-      const r = await exec("git", [...READ, "ls-files", "-z", "-c", "-o"], {
-        cwd: root,
-        on: this.on,
-      }).catch(() => null);
-      if (r?.code === 0) paths = r.stdout.split("\0");
-    }
-    if (!paths.length) {
-      const r = await exec("rg", ["--files", "--hidden", "--no-ignore", "--null"], {
-        cwd: root,
-        on: this.on,
-      }).catch(() => null);
-
-      if (r?.stdout) paths = r.stdout.split("\0").map((p) => p.replace(/^\.\//, ""));
-    }
+    let paths = await listWorkspacePaths(root, this.on, this.git);
 
     paths = paths
       .filter((p) => p && p !== "." && p !== ".git" && !p.startsWith(".git/"))
@@ -1265,12 +1149,7 @@ export default class Files extends View {
     const { path, dir } = target;
     switch (name) {
       case "copy-file":
-        if (plat() === "macos")
-          exec("osascript", [
-            "-e",
-            "on run argv\nset the clipboard to (POSIX file (item 1 of argv))\nend run",
-            full,
-          ]).catch(() => {});
+        if (plat() === "macos") void copyFileToClipboard(full);
         else void copyText(full, cx);
         return close();
       case "copy-path":
@@ -1431,11 +1310,7 @@ export default class Files extends View {
     for (const pat of splitGlobs(this.include.value())) args.push("--glob", pat);
     for (const pat of splitGlobs(this.exclude.value())) args.push("--glob", `!${pat}`);
     args.push("--", query);
-    const r = await exec("rg", args, { cwd: this.root ?? undefined, on: this.on }).catch(
-      () => null,
-    );
-
-    return searchResults(r?.stdout || "");
+    return searchResults(await searchWorkspaceText(args, this.root ?? undefined, this.on));
   }
 
   flat(prefix: string, depth: number, out: FileRow[], source: FileTreeFilterSource): FileRow[] {
@@ -2017,7 +1892,7 @@ export default class Files extends View {
       .children(
         this.openApps.map((a) =>
           row(a.app, a.label, () => {
-            exec("open", ["-a", a.app, full]).catch(() => {});
+            void openWithApp(a.app, full);
             close();
           }),
         ),
@@ -2028,7 +1903,7 @@ export default class Files extends View {
           "customize",
           "Customize apps…",
           () => {
-            void customizeApps(this.openApps ?? [], close);
+            void customizeApps(this.openApps ?? []).then(close);
           },
           "square-pen",
         ),

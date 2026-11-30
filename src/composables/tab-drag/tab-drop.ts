@@ -12,7 +12,7 @@ import {
 } from "herdr";
 import { edgeZone, type Box, type Zone } from "./drop-zone.js";
 import { find, layoutTree, scaledWidth, visibleSize, zoomOf } from "../tab-bar/header-layout.js";
-import type { Point } from "../../components/header/types.js";
+import type { Point } from "../../services/desktop/layout-types.js";
 import {
   TAB_DRAG__DROP_STILL_TICK_COUNT,
   TAB_DRAG__INITIAL_TRACE_TICK_COUNT,
