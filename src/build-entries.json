@@ -236,6 +236,11 @@
       "output": "mods/orca-agent-settings/views.js"
     },
     {
+      "id": "orca-files-main",
+      "source": "src/components/file-explorer/native-file-explorer.ts",
+      "output": "mods/orca-files/main.js"
+    },
+    {
       "id": "orca-files-save-queue",
       "source": "src/services/files/save-queue.ts",
       "output": "mods/orca-files/save-queue.js"

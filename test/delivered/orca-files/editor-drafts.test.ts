@@ -10,7 +10,8 @@ function fixture(write, check = async () => true) {
   const calls = [];
   const source = readFileSync(new URL("../../../mods/orca-files/main.js", import.meta.url), "utf8")
     .replace(/^import .*;$/gm, "")
-    .replace("export default class Files", "class Files");
+    .replace("export default class Files", "class Files")
+    .replace(/^export \{ Files as default \};?$/gm, "");
   const scope = {
     View: class {},
     queueSave,

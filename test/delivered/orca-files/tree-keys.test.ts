@@ -8,7 +8,8 @@ function fixture() {
   const space = { active: true, folder: "/repo", machine: null, id: "space" };
   const source = readFileSync(new URL("../../../mods/orca-files/main.js", import.meta.url), "utf8")
     .replace(/^import .*;$/gm, "")
-    .replace("export default class Files", "class Files");
+    .replace("export default class Files", "class Files")
+    .replace(/^export \{ Files as default \};?$/gm, "");
   const overlays = [],
     copied = [];
   const scope = {
