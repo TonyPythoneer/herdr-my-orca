@@ -41,6 +41,11 @@
       "output": "mods/orca-split-menu/main.js"
     },
     {
+      "id": "orca-pane-header-agent-group-card",
+      "source": "src/components/pane-header/agent-group-card.ts",
+      "output": "mods/orca-pane-header/agent-group-card.js"
+    },
+    {
       "id": "agent-group-membership",
       "source": "src/composables/agent-group/agent-group-membership.ts",
       "output": "mods/orca-pane-header/agent-group-membership.js"

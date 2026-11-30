@@ -5,15 +5,11 @@ import {
   PANE_HEADER__OPEN_PANE_ACTIONS_BUTTON_ID_PREFIX,
   PANE_HEADER__OPEN_PANE_COMMANDS_ID_PREFIX,
   PANE_HEADER__ROOT_ID_PREFIX,
-  PANE_HEADER__SHOW_PANE_AGENT_GROUP_ID_PREFIX,
   PANE_HEADER__SPLIT_PANE_DOWN_ID_PREFIX,
   PANE_HEADER__SPLIT_PANE_RIGHT_FROM_TITLE_ID_PREFIX,
   PANE_HEADER__SPLIT_PANE_RIGHT_ID_PREFIX,
 } from "../../config/definitions/ui-ids/pane-header-ids.js";
-import {
-  PANE_AGENT_GROUP__MEMBER_ITEM_ID_PREFIX,
-  PANE_AGENT_GROUP__POPUP_ID,
-} from "../../config/definitions/ui-ids/pane-agent-group-ids.js";
+import {} from "../../config/definitions/ui-ids/pane-agent-group-ids.js";
 import {
   View,
   div,
@@ -28,7 +24,7 @@ import {
   type Point,
   type Task,
 } from "gpui-kit";
-import { h_flex, v_flex } from "gpui-base";
+import { h_flex } from "gpui-base";
 import {
   panes,
   props,
@@ -46,14 +42,13 @@ import {
 import { IconButton } from "../../primitives/icon-button.js";
 import {
   agentGroupMembershipOf,
-  agentGroupSections,
   agentGroupMembers,
   agentGroupSignature,
   type AgentGroupMembership,
-  type AgentGroupStatus,
   type TerminalInfo,
 } from "../../composables/agent-group/agent-group-membership.js";
-import { ASSET_DIR, statusMark, agentMark, type StatusPalette } from "./status.js";
+import { agentGroupCard, agentGroupChip } from "./agent-group-card.js";
+import { ASSET_DIR, type StatusPalette } from "./status.js";
 import { themeColor } from "../../primitives/theme-color.js";
 import {
   PANE_HEADER__ACTION_ACTIVE_OPACITY,
@@ -69,36 +64,12 @@ import {
   PANE_HEADER__COMMAND_BUTTON_RADIUS_PX,
   PANE_HEADER__COMMAND_ICON_TEXT_SIZE_PX,
   PANE_HEADER__COMMAND_LABEL_TEXT_SIZE_PX,
-  PANE_HEADER__AGENT_GROUP_CARD_HEADER_HEIGHT_PX,
-  PANE_HEADER__AGENT_GROUP_CARD_HEADER_PADDING_PX,
-  PANE_HEADER__AGENT_GROUP_CARD_TITLE_TEXT_SIZE_PX,
-  PANE_HEADER__AGENT_GROUP_CHIP_GAP_PX,
-  PANE_HEADER__AGENT_GROUP_CHIP_HEIGHT_PX,
-  PANE_HEADER__AGENT_GROUP_CHIP_HORIZONTAL_PADDING_PX,
-  PANE_HEADER__AGENT_GROUP_CHIP_RADIUS_PX,
-  PANE_HEADER__AGENT_GROUP_COUNT_TEXT_SIZE_PX,
-  PANE_HEADER__AGENT_GROUP_MARK_SIZE_PX,
-  PANE_HEADER__AGENT_GROUP_OVERFLOW_MARGIN_PX,
-  PANE_HEADER__AGENT_GROUP_OVERFLOW_TEXT_SIZE_PX,
   PANE_HEADER__AGENT_GROUP_POPUP_WIDTH_PX,
-  PANE_HEADER__AGENT_GROUP_ROW_GAP_PX,
-  PANE_HEADER__AGENT_GROUP_ROW_HEIGHT_PX,
-  PANE_HEADER__AGENT_GROUP_ROW_LEFT_PADDING_PX,
-  PANE_HEADER__AGENT_GROUP_ROW_RIGHT_PADDING_PX,
-  PANE_HEADER__AGENT_GROUP_ROW_TEXT_SIZE_PX,
-  PANE_HEADER__AGENT_GROUP_SECTION_BOTTOM_PADDING_PX,
-  PANE_HEADER__AGENT_GROUP_SECTION_GAP_PX,
-  PANE_HEADER__AGENT_GROUP_SECTION_LABEL_TEXT_SIZE_PX,
-  PANE_HEADER__AGENT_GROUP_SECTION_TOP_PADDING_PX,
-  PANE_HEADER__AGENT_GROUP_SLOT_OVERLAP_PX,
-  PANE_HEADER__AGENT_GROUP_SLOT_SIZE_PX,
-  PANE_HEADER__AGENT_GROUP_STACK_GAP_PX,
   PANE_HEADER__CLOSE_BUTTON_GLYPH_SIZE_PX,
   PANE_HEADER__CLOSE_BUTTON_RADIUS_PX,
   PANE_HEADER__CLOSE_BUTTON_SIZE_PX,
   PANE_HEADER__DRAG_START_DISTANCE_PX,
   PANE_HEADER__DRAG_STILL_TICK_COUNT,
-  PANE_HEADER__AGENT_GROUP_STACK_VISIBLE_COUNT,
   PANE_HEADER__GRIP_COLUMN_COUNT,
   PANE_HEADER__GRIP_DOT_SIZE_PX,
   PANE_HEADER__GRIP_GAP_PX,
@@ -130,16 +101,6 @@ import {
 
 const pointerOf = (host: object): Point | null =>
   Reflect.apply(Reflect.get(host, "mouse_position"), host, []);
-
-const GROUP_WORD: Record<AgentGroupStatus, string> = {
-  blocked: "need you",
-  working: "working",
-  done: "done",
-  idle: "idle",
-};
-
-const titleOf = (m: TerminalInfo): string =>
-  m.title?.trim() || m.report?.app || m.program?.name || m.address;
 
 const PANE_HEADER_DIR = "mods/orca-pane-header";
 const POPUP = "popup";
@@ -176,6 +137,13 @@ const PALETTE = {
   danger: "#ef4444",
   grip: "#ffffff66",
   agentGroupRowHover: "#4040402e",
+} as const;
+const AGENT_GROUP_PALETTE = {
+  ghost: PALETTE.ghost,
+  chip: PALETTE.chip,
+  muted: PALETTE.muted,
+  white: PALETTE.white,
+  rowHover: PALETTE.agentGroupRowHover,
 } as const;
 const paneHeaderIcon = (name: string): string => `${ASSET_DIR}/${name}--orca-pane-header.svg`;
 const ICON = {
@@ -414,182 +382,38 @@ export default class Pane extends View {
     );
   }
 
-  agentGroupChip(pane: string, t: PaneTheme): NativeElement {
-    const groups = agentGroupSections(this.agentGroup);
-    const label = groups.map((g) => `${g.members.length} ${GROUP_WORD[g.status]}`).join(", ");
-    return h_flex()
-      .id(`${PANE_HEADER__SHOW_PANE_AGENT_GROUP_ID_PREFIX}${pane}`)
-      .h(PANE_HEADER__AGENT_GROUP_CHIP_HEIGHT_PX)
-      .px(PANE_HEADER__AGENT_GROUP_CHIP_HORIZONTAL_PADDING_PX)
-      .gap(PANE_HEADER__AGENT_GROUP_CHIP_GAP_PX)
-      .items_center()
-      .flex_none()
-      .rounded(PANE_HEADER__AGENT_GROUP_CHIP_RADIUS_PX)
-      .border_1()
-      .border_color(PALETTE.ghost)
-      .bg(PALETTE.chip)
-      .text_color(PALETTE.muted)
-      .hover((s) => s.bg(PALETTE.ghost).text_color(PALETTE.white))
-      .cursor_pointer()
-      .tooltip(`Orchestration: ${label}`)
-      .role(BUTTON_ROLE)
-      .accessibility_label(`Show orchestration: ${label}`)
-      .on_click((_e, cx) => {
-        cx.stop_propagation();
+  agentGroupChipFor(pane: string): NativeElement {
+    return agentGroupChip({
+      pane,
+      agentGroup: this.agentGroup,
+      t: themeColors(),
+      palette: AGENT_GROUP_PALETTE,
+      onOpen: () =>
         openOverlay({
           mod: PANE_HEADER_MOD,
           kind: POPUP,
           width: PANE_HEADER__AGENT_GROUP_POPUP_WIDTH_PX,
           props: { pane },
-        });
-      })
-      .child(svg(ICON.workflow).size(PANE_HEADER__ICON_SIZE_PX).flex_none())
-
-      .when(this.agentGroup.managing.length > 0, (el) =>
-        el.child(
-          div()
-            .text_size(PANE_HEADER__AGENT_GROUP_COUNT_TEXT_SIZE_PX)
-            .child(String(this.agentGroup.managing.length)),
-        ),
-      )
-      .children(
-        groups.map((g) =>
-          h_flex()
-            .gap(PANE_HEADER__AGENT_GROUP_STACK_GAP_PX)
-            .items_center()
-            .flex_none()
-            .child(statusMark(g.status, PANE_HEADER__ICON_SIZE_PX, t))
-            .child(this.agentStack(g.members, t)),
-        ),
-      );
-  }
-
-  agentStack(members: TerminalInfo[], t: PaneTheme): NativeElement {
-    const shown = members.slice(0, PANE_HEADER__AGENT_GROUP_STACK_VISIBLE_COUNT);
-    return h_flex()
-      .items_center()
-      .flex_none()
-      .children(
-        shown.map((m, i) => {
-          const mark = agentMark(m, PANE_HEADER__AGENT_GROUP_MARK_SIZE_PX, t);
-          const slot = div()
-            .size(PANE_HEADER__AGENT_GROUP_SLOT_SIZE_PX)
-            .rounded_full()
-            .flex()
-            .items_center()
-            .justify_center()
-            .bg(t.surface)
-            .when(i > 0, (el) => el.ml(-PANE_HEADER__AGENT_GROUP_SLOT_OVERLAP_PX));
-          return mark ? slot.child(mark) : slot;
         }),
-      )
-      .when(members.length > shown.length, (el) =>
-        el.child(
-          div()
-            .ml(PANE_HEADER__AGENT_GROUP_OVERFLOW_MARGIN_PX)
-            .text_size(PANE_HEADER__AGENT_GROUP_OVERFLOW_TEXT_SIZE_PX)
-            .text_color(t.muted)
-            .child(`+${members.length - shown.length}`),
-        ),
-      );
+    });
   }
 
-  agentGroupCardHeading(t: PaneTheme): NativeElement {
-    return h_flex()
-      .h(PANE_HEADER__AGENT_GROUP_CARD_HEADER_HEIGHT_PX)
-      .flex_none()
-      .px(PANE_HEADER__AGENT_GROUP_CARD_HEADER_PADDING_PX)
-      .items_center()
-      .border_b(PANE_HEADER__BORDER_WIDTH_PX)
-      .border_color(t.border)
-      .child(
-        div()
-          .text_size(PANE_HEADER__AGENT_GROUP_CARD_TITLE_TEXT_SIZE_PX)
-          .font_medium()
-          .child("Orchestration"),
-      );
-  }
-
-  agentGroupCard(): NativeElement {
+  agentGroupOverlay(): NativeElement {
     if (this.agentGroupPaneGone()) {
       const overlay = paneProps().overlay;
       if (overlay) closeOverlay(overlay);
       return div();
     }
-    const t = themeColors();
-    const agentGroup = this.agentGroup;
-    const allSections: Array<[string, TerminalInfo[]]> = [
-      ["Managing", agentGroup.managing],
-      ["Managed by", agentGroup.managedBy ? [agentGroup.managedBy] : []],
-    ];
-    const sections = allSections.filter(([, rows]) => rows.length > 0);
-
-    return v_flex()
-      .id(PANE_AGENT_GROUP__POPUP_ID)
-      .w_full()
-      .bg(t.surface)
-      .text_color(t.foreground)
-      .child(this.agentGroupCardHeading(t))
-      .children(
-        sections.map(([title, rows]) =>
-          v_flex()
-            .pt(PANE_HEADER__AGENT_GROUP_SECTION_TOP_PADDING_PX)
-            .pb(PANE_HEADER__AGENT_GROUP_SECTION_BOTTOM_PADDING_PX)
-            .child(
-              h_flex()
-                .px(PANE_HEADER__AGENT_GROUP_CARD_HEADER_PADDING_PX)
-                .pb(PANE_HEADER__AGENT_GROUP_SECTION_BOTTOM_PADDING_PX)
-                .gap(PANE_HEADER__AGENT_GROUP_SECTION_GAP_PX)
-                .items_center()
-                .child(
-                  div()
-                    .text_size(PANE_HEADER__AGENT_GROUP_SECTION_LABEL_TEXT_SIZE_PX)
-                    .font_semibold()
-                    .text_color(t.muted)
-                    .child(title.toUpperCase()),
-                )
-                .child(
-                  div()
-                    .text_size(PANE_HEADER__AGENT_GROUP_SECTION_LABEL_TEXT_SIZE_PX)
-                    .font_semibold()
-                    .text_color(t.muted)
-                    .child(String(rows.length)),
-                ),
-            )
-            .children(rows.map((m) => this.agentGroupRow(m, t))),
-        ),
-      );
-  }
-
-  agentGroupRow(m: TerminalInfo, t: PaneTheme): NativeElement {
-    const mark = agentMark(m, PANE_HEADER__AGENT_GROUP_MARK_SIZE_PX, t);
-    const row = h_flex()
-      .id(`${PANE_AGENT_GROUP__MEMBER_ITEM_ID_PREFIX}${m.address}`)
-      .h(PANE_HEADER__AGENT_GROUP_ROW_HEIGHT_PX)
-      .w_full()
-      .pl(PANE_HEADER__AGENT_GROUP_ROW_LEFT_PADDING_PX)
-      .pr(PANE_HEADER__AGENT_GROUP_ROW_RIGHT_PADDING_PX)
-      .gap(PANE_HEADER__AGENT_GROUP_ROW_GAP_PX)
-      .items_center()
-      .cursor_pointer()
-      .hover((s) => s.bg(PALETTE.agentGroupRowHover))
-      .role(BUTTON_ROLE)
-      .accessibility_label(`${titleOf(m)} - ${m.status}`)
-      .on_click((_e, cx) => {
-        cx.stop_propagation();
-        run(RUN.focusAgent, { terminal: m.address });
+    return agentGroupCard({
+      agentGroup: this.agentGroup,
+      t: themeColors(),
+      palette: AGENT_GROUP_PALETTE,
+      onSelectMember: (address) => {
+        run(RUN.focusAgent, { terminal: address });
         const overlay = paneProps().overlay;
         if (overlay) closeOverlay(overlay);
-      })
-      .child(statusMark(m.status, PANE_HEADER__ICON_SIZE_PX, t));
-    return (mark ? row.child(mark) : row).child(
-      div()
-        .min_w(0)
-        .flex_1()
-        .truncate()
-        .text_size(PANE_HEADER__AGENT_GROUP_ROW_TEXT_SIZE_PX)
-        .child(titleOf(m)),
-    );
+      },
+    });
   }
 
   close(): void {
@@ -597,7 +421,7 @@ export default class Pane extends View {
   }
 
   render(_cx: Context): NativeElement {
-    if (paneProps().overlay) return this.agentGroupCard();
+    if (paneProps().overlay) return this.agentGroupOverlay();
 
     const p = this.me();
     if (!p) return div();
@@ -822,7 +646,7 @@ export default class Pane extends View {
       )
 
       .when(agentGroupMembers(this.agentGroup).length > 0, (el) =>
-        el.child(this.agentGroupChip(pane, themeColors())),
+        el.child(this.agentGroupChipFor(pane)),
       )
 
       .child(this.commandButton(p, isFocused))
