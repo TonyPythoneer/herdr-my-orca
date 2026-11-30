@@ -38,6 +38,8 @@
 
 - Logic: Remote-only candidate from 07b7d838: added rendered model-selector stability and agent/provider/global selection regression coverage. These tests are not yet executed. The task remains Todo: dedicated local Git worktree and sequential prerequisite acceptance cannot be verified in the remote connector; no new BDD scenario is checked. The CI workflow does not automatically trigger for PRs targeting this Source branch. Remaining exact ID migrations, whole-surface collision audit, delivery regeneration, reverse-golden proof and final checks are outstanding.
 
+- Logic: Remote source implementation: Add More Selection Provider and Source Control Change List Viewport now use their specified canonical IDs. Both have exact migration mappings; Source Control golden comparison reverses the viewport ID, and the Agent List rendered-action regression expects the new add ID. Existing rendered model/provider/agent stability tests plus the new tests cover a subset of sorting, filtering, insertion/removal and independent selection. Remaining: full-surface acceptance, agent rail scope reconciliation (the Agent Settings detail already uses the install-agent prefix), width drivers and simultaneous-copy collision audit, generated delivery and actual BDD execution. No newly verified checkbox is claimed.
+
 ## Expected output
 
 - [ ] Complete delivery outcome

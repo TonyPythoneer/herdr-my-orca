@@ -133,7 +133,7 @@ it("the rail lists Global, then installed agents, then missing agents in each gr
     at("sidebar-projects--select-agent-codex") < at("sidebar-projects--select-agent-freebuff"),
   );
   assert.ok(
-    at("agent-settings--select-provider-add") > at("sidebar-projects--select-agent-freebuff"),
+    at("agent-settings--add-more-selection-provider") > at("sidebar-projects--select-agent-freebuff"),
   );
 });
 
@@ -191,7 +191,7 @@ it("a provider group lists each provider with its health, icon and an add tile",
     labelOf(view, "sidebar-projects--select-provider-p5"),
     "Model provider · Not checked",
   );
-  assert.equal(labelOf(view, "agent-settings--select-provider-add"), "Add model provider");
+  assert.equal(labelOf(view, "agent-settings--add-more-selection-provider"), "Add model provider");
   assert.ok(hasCall(view, "bg", "#done"));
   assert.ok(hasCall(view, "bg", "#blocked"));
   assert.ok(nodesIn(view).some((n) => n.n === "image" && n.a[0] === "icons/acme.png"));
@@ -214,7 +214,7 @@ it("agent tiles and the Global gear select their agent through their handlers", 
 it("provider rows select themselves and the add tile through their handlers", () => {
   agentListView(owner(), [], [], [{ id: "p1", name: "Acme" }], t);
   fire("sidebar-projects--select-provider-p1", "on_click", undefined, cx());
-  fire("agent-settings--select-provider-add", "on_click", undefined, cx());
+  fire("agent-settings--add-more-selection-provider", "on_click", undefined, cx());
   assert.deepEqual(log.selected, ["provider:p1", "provider:add"]);
 });
 
@@ -344,7 +344,7 @@ it("agent, provider and global selection IDs are independent and stable across l
     "sidebar-projects--select-agent-claude",
     "sidebar-projects--select-provider-claude",
     "sidebar-projects--select-provider-global",
-    "agent-settings--select-provider-add",
+    "agent-settings--add-more-selection-provider",
   ];
   const assertSelections = (view: unknown) => {
     const renderedIds = ids(view);
@@ -367,6 +367,6 @@ it("agent, provider and global selection IDs are independent and stable across l
   fire("sidebar-projects--select-agent-claude", "on_click", undefined, cx());
   fire("sidebar-projects--select-provider-claude", "on_click", undefined, cx());
   fire("sidebar-projects--select-provider-global", "on_click", undefined, cx());
-  fire("agent-settings--select-provider-add", "on_click", undefined, cx());
+  fire("agent-settings--add-more-selection-provider", "on_click", undefined, cx());
   assert.deepEqual(log.selected, ["claude", "provider:claude", "provider:global", "provider:add"]);
 });
