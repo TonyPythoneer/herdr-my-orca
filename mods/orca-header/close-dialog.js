@@ -1,3 +1,4 @@
+import { PANE__COMMAND_ID } from "./pane-commands.js";
 import { HEADER__CLOSE_DIALOG_ID, HEADER__CLOSE_TAB_CANCEL_BUTTON_ID, HEADER__CLOSE_TAB_CONFIRM_BUTTON_ID } from "./header-ids.js";
 import { closePlan } from "./close-plan.js";
 import { DialogButton } from "./dialog-button.js";
@@ -51,7 +52,7 @@ function rememberChoice(kind) {
 function closeTabs(view, p, cfg, kind) {
 	if (view.dontAskAgain) rememberChoice(kind);
 	closeOverlay(p.overlay);
-	if (cfg.tabId) run("tab.close", { id: cfg.tabId });
+	if (cfg.tabId) run(PANE__COMMAND_ID.closeTab, { id: cfg.tabId });
 	else if (cfg.tabIds) for (const [command, args] of closePlan(spaces(), cfg.tabIds)) run(command, args);
 }
 function confirmCheckbox(view, t, isPinned) {

@@ -1,3 +1,4 @@
+import { PANE__COMMAND_ID } from "../../config/definitions/pane-commands.js";
 import { MOD__ORCA_DIFF_ID } from "../../config/definitions/mod-ids.js";
 import {
   View,
@@ -135,7 +136,7 @@ export default class Diff extends View {
 
   dismiss(): void {
     const mine = panes().filter((p) => p.mod === MOD && p.tab === focused()?.tab);
-    if (mine.length === 1) run("pane.close", { pane: mine[0].pane });
+    if (mine.length === 1) run(PANE__COMMAND_ID.close, { pane: mine[0].pane });
   }
 
   empty(t: DiffTheme): NativeElement {

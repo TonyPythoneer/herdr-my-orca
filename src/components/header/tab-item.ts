@@ -1,3 +1,5 @@
+import { PANE__COMMAND_ID } from "../../config/definitions/pane-commands.js";
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { MOD__ORCA_CONTEXT_MENU_ID } from "../../config/definitions/mod-ids.js";
 import {
   HEADER__CLOSE_TAB_ID_PREFIX,
@@ -228,7 +230,7 @@ function tabPressEvents(
       view.dragTab = tab.id;
       view.dragTerminal = pane?.terminal ?? null;
       view.dragPane = pane?.pane ?? null;
-      if (e.click_count === 2) run("tab.rename", { id: tab.id });
+      if (e.click_count === 2) run(HERDR__COMMAND_ID.tabRename, { id: tab.id });
       cx.notify();
     })
     .on_mouse_move((e, cx) => view.moveOverTab(tab, index, e, cx))
@@ -359,7 +361,7 @@ function collapseButton(view: Tabs, t: HeaderTheme, tab: TabInfo, sticky: boolea
       onActivate: (_e, cx) => {
         cx.stop_propagation();
         const z = (panes() ?? []).find((p) => p.tab === tab.id && p.zoomed);
-        if (z) run("pane.zoom", { pane: z.pane });
+        if (z) run(PANE__COMMAND_ID.zoom, { pane: z.pane });
       },
     },
   ).on_mouse_down("left", handleMouseDown);

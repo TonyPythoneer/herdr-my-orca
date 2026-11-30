@@ -1,3 +1,4 @@
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { MOD__ORCA_STATUS_PORTS_ID } from "../../config/definitions/mod-ids.js";
 import {
   BOTTOM_PORTS__BAR_PADDING_RIGHT_PX,
@@ -331,7 +332,7 @@ export default class Ports extends View {
   }
 
   goToSpace(spaceId: string): void {
-    run("space.select", { id: spaceId });
+    run(HERDR__COMMAND_ID.spaceSelect, { id: spaceId });
     this.closePanel();
   }
 

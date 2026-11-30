@@ -1,3 +1,4 @@
+import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { MOD__ORCA_CONFIRM_ID, MOD__ORCA_FILES_ID } from "./mod-ids.js";
 import { FILES__AUTOSAVE_DELAY_MS, FILES__LIST_ENTRIES_PER_FOLDER_COUNT, FILES__LIST_ENTRIES_TOTAL_COUNT, FILES__MAX_LISTED_PATH_COUNT, FILES__MAX_NAME_QUERY_CHARACTER_COUNT, FILES__MAX_PREVIEW_CHARACTER_COUNT, FILES__MAX_TREE_DEPTH_COUNT, FILES__REFRESH_INTERVAL_MS, FILES__SEARCH_DEBOUNCE_MS } from "./files-policy.js";
 import { copyText, reveal } from "./clip.js";
@@ -1005,7 +1006,7 @@ var Files = class extends View {
 				close();
 				return this.duplicateFile(target, full, cx);
 			case "terminal":
-				run("terminal.open", { folder: dir ? full : this.root });
+				run(HERDR__COMMAND_ID.terminalOpen, { folder: dir ? full : this.root });
 				return close();
 			case "view-file":
 				setShared("orca-files.viewFile", path);
@@ -1491,7 +1492,7 @@ var Files = class extends View {
 			}, t)] : [],
 			div().h(1).mt(4).mb(4).bg(t.border),
 			this.moreActionItem("open-in-terminal", "Open in Terminal", "terminal", () => {
-				if (root) run("terminal.open", { folder: root });
+				if (root) run(HERDR__COMMAND_ID.terminalOpen, { folder: root });
 				close();
 			}, t),
 			this.moreActionItem("reveal-root", `Open in ${fileManager}`, "folder-open", () => {

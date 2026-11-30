@@ -1,3 +1,4 @@
+import { PANE__COMMAND_ID } from "./pane-commands.js";
 import { MOD__ORCA_CHANGES_ID, MOD__ORCA_FILES_ID } from "./mod-ids.js";
 import { SPLIT_MENU__CLOSE_SPLIT_PANE_ID, SPLIT_MENU__ROOT_ID, SPLIT_MENU__SPLIT_DOWN_WITH_FILE_BROWSER_ID, SPLIT_MENU__SPLIT_DOWN_WITH_GIT_CHANGES_ID, SPLIT_MENU__SPLIT_IN_FOLDER_DOWN_ID, SPLIT_MENU__SPLIT_IN_FOLDER_RIGHT_ID, SPLIT_MENU__SPLIT_RIGHT_WITH_FILE_BROWSER_ID, SPLIT_MENU__SPLIT_RIGHT_WITH_GIT_CHANGES_ID, SPLIT_MENU__SPLIT_TERMINAL_DOWN_ID, SPLIT_MENU__SPLIT_TERMINAL_LEFT_ID, SPLIT_MENU__SPLIT_TERMINAL_RIGHT_ID, SPLIT_MENU__SPLIT_TERMINAL_UP_ID, SPLIT_MENU__TOGGLE_PANE_EXPANSION_ID } from "./split-menu-ids.js";
 import { SPLIT_MENU__HEADER_HINT_TEXT_SIZE_PX, SPLIT_MENU__HEADER_LABEL_TEXT_SIZE_PX, SPLIT_MENU__HEADER_PADDING_BOTTOM_PX, SPLIT_MENU__HEADER_PADDING_TOP_PX, SPLIT_MENU__HEADER_PADDING_X_PX, SPLIT_MENU__ICON_SIZE_PX, SPLIT_MENU__ROOT_PADDING_PX, SPLIT_MENU__ROOT_TEXT_SIZE_PX, SPLIT_MENU__ROW_GAP_PX, SPLIT_MENU__ROW_HEIGHT_PX, SPLIT_MENU__ROW_LINE_HEIGHT_PX, SPLIT_MENU__ROW_PADDING_X_PX, SPLIT_MENU__ROW_RADIUS_PX, SPLIT_MENU__SEPARATOR_HEIGHT_PX, SPLIT_MENU__SEPARATOR_MARGIN_X_PX, SPLIT_MENU__SEPARATOR_MARGIN_Y_PX, SPLIT_MENU__SHORTCUT_PADDING_LEFT_PX, SPLIT_MENU__SHORTCUT_TEXT_SIZE_PX } from "./split-menu-layout.js";
@@ -132,12 +133,12 @@ function splitRow(spec, focusedPane) {
 		action: (_cx, overlay) => {
 			closeOverlay(overlay);
 			if (swap && !focusedPane?.pane) return;
-			run("pane.split", {
+			run(PANE__COMMAND_ID.split, {
 				direction,
 				pane: focusedPane?.pane,
 				...mod ? { mod } : {}
 			});
-			if (swap) run("pane.swap", {
+			if (swap) run(PANE__COMMAND_ID.swap, {
 				pane: focusedPane?.pane,
 				direction
 			});
@@ -153,7 +154,7 @@ function folderRow(spec, focusedPane) {
 			closeOverlay(overlay);
 			cx.spawn(async () => {
 				const picked = await pickFolder({ prompt: `Choose folder for split terminal (${direction})` });
-				if (picked) run("pane.split", {
+				if (picked) run(PANE__COMMAND_ID.split, {
 					direction,
 					pane,
 					folder: picked
@@ -173,7 +174,7 @@ function paneRows(focusedPane, tabPanes) {
 		section: "panes",
 		action: (_cx, overlay) => {
 			closeOverlay(overlay);
-			run("pane.zoom", { pane: focusedPane?.pane });
+			run(PANE__COMMAND_ID.zoom, { pane: focusedPane?.pane });
 		}
 	}, {
 		id: "close-split",
@@ -186,7 +187,7 @@ function paneRows(focusedPane, tabPanes) {
 		destructive: true,
 		action: (_cx, overlay) => {
 			closeOverlay(overlay);
-			for (const p of tabPanes) if (p.pane !== focusedPane?.pane) run("pane.close", { pane: p.pane });
+			for (const p of tabPanes) if (p.pane !== focusedPane?.pane) run(PANE__COMMAND_ID.close, { pane: p.pane });
 		}
 	}];
 }

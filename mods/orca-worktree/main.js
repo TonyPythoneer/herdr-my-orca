@@ -1,3 +1,4 @@
+import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { WORKTREE__BRANCH_ID_PREFIX, WORKTREE__BRANCH_LIST_ID, WORKTREE__CHECKOUT_ID_PREFIX, WORKTREE__CHECKOUT_LIST_ID, WORKTREE__ROOT_ID } from "./worktree-ids.js";
 import { themeColor } from "./theme-color.js";
 import { filterBranches, filterCheckouts, isBranchRow, isCheckout, selectedIndex, steppedSelectionKey } from "./worktree-selection.js";
@@ -21,10 +22,6 @@ const KEY = {
 	enter: "enter",
 	up: "up",
 	down: "down"
-};
-const RUN = {
-	spaceNew: "space.new",
-	spaceSelect: "space.select"
 };
 const NO_FOLDER = "This folder";
 const ELLIPSIS = "…";
@@ -183,7 +180,7 @@ var Worktree = class extends View {
 		const created = await createCheckout(this.repo, this.text.trim(), this.userHome, this.on);
 		if (created.error) return created.error;
 		const p = props();
-		run(RUN.spaceNew, {
+		run(HERDR__COMMAND_ID.spaceNew, {
 			folder: created.path,
 			machine: this.on ?? "",
 			tab: p.tab,
@@ -249,8 +246,8 @@ var Worktree = class extends View {
 		if (!c) return;
 		this.close();
 		const s = spaceOf(c.path, this.list, this.on, spaces(), panes());
-		if (s) run(RUN.spaceSelect, { id: s.id });
-		else run(RUN.spaceNew, {
+		if (s) run(HERDR__COMMAND_ID.spaceSelect, { id: s.id });
+		else run(HERDR__COMMAND_ID.spaceNew, {
 			folder: c.path,
 			machine: this.on ?? ""
 		});

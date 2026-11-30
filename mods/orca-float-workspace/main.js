@@ -1,3 +1,4 @@
+import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { MOD__ORCA_FLOAT_WORKSPACE_ID, MOD__ORCA_TAB_DROPDOWN_ID } from "./mod-ids.js";
 import { FLOAT_WORKSPACE__AGENT_ID_PREFIX, FLOAT_WORKSPACE__HIDE_BUTTON_ID, FLOAT_WORKSPACE__START_AGENT_BUTTON_ID, FLOAT_WORKSPACE__WORKSPACE_LIST_ID } from "./float-workspace-ids.js";
 import { AGENT } from "./agent-catalog.js";
@@ -15,8 +16,6 @@ const IDLE_ALPHA = "66";
 const LIST_BAR_ALPHA = "99";
 const ROW_HOVER = "#4040402e";
 const COMMAND_TOGGLE = "toggle";
-const ACTION_NEW_TAB = "tab.new";
-const ACTION_FOCUS_AGENT = "agent.focus";
 const ACTION_TOGGLE = `${MOD}.toggle`;
 const CHORD_ACTION_NEW_TAB = "orca-header.new-tab";
 const SHARED_OPEN = `${MOD}.open`;
@@ -98,7 +97,7 @@ function emptyStateAction(t, { id, icon, label, a11y, chord, handleClick }) {
 }
 function openNewTerminal(hide, cx) {
 	const space = spaces().find((s) => s.active);
-	run(ACTION_NEW_TAB, space ? {
+	run(HERDR__COMMAND_ID.tabNew, space ? {
 		space: space.id,
 		...space.folder ? { folder: space.folder } : {}
 	} : {});
@@ -196,7 +195,7 @@ var FloatWorkspace = class extends View {
 	}
 	row(a, t) {
 		const mark = agentMark(a, t);
-		return h_flex().id(`${FLOAT_WORKSPACE__AGENT_ID_PREFIX}${a.address}`).h(24).w_full().min_w(0).flex_none().pl(12).pr(6).gap(4).items_center().text_size(11).line_height(`${11}px`).text_color(t.muted).cursor_pointer().hover((s) => s.bg(ROW_HOVER)).role("button").accessibility_label(rowLabel(a)).on_click(() => run(ACTION_FOCUS_AGENT, { terminal: a.address })).child(stateDot(a.status, t)).when(mark !== null, (el) => mark ? el.child(mark) : el).child(div().min_w(0).flex_1().truncate().child(title(a)));
+		return h_flex().id(`${FLOAT_WORKSPACE__AGENT_ID_PREFIX}${a.address}`).h(24).w_full().min_w(0).flex_none().pl(12).pr(6).gap(4).items_center().text_size(11).line_height(`${11}px`).text_color(t.muted).cursor_pointer().hover((s) => s.bg(ROW_HOVER)).role("button").accessibility_label(rowLabel(a)).on_click(() => run(HERDR__COMMAND_ID.agentFocus, { terminal: a.address })).child(stateDot(a.status, t)).when(mark !== null, (el) => mark ? el.child(mark) : el).child(div().min_w(0).flex_1().truncate().child(title(a)));
 	}
 	render() {
 		if (!this.open) return div();

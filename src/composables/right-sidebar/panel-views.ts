@@ -1,4 +1,8 @@
-import { LAYOUT__RIGHT_SIDEBAR_BODY_ID } from "../../config/definitions/layout-ids.js";
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
+import {
+  LAYOUT__RIGHT_SIDEBAR_BODY_ID,
+  LAYOUT__RIGHT_SIDEBAR_ID,
+} from "../../config/definitions/layout-ids.js";
 
 type ViewTarget = { child: string; mod?: string };
 type ViewCommand = { name: string; args?: Record<string, string> };
@@ -14,9 +18,9 @@ export function viewCommands(view: string): ViewCommand[] | null {
   const target = VIEW_REVEALS[view];
   if (!target) return null;
   const commands: ViewCommand[] = [
-    { name: "layout.show", args: { id: "right-sidebar" } },
+    { name: HERDR__COMMAND_ID.layoutShow, args: { id: LAYOUT__RIGHT_SIDEBAR_ID } },
     {
-      name: "layout.select",
+      name: HERDR__COMMAND_ID.layoutSelect,
       args: { stack: LAYOUT__RIGHT_SIDEBAR_BODY_ID, child: target.child },
     },
   ];

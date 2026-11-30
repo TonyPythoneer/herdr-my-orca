@@ -1,3 +1,4 @@
+import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { run, spaces } from "herdr";
 
                                
@@ -9,7 +10,7 @@ function newTabArgs(space) {
 	};
 }
 function openNewTabInActiveSpace() {
-	run("tab.new", newTabArgs(spaces().find((space) => space.active)));
+	run(HERDR__COMMAND_ID.tabNew, newTabArgs(spaces().find((space) => space.active)));
 }
 
 export { newTabArgs, openNewTabInActiveSpace };

@@ -1,3 +1,4 @@
+import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { LAYOUT__AGENT_SETTINGS_PAGE_ID, LAYOUT__CENTER_STACK_ID, LAYOUT__TERMINALS_PAGE_ID } from "./layout-ids.js";
 import { AGENT_SETTINGS__STATUS_POLL_INTERVAL_MS } from "./agent-settings-probes.js";
 import { ADD_PROVIDER_SELECTION_KEY, GLOBAL_SELECTION_KEY, PROVIDER_SELECTION_KEY_PREFIX } from "./agent-settings-selection.js";
@@ -156,7 +157,7 @@ var AgentManager = class extends View {
 		if (this.providersPage) {
 			if (!checking()) {
 				setShared("agent-manager.open-agent", { key: "providers" });
-				run("layout.select", {
+				run(HERDR__COMMAND_ID.layoutSelect, {
 					stack: LAYOUT__CENTER_STACK_ID,
 					child: LAYOUT__AGENT_SETTINGS_PAGE_ID
 				});
@@ -1528,7 +1529,7 @@ var AgentManager = class extends View {
 		return true;
 	}
 	showTerminals() {
-		run("layout.select", {
+		run(HERDR__COMMAND_ID.layoutSelect, {
 			stack: LAYOUT__CENTER_STACK_ID,
 			child: LAYOUT__TERMINALS_PAGE_ID
 		});

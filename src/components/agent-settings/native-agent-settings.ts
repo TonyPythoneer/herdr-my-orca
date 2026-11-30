@@ -1,3 +1,4 @@
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import {
   LAYOUT__AGENT_SETTINGS_PAGE_ID,
   LAYOUT__CENTER_STACK_ID,
@@ -363,7 +364,7 @@ export default class AgentManager extends View {
     if (this.providersPage) {
       if (!checking()) {
         setShared("agent-manager.open-agent", { key: "providers" });
-        run("layout.select", {
+        run(HERDR__COMMAND_ID.layoutSelect, {
           stack: LAYOUT__CENTER_STACK_ID,
           child: LAYOUT__AGENT_SETTINGS_PAGE_ID,
         });
@@ -2075,7 +2076,10 @@ export default class AgentManager extends View {
   }
 
   showTerminals(): void {
-    run("layout.select", { stack: LAYOUT__CENTER_STACK_ID, child: LAYOUT__TERMINALS_PAGE_ID });
+    run(HERDR__COMMAND_ID.layoutSelect, {
+      stack: LAYOUT__CENTER_STACK_ID,
+      child: LAYOUT__TERMINALS_PAGE_ID,
+    });
   }
 
   permissionsCard(rows: AgentSettingRow[], t: PartsTheme): NativeElement {

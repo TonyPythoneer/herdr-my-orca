@@ -1,3 +1,5 @@
+import { PANE__COMMAND_ID } from "../../config/definitions/pane-commands.js";
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { MOD__ORCA_DIFF_ID, MOD__ORCA_FILES_ID } from "../../config/definitions/mod-ids.js";
 import {
   SOURCE_CONTROL__CHANGES_SECTION_ID,
@@ -685,20 +687,20 @@ export default class Changes extends View {
     }
     const host = inTab.find((p) => p.focused && !p.mod) ?? inTab.find((p) => !p.mod);
     if (host)
-      run("pane.split", {
+      run(PANE__COMMAND_ID.split, {
         direction: "right",
         pane: host.pane,
         mod: MOD__ORCA_DIFF_ID,
         props: target,
       });
-    else run("tab.new", { mod: MOD__ORCA_DIFF_ID, props: target });
+    else run(HERDR__COMMAND_ID.tabNew, { mod: MOD__ORCA_DIFF_ID, props: target });
   }
 
   openEntry(f: EntryLike, root: string | null | undefined = this.root): void {
     const cwd = location().cwd;
     if (!root || !cwd) return;
     const file = relPath(cwd, `${root.replace(/\/+$/, "")}/${f.path}`);
-    run("tab.new", { mod: MOD__ORCA_FILES_ID, props: { file } });
+    run(HERDR__COMMAND_ID.tabNew, { mod: MOD__ORCA_FILES_ID, props: { file } });
   }
 
   resolveConflict(

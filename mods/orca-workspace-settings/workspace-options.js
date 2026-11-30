@@ -1,3 +1,4 @@
+import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { machines, pickFolder, run, setShared, shared, spaces } from "herdr";
 
                                                        
@@ -92,7 +93,7 @@ function rememberProjectFolder(folder) {
 }
 function openWorkspaceForProjectFolder(folder) {
 	rememberProjectFolder(folder);
-	run("space.new", { folder });
+	run(HERDR__COMMAND_ID.spaceNew, { folder });
 }
 async function pickAndOpenWorkspaceForProjectFolder() {
 	const folder = await pickFolder();

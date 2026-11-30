@@ -1,3 +1,4 @@
+import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { AGENT_STATUS_RANK } from "./agent-status.js";
 import { LAYOUT__CENTER_STACK_ID, LAYOUT__TERMINALS_PAGE_ID } from "./layout-ids.js";
 import { agentStateMark, statusMark } from "./status.js";
@@ -51,7 +52,7 @@ function workspaceAgentListItem(a, t, w) {
 	const type = agentIcon(a, 13, t);
 	return h_flex().min_w(0).h(24).px(4).gap(4).items_center().text_size(11).line_height("11px").text_color(t.muted).hover((s) => s.bg("#4040402e")).cursor_pointer().on_click((_e, cx) => {
 		cx.stop_propagation();
-		if (agents().some((x) => x.address === a.address)) run("agent.focus", { terminal: a.address });
+		if (agents().some((x) => x.address === a.address)) run(HERDR__COMMAND_ID.agentFocus, { terminal: a.address });
 	}).on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_mouse_up("left", (_e, cx) => cx.stop_propagation()).child(agentStateMark(a.status)).when(Boolean(type), (el) => type ? el.child(type) : el).child(div().min_w(0).flex_1().truncate().child(workspaceAgentTitle(a, w)));
 }
 function summaryGroups(mine) {
@@ -113,12 +114,12 @@ function cardGeometry(g) {
 	});
 }
 function activateCard(w, g, unopened = false) {
-	if (unopened) run("space.new", {
+	if (unopened) run(HERDR__COMMAND_ID.spaceNew, {
 		folder: g?.top ?? w.folder,
 		machine: w.machine ?? ""
 	});
-	else run("space.select", { id: w.id });
-	run("layout.select", {
+	else run(HERDR__COMMAND_ID.spaceSelect, { id: w.id });
+	run(HERDR__COMMAND_ID.layoutSelect, {
 		stack: LAYOUT__CENTER_STACK_ID,
 		child: LAYOUT__TERMINALS_PAGE_ID
 	});

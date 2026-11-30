@@ -1,3 +1,4 @@
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { AGENT_STATUS_RANK } from "../../config/definitions/agent-status.js";
 import {
   LAYOUT__CENTER_STACK_ID,
@@ -89,7 +90,7 @@ function workspaceAgentListItem(a: AgentInfo, t: SidebarTheme, w: Workspace): Na
     .on_click((_e, cx) => {
       cx.stop_propagation();
       if (agents().some((x) => x.address === a.address))
-        run("agent.focus", { terminal: a.address });
+        run(HERDR__COMMAND_ID.agentFocus, { terminal: a.address });
     })
 
     .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
@@ -284,9 +285,13 @@ function cardGeometry(g: GitInfo | null | undefined): {
 }
 
 function activateCard(w: Workspace, g: GitInfo | null | undefined, unopened = false): void {
-  if (unopened) run("space.new", { folder: g?.top ?? w.folder, machine: w.machine ?? "" });
-  else run("space.select", { id: w.id });
-  run("layout.select", { stack: LAYOUT__CENTER_STACK_ID, child: LAYOUT__TERMINALS_PAGE_ID });
+  if (unopened)
+    run(HERDR__COMMAND_ID.spaceNew, { folder: g?.top ?? w.folder, machine: w.machine ?? "" });
+  else run(HERDR__COMMAND_ID.spaceSelect, { id: w.id });
+  run(HERDR__COMMAND_ID.layoutSelect, {
+    stack: LAYOUT__CENTER_STACK_ID,
+    child: LAYOUT__TERMINALS_PAGE_ID,
+  });
 }
 
 function dropIndicator(owner: SidebarCardOwner, pos: number): NativeElement {

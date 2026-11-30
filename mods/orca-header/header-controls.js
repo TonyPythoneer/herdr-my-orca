@@ -1,3 +1,5 @@
+import { PANE__COMMAND_ID } from "./pane-commands.js";
+import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { MOD__ORCA_TAB_DROPDOWN_ID } from "./mod-ids.js";
 import { HEADER__ACTIVE_TAB_BOTTOM_CURVE_ID_PREFIX, HEADER__CLOSE_WINDOW_BUTTON_ID, HEADER__LEFT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID, HEADER__MAXIMIZE_WINDOW_BUTTON_ID, HEADER__MINIMIZE_WINDOW_BUTTON_ID, HEADER__NEW_TAB_MENU_TRIGGER_ID, HEADER__PANE_DROP_TAB_BAR_INDICATOR_ID, HEADER__RIGHT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID, HEADER__TAB_BAR_LIST_ID, HEADER__TAB_BAR_VIEWPORT_ID, HEADER__TAB_SCROLL_END_BUTTON_ID, HEADER__TAB_SCROLL_START_BUTTON_ID, HEADER__TITLEBAR_COLLAPSE_BUTTON_ID_PREFIX, HEADER__UNIFIED_GAP_ID } from "./header-ids.js";
 import { IconButton } from "./icon-button.js";
@@ -120,7 +122,7 @@ function collapseButton(t, tab) {
 		hoverBg: tint(t.foreground, .1),
 		onActivate: () => {
 			const z = (panes() ?? []).find((p) => p.tab === tab.id && p.zoomed);
-			if (z) run("pane.zoom", { pane: z.pane });
+			if (z) run(PANE__COMMAND_ID.zoom, { pane: z.pane });
 		}
 	}).mr(8).on_mouse_down("left", handleMouseDown);
 }
@@ -145,19 +147,19 @@ function windowControls(t, w) {
 		id: HEADER__MINIMIZE_WINDOW_BUTTON_ID,
 		label: "Minimize",
 		glyph: svg("mods/orca-assets/win-min.svg").size(10),
-		action: () => run("window.minimize"),
+		action: () => run(HERDR__COMMAND_ID.windowMinimize),
 		close: false
 	})).child(windowControlButton(t, {
 		id: HEADER__MAXIMIZE_WINDOW_BUTTON_ID,
 		label: "Maximize",
 		glyph: svg(sharedAsset(`mods/orca-header/${w.maximized ? "win-restore" : "win-max"}.svg`)).size(10),
-		action: () => run("window.maximize"),
+		action: () => run(HERDR__COMMAND_ID.windowMaximize),
 		close: false
 	})).child(windowControlButton(t, {
 		id: HEADER__CLOSE_WINDOW_BUTTON_ID,
 		label: "Close window",
 		glyph: svg("mods/orca-assets/win-close.svg").size(10),
-		action: () => run("window.close"),
+		action: () => run(HERDR__COMMAND_ID.windowClose),
 		close: true
 	}));
 }

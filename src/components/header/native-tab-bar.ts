@@ -1,3 +1,4 @@
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import {
   HEADER__CLOSE_WINDOW_BUTTON_ID,
   HEADER__MAXIMIZE_WINDOW_BUTTON_ID,
@@ -428,7 +429,7 @@ export default class Tabs extends View {
     }
     if (this.landing === want) return;
     this.landing = want;
-    run("layout.select", { stack: LAYOUT__CENTER_STACK_ID, child: want });
+    run(HERDR__COMMAND_ID.layoutSelect, { stack: LAYOUT__CENTER_STACK_ID, child: want });
   }
 
   syncPanel(
@@ -511,7 +512,7 @@ export default class Tabs extends View {
       write: (path, text) => writeTextFile(path, text, null),
       pin: (px) => {
         this.nativePinned = true;
-        run("layout.resize", { id: LAYOUT__CENTER_STACK_ID, px });
+        run(HERDR__COMMAND_ID.layoutResize, { id: LAYOUT__CENTER_STACK_ID, px });
       },
       release: () => this.releaseNativePin(),
     };
@@ -535,7 +536,7 @@ export default class Tabs extends View {
       !this.visibilityControllers.sidebar.busy &&
       !this.visibilityControllers.panel.busy
     ) {
-      run("layout.resize", { id: LAYOUT__CENTER_STACK_ID, weight: 1 });
+      run(HERDR__COMMAND_ID.layoutResize, { id: LAYOUT__CENTER_STACK_ID, weight: 1 });
       this.nativePinned = false;
     }
   }
@@ -726,7 +727,7 @@ export default class Tabs extends View {
       return;
     }
     run("tab.select", { id: tab.id });
-    run("layout.select", {
+    run(HERDR__COMMAND_ID.layoutSelect, {
       stack: LAYOUT__CENTER_STACK_ID,
       child: LAYOUT__TERMINALS_PAGE_ID,
     });
@@ -769,7 +770,7 @@ export default class Tabs extends View {
           !this.visibilityControllers.panel.busy &&
           find(layoutTree(), LAYOUT__CENTER_STACK_ID)?.size?.px != null
         )
-          run("layout.resize", { id: LAYOUT__CENTER_STACK_ID, weight: 1 });
+          run(HERDR__COMMAND_ID.layoutResize, { id: LAYOUT__CENTER_STACK_ID, weight: 1 });
         this.nativeRecovering = false;
       });
     }
@@ -920,7 +921,7 @@ export default class Tabs extends View {
   syncTabsHeight(): void {
     const tabs = find(layoutTree(), "header");
     if (tabs && tabs.size?.px !== TAB_BAR__HEIGHT_PX)
-      run("layout.resize", { id: "header", px: TAB_BAR__HEIGHT_PX });
+      run(HERDR__COMMAND_ID.layoutResize, { id: "header", px: TAB_BAR__HEIGHT_PX });
   }
 
   frameForPage(cx: AsyncContext, currentPage: string | null | undefined): Frame | undefined {
@@ -949,7 +950,7 @@ export default class Tabs extends View {
     const request = this.settingsPageRequest;
     if (!request || request.sent) return;
     request.sent = true;
-    run("layout.select", { stack: LAYOUT__CENTER_STACK_ID, child: request.page });
+    run(HERDR__COMMAND_ID.layoutSelect, { stack: LAYOUT__CENTER_STACK_ID, child: request.page });
   }
 
   finishSettings(open: boolean): void {
@@ -1069,7 +1070,7 @@ export default class Tabs extends View {
     const nav = find(layoutTree(), "sidebar-top");
     if (!nav || Boolean(nav.hidden) !== show || this.navAsked === show) return;
     this.navAsked = show;
-    run(show ? "layout.show" : "layout.hide", { id: nav.id });
+    run(show ? HERDR__COMMAND_ID.layoutShow : HERDR__COMMAND_ID.layoutHide, { id: nav.id });
   }
 
   settingsHeader(header: NativeElement): NativeElement {
@@ -1186,7 +1187,7 @@ export default class Tabs extends View {
           HEADER__MINIMIZE_WINDOW_BUTTON_ID,
           "Minimize",
           "mods/orca-assets/win-min.svg",
-          () => run("window.minimize"),
+          () => run(HERDR__COMMAND_ID.windowMinimize),
         ),
       )
       .child(
@@ -1194,7 +1195,7 @@ export default class Tabs extends View {
           HEADER__MAXIMIZE_WINDOW_BUTTON_ID,
           "Maximize",
           w.maximized ? "mods/orca-assets/win-restore.svg" : "mods/orca-assets/win-max.svg",
-          () => run("window.maximize"),
+          () => run(HERDR__COMMAND_ID.windowMaximize),
         ),
       )
       .child(
@@ -1202,7 +1203,7 @@ export default class Tabs extends View {
           HEADER__CLOSE_WINDOW_BUTTON_ID,
           "Close window",
           "mods/orca-assets/win-close.svg",
-          () => run("window.close"),
+          () => run(HERDR__COMMAND_ID.windowClose),
         ),
       );
   }

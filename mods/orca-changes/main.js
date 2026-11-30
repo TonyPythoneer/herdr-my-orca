@@ -1,3 +1,5 @@
+import { PANE__COMMAND_ID } from "./pane-commands.js";
+import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { MOD__ORCA_DIFF_ID, MOD__ORCA_FILES_ID } from "./mod-ids.js";
 import { SOURCE_CONTROL__CHANGES_SECTION_ID, SOURCE_CONTROL__CHANGE_LIST_VIEWPORT_ID, SOURCE_CONTROL__DISCARD_ALL_CONFIRM_BUTTON_ID, SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID, SOURCE_CONTROL__DISCARD_CONFIRM_BUTTON_ID, SOURCE_CONTROL__FORCE_PUSH_CANCEL_BUTTON_ID, SOURCE_CONTROL__FORCE_PUSH_CONFIRM_BUTTON_ID } from "./source-control-ids.js";
 import { commitAndPush, commitArgs } from "./commit-push.js";
@@ -504,13 +506,13 @@ var Changes = class extends View {
 			return;
 		}
 		const host = inTab.find((p) => p.focused && !p.mod) ?? inTab.find((p) => !p.mod);
-		if (host) run("pane.split", {
+		if (host) run(PANE__COMMAND_ID.split, {
 			direction: "right",
 			pane: host.pane,
 			mod: MOD__ORCA_DIFF_ID,
 			props: target
 		});
-		else run("tab.new", {
+		else run(HERDR__COMMAND_ID.tabNew, {
 			mod: MOD__ORCA_DIFF_ID,
 			props: target
 		});
@@ -519,7 +521,7 @@ var Changes = class extends View {
 		const cwd = location().cwd;
 		if (!root || !cwd) return;
 		const file = relPath(cwd, `${root.replace(/\/+$/, "")}/${f.path}`);
-		run("tab.new", {
+		run(HERDR__COMMAND_ID.tabNew, {
 			mod: MOD__ORCA_FILES_ID,
 			props: { file }
 		});

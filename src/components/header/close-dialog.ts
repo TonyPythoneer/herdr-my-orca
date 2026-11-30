@@ -1,3 +1,4 @@
+import { PANE__COMMAND_ID } from "../../config/definitions/pane-commands.js";
 import {
   HEADER__CLOSE_DIALOG_ID,
   HEADER__CLOSE_TAB_CANCEL_BUTTON_ID,
@@ -78,7 +79,7 @@ function closeTabs(view: DialogView, p: HeaderProps, cfg: ConfirmClose, kind: st
   if (view.dontAskAgain) rememberChoice(kind);
   closeOverlay(p.overlay as string);
   if (cfg.tabId) {
-    run("tab.close", { id: cfg.tabId });
+    run(PANE__COMMAND_ID.closeTab, { id: cfg.tabId });
   } else if (cfg.tabIds) {
     for (const [command, args] of closePlan(spaces(), cfg.tabIds)) run(command, args);
   }

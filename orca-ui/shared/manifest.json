@@ -621,6 +621,30 @@
       ]
     },
     {
+      "source": "src/config/definitions/herdr-commands.ts",
+      "outputs": [
+        "mods/orca-agent-flyout/herdr-commands.js",
+        "mods/orca-agent-settings/herdr-commands.js",
+        "mods/orca-changes/herdr-commands.js",
+        "mods/orca-files/herdr-commands.js",
+        "mods/orca-float-workspace/herdr-commands.js",
+        "mods/orca-handoff/herdr-commands.js",
+        "mods/orca-header/herdr-commands.js",
+        "mods/orca-landing/herdr-commands.js",
+        "mods/orca-pane-header/herdr-commands.js",
+        "mods/orca-right-sidebar-agents/herdr-commands.js",
+        "mods/orca-right-sidebar-header/herdr-commands.js",
+        "mods/orca-sidebar-projects/herdr-commands.js",
+        "mods/orca-status-bar/herdr-commands.js",
+        "mods/orca-status-footer/herdr-commands.js",
+        "mods/orca-status-ports/herdr-commands.js",
+        "mods/orca-tab-dropdown/herdr-commands.js",
+        "mods/orca-tasks/herdr-commands.js",
+        "mods/orca-workspace-settings/herdr-commands.js",
+        "mods/orca-worktree/herdr-commands.js"
+      ]
+    },
+    {
       "source": "src/config/definitions/tasks-storage.ts",
       "outputs": ["mods/orca-tasks/tasks-storage.js", "mods/orca-status-footer/tasks-storage.js"]
     },
@@ -879,8 +903,13 @@
     {
       "source": "src/config/definitions/pane-commands.ts",
       "outputs": [
+        "mods/orca-changes/pane-commands.js",
+        "mods/orca-context-menu/pane-commands.js",
+        "mods/orca-diff/pane-commands.js",
+        "mods/orca-header/pane-commands.js",
         "mods/orca-pane-header/pane-commands.js",
-        "mods/orca-context-menu/pane-commands.js"
+        "mods/orca-split-menu/pane-commands.js",
+        "mods/orca-status-bar/pane-commands.js"
       ]
     },
     {

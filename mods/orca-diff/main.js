@@ -1,3 +1,4 @@
+import { PANE__COMMAND_ID } from "./pane-commands.js";
 import { MOD__ORCA_DIFF_ID } from "./mod-ids.js";
 import { DIFF__CLOSE_BUTTON_ID } from "./diff-ids.js";
 import { ROW, diffRows } from "./diff-rows.js";
@@ -91,7 +92,7 @@ var Diff = class extends View {
 	}
 	dismiss() {
 		const mine = panes().filter((p) => p.mod === MOD && p.tab === focused()?.tab);
-		if (mine.length === 1) run("pane.close", { pane: mine[0].pane });
+		if (mine.length === 1) run(PANE__COMMAND_ID.close, { pane: mine[0].pane });
 	}
 	empty(t) {
 		return div().size_full().p(16).text_size(12).text_color(t.muted).child("Pick a file in Changes");

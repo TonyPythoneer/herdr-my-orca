@@ -1,3 +1,5 @@
+import { PANE__COMMAND_ID } from "./pane-commands.js";
+import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { MOD__ORCA_HEADER_ID } from "./mod-ids.js";
 import { edgeZone } from "./drop-zone.js";
 import { find, layoutTree, scaledWidth, visibleSize, zoomOf } from "./header-layout.js";
@@ -137,7 +139,7 @@ function sampleDrop(record, at, tabBar, poll) {
 	return zone;
 }
 function keepTerminal(args) {
-	return run("terminal.keep", args);
+	return run(HERDR__COMMAND_ID.terminalKeep, args);
 }
 function whenParked(cx, terminal, timeoutEvent, keep) {
 	let ticks = 0;
@@ -161,7 +163,7 @@ function swapWhenMounted(cx, terminal, direction, targetPane) {
 		if (!mounted) return;
 		const pane = targetPane ?? current.find((p) => p.terminal === terminal)?.pane;
 		if (pane) {
-			run("pane.swap", {
+			run(PANE__COMMAND_ID.swap, {
 				direction,
 				pane
 			});
@@ -180,7 +182,7 @@ function moveTabToSplit(fromTabId, zone, cx, fromTerminalHint) {
 	const allPanes = panes() ?? [];
 	const fromTerminal = fromTerminalHint ?? sourceTerminal(fromTabId, allPanes);
 	if (!fromTerminal) return;
-	run("terminal.park", { terminal: fromTerminal });
+	run(HERDR__COMMAND_ID.terminalPark, { terminal: fromTerminal });
 	dropTrace("move-park", {
 		terminal: fromTerminal,
 		fromTab: fromTabId,
@@ -205,7 +207,7 @@ function unsplitPaneToTab(terminal, cx, paneId) {
 	const allPanes = panes() ?? [];
 	const targetTerminal = terminal ?? allPanes.find((p) => p.pane === paneId)?.terminal;
 	if (!targetTerminal) return;
-	run("terminal.park", { terminal: targetTerminal });
+	run(HERDR__COMMAND_ID.terminalPark, { terminal: targetTerminal });
 	dropTrace("unsplit-park", { terminal: targetTerminal });
 	if (!cx) return;
 	whenParked(cx, targetTerminal, "unsplit-park-timeout", () => {

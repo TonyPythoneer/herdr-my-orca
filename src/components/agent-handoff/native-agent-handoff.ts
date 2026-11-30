@@ -1,4 +1,5 @@
 import { forkTabName } from "../../services/agent-handoff/fork-tab-name.js";
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import {
   HANDOFF__COPY_PROMPT_BUTTON_ID,
   HANDOFF__DIALOG_CLOSE_BUTTON_ID,
@@ -202,7 +203,7 @@ export default class HandoffDialog extends View {
     cx.notify();
     const prompt = this.getContinuationPrompt();
 
-    run("tab.new", {
+    run(HERDR__COMMAND_ID.tabNew, {
       name: `${targetAgent.name} (Handoff)`,
       ...(this.sourceSpaceId ? { space: this.sourceSpaceId } : {}),
       folder: this.cwd || undefined,
@@ -221,7 +222,7 @@ export default class HandoffDialog extends View {
     const prompt = this.getForkPrompt();
     const name = await forkTabName(this.cwd);
 
-    run("tab.new", {
+    run(HERDR__COMMAND_ID.tabNew, {
       name,
       folder: this.cwd || undefined,
       task: prompt || undefined,

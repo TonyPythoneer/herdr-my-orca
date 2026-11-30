@@ -1,3 +1,4 @@
+import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { TASKS__ADD_TASK_BUTTON_ID, TASKS__BACK_BUTTON_ID, TASKS__CANCEL_JSON_EDIT_BUTTON_ID, TASKS__DELETE_TASK_BUTTON_ID_PREFIX, TASKS__FIVE_HOUR_RESET_ROW_ID_PREFIX, TASKS__PAGE_CONTENT_ID, TASKS__PAGE_ROOT_ID, TASKS__RUN_TASK_BUTTON_ID_PREFIX, TASKS__SAVE_JSON_BUTTON_ID, TASKS__TASK_EDITOR_FORM_ID, TASKS__TASK_ITEM_ID_PREFIX, TASKS__TOGGLE_JSON_EDITOR_BUTTON_ID, TASKS__TOGGLE_TASK_ENABLED_SWITCH_ID_PREFIX } from "./tasks-ids.js";
 import { AGENT } from "./agent-catalog.js";
 import { LAYOUT__CENTER_STACK_ID, LAYOUT__TASKS_PAGE_ID, LAYOUT__TERMINALS_PAGE_ID } from "./layout-ids.js";
@@ -223,7 +224,7 @@ var Tasks = class extends View {
 		return v_flex().id(TASKS__PAGE_ROOT_ID).size_full().min_h(0).overflow_hidden().bg(t.background).text_size(12).child(this.pageHeader(t)).child(v_flex().id(TASKS__PAGE_CONTENT_ID).w_full().min_h(0).flex_1().overflow_y_scrollbar().child(v_flex().w_full().max_w(760).mx_auto().px(24).pb(24).gap(16).child(div().text_size(11).text_color(t.dim).child("Schedules run while Herdr is open. Times are local; the last run of each task is kept by Herdr.")).when(!this.editing, (el) => el.child(this.resetCard(t))).child(this.taskSection(t))));
 	}
 	pageHeader(t) {
-		return h_flex().w_full().max_w(760).mx_auto().px(24).pt(20).pb(12).items_center().gap(8).child(div().id(TASKS__BACK_BUTTON_ID).size(28).flex_none().flex().items_center().justify_center().rounded(6).text_color(t.muted).cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground)).role("button").accessibility_label("Back to terminals").tooltip("Back to terminals").on_click(() => run("layout.select", {
+		return h_flex().w_full().max_w(760).mx_auto().px(24).pt(20).pb(12).items_center().gap(8).child(div().id(TASKS__BACK_BUTTON_ID).size(28).flex_none().flex().items_center().justify_center().rounded(6).text_color(t.muted).cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground)).role("button").accessibility_label("Back to terminals").tooltip("Back to terminals").on_click(() => run(HERDR__COMMAND_ID.layoutSelect, {
 			stack: LAYOUT__CENTER_STACK_ID,
 			child: LAYOUT__TERMINALS_PAGE_ID
 		})).child(svg("mods/orca-assets/chevron-left--orca-agent-settings.svg").size(16))).child(div().text_size(20).font_semibold().text_color(t.foreground).child("Task management")).child(div().flex_1()).child(this.button(TASKS__ADD_TASK_BUTTON_ID, NEW_TASK_NAME, t, (_event, eventCx) => eventCx.spawn((taskCx) => this.add(taskCx))));

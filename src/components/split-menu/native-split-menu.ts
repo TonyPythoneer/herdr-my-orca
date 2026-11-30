@@ -1,3 +1,4 @@
+import { PANE__COMMAND_ID } from "../../config/definitions/pane-commands.js";
 import { MOD__ORCA_CHANGES_ID, MOD__ORCA_FILES_ID } from "../../config/definitions/mod-ids.js";
 import {
   SPLIT_MENU__ROOT_ID,
@@ -210,8 +211,8 @@ function splitRow(spec: SplitSpec, focusedPane: PaneInfo | undefined): Row {
     action: (_cx, overlay) => {
       closeOverlay(overlay!);
       if (swap && !focusedPane?.pane) return;
-      run("pane.split", { direction, pane: focusedPane?.pane, ...(mod ? { mod } : {}) });
-      if (swap) run("pane.swap", { pane: focusedPane?.pane, direction });
+      run(PANE__COMMAND_ID.split, { direction, pane: focusedPane?.pane, ...(mod ? { mod } : {}) });
+      if (swap) run(PANE__COMMAND_ID.swap, { pane: focusedPane?.pane, direction });
     },
   };
 }
@@ -227,7 +228,7 @@ function folderRow(spec: SplitSpec, focusedPane: PaneInfo | undefined): Row {
         const picked = await pickFolder({
           prompt: `Choose folder for split terminal (${direction})`,
         });
-        if (picked) run("pane.split", { direction, pane, folder: picked });
+        if (picked) run(PANE__COMMAND_ID.split, { direction, pane, folder: picked });
       });
     },
   };
@@ -245,7 +246,7 @@ function paneRows(focusedPane: PaneInfo | undefined, tabPanes: PaneInfo[]): Row[
       section: "panes",
       action: (_cx, overlay) => {
         closeOverlay(overlay!);
-        run("pane.zoom", { pane: focusedPane?.pane });
+        run(PANE__COMMAND_ID.zoom, { pane: focusedPane?.pane });
       },
     },
     {
@@ -260,7 +261,7 @@ function paneRows(focusedPane: PaneInfo | undefined, tabPanes: PaneInfo[]): Row[
       action: (_cx, overlay) => {
         closeOverlay(overlay!);
         for (const p of tabPanes) {
-          if (p.pane !== focusedPane?.pane) run("pane.close", { pane: p.pane });
+          if (p.pane !== focusedPane?.pane) run(PANE__COMMAND_ID.close, { pane: p.pane });
         }
       },
     },

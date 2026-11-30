@@ -1,3 +1,5 @@
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
+
 export type PanelRestoreCommand = [name: string, args: Record<string, unknown>];
 
 export type PanelRestorePlan = {
@@ -30,12 +32,13 @@ export function planPanelRestore(input: PanelRestoreInput): PanelRestorePlan {
   const want = enabled.includes(remembered) ? remembered : null;
   const commands: PanelRestoreCommand[] = [];
   if (want) {
-    if (want !== current) commands.push(["layout.select", { stack: bodyId, child: want }]);
-    if (hidden) commands.push(["layout.show", { id: panelId }]);
+    if (want !== current)
+      commands.push([HERDR__COMMAND_ID.layoutSelect, { stack: bodyId, child: want }]);
+    if (hidden) commands.push([HERDR__COMMAND_ID.layoutShow, { id: panelId }]);
     return { pendingWant: want !== current || hidden ? want : undefined, commands };
   }
   if (known && stored === null && !hidden) {
-    commands.push(["layout.hide", { id: panelId }]);
+    commands.push([HERDR__COMMAND_ID.layoutHide, { id: panelId }]);
     return { pendingWant: null, commands };
   }
   return { pendingWant: undefined, commands };

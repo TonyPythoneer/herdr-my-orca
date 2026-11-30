@@ -1,3 +1,4 @@
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { MOD__ORCA_AGENT_FLYOUT_ID } from "../../config/definitions/mod-ids.js";
 import {
   NEW_TAB_MENU__BACK_TO_AGENT_LIST_ID,
@@ -390,7 +391,7 @@ export default class NewMenu extends View {
         id: "new-terminal",
         run: () =>
           run(
-            "tab.new",
+            HERDR__COMMAND_ID.tabNew,
             space ? { space: space.id, ...(space.folder ? { folder: space.folder } : {}) } : {},
           ),
       },
@@ -428,7 +429,7 @@ export default class NewMenu extends View {
       settings: true,
       id: "settings",
       run: () =>
-        run("layout.select", {
+        run(HERDR__COMMAND_ID.layoutSelect, {
           stack: LAYOUT__CENTER_STACK_ID,
           child: LAYOUT__AGENT_SETTINGS_PAGE_ID,
         }),
@@ -550,7 +551,7 @@ export default class NewMenu extends View {
     const target = launchTarget(agent, unofficial, state);
     if (!target) return;
     const space = spaces().find((s) => s.active);
-    run("tab.new", {
+    run(HERDR__COMMAND_ID.tabNew, {
       space: space?.id,
       ...(space?.folder ? { folder: space.folder } : {}),
       argv: buildLaunchArgv(target, model, state.herdrEnv),

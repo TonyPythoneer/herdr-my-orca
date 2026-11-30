@@ -3,4 +3,6 @@ export const PANE__COMMAND_ID = {
   split: "pane.split",
   close: "pane.close",
   closeTab: "tab.close",
+  zoom: "pane.zoom",
+  swap: "pane.swap",
 } as const;

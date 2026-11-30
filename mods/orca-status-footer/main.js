@@ -1,3 +1,4 @@
+import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { startTaskRunner } from "./scheduler.js";
 import { IconButton } from "./icon-button.js";
 import { themeColor } from "./theme-color.js";
@@ -12,7 +13,7 @@ import { layout, run, theme } from "herdr";
 const BOTTOM_NAVIGATION_ICON_DIR = "mods/orca-status-footer";
 const SHARED_ASSET_DIR = "mods/orca-assets";
 const COMMAND = {
-	selectLayout: "layout.select",
+	selectLayout: HERDR__COMMAND_ID.layoutSelect,
 	agentSettings: "orca-header.agent-settings",
 	settings: "app.settings",
 	palette: "app.palette"

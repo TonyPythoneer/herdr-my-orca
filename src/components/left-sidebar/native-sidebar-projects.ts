@@ -1,6 +1,7 @@
 // Derived from Herdr App's defaults/mods/spaces/main.js (Apache-2.0, Copyright Herdr App authors).
 // Modified for herdr-orca; see LICENSE and NOTICE.
 
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { MOD__ORCA_CONTEXT_MENU_ID } from "../../config/definitions/mod-ids.js";
 import {
   LAYOUT__CENTER_STACK_ID,
@@ -232,8 +233,11 @@ function isBusy(pane: PaneInfo): boolean {
 }
 
 function newSpaceIn(w: Workspace, g: GitInfo | null | undefined): void {
-  run("space.new", { folder: g?.top ?? w.folder, machine: w.machine ?? "" });
-  run("layout.select", { stack: LAYOUT__CENTER_STACK_ID, child: LAYOUT__TERMINALS_PAGE_ID });
+  run(HERDR__COMMAND_ID.spaceNew, { folder: g?.top ?? w.folder, machine: w.machine ?? "" });
+  run(HERDR__COMMAND_ID.layoutSelect, {
+    stack: LAYOUT__CENTER_STACK_ID,
+    child: LAYOUT__TERMINALS_PAGE_ID,
+  });
 }
 
 const PR_ICONS = new Map<string, string>([
@@ -1276,8 +1280,8 @@ export default class Spaces extends View implements SidebarCardOwner {
           .accessibility_label("New space here")
           .on_click((_e, cx) => {
             cx.stop_propagation();
-            run("space.new", { machine: m ?? "" });
-            run("layout.select", {
+            run(HERDR__COMMAND_ID.spaceNew, { machine: m ?? "" });
+            run(HERDR__COMMAND_ID.layoutSelect, {
               stack: LAYOUT__CENTER_STACK_ID,
               child: LAYOUT__TERMINALS_PAGE_ID,
             });
@@ -1286,7 +1290,8 @@ export default class Spaces extends View implements SidebarCardOwner {
         { radius: 4 },
       ),
 
-      action: (spaces().find((s) => s.active)?.machine ?? null) === m ? "space.new" : null,
+      action:
+        (spaces().find((s) => s.active)?.machine ?? null) === m ? HERDR__COMMAND_ID.spaceNew : null,
     });
   }
 
@@ -1657,8 +1662,8 @@ export default class Spaces extends View implements SidebarCardOwner {
       )
       .on_click((_e, clickCx) => {
         clickCx.spawn(async () => {
-          run("space.new", { folder });
-          run("layout.select", {
+          run(HERDR__COMMAND_ID.spaceNew, { folder });
+          run(HERDR__COMMAND_ID.layoutSelect, {
             stack: LAYOUT__CENTER_STACK_ID,
             child: LAYOUT__TERMINALS_PAGE_ID,
           });

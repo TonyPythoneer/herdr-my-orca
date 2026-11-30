@@ -1,3 +1,4 @@
+import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { MOD__ORCA_FILES_ID } from "./mod-ids.js";
 import { SOURCE_CONTROL__DISABLED_OPACITY, SOURCE_CONTROL__ENTRY_MENU_ITEM_HEIGHT_PX, SOURCE_CONTROL__ICON_SIZE_PX } from "./source-control-layout.js";
 import { SOURCE_CONTROL__CONTEXT_MENU_ITEM_ID_PREFIX, SOURCE_CONTROL__ENTRY_MENU_ID } from "./source-control-ids.js";
@@ -28,7 +29,7 @@ function openEntryInExplorer(target, entry, abs) {
 	if (!getMainChangesView()?.matchesTarget(target)) return;
 	const cwd = location().cwd;
 	const file = cwd ? relPath(cwd, abs) : entry.path;
-	run("tab.new", {
+	run(HERDR__COMMAND_ID.tabNew, {
 		mod: MOD__ORCA_FILES_ID,
 		props: { file }
 	});

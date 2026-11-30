@@ -1,3 +1,4 @@
+import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { MOD__ORCA_CONTEXT_MENU_ID } from "./mod-ids.js";
 import { LAYOUT__CENTER_STACK_ID, LAYOUT__TERMINALS_PAGE_ID } from "./layout-ids.js";
 import { SIDEBAR_PROJECTS__MAX_RETAINED_OPERATIONS_COUNT, SIDEBAR_PROJECTS__NEW_CHECK_INTERVAL_MS, SIDEBAR_PROJECTS__SAVED_CHECK_INTERVAL_MS, SIDEBAR_PROJECTS__STALE_CHECK_TTL_MS, SIDEBAR_PROJECTS__WORKSPACE_REFRESH_INTERVAL_MS } from "./sidebar-projects-policy.js";
@@ -211,11 +212,11 @@ function isBusy(pane) {
 	return pane.status === "working" || !(pane.program?.shell || pane.program?.agent);
 }
 function newSpaceIn(w, g) {
-	run("space.new", {
+	run(HERDR__COMMAND_ID.spaceNew, {
 		folder: g?.top ?? w.folder,
 		machine: w.machine ?? ""
 	});
-	run("layout.select", {
+	run(HERDR__COMMAND_ID.layoutSelect, {
 		stack: LAYOUT__CENTER_STACK_ID,
 		child: LAYOUT__TERMINALS_PAGE_ID
 	});
@@ -986,13 +987,13 @@ var Spaces = class extends View {
 			label: "New space here",
 			trigger: stop(this, t, triggerId, div().id(triggerId).w(26).h(20).flex_none().flex().items_center().justify_center().rounded(4).text_color(this.hot === id ? t.foreground : t.dim).on_hover(this.glow(id)).role("button").accessibility_label("New space here").on_click((_e, cx) => {
 				cx.stop_propagation();
-				run("space.new", { machine: m ?? "" });
-				run("layout.select", {
+				run(HERDR__COMMAND_ID.spaceNew, { machine: m ?? "" });
+				run(HERDR__COMMAND_ID.layoutSelect, {
 					stack: LAYOUT__CENTER_STACK_ID,
 					child: LAYOUT__TERMINALS_PAGE_ID
 				});
 			}).child(svg("mods/orca-assets/plus--orca-float-workspace.svg").size(12)), { radius: 4 }),
-			action: (spaces().find((s) => s.active)?.machine ?? null) === m ? "space.new" : null
+			action: (spaces().find((s) => s.active)?.machine ?? null) === m ? HERDR__COMMAND_ID.spaceNew : null
 		});
 	}
 	workspaceStatusGroupHeader(label, count, t) {
@@ -1132,8 +1133,8 @@ var Spaces = class extends View {
 		const missing = this.missingFolders.has(folder);
 		return div().id(`${SIDEBAR_PROJECTS__SAVED_PROJECT_ID_PREFIX}${folder}`).h(24).w_full().flex().items_center().gap(6).px(8).rounded(4).text_color(missing ? t.dim : t.muted).hover((s) => s.bg(t.hover).text_color(missing ? t.dim : t.foreground)).cursor_pointer().role("button").accessibility_label(missing ? `Saved project ${basename} (folder missing)` : `Open saved project ${basename}`).on_click((_e, clickCx) => {
 			clickCx.spawn(async () => {
-				run("space.new", { folder });
-				run("layout.select", {
+				run(HERDR__COMMAND_ID.spaceNew, { folder });
+				run(HERDR__COMMAND_ID.layoutSelect, {
 					stack: LAYOUT__CENTER_STACK_ID,
 					child: LAYOUT__TERMINALS_PAGE_ID
 				});

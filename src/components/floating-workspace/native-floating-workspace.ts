@@ -1,3 +1,4 @@
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import {
   MOD__ORCA_FLOAT_WORKSPACE_ID,
   MOD__ORCA_TAB_DROPDOWN_ID,
@@ -99,8 +100,6 @@ const IDLE_ALPHA = "66";
 const LIST_BAR_ALPHA = "99";
 const ROW_HOVER: Color = "#4040402e";
 const COMMAND_TOGGLE = "toggle";
-const ACTION_NEW_TAB = "tab.new";
-const ACTION_FOCUS_AGENT = "agent.focus";
 const ACTION_TOGGLE = `${MOD}.toggle`;
 const CHORD_ACTION_NEW_TAB = "orca-header.new-tab";
 const SHARED_OPEN = `${MOD}.open`;
@@ -312,7 +311,7 @@ function emptyStateAction(
 function openNewTerminal(hide: Hide, cx: Context): void {
   const space = spaces().find((s) => s.active);
   run(
-    ACTION_NEW_TAB,
+    HERDR__COMMAND_ID.tabNew,
     space ? { space: space.id, ...(space.folder ? { folder: space.folder } : {}) } : {},
   );
   hide(cx);
@@ -529,7 +528,7 @@ export default class FloatWorkspace extends View {
       .hover((s: ReturnType<typeof h_flex>) => s.bg(ROW_HOVER))
       .role("button")
       .accessibility_label(rowLabel(a))
-      .on_click(() => run(ACTION_FOCUS_AGENT, { terminal: a.address }))
+      .on_click(() => run(HERDR__COMMAND_ID.agentFocus, { terminal: a.address }))
       .child(stateDot(a.status, t))
       .when(mark !== null, (el: NativeElement) => (mark ? el.child(mark) : el))
       .child(div().min_w(0).flex_1().truncate().child(title(a)));

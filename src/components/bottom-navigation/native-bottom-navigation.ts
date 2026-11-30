@@ -1,3 +1,4 @@
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { View, div, svg, type AsyncContext, type Color, type NativeElement } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { theme, run, layout } from "herdr";
@@ -45,7 +46,7 @@ type SharedAssetPath = `mods/orca-assets/${string}`;
 const BOTTOM_NAVIGATION_ICON_DIR = "mods/orca-status-footer";
 const SHARED_ASSET_DIR = "mods/orca-assets";
 const COMMAND = {
-  selectLayout: "layout.select",
+  selectLayout: HERDR__COMMAND_ID.layoutSelect,
   agentSettings: "orca-header.agent-settings",
   settings: "app.settings",
   palette: "app.palette",

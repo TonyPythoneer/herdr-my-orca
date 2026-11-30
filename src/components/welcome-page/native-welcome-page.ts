@@ -1,3 +1,4 @@
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { MOD__ORCA_TAB_DROPDOWN_ID } from "../../config/definitions/mod-ids.js";
 import { View, div, svg, type Color } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
@@ -47,7 +48,7 @@ const SHARED_ASSET_PATHS: Readonly<Record<string, string>> = Object.freeze({
 });
 
 const ACTION = {
-  newSpace: "space.new",
+  newSpace: HERDR__COMMAND_ID.spaceNew,
   previousSpace: "space.prev",
   nextSpace: "space.next",
 } as const;

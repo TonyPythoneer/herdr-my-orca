@@ -1,3 +1,6 @@
+import { HERDR__COMMAND_ID } from "./herdr-commands.js";
+
+                                                      
 function storedPanels() {
 	try {
 		const stored = JSON.parse(localStorage.getItem("panels") ?? "{}");
@@ -12,18 +15,18 @@ function planPanelRestore(input) {
 	const want = enabled.includes(remembered) ? remembered : null;
 	const commands = [];
 	if (want) {
-		if (want !== current) commands.push(["layout.select", {
+		if (want !== current) commands.push([HERDR__COMMAND_ID.layoutSelect, {
 			stack: bodyId,
 			child: want
 		}]);
-		if (hidden) commands.push(["layout.show", { id: panelId }]);
+		if (hidden) commands.push([HERDR__COMMAND_ID.layoutShow, { id: panelId }]);
 		return {
 			pendingWant: want !== current || hidden ? want : void 0,
 			commands
 		};
 	}
 	if (known && stored === null && !hidden) {
-		commands.push(["layout.hide", { id: panelId }]);
+		commands.push([HERDR__COMMAND_ID.layoutHide, { id: panelId }]);
 		return {
 			pendingWant: null,
 			commands

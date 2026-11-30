@@ -1,3 +1,5 @@
+import { PANE__COMMAND_ID } from "../../config/definitions/pane-commands.js";
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { MOD__ORCA_TAB_DROPDOWN_ID } from "../../config/definitions/mod-ids.js";
 import {
   HEADER__CLOSE_WINDOW_BUTTON_ID,
@@ -309,7 +311,7 @@ function collapseButton(t: HeaderTheme, tab: TabInfo): NativeElement {
       hoverBg: tint(t.foreground, 0.1),
       onActivate: () => {
         const z = (panes() ?? []).find((p) => p.tab === tab.id && p.zoomed);
-        if (z) run("pane.zoom", { pane: z.pane });
+        if (z) run(PANE__COMMAND_ID.zoom, { pane: z.pane });
       },
     },
   )
@@ -354,7 +356,7 @@ function windowControls(t: HeaderTheme, w: WindowState): NativeElement {
         id: HEADER__MINIMIZE_WINDOW_BUTTON_ID,
         label: "Minimize",
         glyph: svg("mods/orca-assets/win-min.svg").size(10),
-        action: () => run("window.minimize"),
+        action: () => run(HERDR__COMMAND_ID.windowMinimize),
         close: false,
       }),
     )
@@ -365,7 +367,7 @@ function windowControls(t: HeaderTheme, w: WindowState): NativeElement {
         glyph: svg(
           sharedAsset(`mods/orca-header/${w.maximized ? "win-restore" : "win-max"}.svg`),
         ).size(10),
-        action: () => run("window.maximize"),
+        action: () => run(HERDR__COMMAND_ID.windowMaximize),
         close: false,
       }),
     )
@@ -374,7 +376,7 @@ function windowControls(t: HeaderTheme, w: WindowState): NativeElement {
         id: HEADER__CLOSE_WINDOW_BUTTON_ID,
         label: "Close window",
         glyph: svg("mods/orca-assets/win-close.svg").size(10),
-        action: () => run("window.close"),
+        action: () => run(HERDR__COMMAND_ID.windowClose),
         close: true,
       }),
     );

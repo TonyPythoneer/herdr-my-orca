@@ -1,3 +1,4 @@
+import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { MOD__ORCA_AGENT_FLYOUT_ID } from "./mod-ids.js";
 import { NEW_TAB_MENU__BACK_TO_AGENT_LIST_ID, NEW_TAB_MENU__MODEL_PICKER_ID, NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX, NEW_TAB_MENU__NEW_TERMINAL_TAB_ID, NEW_TAB_MENU__OPEN_AGENT_SETTINGS_ID, NEW_TAB_MENU__POPUP_ID, NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX, NEW_TAB_MENU__TIP_ID_PREFIX } from "./new-tab-menu-ids.js";
 import { NEW_TAB_MENU__ASSET_PATHS } from "./new-tab-menu-assets.js";
@@ -183,7 +184,7 @@ var NewMenu = class extends View {
 			hint: shortcut("orca-header.new-tab"),
 			tip: "new-terminal",
 			id: "new-terminal",
-			run: () => run("tab.new", space ? {
+			run: () => run(HERDR__COMMAND_ID.tabNew, space ? {
 				space: space.id,
 				...space.folder ? { folder: space.folder } : {}
 			} : {})
@@ -223,7 +224,7 @@ var NewMenu = class extends View {
 			icon: "bot",
 			settings: true,
 			id: "settings",
-			run: () => run("layout.select", {
+			run: () => run(HERDR__COMMAND_ID.layoutSelect, {
 				stack: LAYOUT__CENTER_STACK_ID,
 				child: LAYOUT__AGENT_SETTINGS_PAGE_ID
 			})
@@ -332,7 +333,7 @@ var NewMenu = class extends View {
 		const target = launchTarget(agent, unofficial, state);
 		if (!target) return;
 		const space = spaces().find((s) => s.active);
-		run("tab.new", {
+		run(HERDR__COMMAND_ID.tabNew, {
 			space: space?.id,
 			...space?.folder ? { folder: space.folder } : {},
 			argv: buildLaunchArgv(target, model, state.herdrEnv)

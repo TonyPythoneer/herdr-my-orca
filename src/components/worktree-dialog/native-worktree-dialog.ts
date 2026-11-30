@@ -1,3 +1,4 @@
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import {
   WORKTREE__BRANCH_ID_PREFIX,
   WORKTREE__BRANCH_LIST_ID,
@@ -79,7 +80,6 @@ const ACTION = { open: "open", switch: "switch", remove: "remove" } as const;
 type Action = (typeof ACTION)[keyof typeof ACTION];
 
 const KEY = { escape: "escape", enter: "enter", up: "up", down: "down" } as const;
-const RUN = { spaceNew: "space.new", spaceSelect: "space.select" } as const;
 const NO_FOLDER = "This folder";
 const ELLIPSIS = "…";
 const ESC_CLOSE = "esc close";
@@ -300,7 +300,12 @@ export default class Worktree extends View {
     if (created.error) return created.error;
     const p = props();
 
-    run(RUN.spaceNew, { folder: created.path, machine: this.on ?? "", tab: p.tab, argv: p.argv });
+    run(HERDR__COMMAND_ID.spaceNew, {
+      folder: created.path,
+      machine: this.on ?? "",
+      tab: p.tab,
+      argv: p.argv,
+    });
     return "";
   }
 
@@ -374,8 +379,8 @@ export default class Worktree extends View {
     if (!c) return;
     this.close();
     const s = spaceOf(c.path, this.list!, this.on, spaces(), panes());
-    if (s) run(RUN.spaceSelect, { id: s.id });
-    else run(RUN.spaceNew, { folder: c.path, machine: this.on ?? "" });
+    if (s) run(HERDR__COMMAND_ID.spaceSelect, { id: s.id });
+    else run(HERDR__COMMAND_ID.spaceNew, { folder: c.path, machine: this.on ?? "" });
   }
 
   removalReady(): boolean {

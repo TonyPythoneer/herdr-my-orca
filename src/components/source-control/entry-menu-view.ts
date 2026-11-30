@@ -1,3 +1,4 @@
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { MOD__ORCA_FILES_ID } from "../../config/definitions/mod-ids.js";
 import {
   SOURCE_CONTROL__DISABLED_OPACITY,
@@ -60,7 +61,7 @@ function openEntryInExplorer(target: OperationTarget, entry: Entry, abs: string)
   if (!getMainChangesView()?.matchesTarget(target)) return;
   const cwd = location().cwd;
   const file = cwd ? relPath(cwd, abs) : entry.path;
-  run("tab.new", { mod: MOD__ORCA_FILES_ID, props: { file } });
+  run(HERDR__COMMAND_ID.tabNew, { mod: MOD__ORCA_FILES_ID, props: { file } });
 }
 
 function menuSeparator(t: Palette): NativeElement {

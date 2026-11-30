@@ -1,4 +1,5 @@
 import { isGitWorkTree } from "../../services/source-control/work-tree-probe.js";
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { RIGHT_SIDEBAR__VIEW_SWITCHER_ID } from "../../config/definitions/ui-ids/right-sidebar-ids.js";
 import { RIGHT_SIDEBAR_HEADER__PANEL_TOGGLE_BUTTON_ID_PREFIX } from "../../config/definitions/ui-ids/right-sidebar-header-ids.js";
 import { LAYOUT__RIGHT_SIDEBAR_BODY_ID } from "../../config/definitions/layout-ids.js";
@@ -122,7 +123,10 @@ function selectFallback(cx: AsyncContext, tools: Tool[], active: string): void {
   const fallback = fallbackChild(tools, active);
   if (fallback && fallback !== active) {
     cx.spawn(() => {
-      run("layout.select", { stack: LAYOUT__RIGHT_SIDEBAR_BODY_ID, child: fallback });
+      run(HERDR__COMMAND_ID.layoutSelect, {
+        stack: LAYOUT__RIGHT_SIDEBAR_BODY_ID,
+        child: fallback,
+      });
     });
   }
 }
@@ -157,7 +161,9 @@ function sidebarViewTrigger(
     .accessibility_label(title)
     .tooltip(title)
     .on_mouse_down("left", (_event, eventCx) => eventCx.stop_propagation())
-    .on_click(() => run("layout.select", { stack: LAYOUT__RIGHT_SIDEBAR_BODY_ID, child: id }))
+    .on_click(() =>
+      run(HERDR__COMMAND_ID.layoutSelect, { stack: LAYOUT__RIGHT_SIDEBAR_BODY_ID, child: id }),
+    )
     .child(svg(sharedAsset(`mods/orca-right-sidebar-header/${icon}.svg`)).size(16));
 }
 

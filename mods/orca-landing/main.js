@@ -1,3 +1,4 @@
+import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { MOD__ORCA_TAB_DROPDOWN_ID } from "./mod-ids.js";
 import { themeColor } from "./theme-color.js";
 import { WELCOME_PAGE__ADD_PROJECT_BUTTON_ID, WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID } from "./welcome-page-ids.js";
@@ -14,7 +15,7 @@ const SHARED_ASSET_PATHS = Object.freeze({
 	[`${LANDING_ASSET_DIR}/git-branch-plus.svg`]: `${SHARED_ASSET_DIR}/git-branch-plus--orca-landing.svg`
 });
 const ACTION = {
-	newSpace: "space.new",
+	newSpace: HERDR__COMMAND_ID.spaceNew,
 	previousSpace: "space.prev",
 	nextSpace: "space.next"
 };

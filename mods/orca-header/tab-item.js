@@ -1,3 +1,5 @@
+import { PANE__COMMAND_ID } from "./pane-commands.js";
+import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { MOD__ORCA_CONTEXT_MENU_ID } from "./mod-ids.js";
 import { HEADER__CLOSE_TAB_ID_PREFIX, HEADER__STICKY_ACTIVE_TAB_ACTIVE_LAYER_ID_PREFIX, HEADER__STICKY_ACTIVE_TAB_CLOSE_TAB_ID_PREFIX, HEADER__STICKY_ACTIVE_TAB_COLLAPSE_PANE_ID_PREFIX, HEADER__STICKY_ACTIVE_TAB_HOVER_LAYER_ID_PREFIX, HEADER__STICKY_ACTIVE_TAB_ROOT_ID_PREFIX, HEADER__TAB_ACTIVE_ID_PREFIX, HEADER__TAB_COLLAPSE_BUTTON_ID_PREFIX, HEADER__TAB_HOVER_ID_PREFIX, HEADER__TAB_ID_PREFIX } from "./header-ids.js";
 import { IconButton } from "./icon-button.js";
@@ -63,7 +65,7 @@ function tabPressEvents(pill, view, { tab, index, pane }, shown, space) {
 		view.dragTab = tab.id;
 		view.dragTerminal = pane?.terminal ?? null;
 		view.dragPane = pane?.pane ?? null;
-		if (e.click_count === 2) run("tab.rename", { id: tab.id });
+		if (e.click_count === 2) run(HERDR__COMMAND_ID.tabRename, { id: tab.id });
 		cx.notify();
 	}).on_mouse_move((e, cx) => view.moveOverTab(tab, index, e, cx)).on_mouse_up("left", (_e, cx) => view.releaseTab(tab, index, shown, cx)).on_mouse_down("right", (_e, cx) => {
 		cx.stop_propagation();
@@ -113,7 +115,7 @@ function collapseButton(view, t, tab, sticky) {
 		onActivate: (_e, cx) => {
 			cx.stop_propagation();
 			const z = (panes() ?? []).find((p) => p.tab === tab.id && p.zoomed);
-			if (z) run("pane.zoom", { pane: z.pane });
+			if (z) run(PANE__COMMAND_ID.zoom, { pane: z.pane });
 		}
 	}).on_mouse_down("left", handleMouseDown);
 }

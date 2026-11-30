@@ -1,3 +1,4 @@
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { run } from "herdr";
 import {
   SPECS,
@@ -413,5 +414,9 @@ export function openAgentTab(
   space: { id: string; folder?: string } | undefined,
   argv: string[],
 ): void {
-  run("tab.new", { space: space?.id, ...(space?.folder ? { folder: space.folder } : {}), argv });
+  run(HERDR__COMMAND_ID.tabNew, {
+    space: space?.id,
+    ...(space?.folder ? { folder: space.folder } : {}),
+    argv,
+  });
 }

@@ -1,3 +1,4 @@
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import {
   TASKS__ADD_TASK_BUTTON_ID,
   TASKS__BACK_BUTTON_ID,
@@ -545,7 +546,7 @@ export default class Tasks extends View {
           .accessibility_label("Back to terminals")
           .tooltip("Back to terminals")
           .on_click(() =>
-            run("layout.select", {
+            run(HERDR__COMMAND_ID.layoutSelect, {
               stack: LAYOUT__CENTER_STACK_ID,
               child: LAYOUT__TERMINALS_PAGE_ID,
             }),

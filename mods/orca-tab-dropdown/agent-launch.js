@@ -1,3 +1,4 @@
+import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { DEFAULT_AGENTS, DEFAULT_AGENTS_TEXT, DEFAULT_PROMPT, PI_THINKING, SPECS } from "./agent-launch-specs.js";
 import { piModelLimits, supportsCodingModel } from "./codex-provider.js";
 import { run } from "herdr";
@@ -242,7 +243,7 @@ function withHerdrEnvArgv(argv, herdrEnv) {
 	] : argv;
 }
 function openAgentTab(space, argv) {
-	run("tab.new", {
+	run(HERDR__COMMAND_ID.tabNew, {
 		space: space?.id,
 		...space?.folder ? { folder: space.folder } : {},
 		argv

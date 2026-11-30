@@ -8,6 +8,7 @@ import {
   openWithApp,
   type FileOpenApp,
 } from "../../services/files/open-in-apps.js";
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { MOD__ORCA_CONFIRM_ID, MOD__ORCA_FILES_ID } from "../../config/definitions/mod-ids.js";
 import {
   FILES__AUTOSAVE_DELAY_MS,
@@ -1179,7 +1180,7 @@ export default class Files extends View {
         return this.duplicateFile(target, full, cx);
 
       case "terminal":
-        run("terminal.open", { folder: dir ? full : this.root });
+        run(HERDR__COMMAND_ID.terminalOpen, { folder: dir ? full : this.root });
         return close();
 
       case "view-file": {
@@ -2105,7 +2106,7 @@ export default class Files extends View {
         "Open in Terminal",
         "terminal",
         () => {
-          if (root) run("terminal.open", { folder: root });
+          if (root) run(HERDR__COMMAND_ID.terminalOpen, { folder: root });
           close();
         },
         t,

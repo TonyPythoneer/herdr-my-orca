@@ -1,3 +1,4 @@
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { exec, run } from "herdr";
 import { AGENT } from "../../config/definitions/agent-catalog.js";
 import {
@@ -38,7 +39,7 @@ export function resumeOmpSession(session: Pick<Session, "path" | "cwd">): void {
   };
 
   if (session.cwd) args.folder = session.cwd;
-  run("terminal.open", args);
+  run(HERDR__COMMAND_ID.terminalOpen, args);
 }
 type SessionRecord = {
   type?: string;

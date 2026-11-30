@@ -1,3 +1,4 @@
+import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { HEADER__CLOSE_WINDOW_BUTTON_ID, HEADER__MAXIMIZE_WINDOW_BUTTON_ID, HEADER__MINIMIZE_WINDOW_BUTTON_ID, HEADER__TAB_DRAG_DROP_TARGET_ID_PREFIX } from "./header-ids.js";
 import { LEFT_SIDEBAR__WIDTH_TRANSITION_DRIVER_ID } from "./left-sidebar-ids.js";
 import { RIGHT_SIDEBAR__WIDTH_TRANSITION_DRIVER_ID } from "./right-sidebar-ids.js";
@@ -233,7 +234,7 @@ var Tabs = class extends View {
 		}
 		if (this.landing === want) return;
 		this.landing = want;
-		run("layout.select", {
+		run(HERDR__COMMAND_ID.layoutSelect, {
 			stack: LAYOUT__CENTER_STACK_ID,
 			child: want
 		});
@@ -297,7 +298,7 @@ var Tabs = class extends View {
 			write: (path, text) => writeTextFile(path, text, null),
 			pin: (px) => {
 				this.nativePinned = true;
-				run("layout.resize", {
+				run(HERDR__COMMAND_ID.layoutResize, {
 					id: LAYOUT__CENTER_STACK_ID,
 					px
 				});
@@ -316,7 +317,7 @@ var Tabs = class extends View {
 	}
 	releaseNativePin() {
 		if (this.nativePinned && !this.visibilityControllers.sidebar.busy && !this.visibilityControllers.panel.busy) {
-			run("layout.resize", {
+			run(HERDR__COMMAND_ID.layoutResize, {
 				id: LAYOUT__CENTER_STACK_ID,
 				weight: 1
 			});
@@ -474,7 +475,7 @@ var Tabs = class extends View {
 			return;
 		}
 		run("tab.select", { id: tab.id });
-		run("layout.select", {
+		run(HERDR__COMMAND_ID.layoutSelect, {
 			stack: LAYOUT__CENTER_STACK_ID,
 			child: LAYOUT__TERMINALS_PAGE_ID
 		});
@@ -493,7 +494,7 @@ var Tabs = class extends View {
 			this.nativeRecovering = true;
 			cx.spawn(async (taskCx) => {
 				await taskCx.sleep(1);
-				if (!this.visibilityControllers.sidebar.busy && !this.visibilityControllers.panel.busy && find(layoutTree(), "center-stack")?.size?.px != null) run("layout.resize", {
+				if (!this.visibilityControllers.sidebar.busy && !this.visibilityControllers.panel.busy && find(layoutTree(), "center-stack")?.size?.px != null) run(HERDR__COMMAND_ID.layoutResize, {
 					id: LAYOUT__CENTER_STACK_ID,
 					weight: 1
 				});
@@ -584,7 +585,7 @@ var Tabs = class extends View {
 	}
 	syncTabsHeight() {
 		const tabs = find(layoutTree(), "header");
-		if (tabs && tabs.size?.px !== 32) run("layout.resize", {
+		if (tabs && tabs.size?.px !== 32) run(HERDR__COMMAND_ID.layoutResize, {
 			id: "header",
 			px: 32
 		});
@@ -615,7 +616,7 @@ var Tabs = class extends View {
 		const request = this.settingsPageRequest;
 		if (!request || request.sent) return;
 		request.sent = true;
-		run("layout.select", {
+		run(HERDR__COMMAND_ID.layoutSelect, {
 			stack: LAYOUT__CENTER_STACK_ID,
 			child: request.page
 		});
@@ -718,7 +719,7 @@ var Tabs = class extends View {
 		const nav = find(layoutTree(), "sidebar-top");
 		if (!nav || Boolean(nav.hidden) !== show || this.navAsked === show) return;
 		this.navAsked = show;
-		run(show ? "layout.show" : "layout.hide", { id: nav.id });
+		run(show ? HERDR__COMMAND_ID.layoutShow : HERDR__COMMAND_ID.layoutHide, { id: nav.id });
 	}
 	settingsHeader(header) {
 		const t = headerTheme();
@@ -755,7 +756,7 @@ var Tabs = class extends View {
 		const winControl = (id, label, glyph, action) => div().id(id).w(46).h_full().flex_none().flex().items_center().justify_center().text_color(t.muted).hover((s) => s.bg(t.hover)).role("button").accessibility_label(label).tooltip(label).on_mouse_down("left", (_e, eventCx) => eventCx.stop_propagation()).on_click(() => {
 			action();
 		}).child(svg(glyph).size(10));
-		return h_flex().absolute().right(0).top(0).bottom(0).items_center().child(winControl(HEADER__MINIMIZE_WINDOW_BUTTON_ID, "Minimize", "mods/orca-assets/win-min.svg", () => run("window.minimize"))).child(winControl(HEADER__MAXIMIZE_WINDOW_BUTTON_ID, "Maximize", w.maximized ? "mods/orca-assets/win-restore.svg" : "mods/orca-assets/win-max.svg", () => run("window.maximize"))).child(winControl(HEADER__CLOSE_WINDOW_BUTTON_ID, "Close window", "mods/orca-assets/win-close.svg", () => run("window.close")));
+		return h_flex().absolute().right(0).top(0).bottom(0).items_center().child(winControl(HEADER__MINIMIZE_WINDOW_BUTTON_ID, "Minimize", "mods/orca-assets/win-min.svg", () => run(HERDR__COMMAND_ID.windowMinimize))).child(winControl(HEADER__MAXIMIZE_WINDOW_BUTTON_ID, "Maximize", w.maximized ? "mods/orca-assets/win-restore.svg" : "mods/orca-assets/win-max.svg", () => run(HERDR__COMMAND_ID.windowMaximize))).child(winControl(HEADER__CLOSE_WINDOW_BUTTON_ID, "Close window", "mods/orca-assets/win-close.svg", () => run(HERDR__COMMAND_ID.windowClose)));
 	}
 	currentWindow() {
 		const live = window();

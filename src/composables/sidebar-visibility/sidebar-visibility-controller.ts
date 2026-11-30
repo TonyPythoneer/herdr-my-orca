@@ -1,3 +1,4 @@
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import type { AsyncContext } from "gpui-kit";
 import type { HeaderProps, LayoutNode } from "../../services/desktop/layout-types.js";
 import { SIDEBAR_ANIMATION__DURATION_MS } from "../../config/ui-settings/sidebar-animation.js";
@@ -156,10 +157,10 @@ export class SidebarVisibilityController {
       if (token !== this.token) return false;
     }
     if (target > 0 && env.find(env.layout(), this.id)?.hidden) {
-      env.run("layout.resize", { id: this.id, px: 1 });
+      env.run(HERDR__COMMAND_ID.layoutResize, { id: this.id, px: 1 });
       await cx.sleep(SIDEBAR_VISIBILITY__RESIZE_SETTLE_MS);
       if (token !== this.token) return false;
-      env.run("layout.show", { id: this.id });
+      env.run(HERDR__COMMAND_ID.layoutShow, { id: this.id });
       await cx.sleep(SIDEBAR_VISIBILITY__SHOW_SETTLE_MS);
       if (token !== this.token) return false;
     }
@@ -202,7 +203,7 @@ export class SidebarVisibilityController {
     this.p = px / open;
     this.emitWidth(px, env);
     if ((this.goal ?? 0) > 0 && env.find(env.layout(), this.id)?.hidden)
-      env.run("layout.show", { id: this.id });
+      env.run(HERDR__COMMAND_ID.layoutShow, { id: this.id });
     if (px !== to) return;
     this.finishing = true;
     this.finish(cx, env, open);
@@ -212,7 +213,7 @@ export class SidebarVisibilityController {
     if (px === this.lastPx) return;
     this.lastPx = px;
     if (this.samples) this.samples.push({ ms: Date.now() - this.start, px });
-    env.run("layout.resize", { id: this.id, px });
+    env.run(HERDR__COMMAND_ID.layoutResize, { id: this.id, px });
   }
 
   finish(cx: AsyncContext, env: SidebarVisibilityEnv, open: number): void {
@@ -228,11 +229,12 @@ export class SidebarVisibilityController {
           .write(`/tmp/${this.id}-native-${start}.json`, JSON.stringify({ target, open, samples }))
           .catch(() => {});
       if (target === 0) {
-        env.run("layout.hide", { id: this.id });
+        env.run(HERDR__COMMAND_ID.layoutHide, { id: this.id });
         await finishCx.sleep(SIDEBAR_VISIBILITY__HIDE_SETTLE_MS);
         if (token !== this.token) return;
       }
-      if (target === 0 || target === 1) env.run("layout.resize", { id: this.id, px: open });
+      if (target === 0 || target === 1)
+        env.run(HERDR__COMMAND_ID.layoutResize, { id: this.id, px: open });
       this.after(target);
       this.busy = false;
       env.release();
@@ -271,14 +273,14 @@ export class SidebarVisibilityController {
     if (!(await this.stepThrough(cx, env, token, motion))) return;
     this.writeSteppedSamples(env, motion);
     if (target === 0) {
-      env.run("layout.hide", { id: this.id });
+      env.run(HERDR__COMMAND_ID.layoutHide, { id: this.id });
       await cx.sleep(SIDEBAR_VISIBILITY__HIDE_SETTLE_MS);
       if (token !== this.token) return;
-      if (onFinish) env.run("layout.resize", { id: this.id, px: open });
+      if (onFinish) env.run(HERDR__COMMAND_ID.layoutResize, { id: this.id, px: open });
     }
     if (onFinish) onFinish();
     else {
-      env.run("layout.resize", { id: this.id, px: open });
+      env.run(HERDR__COMMAND_ID.layoutResize, { id: this.id, px: open });
       this.after(target);
     }
     this.busy = false;
@@ -293,10 +295,10 @@ export class SidebarVisibilityController {
     target: number,
   ): Promise<boolean> {
     if (target <= 0 || !env.find(env.layout(), this.id)?.hidden) return true;
-    env.run("layout.resize", { id: this.id, px: 1 });
+    env.run(HERDR__COMMAND_ID.layoutResize, { id: this.id, px: 1 });
     await cx.sleep(SIDEBAR_VISIBILITY__RESIZE_SETTLE_MS);
     if (token !== this.token) return false;
-    env.run("layout.show", { id: this.id });
+    env.run(HERDR__COMMAND_ID.layoutShow, { id: this.id });
     await cx.sleep(SIDEBAR_VISIBILITY__SHOW_SETTLE_MS);
     return token === this.token;
   }
@@ -344,9 +346,9 @@ export class SidebarVisibilityController {
       if (px !== lastPx) {
         lastPx = px;
         if (samples) samples.push({ ms: Date.now() - t0, px });
-        env.run("layout.resize", { id: this.id, px });
+        env.run(HERDR__COMMAND_ID.layoutResize, { id: this.id, px });
         if (target > 0 && env.find(env.layout(), this.id)?.hidden)
-          env.run("layout.show", { id: this.id });
+          env.run(HERDR__COMMAND_ID.layoutShow, { id: this.id });
         cx.notify();
       }
       if (k >= 1) return true;

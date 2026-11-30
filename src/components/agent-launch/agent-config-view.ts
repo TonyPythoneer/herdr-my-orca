@@ -1,3 +1,4 @@
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { MOD__ORCA_FILES_ID } from "../../config/definitions/mod-ids.js";
 import {
   AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_POPUP_ID,
@@ -588,7 +589,10 @@ class AgentConfigCore {
   }
 
   openOutputStyleFile(name: string): void {
-    run("tab.new", { mod: MOD__ORCA_FILES_ID, props: { file: `${styleDir()}/${name}.md` } });
+    run(HERDR__COMMAND_ID.tabNew, {
+      mod: MOD__ORCA_FILES_ID,
+      props: { file: `${styleDir()}/${name}.md` },
+    });
   }
 
   selectOptionChoice(id: string, name: string, cx: Context): void {
@@ -762,7 +766,7 @@ class AgentConfigCore {
     openAgentTab(space, argv);
     if (this.settingsContext) {
       this.launching = false;
-      run("layout.select", {
+      run(HERDR__COMMAND_ID.layoutSelect, {
         stack: LAYOUT__CENTER_STACK_ID,
         child: LAYOUT__TERMINALS_PAGE_ID,
       });
@@ -1082,7 +1086,7 @@ class AgentConfigCore {
 
   openProviders(): void {
     const p = this.context();
-    run("layout.select", {
+    run(HERDR__COMMAND_ID.layoutSelect, {
       stack: LAYOUT__CENTER_STACK_ID,
       child: LAYOUT__MODEL_PROVIDERS_ID,
     });

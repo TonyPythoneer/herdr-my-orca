@@ -1,4 +1,4 @@
-import { isGitWorkTree } from "./work-tree-probe.js";
+import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { RIGHT_SIDEBAR__VIEW_SWITCHER_ID } from "./right-sidebar-ids.js";
 import { RIGHT_SIDEBAR_HEADER__PANEL_TOGGLE_BUTTON_ID_PREFIX } from "./right-sidebar-header-ids.js";
 import { LAYOUT__RIGHT_SIDEBAR_BODY_ID } from "./layout-ids.js";
@@ -8,7 +8,7 @@ import { RIGHT_SIDEBAR_HEADER__PROBE_TTL_MS } from "./right-sidebar-header-polic
 import { RIGHT_SIDEBAR_HEADER__ACTIVE_TINT_OPACITY, RIGHT_SIDEBAR_HEADER__HOVER_TINT_OPACITY } from "./right-sidebar-header-layout.js";
 import { View, div, svg } from "gpui-kit";
 import { Button, h_flex } from "gpui-base";
-import { focused, layout, nextCommand, panes, run, spaces, theme } from "herdr";
+import { exec, focused, layout, nextCommand, panes, run, spaces, theme } from "herdr";
 
                                                               
 function findNode(node, id) {
@@ -25,6 +25,13 @@ function tint(hex, alpha) {
 	const alphaHex = Math.round(Math.max(0, Math.min(1, alpha)) * 255).toString(16).padStart(2, "0");
 	return /^#[0-9a-f]{6}$/i.test(hex) ? `${hex}${alphaHex}` : hex;
 }
+const READ = [
+	"--no-optional-locks",
+	"-c",
+	"core.fsmonitor=false",
+	"-c",
+	"diff.autoRefreshIndex=false"
+];
 const activeSpace = () => (spaces() ?? []).find((space) => space.active);
 const isInside = (path, folder) => path === folder || path.startsWith(`${folder}/`);
 function hostOf(focus, space) {
@@ -70,12 +77,17 @@ function refreshRepoState(cx, { cwd, on }) {
 		pending: true
 	};
 	cx.spawn(async (spawnCx) => {
-		const ok = await isGitWorkTree({
+		const result = await exec("git", [
+			...READ,
+			"rev-parse",
+			"--show-toplevel"
+		], {
 			cwd,
 			on
-		});
+		}).catch(() => null);
 		if (gitCache.cwd !== cwd || gitCache.on !== on) return;
 		gitCache.pending = false;
+		const ok = result?.code === 0;
 		const changed = !gitCache.resolved || gitCache.ok !== ok;
 		gitCache.ok = ok;
 		gitCache.resolved = true;
@@ -127,14 +139,14 @@ const ITEMS = [
 function selectFallback(cx, tools, active) {
 	const fallback = fallbackChild(tools, active);
 	if (fallback && fallback !== active) cx.spawn(() => {
-		run("layout.select", {
+		run(HERDR__COMMAND_ID.layoutSelect, {
 			stack: LAYOUT__RIGHT_SIDEBAR_BODY_ID,
 			child: fallback
 		});
 	});
 }
 function sidebarViewTrigger(t, { id, icon, title }, isActive) {
-	return Button.new(`${RIGHT_SIDEBAR_HEADER__PANEL_TOGGLE_BUTTON_ID_PREFIX}${id}`).selected(isActive).h(24).flex_1().min_w(0).flex().items_center().justify_center().relative().rounded(6).text_color(isActive ? t.foreground : INACTIVE_ICON).when(isActive, (element) => element.bg(tint(t.foreground, RIGHT_SIDEBAR_HEADER__ACTIVE_TINT_OPACITY))).when(!isActive, (element) => element.hover((style) => style.bg(tint(t.foreground, RIGHT_SIDEBAR_HEADER__HOVER_TINT_OPACITY)).text_color(t.muted))).role("button").accessibility_label(title).tooltip(title).on_mouse_down("left", (_event, eventCx) => eventCx.stop_propagation()).on_click(() => run("layout.select", {
+	return Button.new(`${RIGHT_SIDEBAR_HEADER__PANEL_TOGGLE_BUTTON_ID_PREFIX}${id}`).selected(isActive).h(24).flex_1().min_w(0).flex().items_center().justify_center().relative().rounded(6).text_color(isActive ? t.foreground : INACTIVE_ICON).when(isActive, (element) => element.bg(tint(t.foreground, RIGHT_SIDEBAR_HEADER__ACTIVE_TINT_OPACITY))).when(!isActive, (element) => element.hover((style) => style.bg(tint(t.foreground, RIGHT_SIDEBAR_HEADER__HOVER_TINT_OPACITY)).text_color(t.muted))).role("button").accessibility_label(title).tooltip(title).on_mouse_down("left", (_event, eventCx) => eventCx.stop_propagation()).on_click(() => run(HERDR__COMMAND_ID.layoutSelect, {
 		stack: LAYOUT__RIGHT_SIDEBAR_BODY_ID,
 		child: id
 	})).child(svg(sharedAsset(`mods/orca-right-sidebar-header/${icon}.svg`)).size(16));

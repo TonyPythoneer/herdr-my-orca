@@ -1,3 +1,5 @@
+import { PANE__COMMAND_ID } from "./pane-commands.js";
+import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { BOTTOM_STATUS_BAR__WORKTREE_FOLLOW_POLL_INTERVAL_MS, BOTTOM_STATUS_BAR__WORKTREE_FOLLOW_WAIT_MS } from "./status-bar-settings.js";
 import { FOLLOW_STATE_KEY } from "./wt-follow.js";
 import { notify, panes, run, setShared, shared, spaces } from "herdr";
@@ -19,7 +21,7 @@ async function ensureTargetSpace(move, known, cx) {
 		target: existing,
 		spareTab: null
 	};
-	run("space.new", {
+	run(HERDR__COMMAND_ID.spaceNew, {
 		folder: move.to,
 		focus: false
 	});
@@ -38,16 +40,16 @@ function landedTab(move, target) {
 }
 async function moveTerminalInto(move, target, cx) {
 	const source = (spaces() ?? []).find((s) => s.id === move.from.space);
-	if (move.from.onlyTerminal && source) run("tab.new", {
+	if (move.from.onlyTerminal && source) run(HERDR__COMMAND_ID.tabNew, {
 		space: source.id,
 		folder: source.folder,
 		focus: false
 	});
-	run("space.select", { id: target.id });
+	run(HERDR__COMMAND_ID.spaceSelect, { id: target.id });
 	await till(cx, () => (spaces() ?? []).find((s) => s.active)?.id === target.id);
-	run("terminal.park", { terminal: move.terminal });
+	run(HERDR__COMMAND_ID.terminalPark, { terminal: move.terminal });
 	await till(cx, () => !(panes() ?? []).some((p) => p.terminal === move.terminal));
-	run("terminal.keep", {
+	run(HERDR__COMMAND_ID.terminalKeep, {
 		terminal: move.terminal,
 		place: "tab"
 	});
@@ -57,16 +59,16 @@ async function moveTerminalInto(move, target, cx) {
 	return landed();
 }
 function finishMove(move, tabId, spareTab, before) {
-	run("tab.rename", {
+	run(HERDR__COMMAND_ID.tabRename, {
 		id: tabId,
 		name: move.from.tabName || move.app
 	});
-	if (spareTab && spareTab !== tabId) run("tab.close", { id: spareTab });
+	if (spareTab && spareTab !== tabId) run(PANE__COMMAND_ID.closeTab, { id: spareTab });
 	setShared(FOLLOW_STATE_KEY, {
 		...movedState(),
 		[move.terminal]: move.to
 	});
-	if (!move.from.active && before) run("space.select", { id: before });
+	if (!move.from.active && before) run(HERDR__COMMAND_ID.spaceSelect, { id: before });
 	notify({
 		title: `${move.app} is in ${move.branch || move.to.split("/").pop()}`,
 		body: `Its tab moved to ${move.to}.`,

@@ -1,3 +1,5 @@
+import { PANE__COMMAND_ID } from "../../config/definitions/pane-commands.js";
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { MOD__ORCA_HEADER_ID } from "../../config/definitions/mod-ids.js";
 import type { AsyncContext, Task } from "gpui-kit";
 import {
@@ -175,7 +177,7 @@ function sampleDrop(
 }
 
 function keepTerminal(args: { terminal: string; place?: string }): { pane?: string } | null {
-  return run("terminal.keep", args);
+  return run(HERDR__COMMAND_ID.terminalKeep, args);
 }
 
 function whenParked(
@@ -213,7 +215,7 @@ function swapWhenMounted(
     if (!mounted) return;
     const pane = targetPane ?? current.find((p) => p.terminal === terminal)?.pane;
     if (pane) {
-      run("pane.swap", { direction, pane });
+      run(PANE__COMMAND_ID.swap, { direction, pane });
       dropTrace("move-swap", { pane, direction });
     }
   });
@@ -238,7 +240,7 @@ export function moveTabToSplit(
   const allPanes = panes() ?? [];
   const fromTerminal = fromTerminalHint ?? sourceTerminal(fromTabId, allPanes);
   if (!fromTerminal) return;
-  run("terminal.park", { terminal: fromTerminal });
+  run(HERDR__COMMAND_ID.terminalPark, { terminal: fromTerminal });
   dropTrace("move-park", { terminal: fromTerminal, fromTab: fromTabId, zone });
   if (!cx) return;
   const place = zone === "left" || zone === "right" ? "right" : "down";
@@ -257,7 +259,7 @@ export function unsplitPaneToTab(
   const allPanes = panes() ?? [];
   const targetTerminal = terminal ?? allPanes.find((p) => p.pane === paneId)?.terminal;
   if (!targetTerminal) return;
-  run("terminal.park", { terminal: targetTerminal });
+  run(HERDR__COMMAND_ID.terminalPark, { terminal: targetTerminal });
   dropTrace("unsplit-park", { terminal: targetTerminal });
   if (!cx) return;
   whenParked(cx, targetTerminal, "unsplit-park-timeout", () => {

@@ -1,3 +1,4 @@
+import { PANE__COMMAND_ID } from "./pane-commands.js";
 import { MOD__ORCA_HEADER_ID } from "./mod-ids.js";
 import { TAB_BAR__CLOSE_DIALOG_HEIGHT_PX, TAB_BAR__CLOSE_DIALOG_WIDTH_PX } from "./tab-bar.js";
 import { openOverlay, run } from "herdr";
@@ -6,7 +7,7 @@ import { openOverlay, run } from "herdr";
 const PINNED_TAB_CLOSE_CONFIRMATION_KEY = "orca.confirmClosePinnedTab";
 function requestTabClose(tab, label) {
 	if (!tab.settled) {
-		run("tab.close", { id: tab.id });
+		run(PANE__COMMAND_ID.closeTab, { id: tab.id });
 		return;
 	}
 	let skipConfirmation = false;
@@ -14,7 +15,7 @@ function requestTabClose(tab, label) {
 		skipConfirmation = localStorage.getItem(PINNED_TAB_CLOSE_CONFIRMATION_KEY) === "false";
 	} catch {}
 	if (skipConfirmation) {
-		run("tab.close", { id: tab.id });
+		run(PANE__COMMAND_ID.closeTab, { id: tab.id });
 		return;
 	}
 	openOverlay({
