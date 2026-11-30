@@ -135,7 +135,7 @@ test("closing the right panel hides it before restoring flexible terminal width"
         argsOf([name, args]).weight === 1,
     ),
     false,
-    "the left drawer is still moving",
+    "the left sidebar is still moving",
   );
   tabs.visibilityControllers.sidebar.busy = false;
   tabs.releaseNativePin();
@@ -220,7 +220,7 @@ test("entering agent settings closes a visible right panel once, and only when i
   tabs.closePanelForSettings(cx);
   tabs.closePanelForSettings(cx);
   assert.equal(tasks.length, 1);
-  assert.equal(tabs.visibilityControllers.panel.goal, 0, "the drawer is heading closed");
+  assert.equal(tabs.visibilityControllers.panel.goal, 0, "the sidebar is heading closed");
   panel(true);
   Object.assign(tabs.visibilityControllers.panel, { busy: false });
   tabs.closePanelForSettings(cx);

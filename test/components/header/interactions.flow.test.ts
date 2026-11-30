@@ -1188,7 +1188,7 @@ test("the header's buttons act on the sidebar, the panel, the new-tab menu and t
   );
   w.log.length = 0;
   click(HEADER__LEFT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID);
-  assert.equal(w.view.wantToggle, 1, "a press is only counted; the next render runs the drawer");
+  assert.equal(w.view.wantToggle, 1, "a press is only counted; the next render runs the sidebar");
   assert.deepEqual(w.runLog(), []);
   w.log.length = 0;
   click(HEADER__RIGHT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID);
@@ -1275,11 +1275,11 @@ test("toggles only count a press, and the next render consumes it with a live co
   assert.equal(w.tasks.length, 0, "an even count cancels out");
 });
 
-test("the toggles run the drawers", () => {
+test("the toggles run the sidebars", () => {
   const native = setup({ props: { motion: "native" } });
   native.view.toggleSidebar(native.cx);
   native.view.togglePanel(native.cx);
-  assert.equal(native.tasks.length, 2, "one task per drawer");
+  assert.equal(native.tasks.length, 2, "one task per sidebar");
   assert.equal(native.view.visibilityControllers.sidebar.busy, true);
   assert.equal(native.view.visibilityControllers.panel.busy, true);
 });
@@ -1355,7 +1355,7 @@ test("a press during a late hide keeps the sidebar shown", async () => {
   assert.equal((w.layout.children as Layout[])[0].hidden, false);
 });
 
-test("the native pin is released only when no drawer is moving", () => {
+test("the native pin is released only when no sidebar is moving", () => {
   const w = setup();
   w.view.nativePinned = true;
   w.view.visibilityControllers.panel.busy = true;
@@ -1530,15 +1530,15 @@ test("a pending panel restore waits until the saved choice appears or the deadli
   assert.equal(view.panels.s1, "files");
 });
 
-test("a partial native drawer transition completes at the fallback deadline", async () => {
+test("a partial native sidebar transition completes at the fallback deadline", async () => {
   const w = setup();
-  const drawer = w.view.visibilityControllers.sidebar;
+  const sidebar = w.view.visibilityControllers.sidebar;
   const waits: number[] = [];
   const cx = {
     ...w.hcx,
     sleep: async (ms: number) => {
       waits.push(ms);
-      if (ms === 120) drawer.size({ width: 100 }, w.hcx, w.view.sidebarVisibilityEnv());
+      if (ms === 120) sidebar.size({ width: 100 }, w.hcx, w.view.sidebarVisibilityEnv());
     },
   } as AsyncContext;
   w.view.toggleSidebarNative(w.cx);

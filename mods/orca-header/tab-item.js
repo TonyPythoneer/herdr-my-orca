@@ -1,6 +1,7 @@
 import { HEADER__CLOSE_TAB_ID_PREFIX, HEADER__TAB_ACTIVE_ID_PREFIX, HEADER__TAB_COLLAPSE_BUTTON_ID_PREFIX, HEADER__TAB_HOVER_ID_PREFIX, HEADER__TAB_ID_PREFIX } from "./header-ids.js";
 import { IconButton } from "./icon-button.js";
 import { AGENT } from "./agent-catalog.js";
+import { TAB_BAR__SLIDE_MS } from "./tab-bar.js";
 import { div, image, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { openOverlay, panes, run } from "herdr";
@@ -10,7 +11,6 @@ function tint(hex, alpha) {
 	const a = Math.round(Math.max(0, Math.min(1, alpha)) * 255).toString(16).padStart(2, "0");
 	return /^#[0-9a-f]{6}$/i.test(hex) ? `${hex}${a}` : hex;
 }
-const TAB_BAR__SLIDE_MS = 150;
 const handleMouseDown = (_e, cx) => cx.stop_propagation();
 const OWN_FILLS =                 new Set([
 	"omp",
@@ -152,4 +152,4 @@ function renderTabItem(view, tabBar, tab, index, mode) {
 	})).when(Boolean(mode.hidden), (el) => el.opacity(0)).child(pill).when(showsDivider(view, shown, tab, index, mode), (el) => el.child(divider(t)));
 }
 
-export { TAB_BAR__SLIDE_MS, handleMouseDown, renderTabItem, tint };
+export { handleMouseDown, renderTabItem, tint };
