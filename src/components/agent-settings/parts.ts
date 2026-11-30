@@ -1,5 +1,5 @@
 import { AGENT_SETTINGS__BACK_TO_TERMINALS_BUTTON_ID } from "../../config/definitions/ui-ids/agent-settings-ids.js";
-import { div, svg, image, type Color, type NativeElement } from "gpui-kit";
+import { div, svg, type Color, type NativeElement } from "gpui-kit";
 import { h_flex, v_flex, type ColorTokens } from "gpui-base";
 import { settings } from "herdr";
 import {
@@ -22,13 +22,12 @@ import {
   AGENT_SETTINGS__GROUP_NOTE_TEXT_SIZE_PX,
   AGENT_SETTINGS__GROUP_TITLE_TEXT_SIZE_PX,
   AGENT_SETTINGS__GROUP_TOP_PADDING_PX,
-  AGENT_SETTINGS__ICON_BORDER_RADIUS_PX,
   AGENT_SETTINGS__SECTION_GAP_PX,
   AGENT_SETTINGS__SECTION_NOTE_TEXT_SIZE_PX,
   AGENT_SETTINGS__SECTION_TITLE_TEXT_SIZE_PX,
 } from "../../config/ui-settings/agent-settings/agent-settings-parts-layout.js";
 import { themeColor } from "../../primitives/theme-color.js";
-import { LIST_HEADER_HEIGHT } from "../../services/agent-settings/state.js";
+import { AGENT_SETTINGS__LIST_HEADER_HEIGHT_PX } from "../../config/ui-settings/agent-settings/agent-settings-page-layout.js";
 import {
   PERMISSION_SHORT_LABELS,
   type StoredPermission,
@@ -73,33 +72,6 @@ export function badge(
     .child(text);
 }
 
-export function icon(
-  row: { icon?: string | null; tint?: boolean; name?: string },
-  size: number,
-  t: PartsTheme,
-): NativeElement {
-  if (row.icon) {
-    const iconPath: string = row.icon;
-    if (row.tint) return svg(iconPath).size(size).flex_none().text_color(themeColor(t.muted));
-    return image(iconPath)
-      .w(size)
-      .h(size)
-      .flex_none()
-      .rounded(AGENT_SETTINGS__ICON_BORDER_RADIUS_PX);
-  }
-  return div()
-    .size(size)
-    .flex_none()
-    .rounded(AGENT_SETTINGS__ICON_BORDER_RADIUS_PX)
-    .bg(themeColor(t.raised))
-    .flex()
-    .items_center()
-    .justify_center()
-    .text_size(Math.round(size * 0.55))
-    .text_color(themeColor(t.muted))
-    .child((row.name ?? "?").slice(0, 1).toUpperCase());
-}
-
 export function permissionBadge(choice: string, t: PartsTheme): NativeElement {
   return badge(PERMISSION_SHORT_LABELS[choice as StoredPermission] ?? "Custom", t, {
     color: choice === "full-access" ? themeColor(t.blocked) : themeColor(t.muted),
@@ -117,7 +89,7 @@ export function section(
   return h_flex()
     .w_full()
     .items_center()
-    .h(LIST_HEADER_HEIGHT)
+    .h(AGENT_SETTINGS__LIST_HEADER_HEIGHT_PX)
     .gap(AGENT_SETTINGS__SECTION_GAP_PX)
     .pt(0)
     .pb(0)

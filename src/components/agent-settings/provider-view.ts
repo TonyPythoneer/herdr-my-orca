@@ -5,7 +5,7 @@ import {
   AGENT_SETTINGS__DELETE_PROVIDER_BUTTON_ID_PREFIX,
   AGENT_SETTINGS__EDIT_PROVIDER_BUTTON_ID_PREFIX,
   AGENT_SETTINGS__MODEL_PROVIDERS_ID,
-  AGENT_SETTINGS__PAGE_ROOT_ID,
+  AGENT_SETTINGS__PROVIDER_PAGE_ROOT_ID,
   AGENT_SETTINGS__PROVIDER_HEADER_ID_PREFIX,
   AGENT_SETTINGS__PROVIDER_HOST_FIELD_ID_PREFIX,
   AGENT_SETTINGS__PROVIDER_ITEM_ID_PREFIX,
@@ -20,7 +20,8 @@ import { div, svg, type Color, type Context, type NativeElement } from "gpui-kit
 import { Button, type InputState, v_flex, h_flex, Input } from "gpui-base";
 import { appHome, theme } from "herdr";
 import { keyHint, linkInfo, presetFor } from "../../services/model-providers/codex-provider.js";
-import { backButton, icon, type PartsTheme } from "./parts.js";
+import { backButton, type PartsTheme } from "./parts.js";
+import { logoIcon } from "../logo-icon.js";
 import { providerModelItemId, providerModelNames } from "./provider-model-ids.js";
 import {
   AGENT_SETTINGS__PROVIDER_EDITOR_MIN_INPUT_WIDTH_PX,
@@ -59,7 +60,7 @@ const providerIcon = (path: string | null | undefined): { icon: string; tint?: b
 export function providersPageView(owner: ProviderOwner): NativeElement {
   const t: PartsTheme = theme() as PartsTheme;
   return v_flex()
-    .id(AGENT_SETTINGS__PAGE_ROOT_ID)
+    .id(AGENT_SETTINGS__PROVIDER_PAGE_ROOT_ID)
     .size_full()
     .min_h(0)
     .overflow_hidden()
@@ -128,7 +129,9 @@ export function modelProvidersView(owner: ProviderOwner, t: PartsTheme): NativeE
       div()
         .text_size(13)
         .text_color(t.muted)
-        .child(owner.providersError ?? "Choose a provider from the left rail, or add one with +."),
+        .child(
+          owner.providersError ?? "Choose a provider from the left sidebar, or add one with +.",
+        ),
     );
 }
 
@@ -180,7 +183,7 @@ function modelProviderDetail(owner: ProviderOwner, id: string, t: PartsTheme): N
         .border_1()
         .border_color(t.border)
         .bg(t.raised)
-        .child(icon(providerIcon(record?.iconPath ?? null), 40, t))
+        .child(logoIcon(providerIcon(record?.iconPath ?? null), 40, t))
         .child(
           v_flex()
             .flex_1()
@@ -326,7 +329,7 @@ function providerIdentityHeader(
         cx.notify();
       }),
     )
-    .child(icon(providerIcon(record?.iconPath ?? null), 32, t))
+    .child(logoIcon(providerIcon(record?.iconPath ?? null), 32, t))
     .child(
       v_flex()
         .flex_1()
@@ -569,7 +572,7 @@ function modelProviderConfigurationForm(
             AGENT_SETTINGS__PROVIDER_LINK_FIELD_ID_PREFIX,
             "PROJECT LINK · OPTIONAL (NAME AND ICON)",
             card.link,
-            { before: icon({ icon: preview?.icon ?? HARD_DRIVE, tint: preview?.tint }, 20, t) },
+            { before: logoIcon({ icon: preview?.icon ?? HARD_DRIVE, tint: preview?.tint }, 20, t) },
           ),
         ),
     )

@@ -13,13 +13,13 @@ export type SidebarPlan = { flag: Flag | null; show: boolean; resize: number | n
 
 export function settingsButtonLeft(
   viewportWidth: number | null | undefined,
-  leftRailWidth: number,
-  rightRailWidth: number,
+  leftSidebarWidth: number,
+  rightSidebarWidth: number,
   pillWidth = 112,
 ): number | null {
   if (typeof viewportWidth !== "number" || !Number.isFinite(viewportWidth)) return null;
-  const left = Math.max(0, leftRailWidth || 0);
-  const right = Math.max(0, rightRailWidth || 0);
+  const left = Math.max(0, leftSidebarWidth || 0);
+  const right = Math.max(0, rightSidebarWidth || 0);
   const tabBarWidth = Math.max(0, viewportWidth - left - right);
   return Math.max(
     0,

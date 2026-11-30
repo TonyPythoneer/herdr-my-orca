@@ -34,6 +34,7 @@ import {
 } from "gpui-kit";
 import { h_flex, v_flex, Link, type ScrollHandle } from "gpui-base";
 import { appHome } from "herdr";
+import { logoIcon } from "../logo-icon.js";
 import {
   agentListGeometry,
   agentListViewport,
@@ -42,7 +43,7 @@ import {
   type AgentListControl,
   type AgentListGeometry,
   type AgentListRow,
-} from "./agent-rail.js";
+} from "./agent-list.js";
 import * as SidebarUI from "../../config/ui-settings/agent-settings/sidebar.js";
 import { hoverHighlight } from "../../primitives/selection-ui.js";
 import {
@@ -150,24 +151,6 @@ function litellmBadge(t: AgentListTheme, size = 14): NativeElement {
     );
 }
 
-function icon(row: AgentListRow, size: number, t: AgentListTheme): NativeElement {
-  if (row.icon)
-    return row.tint
-      ? svg(row.icon).size(size).flex_none().text_color(t.muted)
-      : image(row.icon).w(size).h(size).flex_none().rounded(3);
-  return div()
-    .size(size)
-    .flex_none()
-    .rounded(3)
-    .bg(t.raised)
-    .flex()
-    .items_center()
-    .justify_center()
-    .text_size(Math.round(size * 0.55))
-    .text_color(t.muted)
-    .child((row.name ?? "?").slice(0, 1).toUpperCase());
-}
-
 function hoverTracker(owner: AgentListOwner, key: string) {
   return (inside: boolean, cx: Context) => {
     if (!inside && owner.agentListHover !== key) return;
@@ -212,6 +195,34 @@ function indicator(id: string, g: AgentListGeometry, t: AgentListTheme): NativeE
     );
 }
 
+type SelectableAvatarOptions = {
+  id: string;
+  geometry: Pick<AgentListGeometry, "logoButtonLeft" | "logoButtonTop">;
+  label: string;
+  fill: Color;
+  radius: number;
+  onSelect: (cx: Context) => void;
+};
+
+function selectableAvatar(options: SelectableAvatarOptions): ReturnType<typeof div> {
+  return div()
+    .id(options.id)
+    .absolute()
+    .left(options.geometry.logoButtonLeft)
+    .top(options.geometry.logoButtonTop)
+    .size(SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_SIZE_PX)
+    .rounded(options.radius)
+    .bg(options.fill)
+    .flex()
+    .items_center()
+    .justify_center()
+    .cursor_pointer()
+    .role("button")
+    .accessibility_label(options.label)
+    .tooltip(options.label)
+    .on_click((_e, cx) => options.onSelect(cx));
+}
+
 function agentLogoButton(
   owner: AgentListOwner,
   row: AgentListRow,
@@ -222,22 +233,14 @@ function agentLogoButton(
   const selectId = s.global
     ? AGENT_SETTINGS__SELECT_GLOBAL_ID
     : `${AGENT_SETTINGS__SELECT_AGENT_ID_PREFIX}${row.key}`;
-  return div()
-    .id(selectId)
-    .absolute()
-    .left(s.geometry.logoButtonLeft)
-    .top(s.geometry.logoButtonTop)
-    .size(SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_SIZE_PX)
-    .rounded(SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_RADIUS_PX)
-    .bg(logoButtonFill)
-    .flex()
-    .items_center()
-    .justify_center()
-    .cursor_pointer()
-    .role("button")
-    .accessibility_label(s.label)
-    .tooltip(s.label)
-    .on_click((_e, cx) => owner.selectAgentList(row.key, cx))
+  return selectableAvatar({
+    id: selectId,
+    geometry: s.geometry,
+    label: s.label,
+    fill: logoButtonFill,
+    radius: SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_RADIUS_PX,
+    onSelect: (cx) => owner.selectAgentList(row.key, cx),
+  })
     .child(
       div()
         .id(
@@ -264,7 +267,7 @@ function agentLogoButton(
             ? svg("mods/orca-assets/bot.svg").size(25).text_color(t.foreground)
             : div()
                 .when(!row.installed, (el) => el.opacity(0.45))
-                .child(icon(row, 28, t)),
+                .child(logoIcon(row, 28, t)),
         )
         .when(!s.global && owner.litellmEnabled, (el) => el.child(litellmBadge(t))),
     );
@@ -334,22 +337,14 @@ function providerState(
 }
 
 function providerLogo(owner: AgentListOwner, s: ProviderState, t: AgentListTheme): NativeElement {
-  return div()
-    .id(`${AGENT_SETTINGS__SELECT_PROVIDER_ID_PREFIX}${s.id}`)
-    .absolute()
-    .left(s.geometry.logoButtonLeft)
-    .top(s.geometry.logoButtonTop)
-    .size(SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_SIZE_PX)
-    .rounded(SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_RADIUS_PX)
-    .bg(t.surface)
-    .flex()
-    .items_center()
-    .justify_center()
-    .cursor_pointer()
-    .role("button")
-    .accessibility_label(s.label)
-    .tooltip(s.label)
-    .on_click((_e, cx) => owner.selectAgentList(s.key, cx))
+  return selectableAvatar({
+    id: `${AGENT_SETTINGS__SELECT_PROVIDER_ID_PREFIX}${s.id}`,
+    geometry: s.geometry,
+    label: s.label,
+    fill: t.surface,
+    radius: SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_RADIUS_PX,
+    onSelect: (cx) => owner.selectAgentList(s.key, cx),
+  })
     .child(
       div()
         .size_full()
@@ -438,25 +433,18 @@ function providerAddItem(owner: AgentListOwner, t: AgentListTheme): NativeElemen
         ),
     )
     .child(
-      div()
-        .id(AGENT_SETTINGS__ADD_MORE_SELECTION_PROVIDER_ID)
-        .absolute()
-        .left(g.logoButtonLeft)
-        .top(g.logoButtonTop)
-        .size(SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_SIZE_PX)
+      selectableAvatar({
+        id: AGENT_SETTINGS__ADD_MORE_SELECTION_PROVIDER_ID,
+        geometry: g,
+        label: "Add model provider",
+        fill: t.surface,
+        radius: SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_RADIUS_PX,
+        onSelect: (cx) => owner.selectAgentList(key, cx),
+      })
         .rounded_full()
         .border_1()
         .border_dashed()
         .border_color(t.border)
-        .bg(t.surface)
-        .flex()
-        .items_center()
-        .justify_center()
-        .cursor_pointer()
-        .role("button")
-        .accessibility_label("Add model provider")
-        .tooltip("Add model provider")
-        .on_click((_e, cx) => owner.selectAgentList(key, cx))
         .hover((s) => s.bg(t.hover).border_color(t.accent))
         .text_size(23)
         .line_height("23px")

@@ -3,26 +3,18 @@ import { test } from "vite-plus/test";
 import {
   BUILTIN_DEFAULTS,
   HOMEPAGES,
-  applyFreshInstalled,
   argsEditable,
   argsFromText,
   argsToText,
-  checkArgs,
-  commandCheckScript,
-  commandPathScript,
   createRunOverrideReader,
-  listViewportHeight,
-  parseCommandPath,
   defaultRun,
   draftRun,
   formatArgv,
   isBuiltinAgent,
-  parseCommandCheck,
   parseManagerConfig,
   programsUpdate,
   readRunOverride,
   serializeManagerConfig,
-  splitInventory,
   validateDraft,
   validateExecutable,
   writeRunOverride,
@@ -105,39 +97,6 @@ test("a fresh programs.json read never replaces a dirty draft", () => {
   assert.deepEqual(programsUpdate("a", undefined, false), { kind: "none" });
   assert.deepEqual(programsUpdate("a", "b", true), { kind: "conflict", text: "b" });
   assert.deepEqual(programsUpdate("a", "b", false), { kind: "apply", text: "b" });
-});
-
-test("fish gets no extra $0 argument and POSIX keeps its placeholder", () => {
-  assert.deepEqual(checkArgs("/bin/zsh", "SCRIPT", ["claude", "qodercli"]), [
-    "-lic",
-    "SCRIPT",
-    "herdr-agent-manager",
-    "claude",
-    "qodercli",
-  ]);
-  assert.deepEqual(checkArgs("/opt/fish", "SCRIPT", ["claude"]), ["-lic", "SCRIPT", "claude"]);
-  assert.deepEqual(checkArgs("/bin/bash", "SCRIPT", ["claude"], false), [
-    "-lc",
-    "SCRIPT",
-    "herdr-agent-manager",
-    "claude",
-  ]);
-});
-
-test("each agent group is capped at 5.5 rows", () => {
-  assert.equal(listViewportHeight(5), null);
-  assert.equal(listViewportHeight(0), null);
-  assert.equal(listViewportHeight(6), 310);
-  assert.equal(listViewportHeight(6), 5.5 * 56 + 2);
-  assert.equal(listViewportHeight(20), 5.5 * 56 + 2);
-  assert.equal(listViewportHeight(2, true), 5.5 * 56 + 2);
-});
-
-test("command path probing keeps the command out of the script and survives shell banners", () => {
-  assert.deepEqual(commandPathScript("/bin/zsh"), 'command -v -- "$1"');
-  assert.deepEqual(commandPathScript("/opt/fish"), "command -v -- $argv[1]");
-  assert.equal(parseCommandPath("banner\n/opt/homebrew/bin/claude\n"), "/opt/homebrew/bin/claude");
-  assert.equal(parseCommandPath("not found"), null);
 });
 
 test("built-in defaults cover the agents Herdr offers", () => {
@@ -303,66 +262,11 @@ test("a batch run write applies every entry in one parse and refuses a half writ
   assert.equal(writeOf(writeRunOverride(before, "claude", ["claude"])).changed, true);
 });
 
-const AGENTS = [
-  { key: "claude", installed: true },
-  { key: "codex", installed: false },
-  { key: "opencode", installed: true },
-];
 
-test("a disabled agent is never misclassified as missing", () => {
-  const { installed, available } = splitInventory(AGENTS, new Set(["claude", "codex"]));
-  assert.deepEqual(
-    installed.map((agent) => [agent.key, agent.enabled]),
-    [
-      ["claude", false],
-      ["opencode", true],
-    ],
-  );
-  assert.deepEqual(
-    available.map((agent) => [agent.key, agent.enabled]),
-    [["codex", false]],
-  );
-});
 
-test("an uninstalled agent's switch is unavailable even when it was never disabled", () => {
-  const { installed, available } = splitInventory(AGENTS, new Set());
-  assert.deepEqual(
-    installed.map((agent) => [agent.key, agent.enabled]),
-    [
-      ["claude", true],
-      ["opencode", true],
-    ],
-  );
-  assert.deepEqual(
-    available.map((agent) => [agent.key, agent.enabled]),
-    [["codex", false]],
-  );
-});
 
-test("fresh checks change only the installed flag", () => {
-  const fresh = new Map([
-    ["claude", false],
-    ["codex", true],
-  ]);
-  const next = applyFreshInstalled(AGENTS, fresh);
-  assert.deepEqual(next, [
-    { key: "claude", installed: false },
-    { key: "codex", installed: true },
-    { key: "opencode", installed: true },
-  ]);
-});
 
-test("the fresh check script passes commands as arguments, never as code", () => {
-  const script = commandCheckScript("/bin/zsh");
-  assert.match(script, /"\$@"/);
-  assert.doesNotMatch(script, /echo/);
-  assert.match(commandCheckScript("/opt/fish/bin/fish"), /\$argv/);
-});
 
-test("fresh check output ignores login-shell noise and demands every answer", () => {
-  assert.deepEqual(parseCommandCheck("Welcome!\nHERDRAM:1\nnoise\nHERDRAM:0\n", 2), [true, false]);
-  assert.throws(() => parseCommandCheck("HERDRAM:1\n", 2), /answered 1 of 2/);
-});
 
 test("inventory snapshot parses once and preserves single-read validation", () => {
   const inputs: Array<string | null> = [

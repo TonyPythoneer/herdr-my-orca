@@ -6,7 +6,7 @@ import { tip, tipMark } from "./tip.js";
 import { enter, focusRoot, onStop, stop, stopsInit, within } from "./focus.js";
 import { activeReviewKeys, agentsByRow, base, foldKey, forgetProject, groupSpaceIds, parseWorktreeList, place, planRenderRows, projectWorktreePlan, pruneGitCache, readPair as readPair$1, where } from "./worktree-plan.js";
 import { workspaceCard } from "./workspace-card.js";
-import { agentRailOwner, agentSettingsOpen, leftSidebarAgentRail } from "./sidebar-agent-rail.js";
+import { agentListOwner, agentSettingsOpen, leftSidebarAgentList } from "./agent-list-host.js";
 import { stored, workspaceOptions } from "./storage.js";
 import { isReviewFresh, loadReviewCache, saveReviewCache } from "./review-store.js";
 import { themeColor } from "./theme-color.js";
@@ -239,7 +239,7 @@ var Spaces = class extends View {
 	retainedPending;
 	retainedSynced;
 	ownerCx;
-	agentRail;
+	agentList;
 	menuKey;
 	foldedRepos;
 	git;
@@ -290,7 +290,7 @@ var Spaces = class extends View {
 		this.retainedRows =                 new Map();
 		this.retainedPending =                 new Map();
 		this.ownerCx = cx;
-		this.agentRail = agentRailOwner();
+		this.agentList = agentListOwner();
 	}
 	listenForCommands(cx) {
 		cx.spawn(async (taskCx) => {
@@ -1145,11 +1145,11 @@ var Spaces = class extends View {
 		}).child(svg("mods/orca-assets/trash.svg").size(10)));
 	}
 	render(cx) {
-		return agentSettingsOpen() ? this.agentRailBody() : sidebarFrame(this.renderBody(cx));
+		return agentSettingsOpen() ? this.agentListBody() : sidebarFrame(this.renderBody(cx));
 	}
-	agentRailBody() {
+	agentListBody() {
 		const t = readSidebarTheme();
-		return v_flex().size_full().min_h(0).bg(t.surface).text_size(13).child(leftSidebarAgentRail(this, t));
+		return v_flex().size_full().min_h(0).bg(t.surface).text_size(13).child(leftSidebarAgentList(this, t));
 	}
 	renderBody(cx) {
 		const t = readSidebarTheme();

@@ -25,16 +25,12 @@ import {
   type InputState,
   type TextareaState,
 } from "gpui-base";
-import {
-  LIST_ROW_HEIGHT,
-  argsEditable,
-  draftRun,
-  formatArgv,
-} from "../../services/agent-settings/state.js";
+import { argsEditable, draftRun, formatArgv } from "../../services/agent-settings/state.js";
 import { installMethodFor } from "../../services/agent-settings/install.js";
 import { sameRun } from "../../services/agent-settings/run-summary.js";
 import { permissionRow } from "./permission-menu.js";
-import { badge, icon, monoFont, permissionBadge, type PartsTheme } from "./parts.js";
+import { badge, monoFont, permissionBadge, type PartsTheme } from "./parts.js";
+import { logoIcon } from "../logo-icon.js";
 import { themeColor } from "../../primitives/theme-color.js";
 import { AGENT_SETTINGS__SHARED_ASSET_PATHS } from "../../config/definitions/agent-settings-assets.js";
 import type {
@@ -46,6 +42,7 @@ import {
   AGENT_SETTINGS__AGENT_ITEM_EDIT_BUTTON_SIZE_PX,
   AGENT_SETTINGS__AGENT_ITEM_INSTALL_BUTTON_HEIGHT_PX,
   AGENT_SETTINGS__AGENT_ITEM_LOGO_TILE_SIZE_PX,
+  AGENT_SETTINGS__LIST_ROW_HEIGHT_PX,
 } from "../../config/ui-settings/agent-settings/agent-settings-page-layout.js";
 
 type ViewOwner = AgentSettingsViewOwner;
@@ -102,7 +99,7 @@ export function agentSettingsListItem(
         .w_full()
         .rounded(8)
         .hover((s) => s.bg(t.hover))
-        .h(LIST_ROW_HEIGHT - 12)
+        .h(AGENT_SETTINGS__LIST_ROW_HEIGHT_PX - 12)
         .my(6)
         .px(8)
         .min_w(0)
@@ -139,7 +136,7 @@ function AgentLogoTile(row: ViewRow, t: PartsTheme, quiet: boolean): NativeEleme
     .border_color(t.border)
     .bg(t.surface)
     .when(quiet, (el) => el.opacity(0.5))
-    .child(icon(row as { icon?: string; tint?: boolean; name?: string }, 18, t));
+    .child(logoIcon(row as { icon?: string; tint?: boolean; name?: string }, 18, t));
 }
 
 function agentCommandTitle(

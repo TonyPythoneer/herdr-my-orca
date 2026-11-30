@@ -23,7 +23,7 @@ function sharedState(order: AgentListOrder | null) {
   return (key: string) => (key === AGENT_LIST_ORDER_KEY ? order : undefined);
 }
 
-describe("rail order", () => {
+describe("agent list order", () => {
   it("moveInOrder moves a key to the target slot without mutating the input", () => {
     const order = [...agents];
     assert.deepEqual(moveInOrder(order, "codex", 0), ["codex", "freebuff", "claude"]);
@@ -37,7 +37,7 @@ describe("rail order", () => {
     assert.deepEqual(moveInOrder(agents, "nope", 0), agents);
   });
 
-  it("applyRailOrder orders listed keys first and appends the rest in list order", () => {
+  it("applyAgentListOrder orders listed keys first and appends the rest in list order", () => {
     const rows = agents.map((key) => ({ key }));
     const ordered = applyAgentListOrder(rows, ["codex", "freebuff"], (row) => row.key);
     assert.deepEqual(
@@ -46,7 +46,7 @@ describe("rail order", () => {
     );
   });
 
-  it("applyRailOrder ignores saved keys that are not in the list", () => {
+  it("applyAgentListOrder ignores saved keys that are not in the list", () => {
     const rows = agents.map((key) => ({ key }));
     const ordered = applyAgentListOrder(rows, ["codex", "ghost", "freebuff"], (row) => row.key);
     assert.deepEqual(
@@ -55,7 +55,7 @@ describe("rail order", () => {
     );
   });
 
-  it("applyRailOrder with an empty order returns the list unchanged", () => {
+  it("applyAgentListOrder with an empty order returns the list unchanged", () => {
     const rows = agents.map((key) => ({ key }));
     assert.deepEqual(
       applyAgentListOrder(rows, [], (row) => row.key).map((row) => row.key),
@@ -63,7 +63,7 @@ describe("rail order", () => {
     );
   });
 
-  it("applyRailOrder uses keyOf so provider ids match bare ids", () => {
+  it("applyAgentListOrder uses keyOf so provider ids match bare ids", () => {
     const rows = providers.map((id) => ({ id }));
     const ordered = applyAgentListOrder(rows, ["ollama", "acme"], (row) => row.id);
     assert.deepEqual(
@@ -72,7 +72,7 @@ describe("rail order", () => {
     );
   });
 
-  it("readRailOrder defaults to empty lists when nothing is saved", () => {
+  it("readAgentListOrder defaults to empty lists when nothing is saved", () => {
     host.__herdrShared = sharedState(null);
     try {
       assert.deepEqual(readAgentListOrder(), { unofficial: [], providers: [] });
@@ -81,7 +81,7 @@ describe("rail order", () => {
     }
   });
 
-  it("readRailOrder returns the saved order", () => {
+  it("readAgentListOrder returns the saved order", () => {
     host.__herdrShared = sharedState({
       unofficial: ["claude", "codex"],
       providers: ["ollama", "acme"],
@@ -96,7 +96,7 @@ describe("rail order", () => {
     }
   });
 
-  it("readRailOrder tolerates a malformed saved value", () => {
+  it("readAgentListOrder tolerates a malformed saved value", () => {
     host.__herdrShared = () => "not-an-object";
     try {
       assert.deepEqual(readAgentListOrder(), { unofficial: [], providers: [] });
@@ -105,7 +105,7 @@ describe("rail order", () => {
     }
   });
 
-  it("persistRailOrder writes through setShared under the rail.order key", () => {
+  it("persistAgentListOrder writes through setShared under the saved agent list order key", () => {
     const sent: [string, unknown][] = [];
     host.__herdrShared = sharedState(null);
     host.__herdrSetShared = (key, value) => sent.push([key, value]);

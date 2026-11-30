@@ -1,10 +1,10 @@
 import { AGENT_SETTINGS__BACK_TO_TERMINALS_BUTTON_ID } from "./agent-settings-ids.js";
-import { AGENT_SETTINGS__BACK_BUTTON_SIZE_PX, AGENT_SETTINGS__BACK_ICON_SIZE_PX, AGENT_SETTINGS__BADGE_BORDER_RADIUS_PX, AGENT_SETTINGS__BADGE_HEIGHT_PX, AGENT_SETTINGS__BADGE_HORIZONTAL_PADDING_PX, AGENT_SETTINGS__BADGE_TEXT_SIZE_PX, AGENT_SETTINGS__BANNER_BODY_GAP_PX, AGENT_SETTINGS__BANNER_BORDER_RADIUS_PX, AGENT_SETTINGS__BANNER_GAP_PX, AGENT_SETTINGS__BANNER_PADDING_PX, AGENT_SETTINGS__BANNER_TEXT_SIZE_PX, AGENT_SETTINGS__EMPTY_STATE_BORDER_RADIUS_PX, AGENT_SETTINGS__EMPTY_STATE_PADDING_PX, AGENT_SETTINGS__EMPTY_STATE_TEXT_SIZE_PX, AGENT_SETTINGS__GROUP_BOTTOM_PADDING_PX, AGENT_SETTINGS__GROUP_GAP_PX, AGENT_SETTINGS__GROUP_NOTE_TEXT_SIZE_PX, AGENT_SETTINGS__GROUP_TITLE_TEXT_SIZE_PX, AGENT_SETTINGS__GROUP_TOP_PADDING_PX, AGENT_SETTINGS__ICON_BORDER_RADIUS_PX, AGENT_SETTINGS__SECTION_GAP_PX, AGENT_SETTINGS__SECTION_NOTE_TEXT_SIZE_PX, AGENT_SETTINGS__SECTION_TITLE_TEXT_SIZE_PX } from "./agent-settings-parts-layout.js";
+import { AGENT_SETTINGS__BACK_BUTTON_SIZE_PX, AGENT_SETTINGS__BACK_ICON_SIZE_PX, AGENT_SETTINGS__BADGE_BORDER_RADIUS_PX, AGENT_SETTINGS__BADGE_HEIGHT_PX, AGENT_SETTINGS__BADGE_HORIZONTAL_PADDING_PX, AGENT_SETTINGS__BADGE_TEXT_SIZE_PX, AGENT_SETTINGS__BANNER_BODY_GAP_PX, AGENT_SETTINGS__BANNER_BORDER_RADIUS_PX, AGENT_SETTINGS__BANNER_GAP_PX, AGENT_SETTINGS__BANNER_PADDING_PX, AGENT_SETTINGS__BANNER_TEXT_SIZE_PX, AGENT_SETTINGS__EMPTY_STATE_BORDER_RADIUS_PX, AGENT_SETTINGS__EMPTY_STATE_PADDING_PX, AGENT_SETTINGS__EMPTY_STATE_TEXT_SIZE_PX, AGENT_SETTINGS__GROUP_BOTTOM_PADDING_PX, AGENT_SETTINGS__GROUP_GAP_PX, AGENT_SETTINGS__GROUP_NOTE_TEXT_SIZE_PX, AGENT_SETTINGS__GROUP_TITLE_TEXT_SIZE_PX, AGENT_SETTINGS__GROUP_TOP_PADDING_PX, AGENT_SETTINGS__SECTION_GAP_PX, AGENT_SETTINGS__SECTION_NOTE_TEXT_SIZE_PX, AGENT_SETTINGS__SECTION_TITLE_TEXT_SIZE_PX } from "./agent-settings-parts-layout.js";
 import { themeColor } from "./theme-color.js";
-import { LIST_HEADER_HEIGHT } from "./state.js";
+import { AGENT_SETTINGS__LIST_HEADER_HEIGHT_PX } from "./agent-settings-page-layout.js";
 import { PERMISSION_SHORT_LABELS } from "./permissions.js";
 import { IconButton } from "./icon-button.js";
-import { div, image, svg } from "gpui-kit";
+import { div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { settings } from "herdr";
 
@@ -14,14 +14,6 @@ function badge(text, t, options) {
 	const color = options.color ?? themeColor(t.muted);
 	const bg = options.bg ?? null;
 	return div().h(18).px(6).flex_none().flex().items_center().rounded(4).bg(bg === null ? themeColor(t.muted) : themeColor(bg)).when(options.border === true, (el) => el.border_1().border_color(themeColor(t.border))).text_size(10).font_medium().text_color(color).child(text);
-}
-function icon(row, size, t) {
-	if (row.icon) {
-		const iconPath = row.icon;
-		if (row.tint) return svg(iconPath).size(size).flex_none().text_color(themeColor(t.muted));
-		return image(iconPath).w(size).h(size).flex_none().rounded(3);
-	}
-	return div().size(size).flex_none().rounded(3).bg(themeColor(t.raised)).flex().items_center().justify_center().text_size(Math.round(size * .55)).text_color(themeColor(t.muted)).child((row.name ?? "?").slice(0, 1).toUpperCase());
 }
 function permissionBadge(choice, t) {
 	return badge(PERMISSION_SHORT_LABELS[choice] ?? "Custom", t, {
@@ -55,4 +47,4 @@ function backButton(t, onActivate) {
 	});
 }
 
-export { backButton, badge, banner, empty, group, icon, monoFont, permissionBadge, section };
+export { backButton, badge, banner, empty, group, monoFont, permissionBadge, section };

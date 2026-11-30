@@ -1,6 +1,7 @@
 import { ADD_PROVIDER_SELECTION_KEY, PROVIDER_SELECTION_KEY_PREFIX } from "./agent-settings-selection.js";
 import { AGENT_SETTINGS__ADD_MORE_SELECTION_PROVIDER_ID, AGENT_SETTINGS__ADD_PROVIDER_ROW_ID, AGENT_SETTINGS__AGENT_ENABLE_SWITCH_ID_PREFIX, AGENT_SETTINGS__AGENT_ROW_ID_PREFIX, AGENT_SETTINGS__AGENT_SELECTION_INDICATOR_ID_PREFIX, AGENT_SETTINGS__AVATAR_HIGHLIGHT_ID_PREFIX, AGENT_SETTINGS__GLOBAL_AVATAR_HIGHLIGHT_ID, AGENT_SETTINGS__GLOBAL_ROW_ID, AGENT_SETTINGS__GLOBAL_SELECTION_INDICATOR_ID, AGENT_SETTINGS__GROUP_PANEL_ID_PREFIX, AGENT_SETTINGS__GROUP_PANEL_MODEL_PROVIDERS_ID, AGENT_SETTINGS__GROUP_TRIGGER_ID_PREFIX, AGENT_SETTINGS__PROVIDER_ROW_ID_PREFIX, AGENT_SETTINGS__PROVIDER_SELECTION_INDICATOR_ID_PREFIX, AGENT_SETTINGS__SELECT_AGENT_ID_PREFIX, AGENT_SETTINGS__SELECT_GLOBAL_ID, AGENT_SETTINGS__SELECT_PROVIDER_ID_PREFIX, AGENT_SETTINGS__SIDEBAR_ID, AGENT_SETTINGS__SIDEBAR_INSTALL_AGENT_ID_PREFIX } from "./agent-settings-ids.js";
-import { agentListControl, agentListGeometry, agentListRows, agentListViewport } from "./agent-rail.js";
+import { logoIcon } from "./logo-icon.js";
+import { agentListControl, agentListGeometry, agentListRows, agentListViewport } from "./agent-list.js";
 import { AGENT_LIST_ITEM__LOGO_BUTTON_RADIUS_PX, AGENT_LIST_ITEM__LOGO_BUTTON_SIZE_PX, ENABLE_SWITCH_THUMB__CHECKED_RIGHT_OFFSET_PX, ENABLE_SWITCH_THUMB__INSET_PX, ENABLE_SWITCH_THUMB__SIZE_PX, ENABLE_SWITCH__HEIGHT_PX, ENABLE_SWITCH__TOP_OFFSET_PX, ENABLE_SWITCH__WIDTH_PX, GROUP__GAP_PX, GROUP__LEFT_OFFSET_PX, GROUP__RADIUS_PX, GROUP__WIDTH_PX, ROW__HEIGHT_PX, SELECTION_INDICATOR__WIDTH_PX, SIDEBAR__WIDTH_PX } from "./sidebar.js";
 import { hoverHighlight } from "./selection-ui.js";
 import { applyAgentListOrder, dragSlot, moveInOrder, persistAgentListOrder, readAgentListOrder } from "./sidebar-order.js";
@@ -23,10 +24,6 @@ const HEALTH_LABEL = {
 };
 function litellmBadge(t, size = 14) {
 	return div().absolute().right(1).bottom(1).size(size).rounded_full().bg(t.surface).border_2().border_color(t.surface).flex().items_center().justify_center().tooltip("LiteLLM enabled").child(image(LITELLM_ICON).w(size - 4).h(size - 4).rounded_full());
-}
-function icon(row, size, t) {
-	if (row.icon) return row.tint ? svg(row.icon).size(size).flex_none().text_color(t.muted) : image(row.icon).w(size).h(size).flex_none().rounded(3);
-	return div().size(size).flex_none().rounded(3).bg(t.raised).flex().items_center().justify_center().text_size(Math.round(size * .55)).text_color(t.muted).child((row.name ?? "?").slice(0, 1).toUpperCase());
 }
 function hoverTracker(owner, key) {
 	return (inside, cx) => {
@@ -53,9 +50,18 @@ function getAgentSelectionState(owner, row) {
 function indicator(id, g, t) {
 	return div().absolute().left(g.indicatorLeft).top(0).bottom(0).w(5).flex().items_center().child(div().id(id).w_full().h(g.indicatorHeight).rounded_r(5).bg(t.foreground).transition("height", MOTION));
 }
+function selectableAvatar(options) {
+	return div().id(options.id).absolute().left(options.geometry.logoButtonLeft).top(options.geometry.logoButtonTop).size(46).rounded(options.radius).bg(options.fill).flex().items_center().justify_center().cursor_pointer().role("button").accessibility_label(options.label).tooltip(options.label).on_click((_e, cx) => options.onSelect(cx));
+}
 function agentLogoButton(owner, row, t, logoButtonFill, s) {
-	const selectId = s.global ? AGENT_SETTINGS__SELECT_GLOBAL_ID : `${AGENT_SETTINGS__SELECT_AGENT_ID_PREFIX}${row.key}`;
-	return div().id(selectId).absolute().left(s.geometry.logoButtonLeft).top(s.geometry.logoButtonTop).size(46).rounded(13).bg(logoButtonFill).flex().items_center().justify_center().cursor_pointer().role("button").accessibility_label(s.label).tooltip(s.label).on_click((_e, cx) => owner.selectAgentList(row.key, cx)).child(div().id(s.global ? AGENT_SETTINGS__GLOBAL_AVATAR_HIGHLIGHT_ID : `${AGENT_SETTINGS__AVATAR_HIGHLIGHT_ID_PREFIX}${row.key}`).absolute().inset_0().rounded(13).bg(t.hover).opacity(s.selected || s.logoButtonHovered ? 1 : 0).transition("opacity", MOTION)).child(div().size_full().relative().flex().items_center().justify_center().child(s.global ? svg("mods/orca-assets/bot.svg").size(25).text_color(t.foreground) : div().when(!row.installed, (el) => el.opacity(.45)).child(icon(row, 28, t))).when(!s.global && owner.litellmEnabled, (el) => el.child(litellmBadge(t))));
+	return selectableAvatar({
+		id: s.global ? AGENT_SETTINGS__SELECT_GLOBAL_ID : `${AGENT_SETTINGS__SELECT_AGENT_ID_PREFIX}${row.key}`,
+		geometry: s.geometry,
+		label: s.label,
+		fill: logoButtonFill,
+		radius: 13,
+		onSelect: (cx) => owner.selectAgentList(row.key, cx)
+	}).child(div().id(s.global ? AGENT_SETTINGS__GLOBAL_AVATAR_HIGHLIGHT_ID : `${AGENT_SETTINGS__AVATAR_HIGHLIGHT_ID_PREFIX}${row.key}`).absolute().inset_0().rounded(13).bg(t.hover).opacity(s.selected || s.logoButtonHovered ? 1 : 0).transition("opacity", MOTION)).child(div().size_full().relative().flex().items_center().justify_center().child(s.global ? svg("mods/orca-assets/bot.svg").size(25).text_color(t.foreground) : div().when(!row.installed, (el) => el.opacity(.45)).child(logoIcon(row, 28, t))).when(!s.global && owner.litellmEnabled, (el) => el.child(litellmBadge(t))));
 }
 function agentListItem(owner, row, t, logoButtonFill = t.raised) {
 	const s = getAgentSelectionState(owner, row);
@@ -89,7 +95,14 @@ function providerState(owner, provider, t) {
 	};
 }
 function providerLogo(owner, s, t) {
-	return div().id(`${AGENT_SETTINGS__SELECT_PROVIDER_ID_PREFIX}${s.id}`).absolute().left(s.geometry.logoButtonLeft).top(s.geometry.logoButtonTop).size(46).rounded(13).bg(t.surface).flex().items_center().justify_center().cursor_pointer().role("button").accessibility_label(s.label).tooltip(s.label).on_click((_e, cx) => owner.selectAgentList(s.key, cx)).child(div().size_full().relative().flex().items_center().justify_center().child(hoverHighlight(s.hovered && !s.selected, t, 13)).child(s.src ? image(s.src).w(28).h(28).rounded(6) : svg("mods/orca-assets/hard-drive.svg").size(28).text_color(t.muted)).child(div().absolute().right(2).bottom(2).size(11).rounded_full().bg(s.healthColor).border_2().border_color(t.raised).tooltip(s.label)));
+	return selectableAvatar({
+		id: `${AGENT_SETTINGS__SELECT_PROVIDER_ID_PREFIX}${s.id}`,
+		geometry: s.geometry,
+		label: s.label,
+		fill: t.surface,
+		radius: 13,
+		onSelect: (cx) => owner.selectAgentList(s.key, cx)
+	}).child(div().size_full().relative().flex().items_center().justify_center().child(hoverHighlight(s.hovered && !s.selected, t, 13)).child(s.src ? image(s.src).w(28).h(28).rounded(6) : svg("mods/orca-assets/hard-drive.svg").size(28).text_color(t.muted)).child(div().absolute().right(2).bottom(2).size(11).rounded_full().bg(s.healthColor).border_2().border_color(t.raised).tooltip(s.label)));
 }
 function providerItem(owner, provider, t) {
 	const s = providerState(owner, provider, t);
@@ -100,7 +113,14 @@ function providerAddItem(owner, t) {
 	const selected = owner.agentListSelection === key;
 	const hovered = owner.agentListHover === key;
 	const g = agentListGeometry(selected, hovered);
-	return div().id(AGENT_SETTINGS__ADD_PROVIDER_ROW_ID).relative().w(76).h(60).flex_none().on_hover(hoverTracker(owner, key)).child(div().absolute().left(g.indicatorLeft).top(0).bottom(0).w(5).flex().items_center().child(div().w_full().h(g.indicatorHeight).rounded_r(5).bg(t.foreground).transition("height", MOTION))).child(div().id(AGENT_SETTINGS__ADD_MORE_SELECTION_PROVIDER_ID).absolute().left(g.logoButtonLeft).top(g.logoButtonTop).size(46).rounded_full().border_1().border_dashed().border_color(t.border).bg(t.surface).flex().items_center().justify_center().cursor_pointer().role("button").accessibility_label("Add model provider").tooltip("Add model provider").on_click((_e, cx) => owner.selectAgentList(key, cx)).hover((s) => s.bg(t.hover).border_color(t.accent)).text_size(23).line_height("23px").text_color(selected || hovered ? t.accent : t.muted).child("+"));
+	return div().id(AGENT_SETTINGS__ADD_PROVIDER_ROW_ID).relative().w(76).h(60).flex_none().on_hover(hoverTracker(owner, key)).child(div().absolute().left(g.indicatorLeft).top(0).bottom(0).w(5).flex().items_center().child(div().w_full().h(g.indicatorHeight).rounded_r(5).bg(t.foreground).transition("height", MOTION))).child(selectableAvatar({
+		id: AGENT_SETTINGS__ADD_MORE_SELECTION_PROVIDER_ID,
+		geometry: g,
+		label: "Add model provider",
+		fill: t.surface,
+		radius: 13,
+		onSelect: (cx) => owner.selectAgentList(key, cx)
+	}).rounded_full().border_1().border_dashed().border_color(t.border).hover((s) => s.bg(t.hover).border_color(t.accent)).text_size(23).line_height("23px").text_color(selected || hovered ? t.accent : t.muted).child("+"));
 }
 function controlHover(owner, key, hovered, cx) {
 	const next = hovered ? key : null;

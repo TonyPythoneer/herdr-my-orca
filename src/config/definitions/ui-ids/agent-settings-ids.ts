@@ -6,6 +6,7 @@ export const AGENT_SETTINGS__GROUP_PANEL_MODEL_PROVIDERS_ID =
 export const AGENT_SETTINGS__LAUNCH_CONFIGURATION_FORM_ID =
   "agent-settings--launch-configuration-form";
 export const AGENT_SETTINGS__PAGE_ROOT_ID = "agent-settings--page-root";
+export const AGENT_SETTINGS__PROVIDER_PAGE_ROOT_ID = "agent-settings--provider-page-root";
 export const AGENT_SETTINGS__ADD_MORE_SELECTION_PROVIDER_ID =
   "agent-settings--add-more-selection-provider";
 export const AGENT_SETTINGS__SELECT_GLOBAL_ID = "agent-settings--select-global";

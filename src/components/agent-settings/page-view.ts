@@ -3,17 +3,18 @@ import { Button, Link, v_flex, h_flex, Input, type InputState } from "gpui-base"
 import { layout, settings, shared } from "herdr";
 import { PERMISSION_LABELS, type Permissions } from "../../services/agent-settings/permissions.js";
 import { defaultPermissionItems, permissionSelect } from "./permission-menu.js";
-import { permissionSummary } from "../../services/agent-settings/permission-plan.js";
-import { timeLabel } from "../../services/agent-settings/run-summary.js";
-import { backButton, badge, banner, empty, group, section, type PartsTheme } from "./parts.js";
-import { railRows } from "./agent-settings-sidebar.js";
 import type {
-  AgentRows,
-  AgentSettingRow,
-  AgentSettingsViewOwner,
   GatewayLocalStatus,
   GatewayQuickstartStatus,
   LiteLLMStatus,
+} from "../../services/agent-settings/litellm.js";
+import { permissionSummary } from "../../services/agent-settings/permission-plan.js";
+import { timeLabel } from "../../services/agent-settings/run-summary.js";
+import { badge, banner, empty, group, type PartsTheme } from "./parts.js";
+import { agentListRows } from "./agent-settings-sidebar.js";
+import {
+  AgentSettingRow,
+  AgentSettingsViewOwner,
   UnofficialAgentRow,
 } from "./agent-settings-types.js";
 import { AGENT_SETTINGS__PAGE_ROOT_ID } from "../../config/definitions/ui-ids/agent-settings-ids.js";
@@ -887,42 +888,6 @@ function addBanners(
     );
 }
 
-const INTRO =
-  "Install status for the Agent CLIs Herdr can start. Uninstalled CLIs keep their switch unavailable; disabled installed agents stay installed but are hidden from the Start an agent menu. Install, uninstall, or edit a command when the CLI is outside PATH.";
-
-function pageHeader(
-  owner: AgentSettingsViewOwner,
-  rows: AgentSettingRow[],
-  t: PartsTheme,
-  contentPad: number,
-): NativeElement {
-  const header = v_flex()
-    .w_full()
-    .max_w(760)
-    .mx_auto()
-    .px(contentPad)
-    .pt(20)
-    .gap(2)
-    .child(
-      h_flex()
-        .w_full()
-        .items_center()
-        .gap(8)
-        .child(
-          backButton(t, () => {
-            owner.typing = false;
-            owner.showTerminals();
-          }),
-        )
-        .child(div().text_size(20).font_semibold().text_color(t.foreground).child("Agents"))
-        .child(badge("This computer", t, { border: true }))
-        .child(div().flex_1())
-        .child(refreshButton(owner, t)),
-    )
-    .child(div().mt(4).text_size(12).line_height("18px").text_color(t.muted).child(INTRO));
-  return addBanners(header, owner, rows, t);
-}
-
 function loadingRow(t: PartsTheme): NativeElement {
   return h_flex()
     .w_full()
@@ -935,153 +900,6 @@ function loadingRow(t: PartsTheme): NativeElement {
     .items_center()
     .child(spinner(t, 12))
     .child(div().text_size(12).text_color(t.muted).child("Detecting installed agents…"));
-}
-
-function addOfficialSections(
-  el: NativeElement,
-  owner: AgentSettingsViewOwner,
-  split: AgentRows,
-  t: PartsTheme,
-): NativeElement {
-  return el
-    .child(group("Official support", "Agents Herdr supports natively", t))
-    .child(
-      section(
-        "Installed",
-        `${split.installed.length} detected`,
-        t,
-        owner.fromCache ? "showing last known result" : null,
-      ),
-    )
-    .when(split.installed.length === 0, (inner) =>
-      inner.child(
-        empty(
-          "No agents detected. If one is installed, the probe may have timed out — try Refresh.",
-          t,
-        ),
-      ),
-    )
-    .when(split.installed.length > 0, (inner) =>
-      inner.child(owner.catalog(split.installed, t, "installed")),
-    )
-    .when(split.available.length > 0, (inner) =>
-      inner
-        .child(section("Available to install", `${split.available.length} agents`, t, null, true))
-        .child(owner.catalog(split.available, t, "available")),
-    )
-    .when(split.available.length === 0 && split.installed.length > 0, (inner) =>
-      inner.child(
-        section("Available to install", "0 agents", t, "every supported agent is installed", true),
-      ),
-    );
-}
-
-function addUnofficialSections(
-  el: NativeElement,
-  owner: AgentSettingsViewOwner,
-  t: PartsTheme,
-): NativeElement {
-  const found = owner.freebuffInstalled;
-  return el
-    .child(
-      group(
-        "Unofficial support",
-        "Community CLIs Herdr does not manage; they start from the Start menu",
-        t,
-      ),
-    )
-    .child(section("Installed", found ? "1 detected" : "0 detected", t))
-    .when(found, (inner) => inner.child(owner.unofficialRow(t, true)))
-    .when(!found, (inner) => inner.child(empty("No unofficial agents detected.", t)))
-    .child(section("Available to install", found ? "0 agents" : "1 agent", t, null, true))
-    .when(!found, (inner) => inner.child(owner.unofficialRow(t, false)));
-}
-
-function pageFooter(owner: AgentSettingsViewOwner, t: PartsTheme): NativeElement {
-  return h_flex()
-    .w_full()
-    .pt(16)
-    .pb(4)
-    .gap(12)
-    .flex_wrap()
-    .items_center()
-    .child(div().text_size(11).text_color(t.dim).child(timeLabel(owner.lastChecked)))
-    .child(div().flex_1())
-    .child(
-      div()
-        .text_size(11)
-        .text_color(t.dim)
-        .child("↑↓ select · Enter edit · Space toggle installed · R refresh"),
-    );
-}
-
-function addSections(
-  el: NativeElement,
-  owner: AgentSettingsViewOwner,
-  split: AgentRows,
-  t: PartsTheme,
-): NativeElement {
-  const rows = split.all;
-  const withPermissions = el.when(
-    rows.some((row) => row.supports),
-    (inner) => inner.child(owner.permissionsCard(rows, t)),
-  );
-  const withOfficial = addOfficialSections(withPermissions, owner, split, t);
-  return addUnofficialSections(
-    withOfficial.child(div().w_full().h(1).mt(16).bg(t.border)),
-    owner,
-    t,
-  ).child(pageFooter(owner, t));
-}
-
-function pageBody(
-  owner: AgentSettingsViewOwner,
-  split: AgentRows,
-  t: PartsTheme,
-  contentPad: number,
-): NativeElement {
-  const loading = owner.loading && !owner.agents;
-  return v_flex()
-    .w_full()
-    .max_w(760)
-    .mx_auto()
-    .px(contentPad)
-    .pb(20)
-    .gap(2)
-    .when(loading, (el) => el.child(loadingRow(t)))
-    .when(!loading, (el) => addSections(el, owner, split, t));
-}
-
-export function agentsPageView(owner: AgentSettingsViewOwner, t: PartsTheme): NativeElement {
-  const split = owner.allRows();
-  const contentPad = (owner.width || 800) < NARROW_WIDTH ? 12 : 24;
-  const header = pageHeader(owner, split.all, t, contentPad);
-  const body = pageBody(owner, split, t, contentPad);
-  return v_flex()
-    .id(AGENT_SETTINGS__PAGE_ROOT_ID)
-    .track_focus(owner.handle)
-    .size_full()
-    .min_h(0)
-    .overflow_hidden()
-    .bg(t.background)
-    .text_size(12)
-    .on_key_down((event, cx) => owner.onKey(event, cx))
-    .on_size_change((size, cx) => {
-      if (owner.width !== size.width) {
-        owner.width = size.width;
-        cx.notify();
-      }
-    })
-    .child(header.flex_none())
-    .child(
-      v_flex()
-        .id(AGENT_SETTINGS__SCROLL_AREA_VIEWPORT_ID)
-        .w_full()
-        .min_h(0)
-        .overflow_y_scrollbar()
-        .flex_1()
-        .child(body),
-    );
 }
 
 type SidebarNodeData = {
@@ -1180,12 +998,12 @@ type SettingsViewport = {
 };
 
 function settingsBody({ owner, rows, unofficial, pad, t, cx }: SettingsPageParts): NativeElement {
-  const providersSelected = owner.railSelection === "providers";
+  const providersSelected = owner.sidebarSelection === "providers";
   const loading = !providersSelected && owner.loading && !owner.agents;
-  const globalSelected = owner.railSelection === "global";
+  const globalSelected = owner.sidebarSelection === "global";
   const showAgent = !loading && !providersSelected && !globalSelected;
   const selected = [...rows, ...unofficial].find(
-    (row): row is AgentSettingRow | UnofficialAgentRow => row.key === owner.railSelection,
+    (row): row is AgentSettingRow | UnofficialAgentRow => row.key === owner.sidebarSelection,
   );
   return v_flex()
     .w_full()
@@ -1229,7 +1047,7 @@ function settingsHeader(
   pad: number,
   t: PartsTheme,
 ): NativeElement {
-  const providersSelected = owner.railSelection === "providers";
+  const providersSelected = owner.sidebarSelection === "providers";
   return addBanners(
     v_flex()
       .w_full()
@@ -1319,7 +1137,7 @@ export function settingsPageView(
   t: PartsTheme,
   cx: Context,
 ): NativeElement {
-  const rows = railRows(owner.allRows().all);
+  const rows = agentListRows(owner.allRows().all);
   const viewport = settingsViewport(owner);
   const header = settingsHeader(owner, rows, viewport.pad, t);
   const body = settingsBody({

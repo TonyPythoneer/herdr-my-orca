@@ -1,6 +1,7 @@
-import { AGENT_SETTINGS__API_KEY_FIELD_ID_PREFIX, AGENT_SETTINGS__CANCEL_NEW_PROVIDER_BUTTON_ID, AGENT_SETTINGS__CHECK_PROVIDER_BUTTON_ID_PREFIX, AGENT_SETTINGS__DELETE_PROVIDER_BUTTON_ID_PREFIX, AGENT_SETTINGS__EDIT_PROVIDER_BUTTON_ID_PREFIX, AGENT_SETTINGS__MODEL_PROVIDERS_ID, AGENT_SETTINGS__PAGE_ROOT_ID, AGENT_SETTINGS__PROVIDER_HEADER_ID_PREFIX, AGENT_SETTINGS__PROVIDER_HOST_FIELD_ID_PREFIX, AGENT_SETTINGS__PROVIDER_ITEM_ID_PREFIX, AGENT_SETTINGS__PROVIDER_LINK_FIELD_ID_PREFIX, AGENT_SETTINGS__PROVIDER_NAME_FIELD_ID_PREFIX, AGENT_SETTINGS__PROVIDER_OFFER_ID_PREFIX, AGENT_SETTINGS__REPLACE_API_KEY_BUTTON_ID_PREFIX, AGENT_SETTINGS__SAVE_PROVIDER_BUTTON_ID_PREFIX, AGENT_SETTINGS__TOGGLE_API_KEY_VISIBILITY_BUTTON_ID_PREFIX } from "./agent-settings-ids.js";
+import { AGENT_SETTINGS__API_KEY_FIELD_ID_PREFIX, AGENT_SETTINGS__CANCEL_NEW_PROVIDER_BUTTON_ID, AGENT_SETTINGS__CHECK_PROVIDER_BUTTON_ID_PREFIX, AGENT_SETTINGS__DELETE_PROVIDER_BUTTON_ID_PREFIX, AGENT_SETTINGS__EDIT_PROVIDER_BUTTON_ID_PREFIX, AGENT_SETTINGS__MODEL_PROVIDERS_ID, AGENT_SETTINGS__PROVIDER_HEADER_ID_PREFIX, AGENT_SETTINGS__PROVIDER_HOST_FIELD_ID_PREFIX, AGENT_SETTINGS__PROVIDER_ITEM_ID_PREFIX, AGENT_SETTINGS__PROVIDER_LINK_FIELD_ID_PREFIX, AGENT_SETTINGS__PROVIDER_NAME_FIELD_ID_PREFIX, AGENT_SETTINGS__PROVIDER_OFFER_ID_PREFIX, AGENT_SETTINGS__PROVIDER_PAGE_ROOT_ID, AGENT_SETTINGS__REPLACE_API_KEY_BUTTON_ID_PREFIX, AGENT_SETTINGS__SAVE_PROVIDER_BUTTON_ID_PREFIX, AGENT_SETTINGS__TOGGLE_API_KEY_VISIBILITY_BUTTON_ID_PREFIX } from "./agent-settings-ids.js";
 import { keyHint, linkInfo, presetFor } from "./codex-provider.js";
-import { backButton, icon } from "./parts.js";
+import { backButton } from "./parts.js";
+import { logoIcon } from "./logo-icon.js";
 import { providerModelItemId, providerModelNames } from "./provider-model-ids.js";
 import { AGENT_SETTINGS__PROVIDERS_EMPTY_STATE_MAX_WIDTH_PX, AGENT_SETTINGS__PROVIDERS_EMPTY_STATE_MIN_HEIGHT_PX, AGENT_SETTINGS__PROVIDERS_PAGE_CONTENT_BOTTOM_PADDING_PX, AGENT_SETTINGS__PROVIDERS_PAGE_CONTENT_MAX_WIDTH_PX, AGENT_SETTINGS__PROVIDERS_PAGE_HEADER_BOTTOM_PADDING_PX, AGENT_SETTINGS__PROVIDERS_PAGE_HEADER_TOP_PADDING_PX, AGENT_SETTINGS__PROVIDERS_PAGE_HORIZONTAL_PADDING_PX, AGENT_SETTINGS__PROVIDER_EDITOR_MIN_INPUT_WIDTH_PX } from "./agent-settings-page-layout.js";
 import { div, svg } from "gpui-kit";
@@ -20,12 +21,12 @@ const providerIcon = (path) => path ? { icon: iconSrc(path) } : {
 };
 function providersPageView(owner) {
 	const t = theme();
-	return v_flex().id(AGENT_SETTINGS__PAGE_ROOT_ID).size_full().min_h(0).overflow_hidden().bg(t.background).text_size(12).child(h_flex().w_full().max_w(760).mx_auto().px(24).pt(20).pb(12).items_center().gap(8).child(backButton(t, () => owner.showTerminals?.())).child(div().text_size(20).font_semibold().text_color(t.foreground).child("Model providers"))).child(v_flex().id(AGENT_SETTINGS__MODEL_PROVIDERS_ID).w_full().min_h(0).flex_1().overflow_y_scrollbar().child(v_flex().w_full().max_w(760).mx_auto().px(24).pb(24).gap(8).child(div().text_size(11).line_height("16px").text_color(t.muted).child("Setup checks whether /models returns a model list; it does not confirm the key was accepted or verify that each agent can chat.")).child(owner.modelProvidersCard(t))));
+	return v_flex().id(AGENT_SETTINGS__PROVIDER_PAGE_ROOT_ID).size_full().min_h(0).overflow_hidden().bg(t.background).text_size(12).child(h_flex().w_full().max_w(760).mx_auto().px(24).pt(20).pb(12).items_center().gap(8).child(backButton(t, () => owner.showTerminals?.())).child(div().text_size(20).font_semibold().text_color(t.foreground).child("Model providers"))).child(v_flex().id(AGENT_SETTINGS__MODEL_PROVIDERS_ID).w_full().min_h(0).flex_1().overflow_y_scrollbar().child(v_flex().w_full().max_w(760).mx_auto().px(24).pb(24).gap(8).child(div().text_size(11).line_height("16px").text_color(t.muted).child("Setup checks whether /models returns a model list; it does not confirm the key was accepted or verify that each agent can chat.")).child(owner.modelProvidersCard(t))));
 }
 function modelProvidersView(owner, t) {
 	if (owner.adding) return addModelProviderForm(owner, t);
 	if (owner.selectedProviderId && owner.providers[owner.selectedProviderId]) return modelProviderDetail(owner, owner.selectedProviderId, t);
-	return v_flex().w_full().max_w(520).items_center().justify_center().min_h(240).rounded(12).border_1().border_color(t.border).bg(t.surface).child(div().text_size(13).text_color(t.muted).child(owner.providersError ?? "Choose a provider from the left rail, or add one with +."));
+	return v_flex().w_full().max_w(520).items_center().justify_center().min_h(240).rounded(12).border_1().border_color(t.border).bg(t.surface).child(div().text_size(13).text_color(t.muted).child(owner.providersError ?? "Choose a provider from the left sidebar, or add one with +."));
 }
 function addModelProviderForm(owner, t) {
 	return v_flex().w_full().gap(10).child(div().text_size(17).font_semibold().text_color(t.foreground).child("Add model provider")).child(div().text_size(11).text_color(t.dim).child("A provider is added after its /models endpoint returns a model list.")).child(owner.providerCard(owner.adding, t));
@@ -59,7 +60,7 @@ function modelProviderDetail(owner, id, t) {
 	const health = owner.providerHealthState(id);
 	const { color: healthColor, label: healthLabel } = getProviderHealthPresentation(health, t);
 	const models = health.models?.length ? health.models : record?.models ?? [];
-	return v_flex().w_full().gap(12).child(h_flex().w_full().gap(12).items_center().p(12).rounded(10).border_1().border_color(t.border).bg(t.raised).child(icon(providerIcon(record?.iconPath ?? null), 40, t)).child(v_flex().flex_1().min_w(0).gap(3).child(div().min_w(0).truncate().text_size(16).font_semibold().text_color(t.foreground).child(record?.name || "Provider")).child(div().min_w(0).truncate().text_size(11).text_color(t.muted).child(record?.host ?? ""))).child(div().size(9).flex_none().rounded_full().bg(healthColor).tooltip(healthLabel)).child(div().flex_none().text_size(11).text_color(healthColor).child(healthLabel))).child(providerActionRow(owner, id, card, t, health.state)).when(health.error, (el) => el.child(div().text_size(11).text_color(t.blocked).child(health.error))).when(card !== void 0, (el) => el.child(owner.providerCard(card, t))).child(providerModelList(id, models, t));
+	return v_flex().w_full().gap(12).child(h_flex().w_full().gap(12).items_center().p(12).rounded(10).border_1().border_color(t.border).bg(t.raised).child(logoIcon(providerIcon(record?.iconPath ?? null), 40, t)).child(v_flex().flex_1().min_w(0).gap(3).child(div().min_w(0).truncate().text_size(16).font_semibold().text_color(t.foreground).child(record?.name || "Provider")).child(div().min_w(0).truncate().text_size(11).text_color(t.muted).child(record?.host ?? ""))).child(div().size(9).flex_none().rounded_full().bg(healthColor).tooltip(healthLabel)).child(div().flex_none().text_size(11).text_color(healthColor).child(healthLabel))).child(providerActionRow(owner, id, card, t, health.state)).when(health.error, (el) => el.child(div().text_size(11).text_color(t.blocked).child(health.error))).when(card !== void 0, (el) => el.child(owner.providerCard(card, t))).child(providerModelList(id, models, t));
 }
 function providerActionRow(owner, id, card, t, healthState) {
 	return h_flex().w_full().gap(8).items_center().child(owner.button(`${AGENT_SETTINGS__CHECK_PROVIDER_BUTTON_ID_PREFIX}${id}`, "Check health", t, (_e, cx) => owner.refreshProviderHealth(id, cx), {
@@ -92,7 +93,7 @@ function providerIdentityHeader(card, record, t) {
 	return h_flex().id(`${AGENT_SETTINGS__PROVIDER_HEADER_ID_PREFIX}${card.id ?? "new"}`).w_full().p(10).gap(10).items_center().when(card.id, (el) => el.cursor_pointer().on_click((_e, cx) => {
 		card.open = !card.open;
 		cx.notify();
-	})).child(icon(providerIcon(record?.iconPath ?? null), 32, t)).child(v_flex().flex_1().min_w(0).gap(1).child(div().text_size(13).font_medium().text_color(t.foreground).child(title)).child(div().min_w(0).truncate().text_size(11).text_color(t.muted).child(saved || "Not saved yet"))).when(record !== null, (el) => appendCardMetadata(el, card, record, t));
+	})).child(logoIcon(providerIcon(record?.iconPath ?? null), 32, t)).child(v_flex().flex_1().min_w(0).gap(1).child(div().text_size(13).font_medium().text_color(t.foreground).child(title)).child(div().min_w(0).truncate().text_size(11).text_color(t.muted).child(saved || "Not saved yet"))).when(record !== null, (el) => appendCardMetadata(el, card, record, t));
 }
 function appendCardMetadata(el, card, record, t) {
 	const verifiedAt = record.verifiedAt ? `● ${new Date(record.verifiedAt).toTimeString().slice(0, 5)}` : "";
@@ -141,7 +142,7 @@ function modelProviderConfigurationForm(owner, card, record, t) {
 	const preview = providerIcon(card.fetched?.path);
 	const offer = presetOffer(owner, card, t);
 	const field = (prefix, label, input, options) => inputField(`${prefix}${idPart}`, label, input, options, t);
-	return v_flex().w_full().p(12).gap(10).border_t(1).border_color(t.border).child(h_flex().w_full().gap(8).flex_wrap().child(field(AGENT_SETTINGS__PROVIDER_NAME_FIELD_ID_PREFIX, "NAME", card.name)).child(field(AGENT_SETTINGS__PROVIDER_HOST_FIELD_ID_PREFIX, "HOST", card.host))).when(offer !== null, (inner) => inner.child(offer)).child(h_flex().w_full().gap(8).flex_wrap().child(providerApiKeyField(owner, card, record, t)).child(field(AGENT_SETTINGS__PROVIDER_LINK_FIELD_ID_PREFIX, "PROJECT LINK · OPTIONAL (NAME AND ICON)", card.link, { before: icon({
+	return v_flex().w_full().p(12).gap(10).border_t(1).border_color(t.border).child(h_flex().w_full().gap(8).flex_wrap().child(field(AGENT_SETTINGS__PROVIDER_NAME_FIELD_ID_PREFIX, "NAME", card.name)).child(field(AGENT_SETTINGS__PROVIDER_HOST_FIELD_ID_PREFIX, "HOST", card.host))).when(offer !== null, (inner) => inner.child(offer)).child(h_flex().w_full().gap(8).flex_wrap().child(providerApiKeyField(owner, card, record, t)).child(field(AGENT_SETTINGS__PROVIDER_LINK_FIELD_ID_PREFIX, "PROJECT LINK · OPTIONAL (NAME AND ICON)", card.link, { before: logoIcon({
 		icon: preview?.icon ?? HARD_DRIVE,
 		tint: preview?.tint
 	}, 20, t) }))).child(div().text_size(10).text_color(t.dim).child(info.error ? "" : LINK_HINT)).child(providerFormActions(owner, card, t));

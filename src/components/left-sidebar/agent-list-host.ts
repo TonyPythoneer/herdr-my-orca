@@ -1,13 +1,14 @@
 import { ScrollHandle } from "gpui-base";
 import { type Context } from "gpui-kit";
 import { layout, shared, setShared } from "herdr";
+import { GLOBAL_SELECTION_KEY } from "../../config/definitions/agent-settings-selection.js";
 import {
   agentListView,
   type AgentListOwner,
   type AgentListTheme,
   type ProviderRow,
-} from "./agent-rail-view.js";
-import type { AgentListRow } from "./agent-rail.js";
+} from "./agent-list-view.js";
+import type { AgentListRow } from "./agent-list.js";
 
 type LayoutNode = { id?: string; active?: string; hidden?: boolean; children?: LayoutNode[] };
 
@@ -53,7 +54,7 @@ export function agentSettingsOpen(): boolean {
   return find(root, "center-stack")?.active === "agent-settings" && (!nav || Boolean(nav.hidden));
 }
 
-export function agentRailOwner(): AgentListOwner {
+export function agentListOwner(): AgentListOwner {
   return {
     agentListHover: null,
     agentListControlHover: null,
@@ -66,7 +67,7 @@ export function agentRailOwner(): AgentListOwner {
         "key" in selected &&
         typeof selected.key === "string"
         ? selected.key
-        : "global";
+        : GLOBAL_SELECTION_KEY;
     },
     officialAgentListOpen: true,
     unofficialAgentListOpen: true,
@@ -86,7 +87,7 @@ export function agentRailOwner(): AgentListOwner {
   };
 }
 
-export function leftSidebarAgentRail(host: { agentRail: AgentListOwner }, t: AgentListTheme) {
+export function leftSidebarAgentList(host: { agentList: AgentListOwner }, t: AgentListTheme) {
   const inventory: unknown = shared("agent-manager.inventory");
   const inventoryRecord = typeof inventory === "object" && inventory !== null ? inventory : {};
   const official = agentRows("agents" in inventoryRecord ? inventoryRecord.agents : undefined);
@@ -95,5 +96,5 @@ export function leftSidebarAgentRail(host: { agentRail: AgentListOwner }, t: Age
   );
   const providerValue: unknown = shared("agent-manager.providers");
   const providers = providerRows(providerValue);
-  return agentListView(host.agentRail, official, unofficial, providers, t).h_full();
+  return agentListView(host.agentList, official, unofficial, providers, t).h_full();
 }

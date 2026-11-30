@@ -1,8 +1,9 @@
-import { agentListView } from "./agent-rail-view.js";
+import { GLOBAL_SELECTION_KEY } from "./agent-settings-selection.js";
+import { agentListView } from "./agent-list-view.js";
 import { ScrollHandle } from "gpui-base";
 import { layout, setShared, shared } from "herdr";
 
-                                                    
+                                                 
 function find(n, id) {
 	if (n?.id === id) return n;
 	for (const child of n?.children ?? []) {
@@ -26,7 +27,7 @@ function agentSettingsOpen() {
 	const nav = find(root, "sidebar-top");
 	return find(root, "center-stack")?.active === "agent-settings" && (!nav || Boolean(nav.hidden));
 }
-function agentRailOwner() {
+function agentListOwner() {
 	return {
 		agentListHover: null,
 		agentListControlHover: null,
@@ -34,7 +35,7 @@ function agentRailOwner() {
 		agentListDisplayed: {},
 		get agentListSelection() {
 			const selected = shared("agent-manager.selected");
-			return typeof selected === "object" && selected !== null && "key" in selected && typeof selected.key === "string" ? selected.key : "global";
+			return typeof selected === "object" && selected !== null && "key" in selected && typeof selected.key === "string" ? selected.key : GLOBAL_SELECTION_KEY;
 		},
 		officialAgentListOpen: true,
 		unofficialAgentListOpen: true,
@@ -53,13 +54,13 @@ function agentRailOwner() {
 		}
 	};
 }
-function leftSidebarAgentRail(host, t) {
+function leftSidebarAgentList(host, t) {
 	const inventory = shared("agent-manager.inventory");
 	const inventoryRecord = typeof inventory === "object" && inventory !== null ? inventory : {};
 	const official = agentRows("agents" in inventoryRecord ? inventoryRecord.agents : void 0);
 	const unofficial = agentRows("unofficial" in inventoryRecord ? inventoryRecord.unofficial : void 0);
 	const providers = providerRows(shared("agent-manager.providers"));
-	return agentListView(host.agentRail, official, unofficial, providers, t).h_full();
+	return agentListView(host.agentList, official, unofficial, providers, t).h_full();
 }
 
-export { agentRailOwner, agentSettingsOpen, leftSidebarAgentRail };
+export { agentListOwner, agentSettingsOpen, leftSidebarAgentList };

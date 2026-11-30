@@ -3,16 +3,16 @@ import assert from "node:assert/strict";
 import { ScrollHandle } from "gpui-base";
 import { nodeOf, resetHost, type RecordedNode } from "../../support/agent-config-test-host.js";
 import {
-  agentAgentListOwner,
+  agentListOwner,
   agentSettingsOpen,
-  leftSidebarAgentAgentList,
-} from "../../../src/components/left-sidebar/left-sidebar-agents.js";
+  leftSidebarAgentList,
+} from "../../../src/components/left-sidebar/agent-list-host.js";
 import {
   agentListItem,
   type AgentListOwner,
   type AgentListTheme,
-} from "../../../src/components/left-sidebar/agent-rail-view.js";
-import type { AgentListRow } from "../../../src/components/left-sidebar/agent-rail.js";
+} from "../../../src/components/left-sidebar/agent-list-view.js";
+import type { AgentListRow } from "../../../src/components/left-sidebar/agent-list.js";
 
 vi.mock("gpui-base", async (importOriginal) => {
   const { recordedElement } = await import("../../stubs/gpui-recording.js");
@@ -79,7 +79,7 @@ const childrenOf = (node: RecordedNode): RecordedNode[] =>
 const draw = (values: Record<string, unknown>) => {
   host.__herdrShared = (key) => values[key];
   return JSON.stringify(
-    nodeOf(leftSidebarAgentAgentList({ agentAgentList: agentAgentListOwner() }, t)),
+    nodeOf(leftSidebarAgentList({ agentList: agentListOwner() }, t)),
   );
 };
 
@@ -93,7 +93,7 @@ afterEach(() => {
   delete host.__herdrLayout;
 });
 
-it("the rail replaces Projects only while the agent settings page is the active main page", () => {
+it("the agent settings sidebar replaces Projects only while the agent settings page is the active main page", () => {
   const tree = (active: string | undefined) => ({
     children: [{ id: "left-sidebar" }, { id: "center-stack", active }],
   });
@@ -141,7 +141,7 @@ it("rows: Global first, installed agents before missing ones, a switch on instal
   assert.ok(out.includes("Official") && out.includes("Unofficial"));
 });
 
-it("until the agent settings has published, the rail shows Global alone", () => {
+it("until the agent settings has published, the agent list shows Global alone", () => {
   const out = draw({});
   assert.ok(out.includes("agent-settings--select-global"));
   assert.ok(!out.includes("agent-settings--select-agent-claude"));
@@ -181,7 +181,7 @@ it("Global uses robot and gear, and FreeBuff keeps its brand icon", () => {
   );
 });
 
-it("the rail owner reads the manager's shared values and sends one-shot requests", () => {
+it("the agent list owner reads the manager's shared values and sends one-shot requests", () => {
   const values: Record<string, unknown> = {
     "agent-manager.litellm-enabled": true,
     "agent-manager.selected": { key: "claude" },
@@ -191,7 +191,7 @@ it("the rail owner reads the manager's shared values and sends one-shot requests
   host.__herdrSetShared = (key, value) => {
     sent.push([key, value]);
   };
-  const owner = agentAgentListOwner();
+  const owner = agentListOwner();
   assert.equal(owner.litellmEnabled, true);
   assert.equal(owner.agentListSelection, "claude");
   assert.equal(owner.agentListHover, null);

@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
 
-const delivered = readFileSync("mods/orca-sidebar-projects/agent-rail-view.js", "utf8");
-const deliveredRail = readFileSync("mods/orca-sidebar-projects/agent-rail.js", "utf8");
+const delivered = readFileSync("mods/orca-sidebar-projects/agent-list-view.js", "utf8");
+const deliveredRail = readFileSync("mods/orca-sidebar-projects/agent-list.js", "utf8");
 
 it("the delivered enable switch clickable area is exactly the visible 27 x 17 track", () => {
   assert.ok(delivered.includes("const switchLeft = LOGO_BUTTON_RIGHT - 27"));

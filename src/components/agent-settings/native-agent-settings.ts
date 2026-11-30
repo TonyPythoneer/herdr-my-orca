@@ -1,11 +1,10 @@
 import {
   ADD_PROVIDER_SELECTION_KEY,
+  GLOBAL_SELECTION_KEY,
   PROVIDER_SELECTION_KEY_PREFIX,
 } from "../../config/definitions/agent-settings-selection.js";
 import { View, div, type Context, type NativeElement } from "gpui-kit";
 import {
-  AGENT_MANAGER_FILE,
-  LITELLM_GATEWAY_SCRIPT,
 } from "../../config/definitions/agent-launch-storage.js";
 import {
   Button,
@@ -19,55 +18,44 @@ import {
   type ColorTokens,
 } from "gpui-base";
 import {
-  appHome,
   checking,
-  exec,
-  knownAgents,
   props,
-  readTextFile,
   run,
   shared,
   setShared,
   terminals,
   theme,
   settings,
-  writeTextFile,
 } from "herdr";
 import {
   AGENT_SETTINGS__AGENT_AVAILABILITY_SWITCH_ID_PREFIX,
   AGENT_SETTINGS__AGENT_CATALOG_LIST_ID_PREFIX,
 } from "../../config/definitions/ui-ids/agent-settings-page-ids.js";
+import { AGENT_SETTINGS__LIST_ROW_HEIGHT_PX } from "../../config/ui-settings/agent-settings/agent-settings-page-layout.js";
 import {
   AGENT_SETTINGS__AGENT_DETAIL_ID_PREFIX,
+  AGENT_SETTINGS__COPY_LAUNCH_COMMAND_BUTTON_ID,
   AGENT_SETTINGS__INSTALL_GUIDE_LINK_ID_PREFIX,
 } from "../../config/definitions/ui-ids/agent-settings-ids.js";
 import {
-  LIST_ROW_HEIGHT,
-  applyFreshInstalled,
   argsToText,
-  checkArgs,
-  checkCommands,
-  commandCheckScript,
-  commandPathScript,
   createRunOverrideReader,
   defaultRun,
   draftRun,
   formatArgv,
   homepageFor,
   isBuiltinAgent,
-  listViewportHeight,
-  parseCommandCheck,
-  parseCommandPath,
   parseManagerConfig,
   programsTextError,
   programsUpdate,
   readRunOverride,
   serializeManagerConfig,
-  splitInventory,
   writeRunOverride,
   writeRunOverrides,
   type ProgramsUpdate,
 } from "../../services/agent-settings/state.js";
+
+import { listViewportHeight } from "./list-viewport-height.js";
 import {
   PERMISSION_LABELS,
   permissionChoices,
@@ -83,67 +71,93 @@ import {
   planDefaultPermission,
 } from "../../services/agent-settings/permission-plan.js";
 import {
+} from "../../config/system-settings/agent-settings-probes.js";
+import {
+  addProviderRecord,
+  deleteProviderRecord,
+  testProviderModels,
+  updateProviderRecord,
+  type ProviderMutation,
+  type ProviderSaveInput,
+  type SavedProvider,
+} from "../../services/agent-settings/provider-operations.js";
+import {
   activeSessions,
-  installMethodFor,
-  npmManaged,
+  runNpmUninstall,
   uninstallCommand,
 } from "../../services/agent-settings/install.js";
 import { errorText, sameRun, tail } from "../../services/agent-settings/run-summary.js";
-import { icon, monoFont, empty, type PartsTheme } from "./parts.js";
+import { monoFont, empty, type PartsTheme } from "./parts.js";
+import { logoIcon } from "../logo-icon.js";
 import { settingsPageView, permissionsCardView } from "./page-view.js";
 import { modelProvidersView, providerCardView, providersPageView } from "./provider-view.js";
 import { agentSettingsListItem, agentCommandEditorForm, agentUninstallSection } from "./views.js";
 import { agentPermissionItems, defaultPermissionItems, permissionRow } from "./permission-menu.js";
 import {
-  PROVIDER_FILE,
-  judgeModels,
   linkInfo,
-  iconFromHtml,
   parseProviderFile,
   recordLink,
-  serializeProviderFile,
-  slugId,
   validateHost,
-  writeProviderFile,
 } from "../../services/model-providers/codex-provider.js";
 
-import { railRows } from "./agent-settings-sidebar.js";
+import { agentListRows } from "./agent-settings-sidebar.js";
 import { createAgentConfigClass } from "../agent-launch/agent-config-view.js";
 import { SPECS } from "../../services/agent-launch/agent-launch.js";
 import { copyText } from "../../services/desktop/clip.js";
-import type {
+import {
   AgentToggleRow,
   AgentEditor,
   AgentRowInfo,
   AgentRows,
   AgentSettingRow,
   AgentSettingsState,
-  DiskRead,
-  LiteLLMStatus,
-  KnownAgent,
-  NpmStatus,
   PermissionNotice,
   ProviderInput,
   ProviderCard,
   ProviderLinkInfo,
   ProviderHealth,
   ProviderRecord,
-  ProviderSaveInput,
-  SavedProvider,
   ConfirmUninstallRequest,
   UnofficialAgentRow,
 } from "./agent-settings-types.js";
-const LITELLM_MODES = ["local", "remote", "quickstart"] as const;
-function litellmErrorDetail(
-  result: { stdout?: string } | null | undefined,
-  fallback: string,
-): string {
-  try {
-    return JSON.parse(result?.stdout ?? "").error ?? fallback;
-  } catch {
-    return fallback;
-  }
-}
+import {
+  applyFreshInstalled,
+  probeFreshInstalled,
+  readDiskInventory,
+  splitInventory,
+  type DiskRead,
+  type KnownAgent,
+} from "../../services/agent-settings/inventory.js";
+import {
+  LITELLM_MODES,
+  readLiteLLMGatewayStatus,
+  saveRemoteLiteLLMSettings,
+  setLiteLLMGatewayMode,
+  toggleLiteLLMGateway,
+  type LiteLLMMode,
+  type LiteLLMStatus,
+} from "../../services/agent-settings/litellm.js";
+import {
+  downloadProviderIcon,
+  resolveProviderIconUrl,
+} from "../../services/agent-settings/provider-icon.js";
+import {
+  loginShellPath,
+  npmInstallStatus,
+  type NpmStatus,
+} from "../../services/agent-settings/install-status.js";
+import {
+  MANAGER_PATH,
+  PROGRAMS_PATH,
+  PROVIDERS_PATH,
+  ownedProviderIcon,
+  readSettingsFile,
+  removeSettingsFile,
+  readSettingsText,
+  readProgramsText,
+  writeSettingsText,
+} from "../../services/agent-settings/persistence.js";
+
 
 function loadedRunError(
   programsError: string | null,
@@ -156,50 +170,14 @@ function loadedRunError(
 
 const Harness = createAgentConfigClass();
 
-const PROGRAMS = `${appHome()}/programs.json`;
-const MANAGER = `${appHome()}/${AGENT_MANAGER_FILE}`;
 
-const PROVIDERS = `${appHome()}/${PROVIDER_FILE}`;
-const ICON_DIR = "provider-icons";
 
-const ownedIcon = (path: string | null | undefined): string | null => {
-  const prefix = `${appHome()}/${ICON_DIR}/`;
-  const rest = String(path ?? "").slice(prefix.length);
-  return String(path ?? "").startsWith(prefix) &&
-    rest !== "" &&
-    !rest.includes("/") &&
-    rest !== ".."
-    ? (path ?? null)
-    : null;
-};
-
-const readFile = (path: string): Promise<string | null | undefined> =>
-  readTextFile(path).catch(() => undefined);
-
-const MAGIC_PROBE_BYTES = 8;
-
-const removeFile = (path: string): Promise<unknown> =>
-  exec("rm", ["-f", path]).catch(() => undefined);
-
-const ICON_MAX_BYTES = 256 * 1024;
-
-const ICO_MAGIC = "00000100";
-const IMAGE_MAGIC = ["89504e47", "ffd8ff", ICO_MAGIC];
 const CACHE_KEY = "agent-manager.inventory.v1";
 const TERMINALS_PAGE = "terminals";
 const POLL_MS = 4000;
 
-const SHELL_PROBE_MS = 5000;
-const INSTALL_CHECK_MS = 30000;
-const COMMAND_PATH_MS = 10000;
-const REAL_PATH_MS = 5000;
-const NPM_ROOT_MS = 15000;
-const UNINSTALL_MS = 10 * 60_000;
 
-const CURL_MAX_SECONDS = 5;
-const CURL_TIMEOUT_MS = CURL_MAX_SECONDS * 1000;
 
-const ICON_HTML_MAX_BYTES = 1024 * 1024;
 const SAVED_NOTICE_MS = 2200;
 const PERMISSION_NOTICE_MS = 6000;
 
@@ -247,7 +225,7 @@ export default class AgentManager extends View {
   declare focusKey: AgentSettingsState["focusKey"];
   declare installedScroll: AgentSettingsState["installedScroll"];
   declare availableScroll: AgentSettingsState["availableScroll"];
-  declare railSelection: AgentSettingsState["railSelection"];
+  declare sidebarSelection: AgentSettingsState["sidebarSelection"];
   declare harnesses: AgentSettingsState["harnesses"];
   declare harnessPending: AgentSettingsState["harnessPending"];
   declare typing: AgentSettingsState["typing"];
@@ -318,7 +296,7 @@ export default class AgentManager extends View {
     this.focusKey = null;
     this.installedScroll = ScrollHandle.new();
     this.availableScroll = ScrollHandle.new();
-    this.railSelection = "global";
+    this.sidebarSelection = GLOBAL_SELECTION_KEY;
     this.harnesses = new Map();
     this.harnessPending = new Set();
     this.typing = false;
@@ -388,7 +366,7 @@ export default class AgentManager extends View {
 
     const expand = routeProps()?.expand;
     if (typeof expand === "string") {
-      this.railSelection = expand;
+      this.sidebarSelection = expand;
       this.focusKey = expand;
     }
 
@@ -404,7 +382,7 @@ export default class AgentManager extends View {
     if (checking()) return;
     this.newProviderCard = this.makeCard(null, null);
     cx.spawn(async (taskCx) => {
-      this.applyProviders(await readFile(PROVIDERS));
+      this.applyProviders(await readSettingsFile(PROVIDERS_PATH));
       await this.readLiteLLMStatus();
       taskCx.notify();
     });
@@ -528,7 +506,7 @@ export default class AgentManager extends View {
 
   async runRefresh(cx: Context, gen: number): Promise<void> {
     try {
-      const disk = await this.readDisk();
+      const disk = await readDiskInventory();
       if (gen !== this.refreshGen) return;
       this.applyDiskRead(disk);
       const fresh = await this.probeFresh();
@@ -550,23 +528,6 @@ export default class AgentManager extends View {
     }
   }
 
-  async readDisk(): Promise<DiskRead> {
-    const disk: DiskRead = { known: null, failure: null, programs: undefined, manager: undefined };
-    try {
-      [disk.known, disk.programs, disk.manager] = await Promise.all([
-        knownAgents().catch((error) => {
-          disk.failure = error;
-          return null;
-        }),
-        readFile(PROGRAMS),
-        readFile(MANAGER),
-      ]);
-    } catch (error) {
-      disk.failure = error;
-    }
-    return disk;
-  }
-
   applyDiskRead({ known, failure, programs, manager }: DiskRead): void {
     if (!this.persisting) {
       this.adoptProgramsUpdate(
@@ -586,7 +547,7 @@ export default class AgentManager extends View {
   async probeFresh(): Promise<Map<string, boolean> | null> {
     if (!this.agents?.length) return null;
     try {
-      const fresh = await this.freshInstallCheck();
+      const fresh = await probeFreshInstalled(this.allRows().all, await this.shellPath());
       this.freshWarning = null;
       return fresh;
     } catch (error) {
@@ -607,46 +568,8 @@ export default class AgentManager extends View {
   }
 
   async shellPath(): Promise<string> {
-    if (this.shell) return this.shell;
-    try {
-      const result = await exec("/bin/sh", ["-c", 'printf %s "${SHELL:-/bin/sh}"'], {
-        timeout: SHELL_PROBE_MS,
-      });
-      const path = result.code === 0 ? result.stdout.trim() : "";
-      this.shell = path.startsWith("/") ? path : "/bin/sh";
-    } catch {
-      this.shell = "/bin/sh";
-    }
+    if (!this.shell) this.shell = await loginShellPath();
     return this.shell;
-  }
-
-  async freshInstallCheck(): Promise<Map<string, boolean> | null> {
-    const rows = this.allRows().all;
-    const commands = [...checkCommands(rows), "freebuff"];
-    if (rows.length === 0) return null;
-    const shell = await this.shellPath();
-    const script = commandCheckScript(shell);
-    const attempt = async (interactive: boolean): Promise<Map<string, boolean>> => {
-      const result = await exec(shell, checkArgs(shell, script, commands, interactive), {
-        timeout: INSTALL_CHECK_MS,
-      });
-      if (result.code !== 0)
-        throw new Error(result.stderr.trim() || `${shell} exited ${result.code}`);
-      const answers = parseCommandCheck(result.stdout, commands.length);
-      return new Map<string, boolean>([
-        ...rows.map((row, index): [string, boolean] => [row.key, answers[index]]),
-        ["freebuff", answers[rows.length]],
-      ]);
-    };
-    try {
-      return await attempt(true);
-    } catch (first) {
-      try {
-        return await attempt(false);
-      } catch {
-        throw first;
-      }
-    }
   }
 
   poll(cx: Context): void {
@@ -655,8 +578,8 @@ export default class AgentManager extends View {
   }
 
   async readOutsideChanges(cx: Context): Promise<void> {
-    const programs = await readFile(PROGRAMS);
-    const manager = await readFile(MANAGER);
+    const programs = await readSettingsFile(PROGRAMS_PATH);
+    const manager = await readSettingsFile(MANAGER_PATH);
 
     if (this.persisting) return;
     const update = programsUpdate(
@@ -856,7 +779,7 @@ export default class AgentManager extends View {
     const editor = this.editors.get(row.key);
     if (!editor) return;
     this.writeError = null;
-    const latest = await readTextFile(PROGRAMS).catch(() => this.programsText);
+    const latest = await readSettingsText(PROGRAMS_PATH, this.programsText);
     if (latest !== this.programsText && !editor.force) {
       editor.conflict = true;
       this.pendingProgramsText = latest;
@@ -873,7 +796,7 @@ export default class AgentManager extends View {
       return;
     }
     try {
-      await writeTextFile(PROGRAMS, written.text, base ?? null);
+      await writeSettingsText(PROGRAMS_PATH, written.text, base ?? null);
     } catch (error) {
       editor.conflict = true;
       this.pendingProgramsText = base;
@@ -905,48 +828,8 @@ export default class AgentManager extends View {
     this.refresh(cx);
   }
 
-  async commandPath(command: string): Promise<string | null> {
-    try {
-      const shell = await this.shellPath();
-      const result = await exec(
-        shell,
-        checkArgs(shell, commandPathScript(shell), [command], false),
-        { timeout: COMMAND_PATH_MS },
-      );
-      return result.code === 0 ? parseCommandPath(result.stdout) : null;
-    } catch {
-      return null;
-    }
-  }
-
-  async realPath(path: string | null | undefined): Promise<string | null> {
-    if (!path?.startsWith("/")) return null;
-    const result = await exec("realpath", [path], { timeout: REAL_PATH_MS });
-    return result.code === 0 ? parseCommandPath(result.stdout) : null;
-  }
-
-  async npmStatusFor(row: AgentSettingRow): Promise<NpmStatus> {
-    const method = installMethodFor(row.key);
-    if (!method) return { method: null, managed: false };
-    const override = readRunOverride(await readTextFile(PROGRAMS), row.key);
-    if ("error" in override) throw new Error(override.error);
-    const executable = (override.run ?? row.defaultCmd ?? row.run)[0];
-    const path = await this.commandPath(executable);
-    if (!path) return { method, path: null, managed: false };
-    const npm = await this.commandPath("npm");
-    if (!npm) return { method, path, managed: false };
-    const global = await exec(npm, ["root", "-g"], { timeout: NPM_ROOT_MS });
-    const [real, root] = await Promise.all([
-      this.realPath(path),
-      this.realPath(global.code === 0 ? global.stdout.trim() : null),
-    ]);
-    const managed = npmManaged(path, real, root, method.package);
-    if (managed && root && real) return { method, path, npm, root, real, managed: true };
-    return { method, path, npm, root, real, managed: false };
-  }
-
   async recheckAgent(key: string): Promise<boolean> {
-    const fresh = await this.freshInstallCheck();
+    const fresh = await probeFreshInstalled(this.allRows().all, await this.shellPath());
     if (!fresh) throw new Error("There is no executable to check.");
     this.agents = applyFreshInstalled(this.agents, fresh);
     this.cache();
@@ -972,7 +855,11 @@ export default class AgentManager extends View {
           };
           return;
         }
-        const status = await this.npmStatusFor(row);
+        const status = await npmInstallStatus(
+          row,
+          await this.shellPath(),
+          await readProgramsText(),
+        );
         if (!status.method) {
           this.uninstall = {
             key: row.key,
@@ -1048,7 +935,11 @@ export default class AgentManager extends View {
   ): Promise<void> {
     let removed = false;
     try {
-      const status = await this.npmStatusFor(row);
+      const status = await npmInstallStatus(
+        row,
+        await this.shellPath(),
+        await readProgramsText(),
+      );
       const stale = this.staleUninstallMessage(row, request, status);
       if (stale) {
         this.action = null;
@@ -1057,7 +948,7 @@ export default class AgentManager extends View {
       }
       if (!status.managed)
         throw new Error("The installation changed. Check it again before uninstalling.");
-      const result = await exec(status.npm, command.args, { timeout: UNINSTALL_MS });
+      const result = await runNpmUninstall(status.npm, command);
       if (result.code !== 0) {
         const detail = tail(result.stderr || result.stdout);
         this.setUninstallAction(
@@ -1120,7 +1011,7 @@ export default class AgentManager extends View {
     if (!row.installed || this.herdrEnvSaving) return;
     if (this.managerError) return;
     cx.spawn(async (taskCx) => {
-      const latest = await readTextFile(MANAGER).catch(() => this.managerText);
+      const latest = await readSettingsText(MANAGER_PATH, this.managerText);
       const base = latest === undefined ? this.managerText : latest;
       const parsed = parseManagerConfig(base);
       if ("error" in parsed) {
@@ -1133,7 +1024,7 @@ export default class AgentManager extends View {
       else next.add(row.key);
       const text = serializeManagerConfig(next, parsed.permissions, parsed.herdrEnv);
       try {
-        await writeTextFile(MANAGER, text, base ?? null);
+        await writeSettingsText(MANAGER_PATH, text, base ?? null);
       } catch (error) {
         this.writeError = `Could not save agent-manager.json: ${errorText(error)}`;
         taskCx.notify();
@@ -1156,7 +1047,7 @@ export default class AgentManager extends View {
     this.herdrEnvSaving = true;
     cx.spawn(async (taskCx) => {
       try {
-        const latest = await readTextFile(MANAGER).catch(() => this.managerText);
+        const latest = await readSettingsText(MANAGER_PATH, this.managerText);
         const base = latest === undefined ? this.managerText : latest;
         const parsed = parseManagerConfig(base);
         if ("error" in parsed) {
@@ -1164,7 +1055,7 @@ export default class AgentManager extends View {
           return;
         }
         const text = serializeManagerConfig(parsed.disabled, parsed.permissions, enabled);
-        await writeTextFile(MANAGER, text, base ?? null);
+        await writeSettingsText(MANAGER_PATH, text, base ?? null);
         this.managerText = text;
         this.disabled = parsed.disabled;
         this.permissions = parsed.permissions;
@@ -1266,7 +1157,7 @@ export default class AgentManager extends View {
 
   async writePrograms(runs: ReadonlyMap<string, string[]> | null, cx: Context): Promise<boolean> {
     if (!runs || runs.size === 0) return true;
-    const latest = await readTextFile(PROGRAMS).catch(() => this.programsText);
+    const latest = await readSettingsText(PROGRAMS_PATH, this.programsText);
     const base = latest === undefined ? this.programsText : latest;
     const written = writeRunOverrides(base, [...runs]);
     if ("error" in written) {
@@ -1274,7 +1165,7 @@ export default class AgentManager extends View {
       return false;
     }
     try {
-      await writeTextFile(PROGRAMS, written.text, base ?? null);
+      await writeSettingsText(PROGRAMS_PATH, written.text, base ?? null);
     } catch (error) {
       this.flashPermission(
         `Could not save programs.json: ${errorText(error)}. Nothing was changed.`,
@@ -1293,7 +1184,7 @@ export default class AgentManager extends View {
   }
 
   async writePermissions(next: Permissions, cx: Context): Promise<boolean> {
-    const latest = await readTextFile(MANAGER).catch(() => this.managerText);
+    const latest = await readSettingsText(MANAGER_PATH, this.managerText);
     const base = latest === undefined ? this.managerText : latest;
     const parsed = parseManagerConfig(base);
     if ("error" in parsed) {
@@ -1302,7 +1193,7 @@ export default class AgentManager extends View {
     }
     const text = serializeManagerConfig(parsed.disabled, next, parsed.herdrEnv);
     try {
-      await writeTextFile(MANAGER, text, base ?? null);
+      await writeSettingsText(MANAGER_PATH, text, base ?? null);
     } catch (error) {
       this.flashPermission(
         `Could not save agent-manager.json: ${errorText(error)}. The command change is kept.`,
@@ -1374,7 +1265,10 @@ export default class AgentManager extends View {
   }
 
   async reloadFromDisk(cx: Context): Promise<void> {
-    const [programs, manager] = await Promise.all([readFile(PROGRAMS), readFile(MANAGER)]);
+    const [programs, manager] = await Promise.all([
+      readSettingsFile(PROGRAMS_PATH),
+      readSettingsFile(MANAGER_PATH),
+    ]);
     if (programs !== undefined) {
       this.programsText = undefined;
       this.applyPrograms(programs);
@@ -1505,7 +1399,7 @@ export default class AgentManager extends View {
       if (!card) this.cards.set(id, this.makeCard(id, record));
       else if (!card.touched) this.fillCard(card, record);
     }
-    if (!this.selectedProviderId && this.railSelection === "providers" && !this.adding)
+    if (!this.selectedProviderId && this.sidebarSelection === "providers" && !this.adding)
       this.selectedProviderId = Object.keys(this.providers)[0] ?? null;
   }
 
@@ -1535,7 +1429,7 @@ export default class AgentManager extends View {
     const previous = this.providerHealthState(id);
     this.providerHealth.set(id, { ...previous, state: "checking" });
     cx?.notify();
-    const result = await this.testProvider(record.host, record.apiKey);
+    const result = await testProviderModels(record.host, record.apiKey);
     this.providerChecks.delete(id);
     if (this.providers[id] !== record) return;
     this.providerHealth.set(
@@ -1593,7 +1487,7 @@ export default class AgentManager extends View {
     card.status = null;
     cx?.notify();
     try {
-      const verdict = await this.testProvider(input.host, input.key);
+      const verdict = await testProviderModels(input.host, input.key);
       if (!verdict.ok) {
         this.showCardStatus(card, cx, "blocked", verdict.error);
         return;
@@ -1618,7 +1512,7 @@ export default class AgentManager extends View {
 
   adoptSavedCard(card: ProviderCard, saved: SavedProvider): void {
     if (!card.id) {
-      const wasActiveDraft = this.adding === card && this.railSelection === "providers";
+      const wasActiveDraft = this.adding === card && this.sidebarSelection === "providers";
       if (this.adding === card) this.adding = null;
       this.cards.set(saved.id, card);
       card.id = saved.id;
@@ -1643,162 +1537,41 @@ export default class AgentManager extends View {
       : { tone: "done", text: `Saved · ${saved.record.models.length} models` };
   }
 
-  async testProvider(
-    host: string | undefined,
-    key: string | undefined,
-  ): Promise<ReturnType<typeof judgeModels>> {
-    if (/[\r\n]/.test(String(key))) return judgeModels(0, "");
-    const made = await exec("mktemp", ["-d", `${appHome()}/.provider-test.XXXXXX`], {
-      timeout: CURL_TIMEOUT_MS,
-    }).catch(() => null);
-    const dir = String(made?.stdout ?? "").trim();
-    if (made?.code !== 0 || !dir.startsWith(`${appHome()}/.provider-test.`))
-      return judgeModels(0, "");
-    const headers = `${dir}/headers`;
-    try {
-      await writeTextFile(headers, `Authorization: Bearer ${key}\n`, null);
-      const privateFile = await exec("chmod", ["600", headers], { timeout: CURL_TIMEOUT_MS });
-      if (privateFile.code !== 0) return judgeModels(0, "");
-      const result = await exec(
-        "curl",
-        [
-          "-q",
-          "-sS",
-          "--max-time",
-          String(CURL_MAX_SECONDS),
-          "-w",
-          "\n%{http_code}",
-          "-H",
-          `@${headers}`,
-          `${host}/models`,
-        ],
-        { timeout: CURL_TIMEOUT_MS },
-      );
-      const text = result.stdout ?? "";
-      const cut = text.lastIndexOf("\n");
-      const status = Number(text.slice(cut + 1).trim());
-      return judgeModels(Number.isFinite(status) ? status : 0, text.slice(0, cut));
-    } catch {
-      return judgeModels(0, "");
-    } finally {
-      await exec("rm", ["-rf", dir]).catch(() => {});
-    }
-  }
-
   async saveProvider(
     card: ProviderCard,
-    { name, host, key, link, models, modelInfo }: ProviderSaveInput,
+    input: ProviderSaveInput,
   ): Promise<SavedProvider | undefined> {
-    const text = await readTextFile(PROVIDERS).catch(() => null);
-    const parsed = parseProviderFile(text);
-    if ("error" in parsed) {
-      this.showCardStatus(card, undefined, "blocked", parsed.error);
+    const iconPath = card.fetched.link === input.link ? card.fetched.path : "";
+    const saved =
+      card.id === null
+        ? await addProviderRecord(input, iconPath)
+        : await updateProviderRecord(card.id, input, iconPath);
+    if (!saved.ok) {
+      this.showCardStatus(card, undefined, "blocked", saved.error);
       return;
     }
-    const id = card.id ?? slugId(name, Object.keys(parsed.providers));
-    const previous = Object.hasOwn(parsed.providers, id) ? parsed.providers[id] : null;
-
-    const iconPath = card.fetched.link === link ? card.fetched.path : "";
-    const record = {
-      name,
-      host,
-      apiKey: key,
-      link,
-      iconPath,
-      verifiedAt: new Date().toISOString(),
-      models,
-      modelInfo,
-
-      selectedModel: previous?.selectedModel ?? {},
-    };
-    parsed.providers[id] = record;
-    const next = serializeProviderFile(parsed.providers);
-    try {
-      await writeProviderFile({ appHome, exec, writeTextFile }, next, text);
-    } catch {
-      this.showCardStatus(card, undefined, "blocked", "Could not write model-providers.json.");
-      return;
-    }
-    this.providerText = next;
-    this.providerWrittenAt = Date.now();
-    this.providers = parsed.providers;
-
-    const stale = ownedIcon(previous?.iconPath);
-    if (stale && stale !== iconPath) await removeFile(stale);
-    return { id, record, error: null };
+    this.applyProviderMutation(saved);
+    return { id: saved.id, record: saved.record, error: null };
   }
 
   async deleteProvider(card: ProviderCard, cx: Context): Promise<void> {
     if (card.testing) return;
-    const text = await readTextFile(PROVIDERS).catch(() => null);
-    const parsed = parseProviderFile(text);
-    if ("error" in parsed) return this.showCardStatus(card, cx, "blocked", parsed.error);
     const id = card.id;
     if (!id) return this.showCardStatus(card, cx, "blocked", "No provider is saved.");
-    const record = Object.hasOwn(parsed.providers, id) ? parsed.providers[id] : null;
-    if (!record) return this.showCardStatus(card, cx, "blocked", "No provider is saved.");
-    delete parsed.providers[id];
-    const next = serializeProviderFile(parsed.providers);
-    try {
-      await writeProviderFile({ appHome, exec, writeTextFile }, next, text);
-    } catch {
-      return this.showCardStatus(card, cx, "blocked", "Could not write model-providers.json.");
-    }
-    this.providerText = next;
-    this.providerWrittenAt = Date.now();
-    this.providers = parsed.providers;
+    const removed = await deleteProviderRecord(id, card.fetched.path);
+    if (!removed.ok) return this.showCardStatus(card, cx, "blocked", removed.error);
+    this.applyProviderMutation(removed);
     this.providerHealth.delete(id);
     if (this.selectedProviderId === id)
       this.selectedProviderId = Object.keys(this.providers)[0] ?? null;
-
-    for (const path of new Set([record.iconPath, card.fetched.path])) {
-      const stale = ownedIcon(path);
-      if (stale) await removeFile(stale);
-    }
     this.cards.delete(id);
     cx?.notify();
   }
 
-  async resolveIconUrl(info: ProviderLinkInfo): Promise<string> {
-    const url = new URL(info.link);
-    const host = url.hostname.toLowerCase().replace(/^www\./, "");
-    if (host === "github.com") {
-      const html = await this.fetchIconHtml(info.link);
-      const m = html.match(
-        /<img[^>]+data-component="Avatar"[^>]+data-testid="github-avatar"[^>]*src="([^"]+)"/i,
-      );
-      if (m) return m[1];
-      return info.iconUrl;
-    }
-    const html = await this.fetchIconHtml(url.origin);
-    const fromHtml = iconFromHtml(html, url.origin);
-    if (fromHtml) return fromHtml;
-    return info.iconUrl;
-  }
-
-  async fetchIconHtml(url: string): Promise<string> {
-    try {
-      const result = await exec(
-        "curl",
-        [
-          "-q",
-          "-fsL",
-          "--proto",
-          "=https",
-          "--proto-redir",
-          "=https",
-          "--max-time",
-          String(CURL_MAX_SECONDS),
-          "--max-filesize",
-          String(ICON_HTML_MAX_BYTES),
-          url,
-        ],
-        { timeout: CURL_TIMEOUT_MS },
-      );
-      return result.code === 0 ? (result.stdout ?? "") : "";
-    } catch {
-      return "";
-    }
+  applyProviderMutation(mutation: Extract<ProviderMutation, { ok: true }>): void {
+    this.providerText = mutation.text;
+    this.providerWrittenAt = Date.now();
+    this.providers = mutation.providers;
   }
 
   refreshIcon(card: ProviderCard, info: ProviderLinkInfo): Promise<void> {
@@ -1811,87 +1584,31 @@ export default class AgentManager extends View {
     let iconUrl = info.iconUrl;
     if (iconUrl) {
       try {
-        iconUrl = await this.resolveIconUrl(info);
+        iconUrl = await resolveProviderIconUrl(info);
       } catch {
         iconUrl = info.iconUrl;
       }
     }
     if (card.retired) return null;
-    const path = iconUrl ? await this.fetchProviderIcon(iconUrl) : null;
+    const path = iconUrl ? await downloadProviderIcon(iconUrl) : null;
     if (card.retired) return path;
     if (path || !info.iconUrl || iconUrl === info.iconUrl) return path;
-    return this.fetchProviderIcon(info.iconUrl);
+    return downloadProviderIcon(info.iconUrl);
   }
 
   async updateIconPreview(card: ProviderCard, info: ProviderLinkInfo): Promise<void> {
     if (card.retired || card.fetched.link === info.link) return;
     const path = await this.previewIconPath(card, info);
     if (card.retired) {
-      const retiredIcon = ownedIcon(path);
-      if (retiredIcon) await removeFile(retiredIcon);
+      const retiredIcon = ownedProviderIcon(path);
+      if (retiredIcon) await removeSettingsFile(retiredIcon);
       return;
     }
 
-    const old = ownedIcon(card.fetched.path);
+    const old = ownedProviderIcon(card.fetched.path);
     const savedIcon = card.id ? this.providers[card.id]?.iconPath : undefined;
-    if (old && old !== ownedIcon(savedIcon)) await removeFile(old);
+    if (old && old !== ownedProviderIcon(savedIcon)) await removeSettingsFile(old);
     card.fetched = { link: info.link, path: path ?? "" };
-  }
-
-  async fetchProviderIcon(url: string): Promise<string | null> {
-    const dir = `${appHome()}/${ICON_DIR}`;
-    const path = `${dir}/icon-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}.png`;
-    const partial = `${path}.download`;
-    const drop = () => removeFile(partial);
-    try {
-      await exec("mkdir", ["-p", dir]);
-      const result = await exec(
-        "curl",
-        [
-          "-q",
-          "-sL",
-          "--proto",
-          "=https",
-          "--proto-redir",
-          "=https",
-          "--max-time",
-          String(CURL_MAX_SECONDS),
-          "--max-filesize",
-          String(ICON_MAX_BYTES),
-          "-o",
-          partial,
-          "-w",
-          "\n%{http_code}",
-          url,
-        ],
-        { timeout: CURL_TIMEOUT_MS },
-      );
-      const text = result.stdout ?? "";
-      const status = Number(text.slice(text.lastIndexOf("\n") + 1).trim());
-      const head = (
-        await exec("xxd", ["-p", "-l", String(MAGIC_PROBE_BYTES), partial]).catch(() => ({
-          stdout: "",
-        }))
-      ).stdout.trim();
-      if (
-        result.code !== 0 ||
-        status !== 200 ||
-        !IMAGE_MAGIC.some((magic) => head.startsWith(magic))
-      ) {
-        await drop();
-        return null;
-      }
-      if (head.startsWith(ICO_MAGIC)) {
-        const converted = await exec("sips", ["-s", "format", "png", partial, "--out", path]);
-        await drop();
-        return converted.code ? null : path;
-      }
-      await exec("mv", ["-f", partial, path]);
-      return path;
-    } catch {
-      await drop();
-      return null;
-    }
   }
 
   onKey(event: { key?: string }, cx: Context): boolean {
@@ -1899,18 +1616,18 @@ export default class AgentManager extends View {
     const key = String(event.key ?? "");
     if (this.permissionOpen && this.onPermissionKey(key, cx)) return true;
     const rows: Array<{ key: string; installed?: boolean }> = [
-      { key: "global" },
-      ...railRows(this.allRows().all),
+      { key: GLOBAL_SELECTION_KEY },
+      ...agentListRows(this.allRows().all),
       ...this.unofficialRows(),
       { key: "providers" },
     ];
     const at = Math.max(
       0,
-      rows.findIndex((row) => row.key === this.railSelection),
+      rows.findIndex((row) => row.key === this.sidebarSelection),
     );
     const move = rowMove(key);
-    if (move) this.selectRail(rows[move(at, rows.length)].key, cx);
-    else if (key === "enter") this.selectRail(rows[at].key, cx);
+    if (move) this.selectSidebarRow(rows[move(at, rows.length)].key, cx);
+    else if (key === "enter") this.selectSidebarRow(rows[at].key, cx);
     else if (key === "space" || key === " ") {
       if (rows[at].installed) this.toggleEnabled(rows[at], cx);
     } else if (key.toLowerCase() === "r") this.refresh(cx);
@@ -2091,7 +1808,7 @@ export default class AgentManager extends View {
       .child(
         h_flex()
           .w_full()
-          .h(LIST_ROW_HEIGHT - 12)
+          .h(AGENT_SETTINGS__LIST_ROW_HEIGHT_PX - 12)
           .my(6)
           .px(18)
           .gap(12)
@@ -2107,7 +1824,7 @@ export default class AgentManager extends View {
               .border_1()
               .border_color(t.border)
               .child(
-                icon(
+                logoIcon(
                   { name: "freebuff", icon: "mods/orca-assets/freebuff--orca-tab-dropdown.png" },
                   18,
                   t,
@@ -2180,16 +1897,10 @@ export default class AgentManager extends View {
 
   async readLiteLLMStatus(): Promise<void> {
     try {
-      const result = await exec(
-        "python3",
-        [`${appHome()}/${LITELLM_GATEWAY_SCRIPT}`, appHome(), "status"],
-        { timeout: 15000 },
-      );
-      if (result?.code !== 0) throw new Error("status");
-      const status = JSON.parse(result.stdout);
+      const status = await readLiteLLMGatewayStatus();
       this.litellmStatus = status;
       this.litellmEnabled = status.enabled === true;
-      this.litellmMode = ["remote", "quickstart"].includes(status.mode) ? status.mode : "local";
+      this.litellmMode = status.mode === "remote" || status.mode === "quickstart" ? status.mode : "local";
 
       this.litellmHasApiKey = status.mode === "remote" && status.hasApiKey === true;
       if (!this.litellmRemoteDirty && status.mode === "remote") {
@@ -2214,7 +1925,7 @@ export default class AgentManager extends View {
     cx.notify();
   }
 
-  async setLiteLLMMode(mode: (typeof LITELLM_MODES)[number], cx: Context): Promise<void> {
+  async setLiteLLMMode(mode: LiteLLMMode, cx: Context): Promise<void> {
     if (
       this.litellmBusy ||
       this.litellmEnabled ||
@@ -2226,13 +1937,7 @@ export default class AgentManager extends View {
     this.litellmError = null;
     cx.notify();
     try {
-      const result = await exec("python3", [
-        `${appHome()}/${LITELLM_GATEWAY_SCRIPT}`,
-        appHome(),
-        mode,
-      ]);
-      if (result?.code !== 0)
-        throw new Error(litellmErrorDetail(result, "Could not save LiteLLM mode."));
+      await setLiteLLMGatewayMode(mode);
       this.litellmMode = mode;
       await this.readLiteLLMStatus();
     } catch (error) {
@@ -2242,6 +1947,7 @@ export default class AgentManager extends View {
       cx.notify();
     }
   }
+
   async saveRemoteLiteLLM(cx: Context): Promise<void> {
     if (this.litellmBusy) return;
     const { host, apiKey, problem } = this.remoteInputs();
@@ -2253,39 +1959,16 @@ export default class AgentManager extends View {
     this.litellmBusy = true;
     this.litellmError = null;
     cx.notify();
-    let dir;
     try {
-      const staged = await this.stageRemoteLiteLLM(host, apiKey);
-      dir = staged.dir;
-      if ("error" in staged) throw new Error(staged.error);
-      this.applyRemoteStatus(await this.checkRemoteLiteLLM(staged.path));
+      this.applyRemoteStatus(await saveRemoteLiteLLMSettings(host, apiKey));
     } catch (error) {
       this.litellmError = errorText(error) || "Could not save existing LiteLLM settings.";
     } finally {
-      if (dir) await exec("rm", ["-rf", dir]).catch(() => {});
       this.litellmBusy = false;
       cx.notify();
     }
   }
 
-  async stageRemoteLiteLLM(
-    host: string,
-    apiKey: string,
-  ): Promise<{ dir: string; error: string } | { dir: string; path: string }> {
-    const made = await exec("mktemp", ["-d", `${appHome()}/.litellm-settings.XXXXXX`]);
-    const dir = String(made?.stdout ?? "").trim();
-    if (made?.code !== 0 || !dir.startsWith(`${appHome()}/.litellm-settings.`))
-      return { dir, error: "stage" };
-    if ((await exec("chmod", ["700", dir])).code !== 0) return { dir, error: "permissions" };
-    const path = `${dir}/remote.json`;
-    try {
-      await writeTextFile(path, JSON.stringify({ host, apiKey }), null);
-      if ((await exec("chmod", ["600", path])).code !== 0) return { dir, error: "permissions" };
-      return { dir, path };
-    } catch (error) {
-      return { dir, error: errorText(error) || "Could not save existing LiteLLM settings." };
-    }
-  }
   remoteInputs(): { host: string; apiKey: string; problem: string | null } {
     const host = this.litellmHost.value().trim();
     const apiKey = this.litellmApiKey.value();
@@ -2294,23 +1977,6 @@ export default class AgentManager extends View {
         ? "Enter the existing LiteLLM host and API key."
         : null;
     return { host, apiKey, problem: error };
-  }
-
-  async checkRemoteLiteLLM(staged: string): Promise<LiteLLMStatus> {
-    const saved = await exec(
-      "python3",
-      [`${appHome()}/${LITELLM_GATEWAY_SCRIPT}`, appHome(), "save-remote", staged],
-      { timeout: 15000 },
-    );
-    let status: LiteLLMStatus | null;
-    try {
-      status = JSON.parse(saved?.stdout ?? "{}");
-    } catch {
-      status = null;
-    }
-    if (saved?.code !== 0 || !status)
-      throw new Error(status?.error ?? "Could not save existing LiteLLM settings.");
-    return status;
   }
 
   applyRemoteStatus(status: LiteLLMStatus): void {
@@ -2334,16 +2000,9 @@ export default class AgentManager extends View {
     this.litellmError = null;
     cx.notify();
     try {
-      const result = await exec("python3", [
-        `${appHome()}/${LITELLM_GATEWAY_SCRIPT}`,
-        appHome(),
-        this.litellmEnabled ? "disable" : "enable",
-      ]);
-      if (result?.code !== 0)
-        throw new Error(litellmErrorDetail(result, "Could not save LiteLLM setting."));
-      const saved = JSON.parse(result.stdout);
+      const saved = await toggleLiteLLMGateway(!this.litellmEnabled);
       this.litellmEnabled = saved.enabled === true;
-      this.litellmMode = ["remote", "quickstart"].includes(saved.mode) ? saved.mode : "local";
+      this.litellmMode = saved.mode === "remote" || saved.mode === "quickstart" ? saved.mode : "local";
     } catch (error) {
       this.litellmError = errorText(error) || "Could not save LiteLLM setting.";
     } finally {
@@ -2405,8 +2064,8 @@ export default class AgentManager extends View {
       cx.spawn(async (taskCx) => {
         const cleanup = (async () => {
           await card.iconWork.catch(() => {});
-          const path = ownedIcon(card.fetched.path);
-          if (path) await removeFile(path);
+          const path = ownedProviderIcon(card.fetched.path);
+          if (path) await removeSettingsFile(path);
         })();
         await taskCx.sleep(1);
         this.newProviderCard = this.makeCard(null, null);
@@ -2415,7 +2074,7 @@ export default class AgentManager extends View {
           this.adding = this.newProviderCard;
           this.adding.open = true;
           this.selectedProviderId = null;
-          this.railSelection = "providers";
+          this.sidebarSelection = "providers";
         }
         taskCx.notify();
         await cleanup;
@@ -2465,8 +2124,8 @@ export default class AgentManager extends View {
     ];
   }
 
-  selectRail(key: string, cx: Context): void {
-    this.railSelection = key;
+  selectSidebarRow(key: string, cx: Context): void {
+    this.sidebarSelection = key;
     this.focusKey = key === "global" ? null : key;
     this.permissionOpen = null;
     this.handle?.focus();
@@ -2516,7 +2175,7 @@ export default class AgentManager extends View {
           .child(div().flex_1().font_semibold().text_color(t.foreground).child("Preview command"))
           .child(
             this.button(
-              "agent-settings--copy-launch-command-button",
+              AGENT_SETTINGS__COPY_LAUNCH_COMMAND_BUTTON_ID,
               "Copy",
               t,
               (_e, cx) => copyText(command, cx),
@@ -2590,7 +2249,7 @@ export default class AgentManager extends View {
               .flex()
               .items_center()
               .justify_center()
-              .child(icon(row, 32, t)),
+              .child(logoIcon(row, 32, t)),
           )
           .child(
             v_flex()
@@ -2736,11 +2395,11 @@ export default class AgentManager extends View {
       this.openProvider(key.slice(PROVIDER_SELECTION_KEY_PREFIX.length));
     else this.openAgent(key);
     this.focusKey =
-      this.railSelection === "global" || this.railSelection === "providers"
+      this.sidebarSelection === "global" || this.sidebarSelection === "providers"
         ? null
-        : this.railSelection;
+        : this.sidebarSelection;
     this.permissionOpen = null;
-    const prior = this.harnesses.get(this.railSelection);
+    const prior = this.harnesses.get(this.sidebarSelection);
     if (
       prior &&
       ("initError" in prior || !Object.values(prior.editors ?? {}).some((editor) => editor.dirty))
@@ -2750,7 +2409,7 @@ export default class AgentManager extends View {
   }
 
   openProviderAdd(): void {
-    this.railSelection = "providers";
+    this.sidebarSelection = "providers";
     if (!this.adding && !this.addRequested)
       this.selectedProviderBeforeAdd = this.selectedProviderId;
     this.addRequested = true;
@@ -2764,7 +2423,7 @@ export default class AgentManager extends View {
 
   openProvider(id: string): void {
     this.addRequested = false;
-    this.railSelection = "providers";
+    this.sidebarSelection = "providers";
     this.selectedProviderId = Object.hasOwn(this.providers, id)
       ? id
       : (Object.keys(this.providers)[0] ?? null);
@@ -2774,7 +2433,7 @@ export default class AgentManager extends View {
 
   openAgent(key: string): void {
     this.addRequested = false;
-    this.railSelection = key;
+    this.sidebarSelection = key;
     if (key === "providers") this.selectedProviderId = Object.keys(this.providers)[0] ?? null;
   }
 
@@ -2787,8 +2446,8 @@ export default class AgentManager extends View {
   }
 
   syncSharedState(): void {
-    let selectedKey = this.railSelection;
-    if (this.railSelection === "providers") {
+    let selectedKey = this.sidebarSelection;
+    if (this.sidebarSelection === "providers") {
       selectedKey =
         this.adding || !this.selectedProviderId
           ? ADD_PROVIDER_SELECTION_KEY
@@ -2799,14 +2458,14 @@ export default class AgentManager extends View {
       setShared("agent-manager.selected", { key: selectedKey });
     if (shared("agent-manager.litellm-enabled") !== this.litellmEnabled)
       setShared("agent-manager.litellm-enabled", this.litellmEnabled);
-    const providerRail = Object.entries(this.providers).map(([id, record]) => ({
+    const providerRows = Object.entries(this.providers).map(([id, record]) => ({
       id,
       name: record.name,
       iconPath: record.iconPath,
       health: this.providerHealthState(id).state,
     }));
-    if (JSON.stringify(shared("agent-manager.providers") ?? []) !== JSON.stringify(providerRail))
-      setShared("agent-manager.providers", providerRail);
+    if (JSON.stringify(shared("agent-manager.providers") ?? []) !== JSON.stringify(providerRows))
+      setShared("agent-manager.providers", providerRows);
   }
 
   render(cx: Context): NativeElement {

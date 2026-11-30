@@ -226,9 +226,9 @@
       "output": "mods/orca-status-footer/main.js"
     },
     {
-      "id": "orca-agent-settings-agent-rail",
+      "id": "orca-agent-settings-sidebar",
       "source": "src/components/agent-settings/agent-settings-sidebar.ts",
-      "output": "mods/orca-agent-settings/agent-rail.js"
+      "output": "mods/orca-agent-settings/agent-settings-sidebar.js"
     },
     {
       "id": "orca-agent-settings-install",

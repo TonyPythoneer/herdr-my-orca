@@ -1,5 +1,4 @@
 import { normalizePermissions } from "./permissions.js";
-import { FULL_ROWS, VISIBLE_ROWS, viewportHeight } from "./list-viewport.js";
 
                                        
 const BUILTIN_DEFAULTS = {
@@ -248,55 +247,5 @@ function serializeManagerConfig(disabled, permissions = {
 	};
 	return `${JSON.stringify(root, null, 2)}\n`;
 }
-function splitInventory(agents, disabled =                 new Set()) {
-	const withEnabled = (agents ?? []).map((agent) => ({
-		...agent,
-		enabled: Boolean(agent.installed) && !disabled.has(agent.key)
-	}));
-	return {
-		installed: withEnabled.filter((agent) => agent.installed),
-		available: withEnabled.filter((agent) => !agent.installed)
-	};
-}
-function applyFreshInstalled(agents, freshByKey) {
-	return (agents ?? []).map((agent) => freshByKey.has(agent.key) ? {
-		...agent,
-		installed: freshByKey.get(agent.key)
-	} : agent);
-}
-function isFish(shellPath) {
-	return /(^|[/\\])fish$/.test(String(shellPath ?? ""));
-}
-const LIST_ROW_HEIGHT = 56;
-const LIST_HEADER_HEIGHT = 42;
-const LIST_VISIBLE_ROWS = VISIBLE_ROWS;
-function listViewportHeight(rowCount, expanded = false) {
-	return rowCount > 5 || expanded ? viewportHeight(5 + 1, 56) + 2 : null;
-}
-function commandPathScript(shellPath) {
-	if (isFish(shellPath)) return "command -v -- $argv[1]";
-	return "command -v -- \"$1\"";
-}
-function parseCommandPath(stdout) {
-	return String(stdout ?? "").split("\n").map((part) => part.trim()).find((part) => part.startsWith("/")) ?? null;
-}
-function commandCheckScript(shellPath) {
-	if (isFish(shellPath)) return "for c in $argv; if command -v -- $c >/dev/null 2>&1; printf 'HERDRAM:1\\n'; else; printf 'HERDRAM:0\\n'; end; end";
-	return "for c in \"$@\"; do if command -v -- \"$c\" >/dev/null 2>&1; then printf 'HERDRAM:1\\n'; else printf 'HERDRAM:0\\n'; fi; done";
-}
-function checkArgs(shellPath, script, commands, interactive = true) {
-	const args = [interactive ? "-lic" : "-lc", script];
-	if (!isFish(shellPath)) args.push("herdr-agent-manager");
-	for (const command of commands) args.push(command);
-	return args;
-}
-function parseCommandCheck(stdout, expected) {
-	const values = String(stdout ?? "").split("\n").filter((line) => line.startsWith("HERDRAM:")).map((line) => line.slice(8).trim()).map((value) => value === "1");
-	if (values.length !== expected) throw new Error(`install check answered ${values.length} of ${expected} commands`);
-	return values;
-}
-function checkCommands(agents) {
-	return (agents ?? []).map((agent) => agent.run[0]);
-}
 
-export { BUILTIN_DEFAULTS, HOMEPAGES, LIST_HEADER_HEIGHT, LIST_ROW_HEIGHT, LIST_VISIBLE_ROWS, applyFreshInstalled, argsEditable, argsFromText, argsToText, checkArgs, checkCommands, commandCheckScript, commandPathScript, createRunOverrideReader, defaultRun, draftRun, formatArgv, homepageFor, isBuiltinAgent, isFish, listViewportHeight, parseCommandCheck, parseCommandPath, parseManagerConfig, programsTextError, programsUpdate, quoteArg, readRunOverride, serializeManagerConfig, splitInventory, validateDraft, validateExecutable, writeRunOverride, writeRunOverrides };
+export { BUILTIN_DEFAULTS, HOMEPAGES, argsEditable, argsFromText, argsToText, createRunOverrideReader, defaultRun, draftRun, formatArgv, homepageFor, isBuiltinAgent, parseManagerConfig, programsTextError, programsUpdate, quoteArg, readRunOverride, serializeManagerConfig, validateDraft, validateExecutable, writeRunOverride, writeRunOverrides };

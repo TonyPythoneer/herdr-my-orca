@@ -140,7 +140,7 @@ export default class Demo extends View {
             shutil.copytree(bench.ROOT / "mods", mods)
             coverage = self.diag["install"](mods)
             self.assertTrue(any(x["module"] == "orca-sidebar-projects/main.js" and "render" in x["operations"] for x in coverage))
-            self.assertTrue(any(x["module"] == "orca-agent-settings/main.js" and "knownAgents" in x["operations"] for x in coverage))
+            self.assertTrue(any(x["module"] == "orca-agent-settings/inventory.js" and "knownAgents" in x["operations"] for x in coverage))
             for item in coverage:
                 target = mods / item["module"]
                 r = subprocess.run(["node", "--input-type=module", "--check"],

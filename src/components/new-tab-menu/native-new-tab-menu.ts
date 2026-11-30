@@ -116,7 +116,7 @@ import {
   NEW_TAB_MENU__TIP_MARGIN_TOP_PX,
   NEW_TAB_MENU__TIP_PADDING_X_PX,
   NEW_TAB_MENU__TIP_RADIUS_PX,
-  NEW_TAB_MENU__AGENT_RAIL_TRANSITION_MS,
+  NEW_TAB_MENU__AGENT_LIST_TRANSITION_MS,
   NEW_TAB_MENU__VISIBLE_MODEL_COUNT,
   NEW_TAB_MENU__WINDOW_MARGIN_PX,
 } from "../../config/ui-settings/new-tab-menu.js";
@@ -212,8 +212,6 @@ function menuWidth(n: number): number {
   );
 }
 
-// The rail's Unofficial swap order (shared key "rail.order", set by orca-sidebar-projects) decides
-// this group's order. A row's tip is its agent key. Unsaved rows keep their place after saved ones.
 function unofficialAgentGroupOrder(rows: MenuRow[]): MenuRow[] {
   const saved = shared("rail.order") as { unofficial?: unknown } | null;
   const order = Array.isArray(saved?.unofficial) ? (saved?.unofficial as string[]) : [];
@@ -885,7 +883,7 @@ export default class NewMenu extends View {
       .items_center()
       .gap(NEW_TAB_MENU__AGENT_GAP_PX)
       .left(-at * (NEW_TAB_MENU__AGENT_CELL_WIDTH_PX + NEW_TAB_MENU__AGENT_GAP_PX))
-      .transition("left", { duration: NEW_TAB_MENU__AGENT_RAIL_TRANSITION_MS, easing: "ease-out" })
+      .transition("left", { duration: NEW_TAB_MENU__AGENT_LIST_TRANSITION_MS, easing: "ease-out" })
       .children(rows.map((row, n) => this.tipButton(row, 1 + n, t)));
     const viewport = div().w(AGENT_VIEW).flex_none().overflow_x_hidden().child(icons);
     return h_flex()

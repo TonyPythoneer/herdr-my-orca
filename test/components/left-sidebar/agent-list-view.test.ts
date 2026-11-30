@@ -8,8 +8,8 @@ import {
   type ProviderRow,
   type AgentListOwner,
   type AgentListTheme,
-} from "../../../src/components/left-sidebar/agent-rail-view.js";
-import type { AgentListRow } from "../../../src/components/left-sidebar/agent-rail.js";
+} from "../../../src/components/left-sidebar/agent-list-view.js";
+import type { AgentListRow } from "../../../src/components/left-sidebar/agent-list.js";
 
 vi.mock("gpui-base", async (importOriginal) => {
   const { recordedElement } = await import("../../stubs/gpui-recording.js");

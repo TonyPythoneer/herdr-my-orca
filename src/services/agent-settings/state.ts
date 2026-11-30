@@ -1,5 +1,4 @@
 import { normalizePermissions, type Permissions, type PermissionChoice } from "./permissions.js";
-import { FULL_ROWS, VISIBLE_ROWS, viewportHeight } from "../../primitives/list-viewport.js";
 
 export const BUILTIN_DEFAULTS: Record<string, string[]> = {
   claude: ["claude"],
@@ -344,91 +343,4 @@ export function serializeManagerConfig(
     root.permissions = { default: permissions.default ?? "own", overrides };
   }
   return `${JSON.stringify(root, null, 2)}\n`;
-}
-
-export function splitInventory<T extends { key: string; installed: boolean }>(
-  agents: readonly T[] | null | undefined,
-  disabled: ReadonlySet<string> = new Set(),
-): { installed: Array<T & { enabled: boolean }>; available: Array<T & { enabled: boolean }> } {
-  const withEnabled = (agents ?? []).map((agent) => ({
-    ...agent,
-    enabled: Boolean(agent.installed) && !disabled.has(agent.key),
-  }));
-  return {
-    installed: withEnabled.filter((agent) => agent.installed),
-    available: withEnabled.filter((agent) => !agent.installed),
-  };
-}
-
-export function applyFreshInstalled<T extends { key: string }>(
-  agents: readonly T[] | null | undefined,
-  freshByKey: ReadonlyMap<string, boolean>,
-): T[] {
-  return (agents ?? []).map((agent) =>
-    freshByKey.has(agent.key) ? { ...agent, installed: freshByKey.get(agent.key) } : agent,
-  );
-}
-
-export function isFish(shellPath: unknown): boolean {
-  return /(^|[/\\])fish$/.test(String(shellPath ?? ""));
-}
-
-export const LIST_ROW_HEIGHT = 56;
-export const LIST_HEADER_HEIGHT = 42;
-export const LIST_VISIBLE_ROWS = VISIBLE_ROWS;
-
-export function listViewportHeight(rowCount: number, expanded = false): number | null {
-  return rowCount > FULL_ROWS || expanded
-    ? viewportHeight(FULL_ROWS + 1, LIST_ROW_HEIGHT) + 2
-    : null;
-}
-
-export function commandPathScript(shellPath: unknown): string {
-  if (isFish(shellPath)) return "command -v -- $argv[1]";
-  return 'command -v -- "$1"';
-}
-
-export function parseCommandPath(stdout: unknown): string | null {
-  const line = String(stdout ?? "")
-    .split("\n")
-    .map((part) => part.trim())
-    .find((part) => part.startsWith("/"));
-  return line ?? null;
-}
-
-export function commandCheckScript(shellPath: unknown): string {
-  if (isFish(shellPath)) {
-    return "for c in $argv; if command -v -- $c >/dev/null 2>&1; printf 'HERDRAM:1\\n'; else; printf 'HERDRAM:0\\n'; end; end";
-  }
-  return "for c in \"$@\"; do if command -v -- \"$c\" >/dev/null 2>&1; then printf 'HERDRAM:1\\n'; else printf 'HERDRAM:0\\n'; fi; done";
-}
-
-export function checkArgs(
-  shellPath: unknown,
-  script: string,
-  commands: readonly string[],
-  interactive = true,
-): string[] {
-  const args = [interactive ? "-lic" : "-lc", script];
-  if (!isFish(shellPath)) args.push("herdr-agent-manager");
-  for (const command of commands) args.push(command);
-  return args;
-}
-
-export function parseCommandCheck(stdout: unknown, expected: number): boolean[] {
-  const values = String(stdout ?? "")
-    .split("\n")
-    .filter((line) => line.startsWith("HERDRAM:"))
-    .map((line) => line.slice("HERDRAM:".length).trim())
-    .map((value) => value === "1");
-  if (values.length !== expected) {
-    throw new Error(`install check answered ${values.length} of ${expected} commands`);
-  }
-  return values;
-}
-
-export function checkCommands(
-  agents: readonly { run: readonly string[] }[] | null | undefined,
-): string[] {
-  return (agents ?? []).map((agent) => agent.run[0]);
 }

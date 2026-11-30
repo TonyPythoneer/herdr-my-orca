@@ -1,12 +1,13 @@
 import { AGENT_SETTINGS__CANCEL_AGENT_EDIT_BUTTON_ID_PREFIX, AGENT_SETTINGS__CANCEL_UNINSTALL_BUTTON_ID_PREFIX, AGENT_SETTINGS__CONFIRM_UNINSTALL_BUTTON_ID_PREFIX, AGENT_SETTINGS__INSTALL_AGENT_ID_PREFIX, AGENT_SETTINGS__INSTALL_GUIDE_LINK_ID_PREFIX, AGENT_SETTINGS__LIST_ITEM_HIGHLIGHT_ID_PREFIX, AGENT_SETTINGS__LIST_ITEM_ID_PREFIX, AGENT_SETTINGS__LIST_ITEM_MORE_BUTTON_ID_PREFIX, AGENT_SETTINGS__LIST_ITEM_NAME_ID_PREFIX, AGENT_SETTINGS__OVERWRITE_AGENT_BUTTON_ID_PREFIX, AGENT_SETTINGS__RELOAD_AGENT_BUTTON_ID_PREFIX, AGENT_SETTINGS__RESET_AGENT_BUTTON_ID_PREFIX, AGENT_SETTINGS__SAVE_AGENT_BUTTON_ID_PREFIX, AGENT_SETTINGS__UNINSTALL_AGENT_BUTTON_ID_PREFIX, AGENT_SETTINGS__UNINSTALL_GUIDE_LINK_ID_PREFIX } from "./agent-settings-ids.js";
-import { LIST_ROW_HEIGHT, argsEditable, draftRun, formatArgv } from "./state.js";
+import { argsEditable, draftRun, formatArgv } from "./state.js";
 import { installMethodFor } from "./install.js";
 import { sameRun } from "./util.js";
 import { permissionRow } from "./permission-menu.js";
-import { badge, icon, monoFont, permissionBadge } from "./parts.js";
+import { badge, monoFont, permissionBadge } from "./parts.js";
+import { logoIcon } from "./logo-icon.js";
 import { themeColor } from "./theme-color.js";
 import { AGENT_SETTINGS__SHARED_ASSET_PATHS } from "./agent-settings-assets.js";
-import { AGENT_SETTINGS__AGENT_ITEM_EDIT_BUTTON_SIZE_PX, AGENT_SETTINGS__AGENT_ITEM_INSTALL_BUTTON_HEIGHT_PX, AGENT_SETTINGS__AGENT_ITEM_LOGO_TILE_SIZE_PX } from "./agent-settings-page-layout.js";
+import { AGENT_SETTINGS__AGENT_ITEM_EDIT_BUTTON_SIZE_PX, AGENT_SETTINGS__AGENT_ITEM_INSTALL_BUTTON_HEIGHT_PX, AGENT_SETTINGS__AGENT_ITEM_LOGO_TILE_SIZE_PX, AGENT_SETTINGS__LIST_ROW_HEIGHT_PX } from "./agent-settings-page-layout.js";
 import { div, svg } from "gpui-kit";
 import { Input, Link, Textarea, h_flex, v_flex } from "gpui-base";
 
@@ -21,7 +22,7 @@ function agentSettingsListItem(owner, row, t, last = false) {
 	return v_flex().id(`${AGENT_SETTINGS__LIST_ITEM_ID_PREFIX}${row.key}`).relative().w_full().flex_none().when(!last, (el) => el.border_b(1).border_color(t.border)).child(h_flex().id(`${AGENT_SETTINGS__LIST_ITEM_HIGHLIGHT_ID_PREFIX}${row.key}`).w_full().rounded(8).hover((s) => s.bg(t.hover)).h(56 - 12).my(6).px(8).min_w(0).gap(12).py(0).items_center().overflow_hidden().child(AgentLogoTile(row, t, quiet)).child(agentCommandTitle(owner, row, t, open, quiet)).child(agentSettingsItemActions(owner, row, t, open))).when(open && editor !== void 0, (el) => editor === void 0 ? el : el.child(owner.editor(row, editor, t)));
 }
 function AgentLogoTile(row, t, quiet) {
-	return h_flex().w(32).h(32).flex_none().items_center().justify_center().rounded(8).border_1().border_color(t.border).bg(t.surface).when(quiet, (el) => el.opacity(.5)).child(icon(row, 18, t));
+	return h_flex().w(32).h(32).flex_none().items_center().justify_center().rounded(8).border_1().border_color(t.border).bg(t.surface).when(quiet, (el) => el.opacity(.5)).child(logoIcon(row, 18, t));
 }
 function agentCommandTitle(owner, row, t, open, quiet) {
 	return v_flex().flex_1().min_w(100).gap(3).child(h_flex().gap(6).items_center().flex_wrap().child(div().id(`${AGENT_SETTINGS__LIST_ITEM_NAME_ID_PREFIX}${row.key}`).rounded(3).cursor_pointer().text_size(13).font_medium().text_color(t.foreground).when(quiet, (el) => el.opacity(.45)).role("button").accessibility_label(`${row.name}: edit command`).tooltip(open ? "Hide command editor" : "Edit command and arguments").on_click((_event, cx) => owner.toggleExpand(row, cx)).child(row.name)).when(row.customized, (el) => el.child(badge("Customized", t, {

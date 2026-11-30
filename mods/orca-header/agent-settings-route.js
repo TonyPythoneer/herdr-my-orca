@@ -3,10 +3,10 @@ import { LAYOUT__AGENT_SETTINGS_PAGE_ID, LAYOUT__TERMINALS_PAGE_ID } from "./lay
                                                          
 const SETTINGS_SIDEBAR_PX = 76;
 const MIN_OPEN_PX = 120;
-function settingsButtonLeft(viewportWidth, leftRailWidth, rightRailWidth, pillWidth = 112) {
+function settingsButtonLeft(viewportWidth, leftSidebarWidth, rightSidebarWidth, pillWidth = 112) {
 	if (typeof viewportWidth !== "number" || !Number.isFinite(viewportWidth)) return null;
-	const left = Math.max(0, leftRailWidth || 0);
-	const right = Math.max(0, rightRailWidth || 0);
+	const left = Math.max(0, leftSidebarWidth || 0);
+	const right = Math.max(0, rightSidebarWidth || 0);
 	const tabBarWidth = Math.max(0, viewportWidth - left - right);
 	return Math.max(0, Math.min(Math.max(0, tabBarWidth - pillWidth), viewportWidth / 2 - left - pillWidth / 2));
 }

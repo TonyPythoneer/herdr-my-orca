@@ -67,7 +67,7 @@ import {
   type RowDescriptor,
 } from "../../services/worktrees/worktree-plan.js";
 import { workspaceCard } from "./workspace-card.js";
-import { agentSettingsOpen, agentRailOwner, leftSidebarAgentRail } from "./sidebar-agent-rail.js";
+import { agentSettingsOpen, agentListOwner, leftSidebarAgentList } from "./agent-list-host.js";
 import { stored, workspaceOptions } from "../../services/projects/storage.js";
 import {
   loadReviewCache,
@@ -77,7 +77,7 @@ import {
   BRANCH_PR_LOOKUP_PAGE_SIZE,
   type ReviewCache,
 } from "../../services/source-control/review-store.js";
-import type { AgentListOwner } from "./agent-rail-view.js";
+import type { AgentListOwner } from "./agent-list-view.js";
 import { themeColor } from "../../primitives/theme-color.js";
 import type {
   Review,
@@ -390,7 +390,7 @@ export default class Spaces extends View implements SidebarCardOwner {
   retainedPending!: Map<string, RetainedData>;
   retainedSynced!: Map<string, RetainedData> | null;
   ownerCx!: AsyncContext;
-  agentRail!: AgentListOwner;
+  agentList!: AgentListOwner;
   menuKey!: string | null;
   foldedRepos!: Set<string>;
   git!: Record<string, GitInfo | null>;
@@ -443,7 +443,7 @@ export default class Spaces extends View implements SidebarCardOwner {
     this.retainedRows = new Map();
     this.retainedPending = new Map();
     this.ownerCx = cx;
-    this.agentRail = agentRailOwner();
+    this.agentList = agentListOwner();
   }
 
   listenForCommands(cx: AsyncContext): void {
@@ -1834,17 +1834,17 @@ export default class Spaces extends View implements SidebarCardOwner {
   }
 
   render(cx: Context): Element {
-    return agentSettingsOpen() ? this.agentRailBody() : sidebarFrame(this.renderBody(cx));
+    return agentSettingsOpen() ? this.agentListBody() : sidebarFrame(this.renderBody(cx));
   }
 
-  agentRailBody(): NativeElement {
+  agentListBody(): NativeElement {
     const t = readSidebarTheme();
     return v_flex()
       .size_full()
       .min_h(0)
       .bg(t.surface)
       .text_size(13)
-      .child(leftSidebarAgentRail(this, t));
+      .child(leftSidebarAgentList(this, t));
   }
 
   renderBody(cx: Context): NativeElement {
