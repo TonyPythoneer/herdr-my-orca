@@ -29,6 +29,10 @@ import { gatewayReadings } from "../../services/usage/gateway-usage.js";
 import { probeLocal } from "../../services/usage/local-usage.js";
 import { WorktreeFollow } from "../../composables/bottom-status-bar/worktree-follow.js";
 import {
+  STATUS_BAR__FALLBACK_REFRESH_INTERVAL_MS,
+  STATUS_BAR__MIN_REFRESH_INTERVAL_MS,
+} from "../../config/system-settings/status-bar.js";
+import {
   formatBucketChipLabel,
   getTightestUsageBucket,
   probeAllProviders,
@@ -88,9 +92,6 @@ const WATCHED_DIRS = (h: string): string[] => [
   `${h}/.codex/sessions`,
   `${h}/.local/share/opencode`,
 ];
-
-const MIN_REFRESH_MS = 2000;
-const FALLBACK_MS = 300000;
 
 const SHARED_ASSET_PATHS: Record<string, string> = {
   "mods/orca-status-bar/codex.svg": "mods/orca-assets/codex--orca-status-bar.svg",
@@ -361,7 +362,7 @@ export default class OrcaStatus extends View {
         if ((await nextCommand()) === "refresh") this.refreshUsage(jobCx, true);
       }
     });
-    cx.timer.every(FALLBACK_MS, (tickCx) => this.refreshUsage(tickCx));
+    cx.timer.every(STATUS_BAR__FALLBACK_REFRESH_INTERVAL_MS, (tickCx) => this.refreshUsage(tickCx));
   }
 
   watch(cx: Cx): void {
@@ -398,7 +399,7 @@ export default class OrcaStatus extends View {
 
   refreshUsage(cx: Cx, force = false): void {
     if (this.isRefreshing) return;
-    if (!force && Date.now() - this.lastRefresh < MIN_REFRESH_MS) return;
+    if (!force && Date.now() - this.lastRefresh < STATUS_BAR__MIN_REFRESH_INTERVAL_MS) return;
     this.isRefreshing = true;
     this.lastRefresh = Date.now();
     cx.notify();

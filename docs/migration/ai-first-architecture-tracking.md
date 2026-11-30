@@ -527,6 +527,7 @@ Evidence:
      DIVERGENCE: delivered mods/orca-sidebar-projects/project.js is hand-written legacy (no build row) and still contains repoMark. This source change does not ship until #37.
 - BLOCKED BY EXTERNAL DEPENDENCY (1): services/source-control/diff-data.ts imports diffLines and untrackedPreview from components/diff/diff-rows.ts. Moving them out removes exports that the delivered hand-written mods/orca-diff/diff-data.js imports from the generated mods/orca-diff/diff-rows.js, which would break delivery. Sharing them through a service needs a shared-copy/manifest change (orca-ui/shared/manifest.json) that is outside this task. Decision needed from the maintainer (#37/#38).
 - Build after moves: `build-orca-ui.ts --out . --force` wrote 2 files (mods/orca-header/drop-zone.js, mods/orca-tab-dropdown/models.js); `--check --out .` reports 212 managed files match.
+- Refresh-policy slice (2026-11-30): `native-bottom-status-bar.ts` now imports its 2,000ms minimum and 300,000ms fallback refresh intervals from `config/system-settings/status-bar.ts`, removing duplicate local definitions without changing values. Focused status-flow and refresh-gate tests passed (30 tests); full test suite passed (214 files / 1,619 tests), architecture check passed (657 files / 436 runtime edges), strict UI IDs passed, delivery pack and verifier passed, and generated-output check reports 368 managed files match. Native validation: `NOT RUN`.
 
 ## Task 15: Complete Static Configuration Centralization
 
@@ -592,7 +593,7 @@ Do not create arbitrary global design tokens. Do not merge unrelated constants b
 
 Expected result: An AI changing an application setting can locate its canonical definition without inspecting rendering or business implementation files.
 
-Evidence: partial prior work exists under `src/config/ui-settings/` and `src/config/system-settings/`.
+Evidence: partial prior work exists under `src/config/ui-settings/` and `src/config/system-settings/`. The status bar minimum and fallback refresh intervals now have one definition each in `src/config/system-settings/status-bar.ts`, consumed by both refresh composables and the native status bar; values remain 2,000ms and 300,000ms.
 
 - Diff viewer settings (brief Task 14 slice): reload interval in config/system-settings/diff-viewer.ts, row height, padding, gap and gutter width in config/ui-settings/diff-viewer.ts, values unchanged. Raw identifiers orca-diff-rows and orca-diff-x untouched. Commit e8708e2.
 - Static settings for floating workspace, split menu, welcome page and confirm dialog (brief Task 15 slice): per-component layout files under config/ui-settings, timer intervals in config/system-settings, values unchanged. Commit 90b7324.

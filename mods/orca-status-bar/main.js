@@ -4,6 +4,7 @@ import { SPINNER__PERIOD_MS } from "./ui-settings.js";
 import { gatewayReadings } from "./gateway-usage.js";
 import { probeLocal } from "./local-usage.js";
 import { WorktreeFollow } from "./worktree-follow.js";
+import { STATUS_BAR__FALLBACK_REFRESH_INTERVAL_MS, STATUS_BAR__MIN_REFRESH_INTERVAL_MS } from "./status-bar-settings.js";
 import { formatBucketChipLabel, getTightestUsageBucket, probeAllProviders } from "./usage.js";
 import { View, div, image, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
@@ -63,8 +64,6 @@ const WATCHED_DIRS = (h) => [
 	`${h}/.codex/sessions`,
 	`${h}/.local/share/opencode`
 ];
-const MIN_REFRESH_MS = 2e3;
-const FALLBACK_MS = 3e5;
 const SHARED_ASSET_PATHS = { "mods/orca-status-bar/codex.svg": "mods/orca-assets/codex--orca-status-bar.svg" };
 function sharedAsset(path) {
 	return SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
@@ -154,7 +153,7 @@ var OrcaStatus = class extends View {
 		cx.spawn(async (jobCx) => {
 			for (;;) if (await nextCommand() === "refresh") this.refreshUsage(jobCx, true);
 		});
-		cx.timer.every(FALLBACK_MS, (tickCx) => this.refreshUsage(tickCx));
+		cx.timer.every(STATUS_BAR__FALLBACK_REFRESH_INTERVAL_MS, (tickCx) => this.refreshUsage(tickCx));
 	}
 	watch(cx) {
 		for (const dir of WATCHED_DIRS(home())) cx.spawn(async (jobCx) => {
@@ -183,7 +182,7 @@ var OrcaStatus = class extends View {
 	}
 	refreshUsage(cx, force = false) {
 		if (this.isRefreshing) return;
-		if (!force && Date.now() - this.lastRefresh < MIN_REFRESH_MS) return;
+		if (!force && Date.now() - this.lastRefresh < 2e3) return;
 		this.isRefreshing = true;
 		this.lastRefresh = Date.now();
 		cx.notify();
