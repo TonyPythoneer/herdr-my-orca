@@ -36,6 +36,7 @@ vi.mock("gpui-base", async (importOriginal) => {
     ...actual,
     v_flex: () => recordedElement("v_flex"),
     h_flex: () => recordedElement("h_flex"),
+    Button: { new: (id: string) => recordedElement("Button").id(id) },
     Scrollbar: { vertical: (...args: unknown[]) => recordedElement("Scrollbar.vertical", ...args) },
     HoverCard: { new: (...args: unknown[]) => recordedElement("HoverCard.new", ...args) },
     Textarea: { new: (...args: unknown[]) => recordedElement("Textarea.new", ...args) },

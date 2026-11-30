@@ -25,7 +25,9 @@ import Tabs from "../../../src/components/header/native-tab-bar.js";
 import { hostState, nodeOf } from "../../support/header-test-host.js";
 
 vi.mock("gpui-kit", async () => (await import("../../support/header-test-host.js")).gpuiKit());
-vi.mock("gpui-base", async () => (await import("../../support/header-test-host.js")).gpuiBase());
+vi.mock("gpui-base", async () =>
+  (await import("../../support/header-test-host.js")).gpuiBase("div"),
+);
 vi.mock("herdr", async () => (await import("../../support/header-test-host.js")).herdr());
 
 type Step = (t: Tabs, o: Opts) => void;

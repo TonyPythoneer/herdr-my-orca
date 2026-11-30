@@ -89,6 +89,7 @@ async function loadChanges(scope: Scope): Promise<MainModule> {
   vi.doMock("gpui-base", () => ({
     v_flex: factory("v_flex"),
     h_flex: factory("h_flex"),
+    Button: { new: (id: string) => factory("div")().id(id) },
     TextareaState: scope.TextareaState,
     Textarea: builder("Textarea"),
     Input: builder("Input"),

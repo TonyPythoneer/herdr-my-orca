@@ -53,10 +53,11 @@ export function gpuiKit() {
   };
 }
 
-export function gpuiBase() {
+export function gpuiBase(buttonNodeName = "Button") {
   return {
     h_flex: () => recordedElement("h_flex"),
     v_flex: () => recordedElement("v_flex"),
+    Button: { new: (id: string) => recordedElement(buttonNodeName).id(id) },
   };
 }
 
@@ -73,6 +74,7 @@ export function flowGpuiBase() {
   return {
     h_flex: () => rawElement("h_flex"),
     v_flex: () => rawElement("v_flex"),
+    Button: { new: (id: string) => rawElement("Button").id(id) },
   };
 }
 

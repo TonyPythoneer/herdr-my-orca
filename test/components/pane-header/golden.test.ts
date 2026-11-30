@@ -19,7 +19,11 @@ vi.mock("gpui-kit", async () => {
 
 vi.mock("gpui-base", async () => {
   const { element } = await import("./recording.js");
-  return { h_flex: element("h_flex"), v_flex: element("v_flex") };
+  return {
+    h_flex: element("h_flex"),
+    v_flex: element("v_flex"),
+    Button: { new: (id: string) => element("div")().id(id) },
+  };
 });
 
 vi.mock("herdr", async () => {

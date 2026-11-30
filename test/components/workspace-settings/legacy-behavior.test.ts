@@ -31,7 +31,11 @@ vi.mock("herdr", async (importOriginal) => {
 
 vi.mock("gpui-base", async () => {
   const kit = await import("../../stubs/gpui-kit");
-  return { v_flex: () => kit.div(), h_flex: () => kit.div() };
+  return {
+    v_flex: () => kit.div(),
+    h_flex: () => kit.div(),
+    Button: { new: (id: string) => kit.div().id(id) },
+  };
 });
 
 const hooks = globalThis as unknown as Hooks;

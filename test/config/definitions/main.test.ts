@@ -70,6 +70,7 @@ vi.mock("gpui-base", () => {
   return {
     h_flex: () => recorder.builder("h_flex"),
     v_flex: () => recorder.builder("v_flex"),
+    Button: { new: (id: string) => recorder.builder("Button").id(id) },
     TextareaState,
     Textarea: { new: (state: object) => recorder.builder("Textarea", state) },
   };

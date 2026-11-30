@@ -122,6 +122,7 @@ export function gpuiBase() {
   return {
     v_flex: () => recordedElement("v_flex"),
     h_flex: () => recordedElement("h_flex"),
+    Button: { new: (id: string) => recordedElement("Button").id(id) },
     Scrollbar: {
       vertical: (id: string | number) => recordedElement("Scrollbar.vertical", id),
     },

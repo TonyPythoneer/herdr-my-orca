@@ -57,6 +57,7 @@ vi.mock("gpui-kit", () => ({
 vi.mock("gpui-base", () => ({
   h_flex: () => recorder.builder("h_flex"),
   v_flex: () => recorder.builder("v_flex"),
+  Button: { new: (id: string) => recorder.builder("Button").id(id) },
 }));
 
 type Host = typeof globalThis & {
