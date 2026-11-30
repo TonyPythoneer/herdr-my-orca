@@ -1,9 +1,33 @@
 import {
+  SOURCE_CONTROL__COMMIT_ACTION_MENU_BORDER_RADIUS_PX,
+  SOURCE_CONTROL__COMMIT_ACTION_MENU_GAP_PX,
+  SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_BORDER_RADIUS_PX,
+  SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_GAP_PX,
+  SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_HEIGHT_PX,
+  SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_PADDING_X_PX,
+  SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_TEXT_SIZE_PX,
+  SOURCE_CONTROL__COMMIT_ACTION_MENU_PADDING_PX,
+  SOURCE_CONTROL__COMMIT_ACTION_MENU_SEPARATOR_HEIGHT_PX,
+  SOURCE_CONTROL__COMMIT_ACTION_MENU_SEPARATOR_MARGIN_Y_PX,
+  SOURCE_CONTROL__COMMIT_ACTION_MENU_TOP_MARGIN_PX,
+  SOURCE_CONTROL__COMMIT_ACTIONS_BORDER_RADIUS_PX,
+  SOURCE_CONTROL__COMMIT_ACTIONS_GAP_PX,
+  SOURCE_CONTROL__COMMIT_ACTIONS_TOP_MARGIN_PX,
+  SOURCE_CONTROL__COMMIT_ACTIONS_TRIGGER_WIDTH_PX,
   SOURCE_CONTROL__COMMIT_BUTTON_HEIGHT_PX,
+  SOURCE_CONTROL__COMMIT_BUTTON_BORDER_RADIUS_PX,
   SOURCE_CONTROL__COMMIT_BUTTON_PADDING_X_PX,
+  SOURCE_CONTROL__COMMIT_BUTTON_TEXT_SIZE_PX,
   SOURCE_CONTROL__COMMIT_FORM_PADDING_BOTTOM_PX,
   SOURCE_CONTROL__COMMIT_FORM_PADDING_X_PX,
+  SOURCE_CONTROL__COMMIT_FORM_TOP_PADDING_PX,
   SOURCE_CONTROL__COMMIT_ICON_SIZE_PX,
+  SOURCE_CONTROL__COMMIT_MESSAGE_BORDER_RADIUS_PX,
+  SOURCE_CONTROL__COMMIT_MESSAGE_MIN_HEIGHT_PX,
+  SOURCE_CONTROL__COMMIT_MESSAGE_PADDING_X_PX,
+  SOURCE_CONTROL__COMMIT_MESSAGE_PADDING_Y_PX,
+  SOURCE_CONTROL__COMMIT_MESSAGE_TEXT_SIZE_PX,
+  SOURCE_CONTROL__COMMIT_REASON_TEXT_SIZE_PX,
 } from "../../config/ui-settings/source-control-layout.js";
 import {
   SOURCE_CONTROL__COMMIT_ACTIONS_TRIGGER_ID,
@@ -27,7 +51,7 @@ export function commitForm(
   return v_flex()
     .flex_none()
     .px(SOURCE_CONTROL__COMMIT_FORM_PADDING_X_PX)
-    .pt(12)
+    .pt(SOURCE_CONTROL__COMMIT_FORM_TOP_PADDING_PX)
     .pb(SOURCE_CONTROL__COMMIT_FORM_PADDING_BOTTOM_PX)
     .child(commitBox(host, t))
     .child(commitActionGroup(host, t, action))
@@ -37,16 +61,21 @@ export function commitForm(
 export function commitBox(host: ChangesHost, t: Palette): NativeElement {
   return div()
     .id(SOURCE_CONTROL__COMMIT_MESSAGE_INPUT_ID)
-    .min_h(56)
-    .rounded(6)
+    .min_h(SOURCE_CONTROL__COMMIT_MESSAGE_MIN_HEIGHT_PX)
+    .rounded(SOURCE_CONTROL__COMMIT_MESSAGE_BORDER_RADIUS_PX)
     .border_1()
     .border_color(themeColor(host.isCommitMessageFocused ? t.accent : t.input))
     .bg(themeColor(t.canvas))
-    .px(8)
-    .py(6)
+    .px(SOURCE_CONTROL__COMMIT_MESSAGE_PADDING_X_PX)
+    .py(SOURCE_CONTROL__COMMIT_MESSAGE_PADDING_Y_PX)
     .cursor_text()
     .on_mouse_down("left", (_e, eventCx) => eventCx.stop_propagation())
-    .child(Textarea.new(host.input).w_full().text_size(12).text_color(themeColor(t.foreground)));
+    .child(
+      Textarea.new(host.input)
+        .w_full()
+        .text_size(SOURCE_CONTROL__COMMIT_MESSAGE_TEXT_SIZE_PX)
+        .text_color(themeColor(t.foreground)),
+    );
 }
 
 export function commitActionGroup(
@@ -55,12 +84,12 @@ export function commitActionGroup(
   action: CommitAction,
 ): NativeElement {
   return h_flex()
-    .mt(4)
-    .gap(4)
+    .mt(SOURCE_CONTROL__COMMIT_ACTIONS_TOP_MARGIN_PX)
+    .gap(SOURCE_CONTROL__COMMIT_ACTIONS_GAP_PX)
     .items_center()
     .child(
       h_flex()
-        .rounded(6)
+        .rounded(SOURCE_CONTROL__COMMIT_ACTIONS_BORDER_RADIUS_PX)
         .border_1()
         .border_color(themeColor(t.border))
         .items_stretch()
@@ -70,7 +99,7 @@ export function commitActionGroup(
     .when(Boolean(action.reason), (e) =>
       e.child(
         div()
-          .text_size(11)
+          .text_size(SOURCE_CONTROL__COMMIT_REASON_TEXT_SIZE_PX)
           .text_color(themeColor(t.dim))
           .child(action.reason as string),
       ),
@@ -89,8 +118,8 @@ export function commitPrimaryActionButton(
     .flex()
     .flex_none()
     .items_center()
-    .rounded_l(5)
-    .text_size(11)
+    .rounded_l(SOURCE_CONTROL__COMMIT_BUTTON_BORDER_RADIUS_PX)
+    .text_size(SOURCE_CONTROL__COMMIT_BUTTON_TEXT_SIZE_PX)
     .text_color(themeColor(action.disabled ? t.dim : t.foreground))
     .when(!action.disabled, (e) => e.cursor_pointer().hover((s) => s.bg(themeColor(t.hover))))
     .on_click((_e, eventCx) => {
@@ -103,12 +132,12 @@ export function commitActionsMenuTrigger(host: ChangesHost, t: Palette): NativeE
   return div()
     .id(SOURCE_CONTROL__COMMIT_ACTIONS_TRIGGER_ID)
     .h(SOURCE_CONTROL__COMMIT_BUTTON_HEIGHT_PX)
-    .w(22)
+    .w(SOURCE_CONTROL__COMMIT_ACTIONS_TRIGGER_WIDTH_PX)
     .flex()
     .flex_none()
     .items_center()
     .justify_center()
-    .rounded_r(5)
+    .rounded_r(SOURCE_CONTROL__COMMIT_BUTTON_BORDER_RADIUS_PX)
     .border_l(1)
     .border_color(themeColor(t.border))
     .cursor_pointer()
@@ -166,10 +195,10 @@ export function commitActionMenuList(
   const canCommit = !action.disabled && action.kind === "commit";
   const list = v_flex()
     .w_full()
-    .mt(4)
-    .p(4)
-    .gap(2)
-    .rounded(6)
+    .mt(SOURCE_CONTROL__COMMIT_ACTION_MENU_TOP_MARGIN_PX)
+    .p(SOURCE_CONTROL__COMMIT_ACTION_MENU_PADDING_PX)
+    .gap(SOURCE_CONTROL__COMMIT_ACTION_MENU_GAP_PX)
+    .rounded(SOURCE_CONTROL__COMMIT_ACTION_MENU_BORDER_RADIUS_PX)
     .border_1()
     .border_color(themeColor(t.border))
     .bg(themeColor(t.popover));
@@ -177,7 +206,10 @@ export function commitActionMenuList(
     (menu, spec) =>
       menu.child(
         spec === "separator"
-          ? div().h(1).my(2).bg(themeColor(t.border))
+          ? div()
+              .h(SOURCE_CONTROL__COMMIT_ACTION_MENU_SEPARATOR_HEIGHT_PX)
+              .my(SOURCE_CONTROL__COMMIT_ACTION_MENU_SEPARATOR_MARGIN_Y_PX)
+              .bg(themeColor(t.border))
           : actionMenuItem(host, t, spec),
       ),
     list,
@@ -197,13 +229,13 @@ export function actionMenuItem(
   { label, enabled, onClick, icon }: ActionMenuItemSpec,
 ): NativeElement {
   return div()
-    .h(26)
-    .px(10)
+    .h(SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_HEIGHT_PX)
+    .px(SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_PADDING_X_PX)
     .flex()
     .items_center()
-    .gap(6)
-    .rounded(4)
-    .text_size(11)
+    .gap(SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_GAP_PX)
+    .rounded(SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_BORDER_RADIUS_PX)
+    .text_size(SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_TEXT_SIZE_PX)
     .text_color(themeColor(enabled ? t.foreground : t.dim))
     .when(enabled, (e) => e.cursor_pointer().hover((s) => s.bg(themeColor(t.hover))))
     .on_click((_e, eventCx) => {

@@ -1,6 +1,6 @@
 {
   "test/mods/keys.test.ts": "test/delivered/keys.test.ts",
-  "test/mods/orca-agent-flyout/agent-flyout.test.ts": "test/services/agent-launch/agent-flyout.test.ts",
+  "test/mods/orca-agent-flyout/agent-flyout.test.ts": "test/services/agent-launch/agent-launch.test.ts",
   "test/mods/orca-agent-flyout/argv.golden.test.ts": "test/services/agent-launch/argv.golden.test.ts",
   "test/mods/orca-agent-flyout/codex-provider.test.ts": "test/services/model-providers/codex-provider.test.ts",
   "test/mods/orca-agent-flyout/codex-provider.test.ts-E": "test/services/model-providers/codex-provider.test.ts-E",

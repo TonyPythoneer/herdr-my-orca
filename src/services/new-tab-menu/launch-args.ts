@@ -1,5 +1,5 @@
 import { MODELS } from "../../config/definitions/new-tab-models.js";
-import { withHerdrEnvArgv } from "../agent-launch/agent-flyout.js";
+import { withHerdrEnvArgv } from "../agent-launch/agent-launch.js";
 
 export function buildLaunchArgv(
   target: { key?: string; run?: string[] },

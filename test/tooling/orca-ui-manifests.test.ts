@@ -108,7 +108,7 @@ it("the real repo loads and every managed destination is under its mod", () => {
   assert.deepEqual(table.get("mods/orca-agent-flyout/main.js"), {
     kind: "entry",
     id: "orca-agent-flyout-main",
-    source: "src/components/agent-launch/native-agent-flyout.ts",
+    source: "src/components/agent-launch/native-agent-launch-options.ts",
     mode: 0o644,
     consumers: ["orca-agent-flyout"],
     tests: [],

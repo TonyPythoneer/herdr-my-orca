@@ -14,7 +14,7 @@ import { agentPermissionItems, defaultPermissionItems, permissionRow } from "./p
 import { PROVIDER_FILE, iconFromHtml, judgeModels, linkInfo, parseProviderFile, recordLink, serializeProviderFile, slugId, validateHost, writeProviderFile } from "./codex-provider.js";
 import { railRows } from "./agent-rail.js";
 import { createAgentConfigClass } from "./agent-config-view.js";
-import "./agent-flyout.js";
+import "./agent-launch.js";
 import { copyText } from "./clip.js";
 import { View, div } from "gpui-kit";
 import { Button, InputState, Link, ScrollHandle, Scrollbar, TextareaState, h_flex, v_flex } from "gpui-base";

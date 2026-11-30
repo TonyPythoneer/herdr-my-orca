@@ -89,8 +89,6 @@ import {
   layout,
   pickFolder,
   props,
-  spaces,
-  machines,
 } from "herdr";
 import { IconButton } from "../../primitives/icon-button.js";
 import { themeColor } from "../../primitives/theme-color.js";
@@ -98,14 +96,14 @@ import {
   SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY as PROJECTS_ALL_COLLAPSED_KEY,
   SIDEBAR_PROJECTS_COUNT_KEY as PROJECTS_COUNT_KEY,
   activeFilterCount,
-  hostChoicesOf,
   migrateLegacyProjectsShared,
+  openWorkspaceForProjectFolder,
   readOptions,
   readProjectChoices,
-  rememberProjectFolder,
   toggledVisibleHosts,
+  workspaceHostChoices,
+  workspaceMachineCount,
   writeOptions,
-  type HostChoice,
   type OptionKey,
   type Options,
 } from "../../services/workspace-settings/workspace-options.js";
@@ -255,10 +253,6 @@ function find(node: NavNode, id: string): NavNode | null {
   return null;
 }
 
-function hostChoices(): HostChoice[] {
-  return hostChoicesOf(spaces(), machines());
-}
-
 function labelOf(choices: Choice[], value: string): string {
   return choices.find(([id]) => id === value)?.[1] ?? choices[0][1];
 }
@@ -397,8 +391,7 @@ function optionsButton(t: NavTheme): NativeElement {
 
 function addProject(folder: string | null | undefined): void {
   if (!folder) return;
-  rememberProjectFolder(folder);
-  run("space.new", { folder });
+  openWorkspaceForProjectFolder(folder);
 }
 
 function addProjectButton(t: NavTheme): NativeElement {
@@ -418,7 +411,7 @@ function addProjectButton(t: NavTheme): NativeElement {
 function hostPatch(row: Row, o: Options): Partial<Options> | null {
   return toggledVisibleHosts(
     row.host as string | null,
-    hostChoices().map((h) => h.id),
+    workspaceHostChoices().map((h) => h.id),
     o.visibleWorkspaceHostIds,
   );
 }
@@ -588,7 +581,7 @@ function filterRows(): Row[] {
     gap("Hide automation-created", "Herdr records no automation provenance for a space."),
     gap("Hide CLI-created", "Herdr records no CLI provenance for a space."),
   ];
-  if (machines().length > 1)
+  if (workspaceMachineCount() > 1)
     rows.push(
       gap("Hide other-client workspaces", "Herdr records no other-client provenance for a space."),
     );
@@ -599,7 +592,7 @@ function filterRows(): Row[] {
 function hostsPageRows(o: Options): Row[] {
   const all = o.visibleWorkspaceHostIds === null;
   const rows: Row[] = [{ kind: ROW.hostAll, label: "All hosts", checked: all }];
-  for (const h of hostChoices())
+  for (const h of workspaceHostChoices())
     rows.push({
       kind: ROW.host,
       host: h.id,
@@ -779,7 +772,7 @@ export default class Nav extends View {
         label: "Refresh branches",
         value: ALL_PROJECTS_LABEL,
       },
-      ...showRows(o, hostChoices().length, readProjectChoices().length),
+      ...showRows(o, workspaceHostChoices().length, readProjectChoices().length),
       ...groupRows(),
       ...sortRows(o),
       ...filterRows(),

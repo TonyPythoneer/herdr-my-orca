@@ -7,7 +7,7 @@ import type { spaces } from "herdr";
 import { createAgentConfigClass } from "../../../src/components/agent-launch/agent-config-view.js";
 import { hoverCardIds } from "../../../src/components/agent-launch/hover-card-popup.js";
 import { providerIcon, providerList } from "../../../src/components/agent-launch/provider-list.js";
-import { SPECS } from "../../../src/services/agent-launch/agent-flyout.js";
+import { SPECS } from "../../../src/services/agent-launch/agent-launch.js";
 import {
   AGENT_LAUNCH_OPTIONS__MODEL_GROUP_ITEM_ID_PREFIX,
   AGENT_LAUNCH_OPTIONS__EFFORT_SELECT_TRIGGER_ID,

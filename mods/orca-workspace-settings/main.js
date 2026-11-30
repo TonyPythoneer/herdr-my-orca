@@ -3,10 +3,10 @@ import { LEFT_SIDEBAR__SEARCH_WORKTREES_TRIGGER_ID } from "./left-sidebar-ids.js
 import { WORKSPACE_SETTINGS__ADD_PROJECT_ICON_SIZE_PX, WORKSPACE_SETTINGS__BADGE_HORIZONTAL_PADDING_PX, WORKSPACE_SETTINGS__BADGE_LINE_HEIGHT_PX, WORKSPACE_SETTINGS__BADGE_MAX_COUNT, WORKSPACE_SETTINGS__BADGE_RIGHT_PX, WORKSPACE_SETTINGS__BADGE_SIZE_PX, WORKSPACE_SETTINGS__BADGE_TEXT_SIZE_PX, WORKSPACE_SETTINGS__BADGE_TOP_PX, WORKSPACE_SETTINGS__COLLAPSE_ALL_ICON_SIZE_PX, WORKSPACE_SETTINGS__GROUP_TOGGLE_BORDER_RADIUS_PX, WORKSPACE_SETTINGS__GROUP_TOGGLE_BOTTOM_MARGIN_PX, WORKSPACE_SETTINGS__GROUP_TOGGLE_HEIGHT_PX, WORKSPACE_SETTINGS__GROUP_TOGGLE_HORIZONTAL_MARGIN_PX, WORKSPACE_SETTINGS__GROUP_TOGGLE_ITEM_HEIGHT_PX, WORKSPACE_SETTINGS__GROUP_TOGGLE_ITEM_HORIZONTAL_PADDING_PX, WORKSPACE_SETTINGS__GROUP_TOGGLE_ITEM_TEXT_SIZE_PX, WORKSPACE_SETTINGS__GROUP_TOGGLE_TOP_MARGIN_PX, WORKSPACE_SETTINGS__HEADER_ACTIONS_GAP_PX, WORKSPACE_SETTINGS__HEADER_GAP_PX, WORKSPACE_SETTINGS__HEADER_HEIGHT_PX, WORKSPACE_SETTINGS__HEADER_TOP_MARGIN_PX, WORKSPACE_SETTINGS__HEADING_BOTTOM_PADDING_PX, WORKSPACE_SETTINGS__HEADING_HORIZONTAL_PADDING_PX, WORKSPACE_SETTINGS__HEADING_TEXT_SIZE_PX, WORKSPACE_SETTINGS__HEADING_TOP_PADDING_PX, WORKSPACE_SETTINGS__LABEL_HORIZONTAL_PADDING_PX, WORKSPACE_SETTINGS__LABEL_TEXT_SIZE_PX, WORKSPACE_SETTINGS__LABEL_TOP_PADDING_PX, WORKSPACE_SETTINGS__OPTIONS_ICON_SIZE_PX, WORKSPACE_SETTINGS__OPTIONS_POPUP_HEIGHT_PX, WORKSPACE_SETTINGS__OPTIONS_POPUP_WIDTH_PX, WORKSPACE_SETTINGS__OPTIONS_VIEW_PADDING_PX, WORKSPACE_SETTINGS__OPTIONS_VIEW_TEXT_SIZE_PX, WORKSPACE_SETTINGS__OPTION_DISABLED_OPACITY, WORKSPACE_SETTINGS__OPTION_MARK_TEXT_SIZE_PX, WORKSPACE_SETTINGS__OPTION_MARK_WIDTH_PX, WORKSPACE_SETTINGS__OPTION_ROW_BORDER_RADIUS_PX, WORKSPACE_SETTINGS__OPTION_ROW_GAP_PX, WORKSPACE_SETTINGS__OPTION_ROW_HEIGHT_PX, WORKSPACE_SETTINGS__OPTION_ROW_HORIZONTAL_PADDING_PX, WORKSPACE_SETTINGS__OPTION_ROW_LINE_HEIGHT_PX, WORKSPACE_SETTINGS__OPTION_ROW_TEXT_SIZE_PX, WORKSPACE_SETTINGS__OPTION_VALUE_MAX_WIDTH_PX, WORKSPACE_SETTINGS__OPTION_VALUE_TEXT_SIZE_PX, WORKSPACE_SETTINGS__ROOT_BOTTOM_PADDING_PX, WORKSPACE_SETTINGS__ROOT_GAP_PX, WORKSPACE_SETTINGS__ROOT_HORIZONTAL_PADDING_PX, WORKSPACE_SETTINGS__ROOT_TOP_PADDING_PX, WORKSPACE_SETTINGS__SEARCH_TRIGGER_BORDER_RADIUS_PX, WORKSPACE_SETTINGS__SEARCH_TRIGGER_GAP_PX, WORKSPACE_SETTINGS__SEARCH_TRIGGER_HEIGHT_PX, WORKSPACE_SETTINGS__SEARCH_TRIGGER_HORIZONTAL_PADDING_PX, WORKSPACE_SETTINGS__SEARCH_TRIGGER_ICON_SIZE_PX, WORKSPACE_SETTINGS__SEARCH_TRIGGER_TEXT_SIZE_PX, WORKSPACE_SETTINGS__SEPARATOR_HEIGHT_PX, WORKSPACE_SETTINGS__SEPARATOR_HORIZONTAL_MARGIN_PX, WORKSPACE_SETTINGS__SEPARATOR_VERTICAL_MARGIN_PX, WORKSPACE_SETTINGS__TITLE_LEFT_PADDING_PX, WORKSPACE_SETTINGS__TITLE_RIGHT_PADDING_PX, WORKSPACE_SETTINGS__TITLE_TEXT_SIZE_PX } from "./workspace-settings-layout.js";
 import { IconButton } from "./icon-button.js";
 import { themeColor } from "./theme-color.js";
-import { SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY, SIDEBAR_PROJECTS_COUNT_KEY, activeFilterCount, hostChoicesOf, migrateLegacyProjectsShared, readOptions, readProjectChoices, rememberProjectFolder, toggledVisibleHosts, writeOptions } from "./workspace-options.js";
+import { SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY, SIDEBAR_PROJECTS_COUNT_KEY, activeFilterCount, migrateLegacyProjectsShared, openWorkspaceForProjectFolder, readOptions, readProjectChoices, toggledVisibleHosts, workspaceHostChoices, workspaceMachineCount, writeOptions } from "./workspace-options.js";
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { closeOverlay, layout, machines, openOverlay, pickFolder, props, run, shared, spaces, theme, window } from "herdr";
+import { closeOverlay, layout, openOverlay, pickFolder, props, run, shared, theme, window } from "herdr";
 
                                                                  
 const ROW = {
@@ -116,9 +116,6 @@ function find(node, id) {
 	}
 	return null;
 }
-function hostChoices() {
-	return hostChoicesOf(spaces(), machines());
-}
 function labelOf(choices, value) {
 	return choices.find(([id]) => id === value)?.[1] ?? choices[0][1];
 }
@@ -167,8 +164,7 @@ function optionsButton(t) {
 }
 function addProject(folder) {
 	if (!folder) return;
-	rememberProjectFolder(folder);
-	run("space.new", { folder });
+	openWorkspaceForProjectFolder(folder);
 }
 function addProjectButton(t) {
 	return IconButton(WORKSPACE_SETTINGS__ADD_PROJECT_BUTTON_ID, "Add project", svg(ICON.folderPlus).size(14), {
@@ -179,7 +175,7 @@ function addProjectButton(t) {
 	});
 }
 function hostPatch(row, o) {
-	return toggledVisibleHosts(row.host, hostChoices().map((h) => h.id), o.visibleWorkspaceHostIds);
+	return toggledVisibleHosts(row.host, workspaceHostChoices().map((h) => h.id), o.visibleWorkspaceHostIds);
 }
 const OPTION_PATCH = {
 	[ROW.toggle]: (row, o) => {
@@ -305,7 +301,7 @@ function filterRows() {
 		gap("Hide automation-created", "Herdr records no automation provenance for a space."),
 		gap("Hide CLI-created", "Herdr records no CLI provenance for a space.")
 	];
-	if (machines().length > 1) rows.push(gap("Hide other-client workspaces", "Herdr records no other-client provenance for a space."));
+	if (workspaceMachineCount() > 1) rows.push(gap("Hide other-client workspaces", "Herdr records no other-client provenance for a space."));
 	rows.push(toggle("hideDetachedHeadWorkspaces", "Hide detached HEAD"));
 	return rows;
 }
@@ -316,7 +312,7 @@ function hostsPageRows(o) {
 		label: "All hosts",
 		checked: all
 	}];
-	for (const h of hostChoices()) rows.push({
+	for (const h of workspaceHostChoices()) rows.push({
 		kind: ROW.host,
 		host: h.id,
 		label: h.label,
@@ -423,7 +419,7 @@ var Nav = class extends View {
 				label: "Refresh branches",
 				value: ALL_PROJECTS_LABEL
 			},
-			...showRows(o, hostChoices().length, readProjectChoices().length),
+			...showRows(o, workspaceHostChoices().length, readProjectChoices().length),
 			...groupRows(),
 			...sortRows(o),
 			...filterRows()

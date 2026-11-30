@@ -2,7 +2,7 @@ import {
   isFastModeAvailable,
   type AgentSpec,
   type ModelEntry,
-} from "../../services/agent-launch/agent-flyout.js";
+} from "../../services/agent-launch/agent-launch.js";
 
 export type ValueState = Record<string, unknown> & { model: string | null; effort?: string | null };
 

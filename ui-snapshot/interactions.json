@@ -186,7 +186,7 @@
           "target": "Current ADVISOR value",
           "expect": ["afterText haiku and fable"],
           "harness": "supported",
-          "notes": "Claude choices are declared in mods/orca-agent-flyout/agent-flyout.js:90."
+          "notes": "Claude choices are declared in mods/orca-agent-flyout/agent-launch.js:90."
         },
         {
           "id": "orca-agent-flyout.advisor",

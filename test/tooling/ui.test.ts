@@ -120,7 +120,7 @@ it("cmdFind prints the canonical entry for a display-name match", () => {
   captureLog();
   cmdFind(index, { _: ["Agent Launch Options"], json: false });
   releaseLog();
-  assert.ok(logged[0].startsWith("src/components/agent-launch/native-agent-flyout.ts"));
+  assert.ok(logged[0].startsWith("src/components/agent-launch/native-agent-launch-options.ts"));
   assert.ok(logged[0].includes("  mod  — "));
 });
 
@@ -183,7 +183,7 @@ it("cmdOutline identifies the typed entry when it has no named component declara
   assert.ok(
     logged.some((line) =>
       line.includes(
-        "src/components/agent-launch/native-agent-flyout.ts -> mods/orca-agent-flyout/main.js",
+        "src/components/agent-launch/native-agent-launch-options.ts -> mods/orca-agent-flyout/main.js",
       ),
     ),
   );

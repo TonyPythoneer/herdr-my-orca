@@ -2,20 +2,39 @@ import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
 import {
   hostChoicesOf,
+  openWorkspaceForProjectFolder,
   readProjectChoices,
   rememberProjectFolder,
   toggledVisibleHosts,
+  workspaceHostChoices,
+  workspaceMachineCount,
 } from "../../../src/services/workspace-settings/workspace-options.js";
 
 const store = vi.hoisted(() => new Map<string, string>());
+const actions = vi.hoisted(() => [] as unknown[][]);
+const inventory = vi.hoisted(() => ({
+  spaces: [] as Array<{ machine?: string | null }>,
+  machines: [] as Array<{ name?: string | null }>,
+}));
 
-vi.mock("herdr", () => ({ setShared: () => {}, shared: () => undefined }));
+vi.mock("herdr", () => ({
+  machines: () => inventory.machines,
+  run: (...args: unknown[]) => actions.push(args),
+  setShared: () => {},
+  shared: () => undefined,
+  spaces: () => inventory.spaces,
+}));
 vi.stubGlobal("localStorage", {
   getItem: (key: string) => store.get(key) ?? null,
   setItem: (key: string, value: string) => void store.set(key, value),
 });
 
-beforeEach(() => store.clear());
+beforeEach(() => {
+  store.clear();
+  actions.length = 0;
+  inventory.spaces = [];
+  inventory.machines = [];
+});
 
 test("project choices come from the git cache and skip entries without a repo", () => {
   store.set(
@@ -42,6 +61,12 @@ test("a folder is remembered once and a corrupt saved list is replaced", () => {
   assert.equal(store.get("projects.saved.v1"), '["/b"]');
 });
 
+test("opening a workspace from a project folder remembers it before creating the space", () => {
+  openWorkspaceForProjectFolder("/project");
+  assert.equal(store.get("projects.saved.v1"), '["/project"]');
+  assert.deepEqual(actions, [["space.new", { folder: "/project" }]]);
+});
+
 test("host choices merge workspace and machine hosts with this computer first seen", () => {
   assert.deepEqual(
     hostChoicesOf([{ machine: null }, { machine: "m1" }], [{ name: "m1" }, { name: "m2" }]),
@@ -51,6 +76,17 @@ test("host choices merge workspace and machine hosts with this computer first se
       { id: "m2", label: "m2" },
     ],
   );
+});
+
+test("workspace host discovery reads the host inventory through the service", () => {
+  inventory.spaces = [{ machine: null }, { machine: "remote" }];
+  inventory.machines = [{ name: "remote" }, { name: "other" }];
+  assert.deepEqual(workspaceHostChoices(), [
+    { id: null, label: "This computer" },
+    { id: "remote", label: "remote" },
+    { id: "other", label: "other" },
+  ]);
+  assert.equal(workspaceMachineCount(), 2);
 });
 
 test("toggling a host hides it, restores the all-hosts state and never hides every host", () => {

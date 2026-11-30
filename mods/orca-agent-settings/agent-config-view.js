@@ -22,7 +22,7 @@ import { IconButton } from "./icon-button.js";
 import { ROW } from "./list-viewport.js";
 import { selectionMark } from "./selection-ui.js";
 import { themeColor } from "./theme-color.js";
-import { agentDisabledMessage, buildArgv, buildCommandPreviewSignature, defaultValues, getAvailableModelsForSource, getSelectedModel, isFastModeAvailable, openAgentTab, presetOf, readGroup, readValues, sectionsOf, withHerdrEnvArgv } from "./agent-flyout.js";
+import { agentDisabledMessage, buildArgv, buildCommandPreviewSignature, defaultValues, getAvailableModelsForSource, getSelectedModel, isFastModeAvailable, openAgentTab, presetOf, readGroup, readValues, sectionsOf, withHerdrEnvArgv } from "./agent-launch.js";
 import { div, svg } from "gpui-kit";
 import { HoverCard, Input, InputState, Textarea, TextareaState, h_flex, v_flex } from "gpui-base";
 import { checking, closeOverlay, props, run, setShared, settings, shared, spaces, theme } from "herdr";

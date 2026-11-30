@@ -1,4 +1,4 @@
-import { isFastModeAvailable } from "./agent-flyout.js";
+import { isFastModeAvailable } from "./agent-launch.js";
 
                                                   
 function selectModelAndEffort(values, spec, providerId, model, effort) {

@@ -2,7 +2,7 @@
   "entries": [
     {
       "id": "orca-agent-flyout-main",
-      "source": "src/components/agent-launch/native-agent-flyout.ts",
+      "source": "src/components/agent-launch/native-agent-launch-options.ts",
       "output": "mods/orca-agent-flyout/main.js"
     },
     {

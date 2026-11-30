@@ -5,7 +5,7 @@ import {
   SPECS,
   defaultValues,
   sectionsOf,
-} from "../../../src/services/agent-launch/agent-flyout.js";
+} from "../../../src/services/agent-launch/agent-launch.js";
 import {
   FULL_ROWS,
   ROW,

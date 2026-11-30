@@ -250,6 +250,17 @@ it("the switch reports its own hover, toggles the agent and stops the click", ()
   assert.equal(log.stopped, 1);
 });
 
+it("the logo and the switch of one agent each run only their own action", () => {
+  agentListItem(owner(), agents[1], t);
+  fire("sidebar-projects--select-agent-claude", "on_click", undefined, cx());
+  assert.deepEqual(log.selected, ["claude"]);
+  assert.deepEqual(log.toggled, []);
+  fire("sidebar-projects--agent-enable-switch-claude", "on_click", undefined, cx());
+  assert.deepEqual(log.selected, ["claude"]);
+  assert.deepEqual(log.toggled, ["claude"]);
+  assert.equal(log.stopped, 1);
+});
+
 it("an install control without a homepage selects its agent and stops the click", () => {
   agentListItem(owner(), { key: "freebuff", name: "FreeBuff CLI", installed: false }, t);
   fire("sidebar-projects--install-agent-freebuff", "on_click", undefined, cx());

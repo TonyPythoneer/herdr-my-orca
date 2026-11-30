@@ -110,11 +110,11 @@
       "outputs": ["mods/orca-worktree/worktree-dialog.js"]
     },
     {
-      "source": "src/services/agent-launch/agent-flyout.ts",
+      "source": "src/services/agent-launch/agent-launch.ts",
       "outputs": [
-        "mods/orca-agent-flyout/agent-flyout.js",
-        "mods/orca-agent-settings/agent-flyout.js",
-        "mods/orca-tab-dropdown/agent-flyout.js"
+        "mods/orca-agent-flyout/agent-launch.js",
+        "mods/orca-agent-settings/agent-launch.js",
+        "mods/orca-tab-dropdown/agent-launch.js"
       ]
     },
     {

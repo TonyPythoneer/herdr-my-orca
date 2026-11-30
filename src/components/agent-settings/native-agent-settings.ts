@@ -101,7 +101,7 @@ import {
 
 import { railRows } from "./agent-settings-sidebar.js";
 import { createAgentConfigClass } from "../agent-launch/agent-config-view.js";
-import { SPECS } from "../../services/agent-launch/agent-flyout.js";
+import { SPECS } from "../../services/agent-launch/agent-launch.js";
 import { copyText } from "../../services/desktop/clip.js";
 import type {
   AgentToggleRow,

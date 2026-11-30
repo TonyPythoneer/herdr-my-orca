@@ -1,4 +1,4 @@
-import { setShared, shared } from "herdr";
+import { machines, run, setShared, shared, spaces } from "herdr";
 
                                                        
 const SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY = "sidebar-projects.allCollapsed";
@@ -90,6 +90,10 @@ function rememberProjectFolder(folder) {
 		localStorage.setItem(PROJECTS_SAVED_KEY, JSON.stringify(existing));
 	}
 }
+function openWorkspaceForProjectFolder(folder) {
+	rememberProjectFolder(folder);
+	run("space.new", { folder });
+}
 const THIS_COMPUTER_LABEL = "This computer";
 function hostChoicesOf(spaceList, machineList) {
 	const seen =                 new Map();
@@ -103,6 +107,12 @@ function hostChoicesOf(spaceList, machineList) {
 		label
 	}));
 }
+function workspaceHostChoices() {
+	return hostChoicesOf(spaces(), machines());
+}
+function workspaceMachineCount() {
+	return machines().length;
+}
 function toggledVisibleHosts(host, allHostIds, visible) {
 	const current = visible === null ? allHostIds : visible;
 	const next = current.includes(host) ? current.filter((id) => id !== host) : [...current, host];
@@ -110,4 +120,4 @@ function toggledVisibleHosts(host, allHostIds, visible) {
 	return { visibleWorkspaceHostIds: next.length === allHostIds.length ? null : next };
 }
 
-export { SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY, SIDEBAR_PROJECTS_COUNT_KEY, activeFilterCount, hostChoicesOf, migrateLegacyProjectsShared, readOptions, readProjectChoices, rememberProjectFolder, toggledVisibleHosts, writeOptions };
+export { SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY, SIDEBAR_PROJECTS_COUNT_KEY, activeFilterCount, hostChoicesOf, migrateLegacyProjectsShared, openWorkspaceForProjectFolder, readOptions, readProjectChoices, rememberProjectFolder, toggledVisibleHosts, workspaceHostChoices, workspaceMachineCount, writeOptions };

@@ -10,7 +10,7 @@ type LaunchGlobals = typeof globalThis & {
 
 const host = globalThis as LaunchGlobals;
 const { default: Flyout } = await import("../../mods/orca-agent-flyout/main.js");
-const { SPECS } = await import("../../mods/orca-agent-flyout/agent-flyout.js");
+const { SPECS } = await import("../../mods/orca-agent-flyout/agent-launch.js");
 
 it("OpenCode waits for its variant before opening the tab", async () => {
   host.__herdrProps = () => ({ key: "opencode", argv: ["opencode"] });

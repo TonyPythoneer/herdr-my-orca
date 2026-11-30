@@ -1,4 +1,4 @@
-import { setShared, shared } from "herdr";
+import { machines, run, setShared, shared, spaces } from "herdr";
 
 export type Options = {
   groupBy: string;
@@ -112,6 +112,11 @@ export function rememberProjectFolder(folder: string): void {
   }
 }
 
+export function openWorkspaceForProjectFolder(folder: string): void {
+  rememberProjectFolder(folder);
+  run("space.new", { folder });
+}
+
 const THIS_COMPUTER_LABEL = "This computer";
 
 export type HostChoice = { id: string | null; label: string };
@@ -128,6 +133,14 @@ export function hostChoicesOf(
     if (!seen.has(name)) seen.set(name, name ?? THIS_COMPUTER_LABEL);
   }
   return [...seen].map(([id, label]) => ({ id, label }));
+}
+
+export function workspaceHostChoices(): HostChoice[] {
+  return hostChoicesOf(spaces(), machines());
+}
+
+export function workspaceMachineCount(): number {
+  return machines().length;
 }
 
 export function toggledVisibleHosts(

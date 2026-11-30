@@ -13,7 +13,7 @@ import {
   readGroup,
   readValues,
   sectionsOf,
-} from "../../../src/services/agent-launch/agent-flyout.ts";
+} from "../../../src/services/agent-launch/agent-launch.ts";
 
 test("defaultValues: checklists start empty, selects and editors at their default, models and effort unset", () => {
   assert.deepEqual(defaultValues(SPECS.codex), { codexOff: [], fast: false });

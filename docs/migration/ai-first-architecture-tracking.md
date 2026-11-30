@@ -59,10 +59,10 @@ baseline code failures.
 
 Status: IN PROGRESS
 
-- [ ] Ensure the canonical source structure remains: `src/primitives/`, `src/components/`, `src/composables/`, `src/services/`, `src/config/`, `src/tooling/`.
-- [ ] Ensure `src/mods/` does not exist.
-- [ ] Keep root `mods/` as the deployment destination only.
-- [ ] Keep native entry points colocated with their semantic component owners using `native-<role>.ts`.
+- [x] Ensure the canonical source structure remains: `src/primitives/`, `src/components/`, `src/composables/`, `src/services/`, `src/config/`, `src/tooling/`.
+- [x] Ensure `src/mods/` does not exist.
+- [x] Keep root `mods/` as the deployment destination only.
+- [x] Keep native entry points colocated with their semantic component owners using `native-<role>.ts`.
 - [ ] Eliminate any remaining source organization that mirrors deployment mod directories rather than actual responsibilities.
 - [ ] Ensure tests mirror their canonical source owners.
 - [ ] Preserve `test/delivered/` exclusively for delivered-only implementations.
@@ -74,6 +74,7 @@ Expected result: Every source file has a clear semantic owner, and its location 
 Evidence:
 
 - Baseline: `src/mods/` absent; top-level `src/` holds only the six canonical layers plus `build-entries.json`.
+- Current audit (2026-11-30): top-level `src/` still contains only the six canonical layers plus `build-entries.json`; `src/mods/` is absent; all 24 `main.js` build entries point to a `native-*.ts` under `src/components/`; root `mods/` remains deployment outputs. The remaining source-directory and test-mirror audit stays open under Task 14/27.
 - Open: `test/shared/` has been removed. `test/helpers/` contains the shared fixture and handler-capture test tools (`orca-ui-fixture.ts`, `capture-handlers.loader.mjs`); Task 27 still owns the final test ownership review.
 
 ## Task 2: Complete New Tab Menu Responsibility Separation
@@ -114,15 +115,15 @@ Status: IN PROGRESS
 
 Target: `src/components/workspace-settings/native-workspace-settings.ts` (833 lines at baseline).
 
-- [ ] Move workspace discovery and retrieval into workspace services.
-- [ ] Move workspace creation, modification, and deletion operations into workspace services where applicable.
-- [ ] Move configuration persistence and filesystem operations into services.
+- [x] Move workspace discovery and retrieval into workspace services.
+- [x] Move workspace creation, modification, and deletion operations into workspace services where applicable.
+- [x] Move configuration persistence and filesystem operations into services.
 - [ ] Separate reusable workspace selection and asynchronous workflow coordination from rendering.
 - [ ] Move static workspace settings UI dimensions and interaction geometry into UI settings.
 - [ ] Move runtime policy, retry, timeout, and refresh settings into system settings.
-- [ ] Centralize remaining project-owned identifiers.
-- [ ] Preserve existing workspace selection and configuration behavior.
-- [ ] Update tests and authorized deployment mappings.
+- [x] Centralize remaining project-owned identifiers.
+- [x] Preserve existing workspace selection and configuration behavior.
+- [x] Update tests and authorized deployment mappings.
 
 Expected result: The component owns workspace settings presentation, while workspace business operations can be understood, modified, and tested independently.
 
@@ -130,6 +131,7 @@ Evidence: prior partial work exists (`src/services/workspace-settings/workspace-
 
 - Workspace settings (brief Task 6 slice): readProjectChoices and rememberProjectFolder in services/workspace-settings/workspace-options.ts keep the persisted keys git.cache.v2 and projects.saved.v1; tests added. Commit aab56f0.
 - Workspace settings geometry (brief Task 6 slice): config/ui-settings/workspace-settings-layout.ts consumed by native-workspace-settings.ts, values unchanged. Commit 757849e.
+- Workspace Settings service follow-up (2026-11-30): moved live `spaces()` / `machines()` host inventory reads and the folder-to-`space.new` operation into `services/workspace-settings/workspace-options.ts`; persistence remains there. Focused component and service tests pass (30 tests), and the prescribed build regenerated two mapped outputs with all 368 managed files matching. UI IDs pass strict validation. Remaining boundary: `sidebarFrame` still uses the shared 28px slide offset, whose owner is `sidebar-animation.ts`; mapping that setting into this mod needs #37 scope.
 
 ## Task 4: Complete Right Sidebar Agents Responsibility Separation
 
@@ -1038,8 +1040,8 @@ Commands to verify: `vpx src/tooling/ui.ts find button`, `vpx src/tooling/ui.ts 
 - [x] Ensure `orca-agent-flyout` tests for shared manifest sources are discoverable.
 - [x] Ensure deployment mapping is discoverable.
 - [x] Remove stale source-directory assumptions.
-- [ ] Remove stale identifier mappings.
-- [ ] Remove obsolete active naming aliases unless compatibility requires them.
+- [x] Remove stale identifier mappings.
+- [x] Remove obsolete active naming aliases unless compatibility requires them.
 
 Verify representative discovery for: Header, New Tab Menu, Agent Launch Options, Agent Settings, Right Sidebar Agents, Source Control, Bottom Status Bar, Workspace Settings, Tasks, Worktree Dialog.
 
@@ -1050,6 +1052,7 @@ Evidence:
 - `config find TAB_BAR` resolves the tab bar constants to `src/config/ui-settings/header/tab-bar.ts`; `pages` lists the current layout mounts and mod/native ownership. `find button` returns canonical component controls. `where source-control--discard-cancel-button` resolves the runtime control and lists both its UI ID definition and source consumer.
 - Follow-up audit of the reported gaps: current `outline orca-agent-flyout` resolves `src/components/agent-launch/native-agent-flyout.ts` to `mods/orca-agent-flyout/main.js`; `where sidebar-projects--workspace-list` lists runtime source consumers and its definition; `outline orca-tab-dropdown` shows the four orphan `TAB_DROPDOWN__*` declarations only in legacy `mods/orca-tab-dropdown/tab-dropdown-ids.js`, while the active owner is `src/components/new-tab-menu/native-new-tab-menu.ts`. These findings are already covered by the current index; the orphan output is retained as #37 legacy debt.
 - Source-directory audit: `knownSources()` covers components, primitives, composables, services, and config; component discovery intentionally scans only render-owning components, primitives, and composables. No stale source-root assumption was found.
+- Final alias/mapping audit (2026-11-30): discovery source paths had no stale mappings; all 93 destinations in `docs/migration/src-mods-to-owner.json` now exist and are regression-checked. Updated seven stale destinations to current owners and removed the retired pure-reexport owner. Removed the byte-identical, non-entry `native-agent-launch-options.ts` alias; its tests now import the canonical `native-agent-flyout.ts`. Active UI ID classification paths now use the renamed Right Sidebar Agents source. The `TAB_DROPDOWN__*` references remain only in an unmapped legacy delivered file under #37; current source definitions are canonical.
 
 - Verified commands (read-only): find button, where <id>, pages, config find TAB_BAR, outline orca-tab-dropdown --ui all run.
 - Defect found and fixed (commit bde3403): where <id> listed only delivered mod copies and hid canonical src consumers, because references() scanned mod files first and stopped after the limit. Canonical runtime source directories now come first. Regression test in test/tooling/ui.test.ts. Example: where HEADER__CLOSE_TAB_ID_PREFIX now lists src/components/header/tab-item.ts:322 first.

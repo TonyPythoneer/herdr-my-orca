@@ -1,4 +1,4 @@
-import { parseModels } from "./agent-flyout.js";
+import { parseModels } from "./agent-launch.js";
 import { AGENT_CLI__TIMEOUT_MS, MODEL_CATALOG__TTL_MS } from "./agent-launch-policy.js";
 import { MODEL_CATALOG__SCHEMA_VERSION } from "./agent-launch-storage.js";
 import { exec } from "herdr";

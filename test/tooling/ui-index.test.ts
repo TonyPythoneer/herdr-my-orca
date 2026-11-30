@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import {
   audit,
   buildIndex,
+  canonicalModEntry,
   findEntity,
   outline,
   parseComponents,
@@ -40,7 +41,7 @@ it("display names resolve to the canonical mod entry", () => {
     [
       "Agent Launch Options",
       "orca-agent-flyout",
-      "src/components/agent-launch/native-agent-flyout.ts",
+      "src/components/agent-launch/native-agent-launch-options.ts",
     ],
     [
       "Agent Settings",
@@ -425,4 +426,26 @@ it("find returns canonical src sources before delivered copies for migrated ids"
       );
     }
   }
+});
+
+it("the agent launch flyout's canonical entry is the native TypeScript source built into its main.js", () => {
+  const mod = index.mods["orca-agent-flyout"];
+  assert.deepEqual(canonicalModEntry(ROOT, mod), {
+    source: "src/components/agent-launch/native-agent-launch-options.ts",
+    output: "mods/orca-agent-flyout/main.js",
+  });
+});
+
+it("a delivered-only New Tab Menu ID has no canonical definition, so exact lookup misses it", () => {
+  assert.equal(findEntity(index, "tab-dropdown--popup"), null);
+  const [closest] = searchIndex(index, "tab-dropdown--popup", 5);
+  assert.equal(closest?.file, "mods/orca-tab-dropdown/tab-dropdown-ids.js");
+});
+
+it("the historical mod-owner map points only to surviving canonical owners", () => {
+  const owners = JSON.parse(
+    readFileSync(join(ROOT, "docs/migration/src-mods-to-owner.json"), "utf8"),
+  ) as Record<string, string>;
+  for (const [legacy, owner] of Object.entries(owners))
+    assert.ok(existsSync(join(ROOT, owner)), `${legacy} points to missing owner ${owner}`);
 });

@@ -4,7 +4,7 @@ import {
   SPECS,
   getAvailableModelsForSource,
   getSelectedModel,
-} from "../../../src/services/agent-launch/agent-flyout.js";
+} from "../../../src/services/agent-launch/agent-launch.js";
 import {
   selectModelAndEffort,
   type ValueState,

@@ -1,5 +1,5 @@
 import { exec } from "herdr";
-import { parseModels, type AgentSpec, type ModelEntry } from "./agent-flyout.js";
+import { parseModels, type AgentSpec, type ModelEntry } from "./agent-launch.js";
 import {
   AGENT_CLI__TIMEOUT_MS,
   MODEL_CATALOG__TTL_MS,

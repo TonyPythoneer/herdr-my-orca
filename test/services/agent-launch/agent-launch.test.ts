@@ -1,6 +1,6 @@
 import { describe, test, vi, beforeEach } from "vite-plus/test";
 import assert from "node:assert/strict";
-import type { AgentSpec } from "../../../src/services/agent-launch/agent-flyout.js";
+import type { AgentSpec } from "../../../src/services/agent-launch/agent-launch.js";
 import {
   DEFAULT_AGENTS_TEXT,
   DEFAULT_PROMPT,
@@ -19,7 +19,7 @@ import {
   agentDisabledMessage,
   withHerdrEnvArgv,
   openAgentTab,
-} from "../../../src/services/agent-launch/agent-flyout.js";
+} from "../../../src/services/agent-launch/agent-launch.js";
 describe("agent flyout specs", () => {
   const SOURCES = new Set(["claudeOutputStyles"]);
   const EXPANSIONS = new Set(["codexMcp"]);

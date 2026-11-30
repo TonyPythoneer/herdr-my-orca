@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
-import type { AgentSpec } from "../../../src/services/agent-launch/agent-flyout.js";
+import type { AgentSpec } from "../../../src/services/agent-launch/agent-launch.js";
 import { discoverModelCatalog } from "../../../src/services/agent-launch/model-catalog.js";
 
 const env = vi.hoisted(() => ({ version: null as string | null }));

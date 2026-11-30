@@ -167,7 +167,7 @@ import {
   openAgentTab,
   type AgentSpec,
   type OptionSpec,
-} from "../../services/agent-launch/agent-flyout.js";
+} from "../../services/agent-launch/agent-launch.js";
 
 type AgentKey = keyof typeof SPECS;
 type ThemeTokens = Record<string, Color> & { accent: Color; surface: Color; hover: Color };

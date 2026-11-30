@@ -1,7 +1,7 @@
 import type { Context } from "gpui-kit";
 import { InputState } from "gpui-base";
 import Flyout from "../../../src/components/agent-launch/native-agent-launch-options.js";
-import { SPECS, defaultValues } from "../../../src/services/agent-launch/agent-flyout.js";
+import { SPECS, defaultValues } from "../../../src/services/agent-launch/agent-launch.js";
 
 export type FlyoutView = InstanceType<typeof Flyout>;
 export type Theme = Parameters<FlyoutView["modelList"]>[0];

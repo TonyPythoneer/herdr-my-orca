@@ -1,6 +1,6 @@
 import { afterEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { SPECS, defaultValues } from "../../../src/services/agent-launch/agent-flyout.js";
+import { SPECS, defaultValues } from "../../../src/services/agent-launch/agent-launch.js";
 import {
   flyoutView,
   input,
