@@ -2,7 +2,7 @@ import { it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { plain, resetHost } from "../../delivered/orca-context-menu/host.js";
 import type { GitKind } from "../../../src/services/source-control/checkout-kind.js";
-import type { MenuProps, Row } from "../../../src/components/context-menu/native-context-menu.js";
+import type { MenuProps, Row } from "../../../src/services/tabs/context-menu-types.js";
 
 vi.mock("gpui-kit", async () => {
   const { element } = await import("../../delivered/orca-context-menu/host.js");

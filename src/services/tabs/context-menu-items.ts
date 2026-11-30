@@ -1,10 +1,5 @@
 import { terminals, spaces, panes, type PaneInfo, type SpaceInfo, type TabInfo } from "herdr";
-import type {
-  MenuProps,
-  MenuTarget,
-  Row,
-  RowArgs,
-} from "../../components/context-menu/native-context-menu.js";
+import type { MenuProps, MenuTarget, Row, RowArgs } from "./context-menu-types.js";
 import { COMMAND, KEY, LABEL, MENU, STATUS } from "../../config/ui-settings/context-menu.js";
 import type { GitKind } from "../source-control/checkout-kind.js";
 import { closeSideTabs } from "./close-sides.js";

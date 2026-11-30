@@ -39,6 +39,12 @@ import { copyText } from "../../services/desktop/clip.js";
 import { buildBoundedSessionTranscript } from "../../services/agent-handoff/transcript.js";
 import { classifyCheckout, type GitKind } from "../../services/source-control/checkout-kind.js";
 import { closeSideTabs, type CloseSide } from "../../services/tabs/close-sides.js";
+import type {
+  MenuProps,
+  MenuTarget,
+  Row,
+  RowArgs,
+} from "../../services/tabs/context-menu-types.js";
 import { section } from "../../services/tabs/context-menu.js";
 import {
   items,
@@ -72,57 +78,6 @@ import {
   CONTEXT_MENU__COPIED_CONTEXT_LINE_COUNT,
   CONTEXT_MENU__TERMINAL_BUFFER_LINE_COUNT,
 } from "../../config/system-settings/context-menu-policy.js";
-
-export type RowArgs = {
-  id?: string;
-  ids?: string[];
-  name?: string | null;
-  folder?: string | null;
-  path?: string | null;
-  repo?: string;
-  pane?: string;
-  terminal?: string;
-  direction?: string;
-  action?: string;
-  to?: string;
-  disabled?: boolean;
-  confirmed?: boolean;
-  tabIds?: string[];
-  tabId?: string;
-  tabLabel?: string;
-  scope?: string;
-  kind?: string;
-  detail?: string;
-  space?: string;
-  machine?: string;
-};
-
-export type Row = [label: string, command: string, args?: RowArgs];
-
-export type MenuTarget = {
-  id?: string;
-  space?: string;
-  pane?: string;
-  terminal?: string;
-  folder?: string;
-  path?: string;
-  top?: string;
-  branch?: string;
-  machine?: string | null;
-  linked?: boolean;
-  repo?: string;
-  named?: boolean;
-  name?: string;
-  unread?: boolean;
-  spaces?: string[];
-};
-
-export type MenuProps = {
-  tab?: string;
-  overlay?: string;
-  multi?: boolean;
-  target?: MenuTarget;
-};
 
 type MenuTheme = {
   foreground: Color;

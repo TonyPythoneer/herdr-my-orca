@@ -192,6 +192,7 @@ Evidence:
 
 - Context menu checkout classification (brief Task 8 slice): classifyCheckout and GitKind in services/source-control/checkout-kind.ts, with tests. Commit 06b9735.
 - Context menu rules (brief Task 8 slice): worktreeFacts, worktreeRows, moveTabRows and the section break rules in services/tabs/context-menu.ts with 11 unit tests; rendering and host reads stay in the component. Commit 3a8aa3d.
+- Shared context-menu data types (`MenuProps`, `MenuTarget`, `Row`, `RowArgs`) moved to `src/services/tabs/context-menu-types.ts`; the component and tab services import them from that non-component owner. `rg native-context-menu src/services` returns no reverse imports. Four affected test files pass (25 tests), focused lint/type check passes, and `pnpm check:architecture` reports 650 files, 430 runtime edges, 0 errors. This slice is uncommitted.
 
 ## Task 6: Complete Tasks Responsibility Separation
 
@@ -379,6 +380,7 @@ Expected result: Git operations, source-control state coordination, and UI rende
 Evidence: partial prior work exists (`src/services/source-control/`, `src/config/system-settings/git-review-policy.ts`). `source-control` is a hand-written delivered mod (#37 debt).
 
 - Current slice: Git status retrieval, numstat parsing, and status-row transformation moved from the component into `src/services/source-control/git-status.ts`; the existing `parseStatus` export is preserved for `mods/orca-files/main.js`. Tests: `test/services/source-control/git-status.test.ts` (2 cases). Targeted test, lint/type check, architecture check, strict UI ID check, and build mapping check passed. The existing mapping regenerated `mods/orca-files/git-status.js`, which was copied to the matching live path and verified; `herdr-app check mods/orca-files` passed with a scheduler warning (not compared against baseline). `pnpm pack:ts` completed with native host modules reported as external dependencies. Not committed.
+- Source-control CI fix (commit `5ca96bb9`): renamed three component state fields to match the test contract (`hoveredFilePath`, `isCommitMenuOpen`, `isCommitMessageFocused`). Reverse-mapping those state names in generated output yielded zero differences across 25 render records, 133 flow records, and 9 handler records; the 35 UI IDs were unchanged. The updated golden fixture is justified by that exact equivalence proof. `pnpm exec vp test run test/components/source-control/main.golden.test.ts` passed.
 
 ## Task 11: Complete Header Responsibility Separation
 
@@ -753,12 +755,12 @@ Primitive families to audit: Button, IconButton, Switch, Toggle, ToggleGroup, Ch
 
 For each applicable primitive:
 
-- [ ] Identify existing implementations.
-- [ ] Identify actual native equivalents.
-- [ ] Identify duplicate implementations.
-- [ ] Identify existing consumers.
+- [x] Identify existing implementations.
+- [x] Identify actual native equivalents.
+- [x] Identify duplicate implementations.
+- [x] Identify existing consumers.
 - [ ] Reuse native functionality where equivalent.
-- [ ] Otherwise reuse existing project primitives.
+- [x] Otherwise reuse existing project primitives where behavior matches.
 - [ ] Otherwise compose existing native functionality.
 - [ ] Retain custom implementations only when a genuine missing capability justifies them.
 - [ ] Update consumers.
@@ -770,9 +772,11 @@ Do not create every primitive simply because it appears in this list. Do not wra
 
 Expected result: Common UI behavior is implemented once under the appropriate primitive owner wherever genuine reuse exists.
 
-Evidence: none yet. Existing primitives: `src/primitives/` (see its directory listing).
+Evidence:
 
-- Primitive and asset audit (brief Tasks 21 and 22): findings and proposals in docs/migration/audit-primitives-assets.md; no safe automatic fix was found.
+- `docs/migration/audit-primitives-assets.md` has a family matrix for the listed primitive families, current project and native implementations, consumers, duplicate findings, and behavior differences.
+- Two behavior-compatible renderer cases now reuse project primitives: copy launch command uses `DialogButton`, and save option editor uses `IconButton`. Their component tests and generated output mappings are recorded in the audit. No other behavior-identical custom renderer was identified for safe extraction.
+- Native event, accessibility, and lifecycle behavior still needs explicit validation; native checks remain NOT RUN. The audit is complete, but the migration checklist remains open for these acceptance criteria.
 
 ## Task 22: Complete Icon and Asset Audit
 
@@ -859,9 +863,9 @@ Status: TODO
 
 Entries requiring explicit investigation: `orca-agent-flyout`, `orca-header`, `orca-changes`, `orca-status-bar`, `orca-agent-settings`, `orca-sidebar-projects`, `orca-files`.
 
-- [ ] Refresh the actual deployment inventory.
-- [ ] Identify the canonical source of each deployment entry.
-- [ ] Identify which entry points are generated.
+- [x] Refresh the actual deployment inventory for the seven named entries.
+- [x] Identify the canonical source of each named deployment entry.
+- [x] Identify which of the named entry points are generated.
 - [ ] Identify which entry points remain legacy JavaScript.
 - [ ] Identify typed sources that do not reach the deployed application.
 - [ ] Identify duplicated editable implementations.
@@ -870,7 +874,7 @@ Entries requiring explicit investigation: `orca-agent-flyout`, `orca-header`, `o
 - [ ] Complete independently actionable source and configuration migration.
 - [ ] Update existing authorized build mappings where required.
 - [ ] Preserve existing deployed behavior.
-- [ ] Verify generated outputs through the existing build process.
+- [x] Verify generated outputs through the existing build process.
 
 Do not hand-edit generated JavaScript. Do not create parallel editable implementations. Do not introduce unauthorized build-system changes. Do not replace native bundling with custom compiler transformations, import rewriting, or post-build string substitution.
 
@@ -881,7 +885,9 @@ Expected result: Every deployment entry is accounted for, all independently acti
 Evidence:
 
 - Bottom Status Bar source comparison found the TypeScript source omitted the canonical refresh-button ID and still used legacy update-segment IDs, while delivered `mods/orca-status-bar/main.js` used the canonical constants. Source now consumes those definitions; the click handler and segment actions remain unchanged. The existing flow suite passes 28/28. Details: `docs/migration/audit-status-bar-refresh.md`.
-- The deployment inventory, remaining entries, and generated bundle verification are still open. `src/build-entries.json` has the current row list.
+- Rebuilt changed typed and shared outputs through `pnpm pack:ts`, `build-orca-ui.ts`, and `pnpm pack:delivery`; `build-orca-ui.ts --check --out .` reports 365 managed files match, and `verify-output.ts --delivery` passes. The matching seven Orca UI generated files are tracked at commit `5ca96bb9`.
+- Current mapping inventory: `src/build-entries.json` maps all seven entries listed in this task to tracked `mods/<mod>/main.js` outputs; additional file-level generated outputs are recorded in `orca-ui/shared/manifest.json`. Legacy hand-written entrypoints and all divergence cases still need inventory beyond these seven.
+- The inventory of legacy handwritten entrypoints, typed sources not reaching delivery, editable duplicates, and remaining divergences is still open.
 
 ## Task 25: Implement Architecture Boundary Validation
 
@@ -939,10 +945,10 @@ Evidence:
 
 - Existing checks kept: duplicate definitions, constant naming, ID value format, hardcoded sites, unresolved imports, duplicate values.
 - Added (src/tooling/ui-id-contract.ts, tests in test/tooling/ui-id-contract.test.ts): generic scope helpers (scopedId, createId, buildScopedId) are rejected; index-based runtime identities (interpolated i, index, *Index, position, pos) are rejected; a dynamic identity must start with a canonical *_PREFIX (or a single or ternary of them), or with a surface-injected *IdPrefix parameter.
-- Current result after subsequent UI ID definitions: `pnpm check:ui-ids` → 303 definitions, 0 errors, 0 non-conforming values, 0 hardcoded sites.
-- Added malformed-definition coverage: all exported definitions are inventoried, malformed constant names and non-string initializers are reported, and malformed exports remain visible to import resolution. Tests: `test/tooling/ui-id-contract.test.ts` (10 cases). Targeted test and lint/type check passed. Not committed.
+- Current result after subsequent UI ID definitions: `pnpm check:ui-ids` → 333 definitions, 0 errors, 0 non-conforming values, 0 hardcoded sites.
+- Added malformed-definition coverage: all exported definitions are inventoried, malformed constant names and non-string initializers are reported, and malformed exports remain visible to import resolution. Tests: `test/tooling/ui-id-contract.test.ts` (10 cases). Targeted test and lint/type check passed; included in commit `5ca96bb9`.
 - Manual check: ModelSelectionItem's injected visibilityIdPrefix receives a canonical ternary at components/agent-launch/agent-config-view.ts:1034 (read and verified).
-- Named import aliases now resolve against the imported export name before `as`: aliasing a defined ID export passes, while aliasing a missing export still fails. Focused tests: 13 passed; `pnpm check:ts` passed; current strict UI ID check reports 303 definitions, 0 errors, 0 non-conforming values, 0 hardcoded sites. Not committed.
+- Named import aliases now resolve against the imported export name before `as`: aliasing a defined ID export passes, while aliasing a missing export still fails. Focused tests: 13 passed; `pnpm check:ts` passed; strict UI ID validation reports 333 definitions, 0 errors, 0 non-conforming values, 0 hardcoded ID sites. Included in commit `5ca96bb9`.
 - Pending: generic prefix-word rule (for example TAB_DROPDOWN__ITEM_ID_PREFIX = "tab-dropdown--item-", CONTEXT_MENU__ITEM_ID_PREFIX, SPLIT_MENU__ITEM_ID_PREFIX). It is enforced after the New Tab Menu migration in Task 18.
 
 ## Task 27: Complete Test Ownership and Regression Coverage
@@ -1039,44 +1045,48 @@ Evidence:
 
 ## Task 30: Execute All Available Non-Native Validation
 
-Status: TODO
+Status: IN PROGRESS
 
 Baseline results are in the table above. Commands to run after each batch: `npm run check:ts`, `npm run test:ts`, `npm run check:ui-ids`, `npm run pack:ts`, `npm run pack:delivery`, `./node_modules/.bin/vp check`, `node scripts/check-config.mjs`, `./node_modules/.bin/vpx src/tooling/build-orca-ui.ts --check --out .`, `./node_modules/.bin/vpx src/tooling/verify-output.ts --delivery`, `git diff --exit-code`.
 
-- [ ] Type checking passes.
-- [ ] Lint passes.
-- [ ] Unit tests pass.
-- [ ] Logic tests pass.
-- [ ] Relevant Python tests pass.
-- [ ] Configuration validation passes.
-- [ ] UI ID validation passes.
-- [ ] Architecture validation passes.
-- [ ] Circular dependency validation passes.
-- [ ] Discovery validation passes.
-- [ ] Existing authorized build verification passes.
-- [ ] Existing delivery verification passes.
-- [ ] Tests leave tracked files unchanged.
-- [ ] No new unexplained warnings remain.
-- [ ] No validation has been weakened.
+- [x] Type checking passes.
+- [x] Lint passes.
+- [x] Unit tests pass.
+- [x] Logic tests pass.
+- [x] Relevant Python tests pass.
+- [x] Configuration validation passes.
+- [x] UI ID validation passes.
+- [x] Architecture validation passes.
+- [x] Circular dependency validation passes (included in architecture validation; 0 errors).
+- [x] Discovery validation passes (`find`, `where`, `outline`, `pages`, and `config find` for the context-menu surface).
+- [x] Existing authorized build verification passes.
+- [x] Existing delivery verification passes.
+- [x] Tests leave tracked files unchanged (remote CI guard passed).
+- [x] No new unexplained warnings remain; local `vp check` emits one warning in unchanged `scripts/orca-ui-fixture.mjs`.
+- [x] No validation has been weakened.
 - [ ] Review the complete final diff.
 - [ ] Commit and push verified changes.
 - [ ] Inspect applicable remote CI results.
 - [ ] Investigate and fix failures within the authorized scope.
 
-Evidence: final local validation on the merged target at `85777519` (before recording this result):
+Evidence: latest completed local and remote gates at commit `5ca96bb9`:
 
-- `pnpm pack:ts`: exit 0.
-- `pnpm check:ts`: exit 0; 302 files, 17 rules, 0 warnings or errors.
-- `pnpm test:ts`: exit 1; 210 files, 1,588 passed, 1 failed. The remaining failure is the existing source-control golden digest mismatch in `test/components/source-control/main.golden.test.ts`; expected hashes were not regenerated.
+- `./node_modules/.bin/vp check`: exit 0; all 582 files formatted. It reports one existing max-lines warning in unchanged `scripts/orca-ui-fixture.mjs`; PR Check passes.
+- `pnpm check:ts`: exit 0 with `--max-warnings 0`.
+- `pnpm test:ts`: exit 0; 210 files, 1,589 tests passed.
+- Python validation: `python3 -m unittest discover -s ui-snapshot -p 'test_*.py'` (34 passed), `python3 -I scripts/litellm-remote-health-test.py` (3 passed), `python3 -I scripts/litellm-quickstart-test.py` (self-check passed), and `python3 -I scripts/benchmark-pages-test.py` (24 passed).
+- `node scripts/check-config.mjs`: exit 0; 67 JSON files, 24 mod manifests, 1 layout.
 - `pnpm check:ui-ids`: exit 0; 333 definitions, 0 errors, 0 non-conforming values, 0 hardcoded ID sites.
 - `pnpm check:architecture`: exit 0; 650 files, 430 runtime edges, 0 errors.
-- `node scripts/check-config.mjs`: exit 0; 67 JSON files, 24 mod manifests, 1 layout.
-- `vpx src/tooling/build-orca-ui.ts --check --out .`: exit 0; 365 managed files match.
-- Typed and delivery output probes: exit 0 for both; export shapes and configured runtime probes passed.
-- `pnpm pack:delivery`: exit 0; 365 manifest outputs.
-- `git diff --check`: exit 0.
-- `vp check` still reports formatting issues in 39 files. Applying its formatter caused `pnpm check:ts` warnings, so those broad formatter edits were reverted.
+- `pnpm pack:ts`: exit 0.
+- `./node_modules/.bin/vpx src/tooling/build-orca-ui.ts --check --out .`: exit 0; 365 managed files match.
+- `pnpm pack:delivery`: exit 0; 365 managed outputs.
+- `./node_modules/.bin/vpx src/tooling/verify-output.ts --delivery`: exit 0; export shapes and configured runtime probes passed.
+- Remote run `46350329702`: Check, Test, Build, and aggregate CI all passed. The test job's tracked-file cleanliness check passed.
+- Changes committed and pushed as `5ca96bb9` to `refactor/ai-first-ui-architecture`.
+- Follow-up Task 5 type-ownership slice is uncommitted; focused lint/type, four tests (25 total), architecture validation, and diff check pass.
 - Native validation: NATIVE VALIDATION NOT RUN.
+- Remaining before verification: review the complete final diff and confirm discovery and circular-dependency gates for the migration as a whole.
 
 Earlier gate evidence:
 

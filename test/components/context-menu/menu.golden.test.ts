@@ -2,10 +2,7 @@ import { it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import type { AsyncContext } from "gpui-kit";
-import type {
-  MenuProps,
-  MenuTarget,
-} from "../../../src/components/context-menu/native-context-menu.js";
+import type { MenuProps, MenuTarget } from "../../../src/services/tabs/context-menu-types.js";
 import { items } from "../../../src/services/tabs/context-menu-items.js";
 import { section } from "../../../src/services/tabs/context-menu.js";
 import {

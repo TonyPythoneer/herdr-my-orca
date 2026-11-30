@@ -1,10 +1,5 @@
 import type { GitKind } from "../source-control/checkout-kind.js";
-import type {
-  MenuProps,
-  MenuTarget,
-  Row,
-  RowArgs,
-} from "../../components/context-menu/native-context-menu.js";
+import type { MenuProps, MenuTarget, Row, RowArgs } from "./context-menu-types.js";
 import { COMMAND, LABEL, MENU } from "../../config/ui-settings/context-menu.js";
 
 export function worktreeFacts(

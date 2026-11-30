@@ -12,11 +12,7 @@ import {
   worktreeFacts,
   worktreeRows,
 } from "../../../src/services/tabs/context-menu.js";
-import type {
-  MenuProps,
-  MenuTarget,
-  Row,
-} from "../../../src/components/context-menu/native-context-menu.js";
+import type { MenuProps, MenuTarget, Row } from "../../../src/services/tabs/context-menu-types.js";
 
 const row = (label: string, command: string): Row => [label, command, {}];
 
