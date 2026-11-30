@@ -11,7 +11,7 @@ const UI_ID_REFERENCE =
   /\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*__[A-Z0-9]+(?:_[A-Z0-9]+)*_ID(?:_PREFIX)?\b/g;
 let uiIdValues: Map<string, string> | undefined;
 
-function uiIdValueOf(name: string): string | undefined {
+function loadUiIdValues(): Map<string, string> {
   uiIdValues ??= new Map(
     readdirSync(UI_ID_DIRECTORY)
       .filter((file) => file.endsWith(".ts"))
@@ -21,7 +21,15 @@ function uiIdValueOf(name: string): string | undefined {
         ),
       ),
   );
-  return uiIdValues.get(name);
+  return uiIdValues;
+}
+
+function uiIdValueOf(name: string): string | undefined {
+  return loadUiIdValues().get(name);
+}
+
+export function uiIdNames(value: string): string[] {
+  return [...loadUiIdValues()].filter(([, candidate]) => candidate === value).map(([name]) => name);
 }
 
 function resolveUiIdReferences(body: string): string {
@@ -730,6 +738,25 @@ function canonicalModSource(mod: Mod): string | undefined {
     mod.files.find((file) => file.startsWith("src/") && /\/native-[^/]+\.tsx?$/.test(file)) ??
     mod.files.find((file) => file.startsWith("src/"))
   );
+}
+
+export function canonicalModEntry(
+  root: string,
+  mod: Mod,
+): { source: string; output: string } | undefined {
+  const source = canonicalModSource(mod);
+  if (!source) return undefined;
+  const file = join(root, "src", "build-entries.json");
+  if (!existsSync(file)) return undefined;
+  const entries = JSON.parse(readFileSync(file, "utf8")).entries ?? [];
+  const entry = entries.find(
+    (candidate: { source?: unknown; output?: unknown }) =>
+      candidate.source === source &&
+      typeof candidate.output === "string" &&
+      candidate.output.startsWith(`mods/${mod.name}/`),
+  );
+  if (!entry || typeof entry.output !== "string") return undefined;
+  return { source, output: entry.output };
 }
 
 function modSearchScore(mod: Mod, query: string): number | null {

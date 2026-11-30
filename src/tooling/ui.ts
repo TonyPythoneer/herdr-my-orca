@@ -2,7 +2,16 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Component, Indexed, Page, OcrRow } from "../../types/herdr/ui-tooling";
-import { buildIndex, findEntity, searchIndex, audit, outline, textMap } from "./ui-index";
+import {
+  buildIndex,
+  findEntity,
+  searchIndex,
+  audit,
+  outline,
+  textMap,
+  uiIdNames,
+  canonicalModEntry,
+} from "./ui-index";
 import * as live from "./ui-live";
 import { readConfigIndex, findConfig, auditConfig } from "./config-index";
 
@@ -164,7 +173,7 @@ export function cmdWhere(indexed: Indexed, flags: Flags): void {
   const componentVal = (hit as { component?: string }).component;
   const used = [
     ...new Set(
-      [hit.labels?.[0], idVal, hit.name, componentVal]
+      [hit.labels?.[0], ...(idVal ? uiIdNames(idVal) : []), idVal, hit.name, componentVal]
         .filter(Boolean)
         .flatMap((needle) => references(indexed, String(needle), 4)),
     ),
@@ -226,6 +235,8 @@ export function cmdOutline(indexed: Indexed, flags: Flags): void {
   const grouped = outline(indexed, name);
   const mod = indexed.mods[name];
   console.log(`${name} — ${oneLine(mod.description, 120)}`);
+  const entry = canonicalModEntry(indexed.root, mod);
+  if (entry) console.log(`entry: ${entry.source} -> ${entry.output}`);
   for (const [file, items] of Object.entries(grouped)) {
     console.log(`\n${file}`);
     for (const item of items) {

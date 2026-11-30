@@ -143,6 +143,18 @@ it("cmdWhere reports no match for unknown term", () => {
   assert.ok(logged.length > 0, "expected console.log output");
 });
 
+it("cmdWhere reports the canonical definition and runtime consumer for a UI ID", () => {
+  captureLog();
+  cmdWhere(index, { _: ["sidebar-projects--workspace-list"] });
+  releaseLog();
+  assert.ok(
+    logged.some((line) => line.includes("src/components/left-sidebar/native-sidebar-projects.ts")),
+  );
+  assert.ok(
+    logged.some((line) => line.includes("src/config/definitions/ui-ids/sidebar-projects-ids.ts")),
+  );
+});
+
 it("cmdMod reports unknown mod", () => {
   captureLog();
   cmdMod(index, { _: ["nonexistent-mod"] });
@@ -162,6 +174,19 @@ it("cmdOutline reports unknown mod", () => {
   cmdOutline(index, { _: ["nonexistent-mod"] });
   releaseLog();
   assert.ok(logged.length > 0, "expected console.log output");
+});
+
+it("cmdOutline identifies the typed entry when it has no named component declaration", () => {
+  captureLog();
+  cmdOutline(index, { _: ["orca-agent-flyout"] });
+  releaseLog();
+  assert.ok(
+    logged.some((line) =>
+      line.includes(
+        "src/components/agent-launch/native-agent-flyout.ts -> mods/orca-agent-flyout/main.js",
+      ),
+    ),
+  );
 });
 
 it("cmdPages lists pages", () => {

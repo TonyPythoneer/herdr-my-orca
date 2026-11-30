@@ -1023,13 +1023,13 @@ Status: IN PROGRESS
 Commands to verify: `vpx src/tooling/ui.ts find button`, `vpx src/tooling/ui.ts where <id>`, `vpx src/tooling/ui.ts outline <mod>`, `vpx src/tooling/ui.ts pages`, `vpx src/tooling/ui.ts config find <term>`.
 
 - [ ] Ensure discovery reflects the current canonical source architecture.
-- [ ] Ensure identifier lookup resolves the canonical definition.
-- [ ] Ensure identifier lookup resolves actual consumers.
+- [x] Ensure identifier lookup resolves the canonical definition.
+- [x] Ensure identifier lookup resolves actual consumers.
 - [x] Ensure Header, Agent Launch Options, and Agent Settings lookup resolves the correct semantic owner.
-- [ ] Ensure native entry lookup resolves the actual typed entry.
+- [x] Ensure native entry lookup resolves the actual typed entry.
 - [ ] Ensure configuration lookup resolves the canonical setting.
 - [x] Ensure `orca-agent-flyout` tests for shared manifest sources are discoverable.
-- [ ] Ensure deployment mapping is discoverable.
+- [x] Ensure deployment mapping is discoverable.
 - [ ] Remove stale source-directory assumptions.
 - [ ] Remove stale identifier mappings.
 - [ ] Remove obsolete active naming aliases unless compatibility requires them.
@@ -1039,6 +1039,7 @@ Verify representative discovery for: Header, New Tab Menu, Agent Launch Options,
 Evidence:
 
 - Representative owner checks (2026-11-30): `outline` resolves Right Sidebar Agents, Source Control, Bottom Status Bar, Workspace Settings, and Tasks to their canonical source owners; `find worktree-dialog` resolves the dialog source and settings. No mapping discrepancy found. Use `find` for the worktree dialog because it is not a page mod.
+- Follow-up lookup fixes: `outline orca-agent-flyout` now prints the typed native entry and its exact `src/build-entries.json` output, even though the file exports a default factory call rather than a named declaration. `where sidebar-projects--workspace-list` now lists its canonical definition and runtime consumer. Regression tests cover both cases. `mods/orca-tab-dropdown/tab-dropdown-ids.js` is unreferenced and absent from current build manifests; the active New Tab Menu definitions already live in `src/config/definitions/ui-ids/new-tab-menu-ids.ts`. The orphan delivery file remains legacy output under #37, not a canonical owner.
 
 - Verified commands (read-only): find button, where <id>, pages, config find TAB_BAR, outline orca-tab-dropdown --ui all run.
 - Defect found and fixed (commit bde3403): where <id> listed only delivered mod copies and hid canonical src consumers, because references() scanned mod files first and stopped after the limit. Canonical runtime source directories now come first. Regression test in test/tooling/ui.test.ts. Example: where HEADER__CLOSE_TAB_ID_PREFIX now lists src/components/header/tab-item.ts:322 first.
