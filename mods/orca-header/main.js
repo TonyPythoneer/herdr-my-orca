@@ -1,4 +1,6 @@
-import { HEADER__CLOSE_WINDOW_BUTTON_ID, HEADER__MAXIMIZE_WINDOW_BUTTON_ID, HEADER__MINIMIZE_WINDOW_BUTTON_ID, HEADER__PANEL_NATIVE_CLOCK_ID, HEADER__SIDEBAR_NATIVE_CLOCK_ID, HEADER__TAB_DRAG_DROP_TARGET_ID_PREFIX } from "./header-ids.js";
+import { HEADER__CLOSE_WINDOW_BUTTON_ID, HEADER__MAXIMIZE_WINDOW_BUTTON_ID, HEADER__MINIMIZE_WINDOW_BUTTON_ID, HEADER__TAB_DRAG_DROP_TARGET_ID_PREFIX } from "./header-ids.js";
+import { LEFT_SIDEBAR__WIDTH_TRANSITION_DRIVER_ID } from "./left-sidebar-ids.js";
+import { RIGHT_SIDEBAR__WIDTH_TRANSITION_DRIVER_ID } from "./right-sidebar-ids.js";
 import { AGENT_SETTINGS__EXIT_AGENT_SETTINGS_BUTTON_ID } from "./agent-settings-ids.js";
 import { LAYOUT__AGENT_SETTINGS_PAGE_ID, LAYOUT__CENTER_STACK_ID, LAYOUT__RIGHT_SIDEBAR_BODY_ID, LAYOUT__TERMINALS_PAGE_ID } from "./layout-ids.js";
 import { selectTabPanes } from "./tab-panes.js";
@@ -538,7 +540,7 @@ var Tabs = class extends View {
 		cx.notify();
 	}
 	headerSurface(header, { panel, zoomK }) {
-		return header.relative().child(div().id(HEADER__PANEL_NATIVE_CLOCK_ID).absolute().left(0).top(0).h(1).w(this.visibilityControllers.panel.clockPx ?? (panel?.hidden ? 1 : panel?.size?.px ?? 350) / zoomK).transition("width", {
+		return header.relative().child(div().id(RIGHT_SIDEBAR__WIDTH_TRANSITION_DRIVER_ID).absolute().left(0).top(0).h(1).w(this.visibilityControllers.panel.clockPx ?? (panel?.hidden ? 1 : panel?.size?.px ?? 350) / zoomK).transition("width", {
 			duration: 500,
 			easing: "ease-in-out"
 		}).on_size_change((size, cx) => this.visibilityControllers.panel.size(size, cx, this.sidebarVisibilityEnv()))).on_mouse_move((e, cx) => {
@@ -548,7 +550,7 @@ var Tabs = class extends View {
 	sidebarClock(header) {
 		return header.when(Boolean(props()?.pinSidebarTerminal), (el) => el.on_size_change((size) => {
 			this.nativeHeaderWidth = size.width;
-		})).when(props()?.motion === "native", (el) => el.relative().child(div().id(HEADER__SIDEBAR_NATIVE_CLOCK_ID).absolute().left(0).top(0).h(1).w(this.visibilityControllers.sidebar.clockPx).transition("width", {
+		})).when(props()?.motion === "native", (el) => el.relative().child(div().id(LEFT_SIDEBAR__WIDTH_TRANSITION_DRIVER_ID).absolute().left(0).top(0).h(1).w(this.visibilityControllers.sidebar.clockPx).transition("width", {
 			duration: 500,
 			easing: "ease-in-out"
 		}).on_size_change((size, cx) => this.visibilityControllers.sidebar.size(size, cx, this.sidebarVisibilityEnv()))));

@@ -13,6 +13,7 @@
 - Target: refactor/ai-first-ui-architecture
 
 ## Scope
+
 - Read: AGENTS.md
 - Read: docs/naming.md
 - Read: .agents/skills/herdr-app-always-goes-live/SKILL.md
@@ -32,6 +33,7 @@
 - Logic: Limit changes to this task's named responsibilities and actual affected consumers inside the listed paths; directory paths are boundaries, not blanket authorization. Use discovery to identify exact affected files before edits. Generated delivery may change only via existing authorized build mappings; no hand edits, new unauthorized mappings or weakened validation.
 - Logic: Historical status (reference only; no current claim or completion): IN PROGRESS.
 - Logic: Targets src/components/agent-settings/, left-sidebar agent list. Existing services/agent-settings and agent-settings-page-layout.ts; switch geometry test/config/ui-settings/agent-settings/agent-rail.test.ts. Main entry mapped (T0024); verify remaining shared outputs and native behavior (NOT RUN). Evidence 90b7324.
+
 ## Expected output
 
 - [ ] Complete delivery outcome

@@ -1,24 +1,28 @@
 import {
-  AGENT_SETTINGS__AGENT_ROW_PROVIDER_ADD_ID,
-  AGENT_SETTINGS__GROUP_PANEL_MODEL_PROVIDERS_ID,
-  AGENT_SETTINGS__SELECT_GLOBAL_ID,
-  AGENT_SETTINGS__SELECT_PROVIDER_ADD_ID,
-  AGENT_SETTINGS__SIDEBAR_ID,
-} from "../../config/definitions/ui-ids/agent-settings-ids.js";
+  ADD_PROVIDER_SELECTION_KEY,
+  PROVIDER_SELECTION_KEY_PREFIX,
+} from "../../config/definitions/agent-settings-selection.js";
 import {
-  SIDEBAR_PROJECTS__AGENT_ENABLE_SWITCH_ID_PREFIX,
-  SIDEBAR_PROJECTS__AGENT_GROUP_PANEL_ID_PREFIX,
-  SIDEBAR_PROJECTS__AGENT_GROUP_TRIGGER_ID_PREFIX,
-  SIDEBAR_PROJECTS__AGENT_INSTALL_LINK_ID_PREFIX,
-  SIDEBAR_PROJECTS__AGENT_ROW_ID_PREFIX,
-  SIDEBAR_PROJECTS__AGENT_ROW_PROVIDER_ID_PREFIX,
-  SIDEBAR_PROJECTS__AGENT_SELECT_ID_PREFIX,
-  SIDEBAR_PROJECTS__AGENT_AVATAR_HIGHLIGHT_ID_PREFIX,
-  SIDEBAR_PROJECTS__GLOBAL_SELECTION_INDICATOR_ID,
-  SIDEBAR_PROJECTS__PROVIDER_SELECTION_INDICATOR_ID_PREFIX,
-  SIDEBAR_PROJECTS__SELECTION_INDICATOR_ID_PREFIX,
-  SIDEBAR_PROJECTS__SELECT_PROVIDER_ID_PREFIX,
-} from "../../config/definitions/ui-ids/sidebar-projects-ids.js";
+  AGENT_SETTINGS__ADD_MORE_SELECTION_PROVIDER_ID,
+  AGENT_SETTINGS__ADD_PROVIDER_ROW_ID,
+  AGENT_SETTINGS__AGENT_ENABLE_SWITCH_ID_PREFIX,
+  AGENT_SETTINGS__AGENT_ROW_ID_PREFIX,
+  AGENT_SETTINGS__AGENT_SELECTION_INDICATOR_ID_PREFIX,
+  AGENT_SETTINGS__AVATAR_HIGHLIGHT_ID_PREFIX,
+  AGENT_SETTINGS__GLOBAL_AVATAR_HIGHLIGHT_ID,
+  AGENT_SETTINGS__GLOBAL_ROW_ID,
+  AGENT_SETTINGS__GLOBAL_SELECTION_INDICATOR_ID,
+  AGENT_SETTINGS__GROUP_PANEL_ID_PREFIX,
+  AGENT_SETTINGS__GROUP_PANEL_MODEL_PROVIDERS_ID,
+  AGENT_SETTINGS__GROUP_TRIGGER_ID_PREFIX,
+  AGENT_SETTINGS__PROVIDER_ROW_ID_PREFIX,
+  AGENT_SETTINGS__PROVIDER_SELECTION_INDICATOR_ID_PREFIX,
+  AGENT_SETTINGS__SELECT_AGENT_ID_PREFIX,
+  AGENT_SETTINGS__SELECT_GLOBAL_ID,
+  AGENT_SETTINGS__SELECT_PROVIDER_ID_PREFIX,
+  AGENT_SETTINGS__SIDEBAR_ID,
+  AGENT_SETTINGS__SIDEBAR_INSTALL_AGENT_ID_PREFIX,
+} from "../../config/definitions/ui-ids/agent-settings-ids.js";
 import {
   div,
   svg,
@@ -217,7 +221,7 @@ function agentLogoButton(
 ): NativeElement {
   const selectId = s.global
     ? AGENT_SETTINGS__SELECT_GLOBAL_ID
-    : `${SIDEBAR_PROJECTS__AGENT_SELECT_ID_PREFIX}${row.key}`;
+    : `${AGENT_SETTINGS__SELECT_AGENT_ID_PREFIX}${row.key}`;
   return div()
     .id(selectId)
     .absolute()
@@ -236,7 +240,11 @@ function agentLogoButton(
     .on_click((_e, cx) => owner.selectAgentList(row.key, cx))
     .child(
       div()
-        .id(`${SIDEBAR_PROJECTS__AGENT_AVATAR_HIGHLIGHT_ID_PREFIX}${row.key}`)
+        .id(
+          s.global
+            ? AGENT_SETTINGS__GLOBAL_AVATAR_HIGHLIGHT_ID
+            : `${AGENT_SETTINGS__AVATAR_HIGHLIGHT_ID_PREFIX}${row.key}`,
+        )
         .absolute()
         .inset_0()
         .rounded(SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_RADIUS_PX)
@@ -271,7 +279,9 @@ export function agentListItem(
   const s = getAgentSelectionState(owner, row);
   const control = s.global || row.installed === undefined ? null : agentListControl(row);
   return div()
-    .id(`${SIDEBAR_PROJECTS__AGENT_ROW_ID_PREFIX}${row.key}`)
+    .id(
+      s.global ? AGENT_SETTINGS__GLOBAL_ROW_ID : `${AGENT_SETTINGS__AGENT_ROW_ID_PREFIX}${row.key}`,
+    )
     .relative()
     .w(SidebarUI.SIDEBAR__WIDTH_PX)
     .h(SidebarUI.ROW__HEIGHT_PX)
@@ -280,8 +290,8 @@ export function agentListItem(
     .child(
       indicator(
         s.global
-          ? SIDEBAR_PROJECTS__GLOBAL_SELECTION_INDICATOR_ID
-          : `${SIDEBAR_PROJECTS__SELECTION_INDICATOR_ID_PREFIX}${row.key}`,
+          ? AGENT_SETTINGS__GLOBAL_SELECTION_INDICATOR_ID
+          : `${AGENT_SETTINGS__AGENT_SELECTION_INDICATOR_ID_PREFIX}${row.key}`,
         s.geometry,
         t,
       ),
@@ -305,7 +315,7 @@ function providerState(
   provider: ProviderRow,
   t: AgentListTheme,
 ): ProviderState {
-  const key = `provider:${provider.id}`;
+  const key = `${PROVIDER_SELECTION_KEY_PREFIX}${provider.id}`;
   const selected = owner.agentListSelection === key;
   const hovered = owner.agentListHover === key;
   const health = provider.health ?? "unknown";
@@ -325,7 +335,7 @@ function providerState(
 
 function providerLogo(owner: AgentListOwner, s: ProviderState, t: AgentListTheme): NativeElement {
   return div()
-    .id(`${SIDEBAR_PROJECTS__SELECT_PROVIDER_ID_PREFIX}${s.id}`)
+    .id(`${AGENT_SETTINGS__SELECT_PROVIDER_ID_PREFIX}${s.id}`)
     .absolute()
     .left(s.geometry.logoButtonLeft)
     .top(s.geometry.logoButtonTop)
@@ -381,7 +391,7 @@ function providerItem(
 ): NativeElement {
   const s = providerState(owner, provider, t);
   return div()
-    .id(`${SIDEBAR_PROJECTS__AGENT_ROW_PROVIDER_ID_PREFIX}${provider.id}`)
+    .id(`${AGENT_SETTINGS__PROVIDER_ROW_ID_PREFIX}${provider.id}`)
     .relative()
     .w(SidebarUI.SIDEBAR__WIDTH_PX)
     .h(SidebarUI.ROW__HEIGHT_PX)
@@ -389,7 +399,7 @@ function providerItem(
     .on_hover(hoverTracker(owner, s.key))
     .child(
       indicator(
-        `${SIDEBAR_PROJECTS__PROVIDER_SELECTION_INDICATOR_ID_PREFIX}${provider.id}`,
+        `${AGENT_SETTINGS__PROVIDER_SELECTION_INDICATOR_ID_PREFIX}${provider.id}`,
         s.geometry,
         t,
       ),
@@ -398,12 +408,12 @@ function providerItem(
 }
 
 function providerAddItem(owner: AgentListOwner, t: AgentListTheme): NativeElement {
-  const key = "provider:add";
+  const key = ADD_PROVIDER_SELECTION_KEY;
   const selected = owner.agentListSelection === key;
   const hovered = owner.agentListHover === key;
   const g = agentListGeometry(selected, hovered);
   return div()
-    .id(AGENT_SETTINGS__AGENT_ROW_PROVIDER_ADD_ID)
+    .id(AGENT_SETTINGS__ADD_PROVIDER_ROW_ID)
     .relative()
     .w(SidebarUI.SIDEBAR__WIDTH_PX)
     .h(SidebarUI.ROW__HEIGHT_PX)
@@ -429,7 +439,7 @@ function providerAddItem(owner: AgentListOwner, t: AgentListTheme): NativeElemen
     )
     .child(
       div()
-        .id(AGENT_SETTINGS__SELECT_PROVIDER_ADD_ID)
+        .id(AGENT_SETTINGS__ADD_MORE_SELECTION_PROVIDER_ID)
         .absolute()
         .left(g.logoButtonLeft)
         .top(g.logoButtonTop)
@@ -489,7 +499,7 @@ function AgentAvailabilitySwitch(
 ): NativeElement {
   const switchLeft = LOGO_BUTTON_RIGHT - SidebarUI.ENABLE_SWITCH__WIDTH_PX;
   return div()
-    .id(`${SIDEBAR_PROJECTS__AGENT_ENABLE_SWITCH_ID_PREFIX}${row.key}`)
+    .id(`${AGENT_SETTINGS__AGENT_ENABLE_SWITCH_ID_PREFIX}${row.key}`)
     .absolute()
     .left(switchLeft)
     .top(SidebarUI.ENABLE_SWITCH__TOP_OFFSET_PX)
@@ -551,12 +561,12 @@ function installAction(owner: AgentListOwner, row: AgentListRow, t: AgentListThe
     .child(svg("mods/orca-assets/download.svg").size(14));
   const hit = h_flex().w(30).h(27).items_center().justify_center().child(glyph);
   const action = row.homepage
-    ? Link.new(`${SIDEBAR_PROJECTS__AGENT_INSTALL_LINK_ID_PREFIX}${row.key}`)
+    ? Link.new(`${AGENT_SETTINGS__SIDEBAR_INSTALL_AGENT_ID_PREFIX}${row.key}`)
         .href(row.homepage)
         .tooltip("Install " + row.name)
         .child(hit)
     : div()
-        .id(`${SIDEBAR_PROJECTS__AGENT_INSTALL_LINK_ID_PREFIX}${row.key}`)
+        .id(`${AGENT_SETTINGS__SIDEBAR_INSTALL_AGENT_ID_PREFIX}${row.key}`)
         .role("button")
         .accessibility_label("Install " + row.name)
         .tooltip("Install " + row.name)
@@ -774,16 +784,17 @@ function DraggableAgentGroupRows<T>(
 
 function agentCategoryGroup(
   owner: AgentListOwner,
-  title: string,
+  category: "official" | "unofficial",
   rows: AgentListRow[],
   scroll: ScrollHandle,
   t: AgentListTheme,
 ): NativeElement {
-  const key = title === "Official" ? "officialAgentListOpen" : "unofficialAgentListOpen";
+  const title = category === "official" ? "Official" : "Unofficial";
+  const key = category === "official" ? "officialAgentListOpen" : "unofficialAgentListOpen";
   const open = owner[key] !== false;
   const action = `${open ? "Collapse" : "Expand"} ${title}`;
-  const medal = title === "Official" ? "🏅" : "🥉";
-  const isUnofficial = title === "Unofficial";
+  const medal = category === "official" ? "🏅" : "🥉";
+  const isUnofficial = category === "unofficial";
   const rowsInGroup = agentListRows(rows);
   const displayed = isUnofficial
     ? applyAgentListOrder(rowsInGroup, readAgentListOrder().unofficial, (row) => row.key)
@@ -795,7 +806,7 @@ function agentCategoryGroup(
     };
   const { height, scroll: overflow } = agentListViewport(displayed.length);
   const folder = agentGroupCollapsibleTrigger(
-    `${SIDEBAR_PROJECTS__AGENT_GROUP_TRIGGER_ID_PREFIX}${title.toLowerCase()}`,
+    `${AGENT_SETTINGS__GROUP_TRIGGER_ID_PREFIX}${category}`,
     action,
     (cx) => {
       owner[key] = !open;
@@ -805,7 +816,7 @@ function agentCategoryGroup(
     t,
   );
   const list = v_flex()
-    .id(`${SIDEBAR_PROJECTS__AGENT_GROUP_PANEL_ID_PREFIX}${title.toLowerCase()}`)
+    .id(`${AGENT_SETTINGS__GROUP_PANEL_ID_PREFIX}${category}`)
     .when(isUnofficial, (el) =>
       el
         .on_mouse_move((e, cx) => handleSidebarDragMove(owner, "unofficial", e, cx))
@@ -848,7 +859,7 @@ function modelProviderGroup(
   };
   const { height, scroll: overflow } = agentListViewport(displayed.length + 1);
   const folder = agentGroupCollapsibleTrigger(
-    `${SIDEBAR_PROJECTS__AGENT_GROUP_TRIGGER_ID_PREFIX}model-providers`,
+    `${AGENT_SETTINGS__GROUP_TRIGGER_ID_PREFIX}model-providers`,
     action,
     (cx) => {
       owner.providerAgentListOpen = !open;
@@ -896,6 +907,21 @@ export function agentListView(
   providers: ProviderRow[],
   t: AgentListTheme,
 ): NativeElement {
+  const agentKeys = new Set(["global"]);
+  const uniqueAgents = (rows: AgentListRow[]) =>
+    rows.filter((row) => {
+      if (agentKeys.has(row.key)) return false;
+      agentKeys.add(row.key);
+      return true;
+    });
+  const officialRows = uniqueAgents(official);
+  const unofficialRows = uniqueAgents(unofficial);
+  const providerIds = new Set<string>();
+  const providerRows = providers.filter((provider) => {
+    if (providerIds.has(provider.id)) return false;
+    providerIds.add(provider.id);
+    return true;
+  });
   return v_flex()
     .id(AGENT_SETTINGS__SIDEBAR_ID)
     .w(SidebarUI.SIDEBAR__WIDTH_PX)
@@ -913,8 +939,10 @@ export function agentListView(
         .justify_center()
         .child(div().w(32).h(2).rounded_full().bg(t.border)),
     )
-    .child(agentCategoryGroup(owner, "Official", official, owner.officialAgentListScroll, t))
-    .child(agentCategoryGroup(owner, "Unofficial", unofficial, owner.unofficialAgentListScroll, t))
+    .child(agentCategoryGroup(owner, "official", officialRows, owner.officialAgentListScroll, t))
+    .child(
+      agentCategoryGroup(owner, "unofficial", unofficialRows, owner.unofficialAgentListScroll, t),
+    )
     .child(
       div()
         .w_full()
@@ -924,5 +952,5 @@ export function agentListView(
         .justify_center()
         .child(div().w(32).h(2).rounded_full().bg(t.border)),
     )
-    .child(modelProviderGroup(owner, providers, t));
+    .child(modelProviderGroup(owner, providerRows, t));
 }

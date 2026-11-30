@@ -1,3 +1,7 @@
+import {
+  ADD_PROVIDER_SELECTION_KEY,
+  PROVIDER_SELECTION_KEY_PREFIX,
+} from "../../config/definitions/agent-settings-selection.js";
 import { View, div, type Context, type NativeElement } from "gpui-kit";
 import {
   Button,
@@ -2710,13 +2714,22 @@ export default class AgentManager extends View {
     });
   }
 
+  isAddProviderRequest(key: string): boolean {
+    return (
+      key === ADD_PROVIDER_SELECTION_KEY ||
+      (key === `${PROVIDER_SELECTION_KEY_PREFIX}add` && !Object.hasOwn(this.providers, "add"))
+    );
+  }
+
   openRequestedAgent(key: string, cx: Context): void {
-    if (key !== "provider:add" && this.adding) {
+    const addProvider = this.isAddProviderRequest(key);
+    if (!addProvider && this.adding) {
       const draft = this.adding;
       if (!this.cancelNewCard(draft, cx)) this.adding = null;
     }
-    if (key === "provider:add") this.openProviderAdd();
-    else if (key.startsWith("provider:")) this.openProvider(key.slice("provider:".length));
+    if (addProvider) this.openProviderAdd();
+    else if (key.startsWith(PROVIDER_SELECTION_KEY_PREFIX))
+      this.openProvider(key.slice(PROVIDER_SELECTION_KEY_PREFIX.length));
     else this.openAgent(key);
     this.focusKey =
       this.railSelection === "global" || this.railSelection === "providers"
@@ -2774,8 +2787,8 @@ export default class AgentManager extends View {
     if (this.railSelection === "providers") {
       selectedKey =
         this.adding || !this.selectedProviderId
-          ? "provider:add"
-          : `provider:${this.selectedProviderId}`;
+          ? ADD_PROVIDER_SELECTION_KEY
+          : `${PROVIDER_SELECTION_KEY_PREFIX}${this.selectedProviderId}`;
     }
     const selected = shared("agent-manager.selected");
     if (!hasStringKey(selected) || selected.key !== selectedKey)

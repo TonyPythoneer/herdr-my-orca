@@ -3,6 +3,25 @@ import { readFileSync, readdirSync } from "node:fs";
 import { test } from "vite-plus/test";
 
 const MIGRATED_IDS: ReadonlyArray<readonly [previous: string, current: string]> = [
+  ["sidebar-projects--select-agent-", "agent-settings--select-agent-"],
+  ["sidebar-projects--select-provider-", "agent-settings--select-provider-"],
+  ["sidebar-projects--agent-enable-switch-", "agent-settings--agent-enable-switch-"],
+  ["sidebar-projects--install-agent-", "agent-settings--sidebar-install-agent-"],
+  ["sidebar-projects--agent-row-", "agent-settings--agent-row-"],
+  ["sidebar-projects--agent-row-provider-", "agent-settings--provider-row-"],
+  ["sidebar-projects--avatar-highlight-", "agent-settings--avatar-highlight-"],
+  ["sidebar-projects--selection-indicator-global", "agent-settings--global-selection-indicator"],
+  [
+    "sidebar-projects--selection-indicator-provider-",
+    "agent-settings--provider-selection-indicator-",
+  ],
+  ["sidebar-projects--selection-indicator-", "agent-settings--agent-selection-indicator-"],
+  ["sidebar-projects--group-trigger-", "agent-settings--group-trigger-"],
+  ["sidebar-projects--group-panel-", "agent-settings--group-panel-"],
+  ["header--panel-native-clock", "right-sidebar--width-transition-driver"],
+  ["header--sidebar-native-clock", "left-sidebar--width-transition-driver"],
+  ["agent-settings--select-provider-add", "agent-settings--add-more-selection-provider"],
+  ["source-control--change-list", "source-control--change-list-viewport"],
   ["orca-diff-rows", "diff--rows-list"],
   ["orca-diff-x", "diff--horizontal-scroll-area"],
   ["tm-add", "tasks--add-task-button"],

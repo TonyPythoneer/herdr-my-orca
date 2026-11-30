@@ -13,6 +13,7 @@
 - Target: refactor/ai-first-ui-architecture
 
 ## Scope
+
 - Read: AGENTS.md
 - Read: docs/naming.md
 - Read: .agents/skills/herdr-app-always-goes-live/SKILL.md
@@ -28,6 +29,7 @@
 - Logic: Historical status (reference only; no current claim or completion): IN PROGRESS.
 - Logic: Diff boundary violation resolved: services/source-control/diff-rows.ts owns parsing/ROW; existing delivery row unchanged; UI width in diff-viewer.ts config. Earlier diff-lines.ts extraction broke delivery (ERR_MODULE_NOT_FOUND); do not repeat. Prior moves: new-tab-models→config; focus/repoMark→components; tab geometry→composables. repoMark legacy delivery needs #37. No arbitrary splitting/forced abstractions. T0024/25.
 - Logic: Upstream a6e5cd7 (historical, reverify final candidate): Refresh-policy slice (2026-11-30): `native-bottom-status-bar.ts` now imports its 2,000ms minimum and 300,000ms fallback refresh intervals from `config/system-settings/status-bar.ts`, removing duplicate local definitions without changing values. Focused status-flow and refresh-gate tests passed (30 tests); full test suite passed (214 files / 1,619 tests), architecture check passed (657 files / 436 runtime edges), strict UI IDs passed, delivery pack and verifier passed, and generated-output check reports 368 managed files match. Native validation: `NOT RUN`.
+
 ## Expected output
 
 - [ ] Complete delivery outcome

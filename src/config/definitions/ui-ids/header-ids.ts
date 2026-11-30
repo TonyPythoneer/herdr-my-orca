@@ -3,8 +3,6 @@ export const HEADER__TAB_BAR_LIST_ID = "header--tab-bar-list";
 export const HEADER__TAB_BAR_VIEWPORT_ID = "header--tab-bar-viewport";
 export const HEADER__TAB_DRAG_DROP_TARGET_ID_PREFIX = "header--tab-drag-drop-target-";
 export const HEADER__CLOSE_DIALOG_ID = "header--close-dialog";
-export const HEADER__PANEL_NATIVE_CLOCK_ID = "header--panel-native-clock";
-export const HEADER__SIDEBAR_NATIVE_CLOCK_ID = "header--sidebar-native-clock";
 export const HEADER__UNIFIED_GAP_ID = "header--unified-gap";
 export const HEADER__LEFT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID =
   "header--left-sidebar-visibility-toggle-button";
@@ -25,3 +23,11 @@ export const HEADER__TITLEBAR_COLLAPSE_BUTTON_ID_PREFIX = "header--titlebar-coll
 export const HEADER__MINIMIZE_WINDOW_BUTTON_ID = "header--minimize-window-button";
 export const HEADER__MAXIMIZE_WINDOW_BUTTON_ID = "header--maximize-window-button";
 export const HEADER__CLOSE_WINDOW_BUTTON_ID = "header--close-window-button";
+export const HEADER__STICKY_ACTIVE_TAB_ROOT_ID_PREFIX = "header--sticky-active-tab-root-";
+export const HEADER__STICKY_ACTIVE_TAB_ACTIVE_LAYER_ID_PREFIX =
+  "header--sticky-active-tab-active-layer-";
+export const HEADER__STICKY_ACTIVE_TAB_HOVER_LAYER_ID_PREFIX =
+  "header--sticky-active-tab-hover-layer-";
+export const HEADER__STICKY_ACTIVE_TAB_CLOSE_TAB_ID_PREFIX = "header--sticky-active-tab-close-tab-";
+export const HEADER__STICKY_ACTIVE_TAB_COLLAPSE_PANE_ID_PREFIX =
+  "header--sticky-active-tab-collapse-pane-";
