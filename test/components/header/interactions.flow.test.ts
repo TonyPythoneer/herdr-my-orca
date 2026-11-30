@@ -9,15 +9,13 @@ import {
   HEADER__TAB_ID_PREFIX,
   HEADER__TITLEBAR_COLLAPSE_BUTTON_ID_PREFIX,
 } from "../../../src/config/definitions/ui-ids/header-ids.js";
-import { hostState, nodeOf } from "../../delivered/orca-header/host.js";
+import { hostState, nodeOf } from "../../support/header-test-host.js";
 
-vi.mock("gpui-kit", async () =>
-  (await import("../../delivered/orca-header/host.js")).flowGpuiKit(),
-);
+vi.mock("gpui-kit", async () => (await import("../../support/header-test-host.js")).flowGpuiKit());
 vi.mock("gpui-base", async () =>
-  (await import("../../delivered/orca-header/host.js")).flowGpuiBase(),
+  (await import("../../support/header-test-host.js")).flowGpuiBase(),
 );
-vi.mock("herdr", async () => (await import("../../delivered/orca-header/host.js")).herdr());
+vi.mock("herdr", async () => (await import("../../support/header-test-host.js")).herdr());
 
 type Entry = [string, unknown];
 type RawNode = { n: string; a: unknown[]; c: Entry[] };

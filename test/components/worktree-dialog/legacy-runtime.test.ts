@@ -1,7 +1,7 @@
 import { beforeEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import type { Context } from "gpui-kit";
-import { asContext, asRecorder, type Rec } from "../../delivered/orca-worktree/recording.js";
+import { asContext, asRecorder, type Rec } from "./recording.js";
 
 type ExecOptions = { cwd?: string | null; on?: string | null; timeout?: number };
 type Reply = { code: number; stdout: string; stderr: string };
@@ -28,11 +28,11 @@ function reply(args: string[]): Reply {
 }
 
 vi.mock("gpui-kit", async () => {
-  const { element } = await import("../../delivered/orca-worktree/recording.js");
+  const { element } = await import("./recording.js");
   return { View: class View {}, div: element("div") };
 });
 vi.mock("gpui-base", async () => {
-  const { element } = await import("../../delivered/orca-worktree/recording.js");
+  const { element } = await import("./recording.js");
   return {
     v_flex: element("v_flex"),
     h_flex: element("h_flex"),

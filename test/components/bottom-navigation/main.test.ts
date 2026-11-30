@@ -12,11 +12,11 @@ import {
   setAgentConfigRuntime,
   type AgentConfigRuntime,
 } from "../../support/agent-config-runtime.js";
-import { hostState, nodeOf, resetHostState } from "../../delivered/orca-header/host.js";
+import { hostState, nodeOf, resetHostState } from "../../support/header-test-host.js";
 
-vi.mock("gpui-kit", async () => (await import("../../delivered/orca-header/host.js")).gpuiKit());
-vi.mock("gpui-base", async () => (await import("../../delivered/orca-header/host.js")).gpuiBase());
-vi.mock("herdr", async () => (await import("../../delivered/orca-header/host.js")).herdr());
+vi.mock("gpui-kit", async () => (await import("../../support/header-test-host.js")).gpuiKit());
+vi.mock("gpui-base", async () => (await import("../../support/header-test-host.js")).gpuiBase());
+vi.mock("herdr", async () => (await import("../../support/header-test-host.js")).herdr());
 
 type Node = ReturnType<typeof nodeOf>;
 

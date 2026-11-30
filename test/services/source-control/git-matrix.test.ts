@@ -38,7 +38,7 @@ type PrState = {
 };
 type Outcome<T> = { ok?: T; error?: string };
 
-const GOLDEN = new URL("../../delivered/orca-changes/git-matrix.golden.json", import.meta.url);
+const GOLDEN = new URL("./git-matrix.golden.json", import.meta.url);
 const OID = "a".repeat(40),
   TRACKED = "b".repeat(40);
 

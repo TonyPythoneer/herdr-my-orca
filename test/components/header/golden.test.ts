@@ -10,11 +10,11 @@ import {
   HEADER__TITLEBAR_COLLAPSE_BUTTON_ID_PREFIX,
 } from "../../../src/config/definitions/ui-ids/header-ids.js";
 import Tabs from "../../../src/components/header/native-tab-bar.js";
-import { hostState, nodeOf } from "../../delivered/orca-header/host.js";
+import { hostState, nodeOf } from "../../support/header-test-host.js";
 
-vi.mock("gpui-kit", async () => (await import("../../delivered/orca-header/host.js")).gpuiKit());
-vi.mock("gpui-base", async () => (await import("../../delivered/orca-header/host.js")).gpuiBase());
-vi.mock("herdr", async () => (await import("../../delivered/orca-header/host.js")).herdr());
+vi.mock("gpui-kit", async () => (await import("../../support/header-test-host.js")).gpuiKit());
+vi.mock("gpui-base", async () => (await import("../../support/header-test-host.js")).gpuiBase());
+vi.mock("herdr", async () => (await import("../../support/header-test-host.js")).herdr());
 
 type Step = (t: Tabs, o: Opts) => void;
 type Opts = {

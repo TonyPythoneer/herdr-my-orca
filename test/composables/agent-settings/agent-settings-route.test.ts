@@ -9,16 +9,11 @@ import {
   SETTINGS_SIDEBAR_PX,
 } from "../../../src/composables/agent-settings/agent-settings-route.js";
 import Tabs from "../../../src/components/header/native-tab-bar.js";
-import {
-  hostState,
-  nodeOf,
-  resetHostState,
-  type TaskFn,
-} from "../../delivered/orca-header/host.js";
+import { hostState, nodeOf, resetHostState, type TaskFn } from "../../support/header-test-host.js";
 
-vi.mock("gpui-kit", async () => (await import("../../delivered/orca-header/host.js")).gpuiKit());
-vi.mock("gpui-base", async () => (await import("../../delivered/orca-header/host.js")).gpuiBase());
-vi.mock("herdr", async () => (await import("../../delivered/orca-header/host.js")).herdr());
+vi.mock("gpui-kit", async () => (await import("../../support/header-test-host.js")).gpuiKit());
+vi.mock("gpui-base", async () => (await import("../../support/header-test-host.js")).gpuiBase());
+vi.mock("herdr", async () => (await import("../../support/header-test-host.js")).herdr());
 
 beforeEach(() => {
   resetHostState();

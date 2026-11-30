@@ -100,10 +100,7 @@ vi.mock("herdr", () => ({
 }));
 
 const GOLDEN = JSON.parse(
-  readFileSync(
-    new URL("../../delivered/orca-right-sidebar-header/render.golden.json", import.meta.url),
-    "utf8",
-  ),
+  readFileSync(new URL("./render.golden.json", import.meta.url), "utf8"),
 ) as Golden;
 const REPO = { code: 0, stdout: "/repo\n", stderr: "" };
 const NOT_REPO = { code: 128, stdout: "", stderr: "fatal" };

@@ -3,21 +3,14 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { test, vi } from "vite-plus/test";
 import type { AsyncContext, Context } from "gpui-kit";
-import {
-  asRecorder,
-  cleanse,
-  handlers,
-  plain,
-  type HandlerRecord,
-  type Rec,
-} from "../../delivered/orca-handoff/recording.js";
+import { asRecorder, cleanse, handlers, plain, type HandlerRecord, type Rec } from "./recording.js";
 import {
   buildAgentSessionForkPrompt,
   buildAgentSessionContinuationPrompt,
 } from "../../../src/services/agent-handoff/transcript.js";
 import HandoffDialog from "../../../src/components/agent-handoff/native-agent-handoff";
 
-const GOLDEN = new URL("../../delivered/orca-handoff/main.golden.json", import.meta.url);
+const GOLDEN = new URL("./main.golden.json", import.meta.url);
 
 type InventoryAgent = { key: string; name: string; run: string[]; installed: boolean };
 type GoldenOptions = {
@@ -79,15 +72,15 @@ function harness(): GoldenHarness {
 }
 
 vi.mock("gpui-kit", async () => {
-  const { element } = await import("../../delivered/orca-handoff/recording.js");
+  const { element } = await import("./recording.js");
   return { View: class View {}, div: element("div"), svg: element("svg") };
 });
 vi.mock("gpui-base", async () => {
-  const { element } = await import("../../delivered/orca-handoff/recording.js");
+  const { element } = await import("./recording.js");
   return { v_flex: element("v_flex"), h_flex: element("h_flex") };
 });
 vi.mock("herdr", async () => {
-  const { theme } = await import("../../delivered/orca-handoff/recording.js");
+  const { theme } = await import("./recording.js");
   return {
     run: (name: string, args?: Record<string, unknown>) => harness().run(name, args),
     props: () => harness().props(),

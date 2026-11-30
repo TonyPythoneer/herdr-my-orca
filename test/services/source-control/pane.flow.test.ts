@@ -10,11 +10,15 @@ import {
   resetHost,
   world,
   type RecordedNode,
-} from "../../delivered/orca-diff/host.js";
+} from "../../support/agent-config-test-host.js";
 
-vi.mock("gpui-kit", async () => (await import("../../delivered/orca-diff/host.js")).gpuiKit());
-vi.mock("gpui-base", async () => (await import("../../delivered/orca-diff/host.js")).gpuiBase());
-vi.mock("herdr", async () => (await import("../../delivered/orca-diff/host.js")).herdr());
+vi.mock("gpui-kit", async () =>
+  (await import("../../support/agent-config-test-host.js")).gpuiKit(),
+);
+vi.mock("gpui-base", async () =>
+  (await import("../../support/agent-config-test-host.js")).gpuiBase(),
+);
+vi.mock("herdr", async () => (await import("../../support/agent-config-test-host.js")).herdr());
 
 beforeEach(() => {
   resetHost();

@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, basename } from "node:path";
-import { asContext } from "../../delivered/orca-worktree/recording.js";
+import { asContext } from "./recording.js";
 
 type ExecOptions = { cwd?: string; timeout?: number; on?: string | null };
 type ExecResult = { code: number; stdout: string; stderr: string };

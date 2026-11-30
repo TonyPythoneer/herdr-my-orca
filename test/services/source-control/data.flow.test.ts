@@ -11,7 +11,7 @@ import {
   untrackedPreview,
 } from "../../../src/services/source-control/diff-rows.js";
 import { diffWidth } from "../../../src/components/diff/native-diff.js";
-import { goldenSuite } from "../../delivered/orca-diff/golden.js";
+import { goldenSuite } from "../../support/golden.js";
 
 const READ_LENGTH = 8;
 const ok = (stdout = "", code = 0, stderr = ""): ExecResult => ({ code, stdout, stderr });

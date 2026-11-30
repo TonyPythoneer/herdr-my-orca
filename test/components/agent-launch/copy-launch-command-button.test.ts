@@ -3,7 +3,7 @@ import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
 } from "../../support/agent-config-runtime.js";
-import { handler } from "../../delivered/orca-diff/host.js";
+import { handler } from "../../support/agent-config-test-host.js";
 import {
   copyLaunchCommandButton,
   type LaunchCommandPreviewInput,

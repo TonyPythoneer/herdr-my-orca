@@ -11,11 +11,11 @@ import {
   setPointer,
   clearPointer,
   type TestPane,
-} from "../../delivered/orca-pane-header/host.js";
-import { nodeOf, type RecordedNode } from "../../delivered/orca-pane-header/recording.js";
+} from "../../support/pane-header-test-host.js";
+import { nodeOf, type RecordedNode } from "./recording.js";
 
 vi.mock("gpui-kit", async () => {
-  const { View, element } = await import("../../delivered/orca-pane-header/recording.js");
+  const { View, element } = await import("./recording.js");
   return {
     View,
     div: element("div", true),
@@ -25,12 +25,12 @@ vi.mock("gpui-kit", async () => {
 });
 
 vi.mock("gpui-base", async () => {
-  const { element } = await import("../../delivered/orca-pane-header/recording.js");
+  const { element } = await import("./recording.js");
   return { h_flex: element("h_flex", true), v_flex: element("v_flex", true) };
 });
 
 vi.mock("herdr", async () => {
-  const { herdrMock } = await import("../../delivered/orca-pane-header/host.js");
+  const { herdrMock } = await import("../../support/pane-header-test-host.js");
   return herdrMock();
 });
 

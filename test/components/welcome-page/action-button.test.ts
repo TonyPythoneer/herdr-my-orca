@@ -3,7 +3,7 @@ import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
 } from "../../support/agent-config-runtime.js";
-import { handler } from "../../delivered/orca-diff/host.js";
+import { handler } from "../../support/agent-config-test-host.js";
 import { actionButton } from "../../../src/components/welcome-page/native-welcome-page";
 import { WELCOME_PAGE__ADD_PROJECT_BUTTON_ID } from "../../../src/config/definitions/ui-ids/welcome-page-ids.js";
 

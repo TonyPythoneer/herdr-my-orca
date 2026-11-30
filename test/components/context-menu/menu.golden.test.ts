@@ -17,22 +17,20 @@ import {
   contextOf,
   focusHandle,
   type Effect,
-} from "../../delivered/orca-context-menu/host.js";
+} from "../../support/context-menu-test-host.js";
 import { AGENT } from "../../../src/config/definitions/agent-catalog.js";
 
 vi.mock("gpui-kit", async () => {
-  const { element } = await import("../../delivered/orca-context-menu/host.js");
+  const { element } = await import("../../support/context-menu-test-host.js");
   return { View: class {}, div: element("div"), svg: element("svg") };
 });
 vi.mock("gpui-base", async () => {
-  const { element } = await import("../../delivered/orca-context-menu/host.js");
+  const { element } = await import("../../support/context-menu-test-host.js");
   return { h_flex: element("h_flex"), v_flex: element("v_flex") };
 });
-vi.mock("herdr", async () =>
-  (await import("../../delivered/orca-context-menu/host.js")).herdrMock(),
-);
+vi.mock("herdr", async () => (await import("../../support/context-menu-test-host.js")).herdrMock());
 vi.mock("../../../src/services/desktop/clip.ts", async () => {
-  const { host } = await import("../../delivered/orca-context-menu/host.js");
+  const { host } = await import("../../support/context-menu-test-host.js");
   return { copyText: (text: unknown, cx: unknown) => host.onCopy?.(text, cx) };
 });
 vi.mock("../../../src/services/agent-handoff/transcript.ts", () => ({

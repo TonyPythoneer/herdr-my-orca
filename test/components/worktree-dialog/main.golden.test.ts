@@ -3,14 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import type { Context } from "gpui-kit";
-import {
-  asContext,
-  asRecorder,
-  cleanse,
-  handlers,
-  plain,
-  type Rec,
-} from "../../delivered/orca-worktree/recording.js";
+import { asContext, asRecorder, cleanse, handlers, plain, type Rec } from "./recording.js";
 
 type ExecOptions = { cwd?: string; on?: string | null; timeout?: number };
 type ExecResult = { code: number; stdout?: string; stderr?: string };
@@ -65,11 +58,11 @@ const current = vi.hoisted(() => ({
 }));
 
 vi.mock("gpui-kit", async () => {
-  const { element } = await import("../../delivered/orca-worktree/recording.js");
+  const { element } = await import("./recording.js");
   return { View: class View {}, div: element("div") };
 });
 vi.mock("gpui-base", async () => {
-  const { element } = await import("../../delivered/orca-worktree/recording.js");
+  const { element } = await import("./recording.js");
   return {
     v_flex: element("v_flex"),
     h_flex: element("h_flex"),
@@ -79,7 +72,7 @@ vi.mock("gpui-base", async () => {
   };
 });
 vi.mock("herdr", async () => {
-  const { theme } = await import("../../delivered/orca-worktree/recording.js");
+  const { theme } = await import("./recording.js");
   return {
     run: (name: string, args?: unknown) => current.run(name, args),
     props: () => current.props(),
@@ -95,7 +88,7 @@ vi.mock("herdr", async () => {
 
 import Worktree from "../../../src/components/worktree-dialog/native-worktree-dialog.js";
 
-const GOLDEN = new URL("../../delivered/orca-worktree/main.golden.json", import.meta.url);
+const GOLDEN = new URL("./main.golden.json", import.meta.url);
 const settle = async () => {
   for (let i = 0; i < 40; i++) await new Promise((resolve) => setImmediate(resolve));
 };

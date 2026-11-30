@@ -2,8 +2,8 @@ import {
   agentConfigRuntime,
   setAgentConfigRuntime,
   type AgentConfigHandler,
-} from "../../support/agent-config-runtime.js";
-import { recordedElement } from "../../stubs/gpui-recording.js";
+} from "./agent-config-runtime.js";
+import { recordedElement } from "../stubs/gpui-recording.js";
 
 export type TestRange = { start: number; end: number };
 export type TestExecResult = { code: number; stdout: string; stderr: string };

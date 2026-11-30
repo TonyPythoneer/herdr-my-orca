@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { ScrollHandle } from "gpui-base";
-import { nodeOf, resetHost, type RecordedNode } from "../../delivered/orca-diff/host.js";
+import { nodeOf, resetHost, type RecordedNode } from "../../support/agent-config-test-host.js";
 import {
   agentAgentListOwner,
   agentSettingsOpen,

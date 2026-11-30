@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test, vi } from "vite-plus/test";
 import type { AsyncContext } from "gpui-kit";
 import Diff from "../../../src/components/diff/native-diff.js";
-import { fake } from "../../delivered/orca-diff/host.js";
+import { fake } from "../../support/agent-config-test-host.js";
 
 const pending = vi.hoisted((): ((rows: string[]) => void)[] => []);
 

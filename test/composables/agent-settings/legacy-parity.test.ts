@@ -22,11 +22,11 @@ import {
 import { stripLeadingAgentTitleDecoration } from "../../../src/services/tabs/tab-title.js";
 import { tint } from "../../../src/components/header/tab-item.js";
 import { headerTheme } from "../../../src/components/header/theme.js";
-import { hostState, resetHostState } from "../../delivered/orca-header/host.js";
+import { hostState, resetHostState } from "../../support/header-test-host.js";
 
-vi.mock("gpui-kit", async () => (await import("../../delivered/orca-header/host.js")).gpuiKit());
-vi.mock("gpui-base", async () => (await import("../../delivered/orca-header/host.js")).gpuiBase());
-vi.mock("herdr", async () => (await import("../../delivered/orca-header/host.js")).herdr());
+vi.mock("gpui-kit", async () => (await import("../../support/header-test-host.js")).gpuiKit());
+vi.mock("gpui-base", async () => (await import("../../support/header-test-host.js")).gpuiBase());
+vi.mock("herdr", async () => (await import("../../support/header-test-host.js")).herdr());
 
 beforeEach(() => {
   resetHostState();

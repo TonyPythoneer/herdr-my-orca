@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import Tabs from "../../../src/components/header/native-tab-bar.js";
-import { cxOf, hostState, resetHostState, type TaskFn } from "../../delivered/orca-header/host.js";
+import { cxOf, hostState, resetHostState, type TaskFn } from "../../support/header-test-host.js";
 
-vi.mock("gpui-kit", async () => (await import("../../delivered/orca-header/host.js")).gpuiKit());
-vi.mock("gpui-base", async () => (await import("../../delivered/orca-header/host.js")).gpuiBase());
-vi.mock("herdr", async () => (await import("../../delivered/orca-header/host.js")).herdr());
+vi.mock("gpui-kit", async () => (await import("../../support/header-test-host.js")).gpuiKit());
+vi.mock("gpui-base", async () => (await import("../../support/header-test-host.js")).gpuiBase());
+vi.mock("herdr", async () => (await import("../../support/header-test-host.js")).herdr());
 
 beforeEach(() => {
   resetHostState();

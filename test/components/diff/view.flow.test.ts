@@ -1,16 +1,26 @@
 import assert from "node:assert/strict";
 import { beforeEach, vi } from "vite-plus/test";
 import type { AsyncContext, Context } from "gpui-kit";
-import { goldenSuite } from "../../delivered/orca-diff/golden.js";
+import { goldenSuite } from "../../support/golden.js";
 import { diffBody, type DiffBodyTheme } from "../../../src/components/diff/diff-body.js";
 import type { DiffRow } from "../../../src/services/source-control/diff-rows.js";
 import type { DiffTarget } from "../../../src/services/source-control/diff-data.js";
 import Diff from "../../../src/components/diff/native-diff.js";
-import { fake, handler, nodeOrValue, resetHost, world } from "../../delivered/orca-diff/host.js";
+import {
+  fake,
+  handler,
+  nodeOrValue,
+  resetHost,
+  world,
+} from "../../support/agent-config-test-host.js";
 
-vi.mock("gpui-kit", async () => (await import("../../delivered/orca-diff/host.js")).gpuiKit());
-vi.mock("gpui-base", async () => (await import("../../delivered/orca-diff/host.js")).gpuiBase());
-vi.mock("herdr", async () => (await import("../../delivered/orca-diff/host.js")).herdr());
+vi.mock("gpui-kit", async () =>
+  (await import("../../support/agent-config-test-host.js")).gpuiKit(),
+);
+vi.mock("gpui-base", async () =>
+  (await import("../../support/agent-config-test-host.js")).gpuiBase(),
+);
+vi.mock("herdr", async () => (await import("../../support/agent-config-test-host.js")).herdr());
 
 beforeEach(() => {
   resetHost();

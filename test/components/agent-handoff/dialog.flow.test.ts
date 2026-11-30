@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test, vi } from "vite-plus/test";
 import type { Context } from "gpui-kit";
-import { asRecorder, type Rec } from "../../delivered/orca-handoff/recording.js";
+import { asRecorder, type Rec } from "./recording.js";
 import HandoffDialog from "../../../src/components/agent-handoff/native-agent-handoff.ts";
 
 type ExecOptions = { cwd?: string };
@@ -20,15 +20,15 @@ const host = vi.hoisted(() => ({
 }));
 
 vi.mock("gpui-kit", async () => {
-  const { element } = await import("../../delivered/orca-handoff/recording.js");
+  const { element } = await import("./recording.js");
   return { View: class View {}, div: element("div"), svg: element("svg") };
 });
 vi.mock("gpui-base", async () => {
-  const { element } = await import("../../delivered/orca-handoff/recording.js");
+  const { element } = await import("./recording.js");
   return { v_flex: element("v_flex"), h_flex: element("h_flex") };
 });
 vi.mock("herdr", async () => {
-  const { theme } = await import("../../delivered/orca-handoff/recording.js");
+  const { theme } = await import("./recording.js");
   return {
     run: (cmd: string, args?: RunArgs) => host.run(cmd, args),
     props: () => host.props(),

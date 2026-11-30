@@ -26,7 +26,7 @@ import {
   theme,
   type HandlerRecord,
   type Rec,
-} from "../../delivered/orca-changes/recording.js";
+} from "./recording.js";
 
 type Palette = Record<string, string | boolean>;
 type Space = { id: string; folder: string; machine: string | null; active?: boolean };
@@ -76,7 +76,7 @@ type Scope = {
 type MainModule = typeof import("../../../src/components/source-control/native-source-control.js");
 type ChangesView = InstanceType<MainModule["default"]>;
 
-const GOLDEN = new URL("../../delivered/orca-changes/main.golden.json", import.meta.url);
+const GOLDEN = new URL("./main.golden.json", import.meta.url);
 
 function asContext(value: unknown): Context {
   return value as Context;

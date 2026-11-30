@@ -1,17 +1,20 @@
 # T0001 Canonical architecture
 
 ## Status
+
 - [x] Doing
   - `<Codex | GPT-6 | N/A | 2026-11-30T17:00+08:00>`
 - [ ] Done
 
 ## Metadata
+
 - Worktree: .worktrees/2026-11-30-ai-first-architecture/0001-canonical-architecture
 - Branch: epic/2026-11-30-ai-first-architecture/0001-canonical-architecture
 - Base: 6c4b210c86b5a0a66e0a6dcbd917760c1593b92b
 - Target: refactor/ai-first-ui-architecture
 
 ## Scope
+
 - Read: AGENTS.md
 - Read: docs/naming.md
 - Read: .agents/skills/herdr-app-always-goes-live/SKILL.md
@@ -34,7 +37,7 @@
 
 ## Expected output
 
-- [ ] Complete delivery outcome
+- [x] Complete delivery outcome
   - Given the task's Scope, current Source and existing behavior
   - When the final candidate is implemented and verified against the full task contract
   - Then A canonical six-layer source tree; no src/mods or deployment-shaped source; native entry beside its semantic owner; tests mirror owners, delivered-only tests remain under test/delivered. Deliver actual moves/import updates and passing architecture checks, not a proposed tree.
@@ -59,17 +62,27 @@
   - When the implementer and verifier inspect the six-layer tree, imports, mirrored tests and architecture checker
   - Then the candidate retains the required ownership or behavior: native entry points colocated with their semantic component owners using `native-<role>.ts`.
 
-- [ ] Eliminate any remaining source organization that mirrors deployment mod directories rather than actual responsibilities.
+- [x] Eliminate any remaining source organization that mirrors deployment mod directories rather than actual responsibilities.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect the six-layer tree, imports, mirrored tests and architecture checker
   - Then no applicable instances remain of any remaining source organization that mirrors deployment mod directories rather than actual responsibilities.
 
-- [ ] Ensure tests mirror their canonical source owners.
+- [x] Ensure tests mirror their canonical source owners.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect the six-layer tree, imports, mirrored tests and architecture checker
   - Then tests mirror their canonical source owners.
 
-- [ ] Preserve `test/delivered/` exclusively for delivered-only implementations.
+- [x] Preserve `test/delivered/` exclusively for delivered-only implementations.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect the six-layer tree, imports, mirrored tests and architecture checker
   - Then the candidate preserves `test/delivered/` exclusively for delivered-only implementations, as shown by applicable comparison or regression evidence.
+
+## Verification evidence
+
+- `src/` has exactly the six canonical layer directories and `build-entries.json`; no nested source directory matches a root deployment mod name, and `src/mods/` is absent.
+- All 24 `main.js` entries map to existing `src/components/native-*.ts` owners. The deployment tree contains no TypeScript implementation files.
+- Canonical test files remain under their corresponding source-owner directories. Moved host/recorder fixtures to `test/support/` or their component test owner; moved source-owned goldens alongside their tests. The remaining `test/delivered/` files test deployment artifacts, keys, or recorded delivery snapshots.
+- `npm run check:architecture`: 656 files, 435 runtime edges, 0 errors. `vp test run test/tooling/architecture-contract.test.ts`: 1 file, 18 tests passed.
+- `pnpm run pack:ts` passed; `vpx src/tooling/build-orca-ui.ts --check --out .` reports 368 managed files match.
+- `vp test run test`: 215 files, 1,634 tests passed. `npm run check:ts` exited 0. `vp fmt --check test` and `git diff --check` passed.
+- Native UI validation: NOT RUN; it is recorded in T0031 and remains a separate acceptance stage.
