@@ -115,6 +115,7 @@ it("the real repo loads and every managed destination is under its mod", () => {
     layoutSlots: {},
     packId: "orca-agent-flyout-main",
   });
+<<<<<<< HEAD
   assert.deepEqual(table.get("mods/orca-agent-flyout/main.js"), {
     kind: "entry",
     id: "orca-agent-flyout-main",
@@ -124,6 +125,17 @@ it("the real repo loads and every managed destination is under its mod", () => {
     tests: [],
     layoutSlots: {},
     packId: "orca-agent-flyout-main",
+=======
+  assert.deepEqual(table.get("mods/orca-sidebar-projects/main.js"), {
+    kind: "entry",
+    id: "orca-sidebar-projects-main",
+    source: "src/components/left-sidebar/native-sidebar-projects.ts",
+    mode: 0o644,
+    consumers: ["orca-sidebar-projects"],
+    tests: [],
+    layoutSlots: {},
+    packId: "orca-sidebar-projects-main",
+>>>>>>> 76654883 (build: generate sidebar projects entry from TypeScript)
   });
   assert.deepEqual(table.get("mods/orca-agent-flyout/pi-provider.js"), {
     kind: "entry",

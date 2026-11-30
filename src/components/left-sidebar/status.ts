@@ -14,7 +14,7 @@ const box = (size: number) => div().size(size).flex_none().flex().items_center()
 const dot = (size: number, inner: number, color: Color) =>
   box(size).child(div().size(inner).rounded_full().flex_none().bg(color));
 
-export function statusMark(status: string, size = 12, colors: StatusColors | null = STATUS_COLORS) {
+export function statusMark(status: string | null, size = 12, colors: StatusColors | null = STATUS_COLORS) {
   const c = colors ?? STATUS_COLORS;
   if (status === "blocked") {
     return box(size).child(

@@ -5,6 +5,7 @@ Usage: python3 scripts/perf-spaces-virtual.py <new-mod-directory>
 The viewport follows the root size (600px before first layout). Not a production mod or keyboard acceptance.
 """
 from pathlib import Path
+import re
 import runpy
 import sys
 
@@ -12,16 +13,24 @@ import sys
 def build(destination):
     runpy.run_path(str(Path(__file__).with_name('perf-spaces.py')))['build'](destination)
     main = destination / 'main.js'
-    source = main.read_text()
+    source = main.read_text().expandtabs(4)
 
     def replace_once(old, new):
         nonlocal source
-        assert source.count(old) == 1, f'Virtual probe needs updating: {old!r}'
-        source = source.replace(old, new)
+        matches = list(re.finditer(re.escape(old), source))
+        if len(matches) != 1:
+            lines = old.splitlines()
+            pattern = r"\s*" + r"\s*\n\s*".join(re.escape(line.strip()) for line in lines)
+            matches = list(re.finditer(pattern, source))
+        assert len(matches) == 1, f'Virtual probe needs updating: {old!r}; candidates={[line.strip() for line in source.splitlines() if "const rows" in line]}'
+        match = matches[0]
+        source = source[:match.start()] + new + source[match.end():]
 
     source = 'import { v_virtual_list, VirtualListScrollHandle } from "gpui-base";\n' + source
-    replace_once('    this.retainedRows = new Map();', '    this.retainedRows = new Map();\n    this.virtualSizes = new Map();\n    this.virtualScroll = VirtualListScrollHandle.new();')
-    replace_once('  close() {\n    for (const { entity }', '  close() {\n    this.virtualScroll.release();\n    for (const { entity }')
+    retained_rows = re.search(r'this\.retainedRows =\s*new Map\(\);', source)
+    assert retained_rows, 'Virtual probe needs updating: retained row initialization'
+    source = source[:retained_rows.start()] + retained_rows.group(0) + '\n        this.virtualSizes = new Map();\n        this.virtualScroll = VirtualListScrollHandle.new();' + source[retained_rows.end():]
+    replace_once('close() {\n        for (const { entity }', 'close() {\n        this.virtualScroll.release();\n        for (const { entity }')
     replace_once('return data ? v_flex().w_full().flex_none().children(this.owner.rowElements(data)) : div();', '''return data ? v_flex().w_full().flex_none().children(this.owner.rowElements(data))
       .on_size_change((size) => {
         if (this.owner.virtualSizes.get(this.key) === size.height) return;
@@ -29,10 +38,14 @@ def build(destination):
         this.owner.virtualSizes.set(this.key, size.height);
         this.owner.ownerCx.notify();
       }) : div();''')
-    replace_once('''    return !keyboardMode && held?.signature === signature
+    legacy_adoption = '''return !keyboardMode && held?.signature === signature
       ? [held.entity]
-      : this.rowElements(data);''', '    return [];')
-    replace_once('    const result = focusRoot(this, v_flex().size_full()', '''    this.grouped(t, cx, rows);
+      : this.rowElements(data);'''
+    if legacy_adoption in source:
+        replace_once(legacy_adoption, 'return [];')
+    else:
+        replace_once('return !keyboardMode && held?.signature === signature ? [held.entity] : this.rowElements(data);', 'return [];')
+    replace_once('const result = focusRoot(this, v_flex().size_full()', '''    this.grouped(t, cx, rows);
     const result = focusRoot(this, v_flex().size_full()
       .on_size_change((size, cx) => {
         const height = Math.max(1, size.height - 8);
@@ -50,7 +63,7 @@ def build(destination):
               }
               return visible;
             }).track_scroll(this.virtualScroll).h(this.virtualHeight ?? 600))''')
-    replace_once('    this.virtualSizes = new Map();', """    this.virtualSizes = new Map();
+    replace_once('this.virtualSizes = new Map();', """this.virtualSizes = new Map();
     this.virtualRendered = new Map();
     this.fs.hold = () => Boolean(this.virtualFocusPending);
     cx.bind_keys([
@@ -61,12 +74,12 @@ def build(destination):
       this.virtualFocusTick(cx);
     });""")
     replace_once('    this.grouped(t, cx, rows);', '    this.grouped(t, cx, rows);\n    this.virtualRows = [...this.retainedPending.values()];')
-    replace_once('    const data = this.owner.retainedPending.get(this.key);', '    const data = this.owner.retainedPending.get(this.key);\n    if (data) this.owner.virtualRendered.set(this.key, data.signature);')
+    replace_once('const data = this.owner.retainedPending.get(this.key);', 'const data = this.owner.retainedPending.get(this.key);\n        if (data) this.owner.virtualRendered.set(this.key, data.signature);')
     replace_once('      .on_size_change((size, cx) => {', """      .key_context("OrcaSpacesVirtual")
       .on_action("orca.virtual.next", (_e, cx) => { cx.stop_propagation(); this.virtualMove(1, cx); })
       .on_action("orca.virtual.previous", (_e, cx) => { cx.stop_propagation(); this.virtualMove(-1, cx); })
       .on_size_change((size, cx) => {""")
-    replace_once('  rowElements({ r, t, ps, mine, groupBy }) {', """  virtualIds({ r, groupBy }) {
+    replace_once('rowElements({ r, t, ps, mine, groupBy }) {', """  virtualIds({ r, groupBy }) {
     const key = r.w.id, ids = [];
     if (groupBy === "repo" && r.head) {
       ids.push(`sidebar-projects--space-head-${key}`);
@@ -132,22 +145,24 @@ def build(destination):
   }
 
   rowElements({ r, t, ps, mine, groupBy }) {""")
-    replace_once('    this.virtualSizes = new Map();', '    this.virtualSizes = new Map();\n    this.virtualQueue = new Map();\n    this.virtualCurrent = new Map();')
-    replace_once('    this.retainedPending = new Map();\n    this.retainedFocus = onStop(this);', '    this.virtualCurrent = new Map();\n    this.retainedFocus = onStop(this);')
-    replace_once("""    const keyboardMode = this.retainedKeyboardMode ?? Boolean(shared("t3-focus"));
-    const signature = data.signature = this.rowSignature(data, this.retainedFocus, keyboardMode);
-    this.retainedPending.set(key, data);
-    const held = this.retainedRows.get(key);""", """    this.virtualCurrent.set(key, data);
-    this.virtualQueue.set(key, data);""")
+    replace_once('this.virtualSizes = new Map();', 'this.virtualSizes = new Map();\n        this.virtualQueue = new Map();\n        this.virtualCurrent = new Map();')
+    retained_pending = re.search(r'this\.retainedPending =\s*new Map\(\);(?=\s+this\.retainedFocus = onStop\(this\);)', source)
+    assert retained_pending, 'Virtual probe needs updating: retained pending rows'
+    source = source[:retained_pending.start()] + 'this.virtualCurrent = new Map();' + source[retained_pending.end():]
+    retained_row = re.search(
+        r"\s+const keyboardMode = this\.retainedKeyboardMode \?\? Boolean\(shared\(\"t3-focus\"\)\);\s+const signature = data\.signature = this\.rowSignature\(data, this\.retainedFocus, keyboardMode\);\s+this\.retainedPending\.set\(key, data\);\s+const held = this\.retainedRows\.get\(key\);",
+        source,
+    )
+    assert retained_row, 'Virtual probe needs updating: retained row state'
+    source = source[:retained_row.start()] + "\n        this.virtualCurrent.set(key, data);\n        this.virtualQueue.set(key, data);" + source[retained_row.end():]
     replace_once('    this.virtualRows = [...this.retainedPending.values()];', '    this.virtualRows = [...this.virtualCurrent.values()];')
     replace_once('cx.timer.every(250, cx => { if (this.syncRetained(cx)) cx.notify(); });', 'cx.timer.every(250, cx => { this.prepareVirtualRows(); if (this.syncRetained(cx)) cx.notify(); });')
-    replace_once("""    const focused = onStop(this);
-    const keyboardMode = this.retainedKeyboardMode = Boolean(shared("t3-focus"));
-    for (const data of this.retainedPending.values()) data.signature = this.rowSignature(data, focused, keyboardMode);
-    this.retainedSynced = null;""", """    for (const key of this.virtualVisible ?? []) {
-      const data = this.virtualCurrent.get(key);
-      if (data) this.virtualQueue.set(key, data);
-    }""")
+    refresh_retained = re.search(
+        r"\s+const focused = onStop\(this\);\s+const keyboardMode = this\.retainedKeyboardMode = Boolean\(shared\(\"t3-focus\"\)\);\s+for \(const data of this\.retainedPending\.values\(\)\) data\.signature = this\.rowSignature\(data, focused, keyboardMode\);\s+this\.retainedSynced = null;",
+        source,
+    )
+    assert refresh_retained, 'Virtual probe needs updating: retained refresh'
+    source = source[:refresh_retained.start()] + "\n        for (const key of this.virtualVisible ?? []) {\n            const data = this.virtualCurrent.get(key);\n            if (data) this.virtualQueue.set(key, data);\n        }" + source[refresh_retained.end():]
     replace_once('  virtualIds({ r, groupBy }) {', """  prepareVirtualRows(preferVisible = false) {
     const batch = [], priority = this.virtualFocusPending?.key;
     const add = key => {
@@ -180,11 +195,13 @@ def build(destination):
   virtualIds({ r, groupBy }) {""")
     replace_once('    const rows = this.ordered();', '    const rows = this.virtualProjected ?? [];')
     replace_once('cx.timer.every(250, cx => { this.prepareVirtualRows(); if (this.syncRetained(cx)) cx.notify(); });', 'cx.timer.every(250, cx => { this.virtualProjected = this.ordered(); this.prepareVirtualRows(); this.syncRetained(cx); cx.notify(); });')
-    replace_once("""    this.virtualCurrent = new Map();
-    this.retainedFocus = onStop(this);
-    this.retainedKeyboardMode = Boolean(shared("t3-focus"));""", '')
-    replace_once("""    this.grouped(t, cx, rows);
-    this.virtualRows = [...this.virtualCurrent.values()];""", '')
+    retained_init = re.search(
+        r"\s+this\.virtualCurrent = new Map\(\);\s+this\.retainedFocus = onStop\(this\);\s+this\.retainedKeyboardMode = Boolean\(shared\(\"t3-focus\"\)\);",
+        source,
+    )
+    assert retained_init, 'Virtual probe needs updating: retained initialization'
+    source = source[:retained_init.start()] + source[retained_init.end():]
+    source = re.sub(r"\s+this\.grouped\(t, cx, rows\);\s+this\.virtualRows = \[\.\.\.this\.virtualCurrent\.values\(\)\];", "", source, count=1)
     replace_once('rows.map(r => Math.max(1, this.virtualSizes.get(r.virtualKey) ?? 64))', 'this.virtualItemSizes ?? []')
     replace_once('cx.timer.every(250, cx => { this.virtualProjected = this.ordered(); this.prepareVirtualRows(); this.syncRetained(cx); cx.notify(); });', 'cx.timer.every(250, cx => { this.projectVirtualRows(cx); this.prepareVirtualRows(); if (this.syncRetained(cx)) cx.notify(); });')
     replace_once('  prepareVirtualRows(preferVisible = false) {', """  projectVirtualRows(cx) {
@@ -228,9 +245,11 @@ def build(destination):
     color_end = source.index('\n', source.index('setShared("space.colors", colors);', color_start))
     colors = source[color_start:color_end]
     source = source[:color_start] + source[color_end:]
-    replace_once('    const sp = spaces();\n    // Unread workspace state', '    // Unread workspace state')
-    unread_start = source.index('    const shUnread = shared("spaces.unread.v1");', source.index('  render(cx) {'))
-    unread_end = source.index('\n    // `WorktreeList.tsx', unread_start)
+    replace_once('    const sp = spaces();\n    const shUnread = shared("spaces.unread.v1");', '    const shUnread = shared("spaces.unread.v1");')
+    unread_start = source.index('    const shUnread = shared("spaces.unread.v1");', source.index('  renderBody(cx) {'))
+    unread_end = re.search(r"\s+this\.publishProjectState\(cx\);", source[unread_start:])
+    assert unread_end, 'Virtual probe needs updating: project state publication'
+    unread_end = unread_start + unread_end.start()
     unread = source[unread_start:unread_end]
     source = source[:unread_start] + source[unread_end:]
     replace_once('    const t = theme(), ps = panes(), rows = this.ordered();', '    const t = theme(), ps = panes(), rows = this.ordered(), sp = spaces();\n' + unread + '\n' + colors)
@@ -305,17 +324,55 @@ def build(destination):
   }''' + source[sync_end:]
     replace_once('v_flex().id("space-list").absolute().inset_0().overflow_y_scroll()', 'v_flex().id("space-list-host").absolute().inset_0().overflow_hidden()')
     replace_once('v_virtual_list("virtual-workspaces",', 'v_virtual_list("space-list",')
-    replace_once('    const rows = this.virtualProjected ?? [];', '''    const rows = this.virtualProjected ?? [];
-    const listHeight = rows.length
-      ? Math.max(0, (this.virtualHeight ?? 600) - (this.loaded ? 0 : (this.virtualLoadingHeight ?? 24)))
-      : 0;''')
-    replace_once('.track_scroll(this.virtualScroll).h(this.virtualHeight ?? 600)', '.track_scroll(this.virtualScroll).h(listHeight)')
     replace_once('.child(h_flex().flex_none().mx(12).mb(8).gap(8).items_center()', '''.child(h_flex().flex_none().mx(12).mb(8).gap(8).items_center()
               .on_size_change((size, cx) => {
                 const height = size.height + 8;
                 if (this.virtualLoadingHeight === height) return;
                 this.virtualLoadingHeight = height; cx.notify();
               })''')
+    if 'projectVirtualRows(cx) {' not in source:
+        replace_once('  prepareVirtualRows(preferVisible = false) {', '''  projectVirtualRows(cx) {
+    const t = theme(), ps = panes(), rows = this.ordered();
+    const { groupBy, sortBy } = workspaceOptions();
+    const rowAgents = agentsByRow(rows, agents());
+    const counts = new Map((this.plan?.groups ?? []).map(group => [group.key, group.rows.length]));
+    const repairing = new Set([...Object.keys(this.reconnecting), ...this.machines.filter(m => this.rebuilt(m)).map(m => m.name)]);
+    const hidden = new Set([...repairing].filter(m => {
+      const repair = this.reconnecting[m];
+      return this.rebuilt(this.machines.find(k => k.name === m) ?? repair?.machine) || !!repair;
+    }));
+    const descriptors = planRenderRows(rows, groupBy, repairing, this.folded, hidden);
+    this.virtualProjected = [];
+    this.virtualCurrent = new Map();
+    let host = null;
+    for (const item of descriptors) {
+      if (item.kind === "host") host = item.machine;
+      let r, mine = [];
+      if (item.kind === "row") {
+        r = rows[item.index];
+        mine = rowAgents.get(r) ?? [];
+        if (groupBy === "repo" && !r.head && this.foldedRepos.has(foldKey(r))) continue;
+      } else {
+        const machine = this.machines.find(m => m.name === item.machine);
+        r = {w:{id:`virtual-${item.kind}-${JSON.stringify([host, item.machine ?? item.label])}`, descriptor:item,
+          machineState:machine, repair:this.reconnecting[item.machine], folded:this.folded.has(item.machine),
+          hot:this.hot, overMachine:this.overMachine}};
+      }
+      r = { ...r, virtualKey: item.kind === "row" ? JSON.stringify(["workspace", r.w.id]) : JSON.stringify([item.kind, host, item.machine ?? item.label]) };
+      const i = this.virtualProjected.length;
+      this.virtualProjected.push(r);
+      this.retainedRow({ ...r, count: counts.get(foldKey(r)) ?? 0, pos: this.rowIndex?.get(r.w.id) ?? i }, t, ps, mine, { groupBy, sortBy });
+    }
+    this.virtualRows = [...this.virtualCurrent.values()];
+    this.virtualItemSizes = this.virtualProjected.map(r => Math.max(1, this.virtualSizes.get(r.virtualKey) ?? 64));
+  }
+
+  prepareVirtualRows(preferVisible = false) {''')
+    render_start = source.index('renderBody(cx) {')
+    render_theme = re.search(r'const t = readSidebarTheme\(\);', source[render_start:])
+    assert render_theme, 'Virtual probe needs updating: themed render'
+    render_theme_end = render_start + render_theme.end()
+    source = source[:render_theme_end] + '\n\t\tconst rows = this.virtualProjected ?? [], sp = spaces();' + source[render_theme_end:]
     main.write_text(source)
 
 

@@ -56,8 +56,8 @@ function pruneGitCache(cache, spaces, checked = {}) {
 const base = (path) => typeof path === "string" ? path.replace(/\/+$/, "").split("/").pop() ?? "" : "";
 const readPair = (s) => {
 	try {
-		const v = JSON.parse(s);
-		return Array.isArray(v) ? v : [];
+		const value = JSON.parse(s);
+		return Array.isArray(value) ? value : [];
 	} catch {
 		return [];
 	}
@@ -81,7 +81,7 @@ function planRenderRows(rows, groupBy, repairing, folded, hidden = repairing) {
 		if (!hosts.has(machine)) hosts.set(machine, []);
 		hosts.get(machine)?.push(index);
 	});
-	const names = [null, ...                new Set([...rows.map((r) => r.w.machine).filter(Boolean), ...repairing])].filter((m) => hosts.has(m) || repairing.has(m));
+	const names = [null, ...                new Set([...rows.map((r) => r.w.machine).filter((machine) => Boolean(machine)), ...repairing])].filter((m) => hosts.has(m) || repairing.has(m));
 	const result = [];
 	const addRows = (indices) => {
 		if (groupBy !== "workspace-status") {
@@ -203,10 +203,12 @@ function applyWorkspaceOptions(rows, o = {}) {
 	})));
 }
 function mainCheckout(key, g) {
-	return g.worktrees?.[0] ?? (g.linked ? null : {
+	if (g.worktrees?.[0]) return g.worktrees[0];
+	if (g.linked) return null;
+	return {
 		path: readPair(key)[1] ?? null,
 		branch: g.branch
-	});
+	};
 }
 function unopenedMainRows(gitState, open) {
 	const anchored =                 new Set();
@@ -218,7 +220,8 @@ function unopenedMainRows(gitState, open) {
 		const main = mainCheckout(key, g);
 		if (!main?.path) continue;
 		const [on] = readPair(key);
-		const mainKey = JSON.stringify([on ?? null, main.path]);
+		const machine = on ?? null;
+		const mainKey = JSON.stringify([machine, main.path]);
 		if (open.has(mainKey)) continue;
 		mainRows.push({
 			w: {
@@ -228,7 +231,7 @@ function unopenedMainRows(gitState, open) {
 				tabs: [],
 				active: false,
 				status: null,
-				machine: on ?? null,
+				machine,
 				folder: main.path
 			},
 			i: -1,

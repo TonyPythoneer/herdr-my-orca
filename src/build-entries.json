@@ -21,6 +21,16 @@
       "output": "mods/orca-sidebar-projects/worktree-plan.js"
     },
     {
+      "id": "orca-sidebar-projects-main",
+      "source": "src/components/left-sidebar/native-sidebar-projects.ts",
+      "output": "mods/orca-sidebar-projects/main.js"
+    },
+    {
+      "id": "orca-sidebar-projects-status",
+      "source": "src/components/left-sidebar/status.ts",
+      "output": "mods/orca-sidebar-projects/status.js"
+    },
+    {
       "id": "orca-status-ports-main",
       "source": "src/components/bottom-ports/native-bottom-ports.ts",
       "output": "mods/orca-status-ports/main.js"
