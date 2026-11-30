@@ -1,13 +1,14 @@
 import { BOTTOM_PORTS__BAR_PADDING_RIGHT_PX, BOTTOM_PORTS__BUTTON_BORDER_RADIUS_PX, BOTTOM_PORTS__BUTTON_COUNT_TEXT_SIZE_PX, BOTTOM_PORTS__BUTTON_GAP_PX, BOTTOM_PORTS__BUTTON_HORIZONTAL_PADDING_PX, BOTTOM_PORTS__BUTTON_ICON_SIZE_PX, BOTTOM_PORTS__BUTTON_SPINNER_INTERVAL_MS, BOTTOM_PORTS__BUTTON_VERTICAL_PADDING_PX, BOTTOM_PORTS__PANEL_BAR_HEIGHT_PX, BOTTOM_PORTS__PANEL_CLOSE_BUTTON_RADIUS_PX, BOTTOM_PORTS__PANEL_CLOSE_BUTTON_SIZE_PX, BOTTOM_PORTS__PANEL_CLOSE_BUTTON_TEXT_SIZE_PX, BOTTOM_PORTS__PANEL_COUNT_TEXT_SIZE_PX, BOTTOM_PORTS__PANEL_EMPTY_VERTICAL_PADDING_PX, BOTTOM_PORTS__PANEL_ERROR_VERTICAL_PADDING_PX, BOTTOM_PORTS__PANEL_EXTERNAL_EMPTY_VERTICAL_PADDING_PX, BOTTOM_PORTS__PANEL_EXTERNAL_TRIGGER_COUNT_TEXT_SIZE_PX, BOTTOM_PORTS__PANEL_EXTERNAL_TRIGGER_GAP_PX, BOTTOM_PORTS__PANEL_EXTERNAL_TRIGGER_HORIZONTAL_PADDING_PX, BOTTOM_PORTS__PANEL_EXTERNAL_TRIGGER_ICON_SIZE_PX, BOTTOM_PORTS__PANEL_EXTERNAL_TRIGGER_LABEL_TEXT_SIZE_PX, BOTTOM_PORTS__PANEL_FALLBACK_VIEWPORT_HEIGHT_PX, BOTTOM_PORTS__PANEL_FALLBACK_VIEWPORT_WIDTH_PX, BOTTOM_PORTS__PANEL_GROUP_ACTIONS_GAP_PX, BOTTOM_PORTS__PANEL_GROUP_COUNT_TEXT_SIZE_PX, BOTTOM_PORTS__PANEL_GROUP_GAP_PX, BOTTOM_PORTS__PANEL_GROUP_HEIGHT_PX, BOTTOM_PORTS__PANEL_GROUP_HORIZONTAL_PADDING_PX, BOTTOM_PORTS__PANEL_GROUP_NAME_TEXT_SIZE_PX, BOTTOM_PORTS__PANEL_HEADER_ACTIONS_GAP_PX, BOTTOM_PORTS__PANEL_HEADER_GAP_PX, BOTTOM_PORTS__PANEL_HEADER_HEIGHT_PX, BOTTOM_PORTS__PANEL_HEADER_HORIZONTAL_PADDING_PX, BOTTOM_PORTS__PANEL_MARGIN_PX, BOTTOM_PORTS__PANEL_MAX_BODY_HEIGHT_PX, BOTTOM_PORTS__PANEL_MESSAGE_HORIZONTAL_PADDING_PX, BOTTOM_PORTS__PANEL_MESSAGE_TEXT_SIZE_PX, BOTTOM_PORTS__PANEL_PORT_NUMBER_TEXT_SIZE_PX, BOTTOM_PORTS__PANEL_PORT_NUMBER_TOP_PADDING_PX, BOTTOM_PORTS__PANEL_PORT_NUMBER_WIDTH_PX, BOTTOM_PORTS__PANEL_ROW_ACTIONS_GAP_PX, BOTTOM_PORTS__PANEL_ROW_ACTIONS_HORIZONTAL_PADDING_PX, BOTTOM_PORTS__PANEL_ROW_ACTIONS_RADIUS_PX, BOTTOM_PORTS__PANEL_ROW_ADDRESS_TEXT_SIZE_PX, BOTTOM_PORTS__PANEL_ROW_DETAIL_GAP_PX, BOTTOM_PORTS__PANEL_ROW_GAP_PX, BOTTOM_PORTS__PANEL_ROW_HEIGHT_PX, BOTTOM_PORTS__PANEL_ROW_HORIZONTAL_PADDING_PX, BOTTOM_PORTS__PANEL_ROW_NAME_HEIGHT_PX, BOTTOM_PORTS__PANEL_ROW_NAME_TEXT_SIZE_PX, BOTTOM_PORTS__PANEL_ROW_RADIUS_PX, BOTTOM_PORTS__PANEL_ROW_VERTICAL_PADDING_PX, BOTTOM_PORTS__PANEL_TITLE_GAP_PX, BOTTOM_PORTS__PANEL_TITLE_ICON_SIZE_PX, BOTTOM_PORTS__PANEL_TITLE_TEXT_SIZE_PX, BOTTOM_PORTS__PANEL_WIDTH_PX, BOTTOM_PORTS__ROW_ACTION_BUTTON_BORDER_RADIUS_PX, BOTTOM_PORTS__ROW_ACTION_BUTTON_SIZE_PX, BOTTOM_PORTS__ROW_ACTION_ICON_SIZE_PX } from "./bottom-ports-layout.js";
 import { BOTTOM_PORTS__CLOSE_BUTTON_ID, BOTTOM_PORTS__COPY_PORT_ADDRESS_BUTTON_ID_PREFIX, BOTTOM_PORTS__GO_TO_WORKTREE_BUTTON_ID_PREFIX, BOTTOM_PORTS__OPEN_PORT_BUTTON_ID_PREFIX, BOTTOM_PORTS__PORTS_BUTTON_ID, BOTTOM_PORTS__PORTS_POPOVER_ID, BOTTOM_PORTS__STOP_PORT_PROCESS_BUTTON_ID_PREFIX } from "./bottom-ports-ids.js";
 import { PORTS__EXTERNAL_PORTS_COLLAPSIBLE_TRIGGER_ID, PORTS__LIST_ITEM_ID_PREFIX } from "./ports-ids.js";
-import { addressForPort, cachePorts, cachedPorts, canStopPort, copyPortAddress, messageOf, openPortInBrowser, panelAt, panelHeight, portsSignature, savePortsOverlay, savedPortsOverlay, scanPorts, sections, stopPortProcess } from "./scan.js";
+import { addressForPort, cachePorts, cachedPorts, canStopPort, messageOf, openPortInBrowser, panelAt, panelHeight, portsSignature, savePortsOverlay, savedPortsOverlay, scanPorts, sections, stopPortProcess } from "./scan.js";
+import { copyText } from "./clip.js";
 import { startPortRefresh } from "./port-refresh.js";
 import { IconButton } from "./icon-button.js";
 import { themeColor } from "./theme-color.js";
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { checking, closeOverlay, openOverlay, props, run, settings, theme, window } from "herdr";
+import { checking, closeOverlay, notify, openOverlay, props, run, settings, theme, window } from "herdr";
 
                                                      
 const MOD = "orca-status-ports";
@@ -189,7 +190,13 @@ var Ports = class extends View {
 		return v_flex().flex_1().min_w(0).gap(2).child(h_flex().relative().w_full().h(18).items_center().child(div().min_w(0).truncate().text_size(11).text_color(t.muted).child(name)).when(hovered, (element) => element.child(this.rowActions(t, port)))).child(div().min_w(0).truncate().text_size(10).text_color(t.dim).child(external ? port.kind : addressForPort(port)));
 	}
 	rowActions(t, port) {
-		const actions = [this.iconButton(`${BOTTOM_PORTS__OPEN_PORT_BUTTON_ID_PREFIX}${port.id}`, "external-link", "Open in Browser", () => openPortInBrowser(port, window().platform)), this.iconButton(`${BOTTOM_PORTS__COPY_PORT_ADDRESS_BUTTON_ID_PREFIX}${port.id}`, "copy", `Copy ${addressForPort(port)}`, (event, cx) => copyPortAddress(port, cx))];
+		const actions = [this.iconButton(`${BOTTOM_PORTS__OPEN_PORT_BUTTON_ID_PREFIX}${port.id}`, "external-link", "Open in Browser", () => openPortInBrowser(port, window().platform)), this.iconButton(`${BOTTOM_PORTS__COPY_PORT_ADDRESS_BUTTON_ID_PREFIX}${port.id}`, "copy", `Copy ${addressForPort(port)}`, (event, cx) => {
+			copyText(addressForPort(port), cx);
+			notify({
+				title: `Copied ${addressForPort(port)}`,
+				level: "success"
+			});
+		})];
 		if (canStopPort(port)) actions.push(this.iconButton(`${BOTTOM_PORTS__STOP_PORT_PROCESS_BUTTON_ID_PREFIX}${port.id}`, "trash", "Stop Process", (event, cx) => this.stop(port, cx)));
 		return h_flex().absolute().right(0).top(0).bottom(0).items_center().gap(1).px(2).rounded(6).border_1().border_color(fade(t.border, .4)).bg(t.popover).children(actions);
 	}

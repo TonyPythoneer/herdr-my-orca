@@ -86,6 +86,7 @@ import { v_flex, h_flex } from "gpui-base";
 import {
   checking,
   closeOverlay,
+  notify,
   openOverlay,
   props,
   run,
@@ -99,7 +100,6 @@ import {
   addressForPort,
   canStopPort,
   messageOf,
-  copyPortAddress,
   openPortInBrowser,
   panelAt,
   panelHeight,
@@ -111,6 +111,7 @@ import {
   stopPortProcess,
   type Port,
 } from "../../services/ports/scan.js";
+import { copyText } from "../../services/desktop/clip.js";
 import { startPortRefresh } from "../../composables/bottom-ports/port-refresh.js";
 import { IconButton } from "../../primitives/icon-button.js";
 import { themeColor } from "../../primitives/theme-color.js";
@@ -588,7 +589,13 @@ export default class Ports extends View {
         `${BOTTOM_PORTS__COPY_PORT_ADDRESS_BUTTON_ID_PREFIX}${port.id}`,
         "copy",
         `Copy ${addressForPort(port)}`,
-        (event, cx) => copyPortAddress(port, cx),
+        (event, cx) => {
+          copyText(addressForPort(port), cx);
+          notify({
+            title: `Copied ${addressForPort(port)}`,
+            level: "success",
+          });
+        },
       ),
     ];
     if (canStopPort(port)) {
