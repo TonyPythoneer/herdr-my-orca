@@ -1,33 +1,79 @@
-import {
-  BOTTOM_STATUS_BAR__APP_UPDATE_READY_SEGMENT_ID,
-  BOTTOM_STATUS_BAR__CORE_UPDATE_FAILED_SEGMENT_ID,
-  BOTTOM_STATUS_BAR__CORE_UPDATING_SEGMENT_ID,
-  BOTTOM_STATUS_BAR__FLOATING_WORKSPACE_TRIGGER_ID,
-  BOTTOM_STATUS_BAR__HOSTS_SEGMENT_ID,
-  BOTTOM_STATUS_BAR__REFRESH_USAGE_BUTTON_ID,
-  BOTTOM_STATUS_BAR__USAGE_CLUSTER_ID,
-} from "../../config/definitions/ui-ids/bottom-status-bar-ids.js";
+import { BOTTOM_STATUS_BAR__FLOATING_WORKSPACE_TRIGGER_ID } from "../../config/definitions/ui-ids/bottom-status-bar-ids.js";
 import { View, div, image, svg, type Color, type NativeElement } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { keys, machines, run, shared, theme, updates } from "herdr";
+import {
+  appHome,
+  checking,
+  exec,
+  hc,
+  home,
+  keys,
+  knownAgents,
+  machines,
+  nextCommand,
+  panes,
+  readTextFile,
+  run,
+  shared,
+  spaces,
+  theme,
+  updates,
+  watchFolder,
+  type PaneInfo,
+} from "herdr";
 import { themeColor } from "../../primitives/theme-color.js";
 import { SPINNER__PERIOD_MS } from "../../config/ui-settings/primitives/ui-settings.js";
-import { PROVIDER_MARKS, PROVIDER_ORDER } from "../../config/definitions/usage-provider-marks.js";
-import { type Cx } from "../../services/worktrees/follow-terminal.js";
-import { startStatusPolling } from "../../composables/bottom-status-bar/status-polling.js";
-import { WorktreeFollow } from "../../composables/bottom-status-bar/worktree-follow.js";
-import { canStartUsageRefresh } from "../../composables/usage-refresh/refresh-gate.js";
-import { readGatewayUsage, readProviderUsage } from "../../services/usage/usage-sources.js";
+import { gatewayReadings } from "../../services/usage/gateway-usage.js";
+import { probeLocal } from "../../services/usage/local-usage.js";
+import {
+  FOLLOW_EVERY_MS,
+  FOLLOW_STATE_KEY,
+  moveIntoWorktree,
+  parseForegroundCwd,
+  planFollow,
+  readCheckout,
+  type Checkout,
+  type Move,
+  type SpaceRef,
+} from "../../services/worktrees/wt-follow.js";
 import {
   formatBucketChipLabel,
   getTightestUsageBucket,
+  probeAllProviders,
   type UsageBucket,
   type UsageReading,
 } from "../../services/usage/usage.js";
 
+type Mark = { path: string; image?: boolean };
+
+const MARKS: Partial<Record<string, Mark>> = {
+  antigravity: { path: "antigravity.png", image: true },
+  commandcode: { path: "command-code.svg" },
+  "github-copilot": { path: "copilot.svg" },
+  claude: { path: "claude.svg" },
+  anthropic: { path: "claude.svg" },
+  codex: { path: "codex.svg" },
+  openai: { path: "codex.svg" },
+  opencode: { path: "opencode.svg" },
+  cursor: { path: "cursor.png", image: true },
+  omp: { path: "omp.svg", image: true },
+};
+
+const ORDER = [
+  "antigravity",
+  "claude",
+  "anthropic",
+  "codex",
+  "openai",
+  "opencode",
+  "commandcode",
+  "github-copilot",
+  "cursor",
+];
+
 const rank = (provider: string): number => {
-  const i = PROVIDER_ORDER.indexOf(provider);
-  return i === -1 ? PROVIDER_ORDER.length : i;
+  const i = ORDER.indexOf(provider);
+  return i === -1 ? ORDER.length : i;
 };
 
 const HOUR_S = 3600;
@@ -45,6 +91,18 @@ const resetIn = (iso: string | null | undefined): string => {
 
 const letterFor = (provider: string): string => (provider.trim()[0] ?? "?").toUpperCase();
 
+const WATCHED_DIRS = (h: string): string[] => [
+  `${h}/.cache/herdr-usage`,
+  `${h}/.codex/sessions`,
+  `${h}/.local/share/opencode`,
+];
+
+const MIN_REFRESH_MS = 2000;
+const FALLBACK_MS = 300000;
+const FOLLOW_TTL_MS = 60000;
+const FOLLOW_POLL_MS = 50;
+const FOLLOW_WAIT_MS = 4000;
+
 const SHARED_ASSET_PATHS: Record<string, string> = {
   "mods/orca-status-bar/codex.svg": "mods/orca-assets/codex--orca-status-bar.svg",
 };
@@ -53,12 +111,23 @@ function sharedAsset(path: string): string {
   return SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
 }
 
+export type Cx = {
+  notify(): void;
+  sleep(ms: number): Promise<void>;
+  spawn(job: (cx: Cx) => unknown): unknown;
+  timer: { every(ms: number, fn: (cx: Cx) => unknown): unknown };
+};
+
 type StatusTheme = Record<
   "surface" | "border" | "raised" | "hover" | "foreground" | "muted" | "blocked" | "done",
   Color
 >;
 
 type SegmentOptions = { muted?: boolean; on?: () => void; iconColor?: Color; spin?: boolean };
+
+type KnownSpace = SpaceRef & { checkout: Checkout | null };
+
+type AgentPane = { terminal: string; cwd?: string | null };
 
 type Part = [string | null, string];
 
@@ -75,6 +144,15 @@ function statusTheme(): StatusTheme {
     done: themeColor(t.done),
   };
 }
+
+function movedState(): Record<string, unknown> {
+  return (shared(FOLLOW_STATE_KEY) ?? {}) as Record<string, unknown>;
+}
+
+const isAgentPane = (p: PaneInfo): p is PaneInfo & { terminal: string } =>
+  Boolean(p.terminal && p.program?.agent);
+
+const isPresent = (value: string | null): value is string => Boolean(value);
 
 function segment(
   t: StatusTheme,
@@ -158,7 +236,7 @@ function floatToggle(t: StatusTheme): NativeElement {
 }
 
 function mark(t: StatusTheme, provider: string, size: number): NativeElement {
-  const m = PROVIDER_MARKS[provider];
+  const m = MARKS[provider];
   if (m?.image)
     return image(sharedAsset(`mods/orca-status-bar/${m.path}`))
       .w(size)
@@ -276,24 +354,118 @@ function chip(t: StatusTheme, reading: UsageReading): NativeElement {
     .child(div().text_size(11).child(reading.label));
 }
 
-export default class BottomStatusBar extends View {
+export default class OrcaStatus extends View {
   readings: UsageReading[] | null = null;
   gatewayUsage: UsageReading[] = [];
   isRefreshing = false;
   lastRefresh = 0;
   gatewayRefreshing = false;
-  readonly worktreeFollow = new WorktreeFollow();
+  wtBusy = false;
+  wtCheckouts: Map<string, { at: number; value: Checkout | null }> | undefined;
 
   init(_props: unknown, cx: Cx): void {
     this.readings = null;
     this.gatewayUsage = [];
+    this.refreshGatewayUsage(cx);
+    cx.timer.every(15000, (tickCx) => this.refreshGatewayUsage(tickCx));
     this.isRefreshing = false;
     this.lastRefresh = 0;
-    startStatusPolling(cx, {
-      refreshGateway: (gatewayCx) => this.refreshGatewayUsage(gatewayCx),
-      refreshUsage: (...args) => this.refreshUsage(...args),
-      startFollow: (followCx) => this.worktreeFollow.start(followCx),
+    this.refreshUsage(cx);
+    this.watch(cx);
+    this.followIntoWorktree(cx);
+    cx.spawn(async (jobCx) => {
+      for (;;) {
+        if ((await nextCommand()) === "refresh") this.refreshUsage(jobCx, true);
+      }
     });
+    cx.timer.every(FALLBACK_MS, (tickCx) => this.refreshUsage(tickCx));
+  }
+
+  watch(cx: Cx): void {
+    for (const dir of WATCHED_DIRS(home())) {
+      cx.spawn(async (jobCx) => {
+        try {
+          for (;;) {
+            await watchFolder(dir);
+            this.refreshUsage(jobCx);
+          }
+        } catch {}
+      });
+    }
+  }
+
+  followIntoWorktree(cx: Cx): void {
+    if (checking()) return;
+    this.wtBusy = false;
+    this.wtCheckouts = new Map();
+    cx.timer.every(FOLLOW_EVERY_MS, (tickCx) => this.followTick(tickCx));
+  }
+
+  async wtCheckout(folder: string): Promise<Checkout | null> {
+    const hit = this.wtCheckouts?.get(folder);
+    if (hit && Date.now() - hit.at < FOLLOW_TTL_MS) return hit.value;
+    const value = await readCheckout(folder, exec);
+    this.wtCheckouts?.set(folder, { at: Date.now(), value });
+    return value;
+  }
+
+  async agentCwds(agentPanes: AgentPane[]): Promise<Record<string, string | null>> {
+    const cwds: Record<string, string | null> = {};
+    for (const pane of agentPanes) {
+      cwds[pane.terminal] = typeof pane.cwd === "string" && pane.cwd ? pane.cwd : null;
+      if (cwds[pane.terminal]) continue;
+      try {
+        const r = await hc(["get", pane.terminal, "--json"]);
+        if (r.code === 0) cwds[pane.terminal] = parseForegroundCwd(r.stdout);
+      } catch {}
+    }
+    return cwds;
+  }
+
+  async knownSpaces<S extends SpaceRef>(
+    snapshot: S[],
+    checkouts = new Map<string, Checkout | null>(),
+  ): Promise<(S & { checkout: Checkout | null })[]> {
+    const known: (S & { checkout: Checkout | null })[] = [];
+    for (const space of snapshot) {
+      if (!space.machine && !checkouts.has(space.folder))
+        checkouts.set(space.folder, await this.wtCheckout(space.folder));
+      known.push({
+        ...space,
+        checkout: space.machine ? null : (checkouts.get(space.folder) ?? null),
+      });
+    }
+    return known;
+  }
+
+  followTick(cx: Cx): void {
+    if (this.wtBusy) return;
+    const agentPanes = (panes() ?? []).filter(isAgentPane);
+    if (!agentPanes.length) return;
+    this.wtBusy = true;
+    cx.spawn(async (jobCx) => {
+      try {
+        const cwds = await this.agentCwds(agentPanes);
+        const checkouts = new Map<string, Checkout | null>();
+        for (const cwd of new Set(Object.values(cwds).filter(isPresent)))
+          checkouts.set(cwd, await this.wtCheckout(cwd));
+        const known = await this.knownSpaces(spaces() ?? [], checkouts);
+        const move = planFollow({
+          spaces: known,
+          panes: agentPanes,
+          cwds,
+          cwdCheckouts: Object.fromEntries(checkouts),
+          moved: movedState(),
+        });
+        if (move) await this.followMove(move, known, jobCx);
+      } finally {
+        this.wtBusy = false;
+      }
+    });
+  }
+
+  async followMove(move: Move, known: KnownSpace[], cx: Cx): Promise<void> {
+    return moveIntoWorktree(move, known, cx, FOLLOW_POLL_MS, FOLLOW_WAIT_MS);
   }
 
   refreshGatewayUsage(cx: Cx): void {
@@ -301,8 +473,12 @@ export default class BottomStatusBar extends View {
     this.gatewayRefreshing = true;
     cx.spawn(async (jobCx) => {
       try {
-        const readings = await readGatewayUsage();
-        if (readings) this.gatewayUsage = readings;
+        const root = `${appHome()}/litellm-gateway/events.jsonl`;
+        const texts = await Promise.all(
+          [root + ".1", root].map((path) => readTextFile(path).catch(() => null)),
+        );
+        if (texts.every((text) => text === null)) return;
+        this.gatewayUsage = gatewayReadings(texts);
       } catch {
       } finally {
         this.gatewayRefreshing = false;
@@ -312,14 +488,19 @@ export default class BottomStatusBar extends View {
   }
 
   refreshUsage(cx: Cx, force = false): void {
-    if (!canStartUsageRefresh(this, Date.now(), force)) return;
+    if (this.isRefreshing) return;
+    if (!force && Date.now() - this.lastRefresh < MIN_REFRESH_MS) return;
     this.isRefreshing = true;
     this.lastRefresh = Date.now();
     cx.notify();
 
     cx.spawn(async (jobCx) => {
       try {
-        this.readings = await readProviderUsage();
+        const { providers } = await probeAllProviders({ exec, home: home() });
+        const installed = await knownAgents()
+          .then((a) => new Set(a.filter((x) => x.installed).map((x) => x.run[0])))
+          .catch(() => null);
+        this.readings = [...(await probeLocal(exec, installed)), ...providers];
       } catch {
       } finally {
         this.isRefreshing = false;
@@ -370,7 +551,6 @@ export default class BottomStatusBar extends View {
       .gap(10)
       .child(
         h_flex()
-          .id(BOTTOM_STATUS_BAR__USAGE_CLUSTER_ID)
           .gap(10)
           .items_center()
           .px(3)
@@ -402,7 +582,6 @@ export default class BottomStatusBar extends View {
 
   refreshUsageButton(t: StatusTheme): NativeElement {
     return h_flex()
-      .id(BOTTOM_STATUS_BAR__REFRESH_USAGE_BUTTON_ID)
       .px(2.5)
       .py(2)
       .rounded(3)
@@ -426,8 +605,7 @@ export default class BottomStatusBar extends View {
   maintenanceGroup(t: StatusTheme): NativeElement {
     const up = updates();
     const openSettings = (section: string) => () => run("app.settings", { section });
-    const updateSegment = (id: string, icon: string, label: string, iconColor?: Color) =>
-      segment(t, id, icon, label, { iconColor, on: openSettings("updates") });
+
     const hosts = (machines() ?? []).filter((m) => m.name !== null);
     const connected = hosts.filter((m) => m.layout === "ready").length;
     const hostsKnown = hosts.length > 0 && !hosts.some((m) => m.layout === "loading");
@@ -437,7 +615,7 @@ export default class BottomStatusBar extends View {
       .items_center()
       .when(up.core.updating, (el) =>
         el.child(
-          segment(t, BOTTOM_STATUS_BAR__CORE_UPDATING_SEGMENT_ID, "refresh-cw", "Updating", {
+          segment(t, "st-core-updating", "refresh-cw", "Updating", {
             spin: true,
             on: openSettings("updates"),
           }),
@@ -445,33 +623,26 @@ export default class BottomStatusBar extends View {
       )
       .when(!up.core.updating && Boolean(up.core.error), (el) =>
         el.child(
-          updateSegment(
-            BOTTOM_STATUS_BAR__CORE_UPDATE_FAILED_SEGMENT_ID,
-            "alert-circle",
-            "1 server update failed",
-            t.blocked,
-          ),
+          segment(t, "st-core-failed", "alert-circle", "1 server update failed", {
+            iconColor: t.blocked,
+            on: openSettings("updates"),
+          }),
         ),
       )
       .when(Boolean(up.app.ready), (el) =>
         el.child(
-          updateSegment(
-            BOTTOM_STATUS_BAR__APP_UPDATE_READY_SEGMENT_ID,
-            "circle-check",
-            "Update ready",
-            t.done,
-          ),
+          segment(t, "st-app-ready", "circle-check", "Update ready", {
+            iconColor: t.done,
+            on: openSettings("updates"),
+          }),
         ),
       )
       .when(hostsKnown, (el) =>
         el.child(
-          segment(
-            t,
-            BOTTOM_STATUS_BAR__HOSTS_SEGMENT_ID,
-            "server",
-            `${connected} host${connected === 1 ? "" : "s"}`,
-            { muted: true, on: openSettings("machines") },
-          ),
+          segment(t, "st-hosts", "server", `${connected} host${connected === 1 ? "" : "s"}`, {
+            muted: true,
+            on: openSettings("machines"),
+          }),
         ),
       )
       .child(floatToggle(t));

@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import {
   isLinked,
   parseCheckout,
+  parseForegroundCwd,
   planFollow,
+  readCheckout,
   type Checkout,
   type SpaceRef,
 } from "../../../src/services/worktrees/wt-follow.js";
@@ -71,6 +73,28 @@ test("a main checkout and a linked worktree are told apart", () => {
 test("parseCheckout of no output is null, as the legacy String(out ?? '') reads it", () => {
   assert.equal(parseCheckout(undefined), null);
   assert.equal(parseCheckout(null), null);
+});
+
+test("reads a checkout from Git and treats failed commands as unavailable", async () => {
+  const calls: [string, string[]][] = [];
+  const output = ["/repo/wt", "/repo/.git/worktrees/wt", "/repo/.git", "feature"].join("\n");
+  assert.deepEqual(
+    await readCheckout("/repo/wt", async (command, args) => {
+      calls.push([command, args]);
+      return { code: 0, stdout: output };
+    }),
+    { top: "/repo/wt", gitdir: "/repo/.git/worktrees/wt", common: "/repo/.git", branch: "feature" },
+  );
+  assert.equal(calls[0][0], "git");
+  assert.equal(calls[0][1][1], "/repo/wt");
+  assert.equal(await readCheckout("/repo", async () => ({ code: 1, stdout: "" })), null);
+  assert.equal(await readCheckout("/repo", async () => { throw Error("offline"); }), null);
+});
+
+test("reads a foreground terminal cwd and ignores absent nested state", () => {
+  assert.equal(parseForegroundCwd('{"foreground":{"cwd":"/repo"}}'), "/repo");
+  assert.equal(parseForegroundCwd('{"foreground":{}}'), null);
+  assert.equal(parseForegroundCwd("{}"), null);
 });
 
 test("an agent that moved into a worktree takes its tab there", () => {
