@@ -1,6 +1,6 @@
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,6 +8,7 @@ import {
   audit,
   buildIndex,
   findEntity,
+  outline,
   parseComponents,
   searchIndex,
   textMap,
@@ -333,5 +334,56 @@ it("a partially migrated mod excludes exact generated outputs and keeps same-nam
     assert.ok(!built.mods.legacy.files.includes("mods/legacy/shared/main.js"));
   } finally {
     rmSync(root, { recursive: true, force: true });
+  }
+});
+
+it("every mod's outline references only existing files and its components are declared in mod.files", () => {
+  for (const [name, mod] of Object.entries(index.mods)) {
+    if (name === "shared") continue;
+    const grouped = outline(index, name);
+    for (const file of Object.keys(grouped)) {
+      assert.ok(existsSync(join(ROOT, file)), `${name}: outline references missing file ${file}`);
+    }
+    for (const component of index.components.filter((item) => item.mod === name)) {
+      assert.ok(
+        mod.files?.includes(component.file),
+        `${name}: component ${component.name} in ${component.file} not in mod.files`,
+      );
+    }
+    if (mod.files?.length) assert.ok(Object.keys(grouped).length > 0, `${name}: outline empty but has files`);
+  }
+});
+
+it("every stable id resolves via findEntity to its indexed source file and line", () => {
+  for (const [id, entry] of Object.entries(index.ids)) {
+    const hit = findEntity(index, id);
+    assert.ok(hit, `id ${id}: findEntity returned no match`);
+    assert.equal(hit.file, entry.file, `id ${id}: findEntity file`);
+    assert.equal(hit.line, entry.line, `id ${id}: findEntity line`);
+    assert.ok(existsSync(join(ROOT, hit.file)), `id ${id}: source ${hit.file} missing`);
+  }
+});
+
+it("every layout page maps to a real mod or native", () => {
+  const modNames = new Set(Object.keys(index.mods));
+  for (const page of index.pages) {
+    if (page.mod && page.mod !== "(native)") {
+      assert.ok(modNames.has(page.mod), `page ${page.node}: unknown mod ${page.mod}`);
+    }
+  }
+});
+
+it("find returns canonical src sources before delivered copies for migrated ids", () => {
+  for (const item of index.components) {
+    if (!item.ids.length || !item.file.startsWith("src/")) continue;
+    const hits = searchIndex(index, item.ids[0], 5);
+    const delivered = hits.find((hit) => typeof hit.file === "string" && hit.file.startsWith("mods/"));
+    const src = hits.find((hit) => typeof hit.file === "string" && hit.file.startsWith("src/"));
+    if (delivered && src) {
+      assert.ok(
+        hits.indexOf(src) <= hits.indexOf(delivered),
+        `find ${item.ids[0]}: delivered copy ranked before canonical src`,
+      );
+    }
   }
 });

@@ -82,4 +82,4 @@ var Landing = class extends View {
 	}
 };
 
-export { Landing as default };
+export { actionButton, Landing as default };

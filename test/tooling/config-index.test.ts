@@ -15,6 +15,17 @@ it("finds the canonical sidebar setting and its source location", () => {
   assert.ok(findConfig(entries, "agent-catalog").length > 0);
 });
 
+it("config where finds every declaration by exact name", () => {
+  const entries = readConfigIndex(root);
+  for (const entry of entries) {
+    const exact = findConfig(entries, entry.name, true);
+    assert.ok(
+      exact.some((x) => x.file === entry.file && x.line === entry.line),
+      `config where ${entry.name}: declaration not found at its source`,
+    );
+  }
+});
+
 it("audits settings without confusing registry definitions with UI units", () => {
   const entries = [
     {

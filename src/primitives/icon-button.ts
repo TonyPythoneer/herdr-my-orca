@@ -10,11 +10,12 @@ import {
 import type { ColorTokens } from "gpui-base";
 import { themeColor } from "./theme-color.js";
 import {
+  ICON_BUTTON__HOVER_ENABLED,
   ICON_BUTTON__RADIUS_PX,
   ICON_BUTTON__SIZE_PX,
 } from "../config/ui-settings/primitives/icon-button-geometry.js";
 
-type IconButtonTheme = Pick<ColorTokens, "muted" | "foreground" | "background"> & {
+export type IconButtonTheme = Pick<ColorTokens, "muted" | "foreground" | "background"> & {
   hover: Color;
   dim: Color;
 };
@@ -29,6 +30,7 @@ type IconButtonOptions = {
   active?: boolean;
   disabled?: boolean;
   color?: Color;
+  hover?: boolean;
   hoverBg?: Color | null;
   hoverFg?: Color;
   size?: Length;
@@ -53,13 +55,16 @@ export function IconButton(
     active = false,
     disabled = false,
     color = themeColor(t.muted),
+    hover = ICON_BUTTON__HOVER_ENABLED,
     hoverBg = themeColor(t.hover),
     hoverFg = themeColor(t.foreground),
   } = options;
   const base = frame(id, label, glyph, options);
   if (active) return base.bg(themeColor(t.foreground)).text_color(themeColor(t.background));
   if (disabled) return base.text_color(themeColor(t.dim));
-  return hover(base.text_color(color), hoverBg, hoverFg);
+  const colored = base.text_color(color);
+  if (!hover) return colored;
+  return applyHover(colored, hoverBg, hoverFg);
 }
 
 function frame(
@@ -122,6 +127,6 @@ function corners(
   return radius === null ? element : element.rounded(radius);
 }
 
-function hover(element: NativeElement, bg: Color | null, fg: Color): NativeElement {
+function applyHover(element: NativeElement, bg: Color | null, fg: Color): NativeElement {
   return element.hover((style) => (bg === null ? style : style.bg(bg)).text_color(fg));
 }

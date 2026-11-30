@@ -76,4 +76,4 @@ var Confirm = class extends View {
 	}
 };
 
-export { Confirm as default };
+export { confirmButton, Confirm as default };

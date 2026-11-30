@@ -3,6 +3,7 @@ import { AGENT_SETTINGS__COPY_LAUNCH_COMMAND_BUTTON_ID } from "../../config/defi
 import { settings } from "herdr";
 import { div, type Color, type Context, type Element } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
+import { DialogButton } from "../../primitives/dialog-button.js";
 
 export type CommandPreviewTheme = Record<string, Color> & { hover: Color };
 
@@ -18,29 +19,27 @@ export type LaunchCommandPreviewInput = {
   isPreviewCurrent: () => boolean;
 };
 
-function copyLaunchCommandButton(
+export function copyLaunchCommandButton(
   t: CommandPreviewTheme,
   { command, copy, isSettingsSurface, isPreviewCurrent }: LaunchCommandPreviewInput,
 ): Element {
-  return div()
-    .id(
-      isSettingsSurface
-        ? AGENT_SETTINGS__COPY_LAUNCH_COMMAND_BUTTON_ID
-        : AGENT_LAUNCH_OPTIONS__COPY_LAUNCH_COMMAND_BUTTON_ID,
-    )
-    .px(8)
-    .h(24)
-    .rounded(6)
-    .flex()
-    .items_center()
-    .role("button")
-    .accessibility_label("Copy command")
-    .cursor_pointer()
-    .hover((s) => s.bg(t.hover))
-    .on_click((_e, eventCx) => {
-      if (isPreviewCurrent()) copy(command as string, eventCx);
-    })
-    .child("Copy");
+  return DialogButton(
+    isSettingsSurface
+      ? AGENT_SETTINGS__COPY_LAUNCH_COMMAND_BUTTON_ID
+      : AGENT_LAUNCH_OPTIONS__COPY_LAUNCH_COMMAND_BUTTON_ID,
+    "Copy",
+    {
+      t: { foreground: t.foreground },
+      name: "Copy command",
+      h: 24,
+      px: 8,
+      rounded: 6,
+      hoverBg: t.hover,
+      onActivate: (_e, eventCx) => {
+        if (isPreviewCurrent()) copy(command as string, eventCx);
+      },
+    },
+  );
 }
 
 export function launchCommandPreview(

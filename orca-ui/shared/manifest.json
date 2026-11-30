@@ -143,6 +143,8 @@
     {
       "source": "src/primitives/dialog-button.ts",
       "outputs": [
+        "mods/orca-agent-flyout/dialog-button.js",
+        "mods/orca-agent-settings/dialog-button.js",
         "mods/orca-changes/dialog-button.js",
         "mods/orca-handoff/dialog-button.js",
         "mods/orca-header/dialog-button.js",
@@ -152,6 +154,7 @@
     {
       "source": "src/primitives/icon-button.ts",
       "outputs": [
+        "mods/orca-agent-flyout/icon-button.js",
         "mods/orca-agent-settings/icon-button.js",
         "mods/orca-float-workspace/icon-button.js",
         "mods/orca-header/icon-button.js",
@@ -615,6 +618,8 @@
     {
       "source": "src/config/ui-settings/primitives/dialog-button-geometry.ts",
       "outputs": [
+        "mods/orca-agent-flyout/dialog-button-geometry.js",
+        "mods/orca-agent-settings/dialog-button-geometry.js",
         "mods/orca-changes/dialog-button-geometry.js",
         "mods/orca-handoff/dialog-button-geometry.js",
         "mods/orca-header/dialog-button-geometry.js",
@@ -624,6 +629,7 @@
     {
       "source": "src/config/ui-settings/primitives/icon-button-geometry.ts",
       "outputs": [
+        "mods/orca-agent-flyout/icon-button-geometry.js",
         "mods/orca-agent-settings/icon-button-geometry.js",
         "mods/orca-float-workspace/icon-button-geometry.js",
         "mods/orca-header/icon-button-geometry.js",

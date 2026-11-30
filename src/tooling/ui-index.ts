@@ -694,7 +694,15 @@ export function searchIndex(
     const score = componentScore(item, query);
     if (score) hits.push({ type: "component", ...item, score });
   }
-  return hits.sort((a, b) => b.score! - a.score! || a.name!.localeCompare(b.name!)).slice(0, limit);
+  const canonicalFirst = (hit: { file?: string }): number => (hit.file?.startsWith("src/") ? 0 : 1);
+  return hits
+    .sort(
+      (a, b) =>
+        b.score! - a.score! ||
+        canonicalFirst(a) - canonicalFirst(b) ||
+        a.name!.localeCompare(b.name!),
+    )
+    .slice(0, limit);
 }
 
 function componentScore(item: Component, query: string): number {

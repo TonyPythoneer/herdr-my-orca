@@ -1,15 +1,17 @@
 import { themeColor } from "./theme-color.js";
-import { ICON_BUTTON__RADIUS_PX, ICON_BUTTON__SIZE_PX } from "./icon-button-geometry.js";
+import { ICON_BUTTON__HOVER_ENABLED, ICON_BUTTON__RADIUS_PX, ICON_BUTTON__SIZE_PX } from "./icon-button-geometry.js";
 import { div } from "gpui-kit";
 
                                 
 const FULL_EXTENT = "full";
 function IconButton(id, label, glyph, options) {
-	const { t, active = false, disabled = false, color = themeColor(t.muted), hoverBg = themeColor(t.hover), hoverFg = themeColor(t.foreground) } = options;
+	const { t, active = false, disabled = false, color = themeColor(t.muted), hover = true, hoverBg = themeColor(t.hover), hoverFg = themeColor(t.foreground) } = options;
 	const base = frame(id, label, glyph, options);
 	if (active) return base.bg(themeColor(t.foreground)).text_color(themeColor(t.background));
 	if (disabled) return base.text_color(themeColor(t.dim));
-	return hover(base.text_color(color), hoverBg, hoverFg);
+	const colored = base.text_color(color);
+	if (!hover) return colored;
+	return applyHover(colored, hoverBg, hoverFg);
 }
 function frame(id, label, glyph, { size = 24, w = null, h = null, radius = 6, border = null, bg = null, textSize = null, tooltip = null, disabled = false, onActivate }) {
 	const named = outline(corners(box(id, {
@@ -39,7 +41,7 @@ function corners(element, radius) {
 	if (radius === FULL_EXTENT) return element.rounded_full();
 	return radius === null ? element : element.rounded(radius);
 }
-function hover(element, bg, fg) {
+function applyHover(element, bg, fg) {
 	return element.hover((style) => (bg === null ? style : style.bg(bg)).text_color(fg));
 }
 

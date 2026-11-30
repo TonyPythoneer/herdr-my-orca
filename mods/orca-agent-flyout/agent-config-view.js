@@ -18,6 +18,7 @@ import { BUILTIN_STYLES, EFFORT_LABEL, MODEL_CATALOG__SCHEMA_VERSION, NEW_STYLE 
 import { STYLE_NAME_INPUT__MOUNT_DELAY_MS } from "./agent-launch-options.js";
 import { catalogEntry, currentCatalogModels, discoverModelCatalog, fetchAgentCLIModels, isFresh } from "./model-catalog.js";
 import { parseSavedAgentSettings, readGatewayEnabledFlag, readProviderRecords, readSavedSettingsText, rememberModelVariant, rememberSelectedProviderModel, resolveLaunchProvider, saveSettingsMutation } from "./agent-configuration.js";
+import { IconButton } from "./icon-button.js";
 import { ROW } from "./list-viewport.js";
 import { selectionMark } from "./selection-ui.js";
 import { themeColor } from "./theme-color.js";
@@ -54,10 +55,22 @@ function jsonValidationBadge(editor, danger, t) {
 }
 const launchSpace = (p) => spaces().find((candidate) => candidate.id === p.space) ?? spaces().find((candidate) => candidate.active);
 function saveOptionEditorButton(menu, id, t) {
-	return h_flex().id(`${menu.settingsContext ? AGENT_SETTINGS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX : AGENT_LAUNCH_OPTIONS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX}${id}`).items_center().justify_center().size(22).rounded(5).bg(t.accent).text_color(t.accent_foreground).cursor_pointer().tooltip("Save").accessibility_label("Save").on_click((_e, cx) => menu.saveOptionEditor(id, cx)).child(svg("mods/orca-assets/save.svg").size(14));
+	return IconButton(`${menu.settingsContext ? AGENT_SETTINGS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX : AGENT_LAUNCH_OPTIONS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX}${id}`, "Save", svg("mods/orca-assets/save.svg").size(14), {
+		t,
+		size: 22,
+		radius: 5,
+		color: t.accent_foreground,
+		bg: t.accent,
+		tooltip: "Save",
+		hover: false,
+		onActivate: (_e, cx) => menu.saveOptionEditor(id, cx)
+	});
 }
 function optionEditorInput(editor, t, json, mono, danger) {
 	return v_flex().mx(6).rounded(8).border_1().border_color(editor.error ? danger : t.border).bg(t.raised).child((json ? div().px(8).py(6).font_family(mono) : div().px(8).py(6)).child((json ? Textarea.new(editor.input).w_full().font_family(mono) : Textarea.new(editor.input).w_full()).text_size(json ? 11 : 12).text_color(t.foreground).bg("#00000000")));
+}
+function resetDefaultsButton(settingsContext, t, onReset) {
+	return h_flex().id(settingsContext ? AGENT_SETTINGS__RESET_LAUNCH_DEFAULTS_BUTTON_ID : AGENT_LAUNCH_OPTIONS__RESET_LAUNCH_DEFAULTS_BUTTON_ID).h(24).px(6).gap(6).items_center().rounded(6).cursor_pointer().hover((s) => s.bg(t.hover)).on_click(onReset).child(div().text_size(10).text_color(t.muted).child("Reset defaults")).child(svg("mods/orca-assets/rotate-ccw--orca-agent-flyout.svg").size(14).text_color(t.muted));
 }
 var AgentConfigCore = class {
 	context() {
@@ -876,7 +889,7 @@ var AgentConfigCore = class {
 		return !this.settingsContext;
 	}
 	resetDefaultsButton(t) {
-		return h_flex().id(this.settingsContext ? AGENT_SETTINGS__RESET_LAUNCH_DEFAULTS_BUTTON_ID : AGENT_LAUNCH_OPTIONS__RESET_LAUNCH_DEFAULTS_BUTTON_ID).h(24).px(6).gap(6).items_center().rounded(6).cursor_pointer().hover((s) => s.bg(t.hover)).on_click((_e, cx) => this.resetLaunchDefaults(cx)).child(div().text_size(10).text_color(t.muted).child("Reset defaults")).child(svg("mods/orca-assets/rotate-ccw--orca-agent-flyout.svg").size(14).text_color(t.muted));
+		return resetDefaultsButton(this.settingsContext, t, (_e, cx) => this.resetLaunchDefaults(cx));
 	}
 	header(t) {
 		return h_flex().h(26).mx(6).mb(2).gap(8).items_center().child(div().text_size(13).font_medium().text_color(t.foreground).child(this.settingsContext ? "Harness CLI arguments" : this.spec.label)).child(div().flex_1()).when(this.models && this.spec.ui?.reset, (el) => el.child(this.resetDefaultsButton(t))).when(this.showSettingsShortcut(), (el) => el.child(div().id(this.settingsContext ? AGENT_SETTINGS__OPEN_AGENT_SETTINGS_BUTTON_ID : AGENT_LAUNCH_OPTIONS__OPEN_AGENT_SETTINGS_BUTTON_ID).size(26).flex().items_center().justify_center().role("button").accessibility_label("Open " + this.spec.label + " settings").tooltip("Open agent settings on this computer").text_color(t.muted).cursor_pointer().hover((s) => s.text_color(t.foreground)).on_click((_e, cx) => {
@@ -1000,4 +1013,4 @@ function createAgentConfigClass(Base) {
 	return AgentConfig;
 }
 
-export { createAgentConfigClass };
+export { createAgentConfigClass, resetDefaultsButton, saveOptionEditorButton };
