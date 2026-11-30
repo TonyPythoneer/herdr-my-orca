@@ -1,16 +1,19 @@
 # T0007 Worktree Dialog
 
 ## Status
+
 - [ ] Doing
 - [ ] Done
 
 ## Metadata
+
 - Worktree:
 - Branch:
 - Base:
 - Target: refactor/ai-first-ui-architecture
 
 ## Scope
+
 - Read: AGENTS.md
 - Read: docs/naming.md
 - Read: .agents/skills/herdr-app-always-goes-live/SKILL.md

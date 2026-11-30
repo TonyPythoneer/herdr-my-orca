@@ -1,4 +1,5 @@
 # Epic: AI-first architecture
+
 Source branch: refactor/ai-first-ui-architecture
 
 Created: 2026-11-30. [Scope #38](https://github.com/TonyPythoneer/herdr-my-orca/issues/38) · [Upstream baseline](https://github.com/TonyPythoneer/herdr-my-orca/blob/bd6e6354785e3089a27ad58dcefcf3b446409d05/docs/migration/ai-first-architecture-tracking.md) · [Historical evidence](https://github.com/TonyPythoneer/herdr-my-orca/blob/3d7714190d393ed4079f4b0139b07d52f90eb137/docs/migration/ai-first-architecture-tracking.md).
@@ -14,6 +15,7 @@ Additional upstream evidence: [tracker at 0cf68f9](https://github.com/TonyPython
 A native-compatible, AI-discoverable TypeScript architecture with canonical source/test ownership, semantic names and IDs, centralized static configuration, native reuse and verified delivery; existing behavior, persisted user data and installation/upgrade compatibility preserved. Deliver working code, tests, mappings and evidence, not a proposal or blanket rename.
 
 ## Exit gate
+
 - [ ] All 31 tasks Done; every BDD Expected output verified against the final candidate.
 - [ ] T0019/T0020/T0024 compatibility and authorized #37 scope reviewed and verified.
 - [ ] T0030 rerun after final implementation; applicable non-native checks pass.

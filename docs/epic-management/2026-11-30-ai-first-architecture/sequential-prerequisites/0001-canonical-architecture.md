@@ -3,7 +3,8 @@
 ## Status
 
 - [ ] Doing
-- [x] Done `<2026-11-30T17:16+08:00 | bcff44a4>`
+  - `<Codex | GPT-6 | N/A | 2026-11-30T17:00+08:00>`
+- [x] Done `<2026-11-30T17:16+08:00 | ec817798>`
 
 ## Metadata
 
@@ -32,7 +33,14 @@
 - Logic: Upstream 0cf68f9 (historical, reverify final candidate): [x] Keep root `mods/` as the deployment destination only.
 - Logic: Upstream 0cf68f9 (historical, reverify final candidate): [x] Keep native entry points colocated with their semantic component owners using `native-<role>.ts`.
 - Logic: Upstream 0cf68f9 (historical, reverify final candidate): Current audit (2026-11-30): top-level `src/` still contains only the six canonical layers plus `build-entries.json`; `src/mods/` is absent; all 24 `main.js` build entries point to a `native-*.ts` under `src/components/`; root `mods/` remains deployment outputs. The remaining source-directory and test-mirror audit stays open under Task 14/27.
-- Logic: Progress reconciliation on merged base 6c4b210: 4 scenario checkboxes carry matching recorded acceptance from the source audit/tracker at 0cf68f9 and the reconciliation evidence above or prior Scope evidence. This records incremental delivery progress, not a fresh test pass on the merged base. Reverify affected checks on the final candidate; overall delivery and task completion remain open.
+- Logic: Progress reconciliation on merged base 6c4b210 is historical: 4 scenario checkboxes had matching recorded acceptance from the source audit/tracker at 0cf68f9; T0001 is now complete based on the verification evidence below.
+- Logic: Current audit verifies the six canonical source directories only; no nested source directory matches a root deployment mod name, and `src/mods/` is absent.
+- Logic: All 24 `main.js` entries map to existing `src/components/native-*.ts` owners. The deployment tree contains no TypeScript implementation files.
+- Logic: Canonical test files remain under their corresponding source-owner directories. Host/recorder fixtures are under `test/support/` or component test owners; source-owned goldens are next to their tests. Remaining `test/delivered/` files test deployed artifacts, keys, or delivered snapshots.
+- Logic: `npm run check:architecture` reports 656 files, 435 runtime edges, 0 errors. `vp test run test/tooling/architecture-contract.test.ts` passes 18 tests.
+- Logic: `pnpm run pack:ts` passes; `vpx src/tooling/build-orca-ui.ts --check --out .` reports 368 managed files match.
+- Logic: `vp test run test` passes 215 files and 1,634 tests. `npm run check:ts` exits 0. `vp fmt --check test` and `git diff --check` pass.
+- Logic: Native UI validation remains NOT RUN; it is recorded in T0031 and is a separate acceptance stage.
 
 ## Expected output
 
@@ -75,13 +83,3 @@
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect the six-layer tree, imports, mirrored tests and architecture checker
   - Then the candidate preserves `test/delivered/` exclusively for delivered-only implementations, as shown by applicable comparison or regression evidence.
-
-## Verification evidence
-
-- `src/` has exactly the six canonical layer directories and `build-entries.json`; no nested source directory matches a root deployment mod name, and `src/mods/` is absent.
-- All 24 `main.js` entries map to existing `src/components/native-*.ts` owners. The deployment tree contains no TypeScript implementation files.
-- Canonical test files remain under their corresponding source-owner directories. Moved host/recorder fixtures to `test/support/` or their component test owner; moved source-owned goldens alongside their tests. The remaining `test/delivered/` files test deployment artifacts, keys, or recorded delivery snapshots.
-- `npm run check:architecture`: 656 files, 435 runtime edges, 0 errors. `vp test run test/tooling/architecture-contract.test.ts`: 1 file, 18 tests passed.
-- `pnpm run pack:ts` passed; `vpx src/tooling/build-orca-ui.ts --check --out .` reports 368 managed files match.
-- `vp test run test`: 215 files, 1,634 tests passed. `npm run check:ts` exited 0. `vp fmt --check test` and `git diff --check` passed.
-- Native UI validation: NOT RUN; it is recorded in T0031 and remains a separate acceptance stage.

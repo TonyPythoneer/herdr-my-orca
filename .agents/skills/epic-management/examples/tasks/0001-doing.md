@@ -1,17 +1,20 @@
 # T0001 Hello World
 
 ## Status
+
 - [x] Doing
   - `<Claude Code | Sonnet | High | 2026-11-30T13:00+08:00>`
 - [ ] Done
 
 ## Metadata
+
 - Worktree: .worktrees/2026-11-30-hello-world/0001-hello-world
 - Branch: epic/2026-11-30-hello-world/0001-hello-world
 - Base: abc1234
 - Target: develop
 
 ## Scope
+
 - Read: README.md
 - Write: hello.py
 - Logic: Print one line.
