@@ -33,16 +33,16 @@
 
 ## Evidence
 
-Final candidate `0c1479df` on this branch. Verification (all run in this worktree):
+Final candidate `77e09311` on this branch. Verification (all run in this worktree):
 
-- `pnpm run test:ts`: 241 files, 1721/1721 tests passed.
+- `pnpm run test:ts`: 245 files, 1733/1733 tests passed.
 - `pnpm run check:ts`: 0 warnings, 0 errors.
-- `pnpm run check:architecture`: 820 files, 668 runtime edges, 0 errors.
+- `pnpm run check:architecture`: 836 files, 679 runtime edges, 0 errors.
 - `pnpm run check:ui-ids`: 365 definitions, 0 errors, 0 non-conforming values, 0 hardcoded ID sites.
 - `pnpm run check:herdr-types`: passed.
 - `node scripts/check-config.mjs`: 66 JSON files, 24 mod manifests and 1 layout validated.
 - `vpx src/tooling/ui.ts config validate` / `config audit`: no violations.
-- `pnpm run pack:ts`, `vpx src/tooling/build-orca-ui.ts --force --out .`, then `--check --out .`: 480 managed files match.
+- `pnpm run pack:ts`, `vpx src/tooling/build-orca-ui.ts --force --out .`, then `--check --out .`: 488 managed files match (179 shared sources, 127 entries, 360 shared rows).
 - Mod relative-import scan after regeneration: only the pre-existing `mods/orca-sidebar-projects/left-sidebar-agents.js -> ./agent-rail-view.js` gap remains (legacy, not introduced here).
 
 Native validation, screenshots and benchmarks: NOT RUN (separate acceptance, no native infrastructure in this environment).
