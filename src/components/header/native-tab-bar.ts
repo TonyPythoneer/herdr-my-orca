@@ -204,6 +204,10 @@ function newSplitOverlay(
     );
 }
 
+function isSettingsPage(page: string | null | undefined): boolean {
+  return page === LAYOUT__AGENT_SETTINGS_PAGE_ID || page === LAYOUT__MODEL_PROVIDERS_ID;
+}
+
 export default class Tabs extends View {
   nativePinned!: boolean;
   nativeHeaderWidth!: number;
@@ -406,7 +410,7 @@ export default class Tabs extends View {
 
   syncLanding(_cx: AsyncContext): void {
     const page = find(layoutTree(), LAYOUT__CENTER_STACK_ID)?.active;
-    if (page === LAYOUT__AGENT_SETTINGS_PAGE_ID || page === LAYOUT__MODEL_PROVIDERS_ID) return;
+    if (isSettingsPage(page)) return;
     const active = (spaces() ?? []).find((s) => s.active);
     const want = (active?.tabs?.length ?? 0) > 0 ? LAYOUT__TERMINALS_PAGE_ID : "landing";
     if (this.landing === undefined) {
@@ -912,7 +916,7 @@ export default class Tabs extends View {
   }
 
   frameForPage(cx: AsyncContext, currentPage: string | null | undefined): Frame | undefined {
-    if (currentPage === LAYOUT__AGENT_SETTINGS_PAGE_ID || currentPage === LAYOUT__MODEL_PROVIDERS_ID) {
+    if (isSettingsPage(currentPage)) {
       this.wantToggle = 0;
       this.wantPanelToggle = 0;
       return undefined;
