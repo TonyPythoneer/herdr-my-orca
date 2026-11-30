@@ -55,9 +55,9 @@ import {
 import { insertionSide, reorderedTabPosition } from "../../composables/tab-drag/tab-reorder.js";
 import { listenForHeaderCommands } from "../../composables/header-commands/header-commands.js";
 import {
-  PanelVisibility,
-  type PanelVisibilityEnv,
-} from "../../composables/sidebar-visibility/panel-visibility.js";
+  SidebarVisibilityController,
+  type SidebarVisibilityEnv,
+} from "../../composables/sidebar-visibility/sidebar-visibility-controller.js";
 import {
   isCollapsed,
   settingsHoldPx,
@@ -74,7 +74,7 @@ import {
   toggleLeft,
   visibleSize,
   zoomOf,
-} from "../../composables/tab-list/header-layout.js";
+} from "../../composables/tab-bar/header-layout.js";
 import { renderCloseDialog, type DialogView } from "./close-dialog.js";
 import { seedWindowState } from "../../services/desktop/window-state.js";
 import { requestTabClose } from "../../services/tabs/close-request.js";
@@ -83,14 +83,14 @@ import {
   type UnofficialApp,
 } from "../../config/definitions/unofficial-apps.js";
 import {
-  clampTabListScroll,
-  revealTabListSlot,
-  tabListActiveSlot,
-  tabListArrowState,
-  tabListContentWidth,
-  tabListOffset,
-  tabListScrollTarget,
-} from "../../composables/tab-list/tab-list-scroll.js";
+  clampTabBarScroll,
+  revealTabBarSlot,
+  tabBarActiveSlot,
+  tabBarArrowState,
+  tabBarContentWidth,
+  tabBarOffset,
+  tabBarScrollTarget,
+} from "../../composables/tab-bar/tab-bar-scroll.js";
 import { headerTheme } from "./theme.js";
 import {
   dragRecord,
@@ -112,14 +112,14 @@ import type {
   HeaderTheme,
   LayoutNode,
   Point,
-  TabListFrame,
+  TabBarFrame,
   TabGeometry,
   WindowState,
 } from "./types.js";
-import { TAB_LIST_SLIDE_MS } from "./tab-item.js";
+import { TAB_BAR_SLIDE_MS } from "./tab-item.js";
 import {
   TAB_BAR__HEIGHT_PX,
-  TAB_BAR__PANEL_MIN_OPEN_PX,
+  TAB_BAR__SIDEBAR_MIN_OPEN_PX,
   TAB_BAR__TAB_DEFAULT_WIDTH_PX,
   TAB_BAR__SIDEBAR_DEFAULT_OPEN_PX,
   TAB_BAR__RIGHT_PANEL_DEFAULT_OPEN_PX,
@@ -139,16 +139,19 @@ import {
 
 const DROP_REV = 13;
 
-type PanelVisibilityByName = { sidebar: PanelVisibility; panel: PanelVisibility };
-type TabListState = { t: HeaderTheme; bar: Color; leftPad: number };
-export type Frame = TabListState &
-  TabListFrame & {
+type SidebarVisibilityControllers = {
+  sidebar: SidebarVisibilityController;
+  panel: SidebarVisibilityController;
+};
+type TabBarState = { t: HeaderTheme; bar: Color; leftPad: number };
+export type Frame = TabBarState &
+  TabBarFrame & {
     sidebar: LayoutNode | null | undefined;
     panel: LayoutNode | null | undefined;
     zoomK: number;
     w: WindowState;
     paneDrag:
-      | { inTabList?: boolean; active?: boolean; terminal?: string | null; pane?: string | null }
+      | { inTabBar?: boolean; active?: boolean; terminal?: string | null; pane?: string | null }
       | undefined;
   };
 
@@ -203,7 +206,7 @@ function newSplitOverlay(
 export default class Tabs extends View {
   nativePinned!: boolean;
   nativeHeaderWidth!: number;
-  panelVisibility!: PanelVisibilityByName;
+  visibilityControllers!: SidebarVisibilityControllers;
   pressed?: number | null;
   overTab?: string | null;
   overSide?: "left" | "right" | null;
@@ -233,7 +236,7 @@ export default class Tabs extends View {
   zone?: Zone | null;
   drag?: DropRecord;
   plusBounds?: { x: number; y: number; width: number; height: number };
-  tabListBounds?: { x: number; y: number; width: number; height: number };
+  tabBarBounds?: { x: number; y: number; width: number; height: number };
   pressAt?: { x: number; y: number };
   dragTab?: string;
   dragTerminal?: string | null;
@@ -241,14 +244,14 @@ export default class Tabs extends View {
 
   constructor(...args: ConstructorParameters<typeof View>) {
     super(...args);
-    this.initPanelVisibility();
+    this.initSidebarVisibilityControllers();
   }
 
-  initPanelVisibility(): void {
+  initSidebarVisibilityControllers(): void {
     this.nativePinned = false;
     this.nativeHeaderWidth = 0;
-    this.panelVisibility = {
-      sidebar: new PanelVisibility({
+    this.visibilityControllers = {
+      sidebar: new SidebarVisibilityController({
         id: "left-sidebar",
         defaultOpen: TAB_BAR__SIDEBAR_DEFAULT_OPEN_PX,
         measure: "measureSidebar",
@@ -258,7 +261,7 @@ export default class Tabs extends View {
             : null,
         after: (target) => setShared("left-sidebar.collapsed", target === 0),
       }),
-      panel: new PanelVisibility({
+      panel: new SidebarVisibilityController({
         id: "right-sidebar",
         defaultOpen: TAB_BAR__RIGHT_PANEL_DEFAULT_OPEN_PX,
         measure: "measurePanel",
@@ -279,7 +282,7 @@ export default class Tabs extends View {
       rev: DROP_REV,
       drop: Boolean(p?.drop),
       stale: Boolean(shared(DROP_KEY)),
-      from: p?.drop ? "overlay" : "tabList",
+      from: p?.drop ? "overlay" : "tabBar",
     });
     if (p?.confirmClose) {
       this.isDialog = true;
@@ -468,8 +471,8 @@ export default class Tabs extends View {
     this.animatedUntil = 0;
   }
 
-  setTabListScroll(x: number, cx: Context): void {
-    const next = clampTabListScroll(x, this.viewportWidth, this.contentWidth);
+  setTabBarScroll(x: number, cx: Context): void {
+    const next = clampTabBarScroll(x, this.viewportWidth, this.contentWidth);
     if (next === this.scrollX) return;
     this.scrollX = next;
     cx.notify();
@@ -477,14 +480,14 @@ export default class Tabs extends View {
 
   toggleSidebar(cx: AsyncContext): void {
     if (props()?.motion === "native") return this.toggleSidebarNative(cx);
-    this.panelVisibility.sidebar.moveStepped(
+    this.visibilityControllers.sidebar.moveStepped(
       cx,
-      this.panelVisibilityEnv(),
-      sidebarPlan(this.panelVisibility.sidebar, find(layoutTree(), "left-sidebar")),
+      this.sidebarVisibilityEnv(),
+      sidebarPlan(this.visibilityControllers.sidebar, find(layoutTree(), "left-sidebar")),
     );
   }
 
-  panelVisibilityEnv(): PanelVisibilityEnv {
+  sidebarVisibilityEnv(): SidebarVisibilityEnv {
     return {
       run,
       find,
@@ -501,7 +504,7 @@ export default class Tabs extends View {
   }
 
   toggleSidebarNative(cx: AsyncContext): void {
-    this.panelVisibility.sidebar.toggle(cx, this.panelVisibilityEnv());
+    this.visibilityControllers.sidebar.toggle(cx, this.sidebarVisibilityEnv());
   }
 
   togglePanel(cx: AsyncContext): void {
@@ -509,39 +512,39 @@ export default class Tabs extends View {
   }
 
   togglePanelNative(cx: AsyncContext): void {
-    this.panelVisibility.panel.toggle(cx, this.panelVisibilityEnv());
+    this.visibilityControllers.panel.toggle(cx, this.sidebarVisibilityEnv());
   }
 
   releaseNativePin(): void {
     if (
       this.nativePinned &&
-      !this.panelVisibility.sidebar.busy &&
-      !this.panelVisibility.panel.busy
+      !this.visibilityControllers.sidebar.busy &&
+      !this.visibilityControllers.panel.busy
     ) {
       run("layout.resize", { id: LAYOUT__CENTER_STACK_ID, weight: 1 });
       this.nativePinned = false;
     }
   }
 
-  scrollTabList(direction: "start" | "end", cx: Context): void {
-    const to = tabListScrollTarget(this.scrollX, this.viewportWidth, this.contentWidth, direction);
+  scrollTabBar(direction: "start" | "end", cx: Context): void {
+    const to = tabBarScrollTarget(this.scrollX, this.viewportWidth, this.contentWidth, direction);
     if (to === this.scrollX) return;
-    this.animatedUntil = Date.now() + TAB_LIST_SLIDE_MS + TAB_BAR__SLIDE_GRACE_MS;
-    this.setTabListScroll(to, cx);
+    this.animatedUntil = Date.now() + TAB_BAR_SLIDE_MS + TAB_BAR__SLIDE_GRACE_MS;
+    this.setTabBarScroll(to, cx);
   }
 
   sliding(): boolean {
     return Boolean(this.animatedUntil) && Date.now() < this.animatedUntil;
   }
 
-  wheelTabList(e: { delta?: { x?: number; y?: number } }, cx: Context): void {
+  wheelTabBar(e: { delta?: { x?: number; y?: number } }, cx: Context): void {
     const dx =
       Math.abs(e.delta?.x ?? 0) >= Math.abs(e.delta?.y ?? 0)
         ? (e.delta?.x ?? 0)
         : (e.delta?.y ?? 0);
     if (!dx) return;
     this.stopSlide();
-    this.setTabListScroll(this.scrollX + dx, cx);
+    this.setTabBarScroll(this.scrollX + dx, cx);
   }
 
   measuredWidths(ids: string[]): number[] {
@@ -551,10 +554,10 @@ export default class Tabs extends View {
     return ids.map((id) => this.tabWidths.get(id) ?? 0);
   }
 
-  tabListGeometry(shown: TabInfo[]): TabGeometry {
+  tabBarGeometry(shown: TabInfo[]): TabGeometry {
     const ids = shown.map((tab) => tab.id);
     const widths = this.measuredWidths(ids);
-    const contentWidth = tabListContentWidth(widths);
+    const contentWidth = tabBarContentWidth(widths);
     this.contentWidth = contentWidth;
     const activeIndex = shown.findIndex((c) => c.active);
     const activeId = activeIndex >= 0 ? ids[activeIndex] : null;
@@ -564,26 +567,26 @@ export default class Tabs extends View {
     }
     const measured = this.viewportWidth > 0 && widths.every((w) => w > 0);
     if (this.revealPending && activeIndex >= 0 && measured) {
-      this.scrollX = revealTabListSlot(
+      this.scrollX = revealTabBarSlot(
         this.scrollX,
         this.viewportWidth,
         contentWidth,
-        tabListOffset(widths, activeIndex),
+        tabBarOffset(widths, activeIndex),
         widths[activeIndex],
       );
       this.revealPending = false;
     }
-    this.scrollX = clampTabListScroll(this.scrollX, this.viewportWidth, contentWidth);
+    this.scrollX = clampTabBarScroll(this.scrollX, this.viewportWidth, contentWidth);
     const activeWidth = activeIndex >= 0 ? widths[activeIndex] : 0;
-    const slot = tabListActiveSlot({
+    const slot = tabBarActiveSlot({
       scrollLeft: this.scrollX,
       viewportWidth: this.viewportWidth,
       contentWidth,
-      activeOffset: activeIndex >= 0 ? tabListOffset(widths, activeIndex) : 0,
+      activeOffset: activeIndex >= 0 ? tabBarOffset(widths, activeIndex) : 0,
       activeWidth,
     });
     return {
-      arrows: tabListArrowState(this.scrollX, this.viewportWidth, contentWidth),
+      arrows: tabBarArrowState(this.scrollX, this.viewportWidth, contentWidth),
       slot,
       activeTab: activeIndex >= 0 ? shown[activeIndex] : null,
       activeIndex,
@@ -622,10 +625,10 @@ export default class Tabs extends View {
     const t = headerTheme();
     const drag = dragRecord() ?? this.drag;
     if (drag && this.zone !== drag.zone) this.zone = drag.zone;
-    const box = drag?.tabList;
+    const box = drag?.tabBar;
     if (!box) return div().size_full();
     const bodyWidth = box.width;
-    const bodyHeight = Math.max(1, box.height - box.tabListHeight);
+    const bodyHeight = Math.max(1, box.height - box.tabBarHeight);
     const panel = { left: box.x, top: box.y, width: box.width, height: box.height };
     const half = dropHalf(this.zone, bodyWidth, bodyHeight);
     return div()
@@ -636,7 +639,7 @@ export default class Tabs extends View {
       .relative()
       .overflow_hidden()
       .on_mouse_down("left", (_e, downCx) => downCx.stop_propagation())
-      .on_mouse_move((e, moveCx) => this.moveDrop(panel, box.tabListHeight, e.position, moveCx))
+      .on_mouse_move((e, moveCx) => this.moveDrop(panel, box.tabBarHeight, e.position, moveCx))
       .on_mouse_up("left", (e) => {
         dropTrace("drop-up", { at: e.position, zone: this.zone });
         this.drop();
@@ -645,11 +648,11 @@ export default class Tabs extends View {
       .when(Boolean(half), (el) => (half ? el.child(newSplitOverlay(half, t)) : el));
   }
 
-  moveDrop(panel: Box, tabListHeight: number, at: Point, moveCx: Context): void {
+  moveDrop(panel: Box, tabBarHeight: number, at: Point, moveCx: Context): void {
     const next = edgeZone(
       panel,
       at,
-      tabListHeight || find(layoutTree(), "header")?.size?.px || TAB_BAR__HEIGHT_PX,
+      tabBarHeight || find(layoutTree(), "header")?.size?.px || TAB_BAR__HEIGHT_PX,
     );
     dropTrace("drop-move", { panel, at, zone: next });
     if (next === this.zone) return;
@@ -686,7 +689,7 @@ export default class Tabs extends View {
         hasBounds: Boolean(e.bounds?.width),
       });
     }
-    if (this.triggerSplit(e.bounds ?? this.tabListBounds, e.position, cx)) return;
+    if (this.triggerSplit(e.bounds ?? this.tabBarBounds, e.position, cx)) return;
     if (this.pressed === null) return;
     const side = insertionSide(e, TAB_BAR__TAB_DEFAULT_WIDTH_PX);
     if (this.overTab === tab.id && this.overSide === side) return;
@@ -739,8 +742,8 @@ export default class Tabs extends View {
 
   recoverMainWidth(root: LayoutNode | null | undefined, cx: AsyncContext): void {
     if (
-      !this.panelVisibility.sidebar.busy &&
-      !this.panelVisibility.panel.busy &&
+      !this.visibilityControllers.sidebar.busy &&
+      !this.visibilityControllers.panel.busy &&
       !this.nativeRecovering &&
       find(root, LAYOUT__CENTER_STACK_ID)?.size?.px != null
     ) {
@@ -748,8 +751,8 @@ export default class Tabs extends View {
       cx.spawn(async (taskCx) => {
         await taskCx.sleep(1);
         if (
-          !this.panelVisibility.sidebar.busy &&
-          !this.panelVisibility.panel.busy &&
+          !this.visibilityControllers.sidebar.busy &&
+          !this.visibilityControllers.panel.busy &&
           find(layoutTree(), LAYOUT__CENTER_STACK_ID)?.size?.px != null
         )
           run("layout.resize", { id: LAYOUT__CENTER_STACK_ID, weight: 1 });
@@ -762,37 +765,37 @@ export default class Tabs extends View {
     if (shared("left-sidebar.settingsPrior")) return;
     if (takeToggle(this, "wantToggle")) this.toggleSidebar(cx);
     const px = sidebar?.size?.px;
-    const visibility = this.panelVisibility.sidebar;
+    const controller = this.visibilityControllers.sidebar;
     if (
-      !visibility.busy &&
+      !controller.busy &&
       !sidebar?.hidden &&
       px !== undefined &&
-      px >= TAB_BAR__PANEL_MIN_OPEN_PX &&
-      visibility.openPx !== px
+      px >= TAB_BAR__SIDEBAR_MIN_OPEN_PX &&
+      controller.openPx !== px
     ) {
-      visibility.openPx = px;
-      setShared("left-sidebar.openPx", visibility.openPx);
+      controller.openPx = px;
+      setShared("left-sidebar.openPx", controller.openPx);
     }
   }
 
   syncPanelToggle(cx: AsyncContext, panel: LayoutNode | null | undefined, zoom: number): void {
     if (takeToggle(this, "wantPanelToggle")) this.togglePanel(cx);
-    if (this.panelVisibility.panel.busy) return;
+    if (this.visibilityControllers.panel.busy) return;
     if (shared("right-sidebar.openPx") === undefined && shared("panel.openPx") !== undefined)
       setShared("right-sidebar.openPx", shared("panel.openPx") as number);
     this.rememberPanelWidth(panel);
-    this.panelVisibility.panel.clockPx =
+    this.visibilityControllers.panel.clockPx =
       (panel?.hidden ? 1 : (panel?.size?.px ?? TAB_BAR__RIGHT_PANEL_DEFAULT_OPEN_PX)) / zoom;
   }
 
   rememberPanelWidth(panel: LayoutNode | null | undefined): void {
     const px = panel?.size?.px;
-    if (panel?.hidden || px === undefined || px < TAB_BAR__PANEL_MIN_OPEN_PX) return;
-    this.panelVisibility.panel.openPx = px;
-    setShared("right-sidebar.openPx", this.panelVisibility.panel.openPx);
+    if (panel?.hidden || px === undefined || px < TAB_BAR__SIDEBAR_MIN_OPEN_PX) return;
+    this.visibilityControllers.panel.openPx = px;
+    setShared("right-sidebar.openPx", this.visibilityControllers.panel.openPx);
   }
 
-  releaseTabList(cx: AsyncContext): void {
+  releaseTabBar(cx: AsyncContext): void {
     const paneDrag = shared("orca-header.pane-drag") as
       | { active?: boolean; terminal?: string | null; pane?: string | null }
       | undefined;
@@ -825,20 +828,20 @@ export default class Tabs extends View {
           .top(0)
           .h(1)
           .w(
-            this.panelVisibility.panel.clockPx ??
+            this.visibilityControllers.panel.clockPx ??
               (panel?.hidden ? 1 : (panel?.size?.px ?? TAB_BAR__RIGHT_PANEL_DEFAULT_OPEN_PX)) /
                 zoomK,
           )
           .transition("width", { duration: 500, easing: "ease-in-out" as const })
           .on_size_change((size, cx) =>
-            this.panelVisibility.panel.size(size, cx, this.panelVisibilityEnv()),
+            this.visibilityControllers.panel.size(size, cx, this.sidebarVisibilityEnv()),
           ),
       )
       .on_mouse_move((e, cx) => {
-        if (this.pressed !== null && this.tabListBounds)
-          this.triggerSplit(this.tabListBounds, e.position, cx);
+        if (this.pressed !== null && this.tabBarBounds)
+          this.triggerSplit(this.tabBarBounds, e.position, cx);
       })
-      .on_mouse_up("left", (_e, cx) => this.releaseTabList(cx));
+      .on_mouse_up("left", (_e, cx) => this.releaseTabBar(cx));
   }
 
   sidebarClock(header: NativeElement): NativeElement {
@@ -856,10 +859,10 @@ export default class Tabs extends View {
             .left(0)
             .top(0)
             .h(1)
-            .w(this.panelVisibility.sidebar.clockPx)
+            .w(this.visibilityControllers.sidebar.clockPx)
             .transition("width", { duration: 500, easing: "ease-in-out" as const })
             .on_size_change((size, cx) =>
-              this.panelVisibility.sidebar.size(size, cx, this.panelVisibilityEnv()),
+              this.visibilityControllers.sidebar.size(size, cx, this.sidebarVisibilityEnv()),
             ),
         ),
       );
@@ -908,7 +911,7 @@ export default class Tabs extends View {
     }
     if (currentPage) this.lastAppPage = currentPage;
     this.applyTabAction(cx);
-    return this.tabListFrame(cx);
+    return this.tabBarFrame(cx);
   }
 
   requestSettingsPage(page: string, cx: Context): void {
@@ -918,7 +921,7 @@ export default class Tabs extends View {
 
   closePanelForSettings(cx: AsyncContext): void {
     const panel = find(layoutTree(), "right-sidebar");
-    if (!panel || panel.hidden || this.panelVisibility.panel.busy) return;
+    if (!panel || panel.hidden || this.visibilityControllers.panel.busy) return;
     this.togglePanelNative(cx);
   }
 
@@ -939,21 +942,21 @@ export default class Tabs extends View {
   syncSettingsSidebar(cx: AsyncContext, open: boolean): void {
     const sidebar = find(layoutTree(), "left-sidebar");
     const prior = shared("left-sidebar.settingsPrior") as Flag | null | undefined;
-    const visibility = this.panelVisibility.sidebar;
+    const controller = this.visibilityControllers.sidebar;
     const wide =
       (shared("left-sidebar.openPx") as number | undefined) ||
-      visibility.openPx ||
-      visibility.defaultOpen;
+      controller.openPx ||
+      controller.defaultOpen;
     const plan = settingsSidebarPlan({
       open,
       prior,
       sidebar,
-      busy: visibility.busy,
+      busy: controller.busy,
       zoom: zoomOf(),
       wide,
     });
     if (!plan) {
-      if (!visibility.busy) this.idleSettingsSidebar(open, prior, sidebar);
+      if (!controller.busy) this.idleSettingsSidebar(open, prior, sidebar);
       return;
     }
     if (open && plan.flag !== prior) setShared("left-sidebar.settingsPrior", plan.flag);
@@ -988,7 +991,7 @@ export default class Tabs extends View {
     }: { sidebar: LayoutNode | null | undefined; prior: Flag | null | undefined; wide: number },
   ): void {
     const restore = (open ? plan.flag?.px : prior?.px) ?? wide;
-    this.panelVisibility.sidebar.openPx = restore;
+    this.visibilityControllers.sidebar.openPx = restore;
     if (shared("left-sidebar.openPx") !== restore) setShared("left-sidebar.openPx", restore);
     const from = settingsFrom(sidebar, restore);
     if (settingsSettled(resize, sidebar, from)) return this.finishSettings(open);
@@ -997,9 +1000,9 @@ export default class Tabs extends View {
       this.moveSettingsNative(cx, open, resize, { sidebar, restore, target, from });
       return;
     }
-    this.panelVisibility.sidebar.moveStepped(
+    this.visibilityControllers.sidebar.moveStepped(
       cx,
-      this.panelVisibilityEnv(),
+      this.sidebarVisibilityEnv(),
       { open: restore, target, from: from / restore },
       () => {
         setShared("left-sidebar.collapsed", target === 0);
@@ -1019,7 +1022,7 @@ export default class Tabs extends View {
       from,
     }: { sidebar: LayoutNode | null | undefined; restore: number; target: number; from: number },
   ): void {
-    const visibility = this.panelVisibility.sidebar;
+    const controller = this.visibilityControllers.sidebar;
     const zoom = zoomOf();
     const full = this.nativeHeaderWidth / zoom;
     const current = visibleSize(sidebar, 0);
@@ -1030,8 +1033,8 @@ export default class Tabs extends View {
       props()?.pinSidebarTerminal && !this.nativePinned
         ? settingsHoldPx({ full, sidebar: open ? left : Math.min(current, resize) })
         : null;
-    visibility.clockPx = from / zoom;
-    visibility.move(cx, this.panelVisibilityEnv(), {
+    controller.clockPx = from / zoom;
+    controller.move(cx, this.sidebarVisibilityEnv(), {
       node: sidebar,
       open: restore,
       target,
@@ -1186,14 +1189,14 @@ export default class Tabs extends View {
     return live ?? this.windowState ?? {};
   }
 
-  tabListFrame(cx: AsyncContext): Frame {
+  tabBarFrame(cx: AsyncContext): Frame {
     const t = headerTheme();
     const bar = t.surface;
     const space = (spaces() ?? []).find((candidate) => candidate.active);
     const shown = space?.tabs ?? [];
     const tabPanes = selectTabPanes(panes() ?? []);
     const unofficialPanes = unofficialByTerminal(terminals() ?? []);
-    const geometry = this.tabListGeometry(shown);
+    const geometry = this.tabBarGeometry(shown);
     const root = layoutTree();
     const sidebar = find(root, "left-sidebar");
     this.recoverMainWidth(root, cx);
@@ -1255,8 +1258,8 @@ export default class Tabs extends View {
     ];
     this.syncPanel(space, panel, body, enabled);
     this.syncLanding(cx);
-    if (!this.panelVisibility.sidebar.busy)
-      this.panelVisibility.sidebar.clockPx =
+    if (!this.visibilityControllers.sidebar.busy)
+      this.visibilityControllers.sidebar.clockPx =
         (sidebar?.hidden ? 1 : (sidebar?.size?.px ?? TAB_BAR__SIDEBAR_DEFAULT_OPEN_PX)) / zoomK;
   }
 }

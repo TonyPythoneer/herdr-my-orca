@@ -109,7 +109,7 @@ import {
   PANE_HEADER__MENU_WIDTH_PX,
   PANE_HEADER__SPLIT_BUTTON_RADIUS_PX,
   PANE_HEADER__SPLIT_BUTTON_SIZE_PX,
-  PANE_HEADER__TAB_LIST_HEIGHT_PX,
+  PANE_HEADER__TAB_BAR_HEIGHT_PX,
   PANE_HEADER__TEXT_SIZE_PX,
   PANE_HEADER__TITLE_CLOSE_GLYPH_SIZE_PX,
   PANE_HEADER__TITLE_CLOSE_RADIUS_PX,
@@ -225,7 +225,7 @@ function pointerAt(fallback: Point): Point;
 function pointerAt(fallback: Point | null = null): Point | null {
   return typeof window !== "undefined" ? pointerOf(window) : fallback;
 }
-const tabListBottom = (): number => PANE_HEADER__TAB_LIST_HEIGHT_PX * zoomLevel();
+const tabBarBottom = (): number => PANE_HEADER__TAB_BAR_HEIGHT_PX * zoomLevel();
 const paneMenu = (pane: string, terminal: string | null): OverlaySpec => ({
   mod: CONTEXT_MENU_MOD,
   kind: POPUP,
@@ -340,7 +340,7 @@ export default class Pane extends View {
       terminal: this.dragStart.terminal,
       x: at.x,
       y: at.y,
-      inTabList: at.y <= tabListBottom(),
+      inTabBar: at.y <= tabBarBottom(),
     });
 
     const moved = !this.lastPos || this.lastPos.x !== at.x || this.lastPos.y !== at.y;
@@ -361,7 +361,7 @@ export default class Pane extends View {
 
     if (!drag) return;
 
-    if (at.y <= tabListBottom()) {
+    if (at.y <= tabBarBottom()) {
       setShared(ACTION_KEY, {
         kind: UNSPLIT_TO_TAB,
         terminal: drag.terminal,

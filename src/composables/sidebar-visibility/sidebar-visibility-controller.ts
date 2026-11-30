@@ -12,9 +12,9 @@ import {
 } from "../../config/ui-settings/header/tab-bar.js";
 import { SIDEBAR_ANIMATION__DURATION_MS } from "../../config/ui-settings/sidebar-animation.js";
 import { sidebarEase } from "./sidebar-motion.js";
-import { layoutEase, sidebarMotionMs } from "./sidebar-plan.js";
+import { layoutSidebarEase, sidebarMotionMs } from "./sidebar-plan.js";
 
-export type PanelVisibilitySpec = {
+export type SidebarVisibilityConfig = {
   id: string;
   defaultOpen: number;
   measure: "measureSidebar" | "measurePanel";
@@ -22,7 +22,7 @@ export type PanelVisibilitySpec = {
   after?: (target: number) => void;
 };
 
-export type PanelVisibilityEnv = {
+export type SidebarVisibilityEnv = {
   run: (name: string, args?: Record<string, unknown>) => unknown;
   find: (node: LayoutNode | null | undefined, id: string) => LayoutNode | null;
   layout: () => LayoutNode | undefined;
@@ -53,7 +53,7 @@ type SteppedMotion = SteppedPlan & {
   samples: Sample[] | null;
 };
 
-export class PanelVisibility {
+export class SidebarVisibilityController {
   id: string;
   defaultOpen: number;
   pin: (open: number, wasHidden: boolean) => number | null;
@@ -73,7 +73,7 @@ export class PanelVisibility {
   holdPx: number | null | undefined = undefined;
   afterMove: (() => void) | undefined = undefined;
 
-  constructor(spec: PanelVisibilitySpec) {
+  constructor(spec: SidebarVisibilityConfig) {
     this.id = spec.id;
     this.defaultOpen = spec.defaultOpen;
     this.pin = spec.pin ?? (() => null);
@@ -87,14 +87,14 @@ export class PanelVisibility {
     return this.openPx || this.defaultOpen;
   }
 
-  toggle(cx: AsyncContext, env: PanelVisibilityEnv): void {
+  toggle(cx: AsyncContext, env: SidebarVisibilityEnv): void {
     const node = env.find(env.layout(), this.id);
     this.move(cx, env, { node, open: this.open(node), target: this.nextGoal(node) });
   }
 
   move(
     cx: AsyncContext,
-    env: PanelVisibilityEnv,
+    env: SidebarVisibilityEnv,
     { node, open, target, before, after, pin }: MoveOptions,
   ): void {
     const wasHidden = Boolean(node?.hidden);
@@ -131,7 +131,7 @@ export class PanelVisibility {
 
   async prepare(
     cx: AsyncContext,
-    env: PanelVisibilityEnv,
+    env: SidebarVisibilityEnv,
     {
       token,
       target,
@@ -166,7 +166,7 @@ export class PanelVisibility {
 
   stepByTimer(
     cx: AsyncContext,
-    env: PanelVisibilityEnv,
+    env: SidebarVisibilityEnv,
     token: number,
     target: number,
     open: number,
@@ -191,7 +191,7 @@ export class PanelVisibility {
     });
   }
 
-  size(size: { width: number }, cx: AsyncContext, env: PanelVisibilityEnv): void {
+  size(size: { width: number }, cx: AsyncContext, env: SidebarVisibilityEnv): void {
     if (!this.busy || !this.active || this.finishing) return;
     const open = this.openPx || this.defaultOpen;
     const to = Math.max(1, Math.round(open * (this.goal ?? 0)));
@@ -206,14 +206,14 @@ export class PanelVisibility {
     this.finish(cx, env, open);
   }
 
-  emitWidth(px: number, env: PanelVisibilityEnv): void {
+  emitWidth(px: number, env: SidebarVisibilityEnv): void {
     if (px === this.lastPx) return;
     this.lastPx = px;
     if (this.samples) this.samples.push({ ms: Date.now() - this.start, px });
     env.run("layout.resize", { id: this.id, px });
   }
 
-  finish(cx: AsyncContext, env: PanelVisibilityEnv, open: number): void {
+  finish(cx: AsyncContext, env: SidebarVisibilityEnv, open: number): void {
     const token = this.token;
     const target = this.goal ?? 0;
     const start = this.start;
@@ -244,7 +244,7 @@ export class PanelVisibility {
   }
   moveStepped(
     cx: AsyncContext,
-    env: PanelVisibilityEnv,
+    env: SidebarVisibilityEnv,
     plan: SteppedPlan,
     onFinish?: () => void,
   ): void {
@@ -256,7 +256,7 @@ export class PanelVisibility {
 
   private async runStepped(
     cx: AsyncContext,
-    env: PanelVisibilityEnv,
+    env: SidebarVisibilityEnv,
     token: number,
     plan: SteppedPlan,
     onFinish?: () => void,
@@ -286,7 +286,7 @@ export class PanelVisibility {
 
   private async showWhenHidden(
     cx: AsyncContext,
-    env: PanelVisibilityEnv,
+    env: SidebarVisibilityEnv,
     token: number,
     target: number,
   ): Promise<boolean> {
@@ -299,7 +299,7 @@ export class PanelVisibility {
     return token === this.token;
   }
 
-  private steppedMotionOf(env: PanelVisibilityEnv, plan: SteppedPlan): SteppedMotion {
+  private steppedMotionOf(env: SidebarVisibilityEnv, plan: SteppedPlan): SteppedMotion {
     const props = env.props();
     return {
       ...plan,
@@ -310,7 +310,7 @@ export class PanelVisibility {
     };
   }
 
-  private writeSteppedSamples(env: PanelVisibilityEnv, motion: SteppedMotion): void {
+  private writeSteppedSamples(env: SidebarVisibilityEnv, motion: SteppedMotion): void {
     if (!motion.samples) return;
     env
       .write(
@@ -328,12 +328,12 @@ export class PanelVisibility {
 
   private async stepThrough(
     cx: AsyncContext,
-    env: PanelVisibilityEnv,
+    env: SidebarVisibilityEnv,
     token: number,
     motion: SteppedMotion,
   ): Promise<boolean> {
     const { open, target, from, dur, t0, kind, samples } = motion;
-    const ease = kind === "layout" ? layoutEase : sidebarEase;
+    const ease = kind === "layout" ? layoutSidebarEase : sidebarEase;
     let lastPx = -1;
     for (;;) {
       const k = Math.min(1, (Date.now() - t0) / dur);

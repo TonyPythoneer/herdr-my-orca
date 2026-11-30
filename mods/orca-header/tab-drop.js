@@ -72,8 +72,8 @@ function dropHalf(zone, width, height) {
 function containsPointer(panel, at) {
 	return at.x >= panel.left && at.x <= panel.left + panel.width && at.y >= panel.top && at.y <= panel.top + panel.height;
 }
-function releasedBelowTabList(record, at, tabList) {
-	return (record.still ?? 0) >= 20 && at.y > tabList.y + tabList.tabListHeight;
+function releasedBelowTabBar(record, at, tabBar) {
+	return (record.still ?? 0) >= 20 && at.y > tabBar.y + tabBar.tabBarHeight;
 }
 function trackPointer(record, at) {
 	const moved = !record.lastPos || record.lastPos.x !== at.x || record.lastPos.y !== at.y;
@@ -104,23 +104,23 @@ function pollDrop(cx) {
 		}
 		const at = globalWindow()?.mouse_position() ?? null;
 		if (!at) return;
-		const tabList = record.tabList;
-		const zone = sampleDrop(record, at, tabList, poll);
-		if (releasedBelowTabList(record, at, tabList)) {
+		const tabBar = record.tabBar;
+		const zone = sampleDrop(record, at, tabBar, poll);
+		if (releasedBelowTabBar(record, at, tabBar)) {
 			record.still = 0;
 			dropResolve(zone, tickCx);
 		}
 	});
 }
-function sampleDrop(record, at, tabList, poll) {
+function sampleDrop(record, at, tabBar, poll) {
 	const panel = {
-		left: tabList.x,
-		top: tabList.y,
-		width: tabList.width,
-		height: tabList.height
+		left: tabBar.x,
+		top: tabBar.y,
+		width: tabBar.width,
+		height: tabBar.height
 	};
 	const inside = containsPointer(panel, at);
-	const zone = inside ? edgeZone(panel, at, tabList.tabListHeight) : null;
+	const zone = inside ? edgeZone(panel, at, tabBar.tabBarHeight) : null;
 	if (poll.seq++ < 8 || zone !== poll.lastZone) dropTrace("poll", {
 		at,
 		zone,
@@ -229,7 +229,7 @@ function dropResolve(zone, cx) {
 	if (!zone || !fromTabId) return;
 	moveTabToSplit(fromTabId, zone, cx, fromTerminal);
 }
-function panelRect(top, tabListHeight) {
+function panelRect(top, tabBarHeight) {
 	const vp = globalWindow()?.viewport_size() ?? null;
 	if (!vp) return null;
 	const root = layoutTree();
@@ -245,7 +245,7 @@ function panelRect(top, tabListHeight) {
 		top,
 		width: Math.max(0, vp.width - left - right),
 		height: Math.max(0, vp.height - top - bottom),
-		tabListHeight
+		tabBarHeight
 	};
 }
 function handOffToDropOverlay(input, cx) {
@@ -254,12 +254,12 @@ function handOffToDropOverlay(input, cx) {
 		tab: input.tab,
 		terminal: input.terminal,
 		pane: input.pane,
-		tabList: {
+		tabBar: {
 			x: rect.left,
 			y: rect.top,
 			width: rect.width,
 			height: rect.height,
-			tabListHeight: rect.tabListHeight
+			tabBarHeight: rect.tabBarHeight
 		}
 	};
 	setDragRecord(record);
@@ -268,8 +268,8 @@ function handOffToDropOverlay(input, cx) {
 		at,
 		rect
 	});
-	const bodyTop = rect.top + rect.tabListHeight;
-	const bodyHeight = Math.max(1, rect.height - rect.tabListHeight);
+	const bodyTop = rect.top + rect.tabBarHeight;
+	const bodyHeight = Math.max(1, rect.height - rect.tabBarHeight);
 	record.overlay = openOverlay({
 		mod: "orca-header",
 		kind: "popup",

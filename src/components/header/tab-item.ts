@@ -27,7 +27,7 @@ import {
 import { IconButton } from "../../primitives/icon-button.js";
 import { AGENT } from "../../config/definitions/agent-catalog.js";
 import type { UnofficialApp } from "../../config/definitions/unofficial-apps.js";
-import type { TabArrows, TabSlot } from "../../composables/tab-list/tab-list-scroll.js";
+import type { TabArrows, TabSlot } from "../../composables/tab-bar/tab-bar-scroll.js";
 import type { HeaderTheme, Tabs } from "./types.js";
 
 export function tint(hex: Color, alpha: number): Color {
@@ -37,7 +37,7 @@ export function tint(hex: Color, alpha: number): Color {
   return /^#[0-9a-f]{6}$/i.test(hex) ? `${hex}${a}` : hex;
 }
 
-export const TAB_LIST_SLIDE_MS = 150;
+export const TAB_BAR_SLIDE_MS = 150;
 
 export const handleMouseDown = (_e: ClickEvent, cx: Context): void => cx.stop_propagation();
 
@@ -66,7 +66,7 @@ export type TabGeometry = {
   docked: boolean;
 };
 
-export type TabListFrame = {
+export type TabBarFrame = {
   t: HeaderTheme;
   shown: TabInfo[];
   space: SpaceInfo;
@@ -135,7 +135,7 @@ function ActiveTabBottomCurve(
 
 function tabSurface(
   view: Tabs,
-  { t, gapToCard, flushable }: TabListFrame,
+  { t, gapToCard, flushable }: TabBarFrame,
   { tab, index, copyId }: TabItem,
 ): NativeElement {
   const flush = flushable(tab, index);
@@ -192,7 +192,7 @@ function tabPressEvents(
       view.pressed = index;
       view.overTab = tab.id;
       view.overSide = null;
-      view.tabListBounds = e.bounds;
+      view.tabBarBounds = e.bounds;
       view.pressAt = e.position;
       view.dragTab = tab.id;
       view.dragTerminal = pane?.terminal ?? null;
@@ -363,12 +363,12 @@ function divider(t: HeaderTheme): NativeElement {
 
 export function renderTabItem(
   view: Tabs,
-  tabList: TabListFrame,
+  tabBar: TabBarFrame,
   tab: TabInfo,
   index: number,
   mode: TabMode,
 ): NativeElement {
-  const { t, shown, tabPanes, unofficialPanes } = tabList;
+  const { t, shown, tabPanes, unofficialPanes } = tabBar;
   const pane = tabPanes.get(tab.id) ?? null;
   const program = pane?.program;
   const unofficial = view.unofficialApp(pane, unofficialPanes);
@@ -376,8 +376,8 @@ export function renderTabItem(
   const copyId = mode.overlay ? "-dock" : "";
   const identity = agentIcon(unofficial?.key ?? pane?.app, program, t);
   const item: TabItem = { tab, index, pane, copyId, identity, label };
-  const surface = tabSurface(view, tabList, item);
-  const interactive = tabEvents(surface, view, tabList, item);
+  const surface = tabSurface(view, tabBar, item);
+  const interactive = tabEvents(surface, view, tabBar, item);
   const pill = tabContent(interactive, view, t, item);
   return h_flex()
     .id(`${HEADER__TAB_ID_PREFIX}${tab.id}${copyId}`)
@@ -395,7 +395,7 @@ export function renderTabItem(
       mode.overlay ? el.absolute().top(0).left(mode.overlay.visualLeft).w(mode.overlay.width) : el,
     )
     .when(Boolean(mode.overlay) && Boolean(mode.sliding), (el) =>
-      el.transition("left", { duration: TAB_LIST_SLIDE_MS, easing: "ease-out" as const }),
+      el.transition("left", { duration: TAB_BAR_SLIDE_MS, easing: "ease-out" as const }),
     )
     .when(Boolean(mode.hidden), (el) => el.opacity(0))
     .child(pill)

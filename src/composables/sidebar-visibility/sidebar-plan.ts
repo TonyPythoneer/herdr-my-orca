@@ -9,7 +9,7 @@ import {
 
 export type PlannedPanel = { openPx: number; busy: boolean; goal: number | undefined; p: number };
 
-export const layoutEase = (() => {
+export const layoutSidebarEase = (() => {
   const [x1, y1, x2, y2] = [0.32, 0.72, 0, 1];
   const bx = (t: number) => 3 * x1 * t * (1 - t) ** 2 + 3 * x2 * t * t * (1 - t) + t ** 3;
   const by = (t: number) => 3 * y1 * t * (1 - t) ** 2 + 3 * y2 * t * t * (1 - t) + t ** 3;
@@ -36,12 +36,12 @@ export function sidebarMotionMs(distance: number): number {
 }
 
 export function sidebarPlan(
-  visibility: PlannedPanel,
+  controller: PlannedPanel,
   node: LayoutNode | null | undefined,
 ): { open: number; target: number; from: number } {
   const hidden = Boolean(node?.hidden);
-  const open = visibility.openPx > 0 ? visibility.openPx : TAB_BAR__SIDEBAR_DEFAULT_OPEN_PX;
-  if (visibility.busy) return { open, target: visibility.goal === 1 ? 0 : 1, from: visibility.p };
+  const open = controller.openPx > 0 ? controller.openPx : TAB_BAR__SIDEBAR_DEFAULT_OPEN_PX;
+  if (controller.busy) return { open, target: controller.goal === 1 ? 0 : 1, from: controller.p };
   return {
     open,
     target: hidden ? 1 : 0,

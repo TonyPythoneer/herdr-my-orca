@@ -1,13 +1,13 @@
-function edgeZone(panel, point, tabListHeight) {
-	const tabListBottom = panel.top + tabListHeight;
-	if (point.y < tabListBottom) return null;
+function edgeZone(panel, point, tabBarHeight) {
+	const tabBarBottom = panel.top + tabBarHeight;
+	if (point.y < tabBarBottom) return null;
 	const localX = point.x - panel.left;
 	const horizontalEdge = panel.width * .2;
 	if (localX < horizontalEdge) return "left";
 	if (localX > panel.width - horizontalEdge) return "right";
-	const bodyHeight = Math.max(0, panel.height - tabListHeight);
+	const bodyHeight = Math.max(0, panel.height - tabBarHeight);
 	if (bodyHeight <= 0) return null;
-	const bodyLocalY = point.y - tabListBottom;
+	const bodyLocalY = point.y - tabBarBottom;
 	const verticalEdge = bodyHeight * .2;
 	if (bodyLocalY < verticalEdge) return "up";
 	if (bodyLocalY > bodyHeight - verticalEdge) return "down";

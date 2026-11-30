@@ -4,7 +4,7 @@ import {
   HEADER__MAXIMIZE_WINDOW_BUTTON_ID,
   HEADER__MINIMIZE_WINDOW_BUTTON_ID,
   HEADER__NEW_TAB_MENU_TRIGGER_ID,
-  HEADER__PANE_DROP_TAB_LIST_INDICATOR_ID,
+  HEADER__PANE_DROP_TAB_BAR_INDICATOR_ID,
   HEADER__TAB_BAR_LIST_ID,
   HEADER__TAB_BAR_VIEWPORT_ID,
   HEADER__TAB_SCROLL_END_BUTTON_ID,
@@ -15,13 +15,13 @@ import { div, svg, type ClickEvent, type Context, type NativeElement } from "gpu
 import { h_flex } from "gpui-base";
 import { openOverlay, panes, run, type TabInfo } from "herdr";
 import { IconButton } from "../../primitives/icon-button.js";
-import { find, layoutTree, toggleLeft, zoomOf } from "../../composables/tab-list/header-layout.js";
+import { find, layoutTree, toggleLeft, zoomOf } from "../../composables/tab-bar/header-layout.js";
 import {
   handleMouseDown,
   renderTabItem,
   tint,
-  TAB_LIST_SLIDE_MS,
-  type TabListFrame,
+  TAB_BAR_SLIDE_MS,
+  type TabBarFrame,
 } from "./tab-item.js";
 import type { HeaderTheme, LayoutNode, Tabs, WindowState } from "./types.js";
 
@@ -105,7 +105,7 @@ function tabScrollButton(
       disabled,
       hoverBg: tint(t.foreground, 0.1),
       onActivate: (_e, cx) => {
-        if (!disabled) view.scrollTabList(direction, cx);
+        if (!disabled) view.scrollTabBar(direction, cx);
       },
     },
   )
@@ -125,7 +125,7 @@ function tabBarList(view: Tabs, frame: TabTrackFrame): NativeElement {
     .gap(0)
     .flex_none()
     .when(view.sliding(), (el) =>
-      el.transition("left", { duration: TAB_LIST_SLIDE_MS, easing: "ease-out" as const }),
+      el.transition("left", { duration: TAB_BAR_SLIDE_MS, easing: "ease-out" as const }),
     )
     .children(
       shown.map((tab, index) =>
@@ -155,7 +155,7 @@ function tabBarViewport(view: Tabs, frame: TabTrackFrame): NativeElement {
       view.viewportWidth = size.width;
       cx.notify();
     })
-    .on_scroll_wheel((e, cx) => view.wheelTabList(e, cx))
+    .on_scroll_wheel((e, cx) => view.wheelTabBar(e, cx))
     .child(tabBarList(view, frame))
     .when(geometry.docked, (el) =>
       el.child(
@@ -196,7 +196,7 @@ function edgeFillet(side: "left" | "right", tab: TabInfo, t: HeaderTheme): Nativ
     );
 }
 
-export type TabTrackFrame = TabListFrame;
+export type TabTrackFrame = TabBarFrame;
 
 export function addTabTrack(row: NativeElement, view: Tabs, frame: TabTrackFrame): NativeElement {
   const { t, geometry } = frame;
@@ -227,7 +227,7 @@ export function addTabTrack(row: NativeElement, view: Tabs, frame: TabTrackFrame
 
 export type EndFrame = {
   t: HeaderTheme;
-  paneDrag: { inTabList?: boolean } | undefined;
+  paneDrag: { inTabBar?: boolean } | undefined;
   shown: TabInfo[];
   w: WindowState;
 };
@@ -257,7 +257,7 @@ export function addEndControls(
         handleMouseDown(e, cx);
       });
   return row
-    .when(Boolean(paneDrag?.inTabList), (el) => el.child(dropIndicator(t)))
+    .when(Boolean(paneDrag?.inTabBar), (el) => el.child(dropIndicator(t)))
     .child(
       tabNew(() =>
         openOverlay({
@@ -279,7 +279,7 @@ export function addEndControls(
 
 function dropIndicator(t: HeaderTheme): NativeElement {
   return h_flex()
-    .id(HEADER__PANE_DROP_TAB_LIST_INDICATOR_ID)
+    .id(HEADER__PANE_DROP_TAB_BAR_INDICATOR_ID)
     .h(28)
     .px(8)
     .ml(4)

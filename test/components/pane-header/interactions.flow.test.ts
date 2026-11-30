@@ -57,10 +57,8 @@ function argsOf(entry: unknown): unknown[] {
 }
 
 const isHandler = (value: unknown): value is Handler => typeof value === "function";
-const inTabListOf = (value: unknown): unknown =>
-  typeof value === "object" && value !== null && "inTabList" in value
-    ? value.inTabList
-    : undefined;
+const inTabBarOf = (value: unknown): unknown =>
+  typeof value === "object" && value !== null && "inTabBar" in value ? value.inTabBar : undefined;
 
 function nodes(root: RecordedNode): RecordedNode[] {
   const children = root.c.flatMap(([method, args]) => {
@@ -192,7 +190,7 @@ it("drag starts at eight pixels and releases after fifteen stationary ticks", ()
   timer.tick(cx);
   assert.deepEqual(calls[0], [
     "orca-header.pane-drag",
-    { active: true, pane: "p", terminal: "tty", ...at, inTabList: true },
+    { active: true, pane: "p", terminal: "tty", ...at, inTabBar: true },
   ]);
   for (let i = 0; i < 14; i++) timer.tick(cx);
   assert.equal(timer.cancelled, undefined);
@@ -343,7 +341,7 @@ it("a drag that never reaches eight pixels or loses the pointer starts nothing",
   assert.deepEqual([view.isDragging, calls.length], [false, 0]);
 });
 
-it("a drag released below the tabList clears the broadcast without unsplitting, and zoom scales the tabList", () => {
+it("a drag released below the tabBar clears the broadcast without unsplitting, and zoom scales the tabBar", () => {
   const { view, cx, ticks, calls } = setup([], 2);
   let at = { x: 0, y: 120 };
   setPointer(() => at);
@@ -352,11 +350,11 @@ it("a drag released below the tabList clears the broadcast without unsplitting, 
   nth(ticks).tick(cx);
   assert.deepEqual(calls[0], [
     "orca-header.pane-drag",
-    { active: true, pane: "p", terminal: "tty", x: 20, y: 120, inTabList: false },
+    { active: true, pane: "p", terminal: "tty", x: 20, y: 120, inTabBar: false },
   ]);
   at = { x: 20, y: 96 };
   nth(ticks).tick(cx);
-  assert.equal(inTabListOf(calls[1][1]), true, "48 times the zoom is still inside the tabList");
+  assert.equal(inTabBarOf(calls[1][1]), true, "48 times the zoom is still inside the tabBar");
   for (let i = 0; i < 15; i++) nth(ticks).tick(cx);
   assert.deepEqual(calls.at(-2), ["orca-header.pane-drag", null]);
   assert.deepEqual(calls.at(-1), [
@@ -365,7 +363,7 @@ it("a drag released below the tabList clears the broadcast without unsplitting, 
   ]);
   view.startPaneDrag({ x: 0, y: 200 }, "p", "tty", cx);
   view.finishPaneDrag({ x: 0, y: 200 }, cx);
-  assert.deepEqual(calls.at(-1), ["orca-header.pane-drag", null], "released below the tabList");
+  assert.deepEqual(calls.at(-1), ["orca-header.pane-drag", null], "released below the tabBar");
   view.finishPaneDrag({ x: 0, y: 0 }, cx);
   assert.deepEqual(calls.at(-1), ["orca-header.pane-drag", null], "nothing was being dragged");
 });
@@ -439,7 +437,7 @@ it("pane props pass through unchecked, as before", () => {
   assert.equal(view.crewPaneId(), 5);
 });
 
-it("zoom is coerced in the tabList height, as before", () => {
+it("zoom is coerced in the tabBar height, as before", () => {
   const { view, cx, ticks, calls } = setup();
   host.settings = { zoom: "2" };
   let at = { x: 0, y: 96 };
@@ -449,7 +447,7 @@ it("zoom is coerced in the tabList height, as before", () => {
   nth(ticks).tick(cx);
   assert.deepEqual(calls[0], [
     "orca-header.pane-drag",
-    { active: true, pane: "p", terminal: "tty", x: 20, y: 96, inTabList: true },
+    { active: true, pane: "p", terminal: "tty", x: 20, y: 96, inTabBar: true },
   ]);
   clearPointer();
 });

@@ -290,8 +290,8 @@ const SCENARIOS: Scenario[] = [
       props: { motion: "native" },
       steps: [
         (t) => {
-          t.panelVisibility.sidebar.clockPx = 77;
-          t.panelVisibility.panel.clockPx = 55;
+          t.visibilityControllers.sidebar.clockPx = 77;
+          t.visibilityControllers.panel.clockPx = 55;
         },
       ],
     },
@@ -302,8 +302,8 @@ const SCENARIOS: Scenario[] = [
       window: MAC,
       steps: [
         (t) => {
-          t.panelVisibility.sidebar.busy = true;
-          t.panelVisibility.panel.busy = true;
+          t.visibilityControllers.sidebar.busy = true;
+          t.visibilityControllers.panel.busy = true;
         },
       ],
     },
@@ -338,17 +338,17 @@ const SCENARIOS: Scenario[] = [
   ],
   ["pressed on own tab", { window: MAC, state: { pressed: 0, overTab: "a", overSide: null } }],
   [
-    "pane drag over the tab list",
+    "pane drag over the tab bar",
     {
       window: MAC,
       shared: {
-        "orca-header.pane-drag": { active: true, inTabList: true, pane: "p1", terminal: "tty-p1" },
+        "orca-header.pane-drag": { active: true, inTabBar: true, pane: "p1", terminal: "tty-p1" },
       },
     },
   ],
   [
-    "pane drag below the tab list",
-    { window: MAC, shared: { "orca-header.pane-drag": { active: true, inTabList: false } } },
+    "pane drag below the tab bar",
+    { window: MAC, shared: { "orca-header.pane-drag": { active: true, inTabBar: false } } },
   ],
   [
     "mixed apps",
@@ -410,7 +410,7 @@ const SCENARIOS: Scenario[] = [
         "orca-header.drop": {
           tab: "a",
           zone: "left",
-          tabList: { x: 0, y: 0, width: 900, height: 600, tabListHeight: 36 },
+          tabBar: { x: 0, y: 0, width: 900, height: 600, tabBarHeight: 36 },
         },
       },
     },
@@ -440,14 +440,14 @@ for (const cfg of DIALOGS) {
     ]);
   }
 }
-const TAB_LIST = { x: 100, y: 50, width: 800, height: 601, tabListHeight: 36 };
+const TAB_BAR = { x: 100, y: 50, width: 800, height: 601, tabBarHeight: 36 };
 for (const zone of [null, "up", "down", "left", "right"]) {
   SCENARIOS.push([
     `drop overlay ${zone}`,
     {
       props: { drop: true, overlay: "ov" },
       initProps: { drop: true },
-      shared: { "orca-header.drop": { tab: "a", zone, tabList: TAB_LIST } },
+      shared: { "orca-header.drop": { tab: "a", zone, tabBar: TAB_BAR } },
     },
   ]);
 }
@@ -462,7 +462,7 @@ SCENARIOS.push([
     initProps: { drop: true },
     state: { zone: "down" },
     shared: {
-      "orca-header.drop": { tab: "a", zone: "down", tabList: { ...TAB_LIST, tabListHeight: 0 } },
+      "orca-header.drop": { tab: "a", zone: "down", tabBar: { ...TAB_BAR, tabBarHeight: 0 } },
     },
   },
 ]);
@@ -475,7 +475,7 @@ SCENARIOS.push([
   },
 ]);
 
-const GOLDEN = "c3aad7202073c5edf54c9eb6e1995fb7f9dda7015ea2d1d6fcd54a1b7a065916";
+const GOLDEN = "0f12d6d1398fa29c3c74c0e6784cc057d0089b78eefdec8c00f7b57a6f673915";
 
 test("golden render and commands over the state matrix", () => {
   const realNow = Date.now;

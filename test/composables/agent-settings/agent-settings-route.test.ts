@@ -244,11 +244,11 @@ test("settings renders one narrowing motion and restores from the saved width af
   restarted.nativeHeaderWidth = 900;
   layoutTree = tree("agent-settings");
   assert.match(JSON.stringify(nodeOf(restarted.render(cx))), /sidebar-native-clock/);
-  const panelVisibility = restarted.panelVisibility.sidebar;
+  const visibilityControllers = restarted.visibilityControllers.sidebar;
   const driveClock = (first: number, last: number) => {
     clockTick = () => {
-      panelVisibility.size({ width: first }, cx, restarted.panelVisibilityEnv());
-      panelVisibility.size({ width: last }, cx, restarted.panelVisibilityEnv());
+      visibilityControllers.size({ width: first }, cx, restarted.sidebarVisibilityEnv());
+      visibilityControllers.size({ width: last }, cx, restarted.sidebarVisibilityEnv());
     };
   };
   driveClock(40, 76);
@@ -305,7 +305,7 @@ test("settings renders one narrowing motion and restores from the saved width af
   const settingsTree = nodeOf(restarted.render(cx));
   layoutTree = tree("terminals");
   Object.assign(restarted, {
-    tabListFrame: () => ({
+    tabBarFrame: () => ({
       leftPad: 0,
       bar: "#000",
       shown: [],

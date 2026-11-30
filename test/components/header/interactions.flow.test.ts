@@ -614,7 +614,7 @@ test("the dialog copy depends on kind and bulk scope, and bulk hides the checkbo
   assert.ok(texts({ kind: "pinned" }).includes("Don't ask again for pinned tabs"));
 });
 
-test("a tab press, move and release reorders along the tabList and selects on a plain click", () => {
+test("a tab press, move and release reorders along the tabBar and selects on a plain click", () => {
   const w = setup({ panes: [pane("p1", "a"), pane("p2", "b"), pane("p3", "c")] });
   const slot = (id: string) => pillOf(w.render(), `header--tab-${id}`);
   mouse(w, slot("a"), "on_mouse_down", "left", event({ click_count: 2 }));
@@ -711,7 +711,7 @@ test("a tab's hover, middle click, right click, close and collapse buttons act o
   assert.equal(notified(w, "handler"), 1, "a width that did not change is not a repaint");
 });
 
-test("the tabList's own handlers measure, scroll, reveal the active tab and slide for arrows", () => {
+test("the tabBar's own handlers measure, scroll, reveal the active tab and slide for arrows", () => {
   const w = setup({
     spaces: [
       {
@@ -772,9 +772,9 @@ test("pressing a tab and dragging down hands over to a drop overlay and the poll
     "left",
     event({ position: { x: 5, y: 10 } }),
   );
-  const tabList = event().bounds;
+  const tabBar = event().bounds;
   assert.equal(
-    w.view.triggerSplit(tabList, { x: 5, y: 15 }, w.hcx),
+    w.view.triggerSplit(tabBar, { x: 5, y: 15 }, w.hcx),
     false,
     "below the activation distance",
   );
@@ -786,7 +786,7 @@ test("pressing a tab and dragging down hands over to a drop overlay and the poll
     tab: "b",
     terminal: "tty-p2",
     pane: "p2",
-    tabList: { x: 259, y: 0, width: 591, height: 776, tabListHeight: 36 },
+    tabBar: { x: 259, y: 0, width: 591, height: 776, tabBarHeight: 36 },
   };
   assert.deepEqual(w.log.slice(0, 2), [
     ["setShared", "orca-header.drop", record],
@@ -852,7 +852,7 @@ test("the poll waits for a pointer outside the panel, stops without a record and
   assert.deepEqual(w.log, [], "outside the panel nothing is published or resolved");
   pointer.at = { x: 500, y: 20 };
   for (let tick = 0; tick < 25; tick++) poll.fn(w.hcx);
-  assert.equal(poll.cancelled, false, "inside the tabList band is not a drop");
+  assert.equal(poll.cancelled, false, "inside the tabBar band is not a drop");
   assert.equal(
     w.log.some((entry) => entry[0] === "closeOverlay"),
     false,
@@ -1019,12 +1019,12 @@ test("a pane dragged out of a split becomes its own tab once it has been parked"
   );
 });
 
-test("a pane drag released over the tabList unsplits it; any other release clears the press", () => {
+test("a pane drag released over the tabBar unsplits it; any other release clears the press", () => {
   const w = setup({ panes: [pane("p1", "a"), pane("p2", "a")] });
   w.shared["orca-header.pane-drag"] = { active: true, terminal: "tty-p2", pane: "p2" };
-  const tabList = w.render();
+  const tabBar = w.render();
   w.log.length = 0;
-  handler(tabList, "on_mouse_up", "left")({}, w.hcx);
+  handler(tabBar, "on_mouse_up", "left")({}, w.hcx);
   assert.deepEqual(w.log.slice(0, 2), [
     ["setShared", "orca-header.pane-drag", null],
     ["run", "terminal.park", { terminal: "tty-p2" }],
@@ -1046,9 +1046,9 @@ test("a pane drag released over the tabList unsplits it; any other release clear
   handler(idle, "on_mouse_move")({ position: { x: 0, y: 0 } }, w.hcx);
   assert.deepEqual(w.log, []);
   w.view.pressed = 0;
-  w.view.tabListBounds = { x: 0, y: 0, width: 10, height: 36 };
+  w.view.tabBarBounds = { x: 0, y: 0, width: 10, height: 36 };
   handler(idle, "on_mouse_move")({ position: { x: 0, y: 0 } }, w.hcx);
-  assert.deepEqual(w.log, [], "a press that has not travelled far enough stays on the tabList");
+  assert.deepEqual(w.log, [], "a press that has not travelled far enough stays on the tabBar");
 });
 
 test("the drop overlay follows the pointer, takes the release and closes on escape", () => {
@@ -1056,7 +1056,7 @@ test("the drop overlay follows the pointer, takes the release and closes on esca
     tab: "a",
     terminal: "tty-p1",
     zone: null,
-    tabList: { x: 100, y: 50, width: 800, height: 601, tabListHeight: 36 },
+    tabBar: { x: 100, y: 50, width: 800, height: 601, tabBarHeight: 36 },
   };
   const w = setup({
     props: { drop: true, overlay: "ov" },
@@ -1084,7 +1084,7 @@ test("the drop overlay follows the pointer, takes the release and closes on esca
   w.log.length = 0;
   handler(overlay, "on_mouse_down", "left")({}, w.hcx);
   assert.deepEqual(w.log, [["stop", "handler"]]);
-  assert.equal(w.view.zone, "left", "the render takes the zone the tabList's poll published");
+  assert.equal(w.view.zone, "left", "the render takes the zone the tabBar's poll published");
   handler(overlay, "on_mouse_move")({ position: { x: 880, y: 300 } }, w.hcx);
   assert.equal(w.view.zone, "right");
   assert.equal(notified(w, "handler"), 1);
@@ -1114,11 +1114,11 @@ test("the drop overlay follows the pointer, takes the release and closes on esca
   ]);
 });
 
-test("the drop overlay measures the tabList from the layout when the record has no tabList height", () => {
+test("the drop overlay measures the tabBar from the layout when the record has no tabBar height", () => {
   const record = {
     tab: "a",
     zone: null,
-    tabList: { x: 0, y: 0, width: 100, height: 100, tabListHeight: 0 },
+    tabBar: { x: 0, y: 0, width: 100, height: 100, tabBarHeight: 0 },
   };
   const w = setup({
     props: { drop: true, overlay: "ov" },
@@ -1130,7 +1130,7 @@ test("the drop overlay measures the tabList from the layout when the record has 
     { position: { x: 50, y: 30 } },
     w.hcx,
   );
-  assert.equal(w.view.zone, null, "inside the layout's own tabList height");
+  assert.equal(w.view.zone, null, "inside the layout's own tabBar height");
   handler(byId(w.render(), "header--tab-drag-drop-target"), "on_mouse_move")(
     { position: { x: 50, y: 50 } },
     w.hcx,
@@ -1151,7 +1151,7 @@ test("the drop overlay measures the tabList from the layout when the record has 
     { position: { x: 50, y: 40 } },
     fallback.hcx,
   );
-  assert.equal(fallback.view.zone, "up", "the fallback tabList is 32px tall");
+  assert.equal(fallback.view.zone, "up", "the fallback tabBar is 32px tall");
 });
 
 test("the header's buttons act on the sidebar, the panel, the new-tab menu and the window", () => {
@@ -1238,7 +1238,7 @@ test("toggles only count a press, and the next render consumes it with a live co
   assert.deepEqual(w.log, [["notify", "handler"]], "the press notifies through its own context");
   w.render();
   assert.equal(w.view.wantToggle, 0);
-  assert.equal(w.view.panelVisibility.sidebar.busy, true);
+  assert.equal(w.view.visibilityControllers.sidebar.busy, true);
   assert.equal(
     w.tasks.length > 0 && w.tasks.every((task) => task.label === "render"),
     true,
@@ -1252,9 +1252,9 @@ test("toggles only count a press, and the next render consumes it with a live co
   assert.equal(w.view.wantPanelToggle, 1);
   assert.deepEqual(w.log, [["notify", "handler"]]);
   w.render();
-  assert.equal(w.view.panelVisibility.panel.busy, true);
+  assert.equal(w.view.visibilityControllers.panel.busy, true);
   w.view.wantToggle = 2;
-  w.view.panelVisibility.sidebar.busy = false;
+  w.view.visibilityControllers.sidebar.busy = false;
   w.tasks.length = 0;
   w.render();
   assert.equal(w.tasks.length, 0, "an even count cancels out");
@@ -1265,15 +1265,15 @@ test("the toggles run the drawers", () => {
   native.view.toggleSidebar(native.cx);
   native.view.togglePanel(native.cx);
   assert.equal(native.tasks.length, 2, "one task per drawer");
-  assert.equal(native.view.panelVisibility.sidebar.busy, true);
-  assert.equal(native.view.panelVisibility.panel.busy, true);
+  assert.equal(native.view.visibilityControllers.sidebar.busy, true);
+  assert.equal(native.view.visibilityControllers.panel.busy, true);
 });
 
 test("the smooth collapse steps the sidebar down, hides it and publishes", async () => {
   const w = setup();
   w.view.toggleSidebar(w.cx);
-  assert.equal(w.view.panelVisibility.sidebar.busy, true);
-  assert.equal(w.view.panelVisibility.sidebar.goal, 0);
+  assert.equal(w.view.visibilityControllers.sidebar.busy, true);
+  assert.equal(w.view.visibilityControllers.sidebar.goal, 0);
   await w.runTasks();
   const resizes = w.calls("layout.resize").map((args) => (args as { px: number }).px);
   assert.deepEqual(
@@ -1289,12 +1289,12 @@ test("the smooth collapse steps the sidebar down, hides it and publishes", async
     "left-sidebar.collapsed",
     true,
   ]);
-  assert.equal(w.view.panelVisibility.sidebar.busy, false);
-  assert.equal(w.view.panelVisibility.sidebar.goal, undefined);
+  assert.equal(w.view.visibilityControllers.sidebar.busy, false);
+  assert.equal(w.view.visibilityControllers.sidebar.goal, undefined);
   assert.equal(notified(w, "handler") > 2, true);
   w.log.length = 0;
   w.view.toggleSidebar(w.cx);
-  assert.equal(w.view.panelVisibility.sidebar.goal, 1);
+  assert.equal(w.view.visibilityControllers.sidebar.goal, 1);
   await w.runTasks();
   assert.deepEqual(w.runLog().slice(0, 2), [
     ["layout.resize", { id: "left-sidebar", px: 1 }],
@@ -1312,12 +1312,12 @@ test("a second sidebar press reverses the motion and a stale task stops quietly"
   const w = setup({ props: { motion: "layout", measureSidebar: true } });
   w.view.toggleSidebar(w.cx);
   w.view.toggleSidebar(w.cx);
-  assert.equal(w.view.panelVisibility.sidebar.goal, 1, "reversing from the collapse");
+  assert.equal(w.view.visibilityControllers.sidebar.goal, 1, "reversing from the collapse");
   const [stale, current] = w.tasks.splice(0) as [Task, Task];
   await stale.fn(w.hcx);
   assert.deepEqual(w.runLog(), [], "the first press was superseded before it did anything");
   await current.fn(w.hcx);
-  assert.equal(w.view.panelVisibility.sidebar.busy, false);
+  assert.equal(w.view.visibilityControllers.sidebar.busy, false);
   const sampled = [...w.files].find(([path]) => path.startsWith("/tmp/sidebar-motion-")) as [
     string,
     string,
@@ -1343,23 +1343,23 @@ test("a press during a late hide keeps the sidebar shown", async () => {
 test("the native pin is released only when no drawer is moving", () => {
   const w = setup();
   w.view.nativePinned = true;
-  w.view.panelVisibility.panel.busy = true;
+  w.view.visibilityControllers.panel.busy = true;
   w.view.releaseNativePin();
   assert.deepEqual(w.runLog(), []);
-  w.view.panelVisibility.panel.busy = false;
+  w.view.visibilityControllers.panel.busy = false;
   w.view.releaseNativePin();
   assert.deepEqual(w.runLog(), [["layout.resize", { id: "center-stack", weight: 1 }]]);
   assert.equal(w.view.nativePinned, false);
-  const env = w.view.panelVisibilityEnv();
+  const env = w.view.sidebarVisibilityEnv();
   assert.equal(env.zoom(), 1);
   env.pin(500);
   assert.equal(w.view.nativePinned, true);
   assert.deepEqual(w.runLog().at(-1), ["layout.resize", { id: "center-stack", px: 500 }]);
-  assert.equal(w.view.panelVisibility.sidebar.pin(0, false), null);
+  assert.equal(w.view.visibilityControllers.sidebar.pin(0, false), null);
   w.view.nativeHeaderWidth = 800;
-  assert.equal(w.view.panelVisibility.panel.pin(100, false), 800 + 350 - 100 - 259);
+  assert.equal(w.view.visibilityControllers.panel.pin(100, false), 800 + 350 - 100 - 259);
   w.host.settings = { zoom: 2 };
-  assert.equal(w.view.panelVisibility.panel.pin(100, false), 400 + 350 - 100 - 259);
+  assert.equal(w.view.visibilityControllers.panel.pin(100, false), 400 + 350 - 100 - 259);
 });
 
 test("a remembered panel choice is restored per space and recorded when it changes", () => {
@@ -1438,7 +1438,7 @@ test("a render with an idle layout resets the terminal width once", async () => 
     [["layout.resize", { id: "center-stack", weight: 1 }]],
   );
   assert.equal(w.view.nativeRecovering, false);
-  w.view.panelVisibility.sidebar.busy = true;
+  w.view.visibilityControllers.sidebar.busy = true;
   w.tasks.length = 0;
   w.render();
   assert.equal(w.tasks.length, 0);
@@ -1461,8 +1461,8 @@ test("a render with an idle layout resets the terminal width once", async () => 
       ["setShared", "right-sidebar.openPx", 410],
     ],
   );
-  assert.equal(open.view.panelVisibility.sidebar.openPx, 300);
-  assert.equal(open.view.panelVisibility.panel.openPx, 410);
+  assert.equal(open.view.visibilityControllers.sidebar.openPx, 300);
+  assert.equal(open.view.visibilityControllers.panel.openPx, 410);
 });
 
 test("a dialog copy that was not told at init still takes focus when it first renders", () => {
@@ -1517,13 +1517,13 @@ test("a pending panel restore waits until the saved choice appears or the deadli
 
 test("a partial native drawer transition completes at the fallback deadline", async () => {
   const w = setup();
-  const drawer = w.view.panelVisibility.sidebar;
+  const drawer = w.view.visibilityControllers.sidebar;
   const waits: number[] = [];
   const cx = {
     ...w.hcx,
     sleep: async (ms: number) => {
       waits.push(ms);
-      if (ms === 120) drawer.size({ width: 100 }, w.hcx, w.view.panelVisibilityEnv());
+      if (ms === 120) drawer.size({ width: 100 }, w.hcx, w.view.sidebarVisibilityEnv());
     },
   } as AsyncContext;
   w.view.toggleSidebarNative(w.cx);
@@ -1612,7 +1612,7 @@ test("a settings page's rail width follows the panel's size, and a hidden panel 
   assert.equal(w.view.settingsPillPosition(), null, "no viewport measured yet");
   const pointer = viewport();
   pointer.viewport_size = () => ({ width: 800, height: 600 });
-  assert.equal(w.view.settingsPillPosition(), 278, "the open rail takes its width from the tabList");
+  assert.equal(w.view.settingsPillPosition(), 278, "the open rail takes its width from the tabBar");
   (w.layout.children as Layout[])[2].hidden = true;
   assert.equal(w.view.settingsPillPosition(), 344, "a hidden rail takes no width");
 });
@@ -1625,11 +1625,11 @@ test("the native clocks and the pinned header measure through their own handlers
   handler(byId(tree, "header--sidebar-native-clock"), "on_size_change")({ width: 77 }, w.hcx);
   handler(byId(tree, "header--panel-native-clock"), "on_size_change")({ width: 50 }, w.hcx);
   assert.equal(
-    w.view.panelVisibility.sidebar.busy,
+    w.view.visibilityControllers.sidebar.busy,
     false,
     "a clock reading with no motion changes nothing",
   );
-  assert.equal(w.view.panelVisibility.panel.busy, false);
+  assert.equal(w.view.visibilityControllers.panel.busy, false);
 });
 
 test("a native motion that measures writes its samples, and a hidden node is shown while it grows", async () => {
@@ -1642,16 +1642,16 @@ test("a native motion that measures writes its samples, and a hidden node is sho
   const hidden = setup({
     layout: { children: [{ id: "left-sidebar", size: { px: 259 }, hidden: true }] },
   });
-  Object.assign(hidden.view.panelVisibility.sidebar, {
+  Object.assign(hidden.view.visibilityControllers.sidebar, {
     busy: true,
     active: true,
     goal: 1,
     openPx: 259,
   });
-  hidden.view.panelVisibility.sidebar.size(
+  hidden.view.visibilityControllers.sidebar.size(
     { width: 100 },
     hidden.hcx,
-    hidden.view.panelVisibilityEnv(),
+    hidden.view.sidebarVisibilityEnv(),
   );
   assert.deepEqual(hidden.calls("layout.show"), [{ id: "left-sidebar" }]);
 });
@@ -1690,8 +1690,8 @@ test("a panel or sidebar reporting a null width is not remembered as an open wid
     w.log.filter(([kind, key]) => kind === "setShared" && (key as string).endsWith(".openPx")),
     [],
   );
-  assert.equal(w.view.panelVisibility.panel.openPx, 0);
-  assert.equal(w.view.panelVisibility.sidebar.openPx, 0);
+  assert.equal(w.view.visibilityControllers.panel.openPx, 0);
+  assert.equal(w.view.visibilityControllers.sidebar.openPx, 0);
 });
 
 test("a zoom given as text divides the layout like a number, and a zero zoom reads as one", () => {

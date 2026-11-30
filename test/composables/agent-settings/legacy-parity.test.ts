@@ -7,13 +7,13 @@ import {
   settingsSidebarPlan,
 } from "../../../src/composables/agent-settings/agent-settings-route.js";
 import { closePlan } from "../../../src/services/tabs/close-plan.js";
-import { PanelVisibility } from "../../../src/composables/sidebar-visibility/panel-visibility.js";
+import { SidebarVisibilityController } from "../../../src/composables/sidebar-visibility/sidebar-visibility-controller.js";
 import {
   find,
   scaledWidth,
   toggleLeft,
   visibleSize,
-} from "../../../src/composables/tab-list/header-layout.js";
+} from "../../../src/composables/tab-bar/header-layout.js";
 import { newTabArgs } from "../../../src/services/tabs/new-tab.js";
 import {
   matchUnofficialApp,
@@ -211,7 +211,7 @@ test("unofficial CLI matching matches legacy for odd terminal rows and argv shap
   assert.equal(matchUnofficialApp(["zsh", "-c", "  "]), null);
 });
 
-test("the agent title tabList matches legacy for non-strings and whitespace", () => {
+test("the agent title tabBar matches legacy for non-strings and whitespace", () => {
   assert.equal(stripLeadingAgentTitleDecoration(null), null);
   assert.equal(stripLeadingAgentTitleDecoration(""), "");
   assert.equal(stripLeadingAgentTitleDecoration(42 as never), "42");
@@ -239,16 +239,16 @@ test("the tint helper leaves non-hex colours alone and clamps the alpha", () => 
   assert.equal(tint("#abcdef" as never, -1), "#abcdef00");
 });
 
-test("a panelVisibility whose node has a null width keeps its open width and opens to the default", () => {
-  const panelVisibility = new PanelVisibility({
+test("a visibilityControllers whose node has a null width keeps its open width and opens to the default", () => {
+  const visibilityControllers = new SidebarVisibilityController({
     id: "left-sidebar",
     defaultOpen: 259,
     measure: "measureSidebar",
   });
-  assert.equal(panelVisibility.open({ size: { px: null as never } }), 259);
-  assert.equal(panelVisibility.openPx, 0);
-  assert.equal(panelVisibility.open({ size: { px: 300 } }), 300);
-  assert.equal(panelVisibility.openPx, 300);
+  assert.equal(visibilityControllers.open({ size: { px: null as never } }), 259);
+  assert.equal(visibilityControllers.openPx, 0);
+  assert.equal(visibilityControllers.open({ size: { px: 300 } }), 300);
+  assert.equal(visibilityControllers.openPx, 300);
 });
 
 test("the theme reader hands every token through unchanged", () => {

@@ -10,7 +10,7 @@ function tint(hex, alpha) {
 	const a = Math.round(Math.max(0, Math.min(1, alpha)) * 255).toString(16).padStart(2, "0");
 	return /^#[0-9a-f]{6}$/i.test(hex) ? `${hex}${a}` : hex;
 }
-const TAB_LIST_SLIDE_MS = 150;
+const TAB_BAR_SLIDE_MS = 150;
 const handleMouseDown = (_e, cx) => cx.stop_propagation();
 const OWN_FILLS =                 new Set([
 	"omp",
@@ -57,7 +57,7 @@ function tabPressEvents(pill, view, { tab, index, pane }, shown, space) {
 		view.pressed = index;
 		view.overTab = tab.id;
 		view.overSide = null;
-		view.tabListBounds = e.bounds;
+		view.tabBarBounds = e.bounds;
 		view.pressAt = e.position;
 		view.dragTab = tab.id;
 		view.dragTerminal = pane?.terminal ?? null;
@@ -130,8 +130,8 @@ function showsDivider(view, shown, tab, index, mode) {
 function divider(t) {
 	return div().absolute().right(0).top(0).bottom(0).flex().items_center().child(div().w(1).h(14).bg(tint(t.foreground, .14)));
 }
-function renderTabItem(view, tabList, tab, index, mode) {
-	const { t, shown, tabPanes, unofficialPanes } = tabList;
+function renderTabItem(view, tabBar, tab, index, mode) {
+	const { t, shown, tabPanes, unofficialPanes } = tabBar;
 	const pane = tabPanes.get(tab.id) ?? null;
 	const program = pane?.program;
 	const unofficial = view.unofficialApp(pane, unofficialPanes);
@@ -145,11 +145,11 @@ function renderTabItem(view, tabList, tab, index, mode) {
 		identity: agentIcon(unofficial?.key ?? pane?.app, program, t),
 		label
 	};
-	const pill = tabContent(tabEvents(tabSurface(view, tabList, item), view, tabList, item), view, t, item);
+	const pill = tabContent(tabEvents(tabSurface(view, tabBar, item), view, tabBar, item), view, t, item);
 	return h_flex().id(`${HEADER__TAB_ID_PREFIX}${tab.id}${copyId}`).h_full().px(2).relative().items_center().flex_none().min_w(144).max_w(300).when(!mode.overlay, (el) => el.on_size_change((size, cx) => view.measureTabWidth(tab.id, size.width, cx))).when(mode.overlay !== void 0, (el) => mode.overlay ? el.absolute().top(0).left(mode.overlay.visualLeft).w(mode.overlay.width) : el).when(Boolean(mode.overlay) && Boolean(mode.sliding), (el) => el.transition("left", {
 		duration: 150,
 		easing: "ease-out"
 	})).when(Boolean(mode.hidden), (el) => el.opacity(0)).child(pill).when(showsDivider(view, shown, tab, index, mode), (el) => el.child(divider(t)));
 }
 
-export { TAB_LIST_SLIDE_MS, handleMouseDown, renderTabItem, tint };
+export { TAB_BAR_SLIDE_MS, handleMouseDown, renderTabItem, tint };

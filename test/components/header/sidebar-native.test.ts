@@ -33,14 +33,14 @@ test("native motion deduplicates widths and cancels a stale hide", async () => {
   const tasks: TaskFn[] = [];
   recordRuns(calls);
   const tabs = new Tabs();
-  tabs.initPanelVisibility();
-  const d = tabs.panelVisibility.sidebar;
+  tabs.initSidebarVisibilityControllers();
+  const d = tabs.visibilityControllers.sidebar;
   Object.assign(d, { busy: true, goal: 0, token: 1, openPx: 259, active: true, finishing: false });
   const cx = cxOf(tasks);
-  d.size({ width: 100 }, cx, tabs.panelVisibilityEnv());
-  d.size({ width: 100 }, cx, tabs.panelVisibilityEnv());
+  d.size({ width: 100 }, cx, tabs.sidebarVisibilityEnv());
+  d.size({ width: 100 }, cx, tabs.sidebarVisibilityEnv());
   assert.deepEqual(calls, [["layout.resize", { id: "left-sidebar", px: 100 }]]);
-  d.size({ width: 1 }, cx, tabs.panelVisibilityEnv());
+  d.size({ width: 1 }, cx, tabs.sidebarVisibilityEnv());
   assert.equal(tasks.length, 1);
   d.token++;
   await tasks[0](cx);
@@ -57,8 +57,8 @@ test("native motion pins the terminal and restores its flexible width", async ()
   hostState.props = () => ({ pinSidebarTerminal: true });
   hostState.layout = () => ({ id: "left-sidebar", size: { px: 259 }, hidden: false });
   const tabs = new Tabs();
-  tabs.initPanelVisibility();
-  Object.assign(tabs.panelVisibility.sidebar, { openPx: 259 });
+  tabs.initSidebarVisibilityControllers();
+  Object.assign(tabs.visibilityControllers.sidebar, { openPx: 259 });
   tabs.nativeHeaderWidth = 1000;
   const cx = cxOf(tasks);
   tabs.toggleSidebarNative(cx);
@@ -95,9 +95,9 @@ test("closing the right panel hides it before restoring flexible terminal width"
     ],
   });
   const tabs = new Tabs();
-  tabs.initPanelVisibility();
-  Object.assign(tabs.panelVisibility.panel, { openPx: 350 });
-  tabs.panelVisibility.sidebar.busy = true;
+  tabs.initSidebarVisibilityControllers();
+  Object.assign(tabs.visibilityControllers.panel, { openPx: 350 });
+  tabs.visibilityControllers.sidebar.busy = true;
   tabs.nativeHeaderWidth = 800;
   const cx = cxOf(tasks);
   tabs.togglePanelNative(cx);
@@ -137,7 +137,7 @@ test("closing the right panel hides it before restoring flexible terminal width"
     false,
     "the left drawer is still moving",
   );
-  tabs.panelVisibility.sidebar.busy = false;
+  tabs.visibilityControllers.sidebar.busy = false;
   tabs.releaseNativePin();
   assert.ok(
     calls.some(
@@ -177,13 +177,13 @@ test("a move with its own hold width pins main at exactly that width, once, and 
   recordRuns(calls);
   hostState.layout = () => ({ id: "left-sidebar", size: { px: 280 }, hidden: false });
   const tabs = new Tabs();
-  tabs.initPanelVisibility();
-  const d = tabs.panelVisibility.sidebar;
+  tabs.initSidebarVisibilityControllers();
+  const d = tabs.visibilityControllers.sidebar;
   const pins: number[] = [];
   const released: boolean[] = [];
   d.openPx = 280;
   const env = {
-    ...tabs.panelVisibilityEnv(),
+    ...tabs.sidebarVisibilityEnv(),
     pin: (px: number) => pins.push(px),
     release: () => released.push(true),
   };
@@ -211,7 +211,7 @@ test("entering agent settings closes a visible right panel once, and only when i
   const tasks: TaskFn[] = [];
   recordRuns(calls);
   const tabs = new Tabs();
-  tabs.initPanelVisibility();
+  tabs.initSidebarVisibilityControllers();
   const cx = cxOf(tasks);
   const panel = (hidden: boolean) => {
     hostState.layout = () => ({ children: [{ id: "right-sidebar", size: { px: 350 }, hidden }] });
@@ -220,9 +220,9 @@ test("entering agent settings closes a visible right panel once, and only when i
   tabs.closePanelForSettings(cx);
   tabs.closePanelForSettings(cx);
   assert.equal(tasks.length, 1);
-  assert.equal(tabs.panelVisibility.panel.goal, 0, "the drawer is heading closed");
+  assert.equal(tabs.visibilityControllers.panel.goal, 0, "the drawer is heading closed");
   panel(true);
-  Object.assign(tabs.panelVisibility.panel, { busy: false });
+  Object.assign(tabs.visibilityControllers.panel, { busy: false });
   tabs.closePanelForSettings(cx);
   assert.equal(tasks.length, 1, "a hidden panel is left alone");
   assert.deepEqual(calls, []);

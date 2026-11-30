@@ -4,7 +4,7 @@ import { edgeZone } from "../../../src/composables/tab-drag/drop-zone.js";
 
 const panel = { left: 100, top: 0, width: 1000, height: 600 };
 
-test("the tabList is left to reordering", () => {
+test("the tabBar is left to reordering", () => {
   assert.equal(edgeZone(panel, { x: 500, y: 10 }, 32), null);
 });
 test("outer bands pick their edge", () => {

@@ -1,7 +1,7 @@
-import { HEADER__CLOSE_WINDOW_BUTTON_ID, HEADER__EDGE_FILLET_ID_PREFIX, HEADER__MAXIMIZE_WINDOW_BUTTON_ID, HEADER__MINIMIZE_WINDOW_BUTTON_ID, HEADER__NEW_TAB_MENU_TRIGGER_ID, HEADER__PANE_DROP_TAB_LIST_INDICATOR_ID, HEADER__TAB_BAR_LIST_ID, HEADER__TAB_BAR_VIEWPORT_ID, HEADER__TAB_SCROLL_END_BUTTON_ID, HEADER__TAB_SCROLL_START_BUTTON_ID, HEADER__UNIFIED_GAP_ID } from "./header-ids.js";
+import { HEADER__CLOSE_WINDOW_BUTTON_ID, HEADER__EDGE_FILLET_ID_PREFIX, HEADER__MAXIMIZE_WINDOW_BUTTON_ID, HEADER__MINIMIZE_WINDOW_BUTTON_ID, HEADER__NEW_TAB_MENU_TRIGGER_ID, HEADER__PANE_DROP_TAB_BAR_INDICATOR_ID, HEADER__TAB_BAR_LIST_ID, HEADER__TAB_BAR_VIEWPORT_ID, HEADER__TAB_SCROLL_END_BUTTON_ID, HEADER__TAB_SCROLL_START_BUTTON_ID, HEADER__UNIFIED_GAP_ID } from "./header-ids.js";
 import { IconButton } from "./icon-button.js";
 import { find, layoutTree, toggleLeft, zoomOf } from "./header-layout.js";
-import { TAB_LIST_SLIDE_MS, handleMouseDown, renderTabItem, tint } from "./tab-item.js";
+import { TAB_BAR_SLIDE_MS, handleMouseDown, renderTabItem, tint } from "./tab-item.js";
 import { div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { openOverlay, panes, run } from "herdr";
@@ -51,7 +51,7 @@ function tabScrollButton(view, t, direction, disabled) {
 		disabled,
 		hoverBg: tint(t.foreground, .1),
 		onActivate: (_e, cx) => {
-			if (!disabled) view.scrollTabList(direction, cx);
+			if (!disabled) view.scrollTabBar(direction, cx);
 		}
 	}).when(direction === "start", (el) => el.ml(2).mr(16)).when(direction === "end", (el) => el.ml(16).mr(2)).when(!disabled, (el) => el.on_mouse_down("left", handleMouseDown));
 }
@@ -69,7 +69,7 @@ function tabBarViewport(view, frame) {
 		if (Math.abs(size.width - view.viewportWidth) < .5) return;
 		view.viewportWidth = size.width;
 		cx.notify();
-	}).on_scroll_wheel((e, cx) => view.wheelTabList(e, cx)).child(tabBarList(view, frame)).when(geometry.docked, (el) => el.child(item(geometry.activeTab, geometry.activeIndex, {
+	}).on_scroll_wheel((e, cx) => view.wheelTabBar(e, cx)).child(tabBarList(view, frame)).when(geometry.docked, (el) => el.child(item(geometry.activeTab, geometry.activeIndex, {
 		overlay: {
 			...geometry.slot,
 			width: geometry.activeWidth
@@ -98,7 +98,7 @@ function addEndControls(row, view, { t, paneDrag, shown, w }) {
 		view.plusBounds = e.bounds;
 		handleMouseDown(e, cx);
 	});
-	return row.when(Boolean(paneDrag?.inTabList), (el) => el.child(dropIndicator(t))).child(tabNew(() => openOverlay({
+	return row.when(Boolean(paneDrag?.inTabBar), (el) => el.child(dropIndicator(t))).child(tabNew(() => openOverlay({
 		mod: "orca-tab-dropdown",
 		kind: "popup",
 		frame: "none",
@@ -107,7 +107,7 @@ function addEndControls(row, view, { t, paneDrag, shown, w }) {
 	})).id(HEADER__NEW_TAB_MENU_TRIGGER_ID).relative()).child(div().flex_1()).when(shown.length === 1 && shown[0].zoomed, (el) => el.child(collapseButton(t, shown[0]))).child(panelToggle(view, t)).when(w.platform !== "macos", (el) => el.child(windowControls(t, w)));
 }
 function dropIndicator(t) {
-	return h_flex().id(HEADER__PANE_DROP_TAB_LIST_INDICATOR_ID).h(28).px(8).ml(4).items_center().justify_center().rounded(6).border_2().border_color("#3b82f6").bg("#3b82f626").child(div().text_size(12).font_medium().text_color(t.foreground).child("+ Move to Tab"));
+	return h_flex().id(HEADER__PANE_DROP_TAB_BAR_INDICATOR_ID).h(28).px(8).ml(4).items_center().justify_center().rounded(6).border_2().border_color("#3b82f6").bg("#3b82f626").child(div().text_size(12).font_medium().text_color(t.foreground).child("+ Move to Tab"));
 }
 function collapseButton(t, tab) {
 	return IconButton("titlebar-collapse", "Collapse pane", svg("mods/orca-assets/minimize-2--orca-header.svg").size(14), {

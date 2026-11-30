@@ -1,9 +1,9 @@
 import { expect, it } from "vite-plus/test";
 import type { AsyncContext } from "gpui-kit";
 import {
-  PanelVisibility,
-  type PanelVisibilityEnv,
-} from "../../../src/composables/sidebar-visibility/panel-visibility.js";
+  SidebarVisibilityController,
+  type SidebarVisibilityEnv,
+} from "../../../src/composables/sidebar-visibility/sidebar-visibility-controller.js";
 import type { LayoutNode } from "../../../src/components/header/types.js";
 
 function rig(hidden: boolean) {
@@ -14,7 +14,7 @@ function rig(hidden: boolean) {
   } as LayoutNode;
   const log: unknown[][] = [];
   const shared: unknown[] = [];
-  const env: PanelVisibilityEnv = {
+  const env: SidebarVisibilityEnv = {
     run: (name, args) => {
       log.push([name, args]);
       const a = args as { px?: number };
@@ -40,7 +40,7 @@ function rig(hidden: boolean) {
     notify: () => {},
     spawn: (job: (cx: AsyncContext) => unknown) => jobs.push(job),
   } as unknown as AsyncContext;
-  const panel = new PanelVisibility({
+  const panel = new SidebarVisibilityController({
     id: "left-sidebar",
     defaultOpen: 259,
     measure: "measureSidebar",

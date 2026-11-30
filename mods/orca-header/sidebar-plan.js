@@ -1,7 +1,7 @@
 import { TAB_BAR__SIDEBAR_DEFAULT_OPEN_PX, TAB_BAR__STEPPED_MOTION_BASE_MS, TAB_BAR__STEPPED_MOTION_DISTANCE_MS, TAB_BAR__STEPPED_MOTION_DISTANCE_WEIGHT, TAB_BAR__STEPPED_MOTION_TAIL_MS } from "./tab-bar.js";
 
                                                      
-const layoutEase = (() => {
+const layoutSidebarEase = (() => {
 	const [x1, y1, x2, y2] = [
 		.32,
 		.72,
@@ -25,13 +25,13 @@ const layoutEase = (() => {
 function sidebarMotionMs(distance) {
 	return (320 + 120 * distance) * (TAB_BAR__STEPPED_MOTION_DISTANCE_WEIGHT + TAB_BAR__STEPPED_MOTION_DISTANCE_WEIGHT * distance) + 60;
 }
-function sidebarPlan(visibility, node) {
+function sidebarPlan(controller, node) {
 	const hidden = Boolean(node?.hidden);
-	const open = visibility.openPx > 0 ? visibility.openPx : 259;
-	if (visibility.busy) return {
+	const open = controller.openPx > 0 ? controller.openPx : 259;
+	if (controller.busy) return {
 		open,
-		target: visibility.goal === 1 ? 0 : 1,
-		from: visibility.p
+		target: controller.goal === 1 ? 0 : 1,
+		from: controller.p
 	};
 	return {
 		open,
@@ -47,4 +47,4 @@ function settingsSettled(resize, sidebar, from) {
 	return !sidebar?.hidden && from === resize;
 }
 
-export { layoutEase, settingsFrom, settingsSettled, sidebarMotionMs, sidebarPlan };
+export { layoutSidebarEase, settingsFrom, settingsSettled, sidebarMotionMs, sidebarPlan };

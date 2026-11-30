@@ -49,7 +49,7 @@
   "src/mods/orca-header/tab-drop.ts": "src/composables/tab-drag/tab-drop.ts",
   "src/mods/orca-header/tab-item.ts": "src/components/header/tab-item.ts",
   "src/mods/orca-header/tab-panes.ts": "src/services/tabs/tab-panes.ts",
-  "src/mods/orca-header/tab-list-scroll.ts": "src/composables/tab-list/tab-list-scroll.ts",
+  "src/mods/orca-header/tab-bar-scroll.ts": "src/composables/tab-bar/tab-bar-scroll.ts",
   "src/mods/orca-header/tab-title.ts": "src/services/tabs/tab-title.ts",
   "src/mods/orca-header/theme.ts": "src/components/header/theme.ts",
   "src/mods/orca-header/types.ts": "src/components/header/types.ts",

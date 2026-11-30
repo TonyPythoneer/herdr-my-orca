@@ -18,24 +18,24 @@ import {
   TAB_BAR__DROP_STILL_TICK_COUNT,
 } from "../../config/ui-settings/header/tab-bar.js";
 import { edgeZone, type Box, type Zone } from "./drop-zone.js";
-import { find, layoutTree, scaledWidth, visibleSize, zoomOf } from "../tab-list/header-layout.js";
+import { find, layoutTree, scaledWidth, visibleSize, zoomOf } from "../tab-bar/header-layout.js";
 import type { Point } from "../../components/header/types.js";
 
 export const DROP_KEY = "orca-header.drop";
 
-export type DropTabList = {
+export type DropTabBar = {
   x: number;
   y: number;
   width: number;
   height: number;
-  tabListHeight: number;
+  tabBarHeight: number;
 };
 
 export type DropRecord = {
   tab?: string | null;
   terminal?: string | null;
   pane?: string | null;
-  tabList?: DropTabList;
+  tabBar?: DropTabBar;
   overlay?: string;
   zone?: Zone | null;
   released?: Zone;
@@ -112,10 +112,9 @@ function containsPointer(panel: Box, at: Point): boolean {
   );
 }
 
-function releasedBelowTabList(record: DropRecord, at: Point, tabList: DropTabList): boolean {
+function releasedBelowTabBar(record: DropRecord, at: Point, tabBar: DropTabBar): boolean {
   return (
-    (record.still ?? 0) >= TAB_BAR__DROP_STILL_TICK_COUNT &&
-    at.y > tabList.y + tabList.tabListHeight
+    (record.still ?? 0) >= TAB_BAR__DROP_STILL_TICK_COUNT && at.y > tabBar.y + tabBar.tabBarHeight
   );
 }
 
@@ -143,9 +142,9 @@ export function pollDrop(cx: AsyncContext): void {
     }
     const at = globalWindow()?.mouse_position() ?? null;
     if (!at) return;
-    const tabList = record.tabList as DropTabList;
-    const zone = sampleDrop(record, at, tabList, poll);
-    if (releasedBelowTabList(record, at, tabList)) {
+    const tabBar = record.tabBar as DropTabBar;
+    const zone = sampleDrop(record, at, tabBar, poll);
+    if (releasedBelowTabBar(record, at, tabBar)) {
       record.still = 0;
       dropResolve(zone, tickCx);
     }
@@ -155,12 +154,12 @@ export function pollDrop(cx: AsyncContext): void {
 function sampleDrop(
   record: DropRecord,
   at: Point,
-  tabList: DropTabList,
+  tabBar: DropTabBar,
   poll: { lastZone: Zone | null; seq: number },
 ): Zone | null {
-  const panel = { left: tabList.x, top: tabList.y, width: tabList.width, height: tabList.height };
+  const panel = { left: tabBar.x, top: tabBar.y, width: tabBar.width, height: tabBar.height };
   const inside = containsPointer(panel, at);
-  const zone = inside ? edgeZone(panel, at, tabList.tabListHeight) : null;
+  const zone = inside ? edgeZone(panel, at, tabBar.tabBarHeight) : null;
   if (poll.seq++ < TAB_BAR__DROP_INITIAL_TRACE_TICK_COUNT || zone !== poll.lastZone)
     dropTrace("poll", { at, zone, inside });
   trackPointer(record, at);
@@ -279,8 +278,8 @@ export function dropResolve(zone: Zone | null | undefined, cx: AsyncContext | un
 
 export function panelRect(
   top: number,
-  tabListHeight: number,
-): (Box & { tabListHeight: number }) | null {
+  tabBarHeight: number,
+): (Box & { tabBarHeight: number }) | null {
   const vp = globalWindow()?.viewport_size() ?? null;
   if (!vp) return null;
   const root = layoutTree();
@@ -296,13 +295,13 @@ export function panelRect(
     top,
     width: Math.max(0, vp.width - left - right),
     height: Math.max(0, vp.height - top - bottom),
-    tabListHeight,
+    tabBarHeight,
   };
 }
 
 export function handOffToDropOverlay(
   input: {
-    rect: Box & { tabListHeight: number };
+    rect: Box & { tabBarHeight: number };
     press: Point;
     at: Point;
     tab?: string | null;
@@ -316,18 +315,18 @@ export function handOffToDropOverlay(
     tab: input.tab,
     terminal: input.terminal,
     pane: input.pane,
-    tabList: {
+    tabBar: {
       x: rect.left,
       y: rect.top,
       width: rect.width,
       height: rect.height,
-      tabListHeight: rect.tabListHeight,
+      tabBarHeight: rect.tabBarHeight,
     },
   };
   setDragRecord(record);
   dropTrace("handoff", { press, at, rect });
-  const bodyTop = rect.top + rect.tabListHeight;
-  const bodyHeight = Math.max(1, rect.height - rect.tabListHeight);
+  const bodyTop = rect.top + rect.tabBarHeight;
+  const bodyHeight = Math.max(1, rect.height - rect.tabBarHeight);
   record.overlay = openOverlay({
     mod: "orca-header",
     kind: "popup",

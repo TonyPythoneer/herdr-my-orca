@@ -1,6 +1,6 @@
 import type { Color, Context, MouseMoveEvent } from "gpui-kit";
 import type { PaneInfo, SpaceInfo, TabInfo } from "herdr";
-import type { TabArrows, TabSlot } from "../../composables/tab-list/tab-list-scroll.js";
+import type { TabArrows, TabSlot } from "../../composables/tab-bar/tab-bar-scroll.js";
 import type { UnofficialApp } from "../../config/definitions/unofficial-apps.js";
 
 export type HeaderTheme = {
@@ -67,7 +67,7 @@ export type TabGeometry = {
   docked: boolean;
 };
 
-export type TabListFrame = {
+export type TabBarFrame = {
   t: HeaderTheme;
   shown: TabInfo[];
   space: SpaceInfo;
@@ -88,15 +88,15 @@ export type Tabs = {
   scrollX: number;
   viewportWidth: number;
   plusBounds?: { x: number; y: number; width: number; height: number };
-  tabListBounds?: { x: number; y: number; width: number; height: number };
+  tabBarBounds?: { x: number; y: number; width: number; height: number };
   pressAt?: { x: number; y: number };
   dragTab?: string;
   dragTerminal?: string | null;
   dragPane?: string | null;
   newMenuAt(): "pointer" | { x: number; y: number };
-  scrollTabList(direction: "start" | "end", cx: Context): void;
+  scrollTabBar(direction: "start" | "end", cx: Context): void;
   sliding(): boolean;
-  wheelTabList(e: { delta?: { x?: number; y?: number } }, cx: Context): void;
+  wheelTabBar(e: { delta?: { x?: number; y?: number } }, cx: Context): void;
   moveOverTab(tab: TabInfo, i: number, e: MouseMoveEvent, cx: Context): void;
   releaseTab(tab: TabInfo, i: number, shown: TabInfo[], cx: Context): void;
   measureTabWidth(id: string, width: number, cx: Context): void;

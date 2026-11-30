@@ -1,10 +1,10 @@
 import { TAB_BAR__LEAVE_RENDER_MS, TAB_BAR__PANEL_CLOCK_GUARD_MS, TAB_BAR__PANEL_MOTION_FALLBACK_MS, TAB_BAR__PANEL_PIN_SETTLE_MS, TAB_BAR__SIDEBAR_HIDE_SETTLE_MS, TAB_BAR__SIDEBAR_RESIZE_SETTLE_MS, TAB_BAR__SIDEBAR_SHOW_SETTLE_MS, TAB_BAR__SIDEBAR_STEP_MS } from "./tab-bar.js";
 import { SIDEBAR_ANIMATION__DURATION_MS } from "./sidebar-animation.js";
 import { sidebarEase } from "./sidebar-motion.js";
-import { layoutEase, sidebarMotionMs } from "./sidebar-plan.js";
+import { layoutSidebarEase, sidebarMotionMs } from "./sidebar-plan.js";
 
-                                                         
-var PanelVisibility = class {
+                                                                      
+var SidebarVisibilityController = class {
 	id;
 	defaultOpen;
 	pin;
@@ -244,7 +244,7 @@ var PanelVisibility = class {
 	}
 	async stepThrough(cx, env, token, motion) {
 		const { open, target, from, dur, t0, kind, samples } = motion;
-		const ease = kind === "layout" ? layoutEase : sidebarEase;
+		const ease = kind === "layout" ? layoutSidebarEase : sidebarEase;
 		let lastPx = -1;
 		for (;;) {
 			const k = Math.min(1, (Date.now() - t0) / dur);
@@ -270,4 +270,4 @@ var PanelVisibility = class {
 	}
 };
 
-export { PanelVisibility };
+export { SidebarVisibilityController };
