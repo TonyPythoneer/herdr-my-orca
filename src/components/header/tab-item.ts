@@ -146,7 +146,9 @@ function tabSurface(
   const flare = flush ? Math.min(1, gapToCard / 14) : 1;
   const fade = { duration: 160, easing: "ease-out" as const };
   const activeLayer = div()
-    .id(`${sticky ? HEADER__STICKY_ACTIVE_TAB_ACTIVE_LAYER_ID_PREFIX : HEADER__TAB_ACTIVE_ID_PREFIX}${tab.id}`)
+    .id(
+      `${sticky ? HEADER__STICKY_ACTIVE_TAB_ACTIVE_LAYER_ID_PREFIX : HEADER__TAB_ACTIVE_ID_PREFIX}${tab.id}`,
+    )
     .absolute()
     .top(0)
     .bottom(0)
@@ -158,7 +160,9 @@ function tabSurface(
     .child(ActiveTabBottomCurve("left", t, flare))
     .child(ActiveTabBottomCurve("right", t, flare));
   const hoverLayer = div()
-    .id(`${sticky ? HEADER__STICKY_ACTIVE_TAB_HOVER_LAYER_ID_PREFIX : HEADER__TAB_HOVER_ID_PREFIX}${tab.id}`)
+    .id(
+      `${sticky ? HEADER__STICKY_ACTIVE_TAB_HOVER_LAYER_ID_PREFIX : HEADER__TAB_HOVER_ID_PREFIX}${tab.id}`,
+    )
     .absolute()
     .top(4)
     .bottom(4)
@@ -323,7 +327,9 @@ function collapseButton(view: Tabs, t: HeaderTheme, tab: TabInfo, sticky: boolea
 
 function closeButton(view: Tabs, t: HeaderTheme, tab: TabInfo, sticky: boolean): NativeElement {
   return div()
-    .id(`${sticky ? HEADER__STICKY_ACTIVE_TAB_CLOSE_TAB_ID_PREFIX : HEADER__CLOSE_TAB_ID_PREFIX}${tab.id}`)
+    .id(
+      `${sticky ? HEADER__STICKY_ACTIVE_TAB_CLOSE_TAB_ID_PREFIX : HEADER__CLOSE_TAB_ID_PREFIX}${tab.id}`,
+    )
     .size(16)
     .flex_none()
     .flex()

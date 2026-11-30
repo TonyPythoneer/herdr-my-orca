@@ -11,7 +11,10 @@ const MIGRATED_IDS: ReadonlyArray<readonly [previous: string, current: string]> 
   ["sidebar-projects--agent-row-provider-", "agent-settings--provider-row-"],
   ["sidebar-projects--avatar-highlight-", "agent-settings--avatar-highlight-"],
   ["sidebar-projects--selection-indicator-global", "agent-settings--global-selection-indicator"],
-  ["sidebar-projects--selection-indicator-provider-", "agent-settings--provider-selection-indicator-"],
+  [
+    "sidebar-projects--selection-indicator-provider-",
+    "agent-settings--provider-selection-indicator-",
+  ],
   ["sidebar-projects--selection-indicator-", "agent-settings--agent-selection-indicator-"],
   ["sidebar-projects--group-trigger-", "agent-settings--group-trigger-"],
   ["sidebar-projects--group-panel-", "agent-settings--group-panel-"],

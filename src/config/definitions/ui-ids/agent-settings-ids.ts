@@ -123,10 +123,14 @@ export const AGENT_SETTINGS__UNINSTALL_AGENT_BUTTON_ID_PREFIX =
   "agent-settings--uninstall-agent-button-";
 export const AGENT_SETTINGS__SELECT_AGENT_ID_PREFIX = "agent-settings--select-agent-";
 export const AGENT_SETTINGS__AGENT_ENABLE_SWITCH_ID_PREFIX = "agent-settings--agent-enable-switch-";
-export const AGENT_SETTINGS__SIDEBAR_INSTALL_AGENT_ID_PREFIX = "agent-settings--sidebar-install-agent-";
-export const AGENT_SETTINGS__GLOBAL_SELECTION_INDICATOR_ID = "agent-settings--global-selection-indicator";
-export const AGENT_SETTINGS__PROVIDER_SELECTION_INDICATOR_ID_PREFIX = "agent-settings--provider-selection-indicator-";
-export const AGENT_SETTINGS__AGENT_SELECTION_INDICATOR_ID_PREFIX = "agent-settings--agent-selection-indicator-";
+export const AGENT_SETTINGS__SIDEBAR_INSTALL_AGENT_ID_PREFIX =
+  "agent-settings--sidebar-install-agent-";
+export const AGENT_SETTINGS__GLOBAL_SELECTION_INDICATOR_ID =
+  "agent-settings--global-selection-indicator";
+export const AGENT_SETTINGS__PROVIDER_SELECTION_INDICATOR_ID_PREFIX =
+  "agent-settings--provider-selection-indicator-";
+export const AGENT_SETTINGS__AGENT_SELECTION_INDICATOR_ID_PREFIX =
+  "agent-settings--agent-selection-indicator-";
 export const AGENT_SETTINGS__GROUP_TRIGGER_ID_PREFIX = "agent-settings--group-trigger-";
 export const AGENT_SETTINGS__GROUP_PANEL_ID_PREFIX = "agent-settings--group-panel-";
 export const AGENT_SETTINGS__GLOBAL_ROW_ID = "agent-settings--global-row";

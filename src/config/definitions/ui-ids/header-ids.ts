@@ -24,7 +24,10 @@ export const HEADER__MINIMIZE_WINDOW_BUTTON_ID = "header--minimize-window-button
 export const HEADER__MAXIMIZE_WINDOW_BUTTON_ID = "header--maximize-window-button";
 export const HEADER__CLOSE_WINDOW_BUTTON_ID = "header--close-window-button";
 export const HEADER__STICKY_ACTIVE_TAB_ROOT_ID_PREFIX = "header--sticky-active-tab-root-";
-export const HEADER__STICKY_ACTIVE_TAB_ACTIVE_LAYER_ID_PREFIX = "header--sticky-active-tab-active-layer-";
-export const HEADER__STICKY_ACTIVE_TAB_HOVER_LAYER_ID_PREFIX = "header--sticky-active-tab-hover-layer-";
+export const HEADER__STICKY_ACTIVE_TAB_ACTIVE_LAYER_ID_PREFIX =
+  "header--sticky-active-tab-active-layer-";
+export const HEADER__STICKY_ACTIVE_TAB_HOVER_LAYER_ID_PREFIX =
+  "header--sticky-active-tab-hover-layer-";
 export const HEADER__STICKY_ACTIVE_TAB_CLOSE_TAB_ID_PREFIX = "header--sticky-active-tab-close-tab-";
-export const HEADER__STICKY_ACTIVE_TAB_COLLAPSE_PANE_ID_PREFIX = "header--sticky-active-tab-collapse-pane-";
+export const HEADER__STICKY_ACTIVE_TAB_COLLAPSE_PANE_ID_PREFIX =
+  "header--sticky-active-tab-collapse-pane-";

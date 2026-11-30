@@ -126,15 +126,10 @@ it("the rail lists Global, then installed agents, then missing agents in each gr
   const order = ids(view);
   const at = (id: string) => order.indexOf(id);
   assert.ok(at("agent-settings--select-global") < at("agent-settings--select-agent-claude"));
+  assert.ok(at("agent-settings--select-agent-claude") < at("agent-settings--select-agent-codex"));
+  assert.ok(at("agent-settings--select-agent-codex") < at("agent-settings--select-agent-freebuff"));
   assert.ok(
-    at("agent-settings--select-agent-claude") < at("agent-settings--select-agent-codex"),
-  );
-  assert.ok(
-    at("agent-settings--select-agent-codex") < at("agent-settings--select-agent-freebuff"),
-  );
-  assert.ok(
-    at("agent-settings--add-more-selection-provider") >
-      at("agent-settings--select-agent-freebuff"),
+    at("agent-settings--add-more-selection-provider") > at("agent-settings--select-agent-freebuff"),
   );
 });
 
@@ -184,14 +179,8 @@ it("a provider group lists each provider with its health, icon and an add tile",
   assert.equal(labelOf(view, "agent-settings--select-provider-p1"), "Acme · Healthy");
   assert.equal(labelOf(view, "agent-settings--select-provider-p2"), "Model provider · Checking");
   assert.equal(labelOf(view, "agent-settings--select-provider-p3"), "Model provider · Unhealthy");
-  assert.equal(
-    labelOf(view, "agent-settings--select-provider-p4"),
-    "Model provider · Not checked",
-  );
-  assert.equal(
-    labelOf(view, "agent-settings--select-provider-p5"),
-    "Model provider · Not checked",
-  );
+  assert.equal(labelOf(view, "agent-settings--select-provider-p4"), "Model provider · Not checked");
+  assert.equal(labelOf(view, "agent-settings--select-provider-p5"), "Model provider · Not checked");
   assert.equal(labelOf(view, "agent-settings--add-more-selection-provider"), "Add model provider");
   assert.ok(hasCall(view, "bg", "#done"));
   assert.ok(hasCall(view, "bg", "#blocked"));
@@ -273,7 +262,9 @@ it("an install control with a homepage links to it and reports its hover", () =>
   const state = owner();
   const view = agentListItem(state, agents[0], t);
   assert.ok(
-    nodesIn(view).some((n) => n.n === "Link" && n.a[0] === "agent-settings--sidebar-install-agent-codex"),
+    nodesIn(view).some(
+      (n) => n.n === "Link" && n.a[0] === "agent-settings--sidebar-install-agent-codex",
+    ),
   );
   assert.ok(hasCall(view, "href", "https://example.com/codex"));
   fire(undefined, "on_hover", true, cx());
@@ -392,5 +383,6 @@ it("the sidebar disambiguates row, indicator and action identities for overlappi
     "agent-settings--select-provider-global",
     "agent-settings--add-more-selection-provider",
     "agent-settings--agent-enable-switch-provider-same",
-  ]) assert.ok(rendered.includes(id), id);
+  ])
+    assert.ok(rendered.includes(id), id);
 });

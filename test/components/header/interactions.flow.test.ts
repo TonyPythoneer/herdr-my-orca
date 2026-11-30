@@ -1654,8 +1654,14 @@ test("the native clocks and the pinned header measure through their own handlers
   const tree = w.render();
   handler(tree, "on_size_change")({ width: 640 }, w.hcx);
   assert.equal(w.view.nativeHeaderWidth, 640);
-  handler(byId(tree, "left-sidebar--width-transition-driver"), "on_size_change")({ width: 77 }, w.hcx);
-  handler(byId(tree, "right-sidebar--width-transition-driver"), "on_size_change")({ width: 50 }, w.hcx);
+  handler(byId(tree, "left-sidebar--width-transition-driver"), "on_size_change")(
+    { width: 77 },
+    w.hcx,
+  );
+  handler(byId(tree, "right-sidebar--width-transition-driver"), "on_size_change")(
+    { width: 50 },
+    w.hcx,
+  );
   assert.equal(
     w.view.visibilityControllers.sidebar.busy,
     false,

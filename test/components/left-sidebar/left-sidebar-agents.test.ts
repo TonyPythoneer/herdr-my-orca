@@ -170,7 +170,9 @@ it("Global uses robot and gear, and FreeBuff keeps its brand icon", () => {
   const [freebuff] = inventory.unofficial;
   assert.ok(render(freebuff).includes(freebuff.icon ?? ""));
   assert.ok(
-    render({ ...freebuff, installed: false }).includes("agent-settings--sidebar-install-agent-freebuff"),
+    render({ ...freebuff, installed: false }).includes(
+      "agent-settings--sidebar-install-agent-freebuff",
+    ),
   );
   assert.ok(
     !render({ ...freebuff, installed: undefined }).includes(

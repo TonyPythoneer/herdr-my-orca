@@ -1,4 +1,4 @@
-import { HEADER__CLOSE_TAB_ID_PREFIX, HEADER__TAB_ACTIVE_ID_PREFIX, HEADER__TAB_COLLAPSE_BUTTON_ID_PREFIX, HEADER__TAB_HOVER_ID_PREFIX, HEADER__TAB_ID_PREFIX } from "./header-ids.js";
+import { HEADER__CLOSE_TAB_ID_PREFIX, HEADER__STICKY_ACTIVE_TAB_ACTIVE_LAYER_ID_PREFIX, HEADER__STICKY_ACTIVE_TAB_CLOSE_TAB_ID_PREFIX, HEADER__STICKY_ACTIVE_TAB_COLLAPSE_PANE_ID_PREFIX, HEADER__STICKY_ACTIVE_TAB_HOVER_LAYER_ID_PREFIX, HEADER__STICKY_ACTIVE_TAB_ROOT_ID_PREFIX, HEADER__TAB_ACTIVE_ID_PREFIX, HEADER__TAB_COLLAPSE_BUTTON_ID_PREFIX, HEADER__TAB_HOVER_ID_PREFIX, HEADER__TAB_ID_PREFIX } from "./header-ids.js";
 import { IconButton } from "./icon-button.js";
 import { AGENT } from "./agent-catalog.js";
 import { TAB_BAR__SLIDE_MS } from "./tab-bar.js";
@@ -40,15 +40,15 @@ function agentIcon(app, program, t) {
 function ActiveTabBottomCurve(side, t, flare) {
 	return div().absolute().bottom(0).size(14).overflow_hidden().when(side === "left", (el) => el.left(-14).opacity(flare)).when(side === "right", (el) => el.right(-14)).child(div().absolute().top(-28).size(56).rounded_full().border(14).border_color(t.background).when(side === "left", (el) => el.left(-28)).when(side === "right", (el) => el.left(-14)));
 }
-function tabSurface(view, { t, gapToCard, flushable }, { tab, index, copyId }) {
+function tabSurface(view, { t, gapToCard, flushable }, { tab, index, sticky }) {
 	const flush = flushable(tab, index);
 	const flare = flush ? Math.min(1, gapToCard / 14) : 1;
 	const fade = {
 		duration: 160,
 		easing: "ease-out"
 	};
-	const activeLayer = div().id(`${HEADER__TAB_ACTIVE_ID_PREFIX}${tab.id}${copyId}`).absolute().top(0).bottom(0).left(flush && gapToCard <= 0 ? -2 : 0).right(0).rounded_t(14).bg(t.background).opacity(tab.active ? 1 : 0).child(ActiveTabBottomCurve("left", t, flare)).child(ActiveTabBottomCurve("right", t, flare));
-	const hoverLayer = div().id(`${HEADER__TAB_HOVER_ID_PREFIX}${tab.id}${copyId}`).absolute().top(4).bottom(4).left(0).right(0).rounded(10).bg(tint(t.foreground, .08)).opacity(!tab.active && view.hoveredTab === tab.id ? 1 : 0).transition("opacity", fade);
+	const activeLayer = div().id(`${sticky ? HEADER__STICKY_ACTIVE_TAB_ACTIVE_LAYER_ID_PREFIX : HEADER__TAB_ACTIVE_ID_PREFIX}${tab.id}`).absolute().top(0).bottom(0).left(flush && gapToCard <= 0 ? -2 : 0).right(0).rounded_t(14).bg(t.background).opacity(tab.active ? 1 : 0).child(ActiveTabBottomCurve("left", t, flare)).child(ActiveTabBottomCurve("right", t, flare));
+	const hoverLayer = div().id(`${sticky ? HEADER__STICKY_ACTIVE_TAB_HOVER_LAYER_ID_PREFIX : HEADER__TAB_HOVER_ID_PREFIX}${tab.id}`).absolute().top(4).bottom(4).left(0).right(0).rounded(10).bg(tint(t.foreground, .08)).opacity(!tab.active && view.hoveredTab === tab.id ? 1 : 0).transition("opacity", fade);
 	return h_flex().w_full().h_full().min_w(0).px(10).gap(4).relative().items_center().text_size(12).child(hoverLayer).child(activeLayer).text_color(tab.active ? t.foreground : t.muted).when(!tab.active, (el) => el.hover((s) => s.text_color(t.foreground)));
 }
 function tabPressEvents(pill, view, { tab, index, pane }, shown, space) {
@@ -97,12 +97,12 @@ function tabEvents(pill, view, frame, item) {
 	}).when(view.pressed !== null && view.overTab === tab.id && view.pressed !== index, (el) => el.child(dropLine(view, tab, index))), view, item, frame.shown, frame.space);
 }
 function tabContent(pill, view, t, item) {
-	const { tab, copyId, identity, label } = item;
+	const { tab, sticky, identity, label } = item;
 	const statused = pill.when(tab.status === "working", (el) => el.child(svg("mods/orca-assets/spinner.svg").size(12).flex_none().text_color("#eab308").spin(1e3))).when(tab.status === "done", (el) => el.child(svg("mods/orca-assets/circle-check.svg").size(12).flex_none().text_color("#10b981"))).when(tab.status === "blocked", (el) => el.child(svg("mods/orca-assets/message-circle-question.svg").size(12).flex_none().text_color("#ea580c"))).when(tab.status === "idle", (el) => el.child(div().size(12).flex_none().flex().items_center().justify_center().child(div().size(8).rounded(4).bg("#73737366"))));
-	return (identity ? statused.child(tab.active ? identity : identity.opacity(.7)) : statused).when(Boolean(tab.settled), (el) => el.child(svg("mods/orca-assets/pin.svg").size(12).flex_none().mr(4).text_color(t.muted))).child(div().flex_1().min_w(0).truncate().child(label)).when(tab.zoomed, (el) => el.child(collapseButton(view, t, tab, copyId))).when(!tab.settled, (el) => el.child(closeButton(view, t, tab, copyId)));
+	return (identity ? statused.child(tab.active ? identity : identity.opacity(.7)) : statused).when(Boolean(tab.settled), (el) => el.child(svg("mods/orca-assets/pin.svg").size(12).flex_none().mr(4).text_color(t.muted))).child(div().flex_1().min_w(0).truncate().child(label)).when(tab.zoomed, (el) => el.child(collapseButton(view, t, tab, sticky))).when(!tab.settled, (el) => el.child(closeButton(view, t, tab, sticky)));
 }
-function collapseButton(view, t, tab, copyId) {
-	return IconButton(`${HEADER__TAB_COLLAPSE_BUTTON_ID_PREFIX}${tab.id}${copyId}`, "Collapse pane", svg("mods/orca-assets/minimize-2--orca-header.svg").size(12), {
+function collapseButton(view, t, tab, sticky) {
+	return IconButton(`${sticky ? HEADER__STICKY_ACTIVE_TAB_COLLAPSE_PANE_ID_PREFIX : HEADER__TAB_COLLAPSE_BUTTON_ID_PREFIX}${tab.id}`, "Collapse pane", svg("mods/orca-assets/minimize-2--orca-header.svg").size(12), {
 		t,
 		size: 16,
 		radius: 8,
@@ -116,8 +116,8 @@ function collapseButton(view, t, tab, copyId) {
 		}
 	}).on_mouse_down("left", handleMouseDown);
 }
-function closeButton(view, t, tab, copyId) {
-	return div().id(`${HEADER__CLOSE_TAB_ID_PREFIX}${tab.id}${copyId}`).size(16).flex_none().flex().items_center().justify_center().rounded(8).text_color(tab.active || view.hoveredTab === tab.id ? t.muted : t.dim).hover((s) => s.text_color(t.foreground).bg(tint(t.foreground, .14))).on_mouse_down("left", handleMouseDown).accessibility_label("Close").tooltip("Close").on_click((_e, cx) => {
+function closeButton(view, t, tab, sticky) {
+	return div().id(`${sticky ? HEADER__STICKY_ACTIVE_TAB_CLOSE_TAB_ID_PREFIX : HEADER__CLOSE_TAB_ID_PREFIX}${tab.id}`).size(16).flex_none().flex().items_center().justify_center().rounded(8).text_color(tab.active || view.hoveredTab === tab.id ? t.muted : t.dim).hover((s) => s.text_color(t.foreground).bg(tint(t.foreground, .14))).on_mouse_down("left", handleMouseDown).accessibility_label("Close").tooltip("Close").on_click((_e, cx) => {
 		cx.stop_propagation();
 		view.requestCloseTab(tab);
 	}).child(svg("mods/orca-assets/close--orca-header.svg").size(12));
@@ -136,17 +136,17 @@ function renderTabItem(view, tabBar, tab, index, mode) {
 	const program = pane?.program;
 	const unofficial = view.unofficialApp(pane, unofficialPanes);
 	const label = view.getTabLabel(tab, pane, unofficial);
-	const copyId = mode.overlay ? "-dock" : "";
+	const sticky = Boolean(mode.overlay);
 	const item = {
 		tab,
 		index,
 		pane,
-		copyId,
+		sticky,
 		identity: agentIcon(unofficial?.key ?? pane?.app, program, t),
 		label
 	};
 	const pill = tabContent(tabEvents(tabSurface(view, tabBar, item), view, tabBar, item), view, t, item);
-	return h_flex().id(`${HEADER__TAB_ID_PREFIX}${tab.id}${copyId}`).h_full().px(2).relative().items_center().flex_none().min_w(144).max_w(300).when(!mode.overlay, (el) => el.on_size_change((size, cx) => view.measureTabWidth(tab.id, size.width, cx))).when(mode.overlay !== void 0, (el) => mode.overlay ? el.absolute().top(0).left(mode.overlay.visualLeft).w(mode.overlay.width) : el).when(Boolean(mode.overlay) && Boolean(mode.sliding), (el) => el.transition("left", {
+	return h_flex().id(`${sticky ? HEADER__STICKY_ACTIVE_TAB_ROOT_ID_PREFIX : HEADER__TAB_ID_PREFIX}${tab.id}`).h_full().px(2).relative().items_center().flex_none().min_w(144).max_w(300).when(!mode.overlay, (el) => el.on_size_change((size, cx) => view.measureTabWidth(tab.id, size.width, cx))).when(mode.overlay !== void 0, (el) => mode.overlay ? el.absolute().top(0).left(mode.overlay.visualLeft).w(mode.overlay.width) : el).when(Boolean(mode.overlay) && Boolean(mode.sliding), (el) => el.transition("left", {
 		duration: 150,
 		easing: "ease-out"
 	})).when(Boolean(mode.hidden), (el) => el.opacity(0)).child(pill).when(showsDivider(view, shown, tab, index, mode), (el) => el.child(divider(t)));

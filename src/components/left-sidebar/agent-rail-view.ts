@@ -275,7 +275,9 @@ export function agentListItem(
   const s = getAgentSelectionState(owner, row);
   const control = s.global || row.installed === undefined ? null : agentListControl(row);
   return div()
-    .id(s.global ? AGENT_SETTINGS__GLOBAL_ROW_ID : `${AGENT_SETTINGS__AGENT_ROW_ID_PREFIX}${row.key}`)
+    .id(
+      s.global ? AGENT_SETTINGS__GLOBAL_ROW_ID : `${AGENT_SETTINGS__AGENT_ROW_ID_PREFIX}${row.key}`,
+    )
     .relative()
     .w(SidebarUI.SIDEBAR__WIDTH_PX)
     .h(SidebarUI.ROW__HEIGHT_PX)
@@ -934,7 +936,9 @@ export function agentListView(
         .child(div().w(32).h(2).rounded_full().bg(t.border)),
     )
     .child(agentCategoryGroup(owner, "official", officialRows, owner.officialAgentListScroll, t))
-    .child(agentCategoryGroup(owner, "unofficial", unofficialRows, owner.unofficialAgentListScroll, t))
+    .child(
+      agentCategoryGroup(owner, "unofficial", unofficialRows, owner.unofficialAgentListScroll, t),
+    )
     .child(
       div()
         .w_full()
