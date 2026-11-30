@@ -205,7 +205,7 @@ it("provider rows select themselves and the add tile through their handlers", ()
   agentListView(owner(), [], [], [{ id: "p1", name: "Acme" }], t);
   fire("agent-settings--select-provider-p1", "on_click", undefined, cx());
   fire("agent-settings--add-more-selection-provider", "on_click", undefined, cx());
-  assert.deepEqual(log.selected, ["provider:p1", "provider:add"]);
+  assert.deepEqual(log.selected, ["provider:p1", "provider-action:add"]);
 });
 
 it("hover tracks one row at a time and ignores a leave from a row that is not hovered", () => {
@@ -360,7 +360,7 @@ it("agent, provider and global selection IDs stay independent across list change
   fire("agent-settings--select-provider-claude", "on_click", undefined, cx());
   fire("agent-settings--select-provider-global", "on_click", undefined, cx());
   fire("agent-settings--add-more-selection-provider", "on_click", undefined, cx());
-  assert.deepEqual(log.selected, ["claude", "provider:claude", "provider:global", "provider:add"]);
+  assert.deepEqual(log.selected, ["claude", "provider:claude", "provider:global", "provider-action:add"]);
 });
 
 it("the sidebar disambiguates row, indicator and action identities for overlapping domain keys", () => {

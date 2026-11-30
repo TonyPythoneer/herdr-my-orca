@@ -1,6 +1,13 @@
 {
   "files": [
     {
+      "source": "src/config/definitions/agent-settings-selection.ts",
+      "outputs": [
+        "mods/orca-agent-settings/agent-settings-selection.js",
+        "mods/orca-sidebar-projects/agent-settings-selection.js"
+      ]
+    },
+    {
       "source": "src/config/definitions/agent-catalog.ts",
       "outputs": [
         "mods/orca-agent-flyout/agent-catalog.js",

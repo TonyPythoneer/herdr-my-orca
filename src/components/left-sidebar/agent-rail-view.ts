@@ -1,4 +1,8 @@
 import {
+  ADD_PROVIDER_SELECTION_KEY,
+  PROVIDER_SELECTION_KEY_PREFIX,
+} from "../../config/definitions/agent-settings-selection.js";
+import {
   AGENT_SETTINGS__ADD_MORE_SELECTION_PROVIDER_ID,
   AGENT_SETTINGS__ADD_PROVIDER_ROW_ID,
   AGENT_SETTINGS__AGENT_ENABLE_SWITCH_ID_PREFIX,
@@ -311,7 +315,7 @@ function providerState(
   provider: ProviderRow,
   t: AgentListTheme,
 ): ProviderState {
-  const key = `provider:${provider.id}`;
+  const key = `${PROVIDER_SELECTION_KEY_PREFIX}${provider.id}`;
   const selected = owner.agentListSelection === key;
   const hovered = owner.agentListHover === key;
   const health = provider.health ?? "unknown";
@@ -404,7 +408,7 @@ function providerItem(
 }
 
 function providerAddItem(owner: AgentListOwner, t: AgentListTheme): NativeElement {
-  const key = "provider:add";
+  const key = ADD_PROVIDER_SELECTION_KEY;
   const selected = owner.agentListSelection === key;
   const hovered = owner.agentListHover === key;
   const g = agentListGeometry(selected, hovered);
