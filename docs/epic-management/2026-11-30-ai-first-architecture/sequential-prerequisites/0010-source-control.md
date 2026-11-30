@@ -3,7 +3,7 @@
 ## Status
 
 - [ ] Doing
-- [ ] Done
+- [x] Done `<2026-11-30T22:30+08:00 | b69547ba>`
 
 ## Metadata
 
