@@ -15,6 +15,7 @@ from datetime import datetime
 from pathlib import Path, PurePosixPath
 from string import Template
 from urllib.parse import urlsplit
+from typing import Mapping
 
 if sys.version_info < (3, 11):
     raise SystemExit("Epic Report requires Python 3.11 or newer.")
@@ -391,9 +392,8 @@ class ReportRenderer:
         except (KeyError, ValueError) as exc:
             raise ValueError(f"{self.path}: invalid template {name}: {exc}") from exc
 
-    def progress(self, passed: int, total: int) -> str:
-        percent = f"{100 * passed / total if total else 0:.1f}"
-        return self.fragment("progress", passed=passed, maximum=max(total, 1), total=total, percent=percent)
+    def percent(self, passed: int, total: int) -> str:
+        return f"{100 * passed / total if total else 0:.1f}"
 
     def checklist(self, items: Sequence[Criterion]) -> str:
         rendered = "".join(self.fragment("check", mark="☑" if item.checked else "☐", label=escape(item.label))
@@ -406,7 +406,7 @@ class ReportRenderer:
                           steps="".join(self.fragment("step", value=escape(step)) for step in item.steps))
             for item in items
         )
-        return self.fragment("checklist", items=rendered)
+        return self.fragment("scenario_list", items=rendered)
 
     def empty(self, message: str) -> str:
         return self.fragment("empty", message=escape(message))
@@ -414,7 +414,7 @@ class ReportRenderer:
     def cells(self, values: Iterable[str | int]) -> str:
         return "".join(self.fragment("cell", value=escape(value)) for value in values)
 
-    def task(self, task: Task) -> str:
+    def task(self, task: Task, epic_index: int = 0) -> str:
         meta = task.metadata
         metadata = "".join(self.fragment("metadata", key=key, value=escape(value or "—"))
                            for key, value in (("Worktree", meta.worktree), ("Branch", meta.branch),
@@ -424,50 +424,59 @@ class ReportRenderer:
         completion = "—"
         if task.completion:
             completion = f"{task.completion.finished_at.isoformat(timespec='seconds')} | {task.completion.integrated_sha}"
-        scope = format_scope(task)
-        return self.fragment("task", title=escape(task.title), progress=self.progress(task.passed, task.total),
-                             history=history, completion=escape(completion), metadata=metadata,
-                             scope=escape(scope), expected=self.scenarios(task.expected))
+        task_id = f"T{task.id}"
+        return self.fragment("task", task_id=escape(task_id), detail_id=escape(f"e{epic_index}-{task_id}"),
+                             title=escape(task.title.removeprefix(task_id + " ")), kind=escape(task.kind),
+                             status=escape(task.status), state=task.status.lower(),
+                             passed=task.passed, total=task.total, maximum=max(task.total, 1),
+                             percent=self.percent(task.passed, task.total), history=history,
+                             completion=escape(completion), metadata=metadata,
+                             scope=escape(format_scope(task)), expected=self.scenarios(task.expected))
 
-    def tabs(self, labels: Sequence[str], panels: Sequence[str]) -> str:
-        buttons = "".join(self.fragment("button", active=str(i == 0).lower(), label=escape(label))
-                          for i, label in enumerate(labels))
-        content = "".join(self.fragment("panel", hidden=" hidden" if i else "", content=panel)
-                          for i, panel in enumerate(panels))
-        return self.fragment("tabs", buttons=buttons, panels=content)
+    def filters(self, key: str, label: str, options: Sequence[str], counts: Mapping[str, int],
+                total: int) -> str:
+        buttons = self.fragment("button", active="true", value="All", count=total)
+        buttons += "".join(self.fragment("button", active="false", value=escape(option),
+                                         count=counts.get(option, 0)) for option in options)
+        return self.fragment("filter", key=key, label=escape(label),
+                             extra_class=" sub" if key == "status" else "", buttons=buttons)
 
-    def status_tabs(self, tasks: Sequence[Task]) -> str:
-        counts = Counter(task.status for task in tasks)
-        labels = [f"{status} ({counts[status]})" for status in TaskStatus]
-        panels = ["".join(self.task(task) for task in sorted(tasks, key=lambda task: task.id)
-                          if task.status == status) or self.empty("No tasks.") for status in TaskStatus]
-        return self.tabs(labels, panels)
-
-    def epic(self, epic: Epic) -> str:
+    def epic(self, epic: Epic, epic_index: int = 0) -> str:
         tasks = epic.tasks
         counts = Counter(task.status for task in tasks)
+        kinds = Counter(str(task.kind) for task in tasks)
         bars = "".join(self.fragment("bar", state=status.lower(), count=counts[status])
                        for status in TaskStatus if counts[status])
         legend = " · ".join(f"{status}: {counts[status]}" for status in TaskStatus)
+        legend_items = "".join(self.fragment("legend_item", state=status.lower(),
+                                              status=status, count=counts[status])
+                               for status in TaskStatus)
         rows: list[str] = []
-        labels: list[str] = []
-        panels: list[str] = []
         for kind in TaskKind:
             group = [task for task in tasks if task.kind == kind]
             group_counts = Counter(task.status for task in group)
-            rows.append(self.fragment("type_row", kind=kind, cells=self.cells(group_counts[s] for s in TaskStatus)))
-            labels.append(f"{kind} ({len(group)})")
-            panels.append(self.status_tabs(group))
-        progress = self.progress(sum(task.passed for task in tasks), sum(task.total for task in tasks))
-        return self.fragment("epic", name=escape(epic.name), target=escape(epic.target), progress=progress,
-                             done=counts[TaskStatus.DONE], total=len(tasks), legend=escape(legend),
-                             bars=bars, rows="".join(rows), gate=self.checklist(epic.gate), tasks=self.tabs(labels, panels))
+            rows.append(self.fragment("type_row", kind=kind, todo=group_counts[TaskStatus.TODO],
+                                      doing=group_counts[TaskStatus.DOING], done=group_counts[TaskStatus.DONE],
+                                      passed=sum(task.passed for task in group),
+                                      total=sum(task.total for task in group)))
+        passed = sum(task.passed for task in tasks)
+        total = sum(task.total for task in tasks)
+        return self.fragment("epic", name=escape(epic.name), target=escape(epic.target),
+                             passed=passed, scenario_total=total, maximum=max(total, 1),
+                             percent=self.percent(passed, total), done=counts[TaskStatus.DONE],
+                             total=len(tasks), legend=escape(legend), bars=bars, legend_items=legend_items,
+                             rows="".join(rows), gate=self.checklist(epic.gate),
+                             gate_passed=sum(item.checked for item in epic.gate), gate_total=len(epic.gate),
+                             type_filter=self.filters("type", "Task type", tuple(TaskKind), kinds, len(tasks)),
+                             status_filter=self.filters("status", "Task status", tuple(TaskStatus), {str(status): counts[status] for status in TaskStatus}, len(tasks)),
+                             empty_hidden=" hidden" if tasks else "",
+                             tasks="".join(self.task(task, epic_index) for task in sorted(tasks, key=lambda task: task.id)))
 
     def render(self, epics: Sequence[Epic], git: GitSnapshot) -> str:
         pr = self.fragment("pr", url=escape(git.pr)) if git.pr else ""
         return self.fragment("page", branch=escape(git.branch), commit=escape(git.commit), dirty=escape(git.dirty),
                              pr=pr, generated=escape(datetime.now().astimezone().isoformat(timespec="seconds")),
-                             epics="".join(self.epic(epic) for epic in epics) or self.empty("No active Epics."))
+                             epics="".join(self.epic(epic, index) for index, epic in enumerate(epics)) or self.empty("No active Epics."))
 
 
 def escape(value: str | int) -> str:
