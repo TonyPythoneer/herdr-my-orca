@@ -337,6 +337,10 @@
       "outputs": ["mods/orca-status-bar/bottom-status-bar-ids.js"]
     },
     {
+      "source": "src/config/definitions/ui-ids/bottom-navigation-ids.ts",
+      "outputs": ["mods/orca-status-footer/bottom-navigation-ids.js"]
+    },
+    {
       "source": "src/config/definitions/ui-ids/bottom-ports-ids.ts",
       "outputs": ["mods/orca-status-ports/bottom-ports-ids.js"]
     },

@@ -2,8 +2,14 @@ import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
 import type { AsyncContext } from "gpui-kit";
 import { AGENT } from "../../../src/config/definitions/agent-catalog.js";
+import {
+  BOTTOM_NAVIGATION__AGENTS_BUTTON_ID,
+  BOTTOM_NAVIGATION__HELP_BUTTON_ID,
+  BOTTOM_NAVIGATION__SETTINGS_BUTTON_ID,
+  BOTTOM_NAVIGATION__TASKS_BUTTON_ID,
+} from "../../../src/config/definitions/ui-ids/bottom-navigation-ids.js";
 import { TASKS_VERSION, parseTasks } from "../../../src/services/tasks/tasks.js";
-import Chrome from "../../../src/components/bottom-navigation/native-bottom-navigation.js";
+import BottomNavigation from "../../../src/components/bottom-navigation/native-bottom-navigation.js";
 import { TASK_KEYS } from "../../../src/composables/bottom-navigation/scheduler.js";
 
 type Call = [string, unknown[]];
@@ -151,8 +157,8 @@ function byId(node: unknown, id: string): object | null {
   return null;
 }
 
-test("the footer offers the agent pages and never fades or slides with the left sidebar", () => {
-  const view = new Chrome();
+test("bottom navigation offers agent pages and stays fixed beside the left sidebar", () => {
+  const view = new BottomNavigation();
   host.__herdrShared = () => 350;
   host.__herdrLayout = () => ({ children: [{ id: "left-sidebar", size: { px: 175 } }] });
   const frame = view.render();
@@ -166,13 +172,13 @@ test("the footer offers the agent pages and never fades or slides with the left 
   assert.ok(!names.includes("left"));
 });
 
-test("the Agents footer button is inverted only while the agent settings page is showing", () => {
-  const view = new Chrome();
+test("the Agents button is inverted only while the agent settings page is showing", () => {
+  const view = new BottomNavigation();
   host.__herdrProps = () => ({});
   host.__herdrShared = () => 350;
   const agents = (page: string) => {
     host.__herdrLayout = () => ({ children: [{ id: "center-stack", active: page }] });
-    const button = byId(view.render(), "agents");
+    const button = byId(view.render(), BOTTOM_NAVIGATION__AGENTS_BUTTON_ID);
     assert.ok(button);
     return callsOfNode(button).map(([name]) => name);
   };
@@ -185,7 +191,7 @@ test("the Agents footer button is inverted only while the agent settings page is
   assert.ok(off.includes("hover") && !off.includes("bg"), "idle button only tints on hover");
 });
 
-test("footer seeds the catalog model, then runs a requested task on the next tick", async () => {
+test("bottom navigation seeds the catalog model, then runs a requested task on the next tick", async () => {
   const jobs: Array<(cx?: AsyncContext) => unknown> = [];
   const calls: string[] = [];
   const files = new Map<string, string | null>([[TASKS_PATH, null]]);
@@ -215,7 +221,7 @@ test("footer seeds the catalog model, then runs a requested task on the next tic
       },
     },
   };
-  new Chrome().init({}, asContext(cx));
+  new BottomNavigation().init({}, asContext(cx));
 
   await jobs[1]();
   const parsed = parseTasks(files.get(TASKS_PATH));
@@ -277,7 +283,7 @@ async function startRunner({
       },
     },
   };
-  new Chrome().init({}, asContext(cx));
+  new BottomNavigation().init({}, asContext(cx));
   const tick = async () => {
     await jobs.at(-1)!();
   };
@@ -398,21 +404,26 @@ test("a Run now request is served once while fresh and ignored when stale, malfo
   assert.equal(await ran(undefined), 0);
 });
 
-test("a layout whose children is not iterable throws, as the legacy footer did", () => {
+test("a layout whose children is not iterable throws", () => {
   host.__herdrProps = () => ({});
   host.__herdrLayout = () => ({ children: 5 });
-  assert.throws(() => new Chrome().render(), TypeError);
+  assert.throws(() => new BottomNavigation().render(), TypeError);
 });
 
-test("each footer button runs its own command when pressed", () => {
+test("each bottom navigation button runs its own command when pressed", () => {
   host.__herdrProps = () => ({});
   host.__herdrLayout = () => ({ children: [{ id: "center-stack", active: "tasks" }] });
   const ran: unknown[][] = [];
   host.__herdrRun = (...args) => {
     ran.push(args);
   };
-  const frame = new Chrome().render();
-  for (const id of ["agents", "tasks", "settings", "help"]) {
+  const frame = new BottomNavigation().render();
+  for (const id of [
+    BOTTOM_NAVIGATION__AGENTS_BUTTON_ID,
+    BOTTOM_NAVIGATION__TASKS_BUTTON_ID,
+    BOTTOM_NAVIGATION__SETTINGS_BUTTON_ID,
+    BOTTOM_NAVIGATION__HELP_BUTTON_ID,
+  ]) {
     const button = byId(frame, id);
     assert.ok(button);
     const press = callsOfNode(button).find(([name]) => name === "on_click")?.[1][0];
@@ -439,7 +450,7 @@ test("a page's scan request runs one cycle, and other commands run nothing", asy
     spawn: (fn) => jobs.push(fn),
     timer: { every: () => {} },
   };
-  new Chrome().init({}, asContext(cx));
+  new BottomNavigation().init({}, asContext(cx));
   await jobs[1]!();
   const before = jobs.length;
   void jobs[0]!(asContext(cx));

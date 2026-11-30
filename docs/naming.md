@@ -47,7 +47,7 @@ This map describes runtime mod names and layout node IDs. Use the UI discovery c
 | Right sidebar › Agents (live agents and session history)                                           | `orca-right-sidebar-agents`                                                        | `agent-sessions`                                      | Not the Agent Settings page                                                                                             |
 | Right sidebar › Source Control                                                                     | `orca-changes`                                                                     | `changes`                                             |                                                                                                                         |
 | Right sidebar › Attached worktrees, PR Checks, Checks, Ports                                       | `orca-right-sidebar-placeholders`                                                  | `workspaces`, `pr-checks`, `checks`, `ports`          | Placeholders for tabs Herdr lacks; this Ports tab is **not** the bottom-bar Ports button                                |
-| Centre: Agent Settings page ("Global Agent Settings") and Model providers page                     | `orca-agent-settings`                                                              | `agent-settings`, `model-providers`                   | The footer's **Agents** button opens it. Data: `agent-manager.json`, `agent-config.json`                                |
+| Centre: Agent Settings page ("Global Agent Settings") and Model providers page                     | `orca-agent-settings`                                                              | `agent-settings`, `model-providers`                   | The bottom navigation's **Agents** button opens it. Data: `agent-manager.json`, `agent-config.json`                     |
 | Centre: Tasks page                                                                                 | `orca-tasks`                                                                       | `tasks`                                               |                                                                                                                         |
 | Centre: Welcome page, Diff pane                                                                    | `orca-landing`, `orca-diff`                                                        | `landing`                                             |                                                                                                                         |
 | Bottom bar, leftmost buttons (Agents, Model providers, Tasks, Settings, Help)                      | `orca-status-footer`                                                               | `status-footer`                                       | Also runs the task scheduler (`scheduler.js`): only a block that is always on screen starts at launch                   |
@@ -234,6 +234,16 @@ Stored data keeps its original names on purpose, so nothing the person saved is 
 ### §21：Agent group（與 §3/§4 共用 agent-rail-view.ts）
 
 已在 §3/§4 表中列出：`railAction`、`groupView`、`providerGroupView`、`AgentGroupCollapsibleTrigger`、`AgentGroupCollapsible`、`agentGroupCollapsiblePanel`。
+
+### §32：Bottom Navigation（native-bottom-navigation.ts）
+
+| 舊名              | 新名                         | 位置                                                           | 類別      | 狀態      |
+| ----------------- | ---------------------------- | -------------------------------------------------------------- | --------- | --------- |
+| `WorkspaceChrome` | `BottomNavigation`           | `src/components/bottom-navigation/native-bottom-navigation.ts` | Component | (applied) |
+| `FooterTheme`     | `BottomNavigationTheme`      | `src/components/bottom-navigation/native-bottom-navigation.ts` | Type      | (applied) |
+| `footer()`        | `bottomNavigation()`         | `src/components/bottom-navigation/native-bottom-navigation.ts` | Method    | (applied) |
+| `footerBar`       | `bottomNavigationBar`        | `src/components/bottom-navigation/native-bottom-navigation.ts` | Variable  | (applied) |
+| `FOOTER_ICON_DIR` | `BOTTOM_NAVIGATION_ICON_DIR` | `src/components/bottom-navigation/native-bottom-navigation.ts` | Constant  | (applied) |
 
 ### §31：具名 handler（handleClick、handleMouseDown、onActivate）
 

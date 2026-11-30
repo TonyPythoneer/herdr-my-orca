@@ -131,6 +131,10 @@
 | AGENT_SETTINGS__MODEL_SELECTION_ITEM_ID_PREFIX                 | `agent-settings--model-selection-item-`                                             | agent-settings (mod orca-agent-settings / component agent-launch) | UI element ID | src/components/agent-launch/agent-config-view.ts:36                          | migrated |
 | AGENT_SETTINGS__TOGGLE_MODEL_VISIBILITY_BUTTON_ID_PREFIX       | `agent-settings--toggle-model-visibility-button-`                                   | agent-settings (mod orca-agent-settings / component agent-launch) | UI element ID | src/components/agent-launch/agent-config-view.ts:43                          | migrated |
 | AGENT_SETTINGS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX            | `agent-settings--save-option-editor-button-`                                        | agent-settings (mod orca-agent-settings / component agent-launch) | UI element ID | src/components/agent-launch/agent-config-view.ts:40                          | migrated |
+| BOTTOM_NAVIGATION__AGENTS_BUTTON_ID                            | `bottom-navigation--agents-button`                                                  | bottom-navigation (mod orca-status-footer)                        | UI element ID | src/components/bottom-navigation/native-bottom-navigation.ts:119             | migrated |
+| BOTTOM_NAVIGATION__HELP_BUTTON_ID                              | `bottom-navigation--help-button`                                                    | bottom-navigation (mod orca-status-footer)                        | UI element ID | src/components/bottom-navigation/native-bottom-navigation.ts:140             | migrated |
+| BOTTOM_NAVIGATION__SETTINGS_BUTTON_ID                          | `bottom-navigation--settings-button`                                                | bottom-navigation (mod orca-status-footer)                        | UI element ID | src/components/bottom-navigation/native-bottom-navigation.ts:135             | migrated |
+| BOTTOM_NAVIGATION__TASKS_BUTTON_ID                             | `bottom-navigation--tasks-button`                                                   | bottom-navigation (mod orca-status-footer)                        | UI element ID | src/components/bottom-navigation/native-bottom-navigation.ts:127             | migrated |
 | BOTTOM_PORTS__PORTS_POPOVER_ID                                 | `bottom-ports--ports-popover`                                                       | bottom-ports (mod orca-status-ports)                              | UI element ID | src/components/bottom-ports/native-bottom-ports.ts:596                       | migrated |
 | BOTTOM_PORTS__PORTS_BUTTON_ID                                  | `bottom-ports--ports-button`                                                        | bottom-ports (mod orca-status-ports)                              | UI element ID | src/components/bottom-ports/native-bottom-ports.ts:205                       | migrated |
 | BOTTOM_STATUS_BAR__FLOATING_WORKSPACE_TRIGGER_ID               | `bottom-status-bar--floating-workspace-trigger`                                     | bottom-status-bar (mod orca-status-bar)                           | UI element ID | src/components/bottom-status-bar/native-bottom-status-bar.ts:273             | migrated |
@@ -431,15 +435,15 @@ Dynamic IDs keep their original stable suffix (`row.key`, `w.id`, `title`, or an
 
 ## 統計摘要
 
-- 總常數數：301
-- UI element ID：301
+- 總常數數：305
+- UI element ID：305
 - Layout ID：0
 - Mod ID：0
 - Command：0
 - external native contract：0
 - persisted identity：0
 - test-only key：0
-- 狀態 migrated：301
+- 狀態 migrated：305
 - 狀態 keep：0
 - needs-review：0
 - unused：0
@@ -502,6 +506,17 @@ Dynamic IDs keep their original stable suffix (`row.key`, `w.id`, `title`, or an
 | HEADER__CLOSE_WINDOW_BUTTON_ID                                   | `header--close-window-button`                        | header (mod orca-header)                | UI element ID | src/components/header/header-controls.ts:340                     | migrated |
 
 For each mapping with an old ID, the suffix is preserved. The mapping is reversible because the current prefixes and values in this table are unique.
+
+## T17e bottom navigation identity mappings
+
+| previous ID | current ID                           |
+| ----------- | ------------------------------------ |
+| `agents`    | `bottom-navigation--agents-button`   |
+| `tasks`     | `bottom-navigation--tasks-button`    |
+| `settings`  | `bottom-navigation--settings-button` |
+| `help`      | `bottom-navigation--help-button`     |
+
+These are UI element IDs. The `agents` and `tasks` layout IDs in `layouts/orca.json` are separate identities and remain unchanged.
 
 ## T17d identity mappings
 

@@ -5,6 +5,12 @@ import { startTaskRunner } from "../../composables/bottom-navigation/scheduler.j
 import { IconButton } from "../../primitives/icon-button.js";
 import { themeColor } from "../../primitives/theme-color.js";
 import {
+  BOTTOM_NAVIGATION__AGENTS_BUTTON_ID,
+  BOTTOM_NAVIGATION__HELP_BUTTON_ID,
+  BOTTOM_NAVIGATION__SETTINGS_BUTTON_ID,
+  BOTTOM_NAVIGATION__TASKS_BUTTON_ID,
+} from "../../config/definitions/ui-ids/bottom-navigation-ids.js";
+import {
   LAYOUT__AGENT_SETTINGS_PAGE_ID,
   LAYOUT__CENTER_STACK_ID,
   LAYOUT__TASKS_PAGE_ID,
@@ -24,7 +30,7 @@ type LayoutNode = {
   children?: readonly (LayoutNode | null | undefined)[] | null;
 };
 
-type FooterTheme = {
+type BottomNavigationTheme = {
   surface: Color;
   border: Color;
   muted: Color;
@@ -36,7 +42,7 @@ type FooterTheme = {
 
 type SharedAssetPath = `mods/orca-assets/${string}`;
 
-const FOOTER_ICON_DIR = "mods/orca-status-footer";
+const BOTTOM_NAVIGATION_ICON_DIR = "mods/orca-status-footer";
 const SHARED_ASSET_DIR = "mods/orca-assets";
 const COMMAND = {
   selectLayout: "layout.select",
@@ -67,12 +73,20 @@ function sharedAsset(path: string): SharedAssetPath {
   return SHARED_ASSET_PATHS[path] ?? `${SHARED_ASSET_DIR}/${path.slice(path.lastIndexOf("/") + 1)}`;
 }
 
-export default class WorkspaceChrome extends View {
+export default class BottomNavigation extends View {
   init(_props: unknown, cx: AsyncContext): void {
     startTaskRunner(cx);
   }
 
-  footer(t: FooterTheme): NativeElement {
+  private divider(t: BottomNavigationTheme): NativeElement {
+    return div()
+      .w(1)
+      .h(BOTTOM_NAVIGATION__DIVIDER_PX)
+      .flex_none()
+      .bg(tint(themeColor(t.muted), 0.5));
+  }
+
+  private navigationButtons(t: BottomNavigationTheme, agentsActive: boolean): NativeElement {
     const row = (
       id: string,
       icon: string,
@@ -83,7 +97,9 @@ export default class WorkspaceChrome extends View {
       IconButton(
         id,
         label,
-        svg(sharedAsset(`${FOOTER_ICON_DIR}/${icon}.svg`)).size(BOTTOM_NAVIGATION__ICON_PX),
+        svg(sharedAsset(`${BOTTOM_NAVIGATION_ICON_DIR}/${icon}.svg`)).size(
+          BOTTOM_NAVIGATION__ICON_PX,
+        ),
         {
           t,
           size: BOTTOM_NAVIGATION__BUTTON_PX,
@@ -93,11 +109,45 @@ export default class WorkspaceChrome extends View {
           onActivate: action,
         },
       );
+    return h_flex()
+      .flex_1()
+      .items_center()
+      .justify_end()
+      .gap(BOTTOM_NAVIGATION__SPACE_PX)
+      .child(
+        row(
+          BOTTOM_NAVIGATION__AGENTS_BUTTON_ID,
+          "bot",
+          "Agents",
+          () => run(COMMAND.agentSettings),
+          agentsActive,
+        ),
+      )
+      .child(
+        row(BOTTOM_NAVIGATION__TASKS_BUTTON_ID, "clock", "Tasks", () =>
+          run(COMMAND.selectLayout, {
+            stack: LAYOUT__CENTER_STACK_ID,
+            child: LAYOUT__TASKS_PAGE_ID,
+          }),
+        ),
+      )
+      .child(
+        row(BOTTOM_NAVIGATION__SETTINGS_BUTTON_ID, "settings", "Settings", () =>
+          run(COMMAND.settings),
+        ),
+      )
+      .child(
+        row(BOTTOM_NAVIGATION__HELP_BUTTON_ID, "circle-help", "Help", () => run(COMMAND.palette)),
+      )
+      .child(this.divider(t));
+  }
+
+  bottomNavigation(t: BottomNavigationTheme): NativeElement {
     const agentsActive =
       find(layout() as LayoutNode | undefined, LAYOUT__CENTER_STACK_ID)?.active ===
       LAYOUT__AGENT_SETTINGS_PAGE_ID;
 
-    const footerBar = h_flex()
+    return h_flex()
       .size_full()
       .items_center()
       .bg(themeColor(t.surface))
@@ -106,40 +156,10 @@ export default class WorkspaceChrome extends View {
       .pl(BOTTOM_NAVIGATION__SPACE_PX)
       .pr(BOTTOM_NAVIGATION__SPACE_PX)
       .text_size(BOTTOM_NAVIGATION__TEXT_PX)
-      .child(
-        h_flex()
-          .flex_1()
-          .items_center()
-          .justify_end()
-          .gap(BOTTOM_NAVIGATION__SPACE_PX)
-
-          .child(row("agents", "bot", "Agents", () => run(COMMAND.agentSettings), agentsActive))
-
-          .child(
-            row("tasks", "clock", "Tasks", () =>
-              run(COMMAND.selectLayout, {
-                stack: LAYOUT__CENTER_STACK_ID,
-                child: LAYOUT__TASKS_PAGE_ID,
-              }),
-            ),
-          )
-          .child(row("settings", "settings", "Settings", () => run(COMMAND.settings)))
-
-          .child(row("help", "circle-help", "Help", () => run(COMMAND.palette)))
-
-          .child(
-            div()
-              .w(1)
-              .h(BOTTOM_NAVIGATION__DIVIDER_PX)
-              .flex_none()
-              .bg(tint(themeColor(t.muted), 0.5)),
-          ),
-      );
-
-    return footerBar;
+      .child(this.navigationButtons(t, agentsActive));
   }
 
   render(): NativeElement {
-    return this.footer(theme() as FooterTheme);
+    return this.bottomNavigation(theme() as BottomNavigationTheme);
   }
 }

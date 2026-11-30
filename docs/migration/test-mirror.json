@@ -113,7 +113,7 @@
   "test/mods/orca-status-bar/usage-edge.test.ts": "test/services/usage/usage-edge.test.ts",
   "test/mods/orca-status-bar/usage.test.ts": "test/services/usage/usage.test.ts",
   "test/mods/orca-status-bar/wt-follow.test.ts": "test/services/worktrees/wt-follow.test.ts",
-  "test/mods/orca-status-footer/footer-flow.test.ts": "test/config/definitions/footer-flow.test.ts",
+  "test/mods/orca-status-footer/footer-flow.test.ts": "test/components/bottom-navigation/scheduler-flow.test.ts",
   "test/mods/orca-status-ports/main.test.ts": "test/components/bottom-ports/main.test.ts",
   "test/mods/orca-tab-dropdown/inventory.test.ts": "test/components/new-tab-menu/inventory.test.ts",
   "test/mods/orca-tab-dropdown/main.coverage.test.ts": "test/components/new-tab-menu/main.coverage.test.ts",

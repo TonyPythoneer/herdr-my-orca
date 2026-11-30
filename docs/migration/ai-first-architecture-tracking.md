@@ -606,6 +606,7 @@ Vocabulary to apply according to actual behavior: Flyout → Agent Launch Option
 Classification (module-private functions in native-new-tab-menu.ts, not exported, not a shared-state, persisted or overlay key, file has a build row): `flyoutX` → `agentLaunchOptionsX`; `railUnofficialOrder` → `unofficialAgentGroupOrder`. `native-agents-panel.ts` and `agent-rail-view.ts` were already renamed in earlier slices. `Drawer`, `DrawerEnv`, `DrawerSpec`, and `TAB_STRIP_SLIDE_MS` no longer occur in active source. `gitTone` was renamed to `gitStatusColor` in the mapped Source Control and File Explorer sources; the `orca-changes` and `orca-files` outputs were regenerated through the manifest build. Header and Source Control delivery are no longer blocked by missing build rows.
 
 - Welcome Page/header naming slice: `Landing`, `LandingTheme`, `landingTheme`, and the local `canvas` theme property became `WelcomePage`, `WelcomePageTheme`, `welcomePageTheme`, and `appBackground`; raw host `theme().canvas` remains unchanged. Header `edgeFillet` and its booleans now name the active tab bottom curve. The welcome-page and header outputs are generated from their mapped TypeScript sources.
+- Bottom Navigation naming slice (2026-11-30): `WorkspaceChrome`, `FooterTheme`, `footer()`, `footerBar`, and `FOOTER_ICON_DIR` became `BottomNavigation`, `BottomNavigationTheme`, `bottomNavigation()`, `bottomNavigationBar`, and `BOTTOM_NAVIGATION_ICON_DIR`. The existing `orca-status-footer` deployment path and mod identity are preserved as the current delivery contract.
 
 - [ ] Rename applicable files.
 - [ ] Rename applicable directories.
@@ -646,6 +647,8 @@ Expected result: Every static UI identity has exactly one discoverable canonical
 Evidence: `src/config/definitions/ui-ids/` exists with 29 surface files; `check:ui-ids` passes at baseline.
 
 - Welcome Page/header IDs (2026-11-30): added individually exported IDs for Add Project and Create Workspace; renamed the header dynamic prefix to active-tab-bottom-curve while preserving its stable side/tab suffix. Reverse mapping is recorded in `docs/ui-id-classification.md`; tests exercise both Welcome Page IDs and normalize the header golden through that exact prefix map. The generated ID modules are bundled locally under their owning mods. Strict validation reports 336 definitions, 0 errors, 0 non-conforming values, and 0 hardcoded ID sites.
+- Bottom Navigation IDs (2026-11-30): the four project-owned button IDs now have complete constants in `bottom-navigation-ids.ts`; `docs/ui-id-classification.md` records old-to-new mappings. `agents` and `tasks` in `layouts/orca.json` remain layout identities. Source, shared manifest, delivered output and regression test are updated together.
+- Bottom Navigation tests cover each accessible button ID and independent command, along with the existing active-state and scheduler flows. The former `test/config/definitions/footer-flow.test.ts` now follows its component owner under `test/components/bottom-navigation/`.
 
 - New Tab Menu identifiers (brief Task 17 slice): tab-dropdown--popup, --model-picker, --tip- and --item- are now new-tab-menu--popup, --model-picker, --tip-, --new-terminal-tab, --open-agent-settings, --back-to-agent-list, --new-agent-tab-<agent key>, --select-model-<agent>-<model> in config/definitions/ui-ids/new-tab-menu-ids.ts. The old-to-new table is in docs/ui-id-classification.md and the reverse mapping is tested. Golden hashes changed only through these renames: with the new ids mapped back to the old ones, the previous golden hashes are reproduced exactly (checked by temporarily mapping inside the hash, then restored). Mod id orca-tab-dropdown and the shared key orca-tab-dropdown.bounds are unchanged. Commit e1924da.
 
@@ -1010,6 +1013,8 @@ Evidence:
 
 - Test ownership (brief Task 25 slice): every file under test/shared moved to its mirrored owner path (primitives, services, config/definitions, components, delivered/orca-assets); test/shared is gone. Commits 389ffa4 and 74140b4.
 - Workspace-card dynamic identity coverage (2026-11-30): `test/components/left-sidebar/workspace-card.test.ts` adds six cases for stable workspace, unread, and agent-trigger IDs under sibling reorder/removal, distinct workspaces, agent visibility, and drag reorder. Source IDs and runtime behavior were unchanged. Focused left-sidebar tests pass (81 tests); the full suite passes with 213 files and 1,608 tests.
+- Workspace-card interaction coverage (2026-11-30): six more tests characterize nested agents/unread clicks and press/release propagation, and confirm card rename behavior when propagation is not stopped. These exercise current behavior, including right-press bubbling to the card menu. The recorder-based tests simulate containment propagation; they do not dispatch native events. Focused results: 12 workspace-card tests and 87 left-sidebar tests passed.
+- Latest local result after the nested interaction tests: full Vitest suite 214 files / 1,615 tests passed. Type/lint, strict UI-ID validation (340 definitions), architecture (656 files, 435 runtime edges), config validation, build check (368 managed outputs), delivery verification, formatting and diff checks passed. `vp check` retains one existing max-lines warning in `scripts/orca-ui-fixture.mjs`.
 
 ## Task 28: Complete Discovery Tooling Migration
 
@@ -1032,6 +1037,8 @@ Commands to verify: `vpx src/tooling/ui.ts find button`, `vpx src/tooling/ui.ts 
 Verify representative discovery for: Header, New Tab Menu, Agent Launch Options, Agent Settings, Right Sidebar Agents, Source Control, Bottom Status Bar, Workspace Settings, Tasks, Worktree Dialog.
 
 Evidence:
+
+- Representative owner checks (2026-11-30): `outline` resolves Right Sidebar Agents, Source Control, Bottom Status Bar, Workspace Settings, and Tasks to their canonical source owners; `find worktree-dialog` resolves the dialog source and settings. No mapping discrepancy found. Use `find` for the worktree dialog because it is not a page mod.
 
 - Verified commands (read-only): find button, where <id>, pages, config find TAB_BAR, outline orca-tab-dropdown --ui all run.
 - Defect found and fixed (commit bde3403): where <id> listed only delivered mod copies and hid canonical src consumers, because references() scanned mod files first and stopped after the limit. Canonical runtime source directories now come first. Regression test in test/tooling/ui.test.ts. Example: where HEADER__CLOSE_TAB_ID_PREFIX now lists src/components/header/tab-item.ts:322 first.
@@ -1112,7 +1119,7 @@ Evidence: latest completed local and remote gates at commit `37fff98`:
 - Changes committed and pushed as `37fff98` to `refactor/ai-first-ui-architecture`.
 - Native validation: NATIVE VALIDATION NOT RUN.
 
-Latest local verification for the current uncommitted batch (2026-11-30): `npm run test:ts` passed (213 files, 1,608 tests); `npm run check:ts`, `npm run check:ui-ids` (336 definitions), `npm run check:architecture` (654 files, 434 runtime edges), `node scripts/check-config.mjs`, build check (367 managed files), `npm run pack:delivery` (601 installation files; 367 managed outputs), `verify-output.ts --delivery`, and `git diff --check` passed. `vp check` passed formatting/lint with one existing max-lines warning in unchanged `scripts/orca-ui-fixture.mjs`. Native validation: NOT RUN.
+Latest local verification for the current uncommitted batch (2026-11-30): `vp test run` passed (214 files, 1,615 tests); `npm run check:ts`, `npm run check:ui-ids` (340 definitions), `npm run check:architecture` (656 files, 435 runtime edges), `node scripts/check-config.mjs`, build check (368 managed files), `npm run pack:delivery` (602 installation files; 368 managed outputs), `verify-output.ts --delivery`, `vp check`, and `git diff --check` passed. `vp check` reports one existing max-lines warning in `scripts/orca-ui-fixture.mjs`. Native validation: NOT RUN.
 
 Earlier gate evidence:
 

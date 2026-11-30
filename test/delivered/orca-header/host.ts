@@ -136,6 +136,7 @@ export function cxOf(tasks: TaskFn[]): AsyncContext {
 
 export function herdr() {
   return {
+    appHome: () => "/home/app",
     props: () => hostState.props(),
     theme: () => hostState.theme(),
     settings: () => hostState.settings(),
