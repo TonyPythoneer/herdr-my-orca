@@ -10,6 +10,7 @@ import { View, div, image, svg, type Color, type NativeElement } from "gpui-kit"
 import { h_flex } from "gpui-base";
 import { keys, machines, run, shared, theme, updates } from "herdr";
 import { themeColor } from "../../primitives/theme-color.js";
+import * as BottomStatusBarUI from "../../config/ui-settings/bottom-status-bar-layout.js";
 import { SPINNER__PERIOD_MS } from "../../config/ui-settings/primitives/ui-settings.js";
 import { PROVIDER_MARKS } from "../../config/definitions/usage-provider-marks.js";
 import { StatusUsageCoordinator } from "../../composables/bottom-status-bar/status-polling.js";
@@ -67,7 +68,7 @@ function statusTheme(): StatusTheme {
   };
 }
 
-function segment(
+function maintenanceSegment(
   t: StatusTheme,
   id: string,
   iconName: string,
@@ -76,12 +77,12 @@ function segment(
 ): NativeElement {
   return h_flex()
     .id(id)
-    .gap(5)
-    .px(3)
-    .py(2)
-    .rounded(3)
+    .gap(BottomStatusBarUI.MAINTENANCE_SEGMENT__GAP_PX)
+    .px(BottomStatusBarUI.MAINTENANCE_SEGMENT__PADDING_X_PX)
+    .py(BottomStatusBarUI.MAINTENANCE_SEGMENT__PADDING_Y_PX)
+    .rounded(BottomStatusBarUI.MAINTENANCE_SEGMENT__RADIUS_PX)
     .items_center()
-    .text_size(9)
+    .text_size(BottomStatusBarUI.MAINTENANCE_SEGMENT__TEXT_SIZE_PX)
     .text_color(opts.muted ? t.muted : t.foreground)
     .when(Boolean(opts.on), (el) =>
       el
@@ -89,7 +90,7 @@ function segment(
         .accessibility_label(label)
         .tooltip(label)
         .cursor_pointer()
-        .hover((s) => s.bg("#404040b3").text_color(t.foreground))
+        .hover((s) => s.bg(BottomStatusBarUI.INTERACTIVE_CONTROL__HOVER_COLOR).text_color(t.foreground))
         .on_click(() => opts.on?.()),
     )
     .child(
@@ -98,7 +99,7 @@ function segment(
           ? "mods/orca-assets/refresh-cw.svg"
           : sharedAsset(`mods/orca-status-bar/${iconName}.svg`),
       )
-        .size(10)
+        .size(BottomStatusBarUI.MAINTENANCE_SEGMENT__ICON_SIZE_PX)
         .flex_none()
         .text_color(opts.iconColor ?? t.muted)
         .when(Boolean(opts.spin), (el) => el.spin(SPINNER__PERIOD_MS)),
@@ -106,7 +107,7 @@ function segment(
     .child(label);
 }
 
-function floatToggle(t: StatusTheme): NativeElement {
+function floatingWorkspaceTrigger(t: StatusTheme): NativeElement {
   const floatOpen = shared("orca-float-workspace.open") === true;
   const floatAttention = !floatOpen && shared("orca-float-workspace.attention") === true;
   const floatLabel = floatOpen ? "Minimize Floating Workspace" : "Show Floating Workspace";
@@ -115,12 +116,12 @@ function floatToggle(t: StatusTheme): NativeElement {
   return div()
     .id(BOTTOM_STATUS_BAR__FLOATING_WORKSPACE_TRIGGER_ID)
     .relative()
-    .size(17)
+    .size(BottomStatusBarUI.FLOATING_WORKSPACE_TRIGGER__SIZE_PX)
     .flex_none()
     .flex()
     .items_center()
     .justify_center()
-    .rounded(3)
+    .rounded(BottomStatusBarUI.FLOATING_WORKSPACE_TRIGGER__RADIUS_PX)
     .border_1()
     .border_color(t.border)
     .bg(t.raised)
@@ -131,17 +132,17 @@ function floatToggle(t: StatusTheme): NativeElement {
     .accessibility_label(floatAttention ? `${floatLabel}, new activity` : floatLabel)
     .tooltip(floatChord ? `${floatLabel} (${floatChord})` : floatLabel)
     .on_click(() => run("orca-float-workspace.toggle"))
-    .child(svg("mods/orca-assets/panels-top-left.svg").size(14).flex_none())
+    .child(svg("mods/orca-assets/panels-top-left.svg").size(BottomStatusBarUI.FLOATING_WORKSPACE_TRIGGER__ICON_SIZE_PX).flex_none())
     .when(floatAttention, (el) =>
       el.child(
         div()
           .absolute()
-          .top(2)
-          .right(2)
-          .size(5)
+          .top(BottomStatusBarUI.FLOATING_WORKSPACE_ATTENTION_BADGE__TOP_PX)
+          .right(BottomStatusBarUI.FLOATING_WORKSPACE_ATTENTION_BADGE__RIGHT_PX)
+          .size(BottomStatusBarUI.FLOATING_WORKSPACE_ATTENTION_BADGE__SIZE_PX)
           .rounded_full()
           .flex_none()
-          .bg("#f59e0b")
+          .bg(BottomStatusBarUI.FLOATING_WORKSPACE_ATTENTION_BADGE__COLOR)
           .border_1()
           .border_color(t.raised),
       ),
@@ -155,7 +156,7 @@ function providerLogoIcon(t: StatusTheme, provider: string, size: number): Nativ
       .w(size)
       .h(size)
       .flex_none()
-      .rounded(2);
+      .rounded(BottomStatusBarUI.PROVIDER_LOGO_ICON__IMAGE_RADIUS_PX);
   if (m)
     return svg(sharedAsset(`mods/orca-status-bar/${m.path}`))
       .size(size)
@@ -166,33 +167,35 @@ function providerLogoIcon(t: StatusTheme, provider: string, size: number): Nativ
     .flex()
     .items_center()
     .justify_center()
-    .text_size(9)
+    .text_size(BottomStatusBarUI.PROVIDER_LOGO_ICON__FALLBACK_TEXT_SIZE_PX)
     .text_color(t.muted)
     .child(letterFor(provider));
 }
 
-const usageBar = (t: StatusTheme, usedPercent: number): NativeElement =>
-  h_flex()
-    .w(80)
-    .h(5)
+const usageBar = (t: StatusTheme, usedPercent: number): NativeElement => {
+  const segmentPercent = 100 / BottomStatusBarUI.USAGE_BAR__SEGMENT_COUNT;
+  return h_flex()
+    .w(BottomStatusBarUI.USAGE_BAR__WIDTH_PX)
+    .h(BottomStatusBarUI.USAGE_BAR__HEIGHT_PX)
     .flex_none()
-    .gap(2)
+    .gap(BottomStatusBarUI.USAGE_BAR__SEGMENT_GAP_PX)
     .children(
-      [0, 1, 2, 3, 4].map((i) =>
+      Array.from({ length: BottomStatusBarUI.USAGE_BAR__SEGMENT_COUNT }, (_, i) =>
         div()
           .flex_1()
-          .h(5)
-          .rounded(2)
+          .h(BottomStatusBarUI.USAGE_BAR__HEIGHT_PX)
+          .rounded(BottomStatusBarUI.USAGE_BAR__SEGMENT_RADIUS_PX)
           .bg(t.raised)
           .child(
             div()
-              .h(5)
-              .rounded(2)
+              .h(BottomStatusBarUI.USAGE_BAR__HEIGHT_PX)
+              .rounded(BottomStatusBarUI.USAGE_BAR__SEGMENT_RADIUS_PX)
               .bg(t.foreground)
-              .w(`${Math.min(100, Math.max(0, (usedPercent - i * 20) * 5))}%`),
+              .w(`${Math.min(100, Math.max(0, (usedPercent - i * segmentPercent) * (100 / segmentPercent)))}%`),
           ),
       ),
     );
+};
 
 function detailPart([pct, rest]: UsageDetailPart): NativeElement {
   const badge: NativeElement[] =
@@ -200,28 +203,28 @@ function detailPart([pct, rest]: UsageDetailPart): NativeElement {
       ? []
       : [
           div()
-            .px(5)
-            .py(1)
-            .line_height(1.3)
+            .px(BottomStatusBarUI.USAGE_PERCENT_BADGE__PADDING_X_PX)
+            .py(BottomStatusBarUI.USAGE_PERCENT_BADGE__PADDING_Y_PX)
+            .line_height(BottomStatusBarUI.USAGE_PERCENT_BADGE__LINE_HEIGHT_RATIO)
             .rounded_full()
-            .bg("#ffffff")
-            .text_color("#000000")
+            .bg(BottomStatusBarUI.USAGE_PERCENT_BADGE__BACKGROUND_COLOR)
+            .text_color(BottomStatusBarUI.USAGE_PERCENT_BADGE__TEXT_COLOR)
             .child(pct),
         ];
-  return h_flex().gap(4).items_center().children(badge).child(div().child(rest));
+  return h_flex().gap(BottomStatusBarUI.USAGE_DETAIL_PART__GAP_PX).items_center().children(badge).child(div().child(rest));
 }
 
-function detailChip(t: StatusTheme, reading: UsageReading): NativeElement {
+function usageDetailChip(t: StatusTheme, reading: UsageReading): NativeElement {
   const first = reading.buckets[0];
   const parts = formatUsageDetailParts(reading);
   return h_flex()
-    .gap(7)
+    .gap(BottomStatusBarUI.USAGE_DETAIL_CHIP__GAP_PX)
     .items_center()
-    .child(providerLogoIcon(t, reading.provider, 11))
+    .child(providerLogoIcon(t, reading.provider, BottomStatusBarUI.PROVIDER_LOGO_ICON__SIZE_PX))
     .children(first ? [usageBar(t, first.usedPercent)] : [])
     .child(
       h_flex()
-        .gap(5)
+        .gap(BottomStatusBarUI.USAGE_DETAIL_CHIP__PART_GAP_PX)
         .items_center()
         .text_color(t.foreground)
         .children(
@@ -232,17 +235,17 @@ function detailChip(t: StatusTheme, reading: UsageReading): NativeElement {
     );
 }
 
-function chip(t: StatusTheme, reading: UsageReading): NativeElement {
+function usageChip(t: StatusTheme, reading: UsageReading): NativeElement {
   if (reading.detail) {
-    const view = detailChip(t, reading);
+    const view = usageDetailChip(t, reading);
     return reading.tooltip ? view.tooltip(reading.tooltip) : view;
   }
   const tightest = reading.status === "ok" ? getTightestUsageBucket(reading.buckets) : null;
   if (tightest) {
     return h_flex()
-      .gap(5)
+      .gap(BottomStatusBarUI.USAGE_CHIP__GAP_PX)
       .items_center()
-      .child(providerLogoIcon(t, reading.provider, 11))
+      .child(providerLogoIcon(t, reading.provider, BottomStatusBarUI.PROVIDER_LOGO_ICON__SIZE_PX))
       .child(
         div()
           .text_color(t.foreground)
@@ -250,12 +253,12 @@ function chip(t: StatusTheme, reading: UsageReading): NativeElement {
       );
   }
   return h_flex()
-    .gap(3)
+    .gap(BottomStatusBarUI.USAGE_ERROR_CHIP__GAP_PX)
     .items_center()
     .text_color(t.muted)
-    .child(providerLogoIcon(t, reading.provider, 11))
-    .child(svg("mods/orca-assets/triangle-alert.svg").size(9).flex_none().text_color(t.muted))
-    .child(div().text_size(11).child(reading.label));
+    .child(providerLogoIcon(t, reading.provider, BottomStatusBarUI.PROVIDER_LOGO_ICON__SIZE_PX))
+    .child(svg("mods/orca-assets/triangle-alert.svg").size(BottomStatusBarUI.USAGE_ERROR_CHIP__ICON_SIZE_PX).flex_none().text_color(t.muted))
+    .child(div().text_size(BottomStatusBarUI.USAGE_ERROR_CHIP__TEXT_SIZE_PX).child(reading.label));
 }
 
 export default class BottomStatusBar extends View {
@@ -268,6 +271,7 @@ export default class BottomStatusBar extends View {
 
   close(): void {
     this.usage.stop();
+    this.worktreeFollow.stop();
   }
 
   render(): NativeElement {
@@ -277,17 +281,17 @@ export default class BottomStatusBar extends View {
 
     return h_flex()
       .w_full()
-      .h(20)
-      .min_h(20)
+      .h(BottomStatusBarUI.STATUS_BAR__HEIGHT_PX)
+      .min_h(BottomStatusBarUI.STATUS_BAR__HEIGHT_PX)
       .flex_none()
       .pl(0)
-      .pr(10)
-      .gap(13)
+      .pr(BottomStatusBarUI.STATUS_BAR__PADDING_RIGHT_PX)
+      .gap(BottomStatusBarUI.STATUS_BAR__GAP_PX)
       .items_center()
       .bg(t.surface)
-      .border_t(1)
+      .border_t(BottomStatusBarUI.STATUS_BAR__TOP_BORDER_PX)
       .border_color(t.border)
-      .text_size(10)
+      .text_size(BottomStatusBarUI.STATUS_BAR__TEXT_SIZE_PX)
       .text_color(t.foreground)
       .child(this.usageCluster(t, readings, drawn))
       .child(this.maintenanceGroup(t));
@@ -302,18 +306,18 @@ export default class BottomStatusBar extends View {
       .flex_1()
       .min_w(0)
       .items_center()
-      .gap(10)
+      .gap(BottomStatusBarUI.USAGE_CLUSTER__GAP_PX)
       .child(
         h_flex()
-          .gap(10)
+          .gap(BottomStatusBarUI.USAGE_CLUSTER__GAP_PX)
           .items_center()
-          .px(3)
-          .py(2)
-          .rounded(3)
-          .text_size(9)
+          .px(BottomStatusBarUI.USAGE_CLUSTER__PADDING_X_PX)
+          .py(BottomStatusBarUI.USAGE_CLUSTER__PADDING_Y_PX)
+          .rounded(BottomStatusBarUI.USAGE_CLUSTER__RADIUS_PX)
+          .text_size(BottomStatusBarUI.USAGE_CLUSTER__TEXT_SIZE_PX)
           .role("button")
           .cursor_pointer()
-          .hover((s) => s.bg("#404040b3"))
+          .hover((s) => s.bg(BottomStatusBarUI.INTERACTIVE_CONTROL__HOVER_COLOR))
           .when(drawn.length > 0 || readings === null, (el) =>
             el.child(div().text_color(t.muted).child("Used")),
           )
@@ -321,15 +325,15 @@ export default class BottomStatusBar extends View {
             el.children(
               ["antigravity", "omp"].map((p) =>
                 h_flex()
-                  .gap(5)
+                  .gap(BottomStatusBarUI.USAGE_PENDING_CHIP__GAP_PX)
                   .items_center()
                   .text_color(t.muted)
-                  .child(providerLogoIcon(t, p, 11))
+                  .child(providerLogoIcon(t, p, BottomStatusBarUI.PROVIDER_LOGO_ICON__SIZE_PX))
                   .child(div().child("···")),
               ),
             ),
           )
-          .children(drawn.map((reading) => chip(t, reading))),
+          .children(drawn.map((reading) => usageChip(t, reading))),
       )
       .child(this.refreshUsageButton(t));
   }
@@ -337,20 +341,20 @@ export default class BottomStatusBar extends View {
   refreshUsageButton(t: StatusTheme): NativeElement {
     return h_flex()
       .id(BOTTOM_STATUS_BAR__REFRESH_USAGE_BUTTON_ID)
-      .px(2.5)
-      .py(2)
-      .rounded(3)
+      .px(BottomStatusBarUI.REFRESH_USAGE_BUTTON__PADDING_X_PX)
+      .py(BottomStatusBarUI.REFRESH_USAGE_BUTTON__PADDING_Y_PX)
+      .rounded(BottomStatusBarUI.REFRESH_USAGE_BUTTON__RADIUS_PX)
       .items_center()
       .justify_center()
       .role("button")
       .accessibility_label("Refresh rate limits")
       .tooltip("Refresh usage data")
       .cursor_pointer()
-      .hover((s) => s.bg("#404040b3"))
+      .hover((s) => s.bg(BottomStatusBarUI.INTERACTIVE_CONTROL__HOVER_COLOR))
       .on_click((_event, clickCx) => this.usage.refreshUsage(clickCx, true))
       .child(
         svg("mods/orca-assets/refresh-cw.svg")
-          .size(9)
+          .size(BottomStatusBarUI.REFRESH_USAGE_BUTTON__ICON_SIZE_PX)
           .flex_none()
           .text_color(t.muted)
           .when(this.usage.isRefreshing, (el) => el.spin(SPINNER__PERIOD_MS).text_color(t.foreground)),
@@ -363,11 +367,11 @@ export default class BottomStatusBar extends View {
     const hosts = hostSummary();
 
     return h_flex()
-      .gap(10)
+      .gap(BottomStatusBarUI.MAINTENANCE_GROUP__GAP_PX)
       .items_center()
       .when(up.core.updating, (el) =>
         el.child(
-          segment(t, BOTTOM_STATUS_BAR__CORE_UPDATING_SEGMENT_ID, "refresh-cw", "Updating", {
+          maintenanceSegment(t, BOTTOM_STATUS_BAR__CORE_UPDATING_SEGMENT_ID, "refresh-cw", "Updating", {
             spin: true,
             on: openSettings("updates"),
           }),
@@ -375,7 +379,7 @@ export default class BottomStatusBar extends View {
       )
       .when(!up.core.updating && Boolean(up.core.error), (el) =>
         el.child(
-          segment(
+          maintenanceSegment(
             t,
             BOTTOM_STATUS_BAR__CORE_UPDATE_FAILED_SEGMENT_ID,
             "alert-circle",
@@ -389,7 +393,7 @@ export default class BottomStatusBar extends View {
       )
       .when(Boolean(up.app.ready), (el) =>
         el.child(
-          segment(
+          maintenanceSegment(
             t,
             BOTTOM_STATUS_BAR__APP_UPDATE_READY_SEGMENT_ID,
             "circle-check",
@@ -403,7 +407,7 @@ export default class BottomStatusBar extends View {
       )
       .when(hosts.known, (el) =>
         el.child(
-          segment(
+          maintenanceSegment(
             t,
             BOTTOM_STATUS_BAR__HOSTS_SEGMENT_ID,
             "server",
@@ -415,6 +419,6 @@ export default class BottomStatusBar extends View {
           ),
         ),
       )
-      .child(floatToggle(t));
+      .child(floatingWorkspaceTrigger(t));
   }
 }

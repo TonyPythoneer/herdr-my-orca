@@ -45,7 +45,11 @@ export function watchUsageFolders(cx: Cx, onChange: (cx: Cx) => void): () => voi
   }
   return () => {
     active = false;
-    for (const watch of pending) watch.cancel();
+    for (const watch of pending) {
+      try {
+        watch.cancel();
+      } catch {}
+    }
     pending.clear();
   };
 }

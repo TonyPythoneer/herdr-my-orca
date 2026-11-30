@@ -2,14 +2,14 @@
 
 ## Status
 
-- [ ] Doing
+- [x] Doing
 - [ ] Done
 
 ## Metadata
 
-- Worktree:
-- Branch:
-- Base:
+- Worktree: N/A (maintainer explicitly authorized direct remote branch execution)
+- Branch: epic/2026-11-30-ai-first-architecture/0012-bottom-status-bar
+- Base: 7aa2c348ab5657b9cadeef0060ad3916f850606a
 - Target: refactor/ai-first-ui-architecture
 
 ## Scope
@@ -32,6 +32,7 @@
 - Logic: Target src/components/bottom-status-bar/native-bottom-status-bar.ts. services/worktrees/wt-follow.ts + composables/bottom-status-bar/worktree-follow.ts; canonical refresh/maintenance IDs. Preserve MIN_REFRESH_MS=2000, FALLBACK_MS=300000, FOLLOW_TTL_MS=60000, FOLLOW_POLL_MS=50, FOLLOW_WAIT_MS=4000. In-flight blocks even forced refresh; forced bypasses only min interval. Status-flow 28/28 previously; main entry mapped and delivery gates passed at 5ca96bb9 (T0024); native NOT RUN.
 - Logic: Progress reconciliation at `0cf68f9` (source inspection; no new runtime test run): `src/components/bottom-status-bar/native-bottom-status-bar.ts:29,413` delegates local provider probing to `src/services/usage/local-usage.ts:224`. Gateway file reads (line 388), watchers and refresh state still reside in the view; broader usage/refresh separation is not marked complete.
 - Logic: Progress reconciliation on merged base 6c4b210: 5 scenario checkboxes carry matching recorded acceptance from the source audit/tracker at 0cf68f9 and the reconciliation evidence above or prior Scope evidence. This records incremental delivery progress, not a fresh test pass on the merged base. Reverify affected checks on the final candidate; overall delivery and task completion remain open.
+- Logic: Primary Agent: ChatGPT (direct GitHub execution, maintainer-authorized worktree exception). Draft PR #50 records source changes and unverified acceptance. Frozen toolchain and authorized delivery generation are unavailable in the current environment; do not mark new scenarios or Done until verified. Native NOT RUN.
 ## Expected output
 
 - [ ] Complete delivery outcome

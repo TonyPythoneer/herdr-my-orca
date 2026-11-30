@@ -31,8 +31,13 @@ export function startStatusPolling(cx: Cx, handlers: StatusPollingHandlers): () 
   handlers.startFollow(cx);
   cx.spawn(async (jobCx) => {
     while (active) {
-      const command = await nextCommand();
-      if (active && command === "refresh") handlers.refreshUsage(jobCx, true);
+      try {
+        const command = await nextCommand();
+        if (active && command === "refresh") handlers.refreshUsage(jobCx, true);
+      } catch (error) {
+        if (active) throw error;
+        return;
+      }
     }
   });
   cx.timer.every(STATUS_BAR__FALLBACK_REFRESH_INTERVAL_MS, (tickCx) => {

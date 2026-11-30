@@ -702,3 +702,17 @@ test("closing status polling discards an old gateway result without notifying th
   assert.deepEqual(view.usage.gatewayUsage, []);
   assert.equal(view.usage.gatewayRefreshing, false);
 });
+
+test("closing worktree follow prevents stale polling from moving a terminal", async () => {
+  resetHost();
+  const view = new Status();
+  world.panes = [{ terminal: "term", tab: "one", program: { agent: true } }];
+  const jobs: Array<(cx: Cx) => unknown> = [];
+  const cx = fakeCx({ spawn: (job) => jobs.push(job) });
+  view.worktreeFollow.tick(cx);
+  view.close();
+  await jobs[0](cx);
+  view.worktreeFollow.tick(cx);
+  assert.equal(jobs.length, 1);
+  assert.deepEqual(world.runs, []);
+});
