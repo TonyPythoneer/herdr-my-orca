@@ -15,7 +15,7 @@ python3 .agents/skills/epic-management/scripts/report.py
 open artifacts/epic-report.html
 ```
 
-Python 3.11+ (PEP 723, standard library only). The single typed report.py contains data models, parsing/validation, rendering, Git snapshot and CLI. HTML/CSS/JS live in [report.html](scripts/templates/report.html). Output is one offline HTML file.
+Python 3.11+ (PEP 723, standard library only). The single typed report.py contains data models, parsing/validation, rendering, Git snapshot and CLI. HTML/CSS/JS live in [report.html](scripts/templates/report.html). Output is one offline HTML file with the dark preview layout, overview metrics, task table and expandable contract details. Task type (All / Sequential / Independent) and status (All / Todo / Doing / Done) filters default to All, combine independently, and update their counts. Filtering and expansion never modify Markdown.
 
 ```sh
 python3 -m unittest discover -s .agents/skills/epic-management/scripts -p 'test_*.py'

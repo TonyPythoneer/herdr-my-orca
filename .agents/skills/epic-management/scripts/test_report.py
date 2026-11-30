@@ -51,8 +51,35 @@ class EpicReportTest(unittest.TestCase):
         result = ReportRenderer().render([epic], GitSnapshot("develop", "abc1234", "Clean", None))
         self.assertIn("1/3 (33.3%)", result)
         self.assertIn("Working &lt;code&gt;", result)
-        self.assertIn("Independent (2)", result)
+        self.assertIn('data-value="Independent">Independent <small>2</small>', result)
+        self.assertEqual(result.count('aria-pressed="true" data-value="All"'), 2)
+        self.assertEqual(result.count("<tr data-task "), 3)
+        self.assertIn('data-type="Independent" data-status="Doing"', result)
+        self.assertIn('aria-controls="e0-T0002"', result)
+        self.assertIn('id="e0-T0002" class="task-detail" hidden', result)
+        self.assertIn('data-value="Done">Done <small>1</small>', result)
+        self.assertIn('color-scheme:dark', result)
+        self.assertIn('class="tasks-table"', result)
+        self.assertIn('class="stack"', result)
+        self.assertIn('class="scenarios"', result)
         self.assertNotIn("Legacy:", result)
+
+    def test_multiple_epic_details_are_unique(self) -> None:
+        self.task("sequential-prerequisites", "0001", "src/a")
+        epic = read_epic(self.epic)
+        result = ReportRenderer().render([epic, epic], GitSnapshot("develop", "abc1234", "Clean", None))
+        self.assertEqual(result.count('id="e0-T0001"'), 1)
+        self.assertEqual(result.count('id="e1-T0001"'), 1)
+        self.assertEqual(result.count('aria-pressed="true" data-value="All"'), 4)
+        self.assertIn('data-value="Independent">Independent <small>0</small>', result)
+
+    def test_todo_with_recorded_scenario_progress(self) -> None:
+        path = self.task("sequential-prerequisites", "0001", "src/a")
+        path.write_text(path.read_text().replace("- [ ] Implement", "- [x] Implement"), encoding="utf-8")
+        result = ReportRenderer().render([read_epic(self.epic)], GitSnapshot("develop", "abc1234", "Clean", None))
+        self.assertIn('data-status="Todo"', result)
+        self.assertIn('1/1 (100.0%)', result)
+        self.assertIn('<small>Integrated tasks</small><b>0/1</b>', result)
 
     def test_reject_flat(self) -> None:
         (self.epic / "0001-legacy.md").write_text("Status: VERIFIED", encoding="utf-8")
