@@ -331,11 +331,6 @@
       "output": "mods/orca-tab-dropdown/model-cache.js"
     },
     {
-      "id": "workspace-settings-options",
-      "source": "src/services/workspace-settings/workspace-options.ts",
-      "output": "mods/orca-workspace-settings/workspace-options.js"
-    },
-    {
       "id": "orca-status-bar-main",
       "source": "src/components/bottom-status-bar/native-bottom-status-bar.ts",
       "output": "mods/orca-status-bar/main.js"

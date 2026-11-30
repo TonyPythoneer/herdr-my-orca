@@ -60,6 +60,13 @@ export function writeOptions(patch: Partial<Options>): Options {
   return next;
 }
 
+export function publishSidebarProjectState(count: number, allCollapsed: boolean): void {
+  if (shared(SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY) !== allCollapsed)
+    setShared(SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY, allCollapsed);
+  if (shared(SIDEBAR_PROJECTS_COUNT_KEY) !== count)
+    setShared(SIDEBAR_PROJECTS_COUNT_KEY, count);
+}
+
 export function migrateLegacyProjectsShared(): void {
   if (
     shared(SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY) === undefined &&

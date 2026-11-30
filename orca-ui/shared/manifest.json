@@ -672,6 +672,13 @@
       "outputs": ["mods/orca-sidebar-projects/storage.js"]
     },
     {
+      "source": "src/services/workspace-settings/workspace-options.ts",
+      "outputs": [
+        "mods/orca-sidebar-projects/workspace-options.js",
+        "mods/orca-workspace-settings/workspace-options.js"
+      ]
+    },
+    {
       "source": "src/components/left-sidebar/project-mark.ts",
       "outputs": ["mods/orca-sidebar-projects/project-mark.js"]
     },

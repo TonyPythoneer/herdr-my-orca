@@ -69,6 +69,7 @@ import {
 import { workspaceCard } from "./workspace-card.js";
 import { agentSettingsOpen, agentRailOwner, leftSidebarAgentRail } from "./sidebar-agent-rail.js";
 import { stored, workspaceOptions } from "../../services/projects/storage.js";
+import { publishSidebarProjectState } from "../../services/workspace-settings/workspace-options.js";
 import {
   loadReviewCache,
   saveReviewCache,
@@ -1770,10 +1771,7 @@ export default class Spaces extends View implements SidebarCardOwner {
   publishProjectState(cx: Context): void {
     const keys = this.projectKeys(cx);
     const allCollapsed = keys.length > 0 && keys.every((k) => this.foldedRepos.has(k));
-    if (allCollapsed !== Boolean(shared("projects.allCollapsed")))
-      setShared("projects.allCollapsed", allCollapsed);
-
-    if (keys.length !== shared("projects.count")) setShared("projects.count", keys.length);
+    publishSidebarProjectState(keys.length, allCollapsed);
   }
 
   savedProjectRow(folder: string, t: SidebarTheme): NativeElement {

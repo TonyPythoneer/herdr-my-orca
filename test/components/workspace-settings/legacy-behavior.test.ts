@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
 import { callsOf } from "../../stubs/gpui-kit";
 import Nav from "../../../src/components/workspace-settings/native-workspace-settings";
+import { publishSidebarProjectState } from "../../../src/services/workspace-settings/workspace-options.js";
 
 type Ctx = Parameters<Nav["render"]>[0];
 type Theme = Parameters<Nav["menuRow"]>[2];
@@ -301,6 +302,27 @@ test("a disabled Clear row passes an undefined tooltip and gap rows keep Herdr's
     nav.rootRows().find((row) => row.label === "Show properties")?.note,
     "Herdr's card has no per-property model; branch and review badge are fixed.",
   );
+});
+
+test("the project toggle consumes live published state in both directions", () => {
+  const nav = new Nav();
+  nav.headerHover = true;
+  const cx = asContext(contextOf());
+  publishSidebarProjectState(0, false);
+  assert.equal(hasArg(nav.projectsTitle(navTheme), "accessibility_label", "Collapse all projects"), false);
+
+  publishSidebarProjectState(2, false);
+  const collapse = nodeWith(nav.projectsTitle(navTheme), "accessibility_label", "Collapse all projects");
+  (first(collapse, "on_click") as ClickHandler)({}, cx);
+  assert.deepEqual(ran, [["orca-sidebar-projects.collapse-all"]]);
+
+  publishSidebarProjectState(2, true);
+  const expand = nodeWith(nav.projectsTitle(navTheme), "accessibility_label", "Expand all projects");
+  (first(expand, "on_click") as ClickHandler)({}, cx);
+  assert.deepEqual(ran, [
+    ["orca-sidebar-projects.collapse-all"],
+    ["orca-sidebar-projects.expand-all"],
+  ]);
 });
 
 test("the header notifies on the first hover-out, as legacy did", () => {
