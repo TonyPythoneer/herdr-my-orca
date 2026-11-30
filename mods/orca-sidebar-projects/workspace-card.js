@@ -1,4 +1,4 @@
-import { WORKSPACE_CARD__SHARED_ASSET_PATHS } from "./workspace-card-assets.js";
+import { WORKSPACE_CARD__AGENT_ICON_PATHS, WORKSPACE_CARD__SHARED_ASSET_PATHS } from "./workspace-card-assets.js";
 import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { AGENT_STATUS_RANK } from "./agent-status.js";
 import { LAYOUT__CENTER_STACK_ID, LAYOUT__TERMINALS_PAGE_ID } from "./layout-ids.js";
@@ -23,19 +23,6 @@ const OWN_FILLS =                 new Set([
 	"droid",
 	"kilo"
 ]);
-const AGENT_ICON_OVERRIDES = {
-	codex: "mods/orca-assets/codex--orca-header.svg",
-	omp: "mods/orca-assets/omp.svg",
-	gemini: "mods/orca-assets/gemini.png",
-	cursor: "mods/orca-assets/cursor.png",
-	grok: "mods/orca-assets/grok.png",
-	qoder: "mods/orca-assets/qoder.png",
-	hermes: "mods/orca-assets/hermes.png",
-	"dsh-tui": "mods/orca-assets/dsh.png",
-	droid: "mods/orca-assets/droid.svg",
-	kilo: "mods/orca-assets/kilo.svg",
-	aider: "mods/orca-assets/aider.svg"
-};
 function workspaceAgentTitle(a, w) {
 	const label = a.title || a.app || a.program?.name || "agent";
 	return label === w.name || label === `π: ${w.name}` ? a.app || a.program?.name || "agent" : label;
@@ -43,7 +30,7 @@ function workspaceAgentTitle(a, w) {
 function agentIcon(a, size, t) {
 	const p = a.program;
 	const app = a.app ?? "";
-	const override = Object.hasOwn(AGENT_ICON_OVERRIDES, app) ? AGENT_ICON_OVERRIDES[app] : null;
+	const override = Object.hasOwn(WORKSPACE_CARD__AGENT_ICON_PATHS, app) ? WORKSPACE_CARD__AGENT_ICON_PATHS[app] : null;
 	if (override === "mono") return p?.icon ? svg(p.icon).size(size).flex_none().text_color(t.muted) : null;
 	if (override) return OWN_FILLS.has(app) || !override.endsWith(".svg") ? image(override).w(size).h(size).flex_none() : svg(override).size(size).flex_none().text_color(t.muted);
 	if (!p?.icon) return null;

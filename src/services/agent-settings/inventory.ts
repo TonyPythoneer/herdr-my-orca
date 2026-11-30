@@ -1,4 +1,5 @@
 import { exec, knownAgents, type Program } from "herdr";
+import { FREEBUFF__APP_ID } from "../../config/definitions/freebuff.js";
 import { AGENT_SETTINGS__INSTALL_CHECK_TIMEOUT_MS } from "../../config/system-settings/agent-settings-probes.js";
 import {
   checkArgs,
@@ -60,7 +61,7 @@ export async function probeFreshInstalled(
   rows: readonly { key: string; run: readonly string[] }[],
   shell: string,
 ): Promise<Map<string, boolean> | null> {
-  const commands = [...executableNames(rows), "freebuff"];
+  const commands = [...executableNames(rows), FREEBUFF__APP_ID];
   if (rows.length === 0) return null;
   const script = commandCheckScript(shell);
   const attempt = async (interactive: boolean): Promise<Map<string, boolean>> => {
@@ -72,7 +73,7 @@ export async function probeFreshInstalled(
     const answers = parseCommandCheck(result.stdout, commands.length);
     return new Map<string, boolean>([
       ...rows.map((row, index): [string, boolean] => [row.key, answers[index]]),
-      ["freebuff", answers[rows.length]],
+      [FREEBUFF__APP_ID, answers[rows.length]],
     ]);
   };
   try {

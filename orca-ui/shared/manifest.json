@@ -294,6 +294,14 @@
       ]
     },
     {
+      "source": "src/config/definitions/freebuff.ts",
+      "outputs": [
+        "mods/orca-agent-settings/freebuff.js",
+        "mods/orca-header/freebuff.js",
+        "mods/orca-tab-dropdown/freebuff.js"
+      ]
+    },
+    {
       "source": "src/config/system-settings/git-diff.ts",
       "outputs": ["mods/orca-changes/git-diff.js", "mods/orca-diff/git-diff.js"]
     },

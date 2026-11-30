@@ -45,7 +45,7 @@ import {
   AGENT_SETTINGS__LIST_ROW_HEIGHT_PX,
 } from "../../config/ui-settings/agent-settings/agent-settings-page-layout.js";
 import {
-  AGENT_SETTINGS__DISABLED_OPACITY,
+  AGENT_SETTINGS__QUIET_ROW_OPACITY,
   AGENT_SETTINGS__SPINNER_FRAME_MS,
   AGENT_SETTINGS__SPINNER_FRAMES,
 } from "../../config/ui-settings/agent-settings/agent-settings-parts-layout.js";
@@ -168,7 +168,7 @@ function agentCommandTitle(
             .text_size(13)
             .font_medium()
             .text_color(t.foreground)
-            .when(quiet, (el) => el.opacity(AGENT_SETTINGS__DISABLED_OPACITY))
+            .when(quiet, (el) => el.opacity(AGENT_SETTINGS__QUIET_ROW_OPACITY))
             .role("button")
             .accessibility_label(`${row.name}: edit command`)
             .tooltip(open ? "Hide command editor" : "Edit command and arguments")

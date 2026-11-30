@@ -12,6 +12,11 @@ import {
 } from "../../config/definitions/ui-ids/new-tab-menu-ids.js";
 import { NEW_TAB_MENU__ASSET_PATHS } from "../../config/definitions/new-tab-menu-assets.js";
 import {
+  FREEBUFF__AGENT_NAME,
+  FREEBUFF__APP_ID,
+  FREEBUFF__TERMINAL_LABEL,
+} from "../../config/definitions/freebuff.js";
+import {
   LAYOUT__AGENT_SETTINGS_PAGE_ID,
   LAYOUT__CENTER_STACK_ID,
 } from "../../config/definitions/layout-ids.js";
@@ -269,7 +274,7 @@ function resolveFreebuff(
     detected === undefined && typeof inventory?.freebuff === "boolean"
       ? inventory.freebuff
       : detected;
-  return found === true && disabled.has("freebuff") ? false : found;
+  return found === true && disabled.has(FREEBUFF__APP_ID) ? false : found;
 }
 
 function firstPaintDisabled(
@@ -412,14 +417,18 @@ export default class NewMenu extends View {
       ...this.agentAction(a),
     }));
     if (showFreebuff) {
-      const freebuff = { key: "freebuff", name: "FreeBuff CLI", run: freebuffRun(state.agents) };
+      const freebuff = {
+        key: FREEBUFF__APP_ID,
+        name: FREEBUFF__AGENT_NAME,
+        run: freebuffRun(state.agents),
+      };
       rows.push({
-        label: "FreeBuff CLI",
+        label: FREEBUFF__AGENT_NAME,
         hint: "",
         image: "freebuff.png",
         section: "Unofficial",
-        tip: "freebuff",
-        id: "freebuff",
+        tip: FREEBUFF__TERMINAL_LABEL,
+        id: FREEBUFF__APP_ID,
         run: () => this.launch(freebuff, undefined, true),
       });
     }

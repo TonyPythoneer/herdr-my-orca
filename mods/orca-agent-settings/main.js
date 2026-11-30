@@ -1,8 +1,9 @@
 import { HERDR__COMMAND_ID } from "./herdr-commands.js";
+import { FREEBUFF__AGENT_NAME, FREEBUFF__APP_ID, FREEBUFF__HOMEPAGE, FREEBUFF__ICON_PATH, FREEBUFF__RUN, FREEBUFF__TERMINAL_LABEL } from "./freebuff.js";
 import { LAYOUT__AGENT_SETTINGS_PAGE_ID, LAYOUT__CENTER_STACK_ID, LAYOUT__TERMINALS_PAGE_ID } from "./layout-ids.js";
 import { AGENT_SETTINGS__STATUS_POLL_INTERVAL_MS } from "./agent-settings-probes.js";
-import { ADD_PROVIDER_SELECTION_KEY, GLOBAL_SELECTION_KEY, PROVIDER_SELECTION_KEY_PREFIX } from "./agent-settings-selection.js";
 import { SPECS } from "./agent-launch-specs.js";
+import { ADD_PROVIDER_SELECTION_KEY, GLOBAL_SELECTION_KEY, PROVIDER_SELECTION_KEY_PREFIX } from "./agent-settings-selection.js";
 import { AGENT_SETTINGS__AGENT_AVAILABILITY_SWITCH_ID_PREFIX, AGENT_SETTINGS__AGENT_CATALOG_LIST_ID_PREFIX } from "./agent-settings-page-ids.js";
 import { AGENT_SETTINGS__LIST_ROW_HEIGHT_PX, AGENT_SETTINGS__PERMISSION_NOTICE_DURATION_MS, AGENT_SETTINGS__SAVED_NOTICE_DURATION_MS } from "./agent-settings-page-layout.js";
 import { AGENT_SETTINGS__AGENT_DETAIL_ID_PREFIX, AGENT_SETTINGS__COPY_LAUNCH_COMMAND_BUTTON_ID, AGENT_SETTINGS__INSTALL_GUIDE_LINK_ID_PREFIX } from "./agent-settings-ids.js";
@@ -282,7 +283,7 @@ var AgentManager = class extends View {
 			if (gen !== this.refreshGen) return;
 			if (fresh) {
 				this.agents = applyFreshInstalled(this.agents, fresh);
-				this.freebuffInstalled = fresh.get("freebuff");
+				this.freebuffInstalled = fresh.get(FREEBUFF__APP_ID);
 			}
 			if (this.agents) this.cache();
 			this.syncEditorsSafely();
@@ -1331,17 +1332,18 @@ var AgentManager = class extends View {
 		return div().w_full().flex_none().relative().rounded(10).border_1().border_color(t.border).bg(t.surface).overflow_hidden().when(viewport, (el) => el.h(viewport ?? 0).on_scroll_wheel((_e, cx) => cx.stop_propagation())).child(list).when(viewport, (el) => el.child(Scrollbar.vertical(id).absolute().inset_0()));
 	}
 	unofficialRow(t, installed) {
+		const enabled = Boolean(installed) && !this.disabled.has("freebuff");
 		const row = {
-			key: "freebuff",
-			name: "FreeBuff CLI",
+			key: FREEBUFF__APP_ID,
+			name: FREEBUFF__AGENT_NAME,
 			installed,
-			enabled: Boolean(installed) && !this.disabled.has("freebuff")
+			enabled
 		};
 		const mono = monoFont();
 		return div().w_full().flex_none().rounded(10).border_1().border_color(t.border).bg(t.surface).child(h_flex().w_full().h(56 - 12).my(6).px(18).gap(12).items_center().child(h_flex().w(32).h(32).flex_none().items_center().justify_center().rounded(8).border_1().border_color(t.border).child(logoIcon({
-			name: "freebuff",
-			icon: "mods/orca-assets/freebuff--orca-tab-dropdown.png"
-		}, 18, t))).child(v_flex().flex_1().min_w(0).gap(3).child(div().text_size(13).font_medium().text_color(t.foreground).child("freebuff")).child(div().min_w(0).truncate().font_family(mono).text_size(11).text_color(t.muted).child("freebuff"))).child(this.toggle(row, t)));
+			name: FREEBUFF__TERMINAL_LABEL,
+			icon: FREEBUFF__ICON_PATH
+		}, 18, t))).child(v_flex().flex_1().min_w(0).gap(3).child(div().text_size(13).font_medium().text_color(t.foreground).child(FREEBUFF__TERMINAL_LABEL)).child(div().min_w(0).truncate().font_family(mono).text_size(11).text_color(t.muted).child(FREEBUFF__TERMINAL_LABEL))).child(this.toggle(row, t)));
 	}
 	commandLine(row, t, quiet) {
 		const mono = monoFont();
@@ -1544,20 +1546,16 @@ var AgentManager = class extends View {
 		return agentUninstallSection(this, row, t);
 	}
 	unofficialRows() {
-		const agent = this.agents?.find((a) => a.key === "freebuff");
-		const runOverride = this.programsText === void 0 ? null : readRunOverride(this.programsText, "freebuff");
+		const agent = this.agents?.find((a) => a.key === FREEBUFF__APP_ID);
+		const runOverride = this.programsText === void 0 ? null : readRunOverride(this.programsText, FREEBUFF__APP_ID);
 		const configured = runOverride && !("error" in runOverride) ? runOverride.run : null;
 		const installed = typeof this.freebuffInstalled === "boolean" ? this.freebuffInstalled : agent?.installed;
 		return [{
-			key: "freebuff",
-			name: "FreeBuff CLI",
-			icon: "mods/orca-assets/freebuff--orca-tab-dropdown.png",
-			homepage: "https://github.com/CodebuffAI/freebuff#quick-start",
-			run: configured ?? agent?.run ?? [
-				"zsh",
-				"-lic",
-				"exec freebuff"
-			],
+			key: FREEBUFF__APP_ID,
+			name: FREEBUFF__AGENT_NAME,
+			icon: FREEBUFF__ICON_PATH,
+			homepage: FREEBUFF__HOMEPAGE,
+			run: configured ?? agent?.run ?? [...FREEBUFF__RUN],
 			installed,
 			enabled: Boolean(installed) && !this.disabled.has("freebuff"),
 			supports: false,

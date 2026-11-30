@@ -1,6 +1,6 @@
 import { forkTabName } from "../../services/agent-handoff/fork-tab-name.js";
 import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
-import { AGENT, AGENT_DEFINITIONS } from "../../config/definitions/agent-catalog.js";
+import { AGENT_HANDOFF_SPECS } from "../../config/definitions/agent-catalog.js";
 import {
   HANDOFF__COPY_PROMPT_BUTTON_ID,
   HANDOFF__DIALOG_CLOSE_BUTTON_ID,
@@ -49,16 +49,11 @@ type HandoffTheme = {
 
 type HandoffAction = "handoff" | "fork";
 
-const AGENT_CATALOG: AgentSpec[] = [
-  { id: AGENT.claude, name: "Claude Code", run: [...AGENT_DEFINITIONS.claude.defaultRun] },
-  { id: AGENT.opencode, name: "OpenCode", run: [...AGENT_DEFINITIONS.opencode.defaultRun] },
-  { id: AGENT.codex, name: "Codex", run: ["codex"] },
-  { id: AGENT.pi, name: "Pi", run: [...AGENT_DEFINITIONS.pi.defaultRun] },
-  { id: AGENT.gemini, name: "Gemini", run: [...AGENT_DEFINITIONS.gemini.defaultRun] },
-  { id: "agy", name: "Antigravity", run: ["agy"] },
-  { id: AGENT.cursor, name: "Cursor Agent", run: ["cursor-agent"] },
-  { id: "aider", name: "Aider", run: ["aider"] },
-];
+const AGENT_CATALOG: AgentSpec[] = AGENT_HANDOFF_SPECS.map((spec) => ({
+  id: spec.id,
+  name: spec.name,
+  run: [...spec.run],
+}));
 
 const overlayId = (): string => (props() as HandoffProps | undefined)?.overlay as string;
 

@@ -113,7 +113,49 @@ const AGENT = {
 	qoder: "qoder",
 	swival: "swival"
 };
+const AGENT_HANDOFF_SPECS = [
+	{
+		id: AGENT.claude,
+		name: "Claude Code",
+		run: AGENT_DEFINITIONS.claude.defaultRun
+	},
+	{
+		id: AGENT.opencode,
+		name: "OpenCode",
+		run: AGENT_DEFINITIONS.opencode.defaultRun
+	},
+	{
+		id: AGENT.codex,
+		name: "Codex",
+		run: ["codex"]
+	},
+	{
+		id: AGENT.pi,
+		name: "Pi",
+		run: AGENT_DEFINITIONS.pi.defaultRun
+	},
+	{
+		id: AGENT.gemini,
+		name: "Gemini",
+		run: AGENT_DEFINITIONS.gemini.defaultRun
+	},
+	{
+		id: "agy",
+		name: "Antigravity",
+		run: ["agy"]
+	},
+	{
+		id: AGENT.cursor,
+		name: "Cursor Agent",
+		run: ["cursor-agent"]
+	},
+	{
+		id: "aider",
+		name: "Aider",
+		run: ["aider"]
+	}
+];
 const OFFICIAL_AGENT_KEYS = new Set(AGENT_KEYS);
 const isAgentKey = (value) => typeof value === "string" && Object.hasOwn(AGENT_DEFINITIONS, value);
 
-export { AGENT, AGENT_DEFINITIONS, AGENT_KEYS, OFFICIAL_AGENT_KEYS, isAgentKey };
+export { AGENT, AGENT_DEFINITIONS, AGENT_HANDOFF_SPECS, AGENT_KEYS, OFFICIAL_AGENT_KEYS, isAgentKey };

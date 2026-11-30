@@ -1,5 +1,5 @@
 import { HERDR__COMMAND_ID } from "./herdr-commands.js";
-import { AGENT, AGENT_DEFINITIONS } from "./agent-catalog.js";
+import { AGENT_HANDOFF_SPECS } from "./agent-catalog.js";
 import { HANDOFF__COPY_PROMPT_BUTTON_ID, HANDOFF__DIALOG_CLOSE_BUTTON_ID, HANDOFF__DIALOG_ID, HANDOFF__START_ACTION_BUTTON_ID, HANDOFF__TARGET_AGENT_SELECTION_ITEM_ID_PREFIX } from "./handoff-ids.js";
 import { copyText } from "./clip.js";
 import { DialogButton } from "./dialog-button.js";
@@ -10,48 +10,11 @@ import { h_flex, v_flex } from "gpui-base";
 import { agents, closeOverlay, exec, hc, knownAgents, panes, props, run, spaces, theme } from "herdr";
 
                                                        
-const AGENT_CATALOG = [
-	{
-		id: AGENT.claude,
-		name: "Claude Code",
-		run: [...AGENT_DEFINITIONS.claude.defaultRun]
-	},
-	{
-		id: AGENT.opencode,
-		name: "OpenCode",
-		run: [...AGENT_DEFINITIONS.opencode.defaultRun]
-	},
-	{
-		id: AGENT.codex,
-		name: "Codex",
-		run: ["codex"]
-	},
-	{
-		id: AGENT.pi,
-		name: "Pi",
-		run: [...AGENT_DEFINITIONS.pi.defaultRun]
-	},
-	{
-		id: AGENT.gemini,
-		name: "Gemini",
-		run: [...AGENT_DEFINITIONS.gemini.defaultRun]
-	},
-	{
-		id: "agy",
-		name: "Antigravity",
-		run: ["agy"]
-	},
-	{
-		id: AGENT.cursor,
-		name: "Cursor Agent",
-		run: ["cursor-agent"]
-	},
-	{
-		id: "aider",
-		name: "Aider",
-		run: ["aider"]
-	}
-];
+const AGENT_CATALOG = AGENT_HANDOFF_SPECS.map((spec) => ({
+	id: spec.id,
+	name: spec.name,
+	run: [...spec.run]
+}));
 const FORK_TAB_FALLBACK_NAME = "Session Fork";
 const overlayId = () => props()?.overlay;
 var HandoffDialog = class extends View {

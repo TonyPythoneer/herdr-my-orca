@@ -1,5 +1,13 @@
 import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import {
+  FREEBUFF__AGENT_NAME,
+  FREEBUFF__APP_ID,
+  FREEBUFF__HOMEPAGE,
+  FREEBUFF__ICON_PATH,
+  FREEBUFF__RUN,
+  FREEBUFF__TERMINAL_LABEL,
+} from "../../config/definitions/freebuff.js";
+import {
   LAYOUT__AGENT_SETTINGS_PAGE_ID,
   LAYOUT__CENTER_STACK_ID,
   LAYOUT__TERMINALS_PAGE_ID,
@@ -506,7 +514,7 @@ export default class AgentManager extends View {
       if (gen !== this.refreshGen) return;
       if (fresh) {
         this.agents = applyFreshInstalled(this.agents, fresh);
-        this.freebuffInstalled = fresh.get("freebuff");
+        this.freebuffInstalled = fresh.get(FREEBUFF__APP_ID);
       }
       if (this.agents) this.cache();
       this.syncEditorsSafely();
@@ -1780,12 +1788,8 @@ export default class AgentManager extends View {
   }
 
   unofficialRow(t: PartsTheme, installed: boolean): NativeElement {
-    const row = {
-      key: "freebuff",
-      name: "FreeBuff CLI",
-      installed,
-      enabled: Boolean(installed) && !this.disabled.has("freebuff"),
-    };
+    const enabled = Boolean(installed) && !this.disabled.has(FREEBUFF__APP_ID);
+    const row = { key: FREEBUFF__APP_ID, name: FREEBUFF__AGENT_NAME, installed, enabled };
     const mono = monoFont();
     return div()
       .w_full()
@@ -1813,11 +1817,7 @@ export default class AgentManager extends View {
               .border_1()
               .border_color(t.border)
               .child(
-                logoIcon(
-                  { name: "freebuff", icon: "mods/orca-assets/freebuff--orca-tab-dropdown.png" },
-                  18,
-                  t,
-                ),
+                logoIcon({ name: FREEBUFF__TERMINAL_LABEL, icon: FREEBUFF__ICON_PATH }, 18, t),
               ),
           )
           .child(
@@ -1825,7 +1825,13 @@ export default class AgentManager extends View {
               .flex_1()
               .min_w(0)
               .gap(3)
-              .child(div().text_size(13).font_medium().text_color(t.foreground).child("freebuff"))
+              .child(
+                div()
+                  .text_size(13)
+                  .font_medium()
+                  .text_color(t.foreground)
+                  .child(FREEBUFF__TERMINAL_LABEL),
+              )
               .child(
                 div()
                   .min_w(0)
@@ -1833,7 +1839,7 @@ export default class AgentManager extends View {
                   .font_family(mono)
                   .text_size(11)
                   .text_color(t.muted)
-                  .child("freebuff"),
+                  .child(FREEBUFF__TERMINAL_LABEL),
               ),
           )
           .child(this.toggle(row, t)),
@@ -2095,22 +2101,22 @@ export default class AgentManager extends View {
   }
 
   unofficialRows(): UnofficialAgentRow[] {
-    const agent = this.agents?.find((a) => a.key === "freebuff");
+    const agent = this.agents?.find((a) => a.key === FREEBUFF__APP_ID);
     const runOverride =
-      this.programsText === undefined ? null : readRunOverride(this.programsText, "freebuff");
+      this.programsText === undefined ? null : readRunOverride(this.programsText, FREEBUFF__APP_ID);
     const configured = runOverride && !("error" in runOverride) ? runOverride.run : null;
     const installed =
       typeof this.freebuffInstalled === "boolean" ? this.freebuffInstalled : agent?.installed;
     return [
       {
-        key: "freebuff",
-        name: "FreeBuff CLI",
-        icon: "mods/orca-assets/freebuff--orca-tab-dropdown.png",
-        homepage: "https://github.com/CodebuffAI/freebuff#quick-start",
+        key: FREEBUFF__APP_ID,
+        name: FREEBUFF__AGENT_NAME,
+        icon: FREEBUFF__ICON_PATH,
+        homepage: FREEBUFF__HOMEPAGE,
 
-        run: configured ?? agent?.run ?? ["zsh", "-lic", "exec freebuff"],
+        run: configured ?? agent?.run ?? [...FREEBUFF__RUN],
         installed,
-        enabled: Boolean(installed) && !this.disabled.has("freebuff"),
+        enabled: Boolean(installed) && !this.disabled.has(FREEBUFF__APP_ID),
         supports: false,
         permission: "own",
         permissionOverride: false,
@@ -2254,7 +2260,7 @@ export default class AgentManager extends View {
                 div()
                   .text_size(11)
                   .text_color(t.muted)
-                  .child(status + (row.key === "freebuff" ? " · Unofficial" : " · Official")),
+                  .child(status + (row.key === FREEBUFF__APP_ID ? " · Unofficial" : " · Official")),
               ),
           )
           .when(row.installed === false, (el) => el.child(guide())),
@@ -2342,7 +2348,7 @@ export default class AgentManager extends View {
   ): NativeElement {
     if (row.entryError || this.programsError)
       return body.child(empty("Fix programs.json before previewing the command.", t));
-    if (row.key !== "freebuff") body = body.child(this.uninstallSection(row, t));
+    if (row.key !== FREEBUFF__APP_ID) body = body.child(this.uninstallSection(row, t));
     if (Object.hasOwn(SPECS, row.key)) return body.child(this.harnessView(row, t, cx));
     return body
       .child(

@@ -111,11 +111,6 @@
       "output": "mods/orca-tab-dropdown/rows.js"
     },
     {
-      "id": "freebuff",
-      "source": "src/services/agent-launch/freebuff.ts",
-      "output": "mods/orca-tab-dropdown/freebuff.js"
-    },
-    {
       "id": "sidebar-top-main",
       "source": "src/components/workspace-settings/native-workspace-settings.ts",
       "output": "mods/orca-workspace-settings/main.js"

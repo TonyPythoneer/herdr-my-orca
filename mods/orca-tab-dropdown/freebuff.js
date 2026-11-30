@@ -1,7 +1,12 @@
-const FREEBUFF_RUN = [
+const FREEBUFF__APP_ID = "freebuff";
+const FREEBUFF__AGENT_NAME = "FreeBuff CLI";
+const FREEBUFF__TERMINAL_LABEL = "freebuff";
+const FREEBUFF__HOMEPAGE = "https://github.com/CodebuffAI/freebuff#quick-start";
+const FREEBUFF__ICON_PATH = "mods/orca-assets/freebuff--orca-tab-dropdown.png";
+const FREEBUFF__RUN = [
 	"zsh",
 	"-lic",
 	"exec freebuff"
 ];
 
-export { FREEBUFF_RUN };
+export { FREEBUFF__AGENT_NAME, FREEBUFF__APP_ID, FREEBUFF__HOMEPAGE, FREEBUFF__ICON_PATH, FREEBUFF__RUN, FREEBUFF__TERMINAL_LABEL };

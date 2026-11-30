@@ -69,7 +69,12 @@ import {
   SOURCE_CONTROL__DISCARD_DIALOG_WIDTH_PX,
   SOURCE_CONTROL__FORCE_PUSH_DIALOG_WIDTH_PX,
 } from "../../config/ui-settings/source-control-dialogs.js";
-import { SOURCE_CONTROL__DISCARD_LIST_MAX_HEIGHT_PX } from "../../config/ui-settings/source-control-layout.js";
+import {
+  SOURCE_CONTROL__DISCARD_LIST_MAX_HEIGHT_PX,
+  SOURCE_CONTROL__NOTE_PADDING_BOTTOM_PX,
+  SOURCE_CONTROL__NOTE_PADDING_X_PX,
+  SOURCE_CONTROL__NOTE_TEXT_SIZE_PX,
+} from "../../config/ui-settings/source-control-layout.js";
 import {
   SOURCE_CONTROL__MAX_STATUS_ENTRIES_COUNT,
   SOURCE_CONTROL__REFRESH_INTERVAL_MS,
@@ -882,9 +887,9 @@ export default class Changes extends View {
       .when(Boolean(this.note), (e) =>
         e.child(
           div()
-            .px(12)
-            .pb(8)
-            .text_size(11)
+            .px(SOURCE_CONTROL__NOTE_PADDING_X_PX)
+            .pb(SOURCE_CONTROL__NOTE_PADDING_BOTTOM_PX)
+            .text_size(SOURCE_CONTROL__NOTE_TEXT_SIZE_PX)
             .text_color(themeColor(this.note === "Push completed." ? t.ansi2 : t.ansi1))
             .child(this.note as string),
         ),

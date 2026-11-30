@@ -2,6 +2,7 @@ import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { MOD__ORCA_AGENT_FLYOUT_ID } from "./mod-ids.js";
 import { NEW_TAB_MENU__BACK_TO_AGENT_LIST_ID, NEW_TAB_MENU__MODEL_PICKER_ID, NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX, NEW_TAB_MENU__NEW_TERMINAL_TAB_ID, NEW_TAB_MENU__OPEN_AGENT_SETTINGS_ID, NEW_TAB_MENU__POPUP_ID, NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX, NEW_TAB_MENU__TIP_ID_PREFIX } from "./new-tab-menu-ids.js";
 import { NEW_TAB_MENU__ASSET_PATHS } from "./new-tab-menu-assets.js";
+import { FREEBUFF__AGENT_NAME, FREEBUFF__APP_ID, FREEBUFF__TERMINAL_LABEL } from "./freebuff.js";
 import { LAYOUT__AGENT_SETTINGS_PAGE_ID, LAYOUT__CENTER_STACK_ID } from "./layout-ids.js";
 import { NEW_TAB_MENU__MODEL_SPECS } from "./models.js";
 import { createNewTabMenuAgentCatalog } from "./new-tab-menu-agent-catalog.js";
@@ -205,17 +206,17 @@ var NewMenu = class extends View {
 		}));
 		if (showFreebuff) {
 			const freebuff = {
-				key: "freebuff",
-				name: "FreeBuff CLI",
+				key: FREEBUFF__APP_ID,
+				name: FREEBUFF__AGENT_NAME,
 				run: freebuffRun(state.agents)
 			};
 			rows.push({
-				label: "FreeBuff CLI",
+				label: FREEBUFF__AGENT_NAME,
 				hint: "",
 				image: "freebuff.png",
 				section: "Unofficial",
-				tip: "freebuff",
-				id: "freebuff",
+				tip: FREEBUFF__TERMINAL_LABEL,
+				id: FREEBUFF__APP_ID,
 				run: () => this.launch(freebuff, void 0, true)
 			});
 		}

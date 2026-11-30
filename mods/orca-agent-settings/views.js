@@ -8,7 +8,7 @@ import { logoIcon } from "./logo-icon.js";
 import { themeColor } from "./theme-color.js";
 import { AGENT_SETTINGS__SHARED_ASSET_PATHS } from "./agent-settings-assets.js";
 import { AGENT_SETTINGS__AGENT_ITEM_EDIT_BUTTON_SIZE_PX, AGENT_SETTINGS__AGENT_ITEM_INSTALL_BUTTON_HEIGHT_PX, AGENT_SETTINGS__AGENT_ITEM_LOGO_TILE_SIZE_PX, AGENT_SETTINGS__LIST_ROW_HEIGHT_PX } from "./agent-settings-page-layout.js";
-import { AGENT_SETTINGS__DISABLED_OPACITY, AGENT_SETTINGS__SPINNER_FRAMES, AGENT_SETTINGS__SPINNER_FRAME_MS } from "./agent-settings-parts-layout.js";
+import { AGENT_SETTINGS__QUIET_ROW_OPACITY, AGENT_SETTINGS__SPINNER_FRAMES, AGENT_SETTINGS__SPINNER_FRAME_MS } from "./agent-settings-parts-layout.js";
 import { div, svg } from "gpui-kit";
 import { Input, Link, Textarea, h_flex, v_flex } from "gpui-base";
 
@@ -26,7 +26,7 @@ function AgentLogoTile(row, t, quiet) {
 	return h_flex().w(32).h(32).flex_none().items_center().justify_center().rounded(8).border_1().border_color(t.border).bg(t.surface).when(quiet, (el) => el.opacity(.5)).child(logoIcon(row, 18, t));
 }
 function agentCommandTitle(owner, row, t, open, quiet) {
-	return v_flex().flex_1().min_w(100).gap(3).child(h_flex().gap(6).items_center().flex_wrap().child(div().id(`${AGENT_SETTINGS__LIST_ITEM_NAME_ID_PREFIX}${row.key}`).rounded(3).cursor_pointer().text_size(13).font_medium().text_color(t.foreground).when(quiet, (el) => el.opacity(AGENT_SETTINGS__DISABLED_OPACITY)).role("button").accessibility_label(`${row.name}: edit command`).tooltip(open ? "Hide command editor" : "Edit command and arguments").on_click((_event, cx) => owner.toggleExpand(row, cx)).child(row.name)).when(row.customized, (el) => el.child(badge("Customized", t, {
+	return v_flex().flex_1().min_w(100).gap(3).child(h_flex().gap(6).items_center().flex_wrap().child(div().id(`${AGENT_SETTINGS__LIST_ITEM_NAME_ID_PREFIX}${row.key}`).rounded(3).cursor_pointer().text_size(13).font_medium().text_color(t.foreground).when(quiet, (el) => el.opacity(AGENT_SETTINGS__QUIET_ROW_OPACITY)).role("button").accessibility_label(`${row.name}: edit command`).tooltip(open ? "Hide command editor" : "Edit command and arguments").on_click((_event, cx) => owner.toggleExpand(row, cx)).child(row.name)).when(row.customized, (el) => el.child(badge("Customized", t, {
 		color: t.accent,
 		border: true
 	}))).when(row.entryError, (el) => el.child(badge("Invalid command", t, {

@@ -3,6 +3,7 @@ import { MOD__ORCA_FILES_ID } from "../../config/definitions/mod-ids.js";
 import {
   SOURCE_CONTROL__DISABLED_OPACITY,
   SOURCE_CONTROL__ENTRY_MENU_ITEM_HEIGHT_PX,
+  SOURCE_CONTROL__ENTRY_MENU_TEXT_SIZE_PX,
   SOURCE_CONTROL__ICON_SIZE_PX,
 } from "../../config/ui-settings/source-control-layout.js";
 import { run, closeOverlay } from "herdr";
@@ -112,7 +113,7 @@ export function entryMenuView(host: ChangesHost, t: Palette, cx: Context): Nativ
     .min_h(0)
     .p(5)
     .bg(themeColor(t.popover))
-    .text_size(12.8)
+    .text_size(SOURCE_CONTROL__ENTRY_MENU_TEXT_SIZE_PX)
     .text_color(themeColor(t.foreground))
     .child(entryPathCaption(t, entry.path))
     .child(item({ id: 0, label: "View", icon: "eye", onClick: () => viewEntryDiff(target, entry) }))

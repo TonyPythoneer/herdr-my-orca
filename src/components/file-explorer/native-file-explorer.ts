@@ -82,6 +82,7 @@ import {
   FILE_EXPLORER__CONFIRM_DELETE_DIALOG_HEIGHT_PX,
   FILE_EXPLORER__CONFIRM_DELETE_DIALOG_WIDTH_PX,
   FILE_EXPLORER__ENTRY_MENU_POPUP_WIDTH_PX,
+  FILE_EXPLORER__MENU_TEXT_SIZE_PX,
   FILE_EXPLORER__MORE_POPUP_HEIGHT_WITHOUT_GIT_PX,
   FILE_EXPLORER__MORE_POPUP_HEIGHT_WITH_GIT_PX,
   FILE_EXPLORER__MORE_POPUP_WIDTH_PX,
@@ -1832,7 +1833,7 @@ export default class Files extends View {
       .min_h(0)
       .p(4)
       .bg(t.popover)
-      .text_size(12.8)
+      .text_size(FILE_EXPLORER__MENU_TEXT_SIZE_PX)
       .text_color(t.foreground)
       .child(item("new-file", "New File", "file-plus", "new-file"))
       .child(item("new-folder", "New Folder", "folder-plus", "new-folder"))
@@ -1949,7 +1950,7 @@ export default class Files extends View {
       .min_h(0)
       .p(4)
       .bg(t.popover)
-      .text_size(12.8)
+      .text_size(FILE_EXPLORER__MENU_TEXT_SIZE_PX)
       .text_color(t.foreground)
       .children(
         this.openApps.map((a) =>
@@ -2187,7 +2188,7 @@ export default class Files extends View {
       .min_h(0)
       .p(5)
       .bg(t.popover)
-      .text_size(12.8)
+      .text_size(FILE_EXPLORER__MENU_TEXT_SIZE_PX)
       .text_color(t.foreground)
 
       .children(this.moreActions({ root, git, currentFilters, fileManager: fm, close, theme: t }));

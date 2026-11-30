@@ -84,7 +84,7 @@
   "src/mods/orca-status-footer/scheduler.ts": "src/composables/bottom-navigation/scheduler.ts",
   "src/mods/orca-status-ports/main.ts": "src/components/bottom-ports/native-bottom-ports.ts",
   "src/mods/orca-tab-dropdown/main.ts": "src/components/new-tab-menu/native-new-tab-menu.ts",
-  "src/mods/orca-tab-dropdown/freebuff.ts": "src/services/agent-launch/freebuff.ts",
+  "src/mods/orca-tab-dropdown/freebuff.ts": "src/config/definitions/freebuff.ts",
   "src/mods/orca-tab-dropdown/models.ts": "src/config/definitions/new-tab-models.ts",
   "src/mods/orca-tab-dropdown/rows.ts": "src/components/new-tab-menu/rows.ts",
   "src/mods/orca-tasks/main.ts": "src/components/tasks/native-tasks.ts",

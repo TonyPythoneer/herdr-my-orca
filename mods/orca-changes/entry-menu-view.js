@@ -1,6 +1,6 @@
 import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { MOD__ORCA_FILES_ID } from "./mod-ids.js";
-import { SOURCE_CONTROL__DISABLED_OPACITY, SOURCE_CONTROL__ENTRY_MENU_ITEM_HEIGHT_PX, SOURCE_CONTROL__ICON_SIZE_PX } from "./source-control-layout.js";
+import { SOURCE_CONTROL__DISABLED_OPACITY, SOURCE_CONTROL__ENTRY_MENU_ITEM_HEIGHT_PX, SOURCE_CONTROL__ENTRY_MENU_TEXT_SIZE_PX, SOURCE_CONTROL__ICON_SIZE_PX } from "./source-control-layout.js";
 import { SOURCE_CONTROL__CONTEXT_MENU_ITEM_ID_PREFIX, SOURCE_CONTROL__ENTRY_MENU_ID } from "./source-control-ids.js";
 import { conflictResolutions, isKeepDeletion } from "./change-status.js";
 import { copyText, reveal } from "./clip.js";
@@ -52,7 +52,7 @@ function entryMenuView(host, t, cx) {
 	const item = (spec) => entryMenuItem(t, close, spec);
 	const revealLabel = platformRevealLabel();
 	const resolutions = entry.section === "conflicts" ? conflictResolutions(entry.xy) : [];
-	return v_flex().id(SOURCE_CONTROL__ENTRY_MENU_ID).w_full().min_h(0).p(5).bg(themeColor(t.popover)).text_size(12.8).text_color(themeColor(t.foreground)).child(entryPathCaption(t, entry.path)).child(item({
+	return v_flex().id(SOURCE_CONTROL__ENTRY_MENU_ID).w_full().min_h(0).p(5).bg(themeColor(t.popover)).text_size(SOURCE_CONTROL__ENTRY_MENU_TEXT_SIZE_PX).text_color(themeColor(t.foreground)).child(entryPathCaption(t, entry.path)).child(item({
 		id: 0,
 		label: "View",
 		icon: "eye",

@@ -10,7 +10,7 @@ import { resolveTreeKey } from "./tree-nav.js";
 import { searchResults, splitGlobs } from "./text-search.js";
 import { parseStatus } from "./git-status.js";
 import { panelFrame } from "./panel-motion.js";
-import { FILE_EXPLORER__CONFIRM_DELETE_DIALOG_HEIGHT_PX, FILE_EXPLORER__CONFIRM_DELETE_DIALOG_WIDTH_PX, FILE_EXPLORER__ENTRY_MENU_POPUP_WIDTH_PX, FILE_EXPLORER__MORE_POPUP_HEIGHT_WITHOUT_GIT_PX, FILE_EXPLORER__MORE_POPUP_HEIGHT_WITH_GIT_PX, FILE_EXPLORER__MORE_POPUP_WIDTH_PX, FILE_EXPLORER__OPEN_IN_POPUP_GAP_PX, FILE_EXPLORER__OPEN_IN_POPUP_VIEWPORT_MARGIN_PX, FILE_EXPLORER__OPEN_IN_POPUP_WIDTH_PX, FILE_EXPLORER__PREVIEW_FONT_SIZE_PX, FILE_EXPLORER__PROMPT_ACTIONS_GAP_PX, FILE_EXPLORER__PROMPT_BUTTON_HEIGHT_PX, FILE_EXPLORER__PROMPT_BUTTON_HOVER_OPACITY, FILE_EXPLORER__PROMPT_BUTTON_PADDING_X_PX, FILE_EXPLORER__PROMPT_BUTTON_RADIUS_PX, FILE_EXPLORER__PROMPT_BUTTON_TEXT_SIZE_PX, FILE_EXPLORER__PROMPT_DETAIL_TEXT_SIZE_PX, FILE_EXPLORER__PROMPT_ERROR_TEXT_SIZE_PX, FILE_EXPLORER__PROMPT_GAP_PX, FILE_EXPLORER__PROMPT_HINT_TEXT_SIZE_PX, FILE_EXPLORER__PROMPT_INPUT_HEIGHT_PX, FILE_EXPLORER__PROMPT_INPUT_PADDING_X_PX, FILE_EXPLORER__PROMPT_INPUT_RADIUS_PX, FILE_EXPLORER__PROMPT_INPUT_TEXT_SIZE_PX, FILE_EXPLORER__PROMPT_PADDING_PX, FILE_EXPLORER__PROMPT_TEXT_SIZE_PX, FILE_EXPLORER__PROMPT_TITLE_TEXT_SIZE_PX } from "./file-explorer-layout.js";
+import { FILE_EXPLORER__CONFIRM_DELETE_DIALOG_HEIGHT_PX, FILE_EXPLORER__CONFIRM_DELETE_DIALOG_WIDTH_PX, FILE_EXPLORER__ENTRY_MENU_POPUP_WIDTH_PX, FILE_EXPLORER__MENU_TEXT_SIZE_PX, FILE_EXPLORER__MORE_POPUP_HEIGHT_WITHOUT_GIT_PX, FILE_EXPLORER__MORE_POPUP_HEIGHT_WITH_GIT_PX, FILE_EXPLORER__MORE_POPUP_WIDTH_PX, FILE_EXPLORER__OPEN_IN_POPUP_GAP_PX, FILE_EXPLORER__OPEN_IN_POPUP_VIEWPORT_MARGIN_PX, FILE_EXPLORER__OPEN_IN_POPUP_WIDTH_PX, FILE_EXPLORER__PREVIEW_FONT_SIZE_PX, FILE_EXPLORER__PROMPT_ACTIONS_GAP_PX, FILE_EXPLORER__PROMPT_BUTTON_HEIGHT_PX, FILE_EXPLORER__PROMPT_BUTTON_HOVER_OPACITY, FILE_EXPLORER__PROMPT_BUTTON_PADDING_X_PX, FILE_EXPLORER__PROMPT_BUTTON_RADIUS_PX, FILE_EXPLORER__PROMPT_BUTTON_TEXT_SIZE_PX, FILE_EXPLORER__PROMPT_DETAIL_TEXT_SIZE_PX, FILE_EXPLORER__PROMPT_ERROR_TEXT_SIZE_PX, FILE_EXPLORER__PROMPT_GAP_PX, FILE_EXPLORER__PROMPT_HINT_TEXT_SIZE_PX, FILE_EXPLORER__PROMPT_INPUT_HEIGHT_PX, FILE_EXPLORER__PROMPT_INPUT_PADDING_X_PX, FILE_EXPLORER__PROMPT_INPUT_RADIUS_PX, FILE_EXPLORER__PROMPT_INPUT_TEXT_SIZE_PX, FILE_EXPLORER__PROMPT_PADDING_PX, FILE_EXPLORER__PROMPT_TEXT_SIZE_PX, FILE_EXPLORER__PROMPT_TITLE_TEXT_SIZE_PX } from "./file-explorer-layout.js";
 import { SPINNER__PERIOD_MS } from "./ui-settings.js";
 import { FILES__BACK_BUTTON_ID, FILES__COLLAPSE_ALL_BUTTON_ID, FILES__CONTENT_SEARCH_BUTTON_ID, FILES__CONTEXT_MENU_ITEM_ID_PREFIX, FILES__EXPLORER_ID, FILES__FILTERS_PANEL_ID, FILES__FILTERS_TOGGLE_BUTTON_ID, FILES__MENU_ID, FILES__MORE_ACTION_ID_PREFIX, FILES__MORE_BUTTON_ID, FILES__MORE_FILTER_TOGGLE_ID_PREFIX, FILES__MORE_MENU_ID, FILES__NAME_SEARCH_BUTTON_ID, FILES__OPEN_IN_APP_ITEM_ID_PREFIX, FILES__OPEN_IN_MENU_ID, FILES__PROMPT_CANCEL_BUTTON_ID, FILES__PROMPT_ID, FILES__PROMPT_SAVE_BUTTON_ID, FILES__QUERY_PANEL_ID, FILES__REFRESH_BUTTON_ID, FILES__SEARCH_CLEAR_BUTTON_ID_PREFIX, FILES__SEARCH_EXCLUDE_FIELD_ID, FILES__SEARCH_FILE_RESULT_ID_PREFIX, FILES__SEARCH_INCLUDE_FIELD_ID, FILES__SEARCH_MATCH_RESULT_ID_PREFIX, FILES__SEARCH_SUMMARY_ID, FILES__TOOLBAR_ID, FILES__TREE_LIST_ID, FILES__TREE_PANEL_ID, FILES__TREE_ROW_ID_PREFIX } from "./files-ids.js";
 import { themeColor } from "./theme-color.js";
@@ -1371,7 +1371,7 @@ var Files = class extends View {
 			...options
 		});
 		const sep = () => div().h(1).my(3).mx(4).bg(t.border);
-		return v_flex().id(FILES__MENU_ID).w_full().min_h(0).p(4).bg(t.popover).text_size(12.8).text_color(t.foreground).child(item("new-file", "New File", "file-plus", "new-file")).child(item("new-folder", "New Folder", "folder-plus", "new-folder")).child(sep()).child(item("copy-file", "Copy", "copy", "copy-file")).child(item("copy-path", "Copy Path", "copy", "copy-path")).child(item("copy-relative-path", "Copy Relative Path", "copy", "copy-rel")).when(!dir, (el) => el.child(item("duplicate-file", "Duplicate", "files", "duplicate"))).when(Boolean(dir), (el) => el.child(item("open-in-terminal", "Open in Terminal", "terminal", "terminal"))).when(!dir, (el) => el.child(item("view-file", "View File", "file", "view-file"))).child(item("open-in", "Open in", "folder-open", "open-in", {
+		return v_flex().id(FILES__MENU_ID).w_full().min_h(0).p(4).bg(t.popover).text_size(FILE_EXPLORER__MENU_TEXT_SIZE_PX).text_color(t.foreground).child(item("new-file", "New File", "file-plus", "new-file")).child(item("new-folder", "New Folder", "folder-plus", "new-folder")).child(sep()).child(item("copy-file", "Copy", "copy", "copy-file")).child(item("copy-path", "Copy Path", "copy", "copy-path")).child(item("copy-relative-path", "Copy Relative Path", "copy", "copy-rel")).when(!dir, (el) => el.child(item("duplicate-file", "Duplicate", "files", "duplicate"))).when(Boolean(dir), (el) => el.child(item("open-in-terminal", "Open in Terminal", "terminal", "terminal"))).when(!dir, (el) => el.child(item("view-file", "View File", "file", "view-file"))).child(item("open-in", "Open in", "folder-open", "open-in", {
 			chevron: true,
 			track: (e) => {
 				if (e.local_position && e.bounds) {
@@ -1434,7 +1434,7 @@ var Files = class extends View {
 		}
 		const close = () => closeOpenInPopup(menu);
 		const row = (identity, label, onClick, icon = "folder-open") => h_flex().id(`${FILES__OPEN_IN_APP_ITEM_ID_PREFIX}${identity}`).h(26).flex_none().px(8).gap(8).items_center().rounded(6).cursor_pointer().hover((s) => s.bg(t.hover)).on_click(onClick).child(svg(sharedAsset(`mods/orca-files/${icon ?? "folder-open"}.svg`)).size(14).flex_none().text_color(t.muted)).child(div().flex_1().text_color(t.foreground).child(label));
-		return v_flex().id(FILES__OPEN_IN_MENU_ID).w_full().min_h(0).p(4).bg(t.popover).text_size(12.8).text_color(t.foreground).children(this.openApps.map((a) => row(a.app, a.label, () => {
+		return v_flex().id(FILES__OPEN_IN_MENU_ID).w_full().min_h(0).p(4).bg(t.popover).text_size(FILE_EXPLORER__MENU_TEXT_SIZE_PX).text_color(t.foreground).children(this.openApps.map((a) => row(a.app, a.label, () => {
 			exec("open", [
 				"-a",
 				a.app,
@@ -1518,7 +1518,7 @@ var Files = class extends View {
 			windows: "File Explorer",
 			macos: "Finder"
 		}, "File Manager");
-		return v_flex().id(FILES__MORE_MENU_ID).w_full().min_h(0).p(5).bg(t.popover).text_size(12.8).text_color(t.foreground).children(this.moreActions({
+		return v_flex().id(FILES__MORE_MENU_ID).w_full().min_h(0).p(5).bg(t.popover).text_size(FILE_EXPLORER__MENU_TEXT_SIZE_PX).text_color(t.foreground).children(this.moreActions({
 			root,
 			git,
 			currentFilters,

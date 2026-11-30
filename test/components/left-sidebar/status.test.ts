@@ -1,11 +1,8 @@
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { callsOf } from "../../stubs/gpui-kit.js";
-import {
-  STATUS_COLORS,
-  agentStateMark,
-  statusMark,
-} from "../../../src/components/left-sidebar/status.js";
+import { AGENT_STATUS__COLORS } from "../../../src/config/ui-settings/agent-status-colors.js";
+import { agentStateMark, statusMark } from "../../../src/components/left-sidebar/status.js";
 
 type Element = object;
 
@@ -23,7 +20,7 @@ test("card status marks: blocked is the question glyph filling the box", () => {
   assert.deepEqual(first(mark, "size"), [12]);
   const glyph = childOf(mark);
   assert.equal(pathOf(glyph), "mods/orca-assets/message-circle-question.svg");
-  assert.deepEqual(first(glyph, "text_color"), [STATUS_COLORS.blocked]);
+  assert.deepEqual(first(glyph, "text_color"), [AGENT_STATUS__COLORS.blocked]);
 });
 
 test("card status marks: working is the spinning 8px ring, one turn a second", () => {
@@ -31,21 +28,21 @@ test("card status marks: working is the spinning 8px ring, one turn a second", (
   assert.equal(pathOf(glyph), "mods/orca-assets/agent-working-spinner.svg");
   assert.deepEqual(first(glyph, "size"), [12]);
   assert.deepEqual(first(glyph, "spin"), [1000]);
-  assert.deepEqual(first(glyph, "text_color"), [STATUS_COLORS.working]);
+  assert.deepEqual(first(glyph, "text_color"), [AGENT_STATUS__COLORS.working]);
 });
 
 test("card status marks: done and idle are dots, emerald for both done and idle", () => {
   const done = childOf(statusMark("done") as Element);
   assert.deepEqual(first(done, "size"), [8]);
   assert.deepEqual(first(done, "rounded_full"), []);
-  assert.equal(fill(done), STATUS_COLORS.done);
-  assert.equal(fill(childOf(statusMark("idle") as Element)), STATUS_COLORS.done);
+  assert.equal(fill(done), AGENT_STATUS__COLORS.done);
+  assert.equal(fill(childOf(statusMark("idle") as Element)), AGENT_STATUS__COLORS.done);
 });
 
 test("card status marks: unknown states are a grey dot, and box size is configurable", () => {
   const mark = statusMark("unopened", 16) as Element;
   assert.deepEqual(first(mark, "size"), [16]);
-  assert.equal(fill(childOf(mark)), STATUS_COLORS.idle);
+  assert.equal(fill(childOf(mark)), AGENT_STATUS__COLORS.idle);
 });
 
 test("card status marks take a custom palette, falling back to the defaults", () => {
@@ -59,12 +56,15 @@ test("card status marks take a custom palette, falling back to the defaults", ()
   assert.equal(fill(childOf(statusMark("done", 12, custom) as Element)), "#333333");
   assert.equal(fill(childOf(statusMark("idle", 12, custom) as Element)), "#333333");
   assert.deepEqual(first(childOf(statusMark("blocked", 12, {}) as Element), "text_color"), [
-    STATUS_COLORS.blocked,
+    AGENT_STATUS__COLORS.blocked,
   ]);
-  assert.equal(fill(childOf(statusMark("done", 12, {}) as Element)), STATUS_COLORS.done);
-  assert.equal(fill(childOf(statusMark("unopened", 12, null) as Element)), STATUS_COLORS.idle);
+  assert.equal(fill(childOf(statusMark("done", 12, {}) as Element)), AGENT_STATUS__COLORS.done);
+  assert.equal(
+    fill(childOf(statusMark("unopened", 12, null) as Element)),
+    AGENT_STATUS__COLORS.idle,
+  );
   assert.deepEqual(first(childOf(statusMark("working", 12, null) as Element), "text_color"), [
-    STATUS_COLORS.working,
+    AGENT_STATUS__COLORS.working,
   ]);
 });
 
@@ -81,15 +81,15 @@ test("agent row marks: each state at the 10px agent box", () => {
   const done = childOf(agentStateMark("done") as Element);
   assert.equal(pathOf(done), "mods/orca-assets/circle-check.svg");
   assert.deepEqual(first(done, "size"), [10]);
-  assert.deepEqual(first(done, "text_color"), [STATUS_COLORS.done]);
+  assert.deepEqual(first(done, "text_color"), [AGENT_STATUS__COLORS.done]);
 
   const idle = childOf(agentStateMark("idle") as Element);
   assert.deepEqual(first(idle, "size"), [6]);
-  assert.equal(fill(idle), STATUS_COLORS.idle);
+  assert.equal(fill(idle), AGENT_STATUS__COLORS.idle);
 });
 
 test("agent row marks resolve a custom or unknown state through the palette", () => {
-  assert.equal(fill(childOf(agentStateMark("idle", {}) as Element)), STATUS_COLORS.idle);
+  assert.equal(fill(childOf(agentStateMark("idle", {}) as Element)), AGENT_STATUS__COLORS.idle);
   assert.equal(
     fill(childOf(agentStateMark("waiting", { waiting: "#abcdef" }) as Element)),
     "#abcdef",
@@ -102,7 +102,10 @@ test("agent row marks resolve a custom or unknown state through the palette", ()
   );
   assert.equal(
     first(childOf(agentStateMark("blocked", null) as Element), "text_color")?.[0],
-    STATUS_COLORS.blocked,
+    AGENT_STATUS__COLORS.blocked,
   );
-  assert.equal(fill(childOf(agentStateMark("unknown", null) as Element)), STATUS_COLORS.idle);
+  assert.equal(
+    fill(childOf(agentStateMark("unknown", null) as Element)),
+    AGENT_STATUS__COLORS.idle,
+  );
 });

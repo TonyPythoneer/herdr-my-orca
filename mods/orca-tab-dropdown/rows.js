@@ -1,5 +1,5 @@
 import { OFFICIAL_AGENT_KEYS } from "./agent-catalog.js";
-import { FREEBUFF_RUN } from "./freebuff.js";
+import { FREEBUFF__APP_ID, FREEBUFF__RUN } from "./freebuff.js";
 
                                       
 function agentWindow(total, start, full = 5) {
@@ -26,9 +26,9 @@ function freebuffVisible(detected) {
 	return detected === true;
 }
 function freebuffRun(agents) {
-	const run = (agents ?? []).find((agent) => agent?.key === "freebuff")?.run;
+	const run = (agents ?? []).find((agent) => agent?.key === FREEBUFF__APP_ID)?.run;
 	if (Array.isArray(run) && run.length && run.every((part) => typeof part === "string")) return [...run];
-	return [...FREEBUFF_RUN];
+	return [...FREEBUFF__RUN];
 }
 function emptyAgentState(officialCount, freebuff) {
 	return officialCount === 0 && !freebuff;

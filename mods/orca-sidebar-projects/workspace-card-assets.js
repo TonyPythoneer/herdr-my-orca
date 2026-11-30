@@ -1,3 +1,16 @@
+const WORKSPACE_CARD__AGENT_ICON_PATHS = Object.freeze({
+	codex: "mods/orca-assets/codex--orca-header.svg",
+	omp: "mods/orca-assets/omp.svg",
+	gemini: "mods/orca-assets/gemini.png",
+	cursor: "mods/orca-assets/cursor.png",
+	grok: "mods/orca-assets/grok.png",
+	qoder: "mods/orca-assets/qoder.png",
+	hermes: "mods/orca-assets/hermes.png",
+	"dsh-tui": "mods/orca-assets/dsh.png",
+	droid: "mods/orca-assets/droid.svg",
+	kilo: "mods/orca-assets/kilo.svg",
+	aider: "mods/orca-assets/aider.svg"
+});
 const WORKSPACE_CARD__SHARED_ASSET_PATHS = Object.freeze({
 	"mods/orca-sidebar-projects/bell.svg": "mods/orca-assets/bell--orca-context-menu.svg",
 	"mods/orca-sidebar-projects/chevron-down.svg": "mods/orca-assets/chevron-down--orca-files.svg",
@@ -10,4 +23,4 @@ const WORKSPACE_CARD__SHARED_ASSET_PATHS = Object.freeze({
 	"mods/orca-sidebar-projects/square-pen.svg": "mods/orca-assets/square-pen--orca-sidebar-projects.svg"
 });
 
-export { WORKSPACE_CARD__SHARED_ASSET_PATHS };
+export { WORKSPACE_CARD__AGENT_ICON_PATHS, WORKSPACE_CARD__SHARED_ASSET_PATHS };

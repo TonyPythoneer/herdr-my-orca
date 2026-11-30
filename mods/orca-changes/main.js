@@ -16,7 +16,7 @@ import { beginOperation, endOperation } from "./operation-state.js";
 import { panelFrame } from "./panel-motion.js";
 import { DialogButton } from "./dialog-button.js";
 import { SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX, SOURCE_CONTROL__DISCARD_DIALOG_WIDTH_PX, SOURCE_CONTROL__FORCE_PUSH_DIALOG_WIDTH_PX } from "./source-control-dialogs.js";
-import { SOURCE_CONTROL__DISCARD_LIST_MAX_HEIGHT_PX } from "./source-control-layout.js";
+import { SOURCE_CONTROL__DISCARD_LIST_MAX_HEIGHT_PX, SOURCE_CONTROL__NOTE_PADDING_BOTTOM_PX, SOURCE_CONTROL__NOTE_PADDING_X_PX, SOURCE_CONTROL__NOTE_TEXT_SIZE_PX } from "./source-control-layout.js";
 import { SOURCE_CONTROL__MAX_STATUS_ENTRIES_COUNT, SOURCE_CONTROL__REFRESH_INTERVAL_MS } from "./source-control-settings.js";
 import { themeColor } from "./theme-color.js";
 import { dialogShell, windowHandle } from "./dialog-shell.js";
