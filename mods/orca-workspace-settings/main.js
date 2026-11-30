@@ -211,7 +211,7 @@ function checkMark(row) {
 function optionIdentity(row) {
 	const parts = [];
 	const push = (name, value) => {
-		if (value !== void 0 && value !== null) parts.push(`${name}=${value}`);
+		if (value !== void 0 && value !== null) parts.push([name, value]);
 	};
 	push("kind", row.kind);
 	push("key", row.key);
@@ -220,7 +220,7 @@ function optionIdentity(row) {
 	push("project", row.project);
 	push("command", row.command);
 	push("page", row.page);
-	return encodeURIComponent(parts.join("&"));
+	return encodeURIComponent(JSON.stringify(parts));
 }
 const VALUE_TEXT = {
 	[ROW.page]: (row) => `${row.value} ›`,

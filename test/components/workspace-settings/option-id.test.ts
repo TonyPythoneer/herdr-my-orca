@@ -17,6 +17,11 @@ vi.mock("herdr", async (importOriginal) => {
   };
 });
 
+vi.mock("gpui-base", async () => {
+  const kit = await import("../../stubs/gpui-kit");
+  return { h_flex: () => kit.div(), v_flex: () => kit.div() };
+});
+
 declare global {
   var __herdrSpaces: (() => unknown[]) | undefined;
   var __herdrProps: (() => unknown) | undefined;
@@ -79,8 +84,8 @@ const theme: Theme = {
   accent_foreground: "#a",
 };
 
-function rowId(row: Parameters<Nav["menuRow"]>[0], nav: Nav): string | undefined {
-  const rendered = nav.menuRow(row, 0, theme);
+function rowId(row: Parameters<Nav["menuRow"]>[0], nav: Nav, index = 0): string | undefined {
+  const rendered = nav.menuRow(row, index, theme);
   const calls = callsOf(rendered);
   const idCalls = calls.filter(([name]) => name === "id");
   return idCalls.length > 0 ? (idCalls[0][1] as string[])[0] : undefined;
@@ -108,17 +113,33 @@ test("sort page non-gap rows have unique ids", () => {
   assert.equal(new Set(ids).size, ids.length, "duplicate ids on sort page");
 });
 
-test("workspace option IDs use the workspace-options scope and preserve stable suffixes", () => {
+test("workspace option IDs use the workspace-options scope and stable field identities", () => {
   assert.equal(WORKSPACE_OPTIONS__OPTION_ID_PREFIX, "workspace-options--option-");
-  for (const suffix of [
-    "kind%3Dradio%26key%3DsortBy%26value%3Dname",
-    "kind%3Dtoggle%26key%3Dhide",
-  ]) {
-    const id = `${WORKSPACE_OPTIONS__OPTION_ID_PREFIX}${suffix}`;
-    assert.match(id, /^workspace-options--option-/);
-    const oldId = `workspace-settings--option-${suffix}`;
-    assert.equal(oldId.replace("workspace-settings--option-", "workspace-options--option-"), id);
-  }
+  const { nav } = fixture();
+  const row = {
+    kind: "host",
+    host: "remote&project=workspace",
+    label: "Remote",
+  } satisfies Parameters<Nav["menuRow"]>[0];
+  const id = rowId(row, nav);
+  assert.match(id ?? "", /^workspace-options--option-/);
+  assert.equal(rowId(row, nav, 10), id);
+});
+
+test("workspace option IDs keep delimiter-containing fields distinct", () => {
+  const { nav } = fixture();
+  const host = {
+    kind: "host",
+    host: "remote&project=workspace",
+    label: "Remote",
+  } satisfies Parameters<Nav["menuRow"]>[0];
+  const splitFields = {
+    kind: "host",
+    host: "remote",
+    project: "workspace",
+    label: "Remote",
+  } satisfies Parameters<Nav["menuRow"]>[0];
+  assert.notEqual(rowId(host, nav), rowId(splitFields, nav));
 });
 
 test("projectOrder page non-gap rows have unique ids", () => {

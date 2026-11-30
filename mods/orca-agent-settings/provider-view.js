@@ -1,6 +1,7 @@
-import { AGENT_SETTINGS__API_KEY_FIELD_ID_PREFIX, AGENT_SETTINGS__CANCEL_NEW_PROVIDER_BUTTON_ID, AGENT_SETTINGS__CHECK_PROVIDER_BUTTON_ID_PREFIX, AGENT_SETTINGS__DELETE_PROVIDER_BUTTON_ID_PREFIX, AGENT_SETTINGS__EDIT_PROVIDER_BUTTON_ID_PREFIX, AGENT_SETTINGS__MODEL_PROVIDERS_ID, AGENT_SETTINGS__PAGE_ROOT_ID, AGENT_SETTINGS__PROVIDER_HEADER_ID_PREFIX, AGENT_SETTINGS__PROVIDER_HOST_FIELD_ID_PREFIX, AGENT_SETTINGS__PROVIDER_ITEM_ID_PREFIX, AGENT_SETTINGS__PROVIDER_LINK_FIELD_ID_PREFIX, AGENT_SETTINGS__PROVIDER_MODEL_ITEM_ID_PREFIX, AGENT_SETTINGS__PROVIDER_NAME_FIELD_ID_PREFIX, AGENT_SETTINGS__PROVIDER_OFFER_ID_PREFIX, AGENT_SETTINGS__REPLACE_API_KEY_BUTTON_ID_PREFIX, AGENT_SETTINGS__SAVE_PROVIDER_BUTTON_ID_PREFIX, AGENT_SETTINGS__TOGGLE_API_KEY_VISIBILITY_BUTTON_ID_PREFIX } from "./agent-settings-ids.js";
+import { AGENT_SETTINGS__API_KEY_FIELD_ID_PREFIX, AGENT_SETTINGS__CANCEL_NEW_PROVIDER_BUTTON_ID, AGENT_SETTINGS__CHECK_PROVIDER_BUTTON_ID_PREFIX, AGENT_SETTINGS__DELETE_PROVIDER_BUTTON_ID_PREFIX, AGENT_SETTINGS__EDIT_PROVIDER_BUTTON_ID_PREFIX, AGENT_SETTINGS__MODEL_PROVIDERS_ID, AGENT_SETTINGS__PAGE_ROOT_ID, AGENT_SETTINGS__PROVIDER_HEADER_ID_PREFIX, AGENT_SETTINGS__PROVIDER_HOST_FIELD_ID_PREFIX, AGENT_SETTINGS__PROVIDER_ITEM_ID_PREFIX, AGENT_SETTINGS__PROVIDER_LINK_FIELD_ID_PREFIX, AGENT_SETTINGS__PROVIDER_NAME_FIELD_ID_PREFIX, AGENT_SETTINGS__PROVIDER_OFFER_ID_PREFIX, AGENT_SETTINGS__REPLACE_API_KEY_BUTTON_ID_PREFIX, AGENT_SETTINGS__SAVE_PROVIDER_BUTTON_ID_PREFIX, AGENT_SETTINGS__TOGGLE_API_KEY_VISIBILITY_BUTTON_ID_PREFIX } from "./agent-settings-ids.js";
 import { keyHint, linkInfo, presetFor } from "./codex-provider.js";
 import { backButton, icon } from "./parts.js";
+import { providerModelItemId, providerModelNames } from "./components/agent-settings/provider-model-ids.js";
 import { AGENT_SETTINGS__PROVIDERS_EMPTY_STATE_MAX_WIDTH_PX, AGENT_SETTINGS__PROVIDERS_EMPTY_STATE_MIN_HEIGHT_PX, AGENT_SETTINGS__PROVIDERS_PAGE_CONTENT_BOTTOM_PADDING_PX, AGENT_SETTINGS__PROVIDERS_PAGE_CONTENT_MAX_WIDTH_PX, AGENT_SETTINGS__PROVIDERS_PAGE_HEADER_BOTTOM_PADDING_PX, AGENT_SETTINGS__PROVIDERS_PAGE_HEADER_TOP_PADDING_PX, AGENT_SETTINGS__PROVIDERS_PAGE_HORIZONTAL_PADDING_PX, AGENT_SETTINGS__PROVIDER_EDITOR_MIN_INPUT_WIDTH_PX } from "./agent-settings-page-layout.js";
 import { div, svg } from "gpui-kit";
 import { Button, Input, h_flex, v_flex } from "gpui-base";
@@ -17,8 +18,6 @@ const providerIcon = (path) => path ? { icon: iconSrc(path) } : {
 	icon: HARD_DRIVE,
 	tint: true
 };
-const providerModelItemId = (providerId, modelId) => `${AGENT_SETTINGS__PROVIDER_MODEL_ITEM_ID_PREFIX}${encodeURIComponent(JSON.stringify([providerId, modelId]))}`;
-const providerModelNames = (models) => [...new Set(models.filter((model) => typeof model === "string"))];
 function providersPageView(owner) {
 	const t = theme();
 	return v_flex().id(AGENT_SETTINGS__PAGE_ROOT_ID).size_full().min_h(0).overflow_hidden().bg(t.background).text_size(12).child(h_flex().w_full().max_w(760).mx_auto().px(24).pt(20).pb(12).items_center().gap(8).child(backButton(t, () => owner.showTerminals?.())).child(div().text_size(20).font_semibold().text_color(t.foreground).child("Model providers"))).child(v_flex().id(AGENT_SETTINGS__MODEL_PROVIDERS_ID).w_full().min_h(0).flex_1().overflow_y_scrollbar().child(v_flex().w_full().max_w(760).mx_auto().px(24).pb(24).gap(8).child(div().text_size(11).line_height("16px").text_color(t.muted).child("Setup checks whether /models returns a model list; it does not confirm the key was accepted or verify that each agent can chat.")).child(owner.modelProvidersCard(t))));
@@ -172,4 +171,4 @@ function providerFormActions(owner, card, t) {
 	})));
 }
 
-export { modelProvidersView, providerCardView, providerModelItemId, providerModelNames, providersPageView };
+export { modelProvidersView, providerCardView, providersPageView };

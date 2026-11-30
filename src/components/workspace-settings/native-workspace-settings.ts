@@ -478,9 +478,9 @@ function checkMark(row: Row): string {
 }
 
 function optionIdentity(row: Row): string {
-  const parts: string[] = [];
+  const parts: [string, string][] = [];
   const push = (name: string, value: string | undefined | null) => {
-    if (value !== undefined && value !== null) parts.push(`${name}=${value}`);
+    if (value !== undefined && value !== null) parts.push([name, value]);
   };
   push("kind", row.kind);
   push("key", row.key);
@@ -489,7 +489,7 @@ function optionIdentity(row: Row): string {
   push("project", row.project);
   push("command", row.command);
   push("page", row.page);
-  return encodeURIComponent(parts.join("&"));
+  return encodeURIComponent(JSON.stringify(parts));
 }
 
 const VALUE_TEXT: Partial<Record<RowKind, (row: Row) => string>> = {
