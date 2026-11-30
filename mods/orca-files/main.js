@@ -10,6 +10,7 @@ import { resolveTreeKey } from "./tree-nav.js";
 import { searchResults, splitGlobs } from "./text-search.js";
 import { parseStatus } from "./git-status.js";
 import { panelFrame } from "./panel-motion.js";
+import { FILE_EXPLORER__CONFIRM_DELETE_DIALOG_HEIGHT_PX, FILE_EXPLORER__CONFIRM_DELETE_DIALOG_WIDTH_PX, FILE_EXPLORER__ENTRY_MENU_POPUP_WIDTH_PX, FILE_EXPLORER__MORE_POPUP_HEIGHT_WITHOUT_GIT_PX, FILE_EXPLORER__MORE_POPUP_HEIGHT_WITH_GIT_PX, FILE_EXPLORER__MORE_POPUP_WIDTH_PX, FILE_EXPLORER__OPEN_IN_POPUP_GAP_PX, FILE_EXPLORER__OPEN_IN_POPUP_VIEWPORT_MARGIN_PX, FILE_EXPLORER__OPEN_IN_POPUP_WIDTH_PX, FILE_EXPLORER__PREVIEW_FONT_SIZE_PX, FILE_EXPLORER__PROMPT_ACTIONS_GAP_PX, FILE_EXPLORER__PROMPT_BUTTON_HEIGHT_PX, FILE_EXPLORER__PROMPT_BUTTON_HOVER_OPACITY, FILE_EXPLORER__PROMPT_BUTTON_PADDING_X_PX, FILE_EXPLORER__PROMPT_BUTTON_RADIUS_PX, FILE_EXPLORER__PROMPT_BUTTON_TEXT_SIZE_PX, FILE_EXPLORER__PROMPT_DETAIL_TEXT_SIZE_PX, FILE_EXPLORER__PROMPT_ERROR_TEXT_SIZE_PX, FILE_EXPLORER__PROMPT_GAP_PX, FILE_EXPLORER__PROMPT_HINT_TEXT_SIZE_PX, FILE_EXPLORER__PROMPT_INPUT_HEIGHT_PX, FILE_EXPLORER__PROMPT_INPUT_PADDING_X_PX, FILE_EXPLORER__PROMPT_INPUT_RADIUS_PX, FILE_EXPLORER__PROMPT_INPUT_TEXT_SIZE_PX, FILE_EXPLORER__PROMPT_PADDING_PX, FILE_EXPLORER__PROMPT_TEXT_SIZE_PX, FILE_EXPLORER__PROMPT_TITLE_TEXT_SIZE_PX } from "./file-explorer-layout.js";
 import { SPINNER__PERIOD_MS } from "./ui-settings.js";
 import { FILES__BACK_BUTTON_ID, FILES__COLLAPSE_ALL_BUTTON_ID, FILES__CONTENT_SEARCH_BUTTON_ID, FILES__CONTEXT_MENU_ITEM_ID_PREFIX, FILES__EXPLORER_ID, FILES__FILTERS_PANEL_ID, FILES__FILTERS_TOGGLE_BUTTON_ID, FILES__MENU_ID, FILES__MORE_ACTION_ID_PREFIX, FILES__MORE_BUTTON_ID, FILES__MORE_FILTER_TOGGLE_ID_PREFIX, FILES__MORE_MENU_ID, FILES__NAME_SEARCH_BUTTON_ID, FILES__OPEN_IN_APP_ITEM_ID_PREFIX, FILES__OPEN_IN_MENU_ID, FILES__PROMPT_CANCEL_BUTTON_ID, FILES__PROMPT_ID, FILES__PROMPT_SAVE_BUTTON_ID, FILES__QUERY_PANEL_ID, FILES__REFRESH_BUTTON_ID, FILES__SEARCH_CLEAR_BUTTON_ID_PREFIX, FILES__SEARCH_EXCLUDE_FIELD_ID, FILES__SEARCH_FILE_RESULT_ID_PREFIX, FILES__SEARCH_INCLUDE_FIELD_ID, FILES__SEARCH_MATCH_RESULT_ID_PREFIX, FILES__SEARCH_SUMMARY_ID, FILES__TOOLBAR_ID, FILES__TREE_LIST_ID, FILES__TREE_PANEL_ID, FILES__TREE_ROW_ID_PREFIX } from "./files-ids.js";
 import { themeColor } from "./theme-color.js";
@@ -1325,20 +1326,23 @@ var Files = class extends View {
 				cx.notify();
 			}
 		};
-		return v_flex().id(FILES__PROMPT_ID).w_full().min_h(0).p(14).gap(10).bg(t.popover).text_size(12.8).text_color(t.foreground).child(h_flex().items_center().child(div().flex_1().text_size(14).font_semibold().child(prompt.title)).child(div().text_size(11).text_color(t.dim).child("Esc")).on_key_down((e, cx) => {
+		return v_flex().id(FILES__PROMPT_ID).w_full().min_h(0).p(14).gap(10).bg(t.popover).text_size(FILE_EXPLORER__PROMPT_TEXT_SIZE_PX).text_color(t.foreground).child(h_flex().items_center().child(div().flex_1().text_size(14).font_semibold().child(prompt.title)).child(div().text_size(11).text_color(t.dim).child("Esc")).on_key_down((e, cx) => {
 			if (e.key === "escape") {
 				close(cx);
 				cx.stop_propagation();
 			}
-		}).track_focus(this.inputHandle)).child(div().text_size(11).text_color(t.dim).child(prompt.full)).when(Boolean(prompt.error), (el) => el.child(div().text_size(11).text_color(t.ansi1).child(prompt.error ?? ""))).child(Input.new(this.input).h(34).px(10).rounded(8).border_1().border_color(t.input).bg(t.surface).text_size(12.8).text_color(t.foreground).on_key_down((e, cx) => {
+		}).track_focus(this.inputHandle)).child(div().text_size(11).text_color(t.dim).child(prompt.full)).when(Boolean(prompt.error), (el) => el.child(div().text_size(11).text_color(t.ansi1).child(prompt.error ?? ""))).child(this.promptInput(t)).child(this.promptActions(prompt, close, t));
+	}
+	promptInput(t) {
+		return Input.new(this.input).h(34).px(10).rounded(8).border_1().border_color(t.input).bg(t.surface).text_size(FILE_EXPLORER__PROMPT_INPUT_TEXT_SIZE_PX).text_color(t.foreground).on_key_down((e, cx) => {
 			if (e.key === "enter") {
 				this.apply(this.input.value(), cx);
 				cx.stop_propagation();
 			}
-		})).child(this.promptActions(prompt, close, t));
+		});
 	}
 	promptActions(prompt, close, t) {
-		return h_flex().gap(8).justify_end().child(h_flex().id(FILES__PROMPT_CANCEL_BUTTON_ID).h(30).px(12).items_center().rounded(7).border_1().border_color(t.input).text_size(12).cursor_pointer().hover((s) => s.opacity(.88)).on_click((_e, cx) => close(cx)).child("Cancel")).child(h_flex().id(FILES__PROMPT_SAVE_BUTTON_ID).h(30).px(12).items_center().rounded(7).bg(t.solid).text_color(t.solid_foreground).text_size(12).font_medium().cursor_pointer().hover((s) => s.opacity(.88)).on_click((_e, cx) => {
+		return h_flex().gap(8).justify_end().child(h_flex().id(FILES__PROMPT_CANCEL_BUTTON_ID).h(30).px(12).items_center().rounded(7).border_1().border_color(t.input).text_size(12).cursor_pointer().hover((s) => s.opacity(FILE_EXPLORER__PROMPT_BUTTON_HOVER_OPACITY)).on_click((_e, cx) => close(cx)).child("Cancel")).child(h_flex().id(FILES__PROMPT_SAVE_BUTTON_ID).h(30).px(12).items_center().rounded(7).bg(t.solid).text_color(t.solid_foreground).text_size(12).font_medium().cursor_pointer().hover((s) => s.opacity(FILE_EXPLORER__PROMPT_BUTTON_HOVER_OPACITY)).on_click((_e, cx) => {
 			this.apply(this.input.value(), cx);
 			cx.notify();
 		}).child(prompt.busy ? "Saving…" : "Save"));
@@ -1388,20 +1392,20 @@ var Files = class extends View {
 		const { target, overlay } = props() ?? {};
 		this.closeOpenIn();
 		const r = this.rowEdge, vp = globalViewport();
-		const W = 200, GAP = 6, M = 8;
+		const width = 200, gap = 6, margin = 8;
 		let at = "pointer";
 		if (r) {
-			const left = r.left - 4 - GAP - W, right = r.right + GAP;
+			const left = r.left - 4 - gap - width, right = r.right + gap;
 			at = {
-				x: left >= M ? left : right,
+				x: left >= margin ? left : right,
 				y: r.y
 			};
-			if (vp && at.x + W > vp.width - M) at.x = Math.max(M, vp.width - W - M);
+			if (vp && at.x + width > vp.width - margin) at.x = Math.max(margin, vp.width - width - margin);
 		}
 		setShared("orca-files.openIn", openOverlay({
 			mod: MOD__ORCA_FILES_ID,
 			kind: "popup",
-			width: W,
+			width,
 			at,
 			props: {
 				tab: "open-in",

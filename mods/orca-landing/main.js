@@ -1,3 +1,4 @@
+import { WELCOME_PAGE__SHARED_ASSET_PATHS } from "./welcome-page-assets.js";
 import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { MOD__ORCA_TAB_DROPDOWN_ID } from "./mod-ids.js";
 import { themeColor } from "./theme-color.js";
@@ -10,10 +11,6 @@ import { keys, openOverlay, run, spaces, theme } from "herdr";
                                                      
 const LANDING_ASSET_DIR = "mods/orca-landing";
 const SHARED_ASSET_DIR = "mods/orca-assets";
-const SHARED_ASSET_PATHS = Object.freeze({
-	[`${LANDING_ASSET_DIR}/folder-plus.svg`]: `${SHARED_ASSET_DIR}/folder-plus--orca-landing.svg`,
-	[`${LANDING_ASSET_DIR}/git-branch-plus.svg`]: `${SHARED_ASSET_DIR}/git-branch-plus--orca-landing.svg`
-});
 const ACTION = {
 	newSpace: HERDR__COMMAND_ID.spaceNew,
 	previousSpace: "space.prev",
@@ -28,7 +25,7 @@ const KEYCAP_BACKGROUND = "#f0f0f00f";
 const BUTTON_BACKGROUND = "#f0f0f012";
 const BUTTON_HOVER_BACKGROUND = "#f0f0f01f";
 function sharedAsset(path) {
-	return SHARED_ASSET_PATHS[path] ?? `${SHARED_ASSET_DIR}/${path.slice(path.lastIndexOf("/") + 1)}`;
+	return WELCOME_PAGE__SHARED_ASSET_PATHS[path] ?? `${SHARED_ASSET_DIR}/${path.slice(path.lastIndexOf("/") + 1)}`;
 }
 function welcomePageTheme(raw) {
 	return {

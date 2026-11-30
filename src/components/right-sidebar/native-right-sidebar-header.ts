@@ -1,4 +1,5 @@
 import { isGitWorkTree } from "../../services/source-control/work-tree-probe.js";
+import { RIGHT_SIDEBAR_HEADER__SHARED_ASSET_PATHS } from "../../config/definitions/right-sidebar-header-assets.js";
 import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { RIGHT_SIDEBAR__VIEW_SWITCHER_ID } from "../../config/definitions/ui-ids/right-sidebar-ids.js";
 import { RIGHT_SIDEBAR_HEADER__PANEL_TOGGLE_BUTTON_ID_PREFIX } from "../../config/definitions/ui-ids/right-sidebar-header-ids.js";
@@ -218,20 +219,9 @@ export default class PanelHead extends View {
   }
 }
 
-const SHARED_ASSET_PATHS: Record<string, string> = Object.freeze({
-  "mods/orca-right-sidebar-header/files.svg":
-    "mods/orca-assets/files--orca-right-sidebar-header.svg",
-  "mods/orca-right-sidebar-header/git-branch.svg":
-    "mods/orca-assets/git-branch--orca-right-sidebar-header.svg",
-  "mods/orca-right-sidebar-header/list-checks.svg":
-    "mods/orca-assets/list-checks--orca-right-sidebar-header.svg",
-  "mods/orca-right-sidebar-header/panel-right-close.svg":
-    "mods/orca-assets/panel-right-close--orca-right-sidebar-header.svg",
-  "mods/orca-right-sidebar-header/plug.svg": "mods/orca-assets/plug--orca-right-sidebar-header.svg",
-  "mods/orca-right-sidebar-header/workflow.svg":
-    "mods/orca-assets/workflow--orca-right-sidebar-header.svg",
-});
-
 function sharedAsset(path: string): string {
-  return SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
+  return (
+    RIGHT_SIDEBAR_HEADER__SHARED_ASSET_PATHS[path] ??
+    `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`
+  );
 }

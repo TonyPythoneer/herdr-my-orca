@@ -18,7 +18,8 @@
         "mods/orca-pane-header/agent-catalog.js",
         "mods/orca-right-sidebar-agents/agent-catalog.js",
         "mods/orca-status-footer/agent-catalog.js",
-        "mods/orca-tasks/agent-catalog.js"
+        "mods/orca-tasks/agent-catalog.js",
+        "mods/orca-handoff/agent-catalog.js"
       ]
     },
     {
@@ -596,7 +597,8 @@
       "source": "src/config/definitions/agent-status.ts",
       "outputs": [
         "mods/orca-sidebar-projects/agent-status.js",
-        "mods/orca-pane-header/agent-status.js"
+        "mods/orca-pane-header/agent-status.js",
+        "mods/orca-context-menu/agent-status.js"
       ]
     },
     {
@@ -946,6 +948,49 @@
         "mods/orca-files/git-read-options.js",
         "mods/orca-right-sidebar-header/git-read-options.js"
       ]
+    },
+    {
+      "source": "src/config/definitions/context-menu-assets.ts",
+      "outputs": ["mods/orca-context-menu/context-menu-assets.js"]
+    },
+    {
+      "source": "src/config/definitions/workspace-card-assets.ts",
+      "outputs": ["mods/orca-sidebar-projects/workspace-card-assets.js"]
+    },
+    {
+      "source": "src/config/definitions/sidebar-projects-assets.ts",
+      "outputs": ["mods/orca-sidebar-projects/sidebar-projects-assets.js"]
+    },
+    {
+      "source": "src/config/definitions/right-sidebar-header-assets.ts",
+      "outputs": ["mods/orca-right-sidebar-header/right-sidebar-header-assets.js"]
+    },
+    {
+      "source": "src/config/definitions/welcome-page-assets.ts",
+      "outputs": ["mods/orca-landing/welcome-page-assets.js"]
+    },
+    {
+      "source": "src/config/definitions/split-menu-assets.ts",
+      "outputs": ["mods/orca-split-menu/split-menu-assets.js"]
+    },
+    {
+      "source": "src/config/definitions/header-controls-assets.ts",
+      "outputs": ["mods/orca-header/header-controls-assets.js"]
+    },
+    {
+      "source": "src/config/ui-settings/agent-status-colors.ts",
+      "outputs": [
+        "mods/orca-pane-header/agent-status-colors.js",
+        "mods/orca-sidebar-projects/agent-status-colors.js"
+      ]
+    },
+    {
+      "source": "src/config/ui-settings/file-explorer-layout.ts",
+      "outputs": ["mods/orca-files/file-explorer-layout.js"]
+    },
+    {
+      "source": "src/config/ui-settings/left-sidebar-focus.ts",
+      "outputs": ["mods/orca-sidebar-projects/left-sidebar-focus.js"]
     }
   ]
 }

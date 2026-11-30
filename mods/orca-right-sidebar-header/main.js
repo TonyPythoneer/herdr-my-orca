@@ -1,3 +1,4 @@
+import { RIGHT_SIDEBAR_HEADER__SHARED_ASSET_PATHS } from "./right-sidebar-header-assets.js";
 import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { RIGHT_SIDEBAR__VIEW_SWITCHER_ID } from "./right-sidebar-ids.js";
 import { RIGHT_SIDEBAR_HEADER__PANEL_TOGGLE_BUTTON_ID_PREFIX } from "./right-sidebar-header-ids.js";
@@ -181,16 +182,8 @@ var PanelHead = class extends View {
 		return h_flex().w_full().h_full().items_center().pl(8).pr(4).child(sidebarViewSwitcher(t, tools, active));
 	}
 };
-const SHARED_ASSET_PATHS = Object.freeze({
-	"mods/orca-right-sidebar-header/files.svg": "mods/orca-assets/files--orca-right-sidebar-header.svg",
-	"mods/orca-right-sidebar-header/git-branch.svg": "mods/orca-assets/git-branch--orca-right-sidebar-header.svg",
-	"mods/orca-right-sidebar-header/list-checks.svg": "mods/orca-assets/list-checks--orca-right-sidebar-header.svg",
-	"mods/orca-right-sidebar-header/panel-right-close.svg": "mods/orca-assets/panel-right-close--orca-right-sidebar-header.svg",
-	"mods/orca-right-sidebar-header/plug.svg": "mods/orca-assets/plug--orca-right-sidebar-header.svg",
-	"mods/orca-right-sidebar-header/workflow.svg": "mods/orca-assets/workflow--orca-right-sidebar-header.svg"
-});
 function sharedAsset(path) {
-	return SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
+	return RIGHT_SIDEBAR_HEADER__SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
 }
 
 export { PanelHead as default };

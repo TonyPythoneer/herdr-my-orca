@@ -1,12 +1,8 @@
 import { div, svg, type Color } from "gpui-kit";
 import { AGENT_STATUS } from "../../config/definitions/agent-status.js";
+import { AGENT_STATUS__COLORS } from "../../config/ui-settings/agent-status-colors.js";
 
-export const STATUS_COLORS: Record<string, Color> = {
-  blocked: "#ea580c",
-  working: "#eab308",
-  done: "#10b981",
-  idle: "#73737366",
-};
+export const STATUS_COLORS: Record<string, Color> = AGENT_STATUS__COLORS;
 
 export type StatusColors = Partial<Record<string, Color>>;
 

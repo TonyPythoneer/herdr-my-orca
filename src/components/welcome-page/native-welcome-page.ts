@@ -1,3 +1,4 @@
+import { WELCOME_PAGE__SHARED_ASSET_PATHS } from "../../config/definitions/welcome-page-assets.js";
 import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { MOD__ORCA_TAB_DROPDOWN_ID } from "../../config/definitions/mod-ids.js";
 import { View, div, svg, type Color } from "gpui-kit";
@@ -42,10 +43,6 @@ type WelcomePageTheme = { border: Color; muted: Color; foreground: Color; appBac
 
 const LANDING_ASSET_DIR = "mods/orca-landing";
 const SHARED_ASSET_DIR = "mods/orca-assets";
-const SHARED_ASSET_PATHS: Readonly<Record<string, string>> = Object.freeze({
-  [`${LANDING_ASSET_DIR}/folder-plus.svg`]: `${SHARED_ASSET_DIR}/folder-plus--orca-landing.svg`,
-  [`${LANDING_ASSET_DIR}/git-branch-plus.svg`]: `${SHARED_ASSET_DIR}/git-branch-plus--orca-landing.svg`,
-});
 
 const ACTION = {
   newSpace: HERDR__COMMAND_ID.spaceNew,
@@ -63,7 +60,10 @@ const BUTTON_BACKGROUND: Color = "#f0f0f012";
 const BUTTON_HOVER_BACKGROUND: Color = "#f0f0f01f";
 
 function sharedAsset(path: string): string {
-  return SHARED_ASSET_PATHS[path] ?? `${SHARED_ASSET_DIR}/${path.slice(path.lastIndexOf("/") + 1)}`;
+  return (
+    WELCOME_PAGE__SHARED_ASSET_PATHS[path] ??
+    `${SHARED_ASSET_DIR}/${path.slice(path.lastIndexOf("/") + 1)}`
+  );
 }
 
 function welcomePageTheme(raw: Record<string, string>): WelcomePageTheme {

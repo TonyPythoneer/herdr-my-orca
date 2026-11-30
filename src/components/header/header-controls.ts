@@ -1,3 +1,4 @@
+import { HEADER_CONTROLS__SHARED_ASSET_PATHS } from "../../config/definitions/header-controls-assets.js";
 import { PANE__COMMAND_ID } from "../../config/definitions/pane-commands.js";
 import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { MOD__ORCA_TAB_DROPDOWN_ID } from "../../config/definitions/mod-ids.js";
@@ -27,17 +28,11 @@ import { handleMouseDown, renderTabItem, tint, type TabBarFrame } from "./tab-it
 import type { HeaderTheme, Tabs } from "./types.js";
 import type { LayoutNode, WindowState } from "../../services/desktop/layout-types.js";
 
-const SHARED_ASSET_PATHS: Record<string, string> = {
-  "mods/orca-header/chevron-left.svg": "mods/orca-assets/chevron-left--orca-header.svg",
-  "mods/orca-header/chevron-right.svg": "mods/orca-assets/chevron-right--orca-header.svg",
-  "mods/orca-header/close.svg": "mods/orca-assets/close--orca-header.svg",
-  "mods/orca-header/git-branch.svg": "mods/orca-assets/git-branch--orca-header.svg",
-  "mods/orca-header/minimize-2.svg": "mods/orca-assets/minimize-2--orca-header.svg",
-  "mods/orca-header/plus.svg": "mods/orca-assets/plus--orca-header.svg",
-};
-
 function sharedAsset(path: string): string {
-  return SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
+  return (
+    HEADER_CONTROLS__SHARED_ASSET_PATHS[path] ??
+    `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`
+  );
 }
 
 export type SidebarFrame = {

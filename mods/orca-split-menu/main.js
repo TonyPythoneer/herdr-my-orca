@@ -1,3 +1,4 @@
+import { SPLIT_MENU__SHARED_ASSET_PATHS } from "./split-menu-assets.js";
 import { PANE__COMMAND_ID } from "./pane-commands.js";
 import { MOD__ORCA_CHANGES_ID, MOD__ORCA_FILES_ID } from "./mod-ids.js";
 import { SPLIT_MENU__CLOSE_SPLIT_PANE_ID, SPLIT_MENU__ROOT_ID, SPLIT_MENU__SPLIT_DOWN_WITH_FILE_BROWSER_ID, SPLIT_MENU__SPLIT_DOWN_WITH_GIT_CHANGES_ID, SPLIT_MENU__SPLIT_IN_FOLDER_DOWN_ID, SPLIT_MENU__SPLIT_IN_FOLDER_RIGHT_ID, SPLIT_MENU__SPLIT_RIGHT_WITH_FILE_BROWSER_ID, SPLIT_MENU__SPLIT_RIGHT_WITH_GIT_CHANGES_ID, SPLIT_MENU__SPLIT_TERMINAL_DOWN_ID, SPLIT_MENU__SPLIT_TERMINAL_LEFT_ID, SPLIT_MENU__SPLIT_TERMINAL_RIGHT_ID, SPLIT_MENU__SPLIT_TERMINAL_UP_ID, SPLIT_MENU__TOGGLE_PANE_EXPANSION_ID } from "./split-menu-ids.js";
@@ -269,16 +270,8 @@ var SplitMenu = class extends View {
 		return v_flex().id(SPLIT_MENU__ROOT_ID).track_focus(this.handle).w_full().min_h(0).p(6).bg(t.popover).text_size(13).on_key_down((e, cx) => this.handleKeyDown(e, cx, list)).children([h_flex().px(10).pt(4).pb(6).items_center().justify_between().child(div().text_size(11).font_semibold().text_color(t.muted).child("SPLIT TERMINAL")).child(div().text_size(10).text_color(t.muted).child("↑↓ Navigate • ↵ Select • Esc")), ...list.map((_it, i) => this.row(list, i, look))]);
 	}
 };
-const SHARED_ASSET_PATHS = Object.freeze({
-	"mods/orca-split-menu/file-text.svg": "mods/orca-assets/file-text--orca-split-menu.svg",
-	"mods/orca-split-menu/folder.svg": "mods/orca-assets/folder--orca-files.svg",
-	"mods/orca-split-menu/git-branch.svg": "mods/orca-assets/git-branch--orca-header.svg",
-	"mods/orca-split-menu/minimize-2.svg": "mods/orca-assets/minimize-2--orca-context-menu.svg",
-	"mods/orca-split-menu/panel-right-close.svg": "mods/orca-assets/panel-right-close--orca-context-menu.svg",
-	"mods/orca-split-menu/x.svg": "mods/orca-assets/x--orca-context-menu.svg"
-});
 function sharedAsset(path) {
-	return SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
+	return SPLIT_MENU__SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
 }
 
 export { SplitMenu as default };

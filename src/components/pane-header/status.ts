@@ -8,6 +8,7 @@ import {
 } from "../../config/ui-settings/pane-header.js";
 import { themeColor } from "../../primitives/theme-color.js";
 import { AGENT_STATUS } from "../../config/definitions/agent-status.js";
+import { AGENT_STATUS__COLORS } from "../../config/ui-settings/agent-status-colors.js";
 import type { TerminalInfo } from "../../composables/agent-group/agent-group-membership.js";
 
 export const ASSET_DIR = "mods/orca-assets";
@@ -21,13 +22,6 @@ export type StatusPalette = {
 
 export type MarkTheme = { muted: string };
 
-export const STATUS_COLORS: StatusPalette = {
-  blocked: "#ea580c",
-  working: "#eab308",
-  done: "#10b981",
-  idle: "#73737366",
-};
-
 const BLOCKED_ICON = `${ASSET_DIR}/message-circle-question.svg`;
 const WORKING_ICON = `${ASSET_DIR}/agent-working-spinner.svg`;
 
@@ -39,9 +33,9 @@ const dot = (size: Length, inner: Length, color: Color): NativeElement =>
 export function statusMark(
   status: string | null | undefined,
   size: Length = PANE_HEADER__STATUS_MARK_DEFAULT_SIZE_PX,
-  colors: StatusPalette | null = STATUS_COLORS,
+  colors: StatusPalette | null = AGENT_STATUS__COLORS,
 ): NativeElement {
-  const c = colors ?? STATUS_COLORS;
+  const c = colors ?? AGENT_STATUS__COLORS;
   if (status === AGENT_STATUS.blocked) {
     return box(size).child(svg(BLOCKED_ICON).size(size).flex_none().text_color(c.blocked));
   }

@@ -1,9 +1,10 @@
+import { SIDEBAR_PROJECTS__SHARED_ASSET_PATHS } from "./sidebar-projects-assets.js";
 import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { MOD__ORCA_CONTEXT_MENU_ID } from "./mod-ids.js";
 import { LAYOUT__CENTER_STACK_ID, LAYOUT__TERMINALS_PAGE_ID } from "./layout-ids.js";
 import { SIDEBAR_PROJECTS__MAX_RETAINED_OPERATIONS_COUNT, SIDEBAR_PROJECTS__NEW_CHECK_INTERVAL_MS, SIDEBAR_PROJECTS__SAVED_CHECK_INTERVAL_MS, SIDEBAR_PROJECTS__STALE_CHECK_TTL_MS, SIDEBAR_PROJECTS__WORKSPACE_REFRESH_INTERVAL_MS } from "./sidebar-projects-policy.js";
-import { avatarFile, avatarUrlFor, ensureAvatar, parseRemote, tint } from "./project.js";
 import { PULL_REQUEST__LOOKUP_PAGE_SIZE_COUNT, PULL_REQUEST__MAX_INFLIGHT_LOOKUPS_COUNT } from "./git-review-policy.js";
+import { avatarFile, avatarUrlFor, ensureAvatar, parseRemote, tint } from "./project.js";
 import { repoMark } from "./project-mark.js";
 import { getProjectGroupHeaderPaddingLeft } from "./indentation.js";
 import { tip, tipMark } from "./tip.js";
@@ -1227,19 +1228,8 @@ function newWorkspaceRow(cx, props) {
 	if (!isEntity(entity)) throw new Error("View context returned an invalid entity");
 	return entity;
 }
-const SHARED_ASSET_PATHS = Object.freeze({
-	"mods/orca-sidebar-projects/bell.svg": "mods/orca-assets/bell--orca-context-menu.svg",
-	"mods/orca-sidebar-projects/chevron-down.svg": "mods/orca-assets/chevron-down--orca-files.svg",
-	"mods/orca-sidebar-projects/chevron-right.svg": "mods/orca-assets/chevron-right--orca-agent-settings.svg",
-	"mods/orca-sidebar-projects/ellipsis.svg": "mods/orca-assets/ellipsis--orca-pane-header.svg",
-	"mods/orca-sidebar-projects/folder-plus.svg": "mods/orca-assets/folder-plus--orca-sidebar-projects.svg",
-	"mods/orca-sidebar-projects/folder.svg": "mods/orca-assets/folder--orca-sidebar-projects.svg",
-	"mods/orca-sidebar-projects/git-branch.svg": "mods/orca-assets/git-branch--orca-header.svg",
-	"mods/orca-sidebar-projects/plus.svg": "mods/orca-assets/plus--orca-float-workspace.svg",
-	"mods/orca-sidebar-projects/square-pen.svg": "mods/orca-assets/square-pen--orca-sidebar-projects.svg"
-});
 function sharedAsset(path) {
-	return SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
+	return SIDEBAR_PROJECTS__SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
 }
 
 export { Spaces as default };

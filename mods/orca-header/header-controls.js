@@ -1,3 +1,4 @@
+import { HEADER_CONTROLS__SHARED_ASSET_PATHS } from "./header-controls-assets.js";
 import { PANE__COMMAND_ID } from "./pane-commands.js";
 import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { MOD__ORCA_TAB_DROPDOWN_ID } from "./mod-ids.js";
@@ -11,16 +12,8 @@ import { h_flex } from "gpui-base";
 import { openOverlay, panes, run } from "herdr";
 
                                            
-const SHARED_ASSET_PATHS = {
-	"mods/orca-header/chevron-left.svg": "mods/orca-assets/chevron-left--orca-header.svg",
-	"mods/orca-header/chevron-right.svg": "mods/orca-assets/chevron-right--orca-header.svg",
-	"mods/orca-header/close.svg": "mods/orca-assets/close--orca-header.svg",
-	"mods/orca-header/git-branch.svg": "mods/orca-assets/git-branch--orca-header.svg",
-	"mods/orca-header/minimize-2.svg": "mods/orca-assets/minimize-2--orca-header.svg",
-	"mods/orca-header/plus.svg": "mods/orca-assets/plus--orca-header.svg"
-};
 function sharedAsset(path) {
-	return SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
+	return HEADER_CONTROLS__SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
 }
 function addSidebarToggle(row, view, { t, sidebar, w, leftPad }) {
 	const label = sidebar?.hidden ? "Expand sidebar" : "Collapse sidebar";

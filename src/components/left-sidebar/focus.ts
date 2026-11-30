@@ -1,8 +1,8 @@
 import {
   LEFT_SIDEBAR__FOCUS_LOST_TICK_LIMIT_COUNT,
   LEFT_SIDEBAR__FOCUS_WATCH_INTERVAL_MS,
-  LEFT_SIDEBAR__TYPE_AHEAD_RESET_MS,
 } from "../../config/system-settings/left-sidebar-focus-policy.js";
+import { LEFT_SIDEBAR__TYPE_AHEAD_RESET_MS } from "../../config/ui-settings/left-sidebar-focus.js";
 import {
   div,
   type Color,

@@ -1,3 +1,4 @@
+import { AGENT_STATUS } from "../definitions/agent-status.js";
 import { PANE__COMMAND_ID } from "../definitions/pane-commands.js";
 
 export const CONTEXT_MENU__COMMAND_ID = {
@@ -71,8 +72,8 @@ export const CONTEXT_MENU__TARGET_KIND = {
 } as const;
 
 export const CONTEXT_MENU__AGENT_STATUS = {
-  working: "working",
-  blocked: "blocked",
+  working: AGENT_STATUS.working,
+  blocked: AGENT_STATUS.blocked,
 } as const;
 
 export const CONTEXT_MENU__ACTION_LABEL = {

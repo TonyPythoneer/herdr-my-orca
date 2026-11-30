@@ -1,4 +1,5 @@
 import { HERDR__COMMAND_ID } from "./herdr-commands.js";
+import { AGENT, AGENT_DEFINITIONS } from "./agent-catalog.js";
 import { HANDOFF__COPY_PROMPT_BUTTON_ID, HANDOFF__DIALOG_CLOSE_BUTTON_ID, HANDOFF__DIALOG_ID, HANDOFF__START_ACTION_BUTTON_ID, HANDOFF__TARGET_AGENT_SELECTION_ITEM_ID_PREFIX } from "./handoff-ids.js";
 import { copyText } from "./clip.js";
 import { DialogButton } from "./dialog-button.js";
@@ -11,29 +12,29 @@ import { agents, closeOverlay, exec, hc, knownAgents, panes, props, run, spaces,
                                                        
 const AGENT_CATALOG = [
 	{
-		id: "claude",
+		id: AGENT.claude,
 		name: "Claude Code",
-		run: ["claude"]
+		run: [...AGENT_DEFINITIONS.claude.defaultRun]
 	},
 	{
-		id: "opencode",
+		id: AGENT.opencode,
 		name: "OpenCode",
-		run: ["opencode"]
+		run: [...AGENT_DEFINITIONS.opencode.defaultRun]
 	},
 	{
-		id: "codex",
+		id: AGENT.codex,
 		name: "Codex",
 		run: ["codex"]
 	},
 	{
-		id: "pi",
+		id: AGENT.pi,
 		name: "Pi",
-		run: ["pi"]
+		run: [...AGENT_DEFINITIONS.pi.defaultRun]
 	},
 	{
-		id: "gemini",
+		id: AGENT.gemini,
 		name: "Gemini",
-		run: ["gemini"]
+		run: [...AGENT_DEFINITIONS.gemini.defaultRun]
 	},
 	{
 		id: "agy",
@@ -41,7 +42,7 @@ const AGENT_CATALOG = [
 		run: ["agy"]
 	},
 	{
-		id: "cursor",
+		id: AGENT.cursor,
 		name: "Cursor Agent",
 		run: ["cursor-agent"]
 	},

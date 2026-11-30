@@ -1,13 +1,9 @@
 import { AGENT_STATUS } from "./agent-status.js";
+import { AGENT_STATUS__COLORS } from "./agent-status-colors.js";
 import { div, svg } from "gpui-kit";
 
                                         
-const STATUS_COLORS = {
-	blocked: "#ea580c",
-	working: "#eab308",
-	done: "#10b981",
-	idle: "#73737366"
-};
+const STATUS_COLORS = AGENT_STATUS__COLORS;
 const box = (size) => div().size(size).flex_none().flex().items_center().justify_center();
 const dot = (size, inner, color) => box(size).child(div().size(inner).rounded_full().flex_none().bg(color));
 function statusMark(status, size = 12, colors = STATUS_COLORS) {

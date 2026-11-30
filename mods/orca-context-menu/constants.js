@@ -1,3 +1,4 @@
+import { AGENT_STATUS } from "./agent-status.js";
 import { PANE__COMMAND_ID } from "./pane-commands.js";
 
                                          
@@ -69,8 +70,8 @@ const CONTEXT_MENU__TARGET_KIND = {
 	global: "global"
 };
 const CONTEXT_MENU__AGENT_STATUS = {
-	working: "working",
-	blocked: "blocked"
+	working: AGENT_STATUS.working,
+	blocked: AGENT_STATUS.blocked
 };
 const CONTEXT_MENU__ACTION_LABEL = {
 	changeTitle: "Change Title",

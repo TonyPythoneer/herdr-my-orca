@@ -1,3 +1,4 @@
+import { SPLIT_MENU__SHARED_ASSET_PATHS } from "../../config/definitions/split-menu-assets.js";
 import { PANE__COMMAND_ID } from "../../config/definitions/pane-commands.js";
 import { MOD__ORCA_CHANGES_ID, MOD__ORCA_FILES_ID } from "../../config/definitions/mod-ids.js";
 import {
@@ -429,16 +430,9 @@ export default class SplitMenu extends View {
   }
 }
 
-const SHARED_ASSET_PATHS: Record<string, string> = Object.freeze({
-  "mods/orca-split-menu/file-text.svg": "mods/orca-assets/file-text--orca-split-menu.svg",
-  "mods/orca-split-menu/folder.svg": "mods/orca-assets/folder--orca-files.svg",
-  "mods/orca-split-menu/git-branch.svg": "mods/orca-assets/git-branch--orca-header.svg",
-  "mods/orca-split-menu/minimize-2.svg": "mods/orca-assets/minimize-2--orca-context-menu.svg",
-  "mods/orca-split-menu/panel-right-close.svg":
-    "mods/orca-assets/panel-right-close--orca-context-menu.svg",
-  "mods/orca-split-menu/x.svg": "mods/orca-assets/x--orca-context-menu.svg",
-});
-
 function sharedAsset(path: string): string {
-  return SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
+  return (
+    SPLIT_MENU__SHARED_ASSET_PATHS[path] ??
+    `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`
+  );
 }

@@ -78,6 +78,35 @@ import {
   searchWorkspaceText,
 } from "../../services/files/workspace-files.js";
 import { panelFrame } from "../right-sidebar/panel-motion.js";
+import {
+  FILE_EXPLORER__CONFIRM_DELETE_DIALOG_HEIGHT_PX,
+  FILE_EXPLORER__CONFIRM_DELETE_DIALOG_WIDTH_PX,
+  FILE_EXPLORER__ENTRY_MENU_POPUP_WIDTH_PX,
+  FILE_EXPLORER__MORE_POPUP_HEIGHT_WITHOUT_GIT_PX,
+  FILE_EXPLORER__MORE_POPUP_HEIGHT_WITH_GIT_PX,
+  FILE_EXPLORER__MORE_POPUP_WIDTH_PX,
+  FILE_EXPLORER__OPEN_IN_POPUP_GAP_PX,
+  FILE_EXPLORER__OPEN_IN_POPUP_VIEWPORT_MARGIN_PX,
+  FILE_EXPLORER__OPEN_IN_POPUP_WIDTH_PX,
+  FILE_EXPLORER__PREVIEW_FONT_SIZE_PX,
+  FILE_EXPLORER__PROMPT_ACTIONS_GAP_PX,
+  FILE_EXPLORER__PROMPT_BUTTON_HEIGHT_PX,
+  FILE_EXPLORER__PROMPT_BUTTON_HOVER_OPACITY,
+  FILE_EXPLORER__PROMPT_BUTTON_PADDING_X_PX,
+  FILE_EXPLORER__PROMPT_BUTTON_RADIUS_PX,
+  FILE_EXPLORER__PROMPT_BUTTON_TEXT_SIZE_PX,
+  FILE_EXPLORER__PROMPT_DETAIL_TEXT_SIZE_PX,
+  FILE_EXPLORER__PROMPT_ERROR_TEXT_SIZE_PX,
+  FILE_EXPLORER__PROMPT_GAP_PX,
+  FILE_EXPLORER__PROMPT_HINT_TEXT_SIZE_PX,
+  FILE_EXPLORER__PROMPT_INPUT_HEIGHT_PX,
+  FILE_EXPLORER__PROMPT_INPUT_PADDING_X_PX,
+  FILE_EXPLORER__PROMPT_INPUT_RADIUS_PX,
+  FILE_EXPLORER__PROMPT_INPUT_TEXT_SIZE_PX,
+  FILE_EXPLORER__PROMPT_PADDING_PX,
+  FILE_EXPLORER__PROMPT_TEXT_SIZE_PX,
+  FILE_EXPLORER__PROMPT_TITLE_TEXT_SIZE_PX,
+} from "../../config/ui-settings/file-explorer-layout.js";
 import { SPINNER__PERIOD_MS } from "../../config/ui-settings/primitives/ui-settings.js";
 import {
   FILES__BACK_BUTTON_ID,
@@ -410,8 +439,8 @@ function confirmDelete(loc: WorkspaceTarget, full: string): unknown {
   return openOverlay({
     mod: MOD__ORCA_CONFIRM_ID,
     kind: "dialog",
-    width: 420,
-    height: 180,
+    width: FILE_EXPLORER__CONFIRM_DELETE_DIALOG_WIDTH_PX,
+    height: FILE_EXPLORER__CONFIRM_DELETE_DIALOG_HEIGHT_PX,
     props: {
       title: "Delete?",
       detail: `${full}\nHost: ${loc.on ?? "local"}`,
@@ -1061,7 +1090,7 @@ export default class Files extends View {
             ? content.slice(0, FILES__MAX_PREVIEW_CHARACTER_COUNT) + "\n… (file truncated)"
             : content,
         font_family: String(settings().font_family ?? ""),
-        font_size: 12,
+        font_size: FILE_EXPLORER__PREVIEW_FONT_SIZE_PX,
         syntax: {
           keyword: t.ansi5,
           string: t.ansi2,
@@ -1104,7 +1133,7 @@ export default class Files extends View {
     openOverlay({
       mod: MOD__ORCA_FILES_ID,
       kind: "popup",
-      width: 256,
+      width: FILE_EXPLORER__ENTRY_MENU_POPUP_WIDTH_PX,
       props: { tab: "file", target: { path, dir: entry.dir, location: location() } },
     });
   }
@@ -1619,16 +1648,24 @@ export default class Files extends View {
       .id(FILES__PROMPT_ID)
       .w_full()
       .min_h(0)
-      .p(14)
-      .gap(10)
+      .p(FILE_EXPLORER__PROMPT_PADDING_PX)
+      .gap(FILE_EXPLORER__PROMPT_GAP_PX)
       .bg(t.popover)
-      .text_size(12.8)
+      .text_size(FILE_EXPLORER__PROMPT_TEXT_SIZE_PX)
       .text_color(t.foreground)
       .child(
         h_flex()
           .items_center()
-          .child(div().flex_1().text_size(14).font_semibold().child(prompt.title))
-          .child(div().text_size(11).text_color(t.dim).child("Esc"))
+          .child(
+            div()
+              .flex_1()
+              .text_size(FILE_EXPLORER__PROMPT_TITLE_TEXT_SIZE_PX)
+              .font_semibold()
+              .child(prompt.title),
+          )
+          .child(
+            div().text_size(FILE_EXPLORER__PROMPT_HINT_TEXT_SIZE_PX).text_color(t.dim).child("Esc"),
+          )
           .on_key_down((e, cx) => {
             if (e.key === "escape") {
               close(cx);
@@ -1637,67 +1674,74 @@ export default class Files extends View {
           })
           .track_focus(this.inputHandle),
       )
-      .child(div().text_size(11).text_color(t.dim).child(prompt.full))
+      .child(
+        div()
+          .text_size(FILE_EXPLORER__PROMPT_DETAIL_TEXT_SIZE_PX)
+          .text_color(t.dim)
+          .child(prompt.full),
+      )
       .when(Boolean(prompt.error), (el) =>
         el.child(
           div()
-            .text_size(11)
+            .text_size(FILE_EXPLORER__PROMPT_ERROR_TEXT_SIZE_PX)
             .text_color(t.ansi1)
             .child(prompt.error ?? ""),
         ),
       )
-      .child(
-        Input.new(this.input)
-          .h(34)
-          .px(10)
-          .rounded(8)
-          .border_1()
-          .border_color(t.input)
-          .bg(t.surface)
-          .text_size(12.8)
-          .text_color(t.foreground)
-          .on_key_down((e, cx) => {
-            if (e.key === "enter") {
-              void this.apply(this.input.value(), cx);
-              cx.stop_propagation();
-            }
-          }),
-      )
+      .child(this.promptInput(t))
       .child(this.promptActions(prompt, close, t));
+  }
+
+  promptInput(t: FileTheme): NativeElement {
+    return Input.new(this.input)
+      .h(FILE_EXPLORER__PROMPT_INPUT_HEIGHT_PX)
+      .px(FILE_EXPLORER__PROMPT_INPUT_PADDING_X_PX)
+      .rounded(FILE_EXPLORER__PROMPT_INPUT_RADIUS_PX)
+      .border_1()
+      .border_color(t.input)
+      .bg(t.surface)
+      .text_size(FILE_EXPLORER__PROMPT_INPUT_TEXT_SIZE_PX)
+      .text_color(t.foreground)
+      .on_key_down((e, cx) => {
+        if (e.key === "enter") {
+          void this.apply(this.input.value(), cx);
+          cx.stop_propagation();
+        }
+      });
   }
 
   promptActions(prompt: FilePrompt, close: (cx: UiContext) => void, t: FileTheme): NativeElement {
     return h_flex()
-      .gap(8)
+      .gap(FILE_EXPLORER__PROMPT_ACTIONS_GAP_PX)
       .justify_end()
       .child(
         h_flex()
           .id(FILES__PROMPT_CANCEL_BUTTON_ID)
-          .h(30)
-          .px(12)
+          .h(FILE_EXPLORER__PROMPT_BUTTON_HEIGHT_PX)
+          .px(FILE_EXPLORER__PROMPT_BUTTON_PADDING_X_PX)
           .items_center()
-          .rounded(7)
+          .rounded(FILE_EXPLORER__PROMPT_BUTTON_RADIUS_PX)
           .border_1()
           .border_color(t.input)
-          .text_size(12)
+          .text_size(FILE_EXPLORER__PROMPT_BUTTON_TEXT_SIZE_PX)
           .cursor_pointer()
-          .hover((s) => s.opacity(0.88))
+          .hover((s) => s.opacity(FILE_EXPLORER__PROMPT_BUTTON_HOVER_OPACITY))
           .on_click((_e, cx) => close(cx))
           .child("Cancel"),
       )
       .child(
         h_flex()
           .id(FILES__PROMPT_SAVE_BUTTON_ID)
-          .h(30)
-          .px(12)
+          .h(FILE_EXPLORER__PROMPT_BUTTON_HEIGHT_PX)
+          .px(FILE_EXPLORER__PROMPT_BUTTON_PADDING_X_PX)
           .items_center()
-          .rounded(7)
+          .rounded(FILE_EXPLORER__PROMPT_BUTTON_RADIUS_PX)
           .bg(t.solid)
           .text_color(t.solid_foreground)
-          .text_size(12)
+          .text_size(FILE_EXPLORER__PROMPT_BUTTON_TEXT_SIZE_PX)
           .font_medium()
           .cursor_pointer()
-          .hover((s) => s.opacity(0.88))
+          .hover((s) => s.opacity(FILE_EXPLORER__PROMPT_BUTTON_HOVER_OPACITY))
           .on_click((_e, cx) => {
             void this.apply(this.input.value(), cx);
             cx.notify();
@@ -1836,22 +1880,23 @@ export default class Files extends View {
     this.closeOpenIn();
     const r = this.rowEdge,
       vp = globalViewport();
-    const W = 200,
-      GAP = 6,
-      M = 8;
+    const width = FILE_EXPLORER__OPEN_IN_POPUP_WIDTH_PX,
+      gap = FILE_EXPLORER__OPEN_IN_POPUP_GAP_PX,
+      margin = FILE_EXPLORER__OPEN_IN_POPUP_VIEWPORT_MARGIN_PX;
     let at: "pointer" | { x: number; y: number } = "pointer";
     if (r) {
-      const left = r.left - 4 - GAP - W,
-        right = r.right + GAP;
-      at = { x: left >= M ? left : right, y: r.y };
-      if (vp && at.x + W > vp.width - M) at.x = Math.max(M, vp.width - W - M);
+      const left = r.left - 4 - gap - width,
+        right = r.right + gap;
+      at = { x: left >= margin ? left : right, y: r.y };
+      if (vp && at.x + width > vp.width - margin)
+        at.x = Math.max(margin, vp.width - width - margin);
     }
     setShared(
       "orca-files.openIn",
       openOverlay({
         mod: MOD__ORCA_FILES_ID,
         kind: "popup",
-        width: W,
+        width,
         at,
         props: { tab: "open-in", target, root: this.root, menu: overlay },
       }),
@@ -1980,8 +2025,10 @@ export default class Files extends View {
           openOverlay({
             mod: MOD__ORCA_FILES_ID,
             kind: "popup",
-            width: 192,
-            height: this.git ? 140 : 112,
+            width: FILE_EXPLORER__MORE_POPUP_WIDTH_PX,
+            height: this.git
+              ? FILE_EXPLORER__MORE_POPUP_HEIGHT_WITH_GIT_PX
+              : FILE_EXPLORER__MORE_POPUP_HEIGHT_WITHOUT_GIT_PX,
             props: { tab: "more", root: this.root, git: this.git },
           }),
         true,
