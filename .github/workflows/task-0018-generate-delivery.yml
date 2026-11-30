@@ -6,17 +6,39 @@ on:
 permissions:
   contents: read
 jobs:
-  audit:
+  generate:
     if: github.head_ref == 'ci/task-0018-generate-delivery'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: f75577969998c07fb0abc9391e5ad42ab0d4351c
+          ref: 8f6632884cb7bf296e0a927f153e951758a0796a
+          fetch-depth: 3
           persist-credentials: false
-      - name: Audit target identifiers and references
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: npm ci --no-audit --no-fund
+      - name: Format changed Task 18 source and documentation
         run: |
-          git grep -n -E 'SIDEBAR_PROJECTS__(AGENT_SELECT|SELECT_PROVIDER|AGENT_ENABLE_SWITCH|AGENT_INSTALL_LINK|AGENT_ROW|SELECTION_INDICATOR|PROVIDER_SELECTION_INDICATOR|GLOBAL_SELECTION_INDICATOR|AGENT_AVATAR_HIGHLIGHT)|AGENT_SETTINGS__(SELECT_PROVIDER_ID_PREFIX|AGENT_ROW_ID_PREFIX|AGENT_ROW_PROVIDER_ID_PREFIX|AVATAR_HIGHLIGHT_ID_PREFIX|AGENT_ROW_PROVIDER_ADD_ID)|HEADER__(PANEL|SIDEBAR)_NATIVE_CLOCK_ID|header--(panel|sidebar)-native-clock|sidebar-projects--(select-agent|select-provider|agent-enable-switch|install-agent|agent-row|selection-indicator|avatar-highlight)' -- src test scripts ui-snapshot docs ':!docs/epic-management' ':!docs/ui-id-classification.md' || true
-      - name: Audit all dynamic UI ID sites
+          mapfile -t paths < <(git diff --name-only f75577969998c07fb0abc9391e5ad42ab0d4351c -- src test docs orca-ui)
+          ./node_modules/.bin/vp fmt "${paths[@]}"
+      - run: npm run pack:ts
+      - run: ./node_modules/.bin/vpx src/tooling/build-orca-ui.ts --out . --force
+      - name: Emit exact generated and formatted candidate files
         run: |
-          git grep -n -E 'ID_PREFIX\}\$\{|IdPrefix\}\$\{|\.id\(`|\.id\([a-z]|\.new\(`|IconButton\(' -- src/components src/primitives src/composables || true
+          node --input-type=module <<'JS'
+          import { execFileSync } from 'node:child_process';
+          import { readFileSync, statSync } from 'node:fs';
+          const git = (args) => execFileSync('git', args, {encoding: 'utf8'}).trim().split('\n').filter(Boolean);
+          const paths = [...new Set([...git(['diff', '--name-only']), ...git(['ls-files', '--others', '--exclude-standard'])])];
+          for (const path of paths) {
+            const content = readFileSync(path, 'utf8');
+            const mode = statSync(path).mode & 0o111 ? '100755' : '100644';
+            for (let offset = 0; offset < content.length; offset += 4000) {
+              console.log('T0018_GENERATED ' + JSON.stringify({path, mode, offset, content: content.slice(offset, offset+4000)}));
+            }
+          }
+          JS
+      - run: ./node_modules/.bin/vpx src/tooling/build-orca-ui.ts --check --out .
+      - run: npm run check:ui-ids
