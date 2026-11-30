@@ -17,6 +17,8 @@ const providerIcon = (path) => path ? { icon: iconSrc(path) } : {
 	icon: HARD_DRIVE,
 	tint: true
 };
+const providerModelItemId = (providerId, modelId) => `${AGENT_SETTINGS__PROVIDER_MODEL_ITEM_ID_PREFIX}${encodeURIComponent(JSON.stringify([providerId, modelId]))}`;
+const providerModelNames = (models) => [...new Set(models.filter((model) => typeof model === "string"))];
 function providersPageView(owner) {
 	const t = theme();
 	return v_flex().id(AGENT_SETTINGS__PAGE_ROOT_ID).size_full().min_h(0).overflow_hidden().bg(t.background).text_size(12).child(h_flex().w_full().max_w(760).mx_auto().px(24).pt(20).pb(12).items_center().gap(8).child(backButton(t, () => owner.showTerminals?.())).child(div().text_size(20).font_semibold().text_color(t.foreground).child("Model providers"))).child(v_flex().id(AGENT_SETTINGS__MODEL_PROVIDERS_ID).w_full().min_h(0).flex_1().overflow_y_scrollbar().child(v_flex().w_full().max_w(760).mx_auto().px(24).pb(24).gap(8).child(div().text_size(11).line_height("16px").text_color(t.muted).child("Setup checks whether /models returns a model list; it does not confirm the key was accepted or verify that each agent can chat.")).child(owner.modelProvidersCard(t))));
@@ -76,7 +78,8 @@ function providerActionRow(owner, id, card, t, healthState) {
 	}));
 }
 function providerModelList(id, models, t) {
-	return v_flex().w_full().gap(6).child(h_flex().w_full().items_center().gap(8).child(div().text_size(13).font_semibold().text_color(t.foreground).child("Models")).child(div().text_size(11).text_color(t.muted).child(`${models.length}`))).when(models.length === 0, (el) => el.child(div().text_size(11).text_color(t.dim).child("No model list available."))).children(models.map((model) => div().id(`${AGENT_SETTINGS__PROVIDER_MODEL_ITEM_ID_PREFIX}${id}-${String(model)}`).w_full().px(10).py(7).rounded(6).bg(t.raised).text_size(12).text_color(t.foreground).child(String(model))));
+	const names = providerModelNames(models);
+	return v_flex().w_full().gap(6).child(h_flex().w_full().items_center().gap(8).child(div().text_size(13).font_semibold().text_color(t.foreground).child("Models")).child(div().text_size(11).text_color(t.muted).child(`${names.length}`))).when(names.length === 0, (el) => el.child(div().text_size(11).text_color(t.dim).child("No model list available."))).children(names.map((model) => div().id(providerModelItemId(id, model)).w_full().px(10).py(7).rounded(6).bg(t.raised).text_size(12).text_color(t.foreground).child(model)));
 }
 function providerCardView(owner, card, t) {
 	const providers = owner.providers;
@@ -169,4 +172,4 @@ function providerFormActions(owner, card, t) {
 	})));
 }
 
-export { modelProvidersView, providerCardView, providersPageView };
+export { modelProvidersView, providerCardView, providerModelItemId, providerModelNames, providersPageView };
