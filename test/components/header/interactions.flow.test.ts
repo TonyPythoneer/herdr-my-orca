@@ -1080,7 +1080,7 @@ test("the drop overlay follows the pointer, takes the release and closes on esca
   follow.fn(w.hcx);
   assert.equal(notified(w, "handler"), 3);
   w.shared["orca-header.drop"] = { ...record, zone: "left" };
-  const overlay = byId(w.render(), "header--tab-drag-drop-target");
+  const overlay = byId(w.render(), "header--tab-drag-drop-target-a");
   w.log.length = 0;
   handler(overlay, "on_mouse_down", "left")({}, w.hcx);
   assert.deepEqual(w.log, [["stop", "handler"]]);
@@ -1126,12 +1126,12 @@ test("the drop overlay measures the tabBar from the layout when the record has n
     shared: { "orca-header.drop": record },
     layout: { children: [{ id: "header", size: { px: 40 } }] },
   });
-  handler(byId(w.render(), "header--tab-drag-drop-target"), "on_mouse_move")(
+  handler(byId(w.render(), "header--tab-drag-drop-target-a"), "on_mouse_move")(
     { position: { x: 50, y: 30 } },
     w.hcx,
   );
   assert.equal(w.view.zone, null, "inside the layout's own tabBar height");
-  handler(byId(w.render(), "header--tab-drag-drop-target"), "on_mouse_move")(
+  handler(byId(w.render(), "header--tab-drag-drop-target-a"), "on_mouse_move")(
     { position: { x: 50, y: 50 } },
     w.hcx,
   );
@@ -1142,12 +1142,12 @@ test("the drop overlay measures the tabBar from the layout when the record has n
     shared: { "orca-header.drop": record },
     layout: { children: [] },
   });
-  handler(byId(fallback.render(), "header--tab-drag-drop-target"), "on_mouse_move")(
+  handler(byId(fallback.render(), "header--tab-drag-drop-target-a"), "on_mouse_move")(
     { position: { x: 50, y: 20 } },
     fallback.hcx,
   );
   assert.equal(fallback.view.zone, null);
-  handler(byId(fallback.render(), "header--tab-drag-drop-target"), "on_mouse_move")(
+  handler(byId(fallback.render(), "header--tab-drag-drop-target-a"), "on_mouse_move")(
     { position: { x: 50, y: 40 } },
     fallback.hcx,
   );

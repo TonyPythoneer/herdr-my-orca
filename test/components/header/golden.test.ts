@@ -475,7 +475,7 @@ SCENARIOS.push([
   },
 ]);
 
-const GOLDEN = "0f12d6d1398fa29c3c74c0e6784cc057d0089b78eefdec8c00f7b57a6f673915";
+const GOLDEN = "ed83bda4d0c4918ab2f94bd57599423cc27341409aec2d9e3a32a811fba67da7";
 
 test("golden render and commands over the state matrix", () => {
   const realNow = Date.now;

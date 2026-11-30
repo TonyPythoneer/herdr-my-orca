@@ -1,7 +1,7 @@
 export const HEADER__NEW_TAB_MENU_TRIGGER_ID = "header--new-tab-menu-trigger";
 export const HEADER__TAB_BAR_LIST_ID = "header--tab-bar-list";
 export const HEADER__TAB_BAR_VIEWPORT_ID = "header--tab-bar-viewport";
-export const HEADER__TAB_DRAG_DROP_TARGET_ID = "header--tab-drag-drop-target";
+export const HEADER__TAB_DRAG_DROP_TARGET_ID_PREFIX = "header--tab-drag-drop-target-";
 export const HEADER__CLOSE_DIALOG_ID = "header--close-dialog";
 export const HEADER__PANEL_NATIVE_CLOCK_ID = "header--panel-native-clock";
 export const HEADER__SIDEBAR_NATIVE_CLOCK_ID = "header--sidebar-native-clock";

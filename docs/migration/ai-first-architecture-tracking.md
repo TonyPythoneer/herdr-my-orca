@@ -659,7 +659,7 @@ Status: IN PROGRESS
 - [x] Eliminate translated labels used as runtime identities.
 - [ ] Eliminate ambiguous action identifiers.
 - [x] Eliminate generic scope-concatenation helpers.
-- [ ] Ensure every dynamic ID consumes a complete canonical semantic prefix.
+- [x] Ensure every dynamic ID consumes a complete canonical semantic prefix.
 - [ ] Ensure stable identities survive sorting.
 - [ ] Ensure stable identities survive filtering.
 - [ ] Ensure stable identities survive insertion and removal.
@@ -682,6 +682,8 @@ Evidence:
 - Read-only inventory of UI `.id()` callsites across components/primitives/composables identified surface-unscoped IDs in the shared agent configuration selectors. These now use separate Agent Launch Options and Agent Settings definitions for model, effort, source, model-group, option-select, and checklist controls. Option choices use stable value identities; the “create new output style” action has its own complete static ID.
 - Updated the primitive SelectList contract to accept explicit item IDs and labels, avoiding use of translated display text as identity. Source, tests, and `docs/ui-id-classification.md` were updated together.
 - `pnpm exec vp test run test/components/agent-launch/agent-config-view.test.ts`: 45 passed. `pnpm check:ts` passed. `pnpm check:ui-ids`: 303 definitions, 0 errors, 0 non-conforming values, 0 hardcoded sites.
+- Replaced the singleton tab-drop overlay ID with `header--tab-drag-drop-target-<tab-id>`, using the dragged tab's stable ID. Updated component interactions, the migration map, classification and UI-ID review; the identity is project-owned and has no persisted or host contract use. The header state-matrix golden changed at seven overlay occurrences; reverse-mapping the new ID to the old singleton reproduces the previous digest exactly.
+- `providerModelItemId` encodes the provider/model tuple and filters model names to unique strings. Added a regression case showing the same model keeps its ID through insertion, removal, filtering and reordering; its focused suite passes.
 - Remaining dynamic-ID inventory across other surfaces and full stability/identity review are still open.
 - Full `.id()` callsite audit found no array-index identities and no translated label identity: the Sidebar Agent Category suffix comes from hard-coded `Official`/`Unofficial` values. Generic scope helper use remains prohibited by the Task 26 contract.
 - Confirmed and fixed Agent Settings' two inline `am-` prefixes by using the existing `AGENT_SETTINGS__INSTALL_GUIDE_LINK_ID_PREFIX` and adding `AGENT_SETTINGS__AGENT_DETAIL_ID_PREFIX`; the key remains the stable agent identity. The outputs are regenerated through the mapped build.

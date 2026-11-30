@@ -18,6 +18,7 @@ const MIGRATED_IDS: ReadonlyArray<readonly [previous: string, current: string]> 
   ["orca-float-close", "float-workspace--hide-button"],
   ["btn-copy-prompt", "handoff--copy-prompt-button"],
   ["btn-start-action", "handoff--start-action-button"],
+  ["header--tab-drag-drop-target", "header--tab-drag-drop-target-"],
   ["am-back", "agent-settings--back-to-terminals-button"],
   ["am-cancel-new", "agent-settings--cancel-new-provider-button"],
   ["am-provider-check-", "agent-settings--check-provider-button-"],

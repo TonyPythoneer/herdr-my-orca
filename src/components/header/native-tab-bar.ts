@@ -4,7 +4,7 @@ import {
   HEADER__MINIMIZE_WINDOW_BUTTON_ID,
   HEADER__PANEL_NATIVE_CLOCK_ID,
   HEADER__SIDEBAR_NATIVE_CLOCK_ID,
-  HEADER__TAB_DRAG_DROP_TARGET_ID,
+  HEADER__TAB_DRAG_DROP_TARGET_ID_PREFIX,
 } from "../../config/definitions/ui-ids/header-ids.js";
 import { AGENT_SETTINGS__EXIT_AGENT_SETTINGS_BUTTON_ID } from "../../config/definitions/ui-ids/agent-settings-ids.js";
 import {
@@ -626,13 +626,13 @@ export default class Tabs extends View {
     const drag = dragRecord() ?? this.drag;
     if (drag && this.zone !== drag.zone) this.zone = drag.zone;
     const box = drag?.tabBar;
-    if (!box) return div().size_full();
+    if (!box || !drag?.tab) return div().size_full();
     const bodyWidth = box.width;
     const bodyHeight = Math.max(1, box.height - box.tabBarHeight);
     const panel = { left: box.x, top: box.y, width: box.width, height: box.height };
     const half = dropHalf(this.zone, bodyWidth, bodyHeight);
     return div()
-      .id(HEADER__TAB_DRAG_DROP_TARGET_ID)
+      .id(`${HEADER__TAB_DRAG_DROP_TARGET_ID_PREFIX}${drag.tab}`)
       .track_focus(this.handle)
       .w(bodyWidth)
       .h(bodyHeight)

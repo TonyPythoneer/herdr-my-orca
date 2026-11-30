@@ -1,4 +1,4 @@
-import { HEADER__CLOSE_WINDOW_BUTTON_ID, HEADER__MAXIMIZE_WINDOW_BUTTON_ID, HEADER__MINIMIZE_WINDOW_BUTTON_ID, HEADER__PANEL_NATIVE_CLOCK_ID, HEADER__SIDEBAR_NATIVE_CLOCK_ID, HEADER__TAB_DRAG_DROP_TARGET_ID } from "./header-ids.js";
+import { HEADER__CLOSE_WINDOW_BUTTON_ID, HEADER__MAXIMIZE_WINDOW_BUTTON_ID, HEADER__MINIMIZE_WINDOW_BUTTON_ID, HEADER__PANEL_NATIVE_CLOCK_ID, HEADER__SIDEBAR_NATIVE_CLOCK_ID, HEADER__TAB_DRAG_DROP_TARGET_ID_PREFIX } from "./header-ids.js";
 import { AGENT_SETTINGS__EXIT_AGENT_SETTINGS_BUTTON_ID } from "./agent-settings-ids.js";
 import { LAYOUT__AGENT_SETTINGS_PAGE_ID, LAYOUT__CENTER_STACK_ID, LAYOUT__RIGHT_SIDEBAR_BODY_ID, LAYOUT__TERMINALS_PAGE_ID } from "./layout-ids.js";
 import { selectTabPanes } from "./tab-panes.js";
@@ -393,7 +393,7 @@ var Tabs = class extends View {
 		const drag = dragRecord() ?? this.drag;
 		if (drag && this.zone !== drag.zone) this.zone = drag.zone;
 		const box = drag?.tabBar;
-		if (!box) return div().size_full();
+		if (!box || !drag?.tab) return div().size_full();
 		const bodyWidth = box.width;
 		const bodyHeight = Math.max(1, box.height - box.tabBarHeight);
 		const panel = {
@@ -403,7 +403,7 @@ var Tabs = class extends View {
 			height: box.height
 		};
 		const half = dropHalf(this.zone, bodyWidth, bodyHeight);
-		return div().id(HEADER__TAB_DRAG_DROP_TARGET_ID).track_focus(this.handle).w(bodyWidth).h(bodyHeight).relative().overflow_hidden().on_mouse_down("left", (_e, downCx) => downCx.stop_propagation()).on_mouse_move((e, moveCx) => this.moveDrop(panel, box.tabBarHeight, e.position, moveCx)).on_mouse_up("left", (e) => {
+		return div().id(`${HEADER__TAB_DRAG_DROP_TARGET_ID_PREFIX}${drag.tab}`).track_focus(this.handle).w(bodyWidth).h(bodyHeight).relative().overflow_hidden().on_mouse_down("left", (_e, downCx) => downCx.stop_propagation()).on_mouse_move((e, moveCx) => this.moveDrop(panel, box.tabBarHeight, e.position, moveCx)).on_mouse_up("left", (e) => {
 			dropTrace("drop-up", {
 				at: e.position,
 				zone: this.zone
