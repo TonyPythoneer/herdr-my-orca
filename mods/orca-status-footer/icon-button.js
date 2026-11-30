@@ -1,6 +1,6 @@
 import { themeColor } from "./theme-color.js";
 import { ICON_BUTTON__HOVER_ENABLED, ICON_BUTTON__RADIUS_PX, ICON_BUTTON__SIZE_PX } from "./icon-button-geometry.js";
-import { div } from "gpui-kit";
+import { Button } from "gpui-base";
 
                                 
 const FULL_EXTENT = "full";
@@ -33,7 +33,7 @@ function outline(element, { border, bg, textSize }) {
 	return out;
 }
 function box(id, { size, w, h }) {
-	const element = div().id(id);
+	const element = Button.new(id);
 	if (w === null) return element.size(size);
 	return h === FULL_EXTENT ? element.w(w).h_full() : element.w(w).h(h);
 }
