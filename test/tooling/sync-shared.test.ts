@@ -12,7 +12,7 @@ const { table, shared } = loadManifests();
 const sharedCopies = [...table].filter(([, row]) => row.kind === "shared");
 
 it("every copy of a shared helper matches its canonical source", () => {
-  assert.equal(sharedCopies.length, 245);
+  assert.equal(sharedCopies.length, 247);
   for (const [dest, row] of sharedCopies) {
     const source = readFileSync(`${ROOT}/${row.source}`, "utf8");
     const want = `${source}${source.endsWith("\n") ? "" : "\n"}`;

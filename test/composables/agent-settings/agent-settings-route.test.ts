@@ -238,7 +238,7 @@ test("settings renders one narrowing motion and restores from the saved width af
   const restarted = new Tabs();
   restarted.nativeHeaderWidth = 900;
   layoutTree = tree("agent-settings");
-  assert.match(JSON.stringify(nodeOf(restarted.render(cx))), /sidebar-native-clock/);
+  assert.match(JSON.stringify(nodeOf(restarted.render(cx))), /left-sidebar--width-transition-driver/);
   const visibilityControllers = restarted.visibilityControllers.sidebar;
   const driveClock = (first: number, last: number) => {
     clockTick = () => {
