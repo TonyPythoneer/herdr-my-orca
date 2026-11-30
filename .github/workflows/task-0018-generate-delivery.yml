@@ -1,0 +1,36 @@
+name: Task 0018 generation evidence
+on:
+  pull_request:
+    branches: [develop]
+permissions:
+  contents: read
+jobs:
+  generate:
+    if: github.head_ref == 'ci/task-0018-generate-delivery'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 14b9f3940a6ca87cbd0ff92fc36056fd6e044607
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: npm ci --no-audit --no-fund
+      - run: ./node_modules/.bin/vp fmt docs/ui-id-classification.md
+      - run: npm run pack:ts
+      - run: ./node_modules/.bin/vpx src/tooling/build-orca-ui.ts --out . --force
+      - name: Emit generated candidate files
+        run: |
+          node --input-type=module <<'JS'
+          import { execFileSync } from 'node:child_process';
+          import { readFileSync } from 'node:fs';
+          const paths = execFileSync('git', ['diff', '--name-only'], { encoding: 'utf8' }).trim().split('\n').filter(Boolean);
+          for (const path of paths) {
+            const content = readFileSync(path, 'utf8');
+            for (let offset = 0; offset < content.length; offset += 4000) {
+              console.log('T0018_GENERATED ' + JSON.stringify({path, offset, content: content.slice(offset, offset+4000)}));
+            }
+          }
+          JS
+      - run: ./node_modules/.bin/vpx src/tooling/build-orca-ui.ts --check --out .
