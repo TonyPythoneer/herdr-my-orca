@@ -4,6 +4,11 @@ import {
   HEADER__TAB_COLLAPSE_BUTTON_ID_PREFIX,
   HEADER__TAB_HOVER_ID_PREFIX,
   HEADER__TAB_ID_PREFIX,
+  HEADER__STICKY_ACTIVE_TAB_ROOT_ID_PREFIX,
+  HEADER__STICKY_ACTIVE_TAB_ACTIVE_LAYER_ID_PREFIX,
+  HEADER__STICKY_ACTIVE_TAB_HOVER_LAYER_ID_PREFIX,
+  HEADER__STICKY_ACTIVE_TAB_CLOSE_TAB_ID_PREFIX,
+  HEADER__STICKY_ACTIVE_TAB_COLLAPSE_PANE_ID_PREFIX,
 } from "../../config/definitions/ui-ids/header-ids.js";
 import {
   div,
@@ -86,7 +91,7 @@ type TabItem = {
   tab: TabInfo;
   index: number;
   pane: PaneInfo | null;
-  copyId: string;
+  sticky: boolean;
   identity: NativeElement | null;
   label: string;
 };
@@ -135,13 +140,13 @@ function ActiveTabBottomCurve(
 function tabSurface(
   view: Tabs,
   { t, gapToCard, flushable }: TabBarFrame,
-  { tab, index, copyId }: TabItem,
+  { tab, index, sticky }: TabItem,
 ): NativeElement {
   const flush = flushable(tab, index);
   const flare = flush ? Math.min(1, gapToCard / 14) : 1;
   const fade = { duration: 160, easing: "ease-out" as const };
   const activeLayer = div()
-    .id(`${HEADER__TAB_ACTIVE_ID_PREFIX}${tab.id}${copyId}`)
+    .id(`${sticky ? HEADER__STICKY_ACTIVE_TAB_ACTIVE_LAYER_ID_PREFIX : HEADER__TAB_ACTIVE_ID_PREFIX}${tab.id}`)
     .absolute()
     .top(0)
     .bottom(0)
@@ -153,7 +158,7 @@ function tabSurface(
     .child(ActiveTabBottomCurve("left", t, flare))
     .child(ActiveTabBottomCurve("right", t, flare));
   const hoverLayer = div()
-    .id(`${HEADER__TAB_HOVER_ID_PREFIX}${tab.id}${copyId}`)
+    .id(`${sticky ? HEADER__STICKY_ACTIVE_TAB_HOVER_LAYER_ID_PREFIX : HEADER__TAB_HOVER_ID_PREFIX}${tab.id}`)
     .absolute()
     .top(4)
     .bottom(4)
@@ -254,7 +259,7 @@ function tabEvents(
 }
 
 function tabContent(pill: NativeElement, view: Tabs, t: HeaderTheme, item: TabItem): NativeElement {
-  const { tab, copyId, identity, label } = item;
+  const { tab, sticky, identity, label } = item;
   const statused = pill
     .when(tab.status === "working", (el) =>
       el.child(
@@ -291,13 +296,13 @@ function tabContent(pill: NativeElement, view: Tabs, t: HeaderTheme, item: TabIt
       el.child(svg("mods/orca-assets/pin.svg").size(12).flex_none().mr(4).text_color(t.muted)),
     )
     .child(div().flex_1().min_w(0).truncate().child(label))
-    .when(tab.zoomed, (el) => el.child(collapseButton(view, t, tab, copyId)))
-    .when(!tab.settled, (el) => el.child(closeButton(view, t, tab, copyId)));
+    .when(tab.zoomed, (el) => el.child(collapseButton(view, t, tab, sticky)))
+    .when(!tab.settled, (el) => el.child(closeButton(view, t, tab, sticky)));
 }
 
-function collapseButton(view: Tabs, t: HeaderTheme, tab: TabInfo, copyId: string): NativeElement {
+function collapseButton(view: Tabs, t: HeaderTheme, tab: TabInfo, sticky: boolean): NativeElement {
   return IconButton(
-    `${HEADER__TAB_COLLAPSE_BUTTON_ID_PREFIX}${tab.id}${copyId}`,
+    `${sticky ? HEADER__STICKY_ACTIVE_TAB_COLLAPSE_PANE_ID_PREFIX : HEADER__TAB_COLLAPSE_BUTTON_ID_PREFIX}${tab.id}`,
     "Collapse pane",
     svg("mods/orca-assets/minimize-2--orca-header.svg").size(12),
     {
@@ -316,9 +321,9 @@ function collapseButton(view: Tabs, t: HeaderTheme, tab: TabInfo, copyId: string
   ).on_mouse_down("left", handleMouseDown);
 }
 
-function closeButton(view: Tabs, t: HeaderTheme, tab: TabInfo, copyId: string): NativeElement {
+function closeButton(view: Tabs, t: HeaderTheme, tab: TabInfo, sticky: boolean): NativeElement {
   return div()
-    .id(`${HEADER__CLOSE_TAB_ID_PREFIX}${tab.id}${copyId}`)
+    .id(`${sticky ? HEADER__STICKY_ACTIVE_TAB_CLOSE_TAB_ID_PREFIX : HEADER__CLOSE_TAB_ID_PREFIX}${tab.id}`)
     .size(16)
     .flex_none()
     .flex()
@@ -372,14 +377,14 @@ export function renderTabItem(
   const program = pane?.program;
   const unofficial = view.unofficialApp(pane, unofficialPanes);
   const label = view.getTabLabel(tab, pane, unofficial);
-  const copyId = mode.overlay ? "-dock" : "";
+  const sticky = Boolean(mode.overlay);
   const identity = agentIcon(unofficial?.key ?? pane?.app, program, t);
-  const item: TabItem = { tab, index, pane, copyId, identity, label };
+  const item: TabItem = { tab, index, pane, sticky, identity, label };
   const surface = tabSurface(view, tabBar, item);
   const interactive = tabEvents(surface, view, tabBar, item);
   const pill = tabContent(interactive, view, t, item);
   return h_flex()
-    .id(`${HEADER__TAB_ID_PREFIX}${tab.id}${copyId}`)
+    .id(`${sticky ? HEADER__STICKY_ACTIVE_TAB_ROOT_ID_PREFIX : HEADER__TAB_ID_PREFIX}${tab.id}`)
     .h_full()
     .px(2)
     .relative()

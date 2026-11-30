@@ -5,6 +5,16 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import type { AsyncContext } from "gpui-kit";
 import {
   HEADER__ACTIVE_TAB_BOTTOM_CURVE_ID_PREFIX,
+  HEADER__TAB_ID_PREFIX,
+  HEADER__STICKY_ACTIVE_TAB_ROOT_ID_PREFIX,
+  HEADER__TAB_ACTIVE_ID_PREFIX,
+  HEADER__STICKY_ACTIVE_TAB_ACTIVE_LAYER_ID_PREFIX,
+  HEADER__TAB_HOVER_ID_PREFIX,
+  HEADER__STICKY_ACTIVE_TAB_HOVER_LAYER_ID_PREFIX,
+  HEADER__CLOSE_TAB_ID_PREFIX,
+  HEADER__STICKY_ACTIVE_TAB_CLOSE_TAB_ID_PREFIX,
+  HEADER__TAB_COLLAPSE_BUTTON_ID_PREFIX,
+  HEADER__STICKY_ACTIVE_TAB_COLLAPSE_PANE_ID_PREFIX,
   HEADER__LEFT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID,
   HEADER__RIGHT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID,
   HEADER__TITLEBAR_COLLAPSE_BUTTON_ID_PREFIX,
@@ -487,6 +497,13 @@ const GOLDEN = "acbc1ca5c34d0243be080d2c3fff47b946c904da8251d0347778db0b011a3c16
 const HISTORICAL_ID_PREFIXES = new Map([
   [HEADER__ACTIVE_TAB_BOTTOM_CURVE_ID_PREFIX, "header--edge-fillet-"],
 ]);
+const STICKY_COPY_ID_PREFIXES = new Map([
+  [HEADER__STICKY_ACTIVE_TAB_ROOT_ID_PREFIX, HEADER__TAB_ID_PREFIX],
+  [HEADER__STICKY_ACTIVE_TAB_ACTIVE_LAYER_ID_PREFIX, HEADER__TAB_ACTIVE_ID_PREFIX],
+  [HEADER__STICKY_ACTIVE_TAB_HOVER_LAYER_ID_PREFIX, HEADER__TAB_HOVER_ID_PREFIX],
+  [HEADER__STICKY_ACTIVE_TAB_CLOSE_TAB_ID_PREFIX, HEADER__CLOSE_TAB_ID_PREFIX],
+  [HEADER__STICKY_ACTIVE_TAB_COLLAPSE_PANE_ID_PREFIX, HEADER__TAB_COLLAPSE_BUTTON_ID_PREFIX],
+]);
 const HISTORICAL_ID_VALUES = new Map([
   [HEADER__LEFT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID, "sidebar-toggle"],
   [HEADER__RIGHT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID, "panel-toggle"],
@@ -515,8 +532,13 @@ test("golden render and commands over the state matrix", () => {
   }
   const previousIds = [...HISTORICAL_ID_PREFIXES.values(), ...HISTORICAL_ID_VALUES.values()];
   assert.equal(new Set(previousIds).size, previousIds.length);
+  const copyMappedRender = [...STICKY_COPY_ID_PREFIXES].reduce(
+    (render, [current, previous]) =>
+      render.replaceAll(new RegExp(`"${current}([^"]+)"`, "g"), `"${previous}$1-dock"`),
+    text,
+  );
   const previousRender = [...HISTORICAL_ID_PREFIXES]
-    .reduce((render, [current, previous]) => render.replaceAll(current, previous), text)
+    .reduce((render, [current, previous]) => render.replaceAll(current, previous), copyMappedRender)
     .replaceAll(
       new RegExp(`"${HEADER__TITLEBAR_COLLAPSE_BUTTON_ID_PREFIX}[^"]+"`, "g"),
       '"titlebar-collapse"',
