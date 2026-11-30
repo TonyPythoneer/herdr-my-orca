@@ -157,7 +157,8 @@ type AgentSettingsContext = {
   folder?: string;
   overlay?: string;
   menu?: string;
-  icon?: string;
+  icon?: string | null;
+  tint?: boolean;
   launchNow?: boolean;
   herdrEnv?: boolean;
 };

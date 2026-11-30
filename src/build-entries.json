@@ -206,9 +206,19 @@
       "output": "mods/orca-agent-settings/install.js"
     },
     {
+      "id": "orca-agent-settings-main",
+      "source": "src/components/agent-settings/native-agent-settings.ts",
+      "output": "mods/orca-agent-settings/main.js"
+    },
+    {
       "id": "orca-agent-settings-parts",
       "source": "src/components/agent-settings/parts.ts",
       "output": "mods/orca-agent-settings/parts.js"
+    },
+    {
+      "id": "orca-agent-settings-page-view",
+      "source": "src/components/agent-settings/page-view.ts",
+      "output": "mods/orca-agent-settings/page-view.js"
     },
     {
       "id": "orca-agent-settings-permission-menu",
