@@ -13,6 +13,7 @@
 - Target: refactor/ai-first-ui-architecture
 
 ## Scope
+
 - Read: AGENTS.md
 - Read: docs/naming.md
 - Read: .agents/skills/herdr-app-always-goes-live/SKILL.md
@@ -30,6 +31,7 @@
 - Logic: Upstream bd6e635 (historical): Lucide provenance: 103/178 SVGs matched (88 pinned, 15 historical), 75 unresolved; license and manifest preserved. Historical-license review and remaining groups still open. [Tracker](https://github.com/TonyPythoneer/herdr-my-orca/blob/bd6e6354785e3089a27ad58dcefcf3b446409d05/docs/migration/ai-first-architecture-tracking.md#task-22-complete-icon-and-asset-audit).
 - Logic: 7dca276 audit: 178 SVGs, 0 byte-identical groups, 13 structural-equivalence groups (28 files). Changes-named chevron-right removed; active consumers share agent-settings-named canonical asset. Keep files-named alias for generated cards.js until source recovered. SCM golden path-only change reverse-verified in audit. No native glyph catalog; re-inventory and verify refs/packaging before further removal. [Current audit](https://github.com/TonyPythoneer/herdr-my-orca/blob/7dca276e1cdd188e68afbd67fa003a145489719b/docs/migration/audit-primitives-assets.md).
 - Logic: Progress reconciliation on merged base 6c4b210: 15 scenario checkboxes carry matching recorded acceptance from the source audit/tracker at 0cf68f9 and the reconciliation evidence above or prior Scope evidence. This records incremental delivery progress, not a fresh test pass on the merged base. Reverify affected checks on the final candidate; overall delivery and task completion remain open.
+
 ## Expected output
 
 - [ ] Complete delivery outcome

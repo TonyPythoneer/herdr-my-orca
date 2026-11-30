@@ -13,6 +13,7 @@
 - Target: refactor/ai-first-ui-architecture
 
 ## Scope
+
 - Read: AGENTS.md
 - Read: docs/naming.md
 - Read: .agents/skills/herdr-app-always-goes-live/SKILL.md
@@ -28,6 +29,7 @@
 - Logic: src/tooling/ui-id-contract.ts + fixtures: duplicates, format, imports, hardcoded IDs, scope helpers, index identities, canonical/injected prefixes, malformed exports, aliases, generic item prefix. Preserve positive/negative fixtures; manual semantic review. 5ca96bb9 includes malformed-export and alias-resolution coverage; strict UI ID check 334 definitions/0 errors, 0 nonconforming values/hardcoded sites.
 - Logic: 1b3323d: computed array positions (arithmetic, findIndex/indexOf) rejected; stable numeric domain IDs accepted. New Tab Menu action-specific IDs replace generic prefix. Focused UI ID tests 14 passed; type, strict UI ID (334/0), vp check and diff check passed; existing fixture length warning remains.
 - Logic: Progress reconciliation on merged base 6c4b210: 10 scenario checkboxes carry matching recorded acceptance from the source audit/tracker at 0cf68f9 and the reconciliation evidence above or prior Scope evidence. This records incremental delivery progress, not a fresh test pass on the merged base. Reverify affected checks on the final candidate; overall delivery and task completion remain open.
+
 ## Expected output
 
 - [ ] Complete delivery outcome

@@ -13,6 +13,7 @@
 - Target: refactor/ai-first-ui-architecture
 
 ## Scope
+
 - Read: AGENTS.md
 - Read: docs/naming.md
 - Read: .agents/skills/herdr-app-always-goes-live/SKILL.md
@@ -32,6 +33,7 @@
 - Logic: Upstream a6e5cd7 (historical, reverify final candidate): Source Control dialog IDs (2026-11-30): the Create PR and Force Push Cancel/Confirm controls now use their four existing canonical constants. The golden normalizes only these exact four ID values back to their pre-migration strings, and the classification rows point to the actual `native-source-control.ts` consumers. Focused golden passed (3 tests); strict UI-ID validation reports 340 definitions with 0 errors and 0 hardcoded sites; architecture check passed (657 files, 436 runtime edges); delivery pack and output verification passed. Native validation: `NOT RUN`.
 - Logic: Upstream a6e5cd7 (historical, reverify final candidate): Agent Settings Page IDs (2026-11-30): replaced 15 inline LiteLLM, permission, refresh, conflict, and detection IDs in `page-view.ts` with individually exported constants in `agent-settings-page-ids.ts`. Exact old-to-new mappings are recorded and the migration-map test passes. The typed Agent Settings output was regenerated through `pack:ts` and `build-orca-ui.ts`; strict-checker and full-suite results are pending for the combined changes. No Agent Settings page golden exists to update.
 - Logic: Upstream a6e5cd7 (historical, reverify final candidate): Source Control discard IDs now use their existing canonical constants in the UI source. Old-to-new mappings are recorded in `docs/ui-id-classification.md`; the golden test maps those exact three new values back to the prior values before hashing, so unrelated output drift still fails.
+
 ## Expected output
 
 - [ ] Complete delivery outcome

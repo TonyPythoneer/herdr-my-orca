@@ -14,6 +14,7 @@
 - Target: refactor/ai-first-ui-architecture
 
 ## Scope
+
 - Read: AGENTS.md
 - Read: docs/naming.md
 - Read: .agents/skills/herdr-app-always-goes-live/SKILL.md
@@ -35,6 +36,7 @@
 - Logic: Progress reconciliation on merged base 6c4b210: 2 scenario checkboxes carry matching recorded acceptance from the source audit/tracker at 0cf68f9 and the reconciliation evidence above or prior Scope evidence. This records incremental delivery progress, not a fresh test pass on the merged base. Reverify affected checks on the final candidate; overall delivery and task completion remain open.
 - Logic: Maintainer instruction on 2026-11-30 to complete all task lists authorizes four T0002-only #37 build entries: `src/config/ui-settings/new-tab-menu.ts` → `mods/orca-tab-dropdown/new-tab-menu.js`, `src/composables/new-tab-menu/new-tab-menu-agent-catalog.ts` → `mods/orca-tab-dropdown/new-tab-menu-agent-catalog.js`, `src/composables/new-tab-menu/new-tab-menu-model-selection.ts` → `mods/orca-tab-dropdown/new-tab-menu-model-selection.js`, and `src/config/definitions/new-tab-menu-assets.ts` → `mods/orca-tab-dropdown/new-tab-menu-assets.js`. The system policy source is `src/config/system-settings/new-tab-menu-policy.ts` and its existing shared output is renamed to `mods/orca-tab-dropdown/new-tab-menu-policy.js` to keep output basenames unique and allow the UI settings source to retain its required semantic filename. Every output remains same-mod and basename-matched; no handwritten generated output or compiler rewrite is allowed.
 - Logic: Final candidate verification after rebase (2026-11-30): `npm run test:ts` passes (217 files, 1,639 tests); focused delivery/registry tests pass (4 files, 50 tests); `npm run check:ts`, `npm run check:architecture` (663 files, 443 runtime edges), `npm run check:ui-ids -- --strict` (360 definitions, 0 errors), config validation (66 JSON files, 24 mod manifests, 1 layout), `npm run check:herdr-types`, `npm run pack:ts`, `npm run pack:delivery`, `verify-output.ts --delivery`, `build-orca-ui.ts --check --out .` (372 managed files), and format checks pass. `git diff --check` reports generated whitespace-only lines in three generated tab-dropdown JS files; the outputs are build-generated and were not hand-edited. Native validation: NOT RUN.
+
 ## Expected output
 
 - [x] Complete delivery outcome

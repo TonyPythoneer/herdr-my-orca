@@ -13,6 +13,7 @@
 - Target: refactor/ai-first-ui-architecture
 
 ## Scope
+
 - Read: AGENTS.md
 - Read: docs/naming.md
 - Read: .agents/skills/herdr-app-always-goes-live/SKILL.md
@@ -31,6 +32,7 @@
 - Logic: Upstream a6e5cd7 (historical, reverify final candidate): Source Control interaction coverage (2026-11-30): added separate-control assertions for file discard and discard-all dialogs. They verify Cancel closes without a git command and Confirm re-verifies before discard. The recorder harness does not dispatch native events; native UI validation remains NOT RUN. The existing render goldens are checked after reversing only the three exact discard ID mappings.
 - Logic: Upstream a6e5cd7 (historical, reverify final candidate): Latest local result after the nested interaction and discovery changes: full Vitest suite 214 files / 1,619 tests passed. Type/lint, strict UI-ID validation (340 definitions), architecture (657 files, 435 runtime edges), config validation, build check (368 managed outputs), delivery verification, formatting and diff checks passed. `vp check` retains one existing max-lines warning in `scripts/orca-ui-fixture.mjs`.
 - Logic: Progress reconciliation on merged base 6c4b210: 10 scenario checkboxes carry matching recorded acceptance from the source audit/tracker at 0cf68f9 and the reconciliation evidence above or prior Scope evidence. This records incremental delivery progress, not a fresh test pass on the merged base. Reverify affected checks on the final candidate; overall delivery and task completion remain open.
+
 ## Expected output
 
 - [ ] Complete delivery outcome
