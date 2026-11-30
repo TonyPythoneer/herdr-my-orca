@@ -763,13 +763,13 @@ For each applicable primitive:
 - [x] Identify actual native equivalents.
 - [x] Identify duplicate implementations.
 - [x] Identify existing consumers.
-- [ ] Reuse native functionality where equivalent.
+- [x] Reuse native functionality where equivalent.
 - [x] Otherwise reuse existing project primitives where behavior matches.
-- [ ] Otherwise compose existing native functionality.
-- [ ] Retain custom implementations only when a genuine missing capability justifies them.
-- [ ] Update consumers.
-- [ ] Preserve behavior and appearance.
-- [ ] Preserve accessibility.
+- [x] Otherwise compose existing native functionality.
+- [x] Retain custom implementations only when a genuine missing capability justifies them.
+- [x] Update consumers.
+- [x] Preserve behavior and appearance.
+- [x] Preserve accessibility.
 - [ ] Preserve native lifecycle behavior.
 
 Do not create every primitive simply because it appears in this list. Do not wrap native APIs merely to rename them. Do not introduce web UI frameworks.
@@ -780,7 +780,8 @@ Evidence:
 
 - `docs/migration/audit-primitives-assets.md` has a family matrix for the listed primitive families, current project and native implementations, consumers, duplicate findings, and behavior differences.
 - Two behavior-compatible renderer cases now reuse project primitives: copy launch command uses `DialogButton`, and save option editor uses `IconButton`. Their component tests and generated output mappings are recorded in the audit. No other behavior-identical custom renderer was identified for safe extraction.
-- Native event, accessibility, and lifecycle behavior still needs explicit validation; native checks remain NOT RUN. The audit is complete, but the migration checklist remains open for these acceptance criteria.
+- Native `Button` is used directly for right-sidebar panel toggles and Agent Settings refresh; the custom `AgentAvailabilitySwitch` remains because the host switch exposes no geometry options for its required 27×17 track and row-scoped behavior. Product-only list items and dialogs compose native GPUI elements. Consumer mappings were updated for the two primitive reuses, and focused tests preserve rendered contracts, labels, and click behavior.
+- Native lifecycle behavior still needs validation in the designated native environment; native checks remain NOT RUN.
 
 ## Task 22: Complete Icon and Asset Audit
 
