@@ -1,14 +1,14 @@
 import { AGENT_SESSIONS__LIVE_AGENTS_LIST_ID, AGENT_SESSIONS__LIVE_AGENT_ID_PREFIX, AGENT_SESSIONS__ROOT_ID, AGENT_SESSIONS__SCOPE_TOGGLE_ID_PREFIX, AGENT_SESSIONS__SEARCH_CLEAR_BUTTON_ID, AGENT_SESSIONS__SESSION_HISTORY_ID_PREFIX } from "./agent-sessions-ids.js";
 import { panelFrame } from "./panel-motion.js";
-import { AGENT } from "./agent-catalog.js";
-import { SESSION_HISTORY__REPAINT_INTERVAL_MS, SESSION_HISTORY__RESCAN_INTERVAL_MS } from "./session-history.js";
 import { themeColor } from "./theme-color.js";
-import { scanSessionHistory } from "./omp-session-history.js";
-import { SCOPE, effectiveScopeOf, liveAgents, resolveProjectScope, scopedHistory, searchedHistory } from "./session-scope.js";
+import { resumeOmpSession } from "./omp-session-history.js";
+import { discoverLiveAgents, discoverSpaces, focusLiveAgent, liveAgents } from "./live-agent-discovery.js";
+import { SCOPE, effectiveScopeOf, resolveProjectScope, scopedHistory, searchedHistory } from "./session-scope.js";
 import { RIGHT_SIDEBAR_AGENTS__AGENT_META_GAP_PX, RIGHT_SIDEBAR_AGENTS__AGENT_META_MARGIN_TOP_PX, RIGHT_SIDEBAR_AGENTS__CLEAR_ICON_SIZE_PX, RIGHT_SIDEBAR_AGENTS__CONTROLS_BORDER_WIDTH_PX, RIGHT_SIDEBAR_AGENTS__CONTROLS_DESCRIPTION_FONT_SIZE_PX, RIGHT_SIDEBAR_AGENTS__CONTROLS_GAP_PX, RIGHT_SIDEBAR_AGENTS__CONTROLS_PADDING_X_PX, RIGHT_SIDEBAR_AGENTS__CONTROLS_PADDING_Y_PX, RIGHT_SIDEBAR_AGENTS__CONTROLS_TITLE_FONT_SIZE_PX, RIGHT_SIDEBAR_AGENTS__COUNT_BADGE_FONT_SIZE_PX, RIGHT_SIDEBAR_AGENTS__COUNT_BADGE_PADDING_X_PX, RIGHT_SIDEBAR_AGENTS__COUNT_BADGE_PADDING_Y_PX, RIGHT_SIDEBAR_AGENTS__COUNT_BADGE_RADIUS_PX, RIGHT_SIDEBAR_AGENTS__COUNT_BAR_BACKGROUND_OPACITY, RIGHT_SIDEBAR_AGENTS__COUNT_BAR_BORDER_WIDTH_PX, RIGHT_SIDEBAR_AGENTS__COUNT_BAR_HEIGHT_PX, RIGHT_SIDEBAR_AGENTS__COUNT_BAR_PADDING_LEFT_PX, RIGHT_SIDEBAR_AGENTS__COUNT_BAR_PADDING_RIGHT_PX, RIGHT_SIDEBAR_AGENTS__COUNT_FONT_SIZE_PX, RIGHT_SIDEBAR_AGENTS__EMPTY_ICON_MARGIN_BOTTOM_PX, RIGHT_SIDEBAR_AGENTS__EMPTY_ICON_OPACITY, RIGHT_SIDEBAR_AGENTS__EMPTY_ICON_SIZE_PX, RIGHT_SIDEBAR_AGENTS__EMPTY_STATE_PADDING_X_PX, RIGHT_SIDEBAR_AGENTS__EMPTY_TITLE_FONT_SIZE_PX, RIGHT_SIDEBAR_AGENTS__ERROR_FONT_SIZE_PX, RIGHT_SIDEBAR_AGENTS__ERROR_PADDING_X_PX, RIGHT_SIDEBAR_AGENTS__ERROR_PADDING_Y_PX, RIGHT_SIDEBAR_AGENTS__FADE_FOREGROUND_OPACITY, RIGHT_SIDEBAR_AGENTS__GROUP_HEADER_BORDER_WIDTH_PX, RIGHT_SIDEBAR_AGENTS__GROUP_HEADER_GAP_PX, RIGHT_SIDEBAR_AGENTS__GROUP_HEADER_HEIGHT_PX, RIGHT_SIDEBAR_AGENTS__GROUP_HEADER_PADDING_X_PX, RIGHT_SIDEBAR_AGENTS__IDLE_DOT_SIZE_PX, RIGHT_SIDEBAR_AGENTS__LIVE_AGENT_ROW_BORDER_WIDTH_PX, RIGHT_SIDEBAR_AGENTS__LOADING_FONT_SIZE_PX, RIGHT_SIDEBAR_AGENTS__LOADING_GAP_PX, RIGHT_SIDEBAR_AGENTS__LOADING_ICON_SIZE_PX, RIGHT_SIDEBAR_AGENTS__LOADING_PADDING_X_PX, RIGHT_SIDEBAR_AGENTS__LOADING_PADDING_Y_PX, RIGHT_SIDEBAR_AGENTS__META_FONT_SIZE_PX, RIGHT_SIDEBAR_AGENTS__META_LINE_HEIGHT_PX, RIGHT_SIDEBAR_AGENTS__NO_LIVE_AGENTS_FONT_SIZE_PX, RIGHT_SIDEBAR_AGENTS__NO_LIVE_AGENTS_PADDING_X_PX, RIGHT_SIDEBAR_AGENTS__NO_LIVE_AGENTS_PADDING_Y_PX, RIGHT_SIDEBAR_AGENTS__PREVIEW_FONT_SIZE_PX, RIGHT_SIDEBAR_AGENTS__PREVIEW_LINE_HEIGHT_PX, RIGHT_SIDEBAR_AGENTS__PREVIEW_MARGIN_TOP_PX, RIGHT_SIDEBAR_AGENTS__PROGRAM_ICON_FRAME_SIZE_PX, RIGHT_SIDEBAR_AGENTS__PROGRAM_ICON_SIZE_PX, RIGHT_SIDEBAR_AGENTS__ROW_GAP_PX, RIGHT_SIDEBAR_AGENTS__ROW_PADDING_X_PX, RIGHT_SIDEBAR_AGENTS__ROW_PADDING_Y_PX, RIGHT_SIDEBAR_AGENTS__ROW_TITLE_FONT_SIZE_PX, RIGHT_SIDEBAR_AGENTS__ROW_TITLE_LINE_HEIGHT_PX, RIGHT_SIDEBAR_AGENTS__SCOPE_ACTIVE_BACKGROUND_OPACITY, RIGHT_SIDEBAR_AGENTS__SCOPE_GROUP_BACKGROUND_OPACITY, RIGHT_SIDEBAR_AGENTS__SCOPE_TOGGLE_FONT_SIZE_PX, RIGHT_SIDEBAR_AGENTS__SCOPE_TOGGLE_GROUP_GAP_PX, RIGHT_SIDEBAR_AGENTS__SCOPE_TOGGLE_GROUP_PADDING_PX, RIGHT_SIDEBAR_AGENTS__SCOPE_TOGGLE_GROUP_RADIUS_PX, RIGHT_SIDEBAR_AGENTS__SCOPE_TOGGLE_HEIGHT_PX, RIGHT_SIDEBAR_AGENTS__SCOPE_TOGGLE_PADDING_X_PX, RIGHT_SIDEBAR_AGENTS__SCOPE_TOGGLE_RADIUS_PX, RIGHT_SIDEBAR_AGENTS__SEARCH_BAR_BACKGROUND_OPACITY, RIGHT_SIDEBAR_AGENTS__SEARCH_BAR_GAP_PX, RIGHT_SIDEBAR_AGENTS__SEARCH_BAR_HEIGHT_PX, RIGHT_SIDEBAR_AGENTS__SEARCH_BAR_PADDING_X_PX, RIGHT_SIDEBAR_AGENTS__SEARCH_BAR_RADIUS_PX, RIGHT_SIDEBAR_AGENTS__SEARCH_CLEAR_BUTTON_RADIUS_PX, RIGHT_SIDEBAR_AGENTS__SEARCH_CLEAR_BUTTON_SIZE_PX, RIGHT_SIDEBAR_AGENTS__SEARCH_ICON_SIZE_PX, RIGHT_SIDEBAR_AGENTS__SEARCH_INPUT_FONT_SIZE_PX, RIGHT_SIDEBAR_AGENTS__SESSION_ROW_BORDER_WIDTH_PX, RIGHT_SIDEBAR_AGENTS__STATUS_ICON_SIZE_PX, RIGHT_SIDEBAR_AGENTS__STATUS_SPINNER_INTERVAL_MS, RIGHT_SIDEBAR_AGENTS__UNAVAILABLE_SCOPE_OPACITY } from "./right-sidebar-agents-layout.js";
+import { AgentSessionCoordination } from "./agent-session-coordination.js";
 import { View, div, image, svg } from "gpui-kit";
 import { Input, InputState, h_flex, v_flex } from "gpui-base";
-import { agents, run, spaces, theme } from "herdr";
+import { theme } from "herdr";
 
                                                               
 const ROLE = {
@@ -114,51 +114,20 @@ function loadingLine(t) {
 	return h_flex().px(12).py(12).gap(6).items_center().text_size(11).text_color(t.muted).child(svg(ICON.spinner).size(14).flex_none().text_color(t.working).spin(RIGHT_SIDEBAR_AGENTS__STATUS_SPINNER_INTERVAL_MS)).child("Scanning sessions");
 }
 var RightSidebarAgents = class extends View {
-	timers = [];
-	seen = "";
+	coordination = new AgentSessionCoordination();
 	scope = SCOPE.workspace;
 	search;
-	history = [];
-	historyLoading = false;
-	historyError = null;
 	init(_props, cx) {
-		this.seen = "";
 		this.scope = SCOPE.workspace;
 		this.search = InputState.new({ placeholder: "Search sessions" });
 		this.search.on("change", (_e, changeCx) => changeCx.notify());
-		this.history = [];
-		this.historyLoading = false;
-		this.historyError = null;
-		this.timers.push(cx.timer.every(SESSION_HISTORY__REPAINT_INTERVAL_MS, (tickCx) => {
-			const now = (agents() ?? []).map((a) => `${a.address}:${a.status}`).join(",");
-			if (now === this.seen) return;
-			this.seen = now;
-			tickCx.notify();
-		}));
-		this.refreshHistory(cx);
-		this.timers.push(cx.timer.every(SESSION_HISTORY__RESCAN_INTERVAL_MS, (tickCx) => this.refreshHistory(tickCx)));
-	}
-	refreshHistory(cx) {
-		if (this.historyLoading) return;
-		this.historyLoading = true;
-		cx.spawn(async (jobCx) => {
-			try {
-				this.history = await scanSessionHistory();
-				this.historyError = null;
-			} catch (e) {
-				this.historyError = e instanceof Error ? e.message : String(e);
-			}
-			this.historyLoading = false;
-			jobCx.notify();
-		});
+		this.coordination.start(cx);
 	}
 	resume(session) {
-		const args = { argv: [AGENT.omp, "--resume=" + session.path] };
-		if (session.cwd) args.folder = session.cwd;
-		run("terminal.open", args);
+		resumeOmpSession(session);
 	}
 	row(a, t) {
-		return h_flex().id(`${AGENT_SESSIONS__LIVE_AGENT_ID_PREFIX}${a.address}`).w_full().min_w(0).flex_none().px(12).py(8).gap(6).items_start().border_b(1).border_color(t.border).cursor_pointer().hover((s) => s.bg(t.hover)).role("button").accessibility_label(`${title(a)} — ${a.status}`).on_click(() => run("agent.focus", { terminal: a.address })).child(v_flex().flex_1().min_w(0).child(rowTitle(title(a), t)).child(agentMeta(a, t)));
+		return h_flex().id(`${AGENT_SESSIONS__LIVE_AGENT_ID_PREFIX}${a.address}`).w_full().min_w(0).flex_none().px(12).py(8).gap(6).items_start().border_b(1).border_color(t.border).cursor_pointer().hover((s) => s.bg(t.hover)).role("button").accessibility_label(`${title(a)} — ${a.status}`).on_click(() => focusLiveAgent(a.address)).child(v_flex().flex_1().min_w(0).child(rowTitle(title(a), t)).child(agentMeta(a, t)));
 	}
 	historyRow(s, t) {
 		return h_flex().id(`${AGENT_SESSIONS__SESSION_HISTORY_ID_PREFIX}${s.path}`).w_full().min_w(0).flex_none().px(12).py(8).gap(6).items_start().border_b(1).border_color(t.border).cursor_pointer().hover((st) => st.bg(t.hover)).role("button").accessibility_label(`Resume ${s.title}`).on_click(() => this.resume(s)).child(v_flex().flex_1().min_w(0).child(rowTitle(s.title, t)).child(previewRow(s.preview, t)).child(sessionMeta(s, t)));
@@ -188,28 +157,28 @@ var RightSidebarAgents = class extends View {
 		return v_flex().flex_none().px(10).py(8).gap(8).border_b(1).border_color(t.border).child(v_flex().w_full().min_w(0).child(div().truncate().text_size(12).font_semibold().child("Agent Session History")).child(div().truncate().text_size(11).text_color(t.muted).child("Resume past sessions"))).child(this.agentSessionScopeToggleGroup(scope, workspaceAvailable, projectAvailable, t)).child(this.searchBar(t));
 	}
 	close() {
-		for (const timer of this.timers) timer.cancel();
+		this.coordination.close();
 	}
 	render() {
 		return panelFrame(this.renderBody());
 	}
 	renderBody() {
 		const t = agentsTheme();
-		const sp = spaces() ?? [];
+		const sp = discoverSpaces();
 		const activeSpace = sp.find((s) => s.active);
 		const workspaceAvailable = Boolean(activeSpace);
 		const { projectFolder, projectPaths, isSameProject } = resolveProjectScope(activeSpace, sp);
 		const projectAvailable = Boolean(projectFolder);
 		const effectiveScope = effectiveScopeOf(this.scope, workspaceAvailable, projectAvailable);
-		const filtered = liveAgents(effectiveScope, activeSpace, sp, projectAvailable, isSameProject);
-		const history = searchedHistory(scopedHistory(this.history, effectiveScope, activeSpace, projectAvailable ? projectPaths : null), this.search.value().trim().toLowerCase());
-		return v_flex().id(AGENT_SESSIONS__ROOT_ID).size_full().min_h(0).overflow_hidden().text_color(t.foreground).child(this.controls(t, effectiveScope, workspaceAvailable, projectAvailable)).child(countBar(history.length, this.history.length, t)).child(this.sessionList(t, filtered, history));
+		const filtered = liveAgents(discoverLiveAgents(), effectiveScope, activeSpace, sp, isSameProject);
+		const history = searchedHistory(scopedHistory(this.coordination.history, effectiveScope, activeSpace, projectAvailable ? projectPaths : null), this.search.value().trim().toLowerCase());
+		return v_flex().id(AGENT_SESSIONS__ROOT_ID).size_full().min_h(0).overflow_hidden().text_color(t.foreground).child(this.controls(t, effectiveScope, workspaceAvailable, projectAvailable)).child(countBar(history.length, this.coordination.history.length, t)).child(this.sessionList(t, filtered, history));
 	}
 	emptyState(t) {
-		return v_flex().size_full().items_center().justify_center().px(16).text_color(t.muted).child(div().mb(12).opacity(RIGHT_SIDEBAR_AGENTS__EMPTY_ICON_OPACITY).child(svg(ICON.empty).size(28))).child(div().text_size(14).font_medium().text_center().child(this.history.length ? "No sessions match the current filters" : "No agent sessions found"));
+		return v_flex().size_full().items_center().justify_center().px(16).text_color(t.muted).child(div().mb(12).opacity(RIGHT_SIDEBAR_AGENTS__EMPTY_ICON_OPACITY).child(svg(ICON.empty).size(28))).child(div().text_size(14).font_medium().text_center().child(this.coordination.history.length ? "No sessions match the current filters" : "No agent sessions found"));
 	}
 	sessionList(t, filtered, history) {
-		return v_flex().id(AGENT_SESSIONS__LIVE_AGENTS_LIST_ID).flex_1().min_h(0).overflow_y_scrollbar().child(this.groupHeader("Live agents", filtered.length, t)).children(filtered.map((a) => this.row(a, t))).when(!filtered.length, (el) => el.child(noLiveAgentsLine(t))).child(this.groupHeader("Past sessions", history.length, t)).when(Boolean(this.historyError), (el) => el.child(errorLine(this.historyError ?? "", t))).when(this.historyLoading && !this.history.length, (el) => el.child(loadingLine(t))).children(history.map((s) => this.historyRow(s, t))).when(!this.historyLoading && !history.length, (el) => el.child(this.emptyState(t)));
+		return v_flex().id(AGENT_SESSIONS__LIVE_AGENTS_LIST_ID).flex_1().min_h(0).overflow_y_scrollbar().child(this.groupHeader("Live agents", filtered.length, t)).children(filtered.map((a) => this.row(a, t))).when(!filtered.length, (el) => el.child(noLiveAgentsLine(t))).child(this.groupHeader("Past sessions", history.length, t)).when(Boolean(this.coordination.historyError), (el) => el.child(errorLine(this.coordination.historyError ?? "", t))).when(this.coordination.historyLoading && !this.coordination.history.length, (el) => el.child(loadingLine(t))).children(history.map((s) => this.historyRow(s, t))).when(!this.coordination.historyLoading && !history.length, (el) => el.child(this.emptyState(t)));
 	}
 };
 

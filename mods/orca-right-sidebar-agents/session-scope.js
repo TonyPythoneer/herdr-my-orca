@@ -1,5 +1,5 @@
 import { AGENT } from "./agent-catalog.js";
-import { agents } from "herdr";
+import { SESSION_HISTORY__PROJECT_SCOPE_CACHE_STORAGE_KEY } from "./session-history.js";
 
                                                
 const SCOPE = {
@@ -7,13 +7,12 @@ const SCOPE = {
 	project: "project",
 	all: "all"
 };
-const GIT_CACHE_KEY = "git.cache.v2";
 function inFolder(root, path) {
 	return Boolean(root && path && (path === root || path.startsWith(root + "/") || root.startsWith(path + "/")));
 }
 function gitCache() {
 	try {
-		return JSON.parse(localStorage.getItem(GIT_CACHE_KEY) ?? "{}") ?? {};
+		return JSON.parse(localStorage.getItem("git.cache.v2") ?? "{}") ?? {};
 	} catch {
 		return {};
 	}
@@ -77,11 +76,5 @@ function searchedHistory(history, query) {
 		AGENT.omp
 	].some((value) => value.toLowerCase().includes(query)));
 }
-function liveAgents(scope, activeSpace, sp, projectAvailable, isSameProject) {
-	const all = agents() ?? [];
-	if (scope === SCOPE.workspace && activeSpace) return all.filter((a) => a.space === activeSpace.id);
-	if (scope === SCOPE.project && projectAvailable) return all.filter((a) => isSameProject(sp.find((x) => x.id === a.space)));
-	return all;
-}
 
-export { SCOPE, effectiveScopeOf, liveAgents, resolveProjectScope, scopedHistory, searchedHistory };
+export { SCOPE, effectiveScopeOf, resolveProjectScope, scopedHistory, searchedHistory };

@@ -296,6 +296,14 @@
       "outputs": ["mods/orca-right-sidebar-agents/session-scope.js"]
     },
     {
+      "source": "src/services/agent-sessions/live-agent-discovery.ts",
+      "outputs": ["mods/orca-right-sidebar-agents/live-agent-discovery.js"]
+    },
+    {
+      "source": "src/composables/right-sidebar/agent-session-coordination.ts",
+      "outputs": ["mods/orca-right-sidebar-agents/agent-session-coordination.js"]
+    },
+    {
       "source": "src/config/system-settings/context-handoff.ts",
       "outputs": [
         "mods/orca-context-menu/context-handoff.js",
@@ -602,7 +610,11 @@
     },
     {
       "source": "src/config/ui-settings/sidebar-animation.ts",
-      "outputs": ["mods/orca-header/sidebar-animation.js"]
+      "outputs": [
+        "mods/orca-header/sidebar-animation.js",
+        "mods/orca-workspace-settings/sidebar-animation.js",
+        "mods/orca-sidebar-projects/sidebar-animation.js"
+      ]
     },
     {
       "source": "src/components/header/theme.ts",

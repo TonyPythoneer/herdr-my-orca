@@ -13,7 +13,6 @@
 - Target: refactor/ai-first-ui-architecture
 
 ## Scope
-
 - Read: AGENTS.md
 - Read: docs/naming.md
 - Read: .agents/skills/herdr-app-always-goes-live/SKILL.md
@@ -32,7 +31,6 @@
 - Logic: Upstream bd6e635 (historical): All seven main entries mapped; unmanaged JS artifact ownership still open. Delivery verification and source mappings recorded; typed-but-undelivered audit still open. [Tracker](https://github.com/TonyPythoneer/herdr-my-orca/blob/bd6e6354785e3089a27ad58dcefcf3b446409d05/docs/migration/ai-first-architecture-tracking.md#task-24-resolve-source-and-deployment-consistency).
 - Logic: All seven named main entries mapped: orca-agent-flyout/header/changes/status-bar/agent-settings/sidebar-projects/files (src/build-entries.json); shared outputs in orca-ui/shared/manifest.json. 5ca96bb9: pack:ts, pack:delivery, build-orca-ui --check (365 files) and verify-output --delivery passed. 0593d40 maps provider-model-ids.ts into agent-settings delivery; manifest/tests and generated helper updated. Open: inventory remaining handwritten outputs, typed sources not delivered, editable duplicates and divergence. Historical repoMark legacy project.js needs recheck; diff-data violation resolved (T0014). Record entry/source/output/missing capability/divergence/resolution. #37: no unauthorized rows, hand-edited outputs, custom transforms or parallel source.
 - Logic: Progress reconciliation on merged base 6c4b210: 7 scenario checkboxes carry matching recorded acceptance from the source audit/tracker at 0cf68f9 and the reconciliation evidence above or prior Scope evidence. This records incremental delivery progress, not a fresh test pass on the merged base. Reverify affected checks on the final candidate; overall delivery and task completion remain open.
-
 ## Expected output
 
 - [ ] Complete delivery outcome

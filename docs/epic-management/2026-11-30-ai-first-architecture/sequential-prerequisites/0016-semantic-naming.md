@@ -13,7 +13,6 @@
 - Target: refactor/ai-first-ui-architecture
 
 ## Scope
-
 - Read: AGENTS.md
 - Read: docs/naming.md
 - Read: .agents/skills/herdr-app-always-goes-live/SKILL.md
@@ -34,7 +33,6 @@
 - Logic: Apply [naming](../../../naming.md) by behavior; preserve native/persisted contracts. Prior flyoutX→agentLaunchOptionsX, railUnofficialOrder→unofficialAgentGroupOrder. Recheck Drawer/DrawerEnv/DrawerSpec/TAB_STRIP_SLIDE_MS (header), gitTone (SCM) with current delivery mappings (T0024); main rows now exist.
 - Logic: Upstream a6e5cd7 (historical, reverify final candidate): Agent Settings logo-button naming slice (2026-11-30): renamed the agent-list avatar helper, hover state, geometry fields, and size/radius settings to describe the logo button; generated sidebar outputs were regenerated through `pack:ts`. UI ID values and the avatar-highlight prefix were preserved. Focused tests, all 1,619 TypeScript tests, architecture/UI-ID checks, delivery build and pack verification passed. `check:ts` did not effectively lint this worktree; `check:herdr-types` reports the pre-existing stale pinned-host snapshot. Native validation: `NOT RUN`.
 - Logic: Progress reconciliation on merged base 6c4b210: 3 scenario checkboxes carry matching recorded acceptance from the source audit/tracker at 0cf68f9 and the reconciliation evidence above or prior Scope evidence. This records incremental delivery progress, not a fresh test pass on the merged base. Reverify affected checks on the final candidate; overall delivery and task completion remain open.
-
 ## Expected output
 
 - [ ] Complete delivery outcome

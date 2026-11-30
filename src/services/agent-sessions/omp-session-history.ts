@@ -1,4 +1,5 @@
-import { exec } from "herdr";
+import { exec, run } from "herdr";
+import { AGENT } from "../../config/definitions/agent-catalog.js";
 import {
   SESSION_HISTORY__HEAD_BYTES,
   SESSION_HISTORY__SCAN_COUNT,
@@ -30,6 +31,15 @@ export type Session = {
   updatedAt: number | null;
   preview: Preview | null;
 };
+
+export function resumeOmpSession(session: Pick<Session, "path" | "cwd">): void {
+  const args: { argv: string[]; folder?: string } = {
+    argv: [AGENT.omp, "--resume=" + session.path],
+  };
+
+  if (session.cwd) args.folder = session.cwd;
+  run("terminal.open", args);
+}
 type SessionRecord = {
   type?: string;
   id?: string;

@@ -1,11 +1,11 @@
-import { agents, type AgentInfo, type SpaceInfo } from "herdr";
+import { type SpaceInfo } from "herdr";
 import { AGENT } from "../../config/definitions/agent-catalog.js";
+import { SESSION_HISTORY__PROJECT_SCOPE_CACHE_STORAGE_KEY } from "../../config/system-settings/session-history.js";
 import type { Session } from "./omp-session-history.js";
 
 export const SCOPE = { workspace: "workspace", project: "project", all: "all" } as const;
 type GitEntry = { repo?: string; top?: string; worktrees?: Array<{ path?: string }> };
 type GitCache = Record<string, GitEntry | null>;
-const GIT_CACHE_KEY = "git.cache.v2";
 
 function inFolder(root: string | null, path: string | null): boolean {
   return Boolean(
@@ -15,7 +15,9 @@ function inFolder(root: string | null, path: string | null): boolean {
 
 function gitCache(): GitCache {
   try {
-    const cache: GitCache | null = JSON.parse(localStorage.getItem(GIT_CACHE_KEY) ?? "{}");
+    const cache: GitCache | null = JSON.parse(
+      localStorage.getItem(SESSION_HISTORY__PROJECT_SCOPE_CACHE_STORAGE_KEY) ?? "{}",
+    );
     return cache ?? {};
   } catch {
     return {};
@@ -122,21 +124,4 @@ export function searchedHistory(history: Session[], query: string): Session[] {
       value.toLowerCase().includes(query),
     ),
   );
-}
-
-export function liveAgents(
-  scope: string,
-  activeSpace: SpaceInfo | undefined,
-  sp: SpaceInfo[],
-  projectAvailable: boolean,
-  isSameProject: (space: SpaceInfo | undefined) => boolean,
-): AgentInfo[] {
-  const all = agents() ?? [];
-  if (scope === SCOPE.workspace && activeSpace) {
-    return all.filter((a) => a.space === activeSpace.id);
-  }
-  if (scope === SCOPE.project && projectAvailable) {
-    return all.filter((a) => isSameProject(sp.find((x) => x.id === a.space)));
-  }
-  return all;
 }

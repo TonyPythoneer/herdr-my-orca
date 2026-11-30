@@ -13,7 +13,6 @@
 - Target: refactor/ai-first-ui-architecture
 
 ## Scope
-
 - Read: AGENTS.md
 - Read: docs/naming.md
 - Read: .agents/skills/herdr-app-always-goes-live/SKILL.md
@@ -28,7 +27,6 @@
 - Logic: Historical status (reference only; no current claim or completion): VERIFIED.
 - Logic: AGENTS/README/naming/.agents/skills must match source. One authoritative file per task; Epic entry defines scope and exit gate; epic-management skill defines execution; classification test input and mapping JSON retained. No obsolete plans/duplicate policies/session instructions. Upstream documentation status verified at d183c27; #41 consolidates trackers, removes stale audits, aligns README with actual features/CI and preserves Gallery installation. Historical evidence does not prove implementation completion.
 - Logic: Progress reconciliation on merged base 6c4b210: 13 previously checked source-tracker criteria are retained as historical evidence but not marked passed because this task requires verification against the final candidate/current documentation after the consolidation.
-
 ## Expected output
 
 - [ ] Complete delivery outcome

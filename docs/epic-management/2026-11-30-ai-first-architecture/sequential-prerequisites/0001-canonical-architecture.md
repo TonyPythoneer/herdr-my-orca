@@ -14,7 +14,6 @@
 - Target: refactor/ai-first-ui-architecture
 
 ## Scope
-
 - Read: AGENTS.md
 - Read: docs/naming.md
 - Read: .agents/skills/herdr-app-always-goes-live/SKILL.md
@@ -41,7 +40,6 @@
 - Logic: `pnpm run pack:ts` passes; `vpx src/tooling/build-orca-ui.ts --check --out .` reports 368 managed files match.
 - Logic: `vp test run test` passes 215 files and 1,634 tests. `npm run check:ts` exits 0. `vp fmt --check test` and `git diff --check` pass.
 - Logic: Native UI validation remains NOT RUN; it is recorded in T0031 and is a separate acceptance stage.
-
 ## Expected output
 
 - [x] Complete delivery outcome

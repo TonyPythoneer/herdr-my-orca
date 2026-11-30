@@ -6,39 +6,31 @@ import {
   AGENT_SESSIONS__SEARCH_CLEAR_BUTTON_ID,
   AGENT_SESSIONS__SESSION_HISTORY_ID_PREFIX,
 } from "../../config/definitions/ui-ids/agent-sessions-ids.js";
-import {
-  View,
-  div,
-  svg,
-  image,
-  type Color,
-  type Context,
-  type NativeElement,
-  type Task,
-} from "gpui-kit";
+import { View, div, svg, image, type Color, type Context, type NativeElement } from "gpui-kit";
 import { v_flex, h_flex, Input, InputState } from "gpui-base";
-import { agents, spaces, run, theme, type AgentInfo, type Program, type Status } from "herdr";
+import { theme, type AgentInfo, type Program, type Status } from "herdr";
 import { panelFrame } from "./panel-motion.js";
-import { AGENT } from "../../config/definitions/agent-catalog.js";
-import {
-  SESSION_HISTORY__RESCAN_INTERVAL_MS,
-  SESSION_HISTORY__REPAINT_INTERVAL_MS,
-} from "../../config/system-settings/session-history.js";
 import { themeColor } from "../../primitives/theme-color.js";
 import {
-  scanSessionHistory,
+  resumeOmpSession,
   type Preview,
   type Session,
 } from "../../services/agent-sessions/omp-session-history.js";
 import {
+  discoverLiveAgents,
+  discoverSpaces,
+  focusLiveAgent,
+  liveAgents,
+} from "../../services/agent-sessions/live-agent-discovery.js";
+import {
   SCOPE,
   effectiveScopeOf,
-  liveAgents,
   resolveProjectScope,
   scopedHistory,
   searchedHistory,
 } from "../../services/agent-sessions/session-scope.js";
 import * as layout from "../../config/ui-settings/right-sidebar-agents-layout.js";
+import { AgentSessionCoordination } from "../../composables/right-sidebar/agent-session-coordination.js";
 
 type AgentsTheme = {
   foreground: Color;
@@ -332,63 +324,19 @@ function loadingLine(t: AgentsTheme): NativeElement {
 }
 
 export default class RightSidebarAgents extends View {
-  timers: Task[] = [];
-  seen = "";
+  coordination = new AgentSessionCoordination();
   scope: string = SCOPE.workspace;
   search!: InputState;
-  history: Session[] = [];
-  historyLoading = false;
-  historyError: string | null = null;
 
   init(_props: unknown, cx: Context): void {
-    this.seen = "";
     this.scope = SCOPE.workspace;
     this.search = InputState.new({ placeholder: "Search sessions" });
     this.search.on("change", (_e: unknown, changeCx: Context) => changeCx.notify());
-    this.history = [];
-    this.historyLoading = false;
-    this.historyError = null;
-
-    this.timers.push(
-      cx.timer.every(SESSION_HISTORY__REPAINT_INTERVAL_MS, (tickCx: Context) => {
-        const now = (agents() ?? []).map((a) => `${a.address}:${a.status}`).join(",");
-        if (now === this.seen) return;
-        this.seen = now;
-        tickCx.notify();
-      }),
-    );
-
-    this.refreshHistory(cx);
-
-    this.timers.push(
-      cx.timer.every(SESSION_HISTORY__RESCAN_INTERVAL_MS, (tickCx: Context) =>
-        this.refreshHistory(tickCx),
-      ),
-    );
-  }
-
-  refreshHistory(cx: Context): void {
-    if (this.historyLoading) return;
-    this.historyLoading = true;
-    cx.spawn(async (jobCx: Context) => {
-      try {
-        this.history = await scanSessionHistory();
-        this.historyError = null;
-      } catch (e) {
-        this.historyError = e instanceof Error ? e.message : String(e);
-      }
-      this.historyLoading = false;
-      jobCx.notify();
-    });
+    this.coordination.start(cx);
   }
 
   resume(session: Session): void {
-    const args: { argv: string[]; folder?: string } = {
-      argv: [AGENT.omp, "--resume=" + session.path],
-    };
-
-    if (session.cwd) args.folder = session.cwd;
-    run("terminal.open", args);
+    resumeOmpSession(session);
   }
 
   row(a: AgentInfo, t: AgentsTheme): NativeElement {
@@ -407,7 +355,7 @@ export default class RightSidebarAgents extends View {
       .hover((s: ReturnType<typeof h_flex>) => s.bg(t.hover))
       .role("button")
       .accessibility_label(`${title(a)} — ${a.status}`)
-      .on_click(() => run("agent.focus", { terminal: a.address }))
+      .on_click(() => focusLiveAgent(a.address))
       .child(
         v_flex()
           .flex_1()
@@ -622,7 +570,7 @@ export default class RightSidebarAgents extends View {
   }
 
   close(): void {
-    for (const timer of this.timers) timer.cancel();
+    this.coordination.close();
   }
 
   render(): NativeElement {
@@ -631,16 +579,22 @@ export default class RightSidebarAgents extends View {
 
   renderBody(): NativeElement {
     const t = agentsTheme();
-    const sp = spaces() ?? [];
+    const sp = discoverSpaces();
     const activeSpace = sp.find((s) => s.active);
     const workspaceAvailable = Boolean(activeSpace);
     const { projectFolder, projectPaths, isSameProject } = resolveProjectScope(activeSpace, sp);
     const projectAvailable = Boolean(projectFolder);
     const effectiveScope = effectiveScopeOf(this.scope, workspaceAvailable, projectAvailable);
-    const filtered = liveAgents(effectiveScope, activeSpace, sp, projectAvailable, isSameProject);
+    const filtered = liveAgents(
+      discoverLiveAgents(),
+      effectiveScope,
+      activeSpace,
+      sp,
+      isSameProject,
+    );
     const history = searchedHistory(
       scopedHistory(
-        this.history,
+        this.coordination.history,
         effectiveScope,
         activeSpace,
         projectAvailable ? projectPaths : null,
@@ -655,7 +609,7 @@ export default class RightSidebarAgents extends View {
       .overflow_hidden()
       .text_color(t.foreground)
       .child(this.controls(t, effectiveScope, workspaceAvailable, projectAvailable))
-      .child(countBar(history.length, this.history.length, t))
+      .child(countBar(history.length, this.coordination.history.length, t))
       .child(this.sessionList(t, filtered, history));
   }
 
@@ -678,7 +632,7 @@ export default class RightSidebarAgents extends View {
           .font_medium()
           .text_center()
           .child(
-            this.history.length
+            this.coordination.history.length
               ? "No sessions match the current filters"
               : "No agent sessions found",
           ),
@@ -695,14 +649,15 @@ export default class RightSidebarAgents extends View {
       .children(filtered.map((a) => this.row(a, t)))
       .when(!filtered.length, (el: NativeElement) => el.child(noLiveAgentsLine(t)))
       .child(this.groupHeader("Past sessions", history.length, t))
-      .when(Boolean(this.historyError), (el: NativeElement) =>
-        el.child(errorLine(this.historyError ?? "", t)),
+      .when(Boolean(this.coordination.historyError), (el: NativeElement) =>
+        el.child(errorLine(this.coordination.historyError ?? "", t)),
       )
-      .when(this.historyLoading && !this.history.length, (el: NativeElement) =>
-        el.child(loadingLine(t)),
+      .when(
+        this.coordination.historyLoading && !this.coordination.history.length,
+        (el: NativeElement) => el.child(loadingLine(t)),
       )
       .children(history.map((s) => this.historyRow(s, t)))
-      .when(!this.historyLoading && !history.length, (el: NativeElement) =>
+      .when(!this.coordination.historyLoading && !history.length, (el: NativeElement) =>
         el.child(this.emptyState(t)),
       );
   }

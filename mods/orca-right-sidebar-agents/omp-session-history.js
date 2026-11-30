@@ -1,5 +1,6 @@
+import { AGENT } from "./agent-catalog.js";
 import { SESSION_HISTORY__HEAD_BYTES, SESSION_HISTORY__SCAN_COUNT, SESSION_HISTORY__SCAN_TIMEOUT_MS, SESSION_HISTORY__TAIL_BYTES } from "./session-history.js";
-import { exec } from "herdr";
+import { exec, run } from "herdr";
 
                                                      
 const ROLE = {
@@ -19,6 +20,11 @@ const RECORD = {
 	modelChange: "model_change"
 };
 const OMP_LABEL = "OMP";
+function resumeOmpSession(session) {
+	const args = { argv: [AGENT.omp, "--resume=" + session.path] };
+	if (session.cwd) args.folder = session.cwd;
+	run("terminal.open", args);
+}
 const OMP_LIST = `root="\${OMP_CODING_AGENT_DIR:-\${PI_CODING_AGENT_DIR:-\$HOME/.omp/agent}}"; case "\$root" in */sessions) ;; *) root="\$root/sessions" ;; esac; ls -1t "$root"/*/*.jsonl 2>/dev/null | head -n ${12}`;
 const OMP_READ = `head -c ${SESSION_HISTORY__HEAD_BYTES} "$1"; printf "\\n"; tail -c ${SESSION_HISTORY__TAIL_BYTES} "$1" | tail -n 2`;
 function sessionIdFromFileName(fileName) {
@@ -147,4 +153,4 @@ async function scanSessionHistory() {
 	}))).map(([path, content]) => parseOmpSession(path, content)).sort((left, right) => (right.updatedAt ?? 0) - (left.updatedAt ?? 0));
 }
 
-export { scanSessionHistory };
+export { resumeOmpSession, scanSessionHistory };

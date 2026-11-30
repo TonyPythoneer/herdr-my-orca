@@ -5,6 +5,8 @@ import type { Context } from "gpui-kit";
 import type { SpaceInfo } from "herdr";
 import { setAgentConfigRuntime } from "../../support/agent-config-runtime.js";
 import Agents from "../../../src/components/right-sidebar/native-right-sidebar-agents.js";
+import type { Session } from "../../../src/services/agent-sessions/omp-session-history.js";
+import { focusLiveAgent } from "../../../src/services/agent-sessions/live-agent-discovery.js";
 import { resolveProjectScope } from "../../../src/services/agent-sessions/session-scope.js";
 
 type Exec = (_cmd: string, args: string[]) => { stdout: string };
@@ -21,7 +23,7 @@ vi.mock("herdr", async (importOriginal) => {
   };
 });
 
-type SessionFixture = Agents["history"][number];
+type SessionFixture = Session;
 type AgentsTheme = Parameters<Agents["historyRow"]>[1];
 
 function session(fields: Partial<SessionFixture> & Pick<SessionFixture, "path">): SessionFixture {
@@ -99,7 +101,7 @@ test("scan keeps the user title, earliest cwd and latest assistant preview", asy
   const job = jobs.shift();
   assert.ok(job);
   await job(cx);
-  assert.deepEqual(view.history, [
+  assert.deepEqual(view.coordination.history, [
     {
       id: "abc",
       path,
@@ -133,9 +135,55 @@ test("scan keeps the user title, earliest cwd and latest assistant preview", asy
   view.search = InputState.new({ value: "named" });
   assert.ok(renderText(view).includes("Resume Named"));
   view.search = InputState.new({ value: "other" });
-  view.historyLoading = false;
+  view.coordination.historyLoading = false;
 
   assert.ok(renderText(view).includes("No sessions match the current filters"));
+});
+
+test("closing the view cancels polling and ignores an in-flight history scan", async () => {
+  const view = new Agents();
+  const jobs: Array<(cx: unknown) => Promise<void>> = [];
+  const timers: Array<[number, (cx: unknown) => void]> = [];
+  const cancelled: number[] = [];
+  let notified = 0;
+  const path = "/sessions/late.jsonl";
+  host.exec = (_cmd, args) => ({
+    stdout: args.at(-1) === path ? JSON.stringify({ type: "session", cwd: "/repo" }) : path,
+  });
+  const cx = {
+    spawn: (fn: (cx: unknown) => Promise<void>) => jobs.push(fn),
+    notify: () => notified++,
+    timer: {
+      every: (ms: number, fn: (cx: unknown) => void) => {
+        timers.push([ms, fn]);
+        return { cancel: () => cancelled.push(ms) };
+      },
+    },
+  };
+
+  initView(view, cx);
+  const job = jobs.shift();
+  assert.ok(job);
+  view.close();
+  await job(cx);
+
+  assert.deepEqual(cancelled, [1000, 60000]);
+  assert.deepEqual(view.coordination.history, []);
+  assert.equal(notified, 0);
+  timers[0][1](cx);
+  timers[1][1](cx);
+  assert.equal(jobs.length, 0);
+});
+
+test("focusing a live agent delegates the host action to its service", () => {
+  const runs: unknown[] = [];
+  Object.assign(globalThis, {
+    __herdrRun: (cmd: string, args: unknown) => runs.push([cmd, args]),
+  });
+
+  focusLiveAgent("terminal-1");
+
+  assert.deepEqual(runs, [["agent.focus", { terminal: "terminal-1" }]]);
 });
 
 async function scan(path: string, records: unknown[]) {
@@ -154,7 +202,7 @@ async function scan(path: string, records: unknown[]) {
   const job = jobs.shift();
   assert.ok(job);
   await job({ notify() {} });
-  return view.history[0];
+  return view.coordination.history[0];
 }
 const SESSION = "/s/0123abcd-0123-0123-0123-0123456789ab.jsonl";
 
@@ -253,15 +301,17 @@ test("project scope lists agents and sessions from the repo other checkouts, not
   Object.defineProperty(globalThis, "localStorage", {
     configurable: true,
     value: {
-      getItem: () =>
-        JSON.stringify({
+      getItem: (key: string) => {
+        assert.equal(key, "git.cache.v2");
+        return JSON.stringify({
           a: { repo: "/common", top: "/repo", worktrees: [{ path: "/linked" }] },
           b: { repo: "/zzz", top: "/other" },
-        }),
+        });
+      },
     },
   });
   view.scope = "project";
-  view.history = ["/repo/x", "/linked/y", "/other/z", null].map((cwd, i) =>
+  view.coordination.history = ["/repo/x", "/linked/y", "/other/z", null].map((cwd, i) =>
     session({ path: `/p/${i}`, cwd, title: `session ${i}` }),
   );
   view.search = InputState.new({ value: "" });
@@ -364,7 +414,7 @@ test("theme tokens reach the panel exactly as the host supplies them, malformed 
   try {
     const view = new Agents();
     view.search = InputState.new({ value: "" });
-    view.history = [
+    view.coordination.history = [
       session({ path: "/p/1", title: "t", cwd: "/repo", preview: { role: "user", text: "q" } }),
     ];
     const text = renderText(view);
@@ -404,7 +454,7 @@ test("session rows read their age and the scope and search controls report their
   Object.assign(globalThis, { __herdrSpaces: () => [] });
   host.agents = () => [];
   view.search = InputState.new({ value: "" });
-  view.history = [
+  view.coordination.history = [
     30_000,
     5 * 60_000,
     2 * 3_600_000,
@@ -421,7 +471,7 @@ test("session rows read their age and the scope and search controls report their
       preview: { role: "user", text: "q" },
     }),
   );
-  view.history.push(session({ path: "/p/x", title: "unknown", updatedAt: NaN }));
+  view.coordination.history.push(session({ path: "/p/x", title: "unknown", updatedAt: NaN }));
   const theme: AgentsTheme = {
     foreground: "#f",
     muted: "#m",
@@ -436,7 +486,9 @@ test("session rows read their age and the scope and search controls report their
     background: "#g",
     input: "#n",
   };
-  const page = view.history.map((entry) => nodeText(view.historyRow(entry, theme))).join("");
+  const page = view.coordination.history
+    .map((entry) => nodeText(view.historyRow(entry, theme)))
+    .join("");
   for (const text of [
     "Just now",
     "5m ago",
@@ -450,10 +502,10 @@ test("session rows read their age and the scope and search controls report their
     "unknown folder",
   ])
     assert.ok(page.includes(text), text);
-  view.history = [];
+  view.coordination.history = [];
   assert.ok(nodeText(view.sessionList(theme, [], [])).includes("No agent sessions found"));
-  view.historyError = "boom";
-  view.historyLoading = true;
+  view.coordination.historyError = "boom";
+  view.coordination.historyLoading = true;
   const loading = nodeText(view.sessionList(theme, [], []));
   assert.ok(loading.includes("boom"));
   assert.ok(loading.includes("Scanning sessions"));

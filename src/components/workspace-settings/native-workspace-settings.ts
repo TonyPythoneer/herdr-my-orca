@@ -87,17 +87,17 @@ import {
   shared,
   window as appWindow,
   layout,
-  pickFolder,
   props,
 } from "herdr";
 import { IconButton } from "../../primitives/icon-button.js";
 import { themeColor } from "../../primitives/theme-color.js";
+import { SIDEBAR_ANIMATION__CONTENT_TRANSLATE_X_PX } from "../../config/ui-settings/sidebar-animation.js";
 import {
   SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY as PROJECTS_ALL_COLLAPSED_KEY,
   SIDEBAR_PROJECTS_COUNT_KEY as PROJECTS_COUNT_KEY,
   activeFilterCount,
   migrateLegacyProjectsShared,
-  openWorkspaceForProjectFolder,
+  pickAndOpenWorkspaceForProjectFolder,
   readOptions,
   readProjectChoices,
   toggledVisibleHosts,
@@ -284,7 +284,7 @@ function sidebarFrame(inner: NativeElement): NativeElement {
         .w(open)
         .h_full()
         .relative()
-        .left(-(1 - k) * 28)
+        .left(-(1 - k) * SIDEBAR_ANIMATION__CONTENT_TRANSLATE_X_PX)
         .child(inner),
     )
     .child(
@@ -389,11 +389,6 @@ function optionsButton(t: NavTheme): NativeElement {
     .when(filters > 0, (el) => el.child(badge(t, filters)));
 }
 
-function addProject(folder: string | null | undefined): void {
-  if (!folder) return;
-  openWorkspaceForProjectFolder(folder);
-}
-
 function addProjectButton(t: NavTheme): NativeElement {
   return IconButton(
     WORKSPACE_SETTINGS__ADD_PROJECT_BUTTON_ID,
@@ -401,9 +396,7 @@ function addProjectButton(t: NavTheme): NativeElement {
     svg(ICON.folderPlus).size(WORKSPACE_SETTINGS__ADD_PROJECT_ICON_SIZE_PX),
     {
       t,
-      onActivate: () => {
-        void pickFolder().then(addProject);
-      },
+      onActivate: () => void pickAndOpenWorkspaceForProjectFolder(),
     },
   );
 }
