@@ -2,14 +2,15 @@
 
 ## Status
 
-- [ ] Doing
+- [x] Doing
+  - <Claude Code | Sonnet 5.5 | Unknown | 2026-11-30T23:59+08:00>
 - [ ] Done
 
 ## Metadata
 
-- Worktree:
-- Branch:
-- Base:
+- Worktree: /Users/tonyyang/git/herdr-my-orca/.worktrees/2026-11-30-ai-first-architecture/0015-static-configuration
+- Branch: epic/2026-11-30-ai-first-architecture/0015-static-configuration
+- Base: 63993c62673233cbc51a2668d94ab9082b7473bc
 - Target: refactor/ai-first-ui-architecture
 
 ## Scope
