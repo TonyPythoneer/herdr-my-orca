@@ -10,7 +10,6 @@ import {
   AGENT_SETTINGS__PROVIDER_HOST_FIELD_ID_PREFIX,
   AGENT_SETTINGS__PROVIDER_ITEM_ID_PREFIX,
   AGENT_SETTINGS__PROVIDER_LINK_FIELD_ID_PREFIX,
-  AGENT_SETTINGS__PROVIDER_MODEL_ITEM_ID_PREFIX,
   AGENT_SETTINGS__PROVIDER_NAME_FIELD_ID_PREFIX,
   AGENT_SETTINGS__PROVIDER_OFFER_ID_PREFIX,
   AGENT_SETTINGS__REPLACE_API_KEY_BUTTON_ID_PREFIX,
@@ -22,6 +21,7 @@ import { Button, type InputState, v_flex, h_flex, Input } from "gpui-base";
 import { appHome, theme } from "herdr";
 import { keyHint, linkInfo, presetFor } from "../../services/model-providers/codex-provider.js";
 import { backButton, icon, type PartsTheme } from "./parts.js";
+import { providerModelItemId, providerModelNames } from "./provider-model-ids.js";
 import {
   AGENT_SETTINGS__PROVIDER_EDITOR_MIN_INPUT_WIDTH_PX,
   AGENT_SETTINGS__PROVIDERS_EMPTY_STATE_MAX_WIDTH_PX,
@@ -255,6 +255,7 @@ function providerActionRow(
 }
 
 function providerModelList(id: string, models: unknown[], t: PartsTheme): NativeElement {
+  const names = providerModelNames(models);
   return v_flex()
     .w_full()
     .gap(6)
@@ -264,15 +265,15 @@ function providerModelList(id: string, models: unknown[], t: PartsTheme): Native
         .items_center()
         .gap(8)
         .child(div().text_size(13).font_semibold().text_color(t.foreground).child("Models"))
-        .child(div().text_size(11).text_color(t.muted).child(`${models.length}`)),
+        .child(div().text_size(11).text_color(t.muted).child(`${names.length}`)),
     )
-    .when(models.length === 0, (el) =>
+    .when(names.length === 0, (el) =>
       el.child(div().text_size(11).text_color(t.dim).child("No model list available.")),
     )
     .children(
-      models.map((model) =>
+      names.map((model) =>
         div()
-          .id(`${AGENT_SETTINGS__PROVIDER_MODEL_ITEM_ID_PREFIX}${id}-${String(model)}`)
+          .id(providerModelItemId(id, model))
           .w_full()
           .px(10)
           .py(7)
@@ -280,7 +281,7 @@ function providerModelList(id: string, models: unknown[], t: PartsTheme): Native
           .bg(t.raised)
           .text_size(12)
           .text_color(t.foreground)
-          .child(String(model)),
+          .child(model),
       ),
     );
 }
