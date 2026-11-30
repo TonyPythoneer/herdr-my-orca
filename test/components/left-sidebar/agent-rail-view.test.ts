@@ -333,3 +333,40 @@ it("the agent availability switch hit target matches the rendered track", () => 
   );
   assert.ok(track);
 });
+
+it("agent, provider and global selection IDs are independent and stable across list changes", () => {
+  const providerRows: ProviderRow[] = [
+    { id: "claude", name: "Claude provider" },
+    { id: "global", name: "Global provider" },
+  ];
+  const selectionIds = [
+    "agent-settings--select-global",
+    "sidebar-projects--select-agent-claude",
+    "sidebar-projects--select-provider-claude",
+    "sidebar-projects--select-provider-global",
+    "agent-settings--select-provider-add",
+  ];
+  const assertSelections = (view: unknown) => {
+    const renderedIds = ids(view);
+    for (const id of selectionIds) {
+      assert.equal(renderedIds.filter((candidate) => candidate === id).length, 1, id);
+    }
+  };
+  assertSelections(agentListView(owner(), agents, unofficial, providerRows, t));
+  resetHost();
+  const changed = agentListView(
+    owner(),
+    [{ ...agents[1], name: "Renamed Claude" }],
+    [],
+    [{ id: "inserted", name: "Inserted" }, ...providerRows.toReversed()],
+    t,
+  );
+  assertSelections(changed);
+  assert.ok(!ids(changed).includes("sidebar-projects--select-agent-codex"));
+
+  fire("sidebar-projects--select-agent-claude", "on_click", undefined, cx());
+  fire("sidebar-projects--select-provider-claude", "on_click", undefined, cx());
+  fire("sidebar-projects--select-provider-global", "on_click", undefined, cx());
+  fire("agent-settings--select-provider-add", "on_click", undefined, cx());
+  assert.deepEqual(log.selected, ["claude", "provider:claude", "provider:global", "provider:add"]);
+});

@@ -36,6 +36,8 @@
 - Logic: Upstream a6e5cd7 (historical, reverify final candidate): New Tab Menu model rows now reserve the dedicated `default` identity and keep only the first row for each model ID, preserving provider order. Regression coverage verifies reserved-default and repeated-ID cases render unique selector IDs. Focused coverage passed 29/29; full suite passed (214 files / 1,621 tests); strict UI-ID validation reports 340 definitions with 0 errors and 0 hardcoded sites; architecture check passed (657 files, 436 runtime edges); delivery pack and verification passed. Native validation: `NOT RUN`.
 - Logic: Progress reconciliation on merged base 6c4b210: 5 scenario checkboxes carry matching recorded acceptance from the source audit/tracker at 0cf68f9 and the reconciliation evidence above or prior Scope evidence. This records incremental delivery progress, not a fresh test pass on the merged base. Reverify affected checks on the final candidate; overall delivery and task completion remain open.
 
+- Logic: Remote-only candidate from 07b7d838: added rendered model-selector stability and agent/provider/global selection regression coverage. These tests are not yet executed. The task remains Todo: dedicated local Git worktree and sequential prerequisite acceptance cannot be verified in the remote connector; no new BDD scenario is checked. The CI workflow does not automatically trigger for PRs targeting this Source branch. Remaining exact ID migrations, whole-surface collision audit, delivery regeneration, reverse-golden proof and final checks are outstanding.
+
 ## Expected output
 
 - [ ] Complete delivery outcome
