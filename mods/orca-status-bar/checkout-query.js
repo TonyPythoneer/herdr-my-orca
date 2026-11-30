@@ -1,6 +1,5 @@
-import { STATUS_BAR__WORKTREE_CHECKOUT_CACHE_TTL_MS } from "./status-bar-settings.js";
-import { isRecord } from "./usage.js";
-import { parseCheckout } from "./wt-follow.js";
+import { BOTTOM_STATUS_BAR__WORKTREE_CHECKOUT_CACHE_TTL_MS } from "./status-bar-settings.js";
+import { parseForegroundCwd, readCheckout as readCheckout$1 } from "./wt-follow.js";
 import { exec, hc } from "herdr";
 
                                            
@@ -8,31 +7,12 @@ const isAgentPane = (pane) => Boolean(pane.terminal && pane.program?.agent);
 async function readCheckout(folder, cache) {
 	const hit = cache?.get(folder);
 	if (hit && Date.now() - hit.at < 6e4) return hit.value;
-	let value = null;
-	try {
-		const r = await exec("git", [
-			"-C",
-			folder,
-			"rev-parse",
-			"--path-format=absolute",
-			"--show-toplevel",
-			"--git-dir",
-			"--git-common-dir",
-			"--abbrev-ref",
-			"HEAD"
-		]);
-		if (r.code === 0) value = parseCheckout(r.stdout);
-	} catch {}
+	const value = await readCheckout$1(folder, exec);
 	cache?.set(folder, {
 		at: Date.now(),
 		value
 	});
 	return value;
-}
-function foregroundCwd(stdout) {
-	const parsed = JSON.parse(stdout);
-	const foreground = isRecord(parsed) ? parsed.foreground : void 0;
-	return (isRecord(foreground) ? foreground.cwd : void 0) ?? null;
 }
 async function readAgentCwds(agentPanes) {
 	const cwds = {};
@@ -45,7 +25,7 @@ async function readAgentCwds(agentPanes) {
 				pane.terminal,
 				"--json"
 			]);
-			if (r.code === 0) cwds[pane.terminal] = foregroundCwd(r.stdout);
+			if (r.code === 0) cwds[pane.terminal] = parseForegroundCwd(r.stdout);
 		} catch {}
 	}
 	return cwds;

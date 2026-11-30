@@ -1,4 +1,4 @@
-import { STATUS_BAR__WORKTREE_FOLLOW_POLL_INTERVAL_MS, STATUS_BAR__WORKTREE_FOLLOW_WAIT_MS } from "./status-bar-settings.js";
+import { BOTTOM_STATUS_BAR__WORKTREE_FOLLOW_POLL_INTERVAL_MS, BOTTOM_STATUS_BAR__WORKTREE_FOLLOW_WAIT_MS } from "./status-bar-settings.js";
 import { FOLLOW_STATE_KEY } from "./wt-follow.js";
 import { notify, panes, run, setShared, shared, spaces } from "herdr";
 
@@ -6,7 +6,7 @@ import { notify, panes, run, setShared, shared, spaces } from "herdr";
 function movedState() {
 	return shared("wt-follow.moved") ?? {};
 }
-async function till(cx, ok, ms = STATUS_BAR__WORKTREE_FOLLOW_WAIT_MS) {
+async function till(cx, ok, ms = BOTTOM_STATUS_BAR__WORKTREE_FOLLOW_WAIT_MS) {
 	for (let i = 0; i < ms / 50; i++) {
 		if (ok()) return true;
 		await cx.sleep(50);

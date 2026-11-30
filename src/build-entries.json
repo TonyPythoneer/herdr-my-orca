@@ -492,7 +492,7 @@
     },
     {
       "id": "orca-status-bar-settings",
-      "source": "src/config/system-settings/status-bar.ts",
+      "source": "src/config/system-settings/bottom-status-bar-policy.ts",
       "output": "mods/orca-status-bar/status-bar-settings.js"
     },
     {

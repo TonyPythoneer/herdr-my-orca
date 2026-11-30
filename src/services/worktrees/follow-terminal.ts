@@ -1,8 +1,8 @@
 import { notify, panes, run, setShared, shared, spaces } from "herdr";
 import {
-  STATUS_BAR__WORKTREE_FOLLOW_POLL_INTERVAL_MS,
-  STATUS_BAR__WORKTREE_FOLLOW_WAIT_MS,
-} from "../../config/system-settings/status-bar.js";
+  BOTTOM_STATUS_BAR__WORKTREE_FOLLOW_POLL_INTERVAL_MS,
+  BOTTOM_STATUS_BAR__WORKTREE_FOLLOW_WAIT_MS,
+} from "../../config/system-settings/bottom-status-bar-policy.js";
 import { FOLLOW_STATE_KEY, type Checkout, type Move, type SpaceRef } from "./wt-follow.js";
 
 export type Cx = {
@@ -23,11 +23,11 @@ export function movedState(): Record<string, unknown> {
 export async function till(
   cx: Cx,
   ok: () => boolean,
-  ms = STATUS_BAR__WORKTREE_FOLLOW_WAIT_MS,
+  ms = BOTTOM_STATUS_BAR__WORKTREE_FOLLOW_WAIT_MS,
 ): Promise<boolean> {
-  for (let i = 0; i < ms / STATUS_BAR__WORKTREE_FOLLOW_POLL_INTERVAL_MS; i++) {
+  for (let i = 0; i < ms / BOTTOM_STATUS_BAR__WORKTREE_FOLLOW_POLL_INTERVAL_MS; i++) {
     if (ok()) return true;
-    await cx.sleep(STATUS_BAR__WORKTREE_FOLLOW_POLL_INTERVAL_MS);
+    await cx.sleep(BOTTOM_STATUS_BAR__WORKTREE_FOLLOW_POLL_INTERVAL_MS);
   }
   return ok();
 }

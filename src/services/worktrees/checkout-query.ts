@@ -1,7 +1,11 @@
 import { exec, hc, type PaneInfo } from "herdr";
-import { STATUS_BAR__WORKTREE_CHECKOUT_CACHE_TTL_MS } from "../../config/system-settings/status-bar.js";
-import { isRecord } from "../usage/usage.js";
-import { parseCheckout, type Checkout, type SpaceRef } from "./wt-follow.js";
+import { BOTTOM_STATUS_BAR__WORKTREE_CHECKOUT_CACHE_TTL_MS } from "../../config/system-settings/bottom-status-bar-policy.js";
+import {
+  parseForegroundCwd,
+  readCheckout as queryGitCheckout,
+  type Checkout,
+  type SpaceRef,
+} from "./wt-follow.js";
 
 export type CheckoutCache = Map<string, { at: number; value: Checkout | null }>;
 
@@ -15,31 +19,11 @@ export async function readCheckout(
   cache: CheckoutCache | undefined,
 ): Promise<Checkout | null> {
   const hit = cache?.get(folder);
-  if (hit && Date.now() - hit.at < STATUS_BAR__WORKTREE_CHECKOUT_CACHE_TTL_MS) return hit.value;
-  let value: Checkout | null = null;
-  try {
-    const r = await exec("git", [
-      "-C",
-      folder,
-      "rev-parse",
-      "--path-format=absolute",
-      "--show-toplevel",
-      "--git-dir",
-      "--git-common-dir",
-      "--abbrev-ref",
-      "HEAD",
-    ]);
-    if (r.code === 0) value = parseCheckout(r.stdout);
-  } catch {}
+  if (hit && Date.now() - hit.at < BOTTOM_STATUS_BAR__WORKTREE_CHECKOUT_CACHE_TTL_MS)
+    return hit.value;
+  const value = await queryGitCheckout(folder, exec);
   cache?.set(folder, { at: Date.now(), value });
   return value;
-}
-
-function foregroundCwd(stdout: string): string | null {
-  const parsed: unknown = JSON.parse(stdout);
-  const foreground = isRecord(parsed) ? parsed.foreground : undefined;
-  const cwd = isRecord(foreground) ? foreground.cwd : undefined;
-  return (cwd ?? null) as string | null;
 }
 
 export async function readAgentCwds(
@@ -51,7 +35,7 @@ export async function readAgentCwds(
     if (cwds[pane.terminal]) continue;
     try {
       const r = await hc(["get", pane.terminal, "--json"]);
-      if (r.code === 0) cwds[pane.terminal] = foregroundCwd(r.stdout);
+      if (r.code === 0) cwds[pane.terminal] = parseForegroundCwd(r.stdout);
     } catch {}
   }
   return cwds;

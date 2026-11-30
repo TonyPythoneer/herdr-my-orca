@@ -368,6 +368,18 @@
       ]
     },
     {
+      "source": "src/config/definitions/bottom-status-bar-assets.ts",
+      "outputs": [
+        "mods/orca-status-bar/bottom-status-bar-assets.js"
+      ]
+    },
+    {
+      "source": "src/config/ui-settings/bottom-status-bar-layout.ts",
+      "outputs": [
+        "mods/orca-status-bar/bottom-status-bar-layout.js"
+      ]
+    },
+    {
       "source": "src/config/definitions/ui-ids/bottom-status-bar-ids.ts",
       "outputs": ["mods/orca-status-bar/bottom-status-bar-ids.js"]
     },

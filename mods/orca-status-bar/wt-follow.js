@@ -1,7 +1,7 @@
+import { BOTTOM_STATUS_BAR__WORKTREE_FOLLOW_INTERVAL_MS } from "./status-bar-settings.js";
 import { notify, panes, run, setShared, shared, spaces } from "herdr";
 
                                       
-const FOLLOW_EVERY_MS = 3e3;
 const FOLLOW_STATE_KEY = "wt-follow.moved";
 function parseForegroundCwd(stdout) {
 	const parsed = JSON.parse(stdout);
@@ -173,4 +173,4 @@ function planFollow({ spaces: workspaceSpaces = [], panes: paneRows = [], cwds =
 	return null;
 }
 
-export { FOLLOW_EVERY_MS, FOLLOW_STATE_KEY, isLinked, moveIntoWorktree, parseCheckout, parseForegroundCwd, planFollow, readCheckout };
+export { BOTTOM_STATUS_BAR__WORKTREE_FOLLOW_INTERVAL_MS as FOLLOW_EVERY_MS, FOLLOW_STATE_KEY, isLinked, moveIntoWorktree, parseCheckout, parseForegroundCwd, planFollow, readCheckout };

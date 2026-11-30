@@ -1,7 +1,10 @@
 import { isRecord } from "./usage.js";
+import { GATEWAY_USAGE__COUNT_WINDOW_MS, GATEWAY_USAGE__KILO_FREE_ESTIMATE_LIMIT_COUNT } from "./status-bar-settings.js";
+import { appHome, readTextFile } from "herdr";
 
                                       
-const HOUR = 36e5;
+const countWindowMinutes = GATEWAY_USAGE__COUNT_WINDOW_MS / 6e4;
+const countWindowLabel = `${countWindowMinutes / 60}h`;
 function parseGatewayEvent(line, now) {
 	let event;
 	try {
@@ -38,7 +41,7 @@ function addGatewayEvent(byProvider, seen, event, now) {
 	};
 	const free = event.kilo && /(?:\/free|:free)$/i.test(event.model);
 	if (free) current.sawFree = true;
-	if (event.timestamp > now - HOUR) {
+	if (event.timestamp > now - 36e5) {
 		current.count++;
 		if (free) current.free++;
 	}
@@ -52,8 +55,8 @@ function gatewayRow(key, row) {
 		label: "",
 		detail: true,
 		buckets: [],
-		text: row.kilo ? "~" + row.free + "/200 1h" : row.count + " req 1h",
-		tooltip: row.kilo ? "Estimated local free-model deployment attempts in the last 60 minutes; excludes other clients and may include failed attempts." : "Local gateway deployment attempts in the last 60 minutes."
+		text: row.kilo ? `~${row.free}/${200} ${countWindowLabel}` : `${row.count} req ${countWindowLabel}`,
+		tooltip: row.kilo ? `Estimated local free-model deployment attempts in the last ${countWindowMinutes} minutes; excludes other clients and may include failed attempts.` : `Local gateway deployment attempts in the last ${countWindowMinutes} minutes.`
 	};
 }
 function gatewayReadings(texts, now = Date.now()) {
@@ -65,5 +68,10 @@ function gatewayReadings(texts, now = Date.now()) {
 	}
 	return [...byProvider.entries()].filter(([, row]) => !row.kilo || row.sawFree).map(([key, row]) => gatewayRow(key, row));
 }
+async function readGatewayUsage() {
+	const root = `${appHome()}/litellm-gateway/events.jsonl`;
+	const texts = await Promise.all([root + ".1", root].map((path) => readTextFile(path).catch(() => null)));
+	return texts.every((text) => text === null) ? null : gatewayReadings(texts);
+}
 
-export { gatewayReadings };
+export { gatewayReadings, readGatewayUsage };

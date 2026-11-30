@@ -1,4 +1,9 @@
-import { checking, notify, panes, spaces } from "herdr";
+import { checking, panes, spaces } from "herdr";
+import {
+  BOTTOM_STATUS_BAR__WORKTREE_FOLLOW_INTERVAL_MS,
+  BOTTOM_STATUS_BAR__WORKTREE_FOLLOW_POLL_INTERVAL_MS,
+  BOTTOM_STATUS_BAR__WORKTREE_FOLLOW_WAIT_MS,
+} from "../../config/system-settings/bottom-status-bar-policy.js";
 import {
   isAgentPane,
   readAgentCwds,
@@ -7,16 +12,9 @@ import {
   type AgentPane,
   type CheckoutCache,
 } from "../../services/worktrees/checkout-query.js";
+import { movedState, type Cx, type KnownSpace } from "../../services/worktrees/follow-terminal.js";
 import {
-  ensureTargetSpace,
-  finishMove,
-  moveTerminalInto,
-  movedState,
-  type Cx,
-  type KnownSpace,
-} from "../../services/worktrees/follow-terminal.js";
-import {
-  FOLLOW_EVERY_MS,
+  moveIntoWorktree,
   planFollow,
   type Checkout,
   type Move,
@@ -28,12 +26,23 @@ const isPresent = (value: string | null): value is string => Boolean(value);
 export class WorktreeFollow {
   busy = false;
   checkouts: CheckoutCache | undefined;
+  private generation = 0;
+  private active = true;
 
   start(cx: Cx): void {
+    this.stop();
     if (checking()) return;
-    this.busy = false;
+    this.active = true;
     this.checkouts = new Map();
-    cx.timer.every(FOLLOW_EVERY_MS, (tickCx) => this.tick(tickCx));
+    const generation = this.generation;
+    cx.timer.every(BOTTOM_STATUS_BAR__WORKTREE_FOLLOW_INTERVAL_MS, (tickCx) => {
+      if (generation === this.generation) this.tick(tickCx);
+    });
+  }
+
+  stop(): void {
+    this.active = false;
+    this.generation++;
   }
 
   checkout(folder: string): Promise<Checkout | null> {
@@ -52,10 +61,11 @@ export class WorktreeFollow {
   }
 
   tick(cx: Cx): void {
-    if (this.busy) return;
+    if (!this.active || this.busy) return;
     const agentPanes = (panes() ?? []).filter(isAgentPane);
     if (!agentPanes.length) return;
     this.busy = true;
+    const generation = this.generation;
     cx.spawn(async (jobCx) => {
       try {
         const cwds = await this.agentCwds(agentPanes);
@@ -70,7 +80,7 @@ export class WorktreeFollow {
           cwdCheckouts: Object.fromEntries(checkouts),
           moved: movedState(),
         });
-        if (move) await this.move(move, known, jobCx);
+        if (move && generation === this.generation) await this.move(move, known, jobCx);
       } finally {
         this.busy = false;
       }
@@ -78,18 +88,12 @@ export class WorktreeFollow {
   }
 
   async move(move: Move, known: KnownSpace[], cx: Cx): Promise<void> {
-    const before = (spaces() ?? []).find((s) => s.active)?.id ?? null;
-    const found = await ensureTargetSpace(move, known, cx);
-    if (!found) return;
-    const tabId = await moveTerminalInto(move, found.target, cx);
-    if (!tabId) {
-      notify({
-        title: `${move.app} lost its pane`,
-        body: "It is still running without one; keep it from the Agents list.",
-        level: "error",
-      });
-      return;
-    }
-    finishMove(move, tabId, found.spareTab, before);
+    await moveIntoWorktree(
+      move,
+      known,
+      cx,
+      BOTTOM_STATUS_BAR__WORKTREE_FOLLOW_POLL_INTERVAL_MS,
+      BOTTOM_STATUS_BAR__WORKTREE_FOLLOW_WAIT_MS,
+    );
   }
 }
