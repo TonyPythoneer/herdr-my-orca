@@ -25,9 +25,7 @@ import Tabs from "../../../src/components/header/native-tab-bar.js";
 import { hostState, nodeOf } from "../../support/header-test-host.js";
 
 vi.mock("gpui-kit", async () => (await import("../../support/header-test-host.js")).gpuiKit());
-vi.mock("gpui-base", async () =>
-  (await import("../../support/header-test-host.js")).gpuiBase("div"),
-);
+vi.mock("gpui-base", async () => (await import("../../support/header-test-host.js")).gpuiBase());
 vi.mock("herdr", async () => (await import("../../support/header-test-host.js")).herdr());
 
 type Step = (t: Tabs, o: Opts) => void;
@@ -495,7 +493,7 @@ SCENARIOS.push([
   },
 ]);
 
-const GOLDEN = "acbc1ca5c34d0243be080d2c3fff47b946c904da8251d0347778db0b011a3c16";
+const GOLDEN = "c4a9756894698214b919d42727d435f7adf96ed7c6066b8aae5c2b159f8338a5";
 const HISTORICAL_ID_PREFIXES = new Map([
   [HEADER__ACTIVE_TAB_BOTTOM_CURVE_ID_PREFIX, "header--edge-fillet-"],
 ]);

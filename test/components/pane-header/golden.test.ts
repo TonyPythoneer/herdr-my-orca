@@ -22,7 +22,7 @@ vi.mock("gpui-base", async () => {
   return {
     h_flex: element("h_flex"),
     v_flex: element("v_flex"),
-    Button: { new: (id: string) => element("div")().id(id) },
+    Button: { new: (id: string) => element("Button")().id(id) },
   };
 });
 
@@ -172,7 +172,7 @@ const SCENARIOS: Array<[string, ScenarioOptions]> = [
   ],
 ];
 
-const GOLDEN: string = "b3f6501c8cff6dc219ae76767c33c6140d525cc58833b71af3da5012d8126739";
+const GOLDEN: string = "f98da0b837a71c528c732fb139d98965a685921fb3ebf658a0fcde712a92b8de";
 
 it("golden render over the pane header and popup states", () => {
   const text = SCENARIOS.map(([name, options]) =>

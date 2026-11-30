@@ -80,7 +80,7 @@ vi.mock("gpui-base", async () => {
   return {
     v_flex: element("v_flex"),
     h_flex: element("h_flex"),
-    Button: { new: (id: string) => element("div")().id(id) },
+    Button: { new: (id: string) => element("Button")().id(id) },
   };
 });
 vi.mock("herdr", async () => {
