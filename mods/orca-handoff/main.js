@@ -1,3 +1,4 @@
+import { forkTabName } from "./fork-tab-name.js";
 import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { AGENT_HANDOFF_SPECS } from "./agent-catalog.js";
 import { HANDOFF__COPY_PROMPT_BUTTON_ID, HANDOFF__DIALOG_CLOSE_BUTTON_ID, HANDOFF__DIALOG_ID, HANDOFF__START_ACTION_BUTTON_ID, HANDOFF__TARGET_AGENT_SELECTION_ITEM_ID_PREFIX } from "./handoff-ids.js";
@@ -7,7 +8,7 @@ import { buildAgentSessionContinuationPrompt, buildAgentSessionForkPrompt } from
 import { HANDOFF__COPY_CLOSE_DELAY_MS } from "./context-handoff.js";
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { agents, closeOverlay, exec, hc, knownAgents, panes, props, run, spaces, theme } from "herdr";
+import { agents, closeOverlay, hc, knownAgents, panes, props, run, spaces, theme } from "herdr";
 
                                                        
 const AGENT_CATALOG = AGENT_HANDOFF_SPECS.map((spec) => ({
@@ -15,7 +16,6 @@ const AGENT_CATALOG = AGENT_HANDOFF_SPECS.map((spec) => ({
 	name: spec.name,
 	run: [...spec.run]
 }));
-const FORK_TAB_FALLBACK_NAME = "Session Fork";
 const overlayId = () => props()?.overlay;
 var HandoffDialog = class extends View {
 	handle;
@@ -154,19 +154,13 @@ var HandoffDialog = class extends View {
 		this.busy = true;
 		cx.notify();
 		const prompt = this.getForkPrompt();
-		const name = await this.forkTabName();
+		const name = await forkTabName(this.cwd);
 		run(HERDR__COMMAND_ID.tabNew, {
 			name,
 			folder: this.cwd || void 0,
 			task: prompt || void 0
 		});
 		closeOverlay(overlayId());
-	}
-	async forkTabName() {
-		if (!this.cwd) return FORK_TAB_FALLBACK_NAME;
-		if ((await exec("git", ["rev-parse", "--show-toplevel"], { cwd: this.cwd }).catch(() => null))?.code !== 0) return FORK_TAB_FALLBACK_NAME;
-		const branchRes = await exec("git", ["branch", "--show-current"], { cwd: this.cwd }).catch(() => null);
-		return `Fork: ${(branchRes?.code === 0 ? branchRes.stdout.trim() : "main") || "session"}-fork`;
 	}
 	render(_cx) {
 		const t = theme();

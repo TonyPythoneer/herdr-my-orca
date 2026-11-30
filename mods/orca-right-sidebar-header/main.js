@@ -1,3 +1,4 @@
+import { isGitWorkTree } from "./work-tree-probe.js";
 import { RIGHT_SIDEBAR_HEADER__SHARED_ASSET_PATHS } from "./right-sidebar-header-assets.js";
 import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { RIGHT_SIDEBAR__VIEW_SWITCHER_ID } from "./right-sidebar-ids.js";
@@ -9,7 +10,7 @@ import { RIGHT_SIDEBAR_HEADER__PROBE_TTL_MS } from "./right-sidebar-header-polic
 import { RIGHT_SIDEBAR_HEADER__ACTIVE_TINT_OPACITY, RIGHT_SIDEBAR_HEADER__HOVER_TINT_OPACITY } from "./right-sidebar-header-layout.js";
 import { View, div, svg } from "gpui-kit";
 import { Button, h_flex } from "gpui-base";
-import { exec, focused, layout, nextCommand, panes, run, spaces, theme } from "herdr";
+import { focused, layout, nextCommand, panes, run, spaces, theme } from "herdr";
 
                                                               
 function findNode(node, id) {
@@ -26,13 +27,6 @@ function tint(hex, alpha) {
 	const alphaHex = Math.round(Math.max(0, Math.min(1, alpha)) * 255).toString(16).padStart(2, "0");
 	return /^#[0-9a-f]{6}$/i.test(hex) ? `${hex}${alphaHex}` : hex;
 }
-const READ = [
-	"--no-optional-locks",
-	"-c",
-	"core.fsmonitor=false",
-	"-c",
-	"diff.autoRefreshIndex=false"
-];
 const activeSpace = () => (spaces() ?? []).find((space) => space.active);
 const isInside = (path, folder) => path === folder || path.startsWith(`${folder}/`);
 function hostOf(focus, space) {
@@ -78,17 +72,12 @@ function refreshRepoState(cx, { cwd, on }) {
 		pending: true
 	};
 	cx.spawn(async (spawnCx) => {
-		const result = await exec("git", [
-			...READ,
-			"rev-parse",
-			"--show-toplevel"
-		], {
+		const ok = await isGitWorkTree({
 			cwd,
 			on
-		}).catch(() => null);
+		});
 		if (gitCache.cwd !== cwd || gitCache.on !== on) return;
 		gitCache.pending = false;
-		const ok = result?.code === 0;
 		const changed = !gitCache.resolved || gitCache.ok !== ok;
 		gitCache.ok = ok;
 		gitCache.resolved = true;
