@@ -2,9 +2,9 @@
 
 ## Status
 
-- [x] Doing
+- [ ] Doing
   - `<Claude Code | Sonnet 5.5 | Medium | 2026-11-30T23:30+08:00>`
-- [ ] Done
+- [x] Done `<2026-11-30T23:55+08:00 | 57f576c0>`
 
 ## Metadata
 
