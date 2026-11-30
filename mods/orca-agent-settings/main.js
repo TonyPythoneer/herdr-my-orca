@@ -1,6 +1,7 @@
 import { ADD_PROVIDER_SELECTION_KEY, PROVIDER_SELECTION_KEY_PREFIX } from "./agent-settings-selection.js";
-import { AGENT_SETTINGS__AGENT_AVAILABILITY_SWITCH_ID_PREFIX, AGENT_SETTINGS__AGENT_CATALOG_LIST_ID_PREFIX } from "./agent-settings-page-ids.js";
+import { AGENT_MANAGER_FILE, LITELLM_GATEWAY_SCRIPT } from "./agent-launch-storage.js";
 import { SPECS } from "./agent-launch-specs.js";
+import { AGENT_SETTINGS__AGENT_AVAILABILITY_SWITCH_ID_PREFIX, AGENT_SETTINGS__AGENT_CATALOG_LIST_ID_PREFIX } from "./agent-settings-page-ids.js";
 import { AGENT_SETTINGS__AGENT_DETAIL_ID_PREFIX, AGENT_SETTINGS__INSTALL_GUIDE_LINK_ID_PREFIX } from "./agent-settings-ids.js";
 import { LIST_ROW_HEIGHT, applyFreshInstalled, argsToText, checkArgs, checkCommands, commandCheckScript, commandPathScript, createRunOverrideReader, defaultRun, draftRun, formatArgv, homepageFor, isBuiltinAgent, listViewportHeight, parseCommandCheck, parseCommandPath, parseManagerConfig, programsTextError, programsUpdate, readRunOverride, serializeManagerConfig, splitInventory, writeRunOverride, writeRunOverrides } from "./state.js";
 import { PERMISSION_LABELS, permissionChoices, readPermission, reconcilePermissions, supportsPermissions, withPermission } from "./permissions.js";
@@ -40,7 +41,7 @@ function loadedRunError(programsError, loaded, result) {
 }
 const Harness = createAgentConfigClass();
 const PROGRAMS = `${appHome()}/programs.json`;
-const MANAGER = `${appHome()}/agent-manager.json`;
+const MANAGER = `${appHome()}/${AGENT_MANAGER_FILE}`;
 const PROVIDERS = `${appHome()}/${PROVIDER_FILE}`;
 const ICON_DIR = "provider-icons";
 const ownedIcon = (path) => {
@@ -1667,7 +1668,7 @@ var AgentManager = class extends View {
 	async readLiteLLMStatus() {
 		try {
 			const result = await exec("python3", [
-				`${appHome()}/mods/orca-agent-flyout/litellm_gateway.py`,
+				`${appHome()}/${LITELLM_GATEWAY_SCRIPT}`,
 				appHome(),
 				"status"
 			], { timeout: 15e3 });
@@ -1704,7 +1705,7 @@ var AgentManager = class extends View {
 		cx.notify();
 		try {
 			const result = await exec("python3", [
-				`${appHome()}/mods/orca-agent-flyout/litellm_gateway.py`,
+				`${appHome()}/${LITELLM_GATEWAY_SCRIPT}`,
 				appHome(),
 				mode
 			]);
@@ -1786,7 +1787,7 @@ var AgentManager = class extends View {
 	}
 	async checkRemoteLiteLLM(staged) {
 		const saved = await exec("python3", [
-			`${appHome()}/mods/orca-agent-flyout/litellm_gateway.py`,
+			`${appHome()}/${LITELLM_GATEWAY_SCRIPT}`,
 			appHome(),
 			"save-remote",
 			staged
@@ -1822,7 +1823,7 @@ var AgentManager = class extends View {
 		cx.notify();
 		try {
 			const result = await exec("python3", [
-				`${appHome()}/mods/orca-agent-flyout/litellm_gateway.py`,
+				`${appHome()}/${LITELLM_GATEWAY_SCRIPT}`,
 				appHome(),
 				this.litellmEnabled ? "disable" : "enable"
 			]);

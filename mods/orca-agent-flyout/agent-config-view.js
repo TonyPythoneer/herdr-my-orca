@@ -1,5 +1,5 @@
-import { AGENT_LAUNCH_OPTIONS__EFFORT_ITEM_ID_PREFIX, AGENT_LAUNCH_OPTIONS__EFFORT_LIST_ID, AGENT_LAUNCH_OPTIONS__EFFORT_SELECT_TRIGGER_ID, AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_POPUP_ID, AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_TRIGGER_ID, AGENT_LAUNCH_OPTIONS__LAUNCH_ACTION_BAR_ID, AGENT_LAUNCH_OPTIONS__LAUNCH_AGENT_BUTTON_ID, AGENT_LAUNCH_OPTIONS__MODEL_GROUP_ITEM_ID_PREFIX, AGENT_LAUNCH_OPTIONS__MODEL_GROUP_LIST_ID, AGENT_LAUNCH_OPTIONS__MODEL_GROUP_SELECT_TRIGGER_ID, AGENT_LAUNCH_OPTIONS__MODEL_SELECT_TRIGGER_ID, AGENT_LAUNCH_OPTIONS__MODEL_SOURCE_ITEM_ID_PREFIX, AGENT_LAUNCH_OPTIONS__MODEL_SOURCE_LIST_ID, AGENT_LAUNCH_OPTIONS__OPEN_AGENT_SETTINGS_BUTTON_ID, AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_CLEAR_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_ITEM_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_LIST_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_SELECT_ALL_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OPTION_SELECT_ITEM_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OPTION_SELECT_LIST_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OPTION_SELECT_TRIGGER_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OUTPUT_STYLE_CREATE_NEW_ID, AGENT_LAUNCH_OPTIONS__RESET_LAUNCH_DEFAULTS_BUTTON_ID, AGENT_LAUNCH_OPTIONS__ROOT_ID, AGENT_LAUNCH_OPTIONS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX } from "./agent-launch-options-ids.js";
-import { AGENT_SETTINGS__EFFORT_ITEM_ID_PREFIX, AGENT_SETTINGS__EFFORT_LIST_ID, AGENT_SETTINGS__EFFORT_SELECT_TRIGGER_ID, AGENT_SETTINGS__FAST_HOVER_CARD_POPUP_ID, AGENT_SETTINGS__FAST_HOVER_CARD_TRIGGER_ID, AGENT_SETTINGS__LAUNCH_ACTION_BAR_ID, AGENT_SETTINGS__LAUNCH_AGENT_BUTTON_ID, AGENT_SETTINGS__LAUNCH_CONFIGURATION_FORM_ID, AGENT_SETTINGS__MODEL_GROUP_ITEM_ID_PREFIX, AGENT_SETTINGS__MODEL_GROUP_LIST_ID, AGENT_SETTINGS__MODEL_GROUP_SELECT_TRIGGER_ID, AGENT_SETTINGS__MODEL_SELECT_TRIGGER_ID, AGENT_SETTINGS__MODEL_SOURCE_ITEM_ID_PREFIX, AGENT_SETTINGS__MODEL_SOURCE_LIST_ID, AGENT_SETTINGS__OPEN_AGENT_SETTINGS_BUTTON_ID, AGENT_SETTINGS__OPTION_CHECKBOX_CLEAR_ID_PREFIX, AGENT_SETTINGS__OPTION_CHECKBOX_ITEM_ID_PREFIX, AGENT_SETTINGS__OPTION_CHECKBOX_LIST_ID_PREFIX, AGENT_SETTINGS__OPTION_CHECKBOX_SELECT_ALL_ID_PREFIX, AGENT_SETTINGS__OPTION_SELECT_ITEM_ID_PREFIX, AGENT_SETTINGS__OPTION_SELECT_LIST_ID_PREFIX, AGENT_SETTINGS__OPTION_SELECT_TRIGGER_ID_PREFIX, AGENT_SETTINGS__OUTPUT_STYLE_CREATE_NEW_ID, AGENT_SETTINGS__RESET_LAUNCH_DEFAULTS_BUTTON_ID, AGENT_SETTINGS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX } from "./agent-settings-ids.js";
+import { AGENT_LAUNCH_OPTIONS__EFFORT_ITEM_ID_PREFIX, AGENT_LAUNCH_OPTIONS__EFFORT_LIST_ID, AGENT_LAUNCH_OPTIONS__EFFORT_SELECT_TRIGGER_ID, AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_POPUP_ID, AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_TRIGGER_ID, AGENT_LAUNCH_OPTIONS__LAUNCH_ACTION_BAR_ID, AGENT_LAUNCH_OPTIONS__LAUNCH_AGENT_BUTTON_ID, AGENT_LAUNCH_OPTIONS__MODEL_GROUP_ITEM_ID_PREFIX, AGENT_LAUNCH_OPTIONS__MODEL_GROUP_LIST_ID, AGENT_LAUNCH_OPTIONS__MODEL_GROUP_SELECT_TRIGGER_ID, AGENT_LAUNCH_OPTIONS__MODEL_SELECT_TRIGGER_ID, AGENT_LAUNCH_OPTIONS__MODEL_SOURCE_ITEM_ID_PREFIX, AGENT_LAUNCH_OPTIONS__MODEL_SOURCE_LIST_ID, AGENT_LAUNCH_OPTIONS__OPEN_AGENT_SETTINGS_BUTTON_ID, AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_CLEAR_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_ITEM_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_LIST_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_SELECT_ALL_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OPTION_SELECT_ITEM_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OPTION_SELECT_LIST_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OPTION_SELECT_TRIGGER_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OUTPUT_STYLE_CREATE_NEW_ID, AGENT_LAUNCH_OPTIONS__RESET_LAUNCH_DEFAULTS_BUTTON_ID, AGENT_LAUNCH_OPTIONS__ROOT_ID } from "./agent-launch-options-ids.js";
+import { AGENT_SETTINGS__EFFORT_ITEM_ID_PREFIX, AGENT_SETTINGS__EFFORT_LIST_ID, AGENT_SETTINGS__EFFORT_SELECT_TRIGGER_ID, AGENT_SETTINGS__FAST_HOVER_CARD_POPUP_ID, AGENT_SETTINGS__FAST_HOVER_CARD_TRIGGER_ID, AGENT_SETTINGS__LAUNCH_ACTION_BAR_ID, AGENT_SETTINGS__LAUNCH_AGENT_BUTTON_ID, AGENT_SETTINGS__LAUNCH_CONFIGURATION_FORM_ID, AGENT_SETTINGS__MODEL_GROUP_ITEM_ID_PREFIX, AGENT_SETTINGS__MODEL_GROUP_LIST_ID, AGENT_SETTINGS__MODEL_GROUP_SELECT_TRIGGER_ID, AGENT_SETTINGS__MODEL_SELECT_TRIGGER_ID, AGENT_SETTINGS__MODEL_SOURCE_ITEM_ID_PREFIX, AGENT_SETTINGS__MODEL_SOURCE_LIST_ID, AGENT_SETTINGS__OPEN_AGENT_SETTINGS_BUTTON_ID, AGENT_SETTINGS__OPTION_CHECKBOX_CLEAR_ID_PREFIX, AGENT_SETTINGS__OPTION_CHECKBOX_ITEM_ID_PREFIX, AGENT_SETTINGS__OPTION_CHECKBOX_LIST_ID_PREFIX, AGENT_SETTINGS__OPTION_CHECKBOX_SELECT_ALL_ID_PREFIX, AGENT_SETTINGS__OPTION_SELECT_ITEM_ID_PREFIX, AGENT_SETTINGS__OPTION_SELECT_LIST_ID_PREFIX, AGENT_SETTINGS__OPTION_SELECT_TRIGGER_ID_PREFIX, AGENT_SETTINGS__OUTPUT_STYLE_CREATE_NEW_ID, AGENT_SETTINGS__RESET_LAUNCH_DEFAULTS_BUTTON_ID } from "./agent-settings-ids.js";
 import { booleanOptionToggle, fastModeButton } from "./option-toggles.js";
 import { modelList } from "./model-list.js";
 import { launchCommandPreview } from "./command-preview.js";
@@ -8,67 +8,30 @@ import { providerIcon } from "./provider-list.js";
 import { LAYOUT__CENTER_STACK_ID, LAYOUT__MODEL_PROVIDERS_ID, LAYOUT__TERMINALS_PAGE_ID } from "./layout-ids.js";
 import { selectModelAndEffort } from "./model-selection.js";
 import { SelectList, SelectTrigger, SelectionListItem, SelectionScrollArea } from "./select.js";
-import { ensureOutputStyleFile, listCustomOutputStyles, styleDir } from "./output-style.js";
+import { ensureOutputStyleFile, isValidOutputStyleName, listCustomOutputStyles, styleDir } from "./output-style.js";
 import { readManagerSettings } from "./manager-config.js";
 import { SPECS } from "./agent-launch-specs.js";
-import { resolveSelectedExpansions } from "./option-expansions.js";
 import { describeJsonError, errorMessage, formatJson, normalizeJson, validateJsonText } from "./option-json.js";
-import { applyGatewayRoute, prepareGatewayRoute, providerLaunchArgv } from "./model-gateway.js";
-import { BUILTIN_STYLES, EFFORT_LABEL, MODEL_CATALOG__SCHEMA_VERSION, NEW_STYLE } from "./agent-launch-storage.js";
-import { STYLE_NAME_INPUT__MOUNT_DELAY_MS } from "./agent-launch-options.js";
-import { catalogEntry, currentCatalogModels, discoverModelCatalog, fetchAgentCLIModels, isFresh } from "./model-catalog.js";
-import { parseSavedAgentSettings, readGatewayEnabledFlag, readProviderRecords, readSavedSettingsText, rememberModelVariant, rememberSelectedProviderModel, resolveLaunchProvider, saveSettingsMutation } from "./agent-configuration.js";
-import { IconButton } from "./icon-button.js";
+import { buildLaunchCommand } from "./model-gateway.js";
+import { AGENT_LOGO_ICON_FILES, BUILTIN_STYLES, EFFORT_LABEL, MODEL_CATALOG__SCHEMA_VERSION, NEW_STYLE } from "./agent-launch-storage.js";
+import { AGENT_LAUNCH_OPTIONS__HOVER_CARD_CLOSE_DELAY_MS, AGENT_LAUNCH_OPTIONS__HOVER_CARD_OPEN_DELAY_MS, STYLE_NAME_INPUT__MOUNT_DELAY_MS } from "./agent-launch-options.js";
+import { discoverModelCatalog, fetchAgentCLIModels, modelListErrorMessage } from "./model-catalog.js";
+import { enqueueSettingsWrite, mergeAgentFields, mergeLaunchPreset, parseLoadedAgentConfiguration, readProviderRecords, readStoredAgentConfiguration, rememberModelVariant, rememberSelectedProviderModel, setCatalogEntry } from "./agent-configuration.js";
 import { ROW } from "./list-viewport.js";
 import { selectionMark } from "./selection-ui.js";
-import { themeColor } from "./theme-color.js";
-import { agentDisabledMessage, buildArgv, buildCommandPreviewSignature, defaultValues, getAvailableModelsForSource, getSelectedModel, isFastModeAvailable, openAgentTab, presetOf, readGroup, readValues, sectionsOf, withHerdrEnvArgv } from "./agent-launch.js";
+import { dangerColor, themeTokens } from "./theme-tokens.js";
+import { optionEditorElements } from "./option-editor.js";
+import { loadAgentConfiguration } from "./configuration-loading.js";
+import { agentDisabledMessage, buildCommandPreviewSignature, defaultValues, filterModelsByGroup, getAvailableModelsForSource, getSelectedModel, isFastModeAvailable, openAgentTab, pickModel, presetOf, readGroup, readValues, reconcileProviderId, sectionsOf, withHerdrEnvArgv } from "./agent-launch.js";
 import { div, svg } from "gpui-kit";
-import { HoverCard, Input, InputState, Textarea, TextareaState, h_flex, v_flex } from "gpui-base";
-import { checking, closeOverlay, props, run, setShared, settings, shared, spaces, theme } from "herdr";
+import { HoverCard, Input, InputState, TextareaState, h_flex, v_flex } from "gpui-base";
+import { checking, closeOverlay, props, run, setShared, shared, spaces } from "herdr";
 
                                                    
-const dangerColor = () => settings()?.dark ? "#ef4444" : "#dc2626";
-const themeTokens = () => new Proxy(theme(), { get: (tokens, key) => themeColor(tokens[key]) });
 function gridColumn(element, span, minWidth = 0) {
 	return element.flex_basis(0).flex_grow(span).flex_shrink(1).min_w(minWidth);
 }
-function jsonValidationBadge(editor, danger, t) {
-	if (editor.error) return {
-		text: `Invalid JSON · line ${editor.error.line}`,
-		color: danger,
-		bg: "#ef444414",
-		border: "#ef444440"
-	};
-	if (editor.dirty) return {
-		text: "Unsaved changes",
-		color: t.working,
-		bg: "#eab30814",
-		border: "#eab30840"
-	};
-	return {
-		text: "Valid JSON",
-		color: t.done,
-		bg: "#10b98114",
-		border: "#10b98138"
-	};
-}
 const launchSpace = (p) => spaces().find((candidate) => candidate.id === p.space) ?? spaces().find((candidate) => candidate.active);
-function saveOptionEditorButton(menu, id, t) {
-	return IconButton(`${menu.settingsContext ? AGENT_SETTINGS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX : AGENT_LAUNCH_OPTIONS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX}${id}`, "Save", svg("mods/orca-assets/save.svg").size(14), {
-		t,
-		size: 22,
-		radius: 5,
-		color: t.accent_foreground,
-		bg: t.accent,
-		tooltip: "Save",
-		hover: false,
-		onActivate: (_e, cx) => menu.saveOptionEditor(id, cx)
-	});
-}
-function optionEditorInput(editor, t, json, mono, danger) {
-	return v_flex().mx(6).rounded(8).border_1().border_color(editor.error ? danger : t.border).bg(t.raised).child((json ? div().px(8).py(6).font_family(mono) : div().px(8).py(6)).child((json ? Textarea.new(editor.input).w_full().font_family(mono) : Textarea.new(editor.input).w_full()).text_size(json ? 11 : 12).text_color(t.foreground).bg("#00000000")));
-}
 function resetDefaultsButton(settingsContext, t, onReset) {
 	return h_flex().id(settingsContext ? AGENT_SETTINGS__RESET_LAUNCH_DEFAULTS_BUTTON_ID : AGENT_LAUNCH_OPTIONS__RESET_LAUNCH_DEFAULTS_BUTTON_ID).h(24).px(6).gap(6).items_center().rounded(6).cursor_pointer().hover((s) => s.bg(t.hover)).on_click(onReset).child(div().text_size(10).text_color(t.muted).child("Reset defaults")).child(svg("mods/orca-assets/rotate-ccw--orca-agent-flyout.svg").size(14).text_color(t.muted));
 }
@@ -142,22 +105,26 @@ var AgentConfigCore = class {
 		}
 	}
 	async loadSavedConfiguration(cx) {
-		try {
-			this.snapshot = await readSavedSettingsText();
-			this.litellmEnabled = await readGatewayEnabledFlag();
-			cx.notify();
-			const { all, saved } = parseSavedAgentSettings(this.snapshot, this.key);
-			await this.applySavedConfiguration(saved, cx);
-			if (this.settingsContext) this.settingsLoaded = true;
-			const cached = catalogEntry(all, this.key);
-			const cachedModels = currentCatalogModels(cached);
-			if (cachedModels?.length) this.applyCachedModelCatalog(cachedModels, saved, cx);
-			if (isFresh(cached, cachedModels)) return;
-			await this.checkCatalog(cx, saved, cached, cachedModels);
-		} catch (error) {
-			if (!this.models?.length) this.error = `Could not list models: ${errorMessage(error)}`;
-			cx.notify();
-		}
+		await loadAgentConfiguration(this.configurationLoadSteps(), cx);
+	}
+	configurationLoadSteps() {
+		return {
+			read: readStoredAgentConfiguration,
+			store: (stored) => {
+				this.snapshot = stored.snapshot;
+				this.litellmEnabled = stored.litellmEnabled;
+			},
+			parse: (snapshot) => parseLoadedAgentConfiguration(snapshot, this.key),
+			applySaved: (saved, cx) => this.applySavedConfiguration(saved, cx),
+			markLoaded: () => {
+				if (this.settingsContext) this.settingsLoaded = true;
+			},
+			applyCachedModels: (models, saved, cx) => this.applyCachedModelCatalog(models, saved, cx),
+			checkCatalog: (cx, loaded) => this.checkCatalog(cx, loaded.saved, loaded.cached, loaded.cachedModels),
+			reportError: (error) => {
+				if (!this.models?.length) this.error = modelListErrorMessage(error);
+			}
+		};
 	}
 	async applySavedConfiguration(saved, cx) {
 		this.values = {
@@ -182,8 +149,7 @@ var AgentConfigCore = class {
 	}
 	restoreSavedModelSelection(saved) {
 		if (!this.models?.length) return;
-		const pick = this.models.find((m) => m.id === saved.model) ?? this.models[0];
-		this.choose(pick, saved.effort);
+		this.choose(pickModel(this.models, saved.model), saved.effort);
 	}
 	launchIfAsked(cx) {
 		if (this.context().launchNow && this.current() && !this.launched) {
@@ -236,7 +202,7 @@ var AgentConfigCore = class {
 	}
 	async loadProviders() {
 		this.providers = await readProviderRecords();
-		if (this.providerId !== "none" && !this.providers[this.providerId]) this.providerId = "none";
+		this.providerId = reconcileProviderId(this.providers, this.providerId);
 		return this.providers;
 	}
 	activeModels() {
@@ -249,7 +215,7 @@ var AgentConfigCore = class {
 		this.providerId = id;
 		const list = this.activeModels() ?? [];
 		const wanted = id === "none" ? this.cliModel : this.providers[id]?.selectedModel?.[this.key];
-		this.choose(list.find((m) => m.id === wanted) ?? list[0] ?? null);
+		this.choose(pickModel(list, wanted) ?? null);
 		this.persistModelSelectionAndVisibility();
 		cx.notify();
 	}
@@ -259,73 +225,37 @@ var AgentConfigCore = class {
 		const model = this.model;
 		this.savingProvider = (this.savingProvider ?? Promise.resolve()).then(() => rememberSelectedProviderModel(id, key, model));
 	}
-	enqueueConfigurationWrite(mutate) {
-		this.saving = (this.saving ?? Promise.resolve()).then(async () => {
-			const outcome = await saveSettingsMutation({
-				scoped: Boolean(this.settingsContext),
-				snapshot: this.snapshot,
-				agentKey: this.key,
-				mutate
-			});
-			if (outcome.saved) {
-				this.snapshot = outcome.text;
-				this.settingsSaveError = null;
-			} else if (outcome.error !== null) this.settingsSaveError = outcome.error;
-		});
-	}
 	persistModelSelectionAndVisibility() {
 		const key = this.key;
 		const { model, effort } = this;
 		const hidden = [...this.hidden];
 		const viaProvider = Boolean(this.spec.options.provider) && this.providerId !== "none";
-		this.enqueueConfigurationWrite((all) => {
-			all[key] = {
-				...all[key],
-				hidden,
-				...viaProvider ? {} : {
-					model,
-					effort
-				}
-			};
-		});
+		enqueueSettingsWrite(this, (all) => mergeAgentFields(all, key, {
+			hidden,
+			...viaProvider ? {} : {
+				model,
+				effort
+			}
+		}));
 		if (viaProvider) this.rememberProviderModel();
 	}
 	toggleAdvancedArguments(cx) {
 		this.collapsedAdvanced = !this.collapsedAdvanced;
 		const collapsed = this.collapsedAdvanced;
-		this.enqueueConfigurationWrite((all) => {
-			all[this.key] = {
-				...all[this.key],
-				advancedArgumentsCollapsed: collapsed
-			};
-		});
+		enqueueSettingsWrite(this, (all) => mergeAgentFields(all, this.key, { advancedArgumentsCollapsed: collapsed }));
 		cx.notify();
 	}
 	persistModelGroupSelection() {
 		const key = this.key;
 		const group = this.modelGroup;
-		this.enqueueConfigurationWrite((all) => {
-			all[key] = {
-				...all[key],
-				group
-			};
-		});
+		enqueueSettingsWrite(this, (all) => mergeAgentFields(all, key, { group }));
 	}
 	persistLaunchPreset(patch = {}) {
 		const preset = {
 			...presetOf(this.spec, this.values),
 			...patch
 		};
-		this.enqueueConfigurationWrite((all) => {
-			const current = all[this.key];
-			all[this.key] = {
-				...current,
-				preset: this.settingsContext ? {
-					...current?.preset,
-					...preset
-				} : preset
-			};
-		});
+		enqueueSettingsWrite(this, (all) => mergeLaunchPreset(all, this.key, preset));
 	}
 	setLaunchOptionValue(id, value, cx) {
 		this.values[id] = value;
@@ -410,7 +340,7 @@ var AgentConfigCore = class {
 	createOutputStyle(cx) {
 		const name = this.styleInput.value().trim();
 		if (!name) return this.cancelOutputStyleCreation(cx);
-		if (!/^[\w-]+$/.test(name)) {
+		if (!isValidOutputStyleName(name)) {
 			this.nameError = true;
 			cx.notify();
 			return;
@@ -430,17 +360,12 @@ var AgentConfigCore = class {
 	}
 	persistModelCatalog(version, models) {
 		const key = this.key;
-		this.enqueueConfigurationWrite((all) => {
-			all.catalog = {
-				...all.catalog,
-				[key]: {
-					schema: 4,
-					version,
-					checkedAt: Date.now(),
-					models
-				}
-			};
-		});
+		enqueueSettingsWrite(this, (all) => setCatalogEntry(all, key, {
+			schema: 4,
+			version,
+			checkedAt: Date.now(),
+			models
+		}));
 	}
 	refresh(cx) {
 		if (this.refreshing) return;
@@ -448,19 +373,17 @@ var AgentConfigCore = class {
 		this.error = "";
 		if (this.settingsContext) this.previewKey = null;
 		const key = this.key;
-		this.enqueueConfigurationWrite((all) => {
-			if (all.catalog) delete all.catalog[key];
-		});
+		enqueueSettingsWrite(this, (all) => setCatalogEntry(all, key, null));
 		cx.notify();
 		cx.spawn(async (taskCx) => {
 			try {
 				const { version, models } = await discoverModelCatalog(this.spec, null, () => this.listModels());
 				this.models = models;
-				const pick = models.find((m) => m.id === this.model) ?? models[0];
+				const pick = pickModel(models, this.model);
 				this.choose(pick, this.effort);
 				this.persistModelCatalog(version, models);
 			} catch (e) {
-				this.error = `Could not list models: ${errorMessage(e)}`;
+				this.error = modelListErrorMessage(e);
 			}
 			this.refreshing = false;
 			taskCx.notify();
@@ -475,12 +398,19 @@ var AgentConfigCore = class {
 		const providerId = this.providerId;
 		const values = { ...this.values };
 		if (this.readAndValidateOptionEditors(values, preview)) return { blocked: true };
-		const expansions = await resolveSelectedExpansions(this.spec.options, values);
-		if (this.spec.options.provider && (preview ? providerId : this.providerId) !== "none") return this.buildProviderLaunch(p, values, expansions, {
-			preview,
-			providerId: preview ? providerId : this.providerId
+		const { providerMissing, ...launch } = await buildLaunchCommand({
+			agentKey: this.key,
+			spec: this.spec,
+			values,
+			baseArgv: p.argv,
+			providerId,
+			preview
 		});
-		return { argv: buildArgv(this.spec, p.argv, values, { expansions }) };
+		if (providerMissing && !preview) {
+			this.providerId = "none";
+			this.open = null;
+		}
+		return launch;
 	}
 	readAndValidateOptionEditors(values, preview = false) {
 		for (const [id, editor] of Object.entries(this.editors)) {
@@ -497,31 +427,6 @@ var AgentConfigCore = class {
 			}
 		}
 		return false;
-	}
-	async buildProviderLaunch(p, values, expansions, { preview = false, providerId = this.providerId } = {}) {
-		const launch = await resolveLaunchProvider(providerId);
-		if (!launch) {
-			if (!preview) {
-				this.providerId = "none";
-				this.open = null;
-			}
-			return { error: "Model provider is no longer set up." };
-		}
-		let provider = launch.provider;
-		let model = preview ? values.model : this.model;
-		if (!preview) {
-			const prepared = await prepareGatewayRoute(this.key, providerId, model, launch.record);
-			if (prepared.error) return prepared;
-			({provider, model} = applyGatewayRoute(provider, launch.record, prepared.route, model));
-		}
-		const argv = buildArgv(this.spec, p.argv, values, {
-			expansions,
-			skip: ["model", "effort"]
-		});
-		return this.providerLaunchArgv(provider, model, argv);
-	}
-	providerLaunchArgv(provider, model, argv) {
-		return providerLaunchArgv(this.key, provider, model, argv);
 	}
 	failLaunch(message, cx) {
 		if (message) this.error = message;
@@ -587,7 +492,7 @@ var AgentConfigCore = class {
 	}
 	shownModels() {
 		if (!this.groupOption()) return this.activeModels() ?? [];
-		return (this.models ?? []).filter((m) => this.modelGroup === "all" || (m.group ?? (m.free ? "free" : "paid")) === this.modelGroup);
+		return filterModelsByGroup(this.models ?? [], this.modelGroup);
 	}
 	withGroupFilter(el, t) {
 		const option = this.groupOption();
@@ -659,11 +564,7 @@ var AgentConfigCore = class {
 	}
 	agentIcon(t) {
 		const p = this.context();
-		const file = {
-			claude: "claude.svg",
-			codex: "codex--orca-header.svg",
-			opencode: "opencode.svg"
-		}[this.key];
+		const file = AGENT_LOGO_ICON_FILES[this.key];
 		if (file) return svg(`mods/orca-assets/${file}`).size(18).text_color(t.foreground);
 		const path = String(p.icon ?? "");
 		if (path) return svg(path).size(18).text_color(t.foreground);
@@ -835,15 +736,6 @@ var AgentConfigCore = class {
 			return this.selectionListItem(`${settingsSurface ? AGENT_SETTINGS__OPTION_CHECKBOX_ITEM_ID_PREFIX : AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_ITEM_ID_PREFIX}${id}-${item.id}`, t, 0).flex_shrink(0).on_click((_e, cx) => this.toggleCheckboxOption(id, item.id, cx)).child(div().size(14).flex_none().flex().items_center().justify_center().rounded(3).border_1().border_color(checked ? t.accent : t.muted).text_size(10).text_color(t.accent).child(checked ? "✓" : "")).child(item.label ?? item.id);
 		})));
 	}
-	editorElements(id, t) {
-		const option = this.spec.options[id];
-		const editor = this.editors[id];
-		const json = option.language === "json";
-		const mono = settings()?.font_family ?? "JetBrains Mono";
-		const danger = dangerColor();
-		const badge = jsonValidationBadge(editor, danger, t);
-		return [h_flex().mx(6).mt(2).gap(8).items_center().child(div().text_size(12).font_medium().text_color(t.foreground).child(option.label)).child(div().flex_1()).when(json, (el) => el.child(h_flex().items_center().justify_center().px(8).h(22).rounded(6).border_1().border_color(badge.border).bg(badge.bg).text_size(10).text_color(badge.color).child(badge.text))).when(!json, (el) => el.child(div().text_size(10).text_color(editor.dirty ? t.working : t.done).child(editor.dirty ? "Unsaved changes" : "Saved")).child(div().text_size(10).text_color(t.muted).child(`${editor.input.value().length} chars`))).child(saveOptionEditorButton(this, id, t)), optionEditorInput(editor, t, json, mono, danger)];
-	}
 	sectionBody(section, t) {
 		if (section.title === "HARNESS CLI ARGUMENTS") return this.launchArgumentsForm(t);
 		const rows = this.spec.ui?.rows ?? [];
@@ -859,7 +751,7 @@ var AgentConfigCore = class {
 				parts.push(...this.selectFieldGroup(ids, t));
 			} else if (option.type === "provider") parts.push(this.providerRow(t));
 			else if (option.type === "checklist") parts.push(this.checkboxGroup(id, t));
-			else if (option.type === "editor") parts.push(...this.editorElements(id, t));
+			else if (option.type === "editor") parts.push(...optionEditorElements(this, id, t));
 			else parts.push(...this.selectFieldGroup([id], t));
 		}
 		return v_flex().w_full().gap(section.gap ?? 8).children(parts);
@@ -1042,4 +934,4 @@ function createAgentConfigClass(Base) {
 	return AgentConfig;
 }
 
-export { createAgentConfigClass, resetDefaultsButton, saveOptionEditorButton };
+export { createAgentConfigClass, resetDefaultsButton };

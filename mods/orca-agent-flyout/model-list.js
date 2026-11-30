@@ -2,6 +2,7 @@ import { AGENT_LAUNCH_OPTIONS__HIDDEN_MODELS_COLLAPSIBLE_PANEL_ID, AGENT_LAUNCH_
 import { AGENT_SETTINGS__HIDDEN_MODELS_COLLAPSIBLE_PANEL_ID, AGENT_SETTINGS__MODEL_SELECTION_ITEM_ID_PREFIX, AGENT_SETTINGS__REFRESH_MODEL_LIST_BUTTON_ID, AGENT_SETTINGS__TOGGLE_MODEL_VISIBILITY_BUTTON_ID_PREFIX } from "./agent-settings-ids.js";
 import { hoverCardIds, hoverCardPopup } from "./hover-card-popup.js";
 import { ModelSelectionItem } from "./model-selection-item.js";
+import { AGENT_LAUNCH_OPTIONS__HOVER_CARD_CLOSE_DELAY_MS, AGENT_LAUNCH_OPTIONS__HOVER_CARD_OPEN_DELAY_MS } from "./agent-launch-options.js";
 import { ROW } from "./list-viewport.js";
 import { div } from "gpui-kit";
 import { HoverCard, v_flex } from "gpui-base";

@@ -1,3 +1,4 @@
+import { errorMessage } from "./option-json.js";
 import { parseModels } from "./agent-launch.js";
 import { AGENT_CLI__TIMEOUT_MS, MODEL_CATALOG__TTL_MS } from "./agent-launch-policy.js";
 import { MODEL_CATALOG__SCHEMA_VERSION } from "./agent-launch-storage.js";
@@ -7,6 +8,7 @@ import { exec } from "herdr";
 const catalogEntry = (all, key) => all.catalog?.[key];
 const currentCatalogModels = (cached) => cached?.schema === 4 ? cached.models : null;
 const isFresh = (cached, cachedModels) => Boolean(cachedModels) && typeof cached?.checkedAt === "number" && Date.now() - cached.checkedAt < 6e5;
+const modelListErrorMessage = (error) => `Could not list models: ${errorMessage(error)}`;
 async function fetchAgentCLIVersion(command) {
 	const { stdout } = await exec("zsh", ["-lic", `${command} --version`], { timeout: AGENT_CLI__TIMEOUT_MS });
 	return stdout.trim().split("\n").pop().trim();
@@ -35,4 +37,4 @@ async function discoverModelCatalog(spec, fallbackVersion, listModels) {
 	};
 }
 
-export { catalogEntry, currentCatalogModels, discoverModelCatalog, fetchAgentCLIModels, fetchAgentCLIVersion, isFresh };
+export { catalogEntry, currentCatalogModels, discoverModelCatalog, fetchAgentCLIModels, fetchAgentCLIVersion, isFresh, modelListErrorMessage };

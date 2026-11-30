@@ -12,6 +12,10 @@ import {
 } from "../../config/definitions/ui-ids/agent-settings-ids.js";
 import { hoverCardIds, hoverCardPopup } from "./hover-card-popup.js";
 import { ModelSelectionItem } from "./model-selection-item.js";
+import {
+  AGENT_LAUNCH_OPTIONS__HOVER_CARD_CLOSE_DELAY_MS,
+  AGENT_LAUNCH_OPTIONS__HOVER_CARD_OPEN_DELAY_MS,
+} from "../../config/ui-settings/agent-launch-options.js";
 import { ROW } from "../../primitives/list-viewport.js";
 import { div, type Color, type Context, type Element } from "gpui-kit";
 import { v_flex, HoverCard } from "gpui-base";
@@ -68,8 +72,8 @@ function modelSelectionItem(model: CatalogModel, options: ModelListOptions): Ele
     );
   return HoverCard.new(ids.popup)
     .anchor("top_center")
-    .open_delay(150)
-    .close_delay(0)
+    .open_delay(AGENT_LAUNCH_OPTIONS__HOVER_CARD_OPEN_DELAY_MS)
+    .close_delay(AGENT_LAUNCH_OPTIONS__HOVER_CARD_CLOSE_DELAY_MS)
     .trigger(trigger)
     .content(hotTip === `model-${model.id}` ? hoverCardPopup(model.label) : div());
 }

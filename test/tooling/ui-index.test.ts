@@ -61,7 +61,7 @@ it("mod test discovery includes tests for shared manifest sources", () => {
   const tests = index.mods["orca-agent-flyout"].tests;
   for (const test of [
     "test/components/agent-launch/agent-config-view.test.ts",
-    "test/components/agent-launch/flyout.behavior.test.ts",
+    "test/components/agent-launch/agent-launch-options.behavior.test.ts",
   ]) {
     assert.ok(tests.includes(test), `${test} should be discoverable from orca-agent-flyout`);
   }
@@ -429,7 +429,7 @@ it("find returns canonical src sources before delivered copies for migrated ids"
   }
 });
 
-it("the agent launch flyout's canonical entry is the native TypeScript source built into its main.js", () => {
+it("the agent launch popup's canonical entry is the native TypeScript source built into its main.js", () => {
   const mod = index.mods["orca-agent-flyout"];
   assert.deepEqual(canonicalModEntry(ROOT, mod), {
     source: "src/components/agent-launch/native-agent-launch-options.ts",

@@ -4,6 +4,10 @@ import {
 } from "../../config/definitions/agent-settings-selection.js";
 import { View, div, type Context, type NativeElement } from "gpui-kit";
 import {
+  AGENT_MANAGER_FILE,
+  LITELLM_GATEWAY_SCRIPT,
+} from "../../config/definitions/agent-launch-storage.js";
+import {
   Button,
   v_flex,
   h_flex,
@@ -153,7 +157,7 @@ function loadedRunError(
 const Harness = createAgentConfigClass();
 
 const PROGRAMS = `${appHome()}/programs.json`;
-const MANAGER = `${appHome()}/agent-manager.json`;
+const MANAGER = `${appHome()}/${AGENT_MANAGER_FILE}`;
 
 const PROVIDERS = `${appHome()}/${PROVIDER_FILE}`;
 const ICON_DIR = "provider-icons";
@@ -2178,7 +2182,7 @@ export default class AgentManager extends View {
     try {
       const result = await exec(
         "python3",
-        [`${appHome()}/mods/orca-agent-flyout/litellm_gateway.py`, appHome(), "status"],
+        [`${appHome()}/${LITELLM_GATEWAY_SCRIPT}`, appHome(), "status"],
         { timeout: 15000 },
       );
       if (result?.code !== 0) throw new Error("status");
@@ -2223,7 +2227,7 @@ export default class AgentManager extends View {
     cx.notify();
     try {
       const result = await exec("python3", [
-        `${appHome()}/mods/orca-agent-flyout/litellm_gateway.py`,
+        `${appHome()}/${LITELLM_GATEWAY_SCRIPT}`,
         appHome(),
         mode,
       ]);
@@ -2295,7 +2299,7 @@ export default class AgentManager extends View {
   async checkRemoteLiteLLM(staged: string): Promise<LiteLLMStatus> {
     const saved = await exec(
       "python3",
-      [`${appHome()}/mods/orca-agent-flyout/litellm_gateway.py`, appHome(), "save-remote", staged],
+      [`${appHome()}/${LITELLM_GATEWAY_SCRIPT}`, appHome(), "save-remote", staged],
       { timeout: 15000 },
     );
     let status: LiteLLMStatus | null;
@@ -2331,7 +2335,7 @@ export default class AgentManager extends View {
     cx.notify();
     try {
       const result = await exec("python3", [
-        `${appHome()}/mods/orca-agent-flyout/litellm_gateway.py`,
+        `${appHome()}/${LITELLM_GATEWAY_SCRIPT}`,
         appHome(),
         this.litellmEnabled ? "disable" : "enable",
       ]);

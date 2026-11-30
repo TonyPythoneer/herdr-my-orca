@@ -1,11 +1,15 @@
+import { buildArgv } from "./agent-launch.js";
+import { resolveLaunchProvider } from "./agent-configuration.js";
+import { resolveSelectedExpansions } from "./option-expansions.js";
 import { launchArgv, launchClaudeArgv, launchOpenCodeArgv, launchPiArgv, piModelLimits, supportsCodingModel } from "./codex-provider.js";
 import { MODEL_GATEWAY__PREPARE_TIMEOUT_MS } from "./agent-launch-policy.js";
+import { LITELLM_GATEWAY_SCRIPT, PI_PROVIDER_SCRIPT } from "./agent-launch-storage.js";
 import { appHome, exec } from "herdr";
 
                                              
 async function prepareGatewayRoute(agentKey, providerId, model, record) {
 	const result = await exec("python3", [
-		`${appHome()}/mods/orca-agent-flyout/litellm_gateway.py`,
+		`${appHome()}/${LITELLM_GATEWAY_SCRIPT}`,
 		appHome(),
 		"prepare",
 		providerId,
@@ -32,7 +36,7 @@ function providerLaunchArgv(agentKey, provider, model, argv) {
 	if (agentKey === "pi") {
 		if (!supportsCodingModel(info)) return { error: "Pi needs a text model with tool support." };
 		if (!piModelLimits(info)) return { error: "Pi needs a known context limit above 16,384 tokens and an output limit that fits it." };
-		return { argv: launchPiArgv(argv, provider, model, `${appHome()}/mods/orca-agent-flyout/pi-provider.js`) };
+		return { argv: launchPiArgv(argv, provider, model, `${appHome()}/${PI_PROVIDER_SCRIPT}`) };
 	}
 	if (agentKey === "claude") return { argv: launchClaudeArgv(argv, provider, model) };
 	if (agentKey === "opencode") {
@@ -59,5 +63,27 @@ function applyGatewayRoute(provider, record, route, model) {
 		model: route.model
 	};
 }
+async function buildLaunchCommand(input) {
+	const { agentKey, spec, values, baseArgv, providerId, preview } = input;
+	const expansions = await resolveSelectedExpansions(spec.options, values);
+	if (!spec.options.provider || providerId === "none") return { argv: buildArgv(spec, baseArgv, values, { expansions }) };
+	const launch = await resolveLaunchProvider(providerId);
+	if (!launch) return {
+		error: "Model provider is no longer set up.",
+		providerMissing: true
+	};
+	let provider = launch.provider;
+	let model = values.model;
+	if (!preview) {
+		const prepared = await prepareGatewayRoute(agentKey, providerId, model, launch.record);
+		if (prepared.error) return { error: prepared.error };
+		({provider, model} = applyGatewayRoute(provider, launch.record, prepared.route, model));
+	}
+	const argv = buildArgv(spec, baseArgv, values, {
+		expansions,
+		skip: ["model", "effort"]
+	});
+	return providerLaunchArgv(agentKey, provider, model, argv);
+}
 
-export { applyGatewayRoute, parseGatewayRoute, prepareGatewayRoute, providerLaunchArgv, validGatewayRoute };
+export { applyGatewayRoute, buildLaunchCommand, parseGatewayRoute, prepareGatewayRoute, providerLaunchArgv, validGatewayRoute };

@@ -71,6 +71,15 @@ function getAvailableModelsForSource(spec, agentKey, providerId, models, record)
 function getSelectedModel(models, selectedModelId) {
 	return models?.find((model) => model.id === selectedModelId);
 }
+function pickModel(models, wantedId) {
+	return models.find((model) => model.id === wantedId) ?? models[0];
+}
+function filterModelsByGroup(models, group) {
+	return models.filter((model) => group === "all" || (model.group ?? (model.free ? "free" : "paid")) === group);
+}
+function reconcileProviderId(providers, providerId) {
+	return providerId !== "none" && !providers[providerId] ? "none" : providerId;
+}
 function buildCommandPreviewSignature({ argv, values, providerId, hasSelectedModel, herdrEnvEnabled, editorValues }) {
 	return JSON.stringify([
 		argv,
@@ -240,4 +249,4 @@ function openAgentTab(space, argv) {
 	});
 }
 
-export { DEFAULT_AGENTS, DEFAULT_AGENTS_TEXT, DEFAULT_PROMPT, PARSERS, PI_THINKING, SPECS, agentDisabledMessage, buildArgv, buildCommandPreviewSignature, defaultValues, getAvailableModelsForSource, getSelectedModel, hasAgentLaunchSpec, isFastModeAvailable, openAgentTab, optionArgs, parseModels, presetOf, readGroup, readValues, sectionsOf, withHerdrEnvArgv };
+export { DEFAULT_AGENTS, DEFAULT_AGENTS_TEXT, DEFAULT_PROMPT, PARSERS, PI_THINKING, SPECS, agentDisabledMessage, buildArgv, buildCommandPreviewSignature, defaultValues, filterModelsByGroup, getAvailableModelsForSource, getSelectedModel, hasAgentLaunchSpec, isFastModeAvailable, openAgentTab, optionArgs, parseModels, pickModel, presetOf, readGroup, readValues, reconcileProviderId, sectionsOf, withHerdrEnvArgv };

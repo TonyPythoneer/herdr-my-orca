@@ -20,7 +20,7 @@ import {
   withHerdrEnvArgv,
   openAgentTab,
 } from "../../../src/services/agent-launch/agent-launch.js";
-describe("agent flyout specs", () => {
+describe("agent launch options specs", () => {
   const SOURCES = new Set(["claudeOutputStyles"]);
   const EXPANSIONS = new Set(["codexMcp"]);
   const AFTER = new Set(["opencodeVariant"]);
@@ -274,7 +274,7 @@ describe("agent flyout specs", () => {
     pi: "provider  model                                      context  max-out  thinking  images\nomlx      AX-Clef-27B-MLX-AXQ-MXFP8                  128K     16.4K    no        no    \nomlx      AX-Clef-Flash-9B-MLX-AXQ-MXFP8             128K     16.4K    no        no    \nradius    claude-fable-5                             1M       128K     yes       yes   \nradius    balanced                                   1.0M     262.1K   yes       yes   ",
   };
 
-  test("a spec is plain data: it survives JSON and names only what the flyout resolves", () => {
+  test("a spec is plain data: it survives JSON and names only what the popup resolves", () => {
     const specs: Record<string, AgentSpec> = SPECS;
     assert.deepEqual(JSON.parse(JSON.stringify(SPECS)), SPECS);
     for (const [key, spec] of Object.entries(specs)) {

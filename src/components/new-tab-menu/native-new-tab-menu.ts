@@ -75,9 +75,9 @@ import {
   NEW_TAB_MENU__FILTER_ROW_MARGIN_BOTTOM_PX,
   NEW_TAB_MENU__FILTER_ROW_PADDING_X_PX,
   NEW_TAB_MENU__FILTER_ROW_RADIUS_PX,
-  NEW_TAB_MENU__FLYOUT_GAP_PX,
-  NEW_TAB_MENU__FLYOUT_HEIGHT_PX,
-  NEW_TAB_MENU__FLYOUT_WIDTH_PX,
+  NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_GAP_PX,
+  NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_HEIGHT_PX,
+  NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_WIDTH_PX,
   NEW_TAB_MENU__HEADING_PADDING_BOTTOM_PX,
   NEW_TAB_MENU__HEADING_PADDING_TOP_PX,
   NEW_TAB_MENU__HEADING_PADDING_X_PX,
@@ -195,8 +195,8 @@ function agentLaunchOptionsX(left: number, right: number, windowWidth: number): 
   return Math.max(
     NEW_TAB_MENU__WINDOW_MARGIN_PX,
     Math.min(
-      (left + right) / 2 - NEW_TAB_MENU__FLYOUT_WIDTH_PX / 2,
-      windowWidth - NEW_TAB_MENU__FLYOUT_WIDTH_PX - NEW_TAB_MENU__WINDOW_MARGIN_PX,
+      (left + right) / 2 - NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_WIDTH_PX / 2,
+      windowWidth - NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_WIDTH_PX - NEW_TAB_MENU__WINDOW_MARGIN_PX,
     ),
   );
 }
@@ -636,7 +636,7 @@ export default class NewMenu extends View {
     const id = openOverlay({
       mod: "orca-agent-flyout",
       kind: "window",
-      width: NEW_TAB_MENU__FLYOUT_WIDTH_PX,
+      width: NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_WIDTH_PX,
       at: this.agentLaunchOptionsAt(agent),
       props: {
         menu: (props() as { overlay?: string } | null)?.overlay,
@@ -718,13 +718,13 @@ export default class NewMenu extends View {
           | { viewport_size?(): { width: number; height: number } }
           | undefined
       )?.viewport_size?.() ?? null;
-    const y = r.bottom + NEW_TAB_MENU__FLYOUT_GAP_PX;
+    const y = r.bottom + NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_GAP_PX;
     if (!vp) return { x: agentLaunchOptionsX(r.left, r.right, Number.MAX_SAFE_INTEGER), y };
     return {
       x: agentLaunchOptionsX(r.left, r.right, vp.width),
       y: Math.max(
         NEW_TAB_MENU__WINDOW_MARGIN_PX,
-        Math.min(y, vp.height - NEW_TAB_MENU__FLYOUT_HEIGHT_PX - NEW_TAB_MENU__WINDOW_MARGIN_PX),
+        Math.min(y, vp.height - NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_HEIGHT_PX - NEW_TAB_MENU__WINDOW_MARGIN_PX),
       ),
     };
   }

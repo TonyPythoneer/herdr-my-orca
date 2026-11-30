@@ -155,7 +155,7 @@ test("local inventory is ready after probes, managed commands launch only while 
   assert.deepEqual(await withLocalProgramRuns([agent]), [{ ...agent, run: ["override"] }]);
 });
 
-test("flyout centers under the menu, then clamps to the viewport", () => {
+test("popup centers under the menu, then clamps to the viewport", () => {
   const menu = new NewMenu();
   const agent: AgentRow = { key: "codex" };
   assert.equal(menu.agentLaunchOptionsAt(agent), "pointer");

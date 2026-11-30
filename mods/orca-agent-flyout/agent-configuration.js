@@ -1,6 +1,7 @@
 import { AGENT_CONFIGURATION_FILE, MODEL_GATEWAY_FILE } from "./agent-launch-storage.js";
 import { PROVIDER_FILE, parseProviderFile, serializeProviderFile, validateHost, writeProviderFile } from "./codex-provider.js";
 import { errorMessage } from "./option-json.js";
+import { catalogEntry, currentCatalogModels } from "./model-catalog.js";
 import { appHome, exec, home, readTextFile, writeTextFile } from "herdr";
 
                                                    
@@ -35,6 +36,23 @@ const readSavedSettingsText = () => readTextFile(settingsFilePath()).catch(() =>
 async function readGatewayEnabledFlag() {
 	return gatewayEnabled(await readTextFile(gatewayFilePath()).catch(() => null));
 }
+async function readStoredAgentConfiguration() {
+	return {
+		snapshot: await readSavedSettingsText(),
+		litellmEnabled: await readGatewayEnabledFlag()
+	};
+}
+function parseLoadedAgentConfiguration(snapshot, agentKey) {
+	const { all, saved } = parseSavedAgentSettings(snapshot, agentKey);
+	const cached = catalogEntry(all, agentKey);
+	return {
+		snapshot,
+		all,
+		saved,
+		cached,
+		cachedModels: currentCatalogModels(cached)
+	};
+}
 async function saveSettingsMutation(input) {
 	let all = {};
 	let base = input.snapshot;
@@ -63,6 +81,32 @@ async function saveSettingsMutation(input) {
 			error: input.scoped ? errorMessage(error) : null
 		};
 	}
+}
+function mergeAgentFields(all, agentKey, fields) {
+	all[agentKey] = {
+		...all[agentKey],
+		...fields
+	};
+}
+function mergeLaunchPreset(all, agentKey, preset) {
+	const current = all[agentKey];
+	all[agentKey] = {
+		...current,
+		preset: {
+			...current?.preset,
+			...preset
+		}
+	};
+}
+function setCatalogEntry(all, agentKey, entry) {
+	if (entry === null) {
+		if (all.catalog) delete all.catalog[agentKey];
+		return;
+	}
+	all.catalog = {
+		...all.catalog,
+		[agentKey]: entry
+	};
 }
 async function readProviderRecords() {
 	const text = await readTextFile(`${appHome()}/${PROVIDER_FILE}`).catch(() => null);
@@ -112,5 +156,21 @@ async function resolveLaunchProvider(providerId) {
 		record
 	};
 }
+function applySettingsSaveOutcome(owner, outcome) {
+	if (outcome.saved) {
+		owner.snapshot = outcome.text;
+		owner.settingsSaveError = null;
+	} else if (outcome.error !== null) owner.settingsSaveError = outcome.error;
+}
+function enqueueSettingsWrite(owner, mutate) {
+	owner.saving = (owner.saving ?? Promise.resolve()).then(async () => {
+		applySettingsSaveOutcome(owner, await saveSettingsMutation({
+			scoped: Boolean(owner.settingsContext),
+			snapshot: owner.snapshot,
+			agentKey: owner.key,
+			mutate
+		}));
+	});
+}
 
-export { gatewayEnabled, gatewayFilePath, parseSavedAgentSettings, providerFilePath, readConfigurationWriteBase, readGatewayEnabledFlag, readProviderRecords, readSavedSettingsText, rememberModelVariant, rememberSelectedProviderModel, resolveLaunchProvider, saveSettingsMutation, settingsFilePath };
+export { enqueueSettingsWrite, gatewayEnabled, gatewayFilePath, mergeAgentFields, mergeLaunchPreset, parseLoadedAgentConfiguration, parseSavedAgentSettings, providerFilePath, readConfigurationWriteBase, readGatewayEnabledFlag, readProviderRecords, readSavedSettingsText, readStoredAgentConfiguration, rememberModelVariant, rememberSelectedProviderModel, resolveLaunchProvider, saveSettingsMutation, setCatalogEntry, settingsFilePath };

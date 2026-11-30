@@ -3,15 +3,15 @@ import assert from "node:assert/strict";
 import { SPECS, defaultValues } from "../../../src/services/agent-launch/agent-launch.js";
 import {
   cx,
-  flyoutView,
+  agentLaunchOptionsView,
   input,
   installHost,
   resetHost,
-  type FlyoutKey,
+  type AgentLaunchOptionsKey,
   type HostExec,
 } from "../../components/agent-launch/host.js";
 
-type FlyoutState = {
+type AgentLaunchOptionsState = {
   model?: string;
   effort?: string;
   advisorModel?: string;
@@ -46,7 +46,7 @@ vi.mock("gpui-base", async (importOriginal) => {
   };
 });
 
-function flyout(key: FlyoutKey, argv: string[], state: FlyoutState = {}) {
+function agentLaunchOptions(key: AgentLaunchOptionsKey, argv: string[], state: AgentLaunchOptionsState = {}) {
   const {
     model = "m",
     effort = "high",
@@ -85,7 +85,7 @@ function flyout(key: FlyoutKey, argv: string[], state: FlyoutState = {}) {
           systemPrompt: { input: promptInput ?? input(""), dirty: false, error: null },
         }
       : {};
-  const view = flyoutView(key, {
+  const view = agentLaunchOptionsView(key, {
     values,
     models: [{ id: model, label: "M", efforts: [], fallbackEffort: "high" }],
     editors,
@@ -115,7 +115,7 @@ afterEach(() => resetHost());
 const CLAUDE = ["claude", "--dangerously-skip-permissions"];
 
 test("claude: model and effort only, nothing else when the advanced options are at rest", async () => {
-  const { view, runs } = flyout("claude", CLAUDE, { model: "sonnet", effort: "high" });
+  const { view, runs } = agentLaunchOptions("claude", CLAUDE, { model: "sonnet", effort: "high" });
   await view.launch(cx);
   assert.deepEqual(
     argvOf(runs),
@@ -124,13 +124,13 @@ test("claude: model and effort only, nothing else when the advanced options are 
 });
 
 test("claude: a model without effort passes no --effort", async () => {
-  const { view, runs } = flyout("claude", CLAUDE, { model: "haiku", effort: "" });
+  const { view, runs } = agentLaunchOptions("claude", CLAUDE, { model: "haiku", effort: "" });
   await view.launch(cx);
   assert.deepEqual(argvOf(runs), withManagerEnvironment([...CLAUDE, "--model", "haiku"]));
 });
 
 test("claude: advisor, style, agents and prompt come last, in that order", async () => {
-  const { view, runs } = flyout("claude", CLAUDE, {
+  const { view, runs } = agentLaunchOptions("claude", CLAUDE, {
     model: "opus",
     effort: "max",
     advisorModel: "opus",
@@ -160,7 +160,7 @@ test("claude: advisor, style, agents and prompt come last, in that order", async
 });
 
 test("claude: advisor none and style default add nothing; blank agents and prompt add nothing", async () => {
-  const { view, runs } = flyout("claude", CLAUDE, {
+  const { view, runs } = agentLaunchOptions("claude", CLAUDE, {
     model: "opus",
     effort: "low",
     agentsInput: input("  \n"),
@@ -174,7 +174,7 @@ test("claude: advisor none and style default add nothing; blank agents and promp
 });
 
 test("claude: invalid agents JSON blocks the launch and names the line", async () => {
-  const { view, runs } = flyout("claude", CLAUDE, { agentsInput: input('{\n  "a": \n}') });
+  const { view, runs } = agentLaunchOptions("claude", CLAUDE, { agentsInput: input('{\n  "a": \n}') });
   await view.launch(cx);
   assert.equal(argvOf(runs), undefined);
   assert.ok((view.editors.agents?.error?.line ?? 0) >= 1);
@@ -184,7 +184,7 @@ test("claude: invalid agents JSON blocks the launch and names the line", async (
 test("codex: --disable per ticked flag in catalog order, then one -c per config.toml MCP server", async () => {
   const toml =
     '[mcp_servers.foo]\ncommand = "x"\n[mcp_servers."bar baz"]\ncommand = "y"\n[other]\nk = 1\n';
-  const { view, runs } = flyout("codex", ["codex", "--no-daemon"], {
+  const { view, runs } = agentLaunchOptions("codex", ["codex", "--no-daemon"], {
     model: "gpt-5.6-sol",
     effort: "high",
     codexOff: ["apps", "mcp", "plugins"],
@@ -213,7 +213,7 @@ test("codex: --disable per ticked flag in catalog order, then one -c per config.
 });
 
 test("codex: nothing ticked adds nothing, and a missing config.toml disables no server", async () => {
-  const { view, runs } = flyout("codex", ["codex"], {
+  const { view, runs } = agentLaunchOptions("codex", ["codex"], {
     model: "gpt-5.6-sol",
     effort: "low",
     codexOff: ["mcp"],
@@ -226,7 +226,7 @@ test("codex: nothing ticked adds nothing, and a missing config.toml disables no 
 });
 
 test("opencode: the model rides in the environment and the TUI runs its own server", async () => {
-  const { view, runs, files } = flyout("opencode", ["opencode"], {
+  const { view, runs, files } = agentLaunchOptions("opencode", ["opencode"], {
     model: "opencode/big-pickle",
     effort: "high",
   });
@@ -247,7 +247,7 @@ test("opencode: the model rides in the environment and the TUI runs its own serv
 });
 
 test("pi: --model, --thinking, the ticked --no-* switches and the appended prompt, in spec order", async () => {
-  const { view, runs } = flyout("pi", ["pi"], {
+  const { view, runs } = agentLaunchOptions("pi", ["pi"], {
     model: "radius/balanced",
     effort: "high",
     promptInput: input("Be brief."),
@@ -271,13 +271,13 @@ test("pi: --model, --thinking, the ticked --no-* switches and the appended promp
 });
 
 test("pi: the Default entry starts pi on its own model, with no model or thinking flag", async () => {
-  const { view, runs } = flyout("pi", ["pi"], { model: "", effort: "", promptInput: input("") });
+  const { view, runs } = agentLaunchOptions("pi", ["pi"], { model: "", effort: "", promptInput: input("") });
   await view.launch(cx);
   assert.deepEqual(argvOf(runs), withManagerEnvironment(["pi"]));
 });
 
 test("pi: a model that does not think gets no --thinking", async () => {
-  const { view, runs } = flyout("pi", ["pi"], {
+  const { view, runs } = agentLaunchOptions("pi", ["pi"], {
     model: "omlx/x",
     effort: "",
     promptInput: input(""),
@@ -287,12 +287,12 @@ test("pi: a model that does not think gets no --thinking", async () => {
 });
 
 test("pi: when the model list cannot be read, the Default entry is still there to launch", async () => {
-  const { view } = flyout("pi", ["pi"]);
+  const { view } = agentLaunchOptions("pi", ["pi"]);
   installHost({ exec: async () => Promise.reject(new Error("not installed")) });
   assert.deepEqual(await view.listModels(), [
     { id: "", label: "Default", efforts: [], fallbackEffort: "" },
   ]);
-  const codex = flyout("codex", ["codex"], {
+  const codex = agentLaunchOptions("codex", ["codex"], {
     exec: async () => Promise.reject(new Error("not installed")),
   }).view;
   await assert.rejects(() => codex.listModels(), /not installed/);

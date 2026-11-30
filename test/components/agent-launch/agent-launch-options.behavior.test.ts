@@ -1,7 +1,7 @@
 import { afterEach, describe, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import type { Context } from "gpui-kit";
-import Flyout from "../../../src/components/agent-launch/native-agent-launch-options.js";
+import AgentLaunchOptions from "../../../src/components/agent-launch/native-agent-launch-options.js";
 import { createAgentConfigClass } from "../../../src/components/agent-launch/agent-config-view.js";
 import { AGENT_CONFIG_WORLDS } from "../../support/agent-config-worlds.js";
 import {
@@ -64,7 +64,7 @@ vi.mock("gpui-base", async (importOriginal) => {
   };
 });
 
-type Menu = InstanceType<typeof Flyout> | InstanceType<ReturnType<typeof createAgentConfigClass>>;
+type Menu = InstanceType<typeof AgentLaunchOptions> | InstanceType<ReturnType<typeof createAgentConfigClass>>;
 type Job = (cx: Context) => unknown;
 type Handler = [string, (...args: unknown[]) => unknown, string?];
 type Harness = {
@@ -124,7 +124,7 @@ function start(scenario: AgentConfigWorld, log: unknown[][], settingsPage = fals
     },
   } as Context;
   const Standalone = createAgentConfigClass();
-  const menu: Menu = settingsPage || scenario.managerCopy ? new Standalone() : new Flyout();
+  const menu: Menu = settingsPage || scenario.managerCopy ? new Standalone() : new AgentLaunchOptions();
   return {
     menu,
     cx,
@@ -328,7 +328,7 @@ describe("codex with saved choices and providers", () => {
     assert.deepEqual(kinds(w.log), ["notify", "write"]);
   });
 
-  test("setValue on a flyout with no select option stores the value under the undefined key", async () => {
+  test("setValue on a popup with no select option stores the value under the undefined key", async () => {
     const w = await opened(world("codex, fresh cache, providers, saved choices"));
     w.menu.setLaunchOptionValue(undefined as unknown as string, "haiku", w.cx);
     await settle(w);
@@ -402,7 +402,7 @@ describe("codex with saved choices and providers", () => {
     ]);
   });
 
-  test("refresh with no models shows the error and keeps the flyout usable", async () => {
+  test("refresh with no models shows the error and keeps the popup usable", async () => {
     const w = await opened(world("codex, fresh cache, providers, saved choices"));
     w.menu.listModels = async () => [];
     w.menu.refresh(w.cx);
@@ -441,7 +441,7 @@ describe("codex with saved choices and providers", () => {
   });
 });
 
-describe("codex launch-now flyouts", () => {
+describe("codex launch-now popups", () => {
   test("launch now with a fresh cache opens the terminal, closes both overlays, then saves", async () => {
     const w = await initialized(world("codex, fresh cache, launch now"));
     const order = kinds(w.log);

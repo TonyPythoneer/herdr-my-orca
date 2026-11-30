@@ -1,7 +1,8 @@
+import { AGENT_MANAGER_FILE } from "./agent-launch-storage.js";
 import { appHome, readTextFile } from "herdr";
 
                                               
-const MANAGER_FILE = `${appHome()}/agent-manager.json`;
+const MANAGER_FILE = `${appHome()}/${AGENT_MANAGER_FILE}`;
 function parseManagerSettings(text) {
 	try {
 		const saved = JSON.parse(text ?? "{}");

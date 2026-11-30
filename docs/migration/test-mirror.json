@@ -4,7 +4,7 @@
   "test/mods/orca-agent-flyout/argv.golden.test.ts": "test/services/agent-launch/argv.golden.test.ts",
   "test/mods/orca-agent-flyout/codex-provider.test.ts": "test/services/model-providers/codex-provider.test.ts",
   "test/mods/orca-agent-flyout/codex-provider.test.ts-E": "test/services/model-providers/codex-provider.test.ts-E",
-  "test/mods/orca-agent-flyout/flyout.behavior.test.ts": "test/components/agent-launch/flyout.behavior.test.ts",
+  "test/mods/orca-agent-flyout/flyout.behavior.test.ts": "test/components/agent-launch/agent-launch-options.behavior.test.ts",
   "test/mods/orca-agent-flyout/host.ts": "test/components/agent-launch/host.ts",
   "test/mods/orca-agent-flyout/launch.test.ts": "test/services/model-providers/launch.test.ts",
   "test/mods/orca-agent-flyout/lists.test.ts": "test/services/agent-launch/lists.test.ts",

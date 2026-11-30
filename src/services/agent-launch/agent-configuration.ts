@@ -12,7 +12,13 @@ import {
   type Provider,
 } from "../model-providers/codex-provider.js";
 import { errorMessage } from "./option-json.js";
-import type { SettingsFile } from "./model-catalog.js";
+import {
+  catalogEntry,
+  currentCatalogModels,
+  type CatalogEntry,
+  type CatalogModel,
+  type SettingsFile,
+} from "./model-catalog.js";
 
 export type SavedAgentState = Record<string, unknown> & {
   model?: string | null;
@@ -62,6 +68,29 @@ export async function readGatewayEnabledFlag(): Promise<boolean> {
   return gatewayEnabled(await readTextFile(gatewayFilePath()).catch(() => null));
 }
 
+export type StoredAgentConfiguration = { snapshot: string | null; litellmEnabled: boolean };
+export type LoadedAgentConfiguration = {
+  snapshot: string | null;
+  all: SettingsFile;
+  saved: SavedAgentState;
+  cached: CatalogEntry | undefined;
+  cachedModels: CatalogModel[] | null | undefined;
+};
+
+export async function readStoredAgentConfiguration(): Promise<StoredAgentConfiguration> {
+  const snapshot = await readSavedSettingsText();
+  return { snapshot, litellmEnabled: await readGatewayEnabledFlag() };
+}
+
+export function parseLoadedAgentConfiguration(
+  snapshot: string | null,
+  agentKey: string,
+): LoadedAgentConfiguration {
+  const { all, saved } = parseSavedAgentSettings(snapshot, agentKey);
+  const cached = catalogEntry(all, agentKey);
+  return { snapshot, all, saved, cached, cachedModels: currentCatalogModels(cached) };
+}
+
 export type SettingsSaveOutcome =
   | { saved: true; text: string }
   | { saved: false; error: string | null };
@@ -97,6 +126,35 @@ export async function saveSettingsMutation(input: {
   } catch (error) {
     return { saved: false, error: input.scoped ? errorMessage(error) : null };
   }
+}
+
+export function mergeAgentFields(
+  all: SettingsFile,
+  agentKey: string,
+  fields: Record<string, unknown>,
+): void {
+  all[agentKey] = { ...(all[agentKey] as SavedAgentState), ...fields };
+}
+
+export function mergeLaunchPreset(
+  all: SettingsFile,
+  agentKey: string,
+  preset: Record<string, unknown>,
+): void {
+  const current = all[agentKey] as SavedAgentState | undefined;
+  all[agentKey] = { ...current, preset: { ...current?.preset, ...preset } };
+}
+
+export function setCatalogEntry(
+  all: SettingsFile,
+  agentKey: string,
+  entry: CatalogEntry | null,
+): void {
+  if (entry === null) {
+    if (all.catalog) delete all.catalog[agentKey];
+    return;
+  }
+  all.catalog = { ...all.catalog, [agentKey]: entry };
 }
 
 export async function readProviderRecords(): Promise<Record<string, unknown>> {
@@ -157,4 +215,41 @@ export async function resolveLaunchProvider(
   const record = providers[providerId];
   if (!record || "error" in validateHost(record.host)) return null;
   return { provider: { ...record, id: providerId, configPath: file }, record };
+}
+
+export type SettingsWriteOwner = {
+  key: string;
+  settingsContext: unknown;
+  snapshot: string | null;
+  saving: Promise<void> | null;
+  settingsSaveError: string | null;
+};
+
+function applySettingsSaveOutcome(
+  owner: Pick<SettingsWriteOwner, "snapshot" | "settingsSaveError">,
+  outcome: SettingsSaveOutcome,
+): void {
+  if (outcome.saved) {
+    owner.snapshot = outcome.text;
+    owner.settingsSaveError = null;
+  } else if (outcome.error !== null) {
+    owner.settingsSaveError = outcome.error;
+  }
+}
+
+export function enqueueSettingsWrite(
+  owner: SettingsWriteOwner,
+  mutate: (all: SettingsFile) => void,
+): void {
+  owner.saving = (owner.saving ?? Promise.resolve()).then(async () => {
+    applySettingsSaveOutcome(
+      owner,
+      await saveSettingsMutation({
+        scoped: Boolean(owner.settingsContext),
+        snapshot: owner.snapshot,
+        agentKey: owner.key,
+        mutate,
+      }),
+    );
+  });
 }

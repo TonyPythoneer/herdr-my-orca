@@ -4,7 +4,7 @@ import {
   setAgentConfigRuntime,
 } from "../../support/agent-config-runtime.js";
 import { handler } from "../../support/agent-config-test-host.js";
-import { saveOptionEditorButton } from "../../../src/components/agent-launch/agent-config-view";
+import { saveOptionEditorButton } from "../../../src/components/agent-launch/option-editor.js";
 
 type Rec = { n: string; a: unknown[]; c: [string, unknown[]][] };
 

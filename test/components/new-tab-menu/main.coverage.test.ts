@@ -114,7 +114,7 @@ vi.mock("herdr", async (importOriginal) => {
 });
 
 const globals = globalThis as Globals;
-const FLYOUT_KEY = "orca-agent-flyout";
+const AGENT_LAUNCH_OPTIONS_SHARED_KEY = "orca-agent-flyout";
 const MODELS_KEY = "new-menu.models.v1";
 const T = {} as never;
 
@@ -552,7 +552,7 @@ test("with more agents than fit, the bar pages with its arrows and the wheel, an
   assert.equal(menu.agentAt, 1);
 });
 
-test("hovering an arrow closes an open agent flyout and forgets the hovered agent", () => {
+test("hovering an arrow closes an open agent popup and forgets the hovered agent", () => {
   const { cx } = context();
   const menu = readyMenu([
     claude,
@@ -561,7 +561,7 @@ test("hovering an arrow closes an open agent flyout and forgets the hovered agen
     { key: "codex", installed: true },
     { key: "pi", installed: true },
   ]);
-  sharedValues.set(FLYOUT_KEY, { id: "ov-3", key: "claude" });
+  sharedValues.set(AGENT_LAUNCH_OPTIONS_SHARED_KEY, { id: "ov-3", key: "claude" });
   menu.hoverAgent = claude;
   const next = byLabel(tree(menu.agentBar(T)), "More agents");
   listener<Listener>(next, "on_hover")(false, cx);
@@ -569,10 +569,10 @@ test("hovering an arrow closes an open agent flyout and forgets the hovered agen
   listener<Listener>(next, "on_hover")(true, cx);
   assert.equal(menu.hoverAgent, null);
   assert.deepEqual(closedOverlays, ["ov-3"]);
-  assert.equal(sharedValues.get(FLYOUT_KEY), null);
+  assert.equal(sharedValues.get(AGENT_LAUNCH_OPTIONS_SHARED_KEY), null);
 });
 
-test("moving onto a configurable agent opens its flyout beside the bar, and moving onto a plain button closes it", () => {
+test("moving onto a configurable agent opens its popup beside the bar, and moving onto a plain button closes it", () => {
   const { cx } = context();
   const menu = readyMenu([claude]);
   const bar = tree(menu.agentBar(T));
@@ -602,7 +602,7 @@ test("moving onto a configurable agent opens its flyout beside the bar, and movi
       },
     },
   ]);
-  assert.deepEqual(sharedValues.get(FLYOUT_KEY), { id: "ov-1", key: "claude" });
+  assert.deepEqual(sharedValues.get(AGENT_LAUNCH_OPTIONS_SHARED_KEY), { id: "ov-1", key: "claude" });
   const settings = listener<Listener>(
     byId(bar, NEW_TAB_MENU__OPEN_AGENT_SETTINGS_ID),
     "on_mouse_move",
@@ -613,7 +613,7 @@ test("moving onto a configurable agent opens its flyout beside the bar, and movi
   settings({ local_position: { x: 1, y: 1 }, bounds: { width: 36, height: 36 } }, cx);
   assert.equal(menu.hoverAgent, null);
   assert.deepEqual(closedOverlays, ["ov-1"]);
-  assert.equal(sharedValues.get(FLYOUT_KEY), null);
+  assert.equal(sharedValues.get(AGENT_LAUNCH_OPTIONS_SHARED_KEY), null);
   assert.equal(menu.at, 2);
 });
 
@@ -631,7 +631,7 @@ test("pointer moves without geometry leave the menu edge unset", () => {
   assert.equal(menu.menuEdge, null);
 });
 
-test("a click on a configurable agent closes the menu and opens its flyout in launch mode, only when it is installed here", () => {
+test("a click on a configurable agent closes the menu and opens its popup in launch mode, only when it is installed here", () => {
   const { cx } = context();
   propsValue = { overlay: "menu-ov" };
   const menu = readyMenu([claude]);
@@ -650,8 +650,8 @@ test("a click on a configurable agent closes the menu and opens its flyout in la
   assert.equal(overlays.length, 1);
 });
 
-test("a flyout for the same agent is not reopened on hover, and another agent's flyout replaces it", () => {
-  sharedValues.set(FLYOUT_KEY, { id: "ov-7", key: "claude" });
+test("a popup for the same agent is not reopened on hover, and another agent's popup replaces it", () => {
+  sharedValues.set(AGENT_LAUNCH_OPTIONS_SHARED_KEY, { id: "ov-7", key: "claude" });
   const menu = readyMenu([claude, gemini]);
   menu.hoverConfig(claude, false);
   menu.hoverConfig(claude, true);
@@ -661,28 +661,28 @@ test("a flyout for the same agent is not reopened on hover, and another agent's 
   assert.deepEqual(closedOverlays, ["ov-7"]);
   assert.equal(overlays.length, 1);
   assert.equal(overlays[0].props.launchNow, true);
-  assert.deepEqual(sharedValues.get(FLYOUT_KEY), { id: "ov-1", key: "claude" });
+  assert.deepEqual(sharedValues.get(AGENT_LAUNCH_OPTIONS_SHARED_KEY), { id: "ov-1", key: "claude" });
   menu.hoverConfig(gemini, true);
   assert.deepEqual(closedOverlays, ["ov-7", "ov-1"]);
   assert.equal(overlays.length, 2);
   assert.equal(overlays[1].props.key, "gemini");
-  assert.deepEqual(sharedValues.get(FLYOUT_KEY), { id: "ov-2", key: "gemini" });
+  assert.deepEqual(sharedValues.get(AGENT_LAUNCH_OPTIONS_SHARED_KEY), { id: "ov-2", key: "gemini" });
 });
 
-test("closing the flyout or the menu removes their overlays and clears the flyout record", () => {
+test("closing the popup or the menu removes their overlays and clears the popup record", () => {
   propsValue = { overlay: "menu-ov" };
   const menu = readyMenu([]);
   menu.closeAgentLaunchOptions();
   assert.deepEqual(closedOverlays, []);
-  assert.equal(sharedValues.has(FLYOUT_KEY), false);
-  sharedValues.set(FLYOUT_KEY, { id: "ov-4" });
+  assert.equal(sharedValues.has(AGENT_LAUNCH_OPTIONS_SHARED_KEY), false);
+  sharedValues.set(AGENT_LAUNCH_OPTIONS_SHARED_KEY, { id: "ov-4" });
   menu.closeAgentLaunchOptions();
   assert.deepEqual(closedOverlays, ["ov-4"]);
-  assert.equal(sharedValues.get(FLYOUT_KEY), null);
-  sharedValues.set(FLYOUT_KEY, { key: "codex" });
+  assert.equal(sharedValues.get(AGENT_LAUNCH_OPTIONS_SHARED_KEY), null);
+  sharedValues.set(AGENT_LAUNCH_OPTIONS_SHARED_KEY, { key: "codex" });
   menu.closeMenu();
   assert.deepEqual(closedOverlays, ["ov-4", "menu-ov"]);
-  assert.equal(sharedValues.get(FLYOUT_KEY), null);
+  assert.equal(sharedValues.get(AGENT_LAUNCH_OPTIONS_SHARED_KEY), null);
 });
 
 test("the palette's keys and wheel move its highlight, other keys do nothing, and Escape closes the menu", () => {

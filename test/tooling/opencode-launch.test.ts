@@ -9,7 +9,7 @@ type LaunchGlobals = typeof globalThis & {
 };
 
 const host = globalThis as LaunchGlobals;
-const { default: Flyout } = await import("../../mods/orca-agent-flyout/main.js");
+const { default: AgentLaunchOptions } = await import("../../mods/orca-agent-flyout/main.js");
 const { SPECS } = await import("../../mods/orca-agent-flyout/agent-launch.js");
 
 it("OpenCode waits for its variant before opening the tab", async () => {
@@ -23,7 +23,7 @@ it("OpenCode waits for its variant before opening the tab", async () => {
   const variantStarted = new Promise<void>((resolve) => {
     started = resolve;
   });
-  const view = Object.assign(Object.create(Flyout.prototype), {
+  const view = Object.assign(Object.create(AgentLaunchOptions.prototype), {
     key: "opencode",
     providerId: "none",
     spec: SPECS.opencode,

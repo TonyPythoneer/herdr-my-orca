@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
 import type { AgentSpec } from "../../../src/services/agent-launch/agent-launch.js";
-import { discoverModelCatalog } from "../../../src/services/agent-launch/model-catalog.js";
+import {
+  discoverModelCatalog,
+  modelListErrorMessage,
+} from "../../../src/services/agent-launch/model-catalog.js";
 
 const env = vi.hoisted(() => ({ version: null as string | null }));
 
@@ -35,4 +38,8 @@ test("discoverModelCatalog prefers the probed version", async () => {
   env.version = "agent 2.3.4\n";
   const found = await discoverModelCatalog(spec, "1.0", async () => [model]);
   assert.equal(found.version, "agent 2.3.4");
+});
+
+test("model list failures name the cause", () => {
+  assert.equal(modelListErrorMessage(new Error("offline")), "Could not list models: offline");
 });

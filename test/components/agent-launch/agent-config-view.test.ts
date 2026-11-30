@@ -1,10 +1,15 @@
+import { enqueueSettingsWrite } from "../../../src/services/agent-launch/agent-configuration.js";
 import { readManagerSettings } from "../../../src/services/agent-launch/manager-config.js";
-import { prepareGatewayRoute } from "../../../src/services/agent-launch/model-gateway.js";
+import {
+  prepareGatewayRoute,
+  providerLaunchArgv,
+} from "../../../src/services/agent-launch/model-gateway.js";
 import { afterEach, it } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { div, type Context, type Element, type ViewClass } from "gpui-kit";
 import type { spaces } from "herdr";
 import { createAgentConfigClass } from "../../../src/components/agent-launch/agent-config-view.js";
+import { optionEditorElements } from "../../../src/components/agent-launch/option-editor.js";
 import { hoverCardIds } from "../../../src/components/agent-launch/hover-card-popup.js";
 import { providerIcon, providerList } from "../../../src/components/agent-launch/provider-list.js";
 import { SPECS } from "../../../src/services/agent-launch/agent-launch.js";
@@ -182,7 +187,7 @@ it("rejects a concurrent settings write when this agent changed on disk", async 
   subject.snapshot = JSON.stringify({ claude: { model: "old-model" } });
   host.__herdrReadTextFile = async () => JSON.stringify({ claude: { model: "new-model" } });
 
-  subject.enqueueConfigurationWrite((all) => {
+  enqueueSettingsWrite(subject, (all) => {
     all.claude = { model: "mine" };
   });
   await subject.saving;
@@ -278,7 +283,7 @@ it("creates a style for a spec without a style option under the legacy undefined
   assert.equal(harness.menu.values["undefined"], "fresh");
 });
 
-it("closes the flyout overlay and menu after the terminal opens, passing missing ids through", async () => {
+it("closes the popup overlay and menu after the terminal opens, passing missing ids through", async () => {
   const subject = subjectFor();
   const log: unknown[][] = [];
   setAgentConfigRuntime({ key: "claude", argv: [] }, log);
@@ -296,7 +301,7 @@ it("closes the flyout overlay and menu after the terminal opens, passing missing
   );
 });
 
-it("keeps the flyout open on an internal mouse-down and closes both overlays on Escape", () => {
+it("keeps the popup open on an internal mouse-down and closes both overlays on Escape", () => {
   const harness = startWorld({ key: "claude", argv: [], checking: true });
   harness.menu.init({}, asContext(harness.cx));
   harness.menu.render();
@@ -694,7 +699,7 @@ async function recordWorld(world: AgentConfigWorld): Promise<Record<string, unkn
   return out;
 }
 
-it("runs every flyout world against the canonical TypeScript source", async () => {
+it("runs every popup world against the canonical TypeScript source", async () => {
   const worlds: Record<string, Record<string, unknown>> = {};
   for (const [name, world] of Object.entries(AGENT_CONFIG_WORLDS))
     worlds[name] = await recordWorld(world);
@@ -871,20 +876,21 @@ it("builds provider commands through direct and aliased gateway routes and rejec
 
   const pi = startWorld({ key: "pi", argv: ["pi"], checking: true });
   pi.menu.init({}, asContext(pi.cx));
-  const piProvider: Parameters<AgentConfigMenu["providerLaunchArgv"]>[0] = {
+  const piProvider: Parameters<typeof providerLaunchArgv>[1] = {
     configPath: "/tmp/providers.json",
     host: provider.host,
     id: "omlx",
     models: ["provider-model"],
     modelInfo: { "provider-model": info },
   };
-  const piLaunch = pi.menu.providerLaunchArgv(piProvider, "provider-model", ["pi"]);
+  const piLaunch = providerLaunchArgv("pi", piProvider, "provider-model", ["pi"]);
   assert.ok("argv" in piLaunch);
   assert.ok(piLaunch.argv);
   if ("argv" in piLaunch)
     assert.equal(piLaunch.argv.at(-1), "/home/mods/orca-agent-flyout/pi-provider.js");
   assert.deepEqual(
-    pi.menu.providerLaunchArgv(
+    providerLaunchArgv(
+      "pi",
       {
         ...piProvider,
         modelInfo: { "provider-model": { ...info, supportedFeatures: ["vision"] } },
@@ -895,7 +901,8 @@ it("builds provider commands through direct and aliased gateway routes and rejec
     { error: "Pi needs a text model with tool support." },
   );
   assert.deepEqual(
-    pi.menu.providerLaunchArgv(
+    providerLaunchArgv(
+      "pi",
       { ...piProvider, modelInfo: { "provider-model": { ...info, contextWindow: 12000 } } },
       "provider-model",
       ["pi"],
@@ -1137,8 +1144,8 @@ it("renders selector, checklist, grouped-model, and mixed editor controls", () =
 
   const claude = startWorld({ key: "claude", argv: ["claude"], checking: true });
   claude.menu.init({}, asContext(claude.cx));
-  assert.equal(claude.menu.editorElements("agents", t).length, 2);
-  assert.equal(claude.menu.editorElements("systemPrompt", t).length, 2);
+  assert.equal(optionEditorElements(claude.menu, "agents", t).length, 2);
+  assert.equal(optionEditorElements(claude.menu, "systemPrompt", t).length, 2);
   assert.ok(claude.menu.renderOptionField("advisorModel", t));
   assert.ok(claude.menu.renderOptionField("outputStyle", t));
   assert.ok(claude.menu.renderOptionSelectionList("advisorModel", t));
@@ -1238,7 +1245,7 @@ it("refuses to save when agent-config.json is valid JSON but not an object", asy
   subject.snapshot = "{}";
   for (const text of ["[]", "null"]) {
     host.__herdrReadTextFile = async () => text;
-    subject.enqueueConfigurationWrite(() => {});
+    enqueueSettingsWrite(subject, () => {});
     await subject.saving;
     assert.equal(subject.settingsSaveError, "Invalid agent-config.json");
   }
@@ -1419,7 +1426,7 @@ it("saves a JSON editor as formatted JSON and records the parse error on a faile
   const harness = await openedWorld(AGENT_CONFIG_WORLDS["claude, styles and editors"]);
   const menu = harness.menu;
   harness.runtime.handlers.length = 0;
-  menu.editorElements("agents", themeFixture());
+  optionEditorElements(menu, "agents", themeFixture());
   const save = handlerNamed(harness, "agent-launch-options--save-option-editor-button-agents");
 
   menu.editors.agents.input.set_value("{bad");
@@ -1437,7 +1444,7 @@ it("saves a JSON editor as formatted JSON and records the parse error on a faile
 it("labels the JSON editor badge as an error, unsaved changes, or valid JSON", async () => {
   const harness = await openedWorld(AGENT_CONFIG_WORLDS["claude, styles and editors"]);
   const menu = harness.menu;
-  const badge = () => treeText(menu.editorElements("agents", themeFixture()));
+  const badge = () => treeText(optionEditorElements(menu, "agents", themeFixture()));
 
   menu.editors.agents.error = { message: "Expected value", line: 3 };
   assert.match(badge(), /Invalid JSON · line 3/);
@@ -1478,7 +1485,7 @@ it("clears a hover tip only when the pointer leaves the tip that is showing", as
   assert.equal(harness.menu.hotTip, null);
 });
 
-it("opens full agent settings from the header and closes the flyout", () => {
+it("opens full agent settings from the header and closes the popup", () => {
   const harness = startWorld({ key: "codex", argv: ["codex"], checking: true });
   harness.menu.init({}, asContext(harness.cx));
   harness.menu.header(themeFixture());
@@ -1544,18 +1551,18 @@ it("reports an unavailable gateway when the LiteLLM route helper cannot run", as
 it("accepts an OpenCode model with tool support and rejects one without", () => {
   const harness = startWorld({ key: "opencode", argv: ["opencode"], checking: true });
   harness.menu.init({}, asContext(harness.cx));
-  const provider: Parameters<AgentConfigMenu["providerLaunchArgv"]>[0] = {
+  const provider: Parameters<typeof providerLaunchArgv>[1] = {
     configPath: "/tmp/providers.json",
     host: "http://127.0.0.1:8000/v1",
     id: "omlx",
     models: ["om1"],
     modelInfo: { om1: { supportedFeatures: ["vision"] } },
   };
-  assert.deepEqual(harness.menu.providerLaunchArgv(provider, "om1", ["opencode"]), {
+  assert.deepEqual(providerLaunchArgv("opencode", provider, "om1", ["opencode"]), {
     error: "OpenCode needs a text model with tool support.",
   });
 
-  const capable = harness.menu.providerLaunchArgv(
+  const capable = providerLaunchArgv("opencode", 
     { ...provider, modelInfo: { om1: { supportedFeatures: ["tools"] } } },
     "om1",
     ["opencode"],
@@ -1620,3 +1627,58 @@ it("toggles Fast only while the current model supports it", async () => {
   assert.equal(clicksSince(harness, from).length, 0);
   assert.equal(harness.menu.values.fast, true);
 });
+
+it("saves the same codex selection and launch arguments from the popup and the settings page", async () => {
+  const outcomes: Array<{ saved: unknown; runs: unknown[][]; navigations: unknown[][] }> = [];
+  for (const settingsPage of [false, true]) {
+    const harness = startWorld(
+      AGENT_CONFIG_WORLDS["codex, fresh cache, providers, saved choices"],
+      [],
+      settingsPage,
+    );
+    harness.menu.init({}, asContext(harness.cx));
+    await settle(harness);
+    harness.menu.choose(harness.menu.models?.find((model) => model.id === "m1"), "high");
+    harness.menu.toggleCheckboxOption("codexOff", "apps", asContext(harness.cx));
+    harness.menu.persistModelSelectionAndVisibility();
+    await settle(harness);
+    await harness.menu.launch(asContext(harness.cx));
+    await settle(harness);
+    outcomes.push({
+      saved: JSON.parse(harness.runtime.files.get("/home/agent-config.json") ?? "{}").codex,
+      runs: harness.runtime.log.filter(([kind, command]) => kind === "run" && command === "tab.new"),
+      navigations: harness.runtime.log.filter(
+        ([kind, command]) => kind === "run" && command === "layout.select",
+      ),
+    });
+  }
+  assert.deepEqual(outcomes[1].saved, outcomes[0].saved);
+  assert.deepEqual(outcomes[1].runs, outcomes[0].runs);
+  assert.equal(outcomes[0].runs.length, 1);
+  assert.equal(outcomes[0].navigations.length, 0);
+  assert.equal(outcomes[1].navigations.length, 1);
+  assert.deepEqual(outcomes[0].saved, {
+    model: "m1",
+    effort: "high",
+    hidden: ["m1"],
+    preset: { codexOff: ["mcp"], fast: false },
+  });
+}, 60_000);
+
+it("keeps unknown saved preset keys when the popup changes a launch option", async () => {
+  const base = AGENT_CONFIG_WORLDS["codex, fresh cache, providers, saved choices"];
+  const settingsFile = JSON.parse(base.files?.["/home/agent-config.json"] ?? "{}");
+  settingsFile.codex.preset = { codexOff: ["apps"], legacyNote: "keep me" };
+  const harness = startWorld(
+    { ...base, files: { ...base.files, "/home/agent-config.json": JSON.stringify(settingsFile) } },
+    [],
+    false,
+  );
+  harness.menu.init({}, asContext(harness.cx));
+  await settle(harness);
+  harness.menu.toggleCheckboxOption("codexOff", "mcp", asContext(harness.cx));
+  await settle(harness);
+  const saved = JSON.parse(harness.runtime.files.get("/home/agent-config.json") ?? "{}");
+  assert.deepEqual(saved.codex.preset.codexOff, ["apps", "mcp"]);
+  assert.equal(saved.codex.preset.legacyNote, "keep me");
+}, 60_000);

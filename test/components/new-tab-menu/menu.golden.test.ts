@@ -637,16 +637,16 @@ async function recordPointer(host: Host): Promise<unknown[]> {
   return pointer;
 }
 
-async function recordFlyout(host: Host): Promise<unknown[]> {
-  const flyout: unknown[] = [];
+async function recordPopup(host: Host): Promise<unknown[]> {
+  const popups: unknown[] = [];
   for (const viewport of host.viewports ?? []) {
     const f = await opened({ ...host, viewport }, []);
     view(f);
     const trackers = f.handlers.filter(([name]) => name === "on_mouse_move");
     for (const [, fn] of trackers) fn(rowEvent(250, 20), f.cx);
-    if (trackers.length) flyout.push([viewport, plain(f.menu.rowEdge ?? null)]);
+    if (trackers.length) popups.push([viewport, plain(f.menu.rowEdge ?? null)]);
   }
-  return flyout;
+  return popups;
 }
 
 async function recordClick(host: Host): Promise<unknown> {
@@ -731,7 +731,7 @@ async function record(host: Host): Promise<Record<string, unknown>> {
   out.keys = await recordKeys(host, count);
   out.wheel = await recordWheel(host);
   out.pointer = await recordPointer(host);
-  out.flyout = await recordFlyout(host);
+  out.flyout = await recordPopup(host);
   out.click = await recordClick(host);
   out.picker = await recordPicker(host, w);
   return out;
@@ -780,7 +780,7 @@ test("New Terminal and FreeBuff use the light pointer tooltip and release it on 
   assert.doesNotMatch(JSON.stringify(treeOf(w.menu.render())), /tip-arrow--orca-tab-dropdown\.svg/);
 });
 
-test("crossing onto a non-agent action drops the open agent flyout", async () => {
+test("crossing onto a non-agent action drops the open agent popup", async () => {
   const log: Effects = [];
   const w = await opened(HOSTS["local, fresh inventory, freebuff on"], log);
   const claude = w.menu.catalog.state.agents?.find((a) => a.key === "claude");
@@ -793,7 +793,7 @@ test("crossing onto a non-agent action drops the open agent flyout", async () =>
   assert.deepEqual(plain(log.at(-1)), ["setShared", "orca-agent-flyout", null]);
 });
 
-test("the parent outside capture handler preserves the flyout while it is active", async () => {
+test("the parent outside capture handler preserves the popup while it is active", async () => {
   const log: Effects = [];
   const w = await opened(HOSTS["local, fresh inventory, freebuff on"], log);
   const claude = w.menu.catalog.state.agents?.find((a) => a.key === "claude");

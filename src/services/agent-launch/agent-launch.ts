@@ -134,6 +134,29 @@ export function getSelectedModel(
   return models?.find((model) => model.id === selectedModelId);
 }
 
+export function pickModel(
+  models: ModelEntry[],
+  wantedId: string | null | undefined,
+): ModelEntry | undefined {
+  return models.find((model) => model.id === wantedId) ?? models[0];
+}
+
+export function filterModelsByGroup(
+  models: ModelEntry[],
+  group: string | null | undefined,
+): ModelEntry[] {
+  return models.filter(
+    (model) => group === "all" || (model.group ?? (model.free ? "free" : "paid")) === group,
+  );
+}
+
+export function reconcileProviderId(
+  providers: Record<string, unknown>,
+  providerId: string,
+): string {
+  return providerId !== "none" && !providers[providerId] ? "none" : providerId;
+}
+
 export function buildCommandPreviewSignature({
   argv,
   values,

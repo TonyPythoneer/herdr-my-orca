@@ -284,7 +284,8 @@
       "source": "src/config/definitions/agent-launch-storage.ts",
       "outputs": [
         "mods/orca-agent-flyout/agent-launch-storage.js",
-        "mods/orca-agent-settings/agent-launch-storage.js"
+        "mods/orca-agent-settings/agent-launch-storage.js",
+        "mods/orca-tab-dropdown/agent-launch-storage.js"
       ]
     },
     {
@@ -743,6 +744,27 @@
     {
       "source": "src/components/left-sidebar/agent-rail.ts",
       "outputs": ["mods/orca-sidebar-projects/agent-rail.js"]
+    },
+    {
+      "source": "src/components/agent-launch/option-editor.ts",
+      "outputs": [
+        "mods/orca-agent-flyout/option-editor.js",
+        "mods/orca-agent-settings/option-editor.js"
+      ]
+    },
+    {
+      "source": "src/components/agent-launch/theme-tokens.ts",
+      "outputs": [
+        "mods/orca-agent-flyout/theme-tokens.js",
+        "mods/orca-agent-settings/theme-tokens.js"
+      ]
+    },
+    {
+      "source": "src/composables/agent-launch/configuration-loading.ts",
+      "outputs": [
+        "mods/orca-agent-flyout/configuration-loading.js",
+        "mods/orca-agent-settings/configuration-loading.js"
+      ]
     }
   ]
 }

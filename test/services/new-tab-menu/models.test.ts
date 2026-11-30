@@ -77,7 +77,7 @@ test("agy models are tab-separated id and label pairs, trimmed, with incomplete 
   assert.deepEqual(tried, ["agy models"]);
 });
 
-test("the built-in specs mark the flyout agents, the static model lists and the probed lists", () => {
+test("the built-in specs mark the popup agents, the static model lists and the probed lists", () => {
   assert.equal(NEW_TAB_MENU__MODEL_SPECS.claude.launchOptions, true);
   assert.equal(NEW_TAB_MENU__MODEL_SPECS.gemini.flag, "-m");
   assert.equal(NEW_TAB_MENU__MODEL_SPECS.gemini.probe, undefined);

@@ -1,4 +1,7 @@
 import { appHome, exec } from "herdr";
+import { buildArgv, type AgentSpec } from "./agent-launch.js";
+import { resolveLaunchProvider } from "./agent-configuration.js";
+import { resolveSelectedExpansions } from "./option-expansions.js";
 import {
   launchArgv,
   launchClaudeArgv,
@@ -9,6 +12,10 @@ import {
   type Provider,
 } from "../../services/model-providers/codex-provider.js";
 import { MODEL_GATEWAY__PREPARE_TIMEOUT_MS } from "../../config/system-settings/agent-launch-policy.js";
+import {
+  LITELLM_GATEWAY_SCRIPT,
+  PI_PROVIDER_SCRIPT,
+} from "../../config/definitions/agent-launch-storage.js";
 
 export type GatewayRoute = {
   direct?: boolean;
@@ -31,7 +38,7 @@ export async function prepareGatewayRoute(
   const result = await exec(
     "python3",
     [
-      `${appHome()}/mods/orca-agent-flyout/litellm_gateway.py`,
+      `${appHome()}/${LITELLM_GATEWAY_SCRIPT}`,
       appHome(),
       "prepare",
       providerId,
@@ -81,7 +88,7 @@ export function providerLaunchArgv(
         argv,
         provider,
         model,
-        `${appHome()}/mods/orca-agent-flyout/pi-provider.js`,
+        `${appHome()}/${PI_PROVIDER_SCRIPT}`,
       ),
     };
   }
@@ -115,4 +122,46 @@ export function applyGatewayRoute(
     },
     model: route.model as string,
   };
+}
+
+export type LaunchCommandInput = {
+  agentKey: string;
+  spec: AgentSpec;
+  values: Record<string, unknown>;
+  baseArgv: string[];
+  providerId: string;
+  preview: boolean;
+};
+
+export type LaunchCommandBuild = LaunchResult & { providerMissing?: true };
+
+export async function buildLaunchCommand(input: LaunchCommandInput): Promise<LaunchCommandBuild> {
+  const { agentKey, spec, values, baseArgv, providerId, preview } = input;
+  const expansions = await resolveSelectedExpansions(spec.options, values);
+  if (!spec.options.provider || providerId === "none")
+    return { argv: buildArgv(spec, baseArgv, values, { expansions }) };
+  const launch = await resolveLaunchProvider(providerId);
+  if (!launch) return { error: "Model provider is no longer set up.", providerMissing: true };
+  let provider = launch.provider;
+  let model = values.model as string | null;
+  if (!preview) {
+    const prepared = await prepareGatewayRoute(
+      agentKey,
+      providerId,
+      model as string,
+      launch.record,
+    );
+    if (prepared.error) return { error: prepared.error };
+    ({ provider, model } = applyGatewayRoute(
+      provider,
+      launch.record,
+      prepared.route as GatewayRoute,
+      model,
+    ));
+  }
+  const argv = buildArgv(spec, baseArgv, values, {
+    expansions,
+    skip: ["model", "effort"],
+  });
+  return providerLaunchArgv(agentKey, provider, model as string, argv);
 }
