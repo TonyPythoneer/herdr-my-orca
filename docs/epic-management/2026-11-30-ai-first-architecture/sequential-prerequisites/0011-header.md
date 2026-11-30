@@ -3,13 +3,13 @@
 ## Status
 
 - [ ] Doing
-- [ ] Done
+- [x] Done
 
 ## Metadata
 
-- Worktree:
-- Branch:
-- Base:
+- Worktree: .worktrees/refactor-ai-first-ui-architecture
+- Branch: epic/2026-11-30-ai-first-architecture/0011-header
+- Base: refactor/ai-first-ui-architecture
 - Target: refactor/ai-first-ui-architecture
 
 ## Scope
@@ -47,7 +47,7 @@
   - When the implementer and verifier inspect header owners and exercise tab, mouse, sidebar, reorder and transition regression tests
   - Then the canonical owner for sidebar visibility coordination is the existing sidebar visibility composable, not the previous inappropriate owner.
 
-- [ ] Rename legacy `Drawer` terminology.
+- [x] Rename legacy `Drawer` terminology.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect header owners and exercise tab, mouse, sidebar, reorder and transition regression tests
   - Then the required semantic naming is reflected in legacy `Drawer` terminology, with affected consumers updated.
@@ -82,12 +82,12 @@
   - When the implementer and verifier inspect header owners and exercise tab, mouse, sidebar, reorder and transition regression tests
   - Then the candidate retains the required ownership or behavior: tab bar composition and product-specific event bindings within components.
 
-- [ ] Centralize header and sidebar animation settings.
+- [x] Centralize header and sidebar animation settings.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect header owners and exercise tab, mouse, sidebar, reorder and transition regression tests
   - Then there is one semantic configuration owner for header and sidebar animation settings, with consumers using it and existing values preserved unless approved.
 
-- [ ] Centralize retry, polling, and timeout settings.
+- [x] Centralize retry, polling, and timeout settings.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect header owners and exercise tab, mouse, sidebar, reorder and transition regression tests
   - Then there is one semantic configuration owner for retry, polling, and timeout settings, with consumers using it and existing values preserved unless approved.

@@ -116,8 +116,8 @@ import type {
   TabGeometry,
   WindowState,
 } from "./types.js";
-import { TAB_BAR__SLIDE_MS } from "./tab-item.js";
 import {
+  TAB_BAR__SLIDE_MS,
   TAB_BAR__HEIGHT_PX,
   TAB_BAR__SIDEBAR_MIN_OPEN_PX,
   TAB_BAR__TAB_DEFAULT_WIDTH_PX,

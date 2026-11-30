@@ -19,11 +19,11 @@ import { h_flex } from "gpui-base";
 import { openOverlay, panes, run, type TabInfo } from "herdr";
 import { IconButton } from "../../primitives/icon-button.js";
 import { find, layoutTree, toggleLeft, zoomOf } from "../../composables/tab-bar/header-layout.js";
+import { TAB_BAR__SLIDE_MS } from "../../config/ui-settings/header/tab-bar.js";
 import {
   handleMouseDown,
   renderTabItem,
   tint,
-  TAB_BAR__SLIDE_MS,
   type TabBarFrame,
 } from "./tab-item.js";
 import type { HeaderTheme, LayoutNode, Tabs, WindowState } from "./types.js";

@@ -303,7 +303,7 @@ const SCENARIOS: Scenario[] = [
     },
   ],
   [
-    "busy drawers",
+    "busy sidebars",
     {
       window: MAC,
       steps: [
@@ -481,7 +481,7 @@ SCENARIOS.push([
   },
 ]);
 
-const GOLDEN = "ed83bda4d0c4918ab2f94bd57599423cc27341409aec2d9e3a32a811fba67da7";
+const GOLDEN = "acbc1ca5c34d0243be080d2c3fff47b946c904da8251d0347778db0b011a3c16";
 const HISTORICAL_ID_PREFIXES = new Map([
   [HEADER__ACTIVE_TAB_BOTTOM_CURVE_ID_PREFIX, "header--edge-fillet-"],
 ]);
