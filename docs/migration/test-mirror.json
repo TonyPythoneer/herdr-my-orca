@@ -80,7 +80,7 @@
   "test/mods/orca-header/tab-title.test.ts": "test/services/tabs/tab-title.test.ts",
   "test/mods/orca-header/unofficial-apps.test.ts": "test/config/definitions/unofficial-apps.test.ts",
   "test/mods/orca-landing/main.test.ts": "test/components/welcome-page/main.test.ts",
-  "test/mods/orca-pane-header/crew.test.ts": "test/composables/agent-group/crew.test.ts",
+  "test/mods/orca-pane-header/crew.test.ts": "test/composables/agent-group/agent-group-membership.test.ts",
   "test/mods/orca-pane-header/golden.test.ts": "test/components/pane-header/golden.test.ts",
   "test/mods/orca-pane-header/host.ts": "test/delivered/orca-pane-header/host.ts",
   "test/mods/orca-pane-header/interactions.flow.test.ts": "test/components/pane-header/interactions.flow.test.ts",

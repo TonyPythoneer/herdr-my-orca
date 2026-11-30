@@ -61,7 +61,7 @@ import {
 import {
   isCollapsed,
   settingsHoldPx,
-  settingsPillLeft,
+  settingsButtonLeft,
   settingsReturnPage,
   settingsSidebarPlan,
   type SidebarPlan,
@@ -116,7 +116,7 @@ import type {
   TabGeometry,
   WindowState,
 } from "./types.js";
-import { TAB_BAR_SLIDE_MS } from "./tab-item.js";
+import { TAB_BAR__SLIDE_MS } from "./tab-item.js";
 import {
   TAB_BAR__HEIGHT_PX,
   TAB_BAR__SIDEBAR_MIN_OPEN_PX,
@@ -529,7 +529,7 @@ export default class Tabs extends View {
   scrollTabBar(direction: "start" | "end", cx: Context): void {
     const to = tabBarScrollTarget(this.scrollX, this.viewportWidth, this.contentWidth, direction);
     if (to === this.scrollX) return;
-    this.animatedUntil = Date.now() + TAB_BAR_SLIDE_MS + TAB_BAR__SLIDE_GRACE_MS;
+    this.animatedUntil = Date.now() + TAB_BAR__SLIDE_MS + TAB_BAR__SLIDE_GRACE_MS;
     this.setTabBarScroll(to, cx);
   }
 
@@ -1054,7 +1054,7 @@ export default class Tabs extends View {
 
   settingsHeader(header: NativeElement): NativeElement {
     const t = headerTheme();
-    const desiredLeft = this.settingsPillPosition();
+    const desiredLeft = this.settingsButtonPosition();
     const back = this.settingsBack(t);
     const w: WindowState = herdrWindow() ?? this.windowState ?? {};
     return header
@@ -1072,7 +1072,7 @@ export default class Tabs extends View {
       );
   }
 
-  settingsPillPosition(): number | null {
+  settingsButtonPosition(): number | null {
     const root = layoutTree();
     const panel = find(root, "right-sidebar");
     const zoom = zoomOf();
@@ -1081,7 +1081,7 @@ export default class Tabs extends View {
     const right = panel
       ? this.settingsRailWidth(panel, TAB_BAR__RIGHT_PANEL_DEFAULT_OPEN_PX, zoom)
       : 0;
-    return settingsPillLeft(vp?.width, left, right, 112);
+    return settingsButtonLeft(vp?.width, left, right, 112);
   }
 
   settingsRailWidth(rail: LayoutNode, fallback: number, zoom: number): number {

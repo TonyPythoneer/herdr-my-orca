@@ -1,10 +1,20 @@
 import { div, svg, type NativeElement } from "gpui-kit";
 import {
+  AGENT_SETTINGS__CANCEL_AGENT_EDIT_BUTTON_ID_PREFIX,
+  AGENT_SETTINGS__CANCEL_UNINSTALL_BUTTON_ID_PREFIX,
+  AGENT_SETTINGS__CONFIRM_UNINSTALL_BUTTON_ID_PREFIX,
+  AGENT_SETTINGS__INSTALL_AGENT_ID_PREFIX,
+  AGENT_SETTINGS__INSTALL_GUIDE_LINK_ID_PREFIX,
   AGENT_SETTINGS__LIST_ITEM_HIGHLIGHT_ID_PREFIX,
   AGENT_SETTINGS__LIST_ITEM_ID_PREFIX,
   AGENT_SETTINGS__LIST_ITEM_MORE_BUTTON_ID_PREFIX,
   AGENT_SETTINGS__LIST_ITEM_NAME_ID_PREFIX,
-  AGENT_SETTINGS__INSTALL_AGENT_ID_PREFIX,
+  AGENT_SETTINGS__OVERWRITE_AGENT_BUTTON_ID_PREFIX,
+  AGENT_SETTINGS__RELOAD_AGENT_BUTTON_ID_PREFIX,
+  AGENT_SETTINGS__RESET_AGENT_BUTTON_ID_PREFIX,
+  AGENT_SETTINGS__SAVE_AGENT_BUTTON_ID_PREFIX,
+  AGENT_SETTINGS__UNINSTALL_AGENT_BUTTON_ID_PREFIX,
+  AGENT_SETTINGS__UNINSTALL_GUIDE_LINK_ID_PREFIX,
 } from "../../config/definitions/ui-ids/agent-settings-ids.js";
 import {
   v_flex,
@@ -506,7 +516,7 @@ function conflictActions(
     .gap(8)
     .child(
       button(
-        `am-reload-${row.key}`,
+        `${AGENT_SETTINGS__RELOAD_AGENT_BUTTON_ID_PREFIX}${row.key}`,
         "Reload",
         t,
         (_event, cx) =>
@@ -516,7 +526,7 @@ function conflictActions(
     )
     .child(
       button(
-        `am-force-${row.key}`,
+        `${AGENT_SETTINGS__OVERWRITE_AGENT_BUTTON_ID_PREFIX}${row.key}`,
         "Overwrite",
         t,
         (_event, cx) => {
@@ -535,7 +545,14 @@ function notInstalledNotice(row: ViewRow, t: PartsTheme): NativeElement {
     .flex_wrap()
     .child(note(t.dim, "This CLI is not installed."))
     .when(row.homepage as string, (inner) =>
-      inner.child(guideLink(`am-guide-${row.key}`, "Install guide ↗", row, t)),
+      inner.child(
+        guideLink(
+          `${AGENT_SETTINGS__INSTALL_GUIDE_LINK_ID_PREFIX}${row.key}`,
+          "Install guide ↗",
+          row,
+          t,
+        ),
+      ),
     );
 }
 
@@ -663,7 +680,7 @@ function resetRow(owner: ViewOwner, row: ViewRow, mono: string, t: PartsTheme): 
           ) => NativeElement;
         }
       ).button(
-        `am-reset-${row.key}`,
+        `${AGENT_SETTINGS__RESET_AGENT_BUTTON_ID_PREFIX}${row.key}`,
         "Reset to default",
         t,
         (_event: unknown, cx: unknown) =>
@@ -695,7 +712,7 @@ function editorActions(
     )
     .child(
       button(
-        `am-cancel-${row.key}`,
+        `${AGENT_SETTINGS__CANCEL_AGENT_EDIT_BUTTON_ID_PREFIX}${row.key}`,
         "Cancel",
         t,
         (_event: unknown, cx: unknown) =>
@@ -709,7 +726,7 @@ function editorActions(
     )
     .child(
       button(
-        `am-save-${row.key}`,
+        `${AGENT_SETTINGS__SAVE_AGENT_BUTTON_ID_PREFIX}${row.key}`,
         opts.saveLabel,
         t,
         (_event: unknown, cx: unknown) =>
@@ -767,7 +784,14 @@ export function agentUninstallSection(
           ),
         )
         .when(row.homepage as string, (inner) =>
-          inner.child(guideLink(`am-uninstall-guide-${row.key}`, "Official guide ↗", row, t)),
+          inner.child(
+            guideLink(
+              `${AGENT_SETTINGS__UNINSTALL_GUIDE_LINK_ID_PREFIX}${row.key}`,
+              "Official guide ↗",
+              row,
+              t,
+            ),
+          ),
         ),
     )
     .when(Boolean(method) && (!request || phase === "error"), (el) =>
@@ -810,7 +834,7 @@ function AgentUninstallActions(owner: ViewOwner, row: ViewRow, t: PartsTheme): N
           ) => NativeElement;
         }
       ).button(
-        `am-uninstall-${row.key}`,
+        `${AGENT_SETTINGS__UNINSTALL_AGENT_BUTTON_ID_PREFIX}${row.key}`,
         "Uninstall…",
         t,
         (_event: unknown, cx: unknown) =>
@@ -831,7 +855,14 @@ function AgentUninstallActions(owner: ViewOwner, row: ViewRow, t: PartsTheme): N
       ),
     )
     .when(row.homepage as string, (inner) =>
-      inner.child(guideLink(`am-uninstall-guide-${row.key}`, "Official guide ↗", row, t)),
+      inner.child(
+        guideLink(
+          `${AGENT_SETTINGS__UNINSTALL_GUIDE_LINK_ID_PREFIX}${row.key}`,
+          "Official guide ↗",
+          row,
+          t,
+        ),
+      ),
     );
 }
 
@@ -863,7 +894,7 @@ function confirmActions(owner: ViewOwner, row: ViewRow, t: PartsTheme): NativeEl
     .gap(8)
     .child(
       button(
-        `am-uninstall-cancel-${row.key}`,
+        `${AGENT_SETTINGS__CANCEL_UNINSTALL_BUTTON_ID_PREFIX}${row.key}`,
         "Cancel",
         t,
         (_event, cx) => (owner as { cancelUninstall: (cx: unknown) => void }).cancelUninstall(cx),
@@ -872,7 +903,7 @@ function confirmActions(owner: ViewOwner, row: ViewRow, t: PartsTheme): NativeEl
     )
     .child(
       button(
-        `am-uninstall-confirm-${row.key}`,
+        `${AGENT_SETTINGS__CONFIRM_UNINSTALL_BUTTON_ID_PREFIX}${row.key}`,
         "Confirm uninstall",
         t,
         (_event, cx) =>

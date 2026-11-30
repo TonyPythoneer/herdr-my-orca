@@ -3,6 +3,8 @@ import { RIGHT_SIDEBAR_HEADER__PANEL_TOGGLE_BUTTON_ID_PREFIX } from "./right-sid
 import { LAYOUT__RIGHT_SIDEBAR_BODY_ID } from "./layout-ids.js";
 import { fallbackChild, visibleTools } from "./panel-gating.js";
 import { viewCommands } from "./panel-views.js";
+import { RIGHT_SIDEBAR_HEADER__PROBE_TTL_MS } from "./right-sidebar-header-policy.js";
+import { RIGHT_SIDEBAR_HEADER__ACTIVE_TINT_OPACITY, RIGHT_SIDEBAR_HEADER__HOVER_TINT_OPACITY } from "./right-sidebar-header-layout.js";
 import { View, div, svg } from "gpui-kit";
 import { Button, h_flex } from "gpui-base";
 import { exec, focused, layout, nextCommand, panes, run, spaces, theme } from "herdr";
@@ -17,8 +19,6 @@ function findNode(node, id) {
 	}
 	return null;
 }
-const TINT_ACTIVE = .1;
-const TINT_HOVER = .06;
 const INACTIVE_ICON = "#acacac99";
 function tint(hex, alpha) {
 	const alphaHex = Math.round(Math.max(0, Math.min(1, alpha)) * 255).toString(16).padStart(2, "0");
@@ -50,7 +50,6 @@ function location() {
 		on: hostOf(focus, space)
 	};
 }
-const PROBE_TTL_MS = 5e3;
 const emptyGitCache = (resolved) => ({
 	cwd: null,
 	on: null,
@@ -66,7 +65,7 @@ function refreshRepoState(cx, { cwd, on }) {
 		return;
 	}
 	const isSameTarget = gitCache.cwd === cwd && gitCache.on === on;
-	const isExpired = Date.now() - gitCache.at > PROBE_TTL_MS;
+	const isExpired = Date.now() - gitCache.at > RIGHT_SIDEBAR_HEADER__PROBE_TTL_MS;
 	if (isSameTarget && !(isExpired && !gitCache.pending)) return;
 	gitCache = {
 		cwd,
@@ -146,7 +145,7 @@ function selectFallback(cx, tools, active) {
 	});
 }
 function sidebarViewTrigger(t, { id, icon, title }, isActive) {
-	return Button.new(`${RIGHT_SIDEBAR_HEADER__PANEL_TOGGLE_BUTTON_ID_PREFIX}${id}`).selected(isActive).h(24).flex_1().min_w(0).flex().items_center().justify_center().relative().rounded(6).text_color(isActive ? t.foreground : INACTIVE_ICON).when(isActive, (element) => element.bg(tint(t.foreground, TINT_ACTIVE))).when(!isActive, (element) => element.hover((style) => style.bg(tint(t.foreground, TINT_HOVER)).text_color(t.muted))).role("button").accessibility_label(title).tooltip(title).on_mouse_down("left", (_event, eventCx) => eventCx.stop_propagation()).on_click(() => run("layout.select", {
+	return Button.new(`${RIGHT_SIDEBAR_HEADER__PANEL_TOGGLE_BUTTON_ID_PREFIX}${id}`).selected(isActive).h(24).flex_1().min_w(0).flex().items_center().justify_center().relative().rounded(6).text_color(isActive ? t.foreground : INACTIVE_ICON).when(isActive, (element) => element.bg(tint(t.foreground, RIGHT_SIDEBAR_HEADER__ACTIVE_TINT_OPACITY))).when(!isActive, (element) => element.hover((style) => style.bg(tint(t.foreground, RIGHT_SIDEBAR_HEADER__HOVER_TINT_OPACITY)).text_color(t.muted))).role("button").accessibility_label(title).tooltip(title).on_mouse_down("left", (_event, eventCx) => eventCx.stop_propagation()).on_click(() => run("layout.select", {
 		stack: LAYOUT__RIGHT_SIDEBAR_BODY_ID,
 		child: id
 	})).child(svg(sharedAsset(`mods/orca-right-sidebar-header/${icon}.svg`)).size(16));

@@ -9,6 +9,10 @@ import {
 } from "gpui-kit";
 import type { ColorTokens } from "gpui-base";
 import { themeColor } from "./theme-color.js";
+import {
+  ICON_BUTTON__RADIUS_PX,
+  ICON_BUTTON__SIZE_PX,
+} from "../config/ui-settings/primitives/icon-button-geometry.js";
 
 type IconButtonTheme = Pick<ColorTokens, "muted" | "foreground" | "background"> & {
   hover: Color;
@@ -38,9 +42,6 @@ type IconButtonOptions = {
   onActivate: ClickHandler;
 };
 
-const DEFAULT_SIZE = 24;
-const DEFAULT_RADIUS = 6;
-
 export function IconButton(
   id: string,
   label: string,
@@ -66,10 +67,10 @@ function frame(
   label: string,
   glyph: NativeElement | string,
   {
-    size = DEFAULT_SIZE,
+    size = ICON_BUTTON__SIZE_PX,
     w = null,
     h = null,
-    radius = DEFAULT_RADIUS,
+    radius = ICON_BUTTON__RADIUS_PX,
     border = null,
     bg = null,
     textSize = null,

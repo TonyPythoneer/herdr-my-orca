@@ -2,7 +2,7 @@ import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
   settingsHoldPx,
-  settingsPillLeft,
+  settingsButtonLeft,
   settingsReturnPage,
   settingsSidebarPlan,
 } from "../../../src/composables/agent-settings/agent-settings-route.js";
@@ -37,14 +37,14 @@ afterEach(() => {
 });
 
 test("the settings pill position matches legacy for missing, text and out-of-range rails", () => {
-  assert.equal(settingsPillLeft(undefined, 0, 0), null);
-  assert.equal(settingsPillLeft(null, 0, 0), null);
-  assert.equal(settingsPillLeft("900" as never, 0, 0), null);
-  assert.equal(settingsPillLeft(Number.NaN, 0, 0), null);
-  assert.equal(settingsPillLeft(1000, null as never, undefined as never), 444);
-  assert.equal(settingsPillLeft(1000, "40" as never, -5), 404);
-  assert.equal(settingsPillLeft(1000, 0, 0, undefined), 444);
-  assert.equal(settingsPillLeft(100, 0, 0, 200), 0);
+  assert.equal(settingsButtonLeft(undefined, 0, 0), null);
+  assert.equal(settingsButtonLeft(null, 0, 0), null);
+  assert.equal(settingsButtonLeft("900" as never, 0, 0), null);
+  assert.equal(settingsButtonLeft(Number.NaN, 0, 0), null);
+  assert.equal(settingsButtonLeft(1000, null as never, undefined as never), 444);
+  assert.equal(settingsButtonLeft(1000, "40" as never, -5), 404);
+  assert.equal(settingsButtonLeft(1000, 0, 0, undefined), 444);
+  assert.equal(settingsButtonLeft(100, 0, 0, 200), 0);
 });
 
 test("the return page matches legacy when the previous page or the children are missing", () => {
@@ -239,16 +239,16 @@ test("the tint helper leaves non-hex colours alone and clamps the alpha", () => 
   assert.equal(tint("#abcdef" as never, -1), "#abcdef00");
 });
 
-test("a visibilityControllers whose node has a null width keeps its open width and opens to the default", () => {
-  const visibilityControllers = new SidebarVisibilityController({
+test("a sidebar visibility controller whose node has a null width keeps its open width and opens to the default", () => {
+  const controller = new SidebarVisibilityController({
     id: "left-sidebar",
     defaultOpen: 259,
     measure: "measureSidebar",
   });
-  assert.equal(visibilityControllers.open({ size: { px: null as never } }), 259);
-  assert.equal(visibilityControllers.openPx, 0);
-  assert.equal(visibilityControllers.open({ size: { px: 300 } }), 300);
-  assert.equal(visibilityControllers.openPx, 300);
+  assert.equal(controller.open({ size: { px: null as never } }), 259);
+  assert.equal(controller.openPx, 0);
+  assert.equal(controller.open({ size: { px: 300 } }), 300);
+  assert.equal(controller.openPx, 300);
 });
 
 test("the theme reader hands every token through unchanged", () => {

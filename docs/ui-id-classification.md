@@ -260,63 +260,107 @@ The split-menu mapping is reverse-unique; context-menu migration replaces only t
 
 Dynamic IDs keep their original stable suffix (`row.key`, `w.id`, `title`, or another existing domain identity); only the literal prefix changes. Static IDs retain their mapped semantic identity under the sidebar-projects scope.
 
-| old literal prefix or ID                        | constant                                                   | new prefix or ID value                                |
-| ----------------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------- |
-| `agent-settings--selection-indicator-`          | `SIDEBAR_PROJECTS__SELECTION_INDICATOR_ID_PREFIX`          | `sidebar-projects--selection-indicator-`              |
-| `agent-settings--selection-indicator-provider-` | `SIDEBAR_PROJECTS__PROVIDER_SELECTION_INDICATOR_ID_PREFIX` | `sidebar-projects--selection-indicator-provider-`     |
-| `agent-settings--group-trigger-`                | `SIDEBAR_PROJECTS__AGENT_GROUP_TRIGGER_ID_PREFIX`          | `sidebar-projects--group-trigger-`                    |
-| `agent-settings--selection-indicator-global`    | `SIDEBAR_PROJECTS__GLOBAL_SELECTION_INDICATOR_ID`          | `sidebar-projects--selection-indicator-global`        |
-| `am-rail-provider-add`                          | `SIDEBAR_PROJECTS__AGENT_RAIL_PROVIDER_ADD_ID`             | `sidebar-projects--agent-rail-provider-add`           |
-| `am-rail-select-provider-add`                   | `SIDEBAR_PROJECTS__AGENT_RAIL_SELECT_PROVIDER_ADD_ID`      | `sidebar-projects--agent-rail-select-provider-add`    |
-| `am-rail-folder-model-providers`                | `SIDEBAR_PROJECTS__AGENT_RAIL_FOLDER_MODEL_PROVIDERS_ID`   | `sidebar-projects--agent-rail-folder-model-providers` |
-| `am-rail-list-model-providers`                  | `SIDEBAR_PROJECTS__AGENT_RAIL_LIST_MODEL_PROVIDERS_ID`     | `sidebar-projects--agent-rail-list-model-providers`   |
-| `am-agent-rail`                                 | `SIDEBAR_PROJECTS__AGENT_RAIL_ROOT_ID`                     | `sidebar-projects--agent-rail`                        |
-| `am-rail-`                                      | `SIDEBAR_PROJECTS__AGENT_RAIL_ID_PREFIX`                   | `sidebar-projects--agent-rail-`                       |
-| `am-rail-pill-`                                 | `SIDEBAR_PROJECTS__AGENT_RAIL_PILL_ID_PREFIX`              | `sidebar-projects--agent-rail-pill-`                  |
-| `am-rail-select-`                               | `SIDEBAR_PROJECTS__AGENT_RAIL_SELECT_ID_PREFIX`            | `sidebar-projects--agent-rail-select-`                |
-| `am-rail-tile-`                                 | `SIDEBAR_PROJECTS__AGENT_RAIL_TILE_ID_PREFIX`              | `sidebar-projects--agent-rail-tile-`                  |
-| `am-rail-toggle-`                               | `SIDEBAR_PROJECTS__AGENT_RAIL_TOGGLE_ID_PREFIX`            | `sidebar-projects--agent-rail-toggle-`                |
-| `am-rail-install-`                              | `SIDEBAR_PROJECTS__AGENT_RAIL_INSTALL_ID_PREFIX`           | `sidebar-projects--agent-rail-install-`               |
-| `am-rail-folder-`                               | `SIDEBAR_PROJECTS__AGENT_RAIL_FOLDER_ID_PREFIX`            | `sidebar-projects--agent-rail-folder-`                |
-| `am-rail-list-`                                 | `SIDEBAR_PROJECTS__AGENT_RAIL_LIST_ID_PREFIX`              | `sidebar-projects--agent-rail-list-`                  |
-| `agent-settings--agent-row-`                    | `SIDEBAR_PROJECTS__AGENT_ROW_ID_PREFIX`                    | `sidebar-projects--agent-row-`                        |
-| `agent-settings--avatar-highlight-`             | `SIDEBAR_PROJECTS__AGENT_AVATAR_HIGHLIGHT_ID_PREFIX`       | `sidebar-projects--avatar-highlight-`                 |
-| `agent-settings--select-provider-`              | `SIDEBAR_PROJECTS__SELECT_PROVIDER_ID_PREFIX`              | `sidebar-projects--select-provider-`                  |
-| `agent-settings--agent-row-provider-`           | `SIDEBAR_PROJECTS__AGENT_ROW_PROVIDER_ID_PREFIX`           | `sidebar-projects--agent-row-provider-`               |
-| `agent-settings--select-agent-`                 | `SIDEBAR_PROJECTS__AGENT_SELECT_ID_PREFIX`                 | `sidebar-projects--select-agent-`                     |
-| `agent-settings--agent-enable-switch-`          | `SIDEBAR_PROJECTS__AGENT_ENABLE_SWITCH_ID_PREFIX`          | `sidebar-projects--agent-enable-switch-`              |
-| `agent-settings--install-agent-`                | `SIDEBAR_PROJECTS__AGENT_INSTALL_LINK_ID_PREFIX`           | `sidebar-projects--install-agent-`                    |
-| `agent-settings--group-panel-`                  | `SIDEBAR_PROJECTS__AGENT_GROUP_PANEL_ID_PREFIX`            | `sidebar-projects--group-panel-`                      |
-| `space-`                                        | `SIDEBAR_PROJECTS__SPACE_ID_PREFIX`                        | `sidebar-projects--space-`                            |
-| `space-agents-`                                 | `SIDEBAR_PROJECTS__SPACE_AGENTS_ID_PREFIX`                 | `sidebar-projects--space-agents-`                     |
-| `space-unread-`                                 | `SIDEBAR_PROJECTS__SPACE_UNREAD_ID_PREFIX`                 | `sidebar-projects--space-unread-`                     |
-| `space-head-`                                   | `SIDEBAR_PROJECTS__SPACE_HEAD_ID_PREFIX`                   | `sidebar-projects--space-head-`                       |
-| `machine-`                                      | `SIDEBAR_PROJECTS__MACHINE_ID_PREFIX`                      | `sidebar-projects--machine-`                          |
-| `machine-state-`                                | `SIDEBAR_PROJECTS__MACHINE_STATE_ID_PREFIX`                | `sidebar-projects--machine-state-`                    |
-| `machine-connect-`                              | `SIDEBAR_PROJECTS__MACHINE_CONNECT_ID_PREFIX`              | `sidebar-projects--machine-connect-`                  |
-| `machine-add-`                                  | `SIDEBAR_PROJECTS__MACHINE_ADD_ID_PREFIX`                  | `sidebar-projects--machine-add-`                      |
-| `machine-fold-`                                 | `SIDEBAR_PROJECTS__MACHINE_FOLD_ID_PREFIX`                 | `sidebar-projects--machine-fold-`                     |
-| `agent-settings--install-open-link-`            | `AGENT_SETTINGS__INSTALL_AGENT_ID_PREFIX`                  | `agent-settings--install-agent-`                      |
-| `workspace-settings--option-`                   | `WORKSPACE_OPTIONS__OPTION_ID_PREFIX`                      | `workspace-options--option-`                          |
-| `pr-`                                           | `SIDEBAR_PROJECTS__PULL_REQUEST_ID_PREFIX`                 | `sidebar-projects--pull-request-`                     |
-| `saved-`                                        | `SIDEBAR_PROJECTS__SAVED_PROJECT_ID_PREFIX`                | `sidebar-projects--saved-project-`                    |
-| `saved-remove-`                                 | `SIDEBAR_PROJECTS__SAVED_PROJECT_REMOVE_ID_PREFIX`         | `sidebar-projects--saved-project-remove-`             |
-| `tip-`                                          | `SIDEBAR_PROJECTS__TIP_ID_PREFIX`                          | `sidebar-projects--tip-`                              |
-| `space-fold-`                                   | `SIDEBAR_PROJECTS__WORKSPACE_GROUP_COLLAPSE_ID_PREFIX`     | `sidebar-projects--workspace-group-collapse-`         |
-| `space-more-`                                   | `SIDEBAR_PROJECTS__WORKSPACE_GROUP_MENU_ID_PREFIX`         | `sidebar-projects--workspace-group-menu-`             |
-| `space-new-`                                    | `SIDEBAR_PROJECTS__NEW_WORKSPACE_ID_PREFIX`                | `sidebar-projects--new-workspace-`                    |
+| old literal prefix or ID                           | constant                                                   | new prefix or ID value                                |
+| -------------------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------- |
+| `agent-settings--selection-indicator-`             | `SIDEBAR_PROJECTS__SELECTION_INDICATOR_ID_PREFIX`          | `sidebar-projects--selection-indicator-`              |
+| `agent-settings--selection-indicator-provider-`    | `SIDEBAR_PROJECTS__PROVIDER_SELECTION_INDICATOR_ID_PREFIX` | `sidebar-projects--selection-indicator-provider-`     |
+| `agent-settings--group-trigger-`                   | `SIDEBAR_PROJECTS__AGENT_GROUP_TRIGGER_ID_PREFIX`          | `sidebar-projects--group-trigger-`                    |
+| `agent-settings--selection-indicator-global`       | `SIDEBAR_PROJECTS__GLOBAL_SELECTION_INDICATOR_ID`          | `sidebar-projects--selection-indicator-global`        |
+| `am-rail-provider-add`                             | `SIDEBAR_PROJECTS__AGENT_RAIL_PROVIDER_ADD_ID`             | `sidebar-projects--agent-rail-provider-add`           |
+| `am-rail-select-provider-add`                      | `SIDEBAR_PROJECTS__AGENT_RAIL_SELECT_PROVIDER_ADD_ID`      | `sidebar-projects--agent-rail-select-provider-add`    |
+| `am-rail-folder-model-providers`                   | `SIDEBAR_PROJECTS__AGENT_RAIL_FOLDER_MODEL_PROVIDERS_ID`   | `sidebar-projects--agent-rail-folder-model-providers` |
+| `am-rail-list-model-providers`                     | `SIDEBAR_PROJECTS__AGENT_RAIL_LIST_MODEL_PROVIDERS_ID`     | `sidebar-projects--agent-rail-list-model-providers`   |
+| `am-agent-rail`                                    | `SIDEBAR_PROJECTS__AGENT_RAIL_ROOT_ID`                     | `sidebar-projects--agent-rail`                        |
+| `am-rail-`                                         | `SIDEBAR_PROJECTS__AGENT_RAIL_ID_PREFIX`                   | `sidebar-projects--agent-rail-`                       |
+| `am-rail-pill-`                                    | `SIDEBAR_PROJECTS__AGENT_RAIL_PILL_ID_PREFIX`              | `sidebar-projects--agent-rail-pill-`                  |
+| `am-rail-select-`                                  | `SIDEBAR_PROJECTS__AGENT_RAIL_SELECT_ID_PREFIX`            | `sidebar-projects--agent-rail-select-`                |
+| `am-rail-tile-`                                    | `SIDEBAR_PROJECTS__AGENT_RAIL_TILE_ID_PREFIX`              | `sidebar-projects--agent-rail-tile-`                  |
+| `am-rail-toggle-`                                  | `SIDEBAR_PROJECTS__AGENT_RAIL_TOGGLE_ID_PREFIX`            | `sidebar-projects--agent-rail-toggle-`                |
+| `am-rail-install-`                                 | `SIDEBAR_PROJECTS__AGENT_RAIL_INSTALL_ID_PREFIX`           | `sidebar-projects--agent-rail-install-`               |
+| `am-rail-folder-`                                  | `SIDEBAR_PROJECTS__AGENT_RAIL_FOLDER_ID_PREFIX`            | `sidebar-projects--agent-rail-folder-`                |
+| `am-rail-list-`                                    | `SIDEBAR_PROJECTS__AGENT_RAIL_LIST_ID_PREFIX`              | `sidebar-projects--agent-rail-list-`                  |
+| `agent-settings--agent-row-`                       | `SIDEBAR_PROJECTS__AGENT_ROW_ID_PREFIX`                    | `sidebar-projects--agent-row-`                        |
+| `agent-settings--avatar-highlight-`                | `SIDEBAR_PROJECTS__AGENT_AVATAR_HIGHLIGHT_ID_PREFIX`       | `sidebar-projects--avatar-highlight-`                 |
+| `agent-settings--select-provider-`                 | `SIDEBAR_PROJECTS__SELECT_PROVIDER_ID_PREFIX`              | `sidebar-projects--select-provider-`                  |
+| `agent-settings--agent-row-provider-`              | `SIDEBAR_PROJECTS__AGENT_ROW_PROVIDER_ID_PREFIX`           | `sidebar-projects--agent-row-provider-`               |
+| `agent-settings--select-agent-`                    | `SIDEBAR_PROJECTS__AGENT_SELECT_ID_PREFIX`                 | `sidebar-projects--select-agent-`                     |
+| `agent-settings--agent-enable-switch-`             | `SIDEBAR_PROJECTS__AGENT_ENABLE_SWITCH_ID_PREFIX`          | `sidebar-projects--agent-enable-switch-`              |
+| `agent-settings--install-agent-`                   | `SIDEBAR_PROJECTS__AGENT_INSTALL_LINK_ID_PREFIX`           | `sidebar-projects--install-agent-`                    |
+| `agent-settings--group-panel-`                     | `SIDEBAR_PROJECTS__AGENT_GROUP_PANEL_ID_PREFIX`            | `sidebar-projects--group-panel-`                      |
+| `space-`                                           | `SIDEBAR_PROJECTS__SPACE_ID_PREFIX`                        | `sidebar-projects--space-`                            |
+| `space-agents-`                                    | `SIDEBAR_PROJECTS__SPACE_AGENTS_ID_PREFIX`                 | `sidebar-projects--space-agents-`                     |
+| `space-unread-`                                    | `SIDEBAR_PROJECTS__SPACE_UNREAD_ID_PREFIX`                 | `sidebar-projects--space-unread-`                     |
+| `space-head-`                                      | `SIDEBAR_PROJECTS__SPACE_HEAD_ID_PREFIX`                   | `sidebar-projects--space-head-`                       |
+| `machine-`                                         | `SIDEBAR_PROJECTS__MACHINE_ID_PREFIX`                      | `sidebar-projects--machine-`                          |
+| `machine-state-`                                   | `SIDEBAR_PROJECTS__MACHINE_STATE_ID_PREFIX`                | `sidebar-projects--machine-state-`                    |
+| `machine-connect-`                                 | `SIDEBAR_PROJECTS__MACHINE_CONNECT_ID_PREFIX`              | `sidebar-projects--machine-connect-`                  |
+| `machine-add-`                                     | `SIDEBAR_PROJECTS__MACHINE_ADD_ID_PREFIX`                  | `sidebar-projects--machine-add-`                      |
+| `machine-fold-`                                    | `SIDEBAR_PROJECTS__MACHINE_FOLD_ID_PREFIX`                 | `sidebar-projects--machine-fold-`                     |
+| `agent-settings--install-open-link-`               | `AGENT_SETTINGS__INSTALL_AGENT_ID_PREFIX`                  | `agent-settings--install-agent-`                      |
+| `workspace-settings--option-`                      | `WORKSPACE_OPTIONS__OPTION_ID_PREFIX`                      | `workspace-options--option-`                          |
+| `pr-`                                              | `SIDEBAR_PROJECTS__PULL_REQUEST_ID_PREFIX`                 | `sidebar-projects--pull-request-`                     |
+| `saved-`                                           | `SIDEBAR_PROJECTS__SAVED_PROJECT_ID_PREFIX`                | `sidebar-projects--saved-project-`                    |
+| `saved-remove-`                                    | `SIDEBAR_PROJECTS__SAVED_PROJECT_REMOVE_ID_PREFIX`         | `sidebar-projects--saved-project-remove-`             |
+| `tip-`                                             | `SIDEBAR_PROJECTS__TIP_ID_PREFIX`                          | `sidebar-projects--tip-`                              |
+| `space-fold-`                                      | `SIDEBAR_PROJECTS__WORKSPACE_GROUP_COLLAPSE_ID_PREFIX`     | `sidebar-projects--workspace-group-collapse-`         |
+| `space-more-`                                      | `SIDEBAR_PROJECTS__WORKSPACE_GROUP_MENU_ID_PREFIX`         | `sidebar-projects--workspace-group-menu-`             |
+| `space-new-`                                       | `SIDEBAR_PROJECTS__NEW_WORKSPACE_ID_PREFIX`                | `sidebar-projects--new-workspace-`                    |
+| BOTTOM_PORTS__CLOSE_BUTTON_ID                      | `bottom-ports--close-button`                               | bottom-ports (mod orca-status-ports)                  | UI element ID | src/components/bottom-ports/native-bottom-ports.ts:372             | migrated |
+| BOTTOM_PORTS__GO_TO_WORKTREE_BUTTON_ID_PREFIX      | `bottom-ports--go-to-worktree-button-`                     | bottom-ports (mod orca-status-ports)                  | UI element ID | src/components/bottom-ports/native-bottom-ports.ts:415             | migrated |
+| BOTTOM_PORTS__OPEN_PORT_BUTTON_ID_PREFIX           | `bottom-ports--open-port-button-`                          | bottom-ports (mod orca-status-ports)                  | UI element ID | src/components/bottom-ports/native-bottom-ports.ts:523             | migrated |
+| BOTTOM_PORTS__COPY_PORT_ADDRESS_BUTTON_ID_PREFIX   | `bottom-ports--copy-port-address-button-`                  | bottom-ports (mod orca-status-ports)                  | UI element ID | src/components/bottom-ports/native-bottom-ports.ts:529             | migrated |
+| BOTTOM_PORTS__STOP_PORT_PROCESS_BUTTON_ID_PREFIX   | `bottom-ports--stop-port-process-button-`                  | bottom-ports (mod orca-status-ports)                  | UI element ID | src/components/bottom-ports/native-bottom-ports.ts:538             | migrated |
+| HANDOFF__COPY_PROMPT_BUTTON_ID                     | `handoff--copy-prompt-button`                              | handoff (mod orca-handoff)                            | UI element ID | src/components/agent-handoff/native-agent-handoff.ts:435           | migrated |
+| HANDOFF__START_ACTION_BUTTON_ID                    | `handoff--start-action-button`                             | handoff (mod orca-handoff)                            | UI element ID | src/components/agent-handoff/native-agent-handoff.ts:445           | migrated |
+| WORKSPACE_SETTINGS__TOGGLE_ALL_PROJECTS_BUTTON_ID  | `workspace-settings--toggle-all-projects-button`           | workspace-settings (mod orca-workspace-settings)      | UI element ID | src/components/workspace-settings/native-workspace-settings.ts:336 | migrated |
+| WORKSPACE_SETTINGS__OPEN_OPTIONS_BUTTON_ID         | `workspace-settings--open-options-button`                  | workspace-settings (mod orca-workspace-settings)      | UI element ID | src/components/workspace-settings/native-workspace-settings.ts:376 | migrated |
+| WORKSPACE_SETTINGS__ADD_PROJECT_BUTTON_ID          | `workspace-settings--add-project-button`                   | workspace-settings (mod orca-workspace-settings)      | UI element ID | src/components/workspace-settings/native-workspace-settings.ts:406 | migrated |
+| WORKTREE__CHECKOUT_LIST_ID                         | `worktree--checkout-list`                                  | worktree (mod orca-worktree)                          | UI element ID | src/components/worktree-dialog/native-worktree-dialog.ts:535       | migrated |
+| WORKTREE__BRANCH_LIST_ID                           | `worktree--branch-list`                                    | worktree (mod orca-worktree)                          | UI element ID | src/components/worktree-dialog/native-worktree-dialog.ts:636       | migrated |
+| AGENT_SETTINGS__BACK_TO_TERMINALS_BUTTON_ID        | `agent-settings--back-to-terminals-button`                 | agent-settings (mod orca-agent-settings)              | UI element ID | src/components/agent-settings/parts.ts:1                           | migrated |
+| AGENT_SETTINGS__CANCEL_NEW_PROVIDER_BUTTON_ID      | `agent-settings--cancel-new-provider-button`               | agent-settings (mod orca-agent-settings)              | UI element ID | src/components/agent-settings/provider-view.ts:641                 | migrated |
+| AGENT_SETTINGS__CHECK_PROVIDER_BUTTON_ID_PREFIX    | `agent-settings--check-provider-button-`                   | agent-settings (mod orca-agent-settings)              | UI element ID | src/components/agent-settings/provider-view.ts:287                 | migrated |
+| AGENT_SETTINGS__EDIT_PROVIDER_BUTTON_ID_PREFIX     | `agent-settings--edit-provider-button-`                    | agent-settings (mod orca-agent-settings)              | UI element ID | src/components/agent-settings/provider-view.ts:296                 | migrated |
+| AGENT_SETTINGS__REPLACE_API_KEY_BUTTON_ID_PREFIX   | `agent-settings--replace-api-key-button-`                  | agent-settings (mod orca-agent-settings)              | UI element ID | src/components/agent-settings/provider-view.ts:489                 | migrated |
+| AGENT_SETTINGS__API_KEY_FIELD_ID_PREFIX            | `agent-settings--api-key-field-`                           | agent-settings (mod orca-agent-settings)              | UI element ID | src/components/agent-settings/provider-view.ts:502                 | migrated |
+| AGENT_SETTINGS__PROVIDER_NAME_FIELD_ID_PREFIX      | `agent-settings--provider-name-field-`                     | agent-settings (mod orca-agent-settings)              | UI element ID | src/components/agent-settings/provider-view.ts:607                 | migrated |
+| AGENT_SETTINGS__PROVIDER_HOST_FIELD_ID_PREFIX      | `agent-settings--provider-host-field-`                     | agent-settings (mod orca-agent-settings)              | UI element ID | src/components/agent-settings/provider-view.ts:608                 | migrated |
+| AGENT_SETTINGS__PROVIDER_LINK_FIELD_ID_PREFIX      | `agent-settings--provider-link-field-`                     | agent-settings (mod orca-agent-settings)              | UI element ID | src/components/agent-settings/provider-view.ts:619                 | migrated |
+| AGENT_SETTINGS__SAVE_PROVIDER_BUTTON_ID_PREFIX     | `agent-settings--save-provider-button-`                    | agent-settings (mod orca-agent-settings)              | UI element ID | src/components/agent-settings/provider-view.ts:664                 | migrated |
+| AGENT_SETTINGS__DELETE_PROVIDER_BUTTON_ID_PREFIX   | `agent-settings--delete-provider-button-`                  | agent-settings (mod orca-agent-settings)              | UI element ID | src/components/agent-settings/provider-view.ts:691                 | migrated |
+| AGENT_SETTINGS__RELOAD_AGENT_BUTTON_ID_PREFIX      | `agent-settings--reload-agent-button-`                     | agent-settings (mod orca-agent-settings)              | UI element ID | src/components/agent-settings/views.ts:519                         | migrated |
+| AGENT_SETTINGS__OVERWRITE_AGENT_BUTTON_ID_PREFIX   | `agent-settings--overwrite-agent-button-`                  | agent-settings (mod orca-agent-settings)              | UI element ID | src/components/agent-settings/views.ts:529                         | migrated |
+| AGENT_SETTINGS__INSTALL_GUIDE_LINK_ID_PREFIX       | `agent-settings--install-guide-link-`                      | agent-settings (mod orca-agent-settings)              | UI element ID | src/components/agent-settings/views.ts:550                         | migrated |
+| AGENT_SETTINGS__RESET_AGENT_BUTTON_ID_PREFIX       | `agent-settings--reset-agent-button-`                      | agent-settings (mod orca-agent-settings)              | UI element ID | src/components/agent-settings/views.ts:683                         | migrated |
+| AGENT_SETTINGS__CANCEL_AGENT_EDIT_BUTTON_ID_PREFIX | `agent-settings--cancel-agent-edit-button-`                | agent-settings (mod orca-agent-settings)              | UI element ID | src/components/agent-settings/views.ts:715                         | migrated |
+| AGENT_SETTINGS__SAVE_AGENT_BUTTON_ID_PREFIX        | `agent-settings--save-agent-button-`                       | agent-settings (mod orca-agent-settings)              | UI element ID | src/components/agent-settings/views.ts:729                         | migrated |
+| AGENT_SETTINGS__UNINSTALL_GUIDE_LINK_ID_PREFIX     | `agent-settings--uninstall-guide-link-`                    | agent-settings (mod orca-agent-settings)              | UI element ID | src/components/agent-settings/views.ts:860                         | migrated |
+| AGENT_SETTINGS__CANCEL_UNINSTALL_BUTTON_ID_PREFIX  | `agent-settings--cancel-uninstall-button-`                 | agent-settings (mod orca-agent-settings)              | UI element ID | src/components/agent-settings/views.ts:897                         | migrated |
+| AGENT_SETTINGS__CONFIRM_UNINSTALL_BUTTON_ID_PREFIX | `agent-settings--confirm-uninstall-button-`                | agent-settings (mod orca-agent-settings)              | UI element ID | src/components/agent-settings/views.ts:906                         | migrated |
+| AGENT_SETTINGS__UNINSTALL_AGENT_BUTTON_ID_PREFIX   | `agent-settings--uninstall-agent-button-`                  | agent-settings (mod orca-agent-settings)              | UI element ID | src/components/agent-settings/views.ts:837                         | migrated |
+| FLOAT_WORKSPACE__HIDE_BUTTON_ID                    | `float-workspace--hide-button`                             | float-workspace (mod orca-float-workspace)            | UI element ID | src/components/floating-workspace/native-floating-workspace.ts:433 | migrated |
+| TASKS__ADD_TASK_BUTTON_ID                          | `tasks--add-task-button`                                   | tasks (mod orca-tasks)                                | UI element ID | src/components/tasks/native-tasks.ts:584                           | migrated |
+| TASKS__TOGGLE_JSON_EDITOR_BUTTON_ID                | `tasks--toggle-json-editor-button`                         | tasks (mod orca-tasks)                                | UI element ID | src/components/tasks/native-tasks.ts:603                           | migrated |
+| TASKS__SAVE_JSON_BUTTON_ID                         | `tasks--save-json-button`                                  | tasks (mod orca-tasks)                                | UI element ID | src/components/tasks/native-tasks.ts:861                           | migrated |
+| TASKS__CANCEL_JSON_EDIT_BUTTON_ID                  | `tasks--cancel-json-edit-button`                           | tasks (mod orca-tasks)                                | UI element ID | src/components/tasks/native-tasks.ts:869                           | migrated |
+| TASKS__RUN_TASK_BUTTON_ID_PREFIX                   | `tasks--run-task-button-`                                  | tasks (mod orca-tasks)                                | UI element ID | src/components/tasks/native-tasks.ts:739                           | migrated |
+| TASKS__DELETE_TASK_BUTTON_ID_PREFIX                | `tasks--delete-task-button-`                               | tasks (mod orca-tasks)                                | UI element ID | src/components/tasks/native-tasks.ts:751                           | migrated |
+| TASKS__TOGGLE_TASK_ENABLED_SWITCH_ID_PREFIX        | `tasks--toggle-task-enabled-switch-`                       | tasks (mod orca-tasks)                                | UI element ID | src/components/tasks/native-tasks.ts:789                           | migrated |
+| PANE_HEADER__OPEN_PANE_ACTIONS_BUTTON_ID_PREFIX    | `pane-header--open-pane-actions-button-`                   | pane-header (mod orca-pane-header)                    | UI element ID | src/components/pane-header/native-pane-header.ts:830               | migrated |
+| DIFF__ROWS_LIST_ID                                 | `diff--rows-list`                                          | diff (mod orca-diff)                                  | UI element ID | src/components/diff/diff-body.ts:98                                | migrated |
+| DIFF__HORIZONTAL_SCROLL_AREA_ID                    | `diff--horizontal-scroll-area`                             | diff (mod orca-diff)                                  | UI element ID | src/components/diff/diff-body.ts:88                                | migrated |
 
 ## 統計摘要
 
-- 總常數數：211
-- UI element ID：211
+- 總常數數：255
+- UI element ID：255
 - Layout ID：0
 - Mod ID：0
 - Command：0
 - external native contract：0
 - persisted identity：0
 - test-only key：0
-- 狀態 migrated：211
+- 狀態 migrated：255
 - 狀態 keep：0
 - needs-review：0
 - unused：0
@@ -356,3 +400,56 @@ Dynamic IDs keep their original stable suffix (`row.key`, `w.id`, `title`, or an
 | HEADER__CLOSE_WINDOW_BUTTON_ID | `header--close-window-button` | header (mod orca-header) | UI element ID | src/components/header/header-controls.ts:340 | migrated |
 
 For each mapping with an old ID, the suffix is preserved. The mapping is reversible because the current prefixes and values in this table are unique.
+
+## T17d identity mappings
+
+Each previous ID was a project-owned, unprefixed string. Suffixes (stable task, provider, agent, port and space identities) are preserved.
+
+| previous ID                                                        | current ID                                                                                                            |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `tm-add`                                                           | `tasks--add-task-button`                                                                                              |
+| `tm-json`                                                          | `tasks--toggle-json-editor-button`                                                                                    |
+| `tm-save`                                                          | `tasks--save-json-button`                                                                                             |
+| `tm-cancel`                                                        | `tasks--cancel-json-edit-button`                                                                                      |
+| `tm-run-<task-id>`                                                 | `tasks--run-task-button-<task-id>`                                                                                    |
+| `tm-del-<task-id>`                                                 | `tasks--delete-task-button-<task-id>`                                                                                 |
+| `tm-on-<task-id>`                                                  | `tasks--toggle-task-enabled-switch-<task-id>`                                                                         |
+| `wt-list`                                                          | `worktree--checkout-list`                                                                                             |
+| `br-list`                                                          | `worktree--branch-list`                                                                                               |
+| `proj-collapse-all`                                                | `workspace-settings--toggle-all-projects-button`                                                                      |
+| `proj-options`                                                     | `workspace-settings--open-options-button`                                                                             |
+| `proj-add-repo`                                                    | `workspace-settings--add-project-button`                                                                              |
+| `ports-close`                                                      | `bottom-ports--close-button`                                                                                          |
+| `go-<space-id>`                                                    | `bottom-ports--go-to-worktree-button-<space-id>`                                                                      |
+| `open-<port-id>`                                                   | `bottom-ports--open-port-button-<port-id>`                                                                            |
+| `copy-<port-id>`                                                   | `bottom-ports--copy-port-address-button-<port-id>`                                                                    |
+| `stop-<port-id>`                                                   | `bottom-ports--stop-port-process-button-<port-id>`                                                                    |
+| `orca-float-close`                                                 | `float-workspace--hide-button`                                                                                        |
+| `btn-copy-prompt`                                                  | `handoff--copy-prompt-button`                                                                                         |
+| `btn-start-action`                                                 | `handoff--start-action-button`                                                                                        |
+| `am-back`                                                          | `agent-settings--back-to-terminals-button`                                                                            |
+| `am-cancel-new`                                                    | `agent-settings--cancel-new-provider-button`                                                                          |
+| `am-provider-check-<provider-id>`                                  | `agent-settings--check-provider-button-<provider-id>`                                                                 |
+| `am-provider-edit-<provider-id>`                                   | `agent-settings--edit-provider-button-<provider-id>`                                                                  |
+| `am-key-<provider-id>`                                             | `agent-settings--api-key-field-<provider-id>`                                                                         |
+| `am-key-replace-<provider-id>`                                     | `agent-settings--replace-api-key-button-<provider-id>`                                                                |
+| `am-name-<provider-id>`                                            | `agent-settings--provider-name-field-<provider-id>`                                                                   |
+| `am-host-<provider-id>`                                            | `agent-settings--provider-host-field-<provider-id>`                                                                   |
+| `am-link-<provider-id>`                                            | `agent-settings--provider-link-field-<provider-id>`                                                                   |
+| `am-save-<provider-id>`                                            | `agent-settings--save-provider-button-<provider-id>`                                                                  |
+| `am-delete-<provider-id>`                                          | `agent-settings--delete-provider-button-<provider-id>`                                                                |
+| `am-reload-<agent-key>`                                            | `agent-settings--reload-agent-button-<agent-key>`                                                                     |
+| `am-force-<agent-key>`                                             | `agent-settings--overwrite-agent-button-<agent-key>`                                                                  |
+| `am-guide-<agent-key>`                                             | `agent-settings--install-guide-link-<agent-key>`                                                                      |
+| `am-reset-<agent-key>`                                             | `agent-settings--reset-agent-button-<agent-key>`                                                                      |
+| `am-cancel-<agent-key>`                                            | `agent-settings--cancel-agent-edit-button-<agent-key>`                                                                |
+| `am-save-<agent-key>`                                              | `agent-settings--save-agent-button-<agent-key>`                                                                       |
+| `am-uninstall-guide-<agent-key>`                                   | `agent-settings--uninstall-guide-link-<agent-key>`                                                                    |
+| `am-uninstall-cancel-<agent-key>`                                  | `agent-settings--cancel-uninstall-button-<agent-key>`                                                                 |
+| `am-uninstall-confirm-<agent-key>`                                 | `agent-settings--confirm-uninstall-button-<agent-key>`                                                                |
+| `am-uninstall-<agent-key>`                                         | `agent-settings--uninstall-agent-button-<agent-key>`                                                                  |
+| `pane-header--open-pane-actions-button-<pane-id>` (inline literal) | `pane-header--open-pane-actions-button-<pane-id>` (same value, now `PANE_HEADER__OPEN_PANE_ACTIONS_BUTTON_ID_PREFIX`) |
+| `orca-diff-rows`                                                   | `diff--rows-list`                                                                                                     |
+| `orca-diff-x`                                                      | `diff--horizontal-scroll-area`                                                                                        |
+
+The mapping is reversible because every current prefix is unique and every previous ID maps to one current ID. `am-save-<provider-id>` and `am-save-<agent-key>` shared one previous prefix; they now differ by surface prefix and the two identity domains (provider id, agent key) never overlapped on one page.

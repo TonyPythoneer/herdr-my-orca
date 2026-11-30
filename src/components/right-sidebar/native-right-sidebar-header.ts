@@ -16,6 +16,11 @@ import {
 } from "herdr";
 import { visibleTools, fallbackChild } from "../../composables/right-sidebar/panel-gating.js";
 import { viewCommands } from "../../composables/right-sidebar/panel-views.js";
+import { RIGHT_SIDEBAR_HEADER__PROBE_TTL_MS } from "../../config/system-settings/right-sidebar-header-policy.js";
+import {
+  RIGHT_SIDEBAR_HEADER__ACTIVE_TINT_OPACITY,
+  RIGHT_SIDEBAR_HEADER__HOVER_TINT_OPACITY,
+} from "../../config/ui-settings/right-sidebar-header-layout.js";
 
 type LayoutNode = { id?: string; active?: string; children?: LayoutNode[] };
 type Focus = ReturnType<typeof focused>;
@@ -40,8 +45,6 @@ function findNode(node: LayoutNode | null | undefined, id: string): LayoutNode |
   return null;
 }
 
-const TINT_ACTIVE = 0.1;
-const TINT_HOVER = 0.06;
 const INACTIVE_ICON = "#acacac99";
 
 function tint(hex: string, alpha: number): Color {
@@ -85,7 +88,6 @@ function location(): Location {
   return { cwd: scopeToProject(live, space?.folder || live), on: hostOf(focus, space) };
 }
 
-const PROBE_TTL_MS = 5000;
 const emptyGitCache = (resolved: boolean): GitCache => ({
   cwd: null,
   on: null,
@@ -102,7 +104,7 @@ function refreshRepoState(cx: AsyncContext, { cwd, on }: Location): void {
     return;
   }
   const isSameTarget = gitCache.cwd === cwd && gitCache.on === on;
-  const isExpired = Date.now() - gitCache.at > PROBE_TTL_MS;
+  const isExpired = Date.now() - gitCache.at > RIGHT_SIDEBAR_HEADER__PROBE_TTL_MS;
   if (isSameTarget && !(isExpired && !gitCache.pending)) return;
   gitCache = {
     cwd,
@@ -161,10 +163,14 @@ function sidebarViewTrigger(
     .relative()
     .rounded(6)
     .text_color((isActive ? t.foreground : INACTIVE_ICON) as Color)
-    .when(isActive, (element) => element.bg(tint(t.foreground, TINT_ACTIVE)))
+    .when(isActive, (element) =>
+      element.bg(tint(t.foreground, RIGHT_SIDEBAR_HEADER__ACTIVE_TINT_OPACITY)),
+    )
     .when(!isActive, (element) =>
       element.hover((style) =>
-        style.bg(tint(t.foreground, TINT_HOVER)).text_color(t.muted as Color),
+        style
+          .bg(tint(t.foreground, RIGHT_SIDEBAR_HEADER__HOVER_TINT_OPACITY))
+          .text_color(t.muted as Color),
       ),
     )
     .role("button")

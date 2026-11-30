@@ -9,7 +9,7 @@ import {
   SPECS,
   buildArgv,
   defaultValues,
-  hasFlyout,
+  hasAgentLaunchSpec,
   optionArgs,
   parseModels,
   presetOf,
@@ -297,11 +297,11 @@ describe("agent flyout specs", () => {
     }
   });
 
-  test("hasFlyout is true for the agents with a spec only", () => {
+  test("hasAgentLaunchSpec is true for the agents with a spec only", () => {
     for (const key of ["claude", "codex", "opencode", "pi"])
-      assert.equal(hasFlyout(key), true, key);
+      assert.equal(hasAgentLaunchSpec(key), true, key);
     for (const key of ["gemini", "grok", "constructor", "__proto__", ""])
-      assert.equal(hasFlyout(key), false, key);
+      assert.equal(hasAgentLaunchSpec(key), false, key);
   });
 
   test("sections: Codex has its own, the others get ARGUMENTS and ADVANCED from their option types", () => {

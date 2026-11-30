@@ -1,4 +1,4 @@
-import { WORKTREE__BRANCH_ID_PREFIX, WORKTREE__CHECKOUT_ID_PREFIX, WORKTREE__ROOT_ID } from "./worktree-ids.js";
+import { WORKTREE__BRANCH_ID_PREFIX, WORKTREE__BRANCH_LIST_ID, WORKTREE__CHECKOUT_ID_PREFIX, WORKTREE__CHECKOUT_LIST_ID, WORKTREE__ROOT_ID } from "./worktree-ids.js";
 import { themeColor } from "./theme-color.js";
 import { inspectRemoval, removalBlocker, removeWorktree } from "./remove.js";
 import { ROOT, addWorktree, ago, branchNameError, checkouts, loadBranchState, remoteHome, repoOf, slug, spaceOf, switchBlockerFor, switchToBranch, tilde } from "./helpers.js";
@@ -290,7 +290,7 @@ var Worktree = class extends View {
 		const paneList = panes();
 		const row = (c, i) => this.openRow(t, c, i, spaceOf(c.path, all, this.on, spaceList, paneList));
 		const count = rows.length === all.length ? `${all.length} checkouts` : `${rows.length}/${all.length} checkouts`;
-		return this.dialogFrame(t).child(h_flex().child(div().flex_1().font_semibold().text_color(t.foreground).child(`Open worktree${r ? ` of ${r.name}` : ""}`)).child(div().text_size(11).text_color(t.dim).child(r ? count : ""))).when(r === void 0 || r && this.list === void 0, (el) => el.child(div().text_color(t.muted).child(ELLIPSIS))).when(r === null, (el) => el.child(div().text_color(t.muted).child(notARepo(this.folder, this.userHome ?? "")))).when(Boolean(r && this.list), (el) => el.child(this.filterInput(t)).child(this.rowList(t, "wt-list", rows, row, "No matching worktrees."))).child(h_flex().justify_end().text_size(11).text_color(t.dim).child(`${NAV_HINT}↵ open · ${ESC_CLOSE}`));
+		return this.dialogFrame(t).child(h_flex().child(div().flex_1().font_semibold().text_color(t.foreground).child(`Open worktree${r ? ` of ${r.name}` : ""}`)).child(div().text_size(11).text_color(t.dim).child(r ? count : ""))).when(r === void 0 || r && this.list === void 0, (el) => el.child(div().text_color(t.muted).child(ELLIPSIS))).when(r === null, (el) => el.child(div().text_color(t.muted).child(notARepo(this.folder, this.userHome ?? "")))).when(Boolean(r && this.list), (el) => el.child(this.filterInput(t)).child(this.rowList(t, WORKTREE__CHECKOUT_LIST_ID, rows, row, "No matching worktrees."))).child(h_flex().justify_end().text_size(11).text_color(t.dim).child(`${NAV_HINT}↵ open · ${ESC_CLOSE}`));
 	}
 	branchTag(b) {
 		if (b.current) return "current";
@@ -324,7 +324,7 @@ var Worktree = class extends View {
 		const row = (b, i) => this.switchRow(t, b, i);
 		const name = this.switchTarget(r);
 		const detail = this.switchDetail(r);
-		return this.dialogFrame(t).child(h_flex().child(div().flex_1().font_semibold().text_color(t.foreground).child(`Checkout branch in ${name}`)).child(div().text_size(11).text_color(t.dim).child(this.blocker ? "" : count))).when(this.branchesLoading(r), (el) => el.child(div().text_color(t.muted).child(ELLIPSIS))).when(Boolean(r) && this.branches !== void 0, (el) => el.child(div().text_color(this.blocker ? t.blocked : t.muted).child(detail))).when(Boolean(r && this.branches && !this.blocker), (el) => el.child(this.filterInput(t)).child(this.rowList(t, "br-list", rows, row, "No matching branches."))).when(Boolean(this.error) && this.error !== this.blocker, (el) => el.child(div().text_color(t.blocked).child(this.error))).child(div().flex_1()).child(this.footerRow(t, this.busy, this.switchFooterText()));
+		return this.dialogFrame(t).child(h_flex().child(div().flex_1().font_semibold().text_color(t.foreground).child(`Checkout branch in ${name}`)).child(div().text_size(11).text_color(t.dim).child(this.blocker ? "" : count))).when(this.branchesLoading(r), (el) => el.child(div().text_color(t.muted).child(ELLIPSIS))).when(Boolean(r) && this.branches !== void 0, (el) => el.child(div().text_color(this.blocker ? t.blocked : t.muted).child(detail))).when(Boolean(r && this.branches && !this.blocker), (el) => el.child(this.filterInput(t)).child(this.rowList(t, WORKTREE__BRANCH_LIST_ID, rows, row, "No matching branches."))).when(Boolean(this.error) && this.error !== this.blocker, (el) => el.child(div().text_color(t.blocked).child(this.error))).child(div().flex_1()).child(this.footerRow(t, this.busy, this.switchFooterText()));
 	}
 	removalFiles() {
 		if (typeof this.removal !== "object") return [];

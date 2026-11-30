@@ -1,4 +1,4 @@
-const MAX_SEARCH_HITS = 200;
+import { FILES__MAX_SEARCH_HIT_COUNT } from "../../config/system-settings/files-policy.js";
 
 export type SearchMatch = { line: number; column: number; text: string };
 export type SearchFile = { path: string; matches: SearchMatch[] };
@@ -44,7 +44,7 @@ export function searchResults(stdout: string): SearchResults {
     const [file, lineS, colS, ...rest] = l.split(":");
     if (!file || !lineS) continue;
     totalMatches += 1;
-    if (totalMatches > MAX_SEARCH_HITS) continue;
+    if (totalMatches > FILES__MAX_SEARCH_HIT_COUNT) continue;
     let group = groups.get(file);
     if (!group) {
       group = { path: file, matches: [] };
@@ -61,6 +61,6 @@ export function searchResults(stdout: string): SearchResults {
     totalMatches,
     fileCount: files.length,
     files,
-    truncated: totalMatches > MAX_SEARCH_HITS,
+    truncated: totalMatches > FILES__MAX_SEARCH_HIT_COUNT,
   };
 }

@@ -91,3 +91,11 @@ export const CONFIRM_KIND = {
 export const OVERLAY_KIND = {
   dialog: "dialog",
 } as const;
+export const CONTEXT_MENU__CONFIRM_DIALOG_SIZE_PX = { width: 384, height: 180 };
+export const CONTEXT_MENU__PINNED_CLOSE_DIALOG_SIZE_PX = { width: 384, height: 200 };
+export const CONTEXT_MENU__AGENT_CLOSE_DIALOG_SIZE_PX = { width: 384, height: 240 };
+export const CONTEXT_MENU__COMMAND_CLOSE_DIALOG_SIZE_PX = { width: 384, height: 208 };
+export const CONTEXT_MENU__WORKTREE_PICKER_DIALOG_SIZE_PX = { width: 560, height: 480 };
+export const CONTEXT_MENU__WORKTREE_CONFIRM_DIALOG_SIZE_PX = { width: 440, height: 260 };
+export const CONTEXT_MENU__HANDOFF_DIALOG_SIZE_PX = { width: 480, height: 380 };
+export const CONTEXT_MENU__FORK_DIALOG_SIZE_PX = { width: 480, height: 320 };

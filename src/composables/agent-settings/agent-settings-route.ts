@@ -11,7 +11,7 @@ export type SettingsSpace = { tabs?: unknown[] } | null | undefined;
 
 export type SidebarPlan = { flag: Flag | null; show: boolean; resize: number | null };
 
-export function settingsPillLeft(
+export function settingsButtonLeft(
   viewportWidth: number | null | undefined,
   leftRailWidth: number,
   rightRailWidth: number,

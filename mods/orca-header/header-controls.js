@@ -1,7 +1,7 @@
 import { HEADER__CLOSE_WINDOW_BUTTON_ID, HEADER__EDGE_FILLET_ID_PREFIX, HEADER__MAXIMIZE_WINDOW_BUTTON_ID, HEADER__MINIMIZE_WINDOW_BUTTON_ID, HEADER__NEW_TAB_MENU_TRIGGER_ID, HEADER__PANE_DROP_TAB_BAR_INDICATOR_ID, HEADER__TAB_BAR_LIST_ID, HEADER__TAB_BAR_VIEWPORT_ID, HEADER__TAB_SCROLL_END_BUTTON_ID, HEADER__TAB_SCROLL_START_BUTTON_ID, HEADER__UNIFIED_GAP_ID } from "./header-ids.js";
 import { IconButton } from "./icon-button.js";
 import { find, layoutTree, toggleLeft, zoomOf } from "./header-layout.js";
-import { TAB_BAR_SLIDE_MS, handleMouseDown, renderTabItem, tint } from "./tab-item.js";
+import { TAB_BAR__SLIDE_MS, handleMouseDown, renderTabItem, tint } from "./tab-item.js";
 import { div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { openOverlay, panes, run } from "herdr";

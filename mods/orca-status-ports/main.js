@@ -1,5 +1,6 @@
+import { BOTTOM_PORTS__BAR_PADDING_RIGHT_PX, BOTTOM_PORTS__BUTTON_BORDER_RADIUS_PX, BOTTOM_PORTS__BUTTON_COUNT_TEXT_SIZE_PX, BOTTOM_PORTS__BUTTON_GAP_PX, BOTTOM_PORTS__BUTTON_HORIZONTAL_PADDING_PX, BOTTOM_PORTS__BUTTON_ICON_SIZE_PX, BOTTOM_PORTS__BUTTON_SPINNER_INTERVAL_MS, BOTTOM_PORTS__BUTTON_VERTICAL_PADDING_PX, BOTTOM_PORTS__ROW_ACTION_BUTTON_BORDER_RADIUS_PX, BOTTOM_PORTS__ROW_ACTION_BUTTON_SIZE_PX, BOTTOM_PORTS__ROW_ACTION_ICON_SIZE_PX } from "./bottom-ports-layout.js";
+import { BOTTOM_PORTS__CLOSE_BUTTON_ID, BOTTOM_PORTS__COPY_PORT_ADDRESS_BUTTON_ID_PREFIX, BOTTOM_PORTS__GO_TO_WORKTREE_BUTTON_ID_PREFIX, BOTTOM_PORTS__OPEN_PORT_BUTTON_ID_PREFIX, BOTTOM_PORTS__PORTS_BUTTON_ID, BOTTOM_PORTS__PORTS_POPOVER_ID, BOTTOM_PORTS__STOP_PORT_PROCESS_BUTTON_ID_PREFIX } from "./bottom-ports-ids.js";
 import { PORTS__EXTERNAL_PORTS_COLLAPSIBLE_TRIGGER_ID, PORTS__LIST_ITEM_ID_PREFIX } from "./ports-ids.js";
-import { BOTTOM_PORTS__PORTS_BUTTON_ID, BOTTOM_PORTS__PORTS_POPOVER_ID } from "./bottom-ports-ids.js";
 import { PANEL, addressForPort, browserUrlForPort, buildPorts, knownSpaces, openPortUrlInBrowser, panelAt, panelHeight, scanListeningProcesses, sections, terminatePortProcess } from "./scan.js";
 import { copyText } from "./clip.js";
 import { IconButton } from "./icon-button.js";
@@ -100,7 +101,7 @@ var Ports = class extends View {
 		const t = portTheme();
 		const view = sections(this.ports);
 		const label = view.externalCount > 0 ? `Ports — ${view.workspaceCount} workspace port${view.workspaceCount === 1 ? "" : "s"} · ${view.externalCount} external` : `Ports — ${view.workspaceCount} workspace port${view.workspaceCount === 1 ? "" : "s"}`;
-		return h_flex().w_full().h_full().items_center().justify_center().pr(10).bg(t.surface).border_t(1).border_color(t.border).child(h_flex().id(BOTTOM_PORTS__PORTS_BUTTON_ID).items_center().gap(5).px(4).py(2).rounded(4).role("button").cursor_pointer().accessibility_label(`Ports, ${view.workspaceCount} workspace port${view.workspaceCount === 1 ? "" : "s"}`).tooltip(label).hover((style) => style.bg(t.hover)).on_click(() => this.openPanel()).child(this.scanning ? svg(`${ICON}/loader-circle.svg`).size(11).flex_none().text_color(t.muted).spin(1e3) : svg(PLUG_ICON).size(11).flex_none().text_color(t.muted)).child(div().text_size(10).text_color(t.muted).child(String(view.workspaceCount))));
+		return h_flex().w_full().h_full().items_center().justify_center().pr(10).bg(t.surface).border_t(1).border_color(t.border).child(h_flex().id(BOTTOM_PORTS__PORTS_BUTTON_ID).items_center().gap(5).px(4).py(2).rounded(4).role("button").cursor_pointer().accessibility_label(`Ports, ${view.workspaceCount} workspace port${view.workspaceCount === 1 ? "" : "s"}`).tooltip(label).hover((style) => style.bg(t.hover)).on_click(() => this.openPanel()).child(this.scanning ? svg(`${ICON}/loader-circle.svg`).size(11).flex_none().text_color(t.muted).spin(BOTTOM_PORTS__BUTTON_SPINNER_INTERVAL_MS) : svg(PLUG_ICON).size(11).flex_none().text_color(t.muted)).child(div().text_size(10).text_color(t.muted).child(String(view.workspaceCount))));
 	}
 	openPanel() {
 		const open = savedOverlay();
@@ -200,7 +201,7 @@ var Ports = class extends View {
 		});
 	}
 	header(t, view) {
-		return h_flex().w_full().h(PANEL.header).flex_none().items_center().justify_between().gap(8).px(12).border_b(1).border_color(t.border).child(h_flex().items_center().gap(6).min_w(0).child(svg(PLUG_ICON).size(12).flex_none().text_color(t.muted)).child(div().min_w(0).truncate().text_size(11).font_medium().text_color(t.foreground).child("Ports"))).child(h_flex().flex_none().items_center().gap(8).child(div().text_size(11).text_color(t.muted).child(`${view.workspaceCount} workspace · ${view.externalCount} external`)).child(IconButton("ports-close", "Close", "×", {
+		return h_flex().w_full().h(PANEL.header).flex_none().items_center().justify_between().gap(8).px(12).border_b(1).border_color(t.border).child(h_flex().items_center().gap(6).min_w(0).child(svg(PLUG_ICON).size(12).flex_none().text_color(t.muted)).child(div().min_w(0).truncate().text_size(11).font_medium().text_color(t.foreground).child("Ports"))).child(h_flex().flex_none().items_center().gap(8).child(div().text_size(11).text_color(t.muted).child(`${view.workspaceCount} workspace · ${view.externalCount} external`)).child(IconButton(BOTTOM_PORTS__CLOSE_BUTTON_ID, "Close", "×", {
 			t,
 			size: 24,
 			radius: 6,
@@ -213,7 +214,7 @@ var Ports = class extends View {
 		})));
 	}
 	groupHeader(t, group, first) {
-		return h_flex().w_full().h(PANEL.group).flex_none().items_center().justify_between().gap(8).px(12).border_b(1).border_color(fade(t.border, .4)).when(!first, (element) => element.border_t(1).border_color(fade(t.border, .4))).child(div().min_w(0).truncate().text_size(12).font_medium().text_color(t.foreground).child(group.displayName || "Workspace")).child(h_flex().flex_none().items_center().gap(6).child(this.iconButton(`go-${group.spaceId}`, "folder-open", "Go to Worktree", () => this.goToSpace(group.spaceId))).child(div().font_family(this.mono()).text_size(10).text_color(t.dim).child(String(group.ports.length))));
+		return h_flex().w_full().h(PANEL.group).flex_none().items_center().justify_between().gap(8).px(12).border_b(1).border_color(fade(t.border, .4)).when(!first, (element) => element.border_t(1).border_color(fade(t.border, .4))).child(div().min_w(0).truncate().text_size(12).font_medium().text_color(t.foreground).child(group.displayName || "Workspace")).child(h_flex().flex_none().items_center().gap(6).child(this.iconButton(`${BOTTOM_PORTS__GO_TO_WORKTREE_BUTTON_ID_PREFIX}${group.spaceId}`, "folder-open", "Go to Worktree", () => this.goToSpace(group.spaceId))).child(div().font_family(this.mono()).text_size(10).text_color(t.dim).child(String(group.ports.length))));
 	}
 	ExternalPortsCollapsibleTrigger(t, view) {
 		const chevron = this.externalOpen ? "chevron-down--orca-files" : "chevron-right--orca-files";
@@ -234,8 +235,8 @@ var Ports = class extends View {
 		}).child(div().w(72).flex_none().pt(1).font_family(this.mono()).text_size(12).font_semibold().text_color(t.foreground).child(String(port.port))).child(v_flex().flex_1().min_w(0).gap(2).child(h_flex().relative().w_full().h(18).items_center().child(div().min_w(0).truncate().text_size(11).text_color(t.muted).child(name)).when(hovered, (element) => element.child(this.rowActions(t, port)))).child(div().min_w(0).truncate().text_size(10).text_color(t.dim).child(external ? port.kind : address)));
 	}
 	rowActions(t, port) {
-		const actions = [this.iconButton(`open-${port.id}`, "external-link", "Open in Browser", () => this.openInBrowser(port)), this.iconButton(`copy-${port.id}`, "copy", `Copy ${addressForPort(port)}`, (event, cx) => this.copyAddress(port, cx))];
-		if (this.canStop(port)) actions.push(this.iconButton(`stop-${port.id}`, "trash", "Stop Process", (event, cx) => this.stop(port, cx)));
+		const actions = [this.iconButton(`${BOTTOM_PORTS__OPEN_PORT_BUTTON_ID_PREFIX}${port.id}`, "external-link", "Open in Browser", () => this.openInBrowser(port)), this.iconButton(`${BOTTOM_PORTS__COPY_PORT_ADDRESS_BUTTON_ID_PREFIX}${port.id}`, "copy", `Copy ${addressForPort(port)}`, (event, cx) => this.copyAddress(port, cx))];
+		if (this.canStop(port)) actions.push(this.iconButton(`${BOTTOM_PORTS__STOP_PORT_PROCESS_BUTTON_ID_PREFIX}${port.id}`, "trash", "Stop Process", (event, cx) => this.stop(port, cx)));
 		return h_flex().absolute().right(0).top(0).bottom(0).items_center().gap(1).px(2).rounded(6).border_1().border_color(fade(t.border, .4)).bg(t.popover).children(actions);
 	}
 	emptyBody(t, view) {

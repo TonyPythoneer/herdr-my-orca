@@ -3,7 +3,7 @@ import { LAYOUT__AGENT_SETTINGS_PAGE_ID, LAYOUT__TERMINALS_PAGE_ID } from "./lay
                                                          
 const SETTINGS_SIDEBAR_PX = 76;
 const MIN_OPEN_PX = 120;
-function settingsPillLeft(viewportWidth, leftRailWidth, rightRailWidth, pillWidth = 112) {
+function settingsButtonLeft(viewportWidth, leftRailWidth, rightRailWidth, pillWidth = 112) {
 	if (typeof viewportWidth !== "number" || !Number.isFinite(viewportWidth)) return null;
 	const left = Math.max(0, leftRailWidth || 0);
 	const right = Math.max(0, rightRailWidth || 0);
@@ -60,4 +60,4 @@ function settingsHoldPx({ full, sidebar, panel = 0 }) {
 	return Math.max(1, Math.round(full - sidebar - panel));
 }
 
-export { SETTINGS_SIDEBAR_PX, isCollapsed, settingsHoldPx, settingsPillLeft, settingsReturnPage, settingsSidebarPlan };
+export { SETTINGS_SIDEBAR_PX, isCollapsed, settingsButtonLeft, settingsHoldPx, settingsReturnPage, settingsSidebarPlan };

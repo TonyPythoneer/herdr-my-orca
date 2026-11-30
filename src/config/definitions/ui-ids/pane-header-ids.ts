@@ -8,3 +8,5 @@ export const PANE_HEADER__SPLIT_PANE_DOWN_ID_PREFIX = "pane-header--split-pane-d
 export const PANE_HEADER__SPLIT_PANE_RIGHT_FROM_TITLE_ID_PREFIX =
   "pane-header--split-pane-right-from-title-";
 export const PANE_HEADER__OPEN_PANE_COMMANDS_ID_PREFIX = "pane-header--open-pane-commands-";
+export const PANE_HEADER__OPEN_PANE_ACTIONS_BUTTON_ID_PREFIX =
+  "pane-header--open-pane-actions-button-";

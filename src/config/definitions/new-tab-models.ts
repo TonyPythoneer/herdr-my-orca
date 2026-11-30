@@ -7,7 +7,7 @@ type ModelSpec = {
   flag?: string;
   probe?: () => Promise<ModelRow[]>;
   models?: ModelRow[];
-  flyout?: boolean;
+  launchOptions?: boolean;
 };
 type RawModel = { selector?: string; provider?: string; id?: string; name?: string };
 
@@ -56,7 +56,7 @@ async function agyModels(): Promise<ModelRow[]> {
 }
 
 export const MODELS: Record<string, ModelSpec> = {
-  ...Object.fromEntries(Object.keys(SPECS).map((key) => [key, { flyout: true }])),
+  ...Object.fromEntries(Object.keys(SPECS).map((key) => [key, { launchOptions: true }])),
   gemini: {
     flag: "-m",
     models: [

@@ -1,6 +1,8 @@
 import {
   WORKTREE__BRANCH_ID_PREFIX,
+  WORKTREE__BRANCH_LIST_ID,
   WORKTREE__CHECKOUT_ID_PREFIX,
+  WORKTREE__CHECKOUT_LIST_ID,
   WORKTREE__ROOT_ID,
 } from "../../config/definitions/ui-ids/worktree-ids.js";
 import {
@@ -530,7 +532,7 @@ export default class Worktree extends View {
       .when(Boolean(r && this.list), (el) =>
         el
           .child(this.filterInput(t))
-          .child(this.rowList(t, "wt-list", rows, row, "No matching worktrees.")),
+          .child(this.rowList(t, WORKTREE__CHECKOUT_LIST_ID, rows, row, "No matching worktrees.")),
       )
       .child(
         h_flex()
@@ -631,7 +633,7 @@ export default class Worktree extends View {
       .when(Boolean(r && this.branches && !this.blocker), (el) =>
         el
           .child(this.filterInput(t))
-          .child(this.rowList(t, "br-list", rows, row, "No matching branches.")),
+          .child(this.rowList(t, WORKTREE__BRANCH_LIST_ID, rows, row, "No matching branches.")),
       )
       .when(Boolean(this.error) && this.error !== this.blocker, (el) =>
         el.child(div().text_color(t.blocked).child(this.error)),

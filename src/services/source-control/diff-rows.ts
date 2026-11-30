@@ -1,8 +1,10 @@
-const MAX_LINES = 1500;
+import {
+  DIFF_VIEWER__MAX_LINE_CHARACTER_COUNT,
+  DIFF_VIEWER__MAX_LINE_COUNT,
+  DIFF_VIEWER__TAB_WIDTH_CHARACTER_COUNT,
+  DIFF_VIEWER__UNTRACKED_PREVIEW_MAX_LINE_COUNT,
+} from "../../config/system-settings/diff-viewer.js";
 
-const MAX_LINE_CHARS = 4000;
-const TAB_WIDTH = 4;
-const UNTRACKED_PREVIEW_MAX = 20;
 const DIFF_HEADER = "diff --git ";
 const BLANK = " ";
 
@@ -21,7 +23,14 @@ export type UntrackedPreview = { paths: string[]; omitted: number };
 
 const untab = (text: string): string =>
   text.replace(/[^\t]*\t/g, (chunk) =>
-    chunk.slice(0, -1).padEnd(chunk.length - 1 - ((chunk.length - 1) % TAB_WIDTH) + TAB_WIDTH),
+    chunk
+      .slice(0, -1)
+      .padEnd(
+        chunk.length -
+          1 -
+          ((chunk.length - 1) % DIFF_VIEWER__TAB_WIDTH_CHARACTER_COUNT) +
+          DIFF_VIEWER__TAB_WIDTH_CHARACTER_COUNT,
+      ),
   );
 
 function diffFileLabel(line: string): string {
@@ -59,7 +68,9 @@ export function diffRows(lines: string[]): DiffRow[] {
 }
 
 const clipLine = (line: string): string =>
-  line.length > MAX_LINE_CHARS ? line.slice(0, MAX_LINE_CHARS) + "…" : line;
+  line.length > DIFF_VIEWER__MAX_LINE_CHARACTER_COUNT
+    ? line.slice(0, DIFF_VIEWER__MAX_LINE_CHARACTER_COUNT) + "…"
+    : line;
 
 function boundedLines(out: string[], max: number): string[] {
   if (!out.length) return ["No text diff available"];
@@ -68,7 +79,7 @@ function boundedLines(out: string[], max: number): string[] {
 
 export function diffLines(
   stdout: string,
-  { files = false, max = MAX_LINES }: DiffLinesOptions = {},
+  { files = false, max = DIFF_VIEWER__MAX_LINE_COUNT }: DiffLinesOptions = {},
 ): string[] {
   const out: string[] = [];
   let inHunk = false;
@@ -88,7 +99,7 @@ export function diffLines(
 
 export function untrackedPreview(paths: string[]): UntrackedPreview {
   return {
-    paths: paths.slice(0, UNTRACKED_PREVIEW_MAX),
-    omitted: Math.max(0, paths.length - UNTRACKED_PREVIEW_MAX),
+    paths: paths.slice(0, DIFF_VIEWER__UNTRACKED_PREVIEW_MAX_LINE_COUNT),
+    omitted: Math.max(0, paths.length - DIFF_VIEWER__UNTRACKED_PREVIEW_MAX_LINE_COUNT),
   };
 }

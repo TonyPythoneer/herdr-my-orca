@@ -1,4 +1,6 @@
-const MAX_SEARCH_HITS = 200;
+import { FILES__MAX_SEARCH_HIT_COUNT } from "./files-policy.js";
+
+                                    
 function splitGlobs(text) {
 	const globs = [];
 	let pattern = "", braces = 0;
@@ -32,7 +34,7 @@ function searchResults(stdout) {
 		const [file, lineS, colS, ...rest] = l.split(":");
 		if (!file || !lineS) continue;
 		totalMatches += 1;
-		if (totalMatches > MAX_SEARCH_HITS) continue;
+		if (totalMatches > 200) continue;
 		let group = groups.get(file);
 		if (!group) {
 			group = {
@@ -52,7 +54,7 @@ function searchResults(stdout) {
 		totalMatches,
 		fileCount: files.length,
 		files,
-		truncated: totalMatches > MAX_SEARCH_HITS
+		truncated: totalMatches > 200
 	};
 }
 

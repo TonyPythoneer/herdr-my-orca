@@ -1,10 +1,17 @@
 import {
+  TASKS__ADD_TASK_BUTTON_ID,
   TASKS__BACK_BUTTON_ID,
+  TASKS__CANCEL_JSON_EDIT_BUTTON_ID,
+  TASKS__DELETE_TASK_BUTTON_ID_PREFIX,
   TASKS__PAGE_CONTENT_ID,
   TASKS__PAGE_ROOT_ID,
   TASKS__RESET_H5_ID_PREFIX,
+  TASKS__RUN_TASK_BUTTON_ID_PREFIX,
+  TASKS__SAVE_JSON_BUTTON_ID,
   TASKS__TASK_EDITOR_FORM_ID,
   TASKS__TASK_ITEM_ID_PREFIX,
+  TASKS__TOGGLE_JSON_EDITOR_BUTTON_ID,
+  TASKS__TOGGLE_TASK_ENABLED_SWITCH_ID_PREFIX,
 } from "../../config/definitions/ui-ids/tasks-ids.js";
 import {
   View,
@@ -246,7 +253,7 @@ function lastRunText(last: LastRun | null): string {
   return `Last ${formatClock(last.at)} · ${outcome}${note}${fails}`;
 }
 
-function lastRunTone(last: LastRun | null, t: TasksTheme): Color {
+function lastRunColor(last: LastRun | null, t: TasksTheme): Color {
   if (!last) return t.dim;
   return last.code === 0 ? t.done : t.blocked;
 }
@@ -574,7 +581,7 @@ export default class Tasks extends View {
       )
       .child(div().flex_1())
       .child(
-        this.button("tm-add", NEW_TASK_NAME, t, (_event, eventCx) =>
+        this.button(TASKS__ADD_TASK_BUTTON_ID, NEW_TASK_NAME, t, (_event, eventCx) =>
           eventCx.spawn((taskCx) => this.add(taskCx)),
         ),
       );
@@ -592,8 +599,12 @@ export default class Tasks extends View {
           el.child(div().text_size(TASKS__SAVED_TEXT_SIZE_PX).text_color(t.done).child("Saved.")),
         )
         .child(
-          this.button("tm-json", this.editing ? CLOSE_JSON : EDIT_JSON, t, (_event, eventCx) =>
-            this.editing ? this.closeEditor(eventCx) : this.openEditor(eventCx),
+          this.button(
+            TASKS__TOGGLE_JSON_EDITOR_BUTTON_ID,
+            this.editing ? CLOSE_JSON : EDIT_JSON,
+            t,
+            (_event, eventCx) =>
+              this.editing ? this.closeEditor(eventCx) : this.openEditor(eventCx),
           ),
         ),
     );
@@ -725,7 +736,7 @@ export default class Tasks extends View {
           .child(this.taskSummary(task, t, live, disabled))
           .child(
             this.button(
-              `tm-run-${task.id}`,
+              `${TASKS__RUN_TASK_BUTTON_ID_PREFIX}${task.id}`,
               live.running ? "…" : "Run",
               t,
               (_event, eventCx) => this.runNow(eventCx, task),
@@ -737,7 +748,7 @@ export default class Tasks extends View {
           )
           .child(
             this.button(
-              `tm-del-${task.id}`,
+              `${TASKS__DELETE_TASK_BUTTON_ID_PREFIX}${task.id}`,
               "Delete",
               t,
               (_event, eventCx) => eventCx.spawn((taskCx) => this.remove(taskCx, task)),
@@ -748,7 +759,7 @@ export default class Tasks extends View {
       .child(
         div()
           .text_size(TASKS__LAST_RUN_TEXT_SIZE_PX)
-          .text_color(lastRunTone(live.last ?? null, t))
+          .text_color(lastRunColor(live.last ?? null, t))
           .truncate()
           .child(lastRunText(live.last ?? null)),
       );
@@ -774,8 +785,11 @@ export default class Tasks extends View {
           .when(disabled, (el) => el.child(this.taskDisabledBadge(t)))
           .when(!disabled, (el) =>
             el.child(
-              this.taskEnabledToggle(`tm-on-${task.id}`, task.enabled, t, (_event, eventCx) =>
-                eventCx.spawn((taskCx) => this.toggle(taskCx, task)),
+              this.taskEnabledToggle(
+                `${TASKS__TOGGLE_TASK_ENABLED_SWITCH_ID_PREFIX}${task.id}`,
+                task.enabled,
+                t,
+                (_event, eventCx) => eventCx.spawn((taskCx) => this.toggle(taskCx, task)),
               ),
             ),
           )
@@ -844,7 +858,7 @@ export default class Tasks extends View {
           .items_center()
           .child(
             this.button(
-              "tm-save",
+              TASKS__SAVE_JSON_BUTTON_ID,
               "Save",
               t,
               (_event, eventCx) => eventCx.spawn((taskCx) => this.saveEditor(taskCx)),
@@ -852,7 +866,9 @@ export default class Tasks extends View {
             ),
           )
           .child(
-            this.button("tm-cancel", "Cancel", t, (_event, eventCx) => this.closeEditor(eventCx)),
+            this.button(TASKS__CANCEL_JSON_EDIT_BUTTON_ID, "Cancel", t, (_event, eventCx) =>
+              this.closeEditor(eventCx),
+            ),
           )
           .child(div().flex_1()),
       );

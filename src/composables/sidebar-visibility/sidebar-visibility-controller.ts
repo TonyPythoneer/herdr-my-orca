@@ -1,16 +1,16 @@
 import type { AsyncContext } from "gpui-kit";
 import type { HeaderProps, LayoutNode } from "../../components/header/types.js";
-import {
-  TAB_BAR__LEAVE_RENDER_MS,
-  TAB_BAR__PANEL_CLOCK_GUARD_MS,
-  TAB_BAR__PANEL_MOTION_FALLBACK_MS,
-  TAB_BAR__PANEL_PIN_SETTLE_MS,
-  TAB_BAR__SIDEBAR_HIDE_SETTLE_MS,
-  TAB_BAR__SIDEBAR_RESIZE_SETTLE_MS,
-  TAB_BAR__SIDEBAR_SHOW_SETTLE_MS,
-  TAB_BAR__SIDEBAR_STEP_MS,
-} from "../../config/ui-settings/header/tab-bar.js";
 import { SIDEBAR_ANIMATION__DURATION_MS } from "../../config/ui-settings/sidebar-animation.js";
+import {
+  SIDEBAR_VISIBILITY__CLOCK_GUARD_MS,
+  SIDEBAR_VISIBILITY__FALLBACK_MS,
+  SIDEBAR_VISIBILITY__HIDE_SETTLE_MS,
+  SIDEBAR_VISIBILITY__LEAVE_RENDER_MS,
+  SIDEBAR_VISIBILITY__PIN_SETTLE_MS,
+  SIDEBAR_VISIBILITY__RESIZE_SETTLE_MS,
+  SIDEBAR_VISIBILITY__SHOW_SETTLE_MS,
+  SIDEBAR_VISIBILITY__STEP_MS,
+} from "../../config/ui-settings/sidebar-visibility.js";
 import { sidebarEase } from "./sidebar-motion.js";
 import { layoutSidebarEase, sidebarMotionMs } from "./sidebar-plan.js";
 
@@ -109,16 +109,16 @@ export class SidebarVisibilityController {
     this.start = Date.now();
     this.samples = env.props()?.[this.measure] ? [] : null;
     cx.spawn(async (taskCx) => {
-      await taskCx.sleep(TAB_BAR__LEAVE_RENDER_MS);
+      await taskCx.sleep(SIDEBAR_VISIBILITY__LEAVE_RENDER_MS);
       if (token !== this.token) return;
       if (!(await this.prepare(taskCx, env, { token, target, open, wasHidden, before }))) return;
       this.active = true;
       this.clockPx = Math.max(1, Math.round(open * target)) / env.zoom();
       taskCx.notify();
-      await taskCx.sleep(TAB_BAR__PANEL_CLOCK_GUARD_MS);
+      await taskCx.sleep(SIDEBAR_VISIBILITY__CLOCK_GUARD_MS);
       if (token !== this.token || !this.busy || this.finishing) return;
       if (this.lastPx === undefined) return this.stepByTimer(taskCx, env, token, target, open);
-      await taskCx.sleep(TAB_BAR__PANEL_MOTION_FALLBACK_MS);
+      await taskCx.sleep(SIDEBAR_VISIBILITY__FALLBACK_MS);
       if (token === this.token && this.busy && !this.finishing)
         this.size({ width: this.clockPx }, taskCx, env);
     });
@@ -150,15 +150,15 @@ export class SidebarVisibilityController {
     if (pin != null) env.pin(pin);
     before?.();
     if (pin != null) {
-      await cx.sleep(TAB_BAR__PANEL_PIN_SETTLE_MS);
+      await cx.sleep(SIDEBAR_VISIBILITY__PIN_SETTLE_MS);
       if (token !== this.token) return false;
     }
     if (target > 0 && env.find(env.layout(), this.id)?.hidden) {
       env.run("layout.resize", { id: this.id, px: 1 });
-      await cx.sleep(TAB_BAR__SIDEBAR_RESIZE_SETTLE_MS);
+      await cx.sleep(SIDEBAR_VISIBILITY__RESIZE_SETTLE_MS);
       if (token !== this.token) return false;
       env.run("layout.show", { id: this.id });
-      await cx.sleep(TAB_BAR__SIDEBAR_SHOW_SETTLE_MS);
+      await cx.sleep(SIDEBAR_VISIBILITY__SHOW_SETTLE_MS);
       if (token !== this.token) return false;
     }
     return true;
@@ -176,7 +176,7 @@ export class SidebarVisibilityController {
     const from = Math.max(1, Math.min(open, current));
     const ticks = Math.max(
       1,
-      Math.round(SIDEBAR_ANIMATION__DURATION_MS / TAB_BAR__SIDEBAR_STEP_MS),
+      Math.round(SIDEBAR_ANIMATION__DURATION_MS / SIDEBAR_VISIBILITY__STEP_MS),
     );
     cx.spawn(async (stepCx) => {
       for (let i = 1; i <= ticks; i++) {
@@ -185,7 +185,7 @@ export class SidebarVisibilityController {
         const px = i === ticks ? to : from + (to - from) * eased;
         this.size({ width: px / env.zoom() }, stepCx, env);
         if (this.finishing) return;
-        await stepCx.sleep(TAB_BAR__SIDEBAR_STEP_MS);
+        await stepCx.sleep(SIDEBAR_VISIBILITY__STEP_MS);
         if (token !== this.token) return;
       }
     });
@@ -219,7 +219,7 @@ export class SidebarVisibilityController {
     const start = this.start;
     const samples = this.samples;
     cx.spawn(async (finishCx) => {
-      await finishCx.sleep(TAB_BAR__LEAVE_RENDER_MS);
+      await finishCx.sleep(SIDEBAR_VISIBILITY__LEAVE_RENDER_MS);
       if (token !== this.token) return;
       if (samples)
         env
@@ -227,7 +227,7 @@ export class SidebarVisibilityController {
           .catch(() => {});
       if (target === 0) {
         env.run("layout.hide", { id: this.id });
-        await finishCx.sleep(TAB_BAR__SIDEBAR_HIDE_SETTLE_MS);
+        await finishCx.sleep(SIDEBAR_VISIBILITY__HIDE_SETTLE_MS);
         if (token !== this.token) return;
       }
       if (target === 0 || target === 1) env.run("layout.resize", { id: this.id, px: open });
@@ -262,7 +262,7 @@ export class SidebarVisibilityController {
     onFinish?: () => void,
   ): Promise<void> {
     const { open, target } = plan;
-    await cx.sleep(TAB_BAR__LEAVE_RENDER_MS);
+    await cx.sleep(SIDEBAR_VISIBILITY__LEAVE_RENDER_MS);
     if (token !== this.token) return;
     if (!(await this.showWhenHidden(cx, env, token, target))) return;
     const motion = this.steppedMotionOf(env, plan);
@@ -270,7 +270,7 @@ export class SidebarVisibilityController {
     this.writeSteppedSamples(env, motion);
     if (target === 0) {
       env.run("layout.hide", { id: this.id });
-      await cx.sleep(TAB_BAR__SIDEBAR_HIDE_SETTLE_MS);
+      await cx.sleep(SIDEBAR_VISIBILITY__HIDE_SETTLE_MS);
       if (token !== this.token) return;
       if (onFinish) env.run("layout.resize", { id: this.id, px: open });
     }
@@ -292,10 +292,10 @@ export class SidebarVisibilityController {
   ): Promise<boolean> {
     if (target <= 0 || !env.find(env.layout(), this.id)?.hidden) return true;
     env.run("layout.resize", { id: this.id, px: 1 });
-    await cx.sleep(TAB_BAR__SIDEBAR_RESIZE_SETTLE_MS);
+    await cx.sleep(SIDEBAR_VISIBILITY__RESIZE_SETTLE_MS);
     if (token !== this.token) return false;
     env.run("layout.show", { id: this.id });
-    await cx.sleep(TAB_BAR__SIDEBAR_SHOW_SETTLE_MS);
+    await cx.sleep(SIDEBAR_VISIBILITY__SHOW_SETTLE_MS);
     return token === this.token;
   }
 
@@ -348,7 +348,7 @@ export class SidebarVisibilityController {
         cx.notify();
       }
       if (k >= 1) return true;
-      await cx.sleep(TAB_BAR__SIDEBAR_STEP_MS);
+      await cx.sleep(SIDEBAR_VISIBILITY__STEP_MS);
       if (token !== this.token) return false;
     }
   }

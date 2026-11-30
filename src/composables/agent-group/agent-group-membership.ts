@@ -9,7 +9,7 @@ export const STATUS = {
 
 export const STATUS_ORDER = [STATUS.blocked, STATUS.working, STATUS.done, STATUS.idle] as const;
 
-export type CrewStatus = (typeof STATUS_ORDER)[number];
+export type AgentGroupStatus = (typeof STATUS_ORDER)[number];
 
 const LIVE_STATE = "live";
 
@@ -23,10 +23,13 @@ export type TerminalInfo = {
   program?: { name?: string | null; icon?: string | null; tint?: boolean } | null;
 };
 
-export type Crew = { managing: TerminalInfo[]; managedBy: TerminalInfo | null };
-export type CrewGroup = { status: CrewStatus; members: TerminalInfo[] };
+export type AgentGroupMembership = { managing: TerminalInfo[]; managedBy: TerminalInfo | null };
+export type AgentGroupSection = { status: AgentGroupStatus; members: TerminalInfo[] };
 
-export function crewOf(all: readonly TerminalInfo[], address: string | null | undefined): Crew {
+export function agentGroupMembershipOf(
+  all: readonly TerminalInfo[],
+  address: string | null | undefined,
+): AgentGroupMembership {
   if (!address) return { managing: [], managedBy: null };
   const managing = all.filter((t) => t.parent === address && t.state === LIVE_STATE && t.status);
   const parentAddr = all.find((t) => t.address === address)?.parent ?? null;
@@ -38,10 +41,13 @@ function anyAgent(all: readonly TerminalInfo[], address: string): TerminalInfo |
   return all.find((t) => t.address === address && t.status) ?? null;
 }
 
-export function crewMembers(crew: Crew): TerminalInfo[] {
+export function agentGroupMembers(agentGroup: AgentGroupMembership): TerminalInfo[] {
   const seen = new Set<string>();
   const members: TerminalInfo[] = [];
-  for (const t of [...crew.managing, ...(crew.managedBy ? [crew.managedBy] : [])]) {
+  for (const t of [
+    ...agentGroup.managing,
+    ...(agentGroup.managedBy ? [agentGroup.managedBy] : []),
+  ]) {
     if (seen.has(t.address)) continue;
     seen.add(t.address);
     members.push(t);
@@ -49,8 +55,8 @@ export function crewMembers(crew: Crew): TerminalInfo[] {
   return members;
 }
 
-export function crewGroups(crew: Crew): CrewGroup[] {
-  const members = crewMembers(crew);
+export function agentGroupSections(agentGroup: AgentGroupMembership): AgentGroupSection[] {
+  const members = agentGroupMembers(agentGroup);
   const byStatus = new Map<string, TerminalInfo[]>();
   for (const t of members) {
     const status = t.status;
@@ -59,7 +65,7 @@ export function crewGroups(crew: Crew): CrewGroup[] {
     if (list) list.push(t);
     else byStatus.set(status, [t]);
   }
-  const groups: CrewGroup[] = [];
+  const groups: AgentGroupSection[] = [];
   for (const status of STATUS_ORDER) {
     const ms = byStatus.get(status);
     if (ms && ms.length) groups.push({ status, members: ms });
@@ -67,8 +73,8 @@ export function crewGroups(crew: Crew): CrewGroup[] {
   return groups;
 }
 
-export function crewSignature(crew: Crew): string {
-  return crewMembers(crew)
+export function agentGroupSignature(agentGroup: AgentGroupMembership): string {
+  return agentGroupMembers(agentGroup)
     .map((t) => `${t.address}:${t.status}`)
     .join(",");
 }

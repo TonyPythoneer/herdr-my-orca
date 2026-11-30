@@ -264,7 +264,7 @@ export default class NewMenu extends View {
     this.filter = "";
     this.handle = cx.focus_handle();
     this.handle.focus();
-    this.closeFlyout();
+    this.closeAgentLaunchOptions();
     this.input = InputState.new({ placeholder: "Search models…" });
     this.input.on("change", (_e, eventCx) => {
       this.filter = this.input.value();
@@ -438,7 +438,7 @@ export default class NewMenu extends View {
 
   agentAction(agent: AgentRow): Pick<MenuRow, "run" | "stay" | "config"> {
     const seed = MODELS[agent.key ?? ""];
-    if (seed?.flyout) return { run: () => this.launchConfigured(agent), config: agent };
+    if (seed?.launchOptions) return { run: () => this.launchConfigured(agent), config: agent };
     if (seed) return { stay: (cx) => this.pickModel(agent, cx) };
     return { run: () => this.launch(agent) };
   }
@@ -637,7 +637,7 @@ export default class NewMenu extends View {
       mod: "orca-agent-flyout",
       kind: "window",
       width: NEW_TAB_MENU__FLYOUT_WIDTH_PX,
-      at: this.flyoutAt(agent),
+      at: this.agentLaunchOptionsAt(agent),
       props: {
         menu: (props() as { overlay?: string } | null)?.overlay,
         space: spaces().find((s) => s.active)?.id,
@@ -652,7 +652,7 @@ export default class NewMenu extends View {
     setShared("orca-agent-flyout", { id, key: agent.key });
   }
 
-  closeFlyout(): void {
+  closeAgentLaunchOptions(): void {
     const open = shared("orca-agent-flyout") as { id?: string } | null;
     if (!open) return;
     if (open.id) closeOverlay(open.id);
@@ -660,7 +660,7 @@ export default class NewMenu extends View {
   }
 
   closeMenu(): void {
-    this.closeFlyout();
+    this.closeAgentLaunchOptions();
     const overlay = (props() as { overlay?: string } | null)?.overlay;
     if (overlay) closeOverlay(overlay);
     setShared(MENU_BOUNDS_KEY, null);
@@ -709,7 +709,7 @@ export default class NewMenu extends View {
     this.hoverConfig(this.hoverAgent, true);
   }
 
-  flyoutAt(agent: AgentRow): "pointer" | { x: number; y: number } {
+  agentLaunchOptionsAt(agent: AgentRow): "pointer" | { x: number; y: number } {
     const r = this.rowEdge;
     if (!r || r.key !== agent.key) return "pointer";
     const vp =
@@ -753,7 +753,7 @@ export default class NewMenu extends View {
         if (!e.local_position || !e.bounds) return;
         if (!row.config) {
           this.hoverAgent = null;
-          this.closeFlyout();
+          this.closeAgentLaunchOptions();
         } else {
           this.hoverAgent = row.config;
           this.openHover();
@@ -916,7 +916,7 @@ export default class NewMenu extends View {
       .on_hover((hovered) => {
         if (!hovered) return;
         this.hoverAgent = null;
-        this.closeFlyout();
+        this.closeAgentLaunchOptions();
       })
       .when(enabled, (el) =>
         el

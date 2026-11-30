@@ -40,7 +40,7 @@
   "src/mods/orca-header/agent-settings-route.ts": "src/composables/agent-settings/agent-settings-route.ts",
   "src/mods/orca-header/close-dialog.ts": "src/components/header/close-dialog.ts",
   "src/mods/orca-header/close-plan.ts": "src/services/tabs/close-plan.ts",
-  "src/mods/orca-header/drawer.ts": "src/composables/sidebar-visibility/drawer.ts",
+  "src/mods/orca-header/drawer.ts": "src/composables/sidebar-visibility/sidebar-visibility-controller.ts",
   "src/mods/orca-header/drop-zone.ts": "src/components/header/drop-zone.ts",
   "src/mods/orca-header/header-controls.ts": "src/components/header/header-controls.ts",
   "src/mods/orca-header/header-layout.ts": "src/components/header/header-layout.ts",

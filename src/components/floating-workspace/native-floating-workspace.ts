@@ -1,5 +1,6 @@
 import {
   FLOAT_WORKSPACE__AGENT_ID_PREFIX,
+  FLOAT_WORKSPACE__HIDE_BUTTON_ID,
   FLOAT_WORKSPACE__WORKSPACE_LIST_ID,
 } from "../../config/definitions/ui-ids/float-workspace-ids.js";
 import {
@@ -429,7 +430,7 @@ function header(t: FloatTheme, hide: Hide): NativeElement {
       ),
     )
     .child(
-      IconButton("orca-float-close", "Hide floating workspace", "×", {
+      IconButton(FLOAT_WORKSPACE__HIDE_BUTTON_ID, "Hide floating workspace", "×", {
         ...headerButton(t),
         textSize: FLOAT_WORKSPACE__HEADER_CLOSE_TEXT_SIZE_PX,
         onActivate: (_e, cx) => hide(cx),

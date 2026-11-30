@@ -48,7 +48,7 @@ async function agyModels() {
 	});
 }
 const MODELS = {
-	...Object.fromEntries(Object.keys(SPECS).map((key) => [key, { flyout: true }])),
+	...Object.fromEntries(Object.keys(SPECS).map((key) => [key, { launchOptions: true }])),
 	gemini: {
 		flag: "-m",
 		models: [

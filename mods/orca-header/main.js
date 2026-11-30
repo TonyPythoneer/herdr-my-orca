@@ -8,7 +8,7 @@ import { paneForLabel, tabLabel, unofficialAppOf } from "./tab-label.js";
 import { insertionSide, reorderedTabPosition } from "./tab-reorder.js";
 import { listenForHeaderCommands } from "./header-commands.js";
 import { SidebarVisibilityController } from "./sidebar-visibility-controller.js";
-import { isCollapsed, settingsHoldPx, settingsPillLeft, settingsReturnPage, settingsSidebarPlan } from "./agent-settings-route.js";
+import { isCollapsed, settingsButtonLeft, settingsHoldPx, settingsReturnPage, settingsSidebarPlan } from "./agent-settings-route.js";
 import { addEndControls, addSidebarToggle, addTabTrack } from "./header-controls.js";
 import { find, layoutTree, scaledWidth, toggleLeft, visibleSize, zoomOf } from "./header-layout.js";
 import { renderCloseDialog } from "./close-dialog.js";
@@ -18,7 +18,7 @@ import { unofficialByTerminal } from "./unofficial-apps.js";
 import { clampTabBarScroll, revealTabBarSlot, tabBarActiveSlot, tabBarArrowState, tabBarContentWidth, tabBarOffset, tabBarScrollTarget } from "./tab-bar-scroll.js";
 import { headerTheme } from "./theme.js";
 import { DROP_KEY, currentDrop, dragRecord, dropHalf, dropTrace, globalWindow, handOffToDropOverlay, moveTabToSplit, panelRect, setDragRecord, unsplitPaneToTab } from "./tab-drop.js";
-import { TAB_BAR_SLIDE_MS } from "./tab-item.js";
+import { TAB_BAR__SLIDE_MS } from "./tab-item.js";
 import { TAB_BAR__DRAG_POLL_MS, TAB_BAR__HEIGHT_PX, TAB_BAR__OVERLAY_PROBE_MS, TAB_BAR__PANEL_RESTORE_TIMEOUT_MS, TAB_BAR__RIGHT_PANEL_DEFAULT_OPEN_PX, TAB_BAR__SETTINGS_BUTTON_HEIGHT_PX, TAB_BAR__SETTINGS_BUTTON_INSET_PX, TAB_BAR__SIDEBAR_DEFAULT_OPEN_PX, TAB_BAR__SIDEBAR_MIN_OPEN_PX, TAB_BAR__SLIDE_GRACE_MS, TAB_BAR__TAB_DEFAULT_WIDTH_PX, TAB_BAR__TAB_DRAG_DISTANCE_PX } from "./tab-bar.js";
 import { settingsFrom, settingsSettled, sidebarPlan } from "./sidebar-plan.js";
 import { View, div, svg } from "gpui-kit";
@@ -720,19 +720,19 @@ var Tabs = class extends View {
 	}
 	settingsHeader(header) {
 		const t = headerTheme();
-		const desiredLeft = this.settingsPillPosition();
+		const desiredLeft = this.settingsButtonPosition();
 		const back = this.settingsBack(t);
 		const w = window() ?? this.windowState ?? {};
 		return header.relative().items_center().justify_center().bg(t.surface).child(desiredLeft == null ? back : div().absolute().left(desiredLeft).top(4).child(back)).when(Boolean(w.platform && w.platform !== "macos"), (el) => el.child(this.settingsWindowControls(w, t)));
 	}
-	settingsPillPosition() {
+	settingsButtonPosition() {
 		const root = layoutTree();
 		const panel = find(root, "right-sidebar");
 		const zoom = zoomOf();
 		const vp = globalWindow()?.viewport_size();
 		const left = 0;
 		const right = panel ? this.settingsRailWidth(panel, 350, zoom) : 0;
-		return settingsPillLeft(vp?.width, left, right, 112);
+		return settingsButtonLeft(vp?.width, left, right, 112);
 	}
 	settingsRailWidth(rail, fallback, zoom) {
 		if (rail.hidden) return 0;

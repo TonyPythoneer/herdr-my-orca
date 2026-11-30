@@ -2,7 +2,7 @@ import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import type { AsyncContext, Context } from "gpui-kit";
 import {
-  settingsPillLeft,
+  settingsButtonLeft,
   settingsReturnPage,
   settingsSidebarPlan,
   settingsHoldPx,
@@ -39,11 +39,11 @@ test("Back to app stays centered in both layout modes, including asymmetric rail
     [280, 0],
     [140, 175],
   ]) {
-    const x = settingsPillLeft(1440, left, right) as number;
+    const x = settingsButtonLeft(1440, left, right) as number;
     assert.equal(left + x + 56, 720);
   }
-  assert.equal(settingsPillLeft(undefined, 0, 0), null);
-  assert.ok((settingsPillLeft(200, 120, 80) as number) >= 0);
+  assert.equal(settingsButtonLeft(undefined, 0, 0), null);
+  assert.ok((settingsButtonLeft(200, 120, 80) as number) >= 0);
 });
 
 test("return target preserves an existing nonterminal page or chooses active terminal/landing", () => {

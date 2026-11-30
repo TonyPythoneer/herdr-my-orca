@@ -30,25 +30,25 @@ import {
 import { h_flex, v_flex, Link, type ScrollHandle } from "gpui-base";
 import { appHome } from "herdr";
 import {
-  railGeometry,
-  railViewport,
-  railRows,
-  railControl,
-  type RailControl,
-  type RailGeometry,
-  type RailRow,
+  agentListGeometry,
+  agentListViewport,
+  agentListRows,
+  agentListControl,
+  type AgentListControl,
+  type AgentListGeometry,
+  type AgentListRow,
 } from "./agent-rail.js";
 import * as SidebarUI from "../../config/ui-settings/agent-settings/sidebar.js";
 import { hoverHighlight } from "../../primitives/selection-ui.js";
 import {
-  applyRailOrder,
+  applyAgentListOrder,
   dragSlot,
   moveInOrder,
-  persistRailOrder,
-  readRailOrder,
+  persistAgentListOrder,
+  readAgentListOrder,
 } from "../../services/agent-settings/sidebar-order.js";
 
-export type RailTheme = {
+export type AgentListTheme = {
   accent: Color;
   blocked: Color;
   border: Color;
@@ -69,35 +69,35 @@ export type ProviderRow = {
   iconPath?: string | null;
 };
 
-export type RailOwner = {
-  railHover: string | null;
-  railControlHover?: string | null;
-  railDrag?: {
+export type AgentListOwner = {
+  agentListHover: string | null;
+  agentListControlHover?: string | null;
+  agentListDrag?: {
     group: "unofficial" | "providers";
     key: string;
     base: string[];
     pressOffset: number;
     pointerY: number;
   } | null;
-  railDisplayed?: { unofficial?: string[]; providers?: string[] };
-  railSelection: string;
+  agentListDisplayed?: { unofficial?: string[]; providers?: string[] };
+  agentListSelection: string;
   readonly litellmEnabled: boolean;
-  officialRailOpen?: boolean;
-  unofficialRailOpen?: boolean;
-  providerRailOpen?: boolean;
-  officialRailScroll: ScrollHandle;
-  unofficialRailScroll: ScrollHandle;
-  providerRailScroll: ScrollHandle;
-  selectRail(key: string, cx: Context): void;
-  toggleEnabled(row: RailRow, cx: Context): void;
+  officialAgentListOpen?: boolean;
+  unofficialAgentListOpen?: boolean;
+  providerAgentListOpen?: boolean;
+  officialAgentListScroll: ScrollHandle;
+  unofficialAgentListScroll: ScrollHandle;
+  providerAgentListScroll: ScrollHandle;
+  selectAgentList(key: string, cx: Context): void;
+  toggleEnabled(row: AgentListRow, cx: Context): void;
 };
 
-type RailState = {
+type AgentListState = {
   global: boolean;
   selected: boolean;
   hovered: boolean;
   tileHovered: boolean;
-  geometry: RailGeometry;
+  geometry: AgentListGeometry;
   label: string;
 };
 
@@ -105,9 +105,9 @@ type ProviderState = {
   id: string;
   key: string;
   label: string;
-  tone: Color;
+  healthColor: Color;
   src: string;
-  geometry: RailGeometry;
+  geometry: AgentListGeometry;
   selected: boolean;
   hovered: boolean;
 };
@@ -122,7 +122,7 @@ const HEALTH_LABEL: Record<string, string | undefined> = {
   unknown: "Not checked",
 };
 
-function litellmBadge(t: RailTheme, size = 14): NativeElement {
+function litellmBadge(t: AgentListTheme, size = 14): NativeElement {
   return div()
     .absolute()
     .right(1)
@@ -144,7 +144,7 @@ function litellmBadge(t: RailTheme, size = 14): NativeElement {
     );
 }
 
-function icon(row: RailRow, size: number, t: RailTheme): NativeElement {
+function icon(row: AgentListRow, size: number, t: AgentListTheme): NativeElement {
   if (row.icon)
     return row.tint
       ? svg(row.icon).size(size).flex_none().text_color(t.muted)
@@ -162,31 +162,31 @@ function icon(row: RailRow, size: number, t: RailTheme): NativeElement {
     .child((row.name ?? "?").slice(0, 1).toUpperCase());
 }
 
-function hoverTracker(owner: RailOwner, key: string) {
+function hoverTracker(owner: AgentListOwner, key: string) {
   return (inside: boolean, cx: Context) => {
-    if (!inside && owner.railHover !== key) return;
+    if (!inside && owner.agentListHover !== key) return;
     const next = inside ? key : null;
-    if (next === owner.railHover) return;
-    owner.railHover = next;
+    if (next === owner.agentListHover) return;
+    owner.agentListHover = next;
     cx.notify();
   };
 }
 
-function getAgentSelectionState(owner: RailOwner, row: RailRow): RailState {
+function getAgentSelectionState(owner: AgentListOwner, row: AgentListRow): AgentListState {
   const global = row.key === "global";
-  const selected = owner.railSelection === row.key;
-  const hovered = owner.railHover === row.key;
+  const selected = owner.agentListSelection === row.key;
+  const hovered = owner.agentListHover === row.key;
   return {
     global,
     selected,
     hovered,
-    tileHovered: hovered && owner.railControlHover !== row.key,
-    geometry: railGeometry(selected, hovered),
+    tileHovered: hovered && owner.agentListControlHover !== row.key,
+    geometry: agentListGeometry(selected, hovered),
     label: global ? "Global Agent Settings" : (row.name ?? ""),
   };
 }
 
-function indicator(id: string, g: RailGeometry, t: RailTheme): NativeElement {
+function indicator(id: string, g: AgentListGeometry, t: AgentListTheme): NativeElement {
   return div()
     .absolute()
     .left(g.indicatorLeft)
@@ -207,11 +207,11 @@ function indicator(id: string, g: RailGeometry, t: RailTheme): NativeElement {
 }
 
 function avatar(
-  owner: RailOwner,
-  row: RailRow,
-  t: RailTheme,
+  owner: AgentListOwner,
+  row: AgentListRow,
+  t: AgentListTheme,
   tile: Color,
-  s: RailState,
+  s: AgentListState,
 ): NativeElement {
   const selectId = s.global
     ? "agent-settings--select-global"
@@ -231,7 +231,7 @@ function avatar(
     .role("button")
     .accessibility_label(s.label)
     .tooltip(s.label)
-    .on_click((_e, cx) => owner.selectRail(row.key, cx))
+    .on_click((_e, cx) => owner.selectAgentList(row.key, cx))
     .child(
       div()
         .id(`${SIDEBAR_PROJECTS__AGENT_AVATAR_HIGHLIGHT_ID_PREFIX}${row.key}`)
@@ -260,14 +260,14 @@ function avatar(
     );
 }
 
-export function railItem(
-  owner: RailOwner,
-  row: RailRow,
-  t: RailTheme,
+export function agentListItem(
+  owner: AgentListOwner,
+  row: AgentListRow,
+  t: AgentListTheme,
   tile: Color = t.raised,
 ): NativeElement {
   const s = getAgentSelectionState(owner, row);
-  const control = s.global || row.installed === undefined ? null : railControl(row);
+  const control = s.global || row.installed === undefined ? null : agentListControl(row);
   return div()
     .id(`${SIDEBAR_PROJECTS__AGENT_ROW_ID_PREFIX}${row.key}`)
     .relative()
@@ -288,7 +288,7 @@ export function railItem(
     .child(agentAvailabilityAction(owner, row, t, control, s.label));
 }
 
-function getProviderHealthStatusColor(health: string, t: RailTheme): Color {
+function getProviderHealthStatusColor(health: string, t: AgentListTheme): Color {
   const tones: Record<string, Color | undefined> = {
     healthy: t.done,
     checking: t.accent,
@@ -298,10 +298,14 @@ function getProviderHealthStatusColor(health: string, t: RailTheme): Color {
   return tones[health] ?? t.dim;
 }
 
-function providerState(owner: RailOwner, provider: ProviderRow, t: RailTheme): ProviderState {
+function providerState(
+  owner: AgentListOwner,
+  provider: ProviderRow,
+  t: AgentListTheme,
+): ProviderState {
   const key = `provider:${provider.id}`;
-  const selected = owner.railSelection === key;
-  const hovered = owner.railHover === key;
+  const selected = owner.agentListSelection === key;
+  const hovered = owner.agentListHover === key;
   const health = provider.health ?? "unknown";
   const home = `${appHome()}/`;
   const iconPath = provider.iconPath ?? "";
@@ -310,14 +314,14 @@ function providerState(owner: RailOwner, provider: ProviderRow, t: RailTheme): P
     key,
     selected,
     hovered,
-    geometry: railGeometry(selected, hovered),
+    geometry: agentListGeometry(selected, hovered),
     label: `${provider.name || "Model provider"} · ${HEALTH_LABEL[health] ?? "Not checked"}`,
-    tone: getProviderHealthStatusColor(health, t),
+    healthColor: getProviderHealthStatusColor(health, t),
     src: iconPath.startsWith(home) ? iconPath.slice(home.length) : iconPath,
   };
 }
 
-function providerAvatar(owner: RailOwner, s: ProviderState, t: RailTheme): NativeElement {
+function providerLogo(owner: AgentListOwner, s: ProviderState, t: AgentListTheme): NativeElement {
   return div()
     .id(`${SIDEBAR_PROJECTS__SELECT_PROVIDER_ID_PREFIX}${s.id}`)
     .absolute()
@@ -333,7 +337,7 @@ function providerAvatar(owner: RailOwner, s: ProviderState, t: RailTheme): Nativ
     .role("button")
     .accessibility_label(s.label)
     .tooltip(s.label)
-    .on_click((_e, cx) => owner.selectRail(s.key, cx))
+    .on_click((_e, cx) => owner.selectAgentList(s.key, cx))
     .child(
       div()
         .size_full()
@@ -354,7 +358,7 @@ function providerAvatar(owner: RailOwner, s: ProviderState, t: RailTheme): Nativ
             .bottom(2)
             .size(11)
             .rounded_full()
-            .bg(s.tone)
+            .bg(s.healthColor)
             .border_2()
             .border_color(t.raised)
             .tooltip(s.label),
@@ -362,7 +366,11 @@ function providerAvatar(owner: RailOwner, s: ProviderState, t: RailTheme): Nativ
     );
 }
 
-function providerItem(owner: RailOwner, provider: ProviderRow, t: RailTheme): NativeElement {
+function providerItem(
+  owner: AgentListOwner,
+  provider: ProviderRow,
+  t: AgentListTheme,
+): NativeElement {
   const s = providerState(owner, provider, t);
   return div()
     .id(`${SIDEBAR_PROJECTS__AGENT_ROW_PROVIDER_ID_PREFIX}${provider.id}`)
@@ -378,14 +386,14 @@ function providerItem(owner: RailOwner, provider: ProviderRow, t: RailTheme): Na
         t,
       ),
     )
-    .child(providerAvatar(owner, s, t));
+    .child(providerLogo(owner, s, t));
 }
 
-function providerAddItem(owner: RailOwner, t: RailTheme): NativeElement {
+function providerAddItem(owner: AgentListOwner, t: AgentListTheme): NativeElement {
   const key = "provider:add";
-  const selected = owner.railSelection === key;
-  const hovered = owner.railHover === key;
-  const g = railGeometry(selected, hovered);
+  const selected = owner.agentListSelection === key;
+  const hovered = owner.agentListHover === key;
+  const g = agentListGeometry(selected, hovered);
   return div()
     .id(AGENT_SETTINGS__AGENT_ROW_PROVIDER_ADD_ID)
     .relative()
@@ -430,7 +438,7 @@ function providerAddItem(owner: RailOwner, t: RailTheme): NativeElement {
         .role("button")
         .accessibility_label("Add model provider")
         .tooltip("Add model provider")
-        .on_click((_e, cx) => owner.selectRail(key, cx))
+        .on_click((_e, cx) => owner.selectAgentList(key, cx))
         .hover((s) => s.bg(t.hover).border_color(t.accent))
         .text_size(23)
         .line_height("23px")
@@ -439,14 +447,14 @@ function providerAddItem(owner: RailOwner, t: RailTheme): NativeElement {
     );
 }
 
-function controlHover(owner: RailOwner, key: string, hovered: boolean, cx: Context): void {
+function controlHover(owner: AgentListOwner, key: string, hovered: boolean, cx: Context): void {
   const next = hovered ? key : null;
-  if (next === (owner.railControlHover ?? null)) return;
-  owner.railControlHover = next;
+  if (next === (owner.agentListControlHover ?? null)) return;
+  owner.agentListControlHover = next;
   cx.notify();
 }
 
-function globalAction(owner: RailOwner, t: RailTheme, label: string): NativeElement {
+function globalAction(owner: AgentListOwner, t: AgentListTheme, label: string): NativeElement {
   return div()
     .absolute()
     .left(AVATAR_RIGHT - 20)
@@ -461,14 +469,14 @@ function globalAction(owner: RailOwner, t: RailTheme, label: string): NativeElem
     .justify_center()
     .cursor_pointer()
     .tooltip(label)
-    .on_click((_e, cx) => owner.selectRail("global", cx))
+    .on_click((_e, cx) => owner.selectAgentList("global", cx))
     .child(svg("mods/orca-assets/settings.svg").size(12).text_color(t.muted));
 }
 
 function AgentAvailabilitySwitch(
-  owner: RailOwner,
-  row: RailRow,
-  t: RailTheme,
+  owner: AgentListOwner,
+  row: AgentListRow,
+  t: AgentListTheme,
   checked: boolean,
 ): NativeElement {
   const switchLeft = AVATAR_RIGHT - SidebarUI.ENABLE_SWITCH__WIDTH_PX;
@@ -520,7 +528,7 @@ function AgentAvailabilitySwitch(
     );
 }
 
-function installAction(owner: RailOwner, row: RailRow, t: RailTheme): NativeElement {
+function installAction(owner: AgentListOwner, row: AgentListRow, t: AgentListTheme): NativeElement {
   const glyph = div()
     .size(22)
     .rounded_full()
@@ -547,7 +555,7 @@ function installAction(owner: RailOwner, row: RailRow, t: RailTheme): NativeElem
         .cursor_pointer()
         .on_click((_e, cx) => {
           cx.stop_propagation();
-          owner.selectRail(row.key, cx);
+          owner.selectAgentList(row.key, cx);
         })
         .child(hit);
   return div()
@@ -564,10 +572,10 @@ function installAction(owner: RailOwner, row: RailRow, t: RailTheme): NativeElem
 }
 
 function agentAvailabilityAction(
-  owner: RailOwner,
-  row: RailRow,
-  t: RailTheme,
-  control: RailControl | null,
+  owner: AgentListOwner,
+  row: AgentListRow,
+  t: AgentListTheme,
+  control: AgentListControl | null,
   label: string,
 ): NativeElement {
   if (row.key === "global") return globalAction(owner, t, label);
@@ -581,7 +589,7 @@ function agentGroupCollapsibleTrigger(
   action: string,
   toggle: (cx: Context) => void,
   badge: NativeElement,
-  t: RailTheme,
+  t: AgentListTheme,
 ): NativeElement {
   return div()
     .id(id)
@@ -632,7 +640,7 @@ function agentGroupCollapsible(
   list: NativeElement,
   open: boolean,
   height: number,
-  t: RailTheme,
+  t: AgentListTheme,
 ): NativeElement {
   return div()
     .relative()
@@ -657,21 +665,21 @@ function agentGroupCollapsible(
     );
 }
 
-type RailSwapGroup = "unofficial" | "providers";
+type AgentListSwapGroup = "unofficial" | "providers";
 
 // Drag to reorder (like a todo list): grab a row, it follows the pointer, and the other rows slide
 // to make room. Release commits the order on screen to the saved "rail.order".
 function handleSidebarDragStart(
-  owner: RailOwner,
-  group: RailSwapGroup,
+  owner: AgentListOwner,
+  group: AgentListSwapGroup,
   key: string,
   pressOffset: number,
   cx: Context,
 ): void {
-  const base = owner.railDisplayed?.[group] ?? [];
+  const base = owner.agentListDisplayed?.[group] ?? [];
   const index = base.indexOf(key);
   if (index < 0) return;
-  owner.railDrag = {
+  owner.agentListDrag = {
     group,
     key,
     base,
@@ -682,20 +690,20 @@ function handleSidebarDragStart(
 }
 
 function handleSidebarDragMove(
-  owner: RailOwner,
-  group: RailSwapGroup,
+  owner: AgentListOwner,
+  group: AgentListSwapGroup,
   e: MouseMoveEvent,
   cx: Context,
 ): void {
-  const drag = owner.railDrag;
+  const drag = owner.agentListDrag;
   if (!drag || drag.group !== group) return;
   drag.pointerY = e.local_position?.y ?? drag.pointerY;
   cx.notify();
 }
 
-function handleSidebarDragEnd(owner: RailOwner, cx: Context): void {
-  const drag = owner.railDrag;
-  owner.railDrag = null;
+function handleSidebarDragEnd(owner: AgentListOwner, cx: Context): void {
+  const drag = owner.agentListDrag;
+  owner.agentListDrag = null;
   if (drag) {
     const target = dragSlot(
       drag.pointerY,
@@ -705,7 +713,7 @@ function handleSidebarDragEnd(owner: RailOwner, cx: Context): void {
     );
     const next = moveInOrder(drag.base, drag.key, target);
     if (next.some((key, i) => key !== drag.base[i])) {
-      persistRailOrder({ ...readRailOrder(), [drag.group]: next });
+      persistAgentListOrder({ ...readAgentListOrder(), [drag.group]: next });
     }
   }
   cx.notify();
@@ -714,13 +722,14 @@ function handleSidebarDragEnd(owner: RailOwner, cx: Context): void {
 // The rows of a draggable group. Each row sits in its slot; the dragged row sits under the pointer
 // and is lifted with a shadow, while the others move to the slots the drag order gives them.
 function DraggableAgentGroupRows<T>(
-  owner: RailOwner,
-  group: RailSwapGroup,
+  owner: AgentListOwner,
+  group: AgentListSwapGroup,
   items: readonly T[],
   keyOf: (item: T) => string,
   render: (item: T) => NativeElement,
 ): NativeElement {
-  const drag = owner.railDrag && owner.railDrag.group === group ? owner.railDrag : null;
+  const drag =
+    owner.agentListDrag && owner.agentListDrag.group === group ? owner.agentListDrag : null;
   const byKey = new Map(items.map((item) => [keyOf(item), item]));
   const keys = drag
     ? moveInOrder(
@@ -756,24 +765,27 @@ function DraggableAgentGroupRows<T>(
 }
 
 function agentCategoryGroup(
-  owner: RailOwner,
+  owner: AgentListOwner,
   title: string,
-  rows: RailRow[],
+  rows: AgentListRow[],
   scroll: ScrollHandle,
-  t: RailTheme,
+  t: AgentListTheme,
 ): NativeElement {
-  const key = title === "Official" ? "officialRailOpen" : "unofficialRailOpen";
+  const key = title === "Official" ? "officialAgentListOpen" : "unofficialAgentListOpen";
   const open = owner[key] !== false;
   const action = `${open ? "Collapse" : "Expand"} ${title}`;
   const medal = title === "Official" ? "🏅" : "🥉";
   const isUnofficial = title === "Unofficial";
-  const rowsInGroup = railRows(rows);
+  const rowsInGroup = agentListRows(rows);
   const displayed = isUnofficial
-    ? applyRailOrder(rowsInGroup, readRailOrder().unofficial, (row) => row.key)
+    ? applyAgentListOrder(rowsInGroup, readAgentListOrder().unofficial, (row) => row.key)
     : rowsInGroup;
   if (isUnofficial)
-    owner.railDisplayed = { ...owner.railDisplayed, unofficial: displayed.map((row) => row.key) };
-  const { height, scroll: overflow } = railViewport(displayed.length);
+    owner.agentListDisplayed = {
+      ...owner.agentListDisplayed,
+      unofficial: displayed.map((row) => row.key),
+    };
+  const { height, scroll: overflow } = agentListViewport(displayed.length);
   const folder = agentGroupCollapsibleTrigger(
     `${SIDEBAR_PROJECTS__AGENT_GROUP_TRIGGER_ID_PREFIX}${title.toLowerCase()}`,
     action,
@@ -802,32 +814,36 @@ function agentCategoryGroup(
               "unofficial",
               displayed,
               (row) => row.key,
-              (row) => railItem(owner, row, t, t.surface),
+              (row) => agentListItem(owner, row, t, t.surface),
             ),
           ]
-        : displayed.map((row) => railItem(owner, row, t, t.surface)),
+        : displayed.map((row) => agentListItem(owner, row, t, t.surface)),
     );
   return agentGroupCollapsible(folder, list, open, height, t);
 }
 
 function modelProviderGroup(
-  owner: RailOwner,
+  owner: AgentListOwner,
   providers: ProviderRow[],
-  t: RailTheme,
+  t: AgentListTheme,
 ): NativeElement {
-  const open = owner.providerRailOpen !== false;
+  const open = owner.providerAgentListOpen !== false;
   const action = `${open ? "Collapse" : "Expand"} Model providers`;
-  const displayed = applyRailOrder(providers, readRailOrder().providers, (provider) => provider.id);
-  owner.railDisplayed = {
-    ...owner.railDisplayed,
+  const displayed = applyAgentListOrder(
+    providers,
+    readAgentListOrder().providers,
+    (provider) => provider.id,
+  );
+  owner.agentListDisplayed = {
+    ...owner.agentListDisplayed,
     providers: displayed.map((provider) => provider.id),
   };
-  const { height, scroll: overflow } = railViewport(displayed.length + 1);
+  const { height, scroll: overflow } = agentListViewport(displayed.length + 1);
   const folder = agentGroupCollapsibleTrigger(
     `${SIDEBAR_PROJECTS__AGENT_GROUP_TRIGGER_ID_PREFIX}model-providers`,
     action,
     (cx) => {
-      owner.providerRailOpen = !open;
+      owner.providerAgentListOpen = !open;
       cx.notify();
     },
     div()
@@ -850,7 +866,7 @@ function modelProviderGroup(
     .on_mouse_move((e, cx) => handleSidebarDragMove(owner, "providers", e, cx))
     .on_mouse_up("left", (_e, cx) => handleSidebarDragEnd(owner, cx))
     .w(SidebarUI.SIDEBAR__WIDTH_PX)
-    .track_scroll(owner.providerRailScroll)
+    .track_scroll(owner.providerAgentListScroll)
     .when(overflow, (inner) => inner.absolute().inset_0().overflow_y_scroll())
     .children([
       DraggableAgentGroupRows(
@@ -865,12 +881,12 @@ function modelProviderGroup(
   return agentGroupCollapsible(folder, list, open, height, t);
 }
 
-export function railView(
-  owner: RailOwner,
-  official: RailRow[],
-  unofficial: RailRow[],
+export function agentListView(
+  owner: AgentListOwner,
+  official: AgentListRow[],
+  unofficial: AgentListRow[],
   providers: ProviderRow[],
-  t: RailTheme,
+  t: AgentListTheme,
 ): NativeElement {
   return v_flex()
     .id(AGENT_SETTINGS__SIDEBAR_ID)
@@ -879,7 +895,7 @@ export function railView(
     .min_h(0)
     .bg(t.surface)
     .overflow_y_scrollbar()
-    .child(railItem(owner, { key: "global" }, t))
+    .child(agentListItem(owner, { key: "global" }, t))
     .child(
       div()
         .w_full()
@@ -889,8 +905,8 @@ export function railView(
         .justify_center()
         .child(div().w(32).h(2).rounded_full().bg(t.border)),
     )
-    .child(agentCategoryGroup(owner, "Official", official, owner.officialRailScroll, t))
-    .child(agentCategoryGroup(owner, "Unofficial", unofficial, owner.unofficialRailScroll, t))
+    .child(agentCategoryGroup(owner, "Official", official, owner.officialAgentListScroll, t))
+    .child(agentCategoryGroup(owner, "Unofficial", unofficial, owner.unofficialAgentListScroll, t))
     .child(
       div()
         .w_full()

@@ -180,7 +180,7 @@
                       "n": "div",
                       "a": [],
                       "c": [
-                        ["id", ["orca-diff-x"]],
+                        ["id", ["diff--horizontal-scroll-area"]],
                         ["size_full", []],
                         ["overflow_x_scrollbar", []],
                         [
@@ -198,7 +198,7 @@
                                   [
                                     {
                                       "n": "v_virtual_list",
-                                      "a": ["orca-diff-rows", 7, 20, "fn", "fn"],
+                                      "a": ["diff--rows-list", 7, 20, "fn", "fn"],
                                       "c": [["size_full", []]]
                                     }
                                   ]
@@ -216,7 +216,7 @@
                   [
                     {
                       "n": "Scrollbar.vertical",
-                      "a": ["orca-diff-rows"],
+                      "a": ["diff--rows-list"],
                       "c": [
                         ["viewport_from_layout", []],
                         ["absolute", []],
@@ -400,7 +400,7 @@
                       "n": "div",
                       "a": [],
                       "c": [
-                        ["id", ["orca-diff-x"]],
+                        ["id", ["diff--horizontal-scroll-area"]],
                         ["size_full", []],
                         ["overflow_x_scrollbar", []],
                         [
@@ -418,7 +418,7 @@
                                   [
                                     {
                                       "n": "v_virtual_list",
-                                      "a": ["orca-diff-rows", 7, 20, "fn", "fn"],
+                                      "a": ["diff--rows-list", 7, 20, "fn", "fn"],
                                       "c": [["size_full", []]]
                                     }
                                   ]
@@ -436,7 +436,7 @@
                   [
                     {
                       "n": "Scrollbar.vertical",
-                      "a": ["orca-diff-rows"],
+                      "a": ["diff--rows-list"],
                       "c": [
                         ["viewport_from_layout", []],
                         ["absolute", []],
@@ -620,7 +620,7 @@
                       "n": "div",
                       "a": [],
                       "c": [
-                        ["id", ["orca-diff-x"]],
+                        ["id", ["diff--horizontal-scroll-area"]],
                         ["size_full", []],
                         ["overflow_x_scrollbar", []],
                         [
@@ -638,7 +638,7 @@
                                   [
                                     {
                                       "n": "v_virtual_list",
-                                      "a": ["orca-diff-rows", 7, 20, "fn", "fn"],
+                                      "a": ["diff--rows-list", 7, 20, "fn", "fn"],
                                       "c": [["size_full", []]]
                                     }
                                   ]
@@ -656,7 +656,7 @@
                   [
                     {
                       "n": "Scrollbar.vertical",
-                      "a": ["orca-diff-rows"],
+                      "a": ["diff--rows-list"],
                       "c": [
                         ["viewport_from_layout", []],
                         ["absolute", []],
@@ -840,7 +840,7 @@
                       "n": "div",
                       "a": [],
                       "c": [
-                        ["id", ["orca-diff-x"]],
+                        ["id", ["diff--horizontal-scroll-area"]],
                         ["size_full", []],
                         ["overflow_x_scrollbar", []],
                         [
@@ -858,7 +858,7 @@
                                   [
                                     {
                                       "n": "v_virtual_list",
-                                      "a": ["orca-diff-rows", 7, 20, "fn", "fn"],
+                                      "a": ["diff--rows-list", 7, 20, "fn", "fn"],
                                       "c": [["size_full", []]]
                                     }
                                   ]
@@ -876,7 +876,7 @@
                   [
                     {
                       "n": "Scrollbar.vertical",
-                      "a": ["orca-diff-rows"],
+                      "a": ["diff--rows-list"],
                       "c": [
                         ["viewport_from_layout", []],
                         ["absolute", []],
@@ -1060,7 +1060,7 @@
                       "n": "div",
                       "a": [],
                       "c": [
-                        ["id", ["orca-diff-x"]],
+                        ["id", ["diff--horizontal-scroll-area"]],
                         ["size_full", []],
                         ["overflow_x_scrollbar", []],
                         [
@@ -1078,7 +1078,7 @@
                                   [
                                     {
                                       "n": "v_virtual_list",
-                                      "a": ["orca-diff-rows", 7, 20, "fn", "fn"],
+                                      "a": ["diff--rows-list", 7, 20, "fn", "fn"],
                                       "c": [["size_full", []]]
                                     }
                                   ]
@@ -1096,7 +1096,7 @@
                   [
                     {
                       "n": "Scrollbar.vertical",
-                      "a": ["orca-diff-rows"],
+                      "a": ["diff--rows-list"],
                       "c": [
                         ["viewport_from_layout", []],
                         ["absolute", []],
@@ -1252,7 +1252,7 @@
                       "n": "div",
                       "a": [],
                       "c": [
-                        ["id", ["orca-diff-x"]],
+                        ["id", ["diff--horizontal-scroll-area"]],
                         ["size_full", []],
                         ["overflow_x_scrollbar", []],
                         [
@@ -1270,7 +1270,7 @@
                                   [
                                     {
                                       "n": "v_virtual_list",
-                                      "a": ["orca-diff-rows", 0, 20, "fn", "fn"],
+                                      "a": ["diff--rows-list", 0, 20, "fn", "fn"],
                                       "c": [["size_full", []]]
                                     }
                                   ]
@@ -1288,7 +1288,7 @@
                   [
                     {
                       "n": "Scrollbar.vertical",
-                      "a": ["orca-diff-rows"],
+                      "a": ["diff--rows-list"],
                       "c": [
                         ["viewport_from_layout", []],
                         ["absolute", []],
@@ -1472,7 +1472,7 @@
                       "n": "div",
                       "a": [],
                       "c": [
-                        ["id", ["orca-diff-x"]],
+                        ["id", ["diff--horizontal-scroll-area"]],
                         ["size_full", []],
                         ["overflow_x_scrollbar", []],
                         [
@@ -1490,7 +1490,7 @@
                                   [
                                     {
                                       "n": "v_virtual_list",
-                                      "a": ["orca-diff-rows", 7, 20, "fn", "fn"],
+                                      "a": ["diff--rows-list", 7, 20, "fn", "fn"],
                                       "c": [["size_full", []]]
                                     }
                                   ]
@@ -1508,7 +1508,7 @@
                   [
                     {
                       "n": "Scrollbar.vertical",
-                      "a": ["orca-diff-rows"],
+                      "a": ["diff--rows-list"],
                       "c": [
                         ["viewport_from_layout", []],
                         ["absolute", []],
@@ -1541,7 +1541,7 @@
               "n": "div",
               "a": [],
               "c": [
-                ["id", ["orca-diff-x"]],
+                ["id", ["diff--horizontal-scroll-area"]],
                 ["size_full", []],
                 ["overflow_x_scrollbar", []],
                 [
@@ -1559,7 +1559,7 @@
                           [
                             {
                               "n": "v_virtual_list",
-                              "a": ["orca-diff-rows", 7, 20, "fn", "fn"],
+                              "a": ["diff--rows-list", 7, 20, "fn", "fn"],
                               "c": [["size_full", []]]
                             }
                           ]
@@ -1577,7 +1577,7 @@
           [
             {
               "n": "Scrollbar.vertical",
-              "a": ["orca-diff-rows"],
+              "a": ["diff--rows-list"],
               "c": [
                 ["viewport_from_layout", []],
                 ["absolute", []],

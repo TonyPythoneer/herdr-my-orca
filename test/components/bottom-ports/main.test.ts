@@ -455,16 +455,22 @@ it("renders accessible status and workspace/external sections with row actions",
   assert.match(text, /EXTERNAL PORTS/);
   assert.match(text, /Unknown process/);
   assert.ok(nodeById(panel, "ports--port-list-item-localhost:5173:42"));
-  assert.ok(nodeById(panel, "open-localhost:5173:42"));
-  assert.ok(nodeById(panel, "copy-localhost:5173:42"));
-  assert.ok(nodeById(panel, "stop-localhost:5173:42"));
+  assert.ok(nodeById(panel, "bottom-ports--open-port-button-localhost:5173:42"));
+  assert.ok(nodeById(panel, "bottom-ports--copy-port-address-button-localhost:5173:42"));
+  assert.ok(nodeById(panel, "bottom-ports--stop-port-process-button-localhost:5173:42"));
   assert.ok(nodeById(panel, "ports--port-list-item-remote:8080:99"));
-  const secondGroupAction = nodeById(panel, "go-space-b");
+  const secondGroupAction = nodeById(panel, "bottom-ports--go-to-worktree-button-space-b");
   callback(secondGroupAction!, "on_click")?.();
   assert.deepEqual(calls.at(-1), ["space.select", { id: "space-b" }]);
-  callback(nodeById(panel, "open-localhost:5173:42")!, "on_click")?.();
-  callback(nodeById(panel, "copy-localhost:5173:42")!, "on_click")?.({}, emptyContext);
-  callback(nodeById(panel, "stop-localhost:5173:42")!, "on_click")?.({}, context());
+  callback(nodeById(panel, "bottom-ports--open-port-button-localhost:5173:42")!, "on_click")?.();
+  callback(
+    nodeById(panel, "bottom-ports--copy-port-address-button-localhost:5173:42")!,
+    "on_click",
+  )?.({}, emptyContext);
+  callback(
+    nodeById(panel, "bottom-ports--stop-port-process-button-localhost:5173:42")!,
+    "on_click",
+  )?.({}, context());
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.deepEqual(elements.copied, ["localhost:5173"]);
   const priorNotifyCount = calls.filter(([kind]) => kind === "notify").length;
@@ -477,7 +483,7 @@ it("renders accessible status and workspace/external sections with row actions",
   assert.equal(calls.filter(([kind]) => kind === "notify").length - priorNotifyCount, 2);
   callback(nodeById(panel, "ports--external-ports-collapsible-trigger")!, "on_click")?.();
   assert.equal(overlays.length, 1);
-  callback(nodeById(panel, "ports-close")!, "on_click")?.();
+  callback(nodeById(panel, "bottom-ports--close-button")!, "on_click")?.();
   assert.ok(closedOverlays.includes("overlay-a"));
 });
 
@@ -946,7 +952,7 @@ it("tracks the hovered row only when it changes, names an unnamed process by PID
   instance.hoveredPortId = external.id;
   const panel = instance.renderPanel(emptyContext);
   assert.ok(textIn(panel).includes("PID 99"));
-  assert.equal(nodeById(panel, "stop-remote:8080:99"), undefined);
+  assert.equal(nodeById(panel, "bottom-ports--stop-port-process-button-remote:8080:99"), undefined);
   const hover = (id: string) =>
     callback(nodeById(panel, `ports--port-list-item-${id}`)!, "on_hover");
   hover(workspace.id)?.(true, context());

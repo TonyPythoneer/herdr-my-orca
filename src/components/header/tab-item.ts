@@ -37,7 +37,7 @@ export function tint(hex: Color, alpha: number): Color {
   return /^#[0-9a-f]{6}$/i.test(hex) ? `${hex}${a}` : hex;
 }
 
-export const TAB_BAR_SLIDE_MS = 150;
+export const TAB_BAR__SLIDE_MS = 150;
 
 export const handleMouseDown = (_e: ClickEvent, cx: Context): void => cx.stop_propagation();
 
@@ -395,7 +395,7 @@ export function renderTabItem(
       mode.overlay ? el.absolute().top(0).left(mode.overlay.visualLeft).w(mode.overlay.width) : el,
     )
     .when(Boolean(mode.overlay) && Boolean(mode.sliding), (el) =>
-      el.transition("left", { duration: TAB_BAR_SLIDE_MS, easing: "ease-out" as const }),
+      el.transition("left", { duration: TAB_BAR__SLIDE_MS, easing: "ease-out" as const }),
     )
     .when(Boolean(mode.hidden), (el) => el.opacity(0))
     .child(pill)

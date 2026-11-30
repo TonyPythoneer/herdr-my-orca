@@ -1,11 +1,29 @@
 import {
+  BOTTOM_PORTS__BAR_PADDING_RIGHT_PX,
+  BOTTOM_PORTS__BUTTON_BORDER_RADIUS_PX,
+  BOTTOM_PORTS__BUTTON_COUNT_TEXT_SIZE_PX,
+  BOTTOM_PORTS__BUTTON_GAP_PX,
+  BOTTOM_PORTS__BUTTON_HORIZONTAL_PADDING_PX,
+  BOTTOM_PORTS__BUTTON_ICON_SIZE_PX,
+  BOTTOM_PORTS__BUTTON_SPINNER_INTERVAL_MS,
+  BOTTOM_PORTS__BUTTON_VERTICAL_PADDING_PX,
+  BOTTOM_PORTS__ROW_ACTION_BUTTON_BORDER_RADIUS_PX,
+  BOTTOM_PORTS__ROW_ACTION_BUTTON_SIZE_PX,
+  BOTTOM_PORTS__ROW_ACTION_ICON_SIZE_PX,
+} from "../../config/ui-settings/bottom-ports-layout.js";
+import {
+  BOTTOM_PORTS__CLOSE_BUTTON_ID,
+  BOTTOM_PORTS__COPY_PORT_ADDRESS_BUTTON_ID_PREFIX,
+  BOTTOM_PORTS__GO_TO_WORKTREE_BUTTON_ID_PREFIX,
+  BOTTOM_PORTS__OPEN_PORT_BUTTON_ID_PREFIX,
+  BOTTOM_PORTS__PORTS_BUTTON_ID,
+  BOTTOM_PORTS__PORTS_POPOVER_ID,
+  BOTTOM_PORTS__STOP_PORT_PROCESS_BUTTON_ID_PREFIX,
+} from "../../config/definitions/ui-ids/bottom-ports-ids.js";
+import {
   PORTS__EXTERNAL_PORTS_COLLAPSIBLE_TRIGGER_ID,
   PORTS__LIST_ITEM_ID_PREFIX,
 } from "../../config/definitions/ui-ids/ports-ids.js";
-import {
-  BOTTOM_PORTS__PORTS_BUTTON_ID,
-  BOTTOM_PORTS__PORTS_POPOVER_ID,
-} from "../../config/definitions/ui-ids/bottom-ports-ids.js";
 import {
   View,
   div,
@@ -192,7 +210,7 @@ export default class Ports extends View {
       .h_full()
       .items_center()
       .justify_center()
-      .pr(10)
+      .pr(BOTTOM_PORTS__BAR_PADDING_RIGHT_PX)
       .bg(t.surface)
       .border_t(1)
       .border_color(t.border)
@@ -200,10 +218,10 @@ export default class Ports extends View {
         h_flex()
           .id(BOTTOM_PORTS__PORTS_BUTTON_ID)
           .items_center()
-          .gap(5)
-          .px(4)
-          .py(2)
-          .rounded(4)
+          .gap(BOTTOM_PORTS__BUTTON_GAP_PX)
+          .px(BOTTOM_PORTS__BUTTON_HORIZONTAL_PADDING_PX)
+          .py(BOTTOM_PORTS__BUTTON_VERTICAL_PADDING_PX)
+          .rounded(BOTTOM_PORTS__BUTTON_BORDER_RADIUS_PX)
           .role("button")
           .cursor_pointer()
           .accessibility_label(
@@ -214,10 +232,22 @@ export default class Ports extends View {
           .on_click(() => this.openPanel())
           .child(
             this.scanning
-              ? svg(`${ICON}/loader-circle.svg`).size(11).flex_none().text_color(t.muted).spin(1000)
-              : svg(PLUG_ICON).size(11).flex_none().text_color(t.muted),
+              ? svg(`${ICON}/loader-circle.svg`)
+                  .size(BOTTOM_PORTS__BUTTON_ICON_SIZE_PX)
+                  .flex_none()
+                  .text_color(t.muted)
+                  .spin(BOTTOM_PORTS__BUTTON_SPINNER_INTERVAL_MS)
+              : svg(PLUG_ICON)
+                  .size(BOTTOM_PORTS__BUTTON_ICON_SIZE_PX)
+                  .flex_none()
+                  .text_color(t.muted),
           )
-          .child(div().text_size(10).text_color(t.muted).child(String(view.workspaceCount))),
+          .child(
+            div()
+              .text_size(BOTTOM_PORTS__BUTTON_COUNT_TEXT_SIZE_PX)
+              .text_color(t.muted)
+              .child(String(view.workspaceCount)),
+          ),
       );
   }
 
@@ -316,13 +346,18 @@ export default class Ports extends View {
     label: string,
     onActivate: (event: ClickEvent, cx: Context) => void,
   ) {
-    return IconButton(id, label, svg(`${ICON}/${icon}.svg`).size(12).flex_none(), {
-      t: portTheme(),
-      size: 20,
-      radius: 4,
-      tooltip: label,
-      onActivate,
-    });
+    return IconButton(
+      id,
+      label,
+      svg(`${ICON}/${icon}.svg`).size(BOTTOM_PORTS__ROW_ACTION_ICON_SIZE_PX).flex_none(),
+      {
+        t: portTheme(),
+        size: BOTTOM_PORTS__ROW_ACTION_BUTTON_SIZE_PX,
+        radius: BOTTOM_PORTS__ROW_ACTION_BUTTON_BORDER_RADIUS_PX,
+        tooltip: label,
+        onActivate,
+      },
+    );
   }
 
   header(t: PortTheme, view: PortSections) {
@@ -364,7 +399,7 @@ export default class Ports extends View {
               .child(`${view.workspaceCount} workspace · ${view.externalCount} external`),
           )
           .child(
-            IconButton("ports-close", "Close", "×", {
+            IconButton(BOTTOM_PORTS__CLOSE_BUTTON_ID, "Close", "×", {
               t,
               size: 24,
               radius: 6,
@@ -406,8 +441,11 @@ export default class Ports extends View {
           .items_center()
           .gap(6)
           .child(
-            this.iconButton(`go-${group.spaceId}`, "folder-open", "Go to Worktree", () =>
-              this.goToSpace(group.spaceId),
+            this.iconButton(
+              `${BOTTOM_PORTS__GO_TO_WORKTREE_BUTTON_ID_PREFIX}${group.spaceId}`,
+              "folder-open",
+              "Go to Worktree",
+              () => this.goToSpace(group.spaceId),
             ),
           )
           .child(
@@ -511,17 +549,26 @@ export default class Ports extends View {
 
   rowActions(t: PortTheme, port: Port) {
     const actions = [
-      this.iconButton(`open-${port.id}`, "external-link", "Open in Browser", () =>
-        this.openInBrowser(port),
+      this.iconButton(
+        `${BOTTOM_PORTS__OPEN_PORT_BUTTON_ID_PREFIX}${port.id}`,
+        "external-link",
+        "Open in Browser",
+        () => this.openInBrowser(port),
       ),
-      this.iconButton(`copy-${port.id}`, "copy", `Copy ${addressForPort(port)}`, (event, cx) =>
-        this.copyAddress(port, cx),
+      this.iconButton(
+        `${BOTTOM_PORTS__COPY_PORT_ADDRESS_BUTTON_ID_PREFIX}${port.id}`,
+        "copy",
+        `Copy ${addressForPort(port)}`,
+        (event, cx) => this.copyAddress(port, cx),
       ),
     ];
     if (this.canStop(port)) {
       actions.push(
-        this.iconButton(`stop-${port.id}`, "trash", "Stop Process", (event, cx) =>
-          this.stop(port, cx),
+        this.iconButton(
+          `${BOTTOM_PORTS__STOP_PORT_PROCESS_BUTTON_ID_PREFIX}${port.id}`,
+          "trash",
+          "Stop Process",
+          (event, cx) => this.stop(port, cx),
         ),
       );
     }

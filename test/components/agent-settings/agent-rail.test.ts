@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { railRows } from "../../../src/components/agent-settings/agent-settings-sidebar.ts";
+import { agentListRows } from "../../../src/components/agent-settings/agent-settings-sidebar.ts";
 
 test("installed first, stable when toggling", () => {
   const rows: Array<{ key: string; installed: boolean; enabled?: boolean }> = [
@@ -9,12 +9,12 @@ test("installed first, stable when toggling", () => {
     { key: "c", installed: true, enabled: true },
   ];
   assert.deepEqual(
-    railRows(rows).map((row) => row.key),
+    agentListRows(rows).map((row) => row.key),
     ["b", "c", "a"],
   );
   rows[1].enabled = true;
   assert.deepEqual(
-    railRows(rows).map((row) => row.key),
+    agentListRows(rows).map((row) => row.key),
     ["b", "c", "a"],
   );
 });

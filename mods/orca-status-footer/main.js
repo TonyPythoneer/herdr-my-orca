@@ -2,6 +2,7 @@ import { startTaskRunner } from "./scheduler.js";
 import { IconButton } from "./icon-button.js";
 import { themeColor } from "./theme-color.js";
 import { LAYOUT__AGENT_SETTINGS_PAGE_ID, LAYOUT__CENTER_STACK_ID, LAYOUT__TASKS_PAGE_ID } from "./layout-ids.js";
+import { BOTTOM_NAVIGATION__BUTTON_PX, BOTTOM_NAVIGATION__DIVIDER_PX, BOTTOM_NAVIGATION__ICON_PX, BOTTOM_NAVIGATION__RADIUS_PX, BOTTOM_NAVIGATION__SPACE_PX, BOTTOM_NAVIGATION__TEXT_PX } from "./bottom-navigation-layout.js";
 import { View, div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { layout, run, theme } from "herdr";
@@ -15,12 +16,6 @@ const COMMAND = {
 	settings: "app.settings",
 	palette: "app.palette"
 };
-const SPACE_PX = 8;
-const RADIUS_PX = 8;
-const ICON_PX = 14;
-const BUTTON_PX = 18;
-const TEXT_PX = 12;
-const DIVIDER_PX = 12;
 const SHARED_ASSET_PATHS = Object.freeze({});
 function find(node, id) {
 	if (node?.id === id) return node;
@@ -42,19 +37,19 @@ var WorkspaceChrome = class extends View {
 		startTaskRunner(cx);
 	}
 	footer(t) {
-		const row = (id, icon, label, action, active = false) => IconButton(id, label, svg(sharedAsset(`${FOOTER_ICON_DIR}/${icon}.svg`)).size(ICON_PX), {
+		const row = (id, icon, label, action, active = false) => IconButton(id, label, svg(sharedAsset(`${FOOTER_ICON_DIR}/${icon}.svg`)).size(14), {
 			t,
-			size: BUTTON_PX,
-			radius: RADIUS_PX,
+			size: 18,
+			radius: 8,
 			tooltip: label,
 			active,
 			onActivate: action
 		});
 		const agentsActive = find(layout(), LAYOUT__CENTER_STACK_ID)?.active === LAYOUT__AGENT_SETTINGS_PAGE_ID;
-		return h_flex().size_full().items_center().bg(themeColor(t.surface)).border_t(1).border_color(themeColor(t.border)).pl(SPACE_PX).pr(SPACE_PX).text_size(TEXT_PX).child(h_flex().flex_1().items_center().justify_end().gap(SPACE_PX).child(row("agents", "bot", "Agents", () => run(COMMAND.agentSettings), agentsActive)).child(row("tasks", "clock", "Tasks", () => run(COMMAND.selectLayout, {
+		return h_flex().size_full().items_center().bg(themeColor(t.surface)).border_t(1).border_color(themeColor(t.border)).pl(8).pr(8).text_size(12).child(h_flex().flex_1().items_center().justify_end().gap(8).child(row("agents", "bot", "Agents", () => run(COMMAND.agentSettings), agentsActive)).child(row("tasks", "clock", "Tasks", () => run(COMMAND.selectLayout, {
 			stack: LAYOUT__CENTER_STACK_ID,
 			child: LAYOUT__TASKS_PAGE_ID
-		}))).child(row("settings", "settings", "Settings", () => run(COMMAND.settings))).child(row("help", "circle-help", "Help", () => run(COMMAND.palette))).child(div().w(1).h(DIVIDER_PX).flex_none().bg(tint(themeColor(t.muted), .5))));
+		}))).child(row("settings", "settings", "Settings", () => run(COMMAND.settings))).child(row("help", "circle-help", "Help", () => run(COMMAND.palette))).child(div().w(1).h(12).flex_none().bg(tint(themeColor(t.muted), .5))));
 	}
 	render() {
 		return this.footer(theme());

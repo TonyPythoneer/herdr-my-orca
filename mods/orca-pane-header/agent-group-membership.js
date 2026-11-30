@@ -11,7 +11,7 @@ const STATUS_ORDER = [
 	STATUS.idle
 ];
 const LIVE_STATE = "live";
-function crewOf(all, address) {
+function agentGroupMembershipOf(all, address) {
 	if (!address) return {
 		managing: [],
 		managedBy: null
@@ -26,18 +26,18 @@ function crewOf(all, address) {
 function anyAgent(all, address) {
 	return all.find((t) => t.address === address && t.status) ?? null;
 }
-function crewMembers(crew) {
+function agentGroupMembers(agentGroup) {
 	const seen =                 new Set();
 	const members = [];
-	for (const t of [...crew.managing, ...crew.managedBy ? [crew.managedBy] : []]) {
+	for (const t of [...agentGroup.managing, ...agentGroup.managedBy ? [agentGroup.managedBy] : []]) {
 		if (seen.has(t.address)) continue;
 		seen.add(t.address);
 		members.push(t);
 	}
 	return members;
 }
-function crewGroups(crew) {
-	const members = crewMembers(crew);
+function agentGroupSections(agentGroup) {
+	const members = agentGroupMembers(agentGroup);
 	const byStatus =                 new Map();
 	for (const t of members) {
 		const status = t.status;
@@ -56,8 +56,8 @@ function crewGroups(crew) {
 	}
 	return groups;
 }
-function crewSignature(crew) {
-	return crewMembers(crew).map((t) => `${t.address}:${t.status}`).join(",");
+function agentGroupSignature(agentGroup) {
+	return agentGroupMembers(agentGroup).map((t) => `${t.address}:${t.status}`).join(",");
 }
 
-export { STATUS, STATUS_ORDER, crewGroups, crewMembers, crewOf, crewSignature };
+export { STATUS, STATUS_ORDER, agentGroupMembers, agentGroupMembershipOf, agentGroupSections, agentGroupSignature };

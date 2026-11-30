@@ -1,10 +1,20 @@
 import {
+  AGENT_SETTINGS__API_KEY_FIELD_ID_PREFIX,
+  AGENT_SETTINGS__CANCEL_NEW_PROVIDER_BUTTON_ID,
+  AGENT_SETTINGS__CHECK_PROVIDER_BUTTON_ID_PREFIX,
+  AGENT_SETTINGS__DELETE_PROVIDER_BUTTON_ID_PREFIX,
+  AGENT_SETTINGS__EDIT_PROVIDER_BUTTON_ID_PREFIX,
   AGENT_SETTINGS__MODEL_PROVIDERS_ID,
   AGENT_SETTINGS__PAGE_ROOT_ID,
   AGENT_SETTINGS__PROVIDER_HEADER_ID_PREFIX,
+  AGENT_SETTINGS__PROVIDER_HOST_FIELD_ID_PREFIX,
   AGENT_SETTINGS__PROVIDER_ITEM_ID_PREFIX,
+  AGENT_SETTINGS__PROVIDER_LINK_FIELD_ID_PREFIX,
   AGENT_SETTINGS__PROVIDER_MODEL_ITEM_ID_PREFIX,
+  AGENT_SETTINGS__PROVIDER_NAME_FIELD_ID_PREFIX,
   AGENT_SETTINGS__PROVIDER_OFFER_ID_PREFIX,
+  AGENT_SETTINGS__REPLACE_API_KEY_BUTTON_ID_PREFIX,
+  AGENT_SETTINGS__SAVE_PROVIDER_BUTTON_ID_PREFIX,
   AGENT_SETTINGS__TOGGLE_API_KEY_VISIBILITY_BUTTON_ID_PREFIX,
 } from "../../config/definitions/ui-ids/agent-settings-ids.js";
 import { div, svg, type Color, type NativeElement } from "gpui-kit";
@@ -190,14 +200,14 @@ function addModelProviderForm(owner: ProviderOwner, t: PartsTheme): NativeElemen
 function getProviderHealthPresentation(
   health: ProviderHealthState,
   t: PartsTheme,
-): { tone: Color; label: string } {
-  const map: Record<string, { tone: Color; label: string }> = {
-    healthy: { tone: t.done, label: "Healthy" },
-    checking: { tone: t.accent, label: "Checking…" },
-    unhealthy: { tone: t.blocked, label: "Unhealthy" },
-    unknown: { tone: t.dim, label: "Not checked" },
+): { color: Color; label: string } {
+  const map: Record<string, { color: Color; label: string }> = {
+    healthy: { color: t.done, label: "Healthy" },
+    checking: { color: t.accent, label: "Checking…" },
+    unhealthy: { color: t.blocked, label: "Unhealthy" },
+    unknown: { color: t.dim, label: "Not checked" },
   };
-  return map[health.state] ?? { tone: t.dim, label: "Not checked" };
+  return map[health.state] ?? { color: t.dim, label: "Not checked" };
 }
 
 function modelProviderDetail(owner: ProviderOwner, id: string, t: PartsTheme): NativeElement {
@@ -206,7 +216,7 @@ function modelProviderDetail(owner: ProviderOwner, id: string, t: PartsTheme): N
   const cards = owner.cards;
   const card = cards.get(id);
   const health = owner.providerHealthState(id);
-  const { tone: healthTone, label: healthLabel } = getProviderHealthPresentation(health, t);
+  const { color: healthColor, label: healthLabel } = getProviderHealthPresentation(health, t);
   const models = health.models?.length ? health.models : (record?.models ?? []);
   return v_flex()
     .w_full()
@@ -245,8 +255,8 @@ function modelProviderDetail(owner: ProviderOwner, id: string, t: PartsTheme): N
                 .child(record?.host ?? ""),
             ),
         )
-        .child(div().size(9).flex_none().rounded_full().bg(healthTone).tooltip(healthLabel))
-        .child(div().flex_none().text_size(11).text_color(healthTone).child(healthLabel)),
+        .child(div().size(9).flex_none().rounded_full().bg(healthColor).tooltip(healthLabel))
+        .child(div().flex_none().text_size(11).text_color(healthColor).child(healthLabel)),
     )
     .child(providerActionRow(owner, id, card, t, health.state))
     .when(health.error, (el) =>
@@ -274,7 +284,7 @@ function providerActionRow(
     .items_center()
     .child(
       owner.button(
-        `am-provider-check-${id}`,
+        `${AGENT_SETTINGS__CHECK_PROVIDER_BUTTON_ID_PREFIX}${id}`,
         "Check health",
         t,
         (_e, cx) => owner.refreshProviderHealth(id, cx),
@@ -283,7 +293,7 @@ function providerActionRow(
     )
     .child(
       owner.button(
-        `am-provider-edit-${id}`,
+        `${AGENT_SETTINGS__EDIT_PROVIDER_BUTTON_ID_PREFIX}${id}`,
         card?.open ? "Done editing" : "Edit provider",
         t,
         (_e, cx) => {
@@ -463,7 +473,7 @@ function providerApiKeyField(
   t: PartsTheme,
 ): NativeElement {
   if (record && !card.replacing) {
-    return fieldColumn(`am-key-${card.id}`, "API KEY", t).child(
+    return fieldColumn(`${AGENT_SETTINGS__API_KEY_FIELD_ID_PREFIX}${card.id}`, "API KEY", t).child(
       inputFrame(t)
         .child(
           div()
@@ -476,7 +486,7 @@ function providerApiKeyField(
         )
         .child(
           owner.button(
-            `am-key-replace-${card.id}`,
+            `${AGENT_SETTINGS__REPLACE_API_KEY_BUTTON_ID_PREFIX}${card.id}`,
             "Replace",
             t,
             (_e, cx) => {
@@ -489,7 +499,7 @@ function providerApiKeyField(
     );
   }
   return inputField(
-    `am-key-${card.id ?? "new"}`,
+    `${AGENT_SETTINGS__API_KEY_FIELD_ID_PREFIX}${card.id ?? "new"}`,
     "API KEY",
     card.key,
     { after: toggleApiKeyVisibilityButton(card, t) },
@@ -577,6 +587,12 @@ function modelProviderConfigurationForm(
   const info = linkInfo(card.link?.value() ?? "");
   const preview = providerIcon(card.fetched?.path);
   const offer = presetOffer(owner, card, t);
+  const field = (
+    prefix: string,
+    label: string,
+    input: Parameters<typeof inputField>[2],
+    options?: Parameters<typeof inputField>[3],
+  ) => inputField(`${prefix}${idPart}`, label, input, options, t);
   return v_flex()
     .w_full()
     .p(12)
@@ -588,8 +604,8 @@ function modelProviderConfigurationForm(
         .w_full()
         .gap(8)
         .flex_wrap()
-        .child(inputField(`am-name-${idPart}`, "NAME", card.name, undefined, t))
-        .child(inputField(`am-host-${idPart}`, "HOST", card.host, undefined, t)),
+        .child(field(AGENT_SETTINGS__PROVIDER_NAME_FIELD_ID_PREFIX, "NAME", card.name))
+        .child(field(AGENT_SETTINGS__PROVIDER_HOST_FIELD_ID_PREFIX, "HOST", card.host)),
     )
     .when(offer !== null, (inner) => inner.child(offer as NativeElement))
     .child(
@@ -599,12 +615,11 @@ function modelProviderConfigurationForm(
         .flex_wrap()
         .child(providerApiKeyField(owner, card, record, t))
         .child(
-          inputField(
-            `am-link-${idPart}`,
+          field(
+            AGENT_SETTINGS__PROVIDER_LINK_FIELD_ID_PREFIX,
             "PROJECT LINK · OPTIONAL (NAME AND ICON)",
             card.link,
             { before: icon({ icon: preview?.icon ?? HARD_DRIVE, tint: preview?.tint }, 20, t) },
-            t,
           ),
         ),
     )
@@ -617,14 +632,28 @@ function modelProviderConfigurationForm(
     .child(providerFormActions(owner, card, t));
 }
 
+function cancelNewProviderButton(
+  owner: ProviderOwner,
+  card: ProviderEditorState,
+  t: PartsTheme,
+): NativeElement {
+  return owner.button(
+    AGENT_SETTINGS__CANCEL_NEW_PROVIDER_BUTTON_ID,
+    "Cancel",
+    t,
+    (_e, cx) => owner.cancelNewCard(card, cx),
+    { height: 26, px: 10, color: t.muted, disabled: card.testing },
+  );
+}
+
 function providerFormActions(
   owner: ProviderOwner,
   card: ProviderEditorState,
   t: PartsTheme,
 ): NativeElement {
-  let tone = t.muted;
-  if (card.status?.tone === "blocked") tone = t.blocked;
-  else if (card.status?.tone === "done") tone = t.done;
+  let statusColor = t.muted;
+  if (card.status?.tone === "blocked") statusColor = t.blocked;
+  else if (card.status?.tone === "done") statusColor = t.done;
   return h_flex()
     .w_full()
     .gap(10)
@@ -632,7 +661,7 @@ function providerFormActions(
     .flex_wrap()
     .child(
       owner.button(
-        `am-save-${card.id ?? "new"}`,
+        `${AGENT_SETTINGS__SAVE_PROVIDER_BUTTON_ID_PREFIX}${card.id ?? "new"}`,
         card.testing ? "Testing…" : "Test and save",
         t,
         (_e, cx) => owner.saveCard(card, cx),
@@ -644,23 +673,14 @@ function providerFormActions(
         },
       ),
     )
-    .when(!card.id, (inner) =>
-      inner.child(
-        owner.button("am-cancel-new", "Cancel", t, (_e, cx) => owner.cancelNewCard(card, cx), {
-          height: 26,
-          px: 10,
-          color: t.muted,
-          disabled: card.testing,
-        }),
-      ),
-    )
+    .when(!card.id, (inner) => inner.child(cancelNewProviderButton(owner, card, t)))
     .when(card.status !== undefined, (inner) =>
       inner.child(
         div()
           .flex_1()
           .min_w(120)
           .text_size(11)
-          .text_color(tone)
+          .text_color(statusColor)
           .child(card.status!.text ?? ""),
       ),
     )
@@ -668,7 +688,7 @@ function providerFormActions(
     .when(card.id !== undefined, (inner) =>
       inner.child(
         owner.button(
-          `am-delete-${card.id}`,
+          `${AGENT_SETTINGS__DELETE_PROVIDER_BUTTON_ID_PREFIX}${card.id}`,
           "Delete",
           t,
           (_e, cx) => owner.deleteProvider(card, cx),

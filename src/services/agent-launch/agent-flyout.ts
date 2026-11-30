@@ -25,7 +25,7 @@ export {
 
 type ModelParser = (stdout: string) => ModelEntry[];
 
-export const hasFlyout = (key: string): boolean => Object.hasOwn(SPECS, key);
+export const hasAgentLaunchSpec = (key: string): boolean => Object.hasOwn(SPECS, key);
 
 export function sectionsOf(spec: AgentSpec) {
   if (spec.ui?.sections) return spec.ui.sections;

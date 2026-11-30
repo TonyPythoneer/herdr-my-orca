@@ -1,6 +1,6 @@
-export const TAB_BAR_EPSILON_PX = 1;
-export const TAB_BAR_SCROLL_FRACTION = 0.75;
-export const TAB_BAR_MIN_SCROLL_STEP_PX = 120;
+export const TAB_BAR__SCROLL_EPSILON_PX = 1;
+export const TAB_BAR__SCROLL_FRACTION = 0.75;
+export const TAB_BAR__MIN_SCROLL_STEP_PX = 120;
 
 export function tabBarContentWidth(widths: number[]): number {
   let total = 0;
@@ -51,17 +51,17 @@ export function tabBarArrowState(
   contentWidth: number,
 ): TabArrows {
   const maxScrollLeft = tabBarMaxScroll(viewportWidth, contentWidth);
-  const hasOverflow = maxScrollLeft > TAB_BAR_EPSILON_PX;
+  const hasOverflow = maxScrollLeft > TAB_BAR__SCROLL_EPSILON_PX;
   return {
     maxScrollLeft,
     hasOverflow,
-    leftDisabled: !hasOverflow || scrollLeft <= TAB_BAR_EPSILON_PX,
-    rightDisabled: !hasOverflow || scrollLeft >= maxScrollLeft - TAB_BAR_EPSILON_PX,
+    leftDisabled: !hasOverflow || scrollLeft <= TAB_BAR__SCROLL_EPSILON_PX,
+    rightDisabled: !hasOverflow || scrollLeft >= maxScrollLeft - TAB_BAR__SCROLL_EPSILON_PX,
   };
 }
 
 export function tabBarScrollStep(viewportWidth: number): number {
-  return Math.max(TAB_BAR_MIN_SCROLL_STEP_PX, viewportWidth * TAB_BAR_SCROLL_FRACTION);
+  return Math.max(TAB_BAR__MIN_SCROLL_STEP_PX, viewportWidth * TAB_BAR__SCROLL_FRACTION);
 }
 
 export function tabBarScrollTarget(

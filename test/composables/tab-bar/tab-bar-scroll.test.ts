@@ -1,8 +1,8 @@
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
-  TAB_BAR_EPSILON_PX,
-  TAB_BAR_MIN_SCROLL_STEP_PX,
+  TAB_BAR__SCROLL_EPSILON_PX,
+  TAB_BAR__MIN_SCROLL_STEP_PX,
   clampTabBarScroll,
   revealTabBarSlot,
   tabBarActiveSlot,
@@ -63,7 +63,7 @@ test("Test A: the active tab docks left and later tabs keep scrolling to the rea
     assert.equal(slot.side, "start");
     assert.equal(slot.maxScrollLeft, maxScrollLeft, "docking never changes the scroll limits");
     const arrows = tabBarArrowState(scrollLeft, VIEWPORT, contentWidth);
-    assert.equal(arrows.rightDisabled, scrollLeft >= maxScrollLeft - TAB_BAR_EPSILON_PX);
+    assert.equal(arrows.rightDisabled, scrollLeft >= maxScrollLeft - TAB_BAR__SCROLL_EPSILON_PX);
   }
 
   const end = slotAt(maxScrollLeft, activeIndex);
@@ -139,7 +139,7 @@ test("Test D: arrow states follow the track only, never the dock", () => {
     rightDisabled: false,
   });
 
-  const narrow = tabBarArrowState(0, VIEWPORT, VIEWPORT - TAB_BAR_EPSILON_PX);
+  const narrow = tabBarArrowState(0, VIEWPORT, VIEWPORT - TAB_BAR__SCROLL_EPSILON_PX);
   assert.equal(narrow.hasOverflow, false);
   assert.equal(narrow.leftDisabled, true);
   assert.equal(narrow.rightDisabled, true);
@@ -150,7 +150,7 @@ test("Test D: arrow states follow the track only, never the dock", () => {
 
 test("arrow presses move most of a screen and stop at the real limits", () => {
   assert.equal(tabBarScrollStep(VIEWPORT), 450);
-  assert.equal(tabBarScrollStep(80), TAB_BAR_MIN_SCROLL_STEP_PX);
+  assert.equal(tabBarScrollStep(80), TAB_BAR__MIN_SCROLL_STEP_PX);
   assert.equal(tabBarScrollTarget(0, VIEWPORT, contentWidth, "end"), 450);
   assert.equal(tabBarScrollTarget(450, VIEWPORT, contentWidth, "end"), 900);
   assert.equal(tabBarScrollTarget(1300, VIEWPORT, contentWidth, "end"), maxScrollLeft);

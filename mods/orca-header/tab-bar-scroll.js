@@ -1,6 +1,6 @@
-const TAB_BAR_EPSILON_PX = 1;
-const TAB_BAR_SCROLL_FRACTION = .75;
-const TAB_BAR_MIN_SCROLL_STEP_PX = 120;
+const TAB_BAR__SCROLL_EPSILON_PX = 1;
+const TAB_BAR__SCROLL_FRACTION = .75;
+const TAB_BAR__MIN_SCROLL_STEP_PX = 120;
 function tabBarContentWidth(widths) {
 	let total = 0;
 	for (const width of widths) total += width > 0 ? width : 0;
@@ -29,7 +29,7 @@ function tabBarArrowState(scrollLeft, viewportWidth, contentWidth) {
 	};
 }
 function tabBarScrollStep(viewportWidth) {
-	return Math.max(120, viewportWidth * TAB_BAR_SCROLL_FRACTION);
+	return Math.max(120, viewportWidth * TAB_BAR__SCROLL_FRACTION);
 }
 function tabBarScrollTarget(scrollLeft, viewportWidth, contentWidth, direction) {
 	const step = tabBarScrollStep(viewportWidth);
@@ -68,4 +68,4 @@ function revealTabBarSlot(scrollLeft, viewportWidth, contentWidth, left, width) 
 	return clampTabBarScroll(next, viewportWidth, contentWidth);
 }
 
-export { TAB_BAR_EPSILON_PX, TAB_BAR_MIN_SCROLL_STEP_PX, TAB_BAR_SCROLL_FRACTION, clampTabBarScroll, revealTabBarSlot, tabBarActiveSlot, tabBarArrowState, tabBarCanDock, tabBarContentWidth, tabBarDockedLeft, tabBarMaxScroll, tabBarOffset, tabBarScrollStep, tabBarScrollTarget };
+export { TAB_BAR__MIN_SCROLL_STEP_PX, TAB_BAR__SCROLL_EPSILON_PX, TAB_BAR__SCROLL_FRACTION, clampTabBarScroll, revealTabBarSlot, tabBarActiveSlot, tabBarArrowState, tabBarCanDock, tabBarContentWidth, tabBarDockedLeft, tabBarMaxScroll, tabBarOffset, tabBarScrollStep, tabBarScrollTarget };

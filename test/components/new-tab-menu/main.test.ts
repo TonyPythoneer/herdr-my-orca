@@ -158,7 +158,7 @@ test("local inventory is ready after probes, managed commands launch only while 
 test("flyout centers under the menu, then clamps to the viewport", () => {
   const menu = new NewMenu();
   const agent: AgentRow = { key: "codex" };
-  assert.equal(menu.flyoutAt(agent), "pointer");
+  assert.equal(menu.agentLaunchOptionsAt(agent), "pointer");
   for (const [width, left, right, bottom, x, y] of [
     [1200, 400, 600, 60, 260, 66],
     [900, 100, 200, 80, 8, 86],
@@ -167,7 +167,7 @@ test("flyout centers under the menu, then clamps to the viewport", () => {
   ]) {
     globals.window = { viewport_size: () => ({ width, height: 600 }) };
     menu.rowEdge = { key: "codex", left, right, bottom };
-    assert.deepEqual(menu.flyoutAt(agent), { x, y });
+    assert.deepEqual(menu.agentLaunchOptionsAt(agent), { x, y });
   }
 });
 test("a stale local inventory drops back to the family catalog, and a fresh one supplies local run overrides", async () => {

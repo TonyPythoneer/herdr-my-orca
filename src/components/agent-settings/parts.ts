@@ -1,3 +1,4 @@
+import { AGENT_SETTINGS__BACK_TO_TERMINALS_BUTTON_ID } from "../../config/definitions/ui-ids/agent-settings-ids.js";
 import { div, svg, image, type Color, type NativeElement } from "gpui-kit";
 import { h_flex, v_flex, type ColorTokens } from "gpui-base";
 import { settings } from "herdr";
@@ -216,7 +217,7 @@ export function group(title: string, note: string, t: PartsTheme): NativeElement
 
 export function backButton(t: PartsTheme, onActivate: unknown): NativeElement {
   return IconButton(
-    "am-back",
+    AGENT_SETTINGS__BACK_TO_TERMINALS_BUTTON_ID,
     "Back to terminals",
     svg("mods/orca-assets/chevron-left--orca-agent-settings.svg").size(
       AGENT_SETTINGS__BACK_ICON_SIZE_PX,

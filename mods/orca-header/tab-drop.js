@@ -1,6 +1,6 @@
-import { TAB_BAR__DRAG_POLL_MS, TAB_BAR__DROP_INITIAL_TRACE_TICK_COUNT, TAB_BAR__DROP_MOUNT_POLL_LIMIT_COUNT, TAB_BAR__DROP_STATUS_BAR_HEIGHT_PX, TAB_BAR__DROP_STILL_TICK_COUNT } from "./tab-bar.js";
 import { edgeZone } from "./drop-zone.js";
 import { find, layoutTree, scaledWidth, visibleSize, zoomOf } from "./header-layout.js";
+import { TAB_DRAG__DROP_STILL_TICK_COUNT, TAB_DRAG__INITIAL_TRACE_TICK_COUNT, TAB_DRAG__MOUNT_POLL_LIMIT, TAB_DRAG__POLL_INTERVAL_MS, TAB_DRAG__STATUS_BAR_HEIGHT_PX } from "./tab-drag-policy.js";
 import { closeOverlay, openOverlay, panes, run, setShared, shared, spaces, writeTextFile } from "herdr";
 
                                        

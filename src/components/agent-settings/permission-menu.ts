@@ -250,7 +250,7 @@ function suffixChildren(
 }
 
 function menuItem(menuId: string, item: MenuItem, active: boolean, t: PartsTheme): NativeElement {
-  const tone = item.warn ? t.blocked : t.foreground;
+  const textColor = item.warn ? t.blocked : t.foreground;
   const choice = item.choice ?? "";
   const description = item.description ?? "";
   const detail = item.detail ?? "";
@@ -289,8 +289,8 @@ function menuItem(menuId: string, item: MenuItem, active: boolean, t: PartsTheme
               h_flex()
                 .gap(6)
                 .items_center()
-                .when(choice, (el) => el.child(permissionIcon(choice, tone)))
-                .child(div().text_size(12).font_medium().text_color(tone).child(item.label))
+                .when(choice, (el) => el.child(permissionIcon(choice, textColor)))
+                .child(div().text_size(12).font_medium().text_color(textColor).child(item.label))
                 .when(item.suffix, (el) => suffixChildren(el, item.suffix, t)),
             )
             .when(description, (el) =>
@@ -317,7 +317,7 @@ type PermissionSelectSpec = {
 };
 
 export function permissionSelect(spec: PermissionSelectSpec, t: PartsTheme): NativeElement {
-  const tone = spec.warn ? t.blocked : t.foreground;
+  const textColor = spec.warn ? t.blocked : t.foreground;
   const prefix = spec.prefix ?? "";
   const trigger = h_flex()
     .id(`${AGENT_SETTINGS__PERMISSION_ITEM_ID_PREFIX}${spec.id}`)
@@ -334,11 +334,11 @@ export function permissionSelect(spec: PermissionSelectSpec, t: PartsTheme): Nat
     .role("button")
     .accessibility_label(`${spec.label}: choose permission`)
     .tooltip("Choose how much this agent may do without asking")
-    .child(permissionIcon(spec.choice, tone))
+    .child(permissionIcon(spec.choice, textColor))
     .when(prefix, (el) =>
       el.child(div().text_size(12).font_medium().text_color(t.muted).child(`${prefix} ·`)),
     )
-    .child(div().text_size(12).font_medium().text_color(tone).child(spec.label))
+    .child(div().text_size(12).font_medium().text_color(textColor).child(spec.label))
     .child(
       svg("mods/orca-assets/chevron-down--orca-agent-settings.svg")
         .size(12)

@@ -20,7 +20,7 @@ import {
   handleMouseDown,
   renderTabItem,
   tint,
-  TAB_BAR_SLIDE_MS,
+  TAB_BAR__SLIDE_MS,
   type TabBarFrame,
 } from "./tab-item.js";
 import type { HeaderTheme, LayoutNode, Tabs, WindowState } from "./types.js";
@@ -125,7 +125,7 @@ function tabBarList(view: Tabs, frame: TabTrackFrame): NativeElement {
     .gap(0)
     .flex_none()
     .when(view.sliding(), (el) =>
-      el.transition("left", { duration: TAB_BAR_SLIDE_MS, easing: "ease-out" as const }),
+      el.transition("left", { duration: TAB_BAR__SLIDE_MS, easing: "ease-out" as const }),
     )
     .children(
       shown.map((tab, index) =>
