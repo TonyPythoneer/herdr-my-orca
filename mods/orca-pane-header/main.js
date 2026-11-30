@@ -1,3 +1,4 @@
+import { MOD__ORCA_CONTEXT_MENU_ID, MOD__ORCA_PANE_HEADER_ID } from "./mod-ids.js";
 import { PANE_HEADER__CLOSE_PANE_ID_PREFIX, PANE_HEADER__CLOSE_PANE_TITLE_ID_PREFIX, PANE_HEADER__CLOSE_TAB_FROM_PANE_ID_PREFIX, PANE_HEADER__CLOSE_TAB_FROM_PANE_TITLE_ID_PREFIX, PANE_HEADER__OPEN_PANE_ACTIONS_BUTTON_ID_PREFIX, PANE_HEADER__OPEN_PANE_COMMANDS_ID_PREFIX, PANE_HEADER__ROOT_ID_PREFIX, PANE_HEADER__SPLIT_PANE_DOWN_ID_PREFIX, PANE_HEADER__SPLIT_PANE_RIGHT_FROM_TITLE_ID_PREFIX, PANE_HEADER__SPLIT_PANE_RIGHT_ID_PREFIX } from "./pane-header-ids.js";
 import { IconButton } from "./icon-button.js";
 import { agentGroupMembers, agentGroupMembershipOf, agentGroupSignature, paneAddressOf, paneIsGone } from "./agent-group-membership.js";
@@ -22,8 +23,8 @@ const MOUSE = {
 	left: "left",
 	right: "right"
 };
-const PANE_HEADER_MOD = "orca-pane-header";
-const CONTEXT_MENU_MOD = "orca-context-menu";
+const PANE_HEADER_MOD = MOD__ORCA_PANE_HEADER_ID;
+const CONTEXT_MENU_MOD = MOD__ORCA_CONTEXT_MENU_ID;
 const PALETTE = {
 	header: "#141416",
 	focusedBorder: "#ffffff24",

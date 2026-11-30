@@ -600,6 +600,27 @@
       ]
     },
     {
+      "source": "src/config/definitions/mod-ids.ts",
+      "outputs": [
+        "mods/orca-agent-flyout/mod-ids.js",
+        "mods/orca-agent-settings/mod-ids.js",
+        "mods/orca-changes/mod-ids.js",
+        "mods/orca-context-menu/mod-ids.js",
+        "mods/orca-diff/mod-ids.js",
+        "mods/orca-files/mod-ids.js",
+        "mods/orca-float-workspace/mod-ids.js",
+        "mods/orca-header/mod-ids.js",
+        "mods/orca-landing/mod-ids.js",
+        "mods/orca-pane-header/mod-ids.js",
+        "mods/orca-right-sidebar-placeholders/mod-ids.js",
+        "mods/orca-sidebar-projects/mod-ids.js",
+        "mods/orca-split-menu/mod-ids.js",
+        "mods/orca-status-ports/mod-ids.js",
+        "mods/orca-tab-dropdown/mod-ids.js",
+        "mods/orca-workspace-settings/mod-ids.js"
+      ]
+    },
+    {
       "source": "src/config/definitions/tasks-storage.ts",
       "outputs": ["mods/orca-tasks/tasks-storage.js", "mods/orca-status-footer/tasks-storage.js"]
     },

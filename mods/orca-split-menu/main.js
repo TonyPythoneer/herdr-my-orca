@@ -1,3 +1,4 @@
+import { MOD__ORCA_CHANGES_ID, MOD__ORCA_FILES_ID } from "./mod-ids.js";
 import { SPLIT_MENU__CLOSE_SPLIT_PANE_ID, SPLIT_MENU__ROOT_ID, SPLIT_MENU__SPLIT_DOWN_WITH_FILE_BROWSER_ID, SPLIT_MENU__SPLIT_DOWN_WITH_GIT_CHANGES_ID, SPLIT_MENU__SPLIT_IN_FOLDER_DOWN_ID, SPLIT_MENU__SPLIT_IN_FOLDER_RIGHT_ID, SPLIT_MENU__SPLIT_RIGHT_WITH_FILE_BROWSER_ID, SPLIT_MENU__SPLIT_RIGHT_WITH_GIT_CHANGES_ID, SPLIT_MENU__SPLIT_TERMINAL_DOWN_ID, SPLIT_MENU__SPLIT_TERMINAL_LEFT_ID, SPLIT_MENU__SPLIT_TERMINAL_RIGHT_ID, SPLIT_MENU__SPLIT_TERMINAL_UP_ID, SPLIT_MENU__TOGGLE_PANE_EXPANSION_ID } from "./split-menu-ids.js";
 import { SPLIT_MENU__HEADER_HINT_TEXT_SIZE_PX, SPLIT_MENU__HEADER_LABEL_TEXT_SIZE_PX, SPLIT_MENU__HEADER_PADDING_BOTTOM_PX, SPLIT_MENU__HEADER_PADDING_TOP_PX, SPLIT_MENU__HEADER_PADDING_X_PX, SPLIT_MENU__ICON_SIZE_PX, SPLIT_MENU__ROOT_PADDING_PX, SPLIT_MENU__ROOT_TEXT_SIZE_PX, SPLIT_MENU__ROW_GAP_PX, SPLIT_MENU__ROW_HEIGHT_PX, SPLIT_MENU__ROW_LINE_HEIGHT_PX, SPLIT_MENU__ROW_PADDING_X_PX, SPLIT_MENU__ROW_RADIUS_PX, SPLIT_MENU__SEPARATOR_HEIGHT_PX, SPLIT_MENU__SEPARATOR_MARGIN_X_PX, SPLIT_MENU__SEPARATOR_MARGIN_Y_PX, SPLIT_MENU__SHORTCUT_PADDING_LEFT_PX, SPLIT_MENU__SHORTCUT_TEXT_SIZE_PX } from "./split-menu-layout.js";
 import { View, div, svg } from "gpui-kit";
@@ -69,7 +70,7 @@ const SPLIT_ROWS = [
 		keys: ["f"],
 		section: "mods",
 		direction: "right",
-		mod: "orca-files"
+		mod: MOD__ORCA_FILES_ID
 	},
 	{
 		id: "split-down-files",
@@ -80,7 +81,7 @@ const SPLIT_ROWS = [
 		keys: ["shift+f"],
 		section: "mods",
 		direction: "down",
-		mod: "orca-files"
+		mod: MOD__ORCA_FILES_ID
 	},
 	{
 		id: "split-right-changes",
@@ -91,7 +92,7 @@ const SPLIT_ROWS = [
 		keys: ["c"],
 		section: "mods",
 		direction: "right",
-		mod: "orca-changes"
+		mod: MOD__ORCA_CHANGES_ID
 	},
 	{
 		id: "split-down-changes",
@@ -102,7 +103,7 @@ const SPLIT_ROWS = [
 		keys: ["shift+c"],
 		section: "mods",
 		direction: "down",
-		mod: "orca-changes"
+		mod: MOD__ORCA_CHANGES_ID
 	}
 ];
 const FOLDER_ROWS = [{

@@ -1,3 +1,4 @@
+import { MOD__ORCA_AGENT_FLYOUT_ID } from "./mod-ids.js";
 import { NEW_TAB_MENU__BACK_TO_AGENT_LIST_ID, NEW_TAB_MENU__MODEL_PICKER_ID, NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX, NEW_TAB_MENU__NEW_TERMINAL_TAB_ID, NEW_TAB_MENU__OPEN_AGENT_SETTINGS_ID, NEW_TAB_MENU__POPUP_ID, NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX, NEW_TAB_MENU__TIP_ID_PREFIX } from "./new-tab-menu-ids.js";
 import { NEW_TAB_MENU__ASSET_PATHS } from "./new-tab-menu-assets.js";
 import { LAYOUT__AGENT_SETTINGS_PAGE_ID, LAYOUT__CENTER_STACK_ID } from "./layout-ids.js";
@@ -367,7 +368,7 @@ var NewMenu = class extends View {
 		if (open?.key === agent.key && !launchNow) return;
 		if (open?.id) closeOverlay(open.id);
 		const id = openOverlay({
-			mod: "orca-agent-flyout",
+			mod: MOD__ORCA_AGENT_FLYOUT_ID,
 			kind: "window",
 			width: 480,
 			at: this.agentLaunchOptionsAt(agent),

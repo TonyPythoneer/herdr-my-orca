@@ -1,3 +1,4 @@
+import { MOD__ORCA_CONTEXT_MENU_ID } from "./mod-ids.js";
 import { LAYOUT__CENTER_STACK_ID, LAYOUT__TERMINALS_PAGE_ID } from "./layout-ids.js";
 import { SIDEBAR_PROJECTS__MAX_RETAINED_OPERATIONS_COUNT, SIDEBAR_PROJECTS__NEW_CHECK_INTERVAL_MS, SIDEBAR_PROJECTS__SAVED_CHECK_INTERVAL_MS, SIDEBAR_PROJECTS__STALE_CHECK_TTL_MS, SIDEBAR_PROJECTS__WORKSPACE_REFRESH_INTERVAL_MS } from "./sidebar-projects-policy.js";
 import { avatarFile, avatarUrlFor, ensureAvatar, parseRemote, tint } from "./project.js";
@@ -776,7 +777,7 @@ var Spaces = class extends View {
 		const s = spaces().find((x) => x.id === w.id);
 		const path = s ? place(s, panes()) : g?.top ?? w.folder ?? null;
 		openOverlay({
-			mod: "orca-context-menu",
+			mod: MOD__ORCA_CONTEXT_MENU_ID,
 			kind: "popup",
 			width: 208,
 			height: 320,
@@ -1030,7 +1031,7 @@ var Spaces = class extends View {
 	}
 	openGroupMenu(w, g, groupSpaces) {
 		openOverlay({
-			mod: "orca-context-menu",
+			mod: MOD__ORCA_CONTEXT_MENU_ID,
 			kind: "popup",
 			width: 176,
 			height: 248,

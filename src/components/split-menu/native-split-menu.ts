@@ -1,3 +1,4 @@
+import { MOD__ORCA_CHANGES_ID, MOD__ORCA_FILES_ID } from "../../config/definitions/mod-ids.js";
 import {
   SPLIT_MENU__ROOT_ID,
   SPLIT_MENU__SPLIT_TERMINAL_RIGHT_ID,
@@ -142,7 +143,7 @@ const SPLIT_ROWS: SplitSpec[] = [
     keys: ["f"],
     section: "mods",
     direction: "right",
-    mod: "orca-files",
+    mod: MOD__ORCA_FILES_ID,
   },
   {
     id: "split-down-files",
@@ -153,7 +154,7 @@ const SPLIT_ROWS: SplitSpec[] = [
     keys: ["shift+f"],
     section: "mods",
     direction: "down",
-    mod: "orca-files",
+    mod: MOD__ORCA_FILES_ID,
   },
   {
     id: "split-right-changes",
@@ -164,7 +165,7 @@ const SPLIT_ROWS: SplitSpec[] = [
     keys: ["c"],
     section: "mods",
     direction: "right",
-    mod: "orca-changes",
+    mod: MOD__ORCA_CHANGES_ID,
   },
   {
     id: "split-down-changes",
@@ -175,7 +176,7 @@ const SPLIT_ROWS: SplitSpec[] = [
     keys: ["shift+c"],
     section: "mods",
     direction: "down",
-    mod: "orca-changes",
+    mod: MOD__ORCA_CHANGES_ID,
   },
 ];
 

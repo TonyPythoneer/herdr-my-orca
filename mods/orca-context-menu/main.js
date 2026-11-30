@@ -1,3 +1,4 @@
+import { MOD__ORCA_HANDOFF_ID, MOD__ORCA_HEADER_ID, MOD__ORCA_SPLIT_MENU_ID, MOD__ORCA_WORKTREE_ID } from "./mod-ids.js";
 import { CONTEXT_MENU__COMMAND_ID_PREFIX, CONTEXT_MENU__ROOT_ID } from "./context-menu-ids.js";
 import { copyText } from "./clip.js";
 import { classifyCheckout } from "./checkout-kind.js";
@@ -156,7 +157,7 @@ const INSET_COMMANDS = [
 const ORCA_PREFIX = "orca-context-menu.";
 function openConfirmClose(confirmClose, size = CONTEXT_MENU__CONFIRM_DIALOG_SIZE_PX) {
 	openOverlay({
-		mod: "orca-header",
+		mod: MOD__ORCA_HEADER_ID,
 		kind: CONTEXT_MENU__OVERLAY_KIND.dialog,
 		modal: true,
 		...size,
@@ -224,7 +225,7 @@ function terminalDialog(size, action) {
 	return (args) => {
 		focusPane(args?.pane);
 		openOverlay({
-			mod: "orca-handoff",
+			mod: MOD__ORCA_HANDOFF_ID,
 			kind: CONTEXT_MENU__OVERLAY_KIND.dialog,
 			...size,
 			props: {
@@ -274,7 +275,7 @@ function splitPane(args, { p }) {
 function openWorktreeDialog(args) {
 	const picker = args.action === "open" || args.action === "switch";
 	openOverlay({
-		mod: "orca-worktree",
+		mod: MOD__ORCA_WORKTREE_ID,
 		kind: CONTEXT_MENU__OVERLAY_KIND.dialog,
 		...picker ? CONTEXT_MENU__WORKTREE_PICKER_DIALOG_SIZE_PX : CONTEXT_MENU__WORKTREE_CONFIRM_DIALOG_SIZE_PX,
 		props: args

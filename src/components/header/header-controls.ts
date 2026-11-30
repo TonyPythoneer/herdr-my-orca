@@ -1,3 +1,4 @@
+import { MOD__ORCA_TAB_DROPDOWN_ID } from "../../config/definitions/mod-ids.js";
 import {
   HEADER__CLOSE_WINDOW_BUTTON_ID,
   HEADER__ACTIVE_TAB_BOTTOM_CURVE_ID_PREFIX,
@@ -264,7 +265,7 @@ export function addEndControls(
     .child(
       tabNew(() =>
         openOverlay({
-          mod: "orca-tab-dropdown",
+          mod: MOD__ORCA_TAB_DROPDOWN_ID,
           kind: "popup",
           frame: "none",
           width: 288,

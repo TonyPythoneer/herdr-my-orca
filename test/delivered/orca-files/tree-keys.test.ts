@@ -3,6 +3,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { resolveTreeKey } from "../../../mods/orca-files/tree-nav.js";
+import {
+  MOD__ORCA_CONFIRM_ID,
+  MOD__ORCA_FILES_ID,
+} from "../../../src/config/definitions/mod-ids.js";
 
 function fixture() {
   const space = { active: true, folder: "/repo", machine: null, id: "space" };
@@ -42,6 +46,8 @@ function fixture() {
     canEditPath: async () => true,
     writeEditorFile: async () => {},
     resolveTreeKey,
+    MOD__ORCA_CONFIRM_ID,
+    MOD__ORCA_FILES_ID,
   };
   vm.runInNewContext(source + "\nglobalThis.Files = Files;", scope);
   const view = new scope.Files();

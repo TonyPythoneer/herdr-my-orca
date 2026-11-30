@@ -1,3 +1,4 @@
+import { MOD__ORCA_DIFF_ID, MOD__ORCA_FILES_ID } from "../../config/definitions/mod-ids.js";
 import {
   SOURCE_CONTROL__CHANGES_SECTION_ID,
   SOURCE_CONTROL__CHANGE_LIST_VIEWPORT_ID,
@@ -678,21 +679,26 @@ export default class Changes extends View {
     setShared("orca-diff.target", target);
     const tab = focused()?.tab,
       inTab = panes().filter((p) => p.tab === tab);
-    if (inTab.some((p) => p.mod === "orca-diff")) {
+    if (inTab.some((p) => p.mod === MOD__ORCA_DIFF_ID)) {
       run("orca-diff.show");
       return;
     }
     const host = inTab.find((p) => p.focused && !p.mod) ?? inTab.find((p) => !p.mod);
     if (host)
-      run("pane.split", { direction: "right", pane: host.pane, mod: "orca-diff", props: target });
-    else run("tab.new", { mod: "orca-diff", props: target });
+      run("pane.split", {
+        direction: "right",
+        pane: host.pane,
+        mod: MOD__ORCA_DIFF_ID,
+        props: target,
+      });
+    else run("tab.new", { mod: MOD__ORCA_DIFF_ID, props: target });
   }
 
   openEntry(f: EntryLike, root: string | null | undefined = this.root): void {
     const cwd = location().cwd;
     if (!root || !cwd) return;
     const file = relPath(cwd, `${root.replace(/\/+$/, "")}/${f.path}`);
-    run("tab.new", { mod: "orca-files", props: { file } });
+    run("tab.new", { mod: MOD__ORCA_FILES_ID, props: { file } });
   }
 
   resolveConflict(

@@ -1,0 +1,26 @@
+const MOD__ORCA_AGENT_FLYOUT_ID = "orca-agent-flyout";
+const MOD__ORCA_AGENT_SETTINGS_ID = "orca-agent-settings";
+const MOD__ORCA_CHANGES_ID = "orca-changes";
+const MOD__ORCA_CONFIRM_ID = "orca-confirm";
+const MOD__ORCA_CONTEXT_MENU_ID = "orca-context-menu";
+const MOD__ORCA_DIFF_ID = "orca-diff";
+const MOD__ORCA_FILES_ID = "orca-files";
+const MOD__ORCA_FLOAT_WORKSPACE_ID = "orca-float-workspace";
+const MOD__ORCA_HANDOFF_ID = "orca-handoff";
+const MOD__ORCA_HEADER_ID = "orca-header";
+const MOD__ORCA_LANDING_ID = "orca-landing";
+const MOD__ORCA_PANE_HEADER_ID = "orca-pane-header";
+const MOD__ORCA_RIGHT_SIDEBAR_AGENTS_ID = "orca-right-sidebar-agents";
+const MOD__ORCA_RIGHT_SIDEBAR_HEADER_ID = "orca-right-sidebar-header";
+const MOD__ORCA_RIGHT_SIDEBAR_PLACEHOLDERS_ID = "orca-right-sidebar-placeholders";
+const MOD__ORCA_SIDEBAR_PROJECTS_ID = "orca-sidebar-projects";
+const MOD__ORCA_SPLIT_MENU_ID = "orca-split-menu";
+const MOD__ORCA_STATUS_BAR_ID = "orca-status-bar";
+const MOD__ORCA_STATUS_FOOTER_ID = "orca-status-footer";
+const MOD__ORCA_STATUS_PORTS_ID = "orca-status-ports";
+const MOD__ORCA_TAB_DROPDOWN_ID = "orca-tab-dropdown";
+const MOD__ORCA_TASKS_ID = "orca-tasks";
+const MOD__ORCA_WORKSPACE_SETTINGS_ID = "orca-workspace-settings";
+const MOD__ORCA_WORKTREE_ID = "orca-worktree";
+
+export { MOD__ORCA_AGENT_FLYOUT_ID, MOD__ORCA_AGENT_SETTINGS_ID, MOD__ORCA_CHANGES_ID, MOD__ORCA_CONFIRM_ID, MOD__ORCA_CONTEXT_MENU_ID, MOD__ORCA_DIFF_ID, MOD__ORCA_FILES_ID, MOD__ORCA_FLOAT_WORKSPACE_ID, MOD__ORCA_HANDOFF_ID, MOD__ORCA_HEADER_ID, MOD__ORCA_LANDING_ID, MOD__ORCA_PANE_HEADER_ID, MOD__ORCA_RIGHT_SIDEBAR_AGENTS_ID, MOD__ORCA_RIGHT_SIDEBAR_HEADER_ID, MOD__ORCA_RIGHT_SIDEBAR_PLACEHOLDERS_ID, MOD__ORCA_SIDEBAR_PROJECTS_ID, MOD__ORCA_SPLIT_MENU_ID, MOD__ORCA_STATUS_BAR_ID, MOD__ORCA_STATUS_FOOTER_ID, MOD__ORCA_STATUS_PORTS_ID, MOD__ORCA_TAB_DROPDOWN_ID, MOD__ORCA_TASKS_ID, MOD__ORCA_WORKSPACE_SETTINGS_ID, MOD__ORCA_WORKTREE_ID };

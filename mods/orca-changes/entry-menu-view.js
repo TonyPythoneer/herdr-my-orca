@@ -1,3 +1,4 @@
+import { MOD__ORCA_FILES_ID } from "./mod-ids.js";
 import { SOURCE_CONTROL__DISABLED_OPACITY, SOURCE_CONTROL__ENTRY_MENU_ITEM_HEIGHT_PX, SOURCE_CONTROL__ICON_SIZE_PX } from "./source-control-layout.js";
 import { SOURCE_CONTROL__CONTEXT_MENU_ITEM_ID_PREFIX, SOURCE_CONTROL__ENTRY_MENU_ID } from "./source-control-ids.js";
 import { conflictResolutions, isKeepDeletion } from "./change-status.js";
@@ -28,7 +29,7 @@ function openEntryInExplorer(target, entry, abs) {
 	const cwd = location().cwd;
 	const file = cwd ? relPath(cwd, abs) : entry.path;
 	run("tab.new", {
-		mod: "orca-files",
+		mod: MOD__ORCA_FILES_ID,
 		props: { file }
 	});
 }

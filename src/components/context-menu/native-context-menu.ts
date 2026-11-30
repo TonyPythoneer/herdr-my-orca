@@ -1,4 +1,10 @@
 import {
+  MOD__ORCA_HANDOFF_ID,
+  MOD__ORCA_HEADER_ID,
+  MOD__ORCA_SPLIT_MENU_ID,
+  MOD__ORCA_WORKTREE_ID,
+} from "../../config/definitions/mod-ids.js";
+import {
   CONTEXT_MENU__COMMAND_ID_PREFIX,
   CONTEXT_MENU__ROOT_ID,
 } from "../../config/definitions/ui-ids/context-menu-ids.js";
@@ -154,7 +160,7 @@ const ICON_BY_COMMAND = new Map<string, IconResolver>([
   [CONTEXT_MENU__COMMAND_ID.forgetProject, () => "trash"],
   [
     CONTEXT_MENU__COMMAND_ID.modOpen,
-    (_label, args) => (args?.name === "orca-split-menu" ? "panel-right-close" : undefined),
+    (_label, args) => (args?.name === MOD__ORCA_SPLIT_MENU_ID ? "panel-right-close" : undefined),
   ],
   [
     CONTEXT_MENU__COMMAND_ID.paneSplit,
@@ -363,7 +369,7 @@ function openConfirmClose(
   size = CONTEXT_MENU__CONFIRM_DIALOG_SIZE_PX,
 ): void {
   openOverlay({
-    mod: "orca-header",
+    mod: MOD__ORCA_HEADER_ID,
     kind: CONTEXT_MENU__OVERLAY_KIND.dialog,
     modal: true,
     ...size,
@@ -436,7 +442,7 @@ function terminalDialog(size: { width: number; height: number }, action: string)
   return (args) => {
     focusPane(args?.pane);
     openOverlay({
-      mod: "orca-handoff",
+      mod: MOD__ORCA_HANDOFF_ID,
       kind: CONTEXT_MENU__OVERLAY_KIND.dialog,
       ...size,
       props: { action, terminal: args!.terminal, pane: args!.pane },
@@ -492,7 +498,7 @@ function splitPane(args: RowArgs | undefined, { p }: ActionContext): void {
 function openWorktreeDialog(args: RowArgs | undefined): void {
   const picker = args!.action === "open" || args!.action === "switch";
   openOverlay({
-    mod: "orca-worktree",
+    mod: MOD__ORCA_WORKTREE_ID,
     kind: CONTEXT_MENU__OVERLAY_KIND.dialog,
     ...(picker
       ? CONTEXT_MENU__WORKTREE_PICKER_DIALOG_SIZE_PX

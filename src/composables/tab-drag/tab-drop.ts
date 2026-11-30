@@ -1,3 +1,4 @@
+import { MOD__ORCA_HEADER_ID } from "../../config/definitions/mod-ids.js";
 import type { AsyncContext, Task } from "gpui-kit";
 import {
   closeOverlay,
@@ -330,7 +331,7 @@ export function handOffToDropOverlay(
   const bodyTop = rect.top + rect.tabBarHeight;
   const bodyHeight = Math.max(1, rect.height - rect.tabBarHeight);
   record.overlay = openOverlay({
-    mod: "orca-header",
+    mod: MOD__ORCA_HEADER_ID,
     kind: "popup",
     frame: "none",
     at: { x: rect.left, y: bodyTop },

@@ -1,3 +1,4 @@
+import { MOD__ORCA_DIFF_ID, MOD__ORCA_FILES_ID } from "./mod-ids.js";
 import { SOURCE_CONTROL__CHANGES_SECTION_ID, SOURCE_CONTROL__CHANGE_LIST_VIEWPORT_ID, SOURCE_CONTROL__DISCARD_ALL_CONFIRM_BUTTON_ID, SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID, SOURCE_CONTROL__DISCARD_CONFIRM_BUTTON_ID, SOURCE_CONTROL__FORCE_PUSH_CANCEL_BUTTON_ID, SOURCE_CONTROL__FORCE_PUSH_CONFIRM_BUTTON_ID } from "./source-control-ids.js";
 import { commitAndPush, commitArgs } from "./commit-push.js";
 import { createPr, prepareCreatePr } from "./create-pr.js";
@@ -506,11 +507,11 @@ var Changes = class extends View {
 		if (host) run("pane.split", {
 			direction: "right",
 			pane: host.pane,
-			mod: "orca-diff",
+			mod: MOD__ORCA_DIFF_ID,
 			props: target
 		});
 		else run("tab.new", {
-			mod: "orca-diff",
+			mod: MOD__ORCA_DIFF_ID,
 			props: target
 		});
 	}
@@ -519,7 +520,7 @@ var Changes = class extends View {
 		if (!root || !cwd) return;
 		const file = relPath(cwd, `${root.replace(/\/+$/, "")}/${f.path}`);
 		run("tab.new", {
-			mod: "orca-files",
+			mod: MOD__ORCA_FILES_ID,
 			props: { file }
 		});
 	}

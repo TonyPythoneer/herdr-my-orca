@@ -1,3 +1,4 @@
+import { MOD__ORCA_RIGHT_SIDEBAR_PLACEHOLDERS_ID } from "./mod-ids.js";
 import { RIGHT_SIDEBAR_PLACEHOLDERS__GAP_ID_PREFIX } from "./right-sidebar-placeholders-ids.js";
 import { panelFrame } from "./panel-motion.js";
 import { themeColor } from "./theme-color.js";
@@ -7,7 +8,7 @@ import { v_flex } from "gpui-base";
 import { props, theme } from "herdr";
 
                                                                     
-const MOD_NAME = "orca-right-sidebar-placeholders";
+const MOD_NAME = MOD__ORCA_RIGHT_SIDEBAR_PLACEHOLDERS_ID;
 const ASSET_DIR = "mods/orca-assets";
 const DEFAULT_TAB = "checks";
 const GAPS = {

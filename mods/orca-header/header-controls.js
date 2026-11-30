@@ -1,3 +1,4 @@
+import { MOD__ORCA_TAB_DROPDOWN_ID } from "./mod-ids.js";
 import { HEADER__ACTIVE_TAB_BOTTOM_CURVE_ID_PREFIX, HEADER__CLOSE_WINDOW_BUTTON_ID, HEADER__LEFT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID, HEADER__MAXIMIZE_WINDOW_BUTTON_ID, HEADER__MINIMIZE_WINDOW_BUTTON_ID, HEADER__NEW_TAB_MENU_TRIGGER_ID, HEADER__PANE_DROP_TAB_BAR_INDICATOR_ID, HEADER__RIGHT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID, HEADER__TAB_BAR_LIST_ID, HEADER__TAB_BAR_VIEWPORT_ID, HEADER__TAB_SCROLL_END_BUTTON_ID, HEADER__TAB_SCROLL_START_BUTTON_ID, HEADER__TITLEBAR_COLLAPSE_BUTTON_ID_PREFIX, HEADER__UNIFIED_GAP_ID } from "./header-ids.js";
 import { IconButton } from "./icon-button.js";
 import { find, layoutTree, toggleLeft, zoomOf } from "./header-layout.js";
@@ -100,7 +101,7 @@ function addEndControls(row, view, { t, paneDrag, shown, w }) {
 		handleMouseDown(e, cx);
 	});
 	return row.when(Boolean(paneDrag?.inTabBar), (el) => el.child(dropIndicator(t))).child(tabNew(() => openOverlay({
-		mod: "orca-tab-dropdown",
+		mod: MOD__ORCA_TAB_DROPDOWN_ID,
 		kind: "popup",
 		frame: "none",
 		width: 288,

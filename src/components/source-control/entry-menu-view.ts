@@ -1,3 +1,4 @@
+import { MOD__ORCA_FILES_ID } from "../../config/definitions/mod-ids.js";
 import {
   SOURCE_CONTROL__DISABLED_OPACITY,
   SOURCE_CONTROL__ENTRY_MENU_ITEM_HEIGHT_PX,
@@ -59,7 +60,7 @@ function openEntryInExplorer(target: OperationTarget, entry: Entry, abs: string)
   if (!getMainChangesView()?.matchesTarget(target)) return;
   const cwd = location().cwd;
   const file = cwd ? relPath(cwd, abs) : entry.path;
-  run("tab.new", { mod: "orca-files", props: { file } });
+  run("tab.new", { mod: MOD__ORCA_FILES_ID, props: { file } });
 }
 
 function menuSeparator(t: Palette): NativeElement {

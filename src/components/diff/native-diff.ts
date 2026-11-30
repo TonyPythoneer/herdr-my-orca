@@ -1,3 +1,4 @@
+import { MOD__ORCA_DIFF_ID } from "../../config/definitions/mod-ids.js";
 import {
   View,
   div,
@@ -26,7 +27,7 @@ import {
   type DiffTarget,
 } from "../../services/source-control/diff-data.js";
 
-const MOD = "orca-diff";
+const MOD = MOD__ORCA_DIFF_ID;
 
 export function diffWidth(rows: DiffRow[]): number {
   return Math.max(

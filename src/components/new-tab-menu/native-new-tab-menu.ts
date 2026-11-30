@@ -1,3 +1,4 @@
+import { MOD__ORCA_AGENT_FLYOUT_ID } from "../../config/definitions/mod-ids.js";
 import {
   NEW_TAB_MENU__BACK_TO_AGENT_LIST_ID,
   NEW_TAB_MENU__MODEL_PICKER_ID,
@@ -632,7 +633,7 @@ export default class NewMenu extends View {
     if (open?.key === agent.key && !launchNow) return;
     if (open?.id) closeOverlay(open.id);
     const id = openOverlay({
-      mod: "orca-agent-flyout",
+      mod: MOD__ORCA_AGENT_FLYOUT_ID,
       kind: "window",
       width: NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_WIDTH_PX,
       at: this.agentLaunchOptionsAt(agent),

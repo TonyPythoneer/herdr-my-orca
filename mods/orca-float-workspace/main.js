@@ -1,3 +1,4 @@
+import { MOD__ORCA_FLOAT_WORKSPACE_ID, MOD__ORCA_TAB_DROPDOWN_ID } from "./mod-ids.js";
 import { FLOAT_WORKSPACE__AGENT_ID_PREFIX, FLOAT_WORKSPACE__HIDE_BUTTON_ID, FLOAT_WORKSPACE__START_AGENT_BUTTON_ID, FLOAT_WORKSPACE__WORKSPACE_LIST_ID } from "./float-workspace-ids.js";
 import { AGENT } from "./agent-catalog.js";
 import { IconButton } from "./icon-button.js";
@@ -9,7 +10,7 @@ import { h_flex, v_flex } from "gpui-base";
 import { agents, keys, nextCommand, openOverlay, run, setShared, spaces, theme } from "herdr";
 
                                                                  
-const MOD = "orca-float-workspace";
+const MOD = MOD__ORCA_FLOAT_WORKSPACE_ID;
 const IDLE_ALPHA = "66";
 const LIST_BAR_ALPHA = "99";
 const ROW_HOVER = "#4040402e";
@@ -20,7 +21,7 @@ const ACTION_TOGGLE = `${MOD}.toggle`;
 const CHORD_ACTION_NEW_TAB = "orca-header.new-tab";
 const SHARED_OPEN = `${MOD}.open`;
 const SHARED_ATTENTION = `${MOD}.attention`;
-const NEW_MENU_MOD = "orca-tab-dropdown";
+const NEW_MENU_MOD = MOD__ORCA_TAB_DROPDOWN_ID;
 const TERMINAL_ICON = "mods/orca-assets/terminal-square.svg";
 const MINIMIZE_ICON = "mods/orca-assets/minus--orca-float-workspace.svg";
 const PLUS_ICON = "mods/orca-assets/plus--orca-float-workspace.svg";

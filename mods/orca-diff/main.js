@@ -1,3 +1,4 @@
+import { MOD__ORCA_DIFF_ID } from "./mod-ids.js";
 import { DIFF__CLOSE_BUTTON_ID } from "./diff-ids.js";
 import { ROW, diffRows } from "./diff-rows.js";
 import { DIFF_VIEWER__RELOAD_INTERVAL_MS } from "./diff-viewer.js";
@@ -9,7 +10,7 @@ import { h_flex, v_flex } from "gpui-base";
 import { exec, focused, nextCommand, panes, props, run, settings, shared, theme } from "herdr";
 
                                      
-const MOD = "orca-diff";
+const MOD = MOD__ORCA_DIFF_ID;
 function diffWidth(rows) {
 	return Math.max(300, ...rows.map((row) => (row.text.length + 1) * 7 + 50));
 }

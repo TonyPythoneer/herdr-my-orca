@@ -1,3 +1,4 @@
+import { MOD__ORCA_CONFIRM_ID, MOD__ORCA_FILES_ID } from "./mod-ids.js";
 import { FILES__AUTOSAVE_DELAY_MS, FILES__LIST_ENTRIES_PER_FOLDER_COUNT, FILES__LIST_ENTRIES_TOTAL_COUNT, FILES__MAX_LISTED_PATH_COUNT, FILES__MAX_NAME_QUERY_CHARACTER_COUNT, FILES__MAX_PREVIEW_CHARACTER_COUNT, FILES__MAX_TREE_DEPTH_COUNT, FILES__REFRESH_INTERVAL_MS, FILES__SEARCH_DEBOUNCE_MS } from "./files-policy.js";
 import { copyText, reveal } from "./clip.js";
 import { deleteTarget } from "./delete-target.js";
@@ -258,7 +259,7 @@ const NEW_ITEM = {
 function confirmDelete(loc, full) {
 	const token = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 	return openOverlay({
-		mod: "orca-confirm",
+		mod: MOD__ORCA_CONFIRM_ID,
 		kind: "dialog",
 		width: 420,
 		height: 180,
@@ -917,7 +918,7 @@ var Files = class extends View {
 	menu(path, entry) {
 		if (!this.context || !this.current(this.context)) return;
 		openOverlay({
-			mod: "orca-files",
+			mod: MOD__ORCA_FILES_ID,
 			kind: "popup",
 			width: 256,
 			props: {
@@ -1397,7 +1398,7 @@ var Files = class extends View {
 			if (vp && at.x + W > vp.width - M) at.x = Math.max(M, vp.width - W - M);
 		}
 		setShared("orca-files.openIn", openOverlay({
-			mod: "orca-files",
+			mod: MOD__ORCA_FILES_ID,
 			kind: "popup",
 			width: W,
 			at,
@@ -1455,7 +1456,7 @@ var Files = class extends View {
 			button(FILES__COLLAPSE_ALL_BUTTON_ID, "Collapse All", svg("mods/orca-assets/list-collapse.svg").size(12).flex_none(), (_e, cx) => this.collapseAll(cx), collapse),
 			button(FILES__REFRESH_BUTTON_ID, "Refresh Explorer", this.loading ? svg("mods/orca-assets/refresh-cw.svg").size(12).flex_none().spin(SPINNER__PERIOD_MS) : svg("mods/orca-assets/refresh-cw.svg").size(12).flex_none(), (_e, cx) => this.refresh(cx), files && !this.loading),
 			button(FILES__MORE_BUTTON_ID, "More Explorer Actions", svg("mods/orca-assets/ellipsis--orca-files.svg").size(12).flex_none(), () => openOverlay({
-				mod: "orca-files",
+				mod: MOD__ORCA_FILES_ID,
 				kind: "popup",
 				width: 192,
 				height: this.git ? 140 : 112,

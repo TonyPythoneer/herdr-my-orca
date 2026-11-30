@@ -1,4 +1,8 @@
 import {
+  MOD__ORCA_FLOAT_WORKSPACE_ID,
+  MOD__ORCA_TAB_DROPDOWN_ID,
+} from "../../config/definitions/mod-ids.js";
+import {
   FLOAT_WORKSPACE__AGENT_ID_PREFIX,
   FLOAT_WORKSPACE__HIDE_BUTTON_ID,
   FLOAT_WORKSPACE__START_AGENT_BUTTON_ID,
@@ -90,7 +94,7 @@ import { FLOAT_WORKSPACE__POLL_INTERVAL_MS } from "../../config/system-settings/
 
 declare const window: { viewport_size(): ViewportSize };
 
-const MOD = "orca-float-workspace";
+const MOD = MOD__ORCA_FLOAT_WORKSPACE_ID;
 const IDLE_ALPHA = "66";
 const LIST_BAR_ALPHA = "99";
 const ROW_HOVER: Color = "#4040402e";
@@ -101,7 +105,7 @@ const ACTION_TOGGLE = `${MOD}.toggle`;
 const CHORD_ACTION_NEW_TAB = "orca-header.new-tab";
 const SHARED_OPEN = `${MOD}.open`;
 const SHARED_ATTENTION = `${MOD}.attention`;
-const NEW_MENU_MOD = "orca-tab-dropdown";
+const NEW_MENU_MOD = MOD__ORCA_TAB_DROPDOWN_ID;
 const TERMINAL_ICON = "mods/orca-assets/terminal-square.svg";
 const MINIMIZE_ICON = "mods/orca-assets/minus--orca-float-workspace.svg";
 const PLUS_ICON = "mods/orca-assets/plus--orca-float-workspace.svg";

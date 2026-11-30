@@ -1,3 +1,4 @@
+import { MOD__ORCA_WORKSPACE_SETTINGS_ID } from "../../config/definitions/mod-ids.js";
 import {
   WORKSPACE_OPTIONS__OPTION_ID_PREFIX,
   WORKSPACE_SETTINGS__ADD_PROJECT_BUTTON_ID,
@@ -162,7 +163,7 @@ const PAGE = {
   projectOrder: "projectOrder",
 } as const;
 const WORKSPACE_OPTIONS_MENU = "workspace-options";
-const SELF_MOD = "orca-workspace-settings";
+const SELF_MOD = MOD__ORCA_WORKSPACE_SETTINGS_ID;
 const PICKER_MOD = "picker";
 const LEFT_SIDEBAR_ID = "left-sidebar";
 const LEFT_SIDEBAR_OPEN_PX_KEY = "left-sidebar.openPx";

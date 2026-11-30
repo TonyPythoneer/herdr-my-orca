@@ -1,3 +1,4 @@
+import { MOD__ORCA_TAB_DROPDOWN_ID } from "../../config/definitions/mod-ids.js";
 import { View, div, svg, type Color } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { theme, run, openOverlay, spaces, keys } from "herdr";
@@ -189,7 +190,7 @@ function actionRow(t: WelcomePageTheme) {
         CREATE_WORKSPACE,
         () =>
           openOverlay({
-            mod: "orca-tab-dropdown",
+            mod: MOD__ORCA_TAB_DROPDOWN_ID,
             kind: "popup",
             frame: "none",
             width: WELCOME_PAGE__CREATE_MENU_WIDTH_PX,

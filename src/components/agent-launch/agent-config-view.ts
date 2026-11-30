@@ -1,3 +1,4 @@
+import { MOD__ORCA_FILES_ID } from "../../config/definitions/mod-ids.js";
 import {
   AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_POPUP_ID,
   AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_TRIGGER_ID,
@@ -587,7 +588,7 @@ class AgentConfigCore {
   }
 
   openOutputStyleFile(name: string): void {
-    run("tab.new", { mod: "orca-files", props: { file: `${styleDir()}/${name}.md` } });
+    run("tab.new", { mod: MOD__ORCA_FILES_ID, props: { file: `${styleDir()}/${name}.md` } });
   }
 
   selectOptionChoice(id: string, name: string, cx: Context): void {

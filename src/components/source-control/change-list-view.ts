@@ -1,3 +1,4 @@
+import { MOD__ORCA_CHANGES_ID } from "../../config/definitions/mod-ids.js";
 import {
   SOURCE_CONTROL__ACTION_BUTTON_SIZE_PX,
   SOURCE_CONTROL__DISABLED_OPACITY,
@@ -264,7 +265,7 @@ export function fileRow(host: ChangesHost, f: Entry, t: Palette, cx: Context): N
     .on_mouse_down("right", (_e, eventCx) => {
       eventCx.stop_propagation();
       openOverlay({
-        mod: "orca-changes",
+        mod: MOD__ORCA_CHANGES_ID,
         kind: "popup",
         width: SOURCE_CONTROL__ENTRY_MENU_WIDTH_PX,
         props: { tab: "entry-menu", entry: f, target: host.operationTarget() },

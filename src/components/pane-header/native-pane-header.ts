@@ -1,4 +1,8 @@
 import {
+  MOD__ORCA_CONTEXT_MENU_ID,
+  MOD__ORCA_PANE_HEADER_ID,
+} from "../../config/definitions/mod-ids.js";
+import {
   PANE_HEADER__CLOSE_PANE_ID_PREFIX,
   PANE_HEADER__CLOSE_PANE_TITLE_ID_PREFIX,
   PANE_HEADER__CLOSE_TAB_FROM_PANE_ID_PREFIX,
@@ -100,8 +104,8 @@ const POPUP = "popup";
 const BUTTON_ROLE = "button";
 const SPLIT_RIGHT_LABEL = "Split terminal right";
 const MOUSE = { left: "left", right: "right" } as const;
-const PANE_HEADER_MOD = "orca-pane-header";
-const CONTEXT_MENU_MOD = "orca-context-menu";
+const PANE_HEADER_MOD = MOD__ORCA_PANE_HEADER_ID;
+const CONTEXT_MENU_MOD = MOD__ORCA_CONTEXT_MENU_ID;
 const PALETTE = {
   header: "#141416",
   focusedBorder: "#ffffff24",

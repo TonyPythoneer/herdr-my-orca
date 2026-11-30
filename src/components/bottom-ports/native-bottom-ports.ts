@@ -1,3 +1,4 @@
+import { MOD__ORCA_STATUS_PORTS_ID } from "../../config/definitions/mod-ids.js";
 import {
   BOTTOM_PORTS__BAR_PADDING_RIGHT_PX,
   BOTTOM_PORTS__BUTTON_BORDER_RADIUS_PX,
@@ -116,7 +117,7 @@ import { startPortRefresh } from "../../composables/bottom-ports/port-refresh.js
 import { IconButton } from "../../primitives/icon-button.js";
 import { themeColor } from "../../primitives/theme-color.js";
 
-const MOD = "orca-status-ports";
+const MOD = MOD__ORCA_STATUS_PORTS_ID;
 const ICON = "mods/orca-assets";
 const PLUG_ICON = `${ICON}/plug--orca-right-sidebar-placeholders.svg`;
 

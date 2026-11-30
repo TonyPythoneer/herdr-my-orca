@@ -1,3 +1,4 @@
+import { MOD__ORCA_CONTEXT_MENU_ID } from "./mod-ids.js";
 import { HEADER__CLOSE_TAB_ID_PREFIX, HEADER__STICKY_ACTIVE_TAB_ACTIVE_LAYER_ID_PREFIX, HEADER__STICKY_ACTIVE_TAB_CLOSE_TAB_ID_PREFIX, HEADER__STICKY_ACTIVE_TAB_COLLAPSE_PANE_ID_PREFIX, HEADER__STICKY_ACTIVE_TAB_HOVER_LAYER_ID_PREFIX, HEADER__STICKY_ACTIVE_TAB_ROOT_ID_PREFIX, HEADER__TAB_ACTIVE_ID_PREFIX, HEADER__TAB_COLLAPSE_BUTTON_ID_PREFIX, HEADER__TAB_HOVER_ID_PREFIX, HEADER__TAB_ID_PREFIX } from "./header-ids.js";
 import { IconButton } from "./icon-button.js";
 import { AGENT } from "./agent-catalog.js";
@@ -67,7 +68,7 @@ function tabPressEvents(pill, view, { tab, index, pane }, shown, space) {
 	}).on_mouse_move((e, cx) => view.moveOverTab(tab, index, e, cx)).on_mouse_up("left", (_e, cx) => view.releaseTab(tab, index, shown, cx)).on_mouse_down("right", (_e, cx) => {
 		cx.stop_propagation();
 		openOverlay({
-			mod: "orca-context-menu",
+			mod: MOD__ORCA_CONTEXT_MENU_ID,
 			kind: "popup",
 			width: 272,
 			props: {

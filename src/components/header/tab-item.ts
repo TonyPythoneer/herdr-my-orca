@@ -1,3 +1,4 @@
+import { MOD__ORCA_CONTEXT_MENU_ID } from "../../config/definitions/mod-ids.js";
 import {
   HEADER__CLOSE_TAB_ID_PREFIX,
   HEADER__TAB_ACTIVE_ID_PREFIX,
@@ -235,7 +236,7 @@ function tabPressEvents(
     .on_mouse_down("right", (_e, cx) => {
       cx.stop_propagation();
       openOverlay({
-        mod: "orca-context-menu",
+        mod: MOD__ORCA_CONTEXT_MENU_ID,
         kind: "popup",
         width: 272,
         props: { tab: "tab", target: { id: tab.id, space: space.id } },

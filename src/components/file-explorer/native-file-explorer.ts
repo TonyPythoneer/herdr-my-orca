@@ -8,6 +8,7 @@ import {
   openWithApp,
   type FileOpenApp,
 } from "../../services/files/open-in-apps.js";
+import { MOD__ORCA_CONFIRM_ID, MOD__ORCA_FILES_ID } from "../../config/definitions/mod-ids.js";
 import {
   FILES__AUTOSAVE_DELAY_MS,
   FILES__LIST_ENTRIES_PER_FOLDER_COUNT,
@@ -406,7 +407,7 @@ const NEW_ITEM = { "new-file": ["touch", "New File"], "new-folder": ["mkdir", "N
 function confirmDelete(loc: WorkspaceTarget, full: string): unknown {
   const token = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
   return openOverlay({
-    mod: "orca-confirm",
+    mod: MOD__ORCA_CONFIRM_ID,
     kind: "dialog",
     width: 420,
     height: 180,
@@ -1100,7 +1101,7 @@ export default class Files extends View {
   menu(path: string, entry: FileEntry): void {
     if (!this.context || !this.current(this.context)) return;
     openOverlay({
-      mod: "orca-files",
+      mod: MOD__ORCA_FILES_ID,
       kind: "popup",
       width: 256,
       props: { tab: "file", target: { path, dir: entry.dir, location: location() } },
@@ -1847,7 +1848,7 @@ export default class Files extends View {
     setShared(
       "orca-files.openIn",
       openOverlay({
-        mod: "orca-files",
+        mod: MOD__ORCA_FILES_ID,
         kind: "popup",
         width: W,
         at,
@@ -1976,7 +1977,7 @@ export default class Files extends View {
         svg("mods/orca-assets/ellipsis--orca-files.svg").size(12).flex_none(),
         () =>
           openOverlay({
-            mod: "orca-files",
+            mod: MOD__ORCA_FILES_ID,
             kind: "popup",
             width: 192,
             height: this.git ? 140 : 112,

@@ -1,6 +1,7 @@
 // Derived from Herdr App's defaults/mods/spaces/main.js (Apache-2.0, Copyright Herdr App authors).
 // Modified for herdr-orca; see LICENSE and NOTICE.
 
+import { MOD__ORCA_CONTEXT_MENU_ID } from "../../config/definitions/mod-ids.js";
 import {
   LAYOUT__CENTER_STACK_ID,
   LAYOUT__TERMINALS_PAGE_ID,
@@ -880,7 +881,7 @@ export default class Spaces extends View implements SidebarCardOwner {
     const path = s ? place(s, panes()) : (g?.top ?? w.folder ?? null);
 
     openOverlay({
-      mod: "orca-context-menu",
+      mod: MOD__ORCA_CONTEXT_MENU_ID,
       kind: "popup",
       width: 208,
       height: 320,
@@ -1393,7 +1394,7 @@ export default class Spaces extends View implements SidebarCardOwner {
 
   openGroupMenu(w: Workspace, g: GitInfo | null | undefined, groupSpaces: string[]): void {
     openOverlay({
-      mod: "orca-context-menu",
+      mod: MOD__ORCA_CONTEXT_MENU_ID,
       kind: "popup",
       width: 176,
       height: 248,

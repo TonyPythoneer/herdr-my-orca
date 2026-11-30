@@ -1,3 +1,4 @@
+import { MOD__ORCA_HEADER_ID } from "../../config/definitions/mod-ids.js";
 import { openOverlay, run } from "herdr";
 import {
   TAB_BAR__CLOSE_DIALOG_HEIGHT_PX,
@@ -20,7 +21,7 @@ export function requestTabClose(tab: { id: string; settled?: boolean }, label: s
     return;
   }
   openOverlay({
-    mod: "orca-header",
+    mod: MOD__ORCA_HEADER_ID,
     kind: "dialog",
     modal: true,
     width: TAB_BAR__CLOSE_DIALOG_WIDTH_PX,

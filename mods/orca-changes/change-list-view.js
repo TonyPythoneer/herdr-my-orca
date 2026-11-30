@@ -1,3 +1,4 @@
+import { MOD__ORCA_CHANGES_ID } from "./mod-ids.js";
 import { SOURCE_CONTROL__ACTION_BUTTON_SIZE_PX, SOURCE_CONTROL__DISABLED_OPACITY, SOURCE_CONTROL__EMPTY_STATE_PADDING_X_PX, SOURCE_CONTROL__EMPTY_STATE_PADDING_Y_PX, SOURCE_CONTROL__ENTRY_MENU_WIDTH_PX, SOURCE_CONTROL__ICON_SIZE_PX, SOURCE_CONTROL__NOTICE_PADDING_X_PX, SOURCE_CONTROL__PATH_LABEL_MAX_WIDTH_PX, SOURCE_CONTROL__ROW_HEIGHT_PX, SOURCE_CONTROL__ROW_PADDING_RIGHT_PX } from "./source-control-layout.js";
 import { ORCA_CHANGES__FILE_ASSET_PATH, ORCA_CHANGES__TRIANGLE_ALERT_ASSET_PATH } from "./orca-changes-assets.js";
 import { SOURCE_CONTROL__FILE_LIST_ITEM_ID_PREFIX, SOURCE_CONTROL__SECTION_ID_PREFIX, SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ID, SOURCE_CONTROL__VIEW_ALL_BUTTON_ID_PREFIX } from "./source-control-ids.js";
@@ -62,7 +63,7 @@ function fileRow(host, f, t, cx) {
 	}).on_click(() => host.openDiff(f)).on_mouse_down("right", (_e, eventCx) => {
 		eventCx.stop_propagation();
 		openOverlay({
-			mod: "orca-changes",
+			mod: MOD__ORCA_CHANGES_ID,
 			kind: "popup",
 			width: 208,
 			props: {

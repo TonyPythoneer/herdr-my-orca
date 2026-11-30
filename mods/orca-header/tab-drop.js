@@ -1,3 +1,4 @@
+import { MOD__ORCA_HEADER_ID } from "./mod-ids.js";
 import { edgeZone } from "./drop-zone.js";
 import { find, layoutTree, scaledWidth, visibleSize, zoomOf } from "./header-layout.js";
 import { TAB_DRAG__DROP_STILL_TICK_COUNT, TAB_DRAG__INITIAL_TRACE_TICK_COUNT, TAB_DRAG__LEFT_SIDEBAR_FALLBACK_PX, TAB_DRAG__MOUNT_POLL_LIMIT, TAB_DRAG__POLL_INTERVAL_MS, TAB_DRAG__STATUS_BAR_HEIGHT_PX } from "./tab-drag-policy.js";
@@ -272,7 +273,7 @@ function handOffToDropOverlay(input, cx) {
 	const bodyTop = rect.top + rect.tabBarHeight;
 	const bodyHeight = Math.max(1, rect.height - rect.tabBarHeight);
 	record.overlay = openOverlay({
-		mod: "orca-header",
+		mod: MOD__ORCA_HEADER_ID,
 		kind: "popup",
 		frame: "none",
 		at: {
