@@ -5,7 +5,7 @@
 - [ ] Doing
   - `<Claude Code | Sonnet 5.5 | Medium | 2026-11-30T21:15+08:00>` handoff by owner directive; previous Codex session paused
   - `<Codex | GPT-6 | N/A | 2026-11-30T20:01+08:00>`
-- [x] Done `<2026-11-30T22:05+08:00 | d90610c3>`
+- [x] Done `<2026-11-30T22:05+08:00 | 2462aa58>`
 
 ## Metadata
 

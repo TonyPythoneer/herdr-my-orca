@@ -5,7 +5,7 @@
 - [ ] Doing
   - <Claude Code | Sonnet 5.5 | Medium | 2026-11-30T21:05+08:00> handoff: prior owner stalled since 18:21; T0005 skipped by owner directive (not Done)
   - <Claude Code | Haiku 5.5 | High | 2026-11-30T17:57+08:00>
-- [x] Done `<2026-11-30T21:40+08:00 | 40a80746>`
+- [x] Done `<2026-11-30T21:40+08:00 | fec786cc>`
 
 ## Metadata
 
