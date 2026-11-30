@@ -1,5 +1,6 @@
 import { AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_POPUP_ID, AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_TRIGGER_ID, AGENT_LAUNCH_OPTIONS__LAUNCH_ACTION_BAR_ID, AGENT_LAUNCH_OPTIONS__LAUNCH_AGENT_BUTTON_ID, AGENT_LAUNCH_OPTIONS__MODEL_GROUP_SELECT_TRIGGER_ID, AGENT_LAUNCH_OPTIONS__OPEN_AGENT_SETTINGS_BUTTON_ID, AGENT_LAUNCH_OPTIONS__RESET_LAUNCH_DEFAULTS_BUTTON_ID, AGENT_LAUNCH_OPTIONS__ROOT_ID, AGENT_LAUNCH_OPTIONS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX } from "./agent-launch-options-ids.js";
 import { AGENT_SETTINGS__FAST_HOVER_CARD_POPUP_ID, AGENT_SETTINGS__FAST_HOVER_CARD_TRIGGER_ID, AGENT_SETTINGS__LAUNCH_ACTION_BAR_ID, AGENT_SETTINGS__LAUNCH_AGENT_BUTTON_ID, AGENT_SETTINGS__LAUNCH_CONFIGURATION_FORM_ID, AGENT_SETTINGS__MODEL_GROUP_SELECT_TRIGGER_ID, AGENT_SETTINGS__OPEN_AGENT_SETTINGS_BUTTON_ID, AGENT_SETTINGS__RESET_LAUNCH_DEFAULTS_BUTTON_ID, AGENT_SETTINGS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX } from "./agent-settings-ids.js";
+import { booleanOptionToggle, fastModeButton } from "./option-toggles.js";
 import { modelList } from "./model-list.js";
 import { launchCommandPreview } from "./command-preview.js";
 import { hoverCardIds, hoverCardPopup } from "./hover-card-popup.js";
@@ -837,26 +838,30 @@ var AgentConfigCore = class {
 	fastModeToggle(t) {
 		const on = Boolean(this.values.fast);
 		const enabled = this.fastAvailable();
-		const fg = on && enabled ? t.accent_foreground : t.foreground;
-		let border = t.border;
-		if (enabled) border = on ? t.accent : t.input;
-		const button = h_flex().w(30).h(24).justify_center().rounded(6).border_1().border_color(border).bg(on && enabled ? t.accent : t.raised).role("button").accessibility_label(`Fast: ${on ? "on" : "off"}`).when(enabled, (el) => el.cursor_pointer().on_click((_e, cx) => {
-			this.values.fast = !on;
-			this.persistLaunchPreset();
-			cx.notify();
-		})).when(!enabled, (el) => el.opacity(.5)).child(svg("mods/orca-assets/zap--orca-agent-flyout.svg").size(13).text_color(fg));
+		const button = fastModeButton({
+			on,
+			enabled,
+			t,
+			onToggle: (cx) => {
+				this.values.fast = !on;
+				this.persistLaunchPreset();
+				cx.notify();
+			}
+		});
 		return v_flex().gap(2).flex_none().child(div().h(18)).child(this.tip(this.fastHoverCardIds(), "fast", enabled ? "Fast mode" : "Fast mode is unavailable for this model", button));
 	}
 	booleanOptionToggle(id, option, t) {
 		const on = Boolean(this.values[id]);
-		const enabled = id === "fast" ? this.fastAvailable() : true;
-		let border = t.border;
-		if (enabled) border = on ? t.accent : t.input;
-		return h_flex().items_center().gap(6).child(div().text_size(9).text_color(t.dim).child(option.label)).child(h_flex().h(24).px(8).rounded(6).border_1().border_color(border).bg(on && enabled ? t.accent : t.raised).text_size(10).when(enabled, (el) => el.cursor_pointer().on_click((_e, cx) => {
-			this.values[id] = !on;
-			this.persistLaunchPreset();
-			cx.notify();
-		})).when(!enabled, (el) => el.opacity(.5)).child(div().flex_none().text_color(on && enabled ? t.accent_foreground : t.foreground).child(on ? "ON" : "OFF")));
+		return booleanOptionToggle(option.label, {
+			on,
+			enabled: id === "fast" ? this.fastAvailable() : true,
+			t,
+			onToggle: (cx) => {
+				this.values[id] = !on;
+				this.persistLaunchPreset();
+				cx.notify();
+			}
+		});
 	}
 	openAgentSettings() {
 		const p = this.context();
