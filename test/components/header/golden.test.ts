@@ -9,6 +9,8 @@ import {
   HEADER__RIGHT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID,
   HEADER__TITLEBAR_COLLAPSE_BUTTON_ID_PREFIX,
 } from "../../../src/config/definitions/ui-ids/header-ids.js";
+import { LEFT_SIDEBAR__WIDTH_TRANSITION_DRIVER_ID } from "../../../src/config/definitions/ui-ids/left-sidebar-ids.js";
+import { RIGHT_SIDEBAR__WIDTH_TRANSITION_DRIVER_ID } from "../../../src/config/definitions/ui-ids/right-sidebar-ids.js";
 import Tabs from "../../../src/components/header/native-tab-bar.js";
 import { hostState, nodeOf } from "../../support/header-test-host.js";
 
@@ -488,6 +490,8 @@ const HISTORICAL_ID_PREFIXES = new Map([
 const HISTORICAL_ID_VALUES = new Map([
   [HEADER__LEFT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID, "sidebar-toggle"],
   [HEADER__RIGHT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID, "panel-toggle"],
+  [LEFT_SIDEBAR__WIDTH_TRANSITION_DRIVER_ID, "header--sidebar-native-clock"],
+  [RIGHT_SIDEBAR__WIDTH_TRANSITION_DRIVER_ID, "header--panel-native-clock"],
 ]);
 
 test("golden render and commands over the state matrix", () => {

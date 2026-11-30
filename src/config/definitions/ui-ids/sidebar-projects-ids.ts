@@ -1,22 +1,4 @@
 export const SIDEBAR_PROJECTS__TIP_ID_PREFIX = "sidebar-projects--tip-";
-export const SIDEBAR_PROJECTS__AGENT_ENABLE_SWITCH_ID_PREFIX =
-  "sidebar-projects--agent-enable-switch-";
-export const SIDEBAR_PROJECTS__AGENT_GROUP_PANEL_ID_PREFIX = "sidebar-projects--group-panel-";
-export const SIDEBAR_PROJECTS__AGENT_INSTALL_LINK_ID_PREFIX = "sidebar-projects--install-agent-";
-export const SIDEBAR_PROJECTS__AGENT_ROW_ID_PREFIX = "sidebar-projects--agent-row-";
-export const SIDEBAR_PROJECTS__AGENT_ROW_PROVIDER_ID_PREFIX =
-  "sidebar-projects--agent-row-provider-";
-export const SIDEBAR_PROJECTS__AGENT_SELECT_ID_PREFIX = "sidebar-projects--select-agent-";
-export const SIDEBAR_PROJECTS__AGENT_AVATAR_HIGHLIGHT_ID_PREFIX =
-  "sidebar-projects--avatar-highlight-";
-export const SIDEBAR_PROJECTS__SELECT_PROVIDER_ID_PREFIX = "sidebar-projects--select-provider-";
-export const SIDEBAR_PROJECTS__SELECTION_INDICATOR_ID_PREFIX =
-  "sidebar-projects--selection-indicator-";
-export const SIDEBAR_PROJECTS__PROVIDER_SELECTION_INDICATOR_ID_PREFIX =
-  "sidebar-projects--selection-indicator-provider-";
-export const SIDEBAR_PROJECTS__GLOBAL_SELECTION_INDICATOR_ID =
-  "sidebar-projects--selection-indicator-global";
-export const SIDEBAR_PROJECTS__AGENT_GROUP_TRIGGER_ID_PREFIX = "sidebar-projects--group-trigger-";
 export const SIDEBAR_PROJECTS__AGENT_RAIL_ID_PREFIX = "sidebar-projects--agent-rail-";
 export const SIDEBAR_PROJECTS__AGENT_RAIL_PILL_ID_PREFIX = "sidebar-projects--agent-rail-pill-";
 export const SIDEBAR_PROJECTS__AGENT_RAIL_SELECT_ID_PREFIX = "sidebar-projects--agent-rail-select-";

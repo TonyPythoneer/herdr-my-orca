@@ -330,7 +330,10 @@
     },
     {
       "source": "src/config/definitions/ui-ids/right-sidebar-ids.ts",
-      "outputs": ["mods/orca-right-sidebar-header/right-sidebar-ids.js"]
+      "outputs": [
+        "mods/orca-right-sidebar-header/right-sidebar-ids.js",
+        "mods/orca-header/right-sidebar-ids.js"
+      ]
     },
     {
       "source": "src/config/definitions/ui-ids/bottom-status-bar-ids.ts",
@@ -362,7 +365,10 @@
     },
     {
       "source": "src/config/definitions/ui-ids/left-sidebar-ids.ts",
-      "outputs": ["mods/orca-workspace-settings/left-sidebar-ids.js"]
+      "outputs": [
+        "mods/orca-workspace-settings/left-sidebar-ids.js",
+        "mods/orca-header/left-sidebar-ids.js"
+      ]
     },
     {
       "source": "src/config/definitions/ui-ids/agent-launch-options-ids.ts",

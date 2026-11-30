@@ -294,7 +294,7 @@ test("settings renders one narrowing motion and restores from the saved width af
         method === "child" &&
         (args as { c?: [string, unknown[]][] }[])[0]?.c?.some(
           ([style, values]) =>
-            style === "id" && (values as string[])[0] === "header--sidebar-native-clock",
+            style === "id" && (values as string[])[0] === "left-sidebar--width-transition-driver",
         ),
     );
   const settingsTree = nodeOf(restarted.render(cx));
