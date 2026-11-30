@@ -9,6 +9,17 @@ import {
   type FileOpenApp,
 } from "../../services/files/open-in-apps.js";
 import {
+  FILES__AUTOSAVE_DELAY_MS,
+  FILES__LIST_ENTRIES_PER_FOLDER_COUNT,
+  FILES__LIST_ENTRIES_TOTAL_COUNT,
+  FILES__MAX_LISTED_PATH_COUNT,
+  FILES__MAX_NAME_QUERY_CHARACTER_COUNT,
+  FILES__MAX_PREVIEW_CHARACTER_COUNT,
+  FILES__MAX_TREE_DEPTH_COUNT,
+  FILES__REFRESH_INTERVAL_MS,
+  FILES__SEARCH_DEBOUNCE_MS,
+} from "../../config/system-settings/files-policy.js";
+import {
   View,
   div,
   svg,
@@ -295,15 +306,6 @@ const LANG: Record<string, string> = {
   svelte: "html",
   vue: "html",
 };
-const PER_FOLDER = 500,
-  TOTAL = 5000;
-const REFRESH_INTERVAL_MS = 10000,
-  SEARCH_DEBOUNCE_MS = 200,
-  AUTOSAVE_DELAY_MS = 800;
-const MAX_LISTED_PATHS = 20001,
-  MAX_NAME_QUERY_LENGTH = 2048,
-  MAX_TREE_DEPTH = 40;
-const MAX_PREVIEW_CHARS = 400000;
 
 function fade(color: Color, factor: number): Color {
   const alpha = color.length === 9 ? parseInt(color.slice(7), 16) : 255;
@@ -528,7 +530,7 @@ export default class Files extends View {
     this.initSearchInputs();
     this.initPromptInput();
     this.refresh(cx);
-    cx.timer.every(REFRESH_INTERVAL_MS, (timerCx) => this.refresh(timerCx));
+    cx.timer.every(FILES__REFRESH_INTERVAL_MS, (timerCx) => this.refresh(timerCx));
     this.listenForCommands(cx);
   }
 
@@ -622,9 +624,21 @@ export default class Files extends View {
       .reduce((n, [, e]) => n + e.length, 0);
     this.entries.set(
       path,
-      entries.slice(0, Math.max(0, Math.min(PER_FOLDER, TOTAL - used))).sort(compareEntries),
+      entries
+        .slice(
+          0,
+          Math.max(
+            0,
+            Math.min(FILES__LIST_ENTRIES_PER_FOLDER_COUNT, FILES__LIST_ENTRIES_TOTAL_COUNT - used),
+          ),
+        )
+        .sort(compareEntries),
     );
-    if (entries.length > PER_FOLDER || used + entries.length > TOTAL) this.limited = true;
+    if (
+      entries.length > FILES__LIST_ENTRIES_PER_FOLDER_COUNT ||
+      used + entries.length > FILES__LIST_ENTRIES_TOTAL_COUNT
+    )
+      this.limited = true;
   }
 
   switchWorkspace(
@@ -712,7 +726,7 @@ export default class Files extends View {
     cwd: string,
     on: string | null,
   ): Promise<{ decorations: ReturnType<typeof parseStatus>; git: boolean }> {
-    return readGitDecorations(cwd, on, this.root ?? "", TOTAL);
+    return readGitDecorations(cwd, on, this.root ?? "", FILES__LIST_ENTRIES_TOTAL_COUNT);
   }
 
   toggle(path: string, cx: UiContext): void {
@@ -772,7 +786,7 @@ export default class Files extends View {
       cx.notify();
       return;
     }
-    this.nfTimer = cx.timer.after(SEARCH_DEBOUNCE_MS, (timerCx) => {
+    this.nfTimer = cx.timer.after(FILES__SEARCH_DEBOUNCE_MS, (timerCx) => {
       timerCx.spawn((taskCx) => this.nameMatches(taskCx));
     });
   }
@@ -786,7 +800,7 @@ export default class Files extends View {
 
     paths = paths
       .filter((p) => p && p !== "." && p !== ".git" && !p.startsWith(".git/"))
-      .slice(0, MAX_LISTED_PATHS);
+      .slice(0, FILES__MAX_LISTED_PATH_COUNT);
     this.names = { key, paths };
     return paths;
   }
@@ -804,7 +818,7 @@ export default class Files extends View {
     const f = filters(this.root);
     this.nfLoading = true;
     cx.notify();
-    if (query.length > MAX_NAME_QUERY_LENGTH) {
+    if (query.length > FILES__MAX_NAME_QUERY_CHARACTER_COUNT) {
       this.nfMap = new Map();
       this.nfLoading = false;
       cx.notify();
@@ -840,7 +854,7 @@ export default class Files extends View {
       };
     let count = 0;
     for (const rel of paths) {
-      if (count >= TOTAL) break;
+      if (count >= FILES__LIST_ENTRIES_TOTAL_COUNT) break;
       if (!this.matchesName(rel, f, tokens)) continue;
       count++;
       const parts = rel.split("/");
@@ -876,7 +890,7 @@ export default class Files extends View {
     doc.failure = null;
     const v = ++doc.ver;
     doc.status = "editing";
-    cx.timer.after(AUTOSAVE_DELAY_MS, (timerCx) => {
+    cx.timer.after(FILES__AUTOSAVE_DELAY_MS, (timerCx) => {
       if (this.doc === doc && doc.ver === v) this.save(doc, timerCx);
     });
     cx.notify();
@@ -1025,7 +1039,7 @@ export default class Files extends View {
   }
 
   canCheckPath(on: string | null, draft: FileDraft | null, content: string): boolean {
-    return !on && !draft && content.length <= MAX_PREVIEW_CHARS;
+    return !on && !draft && content.length <= FILES__MAX_PREVIEW_CHARACTER_COUNT;
   }
 
   previewEditor(
@@ -1041,8 +1055,8 @@ export default class Files extends View {
         language: LANG[ext] ?? ext,
         readonly,
         value:
-          !draft && content.length > MAX_PREVIEW_CHARS
-            ? content.slice(0, MAX_PREVIEW_CHARS) + "\n… (file truncated)"
+          !draft && content.length > FILES__MAX_PREVIEW_CHARACTER_COUNT
+            ? content.slice(0, FILES__MAX_PREVIEW_CHARACTER_COUNT) + "\n… (file truncated)"
             : content,
         font_family: String(settings().font_family ?? ""),
         font_size: 12,
@@ -1289,7 +1303,7 @@ export default class Files extends View {
     }
     this.searching = true;
     cx.notify();
-    this.searchTimer = cx.timer.after(SEARCH_DEBOUNCE_MS, (timerCx) => {
+    this.searchTimer = cx.timer.after(FILES__SEARCH_DEBOUNCE_MS, (timerCx) => {
       this.searchTimer = null;
       timerCx.spawn(async (taskCx) => {
         const h = await this.search(v);
@@ -1314,11 +1328,12 @@ export default class Files extends View {
   }
 
   flat(prefix: string, depth: number, out: FileRow[], source: FileTreeFilterSource): FileRow[] {
-    if (out.length >= TOTAL || depth > MAX_TREE_DEPTH) return out;
+    if (out.length >= FILES__LIST_ENTRIES_TOTAL_COUNT || depth > FILES__MAX_TREE_DEPTH_COUNT)
+      return out;
     const named = source === "name",
       f = filters(this.root);
     for (const entry of this.listed(prefix, named)) {
-      if (out.length >= TOTAL) break;
+      if (out.length >= FILES__LIST_ENTRIES_TOTAL_COUNT) break;
       const path = prefix ? `${prefix}/${entry.name}` : entry.name;
 
       if (!named && this.hiddenByFilter(entry, path, f)) continue;

@@ -2,6 +2,12 @@
 // Modified for herdr-orca; see LICENSE and NOTICE.
 
 import {
+  SIDEBAR_PROJECTS__MAX_RETAINED_OPERATIONS_COUNT,
+  SIDEBAR_PROJECTS__NEW_CHECK_INTERVAL_MS,
+  SIDEBAR_PROJECTS__STALE_CHECK_TTL_MS,
+  SIDEBAR_PROJECTS__WORKSPACE_REFRESH_INTERVAL_MS,
+} from "../../config/system-settings/sidebar-projects-policy.js";
+import {
   View,
   div,
   svg,
@@ -104,10 +110,6 @@ import {
   SIDEBAR_PROJECTS__WORKSPACE_LIST_ID,
 } from "../../config/definitions/ui-ids/sidebar-projects-ids.js";
 import { SIDEBAR_ANIMATION__CONTENT_TRANSLATE_X_PX } from "../../config/ui-settings/sidebar-animation.js";
-
-const FALLBACK = 60000;
-
-const MAX_RETAINED_OPERATIONS = 16;
 
 type RetainedData = SidebarRowData;
 type RetainedRow = SidebarHeldRow;
@@ -375,12 +377,14 @@ export default class Spaces extends View implements SidebarCardOwner {
 
   startWorkspaceRefresh(cx: AsyncContext): void {
     this.refreshMachines(cx);
-    cx.timer.every(15000, (timerCx) => this.refreshMachines(timerCx));
-    cx.timer.every(15000, (timerCx) => {
+    cx.timer.every(SIDEBAR_PROJECTS__WORKSPACE_REFRESH_INTERVAL_MS, (timerCx) =>
+      this.refreshMachines(timerCx),
+    );
+    cx.timer.every(SIDEBAR_PROJECTS__WORKSPACE_REFRESH_INTERVAL_MS, (timerCx) => {
       void this.checkSaved(timerCx);
     });
 
-    cx.timer.every(250, (timerCx) => this.checkNew(timerCx));
+    cx.timer.every(SIDEBAR_PROJECTS__NEW_CHECK_INTERVAL_MS, (timerCx) => this.checkNew(timerCx));
   }
 
   notify(_cx: Context | null): void {
@@ -395,7 +399,7 @@ export default class Spaces extends View implements SidebarCardOwner {
     let changed = false;
     for (const [key, held] of this.retainedRows) {
       if (!this.retainedPending.has(key)) {
-        if (++operations > MAX_RETAINED_OPERATIONS) return changed;
+        if (++operations > SIDEBAR_PROJECTS__MAX_RETAINED_OPERATIONS_COUNT) return changed;
         held.entity.release();
         this.retainedRows.delete(key);
         changed = true;
@@ -404,14 +408,14 @@ export default class Spaces extends View implements SidebarCardOwner {
     for (const [key, data] of this.retainedPending) {
       const held = this.retainedRows.get(key);
       if (!held) {
-        if (++operations > MAX_RETAINED_OPERATIONS) return changed;
+        if (++operations > SIDEBAR_PROJECTS__MAX_RETAINED_OPERATIONS_COUNT) return changed;
         this.retainedRows.set(key, {
           signature: data.signature,
           entity: newWorkspaceRow(cx, { owner: this, key }),
         });
         changed = true;
       } else if (held.signature !== data.signature) {
-        if (++operations > MAX_RETAINED_OPERATIONS) return changed;
+        if (++operations > SIDEBAR_PROJECTS__MAX_RETAINED_OPERATIONS_COUNT) return changed;
         held.entity.set_props({ owner: this, key });
         held.signature = data.signature;
         changed = true;
@@ -593,7 +597,11 @@ export default class Spaces extends View implements SidebarCardOwner {
   addStaleFallbacks(due: Set<string>, keys: Set<string>, now: number): void {
     for (const k of keys) {
       const asks = k in this.git || this.unsure.has(k);
-      if (asks && !this.folded.has(readPair(k)[0]) && now - (this.checked[k] ?? 0) > FALLBACK)
+      if (
+        asks &&
+        !this.folded.has(readPair(k)[0]) &&
+        now - (this.checked[k] ?? 0) > SIDEBAR_PROJECTS__STALE_CHECK_TTL_MS
+      )
         due.add(k);
     }
   }

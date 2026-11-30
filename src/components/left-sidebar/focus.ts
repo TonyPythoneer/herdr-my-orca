@@ -1,4 +1,9 @@
 import {
+  LEFT_SIDEBAR__FOCUS_LOST_TICK_LIMIT_COUNT,
+  LEFT_SIDEBAR__FOCUS_WATCH_INTERVAL_MS,
+  LEFT_SIDEBAR__TYPE_AHEAD_RESET_MS,
+} from "../../config/system-settings/left-sidebar-focus-policy.js";
+import {
   div,
   type Color,
   type Context,
@@ -11,9 +16,6 @@ import { shared, setShared } from "herdr";
 
 const MODE = "t3-focus";
 const POOL = 64;
-const TICK = 150;
-const LOST_TICKS = 3;
-const TYPE_AHEAD_MS = 750;
 
 export type Notifier = { notify?: (cx: Context) => void };
 export type FocusState = {
@@ -77,7 +79,7 @@ function watch(view: Hosted, cx: Context): void {
   if (s.watch) return;
   let lost = 0,
     seen = onStop(view);
-  s.watch = cx.timer.every(TICK, (tickCx) => {
+  s.watch = cx.timer.every(LEFT_SIDEBAR__FOCUS_WATCH_INTERVAL_MS, (tickCx) => {
     const id = onStop(view);
     if (id !== seen) {
       seen = id;
@@ -88,7 +90,7 @@ function watch(view: Hosted, cx: Context): void {
       s.last = id ?? s.last;
       return;
     }
-    if (++lost < LOST_TICKS) return;
+    if (++lost < LEFT_SIDEBAR__FOCUS_LOST_TICK_LIMIT_COUNT) return;
     s.watch?.cancel();
     s.watch = null;
     s.keyboard = false;
@@ -182,7 +184,7 @@ function isTypeable(e: KeyEvent): e is KeyEvent & { key_char: string } {
 function typedWord(view: TypeAhead, char: string): string {
   const now = Date.now();
   view.typed =
-    now - (view.typedAt ?? -Infinity) < TYPE_AHEAD_MS
+    now - (view.typedAt ?? -Infinity) < LEFT_SIDEBAR__TYPE_AHEAD_RESET_MS
       ? (view.typed ?? "") + char.toLowerCase()
       : char.toLowerCase();
   view.typedAt = now;
