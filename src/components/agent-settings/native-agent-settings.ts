@@ -2714,10 +2714,15 @@ export default class AgentManager extends View {
     });
   }
 
-  openRequestedAgent(key: string, cx: Context): void {
-    const addProvider =
+  isAddProviderRequest(key: string): boolean {
+    return (
       key === ADD_PROVIDER_SELECTION_KEY ||
-      (key === `${PROVIDER_SELECTION_KEY_PREFIX}add` && !Object.hasOwn(this.providers, "add"));
+      (key === `${PROVIDER_SELECTION_KEY_PREFIX}add` && !Object.hasOwn(this.providers, "add"))
+    );
+  }
+
+  openRequestedAgent(key: string, cx: Context): void {
+    const addProvider = this.isAddProviderRequest(key);
     if (!addProvider && this.adding) {
       const draft = this.adding;
       if (!this.cancelNewCard(draft, cx)) this.adding = null;

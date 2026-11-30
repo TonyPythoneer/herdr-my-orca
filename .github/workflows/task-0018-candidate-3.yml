@@ -11,17 +11,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 58a6f75c6d37009a38e6f04810bf9164d0f58a22
+          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 4
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
       - run: npm ci --no-audit --no-fund
-      - name: Format changed Task 18 files
-        run: |
-          mapfile -t paths < <(git diff --name-only bfa77dbd0c1a54edb15f83d2256ab22895d39b1a -- src test docs orca-ui)
-          ./node_modules/.bin/vp fmt "${paths[@]}"
+      - name: Format changed Task 18 source
+        run: ./node_modules/.bin/vp fmt src/components/agent-settings/native-agent-settings.ts
       - run: npm run pack:ts
       - run: ./node_modules/.bin/vpx src/tooling/build-orca-ui.ts --out . --force
       - name: Emit exact generated files
@@ -30,12 +28,12 @@ jobs:
           import { execFileSync } from 'node:child_process';
           import { readFileSync, statSync } from 'node:fs';
           const git = (args) => execFileSync('git', args, {encoding: 'utf8'}).trim().split('\n').filter(Boolean);
-          const paths = [...new Set([...git(['diff', '--name-only']), ...git(['ls-files', '--others', '--exclude-standard']), 'mods/orca-agent-settings/agent-settings-selection.js', 'mods/orca-sidebar-projects/agent-settings-selection.js'])];
+          const paths = [...new Set([...git(['diff', '--name-only']), ...git(['ls-files', '--others', '--exclude-standard'])])];
           for (const path of paths) {
-            const content = readFileSync(path, 'utf8');
+            const content = readFileSync(path);
             const mode = statSync(path).mode & 0o111 ? '100755' : '100644';
             for (let offset = 0; offset < content.length; offset += 4000) {
-              console.log('T0018_GENERATED ' + JSON.stringify({path, mode, offset, content: Buffer.from(content.slice(offset, offset+4000), 'utf8').toString('base64')}));
+              console.log('T0018_GENERATED ' + JSON.stringify({path, mode, offset, content: content.subarray(offset, offset+4000).toString('base64')}));
             }
           }
           JS
