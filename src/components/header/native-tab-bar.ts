@@ -2,10 +2,10 @@ import {
   HEADER__CLOSE_WINDOW_BUTTON_ID,
   HEADER__MAXIMIZE_WINDOW_BUTTON_ID,
   HEADER__MINIMIZE_WINDOW_BUTTON_ID,
-  HEADER__PANEL_NATIVE_CLOCK_ID,
-  HEADER__SIDEBAR_NATIVE_CLOCK_ID,
   HEADER__TAB_DRAG_DROP_TARGET_ID_PREFIX,
 } from "../../config/definitions/ui-ids/header-ids.js";
+import { LEFT_SIDEBAR__WIDTH_TRANSITION_DRIVER_ID } from "../../config/definitions/ui-ids/left-sidebar-ids.js";
+import { RIGHT_SIDEBAR__WIDTH_TRANSITION_DRIVER_ID } from "../../config/definitions/ui-ids/right-sidebar-ids.js";
 import { AGENT_SETTINGS__EXIT_AGENT_SETTINGS_BUTTON_ID } from "../../config/definitions/ui-ids/agent-settings-ids.js";
 import {
   LAYOUT__AGENT_SETTINGS_PAGE_ID,
@@ -822,7 +822,7 @@ export default class Tabs extends View {
       .relative()
       .child(
         div()
-          .id(HEADER__PANEL_NATIVE_CLOCK_ID)
+          .id(RIGHT_SIDEBAR__WIDTH_TRANSITION_DRIVER_ID)
           .absolute()
           .left(0)
           .top(0)
@@ -854,7 +854,7 @@ export default class Tabs extends View {
       .when(props()?.motion === "native", (el) =>
         el.relative().child(
           div()
-            .id(HEADER__SIDEBAR_NATIVE_CLOCK_ID)
+            .id(LEFT_SIDEBAR__WIDTH_TRANSITION_DRIVER_ID)
             .absolute()
             .left(0)
             .top(0)

@@ -1,6 +1,6 @@
 import {
   SOURCE_CONTROL__CHANGES_SECTION_ID,
-  SOURCE_CONTROL__CHANGE_LIST_ID,
+  SOURCE_CONTROL__CHANGE_LIST_VIEWPORT_ID,
   SOURCE_CONTROL__COMMIT_ACTIONS_TRIGGER_ID,
   SOURCE_CONTROL__COMMIT_MESSAGE_INPUT_ID,
   SOURCE_CONTROL__COMMIT_PRIMARY_BUTTON_ID,
@@ -1950,7 +1950,7 @@ export default class Changes extends View {
       .when(this.limited, (e) => e.child(this.tooManyBanner(t, cx)))
       .child(
         v_flex()
-          .id(SOURCE_CONTROL__CHANGE_LIST_ID)
+          .id(SOURCE_CONTROL__CHANGE_LIST_VIEWPORT_ID)
           .flex_1()
           .min_h(0)
           .overflow_y_scrollbar()

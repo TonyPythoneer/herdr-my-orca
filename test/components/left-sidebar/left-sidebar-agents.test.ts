@@ -119,7 +119,7 @@ it("rows: Global first, installed agents before missing ones, a switch on instal
   const out = draw({ "agent-manager.inventory": inventory });
   const order = ["global", "claude", "codex", "freebuff"].map((key) =>
     out.indexOf(
-      key === "global" ? "agent-settings--select-global" : `sidebar-projects--select-agent-${key}`,
+      key === "global" ? "agent-settings--select-global" : `agent-settings--select-agent-${key}`,
     ),
   );
   assert.ok(
@@ -131,12 +131,12 @@ it("rows: Global first, installed agents before missing ones, a switch on instal
     [...order].sort((a, b) => a - b),
   );
   assert.ok(
-    out.includes("sidebar-projects--agent-enable-switch-claude") &&
-      out.includes("sidebar-projects--agent-enable-switch-freebuff"),
+    out.includes("agent-settings--agent-enable-switch-claude") &&
+      out.includes("agent-settings--agent-enable-switch-freebuff"),
   );
   assert.ok(
-    out.includes("sidebar-projects--install-agent-codex") &&
-      !out.includes("sidebar-projects--agent-enable-switch-codex"),
+    out.includes("agent-settings--sidebar-install-agent-codex") &&
+      !out.includes("agent-settings--agent-enable-switch-codex"),
   );
   assert.ok(out.includes("Official") && out.includes("Unofficial"));
 });
@@ -144,7 +144,7 @@ it("rows: Global first, installed agents before missing ones, a switch on instal
 it("until the agent settings has published, the rail shows Global alone", () => {
   const out = draw({});
   assert.ok(out.includes("agent-settings--select-global"));
-  assert.ok(!out.includes("sidebar-projects--select-agent-claude"));
+  assert.ok(!out.includes("agent-settings--select-agent-claude"));
 });
 
 it("the tile keeps the same rounded square while its hover colour fades", () => {
@@ -170,11 +170,13 @@ it("Global uses robot and gear, and FreeBuff keeps its brand icon", () => {
   const [freebuff] = inventory.unofficial;
   assert.ok(render(freebuff).includes(freebuff.icon ?? ""));
   assert.ok(
-    render({ ...freebuff, installed: false }).includes("sidebar-projects--install-agent-freebuff"),
+    render({ ...freebuff, installed: false }).includes(
+      "agent-settings--sidebar-install-agent-freebuff",
+    ),
   );
   assert.ok(
     !render({ ...freebuff, installed: undefined }).includes(
-      "sidebar-projects--install-agent-freebuff",
+      "agent-settings--sidebar-install-agent-freebuff",
     ),
   );
 });

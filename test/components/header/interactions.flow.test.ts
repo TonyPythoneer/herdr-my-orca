@@ -7,6 +7,7 @@ import {
   HEADER__RIGHT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID,
   HEADER__TAB_COLLAPSE_BUTTON_ID_PREFIX,
   HEADER__TAB_ID_PREFIX,
+  HEADER__STICKY_ACTIVE_TAB_ROOT_ID_PREFIX,
   HEADER__TITLEBAR_COLLAPSE_BUTTON_ID_PREFIX,
 } from "../../../src/config/definitions/ui-ids/header-ids.js";
 import { hostState, nodeOf } from "../../support/header-test-host.js";
@@ -739,7 +740,19 @@ test("the tabBar's own handlers measure, scroll, reveal the active tab and slide
   w.view.scrollX = 0;
   const docked = w.render();
   assert.ok(byId(docked, `${HEADER__TAB_ID_PREFIX}e`));
-  assert.ok(byId(docked, `${HEADER__TAB_ID_PREFIX}e-dock`));
+  assert.ok(byId(docked, `${HEADER__STICKY_ACTIVE_TAB_ROOT_ID_PREFIX}e`));
+  assert.ok(byId(docked, "header--close-tab-e"));
+  assert.ok(byId(docked, "header--sticky-active-tab-close-tab-e"));
+  const renderedIds = nodes(docked).flatMap((node) => {
+    const assigned = node.c
+      .filter(([name]) => name === "id")
+      .map(([, args]) => (args as unknown[])[0]);
+    const distinct = [...new Set(assigned)];
+    assert.ok(distinct.length <= 1, JSON.stringify(distinct));
+    return distinct;
+  });
+  const duplicates = renderedIds.filter((id, i) => renderedIds.indexOf(id) !== i);
+  assert.deepEqual(duplicates, []);
   w.view.scrollX = scrollX;
   w.render();
   w.log.length = 0;
@@ -1641,8 +1654,14 @@ test("the native clocks and the pinned header measure through their own handlers
   const tree = w.render();
   handler(tree, "on_size_change")({ width: 640 }, w.hcx);
   assert.equal(w.view.nativeHeaderWidth, 640);
-  handler(byId(tree, "header--sidebar-native-clock"), "on_size_change")({ width: 77 }, w.hcx);
-  handler(byId(tree, "header--panel-native-clock"), "on_size_change")({ width: 50 }, w.hcx);
+  handler(byId(tree, "left-sidebar--width-transition-driver"), "on_size_change")(
+    { width: 77 },
+    w.hcx,
+  );
+  handler(byId(tree, "right-sidebar--width-transition-driver"), "on_size_change")(
+    { width: 50 },
+    w.hcx,
+  );
   assert.equal(
     w.view.visibilityControllers.sidebar.busy,
     false,

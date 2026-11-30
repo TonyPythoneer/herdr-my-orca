@@ -1154,6 +1154,7 @@ test(
           .replaceAll('"source-control--discard-all-confirm-button"', '"discard-all-confirm"')
           .replaceAll('"source-control--create-pr-cancel-button"', '"create-pr-cancel"')
           .replaceAll('"source-control--create-pr-confirm-button"', '"create-pr-confirm"')
+          .replaceAll('"source-control--change-list-viewport"', '"source-control--change-list"')
           .replaceAll('"source-control--force-push-cancel-button"', '"force-push-cancel"')
           .replaceAll('"source-control--force-push-confirm-button"', '"force-push-confirm"');
         digest[`${group}/${name}`] = createHash("sha256").update(serialized).digest("hex");
