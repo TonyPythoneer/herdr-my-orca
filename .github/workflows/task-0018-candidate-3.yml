@@ -35,7 +35,7 @@ jobs:
             const content = readFileSync(path, 'utf8');
             const mode = statSync(path).mode & 0o111 ? '100755' : '100644';
             for (let offset = 0; offset < content.length; offset += 4000) {
-              console.log('T0018_GENERATED ' + JSON.stringify({path, mode, offset, content: content.slice(offset, offset+4000)}));
+              console.log('T0018_GENERATED ' + JSON.stringify({path, mode, offset, content: Buffer.from(content.slice(offset, offset+4000), 'utf8').toString('base64')}));
             }
           }
           JS
