@@ -5,6 +5,9 @@ import {
   SOURCE_CONTROL__COMMIT_MESSAGE_INPUT_ID,
   SOURCE_CONTROL__COMMIT_PRIMARY_BUTTON_ID,
   SOURCE_CONTROL__CONTEXT_MENU_ITEM_ID_PREFIX,
+  SOURCE_CONTROL__DISCARD_ALL_CONFIRM_BUTTON_ID,
+  SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID,
+  SOURCE_CONTROL__DISCARD_CONFIRM_BUTTON_ID,
   SOURCE_CONTROL__ENTRY_MENU_ID,
   SOURCE_CONTROL__FILE_LIST_ITEM_ID_PREFIX,
   SOURCE_CONTROL__SECTION_ID_PREFIX,
@@ -175,7 +178,7 @@ const dialogShell = (t: Palette, width: number, title: string) =>
     .child(div().text_size(13).font_weight(500).text_color(themeColor(t.foreground)).child(title));
 
 const discardCancelButton = (t: Palette) =>
-  DialogButton("discard-cancel", "Cancel", {
+  DialogButton(SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID, "Cancel", {
     t: { foreground: themeColor(t.foreground) },
     h: 24,
     size: 11,
@@ -1358,7 +1361,7 @@ export default class Changes extends View {
               .gap(8)
               .child(discardCancelButton(t))
               .child(
-                DialogButton("discard-confirm", copy.label, {
+                DialogButton(SOURCE_CONTROL__DISCARD_CONFIRM_BUTTON_ID, copy.label, {
                   t: { foreground: themeColor(t.foreground) },
                   h: 24,
                   size: 11,
@@ -1405,7 +1408,7 @@ export default class Changes extends View {
               .gap(8)
               .child(discardCancelButton(t))
               .child(
-                DialogButton("discard-all-confirm", "Discard all", {
+                DialogButton(SOURCE_CONTROL__DISCARD_ALL_CONFIRM_BUTTON_ID, "Discard all", {
                   t: { foreground: themeColor(t.foreground) },
                   h: 24,
                   size: 11,

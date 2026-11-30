@@ -1,4 +1,4 @@
-import { SOURCE_CONTROL__CHANGES_SECTION_ID, SOURCE_CONTROL__CHANGE_LIST_ID, SOURCE_CONTROL__COMMIT_ACTIONS_TRIGGER_ID, SOURCE_CONTROL__COMMIT_MESSAGE_INPUT_ID, SOURCE_CONTROL__COMMIT_PRIMARY_BUTTON_ID, SOURCE_CONTROL__CONTEXT_MENU_ITEM_ID_PREFIX, SOURCE_CONTROL__ENTRY_MENU_ID, SOURCE_CONTROL__FILE_LIST_ITEM_ID_PREFIX, SOURCE_CONTROL__SECTION_ID_PREFIX, SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ID, SOURCE_CONTROL__VIEW_ALL_BUTTON_ID_PREFIX } from "./source-control-ids.js";
+import { SOURCE_CONTROL__CHANGES_SECTION_ID, SOURCE_CONTROL__CHANGE_LIST_ID, SOURCE_CONTROL__COMMIT_ACTIONS_TRIGGER_ID, SOURCE_CONTROL__COMMIT_MESSAGE_INPUT_ID, SOURCE_CONTROL__COMMIT_PRIMARY_BUTTON_ID, SOURCE_CONTROL__CONTEXT_MENU_ITEM_ID_PREFIX, SOURCE_CONTROL__DISCARD_ALL_CONFIRM_BUTTON_ID, SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID, SOURCE_CONTROL__DISCARD_CONFIRM_BUTTON_ID, SOURCE_CONTROL__ENTRY_MENU_ID, SOURCE_CONTROL__FILE_LIST_ITEM_ID_PREFIX, SOURCE_CONTROL__SECTION_ID_PREFIX, SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ID, SOURCE_CONTROL__VIEW_ALL_BUTTON_ID_PREFIX } from "./source-control-ids.js";
 import { copyText, reveal } from "./clip.js";
 import { commitAndPush } from "./commit-push.js";
 import { createPr, prepareCreatePr } from "./create-pr.js";
@@ -65,7 +65,7 @@ const ghIn = (target) => (args) => exec("gh", args, {
 	on: target.on
 });
 const dialogShell = (t, width, title) => v_flex().w(width).p(16).gap(12).rounded(8).bg(themeColor(t.popover)).border_1().border_color(themeColor(t.border)).child(div().text_size(13).font_weight(500).text_color(themeColor(t.foreground)).child(title));
-const discardCancelButton = (t) => DialogButton("discard-cancel", "Cancel", {
+const discardCancelButton = (t) => DialogButton(SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID, "Cancel", {
 	t: { foreground: themeColor(t.foreground) },
 	h: 24,
 	size: 11,
@@ -884,7 +884,7 @@ var Changes = class extends View {
 			"--",
 			f.path
 		];
-		this.prepareDiscard(target, [f.path], cx, (snapshot) => windowHandle().open_dialog(() => dialogShell(t, 360, copy.title(name)).child(div().text_size(12).text_color(themeColor(t.muted)).child(`${copy.text}\nRepository: ${target.root}\nHost: ${target.on ?? "local"}\nPath: ${f.path}`)).child(h_flex().justify_end().gap(8).child(discardCancelButton(t)).child(DialogButton("discard-confirm", copy.label, {
+		this.prepareDiscard(target, [f.path], cx, (snapshot) => windowHandle().open_dialog(() => dialogShell(t, 360, copy.title(name)).child(div().text_size(12).text_color(themeColor(t.muted)).child(`${copy.text}\nRepository: ${target.root}\nHost: ${target.on ?? "local"}\nPath: ${f.path}`)).child(h_flex().justify_end().gap(8).child(discardCancelButton(t)).child(DialogButton(SOURCE_CONTROL__DISCARD_CONFIRM_BUTTON_ID, copy.label, {
 			t: { foreground: themeColor(t.foreground) },
 			h: 24,
 			size: 11,
@@ -900,7 +900,7 @@ var Changes = class extends View {
 		if (!paths.length || this.busy) return;
 		const t = theme(), target = this.operationTarget(), area = sectionKey === "staged" ? "staged" : "changes";
 		const count = `${paths.length} ${paths.length === 1 ? "file" : "files"}`;
-		this.prepareDiscard(target, paths, cx, (snapshot) => windowHandle().open_dialog(() => dialogShell(t, 360, "Discard all changes?").child(div().max_h(200).overflow_y_scrollbar().text_size(12).text_color(themeColor(t.muted)).child((area === "staged" ? `This will unstage and discard the changes to ${count}. This cannot be undone.` : `This will revert the unstaged changes to ${count}. This cannot be undone.`) + `\nRepository: ${target.root}\nHost: ${target.on ?? "local"}\n${paths.join("\n")}`)).child(h_flex().justify_end().gap(8).child(discardCancelButton(t)).child(DialogButton("discard-all-confirm", "Discard all", {
+		this.prepareDiscard(target, paths, cx, (snapshot) => windowHandle().open_dialog(() => dialogShell(t, 360, "Discard all changes?").child(div().max_h(200).overflow_y_scrollbar().text_size(12).text_color(themeColor(t.muted)).child((area === "staged" ? `This will unstage and discard the changes to ${count}. This cannot be undone.` : `This will revert the unstaged changes to ${count}. This cannot be undone.`) + `\nRepository: ${target.root}\nHost: ${target.on ?? "local"}\n${paths.join("\n")}`)).child(h_flex().justify_end().gap(8).child(discardCancelButton(t)).child(DialogButton(SOURCE_CONTROL__DISCARD_ALL_CONFIRM_BUTTON_ID, "Discard all", {
 			t: { foreground: themeColor(t.foreground) },
 			h: 24,
 			size: 11,

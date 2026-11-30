@@ -1147,10 +1147,70 @@ test(
 
     const digest: Record<string, string> = {};
     for (const [group, entries] of Object.entries(out))
-      for (const [name, value] of Object.entries(entries))
-        digest[`${group}/${name}`] = createHash("sha256")
-          .update(JSON.stringify(value))
-          .digest("hex");
+      for (const [name, value] of Object.entries(entries)) {
+        const serialized = JSON.stringify(value)
+          .replaceAll('"source-control--discard-cancel-button"', '"discard-cancel"')
+          .replaceAll('"source-control--discard-confirm-button"', '"discard-confirm"')
+          .replaceAll('"source-control--discard-all-confirm-button"', '"discard-all-confirm"');
+        digest[`${group}/${name}`] = createHash("sha256").update(serialized).digest("hex");
+      }
     assert.deepStrictEqual(digest, JSON.parse(readFileSync(GOLDEN, "utf8")));
   },
 );
+
+const recCall = (rec: Rec, key: string): unknown[] | undefined =>
+  (rec.c as [string, unknown[]][]).find(([name]) => name === key)?.[1];
+
+const controlByLabel = (env: Env, label: string): HandlerRecord => {
+  const matches = handlers(recFrom(dialogTree(env))).filter(
+    (h) => h.name === "on_click" && recCall(h.rec, "accessibility_label")?.[0] === label,
+  );
+  assert.equal(matches.length, 1, `expected exactly one "${label}" control`);
+  return matches[0];
+};
+
+async function assertCancelAndConfirmAreSeparate(
+  open: (env: Env) => void,
+  confirmLabel: string,
+): Promise<void> {
+  const env = await ready();
+  open(env);
+  await settle();
+  const cancel = controlByLabel(env, "Cancel");
+  const confirm = controlByLabel(env, confirmLabel);
+  for (const control of [cancel, confirm])
+    assert.equal(recCall(control.rec, "role")?.[0], "button");
+  const cancelId = recCall(cancel.rec, "id")?.[0];
+  const confirmId = recCall(confirm.rec, "id")?.[0];
+  assert.ok(cancelId && confirmId && cancelId !== confirmId);
+  assert.notEqual(cancel.fn, confirm.fn);
+
+  const beforeCancel = env.log.exec.length;
+  await fire(env, cancel, [{}]);
+  assert.equal(env.log.dialogClosed, 1);
+  assert.equal(env.log.exec.length, beforeCancel, "Cancel must not run any git command");
+
+  await fire(env, confirm, [{}]);
+  assert.equal(env.log.dialogClosed, 2);
+  const commands = env.log.exec.slice(beforeCancel).map(([, args]) => args as string[]);
+  const verified = commands.findIndex((args) => args.includes("discard-snapshot"));
+  const discarded = commands.findIndex(
+    (args) => args.includes("restore") || args.includes("clean"),
+  );
+  assert.ok(verified >= 0, "Confirm re-verifies files before discarding");
+  assert.ok(discarded > verified, "Confirm discards only after verification");
+}
+
+test("file discard dialog keeps Cancel and Confirm as separate controls", async () => {
+  await assertCancelAndConfirmAreSeparate(
+    (env) => env.view.confirmDiscard(FILES[0], "a.js", env.cx),
+    "Discard",
+  );
+});
+
+test("discard-all dialog keeps Cancel and Confirm as separate controls", async () => {
+  await assertCancelAndConfirmAreSeparate(
+    (env) => env.view.confirmDiscardAll("changes", ["a", "b"], env.cx),
+    "Discard all",
+  );
+});

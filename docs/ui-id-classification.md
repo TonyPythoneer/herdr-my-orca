@@ -494,9 +494,9 @@ Dynamic IDs keep their original stable suffix (`row.key`, `w.id`, `title`, or an
 | BOTTOM_STATUS_BAR__HOSTS_SEGMENT_ID                              | `bottom-status-bar--hosts-segment`                   | bottom-status-bar (mod orca-status-bar) | UI element ID | src/components/bottom-status-bar/native-bottom-status-bar.ts:1   | migrated |
 | BOTTOM_STATUS_BAR__USAGE_CLUSTER_ID                              | `bottom-status-bar--usage-cluster`                   | bottom-status-bar (mod orca-status-bar) | UI element ID | src/components/bottom-status-bar/native-bottom-status-bar.ts:486 | migrated |
 | BOTTOM_STATUS_BAR__REFRESH_USAGE_BUTTON_ID                       | `bottom-status-bar--refresh-usage-button`            | bottom-status-bar (mod orca-status-bar) | UI element ID | src/components/bottom-status-bar/native-bottom-status-bar.ts:518 | migrated |
-| SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID                         | `source-control--discard-cancel-button`              | source-control (mod orca-changes)       | UI element ID | src/components/source-control/native-source-control.ts:173       | migrated |
-| SOURCE_CONTROL__DISCARD_CONFIRM_BUTTON_ID                        | `source-control--discard-confirm-button`             | source-control (mod orca-changes)       | UI element ID | src/components/source-control/native-source-control.ts:1138      | migrated |
-| SOURCE_CONTROL__DISCARD_ALL_CONFIRM_BUTTON_ID                    | `source-control--discard-all-confirm-button`         | source-control (mod orca-changes)       | UI element ID | src/components/source-control/native-source-control.ts:1185      | migrated |
+| SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID                         | `source-control--discard-cancel-button`              | source-control (mod orca-changes)       | UI element ID | src/components/source-control/native-source-control.ts:181       | migrated |
+| SOURCE_CONTROL__DISCARD_CONFIRM_BUTTON_ID                        | `source-control--discard-confirm-button`             | source-control (mod orca-changes)       | UI element ID | src/components/source-control/native-source-control.ts:1364      | migrated |
+| SOURCE_CONTROL__DISCARD_ALL_CONFIRM_BUTTON_ID                    | `source-control--discard-all-confirm-button`         | source-control (mod orca-changes)       | UI element ID | src/components/source-control/native-source-control.ts:1411      | migrated |
 | SOURCE_CONTROL__FORCE_PUSH_CANCEL_BUTTON_ID                      | `source-control--force-push-cancel-button`           | source-control (mod orca-changes)       | UI element ID | src/components/source-control/native-source-control.ts:683       | migrated |
 | SOURCE_CONTROL__FORCE_PUSH_CONFIRM_BUTTON_ID                     | `source-control--force-push-confirm-button`          | source-control (mod orca-changes)       | UI element ID | src/components/source-control/native-source-control.ts:692       | migrated |
 | SOURCE_CONTROL__CREATE_PR_CANCEL_BUTTON_ID                       | `source-control--create-pr-cancel-button`            | source-control (mod orca-changes)       | UI element ID | src/components/source-control/create-pr-dialog.ts:93             | migrated |
@@ -517,6 +517,14 @@ For each mapping with an old ID, the suffix is preserved. The mapping is reversi
 | `help`      | `bottom-navigation--help-button`     |
 
 These are UI element IDs. The `agents` and `tasks` layout IDs in `layouts/orca.json` are separate identities and remain unchanged.
+
+## T17f source control discard identity mappings
+
+| previous ID           | current ID                                   |
+| --------------------- | -------------------------------------------- |
+| `discard-cancel`      | `source-control--discard-cancel-button`      |
+| `discard-confirm`     | `source-control--discard-confirm-button`     |
+| `discard-all-confirm` | `source-control--discard-all-confirm-button` |
 
 ## T17d identity mappings
 
