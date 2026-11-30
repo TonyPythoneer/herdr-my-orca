@@ -344,39 +344,38 @@ function providerLogo(owner: AgentListOwner, s: ProviderState, t: AgentListTheme
     fill: t.surface,
     radius: SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_RADIUS_PX,
     onSelect: (cx) => owner.selectAgentList(s.key, cx),
-  })
-    .child(
-      div()
-        .size_full()
-        .relative()
-        .flex()
-        .items_center()
-        .justify_center()
-        .child(
-          hoverHighlight(
-            s.hovered && !s.selected,
-            t,
-            SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_RADIUS_PX,
-          ),
-        )
-        .child(
-          s.src
-            ? image(s.src).w(28).h(28).rounded(6)
-            : svg("mods/orca-assets/hard-drive.svg").size(28).text_color(t.muted),
-        )
-        .child(
-          div()
-            .absolute()
-            .right(2)
-            .bottom(2)
-            .size(11)
-            .rounded_full()
-            .bg(s.healthColor)
-            .border_2()
-            .border_color(t.raised)
-            .tooltip(s.label),
+  }).child(
+    div()
+      .size_full()
+      .relative()
+      .flex()
+      .items_center()
+      .justify_center()
+      .child(
+        hoverHighlight(
+          s.hovered && !s.selected,
+          t,
+          SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_RADIUS_PX,
         ),
-    );
+      )
+      .child(
+        s.src
+          ? image(s.src).w(28).h(28).rounded(6)
+          : svg("mods/orca-assets/hard-drive.svg").size(28).text_color(t.muted),
+      )
+      .child(
+        div()
+          .absolute()
+          .right(2)
+          .bottom(2)
+          .size(11)
+          .rounded_full()
+          .bg(s.healthColor)
+          .border_2()
+          .border_color(t.raised)
+          .tooltip(s.label),
+      ),
+  );
 }
 
 function providerItem(

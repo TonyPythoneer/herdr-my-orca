@@ -110,7 +110,10 @@ export async function updateProviderRecord(
   return upsertProvider(file, id, input, iconPath);
 }
 
-export async function deleteProviderRecord(id: string, fetchedIconPath: string): Promise<ProviderMutation> {
+export async function deleteProviderRecord(
+  id: string,
+  fetchedIconPath: string,
+): Promise<ProviderMutation> {
   const file = await readProviderFile();
   if ("error" in file) return file;
   if (!Object.hasOwn(file.providers, id)) return { ok: false, error: "No provider is saved." };

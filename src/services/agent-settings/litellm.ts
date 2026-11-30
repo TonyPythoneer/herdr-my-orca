@@ -115,7 +115,10 @@ async function checkRemoteLiteLLM(staged: string): Promise<LiteLLMStatus> {
   return status;
 }
 
-export async function saveRemoteLiteLLMSettings(host: string, apiKey: string): Promise<LiteLLMStatus> {
+export async function saveRemoteLiteLLMSettings(
+  host: string,
+  apiKey: string,
+): Promise<LiteLLMStatus> {
   const staged = await stageRemoteLiteLLM(host, apiKey);
   try {
     if ("error" in staged) throw new Error(staged.error);

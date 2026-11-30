@@ -15,6 +15,7 @@
 - Target: refactor/ai-first-ui-architecture
 
 ## Scope
+
 - Read: AGENTS.md
 - Read: docs/naming.md
 - Read: .agents/skills/herdr-app-always-goes-live/SKILL.md
@@ -55,6 +56,7 @@
 - Logic: Delivery outcome gate for the final candidate (batch E): vp pack exit 0; build-orca-ui --force then --check 404 managed files match; vp test run test 233 files and 1697 tests passed; vp lint src test --type-aware --type-check --max-warnings 0 exit 0; architecture-contract 0 errors after staging new files; ui-id-contract --strict 0 errors; python3 scripts/benchmark-pages-test.py OK; delivered relative-import closure resolves except the pre-existing legacy left-sidebar-agents.js (unmapped #37 debt). Native hit-test and switch geometry NOT RUN.
 - Logic: Complete delivery outcome ticked after every other Expected output Point was checked and the batch E gate passed. Status Done is not set; the task is awaiting the owner's integration decision.
 - Logic: Native NOT RUN: switch 27x17 hit geometry, avatar/switch cross-trigger and the provider page root value change in a live window. Pre-existing legacy debt (not introduced here): mods/orca-sidebar-projects/left-sidebar-agents.js imports missing ./agent-rail-view.js; it is unmapped legacy under #37 and was left unchanged.
+
 ## Expected output
 
 - [x] Complete delivery outcome

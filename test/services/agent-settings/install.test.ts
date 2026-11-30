@@ -24,8 +24,6 @@ test("npm methods are allowlisted and build argv, never a shell string", () => {
   }
 });
 
-
-
 test("active sessions are found by program key and by a custom executable", () => {
   const terminals = [
     { address: "t1", state: "live", program: { key: "claude" } },

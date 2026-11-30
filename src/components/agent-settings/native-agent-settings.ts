@@ -4,8 +4,7 @@ import {
   PROVIDER_SELECTION_KEY_PREFIX,
 } from "../../config/definitions/agent-settings-selection.js";
 import { View, div, type Context, type NativeElement } from "gpui-kit";
-import {
-} from "../../config/definitions/agent-launch-storage.js";
+import {} from "../../config/definitions/agent-launch-storage.js";
 import {
   Button,
   v_flex,
@@ -17,16 +16,7 @@ import {
   Link,
   type ColorTokens,
 } from "gpui-base";
-import {
-  checking,
-  props,
-  run,
-  shared,
-  setShared,
-  terminals,
-  theme,
-  settings,
-} from "herdr";
+import { checking, props, run, shared, setShared, terminals, theme, settings } from "herdr";
 import {
   AGENT_SETTINGS__AGENT_AVAILABILITY_SWITCH_ID_PREFIX,
   AGENT_SETTINGS__AGENT_CATALOG_LIST_ID_PREFIX,
@@ -70,8 +60,7 @@ import {
   defaultPermissionNotice,
   planDefaultPermission,
 } from "../../services/agent-settings/permission-plan.js";
-import {
-} from "../../config/system-settings/agent-settings-probes.js";
+import {} from "../../config/system-settings/agent-settings-probes.js";
 import {
   addProviderRecord,
   deleteProviderRecord,
@@ -158,7 +147,6 @@ import {
   writeSettingsText,
 } from "../../services/agent-settings/persistence.js";
 
-
 function loadedRunError(
   programsError: string | null,
   loaded: boolean,
@@ -170,13 +158,9 @@ function loadedRunError(
 
 const Harness = createAgentConfigClass();
 
-
-
 const CACHE_KEY = "agent-manager.inventory.v1";
 const TERMINALS_PAGE = "terminals";
 const POLL_MS = 4000;
-
-
 
 const SAVED_NOTICE_MS = 2200;
 const PERMISSION_NOTICE_MS = 6000;
@@ -935,11 +919,7 @@ export default class AgentManager extends View {
   ): Promise<void> {
     let removed = false;
     try {
-      const status = await npmInstallStatus(
-        row,
-        await this.shellPath(),
-        await readProgramsText(),
-      );
+      const status = await npmInstallStatus(row, await this.shellPath(), await readProgramsText());
       const stale = this.staleUninstallMessage(row, request, status);
       if (stale) {
         this.action = null;
@@ -1900,7 +1880,8 @@ export default class AgentManager extends View {
       const status = await readLiteLLMGatewayStatus();
       this.litellmStatus = status;
       this.litellmEnabled = status.enabled === true;
-      this.litellmMode = status.mode === "remote" || status.mode === "quickstart" ? status.mode : "local";
+      this.litellmMode =
+        status.mode === "remote" || status.mode === "quickstart" ? status.mode : "local";
 
       this.litellmHasApiKey = status.mode === "remote" && status.hasApiKey === true;
       if (!this.litellmRemoteDirty && status.mode === "remote") {
@@ -2002,7 +1983,8 @@ export default class AgentManager extends View {
     try {
       const saved = await toggleLiteLLMGateway(!this.litellmEnabled);
       this.litellmEnabled = saved.enabled === true;
-      this.litellmMode = saved.mode === "remote" || saved.mode === "quickstart" ? saved.mode : "local";
+      this.litellmMode =
+        saved.mode === "remote" || saved.mode === "quickstart" ? saved.mode : "local";
     } catch (error) {
       this.litellmError = errorText(error) || "Could not save LiteLLM setting.";
     } finally {

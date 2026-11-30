@@ -78,9 +78,7 @@ const childrenOf = (node: RecordedNode): RecordedNode[] =>
 
 const draw = (values: Record<string, unknown>) => {
   host.__herdrShared = (key) => values[key];
-  return JSON.stringify(
-    nodeOf(leftSidebarAgentList({ agentList: agentListOwner() }, t)),
-  );
+  return JSON.stringify(nodeOf(leftSidebarAgentList({ agentList: agentListOwner() }, t)));
 };
 
 beforeEach(() => {

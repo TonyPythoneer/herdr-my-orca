@@ -29,7 +29,8 @@ export const readSettingsText = (
   fallback: string | null | undefined,
 ): Promise<string | null | undefined> => readTextFile(path).catch(() => fallback);
 
-export const readProgramsText = (): Promise<string | null | undefined> => readTextFile(PROGRAMS_PATH);
+export const readProgramsText = (): Promise<string | null | undefined> =>
+  readTextFile(PROGRAMS_PATH);
 
 export const writeSettingsText = (
   path: string,
@@ -43,4 +44,5 @@ export const readProvidersText = (): Promise<string | null> =>
 export const writeProvidersText = (
   next: Parameters<typeof writeProviderFile>[1],
   text: string | null,
-): ReturnType<typeof writeProviderFile> => writeProviderFile({ appHome, exec, writeTextFile }, next, text);
+): ReturnType<typeof writeProviderFile> =>
+  writeProviderFile({ appHome, exec, writeTextFile }, next, text);

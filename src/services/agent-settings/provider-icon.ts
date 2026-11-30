@@ -88,9 +88,12 @@ export async function downloadProviderIcon(url: string): Promise<string | null> 
     const text = result.stdout ?? "";
     const status = Number(text.slice(text.lastIndexOf("\n") + 1).trim());
     const head = (
-      await exec("xxd", ["-p", "-l", String(AGENT_SETTINGS__ICON_MAGIC_PROBE_BYTES), partial]).catch(
-        () => ({ stdout: "" }),
-      )
+      await exec("xxd", [
+        "-p",
+        "-l",
+        String(AGENT_SETTINGS__ICON_MAGIC_PROBE_BYTES),
+        partial,
+      ]).catch(() => ({ stdout: "" }))
     ).stdout.trim();
     if (
       result.code !== 0 ||

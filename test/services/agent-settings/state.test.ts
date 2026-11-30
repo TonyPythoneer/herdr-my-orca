@@ -262,12 +262,6 @@ test("a batch run write applies every entry in one parse and refuses a half writ
   assert.equal(writeOf(writeRunOverride(before, "claude", ["claude"])).changed, true);
 });
 
-
-
-
-
-
-
 test("inventory snapshot parses once and preserves single-read validation", () => {
   const inputs: Array<string | null> = [
     null,

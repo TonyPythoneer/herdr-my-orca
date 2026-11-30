@@ -13,12 +13,22 @@ test("an image logo is sized and rounded to the shared logo radius", () => {
   assert.equal(element.name, "image");
   assert.deepEqual(element.args, ["mods/orca-assets/codex.png"]);
   const calls = callsOf(element as unknown as object);
-  assert.deepEqual(calls.find(([name]) => name === "w"), ["w", [20]]);
-  assert.deepEqual(calls.find(([name]) => name === "rounded"), ["rounded", [3]]);
+  assert.deepEqual(
+    calls.find(([name]) => name === "w"),
+    ["w", [20]],
+  );
+  assert.deepEqual(
+    calls.find(([name]) => name === "rounded"),
+    ["rounded", [3]],
+  );
 });
 
 test("a tinted icon renders as a muted svg", () => {
-  const element = logoIcon({ icon: "mods/orca-assets/hard-drive.svg", tint: true }, 14, theme) as unknown as {
+  const element = logoIcon(
+    { icon: "mods/orca-assets/hard-drive.svg", tint: true },
+    14,
+    theme,
+  ) as unknown as {
     name: string;
     args: unknown[];
   };
@@ -30,6 +40,9 @@ test("a logo without an icon falls back to the first letter of the name", () => 
   const element = logoIcon({ name: "codex" }, 24, theme) as unknown as { name: string };
   assert.equal(element.name, "div");
   const calls = callsOf(element as unknown as object);
-  assert.deepEqual(calls.find(([name]) => name === "text_size"), ["text_size", [13]]);
+  assert.deepEqual(
+    calls.find(([name]) => name === "text_size"),
+    ["text_size", [13]],
+  );
   assert.deepEqual(calls.at(-1), ["child", ["C"]]);
 });

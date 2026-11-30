@@ -29,10 +29,7 @@ it("global and every agent indicator are centered on the rounded-square logo but
       );
     }
   }
-  assert.equal(
-    agentListGeometry().indicatorHeight,
-    SidebarUI.SELECTION_INDICATOR__IDLE_HEIGHT_PX,
-  );
+  assert.equal(agentListGeometry().indicatorHeight, SidebarUI.SELECTION_INDICATOR__IDLE_HEIGHT_PX);
   assert.equal(agentListGeometry(true).indicatorTop, 10);
   assert.equal(SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_RADIUS_PX, 13);
   assert.equal(

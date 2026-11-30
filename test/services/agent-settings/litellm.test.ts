@@ -40,7 +40,10 @@ test("a failed status read is reported as an error", async () => {
 });
 
 test("a toggle failure surfaces the gateway's own error text", async () => {
-  fakeHost(async () => ({ code: 1, stdout: JSON.stringify({ error: "Quickstart is not running." }) }));
+  fakeHost(async () => ({
+    code: 1,
+    stdout: JSON.stringify({ error: "Quickstart is not running." }),
+  }));
   await assert.rejects(toggleLiteLLMGateway(true), /Quickstart is not running\./);
   assert.equal(calls[0].args.at(-1), "enable");
 });
@@ -54,12 +57,15 @@ test("saving remote settings stages the key privately, checks it, and removes th
   };
   fakeHost(async (command, args) => {
     if (command === "mktemp") return { code: 0, stdout: `${dir}\n` };
-    if (command === "python3") return { code: 0, stdout: JSON.stringify({ enabled: false, hasApiKey: true }) };
+    if (command === "python3")
+      return { code: 0, stdout: JSON.stringify({ enabled: false, hasApiKey: true }) };
     return { code: 0, stdout: "" };
   });
   const status = await saveRemoteLiteLLMSettings("http://litellm.test", "sk-test");
   assert.deepEqual(status, { enabled: false, hasApiKey: true });
-  assert.deepEqual(written, [[`${dir}/remote.json`, JSON.stringify({ host: "http://litellm.test", apiKey: "sk-test" })]]);
+  assert.deepEqual(written, [
+    [`${dir}/remote.json`, JSON.stringify({ host: "http://litellm.test", apiKey: "sk-test" })],
+  ]);
   assert.deepEqual(calls.at(-1), { command: "rm", args: ["-rf", dir] });
 });
 
@@ -68,7 +74,8 @@ test("a failed remote check still removes the staging directory", async () => {
   globals.__herdrWriteTextFile = async () => null;
   fakeHost(async (command) => {
     if (command === "mktemp") return { code: 0, stdout: dir };
-    if (command === "python3") return { code: 1, stdout: JSON.stringify({ error: "Host refused." }) };
+    if (command === "python3")
+      return { code: 1, stdout: JSON.stringify({ error: "Host refused." }) };
     return { code: 0, stdout: "" };
   });
   await assert.rejects(saveRemoteLiteLLMSettings("http://litellm.test", "bad"), /Host refused\./);

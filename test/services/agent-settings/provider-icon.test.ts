@@ -22,7 +22,8 @@ afterEach(() => {
 });
 
 test("a GitHub link takes the owner avatar from the page HTML", async () => {
-  const html = '<img data-component="Avatar" data-testid="github-avatar" src="https://avatars.example/u/1.png">';
+  const html =
+    '<img data-component="Avatar" data-testid="github-avatar" src="https://avatars.example/u/1.png">';
   fakeHost(async () => ({ code: 0, stdout: html }));
   const resolved = await resolveProviderIconUrl({
     link: "https://github.com/owner/repo",
