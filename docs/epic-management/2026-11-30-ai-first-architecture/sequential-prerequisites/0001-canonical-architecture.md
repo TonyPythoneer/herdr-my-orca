@@ -1,13 +1,14 @@
 # T0001 Canonical architecture
 
 ## Status
-- [ ] Doing
+- [x] Doing
+  - `<Codex | GPT-6 | N/A | 2026-11-30T17:00+08:00>`
 - [ ] Done
 
 ## Metadata
-- Worktree:
-- Branch:
-- Base:
+- Worktree: .worktrees/2026-11-30-ai-first-architecture/0001-canonical-architecture
+- Branch: epic/2026-11-30-ai-first-architecture/0001-canonical-architecture
+- Base: 6c4b210c86b5a0a66e0a6dcbd917760c1593b92b
 - Target: refactor/ai-first-ui-architecture
 
 ## Scope
