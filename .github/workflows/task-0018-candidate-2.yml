@@ -1,0 +1,43 @@
+name: Task 0018 candidate 2 generation
+on:
+  pull_request:
+    branches: [develop]
+permissions:
+  contents: read
+jobs:
+  generate:
+    if: github.head_ref == 'ci/task-0018-candidate-2'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 25a96e26a59cf457b292e5fc1dfce661183b48ce
+          fetch-depth: 4
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: npm ci --no-audit --no-fund
+      - name: Format changed Task 18 files
+        run: |
+          mapfile -t paths < <(git diff --name-only f75577969998c07fb0abc9391e5ad42ab0d4351c -- src test docs orca-ui)
+          ./node_modules/.bin/vp fmt "${paths[@]}"
+      - run: npm run pack:ts
+      - run: ./node_modules/.bin/vpx src/tooling/build-orca-ui.ts --out . --force
+      - name: Emit exact generated files
+        run: |
+          node --input-type=module <<'JS'
+          import { execFileSync } from 'node:child_process';
+          import { readFileSync, statSync } from 'node:fs';
+          const git = (args) => execFileSync('git', args, {encoding: 'utf8'}).trim().split('\n').filter(Boolean);
+          const paths = [...new Set([...git(['diff', '--name-only']), ...git(['ls-files', '--others', '--exclude-standard']), 'mods/orca-header/left-sidebar-ids.js', 'mods/orca-header/right-sidebar-ids.js'])];
+          for (const path of paths) {
+            const content = readFileSync(path, 'utf8');
+            const mode = statSync(path).mode & 0o111 ? '100755' : '100644';
+            for (let offset = 0; offset < content.length; offset += 4000) {
+              console.log('T0018_GENERATED ' + JSON.stringify({path, mode, offset, content: content.slice(offset, offset+4000)}));
+            }
+          }
+          JS
+      - run: ./node_modules/.bin/vpx src/tooling/build-orca-ui.ts --check --out .
+      - run: npm run check:ui-ids
