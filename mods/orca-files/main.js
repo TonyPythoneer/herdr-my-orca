@@ -1,5 +1,4 @@
-import { directory } from "./directory-listing.js";
-import { customizeApps, openInApps, openWithApp } from "./open-in-apps.js";
+import { FILES__AUTOSAVE_DELAY_MS, FILES__LIST_ENTRIES_PER_FOLDER_COUNT, FILES__LIST_ENTRIES_TOTAL_COUNT, FILES__MAX_LISTED_PATH_COUNT, FILES__MAX_NAME_QUERY_CHARACTER_COUNT, FILES__MAX_PREVIEW_CHARACTER_COUNT, FILES__MAX_TREE_DEPTH_COUNT, FILES__REFRESH_INTERVAL_MS, FILES__SEARCH_DEBOUNCE_MS } from "./files-policy.js";
 import { copyText, reveal } from "./clip.js";
 import { deleteTarget } from "./delete-target.js";
 import { mutateFile } from "./file-mutation.js";
@@ -7,14 +6,14 @@ import { queueSave } from "./save-queue.js";
 import { canEditPath, writeEditorFile } from "./editor-path.js";
 import { resolveTreeKey } from "./tree-nav.js";
 import { searchResults, splitGlobs } from "./text-search.js";
-import { copyFileToClipboard, listWorkspacePaths, readGitDecorations, searchWorkspaceText } from "./workspace-files.js";
+import { parseStatus } from "./git-status.js";
 import { panelFrame } from "./panel-motion.js";
 import { SPINNER__PERIOD_MS } from "./ui-settings.js";
 import { FILES__BACK_BUTTON_ID, FILES__COLLAPSE_ALL_BUTTON_ID, FILES__CONTENT_SEARCH_BUTTON_ID, FILES__CONTEXT_MENU_ITEM_ID_PREFIX, FILES__EXPLORER_ID, FILES__FILTERS_PANEL_ID, FILES__FILTERS_TOGGLE_BUTTON_ID, FILES__MENU_ID, FILES__MORE_ACTION_ID_PREFIX, FILES__MORE_BUTTON_ID, FILES__MORE_FILTER_TOGGLE_ID_PREFIX, FILES__MORE_MENU_ID, FILES__NAME_SEARCH_BUTTON_ID, FILES__OPEN_IN_APP_ITEM_ID_PREFIX, FILES__OPEN_IN_MENU_ID, FILES__PROMPT_CANCEL_BUTTON_ID, FILES__PROMPT_ID, FILES__PROMPT_SAVE_BUTTON_ID, FILES__QUERY_PANEL_ID, FILES__REFRESH_BUTTON_ID, FILES__SEARCH_CLEAR_BUTTON_ID_PREFIX, FILES__SEARCH_EXCLUDE_FIELD_ID, FILES__SEARCH_FILE_RESULT_ID_PREFIX, FILES__SEARCH_INCLUDE_FIELD_ID, FILES__SEARCH_MATCH_RESULT_ID_PREFIX, FILES__SEARCH_SUMMARY_ID, FILES__TOOLBAR_ID, FILES__TREE_LIST_ID, FILES__TREE_PANEL_ID, FILES__TREE_ROW_ID_PREFIX } from "./files-ids.js";
 import { themeColor } from "./theme-color.js";
 import { View, div, svg } from "gpui-kit";
 import { Editor, EditorState, Input, InputState, Scrollbar, VirtualListScrollHandle, h_flex, v_flex, v_virtual_list } from "gpui-base";
-import { closeOverlay, exec, nextCommand, openOverlay, props, readTextFile, run, setShared, settings, shared, spaces, theme, watchFolder, window, writeTextFile } from "herdr";
+import { appHome, closeOverlay, exec, nextCommand, openOverlay, props, readTextFile, run, setShared, settings, shared, spaces, theme, watchFolder, window, writeTextFile } from "herdr";
 
                                                        
 function fileTheme() {
@@ -39,11 +38,16 @@ function filePopupProps(value) {
 function isFileFilterMap(value) {
 	return isRecord(value) && Object.values(value).every((filter) => isRecord(filter) && (filter.dotfiles === void 0 || typeof filter.dotfiles === "boolean") && (filter.ignored === void 0 || typeof filter.ignored === "boolean"));
 }
+function isOpenApp(value) {
+	if (!value || typeof value !== "object") return false;
+	return "label" in value && typeof value.label === "string" && "app" in value && typeof value.app === "string";
+}
 const plat = () => typeof window === "function" ? window()?.platform ?? null : null;
 const byPlatform = (table, fallback) => {
 	const platform = String(plat());
 	return Object.hasOwn(table, platform) ? table[platform] : fallback;
 };
+const openInFile = () => `${appHome()}/open-in-apps.json`;
 const fileShellExec = (command, args, options) => {
 	const on = options?.on;
 	return exec(command, [...args], { on: typeof on === "string" || on === null ? on : void 0 });
@@ -58,6 +62,35 @@ function globalViewport() {
 		height: size.height
 	} : null;
 }
+const OPEN_WITH = "ObjC.import(\"AppKit\"); function run(argv) { const a = $.NSWorkspace.sharedWorkspace.URLsForApplicationsToOpenURL($.NSURL.fileURLWithPath(argv[0])), out = []; for (let i = 0; i < a.count; i++) out.push(ObjC.unwrap(a.objectAtIndex(i).path)); return out.join(\"\n\"); }";
+async function systemApps(full) {
+	if (plat() !== "macos") return [];
+	return ((await exec("osascript", [
+		"-l",
+		"JavaScript",
+		"-e",
+		OPEN_WITH,
+		full
+	]).catch(() => null))?.stdout ?? "").split("\n").filter(Boolean).map((app) => ({
+		label: app.replace(/^.*\//, "").replace(/\.app$/, ""),
+		app
+	}));
+}
+async function openInApps(full) {
+	try {
+		const list = JSON.parse(await readTextFile(openInFile()) ?? "");
+		if (Array.isArray(list) && list.length) return list.filter(isOpenApp);
+	} catch {}
+	return systemApps(full);
+}
+async function customizeApps(apps, close) {
+	if (apps.length && await readTextFile(openInFile()).then(() => false, () => true)) await writeTextFile(openInFile(), JSON.stringify(apps.map(({ label, app }) => ({
+		label,
+		app
+	})), null, 2) + "\n", null);
+	exec("open", ["-t", openInFile()]).catch(() => {});
+	close();
+}
 function closeOpenInPopup(menu) {
 	const overlay = props()?.overlay;
 	if (typeof overlay === "string") closeOverlay(overlay);
@@ -71,6 +104,13 @@ function compareNames(a, b) {
 function compareEntries(a, b) {
 	return Number(b.dir) - Number(a.dir) || compareNames(a.name.toLowerCase(), b.name.toLowerCase()) || compareNames(a.name, b.name);
 }
+const READ = [
+	"--no-optional-locks",
+	"-c",
+	"core.fsmonitor=false",
+	"-c",
+	"diff.autoRefreshIndex=false"
+];
 function location() {
 	const space = (spaces() ?? []).find((s) => s.active);
 	return {
@@ -94,15 +134,6 @@ const LANG = {
 	svelte: "html",
 	vue: "html"
 };
-const PER_FOLDER = 500;
-const TOTAL = 5e3;
-const REFRESH_INTERVAL_MS = 1e4;
-const SEARCH_DEBOUNCE_MS = 200;
-const AUTOSAVE_DELAY_MS = 800;
-const MAX_LISTED_PATHS = 20001;
-const MAX_NAME_QUERY_LENGTH = 2048;
-const MAX_TREE_DEPTH = 40;
-const MAX_PREVIEW_CHARS = 4e5;
 function fade(color, factor) {
 	const alpha = color.length === 9 ? parseInt(color.slice(7), 16) : 255;
 	return themeColor(color.slice(0, 7) + Math.round(alpha * factor).toString(16).padStart(2, "0"));
@@ -153,6 +184,40 @@ function fileIcon(name) {
 		"tar.xz"
 	]) if (lower.endsWith(`.${compound}`)) return "file-archive";
 	return (dot > 0 ? FILE_ICON_EXT[lower.slice(dot + 1)] : void 0) ?? "file";
+}
+async function directory(path, on) {
+	const windowsDirectory = async () => {
+		const r = await exec("powershell", [
+			"-NoProfile",
+			"-Command",
+			"[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); & { param($p) @(Get-ChildItem -LiteralPath $p -Force -ErrorAction Stop | Where-Object Name -ne '.git' | Select-Object -First 501 | ForEach-Object { @{ name=$_.Name; dir=($_.PSIsContainer -and (-not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -or -not $_.LinkType -or ($_.Target -and [IO.Directory]::Exists(([IO.Path]::Combine([IO.Path]::GetDirectoryName($_.FullName), $_.Target[0])))))); link=($_.LinkType -ne $null) } }) | ConvertTo-Json -Compress } '" + path.replace(/['‘’‚‛]/g, "$&$&") + "'"
+		], { on });
+		if (r.code !== 0) throw new Error(r.stderr || "Cannot list this folder");
+		const result = JSON.parse(r.stdout || "[]");
+		return Array.isArray(result) ? result : [result];
+	};
+	if (!on && window()?.platform === "windows") return windowsDirectory();
+	const script = "n=0; for p in \"$1\"/* \"$1\"/.[!.]* \"$1\"/..?*; do [ -e \"$p\" ] || [ -L \"$p\" ] || continue; name=${p##*/}; [ \"$name\" = .git ] && continue; if [ -d \"$p\" ]; then kind=d; elif [ -L \"$p\" ]; then kind=l; else kind=f; fi; printf \"%s\\0%s\\0\" \"$kind\" \"$name\"; n=$((n+1)); [ \"$n\" -gt 500 ] && break; done; test -d \"$1\"";
+	let r;
+	try {
+		r = await exec("sh", [
+			"-c",
+			script,
+			"files",
+			path
+		], { on });
+	} catch (e) {
+		if (on && String(e).includes("cannot start sh: program not found")) return windowsDirectory();
+		throw e;
+	}
+	if (r.code !== 0) throw new Error(r.stderr || "Cannot list this folder");
+	const fields = r.stdout.split("\0"), out = [];
+	for (let i = 0; i + 1 < fields.length; i += 2) out.push({
+		name: fields[i + 1],
+		dir: fields[i] === "d",
+		link: fields[i] === "l"
+	});
+	return out;
 }
 function gitStatusColor(mark, t) {
 	switch (mark) {
@@ -306,7 +371,7 @@ var Files = class extends View {
 		this.initSearchInputs();
 		this.initPromptInput();
 		this.refresh(cx);
-		cx.timer.every(REFRESH_INTERVAL_MS, (timerCx) => this.refresh(timerCx));
+		cx.timer.every(FILES__REFRESH_INTERVAL_MS, (timerCx) => this.refresh(timerCx));
 		this.listenForCommands(cx);
 	}
 	initSearchInputs() {
@@ -382,8 +447,8 @@ var Files = class extends View {
 		const entries = await directory(path ? `${root}/${path}` : root, on);
 		if (!this.current(context) || path && !this.folders.has(path)) return;
 		const used = [...this.entries.entries()].filter(([p]) => p !== path).reduce((n, [, e]) => n + e.length, 0);
-		this.entries.set(path, entries.slice(0, Math.max(0, Math.min(PER_FOLDER, TOTAL - used))).sort(compareEntries));
-		if (entries.length > PER_FOLDER || used + entries.length > TOTAL) this.limited = true;
+		this.entries.set(path, entries.slice(0, Math.max(0, Math.min(500, FILES__LIST_ENTRIES_TOTAL_COUNT - used))).sort(compareEntries));
+		if (entries.length > 500 || used + entries.length > 5e3) this.limited = true;
 	}
 	switchWorkspace({ cwd, on, key: next }, cx) {
 		this.searchGeneration++;
@@ -471,7 +536,35 @@ var Files = class extends View {
 		});
 	}
 	async gitDecorations(cwd, on) {
-		return readGitDecorations(cwd, on, this.root ?? "", TOTAL);
+		const top = await exec("git", [
+			...READ,
+			"rev-parse",
+			"--show-toplevel"
+		], {
+			cwd,
+			on
+		}).catch(() => null);
+		const posix = (p) => p.replace(/\\/g, "/").replace(/\/+$/, "");
+		const root = posix(this.root ?? ""), base = top?.stdout.trim() ? posix(top.stdout.trim()) : "";
+		let stdout = "";
+		if (top?.code === 0) {
+			const status = await exec("git", [
+				...READ,
+				"status",
+				"--porcelain=v1",
+				"-z",
+				"--untracked-files=all",
+				"--ignored=matching"
+			], {
+				cwd,
+				on
+			}).catch(() => null);
+			if (status?.code === 0) stdout = status.stdout;
+		}
+		return {
+			decorations: parseStatus(stdout, base, root, FILES__LIST_ENTRIES_TOTAL_COUNT),
+			git: top?.code === 0
+		};
 	}
 	toggle(path, cx) {
 		if (this.folders.has(path)) {
@@ -525,7 +618,7 @@ var Files = class extends View {
 			cx.notify();
 			return;
 		}
-		this.nfTimer = cx.timer.after(SEARCH_DEBOUNCE_MS, (timerCx) => {
+		this.nfTimer = cx.timer.after(200, (timerCx) => {
 			timerCx.spawn((taskCx) => this.nameMatches(taskCx));
 		});
 	}
@@ -534,8 +627,33 @@ var Files = class extends View {
 		if (this.names?.key === key) return this.names.paths;
 		const root = this.root;
 		if (!root) return [];
-		let paths = await listWorkspacePaths(root, this.on, this.git);
-		paths = paths.filter((p) => p && p !== "." && p !== ".git" && !p.startsWith(".git/")).slice(0, MAX_LISTED_PATHS);
+		let paths = [];
+		if (this.git) {
+			const r = await exec("git", [
+				...READ,
+				"ls-files",
+				"-z",
+				"-c",
+				"-o"
+			], {
+				cwd: root,
+				on: this.on
+			}).catch(() => null);
+			if (r?.code === 0) paths = r.stdout.split("\0");
+		}
+		if (!paths.length) {
+			const r = await exec("rg", [
+				"--files",
+				"--hidden",
+				"--no-ignore",
+				"--null"
+			], {
+				cwd: root,
+				on: this.on
+			}).catch(() => null);
+			if (r?.stdout) paths = r.stdout.split("\0").map((p) => p.replace(/^\.\//, ""));
+		}
+		paths = paths.filter((p) => p && p !== "." && p !== ".git" && !p.startsWith(".git/")).slice(0, FILES__MAX_LISTED_PATH_COUNT);
 		this.names = {
 			key,
 			paths
@@ -554,7 +672,7 @@ var Files = class extends View {
 		const f = filters(this.root);
 		this.nfLoading = true;
 		cx.notify();
-		if (query.length > MAX_NAME_QUERY_LENGTH) {
+		if (query.length > 2048) {
 			this.nfMap =                 new Map();
 			this.nfLoading = false;
 			cx.notify();
@@ -587,7 +705,7 @@ var Files = class extends View {
 		};
 		let count = 0;
 		for (const rel of paths) {
-			if (count >= TOTAL) break;
+			if (count >= 5e3) break;
 			if (!this.matchesName(rel, f, tokens)) continue;
 			count++;
 			const parts = rel.split("/");
@@ -614,7 +732,7 @@ var Files = class extends View {
 		doc.failure = null;
 		const v = ++doc.ver;
 		doc.status = "editing";
-		cx.timer.after(AUTOSAVE_DELAY_MS, (timerCx) => {
+		cx.timer.after(800, (timerCx) => {
 			if (this.doc === doc && doc.ver === v) this.save(doc, timerCx);
 		});
 		cx.notify();
@@ -747,14 +865,14 @@ var Files = class extends View {
 		return this.file === path && this.current(context);
 	}
 	canCheckPath(on, draft, content) {
-		return !on && !draft && content.length <= MAX_PREVIEW_CHARS;
+		return !on && !draft && content.length <= 4e5;
 	}
 	previewEditor(path, content, draft) {
 		const t = fileTheme(), ext = path.includes(".") ? path.split(".").pop() ?? "txt" : "txt";
 		return (readonly) => EditorState.new({
 			language: LANG[ext] ?? ext,
 			readonly,
-			value: !draft && content.length > MAX_PREVIEW_CHARS ? content.slice(0, MAX_PREVIEW_CHARS) + "\n… (file truncated)" : content,
+			value: !draft && content.length > 4e5 ? content.slice(0, FILES__MAX_PREVIEW_CHARACTER_COUNT) + "\n… (file truncated)" : content,
 			font_family: String(settings().font_family ?? ""),
 			font_size: 12,
 			syntax: {
@@ -869,7 +987,11 @@ var Files = class extends View {
 		const { path, dir } = target;
 		switch (name) {
 			case "copy-file":
-				if (plat() === "macos") copyFileToClipboard(full);
+				if (plat() === "macos") exec("osascript", [
+					"-e",
+					"on run argv\nset the clipboard to (POSIX file (item 1 of argv))\nend run",
+					full
+				]).catch(() => {});
 				else copyText(full, cx);
 				return close();
 			case "copy-path":
@@ -995,7 +1117,7 @@ var Files = class extends View {
 		}
 		this.searching = true;
 		cx.notify();
-		this.searchTimer = cx.timer.after(SEARCH_DEBOUNCE_MS, (timerCx) => {
+		this.searchTimer = cx.timer.after(200, (timerCx) => {
 			this.searchTimer = null;
 			timerCx.spawn(async (taskCx) => {
 				const h = await this.search(v);
@@ -1015,13 +1137,17 @@ var Files = class extends View {
 		for (const pat of splitGlobs(this.include.value())) args.push("--glob", pat);
 		for (const pat of splitGlobs(this.exclude.value())) args.push("--glob", `!${pat}`);
 		args.push("--", query);
-		return searchResults(await searchWorkspaceText(args, this.root ?? void 0, this.on));
+		const r = await exec("rg", args, {
+			cwd: this.root ?? void 0,
+			on: this.on
+		}).catch(() => null);
+		return searchResults(r?.stdout || "");
 	}
 	flat(prefix, depth, out, source) {
-		if (out.length >= TOTAL || depth > MAX_TREE_DEPTH) return out;
+		if (out.length >= 5e3 || depth > 40) return out;
 		const named = source === "name", f = filters(this.root);
 		for (const entry of this.listed(prefix, named)) {
-			if (out.length >= TOTAL) break;
+			if (out.length >= 5e3) break;
 			const path = prefix ? `${prefix}/${entry.name}` : entry.name;
 			if (!named && this.hiddenByFilter(entry, path, f)) continue;
 			const open = named ? !this.nfCollapsed.has(path) : this.folders.has(path);
@@ -1303,10 +1429,14 @@ var Files = class extends View {
 		const close = () => closeOpenInPopup(menu);
 		const row = (identity, label, onClick, icon = "folder-open") => h_flex().id(`${FILES__OPEN_IN_APP_ITEM_ID_PREFIX}${identity}`).h(26).flex_none().px(8).gap(8).items_center().rounded(6).cursor_pointer().hover((s) => s.bg(t.hover)).on_click(onClick).child(svg(sharedAsset(`mods/orca-files/${icon ?? "folder-open"}.svg`)).size(14).flex_none().text_color(t.muted)).child(div().flex_1().text_color(t.foreground).child(label));
 		return v_flex().id(FILES__OPEN_IN_MENU_ID).w_full().min_h(0).p(4).bg(t.popover).text_size(12.8).text_color(t.foreground).children(this.openApps.map((a) => row(a.app, a.label, () => {
-			openWithApp(a.app, full);
+			exec("open", [
+				"-a",
+				a.app,
+				full
+			]).catch(() => {});
 			close();
 		}))).child(div().h(1).my(3).mx(4).bg(t.border)).child(row("customize", "Customize apps…", () => {
-			customizeApps(this.openApps ?? []).then(close);
+			customizeApps(this.openApps ?? [], close);
 		}, "square-pen"));
 	}
 	toolbarButton({ id, label, icon, action, enabled, theme: t }) {

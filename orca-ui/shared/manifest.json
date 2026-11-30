@@ -580,6 +580,10 @@
       "outputs": ["mods/orca-sidebar-projects/git-review-policy.js"]
     },
     {
+      "source": "src/config/system-settings/sidebar-projects-policy.ts",
+      "outputs": ["mods/orca-sidebar-projects/sidebar-projects-policy.js"]
+    },
+    {
       "source": "src/config/definitions/agent-launch-specs.ts",
       "outputs": [
         "mods/orca-agent-flyout/agent-launch-specs.js",

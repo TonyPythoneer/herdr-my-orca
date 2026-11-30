@@ -4,9 +4,6 @@ import { setShared, shared } from "herdr";
                                        
 const MODE = "t3-focus";
 const POOL = 64;
-const TICK = 150;
-const LOST_TICKS = 3;
-const TYPE_AHEAD_MS = 750;
 const notify$1 = (view, cx) => {
 	if (view.notify) view.notify(cx);
 	else cx.notify();
@@ -48,7 +45,7 @@ function watch(view, cx) {
 	const s = view.fs;
 	if (s.watch) return;
 	let lost = 0, seen = onStop(view);
-	s.watch = cx.timer.every(TICK, (tickCx) => {
+	s.watch = cx.timer.every(150, (tickCx) => {
 		const id = onStop(view);
 		if (id !== seen) {
 			seen = id;
@@ -59,7 +56,7 @@ function watch(view, cx) {
 			s.last = id ?? s.last;
 			return;
 		}
-		if (++lost < LOST_TICKS) return;
+		if (++lost < 3) return;
 		s.watch?.cancel();
 		s.watch = null;
 		s.keyboard = false;
@@ -120,7 +117,7 @@ function isTypeable(e) {
 }
 function typedWord(view, char) {
 	const now = Date.now();
-	view.typed = now - (view.typedAt ?? -Infinity) < TYPE_AHEAD_MS ? (view.typed ?? "") + char.toLowerCase() : char.toLowerCase();
+	view.typed = now - (view.typedAt ?? -Infinity) < 750 ? (view.typed ?? "") + char.toLowerCase() : char.toLowerCase();
 	view.typedAt = now;
 	return view.typed;
 }

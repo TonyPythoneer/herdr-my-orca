@@ -1,7 +1,8 @@
+import { AGENT_SETTINGS__STATUS_POLL_INTERVAL_MS } from "./agent-settings-probes.js";
 import { ADD_PROVIDER_SELECTION_KEY, GLOBAL_SELECTION_KEY, PROVIDER_SELECTION_KEY_PREFIX } from "./agent-settings-selection.js";
-import { AGENT_SETTINGS__AGENT_AVAILABILITY_SWITCH_ID_PREFIX, AGENT_SETTINGS__AGENT_CATALOG_LIST_ID_PREFIX } from "./agent-settings-page-ids.js";
 import { SPECS } from "./agent-launch-specs.js";
-import { AGENT_SETTINGS__LIST_ROW_HEIGHT_PX } from "./agent-settings-page-layout.js";
+import { AGENT_SETTINGS__AGENT_AVAILABILITY_SWITCH_ID_PREFIX, AGENT_SETTINGS__AGENT_CATALOG_LIST_ID_PREFIX } from "./agent-settings-page-ids.js";
+import { AGENT_SETTINGS__LIST_ROW_HEIGHT_PX, AGENT_SETTINGS__PERMISSION_NOTICE_DURATION_MS, AGENT_SETTINGS__SAVED_NOTICE_DURATION_MS } from "./agent-settings-page-layout.js";
 import { AGENT_SETTINGS__AGENT_DETAIL_ID_PREFIX, AGENT_SETTINGS__COPY_LAUNCH_COMMAND_BUTTON_ID, AGENT_SETTINGS__INSTALL_GUIDE_LINK_ID_PREFIX } from "./agent-settings-ids.js";
 import { argsToText, createRunOverrideReader, defaultRun, draftRun, formatArgv, homepageFor, isBuiltinAgent, parseManagerConfig, programsTextError, programsUpdate, readRunOverride, serializeManagerConfig, writeRunOverride, writeRunOverrides } from "./state.js";
 import { listViewportHeight } from "./list-viewport-height.js";
@@ -38,9 +39,6 @@ function loadedRunError(programsError, loaded, result) {
 const Harness = createAgentConfigClass();
 const CACHE_KEY = "agent-manager.inventory.v1";
 const TERMINALS_PAGE = "terminals";
-const POLL_MS = 4e3;
-const SAVED_NOTICE_MS = 2200;
-const PERMISSION_NOTICE_MS = 6e3;
 const INSTALL_IDENTITY = [
 	"path",
 	"real",
@@ -174,7 +172,7 @@ var AgentManager = class extends View {
 			taskCx.notify();
 		});
 		this.refresh(cx);
-		cx.timer.every(POLL_MS, (tickCx) => this.poll(tickCx));
+		cx.timer.every(AGENT_SETTINGS__STATUS_POLL_INTERVAL_MS, (tickCx) => this.poll(tickCx));
 	}
 	restoreCache() {
 		try {
@@ -558,7 +556,7 @@ var AgentManager = class extends View {
 		editor.force = false;
 		this.loadEditorRun(editor, newRun ?? defaultRun(row.key) ?? row.run);
 		this.savedKey = row.key;
-		cx.timer.after(SAVED_NOTICE_MS, () => {
+		cx.timer.after(AGENT_SETTINGS__SAVED_NOTICE_DURATION_MS, () => {
 			if (this.savedKey === row.key) {
 				this.savedKey = null;
 				cx.notify();
@@ -807,7 +805,7 @@ var AgentManager = class extends View {
 			retry
 		};
 		cx.notify();
-		cx.timer.after(PERMISSION_NOTICE_MS, () => {
+		cx.timer.after(AGENT_SETTINGS__PERMISSION_NOTICE_DURATION_MS, () => {
 			if (this.permissionNotice?.text === text && !this.permissionNotice.retry) {
 				this.permissionNotice = null;
 				cx.notify();
