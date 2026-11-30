@@ -1,5 +1,6 @@
-const WEEKLY_WINDOW_MINUTES = 10080;
-const SESSION_WINDOW_MINUTES = 300;
+import { USAGE__ANTIGRAVITY_PROBE_TIMEOUT_MS, USAGE__OMP_PROBE_TIMEOUT_MS, USAGE__SESSION_WINDOW_MINUTES, USAGE__WEEKLY_WINDOW_MINUTES } from "./usage-policy.js";
+
+                              
 const MINUTE_MS = 6e4;
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const field = (value, key) => isRecord(value) ? value[key] : void 0;
@@ -9,8 +10,8 @@ function clampUsedPercent(pct) {
 	return Math.min(100, Math.max(0, Math.round(pct)));
 }
 function windowMinutesFor(window) {
-	if (window === "weekly") return WEEKLY_WINDOW_MINUTES;
-	if (window === "5h") return SESSION_WINDOW_MINUTES;
+	if (window === "weekly") return USAGE__WEEKLY_WINDOW_MINUTES;
+	if (window === "5h") return 300;
 	return null;
 }
 function shortenGroup(group) {
@@ -29,7 +30,7 @@ function formatWindowLabel(windowMinutes) {
 }
 function formatPoolWindowName(bucket) {
 	if (bucket.windowMinutes > 0) {
-		if (bucket.windowMinutes === WEEKLY_WINDOW_MINUTES) return "wk";
+		if (bucket.windowMinutes === 10080) return "wk";
 		return formatWindowLabel(bucket.windowMinutes);
 	}
 	return (bucket.name ?? "").replace(/\s*limit remaining$/i, "").trim();
@@ -153,7 +154,7 @@ async function probeAntigravity(execFn, homeDir = null) {
 			"json",
 			"--print-timeout",
 			"20s"
-		], 25e3);
+		], USAGE__ANTIGRAVITY_PROBE_TIMEOUT_MS);
 		if (res.code === 0 && res.stdout) {
 			const parsed = parseAntigravityOutput(res.stdout);
 			if (parsed) return {
@@ -173,7 +174,7 @@ async function probeAntigravity(execFn, homeDir = null) {
 }
 async function probeOmp(execFn, homeDir = null) {
 	try {
-		const res = await runCommand(execFn, homeDir, "omp", ["usage", "--json"], 6e4);
+		const res = await runCommand(execFn, homeDir, "omp", ["usage", "--json"], USAGE__OMP_PROBE_TIMEOUT_MS);
 		if (res.code === 0 && res.stdout) return parseOmpUsage(res.stdout) ?? [];
 	} catch {}
 	return [];

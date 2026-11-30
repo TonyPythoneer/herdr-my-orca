@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
+import { AGENT_DEFINITIONS, AGENT_KEYS } from "../../../src/config/definitions/agent-catalog.js";
 import {
-  BUILTIN_DEFAULTS,
-  HOMEPAGES,
   argsEditable,
   argsFromText,
   argsToText,
@@ -100,15 +99,15 @@ test("a fresh programs.json read never replaces a dirty draft", () => {
 });
 
 test("built-in defaults cover the agents Herdr offers", () => {
-  for (const key of Object.keys(BUILTIN_DEFAULTS)) {
+  for (const key of AGENT_KEYS) {
     const run = defaultRun(key);
     assert.ok(Array.isArray(run) && run.length > 0);
     assert.ok(isBuiltinAgent(key));
-    assert.match(HOMEPAGES[key], /^https:\/\//);
+    assert.match(AGENT_DEFINITIONS[key].homepage, /^https:\/\//);
   }
   assert.equal(defaultRun("user-added"), null);
   assert.equal(isBuiltinAgent("user-added"), false);
-  assert.ok(HOMEPAGES.claude.startsWith("https://"));
+  assert.ok(AGENT_DEFINITIONS.claude.homepage.startsWith("https://"));
 });
 
 test("reads an override without treating other entries as errors", () => {

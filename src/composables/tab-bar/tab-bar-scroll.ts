@@ -1,6 +1,8 @@
-export const TAB_BAR__SCROLL_EPSILON_PX = 1;
-export const TAB_BAR__SCROLL_FRACTION = 0.75;
-export const TAB_BAR__MIN_SCROLL_STEP_PX = 120;
+import {
+  TAB_BAR__MIN_SCROLL_STEP_PX,
+  TAB_BAR__SCROLL_EPSILON_PX,
+  TAB_BAR__SCROLL_FRACTION,
+} from "../../config/ui-settings/header/tab-bar.js";
 
 export function tabBarContentWidth(widths: number[]): number {
   let total = 0;

@@ -1,6 +1,7 @@
 import { div, type Color, type NativeElement } from "gpui-kit";
 import { theme, layout, props, shared } from "herdr";
 import { themeColor } from "../../primitives/theme-color.js";
+import { SIDEBAR_ANIMATION__CONTENT_TRANSLATE_X_PX } from "../../config/ui-settings/sidebar-animation.js";
 
 type LayoutNode = {
   id?: string;
@@ -13,7 +14,6 @@ const PANEL_OPEN_KEY = "right-sidebar.openPx";
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 const COVER_FADE_START = 0.15;
 const COVER_FADE_SPAN = 0.85;
-const SLIDE_OFFSET_PX = 28;
 const SETTLED_TOLERANCE_PX = 0.5;
 const MAX_ALPHA = 255;
 const ALPHA_HEX_DIGITS = 2;
@@ -54,7 +54,7 @@ export function panelFrame(inner: NativeElement): NativeElement {
         .w(open)
         .h_full()
         .relative()
-        .left(px - open + (1 - k) * SLIDE_OFFSET_PX)
+        .left(px - open + (1 - k) * SIDEBAR_ANIMATION__CONTENT_TRANSLATE_X_PX)
         .child(inner),
     )
     .child(

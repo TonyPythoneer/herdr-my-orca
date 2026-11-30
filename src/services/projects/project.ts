@@ -1,5 +1,6 @@
 import type { Context } from "gpui-kit";
 import { appHome, exec } from "herdr";
+import { PROJECT__AVATAR_FETCH_MAX_SECONDS } from "../../config/system-settings/projects-policy.js";
 
 const PALETTE: [string, string][] = [
   ["#9ca3af", "#4b5563"],
@@ -84,7 +85,14 @@ export function ensureAvatar(url: string | null | undefined, cx: Context): void 
       const check = await exec("test", ["-s", path]);
       if (check.code !== 0) {
         const tmp = `${path}.tmp`;
-        const r = await exec("curl", ["-sfL", "--max-time", "10", url, "-o", tmp]);
+        const r = await exec("curl", [
+          "-sfL",
+          "--max-time",
+          `${PROJECT__AVATAR_FETCH_MAX_SECONDS}`,
+          url,
+          "-o",
+          tmp,
+        ]);
         if (r.code !== 0) return;
         const conv = await exec("convert", [tmp, `png:${path}`]);
         if (conv.code !== 0) await exec("mv", [tmp, path]);

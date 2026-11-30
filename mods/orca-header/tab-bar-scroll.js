@@ -1,6 +1,6 @@
-const TAB_BAR__SCROLL_EPSILON_PX = 1;
-const TAB_BAR__SCROLL_FRACTION = .75;
-const TAB_BAR__MIN_SCROLL_STEP_PX = 120;
+import { TAB_BAR__MIN_SCROLL_STEP_PX, TAB_BAR__SCROLL_EPSILON_PX, TAB_BAR__SCROLL_FRACTION } from "./tab-bar.js";
+
+                                            
 function tabBarContentWidth(widths) {
 	let total = 0;
 	for (const width of widths) total += width > 0 ? width : 0;
@@ -68,4 +68,4 @@ function revealTabBarSlot(scrollLeft, viewportWidth, contentWidth, left, width) 
 	return clampTabBarScroll(next, viewportWidth, contentWidth);
 }
 
-export { TAB_BAR__MIN_SCROLL_STEP_PX, TAB_BAR__SCROLL_EPSILON_PX, TAB_BAR__SCROLL_FRACTION, clampTabBarScroll, revealTabBarSlot, tabBarActiveSlot, tabBarArrowState, tabBarCanDock, tabBarContentWidth, tabBarDockedLeft, tabBarMaxScroll, tabBarOffset, tabBarScrollStep, tabBarScrollTarget };
+export { clampTabBarScroll, revealTabBarSlot, tabBarActiveSlot, tabBarArrowState, tabBarCanDock, tabBarContentWidth, tabBarDockedLeft, tabBarMaxScroll, tabBarOffset, tabBarScrollStep, tabBarScrollTarget };

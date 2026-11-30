@@ -3,3 +3,5 @@ export const TAB_DRAG__DROP_STILL_TICK_COUNT = 20;
 export const TAB_DRAG__POLL_INTERVAL_MS = 16;
 export const TAB_DRAG__MOUNT_POLL_LIMIT = 60;
 export const TAB_DRAG__INITIAL_TRACE_TICK_COUNT = 8;
+export const TAB_DRAG__EDGE_ZONE_RATIO = 0.2;
+export const TAB_DRAG__LEFT_SIDEBAR_FALLBACK_PX = 280;

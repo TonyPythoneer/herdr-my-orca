@@ -1,4 +1,5 @@
 import type { AgentInfo, Status } from "herdr";
+import { AGENT_STATUS_RANK } from "../../config/definitions/agent-status.js";
 
 type MachineId = string | null;
 type Tab = { id: string; changed_at?: number | null };
@@ -168,8 +169,6 @@ export function foldKey({ w, g }: PlanRow): string {
   return g?.repo ?? `space:${w.id}`;
 }
 
-export const STATUS_RANK: Record<string, number> = { blocked: 4, done: 3, working: 2, idle: 1 };
-
 export function planRenderRows(
   rows: PlanRow[],
   groupBy: string,
@@ -260,7 +259,7 @@ export function sortRows(rows: PlanRow[], sortBy: string | undefined): PlanRow[]
   const comparators: Record<string, (a: PlanRow, b: PlanRow) => number> = {
     name: (a, b) => optionTitle(a)!.localeCompare(optionTitle(b)!),
     smart: (a, b) =>
-      (STATUS_RANK[b.w.status ?? ""] ?? 0) - (STATUS_RANK[a.w.status ?? ""] ?? 0) ||
+      (AGENT_STATUS_RANK[b.w.status ?? ""] ?? 0) - (AGENT_STATUS_RANK[a.w.status ?? ""] ?? 0) ||
       recentOf(b) - recentOf(a) ||
       optionTitle(a)!.localeCompare(optionTitle(b)!),
     recent: (a, b) => recentOf(b) - recentOf(a) || optionTitle(a)!.localeCompare(optionTitle(b)!),

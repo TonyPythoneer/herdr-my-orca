@@ -1,54 +1,7 @@
 import { normalizePermissions } from "./permissions.js";
+import { AGENT_DEFINITIONS, isAgentKey } from "./agent-catalog.js";
 
                                        
-const BUILTIN_DEFAULTS = {
-	claude: ["claude"],
-	codex: ["codex", "--no-daemon"],
-	pi: ["pi"],
-	opencode: ["opencode"],
-	cursor: ["agent"],
-	copilot: ["copilot"],
-	amp: ["amp"],
-	gemini: ["gemini"],
-	grok: ["grok"],
-	antigravity: ["agy"],
-	boldcreate: ["boldcreate"],
-	empryo: ["empryo"],
-	swival: ["swival"],
-	crush: ["crush"],
-	"dsh-tui": ["dsh-tui"],
-	goose: ["goose"],
-	hermes: ["hermes"],
-	kimi: ["kimi"],
-	kiro: ["kiro-cli"],
-	omp: ["omp"],
-	pig: ["pig"],
-	qoder: ["qodercli"]
-};
-const HOMEPAGES = {
-	claude: "https://code.claude.com/docs",
-	codex: "https://github.com/openai/codex",
-	pi: "https://pi.dev",
-	opencode: "https://opencode.ai/docs/cli/",
-	cursor: "https://cursor.com/cli",
-	copilot: "https://docs.github.com/en/copilot/how-tos/set-up/install-copilot-cli",
-	amp: "https://ampcode.com/manual#install",
-	gemini: "https://github.com/google-gemini/gemini-cli",
-	grok: "https://x.ai/cli",
-	antigravity: "https://antigravity.google/docs/cli-overview",
-	boldcreate: "https://docs.boldcreate.ai/cli/getting-started/installation",
-	empryo: "https://empryo.com/docs/installation",
-	swival: "https://github.com/Swival/swival#quick-start",
-	pig: "https://www.pi-in-go.dev/install/",
-	crush: "https://github.com/charmbracelet/crush",
-	"dsh-tui": "https://github.com/ccch1mneyyy/dsh-TUI#quick-start",
-	goose: "https://goose-docs.ai/docs/quickstart/",
-	hermes: "https://hermes-agent.nousresearch.com/docs/",
-	kimi: "https://www.kimi.com/code/docs/en/kimi-code-cli/getting-started.html",
-	kiro: "https://kiro.dev/docs/cli/",
-	omp: "https://omp.sh",
-	qoder: "https://docs.qoder.com/cli/overview"
-};
 const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
 const SAFE_ARG = /^[A-Za-z0-9_@%+=:,./-]+$/;
 function quoteArg(arg) {
@@ -107,13 +60,13 @@ function programsTextError(text) {
 	return "error" in parsed ? parsed.error : null;
 }
 function defaultRun(key) {
-	return hasOwn(BUILTIN_DEFAULTS, key) ? [...BUILTIN_DEFAULTS[key]] : null;
+	return isAgentKey(key) ? [...AGENT_DEFINITIONS[key].defaultRun] : null;
 }
 function isBuiltinAgent(key) {
-	return hasOwn(BUILTIN_DEFAULTS, key);
+	return isAgentKey(key);
 }
 function homepageFor(key) {
-	return HOMEPAGES[key] ?? null;
+	return isAgentKey(key) ? AGENT_DEFINITIONS[key].homepage : null;
 }
 function isRecord(value) {
 	return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -248,4 +201,4 @@ function serializeManagerConfig(disabled, permissions = {
 	return `${JSON.stringify(root, null, 2)}\n`;
 }
 
-export { BUILTIN_DEFAULTS, HOMEPAGES, argsEditable, argsFromText, argsToText, createRunOverrideReader, defaultRun, draftRun, formatArgv, homepageFor, isBuiltinAgent, parseManagerConfig, programsTextError, programsUpdate, quoteArg, readRunOverride, serializeManagerConfig, validateDraft, validateExecutable, writeRunOverride, writeRunOverrides };
+export { argsEditable, argsFromText, argsToText, createRunOverrideReader, defaultRun, draftRun, formatArgv, homepageFor, isBuiltinAgent, parseManagerConfig, programsTextError, programsUpdate, quoteArg, readRunOverride, serializeManagerConfig, validateDraft, validateExecutable, writeRunOverride, writeRunOverrides };

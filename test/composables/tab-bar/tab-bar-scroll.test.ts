@@ -1,8 +1,10 @@
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
-  TAB_BAR__SCROLL_EPSILON_PX,
   TAB_BAR__MIN_SCROLL_STEP_PX,
+  TAB_BAR__SCROLL_EPSILON_PX,
+} from "../../../src/config/ui-settings/header/tab-bar.js";
+import {
   clampTabBarScroll,
   revealTabBarSlot,
   tabBarActiveSlot,

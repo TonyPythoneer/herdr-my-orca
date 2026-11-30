@@ -20,6 +20,7 @@ import {
   TASK__WINDOW_MINUTES,
 } from "../../config/system-settings/task-policy.js";
 import { AGENT } from "../../config/definitions/agent-catalog.js";
+import { TASKS_FILE, TASKS_VERSION } from "../../config/definitions/tasks-storage.js";
 import {
   appHome,
   readTextFile,
@@ -69,9 +70,6 @@ type RunOutcome = { at: number; code: number; note?: string };
 type TaskExecOptions = { cwd?: string; timeout: number };
 type TaskExec = (command: string, args: string[], options: TaskExecOptions) => Promise<unknown>;
 type RunTaskOptions = { cwd?: string; timeout?: number };
-
-export const TASKS_FILE = "tasks.json";
-export const TASKS_VERSION = 1;
 
 const FILE = `${appHome()}/${TASKS_FILE}`;
 

@@ -264,10 +264,12 @@ function agentLogoButton(
         .justify_center()
         .child(
           s.global
-            ? svg("mods/orca-assets/bot.svg").size(25).text_color(t.foreground)
+            ? svg("mods/orca-assets/bot.svg")
+                .size(SidebarUI.GLOBAL_LOGO__ICON_SIZE_PX)
+                .text_color(t.foreground)
             : div()
-                .when(!row.installed, (el) => el.opacity(0.45))
-                .child(logoIcon(row, 28, t)),
+                .when(!row.installed, (el) => el.opacity(SidebarUI.AGENT_LOGO__MISSING_OPACITY))
+                .child(logoIcon(row, SidebarUI.AGENT_LOGO__SIZE_PX, t)),
         )
         .when(!s.global && owner.litellmEnabled, (el) => el.child(litellmBadge(t))),
     );

@@ -1,4 +1,5 @@
 import {
+  SOURCE_CONTROL__DISABLED_OPACITY,
   SOURCE_CONTROL__ENTRY_MENU_ITEM_HEIGHT_PX,
   SOURCE_CONTROL__ICON_SIZE_PX,
 } from "../../config/ui-settings/source-control-layout.js";
@@ -84,7 +85,7 @@ function entryMenuItem(t: Palette, close: () => void, item: EntryItem): NativeEl
           close();
         }),
     )
-    .when(!enabled, (s) => s.opacity(0.5))
+    .when(!enabled, (s) => s.opacity(SOURCE_CONTROL__DISABLED_OPACITY))
     .child(
       svg(sharedAsset(`mods/orca-changes/${item.icon}.svg`))
         .size(SOURCE_CONTROL__ICON_SIZE_PX)

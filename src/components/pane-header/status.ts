@@ -7,7 +7,8 @@ import {
   PANE_HEADER__STATUS_MARK_SPINNER_INTERVAL_MS,
 } from "../../config/ui-settings/pane-header.js";
 import { themeColor } from "../../primitives/theme-color.js";
-import { STATUS, type TerminalInfo } from "../../composables/agent-group/agent-group-membership.js";
+import { AGENT_STATUS } from "../../config/definitions/agent-status.js";
+import type { TerminalInfo } from "../../composables/agent-group/agent-group-membership.js";
 
 export const ASSET_DIR = "mods/orca-assets";
 
@@ -41,10 +42,10 @@ export function statusMark(
   colors: StatusPalette | null = STATUS_COLORS,
 ): NativeElement {
   const c = colors ?? STATUS_COLORS;
-  if (status === STATUS.blocked) {
+  if (status === AGENT_STATUS.blocked) {
     return box(size).child(svg(BLOCKED_ICON).size(size).flex_none().text_color(c.blocked));
   }
-  if (status === STATUS.working) {
+  if (status === AGENT_STATUS.working) {
     return box(size).child(
       svg(WORKING_ICON)
         .size(PANE_HEADER__STATUS_MARK_GLYPH_SIZE_PX)
@@ -56,7 +57,7 @@ export function statusMark(
   return dot(
     size,
     PANE_HEADER__STATUS_MARK_GLYPH_SIZE_PX,
-    status === STATUS.done ? c.done : c.idle,
+    status === AGENT_STATUS.done ? c.done : c.idle,
   );
 }
 

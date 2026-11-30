@@ -1,13 +1,8 @@
-const SIDEBAR_TREE_INDENT = 18;
-const FLUSH_CARD_CONTENT_PULLBACK = 4;
-const NEW_CARD_STYLE_STATUS_LANE_EXTRA_PULLBACK = 8;
-const FLUSH_CARD_MIN_CONTENT_INSET = 2;
-const WORKTREE_CARD_SURFACE_MARGIN = 4;
-const LEGACY_STATUS_LANE_WIDTH = 16;
-const WORKTREE_CARD_BORDER_WIDTH = 1;
-const LINEAGE_IMMEDIATE_PARENT_STEP = 20;
-const LINEAGE_CHILDREN_INLINE_OFFSET = 14;
-const GROUPED_CARD_TITLE_HEADER_LABEL_OFFSET = 3;
+const PROJECT_WORKTREE_CARD_EXTRA_INDENT = 2;
+const CARD_ROW_GAP = 2;
+const LINEAGE_IMMEDIATE_PARENT_STEP = 18 + PROJECT_WORKTREE_CARD_EXTRA_INDENT;
+const LINEAGE_CHILDREN_INLINE_OFFSET = LINEAGE_IMMEDIATE_PARENT_STEP - 4 - 2;
+const GROUPED_CARD_TITLE_HEADER_LABEL_OFFSET = 22 - (4 + 1 + 16 + CARD_ROW_GAP - 4);
 const PROJECT_GROUP_HEADER_BASE_PADDING = 10;
 const PROJECT_GROUP_HEADER_INDENT = 10;
 const MAX_PROJECT_GROUP_HEADER_DEPTH = 6;
@@ -33,7 +28,8 @@ function getWorktreeCardSurfaceInset({ isGrouped, groupDepth }) {
 	return isGrouped ? getProjectGroupHeaderPaddingLeft(groupDepth) - 10 : 0;
 }
 function getFlushWorktreeCardPaddingLeft(contentIndent, applyNewCardStyleStatusLaneOffset = false) {
-	return contentIndent > 0 ? Math.max(2, contentIndent - (4 + (applyNewCardStyleStatusLaneOffset ? 8 : 0))) : 2;
+	const pullback = 4 + (applyNewCardStyleStatusLaneOffset ? 8 : 0);
+	return contentIndent > 0 ? Math.max(2, contentIndent - pullback) : 2;
 }
 function getFolderWorkspaceRowGeometry({ experimentalNewWorktreeCardStyle, isFolderBackedWorkspaceChild, isGrouped, groupDepth, lineageDepth }) {
 	if (experimentalNewWorktreeCardStyle && isFolderBackedWorkspaceChild) {
@@ -70,4 +66,4 @@ function getFolderWorkspaceRowGeometry({ experimentalNewWorktreeCardStyle, isFol
 	};
 }
 
-export { FLUSH_CARD_CONTENT_PULLBACK, FLUSH_CARD_MIN_CONTENT_INSET, LEGACY_STATUS_LANE_WIDTH, LINEAGE_CHILDREN_INLINE_OFFSET, LINEAGE_IMMEDIATE_PARENT_STEP, NEW_CARD_STYLE_STATUS_LANE_EXTRA_PULLBACK, PROJECT_GROUP_HEADER_BASE_PADDING, SIDEBAR_TREE_INDENT, WORKTREE_CARD_BORDER_WIDTH, WORKTREE_CARD_SURFACE_MARGIN, getFlushWorktreeCardPaddingLeft, getFolderWorkspaceCardContentIndent, getFolderWorkspaceCardSurfaceInset, getFolderWorkspaceRowGeometry, getProjectGroupHeaderPaddingLeft, getWorktreeCardContentIndent, getWorktreeCardSurfaceInset };
+export { LINEAGE_CHILDREN_INLINE_OFFSET, LINEAGE_IMMEDIATE_PARENT_STEP, PROJECT_GROUP_HEADER_BASE_PADDING, getFlushWorktreeCardPaddingLeft, getFolderWorkspaceCardContentIndent, getFolderWorkspaceCardSurfaceInset, getFolderWorkspaceRowGeometry, getProjectGroupHeaderPaddingLeft, getWorktreeCardContentIndent, getWorktreeCardSurfaceInset };

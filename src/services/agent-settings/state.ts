@@ -1,54 +1,5 @@
 import { normalizePermissions, type Permissions, type PermissionChoice } from "./permissions.js";
-
-export const BUILTIN_DEFAULTS: Record<string, string[]> = {
-  claude: ["claude"],
-  codex: ["codex", "--no-daemon"],
-  pi: ["pi"],
-  opencode: ["opencode"],
-  cursor: ["agent"],
-  copilot: ["copilot"],
-  amp: ["amp"],
-  gemini: ["gemini"],
-  grok: ["grok"],
-  antigravity: ["agy"],
-  boldcreate: ["boldcreate"],
-  empryo: ["empryo"],
-  swival: ["swival"],
-  crush: ["crush"],
-  "dsh-tui": ["dsh-tui"],
-  goose: ["goose"],
-  hermes: ["hermes"],
-  kimi: ["kimi"],
-  kiro: ["kiro-cli"],
-  omp: ["omp"],
-  pig: ["pig"],
-  qoder: ["qodercli"],
-};
-
-export const HOMEPAGES: Record<string, string> = {
-  claude: "https://code.claude.com/docs",
-  codex: "https://github.com/openai/codex",
-  pi: "https://pi.dev",
-  opencode: "https://opencode.ai/docs/cli/",
-  cursor: "https://cursor.com/cli",
-  copilot: "https://docs.github.com/en/copilot/how-tos/set-up/install-copilot-cli",
-  amp: "https://ampcode.com/manual#install",
-  gemini: "https://github.com/google-gemini/gemini-cli",
-  grok: "https://x.ai/cli",
-  antigravity: "https://antigravity.google/docs/cli-overview",
-  boldcreate: "https://docs.boldcreate.ai/cli/getting-started/installation",
-  empryo: "https://empryo.com/docs/installation",
-  swival: "https://github.com/Swival/swival#quick-start",
-  pig: "https://www.pi-in-go.dev/install/",
-  crush: "https://github.com/charmbracelet/crush",
-  "dsh-tui": "https://github.com/ccch1mneyyy/dsh-TUI#quick-start",
-  goose: "https://goose-docs.ai/docs/quickstart/",
-  hermes: "https://hermes-agent.nousresearch.com/docs/",
-  kimi: "https://www.kimi.com/code/docs/en/kimi-code-cli/getting-started.html",
-  kiro: "https://kiro.dev/docs/cli/",
-  omp: "https://omp.sh",
-  qoder: "https://docs.qoder.com/cli/overview",
-};
+import { AGENT_DEFINITIONS, isAgentKey } from "../../config/definitions/agent-catalog.js";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -156,15 +107,15 @@ export function programsTextError(text: unknown): string | null {
 }
 
 export function defaultRun(key: string): string[] | null {
-  return hasOwn(BUILTIN_DEFAULTS, key) ? [...BUILTIN_DEFAULTS[key]] : null;
+  return isAgentKey(key) ? [...AGENT_DEFINITIONS[key].defaultRun] : null;
 }
 
 export function isBuiltinAgent(key: string): boolean {
-  return hasOwn(BUILTIN_DEFAULTS, key);
+  return isAgentKey(key);
 }
 
 export function homepageFor(key: string): string | null {
-  return HOMEPAGES[key] ?? null;
+  return isAgentKey(key) ? AGENT_DEFINITIONS[key].homepage : null;
 }
 
 function isRecord(value: unknown): value is JsonRecord {

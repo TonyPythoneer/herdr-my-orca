@@ -1,5 +1,7 @@
-import { RESET_SCRIPT, TASKS_FILE, defaultTasks, isDue, nextRunAt, parseResets, parseTasks, recordRun, runTask, serializeTasks } from "./tasks.js";
+import { RESET_SCRIPT, defaultTasks, isDue, nextRunAt, parseResets, parseTasks, recordRun, runTask, serializeTasks } from "./tasks.js";
 import { BOTTOM_NAVIGATION__PROBE_TIMEOUT_MS, BOTTOM_NAVIGATION__REQUEST_FRESH_MS, BOTTOM_NAVIGATION__TICK_INTERVAL_MS } from "./bottom-navigation-policy.js";
+import { TASKS_FILE } from "./tasks-storage.js";
+import { TASK__RESET_PROBE_MAX_AGE_MS } from "./task-policy.js";
 import { appHome, checking, exec, home, nextCommand, notify, readTextFile, setShared, shared, writeTextFile } from "herdr";
 
                                                  
@@ -9,7 +11,6 @@ const SCAN_COMMAND = "tasks-scan";
 const NOT_STARTED_NOTE = "Could not start.";
 const NOT_STARTED_CODE = -1;
 const WARNING_LEVEL = "warning";
-const PROBE_MS = 3e5;
 const TASK_KEYS = {
 	text: "tasks.text",
 	config: "tasks.config",
@@ -114,7 +115,7 @@ async function runDueTasks(state, now) {
 }
 async function runCycle(state) {
 	await load(state);
-	if (Date.now() - state.probedAt > PROBE_MS) await probeResets(state);
+	if (Date.now() - state.probedAt > 3e5) await probeResets(state);
 	publish(TASK_KEYS.error, state.error || "");
 	const now = Date.now();
 	await serveRunRequest(state, now);

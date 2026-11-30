@@ -32,8 +32,8 @@ import {
   LAYOUT__TERMINALS_PAGE_ID,
 } from "../../config/definitions/layout-ids.js";
 import { DialogButton } from "../../primitives/dialog-button.js";
+import { TASKS_VERSION } from "../../config/definitions/tasks-storage.js";
 import {
-  TASKS_VERSION,
   addDefaultTask,
   hasNoFiveHourLimit,
   removeTask,

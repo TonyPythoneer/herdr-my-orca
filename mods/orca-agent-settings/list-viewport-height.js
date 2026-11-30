@@ -3,7 +3,7 @@ import { AGENT_SETTINGS__LIST_ROW_HEIGHT_PX } from "./agent-settings-page-layout
 
                                                         
 function listViewportHeight(rowCount, expanded = false) {
-	return rowCount > 5 || expanded ? viewportHeight(5 + 1, 56) + 2 : null;
+	return rowCount > FULL_ROWS || expanded ? viewportHeight(FULL_ROWS + 1, 56) + 2 : null;
 }
 
 export { listViewportHeight };

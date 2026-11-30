@@ -73,7 +73,7 @@ function ensureAvatar(url, cx) {
 				if ((await exec("curl", [
 					"-sfL",
 					"--max-time",
-					"10",
+					`${10}`,
 					url,
 					"-o",
 					tmp

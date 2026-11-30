@@ -1,3 +1,4 @@
+import { AGENT_STATUS_ORDER } from "../../../src/config/definitions/agent-status.js";
 import { describe, it } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
@@ -7,7 +8,6 @@ import {
   agentGroupSignature,
   paneAddressOf,
   paneIsGone,
-  STATUS_ORDER,
   type TerminalInfo,
 } from "../../../src/composables/agent-group/agent-group-membership.js";
 
@@ -67,13 +67,13 @@ it("agentGroupMembers dedupes and puts managing first", () => {
   );
 });
 
-it("agentGroupSections follows STATUS_ORDER and drops empty groups", () => {
+it("agentGroupSections follows AGENT_STATUS_ORDER and drops empty groups", () => {
   const agentGroup = agentGroupMembershipOf(all, "t1");
   assert.deepEqual(
     agentGroupSections(agentGroup).map((g) => g.status),
     ["blocked", "working"],
   );
-  assert.equal(STATUS_ORDER.join(","), "blocked,working,done,idle");
+  assert.equal(AGENT_STATUS_ORDER.join(","), "blocked,working,done,idle");
 });
 
 it("agentGroupSignature changes when a member's status changes", () => {

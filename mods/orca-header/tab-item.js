@@ -1,7 +1,7 @@
 import { HEADER__CLOSE_TAB_ID_PREFIX, HEADER__STICKY_ACTIVE_TAB_ACTIVE_LAYER_ID_PREFIX, HEADER__STICKY_ACTIVE_TAB_CLOSE_TAB_ID_PREFIX, HEADER__STICKY_ACTIVE_TAB_COLLAPSE_PANE_ID_PREFIX, HEADER__STICKY_ACTIVE_TAB_HOVER_LAYER_ID_PREFIX, HEADER__STICKY_ACTIVE_TAB_ROOT_ID_PREFIX, HEADER__TAB_ACTIVE_ID_PREFIX, HEADER__TAB_COLLAPSE_BUTTON_ID_PREFIX, HEADER__TAB_HOVER_ID_PREFIX, HEADER__TAB_ID_PREFIX } from "./header-ids.js";
 import { IconButton } from "./icon-button.js";
 import { AGENT } from "./agent-catalog.js";
-import { TAB_BAR__SLIDE_MS } from "./tab-bar.js";
+import { TAB_BAR__DIVIDER_HEIGHT_PX, TAB_BAR__DIVIDER_WIDTH_PX, TAB_BAR__DRAGGING_TAB_OPACITY, TAB_BAR__DROP_LINE_WIDTH_PX, TAB_BAR__HOVER_FADE_MS, TAB_BAR__HOVER_LAYER_INSET_PX, TAB_BAR__HOVER_LAYER_RADIUS_PX, TAB_BAR__IDLE_STATUS_DOT_SIZE_PX, TAB_BAR__INACTIVE_TAB_IDENTITY_OPACITY, TAB_BAR__PINNED_ICON_MARGIN_RIGHT_PX, TAB_BAR__SLIDE_MS, TAB_BAR__TAB_BUTTON_RADIUS_PX, TAB_BAR__TAB_BUTTON_SIZE_PX, TAB_BAR__TAB_CONTENT_GAP_PX, TAB_BAR__TAB_CONTENT_PADDING_X_PX, TAB_BAR__TAB_ICON_SIZE_PX, TAB_BAR__TAB_MAX_WIDTH_PX, TAB_BAR__TAB_MIN_WIDTH_PX, TAB_BAR__TAB_ROOT_PADDING_X_PX, TAB_BAR__TAB_STATUS_SLOT_SIZE_PX, TAB_BAR__TAB_TEXT_SIZE_PX } from "./tab-bar.js";
 import { div, image, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { openOverlay, panes, run } from "herdr";
@@ -91,7 +91,7 @@ function tabEvents(pill, view, frame, item) {
 		if (next === view.hoveredTab) return;
 		view.hoveredTab = next;
 		cx.notify();
-	}).cursor_pointer().when(view.pressed === index && view.overTab !== null && view.overTab !== tab.id, (el) => el.cursor_grabbing().opacity(.8)).on_mouse_down("middle", (_e, cx) => {
+	}).cursor_pointer().when(view.pressed === index && view.overTab !== null && view.overTab !== tab.id, (el) => el.cursor_grabbing().opacity(TAB_BAR__DRAGGING_TAB_OPACITY)).on_mouse_down("middle", (_e, cx) => {
 		cx.stop_propagation();
 		view.requestCloseTab(tab);
 	}).when(view.pressed !== null && view.overTab === tab.id && view.pressed !== index, (el) => el.child(dropLine(view, tab, index))), view, item, frame.shown, frame.space);
@@ -99,7 +99,7 @@ function tabEvents(pill, view, frame, item) {
 function tabContent(pill, view, t, item) {
 	const { tab, sticky, identity, label } = item;
 	const statused = pill.when(tab.status === "working", (el) => el.child(svg("mods/orca-assets/spinner.svg").size(12).flex_none().text_color("#eab308").spin(1e3))).when(tab.status === "done", (el) => el.child(svg("mods/orca-assets/circle-check.svg").size(12).flex_none().text_color("#10b981"))).when(tab.status === "blocked", (el) => el.child(svg("mods/orca-assets/message-circle-question.svg").size(12).flex_none().text_color("#ea580c"))).when(tab.status === "idle", (el) => el.child(div().size(12).flex_none().flex().items_center().justify_center().child(div().size(8).rounded(4).bg("#73737366"))));
-	return (identity ? statused.child(tab.active ? identity : identity.opacity(.7)) : statused).when(Boolean(tab.settled), (el) => el.child(svg("mods/orca-assets/pin.svg").size(12).flex_none().mr(4).text_color(t.muted))).child(div().flex_1().min_w(0).truncate().child(label)).when(tab.zoomed, (el) => el.child(collapseButton(view, t, tab, sticky))).when(!tab.settled, (el) => el.child(closeButton(view, t, tab, sticky)));
+	return (identity ? statused.child(tab.active ? identity : identity.opacity(TAB_BAR__INACTIVE_TAB_IDENTITY_OPACITY)) : statused).when(Boolean(tab.settled), (el) => el.child(svg("mods/orca-assets/pin.svg").size(12).flex_none().mr(4).text_color(t.muted))).child(div().flex_1().min_w(0).truncate().child(label)).when(tab.zoomed, (el) => el.child(collapseButton(view, t, tab, sticky))).when(!tab.settled, (el) => el.child(closeButton(view, t, tab, sticky)));
 }
 function collapseButton(view, t, tab, sticky) {
 	return IconButton(`${sticky ? HEADER__STICKY_ACTIVE_TAB_COLLAPSE_PANE_ID_PREFIX : HEADER__TAB_COLLAPSE_BUTTON_ID_PREFIX}${tab.id}`, "Collapse pane", svg("mods/orca-assets/minimize-2--orca-header.svg").size(12), {

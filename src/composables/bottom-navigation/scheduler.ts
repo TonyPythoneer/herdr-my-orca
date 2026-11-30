@@ -13,7 +13,6 @@ import {
 } from "herdr";
 import {
   RESET_SCRIPT,
-  TASKS_FILE,
   defaultTasks,
   isDue,
   nextRunAt,
@@ -31,6 +30,8 @@ import {
   BOTTOM_NAVIGATION__REQUEST_FRESH_MS,
   BOTTOM_NAVIGATION__TICK_INTERVAL_MS,
 } from "../../config/system-settings/bottom-navigation-policy.js";
+import { TASKS_FILE } from "../../config/definitions/tasks-storage.js";
+import { TASK__RESET_PROBE_MAX_AGE_MS } from "../../config/system-settings/task-policy.js";
 
 const FILE = `${appHome()}/${TASKS_FILE}`;
 const SHELL = "sh";
@@ -38,7 +39,6 @@ const SCAN_COMMAND = "tasks-scan";
 const NOT_STARTED_NOTE = "Could not start.";
 const NOT_STARTED_CODE = -1;
 const WARNING_LEVEL = "warning";
-const PROBE_MS = 5 * 60_000;
 
 export const TASK_KEYS = {
   text: "tasks.text",
@@ -186,7 +186,7 @@ async function runDueTasks(state: RunnerState, now: number): Promise<void> {
 
 async function runCycle(state: RunnerState): Promise<void> {
   await load(state);
-  if (Date.now() - state.probedAt > PROBE_MS) await probeResets(state);
+  if (Date.now() - state.probedAt > TASK__RESET_PROBE_MAX_AGE_MS) await probeResets(state);
   publish(TASK_KEYS.error, state.error || "");
   const now = Date.now();
   await serveRunRequest(state, now);

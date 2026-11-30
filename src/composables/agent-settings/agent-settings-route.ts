@@ -3,9 +3,12 @@ import {
   LAYOUT__AGENT_SETTINGS_PAGE_ID,
   LAYOUT__TERMINALS_PAGE_ID,
 } from "../../config/definitions/layout-ids.js";
+import {
+  TAB_BAR__SETTINGS_BUTTON_WIDTH_PX,
+  TAB_BAR__SIDEBAR_MIN_OPEN_PX,
+} from "../../config/ui-settings/header/tab-bar.js";
 
 export const SETTINGS_SIDEBAR_PX = 76;
-const MIN_OPEN_PX = 120;
 
 export type SettingsSpace = { tabs?: unknown[] } | null | undefined;
 
@@ -15,7 +18,7 @@ export function settingsButtonLeft(
   viewportWidth: number | null | undefined,
   leftSidebarWidth: number,
   rightSidebarWidth: number,
-  pillWidth = 112,
+  pillWidth = TAB_BAR__SETTINGS_BUTTON_WIDTH_PX,
 ): number | null {
   if (typeof viewportWidth !== "number" || !Number.isFinite(viewportWidth)) return null;
   const left = Math.max(0, leftSidebarWidth || 0);
@@ -50,7 +53,7 @@ function collapsedPlan(prior: Flag): SidebarPlan {
 function openedPx(sidebar: LayoutNode | null | undefined, wide: number | undefined): number | null {
   if (!sidebar) return null;
   const current = sidebar.size?.px;
-  return (current ?? 0) >= MIN_OPEN_PX ? (current ?? null) : (wide ?? null);
+  return (current ?? 0) >= TAB_BAR__SIDEBAR_MIN_OPEN_PX ? (current ?? null) : (wide ?? null);
 }
 
 export function isCollapsed(sidebar: LayoutNode | null | undefined): boolean {

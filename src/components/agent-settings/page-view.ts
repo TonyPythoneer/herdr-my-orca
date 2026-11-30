@@ -41,13 +41,22 @@ import {
   AGENT_SETTINGS__RETRY_AGENT_DETECTION_BUTTON_ID,
   AGENT_SETTINGS__SCROLL_AREA_VIEWPORT_ID,
 } from "../../config/definitions/ui-ids/agent-settings-page-ids.js";
+import {
+  AGENT_SETTINGS__LITELLM_MODEL_PREVIEW_COUNT,
+  AGENT_SETTINGS__NARROW_WIDTH_PX,
+} from "../../config/ui-settings/agent-settings/agent-settings-page-layout.js";
+import {
+  AGENT_SETTINGS__DISABLED_OPACITY,
+  AGENT_SETTINGS__SPINNER_FRAME_MS,
+  AGENT_SETTINGS__SPINNER_FRAMES,
+} from "../../config/ui-settings/agent-settings/agent-settings-parts-layout.js";
 
-const NARROW_WIDTH = 520;
-
-const SPINNER_FRAMES = ["◐", "◓", "◑", "◒"];
-const SPINNER_FRAME_MS = 120;
 const spinner = (t: PartsTheme, size: number): NativeElement =>
-  div().flex_none().text_size(size).text_color(t.muted).frames(SPINNER_FRAMES, SPINNER_FRAME_MS);
+  div()
+    .flex_none()
+    .text_size(size)
+    .text_color(t.muted)
+    .frames(AGENT_SETTINGS__SPINNER_FRAMES, AGENT_SETTINGS__SPINNER_FRAME_MS);
 
 function environmentDescription(t: PartsTheme): NativeElement {
   return v_flex()
@@ -82,7 +91,7 @@ function environmentSwitch(
     .p(2)
     .rounded_full()
     .bg(on ? t.foreground : t.input)
-    .when(disabled, (el) => el.opacity(0.45))
+    .when(disabled, (el) => el.opacity(AGENT_SETTINGS__DISABLED_OPACITY))
     .when(!disabled, (el) => el.cursor_pointer())
     .role("switch")
     .checked(on)
@@ -282,7 +291,7 @@ function gatewayToggle(owner: AgentSettingsViewOwner, t: PartsTheme, on: boolean
     .p(2)
     .rounded_full()
     .bg(on ? t.foreground : t.input)
-    .when(owner.litellmBusy, (el) => el.opacity(0.45))
+    .when(owner.litellmBusy, (el) => el.opacity(AGENT_SETTINGS__DISABLED_OPACITY))
     .when(!owner.litellmBusy, (el) => el.cursor_pointer())
     .role("switch")
     .checked(on)
@@ -473,7 +482,7 @@ function gatewayQuickstartSection(
           .line_height("15px")
           .text_color(t.dim)
           .child(
-            `Models: ${remote.models.slice(0, 5).join(", ")}${remote.models.length > 5 ? ", …" : ""}`,
+            `Models: ${remote.models.slice(0, AGENT_SETTINGS__LITELLM_MODEL_PREVIEW_COUNT).join(", ")}${remote.models.length > AGENT_SETTINGS__LITELLM_MODEL_PREVIEW_COUNT ? ", …" : ""}`,
           ),
       ),
     )
@@ -522,7 +531,7 @@ function gatewayRemoteStatus(
           .line_height("15px")
           .text_color(t.dim)
           .child(
-            `Models: ${remote.models.slice(0, 5).join(", ")}${remote.models.length > 5 ? ", …" : ""}`,
+            `Models: ${remote.models.slice(0, AGENT_SETTINGS__LITELLM_MODEL_PREVIEW_COUNT).join(", ")}${remote.models.length > AGENT_SETTINGS__LITELLM_MODEL_PREVIEW_COUNT ? ", …" : ""}`,
           ),
       ),
     )
@@ -1104,9 +1113,9 @@ function settingsRoot(
         keyCx.stop_propagation();
     })
     .on_size_change((size, sizeCx) => {
-      const wasNarrow = (owner.width || 800) < NARROW_WIDTH;
+      const wasNarrow = (owner.width || 800) < AGENT_SETTINGS__NARROW_WIDTH_PX;
       owner.width = size.width;
-      if (!anchor && wasNarrow !== size.width < NARROW_WIDTH) sizeCx.notify();
+      if (!anchor && wasNarrow !== size.width < AGENT_SETTINGS__NARROW_WIDTH_PX) sizeCx.notify();
     })
     .child(
       div()
@@ -1174,5 +1183,5 @@ function sidebarLeft(anchor: SettingsAnchor | null): number {
 
 function pagePadding(anchor: SettingsAnchor | null, zoom: number, ownerWidth: number): number {
   const width = anchor ? anchor.width / zoom : ownerWidth || 800;
-  return width < NARROW_WIDTH ? 12 : 24;
+  return width < AGENT_SETTINGS__NARROW_WIDTH_PX ? 12 : 24;
 }

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { TASKS_FILE } from "../../../src/config/definitions/tasks-storage.js";
 import { beforeEach, test, vi } from "vite-plus/test";
 import {
   TASK__CLAUDE_PING_ARGV,
@@ -10,7 +11,6 @@ import {
   CHANGED_WHILE_EDITING,
   CHANGED_WHILE_SAVING,
   SHARED,
-  TASKS_FILE,
   addDefaultTask,
   defaultTasks,
   editorFeedback,

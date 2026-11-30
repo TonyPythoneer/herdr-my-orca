@@ -1,4 +1,5 @@
 import { div, svg, type Color } from "gpui-kit";
+import { AGENT_STATUS } from "../../config/definitions/agent-status.js";
 
 export const STATUS_COLORS: Record<string, Color> = {
   blocked: "#ea580c",
@@ -20,7 +21,7 @@ export function statusMark(
   colors: StatusColors | null = STATUS_COLORS,
 ) {
   const c = colors ?? STATUS_COLORS;
-  if (status === "blocked") {
+  if (status === AGENT_STATUS.blocked) {
     return box(size).child(
       svg("mods/orca-assets/message-circle-question.svg")
         .size(size)
@@ -28,7 +29,7 @@ export function statusMark(
         .text_color(c.blocked ?? STATUS_COLORS.blocked),
     );
   }
-  if (status === "working") {
+  if (status === AGENT_STATUS.working) {
     return box(size).child(
       svg("mods/orca-assets/agent-working-spinner.svg")
         .size(12)
@@ -37,7 +38,7 @@ export function statusMark(
         .spin(1000),
     );
   }
-  const emerald = status === "done" || status === "idle";
+  const emerald = status === AGENT_STATUS.done || status === AGENT_STATUS.idle;
   return dot(size, 8, emerald ? (c.done ?? STATUS_COLORS.done) : STATUS_COLORS.idle);
 }
 
@@ -45,7 +46,7 @@ export function agentStateMark(status: string, colors: StatusColors | null = STA
   const c = colors ?? STATUS_COLORS;
   const size = 10,
     inner = 6;
-  if (status === "blocked") {
+  if (status === AGENT_STATUS.blocked) {
     return box(size).child(
       svg("mods/orca-assets/message-circle-question.svg")
         .size(size)
@@ -53,7 +54,7 @@ export function agentStateMark(status: string, colors: StatusColors | null = STA
         .text_color(c.blocked ?? STATUS_COLORS.blocked),
     );
   }
-  if (status === "working") {
+  if (status === AGENT_STATUS.working) {
     return box(size).child(
       svg("mods/orca-assets/agent-working-spinner.svg")
         .size(inner)
@@ -62,7 +63,7 @@ export function agentStateMark(status: string, colors: StatusColors | null = STA
         .spin(1000),
     );
   }
-  if (status === "done") {
+  if (status === AGENT_STATUS.done) {
     return box(size).child(
       svg("mods/orca-assets/circle-check.svg")
         .size(size)

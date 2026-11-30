@@ -1,8 +1,8 @@
 import { LAYOUT__AGENT_SETTINGS_PAGE_ID, LAYOUT__TERMINALS_PAGE_ID } from "./layout-ids.js";
+import { TAB_BAR__SETTINGS_BUTTON_WIDTH_PX, TAB_BAR__SIDEBAR_MIN_OPEN_PX } from "./tab-bar.js";
 
                                                          
 const SETTINGS_SIDEBAR_PX = 76;
-const MIN_OPEN_PX = 120;
 function settingsButtonLeft(viewportWidth, leftSidebarWidth, rightSidebarWidth, pillWidth = 112) {
 	if (typeof viewportWidth !== "number" || !Number.isFinite(viewportWidth)) return null;
 	const left = Math.max(0, leftSidebarWidth || 0);
@@ -25,7 +25,7 @@ function collapsedPlan(prior) {
 function openedPx(sidebar, wide) {
 	if (!sidebar) return null;
 	const current = sidebar.size?.px;
-	return (current ?? 0) >= MIN_OPEN_PX ? current ?? null : wide ?? null;
+	return (current ?? 0) >= 120 ? current ?? null : wide ?? null;
 }
 function isCollapsed(sidebar) {
 	const current = sidebar?.size?.px;

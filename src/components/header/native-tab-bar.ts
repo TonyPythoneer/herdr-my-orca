@@ -123,12 +123,26 @@ import {
   TAB_BAR__RIGHT_PANEL_DEFAULT_OPEN_PX,
   TAB_BAR__SETTINGS_BUTTON_INSET_PX,
   TAB_BAR__SETTINGS_BUTTON_HEIGHT_PX,
+  TAB_BAR__SETTINGS_BUTTON_WIDTH_PX,
+  TAB_BAR__SETTINGS_BACK_ICON_SIZE_PX,
+  TAB_BAR__SETTINGS_BACK_TEXT_SIZE_PX,
+  TAB_BAR__SETTINGS_BACK_GAP_PX,
+  TAB_BAR__WINDOW_CONTROL_WIDTH_PX,
+  TAB_BAR__WINDOW_CONTROL_ICON_SIZE_PX,
   TAB_BAR__TAB_DRAG_DISTANCE_PX,
   TAB_BAR__PANEL_RESTORE_TIMEOUT_MS,
   TAB_BAR__OVERLAY_PROBE_MS,
   TAB_BAR__SLIDE_GRACE_MS,
   TAB_BAR__DRAG_POLL_MS,
+  TAB_BAR__NEW_SPLIT_OVERLAY_RADIUS_PX,
+  TAB_BAR__NEW_SPLIT_LABEL_INSET_PX,
+  TAB_BAR__NEW_SPLIT_LABEL_PADDING_X_PX,
+  TAB_BAR__NEW_SPLIT_LABEL_PADDING_Y_PX,
+  TAB_BAR__NEW_SPLIT_LABEL_RADIUS_PX,
+  TAB_BAR__NEW_SPLIT_LABEL_TEXT_SIZE_PX,
+  TAB_BAR__TRAFFIC_LIGHT_RESERVED_WIDTH_PX,
 } from "../../config/ui-settings/header/tab-bar.js";
+import { SIDEBAR_ANIMATION__DURATION_MS } from "../../config/ui-settings/sidebar-animation.js";
 import {
   settingsFrom,
   settingsSettled,
@@ -168,7 +182,9 @@ function lightsOverlap(w: WindowState, lights: number[] | undefined): boolean {
 
 function trafficLightPadding(root: LayoutNode | null | undefined, w: WindowState): number {
   const lights = root?.traffic_lights;
-  return lightsOverlap(w, lights) && lights ? Math.max(0, (lights[0] + 64) / zoomOf()) : 0;
+  return lightsOverlap(w, lights) && lights
+    ? Math.max(0, (lights[0] + TAB_BAR__TRAFFIC_LIGHT_RESERVED_WIDTH_PX) / zoomOf())
+    : 0;
 }
 
 function newSplitOverlay(
@@ -184,16 +200,16 @@ function newSplitOverlay(
     .bg("#3b82f633")
     .border_2()
     .border_color("#3b82f680")
-    .rounded(4)
+    .rounded(TAB_BAR__NEW_SPLIT_OVERLAY_RADIUS_PX)
     .child(
       div()
         .absolute()
-        .bottom(8)
-        .left(8)
-        .px(6)
-        .py(2)
-        .rounded(2)
-        .text_size(11)
+        .bottom(TAB_BAR__NEW_SPLIT_LABEL_INSET_PX)
+        .left(TAB_BAR__NEW_SPLIT_LABEL_INSET_PX)
+        .px(TAB_BAR__NEW_SPLIT_LABEL_PADDING_X_PX)
+        .py(TAB_BAR__NEW_SPLIT_LABEL_PADDING_Y_PX)
+        .rounded(TAB_BAR__NEW_SPLIT_LABEL_RADIUS_PX)
+        .text_size(TAB_BAR__NEW_SPLIT_LABEL_TEXT_SIZE_PX)
         .font_medium()
         .text_color(t.solid_foreground)
         .bg("#5b8def33")
@@ -830,7 +846,10 @@ export default class Tabs extends View {
               (panel?.hidden ? 1 : (panel?.size?.px ?? TAB_BAR__RIGHT_PANEL_DEFAULT_OPEN_PX)) /
                 zoomK,
           )
-          .transition("width", { duration: 500, easing: "ease-in-out" as const })
+          .transition("width", {
+            duration: SIDEBAR_ANIMATION__DURATION_MS,
+            easing: "ease-in-out" as const,
+          })
           .on_size_change((size, cx) =>
             this.visibilityControllers.panel.size(size, cx, this.sidebarVisibilityEnv()),
           ),
@@ -858,7 +877,10 @@ export default class Tabs extends View {
             .top(0)
             .h(1)
             .w(this.visibilityControllers.sidebar.clockPx)
-            .transition("width", { duration: 500, easing: "ease-in-out" as const })
+            .transition("width", {
+              duration: SIDEBAR_ANIMATION__DURATION_MS,
+              easing: "ease-in-out" as const,
+            })
             .on_size_change((size, cx) =>
               this.visibilityControllers.sidebar.size(size, cx, this.sidebarVisibilityEnv()),
             ),
@@ -1079,7 +1101,7 @@ export default class Tabs extends View {
     const right = panel
       ? this.settingsRailWidth(panel, TAB_BAR__RIGHT_PANEL_DEFAULT_OPEN_PX, zoom)
       : 0;
-    return settingsButtonLeft(vp?.width, left, right, 112);
+    return settingsButtonLeft(vp?.width, left, right, TAB_BAR__SETTINGS_BUTTON_WIDTH_PX);
   }
 
   settingsRailWidth(rail: LayoutNode, fallback: number, zoom: number): number {
@@ -1091,11 +1113,11 @@ export default class Tabs extends View {
     return h_flex()
       .id(AGENT_SETTINGS__EXIT_AGENT_SETTINGS_BUTTON_ID)
       .h(TAB_BAR__SETTINGS_BUTTON_HEIGHT_PX)
-      .w(112)
+      .w(TAB_BAR__SETTINGS_BUTTON_WIDTH_PX)
       .flex_none()
       .items_center()
       .justify_center()
-      .gap(5)
+      .gap(TAB_BAR__SETTINGS_BACK_GAP_PX)
       .rounded_full()
       .border_1()
       .border_color(t.border)
@@ -1109,8 +1131,12 @@ export default class Tabs extends View {
       .on_click((_e, eventCx) => {
         this.returnToApp(eventCx);
       })
-      .child(svg("mods/orca-assets/chevron-left--orca-header.svg").size(13))
-      .child(div().text_size(12).child("Back to app"));
+      .child(
+        svg("mods/orca-assets/chevron-left--orca-header.svg").size(
+          TAB_BAR__SETTINGS_BACK_ICON_SIZE_PX,
+        ),
+      )
+      .child(div().text_size(TAB_BAR__SETTINGS_BACK_TEXT_SIZE_PX).child("Back to app"));
   }
 
   returnToApp(cx: Context): void {
@@ -1133,7 +1159,7 @@ export default class Tabs extends View {
     ): NativeElement =>
       div()
         .id(id)
-        .w(46)
+        .w(TAB_BAR__WINDOW_CONTROL_WIDTH_PX)
         .h_full()
         .flex_none()
         .flex()
@@ -1148,7 +1174,7 @@ export default class Tabs extends View {
         .on_click(() => {
           action();
         })
-        .child(svg(glyph).size(10));
+        .child(svg(glyph).size(TAB_BAR__WINDOW_CONTROL_ICON_SIZE_PX));
     return h_flex()
       .absolute()
       .right(0)

@@ -1,4 +1,4 @@
-import { SOURCE_CONTROL__ENTRY_MENU_ITEM_HEIGHT_PX, SOURCE_CONTROL__ICON_SIZE_PX } from "./source-control-layout.js";
+import { SOURCE_CONTROL__DISABLED_OPACITY, SOURCE_CONTROL__ENTRY_MENU_ITEM_HEIGHT_PX, SOURCE_CONTROL__ICON_SIZE_PX } from "./source-control-layout.js";
 import { SOURCE_CONTROL__CONTEXT_MENU_ITEM_ID_PREFIX, SOURCE_CONTROL__ENTRY_MENU_ID } from "./source-control-ids.js";
 import { conflictResolutions, isKeepDeletion } from "./change-status.js";
 import { copyText, reveal } from "./clip.js";
@@ -40,7 +40,7 @@ function entryMenuItem(t, close, item) {
 	return h_flex().id(`${SOURCE_CONTROL__CONTEXT_MENU_ITEM_ID_PREFIX}${item.id}`).h(28).flex_none().px(8).gap(8).items_center().rounded(6).when(enabled, (s) => s.cursor_pointer().hover((x) => x.bg(themeColor(t.hover))).on_click((_e, clickCx) => {
 		item.onClick(clickCx);
 		close();
-	})).when(!enabled, (s) => s.opacity(.5)).child(svg(sharedAsset(`mods/orca-changes/${item.icon}.svg`)).size(14).flex_none().text_color(themeColor(t.muted))).child(div().child(item.label));
+	})).when(!enabled, (s) => s.opacity(SOURCE_CONTROL__DISABLED_OPACITY)).child(svg(sharedAsset(`mods/orca-changes/${item.icon}.svg`)).size(14).flex_none().text_color(themeColor(t.muted))).child(div().child(item.label));
 }
 function entryMenuView(host, t, cx) {
 	const { entry, target } = hostProps() ?? {};

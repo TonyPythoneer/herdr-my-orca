@@ -1,4 +1,5 @@
 import { SIDEBAR_ANIMATION__DURATION_MS } from "./sidebar-animation.js";
+import { TAB_BAR__SIDEBAR_MIN_OPEN_PX } from "./tab-bar.js";
 import { SIDEBAR_VISIBILITY__CLOCK_GUARD_MS, SIDEBAR_VISIBILITY__FALLBACK_MS, SIDEBAR_VISIBILITY__HIDE_SETTLE_MS, SIDEBAR_VISIBILITY__LEAVE_RENDER_MS, SIDEBAR_VISIBILITY__PIN_SETTLE_MS, SIDEBAR_VISIBILITY__RESIZE_SETTLE_MS, SIDEBAR_VISIBILITY__SHOW_SETTLE_MS, SIDEBAR_VISIBILITY__STEP_MS } from "./sidebar-visibility.js";
 import { sidebarEase } from "./sidebar-motion.js";
 import { layoutSidebarEase, sidebarMotionMs } from "./sidebar-plan.js";

@@ -585,6 +585,25 @@
       "outputs": ["mods/orca-sidebar-projects/sidebar-projects-policy.js"]
     },
     {
+      "source": "src/config/system-settings/usage-policy.ts",
+      "outputs": [
+        "mods/orca-tasks/usage-policy.js",
+        "mods/orca-status-bar/usage-policy.js",
+        "mods/orca-status-footer/usage-policy.js"
+      ]
+    },
+    {
+      "source": "src/config/definitions/agent-status.ts",
+      "outputs": [
+        "mods/orca-sidebar-projects/agent-status.js",
+        "mods/orca-pane-header/agent-status.js"
+      ]
+    },
+    {
+      "source": "src/config/definitions/tasks-storage.ts",
+      "outputs": ["mods/orca-tasks/tasks-storage.js", "mods/orca-status-footer/tasks-storage.js"]
+    },
+    {
       "source": "src/config/definitions/agent-launch-specs.ts",
       "outputs": [
         "mods/orca-agent-flyout/agent-launch-specs.js",
@@ -649,7 +668,11 @@
       "outputs": [
         "mods/orca-header/sidebar-animation.js",
         "mods/orca-workspace-settings/sidebar-animation.js",
-        "mods/orca-sidebar-projects/sidebar-animation.js"
+        "mods/orca-sidebar-projects/sidebar-animation.js",
+        "mods/orca-files/sidebar-animation.js",
+        "mods/orca-changes/sidebar-animation.js",
+        "mods/orca-right-sidebar-agents/sidebar-animation.js",
+        "mods/orca-right-sidebar-placeholders/sidebar-animation.js"
       ]
     },
     {

@@ -8,7 +8,8 @@ import {
   BOTTOM_NAVIGATION__SETTINGS_BUTTON_ID,
   BOTTOM_NAVIGATION__TASKS_BUTTON_ID,
 } from "../../../src/config/definitions/ui-ids/bottom-navigation-ids.js";
-import { TASKS_VERSION, parseTasks } from "../../../src/services/tasks/tasks.js";
+import { TASKS_VERSION } from "../../../src/config/definitions/tasks-storage.js";
+import { parseTasks } from "../../../src/services/tasks/tasks.js";
 import BottomNavigation from "../../../src/components/bottom-navigation/native-bottom-navigation.js";
 import { TASK_KEYS } from "../../../src/composables/bottom-navigation/scheduler.js";
 

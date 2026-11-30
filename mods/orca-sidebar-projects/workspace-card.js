@@ -1,8 +1,9 @@
+import { AGENT_STATUS_RANK } from "./agent-status.js";
 import { LAYOUT__CENTER_STACK_ID, LAYOUT__TERMINALS_PAGE_ID } from "./layout-ids.js";
 import { agentStateMark, statusMark } from "./status.js";
-import { LEGACY_STATUS_LANE_WIDTH, WORKTREE_CARD_SURFACE_MARGIN, getFlushWorktreeCardPaddingLeft, getFolderWorkspaceRowGeometry } from "./indentation.js";
+import { getFlushWorktreeCardPaddingLeft, getFolderWorkspaceRowGeometry } from "./indentation.js";
 import { stop } from "./focus.js";
-import { STATUS_RANK, base, otherTabs, place } from "./worktree-plan.js";
+import { base, otherTabs, place } from "./worktree-plan.js";
 import { SIDEBAR_PROJECTS__SPACE_AGENTS_ID_PREFIX, SIDEBAR_PROJECTS__SPACE_ID_PREFIX, SIDEBAR_PROJECTS__SPACE_UNREAD_ID_PREFIX } from "./sidebar-projects-ids.js";
 import { div, image, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
@@ -15,9 +16,6 @@ const SUMMARY_ORDER = [
 	"done",
 	"idle"
 ];
-const MAX_SUMMARY_GROUPS = 3;
-const MAX_CLUSTER_ICONS = 3;
-const AGENT_ICON_SIZE = 13;
 const OWN_FILLS =                 new Set([
 	"omp",
 	"droid",
@@ -50,7 +48,7 @@ function agentIcon(a, size, t) {
 	return p.tint ? svg(p.icon).size(size).flex_none().text_color(t.muted) : image(p.icon).w(size).h(size).flex_none();
 }
 function workspaceAgentListItem(a, t, w) {
-	const type = agentIcon(a, AGENT_ICON_SIZE, t);
+	const type = agentIcon(a, 13, t);
 	return h_flex().min_w(0).h(24).px(4).gap(4).items_center().text_size(11).line_height("11px").text_color(t.muted).hover((s) => s.bg("#4040402e")).cursor_pointer().on_click((_e, cx) => {
 		cx.stop_propagation();
 		if (agents().some((x) => x.address === a.address)) run("agent.focus", { terminal: a.address });
@@ -62,17 +60,17 @@ function summaryGroups(mine) {
 		count: mine.reduce((n, a) => n + (a.status === state ? 1 : 0), 0)
 	})).filter((entry) => entry.count > 0);
 	return {
-		visible: groups.slice(0, MAX_SUMMARY_GROUPS),
-		hiddenCount: groups.slice(MAX_SUMMARY_GROUPS).reduce((n, entry) => n + entry.count, 0)
+		visible: groups.slice(0, 3),
+		hiddenCount: groups.slice(3).reduce((n, entry) => n + entry.count, 0)
 	};
 }
 function agentSummaryGroup(group, mine, t) {
 	const icons = [];
 	for (const agent of mine) {
 		if (agent.status !== group.state) continue;
-		const icon = agentIcon(agent, AGENT_ICON_SIZE, t);
+		const icon = agentIcon(agent, 13, t);
 		if (icon) icons.push(icon);
-		if (icons.length === MAX_CLUSTER_ICONS) break;
+		if (icons.length === 3) break;
 	}
 	const hidden = group.count - icons.length;
 	return h_flex().flex_none().items_center().gap(2).rounded(2).px(4).py(2).bg("#2a2a2ab3").child(agentStateMark(group.state)).child(h_flex().flex_none().items_center().pl(2).children(icons.map((type, i) => div().size(16).flex_none().flex().items_center().justify_center().rounded_full().border_1().border_color("#ffffff0d").bg(t.chrome).when(i > 0, (el) => el.ml(-2)).child(type)))).when(hidden > 0, (el) => el.child(div().flex_none().text_size(10).text_color(t.dim).child(`+${hidden}`)));
@@ -99,7 +97,7 @@ function expandedWorkspaceAgentRows(w, mine, t) {
 	return v_flex().min_w(0).gap(2).pt(2).children(mine.map((a) => workspaceAgentListItem(a, t, w)));
 }
 function rolledUpStatus(group) {
-	const rank = (status) => status ? STATUS_RANK[status] ?? 0 : 0;
+	const rank = (status) => status ? AGENT_STATUS_RANK[status] ?? 0 : 0;
 	return group.map((s) => s.status).reduce((best, status) => rank(status) > rank(best) ? status ?? best : best, null);
 }
 function cardTitle(w, branch, review) {

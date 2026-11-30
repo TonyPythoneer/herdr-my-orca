@@ -1,9 +1,11 @@
+import { AGENT_SETTINGS__OUTPUT_TAIL_MAX_CHARACTER_COUNT } from "../../config/system-settings/agent-settings-probes.js";
+
 export function errorText(error: unknown): string {
   const message = (error as { message?: unknown } | null | undefined)?.message;
   return String(message ?? error ?? "unknown error");
 }
 
-export function tail(text: unknown, max = 500): string {
+export function tail(text: unknown, max = AGENT_SETTINGS__OUTPUT_TAIL_MAX_CHARACTER_COUNT): string {
   const value = String(text ?? "").trim();
   return value.length > max ? `…${value.slice(-max)}` : value;
 }

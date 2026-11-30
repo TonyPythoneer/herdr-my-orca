@@ -6,6 +6,7 @@ import { div, type Color, type Element, type NativeElement } from "gpui-kit";
 import { v_flex, HoverCard } from "gpui-base";
 import { keys, window } from "herdr";
 import { SIDEBAR_PROJECTS__TIP_ID_PREFIX } from "../../config/definitions/ui-ids/sidebar-projects-ids.js";
+import { SIDEBAR_PROJECTS__TIP_OPEN_DELAY_MS } from "../../config/ui-settings/left-sidebar-tip.js";
 
 // An action's key as the new menu writes it: ⇧⌘O. Read from the bindings, so a rebound key says so.
 function keyOf(action: string): string {
@@ -67,7 +68,7 @@ export function tip({
   action,
   hint,
   below,
-  delay = 150,
+  delay = SIDEBAR_PROJECTS__TIP_OPEN_DELAY_MS,
 }: TipOptions): NativeElement {
   const key = action ? keyOf(action) : "";
   return (

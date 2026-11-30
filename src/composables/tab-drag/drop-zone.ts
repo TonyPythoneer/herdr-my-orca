@@ -1,3 +1,5 @@
+import { TAB_DRAG__EDGE_ZONE_RATIO } from "../../config/system-settings/tab-drag-policy.js";
+
 export type Zone = "left" | "right" | "up" | "down";
 export type Box = { left: number; top: number; width: number; height: number };
 
@@ -9,13 +11,13 @@ export function edgeZone(
   const tabBarBottom = panel.top + tabBarHeight;
   if (point.y < tabBarBottom) return null;
   const localX = point.x - panel.left;
-  const horizontalEdge = panel.width * 0.2;
+  const horizontalEdge = panel.width * TAB_DRAG__EDGE_ZONE_RATIO;
   if (localX < horizontalEdge) return "left";
   if (localX > panel.width - horizontalEdge) return "right";
   const bodyHeight = Math.max(0, panel.height - tabBarHeight);
   if (bodyHeight <= 0) return null;
   const bodyLocalY = point.y - tabBarBottom;
-  const verticalEdge = bodyHeight * 0.2;
+  const verticalEdge = bodyHeight * TAB_DRAG__EDGE_ZONE_RATIO;
   if (bodyLocalY < verticalEdge) return "up";
   if (bodyLocalY > bodyHeight - verticalEdge) return "down";
   const toLeft = localX;

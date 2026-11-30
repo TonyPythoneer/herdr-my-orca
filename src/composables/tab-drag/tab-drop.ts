@@ -16,10 +16,12 @@ import type { Point } from "../../services/desktop/layout-types.js";
 import {
   TAB_DRAG__DROP_STILL_TICK_COUNT,
   TAB_DRAG__INITIAL_TRACE_TICK_COUNT,
+  TAB_DRAG__LEFT_SIDEBAR_FALLBACK_PX,
   TAB_DRAG__MOUNT_POLL_LIMIT,
   TAB_DRAG__POLL_INTERVAL_MS,
   TAB_DRAG__STATUS_BAR_HEIGHT_PX,
 } from "../../config/system-settings/tab-drag-policy.js";
+import { TAB_BAR__RIGHT_PANEL_DEFAULT_OPEN_PX } from "../../config/ui-settings/header/tab-bar.js";
 
 export const DROP_KEY = "orca-header.drop";
 
@@ -286,8 +288,8 @@ export function panelRect(
   const sidebar = find(root, "left-sidebar");
   const panel = find(root, "right-sidebar");
   const zoom = zoomOf();
-  const left = scaledWidth(sidebar, 280, zoom);
-  const right = scaledWidth(panel, 350, zoom);
+  const left = scaledWidth(sidebar, TAB_DRAG__LEFT_SIDEBAR_FALLBACK_PX, zoom);
+  const right = scaledWidth(panel, TAB_BAR__RIGHT_PANEL_DEFAULT_OPEN_PX, zoom);
   const status = find(root, "bottom-bar");
   const bottom = visibleSize(status, TAB_DRAG__STATUS_BAR_HEIGHT_PX) / zoom;
   return {

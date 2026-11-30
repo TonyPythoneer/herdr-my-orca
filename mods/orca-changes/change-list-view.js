@@ -1,4 +1,4 @@
-import { SOURCE_CONTROL__ACTION_BUTTON_SIZE_PX, SOURCE_CONTROL__EMPTY_STATE_PADDING_X_PX, SOURCE_CONTROL__EMPTY_STATE_PADDING_Y_PX, SOURCE_CONTROL__ENTRY_MENU_WIDTH_PX, SOURCE_CONTROL__ICON_SIZE_PX, SOURCE_CONTROL__NOTICE_PADDING_X_PX, SOURCE_CONTROL__PATH_LABEL_MAX_WIDTH_PX, SOURCE_CONTROL__ROW_HEIGHT_PX, SOURCE_CONTROL__ROW_PADDING_RIGHT_PX } from "./source-control-layout.js";
+import { SOURCE_CONTROL__ACTION_BUTTON_SIZE_PX, SOURCE_CONTROL__DISABLED_OPACITY, SOURCE_CONTROL__EMPTY_STATE_PADDING_X_PX, SOURCE_CONTROL__EMPTY_STATE_PADDING_Y_PX, SOURCE_CONTROL__ENTRY_MENU_WIDTH_PX, SOURCE_CONTROL__ICON_SIZE_PX, SOURCE_CONTROL__NOTICE_PADDING_X_PX, SOURCE_CONTROL__PATH_LABEL_MAX_WIDTH_PX, SOURCE_CONTROL__ROW_HEIGHT_PX, SOURCE_CONTROL__ROW_PADDING_RIGHT_PX } from "./source-control-layout.js";
 import { ORCA_CHANGES__FILE_ASSET_PATH, ORCA_CHANGES__TRIANGLE_ALERT_ASSET_PATH } from "./orca-changes-assets.js";
 import { SOURCE_CONTROL__FILE_LIST_ITEM_ID_PREFIX, SOURCE_CONTROL__SECTION_ID_PREFIX, SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ID, SOURCE_CONTROL__VIEW_ALL_BUTTON_ID_PREFIX } from "./source-control-ids.js";
 import { conflictResolutions, isKeepDeletion } from "./change-status.js";
@@ -36,7 +36,7 @@ function actionButton(icon, t, onClick, title, enabled = true) {
 	return div().w(24).h(24).flex().flex_none().items_center().justify_center().rounded(4).role("button").accessibility_label(label).tooltip(label).disabled(!enabled).when(enabled, (s) => s.cursor_pointer().hover((x) => x.bg(themeColor(t.chrome))).on_click((_e, eventCx) => {
 		eventCx.stop_propagation();
 		onClick();
-	})).when(!enabled, (s) => s.opacity(.5)).child(svg(sharedAsset(`mods/orca-changes/${icon}`)).size(14).text_color(themeColor(t.muted)));
+	})).when(!enabled, (s) => s.opacity(SOURCE_CONTROL__DISABLED_OPACITY)).child(svg(sharedAsset(`mods/orca-changes/${icon}`)).size(14).text_color(themeColor(t.muted)));
 }
 function rowButtons(host, f, name, t, cx) {
 	const buttons = [];

@@ -1,22 +1,18 @@
+import { USAGE__CLAUDE_OAUTH_CACHE_FRESH_MINUTES, USAGE__CLAUDE_OAUTH_FETCH_MAX_SECONDS, USAGE__CLAUDE_STATUSLINE_FRESH_MINUTES, USAGE__PROBE_SCRIPT_TIMEOUT_MS, USAGE__SESSION_WINDOW_MINUTES, USAGE__WEEKLY_WINDOW_MINUTES } from "./usage-policy.js";
 import { clampUsedPercent, isRecord } from "./usage.js";
 
                                     
-const LIVE_FRESH_MINUTES = 5;
-const OAUTH_FRESH_MINUTES = 15;
-const SESSION_MINUTES = 300;
-const WEEK_MINUTES = 10080;
-const SCRIPT_TIMEOUT_MS = 2e4;
 const EPOCH_MS_FLOOR = 1e10;
 const CLAUDE = `{ security find-generic-password -s "Claude Code-credentials" >/dev/null 2>&1 || [ -s "$HOME/.claude/.credentials.json" ]; } || exit 0
 d="$HOME/.cache/herdr-usage"; mkdir -p "$d"
 s="$d/claude-statusline.json"; c="$d/claude-oauth.json"
 live=null
-if [ -n "$(find "$s" -mmin -${LIVE_FRESH_MINUTES} 2>/dev/null)" ]; then
+if [ -n "$(find "$s" -mmin -${5} 2>/dev/null)" ]; then
   v=$(cat "$s" 2>/dev/null); [ -n "$v" ] && live=$v
 fi
-if [ "$live" = "null" ] && [ -z "$(find "$c" -mmin -${OAUTH_FRESH_MINUTES} 2>/dev/null)" ]; then
+if [ "$live" = "null" ] && [ -z "$(find "$c" -mmin -${15} 2>/dev/null)" ]; then
   tok=$(security find-generic-password -s "Claude Code-credentials" -w 2>/dev/null | jq -r '.claudeAiOauth.accessToken // empty' 2>/dev/null)
-  [ -n "$tok" ] && printf 'Authorization: Bearer %s\\n' "$tok" | curl -q -sSf -m 10 https://api.anthropic.com/api/oauth/usage -H @- -H "anthropic-beta: oauth-2025-04-20" > "$c.tmp" 2>/dev/null && mv "$c.tmp" "$c" || rm -f "$c.tmp" "$c"
+  [ -n "$tok" ] && printf 'Authorization: Bearer %s\\n' "$tok" | curl -q -sSf -m ${10} https://api.anthropic.com/api/oauth/usage -H @- -H "anthropic-beta: oauth-2025-04-20" > "$c.tmp" 2>/dev/null && mv "$c.tmp" "$c" || rm -f "$c.tmp" "$c"
 fi
 api=$(cat "$c" 2>/dev/null)
 printf '{"live":%s,"api":%s}' "$live" "\${api:-null}"`;
@@ -50,7 +46,7 @@ const formatTokens = (n) => {
 };
 const sh = async (execFn, script) => {
 	try {
-		const r = await execFn("sh", ["-c", script], { timeout: SCRIPT_TIMEOUT_MS });
+		const r = await execFn("sh", ["-c", script], { timeout: USAGE__PROBE_SCRIPT_TIMEOUT_MS });
 		return r.code === 0 ? r.stdout.trim() : "";
 	} catch {
 		return "";
@@ -84,7 +80,7 @@ const bucket = (id, windowMinutes, usedPercent, resetsAt, label) => {
 		windowMinutes,
 		usedPercent: over ? 0 : clampUsedPercent(usedPercent),
 		resetTime: at === null || over ? null : (                new Date(at * 1e3)).toISOString(),
-		...over ? { idleText: windowMinutes >= WEEK_MINUTES ? `${windowMinutes / 1440}d` : `${windowMinutes / 60}h` } : {}
+		...over ? { idleText: windowMinutes >= 10080 ? `${windowMinutes / 1440}d` : `${windowMinutes / 60}h` } : {}
 	};
 };
 const reading = (provider, buckets) => buckets.length ? {
@@ -98,16 +94,16 @@ const limitLabel = (limit) => {
 	if (limit.kind === "weekly_all") return "wk";
 	return limit.scope?.model?.display_name ?? limit.kind;
 };
-const fromUsageApi = (limits) => limits.map((l) => bucket(l.kind, l.kind === "session" ? SESSION_MINUTES : WEEK_MINUTES, l.percent, l.resets_at, limitLabel(l)));
+const fromUsageApi = (limits) => limits.map((l) => bucket(l.kind, l.kind === "session" ? 300 : USAGE__WEEKLY_WINDOW_MINUTES, l.percent, l.resets_at, limitLabel(l)));
 const isLimitList = (value) => Array.isArray(value) && Boolean(value[0]?.kind);
 const extraLabel = (key) => key.replace(/^seven_day_?/, "").replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()) || "wk";
-const extraClaude = (limits) => (typeof limits === "object" && limits !== null ? Object.entries(limits) : []).filter(([k, v]) => k !== "five_hour" && k !== "seven_day" && typeof field(v, "used_percentage") === "number").map(([k, v]) => bucket(k, WEEK_MINUTES, field(v, "used_percentage"), field(v, "resets_at"), extraLabel(k)));
+const extraClaude = (limits) => (typeof limits === "object" && limits !== null ? Object.entries(limits) : []).filter(([k, v]) => k !== "five_hour" && k !== "seven_day" && typeof field(v, "used_percentage") === "number").map(([k, v]) => bucket(k, USAGE__WEEKLY_WINDOW_MINUTES, field(v, "used_percentage"), field(v, "resets_at"), extraLabel(k)));
 const fromApiSnapshot = (api) => {
 	if (!api || api.api || api.bedrock) return null;
 	if (isLimitList(api.limits)) return reading("claude", fromUsageApi(api.limits));
 	return reading("claude", [
-		api.five_hour && bucket("5h", SESSION_MINUTES, api.five_hour.used_percentage, api.five_hour.resets_at, "5h"),
-		api.seven_day && bucket("7d", WEEK_MINUTES, api.seven_day.used_percentage, api.seven_day.resets_at, "wk"),
+		api.five_hour && bucket("5h", 300, api.five_hour.used_percentage, api.five_hour.resets_at, "5h"),
+		api.seven_day && bucket("7d", 10080, api.seven_day.used_percentage, api.seven_day.resets_at, "wk"),
 		...extraClaude(api.limits)
 	].filter(present));
 };
@@ -125,12 +121,12 @@ function parseClaudeStatusLine(rateLimits) {
 		if (pct === null) return null;
 		return bucket(id, minutes, pct, w.resets_at, label);
 	};
-	const buckets = [window("5h", SESSION_MINUTES, "5h", limits.five_hour), window("7d", WEEK_MINUTES, "wk", limits.seven_day)].filter(present);
+	const buckets = [window("5h", 300, "5h", limits.five_hour), window("7d", USAGE__WEEKLY_WINDOW_MINUTES, "wk", limits.seven_day)].filter(present);
 	return buckets.length ? reading("claude", buckets) : null;
 }
 const codexWindowLabel = (minutes) => {
-	if (minutes === SESSION_MINUTES) return "5h";
-	if (minutes === WEEK_MINUTES) return "wk";
+	if (minutes === 300) return "5h";
+	if (minutes === 10080) return "wk";
 	return `${minutes}m`;
 };
 async function probeLocal(execFn, installed = null) {

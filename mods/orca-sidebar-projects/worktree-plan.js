@@ -1,3 +1,6 @@
+import { AGENT_STATUS_RANK } from "./agent-status.js";
+
+                                          
 function parseWorktreeList(output) {
 	const out = [];
 	for (const block of output.trim().split(/\r?\n\r?\n/)) {
@@ -68,12 +71,6 @@ function activeReviewKeys(rows) {
 function foldKey({ w, g }) {
 	return g?.repo ?? `space:${w.id}`;
 }
-const STATUS_RANK = {
-	blocked: 4,
-	done: 3,
-	working: 2,
-	idle: 1
-};
 function planRenderRows(rows, groupBy, repairing, folded, hidden = repairing) {
 	const hosts =                 new Map();
 	rows.forEach((row, index) => {
@@ -155,7 +152,7 @@ function sortRows(rows, sortBy) {
 	const rest = rows.filter((r) => !(r.g && !r.g.linked));
 	const cmp = sortBy ? {
 		name: (a, b) => optionTitle(a).localeCompare(optionTitle(b)),
-		smart: (a, b) => (STATUS_RANK[b.w.status ?? ""] ?? 0) - (STATUS_RANK[a.w.status ?? ""] ?? 0) || recentOf(b) - recentOf(a) || optionTitle(a).localeCompare(optionTitle(b)),
+		smart: (a, b) => (AGENT_STATUS_RANK[b.w.status ?? ""] ?? 0) - (AGENT_STATUS_RANK[a.w.status ?? ""] ?? 0) || recentOf(b) - recentOf(a) || optionTitle(a).localeCompare(optionTitle(b)),
 		recent: (a, b) => recentOf(b) - recentOf(a) || optionTitle(a).localeCompare(optionTitle(b)),
 		repo: (a, b) => (a.g?.name ?? "").localeCompare(b.g?.name ?? "") || optionTitle(a).localeCompare(optionTitle(b))
 	}[sortBy] : void 0;
@@ -381,4 +378,4 @@ function projectWorktreePlan({ spaces: sp = [], panes: ps = [], gitState = {}, f
 	};
 }
 
-export { STATUS_RANK, activeReviewKeys, agentsByRow, applyWorkspaceOptions, base, foldKey, forgetProject, groupSpaceIds, optionTitle, otherTabCount, otherTabs, parseWorktreeList, place, planRenderRows, projectWorktreePlan, pruneGitCache, readPair, recentOf, sortRows, where };
+export { activeReviewKeys, agentsByRow, applyWorkspaceOptions, base, foldKey, forgetProject, groupSpaceIds, optionTitle, otherTabCount, otherTabs, parseWorktreeList, place, planRenderRows, projectWorktreePlan, pruneGitCache, readPair, recentOf, sortRows, where };

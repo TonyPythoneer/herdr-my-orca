@@ -44,6 +44,11 @@ import {
   AGENT_SETTINGS__AGENT_ITEM_LOGO_TILE_SIZE_PX,
   AGENT_SETTINGS__LIST_ROW_HEIGHT_PX,
 } from "../../config/ui-settings/agent-settings/agent-settings-page-layout.js";
+import {
+  AGENT_SETTINGS__DISABLED_OPACITY,
+  AGENT_SETTINGS__SPINNER_FRAME_MS,
+  AGENT_SETTINGS__SPINNER_FRAMES,
+} from "../../config/ui-settings/agent-settings/agent-settings-parts-layout.js";
 
 type ViewOwner = AgentSettingsViewOwner;
 type ViewRow = AgentSettingRow;
@@ -163,7 +168,7 @@ function agentCommandTitle(
             .text_size(13)
             .font_medium()
             .text_color(t.foreground)
-            .when(quiet, (el) => el.opacity(0.45))
+            .when(quiet, (el) => el.opacity(AGENT_SETTINGS__DISABLED_OPACITY))
             .role("button")
             .accessibility_label(`${row.name}: edit command`)
             .tooltip(open ? "Hide command editor" : "Edit command and arguments")
@@ -856,7 +861,12 @@ function uninstallProgressStatus(request: unknown, t: PartsTheme): NativeElement
   return h_flex()
     .gap(6)
     .items_center()
-    .child(div().text_size(11).text_color(t.accent).frames(["◐", "◓", "◑", "◒"], 120))
+    .child(
+      div()
+        .text_size(11)
+        .text_color(t.accent)
+        .frames(AGENT_SETTINGS__SPINNER_FRAMES, AGENT_SETTINGS__SPINNER_FRAME_MS),
+    )
     .child(
       note(
         t.muted,

@@ -1,6 +1,7 @@
 import type { AsyncContext } from "gpui-kit";
 import type { HeaderProps, LayoutNode } from "../../services/desktop/layout-types.js";
 import { SIDEBAR_ANIMATION__DURATION_MS } from "../../config/ui-settings/sidebar-animation.js";
+import { TAB_BAR__SIDEBAR_MIN_OPEN_PX } from "../../config/ui-settings/header/tab-bar.js";
 import {
   SIDEBAR_VISIBILITY__CLOCK_GUARD_MS,
   SIDEBAR_VISIBILITY__FALLBACK_MS,
@@ -83,7 +84,8 @@ export class SidebarVisibilityController {
 
   open(node: LayoutNode | null | undefined): number {
     const px = node?.size?.px;
-    if (!this.busy && !this.openPx && px !== undefined && px >= 120) this.openPx = px;
+    if (!this.busy && !this.openPx && px !== undefined && px >= TAB_BAR__SIDEBAR_MIN_OPEN_PX)
+      this.openPx = px;
     return this.openPx || this.defaultOpen;
   }
 

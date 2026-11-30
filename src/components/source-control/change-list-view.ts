@@ -1,5 +1,6 @@
 import {
   SOURCE_CONTROL__ACTION_BUTTON_SIZE_PX,
+  SOURCE_CONTROL__DISABLED_OPACITY,
   SOURCE_CONTROL__EMPTY_STATE_PADDING_X_PX,
   SOURCE_CONTROL__EMPTY_STATE_PADDING_Y_PX,
   SOURCE_CONTROL__ICON_SIZE_PX,
@@ -184,7 +185,7 @@ export function actionButton(
           onClick();
         }),
     )
-    .when(!enabled, (s) => s.opacity(0.5))
+    .when(!enabled, (s) => s.opacity(SOURCE_CONTROL__DISABLED_OPACITY))
     .child(
       svg(sharedAsset(`mods/orca-changes/${icon}`))
         .size(SOURCE_CONTROL__ICON_SIZE_PX)
