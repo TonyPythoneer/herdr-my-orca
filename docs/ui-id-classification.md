@@ -189,6 +189,11 @@
 | HEADER__TAB_ACTIVE_ID_PREFIX                                   | `header--tab-active-`                                                               | header (mod orca-header)                                          | UI element ID | src/components/header/tab-item.ts:142                                        | migrated |
 | HEADER__TAB_HOVER_ID_PREFIX                                    | `header--tab-hover-`                                                                | header (mod orca-header)                                          | UI element ID | src/components/header/tab-item.ts:154                                        | migrated |
 | HEADER__TAB_ID_PREFIX                                          | `header--tab-`                                                                      | header (mod orca-header)                                          | UI element ID | src/components/header/tab-item.ts:380                                        | migrated |
+| HEADER__STICKY_ACTIVE_TAB_ROOT_ID_PREFIX | `header--sticky-active-tab-root-` | header sticky active tab | UI element ID | src/components/header/tab-item.ts | migrated |
+| HEADER__STICKY_ACTIVE_TAB_ACTIVE_LAYER_ID_PREFIX | `header--sticky-active-tab-active-layer-` | header sticky active tab | UI element ID | src/components/header/tab-item.ts | migrated |
+| HEADER__STICKY_ACTIVE_TAB_HOVER_LAYER_ID_PREFIX | `header--sticky-active-tab-hover-layer-` | header sticky active tab | UI element ID | src/components/header/tab-item.ts | migrated |
+| HEADER__STICKY_ACTIVE_TAB_CLOSE_TAB_ID_PREFIX | `header--sticky-active-tab-close-tab-` | header sticky active tab | UI element ID | src/components/header/tab-item.ts | migrated |
+| HEADER__STICKY_ACTIVE_TAB_COLLAPSE_PANE_ID_PREFIX | `header--sticky-active-tab-collapse-pane-` | header sticky active tab | UI element ID | src/components/header/tab-item.ts | migrated |
 | HEADER__ACTIVE_TAB_BOTTOM_CURVE_ID_PREFIX                      | `header--active-tab-bottom-curve-`                                                  | header (mod orca-header)                                          | UI element ID | src/components/header/header-controls.ts:161                                 | migrated |
 | WELCOME_PAGE__ADD_PROJECT_BUTTON_ID                            | `welcome-page--add-project-button`                                                  | welcome-page (mod orca-landing)                                   | UI element ID | src/components/welcome-page/native-welcome-page.ts:180                       | migrated |
 | WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID                       | `welcome-page--create-workspace-button`                                             | welcome-page (mod orca-landing)                                   | UI element ID | src/components/welcome-page/native-welcome-page.ts:191                       | migrated |
@@ -650,3 +655,7 @@ The mapping is reversible because every current prefix is unique and every previ
 - `header--sidebar-native-clock` → `left-sidebar--width-transition-driver`; preserve the domain suffix (where present).
 
 The sidebar install action uses a separate prefix from the detail/list install action to prevent collisions when both surfaces render. Global rows and highlights have dedicated static identities. Earlier mapping tables are historical migration evidence.
+
+### Task 18 sticky active tab copy identities
+
+The sticky active tab uses independent canonical prefixes for root, active and hover layers, close and collapse actions. The rendered header regression verifies uniqueness for simultaneous original and sticky copies. The golden comparison maps the new copy prefixes back to their old normal prefix plus `-dock` suffix without changing the stored digest.

@@ -7,6 +7,7 @@ import {
   HEADER__RIGHT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID,
   HEADER__TAB_COLLAPSE_BUTTON_ID_PREFIX,
   HEADER__TAB_ID_PREFIX,
+  HEADER__STICKY_ACTIVE_TAB_ROOT_ID_PREFIX,
   HEADER__TITLEBAR_COLLAPSE_BUTTON_ID_PREFIX,
 } from "../../../src/config/definitions/ui-ids/header-ids.js";
 import { hostState, nodeOf } from "../../support/header-test-host.js";
@@ -739,7 +740,13 @@ test("the tabBar's own handlers measure, scroll, reveal the active tab and slide
   w.view.scrollX = 0;
   const docked = w.render();
   assert.ok(byId(docked, `${HEADER__TAB_ID_PREFIX}e`));
-  assert.ok(byId(docked, `${HEADER__TAB_ID_PREFIX}e-dock`));
+  assert.ok(byId(docked, `${HEADER__STICKY_ACTIVE_TAB_ROOT_ID_PREFIX}e`));
+  assert.ok(byId(docked, "header--close-tab-e"));
+  assert.ok(byId(docked, "header--sticky-active-tab-close-tab-e"));
+  const renderedIds = nodes(docked).flatMap((node) =>
+    node.c.filter(([name]) => name === "id").map(([, args]) => (args as unknown[])[0]),
+  );
+  assert.equal(new Set(renderedIds).size, renderedIds.length);
   w.view.scrollX = scrollX;
   w.render();
   w.log.length = 0;
