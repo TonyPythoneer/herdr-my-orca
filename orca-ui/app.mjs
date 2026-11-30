@@ -1,17 +1,3 @@
-// Orca UI entry point. Start reading here.
-//
-// This is the reading map for the Orca interface: each entry names the screen area a feature draws
-// and points at the next files to follow. The feature's `manifest.json` says which source files it
-// owns, the mod they build into, the layout slots that mount it, the keys it uses and its tests.
-// Herdr loads the built copies under `mods/`; those are delivery format, not edit locations.
-//
-// Only right-sidebar-header is a generated feature. Every other mod is edited in place under `mods/<mod>/`
-// and listed in `inPlace` below, with its layout mounts, keys, hand-offs and tests. Helpers several
-// mods import live in `orca-ui/shared/`; the builder copies each one into every mod that lists it.
-//
-// Herdr errors name the built copy (`mods/<mod>/<file>?v=1:<line>:<col>`). Do not open it: pipe
-// the error to `node scripts/where-error.mjs`, which prints the file and line to edit and the
-// entry below that owns it.
 import panelHead from "./features/right-sidebar/header/manifest.json" with { type: "json" };
 import shared from "./shared/manifest.json" with { type: "json" };
 

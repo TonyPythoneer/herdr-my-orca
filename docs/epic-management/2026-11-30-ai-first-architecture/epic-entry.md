@@ -1,0 +1,57 @@
+# Epic: AI-first architecture
+Source branch: refactor/ai-first-ui-architecture
+
+Created: 2026-11-30. [Scope #38](https://github.com/TonyPythoneer/herdr-my-orca/issues/38) · [Upstream baseline](https://github.com/TonyPythoneer/herdr-my-orca/blob/bd6e6354785e3089a27ad58dcefcf3b446409d05/docs/migration/ai-first-architecture-tracking.md) · [Historical evidence](https://github.com/TonyPythoneer/herdr-my-orca/blob/3d7714190d393ed4079f4b0139b07d52f90eb137/docs/migration/ai-first-architecture-tracking.md).
+
+Read [AGENTS.md](../../../AGENTS.md) and [epic-management](../../../.agents/skills/epic-management/SKILL.md).
+
+Latest upstream evidence: [tracker at a6e5cd7](https://github.com/TonyPythoneer/herdr-my-orca/blob/a6e5cd7f8fc939d95be9d8d0cf29ccc818c0150d/docs/migration/ai-first-architecture-tracking.md). New evidence for T0014, T0015, T0016, T0017, T0018, T0027, T0028 and T0030 is preserved in their Scope; recorded upstream checks are historical, not new acceptance.
+
+Additional upstream evidence: [tracker at 0cf68f9](https://github.com/TonyPythoneer/herdr-my-orca/blob/0cf68f950efa24805ba30c1817b2c5b08a87f2a7/docs/migration/ai-first-architecture-tracking.md). T0001, T0003 and T0028 retain the additional upstream audit and verification records in Scope; current acceptance remains unchecked.
+
+## Expected outcome
+
+A native-compatible, AI-discoverable TypeScript architecture with canonical source/test ownership, semantic names and IDs, centralized static configuration, native reuse and verified delivery; existing behavior, persisted user data and installation/upgrade compatibility preserved. Deliver working code, tests, mappings and evidence, not a proposal or blanket rename.
+
+## Exit gate
+- [ ] All 31 tasks Done; every BDD Expected output verified against the final candidate.
+- [ ] T0019/T0020/T0024 compatibility and authorized #37 scope reviewed and verified.
+- [ ] T0030 rerun after final implementation; applicable non-native checks pass.
+- [ ] T0031 verified in the designated native environment; NATIVE VALIDATION NOT RUN never closes this Epic.
+- [ ] Preserve verified Git history and all historical evidence before removal.
+
+## Tasks
+
+All 31 tasks remain sequential; no task is certified independent. Directory-level Scope boundaries are restricted to each named responsibility and must be narrowed to actual affected files through discovery before edits. The 451 original requirements and 31 original overall outputs are retained as 482 BDD scenarios. Historical statuses and 114 previously checked requirements are preserved as reference evidence; no current claim, completion SHA, or current validation is inferred. Current scenarios start unchecked and require verification. Two narrower upstream Discovery checks remain partial evidence, not broader passes.
+
+- [T0001 Canonical architecture](sequential-prerequisites/0001-canonical-architecture.md)
+- [T0002 New Tab Menu](sequential-prerequisites/0002-new-tab-menu.md)
+- [T0003 Workspace Settings](sequential-prerequisites/0003-workspace-settings.md)
+- [T0004 Right Sidebar Agents](sequential-prerequisites/0004-right-sidebar-agents.md)
+- [T0005 Context Menu](sequential-prerequisites/0005-context-menu.md)
+- [T0006 Tasks](sequential-prerequisites/0006-tasks.md)
+- [T0007 Worktree Dialog](sequential-prerequisites/0007-worktree-dialog.md)
+- [T0008 Agent Settings](sequential-prerequisites/0008-agent-settings.md)
+- [T0009 Agent Launch Options](sequential-prerequisites/0009-agent-launch-options.md)
+- [T0010 Source Control](sequential-prerequisites/0010-source-control.md)
+- [T0011 Header](sequential-prerequisites/0011-header.md)
+- [T0012 Bottom Status Bar](sequential-prerequisites/0012-bottom-status-bar.md)
+- [T0013 Pane Header and Bottom Ports](sequential-prerequisites/0013-pane-header-and-bottom-ports.md)
+- [T0014 Remaining source audit](sequential-prerequisites/0014-remaining-source-audit.md)
+- [T0015 Static configuration](sequential-prerequisites/0015-static-configuration.md)
+- [T0016 Semantic naming](sequential-prerequisites/0016-semantic-naming.md)
+- [T0017 Static UI IDs](sequential-prerequisites/0017-static-ui-ids.md)
+- [T0018 Dynamic UI IDs](sequential-prerequisites/0018-dynamic-ui-ids.md)
+- [T0019 Layout IDs](sequential-prerequisites/0019-layout-ids.md)
+- [T0020 Mod IDs](sequential-prerequisites/0020-mod-ids.md)
+- [T0021 Primitive reuse](sequential-prerequisites/0021-primitive-reuse.md)
+- [T0022 Icons and assets](sequential-prerequisites/0022-icons-and-assets.md)
+- [T0023 Native interactions](sequential-prerequisites/0023-native-interactions.md)
+- [T0024 Source/delivery consistency](sequential-prerequisites/0024-source-delivery-consistency.md)
+- [T0025 Architecture validation](sequential-prerequisites/0025-architecture-validation.md)
+- [T0026 UI ID validation](sequential-prerequisites/0026-ui-id-validation.md)
+- [T0027 Test ownership](sequential-prerequisites/0027-test-ownership.md)
+- [T0028 Discovery tooling](sequential-prerequisites/0028-discovery-tooling.md)
+- [T0029 Documentation](sequential-prerequisites/0029-documentation.md)
+- [T0030 Non-native validation](sequential-prerequisites/0030-non-native-validation.md)
+- [T0031 Native validation](sequential-prerequisites/0031-native-validation.md)

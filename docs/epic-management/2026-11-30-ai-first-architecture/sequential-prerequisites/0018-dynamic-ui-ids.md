@@ -1,0 +1,100 @@
+# T0018 Dynamic UI IDs
+
+## Status
+- [ ] Doing
+- [ ] Done
+
+## Metadata
+- Worktree:
+- Branch:
+- Base:
+- Target: refactor/ai-first-ui-architecture
+
+## Scope
+- Read: AGENTS.md
+- Read: docs/naming.md
+- Read: .agents/skills/herdr-app-always-goes-live/SKILL.md
+- Read: package.json
+- Read: .github/workflows
+- Read: docs/persisted-state-compatibility.md
+- Write: src
+- Write: test
+- Write: docs/ui-id-classification.md
+- Write: src/build-entries.json
+- Write: orca-ui/shared/manifest.json
+- Write: mods
+- Logic: Limit changes to this task's named responsibilities and actual affected consumers inside the listed paths; directory paths are boundaries, not blanket authorization. Use discovery to identify exact affected files before edits. Generated delivery may change only via existing authorized build mappings; no hand edits, new unauthorized mappings or weakened validation.
+- Logic: Historical status (reference only; no current claim or completion): IN PROGRESS.
+- Logic: [Latest upstream UI ID review](https://github.com/TonyPythoneer/herdr-my-orca/blob/bd6e6354785e3089a27ad58dcefcf3b446409d05/docs/migration/ui-id-review.md).
+- Logic: Upstream bd6e635 (historical): Tab-drop overlay identity uses stable tab ID; reverse-golden proof. Provider/model identity regression covers filtering, insertion, removal and reordering. [Tracker](https://github.com/TonyPythoneer/herdr-my-orca/blob/bd6e6354785e3089a27ad58dcefcf3b446409d05/docs/migration/ai-first-architecture-tracking.md#task-18-complete-dynamic-ui-id-migration).
+- Logic: Shared launch/settings model/effort/source/group/option IDs distinct; SelectList explicit stable IDs/labels, not translated text; new output-style action has static ID. Prior agent-config-view 45/45, UI IDs 303/0. Upstream full .id() audit: no array-index/translated-label identities; sidebar category uses fixed Official/Unofficial. Agent Settings install-guide/detail prefixes canonicalized (d183c27); mapped outputs regenerated. Provider/model IDs now URI-encode JSON tuple [providerId, modelId]; view deduplicates string models without changing persisted values. provider-model-ids.test.ts covers collisions and duplicate/malformed values. Workspace option IDs encode present identity-field tuples; option-id.test.ts covers collisions and list-position stability. Neither UI identity is persisted or consumed by native scripts using the old suffix. File-search path/line/column is stable across result ordering/filtering/insertion/removal; editing above a match intentionally changes its location. c5d67b7: 211 files/1592 tests; type/architecture/UI ID/config/format/delivery passed. Other dynamic surfaces and New Tab Menu identities remain open. Preserve reverse-golden mappings; no generic scope helper.
+- Logic: Required New Tab Menu identities: `new-tab-menu--popup`, `new-tab-menu--new-terminal-tab`, `new-tab-menu--new-agent-tab-<agent-id>`, `new-tab-menu--open-agent-settings`, `new-tab-menu--select-model-<stable-model-id>`, `new-tab-menu--back-to-agent-list`. Replace `TAB_DROPDOWN__ITEM_ID_PREFIX` / `"tab-dropdown--item-"` with action-specific definitions.
+- Logic: Required UI identity review: `header--close-tab-<tab-id>`, `header--tab-drag-drop-target-<tab-id>`, `pane-header--close-pane-<pane-id>`, `pane-header--close-tab-from-pane-<pane-id>`, `pane-header--split-pane-right-<pane-id>`, `pane-header--split-pane-down-<pane-id>`, `agent-settings--select-agent-<agent-id>`, `agent-settings--select-provider-<provider-id>`, `agent-settings--select-global`, `agent-settings--agent-enable-switch-<agent-id>`, `agent-settings--install-agent-<agent-id>`, `agent-settings--add-more-selection-provider`, `left-sidebar--search-worktrees-trigger`, `left-sidebar--width-transition-driver`, `right-sidebar--view-switcher`, `right-sidebar--width-transition-driver`, `agent-sessions--live-agent-item-<agent-id>`, `agent-sessions--session-history-item-<session-id>`, `source-control--change-list-viewport`, `source-control--context-menu-item-<action-id>`, `workspace-options--option-<stable-option-id>`. Also: context menus, split menus, worktree lists, branch lists, port lists, task controls, dialogs, floating workspace, bottom status bar, bottom navigation, agent context handoff.
+- Logic: Upstream a6e5cd7 (historical, reverify final candidate): New Tab Menu model rows now reserve the dedicated `default` identity and keep only the first row for each model ID, preserving provider order. Regression coverage verifies reserved-default and repeated-ID cases render unique selector IDs. Focused coverage passed 29/29; full suite passed (214 files / 1,621 tests); strict UI-ID validation reports 340 definitions with 0 errors and 0 hardcoded sites; architecture check passed (657 files, 436 runtime edges); delivery pack and verification passed. Native validation: `NOT RUN`.
+
+## Expected output
+
+- [ ] Complete delivery outcome
+  - Given the task's Scope, current Source and existing behavior
+  - When the final candidate is implemented and verified against the full task contract
+  - Then Every dynamic action ID uses a canonical action-specific prefix plus stable domain identity; New Tab Menu exact required IDs and every listed surface audited. No generic scope builders, array-index or translated-label IDs. Tests prove sorting/filtering/insertion/removal stability, collision avoidance and independent controls; reverse-golden mapping and classification agree.
+
+- [ ] Inspect every dynamic project-owned UI ID.
+  - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
+  - When the implementer and verifier exercise dynamic IDs across sorting, filtering, insertion, removal and simultaneously rendered controls
+  - Then path-specific evidence records the result of the required inspection: Inspect every dynamic project-owned UI ID.
+
+- [ ] Eliminate array indices used as runtime identities.
+  - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
+  - When the implementer and verifier exercise dynamic IDs across sorting, filtering, insertion, removal and simultaneously rendered controls
+  - Then no applicable instances remain of array indices used as runtime identities.
+
+- [ ] Eliminate translated labels used as runtime identities.
+  - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
+  - When the implementer and verifier exercise dynamic IDs across sorting, filtering, insertion, removal and simultaneously rendered controls
+  - Then no applicable instances remain of translated labels used as runtime identities.
+
+- [ ] Eliminate ambiguous action identifiers.
+  - Given the current Source and this task's mandatory Scope
+  - When the implementer and verifier exercise dynamic IDs across sorting, filtering, insertion, removal and simultaneously rendered controls
+  - Then no applicable instances remain of ambiguous action identifiers.
+
+- [ ] Eliminate generic scope-concatenation helpers.
+  - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
+  - When the implementer and verifier exercise dynamic IDs across sorting, filtering, insertion, removal and simultaneously rendered controls
+  - Then no applicable instances remain of generic scope-concatenation helpers.
+
+- [ ] Ensure every dynamic ID consumes a complete canonical semantic prefix.
+  - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
+  - When the implementer and verifier exercise dynamic IDs across sorting, filtering, insertion, removal and simultaneously rendered controls
+  - Then every dynamic ID consumes a complete canonical semantic prefix.
+
+- [ ] Ensure stable identities survive sorting.
+  - Given the current Source and this task's mandatory Scope
+  - When the implementer and verifier exercise dynamic IDs across sorting, filtering, insertion, removal and simultaneously rendered controls
+  - Then stable identities survive sorting.
+
+- [ ] Ensure stable identities survive filtering.
+  - Given the current Source and this task's mandatory Scope
+  - When the implementer and verifier exercise dynamic IDs across sorting, filtering, insertion, removal and simultaneously rendered controls
+  - Then stable identities survive filtering.
+
+- [ ] Ensure stable identities survive insertion and removal.
+  - Given the current Source and this task's mandatory Scope
+  - When the implementer and verifier exercise dynamic IDs across sorting, filtering, insertion, removal and simultaneously rendered controls
+  - Then stable identities survive insertion and removal.
+
+- [ ] Ensure simultaneously rendered copies cannot collide.
+  - Given the current Source and this task's mandatory Scope
+  - When the implementer and verifier exercise dynamic IDs across sorting, filtering, insertion, removal and simultaneously rendered controls
+  - Then simultaneously rendered copies cannot collide.
+
+- [ ] Ensure agents, providers, and global selection cannot collide.
+  - Given the current Source and this task's mandatory Scope
+  - When the implementer and verifier exercise dynamic IDs across sorting, filtering, insertion, removal and simultaneously rendered controls
+  - Then agents, providers, and global selection cannot collide.
+
+- [ ] Ensure independently actionable controls have distinct IDs.
+  - Given the current Source and this task's mandatory Scope
+  - When the implementer and verifier exercise dynamic IDs across sorting, filtering, insertion, removal and simultaneously rendered controls
+  - Then independently actionable controls have distinct IDs.

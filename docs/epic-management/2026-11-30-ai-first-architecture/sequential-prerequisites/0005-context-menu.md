@@ -1,0 +1,97 @@
+# T0005 Context Menu
+
+## Status
+- [ ] Doing
+- [ ] Done
+
+## Metadata
+- Worktree:
+- Branch:
+- Base:
+- Target: refactor/ai-first-ui-architecture
+
+## Scope
+- Read: AGENTS.md
+- Read: docs/naming.md
+- Read: .agents/skills/herdr-app-always-goes-live/SKILL.md
+- Read: package.json
+- Read: .github/workflows
+- Read: docs/persisted-state-compatibility.md
+- Write: src/components/context-menu
+- Write: src/services
+- Write: src/composables
+- Write: src/config
+- Write: test
+- Write: src/build-entries.json
+- Write: orca-ui/shared/manifest.json
+- Write: mods
+- Logic: Limit changes to this task's named responsibilities and actual affected consumers inside the listed paths; directory paths are boundaries, not blanket authorization. Use discovery to identify exact affected files before edits. Generated delivery may change only via existing authorized build mappings; no hand edits, new unauthorized mappings or weakened validation.
+- Logic: Historical status (reference only; no current claim or completion): IN PROGRESS.
+- Logic: Target src/components/context-menu/native-context-menu.ts; inspect checkout() and Git commands. classifyCheckout/GitKind in services/source-control/checkout-kind.ts; rules in services/tabs/context-menu.ts (11 tests). Host reads/rendering remain. Shared MenuProps/MenuTarget/Row/RowArgs now in services/tabs/context-menu-types.ts; no services→native-context-menu reverse imports. Four affected suites: 25 tests; focused lint/type and architecture 650 files/430 edges/0 errors. Evidence 06b9735, 3a8aa3d, 37fff98.
+
+## Expected output
+
+- [ ] Complete delivery outcome
+  - Given the task's Scope, current Source and existing behavior
+  - When the final candidate is implemented and verified against the full task contract
+  - Then Native context menu composes items/binds events only; Git/domain operations and availability reside in services; shared menu types do not depend on native views. Stable action IDs, focus/dismissal/cancellation/nested propagation survive; regression tests exercise allowed and blocked actions.
+
+- [ ] Move Git repository classification into Git services.
+  - Given the current Source and this task's mandatory Scope
+  - When the implementer and verifier inspect context-menu owners and exercise allowed/blocked actions, dismissal and propagation
+  - Then the canonical owner for Git repository classification is Git services, not the previous inappropriate owner.
+
+- [ ] Move repository root and common-directory queries into Git services.
+  - Given the current Source and this task's mandatory Scope
+  - When the implementer and verifier inspect context-menu owners and exercise allowed/blocked actions, dismissal and propagation
+  - Then the canonical owner for repository root and common-directory queries is Git services, not the previous inappropriate owner.
+
+- [ ] Move business command execution into the corresponding domain services.
+  - Given the current Source and this task's mandatory Scope
+  - When the implementer and verifier inspect context-menu owners and exercise allowed/blocked actions, dismissal and propagation
+  - Then the canonical owner for business command execution is the corresponding domain services, not the previous inappropriate owner.
+
+- [ ] Move terminal operations into terminal services.
+  - Given the current Source and this task's mandatory Scope
+  - When the implementer and verifier inspect context-menu owners and exercise allowed/blocked actions, dismissal and propagation
+  - Then the canonical owner for terminal operations is terminal services, not the previous inappropriate owner.
+
+- [ ] Move workspace operations into workspace services.
+  - Given the current Source and this task's mandatory Scope
+  - When the implementer and verifier inspect context-menu owners and exercise allowed/blocked actions, dismissal and propagation
+  - Then the canonical owner for workspace operations is workspace services, not the previous inappropriate owner.
+
+- [ ] Move tab operations into tab services.
+  - Given the current Source and this task's mandatory Scope
+  - When the implementer and verifier inspect context-menu owners and exercise allowed/blocked actions, dismissal and propagation
+  - Then the canonical owner for tab operations is tab services, not the previous inappropriate owner.
+
+- [ ] Move worktree operations into worktree services.
+  - Given the current Source and this task's mandatory Scope
+  - When the implementer and verifier inspect context-menu owners and exercise allowed/blocked actions, dismissal and propagation
+  - Then the canonical owner for worktree operations is worktree services, not the previous inappropriate owner.
+
+- [ ] Separate business action availability from menu rendering.
+  - Given the current Source and this task's mandatory Scope
+  - When the implementer and verifier inspect context-menu owners and exercise allowed/blocked actions, dismissal and propagation
+  - Then business action availability and menu rendering have distinct responsibilities and no inappropriate coupling.
+
+- [ ] Keep menu item composition and native menu interaction within the component.
+  - Given the current Source and this task's mandatory Scope
+  - When the implementer and verifier inspect context-menu owners and exercise allowed/blocked actions, dismissal and propagation
+  - Then the candidate retains the required ownership or behavior: menu item composition and native menu interaction within the component.
+
+- [ ] Centralize reusable menu dimensions and interaction settings.
+  - Given the current Source and this task's mandatory Scope
+  - When the implementer and verifier inspect context-menu owners and exercise allowed/blocked actions, dismissal and propagation
+  - Then there is one semantic configuration owner for reusable menu dimensions and interaction settings, with consumers using it and existing values preserved unless approved.
+
+- [ ] Replace index-based or ambiguous menu identifiers with stable action identifiers.
+  - Given the current Source and this task's mandatory Scope
+  - When the implementer and verifier inspect context-menu owners and exercise allowed/blocked actions, dismissal and propagation
+  - Then the specified replacement is present and affected consumers use it: index-based or ambiguous menu identifiers with stable action identifiers.
+
+- [ ] Preserve menu dismissal, focus, cancellation, nested actions, and event propagation.
+  - Given the current Source and this task's mandatory Scope
+  - When the implementer and verifier inspect context-menu owners and exercise allowed/blocked actions, dismissal and propagation
+  - Then the candidate preserves menu dismissal, focus, cancellation, nested actions, and event propagation, as shown by applicable comparison or regression evidence.

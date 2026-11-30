@@ -1,27 +1,11 @@
 # Persisted state compatibility
 
-Keys renamed so far, and how existing user data is handled.
+New key wins; copy old value only if new absent. Verify migration tests and generated delivery.
 
-| Old key                            | New key                         | Kind                                | Handling                                                                                                                                                                                                                                                                          |
-| ---------------------------------- | ------------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `panel.openPx`                     | `right-sidebar.openPx`          | Drawer width (shared runtime value) | Header writes the new key from layout size while the panel is visible. When the panel is hidden and the new key is unset, the header copies the old value once (`syncPanelToggle`). Legacy header and TS source are both updated. The migration branch has no dedicated test yet. |
-| `projects.allCollapsed`            | `sidebar-projects.allCollapsed` | Derived                             | Migrated: workspace-settings reads new key, with one-time fallback copy from old key in `init`. Legacy JS delivery copy updated.                                                                                                                                                  |
-| `projects.count`                   | `sidebar-projects.count`        | Derived                             | Migrated: workspace-settings reads new key, with one-time fallback copy from old key in `init`. Legacy JS delivery copy updated.                                                                                                                                                  |
-| `left-sidebar.*`                   | unchanged                       | Shared runtime values               | Name kept, so no migration.                                                                                                                                                                                                                                                       |
-| `projects.saved.v1` (localStorage) | unchanged                       | User data (saved project folders)   | Not renamed. Must be kept as-is or migrated with a read fallback if renamed later.                                                                                                                                                                                                |
+- `panel.openPx` → `right-sidebar.openPx`: header syncPanelToggle reads old only when hidden/new unset; visible width writes new.
+- `projects.allCollapsed`/`projects.count` → `sidebar-projects.allCollapsed`/`sidebar-projects.count`: workspace settings init fallback.
+- Keep `left-sidebar.*`, `projects.saved.v1`; preserve user data. Shared-value persistence across restarts unverified.
+- Layout IDs: map/clean live `layouts/.state` before syncing renamed layouts (f9b4183). `files`/`changes` are host workspace.panels values; retain `checks`/`ports`/`workspaces` until host contract verified; structural `nav`/`body`/`under`/`work-body`/`root` lack approved targets.
+- Mod IDs: current runtime values in `src/config/definitions/mod-ids.ts` tested against manifests/layouts. Project-owned Mod ID renames require compatible live state, `keys.json`, installation paths (`~/.config/herdr-app/mods/`), layout and shared-key migration (`orca-agent-flyout`, `orca-tab-dropdown.bounds`); Native migration proof outstanding; all six main.js entries mapped, so #37 missing-row blocker no longer applies. Four checked-in layout slots; only `orca-float-workspace.toggle` in keys.json. Status-line script documents `~/.claude/settings.json` installed path. Live state/install directories uninspected; unmanaged files need compatibility inventory. [Current audit](https://github.com/TonyPythoneer/herdr-my-orca/blob/bd6e6354785e3089a27ad58dcefcf3b446409d05/docs/persisted-state-compatibility.md). Never store competing spellings as canonical.
 
-Layout IDs renamed in `f9b4183` are stored in `layouts/.state` in the live app. The repo change does not touch live state. Syncing the renamed layouts to live needs the old `.state` entries cleaned or mapped first.
-
-Not verified: whether herdr shared values persist across restarts. The migration is written to be correct either way.
-
-## Layout ids kept on purpose
-
-- `files`, `changes`: the host sets `workspace.panels` (read by `orca-header` and `mods/orca-header/main.js`, never written in this repo). Its values are an external contract, so these names are not renamed.
-- `checks`, `ports`, `workspaces`: same tab names as the right-sidebar panels; kept until the host contract for panel names is confirmed.
-- `nav`, `body`, `under`, `work-body`, `root`: structural container ids, no approved name.
-
-## Mod ids kept for now
-
-Decision recorded 2026-11-30 (the owner delegated technical decisions to the lead): preserve the six current Mod IDs until a compatible rename is proven. The tracking checklist proposes these targets: `orca-agent-flyout`, `orca-tab-dropdown`, `orca-status-footer`, `orca-status-bar`, `orca-float-workspace`, and `orca-landing`. A current-tree audit found four of the IDs as Mod slots in `layouts/orca.json`; `orca-float-workspace.toggle` is the only one of the six in `keys.json`. The agent-launch and tab-dropdown IDs also prefix shared runtime keys (`orca-agent-flyout`, `orca-tab-dropdown.bounds`). The status bar's `claude-statusline.sh` documents an installed path under `~/.claude/settings.json`. The live `layouts/.state` and installed mod directories were not available to this audit, so their contents and upgrade behavior are unverified.
-
-All six `main.js` entry points are mapped from TypeScript in `src/build-entries.json`; the #37 build-row blocker no longer applies to these entry points. Their current Mod directory names remain the deployed identities, and the separate Pi provider, status-line script, and other unmanaged files need their own compatibility inventory. `src/config/definitions/mod-ids.ts` already lists every deployed Mod ID; `test/config/definitions/mod-ids.test.ts` checks them against `mods/*/mod.json` and layout references. The six requested renames remain open until checked-in callers and any persisted/live installation references have a compatible migration plan.
+[Historical evidence](https://github.com/TonyPythoneer/herdr-my-orca/blob/3d7714190d393ed4079f4b0139b07d52f90eb137/docs/persisted-state-compatibility.md).
