@@ -39,6 +39,7 @@ describe("icon button source behavior", () => {
       tooltip: "Refresh now",
     });
 
+    expect(button).toMatchObject({ name: "Button" });
     expect(call(button, "id")?.[1]).toEqual(["icon-refresh"]);
     expect(call(button, "size")?.[1]).toEqual([24]);
     expect(call(button, "rounded")?.[1]).toEqual([6]);

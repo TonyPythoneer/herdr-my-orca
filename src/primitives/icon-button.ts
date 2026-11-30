@@ -1,5 +1,4 @@
 import {
-  div,
   type AbsoluteLength,
   type ClickEvent,
   type Color,
@@ -7,7 +6,7 @@ import {
   type Length,
   type NativeElement,
 } from "gpui-kit";
-import type { ColorTokens } from "gpui-base";
+import { Button, type ColorTokens } from "gpui-base";
 import { themeColor } from "./theme-color.js";
 import {
   ICON_BUTTON__HOVER_ENABLED,
@@ -114,7 +113,7 @@ function box(
   id: string,
   { size, w, h }: { size: Length; w: Length | null; h: Length | FullExtent | null },
 ): NativeElement {
-  const element = div().id(id);
+  const element = Button.new(id);
   if (w === null) return element.size(size);
   return h === FULL_EXTENT ? element.w(w).h_full() : element.w(w).h(h as Length);
 }
