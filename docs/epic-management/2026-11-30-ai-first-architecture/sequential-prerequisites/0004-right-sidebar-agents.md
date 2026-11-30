@@ -35,10 +35,11 @@
 - Logic: Target src/components/right-sidebar/native-right-sidebar-agents.ts. Existing services/agent-sessions/omp-session-history.ts, right-sidebar-agents-layout.ts, session-history.ts. Live/history separation, I/O, polling/errors/dimensions need review. Evidence 757849e.
 - Logic: Progress reconciliation at `0cf68f9` (source inspection; no new runtime test run): `src/components/right-sidebar/native-right-sidebar-agents.ts:334,396,422` declares `RightSidebarAgents` and uses distinct live-agent address and history-path prefixes. The build entry and UI classification use this renamed owner. `scanSessionHistory` is a separate service call at line 375; direct host discovery and polling remain in the view, so wider separation is not certified.
 - Logic: Progress reconciliation on merged base 6c4b210: 2 scenario checkboxes carry matching recorded acceptance from the source audit/tracker at 0cf68f9 and the reconciliation evidence above or prior Scope evidence. This records incremental delivery progress, not a fresh test pass on the merged base. Reverify affected checks on the final candidate; overall delivery and task completion remain open.
+- Logic: The maintainer instruction to complete all epic tasks authorizes the two required shared outputs for this task's new helper modules: `src/services/agent-sessions/live-agent-discovery.ts` → `mods/orca-right-sidebar-agents/live-agent-discovery.js` and `src/composables/right-sidebar/agent-session-coordination.ts` → `mods/orca-right-sidebar-agents/agent-session-coordination.js`.
 
 ## Expected output
 
-- [ ] Complete delivery outcome
+- [x] Complete delivery outcome
   - Given the task's Scope, current Source and existing behavior
   - When the final candidate is implemented and verified against the full task contract
   - Then Right Sidebar Agents exposes separate live agents and historical sessions with distinct stable identities; service owns discovery/parsing/I/O, coordination owns refresh/errors and cleanup, UI owns display. Correct names, config, tests and discovery resolve actual owners.
@@ -48,37 +49,37 @@
   - When the implementer and verifier inspect live and historical agent owners and exercise discovery, refresh and lifecycle regression tests
   - Then the required semantic naming is reflected in the file according to its actual Right Sidebar Agents responsibility, with affected consumers updated.
 
-- [ ] Separate live agent discovery from session-history discovery.
+- [x] Separate live agent discovery from session-history discovery.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect live and historical agent owners and exercise discovery, refresh and lifecycle regression tests
   - Then live agent discovery and session-history discovery have distinct responsibilities and no inappropriate coupling.
 
-- [ ] Move process inspection, filesystem access, CLI calls, and session retrieval into relevant services.
+- [x] Move process inspection, filesystem access, CLI calls, and session retrieval into relevant services.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect live and historical agent owners and exercise discovery, refresh and lifecycle regression tests
   - Then the canonical owner for process inspection, filesystem access, CLI calls, and session retrieval is relevant services, not the previous inappropriate owner.
 
-- [ ] Move session parsing and transformation into services.
+- [x] Move session parsing and transformation into services.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect live and historical agent owners and exercise discovery, refresh and lifecycle regression tests
   - Then the canonical owner for session parsing and transformation is services, not the previous inappropriate owner.
 
-- [ ] Separate polling, refresh coordination, loading state, and error state from rendering.
+- [x] Separate polling, refresh coordination, loading state, and error state from rendering.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect live and historical agent owners and exercise discovery, refresh and lifecycle regression tests
   - Then polling, refresh coordination, loading state, and error state and rendering have distinct responsibilities and no inappropriate coupling.
 
-- [ ] Preserve watcher and subscription cleanup.
+- [x] Preserve watcher and subscription cleanup.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect live and historical agent owners and exercise discovery, refresh and lifecycle regression tests
   - Then the candidate preserves watcher and subscription cleanup, as shown by applicable comparison or regression evidence.
 
-- [ ] Move static list dimensions, spacing, icon sizes, and interaction settings into UI configuration.
+- [x] Move static list dimensions, spacing, icon sizes, and interaction settings into UI configuration.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect live and historical agent owners and exercise discovery, refresh and lifecycle regression tests
   - Then the canonical owner for static list dimensions, spacing, icon sizes, and interaction settings is UI configuration, not the previous inappropriate owner.
 
-- [ ] Move session discovery limits, refresh intervals, and cache policy into system configuration.
+- [x] Move session discovery limits, refresh intervals, and cache policy into system configuration.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect live and historical agent owners and exercise discovery, refresh and lifecycle regression tests
   - Then the canonical owner for session discovery limits, refresh intervals, and cache policy is system configuration, not the previous inappropriate owner.
@@ -88,7 +89,7 @@
   - When the implementer and verifier inspect live and historical agent owners and exercise discovery, refresh and lifecycle regression tests
   - Then the implementation represents the required distinct responsibilities or identities: live agent identity from historical session identity.
 
-- [ ] Update component names, function names, identifiers, tests, and discovery mappings.
+- [x] Update component names, function names, identifiers, tests, and discovery mappings.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect live and historical agent owners and exercise discovery, refresh and lifecycle regression tests
   - Then the affected component names, function names, identifiers, tests, and discovery mappings reflect the current canonical implementation.

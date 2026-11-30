@@ -1,16 +1,13 @@
 import assert from "node:assert/strict";
-import { test, vi } from "vite-plus/test";
-
-const host = vi.hoisted(() => ({ agents: [] as Array<{ address: string; space: string }> }));
-vi.mock("herdr", () => ({ agents: () => host.agents }));
+import { test } from "vite-plus/test";
 
 import {
   SCOPE,
   effectiveScopeOf,
-  liveAgents,
   scopedHistory,
   searchedHistory,
 } from "../../../src/services/agent-sessions/session-scope.js";
+import { liveAgents } from "../../../src/services/agent-sessions/live-agent-discovery.js";
 
 const session = (path: string, cwd: string | null, title = "t") =>
   ({ id: path, path, cwd, title, model: null }) as never;
@@ -23,13 +20,13 @@ test("an unavailable scope falls back to project and then all", () => {
 });
 
 test("live agents are scoped by workspace address and history by working folder", () => {
-  host.agents = [
+  const agents = [
     { address: "a", space: "s1" },
     { address: "b", space: "s2" },
-  ];
+  ] as never;
   const space = { id: "s1", folder: "/repo" } as never;
   assert.deepEqual(
-    liveAgents(SCOPE.workspace, space, [space], false, () => false).map((a) => a.address),
+    liveAgents(agents, SCOPE.workspace, space, [space], () => false).map((a) => a.address),
     ["a"],
   );
   const history = [session("p1", "/repo/x"), session("p2", "/other")];
