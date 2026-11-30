@@ -61,7 +61,11 @@ def build(destination, revision=None):
         assert source.count(old) == 1, f'Probe needs updating: {old!r}'
         source = source.replace(old, new)
 
-    replace_once('spaces, machines, panes, agents,', 'spaces as hostSpaces, machines as hostMachines, panes as hostPanes, agents as hostAgents,')
+    host_import = re.search(r'import \{ ([^}]+) \} from (\"herdr\");', source)
+    assert host_import, 'Probe needs updating: Herdr imports'
+    aliases = {name: f'{name} as host{name[0].upper() + name[1:]}' for name in ('spaces', 'machines', 'panes', 'agents')}
+    names = [aliases.get(name.strip(), name.strip()) for name in host_import.group(1).split(',')]
+    source = source.replace(host_import.group(0), 'import { ' + ', '.join(names) + ' } from \"herdr\";')
     fixture = '''
 const fixtureSpaces = Array.from({length:200},(_,i)=>({id:`fixture-${i}`,name:`Workspace ${i}`,folder:`/tmp/fixture-${i}`,tabs:[{id:`tab-${i}`}],active:i===0,status:"idle"}));
 const fixtureAgents = fixtureSpaces.map((s,i)=>({tab:s.tabs[0].id,address:`agent-${i}`,status:"idle",title:`Agent ${i}`}));
@@ -70,7 +74,8 @@ const agents = () => fixtureAgents;
 const panes = () => [];
 const machines = () => [];
 '''
-    replace_once('export default class Spaces extends View {', fixture + '\nexport default class Spaces extends View {')
+    class_anchor = 'export default class Spaces extends View {' if 'export default class Spaces extends View {' in source else 'var Spaces = class extends View {'
+    replace_once(class_anchor, fixture + '\n' + class_anchor)
     replace_once('this.loaded = Object.keys(this.git).length > 0;', 'this.loaded = true;')
     git_init = re.search(r'this\.git = (?:\{ \.{3}stored\("git.cache.v2", \{\}\) \}|stored\("git.cache.v2", \{\}\));', source)
     assert git_init, 'Probe needs updating: git initialization'
@@ -80,14 +85,30 @@ const machines = () => [];
     replace_once('    cx.timer.every(250, (CX) => this.checkNew(CX));'.replace('CX', timer_cx), '    cx.timer.every(250, cx => { if (this.syncRetained(cx)) cx.notify(); });' if 'syncRetained(cx)' in source else '')
     # Current Spaces wraps the actual list render in sidebarFrame(renderBody(cx)).
     # Keep the historical render anchor for git-ref benchmarks of older revisions.
-    render_entry = re.search(r'^  (renderBody|render)\(cx\) \{\n    const t = theme\(\);', source, re.M)
+    render_entry = re.search(r'^[ \t]+(renderBody|render)\(cx\) \{\n([ \t]*)const t = (?:theme\(\)|readSidebarTheme\(\));', source, re.M)
     assert render_entry, 'Probe needs updating: list render entry'
-    replace_once(render_entry[0], render_entry[0].replace('    const t = theme();', '    const countBefore = metrics.created;\n    const start = Date.now();\n    const t = theme();'))
-    replace_once('    const saved = stored("projects.saved.v1", []);\n    const savedRows', '    const saved = [];\n    const savedRows')
+    method_indent = render_entry.group(0).split(render_entry.group(1))[0]
+    body_indent = render_entry.group(2)
+    source = source.replace(render_entry.group(0), render_entry.group(0).replace(f'const t = {render_entry.group(0).split("const t = ")[1]}', f'const countBefore = metrics.created;\n{body_indent}const start = Date.now();\n{body_indent}const t = {render_entry.group(0).split("const t = ")[1]}'))
+    saved_start = source.find('const saved = stored("projects.saved.v1", []);', render_entry.start())
+    if saved_start >= 0:
+        old = 'const saved = stored("projects.saved.v1", []);'
+        source = source[:saved_start] + source[saved_start:].replace(old, 'const saved = [];', 1)
+    else:
+        old = 'const savedRows = stored("projects.saved.v1", []).filter'
+        saved_start = source.find(old, render_entry.start())
+        assert saved_start >= 0, 'Probe needs updating: saved rows'
+        source = source[:saved_start] + source[saved_start:].replace(old, 'const savedRows = [].filter', 1)
     replace_once('    return focusRoot(this, v_flex().size_full()', '    const result = focusRoot(this, v_flex().size_full()')
-    end = '        .child(Scrollbar.vertical("space-list").mode(this.listHover ? "always" : "hover").absolute().inset_0())));\n  }'
     label = json.dumps(revision or 'working-tree')
-    replace_once(end, end[:-4] + f'\n    console.log("PERF", {label}, Date.now()-start, "ms", metrics.created-countBefore, "explicit-factories");\n    return result;\n  }}')
+    close = source.find('\n\t}\n};\nvar WorkspaceRow', render_entry.start())
+    close_indent = '\t\t'
+    if close < 0:
+        close_match = re.search(r'\n([ \t]*)\}\n([ \t]*)\}\n\s*class WorkspaceRow', source[render_entry.start():])
+        assert close_match, 'Probe needs updating: render close'
+        close = render_entry.start() + close_match.start()
+        close_indent = close_match.group(1) + '  '
+    source = source[:close] + f'\n{close_indent}console.log("PERF", {label}, Date.now()-start, "ms", metrics.created-countBefore, "explicit-factories");\n{close_indent}return result;' + source[close:]
     main.write_text(source)
     print(destination)
 

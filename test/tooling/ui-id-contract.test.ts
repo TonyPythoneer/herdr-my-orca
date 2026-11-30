@@ -66,6 +66,27 @@ it("accepts complete prefix constants that end with a separator", () => {
   assert.deepEqual(report.errors, []);
 });
 
+it("rejects malformed exported definitions instead of silently omitting them", () => {
+  const report = checkContract(
+    new Map([
+      [
+        `${definitions}header-ids.ts`,
+        'export const bad_name = "header--bad-name";\nexport const HEADER__DYNAMIC_ID = makeId();',
+      ],
+      [
+        "src/components/x.ts",
+        'import { HEADER__DYNAMIC_ID } from "../config/definitions/ui-ids/header-ids.js";',
+      ],
+    ]),
+  );
+  assert.ok(report.errors.some((error) => error.includes("constant name bad_name")));
+  assert.ok(
+    report.errors.some((error) => error.includes("HEADER__DYNAMIC_ID must be a complete string literal")),
+  );
+  assert.ok(!report.errors.some((error) => error.includes("HEADER__DYNAMIC_ID is not defined")));
+  assert.equal(report.definitionCount, 2);
+});
+
 it("rejects item as the unqualified semantic name and accepts qualified menu rows", () => {
   const report = checkContract(
     new Map([

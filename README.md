@@ -2,7 +2,7 @@
 
 My [Herdr](https://herdr.dev) config: an Orca-style window built from Herdr's layouts and mods.
 
-> **AI agents**: start with [AGENTS.md](AGENTS.md) and `.agents/skills/orca-ui/SKILL.md`. For UI
+> **AI agents**: start with [AGENTS.md](AGENTS.md). For UI
 > work they replace reading this file: `node scripts/ui.mjs <find|where|outline|open|tree|click>`.
 
 - **Orca**: the `orca` layout (`layouts/orca.json`) and the `orca-*` mods are a re-creation of Orca's UI in Herdr.

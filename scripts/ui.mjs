@@ -9,7 +9,7 @@
 //   node scripts/ui.mjs open agents          show a page in the running app
 //   node scripts/ui.mjs tree                 current window as text, in reading order
 //   node scripts/ui.mjs click --id am-back   click a visible control (needs an unlocked Mac)
-// Descriptions live in AGENTS.md and .agents/skills/orca-ui/SKILL.md.
+// Descriptions live in AGENTS.md.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";

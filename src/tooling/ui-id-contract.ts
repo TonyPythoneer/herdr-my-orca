@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const definitionsDir = "src/config/definitions/ui-ids/";
-const constantPattern = /export const ([A-Z][A-Z0-9_]*) =\s*"([^"]*)";/g;
+const definitionPattern = /export const ([^\s=]+)\s*=\s*([^;]+);/g;
 const constantName = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*__[A-Z0-9]+(?:_[A-Z0-9]+)*_ID(?:_PREFIX)?$/;
 const idValue = /^[a-z0-9]+(?:-[a-z0-9]+)*--[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const prefixValue = /^[a-z0-9]+(?:-[a-z0-9]+)*--[a-z0-9]+(?:-[a-z0-9]+)*-$/;
@@ -28,7 +28,7 @@ type Owners = Map<string, string>;
 function checkDefinition(
   path: string,
   name: string,
-  value: string,
+  initializer: string,
   owners: { name: Owners; value: Owners },
   report: ContractReport,
 ): void {
@@ -38,6 +38,17 @@ function checkDefinition(
   if (owners.name.has(name))
     report.errors.push(`duplicate definition of ${name}: ${owners.name.get(name)} and ${path}`);
   owners.name.set(name, path);
+  let value: unknown;
+  try {
+    value = JSON.parse(initializer.trim());
+  } catch {
+    report.errors.push(`${path}: ${name} must be a complete string literal`);
+    return;
+  }
+  if (typeof value !== "string") {
+    report.errors.push(`${path}: ${name} must be a complete string literal`);
+    return;
+  }
   if (owners.value.has(value))
     report.errors.push(`duplicate UI ID value "${value}": ${owners.value.get(value)} and ${path}`);
   owners.value.set(value, path);
@@ -62,7 +73,7 @@ function checkImports(
       report.errors.push(`${path}: unresolved UI ID module ${source}`);
       continue;
     }
-    const defined = new Set([...targetText.matchAll(constantPattern)].map(([, name]) => name));
+    const defined = new Set([...targetText.matchAll(definitionPattern)].map(([, name]) => name));
     for (const raw of specifiers.split(",")) {
       const name = raw.trim();
       if (name && !defined.has(name))
@@ -155,8 +166,8 @@ export function checkContract(files: Map<string, string>): ContractReport {
   };
   for (const [path, text] of files) {
     if (path.startsWith(definitionsDir) && path.endsWith(".ts")) {
-      for (const [, name, value] of text.matchAll(constantPattern))
-        checkDefinition(path, name, value, owners, report);
+      for (const [, name, initializer] of text.matchAll(definitionPattern))
+        checkDefinition(path, name, initializer, owners, report);
     }
     if (!scannedDirs.some((dir) => path.startsWith(dir)) || !path.endsWith(".ts")) continue;
     checkImports(path, text, files, report);

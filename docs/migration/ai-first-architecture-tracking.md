@@ -349,7 +349,7 @@ Evidence:
 
 ## Task 10: Complete Source Control Responsibility Separation
 
-Status: TODO
+Status: IN PROGRESS
 
 Target: `src/components/source-control/native-source-control.ts` (2141 lines at baseline).
 
@@ -378,9 +378,11 @@ Expected result: Git operations, source-control state coordination, and UI rende
 
 Evidence: partial prior work exists (`src/services/source-control/`, `src/config/system-settings/git-review-policy.ts`). `source-control` is a hand-written delivered mod (#37 debt).
 
+- Current slice: Git status retrieval, numstat parsing, and status-row transformation moved from the component into `src/services/source-control/git-status.ts`; the existing `parseStatus` export is preserved for `mods/orca-files/main.js`. Tests: `test/services/source-control/git-status.test.ts` (2 cases). Targeted test, lint/type check, architecture check, strict UI ID check, and build mapping check passed. The existing mapping regenerated `mods/orca-files/git-status.js`, which was copied to the matching live path and verified; `herdr-app check mods/orca-files` passed with a scheduler warning (not compared against baseline). `pnpm pack:ts` completed with native host modules reported as external dependencies. Not committed.
+
 ## Task 11: Complete Header Responsibility Separation
 
-Status: TODO
+Status: IN PROGRESS
 
 Target: `src/components/header/native-tab-bar.ts` (1469 lines at baseline).
 
@@ -408,9 +410,11 @@ Expected result: Header rendering, sidebar visibility, drag coordination, tab op
 
 Evidence: partial prior work exists (`src/composables/sidebar-visibility/`, `src/composables/tab-drag/`, `src/config/ui-settings/sidebar-animation.ts`, `src/config/ui-settings/header/tab-bar.ts`).
 
+- Audit: `native-tab-bar.ts` and the legacy header entry have no build row, so no delivery output was changed. Existing tab-drag, sidebar visibility, tab service, and settings extractions were confirmed. Remaining source-side responsibilities still need migration; #37 blocks generated delivery and Drawer naming changes.
+
 ## Task 12: Complete Bottom Status Bar Responsibility Separation
 
-Status: TODO
+Status: IN PROGRESS
 
 Target: `src/components/bottom-status-bar/native-bottom-status-bar.ts` (746 lines at baseline).
 
@@ -435,6 +439,8 @@ Settings to review and migrate, preserving values: `MIN_REFRESH_MS = 2000`, `FAL
 Expected result: Usage retrieval, polling policy, terminal operations, and visual status indicators are independently maintainable.
 
 Evidence: partial prior work exists (`src/services/usage/`). `orca-status-bar` is a hand-written delivered mod (#37 debt) and has the known refresh-button divergence.
+
+- Current slice: foreground terminal cwd parsing, linked-worktree checkout retrieval, and terminal movement moved into `src/services/worktrees/wt-follow.ts`; mirrored service coverage plus the existing component flow suite passed (39 tests). Targeted lint/type, architecture, and strict UI ID checks passed. Polling coordination, policy settings, refresh divergence, and legacy naming remain open. Not committed; the delivered status-bar mod remains unchanged under #37.
 
 ## Task 13: Complete Pane Header and Bottom Ports Migration
 
@@ -922,7 +928,8 @@ Evidence:
 
 - Existing checks kept: duplicate definitions, constant naming, ID value format, hardcoded sites, unresolved imports, duplicate values.
 - Added (src/tooling/ui-id-contract.ts, tests in test/tooling/ui-id-contract.test.ts): generic scope helpers (scopedId, createId, buildScopedId) are rejected; index-based runtime identities (interpolated i, index, *Index, position, pos) are rejected; a dynamic identity must start with a canonical *_PREFIX (or a single or ternary of them), or with a surface-injected *IdPrefix parameter.
-- Current result: `vpx src/tooling/ui-id-contract.ts --strict` → 191 definitions, 0 errors, 0 non-conforming values, 0 hardcoded sites.
+- Current result: `vpx src/tooling/ui-id-contract.ts --strict` → 211 definitions, 0 errors, 0 non-conforming values, 0 hardcoded sites.
+- Added malformed-definition coverage: all exported definitions are inventoried, malformed constant names and non-string initializers are reported, and malformed exports remain visible to import resolution. Tests: `test/tooling/ui-id-contract.test.ts` (10 cases). Targeted test and lint/type check passed. Not committed.
 - Manual check: ModelSelectionItem's injected visibilityIdPrefix receives a canonical ternary at components/agent-launch/agent-config-view.ts:1034 (read and verified).
 - Pending: generic prefix-word rule (for example TAB_DROPDOWN__ITEM_ID_PREFIX = "tab-dropdown--item-", CONTEXT_MENU__ITEM_ID_PREFIX, SPLIT_MENU__ITEM_ID_PREFIX). It is enforced after the New Tab Menu migration in Task 18.
 

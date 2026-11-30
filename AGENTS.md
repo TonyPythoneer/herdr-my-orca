@@ -28,7 +28,7 @@ MUST and MUST NOT are absolute repository requirements (BCP 14). Agents MUST NOT
 
 ## Discovery first
 
-Read the applicable skills: `.agents/skills/orca-ui/SKILL.md` and `.agents/skills/herdr-app-always-goes-live/SKILL.md` (only sync live when authorized and available).
+Read `.agents/skills/herdr-app-always-goes-live/SKILL.md` before editing Herdr App UI files (only sync live when authorized and available).
 
 | Need                 | Existing discovery                         |
 | -------------------- | ------------------------------------------ |
