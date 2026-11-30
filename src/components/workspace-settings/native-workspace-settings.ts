@@ -87,7 +87,6 @@ import {
   shared,
   window as appWindow,
   layout,
-  pickFolder,
   props,
 } from "herdr";
 import { IconButton } from "../../primitives/icon-button.js";
@@ -97,7 +96,7 @@ import {
   SIDEBAR_PROJECTS_COUNT_KEY as PROJECTS_COUNT_KEY,
   activeFilterCount,
   migrateLegacyProjectsShared,
-  openWorkspaceForProjectFolder,
+  pickAndOpenWorkspaceForProjectFolder,
   readOptions,
   readProjectChoices,
   toggledVisibleHosts,
@@ -389,11 +388,6 @@ function optionsButton(t: NavTheme): NativeElement {
     .when(filters > 0, (el) => el.child(badge(t, filters)));
 }
 
-function addProject(folder: string | null | undefined): void {
-  if (!folder) return;
-  openWorkspaceForProjectFolder(folder);
-}
-
 function addProjectButton(t: NavTheme): NativeElement {
   return IconButton(
     WORKSPACE_SETTINGS__ADD_PROJECT_BUTTON_ID,
@@ -401,9 +395,7 @@ function addProjectButton(t: NavTheme): NativeElement {
     svg(ICON.folderPlus).size(WORKSPACE_SETTINGS__ADD_PROJECT_ICON_SIZE_PX),
     {
       t,
-      onActivate: () => {
-        void pickFolder().then(addProject);
-      },
+      onActivate: () => void pickAndOpenWorkspaceForProjectFolder(),
     },
   );
 }

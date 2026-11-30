@@ -3,6 +3,7 @@ import { beforeEach, test, vi } from "vite-plus/test";
 import {
   hostChoicesOf,
   openWorkspaceForProjectFolder,
+  pickAndOpenWorkspaceForProjectFolder,
   readProjectChoices,
   rememberProjectFolder,
   toggledVisibleHosts,
@@ -15,10 +16,12 @@ const actions = vi.hoisted(() => [] as unknown[][]);
 const inventory = vi.hoisted(() => ({
   spaces: [] as Array<{ machine?: string | null }>,
   machines: [] as Array<{ name?: string | null }>,
+  folder: null as string | null,
 }));
 
 vi.mock("herdr", () => ({
   machines: () => inventory.machines,
+  pickFolder: () => Promise.resolve(inventory.folder),
   run: (...args: unknown[]) => actions.push(args),
   setShared: () => {},
   shared: () => undefined,
@@ -34,6 +37,7 @@ beforeEach(() => {
   actions.length = 0;
   inventory.spaces = [];
   inventory.machines = [];
+  inventory.folder = null;
 });
 
 test("project choices come from the git cache and skip entries without a repo", () => {
@@ -65,6 +69,21 @@ test("opening a workspace from a project folder remembers it before creating the
   openWorkspaceForProjectFolder("/project");
   assert.equal(store.get("projects.saved.v1"), '["/project"]');
   assert.deepEqual(actions, [["space.new", { folder: "/project" }]]);
+});
+
+test("picking a project folder delegates persistence and workspace creation", async () => {
+  inventory.folder = "/project";
+  await pickAndOpenWorkspaceForProjectFolder();
+
+  assert.equal(store.get("projects.saved.v1"), '["/project"]');
+  assert.deepEqual(actions, [["space.new", { folder: "/project" }]]);
+});
+
+test("cancelling the project folder picker has no workspace side effects", async () => {
+  await pickAndOpenWorkspaceForProjectFolder();
+
+  assert.equal(store.has("projects.saved.v1"), false);
+  assert.deepEqual(actions, []);
 });
 
 test("host choices merge workspace and machine hosts with this computer first seen", () => {
