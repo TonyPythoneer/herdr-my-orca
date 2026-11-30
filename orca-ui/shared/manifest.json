@@ -548,11 +548,11 @@
       ]
     },
     {
-      "source": "src/config/system-settings/new-tab-menu.ts",
-      "outputs": ["mods/orca-tab-dropdown/new-tab-menu.js"]
+      "source": "src/config/system-settings/new-tab-menu-policy.ts",
+      "outputs": ["mods/orca-tab-dropdown/new-tab-menu-policy.js"]
     },
     {
-      "source": "src/services/new-tab-menu/catalog.ts",
+      "source": "src/services/agent-discovery/catalog.ts",
       "outputs": ["mods/orca-tab-dropdown/catalog.js"]
     },
     {

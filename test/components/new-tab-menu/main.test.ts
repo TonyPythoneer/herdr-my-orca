@@ -190,11 +190,11 @@ test("a stale local inventory drops back to the family catalog, and a fresh one 
 
 test("the picker lists model rows with a search filter and a Back row", () => {
   const menu = new NewMenu();
-  menu.picking = { key: "gemini", name: "Gemini" };
-  menu.filter = "flash";
+  menu.modelSelection.select({ key: "gemini", name: "Gemini" }, 0);
+  menu.modelSelection.state.filter = "flash";
   const rendered = JSON.stringify(collect(menu.render()));
   assert.match(rendered, /Gemini[\s\S]*Default[\s\S]*Gemini 3 Flash Preview[\s\S]*Back/);
   assert.doesNotMatch(rendered, /Gemini 3 Pro Preview/);
-  menu.filter = "zzz";
+  menu.modelSelection.state.filter = "zzz";
   assert.match(JSON.stringify(collect(menu.render())), /No models match/);
 });

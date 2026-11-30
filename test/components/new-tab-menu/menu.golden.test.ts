@@ -513,14 +513,17 @@ const handlerOf = (node: Rec | undefined, event: string): Fn | undefined =>
 
 const state = (menu: Menu) => ({
   at: menu.at,
-  backAt: menu.backAt,
-  picking: menu.picking?.key ?? null,
-  models: menu.models,
-  modelsFailed: menu.modelsFailed,
-  filter: menu.filter,
+  backAt: menu.modelSelection.state.backAt,
+  picking: menu.modelSelection.state.agent?.key ?? null,
+  models: menu.modelSelection.state.models,
+  modelsFailed: menu.modelSelection.state.failed,
+  filter: menu.modelSelection.state.filter,
   machine: menu.machine,
-  agents: menu.agents?.map((a) => `${a.key}${a.installed ? "+" : "-"}${a.run?.join(" ")}`) ?? null,
-  agentsFailed: menu.agentsFailed,
+  agents:
+    menu.catalog.state.agents?.map(
+      (a) => `${a.key}${a.installed ? "+" : "-"}${a.run?.join(" ")}`,
+    ) ?? null,
+  agentsFailed: menu.catalog.state.failed,
   disabled: [...menu.disabled].sort(),
   disabledReady: menu.disabledReady,
   freebuff: menu.freebuff,
@@ -683,7 +686,7 @@ async function pickerFor(host: Host, i: number): Promise<Record<string, unknown>
   };
   for (const typed of ["", "g", "zzz"]) {
     p.inputHandlers.change?.({}, p.cx);
-    p.menu.filter = typed;
+    p.menu.modelSelection.state.filter = typed;
     p.menu.at = 0;
     steps[`filter ${typed}`] = [listOf(p.menu), view(p)];
   }
@@ -780,7 +783,7 @@ test("New Terminal and FreeBuff use the light pointer tooltip and release it on 
 test("crossing onto a non-agent action drops the open agent flyout", async () => {
   const log: Effects = [];
   const w = await opened(HOSTS["local, fresh inventory, freebuff on"], log);
-  const claude = w.menu.agents?.find((a) => a.key === "claude");
+  const claude = w.menu.catalog.state.agents?.find((a) => a.key === "claude");
   assert.ok(claude);
   w.menu.hoverConfig(claude, true, false);
   const move = handlerOf(elementLabelled(renderedTree(w), "New Terminal"), "on_mouse_move");
@@ -793,7 +796,7 @@ test("crossing onto a non-agent action drops the open agent flyout", async () =>
 test("the parent outside capture handler preserves the flyout while it is active", async () => {
   const log: Effects = [];
   const w = await opened(HOSTS["local, fresh inventory, freebuff on"], log);
-  const claude = w.menu.agents?.find((a) => a.key === "claude");
+  const claude = w.menu.catalog.state.agents?.find((a) => a.key === "claude");
   assert.ok(claude);
   w.menu.hoverConfig(claude, true, false);
   const outside = handlerOf(renderedTree(w), "on_mouse_down_out");
@@ -810,8 +813,8 @@ test("the parent outside capture handler preserves the flyout while it is active
 test("the flyout opens through the orca-agent-flyout popup and swaps for another agent", async () => {
   const log: Effects = [];
   const w = await opened(HOSTS["local, fresh inventory, freebuff on"], log);
-  const claude = w.menu.agents?.find((a) => a.key === "claude") as AgentRow;
-  const codex = w.menu.agents?.find((a) => a.key === "codex") as AgentRow;
+  const claude = w.menu.catalog.state.agents?.find((a) => a.key === "claude") as AgentRow;
+  const codex = w.menu.catalog.state.agents?.find((a) => a.key === "codex") as AgentRow;
   w.menu.hoverConfig(claude, true, false);
   w.menu.hoverConfig(claude, true, false);
   w.menu.hoverConfig(codex, true, false);

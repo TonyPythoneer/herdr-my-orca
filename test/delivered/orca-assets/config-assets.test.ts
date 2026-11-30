@@ -51,7 +51,12 @@ it("visual assets have one canonical config path and a consumer manifest", () =>
     ["orca-tab-dropdown", "main.js"],
   ]) {
     const source = readFileSync(new URL(`mods/${mod}/${file}`, root), "utf8");
-    assert.ok(source.includes(chevron), `${mod}/${file}`);
+    const assetSource =
+      mod === "orca-tab-dropdown"
+        ? readFileSync(new URL("mods/orca-tab-dropdown/new-tab-menu-assets.js", root), "utf8")
+        : source;
+    if (mod === "orca-tab-dropdown") assert.ok(source.includes('from "./new-tab-menu-assets.js"'));
+    assert.ok(assetSource.includes(chevron), `${mod}/${file}`);
     assert.doesNotMatch(source, /from ["']\.\/config\/definitions\/orca-assets\.js["']/);
   }
   for (const duplicate of ["mods/orca-assets/chevron-right--orca-changes.svg"]) {
