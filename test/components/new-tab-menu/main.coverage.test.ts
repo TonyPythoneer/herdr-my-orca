@@ -920,3 +920,36 @@ test("a configured FreeBuff agent is listed without an installed flag, and an un
     ["FreeBuff CLI", "Agent Settings"],
   );
 });
+
+test("model selector IDs survive reorder, filtering, insertion and removal", () => {
+  const { cx } = context();
+  const menu = readyMenu([omp]);
+  menu.pickModel(omp, cx as never);
+  const selectorIds = () =>
+    palette(menu)
+      .flatMap(({ calls }) => calls.filter(([name]) => name === "id").map(([, args]) => args[0]))
+      .filter(
+        (id): id is string =>
+          typeof id === "string" && id.startsWith(NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX),
+      );
+  const alpha = { id: "alpha", label: "Alpha" };
+  const beta = { id: "beta", label: "Beta" };
+  const alphaId = `${NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX}omp-alpha`;
+  const betaId = `${NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX}omp-beta`;
+  const defaultId = `${NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX}omp-default`;
+  menu.modelSelection.state.models = [alpha, beta, { id: "removed", label: "Removed" }];
+  assert.ok(selectorIds().includes(alphaId));
+  assert.ok(selectorIds().includes(betaId));
+
+  menu.modelSelection.state.models = [beta, { id: "inserted", label: "Inserted" }, { ...alpha, label: "Renamed" }];
+  assert.deepEqual(selectorIds(), [
+    defaultId,
+    betaId,
+    `${NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX}omp-inserted`,
+    alphaId,
+  ]);
+  menu.modelSelection.state.filter = "alpha";
+  assert.deepEqual(selectorIds(), [defaultId, alphaId]);
+  menu.modelSelection.state.filter = "beta";
+  assert.deepEqual(selectorIds(), [defaultId, betaId]);
+});
