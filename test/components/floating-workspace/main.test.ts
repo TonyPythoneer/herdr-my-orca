@@ -1,6 +1,7 @@
 import { it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import type { Context } from "gpui-kit";
+import { FLOAT_WORKSPACE__START_AGENT_BUTTON_ID } from "../../../src/config/definitions/ui-ids/float-workspace-ids.js";
 
 type Call = [string, unknown[]];
 type Node = { name: string; calls: Call[] };
@@ -161,7 +162,7 @@ it("every control of an open panel does its one job and hides the panel where it
   assert.equal(view.open, false);
   view.open = true;
   log.length = 0;
-  click(byId(asNode(view.render()), "orca-float-start-agent"), cx);
+  click(byId(asNode(view.render()), FLOAT_WORKSPACE__START_AGENT_BUTTON_ID), cx);
   assert.deepEqual(log, [
     ["open", { mod: "orca-tab-dropdown", kind: "popup", frame: "none", width: 288 }],
   ]);

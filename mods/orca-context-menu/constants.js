@@ -1,4 +1,4 @@
-const COMMAND = {
+const CONTEXT_MENU__COMMAND_ID = {
 	appHelp: "app.help",
 	appPalette: "app.palette",
 	appTheme: "app.theme",
@@ -50,7 +50,7 @@ const COMMAND = {
 	unsplitToTab: "orca-context-menu.unsplit-to-tab",
 	worktree: "worktree"
 };
-const KEY = {
+const CONTEXT_MENU__EXTERNAL_KEY = {
 	confirmClosePinnedTab: "orca.confirmClosePinnedTab",
 	headerAction: "orca-header.action",
 	projectsForget: "orca-sidebar-projects.forget",
@@ -58,31 +58,31 @@ const KEY = {
 	skipCloseRunningProcess: "orca.skipCloseTerminalWithRunningProcessConfirm",
 	unreadStorage: "spaces.unread.v1"
 };
-const MENU = {
+const CONTEXT_MENU__TARGET_KIND = {
 	pane: "pane",
 	tab: "tab",
 	group: "group",
 	space: "space",
 	global: "global"
 };
-const STATUS = {
+const CONTEXT_MENU__AGENT_STATUS = {
 	working: "working",
 	blocked: "blocked"
 };
-const LABEL = {
+const CONTEXT_MENU__ACTION_LABEL = {
 	changeTitle: "Change Title",
 	clearPaneTitle: "Clear Pane Title",
 	markRead: "Mark Read",
 	moveLeft: "Move Left",
 	setTitle: "Set Title…"
 };
-const CONFIRM_KIND = {
+const CONTEXT_MENU__CONFIRM_KIND = {
 	agent: "agent",
 	bulk: "bulk",
 	command: "command",
 	pinned: "pinned"
 };
-const OVERLAY_KIND = { dialog: "dialog" };
+const CONTEXT_MENU__OVERLAY_KIND = { dialog: "dialog" };
 const CONTEXT_MENU__CONFIRM_DIALOG_SIZE_PX = {
 	width: 384,
 	height: 180
@@ -116,4 +116,4 @@ const CONTEXT_MENU__FORK_DIALOG_SIZE_PX = {
 	height: 320
 };
 
-export { COMMAND, CONFIRM_KIND, CONTEXT_MENU__AGENT_CLOSE_DIALOG_SIZE_PX, CONTEXT_MENU__COMMAND_CLOSE_DIALOG_SIZE_PX, CONTEXT_MENU__CONFIRM_DIALOG_SIZE_PX, CONTEXT_MENU__FORK_DIALOG_SIZE_PX, CONTEXT_MENU__HANDOFF_DIALOG_SIZE_PX, CONTEXT_MENU__PINNED_CLOSE_DIALOG_SIZE_PX, CONTEXT_MENU__WORKTREE_CONFIRM_DIALOG_SIZE_PX, CONTEXT_MENU__WORKTREE_PICKER_DIALOG_SIZE_PX, KEY, LABEL, MENU, OVERLAY_KIND, STATUS };
+export { CONTEXT_MENU__ACTION_LABEL, CONTEXT_MENU__AGENT_CLOSE_DIALOG_SIZE_PX, CONTEXT_MENU__AGENT_STATUS, CONTEXT_MENU__COMMAND_CLOSE_DIALOG_SIZE_PX, CONTEXT_MENU__COMMAND_ID, CONTEXT_MENU__CONFIRM_DIALOG_SIZE_PX, CONTEXT_MENU__CONFIRM_KIND, CONTEXT_MENU__EXTERNAL_KEY, CONTEXT_MENU__FORK_DIALOG_SIZE_PX, CONTEXT_MENU__HANDOFF_DIALOG_SIZE_PX, CONTEXT_MENU__OVERLAY_KIND, CONTEXT_MENU__PINNED_CLOSE_DIALOG_SIZE_PX, CONTEXT_MENU__TARGET_KIND, CONTEXT_MENU__WORKTREE_CONFIRM_DIALOG_SIZE_PX, CONTEXT_MENU__WORKTREE_PICKER_DIALOG_SIZE_PX };

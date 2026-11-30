@@ -2,6 +2,13 @@ import { afterEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import type { AsyncContext } from "gpui-kit";
 import Tabs from "../../../src/components/header/native-tab-bar.js";
+import {
+  HEADER__LEFT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID,
+  HEADER__RIGHT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID,
+  HEADER__TAB_COLLAPSE_BUTTON_ID_PREFIX,
+  HEADER__TAB_ID_PREFIX,
+  HEADER__TITLEBAR_COLLAPSE_BUTTON_ID_PREFIX,
+} from "../../../src/config/definitions/ui-ids/header-ids.js";
 import { hostState, nodeOf } from "../../delivered/orca-header/host.js";
 
 vi.mock("gpui-kit", async () =>
@@ -698,11 +705,11 @@ test("a tab's hover, middle click, right click, close and collapse buttons act o
     "a pinned tab has no close button",
   );
   w.log.length = 0;
-  handler(byId(w.render(), "header--tab-collapse-a"), "on_click")({}, w.hcx);
+  handler(byId(w.render(), `${HEADER__TAB_COLLAPSE_BUTTON_ID_PREFIX}a`), "on_click")({}, w.hcx);
   assert.deepEqual(w.runLog(), [["pane.zoom", { pane: "p1" }]]);
   w.panes[0].zoomed = false;
   w.log.length = 0;
-  handler(byId(w.render(), "header--tab-collapse-a"), "on_click")({}, w.hcx);
+  handler(byId(w.render(), `${HEADER__TAB_COLLAPSE_BUTTON_ID_PREFIX}a`), "on_click")({}, w.hcx);
   assert.deepEqual(w.runLog(), []);
   w.log.length = 0;
   handler(byId(w.render(), "header--tab-a"), "on_size_change")({ width: 200 }, w.hcx);
@@ -730,6 +737,13 @@ test("the tabBar's own handlers measure, scroll, reveal the active tab and slide
   w.render();
   assert.equal(w.view.contentWidth, 720);
   assert.equal(w.view.scrollX, 420, "a newly active tab is brought into view");
+  const scrollX = w.view.scrollX;
+  w.view.scrollX = 0;
+  const docked = w.render();
+  assert.ok(byId(docked, `${HEADER__TAB_ID_PREFIX}e`));
+  assert.ok(byId(docked, `${HEADER__TAB_ID_PREFIX}e-dock`));
+  w.view.scrollX = scrollX;
+  w.render();
   w.log.length = 0;
   handler(viewportNode, "on_scroll_wheel")({ delta: { x: 0, y: -50 } }, w.hcx);
   assert.equal(w.view.scrollX, 370);
@@ -1170,20 +1184,20 @@ test("the header's buttons act on the sidebar, the panel, the new-tab menu and t
   const click = (id: string, e: Record<string, unknown> = {}) =>
     handler(byId(w.render(), id), "on_click")(e, w.hcx);
   assert.equal(
-    byId(w.render(), "sidebar-toggle") !== undefined,
+    byId(w.render(), HEADER__LEFT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID) !== undefined,
     true,
     "the header always draws the sidebar toggle",
   );
   w.log.length = 0;
-  click("sidebar-toggle");
+  click(HEADER__LEFT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID);
   assert.equal(w.view.wantToggle, 1, "a press is only counted; the next render runs the drawer");
   assert.deepEqual(w.runLog(), []);
   w.log.length = 0;
-  click("panel-toggle");
+  click(HEADER__RIGHT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID);
   assert.equal(w.view.wantPanelToggle, 1);
   assert.deepEqual(w.runLog(), []);
   w.log.length = 0;
-  click("titlebar-collapse");
+  click(`${HEADER__TITLEBAR_COLLAPSE_BUTTON_ID_PREFIX}a`);
   assert.deepEqual(w.runLog(), [["pane.zoom", { pane: "p1" }]]);
   w.log.length = 0;
   for (const id of [
@@ -1233,7 +1247,7 @@ test("toggles only count a press, and the next render consumes it with a live co
   const w = setup({ window: { platform: "macos" } });
   const tree = w.render();
   w.log.length = 0;
-  handler(byId(tree, "sidebar-toggle"), "on_click")({}, w.hcx);
+  handler(byId(tree, HEADER__LEFT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID), "on_click")({}, w.hcx);
   assert.equal(w.view.wantToggle, 1);
   assert.deepEqual(w.log, [["notify", "handler"]], "the press notifies through its own context");
   w.render();
@@ -1248,7 +1262,10 @@ test("toggles only count a press, and the next render consumes it with a live co
   (w.layout.children as Layout[])[2].hidden = true;
   const panelTree = w.render();
   w.log.length = 0;
-  handler(byId(panelTree, "panel-toggle"), "on_click")({}, w.hcx);
+  handler(byId(panelTree, HEADER__RIGHT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID), "on_click")(
+    {},
+    w.hcx,
+  );
   assert.equal(w.view.wantPanelToggle, 1);
   assert.deepEqual(w.log, [["notify", "handler"]]);
   w.render();

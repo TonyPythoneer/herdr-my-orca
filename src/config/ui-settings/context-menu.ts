@@ -1,4 +1,4 @@
-export const COMMAND = {
+export const CONTEXT_MENU__COMMAND_ID = {
   appHelp: "app.help",
   appPalette: "app.palette",
   appTheme: "app.theme",
@@ -51,7 +51,7 @@ export const COMMAND = {
   worktree: "worktree",
 } as const;
 
-export const KEY = {
+export const CONTEXT_MENU__EXTERNAL_KEY = {
   confirmClosePinnedTab: "orca.confirmClosePinnedTab",
   headerAction: "orca-header.action",
   projectsForget: "orca-sidebar-projects.forget",
@@ -60,7 +60,7 @@ export const KEY = {
   unreadStorage: "spaces.unread.v1",
 } as const;
 
-export const MENU = {
+export const CONTEXT_MENU__TARGET_KIND = {
   pane: "pane",
   tab: "tab",
   group: "group",
@@ -68,12 +68,12 @@ export const MENU = {
   global: "global",
 } as const;
 
-export const STATUS = {
+export const CONTEXT_MENU__AGENT_STATUS = {
   working: "working",
   blocked: "blocked",
 } as const;
 
-export const LABEL = {
+export const CONTEXT_MENU__ACTION_LABEL = {
   changeTitle: "Change Title",
   clearPaneTitle: "Clear Pane Title",
   markRead: "Mark Read",
@@ -81,14 +81,14 @@ export const LABEL = {
   setTitle: "Set Title…",
 } as const;
 
-export const CONFIRM_KIND = {
+export const CONTEXT_MENU__CONFIRM_KIND = {
   agent: "agent",
   bulk: "bulk",
   command: "command",
   pinned: "pinned",
 } as const;
 
-export const OVERLAY_KIND = {
+export const CONTEXT_MENU__OVERLAY_KIND = {
   dialog: "dialog",
 } as const;
 export const CONTEXT_MENU__CONFIRM_DIALOG_SIZE_PX = { width: 384, height: 180 };

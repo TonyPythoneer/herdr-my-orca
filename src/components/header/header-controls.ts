@@ -1,12 +1,15 @@
 import {
   HEADER__CLOSE_WINDOW_BUTTON_ID,
   HEADER__ACTIVE_TAB_BOTTOM_CURVE_ID_PREFIX,
+  HEADER__LEFT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID,
   HEADER__MAXIMIZE_WINDOW_BUTTON_ID,
   HEADER__MINIMIZE_WINDOW_BUTTON_ID,
   HEADER__NEW_TAB_MENU_TRIGGER_ID,
   HEADER__PANE_DROP_TAB_BAR_INDICATOR_ID,
+  HEADER__RIGHT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID,
   HEADER__TAB_BAR_LIST_ID,
   HEADER__TAB_BAR_VIEWPORT_ID,
+  HEADER__TITLEBAR_COLLAPSE_BUTTON_ID_PREFIX,
   HEADER__TAB_SCROLL_END_BUTTON_ID,
   HEADER__TAB_SCROLL_START_BUTTON_ID,
   HEADER__UNIFIED_GAP_ID,
@@ -54,7 +57,7 @@ export function addSidebarToggle(
   const glyph = svg(
     sharedAsset(`mods/orca-header/panel-left-${sidebar?.hidden ? "open" : "close"}.svg`),
   ).size(16);
-  const toggle = IconButton("sidebar-toggle", label, glyph, {
+  const toggle = IconButton(HEADER__LEFT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID, label, glyph, {
     t,
     w: 32,
     h: 24,
@@ -298,7 +301,7 @@ function dropIndicator(t: HeaderTheme): NativeElement {
 
 function collapseButton(t: HeaderTheme, tab: TabInfo): NativeElement {
   return IconButton(
-    "titlebar-collapse",
+    `${HEADER__TITLEBAR_COLLAPSE_BUTTON_ID_PREFIX}${tab.id}`,
     "Collapse pane",
     svg("mods/orca-assets/minimize-2--orca-header.svg").size(14),
     {
@@ -321,7 +324,7 @@ function panelToggle(view: Tabs, t: HeaderTheme): NativeElement {
   const panelHidden = Boolean(find(layoutTree(), "right-sidebar")?.hidden);
   const panelLabel = panelHidden ? "Expand right sidebar" : "Collapse right sidebar";
   return IconButton(
-    "panel-toggle",
+    HEADER__RIGHT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID,
     panelLabel,
     svg(
       panelHidden

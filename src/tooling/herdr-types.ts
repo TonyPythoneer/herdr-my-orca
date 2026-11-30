@@ -93,7 +93,7 @@ export function buildHostTypes(source: string): string {
     const range = modules.get(name);
     if (!range) throw new Error(`missing required host module: ${name}`);
     return stripComments(withTypeImport, range.start, range.end, comments);
-  }).join("\n\n")}\n`;
+  }).join("\n\n")}\n`.replace(/[ \t]+$/gm, "");
 }
 
 function run(

@@ -11,8 +11,8 @@ const idValue = /^[a-z0-9]+(?:-[a-z0-9]+)*--[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const prefixValue = /^[a-z0-9]+(?:-[a-z0-9]+)*--[a-z0-9]+(?:-[a-z0-9]+)*-$/;
 const genericSemanticNames =
   /--(?:items|element|elements|entry|entries|node|nodes|value|values|cell|cells|id|ids)-?$/;
-const literalId = /\.id\(\s*"([^"]*)"\s*\)/g;
-const templateId = /(?:\.id|\.new|\bIconButton)\(\s*`([^`]*)`\s*\)?/g;
+const idArgument =
+  /(?<callee>\.id|\b(?:Button|Link|Popover|HoverCard)\.new|\bIconButton|\bDialogButton|\bowner\.button|\bgatewayField)\(\s*(?<argument>"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`[^`]*`)/g;
 const importedIds = /import\s*\{([^}]*)\}\s*from\s*"([^"]*ui-ids\/[^"]*)"/g;
 const scannedDirs = ["src/components/", "src/primitives/", "src/composables/"];
 
@@ -85,19 +85,27 @@ function checkImports(
 }
 
 function collectHardcodedSites(path: string, text: string, report: ContractReport): void {
-  for (const [, value] of text.matchAll(literalId))
-    report.hardcodedSites.push(`${path}: .id("${value}")`);
-  for (const match of text.matchAll(templateId)) {
-    const literals = match[1].split(/\$\{[^}]*\}/);
-    if (literals.some((piece) => /[a-z]/.test(piece)))
-      report.hardcodedSites.push(`${path}: ${match[0]}`);
+  for (const match of text.matchAll(idArgument)) {
+    const callee = match.groups?.callee;
+    const argument = match.groups?.argument;
+    if (!callee || !argument) continue;
+    if (argument.startsWith("`")) {
+      const literals = argument.slice(1, -1).split(/\$\{[^}]*\}/);
+      if (literals.some((piece) => /[a-z]/.test(piece)))
+        report.hardcodedSites.push(
+          `${path}: ${callee}(${argument}${callee === ".id" || callee.endsWith(".new") ? ")" : ""}`,
+        );
+    } else {
+      report.hardcodedSites.push(`${path}: ${callee}(${argument})`);
+    }
   }
 }
 
 const genericScopeHelper = /\b(scopedId|createId|buildScopedId)\b/g;
 const indexInterpolation =
   /\$\{[^}]*\b(?:i|j|k|n|idx|index|[A-Za-z_$][\w$]*Index|position|pos)\b[^}]*\}|\$\{[^}]*\.\s*(?:findIndex|indexOf)\s*\(/;
-const leadingInterpolation = /(?:\.id|\.new)\(\s*`\$\{\s*([^}]*)\}/g;
+const leadingInterpolation =
+  /(?:\.id|\b(?:Button|Link|Popover|HoverCard)\.new|\bIconButton|\bDialogButton|\bowner\.button|\bgatewayField)\(\s*`\$\{\s*([^}]*)\}/g;
 const canonicalPrefixName = /^[A-Z][A-Z0-9_]*_PREFIX$/;
 const surfaceInjectedPrefixName = /^[a-z][A-Za-z0-9]*IdPrefix$/;
 
@@ -118,8 +126,9 @@ function collectDynamicIdentityViolations(
 ): void {
   for (const [helper] of text.matchAll(genericScopeHelper))
     report.errors.push(`${path}: generic scope helper ${helper} is prohibited`);
-  for (const match of text.matchAll(templateId)) {
-    if (indexInterpolation.test(match[1] ?? ""))
+  for (const match of text.matchAll(idArgument)) {
+    const argument = match.groups?.argument;
+    if (argument?.startsWith("`") && indexInterpolation.test(argument))
       report.errors.push(`${path}: index-based runtime UI identity ${match[0]}`);
   }
   for (const [, expression] of text.matchAll(leadingInterpolation)) {

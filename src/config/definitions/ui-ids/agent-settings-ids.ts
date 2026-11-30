@@ -7,6 +7,7 @@ export const AGENT_SETTINGS__LAUNCH_CONFIGURATION_FORM_ID =
   "agent-settings--launch-configuration-form";
 export const AGENT_SETTINGS__PAGE_ROOT_ID = "agent-settings--page-root";
 export const AGENT_SETTINGS__SELECT_PROVIDER_ADD_ID = "agent-settings--select-provider-add";
+export const AGENT_SETTINGS__SELECT_GLOBAL_ID = "agent-settings--select-global";
 export const AGENT_SETTINGS__SIDEBAR_ID = "agent-settings--sidebar";
 export const AGENT_SETTINGS__REFRESH_MODEL_LIST_BUTTON_ID =
   "agent-settings--refresh-model-list-button";

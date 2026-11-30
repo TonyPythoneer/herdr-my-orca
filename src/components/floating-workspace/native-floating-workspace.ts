@@ -1,6 +1,7 @@
 import {
   FLOAT_WORKSPACE__AGENT_ID_PREFIX,
   FLOAT_WORKSPACE__HIDE_BUTTON_ID,
+  FLOAT_WORKSPACE__START_AGENT_BUTTON_ID,
   FLOAT_WORKSPACE__WORKSPACE_LIST_ID,
 } from "../../config/definitions/ui-ids/float-workspace-ids.js";
 import {
@@ -414,7 +415,7 @@ function header(t: FloatTheme, hide: Hide): NativeElement {
     )
     .child(
       IconButton(
-        "orca-float-start-agent",
+        FLOAT_WORKSPACE__START_AGENT_BUTTON_ID,
         "Start an agent",
         svg(PLUS_ICON).size(FLOAT_WORKSPACE__HEADER_ICON_SIZE_PX).flex_none(),
         {

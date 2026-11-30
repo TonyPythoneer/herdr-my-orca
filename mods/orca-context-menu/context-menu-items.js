@@ -1,4 +1,4 @@
-import { COMMAND, KEY, LABEL, MENU, STATUS } from "./constants.js";
+import { CONTEXT_MENU__ACTION_LABEL, CONTEXT_MENU__AGENT_STATUS, CONTEXT_MENU__COMMAND_ID, CONTEXT_MENU__EXTERNAL_KEY, CONTEXT_MENU__TARGET_KIND } from "./constants.js";
 import { closeSideTabs } from "./close-sides.js";
 import { closeRows } from "./close-space.js";
 import { moveTabRows, worktreeFacts, worktreeRows } from "./context-menu.js";
@@ -31,24 +31,24 @@ function paneClipboardRows(tg, term, isAgent) {
 	return [
 		[
 			"Copy",
-			COMMAND.terminalCopy,
+			CONTEXT_MENU__COMMAND_ID.terminalCopy,
 			{}
 		],
-		...term ? [terminalRow("Copy Terminal Buffer", COMMAND.selectAll, term, tg)] : [],
+		...term ? [terminalRow("Copy Terminal Buffer", CONTEXT_MENU__COMMAND_ID.selectAll, term, tg)] : [],
 		[
 			"Paste",
-			COMMAND.terminalPaste,
+			CONTEXT_MENU__COMMAND_ID.terminalPaste,
 			{}
 		],
 		[
 			"Quick Commands",
-			COMMAND.appPalette,
+			CONTEXT_MENU__COMMAND_ID.appPalette,
 			{}
 		],
 		...term ? [
-			...isAgent ? [terminalRow("Hand off to agent", COMMAND.handoff, term, tg)] : [],
-			terminalRow("Fork Agent Session…", COMMAND.fork, term, tg),
-			terminalRow("Copy Context", COMMAND.copyContext, term, tg)
+			...isAgent ? [terminalRow("Hand off to agent", CONTEXT_MENU__COMMAND_ID.handoff, term, tg)] : [],
+			terminalRow("Fork Agent Session…", CONTEXT_MENU__COMMAND_ID.fork, term, tg),
+			terminalRow("Copy Context", CONTEXT_MENU__COMMAND_ID.copyContext, term, tg)
 		] : []
 	];
 }
@@ -56,7 +56,7 @@ function paneSplitRows(tg, term, hasSiblings) {
 	return [
 		[
 			"Split Terminal Right",
-			COMMAND.paneSplit,
+			CONTEXT_MENU__COMMAND_ID.paneSplit,
 			{
 				direction: "right",
 				pane: tg.pane
@@ -64,12 +64,12 @@ function paneSplitRows(tg, term, hasSiblings) {
 		],
 		[
 			"Split Terminal Left",
-			COMMAND.splitLeft,
+			CONTEXT_MENU__COMMAND_ID.splitLeft,
 			{ pane: tg.pane }
 		],
 		[
 			"Split Terminal Down",
-			COMMAND.paneSplit,
+			CONTEXT_MENU__COMMAND_ID.paneSplit,
 			{
 				direction: "down",
 				pane: tg.pane
@@ -77,13 +77,13 @@ function paneSplitRows(tg, term, hasSiblings) {
 		],
 		[
 			"Split Terminal Up",
-			COMMAND.splitUp,
+			CONTEXT_MENU__COMMAND_ID.splitUp,
 			{ pane: tg.pane }
 		],
 		...hasSiblings ? [
 			[
 				"Move to New Tab",
-				COMMAND.unsplitToTab,
+				CONTEXT_MENU__COMMAND_ID.unsplitToTab,
 				{
 					pane: tg.pane,
 					terminal: term?.address
@@ -91,7 +91,7 @@ function paneSplitRows(tg, term, hasSiblings) {
 			],
 			[
 				"Swap with Left",
-				COMMAND.paneSwap,
+				CONTEXT_MENU__COMMAND_ID.paneSwap,
 				{
 					pane: tg.pane,
 					direction: "left"
@@ -99,7 +99,7 @@ function paneSplitRows(tg, term, hasSiblings) {
 			],
 			[
 				"Swap with Right",
-				COMMAND.paneSwap,
+				CONTEXT_MENU__COMMAND_ID.paneSwap,
 				{
 					pane: tg.pane,
 					direction: "right"
@@ -107,7 +107,7 @@ function paneSplitRows(tg, term, hasSiblings) {
 			],
 			[
 				"Swap with Above",
-				COMMAND.paneSwap,
+				CONTEXT_MENU__COMMAND_ID.paneSwap,
 				{
 					pane: tg.pane,
 					direction: "up"
@@ -115,7 +115,7 @@ function paneSplitRows(tg, term, hasSiblings) {
 			],
 			[
 				"Swap with Below",
-				COMMAND.paneSwap,
+				CONTEXT_MENU__COMMAND_ID.paneSwap,
 				{
 					pane: tg.pane,
 					direction: "down"
@@ -127,12 +127,12 @@ function paneSplitRows(tg, term, hasSiblings) {
 function paneTitleRows(own, curTab) {
 	if (!own?.tab) return [];
 	return [[
-		LABEL.setTitle,
-		COMMAND.tabRename,
+		CONTEXT_MENU__ACTION_LABEL.setTitle,
+		CONTEXT_MENU__COMMAND_ID.tabRename,
 		{ id: own.tab }
 	], ...curTab?.named ? [[
-		LABEL.clearPaneTitle,
-		COMMAND.tabRename,
+		CONTEXT_MENU__ACTION_LABEL.clearPaneTitle,
+		CONTEXT_MENU__COMMAND_ID.tabRename,
 		{
 			id: own.tab,
 			name: ""
@@ -144,14 +144,14 @@ function paneIdentityRows(term, parent, toProgram) {
 	return [
 		toProgram ? [
 			"Use Herdr right-click menu",
-			COMMAND.terminalRightClick,
+			CONTEXT_MENU__COMMAND_ID.terminalRightClick,
 			{
 				terminal: term.address,
 				to: "menu"
 			}
 		] : [
 			"Send right-clicks to pane",
-			COMMAND.terminalRightClick,
+			CONTEXT_MENU__COMMAND_ID.terminalRightClick,
 			{
 				terminal: term.address,
 				to: "program"
@@ -159,12 +159,12 @@ function paneIdentityRows(term, parent, toProgram) {
 		],
 		...parent ? [[
 			`Send back to ${parent.name || parent.address}`,
-			COMMAND.terminalPark,
+			CONTEXT_MENU__COMMAND_ID.terminalPark,
 			{ terminal: term.address }
 		]] : [],
 		[
 			"Copy Terminal ID",
-			COMMAND.copyTerminal,
+			CONTEXT_MENU__COMMAND_ID.copyTerminal,
 			{ id: term.address }
 		]
 	];
@@ -173,11 +173,11 @@ function paneCloseRows(tg, own, alone, curTab) {
 	if (alone && curTab?.settled) return [];
 	return alone ? [[
 		"Close tab",
-		COMMAND.tabClose,
+		CONTEXT_MENU__COMMAND_ID.tabClose,
 		{ id: own?.tab }
 	]] : [[
 		"Close Pane",
-		COMMAND.paneClose,
+		CONTEXT_MENU__COMMAND_ID.paneClose,
 		{ pane: tg.pane }
 	]];
 }
@@ -187,11 +187,11 @@ function paneTerminal(tg) {
 	return {
 		term,
 		parent: term?.parent ? all.find((t) => t.address === term.parent) : void 0,
-		toProgram: term?.labels?.[KEY.rightClickLabel] === "program"
+		toProgram: term?.labels?.[CONTEXT_MENU__EXTERNAL_KEY.rightClickLabel] === "program"
 	};
 }
 function isWorking(x) {
-	return x?.status === STATUS.working || x?.status === STATUS.blocked;
+	return x?.status === CONTEXT_MENU__AGENT_STATUS.working || x?.status === CONTEXT_MENU__AGENT_STATUS.blocked;
 }
 function paneIsAgent(own, term) {
 	return Boolean(own?.program?.agent || isWorking(own) || term?.agent);
@@ -207,28 +207,28 @@ function paneItems(tg) {
 		...paneSplitRows(tg, term, Boolean(own) && paneCount > 1),
 		[
 			own?.zoomed ? "Collapse Pane" : "Expand Pane",
-			COMMAND.paneZoom,
+			CONTEXT_MENU__COMMAND_ID.paneZoom,
 			{ pane: tg.pane }
 		],
 		...paneTitleRows(own, curTab),
 		...paneIdentityRows(term, parent, toProgram),
 		[
 			"Copy Pane ID",
-			COMMAND.copyPaneId,
+			CONTEXT_MENU__COMMAND_ID.copyPaneId,
 			{ id: tg.pane ?? "" }
 		],
 		...paneCloseRows(tg, own, alone, curTab),
-		...term ? [terminalRow("Clear Screen", COMMAND.clearScreen, term, tg), terminalRow("Reset Terminal", COMMAND.resetTerminal, term, tg)] : []
+		...term ? [terminalRow("Clear Screen", CONTEXT_MENU__COMMAND_ID.clearScreen, term, tg), terminalRow("Reset Terminal", CONTEXT_MENU__COMMAND_ID.resetTerminal, term, tg)] : []
 	];
 }
 function closeSideRows(owner, tg) {
 	return [...closeSideTabs(owner, tg.id, "right").length ? [[
 		"Close Tabs to the Right",
-		COMMAND.closeRight,
+		CONTEXT_MENU__COMMAND_ID.closeRight,
 		{ id: tg.id }
 	]] : [], ...closeSideTabs(owner, tg.id, "left").length ? [[
 		"Close Tabs to the Left",
-		COMMAND.closeLeft,
+		CONTEXT_MENU__COMMAND_ID.closeLeft,
 		{ id: tg.id }
 	]] : []];
 }
@@ -242,14 +242,14 @@ function tabItems(tg) {
 		...several ? moveTabRows(tg) : [],
 		...pane ? [[
 			"Split terminal right",
-			COMMAND.paneSplit,
+			CONTEXT_MENU__COMMAND_ID.paneSplit,
 			{
 				direction: "right",
 				pane
 			}
 		], [
 			"Split terminal down",
-			COMMAND.paneSplit,
+			CONTEXT_MENU__COMMAND_ID.paneSplit,
 			{
 				direction: "down",
 				pane
@@ -257,37 +257,37 @@ function tabItems(tg) {
 		]] : [],
 		tab?.settled ? [
 			"Unpin Tab",
-			COMMAND.tabUnsettle,
+			CONTEXT_MENU__COMMAND_ID.tabUnsettle,
 			{ id: tg.id }
 		] : [
 			"Pin Tab",
-			COMMAND.tabSettle,
+			CONTEXT_MENU__COMMAND_ID.tabSettle,
 			{ id: tg.id }
 		],
 		[
 			"Copy Tab ID",
-			COMMAND.copyTabId,
+			CONTEXT_MENU__COMMAND_ID.copyTabId,
 			{ id: tg.id }
 		],
 		[
 			"Close",
-			COMMAND.tabClose,
+			CONTEXT_MENU__COMMAND_ID.tabClose,
 			{ id: tg.id }
 		],
 		...several ? [[
 			"Close Others",
-			COMMAND.closeOthers,
+			CONTEXT_MENU__COMMAND_ID.closeOthers,
 			{ id: tg.id }
 		]] : [],
 		...closeSideRows(owner, tg),
 		...mine.length > 1 ? [[
 			"Close split pane",
-			COMMAND.closeSplitPanes,
+			CONTEXT_MENU__COMMAND_ID.closeSplitPanes,
 			{ id: tg.id }
 		]] : [],
 		[
-			LABEL.changeTitle,
-			COMMAND.tabRename,
+			CONTEXT_MENU__ACTION_LABEL.changeTitle,
+			CONTEXT_MENU__COMMAND_ID.tabRename,
 			{ id: tg.id }
 		]
 	];
@@ -310,7 +310,7 @@ function groupItems(tg) {
 	return [
 		[
 			"New worktree",
-			COMMAND.worktree,
+			CONTEXT_MENU__COMMAND_ID.worktree,
 			{
 				...args,
 				action: "new"
@@ -318,7 +318,7 @@ function groupItems(tg) {
 		],
 		[
 			"Open worktree",
-			COMMAND.worktree,
+			CONTEXT_MENU__COMMAND_ID.worktree,
 			{
 				...args,
 				action: "open"
@@ -326,7 +326,7 @@ function groupItems(tg) {
 		],
 		[
 			"Copy Path",
-			COMMAND.copyPath,
+			CONTEXT_MENU__COMMAND_ID.copyPath,
 			{
 				path: folder,
 				id: tg.id
@@ -334,12 +334,12 @@ function groupItems(tg) {
 		],
 		...openSpace ? [[
 			"Rename workspace",
-			COMMAND.spaceRename,
+			CONTEXT_MENU__COMMAND_ID.spaceRename,
 			{ id: openSpace.id }
 		]] : [],
 		[
 			"Delete all tabs",
-			COMMAND.deleteAllTabs,
+			CONTEXT_MENU__COMMAND_ID.deleteAllTabs,
 			{
 				ids: tg.spaces ?? [],
 				disabled: !unpinnedTabs(tg.spaces ?? []).length
@@ -348,7 +348,7 @@ function groupItems(tg) {
 		...closeRows(groupIds),
 		...tg.repo && groupIds.length === 0 ? [[
 			"Remove Project from Sidebar",
-			COMMAND.forgetProject,
+			CONTEXT_MENU__COMMAND_ID.forgetProject,
 			{ repo: tg.repo }
 		]] : []
 	];
@@ -361,17 +361,17 @@ function spaceItems(tg, git) {
 	return [
 		...open ? [[
 			"Update",
-			COMMAND.spaceRename,
+			CONTEXT_MENU__COMMAND_ID.spaceRename,
 			{ id: tg.id }
 		]] : [],
 		[
 			"Open in Terminal",
-			COMMAND.terminalOpen,
+			CONTEXT_MENU__COMMAND_ID.terminalOpen,
 			folder ? { folder } : {}
 		],
 		[
 			"Copy Path",
-			COMMAND.copyPath,
+			CONTEXT_MENU__COMMAND_ID.copyPath,
 			{
 				path: folder,
 				id: tg.id
@@ -379,7 +379,7 @@ function spaceItems(tg, git) {
 		],
 		[
 			"Copy Worktree Name",
-			COMMAND.copyName,
+			CONTEXT_MENU__COMMAND_ID.copyName,
 			{
 				id: tg.id,
 				name: tg.branch ?? null,
@@ -388,13 +388,13 @@ function spaceItems(tg, git) {
 		],
 		[
 			"Mark " + (tg.unread ? "Read" : "Unread"),
-			COMMAND.toggleUnread,
+			CONTEXT_MENU__COMMAND_ID.toggleUnread,
 			{ id: tg.id }
 		],
 		...worktreeRows(args, repo, linked),
 		[
 			"Delete all tabs",
-			COMMAND.deleteAllTabs,
+			CONTEXT_MENU__COMMAND_ID.deleteAllTabs,
 			{
 				ids: [tg.id],
 				disabled: !unpinnedTabs([tg.id]).length
@@ -403,7 +403,7 @@ function spaceItems(tg, git) {
 		...open ? closeRows([tg.id], "Close") : [],
 		...!open && tg.repo ? [[
 			"Remove Project from Sidebar",
-			COMMAND.forgetProject,
+			CONTEXT_MENU__COMMAND_ID.forgetProject,
 			{ repo: tg.repo }
 		]] : []
 	];
@@ -412,32 +412,32 @@ function globalItems() {
 	return [
 		[
 			"New space",
-			COMMAND.spaceNew,
+			CONTEXT_MENU__COMMAND_ID.spaceNew,
 			{}
 		],
 		[
 			"Keybinds",
-			COMMAND.appHelp,
+			CONTEXT_MENU__COMMAND_ID.appHelp,
 			{}
 		],
 		[
 			"Theme: graphite",
-			COMMAND.appTheme,
+			CONTEXT_MENU__COMMAND_ID.appTheme,
 			{ name: "graphite" }
 		],
 		[
 			"Theme: ink",
-			COMMAND.appTheme,
+			CONTEXT_MENU__COMMAND_ID.appTheme,
 			{ name: "ink" }
 		],
 		[
 			"Theme: moss",
-			COMMAND.appTheme,
+			CONTEXT_MENU__COMMAND_ID.appTheme,
 			{ name: "moss" }
 		],
 		[
 			"Theme: atom one dark",
-			COMMAND.appTheme,
+			CONTEXT_MENU__COMMAND_ID.appTheme,
 			{ name: "atom-one-dark" }
 		]
 	];
@@ -446,10 +446,10 @@ function items(p, git) {
 	const menu = p ?? {};
 	const tg = menu.target ?? {};
 	switch (menu.tab) {
-		case MENU.pane: return paneItems(tg);
-		case MENU.tab: return tabItems(tg);
-		case MENU.group: return groupItems(tg);
-		case MENU.space: return spaceItems(tg, git);
+		case CONTEXT_MENU__TARGET_KIND.pane: return paneItems(tg);
+		case CONTEXT_MENU__TARGET_KIND.tab: return tabItems(tg);
+		case CONTEXT_MENU__TARGET_KIND.group: return groupItems(tg);
+		case CONTEXT_MENU__TARGET_KIND.space: return spaceItems(tg, git);
 		default: return globalItems();
 	}
 }

@@ -1,4 +1,4 @@
-import { HEADER__ACTIVE_TAB_BOTTOM_CURVE_ID_PREFIX, HEADER__CLOSE_WINDOW_BUTTON_ID, HEADER__MAXIMIZE_WINDOW_BUTTON_ID, HEADER__MINIMIZE_WINDOW_BUTTON_ID, HEADER__NEW_TAB_MENU_TRIGGER_ID, HEADER__PANE_DROP_TAB_BAR_INDICATOR_ID, HEADER__TAB_BAR_LIST_ID, HEADER__TAB_BAR_VIEWPORT_ID, HEADER__TAB_SCROLL_END_BUTTON_ID, HEADER__TAB_SCROLL_START_BUTTON_ID, HEADER__UNIFIED_GAP_ID } from "./header-ids.js";
+import { HEADER__ACTIVE_TAB_BOTTOM_CURVE_ID_PREFIX, HEADER__CLOSE_WINDOW_BUTTON_ID, HEADER__LEFT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID, HEADER__MAXIMIZE_WINDOW_BUTTON_ID, HEADER__MINIMIZE_WINDOW_BUTTON_ID, HEADER__NEW_TAB_MENU_TRIGGER_ID, HEADER__PANE_DROP_TAB_BAR_INDICATOR_ID, HEADER__RIGHT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID, HEADER__TAB_BAR_LIST_ID, HEADER__TAB_BAR_VIEWPORT_ID, HEADER__TAB_SCROLL_END_BUTTON_ID, HEADER__TAB_SCROLL_START_BUTTON_ID, HEADER__TITLEBAR_COLLAPSE_BUTTON_ID_PREFIX, HEADER__UNIFIED_GAP_ID } from "./header-ids.js";
 import { IconButton } from "./icon-button.js";
 import { find, layoutTree, toggleLeft, zoomOf } from "./header-layout.js";
 import { TAB_BAR__SLIDE_MS, handleMouseDown, renderTabItem, tint } from "./tab-item.js";
@@ -21,7 +21,7 @@ function sharedAsset(path) {
 function addSidebarToggle(row, view, { t, sidebar, w, leftPad }) {
 	const label = sidebar?.hidden ? "Expand sidebar" : "Collapse sidebar";
 	const glyph = svg(sharedAsset(`mods/orca-header/panel-left-${sidebar?.hidden ? "open" : "close"}.svg`)).size(16);
-	const toggle = IconButton("sidebar-toggle", label, glyph, {
+	const toggle = IconButton(HEADER__LEFT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID, label, glyph, {
 		t,
 		w: 32,
 		h: 24,
@@ -110,7 +110,7 @@ function dropIndicator(t) {
 	return h_flex().id(HEADER__PANE_DROP_TAB_BAR_INDICATOR_ID).h(28).px(8).ml(4).items_center().justify_center().rounded(6).border_2().border_color("#3b82f6").bg("#3b82f626").child(div().text_size(12).font_medium().text_color(t.foreground).child("+ Move to Tab"));
 }
 function collapseButton(t, tab) {
-	return IconButton("titlebar-collapse", "Collapse pane", svg("mods/orca-assets/minimize-2--orca-header.svg").size(14), {
+	return IconButton(`${HEADER__TITLEBAR_COLLAPSE_BUTTON_ID_PREFIX}${tab.id}`, "Collapse pane", svg("mods/orca-assets/minimize-2--orca-header.svg").size(14), {
 		t,
 		size: 22,
 		radius: "full",
@@ -125,7 +125,7 @@ function collapseButton(t, tab) {
 function panelToggle(view, t) {
 	const panelHidden = Boolean(find(layoutTree(), "right-sidebar")?.hidden);
 	const panelLabel = panelHidden ? "Expand right sidebar" : "Collapse right sidebar";
-	return IconButton("panel-toggle", panelLabel, svg(panelHidden ? "mods/orca-assets/panel-right-open.svg" : "mods/orca-assets/panel-right-close--orca-right-sidebar-header.svg").size(16), {
+	return IconButton(HEADER__RIGHT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID, panelLabel, svg(panelHidden ? "mods/orca-assets/panel-right-open.svg" : "mods/orca-assets/panel-right-close--orca-right-sidebar-header.svg").size(16), {
 		t,
 		w: 32,
 		h: 24,

@@ -184,8 +184,67 @@ it("builder ids passed as the first argument of a popover, hover card or icon bu
     ]),
   );
   assert.deepEqual(report.hardcodedSites, [
-    "src/components/x/main.ts: .new(`am-perm-pop-${spec.id}`)",
+    "src/components/x/main.ts: Popover.new(`am-perm-pop-${spec.id}`)",
     "src/components/x/main.ts: IconButton(`tab-scroll-${direction}`",
+  ]);
+});
+
+it("checks first-argument ids for the repository's native builders and UI helpers", () => {
+  const valid = checkContract(
+    new Map([
+      [
+        `${definitions}controls.ts`,
+        [
+          'export const CONTROL__BUTTON_ID = "control--button";',
+          'export const CONTROL__LINK_ID = "control--link";',
+          'export const CONTROL__ICON_ID = "control--icon";',
+          'export const CONTROL__DIALOG_ID = "control--dialog";',
+          'export const CONTROL__OWNER_ID = "control--owner";',
+          'export const CONTROL__FIELD_ID = "control--field";',
+          'export const CONTROL__ROW_ID_PREFIX = "control--row-";',
+        ].join("\n"),
+      ],
+      [
+        "src/components/x/main.ts",
+        [
+          'import { CONTROL__BUTTON_ID, CONTROL__LINK_ID, CONTROL__ICON_ID, CONTROL__DIALOG_ID, CONTROL__OWNER_ID, CONTROL__FIELD_ID, CONTROL__ROW_ID_PREFIX } from "../../config/definitions/ui-ids/controls.js";',
+          "Button.new(CONTROL__BUTTON_ID);",
+          "Link.new(CONTROL__LINK_ID);",
+          'IconButton(CONTROL__ICON_ID, "Delete", "×");',
+          'DialogButton(CONTROL__DIALOG_ID, "Cancel", options);',
+          'owner.button(CONTROL__OWNER_ID, "Retry");',
+          'gatewayField(CONTROL__FIELD_ID, "Host", state);',
+          "Link.new(`${CONTROL__ROW_ID_PREFIX}${row.id}`);",
+        ].join("\n"),
+      ],
+    ]),
+  );
+  assert.deepEqual(valid.errors, []);
+  assert.deepEqual(valid.hardcodedSites, []);
+
+  const invalid = checkContract(
+    new Map([
+      [
+        "src/components/x/main.ts",
+        [
+          'Button.new("header--refresh");',
+          'Link.new("settings--repository");',
+          'IconButton("header--close", "Close", "×");',
+          'DialogButton("dialog--cancel", "Cancel", options);',
+          'owner.button("settings--retry", "Retry");',
+          'gatewayField("provider--api-key", "API key", state);',
+          'Input.new("Search");',
+        ].join("\n"),
+      ],
+    ]),
+  );
+  assert.deepEqual(invalid.hardcodedSites, [
+    'src/components/x/main.ts: Button.new("header--refresh")',
+    'src/components/x/main.ts: Link.new("settings--repository")',
+    'src/components/x/main.ts: IconButton("header--close")',
+    'src/components/x/main.ts: DialogButton("dialog--cancel")',
+    'src/components/x/main.ts: owner.button("settings--retry")',
+    'src/components/x/main.ts: gatewayField("provider--api-key")',
   ]);
 });
 

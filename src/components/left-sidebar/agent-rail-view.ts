@@ -1,6 +1,7 @@
 import {
   AGENT_SETTINGS__AGENT_ROW_PROVIDER_ADD_ID,
   AGENT_SETTINGS__GROUP_PANEL_MODEL_PROVIDERS_ID,
+  AGENT_SETTINGS__SELECT_GLOBAL_ID,
   AGENT_SETTINGS__SELECT_PROVIDER_ADD_ID,
   AGENT_SETTINGS__SIDEBAR_ID,
 } from "../../config/definitions/ui-ids/agent-settings-ids.js";
@@ -215,7 +216,7 @@ function agentLogoButton(
   s: AgentListState,
 ): NativeElement {
   const selectId = s.global
-    ? "agent-settings--select-global"
+    ? AGENT_SETTINGS__SELECT_GLOBAL_ID
     : `${SIDEBAR_PROJECTS__AGENT_SELECT_ID_PREFIX}${row.key}`;
   return div()
     .id(selectId)

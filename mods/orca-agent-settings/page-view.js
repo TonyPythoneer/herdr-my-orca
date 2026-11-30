@@ -5,7 +5,7 @@ import { timeLabel } from "./util.js";
 import { backButton, badge, banner, empty, group, section } from "./parts.js";
 import { railRows } from "./agent-rail.js";
 import { AGENT_SETTINGS__PAGE_ROOT_ID } from "./agent-settings-ids.js";
-import { AGENT_SETTINGS__HERDR_ENVIRONMENT_CARD_ID, AGENT_SETTINGS__HERDR_ENVIRONMENT_TOGGLE_ID, AGENT_SETTINGS__KEYBOARD_FOCUS_TARGET_ID, AGENT_SETTINGS__LITELLM_CARD_ID, AGENT_SETTINGS__LITELLM_TOGGLE_ID, AGENT_SETTINGS__SCROLL_AREA_VIEWPORT_ID } from "./agent-settings-page-ids.js";
+import { AGENT_SETTINGS__AGENT_LIST_REFRESH_BUTTON_ID, AGENT_SETTINGS__DISMISS_EXTERNAL_CONFLICT_BUTTON_ID, AGENT_SETTINGS__HERDR_ENVIRONMENT_CARD_ID, AGENT_SETTINGS__HERDR_ENVIRONMENT_TOGGLE_ID, AGENT_SETTINGS__KEYBOARD_FOCUS_TARGET_ID, AGENT_SETTINGS__LITELLM_API_HOST_FIELD_ID, AGENT_SETTINGS__LITELLM_API_KEY_FIELD_ID, AGENT_SETTINGS__LITELLM_CARD_ID, AGENT_SETTINGS__LITELLM_EXISTING_MODE_BUTTON_ID, AGENT_SETTINGS__LITELLM_MANAGED_MODE_BUTTON_ID, AGENT_SETTINGS__LITELLM_QUICKSTART_MODE_BUTTON_ID, AGENT_SETTINGS__LITELLM_REFRESH_STATUS_BUTTON_ID, AGENT_SETTINGS__LITELLM_REPLACE_API_KEY_BUTTON_ID, AGENT_SETTINGS__LITELLM_REPOSITORY_LINK_ID, AGENT_SETTINGS__LITELLM_SAVE_REMOTE_SETTINGS_BUTTON_ID, AGENT_SETTINGS__LITELLM_TOGGLE_ID, AGENT_SETTINGS__PERMISSION_APPLY_DEFAULT_BUTTON_ID, AGENT_SETTINGS__PERMISSION_RETRY_BUTTON_ID, AGENT_SETTINGS__RELOAD_AGENT_SETTINGS_BUTTON_ID, AGENT_SETTINGS__RETRY_AGENT_DETECTION_BUTTON_ID, AGENT_SETTINGS__SCROLL_AREA_VIEWPORT_ID } from "./agent-settings-page-ids.js";
 import { div, image, svg } from "gpui-kit";
 import { Button, Input, Link, h_flex, v_flex } from "gpui-base";
 import { layout, settings, shared } from "herdr";
@@ -41,8 +41,8 @@ function gatewayField(t, id, label, state) {
 	return v_flex().w_full().gap(4).child(div().text_size(10).font_semibold().text_color(t.dim).child(label)).child(h_flex().w_full().h(32).px(8).rounded(6).border_1().border_color(t.input).bg(t.background).child(Input.new(state).flex_1().min_w(0).text_size(12).text_color(t.foreground).bg("#00000000")));
 }
 function gatewayKeyField(owner, t) {
-	if (!owner.litellmHasApiKey || owner.litellmReplaceKey) return gatewayField(t, "am-litellm-api-key", "API KEY", owner.litellmApiKey);
-	return h_flex().w_full().items_center().gap(8).child(div().flex_1().text_size(11).text_color(t.muted).child("API key saved securely")).child(owner.button("am-litellm-replace-key", "Replace", t, (_event, cx) => {
+	if (!owner.litellmHasApiKey || owner.litellmReplaceKey) return gatewayField(t, AGENT_SETTINGS__LITELLM_API_KEY_FIELD_ID, "API KEY", owner.litellmApiKey);
+	return h_flex().w_full().items_center().gap(8).child(div().flex_1().text_size(11).text_color(t.muted).child("API key saved securely")).child(owner.button(AGENT_SETTINGS__LITELLM_REPLACE_API_KEY_BUTTON_ID, "Replace", t, (_event, cx) => {
 		owner.litellmReplaceKey = true;
 		cx.notify();
 	}, {
@@ -122,19 +122,19 @@ function gatewayHeader(owner, t, on) {
 	return h_flex().w_full().items_center().gap(16).child(gatewayDescription(t)).child(gatewayToggle(owner, t, on));
 }
 function gatewayModeButtons(owner, t) {
-	return h_flex().gap(6).child(owner.button("am-litellm-local", "Managed", t, (_event, cx) => owner.setLiteLLMMode("local", cx), {
+	return h_flex().gap(6).child(owner.button(AGENT_SETTINGS__LITELLM_MANAGED_MODE_BUTTON_ID, "Managed", t, (_event, cx) => owner.setLiteLLMMode("local", cx), {
 		primary: owner.litellmMode === "local",
 		disabled: owner.litellmBusy || owner.litellmEnabled
-	})).child(owner.button("am-litellm-quickstart", "Quickstart", t, (_event, cx) => owner.setLiteLLMMode("quickstart", cx), {
+	})).child(owner.button(AGENT_SETTINGS__LITELLM_QUICKSTART_MODE_BUTTON_ID, "Quickstart", t, (_event, cx) => owner.setLiteLLMMode("quickstart", cx), {
 		primary: owner.litellmMode === "quickstart",
 		disabled: owner.litellmBusy || owner.litellmEnabled
-	})).child(owner.button("am-litellm-remote", "Existing", t, (_event, cx) => owner.setLiteLLMMode("remote", cx), {
+	})).child(owner.button(AGENT_SETTINGS__LITELLM_EXISTING_MODE_BUTTON_ID, "Existing", t, (_event, cx) => owner.setLiteLLMMode("remote", cx), {
 		primary: owner.litellmMode === "remote",
 		disabled: owner.litellmBusy || owner.litellmEnabled
 	}));
 }
 function gatewayLocalSection(owner, t, local, health) {
-	return v_flex().gap(6).child(div().text_size(11).text_color(health.color).child(health.text)).when(Boolean(local?.cli), (inner) => inner.child(div().min_w(0).truncate().text_size(10).text_color(t.dim).child(local?.cli ?? ""))).when(Boolean(local) && !local?.cli, (inner) => inner.child(div().text_size(10).line_height("15px").text_color(t.dim).child("Managed mode uses Herdr's managed CLI, not Docker. Choose Quickstart for a running local server, or Existing for another one."))).child(Link.new("am-litellm-repo").href("https://github.com/BerriAI/litellm").text_size(11).text_color(t.accent).underline().tooltip("Open the LiteLLM repository on GitHub").child("LiteLLM on GitHub ↗")).child(h_flex().items_center().gap(8).child(owner.button("am-litellm-refresh", owner.litellmBusy ? "Checking…" : "Check local LiteLLM", t, (_event, cx) => owner.refreshLiteLLMStatus(cx), {
+	return v_flex().gap(6).child(div().text_size(11).text_color(health.color).child(health.text)).when(Boolean(local?.cli), (inner) => inner.child(div().min_w(0).truncate().text_size(10).text_color(t.dim).child(local?.cli ?? ""))).when(Boolean(local) && !local?.cli, (inner) => inner.child(div().text_size(10).line_height("15px").text_color(t.dim).child("Managed mode uses Herdr's managed CLI, not Docker. Choose Quickstart for a running local server, or Existing for another one."))).child(Link.new(AGENT_SETTINGS__LITELLM_REPOSITORY_LINK_ID).href("https://github.com/BerriAI/litellm").text_size(11).text_color(t.accent).underline().tooltip("Open the LiteLLM repository on GitHub").child("LiteLLM on GitHub ↗")).child(h_flex().items_center().gap(8).child(owner.button(AGENT_SETTINGS__LITELLM_REFRESH_STATUS_BUTTON_ID, owner.litellmBusy ? "Checking…" : "Check local LiteLLM", t, (_event, cx) => owner.refreshLiteLLMStatus(cx), {
 		height: 24,
 		px: 8,
 		color: t.muted,
@@ -142,7 +142,7 @@ function gatewayLocalSection(owner, t, local, health) {
 	})).child(div().text_size(10).text_color(t.dim).child(timeLabel(owner.litellmCheckedAt))));
 }
 function gatewayQuickstartSection(owner, t, remote, health, on) {
-	return v_flex().w_full().gap(8).child(div().text_size(10).line_height("15px").text_color(t.dim).child("Uses the LiteLLM quickstart running on this Mac. Its address and key are read from its folder each time and are never saved here.")).child(div().text_size(11).text_color(health.color).child(health.text)).when(remote?.healthy && remote.models.length === 0, (inner) => inner.child(div().text_size(11).line_height("16px").text_color(t.blocked).child(on ? "The quickstart is running but advertises no models. New Model Provider launches will fail until it returns one." : "The quickstart is running but advertises no models. Add one in its Admin UI before enabling LiteLLM."))).when(Boolean(remote?.models?.length), (inner) => inner.child(div().text_size(10).line_height("15px").text_color(t.dim).child(`Models: ${remote.models.slice(0, 5).join(", ")}${remote.models.length > 5 ? ", …" : ""}`))).child(h_flex().items_center().gap(8).child(owner.button("am-litellm-refresh", owner.litellmBusy ? "Checking…" : "Check quickstart", t, (_event, cx) => owner.refreshLiteLLMStatus(cx), {
+	return v_flex().w_full().gap(8).child(div().text_size(10).line_height("15px").text_color(t.dim).child("Uses the LiteLLM quickstart running on this Mac. Its address and key are read from its folder each time and are never saved here.")).child(div().text_size(11).text_color(health.color).child(health.text)).when(remote?.healthy && remote.models.length === 0, (inner) => inner.child(div().text_size(11).line_height("16px").text_color(t.blocked).child(on ? "The quickstart is running but advertises no models. New Model Provider launches will fail until it returns one." : "The quickstart is running but advertises no models. Add one in its Admin UI before enabling LiteLLM."))).when(Boolean(remote?.models?.length), (inner) => inner.child(div().text_size(10).line_height("15px").text_color(t.dim).child(`Models: ${remote.models.slice(0, 5).join(", ")}${remote.models.length > 5 ? ", …" : ""}`))).child(h_flex().items_center().gap(8).child(owner.button(AGENT_SETTINGS__LITELLM_REFRESH_STATUS_BUTTON_ID, owner.litellmBusy ? "Checking…" : "Check quickstart", t, (_event, cx) => owner.refreshLiteLLMStatus(cx), {
 		height: 24,
 		px: 8,
 		color: t.muted,
@@ -153,12 +153,12 @@ function gatewayRemoteStatus(element, owner, t, remote, on) {
 	return element.when(remote?.healthy && remote.models.length === 0, (inner) => inner.child(div().text_size(11).line_height("16px").text_color(t.blocked).child(on ? "The server is reachable, but advertises no models. New Model Provider launches will fail until it returns one." : "The server is reachable, but advertises no models. Add one before enabling LiteLLM."))).when(Boolean(remote?.models?.length), (inner) => inner.child(div().text_size(10).line_height("15px").text_color(t.dim).child(`Models: ${remote.models.slice(0, 5).join(", ")}${remote.models.length > 5 ? ", …" : ""}`))).when(owner.litellmRemoteDirty, (inner) => inner.child(div().text_size(10).text_color(t.dim).child("Connection status is for the saved settings.")));
 }
 function gatewayRemoteSection(owner, t, remote, health, on) {
-	return gatewayRemoteStatus(v_flex().w_full().gap(8).child(gatewayField(t, "am-litellm-host", "API HOST", owner.litellmHost)).child(gatewayKeyField(owner, t)).child(div().text_size(10).text_color(t.dim).child("Use an inference-only LiteLLM API key where available.")).child(div().text_size(11).text_color(health.color).child(health.text)), owner, t, remote, on).child(h_flex().items_center().gap(8).child(owner.button("am-litellm-save-remote", owner.litellmBusy ? "Checking…" : "Save & check", t, (_event, cx) => owner.saveRemoteLiteLLM(cx), {
+	return gatewayRemoteStatus(v_flex().w_full().gap(8).child(gatewayField(t, AGENT_SETTINGS__LITELLM_API_HOST_FIELD_ID, "API HOST", owner.litellmHost)).child(gatewayKeyField(owner, t)).child(div().text_size(10).text_color(t.dim).child("Use an inference-only LiteLLM API key where available.")).child(div().text_size(11).text_color(health.color).child(health.text)), owner, t, remote, on).child(h_flex().items_center().gap(8).child(owner.button(AGENT_SETTINGS__LITELLM_SAVE_REMOTE_SETTINGS_BUTTON_ID, owner.litellmBusy ? "Checking…" : "Save & check", t, (_event, cx) => owner.saveRemoteLiteLLM(cx), {
 		height: 24,
 		px: 8,
 		primary: true,
 		disabled: owner.litellmBusy
-	})).child(owner.button("am-litellm-refresh", owner.litellmBusy ? "Checking…" : "Check server", t, (_event, cx) => owner.refreshLiteLLMStatus(cx), {
+	})).child(owner.button(AGENT_SETTINGS__LITELLM_REFRESH_STATUS_BUTTON_ID, owner.litellmBusy ? "Checking…" : "Check server", t, (_event, cx) => owner.refreshLiteLLMStatus(cx), {
 		height: 24,
 		px: 8,
 		color: t.muted,
@@ -186,7 +186,7 @@ function permissionTitleRow(owner, managed, permissions, t, compact) {
 	}, t)));
 }
 function permissionSummaryRow(owner, summary, permissions, t) {
-	return h_flex().w_full().gap(10).items_center().flex_wrap().child(v_flex().flex_1().min_w(180).gap(2).when(Boolean(summary.exceptionLine), (inner) => inner.child(div().text_size(11).text_color(t.muted).child(summary.exceptionLine ?? ""))).when(summary.custom > 0, (inner) => inner.child(div().text_size(11).text_color(t.dim).child(summary.customLine ?? "")))).when(Boolean(summary.exceptionLine), (inner) => inner.child(owner.button("am-permission-use-default", permissions.default === "own" ? "Reset every agent to its own settings" : `Use ${PERMISSION_LABELS[permissions.default]} for all`, t, (_event, cx) => owner.setDefaultPermission(permissions.default, cx), {
+	return h_flex().w_full().gap(10).items_center().flex_wrap().child(v_flex().flex_1().min_w(180).gap(2).when(Boolean(summary.exceptionLine), (inner) => inner.child(div().text_size(11).text_color(t.muted).child(summary.exceptionLine ?? ""))).when(summary.custom > 0, (inner) => inner.child(div().text_size(11).text_color(t.dim).child(summary.customLine ?? "")))).when(Boolean(summary.exceptionLine), (inner) => inner.child(owner.button(AGENT_SETTINGS__PERMISSION_APPLY_DEFAULT_BUTTON_ID, permissions.default === "own" ? "Reset every agent to its own settings" : `Use ${PERMISSION_LABELS[permissions.default]} for all`, t, (_event, cx) => owner.setDefaultPermission(permissions.default, cx), {
 		height: 24,
 		px: 8
 	})));
@@ -194,7 +194,7 @@ function permissionSummaryRow(owner, summary, permissions, t) {
 function permissionNoticeRow(owner, t) {
 	const notice = owner.permissionNotice;
 	if (!notice) return div();
-	return h_flex().w_full().gap(10).items_center().child(div().flex_1().min_w(0).text_size(11).text_color(notice.tone === "blocked" ? t.blocked : t.muted).child(notice.text)).when(notice.retry, (inner) => inner.child(owner.button("am-permission-retry", "Retry", t, (_event, cx) => {
+	return h_flex().w_full().gap(10).items_center().child(div().flex_1().min_w(0).text_size(11).text_color(notice.tone === "blocked" ? t.blocked : t.muted).child(notice.text)).when(notice.retry, (inner) => inner.child(owner.button(AGENT_SETTINGS__PERMISSION_RETRY_BUTTON_ID, "Retry", t, (_event, cx) => {
 		const retry = owner.permissionNotice?.retry;
 		owner.permissionNotice = null;
 		retry?.(cx);
@@ -206,14 +206,14 @@ function permissionNoticeRow(owner, t) {
 }
 function refreshButton(owner, t) {
 	const busy = owner.refreshing;
-	return Button.new("am-refresh").disabled(Boolean(busy)).h(30).px(10).gap(6).flex_none().items_center().rounded(6).border_1().border_color(t.border).bg("#00000000").text_size(12).font_medium().text_color(busy ? t.dim : t.foreground).when(!busy, (el) => el.cursor_pointer().hover((s) => s.bg(t.hover)).on_click((_event, cx) => owner.refresh(cx))).role("button").accessibility_label(busy ? "Refreshing agents" : "Refresh installed agents").tooltip("Re-check every agent on this computer").child(busy ? spinner(t, 12) : svg("mods/orca-assets/refresh-cw.svg").size(13).flex_none().text_color(t.muted)).child(busy ? "Refreshing…" : "Refresh");
+	return Button.new(AGENT_SETTINGS__AGENT_LIST_REFRESH_BUTTON_ID).disabled(Boolean(busy)).h(30).px(10).gap(6).flex_none().items_center().rounded(6).border_1().border_color(t.border).bg("#00000000").text_size(12).font_medium().text_color(busy ? t.dim : t.foreground).when(!busy, (el) => el.cursor_pointer().hover((s) => s.bg(t.hover)).on_click((_event, cx) => owner.refresh(cx))).role("button").accessibility_label(busy ? "Refreshing agents" : "Refresh installed agents").tooltip("Re-check every agent on this computer").child(busy ? spinner(t, 12) : svg("mods/orca-assets/refresh-cw.svg").size(13).flex_none().text_color(t.muted)).child(busy ? "Refreshing…" : "Refresh");
 }
 function conflictActions(owner, rows, t) {
 	if (!owner.externalConflict || !owner.anyDirty()) return null;
-	return h_flex().gap(8).child(owner.button("am-reload-all", "Reload from disk", t, (_event, cx) => owner.reloadAllFromDisk(rows, cx), {
+	return h_flex().gap(8).child(owner.button(AGENT_SETTINGS__RELOAD_AGENT_SETTINGS_BUTTON_ID, "Reload from disk", t, (_event, cx) => owner.reloadAllFromDisk(rows, cx), {
 		height: 24,
 		px: 8
-	})).child(owner.button("am-conflict-dismiss", "Dismiss", t, (_event, cx) => {
+	})).child(owner.button(AGENT_SETTINGS__DISMISS_EXTERNAL_CONFLICT_BUTTON_ID, "Dismiss", t, (_event, cx) => {
 		owner.externalConflict = false;
 		cx.notify();
 	}, {
@@ -224,7 +224,7 @@ function conflictActions(owner, rows, t) {
 }
 const bannerNote = (text, t) => div().text_size(11).text_color(t.blocked).child(text);
 function detectionErrorBanner(owner, t) {
-	return banner(owner.detectionError ?? "", t, { actions: h_flex().gap(8).child(owner.button("am-retry-detection", "Retry", t, (_event, cx) => owner.refresh(cx), {
+	return banner(owner.detectionError ?? "", t, { actions: h_flex().gap(8).child(owner.button(AGENT_SETTINGS__RETRY_AGENT_DETECTION_BUTTON_ID, "Retry", t, (_event, cx) => owner.refresh(cx), {
 		height: 24,
 		px: 8,
 		color: t.blocked

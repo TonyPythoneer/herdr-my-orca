@@ -3,7 +3,12 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import type { AsyncContext } from "gpui-kit";
-import { HEADER__ACTIVE_TAB_BOTTOM_CURVE_ID_PREFIX } from "../../../src/config/definitions/ui-ids/header-ids.js";
+import {
+  HEADER__ACTIVE_TAB_BOTTOM_CURVE_ID_PREFIX,
+  HEADER__LEFT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID,
+  HEADER__RIGHT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID,
+  HEADER__TITLEBAR_COLLAPSE_BUTTON_ID_PREFIX,
+} from "../../../src/config/definitions/ui-ids/header-ids.js";
 import Tabs from "../../../src/components/header/native-tab-bar.js";
 import { hostState, nodeOf } from "../../delivered/orca-header/host.js";
 
@@ -480,6 +485,10 @@ const GOLDEN = "ed83bda4d0c4918ab2f94bd57599423cc27341409aec2d9e3a32a811fba67da7
 const HISTORICAL_ID_PREFIXES = new Map([
   [HEADER__ACTIVE_TAB_BOTTOM_CURVE_ID_PREFIX, "header--edge-fillet-"],
 ]);
+const HISTORICAL_ID_VALUES = new Map([
+  [HEADER__LEFT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID, "sidebar-toggle"],
+  [HEADER__RIGHT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID, "panel-toggle"],
+]);
 
 test("golden render and commands over the state matrix", () => {
   const realNow = Date.now;
@@ -500,12 +509,18 @@ test("golden render and commands over the state matrix", () => {
     mkdirSync(process.env.GOLDEN_DUMP, { recursive: true });
     writeFileSync(`${process.env.GOLDEN_DUMP}/orca-header-golden.json`, text);
   }
-  const previousIds = [...HISTORICAL_ID_PREFIXES.values()];
-  assert.equal(new Set(previousIds).size, HISTORICAL_ID_PREFIXES.size);
-  const previousRender = [...HISTORICAL_ID_PREFIXES].reduce(
-    (render, [current, previous]) => render.replaceAll(current, previous),
-    text,
+  const previousIds = [...HISTORICAL_ID_PREFIXES.values(), ...HISTORICAL_ID_VALUES.values()];
+  assert.equal(new Set(previousIds).size, previousIds.length);
+  const previousRender = [...HISTORICAL_ID_PREFIXES]
+    .reduce((render, [current, previous]) => render.replaceAll(current, previous), text)
+    .replaceAll(
+      new RegExp(`"${HEADER__TITLEBAR_COLLAPSE_BUTTON_ID_PREFIX}[^"]+"`, "g"),
+      '"titlebar-collapse"',
+    );
+  const mappedRender = [...HISTORICAL_ID_VALUES].reduce(
+    (render, [current, previous]) => render.replaceAll(`"${current}"`, `"${previous}"`),
+    previousRender,
   );
-  const hash = createHash("sha256").update(previousRender).digest("hex");
+  const hash = createHash("sha256").update(mappedRender).digest("hex");
   assert.equal(hash, GOLDEN);
 });

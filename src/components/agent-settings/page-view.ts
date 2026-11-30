@@ -18,11 +18,26 @@ import type {
 } from "./agent-settings-types.js";
 import { AGENT_SETTINGS__PAGE_ROOT_ID } from "../../config/definitions/ui-ids/agent-settings-ids.js";
 import {
+  AGENT_SETTINGS__AGENT_LIST_REFRESH_BUTTON_ID,
+  AGENT_SETTINGS__DISMISS_EXTERNAL_CONFLICT_BUTTON_ID,
+  AGENT_SETTINGS__LITELLM_API_HOST_FIELD_ID,
+  AGENT_SETTINGS__LITELLM_API_KEY_FIELD_ID,
+  AGENT_SETTINGS__LITELLM_EXISTING_MODE_BUTTON_ID,
+  AGENT_SETTINGS__LITELLM_MANAGED_MODE_BUTTON_ID,
+  AGENT_SETTINGS__LITELLM_QUICKSTART_MODE_BUTTON_ID,
+  AGENT_SETTINGS__LITELLM_REFRESH_STATUS_BUTTON_ID,
+  AGENT_SETTINGS__LITELLM_REPLACE_API_KEY_BUTTON_ID,
+  AGENT_SETTINGS__LITELLM_REPOSITORY_LINK_ID,
+  AGENT_SETTINGS__LITELLM_SAVE_REMOTE_SETTINGS_BUTTON_ID,
   AGENT_SETTINGS__HERDR_ENVIRONMENT_CARD_ID,
   AGENT_SETTINGS__HERDR_ENVIRONMENT_TOGGLE_ID,
   AGENT_SETTINGS__KEYBOARD_FOCUS_TARGET_ID,
   AGENT_SETTINGS__LITELLM_CARD_ID,
   AGENT_SETTINGS__LITELLM_TOGGLE_ID,
+  AGENT_SETTINGS__PERMISSION_APPLY_DEFAULT_BUTTON_ID,
+  AGENT_SETTINGS__PERMISSION_RETRY_BUTTON_ID,
+  AGENT_SETTINGS__RELOAD_AGENT_SETTINGS_BUTTON_ID,
+  AGENT_SETTINGS__RETRY_AGENT_DETECTION_BUTTON_ID,
   AGENT_SETTINGS__SCROLL_AREA_VIEWPORT_ID,
 } from "../../config/definitions/ui-ids/agent-settings-page-ids.js";
 
@@ -163,7 +178,12 @@ function gatewayField(t: PartsTheme, id: string, label: string, state: InputStat
 
 function gatewayKeyField(owner: AgentSettingsViewOwner, t: PartsTheme): NativeElement {
   if (!owner.litellmHasApiKey || owner.litellmReplaceKey)
-    return gatewayField(t, "am-litellm-api-key", "API KEY", owner.litellmApiKey);
+    return gatewayField(
+      t,
+      AGENT_SETTINGS__LITELLM_API_KEY_FIELD_ID,
+      "API KEY",
+      owner.litellmApiKey,
+    );
   return h_flex()
     .w_full()
     .items_center()
@@ -171,7 +191,7 @@ function gatewayKeyField(owner: AgentSettingsViewOwner, t: PartsTheme): NativeEl
     .child(div().flex_1().text_size(11).text_color(t.muted).child("API key saved securely"))
     .child(
       owner.button(
-        "am-litellm-replace-key",
+        AGENT_SETTINGS__LITELLM_REPLACE_API_KEY_BUTTON_ID,
         "Replace",
         t,
         (_event, cx) => {
@@ -320,7 +340,7 @@ function gatewayModeButtons(owner: AgentSettingsViewOwner, t: PartsTheme): Nativ
     .gap(6)
     .child(
       owner.button(
-        "am-litellm-local",
+        AGENT_SETTINGS__LITELLM_MANAGED_MODE_BUTTON_ID,
         "Managed",
         t,
         (_event, cx) => owner.setLiteLLMMode("local", cx),
@@ -332,7 +352,7 @@ function gatewayModeButtons(owner: AgentSettingsViewOwner, t: PartsTheme): Nativ
     )
     .child(
       owner.button(
-        "am-litellm-quickstart",
+        AGENT_SETTINGS__LITELLM_QUICKSTART_MODE_BUTTON_ID,
         "Quickstart",
         t,
         (_event, cx) => owner.setLiteLLMMode("quickstart", cx),
@@ -344,7 +364,7 @@ function gatewayModeButtons(owner: AgentSettingsViewOwner, t: PartsTheme): Nativ
     )
     .child(
       owner.button(
-        "am-litellm-remote",
+        AGENT_SETTINGS__LITELLM_EXISTING_MODE_BUTTON_ID,
         "Existing",
         t,
         (_event, cx) => owner.setLiteLLMMode("remote", cx),
@@ -387,7 +407,7 @@ function gatewayLocalSection(
       ),
     )
     .child(
-      Link.new("am-litellm-repo")
+      Link.new(AGENT_SETTINGS__LITELLM_REPOSITORY_LINK_ID)
         .href("https://github.com/BerriAI/litellm")
         .text_size(11)
         .text_color(t.accent)
@@ -401,7 +421,7 @@ function gatewayLocalSection(
         .gap(8)
         .child(
           owner.button(
-            "am-litellm-refresh",
+            AGENT_SETTINGS__LITELLM_REFRESH_STATUS_BUTTON_ID,
             owner.litellmBusy ? "Checking…" : "Check local LiteLLM",
             t,
             (_event, cx) => owner.refreshLiteLLMStatus(cx),
@@ -462,7 +482,7 @@ function gatewayQuickstartSection(
         .gap(8)
         .child(
           owner.button(
-            "am-litellm-refresh",
+            AGENT_SETTINGS__LITELLM_REFRESH_STATUS_BUTTON_ID,
             owner.litellmBusy ? "Checking…" : "Check quickstart",
             t,
             (_event, cx) => owner.refreshLiteLLMStatus(cx),
@@ -522,7 +542,9 @@ function gatewayRemoteSection(
   const fields = v_flex()
     .w_full()
     .gap(8)
-    .child(gatewayField(t, "am-litellm-host", "API HOST", owner.litellmHost))
+    .child(
+      gatewayField(t, AGENT_SETTINGS__LITELLM_API_HOST_FIELD_ID, "API HOST", owner.litellmHost),
+    )
     .child(gatewayKeyField(owner, t))
     .child(
       div()
@@ -537,7 +559,7 @@ function gatewayRemoteSection(
       .gap(8)
       .child(
         owner.button(
-          "am-litellm-save-remote",
+          AGENT_SETTINGS__LITELLM_SAVE_REMOTE_SETTINGS_BUTTON_ID,
           owner.litellmBusy ? "Checking…" : "Save & check",
           t,
           (_event, cx) => owner.saveRemoteLiteLLM(cx),
@@ -546,7 +568,7 @@ function gatewayRemoteSection(
       )
       .child(
         owner.button(
-          "am-litellm-refresh",
+          AGENT_SETTINGS__LITELLM_REFRESH_STATUS_BUTTON_ID,
           owner.litellmBusy ? "Checking…" : "Check server",
           t,
           (_event, cx) => owner.refreshLiteLLMStatus(cx),
@@ -685,7 +707,7 @@ function permissionSummaryRow(
     .when(Boolean(summary.exceptionLine), (inner) =>
       inner.child(
         owner.button(
-          "am-permission-use-default",
+          AGENT_SETTINGS__PERMISSION_APPLY_DEFAULT_BUTTON_ID,
           permissions.default === "own"
             ? "Reset every agent to its own settings"
             : `Use ${PERMISSION_LABELS[permissions.default]} for all`,
@@ -715,7 +737,7 @@ function permissionNoticeRow(owner: AgentSettingsViewOwner, t: PartsTheme): Nati
     .when(notice.retry, (inner) =>
       inner.child(
         owner.button(
-          "am-permission-retry",
+          AGENT_SETTINGS__PERMISSION_RETRY_BUTTON_ID,
           "Retry",
           t,
           (_event, cx) => {
@@ -731,7 +753,7 @@ function permissionNoticeRow(owner: AgentSettingsViewOwner, t: PartsTheme): Nati
 
 function refreshButton(owner: AgentSettingsViewOwner, t: PartsTheme): NativeElement {
   const busy = owner.refreshing;
-  return Button.new("am-refresh")
+  return Button.new(AGENT_SETTINGS__AGENT_LIST_REFRESH_BUTTON_ID)
     .disabled(Boolean(busy))
     .h(30)
     .px(10)
@@ -772,7 +794,7 @@ function conflictActions(
     .gap(8)
     .child(
       owner.button(
-        "am-reload-all",
+        AGENT_SETTINGS__RELOAD_AGENT_SETTINGS_BUTTON_ID,
         "Reload from disk",
         t,
         (_event, cx) => owner.reloadAllFromDisk(rows, cx),
@@ -781,7 +803,7 @@ function conflictActions(
     )
     .child(
       owner.button(
-        "am-conflict-dismiss",
+        AGENT_SETTINGS__DISMISS_EXTERNAL_CONFLICT_BUTTON_ID,
         "Dismiss",
         t,
         (_event, cx) => {
@@ -801,11 +823,17 @@ function detectionErrorBanner(owner: AgentSettingsViewOwner, t: PartsTheme): Nat
     actions: h_flex()
       .gap(8)
       .child(
-        owner.button("am-retry-detection", "Retry", t, (_event, cx) => owner.refresh(cx), {
-          height: 24,
-          px: 8,
-          color: t.blocked,
-        }),
+        owner.button(
+          AGENT_SETTINGS__RETRY_AGENT_DETECTION_BUTTON_ID,
+          "Retry",
+          t,
+          (_event, cx) => owner.refresh(cx),
+          {
+            height: 24,
+            px: 8,
+            color: t.blocked,
+          },
+        ),
       ),
   });
 }
