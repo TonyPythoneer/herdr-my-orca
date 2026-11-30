@@ -1,9 +1,9 @@
 import { AGENT_SETTINGS__AGENT_ROW_PROVIDER_ADD_ID, AGENT_SETTINGS__GROUP_PANEL_MODEL_PROVIDERS_ID, AGENT_SETTINGS__SELECT_PROVIDER_ADD_ID, AGENT_SETTINGS__SIDEBAR_ID } from "./agent-settings-ids.js";
 import { SIDEBAR_PROJECTS__AGENT_AVATAR_HIGHLIGHT_ID_PREFIX, SIDEBAR_PROJECTS__AGENT_ENABLE_SWITCH_ID_PREFIX, SIDEBAR_PROJECTS__AGENT_GROUP_PANEL_ID_PREFIX, SIDEBAR_PROJECTS__AGENT_GROUP_TRIGGER_ID_PREFIX, SIDEBAR_PROJECTS__AGENT_INSTALL_LINK_ID_PREFIX, SIDEBAR_PROJECTS__AGENT_ROW_ID_PREFIX, SIDEBAR_PROJECTS__AGENT_ROW_PROVIDER_ID_PREFIX, SIDEBAR_PROJECTS__AGENT_SELECT_ID_PREFIX, SIDEBAR_PROJECTS__GLOBAL_SELECTION_INDICATOR_ID, SIDEBAR_PROJECTS__PROVIDER_SELECTION_INDICATOR_ID_PREFIX, SIDEBAR_PROJECTS__SELECTION_INDICATOR_ID_PREFIX, SIDEBAR_PROJECTS__SELECT_PROVIDER_ID_PREFIX } from "./sidebar-projects-ids.js";
-import { railControl, railGeometry, railRows, railViewport } from "./agent-rail.js";
+import { agentListControl, agentListGeometry, agentListRows, agentListViewport } from "./agent-rail.js";
 import { AVATAR__RADIUS_PX, AVATAR__SIZE_PX, ENABLE_SWITCH_THUMB__CHECKED_RIGHT_OFFSET_PX, ENABLE_SWITCH_THUMB__INSET_PX, ENABLE_SWITCH_THUMB__SIZE_PX, ENABLE_SWITCH__HEIGHT_PX, ENABLE_SWITCH__TOP_OFFSET_PX, ENABLE_SWITCH__WIDTH_PX, GROUP__GAP_PX, GROUP__LEFT_OFFSET_PX, GROUP__RADIUS_PX, GROUP__WIDTH_PX, ROW__HEIGHT_PX, SELECTION_INDICATOR__WIDTH_PX, SIDEBAR__WIDTH_PX } from "./sidebar.js";
 import { hoverHighlight } from "./selection-ui.js";
-import { applyRailOrder, dragSlot, moveInOrder, persistRailOrder, readRailOrder } from "./sidebar-order.js";
+import { applyAgentListOrder, dragSlot, moveInOrder, persistAgentListOrder, readAgentListOrder } from "./sidebar-order.js";
 import { div, image, svg } from "gpui-kit";
 import { Link, h_flex, v_flex } from "gpui-base";
 import { appHome } from "herdr";
@@ -30,23 +30,23 @@ function icon(row, size, t) {
 }
 function hoverTracker(owner, key) {
 	return (inside, cx) => {
-		if (!inside && owner.railHover !== key) return;
+		if (!inside && owner.agentListHover !== key) return;
 		const next = inside ? key : null;
-		if (next === owner.railHover) return;
-		owner.railHover = next;
+		if (next === owner.agentListHover) return;
+		owner.agentListHover = next;
 		cx.notify();
 	};
 }
 function getAgentSelectionState(owner, row) {
 	const global = row.key === "global";
-	const selected = owner.railSelection === row.key;
-	const hovered = owner.railHover === row.key;
+	const selected = owner.agentListSelection === row.key;
+	const hovered = owner.agentListHover === row.key;
 	return {
 		global,
 		selected,
 		hovered,
-		tileHovered: hovered && owner.railControlHover !== row.key,
-		geometry: railGeometry(selected, hovered),
+		tileHovered: hovered && owner.agentListControlHover !== row.key,
+		geometry: agentListGeometry(selected, hovered),
 		label: global ? "Global Agent Settings" : row.name ?? ""
 	};
 }
@@ -55,11 +55,11 @@ function indicator(id, g, t) {
 }
 function avatar(owner, row, t, tile, s) {
 	const selectId = s.global ? "agent-settings--select-global" : `${SIDEBAR_PROJECTS__AGENT_SELECT_ID_PREFIX}${row.key}`;
-	return div().id(selectId).absolute().left(s.geometry.avatarLeft).top(s.geometry.avatarTop).size(46).rounded(13).bg(tile).flex().items_center().justify_center().cursor_pointer().role("button").accessibility_label(s.label).tooltip(s.label).on_click((_e, cx) => owner.selectRail(row.key, cx)).child(div().id(`${SIDEBAR_PROJECTS__AGENT_AVATAR_HIGHLIGHT_ID_PREFIX}${row.key}`).absolute().inset_0().rounded(13).bg(t.hover).opacity(s.selected || s.tileHovered ? 1 : 0).transition("opacity", MOTION)).child(div().size_full().relative().flex().items_center().justify_center().child(s.global ? svg("mods/orca-assets/bot.svg").size(25).text_color(t.foreground) : div().when(!row.installed, (el) => el.opacity(.45)).child(icon(row, 28, t))).when(!s.global && owner.litellmEnabled, (el) => el.child(litellmBadge(t))));
+	return div().id(selectId).absolute().left(s.geometry.avatarLeft).top(s.geometry.avatarTop).size(46).rounded(13).bg(tile).flex().items_center().justify_center().cursor_pointer().role("button").accessibility_label(s.label).tooltip(s.label).on_click((_e, cx) => owner.selectAgentList(row.key, cx)).child(div().id(`${SIDEBAR_PROJECTS__AGENT_AVATAR_HIGHLIGHT_ID_PREFIX}${row.key}`).absolute().inset_0().rounded(13).bg(t.hover).opacity(s.selected || s.tileHovered ? 1 : 0).transition("opacity", MOTION)).child(div().size_full().relative().flex().items_center().justify_center().child(s.global ? svg("mods/orca-assets/bot.svg").size(25).text_color(t.foreground) : div().when(!row.installed, (el) => el.opacity(.45)).child(icon(row, 28, t))).when(!s.global && owner.litellmEnabled, (el) => el.child(litellmBadge(t))));
 }
-function railItem(owner, row, t, tile = t.raised) {
+function agentListItem(owner, row, t, tile = t.raised) {
 	const s = getAgentSelectionState(owner, row);
-	const control = s.global || row.installed === void 0 ? null : railControl(row);
+	const control = s.global || row.installed === void 0 ? null : agentListControl(row);
 	return div().id(`${SIDEBAR_PROJECTS__AGENT_ROW_ID_PREFIX}${row.key}`).relative().w(76).h(60).flex_none().on_hover(hoverTracker(owner, row.key)).child(indicator(s.global ? SIDEBAR_PROJECTS__GLOBAL_SELECTION_INDICATOR_ID : `${SIDEBAR_PROJECTS__SELECTION_INDICATOR_ID_PREFIX}${row.key}`, s.geometry, t)).child(avatar(owner, row, t, tile, s)).child(agentAvailabilityAction(owner, row, t, control, s.label));
 }
 function getProviderHealthStatusColor(health, t) {
@@ -72,8 +72,8 @@ function getProviderHealthStatusColor(health, t) {
 }
 function providerState(owner, provider, t) {
 	const key = `provider:${provider.id}`;
-	const selected = owner.railSelection === key;
-	const hovered = owner.railHover === key;
+	const selected = owner.agentListSelection === key;
+	const hovered = owner.agentListHover === key;
 	const health = provider.health ?? "unknown";
 	const home = `${appHome()}/`;
 	const iconPath = provider.iconPath ?? "";
@@ -82,34 +82,34 @@ function providerState(owner, provider, t) {
 		key,
 		selected,
 		hovered,
-		geometry: railGeometry(selected, hovered),
+		geometry: agentListGeometry(selected, hovered),
 		label: `${provider.name || "Model provider"} · ${HEALTH_LABEL[health] ?? "Not checked"}`,
-		tone: getProviderHealthStatusColor(health, t),
+		healthColor: getProviderHealthStatusColor(health, t),
 		src: iconPath.startsWith(home) ? iconPath.slice(home.length) : iconPath
 	};
 }
-function providerAvatar(owner, s, t) {
-	return div().id(`${SIDEBAR_PROJECTS__SELECT_PROVIDER_ID_PREFIX}${s.id}`).absolute().left(s.geometry.avatarLeft).top(s.geometry.avatarTop).size(46).rounded(13).bg(t.surface).flex().items_center().justify_center().cursor_pointer().role("button").accessibility_label(s.label).tooltip(s.label).on_click((_e, cx) => owner.selectRail(s.key, cx)).child(div().size_full().relative().flex().items_center().justify_center().child(hoverHighlight(s.hovered && !s.selected, t, 13)).child(s.src ? image(s.src).w(28).h(28).rounded(6) : svg("mods/orca-assets/hard-drive.svg").size(28).text_color(t.muted)).child(div().absolute().right(2).bottom(2).size(11).rounded_full().bg(s.tone).border_2().border_color(t.raised).tooltip(s.label)));
+function providerLogo(owner, s, t) {
+	return div().id(`${SIDEBAR_PROJECTS__SELECT_PROVIDER_ID_PREFIX}${s.id}`).absolute().left(s.geometry.avatarLeft).top(s.geometry.avatarTop).size(46).rounded(13).bg(t.surface).flex().items_center().justify_center().cursor_pointer().role("button").accessibility_label(s.label).tooltip(s.label).on_click((_e, cx) => owner.selectAgentList(s.key, cx)).child(div().size_full().relative().flex().items_center().justify_center().child(hoverHighlight(s.hovered && !s.selected, t, 13)).child(s.src ? image(s.src).w(28).h(28).rounded(6) : svg("mods/orca-assets/hard-drive.svg").size(28).text_color(t.muted)).child(div().absolute().right(2).bottom(2).size(11).rounded_full().bg(s.healthColor).border_2().border_color(t.raised).tooltip(s.label)));
 }
 function providerItem(owner, provider, t) {
 	const s = providerState(owner, provider, t);
-	return div().id(`${SIDEBAR_PROJECTS__AGENT_ROW_PROVIDER_ID_PREFIX}${provider.id}`).relative().w(76).h(60).flex_none().on_hover(hoverTracker(owner, s.key)).child(indicator(`${SIDEBAR_PROJECTS__PROVIDER_SELECTION_INDICATOR_ID_PREFIX}${provider.id}`, s.geometry, t)).child(providerAvatar(owner, s, t));
+	return div().id(`${SIDEBAR_PROJECTS__AGENT_ROW_PROVIDER_ID_PREFIX}${provider.id}`).relative().w(76).h(60).flex_none().on_hover(hoverTracker(owner, s.key)).child(indicator(`${SIDEBAR_PROJECTS__PROVIDER_SELECTION_INDICATOR_ID_PREFIX}${provider.id}`, s.geometry, t)).child(providerLogo(owner, s, t));
 }
 function providerAddItem(owner, t) {
 	const key = "provider:add";
-	const selected = owner.railSelection === key;
-	const hovered = owner.railHover === key;
-	const g = railGeometry(selected, hovered);
-	return div().id(AGENT_SETTINGS__AGENT_ROW_PROVIDER_ADD_ID).relative().w(76).h(60).flex_none().on_hover(hoverTracker(owner, key)).child(div().absolute().left(g.indicatorLeft).top(0).bottom(0).w(5).flex().items_center().child(div().w_full().h(g.indicatorHeight).rounded_r(5).bg(t.foreground).transition("height", MOTION))).child(div().id(AGENT_SETTINGS__SELECT_PROVIDER_ADD_ID).absolute().left(g.avatarLeft).top(g.avatarTop).size(46).rounded_full().border_1().border_dashed().border_color(t.border).bg(t.surface).flex().items_center().justify_center().cursor_pointer().role("button").accessibility_label("Add model provider").tooltip("Add model provider").on_click((_e, cx) => owner.selectRail(key, cx)).hover((s) => s.bg(t.hover).border_color(t.accent)).text_size(23).line_height("23px").text_color(selected || hovered ? t.accent : t.muted).child("+"));
+	const selected = owner.agentListSelection === key;
+	const hovered = owner.agentListHover === key;
+	const g = agentListGeometry(selected, hovered);
+	return div().id(AGENT_SETTINGS__AGENT_ROW_PROVIDER_ADD_ID).relative().w(76).h(60).flex_none().on_hover(hoverTracker(owner, key)).child(div().absolute().left(g.indicatorLeft).top(0).bottom(0).w(5).flex().items_center().child(div().w_full().h(g.indicatorHeight).rounded_r(5).bg(t.foreground).transition("height", MOTION))).child(div().id(AGENT_SETTINGS__SELECT_PROVIDER_ADD_ID).absolute().left(g.avatarLeft).top(g.avatarTop).size(46).rounded_full().border_1().border_dashed().border_color(t.border).bg(t.surface).flex().items_center().justify_center().cursor_pointer().role("button").accessibility_label("Add model provider").tooltip("Add model provider").on_click((_e, cx) => owner.selectAgentList(key, cx)).hover((s) => s.bg(t.hover).border_color(t.accent)).text_size(23).line_height("23px").text_color(selected || hovered ? t.accent : t.muted).child("+"));
 }
 function controlHover(owner, key, hovered, cx) {
 	const next = hovered ? key : null;
-	if (next === (owner.railControlHover ?? null)) return;
-	owner.railControlHover = next;
+	if (next === (owner.agentListControlHover ?? null)) return;
+	owner.agentListControlHover = next;
 	cx.notify();
 }
 function globalAction(owner, t, label) {
-	return div().absolute().left(AVATAR_RIGHT - 20).top(39).size(20).rounded_full().bg(t.raised).border_1().border_color(t.border).flex().items_center().justify_center().cursor_pointer().tooltip(label).on_click((_e, cx) => owner.selectRail("global", cx)).child(svg("mods/orca-assets/settings.svg").size(12).text_color(t.muted));
+	return div().absolute().left(AVATAR_RIGHT - 20).top(39).size(20).rounded_full().bg(t.raised).border_1().border_color(t.border).flex().items_center().justify_center().cursor_pointer().tooltip(label).on_click((_e, cx) => owner.selectAgentList("global", cx)).child(svg("mods/orca-assets/settings.svg").size(12).text_color(t.muted));
 }
 function AgentAvailabilitySwitch(owner, row, t, checked) {
 	const switchLeft = AVATAR_RIGHT - 27;
@@ -123,7 +123,7 @@ function installAction(owner, row, t) {
 	const hit = h_flex().w(30).h(27).items_center().justify_center().child(glyph);
 	const action = row.homepage ? Link.new(`${SIDEBAR_PROJECTS__AGENT_INSTALL_LINK_ID_PREFIX}${row.key}`).href(row.homepage).tooltip("Install " + row.name).child(hit) : div().id(`${SIDEBAR_PROJECTS__AGENT_INSTALL_LINK_ID_PREFIX}${row.key}`).role("button").accessibility_label("Install " + row.name).tooltip("Install " + row.name).cursor_pointer().on_click((_e, cx) => {
 		cx.stop_propagation();
-		owner.selectRail(row.key, cx);
+		owner.selectAgentList(row.key, cx);
 	}).child(hit);
 	return div().absolute().left(AVATAR_RIGHT - 26).top(33).w(30).h(27).flex().items_center().justify_center().on_hover((hovered, cx) => controlHover(owner, row.key, hovered, cx)).child(action);
 }
@@ -143,10 +143,10 @@ function agentGroupCollapsible(folder, list, open, height, t) {
 	return div().relative().w(76).flex_none().mb(8).child(div().absolute().left(9).w(58).top(0).bottom(0).rounded(16).bg(t.raised)).child(v_flex().w(76).child(folder).child(agentGroupCollapsiblePanel(list, open, height)));
 }
 function handleSidebarDragStart(owner, group, key, pressOffset, cx) {
-	const base = owner.railDisplayed?.[group] ?? [];
+	const base = owner.agentListDisplayed?.[group] ?? [];
 	const index = base.indexOf(key);
 	if (index < 0) return;
-	owner.railDrag = {
+	owner.agentListDrag = {
 		group,
 		key,
 		base,
@@ -156,26 +156,26 @@ function handleSidebarDragStart(owner, group, key, pressOffset, cx) {
 	cx.notify();
 }
 function handleSidebarDragMove(owner, group, e, cx) {
-	const drag = owner.railDrag;
+	const drag = owner.agentListDrag;
 	if (!drag || drag.group !== group) return;
 	drag.pointerY = e.local_position?.y ?? drag.pointerY;
 	cx.notify();
 }
 function handleSidebarDragEnd(owner, cx) {
-	const drag = owner.railDrag;
-	owner.railDrag = null;
+	const drag = owner.agentListDrag;
+	owner.agentListDrag = null;
 	if (drag) {
 		const target = dragSlot(drag.pointerY, drag.pressOffset, 60, drag.base.length);
 		const next = moveInOrder(drag.base, drag.key, target);
-		if (next.some((key, i) => key !== drag.base[i])) persistRailOrder({
-			...readRailOrder(),
+		if (next.some((key, i) => key !== drag.base[i])) persistAgentListOrder({
+			...readAgentListOrder(),
 			[drag.group]: next
 		});
 	}
 	cx.notify();
 }
 function DraggableAgentGroupRows(owner, group, items, keyOf, render) {
-	const drag = owner.railDrag && owner.railDrag.group === group ? owner.railDrag : null;
+	const drag = owner.agentListDrag && owner.agentListDrag.group === group ? owner.agentListDrag : null;
 	const byKey = new Map(items.map((item) => [keyOf(item), item]));
 	const keys = drag ? moveInOrder(drag.base, drag.key, dragSlot(drag.pointerY, drag.pressOffset, 60, drag.base.length)) : items.map(keyOf);
 	return div().relative().w(76).h(keys.length * 60).children(keys.map((key, slot) => {
@@ -186,39 +186,39 @@ function DraggableAgentGroupRows(owner, group, items, keyOf, render) {
 	}));
 }
 function agentCategoryGroup(owner, title, rows, scroll, t) {
-	const key = title === "Official" ? "officialRailOpen" : "unofficialRailOpen";
+	const key = title === "Official" ? "officialAgentListOpen" : "unofficialAgentListOpen";
 	const open = owner[key] !== false;
 	const action = `${open ? "Collapse" : "Expand"} ${title}`;
 	const medal = title === "Official" ? "🏅" : "🥉";
 	const isUnofficial = title === "Unofficial";
-	const rowsInGroup = railRows(rows);
-	const displayed = isUnofficial ? applyRailOrder(rowsInGroup, readRailOrder().unofficial, (row) => row.key) : rowsInGroup;
-	if (isUnofficial) owner.railDisplayed = {
-		...owner.railDisplayed,
+	const rowsInGroup = agentListRows(rows);
+	const displayed = isUnofficial ? applyAgentListOrder(rowsInGroup, readAgentListOrder().unofficial, (row) => row.key) : rowsInGroup;
+	if (isUnofficial) owner.agentListDisplayed = {
+		...owner.agentListDisplayed,
 		unofficial: displayed.map((row) => row.key)
 	};
-	const { height, scroll: overflow } = railViewport(displayed.length);
+	const { height, scroll: overflow } = agentListViewport(displayed.length);
 	return agentGroupCollapsible(agentGroupCollapsibleTrigger(`${SIDEBAR_PROJECTS__AGENT_GROUP_TRIGGER_ID_PREFIX}${title.toLowerCase()}`, action, (cx) => {
 		owner[key] = !open;
 		cx.notify();
-	}, div().absolute().right(-7).bottom(-6).text_size(20).child(medal), t), v_flex().id(`${SIDEBAR_PROJECTS__AGENT_GROUP_PANEL_ID_PREFIX}${title.toLowerCase()}`).when(isUnofficial, (el) => el.on_mouse_move((e, cx) => handleSidebarDragMove(owner, "unofficial", e, cx)).on_mouse_up("left", (_e, cx) => handleSidebarDragEnd(owner, cx))).w(76).track_scroll(scroll).when(overflow, (inner) => inner.absolute().inset_0().overflow_y_scroll()).children(isUnofficial ? [DraggableAgentGroupRows(owner, "unofficial", displayed, (row) => row.key, (row) => railItem(owner, row, t, t.surface))] : displayed.map((row) => railItem(owner, row, t, t.surface))), open, height, t);
+	}, div().absolute().right(-7).bottom(-6).text_size(20).child(medal), t), v_flex().id(`${SIDEBAR_PROJECTS__AGENT_GROUP_PANEL_ID_PREFIX}${title.toLowerCase()}`).when(isUnofficial, (el) => el.on_mouse_move((e, cx) => handleSidebarDragMove(owner, "unofficial", e, cx)).on_mouse_up("left", (_e, cx) => handleSidebarDragEnd(owner, cx))).w(76).track_scroll(scroll).when(overflow, (inner) => inner.absolute().inset_0().overflow_y_scroll()).children(isUnofficial ? [DraggableAgentGroupRows(owner, "unofficial", displayed, (row) => row.key, (row) => agentListItem(owner, row, t, t.surface))] : displayed.map((row) => agentListItem(owner, row, t, t.surface))), open, height, t);
 }
 function modelProviderGroup(owner, providers, t) {
-	const open = owner.providerRailOpen !== false;
+	const open = owner.providerAgentListOpen !== false;
 	const action = `${open ? "Collapse" : "Expand"} Model providers`;
-	const displayed = applyRailOrder(providers, readRailOrder().providers, (provider) => provider.id);
-	owner.railDisplayed = {
-		...owner.railDisplayed,
+	const displayed = applyAgentListOrder(providers, readAgentListOrder().providers, (provider) => provider.id);
+	owner.agentListDisplayed = {
+		...owner.agentListDisplayed,
 		providers: displayed.map((provider) => provider.id)
 	};
-	const { height, scroll: overflow } = railViewport(displayed.length + 1);
+	const { height, scroll: overflow } = agentListViewport(displayed.length + 1);
 	return agentGroupCollapsible(agentGroupCollapsibleTrigger(`${SIDEBAR_PROJECTS__AGENT_GROUP_TRIGGER_ID_PREFIX}model-providers`, action, (cx) => {
-		owner.providerRailOpen = !open;
+		owner.providerAgentListOpen = !open;
 		cx.notify();
-	}, div().absolute().right(-7).bottom(-6).size(20).rounded_full().bg(t.raised).border_1().border_color(t.border).flex().items_center().justify_center().child(svg("mods/orca-assets/hard-drive.svg").size(12).text_color(t.muted)), t), v_flex().id(AGENT_SETTINGS__GROUP_PANEL_MODEL_PROVIDERS_ID).on_mouse_move((e, cx) => handleSidebarDragMove(owner, "providers", e, cx)).on_mouse_up("left", (_e, cx) => handleSidebarDragEnd(owner, cx)).w(76).track_scroll(owner.providerRailScroll).when(overflow, (inner) => inner.absolute().inset_0().overflow_y_scroll()).children([DraggableAgentGroupRows(owner, "providers", displayed, (provider) => provider.id, (provider) => providerItem(owner, provider, t))]).child(providerAddItem(owner, t)), open, height, t);
+	}, div().absolute().right(-7).bottom(-6).size(20).rounded_full().bg(t.raised).border_1().border_color(t.border).flex().items_center().justify_center().child(svg("mods/orca-assets/hard-drive.svg").size(12).text_color(t.muted)), t), v_flex().id(AGENT_SETTINGS__GROUP_PANEL_MODEL_PROVIDERS_ID).on_mouse_move((e, cx) => handleSidebarDragMove(owner, "providers", e, cx)).on_mouse_up("left", (_e, cx) => handleSidebarDragEnd(owner, cx)).w(76).track_scroll(owner.providerAgentListScroll).when(overflow, (inner) => inner.absolute().inset_0().overflow_y_scroll()).children([DraggableAgentGroupRows(owner, "providers", displayed, (provider) => provider.id, (provider) => providerItem(owner, provider, t))]).child(providerAddItem(owner, t)), open, height, t);
 }
-function railView(owner, official, unofficial, providers, t) {
-	return v_flex().id(AGENT_SETTINGS__SIDEBAR_ID).w(76).flex_none().min_h(0).bg(t.surface).overflow_y_scrollbar().child(railItem(owner, { key: "global" }, t)).child(div().w_full().h(12).flex().items_center().justify_center().child(div().w(32).h(2).rounded_full().bg(t.border))).child(agentCategoryGroup(owner, "Official", official, owner.officialRailScroll, t)).child(agentCategoryGroup(owner, "Unofficial", unofficial, owner.unofficialRailScroll, t)).child(div().w_full().h(12).flex().items_center().justify_center().child(div().w(32).h(2).rounded_full().bg(t.border))).child(modelProviderGroup(owner, providers, t));
+function agentListView(owner, official, unofficial, providers, t) {
+	return v_flex().id(AGENT_SETTINGS__SIDEBAR_ID).w(76).flex_none().min_h(0).bg(t.surface).overflow_y_scrollbar().child(agentListItem(owner, { key: "global" }, t)).child(div().w_full().h(12).flex().items_center().justify_center().child(div().w(32).h(2).rounded_full().bg(t.border))).child(agentCategoryGroup(owner, "Official", official, owner.officialAgentListScroll, t)).child(agentCategoryGroup(owner, "Unofficial", unofficial, owner.unofficialAgentListScroll, t)).child(div().w_full().h(12).flex().items_center().justify_center().child(div().w(32).h(2).rounded_full().bg(t.border))).child(modelProviderGroup(owner, providers, t));
 }
 
-export { railItem, railView };
+export { agentListItem, agentListView };

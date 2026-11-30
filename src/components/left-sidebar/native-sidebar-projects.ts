@@ -15,7 +15,7 @@ import { workspaceCard } from "./workspace-card.js";
 import { agentSettingsOpen, agentRailOwner, leftSidebarAgentRail } from "./sidebar-agent-rail.js";
 import { stored, workspaceOptions } from "../../services/projects/storage.js";
 import { loadReviewCache, saveReviewCache, isReviewFresh, MAX_INFLIGHT_PR_LOOKUPS, BRANCH_PR_LOOKUP_PAGE_SIZE, type ReviewCache } from "../../services/source-control/review-store.js";
-import type { RailOwner } from "./agent-rail-view.js";
+import type { AgentListOwner } from "./agent-rail-view.js";
 import { themeColor } from "../../primitives/theme-color.js";
 import type { Review, SidebarCardOwner, SidebarHeldRow, SidebarRowData, SidebarStatusSnapshot, SidebarTheme } from "./sidebar-projects-types.js";
 import { SIDEBAR_PROJECTS__MACHINE_ADD_ID_PREFIX, SIDEBAR_PROJECTS__MACHINE_CONNECT_ID_PREFIX, SIDEBAR_PROJECTS__MACHINE_FOLD_ID_PREFIX, SIDEBAR_PROJECTS__MACHINE_ID_PREFIX, SIDEBAR_PROJECTS__MACHINE_STATE_ID_PREFIX, SIDEBAR_PROJECTS__NEW_WORKSPACE_ID_PREFIX, SIDEBAR_PROJECTS__PULL_REQUEST_ID_PREFIX, SIDEBAR_PROJECTS__SAVED_PROJECT_ID_PREFIX, SIDEBAR_PROJECTS__SAVED_PROJECT_REMOVE_ID_PREFIX, SIDEBAR_PROJECTS__SPACE_HEAD_ID_PREFIX, SIDEBAR_PROJECTS__WORKSPACE_CONTENT_ID, SIDEBAR_PROJECTS__WORKSPACE_GROUP_COLLAPSE_ID_PREFIX, SIDEBAR_PROJECTS__WORKSPACE_GROUP_MENU_ID_PREFIX, SIDEBAR_PROJECTS__WORKSPACE_LIST_ID } from "../../config/definitions/ui-ids/sidebar-projects-ids.js";
@@ -193,7 +193,7 @@ export default class Spaces extends View implements SidebarCardOwner {
   retainedPending!: Map<string, RetainedData>;
   retainedSynced!: Map<string, RetainedData> | null;
   ownerCx!: AsyncContext;
-  agentRail!: RailOwner;
+  agentRail!: AgentListOwner;
   menuKey!: string | null;
   foldedRepos!: Set<string>;
   git!: Record<string, GitInfo | null>;
