@@ -118,6 +118,7 @@
         "mods/orca-context-menu/layout-ids.js",
         "mods/orca-header/layout-ids.js",
         "mods/orca-right-sidebar-header/layout-ids.js",
+        "mods/orca-sidebar-projects/layout-ids.js",
         "mods/orca-status-footer/layout-ids.js",
         "mods/orca-tab-dropdown/layout-ids.js",
         "mods/orca-tasks/layout-ids.js"

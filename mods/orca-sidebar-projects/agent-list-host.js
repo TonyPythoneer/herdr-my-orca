@@ -1,3 +1,4 @@
+import { LAYOUT__AGENT_SETTINGS_PAGE_ID, LAYOUT__CENTER_STACK_ID } from "./layout-ids.js";
 import { GLOBAL_SELECTION_KEY } from "./agent-settings-selection.js";
 import { agentListView } from "./agent-list-view.js";
 import { ScrollHandle } from "gpui-base";

@@ -1,3 +1,4 @@
+import { LAYOUT__CENTER_STACK_ID, LAYOUT__TERMINALS_PAGE_ID } from "./layout-ids.js";
 import { SIDEBAR_PROJECTS__MAX_RETAINED_OPERATIONS_COUNT, SIDEBAR_PROJECTS__NEW_CHECK_INTERVAL_MS, SIDEBAR_PROJECTS__SAVED_CHECK_INTERVAL_MS, SIDEBAR_PROJECTS__STALE_CHECK_TTL_MS, SIDEBAR_PROJECTS__WORKSPACE_REFRESH_INTERVAL_MS } from "./sidebar-projects-policy.js";
 import { PULL_REQUEST__LOOKUP_PAGE_SIZE_COUNT, PULL_REQUEST__MAX_INFLIGHT_LOOKUPS_COUNT } from "./git-review-policy.js";
 import { avatarFile, avatarUrlFor, ensureAvatar, parseRemote, tint } from "./project.js";
@@ -214,8 +215,8 @@ function newSpaceIn(w, g) {
 		machine: w.machine ?? ""
 	});
 	run("layout.select", {
-		stack: "center-stack",
-		child: "terminals"
+		stack: LAYOUT__CENTER_STACK_ID,
+		child: LAYOUT__TERMINALS_PAGE_ID
 	});
 }
 const PR_ICONS =                 new Map([
@@ -986,8 +987,8 @@ var Spaces = class extends View {
 				cx.stop_propagation();
 				run("space.new", { machine: m ?? "" });
 				run("layout.select", {
-					stack: "center-stack",
-					child: "terminals"
+					stack: LAYOUT__CENTER_STACK_ID,
+					child: LAYOUT__TERMINALS_PAGE_ID
 				});
 			}).child(svg("mods/orca-assets/plus--orca-float-workspace.svg").size(12)), { radius: 4 }),
 			action: (spaces().find((s) => s.active)?.machine ?? null) === m ? "space.new" : null
@@ -1132,8 +1133,8 @@ var Spaces = class extends View {
 			clickCx.spawn(async () => {
 				run("space.new", { folder });
 				run("layout.select", {
-					stack: "center-stack",
-					child: "terminals"
+					stack: LAYOUT__CENTER_STACK_ID,
+					child: LAYOUT__TERMINALS_PAGE_ID
 				});
 			});
 		}).child(svg("mods/orca-assets/folder--orca-sidebar-projects.svg").size(14).flex_none()).child(div().flex_1().truncate().text_size(13).child(basename)).when(missing, (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child("missing"))).child(div().id(`${SIDEBAR_PROJECTS__SAVED_PROJECT_REMOVE_ID_PREFIX}${folder}`).size(20).flex_none().flex().items_center().justify_center().rounded(4).text_color(t.dim).hover((s) => s.bg("#404040b3").text_color(t.foreground)).cursor_pointer().role("button").accessibility_label(`Remove saved project ${basename}`).on_click((_e, clickCx) => {

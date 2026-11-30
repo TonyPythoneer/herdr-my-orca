@@ -1,6 +1,10 @@
 import { ScrollHandle } from "gpui-base";
 import { type Context } from "gpui-kit";
 import { layout, shared, setShared } from "herdr";
+import {
+  LAYOUT__AGENT_SETTINGS_PAGE_ID,
+  LAYOUT__CENTER_STACK_ID,
+} from "../../config/definitions/layout-ids.js";
 import { GLOBAL_SELECTION_KEY } from "../../config/definitions/agent-settings-selection.js";
 import {
   agentListView,
@@ -51,7 +55,10 @@ export function agentSettingsOpen(): boolean {
   const rootValue: unknown = layout();
   const root = isLayoutNode(rootValue) ? rootValue : null;
   const nav = find(root, "sidebar-top");
-  return find(root, "center-stack")?.active === "agent-settings" && (!nav || Boolean(nav.hidden));
+  return (
+    find(root, LAYOUT__CENTER_STACK_ID)?.active === LAYOUT__AGENT_SETTINGS_PAGE_ID &&
+    (!nav || Boolean(nav.hidden))
+  );
 }
 
 export function agentListOwner(): AgentListOwner {

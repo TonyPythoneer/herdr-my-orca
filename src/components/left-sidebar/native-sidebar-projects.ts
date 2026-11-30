@@ -2,6 +2,10 @@
 // Modified for herdr-orca; see LICENSE and NOTICE.
 
 import {
+  LAYOUT__CENTER_STACK_ID,
+  LAYOUT__TERMINALS_PAGE_ID,
+} from "../../config/definitions/layout-ids.js";
+import {
   SIDEBAR_PROJECTS__MAX_RETAINED_OPERATIONS_COUNT,
   SIDEBAR_PROJECTS__NEW_CHECK_INTERVAL_MS,
   SIDEBAR_PROJECTS__SAVED_CHECK_INTERVAL_MS,
@@ -228,7 +232,7 @@ function isBusy(pane: PaneInfo): boolean {
 
 function newSpaceIn(w: Workspace, g: GitInfo | null | undefined): void {
   run("space.new", { folder: g?.top ?? w.folder, machine: w.machine ?? "" });
-  run("layout.select", { stack: "center-stack", child: "terminals" });
+  run("layout.select", { stack: LAYOUT__CENTER_STACK_ID, child: LAYOUT__TERMINALS_PAGE_ID });
 }
 
 const PR_ICONS = new Map<string, string>([
@@ -1272,7 +1276,10 @@ export default class Spaces extends View implements SidebarCardOwner {
           .on_click((_e, cx) => {
             cx.stop_propagation();
             run("space.new", { machine: m ?? "" });
-            run("layout.select", { stack: "center-stack", child: "terminals" });
+            run("layout.select", {
+              stack: LAYOUT__CENTER_STACK_ID,
+              child: LAYOUT__TERMINALS_PAGE_ID,
+            });
           })
           .child(svg("mods/orca-assets/plus--orca-float-workspace.svg").size(12)),
         { radius: 4 },
@@ -1650,7 +1657,10 @@ export default class Spaces extends View implements SidebarCardOwner {
       .on_click((_e, clickCx) => {
         clickCx.spawn(async () => {
           run("space.new", { folder });
-          run("layout.select", { stack: "center-stack", child: "terminals" });
+          run("layout.select", {
+            stack: LAYOUT__CENTER_STACK_ID,
+            child: LAYOUT__TERMINALS_PAGE_ID,
+          });
         });
       })
       .child(svg("mods/orca-assets/folder--orca-sidebar-projects.svg").size(14).flex_none())

@@ -1,3 +1,7 @@
+import {
+  LAYOUT__CENTER_STACK_ID,
+  LAYOUT__TERMINALS_PAGE_ID,
+} from "../../config/definitions/layout-ids.js";
 import { div, svg, image, type Context, type NativeElement } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { spaces, agents, run, type AgentInfo, type PaneInfo, type Status } from "herdr";
@@ -279,7 +283,7 @@ function cardGeometry(g: GitInfo | null | undefined): {
 function activateCard(w: Workspace, g: GitInfo | null | undefined, unopened = false): void {
   if (unopened) run("space.new", { folder: g?.top ?? w.folder, machine: w.machine ?? "" });
   else run("space.select", { id: w.id });
-  run("layout.select", { stack: "center-stack", child: "terminals" });
+  run("layout.select", { stack: LAYOUT__CENTER_STACK_ID, child: LAYOUT__TERMINALS_PAGE_ID });
 }
 
 function dropIndicator(owner: SidebarCardOwner, pos: number): NativeElement {

@@ -1,3 +1,8 @@
+import {
+  LAYOUT__AGENT_SETTINGS_PAGE_ID,
+  LAYOUT__CENTER_STACK_ID,
+  LAYOUT__TERMINALS_PAGE_ID,
+} from "../../config/definitions/layout-ids.js";
 import { AGENT_SETTINGS__STATUS_POLL_INTERVAL_MS } from "../../config/system-settings/agent-settings-probes.js";
 import {
   ADD_PROVIDER_SELECTION_KEY,
@@ -164,7 +169,6 @@ function loadedRunError(
 const Harness = createAgentConfigClass();
 
 const CACHE_KEY = "agent-manager.inventory.v1";
-const TERMINALS_PAGE = "terminals";
 
 const INSTALL_IDENTITY = ["path", "real", "npm", "root"] as const;
 const SESSION_STARTED_MESSAGE =
@@ -359,7 +363,10 @@ export default class AgentManager extends View {
     if (this.providersPage) {
       if (!checking()) {
         setShared("agent-manager.open-agent", { key: "providers" });
-        run("layout.select", { stack: "center-stack", child: "agent-settings" });
+        run("layout.select", {
+          stack: LAYOUT__CENTER_STACK_ID,
+          child: LAYOUT__AGENT_SETTINGS_PAGE_ID,
+        });
       }
       return;
     }
@@ -2068,7 +2075,7 @@ export default class AgentManager extends View {
   }
 
   showTerminals(): void {
-    run("layout.select", { stack: "center-stack", child: TERMINALS_PAGE });
+    run("layout.select", { stack: LAYOUT__CENTER_STACK_ID, child: LAYOUT__TERMINALS_PAGE_ID });
   }
 
   permissionsCard(rows: AgentSettingRow[], t: PartsTheme): NativeElement {

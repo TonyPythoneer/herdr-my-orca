@@ -1,3 +1,4 @@
+import { LAYOUT__AGENT_SETTINGS_PAGE_ID, LAYOUT__CENTER_STACK_ID, LAYOUT__TERMINALS_PAGE_ID } from "./layout-ids.js";
 import { AGENT_SETTINGS__STATUS_POLL_INTERVAL_MS } from "./agent-settings-probes.js";
 import { ADD_PROVIDER_SELECTION_KEY, GLOBAL_SELECTION_KEY, PROVIDER_SELECTION_KEY_PREFIX } from "./agent-settings-selection.js";
 import { SPECS } from "./agent-launch-specs.js";
@@ -38,7 +39,6 @@ function loadedRunError(programsError, loaded, result) {
 }
 const Harness = createAgentConfigClass();
 const CACHE_KEY = "agent-manager.inventory.v1";
-const TERMINALS_PAGE = "terminals";
 const INSTALL_IDENTITY = [
 	"path",
 	"real",
@@ -157,8 +157,8 @@ var AgentManager = class extends View {
 			if (!checking()) {
 				setShared("agent-manager.open-agent", { key: "providers" });
 				run("layout.select", {
-					stack: "center-stack",
-					child: "agent-settings"
+					stack: LAYOUT__CENTER_STACK_ID,
+					child: LAYOUT__AGENT_SETTINGS_PAGE_ID
 				});
 			}
 			return;
@@ -1529,8 +1529,8 @@ var AgentManager = class extends View {
 	}
 	showTerminals() {
 		run("layout.select", {
-			stack: "center-stack",
-			child: TERMINALS_PAGE
+			stack: LAYOUT__CENTER_STACK_ID,
+			child: LAYOUT__TERMINALS_PAGE_ID
 		});
 	}
 	permissionsCard(rows, t) {

@@ -1,3 +1,4 @@
+import { LAYOUT__CENTER_STACK_ID, LAYOUT__TERMINALS_PAGE_ID } from "./layout-ids.js";
 import { agentStateMark, statusMark } from "./status.js";
 import { LEGACY_STATUS_LANE_WIDTH, WORKTREE_CARD_SURFACE_MARGIN, getFlushWorktreeCardPaddingLeft, getFolderWorkspaceRowGeometry } from "./indentation.js";
 import { stop } from "./focus.js";
@@ -120,8 +121,8 @@ function activateCard(w, g, unopened = false) {
 	});
 	else run("space.select", { id: w.id });
 	run("layout.select", {
-		stack: "center-stack",
-		child: "terminals"
+		stack: LAYOUT__CENTER_STACK_ID,
+		child: LAYOUT__TERMINALS_PAGE_ID
 	});
 }
 function dropIndicator(owner, pos) {
