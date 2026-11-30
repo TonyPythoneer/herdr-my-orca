@@ -1866,7 +1866,7 @@ export default class Files extends View {
       )
       .when(chevron, (el) =>
         el.child(
-          svg("mods/orca-assets/chevron-right--orca-files.svg")
+          svg("mods/orca-assets/chevron-right--orca-agent-settings.svg")
             .size(14)
             .flex_none()
             .text_color(t.muted),
@@ -2825,7 +2825,7 @@ export default class Files extends View {
 
 const SHARED_ASSET_PATHS: Record<string, string> = Object.freeze({
   "mods/orca-files/chevron-down.svg": "mods/orca-assets/chevron-down--orca-files.svg",
-  "mods/orca-files/chevron-right.svg": "mods/orca-assets/chevron-right--orca-files.svg",
+  "mods/orca-files/chevron-right.svg": "mods/orca-assets/chevron-right--orca-agent-settings.svg",
   "mods/orca-files/ellipsis.svg": "mods/orca-assets/ellipsis--orca-files.svg",
   "mods/orca-files/eye.svg": "mods/orca-assets/eye--orca-changes.svg",
   "mods/orca-files/file-json.svg": "mods/orca-assets/file-braces.svg",

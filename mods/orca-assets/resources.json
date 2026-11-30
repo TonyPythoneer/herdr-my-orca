@@ -94,15 +94,14 @@
   ],
   "mods/orca-assets/chevron-right--orca-agent-settings.svg": [
     "orca-agent-settings",
-    "orca-tab-dropdown"
-  ],
-  "mods/orca-assets/chevron-right--orca-changes.svg": [
-    "orca-changes"
-  ],
-  "mods/orca-assets/chevron-right--orca-files.svg": [
+    "orca-changes",
     "orca-files",
     "orca-sidebar-projects",
-    "orca-status-ports"
+    "orca-status-ports",
+    "orca-tab-dropdown"
+  ],
+  "mods/orca-assets/chevron-right--orca-files.svg": [
+    "orca-sidebar-projects"
   ],
   "mods/orca-assets/chevron-right--orca-header.svg": [
     "orca-header"

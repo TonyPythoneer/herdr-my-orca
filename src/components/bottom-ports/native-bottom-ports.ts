@@ -459,7 +459,9 @@ export default class Ports extends View {
   }
 
   ExternalPortsCollapsibleTrigger(t: PortTheme, view: PortSections) {
-    const chevron = this.externalOpen ? "chevron-down--orca-files" : "chevron-right--orca-files";
+    const chevron = this.externalOpen
+      ? `${ICON}/chevron-down--orca-files.svg`
+      : "mods/orca-assets/chevron-right--orca-agent-settings.svg";
     return h_flex()
       .id(PORTS__EXTERNAL_PORTS_COLLAPSIBLE_TRIGGER_ID)
       .w_full()
@@ -474,7 +476,7 @@ export default class Ports extends View {
       .cursor_pointer()
       .hover((style) => style.bg(t.hover))
       .on_click(() => this.toggleExternal())
-      .child(svg(`${ICON}/${chevron}.svg`).size(12).flex_none().text_color(t.muted))
+      .child(svg(chevron).size(12).flex_none().text_color(t.muted))
       .child(div().text_size(11).font_medium().text_color(t.muted).child("EXTERNAL PORTS"))
       .child(div().flex_1())
       .child(

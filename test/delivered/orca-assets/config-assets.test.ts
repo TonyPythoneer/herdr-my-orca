@@ -32,6 +32,40 @@ it("visual assets have one canonical config path and a consumer manifest", () =>
     "orca-files",
     "orca-status-bar",
   ]);
+  const chevron = "mods/orca-assets/chevron-right--orca-agent-settings.svg";
+  assert.deepEqual(manifest[chevron], [
+    "orca-agent-settings",
+    "orca-changes",
+    "orca-files",
+    "orca-sidebar-projects",
+    "orca-status-ports",
+    "orca-tab-dropdown",
+  ]);
+  for (const [mod, file] of [
+    ["orca-agent-settings", "agent-settings-assets.js"],
+    ["orca-changes", "orca-changes-assets.js"],
+    ["orca-files", "main.js"],
+    ["orca-sidebar-projects", "main.js"],
+    ["orca-sidebar-projects", "workspace-card.js"],
+    ["orca-status-ports", "main.js"],
+    ["orca-tab-dropdown", "main.js"],
+  ]) {
+    const source = readFileSync(new URL(`mods/${mod}/${file}`, root), "utf8");
+    assert.ok(source.includes(chevron), `${mod}/${file}`);
+    assert.doesNotMatch(source, /from ["']\.\/config\/definitions\/orca-assets\.js["']/);
+  }
+  for (const duplicate of ["mods/orca-assets/chevron-right--orca-changes.svg"]) {
+    assert.equal(existsSync(new URL(duplicate, root)), false);
+  }
+  assert.ok(existsSync(new URL("mods/orca-assets/chevron-right--orca-files.svg", root)));
+  assert.deepEqual(manifest["mods/orca-assets/chevron-right--orca-files.svg"], [
+    "orca-sidebar-projects",
+  ]);
+  assert.ok(
+    readFileSync(new URL("mods/orca-sidebar-projects/cards.js", root), "utf8").includes(
+      "mods/orca-assets/chevron-right--orca-files.svg",
+    ),
+  );
   assert.equal(existsSync(new URL("mods/orca-assets/ui-settings.js", root)), false);
   const walk = (dir) =>
     readdirSync(new URL(dir, root), { withFileTypes: true }).flatMap((entry) => {

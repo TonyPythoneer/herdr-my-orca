@@ -43,6 +43,10 @@
       ]
     },
     {
+      "source": "src/components/agent-settings/provider-model-ids.ts",
+      "outputs": ["mods/orca-agent-settings/provider-model-ids.js"]
+    },
+    {
       "source": "src/components/agent-launch/model-list.ts",
       "outputs": ["mods/orca-agent-flyout/model-list.js", "mods/orca-agent-settings/model-list.js"]
     },

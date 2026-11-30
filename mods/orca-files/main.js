@@ -1356,7 +1356,7 @@ var Files = class extends View {
 				track(e);
 				if (!shared("orca-files.openIn")) this.openIn();
 			} else this.closeOpenIn();
-		}).child(svg(sharedAsset(`mods/orca-files/${icon}.svg`)).size(14).flex_none().text_color(destructive ? "#ff6568" : t.muted)).child(div().flex_1().text_color(destructive ? "#ff6568" : t.foreground).child(label)).when(Boolean(shortcut), (el) => el.child(div().flex_none().text_size(12).text_color(t.muted).child(shortcut ?? ""))).when(chevron, (el) => el.child(svg("mods/orca-assets/chevron-right--orca-files.svg").size(14).flex_none().text_color(t.muted)));
+		}).child(svg(sharedAsset(`mods/orca-files/${icon}.svg`)).size(14).flex_none().text_color(destructive ? "#ff6568" : t.muted)).child(div().flex_1().text_color(destructive ? "#ff6568" : t.foreground).child(label)).when(Boolean(shortcut), (el) => el.child(div().flex_none().text_size(12).text_color(t.muted).child(shortcut ?? ""))).when(chevron, (el) => el.child(svg("mods/orca-assets/chevron-right--orca-agent-settings.svg").size(14).flex_none().text_color(t.muted)));
 	}
 	menuView(t) {
 		const value = props()?.target;
@@ -1699,7 +1699,7 @@ var Files = class extends View {
 };
 const SHARED_ASSET_PATHS = Object.freeze({
 	"mods/orca-files/chevron-down.svg": "mods/orca-assets/chevron-down--orca-files.svg",
-	"mods/orca-files/chevron-right.svg": "mods/orca-assets/chevron-right--orca-files.svg",
+	"mods/orca-files/chevron-right.svg": "mods/orca-assets/chevron-right--orca-agent-settings.svg",
 	"mods/orca-files/ellipsis.svg": "mods/orca-assets/ellipsis--orca-files.svg",
 	"mods/orca-files/eye.svg": "mods/orca-assets/eye--orca-changes.svg",
 	"mods/orca-files/file-json.svg": "mods/orca-assets/file-braces.svg",
