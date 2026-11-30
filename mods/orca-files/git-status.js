@@ -113,7 +113,7 @@ function statusRows(entry, stagedStats, unstagedStats) {
 	});
 	return rows;
 }
-async function loadStatus(cwd, on, limit, git) {
+async function loadStatus(cwd, on, limit, git, isCurrent) {
 	const top = await git(["rev-parse", "--show-toplevel"], {
 		cwd,
 		on
@@ -122,6 +122,12 @@ async function loadStatus(cwd, on, limit, git) {
 		root: null,
 		files: [],
 		limited: false
+	};
+	if (!isCurrent()) return {
+		root: null,
+		files: [],
+		limited: false,
+		stale: true
 	};
 	const root = top.stdout.trim();
 	const run = (args) => git(args, {

@@ -88,13 +88,13 @@ it("registry problems: a missing, duplicate, extra entry and a dead next link ea
 it("the real repo loads and every managed destination is under its mod", () => {
   const { table, features: loaded, shared, entries } = loadManifests();
   assert.deepEqual([...loaded.keys()], ["orca-ui/features/right-sidebar/header/manifest.json"]);
-  assert.equal(shared.files.length, 116);
-  assert.equal(entries.entries.length, 117);
-  assert.equal(table.size, 348);
+  assert.equal(shared.files.length, 127);
+  assert.equal(entries.entries.length, 122);
+  assert.equal(table.size, 365);
   const feature = [...table].filter(([, row]) => row.kind === "feature").map(([dest]) => dest);
   assert.equal(feature.length, 1);
   for (const dest of feature) assert.match(dest, /^mods\/orca-right-sidebar-header\/[^/]+$/);
-  assert.equal([...table.values()].filter((r) => r.kind === "shared").length, 230);
+  assert.equal([...table.values()].filter((r) => r.kind === "shared").length, 242);
   assert.deepEqual(table.get("mods/orca-files/main.js"), {
     kind: "entry",
     id: "orca-files-main",
@@ -115,16 +115,6 @@ it("the real repo loads and every managed destination is under its mod", () => {
     layoutSlots: {},
     packId: "orca-agent-flyout-main",
   });
-  assert.deepEqual(table.get("mods/orca-agent-flyout/main.js"), {
-    kind: "entry",
-    id: "orca-agent-flyout-main",
-    source: "src/components/agent-launch/native-agent-flyout.ts",
-    mode: 0o644,
-    consumers: ["orca-agent-flyout"],
-    tests: [],
-    layoutSlots: {},
-    packId: "orca-agent-flyout-main",
-  });
   assert.deepEqual(table.get("mods/orca-sidebar-projects/main.js"), {
     kind: "entry",
     id: "orca-sidebar-projects-main",
@@ -134,7 +124,6 @@ it("the real repo loads and every managed destination is under its mod", () => {
     tests: [],
     layoutSlots: {},
     packId: "orca-sidebar-projects-main",
-  });
   });
   assert.deepEqual(table.get("mods/orca-agent-flyout/pi-provider.js"), {
     kind: "entry",

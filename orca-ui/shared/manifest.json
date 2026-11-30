@@ -201,6 +201,13 @@
       ]
     },
     {
+      "source": "src/services/source-control/git-status.ts",
+      "outputs": [
+        "mods/orca-files/git-status.js",
+        "mods/orca-changes/git-status.js"
+      ]
+    },
+    {
       "source": "src/services/source-control/review-store.ts",
       "outputs": [
         "mods/orca-sidebar-projects/review-store.js"

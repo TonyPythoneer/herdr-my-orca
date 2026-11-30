@@ -281,11 +281,6 @@
       "output": "mods/orca-files/delete-target.js"
     },
     {
-      "id": "orca-files-git-status",
-      "source": "src/services/source-control/git-status.ts",
-      "output": "mods/orca-files/git-status.js"
-    },
-    {
       "id": "orca-files-text-search",
       "source": "src/services/files/text-search.ts",
       "output": "mods/orca-files/text-search.js"
