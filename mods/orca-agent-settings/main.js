@@ -2019,8 +2019,11 @@ var AgentManager = class extends View {
 			enabled: row.enabled
 		});
 	}
+	isAddProviderRequest(key) {
+		return key === "provider-action:add" || key === `${"provider:"}add` && !Object.hasOwn(this.providers, "add");
+	}
 	openRequestedAgent(key, cx) {
-		const addProvider = key === "provider-action:add" || key === `${"provider:"}add` && !Object.hasOwn(this.providers, "add");
+		const addProvider = this.isAddProviderRequest(key);
 		if (!addProvider && this.adding) {
 			const draft = this.adding;
 			if (!this.cancelNewCard(draft, cx)) this.adding = null;
