@@ -2,9 +2,9 @@
 
 ## Status
 
-- [x] Doing
-  - <Claude Code | Sonnet 5.5 | Unknown | 2026-11-30T22:45+08:00>
-- [ ] Done
+- [ ] Doing
+- [x] Done
+  - Integrated 49e5f65c2fe92ba2784ffb092e0227e1ca23440d into refactor/ai-first-ui-architecture, 2026-11-30T23:12+0800
 
 ## Metadata
 
