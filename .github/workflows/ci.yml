@@ -142,6 +142,18 @@ jobs:
           start=$SECONDS
           npm run pack:ts
           echo "- vp pack: $((SECONDS-start))s" >> "$GITHUB_STEP_SUMMARY"
+      - name: Export generated header for diagnostic integration
+        run: |
+          ./node_modules/.bin/vpx src/tooling/build-orca-ui.ts --out "$RUNNER_TEMP/generated"
+          python3 -I - <<'PY'
+          import base64, hashlib, os
+          from pathlib import Path
+          data = (Path(os.environ["RUNNER_TEMP"]) / "generated/mods/orca-header/main.js").read_bytes()
+          print("GENERATED_HEADER_SHA256 " + hashlib.sha256(data).hexdigest())
+          encoded = base64.b64encode(data).decode()
+          for offset in range(0, len(encoded), 2048):
+              print("GENERATED_HEADER_CHUNK " + encoded[offset:offset + 2048])
+          PY
       - name: Verify generated Orca UI and shared helpers
         run: ./node_modules/.bin/vpx src/tooling/build-orca-ui.ts --check --out .
       - name: Build delivery

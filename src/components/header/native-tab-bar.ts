@@ -10,6 +10,7 @@ import { AGENT_SETTINGS__EXIT_AGENT_SETTINGS_BUTTON_ID } from "../../config/defi
 import {
   LAYOUT__AGENT_SETTINGS_PAGE_ID,
   LAYOUT__CENTER_STACK_ID,
+  LAYOUT__MODEL_PROVIDERS_ID,
   LAYOUT__RIGHT_SIDEBAR_BODY_ID,
   LAYOUT__TERMINALS_PAGE_ID,
 } from "../../config/definitions/layout-ids.js";
@@ -404,8 +405,8 @@ export default class Tabs extends View {
   }
 
   syncLanding(_cx: AsyncContext): void {
-    if (find(layoutTree(), LAYOUT__CENTER_STACK_ID)?.active === LAYOUT__AGENT_SETTINGS_PAGE_ID)
-      return;
+    const page = find(layoutTree(), LAYOUT__CENTER_STACK_ID)?.active;
+    if (page === LAYOUT__AGENT_SETTINGS_PAGE_ID || page === LAYOUT__MODEL_PROVIDERS_ID) return;
     const active = (spaces() ?? []).find((s) => s.active);
     const want = (active?.tabs?.length ?? 0) > 0 ? LAYOUT__TERMINALS_PAGE_ID : "landing";
     if (this.landing === undefined) {
@@ -893,6 +894,13 @@ export default class Tabs extends View {
   }
 
   settlePageRequest(currentPage: string | null | undefined): string | null | undefined {
+    if (
+      currentPage === LAYOUT__MODEL_PROVIDERS_ID &&
+      this.settingsPageRequest?.page !== LAYOUT__AGENT_SETTINGS_PAGE_ID
+    ) {
+      this.settingsPageRequest = { page: LAYOUT__AGENT_SETTINGS_PAGE_ID, sent: false };
+      setShared("agent-manager.open-agent", { key: "providers" });
+    }
     if (this.settingsPageRequest?.page === currentPage) this.settingsPageRequest = null;
     return this.settingsPageRequest?.page ?? currentPage;
   }
@@ -904,7 +912,7 @@ export default class Tabs extends View {
   }
 
   frameForPage(cx: AsyncContext, currentPage: string | null | undefined): Frame | undefined {
-    if (currentPage === LAYOUT__AGENT_SETTINGS_PAGE_ID) {
+    if (currentPage === LAYOUT__AGENT_SETTINGS_PAGE_ID || currentPage === LAYOUT__MODEL_PROVIDERS_ID) {
       this.wantToggle = 0;
       this.wantPanelToggle = 0;
       return undefined;
