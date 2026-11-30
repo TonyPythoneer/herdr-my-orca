@@ -39,6 +39,7 @@ export const AGENT_SETTINGS__LAUNCH_ACTION_BAR_ID = "agent-settings--launch-acti
 export const AGENT_SETTINGS__MODEL_PROVIDERS_ID = "agent-settings--model-providers";
 export const AGENT_SETTINGS__AVATAR_HIGHLIGHT_ID_PREFIX = "agent-settings--avatar-highlight-";
 export const AGENT_SETTINGS__AGENT_ROW_ID_PREFIX = "agent-settings--agent-row-";
+export const AGENT_SETTINGS__AGENT_DETAIL_ID_PREFIX = "agent-settings--agent-detail-";
 export const AGENT_SETTINGS__SELECT_PROVIDER_ID_PREFIX = "agent-settings--select-provider-";
 export const AGENT_SETTINGS__AGENT_ROW_PROVIDER_ID_PREFIX = "agent-settings--agent-row-provider-";
 export const AGENT_SETTINGS__LIST_ITEM_ID_PREFIX = "agent-settings--list-item-";

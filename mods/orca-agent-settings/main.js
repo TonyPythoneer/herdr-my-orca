@@ -1,5 +1,6 @@
-import { SPECS } from "./agent-launch-specs.js";
 import { AGENT_SETTINGS__AGENT_AVAILABILITY_SWITCH_ID_PREFIX, AGENT_SETTINGS__AGENT_CATALOG_LIST_ID_PREFIX } from "./agent-settings-page-ids.js";
+import { SPECS } from "./agent-launch-specs.js";
+import { AGENT_SETTINGS__AGENT_DETAIL_ID_PREFIX, AGENT_SETTINGS__INSTALL_GUIDE_LINK_ID_PREFIX } from "./agent-settings-ids.js";
 import { LIST_ROW_HEIGHT, applyFreshInstalled, argsToText, checkArgs, checkCommands, commandCheckScript, commandPathScript, createRunOverrideReader, defaultRun, draftRun, formatArgv, homepageFor, isBuiltinAgent, listViewportHeight, parseCommandCheck, parseCommandPath, parseManagerConfig, programsTextError, programsUpdate, readRunOverride, serializeManagerConfig, splitInventory, writeRunOverride, writeRunOverrides } from "./state.js";
 import { PERMISSION_LABELS, permissionChoices, readPermission, reconcilePermissions, supportsPermissions, withPermission } from "./permissions.js";
 import { defaultPermissionNotice, planDefaultPermission } from "./permission-plan.js";
@@ -1986,8 +1987,8 @@ var AgentManager = class extends View {
 	}
 	agentDetailHeader(row, t) {
 		const status = this.installationStatus(row);
-		const guide = () => row.homepage ? Link.new("am-detail-install-" + row.key).href(row.homepage).tooltip("Open installation guide").child(div().px(12).h(30).flex().items_center().rounded(7).border_1().border_color(t.border).text_color(t.accent).child("Install")) : div().text_size(12).text_color(t.muted).child("No verified installation guide is available for this CLI.");
-		return v_flex().id("am-agent-detail-" + row.key).w_full().gap(14).child(h_flex().items_center().gap(12).child(div().size(52).rounded_full().bg(t.surface).flex().items_center().justify_center().child(icon(row, 32, t))).child(v_flex().flex_1().gap(4).child(div().text_size(20).font_semibold().text_color(t.foreground).child(row.name)).child(div().text_size(11).text_color(t.muted).child(status + (row.key === "freebuff" ? " · Unofficial" : " · Official")))).when(row.installed === false, (el) => el.child(guide())));
+		const guide = () => row.homepage ? Link.new(`${AGENT_SETTINGS__INSTALL_GUIDE_LINK_ID_PREFIX}${row.key}`).href(row.homepage).tooltip("Open installation guide").child(div().px(12).h(30).flex().items_center().rounded(7).border_1().border_color(t.border).text_color(t.accent).child("Install")) : div().text_size(12).text_color(t.muted).child("No verified installation guide is available for this CLI.");
+		return v_flex().id(`${AGENT_SETTINGS__AGENT_DETAIL_ID_PREFIX}${row.key}`).w_full().gap(14).child(h_flex().items_center().gap(12).child(div().size(52).rounded_full().bg(t.surface).flex().items_center().justify_center().child(icon(row, 32, t))).child(v_flex().flex_1().gap(4).child(div().text_size(20).font_semibold().text_color(t.foreground).child(row.name)).child(div().text_size(11).text_color(t.muted).child(status + (row.key === "freebuff" ? " · Unofficial" : " · Official")))).when(row.installed === false, (el) => el.child(guide())));
 	}
 	agentDetail(row, t, cx) {
 		const detail = this.agentDetailHeader(row, t);

@@ -16,8 +16,8 @@ My [Herdr](https://herdr.dev) config: an Orca-style window built from Herdr's la
   that space's port; everything else is external. Rows reveal open-in-browser, copy and, for a
   port one of the spaces owns, Stop. The bar scans every 30 seconds; `herdr-app do orca-status-ports.open`
   opens the popover from a key.
-- **Usage**: the bottom bar shows Claude, Codex and opencode usage (`orca-status-bar/`). Claude and
-  Codex read what the CLIs already write on this computer; Claude's quota comes live from
+- **Usage**: the bottom bar shows Claude, Codex, opencode, Antigravity and OMP usage
+  (`orca-status-bar/`). Claude and Codex read what the CLIs already write on this computer; Claude's quota comes live from
   Claude Code's own `rate_limits` statusline feed, with Anthropic's usage API only as the idle
   fallback (its token is read from the macOS Keychain and never written anywhere). Cached in
   `~/.cache/herdr-usage/`.
@@ -26,8 +26,11 @@ My [Herdr](https://herdr.dev) config: an Orca-style window built from Herdr's la
   tab moves into that worktree's space, so the sidebar lists it under the branch, and the agent
   keeps running (`terminal.park` → `terminal.keep`, no restart). A space left without tabs gets
   one, a named tab keeps its name, and the window only follows when the moved tab was on screen.
-  The watcher is `orca-status-bar/wt-follow.js` in the always-mounted bottom bar: it reads each agent's
-  own process folder (`hc get` → `foreground.cwd`) and polls every 3 s.
+  The always-mounted bottom bar uses `WorktreeFollow` from
+  `src/composables/bottom-status-bar/worktree-follow.ts` (delivered as
+  `orca-status-bar/worktree-follow.js`): it reads each agent's process folder
+  (`hc get` → `foreground.cwd`) and polls every 3 s. `wt-follow.js` contains its worktree planning
+  helpers.
 - **Custom**: `orca-tab-dropdown` (the "Start an agent" menu with the `>` Agent Launch Options action), `orca-agent-flyout` (the Agent Launch Options panel with model and effort choices, cached per CLI version), `orca-header` and `orca-right-sidebar-placeholders` changes.
 - **Refresh branches**: the Projects header's Workspace options popup starts with it. It asks
   `orca-sidebar-projects` (`orca-sidebar-projects.refresh`) to re-read every project it knows — open or closed —
@@ -89,6 +92,8 @@ Same core as Orca desktop (MIT, Lovecast Inc.), read from its public source:
   reads the newest session that has them. (Orca gets the same values from `codex app-server`'s
   `account/rateLimits/read`, the chatgpt.com backend, or a hidden `/status` PTY when those fail.)
 - **opencode.** Its SQLite database, tokens since the daily reset.
+- **Antigravity.** The `agy` CLI returns its usage windows through `/usage` in JSON mode.
+- **OMP.** The `omp usage --json` command returns usage windows for the providers it reports.
 
 Herdr mods cannot receive a process's output directly, so the push channel is the folder that
 process writes into: `watchFolder` wakes the bar the moment Claude, Codex or opencode write

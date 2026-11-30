@@ -30,6 +30,10 @@ import {
   AGENT_SETTINGS__AGENT_CATALOG_LIST_ID_PREFIX,
 } from "../../config/definitions/ui-ids/agent-settings-page-ids.js";
 import {
+  AGENT_SETTINGS__AGENT_DETAIL_ID_PREFIX,
+  AGENT_SETTINGS__INSTALL_GUIDE_LINK_ID_PREFIX,
+} from "../../config/definitions/ui-ids/agent-settings-ids.js";
+import {
   LIST_ROW_HEIGHT,
   applyFreshInstalled,
   argsToText,
@@ -2543,7 +2547,7 @@ export default class AgentManager extends View {
     const status = this.installationStatus(row);
     const guide = () =>
       row.homepage
-        ? Link.new("am-detail-install-" + row.key)
+        ? Link.new(`${AGENT_SETTINGS__INSTALL_GUIDE_LINK_ID_PREFIX}${row.key}`)
             .href(row.homepage)
             .tooltip("Open installation guide")
             .child(
@@ -2563,7 +2567,7 @@ export default class AgentManager extends View {
             .text_color(t.muted)
             .child("No verified installation guide is available for this CLI.");
     return v_flex()
-      .id("am-agent-detail-" + row.key)
+      .id(`${AGENT_SETTINGS__AGENT_DETAIL_ID_PREFIX}${row.key}`)
       .w_full()
       .gap(14)
       .child(
