@@ -62,7 +62,7 @@ Selection-list and scroll-viewport implementations in the agent-launch product c
 
 ### Duplicate visual assets
 
-The 178 delivered SVGs have **0 byte-identical SHA-256 groups**. A structural comparison that ignores XML formatting and root `class` but retains viewBox, dimensions, paint attributes and path data found 13 exact equivalence groups (28 files total). Active source paths use one canonical chevron-right asset after confirming identical viewBox, dimensions, paint attributes, and path data. One older generated `mods/orca-sidebar-projects/cards.js` still refers to the files-named alias, so that asset remains until its source is recovered or the generated artifact is retired.
+The 178 delivered SVGs have **0 byte-identical SHA-256 groups**. A structural comparison that ignores XML formatting and root `class` but retains viewBox, dimensions, paint attributes and path data found 13 exact equivalence groups (28 files total). Active source paths use one canonical chevron-right asset after confirming identical viewBox, dimensions, paint attributes, and path data. The Source Control golden's `renders/hovered-failed-note` tree now records the exact path mapping from `chevron-right--orca-changes.svg` to `chevron-right--orca-agent-settings.svg`; temporarily restoring the old mapping reproduces the previous digest with all other golden entries unchanged. One older generated `mods/orca-sidebar-projects/cards.js` still refers to the files-named alias, so that asset remains until its source is recovered or the generated artifact is retired.
 
 - `workflow--orca-pane-header.svg`, `workflow--orca-right-sidebar-placeholders.svg`, `workflow--orca-context-menu.svg`
 - `ellipsis--orca-files.svg`, `ellipsis--orca-pane-header.svg`
