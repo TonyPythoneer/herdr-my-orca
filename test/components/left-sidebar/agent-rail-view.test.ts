@@ -133,7 +133,8 @@ it("the rail lists Global, then installed agents, then missing agents in each gr
     at("sidebar-projects--select-agent-codex") < at("sidebar-projects--select-agent-freebuff"),
   );
   assert.ok(
-    at("agent-settings--add-more-selection-provider") > at("sidebar-projects--select-agent-freebuff"),
+    at("agent-settings--add-more-selection-provider") >
+      at("sidebar-projects--select-agent-freebuff"),
   );
 });
 
@@ -334,7 +335,7 @@ it("the agent availability switch hit target matches the rendered track", () => 
   assert.ok(track);
 });
 
-it("agent, provider and global selection IDs are independent and stable across list changes", () => {
+it("agent, provider and global selection IDs stay independent across list changes", () => {
   const providerRows: ProviderRow[] = [
     { id: "claude", name: "Claude provider" },
     { id: "global", name: "Global provider" },
