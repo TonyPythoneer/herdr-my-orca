@@ -42,6 +42,9 @@ function trafficLightPadding(root, w) {
 function newSplitOverlay(half, t) {
 	return div().absolute().left(half.left).top(half.top).w(half.width).h(half.height).bg("#3b82f633").border_2().border_color("#3b82f680").rounded(4).child(div().absolute().bottom(8).left(8).px(6).py(2).rounded(2).text_size(11).font_medium().text_color(t.solid_foreground).bg("#5b8def33").child("New split"));
 }
+function isSettingsPage(page) {
+	return page === "agent-settings" || page === "model-providers";
+}
 var Tabs = class extends View {
 	nativePinned;
 	nativeHeaderWidth;
@@ -223,7 +226,7 @@ var Tabs = class extends View {
 	}
 	syncLanding(_cx) {
 		const page = find(layoutTree(), LAYOUT__CENTER_STACK_ID)?.active;
-		if (page === "agent-settings" || page === "model-providers") return;
+		if (isSettingsPage(page)) return;
 		const want = ((spaces() ?? []).find((s) => s.active)?.tabs?.length ?? 0) > 0 ? LAYOUT__TERMINALS_PAGE_ID : "landing";
 		if (this.landing === void 0) {
 			const stack = find(layoutTree(), LAYOUT__CENTER_STACK_ID);
@@ -595,7 +598,7 @@ var Tabs = class extends View {
 		});
 	}
 	frameForPage(cx, currentPage) {
-		if (currentPage === "agent-settings" || currentPage === "model-providers") {
+		if (isSettingsPage(currentPage)) {
 			this.wantToggle = 0;
 			this.wantPanelToggle = 0;
 			return;

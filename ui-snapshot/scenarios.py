@@ -61,9 +61,9 @@ safe_tasks_fixture={"version":1,"tasks":[
 PERM="Each agent's own settings"
 
 CASES = [
-    case("Workspace options popup","orca-workspace-settings","Workspace options",(204,97),overlay="orca-workspace-settings"),
-    case("Collapse project groups","orca-workspace-settings orca-sidebar-projects","Collapse all projects",(76,97),group="expand",beforeText=["primary"],afterText=["sample-project"],absentText=["primary"],evidenceRegion=LEFT),
-    case("Expand project groups","orca-workspace-settings orca-sidebar-projects","Expand all projects",(76,97),group="collapse",afterText=["primary"],evidenceRegion=LEFT),
+    case("Workspace options popup","orca-workspace-settings","Workspace options",(260,97),overlay="orca-workspace-settings"),
+    case("Collapse project groups","orca-workspace-settings orca-sidebar-projects","Collapse all projects",(231,97),group="expand",beforeText=["primary"],afterText=["sample-project"],absentText=["primary"],evidenceRegion=LEFT),
+    case("Expand project groups","orca-workspace-settings orca-sidebar-projects","Expand all projects",(231,97),group="collapse",afterText=["primary"],evidenceRegion=LEFT),
     case("Project group disclosure","orca-sidebar-projects","sample-project",visible=True,region=LEFT,group="expand",beforeText=["primary"],afterText=["sample-project"],absentText=["primary"],evidenceRegion=LEFT),
     case("Project group expand","orca-sidebar-projects","sample-project",visible=True,region=LEFT,group="collapse",afterText=["primary"],evidenceRegion=LEFT),
     case("Project group context menu","orca-sidebar-projects orca-context-menu","sample-project",visible=True,region=LEFT,group="expand",right=True,overlay="orca-context-menu",afterText=["Open worktree","Copy Path","Delete all tabs"],closedText=["sample-project"],closedAbsent=["New worktree"]),
@@ -80,7 +80,7 @@ CASES = [
     case("Agent history tab","orca-right-sidebar-header orca-right-sidebar-agents","Agents",(809,47),mouse_only=True,afterText=["Agent Session History"]),
     case("Agent manager footer","orca-status-footer orca-agent-settings","Agents",(17,671),mouse_only=True,afterText=["Global Agent Settings"],pageAfter="agent-settings",allowTransientRuntimeErrors=["can't render at a zero size"]),
     case("Agent manager: global permissions dropdown","orca-agent-settings",PERM,visible=True,region=DETAIL,page="agent-settings",popover=True,afterText=["Ask for approval","Approve for me"],closedText=[PERM],closedAbsent=["Approve for me"],allowSetupRuntimeErrors=["can't render at a zero size"],allowTransientRuntimeErrors=["can't render at a zero size"]),
-    case("Agent manager: provider editor","orca-agent-settings","Add model provider",(38,625),page="agent-settings",prepare=[scroll(40,560),scroll(40,560)],afterText=["Add model provider","Test and save"],allowSetupRuntimeErrors=["can't render at a zero size"]),
+    case("Agent manager: provider editor","orca-agent-settings","Add model provider",(38,625),page="agent-settings",prepare=[scroll(40,560),scroll(40,560)],afterText=["Add model provider","Test and save"],absentText=["Delete"],allowSetupRuntimeErrors=["can't render at a zero size"]),
     case("Task management footer","orca-status-footer orca-tasks","Tasks",(43,671),mouse_only=True,afterText=["Task management"],pageAfter="tasks",allowSetupRuntimeErrors=["can't render at a zero size"],allowTransientRuntimeErrors=["can't render at a zero size"]),
     case("Task management: JSON editor","orca-tasks","Edit JSON",visible=True,region=TASK_PAGE,page="tasks",afterText=["Close JSON","Save","Cancel"],evidenceRegion=TASK_PAGE,allowSetupRuntimeErrors=["can't render at a zero size"],follow=[
         {"kind":"paste","label":"version","region":(.30,.29,.64,.76),"occurrence":"bottom","value":cancel_fixture_json,"afterText":["snapshot-cancel"],"evidenceRegion":(.30,.29,.64,.76)},

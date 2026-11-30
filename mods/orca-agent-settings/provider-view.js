@@ -163,7 +163,7 @@ function providerFormActions(owner, card, t) {
 		px: 12,
 		color: t.accent,
 		disabled: card.testing
-	})).when(!card.id, (inner) => inner.child(cancelNewProviderButton(owner, card, t))).when(card.status !== void 0, (inner) => inner.child(div().flex_1().min_w(120).text_size(11).text_color(statusColor).child(card.status.text ?? ""))).when(card.status === void 0, (inner) => inner.child(div().flex_1())).when(card.id !== void 0, (inner) => inner.child(owner.button(`${AGENT_SETTINGS__DELETE_PROVIDER_BUTTON_ID_PREFIX}${card.id}`, "Delete", t, (_e, cx) => owner.deleteProvider(card, cx), {
+	})).when(!card.id, (inner) => inner.child(cancelNewProviderButton(owner, card, t))).when(card.status !== null, (inner) => inner.child(div().flex_1().min_w(120).text_size(11).text_color(statusColor).child(card.status?.text ?? ""))).when(card.status === null, (inner) => inner.child(div().flex_1())).when(card.id !== null, (inner) => inner.child(owner.button(`${AGENT_SETTINGS__DELETE_PROVIDER_BUTTON_ID_PREFIX}${card.id}`, "Delete", t, (_e, cx) => owner.deleteProvider(card, cx), {
 		height: 26,
 		px: 10,
 		color: t.blocked,

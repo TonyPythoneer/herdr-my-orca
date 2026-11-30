@@ -624,18 +624,18 @@ function providerFormActions(
       ),
     )
     .when(!card.id, (inner) => inner.child(cancelNewProviderButton(owner, card, t)))
-    .when(card.status !== undefined, (inner) =>
+    .when(card.status !== null, (inner) =>
       inner.child(
         div()
           .flex_1()
           .min_w(120)
           .text_size(11)
           .text_color(statusColor)
-          .child(card.status!.text ?? ""),
+          .child(card.status?.text ?? ""),
       ),
     )
-    .when(card.status === undefined, (inner) => inner.child(div().flex_1()))
-    .when(card.id !== undefined, (inner) =>
+    .when(card.status === null, (inner) => inner.child(div().flex_1()))
+    .when(card.id !== null, (inner) =>
       inner.child(
         owner.button(
           `${AGENT_SETTINGS__DELETE_PROVIDER_BUTTON_ID_PREFIX}${card.id}`,

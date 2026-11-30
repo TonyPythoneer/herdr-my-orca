@@ -886,10 +886,10 @@ export default class AgentManager extends View {
 
     this.loadEditorRun(editor, newRun ?? defaultRun(row.key) ?? row.run);
     this.savedKey = row.key;
-    cx.timer.after(SAVED_NOTICE_MS, () => {
+    cx.timer.after(SAVED_NOTICE_MS, (timerCx) => {
       if (this.savedKey === row.key) {
         this.savedKey = null;
-        cx.notify();
+        timerCx.notify();
       }
     });
 
@@ -1191,10 +1191,10 @@ export default class AgentManager extends View {
   ): void {
     this.permissionNotice = { text, tone, retry };
     cx.notify();
-    cx.timer.after(PERMISSION_NOTICE_MS, () => {
+    cx.timer.after(PERMISSION_NOTICE_MS, (timerCx) => {
       if (this.permissionNotice?.text === text && !this.permissionNotice.retry) {
         this.permissionNotice = null;
-        cx.notify();
+        timerCx.notify();
       }
     });
   }
