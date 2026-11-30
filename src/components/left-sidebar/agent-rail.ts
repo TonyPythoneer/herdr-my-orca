@@ -13,8 +13,8 @@ export type AgentListRow = {
 };
 
 export type AgentListGeometry = {
-  avatarLeft: number;
-  avatarTop: number;
+  logoButtonLeft: number;
+  logoButtonTop: number;
   indicatorLeft: number;
   indicatorTop: number;
   indicatorHeight: number;
@@ -30,8 +30,9 @@ export function agentListGeometry(selected = false, hovered = false): AgentListG
     : SidebarUI.SELECTION_INDICATOR__IDLE_HEIGHT_PX;
   const height = selected ? SidebarUI.SELECTION_INDICATOR__SELECTED_HEIGHT_PX : idleHeight;
   return {
-    avatarLeft: (SidebarUI.SIDEBAR__WIDTH_PX - SidebarUI.AVATAR__SIZE_PX) / 2,
-    avatarTop: (SidebarUI.ROW__HEIGHT_PX - SidebarUI.AVATAR__SIZE_PX) / 2,
+    logoButtonLeft:
+      (SidebarUI.SIDEBAR__WIDTH_PX - SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_SIZE_PX) / 2,
+    logoButtonTop: (SidebarUI.ROW__HEIGHT_PX - SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_SIZE_PX) / 2,
     indicatorLeft: 0,
     indicatorTop: (SidebarUI.ROW__HEIGHT_PX - height) / 2,
     indicatorHeight: height,

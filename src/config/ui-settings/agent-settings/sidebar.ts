@@ -1,7 +1,7 @@
 export const SIDEBAR__WIDTH_PX = 76;
 export const ROW__HEIGHT_PX = 60;
-export const AVATAR__SIZE_PX = 46;
-export const AVATAR__RADIUS_PX = 13;
+export const AGENT_LIST_ITEM__LOGO_BUTTON_SIZE_PX = 46;
+export const AGENT_LIST_ITEM__LOGO_BUTTON_RADIUS_PX = 13;
 export const SELECTION_INDICATOR__WIDTH_PX = 5;
 export const SELECTION_INDICATOR__IDLE_HEIGHT_PX = 10;
 export const SELECTION_INDICATOR__SELECTED_HEIGHT_PX = 40;

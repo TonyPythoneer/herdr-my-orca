@@ -96,7 +96,7 @@ type AgentListState = {
   global: boolean;
   selected: boolean;
   hovered: boolean;
-  tileHovered: boolean;
+  logoButtonHovered: boolean;
   geometry: AgentListGeometry;
   label: string;
 };
@@ -114,7 +114,8 @@ type ProviderState = {
 
 const MOTION = { duration: 200, easing: "ease-out" } as const;
 const LITELLM_ICON = "mods/orca-assets/litellm_favicon_light_32.png";
-const AVATAR_RIGHT = (SidebarUI.SIDEBAR__WIDTH_PX + SidebarUI.AVATAR__SIZE_PX) / 2;
+const LOGO_BUTTON_RIGHT =
+  (SidebarUI.SIDEBAR__WIDTH_PX + SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_SIZE_PX) / 2;
 const HEALTH_LABEL: Record<string, string | undefined> = {
   healthy: "Healthy",
   checking: "Checking",
@@ -180,7 +181,7 @@ function getAgentSelectionState(owner: AgentListOwner, row: AgentListRow): Agent
     global,
     selected,
     hovered,
-    tileHovered: hovered && owner.agentListControlHover !== row.key,
+    logoButtonHovered: hovered && owner.agentListControlHover !== row.key,
     geometry: agentListGeometry(selected, hovered),
     label: global ? "Global Agent Settings" : (row.name ?? ""),
   };
@@ -206,11 +207,11 @@ function indicator(id: string, g: AgentListGeometry, t: AgentListTheme): NativeE
     );
 }
 
-function avatar(
+function agentLogoButton(
   owner: AgentListOwner,
   row: AgentListRow,
   t: AgentListTheme,
-  tile: Color,
+  logoButtonFill: Color,
   s: AgentListState,
 ): NativeElement {
   const selectId = s.global
@@ -219,11 +220,11 @@ function avatar(
   return div()
     .id(selectId)
     .absolute()
-    .left(s.geometry.avatarLeft)
-    .top(s.geometry.avatarTop)
-    .size(SidebarUI.AVATAR__SIZE_PX)
-    .rounded(SidebarUI.AVATAR__RADIUS_PX)
-    .bg(tile)
+    .left(s.geometry.logoButtonLeft)
+    .top(s.geometry.logoButtonTop)
+    .size(SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_SIZE_PX)
+    .rounded(SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_RADIUS_PX)
+    .bg(logoButtonFill)
     .flex()
     .items_center()
     .justify_center()
@@ -237,9 +238,9 @@ function avatar(
         .id(`${SIDEBAR_PROJECTS__AGENT_AVATAR_HIGHLIGHT_ID_PREFIX}${row.key}`)
         .absolute()
         .inset_0()
-        .rounded(SidebarUI.AVATAR__RADIUS_PX)
+        .rounded(SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_RADIUS_PX)
         .bg(t.hover)
-        .opacity(s.selected || s.tileHovered ? 1 : 0)
+        .opacity(s.selected || s.logoButtonHovered ? 1 : 0)
         .transition("opacity", MOTION),
     )
     .child(
@@ -264,7 +265,7 @@ export function agentListItem(
   owner: AgentListOwner,
   row: AgentListRow,
   t: AgentListTheme,
-  tile: Color = t.raised,
+  logoButtonFill: Color = t.raised,
 ): NativeElement {
   const s = getAgentSelectionState(owner, row);
   const control = s.global || row.installed === undefined ? null : agentListControl(row);
@@ -284,7 +285,7 @@ export function agentListItem(
         t,
       ),
     )
-    .child(avatar(owner, row, t, tile, s))
+    .child(agentLogoButton(owner, row, t, logoButtonFill, s))
     .child(agentAvailabilityAction(owner, row, t, control, s.label));
 }
 
@@ -325,10 +326,10 @@ function providerLogo(owner: AgentListOwner, s: ProviderState, t: AgentListTheme
   return div()
     .id(`${SIDEBAR_PROJECTS__SELECT_PROVIDER_ID_PREFIX}${s.id}`)
     .absolute()
-    .left(s.geometry.avatarLeft)
-    .top(s.geometry.avatarTop)
-    .size(SidebarUI.AVATAR__SIZE_PX)
-    .rounded(SidebarUI.AVATAR__RADIUS_PX)
+    .left(s.geometry.logoButtonLeft)
+    .top(s.geometry.logoButtonTop)
+    .size(SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_SIZE_PX)
+    .rounded(SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_RADIUS_PX)
     .bg(t.surface)
     .flex()
     .items_center()
@@ -345,7 +346,13 @@ function providerLogo(owner: AgentListOwner, s: ProviderState, t: AgentListTheme
         .flex()
         .items_center()
         .justify_center()
-        .child(hoverHighlight(s.hovered && !s.selected, t, SidebarUI.AVATAR__RADIUS_PX))
+        .child(
+          hoverHighlight(
+            s.hovered && !s.selected,
+            t,
+            SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_RADIUS_PX,
+          ),
+        )
         .child(
           s.src
             ? image(s.src).w(28).h(28).rounded(6)
@@ -423,9 +430,9 @@ function providerAddItem(owner: AgentListOwner, t: AgentListTheme): NativeElemen
       div()
         .id(AGENT_SETTINGS__SELECT_PROVIDER_ADD_ID)
         .absolute()
-        .left(g.avatarLeft)
-        .top(g.avatarTop)
-        .size(SidebarUI.AVATAR__SIZE_PX)
+        .left(g.logoButtonLeft)
+        .top(g.logoButtonTop)
+        .size(SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_SIZE_PX)
         .rounded_full()
         .border_1()
         .border_dashed()
@@ -457,7 +464,7 @@ function controlHover(owner: AgentListOwner, key: string, hovered: boolean, cx: 
 function globalAction(owner: AgentListOwner, t: AgentListTheme, label: string): NativeElement {
   return div()
     .absolute()
-    .left(AVATAR_RIGHT - 20)
+    .left(LOGO_BUTTON_RIGHT - 20)
     .top(39)
     .size(20)
     .rounded_full()
@@ -479,7 +486,7 @@ function AgentAvailabilitySwitch(
   t: AgentListTheme,
   checked: boolean,
 ): NativeElement {
-  const switchLeft = AVATAR_RIGHT - SidebarUI.ENABLE_SWITCH__WIDTH_PX;
+  const switchLeft = LOGO_BUTTON_RIGHT - SidebarUI.ENABLE_SWITCH__WIDTH_PX;
   return div()
     .id(`${SIDEBAR_PROJECTS__AGENT_ENABLE_SWITCH_ID_PREFIX}${row.key}`)
     .absolute()
@@ -560,7 +567,7 @@ function installAction(owner: AgentListOwner, row: AgentListRow, t: AgentListThe
         .child(hit);
   return div()
     .absolute()
-    .left(AVATAR_RIGHT - 26)
+    .left(LOGO_BUTTON_RIGHT - 26)
     .top(33)
     .w(30)
     .h(27)

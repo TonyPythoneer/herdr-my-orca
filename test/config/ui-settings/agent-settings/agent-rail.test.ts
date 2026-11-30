@@ -9,7 +9,7 @@ import {
   type AgentListRow,
 } from "../../../../src/components/left-sidebar/agent-rail.js";
 
-it("global and every agent indicator are centered on the rounded-square avatar", () => {
+it("global and every agent indicator are centered on the rounded-square logo button", () => {
   for (const offset of [0, 60, 120, 330, -180]) {
     for (const [selected, hovered] of [
       [true, false],
@@ -19,16 +19,19 @@ it("global and every agent indicator are centered on the rounded-square avatar",
     ]) {
       const g = agentListGeometry(selected, hovered);
       assert.equal(
-        offset + g.avatarTop + SidebarUI.AVATAR__SIZE_PX / 2,
+        offset + g.logoButtonTop + SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_SIZE_PX / 2,
         offset + g.indicatorTop + g.indicatorHeight / 2,
       );
       assert.equal(g.indicatorLeft, 0);
-      assert.equal(g.avatarLeft + SidebarUI.AVATAR__SIZE_PX / 2, SidebarUI.SIDEBAR__WIDTH_PX / 2);
+      assert.equal(
+        g.logoButtonLeft + SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_SIZE_PX / 2,
+        SidebarUI.SIDEBAR__WIDTH_PX / 2,
+      );
     }
   }
   assert.equal(agentListGeometry().indicatorHeight, SidebarUI.SELECTION_INDICATOR__IDLE_HEIGHT_PX);
   assert.equal(agentListGeometry(true).indicatorTop, 10);
-  assert.equal(SidebarUI.AVATAR__RADIUS_PX, 13);
+  assert.equal(SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_RADIUS_PX, 13);
   assert.equal(
     SidebarUI.GROUP__LEFT_OFFSET_PX + SidebarUI.GROUP__WIDTH_PX / 2,
     SidebarUI.SIDEBAR__WIDTH_PX / 2,

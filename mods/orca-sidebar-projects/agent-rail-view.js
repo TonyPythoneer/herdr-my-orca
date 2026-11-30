@@ -1,7 +1,7 @@
 import { AGENT_SETTINGS__AGENT_ROW_PROVIDER_ADD_ID, AGENT_SETTINGS__GROUP_PANEL_MODEL_PROVIDERS_ID, AGENT_SETTINGS__SELECT_PROVIDER_ADD_ID, AGENT_SETTINGS__SIDEBAR_ID } from "./agent-settings-ids.js";
 import { SIDEBAR_PROJECTS__AGENT_AVATAR_HIGHLIGHT_ID_PREFIX, SIDEBAR_PROJECTS__AGENT_ENABLE_SWITCH_ID_PREFIX, SIDEBAR_PROJECTS__AGENT_GROUP_PANEL_ID_PREFIX, SIDEBAR_PROJECTS__AGENT_GROUP_TRIGGER_ID_PREFIX, SIDEBAR_PROJECTS__AGENT_INSTALL_LINK_ID_PREFIX, SIDEBAR_PROJECTS__AGENT_ROW_ID_PREFIX, SIDEBAR_PROJECTS__AGENT_ROW_PROVIDER_ID_PREFIX, SIDEBAR_PROJECTS__AGENT_SELECT_ID_PREFIX, SIDEBAR_PROJECTS__GLOBAL_SELECTION_INDICATOR_ID, SIDEBAR_PROJECTS__PROVIDER_SELECTION_INDICATOR_ID_PREFIX, SIDEBAR_PROJECTS__SELECTION_INDICATOR_ID_PREFIX, SIDEBAR_PROJECTS__SELECT_PROVIDER_ID_PREFIX } from "./sidebar-projects-ids.js";
 import { agentListControl, agentListGeometry, agentListRows, agentListViewport } from "./agent-rail.js";
-import { AVATAR__RADIUS_PX, AVATAR__SIZE_PX, ENABLE_SWITCH_THUMB__CHECKED_RIGHT_OFFSET_PX, ENABLE_SWITCH_THUMB__INSET_PX, ENABLE_SWITCH_THUMB__SIZE_PX, ENABLE_SWITCH__HEIGHT_PX, ENABLE_SWITCH__TOP_OFFSET_PX, ENABLE_SWITCH__WIDTH_PX, GROUP__GAP_PX, GROUP__LEFT_OFFSET_PX, GROUP__RADIUS_PX, GROUP__WIDTH_PX, ROW__HEIGHT_PX, SELECTION_INDICATOR__WIDTH_PX, SIDEBAR__WIDTH_PX } from "./sidebar.js";
+import { AGENT_LIST_ITEM__LOGO_BUTTON_RADIUS_PX, AGENT_LIST_ITEM__LOGO_BUTTON_SIZE_PX, ENABLE_SWITCH_THUMB__CHECKED_RIGHT_OFFSET_PX, ENABLE_SWITCH_THUMB__INSET_PX, ENABLE_SWITCH_THUMB__SIZE_PX, ENABLE_SWITCH__HEIGHT_PX, ENABLE_SWITCH__TOP_OFFSET_PX, ENABLE_SWITCH__WIDTH_PX, GROUP__GAP_PX, GROUP__LEFT_OFFSET_PX, GROUP__RADIUS_PX, GROUP__WIDTH_PX, ROW__HEIGHT_PX, SELECTION_INDICATOR__WIDTH_PX, SIDEBAR__WIDTH_PX } from "./sidebar.js";
 import { hoverHighlight } from "./selection-ui.js";
 import { applyAgentListOrder, dragSlot, moveInOrder, persistAgentListOrder, readAgentListOrder } from "./sidebar-order.js";
 import { div, image, svg } from "gpui-kit";
@@ -14,7 +14,7 @@ const MOTION = {
 	easing: "ease-out"
 };
 const LITELLM_ICON = "mods/orca-assets/litellm_favicon_light_32.png";
-const AVATAR_RIGHT = (76 + 46) / 2;
+const LOGO_BUTTON_RIGHT = (76 + 46) / 2;
 const HEALTH_LABEL = {
 	healthy: "Healthy",
 	checking: "Checking",
@@ -45,7 +45,7 @@ function getAgentSelectionState(owner, row) {
 		global,
 		selected,
 		hovered,
-		tileHovered: hovered && owner.agentListControlHover !== row.key,
+		logoButtonHovered: hovered && owner.agentListControlHover !== row.key,
 		geometry: agentListGeometry(selected, hovered),
 		label: global ? "Global Agent Settings" : row.name ?? ""
 	};
@@ -53,14 +53,14 @@ function getAgentSelectionState(owner, row) {
 function indicator(id, g, t) {
 	return div().absolute().left(g.indicatorLeft).top(0).bottom(0).w(5).flex().items_center().child(div().id(id).w_full().h(g.indicatorHeight).rounded_r(5).bg(t.foreground).transition("height", MOTION));
 }
-function avatar(owner, row, t, tile, s) {
+function agentLogoButton(owner, row, t, logoButtonFill, s) {
 	const selectId = s.global ? "agent-settings--select-global" : `${SIDEBAR_PROJECTS__AGENT_SELECT_ID_PREFIX}${row.key}`;
-	return div().id(selectId).absolute().left(s.geometry.avatarLeft).top(s.geometry.avatarTop).size(46).rounded(13).bg(tile).flex().items_center().justify_center().cursor_pointer().role("button").accessibility_label(s.label).tooltip(s.label).on_click((_e, cx) => owner.selectAgentList(row.key, cx)).child(div().id(`${SIDEBAR_PROJECTS__AGENT_AVATAR_HIGHLIGHT_ID_PREFIX}${row.key}`).absolute().inset_0().rounded(13).bg(t.hover).opacity(s.selected || s.tileHovered ? 1 : 0).transition("opacity", MOTION)).child(div().size_full().relative().flex().items_center().justify_center().child(s.global ? svg("mods/orca-assets/bot.svg").size(25).text_color(t.foreground) : div().when(!row.installed, (el) => el.opacity(.45)).child(icon(row, 28, t))).when(!s.global && owner.litellmEnabled, (el) => el.child(litellmBadge(t))));
+	return div().id(selectId).absolute().left(s.geometry.logoButtonLeft).top(s.geometry.logoButtonTop).size(46).rounded(13).bg(logoButtonFill).flex().items_center().justify_center().cursor_pointer().role("button").accessibility_label(s.label).tooltip(s.label).on_click((_e, cx) => owner.selectAgentList(row.key, cx)).child(div().id(`${SIDEBAR_PROJECTS__AGENT_AVATAR_HIGHLIGHT_ID_PREFIX}${row.key}`).absolute().inset_0().rounded(13).bg(t.hover).opacity(s.selected || s.logoButtonHovered ? 1 : 0).transition("opacity", MOTION)).child(div().size_full().relative().flex().items_center().justify_center().child(s.global ? svg("mods/orca-assets/bot.svg").size(25).text_color(t.foreground) : div().when(!row.installed, (el) => el.opacity(.45)).child(icon(row, 28, t))).when(!s.global && owner.litellmEnabled, (el) => el.child(litellmBadge(t))));
 }
-function agentListItem(owner, row, t, tile = t.raised) {
+function agentListItem(owner, row, t, logoButtonFill = t.raised) {
 	const s = getAgentSelectionState(owner, row);
 	const control = s.global || row.installed === void 0 ? null : agentListControl(row);
-	return div().id(`${SIDEBAR_PROJECTS__AGENT_ROW_ID_PREFIX}${row.key}`).relative().w(76).h(60).flex_none().on_hover(hoverTracker(owner, row.key)).child(indicator(s.global ? SIDEBAR_PROJECTS__GLOBAL_SELECTION_INDICATOR_ID : `${SIDEBAR_PROJECTS__SELECTION_INDICATOR_ID_PREFIX}${row.key}`, s.geometry, t)).child(avatar(owner, row, t, tile, s)).child(agentAvailabilityAction(owner, row, t, control, s.label));
+	return div().id(`${SIDEBAR_PROJECTS__AGENT_ROW_ID_PREFIX}${row.key}`).relative().w(76).h(60).flex_none().on_hover(hoverTracker(owner, row.key)).child(indicator(s.global ? SIDEBAR_PROJECTS__GLOBAL_SELECTION_INDICATOR_ID : `${SIDEBAR_PROJECTS__SELECTION_INDICATOR_ID_PREFIX}${row.key}`, s.geometry, t)).child(agentLogoButton(owner, row, t, logoButtonFill, s)).child(agentAvailabilityAction(owner, row, t, control, s.label));
 }
 function getProviderHealthStatusColor(health, t) {
 	return {
@@ -89,7 +89,7 @@ function providerState(owner, provider, t) {
 	};
 }
 function providerLogo(owner, s, t) {
-	return div().id(`${SIDEBAR_PROJECTS__SELECT_PROVIDER_ID_PREFIX}${s.id}`).absolute().left(s.geometry.avatarLeft).top(s.geometry.avatarTop).size(46).rounded(13).bg(t.surface).flex().items_center().justify_center().cursor_pointer().role("button").accessibility_label(s.label).tooltip(s.label).on_click((_e, cx) => owner.selectAgentList(s.key, cx)).child(div().size_full().relative().flex().items_center().justify_center().child(hoverHighlight(s.hovered && !s.selected, t, 13)).child(s.src ? image(s.src).w(28).h(28).rounded(6) : svg("mods/orca-assets/hard-drive.svg").size(28).text_color(t.muted)).child(div().absolute().right(2).bottom(2).size(11).rounded_full().bg(s.healthColor).border_2().border_color(t.raised).tooltip(s.label)));
+	return div().id(`${SIDEBAR_PROJECTS__SELECT_PROVIDER_ID_PREFIX}${s.id}`).absolute().left(s.geometry.logoButtonLeft).top(s.geometry.logoButtonTop).size(46).rounded(13).bg(t.surface).flex().items_center().justify_center().cursor_pointer().role("button").accessibility_label(s.label).tooltip(s.label).on_click((_e, cx) => owner.selectAgentList(s.key, cx)).child(div().size_full().relative().flex().items_center().justify_center().child(hoverHighlight(s.hovered && !s.selected, t, 13)).child(s.src ? image(s.src).w(28).h(28).rounded(6) : svg("mods/orca-assets/hard-drive.svg").size(28).text_color(t.muted)).child(div().absolute().right(2).bottom(2).size(11).rounded_full().bg(s.healthColor).border_2().border_color(t.raised).tooltip(s.label)));
 }
 function providerItem(owner, provider, t) {
 	const s = providerState(owner, provider, t);
@@ -100,7 +100,7 @@ function providerAddItem(owner, t) {
 	const selected = owner.agentListSelection === key;
 	const hovered = owner.agentListHover === key;
 	const g = agentListGeometry(selected, hovered);
-	return div().id(AGENT_SETTINGS__AGENT_ROW_PROVIDER_ADD_ID).relative().w(76).h(60).flex_none().on_hover(hoverTracker(owner, key)).child(div().absolute().left(g.indicatorLeft).top(0).bottom(0).w(5).flex().items_center().child(div().w_full().h(g.indicatorHeight).rounded_r(5).bg(t.foreground).transition("height", MOTION))).child(div().id(AGENT_SETTINGS__SELECT_PROVIDER_ADD_ID).absolute().left(g.avatarLeft).top(g.avatarTop).size(46).rounded_full().border_1().border_dashed().border_color(t.border).bg(t.surface).flex().items_center().justify_center().cursor_pointer().role("button").accessibility_label("Add model provider").tooltip("Add model provider").on_click((_e, cx) => owner.selectAgentList(key, cx)).hover((s) => s.bg(t.hover).border_color(t.accent)).text_size(23).line_height("23px").text_color(selected || hovered ? t.accent : t.muted).child("+"));
+	return div().id(AGENT_SETTINGS__AGENT_ROW_PROVIDER_ADD_ID).relative().w(76).h(60).flex_none().on_hover(hoverTracker(owner, key)).child(div().absolute().left(g.indicatorLeft).top(0).bottom(0).w(5).flex().items_center().child(div().w_full().h(g.indicatorHeight).rounded_r(5).bg(t.foreground).transition("height", MOTION))).child(div().id(AGENT_SETTINGS__SELECT_PROVIDER_ADD_ID).absolute().left(g.logoButtonLeft).top(g.logoButtonTop).size(46).rounded_full().border_1().border_dashed().border_color(t.border).bg(t.surface).flex().items_center().justify_center().cursor_pointer().role("button").accessibility_label("Add model provider").tooltip("Add model provider").on_click((_e, cx) => owner.selectAgentList(key, cx)).hover((s) => s.bg(t.hover).border_color(t.accent)).text_size(23).line_height("23px").text_color(selected || hovered ? t.accent : t.muted).child("+"));
 }
 function controlHover(owner, key, hovered, cx) {
 	const next = hovered ? key : null;
@@ -109,10 +109,10 @@ function controlHover(owner, key, hovered, cx) {
 	cx.notify();
 }
 function globalAction(owner, t, label) {
-	return div().absolute().left(AVATAR_RIGHT - 20).top(39).size(20).rounded_full().bg(t.raised).border_1().border_color(t.border).flex().items_center().justify_center().cursor_pointer().tooltip(label).on_click((_e, cx) => owner.selectAgentList("global", cx)).child(svg("mods/orca-assets/settings.svg").size(12).text_color(t.muted));
+	return div().absolute().left(LOGO_BUTTON_RIGHT - 20).top(39).size(20).rounded_full().bg(t.raised).border_1().border_color(t.border).flex().items_center().justify_center().cursor_pointer().tooltip(label).on_click((_e, cx) => owner.selectAgentList("global", cx)).child(svg("mods/orca-assets/settings.svg").size(12).text_color(t.muted));
 }
 function AgentAvailabilitySwitch(owner, row, t, checked) {
-	const switchLeft = AVATAR_RIGHT - 27;
+	const switchLeft = LOGO_BUTTON_RIGHT - 27;
 	return div().id(`${SIDEBAR_PROJECTS__AGENT_ENABLE_SWITCH_ID_PREFIX}${row.key}`).absolute().left(switchLeft).top(38).w(27).h(17).flex().items_center().justify_center().role("switch").checked(checked).accessibility_label("Enable " + row.name).on_hover((hovered, cx) => controlHover(owner, row.key, hovered, cx)).cursor_pointer().on_click((_e, cx) => {
 		cx.stop_propagation();
 		owner.toggleEnabled(row, cx);
@@ -125,7 +125,7 @@ function installAction(owner, row, t) {
 		cx.stop_propagation();
 		owner.selectAgentList(row.key, cx);
 	}).child(hit);
-	return div().absolute().left(AVATAR_RIGHT - 26).top(33).w(30).h(27).flex().items_center().justify_center().on_hover((hovered, cx) => controlHover(owner, row.key, hovered, cx)).child(action);
+	return div().absolute().left(LOGO_BUTTON_RIGHT - 26).top(33).w(30).h(27).flex().items_center().justify_center().on_hover((hovered, cx) => controlHover(owner, row.key, hovered, cx)).child(action);
 }
 function agentAvailabilityAction(owner, row, t, control, label) {
 	if (row.key === "global") return globalAction(owner, t, label);
