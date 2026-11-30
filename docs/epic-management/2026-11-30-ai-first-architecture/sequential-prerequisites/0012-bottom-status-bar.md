@@ -2,16 +2,16 @@
 
 ## Status
 
-- [x] Doing
+- [ ] Doing
   - `<Claude Code | Sonnet | Medium | 2026-11-30T21:47+08:00>`
   - `<ChatGPT | unknown | unknown | 2026-11-30>` (handed off by the maintainer; remote work rebased)
-- [ ] Done
+- [x] Done `<2026-11-30T21:50+08:00 | 533e4df6>`
 
 ## Metadata
 
 - Worktree: .worktrees/2026-11-30-ai-first-architecture/0012-bottom-status-bar
 - Branch: epic/2026-11-30-ai-first-architecture/0012-bottom-status-bar
-- Base: 342ae50c0f7a0becc0cb6dd479170d12a26a0d85
+- Base: b847e9e1
 - Target: refactor/ai-first-ui-architecture
 
 ## Scope
