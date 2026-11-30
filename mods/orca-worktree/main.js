@@ -1,8 +1,11 @@
 import { WORKTREE__BRANCH_ID_PREFIX, WORKTREE__BRANCH_LIST_ID, WORKTREE__CHECKOUT_ID_PREFIX, WORKTREE__CHECKOUT_LIST_ID, WORKTREE__ROOT_ID } from "./worktree-ids.js";
 import { themeColor } from "./theme-color.js";
-import { inspectRemoval, removalBlocker, removeWorktree } from "./remove.js";
-import { ROOT, addWorktree, ago, branchNameError, checkouts, loadBranchState, remoteHome, repoOf, slug, spaceOf, switchBlockerFor, switchToBranch, tilde } from "./helpers.js";
-import { WORKTREE_DIALOG__BRANCH_ROW_HEIGHT_PX, WORKTREE_DIALOG__CHECKOUT_ROW_HEIGHT_PX, WORKTREE_DIALOG__FILTER_INPUT_HEIGHT_PX, WORKTREE_DIALOG__FRAME_GAP_PX, WORKTREE_DIALOG__FRAME_PADDING_PX, WORKTREE_DIALOG__INPUT_FOCUS_DELAY_MS, WORKTREE_DIALOG__REMOVAL_LISTED_FILE_COUNT, WORKTREE_DIALOG__SPINNER_FRAMES, WORKTREE_DIALOG__SPINNER_FRAME_MS } from "./worktree-dialog.js";
+import { filterBranches, filterCheckouts, isBranchRow, isCheckout, selectedIndex, steppedSelectionKey } from "./composables/worktree-selection/worktree-selection.js";
+import { loadWorktreeRepoState } from "./services/worktrees/repo-state.js";
+import { removalBlocker, removeWorktree } from "./remove.js";
+import { ROOT, ago, createCheckout, loadBranchState, remoteHome, spaceOf, switchBlockerFor, switchToBranch, tilde } from "./helpers.js";
+import { WORKTREE_DIALOG__BRANCH_ROW_HEIGHT_PX, WORKTREE_DIALOG__CHECKOUT_ROW_HEIGHT_PX, WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX, WORKTREE_DIALOG__DISABLED_ROW_OPACITY, WORKTREE_DIALOG__EMPTY_LIST_PADDING_PX, WORKTREE_DIALOG__FILTER_INPUT_BORDER_WIDTH_PX, WORKTREE_DIALOG__FILTER_INPUT_HEIGHT_PX, WORKTREE_DIALOG__FILTER_INPUT_PADDING_X_PX, WORKTREE_DIALOG__FILTER_INPUT_RADIUS_PX, WORKTREE_DIALOG__FOOTER_GAP_PX, WORKTREE_DIALOG__FRAME_GAP_PX, WORKTREE_DIALOG__FRAME_PADDING_PX, WORKTREE_DIALOG__PATH_TEXT_SIZE_PX, WORKTREE_DIALOG__ROW_GAP_PX, WORKTREE_DIALOG__ROW_PADDING_X_PX, WORKTREE_DIALOG__ROW_RADIUS_PX, WORKTREE_DIALOG__SPINNER_FRAMES, WORKTREE_DIALOG__SPINNER_FRAME_MS, WORKTREE_DIALOG__TEXT_SIZE_PX } from "./worktree-dialog.js";
+import { WORKTREE__INPUT_FOCUS_DELAY_MS, WORKTREE__REMOVAL_LISTED_FILE_LIMIT } from "./worktree-policy.js";
 import { View, div } from "gpui-kit";
 import { Input, InputState, Scrollbar, h_flex, v_flex } from "gpui-base";
 import { agents, closeOverlay, home, panes, props, run, spaces, theme } from "herdr";
@@ -42,8 +45,6 @@ const worktreeTheme = (colors) => ({
 	blocked: themeColor(colors.blocked)
 });
 const notARepo = (folder, userHome) => `${folder ? tilde(folder, userHome) : NO_FOLDER} is not in a git repository.`;
-const isCheckout = (row) => row !== void 0 && "path" in row;
-const isBranchRow = (row) => row !== void 0 && "held" in row;
 var Worktree = class extends View {
 	initialIdentity;
 	on;
@@ -55,7 +56,7 @@ var Worktree = class extends View {
 	branches;
 	current;
 	blocker;
-	at;
+	selected;
 	input;
 	inputFocused;
 	handle;
@@ -75,7 +76,7 @@ var Worktree = class extends View {
 		this.branches = void 0;
 		this.current = null;
 		this.blocker = "";
-		this.at = 0;
+		this.selected = null;
 		this.input = InputState.new({
 			value: this.text,
 			placeholder: PLACEHOLDER.get(dialogProps()?.action) ?? "branch name"
@@ -83,7 +84,7 @@ var Worktree = class extends View {
 		this.input.on("change", (_e, eventCx) => {
 			this.text = this.input.value();
 			this.error = "";
-			this.at = 0;
+			this.selected = null;
 			eventCx.notify();
 		});
 		this.input.on("submit", (_e, eventCx) => this.go(eventCx));
@@ -122,11 +123,15 @@ var Worktree = class extends View {
 		}
 	}
 	async loadRepo() {
-		const repo = await repoOf(this.folder, this.on);
-		if (repo && (this.opening || this.switching)) this.list = await checkouts(repo, this.on);
-		if (repo && this.switching) await this.loadBranches(repo);
-		this.repo = repo;
-		if (repo && dialogProps()?.action === ACTION.remove) this.removal = await inspectRemoval(repo, this.on);
+		const state = await loadWorktreeRepoState(this.folder, this.on, {
+			opening: this.opening,
+			switching: this.switching,
+			removing: dialogProps()?.action === ACTION.remove
+		});
+		this.list = state.list ?? this.list;
+		if (state.repo && this.switching) await this.loadBranches(state.repo);
+		this.repo = state.repo;
+		this.removal = state.removal ?? this.removal;
 	}
 	space() {
 		const p = dialogProps() ?? {};
@@ -157,7 +162,7 @@ var Worktree = class extends View {
 	go(cx) {
 		if (this.busy || !this.repo) return;
 		if (dialogProps()?.action === ACTION.remove && !this.removalReady()) return;
-		if (this.switching) return this.act(this.visible()[this.at], cx);
+		if (this.switching) return this.act(this.selectedRow(), cx);
 		cx.spawn((taskCx) => this.work(taskCx));
 	}
 	async work(cx) {
@@ -175,15 +180,11 @@ var Worktree = class extends View {
 		cx.notify();
 	}
 	async create() {
-		const branch = this.text.trim();
-		const invalid = branchNameError(branch);
-		if (invalid) return invalid;
-		const path = `${ROOT(this.userHome)}/${this.repo.name}/${slug(branch)}`;
-		const failure = await addWorktree(this.repo.top, this.repo.main, branch, path, this.on);
-		if (failure) return failure;
+		const created = await createCheckout(this.repo, this.text.trim(), this.userHome, this.on);
+		if (created.error) return created.error;
 		const p = props();
 		run(RUN.spaceNew, {
-			folder: path,
+			folder: created.path,
 			machine: this.on ?? "",
 			tab: p.tab,
 			argv: p.argv
@@ -191,16 +192,24 @@ var Worktree = class extends View {
 		return "";
 	}
 	shown() {
-		const f = this.text.trim().toLowerCase();
-		return (this.list ?? []).filter((c) => !f || `${c.branch ?? ""} ${c.path}`.toLowerCase().includes(f));
+		return filterCheckouts(this.list ?? [], this.text);
 	}
 	branchList() {
-		const f = this.text.trim().toLowerCase();
-		return (this.branches ?? []).filter((b) => !f || b.branch.toLowerCase().includes(f));
+		return filterBranches(this.branches ?? [], this.text);
 	}
 	visible() {
 		if (this.opening) return this.shown();
 		return this.switching ? this.branchList() : [];
+	}
+	selectedIndex(rows) {
+		return selectedIndex(rows, this.selected);
+	}
+	selectedRow() {
+		const rows = this.visible();
+		return rows[this.selectedIndex(rows)];
+	}
+	moveSelection(step) {
+		this.selected = steppedSelectionKey(this.visible(), this.selected, step);
 	}
 	act(row, cx) {
 		if (this.opening) {
@@ -256,10 +265,8 @@ var Worktree = class extends View {
 	handleKeyDown(e, cx) {
 		if (e.key === KEY.escape) return this.close();
 		if (this.opening || this.switching) {
-			const rows = this.visible();
-			const n = rows.length;
-			if (e.key === KEY.enter) this.act(rows[this.at], cx);
-			else if ((e.key === KEY.down || e.key === KEY.up) && n) this.at = (this.at + (e.key === KEY.down ? 1 : n - 1)) % n;
+			if (e.key === KEY.enter) this.act(this.selectedRow(), cx);
+			else if ((e.key === KEY.down || e.key === KEY.up) && this.visible().length) this.moveSelection(e.key === KEY.down ? 1 : -1);
 			else return;
 			cx.stop_propagation();
 			return cx.notify();
@@ -278,9 +285,11 @@ var Worktree = class extends View {
 	rowList(t, id, rows, row, emptyText) {
 		return div().relative().flex_1().min_h(0).child(v_flex().id(id).size_full().overflow_y_scroll().children(rows.map(row)).when(rows.length === 0, (el) => el.child(div().p(10).text_color(t.dim).child(emptyText)))).child(Scrollbar.vertical(id).absolute().inset_0());
 	}
-	openRow(t, c, i, there) {
-		const on = i === this.at;
-		return v_flex().id(`${WORKTREE__CHECKOUT_ID_PREFIX}${encodeURIComponent(c.path)}`).flex_none().h(44).px(10).justify_center().rounded(7).cursor_pointer().when(on, (el) => el.bg(t.selected)).when(!on, (el) => el.hover((s) => s.bg(t.hover))).on_click(() => this.open(c)).child(h_flex().gap(8).items_center().child(div().flex_1().min_w(0).truncate().text_color(t.foreground).child(c.branch ?? "detached")).when(c.main, (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child("main checkout"))).when(Boolean(there), (el) => el.child(div().flex_none().text_size(11).text_color(t.accent).child("open"))).when(!there && c.at > 0, (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child(ago(c.at))))).child(div().truncate().text_size(11.5).text_color(t.dim).child(tilde(c.path, this.userHome ?? "")));
+	openRowTitle(t, c, there) {
+		return h_flex().gap(8).items_center().child(div().flex_1().min_w(0).truncate().text_color(t.foreground).child(c.branch ?? "detached")).when(c.main, (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child("main checkout"))).when(Boolean(there), (el) => el.child(div().flex_none().text_size(11).text_color(t.accent).child("open"))).when(!there && c.at > 0, (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child(ago(c.at))));
+	}
+	openRow(t, c, on, there) {
+		return v_flex().id(`${WORKTREE__CHECKOUT_ID_PREFIX}${encodeURIComponent(c.path)}`).flex_none().h(44).px(10).justify_center().rounded(7).cursor_pointer().when(on, (el) => el.bg(t.selected)).when(!on, (el) => el.hover((s) => s.bg(t.hover))).on_click(() => this.open(c)).child(this.openRowTitle(t, c, there)).child(div().truncate().text_size(WORKTREE_DIALOG__PATH_TEXT_SIZE_PX).text_color(t.dim).child(tilde(c.path, this.userHome ?? "")));
 	}
 	renderOpen(t) {
 		const r = this.repo;
@@ -288,7 +297,8 @@ var Worktree = class extends View {
 		const all = this.list ?? [];
 		const spaceList = spaces();
 		const paneList = panes();
-		const row = (c, i) => this.openRow(t, c, i, spaceOf(c.path, all, this.on, spaceList, paneList));
+		const selectedIndex = this.selectedIndex(rows);
+		const row = (c, i) => this.openRow(t, c, i === selectedIndex, spaceOf(c.path, all, this.on, spaceList, paneList));
 		const count = rows.length === all.length ? `${all.length} checkouts` : `${rows.length}/${all.length} checkouts`;
 		return this.dialogFrame(t).child(h_flex().child(div().flex_1().font_semibold().text_color(t.foreground).child(`Open worktree${r ? ` of ${r.name}` : ""}`)).child(div().text_size(11).text_color(t.dim).child(r ? count : ""))).when(r === void 0 || r && this.list === void 0, (el) => el.child(div().text_color(t.muted).child(ELLIPSIS))).when(r === null, (el) => el.child(div().text_color(t.muted).child(notARepo(this.folder, this.userHome ?? "")))).when(Boolean(r && this.list), (el) => el.child(this.filterInput(t)).child(this.rowList(t, WORKTREE__CHECKOUT_LIST_ID, rows, row, "No matching worktrees."))).child(h_flex().justify_end().text_size(11).text_color(t.dim).child(`${NAV_HINT}↵ open · ${ESC_CLOSE}`));
 	}
@@ -296,10 +306,10 @@ var Worktree = class extends View {
 		if (b.current) return "current";
 		return b.held ? `in ${b.held.split("/").pop()}` : "";
 	}
-	switchRow(t, b, i) {
-		const on = i === this.at && !this.blocker;
+	switchRow(t, b, on) {
+		const highlighted = on && !this.blocker;
 		const disabled = b.current || Boolean(b.held);
-		return h_flex().id(`${WORKTREE__BRANCH_ID_PREFIX}${encodeURIComponent(b.branch)}`).flex_none().h(32).px(10).gap(8).items_center().rounded(7).when(on && !disabled, (el) => el.bg(t.selected)).when(!on && !disabled, (el) => el.hover((s) => s.bg(t.hover))).when(disabled, (el) => el.opacity(.45)).when(!disabled, (el) => el.cursor_pointer().on_click((_e, cx) => void this.switchTo(b, cx))).child(div().flex_1().min_w(0).truncate().text_color(t.foreground).child(b.branch)).child(div().flex_none().text_size(11).text_color(b.current ? t.accent : t.dim).child(this.branchTag(b)));
+		return h_flex().id(`${WORKTREE__BRANCH_ID_PREFIX}${encodeURIComponent(b.branch)}`).flex_none().h(32).px(10).gap(8).items_center().rounded(7).when(highlighted && !disabled, (el) => el.bg(t.selected)).when(!highlighted && !disabled, (el) => el.hover((s) => s.bg(t.hover))).when(disabled, (el) => el.opacity(WORKTREE_DIALOG__DISABLED_ROW_OPACITY)).when(!disabled, (el) => el.cursor_pointer().on_click((_e, cx) => void this.switchTo(b, cx))).child(div().flex_1().min_w(0).truncate().text_color(t.foreground).child(b.branch)).child(div().flex_none().text_size(11).text_color(b.current ? t.accent : t.dim).child(this.branchTag(b)));
 	}
 	switchDetail(r) {
 		if (r === void 0) return ELLIPSIS;
@@ -321,7 +331,8 @@ var Worktree = class extends View {
 		const rows = this.blocker ? [] : this.branchList();
 		const all = this.branches ?? [];
 		const count = rows.length === all.length ? `${all.length} branches` : `${rows.length}/${all.length} branches`;
-		const row = (b, i) => this.switchRow(t, b, i);
+		const selectedIndex = this.selectedIndex(rows);
+		const row = (b, i) => this.switchRow(t, b, i === selectedIndex);
 		const name = this.switchTarget(r);
 		const detail = this.switchDetail(r);
 		return this.dialogFrame(t).child(h_flex().child(div().flex_1().font_semibold().text_color(t.foreground).child(`Checkout branch in ${name}`)).child(div().text_size(11).text_color(t.dim).child(this.blocker ? "" : count))).when(this.branchesLoading(r), (el) => el.child(div().text_color(t.muted).child(ELLIPSIS))).when(Boolean(r) && this.branches !== void 0, (el) => el.child(div().text_color(this.blocker ? t.blocked : t.muted).child(detail))).when(Boolean(r && this.branches && !this.blocker), (el) => el.child(this.filterInput(t)).child(this.rowList(t, WORKTREE__BRANCH_LIST_ID, rows, row, "No matching branches."))).when(Boolean(this.error) && this.error !== this.blocker, (el) => el.child(div().text_color(t.blocked).child(this.error))).child(div().flex_1()).child(this.footerRow(t, this.busy, this.switchFooterText()));

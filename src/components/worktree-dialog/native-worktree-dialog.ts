@@ -18,7 +18,16 @@ import { v_flex, h_flex, InputState, Input, Scrollbar } from "gpui-base";
 import { run, props, closeOverlay, theme, spaces, panes, agents, home } from "herdr";
 import { themeColor } from "../../primitives/theme-color.js";
 import {
-  inspectRemoval,
+  filterBranches,
+  filterCheckouts,
+  isBranchRow,
+  isCheckout,
+  selectedIndex as indexOfSelectedKey,
+  steppedSelectionKey,
+  type SelectableRow,
+} from "../../composables/worktree-selection/worktree-selection.js";
+import { loadWorktreeRepoState } from "../../services/worktrees/repo-state.js";
+import {
   removalBlocker,
   removeWorktree,
   type WorktreeRemoval,
@@ -26,20 +35,16 @@ import {
 import {
   ROOT,
   tilde,
-  slug,
   ago,
   spaceOf,
-  checkouts,
   remoteHome,
-  repoOf,
   type WorktreeRepo,
   type WorktreeCheckout,
   type BranchRow,
   type Checkout,
   type SpaceRef,
   type TabRef,
-  addWorktree,
-  branchNameError,
+  createCheckout,
   loadBranchState,
   switchBlockerFor,
   switchToBranch,
@@ -47,14 +52,28 @@ import {
 import {
   WORKTREE_DIALOG__BRANCH_ROW_HEIGHT_PX,
   WORKTREE_DIALOG__CHECKOUT_ROW_HEIGHT_PX,
+  WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX,
+  WORKTREE_DIALOG__DISABLED_ROW_OPACITY,
+  WORKTREE_DIALOG__EMPTY_LIST_PADDING_PX,
+  WORKTREE_DIALOG__FILTER_INPUT_BORDER_WIDTH_PX,
   WORKTREE_DIALOG__FILTER_INPUT_HEIGHT_PX,
+  WORKTREE_DIALOG__FILTER_INPUT_PADDING_X_PX,
+  WORKTREE_DIALOG__FILTER_INPUT_RADIUS_PX,
+  WORKTREE_DIALOG__FOOTER_GAP_PX,
   WORKTREE_DIALOG__FRAME_GAP_PX,
   WORKTREE_DIALOG__FRAME_PADDING_PX,
-  WORKTREE_DIALOG__INPUT_FOCUS_DELAY_MS,
-  WORKTREE_DIALOG__REMOVAL_LISTED_FILE_COUNT,
+  WORKTREE_DIALOG__PATH_TEXT_SIZE_PX,
+  WORKTREE_DIALOG__ROW_GAP_PX,
+  WORKTREE_DIALOG__ROW_PADDING_X_PX,
+  WORKTREE_DIALOG__ROW_RADIUS_PX,
   WORKTREE_DIALOG__SPINNER_FRAME_MS,
   WORKTREE_DIALOG__SPINNER_FRAMES,
+  WORKTREE_DIALOG__TEXT_SIZE_PX,
 } from "../../config/ui-settings/worktree-dialog.js";
+import {
+  WORKTREE__INPUT_FOCUS_DELAY_MS,
+  WORKTREE__REMOVAL_LISTED_FILE_LIMIT,
+} from "../../config/system-settings/worktree-policy.js";
 
 const ACTION = { open: "open", switch: "switch", remove: "remove" } as const;
 type Action = (typeof ACTION)[keyof typeof ACTION];
@@ -131,11 +150,6 @@ const worktreeTheme = (colors: Record<string, string>): WorktreeTheme => ({
 const notARepo = (folder: string, userHome: string): string =>
   `${folder ? tilde(folder, userHome) : NO_FOLDER} is not in a git repository.`;
 
-const isCheckout = (row: WorktreeCheckout | BranchRow | undefined): row is WorktreeCheckout =>
-  row !== undefined && "path" in row;
-const isBranchRow = (row: WorktreeCheckout | BranchRow | undefined): row is BranchRow =>
-  row !== undefined && "held" in row;
-
 export default class Worktree extends View {
   initialIdentity!: Identity;
   on!: string | null;
@@ -147,7 +161,7 @@ export default class Worktree extends View {
   branches?: BranchRow[];
   current!: string | null;
   blocker!: string;
-  at!: number;
+  selected!: string | null;
   input!: InputState;
   inputFocused!: boolean;
   handle!: FocusHandle;
@@ -169,7 +183,7 @@ export default class Worktree extends View {
     this.branches = undefined;
     this.current = null;
     this.blocker = "";
-    this.at = 0;
+    this.selected = null;
     this.input = InputState.new({
       value: this.text,
       placeholder: PLACEHOLDER.get(dialogProps()?.action) ?? "branch name",
@@ -177,7 +191,7 @@ export default class Worktree extends View {
     this.input.on("change", (_e, eventCx) => {
       this.text = this.input.value();
       this.error = "";
-      this.at = 0;
+      this.selected = null;
       eventCx.notify();
     });
     this.input.on("submit", (_e, eventCx) => this.go(eventCx));
@@ -210,7 +224,7 @@ export default class Worktree extends View {
       this.handle.focus();
       const p = dialogProps() ?? {};
       if (p.action !== ACTION.remove)
-        cx.timer.after(WORKTREE_DIALOG__INPUT_FOCUS_DELAY_MS, () => this.input.focus());
+        cx.timer.after(WORKTREE__INPUT_FOCUS_DELAY_MS, () => this.input.focus());
       if (p.branch && p.action !== ACTION.remove) await this.work(cx);
     } catch (error) {
       this.repo = null;
@@ -220,13 +234,15 @@ export default class Worktree extends View {
   }
 
   async loadRepo(): Promise<void> {
-    const repo = await repoOf(this.folder, this.on);
-    if (repo && (this.opening || this.switching)) this.list = await checkouts(repo, this.on);
-
-    if (repo && this.switching) await this.loadBranches(repo);
-    this.repo = repo;
-    if (repo && dialogProps()?.action === ACTION.remove)
-      this.removal = await inspectRemoval(repo, this.on);
+    const state = await loadWorktreeRepoState(this.folder, this.on, {
+      opening: this.opening,
+      switching: this.switching,
+      removing: dialogProps()?.action === ACTION.remove,
+    });
+    this.list = state.list ?? this.list;
+    if (state.repo && this.switching) await this.loadBranches(state.repo);
+    this.repo = state.repo;
+    this.removal = state.removal ?? this.removal;
   }
 
   space(): WorktreeSpace | undefined {
@@ -260,7 +276,7 @@ export default class Worktree extends View {
     if (this.busy || !this.repo) return;
     if (dialogProps()?.action === ACTION.remove && !this.removalReady()) return;
 
-    if (this.switching) return this.act(this.visible()[this.at], cx);
+    if (this.switching) return this.act(this.selectedRow(), cx);
     cx.spawn((taskCx) => this.work(taskCx));
   }
 
@@ -280,28 +296,20 @@ export default class Worktree extends View {
   }
 
   async create(): Promise<string> {
-    const branch = this.text.trim();
-    const invalid = branchNameError(branch);
-    if (invalid) return invalid;
-    const path = `${ROOT(this.userHome!)}/${this.repo!.name}/${slug(branch)}`;
-    const failure = await addWorktree(this.repo!.top, this.repo!.main, branch, path, this.on);
-    if (failure) return failure;
+    const created = await createCheckout(this.repo!, this.text.trim(), this.userHome!, this.on);
+    if (created.error) return created.error;
     const p = props();
 
-    run(RUN.spaceNew, { folder: path, machine: this.on ?? "", tab: p.tab, argv: p.argv });
+    run(RUN.spaceNew, { folder: created.path, machine: this.on ?? "", tab: p.tab, argv: p.argv });
     return "";
   }
 
   shown(): WorktreeCheckout[] {
-    const f = this.text.trim().toLowerCase();
-    return (this.list ?? []).filter(
-      (c) => !f || `${c.branch ?? ""} ${c.path}`.toLowerCase().includes(f),
-    );
+    return filterCheckouts(this.list ?? [], this.text);
   }
 
   branchList(): BranchRow[] {
-    const f = this.text.trim().toLowerCase();
-    return (this.branches ?? []).filter((b) => !f || b.branch.toLowerCase().includes(f));
+    return filterBranches(this.branches ?? [], this.text);
   }
 
   visible(): WorktreeCheckout[] | BranchRow[] {
@@ -309,7 +317,20 @@ export default class Worktree extends View {
     return this.switching ? this.branchList() : [];
   }
 
-  act(row: WorktreeCheckout | BranchRow | undefined, cx: Context): void {
+  selectedIndex(rows: readonly SelectableRow[]): number {
+    return indexOfSelectedKey(rows, this.selected);
+  }
+
+  selectedRow(): SelectableRow | undefined {
+    const rows = this.visible();
+    return rows[this.selectedIndex(rows)];
+  }
+
+  moveSelection(step: 1 | -1): void {
+    this.selected = steppedSelectionKey(this.visible(), this.selected, step);
+  }
+
+  act(row: SelectableRow | undefined, cx: Context): void {
     if (this.opening) {
       if (isCheckout(row)) this.open(row);
     } else if (this.switching && isBranchRow(row)) void this.switchTo(row, cx);
@@ -369,11 +390,9 @@ export default class Worktree extends View {
   handleKeyDown(e: { key: string }, cx: Context): void {
     if (e.key === KEY.escape) return this.close();
     if (this.opening || this.switching) {
-      const rows = this.visible();
-      const n = rows.length;
-      if (e.key === KEY.enter) this.act(rows[this.at], cx);
-      else if ((e.key === KEY.down || e.key === KEY.up) && n)
-        this.at = (this.at + (e.key === KEY.down ? 1 : n - 1)) % n;
+      if (e.key === KEY.enter) this.act(this.selectedRow(), cx);
+      else if ((e.key === KEY.down || e.key === KEY.up) && this.visible().length)
+        this.moveSelection(e.key === KEY.down ? 1 : -1);
       else return;
       cx.stop_propagation();
       return cx.notify();
@@ -390,16 +409,16 @@ export default class Worktree extends View {
       .p(WORKTREE_DIALOG__FRAME_PADDING_PX)
       .gap(WORKTREE_DIALOG__FRAME_GAP_PX)
       .bg(t.popover)
-      .text_size(13);
+      .text_size(WORKTREE_DIALOG__TEXT_SIZE_PX);
   }
 
   filterInput(t: WorktreeTheme): NativeElement {
     return Input.new(this.input)
       .h(WORKTREE_DIALOG__FILTER_INPUT_HEIGHT_PX)
-      .px(10)
+      .px(WORKTREE_DIALOG__FILTER_INPUT_PADDING_X_PX)
       .items_center()
-      .rounded(6)
-      .border(1)
+      .rounded(WORKTREE_DIALOG__FILTER_INPUT_RADIUS_PX)
+      .border(WORKTREE_DIALOG__FILTER_INPUT_BORDER_WIDTH_PX)
       .border_color(this.inputFocused ? t.accent : t.input)
       .bg(t.background)
       .text_color(t.foreground);
@@ -408,9 +427,9 @@ export default class Worktree extends View {
   footerRow(t: WorktreeTheme, busy: boolean, text: string): NativeElement {
     return h_flex()
       .justify_end()
-      .text_size(11)
+      .text_size(WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX)
       .text_color(t.dim)
-      .gap(6)
+      .gap(WORKTREE_DIALOG__FOOTER_GAP_PX)
       .when(busy, (el) =>
         el.child(div().frames(WORKTREE_DIALOG__SPINNER_FRAMES, WORKTREE_DIALOG__SPINNER_FRAME_MS)),
       )
@@ -435,56 +454,77 @@ export default class Worktree extends View {
           .overflow_y_scroll()
           .children(rows.map(row))
           .when(rows.length === 0, (el) =>
-            el.child(div().p(10).text_color(t.dim).child(emptyText)),
+            el.child(
+              div().p(WORKTREE_DIALOG__EMPTY_LIST_PADDING_PX).text_color(t.dim).child(emptyText),
+            ),
           ),
       )
       .child(Scrollbar.vertical(id).absolute().inset_0());
   }
 
+  openRowTitle(t: WorktreeTheme, c: WorktreeCheckout, there: SpaceRef | undefined): NativeElement {
+    return h_flex()
+      .gap(WORKTREE_DIALOG__ROW_GAP_PX)
+      .items_center()
+      .child(
+        div()
+          .flex_1()
+          .min_w(0)
+          .truncate()
+          .text_color(t.foreground)
+          .child(c.branch ?? "detached"),
+      )
+      .when(c.main, (el) =>
+        el.child(
+          div()
+            .flex_none()
+            .text_size(WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX)
+            .text_color(t.dim)
+            .child("main checkout"),
+        ),
+      )
+      .when(Boolean(there), (el) =>
+        el.child(
+          div()
+            .flex_none()
+            .text_size(WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX)
+            .text_color(t.accent)
+            .child("open"),
+        ),
+      )
+      .when(!there && c.at > 0, (el) =>
+        el.child(
+          div()
+            .flex_none()
+            .text_size(WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX)
+            .text_color(t.dim)
+            .child(ago(c.at)),
+        ),
+      );
+  }
+
   openRow(
     t: WorktreeTheme,
     c: WorktreeCheckout,
-    i: number,
+    on: boolean,
     there: SpaceRef | undefined,
   ): NativeElement {
-    const on = i === this.at;
     return v_flex()
       .id(`${WORKTREE__CHECKOUT_ID_PREFIX}${encodeURIComponent(c.path)}`)
       .flex_none()
       .h(WORKTREE_DIALOG__CHECKOUT_ROW_HEIGHT_PX)
-      .px(10)
+      .px(WORKTREE_DIALOG__ROW_PADDING_X_PX)
       .justify_center()
-      .rounded(7)
+      .rounded(WORKTREE_DIALOG__ROW_RADIUS_PX)
       .cursor_pointer()
       .when(on, (el) => el.bg(t.selected))
       .when(!on, (el) => el.hover((s) => s.bg(t.hover)))
       .on_click(() => this.open(c))
-      .child(
-        h_flex()
-          .gap(8)
-          .items_center()
-          .child(
-            div()
-              .flex_1()
-              .min_w(0)
-              .truncate()
-              .text_color(t.foreground)
-              .child(c.branch ?? "detached"),
-          )
-          .when(c.main, (el) =>
-            el.child(div().flex_none().text_size(11).text_color(t.dim).child("main checkout")),
-          )
-          .when(Boolean(there), (el) =>
-            el.child(div().flex_none().text_size(11).text_color(t.accent).child("open")),
-          )
-          .when(!there && c.at > 0, (el) =>
-            el.child(div().flex_none().text_size(11).text_color(t.dim).child(ago(c.at))),
-          ),
-      )
+      .child(this.openRowTitle(t, c, there))
       .child(
         div()
           .truncate()
-          .text_size(11.5)
+          .text_size(WORKTREE_DIALOG__PATH_TEXT_SIZE_PX)
           .text_color(t.dim)
           .child(tilde(c.path, this.userHome ?? "")),
       );
@@ -496,8 +536,9 @@ export default class Worktree extends View {
     const all = this.list ?? [];
     const spaceList = spaces();
     const paneList = panes();
+    const selectedIndex = this.selectedIndex(rows);
     const row = (c: WorktreeCheckout, i: number) =>
-      this.openRow(t, c, i, spaceOf(c.path, all, this.on, spaceList, paneList));
+      this.openRow(t, c, i === selectedIndex, spaceOf(c.path, all, this.on, spaceList, paneList));
     const count =
       rows.length === all.length
         ? `${all.length} checkouts`
@@ -514,7 +555,7 @@ export default class Worktree extends View {
           )
           .child(
             div()
-              .text_size(11)
+              .text_size(WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX)
               .text_color(t.dim)
               .child(r ? count : ""),
           ),
@@ -537,7 +578,7 @@ export default class Worktree extends View {
       .child(
         h_flex()
           .justify_end()
-          .text_size(11)
+          .text_size(WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX)
           .text_color(t.dim)
           .child(`${NAV_HINT}↵ open · ${ESC_CLOSE}`),
       );
@@ -548,26 +589,26 @@ export default class Worktree extends View {
     return b.held ? `in ${b.held.split("/").pop()}` : "";
   }
 
-  switchRow(t: WorktreeTheme, b: BranchRow, i: number): NativeElement {
-    const on = i === this.at && !this.blocker;
+  switchRow(t: WorktreeTheme, b: BranchRow, on: boolean): NativeElement {
+    const highlighted = on && !this.blocker;
     const disabled = b.current || Boolean(b.held);
     return h_flex()
       .id(`${WORKTREE__BRANCH_ID_PREFIX}${encodeURIComponent(b.branch)}`)
       .flex_none()
       .h(WORKTREE_DIALOG__BRANCH_ROW_HEIGHT_PX)
-      .px(10)
-      .gap(8)
+      .px(WORKTREE_DIALOG__ROW_PADDING_X_PX)
+      .gap(WORKTREE_DIALOG__ROW_GAP_PX)
       .items_center()
-      .rounded(7)
-      .when(on && !disabled, (el) => el.bg(t.selected))
-      .when(!on && !disabled, (el) => el.hover((s) => s.bg(t.hover)))
-      .when(disabled, (el) => el.opacity(0.45))
+      .rounded(WORKTREE_DIALOG__ROW_RADIUS_PX)
+      .when(highlighted && !disabled, (el) => el.bg(t.selected))
+      .when(!highlighted && !disabled, (el) => el.hover((s) => s.bg(t.hover)))
+      .when(disabled, (el) => el.opacity(WORKTREE_DIALOG__DISABLED_ROW_OPACITY))
       .when(!disabled, (el) => el.cursor_pointer().on_click((_e, cx) => void this.switchTo(b, cx)))
       .child(div().flex_1().min_w(0).truncate().text_color(t.foreground).child(b.branch))
       .child(
         div()
           .flex_none()
-          .text_size(11)
+          .text_size(WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX)
           .text_color(b.current ? t.accent : t.dim)
           .child(this.branchTag(b)),
       );
@@ -602,7 +643,8 @@ export default class Worktree extends View {
       rows.length === all.length
         ? `${all.length} branches`
         : `${rows.length}/${all.length} branches`;
-    const row = (b: BranchRow, i: number) => this.switchRow(t, b, i);
+    const selectedIndex = this.selectedIndex(rows);
+    const row = (b: BranchRow, i: number) => this.switchRow(t, b, i === selectedIndex);
     const name = this.switchTarget(r);
     const detail = this.switchDetail(r);
     return this.dialogFrame(t)
@@ -617,7 +659,7 @@ export default class Worktree extends View {
           )
           .child(
             div()
-              .text_size(11)
+              .text_size(WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX)
               .text_color(t.dim)
               .child(this.blocker ? "" : count),
           ),
@@ -645,7 +687,7 @@ export default class Worktree extends View {
   removalFiles(): string[] {
     if (typeof this.removal !== "object") return [];
     const files = this.removal.changed.length ? this.removal.changed : this.removal.ignored;
-    const shown = files.slice(0, WORKTREE_DIALOG__REMOVAL_LISTED_FILE_COUNT);
+    const shown = files.slice(0, WORKTREE__REMOVAL_LISTED_FILE_LIMIT);
     const more = files.length - shown.length;
     return more > 0 ? [...shown, `and ${more} more`] : shown;
   }
@@ -693,7 +735,14 @@ export default class Worktree extends View {
       .child(div().text_color(t.muted).child(detail))
       .when(remove, (el) =>
         this.removalFiles().reduce(
-          (list, file) => list.child(div().text_size(11).text_color(t.dim).truncate().child(file)),
+          (list, file) =>
+            list.child(
+              div()
+                .text_size(WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX)
+                .text_color(t.dim)
+                .truncate()
+                .child(file),
+            ),
           el,
         ),
       )

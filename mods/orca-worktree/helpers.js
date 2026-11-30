@@ -1,8 +1,8 @@
-import { WORKTREE__ADD_TIMEOUT_MS } from "./worktree-policy.js";
+import { WORKTREE__ADD_TIMEOUT_MS, WORKTREE__ROOT_FOLDER } from "./worktree-policy.js";
 import { exec } from "herdr";
 
                                     
-const ROOT = (home) => `${home}/.herdr/worktrees`;
+const ROOT = (home) => `${home}/${WORKTREE__ROOT_FOLDER}`;
 const tilde = (path, userHome) => {
 	const [p, h] = [path, userHome].map((s) => s.replace(/\\/g, "/"));
 	return p.startsWith(h) ? `~${p.slice(h.length)}` : path;
@@ -150,6 +150,18 @@ async function addWorktree(repoTop, repoMain, branch, path, on) {
 	const r = await git(repoTop, worktreeAddArgs(exists, branch, path), on, WORKTREE__ADD_TIMEOUT_MS);
 	return r.ok ? "" : r.err || "git worktree add failed.";
 }
+async function createCheckout(repo, branch, userHome, on) {
+	const invalid = branchNameError(branch);
+	if (invalid) return {
+		path: "",
+		error: invalid
+	};
+	const path = `${ROOT(userHome)}/${repo.name}/${slug(branch)}`;
+	return {
+		path,
+		error: await addWorktree(repo.top, repo.main, branch, path, on)
+	};
+}
 async function loadBranchState(folder, repoMain, on, knownCheckouts) {
 	const head = await git(folder, [
 		"symbolic-ref",
@@ -182,4 +194,4 @@ async function switchToBranch(folder, branch, on) {
 	return r.ok ? "" : r.err || "git switch failed.";
 }
 
-export { BRANCH_REF_ARGS, ROOT, addWorktree, ago, branchNameError, branchRows, checkouts, git, inside, loadBranchState, place, remoteHome, repoOf, slug, spaceOf, switchBlocker, switchBlockerFor, switchToBranch, tilde, worktreeAddArgs };
+export { BRANCH_REF_ARGS, ROOT, addWorktree, ago, branchNameError, branchRows, checkouts, createCheckout, git, inside, loadBranchState, place, remoteHome, repoOf, slug, spaceOf, switchBlocker, switchBlockerFor, switchToBranch, tilde, worktreeAddArgs };

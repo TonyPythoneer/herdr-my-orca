@@ -167,3 +167,24 @@ test("loading without overlay props preserves the resolved repository", async ()
   assert.equal(view.repo!.name, "repo");
   assert.equal(scheduled, 1);
 });
+
+test("the highlighted checkout follows its path when the list is reordered", () => {
+  const checkout = (branch: string) => ({ path: `/repo/${branch}`, branch, main: false, at: 0 });
+  const [a, b, c] = ["a", "b", "c"].map(checkout);
+  const keys = { stop_propagation() {}, notify() {} };
+  host.props = () => ({ action: "open" });
+  host.spaces = () => [];
+  const view = new Worktree();
+  Object.assign(view, {
+    opening: true,
+    switching: false,
+    text: "",
+    list: [a, b, c],
+    repo: { top: "/repo", main: "/repo", common: "/repo/.git", name: "repo", linked: false },
+  });
+  view.handleKeyDown({ key: "down" }, asContext(keys));
+  assert.equal(view.selectedRow(), b);
+  view.list = [c, b, a];
+  assert.equal(view.selectedIndex(view.visible()), 1);
+  assert.equal(view.selectedRow(), b);
+});

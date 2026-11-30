@@ -229,7 +229,12 @@ async function opened(options: Parameters<typeof setup>[0], patch: Record<string
   const env = setup(options);
   env.view.init(null, env.cx);
   await settle();
-  Object.assign(env.view, structuredClone(patch));
+  const { at, ...fields } = structuredClone(patch) as Record<string, unknown> & { at?: number };
+  Object.assign(env.view, fields);
+  if (at !== undefined) {
+    const row = env.view.visible()[at] as { path?: string; branch?: string } | undefined;
+    env.view.selected = row?.path ?? row?.branch ?? null;
+  }
   env.log.exec.length = 0;
   env.log.runs.length = 0;
   env.log.closed.length = 0;
@@ -256,8 +261,10 @@ const VIEW_KEYS = [
   "folder",
   "inputFocused",
 ] as const;
+const viewValue = (v: Worktree, k: (typeof VIEW_KEYS)[number]): unknown =>
+  k === "at" ? v.selectedIndex(v.visible()) : (v[k] ?? null);
 const viewState = (v: Worktree): unknown =>
-  plain(Object.fromEntries(VIEW_KEYS.map((k) => [k, v[k] ?? null])));
+  plain(Object.fromEntries(VIEW_KEYS.map((k) => [k, viewValue(v, k)])));
 
 const KEYS = [{ key: "escape" }, { key: "enter" }, { key: "down" }, { key: "up" }, { key: "x" }];
 
@@ -609,7 +616,7 @@ test("worktree dialog behaves as recorded: renders, handlers and flows", async (
     "key-up-wrap",
     (env) => {
       env.view.handleKeyDown({ key: "up" }, env.cx);
-      return env.view.at;
+      return env.view.selectedIndex(env.view.visible());
     },
     { props: MODES.open },
   );
@@ -617,7 +624,7 @@ test("worktree dialog behaves as recorded: renders, handlers and flows", async (
     "key-down-wrap",
     (env) => {
       for (let i = 0; i < 4; i++) env.view.handleKeyDown({ key: "down" }, env.cx);
-      return env.view.at;
+      return env.view.selectedIndex(env.view.visible());
     },
     { props: MODES.open },
   );

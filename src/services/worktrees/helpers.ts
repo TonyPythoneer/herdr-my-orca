@@ -1,7 +1,10 @@
 import { exec, type ExecResult } from "herdr";
-import { WORKTREE__ADD_TIMEOUT_MS } from "../../config/system-settings/worktree-policy.js";
+import {
+  WORKTREE__ADD_TIMEOUT_MS,
+  WORKTREE__ROOT_FOLDER,
+} from "../../config/system-settings/worktree-policy.js";
 
-export const ROOT = (home: string): string => `${home}/.herdr/worktrees`;
+export const ROOT = (home: string): string => `${home}/${WORKTREE__ROOT_FOLDER}`;
 
 export const tilde = (path: string, userHome: string): string => {
   const [p, h] = [path, userHome].map((s) => s.replace(/\\/g, "/"));
@@ -210,6 +213,18 @@ export async function addWorktree(
   ).ok;
   const r = await git(repoTop, worktreeAddArgs(exists, branch, path), on, WORKTREE__ADD_TIMEOUT_MS);
   return r.ok ? "" : r.err || "git worktree add failed.";
+}
+
+export async function createCheckout(
+  repo: WorktreeRepo,
+  branch: string,
+  userHome: string,
+  on: string | null,
+): Promise<{ path: string; error: string }> {
+  const invalid = branchNameError(branch);
+  if (invalid) return { path: "", error: invalid };
+  const path = `${ROOT(userHome)}/${repo.name}/${slug(branch)}`;
+  return { path, error: await addWorktree(repo.top, repo.main, branch, path, on) };
 }
 
 export async function loadBranchState(
