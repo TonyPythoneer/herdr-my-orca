@@ -111,6 +111,23 @@ class ModInventoryTests(unittest.TestCase):
                 x,y=c["control"]["xy"]
                 self.assertTrue(0<=x<1024 and 0<=y<681)
 
+    def test_project_toggle_uses_hover_and_measured_title_not_options_position(self):
+        from capture import adjacent_project_toggle_points
+        for title in ("Collapse project groups", "Expand project groups"):
+            control=next(c["control"] for c in CASES if c["title"]==title)
+            self.assertEqual(control["hover_anchor"],"Projects")
+            self.assertNotIn("xy",control)
+            rows=[{"text":"Projects","confidence":.95,"x":.045,"y":97/681,"width":.045}]
+            hover, click=adjacent_project_toggle_points(rows,(1024,681),"Projects",control["region"])
+            self.assertEqual(hover,(46,97))
+            self.assertEqual(click,(83,97))
+            with self.assertRaises(RuntimeError):
+                adjacent_project_toggle_points([], (1024,681),"Projects",control["region"])
+            with self.assertRaises(RuntimeError):
+                adjacent_project_toggle_points([dict(rows[0],x=.275)],(1024,681),"Projects",control["region"])
+        options=next(c["control"] for c in CASES if c["title"]=="Workspace options popup")
+        self.assertEqual(options["xy"],(231,97))
+
     def test_duplicate_agent_label_is_scoped_to_click_point(self):
         agents=[c for c in CASES if c["control"]["label"]=="Agents"]
         self.assertEqual(len(agents),2)

@@ -23,7 +23,7 @@ def cmd(command_name,**args):
 def escape(**kw):
     return {"kind":"escape",**kw}
 
-def case(title, mods, label, xy=None, *, right=False, mouse_only=False, visible=False, region=None, keyboard=False, occurrence=None, **kw):
+def case(title, mods, label, xy=None, *, right=False, mouse_only=False, visible=False, region=None, keyboard=False, occurrence=None, hover_anchor=None, **kw):
     control = {"label":label}
     if xy is not None:
         control["xy"] = xy
@@ -35,6 +35,9 @@ def case(title, mods, label, xy=None, *, right=False, mouse_only=False, visible=
         control.update({"visible":True,"region":region,"occurrence":occurrence})
     if keyboard:
         control["keyboard"]=True
+    if hover_anchor is not None:
+        control["hover_anchor"]=hover_anchor
+        control["region"]=region
     return {"title":title,"mods":mods.split(),"control":control,**kw}
 
 # Scope is explicit: preview-only cases must not be mistaken for a live provider/agent run.
@@ -61,9 +64,9 @@ safe_tasks_fixture={"version":1,"tasks":[
 PERM="Each agent's own settings"
 
 CASES = [
-    case("Workspace options popup","orca-workspace-settings","Workspace options",(260,97),overlay="orca-workspace-settings"),
-    case("Collapse project groups","orca-workspace-settings orca-sidebar-projects","Collapse all projects",(231,97),group="expand",beforeText=["primary"],afterText=["sample-project"],absentText=["primary"],evidenceRegion=LEFT),
-    case("Expand project groups","orca-workspace-settings orca-sidebar-projects","Expand all projects",(231,97),group="collapse",afterText=["primary"],evidenceRegion=LEFT),
+    case("Workspace options popup","orca-workspace-settings","Workspace options",(231,97),overlay="orca-workspace-settings",afterText=["Workspace options","Refresh branches"]),
+    case("Collapse project groups","orca-workspace-settings orca-sidebar-projects","Collapse all projects",hover_anchor="Projects",region=(0,.10,.28,.18),group="expand",beforeText=["primary"],afterText=["sample-project"],absentText=["primary"],evidenceRegion=LEFT),
+    case("Expand project groups","orca-workspace-settings orca-sidebar-projects","Expand all projects",hover_anchor="Projects",region=(0,.10,.28,.18),group="collapse",afterText=["primary"],evidenceRegion=LEFT),
     case("Project group disclosure","orca-sidebar-projects","sample-project",visible=True,region=LEFT,group="expand",beforeText=["primary"],afterText=["sample-project"],absentText=["primary"],evidenceRegion=LEFT),
     case("Project group expand","orca-sidebar-projects","sample-project",visible=True,region=LEFT,group="collapse",afterText=["primary"],evidenceRegion=LEFT),
     case("Project group context menu","orca-sidebar-projects orca-context-menu","sample-project",visible=True,region=LEFT,group="expand",right=True,overlay="orca-context-menu",afterText=["Open worktree","Copy Path","Delete all tabs"],closedText=["sample-project"],closedAbsent=["New worktree"]),

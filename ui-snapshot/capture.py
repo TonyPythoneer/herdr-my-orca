@@ -163,6 +163,22 @@ def select_visible(rows, label, region=None, occurrence=None):
         raise RuntimeError("Ambiguous visible control: "+label)
     return matches[0] if matches else None
 
+def adjacent_project_toggle_points(rows, viewport, label, region):
+    anchor = select_visible(rows, label, region)
+    if anchor is None or normalized(anchor["text"]) != normalized(label):
+        raise RuntimeError("Missing exact project header anchor: " + label)
+    width, height = viewport
+    if anchor.get("width", 0) <= 0:
+        raise RuntimeError("Project header anchor has no measured width")
+    hover = (round(anchor["x"] * width), round(anchor["y"] * height))
+    title_right_padding_px = 2
+    button_half_width_px = 12
+    click = (round((anchor["x"] + anchor["width"] / 2) * width + title_right_padding_px + button_half_width_px), hover[1])
+    if not all(region[0] * width <= x < region[2] * width and
+               region[1] * height <= y < region[3] * height for x, y in (hover, click)):
+        raise RuntimeError("Project toggle is outside the measured header region")
+    return hover, click
+
 def assert_visible(rows, required=(), absent=(), region=None):
     for label in required:
         if not visible_matches(rows,label,region):
@@ -722,6 +738,19 @@ def main():
                     if control.get("keyboard"):
                         row["mode"]="native-keyboard-escape"
                         perform({"kind":"escape"})
+                        return
+                    if control.get("hover_anchor"):
+                        anchor = control["hover_anchor"]
+                        region = control["region"]
+                        hover, click = adjacent_project_toggle_points(words(required=[anchor],region=region),viewport,anchor,region)
+                        mouse(*hover,"--move")
+                        time.sleep(.7)
+                        row["hoverPoint"]=list(hover)
+                        shot(row,"hover")
+                        mouse(*click)
+                        row["mode"]="native-mouse-hover-adjacent"
+                        row["clickPoint"]=list(click)
+                        park()
                         return
                     if control.get("visible"):
                         row["mode"]="native-mouse-visible-text"

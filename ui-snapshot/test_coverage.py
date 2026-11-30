@@ -17,7 +17,7 @@ CASE_KEYS = {
     "fileAssert", "fixtureExists", "paneChange", "closePane", "wait", "setupOverlay", "pageAfter",
     "allowSetupRuntimeErrors", "allowTransientRuntimeErrors",
 }
-CONTROL_KEYS = {"label", "xy", "right", "mouse_only", "visible", "region", "occurrence", "scroll"}
+CONTROL_KEYS = {"label", "xy", "right", "mouse_only", "visible", "region", "occurrence", "scroll", "hover_anchor"}
 ACTION_KEYS = {
     "kind", "label", "xy", "amount", "right", "region", "evidenceRegion", "absentRegion", "scroll", "occurrence",
     "afterText", "absentText", "checks", "noOverlay", "name", "args", "value",
