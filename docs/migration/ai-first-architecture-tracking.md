@@ -784,26 +784,26 @@ Evidence:
 
 ## Task 22: Complete Icon and Asset Audit
 
-Status: TODO
+Status: IN PROGRESS
 
-- [ ] Inventory existing generic close icons.
-- [ ] Inventory chevron icons.
-- [ ] Inventory add icons.
-- [ ] Inventory search icons.
-- [ ] Inventory check icons.
-- [ ] Inventory menu icons.
-- [ ] Inventory refresh icons.
-- [ ] Inventory collapse and expand icons.
-- [ ] Identify equivalent native icons.
-- [ ] Identify duplicate visual assets.
+- [x] Inventory existing generic close icons.
+- [x] Inventory chevron icons.
+- [x] Inventory add icons.
+- [x] Inventory search icons.
+- [x] Inventory check icons.
+- [x] Inventory menu icons.
+- [x] Inventory refresh icons.
+- [x] Inventory collapse and expand icons.
+- [x] Identify equivalent native icons.
+- [x] Identify duplicate visual assets.
 - [ ] Reuse existing assets where geometry, appearance, theming, and licensing are equivalent.
 - [ ] Remove safely redundant assets.
 - [ ] Centralize reusable static asset definitions.
-- [ ] Preserve brand logos.
-- [ ] Preserve agent logos.
-- [ ] Preserve provider logos.
-- [ ] Preserve original logo color policy.
-- [ ] Preserve theme-tinting policy.
+- [x] Preserve brand logos.
+- [x] Preserve agent logos.
+- [x] Preserve provider logos.
+- [x] Preserve original logo color policy.
+- [x] Preserve theme-tinting policy.
 - [ ] Preserve licensing and notices.
 
 Different UI identities do not automatically require different visual assets. Do not introduce hand-drawn duplicates of existing generic icons.
@@ -812,7 +812,10 @@ Expected result: Equivalent icons and visual resources have clear ownership with
 
 Evidence:
 
-- Updated `docs/migration/audit-primitives-assets.md`: reviewed 179 delivered SVGs; found no byte-identical files, but 13 XML-structurally equivalent groups spanning 29 files. Candidate groups are recorded with a requirement to verify source references and packaging before consolidation. No asset files were changed.
+- `docs/migration/audit-primitives-assets.md` inventories the eight icon categories, finds no native icon glyph catalog in the pinned host surface, and records 13 exact structural groups across 28 files among 178 delivered SVGs.
+- Consolidated the duplicate `chevron-right--orca-changes.svg` path to `chevron-right--orca-agent-settings.svg`; manifest consumers and generated references were updated. The hovered-note golden change is justified by this one SVG path substitution. The files-named alias remains because an older generated `mods/orca-sidebar-projects/cards.js` still references it and its source is absent.
+- The consolidation did not touch brand, agent or provider logo files; logo colors and theme tinting remain unchanged. No tracked license/notice files or per-asset provenance records were found, so licensing preservation remains unverified.
+- Remaining: review the other 12 structural groups, complete safe removals and finish reusable asset-path ownership without introducing runtime config imports.
 
 ## Task 23: Complete Native Interaction Migration
 
