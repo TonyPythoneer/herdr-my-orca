@@ -76,6 +76,8 @@ function candidate(extras: Record<string, unknown> = {}) {
     .replace("var Spaces = class extends View", "class Spaces extends View");
   const scope = {
     View: class {},
+    SIDEBAR_PROJECTS__WORKSPACE_LIST_ID: "sidebar-projects--workspace-list",
+    SIDEBAR_PROJECTS__WORKSPACE_CONTENT_ID: "sidebar-projects--workspace-content",
     onStop: () => null,
     shared: () => null,
     planRenderRows,

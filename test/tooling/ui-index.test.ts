@@ -251,7 +251,7 @@ it("the canonical TypeScript mod source is indexed instead of its generated copy
 });
 
 it("a partially migrated mod keeps its remaining delivered components", () => {
-  const hit = findEntity(index, "space-list");
+  const hit = findEntity(index, "No workspaces found");
   assert.equal(hit.file, "src/components/left-sidebar/native-sidebar-projects.ts");
   assert.ok(!index.mods["orca-sidebar-projects"].files.includes("mods/orca-sidebar-projects/main.js"));
   assert.ok(index.mods["orca-sidebar-projects"].files.includes("mods/orca-sidebar-projects/flow-host.mjs"));

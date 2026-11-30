@@ -10,7 +10,7 @@ import { agentRailOwner, agentSettingsOpen, leftSidebarAgentRail } from "./sideb
 import { stored, workspaceOptions } from "./storage.js";
 import { isReviewFresh, loadReviewCache, saveReviewCache } from "./review-store.js";
 import { themeColor } from "./theme-color.js";
-import { SIDEBAR_PROJECTS__MACHINE_ADD_ID_PREFIX, SIDEBAR_PROJECTS__MACHINE_CONNECT_ID_PREFIX, SIDEBAR_PROJECTS__MACHINE_FOLD_ID_PREFIX, SIDEBAR_PROJECTS__MACHINE_ID_PREFIX, SIDEBAR_PROJECTS__MACHINE_STATE_ID_PREFIX, SIDEBAR_PROJECTS__NEW_WORKSPACE_ID_PREFIX, SIDEBAR_PROJECTS__PULL_REQUEST_ID_PREFIX, SIDEBAR_PROJECTS__SAVED_PROJECT_ID_PREFIX, SIDEBAR_PROJECTS__SAVED_PROJECT_REMOVE_ID_PREFIX, SIDEBAR_PROJECTS__SPACE_HEAD_ID_PREFIX, SIDEBAR_PROJECTS__WORKSPACE_GROUP_COLLAPSE_ID_PREFIX, SIDEBAR_PROJECTS__WORKSPACE_GROUP_MENU_ID_PREFIX } from "./sidebar-projects-ids.js";
+import { SIDEBAR_PROJECTS__MACHINE_ADD_ID_PREFIX, SIDEBAR_PROJECTS__MACHINE_CONNECT_ID_PREFIX, SIDEBAR_PROJECTS__MACHINE_FOLD_ID_PREFIX, SIDEBAR_PROJECTS__MACHINE_ID_PREFIX, SIDEBAR_PROJECTS__MACHINE_STATE_ID_PREFIX, SIDEBAR_PROJECTS__NEW_WORKSPACE_ID_PREFIX, SIDEBAR_PROJECTS__PULL_REQUEST_ID_PREFIX, SIDEBAR_PROJECTS__SAVED_PROJECT_ID_PREFIX, SIDEBAR_PROJECTS__SAVED_PROJECT_REMOVE_ID_PREFIX, SIDEBAR_PROJECTS__SPACE_HEAD_ID_PREFIX, SIDEBAR_PROJECTS__WORKSPACE_CONTENT_ID, SIDEBAR_PROJECTS__WORKSPACE_GROUP_COLLAPSE_ID_PREFIX, SIDEBAR_PROJECTS__WORKSPACE_GROUP_MENU_ID_PREFIX, SIDEBAR_PROJECTS__WORKSPACE_LIST_ID } from "./sidebar-projects-ids.js";
 import { View, div, svg } from "gpui-kit";
 import { Scrollbar, h_flex, v_flex } from "gpui-base";
 import { agents, exec, hc, layout, machines, nextCommand, notify, openOverlay, panes, run, setShared, shared, spaces, theme, watchFolder, window } from "herdr";
@@ -1126,7 +1126,7 @@ var Spaces = class extends View {
 		this.publishProjectState(cx);
 		for (const g of Object.values(this.git)) if (g?.owner) ensureAvatar(g.owner, cx);
 		const savedRows = stored("projects.saved.v1", []).filter((folder) => !sp.some((s) => typeof s.folder === "string" && (s.folder === folder || s.folder.startsWith(folder + "/")))).map((folder) => this.savedProjectRow(folder, t));
-		return focusRoot(this, v_flex().size_full().min_h(0).bg(t.surface).text_size(13).child(div().w_full().flex_1().min_h(0).relative().child(v_flex().id("space-list").absolute().inset_0().overflow_y_scroll().on_mouse_up("left", (_e, upCx) => {
+		return focusRoot(this, v_flex().size_full().min_h(0).bg(t.surface).text_size(13).child(div().w_full().flex_1().min_h(0).relative().child(v_flex().id(SIDEBAR_PROJECTS__WORKSPACE_LIST_ID).absolute().inset_0().overflow_y_scroll().on_mouse_up("left", (_e, upCx) => {
 			this.pressed = this.over = null;
 			this.notify(upCx);
 		}).on_hover((on, hoverCx) => {
@@ -1137,7 +1137,7 @@ var Spaces = class extends View {
 			if (on || this.pressed === null) return;
 			this.pressed = this.over = null;
 			this.notify(hoverCx);
-		}).child(v_flex().id("space-content").w_full().flex_none().pr(12).pb(8).when(!this.loaded || this.refreshingAll, (el) => el.child(h_flex().flex_none().mx(12).mb(8).gap(8).items_center().text_size(12).text_color(t.muted).child(svg("mods/orca-assets/loader-circle.svg").size(16).flex_none().spin(1e3)).child(div().child(this.loaded ? "Refreshing workspaces…" : "Loading workspaces…")))).when(this.loaded && rows.length === 0, (el) => el.child(div().flex().flex_col().items_center().gap(8).px(16).py(24).w_full().text_size(11).text_center().text_color(t.muted).child(div().child("No workspaces found")))).children(rows.length ? this.grouped(t, cx, rows) : []).when(savedRows.length > 0, (el) => el.child(v_flex().flex_none().w_full().mt(8).gap(4).child(div().text_size(11).text_color("#6a6a6a").child("Saved Projects")).children(savedRows))))).child(Scrollbar.vertical("space-list").mode(this.listHover ? "always" : "hover").absolute().inset_0())));
+		}).child(v_flex().id(SIDEBAR_PROJECTS__WORKSPACE_CONTENT_ID).w_full().flex_none().pr(12).pb(8).when(!this.loaded || this.refreshingAll, (el) => el.child(h_flex().flex_none().mx(12).mb(8).gap(8).items_center().text_size(12).text_color(t.muted).child(svg("mods/orca-assets/loader-circle.svg").size(16).flex_none().spin(1e3)).child(div().child(this.loaded ? "Refreshing workspaces…" : "Loading workspaces…")))).when(this.loaded && rows.length === 0, (el) => el.child(div().flex().flex_col().items_center().gap(8).px(16).py(24).w_full().text_size(11).text_center().text_color(t.muted).child(div().child("No workspaces found")))).children(rows.length ? this.grouped(t, cx, rows) : []).when(savedRows.length > 0, (el) => el.child(v_flex().flex_none().w_full().mt(8).gap(4).child(div().text_size(11).text_color("#6a6a6a").child("Saved Projects")).children(savedRows))))).child(Scrollbar.vertical(SIDEBAR_PROJECTS__WORKSPACE_LIST_ID).mode(this.listHover ? "always" : "hover").absolute().inset_0())));
 	}
 };
 var WorkspaceRow = class extends View {

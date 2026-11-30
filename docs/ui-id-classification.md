@@ -147,6 +147,10 @@
 | SIDEBAR_PROJECTS__WORKSPACE_GROUP_COLLAPSE_ID_PREFIX           | `sidebar-projects--workspace-group-collapse-`                                       | sidebar-projects (mod orca-sidebar-projects)                      | UI element ID | mods/orca-sidebar-projects/main.js:1116                                      | migrated |
 | SIDEBAR_PROJECTS__WORKSPACE_GROUP_MENU_ID_PREFIX               | `sidebar-projects--workspace-group-menu-`                                           | sidebar-projects (mod orca-sidebar-projects)                      | UI element ID | mods/orca-sidebar-projects/main.js:1123                                      | migrated |
 | SIDEBAR_PROJECTS__NEW_WORKSPACE_ID_PREFIX                      | `sidebar-projects--new-workspace-`                                                  | sidebar-projects (mod orca-sidebar-projects)                      | UI element ID | mods/orca-sidebar-projects/main.js:1137                                      | migrated |
+| SIDEBAR_PROJECTS__WORKSPACE_CONTENT_ID                         | `sidebar-projects--workspace-content`                                               | sidebar-projects (mod orca-sidebar-projects)                      | UI element ID | src/components/left-sidebar/native-sidebar-projects.ts:1130                  | migrated |
+| SIDEBAR_PROJECTS__WORKSPACE_LIST_ID                            | `sidebar-projects--workspace-list`                                                  | sidebar-projects (mod orca-sidebar-projects)                      | UI element ID | src/components/left-sidebar/native-sidebar-projects.ts:1121,1146              | migrated |
+| `space-content`                                 | `SIDEBAR_PROJECTS__WORKSPACE_CONTENT_ID`                  | `sidebar-projects--workspace-content`                 |
+| `space-list`                                     | `SIDEBAR_PROJECTS__WORKSPACE_LIST_ID`                     | `sidebar-projects--workspace-list`                    |
 | SIDEBAR_PROJECTS__AGENT_ENABLE_SWITCH_ID_PREFIX                | `sidebar-projects--agent-enable-switch-`                                            | sidebar-projects (mod orca-sidebar-projects)                      | UI element ID | src/components/left-sidebar/agent-rail-view.ts:454                           | migrated |
 | SIDEBAR_PROJECTS__AGENT_GROUP_PANEL_ID_PREFIX                  | `sidebar-projects--group-panel-`                                                    | sidebar-projects (mod orca-sidebar-projects)                      | UI element ID | src/components/left-sidebar/agent-rail-view.ts:749                           | migrated |
 | SIDEBAR_PROJECTS__AGENT_INSTALL_LINK_ID_PREFIX                 | `sidebar-projects--install-agent-`                                                  | sidebar-projects (mod orca-sidebar-projects)                      | UI element ID | src/components/left-sidebar/agent-rail-view.ts:510,515                       | migrated |
@@ -327,6 +331,8 @@ Dynamic IDs keep their original stable suffix (`row.key`, `w.id`, `title`, or an
 | `space-fold-`                                      | `SIDEBAR_PROJECTS__WORKSPACE_GROUP_COLLAPSE_ID_PREFIX`     | `sidebar-projects--workspace-group-collapse-`         |
 | `space-more-`                                      | `SIDEBAR_PROJECTS__WORKSPACE_GROUP_MENU_ID_PREFIX`         | `sidebar-projects--workspace-group-menu-`             |
 | `space-new-`                                       | `SIDEBAR_PROJECTS__NEW_WORKSPACE_ID_PREFIX`                | `sidebar-projects--new-workspace-`                    |
+| `space-content`                                 | `SIDEBAR_PROJECTS__WORKSPACE_CONTENT_ID`                  | `sidebar-projects--workspace-content`                 |
+| `space-list`                                     | `SIDEBAR_PROJECTS__WORKSPACE_LIST_ID`                     | `sidebar-projects--workspace-list`                    |
 | BOTTOM_PORTS__CLOSE_BUTTON_ID                      | `bottom-ports--close-button`                               | bottom-ports (mod orca-status-ports)                  | UI element ID | src/components/bottom-ports/native-bottom-ports.ts:372             | migrated |
 | BOTTOM_PORTS__GO_TO_WORKTREE_BUTTON_ID_PREFIX      | `bottom-ports--go-to-worktree-button-`                     | bottom-ports (mod orca-status-ports)                  | UI element ID | src/components/bottom-ports/native-bottom-ports.ts:415             | migrated |
 | BOTTOM_PORTS__OPEN_PORT_BUTTON_ID_PREFIX           | `bottom-ports--open-port-button-`                          | bottom-ports (mod orca-status-ports)                  | UI element ID | src/components/bottom-ports/native-bottom-ports.ts:523             | migrated |
@@ -374,15 +380,15 @@ Dynamic IDs keep their original stable suffix (`row.key`, `w.id`, `title`, or an
 
 ## 統計摘要
 
-- 總常數數：277
-- UI element ID：277
+- 總常數數：279
+- UI element ID：279
 - Layout ID：0
 - Mod ID：0
 - Command：0
 - external native contract：0
 - persisted identity：0
 - test-only key：0
-- 狀態 migrated：277
+- 狀態 migrated：279
 - 狀態 keep：0
 - needs-review：0
 - unused：0

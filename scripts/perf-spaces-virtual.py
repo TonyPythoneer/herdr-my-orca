@@ -322,7 +322,8 @@ def build(destination):
     }
     return operations > 0;
   }''' + source[sync_end:]
-    replace_once('v_flex().id("space-list").absolute().inset_0().overflow_y_scroll()', 'v_flex().id("space-list-host").absolute().inset_0().overflow_hidden()')
+    replace_once('v_flex().id(SIDEBAR_PROJECTS__WORKSPACE_LIST_ID).absolute().inset_0().overflow_y_scroll()', 'v_flex().id("space-list-host").absolute().inset_0().overflow_hidden()')
+    replace_once('Scrollbar.vertical(SIDEBAR_PROJECTS__WORKSPACE_LIST_ID).mode', 'Scrollbar.vertical("space-list").mode')
     replace_once('v_virtual_list("virtual-workspaces",', 'v_virtual_list("space-list",')
     replace_once('.child(h_flex().flex_none().mx(12).mb(8).gap(8).items_center()', '''.child(h_flex().flex_none().mx(12).mb(8).gap(8).items_center()
               .on_size_change((size, cx) => {

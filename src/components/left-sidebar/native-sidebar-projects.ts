@@ -18,7 +18,7 @@ import { loadReviewCache, saveReviewCache, isReviewFresh, MAX_INFLIGHT_PR_LOOKUP
 import type { RailOwner } from "./agent-rail-view.js";
 import { themeColor } from "../../primitives/theme-color.js";
 import type { Review, SidebarCardOwner, SidebarHeldRow, SidebarRowData, SidebarStatusSnapshot, SidebarTheme } from "./sidebar-projects-types.js";
-import { SIDEBAR_PROJECTS__MACHINE_ADD_ID_PREFIX, SIDEBAR_PROJECTS__MACHINE_CONNECT_ID_PREFIX, SIDEBAR_PROJECTS__MACHINE_FOLD_ID_PREFIX, SIDEBAR_PROJECTS__MACHINE_ID_PREFIX, SIDEBAR_PROJECTS__MACHINE_STATE_ID_PREFIX, SIDEBAR_PROJECTS__NEW_WORKSPACE_ID_PREFIX, SIDEBAR_PROJECTS__PULL_REQUEST_ID_PREFIX, SIDEBAR_PROJECTS__SAVED_PROJECT_ID_PREFIX, SIDEBAR_PROJECTS__SAVED_PROJECT_REMOVE_ID_PREFIX, SIDEBAR_PROJECTS__SPACE_HEAD_ID_PREFIX, SIDEBAR_PROJECTS__WORKSPACE_GROUP_COLLAPSE_ID_PREFIX, SIDEBAR_PROJECTS__WORKSPACE_GROUP_MENU_ID_PREFIX } from "../../config/definitions/ui-ids/sidebar-projects-ids.js";
+import { SIDEBAR_PROJECTS__MACHINE_ADD_ID_PREFIX, SIDEBAR_PROJECTS__MACHINE_CONNECT_ID_PREFIX, SIDEBAR_PROJECTS__MACHINE_FOLD_ID_PREFIX, SIDEBAR_PROJECTS__MACHINE_ID_PREFIX, SIDEBAR_PROJECTS__MACHINE_STATE_ID_PREFIX, SIDEBAR_PROJECTS__NEW_WORKSPACE_ID_PREFIX, SIDEBAR_PROJECTS__PULL_REQUEST_ID_PREFIX, SIDEBAR_PROJECTS__SAVED_PROJECT_ID_PREFIX, SIDEBAR_PROJECTS__SAVED_PROJECT_REMOVE_ID_PREFIX, SIDEBAR_PROJECTS__SPACE_HEAD_ID_PREFIX, SIDEBAR_PROJECTS__WORKSPACE_CONTENT_ID, SIDEBAR_PROJECTS__WORKSPACE_GROUP_COLLAPSE_ID_PREFIX, SIDEBAR_PROJECTS__WORKSPACE_GROUP_MENU_ID_PREFIX, SIDEBAR_PROJECTS__WORKSPACE_LIST_ID } from "../../config/definitions/ui-ids/sidebar-projects-ids.js";
 
 const FALLBACK = 60000;
 
@@ -1118,7 +1118,7 @@ export default class Spaces extends View implements SidebarCardOwner {
     return focusRoot(this, v_flex().size_full().min_h(0).bg(t.surface).text_size(13)
 
       .child(div().w_full().flex_1().min_h(0).relative()
-        .child(v_flex().id("space-list").absolute().inset_0().overflow_y_scroll()
+        .child(v_flex().id(SIDEBAR_PROJECTS__WORKSPACE_LIST_ID).absolute().inset_0().overflow_y_scroll()
           .on_mouse_up("left", (_e, upCx) => { this.pressed = this.over = null; this.notify(upCx); })
                                                                                                    
           .on_hover((on, hoverCx) => {
@@ -1127,7 +1127,7 @@ export default class Spaces extends View implements SidebarCardOwner {
             this.pressed = this.over = null;
             this.notify(hoverCx);
           })
-          .child(v_flex().id("space-content").w_full().flex_none().pr(12).pb(8)
+          .child(v_flex().id(SIDEBAR_PROJECTS__WORKSPACE_CONTENT_ID).w_full().flex_none().pr(12).pb(8)
 
             .when(!this.loaded || this.refreshingAll, el => el.child(h_flex().flex_none().mx(12).mb(8).gap(8).items_center()
               .text_size(12).text_color(t.muted)
@@ -1143,7 +1143,7 @@ export default class Spaces extends View implements SidebarCardOwner {
               .child(div().text_size(11).text_color("#6a6a6a").child("Saved Projects"))
               .children(savedRows)))))
 
-        .child(Scrollbar.vertical("space-list").mode(this.listHover ? "always" : "hover").absolute().inset_0())));
+        .child(Scrollbar.vertical(SIDEBAR_PROJECTS__WORKSPACE_LIST_ID).mode(this.listHover ? "always" : "hover").absolute().inset_0())));
   }
 }
 
