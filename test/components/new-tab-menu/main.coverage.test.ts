@@ -941,7 +941,11 @@ test("model selector IDs survive reorder, filtering, insertion and removal", () 
   assert.ok(selectorIds().includes(alphaId));
   assert.ok(selectorIds().includes(betaId));
 
-  menu.modelSelection.state.models = [beta, { id: "inserted", label: "Inserted" }, { ...alpha, label: "Renamed" }];
+  menu.modelSelection.state.models = [
+    beta,
+    { id: "inserted", label: "Inserted" },
+    { ...alpha, label: "Renamed" },
+  ];
   assert.deepEqual(selectorIds(), [
     defaultId,
     betaId,
