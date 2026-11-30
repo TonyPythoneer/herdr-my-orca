@@ -1,4 +1,4 @@
-import { SOURCE_CONTROL__CHANGES_SECTION_ID, SOURCE_CONTROL__CHANGE_LIST_ID, SOURCE_CONTROL__DISCARD_ALL_CONFIRM_BUTTON_ID, SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID, SOURCE_CONTROL__DISCARD_CONFIRM_BUTTON_ID, SOURCE_CONTROL__FORCE_PUSH_CANCEL_BUTTON_ID, SOURCE_CONTROL__FORCE_PUSH_CONFIRM_BUTTON_ID } from "./source-control-ids.js";
+import { SOURCE_CONTROL__CHANGES_SECTION_ID, SOURCE_CONTROL__CHANGE_LIST_VIEWPORT_ID, SOURCE_CONTROL__DISCARD_ALL_CONFIRM_BUTTON_ID, SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID, SOURCE_CONTROL__DISCARD_CONFIRM_BUTTON_ID, SOURCE_CONTROL__FORCE_PUSH_CANCEL_BUTTON_ID, SOURCE_CONTROL__FORCE_PUSH_CONFIRM_BUTTON_ID } from "./source-control-ids.js";
 import { commitAndPush, commitArgs } from "./commit-push.js";
 import { createPr, prepareCreatePr } from "./create-pr.js";
 import { sameOperationTarget } from "./operation-target.js";
@@ -610,7 +610,7 @@ var Changes = class extends View {
 		this.openTarget = shared("orca-diff.target");
 		const t = theme(), action = this.primaryAction();
 		if (hostProps()?.tab === "entry-menu") return entryMenuView(this, t, cx);
-		return v_flex().id(SOURCE_CONTROL__CHANGES_SECTION_ID).size_full().min_h(0).overflow_hidden().text_color(themeColor(t.foreground)).text_size(13).track_focus(this.handle).on_key_down(rootKeyDown(this)).child(commitForm(this, t, action, cx)).when(this.limited, (e) => e.child(tooManyBanner(this, t, cx))).child(v_flex().id(SOURCE_CONTROL__CHANGE_LIST_ID).flex_1().min_h(0).overflow_y_scrollbar().children(sectionNodes(this, t, cx)).when(!this.files.length, (e) => e.child(emptyState(this, t)))).when(Boolean(this.note), (e) => e.child(div().px(12).pb(8).text_size(11).text_color(themeColor(this.note === "Push completed." ? t.ansi2 : t.ansi1)).child(this.note)));
+		return v_flex().id(SOURCE_CONTROL__CHANGES_SECTION_ID).size_full().min_h(0).overflow_hidden().text_color(themeColor(t.foreground)).text_size(13).track_focus(this.handle).on_key_down(rootKeyDown(this)).child(commitForm(this, t, action, cx)).when(this.limited, (e) => e.child(tooManyBanner(this, t, cx))).child(v_flex().id(SOURCE_CONTROL__CHANGE_LIST_VIEWPORT_ID).flex_1().min_h(0).overflow_y_scrollbar().children(sectionNodes(this, t, cx)).when(!this.files.length, (e) => e.child(emptyState(this, t)))).when(Boolean(this.note), (e) => e.child(div().px(12).pb(8).text_size(11).text_color(themeColor(this.note === "Push completed." ? t.ansi2 : t.ansi1)).child(this.note)));
 	}
 };
 
