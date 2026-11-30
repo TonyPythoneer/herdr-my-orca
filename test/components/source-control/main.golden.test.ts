@@ -1151,7 +1151,11 @@ test(
         const serialized = JSON.stringify(value)
           .replaceAll('"source-control--discard-cancel-button"', '"discard-cancel"')
           .replaceAll('"source-control--discard-confirm-button"', '"discard-confirm"')
-          .replaceAll('"source-control--discard-all-confirm-button"', '"discard-all-confirm"');
+          .replaceAll('"source-control--discard-all-confirm-button"', '"discard-all-confirm"')
+          .replaceAll('"source-control--create-pr-cancel-button"', '"create-pr-cancel"')
+          .replaceAll('"source-control--create-pr-confirm-button"', '"create-pr-confirm"')
+          .replaceAll('"source-control--force-push-cancel-button"', '"force-push-cancel"')
+          .replaceAll('"source-control--force-push-confirm-button"', '"force-push-confirm"');
         digest[`${group}/${name}`] = createHash("sha256").update(serialized).digest("hex");
       }
     assert.deepStrictEqual(digest, JSON.parse(readFileSync(GOLDEN, "utf8")));

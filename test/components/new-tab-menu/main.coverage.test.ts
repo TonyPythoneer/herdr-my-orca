@@ -787,6 +787,62 @@ test("the model picker lists Default first, filters by label or id, and says why
   assert.equal(probing.list()[1].hint, "x/y");
 });
 
+test("a reported default model keeps the dedicated Default row identity", () => {
+  const { cx } = context();
+  const menu = readyMenu([omp]);
+  menu.pickModel(omp, cx as never);
+  menu.models = [
+    { id: "default", label: "Provider default" },
+    { id: "alpha", label: "Alpha" },
+  ];
+
+  assert.deepEqual(
+    menu.modelRows().map((row) => row.id),
+    ["omp-default", "omp-alpha"],
+  );
+  assert.deepEqual(labels(menu), ["Default", "Alpha"]);
+  const ids = palette(menu)
+    .flatMap(({ calls }) => calls.filter(([name]) => name === "id").map(([, args]) => args[0]))
+    .filter(
+      (id): id is string =>
+        typeof id === "string" && id.startsWith(NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX),
+    );
+  assert.deepEqual(ids, [
+    `${NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX}omp-default`,
+    `${NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX}omp-alpha`,
+  ]);
+  assert.equal(new Set(ids).size, ids.length);
+});
+
+test("repeated provider model IDs keep the first row in provider order", () => {
+  const { cx } = context();
+  const menu = readyMenu([omp]);
+  menu.pickModel(omp, cx as never);
+  menu.models = [
+    { id: "alpha", label: "Alpha first" },
+    { id: "beta", label: "Beta" },
+    { id: "alpha", label: "Alpha duplicate" },
+  ];
+
+  assert.deepEqual(
+    menu.modelRows().map((row) => row.id),
+    ["omp-default", "omp-alpha", "omp-beta"],
+  );
+  assert.deepEqual(labels(menu), ["Default", "Alpha first", "Beta"]);
+  const ids = palette(menu)
+    .flatMap(({ calls }) => calls.filter(([name]) => name === "id").map(([, args]) => args[0]))
+    .filter(
+      (id): id is string =>
+        typeof id === "string" && id.startsWith(NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX),
+    );
+  assert.deepEqual(ids, [
+    `${NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX}omp-default`,
+    `${NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX}omp-alpha`,
+    `${NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX}omp-beta`,
+  ]);
+  assert.equal(new Set(ids).size, ids.length);
+});
+
 test("Enter on a disabled row does nothing, and the highlight never lands on a disabled row", () => {
   const { cx } = context();
   const menu = readyMenu([omp]);

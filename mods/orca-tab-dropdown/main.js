@@ -12,6 +12,14 @@ import { HoverCard, Input, InputState, h_flex, v_flex } from "gpui-base";
 import { checking, closeOverlay, exec, keys, openOverlay, props, run, setShared, shared, spaces, theme, window } from "herdr";
 
                                                      
+function uniqueModelRows(models) {
+	const seen =                 new Set(["default"]);
+	return models.filter(({ id }) => {
+		if (seen.has(id)) return false;
+		seen.add(id);
+		return true;
+	});
+}
 const agentsByMachine =                 new Map();
 const agentsFailedByMachine =                 new Map();
 const INVENTORY_KEY = "agent-manager.inventory";
@@ -268,18 +276,19 @@ var NewMenu = class extends View {
 	modelRows() {
 		const agent = this.picking;
 		if (!agent) return [];
-		const all = MODELS[agent.key ?? ""]?.models ?? this.models;
+		const models = MODELS[agent.key ?? ""]?.models ?? this.models;
 		const rows = [{
 			label: "Default",
 			hint: "its own",
 			id: `${agent.key}-default`,
 			run: () => this.launch(agent)
 		}];
-		if (!all) return [...rows, {
+		if (!models) return [...rows, {
 			label: this.modelsFailed ? "Could not list its models" : "Asking the agent…",
 			disabled: true,
 			id: `${agent.key}-error`
 		}];
+		const all = uniqueModelRows(models);
 		const q = this.filter.trim().toLowerCase();
 		const matching = q ? all.filter((m) => `${m.label} ${m.id}`.toLowerCase().includes(q)) : all;
 		return [

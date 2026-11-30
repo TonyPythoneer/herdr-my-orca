@@ -105,6 +105,16 @@ type MenuRow = {
   run?: () => void;
   stay?: (cx: Context) => void;
 };
+
+function uniqueModelRows(models: ModelRow[]): ModelRow[] {
+  const seen = new Set(["default"]);
+  return models.filter(({ id }) => {
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+}
+
 type InventoryState = {
   at?: number;
   agents?: AgentRow[];
@@ -447,7 +457,7 @@ export default class NewMenu extends View {
     const agent = this.picking;
     if (!agent) return [];
     const seed = MODELS[agent.key ?? ""];
-    const all = seed?.models ?? this.models;
+    const models = seed?.models ?? this.models;
     const rows: MenuRow[] = [
       {
         label: "Default",
@@ -456,7 +466,7 @@ export default class NewMenu extends View {
         run: () => this.launch(agent),
       },
     ];
-    if (!all)
+    if (!models)
       return [
         ...rows,
         {
@@ -465,6 +475,7 @@ export default class NewMenu extends View {
           id: `${agent.key}-error`,
         },
       ];
+    const all = uniqueModelRows(models);
     const q = this.filter.trim().toLowerCase();
     const matching = q ? all.filter((m) => `${m.label} ${m.id}`.toLowerCase().includes(q)) : all;
     return [

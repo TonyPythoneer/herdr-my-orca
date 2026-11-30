@@ -5,11 +5,15 @@ import {
   SOURCE_CONTROL__COMMIT_MESSAGE_INPUT_ID,
   SOURCE_CONTROL__COMMIT_PRIMARY_BUTTON_ID,
   SOURCE_CONTROL__CONTEXT_MENU_ITEM_ID_PREFIX,
+  SOURCE_CONTROL__CREATE_PR_CANCEL_BUTTON_ID,
+  SOURCE_CONTROL__CREATE_PR_CONFIRM_BUTTON_ID,
   SOURCE_CONTROL__DISCARD_ALL_CONFIRM_BUTTON_ID,
   SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID,
   SOURCE_CONTROL__DISCARD_CONFIRM_BUTTON_ID,
   SOURCE_CONTROL__ENTRY_MENU_ID,
   SOURCE_CONTROL__FILE_LIST_ITEM_ID_PREFIX,
+  SOURCE_CONTROL__FORCE_PUSH_CANCEL_BUTTON_ID,
+  SOURCE_CONTROL__FORCE_PUSH_CONFIRM_BUTTON_ID,
   SOURCE_CONTROL__SECTION_ID_PREFIX,
   SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ID,
   SOURCE_CONTROL__VIEW_ALL_BUTTON_ID_PREFIX,
@@ -296,7 +300,7 @@ function createPrButtons(
     .justify_end()
     .gap(8)
     .child(
-      DialogButton("create-pr-cancel", "Cancel", {
+      DialogButton(SOURCE_CONTROL__CREATE_PR_CANCEL_BUTTON_ID, "Cancel", {
         t: { foreground: themeColor(t.foreground) },
         h: null,
         px: 12,
@@ -307,7 +311,7 @@ function createPrButtons(
       }),
     )
     .child(
-      DialogButton("create-pr-confirm", "Create PR", {
+      DialogButton(SOURCE_CONTROL__CREATE_PR_CONFIRM_BUTTON_ID, "Create PR", {
         t: { foreground: themeColor(t.foreground) },
         h: null,
         px: 12,
@@ -839,7 +843,7 @@ export default class Changes extends View {
             .justify_end()
             .gap(8)
             .child(
-              DialogButton("force-push-cancel", "Cancel", {
+              DialogButton(SOURCE_CONTROL__FORCE_PUSH_CANCEL_BUTTON_ID, "Cancel", {
                 t: { foreground: themeColor(t.foreground) },
                 h: 24,
                 border: themeColor(t.border),
@@ -848,7 +852,7 @@ export default class Changes extends View {
               }),
             )
             .child(
-              DialogButton("force-push-confirm", "Force Push", {
+              DialogButton(SOURCE_CONTROL__FORCE_PUSH_CONFIRM_BUTTON_ID, "Force Push", {
                 t: { foreground: themeColor(t.foreground) },
                 h: 24,
                 bg: themeColor(t.blocked),
