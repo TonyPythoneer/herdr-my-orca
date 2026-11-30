@@ -46,7 +46,11 @@ vi.mock("gpui-base", async (importOriginal) => {
   };
 });
 
-function agentLaunchOptions(key: AgentLaunchOptionsKey, argv: string[], state: AgentLaunchOptionsState = {}) {
+function agentLaunchOptions(
+  key: AgentLaunchOptionsKey,
+  argv: string[],
+  state: AgentLaunchOptionsState = {},
+) {
   const {
     model = "m",
     effort = "high",
@@ -174,7 +178,9 @@ test("claude: advisor none and style default add nothing; blank agents and promp
 });
 
 test("claude: invalid agents JSON blocks the launch and names the line", async () => {
-  const { view, runs } = agentLaunchOptions("claude", CLAUDE, { agentsInput: input('{\n  "a": \n}') });
+  const { view, runs } = agentLaunchOptions("claude", CLAUDE, {
+    agentsInput: input('{\n  "a": \n}'),
+  });
   await view.launch(cx);
   assert.equal(argvOf(runs), undefined);
   assert.ok((view.editors.agents?.error?.line ?? 0) >= 1);
@@ -271,7 +277,11 @@ test("pi: --model, --thinking, the ticked --no-* switches and the appended promp
 });
 
 test("pi: the Default entry starts pi on its own model, with no model or thinking flag", async () => {
-  const { view, runs } = agentLaunchOptions("pi", ["pi"], { model: "", effort: "", promptInput: input("") });
+  const { view, runs } = agentLaunchOptions("pi", ["pi"], {
+    model: "",
+    effort: "",
+    promptInput: input(""),
+  });
   await view.launch(cx);
   assert.deepEqual(argvOf(runs), withManagerEnvironment(["pi"]));
 });

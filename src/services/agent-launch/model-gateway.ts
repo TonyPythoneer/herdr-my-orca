@@ -84,12 +84,7 @@ export function providerLaunchArgv(
           "Pi needs a known context limit above 16,384 tokens and an output limit that fits it.",
       };
     return {
-      argv: launchPiArgv(
-        argv,
-        provider,
-        model,
-        `${appHome()}/${PI_PROVIDER_SCRIPT}`,
-      ),
+      argv: launchPiArgv(argv, provider, model, `${appHome()}/${PI_PROVIDER_SCRIPT}`),
     };
   }
   if (agentKey === "claude") return { argv: launchClaudeArgv(argv, provider, model) };

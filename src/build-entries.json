@@ -171,6 +171,16 @@
       "output": "mods/orca-worktree/remove.js"
     },
     {
+      "id": "worktree-selection",
+      "source": "src/composables/worktree-selection/worktree-selection.ts",
+      "output": "mods/orca-worktree/worktree-selection.js"
+    },
+    {
+      "id": "repo-state",
+      "source": "src/services/worktrees/repo-state.ts",
+      "output": "mods/orca-worktree/repo-state.js"
+    },
+    {
       "id": "orca-worktree-main",
       "source": "src/components/worktree-dialog/native-worktree-dialog.ts",
       "output": "mods/orca-worktree/main.js"

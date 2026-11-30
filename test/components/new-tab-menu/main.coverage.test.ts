@@ -602,7 +602,10 @@ test("moving onto a configurable agent opens its popup beside the bar, and movin
       },
     },
   ]);
-  assert.deepEqual(sharedValues.get(AGENT_LAUNCH_OPTIONS_SHARED_KEY), { id: "ov-1", key: "claude" });
+  assert.deepEqual(sharedValues.get(AGENT_LAUNCH_OPTIONS_SHARED_KEY), {
+    id: "ov-1",
+    key: "claude",
+  });
   const settings = listener<Listener>(
     byId(bar, NEW_TAB_MENU__OPEN_AGENT_SETTINGS_ID),
     "on_mouse_move",
@@ -661,12 +664,18 @@ test("a popup for the same agent is not reopened on hover, and another agent's p
   assert.deepEqual(closedOverlays, ["ov-7"]);
   assert.equal(overlays.length, 1);
   assert.equal(overlays[0].props.launchNow, true);
-  assert.deepEqual(sharedValues.get(AGENT_LAUNCH_OPTIONS_SHARED_KEY), { id: "ov-1", key: "claude" });
+  assert.deepEqual(sharedValues.get(AGENT_LAUNCH_OPTIONS_SHARED_KEY), {
+    id: "ov-1",
+    key: "claude",
+  });
   menu.hoverConfig(gemini, true);
   assert.deepEqual(closedOverlays, ["ov-7", "ov-1"]);
   assert.equal(overlays.length, 2);
   assert.equal(overlays[1].props.key, "gemini");
-  assert.deepEqual(sharedValues.get(AGENT_LAUNCH_OPTIONS_SHARED_KEY), { id: "ov-2", key: "gemini" });
+  assert.deepEqual(sharedValues.get(AGENT_LAUNCH_OPTIONS_SHARED_KEY), {
+    id: "ov-2",
+    key: "gemini",
+  });
 });
 
 test("closing the popup or the menu removes their overlays and clears the popup record", () => {

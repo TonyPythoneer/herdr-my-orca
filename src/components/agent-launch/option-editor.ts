@@ -133,7 +133,9 @@ export function optionEditorElements(
             .text_color(editor.dirty ? t.working : t.done)
             .child(editor.dirty ? "Unsaved changes" : "Saved"),
         )
-        .child(div().text_size(10).text_color(t.muted).child(`${editor.input.value().length} chars`)),
+        .child(
+          div().text_size(10).text_color(t.muted).child(`${editor.input.value().length} chars`),
+        ),
     )
     .child(saveOptionEditorButton(owner, id, t));
   return [head, optionEditorInput(editor, t, json, mono, danger)];

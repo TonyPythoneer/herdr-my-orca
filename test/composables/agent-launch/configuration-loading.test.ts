@@ -10,7 +10,14 @@ import type { LoadedAgentConfiguration } from "../../../src/services/agent-launc
 const model = { id: "m1", label: "Model One", efforts: [], fallbackEffort: "" };
 
 function loaded(overrides: Partial<LoadedAgentConfiguration> = {}): LoadedAgentConfiguration {
-  return { snapshot: "{}", all: {}, saved: {}, cached: undefined, cachedModels: undefined, ...overrides };
+  return {
+    snapshot: "{}",
+    all: {},
+    saved: {},
+    cached: undefined,
+    cachedModels: undefined,
+    ...overrides,
+  };
 }
 
 function recordingSteps(overrides: Partial<ConfigurationLoadSteps> = {}) {
@@ -64,7 +71,14 @@ it("applies stored choices and skips the CLI when the cached catalog is fresh", 
   });
   const notify = notifyCounter();
   await loadAgentConfiguration(steps, notify.cx);
-  assert.deepEqual(calls, ["read", "store:true", "parse", "applySaved", "markLoaded", "applyCached:1"]);
+  assert.deepEqual(calls, [
+    "read",
+    "store:true",
+    "parse",
+    "applySaved",
+    "markLoaded",
+    "applyCached:1",
+  ]);
   assert.equal(notify.count(), 1);
 });
 
@@ -77,7 +91,14 @@ it("checks the CLI catalog with the loaded configuration when the cache is stale
     },
   });
   await loadAgentConfiguration(steps, notifyCounter().cx);
-  assert.deepEqual(calls, ["read", "store:true", "parse", "applySaved", "markLoaded", "checkCatalog"]);
+  assert.deepEqual(calls, [
+    "read",
+    "store:true",
+    "parse",
+    "applySaved",
+    "markLoaded",
+    "checkCatalog",
+  ]);
   assert.equal(seen.length, 1);
 });
 

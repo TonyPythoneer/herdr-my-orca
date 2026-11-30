@@ -151,14 +151,19 @@ test("the provider list counts None and Add More as rows", () => {
   const record = (name: string) => ({ name, host: "http://h/v1", models: ["x"], iconPath: "" });
   const providers = (count: number) =>
     Object.fromEntries(n(count).map((i) => [`p${i}`, record(`P${i}`)]));
-  assert.equal(hasScroll(providerListOf(agentLaunchOptions("codex", { providers: providers(3) }))), false);
+  assert.equal(
+    hasScroll(providerListOf(agentLaunchOptions("codex", { providers: providers(3) }))),
+    false,
+  );
   const six = providerListOf(agentLaunchOptions("codex", { providers: providers(4) }));
   assert.equal(hasScroll(six), true);
   assert.ok(text(six).includes('["h",[175]]'));
 });
 
 test("a checklist scrolls when it has more than five items", () => {
-  const codex = agentLaunchOptions("codex", { values: { ...defaultValues(SPECS.codex), codexOff: [] } });
+  const codex = agentLaunchOptions("codex", {
+    values: { ...defaultValues(SPECS.codex), codexOff: [] },
+  });
   assert.ok(text(codex.checkboxGroup("codexOff", t)).includes('["h",[175]]'), "twelve items");
   const pi = agentLaunchOptions("pi", { values: { ...defaultValues(SPECS.pi), off: [] } });
   assert.ok(text(pi.checkboxGroup("off", t)).includes('["h",[175]]'), "eight items");
@@ -221,10 +226,20 @@ test("every list row has the same look, whichever list it is in", () => {
       models,
       values: { ...defaultValues(SPECS.pi), model: "m0", effort: "a" },
     }).effortList(t),
-    choice: agentLaunchOptions("claude").selectList("outputStyle", ["default", "eli5"], "default", () => {}, t),
+    choice: agentLaunchOptions("claude").selectList(
+      "outputStyle",
+      ["default", "eli5"],
+      "default",
+      () => {},
+      t,
+    ),
     provider: providerListOf(agentLaunchOptions("codex", { providers: { p0: record } })),
     checklist: agentLaunchOptions("codex").checkboxGroup("codexOff", t),
-    group: agentLaunchOptions("opencode", { models, modelGroup: "free", groupOpen: true }).modelList(t),
+    group: agentLaunchOptions("opencode", {
+      models,
+      modelGroup: "free",
+      groupOpen: true,
+    }).modelList(t),
   };
   for (const [kind, node] of Object.entries(lists)) {
     const rows = rowsIn(node);

@@ -5,7 +5,9 @@ import { SPECS, defaultValues } from "../../../src/services/agent-launch/agent-l
 
 export type AgentLaunchOptionsView = InstanceType<typeof AgentLaunchOptions>;
 export type Theme = Parameters<AgentLaunchOptionsView["modelList"]>[0];
-export type PreviewResult = Awaited<ReturnType<AgentLaunchOptionsView["buildLaunchCommandPreview"]>>;
+export type PreviewResult = Awaited<
+  ReturnType<AgentLaunchOptionsView["buildLaunchCommandPreview"]>
+>;
 export type AgentLaunchOptionsKey = keyof typeof SPECS;
 export type Reply = { code: number; stdout?: string; stderr?: string };
 export type HostExec = (command: string, args: string[]) => Reply | Promise<Reply>;
@@ -77,7 +79,10 @@ export function resetHost(): void {
   delete host.__herdrCloseOverlay;
 }
 
-export function agentLaunchOptionsView(key: AgentLaunchOptionsKey, state: Record<string, unknown> = {}): AgentLaunchOptionsView {
+export function agentLaunchOptionsView(
+  key: AgentLaunchOptionsKey,
+  state: Record<string, unknown> = {},
+): AgentLaunchOptionsView {
   return Object.assign(new AgentLaunchOptions(), { key, spec: SPECS[key], ...state });
 }
 

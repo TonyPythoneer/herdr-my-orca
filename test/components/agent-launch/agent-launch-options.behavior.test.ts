@@ -64,7 +64,9 @@ vi.mock("gpui-base", async (importOriginal) => {
   };
 });
 
-type Menu = InstanceType<typeof AgentLaunchOptions> | InstanceType<ReturnType<typeof createAgentConfigClass>>;
+type Menu =
+  | InstanceType<typeof AgentLaunchOptions>
+  | InstanceType<ReturnType<typeof createAgentConfigClass>>;
 type Job = (cx: Context) => unknown;
 type Handler = [string, (...args: unknown[]) => unknown, string?];
 type Harness = {
@@ -124,7 +126,8 @@ function start(scenario: AgentConfigWorld, log: unknown[][], settingsPage = fals
     },
   } as Context;
   const Standalone = createAgentConfigClass();
-  const menu: Menu = settingsPage || scenario.managerCopy ? new Standalone() : new AgentLaunchOptions();
+  const menu: Menu =
+    settingsPage || scenario.managerCopy ? new Standalone() : new AgentLaunchOptions();
   return {
     menu,
     cx,

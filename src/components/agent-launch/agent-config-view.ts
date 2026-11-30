@@ -131,15 +131,7 @@ import {
   type ViewClass,
 } from "gpui-kit";
 import { v_flex, h_flex, TextareaState, InputState, Input, HoverCard } from "gpui-base";
-import {
-  checking,
-  run,
-  props,
-  closeOverlay,
-  shared,
-  setShared,
-  spaces,
-} from "herdr";
+import { checking, run, props, closeOverlay, shared, setShared, spaces } from "herdr";
 import { type ModelInfo } from "../../services/model-providers/codex-provider.js";
 import { ROW } from "../../primitives/list-viewport.js";
 import { selectionMark } from "../../primitives/selection-ui.js";

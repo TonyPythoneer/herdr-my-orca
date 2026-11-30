@@ -36,6 +36,7 @@
 - Logic: Progress reconciliation at `0cf68f9` (source inspection; no new runtime test run): `src/components/bottom-status-bar/native-bottom-status-bar.ts:29,413` delegates local provider probing to `src/services/usage/local-usage.ts:224`. Gateway file reads (line 388), watchers and refresh state still reside in the view; broader usage/refresh separation is not marked complete.
 - Logic: Progress reconciliation on merged base 6c4b210: 5 scenario checkboxes carry matching recorded acceptance from the source audit/tracker at 0cf68f9 and the reconciliation evidence above or prior Scope evidence. This records incremental delivery progress, not a fresh test pass on the merged base. Reverify affected checks on the final candidate; overall delivery and task completion remain open.
 - Logic: Primary Agent: ChatGPT (direct GitHub execution, maintainer-authorized worktree exception). Draft PR #50 records source changes and unverified acceptance. Frozen toolchain and authorized delivery generation are unavailable in the current environment; do not mark new scenarios or Done until verified. Native NOT RUN.
+
 ## Expected output
 
 - [x] Complete delivery outcome

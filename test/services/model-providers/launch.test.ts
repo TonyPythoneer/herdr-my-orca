@@ -77,7 +77,10 @@ const record = (over: Partial<Record_> = {}): Record_ => ({
 });
 const providersFile = (records: Record<string, Record_>) => `${JSON.stringify(records, null, 2)}\n`;
 
-type AgentLaunchOptionsOptions = Pick<HostOptions, "exec" | "machine" | "props" | "shared" | "closeOverlay"> & {
+type AgentLaunchOptionsOptions = Pick<
+  HostOptions,
+  "exec" | "machine" | "props" | "shared" | "closeOverlay"
+> & {
   providerId?: string;
   providers?: Record<string, Record_>;
   model?: string;

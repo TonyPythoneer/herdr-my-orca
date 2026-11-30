@@ -724,7 +724,10 @@ export default class NewMenu extends View {
       x: agentLaunchOptionsX(r.left, r.right, vp.width),
       y: Math.max(
         NEW_TAB_MENU__WINDOW_MARGIN_PX,
-        Math.min(y, vp.height - NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_HEIGHT_PX - NEW_TAB_MENU__WINDOW_MARGIN_PX),
+        Math.min(
+          y,
+          vp.height - NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_HEIGHT_PX - NEW_TAB_MENU__WINDOW_MARGIN_PX,
+        ),
       ),
     };
   }

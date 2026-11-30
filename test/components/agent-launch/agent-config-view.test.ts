@@ -1562,7 +1562,8 @@ it("accepts an OpenCode model with tool support and rejects one without", () => 
     error: "OpenCode needs a text model with tool support.",
   });
 
-  const capable = providerLaunchArgv("opencode", 
+  const capable = providerLaunchArgv(
+    "opencode",
     { ...provider, modelInfo: { om1: { supportedFeatures: ["tools"] } } },
     "om1",
     ["opencode"],
@@ -1638,7 +1639,10 @@ it("saves the same codex selection and launch arguments from the popup and the s
     );
     harness.menu.init({}, asContext(harness.cx));
     await settle(harness);
-    harness.menu.choose(harness.menu.models?.find((model) => model.id === "m1"), "high");
+    harness.menu.choose(
+      harness.menu.models?.find((model) => model.id === "m1"),
+      "high",
+    );
     harness.menu.toggleCheckboxOption("codexOff", "apps", asContext(harness.cx));
     harness.menu.persistModelSelectionAndVisibility();
     await settle(harness);
@@ -1646,7 +1650,9 @@ it("saves the same codex selection and launch arguments from the popup and the s
     await settle(harness);
     outcomes.push({
       saved: JSON.parse(harness.runtime.files.get("/home/agent-config.json") ?? "{}").codex,
-      runs: harness.runtime.log.filter(([kind, command]) => kind === "run" && command === "tab.new"),
+      runs: harness.runtime.log.filter(
+        ([kind, command]) => kind === "run" && command === "tab.new",
+      ),
       navigations: harness.runtime.log.filter(
         ([kind, command]) => kind === "run" && command === "layout.select",
       ),
