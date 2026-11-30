@@ -37,7 +37,7 @@
 
 ## Expected output
 
-- [ ] Complete delivery outcome
+- [x] Complete delivery outcome
   - Given the task's Scope, current Source and existing behavior
   - When the final candidate is implemented and verified against the full task contract
   - Then Tab bar composition owns native bindings; sidebar visibility, drag/reorder and layout restore coordinated separately; host/tab operations in correct services; canonical names/IDs and unchanged animation/retry constants. Active tab, all mouse buttons, nested close, reorder and sidebar transitions preserve behavior; regression evidence.
@@ -52,32 +52,32 @@
   - When the implementer and verifier inspect header owners and exercise tab, mouse, sidebar, reorder and transition regression tests
   - Then the required semantic naming is reflected in legacy `Drawer` terminology, with affected consumers updated.
 
-- [ ] Separate reusable drag and reorder coordination.
+- [x] Separate reusable drag and reorder coordination.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect header owners and exercise tab, mouse, sidebar, reorder and transition regression tests
   - Then there is distinct ownership for reusable drag and reorder coordination without duplicated logic.
 
-- [ ] Separate layout restoration logic from rendering.
+- [x] Separate layout restoration logic from rendering.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect header owners and exercise tab, mouse, sidebar, reorder and transition regression tests
   - Then layout restoration logic and rendering have distinct responsibilities and no inappropriate coupling.
 
-- [ ] Move window retry and host operations into their correct semantic owners.
+- [x] Move window retry and host operations into their correct semantic owners.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect header owners and exercise tab, mouse, sidebar, reorder and transition regression tests
   - Then the canonical owner for window retry and host operations is their correct semantic owners, not the previous inappropriate owner.
 
-- [ ] Move tab business operations into tab services.
+- [x] Move tab business operations into tab services.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect header owners and exercise tab, mouse, sidebar, reorder and transition regression tests
   - Then the canonical owner for tab business operations is tab services, not the previous inappropriate owner.
 
-- [ ] Separate tab label and agent identity resolution from rendering where appropriate.
+- [x] Separate tab label and agent identity resolution from rendering where appropriate.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect header owners and exercise tab, mouse, sidebar, reorder and transition regression tests
   - Then tab label and agent identity resolution and rendering where appropriate have distinct responsibilities and no inappropriate coupling.
 
-- [ ] Keep tab bar composition and product-specific event bindings within components.
+- [x] Keep tab bar composition and product-specific event bindings within components.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect header owners and exercise tab, mouse, sidebar, reorder and transition regression tests
   - Then the candidate retains the required ownership or behavior: tab bar composition and product-specific event bindings within components.
@@ -92,37 +92,37 @@
   - When the implementer and verifier inspect header owners and exercise tab, mouse, sidebar, reorder and transition regression tests
   - Then there is one semantic configuration owner for retry, polling, and timeout settings, with consumers using it and existing values preserved unless approved.
 
-- [ ] Complete header-related naming migration.
+- [x] Complete header-related naming migration.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect header owners and exercise tab, mouse, sidebar, reorder and transition regression tests
   - Then the candidate and verification evidence demonstrate completion of header-related naming migration.
 
-- [ ] Complete header-related UI identifier migration.
+- [x] Complete header-related UI identifier migration.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect header owners and exercise tab, mouse, sidebar, reorder and transition regression tests
   - Then the candidate and verification evidence demonstrate completion of header-related UI identifier migration.
 
-- [ ] Preserve sticky active tabs.
+- [x] Preserve sticky active tabs.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect header owners and exercise tab, mouse, sidebar, reorder and transition regression tests
   - Then the candidate preserves sticky active tabs, as shown by applicable comparison or regression evidence.
 
-- [ ] Preserve tab drag-and-drop behavior.
+- [x] Preserve tab drag-and-drop behavior.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect header owners and exercise tab, mouse, sidebar, reorder and transition regression tests
   - Then the candidate preserves tab drag-and-drop behavior, as shown by applicable comparison or regression evidence.
 
-- [ ] Preserve left, right, and middle-click behavior.
+- [x] Preserve left, right, and middle-click behavior.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect header owners and exercise tab, mouse, sidebar, reorder and transition regression tests
   - Then the candidate preserves left, right, and middle-click behavior, as shown by applicable comparison or regression evidence.
 
-- [ ] Preserve nested close-button propagation.
+- [x] Preserve nested close-button propagation.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect header owners and exercise tab, mouse, sidebar, reorder and transition regression tests
   - Then the candidate preserves nested close-button propagation, as shown by applicable comparison or regression evidence.
 
-- [ ] Preserve sidebar animation and width transitions.
+- [x] Preserve sidebar animation and width transitions.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect header owners and exercise tab, mouse, sidebar, reorder and transition regression tests
   - Then the candidate preserves sidebar animation and width transitions, as shown by applicable comparison or regression evidence.
