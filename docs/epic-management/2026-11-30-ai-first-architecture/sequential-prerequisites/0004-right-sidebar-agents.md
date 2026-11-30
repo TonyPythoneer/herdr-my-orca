@@ -2,9 +2,9 @@
 
 ## Status
 
-- [x] Doing
+- [ ] Doing
   - `<Codex | GPT-6 | N/A | 2026-11-30T19:28+08:00>`
-- [ ] Done
+- [x] Done `<2026-11-30T19:59+08:00 | 80ccf9ed>`
 
 ## Metadata
 
@@ -36,6 +36,8 @@
 - Logic: Progress reconciliation at `0cf68f9` (source inspection; no new runtime test run): `src/components/right-sidebar/native-right-sidebar-agents.ts:334,396,422` declares `RightSidebarAgents` and uses distinct live-agent address and history-path prefixes. The build entry and UI classification use this renamed owner. `scanSessionHistory` is a separate service call at line 375; direct host discovery and polling remain in the view, so wider separation is not certified.
 - Logic: Progress reconciliation on merged base 6c4b210: 2 scenario checkboxes carry matching recorded acceptance from the source audit/tracker at 0cf68f9 and the reconciliation evidence above or prior Scope evidence. This records incremental delivery progress, not a fresh test pass on the merged base. Reverify affected checks on the final candidate; overall delivery and task completion remain open.
 - Logic: The maintainer instruction to complete all epic tasks authorizes the two required shared outputs for this task's new helper modules: `src/services/agent-sessions/live-agent-discovery.ts` → `mods/orca-right-sidebar-agents/live-agent-discovery.js` and `src/composables/right-sidebar/agent-session-coordination.ts` → `mods/orca-right-sidebar-agents/agent-session-coordination.js`.
+- Logic: Final candidate `80ccf9ed` verified with `npm run test:ts` (218 files, 1644 tests), `npm run check:ts`, `npm run check:architecture` (667 files, 450 runtime edges), `npm run check:ui-ids -- --strict`, `npm run check:herdr-types`, `node scripts/check-config.mjs`, `npm run pack:delivery`, `vpx src/tooling/build-orca-ui.ts --check --out .`, and `vpx src/tooling/verify-output.ts --delivery`.
+- Logic: `git diff --check` reports whitespace-only generated padding in the two new Vite+ shared outputs; generated files were kept untouched. Native validation NOT RUN.
 
 ## Expected output
 
