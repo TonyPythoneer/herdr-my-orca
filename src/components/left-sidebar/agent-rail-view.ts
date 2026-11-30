@@ -2,7 +2,7 @@ import {
   AGENT_SETTINGS__AGENT_ROW_PROVIDER_ADD_ID,
   AGENT_SETTINGS__GROUP_PANEL_MODEL_PROVIDERS_ID,
   AGENT_SETTINGS__SELECT_GLOBAL_ID,
-  AGENT_SETTINGS__SELECT_PROVIDER_ADD_ID,
+  AGENT_SETTINGS__ADD_MORE_SELECTION_PROVIDER_ID,
   AGENT_SETTINGS__SIDEBAR_ID,
 } from "../../config/definitions/ui-ids/agent-settings-ids.js";
 import {
@@ -429,7 +429,7 @@ function providerAddItem(owner: AgentListOwner, t: AgentListTheme): NativeElemen
     )
     .child(
       div()
-        .id(AGENT_SETTINGS__SELECT_PROVIDER_ADD_ID)
+        .id(AGENT_SETTINGS__ADD_MORE_SELECTION_PROVIDER_ID)
         .absolute()
         .left(g.logoButtonLeft)
         .top(g.logoButtonTop)

@@ -3,6 +3,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { test } from "vite-plus/test";
 
 const MIGRATED_IDS: ReadonlyArray<readonly [previous: string, current: string]> = [
+  ["agent-settings--select-provider-add", "agent-settings--add-more-selection-provider"],
+  ["source-control--change-list", "source-control--change-list-viewport"],
   ["orca-diff-rows", "diff--rows-list"],
   ["orca-diff-x", "diff--horizontal-scroll-area"],
   ["tm-add", "tasks--add-task-button"],
