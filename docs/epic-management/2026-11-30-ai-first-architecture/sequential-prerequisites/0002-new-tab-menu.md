@@ -2,14 +2,15 @@
 
 ## Status
 
-- [ ] Doing
+- [x] Doing
+  - `<Codex | GPT-6 | N/A | 2026-11-30T17:28+08:00>`
 - [ ] Done
 
 ## Metadata
 
-- Worktree:
-- Branch:
-- Base:
+- Worktree: .worktrees/2026-11-30-ai-first-architecture/0002-new-tab-menu
+- Branch: epic/2026-11-30-ai-first-architecture/0002-new-tab-menu
+- Base: c8ad6e3489c2f8c8fd7148c4ceb8beb651b44392
 - Target: refactor/ai-first-ui-architecture
 
 ## Scope
