@@ -11,3 +11,6 @@ export const STATUS_BAR__WATCHED_USAGE_FOLDERS = (home: string): string[] => [
   `${home}/.local/share/opencode`,
 ];
 export const STATUS_BAR__GATEWAY_REFRESH_INTERVAL_MS = 15000;
+
+export const GATEWAY_USAGE__COUNT_WINDOW_MS = 60 * 60 * 1000;
+export const GATEWAY_USAGE__KILO_FREE_ESTIMATE_LIMIT_COUNT = 200;

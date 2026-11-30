@@ -706,7 +706,12 @@ test("closing status polling discards an old gateway result without notifying th
 test("closing worktree follow prevents stale polling from moving a terminal", async () => {
   resetHost();
   const view = new Status();
-  world.panes = [{ terminal: "term", tab: "one", program: { agent: true } }];
+  world.spaces = [
+    { id: "src", active: true, folder: "/repo", tabs: [{ id: "one" }] },
+    { id: "dst", folder: "/wt", tabs: [{ id: "two" }] },
+  ];
+  world.panes = [{ terminal: "term", tab: "one", cwd: "/wt", program: { agent: true } }];
+  world.exec = async (_command, args) => ({ code: 0, stdout: gitOutput(args[1]), stderr: "" });
   const jobs: Array<(cx: Cx) => unknown> = [];
   const cx = fakeCx({ spawn: (job) => jobs.push(job) });
   view.worktreeFollow.tick(cx);
@@ -715,4 +720,15 @@ test("closing worktree follow prevents stale polling from moving a terminal", as
   view.worktreeFollow.tick(cx);
   assert.equal(jobs.length, 1);
   assert.deepEqual(world.runs, []);
+});
+
+test("closed usage coordinator cannot start another refresh from a stale control", () => {
+  resetHost();
+  const view = new Status();
+  const jobs: Array<(cx: Cx) => unknown> = [];
+  const cx = fakeCx({ spawn: (job) => jobs.push(job) });
+  view.close();
+  view.usage.refreshUsage(cx, true);
+  view.usage.refreshGatewayUsage(cx);
+  assert.equal(jobs.length, 0);
 });

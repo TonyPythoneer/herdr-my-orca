@@ -1,6 +1,6 @@
 import { notify, panes, run, setShared, shared, spaces } from "herdr";
 
-export const FOLLOW_EVERY_MS = 3000;
+export { STATUS_BAR__WORKTREE_FOLLOW_INTERVAL_MS as FOLLOW_EVERY_MS } from "../../config/system-settings/status-bar.js";
 export const FOLLOW_STATE_KEY = "wt-follow.moved";
 
 export type Checkout = { top: string; gitdir: string; common: string; branch: string | null };

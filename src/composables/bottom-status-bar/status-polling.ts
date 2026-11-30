@@ -56,10 +56,12 @@ export class StatusUsageCoordinator {
   lastRefresh = 0;
   gatewayRefreshing = false;
   private generation = 0;
+  private active = true;
   private stopPolling: (() => void) | undefined;
 
   start(cx: Cx, startFollow: (cx: Cx) => void): void {
     this.stop();
+    this.active = true;
     this.readings = null;
     this.gatewayUsage = [];
     this.lastRefresh = 0;
@@ -71,6 +73,7 @@ export class StatusUsageCoordinator {
   }
 
   stop(): void {
+    this.active = false;
     this.generation++;
     this.stopPolling?.();
     this.stopPolling = undefined;
@@ -79,7 +82,7 @@ export class StatusUsageCoordinator {
   }
 
   refreshGatewayUsage(cx: Cx): void {
-    if (this.gatewayRefreshing) return;
+    if (!this.active || this.gatewayRefreshing) return;
     this.gatewayRefreshing = true;
     const generation = this.generation;
     cx.spawn(async (jobCx) => {
@@ -98,7 +101,7 @@ export class StatusUsageCoordinator {
 
   refreshUsage(cx: Cx, force = false): void {
     const now = Date.now();
-    if (!canStartUsageRefresh(this, now, force)) return;
+    if (!this.active || !canStartUsageRefresh(this, now, force)) return;
     this.isRefreshing = true;
     this.lastRefresh = now;
     const generation = this.generation;

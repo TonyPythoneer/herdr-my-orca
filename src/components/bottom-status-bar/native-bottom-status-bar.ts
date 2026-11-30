@@ -309,7 +309,7 @@ export default class BottomStatusBar extends View {
       .gap(BottomStatusBarUI.USAGE_CLUSTER__GAP_PX)
       .child(
         h_flex()
-          .gap(BottomStatusBarUI.USAGE_CLUSTER__GAP_PX)
+          .gap(BottomStatusBarUI.USAGE_CLUSTER__ITEM_GAP_PX)
           .items_center()
           .px(BottomStatusBarUI.USAGE_CLUSTER__PADDING_X_PX)
           .py(BottomStatusBarUI.USAGE_CLUSTER__PADDING_Y_PX)

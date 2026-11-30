@@ -37,6 +37,7 @@ export const STATUS_BAR__GAP_PX = 13;
 export const STATUS_BAR__TOP_BORDER_PX = 1;
 export const STATUS_BAR__TEXT_SIZE_PX = 10;
 export const USAGE_CLUSTER__GAP_PX = 10;
+export const USAGE_CLUSTER__ITEM_GAP_PX = 10;
 export const USAGE_CLUSTER__PADDING_X_PX = 3;
 export const USAGE_CLUSTER__PADDING_Y_PX = 2;
 export const USAGE_CLUSTER__RADIUS_PX = 3;

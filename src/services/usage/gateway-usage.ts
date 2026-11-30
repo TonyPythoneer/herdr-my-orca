@@ -1,6 +1,12 @@
 import { isRecord, type UsageReading } from "./usage.js";
 
-const HOUR = 60 * 60 * 1000;
+import {
+  GATEWAY_USAGE__COUNT_WINDOW_MS,
+  GATEWAY_USAGE__KILO_FREE_ESTIMATE_LIMIT_COUNT,
+} from "../../config/system-settings/status-bar.js";
+
+const countWindowMinutes = GATEWAY_USAGE__COUNT_WINDOW_MS / 60000;
+const countWindowLabel = `${countWindowMinutes / 60}h`;
 
 type GatewayEvent = {
   provider: string;
@@ -50,7 +56,7 @@ function addGatewayEvent(
   };
   const free = event.kilo && /(?:\/free|:free)$/i.test(event.model);
   if (free) current.sawFree = true;
-  if (event.timestamp > now - HOUR) {
+  if (event.timestamp > now - GATEWAY_USAGE__COUNT_WINDOW_MS) {
     current.count++;
     if (free) current.free++;
   }
@@ -65,10 +71,12 @@ function gatewayRow(key: string, row: GatewayRow): UsageReading {
     label: "",
     detail: true,
     buckets: [],
-    text: row.kilo ? "~" + row.free + "/200 1h" : row.count + " req 1h",
+    text: row.kilo
+      ? `~${row.free}/${GATEWAY_USAGE__KILO_FREE_ESTIMATE_LIMIT_COUNT} ${countWindowLabel}`
+      : `${row.count} req ${countWindowLabel}`,
     tooltip: row.kilo
-      ? "Estimated local free-model deployment attempts in the last 60 minutes; excludes other clients and may include failed attempts."
-      : "Local gateway deployment attempts in the last 60 minutes.",
+      ? `Estimated local free-model deployment attempts in the last ${countWindowMinutes} minutes; excludes other clients and may include failed attempts.`
+      : `Local gateway deployment attempts in the last ${countWindowMinutes} minutes.`,
   };
 }
 
