@@ -3,7 +3,7 @@
 ## Status
 
 - [ ] Doing
-- [ ] Done
+- [ ] Done — [Check T0006 in Epic entry](../epic-entry.md#tasks)
 
 ## Metadata
 
@@ -80,7 +80,7 @@
 - Assert exact final dist host allowlist; reject compilation intermediates, symbol/dependency/index data, reports, preview metadata, test/type/build/tool source or caches. Keep only host-required layout SVGs. Verify exact delivery bytes without relying on developer inventory.
 - Record targeted before/after maintainability/context evidence on representative tasks: maintained source including generators, relevant read files/tokens/tool calls where available and compile/test outcomes. Reuse existing benchmarks where appropriate; explicitly record missing metrics, no arbitrary LOC/token targets or routine heavy benchmark gate.
 
-## Expected output
+## Expected output (Points)
 
 - [ ] Clean source-only delivery
   - Given a clean checkout without prior generated runtime files

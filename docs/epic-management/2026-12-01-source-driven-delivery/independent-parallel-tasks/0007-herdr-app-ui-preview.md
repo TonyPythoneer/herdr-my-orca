@@ -3,7 +3,7 @@
 ## Status
 
 - [ ] Doing
-- [ ] Done
+- [ ] Done — [Check T0007 in Epic entry](../epic-entry.md#tasks)
 
 ## Metadata
 
@@ -54,7 +54,7 @@
 - Use the shared layout SVG and discovery contracts established by T0006 without modifying their owners; the public command is vpx src/tooling/ui.ts preview. Add non-native tests under owned preview test paths so existing Vite+ test discovery runs them. Do not change package/lockfile, shared Vite+ config, architecture/parser/type tooling or native observer files.
 - Consume on-demand discovery and the shared host layout SVG generator without generating indexes under dist. Gallery metadata remains only in ignored artifacts/herdr-app-ui-preview/. Do not edit runtime components or canonical source definitions in this parallel task; resolve any required cross-task change before editing.
 
-## Expected output
+## Expected output (Points)
 
 - [ ] On-demand component structure previews
   - Given an existing discoverable component and deterministic fixtures

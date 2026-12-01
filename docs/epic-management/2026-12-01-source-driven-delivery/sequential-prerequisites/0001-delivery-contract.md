@@ -3,7 +3,7 @@
 ## Status
 
 - [ ] Doing
-- [ ] Done
+- [ ] Done — [Check T0001 in Epic entry](../epic-entry.md#tasks)
 
 ## Metadata
 
@@ -63,7 +63,7 @@
 - Specify exact host-consumed dist allowlist; no intermediate compilation files, symbol/UI/config/dependency/test indexes, caches, reports, preview galleries or benchmark output. Use ignored scratch outside dist and on-demand source discovery without mandatory persistent indexes.
 - Plan responsibility-based decomposition of native-file-explorer.ts, native-agent-settings.ts, agent-config-view.ts and native-sidebar-projects.ts; review other oversized files for cohesive seams. Preserve native lifecycle and existing semantic layers. Specify compact discovery/impact contracts and reproducible before/after AI context measures, not a recurring CI benchmark.
 
-## Expected output
+## Expected output (Points)
 
 - [ ] Complete inventory
   - Given the current source and delivery contracts

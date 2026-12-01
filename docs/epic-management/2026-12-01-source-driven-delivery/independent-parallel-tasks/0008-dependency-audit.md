@@ -3,7 +3,7 @@
 ## Status
 
 - [ ] Doing
-- [ ] Done
+- [ ] Done — [Check T0008 in Epic entry](../epic-entry.md#tasks)
 
 ## Metadata
 
@@ -39,7 +39,7 @@
 - Audit remaining direct consumers on post-T0006 base. Retain Babel if architecture or type parsing still needs it; replace only with equivalent documented supported API. Do not change shared Vite+ configuration, CI, preview code or native observer. If a replacement requires a shared path or a new consumer introduced concurrently, retain dependency and record reason instead of weakening checks or importing undeclared transitive dependencies.
 - Prefer supported native Vite+/Rust-backed AST APIs where pinned versions expose equivalent import/export, type-only, dynamic import and diagnostic semantics. No independent compiler or regex downgrade. Include all new on-demand discovery consumers in dependency inventory; retain a required parser if a replacement would touch paths outside exclusive write ownership.
 
-## Expected output
+## Expected output (Points)
 
 - [ ] Dependency and toolchain configuration cleanup
   - Given the direct dependency audit and migrated source with legacy import rewriting retired where verified

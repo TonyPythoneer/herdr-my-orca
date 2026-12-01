@@ -3,7 +3,7 @@
 ## Status
 
 - [ ] Doing
-- [ ] Done
+- [ ] Done — [Check T0009 in Epic entry](../epic-entry.md#tasks)
 
 ## Metadata
 
@@ -40,7 +40,7 @@
 - Move ui-snapshot/ into src/test/native-ui-e2e/ as canonical source for real Herdr interaction, screenshots, scenario coverage, observer tests, Python/Swift helpers and gallery. Update actual references in owned paths, including workflow, task, docs and skill. Preserve native capture/evidence, verified delivery artifact, isolated HOME/foreground safety, recovery, real interaction and separately gated workflow. Native UI E2E remains opt-in and unavailable native execution is NOT RUN, not a non-native migration blocker.
 - Register explicit Vite+ tasks for native execution and observer-only tests, retaining Python/Swift and requirements. Ordinary CI invokes observer logic tests without desktop/native execution, designated native CI consumes verified delivery and invokes capture via task. Keep triggers and release gates unchanged. Do not modify preview stubs, dependency manifest/lockfile or parser/type tooling.
 
-## Expected output
+## Expected output (Points)
 
 - [ ] Native observer source and naming
   - Given existing UI snapshot observer and scenarios, tests and path consumers

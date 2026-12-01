@@ -3,7 +3,7 @@
 ## Status
 
 - [ ] Doing
-- [ ] Done
+- [ ] Done — [Check T0004 in Epic entry](../epic-entry.md#tasks)
 
 ## Metadata
 
@@ -38,7 +38,7 @@
 - Derive each delivered layout's preview reference from the canonical layout and Product Identity; expose layout geometry and theme definitions as reusable typed inputs for SVG generation. Preserve host-compatible preview references and avoid a separately maintained preview geometry model.
 - Validate static UI IDs, layout/mod/command/theme/shortcut/asset references and collisions before serialization; precompute only immutable config-derived values. Preserve dynamic view state, actual GPUI geometry, events and user preferences; no duplicate editable UI schema.
 
-## Expected output
+## Expected output (Points)
 
 - [ ] Layout equivalence
   - Given the current layout inventory

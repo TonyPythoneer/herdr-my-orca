@@ -3,7 +3,7 @@
 ## Status
 
 - [ ] Doing
-- [ ] Done
+- [ ] Done — [Check T0002 in Epic entry](../epic-entry.md#tasks)
 
 ## Metadata
 
@@ -55,7 +55,7 @@
 - Separate src/build/ (production generation, packing, delivery verification) from src/tooling/ (development discovery, preview, diagnostics, benchmarks and CI orchestration). Move existing build files and mirrored tests to src/build/ and src/test/build/; keep the public vpx src/tooling/ui.ts entry and update all path consumers. Developer tooling may consume pure build helpers, never the reverse; runtime depends on neither. Group by purpose only where justified.
 - Only final verified host payload belongs in dist; keep intermediate compiler candidates in ignored scratch outside dist and safely clean them. No persistent discovery/index output is required.
 
-## Expected output
+## Expected output (Points)
 
 - [ ] Unified source ownership and generated output isolation
   - Given original root tests, types, scripts, pilot outputs and path consumers

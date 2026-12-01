@@ -3,7 +3,7 @@
 ## Status
 
 - [ ] Doing
-- [ ] Done
+- [ ] Done — [Check T0003 in Epic entry](../epic-entry.md#tasks)
 
 ## Metadata
 
@@ -63,7 +63,7 @@
 - Investigate native Vite+ pack/output resolution and tree-shaking/inlining to retire pack-mod-local-imports.ts and its emitted-JS parsing. Remove only after actual clean build demonstrates equivalent native mod-local imports and paths; otherwise retain required compatibility with evidence and document blocker. No second compiler or new custom rewrite.
 - Decompose native-file-explorer.ts, native-agent-settings.ts, agent-config-view.ts and native-sidebar-projects.ts by cohesive responsibility established in T0001; inspect other large components for justified seams. Move pure data, I/O, coordination and render-only code to existing semantic owners; preserve native entry points, lifecycle, event semantics, cancellation and state. Generate static file-icon and UI-ID/reference tables when beneficial; dynamic IDs remain runtime-bound. No arbitrary file length quotas, generic wrappers or duplicate UI implementations.
 
-## Expected output
+## Expected output (Points)
 
 - [ ] Complete mod outputs
   - Given the verified inventory and pinned toolchain

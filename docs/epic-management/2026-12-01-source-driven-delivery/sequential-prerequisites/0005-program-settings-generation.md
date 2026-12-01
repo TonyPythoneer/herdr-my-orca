@@ -3,7 +3,7 @@
 ## Status
 
 - [ ] Doing
-- [ ] Done
+- [ ] Done — [Check T0005 in Epic entry](../epic-entry.md#tasks)
 
 ## Metadata
 
@@ -43,7 +43,7 @@
 - Make agent-catalog.ts the single semantic owner for static agent IDs, labels, default commands and shared metadata; derive types, lookup tables and program/handoff defaults, preserving intentional differences in handoff commands and stable external/persisted identities.
 - Normalize immutable agent-launch-specs.ts option references, sections/rows, default tables, fixed argv fragments and template validity at build time; reduce runtime interpretation only where equivalent. Keep dynamic selections, model/provider catalogs, user settings, environments, expansions and final argv binding at runtime. Use the existing typed pipeline, not a new DSL.
 
-## Expected output
+## Expected output (Points)
 
 - [ ] Default equivalence
   - Given existing programs and host settings
