@@ -39,7 +39,7 @@ jobs:
       - name: Type-aware lint and type check (src, test)
         run: vp lint src test --type-aware --type-check --max-warnings 0
       - name: Validate configuration and mod manifests
-        run: node scripts/check-config.mjs
+        run: vpx src/tooling/check-config.ts
       - name: Strict UI ID validation
         run: vp run check:ui-ids
       - name: Architecture boundary validation
