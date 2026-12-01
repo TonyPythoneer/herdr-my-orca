@@ -229,7 +229,14 @@ class PreviewInputState {
     this.current = value;
   }
   static new(options: { value?: string } = {}): PreviewInputState {
-    return new PreviewInputState(options.value ?? "");
+    return new Proxy(new PreviewInputState(options.value ?? ""), {
+      get: (target, key) =>
+        key in target
+          ? target[key as keyof PreviewInputState]
+          : typeof key === "string"
+            ? () => undefined
+            : undefined,
+    });
   }
   value(): string {
     return this.current;
