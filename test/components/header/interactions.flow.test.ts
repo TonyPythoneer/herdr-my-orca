@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import type { AsyncContext } from "gpui-kit";
 import Tabs from "../../../src/components/header/native-tab-bar.js";
 import {
+  HEADER__CLOSE_WINDOW_BUTTON_ID,
+  HEADER__MAXIMIZE_WINDOW_BUTTON_ID,
+  HEADER__MINIMIZE_WINDOW_BUTTON_ID,
   HEADER__LEFT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID,
   HEADER__RIGHT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID,
   HEADER__TAB_COLLAPSE_BUTTON_ID_PREFIX,
@@ -1806,4 +1809,41 @@ test("releasing a tab with no press recorded fails the way legacy does", () => {
   Object.assign(w.view, { pressedTabIndex: undefined });
   const tab0 = tab("a", { active: true });
   assert.throws(() => w.view.releaseTab(tab0 as never, 0, [tab0] as never, w.hcx));
+});
+
+test("window controls keep their order, labels, hover colours and mouse-down handling", () => {
+  const w = setup({ window: { platform: "linux" } });
+  const bar = nodes(w.render()).find(
+    (n) =>
+      n.n === "h_flex" &&
+      childNodes(n).some((c) => has(c, "id", HEADER__MINIMIZE_WINDOW_BUTTON_ID)),
+  );
+  assert.ok(bar);
+  const controls = childNodes(bar);
+  const valueOf = (node: RawNode, method: string) => node.c.find(([key]) => key === method)?.[1];
+  assert.deepEqual(
+    controls.map((control) => valueOf(control, "id")),
+    [
+      [HEADER__MINIMIZE_WINDOW_BUTTON_ID],
+      [HEADER__MAXIMIZE_WINDOW_BUTTON_ID],
+      [HEADER__CLOSE_WINDOW_BUTTON_ID],
+    ],
+  );
+  assert.deepEqual(
+    controls.map((control) => valueOf(control, "accessibility_label")),
+    [["Minimize"], ["Maximize"], ["Close window"]],
+  );
+  const hovers = controls.map((control) => valueOf(control, "hover") as RawNode);
+  assert.deepEqual(
+    hovers.map((hover) => valueOf(hover, "text_color")),
+    [[THEME.foreground], [THEME.foreground], ["#ffffff"]],
+  );
+  assert.deepEqual(valueOf(hovers[2], "bg"), ["#c42b1c"]);
+  w.log.length = 0;
+  for (const control of controls) handler(control, "on_mouse_down", "left")({}, w.hcx);
+  assert.deepEqual(w.log, [
+    ["stop", "handler"],
+    ["stop", "handler"],
+    ["stop", "handler"],
+  ]);
 });

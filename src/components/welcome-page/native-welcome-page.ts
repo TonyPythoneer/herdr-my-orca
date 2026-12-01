@@ -137,11 +137,15 @@ function welcomePageLogoIcon() {
     );
 }
 
+type WelcomeActionButton = {
+  id: string;
+  icon: string;
+  label: string;
+  onActivate: () => void;
+};
+
 export function actionButton(
-  id: string,
-  icon: string,
-  label: string,
-  onActivate: () => void,
+  { id, icon, label, onActivate }: WelcomeActionButton,
   t: WelcomePageTheme,
 ) {
   return DialogButton(id, label, {
@@ -170,25 +174,29 @@ function actionRow(t: WelcomePageTheme) {
     .gap(WELCOME_PAGE__ACTION_ROW_GAP_PX)
     .child(
       actionButton(
-        WELCOME_PAGE__ADD_PROJECT_BUTTON_ID,
-        "folder-plus",
-        "Add project",
-        () => run(ACTION.newSpace),
+        {
+          id: WELCOME_PAGE__ADD_PROJECT_BUTTON_ID,
+          icon: "folder-plus",
+          label: "Add project",
+          onActivate: () => run(ACTION.newSpace),
+        },
         t,
       ),
     )
     .child(
       actionButton(
-        WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID,
-        "git-branch-plus",
-        CREATE_WORKSPACE,
-        () =>
-          openOverlay({
-            mod: MOD__ORCA_NEW_TAB_MENU_ID,
-            kind: "popup",
-            frame: "none",
-            width: WELCOME_PAGE__CREATE_MENU_WIDTH_PX,
-          }),
+        {
+          id: WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID,
+          icon: "git-branch-plus",
+          label: CREATE_WORKSPACE,
+          onActivate: () =>
+            openOverlay({
+              mod: MOD__ORCA_NEW_TAB_MENU_ID,
+              kind: "popup",
+              frame: "none",
+              width: WELCOME_PAGE__CREATE_MENU_WIDTH_PX,
+            }),
+        },
         t,
       ),
     );

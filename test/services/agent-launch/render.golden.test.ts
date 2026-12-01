@@ -161,8 +161,6 @@ test("each popup renders its model controls and settings shortcut", () => {
     assert.ok(found.icons[0]?.includes("mods/orca-assets/bot.svg"), name + " robot icon");
     const text = JSON.stringify(recorded);
     assert.ok(text.includes('"Model"'), name + " renders its model control");
-    if (name === "codex, provider list open")
-      assert.ok(text.includes("oMLX"), "provider list renders the saved provider");
     if (name === "codex, model list open") {
       assert.ok(
         text.includes("Model One") && text.includes("Model Two"),

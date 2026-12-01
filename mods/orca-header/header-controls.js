@@ -137,28 +137,29 @@ function rightSidebarToggle(view, t) {
 	}).mr(8).on_mouse_down("left", handleMouseDown);
 }
 function windowControls(t, w) {
-	return h_flex().h_full().items_center().child(windowControlButton(t, {
-		id: HEADER__MINIMIZE_WINDOW_BUTTON_ID,
-		label: "Minimize",
-		icon: svg("mods/orca-assets/win-min.svg").size(10),
-		action: () => run(HERDR__COMMAND_ID.windowMinimize),
-		close: false
-	})).child(windowControlButton(t, {
-		id: HEADER__MAXIMIZE_WINDOW_BUTTON_ID,
-		label: "Maximize",
-		icon: svg(sharedAsset(`mods/orca-header/${w.maximized ? "win-restore" : "win-max"}.svg`)).size(10),
-		action: () => run(HERDR__COMMAND_ID.windowMaximize),
-		close: false
-	})).child(windowControlButton(t, {
-		id: HEADER__CLOSE_WINDOW_BUTTON_ID,
-		label: "Close window",
-		icon: svg("mods/orca-assets/win-close.svg").size(10),
-		action: () => run(HERDR__COMMAND_ID.windowClose),
-		close: true
-	}));
-}
-function windowControlButton(t, { id, label, icon, action, close }) {
-	return IconButton(id, label, icon, {
+	return [
+		{
+			id: HEADER__MINIMIZE_WINDOW_BUTTON_ID,
+			label: "Minimize",
+			icon: svg("mods/orca-assets/win-min.svg").size(10),
+			action: () => run(HERDR__COMMAND_ID.windowMinimize),
+			close: false
+		},
+		{
+			id: HEADER__MAXIMIZE_WINDOW_BUTTON_ID,
+			label: "Maximize",
+			icon: svg(sharedAsset(`mods/orca-header/${w.maximized ? "win-restore" : "win-max"}.svg`)).size(10),
+			action: () => run(HERDR__COMMAND_ID.windowMaximize),
+			close: false
+		},
+		{
+			id: HEADER__CLOSE_WINDOW_BUTTON_ID,
+			label: "Close window",
+			icon: svg("mods/orca-assets/win-close.svg").size(10),
+			action: () => run(HERDR__COMMAND_ID.windowClose),
+			close: true
+		}
+	].reduce((row, { id, label, icon, action, close }) => row.child(IconButton(id, label, icon, {
 		t,
 		w: 46,
 		h: "full",
@@ -167,7 +168,7 @@ function windowControlButton(t, { id, label, icon, action, close }) {
 		hoverBg: close ? "#c42b1c" : tint(t.foreground, .1),
 		hoverFg: close ? "#ffffff" : t.foreground,
 		onActivate: action
-	}).on_mouse_down("left", handleMouseDown);
+	}).on_mouse_down("left", handleMouseDown)), h_flex().h_full().items_center());
 }
 
 export { addEndControls, addSidebarToggle, addTabTrack };
