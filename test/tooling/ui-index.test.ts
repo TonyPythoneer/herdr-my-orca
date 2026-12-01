@@ -8,13 +8,17 @@ import {
   audit,
   buildIndex,
   canonicalModEntry,
+  consumerLink,
   findEntity,
   outline,
   parseComponents,
+  relatedTests,
   searchIndex,
+  staticUiId,
   textMap,
   SHARED_CONTROLS,
 } from "../../src/tooling/ui-index.ts";
+import { cmdFind, cmdOutline, cmdWhere } from "../../src/tooling/ui.ts";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const index = await buildIndex(ROOT);
@@ -469,4 +473,180 @@ it("the sidebar enable switch is indexed as a control through the shared ToggleS
   assert.equal(item?.kind, "control");
   assert.deepEqual(item?.roles, ["switch"]);
   assert.ok(item?.ids.some((id) => id.startsWith("agent-settings--agent-enable-switch-")));
+});
+
+function captureOutput(run: () => void): string {
+  const lines: string[] = [];
+  const log = console.log;
+  console.log = (...args: unknown[]) => {
+    lines.push(args.join(" "));
+  };
+  try {
+    run();
+  } finally {
+    console.log = log;
+  }
+  return lines.join("\n");
+}
+
+const LAUNCH_ENTRY = "src/components/agent-launch/native-agent-launch-options.ts";
+const LAUNCH_OUTPUT = "mods/orca-agent-launch-options/main.js";
+const POPUP_BUILDER = "src/components/agent-launch/agent-config-view.ts";
+const UI_IDS = "src/config/definitions/ui-ids/agent-launch-options-ids.ts";
+
+it("a shared launch-popup helper links to its native entry through the import chain", () => {
+  assert.deepEqual(
+    consumerLink(
+      index,
+      "src/components/agent-launch/option-toggles.ts",
+      "orca-agent-launch-options",
+    ),
+    {
+      mod: "orca-agent-launch-options",
+      output: LAUNCH_OUTPUT,
+      basis: "import",
+      entry: LAUNCH_ENTRY,
+      via: [LAUNCH_ENTRY, POPUP_BUILDER, "src/components/agent-launch/option-toggles.ts"],
+    },
+  );
+});
+
+it("a static launch-popup ID names its canonical constant, builder and consuming entry", () => {
+  for (const [id, name] of [
+    ["agent-launch-options--fast-mode-toggle", "AGENT_LAUNCH_OPTIONS__FAST_MODE_TOGGLE_ID"],
+    ["agent-launch-options--launch-agent-button", "AGENT_LAUNCH_OPTIONS__LAUNCH_AGENT_BUTTON_ID"],
+  ]) {
+    const declared = staticUiId(id);
+    assert.equal(declared?.name, name);
+    assert.equal(declared.file, UI_IDS);
+    const line = readFileSync(`${ROOT}/${declared.file}`, "utf8").split(/\r?\n/)[declared.line - 1];
+    assert.ok(line.includes(name), `${name} line ${declared.line} is not its declaration`);
+    assert.equal(findEntity(index, id).file, POPUP_BUILDER);
+    assert.equal(
+      consumerLink(index, POPUP_BUILDER, "orca-agent-launch-options").entry,
+      LAUNCH_ENTRY,
+    );
+  }
+});
+
+it("a model hover-card ID is a dynamic identity under its prefix, never a guessed static ID", () => {
+  const id = "agent-launch-options--model-hover-card-trigger-gpt-5.5";
+  const hit = findEntity(index, id);
+  assert.equal(hit.type, "dynamic-id");
+  assert.equal(hit.prefix.name, "AGENT_LAUNCH_OPTIONS__MODEL_HOVER_CARD_TRIGGER_ID_PREFIX");
+  assert.equal(hit.identity, "gpt-5.5");
+  assert.equal(staticUiId(id), undefined);
+  assert.equal(findEntity(index, "agent-launch-options--model-hover-card-trigger-"), null);
+});
+
+it("where names the canonical constant, runtime identity, builder and consumer of a dynamic ID", () => {
+  const output = captureOutput(() =>
+    cmdWhere(index, { _: ["agent-launch-options--model-hover-card-trigger-gpt-5.5"] }),
+  );
+  assert.match(
+    output,
+    /canonical: AGENT_LAUNCH_OPTIONS__MODEL_HOVER_CARD_TRIGGER_ID_PREFIX {2}src\/config\/definitions\/ui-ids\/agent-launch-options-ids\.ts:\d+/,
+  );
+  assert.match(output, /identity: {2}gpt-5\.5 \(runtime value; not in source\)/);
+  assert.match(
+    output,
+    /source: {2}src\/components\/agent-launch\/hover-card-popup\.ts:\d+ {2}in hoverCardIds/,
+  );
+  assert.match(
+    output,
+    new RegExp(
+      `consumer: orca-agent-launch-options {2}${LAUNCH_OUTPUT.replace(/[./]/g, "\\$&")} {2}via ${LAUNCH_ENTRY.replace(/[./]/g, "\\$&")} > ${POPUP_BUILDER.replace(/[./]/g, "\\$&")} > src/components/agent-launch/hover-card-popup\\.ts`,
+    ),
+  );
+  assert.match(output, /tests: .*test\/components\/agent-launch\/agent-config-view\.test\.ts/);
+});
+
+it("where names the consuming entries and tests of a static surface ID", () => {
+  const output = captureOutput(() =>
+    cmdWhere(index, { _: ["agent-launch-options--fast-mode-toggle"] }),
+  );
+  assert.match(
+    output,
+    /canonical: AGENT_LAUNCH_OPTIONS__FAST_MODE_TOGGLE_ID {2}src\/config\/definitions\/ui-ids\/agent-launch-options-ids\.ts:\d+/,
+  );
+  assert.match(
+    output,
+    new RegExp(`consumer: orca-agent-launch-options {2}${LAUNCH_OUTPUT.replace(/[./]/g, "\\$&")}`),
+  );
+  assert.match(output, /consumer: orca-agent-settings {2}mods\/orca-agent-settings\/main\.js/);
+  assert.match(output, /tests: .*test\/components\/agent-launch\/option-toggles\.test\.ts/);
+});
+
+it("where resolves a typed-extension method to the native entry that mounts it", () => {
+  const output = captureOutput(() => cmdWhere(index, { _: ["AgentConfigCore.fastHoverCardIds"] }));
+  assert.match(output, new RegExp(`source: {2}${POPUP_BUILDER.replace(/[./]/g, "\\$&")}:\\d+`));
+  assert.match(
+    output,
+    new RegExp(`consumer: orca-agent-launch-options {2}${LAUNCH_OUTPUT.replace(/[./]/g, "\\$&")}`),
+  );
+  assert.doesNotMatch(output, /consumer: unresolved/);
+});
+
+it("outline lists a consumed launch-popup helper under its mod with its import route", () => {
+  const output = captureOutput(() => cmdOutline(index, { _: ["orca-agent-launch-options"] }));
+  assert.match(
+    output,
+    new RegExp(
+      `src/components/agent-launch/option-toggles\\.ts {2}consumed via ${LAUNCH_ENTRY.replace(/[./]/g, "\\$&")} > ${POPUP_BUILDER.replace(/[./]/g, "\\$&")} > src/components/agent-launch/option-toggles\\.ts`,
+    ),
+  );
+});
+
+it("find names the mods that consume a shared launch-popup component", () => {
+  const output = captureOutput(() => cmdFind(index, { _: ["fastModeButton"] }));
+  assert.match(
+    output,
+    /fastModeButton .*consumed by orca-agent-launch-options, orca-agent-settings/,
+  );
+});
+
+it("related tests include the importers of a builder and tests that name its ID", () => {
+  const tests = relatedTests(ROOT, POPUP_BUILDER, ["agent-launch-options--fast-mode-toggle"]);
+  assert.ok(tests.includes("test/components/agent-launch/agent-config-view.test.ts"));
+  assert.ok(tests.includes("test/components/agent-launch/agent-launch-options.behavior.test.ts"));
+});
+
+it("a source no build entry imports has no consumer, and an imported one names its chain", async () => {
+  const root = mkdtempSync(join(tmpdir(), "ui-index-consumers-"));
+  const write = (path: string, text: string): void => {
+    const file = join(root, path);
+    mkdirSync(join(file, ".."), { recursive: true });
+    writeFileSync(file, text);
+  };
+  try {
+    write(
+      "orca-ui/app.mjs",
+      'export const inPlace = [{ mod: "demo" }]; export const features = [];',
+    );
+    write("mods/demo/mod.json", "{}");
+    write(
+      "src/build-entries.json",
+      JSON.stringify({
+        entries: [
+          { id: "demo-main", source: "src/components/demo/main.ts", output: "mods/demo/main.js" },
+        ],
+      }),
+    );
+    write(
+      "src/components/demo/main.ts",
+      'import { child } from "./child.js";\nexport function main() { return div().id("demo-main"); }\n',
+    );
+    write("src/components/demo/child.ts", "export function child() { return div(); }\n");
+    write("src/components/demo/orphan.ts", "export function orphan() { return div(); }\n");
+    const built = await buildIndex(root);
+    assert.deepEqual(
+      built.consumers["src/components/demo/child.ts"].map((link) => link.via),
+      [["src/components/demo/main.ts", "src/components/demo/child.ts"]],
+    );
+    assert.equal(built.consumers["src/components/demo/orphan.ts"], undefined);
+    const output = captureOutput(() => cmdWhere(built, { _: ["orphan"] }));
+    assert.match(output, /consumer: unresolved/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
