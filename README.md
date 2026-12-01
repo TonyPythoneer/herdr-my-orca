@@ -27,7 +27,7 @@ Review the agent's installation plan before approving it.
 
 Open **Agents** from bottom navigation to configure CLIs; use **Model providers** for gateway/provider settings and **+** → agent → **>** for supported launch options.
 
-Optional Claude live quota: configure `statusLine` in `~/.claude/settings.json` to run `sh ~/.config/herdr-app/mods/orca-bottom-status-bar/claude-statusline.sh`. Preserve any existing status-line command via `HERDR_STATUSLINE`; otherwise the wrapper uses ccstatusline (PATH or npx). Usage sources include local CLI data and provider checks; some require existing authentication.
+Claude live quota in the bottom bar is optional and is not wired by Herdr. Keep your Claude Code `statusLine` in `~/.claude/settings.json` pointing at your own command; Herdr does not read or change it. Usage sources include local CLI data and provider checks; some require existing authentication.
 
 ## Development
 
