@@ -1,3 +1,23 @@
+import {
+  PRODUCT_ASSET__AIDER_SVG,
+  PRODUCT_ASSET__CIRCLE_CHECK_SVG,
+  PRODUCT_ASSET__CLOSE_ORCA_HEADER_SVG,
+  PRODUCT_ASSET__CODEX_ORCA_HEADER_SVG,
+  PRODUCT_ASSET__CURSOR_PNG,
+  PRODUCT_ASSET__DROID_SVG,
+  PRODUCT_ASSET__DSH_PNG,
+  PRODUCT_ASSET__FREEBUFF_ORCA_HEADER_PNG,
+  PRODUCT_ASSET__GEMINI_PNG,
+  PRODUCT_ASSET__GROK_PNG,
+  PRODUCT_ASSET__HERMES_PNG,
+  PRODUCT_ASSET__KILO_SVG,
+  PRODUCT_ASSET__MESSAGE_CIRCLE_QUESTION_SVG,
+  PRODUCT_ASSET__MINIMIZE_2_ORCA_HEADER_SVG,
+  PRODUCT_ASSET__OMP_SVG,
+  PRODUCT_ASSET__PIN_SVG,
+  PRODUCT_ASSET__QODER_PNG,
+  PRODUCT_ASSET__SPINNER_SVG,
+} from "../../config/definitions/product-assets.js";
 import { PANE__COMMAND_ID } from "../../config/definitions/pane-commands.js";
 import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { MOD__ORCA_CONTEXT_MENU_ID } from "../../config/definitions/mod-ids.js";
@@ -73,18 +93,18 @@ export const handleMouseDown = (_e: ClickEvent, cx: Context): void => cx.stop_pr
 
 const AGENTS_WITH_ORIGINAL_LOGO_COLORS = new Set<string>(["omp", "droid", "kilo"]);
 const TAB_AGENT_LOGO_ICON_PATHS: Record<string, string> = {
-  [AGENT.codex]: "mods/orca-assets/codex--orca-header.svg",
-  [AGENT.omp]: "mods/orca-assets/omp.svg",
-  [AGENT.gemini]: "mods/orca-assets/gemini.png",
-  [AGENT.cursor]: "mods/orca-assets/cursor.png",
-  [AGENT.grok]: "mods/orca-assets/grok.png",
-  [AGENT.qoder]: "mods/orca-assets/qoder.png",
-  [AGENT.hermes]: "mods/orca-assets/hermes.png",
-  [AGENT["dsh-tui"]]: "mods/orca-assets/dsh.png",
-  droid: "mods/orca-assets/droid.svg",
-  kilo: "mods/orca-assets/kilo.svg",
-  aider: "mods/orca-assets/aider.svg",
-  freebuff: "mods/orca-assets/freebuff--orca-header.png",
+  [AGENT.codex]: PRODUCT_ASSET__CODEX_ORCA_HEADER_SVG,
+  [AGENT.omp]: PRODUCT_ASSET__OMP_SVG,
+  [AGENT.gemini]: PRODUCT_ASSET__GEMINI_PNG,
+  [AGENT.cursor]: PRODUCT_ASSET__CURSOR_PNG,
+  [AGENT.grok]: PRODUCT_ASSET__GROK_PNG,
+  [AGENT.qoder]: PRODUCT_ASSET__QODER_PNG,
+  [AGENT.hermes]: PRODUCT_ASSET__HERMES_PNG,
+  [AGENT["dsh-tui"]]: PRODUCT_ASSET__DSH_PNG,
+  droid: PRODUCT_ASSET__DROID_SVG,
+  kilo: PRODUCT_ASSET__KILO_SVG,
+  aider: PRODUCT_ASSET__AIDER_SVG,
+  freebuff: PRODUCT_ASSET__FREEBUFF_ORCA_HEADER_PNG,
 };
 
 export type TabGeometry = {
@@ -296,18 +316,18 @@ function tabEvents(
 function statusMark(status: Status): NativeElement {
   switch (status) {
     case "working":
-      return svg("mods/orca-assets/spinner.svg")
+      return svg(PRODUCT_ASSET__SPINNER_SVG)
         .size(TAB_BAR__TAB_ICON_SIZE_PX)
         .flex_none()
         .text_color("#eab308")
         .spin(1000);
     case "done":
-      return svg("mods/orca-assets/circle-check.svg")
+      return svg(PRODUCT_ASSET__CIRCLE_CHECK_SVG)
         .size(TAB_BAR__TAB_ICON_SIZE_PX)
         .flex_none()
         .text_color("#10b981");
     case "blocked":
-      return svg("mods/orca-assets/message-circle-question.svg")
+      return svg(PRODUCT_ASSET__MESSAGE_CIRCLE_QUESTION_SVG)
         .size(TAB_BAR__TAB_ICON_SIZE_PX)
         .flex_none()
         .text_color("#ea580c");
@@ -338,7 +358,7 @@ function tabContent(
   return withIdentity
     .when(Boolean(tab.settled), (el) =>
       el.child(
-        svg("mods/orca-assets/pin.svg")
+        svg(PRODUCT_ASSET__PIN_SVG)
           .size(TAB_BAR__TAB_ICON_SIZE_PX)
           .flex_none()
           .mr(TAB_BAR__PINNED_ICON_MARGIN_RIGHT_PX)
@@ -354,7 +374,7 @@ function collapseButton(view: Tabs, t: HeaderTheme, tab: TabInfo, sticky: boolea
   return IconButton(
     `${sticky ? HEADER__STICKY_ACTIVE_TAB_COLLAPSE_PANE_ID_PREFIX : HEADER__TAB_COLLAPSE_BUTTON_ID_PREFIX}${tab.id}`,
     "Collapse pane",
-    svg("mods/orca-assets/minimize-2--orca-header.svg").size(TAB_BAR__TAB_ICON_SIZE_PX),
+    svg(PRODUCT_ASSET__MINIMIZE_2_ORCA_HEADER_SVG).size(TAB_BAR__TAB_ICON_SIZE_PX),
     {
       t,
       size: TAB_BAR__TAB_BUTTON_SIZE_PX,
@@ -391,7 +411,7 @@ function closeButton(view: Tabs, t: HeaderTheme, tab: TabInfo, sticky: boolean):
       cx.stop_propagation();
       view.requestCloseTab(tab);
     })
-    .child(svg("mods/orca-assets/close--orca-header.svg").size(TAB_BAR__TAB_ICON_SIZE_PX));
+    .child(svg(PRODUCT_ASSET__CLOSE_ORCA_HEADER_SVG).size(TAB_BAR__TAB_ICON_SIZE_PX));
 }
 
 function showsDivider(

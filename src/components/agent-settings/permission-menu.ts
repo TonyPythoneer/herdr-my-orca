@@ -1,3 +1,8 @@
+import {
+  PRODUCT_ASSET_PREFIX__AGENT_SETTINGS,
+  PRODUCT_ASSET_PREFIX__ASSETS,
+  PRODUCT_ASSET__CHEVRON_DOWN_ORCA_AGENT_SETTINGS_SVG,
+} from "../../config/definitions/product-assets.js";
 import { div, svg, type Color, type Context, type NativeElement } from "gpui-kit";
 import {
   AGENT_SETTINGS__PERMISSION_ITEM_ID_PREFIX,
@@ -221,13 +226,13 @@ function isIconChoice(choice: string): choice is IconChoice {
 function sharedAsset(path: string): string {
   return (
     AGENT_SETTINGS__SHARED_ASSET_PATHS[path] ??
-    `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`
+    `${PRODUCT_ASSET_PREFIX__ASSETS}${path.slice(path.lastIndexOf("/") + 1)}`
   );
 }
 
 function permissionIcon(choice: string, color: Color, size = 14): NativeElement {
   const name = isIconChoice(choice) ? ICONS[choice] : ICONS.own;
-  return svg(sharedAsset(`mods/orca-agent-settings/${name}.svg`))
+  return svg(sharedAsset(`${PRODUCT_ASSET_PREFIX__AGENT_SETTINGS}${name}.svg`))
     .size(size)
     .flex_none()
     .text_color(color);
@@ -341,7 +346,7 @@ export function permissionSelect(spec: PermissionSelectSpec, t: PartsTheme): Nat
     )
     .child(div().text_size(12).font_medium().text_color(textColor).child(spec.label))
     .child(
-      svg("mods/orca-assets/chevron-down--orca-agent-settings.svg")
+      svg(PRODUCT_ASSET__CHEVRON_DOWN_ORCA_AGENT_SETTINGS_SVG)
         .size(12)
         .flex_none()
         .text_color(t.muted),

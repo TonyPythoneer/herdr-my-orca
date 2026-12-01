@@ -1,3 +1,10 @@
+import {
+  PRODUCT_ASSET__CHEVRON_LEFT_ORCA_HEADER_SVG,
+  PRODUCT_ASSET__WIN_CLOSE_SVG,
+  PRODUCT_ASSET__WIN_MAX_SVG,
+  PRODUCT_ASSET__WIN_MIN_SVG,
+  PRODUCT_ASSET__WIN_RESTORE_SVG,
+} from "../../config/definitions/product-assets.js";
 import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { KEYBOARD__ESCAPE_KEY } from "../../config/system-settings/keyboard.js";
 import {
@@ -1148,9 +1155,7 @@ export default class Tabs extends View {
         this.returnToApp(eventCx);
       })
       .child(
-        svg("mods/orca-assets/chevron-left--orca-header.svg").size(
-          TAB_BAR__SETTINGS_BACK_ICON_SIZE_PX,
-        ),
+        svg(PRODUCT_ASSET__CHEVRON_LEFT_ORCA_HEADER_SVG).size(TAB_BAR__SETTINGS_BACK_ICON_SIZE_PX),
       )
       .child(div().text_size(TAB_BAR__SETTINGS_BACK_TEXT_SIZE_PX).child("Back to app"));
   }
@@ -1201,7 +1206,7 @@ export default class Tabs extends View {
         winControl(
           HEADER__SETTINGS_MINIMIZE_WINDOW_BUTTON_ID,
           "Minimize",
-          "mods/orca-assets/win-min.svg",
+          PRODUCT_ASSET__WIN_MIN_SVG,
           () => run(HERDR__COMMAND_ID.windowMinimize),
         ),
       )
@@ -1209,7 +1214,7 @@ export default class Tabs extends View {
         winControl(
           HEADER__SETTINGS_MAXIMIZE_WINDOW_BUTTON_ID,
           "Maximize",
-          w.maximized ? "mods/orca-assets/win-restore.svg" : "mods/orca-assets/win-max.svg",
+          w.maximized ? PRODUCT_ASSET__WIN_RESTORE_SVG : PRODUCT_ASSET__WIN_MAX_SVG,
           () => run(HERDR__COMMAND_ID.windowMaximize),
         ),
       )
@@ -1217,7 +1222,7 @@ export default class Tabs extends View {
         winControl(
           HEADER__SETTINGS_CLOSE_WINDOW_BUTTON_ID,
           "Close window",
-          "mods/orca-assets/win-close.svg",
+          PRODUCT_ASSET__WIN_CLOSE_SVG,
           () => run(HERDR__COMMAND_ID.windowClose),
         ),
       );

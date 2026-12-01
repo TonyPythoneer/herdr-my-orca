@@ -1,2 +1,3 @@
+import { PRODUCT_ASSET__FOLDER_ORCA_SIDEBAR_PROJECTS_SVG } from "./product-assets.js";
 export const REPOSITORY_LOGO_ICON__FOLDER_ICON_ASSET_PATH =
-  "mods/orca-assets/folder--orca-sidebar-projects.svg";
+  PRODUCT_ASSET__FOLDER_ORCA_SIDEBAR_PROJECTS_SVG;

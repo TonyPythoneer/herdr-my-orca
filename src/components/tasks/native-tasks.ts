@@ -1,3 +1,9 @@
+import {
+  PRODUCT_ASSET__CHEVRON_LEFT_ORCA_AGENT_SETTINGS_SVG,
+  PRODUCT_ASSET__CLAUDE_SVG,
+  PRODUCT_ASSET__CLOCK_SVG,
+  PRODUCT_ASSET__CODEX_ORCA_STATUS_BAR_SVG,
+} from "../../config/definitions/product-assets.js";
 import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import {
   TASKS__ADD_TASK_BUTTON_ID,
@@ -171,10 +177,10 @@ const WINDOW_LABEL = TASK_WINDOW_LABELS;
 const PROVIDER_LABEL = TASK_PROVIDER_LABELS;
 
 const TASK_AGENT_LOGO_ICON_PATHS = {
-  [AGENT.claude]: "mods/orca-assets/claude.svg",
-  [AGENT.codex]: "mods/orca-assets/codex--orca-status-bar.svg",
+  [AGENT.claude]: PRODUCT_ASSET__CLAUDE_SVG,
+  [AGENT.codex]: PRODUCT_ASSET__CODEX_ORCA_STATUS_BAR_SVG,
 } as const;
-const CLOCK_ICON_PATH = "mods/orca-assets/clock.svg";
+const CLOCK_ICON_PATH = PRODUCT_ASSET__CLOCK_SVG;
 
 const DEFAULT_MONO_FONT = "JetBrains Mono";
 const TRANSPARENT = "#00000000";
@@ -538,9 +544,7 @@ export default class Tasks extends View {
         IconButton(
           TASKS__BACK_BUTTON_ID,
           "Back to terminals",
-          svg("mods/orca-assets/chevron-left--orca-agent-settings.svg").size(
-            TASKS__BACK_ICON_SIZE_PX,
-          ),
+          svg(PRODUCT_ASSET__CHEVRON_LEFT_ORCA_AGENT_SETTINGS_SVG).size(TASKS__BACK_ICON_SIZE_PX),
           {
             t,
             size: TASKS__BACK_BUTTON_SIZE_PX,

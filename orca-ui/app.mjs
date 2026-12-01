@@ -24,7 +24,7 @@ export const features = [
 // mod: the layout nodes that mount it, the keys and commands that reach it, what it opens or shares
 // with other mods (the receivers are not discoverable from the layout), its tests and what to read
 // next. `opens`, `reachedBy` and `shared` are a reading aid, not exhaustive; layouts, keys, tests and
-// `next` are checked against the repo by scripts/orca-ui-manifests.test.js.
+// `next` are checked against the repo by src/test/vite-plus/orca-ui-manifests.test.ts.
 export const inPlace = [
   {
     mod: "orca-agent-launch-options",
@@ -398,5 +398,5 @@ export const inPlace = [
 ];
 
 // Not mapped here, on purpose: `keys.json`, `settings.json` and `programs.json` are seed-once user
-// settings that the builder never writes, and the builder itself is `src/tooling/build-orca-ui.ts`
-// (`npx --no-install vp pack && npx --no-install vpx src/tooling/build-orca-ui.ts --check --out .` is the read-only drift check).
+// settings that the builder never writes, and the builder itself is `src/vite-plus/tasks/deploy/build-orca-ui.ts`
+// (`npx --no-install vp pack && npx --no-install vpx src/vite-plus/tasks/deploy/build-orca-ui.ts --check --out .` is the read-only drift check).

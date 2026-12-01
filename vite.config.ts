@@ -1,52 +1,139 @@
 import { defineConfig } from "vite-plus";
 import { fileURLToPath } from "node:url";
-import { loadManifests } from "./src/tooling/orca-ui-manifests.ts";
-import { packModLocalImportsPlugin } from "./src/tooling/pack-mod-local-imports.js";
+import * as modIds from "./src/config/definitions/mod-ids.ts";
+import * as productAssets from "./src/config/definitions/product-assets.ts";
+import {
+  assertUniqueAppOutputs,
+  deriveAppModuleOutput,
+  appConfigFromEnvironment,
+} from "./src/config/definitions/app.ts";
+import { prepareProductModules } from "./src/vite-plus/tasks/deploy/product-modules.ts";
+import { loadManifests } from "./src/vite-plus/tasks/deploy/build-manifests.ts";
+import { packModLocalImportsPlugin } from "./src/vite-plus/plugins/pack-mod-local-imports.js";
 
-type TypedBuildRow = { source: string; packId?: string };
-type ManifestSet = {
-  shared: { files: { outputs: string[] }[] };
-  entries: { entries: { output: string }[] };
-  table: Map<string, TypedBuildRow>;
-};
-
-const manifests = loadManifests() as ManifestSet;
-const generated = [
-  ...manifests.shared.files.flatMap((file) => file.outputs),
-  ...manifests.entries.entries.map((entry) => entry.output),
-];
-const generatedRuntime = [...manifests.table.keys()].filter((path) =>
-  /\.(?:js|mjs|cjs)$/.test(path),
+const appConfig = appConfigFromEnvironment(process.env);
+const root = fileURLToPath(new URL(".", import.meta.url));
+const manifests = loadManifests({ appConfig });
+assertUniqueAppOutputs([
+  ...manifests.table.keys(),
+  ...Object.entries(productAssets)
+    .filter(([name]) => name.startsWith("PRODUCT_ASSET__"))
+    .map(([, path]) => deriveAppModuleOutput(appConfig, path)),
+]);
+const productModules = prepareProductModules({
+  root,
+  appConfig: appConfig,
+  modIds,
+  productAssets: productAssets as Record<string, string>,
+});
+const generatedModuleBySource = new Map(
+  [...productModules.aliasSources].map(([path, source]) => [source, path]),
 );
+const generated = [...manifests.table.keys()];
+const generatedRuntime = generated.filter((path) => /\.(?:js|mjs|cjs)$/.test(path));
 const entries = Object.fromEntries(
   [...manifests.table.values()]
-    .filter(
-      (row): row is TypedBuildRow & { packId: string } =>
-        row.source.endsWith(".ts") && typeof row.packId === "string",
-    )
-    .map(({ source, packId }) => [packId, source]),
+    .filter(({ source }) => source.endsWith(".ts"))
+    .map(({ source, packId }) => [packId, generatedModuleBySource.get(source) ?? source]),
 );
 
 export default defineConfig({
+  resolve: { alias: productModules.aliases },
   staged: {
     "*.{ts,tsx,js,jsx}": "vp lint --fix",
   },
   run: {
     tasks: {
       "check:herdr-types": {
-        command: "vpx src/tooling/herdr-types.ts --check",
+        command: "vpx src/vite-plus/tasks/check/herdr-types.ts --check",
         cache: false,
       },
-      "pack:delivery": {
-        command: "vpx src/tooling/pack-delivery.ts",
+      "check:config": {
+        command: "vpx src/vite-plus/tasks/check/check-config.ts",
+        cache: false,
+      },
+      discovery: {
+        command: "vpx src/vite-plus/tasks/discovery/ui.ts",
         cache: false,
       },
       "check:ui-ids": {
-        command: "vpx src/tooling/ui-id-contract.ts --strict",
+        command: "vpx src/vite-plus/tasks/check/ui-id-contract.ts --strict",
         cache: false,
       },
       "check:architecture": {
-        command: "vpx src/tooling/architecture-contract.ts",
+        command: "vpx src/vite-plus/tasks/check/architecture-contract.ts",
+        cache: false,
+      },
+      deploy: {
+        command: "vpx src/vite-plus/tasks/deploy/deploy.ts",
+        cache: false,
+      },
+      "deploy:ci-delivery": {
+        command: "bash src/vite-plus/tasks/deploy/ci-delivery.sh",
+        cache: false,
+      },
+      "check:shared-assets": {
+        command: "python3 src/vite-plus/tasks/check/audit-shared-assets.py",
+        cache: false,
+      },
+      "check:titlebar-height": {
+        command: "python3 src/vite-plus/tasks/diagnostics/titlebar-height.py --check",
+        cache: false,
+      },
+      "diagnostics:migrate-mod-id-config": {
+        command: "python3 src/vite-plus/tasks/diagnostics/migrate-mod-id-config.py",
+        cache: false,
+      },
+      "test:litellm-quickstart": {
+        command: "python3 -I src/test/vite-plus/litellm-quickstart-test.py",
+        cache: false,
+      },
+      "test:native-ui-e2e": {
+        command: "python3 src/test/native-ui-e2e/capture.py",
+        cache: false,
+      },
+      "test:native-ui-observer": {
+        command: "python3 -m unittest discover -s src/test/native-ui-e2e -p 'test_*.py'",
+        cache: false,
+      },
+      "test:litellm-remote-health": {
+        command: "python3 -I src/test/vite-plus/litellm-remote-health-test.py",
+        cache: false,
+      },
+      "test:benchmark-pages": {
+        command: "python3 -I src/test/benchmark/benchmark-pages-test.py",
+        cache: false,
+      },
+      "benchmark:compare": {
+        command: "python3 src/test/benchmark/benchmark-compare.py",
+        cache: false,
+      },
+      "benchmark:diagnostics": {
+        command: "python3 src/test/benchmark/benchmark-diagnostics.py",
+        cache: false,
+      },
+      "benchmark:git-status": {
+        command: "python3 src/test/benchmark/benchmark-git-status.py",
+        cache: false,
+      },
+      "benchmark:pages": {
+        command: "python3 src/test/benchmark/benchmark-pages.py",
+        cache: false,
+      },
+      "benchmark:report": {
+        command: "python3 src/test/benchmark/benchmark-report.py",
+        cache: false,
+      },
+      "benchmark:resources": {
+        command: "python3 src/test/benchmark/benchmark-resources.py",
+        cache: false,
+      },
+      "benchmark:perf-spaces": {
+        command: "python3 src/test/benchmark/perf-spaces.py",
+        cache: false,
+      },
+      "benchmark:perf-spaces-virtual": {
+        command: "python3 src/test/benchmark/perf-spaces-virtual.py",
         cache: false,
       },
     },
@@ -54,7 +141,7 @@ export default defineConfig({
   fmt: {
     ignorePatterns: [
       "mods/**",
-      "types/herdr/host.d.ts",
+      "src/types/herdr/host.d.ts",
       ".agents/skills/epic-management/scripts/templates/report.html",
     ],
   },
@@ -102,22 +189,30 @@ export default defineConfig({
     plugins: [
       packModLocalImportsPlugin({
         rows: [...manifests.table],
-        root: fileURLToPath(new URL(".", import.meta.url)),
+        root,
+        entries: manifests.entries.entries.filter(
+          ({ output }) =>
+            output.endsWith("/main.js") ||
+            output === "mods/orca-agent-launch-options/pi-provider.js",
+        ),
+        appPrefix: appConfig.app_prefix,
+        aliasSources: productModules.aliasSources,
+        inventoryPath: productModules.inventoryPath,
       }),
     ],
     fixedExtension: false,
     dts: false,
     minify: false,
-    outDir: "tools/vite-plus-pilot/dist/typed",
+    outDir: ".vite/typed",
     clean: true,
   },
   test: {
     testTimeout: 30000,
-    include: ["test/**/*.test.ts"],
+    include: ["src/test/**/*.test.ts"],
     alias: {
-      "gpui-kit": new URL("./test/stubs/gpui-kit.ts", import.meta.url).pathname,
-      "gpui-base": new URL("./test/stubs/gpui-base.ts", import.meta.url).pathname,
-      herdr: new URL("./test/stubs/herdr.ts", import.meta.url).pathname,
+      "gpui-kit": new URL("./src/test/stubs/gpui-kit.ts", import.meta.url).pathname,
+      "gpui-base": new URL("./src/test/stubs/gpui-base.ts", import.meta.url).pathname,
+      herdr: new URL("./src/test/stubs/herdr.ts", import.meta.url).pathname,
     },
     coverage: {
       reporter: ["json-summary"],
@@ -129,8 +224,8 @@ export default defineConfig({
         "**/golden.mjs",
         "**/dist/**",
         "**/node_modules/**",
-        "test/**",
-        "types/**",
+        "src/test/**",
+        "src/types/**",
         ...generatedRuntime,
       ],
     },

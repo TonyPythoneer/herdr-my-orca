@@ -1,3 +1,11 @@
+import {
+  PRODUCT_ASSET__CHEVRONS_DOWN_UP_SVG,
+  PRODUCT_ASSET__CHEVRONS_UP_DOWN_SVG,
+  PRODUCT_ASSET__FOLDER_PLUS_ORCA_SIDEBAR_TOP_SVG,
+  PRODUCT_ASSET__PLUS_ORCA_SIDEBAR_TOP_SVG,
+  PRODUCT_ASSET__SEARCH_ORCA_RIGHT_SIDEBAR_AGENTS_SVG,
+  PRODUCT_ASSET__SLIDERS_HORIZONTAL_SVG,
+} from "../../config/definitions/product-assets.js";
 import { MOD__ORCA_WORKSPACE_SETTINGS_ID } from "../../config/definitions/mod-ids.js";
 import {
   KEYBOARD__ENTER_KEY,
@@ -182,12 +190,12 @@ const RADIO_MARK = "●";
 const HEX6 = /^#[0-9a-f]{6}$/i;
 
 const ICON = {
-  search: "mods/orca-assets/search--orca-right-sidebar-agents.svg",
-  chevronsUpDown: "mods/orca-assets/chevrons-up-down.svg",
-  chevronsDownUp: "mods/orca-assets/chevrons-down-up.svg",
-  slidersHorizontal: "mods/orca-assets/sliders-horizontal.svg",
-  folderPlus: "mods/orca-assets/folder-plus--orca-sidebar-top.svg",
-  plus: "mods/orca-assets/plus--orca-sidebar-top.svg",
+  search: PRODUCT_ASSET__SEARCH_ORCA_RIGHT_SIDEBAR_AGENTS_SVG,
+  chevronsUpDown: PRODUCT_ASSET__CHEVRONS_UP_DOWN_SVG,
+  chevronsDownUp: PRODUCT_ASSET__CHEVRONS_DOWN_UP_SVG,
+  slidersHorizontal: PRODUCT_ASSET__SLIDERS_HORIZONTAL_SVG,
+  folderPlus: PRODUCT_ASSET__FOLDER_PLUS_ORCA_SIDEBAR_TOP_SVG,
+  plus: PRODUCT_ASSET__PLUS_ORCA_SIDEBAR_TOP_SVG,
 } as const;
 
 const COLOR = {

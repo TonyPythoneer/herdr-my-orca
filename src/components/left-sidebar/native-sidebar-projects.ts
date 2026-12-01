@@ -1,3 +1,12 @@
+import {
+  PRODUCT_ASSET_PREFIX__ASSETS,
+  PRODUCT_ASSET_PREFIX__SIDEBAR_PROJECTS,
+  PRODUCT_ASSET__ELLIPSIS_ORCA_PANE_HEADER_SVG,
+  PRODUCT_ASSET__FOLDER_ORCA_SIDEBAR_PROJECTS_SVG,
+  PRODUCT_ASSET__LOADER_CIRCLE_SVG,
+  PRODUCT_ASSET__PLUS_ORCA_FLOAT_WORKSPACE_SVG,
+  PRODUCT_ASSET__TRASH_SVG,
+} from "../../config/definitions/product-assets.js";
 // Modified for herdr-orca; see LICENSE and NOTICE.
 
 import { SIDEBAR_PROJECTS__SHARED_ASSET_PATHS } from "../../config/definitions/sidebar-projects-assets.js";
@@ -1145,7 +1154,9 @@ export default class Spaces extends View implements SidebarCardOwner {
   }
 
   workspaceHostIcon(m: string | null): NativeElement {
-    return svg(sharedAsset(`mods/orca-sidebar-projects/${m ? "server" : "monitor"}.svg`))
+    return svg(
+      sharedAsset(`${PRODUCT_ASSET_PREFIX__SIDEBAR_PROJECTS}${m ? "server" : "monitor"}.svg`),
+    )
       .size(14)
       .ml(-1)
       .flex_none();
@@ -1233,7 +1244,9 @@ export default class Spaces extends View implements SidebarCardOwner {
             .opacity(this.hoveredMachineId === machineId ? 1 : 0)
             .child(
               svg(
-                sharedAsset(`mods/orca-sidebar-projects/chevron-${folded ? "right" : "down"}.svg`),
+                sharedAsset(
+                  `${PRODUCT_ASSET_PREFIX__SIDEBAR_PROJECTS}chevron-${folded ? "right" : "down"}.svg`,
+                ),
               )
                 .size(12)
                 .flex_none(),
@@ -1321,7 +1334,7 @@ export default class Spaces extends View implements SidebarCardOwner {
               child: LAYOUT__TERMINAL_PAGE_ID,
             });
           })
-          .child(svg("mods/orca-assets/plus--orca-float-workspace.svg").size(12)),
+          .child(svg(PRODUCT_ASSET__PLUS_ORCA_FLOAT_WORKSPACE_SVG).size(12)),
         { radius: 4 },
       ),
 
@@ -1400,7 +1413,7 @@ export default class Spaces extends View implements SidebarCardOwner {
                 this.openPR(pr, info);
               })
               .child(
-                svg(sharedAsset(`mods/orca-sidebar-projects/${icon}.svg`))
+                svg(sharedAsset(`${PRODUCT_ASSET_PREFIX__SIDEBAR_PROJECTS}${icon}.svg`))
                   .size(14)
                   .flex_none()
                   .text_color(tone),
@@ -1566,7 +1579,11 @@ export default class Spaces extends View implements SidebarCardOwner {
           this.toggleRepo(key, cx);
         })
         .child(
-          svg(sharedAsset(`mods/orca-sidebar-projects/chevron-${folded ? "right" : "down"}.svg`))
+          svg(
+            sharedAsset(
+              `${PRODUCT_ASSET_PREFIX__SIDEBAR_PROJECTS}chevron-${folded ? "right" : "down"}.svg`,
+            ),
+          )
             .size(14)
             .flex_none(),
         ),
@@ -1602,7 +1619,7 @@ export default class Spaces extends View implements SidebarCardOwner {
           this.openGroupMenu(w, g, groupSpaces);
           this.notify(cx);
         })
-        .child(svg("mods/orca-assets/ellipsis--orca-pane-header.svg").size(14).flex_none()),
+        .child(svg(PRODUCT_ASSET__ELLIPSIS_ORCA_PANE_HEADER_SVG).size(14).flex_none()),
       {
         radius: 6,
         enter: () => {
@@ -1633,7 +1650,7 @@ export default class Spaces extends View implements SidebarCardOwner {
           cx.stop_propagation();
           newSpaceIn(w, g);
         })
-        .child(svg("mods/orca-assets/plus--orca-float-workspace.svg").size(12).flex_none()),
+        .child(svg(PRODUCT_ASSET__PLUS_ORCA_FLOAT_WORKSPACE_SVG).size(12).flex_none()),
       {
         radius: 6,
         enter: () => {
@@ -1704,7 +1721,7 @@ export default class Spaces extends View implements SidebarCardOwner {
           });
         });
       })
-      .child(svg("mods/orca-assets/folder--orca-sidebar-projects.svg").size(14).flex_none())
+      .child(svg(PRODUCT_ASSET__FOLDER_ORCA_SIDEBAR_PROJECTS_SVG).size(14).flex_none())
       .child(div().flex_1().truncate().text_size(13).child(basename))
       .when(missing, (el) =>
         el.child(div().flex_none().text_size(11).text_color(t.dim).child("missing")),
@@ -1730,7 +1747,7 @@ export default class Spaces extends View implements SidebarCardOwner {
             localStorage.setItem("projects.saved.v1", JSON.stringify(filtered));
             this.notify(clickCx);
           })
-          .child(svg("mods/orca-assets/trash.svg").size(10)),
+          .child(svg(PRODUCT_ASSET__TRASH_SVG).size(10)),
       );
   }
 
@@ -1869,7 +1886,7 @@ export default class Spaces extends View implements SidebarCardOwner {
       .items_center()
       .text_size(12)
       .text_color(t.muted)
-      .child(svg("mods/orca-assets/loader-circle.svg").size(16).flex_none().spin(1000))
+      .child(svg(PRODUCT_ASSET__LOADER_CIRCLE_SVG).size(16).flex_none().spin(1000))
       .child(div().child(this.loaded ? "Refreshing workspaces\u2026" : "Loading workspaces\u2026"));
   }
 
@@ -1939,6 +1956,6 @@ function newWorkspaceRow(cx: AsyncContext, props: WorkspaceRowProps): Entity {
 function sharedAsset(path: string): string {
   return (
     SIDEBAR_PROJECTS__SHARED_ASSET_PATHS[path] ??
-    `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`
+    `${PRODUCT_ASSET_PREFIX__ASSETS}${path.slice(path.lastIndexOf("/") + 1)}`
   );
 }

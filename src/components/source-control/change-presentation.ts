@@ -1,3 +1,4 @@
+import { PRODUCT_ASSET_PREFIX__ASSETS } from "../../config/definitions/product-assets.js";
 import type { Color } from "gpui-kit";
 import { window as herdrWindow } from "herdr";
 import { ORCA_CHANGES__SHARED_ASSET_PATHS } from "../../config/definitions/orca-changes-assets.js";
@@ -54,6 +55,6 @@ export function platformRevealLabel(): string {
 export function sharedAsset(path: string): string {
   return (
     ORCA_CHANGES__SHARED_ASSET_PATHS[path] ??
-    `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`
+    `${PRODUCT_ASSET_PREFIX__ASSETS}${path.slice(path.lastIndexOf("/") + 1)}`
   );
 }

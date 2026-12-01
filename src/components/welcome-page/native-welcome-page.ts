@@ -1,4 +1,8 @@
 import { WELCOME_PAGE__SHARED_ASSET_PATHS } from "../../config/definitions/welcome-page-assets.js";
+import {
+  PRODUCT_ASSET_PREFIX__ASSETS,
+  PRODUCT_ASSET_PREFIX__WELCOME_PAGE,
+} from "../../config/definitions/product-assets.js";
 import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { MOD__ORCA_NEW_TAB_MENU_ID } from "../../config/definitions/mod-ids.js";
 import { View, div, svg, type Color } from "gpui-kit";
@@ -42,8 +46,8 @@ import {
 
 type WelcomePageTheme = { border: Color; muted: Color; foreground: Color; appBackground: Color };
 
-const WELCOME_PAGE_ASSET_DIR = "mods/orca-welcome-page";
-const SHARED_ASSET_DIR = "mods/orca-assets";
+const WELCOME_PAGE_ASSET_DIR = PRODUCT_ASSET_PREFIX__WELCOME_PAGE;
+const SHARED_ASSET_DIR = PRODUCT_ASSET_PREFIX__ASSETS;
 
 const ACTION = {
   newSpace: HERDR__COMMAND_ID.spaceNew,
@@ -63,7 +67,7 @@ const BUTTON_HOVER_BACKGROUND: Color = "#f0f0f01f";
 function sharedAsset(path: string): string {
   return (
     WELCOME_PAGE__SHARED_ASSET_PATHS[path] ??
-    `${SHARED_ASSET_DIR}/${path.slice(path.lastIndexOf("/") + 1)}`
+    `${SHARED_ASSET_DIR}${path.slice(path.lastIndexOf("/") + 1)}`
   );
 }
 
@@ -160,7 +164,7 @@ export function actionButton(
     bg: BUTTON_BACKGROUND,
     color: t.foreground,
     hoverBg: BUTTON_HOVER_BACKGROUND,
-    icon: svg(sharedAsset(`${WELCOME_PAGE_ASSET_DIR}/${icon}.svg`))
+    icon: svg(sharedAsset(`${WELCOME_PAGE_ASSET_DIR}${icon}.svg`))
       .size(WELCOME_PAGE__ICON_SIZE_PX)
       .flex_none(),
     onActivate,

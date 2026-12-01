@@ -1,3 +1,4 @@
+import { PRODUCT_ASSET__CHEVRON_LEFT_ORCA_AGENT_SETTINGS_SVG } from "../../config/definitions/product-assets.js";
 import { AGENT_SETTINGS__BACK_TO_TERMINALS_BUTTON_ID } from "../../config/definitions/ui-ids/agent-settings-ids.js";
 import { div, svg, type Color, type NativeElement } from "gpui-kit";
 import { h_flex, v_flex, type ColorTokens } from "gpui-base";
@@ -193,7 +194,7 @@ export function backButton(t: PartsTheme, onActivate: unknown): NativeElement {
   return IconButton(
     AGENT_SETTINGS__BACK_TO_TERMINALS_BUTTON_ID,
     "Back to terminals",
-    svg("mods/orca-assets/chevron-left--orca-agent-settings.svg").size(
+    svg(PRODUCT_ASSET__CHEVRON_LEFT_ORCA_AGENT_SETTINGS_SVG).size(
       AGENT_SETTINGS__BACK_ICON_SIZE_PX,
     ),
     {

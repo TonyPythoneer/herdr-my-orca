@@ -1,3 +1,7 @@
+import {
+  PRODUCT_ASSET_PREFIX__ASSETS,
+  PRODUCT_ASSET__CHEVRON_RIGHT_ORCA_AGENT_SETTINGS_SVG,
+} from "../../config/definitions/product-assets.js";
 import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { MOD__ORCA_STATUS_PORTS_ID } from "../../config/definitions/mod-ids.js";
 import {
@@ -118,8 +122,8 @@ import { IconButton } from "../../primitives/icon-button.js";
 import { themeColor } from "../../primitives/theme-color.js";
 
 const MOD = MOD__ORCA_STATUS_PORTS_ID;
-const ICON = "mods/orca-assets";
-const PLUG_ICON = `${ICON}/plug--orca-right-sidebar-placeholders.svg`;
+const ICON = PRODUCT_ASSET_PREFIX__ASSETS;
+const PLUG_ICON = `${ICON}plug--orca-right-sidebar-placeholders.svg`;
 
 type Anchor = { x: number; bottom: number };
 type PanelProps = { panel?: boolean; externalOpen?: boolean; overlay?: string; anchor?: Anchor };
@@ -254,7 +258,7 @@ export default class Ports extends View {
           .on_click(() => this.openPanel())
           .child(
             this.scanning
-              ? svg(`${ICON}/loader-circle.svg`)
+              ? svg(`${ICON}loader-circle.svg`)
                   .size(BOTTOM_PORTS__BUTTON_ICON_SIZE_PX)
                   .flex_none()
                   .text_color(t.muted)
@@ -352,7 +356,7 @@ export default class Ports extends View {
     return IconButton(
       id,
       label,
-      svg(`${ICON}/${icon}.svg`).size(BOTTOM_PORTS__ROW_ACTION_ICON_SIZE_PX).flex_none(),
+      svg(`${ICON}${icon}.svg`).size(BOTTOM_PORTS__ROW_ACTION_ICON_SIZE_PX).flex_none(),
       {
         t: portTheme(),
         size: BOTTOM_PORTS__ROW_ACTION_BUTTON_SIZE_PX,
@@ -468,8 +472,8 @@ export default class Ports extends View {
 
   ExternalPortsCollapsibleTrigger(t: PortTheme, view: PortSections) {
     const chevron = this.externalOpen
-      ? `${ICON}/chevron-down--orca-files.svg`
-      : "mods/orca-assets/chevron-right--orca-agent-settings.svg";
+      ? `${ICON}chevron-down--orca-files.svg`
+      : PRODUCT_ASSET__CHEVRON_RIGHT_ORCA_AGENT_SETTINGS_SVG;
     return h_flex()
       .id(PORTS__EXTERNAL_PORTS_COLLAPSIBLE_TRIGGER_ID)
       .w_full()

@@ -1,3 +1,4 @@
+import { PRODUCT_ASSET__CHECK_SVG } from "../../config/definitions/product-assets.js";
 import { PANE__COMMAND_ID } from "../../config/definitions/pane-commands.js";
 import {
   KEYBOARD__ENTER_KEY,
@@ -117,7 +118,7 @@ function confirmCheckbox(view: DialogView, t: HeaderTheme, isPinned: boolean) {
         .items_center()
         .justify_center()
         .when(Boolean(view.dontAskAgain), (checkEl) =>
-          checkEl.child(svg("mods/orca-assets/check.svg").size(12).text_color(t.solid_foreground)),
+          checkEl.child(svg(PRODUCT_ASSET__CHECK_SVG).size(12).text_color(t.solid_foreground)),
         ),
     )
     .child(div().text_size(12).text_color(t.muted).child(checkboxLabel));

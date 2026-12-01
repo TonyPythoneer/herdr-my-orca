@@ -9,9 +9,10 @@ import {
 import { themeColor } from "../../primitives/theme-color.js";
 import { AGENT_STATUS } from "../../config/definitions/agent-status.js";
 import { AGENT_STATUS__COLORS } from "../../config/ui-settings/agent-status-colors.js";
+import { PRODUCT_ASSET_PREFIX__ASSETS } from "../../config/definitions/product-assets.js";
 import type { TerminalInfo } from "../../composables/agent-group/agent-group-membership.js";
 
-export const ASSET_DIR = "mods/orca-assets";
+export const ASSET_DIR = PRODUCT_ASSET_PREFIX__ASSETS;
 
 export type StatusPalette = {
   blocked: Color;
@@ -22,8 +23,8 @@ export type StatusPalette = {
 
 export type LogoIconTheme = { muted: string };
 
-const BLOCKED_ICON = `${ASSET_DIR}/message-circle-question.svg`;
-const WORKING_ICON = `${ASSET_DIR}/agent-working-spinner.svg`;
+const BLOCKED_ICON = `${ASSET_DIR}message-circle-question.svg`;
+const WORKING_ICON = `${ASSET_DIR}agent-working-spinner.svg`;
 
 const box = (size: Length): NativeElement =>
   div().size(size).flex_none().flex().items_center().justify_center();
@@ -63,16 +64,16 @@ const AIDER = "aider";
 const AGENTS_WITH_ORIGINAL_LOGO_COLORS = new Set([AGENT.omp, DROID, KILO]);
 const AGENT_LOGO_ICONS: Record<string, string> = {
   [AGENT.codex]: THEME_TINTED_PROGRAM_LOGO,
-  [AGENT.omp]: `${ASSET_DIR}/omp.svg`,
-  [AGENT.gemini]: `${ASSET_DIR}/gemini.png`,
-  [AGENT.cursor]: `${ASSET_DIR}/cursor.png`,
-  [AGENT.grok]: `${ASSET_DIR}/grok.png`,
-  [AGENT.qoder]: `${ASSET_DIR}/qoder.png`,
-  [AGENT.hermes]: `${ASSET_DIR}/hermes.png`,
-  [AGENT["dsh-tui"]]: `${ASSET_DIR}/dsh.png`,
-  [DROID]: `${ASSET_DIR}/droid.svg`,
-  [KILO]: `${ASSET_DIR}/kilo.svg`,
-  [AIDER]: `${ASSET_DIR}/aider.svg`,
+  [AGENT.omp]: `${ASSET_DIR}omp.svg`,
+  [AGENT.gemini]: `${ASSET_DIR}gemini.png`,
+  [AGENT.cursor]: `${ASSET_DIR}cursor.png`,
+  [AGENT.grok]: `${ASSET_DIR}grok.png`,
+  [AGENT.qoder]: `${ASSET_DIR}qoder.png`,
+  [AGENT.hermes]: `${ASSET_DIR}hermes.png`,
+  [AGENT["dsh-tui"]]: `${ASSET_DIR}dsh.png`,
+  [DROID]: `${ASSET_DIR}droid.svg`,
+  [KILO]: `${ASSET_DIR}kilo.svg`,
+  [AIDER]: `${ASSET_DIR}aider.svg`,
 };
 
 const maskLogoIcon = (path: string, size: Length, theme: LogoIconTheme): NativeElement =>

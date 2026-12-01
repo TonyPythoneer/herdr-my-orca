@@ -1,3 +1,38 @@
+import {
+  PRODUCT_ASSET_PREFIX__ASSETS,
+  PRODUCT_ASSET_PREFIX__FILES,
+  PRODUCT_ASSET_SOURCE__FILES__CHEVRON_DOWN_SVG,
+  PRODUCT_ASSET_SOURCE__FILES__CHEVRON_RIGHT_SVG,
+  PRODUCT_ASSET_SOURCE__FILES__ELLIPSIS_SVG,
+  PRODUCT_ASSET_SOURCE__FILES__EYE_SVG,
+  PRODUCT_ASSET_SOURCE__FILES__FILES_SVG,
+  PRODUCT_ASSET_SOURCE__FILES__FILE_JSON_SVG,
+  PRODUCT_ASSET_SOURCE__FILES__FILE_TEXT_SVG,
+  PRODUCT_ASSET_SOURCE__FILES__FOLDER_PLUS_SVG,
+  PRODUCT_ASSET_SOURCE__FILES__FOLDER_SVG,
+  PRODUCT_ASSET_SOURCE__FILES__PENCIL_SVG,
+  PRODUCT_ASSET_SOURCE__FILES__PLUS_SVG,
+  PRODUCT_ASSET_SOURCE__FILES__SQUARE_PEN_SVG,
+  PRODUCT_ASSET_SOURCE__FILES__X_SVG,
+  PRODUCT_ASSET__CHEVRON_DOWN_ORCA_FILES_SVG,
+  PRODUCT_ASSET__CHEVRON_RIGHT_ORCA_AGENT_SETTINGS_SVG,
+  PRODUCT_ASSET__CIRCLE_SLASH_SVG,
+  PRODUCT_ASSET__ELLIPSIS_ORCA_FILES_SVG,
+  PRODUCT_ASSET__EYE_ORCA_CHANGES_SVG,
+  PRODUCT_ASSET__FILES_ORCA_FILES_SVG,
+  PRODUCT_ASSET__FILE_BRACES_SVG,
+  PRODUCT_ASSET__FILE_TEXT_ORCA_FILES_SVG,
+  PRODUCT_ASSET__FOLDER_ORCA_FILES_SVG,
+  PRODUCT_ASSET__FOLDER_PLUS_ORCA_FILES_SVG,
+  PRODUCT_ASSET__LIST_COLLAPSE_SVG,
+  PRODUCT_ASSET__LIST_FILTER_SVG,
+  PRODUCT_ASSET__LOADER_CIRCLE_SVG,
+  PRODUCT_ASSET__PENCIL_ORCA_FILES_SVG,
+  PRODUCT_ASSET__PLUS_ORCA_CHANGES_SVG,
+  PRODUCT_ASSET__REFRESH_CW_SVG,
+  PRODUCT_ASSET__SQUARE_PEN_ORCA_FILES_SVG,
+  PRODUCT_ASSET__X_ORCA_FILES_SVG,
+} from "../../config/definitions/product-assets.js";
 // Derived from Herdr App's defaults/mods/files/main.js (Apache-2.0, Copyright Herdr App authors).
 // Modified for herdr-orca; see LICENSE and NOTICE.
 
@@ -471,7 +506,7 @@ const centeredBox = (): NativeElement => div().flex_1().flex().items_center().ju
 const statusMessage = (t: FileTheme, text: string): NativeElement =>
   centeredBox().px(16).text_center().text_size(11).text_color(t.muted).child(text);
 const spinner = (t: FileTheme): NativeElement =>
-  svg("mods/orca-assets/loader-circle.svg")
+  svg(PRODUCT_ASSET__LOADER_CIRCLE_SVG)
     .size(16)
     .flex_none()
     .text_color(t.muted)
@@ -492,13 +527,22 @@ function fileActionRow(
     .hover((s) => s.bg(t.hover))
     .on_click(onActivate)
     .child(
-      svg(sharedAsset(`mods/orca-files/${icon}.svg`))
+      svg(sharedAsset(`${PRODUCT_ASSET_PREFIX__FILES}${icon}.svg`))
         .size(14)
         .flex_none()
         .text_color(t.muted),
     )
     .child(div().flex_1().text_color(t.foreground).child(label));
 }
+const searchResultMatchCount = (count: number, t: FileTheme): NativeElement =>
+  div()
+    .flex_none()
+    .text_size(10)
+    .text_color(t.muted)
+    .rounded(999)
+    .px(6)
+    .bg(fade(t.raised, 0.8))
+    .child(String(count));
 
 function previewPath(path: string, root: string | null): string | null {
   if (path.startsWith("/")) return path;
@@ -1611,7 +1655,7 @@ export default class Files extends View {
     t: FileTheme,
   ): NativeElement {
     const treeIcon = (file: string) =>
-      svg(sharedAsset(`mods/orca-files/${file}.svg`))
+      svg(sharedAsset(`${PRODUCT_ASSET_PREFIX__FILES}${file}.svg`))
         .size(12)
         .flex_none();
     if (!dir) return (link ? treeIcon("link") : treeIcon(fileIcon(name))).text_color(t.muted);
@@ -1654,7 +1698,7 @@ export default class Files extends View {
       .when(this.selected === path && this.file !== path, (el) => el.bg(fade(t.accent, 0.55)))
       .child(
         dir
-          ? svg(sharedAsset(`mods/orca-files/chevron-${open ? "down" : "right"}.svg`))
+          ? svg(sharedAsset(`${PRODUCT_ASSET_PREFIX__FILES}chevron-${open ? "down" : "right"}.svg`))
               .size(12)
               .flex_none()
               .text_color(t.dim)
@@ -1688,7 +1732,7 @@ export default class Files extends View {
           .mr(8)
           .flex_none()
           .child(
-            svg("mods/orca-assets/circle-slash.svg")
+            svg(PRODUCT_ASSET__CIRCLE_SLASH_SVG)
               .size(12)
               .flex_none()
               .text_color(gitStatusColor(statusCode, t)),
@@ -1852,7 +1896,7 @@ export default class Files extends View {
         } else this.closeOpenIn();
       })
       .child(
-        svg(sharedAsset(`mods/orca-files/${icon}.svg`))
+        svg(sharedAsset(`${PRODUCT_ASSET_PREFIX__FILES}${icon}.svg`))
           .size(14)
           .flex_none()
           .text_color(destructive ? "#ff6568" : t.muted),
@@ -1874,7 +1918,7 @@ export default class Files extends View {
       )
       .when(chevron, (el) =>
         el.child(
-          svg("mods/orca-assets/chevron-right--orca-agent-settings.svg")
+          svg(PRODUCT_ASSET__CHEVRON_RIGHT_ORCA_AGENT_SETTINGS_SVG)
             .size(14)
             .flex_none()
             .text_color(t.muted),
@@ -2064,7 +2108,7 @@ export default class Files extends View {
       button(
         FILES__COLLAPSE_ALL_BUTTON_ID,
         "Collapse All",
-        svg("mods/orca-assets/list-collapse.svg").size(12).flex_none(),
+        svg(PRODUCT_ASSET__LIST_COLLAPSE_SVG).size(12).flex_none(),
         (_e, cx) => this.collapseAll(cx),
         collapse,
       ),
@@ -2072,15 +2116,15 @@ export default class Files extends View {
         FILES__REFRESH_BUTTON_ID,
         "Refresh Explorer",
         this.loading
-          ? svg("mods/orca-assets/refresh-cw.svg").size(12).flex_none().spin(SPINNER__PERIOD_MS)
-          : svg("mods/orca-assets/refresh-cw.svg").size(12).flex_none(),
+          ? svg(PRODUCT_ASSET__REFRESH_CW_SVG).size(12).flex_none().spin(SPINNER__PERIOD_MS)
+          : svg(PRODUCT_ASSET__REFRESH_CW_SVG).size(12).flex_none(),
         (_e, cx) => this.refresh(cx),
         files && !this.loading,
       ),
       button(
         FILES__MORE_BUTTON_ID,
         "More Explorer Actions",
-        svg("mods/orca-assets/ellipsis--orca-files.svg").size(12).flex_none(),
+        svg(PRODUCT_ASSET__ELLIPSIS_ORCA_FILES_SVG).size(12).flex_none(),
         () =>
           openOverlay({
             mod: MOD__ORCA_FILES_ID,
@@ -2328,7 +2372,7 @@ export default class Files extends View {
       .border_color(this.qFocused ? t.ring : t.border)
       .bg(fade(t.input, 0.5))
       .when(!active, (el) => el.hidden())
-      .child(svg("mods/orca-assets/list-filter.svg").size(14).flex_none().text_color(t.muted))
+      .child(svg(PRODUCT_ASSET__LIST_FILTER_SVG).size(14).flex_none().text_color(t.muted))
       .child(
         Input.new(state)
           .flex_1()
@@ -2339,7 +2383,7 @@ export default class Files extends View {
       )
       .when(busy, (el) =>
         el.child(
-          svg("mods/orca-assets/loader-circle.svg")
+          svg(PRODUCT_ASSET__LOADER_CIRCLE_SVG)
             .size(12)
             .flex_none()
             .text_color(t.muted)
@@ -2372,7 +2416,7 @@ export default class Files extends View {
         }
         cx.notify();
       })
-      .child(svg("mods/orca-assets/x--orca-files.svg").size(12));
+      .child(svg(PRODUCT_ASSET__X_ORCA_FILES_SVG).size(12));
   }
 
   searchToggles(t: FileTheme): NativeElement[] {
@@ -2395,7 +2439,7 @@ export default class Files extends View {
           this.rerun(cx);
         })
         .child(
-          svg(sharedAsset(`mods/orca-files/${icon}.svg`))
+          svg(sharedAsset(`${PRODUCT_ASSET_PREFIX__FILES}${icon}.svg`))
             .size(14)
             .flex_none(),
         );
@@ -2472,7 +2516,7 @@ export default class Files extends View {
             this.filtersOpen = !this.filtersOpen;
             cx.notify();
           })
-          .child(svg("mods/orca-assets/ellipsis--orca-files.svg").size(14)),
+          .child(svg(PRODUCT_ASSET__ELLIPSIS_ORCA_FILES_SVG).size(14)),
       );
   }
 
@@ -2568,13 +2612,15 @@ export default class Files extends View {
         cx.notify();
       })
       .child(
-        svg(sharedAsset(`mods/orca-files/chevron-${collapsed ? "right" : "down"}.svg`))
+        svg(
+          sharedAsset(`${PRODUCT_ASSET_PREFIX__FILES}chevron-${collapsed ? "right" : "down"}.svg`),
+        )
           .size(12)
           .flex_none()
           .text_color(t.muted),
       )
       .child(
-        svg(sharedAsset(`mods/orca-files/${fileIcon(name)}.svg`))
+        svg(sharedAsset(`${PRODUCT_ASSET_PREFIX__FILES}${fileIcon(name)}.svg`))
           .size(14)
           .flex_none()
           .text_color(t.muted),
@@ -2590,16 +2636,7 @@ export default class Files extends View {
             el.child(div().min_w(0).truncate().text_size(11).text_color(t.muted).child(dir)),
           ),
       )
-      .child(
-        div()
-          .flex_none()
-          .text_size(10)
-          .text_color(t.muted)
-          .rounded(999)
-          .px(6)
-          .bg(fade(t.raised, 0.8))
-          .child(String(file.matches.length)),
-      );
+      .child(searchResultMatchCount(file.matches.length, t));
   }
 
   searchMatch(
@@ -2802,20 +2839,24 @@ export default class Files extends View {
 }
 
 const SHARED_ASSET_PATHS: Record<string, string> = Object.freeze({
-  "mods/orca-files/chevron-down.svg": "mods/orca-assets/chevron-down--orca-files.svg",
-  "mods/orca-files/chevron-right.svg": "mods/orca-assets/chevron-right--orca-agent-settings.svg",
-  "mods/orca-files/ellipsis.svg": "mods/orca-assets/ellipsis--orca-files.svg",
-  "mods/orca-files/eye.svg": "mods/orca-assets/eye--orca-changes.svg",
-  "mods/orca-files/file-json.svg": "mods/orca-assets/file-braces.svg",
-  "mods/orca-files/file-text.svg": "mods/orca-assets/file-text--orca-files.svg",
-  "mods/orca-files/files.svg": "mods/orca-assets/files--orca-files.svg",
-  "mods/orca-files/folder-plus.svg": "mods/orca-assets/folder-plus--orca-files.svg",
-  "mods/orca-files/folder.svg": "mods/orca-assets/folder--orca-files.svg",
-  "mods/orca-files/pencil.svg": "mods/orca-assets/pencil--orca-files.svg",
-  "mods/orca-files/plus.svg": "mods/orca-assets/plus--orca-changes.svg",
-  "mods/orca-files/square-pen.svg": "mods/orca-assets/square-pen--orca-files.svg",
-  "mods/orca-files/x.svg": "mods/orca-assets/x--orca-files.svg",
+  [PRODUCT_ASSET_SOURCE__FILES__CHEVRON_DOWN_SVG]: PRODUCT_ASSET__CHEVRON_DOWN_ORCA_FILES_SVG,
+  [PRODUCT_ASSET_SOURCE__FILES__CHEVRON_RIGHT_SVG]:
+    PRODUCT_ASSET__CHEVRON_RIGHT_ORCA_AGENT_SETTINGS_SVG,
+  [PRODUCT_ASSET_SOURCE__FILES__ELLIPSIS_SVG]: PRODUCT_ASSET__ELLIPSIS_ORCA_FILES_SVG,
+  [PRODUCT_ASSET_SOURCE__FILES__EYE_SVG]: PRODUCT_ASSET__EYE_ORCA_CHANGES_SVG,
+  [PRODUCT_ASSET_SOURCE__FILES__FILE_JSON_SVG]: PRODUCT_ASSET__FILE_BRACES_SVG,
+  [PRODUCT_ASSET_SOURCE__FILES__FILE_TEXT_SVG]: PRODUCT_ASSET__FILE_TEXT_ORCA_FILES_SVG,
+  [PRODUCT_ASSET_SOURCE__FILES__FILES_SVG]: PRODUCT_ASSET__FILES_ORCA_FILES_SVG,
+  [PRODUCT_ASSET_SOURCE__FILES__FOLDER_PLUS_SVG]: PRODUCT_ASSET__FOLDER_PLUS_ORCA_FILES_SVG,
+  [PRODUCT_ASSET_SOURCE__FILES__FOLDER_SVG]: PRODUCT_ASSET__FOLDER_ORCA_FILES_SVG,
+  [PRODUCT_ASSET_SOURCE__FILES__PENCIL_SVG]: PRODUCT_ASSET__PENCIL_ORCA_FILES_SVG,
+  [PRODUCT_ASSET_SOURCE__FILES__PLUS_SVG]: PRODUCT_ASSET__PLUS_ORCA_CHANGES_SVG,
+  [PRODUCT_ASSET_SOURCE__FILES__SQUARE_PEN_SVG]: PRODUCT_ASSET__SQUARE_PEN_ORCA_FILES_SVG,
+  [PRODUCT_ASSET_SOURCE__FILES__X_SVG]: PRODUCT_ASSET__X_ORCA_FILES_SVG,
 });
 function sharedAsset(path: string): string {
-  return SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
+  return (
+    SHARED_ASSET_PATHS[path] ??
+    `${PRODUCT_ASSET_PREFIX__ASSETS}${path.slice(path.lastIndexOf("/") + 1)}`
+  );
 }

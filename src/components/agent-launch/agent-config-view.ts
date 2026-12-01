@@ -1,3 +1,9 @@
+import {
+  PRODUCT_ASSET_PREFIX__ASSETS,
+  PRODUCT_ASSET__BOT_SVG,
+  PRODUCT_ASSET__ROTATE_CCW_ORCA_AGENT_FLYOUT_SVG,
+  PRODUCT_ASSET__SQUARE_TERMINAL_ORCA_AGENT_FLYOUT_SVG,
+} from "../../config/definitions/product-assets.js";
 import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { MOD__ORCA_FILES_ID } from "../../config/definitions/mod-ids.js";
 import { KEYBOARD__ESCAPE_KEY } from "../../config/system-settings/keyboard.js";
@@ -235,7 +241,7 @@ export function resetDefaultsButton(
     .hover((s) => s.bg(t.hover))
     .on_click(onReset)
     .child(div().text_size(10).text_color(t.muted).child("Reset defaults"))
-    .child(svg("mods/orca-assets/rotate-ccw--orca-agent-flyout.svg").size(14).text_color(t.muted));
+    .child(svg(PRODUCT_ASSET__ROTATE_CCW_ORCA_AGENT_FLYOUT_SVG).size(14).text_color(t.muted));
 }
 
 class AgentConfigCore {
@@ -977,7 +983,12 @@ class AgentConfigCore {
         .items_center()
         .justify_center()
         .accessibility_label(label)
-        .child(svg(`mods/orca-assets/${icon}`).size(12).flex_none().text_color(t.foreground)),
+        .child(
+          svg(`${PRODUCT_ASSET_PREFIX__ASSETS}${icon}`)
+            .size(12)
+            .flex_none()
+            .text_color(t.foreground),
+        ),
     );
   }
 
@@ -985,10 +996,11 @@ class AgentConfigCore {
     const p = this.context();
 
     const file = AGENT_LOGO_ICON_FILES[this.key];
-    if (file) return svg(`mods/orca-assets/${file}`).size(18).text_color(t.foreground);
+    if (file)
+      return svg(`${PRODUCT_ASSET_PREFIX__ASSETS}${file}`).size(18).text_color(t.foreground);
     const path = String(p.icon ?? "");
     if (path) return svg(path).size(18).text_color(t.foreground);
-    return svg("mods/orca-assets/bot.svg").size(18).text_color(t.muted);
+    return svg(PRODUCT_ASSET__BOT_SVG).size(18).text_color(t.muted);
   }
 
   providerRow(t: ThemeTokens, responsive = false): Element {
@@ -1528,7 +1540,7 @@ class AgentConfigCore {
               ? AGENT_SETTINGS__OPEN_AGENT_SETTINGS_BUTTON_ID
               : AGENT_LAUNCH_OPTIONS__OPEN_AGENT_SETTINGS_BUTTON_ID,
             "Open " + this.spec.label + " settings",
-            svg("mods/orca-assets/bot.svg").size(19),
+            svg(PRODUCT_ASSET__BOT_SVG).size(19),
             {
               t: {
                 muted: t.muted,
@@ -1795,9 +1807,7 @@ class AgentConfigCore {
           .bg(t.accent)
           .text_color(t.background)
           .on_click((_e, cx) => this.launch(cx))
-          .child(
-            svg("mods/orca-assets/square-terminal--orca-agent-flyout.svg").size(16).flex_none(),
-          )
+          .child(svg(PRODUCT_ASSET__SQUARE_TERMINAL_ORCA_AGENT_FLYOUT_SVG).size(16).flex_none())
           .child(div().flex_1().child("Launch terminal"))
           .child(div().flex_none().text_size(13).child("↵")),
       );

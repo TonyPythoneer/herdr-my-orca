@@ -32,7 +32,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: bash scripts/ci-delivery.sh fetch "$RUNNER_TEMP/delivery"
+        run: vp run deploy:ci-delivery fetch "$RUNNER_TEMP/delivery"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: native-delivery
@@ -57,7 +57,7 @@ jobs:
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json, runpy
-          rows = runpy.run_path("scripts/benchmark-pages.py")["plan"]()
+          rows = runpy.run_path("src/test/benchmark/benchmark-pages.py")["plan"]()
           groups = {}
           for row in rows:
               groups.setdefault((row["layout"], row["stack"]), []).append(row["page"])
@@ -97,7 +97,7 @@ jobs:
       - name: Verify the delivery manifest and checksum
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: bash scripts/ci-delivery.sh verify "$RUNNER_TEMP/delivery"
+        run: vp run deploy:ci-delivery verify "$RUNNER_TEMP/delivery"
       - name: Collect same-session provisional page measurements
         id: capture
         env:
@@ -105,7 +105,7 @@ jobs:
         run: |
           herdr-app --version
           hc --version
-          python -c 'import json,os,subprocess,sys; pages=json.loads(os.environ["BENCH_PAGES"]); sys.exit(subprocess.call(["python","scripts/benchmark-pages.py","--candidate-baseline","--layout",sys.argv[1],"--stack",sys.argv[2],"--samples","30","--settle","0.5","--idle-seconds","3","--output",os.environ["RUNNER_TEMP"]+"/native-benchmark"]+[arg for p in pages for arg in ("--page",p)]))' "${{ matrix.layout }}" "${{ matrix.stack }}"
+          python -c 'import json,os,subprocess,sys; pages=json.loads(os.environ["BENCH_PAGES"]); sys.exit(subprocess.call(["python","src/test/benchmark/benchmark-pages.py","--candidate-baseline","--layout",sys.argv[1],"--stack",sys.argv[2],"--samples","30","--settle","0.5","--idle-seconds","3","--output",os.environ["RUNNER_TEMP"]+"/native-benchmark"]+[arg for p in pages for arg in ("--page",p)]))' "${{ matrix.layout }}" "${{ matrix.stack }}"
       - name: Validate provisional report and evidence
         id: validate
         if: always()
@@ -134,7 +134,7 @@ jobs:
                   assert (p / (key + "--before.png")).is_file()
                   assert (p / (key + "--after.png")).is_file()
               print(key, row["status"], row.get("warm", {}).get("metrics", {}).get("reference_match_ms", {}))
-          plan = runpy.run_path("scripts/benchmark-pages.py")["plan"]()
+          plan = runpy.run_path("src/test/benchmark/benchmark-pages.py")["plan"]()
           selected = set(json.loads(os.environ["BENCH_PAGES"]))
           expected = {r["page"] for r in plan if r["layout"] == os.environ["BENCH_LAYOUT"] and r["stack"] == os.environ["BENCH_STACK"] and r["page"] in selected}
           assert expected == selected
@@ -152,12 +152,12 @@ jobs:
             echo "No primary report; diagnostic cannot be selected"
             exit 0
           fi
-          page="$(python scripts/benchmark-report.py --select-diagnostic "$root/report.json")"
+          page="$(vp run benchmark:report --select-diagnostic "$root/report.json")"
           if [ -z "$page" ]; then
             echo "No eligible diagnostic route"
             exit 0
           fi
-          python scripts/benchmark-pages.py --candidate-baseline --diagnostic --layout "${{ matrix.layout }}" --stack "${{ matrix.stack }}" --page "$page" --samples 5 --settle 0.5 --idle-seconds 3 --output "$root/diagnostic"
+          vp run benchmark:pages --candidate-baseline --diagnostic --layout "${{ matrix.layout }}" --stack "${{ matrix.stack }}" --page "$page" --samples 5 --settle 0.5 --idle-seconds 3 --output "$root/diagnostic"
       - name: Record runner outcomes even when measurement fails
         if: always()
         env:
@@ -223,10 +223,10 @@ jobs:
       - name: Verify the delivery manifest and checksum
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: bash scripts/ci-delivery.sh verify "$RUNNER_TEMP/delivery"
+        run: vp run deploy:ci-delivery verify "$RUNNER_TEMP/delivery"
       - name: Repeat selected page 100 times
         run: |
-          python scripts/benchmark-pages.py --candidate-baseline --layout orca --stack "${{ matrix.stack }}" --page "${{ matrix.page }}" --samples 100 --settle 0.5 --idle-seconds 10 --output "$RUNNER_TEMP/retention"
+          vp run benchmark:pages --candidate-baseline --layout orca --stack "${{ matrix.stack }}" --page "${{ matrix.page }}" --samples 100 --settle 0.5 --idle-seconds 10 --output "$RUNNER_TEMP/retention"
       - name: Validate and summarize resource evidence
         if: always()
         run: |
@@ -272,7 +272,7 @@ jobs:
         run: vp install --frozen-lockfile
       - name: Paired Git branch-header microbenchmark
         run: |
-          python3 scripts/benchmark-git-status.py --output "$RUNNER_TEMP/git-status-benchmark.json"
+          vp run benchmark:git-status --output "$RUNNER_TEMP/git-status-benchmark.json"
           python3 - "$RUNNER_TEMP/git-status-benchmark.json" <<'PY'
           import json, sys, os
           d = json.load(open(sys.argv[1]))
@@ -284,7 +284,7 @@ jobs:
           PY
       - name: Workspace projection at increasing sizes
         run: |
-          vpx src/tooling/benchmark-worktree-plan.ts "$RUNNER_TEMP/worktree-projection.json"
+          vpx src/test/benchmark/benchmark-worktree-plan.ts "$RUNNER_TEMP/worktree-projection.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: microbench-${{ github.sha }}
@@ -321,7 +321,7 @@ jobs:
           MATRIX_RESULT: ${{ needs.capture.result }}
           NATIVE_SELECTION: ${{ needs.plan.outputs.native }}
         run: |
-          python3 scripts/benchmark-report.py \
+          vp run benchmark:report \
             --input "$RUNNER_TEMP/benchmark-input" \
             --output "$RUNNER_TEMP/ai-benchmark-report" \
             --commit "$GITHUB_SHA" --head "$PR_HEAD" \

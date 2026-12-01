@@ -244,6 +244,7 @@ export type AgentSettingsViewOwner = AgentSettingsState & {
     t: import("./parts.js").PartsTheme,
     cx: Context,
   ): NativeElement;
+  harnessView(row: AgentSettingRow, t: import("./parts.js").PartsTheme, cx: Context): NativeElement;
   handleKeyDown(event: { key?: string }, cx: Context): boolean;
   onPermissionKey(key: string, cx: Context): boolean;
   permissionsCard(rows: AgentSettingRow[], t: import("./parts.js").PartsTheme): NativeElement;
