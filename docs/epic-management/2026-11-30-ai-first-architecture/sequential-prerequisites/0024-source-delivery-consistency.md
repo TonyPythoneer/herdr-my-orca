@@ -2,7 +2,7 @@
 
 ## Status
 
-- [x] Doing
+- [ ] Doing
   - <Claude Code | Sonnet 5.5 | Unknown | 2026-12-01T13:30+08:00>
 - [x] Done
 

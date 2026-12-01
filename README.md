@@ -27,32 +27,33 @@ Review the agent's installation plan before approving it.
 
 Open **Agents** from bottom navigation to configure CLIs; use **Model providers** for gateway/provider settings and **+** → agent → **>** for supported launch options.
 
-Optional Claude live quota: configure `statusLine` in `~/.claude/settings.json` to run `sh ~/.config/herdr-app/mods/orca-status-bar/claude-statusline.sh`. Preserve any existing status-line command via `HERDR_STATUSLINE`; otherwise the wrapper uses ccstatusline (PATH or npx). Usage sources include local CLI data and provider checks; some require existing authentication.
+Optional Claude live quota: configure `statusLine` in `~/.claude/settings.json` to run `sh ~/.config/herdr-app/mods/orca-bottom-status-bar/claude-statusline.sh`. Preserve any existing status-line command via `HERDR_STATUSLINE`; otherwise the wrapper uses ccstatusline (PATH or npx). Usage sources include local CLI data and provider checks; some require existing authentication.
 
 ## Development
 
 Read [AGENTS.md](AGENTS.md) first; [Epic management](.agents/skills/epic-management/README.md) formats supplied work, tracks execution and previews progress. TypeScript source: `src/`; tests: `test/`; delivery: `mods/`. Repo is authoritative; never edit generated output or infer source truth from live. See [naming](docs/naming.md) and [delivery mappings](src/build-entries.json).
 
-Node 24; use the locked toolchain from [CI](.github/workflows/ci.yml).
+Node 24; use the locked toolchain and commands from [CI](.github/workflows/ci.yml).
 
 ```sh
-npm ci
-npx vp check
+npm ci --no-audit --no-fund
+./node_modules/.bin/vp check
 npm run check:ts
-npm run check:architecture
+node scripts/check-config.mjs
 npm run check:ui-ids
+npm run check:architecture
 npm run pack:ts
-npm run test:ts
-npx vpx src/tooling/build-orca-ui.ts --check --out .
+HOME="$(mktemp -d)" HERDR_APP_HOME="$(mktemp -d)" ./node_modules/.bin/vp test run test
+./node_modules/.bin/vpx src/tooling/build-orca-ui.ts --check --out .
 npm run pack:delivery
-npx vpx src/tooling/verify-output.ts --delivery
+./node_modules/.bin/vpx src/tooling/verify-output.ts --delivery
 ```
 
-Build output: `tools/vite-plus-pilot/dist/delivery/`. For authorized mapped-output updates use `npx vpx src/tooling/build-orca-ui.ts --out .` after packing; verify drift. CI also checks config and Python tests.
+Build output: `tools/vite-plus-pilot/dist/delivery/`. For authorized mapped-output updates use `./node_modules/.bin/vpx src/tooling/build-orca-ui.ts --out .` after packing; verify drift. CI also runs Python tests in `ui-snapshot/` and for the LiteLLM and benchmark scripts.
 
 ## Native validation & performance
 
-PRs into `ci/main` run [Native UI E2E](.github/workflows/native-ui-e2e.yml) and [Native UI Benchmark](.github/workflows/native-ui-benchmark.yml) against the same verified CI delivery. See [UI snapshot guide](ui-snapshot/README.md). Native unavailable ≠ development blocked; record NOT RUN.
+PRs into `ci/main` run [Native UI E2E](.github/workflows/native-ui-e2e.yml) and [Native UI Benchmark](.github/workflows/native-ui-benchmark.yml) against the same verified CI delivery. Application interaction acceptance is tracked in a separate native validation issue; it is not an Epic blocker. See [UI snapshot guide](ui-snapshot/README.md). Native unavailable ≠ development blocked; record NOT RUN.
 
 ```sh
 python3 scripts/benchmark-pages.py --plan

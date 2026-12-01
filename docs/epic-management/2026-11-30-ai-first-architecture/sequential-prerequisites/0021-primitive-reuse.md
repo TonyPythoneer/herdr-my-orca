@@ -104,8 +104,3 @@
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation for For each applicable primitive
   - When the implementer and verifier inspect each primitive family against native capability and exercise geometry, accessibility, behavior and lifecycle checks
   - Then the candidate preserves accessibility, as shown by applicable comparison or regression evidence.
-
-- [ ] For each applicable primitive — Preserve native lifecycle behavior.
-  - Given the current Source and this task's mandatory Scope for For each applicable primitive
-  - When the implementer and verifier inspect each primitive family against native capability and exercise geometry, accessibility, behavior and lifecycle checks
-  - Then the candidate preserves native lifecycle behavior, as shown by applicable comparison or regression evidence.

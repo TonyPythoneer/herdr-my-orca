@@ -23,4 +23,4 @@ python3 -m unittest discover -s .agents/skills/epic-management/scripts -p 'test_
 
 The report validates structure and displays recorded scenario progress; it does not independently prove tests, Git ancestry or ownership. Handoff after approximately 60 minutes without progress is guidance, not automatic expiry.
 
-The 31 architecture tasks use the delivery contract format. Historical checks and statuses remain evidence, not current acceptance; all scenarios require final-candidate verification. All tasks remain sequential until their dependencies and write boundaries are reviewed for independent execution.
+The 31 architecture tasks use the delivery contract format. Historical checks and statuses remain evidence, not current acceptance; all scenarios require final-candidate verification. Task contracts and explicit owner authorizations define sequencing; independent work keeps separate branches and worktrees, and integration remains serialized.

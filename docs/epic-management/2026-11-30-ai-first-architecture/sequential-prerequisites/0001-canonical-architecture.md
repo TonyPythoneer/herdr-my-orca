@@ -40,7 +40,7 @@
 - Logic: `npm run check:architecture` reports 656 files, 435 runtime edges, 0 errors. `vp test run test/tooling/architecture-contract.test.ts` passes 18 tests.
 - Logic: `pnpm run pack:ts` passes; `vpx src/tooling/build-orca-ui.ts --check --out .` reports 368 managed files match.
 - Logic: `vp test run test` passes 215 files and 1,634 tests. `npm run check:ts` exits 0. `vp fmt --check test` and `git diff --check` pass.
-- Logic: Native UI validation remains NOT RUN; it is recorded in T0031 and is a separate acceptance stage.
+- Logic: Native UI validation remains NOT RUN; it is recorded in issue #58 and is a separate acceptance stage.
 
 ## Expected output
 

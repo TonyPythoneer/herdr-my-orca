@@ -2,14 +2,15 @@
 
 ## Status
 
-- [ ] Doing
+- [x] Doing
+  - <Codex | GPT-6 | Unknown | 2026-12-01T14:30+08:00>
 - [ ] Done
 
 ## Metadata
 
-- Worktree:
-- Branch:
-- Base:
+- Worktree: /Users/tonyyang/git/herdr-my-orca/.worktrees/2026-11-30-ai-first-architecture/0029-documentation
+- Branch: epic/2026-11-30-ai-first-architecture/0029-documentation
+- Base: 9d96a43d2ba7762bf4978c3e4ce4fe1eff3fdaa9
 - Target: refactor/ai-first-ui-architecture
 
 ## Scope

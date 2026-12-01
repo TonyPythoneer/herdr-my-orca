@@ -41,17 +41,17 @@
   - When the final candidate is implemented and verified against the full task contract
   - Then Fresh final candidate evidence: exact commit/tree, current CI commands and exit codes, full TS/Python counts, architecture/ID/config results, generated/delivery verification, tracked-file guard, diff review and applicable remote CI result. Fix failures; prior green runs are historical, not final proof. Commit/push only as authorized.
 
-- [ ] Type checking passes.
+- [x] Type checking passes.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier run the relevant final-candidate validation command or inspect its recorded exit code and evidence
   - Then Type checking passes.
 
-- [ ] Lint passes.
+- [x] Lint passes.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier run the relevant final-candidate validation command or inspect its recorded exit code and evidence
   - Then Lint passes.
 
-- [ ] Unit tests pass.
+- [x] Unit tests pass.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier run the relevant final-candidate validation command or inspect its recorded exit code and evidence
   - Then Unit tests pass.
@@ -66,37 +66,37 @@
   - When the implementer and verifier run the relevant final-candidate validation command or inspect its recorded exit code and evidence
   - Then Relevant Python tests pass.
 
-- [ ] Configuration validation passes.
+- [x] Configuration validation passes.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier run the relevant final-candidate validation command or inspect its recorded exit code and evidence
   - Then Configuration validation passes.
 
-- [ ] UI ID validation passes.
+- [x] UI ID validation passes.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier run the relevant final-candidate validation command or inspect its recorded exit code and evidence
   - Then UI ID validation passes.
 
-- [ ] Architecture validation passes.
+- [x] Architecture validation passes.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier run the relevant final-candidate validation command or inspect its recorded exit code and evidence
   - Then Architecture validation passes.
 
-- [ ] Circular dependency validation passes (included in architecture validation; 0 errors).
+- [x] Circular dependency validation passes (included in architecture validation; 0 errors).
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier run the relevant final-candidate validation command or inspect its recorded exit code and evidence
   - Then Circular dependency validation passes (included in architecture validation; 0 errors).
 
-- [ ] Discovery validation passes (`find`, `where`, `outline`, `pages`, and `config find` for the context-menu surface).
+- [x] Discovery validation passes (`find`, `where`, `outline`, `pages`, and `config find` for the context-menu surface).
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier run the relevant final-candidate validation command or inspect its recorded exit code and evidence
   - Then Discovery validation passes (`find`, `where`, `outline`, `pages`, and `config find` for the context-menu surface).
 
-- [ ] Existing authorized build verification passes.
+- [x] Existing authorized build verification passes.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier run the relevant final-candidate validation command or inspect its recorded exit code and evidence
   - Then Existing authorized build verification passes.
 
-- [ ] Existing delivery verification passes.
+- [x] Existing delivery verification passes.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier run the relevant final-candidate validation command or inspect its recorded exit code and evidence
   - Then Existing delivery verification passes.
