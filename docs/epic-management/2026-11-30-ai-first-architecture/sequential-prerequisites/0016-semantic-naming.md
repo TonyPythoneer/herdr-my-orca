@@ -5,8 +5,8 @@
 - [x] Doing
   - <Claude Code | Sonnet 5.5 | Unknown | 2026-12-01T11:00+08:00>
   - <Claude Code | Sonnet 5.5 | Unknown | 2026-12-01T00:30+08:00>
-- [ ] Done
-  - Reopened 2026-12-01: earlier Done (7de0e85c, local) lacked per-item evidence.
+- [x] Done
+  - Integrated 3c02ee91eaaca3f3b416c57610993e90ef351918 into refactor/ai-first-ui-architecture, 2026-12-01. Reopened earlier: first Done (7de0e85c) lacked per-item evidence.
 
 ## Metadata
 
