@@ -10,7 +10,7 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-from report import EPIC_DIRECTORY, GROUPS, TASK_FILENAME, parse_scenarios, parse_status, read_epics
+from report import CHECKBOX, EPIC_DIRECTORY, GROUPS, TASK_FILENAME, parse_scenarios, parse_status, read_epic
 
 ROOT = Path("docs/epic-management")
 MARKER = "<!-- herdr-epic-progress-report -->"
@@ -59,24 +59,42 @@ def read_progress(path: Path, source: str) -> TaskProgress:
     task_id = path.name[:4]
     title = source.splitlines()[0].removeprefix(f"# T{task_id} ")
     values = sections(source)
-    scenarios = parse_scenarios(values.get("Expected output", ""), path)
+    expected = values.get("Expected output", "")
+    warnings: list[str] = []
+    try:
+        scenarios = parse_scenarios(expected, path)
+        passed, total = sum(item.checked for item in scenarios), len(scenarios)
+    except ValueError as exc:
+        marks = [match for line in expected.splitlines() if (match := CHECKBOX.fullmatch(line))]
+        if not marks:
+            raise
+        passed, total = sum(match[1] == "x" for match in marks), len(marks)
+        warnings.append(f"{exc}; counts reflect recorded checkboxes only")
     status_text = values.get("Status", "")
     marks = {label: checked == "x" for checked, label in STATUS_LINE.findall(status_text)}
     done = marks.get("Done", False)
-    warning = ""
     try:
         status, _, _ = parse_status(status_text, path)
         label = str(status)
-        if done and not all(item.checked for item in scenarios):
+        if done and passed != total:
             raise ValueError("Done with unchecked Expected output")
     except ValueError as exc:
         label = "Invalid (Done marked)" if done else "Invalid status"
-        warning = str(exc)
-    return TaskProgress(task_id, title, sum(item.checked for item in scenarios),
-                        len(scenarios), label, done, warning)
+        warnings.append(str(exc))
+    if warnings and label == "Done":
+        label = "Invalid (Done marked)"
+    return TaskProgress(task_id, title, passed, total, label, done, "; ".join(warnings))
 
 
-def snapshot(ref: str) -> list[EpicProgress]:
+def matches_source_branch(source: str, branch: str) -> bool:
+    header = re.split(r"^## [^\n]+\n", source, maxsplit=1, flags=re.M)[0]
+    targets = [value.strip().strip("`") for value in re.findall(r"^Source branch: (.+)$", header, re.M)]
+    if branch in targets and len(targets) != 1:
+        raise ValueError(f"Ambiguous Source branch metadata for {branch}")
+    return targets == [branch]
+
+
+def snapshot(ref: str, branch: str) -> list[EpicProgress]:
     commit = git("rev-parse", "--verify", f"{ref}^{{commit}}").strip()
     files = git("ls-tree", "-r", "-z", "--name-only", commit, "--", str(ROOT)).split("\0")
     paths = [Path(name) for name in files if name]
@@ -84,6 +102,9 @@ def snapshot(ref: str) -> list[EpicProgress]:
     for entry in sorted(paths):
         if (entry.name != "epic-entry.md" or len(entry.parts) != len(ROOT.parts) + 2
                 or not EPIC_DIRECTORY.fullmatch(entry.parent.name)):
+            continue
+        source = git("show", f"{commit}:{entry.as_posix()}")
+        if not matches_source_branch(source, branch):
             continue
         tasks = []
         for path in sorted(paths):
@@ -94,7 +115,7 @@ def snapshot(ref: str) -> list[EpicProgress]:
         ids = [task.id for task in tasks]
         if len(set(ids)) != len(ids):
             raise ValueError(f"{entry}: duplicate task ID")
-        title = git("show", f"{commit}:{entry.as_posix()}").splitlines()[0].lstrip("# ")
+        title = source.splitlines()[0].lstrip("# ")
         epics.append(EpicProgress(entry.parent.as_posix(), title, tuple(sorted(tasks, key=lambda task: task.id))))
     return epics
 
@@ -125,7 +146,7 @@ def markdown(epics: list[EpicProgress], prior: list[EpicProgress] | None,
     if warning:
         lines += [f"**Contract validation warning:** {md(warning)}", ""]
     if not epics:
-        lines += ["No active Epics in this commit.", ""]
+        lines += ["No Epic matches the PR head branch.", ""]
     previous = {epic.path: epic for epic in prior or []}
     for epic in epics:
         old = previous.get(epic.path)
@@ -155,7 +176,7 @@ def markdown(epics: list[EpicProgress], prior: list[EpicProgress] | None,
                 lines += ["", "Removed task IDs: " + ", ".join("T" + item for item in removed)]
         warnings = [task for task in epic.tasks if task.warning]
         if warnings:
-            lines += ["", "<details><summary>Task status format warnings</summary>", ""]
+            lines += ["", "<details><summary>Task contract format warnings</summary>", ""]
             lines += [f"- T{task.id}: {md(task.warning)}" for task in warnings]
             lines += ["", "</details>"]
         lines.append("")
@@ -199,7 +220,7 @@ def svg(epics: list[EpicProgress], prior: list[EpicProgress] | None, head: str, 
         text(32, y, "Contract validation warning — see PR report for details.", 15, "#fbbf24")
         y += 32
     if not epics:
-        text(32, y, "No active Epics.")
+        text(32, y, "No Epic matches the PR head branch.")
         y += 36
     previous = {epic.path: epic for epic in prior or []}
     for epic in epics:
@@ -249,30 +270,37 @@ def svg(epics: list[EpicProgress], prior: list[EpicProgress] | None, head: str, 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Render read-only CI Epic progress.")
     parser.add_argument("--head", default="HEAD")
+    parser.add_argument("--branch", required=True)
     parser.add_argument("--previous", default="")
     parser.add_argument("--base", default="")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     head = git("rev-parse", "--verify", f"{args.head}^{{commit}}").strip()
-    epics = snapshot(head)
+    epics = snapshot(head, args.branch)
     prior = None
     baseline = "Unavailable"
     ref = args.previous if args.previous and set(args.previous) != {"0"} else args.base
     if ref:
         try:
             previous_sha = git("rev-parse", "--verify", f"{ref}^{{commit}}").strip()
-            prior = snapshot(previous_sha)
+            prior = snapshot(previous_sha, args.branch)
             baseline = ("Previous PR head" if ref == args.previous else "PR base") + f" {previous_sha[:12]}"
         except (subprocess.CalledProcessError, ValueError):
             baseline = "Unavailable (comparison commit or contract could not be read)"
-    warning = ""
-    try:
-        read_epics(ROOT)
-    except (ValueError, OSError) as exc:
-        warning = str(exc)
+    warnings = []
+    for epic in epics:
+        try:
+            read_epic(Path(epic.path))
+        except (ValueError, OSError) as exc:
+            warnings.append(str(exc))
+    warning = "; ".join(warnings)
     args.output.mkdir(parents=True, exist_ok=True)
-    (args.output / "epic-progress.md").write_text(markdown(epics, prior, head, baseline, warning), encoding="utf-8")
-    (args.output / "epic-progress.svg").write_text(svg(epics, prior, head, baseline, warning), encoding="utf-8")
+    (args.output / "epic-progress.md").write_text(markdown(epics, prior if epics else None, head, baseline, warning), encoding="utf-8")
+    image = args.output / "epic-progress.svg"
+    if epics:
+        image.write_text(svg(epics, prior, head, baseline, warning), encoding="utf-8")
+    else:
+        image.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
