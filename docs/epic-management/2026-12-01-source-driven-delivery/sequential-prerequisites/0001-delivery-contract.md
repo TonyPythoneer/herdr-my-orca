@@ -4,7 +4,8 @@
 
 - [x] Doing
   - `<Codex | GPT-6 | Default | 2026-12-01 10:35:44 UTC>`
-- [ ] Done — [Check T0001 in Epic entry](../epic-entry.md#tasks)
+- [x] Done — [Check T0001 in Epic entry](../epic-entry.md#tasks)
+  - Integrated: `4c9a7a93fa2293b9f9dc15234a9263716e00560c` at `2026-12-01 10:48:22 UTC`
 
 ## Metadata
 
