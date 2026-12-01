@@ -65,7 +65,7 @@
   "src/mods/orca-right-sidebar-placeholders/main.ts": "src/components/right-sidebar/native-right-sidebar-placeholders.ts",
   "src/mods/orca-sidebar-projects/agent-rail-view.ts": "src/components/left-sidebar/agent-list-view.ts",
   "src/mods/orca-sidebar-projects/agent-rail.ts": "src/components/left-sidebar/agent-list.ts",
-  "src/mods/orca-sidebar-projects/flow-host.ts": "test/composables/left-sidebar/flow-host.ts",
+  "src/mods/orca-sidebar-projects/flow-host.ts": "src/test/composables/left-sidebar/flow-host.ts",
   "src/mods/orca-sidebar-projects/focus.ts": "src/components/left-sidebar/focus.ts",
   "src/mods/orca-sidebar-projects/indentation.ts": "src/components/left-sidebar/indentation.ts",
   "src/mods/orca-sidebar-projects/left-sidebar-agents.ts": "src/components/left-sidebar/agent-list-host.ts",

@@ -1,7 +1,7 @@
 import { defineConfig } from "vite-plus";
 import { fileURLToPath } from "node:url";
-import { loadManifests } from "./src/tooling/orca-ui-manifests.ts";
-import { packModLocalImportsPlugin } from "./src/tooling/pack-mod-local-imports.js";
+import { loadManifests } from "./src/vite-plus/tasks/deploy/orca-ui-manifests.ts";
+import { packModLocalImportsPlugin } from "./src/vite-plus/plugins/pack-mod-local-imports.js";
 
 type TypedBuildRow = { source: string; packId?: string };
 type ManifestSet = {
@@ -34,19 +34,95 @@ export default defineConfig({
   run: {
     tasks: {
       "check:herdr-types": {
-        command: "vpx src/tooling/herdr-types.ts --check",
+        command: "vpx src/vite-plus/tasks/check/herdr-types.ts --check",
+        cache: false,
+      },
+      "check:config": {
+        command: "vpx src/vite-plus/tasks/check/check-config.ts",
         cache: false,
       },
       "pack:delivery": {
-        command: "vpx src/tooling/pack-delivery.ts",
+        command: "vpx src/vite-plus/tasks/deploy/pack-delivery.ts",
         cache: false,
       },
       "check:ui-ids": {
-        command: "vpx src/tooling/ui-id-contract.ts --strict",
+        command: "vpx src/vite-plus/tasks/check/ui-id-contract.ts --strict",
         cache: false,
       },
       "check:architecture": {
-        command: "vpx src/tooling/architecture-contract.ts",
+        command: "vpx src/vite-plus/tasks/check/architecture-contract.ts",
+        cache: false,
+      },
+      "check:orca-ui-mapping": {
+        command: "vpx src/vite-plus/tasks/deploy/build-orca-ui.ts --check --out .",
+        cache: false,
+      },
+      "verify:output": {
+        command: "vpx src/vite-plus/tasks/deploy/verify-output.ts --delivery",
+        cache: false,
+      },
+      "deploy:ci-delivery": {
+        command: "bash src/vite-plus/tasks/deploy/ci-delivery.sh",
+        cache: false,
+      },
+      "check:shared-assets": {
+        command: "python3 src/vite-plus/tasks/check/audit-shared-assets.py",
+        cache: false,
+      },
+      "check:titlebar-height": {
+        command: "python3 src/vite-plus/tasks/diagnostics/titlebar-height.py --check",
+        cache: false,
+      },
+      "diagnostics:migrate-mod-id-config": {
+        command: "python3 src/vite-plus/tasks/diagnostics/migrate-mod-id-config.py",
+        cache: false,
+      },
+      "sync:refactor-live": {
+        command: "python3 src/vite-plus/tasks/deploy/sync-refactor-live.py",
+        cache: false,
+      },
+      "test:litellm-quickstart": {
+        command: "python3 -I src/test/vite-plus/litellm-quickstart-test.py",
+        cache: false,
+      },
+      "test:litellm-remote-health": {
+        command: "python3 -I src/test/vite-plus/litellm-remote-health-test.py",
+        cache: false,
+      },
+      "test:benchmark-pages": {
+        command: "python3 -I src/test/benchmark/benchmark-pages-test.py",
+        cache: false,
+      },
+      "benchmark:compare": {
+        command: "python3 src/test/benchmark/benchmark-compare.py",
+        cache: false,
+      },
+      "benchmark:diagnostics": {
+        command: "python3 src/test/benchmark/benchmark-diagnostics.py",
+        cache: false,
+      },
+      "benchmark:git-status": {
+        command: "python3 src/test/benchmark/benchmark-git-status.py",
+        cache: false,
+      },
+      "benchmark:pages": {
+        command: "python3 src/test/benchmark/benchmark-pages.py",
+        cache: false,
+      },
+      "benchmark:report": {
+        command: "python3 src/test/benchmark/benchmark-report.py",
+        cache: false,
+      },
+      "benchmark:resources": {
+        command: "python3 src/test/benchmark/benchmark-resources.py",
+        cache: false,
+      },
+      "benchmark:perf-spaces": {
+        command: "python3 src/test/benchmark/perf-spaces.py",
+        cache: false,
+      },
+      "benchmark:perf-spaces-virtual": {
+        command: "python3 src/test/benchmark/perf-spaces-virtual.py",
         cache: false,
       },
     },
@@ -54,7 +130,7 @@ export default defineConfig({
   fmt: {
     ignorePatterns: [
       "mods/**",
-      "types/herdr/host.d.ts",
+      "src/types/herdr/host.d.ts",
       ".agents/skills/epic-management/scripts/templates/report.html",
     ],
   },
@@ -108,16 +184,16 @@ export default defineConfig({
     fixedExtension: false,
     dts: false,
     minify: false,
-    outDir: "tools/vite-plus-pilot/dist/typed",
+    outDir: ".vite/typed",
     clean: true,
   },
   test: {
     testTimeout: 30000,
-    include: ["test/**/*.test.ts"],
+    include: ["src/test/**/*.test.ts"],
     alias: {
-      "gpui-kit": new URL("./test/stubs/gpui-kit.ts", import.meta.url).pathname,
-      "gpui-base": new URL("./test/stubs/gpui-base.ts", import.meta.url).pathname,
-      herdr: new URL("./test/stubs/herdr.ts", import.meta.url).pathname,
+      "gpui-kit": new URL("./src/test/stubs/gpui-kit.ts", import.meta.url).pathname,
+      "gpui-base": new URL("./src/test/stubs/gpui-base.ts", import.meta.url).pathname,
+      herdr: new URL("./src/test/stubs/herdr.ts", import.meta.url).pathname,
     },
     coverage: {
       reporter: ["json-summary"],
@@ -129,8 +205,8 @@ export default defineConfig({
         "**/golden.mjs",
         "**/dist/**",
         "**/node_modules/**",
-        "test/**",
-        "types/**",
+        "src/test/**",
+        "src/types/**",
         ...generatedRuntime,
       ],
     },

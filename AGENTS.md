@@ -7,7 +7,7 @@ All rules binding (BCP 14): MUST NOT bypass, weaken or reinterpret to finish/pas
 - Self-explanatory code: precise names/types/cohesive boundaries. No explanatory source comments (retain legal notices/tooling directives/generated metadata), redundant wrappers, speculative abstractions, arbitrary splitting or layers.
 - `src/` owners: primitives = business-agnostic UI/intrinsic interaction; components = product UI; composables = reusable stateful coordination; services = business/I/O; config = static settings/definitions; tooling = development/validation. Stores only for actual shared runtime state. No `src/mods/`, deployment-shaped source, or new generic shared/features/containers/common/helpers/misc/utils directories.
 - Primitives cannot depend on product/business services; composables cannot render/import product components; services cannot render/own view state; config cannot import implementation; runtime cannot depend on tooling. No cycles, duplicated implementation, global event bus/dispatcher or gratuitous shared mutable state.
-- Native entries colocated with semantic owner: `native-<role>.ts`. Root `mods/` is delivery only; `src/build-entries.json` maps generated `mods/<mod>/main.js`. Unmapped main.js is legacy #37 debt: no hand edits/replacement/new rows outside #37. Tests mirror source under `test/`; delivered-only tests/fixtures under `test/delivered/<mod>/`.
+- Native entries colocated with semantic owner: `native-<role>.ts`. Root `mods/` is delivery only; `src/build-entries.json` maps generated `mods/<mod>/main.js`. Unmapped main.js is legacy #37 debt: no hand edits/replacement/new rows outside #37. Tests mirror source under `src/test/`; delivered-only tests/fixtures under `src/test/delivered/<mod>/`.
 
 ## Naming, IDs, config
 
@@ -31,7 +31,7 @@ All rules binding (BCP 14): MUST NOT bypass, weaken or reinterpret to finish/pas
 
 ## Discovery
 
-Before edits, use `vpx src/tooling/ui.ts` subcommands: `find button`, `where <id>`, `outline <mod>`, `pages`, `config find <term>`, `tree --map` (live). Read cohesive relevant source/dependencies. Source-derived index: update maps/tests/skills/docs with renames. Current package.json/CI override old command examples. No DOM; live tree = OCR/geometry (text collisions possible); live input needs eligible unlocked desktop. Never invent native capabilities/commands.
+Before edits, use `vpx src/vite-plus/tasks/discovery/ui.ts` subcommands: `find button`, `where <id>`, `outline <mod>`, `pages`, `config find <term>`, `tree --map` (live). Read cohesive relevant source/dependencies. Source-derived index: update maps/tests/skills/docs with renames. Current package.json/CI override old command examples. No DOM; live tree = OCR/geometry (text collisions possible); live input needs eligible unlocked desktop. Never invent native capabilities/commands.
 
 ## Verification
 

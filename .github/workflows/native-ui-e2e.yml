@@ -32,7 +32,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: bash scripts/ci-delivery.sh fetch "$RUNNER_TEMP/delivery"
+        run: vp run deploy:ci-delivery fetch "$RUNNER_TEMP/delivery"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: native-delivery
@@ -67,7 +67,7 @@ jobs:
       - name: Verify the delivery manifest and checksum
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: bash scripts/ci-delivery.sh verify "$RUNNER_TEMP/delivery"
+        run: vp run deploy:ci-delivery verify "$RUNNER_TEMP/delivery"
       - name: Validate each delivered mod with herdr-app check
         shell: bash
         run: |
