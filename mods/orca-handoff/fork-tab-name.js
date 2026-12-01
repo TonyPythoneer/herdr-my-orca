@@ -1,6 +1,5 @@
 import { exec } from "herdr";
 
-                                              
 const FORK_TAB_DEFAULT_NAME = "Session Fork";
 async function forkTabName(cwd) {
 	if (!cwd) return FORK_TAB_DEFAULT_NAME;

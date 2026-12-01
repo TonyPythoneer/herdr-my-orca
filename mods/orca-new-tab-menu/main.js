@@ -1,23 +1,23 @@
-import { HERDR__COMMAND_ID } from "./herdr-commands.js";
-import { MOD__ORCA_AGENT_LAUNCH_OPTIONS_ID } from "./mod-ids.js";
-import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "./keyboard.js";
-import { NEW_TAB_MENU__BACK_TO_AGENT_LIST_ID, NEW_TAB_MENU__MODEL_PICKER_ID, NEW_TAB_MENU__MORE_AGENTS_BUTTON_ID, NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX, NEW_TAB_MENU__NEW_TERMINAL_TAB_ID, NEW_TAB_MENU__OPEN_AGENT_SETTINGS_ID, NEW_TAB_MENU__POPUP_ID, NEW_TAB_MENU__PREVIOUS_AGENTS_BUTTON_ID, NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX, NEW_TAB_MENU__TIP_ID_PREFIX } from "./new-tab-menu-ids.js";
-import { NEW_TAB_MENU__ASSET_PATHS } from "./new-tab-menu-assets.js";
-import { FREEBUFF__AGENT_NAME, FREEBUFF__APP_ID, FREEBUFF__TERMINAL_LABEL } from "./freebuff.js";
-import { LAYOUT__AGENT_SETTINGS_PAGE_ID, LAYOUT__MAIN_CONTENT_ID } from "./layout-ids.js";
-import { NEW_TAB_MENU__MODEL_SPECS } from "./models.js";
-import { createNewTabMenuAgentCatalog } from "./new-tab-menu-agent-catalog.js";
-import { createNewTabMenuModelSelection } from "./new-tab-menu-model-selection.js";
-import { detectFreebuff } from "./catalog.js";
-import { emptyAgentState, freebuffRun, freebuffVisible, installedEnabledAgents } from "./rows.js";
-import { readManagerSettings } from "./manager-config.js";
-import { buildLaunchArgv } from "./launch-args.js";
-import { NEW_TAB_MENU__AGENT_ARROW_ICON_SIZE_PX, NEW_TAB_MENU__AGENT_ARROW_PX, NEW_TAB_MENU__AGENT_ARROW_RADIUS_PX, NEW_TAB_MENU__AGENT_BUTTON_RADIUS_PX, NEW_TAB_MENU__AGENT_CELL_WIDTH_PX, NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT, NEW_TAB_MENU__AGENT_GAP_PX, NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_GAP_PX, NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_HEIGHT_PX, NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_WIDTH_PX, NEW_TAB_MENU__AGENT_LIST_TRANSITION_MS, NEW_TAB_MENU__AGENT_MENU_WIDTH_PX, NEW_TAB_MENU__AGENT_VIEW_PADDING_PX, NEW_TAB_MENU__DISABLED_AGENT_ARROW_OPACITY, NEW_TAB_MENU__FILTER_INPUT_TEXT_SIZE_PX, NEW_TAB_MENU__FILTER_ROW_GAP_PX, NEW_TAB_MENU__FILTER_ROW_HEIGHT_PX, NEW_TAB_MENU__FILTER_ROW_MARGIN_BOTTOM_PX, NEW_TAB_MENU__FILTER_ROW_PADDING_X_PX, NEW_TAB_MENU__FILTER_ROW_RADIUS_PX, NEW_TAB_MENU__HEADING_PADDING_BOTTOM_PX, NEW_TAB_MENU__HEADING_PADDING_TOP_PX, NEW_TAB_MENU__HEADING_PADDING_X_PX, NEW_TAB_MENU__HEADING_TEXT_SIZE_PX, NEW_TAB_MENU__HOVER_CARD_CLOSE_DELAY_MS, NEW_TAB_MENU__HOVER_CARD_OPEN_DELAY_MS, NEW_TAB_MENU__MENU_ROW_GAP_PX, NEW_TAB_MENU__MENU_ROW_HEIGHT_PX, NEW_TAB_MENU__MENU_ROW_HINT_MAX_WIDTH_PX, NEW_TAB_MENU__MENU_ROW_HINT_PADDING_LEFT_PX, NEW_TAB_MENU__MENU_ROW_ICON_SIZE_PX, NEW_TAB_MENU__MENU_ROW_PADDING_X_PX, NEW_TAB_MENU__MENU_ROW_RADIUS_PX, NEW_TAB_MENU__PADDING_PX, NEW_TAB_MENU__PANEL_GAP_PX, NEW_TAB_MENU__PANEL_RADIUS_PX, NEW_TAB_MENU__PANEL_SEPARATOR_HEIGHT_PX, NEW_TAB_MENU__PANEL_TEXT_SIZE_PX, NEW_TAB_MENU__PICKER_PADDING_PX, NEW_TAB_MENU__PROGRAM_IMAGE_RADIUS_PX, NEW_TAB_MENU__ROW_SEPARATOR_HEIGHT_PX, NEW_TAB_MENU__ROW_SEPARATOR_MARGIN_X_PX, NEW_TAB_MENU__ROW_SEPARATOR_MARGIN_Y_PX, NEW_TAB_MENU__SEARCH_ICON_SIZE_PX, NEW_TAB_MENU__TIP_ARROW_HEIGHT_PX, NEW_TAB_MENU__TIP_ARROW_PADDING_TOP_PX, NEW_TAB_MENU__TIP_ARROW_WIDTH_PX, NEW_TAB_MENU__TIP_BUTTON_ICON_SIZE_PX, NEW_TAB_MENU__TIP_GAP_PX, NEW_TAB_MENU__TIP_HEIGHT_PX, NEW_TAB_MENU__TIP_KEY_GAP_PX, NEW_TAB_MENU__TIP_KEY_RADIUS_PX, NEW_TAB_MENU__TIP_KEY_SIZE_PX, NEW_TAB_MENU__TIP_KEY_TEXT_SIZE_PX, NEW_TAB_MENU__TIP_LABEL_TEXT_SIZE_PX, NEW_TAB_MENU__TIP_MARGIN_TOP_PX, NEW_TAB_MENU__TIP_PADDING_X_PX, NEW_TAB_MENU__TIP_RADIUS_PX, NEW_TAB_MENU__VISIBLE_MODEL_COUNT, NEW_TAB_MENU__WINDOW_MARGIN_PX } from "./new-tab-menu.js";
+import { PRODUCT_ASSET_PREFIX__ASSETS, PRODUCT_ASSET_PREFIX__NEW_TAB_MENU, PRODUCT_ASSET__CHEVRON_LEFT_ORCA_HEADER_SVG, PRODUCT_ASSET__CHEVRON_RIGHT_ORCA_HEADER_SVG, PRODUCT_ASSET__SEARCH_ORCA_TAB_DROPDOWN_SVG, PRODUCT_ASSET__TIP_ARROW_ORCA_TAB_DROPDOWN_SVG } from "./config/definitions/product-assets.js";
+import { HERDR__COMMAND_ID } from "./config/definitions/herdr-commands.js";
+import { MOD__ORCA_AGENT_LAUNCH_OPTIONS_ID } from "./config/definitions/mod-ids.js";
+import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "./config/system-settings/keyboard.js";
+import { NEW_TAB_MENU__BACK_TO_AGENT_LIST_ID, NEW_TAB_MENU__MODEL_PICKER_ID, NEW_TAB_MENU__MORE_AGENTS_BUTTON_ID, NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX, NEW_TAB_MENU__NEW_TERMINAL_TAB_ID, NEW_TAB_MENU__OPEN_AGENT_SETTINGS_ID, NEW_TAB_MENU__POPUP_ID, NEW_TAB_MENU__PREVIOUS_AGENTS_BUTTON_ID, NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX, NEW_TAB_MENU__TIP_ID_PREFIX } from "./config/definitions/ui-ids/new-tab-menu-ids.js";
+import { NEW_TAB_MENU__ASSET_PATHS } from "./config/definitions/new-tab-menu-assets.js";
+import { FREEBUFF__AGENT_NAME, FREEBUFF__APP_ID, FREEBUFF__TERMINAL_LABEL } from "./config/definitions/freebuff.js";
+import { LAYOUT__AGENT_SETTINGS_PAGE_ID, LAYOUT__MAIN_CONTENT_ID } from "./config/definitions/layout-ids.js";
+import { NEW_TAB_MENU__MODEL_SPECS } from "./config/definitions/new-tab-models.js";
+import { createNewTabMenuAgentCatalog } from "./composables/new-tab-menu/new-tab-menu-agent-catalog.js";
+import { createNewTabMenuModelSelection } from "./composables/new-tab-menu/new-tab-menu-model-selection.js";
+import { detectFreebuff } from "./services/agent-discovery/catalog.js";
+import { emptyAgentState, freebuffRun, freebuffVisible, installedEnabledAgents } from "./components/new-tab-menu/rows.js";
+import { readManagerSettings } from "./services/agent-launch/manager-config.js";
+import { buildLaunchArgv } from "./services/new-tab-menu/launch-args.js";
+import { NEW_TAB_MENU__DISABLED_AGENT_ARROW_OPACITY } from "./config/ui-settings/new-tab-menu.js";
 import { View, div, image, svg } from "gpui-kit";
 import { HoverCard, Input, InputState, h_flex, v_flex } from "gpui-base";
 import { checking, closeOverlay, exec, keys, openOverlay, props, run, setShared, shared, spaces, theme, window } from "herdr";
 
-                                                     
 function uniqueModelRows(models) {
 	const seen =                 new Set(["default"]);
 	return models.filter(({ id }) => {
@@ -375,15 +375,15 @@ var NewTabMenu = class extends View {
 	icon(row, size, t) {
 		const p = row.program;
 		if (p?.icon) return p.tint ? svg(String(p.icon)).size(size).flex_none().text_color(t.muted) : image(String(p.icon)).size(size).flex_none();
-		if (row.image) return image(sharedAsset(`mods/orca-new-tab-menu/${row.image}`)).size(size).flex_none().rounded(4);
-		if (row.icon) return svg(sharedAsset(`mods/orca-new-tab-menu/${row.icon}.svg`)).size(size).flex_none().text_color(t.muted);
+		if (row.image) return image(sharedAsset(`${PRODUCT_ASSET_PREFIX__NEW_TAB_MENU}${row.image}`)).size(size).flex_none().rounded(4);
+		if (row.icon) return svg(sharedAsset(`${PRODUCT_ASSET_PREFIX__NEW_TAB_MENU}${row.icon}.svg`)).size(size).flex_none().text_color(t.muted);
 		return div().w(size).flex_none();
 	}
 	heading(label, t) {
 		return div().px(8).pt(8).pb(4).text_size(11).text_color(t.dim).child(label);
 	}
 	filterRow(t) {
-		return h_flex().w_full().h(32).min_h(0).px(8).gap(6).items_center().rounded(8).mb(4).border_1().border_color(t.ring).bg(t.input).child(svg("mods/orca-assets/search--orca-tab-dropdown.svg").size(14).flex_none().text_color(t.muted)).child(Input.new(this.input).flex_1().min_w(0).text_size(12).text_color(t.foreground).bg("#00000000"));
+		return h_flex().w_full().h(32).min_h(0).px(8).gap(6).items_center().rounded(8).mb(4).border_1().border_color(t.ring).bg(t.input).child(svg(PRODUCT_ASSET__SEARCH_ORCA_TAB_DROPDOWN_SVG).size(14).flex_none().text_color(t.muted)).child(Input.new(this.input).flex_1().min_w(0).text_size(12).text_color(t.foreground).bg("#00000000"));
 	}
 	hoverConfig(agent, hovered, launchNow = false) {
 		if (!hovered) return;
@@ -515,7 +515,7 @@ var NewTabMenu = class extends View {
 	terminalTip(row) {
 		const caps = hintCaps(row.hint);
 		const card = h_flex().h(34).px(10).gap(10).items_center().rounded(8).border_1().border_color("#e4e4e7").bg("#f4f4f5").shadow_md().child(div().text_size(13).font_medium().text_color("#18181b").child(row.label)).when(caps.length > 0, (el) => el.child(h_flex().gap(4).children(caps.map((key) => div().size(20).rounded(4).bg("#a1a1aa").flex().items_center().justify_center().text_size(12).text_color("#18181b").child(key)))));
-		return div().relative().mt(4).pt(7).child(card).child(div().absolute().top(0).left(0).right(0).flex().justify_center().child(svg("mods/orca-assets/tip-arrow--orca-tab-dropdown.svg").w(14).h(8).flex_none()));
+		return div().relative().mt(4).pt(7).child(card).child(div().absolute().top(0).left(0).right(0).flex().justify_center().child(svg(PRODUCT_ASSET__TIP_ARROW_ORCA_TAB_DROPDOWN_SVG).w(14).h(8).flex_none()));
 	}
 	agentGroups() {
 		const rows = this.agentRows();
@@ -556,7 +556,7 @@ var NewTabMenu = class extends View {
 			this.agentAt += dir;
 			this.agentAt = Math.max(0, Math.min(this.agentAt, Math.max(0, this.agentRows().length - 5)));
 			cx.notify();
-		})).opacity(enabled ? 1 : NEW_TAB_MENU__DISABLED_AGENT_ARROW_OPACITY).child(svg(dir < 0 ? "mods/orca-assets/chevron-left--orca-header.svg" : "mods/orca-assets/chevron-right--orca-header.svg").size(14).flex_none().text_color(t.muted));
+		})).opacity(enabled ? 1 : NEW_TAB_MENU__DISABLED_AGENT_ARROW_OPACITY).child(svg(dir < 0 ? PRODUCT_ASSET__CHEVRON_LEFT_ORCA_HEADER_SVG : PRODUCT_ASSET__CHEVRON_RIGHT_ORCA_HEADER_SVG).size(14).flex_none().text_color(t.muted));
 	}
 	row(row, i, t, onActivate) {
 		const id = row.id === "back" ? NEW_TAB_MENU__BACK_TO_AGENT_LIST_ID : `${NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX}${row.id}`;
@@ -614,7 +614,7 @@ var NewTabMenu = class extends View {
 	}
 };
 function sharedAsset(path) {
-	return NEW_TAB_MENU__ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
+	return NEW_TAB_MENU__ASSET_PATHS[path] ?? `${"mods/orca-assets/"}${path.slice(path.lastIndexOf("/") + 1)}`;
 }
 
 export { NewTabMenu as default };

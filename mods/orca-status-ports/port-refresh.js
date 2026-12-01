@@ -1,7 +1,6 @@
 import { PORTS__SCAN_INTERVAL_MS } from "./ports.js";
 import { nextCommand } from "herdr";
 
-                                               
 function startPortRefresh(cx, handlers) {
 	let active = true;
 	const timer = cx.timer.every(PORTS__SCAN_INTERVAL_MS, (tickCx) => {

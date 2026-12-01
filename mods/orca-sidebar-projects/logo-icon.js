@@ -2,7 +2,6 @@ import { themeColor } from "./theme-color.js";
 import { AGENT_SETTINGS__ICON_BORDER_RADIUS_PX } from "./agent-settings-parts-layout.js";
 import { div, image, svg } from "gpui-kit";
 
-                              
 function logoIcon(row, size, t) {
 	if (row.icon) {
 		const iconPath = row.icon;

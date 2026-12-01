@@ -7,7 +7,6 @@ import { LIST_ITEM } from "./list-viewport.js";
 import { div } from "gpui-kit";
 import { HoverCard, v_flex } from "gpui-base";
 
-                                            
 function modelSelectionItem(model, options) {
 	const { isSettingsSurface, selectedModel, effort, hidden, hotTip, theme } = options;
 	const ids = hoverCardIds("model", model.id, isSettingsSurface);

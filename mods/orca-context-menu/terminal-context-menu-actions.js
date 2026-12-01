@@ -1,9 +1,8 @@
-import { CONTEXT_MENU__COMMAND_ID, CONTEXT_MENU__EXTERNAL_KEY } from "./constants.js";
+import { CONTEXT_MENU__COMMAND_ID, CONTEXT_MENU__EXTERNAL_KEY } from "./config/ui-settings/context-menu.js";
 import { CONTEXT_MENU__COPIED_CONTEXT_LINE_COUNT, CONTEXT_MENU__TERMINAL_BUFFER_LINE_COUNT } from "./context-menu-policy.js";
 import { buildBoundedSessionTranscript } from "./transcript.js";
 import { hc, panes, run, spaces, terminals } from "herdr";
 
-                                                          
 function parentTerminal(terminal, all) {
 	return terminal?.parent ? all.find((item) => item.address === terminal.parent) : void 0;
 }

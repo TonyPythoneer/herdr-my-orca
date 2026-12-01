@@ -5,7 +5,6 @@ import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { settings } from "herdr";
 
-                                                 
 function copyLaunchCommandButton(t, { command, copy, isSettingsSurface, isPreviewCurrent }) {
 	return DialogButton(isSettingsSurface ? AGENT_SETTINGS__COPY_LAUNCH_COMMAND_BUTTON_ID : AGENT_LAUNCH_OPTIONS__COPY_LAUNCH_COMMAND_BUTTON_ID, "Copy", {
 		t: { foreground: t.foreground },

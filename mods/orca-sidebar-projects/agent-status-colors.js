@@ -1,6 +1,5 @@
 import { AGENT_STATUS } from "./agent-status.js";
 
-                                                
 const AGENT_STATUS__COLORS = {
 	[AGENT_STATUS.blocked]: "#ea580c",
 	[AGENT_STATUS.working]: "#eab308",

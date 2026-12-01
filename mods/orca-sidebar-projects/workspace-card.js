@@ -1,18 +1,18 @@
+import { PRODUCT_ASSET_PREFIX__ASSETS, PRODUCT_ASSET_PREFIX__SIDEBAR_PROJECTS, PRODUCT_ASSET__BELL_FILLED_SVG, PRODUCT_ASSET__BELL_ORCA_CONTEXT_MENU_SVG } from "./config/definitions/product-assets.js";
 import { WORKSPACE_CARD__AGENT_ICON_PATHS } from "./workspace-card-assets.js";
 import { SIDEBAR_PROJECTS__SHARED_ASSET_PATHS } from "./sidebar-projects-assets.js";
 import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { AGENT_STATUS_RANK } from "./agent-status.js";
 import { LAYOUT__MAIN_CONTENT_ID, LAYOUT__TERMINAL_PAGE_ID } from "./layout-ids.js";
-import { agentStateIcon, statusIcon } from "./status.js";
+import { agentStateIcon, statusIcon } from "./components/left-sidebar/status.js";
 import { getEdgeAlignedWorktreeCardPaddingLeft, getFolderWorkspaceRowGeometry } from "./indentation.js";
 import { stop } from "./focus.js";
-import { base, otherTabs, place } from "./worktree-plan.js";
+import { base, otherTabs, place } from "./services/worktrees/worktree-plan.js";
 import { SIDEBAR_PROJECTS__SPACE_AGENTS_ID_PREFIX, SIDEBAR_PROJECTS__SPACE_ID_PREFIX, SIDEBAR_PROJECTS__SPACE_UNREAD_ID_PREFIX, SIDEBAR_PROJECTS__WORKSPACE_AGENT_ITEM_ID_PREFIX } from "./sidebar-projects-ids.js";
 import { div, image, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { agents, run, spaces } from "herdr";
 
-                                                
 const SUMMARY_ORDER = [
 	"blocked",
 	"working",
@@ -79,10 +79,11 @@ function workspaceAgentListTrigger(owner, { w, also }, mine, t) {
 	const otherLabel = `${others.length} other tab${others.length === 1 ? "" : "s"}`;
 	const listLabel = `${mine.length} agent${mine.length === 1 ? "" : "s"}`;
 	const { visible, hiddenCount } = summaryGroups(mine);
+	const chevron = sharedAsset(`${PRODUCT_ASSET_PREFIX__SIDEBAR_PROJECTS}chevron-${expanded ? "down" : "right"}.svg`);
 	return h_flex().id(`${SIDEBAR_PROJECTS__SPACE_AGENTS_ID_PREFIX}${w.id}`).h(24).w_full().min_w(0).px(4).gap(4).items_center().rounded(2).text_size(11).line_height("11px").text_color(t.muted).cursor_pointer().role("button").accessibility_label(expanded ? `Collapse ${listLabel}` : `Expand ${listLabel}`).when(!expanded, (el) => el.border_1().border_color("#ffffff0d").bg("#35353559")).hover((s) => s.bg("#f0f0f009")).on_click((_e, cx) => {
 		cx.stop_propagation();
 		owner.toggleAgents(w.id, cx);
-	}).on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_mouse_up("left", (_e, cx) => cx.stop_propagation()).when(expanded, (el) => el.child(div().min_w(0).flex_1().truncate().px(4).font_medium().child(listLabel))).when(!expanded, (el) => el.child(h_flex().min_w(0).flex_1().items_center().gap(4).overflow_hidden().children(visible.map((group) => agentSummaryGroup(group, mine, t))).when(hiddenCount > 0, (s) => s.child(div().flex_none().text_size(10).text_color(t.dim).child(`+${hiddenCount}`))))).when(others.length > 0, (el) => el.child(div().flex_none().text_size(10).text_color(t.dim).child(otherLabel))).child(svg(sharedAsset(`mods/orca-sidebar-projects/chevron-${expanded ? "down" : "right"}.svg`)).size(12).flex_none());
+	}).on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_mouse_up("left", (_e, cx) => cx.stop_propagation()).when(expanded, (el) => el.child(div().min_w(0).flex_1().truncate().px(4).font_medium().child(listLabel))).when(!expanded, (el) => el.child(h_flex().min_w(0).flex_1().items_center().gap(4).overflow_hidden().children(visible.map((group) => agentSummaryGroup(group, mine, t))).when(hiddenCount > 0, (s) => s.child(div().flex_none().text_size(10).text_color(t.dim).child(`+${hiddenCount}`))))).when(others.length > 0, (el) => el.child(div().flex_none().text_size(10).text_color(t.dim).child(otherLabel))).child(svg(chevron).size(12).flex_none());
 }
 function expandedWorkspaceAgentRows(w, mine, t) {
 	return v_flex().min_w(0).gap(2).pt(2).children(mine.map((a) => workspaceAgentListItem(a, t, w)));
@@ -167,7 +168,7 @@ function workspaceStatusIndicatorColumn(owner, w, t, dot) {
 	}).on_click((_e, cx) => {
 		cx.stop_propagation();
 		owner.toggleUnread(w.id, cx);
-	}).on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_mouse_up("left", (_e, cx) => cx.stop_propagation()).when(unread, (el) => el.child(svg("mods/orca-assets/bell-filled.svg").size(13).flex_none().text_color("#f59e0b"))).when(!unread && hot, (el) => el.child(svg("mods/orca-assets/bell--orca-context-menu.svg").size(12).flex_none().text_color(t.muted))).when(!unread && !hot, (el) => el.child(statusIcon(dot, 12))));
+	}).on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_mouse_up("left", (_e, cx) => cx.stop_propagation()).when(unread, (el) => el.child(svg(PRODUCT_ASSET__BELL_FILLED_SVG).size(13).flex_none().text_color("#f59e0b"))).when(!unread && hot, (el) => el.child(svg(PRODUCT_ASSET__BELL_ORCA_CONTEXT_MENU_SVG).size(12).flex_none().text_color(t.muted))).when(!unread && !hot, (el) => el.child(statusIcon(dot, 12))));
 }
 function cardTitleRow({ w, g }, title, t) {
 	const isPrimary = Boolean(g && !g.linked);
@@ -210,7 +211,7 @@ function workspaceCard(owner, row, t, ps, mine) {
 	});
 }
 function sharedAsset(path) {
-	return SIDEBAR_PROJECTS__SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
+	return SIDEBAR_PROJECTS__SHARED_ASSET_PATHS[path] ?? `${"mods/orca-assets/"}${path.slice(path.lastIndexOf("/") + 1)}`;
 }
 
 export { workspaceCard };

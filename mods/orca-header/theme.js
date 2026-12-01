@@ -1,7 +1,6 @@
 import { themeColor } from "./theme-color.js";
 import { theme } from "herdr";
 
-                                 
 function headerTheme() {
 	const raw = theme();
 	return {

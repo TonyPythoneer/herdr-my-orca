@@ -3,7 +3,6 @@ import { DEFAULT_AGENTS, DEFAULT_AGENTS_TEXT, DEFAULT_PROMPT, PI_THINKING, SPECS
 import { piModelLimits, supportsCodingModel } from "./codex-provider.js";
 import { run } from "herdr";
 
-                                            
 const hasAgentLaunchSpec = (key) => Object.hasOwn(SPECS, key);
 function sectionsOf(spec) {
 	if (spec.ui?.sections) return spec.ui.sections;

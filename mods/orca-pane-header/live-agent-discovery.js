@@ -1,7 +1,6 @@
 import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { agents, run, spaces } from "herdr";
 
-                                                      
 function focusLiveAgent(address) {
 	run(HERDR__COMMAND_ID.agentFocus, { terminal: address });
 }

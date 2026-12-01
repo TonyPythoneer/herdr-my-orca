@@ -1,6 +1,5 @@
 import { exec } from "herdr";
 
-                                               
 async function classifyCheckout(folder, on) {
 	const top = await exec("git", ["rev-parse", "--show-toplevel"], {
 		cwd: folder,

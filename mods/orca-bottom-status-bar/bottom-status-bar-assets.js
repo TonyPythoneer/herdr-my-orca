@@ -1,3 +1,5 @@
-const BOTTOM_STATUS_BAR__SHARED_ASSET_PATHS = Object.freeze({ "mods/orca-bottom-status-bar/codex.svg": "mods/orca-assets/codex--orca-status-bar.svg" });
+import { PRODUCT_ASSET_SOURCE__BOTTOM_STATUS_BAR__CODEX_SVG, PRODUCT_ASSET__CODEX_ORCA_STATUS_BAR_SVG } from "./config/definitions/product-assets.js";
+
+const BOTTOM_STATUS_BAR__SHARED_ASSET_PATHS = Object.freeze({ [PRODUCT_ASSET_SOURCE__BOTTOM_STATUS_BAR__CODEX_SVG]: PRODUCT_ASSET__CODEX_ORCA_STATUS_BAR_SVG });
 
 export { BOTTOM_STATUS_BAR__SHARED_ASSET_PATHS };

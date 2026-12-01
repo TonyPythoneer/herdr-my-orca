@@ -2,13 +2,12 @@ import { PANE__COMMAND_ID } from "./pane-commands.js";
 import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { MOD__ORCA_HEADER_ID } from "./mod-ids.js";
 import { LAYOUT__RIGHT_SIDEBAR_ID } from "./layout-ids.js";
-import { edgeZone } from "./drop-zone.js";
-import { find, layoutTree, scaledWidth, visibleSize, zoomOf } from "./header-layout.js";
+import { edgeZone } from "./composables/tab-drag/drop-zone.js";
+import { find, layoutTree, scaledWidth, visibleSize, zoomOf } from "./composables/tab-bar/header-layout.js";
 import { TAB_DRAG__DROP_STILL_TICK_COUNT, TAB_DRAG__LEFT_SIDEBAR_DEFAULT_WIDTH_PX, TAB_DRAG__MOUNT_POLL_LIMIT, TAB_DRAG__POLL_INTERVAL_MS, TAB_DRAG__STATUS_BAR_HEIGHT_PX } from "./tab-drag-policy.js";
 import { TAB_BAR__RIGHT_SIDEBAR_DEFAULT_OPEN_PX } from "./tab-bar.js";
 import { closeOverlay, openOverlay, panes, run, setShared, shared, spaces } from "herdr";
 
-                                       
 const DROP_KEY = "orca-header.drop";
 let dropDrag = null;
 let pollTimer = null;

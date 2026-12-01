@@ -3,7 +3,6 @@ import { iconFromHtml } from "./codex-provider.js";
 import { PROVIDER_ICON_DIR, removeSettingsFile } from "./persistence.js";
 import { appHome, exec } from "herdr";
 
-                                               
 const ICO_MAGIC = "00000100";
 const IMAGE_MAGIC = [
 	"89504e47",

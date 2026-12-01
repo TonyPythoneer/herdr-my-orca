@@ -1,42 +1,39 @@
-import { HERDR__COMMAND_ID } from "./herdr-commands.js";
-import { FREEBUFF__AGENT_NAME, FREEBUFF__APP_ID, FREEBUFF__HOMEPAGE, FREEBUFF__ICON_PATH, FREEBUFF__RUN, FREEBUFF__TERMINAL_LABEL } from "./freebuff.js";
-import { LAYOUT__AGENT_SETTINGS_PAGE_ID, LAYOUT__MAIN_CONTENT_ID, LAYOUT__TERMINAL_PAGE_ID } from "./layout-ids.js";
-import { AGENT_SETTINGS__STATUS_POLL_INTERVAL_MS } from "./agent-settings-timeouts.js";
-import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "./keyboard.js";
-import { SPECS } from "./agent-launch-specs.js";
-import { SettingsToggleSwitch } from "./settings-toggle-switch.js";
-import { ADD_PROVIDER_SELECTION_KEY, GLOBAL_SELECTION_KEY, PROVIDER_SELECTION_KEY_PREFIX } from "./agent-settings-selection.js";
-import { AGENT_SETTINGS__AGENT_AVAILABILITY_SWITCH_ID_PREFIX, AGENT_SETTINGS__AGENT_CATALOG_LIST_ID_PREFIX } from "./agent-settings-page-ids.js";
-import { AGENT_SETTINGS__LIST_ITEM_HEIGHT_PX, AGENT_SETTINGS__PERMISSION_NOTICE_DURATION_MS, AGENT_SETTINGS__SAVED_NOTICE_DURATION_MS } from "./agent-settings-page-layout.js";
-import { AGENT_SETTINGS__AGENT_DETAIL_ID_PREFIX, AGENT_SETTINGS__COPY_LAUNCH_COMMAND_BUTTON_ID, AGENT_SETTINGS__INSTALL_GUIDE_LINK_ID_PREFIX } from "./agent-settings-ids.js";
-import { argsToText, createRunOverrideReader, defaultRun, draftRun, formatArgv, homepageFor, isBuiltinAgent, parseManagerConfig, programsTextError, programsUpdate, readRunOverride, serializeManagerConfig, writeRunOverride, writeRunOverrides } from "./state.js";
-import { listViewportHeight } from "./list-viewport-height.js";
-import { PERMISSION_LABELS, permissionChoices, readPermission, reconcilePermissions, supportsPermissions, withPermission } from "./permissions.js";
-import { defaultPermissionNotice, planDefaultPermission } from "./permission-plan.js";
-import { addProviderRecord, deleteProviderRecord, testProviderModels, updateProviderRecord } from "./provider-operations.js";
-import { activeSessions, runNpmUninstall, uninstallCommand } from "./install.js";
-import { errorText, sameRun, tail } from "./util.js";
-import { empty, monoFont } from "./parts.js";
-import { logoIcon } from "./logo-icon.js";
-import { permissionsCardView, settingsPageView } from "./page-view.js";
-import { modelProvidersView, providerCardView, providersPageView } from "./provider-view.js";
-import { agentCommandEditorForm, agentSettingsListItem, agentUninstallSection } from "./views.js";
-import { agentPermissionItems, defaultPermissionItems, permissionRow } from "./permission-menu.js";
-import { linkInfo, parseProviderFile, recordLink, validateHost } from "./codex-provider.js";
-import { agentListRows } from "./agent-settings-sidebar.js";
-import { createAgentConfigClass } from "./agent-config-view.js";
-import "./agent-launch.js";
-import { copyText } from "./clip.js";
-import { applyFreshInstalled, checkFreshlyInstalled, readDiskInventory, splitInventory } from "./inventory.js";
-import { LITELLM_MODES, readLiteLLMGatewayStatus, saveRemoteLiteLLMSettings, setLiteLLMGatewayMode, toggleLiteLLMGateway } from "./litellm.js";
-import { downloadProviderIcon, resolveProviderIconUrl } from "./provider-icon.js";
-import { loginShellPath, npmInstallStatus } from "./install-status.js";
-import { MANAGER_PATH, PROGRAMS_PATH, PROVIDERS_PATH, ownedProviderIcon, readProgramsText, readSettingsFile, readSettingsText, removeSettingsFile, writeSettingsText } from "./persistence.js";
+import { HERDR__COMMAND_ID } from "./config/definitions/herdr-commands.js";
+import { FREEBUFF__AGENT_NAME, FREEBUFF__APP_ID, FREEBUFF__HOMEPAGE, FREEBUFF__ICON_PATH, FREEBUFF__RUN, FREEBUFF__TERMINAL_LABEL } from "./config/definitions/freebuff.js";
+import { LAYOUT__AGENT_SETTINGS_PAGE_ID, LAYOUT__MAIN_CONTENT_ID, LAYOUT__TERMINAL_PAGE_ID } from "./config/definitions/layout-ids.js";
+import { AGENT_SETTINGS__STATUS_POLL_INTERVAL_MS } from "./config/system-settings/agent-settings-timeouts.js";
+import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "./config/system-settings/keyboard.js";
+import { SettingsToggleSwitch } from "./primitives/settings-toggle-switch.js";
+import { ADD_PROVIDER_SELECTION_KEY, GLOBAL_SELECTION_KEY, PROVIDER_SELECTION_KEY_PREFIX } from "./config/definitions/agent-settings-selection.js";
+import { AGENT_SETTINGS__AGENT_AVAILABILITY_SWITCH_ID_PREFIX, AGENT_SETTINGS__AGENT_CATALOG_LIST_ID_PREFIX } from "./config/definitions/ui-ids/agent-settings-page-ids.js";
+import { AGENT_SETTINGS__PERMISSION_NOTICE_DURATION_MS, AGENT_SETTINGS__SAVED_NOTICE_DURATION_MS } from "./config/ui-settings/agent-settings/agent-settings-page-layout.js";
+import { argsToText, createRunOverrideReader, defaultRun, draftRun, formatArgv, homepageFor, isBuiltinAgent, parseManagerConfig, programsTextError, programsUpdate, readRunOverride, serializeManagerConfig, writeRunOverride, writeRunOverrides } from "./services/agent-settings/state.js";
+import { listViewportHeight } from "./components/agent-settings/list-viewport-height.js";
+import { PERMISSION_LABELS, permissionChoices, readPermission, reconcilePermissions, supportsPermissions, withPermission } from "./services/agent-settings/permissions.js";
+import { defaultPermissionNotice, planDefaultPermission } from "./services/agent-settings/permission-plan.js";
+import { addProviderRecord, deleteProviderRecord, testProviderModels, updateProviderRecord } from "./services/agent-settings/provider-operations.js";
+import { activeSessions, runNpmUninstall, uninstallCommand } from "./services/agent-settings/install.js";
+import { errorText, sameRun, tail } from "./services/agent-settings/run-summary.js";
+import { empty, monoFont } from "./components/agent-settings/parts.js";
+import { logoIcon } from "./components/logo-icon.js";
+import { permissionsCardView, settingsPageView } from "./components/agent-settings/page-view.js";
+import { agentDetailView } from "./components/agent-settings/agent-detail-view.js";
+import { modelProvidersView, providerCardView, providersPageView } from "./components/agent-settings/provider-view.js";
+import { agentCommandEditorForm, agentSettingsListItem, agentUninstallSection } from "./components/agent-settings/views.js";
+import { agentPermissionItems, defaultPermissionItems } from "./components/agent-settings/permission-menu.js";
+import { linkInfo, parseProviderFile, recordLink, validateHost } from "./services/model-providers/codex-provider.js";
+import { agentListRows } from "./components/agent-settings/agent-settings-sidebar.js";
+import { createAgentConfigClass } from "./components/agent-launch/agent-config-view.js";
+import { copyText } from "./services/desktop/clip.js";
+import { applyFreshInstalled, checkFreshlyInstalled, readDiskInventory, splitInventory } from "./services/agent-settings/inventory.js";
+import { LITELLM_MODES, readLiteLLMGatewayStatus, saveRemoteLiteLLMSettings, setLiteLLMGatewayMode, toggleLiteLLMGateway } from "./services/agent-settings/litellm.js";
+import { downloadProviderIcon, resolveProviderIconUrl } from "./services/agent-settings/provider-icon.js";
+import { loginShellPath, npmInstallStatus } from "./services/agent-settings/install-status.js";
+import { MANAGER_PATH, PROGRAMS_PATH, PROVIDERS_PATH, ownedProviderIcon, readProgramsText, readSettingsFile, readSettingsText, removeSettingsFile, writeSettingsText } from "./services/agent-settings/persistence.js";
 import { View, div } from "gpui-kit";
-import { Button, InputState, Link, ScrollHandle, Scrollbar, TextareaState, h_flex, v_flex } from "gpui-base";
-import { checking, props, run, setShared, settings, shared, terminals, theme } from "herdr";
+import { Button, InputState, ScrollHandle, Scrollbar, TextareaState, h_flex, v_flex } from "gpui-base";
+import { checking, props, run, setShared, shared, terminals, theme } from "herdr";
 
-                                                         
 function loadedRunError(programsError, loaded, result) {
 	if (programsError || !loaded) return null;
 	return "error" in result ? result.error : null;
@@ -1622,41 +1619,8 @@ var AgentManager = class extends View {
 		});
 		return null;
 	}
-	readonlyCommand(argv, t) {
-		const previewArgv = this.herdrEnv ? [
-			"env",
-			"HERDR_ENV=1",
-			...argv
-		] : argv;
-		const command = formatArgv(previewArgv);
-		return v_flex().w_full().gap(6).child(h_flex().items_center().gap(8).child(div().flex_1().font_semibold().text_color(t.foreground).child("Preview command")).child(this.button(AGENT_SETTINGS__COPY_LAUNCH_COMMAND_BUTTON_ID, "Copy", t, (_e, cx) => copyText(command, cx), {
-			height: 24,
-			px: 8
-		}))).child(div().w_full().p(10).rounded(8).border_1().border_color(t.border).bg(t.surface).font_family(settings()?.font_family ?? "JetBrains Mono").text_size(11).text_color(t.foreground).child(command)).child(div().text_size(10).text_color(this.herdrEnv ? t.done : t.dim).child(this.herdrEnv ? "HERDR_ENV=1" : "HERDR_ENV: not set"));
-	}
-	installationStatus(row) {
-		if (row.installed === void 0) return "Installation not yet verified";
-		if (!row.installed) return "Not installed";
-		return row.enabled ? "Installed · Enabled" : "Installed · Disabled";
-	}
-	agentDetailHeader(row, t) {
-		const status = this.installationStatus(row);
-		const guide = () => row.homepage ? Link.new(`${AGENT_SETTINGS__INSTALL_GUIDE_LINK_ID_PREFIX}${row.key}`).href(row.homepage).tooltip("Open installation guide").child(div().px(12).h(30).flex().items_center().rounded(7).border_1().border_color(t.border).text_color(t.accent).child("Install")) : div().text_size(12).text_color(t.muted).child("No verified installation guide is available for this CLI.");
-		return v_flex().id(`${AGENT_SETTINGS__AGENT_DETAIL_ID_PREFIX}${row.key}`).w_full().gap(14).child(h_flex().items_center().gap(12).child(div().size(52).rounded_full().bg(t.surface).flex().items_center().justify_center().child(logoIcon(row, 32, t))).child(v_flex().flex_1().gap(4).child(div().text_size(20).font_semibold().text_color(t.foreground).child(row.name)).child(div().text_size(11).text_color(t.muted).child(status + (row.key === "freebuff" ? " · Unofficial" : " · Official")))).when(row.installed === false, (el) => el.child(guide())));
-	}
 	agentDetail(row, t, cx) {
-		const detail = this.agentDetailHeader(row, t);
-		if (!row.installed) return detail.child(v_flex().gap(8).p(16).rounded(8).border_1().border_color(t.border).bg(t.surface).child(div().text_size(13).text_color(t.foreground).child(row.installed === void 0 ? "Refresh to verify this CLI." : "Install this CLI to configure its harness.")).when(row.installed === false, (el) => el.child(div().text_size(11).text_color(t.muted).child("After installation, Refresh to recheck the executable."))));
-		return this.agentConfiguration(detail.child(this.agentAvailability(row, t)), row, t, cx);
-	}
-	agentAvailability(row, t) {
-		return v_flex().w_full().gap(10).p(12).rounded(8).border_1().border_color(t.border).bg(t.surface).child(h_flex().items_center().gap(10).child(v_flex().flex_1().gap(4).child(div().font_semibold().text_color(t.foreground).child("Show in Start an agent menu")).child(div().text_size(11).text_color(t.muted).child("Disable without uninstalling the CLI."))).child(this.toggle(row, t))).when(row.supports, (el) => el.child(permissionRow(this.permissions, row, t))).when(Boolean(this.permissionNotice), (el) => el.child(div().text_size(11).text_color(this.permissionNotice?.tone === "blocked" ? t.blocked : t.muted).child(this.permissionNotice?.text ?? "")));
-	}
-	agentConfiguration(body, row, t, cx) {
-		if (row.entryError || this.programsError) return body.child(empty("Fix programs.json before previewing the command.", t));
-		if (row.key !== "freebuff") body = body.child(this.uninstallSection(row, t));
-		if (Object.hasOwn(SPECS, row.key)) return body.child(this.harnessView(row, t, cx));
-		return body.child(div().text_size(12).text_color(t.muted).child("This agent has no dedicated harness options. Its configured command is used unchanged.")).child(this.readonlyCommand(row.run, t));
+		return agentDetailView(this, row, t, cx);
 	}
 	harnessView(row, t, cx) {
 		const harness = this.harnessFor(row, cx);

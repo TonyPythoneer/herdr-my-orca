@@ -2,7 +2,6 @@ import { SESSION_HISTORY__REPAINT_INTERVAL_MS, SESSION_HISTORY__RESCAN_INTERVAL_
 import { discoverLiveAgents } from "./live-agent-discovery.js";
 import { scanSessionHistory } from "./omp-session-history.js";
 
-                                                              
 var AgentSessionCoordination = class {
 	timers = [];
 	seen = "";

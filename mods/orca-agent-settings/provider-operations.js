@@ -3,7 +3,6 @@ import { judgeModels, parseProviderFile, serializeProviderFile, slugId } from ".
 import { ownedProviderIcon, readProvidersText, removeSettingsFile, writeProvidersText } from "./persistence.js";
 import { appHome, exec, writeTextFile } from "herdr";
 
-                                                     
 async function readProviderFile() {
 	const text = await readProvidersText();
 	const parsed = parseProviderFile(text);
