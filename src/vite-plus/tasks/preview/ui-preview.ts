@@ -1,4 +1,4 @@
-import { mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { installPreviewHost, PREVIEW_THEME } from "./host.js";
 import { PreviewCapture, type PreviewEntry } from "./capture.js";
@@ -6,6 +6,12 @@ import { SvgRenderer } from "./svg.js";
 import { galleryHtml, type GalleryEntry } from "./gallery.js";
 
 export const PREVIEW_OUTPUT_DIR = "artifacts/ui-preview";
+
+function assertOutputRoot(root: string): void {
+  const parent = resolve(root, dirname(PREVIEW_OUTPUT_DIR));
+  if (existsSync(parent) && relative(realpathSync(root), realpathSync(parent)).startsWith(".."))
+    throw new Error(`${dirname(PREVIEW_OUTPUT_DIR)} resolves outside the repository`);
+}
 
 function insideOutput(root: string, file: string): string {
   const output = resolve(root, PREVIEW_OUTPUT_DIR);
@@ -24,6 +30,7 @@ async function captureEntries(root: string): Promise<PreviewEntry[]> {
 }
 
 function writeGallery(root: string, entries: GalleryEntry[]): void {
+  assertOutputRoot(root);
   const staging = resolve(root, `${PREVIEW_OUTPUT_DIR}.partial`);
   rmSync(staging, { recursive: true, force: true });
   const write = (file: string, text: string) => {
@@ -70,18 +77,20 @@ export async function generatePreview(root: string): Promise<GalleryEntry[]> {
       components: rendered.components,
     };
   });
-  if (!entries.some((entry) => entry.group === "app" && entry.status !== "failed"))
-    throw new Error("no application overview rendered");
+  const failed = entries.filter((entry) => entry.status === "failed");
+  if (failed.length)
+    throw new Error(
+      `${failed.map((entry) => `${entry.id}: ${entry.limits.join(" | ")}`).join("\n")}\nthe previous gallery was kept`,
+    );
   writeGallery(root, entries);
   return entries;
 }
 
 export function previewSummary(entries: GalleryEntry[]): string {
   const count = (group: string) => entries.filter((entry) => entry.group === group).length;
-  const failed = entries.filter((entry) => entry.status === "failed");
+  const partial = entries.filter((entry) => entry.status === "partial").length;
   return [
     `${PREVIEW_OUTPUT_DIR}/index.html`,
-    `${count("app")} app views, ${count("panel")} panels, ${count("surface")} surfaces`,
-    ...failed.map((entry) => `failed: ${entry.id} — ${entry.limits.join(" | ") || "no output"}`),
+    `${count("app")} app views, ${count("panel")} panels, ${count("surface")} surfaces${partial ? `, ${partial} partial` : ""}`,
   ].join("\n");
 }
