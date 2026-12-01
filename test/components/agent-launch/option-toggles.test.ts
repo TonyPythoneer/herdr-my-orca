@@ -2,10 +2,6 @@ import { afterEach, beforeEach, test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import type { Context, Element } from "gpui-kit";
 import {
-  AGENT_LAUNCH_OPTIONS__FAST_MODE_TOGGLE_ID,
-  AGENT_LAUNCH_OPTIONS__OPTION_BOOLEAN_TOGGLE_ID_PREFIX,
-} from "../../../src/config/definitions/ui-ids/agent-launch-options-ids.js";
-import {
   agentConfigRuntime,
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
@@ -104,7 +100,7 @@ test("Fast and boolean option controls keep distinct IDs and call only their own
   const actions: string[] = [];
   const fast = nodeOf(
     fastModeButton({
-      id: AGENT_LAUNCH_OPTIONS__FAST_MODE_TOGGLE_ID,
+      id: "agent-launch-options--fast-mode-toggle",
       on: false,
       enabled: true,
       t: T,
@@ -113,7 +109,7 @@ test("Fast and boolean option controls keep distinct IDs and call only their own
   );
   const option = nodeOf(
     booleanOptionToggle("Think", {
-      id: `${AGENT_LAUNCH_OPTIONS__OPTION_BOOLEAN_TOGGLE_ID_PREFIX}think`,
+      id: "agent-launch-options--option-boolean-toggle-think",
       on: false,
       enabled: true,
       t: T,
@@ -136,8 +132,8 @@ test("Fast and boolean option controls keep distinct IDs and call only their own
     handler({}, {} as Context);
   };
 
-  assert.ok(findId(fast, AGENT_LAUNCH_OPTIONS__FAST_MODE_TOGGLE_ID));
-  assert.ok(findId(option, `${AGENT_LAUNCH_OPTIONS__OPTION_BOOLEAN_TOGGLE_ID_PREFIX}think`));
+  assert.ok(findId(fast, "agent-launch-options--fast-mode-toggle"));
+  assert.ok(findId(option, "agent-launch-options--option-boolean-toggle-think"));
   assert.deepEqual(
     duplicateRecordedIds({
       c: [
@@ -147,8 +143,8 @@ test("Fast and boolean option controls keep distinct IDs and call only their own
     }),
     [],
   );
-  click(AGENT_LAUNCH_OPTIONS__FAST_MODE_TOGGLE_ID);
+  click("agent-launch-options--fast-mode-toggle");
   assert.deepEqual(actions, ["fast"]);
-  click(`${AGENT_LAUNCH_OPTIONS__OPTION_BOOLEAN_TOGGLE_ID_PREFIX}think`);
+  click("agent-launch-options--option-boolean-toggle-think");
   assert.deepEqual(actions, ["fast", "think"]);
 });

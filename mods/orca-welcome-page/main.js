@@ -54,7 +54,7 @@ function keysFor(action) {
 function welcomePageLogoIcon() {
 	return div().size(80).flex_none().flex().items_center().justify_center().rounded(16).border_1().border_color(BRAND_BORDER).bg(BRAND_BACKGROUND).child(div().text_size(16).font_bold().text_color(BRAND_FOREGROUND).child("HERDR"));
 }
-function actionButton(id, icon, label, onActivate, t) {
+function actionButton({ id, icon, label, onActivate }, t) {
 	return DialogButton(id, label, {
 		t,
 		h: 36,
@@ -72,12 +72,22 @@ function actionButton(id, icon, label, onActivate, t) {
 	});
 }
 function actionRow(t) {
-	return h_flex().items_center().justify_center().gap(10).child(actionButton(WELCOME_PAGE__ADD_PROJECT_BUTTON_ID, "folder-plus", "Add project", () => run(ACTION.newSpace), t)).child(actionButton(WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID, "git-branch-plus", CREATE_WORKSPACE, () => openOverlay({
-		mod: MOD__ORCA_NEW_TAB_MENU_ID,
-		kind: "popup",
-		frame: "none",
-		width: 288
-	}), t));
+	return h_flex().items_center().justify_center().gap(10).child(actionButton({
+		id: WELCOME_PAGE__ADD_PROJECT_BUTTON_ID,
+		icon: "folder-plus",
+		label: "Add project",
+		onActivate: () => run(ACTION.newSpace)
+	}, t)).child(actionButton({
+		id: WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID,
+		icon: "git-branch-plus",
+		label: CREATE_WORKSPACE,
+		onActivate: () => openOverlay({
+			mod: MOD__ORCA_NEW_TAB_MENU_ID,
+			kind: "popup",
+			frame: "none",
+			width: 288
+		})
+	}, t));
 }
 function shortcutRow(label, action, t) {
 	const ks = keysFor(action);

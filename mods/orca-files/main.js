@@ -212,6 +212,9 @@ const isDeleteKey = (e, mods) => mods.platform && e.key === "backspace" && !mods
 const centeredBox = () => div().flex_1().flex().items_center().justify_center();
 const statusMessage = (t, text) => centeredBox().px(16).text_center().text_size(11).text_color(t.muted).child(text);
 const spinner = (t) => svg("mods/orca-assets/loader-circle.svg").size(16).flex_none().text_color(t.muted).spin(SPINNER__PERIOD_MS);
+function fileActionRow(t, { id, label, icon, height, onActivate }) {
+	return h_flex().id(id).h(height).flex_none().px(8).gap(8).items_center().rounded(6).cursor_pointer().hover((s) => s.bg(t.hover)).on_click(onActivate).child(svg(sharedAsset(`mods/orca-files/${icon}.svg`)).size(14).flex_none().text_color(t.muted)).child(div().flex_1().text_color(t.foreground).child(label));
+}
 function previewPath(path, root) {
 	if (path.startsWith("/")) return path;
 	return root ? `${root.replace(/\/+$/, "")}/${path}` : null;
@@ -770,7 +773,7 @@ var Files = class extends View {
 		};
 	}
 	previewCurrent(path, context) {
-		return this.file === path && this.current(context);
+		return !this.closed && this.file === path && this.current(context);
 	}
 	canCheckPath(on, draft, content) {
 		return !on && !draft && content.length <= 4e5;
@@ -1330,13 +1333,24 @@ var Files = class extends View {
 			});
 		}
 		const close = () => closeOpenInPopup(menu);
-		const row = (identity, label, onActivate, icon = "folder-open") => h_flex().id(`${FILES__OPEN_IN_APP_ITEM_ID_PREFIX}${identity}`).h(26).flex_none().px(8).gap(8).items_center().rounded(6).cursor_pointer().hover((s) => s.bg(t.hover)).on_click(onActivate).child(svg(sharedAsset(`mods/orca-files/${icon ?? "folder-open"}.svg`)).size(14).flex_none().text_color(t.muted)).child(div().flex_1().text_color(t.foreground).child(label));
-		return v_flex().id(FILES__OPEN_IN_MENU_ID).w_full().min_h(0).p(4).bg(t.popover).text_size(FILE_EXPLORER__MENU_TEXT_SIZE_PX).text_color(t.foreground).children(this.openApps.map((a) => row(a.app, a.label, () => {
-			openWithApp(a.app, full);
-			close();
-		}))).child(div().h(1).my(3).mx(4).bg(t.border)).child(row("customize", "Customize apps…", () => {
-			customizeApps(this.openApps ?? []).then(close);
-		}, "square-pen"));
+		return v_flex().id(FILES__OPEN_IN_MENU_ID).w_full().min_h(0).p(4).bg(t.popover).text_size(FILE_EXPLORER__MENU_TEXT_SIZE_PX).text_color(t.foreground).children(this.openApps.map((a) => fileActionRow(t, {
+			id: `${FILES__OPEN_IN_APP_ITEM_ID_PREFIX}${a.app}`,
+			label: a.label,
+			icon: "folder-open",
+			height: 26,
+			onActivate: () => {
+				openWithApp(a.app, full);
+				close();
+			}
+		}))).child(div().h(1).my(3).mx(4).bg(t.border)).child(fileActionRow(t, {
+			id: `${FILES__OPEN_IN_APP_ITEM_ID_PREFIX}customize`,
+			label: "Customize apps…",
+			icon: "square-pen",
+			height: 26,
+			onActivate: () => {
+				customizeApps(this.openApps ?? []).then(close);
+			}
+		}));
 	}
 	toolbarButton({ id, label, icon, action, enabled, theme: t }) {
 		return div().id(id).size(24).flex_none().flex().items_center().justify_center().rounded(6).text_color(t.muted).tooltip(label).disabled(!enabled).when(enabled, (s) => s.cursor_pointer().hover((x) => x.bg(t.hover).text_color(t.foreground))).when(!enabled, (s) => s.opacity(.5)).role("button").accessibility_label(label).when(enabled, (s) => s.on_click(action)).child(icon);
@@ -1374,9 +1388,6 @@ var Files = class extends View {
 	moreFilterToggle(identity, label, on, action, t) {
 		return h_flex().id(`${FILES__MORE_FILTER_TOGGLE_ID_PREFIX}${identity}`).h(28).flex_none().px(8).gap(8).items_center().rounded(6).cursor_pointer().hover((s) => s.bg(t.hover)).on_click(action).child(div().w(14).flex_none().text_size(12).child(on ? "✓" : "")).child(div().child(label));
 	}
-	moreActionItem(identity, label, icon, action, t) {
-		return h_flex().id(`${FILES__MORE_ACTION_ID_PREFIX}${identity}`).h(30).flex_none().px(8).gap(8).items_center().rounded(6).cursor_pointer().hover((s) => s.bg(t.hover)).on_click(action).child(svg(sharedAsset(`mods/orca-files/${icon}.svg`)).size(14).flex_none().text_color(t.muted)).child(div().child(label));
-	}
 	moreActions({ root, git, currentFilters, fileManager, close, theme: t }) {
 		return [
 			this.moreFilterToggle("show-dotfiles", "Show Dotfiles", currentFilters.dotfiles, () => {
@@ -1388,14 +1399,26 @@ var Files = class extends View {
 				run("orca-files.filters");
 			}, t)] : [],
 			div().h(1).mt(4).mb(4).bg(t.border),
-			this.moreActionItem("open-in-terminal", "Open in Terminal", "terminal", () => {
-				if (root) run(HERDR__COMMAND_ID.terminalOpen, { folder: root });
-				close();
-			}, t),
-			this.moreActionItem("reveal-root", `Open in ${fileManager}`, "folder-open", () => {
-				if (root) reveal(root);
-				close();
-			}, t)
+			fileActionRow(t, {
+				id: `${FILES__MORE_ACTION_ID_PREFIX}open-in-terminal`,
+				label: "Open in Terminal",
+				icon: "terminal",
+				height: 30,
+				onActivate: () => {
+					if (root) run(HERDR__COMMAND_ID.terminalOpen, { folder: root });
+					close();
+				}
+			}),
+			fileActionRow(t, {
+				id: `${FILES__MORE_ACTION_ID_PREFIX}reveal-root`,
+				label: `Open in ${fileManager}`,
+				icon: "folder-open",
+				height: 30,
+				onActivate: () => {
+					if (root) reveal(root);
+					close();
+				}
+			})
 		];
 	}
 	moreView(t) {

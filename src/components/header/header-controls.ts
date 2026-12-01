@@ -341,65 +341,54 @@ function rightSidebarToggle(view: Tabs, t: HeaderTheme): NativeElement {
     .on_mouse_down("left", handleMouseDown);
 }
 
-function windowControls(t: HeaderTheme, w: WindowState): NativeElement {
-  return h_flex()
-    .h_full()
-    .items_center()
-    .child(
-      windowControlButton(t, {
-        id: HEADER__MINIMIZE_WINDOW_BUTTON_ID,
-        label: "Minimize",
-        icon: svg("mods/orca-assets/win-min.svg").size(10),
-        action: () => run(HERDR__COMMAND_ID.windowMinimize),
-        close: false,
-      }),
-    )
-    .child(
-      windowControlButton(t, {
-        id: HEADER__MAXIMIZE_WINDOW_BUTTON_ID,
-        label: "Maximize",
-        icon: svg(
-          sharedAsset(`mods/orca-header/${w.maximized ? "win-restore" : "win-max"}.svg`),
-        ).size(10),
-        action: () => run(HERDR__COMMAND_ID.windowMaximize),
-        close: false,
-      }),
-    )
-    .child(
-      windowControlButton(t, {
-        id: HEADER__CLOSE_WINDOW_BUTTON_ID,
-        label: "Close window",
-        icon: svg("mods/orca-assets/win-close.svg").size(10),
-        action: () => run(HERDR__COMMAND_ID.windowClose),
-        close: true,
-      }),
-    );
-}
+type WindowControl = {
+  id: string;
+  label: string;
+  icon: NativeElement;
+  action: () => void;
+  close: boolean;
+};
 
-function windowControlButton(
-  t: HeaderTheme,
-  {
-    id,
-    label,
-    icon,
-    action,
-    close,
-  }: {
-    id: string;
-    label: string;
-    icon: NativeElement;
-    action: () => void;
-    close: boolean;
-  },
-): NativeElement {
-  return IconButton(id, label, icon, {
-    t,
-    w: 46,
-    h: "full",
-    radius: null,
-    tooltip: label,
-    hoverBg: close ? "#c42b1c" : tint(t.foreground, 0.1),
-    hoverFg: close ? "#ffffff" : t.foreground,
-    onActivate: action,
-  }).on_mouse_down("left", handleMouseDown);
+function windowControls(t: HeaderTheme, w: WindowState): NativeElement {
+  const controls: WindowControl[] = [
+    {
+      id: HEADER__MINIMIZE_WINDOW_BUTTON_ID,
+      label: "Minimize",
+      icon: svg("mods/orca-assets/win-min.svg").size(10),
+      action: () => run(HERDR__COMMAND_ID.windowMinimize),
+      close: false,
+    },
+    {
+      id: HEADER__MAXIMIZE_WINDOW_BUTTON_ID,
+      label: "Maximize",
+      icon: svg(
+        sharedAsset(`mods/orca-header/${w.maximized ? "win-restore" : "win-max"}.svg`),
+      ).size(10),
+      action: () => run(HERDR__COMMAND_ID.windowMaximize),
+      close: false,
+    },
+    {
+      id: HEADER__CLOSE_WINDOW_BUTTON_ID,
+      label: "Close window",
+      icon: svg("mods/orca-assets/win-close.svg").size(10),
+      action: () => run(HERDR__COMMAND_ID.windowClose),
+      close: true,
+    },
+  ];
+  return controls.reduce(
+    (row, { id, label, icon, action, close }) =>
+      row.child(
+        IconButton(id, label, icon, {
+          t,
+          w: 46,
+          h: "full",
+          radius: null,
+          tooltip: label,
+          hoverBg: close ? "#c42b1c" : tint(t.foreground, 0.1),
+          hoverFg: close ? "#ffffff" : t.foreground,
+          onActivate: action,
+        }).on_mouse_down("left", handleMouseDown),
+      ),
+    h_flex().h_full().items_center(),
+  );
 }

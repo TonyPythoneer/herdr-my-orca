@@ -2,6 +2,7 @@ import { afterEach, describe, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import type { Context } from "gpui-kit";
 import AgentLaunchOptions from "../../../src/components/agent-launch/native-agent-launch-options.js";
+import { THEME } from "./host.js";
 import { createAgentConfigClass } from "../../../src/components/agent-launch/agent-config-view.js";
 import { AGENT_CONFIG_WORLDS } from "../../support/agent-config-worlds.js";
 import {
@@ -538,4 +539,140 @@ describe("claude with styles and editors", () => {
 test("the catalog fallback error is what the person reads when the CLI cannot list models", async () => {
   const w = await initialized(world("codex, old schema, cli fails"));
   assert.equal(w.menu.error, "Could not list models: offline");
+});
+
+describe("fast mode on both consuming surfaces", () => {
+  const LAUNCH_FAST_ID = "agent-launch-options--fast-mode-toggle";
+  const SETTINGS_FAST_ID = "agent-settings--fast-mode-toggle";
+  const surfaces = [
+    { name: "launch popup", settingsPage: false, fastId: LAUNCH_FAST_ID },
+    { name: "settings page", settingsPage: true, fastId: SETTINGS_FAST_ID },
+  ];
+  const FAST_CATALOG = [
+    {
+      id: "fast-model",
+      label: "Fast model",
+      efforts: ["low", "high"],
+      fallbackEffort: "high",
+      fast: true,
+    },
+    { id: "plain-model", label: "Plain model", efforts: [], fallbackEffort: "high" },
+  ];
+  const themeFor = (menu: Menu) => THEME as unknown as Parameters<typeof menu.fastModeToggle>[0];
+
+  async function openedOn(scenario: AgentConfigWorld, settingsPage: boolean): Promise<Harness> {
+    const harness = start(scenario, [], settingsPage);
+    if (settingsPage)
+      harness.menu.settingsContext = {
+        key: scenario.key,
+        name: scenario.key,
+        argv: scenario.argv,
+        space: "s1",
+      };
+    harness.menu.init({}, harness.cx);
+    await settle(harness);
+    harness.log.length = 0;
+    return harness;
+  }
+  const recordOf = (value: unknown): string =>
+    JSON.stringify((value as { __node: unknown }).__node);
+  const clicksFor = (harness: Harness, id: string) =>
+    harness.handlers
+      .filter(([name, , elementId]) => name === "on_click" && elementId === id)
+      .map(([, handler]) => handler);
+
+  for (const surface of surfaces) {
+    test(`${surface.name}: a supported Fast model shows the surface ID with its label and a click`, async () => {
+      const harness = await openedOn(
+        world("codex, fresh cache, providers, saved choices"),
+        surface.settingsPage,
+      );
+      harness.menu.models = FAST_CATALOG;
+      harness.menu.model = "fast-model";
+      const element = harness.menu.fastModeToggle(themeFor(harness.menu));
+      assert.equal(clicksFor(harness, surface.fastId).length, 1);
+      assert.ok(recordOf(element).includes('"Fast: off"'));
+      assert.equal(
+        clicksFor(harness, surface.fastId.replace("fast-mode-toggle", "other")).length,
+        0,
+      );
+    });
+
+    test(`${surface.name}: an unsupported model dims the Fast control and registers no click`, async () => {
+      const harness = await openedOn(
+        world("codex, fresh cache, providers, saved choices"),
+        surface.settingsPage,
+      );
+      harness.menu.models = FAST_CATALOG;
+      harness.menu.model = "plain-model";
+      const element = harness.menu.fastModeToggle(themeFor(harness.menu));
+      assert.equal(clicksFor(harness, surface.fastId).length, 0);
+      assert.ok(recordOf(element).includes('"Fast: off"'));
+      assert.ok(recordOf(element).includes('"opacity"'));
+    });
+
+    test(`${surface.name}: an agent without a Fast option renders neither Fast ID`, async () => {
+      const harness = await openedOn(world("pi, no cache"), surface.settingsPage);
+      const form = harness.menu.launchArgumentsForm(themeFor(harness.menu));
+      const text = recordOf(form);
+      assert.equal(text.includes(surface.fastId), false);
+      assert.equal(text.includes(LAUNCH_FAST_ID), false);
+      assert.equal(text.includes(SETTINGS_FAST_ID), false);
+      assert.equal(clicksFor(harness, surface.fastId).length, 0);
+    });
+  }
+
+  const CATALOG_ITEMS = [
+    {
+      id: "alpha-model",
+      label: "Alpha model",
+      efforts: ["low"],
+      fallbackEffort: "low",
+      fast: true,
+    },
+    { id: "beta-model", label: "Beta model", efforts: ["low"], fallbackEffort: "low" },
+    { id: "gamma-model", label: "Gamma model", efforts: ["low"], fallbackEffort: "low" },
+  ];
+  const ITEM_PREFIX = {
+    launch: "agent-launch-options--model-selection-item-",
+    settings: "agent-settings--model-selection-item-",
+  };
+  const VISIBILITY_PREFIX = {
+    launch: "agent-launch-options--toggle-model-visibility-button-",
+    settings: "agent-settings--toggle-model-visibility-button-",
+  };
+  for (const surface of surfaces) {
+    const scope = surface.settingsPage ? "settings" : "launch";
+    test(`${surface.name}: moving and hiding a model keeps its row identity, selection and persisted key`, async () => {
+      const harness = await openedOn(
+        world("codex, fresh cache, providers, saved choices"),
+        surface.settingsPage,
+      );
+      const menu = harness.menu;
+      const item = ITEM_PREFIX[scope];
+      const visibility = VISIBILITY_PREFIX[scope];
+      menu.models = CATALOG_ITEMS;
+      menu.model = "alpha-model";
+      assert.ok(recordOf(menu.modelList(themeFor(menu))).includes(`"${item}gamma-model"`));
+
+      menu.models = [CATALOG_ITEMS[2], CATALOG_ITEMS[0], CATALOG_ITEMS[1]];
+      const moved = recordOf(menu.modelList(themeFor(menu)));
+      for (const model of CATALOG_ITEMS) assert.ok(moved.includes(`"${item}${model.id}"`));
+      assert.equal(moved.includes(`"${item}0"`) || moved.includes(`"${item}1"`), false);
+
+      const hideBeta = clicksFor(harness, `${visibility}beta-model`);
+      assert.ok(hideBeta.length >= 1);
+      await hideBeta[hideBeta.length - 1]({}, harness.cx);
+      await settle(harness);
+      assert.equal(menu.hidden.has("beta-model"), true);
+      assert.equal(menu.model, "alpha-model");
+      assert.ok([...harness.files.values()].some((text) => text.includes('"beta-model"')));
+
+      const restoreBeta = clicksFor(harness, `${visibility}beta-model`);
+      await restoreBeta[restoreBeta.length - 1]({}, harness.cx);
+      await settle(harness);
+      assert.equal(menu.hidden.has("beta-model"), false);
+      assert.equal(menu.model, "alpha-model");
+    });
+  }
 });

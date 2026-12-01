@@ -222,6 +222,13 @@ type FileToolbarButton = {
   enabled: boolean;
   theme: FileTheme;
 };
+type FileActionRow = {
+  id: string;
+  label: string;
+  icon: string;
+  height: number;
+  onActivate: () => void;
+};
 type MoreActions = {
   root: string | null;
   git: boolean;
@@ -469,6 +476,29 @@ const spinner = (t: FileTheme): NativeElement =>
     .flex_none()
     .text_color(t.muted)
     .spin(SPINNER__PERIOD_MS);
+function fileActionRow(
+  t: FileTheme,
+  { id, label, icon, height, onActivate }: FileActionRow,
+): NativeElement {
+  return h_flex()
+    .id(id)
+    .h(height)
+    .flex_none()
+    .px(8)
+    .gap(8)
+    .items_center()
+    .rounded(6)
+    .cursor_pointer()
+    .hover((s) => s.bg(t.hover))
+    .on_click(onActivate)
+    .child(
+      svg(sharedAsset(`mods/orca-files/${icon}.svg`))
+        .size(14)
+        .flex_none()
+        .text_color(t.muted),
+    )
+    .child(div().flex_1().text_color(t.foreground).child(label));
+}
 
 function previewPath(path: string, root: string | null): string | null {
   if (path.startsWith("/")) return path;
@@ -1104,7 +1134,7 @@ export default class Files extends View {
   }
 
   previewCurrent(path: string, context: FileContext): boolean {
-    return this.file === path && this.current(context);
+    return !this.closed && this.file === path && this.current(context);
   }
 
   canCheckPath(on: string | null, draft: FileDraft | null, content: string): boolean {
@@ -1965,25 +1995,6 @@ export default class Files extends View {
       });
     }
     const close = () => closeOpenInPopup(menu);
-    const row = (identity: string, label: string, onActivate: () => void, icon = "folder-open") =>
-      h_flex()
-        .id(`${FILES__OPEN_IN_APP_ITEM_ID_PREFIX}${identity}`)
-        .h(26)
-        .flex_none()
-        .px(8)
-        .gap(8)
-        .items_center()
-        .rounded(6)
-        .cursor_pointer()
-        .hover((s) => s.bg(t.hover))
-        .on_click(onActivate)
-        .child(
-          svg(sharedAsset(`mods/orca-files/${icon ?? "folder-open"}.svg`))
-            .size(14)
-            .flex_none()
-            .text_color(t.muted),
-        )
-        .child(div().flex_1().text_color(t.foreground).child(label));
 
     return v_flex()
       .id(FILES__OPEN_IN_MENU_ID)
@@ -1995,22 +2006,29 @@ export default class Files extends View {
       .text_color(t.foreground)
       .children(
         this.openApps.map((a) =>
-          row(a.app, a.label, () => {
-            void openWithApp(a.app, full);
-            close();
+          fileActionRow(t, {
+            id: `${FILES__OPEN_IN_APP_ITEM_ID_PREFIX}${a.app}`,
+            label: a.label,
+            icon: "folder-open",
+            height: 26,
+            onActivate: () => {
+              void openWithApp(a.app, full);
+              close();
+            },
           }),
         ),
       )
       .child(div().h(1).my(3).mx(4).bg(t.border))
       .child(
-        row(
-          "customize",
-          "Customize apps…",
-          () => {
+        fileActionRow(t, {
+          id: `${FILES__OPEN_IN_APP_ITEM_ID_PREFIX}customize`,
+          label: "Customize apps…",
+          icon: "square-pen",
+          height: 26,
+          onActivate: () => {
             void customizeApps(this.openApps ?? []).then(close);
           },
-          "square-pen",
-        ),
+        }),
       );
   }
 
@@ -2135,27 +2153,6 @@ export default class Files extends View {
       .child(div().child(label));
   }
 
-  moreActionItem(identity: string, label: string, icon: string, action: () => void, t: FileTheme) {
-    return h_flex()
-      .id(`${FILES__MORE_ACTION_ID_PREFIX}${identity}`)
-      .h(30)
-      .flex_none()
-      .px(8)
-      .gap(8)
-      .items_center()
-      .rounded(6)
-      .cursor_pointer()
-      .hover((s) => s.bg(t.hover))
-      .on_click(action)
-      .child(
-        svg(sharedAsset(`mods/orca-files/${icon}.svg`))
-          .size(14)
-          .flex_none()
-          .text_color(t.muted),
-      )
-      .child(div().child(label));
-  }
-
   moreActions({
     root,
     git,
@@ -2190,26 +2187,26 @@ export default class Files extends View {
           ]
         : []),
       div().h(1).mt(4).mb(4).bg(t.border),
-      this.moreActionItem(
-        "open-in-terminal",
-        "Open in Terminal",
-        "terminal",
-        () => {
+      fileActionRow(t, {
+        id: `${FILES__MORE_ACTION_ID_PREFIX}open-in-terminal`,
+        label: "Open in Terminal",
+        icon: "terminal",
+        height: 30,
+        onActivate: () => {
           if (root) run(HERDR__COMMAND_ID.terminalOpen, { folder: root });
           close();
         },
-        t,
-      ),
-      this.moreActionItem(
-        "reveal-root",
-        `Open in ${fileManager}`,
-        "folder-open",
-        () => {
+      }),
+      fileActionRow(t, {
+        id: `${FILES__MORE_ACTION_ID_PREFIX}reveal-root`,
+        label: `Open in ${fileManager}`,
+        icon: "folder-open",
+        height: 30,
+        onActivate: () => {
           if (root) void reveal(root);
           close();
         },
-        t,
-      ),
+      }),
     ];
   }
 

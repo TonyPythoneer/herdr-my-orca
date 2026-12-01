@@ -5,7 +5,10 @@ import {
 } from "../../support/agent-config-runtime.js";
 import { handler } from "../../support/agent-config-test-host.js";
 import { actionButton } from "../../../src/components/welcome-page/native-welcome-page";
-import { WELCOME_PAGE__ADD_PROJECT_BUTTON_ID } from "../../../src/config/definitions/ui-ids/welcome-page-ids.js";
+import {
+  WELCOME_PAGE__ADD_PROJECT_BUTTON_ID,
+  WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID,
+} from "../../../src/config/definitions/ui-ids/welcome-page-ids.js";
 
 type Rec = { n: string; a: unknown[]; c: [string, unknown[]][] };
 
@@ -48,9 +51,39 @@ describe("welcome action button", () => {
   it("renders an icon-plus-label action button", () => {
     const onClick = () => undefined;
     const node = nodeOf(
-      actionButton(WELCOME_PAGE__ADD_PROJECT_BUTTON_ID, "folder-plus", "Add project", onClick, t),
+      actionButton(
+        {
+          id: WELCOME_PAGE__ADD_PROJECT_BUTTON_ID,
+          icon: "folder-plus",
+          label: "Add project",
+          onActivate: onClick,
+        },
+        t,
+      ),
     );
 
+    expect(node.c.map(([call]) => call)).toEqual([
+      "id",
+      "h",
+      "px",
+      "flex_none",
+      "flex",
+      "items_center",
+      "justify_center",
+      "rounded",
+      "text_size",
+      "text_color",
+      "font_medium",
+      "bg",
+      "border_1",
+      "border_color",
+      "role",
+      "accessibility_label",
+      "cursor_pointer",
+      "on_click",
+      "hover",
+      "child",
+    ]);
     expect(callOf(node, "id")?.[1]).toEqual([WELCOME_PAGE__ADD_PROJECT_BUTTON_ID]);
     expect(callOf(node, "flex_none")).toBeDefined();
     expect(callOf(node, "h")?.[1]).toEqual([36]);
@@ -79,5 +112,24 @@ describe("welcome action button", () => {
     expect(callOf(iconChild[1][0] as Rec, "size")?.[1]).toEqual([14]);
     expect(callOf(iconChild[1][0] as Rec, "flex_none")).toBeDefined();
     expect(labelChild[1][0]).toBe("Add project");
+  });
+
+  it("keeps the create-workspace action on its own id and activation", () => {
+    const onActivate = () => undefined;
+    const node = nodeOf(
+      actionButton(
+        {
+          id: WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID,
+          icon: "git-branch-plus",
+          label: "Create workspace",
+          onActivate,
+        },
+        t,
+      ),
+    );
+
+    expect(callOf(node, "id")?.[1]).toEqual([WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID]);
+    expect(callOf(node, "accessibility_label")?.[1]).toEqual(["Create workspace"]);
+    expect(handler(WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID, "on_click")).toBe(onActivate);
   });
 });
