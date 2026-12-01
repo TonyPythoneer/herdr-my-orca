@@ -83,7 +83,7 @@
   - When the complete preview command runs after a supported component composition or UI-setting change
   - Then it produces a valid updated SVG from actual source-derived structure or supported mock-render data without maintaining a duplicate UI implementation or requiring a native app; unsupported and runtime-only aspects are identified explicitly
 
-- [ ] Preview source-change consistency
+- [x] Preview source-change consistency
   - Given changes to layout dimensions, nesting, component presence, theme or product identity
   - When the affected preview is regenerated
   - Then the corresponding supported visual or structural change is reflected, unchanged inputs produce identical bytes, and no stale preview path or hand-maintained illustration is required
@@ -98,12 +98,12 @@
   - When annotated previews and their metadata are generated
   - Then visible state differences, control IDs, labels and actual event bindings are distinguishable, handler targets and transitions are marked only when evidenced, and unsupported or unobserved behavior is explicit
 
-- [ ] Complete discoverable UI catalog
+- [x] Complete discoverable UI catalog
   - Given the current source and an added or modified discoverable UI component
   - When the single complete preview command is run
   - Then every discovered layout, mod, component and primitive is listed with generated output or a specific coverage limitation, actual supported source changes are reflected without duplicate drawing, and the process needs neither an LLM nor a native app
 
-- [ ] One-command complete gallery
+- [x] One-command complete gallery
   - Given the current source with multiple layouts, pages, mods, components, primitives and defined state fixtures
   - When `vp run ui:preview` runs without arguments
   - Then all supported entries and fixture variants produce current SVGs, every discovered entry appears in a single static offline gallery including explicit failures/limitations, no selector or `--all` is needed, and obsolete outputs are not presented as current
@@ -157,6 +157,6 @@
 
 - `git diff --check` — PASS
 - `pnpm exec vp lint --type-aware --type-check --max-warnings 0 src/test/stubs/gpui-recording.ts src/vite-plus/tasks/ui-preview/preview.ts src/vite-plus/tasks/ui-preview/herdr-app-ui-preview.ts src/test/vite-plus/herdr-app-ui-preview.test.ts` — PASS
-- `pnpm exec vp run ui:preview` — PASS (1 file, 5 tests)
+- `pnpm exec vp run ui:preview` — PASS (1 file, 5 tests; verifies deterministic output, layout dimension/nesting/theme/identity changes, catalog add/remove, page SVG inventory and labels, overlay isolation, gallery references, ignored output and stale cleanup)
 - Live/native UI, screenshots and interactive validation — NOT RUN as requested by the task policy.
-- T0007 remains Doing. The current implementation covers deterministic recorded fixtures for selected Agent Settings, Model Providers, Header and toggle elements; source-backed Refresh button and Header action metadata; independent overlay output; changed/removed catalog entries; deterministic regeneration; and stale-output cleanup confined to the ignored gallery. Components without fixtures, host-only assembly, unrecorded runtime states and native-rendered content remain listed with explicit limitations. Broad state/handler-transition inspection and full app composition are not complete; the acceptance points remain unchecked. Native/live validation is NOT RUN and is not a blocker under the task policy.
+- T0007 remains Doing. The current implementation covers deterministic recorded fixtures for selected Agent Settings, Model Providers, Header and toggle elements; source-backed Refresh button and Header action metadata; independent overlays; dynamic catalog coverage; deterministic layout/fixture/product changes; an SVG gallery entry for each discovery page/panel; gallery references; and stale-output cleanup confined to the ignored gallery. Entries outside a stack use the canonical overview SVG and explicitly say their native/runtime content is not shown. Components without fixtures and host-only assembly remain listed with actionable fixture limitations. Broad state coverage, handler transition inspection, popup/dialog inventory and full composed component content are not complete. Native/live validation is NOT RUN and is not a blocker under the task policy.

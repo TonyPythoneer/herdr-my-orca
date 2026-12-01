@@ -149,6 +149,15 @@ function nodeWithId(root: RecordedNode, id: string): RecordedNode | undefined {
   return nodes(root).find((node) => node.c.some(([method, args]) => method === "id" && args[0] === id));
 }
 
+function findLayoutNode(root: LayoutNode, id: string): LayoutNode | undefined {
+  if (root.id === id) return root;
+  for (const child of root.children ?? []) {
+    const found = findLayoutNode(child, id);
+    if (found) return found;
+  }
+  return undefined;
+}
+
 function valueOf(node: RecordedNode, method: string): unknown {
   const args = node.c.filter(([name]) => name === method).at(-1)?.[1];
   return args ? args[0] ?? true : undefined;
@@ -278,6 +287,9 @@ it("records actual Agent Settings and primitive dimensions, IDs, labels and regi
   assert.equal(refreshRecord.properties.rounded, 6);
   assert.equal(refreshRecord.box.height, 30);
   assert.equal(refreshRecord.availability, "enabled");
+  assert.equal(refreshRecord.handlerTargets, null);
+  assert.equal(refreshRecord.transitions, null);
+  assert.ok(refreshRecord.limitations.some((item) => item.includes("Handler target")));
   const eventsSvg = renderRecordedTreeSvg(settings.tree, {
     title: "Agent Settings",
     theme: LAYOUT_THEME,
@@ -365,14 +377,49 @@ it("lists every discovered layout, mod, and component with a preview or explicit
   const pageEntries = generated.entries.filter((entry) => entry.kind === "page");
   assert.equal(modEntries.length, Object.keys(index.mods).length);
   assert.equal(pageEntries.length, index.pages.length);
+  const overview = generated.entries.find((entry) => entry.id === `layout:${APP_DEFAULT.app_prefix}:overview`);
+  assert.ok(overview);
+  assert.equal(overview.status, "layout-only");
+  assert.ok(overview.limitation?.includes("native-rendered component content"));
+  assert.ok(generated.files.has(overview.variants.clean));
+  const overviewSvg = generated.files.get(overview.variants.clean);
+  for (const page of index.pages) {
+    const entry = generated.entries.find((item) => item.id === `layout:${APP_DEFAULT.app_prefix}:${page.node}`);
+    assert.ok(entry, `${page.layout} :: ${page.node} is missing its layout SVG entry`);
+    assert.equal(entry.status, "layout-only");
+    assert.equal(entry.source, "src/config/layouts/orca.ts");
+    assert.ok(generated.files.has(entry.variants.clean), `${page.node} has no generated SVG`);
+    const pageSvg = generated.files.get(entry.variants.clean) ?? "";
+    assert.match(pageSvg, /^<svg /);
+    if (page.stack) {
+      assert.ok(entry.limitation?.includes("native-rendered component content"));
+      const layoutNode = findLayoutNode(LAYOUT, page.node);
+      const expectedLabel = layoutNode?.title ?? page.node.replaceAll("-", " ");
+      assert.ok(pageSvg.includes(expectedLabel), `${page.node} is not shown as the selected layout child`);
+      const stack = findLayoutNode(LAYOUT, page.stack);
+      if (stack?.active !== page.node) assert.notEqual(pageSvg, overviewSvg);
+    } else {
+      assert.ok(entry.limitation?.includes("No containing stack selects"));
+    }
+  }
   for (const component of index.components) {
-    assert.ok(
-      componentEntries.some((entry) => entry.id === component.id || entry.id.startsWith(`${component.id}:`)),
-      `${component.file} :: ${component.name} is missing from the catalog`,
-    );
+    const entry = componentEntries.find((item) => item.id === component.id || item.id.startsWith(`${component.id}:`));
+    assert.ok(entry, `${component.file} :: ${component.name} is missing from the catalog`);
+    if (entry.status === "unsupported") {
+      assert.ok(entry.limitation?.includes(component.file));
+      assert.ok(entry.limitation?.includes("add a source-backed fixture"));
+    }
+  }
+  for (const mod of Object.values(index.mods)) {
+    const entry = modEntries.find((item) => item.id === `mod:${mod.name}`);
+    assert.ok(entry?.limitation?.includes(mod.name), `${mod.name} is missing a specific coverage limitation`);
+    assert.equal(entry.status, "unsupported");
   }
   for (const entry of generated.entries) {
-    if (entry.status === "unsupported") assert.ok(entry.limitation);
+    if (entry.status === "unsupported") {
+      assert.ok(entry.limitation);
+      assert.equal(Object.keys(entry.variants).length, 0);
+    }
     if (entry.status === "rendered") {
       assert.equal(Object.keys(entry.variants).length, 8);
       for (const path of Object.values(entry.variants)) assert.ok(generated.files.has(path));
@@ -396,6 +443,27 @@ it("regenerates from changed source fixtures and changes product-derived preview
   const before = renderRecordedTreeSvg(tree, { title: "Fixture", theme: LAYOUT_THEME }).svg;
   const after = renderRecordedTreeSvg(changed, { title: "Fixture", theme: LAYOUT_THEME }).svg;
   assert.notEqual(before, after);
+
+  const originalLayoutSvg = generateLayoutSvg(LAYOUT, LAYOUT_THEME, APP_DEFAULT.app_name).toString("utf8");
+  const dimensionLayout = structuredClone(LAYOUT);
+  const sidebar = findLayoutNode(dimensionLayout, "left-sidebar");
+  assert.ok(sidebar?.size);
+  sidebar.size.px = (sidebar.size.px ?? 280) + 80;
+  assert.notEqual(generateLayoutSvg(dimensionLayout, LAYOUT_THEME, APP_DEFAULT.app_name).toString("utf8"), originalLayoutSvg);
+  const changedTheme = {
+    ...LAYOUT_THEME,
+    background: "#010203",
+    colors: { ...LAYOUT_THEME.colors, canvas: "#010203" },
+  };
+  assert.notEqual(generateLayoutSvg(LAYOUT, changedTheme, APP_DEFAULT.app_name).toString("utf8"), originalLayoutSvg);
+
+  const nestedLayout = structuredClone(LAYOUT);
+  const mainStack = findLayoutNode(nestedLayout, "main-content");
+  assert.ok(mainStack?.children?.some((child) => child.id === "welcome-page"));
+  mainStack.active = "welcome-page";
+  const nestedSvg = generateLayoutSvg(nestedLayout, LAYOUT_THEME, APP_DEFAULT.app_name).toString("utf8");
+  assert.notEqual(nestedSvg, originalLayoutSvg);
+  assert.match(nestedSvg, /welcome page/);
 
   const alternate = validateAppConfig({ app_name: "Brain", app_prefix: "brain" });
   const alternateIndex = await buildIndex(ROOT, alternate);
@@ -443,6 +511,13 @@ it("writes fresh artifacts only beneath the ignored preview path", () => {
   assert.equal(existsSync(join(OUTPUT, "svg", "layout-orca-overview.svg")), true);
   assert.equal(execFileSync("git", ["check-ignore", "-q", "artifacts/herdr-app-ui-preview/manifest.json"], { cwd: ROOT }).length, 0);
   assert.equal(execFileSync("git", ["ls-files", "--", "artifacts/herdr-app-ui-preview"], { cwd: ROOT, encoding: "utf8" }).trim(), "");
+  for (const entry of generated.entries) {
+    assert.ok(html.includes(entry.id), `gallery is missing catalog item ${entry.id}`);
+    for (const path of Object.values(entry.variants)) assert.ok(html.includes(path), `gallery does not reference ${path}`);
+  }
+  for (const entry of generated.entries.filter((item) => item.status === "unsupported")) {
+    assert.ok(html.includes(entry.limitation ?? ""), `gallery does not explain unsupported entry ${entry.id}`);
+  }
 
   const temporary = mkdtempSync(join(tmpdir(), "herdr-ui-preview-"));
   const output = join(temporary, "artifacts", "herdr-app-ui-preview");

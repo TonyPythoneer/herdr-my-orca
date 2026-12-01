@@ -34,6 +34,8 @@ type ElementRecord = {
   tooltip: string | null;
   events: string[];
   availability: "enabled" | "disabled" | "unobserved";
+  handlerTargets: string[] | null;
+  transitions: string[] | null;
   limitations: string[];
 };
 export type PreviewEntry = {
@@ -334,6 +336,9 @@ function flattenResolved(
     .map(([name]) => name)
     .filter((name) => !PROPERTY_METHODS.has(name) && !name.startsWith(EVENT_PREFIX) && !["id", "role", "accessibility_label", "tooltip", "child", "children", "hover", "when"].includes(name))
     .map((name) => `Unsupported recorded operation: ${name}`);
+  if (eventsOf(root.node).length) {
+    limitations.push("Handler target and resulting state transition were not resolved from the recorded callback.");
+  }
   const current: ElementRecord = {
     key,
     type: root.node.n,
@@ -352,6 +357,8 @@ function flattenResolved(
     tooltip: typeof propertyValue(root.node, "tooltip") === "string" ? String(propertyValue(root.node, "tooltip")) : null,
     events: eventsOf(root.node),
     availability: availabilityOf(root.node),
+    handlerTargets: null,
+    transitions: null,
     limitations: [...new Set(limitations)],
   };
   return [current, ...children.flatMap((child, index) => flattenResolved(child, source, symbol, key, index))];
@@ -488,7 +495,10 @@ function layoutEntry(input: {
       source,
       symbol: kind === "page" ? "ORCA_LAYOUT" : "generateLayoutSvg",
     status: "layout-only",
-      limitation: "Host layout is source-derived; native-rendered component content and runtime state are not captured in this layout preview.",
+      limitation:
+        kind === "page" && variant === null
+          ? `No containing stack selects ${title}; this entry uses the canonical app overview and does not show its native/runtime content.`
+          : "Host layout is source-derived; native-rendered component content and runtime state are not captured in this layout preview.",
       variant,
       variants,
       elements: [],
@@ -514,7 +524,7 @@ function componentEntries(
         source: component.file,
         symbol: component.name,
         status: "unsupported",
-        limitation: "No deterministic recorded fixture currently covers this source component; no geometry or appearance was inferred from source text.",
+        limitation: `No deterministic GPUI recording covers ${component.name} in ${component.file}; add a source-backed fixture to render this component. No geometry or appearance was inferred from source text.`,
         variant: null,
         variants: {},
         elements: [],
@@ -547,7 +557,7 @@ function componentEntries(
         source: capture.source,
         symbol: capture.symbol,
         status: "rendered",
-        limitation: "Recorded source calls are rendered with a deterministic geometry approximation; native event effects and native pixel fidelity are not claimed.",
+        limitation: "Recorded source calls are rendered with a deterministic geometry approximation. Unrecorded runtime states, event handler targets, transitions and native pixel fidelity are not inferred.",
         variant: capture.variant,
         variants,
         elements,
@@ -565,7 +575,7 @@ function modEntries(index: Indexed): PreviewEntry[] {
     source: mod.files[0] ?? null,
     symbol: null,
     status: "unsupported",
-    limitation: "Mod-level assembly contains host/runtime state not represented by a deterministic recorded fixture.",
+    limitation: `No deterministic fixture covers host/runtime assembly for ${mod.name}; add a source-backed host fixture before rendering this mod.`,
     variant: null,
     variants: {},
     elements: [],
@@ -580,7 +590,7 @@ function htmlFor(entries: PreviewEntry[]): string {
       ? `<img loading="lazy" alt="${escape(entry.title)} preview" src="${escape(image)}" data-variants='${variants}'>`
       : `<p class="limitation">${escape(entry.limitation ?? "No preview available")}</p>`;
     const source = entry.source ? `<code>${escape(entry.source)}${entry.symbol ? ` :: ${escape(entry.symbol)}` : ""}</code>` : "";
-    return `<article data-kind="${entry.kind}" data-status="${entry.status}"><h2>${escape(entry.title)}</h2><p class="status">${entry.status}${entry.variant ? ` · ${escape(entry.variant)}` : ""}</p>${source}${preview}<p class="limitation">${escape(entry.limitation ?? "")}</p></article>`;
+    return `<article data-entry-id="${escape(entry.id)}" data-kind="${entry.kind}" data-status="${entry.status}"><h2>${escape(entry.title)}</h2><p class="status">${entry.status}${entry.variant ? ` · ${escape(entry.variant)}` : ""}</p>${source}${preview}<p class="limitation">${escape(entry.limitation ?? "")}</p></article>`;
   }).join("\n");
   const script = `const names=["geometry","events","boundaries"];function update(){const state=names.filter((name)=>document.querySelector("#"+name).checked);const key=state.length?state.join("-"):"clean";for(const image of document.querySelectorAll("img[data-variants]")){const variants=JSON.parse(image.dataset.variants);image.src=variants[key]||variants.clean||Object.values(variants)[0]||""}}for(const name of names)document.querySelector("#"+name).addEventListener("change",update);`;
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>HERDR App UI Preview</title><style>body{font:14px system-ui;background:#16181d;color:#eee;margin:0}header{position:sticky;top:0;background:#20232a;padding:16px 24px;z-index:1}main{padding:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}article{background:#22262e;border:1px solid #414752;border-radius:8px;padding:16px;min-width:0}h1,h2{margin:0 0 8px}code{display:block;white-space:normal;color:#b6c4d6;margin:8px 0}.status{color:#93c5fd}.limitation{color:#bdc2cb;font-size:12px}img{display:block;width:100%;height:auto;background:#111;border:1px solid #414752;margin:12px 0}label{margin-right:20px}</style><header><h1>HERDR App UI Preview</h1><p>Offline source-derived catalog. Layout and component geometry are previews, not native pixel-fidelity evidence.</p>${OVERLAY_NAMES.map((name) => `<label><input id="${name}" type="checkbox">${name}</label>`).join("")}</header><main>${cards}</main><script>${script}</script></html>\n`;
