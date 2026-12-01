@@ -2,9 +2,9 @@
 
 ## Status
 
-- [x] Doing
+- [ ] Doing
   - `<Codex | GPT-6 | Default | 2026-12-01 15:52 UTC>`
-- [ ] Done — [Check T0009 in Epic entry](../epic-entry.md#tasks)
+- [x] Done <2026-12-02T00:00:23+08:00 | 6fc23c03e9ddf859e3a9f5a45e837706e0be5a54> — [Check T0009 in Epic entry](../epic-entry.md#tasks)
 
 ## Metadata
 
@@ -12,6 +12,8 @@
 - Branch: epic/2026-12-01-source-driven-delivery/0009-native-ui-e2e
 - Base: 1b9726e6cf759694f84a75161c7fb328e02a40e6
 - Target: refactor/source-driven-delivery
+- Integrated SHA: 6fc23c03e9ddf859e3a9f5a45e837706e0be5a54
+- Finished: 2026-12-02T00:00:23+08:00
 - Verification: `vp run test:native-ui-observer` 34/34; `vp test run src/test/vite-plus/ui-live.test.ts` 6/6; scoped `vp lint --type-aware --type-check --max-warnings 0` passed; Vite+ task dry-run, YAML/JSON parsing and `git diff --check` passed. Native/live capture NOT RUN by maintainer instruction.
 
 ## Scope
