@@ -3,7 +3,7 @@
 
 Herdr layouts have no variables, so edit TITLEBAR_HEIGHT and run this script: it writes the
 nodes each layout builds its titlebar row from in the repo layout. `orca` has tabs (the one header
-over the sidebar and the work column) and panel-head (right panel header). `orca-header` reads the
+over the sidebar and the work column) and right-sidebar-header (right panel header). `orca-header` reads the
 `tabs` node for its drop geometry, so nothing else holds the number.
 
 Usage: scripts/titlebar-height.py [--check] [--root DIR] [--write-live]
@@ -16,15 +16,15 @@ import json, os, sys
 
 TITLEBAR_HEIGHT = 32
 TRAFFIC_LIGHTS = [12, TITLEBAR_HEIGHT // 2 - 8]
-# shortcut: measured on screen, panel-head's bottom border lands 1 unit below the tab strip's at
+# shortcut: measured on screen, right-sidebar-header's bottom border lands 1 unit below the tab strip's at
 # equal px (32 and 40 both); cause unknown, re-measure after a Herdr update.
 PANEL_HEAD_OFFSET = -1
 ROWS = {
-    "orca": {"tabs": 0, "panel-head": PANEL_HEAD_OFFSET},
+    "orca": {"header-tab-bar": 0, "right-sidebar-header": PANEL_HEAD_OFFSET},
 }
 # Header-like rows this script does not control, shown so a mismatch is easy to spot.
-OTHER = {"status-footer": "layout node", "main-terminals pane header": "layout `header.height`",
-         "files toolbar": "orca-files h(32)", "status": "layout node"}
+OTHER = {"bottom-navigation": "layout node", "terminals pane header": "layout `header.height`",
+         "files toolbar": "orca-files h(32)", "bottom-bar": "layout node"}
 
 
 def walk(n):

@@ -1,3 +1,6 @@
+import { AGENT_SETTINGS__OUTPUT_TAIL_MAX_CHARACTER_COUNT } from "./agent-settings-timeouts.js";
+
+                                             
 function errorText(error) {
 	const message = error?.message;
 	return String(message ?? error ?? "unknown error");

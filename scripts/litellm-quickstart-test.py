@@ -10,7 +10,7 @@ import tempfile
 import unittest.mock as mock
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-GATEWAY = ROOT / "mods/orca-agent-flyout/litellm_gateway.py"
+GATEWAY = ROOT / "mods/orca-agent-launch-options/litellm_gateway.py"
 spec = importlib.util.spec_from_file_location("lg", GATEWAY)
 lg = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(lg)

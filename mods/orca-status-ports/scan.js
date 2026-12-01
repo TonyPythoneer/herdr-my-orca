@@ -1,4 +1,9 @@
-const MAX_PORTS = 200;
+import { PORTS__CACHE_TTL_MS, PORTS__MAX_COUNT, PORTS__OVERLAY_SHARED_KEY, PORTS__SCAN_SHARED_KEY } from "./ports.js";
+import { BOTTOM_PORTS__PANEL_BAR_HEIGHT_PX, BOTTOM_PORTS__PANEL_EMPTY_HEIGHT_PX, BOTTOM_PORTS__PANEL_GROUP_HEIGHT_PX, BOTTOM_PORTS__PANEL_HEADER_HEIGHT_PX, BOTTOM_PORTS__PANEL_MARGIN_PX, BOTTOM_PORTS__PANEL_MAX_BODY_HEIGHT_PX, BOTTOM_PORTS__PANEL_ROW_HEIGHT_PX, BOTTOM_PORTS__PANEL_WIDTH_PX } from "./bottom-ports-layout.js";
+import { copyText } from "./clip.js";
+import { exec, notify, panes, setShared, shared, spaces } from "herdr";
+
+                             
 const HTTPS_PORTS =                 new Set([443, 8443]);
 const HTTP_PORTS =                 new Set([
 	80,
@@ -116,6 +121,34 @@ function addressForPort(port) {
 function browserUrlForPort(port) {
 	return `${port.protocol === PROTOCOL.https ? PROTOCOL.https : PROTOCOL.http}://${addressForPort(port)}`;
 }
+async function scanListeningProcesses() {
+	const listeners = parseListeners((await exec("lsof", [
+		"-O",
+		"-nP",
+		"-iTCP",
+		"-sTCP:LISTEN",
+		"-Fpcn"
+	])).stdout);
+	const pids = [...new Set(listeners.map((listener) => listener.pid).filter((pid) => pid !== null))];
+	return {
+		listeners,
+		cwds: pids.length ? parseCwds((await exec("lsof", [
+			"-O",
+			"-a",
+			"-p",
+			pids.join(","),
+			"-d",
+			"cwd",
+			"-Fn"
+		])).stdout) :                 new Map()
+	};
+}
+function openPortUrlInBrowser(url, platform) {
+	return exec(platform === "macos" ? "open" : "xdg-open", [url]);
+}
+function terminatePortProcess(pid) {
+	return exec("/bin/kill", ["-TERM", String(pid)]);
+}
 const stripTrailingSlash = (path) => String(path ?? "").replace(/\/+$/, "");
 const stripTrailingSlashAll = (path) => path === "/" ? path : stripTrailingSlash(path);
 function knownSpaces(spaceList, paneList) {
@@ -164,7 +197,7 @@ function buildPorts(listeners, cwds, known) {
 			} : void 0
 		});
 	}
-	return dedupePorts(ports).slice(0, MAX_PORTS);
+	return dedupePorts(ports).slice(0, 200);
 }
 const comparePorts = (a, b) => a.port - b.port || String(a.processName ?? "").localeCompare(String(b.processName ?? ""));
 function sections(ports) {
@@ -195,27 +228,74 @@ function sections(ports) {
 		externalCount: external.length
 	};
 }
-const PANEL = {
-	width: 384,
-	margin: 8,
-	bar: 20,
-	header: 34,
-	group: 34,
-	row: 46,
-	empty: 48,
-	maxBody: 448
-};
 function panelHeight(view, externalOpen) {
 	const groups = view?.groups ?? [];
 	const external = view?.external ?? [];
-	const body = groups.reduce((height, group) => height + PANEL.group + group.ports.length * PANEL.row, 0) + (groups.length === 0 ? PANEL.empty : 0) + PANEL.group + (externalOpen ? external.length * PANEL.row : 0);
-	return PANEL.header + Math.min(body, PANEL.maxBody);
+	const body = groups.reduce((height, group) => height + 34 + group.ports.length * 46, 0) + (groups.length === 0 ? 48 : 0) + 34 + (externalOpen ? external.length * 46 : 0);
+	return 34 + Math.min(body, 448);
 }
 function panelAt(viewportWidth, viewportHeight, height) {
 	return {
-		x: Math.max(PANEL.margin, Math.round(viewportWidth - PANEL.width - PANEL.margin)),
-		y: Math.max(PANEL.margin, Math.round(viewportHeight - PANEL.bar - PANEL.margin - height))
+		x: Math.max(8, Math.round(viewportWidth - 384 - 8)),
+		y: Math.max(8, Math.round(viewportHeight - 20 - 8 - height))
 	};
 }
+const messageOf = (error) => error?.message;
+const canStopPort = (port) => port.kind === KIND.workspace && Boolean(port.pid) && port.processName !== "Electron";
+const portsSignature = (ports) => ports.map((port) => `${port.id}:${port.kind}`).join("|");
+async function scanPorts() {
+	const { listeners, cwds } = await scanListeningProcesses();
+	return buildPorts(listeners, cwds, knownSpaces(spaces(), panes()));
+}
+function cachedPorts(now) {
+	const saved = shared(PORTS__SCAN_SHARED_KEY);
+	return saved && now - saved.at < 3e4 ? saved.ports : null;
+}
+function cachePorts(ports, now) {
+	setShared(PORTS__SCAN_SHARED_KEY, {
+		at: now,
+		ports
+	});
+}
+const savedPortsOverlay = () => shared(PORTS__OVERLAY_SHARED_KEY);
+function savePortsOverlay(id) {
+	setShared(PORTS__OVERLAY_SHARED_KEY, id);
+}
+async function openPortInBrowser(port, platform) {
+	try {
+		await openPortUrlInBrowser(browserUrlForPort(port), platform);
+	} catch (error) {
+		notify({
+			title: "Failed to open browser",
+			body: String(messageOf(error) ?? error),
+			level: "error"
+		});
+	}
+}
+function copyPortAddress(port, cx) {
+	copyText(addressForPort(port), cx);
+	notify({
+		title: `Copied ${addressForPort(port)}`,
+		level: "success"
+	});
+}
+async function stopPortProcess(port) {
+	if (!canStopPort(port)) return false;
+	try {
+		await terminatePortProcess(port.pid);
+		notify({
+			title: `Stopped process on :${port.port}`,
+			level: "success"
+		});
+		return true;
+	} catch (error) {
+		notify({
+			title: `Could not stop :${port.port}`,
+			body: String(messageOf(error) ?? error),
+			level: "error"
+		});
+		return false;
+	}
+}
 
-export { PANEL, addressForPort, attributeSpace, browserUrlForPort, buildPorts, connectHostForBindHost, dedupePorts, inferProtocol, knownSpaces, panelAt, panelHeight, parseAddressWithPort, parseCwds, parseListeners, sections };
+export { addressForPort, attributeSpace, browserUrlForPort, buildPorts, cachePorts, cachedPorts, canStopPort, connectHostForBindHost, copyPortAddress, dedupePorts, inferProtocol, knownSpaces, messageOf, openPortInBrowser, openPortUrlInBrowser, panelAt, panelHeight, parseAddressWithPort, parseCwds, parseListeners, portsSignature, savePortsOverlay, savedPortsOverlay, scanListeningProcesses, scanPorts, sections, stopPortProcess, terminatePortProcess };

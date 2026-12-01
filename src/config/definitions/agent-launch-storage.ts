@@ -1,0 +1,24 @@
+export const EFFORT_LABEL: Record<string, string> = {
+  "": "Default",
+  off: "Off",
+  minimal: "Min",
+  low: "Low",
+  medium: "Med",
+  high: "High",
+  xhigh: "XHigh",
+  max: "Max",
+  ultra: "Ultra",
+};
+export const BUILTIN_STYLES = ["default", "Explanatory", "Learning"];
+export const NEW_STYLE = "+ New style…";
+export const MODEL_CATALOG__SCHEMA_VERSION = 4;
+export const AGENT_CONFIGURATION_FILE = "agent-config.json";
+export const MODEL_GATEWAY_FILE = "model-gateway.json";
+export const AGENT_MANAGER_FILE = "agent-manager.json";
+export const LITELLM_GATEWAY_SCRIPT = "mods/orca-agent-launch-options/litellm_gateway.py";
+export const PI_PROVIDER_SCRIPT = "mods/orca-agent-launch-options/pi-provider.js";
+export const AGENT_LOGO_ICON_FILES: Record<string, string> = {
+  claude: "claude.svg",
+  codex: "codex--orca-header.svg",
+  opencode: "opencode.svg",
+};

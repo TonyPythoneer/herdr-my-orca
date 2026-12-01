@@ -1,0 +1,33 @@
+import { it } from "vite-plus/test";
+import assert from "node:assert/strict";
+import * as UI from "../../../src/config/ui-settings/welcome-page-layout.js";
+
+it("welcome page geometry and spacing settings preserve their existing values", () => {
+  assert.equal(UI.WELCOME_PAGE__TEXT_SMALL_PX, 12);
+  assert.equal(UI.WELCOME_PAGE__TEXT_BODY_PX, 14);
+  assert.equal(UI.WELCOME_PAGE__ICON_SIZE_PX, 14);
+  assert.equal(UI.WELCOME_PAGE__KEYCAP_HEIGHT_PX, 20);
+  assert.equal(UI.WELCOME_PAGE__KEYCAP_MIN_WIDTH_PX, 24);
+  assert.equal(UI.WELCOME_PAGE__KEYCAP_PADDING_X_PX, 6);
+  assert.equal(UI.WELCOME_PAGE__KEYCAP_PADDING_Y_PX, 2);
+  assert.equal(UI.WELCOME_PAGE__KEYCAP_ROW_GAP_PX, 4);
+  assert.equal(UI.WELCOME_PAGE__KEYCAP_RADIUS_PX, 4);
+  assert.equal(UI.WELCOME_PAGE__BRAND_LOGO_ICON_SIZE_PX, 80);
+  assert.equal(UI.WELCOME_PAGE__BRAND_LOGO_ICON_RADIUS_PX, 16);
+  assert.equal(UI.WELCOME_PAGE__BRAND_LOGO_ICON_TEXT_SIZE_PX, 16);
+  assert.equal(UI.WELCOME_PAGE__ACTION_BUTTON_HEIGHT_PX, 36);
+  assert.equal(UI.WELCOME_PAGE__ACTION_BUTTON_PADDING_X_PX, 16);
+  assert.equal(UI.WELCOME_PAGE__ACTION_BUTTON_GAP_PX, 6);
+  assert.equal(UI.WELCOME_PAGE__ACTION_BUTTON_RADIUS_PX, 6);
+  assert.equal(UI.WELCOME_PAGE__ACTION_ROW_GAP_PX, 10);
+  assert.equal(UI.WELCOME_PAGE__CREATE_MENU_WIDTH_PX, 288);
+  assert.equal(UI.WELCOME_PAGE__SHORTCUT_ROW_WIDTH_PX, 320);
+  assert.equal(UI.WELCOME_PAGE__SHORTCUT_ROW_GAP_PX, 12);
+  assert.equal(UI.WELCOME_PAGE__SHORTCUT_LIST_MARGIN_TOP_PX, 24);
+  assert.equal(UI.WELCOME_PAGE__SHORTCUT_LIST_GAP_PX, 8);
+  assert.equal(UI.WELCOME_PAGE__COLUMN_GAP_PX, 16);
+  assert.equal(UI.WELCOME_PAGE__COLUMN_PADDING_Y_PX, 32);
+  assert.equal(UI.WELCOME_PAGE__HEADING_TEXT_SIZE_PX, 36);
+  assert.equal(UI.WELCOME_PAGE__COLUMN_WIDTH_PX, 512);
+  assert.equal(UI.WELCOME_PAGE__COLUMN_PADDING_X_PX, 24);
+});

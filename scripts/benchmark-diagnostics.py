@@ -5,7 +5,7 @@ import re
 import statistics
 
 HOST_IMPORT = re.compile(r'import\s*\{([^}]+)\}\s*from\s*["\']herdr["\'];')
-VIEW = re.compile(r'\bexport default class (\w+) extends View\s*\{')
+VIEW = re.compile(r'\bexport default class (\w+) extends View\s*\{|\bvar (\w+) = class extends View\s*\{')
 OPERATIONS = {"exec", "readTextFile", "knownAgents", "hc", "spaces", "panes", "agents", "machines", "shared", "setShared", "run", "settings", "layout", "writeTextFile"}
 PREFIX = "HERDR_PAGE_DIAG "
 
@@ -78,7 +78,7 @@ function __pageDiagCall(op, fn, receiver, args) {
     source = helper + "\n" + source
     coverage = [op for op, _, _ in wrapped]
     if view:
-        cls = view[1]
+        cls = view[1] or view[2]
         source += f'''
 for (const __method of ["init", "render"]) {{
   const __original = {cls}.prototype[__method];

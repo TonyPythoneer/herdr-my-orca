@@ -1,4 +1,7 @@
-const MAX_FORK_CONTEXT_CHARS = 36e3;
+import { CONTEXT_HANDOFF__CAPTURE_SANITIZE_MULTIPLIER_COUNT, CONTEXT_HANDOFF__FORK_CONTEXT_LENGTH } from "./context-handoff.js";
+
+                                           
+const MAX_FORK_CONTEXT_CHARS = CONTEXT_HANDOFF__FORK_CONTEXT_LENGTH;
 const MAX_FORK_CAPTURE_SANITIZE_CHARS = MAX_FORK_CONTEXT_CHARS * 4;
 const ESCAPE_CODE = 27;
 const BELL_CODE = 7;
@@ -35,7 +38,7 @@ function inRange(code, min, max) {
 }
 function tailBoundForkCapture(value) {
 	if (value.length <= MAX_FORK_CAPTURE_SANITIZE_CHARS) return value;
-	return value.slice(-144e3);
+	return value.slice(-MAX_FORK_CAPTURE_SANITIZE_CHARS);
 }
 function findOscSequenceEnd(value, index) {
 	for (let cursor = index; cursor < value.length; cursor++) {
@@ -94,7 +97,7 @@ function buildBoundedSessionTranscript(capturedText) {
 	if (!capturedText) return null;
 	const cleaned = cleanAgentSessionForkTranscript(tailBoundForkCapture(capturedText));
 	if (!cleaned) return null;
-	return cleaned.length <= MAX_FORK_CONTEXT_CHARS ? cleaned : cleaned.slice(-36e3);
+	return cleaned.length <= MAX_FORK_CONTEXT_CHARS ? cleaned : cleaned.slice(-MAX_FORK_CONTEXT_CHARS);
 }
 function getMarkdownFence(value) {
 	let longestFence = 0;

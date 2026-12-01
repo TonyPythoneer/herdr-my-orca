@@ -1,21 +1,29 @@
 type Builder = { name: string; args: unknown[] } & Record<string, (...args: unknown[]) => Builder>;
+type Call = [string, unknown[]];
 type InputHandler = (event: unknown, cx: { notify(): void }) => void;
 type InputEventName = "change" | "submit" | "focus" | "blur" | "paste_other";
+const callsByElement = new WeakMap<object, Call[]>();
+
+export const callsOf = (value: object): Call[] => callsByElement.get(value) ?? [];
 import { agentConfigRuntime } from "../support/agent-config-runtime.js";
 import { recordedElement } from "./gpui-recording.js";
+import { element } from "./gpui-kit.js";
 
 function builder(name: string, ...args: unknown[]): Builder {
   if (agentConfigRuntime()) return recordedElement(name, ...args) as unknown as Builder;
   const record = { name, args };
+  const calls: Call[] = [];
   const proxy: Builder = new Proxy(record as Builder, {
     get(target, key: string) {
       if (key in target) return target[key];
       return (...values: unknown[]) => {
         if (key === "when" && values[0]) (values[1] as (value: Builder) => unknown)(proxy);
+        else if (key !== "when") calls.push([key, values]);
         return proxy;
       };
     },
   });
+  callsByElement.set(proxy, calls);
   return proxy;
 }
 
@@ -68,4 +76,5 @@ export const InputState = TextInputState;
 export const Textarea = { new: (state: TextInputState): Builder => builder("Textarea", state) };
 export const Input = { new: (state: TextInputState): Builder => builder("Input", state) };
 export const Scrollbar = { vertical: (id: string): Builder => builder("Scrollbar.vertical", id) };
+export const Button = { new: (id: string): Builder => element("Button").id(id) as Builder };
 export const HoverCard = { new: (id: string): Builder => builder("HoverCard", id) };

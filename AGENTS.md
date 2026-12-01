@@ -1,93 +1,39 @@
 # AGENTS.md
 
-This repo is a Herdr config: the Orca-style window, built from Herdr layouts and `orca-*` mods.
-Mods render a declarative GPUI tree (not HTML/DOM), so a screen reader or a browser DevTools
-cannot describe the UI. The commands below are how an agent sees, finds and drives it.
+All rules binding (BCP 14): MUST NOT bypass, weaken or reinterpret to finish/pass CI. Exceptions require maintainer approval + documented scope/reason. Report actual blockers. Minimize context, never correctness/security/reliability/native compatibility.
 
-Read this file once. For a UI task, load `.agents/skills/orca-ui/SKILL.md` before editing.
+## Architecture
 
-## First move: ask the code, don't read everything
+- Self-explanatory code: precise names/types/cohesive boundaries. No explanatory source comments (retain legal notices/tooling directives/generated metadata), redundant wrappers, speculative abstractions, arbitrary splitting or layers.
+- `src/` owners: primitives = business-agnostic UI/intrinsic interaction; components = product UI; composables = reusable stateful coordination; services = business/I/O; config = static settings/definitions; tooling = development/validation. Stores only for actual shared runtime state. No `src/mods/`, deployment-shaped source, or new generic shared/features/containers/common/helpers/misc/utils directories.
+- Primitives cannot depend on product/business services; composables cannot render/import product components; services cannot render/own view state; config cannot import implementation; runtime cannot depend on tooling. No cycles, duplicated implementation, global event bus/dispatcher or gratuitous shared mutable state.
+- Native entries colocated with semantic owner: `native-<role>.ts`. Root `mods/` is delivery only; `src/build-entries.json` maps generated `mods/<mod>/main.js`. Unmapped main.js is legacy #37 debt: no hand edits/replacement/new rows outside #37. Tests mirror source under `test/`; delivered-only tests/fixtures under `test/delivered/<mod>/`.
 
-| You need                                          | Run                                                  |
-| ------------------------------------------------- | ---------------------------------------------------- |
-| what already exists for a button/list/dialog      | `node scripts/ui.mjs find button`                    |
-| the source line of a visible control              | `node scripts/ui.mjs where am-back`                  |
-| a mod's builders, ids and labels                  | `node scripts/ui.mjs outline orca-files`             |
-| which layout page mounts a mod                    | `node scripts/ui.mjs pages`                          |
-| the running window, with the builder of each text | `node scripts/ui.mjs tree --map`                     |
-| click, type, scroll and see what changed          | `node scripts/ui.mjs click --id agent-settings-back` |
+## Naming, IDs, config
 
-The index is built from source on every run (`scripts/ui-index.mjs`), so it cannot go stale.
-Discovery and inspection commands accept `--json`. Prefer one of these over grepping the repo or reading the
-README (28 KB); only open the files the command names. The README is for people installing the
-config, not for changing it.
+- Name by actual behavior (Base UI/Radix anatomy, Tailwind-inspired properties/states), not appearance. Components/types PascalCase; functions/state camelCase; files kebab-case; useX only for genuine composables. [Vocabulary](docs/naming.md).
+- Classify identifiers before changing: UI element, Layout, Mod, Command, external native contract, persisted identity, test-only key. Preserve external contracts/user data; explicitly report unresolved compatibility. Migrate all affected source/tests/discovery/native interaction definitions/snapshots together. Goldens require exact mappings + reverse-mapping equivalence; no blind regeneration/hash replacement.
+- Interactive controls require stable IDs/accessibility labels via supported native APIs; independent actions remain independent. Every static project UI ID is an individually exported complete string literal in `src/config/definitions/ui-ids/`, grouped by surface: `COMPONENT__PROPERTY_ID` or `COMPONENT__PROPERTY_ID_PREFIX` → `scope--semantic-identifier[-stable-target-identity]`.
+- Distinct surfaces = distinct IDs even with identical suffixes. Shared UI receives surface-specific IDs at boundary; preserve lifecycle. Dynamic IDs = complete canonical semantic prefix (e.g. agent-launch-options--model-hover-card-trigger-) + stable runtime identity; never array index/translated label. Numeric domain identity allowed; stable across sort/filter/insert/remove. Builders only for genuine composition/encoding/collision prevention; no trivial builders or scopedId equivalents. Static identities static; only dynamic identities resolved at runtime. No global ID registry/duplicate dictionaries.
+- Single semantic owner for reusable static settings in `src/config/{ui-settings,system-settings,definitions}/`; primitives in ui-settings/primitives/. Use `COMPONENT__PROPERTY_UNIT` and explicit units; preserve values unless approved. No indiscriminate derived/protocol/algorithm-local extraction, unrelated equal-value merges, duplicate native JSON, secrets/live state/user overrides in config.
 
-## Three layers of context
+## Native & delivery
 
-1. `orca-ui/app.mjs` — the mod reading map: screen, area, keys, tests, `next` file. Start here
-   when you need the big picture, not for a single control.
-2. `scripts/ui.mjs` — the component index: every top-level builder and class method with its
-   stable id, accessible label, role, description, line and call sites.
-3. the running app — `status`, `open`, `shot`, `tree`, `find-text`, `click`, `type`, `key`,
-   `scroll`, through Herdr's own `herdr-app` CLI and the macOS helpers in `ui-snapshot/`.
+- Inspect pinned Herdr/GPUI/gpui-kit/gpui-base and existing code before UI/icons/events/integration. Priority: equivalent native → existing implementation → native composition → custom only with documented missing capability. No duplicate hand-drawn generic icons, redundant bridges or rename-only native wrappers. Preserve logos/licenses.
+- Preserve native event names/signatures/order/propagation/nested actions/keyboard equivalents/cancellation/cleanup. Raw handlers handleClick/handleMouseDown/handleHoverChange; public callbacks onSelect/onValueChange/onOpenChange; domain actions selectAgent/closeTab. Distinguish visual hover/state, click/press/release, wheel/scroll position, selected/hovered/focused/highlighted. Share only genuinely common behavior.
+- Independent mod bundles: Vite+ native bundling/tree shaking/inlining only (literal preferred; bundle-local constants allowed). No generated JS edits, custom compiler rewrites, global defines, post-build substitutions, runtime cross-mod/config/source UI-ID imports. Verify actual build before removing legacy runtime paths/claiming distribution or native build success.
+- Repo is authoritative; live never blocks development. Read `.agents/skills/herdr-app-always-goes-live/SKILL.md` before Herdr UI/config edits. Sync only authorized and available.
 
-## Workflow for a UI or feature change
+## Scope & progress
 
-1. State the goal as the change a person would see.
-2. `find` / `outline` / `where` before writing. If the component exists, reuse or extend it;
-   do not create a second implementation.
-3. Locate the page: `pages`, then `open <node>`; `tree` shows what is currently on screen.
-4. Edit the file the index names. Add or keep a stable id (`.id("<mod>-<name>")`) and an
-   accessible label (`.accessibility_label("what it does")`) on every interactive control.
-5. Test the mod, rebuild managed outputs, then open the page and verify with `tree`/`click`.
-6. Report the commands you ran and anything you could not verify (for example a locked Mac).
+- #38 architecture/config/naming/discovery; #37 build readiness; #34 branch distribution; #35 toolchain. Legacy manifests/paths/JS are debt, not precedent. No alternate build pipeline or unrelated scope expansion.
+- For Epic/task work, read `.agents/skills/epic-management/SKILL.md`; active Epics live in `docs/epic-management/`. Own assigned tasks through verified output and acceptance. Keep reference contracts and machine-consumed inventories current.
 
-## Editing rules
+## Discovery
 
-- Herdr native API first: `herdr-app` (`shot`, `do`, `status`, `ls`, `check`), `hc`, and the
-  `herdr` module (`run`, `shared`, `setShared`, `openOverlay`, `exec`, `nextCommand`). Do not
-  add a custom bridge, parser or window helper for something Herdr already exposes.
-- Edit `orca-ui/shared/<file>.js`, never a copy in `mods/`: the last line of a copy says
-  `Generated from ...`. Run `npx --no-install vp pack && npx --no-install vpx src/tooling/build-orca-ui.ts --out .` after the edit.
-- A mod listed under `orca-ui/features/**/manifest.json` is edited in its feature folder, then
-  regenerated; see `README.md` > How the repo is organized.
-- A mod may import only files in its own folder. Cross-mod code belongs in `orca-ui/shared/`.
-- Never edit a generated copy to "try" something. Re-run the builder.
-- Before changing UI files, follow `.agents/skills/herdr-app-always-goes-live/SKILL.md` (repo and live
-  config must match). Live input needs an unlocked Mac with Herdr frontmost; `open`, `shot` and
-  `tree` work while locked.
+Before edits, use `vpx src/tooling/ui.ts` subcommands: `find button`, `where <id>`, `outline <mod>`, `pages`, `config find <term>`, `tree --map` (live). Read cohesive relevant source/dependencies. Source-derived index: update maps/tests/skills/docs with renames. Current package.json/CI override old command examples. No DOM; live tree = OCR/geometry (text collisions possible); live input needs eligible unlocked desktop. Never invent native capabilities/commands.
 
-## Checks (run the narrowest set that covers the change)
+## Verification
 
-```sh
-node --test mods/<mod>                 # that mod
-node --test scripts/ui-index.test.mjs  # after touching the index or CLI
-herdr-app check mods/<mod>             # load the mod once; never against the live path
-npx --no-install vp pack && npx --no-install vpx src/tooling/build-orca-ui.ts --check --out .
-npm ci && npx --no-install vp lint mods scripts orca-ui
-```
-
-Quality gates, CI and the error-to-file lookup (`scripts/where-error.mjs`) are described in
-`README.md` > How the repo is organized.
-
-## Where things are
-
-| Path                   | What                                           |
-| ---------------------- | ---------------------------------------------- |
-| `layouts/orca.json`    | the window, and which mod mounts in each block |
-| `mods/orca-*`          | delivered mods (generated copies included)     |
-| `orca-ui/features/**`  | source of generated mods + their manifest      |
-| `orca-ui/shared/`      | helpers copied into mods; edit here            |
-| `scripts/ui.mjs`       | the discovery + live-drive CLI                 |
-| `scripts/ui-index.mjs` | source parser behind the CLI                   |
-| `ui-snapshot/`         | native screenshot/OCR/AX suite used by CI      |
-
-## Deliberate gaps (do not re-invent)
-
-- No DOM, no browser. `tree` is OCR + geometry, not a semantic accessibility tree: macOS
-  exposes only Herdr's menu bar to AX, and GPUI does not publish per-node accessibility.
-- `tree --map` matches exact normalized text, so terminal output can collide with a UI string.
-  Confirm a match with `where` before editing.
-- `click`/`type` need an unlocked desktop. Use `open` and `do` for navigation in automation.
-- Component composition is per-mod by design: a shared helper is copied, not imported, because
-  Herdr rejects cross-folder imports. Edit the single source in `orca-ui/shared/`.
+- Native (`native-*`, UI E2E, screenshots, benchmarks) is separate acceptance, not development prerequisite. Missing native infrastructure MUST NOT stop/defer/reduce work or trigger human intervention alone. Continue independent work; only actual dependencies/demonstrated failures block affected tasks. Record native unavailable as NOT RUN, never PASSED. Use designated native CI when available; fix evidenced failures. Never weaken/remove/bypass native checks or compatibility.
+- Complete all available non-native checks: relevant dependency/naming/config/ID/native-reuse, types, lint, unit/logic tests, architecture/config, build. Use existing narrow checks; no unrelated compiler/heavy routine benchmark. Run available native behavior checks. Report exact commands/results, unverified behavior and remaining work; no completion without required non-native verification. Preserve approved before/after AI readability benchmark outside routine CI. No unauthorized publication/merge.

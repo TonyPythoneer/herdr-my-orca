@@ -1,0 +1,7 @@
+export const DIALOG_BUTTON__HEIGHT_PX = 32;
+export const DIALOG_BUTTON__RADIUS_PX = 6;
+export const DIALOG_BUTTON__PADDING_X_PX = 12;
+export const DIALOG_BUTTON__PADDING_Y_PX = 0;
+export const DIALOG_BUTTON__TEXT_SIZE_PX = 12;
+export const DIALOG_BUTTON__ICON_GAP_PX = 6;
+export const DIALOG_BUTTON__DISABLED_OPACITY = 0.4;

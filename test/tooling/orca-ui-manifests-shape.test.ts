@@ -384,7 +384,7 @@ const BUILD_ENTRY_CASES = {
       edit(r, BUILD_MANIFEST, (m) => {
         m.entries.push({
           id: "x",
-          source: "src/mods/orca-files/tool.ts",
+          source: "src/components/orca-files/tool.ts",
           output: "mods/orca-files/tool.js",
           extra: true,
         });
@@ -396,7 +396,7 @@ const BUILD_ENTRY_CASES = {
       edit(r, BUILD_MANIFEST, (m) => {
         m.entries.push({
           id: "Bad ID",
-          source: "src/mods/orca-files/tool.ts",
+          source: "src/components/orca-files/tool.ts",
           output: "mods/orca-files/tool.js",
         });
       }),
@@ -414,7 +414,7 @@ const BUILD_ENTRY_CASES = {
       edit(r, BUILD_MANIFEST, (m) => {
         m.entries.push({
           id: "x",
-          source: "src/mods/orca-files/tool.js",
+          source: "src/components/orca-files/tool.js",
           output: "mods/orca-files/tool.js",
         });
       }),
@@ -427,25 +427,25 @@ const BUILD_ENTRY_CASES = {
       }),
     /inside src/,
   ],
-  "an output that does not mirror its source": [
+  "an output outside its mod directory": [
     (r) => {
-      write(r, "src/mods/orca-files/tool.ts", "export {};\n");
+      write(r, "src/components/orca-files/tool.ts", "export {};\n");
       edit(r, BUILD_MANIFEST, (m) => {
         m.entries.push({
           id: "x",
-          source: "src/mods/orca-files/tool.ts",
-          output: "mods/orca-files/other.js",
+          source: "src/components/orca-files/tool.ts",
+          output: "mods/tool.js",
         });
       });
     },
-    /must mirror/,
+    /must be mods\/<mod>\/<name>\.js/,
   ],
   "a missing source": [
     (r) =>
       edit(r, BUILD_MANIFEST, (m) => {
         m.entries.push({
           id: "x",
-          source: "src/mods/orca-files/tool.ts",
+          source: "src/components/orca-files/tool.ts",
           output: "mods/orca-files/tool.js",
         });
       }),
@@ -453,11 +453,11 @@ const BUILD_ENTRY_CASES = {
   ],
   "an output for a missing mod": [
     (r) => {
-      write(r, "src/mods/orca-missing/tool.ts", "export {};\n");
+      write(r, "src/components/orca-missing/tool.ts", "export {};\n");
       edit(r, BUILD_MANIFEST, (m) => {
         m.entries.push({
           id: "x",
-          source: "src/mods/orca-missing/tool.ts",
+          source: "src/components/orca-missing/tool.ts",
           output: "mods/orca-missing/tool.js",
         });
       });
@@ -475,14 +475,18 @@ for (const [name, [mutate, pattern]] of Object.entries(BUILD_ENTRY_CASES)) {
 
 it("build entries reject duplicate ids and sources", () => {
   const root = fixture(fixtureContext);
-  write(root, "src/mods/orca-files/first.ts", "export {};\n");
-  write(root, "src/mods/orca-files/second.ts", "export {};\n");
+  write(root, "src/components/orca-files/first.ts", "export {};\n");
+  write(root, "src/components/orca-files/second.ts", "export {};\n");
   edit(root, BUILD_MANIFEST, (m) => {
     m.entries.push(
-      { id: "same-id", source: "src/mods/orca-files/first.ts", output: "mods/orca-files/first.js" },
       {
         id: "same-id",
-        source: "src/mods/orca-files/second.ts",
+        source: "src/components/orca-files/first.ts",
+        output: "mods/orca-files/first.js",
+      },
+      {
+        id: "same-id",
+        source: "src/components/orca-files/second.ts",
         output: "mods/orca-files/second.js",
       },
     );
@@ -490,46 +494,46 @@ it("build entries reject duplicate ids and sources", () => {
   rejectsBuild(root, /entry id same-id is declared twice/);
 
   const second = fixture(fixtureContext);
-  write(second, "src/mods/orca-files/first.ts", "export {};\n");
+  write(second, "src/components/orca-files/first.ts", "export {};\n");
   edit(second, BUILD_MANIFEST, (m) => {
     m.entries.push(
       {
         id: "first-id",
-        source: "src/mods/orca-files/first.ts",
+        source: "src/components/orca-files/first.ts",
         output: "mods/orca-files/first.js",
       },
       {
         id: "second-id",
-        source: "src/mods/orca-files/first.ts",
+        source: "src/components/orca-files/first.ts",
         output: "mods/orca-files/first.js",
       },
     );
   });
-  rejectsBuild(second, /source src\/mods\/orca-files\/first\.ts is declared twice/);
+  rejectsBuild(second, /source src\/components\/orca-files\/first\.ts is declared twice/);
 });
 
 it("build entries reject pack ids and output paths already owned elsewhere", () => {
   const root = fixture(fixtureContext);
   write(root, "src/shared/clip-ts.ts", "export {};\n");
-  write(root, "src/mods/orca-files/tool.ts", "export {};\n");
+  write(root, "src/components/orca-files/tool.ts", "export {};\n");
   edit(root, SHARED_MANIFEST, (m) => {
     m.files.push({ source: "src/shared/clip-ts.ts", outputs: ["mods/orca-files/clip-ts.js"] });
   });
   edit(root, BUILD_MANIFEST, (m) => {
     m.entries.push({
       id: "clip-ts",
-      source: "src/mods/orca-files/tool.ts",
+      source: "src/components/orca-files/tool.ts",
       output: "mods/orca-files/tool.js",
     });
   });
   rejectsBuild(root, /Pack entry id clip-ts is already declared/);
 
   const second = fixture(fixtureContext);
-  write(second, "src/mods/orca-files/main.ts", "export {};\n");
+  write(second, "src/components/orca-files/main.ts", "export {};\n");
   edit(second, BUILD_MANIFEST, (m) => {
     m.entries.push({
       id: "files-main",
-      source: "src/mods/orca-files/main.ts",
+      source: "src/components/orca-files/main.ts",
       output: "mods/orca-files/main.js",
     });
   });

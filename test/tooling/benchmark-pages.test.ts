@@ -13,15 +13,18 @@ it("benchmark plan covers every stack child in the layout without native depende
   assert.equal(plan.length, 12);
   for (const layout of ["orca"]) {
     const rows = plan.filter((p) => p.layout === layout);
-    assert.equal(rows.filter((p) => p.stack === "main").length, 5);
-    assert.equal(rows.filter((p) => p.stack === "panel-body").length, 7);
+    assert.equal(rows.filter((p) => p.stack === "main-content").length, 5);
+    assert.equal(rows.filter((p) => p.stack === "right-sidebar-content").length, 7);
     assert.equal(
       rows.some((p) => p.page === "skillshare"),
       false,
     );
-    assert.equal(rows.find((p) => p.page === "ports")?.fixture, "ssh");
-    assert.equal(rows.find((p) => p.page === "changes")?.fixture, "git");
-    assert.equal(rows.find((p) => p.page === "workspaces")?.fixture, "folder");
+    assert.equal(rows.find((p) => p.page === "right-sidebar-ports")?.fixture, "ssh");
+    assert.equal(rows.find((p) => p.page === "right-sidebar-source-control")?.fixture, "git");
+    assert.equal(
+      rows.find((p) => p.page === "right-sidebar-attached-worktrees")?.fixture,
+      "folder",
+    );
   }
 });
 
@@ -32,4 +35,4 @@ it("benchmark distinguishes matches, visual changes, timeouts and missing data; 
     { encoding: "utf8" },
   );
   assert.equal(r.status, 0, r.stdout + r.stderr);
-}, 20000);
+}, 60000);

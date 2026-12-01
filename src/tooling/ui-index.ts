@@ -1,9 +1,56 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { basename, join, relative, sep } from "node:path";
-import { pathToFileURL } from "node:url";
+import { basename, dirname, join, relative, sep } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import type { Component, Indexed, Mod, Page, SharedHelper } from "../../types/herdr/ui-tooling";
 
 export const SCHEMA_VERSION = 1;
+
+const UI_ID_DIRECTORY = fileURLToPath(new URL("../config/definitions/ui-ids/", import.meta.url));
+const UI_ID_CONSTANT = /export const ([A-Z][A-Z0-9_]*) =\s*"([^"]*)";/g;
+const UI_ID_REFERENCE =
+  /\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*__[A-Z0-9]+(?:_[A-Z0-9]+)*_ID(?:_PREFIX)?\b/g;
+let uiIdValues: Map<string, string> | undefined;
+
+function loadUiIdValues(): Map<string, string> {
+  uiIdValues ??= new Map(
+    readdirSync(UI_ID_DIRECTORY)
+      .filter((file) => file.endsWith(".ts"))
+      .flatMap((file) =>
+        [...readFileSync(join(UI_ID_DIRECTORY, file), "utf8").matchAll(UI_ID_CONSTANT)].map(
+          ([, constant, value]): [string, string] => [constant, value],
+        ),
+      ),
+  );
+  return uiIdValues;
+}
+
+function declaredUiIds(body: string, file: string): string[] {
+  if (file.startsWith("src/config/")) return [];
+  const values = new Set(loadUiIdValues().values());
+  return [...body.matchAll(STRING_LITERAL)]
+    .map((m) => m[2])
+    .filter((text) => values.has(text) && !text.endsWith("-"));
+}
+
+function uiIdValueOf(name: string): string | undefined {
+  return loadUiIdValues().get(name);
+}
+
+export function uiIdNames(value: string): string[] {
+  return [...loadUiIdValues()].filter(([, candidate]) => candidate === value).map(([name]) => name);
+}
+
+function resolveUiIdReferences(body: string): string {
+  return body
+    .replace(
+      /\$\{\s*([A-Z][A-Z0-9_]*_ID_PREFIX)\s*\}/g,
+      (match, name: string) => uiIdValueOf(name) ?? match,
+    )
+    .replace(UI_ID_REFERENCE, (name) => {
+      const value = uiIdValueOf(name);
+      return value === undefined ? name : `"${value}"`;
+    });
+}
 const SKIP_FILE = /\.test\.(?:js|mjs|ts|mts)$|\.loader\.(?:js|mjs|ts|mts)$|\.json$/;
 
 const DECL =
@@ -13,12 +60,24 @@ const UI_CALL =
   /\b(?:div|h_flex|v_flex|svg|image|Button|IconButton|Input|InputState|TextareaState|Table|List|Link|Scrollbar)\s*\(/;
 const CLICK = /\.on_click\s*\(/;
 
-export const SHARED_CONTROLS = ["IconButton", "DialogButton"];
+export const SHARED_CONTROLS = [
+  "IconButton",
+  "DialogButton",
+  "ToggleSwitch",
+  "SettingsToggleSwitch",
+];
 
 export const SHARED_CONTROL_FILES = new Set([
-  "src/shared/icon-button.ts",
-  "src/shared/dialog-button.ts",
+  "src/primitives/icon-button.ts",
+  "src/primitives/dialog-button.ts",
+  "src/primitives/toggle-switch.ts",
+  "src/primitives/settings-toggle-switch.ts",
 ]);
+function sharedControlRoles(body: string): string[] {
+  if (!CONTROL_CALL.test(body)) return [];
+  return /(?<!function\s+)\b(?:Settings)?ToggleSwitch\s*\(/.test(body) ? ["switch"] : ["button"];
+}
+
 const CONTROL_CALL = new RegExp(`(?<!function\\s+)\\b(?:${SHARED_CONTROLS.join("|")})\\s*\\(`);
 
 const CONTROL_LITERALS = new RegExp(
@@ -27,8 +86,25 @@ const CONTROL_LITERALS = new RegExp(
 );
 const ICON_TOOLTIP = /\btooltip:\s*(["'`])([^"'`]+)\1/g;
 const QUOTED = (name: string) => new RegExp(`\\.${name}\\(\\s*["'\`]([^"'\`]+)["'\`]`, "g");
+const CALL_START = (name: string) => new RegExp(`\\.${name}\\(`, "g");
+const STRING_LITERAL = /(["'`])([^"'`\n]+)\1/g;
+function callArguments(body: string, name: string): string[] {
+  return [...body.matchAll(CALL_START(name))].map((start) => {
+    let depth = 1;
+    let end = start.index + start[0].length;
+    for (; end < body.length && depth > 0; end++) {
+      if (body[end] === "(") depth++;
+      if (body[end] === ")") depth--;
+    }
+    return body.slice(start.index + start[0].length, end - 1);
+  });
+}
 const attr = (body: string, name: string): string[] =>
-  [...body.matchAll(QUOTED(name))].map((m) => m[1].trim()).filter(Boolean);
+  name === "id"
+    ? callArguments(body, name)
+        .flatMap((args) => [...args.matchAll(STRING_LITERAL)].map((m) => m[2].trim()))
+        .filter(Boolean)
+    : [...body.matchAll(QUOTED(name))].map((m) => m[1].trim()).filter(Boolean);
 const iconButtonIds = (body: string): string[] =>
   [...body.matchAll(CONTROL_LITERALS)].map((m) => m[2].trim());
 const iconButtonLabels = (body: string): string[] =>
@@ -120,7 +196,7 @@ interface ComponentParts {
 
 function component(parts: ComponentParts): Component {
   const bodyLines = parts.lines.slice(parts.start, parts.end);
-  const body = bodyLines.join("\n");
+  const body = resolveUiIdReferences(bodyLines.join("\n"));
   return {
     id: `${parts.mod}:${parts.fileName}:${parts.label}`,
     name: parts.name,
@@ -131,8 +207,8 @@ function component(parts: ComponentParts): Component {
     exported: parts.exported,
     kind: kindOf(body),
     description: "",
-    ids: unique([...attr(body, "id"), ...iconButtonIds(body)]),
-    roles: unique([...attr(body, "role"), ...(CONTROL_CALL.test(body) ? ["button"] : [])]),
+    ids: unique([...attr(body, "id"), ...declaredUiIds(body, parts.file), ...iconButtonIds(body)]),
+    roles: unique([...attr(body, "role"), ...sharedControlRoles(body)]),
     labels: unique([...attr(body, "accessibility_label"), ...iconButtonLabels(body)]),
     labelFor: controlLabelFor(body),
     controlIds: unique(iconButtonIds(body)),
@@ -252,6 +328,7 @@ function attachMods(root: string, inPlace: InPlaceEntry[]): Record<string, Mod> 
     mods[entry.mod] = {
       name: entry.mod,
       description: entry.description ?? "",
+      searchTerms: entry.searchTerms,
       area: entry.area,
       files: entry.files ?? [],
       tests: entry.tests ?? [],
@@ -349,6 +426,7 @@ interface InPlaceEntry {
   mod: string;
   name: string;
   description?: string;
+  searchTerms?: string[];
   area?: string;
   files?: string[];
   tests?: string[];
@@ -400,24 +478,29 @@ function generatedOutputs(root: string): Set<string> {
   return outputs;
 }
 
+function buildEntrySources(root: string, mod: string): string[] {
+  const buildEntriesPath = join(root, "src", "build-entries.json");
+  if (!existsSync(buildEntriesPath)) return [];
+  return (JSON.parse(readFileSync(buildEntriesPath, "utf8")).entries ?? [])
+    .filter(
+      (entry: { source?: unknown; output?: unknown }) =>
+        typeof entry.source === "string" &&
+        typeof entry.output === "string" &&
+        entry.output.startsWith(`mods/${mod}/`),
+    )
+    .map((entry: { source: string }) => entry.source);
+}
+
 function sourceLocation(
   root: string,
   mod: string,
   feature: FeatureMapEntry | undefined,
   generated: Set<string>,
 ): SourceLocation {
+  const typedSources = buildEntrySources(root, mod);
+  const deliveredDir = `mods/${mod}`;
   if (feature) {
-    const prefix = feature.manifest?.source ?? `mods/${mod}`;
-    const buildEntriesPath = join(root, "src", "build-entries.json");
-    const buildEntries = existsSync(buildEntriesPath)
-      ? (JSON.parse(readFileSync(buildEntriesPath, "utf8")).entries ?? [])
-      : [];
-    const typedSources = buildEntries
-      .filter(
-        (entry: { source?: string }) =>
-          typeof entry.source === "string" && entry.source.startsWith(`src/mods/${mod}/`),
-      )
-      .map((entry: { source: string }) => entry.source);
+    const prefix = feature.manifest?.source ?? deliveredDir;
     const featureFiles =
       feature.manifest?.files?.filter((file) => /\.(?:js|mjs|ts|mts)$/.test(file)) ??
       readDirFiles(join(root, prefix));
@@ -425,50 +508,93 @@ function sourceLocation(
       files: [...featureFiles.map((file) => `${prefix}/${file}`), ...typedSources],
     };
   }
-  const sourceDir = join("src", "mods", mod);
-  const deliveredDir = `mods/${mod}`;
-  if (!existsSync(join(root, sourceDir))) {
-    return {
-      files: deliveredFiles(root, deliveredDir, null).filter((file) => !generated.has(file)),
-    };
-  }
-  const sourceFiles = readDirFiles(join(root, sourceDir)).map((file) => `${sourceDir}/${file}`);
   return {
     files: [
-      ...sourceFiles,
+      ...typedSources,
       ...deliveredFiles(root, deliveredDir, null).filter((file) => !generated.has(file)),
     ],
   };
 }
 
-function modTests(root: string, name: string, feature: FeatureMapEntry | undefined): string[] {
+function sourceTreeComponents(root: string, indexed: Set<string>): Component[] {
+  const out: Component[] = [];
+  for (const dir of ["src/components", "src/primitives", "src/composables"]) {
+    for (const name of readDirFiles(join(root, dir))) {
+      const file = `${dir}/${name}`;
+      if (!file.endsWith(".ts") || file.endsWith(".test.ts") || indexed.has(file)) continue;
+      out.push(
+        ...parseComponents(
+          readFileSync(join(root, file), "utf8"),
+          file.split("/").slice(1, -1).join("/"),
+          file,
+        ),
+      );
+    }
+  }
+  return out;
+}
+
+const TEST_IMPORT_SPECIFIER =
+  /(?:\bfrom\s*|\bimport\s*\(\s*|\bvi\.(?:mock|doMock|importActual|importMock)\(\s*)["'](\.{1,2}\/[^"']+)["']/g;
+
+function importedTests(root: string, files: string[]): string[] {
+  const wanted = new Set(files.map((file) => file.replace(/\.(?:js|mjs|ts|mts)$/, "")));
+  return readTestFiles(join(root, "test"), "test/").filter((test) =>
+    [...readFileSync(join(root, test), "utf8").matchAll(TEST_IMPORT_SPECIFIER)].some(([, spec]) =>
+      wanted.has(join(dirname(test), spec).replace(/\.(?:js|mjs|ts|mts)$/, "")),
+    ),
+  );
+}
+
+function modTests({
+  root,
+  name,
+  feature,
+  files,
+  inPlace,
+  helpers,
+}: {
+  root: string;
+  name: string;
+  feature: FeatureMapEntry | undefined;
+  files: string[];
+  inPlace: string[];
+  helpers: SharedHelper[];
+}): string[] {
   const prefix = feature?.manifest?.source ?? `mods/${name}`;
   const declared = feature
     ? (feature.manifest?.tests
         ?.filter((file) => /\.test\.(?:js|mjs|ts|mts)$/.test(file))
         .map((file) => `${prefix}/${file}`) ?? [])
-    : [];
-  const typed = feature
-    ? readTestFiles(join(root, "test", "mods", name), `test/mods/${name}/`)
-    : [];
-  return [...new Set([...declared, ...typed])].filter((test) => existsSync(join(root, test)));
+    : inPlace;
+  const sharedSources = helpers.flatMap((helper) =>
+    helper.outputs.some((output) => output.startsWith(`mods/${name}/`)) ? [helper.source] : [],
+  );
+  return [...new Set([...declared, ...importedTests(root, [...files, ...sharedSources])])].filter(
+    (path) => existsSync(join(root, path)),
+  );
 }
 
-function attachFiles(
-  root: string,
-  mods: Record<string, Mod>,
-  components: Component[],
-  featureMods: Map<string, FeatureMapEntry>,
-): void {
+function attachFiles({
+  root,
+  mods,
+  components,
+  featureMods,
+  helpers,
+}: {
+  root: string;
+  mods: Record<string, Mod>;
+  components: Component[];
+  featureMods: Map<string, FeatureMapEntry>;
+  helpers: SharedHelper[];
+}): void {
   const generated = generatedOutputs(root);
   for (const [name, mod] of Object.entries(mods)) {
     if (name === "shared") continue;
     const feature = featureMods.get(name);
     const { files } = sourceLocation(root, name, feature, generated);
     mod.files = files;
-    mod.tests = feature
-      ? modTests(root, name, feature)
-      : (mod.tests ?? []).filter((test) => existsSync(join(root, test)));
+    mod.tests = modTests({ root, name, feature, files, inPlace: mod.tests ?? [], helpers });
     if (!mod.tests.length) mod.tests = mod.files.filter((file) => /\.test\./.test(file));
     mod.componentCount = components.filter((item) => item.mod === name).length;
   }
@@ -509,6 +635,14 @@ export async function buildIndex(root: string): Promise<Indexed> {
   const components = readModComponents(root, mods, featureMods, helpers);
   const shared = sharedComponents(root, helpers);
   components.push(...shared);
+  const generated = generatedOutputs(root);
+  const indexed = new Set([
+    ...Object.keys(mods).flatMap(
+      (name) => sourceLocation(root, name, featureMods.get(name), generated).files,
+    ),
+    ...helpers.map((row) => row.source),
+  ]);
+  components.push(...sourceTreeComponents(root, indexed));
   mods.shared = {
     name: "shared",
     area: "shared",
@@ -523,7 +657,7 @@ export async function buildIndex(root: string): Promise<Indexed> {
   for (const [name, mod] of Object.entries(mods)) {
     mod.pageNodes = pages.filter((page) => page.mod === name).map((page) => page.node);
   }
-  attachFiles(root, mods, components, featureMods);
+  attachFiles({ root, mods, components, featureMods, helpers });
   return {
     schemaVersion: SCHEMA_VERSION,
     root,
@@ -564,6 +698,11 @@ interface IdEntry {
   role: string;
 }
 
+function idRole(item: Component, id: string): string {
+  if (item.controlIds?.includes(id)) return item.roles.includes("switch") ? "switch" : "button";
+  return (item.ids.length === 1 ? item.roles[0] : undefined) ?? "";
+}
+
 function collectIds(components: Component[]): Record<string, IdEntry> {
   const ids: Record<string, IdEntry> = {};
   for (const item of components) {
@@ -575,9 +714,7 @@ function collectIds(components: Component[]): Record<string, IdEntry> {
         line: item.line,
         component: item.name,
         label: item.labelFor?.[id] ?? (item.ids.length === 1 ? item.labels[0] : undefined) ?? "",
-        role: item.controlIds?.includes(id)
-          ? "button"
-          : ((item.ids.length === 1 ? item.roles[0] : undefined) ?? ""),
+        role: idRole(item, id),
       };
     }
   }
@@ -609,23 +746,64 @@ export function searchIndex(
     score?: number;
   }> = [];
   for (const [name, mod] of Object.entries(index.mods)) {
-    const hay = normalize([name, mod.description, mod.area].join(" "));
-    if (hay.includes(query))
-      hits.push({
-        type: "mod",
-        mod: name,
-        name,
-        description: mod.description ?? "",
-        file: `mods/${name}`,
-        line: 0,
-        score: normalize(name) === query ? 70 : 40,
-      });
+    const score = modSearchScore(mod, query);
+    if (score === null) continue;
+    hits.push({
+      type: "mod",
+      mod: name,
+      name,
+      description: mod.description ?? "",
+      file: canonicalModSource(mod) ?? `mods/${name}`,
+      line: 0,
+      score,
+    });
   }
   for (const item of index.components) {
     const score = componentScore(item, query);
     if (score) hits.push({ type: "component", ...item, score });
   }
-  return hits.sort((a, b) => b.score! - a.score! || a.name!.localeCompare(b.name!)).slice(0, limit);
+  const canonicalFirst = (hit: { file?: string }): number => (hit.file?.startsWith("src/") ? 0 : 1);
+  return hits
+    .sort(
+      (a, b) =>
+        b.score! - a.score! ||
+        canonicalFirst(a) - canonicalFirst(b) ||
+        a.name!.localeCompare(b.name!),
+    )
+    .slice(0, limit);
+}
+
+function canonicalModSource(mod: Mod): string | undefined {
+  return (
+    mod.files.find((file) => file.startsWith("src/") && /\/native-[^/]+\.tsx?$/.test(file)) ??
+    mod.files.find((file) => file.startsWith("src/"))
+  );
+}
+
+export function canonicalModEntry(
+  root: string,
+  mod: Mod,
+): { source: string; output: string } | undefined {
+  const source = canonicalModSource(mod);
+  if (!source) return undefined;
+  const file = join(root, "src", "build-entries.json");
+  if (!existsSync(file)) return undefined;
+  const entries = JSON.parse(readFileSync(file, "utf8")).entries ?? [];
+  const entry = entries.find(
+    (candidate: { source?: unknown; output?: unknown }) =>
+      candidate.source === source &&
+      typeof candidate.output === "string" &&
+      candidate.output.startsWith(`mods/${mod.name}/`),
+  );
+  if (!entry || typeof entry.output !== "string") return undefined;
+  return { source, output: entry.output };
+}
+
+function modSearchScore(mod: Mod, query: string): number | null {
+  if (normalize(mod.name) === query) return 100;
+  if (mod.searchTerms?.some((searchTerm) => normalize(searchTerm) === query)) return 95;
+  if (normalize([mod.name, mod.description, mod.area].join(" ")).includes(query)) return 40;
+  return null;
 }
 
 function componentScore(item: Component, query: string): number {
@@ -678,11 +856,24 @@ function componentEntity(item: Component): FoundEntity {
   };
 }
 
+function templatedId(index: Indexed, query: string): IdEntry | undefined {
+  const literalLength = (entry: IdEntry): number => entry.id.indexOf("${");
+  return Object.values(index.ids)
+    .filter(
+      (entry) =>
+        literalLength(entry) > 0 &&
+        query.startsWith(normalize(entry.id.slice(0, literalLength(entry)))),
+    )
+    .sort((a, b) => literalLength(b) - literalLength(a))[0];
+}
+
 export function findEntity(index: Indexed, term: string): FoundEntity | null {
   const query = normalize(term);
   if (!query) return null;
   const id = Object.values(index.ids).find((entry) => normalize(entry.id) === query);
   if (id) return { type: "id", ...id };
+  const templated = templatedId(index, query);
+  if (templated) return { type: "id", ...templated };
   const exact = index.components.find((item) =>
     item.labels.some((label) => normalize(label) === query),
   );

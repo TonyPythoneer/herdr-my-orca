@@ -104,7 +104,7 @@
     "cmd-shift-i": "orca-right-sidebar-header.ports",
     "ctrl-shift-b": "orca-header.toggle-sidebar",
     "ctrl-shift-e": "orca-header.toggle-panel",
-    "ctrl-alt-a": "orca-float-workspace.toggle",
+    "ctrl-alt-a": "orca-floating-workspace.toggle",
     "ctrl-shift-s": "mod.open:orca-split-menu"
   }
 }

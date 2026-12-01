@@ -1,13 +1,9 @@
-const MAX_LINES = 1500;
-const MAX_LINE_CHARS = 4e3;
-const TAB_WIDTH = 4;
-const UNTRACKED_PREVIEW_MAX = 20;
-const WIDTH_PER_CHAR = 7;
-const WIDTH_GUTTER = 50;
-const MIN_WIDTH = 300;
+import { DIFF_VIEWER__MAX_LINE_CHARACTER_COUNT, DIFF_VIEWER__MAX_LINE_COUNT, DIFF_VIEWER__TAB_WIDTH_CHARACTER_COUNT, DIFF_VIEWER__UNTRACKED_PREVIEW_MAX_LINE_COUNT } from "./diff-viewer.js";
+
+                                           
 const DIFF_HEADER = "diff --git ";
 const BLANK = " ";
-const ROW = {
+const DIFF_ROW_KIND = {
 	file: "F",
 	hunk: "@",
 	added: "+",
@@ -15,7 +11,7 @@ const ROW = {
 	context: " ",
 	plain: ""
 };
-const untab = (text) => text.replace(/[^\t]*\t/g, (chunk) => chunk.slice(0, -1).padEnd(chunk.length - 1 - (chunk.length - 1) % TAB_WIDTH + TAB_WIDTH));
+const untab = (text) => text.replace(/[^\t]*\t/g, (chunk) => chunk.slice(0, -1).padEnd(chunk.length - 1 - (chunk.length - 1) % 4 + 4));
 function diffFileLabel(line) {
 	const header = line.slice(11);
 	const quoted = /^"a\/((?:\\.|[^"\\])*)" "b\/((?:\\.|[^"\\])*)"$/.exec(header);
@@ -29,7 +25,7 @@ function diffRows(lines) {
 	let old = 0, next = 0;
 	return lines.map((line) => {
 		if (line.startsWith(DIFF_HEADER)) return {
-			kind: ROW.file,
+			kind: DIFF_ROW_KIND.file,
 			text: diffFileLabel(line)
 		};
 		const match = /^@@ -(\d+)(?:,\d+)? \+(\d+)/.exec(line);
@@ -37,22 +33,22 @@ function diffRows(lines) {
 			old = +match[1];
 			next = +match[2];
 			return {
-				kind: ROW.hunk,
+				kind: DIFF_ROW_KIND.hunk,
 				text: line
 			};
 		}
 		const kind = line[0];
-		if (kind === ROW.removed) return {
+		if (kind === DIFF_ROW_KIND.removed) return {
 			kind,
 			number: old++,
 			text: untab(line.slice(1)) || BLANK
 		};
-		if (kind === ROW.added) return {
+		if (kind === DIFF_ROW_KIND.added) return {
 			kind,
 			number: next++,
 			text: untab(line.slice(1)) || BLANK
 		};
-		if (kind === ROW.context) {
+		if (kind === DIFF_ROW_KIND.context) {
 			old++;
 			return {
 				kind,
@@ -61,17 +57,17 @@ function diffRows(lines) {
 			};
 		}
 		return {
-			kind: ROW.plain,
+			kind: DIFF_ROW_KIND.plain,
 			text: line
 		};
 	});
 }
-const clipLine = (line) => line.length > MAX_LINE_CHARS ? line.slice(0, MAX_LINE_CHARS) + "…" : line;
+const clipLine = (line) => line.length > 4e3 ? line.slice(0, DIFF_VIEWER__MAX_LINE_CHARACTER_COUNT) + "…" : line;
 function boundedLines(out, max) {
 	if (!out.length) return ["No text diff available"];
 	return out.length > max ? [...out.slice(0, max), `… diff cut at ${max} lines`] : out;
 }
-function diffLines(stdout, { files = false, max = MAX_LINES } = {}) {
+function diffLines(stdout, { files = false, max = DIFF_VIEWER__MAX_LINE_COUNT } = {}) {
 	const out = [];
 	let inHunk = false;
 	for (const l of stdout.replace(/\n$/, "").split("\n")) {
@@ -89,10 +85,9 @@ function diffLines(stdout, { files = false, max = MAX_LINES } = {}) {
 }
 function untrackedPreview(paths) {
 	return {
-		paths: paths.slice(0, UNTRACKED_PREVIEW_MAX),
-		omitted: Math.max(0, paths.length - UNTRACKED_PREVIEW_MAX)
+		paths: paths.slice(0, 20),
+		omitted: Math.max(0, paths.length - 20)
 	};
 }
-const diffWidth = (rows) => Math.max(300, ...rows.map((row) => (row.text.length + 1) * WIDTH_PER_CHAR + WIDTH_GUTTER));
 
-export { MIN_WIDTH, ROW, diffLines, diffRows, diffWidth, untrackedPreview };
+export { DIFF_ROW_KIND, diffLines, diffRows, untrackedPreview };

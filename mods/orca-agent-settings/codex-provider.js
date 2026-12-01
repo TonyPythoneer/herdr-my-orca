@@ -1,6 +1,7 @@
+import { MODEL_PROVIDER_KEY_HINT__DOT_COUNT, MODEL_PROVIDER_KEY_HINT__MIN_KEY_LENGTH, MODEL_PROVIDER_KEY_HINT__TAIL_LENGTH, MODEL__UNKNOWN_OUTPUT_CAP_COUNT, PI__COMPACTION_RESERVE_COUNT } from "./model-provider-policy.js";
+
+                                                 
 const OMLX = "omlx";
-const PI_COMPACTION_RESERVE = 16384;
-const UNKNOWN_OUTPUT_CAP = 8192;
 const PROVIDER_FILE = "model-providers.json";
 const TEST_ERRORS = {
 	connect: "Cannot connect",
@@ -37,9 +38,9 @@ function supportsCodingModel(info) {
 }
 function piModelLimits(info) {
 	const contextWindow = info?.contextWindow;
-	if (typeof contextWindow !== "number" || !Number.isSafeInteger(contextWindow) || contextWindow <= PI_COMPACTION_RESERVE) return null;
+	if (typeof contextWindow !== "number" || !Number.isSafeInteger(contextWindow) || contextWindow <= 16384) return null;
 	const reportedMaxTokens = info?.maxTokens;
-	const maxTokens = typeof reportedMaxTokens === "number" && Number.isSafeInteger(reportedMaxTokens) && reportedMaxTokens > 0 ? reportedMaxTokens : Math.min(UNKNOWN_OUTPUT_CAP, contextWindow);
+	const maxTokens = typeof reportedMaxTokens === "number" && Number.isSafeInteger(reportedMaxTokens) && reportedMaxTokens > 0 ? reportedMaxTokens : Math.min(MODEL__UNKNOWN_OUTPUT_CAP_COUNT, contextWindow);
 	return maxTokens <= contextWindow ? {
 		contextWindow,
 		maxTokens
@@ -110,7 +111,7 @@ function openCodeModelLimits(info) {
 	const reported = info?.maxTokens;
 	return {
 		context,
-		output: Math.min(typeof reported === "number" && Number.isSafeInteger(reported) && reported > 0 ? reported : UNKNOWN_OUTPUT_CAP, context)
+		output: Math.min(typeof reported === "number" && Number.isSafeInteger(reported) && reported > 0 ? reported : MODEL__UNKNOWN_OUTPUT_CAP_COUNT, context)
 	};
 }
 function openCodeModelEntry(provider, id, index) {
@@ -253,10 +254,9 @@ function slugId(name, taken) {
 	return id;
 }
 const KEY_HINT_DOTS = "•".repeat(12);
-const KEY_HINT_MIN_LENGTH = 8;
 function keyHint(key) {
 	const text = String(key ?? "");
-	return text.length >= KEY_HINT_MIN_LENGTH ? `${KEY_HINT_DOTS}${text.slice(-4)}` : KEY_HINT_DOTS;
+	return text.length >= 8 ? `${KEY_HINT_DOTS}${text.slice(-4)}` : KEY_HINT_DOTS;
 }
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const positiveInteger = (...values) => values.find((value) => typeof value === "number" && Number.isSafeInteger(value) && value > 0);

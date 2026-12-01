@@ -2,13 +2,14 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, realpathSync } from "node:fs";
 import { copyFile, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { register } from "node:module";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { loadManifests } from "./orca-ui-manifests.js";
 
 const root = new URL("../../", import.meta.url);
 const dist = new URL("../../tools/vite-plus-pilot/dist/", import.meta.url);
 
-type ManifestSource = { source: string; outputs: string[] };
+type ManifestSource = { source: string; outputs: string[]; packId?: string };
 type BuildEntry = { id: string; source: string; output: string };
 type ExportMap = Record<string, unknown>;
 type ViewportModule = ExportMap & {
@@ -89,7 +90,7 @@ export function compareViewport(
   label: string,
 ): void {
   compareExports(other, original, label);
-  for (const key of ["ROW", "FULL_ROWS", "VISIBLE_ROWS"])
+  for (const key of ["LIST_ITEM", "FULLY_VISIBLE_ITEM_COUNT", "VISIBLE_ITEM_COUNT"])
     assert.deepEqual(other[key], original[key], label);
   for (const count of [-1, 0, 1, 4, 5, 6, 100]) {
     assert.equal(other.scrolls(count), original.scrolls(count), label);
@@ -112,12 +113,12 @@ export function compareViewport(
 export function assertPlaceholderImports(code: string): void {
   assert.match(
     code,
-    /from ["']\.\/panel-motion\.js["']/,
+    /from ["']\.\/right-sidebar-motion\.js["']/,
     "placeholder import must resolve to its mod-local shared helper",
   );
   assert.doesNotMatch(
     code,
-    /(?:\.\.\/)+shared\/panel-motion/,
+    /(?:\.\.\/)+shared\/right-sidebar-motion/,
     "placeholder output must not import from the source tree",
   );
 }
@@ -191,9 +192,11 @@ async function stageBuildEntries(
       artifacts.set(artifact.href, pathToFileURL(join(stageRoot, entry.output)));
     }
     for (const row of typedManifestRows(sharedRows)) {
-      const sourceName = row.source.split("/").at(-1)?.replace(/\.ts$/, ".js") ?? "";
-      const artifact = new URL(`typed/${sourceName}`, dist);
-      for (const output of row.outputs) await stage(artifact, output);
+      const artifact = new URL(`typed/${row.packId ?? basename(row.source, ".ts")}.js`, dist);
+      for (const output of row.outputs) {
+        await stage(artifact, output);
+        artifacts.set(new URL(output, root).href, pathToFileURL(join(stageRoot, output)));
+      }
     }
   } catch (error) {
     await rm(stageRoot, { recursive: true, force: true });
@@ -206,12 +209,15 @@ export async function verifyManifestOutputs(
   rows: readonly ManifestSource[],
   delivery: boolean,
   load: (url: URL) => Promise<ExportMap>,
+  artifacts?: ReadonlyMap<string, URL>,
 ): Promise<void> {
   for (const row of rows) {
-    const sourceName = row.source.split("/").at(-1)?.replace(/\.ts$/, ".js") ?? "";
-    const candidate = await load(new URL(`typed/${sourceName}`, dist));
+    const candidateUrl =
+      artifacts?.get(new URL(row.outputs[0], root).href) ??
+      new URL(`typed/${row.packId ?? basename(row.source, ".ts")}.js`, dist);
+    const candidate = await load(candidateUrl);
     const original = await load(new URL(row.outputs[0], root));
-    if (row.source === "src/shared/list-viewport.ts")
+    if (row.source === "src/primitives/list-viewport.ts")
       compareViewport(
         candidate as ViewportModule,
         original as ViewportModule,
@@ -221,12 +227,12 @@ export async function verifyManifestOutputs(
     for (const path of row.outputs) {
       const copy = await load(new URL(path, root));
       compareExports(copy, original, path);
-      if (row.source === "src/shared/list-viewport.ts")
+      if (row.source === "src/primitives/list-viewport.ts")
         compareViewport(copy as ViewportModule, original as ViewportModule, path);
       if (delivery) {
         const packed = await load(new URL(`delivery/${path}`, dist));
         compareExports(packed, original, `packed ${path}`);
-        if (row.source === "src/shared/list-viewport.ts")
+        if (row.source === "src/primitives/list-viewport.ts")
           compareViewport(packed as ViewportModule, original as ViewportModule, `packed ${path}`);
       }
     }
@@ -253,20 +259,31 @@ async function main(): Promise<void> {
   const manifest = JSON.parse(
     await readFile(new URL("orca-ui/shared/manifest.json", root), "utf8"),
   ) as { files: ManifestSource[] };
-  const rows = typedManifestRows(manifest.files);
+  const loaded = loadManifests();
+  const rows = typedManifestRows(manifest.files).map((row) => {
+    const packId = loaded.table.get(row.outputs[0])?.packId;
+    assert.ok(packId, `missing pack ID for ${row.source}`);
+    return { ...row, packId };
+  });
   assert.ok(rows.length, "typed sources must be managed");
   const buildEntries = JSON.parse(
     await readFile(new URL("src/build-entries.json", root), "utf8"),
   ) as { entries: BuildEntry[] };
-  const staged = delivery ? null : await stageBuildEntries(buildEntries.entries, manifest.files);
+  const staged = await stageBuildEntries(buildEntries.entries, rows);
   try {
     register(new URL("../../scripts/gpui-stub-loader.mjs", import.meta.url));
-    const load = (url: URL): Promise<ExportMap> =>
-      import((staged?.artifacts.get(url.href) ?? url).href);
-    await verifyManifestOutputs(rows, delivery, load);
-    await verifyBuildEntries(buildEntries.entries, delivery, load, staged?.artifacts);
+    const load = (url: URL): Promise<ExportMap> => import(url.href);
+    await verifyManifestOutputs(rows, delivery, load, staged?.artifacts);
+    await verifyBuildEntries(
+      buildEntries.entries,
+      delivery,
+      load,
+      delivery ? undefined : staged.artifacts,
+    );
 
-    const piEntry = buildEntries.entries.find(({ id }) => id === "orca-agent-flyout-pi-provider");
+    const piEntry = buildEntries.entries.find(
+      ({ id }) => id === "orca-agent-launch-options-pi-provider",
+    );
     assert.ok(piEntry, "missing Pi provider build entry");
     const piArtifact = buildArtifact(piEntry, delivery);
     const piProvider = (await import(`${piArtifact.href}?verified=${Date.now()}`)).default as (
@@ -288,10 +305,10 @@ async function main(): Promise<void> {
     const originalPorts = await load(new URL(portsEntry.output, root));
     compareExports(portsModule, originalPorts, "status ports runtime output");
     console.log(
-      "Export shapes and configured runtime probes passed for typed sources, manifest outputs, and build entries.",
+      "Export shapes and configured runtime checks passed for typed sources, manifest outputs, and build entries.",
     );
   } finally {
-    if (staged) await rm(staged.root, { recursive: true, force: true });
+    await rm(staged.root, { recursive: true, force: true });
   }
 }
 

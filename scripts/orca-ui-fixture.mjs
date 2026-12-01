@@ -67,6 +67,21 @@ export function fixture(t) {
   write(root, `${FEATURE}/fixture/data.json`, "{}\n");
   write(root, "orca-ui/shared/clip.js", 'export const n = "clip.js";\n');
   write(root, "orca-ui/shared/transcript.js", 'export const n = "transcript.js"'); // no trailing LF
+  writeSharedManifest(root);
+  write(root, "mods/orca-files/extra.js", "// handwritten\n");
+  for (const mod of [
+    "orca-files",
+    "orca-changes",
+    "orca-handoff",
+    "orca-context-menu",
+    "orca-right-sidebar-placeholders",
+  ])
+    write(root, `mods/${mod}/mod.json`, "{}\n");
+  write(root, "mods/orca-right-sidebar-placeholders/main.js", "export default 2;\n");
+  return root;
+}
+
+export function writeSharedManifest(root) {
   write(
     root,
     "orca-ui/shared/manifest.json",
@@ -92,17 +107,6 @@ export function fixture(t) {
       2,
     ),
   );
-  write(root, "mods/orca-files/extra.js", "// handwritten\n");
-  for (const mod of [
-    "orca-files",
-    "orca-changes",
-    "orca-handoff",
-    "orca-context-menu",
-    "orca-right-sidebar-placeholders",
-  ])
-    write(root, `mods/${mod}/mod.json`, "{}\n");
-  write(root, "mods/orca-right-sidebar-placeholders/main.js", "export default 2;\n");
-  return root;
 }
 
 // Copy the scripts the where-error CLI needs, so its ROOT is the fixture.

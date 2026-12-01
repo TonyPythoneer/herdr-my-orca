@@ -572,9 +572,9 @@ def main():
                         seed_startup(config, info.get("herdr-appVersion",""))
                         proc=launch()
                         state=wait_ready(proc)
-                        select("main","main-terminals")
+                        select("main","terminals")
                         time.sleep(.5)
-                        main_page="main-terminals"
+                        main_page="terminals"
                         if state.get("layout") != "orca" or blocking_overlays(state):
                             raise RuntimeError("Relaunch did not restore clean Orca window")
                         viewport=measured_viewport(probe())
@@ -609,7 +609,7 @@ def main():
                         raise RuntimeError("Overlay remained after isolated relaunch")
                 def select(stack, child):
                     command("layout.select", stack=stack, child=child)
-                main_page="main-terminals"
+                main_page="terminals"
                 def setup(case):
                     nonlocal main_page, log_offset
                     desired_viewport=tuple(case.get("viewport",(1024,681)))
@@ -625,7 +625,7 @@ def main():
                         time.sleep(.7)
                     command("layout.show", id="left-sidebar")
                     command("layout.show", id="panel")
-                    select("panel-body","files")
+                    select("right-sidebar-body","files")
                     if case.get("group"):
                         # Wait for the real local Git group and primary checkout before toggling.
                         command("orca-sidebar-projects.expand-all")
@@ -647,12 +647,12 @@ def main():
                             wait_visible(["Find files"],region=RIGHT)
                         visible_click("Names",RIGHT)
                         wait_visible(["Find files"],region=RIGHT)
-                    desired_page=case.get("page","main-terminals")
+                    desired_page=case.get("page","terminals")
                     if main_page!=desired_page:
                         select("main",desired_page)
                         main_page=desired_page
                     if case.get("panel"):
-                        select("panel-body",case["panel"])
+                        select("right-sidebar-body",case["panel"])
                     time.sleep(.7)
                     for action in case.get("prepare",[]):
                         perform(action)

@@ -24,39 +24,36 @@ const context = {
 };
 
 const RENDER = `ORCA_PROBE_R
-    at panelFrame (/tmp/x/mods/orca-right-sidebar-placeholders/panel-motion.js?v=1:22:13)
+    at rightSidebarFrame (/tmp/x/mods/orca-right-sidebar-placeholders/right-sidebar-motion.js?v=1:22:13)
     at render (/tmp/x/mods/orca-right-sidebar-placeholders/main.js?v=1:40:37)`;
 
 it("TypeScript generated entries and shared copies omit unmapped runtime coordinates", () => {
   const [helper, entry] = locate(RENDER, table);
-  assert.equal(helper.edit, "src/shared/panel-motion.ts");
+  assert.equal(helper.edit, "src/components/right-sidebar/right-sidebar-motion.ts");
   assert.equal(helper.kind, "shared");
   assert.match(helper.note, /orca-right-sidebar-agents/);
   assert.equal(
     helper.note,
     "shared helper, copied into orca-files, orca-changes, orca-right-sidebar-agents, orca-right-sidebar-placeholders; runtime frame coordinates are not mapped to the source",
   );
-  assert.equal(helper.frame, "mods/orca-right-sidebar-placeholders/panel-motion.js:22:13");
-  assert.equal(entry.edit, "src/mods/orca-right-sidebar-placeholders/main.ts");
+  assert.equal(helper.frame, "mods/orca-right-sidebar-placeholders/right-sidebar-motion.js:22:13");
+  assert.equal(entry.edit, "src/components/right-sidebar/native-right-sidebar-placeholders.ts");
   assert.equal(entry.kind, "entry");
   assert.equal(
     entry.note,
-    "generated entry from src/mods/orca-right-sidebar-placeholders/main.ts; runtime frame coordinates are not mapped to the source",
+    "generated entry from src/components/right-sidebar/native-right-sidebar-placeholders.ts; runtime frame coordinates are not mapped to the source",
   );
   assert.equal(entry.frame, "mods/orca-right-sidebar-placeholders/main.js:40:37");
 });
 
 it("a migrated header entry points at its TypeScript source", () => {
   const [hit] = locate(
-    "at <anonymous> (/Users/u/.config/herdr-app/mods/orca-right-sidebar-header/panel-views.js?v=1:12:3)",
+    "at <anonymous> (/Users/u/.config/herdr-app/mods/orca-right-sidebar-header/right-sidebar-tool-views.js?v=1:12:3)",
     table,
   );
-  assert.equal(hit.edit, "src/mods/orca-right-sidebar-header/panel-views.ts");
-  assert.equal(hit.kind, "entry");
-  assert.match(
-    hit.note,
-    /generated entry from src\/mods\/orca-right-sidebar-header\/panel-views\.ts/,
-  );
+  assert.equal(hit.edit, "src/composables/right-sidebar/right-sidebar-tool-views.ts");
+  assert.equal(hit.kind, "shared");
+  assert.match(hit.note, /shared helper, copied into orca-header, orca-right-sidebar-header/);
 });
 
 it("the CLI reads stdin and fails when there is no frame", () => {
@@ -174,7 +171,7 @@ it("the last mods/ in a path is the frame, so a prefix containing mods/ still re
     "at x (/data/mods/u/.config/herdr-app/mods/orca-right-sidebar-header/main.js?v=1:3:1)",
     table,
   );
-  assert.equal(hit.edit, "src/mods/orca-right-sidebar-header/main.ts");
+  assert.equal(hit.edit, "src/components/right-sidebar/native-right-sidebar-header.ts");
   assert.equal(hit.frame, "mods/orca-right-sidebar-header/main.js:3:1");
   assert.equal(
     locate(
@@ -185,23 +182,19 @@ it("the last mods/ in a path is the frame, so a prefix containing mods/ still re
   );
 });
 
-it("an in-place mod with an app.mjs entry gets its tests, layouts and next in the hint", async () => {
+it("a generated app entry maps runtime frames to its TypeScript source", async () => {
   const { features, inPlace } = await import("../../orca-ui/app.mjs");
-  const [hit] = locate("at r (/p/mods/orca-agent-flyout/main.js:40:37)", table, {
+  const [hit] = locate("at r (/p/mods/orca-bottom-status-bar/main.js:40:37)", table, {
     features,
     inPlace,
   });
-  assert.equal(hit.kind, "in-place");
-  assert.equal(hit.edit, "mods/orca-agent-flyout/main.js:40:37");
-  assert.match(
+  assert.equal(hit.kind, "entry");
+  assert.equal(hit.edit, "src/components/bottom-status-bar/native-bottom-status-bar.ts");
+  assert.equal(
     hit.note,
-    /^edit this file in place; mod "orca-agent-flyout" is in app\.mjs; tests -; layouts -;/,
+    "generated entry from src/components/bottom-status-bar/native-bottom-status-bar.ts; runtime frame coordinates are not mapped to the source",
   );
-  const [chrome] = locate("at r (/p/mods/orca-status-bar/main.js:9)", table, {
-    features,
-    inPlace,
-  });
-  assert.match(chrome.note, /next mods\/orca-float-workspace\/main\.js$/);
+  assert.equal(hit.frame, "mods/orca-bottom-status-bar/main.js:40:37");
 });
 
 it("an in-place file that is a symlink out of its mod is reported as unknown, not as an edit target", () => {

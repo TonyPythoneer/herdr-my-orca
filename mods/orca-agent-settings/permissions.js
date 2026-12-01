@@ -167,12 +167,12 @@ function normalizePermissions(value) {
 	};
 	if (typeof value !== "object" || Array.isArray(value)) return { error: "agent-manager.json's `permissions` must be an object." };
 	const stored = value;
-	const fallback = stored.default ?? "own";
-	if (!isChoice(fallback)) return { error: `agent-manager.json's \`permissions.default\` must be one of ${PERMISSION_CHOICES.join(", ")}.` };
+	const defaultChoice = stored.default ?? "own";
+	if (!isChoice(defaultChoice)) return { error: `agent-manager.json's \`permissions.default\` must be one of ${PERMISSION_CHOICES.join(", ")}.` };
 	const overrides = normalizeOverrides(stored.overrides);
 	if ("error" in overrides) return { error: overrides.error };
 	return {
-		default: fallback,
+		default: defaultChoice,
 		overrides: overrides.overrides
 	};
 }

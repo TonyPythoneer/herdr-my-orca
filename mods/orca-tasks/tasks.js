@@ -1,64 +1,56 @@
-const TASKS_FILE = "tasks.json";
-const TASKS_VERSION = 1;
-const PING_PROMPT = "ping";
+import { TASK__CLAUDE_PING_ARGV, TASK__CLAUDE_RESET_PING_ID, TASK__CLAUDE_RESET_PING_NAME, TASK__CODEX_RESET_PING_ID, TASK__CODEX_RESET_PING_NAME, TASK__DEFAULT_CODEX_MODEL, TASK__DEFAULT_DELAY_SECONDS, TASK__NEW_TASK_ID_PREFIX, TASK__NEW_TASK_NAME, TASK__NEW_TASK_TIME_OF_DAY, TASK__NOTE_MAX_LENGTH, TASK__PING_PROMPT, TASK__RETRY_INTERVAL_MS, TASK__SCAN_COMMAND, TASK__SLOW_RETRY_AFTER_COUNT, TASK__SLOW_RETRY_INTERVAL_MS, TASK__TIMEOUT_MS, TASK__WINDOW_MINUTES, TASK__WRITE_ATTEMPT_COUNT } from "./task-policy.js";
+import { AGENT } from "./agent-catalog.js";
+import { TASKS_FILE, TASKS_VERSION } from "./tasks-storage.js";
+import { appHome, readTextFile, run, setShared, shared, writeTextFile } from "herdr";
+
+                              
+const FILE = `${appHome()}/${TASKS_FILE}`;
+const SHARED = {
+	text: "tasks.text",
+	config: "tasks.config",
+	error: "tasks.error",
+	resets: "tasks.resets",
+	state: "tasks.state",
+	request: "tasks.request"
+};
+const CHANGED_WHILE_SAVING = "tasks.json changed while saving; try again.";
+const CHANGED_WHILE_EDITING = "tasks.json changed while saving; cancel and reopen the editor.";
 const MS_PER_SECOND = 1e3;
 const MS_PER_MINUTE = 60 * MS_PER_SECOND;
-const WINDOW_MINUTES = {
-	h5: 300,
-	wk: 10080
+const PROVIDERS = {
+	claude: true,
+	codex: true
 };
-const WINDOW_LABEL = {
-	h5: "5h",
-	wk: "weekly"
-};
-const PROVIDER_LABEL = {
-	claude: "Claude",
-	codex: "Codex"
-};
-const RETRY_MS = 2 * MS_PER_MINUTE;
-const RETRY_SLOW_MS = 30 * MS_PER_MINUTE;
-const RETRY_SLOW_AFTER = 4;
-const NOTE_MAX = 300;
-const TASK_TIMEOUT_MS = 18e4;
-const DEFAULT_DELAY_SECONDS = 5;
 const NOT_RUN_CODE = -1;
 const DAILY_TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
 const prop = (value, key) => value?.[key];
 function defaultTasks(options = {}) {
-	const codexModel = typeof options.codexModel === "string" && options.codexModel ? options.codexModel : "gpt-5.6-luna";
+	const codexModel = typeof options.codexModel === "string" && options.codexModel ? options.codexModel : TASK__DEFAULT_CODEX_MODEL;
 	return {
 		version: 1,
 		tasks: [{
-			id: "claude-reset-ping",
-			name: "Claude reset ping",
+			id: TASK__CLAUDE_RESET_PING_ID,
+			name: TASK__CLAUDE_RESET_PING_NAME,
 			enabled: true,
 			agent: "claude",
 			trigger: {
 				type: "reset",
 				provider: "claude",
 				window: "h5",
-				delaySeconds: DEFAULT_DELAY_SECONDS
+				delaySeconds: 5
 			},
-			argv: [
-				"claude",
-				"-p",
-				PING_PROMPT,
-				"--model",
-				"haiku",
-				"--effort",
-				"low"
-			],
+			argv: [...TASK__CLAUDE_PING_ARGV],
 			cwd: null
 		}, {
-			id: "codex-reset-ping",
-			name: "Codex reset ping",
+			id: TASK__CODEX_RESET_PING_ID,
+			name: TASK__CODEX_RESET_PING_NAME,
 			enabled: true,
 			agent: "codex",
 			trigger: {
 				type: "reset",
 				provider: "codex",
 				window: "h5",
-				delaySeconds: DEFAULT_DELAY_SECONDS
+				delaySeconds: 5
 			},
 			argv: [
 				"codex",
@@ -68,7 +60,7 @@ function defaultTasks(options = {}) {
 				codexModel,
 				"-c",
 				"model_reasoning_effort=low",
-				PING_PROMPT
+				TASK__PING_PROMPT
 			],
 			cwd: null
 		}]
@@ -129,8 +121,8 @@ const objectOrNull = (value) => isObjectLike(value) ? value : null;
 const isArgvOfStrings = (argv) => Array.isArray(argv) && argv.length > 0 && argv.every((arg) => typeof arg === "string");
 const hasOwn = (object, key) => Object.hasOwn(object, key);
 function resetTriggerProblem(trigger, where) {
-	if (!hasOwn(PROVIDER_LABEL, trigger.provider)) return `${where} needs trigger.provider "claude" or "codex".`;
-	if (!hasOwn(WINDOW_MINUTES, trigger.window)) return `${where} needs trigger.window "h5" or "wk".`;
+	if (!hasOwn(PROVIDERS, trigger.provider)) return `${where} needs trigger.provider "claude" or "codex".`;
+	if (!hasOwn(TASK__WINDOW_MINUTES, trigger.window)) return `${where} needs trigger.window "h5" or "wk".`;
 	return null;
 }
 function triggerProblem(trigger, where) {
@@ -153,14 +145,29 @@ function serializeTasks(config) {
 		tasks: prop(config, "tasks") ?? []
 	}, null, 2)}\n`;
 }
+function sharedText() {
+	return shared(SHARED.text) ?? "";
+}
+const sharedTasksError = () => shared(SHARED.error) ?? "";
+const sharedConfig = () => shared(SHARED.config) ?? null;
+const sharedResets = () => shared(SHARED.resets) ?? {};
+const sharedTaskState = () => shared(SHARED.state) ?? {};
+async function adoptFreshText(expected) {
+	const fresh = await readTextFile(FILE).catch(() => null);
+	if (fresh === null || fresh === expected) return;
+	const parsedFresh = parseTasks(fresh);
+	setShared(SHARED.text, fresh);
+	setShared(SHARED.config, parsedFresh.config);
+	setShared(SHARED.error, parsedFresh.error ?? "");
+}
+async function commitTasks(text, expected, config) {
+	await writeTextFile(FILE, text, expected === "" ? null : expected);
+	setShared(SHARED.text, text);
+	setShared(SHARED.config, config);
+	setShared(SHARED.error, "");
+}
 function windowMinutes(window) {
-	return hasOwn(WINDOW_MINUTES, window) ? WINDOW_MINUTES[window] : WINDOW_MINUTES.h5;
-}
-function windowLabel(window) {
-	return hasOwn(WINDOW_LABEL, window) ? WINDOW_LABEL[window] : String(window ?? "");
-}
-function providerLabel(provider) {
-	return hasOwn(PROVIDER_LABEL, provider) ? PROVIDER_LABEL[provider] : String(provider ?? "");
+	return hasOwn(TASK__WINDOW_MINUTES, window) ? TASK__WINDOW_MINUTES[window] : TASK__WINDOW_MINUTES.h5;
 }
 function nextRunAt(task, ctx = {}) {
 	const now = ctx.now ?? Date.now();
@@ -188,10 +195,14 @@ function nextResetRun(task, trigger, resets, now) {
 	return Math.max(now, heldUntil);
 }
 const isUnmetered = (trigger, reported) => prop(trigger, "window") === "h5" && prop(reported, "metered5h") === false;
-function retryAt(lastAt, fails) {
-	return lastAt + (Number(fails ?? 1) < RETRY_SLOW_AFTER ? RETRY_MS : RETRY_SLOW_MS);
+function hasNoFiveHourLimit(task, resets) {
+	const trigger = prop(task, "trigger");
+	return prop(trigger, "type") === "reset" && isUnmetered(trigger, prop(resets, prop(trigger, "provider")));
 }
-const pingDelayMs = (trigger) => Math.max(0, Number(prop(trigger, "delaySeconds") ?? DEFAULT_DELAY_SECONDS)) * MS_PER_SECOND;
+function retryAt(lastAt, fails) {
+	return lastAt + (Number(fails ?? 1) < 4 ? TASK__RETRY_INTERVAL_MS : TASK__SLOW_RETRY_INTERVAL_MS);
+}
+const pingDelayMs = (trigger) => Math.max(0, Number(prop(trigger, "delaySeconds") ?? 5)) * MS_PER_SECOND;
 function isDue(task, ctx = {}) {
 	const next = nextRunAt(task, ctx);
 	return typeof next === "number" && next <= (ctx.now ?? Date.now());
@@ -227,28 +238,7 @@ function recordRun(task, run) {
 		fails
 	};
 }
-function describeTrigger(task) {
-	const trigger = prop(task, "trigger") ?? {};
-	if (prop(trigger, "type") === "daily") return `Every day at ${prop(trigger, "time")}`;
-	if (prop(trigger, "type") === "reset") return `At ${providerLabel(prop(trigger, "provider"))} ${windowLabel(prop(trigger, "window"))} reset`;
-	return "No trigger";
-}
-const SECONDS_PER_MINUTE = 60;
-const SECONDS_PER_HOUR = 3600;
-const SECONDS_PER_DAY = 24 * SECONDS_PER_HOUR;
-function formatCountdown(ms) {
-	const left = Math.round(Number(ms) / MS_PER_SECOND);
-	if (!Number.isFinite(left) || left <= 0) return "now";
-	if (left < SECONDS_PER_MINUTE) return `in ${left}s`;
-	if (left < SECONDS_PER_HOUR) return `in ${Math.floor(left / SECONDS_PER_MINUTE)}m`;
-	if (left < SECONDS_PER_DAY) return `in ${Math.floor(left / SECONDS_PER_HOUR)}h ${Math.floor(left % SECONDS_PER_HOUR / SECONDS_PER_MINUTE)}m`;
-	return `in ${Math.floor(left / SECONDS_PER_DAY)}d ${Math.floor(left % SECONDS_PER_DAY / SECONDS_PER_HOUR)}h`;
-}
-function formatClock(ms) {
-	const at = new Date(ms);
-	return `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`;
-}
-function tail(text, max = NOTE_MAX) {
+function tail(text, max = 300) {
 	const lines = String(text ?? "").split("\n").map((line) => line.trim()).filter(Boolean);
 	const line = lines.length ? lines[lines.length - 1] : "";
 	return line.length > max ? `${line.slice(0, max - 1)}…` : line;
@@ -286,8 +276,8 @@ function execOptions(task, options) {
 	};
 }
 function noteOf(result, code) {
-	const [preferred, fallback] = code === 0 ? [prop(result, "stdout"), prop(result, "stderr")] : [prop(result, "stderr"), prop(result, "stdout")];
-	return tail(preferred) || tail(fallback);
+	const [preferred, alternate] = code === 0 ? [prop(result, "stdout"), prop(result, "stderr")] : [prop(result, "stderr"), prop(result, "stdout")];
+	return tail(preferred) || tail(alternate);
 }
 const RESET_SCRIPT = `d="$HOME/.cache/herdr-usage"
 live=null; api=null
@@ -374,12 +364,12 @@ function codexResets(payload) {
 	if (!isObjectLike(payload)) return emptyResets();
 	const out = emptyResets();
 	const reported = [payload.primary, payload.secondary].find(isObjectLike);
-	if (reported) out.metered5h = Number(reported.window_minutes) === WINDOW_MINUTES.h5;
+	if (reported) out.metered5h = Number(reported.window_minutes) === TASK__WINDOW_MINUTES.h5;
 	const windows = [["h5", payload.primary], ["wk", payload.secondary]];
 	for (const [id, value] of windows) {
 		const window = isObjectLike(value) ? value : null;
 		if (!window) continue;
-		const bucket = Number(window.window_minutes) === WINDOW_MINUTES.wk ? "wk" : id;
+		const bucket = Number(window.window_minutes) === TASK__WINDOW_MINUTES.wk ? "wk" : id;
 		out[bucket] = newest(out[bucket], resetMs(window.resets_at));
 	}
 	return out;
@@ -401,5 +391,128 @@ function newest(a, b) {
 	if (b === null || b === void 0) return a;
 	return Math.max(a, b);
 }
+function messageOf(error) {
+	return error?.message ?? error;
+}
+const NOT_LOADED_MESSAGE = "tasks.json has not loaded yet; try again.";
+const isLoaded = () => shared(SHARED.text) != null;
+function scanTasks() {
+	try {
+		run(TASK__SCAN_COMMAND);
+	} catch {}
+}
+async function writeConfig(next, expected) {
+	try {
+		await commitTasks(serializeTasks(next), expected, next);
+	} catch {
+		return false;
+	}
+	scanTasks();
+	return true;
+}
+async function saveTaskMutation(mutate) {
+	if (!isLoaded()) return {
+		status: "invalid",
+		error: NOT_LOADED_MESSAGE
+	};
+	for (let attempt = 0; attempt < 2; attempt += 1) {
+		const expected = sharedText();
+		const parsed = parseTasks(expected);
+		if (!parsed.config) return {
+			status: "invalid",
+			error: parsed.error
+		};
+		let next;
+		try {
+			next = mutate(parsed.config);
+		} catch (error) {
+			return {
+				status: "invalid",
+				error: String(messageOf(error))
+			};
+		}
+		if (await writeConfig(next, expected)) return {
+			status: "saved",
+			config: next
+		};
+		await adoptFreshText(expected);
+	}
+	return {
+		status: "conflict",
+		error: CHANGED_WHILE_SAVING
+	};
+}
+async function saveTasksText(value) {
+	const parsed = parseTasks(value);
+	if (!parsed.config) return {
+		status: "invalid",
+		error: parsed.error
+	};
+	if (!isLoaded()) return {
+		status: "invalid",
+		error: NOT_LOADED_MESSAGE
+	};
+	const text = value.endsWith("\n") ? value : `${value}\n`;
+	const expected = sharedText();
+	try {
+		await commitTasks(text, expected, parsed.config);
+	} catch {
+		return {
+			status: "conflict",
+			error: CHANGED_WHILE_EDITING
+		};
+	}
+	scanTasks();
+	return { status: "saved" };
+}
+function requestTaskRun(id, at) {
+	setShared(SHARED.request, {
+		id,
+		at
+	});
+	run(TASK__SCAN_COMMAND);
+}
+function rewriteTask(config, id, change) {
+	return {
+		...config,
+		tasks: config.tasks.map((task) => task.id === id ? change(task) : task)
+	};
+}
+function toggleTask(config, id) {
+	return rewriteTask(config, id, (task) => ({
+		...task,
+		enabled: !task.enabled
+	}));
+}
+function removeTask(config, id) {
+	return {
+		...config,
+		tasks: config.tasks.filter((task) => task.id !== id)
+	};
+}
+function addDefaultTask(config, now) {
+	return {
+		...config,
+		tasks: [...config.tasks, {
+			id: `${TASK__NEW_TASK_ID_PREFIX}${now.toString(36)}`,
+			name: TASK__NEW_TASK_NAME,
+			enabled: false,
+			agent: AGENT.claude,
+			trigger: {
+				type: "daily",
+				time: TASK__NEW_TASK_TIME_OF_DAY
+			},
+			argv: [...TASK__CLAUDE_PING_ARGV],
+			cwd: null
+		}]
+	};
+}
+const editorFeedback = (outcome) => outcome.status === "saved" ? {
+	saved: true,
+	error: ""
+} : {
+	saved: false,
+	error: outcome.error
+};
 
-export { PING_PROMPT, RESET_SCRIPT, TASKS_FILE, TASKS_VERSION, TASK_TIMEOUT_MS, WINDOW_MINUTES, defaultTasks, describeTrigger, formatClock, formatCountdown, isDue, latestDaily, nextDaily, nextRunAt, parseResets, parseTasks, providerLabel, recordRun, resetMs, runTask, serializeTasks, tail, windowLabel, windowMinutes };
+export { CHANGED_WHILE_EDITING, CHANGED_WHILE_SAVING, RESET_SCRIPT, SHARED, addDefaultTask, adoptFreshText, commitTasks, defaultTasks, editorFeedback, hasNoFiveHourLimit, isDue, latestDaily, nextDaily, nextRunAt, parseResets, parseTasks, recordRun, removeTask, requestTaskRun, resetMs, rewriteTask, runTask, saveTaskMutation, saveTasksText, serializeTasks, sharedConfig, sharedResets, sharedTaskState, sharedTasksError, sharedText, tail, toggleTask, windowMinutes };

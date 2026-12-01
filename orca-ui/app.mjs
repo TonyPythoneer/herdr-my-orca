@@ -1,27 +1,13 @@
-// Orca UI entry point. Start reading here.
-//
-// This is the reading map for the Orca interface: each entry names the screen area a feature draws
-// and points at the next files to follow. The feature's `manifest.json` says which source files it
-// owns, the mod they build into, the layout slots that mount it, the keys it uses and its tests.
-// Herdr loads the built copies under `mods/`; those are delivery format, not edit locations.
-//
-// Only panel-head is a generated feature. Every other mod is edited in place under `mods/<mod>/`
-// and listed in `inPlace` below, with its layout mounts, keys, hand-offs and tests. Helpers several
-// mods import live in `orca-ui/shared/`; the builder copies each one into every mod that lists it.
-//
-// Herdr errors name the built copy (`mods/<mod>/<file>?v=1:<line>:<col>`). Do not open it: pipe
-// the error to `node scripts/where-error.mjs`, which prints the file and line to edit and the
-// entry below that owns it.
-import panelHead from "./features/right-sidebar/header/manifest.json" with { type: "json" };
+import rightSidebarHeader from "./features/right-sidebar/header/manifest.json" with { type: "json" };
 import shared from "./shared/manifest.json" with { type: "json" };
 
 export const features = [
   {
-    manifest: panelHead,
+    manifest: rightSidebarHeader,
     area: "panel",
-    // Right panel header: title strip, close button, and the view switcher that reveals
+    // Right sidebar header: title strip, close button, and the view switcher that reveals
     // files, changes, ports, or the harness panels.
-    description: "Right panel header and view switcher.",
+    description: "Right sidebar header and view switcher.",
     // A reveal ends in another mod: search selects `files`, then dispatches orca-files.search.
     next: ["mods/orca-files/main.js"],
   },
@@ -41,25 +27,27 @@ export const features = [
 // `next` are checked against the repo by scripts/orca-ui-manifests.test.js.
 export const inPlace = [
   {
-    mod: "orca-agent-flyout",
+    mod: "orca-agent-launch-options",
     area: "overlay-or-menu",
+    searchTerms: ["Agent Launch Options"],
     description:
       "Agent setup flyout with model, effort and option pickers beside a chosen agent row.",
     opens: ["tab.new(mod:orca-files)", "tab.new", "layout.select"],
     reachedBy: [
-      "overlay:flyout opened from an orca-tab-dropdown row chevron, props {menu,space,name,key,argv}",
+      "overlay:flyout opened from an orca-new-tab-menu row chevron, props {menu,space,name,key,argv}",
     ],
-    shared: ["orca-agent-flyout"],
+    shared: ["orca-agent-launch-options"],
     tests: [],
     next: ["mods/orca-files/main.js"],
   },
   {
     mod: "orca-agent-settings",
     area: "center",
+    searchTerms: ["Agent Settings"],
     description:
       "Settings-style page for the agent catalog: installs, commands, permissions, model providers.",
-    layouts: ["orca#main-agents", "orca#main-providers"],
-    props: "main-providers: props.page=providers; props.expand deep link via tab.new",
+    layouts: ["orca#agent-settings-page", "orca#model-providers-page"],
+    props: "model-providers: props.page=providers; props.expand deep link via tab.new",
     opens: ["layout.select"],
     reachedBy: ["tab: deep link tab.new {mod:orca-agent-settings, props:{expand}}"],
     shared: [
@@ -73,16 +61,18 @@ export const inPlace = [
   {
     mod: "orca-right-sidebar-agents",
     area: "panel-right",
-    description: "Agents panel: live agents above on-disk session history, with search and resume.",
-    layouts: ["orca#agent-sessions"],
+    description:
+      "Right sidebar Agents view: live agents above on-disk session history, with search and resume.",
+    layouts: ["orca#right-sidebar-agent-sessions"],
     opens: ["terminal.open", "agent.focus"],
     tests: [],
   },
   {
     mod: "orca-changes",
     area: "panel-right",
-    description: "Source Control panel: changed files, stage, discard, commit, push and create PR.",
-    layouts: ["orca#changes"],
+    description:
+      "Right sidebar Source Control view: changed files, stage, discard, commit, push and create PR.",
+    layouts: ["orca#right-sidebar-source-control"],
     opens: [
       "orca-diff.show",
       "pane.split(mod:orca-diff)",
@@ -96,15 +86,15 @@ export const inPlace = [
     next: ["mods/orca-diff/main.js", "mods/orca-files/main.js"],
   },
   {
-    mod: "orca-status-footer",
-    area: "status-bar",
+    mod: "orca-bottom-navigation",
+    area: "status-indicators",
     description:
       "The status bar's leftmost footer with Agents, Providers, Tasks, Settings and Help buttons; also keeps the task runner alive.",
-    layouts: ["orca#status-footer"],
+    layouts: ["orca#bottom-navigation"],
     opens: ["layout.select", "app.settings", "app.palette"],
     shared: ["tasks.config", "tasks.text", "tasks.state", "tasks.resets"],
     tests: [],
-    next: ["mods/orca-status-footer/scheduler.js", "mods/orca-tasks/main.js"],
+    next: ["mods/orca-bottom-navigation/scheduler.js", "mods/orca-tasks/main.js"],
   },
   {
     mod: "orca-confirm",
@@ -128,7 +118,7 @@ export const inPlace = [
     mod: "orca-files",
     area: "panel-right",
     description: "File explorer for the space folder: tree, previews, editing and a context menu.",
-    layouts: ["orca#files"],
+    layouts: ["orca#right-sidebar-explorer"],
     opens: [
       "orca-files.refresh",
       "orca-files.view",
@@ -141,7 +131,7 @@ export const inPlace = [
       "command:search",
       "command:refresh",
       "command:remove-<name>",
-      "tab/pane mod:orca-files from orca-tab-dropdown, orca-split-menu, orca-changes",
+      "tab/pane mod:orca-files from orca-new-tab-menu, orca-split-menu, orca-changes",
       "orca-right-sidebar-header reveals (search)",
     ],
     shared: [
@@ -154,17 +144,17 @@ export const inPlace = [
     next: ["mods/orca-confirm/main.js"],
   },
   {
-    mod: "orca-float-workspace",
+    mod: "orca-floating-workspace",
     area: "overlay-or-menu",
-    description: "Floating bottom-right workspace panel toggled by Ctrl+Alt+A; opens new tabs.",
-    layouts: ["orca#float-workspace"],
+    description: "Floating bottom-right workspace toggled by Ctrl+Alt+A; opens new tabs.",
+    layouts: ["orca#floating-workspace"],
     props: "floating: edge bottom, align end",
     keys: ["layout:orca:ctrl-alt-a"],
-    opens: ["overlay:orca-tab-dropdown", "tab.new", "agent.focus"],
-    reachedBy: ["command:toggle (orca-float-workspace.toggle)"],
-    shared: ["orca-float-workspace.open", "orca-float-workspace.attention"],
+    opens: ["overlay:orca-new-tab-menu", "tab.new", "agent.focus"],
+    reachedBy: ["command:toggle (orca-floating-workspace.toggle)"],
+    shared: ["orca-floating-workspace.open", "orca-floating-workspace.attention"],
     tests: [],
-    next: ["mods/orca-tab-dropdown/main.js"],
+    next: ["mods/orca-new-tab-menu/main.js"],
   },
   {
     mod: "orca-handoff",
@@ -175,13 +165,13 @@ export const inPlace = [
     tests: [],
   },
   {
-    mod: "orca-landing",
+    mod: "orca-welcome-page",
     area: "center",
     description: "Welcome page shown with no workspace open; tiles start a new space or tab.",
-    layouts: ["orca#main-landing"],
-    opens: ["space.new", "overlay:orca-tab-dropdown"],
+    layouts: ["orca#welcome-page"],
+    opens: ["space.new", "overlay:orca-new-tab-menu"],
     tests: [],
-    next: ["mods/orca-tab-dropdown/main.js"],
+    next: ["mods/orca-new-tab-menu/main.js"],
   },
   {
     mod: "orca-context-menu",
@@ -206,22 +196,22 @@ export const inPlace = [
     mod: "orca-workspace-settings",
     area: "sidebar-left",
     description: "Sidebar top: search field, page rows (Tasks etc.), and the Projects header.",
-    layouts: ["orca#nav-top"],
+    layouts: ["orca#left-sidebar-navigation"],
     opens: [
       "mod.open:picker",
       "layout.select",
       "orca-sidebar-projects.expand-all",
       "orca-sidebar-projects.collapse-all",
       "space.new",
-      "overlay:orca-tab-dropdown",
+      "overlay:orca-new-tab-menu",
     ],
     reachedBy: ["overlay:popup props.navMenu=workspace-options"],
     shared: ["left-sidebar.openPx", "projects.allCollapsed", "projects.count"],
     tests: [],
-    next: ["mods/orca-tab-dropdown/main.js"],
+    next: ["mods/orca-new-tab-menu/main.js"],
   },
   {
-    mod: "orca-tab-dropdown",
+    mod: "orca-new-tab-menu",
     area: "overlay-or-menu",
     description: "The + dropdown: omnibox, new terminal, worktree rows and agent launch entries.",
     opens: [
@@ -230,21 +220,21 @@ export const inPlace = [
       "pane.split",
       "terminal.open",
       "overlay:orca-worktree",
-      "overlay:orca-agent-flyout",
+      "overlay:orca-agent-launch-options",
     ],
     reachedBy: [
-      "overlay:popup 288x512 from the + buttons in orca-header, orca-landing, orca-workspace-settings, orca-float-workspace",
+      "overlay:popup 288x512 from the + buttons in orca-header, orca-welcome-page, orca-workspace-settings, orca-floating-workspace",
     ],
-    shared: ["agent-manager.inventory", "orca-agent-flyout"],
+    shared: ["agent-manager.inventory", "orca-agent-launch-options"],
     tests: [],
-    next: ["mods/orca-worktree/main.js", "mods/orca-agent-flyout/main.js"],
+    next: ["mods/orca-worktree/main.js", "mods/orca-agent-launch-options/main.js"],
   },
   {
     mod: "orca-pane-header",
     area: "header",
     description: "Pane title bar: on hover, split and close buttons; click focuses the pane.",
-    layouts: ["orca#main-terminals"],
-    props: "pane.header on main-terminals (height 32, top); props {pane, terminal}",
+    layouts: ["orca#terminal-page"],
+    props: "pane.header on terminals (height 32, top); props {pane, terminal}",
     opens: [
       "pane.focus",
       "pane.split",
@@ -260,8 +250,14 @@ export const inPlace = [
   {
     mod: "orca-right-sidebar-placeholders",
     area: "panel-right",
-    description: "Placeholder for panel tabs Herdr lacks: Workspaces, PR Checks, Checks and Ports.",
-    layouts: ["orca#workspaces", "orca#pr-checks", "orca#checks", "orca#ports"],
+    description:
+      "placeholder for right sidebar tools Herdr lacks: Workspaces, PR Checks, Checks and Ports.",
+    layouts: [
+      "orca#right-sidebar-attached-worktrees",
+      "orca#right-sidebar-pr-checks",
+      "orca#right-sidebar-checks",
+      "orca#right-sidebar-ports",
+    ],
     props: "tab: workspaces|pr-checks|checks|ports",
     tests: [],
   },
@@ -269,7 +265,7 @@ export const inPlace = [
     mod: "orca-sidebar-projects",
     area: "sidebar-left",
     description: "Project tree of workspaces by repo and machine; click switches, drag reorders.",
-    layouts: ["orca#projects"],
+    layouts: ["orca#left-sidebar-projects"],
     opens: ["space.new", "layout.select", "overlay:orca-context-menu"],
     reachedBy: ["command:focus", "command:collapse-all", "command:expand-all"],
     shared: [
@@ -309,19 +305,19 @@ export const inPlace = [
     area: "status",
     description:
       "Bottom bar plug button: counts the listening ports the open spaces own and opens the Ports popover.",
-    layouts: ["orca#status-ports"],
+    layouts: ["orca#bottom-ports"],
     opens: ["space.select", "overlay:popup"],
     reachedBy: ["command:open"],
     shared: ["orca-status-ports.scan", "orca-status-ports.overlay"],
     tests: [],
   },
   {
-    mod: "orca-status-bar",
+    mod: "orca-bottom-status-bar",
     area: "status",
     description: "Bottom status bar: provider usage, maintenance segments, float toggle, updates.",
-    layouts: ["orca#status-bar"],
+    layouts: ["orca#bottom-status-bar"],
     opens: [
-      "orca-float-workspace.toggle",
+      "orca-floating-workspace.toggle",
       "space.new",
       "tab.new",
       "space.select",
@@ -329,16 +325,21 @@ export const inPlace = [
       "app.settings",
     ],
     reachedBy: ["command:refresh"],
-    shared: ["wt-follow.moved", "orca-float-workspace.open", "orca-float-workspace.attention"],
+    shared: [
+      "wt-follow.moved",
+      "orca-floating-workspace.open",
+      "orca-floating-workspace.attention",
+    ],
     tests: [],
-    next: ["mods/orca-float-workspace/main.js"],
+    next: ["mods/orca-floating-workspace/main.js"],
   },
   {
     mod: "orca-header",
     area: "header",
+    searchTerms: ["Header"],
     description:
-      "Tab strip with sidebar and panel toggles, drag-to-split, new tab and window controls.",
-    layouts: ["orca#tabs"],
+      "Tab bar with sidebar and right sidebar toggles, drag-to-split, new tab and window controls.",
+    layouts: ["orca#header-tab-bar"],
     props: "motion:'native', pinSidebarTerminal:true",
     keys: [
       "global:cmd-t",
@@ -349,7 +350,7 @@ export const inPlace = [
     ],
     opens: [
       "overlay:orca-context-menu",
-      "overlay:orca-tab-dropdown",
+      "overlay:orca-new-tab-menu",
       "tab.new",
       "terminal.park",
       "terminal.keep",
@@ -365,14 +366,14 @@ export const inPlace = [
       "panel.openPx",
     ],
     tests: [],
-    next: ["mods/orca-context-menu/main.js", "mods/orca-tab-dropdown/main.js"],
+    next: ["mods/orca-context-menu/main.js", "mods/orca-new-tab-menu/main.js"],
   },
   {
     mod: "orca-tasks",
     area: "center",
     description: "Task page: scheduled tasks with toggles, New task, delete and a JSON view.",
-    layouts: ["orca#main-tasks"],
-    opens: ["orca-status-footer.tasks-scan", "layout.select"],
+    layouts: ["orca#tasks-page"],
+    opens: ["orca-bottom-navigation.tasks-scan", "layout.select"],
     shared: [
       "tasks.config",
       "tasks.resets",
@@ -382,7 +383,7 @@ export const inPlace = [
       "tasks.request",
     ],
     tests: [],
-    next: ["mods/orca-status-footer/scheduler.js"],
+    next: ["mods/orca-bottom-navigation/scheduler.js"],
   },
   {
     mod: "orca-worktree",
@@ -390,7 +391,7 @@ export const inPlace = [
     description: "Worktree dialog: create, open or remove a git worktree for a folder or space.",
     opens: ["space.new", "space.select"],
     reachedBy: [
-      "overlay:dialog with props.action new|open|remove (from orca-tab-dropdown, orca-context-menu)",
+      "overlay:dialog with props.action new|open|remove (from orca-new-tab-menu, orca-context-menu)",
     ],
     tests: [],
   },

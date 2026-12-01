@@ -8,6 +8,7 @@ import {
   isDirectEntry,
   runPiProviderContract,
   typedManifestRows,
+  verifyManifestOutputs,
 } from "../../src/tooling/verify-output.ts";
 
 describe("verifier manifest row selection", () => {
@@ -26,16 +27,33 @@ describe("verifier manifest row selection", () => {
   it("keeps each output row for shared TypeScript sources and build-entry sources", () => {
     const files = [
       {
-        source: "src/shared/list-viewport.ts",
+        source: "src/primitives/list-viewport.ts",
         outputs: ["mods/a/list-viewport.js", "mods/b/list-viewport.js"],
       },
       {
-        source: "src/mods/orca-sidebar-projects/worktree-plan.ts",
+        source: "src/services/worktrees/worktree-plan.ts",
         outputs: ["mods/orca-sidebar-projects/worktree-plan.js"],
       },
       { source: "orca-ui/shared/legacy.js", outputs: ["mods/a/legacy.js"] },
     ];
     expect(typedManifestRows(files)).toEqual(files.slice(0, 2));
+  });
+
+  it("loads typed shared outputs in their mod-local staging path", async () => {
+    const output = "mods/a/helper.js";
+    const sourceUrl = new URL(`../../${output}`, import.meta.url);
+    const stagedUrl = new URL("file:///tmp/staged/mods/a/helper.js");
+    const requested: string[] = [];
+    await verifyManifestOutputs(
+      [{ source: "src/shared/helper.ts", outputs: [output], packId: "helper" }],
+      false,
+      async (url) => {
+        requested.push(url.href);
+        return { value: true };
+      },
+      new Map([[sourceUrl.href, stagedUrl]]),
+    );
+    expect(requested).toEqual([stagedUrl.href, sourceUrl.href, sourceUrl.href]);
   });
 
   it("does not resolve a missing argv path in the direct-entry guard", () => {
@@ -82,9 +100,9 @@ describe("verifier output comparisons", () => {
 
   function viewport(overrides: Record<string, unknown> = {}) {
     return {
-      ROW: 29,
-      FULL_ROWS: 3,
-      VISIBLE_ROWS: 2,
+      LIST_ITEM: 29,
+      FULLY_VISIBLE_ITEM_COUNT: 3,
+      VISIBLE_ITEM_COUNT: 2,
       scrolls: (count: number) => Math.max(0, count - 3),
       viewportHeight: (count: number, height: number, gap = 0) => count * height + gap,
       ...overrides,
@@ -93,7 +111,9 @@ describe("verifier output comparisons", () => {
 
   it("compares viewport constants, scroll counts and geometry across all probed sizes", () => {
     expect(() => compareViewport(viewport(), viewport(), "viewport")).not.toThrow();
-    expect(() => compareViewport(viewport({ ROW: 1 }), viewport(), "viewport")).toThrow(/viewport/);
+    expect(() => compareViewport(viewport({ LIST_ITEM: 1 }), viewport(), "viewport")).toThrow(
+      /viewport/,
+    );
     expect(() =>
       compareViewport(viewport({ scrolls: (count: number) => count }), viewport(), "viewport"),
     ).toThrow(/viewport/);
@@ -108,9 +128,9 @@ describe("verifier output comparisons", () => {
 });
 
 describe("generated import assertions", () => {
-  it("requires the placeholder output to import only its mod-local panel motion helper", () => {
+  it("requires the placeholder output to import only its mod-local right sidebar motion helper", () => {
     const imports = [
-      'import { panelFrame } from "./panel-motion.js";',
+      'import { rightSidebarFrame } from "./right-sidebar-motion.js";',
       'import { props, theme } from "herdr";',
       'import { View, div, svg } from "gpui-kit";',
       'import { v_flex } from "gpui-base";',
@@ -119,7 +139,7 @@ describe("generated import assertions", () => {
     expect(() => assertPlaceholderImports("const slide = 1;\n")).toThrow(/placeholder import/);
     expect(() =>
       assertPlaceholderImports(
-        `${imports}\nimport { shared } from "../../shared/panel-motion.js";`,
+        `${imports}\nimport { shared } from "../../shared/right-sidebar-motion.js";`,
       ),
     ).toThrow(/source tree/);
   });

@@ -1,0 +1,114 @@
+Lucide icon provenance
+
+Source repository: https://github.com/lucide-icons/lucide
+Audited upstream commit: 44bfe3f3ba0ec3667e1d282aa639e9f1c9bfb975
+The listed local SVGs exactly match the upstream icon SVG after normalizing XML whitespace, attribute order, and the root class attribute.
+
+Local file | Upstream icon
+arrow-left.svg | arrow-left
+arrow-right.svg | arrow-right
+arrow-up.svg | arrow-up
+bell--orca-context-menu.svg | bell
+bell--orca-sidebar-top.svg | bell
+bot.svg | bot
+case-sensitive.svg | case-sensitive
+check.svg | check
+chevron-down--orca-agent-settings.svg | chevron-down
+chevron-down--orca-files.svg | chevron-down
+chevron-left--orca-agent-settings.svg | chevron-left
+chevron-right--orca-agent-settings.svg | chevron-right
+chevron-right--orca-files.svg | chevron-right
+chevrons-down-up.svg | chevrons-down-up
+chevrons-up-down.svg | chevrons-up-down
+circle-alert.svg | circle-exclamation-point
+circle-check.svg | circle-check
+clock.svg | clock
+database.svg | database
+ellipsis--orca-files.svg | ellipsis
+ellipsis--orca-pane-header.svg | ellipsis
+file-archive.svg | file-archive
+file-axis-3d.svg | file-axis-3d
+file-box.svg | file-box
+file-braces.svg | file-braces
+file-chart-column.svg | file-chart-column
+file-code.svg | file-code
+file-cog.svg | file-cog
+file-diff.svg | file-diff
+file-image.svg | file-image
+file-key.svg | file-key
+file-lock.svg | file-lock
+file-music.svg | file-music
+file-plus.svg | file-plus
+file-sliders.svg | file-sliders
+file-spreadsheet.svg | file-spreadsheet
+file-terminal.svg | file-terminal
+file-text--orca-files.svg | file-text
+file-type.svg | file-type
+file-video.svg | file-play
+folder--orca-files.svg | folder
+folder--orca-sidebar-projects.svg | folder
+folder-open.svg | folder-open
+folder-plus--orca-files.svg | folder-plus
+git-branch--orca-header.svg | git-branch
+git-branch-plus--orca-context-menu.svg | git-branch-plus
+git-branch-plus--orca-landing.svg | git-branch-plus
+git-fork.svg | git-fork
+git-merge.svg | git-merge
+git-pull-request.svg | git-pull-request
+hand.svg | hand
+link.svg | link
+list-collapse.svg | list-collapse
+loader-circle.svg | loader-circle
+maximize-2.svg | maximize-2
+minimize-2--orca-context-menu.svg | minimize-2
+minus--orca-changes.svg | minus
+minus--orca-float-workspace.svg | minus
+panel-bottom-close.svg | panel-bottom-close
+panel-right-close--orca-context-menu.svg | panel-right-close
+panels-top-left.svg | panels-top-left
+pencil--orca-context-menu.svg | pencil
+pencil--orca-files.svg | pencil
+pin-off.svg | pin-off
+pin.svg | pin
+plus--orca-agent-flyout.svg | plus
+plus--orca-changes.svg | plus
+refresh-cw.svg | refresh-cw
+regex.svg | regex
+save.svg | save
+settings.svg | settings
+shield-alert.svg | shield-exclamation-point
+shield-check.svg | shield-check
+square-pen--orca-files.svg | square-pen
+square-split-vertical.svg | square-split-vertical
+square-terminal--orca-agent-settings.svg | square-terminal
+terminal-square.svg | square-terminal
+terminal.svg | terminal
+triangle-alert.svg | triangle-exclamation-point
+unlink.svg | unlink
+whole-word.svg | whole-word
+workflow--orca-context-menu.svg | workflow
+workflow--orca-pane-header.svg | workflow
+workflow--orca-right-sidebar-placeholders.svg | workflow
+x--orca-context-menu.svg | x
+x--orca-files.svg | x
+x--orca-pane-header.svg | x
+
+Exact matches at earlier upstream commits
+The local SVGs below exactly match the upstream icon SVG at the listed commit, after the same normalization. Upstream license text differs between these commits; see docs/migration/audit-primitives-assets.md.
+
+Local file | Upstream icon | Upstream commit
+archive-restore.svg | archive-restore | 3a13fab009b145f9a02af6cdeb0b91ffffa4caef
+circle-help.svg | circle-help | 6fbd5ee06ad3fa72acd5162fbaa62d827f67df30
+eye--orca-agent-flyout.svg | eye | f0c205fe0b62f2678eb580cdde1cf56aa4d57ff9
+file-check.svg | file-check | ad90ee75821c4b8373df70e872e6d5edc6f05f8a
+file-text--orca-split-menu.svg | file-text | ad90ee75821c4b8373df70e872e6d5edc6f05f8a
+file-x.svg | file-x | ad90ee75821c4b8373df70e872e6d5edc6f05f8a
+file.svg | file | ad90ee75821c4b8373df70e872e6d5edc6f05f8a
+files--orca-files.svg | files | ad90ee75821c4b8373df70e872e6d5edc6f05f8a
+hard-drive.svg | hard-drive | f620c85e3b8ecb7c9089de19df7e7b7ff3863efd
+list-checks--orca-right-sidebar-placeholders.svg | list-checks | 24676ddc8efa8c4017b7e9f777995808c2b473ee
+list-filter.svg | list-filter | badd34374d24c827afb609ca614495bff06e1614
+message-circle-question.svg | message-circle-question | 14c7ea8e13544a087be0c19add556097b87d7c37
+message-square-plus.svg | message-square-plus | f35f45c7b3709bb66b234ab6393a2d5958d4b1b7
+plug--orca-right-sidebar-placeholders.svg | plug | 9e996ef63c7549d7db562727c4c4a740eefb89e4
+smartphone.svg | smartphone | f620c85e3b8ecb7c9089de19df7e7b7ff3863efd

@@ -3,7 +3,6 @@ name: CI
 # Native UI jobs are separate workflows that wait for this run's artifact (see native-ui-e2e.yml).
 on:
   pull_request:
-    branches: [main, develop, ci/main]
     types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
@@ -22,24 +21,29 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
         with:
-          node-version: "24"
-          cache: npm
-          cache-dependency-path: package-lock.json
+          node-version: "24.23.0"
+          cache: true
+          cache-toolchain: true
+          run-install: false
       - name: Install frozen toolchain
-        run: npm ci --no-audit --no-fund
+        run: vp install --frozen-lockfile
       # Formatting is not enforced: 14 src/test files and most mods/ copies are not formatted yet.
       - name: Format, lint and type checks (vp check)
-        run: ./node_modules/.bin/vp check
+        run: vp check
       - name: Type-aware lint and type check (src, test)
-        run: npm run check:ts
+        run: vp lint src test --type-aware --type-check --max-warnings 0
       - name: Validate configuration and mod manifests
         run: node scripts/check-config.mjs
+      - name: Strict UI ID validation
+        run: vp run check:ui-ids
+      - name: Architecture boundary validation
+        run: vp run check:architecture
 
   test:
     name: Test
@@ -50,30 +54,31 @@ jobs:
       actions: read
       pull-requests: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
         with:
-          node-version: "24"
-          cache: npm
-          cache-dependency-path: package-lock.json
+          node-version: "24.23.0"
+          cache: true
+          cache-toolchain: true
+          run-install: false
       - name: Install frozen toolchain
-        run: npm ci --no-audit --no-fund
+        run: vp install --frozen-lockfile
       - name: Install isolated herdr-app test stand-in
         run: |
           mkdir -p "$RUNNER_TEMP/bin"
-          printf '#!/bin/sh\nif [ "$#" -eq 2 ] && [ "$1" = do ] && [ "$2" = orca-status-bar.refresh ]; then echo "$@" >> "$RUNNER_TEMP/stub.log"; exit 0; fi\nexit 1\n' > "$RUNNER_TEMP/bin/herdr-app"
+          printf '#!/bin/sh\nif [ "$#" -eq 2 ] && [ "$1" = do ] && [ "$2" = orca-bottom-status-bar.refresh ]; then echo "$@" >> "$RUNNER_TEMP/stub.log"; exit 0; fi\nexit 1\n' > "$RUNNER_TEMP/bin/herdr-app"
           chmod +x "$RUNNER_TEMP/bin/herdr-app"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       # Some tests read the compiled typed modules; build them from source in this job first.
       - name: Pack TypeScript to JavaScript (vp pack)
-        run: npm run pack:ts
+        run: vp pack
       - name: Vitest suite with coverage (from source)
         run: |
           export HOME="$(mktemp -d)" HERDR_APP_HOME="$(mktemp -d)"
-          ./node_modules/.bin/vp test run test --coverage
+          vp test run test --coverage
       - name: Python tests (no GUI, no LiteLLM install, no network)
         run: |
           python3 -m unittest discover -s ui-snapshot -p 'test_*.py'
@@ -82,7 +87,7 @@ jobs:
           python3 -I scripts/benchmark-pages-test.py
       - name: Ensure tests did not modify tracked files
         run: git diff --exit-code
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-summary
           path: coverage/coverage-summary.json
@@ -103,7 +108,7 @@ jobs:
       - name: Upsert one coverage comment on the PR
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && hashFiles('coverage/coverage-summary.json') != ''
         continue-on-error: true
-        uses: actions/github-script@v7
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
             const fs = require('node:fs');
@@ -121,32 +126,33 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
         with:
-          node-version: "24"
-          cache: npm
-          cache-dependency-path: package-lock.json
+          node-version: "24.23.0"
+          cache: true
+          cache-toolchain: true
+          run-install: false
       - name: Install frozen toolchain
-        run: npm ci --no-audit --no-fund
+        run: vp install --frozen-lockfile
       # No Vite+ task cache: every run rebuilds; timings are written to the job summary.
       - name: Pack TypeScript to JavaScript (vp pack)
         run: |
           start=$SECONDS
-          npm run pack:ts
+          vp pack
           echo "- vp pack: $((SECONDS-start))s" >> "$GITHUB_STEP_SUMMARY"
       - name: Verify generated Orca UI and shared helpers
-        run: ./node_modules/.bin/vpx src/tooling/build-orca-ui.ts --check --out .
+        run: vpx src/tooling/build-orca-ui.ts --check --out .
       - name: Build delivery
         run: |
           start=$SECONDS
-          npm run pack:delivery
+          vp run pack:delivery
           echo "- pack:delivery: $((SECONDS-start))s" >> "$GITHUB_STEP_SUMMARY"
       - name: Verify delivery
-        run: ./node_modules/.bin/vpx src/tooling/verify-output.ts --delivery
+        run: vpx src/tooling/verify-output.ts --delivery
       - name: Package one artifact with a manifest
         env:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -164,7 +170,7 @@ jobs:
                       "base_ref": os.environ["BASE_REF"] or None, "zip": "herdr-my-orca.zip", "zip_sha256": zip_sha}
           json.dump(manifest, open("manifest.json", "w"), indent=2)
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: herdr-delivery-${{ github.event.pull_request.head.sha || github.sha }}
           path: |
@@ -173,6 +179,70 @@ jobs:
             manifest.json
           if-no-files-found: error
           retention-days: 14
+
+  epic-progress:
+    name: Epic Progress
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Test Epic progress rendering
+        run: python3 -m unittest discover -s .agents/skills/epic-management/scripts -p 'test_ci_progress.py'
+      - name: Render Epic progress
+        id: epic-report
+        env:
+          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PREVIOUS_HEAD: ${{ github.event.before }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          python3 .agents/skills/epic-management/scripts/ci_progress.py --head "$PR_HEAD" --branch "$PR_BRANCH" --previous "$PREVIOUS_HEAD" --base "$PR_BASE" --output "$RUNNER_TEMP/epic-progress"
+          cat "$RUNNER_TEMP/epic-progress/epic-progress.md" >> "$GITHUB_STEP_SUMMARY"
+          if test -f "$RUNNER_TEMP/epic-progress/epic-progress.svg"; then
+            echo "matched=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "matched=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.epic-report.outputs.matched == 'true'
+        id: epic-artifact
+        with:
+          name: epic-progress
+          path: ${{ runner.temp }}/epic-progress/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upsert one Epic progress comment
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          ARTIFACT_URL: ${{ steps.epic-artifact.outputs.artifact-url }}
+          EPIC_MATCHED: ${{ steps.epic-report.outputs.matched }}
+        with:
+          script: |
+            const fs = require('node:fs');
+            const marker = '<!-- herdr-epic-progress-report -->';
+            const {owner, repo} = context.repo;
+            const issue_number = context.issue.number;
+            const current = await github.rest.pulls.get({owner, repo, pull_number: issue_number});
+            if (current.data.state !== 'open' || current.data.head.sha !== context.payload.pull_request.head.sha) return;
+            const report = fs.readFileSync(process.env.RUNNER_TEMP + '/epic-progress/epic-progress.md', 'utf8');
+            const body = report + '\n[Visual progress report (SVG artifact)](' + process.env.ARTIFACT_URL + ')\n';
+            const comments = await github.paginate(github.rest.issues.listComments, {owner, repo, issue_number, per_page: 100});
+            const old = comments.find(c => c.user?.login === 'github-actions[bot]' && c.body?.startsWith(marker));
+            if (process.env.EPIC_MATCHED !== 'true') {
+              if (old) await github.rest.issues.deleteComment({owner, repo, comment_id: old.id});
+              return;
+            }
+            if (old) await github.rest.issues.updateComment({owner, repo, comment_id: old.id, body});
+            else await github.rest.issues.createComment({owner, repo, issue_number, body});
 
   gate:
     name: CI

@@ -61,7 +61,11 @@ def build(destination, revision=None):
         assert source.count(old) == 1, f'Probe needs updating: {old!r}'
         source = source.replace(old, new)
 
-    replace_once('spaces, machines, panes, agents,', 'spaces as hostSpaces, machines as hostMachines, panes as hostPanes, agents as hostAgents,')
+    host_import = re.search(r'import \{ ([^}]+) \} from ("herdr");', source)
+    assert host_import, 'Probe needs updating: Herdr imports'
+    aliases = {name: f'{name} as host{name[0].upper() + name[1:]}' for name in ('spaces', 'machines', 'panes', 'agents')}
+    names = [aliases.get(name.strip(), name.strip()) for name in host_import.group(1).split(',')]
+    source = source.replace(host_import.group(0), 'import { ' + ', '.join(names) + ' } from "herdr";')
     fixture = '''
 const fixtureSpaces = Array.from({length:200},(_,i)=>({id:`fixture-${i}`,name:`Workspace ${i}`,folder:`/tmp/fixture-${i}`,tabs:[{id:`tab-${i}`}],active:i===0,status:"idle"}));
 const fixtureAgents = fixtureSpaces.map((s,i)=>({tab:s.tabs[0].id,address:`agent-${i}`,status:"idle",title:`Agent ${i}`}));
@@ -70,24 +74,41 @@ const agents = () => fixtureAgents;
 const panes = () => [];
 const machines = () => [];
 '''
-    replace_once('export default class Spaces extends View {', fixture + '\nexport default class Spaces extends View {')
+    class_anchor = 'export default class Spaces extends View {' if 'export default class Spaces extends View {' in source else 'var Spaces = class extends View {'
+    replace_once(class_anchor, fixture + '\n' + class_anchor)
     replace_once('this.loaded = Object.keys(this.git).length > 0;', 'this.loaded = true;')
     git_init = re.search(r'this\.git = (?:\{ \.{3}stored\("git.cache.v2", \{\}\) \}|stored\("git.cache.v2", \{\}\));', source)
     assert git_init, 'Probe needs updating: git initialization'
     replace_once(git_init[0], 'this.git = {};')
-    timer_cx = 'timerCx' if 'timerCx => this.refreshMachines(timerCx)' in source else 'cx'
-    replace_once('    this.refreshMachines(cx);\n    cx.timer.every(15000, CX => this.refreshMachines(CX));\n    cx.timer.every(15000, CX => { void this.checkSaved(CX); });'.replace('CX', timer_cx), '    this.perfTicks = 0;\n    cx.timer.every(200, cx => { if (++this.perfTicks <= 150) { console.log("PERF interval", metrics.created); metrics.created = 0; cx.notify(); } });')
-    replace_once('    cx.timer.every(250, (CX) => this.checkNew(CX));'.replace('CX', timer_cx), '    cx.timer.every(250, cx => { if (this.syncRetained(cx)) cx.notify(); });' if 'syncRetained(cx)' in source else '')
-    # Current Spaces wraps the actual list render in sidebarFrame(renderBody(cx)).
-    # Keep the historical render anchor for git-ref benchmarks of older revisions.
-    render_entry = re.search(r'^  (renderBody|render)\(cx\) \{\n    const t = theme\(\);', source, re.M)
+    refresh = source.index("this.refreshMachines(cx);", source.index("startWorkspaceRefresh(cx"))
+    checks = source.index("this.checkSaved(", refresh)
+    close_timer = source.index("\n\t\tthis.refreshTimer =", checks)
+    source = source[:refresh] + 'this.perfTicks = 0;\n\t\tcx.timer.every(200, cx => { if (++this.perfTicks <= 150) { console.log("PERF interval", metrics.created); metrics.created = 0; cx.notify(); } });' + source[close_timer:]
+    check_new = re.search(r'(?m)^\s*this\.refreshTimer\s*=\s*cx\.timer\.every\(.*?this\.checkNew\(.*?\);', source)
+    assert check_new, 'Probe needs updating: refresh interval'
+    replacement = 'this.refreshTimer = cx.timer.every(250, cx => { if (this.syncRetained(cx)) cx.notify(); });' if 'syncRetained(cx)' in source else ''
+    source = source[:check_new.start()] + check_new.group(0)[:len(check_new.group(0)) - len(check_new.group(0).lstrip())] + replacement + source[check_new.end():]
+    render_entry = re.search(r'^[ \t]+(renderBody|render)\(cx\) \{\n([ \t]*)const t = (?:theme\(\)|readSidebarTheme\(\));', source, re.M)
     assert render_entry, 'Probe needs updating: list render entry'
-    replace_once(render_entry[0], render_entry[0].replace('    const t = theme();', '    const countBefore = metrics.created;\n    const start = Date.now();\n    const t = theme();'))
-    replace_once('    const saved = stored("projects.saved.v1", []);\n    const savedRows', '    const saved = [];\n    const savedRows')
-    replace_once('    return focusRoot(this, v_flex().size_full()', '    const result = focusRoot(this, v_flex().size_full()')
-    end = '        .child(Scrollbar.vertical("space-list").mode(this.listHover ? "always" : "hover").absolute().inset_0())));\n  }'
+    body_indent = render_entry.group(2)
+    theme_call = render_entry.group(0).split('const t = ')[1]
+    source = source.replace(render_entry.group(0), render_entry.group(0).replace(f'const t = {theme_call}', f'const countBefore = metrics.created;\n{body_indent}const start = Date.now();\n{body_indent}const t = {theme_call}'))
+    if 'const saved = stored("projects.saved.v1", []);' in source:
+        replace_once('const saved = stored("projects.saved.v1", []);', 'const saved = [];')
+    else:
+        replace_once('return stored("projects.saved.v1", []).filter(', 'return [].filter(')
+    focus_root = 'return focusRoot(this, v_flex().size_full()'
+    if focus_root not in source:
+        focus_root = 'return focusRoot(this, this.workspaceList('
+    replace_once(focus_root, focus_root.replace('return ', 'const result = '))
     label = json.dumps(revision or 'working-tree')
-    replace_once(end, end[:-4] + f'\n    console.log("PERF", {label}, Date.now()-start, "ms", metrics.created-countBefore, "explicit-factories");\n    return result;\n  }}')
+    close = source.find('\n\t}\n};\nvar WorkspaceRow', render_entry.start())
+    close_indent = '\t\t'
+    if close < 0:
+        close = source.find('\n  }\n}\nclass WorkspaceRow', render_entry.start())
+        close_indent = '    '
+    assert close >= 0, 'Probe needs updating: render close'
+    source = source[:close] + f'\n{close_indent}console.log("PERF", {label}, Date.now()-start, "ms", metrics.created-countBefore, "explicit-factories");\n{close_indent}return result;' + source[close:]
     main.write_text(source)
     print(destination)
 

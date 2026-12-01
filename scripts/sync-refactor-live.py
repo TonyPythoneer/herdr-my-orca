@@ -83,6 +83,11 @@ def inspect_change(base, kind, relative, live):
 def plan(base, live):
     copies, conflicts = [], []
     for kind, relative, renamed in changed_paths(base):
+        path = Path(relative)
+        if (kind == "D" or kind.startswith("R")) and len(path.parts) == 3 and path.name == "mod.json":
+            conflicts.append(relative)
+            print("CONFLICT", relative, "mod identity removed or renamed; requires a coordinated upgrade", file=sys.stderr)
+            continue
         if kind not in ("A", "M"):
             print("MANUAL", kind, relative, "-> " + renamed if renamed else "")
             continue
@@ -107,7 +112,7 @@ def app_errors(live):
 
 
 def apply_copies(copies, live):
-    subprocess.run([str(ROOT / "node_modules/.bin/vpx"), "src/tooling/build-orca-ui.ts", "--check", "--out", "."], cwd=ROOT, check=True)
+    subprocess.run(["vpx", "src/tooling/build-orca-ui.ts", "--check", "--out", "."], cwd=ROOT, check=True)
     before = app_errors(live)
     for relative, src, dst, expected, old, expected_mode, old_mode in copies:
         if safe_path(live, relative) != dst or safe_path(ROOT, relative) != src:
