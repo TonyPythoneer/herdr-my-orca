@@ -27,7 +27,7 @@ Claude live quota is optional; Herdr does not read or change Claude Code's `stat
 - [AGENTS.md](AGENTS.md): source ownership, development rules and verification.
 - [Epic management](.agents/skills/epic-management/README.md): organize work and review progress.
 - [CI](.github/workflows/ci.yml): current pinned toolchain, checks and delivery build.
-- [UI snapshot guide](ui-snapshot/README.md): separate native validation.
+- [UI snapshot guide](src/test/native-ui-e2e/README.md): separate native validation.
 
 Install the pinned toolchain with `vp install --frozen-lockfile`. Edit canonical TypeScript in
 `src/`; generated delivery files are created by `vp run deploy` in `dist/`. That command verifies
@@ -37,3 +37,5 @@ Use `vp run discovery find <term>` and related discovery commands to inspect sou
 Run `vp run ui:preview` to create the development preview under
 `artifacts/herdr-app-ui-preview/`. Preview output does not enter the delivery or claim native
 rendering behavior. Native UI validation remains a separate CI workflow.
+
+Run observer-only tests with `vp run test:native-ui-observer`. The opt-in native capture task is `vp run test:native-ui-e2e --target . --out /tmp/herdr-ui-snapshot --local`.

@@ -81,7 +81,7 @@ jobs:
           vp test run src/test --coverage
       - name: Python tests (no GUI, no LiteLLM install, no network)
         run: |
-          python3 -m unittest discover -s ui-snapshot -p 'test_*.py'
+          vp run test:native-ui-observer
           vp run test:litellm-remote-health
           vp run test:litellm-quickstart
           vp run test:benchmark-pages

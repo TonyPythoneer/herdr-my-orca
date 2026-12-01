@@ -92,6 +92,14 @@ export default defineConfig({
         command: "python3 -I src/test/vite-plus/litellm-quickstart-test.py",
         cache: false,
       },
+      "test:native-ui-e2e": {
+        command: "python3 src/test/native-ui-e2e/capture.py",
+        cache: false,
+      },
+      "test:native-ui-observer": {
+        command: "python3 -m unittest discover -s src/test/native-ui-e2e -p 'test_*.py'",
+        cache: false,
+      },
       "test:litellm-remote-health": {
         command: "python3 -I src/test/vite-plus/litellm-remote-health-test.py",
         cache: false,

@@ -24,12 +24,12 @@
   "mods": {
     "orca-agent-flyout": {
       "manifest": true,
-      "notes": "Read-only source inventory. Counts use one representative per data-driven control and group alternate activation paths when they invoke the same action. Reach starts with the fresh Orca terminal and local sample-project fixture from ui-snapshot/capture.py:161–176,352–387. Reach steps may refer to other inventory IDs. Supported means the current case format can express the action and listed in-app evidence. It does not mean a native run passed. Each missing entry names its first blocking capability, so later steps may need another helper. The fixture helper would provision additional disposable state, locateControl would identify unlabeled or non-pressable controls, imageAssert would verify a specific visual state, and scroll would expose the Swift wheel action as an asserted case step. Ordinary hover tints, focus borders, delegated built-in dialog internals and render measurements are not separate actions. Tooltips used as locators are identified in notes. Native app and live config were not accessed.",
+      "notes": "Read-only source inventory. Counts use one representative per data-driven control and group alternate activation paths when they invoke the same action. Reach starts with the fresh Orca terminal and local sample-project fixture from src/test/native-ui-e2e/capture.py:161–176,352–387. Reach steps may refer to other inventory IDs. Supported means the current case format can express the action and listed in-app evidence. It does not mean a native run passed. Each missing entry names its first blocking capability, so later steps may need another helper. The fixture helper would provision additional disposable state, locateControl would identify unlabeled or non-pressable controls, imageAssert would verify a specific visual state, and scroll would expose the Swift wheel action as an asserted case step. Ordinary hover tints, focus borders, delegated built-in dialog internals and render measurements are not separate actions. Tooltips used as locators are identified in notes. Native app and live config were not accessed.",
       "interactions": [
         {
           "id": "orca-agent-flyout.dismiss",
           "title": "Dismiss launch setup",
-          "source": "ui-snapshot/scenarios.py:88",
+          "source": "src/test/native-ui-e2e/scenarios.py:88",
           "reach": ["prepare cmd(mod.open, name=orca-agent-flyout)"],
           "action": "click",
           "target": "Projects",
@@ -3474,7 +3474,7 @@
     },
     "orca-right-sidebar-agents": {
       "manifest": true,
-      "notes": "Covered by ui-snapshot/scenarios.py:70 as the destination of the Agents tab. The current case checks Agent Session History and does not exercise controls inside that panel.",
+      "notes": "Covered by src/test/native-ui-e2e/scenarios.py:70 as the destination of the Agents tab. The current case checks Agent Session History and does not exercise controls inside that panel.",
       "interactions": [
         {
           "id": "orca-right-sidebar-agents.workspace",
@@ -3669,7 +3669,7 @@
     "orca-right-sidebar-placeholders": {
       "manifest": true,
       "interactions": [],
-      "notes": "Passive Attached worktrees, PR Checks, Checks and SSH Ports views. Their icon, title and body are rendered at mods/orca-right-sidebar-placeholders/main.js:47–49. Selection handlers belong to orca-right-sidebar-header. The Checks destination is already exercised in ui-snapshot/scenarios.py:84."
+      "notes": "Passive Attached worktrees, PR Checks, Checks and SSH Ports views. Their icon, title and body are rendered at mods/orca-right-sidebar-placeholders/main.js:47–49. Selection handlers belong to orca-right-sidebar-header. The Checks destination is already exercised in src/test/native-ui-e2e/scenarios.py:84."
     },
     "orca-sidebar-projects": {
       "manifest": true,
@@ -4803,6 +4803,6 @@
   "stale_scenario_refs": [],
   "uncovered_mods": ["orca-assets", "orca-status-ports"],
   "layout_checks": [
-    "Verified against the checked-out layout. At capture.py:251's 1024×681 viewport, layouts/orca.json:274–309 places the 20 px status row at y=661–680 and its rightmost 46 px Ports block at x=978–1023. The Floating Workspace fallback (1005,671) in ui-snapshot/scenarios.py:85 lies inside that Ports block. capture.py:430–440 tries the accessibility label first, so this establishes the fallback location, not the result of an AX press."
+    "Verified against the checked-out layout. At capture.py:251's 1024×681 viewport, layouts/orca.json:274–309 places the 20 px status row at y=661–680 and its rightmost 46 px Ports block at x=978–1023. The Floating Workspace fallback (1005,671) in src/test/native-ui-e2e/scenarios.py:85 lies inside that Ports block. capture.py:430–440 tries the accessibility label first, so this establishes the fallback location, not the result of an AX press."
   ]
 }

@@ -27,6 +27,14 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
+      - uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
+        with:
+          node-version: "24.23.0"
+          cache: true
+          cache-toolchain: true
+          run-install: false
+      - name: Install frozen toolchain
+        run: vp install --frozen-lockfile
       - name: Wait for CI on the PR head, download and verify its delivery
         env:
           GH_TOKEN: ${{ github.token }}
@@ -50,6 +58,14 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
+      - uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
+        with:
+          node-version: "24.23.0"
+          cache: true
+          cache-toolchain: true
+          run-install: false
+      - name: Install frozen toolchain
+        run: vp install --frozen-lockfile
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: native-delivery
@@ -89,13 +105,13 @@ jobs:
           done < <(find mods -mindepth 2 -maxdepth 2 -name mod.json -print | sort | sed 's|^mods/||;s|/mod.json$||')
           exit "$failed"
       - name: Observer unit tests (no GUI)
-        run: python3 -m unittest discover -s ui-snapshot -p 'test_*.py'
+        run: vp run test:native-ui-observer
       # The observer installs its config from this checkout, whose tree the manifest verified above.
       - name: Observe native UI and capture screenshots
-        run: python3 ui-snapshot/capture.py --target "$GITHUB_WORKSPACE" --out "$RUNNER_TEMP/ui-snapshot"
+        run: vp run test:native-ui-e2e --target "$GITHUB_WORKSPACE" --out "$RUNNER_TEMP/ui-snapshot"
       - name: Build browser-ready gallery
         if: always() && !cancelled()
-        run: python3 ui-snapshot/gallery.py --input "$RUNNER_TEMP/ui-snapshot" --output "$RUNNER_TEMP/ui-gallery"
+        run: python3 src/test/native-ui-e2e/gallery.py --input "$RUNNER_TEMP/ui-snapshot" --output "$RUNNER_TEMP/ui-gallery"
       - name: Report
         if: always()
         run: |

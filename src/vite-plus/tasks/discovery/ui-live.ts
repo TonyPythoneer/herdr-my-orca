@@ -23,7 +23,7 @@ function run(command: string, args: string[]): string {
 }
 
 export function ensureTool(name: string): string {
-  const source = join(ROOT, "ui-snapshot", SWIFT[name as keyof typeof SWIFT]);
+  const source = join(ROOT, "src/test/native-ui-e2e", SWIFT[name as keyof typeof SWIFT]);
   const target = join(TOOL_DIR, name);
   const fresh = existsSync(target) && statSync(target).mtimeMs >= statSync(source).mtimeMs;
   if (fresh) return target;

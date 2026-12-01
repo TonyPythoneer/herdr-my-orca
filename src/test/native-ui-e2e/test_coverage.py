@@ -8,7 +8,7 @@ from pathlib import Path
 
 import scenarios
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[3]
 EFFECT_KEYS = {"afterText", "absentText", "overlay", "fileAssert", "closedAbsent"}
 CASE_KEYS = {
     "title", "mods", "control", "beforeText", "afterText", "absentText", "evidenceRegion",

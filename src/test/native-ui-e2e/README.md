@@ -7,7 +7,7 @@
 For a local macOS run, explicitly opt in to controlling the foreground desktop:
 
 ```sh
-python3 ui-snapshot/capture.py --target . --out /tmp/herdr-ui-snapshot --local
+vp run test:native-ui-e2e --target . --out /tmp/herdr-ui-snapshot --local
 ```
 
 The observer uses a temporary HOME, app configuration, Git configuration and unique core session. It opens and focuses its own Herdr window, sends real input, and stops if that window loses focus. Keep the desktop unlocked during the run. After a fixture paste it restores the clipboard if another process has not changed it; an interrupted paste can leave fixture text there. The report records failures and incomplete observations; a local pass does not replace the macOS CI run.
