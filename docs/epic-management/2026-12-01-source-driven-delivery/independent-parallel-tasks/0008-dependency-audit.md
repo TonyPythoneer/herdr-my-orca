@@ -56,12 +56,12 @@
 
 ## Expected output (Points)
 
-- [ ] Dependency and toolchain configuration cleanup
+- [x] Dependency and toolchain configuration cleanup
   - Given the direct dependency audit and migrated source with legacy import rewriting retired where verified
   - When obsolete dependency/config consumers are removed or equivalently replaced and the lockfile is regenerated
   - Then each retained dependency is justified by current consumers, unused dependencies/configuration are absent, frozen install succeeds, and AST/type/coverage checks retain their semantics
 
-- [ ] Verified retained dependency inventory
+- [x] Verified retained dependency inventory
   - Given migrated source, final manifest and lockfile
   - When actual import consumers and frozen installation plus applicable AST/type/coverage checks are examined
   - Then each direct dependency is justified or safely removed, relevant checks pass and parser semantics are preserved
