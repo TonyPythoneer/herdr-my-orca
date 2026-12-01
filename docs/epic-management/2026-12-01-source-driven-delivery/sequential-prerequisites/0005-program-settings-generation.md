@@ -2,9 +2,9 @@
 
 ## Status
 
-- [x] Doing
+- [ ] Doing
   - `<Codex | GPT-6 | Default | 2026-12-01 14:50 UTC>`
-- [ ] Done — [Check T0005 in Epic entry](../epic-entry.md#tasks)
+- [x] Done <2026-12-01T23:00:00+08:00 | 0b5b35eb064716909dd294558945c255f434782d> — [Check T0005 in Epic entry](../epic-entry.md#tasks)
 
 ## Metadata
 
@@ -12,6 +12,8 @@
 - Branch: epic/2026-12-01-source-driven-delivery/0005-program-settings-generation
 - Base: 1e6cb0c280c63f22e206a8fded339dd2dc076eeb
 - Target: refactor/source-driven-delivery
+- Integrated SHA: 0b5b35eb064716909dd294558945c255f434782d
+- Finished: 2026-12-01T23:00:00+08:00
 
 ## Scope
 
@@ -76,17 +78,17 @@
 
 ## Expected output (Points)
 
-- [ ] Default equivalence
+- [x] Default equivalence
   - Given existing programs and host settings
   - When the canonical definitions are serialized
   - Then the result preserves current default launch and settings semantics
 
-- [ ] User configuration preservation
+- [x] User configuration preservation
   - Given a fixture containing customized commands, permissions and preferences
   - When the approved upgrade behavior is exercised in an isolated test
   - Then user overrides and unrelated host/runtime data survive unchanged
 
-- [ ] Static agent specification normalization
+- [x] Static agent specification normalization
   - Given agent definitions, launch specs and default/custom fixtures
   - When static tables are derived and relevant tests run
   - Then redundant editable lists are removed, invalid static references fail, UI/argv and program/handoff behavior remain equivalent, and dynamic inputs remain runtime-bound
