@@ -18,6 +18,7 @@ import {
   formatTag,
   shotPath,
   targetText,
+  sourceImpact,
 } from "../../../src/vite-plus/tasks/discovery/ui";
 import { buildIndex } from "../../../src/vite-plus/tasks/discovery/ui-index";
 
@@ -103,6 +104,17 @@ it("references lists canonical src consumers before delivered mod copies", () =>
   const hits = references(index, "HEADER__CLOSE_TAB_ID_PREFIX", 4);
   assert.ok(hits.some((hit) => hit.startsWith("src/components/header/tab-item.ts:")));
   assert.ok(hits[0].startsWith("src/"));
+});
+
+it("sourceImpact reports canonical owners, tests, and delivery outputs", () => {
+  const result = sourceImpact(index, "src/components/agent-launch/agent-config-view.ts");
+  assert.ok(result);
+  assert.equal(result.file, "src/components/agent-launch/agent-config-view.ts");
+  assert.ok(result.owners.includes("orca-agent-launch-options"));
+  assert.ok(result.tests.some((test) => test.includes("agent-launch")));
+  assert.ok(result.delivery.includes("mods/orca-agent-launch-options/main.js"));
+  assert.ok(Array.isArray(result.imports));
+  assert.ok(Array.isArray(result.unresolved));
 });
 
 it("cmdFind throws when no term is given", () => {

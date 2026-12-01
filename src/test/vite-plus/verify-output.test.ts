@@ -15,7 +15,7 @@ describe("verifier manifest row selection", () => {
   it("keeps only TypeScript sources and preserves their order", () => {
     const files = [
       { source: "src/shared/first.ts", outputs: ["mods/a/first.js"] },
-      { source: "orca-ui/shared/second.js", outputs: ["mods/a/second.js"] },
+      { source: "src/legacy/second.js", outputs: ["mods/a/second.js"] },
       { source: "src/shared/third.ts", outputs: ["mods/a/third.js"] },
     ];
     expect(typedManifestRows(files).map(({ source }) => source)).toEqual([
@@ -34,7 +34,7 @@ describe("verifier manifest row selection", () => {
         source: "src/services/worktrees/worktree-plan.ts",
         outputs: ["mods/orca-sidebar-projects/worktree-plan.js"],
       },
-      { source: "orca-ui/shared/legacy.js", outputs: ["mods/a/legacy.js"] },
+      { source: "src/legacy/old-output.js", outputs: ["mods/a/legacy.js"] },
     ];
     expect(typedManifestRows(files)).toEqual(files.slice(0, 2));
   });
@@ -54,9 +54,8 @@ describe("verifier manifest row selection", () => {
       new Map([[sourceUrl.href, stagedUrl]]),
     );
     expect(requested).toEqual([
+      new URL("typed/helper.js", new URL("../../../.vite/", import.meta.url)).href,
       stagedUrl.href,
-      new URL(output, new URL("../../../", import.meta.url)).href,
-      new URL(output, new URL("../../../", import.meta.url)).href,
     ]);
   });
 
@@ -134,7 +133,7 @@ describe("verifier output comparisons", () => {
 describe("generated import assertions", () => {
   it("requires the placeholder output to import only its mod-local right sidebar motion helper", () => {
     const imports = [
-      'import { rightSidebarFrame } from "./right-sidebar-motion.js";',
+      'import { rightSidebarFrame } from "./components/right-sidebar/right-sidebar-motion.js";',
       'import { props, theme } from "herdr";',
       'import { View, div, svg } from "gpui-kit";',
       'import { v_flex } from "gpui-base";',
@@ -143,27 +142,27 @@ describe("generated import assertions", () => {
     expect(() => assertPlaceholderImports("const slide = 1;\n")).toThrow(/placeholder import/);
     expect(() =>
       assertPlaceholderImports(
-        `${imports}\nimport { shared } from "../../shared/right-sidebar-motion.js";`,
+        `${imports}\nimport { shared } from "../shared/right-sidebar-motion.js";`,
       ),
-    ).toThrow(/source tree/);
+    ).toThrow(/inside its mod/);
   });
 
   it("requires status port outputs to import every mod-local helper and no source tree file", () => {
     const local = [
-      'import { PANEL, addressForPort, buildPorts } from "./scan.js";',
-      'import { copyText } from "./clip.js";',
-      'import { IconButton } from "./icon-button.js";',
+      'import { PANEL, addressForPort, buildPorts } from "./services/ports/scan.js";',
+      'import { copyText } from "./services/desktop/clip.js";',
+      'import { IconButton } from "./primitives/icon-button.js";',
       'import { exec, notify, openOverlay, props, run } from "herdr";',
       'import { View, div, svg } from "gpui-kit";',
       'import { h_flex, v_flex } from "gpui-base";',
     ].join("\n");
     expect(() => assertStatusPortsImports(local)).not.toThrow();
-    expect(() => assertStatusPortsImports(local.replace("./clip.js", "../shared/clip.js"))).toThrow(
-      /mod-local clip.js/,
-    );
+    expect(() =>
+      assertStatusPortsImports(local.replace("./services/desktop/clip.js", "../shared/clip.js")),
+    ).toThrow(/services\/desktop\/clip.js/);
     expect(() =>
       assertStatusPortsImports(`${local}\nimport { extra } from "../shared/extra.js";`),
-    ).toThrow(/source tree/);
+    ).toThrow(/inside its mod/);
   });
 });
 

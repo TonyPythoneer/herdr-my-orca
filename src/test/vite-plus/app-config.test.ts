@@ -9,7 +9,7 @@ import {
   sourceAppModuleOutput,
   validateAppConfig,
 } from "../../config/definitions/app.js";
-import { loadManifests } from "../../vite-plus/tasks/deploy/orca-ui-manifests.js";
+import { loadManifests } from "../../vite-plus/tasks/deploy/build-manifests.js";
 
 test("app config defaults and validates name and prefix", () => {
   assert.deepEqual(validateAppConfig(APP_DEFAULT), { app_name: "Orca", app_prefix: "orca" });
@@ -56,17 +56,15 @@ test("app prefix derives module names and paths without changing fixed paths", (
   assert.deepEqual(appModIds(appConfig, definitions), { MOD__ORCA_FILES_ID: "brain-files" });
 });
 
-test("manifest delivery rows retain defaults and derive alternate mod paths", () => {
+test("source build entries retain defaults and derive alternate mod paths", () => {
   const appConfig = validateAppConfig({ app_name: "Brain", app_prefix: "brain" });
   const defaults = loadManifests({ appConfig: APP_DEFAULT });
   const alternate = loadManifests({ appConfig });
   assert.ok(defaults.table.has("mods/orca-files/main.js"));
   assert.ok(alternate.table.has("mods/brain-files/main.js"));
   assert.ok(alternate.table.has("mods/brain-agent-launch-options/pi-provider.js"));
-  assert.equal(
-    alternate.table.get("mods/brain-agent-launch-options/mod-ids.js")?.packId,
-    ".vite/product/mod-ids",
-  );
+  assert.equal(defaults.entries.entries.length, 25);
+  assert.equal(alternate.entries.entries.length, 25);
   assert.ok(
     alternate.entries.entries.some(
       ({ id, output }) =>

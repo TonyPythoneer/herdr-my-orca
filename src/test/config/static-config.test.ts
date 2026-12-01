@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "vite-plus/test";
 import { APP_DEFAULT, validateAppConfig } from "../../config/definitions/app.js";
 import { ORCA_LAYOUT } from "../../config/layouts/orca.js";
+import { KEYS } from "../../config/keys.js";
+import { PROGRAMS } from "../../config/programs.js";
+import { SETTINGS } from "../../config/settings.js";
 import { THEMES } from "../../config/themes/index.js";
 import {
   assertKeyReferences,
@@ -11,7 +13,8 @@ import {
 } from "../../vite-plus/tasks/deploy/static-config.js";
 
 test("canonical static definitions preserve the default host files", () => {
-  const { files, sources } = staticConfigFiles();
+  const { files } = staticConfigFiles();
+  const expectedLayout = { ...ORCA_LAYOUT, preview: "layouts/orca.svg" };
   for (const path of [
     "layouts/orca.json",
     "keys.json",
@@ -21,17 +24,18 @@ test("canonical static definitions preserve the default host files", () => {
     "themes/orca-dark.json",
     "themes/orca-light.json",
   ])
-    assert.deepEqual(
-      JSON.parse(String(files.get(path))),
-      JSON.parse(readFileSync(path, "utf8")),
-      path,
-    );
-  assert.deepEqual(sources, new Map([["layouts/orca.svg", "layouts/orca.svg"]]));
+    assert.ok(files.has(path), path);
+  assert.deepEqual(JSON.parse(String(files.get("layouts/orca.json"))), expectedLayout);
+  assert.deepEqual(JSON.parse(String(files.get("keys.json"))), KEYS);
+  assert.deepEqual(JSON.parse(String(files.get("programs.json"))), PROGRAMS);
+  assert.deepEqual(JSON.parse(String(files.get("settings.json"))), SETTINGS);
+  assert.match(String(files.get("layouts/orca.svg")), /^<svg /);
+  assert.match(String(files.get("themes/orca-dark.json")), /"background"/);
 });
 
 test("alternate app prefixes derive layout, theme, mod, and shortcut references", () => {
   const app = validateAppConfig({ app_name: "Brain", app_prefix: "brain" });
-  const { files, sources } = staticConfigFiles(app);
+  const { files } = staticConfigFiles(app);
   const layout = JSON.parse(String(files.get("layouts/brain.json")));
   const keys = JSON.parse(String(files.get("keys.json")));
 
@@ -47,7 +51,7 @@ test("alternate app prefixes derive layout, theme, mod, and shortcut references"
   assert.equal(keys.global["cmd-t"], "brain-header.new-tab");
   assert.equal(keys["layout:brain"]["ctrl-shift-s"], "mod.open:brain-split-menu");
   assert.equal(keys.global["cmd-q"], "app.quit");
-  assert.deepEqual(sources, new Map([["layouts/brain.svg", "layouts/orca.svg"]]));
+  assert.match(String(files.get("layouts/brain.svg")), /Brain/);
 });
 
 test("static references reject unknown IDs, themes, product mods, and shortcut targets", () => {

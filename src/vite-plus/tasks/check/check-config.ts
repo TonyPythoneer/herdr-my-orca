@@ -1,17 +1,9 @@
-import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { appConfigFromEnvironment } from "../../../config/definitions/app.js";
 import { validateConfig } from "./check-config-core.js";
 
 const root = fileURLToPath(new URL("../../../../", import.meta.url));
-const trackedPaths = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" })
-  .split("\0")
-  .filter(Boolean);
-export const result = validateConfig({
-  trackedPaths,
-  readText: (path) => readFileSync(resolve(root, path), "utf8"),
-});
+export const result = validateConfig({ root, appConfig: appConfigFromEnvironment(process.env) });
 
 export function reportResult(
   validation: typeof result,
@@ -21,7 +13,7 @@ export function reportResult(
     for (const error of validation.errors) onError(error);
   } else {
     onSuccess(
-      `Validated ${validation.parsedCount} JSON files, ${validation.modCount} mod manifests and ${validation.layoutCount} layouts.`,
+      `Validated ${validation.parsedCount} generated JSON files, ${validation.modCount} mod manifests and ${validation.layoutCount} layouts.`,
     );
   }
 }

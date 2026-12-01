@@ -122,7 +122,7 @@ jobs:
             else await github.rest.issues.createComment({owner, repo, issue_number, body});
 
   build:
-    name: Build
+    name: Build verified delivery
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -138,21 +138,12 @@ jobs:
           run-install: false
       - name: Install frozen toolchain
         run: vp install --frozen-lockfile
-      # No Vite+ task cache: every run rebuilds; timings are written to the job summary.
-      - name: Pack TypeScript to JavaScript (vp pack)
+      # Deploy packs once, verifies the staged host inventory and promotes those exact bytes.
+      - name: Build and verify delivery
         run: |
           start=$SECONDS
-          vp pack
-          echo "- vp pack: $((SECONDS-start))s" >> "$GITHUB_STEP_SUMMARY"
-      - name: Verify generated Orca UI and shared helpers
-        run: vp run check:orca-ui-mapping
-      - name: Build delivery
-        run: |
-          start=$SECONDS
-          vp run pack:delivery
-          echo "- pack:delivery: $((SECONDS-start))s" >> "$GITHUB_STEP_SUMMARY"
-      - name: Verify delivery
-        run: vp run verify:output
+          vp run deploy
+          echo "- deploy: $((SECONDS-start))s" >> "$GITHUB_STEP_SUMMARY"
       - name: Package one artifact with a manifest
         env:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}

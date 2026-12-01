@@ -1,6 +1,16 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { basename, dirname, join, relative, sep } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { basename, dirname, extname, join, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parse } from "@babel/parser";
+import {
+  APP_DEFAULT,
+  appConfigFromEnvironment,
+  deriveAppModuleName,
+  deriveAppModuleOutput,
+  type AppConfig,
+} from "../../../config/definitions/app.js";
+import { ORCA_LAYOUT } from "../../../config/layouts/orca.js";
+import { loadManifests } from "../deploy/build-manifests.js";
 import type { Component, Indexed, Mod, Page, SharedHelper } from "../../../types/herdr/ui-tooling";
 
 export const SCHEMA_VERSION = 1;
@@ -61,6 +71,7 @@ const METHOD = /^  (?:static\s+)?(?:async\s+)?(?:get\s+|set\s+)?([A-Za-z_$][\w$]
 const UI_CALL =
   /\b(?:div|h_flex|v_flex|svg|image|Button|IconButton|Input|InputState|TextareaState|Table|List|Link|Scrollbar)\s*\(/;
 const CLICK = /\.on_click\s*\(/;
+const NATIVE_EVENT = /\.on_([a-z][a-z0-9_]*)\s*\(/g;
 
 export const SHARED_CONTROLS = [
   "IconButton",
@@ -124,6 +135,14 @@ const controlLabelFor = (body: string): Record<string, string> =>
 const iconButtonTooltips = (body: string): string[] =>
   [...body.matchAll(ICON_TOOLTIP)].map((m) => m[2].trim()).filter((text) => !text.includes("${"));
 const unique = <T>(values: T[]): T[] => [...new Set(values)];
+
+type LayoutNode = {
+  id?: string;
+  type?: string;
+  content?: { mod?: string; props?: unknown };
+  children?: LayoutNode[];
+  floating?: LayoutNode[];
+};
 
 export const normalize = (text: string): string =>
   String(text ?? "")
@@ -221,6 +240,7 @@ function component(parts: ComponentParts): Component {
     texts: unique([...attr(body, "child"), ...attr(body, "placeholder")])
       .filter((text) => !text.includes("${"))
       .slice(0, 12),
+    events: unique([...body.matchAll(NATIVE_EVENT)].map((match) => match[1])),
     lines: parts.end - parts.start,
   };
 }
@@ -324,392 +344,314 @@ export function parseComponents(source: string, mod: string, file: string): Comp
   return out;
 }
 
-function attachMods(root: string, inPlace: InPlaceEntry[]): Record<string, Mod> {
-  const mods: Record<string, Mod> = {};
-  for (const entry of inPlace) {
-    mods[entry.mod] = {
-      name: entry.mod,
-      description: entry.description ?? "",
-      searchTerms: entry.searchTerms,
-      area: entry.area,
-      files: entry.files ?? [],
-      tests: entry.tests ?? [],
-      pageNodes: entry.pageNodes ?? [],
-      componentCount: entry.componentCount ?? 0,
-      shared: entry.shared,
-      next: entry.next,
-    };
-  }
-  const dir = join(root, "mods");
-  if (!existsSync(dir)) return mods;
-  for (const name of readdirSync(dir)) {
-    if (!existsSync(join(dir, name, "mod.json"))) continue;
-    mods[name] ??= {
-      name,
-      description: "",
-      files: [],
-      tests: [],
-      pageNodes: [],
-      componentCount: 0,
-    };
-  }
-  return mods;
+type SourceGraph = {
+  imports: Map<string, string[]>;
+  unresolved: Map<string, string[]>;
+};
+
+const SOURCE_EXTENSIONS = [".ts", ".tsx", ".mts", ".js", ".mjs"];
+
+function resolveImport(root: string, importer: string, specifier: string): string | undefined {
+  if (!specifier.startsWith(".")) return undefined;
+  const base = join(root, dirname(importer), specifier);
+  const extension = extname(base);
+  const stems = extension ? [base.slice(0, -extension.length), base] : [base];
+  const candidates = stems.flatMap((stem) => [
+    ...SOURCE_EXTENSIONS.map((suffix) => `${stem}${suffix}`),
+    ...SOURCE_EXTENSIONS.map((suffix) => join(stem, `index${suffix}`)),
+  ]);
+  const found = candidates.find((candidate) => existsSync(candidate));
+  if (!found) return undefined;
+  const file = relative(root, found).split(sep).join("/");
+  return file === ".." || file.startsWith("../") ? undefined : file;
 }
 
-interface LayoutNode {
-  type: string;
-  id?: string;
-  content?: { mod?: string; props?: unknown };
-  stack?: string;
-  children?: LayoutNode[];
+type ImportNode = {
+  type?: string;
+  value?: unknown;
+  source?: unknown;
+  callee?: { type?: string };
+  arguments?: unknown[];
+  loc?: { start?: { line?: number } };
+};
+
+function dynamicImportArgument(value: ImportNode): unknown {
+  if (value.type === "ImportExpression") return value.source;
+  if (value.type === "CallExpression" && value.callee?.type === "Import")
+    return value.arguments?.[0];
+  return undefined;
 }
 
-function pushPage(out: Page[], layout: string, stack: string | null, node: LayoutNode): void {
-  const content = node.content;
-  let mod: string | null = null;
-  if (content && content.mod !== undefined) mod = content.mod;
-  if (mod || node.type === "block") {
-    let props: unknown = null;
-    if (content) {
-      if (content.props !== undefined) props = content.props;
-    }
-    out.push({ layout, node: node.id ? node.id : "", stack, mod, props });
-  }
+function recordDynamicImport(value: ImportNode, values: string[], unresolved: string[]): void {
+  const argument = dynamicImportArgument(value);
+  if (argument === undefined) return;
+  const imported = argument as ImportNode;
+  if (imported.type === "StringLiteral" && typeof imported.value === "string")
+    values.push(imported.value);
+  else unresolved.push(`dynamic import at line ${String(value.loc?.start?.line ?? "?")}`);
 }
 
-function walkLayout(
-  node: LayoutNode | null,
-  stack: string | null,
-  layout: string,
-  out: Page[],
-): void {
+function collectDynamicImports(node: unknown, values: string[], unresolved: string[]): void {
   if (!node || typeof node !== "object") return;
-  const type = node.type;
-  const inner = type === "stack" ? (node.id ?? stack) : stack;
-  pushPage(out, layout, inner, node);
-  const children = node.children ? node.children : [];
-  for (let i = 0; i < children.length; i++) walkLayout(children[i], inner, layout, out);
+  const value = node as ImportNode & Record<string, unknown>;
+  recordDynamicImport(value, values, unresolved);
+  Object.entries(value)
+    .filter(([key]) => !["loc", "comments", "tokens"].includes(key))
+    .forEach(([, child]) => visitDynamicChild(child, values, unresolved));
 }
 
-function readPages(root: string): Page[] {
-  const dir = join(root, "layouts");
-  if (!existsSync(dir)) return [];
-  const pages: Page[] = [];
-  for (const name of readdirSync(dir)
-    .filter((n) => n.endsWith(".json"))
-    .sort()) {
-    let layout: unknown;
-    try {
-      layout = JSON.parse(readFileSync(join(dir, name), "utf8"));
-    } catch {
-      continue;
+function visitDynamicChild(node: unknown, values: string[], unresolved: string[]): void {
+  if (Array.isArray(node))
+    node.forEach((child) => collectDynamicImports(child, values, unresolved));
+  else collectDynamicImports(node, values, unresolved);
+}
+
+function moduleSpecifiers(source: string): { values: string[]; unresolved: string[] } {
+  const ast = parse(source, {
+    sourceType: "unambiguous",
+    plugins: ["typescript", "jsx", "decorators-legacy", "importAttributes"],
+  });
+  const values = ast.program.body.flatMap((node) => {
+    if (
+      (node.type === "ImportDeclaration" ||
+        node.type === "ExportNamedDeclaration" ||
+        node.type === "ExportAllDeclaration") &&
+      typeof node.source?.value === "string"
+    )
+      return [node.source.value];
+    return [];
+  });
+  const unresolved: string[] = [];
+  collectDynamicImports(ast.program.body, values, unresolved);
+  return { values: unique(values), unresolved };
+}
+
+function sourceGraph(root: string, files: string[]): SourceGraph {
+  const imports = new Map<string, string[]>();
+  const unresolved = new Map<string, string[]>();
+  for (const file of files) {
+    const source = readFileSync(join(root, file), "utf8");
+    const resolved: string[] = [];
+    const parsed = moduleSpecifiers(source);
+    const missing = [...parsed.unresolved];
+    for (const specifier of parsed.values) {
+      const target = resolveImport(root, file, specifier);
+      if (target) resolved.push(target);
+      else if (specifier.startsWith(".")) missing.push(specifier);
     }
-    const out: Page[] = [];
-    walkLayout(layout as LayoutNode, null, name.replace(/\.json$/, ""), out);
-    pages.push(...out);
+    imports.set(file, unique(resolved));
+    if (missing.length) unresolved.set(file, missing);
   }
+  return { imports, unresolved };
+}
+
+function reachableSources(imports: Map<string, string[]>, entry: string): string[] {
+  const reached = new Set<string>();
+  const queue = [entry];
+  while (queue.length) {
+    const file = queue.pop()!;
+    if (reached.has(file)) continue;
+    reached.add(file);
+    queue.push(...(imports.get(file) ?? []));
+  }
+  return [...reached].sort();
+}
+
+function sourceFiles(root: string): string[] {
+  return readDirFiles(join(root, "src"), "src/").filter((file) => /\.(?:ts|tsx|mts)$/.test(file));
+}
+
+function productLayout(appConfig: AppConfig): LayoutNode {
+  const rename = (node: LayoutNode): LayoutNode => ({
+    ...node,
+    ...(node.content?.mod
+      ? { content: { ...node.content, mod: deriveAppModuleName(appConfig, node.content.mod) } }
+      : {}),
+    ...(node.children ? { children: node.children.map(rename) } : {}),
+    ...(node.floating ? { floating: node.floating.map(rename) } : {}),
+  });
+  return rename(ORCA_LAYOUT as LayoutNode);
+}
+
+function pageOf(node: LayoutNode, stack: string | null, layout: string): Page | null {
+  if (!node.content?.mod && node.type !== "block") return null;
+  return {
+    layout,
+    node: node.id ?? "",
+    stack: node.type === "stack" ? (node.id ?? stack) : stack,
+    mod: node.content?.mod ?? null,
+    props: node.content?.props ?? null,
+  };
+}
+
+function addPage(node: LayoutNode, stack: string | null, layout: string, pages: Page[]): void {
+  const currentStack = node.type === "stack" ? (node.id ?? stack) : stack;
+  const page = pageOf(node, stack, layout);
+  if (page) pages.push(page);
+  for (const child of [...(node.children ?? []), ...(node.floating ?? [])])
+    addPage(child, currentStack, layout, pages);
+}
+
+function readPages(appConfig: AppConfig): Page[] {
+  const layout = productLayout(appConfig);
+  const pages: Page[] = [];
+  addPage(layout, null, `${appConfig.app_prefix}.json`, pages);
   return pages;
 }
 
-interface FeatureMapEntry {
-  manifest?: {
-    mod?: string;
-    source?: string;
-    files?: string[];
-    area?: string;
-    description?: string;
-    tests?: string[];
-  };
-  area?: string;
-  description?: string;
+function sourcesByOwner(
+  entries: readonly { output: string; source: string }[],
+  imports: Map<string, string[]>,
+): { owners: Map<string, Set<string>>; modFiles: Map<string, Set<string>> } {
+  const owners = new Map<string, Set<string>>();
+  const modFiles = new Map<string, Set<string>>();
+  for (const entry of entries) {
+    const mod = entry.output.split("/")[1];
+    if (!mod) continue;
+    const files = modFiles.get(mod) ?? new Set<string>();
+    for (const file of reachableSources(imports, entry.source)) {
+      files.add(file);
+      const consumers = owners.get(file) ?? new Set<string>();
+      consumers.add(mod);
+      owners.set(file, consumers);
+    }
+    modFiles.set(mod, files);
+  }
+  return { owners, modFiles };
 }
 
-interface InPlaceEntry {
-  mod: string;
-  name: string;
-  description?: string;
-  searchTerms?: string[];
-  area?: string;
-  files?: string[];
-  tests?: string[];
-  pageNodes?: string[];
-  componentCount?: number;
-  shared?: string[];
-  next?: string[];
-}
-
-async function readReadingMap(
+function testsBySource(
   root: string,
-): Promise<{ features: FeatureMapEntry[]; inPlace: InPlaceEntry[] }> {
-  const file = join(root, "orca-ui", "app.mjs");
-  if (!existsSync(file)) return { features: [], inPlace: [] };
-  const map = await import(pathToFileURL(file).href);
-  return { features: map.features ?? [], inPlace: map.inPlace ?? [] };
-}
-
-function sharedHelpers(root: string): SharedHelper[] {
-  const file = join(root, "orca-ui", "shared", "manifest.json");
-  if (!existsSync(file)) return [];
-  return JSON.parse(readFileSync(file, "utf8")).files ?? [];
-}
-
-function deliveredFiles(root: string, prefix: string, declared: string[] | null): string[] {
-  if (declared) return declared.map((file) => `${prefix}/${file}`);
-  if (!existsSync(join(root, prefix))) return [];
-  return readDirFiles(join(root, prefix)).map((file) => `${prefix}/${file}`);
-}
-
-interface SourceLocation {
-  files: string[];
-}
-
-interface NativeModuleOutput {
-  source: string;
-  output: string;
-}
-
-function isNativeModuleOutput(value: unknown): value is NativeModuleOutput {
-  return (
-    value !== null &&
-    typeof value === "object" &&
-    !Array.isArray(value) &&
-    "source" in value &&
-    typeof value.source === "string" &&
-    "output" in value &&
-    typeof value.output === "string"
-  );
-}
-
-function nativeModuleOutputs(root: string): NativeModuleOutput[] {
-  const file = join(root, ".vite", "product", "module-outputs.json");
-  if (!existsSync(file)) return [];
-  const inventory: unknown = JSON.parse(readFileSync(file, "utf8"));
-  if (
-    inventory === null ||
-    typeof inventory !== "object" ||
-    Array.isArray(inventory) ||
-    !("rows" in inventory) ||
-    !Array.isArray(inventory.rows) ||
-    !inventory.rows.every(isNativeModuleOutput)
-  )
-    throw new TypeError(`invalid native module output inventory: ${file}`);
-  return inventory.rows;
-}
-
-function addNativeGeneratedOutputs(root: string, outputs: Set<string>): void {
-  for (const row of nativeModuleOutputs(root)) {
-    outputs.add(row.output);
-    const modRootEnd = row.output.indexOf("/", "mods/".length);
-    const legacyOutput = `${row.output.slice(0, modRootEnd)}/${basename(row.output)}`;
-    if (legacyOutput !== row.output && existsSync(join(root, legacyOutput)))
-      outputs.add(legacyOutput);
-  }
-}
-
-function generatedOutputs(root: string): Set<string> {
-  const outputs = new Set<string>();
-  const buildEntries = join(root, "src", "build-entries.json");
-  if (existsSync(buildEntries)) {
-    const manifest = JSON.parse(readFileSync(buildEntries, "utf8"));
-    for (const entry of manifest.entries ?? [])
-      if (typeof entry.output === "string") outputs.add(entry.output);
-  }
-  const shared = join(root, "orca-ui", "shared", "manifest.json");
-  if (existsSync(shared)) {
-    const manifest = JSON.parse(readFileSync(shared, "utf8"));
-    for (const entry of manifest.files ?? [])
-      for (const output of entry.outputs ?? []) if (typeof output === "string") outputs.add(output);
-  }
-  addNativeGeneratedOutputs(root, outputs);
-  return outputs;
-}
-
-function buildEntrySources(root: string, mod: string): string[] {
-  const buildEntriesPath = join(root, "src", "build-entries.json");
-  if (!existsSync(buildEntriesPath)) return [];
-  const entries = (JSON.parse(readFileSync(buildEntriesPath, "utf8")).entries ?? [])
-    .filter(
-      (entry: { source?: unknown; output?: unknown }) =>
-        typeof entry.source === "string" &&
-        typeof entry.output === "string" &&
-        entry.output.startsWith(`mods/${mod}/`),
-    )
-    .map((entry: { source: string }) => entry.source);
-  return unique([
-    ...entries,
-    ...nativeModuleOutputs(root)
-      .filter((row) => row.output.startsWith(`mods/${mod}/`))
-      .map((row) => row.source),
-  ]);
-}
-
-function sourceLocation(
-  root: string,
-  mod: string,
-  feature: FeatureMapEntry | undefined,
-  generated: Set<string>,
-): SourceLocation {
-  const typedSources = buildEntrySources(root, mod);
-  const deliveredDir = `mods/${mod}`;
-  if (feature) {
-    const prefix = feature.manifest?.source ?? deliveredDir;
-    const featureFiles =
-      feature.manifest?.files?.filter((file) => /\.(?:js|mjs|ts|mts)$/.test(file)) ??
-      readDirFiles(join(root, prefix));
-    return {
-      files: [...featureFiles.map((file) => `${prefix}/${file}`), ...typedSources],
-    };
-  }
-  return {
-    files: [
-      ...typedSources,
-      ...deliveredFiles(root, deliveredDir, null).filter((file) => !generated.has(file)),
-    ],
-  };
-}
-
-function sourceTreeComponents(root: string, indexed: Set<string>): Component[] {
-  const out: Component[] = [];
-  for (const dir of ["src/components", "src/primitives", "src/composables"]) {
-    for (const name of readDirFiles(join(root, dir))) {
-      const file = `${dir}/${name}`;
-      if (!file.endsWith(".ts") || file.endsWith(".test.ts") || indexed.has(file)) continue;
-      out.push(
-        ...parseComponents(
-          readFileSync(join(root, file), "utf8"),
-          file.split("/").slice(1, -1).join("/"),
-          file,
-        ),
-      );
+  sourceImports: Map<string, string[]>,
+): Map<string, Set<string>> {
+  const testImports = sourceGraph(root, readTestFiles(join(root, "src/test"), "src/test/"));
+  const imports = new Map([...sourceImports, ...testImports.imports]);
+  const bySource = new Map<string, Set<string>>();
+  for (const test of testImports.imports.keys()) {
+    for (const file of reachableSources(imports, test)) {
+      if (!file.startsWith("src/")) continue;
+      const tests = bySource.get(file) ?? new Set<string>();
+      tests.add(test);
+      bySource.set(file, tests);
     }
   }
-  return out;
+  return bySource;
 }
 
-const TEST_IMPORT_SPECIFIER =
-  /(?:\bfrom\s*|\bimport\s*\(\s*|\bvi\.(?:mock|doMock|importActual|importMock)\(\s*)["'](\.{1,2}\/[^"']+)["']/g;
+function outputsBySource(table: Map<string, { source: string }>): Map<string, Set<string>> {
+  const bySource = new Map<string, Set<string>>();
+  for (const [output, row] of table) {
+    const outputs = bySource.get(row.source) ?? new Set<string>();
+    outputs.add(output);
+    bySource.set(row.source, outputs);
+  }
+  return bySource;
+}
 
-function importedTests(root: string, files: string[]): string[] {
-  const wanted = new Set(files.map((file) => file.replace(/\.(?:js|mjs|ts|mts)$/, "")));
-  return readTestFiles(join(root, "src/test"), "src/test/").filter((test) =>
-    [...readFileSync(join(root, test), "utf8").matchAll(TEST_IMPORT_SPECIFIER)].some(([, spec]) =>
-      wanted.has(join(dirname(test), spec).replace(/\.(?:js|mjs|ts|mts)$/, "")),
-    ),
+function testPaths(files: Iterable<string>, tests: Map<string, Set<string>>): string[] {
+  return unique([...files].flatMap((file) => [...(tests.get(file) ?? [])])).sort();
+}
+
+function modTitle(name: string, appPrefix: string): string {
+  return name
+    .replace(new RegExp(`^${appPrefix}-`), "")
+    .split("-")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
+function modsFromSources(
+  modFiles: Map<string, Set<string>>,
+  tests: Map<string, Set<string>>,
+  appPrefix: string,
+): Record<string, Mod> {
+  return Object.fromEntries(
+    [...modFiles].map(([name, files]) => {
+      const owned = [...files].sort();
+      return [
+        name,
+        {
+          name,
+          description: "",
+          searchTerms: [modTitle(name, appPrefix)],
+          files: owned,
+          tests: testPaths(owned, tests),
+          pageNodes: [],
+          componentCount: 0,
+        },
+      ];
+    }),
   );
 }
 
-function modTests({
-  root,
-  name,
-  feature,
-  files,
-  inPlace,
-  helpers,
-}: {
-  root: string;
-  name: string;
-  feature: FeatureMapEntry | undefined;
-  files: string[];
-  inPlace: string[];
-  helpers: SharedHelper[];
-}): string[] {
-  const prefix = feature?.manifest?.source ?? `mods/${name}`;
-  const declared = feature
-    ? (feature.manifest?.tests
-        ?.filter((file) => /\.test\.(?:js|mjs|ts|mts)$/.test(file))
-        .map((file) => `${prefix}/${file}`) ?? [])
-    : inPlace;
-  const sharedSources = helpers.flatMap((helper) =>
-    helper.outputs.some((output) => output.startsWith(`mods/${name}/`)) ? [helper.source] : [],
-  );
-  return [...new Set([...declared, ...importedTests(root, [...files, ...sharedSources])])].filter(
-    (path) => existsSync(join(root, path)),
-  );
+function componentsFromSources(
+  root: string,
+  files: string[],
+  owners: Map<string, Set<string>>,
+): Component[] {
+  return files
+    .filter((file) => /^src\/(?:components|primitives|composables)\//.test(file))
+    .flatMap((file) => {
+      const consumers = [...(owners.get(file) ?? [])].sort();
+      const mod = consumers.length === 1 ? consumers[0] : "shared";
+      return parseComponents(readFileSync(join(root, file), "utf8"), mod, file);
+    });
 }
 
-function attachFiles({
-  root,
-  mods,
-  components,
-  featureMods,
-  helpers,
-}: {
-  root: string;
-  mods: Record<string, Mod>;
-  components: Component[];
-  featureMods: Map<string, FeatureMapEntry>;
-  helpers: SharedHelper[];
-}): void {
-  const generated = generatedOutputs(root);
-  for (const [name, mod] of Object.entries(mods)) {
-    if (name === "shared") continue;
-    const feature = featureMods.get(name);
-    const { files } = sourceLocation(root, name, feature, generated);
-    mod.files = files;
-    mod.tests = modTests({ root, name, feature, files, inPlace: mod.tests ?? [], helpers });
-    if (!mod.tests.length) mod.tests = mod.files.filter((file) => /\.test\./.test(file));
-    mod.componentCount = components.filter((item) => item.mod === name).length;
-  }
+function sourceRelations(
+  graph: SourceGraph,
+  owners: Map<string, Set<string>>,
+  delivery: Map<string, Set<string>>,
+  tests: Map<string, Set<string>>,
+): Indexed["sourceRelations"] {
+  return {
+    imports: Object.fromEntries(graph.imports),
+    dependents: reverseGraph(graph.imports),
+    owners: Object.fromEntries([...owners].map(([file, rows]) => [file, [...rows].sort()])),
+    delivery: Object.fromEntries([...delivery].map(([file, rows]) => [file, [...rows].sort()])),
+    tests: Object.fromEntries([...tests].map(([file, rows]) => [file, [...rows].sort()])),
+    unresolved: Object.fromEntries(graph.unresolved),
+  };
 }
 
-function sharedComponents(root: string, helpers: SharedHelper[]): Component[] {
-  const out: Component[] = [];
-  for (const row of helpers) {
-    const file = row.source;
-    out.push(...parseComponents(readFileSync(join(root, file), "utf8"), "shared", file));
+export async function buildIndex(
+  root: string,
+  appConfig: AppConfig = root === fileURLToPath(new URL("../../../../", import.meta.url))
+    ? appConfigFromEnvironment(process.env)
+    : APP_DEFAULT,
+): Promise<Indexed> {
+  const manifest = loadManifests({ root, appConfig });
+  const files = sourceFiles(root);
+  const graph = sourceGraph(root, files);
+  const { owners, modFiles } = sourcesByOwner(manifest.entries.entries, graph.imports);
+  const tests = testsBySource(root, graph.imports);
+  const delivery = outputsBySource(manifest.table);
+  for (const entry of manifest.entries.entries) {
+    for (const file of reachableSources(graph.imports, entry.source)) {
+      const outputs = delivery.get(file) ?? new Set<string>();
+      outputs.add(entry.output);
+      delivery.set(file, outputs);
+    }
   }
-  return out;
-}
-
-export async function buildIndex(root: string): Promise<Indexed> {
-  const { features, inPlace } = await readReadingMap(root);
-  const featureMods = new Map<string, FeatureMapEntry>();
-  for (const feature of features) {
-    if (feature.manifest?.mod) featureMods.set(feature.manifest.mod, feature);
-  }
-  const mods = attachMods(root, inPlace);
-  for (const [name, feature] of featureMods) {
-    const current = mods[name] ?? {
-      name,
-      description: "",
-      files: [],
-      tests: [],
-      pageNodes: [],
-      componentCount: 0,
-    };
-    mods[name] = {
-      ...current,
-      area: feature.area ?? current.area,
-      description: current.description || feature.description || "",
-    };
-  }
-  const helpers = sharedHelpers(root);
-  const components = readModComponents(root, mods, featureMods, helpers);
-  const shared = sharedComponents(root, helpers);
-  components.push(...shared);
-  const generated = generatedOutputs(root);
-  const indexed = new Set([
-    ...Object.keys(mods).flatMap(
-      (name) => sourceLocation(root, name, featureMods.get(name), generated).files,
-    ),
-    ...helpers.map((row) => row.source),
-  ]);
-  components.push(...sourceTreeComponents(root, indexed));
+  const components = componentsFromSources(root, files, owners);
+  const sharedFiles = files.filter((file) => (owners.get(file)?.size ?? 0) > 1);
+  const mods = modsFromSources(modFiles, tests, appConfig.app_prefix);
   mods.shared = {
     name: "shared",
     area: "shared",
-    description:
-      "Helpers copied into mods by src/vite-plus/tasks/deploy/build-orca-ui.ts; edit these files, never a copy.",
-    files: [...new Set(shared.map((item) => item.file))],
-    tests: [],
+    description: "Canonical source imported by multiple delivered modules.",
+    files: sharedFiles,
+    tests: testPaths(sharedFiles, tests),
     pageNodes: [],
-    componentCount: 0,
+    componentCount: components.filter((item) => item.mod === "shared").length,
   };
-  const pages = readPages(root);
-  for (const [name, mod] of Object.entries(mods)) {
+  const pages = readPages(appConfig);
+  for (const [name, mod] of Object.entries(mods))
     mod.pageNodes = pages.filter((page) => page.mod === name).map((page) => page.node);
-  }
-  attachFiles({ root, mods, components, featureMods, helpers });
+  const shared: SharedHelper[] = sharedFiles.map((source) => ({
+    source,
+    outputs: [...(delivery.get(source) ?? [])].sort(),
+  }));
   return {
     schemaVersion: SCHEMA_VERSION,
     root,
@@ -717,27 +659,21 @@ export async function buildIndex(root: string): Promise<Indexed> {
     components,
     ids: collectIds(components),
     pages,
-    shared: helpers,
+    shared,
+    sourceRelations: sourceRelations(graph, owners, delivery, tests),
   };
 }
 
-function readModComponents(
-  root: string,
-  mods: Record<string, Mod>,
-  featureMods: Map<string, FeatureMapEntry>,
-  helpers: SharedHelper[],
-): Component[] {
-  const out: Component[] = [];
-  const sharedOutputs = new Set(helpers.flatMap((row) => row.outputs));
-  const generated = generatedOutputs(root);
-  for (const name of Object.keys(mods).sort()) {
-    const { files } = sourceLocation(root, name, featureMods.get(name), generated);
-    for (const path of files) {
-      if (sharedOutputs.has(path)) continue;
-      out.push(...parseComponents(readFileSync(join(root, path), "utf8"), name, path));
+function reverseGraph(imports: Map<string, string[]>): Record<string, string[]> {
+  const dependents = new Map<string, Set<string>>();
+  for (const [file, dependencies] of imports) {
+    for (const dependency of dependencies) {
+      const rows = dependents.get(dependency) ?? new Set<string>();
+      rows.add(file);
+      dependents.set(dependency, rows);
     }
   }
-  return out;
+  return Object.fromEntries([...dependents].map(([file, rows]) => [file, [...rows].sort()]));
 }
 
 interface IdEntry {
@@ -835,6 +771,9 @@ function canonicalModSource(mod: Mod): string | undefined {
 export function canonicalModEntry(
   root: string,
   mod: Mod,
+  appConfig: AppConfig = root === fileURLToPath(new URL("../../../../", import.meta.url))
+    ? appConfigFromEnvironment(process.env)
+    : APP_DEFAULT,
 ): { source: string; output: string } | undefined {
   const source = canonicalModSource(mod);
   if (!source) return undefined;
@@ -845,10 +784,10 @@ export function canonicalModEntry(
     (candidate: { source?: unknown; output?: unknown }) =>
       candidate.source === source &&
       typeof candidate.output === "string" &&
-      candidate.output.startsWith(`mods/${mod.name}/`),
+      deriveAppModuleOutput(appConfig, candidate.output).startsWith(`mods/${mod.name}/`),
   );
   if (!entry || typeof entry.output !== "string") return undefined;
-  return { source, output: entry.output };
+  return { source, output: deriveAppModuleOutput(appConfig, entry.output) };
 }
 
 function modSearchScore(mod: Mod, query: string): number | null {
@@ -891,6 +830,7 @@ type FoundEntity = {
   roles?: string[];
   description?: string;
   kind?: string;
+  events?: string[];
 };
 
 function componentEntity(item: Component): FoundEntity {
@@ -905,6 +845,7 @@ function componentEntity(item: Component): FoundEntity {
     roles: item.roles,
     description: item.description,
     kind: item.kind,
+    events: item.events,
   };
 }
 

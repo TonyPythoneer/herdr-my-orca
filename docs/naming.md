@@ -8,7 +8,7 @@ Classify actual native behavior; no invented anatomy/framework. Execute a comman
 
 ## Runtime map
 
-UI → deployed Mod → layout ID (legacy runtime names; locate source via AGENTS discovery).
+Canonical source owner → generated Mod → stable layout ID. Locate owners with `vp run discovery`.
 
 - The header across the top (tabs, sidebar and right-sidebar toggles, window buttons, "Back to app") → `orca-header` → `tabs`; Commands: `orca-header.toggle-sidebar`, `orca-header.toggle-panel`, `orca-header.new-tab`, `orca-header.agent-settings`
 - Left sidebar: search, Tasks row, Projects header → `orca-workspace-settings` → `sidebar-top`
@@ -81,4 +81,4 @@ Documented exceptions (T0016): UI ID constants/values (T0017/T0018), canonical M
 
 ## IDs
 
-`src/config/definitions/ui-ids/`: `COMPONENT__PROPERTY_ID[_PREFIX]` → `scope--semantic-identifier[-stable-identity]`. Separate IDs per surface; inject at boundary; complete prefix + stable identity, never index/translated label/generic scopedId. Preserve external/persisted contracts. Run `npm run check:ui-ids`.
+`src/config/definitions/ui-ids/`: `COMPONENT__PROPERTY_ID[_PREFIX]` → `scope--semantic-identifier[-stable-identity]`. Separate IDs per surface; inject at boundary; complete prefix + stable identity, never index/translated label/generic scopedId. Preserve external/persisted contracts. Run `vp run check:ui-ids`.

@@ -29,4 +29,11 @@ Claude live quota is optional; Herdr does not read or change Claude Code's `stat
 - [CI](.github/workflows/ci.yml): current pinned toolchain, checks and delivery build.
 - [UI snapshot guide](ui-snapshot/README.md): separate native validation.
 
-Edit canonical TypeScript in `src/`; do not hand-edit generated output.
+Install the pinned toolchain with `vp install --frozen-lockfile`. Edit canonical TypeScript in
+`src/`; generated delivery files are created by `vp run deploy` in `dist/`. That command verifies
+and promotes the built candidate; it does not install or publish it.
+
+Use `vp run discovery find <term>` and related discovery commands to inspect source on demand.
+Run `vp run ui:preview` to create the development preview under
+`artifacts/herdr-app-ui-preview/`. Preview output does not enter the delivery or claim native
+rendering behavior. Native UI validation remains a separate CI workflow.

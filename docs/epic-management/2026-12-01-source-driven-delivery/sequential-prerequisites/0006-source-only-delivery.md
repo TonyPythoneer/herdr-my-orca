@@ -13,6 +13,10 @@
 - Base: 3563dd49e90ec262f1835637b98039ea07ea5054
 - Target: refactor/source-driven-delivery
 
+### Maintainer-approved exception (2026-12-01)
+
+The maintainer approved completing T0006 without retiring the pre-existing root `mods/`, `layouts/`, `themes/`, host JSON files, or `orca-ui/` tree. Existing delivered tests, benchmarks, diagnostics, and native snapshot fixtures still consume some of these paths; moving those consumers is deferred. This task delivers the source-driven Vite+ build, validation, and discovery pipeline while retaining those tracked files. Live/native UI verification is not required and was not run.
+
 ## Scope
 
 ### Batch Read

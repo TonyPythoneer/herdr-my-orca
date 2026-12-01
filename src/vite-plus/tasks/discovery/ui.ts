@@ -21,11 +21,12 @@ const ARTIFACTS = join(ROOT, "artifacts", "ui");
 
 type Flags = { _?: string[]; [key: string]: string | boolean | string[] | undefined };
 
-const USAGE = `usage: vpx src/vite-plus/tasks/discovery/ui.ts <command> [terms] [--json] [--out path]
+const USAGE = `usage: vp run discovery <command> [terms] [--json] [--out path]
 
   discover (works offline)
     find <term>            components, stable ids, labels, mods
     where <term>           the source line for an id, label or component name
+    impact <path|symbol>   imports, dependents, tests, ids and delivery impact
     outline <mod>          components of a mod grouped by file
     mod <name>             one mod: description, pages, tests, shared helpers
     pages                  layout blocks and the command that opens each
@@ -84,6 +85,7 @@ export const quoted = (values: (string | undefined)[]): string =>
     .filter(Boolean)
     .map((value) => `"${value}"`)
     .join(", ");
+const unique = <T>(values: T[]): T[] => [...new Set(values)];
 const emit = (value: unknown, json: boolean): void =>
   console.log(json ? JSON.stringify(value, null, 2) : value);
 
@@ -91,6 +93,7 @@ export function componentLine(item: Component): string {
   const bits = [`${item.file}:${item.line}`, item.name.padEnd(34), `[${item.kind}]`];
   if (item.ids?.length) bits.push(`id ${item.ids.join(",")}`);
   if (item.labels?.length) bits.push(quoted(item.labels));
+  if (item.events?.length) bits.push(`events ${item.events.join(",")}`);
   if (item.description) bits.push(`— ${oneLine(item.description, 70)}`);
   return bits.join("  ");
 }
@@ -103,9 +106,9 @@ const CANONICAL_SOURCE_DIRS = [
   "src/config",
 ];
 
-function canonicalSourceFiles(): string[] {
+function canonicalSourceFiles(root: string): string[] {
   return CANONICAL_SOURCE_DIRS.flatMap((dir) =>
-    readdirSync(join(ROOT, dir), { recursive: true, encoding: "utf8" })
+    readdirSync(join(root, dir), { recursive: true, encoding: "utf8" })
       .filter((entry) => entry.endsWith(".ts"))
       .map((entry) => `${dir}/${entry}`),
   );
@@ -114,7 +117,7 @@ function canonicalSourceFiles(): string[] {
 export function knownSources(indexed: Indexed): string[] {
   const modFiles = Object.values(indexed.mods).flatMap((mod) => mod.files ?? []);
   const sharedSources = indexed.shared.map((helper: { source: string }) => helper.source);
-  return [...new Set([...canonicalSourceFiles(), ...modFiles, ...sharedSources])];
+  return [...new Set([...canonicalSourceFiles(indexed.root), ...modFiles, ...sharedSources])];
 }
 
 export function references(indexed: Indexed, needle: string, limit = 12): string[] {
@@ -123,7 +126,7 @@ export function references(indexed: Indexed, needle: string, limit = 12): string
   for (const file of knownSources(indexed)) {
     let text: string;
     try {
-      text = readFileSync(join(ROOT, file), "utf8");
+      text = readFileSync(join(indexed.root, file), "utf8");
     } catch {
       continue;
     }
@@ -133,6 +136,81 @@ export function references(indexed: Indexed, needle: string, limit = 12): string
     if (hits.length >= limit) break;
   }
   return hits.slice(0, limit);
+}
+
+function sourceFileFor(indexed: Indexed, term: string): string | undefined {
+  const sources = knownSources(indexed).filter((file) => file.startsWith("src/"));
+  if (indexed.sourceRelations.imports[term]) return term;
+  const pathMatch = sources.find((file) => file === term || file.endsWith(`/${term}`));
+  if (pathMatch) return pathMatch;
+  const entity = findEntity(indexed, term);
+  if (entity?.file) return entity.file;
+  const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const declaration = new RegExp(
+    `\\bexport\\s+(?:default\\s+)?(?:async\\s+)?(?:function|class|const|let|var|interface|type|enum)\\s+${escaped}\\b`,
+  );
+  for (const file of sources) {
+    if (declaration.test(readFileSync(join(indexed.root, file), "utf8"))) return file;
+  }
+  return undefined;
+}
+
+function sourceClosure(indexed: Indexed, entry: string): Set<string> {
+  const found = new Set<string>();
+  const queue = [entry];
+  while (queue.length) {
+    const file = queue.pop()!;
+    if (found.has(file)) continue;
+    found.add(file);
+    queue.push(...(indexed.sourceRelations.imports[file] ?? []));
+  }
+  return found;
+}
+
+export function sourceImpact(indexed: Indexed, term: string) {
+  const file = sourceFileFor(indexed, term);
+  if (!file) return null;
+  const closure = sourceClosure(indexed, file);
+  const configFiles = [...closure].filter((path) => path.startsWith("src/config/"));
+  const configs = readConfigIndex(indexed.root)
+    .filter((entry) => configFiles.includes(entry.file))
+    .map((entry) => `${entry.name} (${entry.file}:${entry.line})`);
+  const components = indexed.components.filter((item) => item.file === file);
+  return {
+    file,
+    owners: indexed.sourceRelations.owners[file] ?? [],
+    imports: indexed.sourceRelations.imports[file] ?? [],
+    dependents: indexed.sourceRelations.dependents[file] ?? [],
+    tests: indexed.sourceRelations.tests[file] ?? [],
+    ids: unique(components.flatMap((item) => item.ids)),
+    events: unique(components.flatMap((item) => item.events ?? [])),
+    config: configs,
+    delivery: indexed.sourceRelations.delivery[file] ?? [],
+    unresolved: indexed.sourceRelations.unresolved[file] ?? [],
+  };
+}
+
+function printSourceWhere(
+  term: string,
+  source: NonNullable<ReturnType<typeof sourceImpact>>,
+  json: boolean,
+): void {
+  if (json) return emit(source, true);
+  console.log(`${term} → ${source.file}`);
+  if (source.owners.length) console.log(`  owner:   ${source.owners.join(", ")}`);
+  if (source.tests.length) console.log(`  tests:   ${source.tests.join(", ")}`);
+  if (source.delivery.length) console.log(`  delivery: ${source.delivery.join(", ")}`);
+}
+
+export function cmdImpact(indexed: Indexed, flags: Flags): void {
+  const term = (flags._ as string[]).join(" ");
+  if (!term) throw new Error("impact needs a source path or exported symbol");
+  const result = sourceImpact(indexed, term);
+  if (!result) return console.log(`no source match for "${term}".`);
+  if (flags.json) return emit(result, true);
+  console.log(`${term} → ${result.file}`);
+  for (const [label, rows] of Object.entries(result).slice(1))
+    if (Array.isArray(rows) && rows.length) console.log(`  ${label}: ${rows.join(", ")}`);
 }
 
 export function cmdFind(indexed: Indexed, flags: Flags): void {
@@ -147,7 +225,7 @@ export function cmdFind(indexed: Indexed, flags: Flags): void {
   for (const hit of hits) {
     if (hit.type === "mod") {
       let where = `mods/${hit.mod}`;
-      if (hit.mod === "shared") where = "orca-ui/shared";
+      if (hit.mod === "shared") where = "shared canonical source";
       else if (hit.file?.startsWith("src/")) where = hit.file;
       console.log(`${where}  mod  — ${oneLine(hit.description)}`);
     } else {
@@ -161,6 +239,10 @@ export function cmdWhere(indexed: Indexed, flags: Flags): void {
   if (!term) throw new Error("where needs an id, label or component name");
   const hit = findEntity(indexed, term);
   if (!hit) {
+    const source = sourceImpact(indexed, term);
+    if (source) {
+      return printSourceWhere(term, source, Boolean(flags.json));
+    }
     const near = searchIndex(indexed, term, 5);
     if (!near.length) return console.log(`no match for "${term}".`);
     console.log(`no exact match for "${term}"; closest:`);
@@ -200,6 +282,7 @@ export function printWhere(
     role?: string;
     file?: string;
     line?: number;
+    events?: string[];
     description?: string;
   },
   used: string[],
@@ -209,6 +292,7 @@ export function printWhere(
   if (hit.label) console.log(`  label:   ${hit.label}`);
   if (hit.role) console.log(`  role:    ${hit.role}`);
   console.log(`  source:  ${hit.file}:${hit.line}`);
+  if (hit.events?.length) console.log(`  events:  ${hit.events.join(", ")}`);
   if (hit.description) console.log(`  purpose: ${oneLine(hit.description, 160)}`);
   if (owner?.owner) console.log(`  owner:   ${owner.owner}`);
   if (owner?.tests.length) console.log(`  tests:   ${owner.tests.join(", ")}`);
@@ -218,16 +302,13 @@ export function printWhere(
 export function cmdMod(indexed: Indexed, flags: Flags): void {
   const name = (flags._ as string[])[0];
   const mod = indexed.mods[name];
-  if (!mod)
-    return console.log(
-      `unknown mod "${name}". Run: vpx src/vite-plus/tasks/discovery/ui.ts find <term>`,
-    );
+  if (!mod) return console.log(`unknown mod "${name}". Run: vp run discovery find <term>`);
   if (flags.json) return emit(mod, true);
   const extras = [
     [
       "pages",
       mod.pageNodes?.length
-        ? `${mod.pageNodes.join(", ")}   (vpx src/vite-plus/tasks/discovery/ui.ts open ${mod.pageNodes[0]})`
+        ? `${mod.pageNodes.join(", ")}   (vp run discovery open ${mod.pageNodes[0]})`
         : "",
     ],
     ["tests", (mod.tests ?? []).join(", ")],
@@ -239,7 +320,7 @@ export function cmdMod(indexed: Indexed, flags: Flags): void {
     mod.description,
     `  files:   ${(mod.files ?? []).length}`,
     ...extras.map(([label, value]) => `  ${label}${" ".repeat(7 - label.length)}${value}`),
-    `  -> vpx src/vite-plus/tasks/discovery/ui.ts outline ${name}`,
+    `  -> vp run discovery outline ${name}`,
   ].filter(Boolean);
   console.log(lines.join("\n"));
 }
@@ -266,9 +347,7 @@ export function cmdOutline(indexed: Indexed, flags: Flags): void {
 export function cmdPages(indexed: Indexed, flags: Flags): void {
   if (flags.json) return emit(indexed.pages, true);
   for (const page of indexed.pages) {
-    const open = page.stack
-      ? `vpx src/vite-plus/tasks/discovery/ui.ts open ${page.node}`
-      : `mod ${page.mod}`;
+    const open = page.stack ? `vp run discovery open ${page.node}` : `mod ${page.mod}`;
     console.log(
       `${page.layout}  ${String(page.node).padEnd(16)} ${(page.mod ?? "(native)").padEnd(30)} ${open}`,
     );
@@ -329,10 +408,7 @@ export function openResult(page: Page | undefined, term: string) {
 
 export function cmdOpen(indexed: Indexed, flags: Flags): void {
   const term = (flags._ as string[])[0];
-  if (!term)
-    throw new Error(
-      "open needs a page node or mod name; see: vpx src/vite-plus/tasks/discovery/ui.ts pages",
-    );
+  if (!term) throw new Error("open needs a page node or mod name; see: vp run discovery pages");
   const page = resolvePage(indexed, term);
   const result = openResult(page, term);
   if (flags.json) return emit({ page: page ?? null, result }, true);
@@ -419,10 +495,7 @@ export async function cmdFindText(flags: Flags): Promise<void> {
     }),
   );
   if (flags.json) return emit({ shot: found.path, matches }, true);
-  if (!matches.length)
-    return console.log(
-      `"${text}" is not visible. Run: vpx src/vite-plus/tasks/discovery/ui.ts tree`,
-    );
+  if (!matches.length) return console.log(`"${text}" is not visible. Run: vp run discovery tree`);
   for (const match of matches)
     console.log(
       `${match.point[0].toFixed(3)},${match.point[1].toFixed(3)}  "${match.text}"  (${String(match.confidence).padEnd(4)})`,
@@ -435,10 +508,7 @@ export function targetText(indexed: Indexed, flags: Flags): string | null {
   const entry = (indexed as Indexed & { ids: Record<string, { id: string; label: string }> }).ids[
     flags.id as string
   ];
-  if (!entry)
-    throw new Error(
-      `unknown id "${flags.id}"; run: vpx src/vite-plus/tasks/discovery/ui.ts find ${flags.id}`,
-    );
+  if (!entry) throw new Error(`unknown id "${flags.id}"; run: vp run discovery find ${flags.id}`);
   if (!entry.label || entry.label.includes("${"))
     throw new Error(`id ${flags.id} has no fixed accessible label; use --text`);
   return entry.label;
@@ -461,10 +531,7 @@ export async function driveClick(indexed: Indexed, flags: Flags): Promise<unknow
   } else {
     const found = await rowsWithText(String(label), { out: before });
     const word = live.pickWord(found.matches, flags.occurrence as string | undefined);
-    if (!word)
-      throw new Error(
-        `"${label}" is not visible. Run: vpx src/vite-plus/tasks/discovery/ui.ts tree`,
-      );
+    if (!word) throw new Error(`"${label}" is not visible. Run: vp run discovery tree`);
     point = live.pointOf(word);
     rowsBefore = found.rows;
   }
@@ -587,6 +654,7 @@ async function main(): Promise<void> {
   const local: Record<string, () => void | Promise<void>> = {
     find: () => cmdFind(indexed, flags),
     where: () => cmdWhere(indexed, flags),
+    impact: () => cmdImpact(indexed, flags),
     outline: () => cmdOutline(indexed, flags),
     mod: () => cmdMod(indexed, flags),
     pages: () => cmdPages(indexed, flags),

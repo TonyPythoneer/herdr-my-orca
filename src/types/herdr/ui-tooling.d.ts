@@ -15,6 +15,7 @@ export interface Component {
   controlIds: string[];
   tooltips: string[];
   texts: string[];
+  events?: string[];
   lines: number;
   members?: number;
 }
@@ -64,6 +65,14 @@ export interface Indexed {
   >;
   pages: Page[];
   shared: SharedHelper[];
+  sourceRelations: {
+    imports: Record<string, string[]>;
+    dependents: Record<string, string[]>;
+    owners: Record<string, string[]>;
+    delivery: Record<string, string[]>;
+    tests: Record<string, string[]>;
+    unresolved: Record<string, string[]>;
+  };
 }
 
 export interface UiStatus {

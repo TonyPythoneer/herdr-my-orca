@@ -1,75 +1,72 @@
 import { describe, expect, it } from "vite-plus/test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  deliveryReport,
-  isDeliveredFile,
+  exactInstallFiles,
   isDirectEntry,
-  selectInstallFiles,
+  isHostPath,
+  promoteVerifiedDelivery,
   selectTypedOutputs,
   walk,
-} from "../../../src/vite-plus/tasks/deploy/pack-delivery.ts";
+} from "../../vite-plus/tasks/deploy/pack-delivery.ts";
 
 describe("delivery inventory", () => {
-  it("excludes test code, snapshots and harness files from delivery", () => {
-    expect(isDeliveredFile("mods/orca-demo/main.js")).toBe(true);
-    expect(isDeliveredFile("mods/orca-demo/main.test.js")).toBe(false);
-    expect(isDeliveredFile("mods/orca-demo/render.golden.json")).toBe(false);
-    expect(isDeliveredFile("mods/orca-demo/render.snap.json")).toBe(false);
-    expect(isDeliveredFile("mods/orca-demo/flow-harness.mjs")).toBe(false);
-    expect(isDeliveredFile("mods/orca-demo/golden.js")).toBe(false);
-    expect(isDeliveredFile("mods/orca-demo/golden-ish.js")).toBe(true);
-  });
-
-  it("deduplicates tracked and manifest paths, keeps existing files and sorts the result", () => {
-    const existing = new Set(["mods/b.js", "settings.json", "mods/a.js"]);
-    const installFiles = selectInstallFiles(
-      ["mods/b.js", "settings.json"],
-      ["mods/a.js", "mods/b.js", "mods/missing.js"],
-      (path: string) => existing.has(path),
-    );
-    expect(installFiles).toEqual(["mods/a.js", "mods/b.js", "settings.json"]);
-  });
-
-  it("selects typed outputs from the manifest table and drops legacy sources", () => {
-    const typed = { source: "src/components/demo/main.ts", packId: "demo" };
+  it("selects only typed build outputs", () => {
     const table = new Map([
-      ["mods/demo/main.js", typed],
-      ["mods/demo/helper.js", typed],
+      ["mods/demo/main.js", { source: "src/components/demo/main.ts" }],
+      ["mods/demo/main.test.js", { source: "src/test/components/demo/main.test.ts" }],
       ["mods/legacy/main.js", { source: "mods/legacy/main.js" }],
     ]);
-    const selected = selectTypedOutputs(table);
-    expect([...selected.keys()]).toEqual(["mods/demo/main.js", "mods/demo/helper.js"]);
-    expect(selected.get("mods/demo/main.js")).toBe(typed);
+    expect([...selectTypedOutputs(table).keys()]).toEqual(["mods/demo/main.js"]);
   });
 
-  it("reports delivery counts from the selected inventory", () => {
-    const typedByOutput = new Map([
-      ["mods/demo/main.js", { source: "src/components/demo/main.ts" }],
-      ["mods/demo/helper.js", { source: "src/components/demo/main.ts" }],
-      ["mods/demo/other.js", { source: "src/components/demo/other.ts" }],
+  it("keeps only host delivery paths", () => {
+    for (const path of [
+      "mods/demo/main.js",
+      "mods/demo/mod.json",
+      "layouts/orca.svg",
+      "themes/orca.json",
+      "settings.json",
+    ])
+      expect(isHostPath(path)).toBe(true);
+    for (const path of [
+      "mods/demo/source.ts",
+      "mods/demo/main.test.js",
+      "mods/demo/report.json",
+      ".vite/typed/main.js",
+      "layouts/report.json",
+    ])
+      expect(isHostPath(path)).toBe(false);
+  });
+
+  it("deduplicates and sorts the final inventory", () => {
+    expect(exactInstallFiles(["mods/b/main.js", "settings.json", "mods/b/main.js"])).toEqual([
+      "mods/b/main.js",
+      "settings.json",
     ]);
-    const report = deliveryReport({
-      installFiles: ["mods/a.js", "mods/b.js", "mods/c.js", "settings.json"],
-      trackedFiles: [
-        "mods/a.js",
-        "mods/b.js",
-        "settings.json",
-        "mods/a.test.js",
-        "mods/a.golden.json",
-      ],
-      typedByOutput,
-      manifestOutputs: 9,
-    });
-    expect(report).toEqual({
-      installationFiles: 4,
-      excludedTestFiles: 2,
-      typedRuntimeCopies: 3,
-      compiledSources: 2,
-      bytePreservedFiles: 1,
-      manifestOutputs: 9,
-    });
+  });
+
+  it("preserves the existing distribution when candidate verification fails", () => {
+    const root = mkdtempSync(join(tmpdir(), "delivery-promote-"));
+    try {
+      const target = join(root, "dist");
+      const candidate = join(root, "candidate");
+      mkdirSync(target);
+      mkdirSync(candidate);
+      writeFileSync(join(target, "good.js"), "good");
+      writeFileSync(join(candidate, "bad.js"), "bad");
+
+      expect(() =>
+        promoteVerifiedDelivery(candidate, target, () => {
+          throw new Error("invalid candidate");
+        }),
+      ).toThrow("invalid candidate");
+      expect(readFileSync(join(target, "good.js"), "utf8")).toBe("good");
+      expect(readFileSync(join(candidate, "bad.js"), "utf8")).toBe("bad");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   it("does not resolve a missing argv path in the direct-entry guard", () => {
@@ -83,10 +80,11 @@ describe("delivery inventory", () => {
       mkdirSync(join(root, "mods/demo"), { recursive: true });
       writeFileSync(join(root, "settings.json"), "{}");
       writeFileSync(join(root, "mods/demo/main.js"), "");
-      const files = walk(root)
-        .map((path: string) => path.slice(root.length + 1))
-        .sort();
-      expect(files).toEqual(["mods/demo/main.js", "settings.json"]);
+      expect(
+        walk(root)
+          .map((path) => path.slice(root.length + 1))
+          .sort(),
+      ).toEqual(["mods/demo/main.js", "settings.json"]);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

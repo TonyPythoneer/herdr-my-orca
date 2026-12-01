@@ -14,6 +14,7 @@ import { SETTINGS } from "../../../config/settings.js";
 import { ORCA_LAYOUT } from "../../../config/layouts/orca.js";
 import { KEYS } from "../../../config/keys.js";
 import { THEMES } from "../../../config/themes/index.js";
+import { generateLayoutSvg, type LayoutTheme } from "./layout-svg.js";
 
 export type LayoutNode = {
   id?: string;
@@ -25,7 +26,6 @@ export type LayoutNode = {
 
 type ConfigFiles = {
   files: Map<string, Buffer>;
-  sources: Map<string, string>;
   inputs: Set<string>;
 };
 
@@ -95,7 +95,7 @@ export function assertLayoutReferences(
   app: AppConfig,
   themes: Set<string>,
 ): void {
-  const ids = new Set(Object.values(layoutIds));
+  const ids = new Set<string>(Object.values(layoutIds));
   const mods = new Set(Object.values(appModIds(app, modIds)));
   const seenIds = new Set<string>();
   const visit = (node: LayoutNode): void => {
@@ -175,24 +175,40 @@ export function staticConfigFiles(
 
   const files = new Map<string, Buffer>([
     [`layouts/${app.app_prefix}.json`, serialize(layout)],
+    [
+      previewPath,
+      generateLayoutSvg(layout, themeForLayout(String(layout.theme), app), app.app_name),
+    ],
     ["keys.json", serialize(keys)],
     ["programs.json", serialize(PROGRAMS)],
     ["settings.json", serialize(SETTINGS)],
     ...[...themes].map(([name, theme]) => [`themes/${name}.json`, serialize(theme)] as const),
   ]);
-  const sources = new Map([[previewPath, ORCA_LAYOUT.preview]]);
-  assert.equal(layout.preview, [...sources.keys()][0]);
-  assert.equal(new Set([...files.keys(), ...sources.keys()]).size, files.size + sources.size);
+  assert.equal(layout.preview, previewPath);
   return {
     files,
-    sources,
     inputs: new Set([
       `layouts/${APP_DEFAULT.app_prefix}.json`,
-      ORCA_LAYOUT.preview,
       "keys.json",
       "programs.json",
       "settings.json",
       ...Object.keys(THEMES).map((name) => `themes/${name}.json`),
     ]),
+  };
+}
+
+function themeForLayout(name: string, app: AppConfig): LayoutTheme {
+  const sourceName =
+    name === app.app_prefix || name.startsWith(`${app.app_prefix}-`)
+      ? `${APP_DEFAULT.app_prefix}${name.slice(app.app_prefix.length)}`
+      : name;
+  const theme = THEMES[sourceName as keyof typeof THEMES];
+  assert.ok(theme, `unknown layout theme: ${name}`);
+  return {
+    background: theme.background,
+    foreground: theme.foreground,
+    ...(theme.colors
+      ? { colors: Object.fromEntries(Object.entries(theme.colors).filter((entry) => entry[1])) }
+      : {}),
   };
 }

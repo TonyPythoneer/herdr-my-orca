@@ -19,7 +19,7 @@ import {
 const ROOT = fileURLToPath(new URL("../../..", import.meta.url));
 const index = await buildIndex(ROOT);
 
-it("every reading-map mod is indexed with its files", () => {
+it("every build entry mod is indexed with its canonical source files", () => {
   for (const name of ["orca-agent-settings", "orca-sidebar-projects", "orca-files"]) {
     assert.ok(index.mods[name], `${name} missing`);
     assert.ok(index.mods[name].files.length > 0, `${name} has no files`);
@@ -133,28 +133,20 @@ it("each component points at a declaration with its name", () => {
   }
 });
 
-it("a migrated feature mod points at registered TypeScript sources and tests", () => {
+it("a mod records source-derived files and test imports", () => {
   const header = index.components.find(
     (item) => item.mod === "orca-right-sidebar-header" && item.kind === "control",
   );
   assert.equal(header.file, "src/components/right-sidebar/native-right-sidebar-header.ts");
-  assert.deepEqual(index.mods["orca-right-sidebar-header"].files, [
-    "src/components/right-sidebar/native-right-sidebar-header.ts",
-    "src/config/definitions/product-assets.ts",
-    "src/composables/right-sidebar/right-sidebar-tool-gating.ts",
-  ]);
-  assert.deepEqual(index.mods["orca-right-sidebar-header"].tests, [
-    "src/test/components/header/golden.test.ts",
-    "src/test/components/right-sidebar/main.test.ts",
-    "src/test/composables/right-sidebar/right-sidebar-tool-gating.test.ts",
-    "src/test/composables/right-sidebar/right-sidebar-tool-views.test.ts",
-    "src/test/config/definitions/layout-ids.test.ts",
-    "src/test/vite-plus/product-assets.test.ts",
-    "src/test/vite-plus/product-modules.test.ts",
-  ]);
+  assert.ok(index.mods["orca-right-sidebar-header"].files.includes(header.file));
+  assert.ok(
+    index.mods["orca-right-sidebar-header"].tests.includes(
+      "src/test/components/right-sidebar/main.test.ts",
+    ),
+  );
 });
 
-it("keeps declared feature paths rooted at their source folder beside Pack sources", async () => {
+it("discovers imports and test paths without generated output or legacy maps", async () => {
   const root = mkdtempSync(join(tmpdir(), "ui-index-feature-sources-"));
   const write = (path: string, text: string): void => {
     const file = join(root, path);
@@ -163,29 +155,36 @@ it("keeps declared feature paths rooted at their source folder beside Pack sourc
   };
   try {
     write(
-      "orca-ui/app.mjs",
-      'export const inPlace = []; export const features = [{ manifest: { mod: "demo", source: "orca-ui/features/demo", files: ["helper.js"], tests: [] } }];',
-    );
-    write("mods/demo/mod.json", "{}");
-    write(
-      "orca-ui/features/demo/helper.js",
-      'export function featureHelper() { return div().id("feature-helper"); }',
-    );
-    write(
       "src/components/demo/main.ts",
-      'export function typedMain() { return div().id("typed-main"); }',
+      'import { helper } from "./helper.js";\nexport function typedMain() { return div().child(helper()); }',
+    );
+    write("src/components/demo/helper.ts", 'export function helper() { return "demo-helper"; }');
+    write(
+      "src/test/components/demo/main.test.ts",
+      'import { typedMain } from "../../../components/demo/main.js"; void typedMain;',
     );
     write(
       "src/build-entries.json",
       JSON.stringify({
         entries: [
-          { id: "demo-main", source: "src/components/demo/main.ts", output: "mods/demo/main.js" },
+          {
+            id: "demo-main",
+            source: "src/components/demo/main.ts",
+            output: "mods/demo-surface/main.js",
+          },
         ],
       }),
     );
-    const built = await buildIndex(root);
-    assert.equal(findEntity(built, "feature-helper").file, "orca-ui/features/demo/helper.js");
-    assert.equal(findEntity(built, "typed-main").file, "src/components/demo/main.ts");
+    const built = await buildIndex(root, { app_name: "Demo", app_prefix: "demo" });
+    assert.equal(findEntity(built, "typedMain").file, "src/components/demo/main.ts");
+    assert.deepEqual(built.sourceRelations.imports["src/components/demo/main.ts"], [
+      "src/components/demo/helper.ts",
+    ]);
+    assert.ok(
+      built.sourceRelations.tests["src/components/demo/main.ts"].includes(
+        "src/test/components/demo/main.test.ts",
+      ),
+    );
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -270,7 +269,7 @@ it("class methods are indexed as components under the class", () => {
     "  row(item) { return v_flex().child(item.name); }",
     "}",
   ].join("\n");
-  const found = parseComponents(source, "demo", "mods/demo/main.js");
+  const found = parseComponents(source, "demo", "mods/demo-surface/main.js");
   assert.deepEqual(
     found.filter((item) => item.kind !== "class").map((item) => item.name),
     ["Page.render", "Page.row"],
@@ -279,34 +278,22 @@ it("class methods are indexed as components under the class", () => {
 });
 
 it("the canonical TypeScript mod source is indexed instead of its generated copy", () => {
-  const source = index.components.find(
-    (item) =>
-      item.mod === "orca-sidebar-projects" &&
-      item.file === "src/services/worktrees/worktree-plan.ts",
+  assert.ok(
+    index.mods["orca-sidebar-projects"].files.includes("src/services/worktrees/worktree-plan.ts"),
   );
-  assert.ok(source);
   assert.equal(
-    index.components.some(
-      (item) =>
-        item.mod === "orca-sidebar-projects" &&
-        item.file === "mods/orca-sidebar-projects/worktree-plan.js",
-    ),
+    index.mods["orca-sidebar-projects"].files.some((file) => file.startsWith("mods/")),
     false,
   );
 });
 
-it("a partially migrated mod keeps its remaining delivered components", () => {
+it("a source-only mod indexes its delivered source instead of stale output copies", () => {
   const hit = findEntity(index, "No workspaces found");
   assert.equal(hit.file, "src/components/left-sidebar/native-sidebar-projects.ts");
-  assert.ok(
-    !index.mods["orca-sidebar-projects"].files.includes("mods/orca-sidebar-projects/main.js"),
-  );
-  assert.ok(
-    index.mods["orca-sidebar-projects"].files.includes("mods/orca-sidebar-projects/flow-host.mjs"),
-  );
+  assert.ok(index.mods["orca-sidebar-projects"].files.includes(hit.file));
 });
 
-it("a partially migrated mod excludes exact generated outputs and keeps same-named handwritten files", async () => {
+it("a source-only fixture excludes generated output and reports unresolved dynamic imports", async () => {
   const root = mkdtempSync(join(tmpdir(), "ui-index-generated-"));
   const write = (path: string, text: string): void => {
     const file = join(root, path);
@@ -315,71 +302,35 @@ it("a partially migrated mod excludes exact generated outputs and keeps same-nam
   };
   try {
     write(
-      "orca-ui/app.mjs",
-      'export const inPlace = [{ mod: "demo" }, { mod: "legacy" }]; export const features = [];',
-    );
-    write("mods/demo/mod.json", "{}");
-    write("mods/legacy/mod.json", "{}");
-    write(
-      "mods/legacy/shared/main.js",
-      'export function generatedLegacyShared() { return div().id("generated-legacy-shared"); }',
-    );
-    write(
-      "mods/demo/main.js",
-      'export function handwrittenMain() { return div().id("handwritten-main"); }',
-    );
-    write(
-      "mods/demo/generated/page.js",
-      'export function generatedPage() { return div().id("generated-page"); }',
-    );
-    write(
-      "mods/demo/handwritten/page.js",
-      'export function handwrittenPage() { return div().id("handwritten-page"); }',
-    );
-    write(
-      "mods/demo/shared/main.js",
-      'export function generatedShared() { return div().id("generated-shared"); }',
-    );
-    write(
       "src/components/demo/main.ts",
-      'export function canonicalMain() { return div().id("canonical-main"); }',
+      'import { helper } from "./helper.js";\nimport(`./dynamic-${name}.js`);\nexport function canonicalMain() { return div().child(helper()); }',
     );
     write(
-      "src/components/demo/nested/page.ts",
-      'export function canonicalPage() { return div().id("canonical-page"); }',
-    );
-    write(
-      "src/shared/helper.ts",
-      'export function sharedHelper() { return div().id("shared-helper"); }',
+      "src/components/demo/helper.ts",
+      'export function helper() { return div().id("canonical-page"); }',
     );
     write(
       "src/build-entries.json",
-      JSON.stringify({ entries: [{ output: "mods/demo/generated/page.js" }] }),
-    );
-    write(
-      "orca-ui/shared/manifest.json",
       JSON.stringify({
-        files: [
+        entries: [
           {
-            source: "src/shared/helper.ts",
-            outputs: ["mods/demo/shared/main.js", "mods/legacy/shared/main.js"],
+            id: "demo-main",
+            source: "src/components/demo/main.ts",
+            output: "mods/demo-surface/main.js",
           },
         ],
       }),
     );
 
-    const built = await buildIndex(root);
-    assert.equal(findEntity(built, "handwritten-main").file, "mods/demo/main.js");
-    assert.equal(findEntity(built, "handwritten-page").file, "mods/demo/handwritten/page.js");
-    assert.equal(findEntity(built, "generated-page"), null);
-    assert.equal(findEntity(built, "generated-shared"), null);
-    assert.equal(findEntity(built, "generated-legacy-shared"), null);
-    assert.equal(findEntity(built, "canonical-page").file, "src/components/demo/nested/page.ts");
-    assert.ok(built.mods.demo.files.includes("mods/demo/main.js"));
-    assert.ok(built.mods.demo.files.includes("mods/demo/handwritten/page.js"));
-    assert.ok(!built.mods.demo.files.includes("mods/demo/generated/page.js"));
-    assert.ok(!built.mods.demo.files.includes("mods/demo/shared/main.js"));
-    assert.ok(!built.mods.legacy.files.includes("mods/legacy/shared/main.js"));
+    const built = await buildIndex(root, { app_name: "Demo", app_prefix: "demo" });
+    assert.equal(findEntity(built, "canonicalMain").file, "src/components/demo/main.ts");
+    assert.equal(findEntity(built, "canonical-page").file, "src/components/demo/helper.ts");
+    assert.ok(built.mods["demo-surface"].files.includes("src/components/demo/main.ts"));
+    assert.ok(!built.mods["demo-surface"].files.some((file) => file.startsWith("mods/")));
+    assert.match(
+      built.sourceRelations.unresolved["src/components/demo/main.ts"].join(" "),
+      /dynamic import/,
+    );
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -398,8 +349,7 @@ it("every mod's outline references only existing files and its components are de
         `${name}: component ${component.name} in ${component.file} not in mod.files`,
       );
     }
-    if (mod.files?.length)
-      assert.ok(Object.keys(grouped).length > 0, `${name}: outline empty but has files`);
+    assert.ok(Object.keys(grouped).every((file) => mod.files.includes(file)));
   }
 });
 
@@ -447,10 +397,23 @@ it("the agent launch popup's canonical entry is the native TypeScript source bui
   });
 });
 
+it("alternate identity pages and entries use the selected app prefix", async () => {
+  const app = { app_name: "Brain", app_prefix: "brain" };
+  const built = await buildIndex(ROOT, app);
+  assert.ok(built.mods["brain-agent-settings"]);
+  assert.ok(built.pages.some((page) => page.mod === "brain-agent-settings"));
+  assert.deepEqual(canonicalModEntry(ROOT, built.mods["brain-agent-launch-options"], app), {
+    source: "src/components/agent-launch/native-agent-launch-options.ts",
+    output: "mods/brain-agent-launch-options/main.js",
+  });
+});
+
 it("a delivered-only New Tab Menu ID has no canonical definition, so exact lookup misses it", () => {
   assert.equal(findEntity(index, "tab-dropdown--popup"), null);
-  const [closest] = searchIndex(index, "tab-dropdown--popup", 5);
-  assert.equal(closest?.file, "mods/orca-new-tab-menu/tab-dropdown-ids.js");
+  assert.equal(
+    searchIndex(index, "tab-dropdown--popup", 5).some((hit) => hit.file?.startsWith("mods/")),
+    false,
+  );
 });
 
 it("the historical mod-owner map points only to surviving canonical owners", () => {

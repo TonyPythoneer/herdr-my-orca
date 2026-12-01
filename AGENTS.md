@@ -31,9 +31,10 @@ All rules binding (BCP 14): MUST NOT bypass, weaken or reinterpret to finish/pas
 
 ## Discovery
 
-Before edits, use `vpx src/vite-plus/tasks/discovery/ui.ts` subcommands: `find button`, `where <id>`, `outline <mod>`, `pages`, `config find <term>`, `tree --map` (live). Read cohesive relevant source/dependencies. Source-derived index: update maps/tests/skills/docs with renames. Current package.json/CI override old command examples. No DOM; live tree = OCR/geometry (text collisions possible); live input needs eligible unlocked desktop. Never invent native capabilities/commands.
+Before edits, use `vp run discovery` subcommands such as `find button`, `where <id>`, `outline <mod>`, `pages`, and `config find <term>`. Read cohesive relevant source/dependencies. Source-derived index: update maps/tests/skills/docs with renames. Discovery reads canonical source on demand and does not require a generated index or a build. Do not use live UI queries as a development gate. Never invent native capabilities/commands.
 
 ## Verification
 
 - Native (`native-*`, UI E2E, screenshots, benchmarks) is separate acceptance, not development prerequisite. Missing native infrastructure MUST NOT stop/defer/reduce work or trigger human intervention alone. Continue independent work; only actual dependencies/demonstrated failures block affected tasks. Record native unavailable as NOT RUN, never PASSED. Use designated native CI when available; fix evidenced failures. Never weaken/remove/bypass native checks or compatibility.
+- Epic source-migration tasks run only their listed tests and necessary compile checks. Do not run live Herdr/native UI, screenshots, manual visual or interactive verification as a development gate; record them as NOT RUN.
 - Complete all available non-native checks: relevant dependency/naming/config/ID/native-reuse, types, lint, unit/logic tests, architecture/config, build. Use existing narrow checks; no unrelated compiler/heavy routine benchmark. Run available native behavior checks. Report exact commands/results, unverified behavior and remaining work; no completion without required non-native verification. Preserve approved before/after AI readability benchmark outside routine CI. No unauthorized publication/merge.

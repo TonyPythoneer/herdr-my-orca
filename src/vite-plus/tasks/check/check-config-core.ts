@@ -1,3 +1,12 @@
+import {
+  APP_DEFAULT,
+  assertUniqueAppOutputs,
+  type AppConfig,
+} from "../../../config/definitions/app.js";
+import { modManifestFiles } from "../../config/mod-manifests.js";
+import { loadManifests } from "../deploy/build-manifests.js";
+import { staticConfigFiles } from "../deploy/static-config.js";
+
 export type ConfigValidation = {
   errors: string[];
   parsedCount: number;
@@ -5,122 +14,50 @@ export type ConfigValidation = {
   layoutCount: number;
 };
 
-type ConfigSource = {
-  trackedPaths: Iterable<string>;
-  readText: (path: string) => string;
-};
+type ConfigSource = { root?: string; appConfig?: AppConfig };
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  value !== null && typeof value === "object" && !Array.isArray(value);
-
-function matching(tracked: Set<string>, pattern: RegExp): string[] {
-  return [...tracked].filter((path) => pattern.test(path));
-}
-
-function parseJson(
-  tracked: Set<string>,
-  readText: ConfigSource["readText"],
-  errors: string[],
-): Map<string, unknown> {
-  const parsed = new Map<string, unknown>();
-  for (const path of matching(tracked, /\.json$/)) {
-    try {
-      parsed.set(path, JSON.parse(readText(path)));
-    } catch (error) {
-      errors.push(`${path}: ${error instanceof Error ? error.message : String(error)}`);
-    }
+export function validateConfig({
+  root,
+  appConfig = APP_DEFAULT,
+}: ConfigSource = {}): ConfigValidation {
+  try {
+    const manifest = loadManifests({
+      ...(root ? { root } : {}),
+      appConfig,
+      includePackGraph: true,
+    });
+    const modules = modManifestFiles(appConfig);
+    const moduleNames = new Set([...modules.keys()].map((path) => path.split("/")[1]));
+    const errors = [...manifest.table.keys()].flatMap((output) => {
+      const name = output.split("/")[1];
+      return name && moduleNames.has(name) ? [] : [`${output}: missing generated mod manifest`];
+    });
+    const configuration = staticConfigFiles(appConfig, [
+      ...manifest.table.keys(),
+      ...modules.keys(),
+    ]);
+    const paths = [...manifest.table.keys(), ...modules.keys(), ...configuration.files.keys()];
+    assertUniqueAppOutputs(paths);
+    return {
+      errors,
+      parsedCount:
+        modules.size +
+        [...configuration.files.keys()].filter((path) => path.endsWith(".json")).length,
+      modCount: modules.size,
+      layoutCount: [...configuration.files.keys()].filter((path) =>
+        /^layouts\/[^/]+\.json$/.test(path),
+      ).length,
+    };
+  } catch (error) {
+    const path =
+      error && typeof error === "object" && "path" in error && typeof error.path === "string"
+        ? `${error.path}: `
+        : "";
+    return {
+      errors: [`${path}${error instanceof Error ? error.message : String(error)}`],
+      parsedCount: 0,
+      modCount: 0,
+      layoutCount: 0,
+    };
   }
-  return parsed;
-}
-
-function validateManifests(
-  tracked: Set<string>,
-  parsed: Map<string, unknown>,
-  errors: string[],
-): Set<string> {
-  const manifests = new Set<string>();
-  for (const path of matching(tracked, /^mods\/[^/]+\/mod\.json$/)) {
-    const name = path.split("/")[1];
-    manifests.add(name);
-    if (!isObject(parsed.get(path))) errors.push(`${path}: manifest must be a JSON object`);
-    if (!tracked.has(`mods/${name}/main.js`)) errors.push(`${path}: missing tracked main.js`);
-  }
-  if (!manifests.size) errors.push("No mod manifests found");
-  return manifests;
-}
-
-function validateObjects(
-  tracked: Set<string>,
-  parsed: Map<string, unknown>,
-  errors: string[],
-): void {
-  for (const path of ["keys.json", "programs.json", "settings.json"]) {
-    if (!isObject(parsed.get(path))) errors.push(`${path}: missing or not a JSON object`);
-  }
-  for (const path of matching(tracked, /^themes\/[^/]+\.json$/)) {
-    if (!isObject(parsed.get(path))) errors.push(`${path}: theme must be a JSON object`);
-  }
-}
-
-function requireMod(name: unknown, path: string, manifests: Set<string>, errors: string[]): void {
-  if (typeof name !== "string" || !manifests.has(name))
-    errors.push(`${path}: unknown mod ${JSON.stringify(name)}`);
-}
-
-function walkLayout(value: unknown, path: string, manifests: Set<string>, errors: string[]): void {
-  if (!value || typeof value !== "object") return;
-  for (const [key, child] of Object.entries(value)) {
-    if (key === "mod" && typeof child === "string") requireMod(child, path, manifests, errors);
-    else walkLayout(child, path, manifests, errors);
-  }
-}
-
-function validateLayout(
-  path: string,
-  tracked: Set<string>,
-  parsed: Map<string, unknown>,
-  manifests: Set<string>,
-  errors: string[],
-): void {
-  const layout = parsed.get(path);
-  if (!isObject(layout)) {
-    errors.push(`${path}: layout must be a JSON object`);
-    return;
-  }
-  walkLayout(layout, path, manifests, errors);
-  if (layout.terminal_menu) requireMod(layout.terminal_menu, path, manifests, errors);
-  if (typeof layout.theme === "string" && !parsed.has(`themes/${layout.theme}.json`))
-    errors.push(`${path}: missing theme ${layout.theme}`);
-  if (typeof layout.preview === "string" && !tracked.has(layout.preview))
-    errors.push(`${path}: missing preview ${layout.preview}`);
-}
-
-function validateLayouts(
-  tracked: Set<string>,
-  parsed: Map<string, unknown>,
-  manifests: Set<string>,
-  errors: string[],
-): string[] {
-  const layouts = matching(tracked, /^layouts\/[^/]+\.json$/);
-  if (!layouts.length) errors.push("No layouts found");
-  for (const path of layouts) validateLayout(path, tracked, parsed, manifests, errors);
-  return layouts;
-}
-
-export function validateConfig({ trackedPaths, readText }: ConfigSource): ConfigValidation {
-  const tracked = new Set(trackedPaths);
-  const errors: string[] = [];
-  for (const path of matching(tracked, /^src\/mods\//))
-    errors.push(`${path}: src/mods MUST NOT exist; place sources under their semantic owner`);
-  const parsed = parseJson(tracked, readText, errors);
-  const manifests = validateManifests(tracked, parsed, errors);
-  validateObjects(tracked, parsed, errors);
-  const layouts = validateLayouts(tracked, parsed, manifests, errors);
-
-  return {
-    errors,
-    parsedCount: parsed.size,
-    modCount: manifests.size,
-    layoutCount: layouts.length,
-  };
 }

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readdirSync, realpathSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 import { copyFile, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { register } from "node:module";
 import { basename, dirname, join, resolve } from "node:path";
@@ -7,12 +7,10 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   APP_DEFAULT,
   deriveAppModuleName,
-  deriveAppModuleOutput,
   appConfigFromEnvironment,
-  sourceAppModuleOutput,
   type AppConfig,
 } from "../../../config/definitions/app.js";
-import { loadManifests } from "./orca-ui-manifests.js";
+import { loadManifests } from "./build-manifests.js";
 
 const root = new URL("../../../../", import.meta.url);
 const dist = new URL("../../../../.vite/", import.meta.url);
@@ -121,18 +119,18 @@ export function compareViewport(
 export function assertPlaceholderImports(code: string): void {
   assert.match(
     code,
-    /from ["']\.\/right-sidebar-motion\.js["']/,
-    "placeholder import must resolve to its mod-local shared helper",
+    /from ["']\.\/components\/right-sidebar\/right-sidebar-motion\.js["']/,
+    "placeholder import must resolve to its mod-local helper",
   );
   assert.doesNotMatch(
     code,
-    /(?:\.\.\/)+shared\/right-sidebar-motion/,
-    "placeholder output must not import from the source tree",
+    /from ["']\.\.\//,
+    "placeholder output must keep relative imports inside its mod",
   );
 }
 
 export function assertStatusPortsImports(code: string): void {
-  for (const helper of ["scan", "clip", "icon-button"]) {
+  for (const helper of ["services/ports/scan", "services/desktop/clip", "primitives/icon-button"]) {
     assert.match(
       code,
       new RegExp(`from ["']\\./${helper}\\.js["']`),
@@ -141,8 +139,8 @@ export function assertStatusPortsImports(code: string): void {
   }
   assert.doesNotMatch(
     code,
-    /(?:\.\.\/)+shared\//,
-    "status ports output must not import from the source tree",
+    /from ["']\.\.\//,
+    "status ports output must keep relative imports inside its mod",
   );
 }
 
@@ -190,29 +188,12 @@ async function stageBuildEntries(
   const typed = fileURLToPath(new URL("typed/", dist));
   const stageRoot = await mkdtemp(join(typed, ".mod-local-"));
   const artifacts = new Map<string, URL>();
-  const copyTree = async (source: string, destination: string): Promise<void> => {
-    await mkdir(destination, { recursive: true });
-    for (const entry of readdirSync(source, { withFileTypes: true })) {
-      const from = join(source, entry.name);
-      const to = join(destination, entry.name);
-      if (entry.isDirectory()) await copyTree(from, to);
-      else await copyFile(from, to);
-    }
-  };
   const stage = async (artifact: URL, output: string): Promise<void> => {
     const path = join(stageRoot, output);
     await mkdir(dirname(path), { recursive: true });
     await copyFile(fileURLToPath(artifact), path);
   };
   try {
-    const mods = new Set(entries.map((entry) => entry.output.split("/")[1]));
-    for (const mod of mods) {
-      const sourceMod = sourceAppModuleOutput(appConfig, `mods/${mod}/mod.json`).replace(
-        /\/mod\.json$/,
-        "",
-      );
-      await copyTree(fileURLToPath(new URL(`${sourceMod}/`, root)), join(stageRoot, "mods", mod));
-    }
     for (const entry of entries) {
       const artifact = buildArtifact(entry, false);
       await stage(artifact, entry.output);
@@ -237,30 +218,49 @@ export async function verifyManifestOutputs(
   delivery: boolean,
   load: (url: URL) => Promise<ExportMap>,
   artifacts?: ReadonlyMap<string, URL>,
-  appConfig: AppConfig = APP_DEFAULT,
+  options: { appConfig?: AppConfig; candidate?: string } = {},
 ): Promise<void> {
-  for (const row of rows) await verifyManifestRow(row, delivery, load, artifacts, appConfig);
+  const context = {
+    delivery,
+    load,
+    artifacts,
+    appConfig: options.appConfig ?? APP_DEFAULT,
+    candidate: options.candidate ?? fileURLToPath(new URL("../dist/", dist)),
+  };
+  for (const row of rows) await verifyManifestRow(row, context);
 }
 
 async function verifyManifestRow(
   row: ManifestSource,
-  delivery: boolean,
-  load: (url: URL) => Promise<ExportMap>,
-  artifacts: ReadonlyMap<string, URL> | undefined,
-  appConfig: AppConfig,
+  {
+    delivery,
+    load,
+    artifacts,
+    appConfig,
+    candidate: candidateDir,
+  }: {
+    delivery: boolean;
+    load: (url: URL) => Promise<ExportMap>;
+    artifacts?: ReadonlyMap<string, URL>;
+    appConfig: AppConfig;
+    candidate: string;
+  },
 ): Promise<void> {
-  const candidateUrl =
-    artifacts?.get(new URL(row.outputs[0], root).href) ??
-    new URL(`typed/${row.packId ?? basename(row.source, ".ts")}.js`, dist);
+  const candidateUrl = new URL(`typed/${row.packId ?? basename(row.source, ".ts")}.js`, dist);
   const candidate = await load(candidateUrl);
-  const original = await load(new URL(sourceAppModuleOutput(appConfig, row.outputs[0]), root));
-  compareProductExports(candidate, original, "Vite+ generated JS", row.source, appConfig);
-  for (const path of row.outputs) {
-    const copy = await load(new URL(sourceAppModuleOutput(appConfig, path), root));
-    compareProductExports(copy, original, path, row.source, appConfig);
+  for (const [index, path] of row.outputs.entries()) {
+    const outputUrl = artifacts?.get(new URL(path, root).href) ?? new URL(path, root);
+    const copy = await load(outputUrl);
+    compareProductExports(
+      copy,
+      candidate,
+      index === 0 ? "Vite+ generated JS" : path,
+      row.source,
+      appConfig,
+    );
     if (delivery) {
-      const packed = await load(new URL(`../dist/${path}`, dist));
-      compareProductExports(packed, original, `packed ${path}`, row.source, appConfig);
+      const packed = await load(pathToFileURL(join(candidateDir, path)));
+      compareProductExports(packed, candidate, `packed ${path}`, row.source, appConfig);
     }
   }
 }
@@ -270,28 +270,41 @@ export async function verifyBuildEntries(
   delivery: boolean,
   load: (url: URL) => Promise<ExportMap>,
   artifacts?: ReadonlyMap<string, URL>,
-  appConfig: AppConfig = APP_DEFAULT,
+  candidate = fileURLToPath(new URL("../dist/", dist)),
 ): Promise<void> {
   for (const entry of entries) {
-    const artifact =
-      artifacts?.get(buildArtifact(entry, false).href) ?? buildArtifact(entry, delivery);
-    const built = await load(artifact);
-    const original = await load(new URL(sourceAppModuleOutput(appConfig, entry.output), root));
-    if (appConfig.app_prefix === APP_DEFAULT.app_prefix)
-      compareExports(built, original, `build entry ${entry.id} exports`);
-    else assert.deepEqual(Object.keys(built).sort(), Object.keys(original).sort());
+    const typed = await load(buildArtifact(entry, false));
+    const managed = artifacts?.get(buildArtifact(entry, false).href) ?? new URL(entry.output, root);
+    compareExports(await load(managed), typed, `build entry ${entry.id} exports`);
+    if (delivery)
+      compareExports(
+        await load(pathToFileURL(join(candidate, entry.output))),
+        typed,
+        `packed build entry ${entry.id} exports`,
+      );
   }
 }
 
 async function verifySpecialEntries(
   entries: readonly BuildEntry[],
-  delivery: boolean,
-  appConfig: AppConfig,
-  load: (url: URL) => Promise<ExportMap>,
-  artifacts?: ReadonlyMap<string, URL>,
+  {
+    delivery,
+    appConfig,
+    load,
+    artifacts,
+    candidate,
+  }: {
+    delivery: boolean;
+    appConfig: AppConfig;
+    load: (url: URL) => Promise<ExportMap>;
+    artifacts?: ReadonlyMap<string, URL>;
+    candidate: string;
+  },
 ): Promise<void> {
-  const artifactFor = (entry: BuildEntry): URL =>
-    artifacts?.get(buildArtifact(entry, false).href) ?? buildArtifact(entry, delivery);
+  const artifactFor = (entry: BuildEntry): URL => {
+    if (delivery) return pathToFileURL(join(candidate, entry.output));
+    return artifacts?.get(buildArtifact(entry, false).href) ?? buildArtifact(entry, false);
+  };
   const piEntry = entries.find(
     ({ id }) => id === deriveAppModuleName(appConfig, "orca-agent-launch-options-pi-provider"),
   );
@@ -312,58 +325,45 @@ async function verifySpecialEntries(
   assert.ok(ports, "missing status ports build entry");
   const portsArtifact = artifactFor(ports);
   assertStatusPortsImports(await readFile(portsArtifact, "utf8"));
-  const portsModule = await load(portsArtifact);
-  const originalPorts = await load(new URL(sourceAppModuleOutput(appConfig, ports.output), root));
-  compareProductExports(
-    portsModule,
-    originalPorts,
-    "status ports runtime output",
-    ports.source,
-    appConfig,
-  );
+  await load(portsArtifact);
 }
 
-async function loadVerificationInventory(appConfig: AppConfig): Promise<{
+function loadVerificationInventory(appConfig: AppConfig): {
   rows: ManifestSource[];
   buildEntries: BuildEntry[];
-  graphRows: ManifestSource[];
-}> {
-  const manifest = JSON.parse(
-    await readFile(new URL("orca-ui/shared/manifest.json", root), "utf8"),
-  ) as { files: ManifestSource[] };
+} {
   const loaded = loadManifests({ appConfig, includePackGraph: true });
-  const rows = typedManifestRows(manifest.files).map((row) => {
-    const outputs = row.outputs.map((output) => deriveAppModuleOutput(appConfig, output));
-    const packId = loaded.table.get(outputs[0])?.packId;
-    assert.ok(packId, `missing pack ID for ${row.source}`);
-    return { ...row, outputs, packId };
-  });
+  const rows = [...loaded.table].map(([output, row]) => ({
+    source: row.source,
+    outputs: [output],
+    packId: row.packId,
+  }));
   assert.ok(rows.length, "typed sources must be managed");
-  const buildEntries = loaded.entries.entries;
-  const graphRows = [...loaded.table]
-    .filter(([, row]) => row.kind === "native dependency")
-    .map(([output, row]) => ({ source: row.source, outputs: [output], packId: row.packId }));
-  return { rows, buildEntries, graphRows };
+  return { rows, buildEntries: loaded.entries.entries };
 }
 
 async function main(): Promise<void> {
-  const delivery = process.argv.includes("--delivery");
+  const candidateIndex = process.argv.indexOf("--candidate");
+  const candidate =
+    candidateIndex >= 0 && process.argv[candidateIndex + 1]
+      ? resolve(process.argv[candidateIndex + 1])
+      : fileURLToPath(new URL("../dist/", dist));
+  const delivery = candidateIndex >= 0 || process.argv.includes("--delivery");
   const appConfig = appConfigFromEnvironment(process.env);
-  const { rows, buildEntries, graphRows } = await loadVerificationInventory(appConfig);
-  const staged = await stageBuildEntries(buildEntries, [...rows, ...graphRows], appConfig);
+  const { rows, buildEntries } = loadVerificationInventory(appConfig);
+  const staged = await stageBuildEntries(buildEntries, rows, appConfig);
   try {
     register(new URL("../../../test/support/gpui-stub-loader.mjs", import.meta.url));
     const load = (url: URL): Promise<ExportMap> => import(url.href);
-    await verifyManifestOutputs(rows, delivery, load, staged?.artifacts, appConfig);
-    await verifyBuildEntries(
-      buildEntries,
+    await verifyManifestOutputs(rows, delivery, load, staged.artifacts, { appConfig, candidate });
+    await verifyBuildEntries(buildEntries, delivery, load, staged.artifacts, candidate);
+    await verifySpecialEntries(buildEntries, {
       delivery,
-      load,
-      delivery ? undefined : staged.artifacts,
       appConfig,
-    );
-
-    await verifySpecialEntries(buildEntries, delivery, appConfig, load, staged.artifacts);
+      load,
+      artifacts: staged.artifacts,
+      candidate,
+    });
     console.log(
       "Export shapes and configured runtime checks passed for typed sources, manifest outputs, and build entries.",
     );

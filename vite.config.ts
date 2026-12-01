@@ -8,19 +8,12 @@ import {
   appConfigFromEnvironment,
 } from "./src/config/definitions/app.ts";
 import { prepareProductModules } from "./src/vite-plus/tasks/deploy/product-modules.ts";
-import { loadManifests } from "./src/vite-plus/tasks/deploy/orca-ui-manifests.ts";
+import { loadManifests } from "./src/vite-plus/tasks/deploy/build-manifests.ts";
 import { packModLocalImportsPlugin } from "./src/vite-plus/plugins/pack-mod-local-imports.js";
-
-type TypedBuildRow = { source: string; packId?: string };
-type ManifestSet = {
-  shared: { files: { outputs: string[] }[] };
-  entries: { entries: { id: string; source: string; output: string }[] };
-  table: Map<string, TypedBuildRow>;
-};
 
 const appConfig = appConfigFromEnvironment(process.env);
 const root = fileURLToPath(new URL(".", import.meta.url));
-const manifests = loadManifests({ appConfig: appConfig }) as ManifestSet;
+const manifests = loadManifests({ appConfig });
 assertUniqueAppOutputs([
   ...manifests.table.keys(),
   ...Object.entries(productAssets)
@@ -36,19 +29,11 @@ const productModules = prepareProductModules({
 const generatedModuleBySource = new Map(
   [...productModules.aliasSources].map(([path, source]) => [source, path]),
 );
-const generated = [
-  ...manifests.shared.files.flatMap((file) => file.outputs),
-  ...manifests.entries.entries.map((entry) => entry.output),
-];
-const generatedRuntime = [...manifests.table.keys()].filter((path) =>
-  /\.(?:js|mjs|cjs)$/.test(path),
-);
+const generated = [...manifests.table.keys()];
+const generatedRuntime = generated.filter((path) => /\.(?:js|mjs|cjs)$/.test(path));
 const entries = Object.fromEntries(
   [...manifests.table.values()]
-    .filter(
-      (row): row is TypedBuildRow & { packId: string } =>
-        row.source.endsWith(".ts") && typeof row.packId === "string",
-    )
+    .filter(({ source }) => source.endsWith(".ts"))
     .map(({ source, packId }) => [packId, generatedModuleBySource.get(source) ?? source]),
 );
 
@@ -67,8 +52,12 @@ export default defineConfig({
         command: "vpx src/vite-plus/tasks/check/check-config.ts",
         cache: false,
       },
-      "pack:delivery": {
-        command: "vpx src/vite-plus/tasks/deploy/pack-delivery.ts",
+      discovery: {
+        command: "vpx src/vite-plus/tasks/discovery/ui.ts",
+        cache: false,
+      },
+      "ui:preview": {
+        command: "vpx src/vite-plus/tasks/ui-preview/herdr-app-ui-preview.ts",
         cache: false,
       },
       "check:ui-ids": {
@@ -79,12 +68,8 @@ export default defineConfig({
         command: "vpx src/vite-plus/tasks/check/architecture-contract.ts",
         cache: false,
       },
-      "check:orca-ui-mapping": {
-        command: "vpx src/vite-plus/tasks/deploy/build-orca-ui.ts --check --out .",
-        cache: false,
-      },
-      "verify:output": {
-        command: "vpx src/vite-plus/tasks/deploy/verify-output.ts --delivery",
+      deploy: {
+        command: "vpx src/vite-plus/tasks/deploy/deploy.ts",
         cache: false,
       },
       "deploy:ci-delivery": {
@@ -101,10 +86,6 @@ export default defineConfig({
       },
       "diagnostics:migrate-mod-id-config": {
         command: "python3 src/vite-plus/tasks/diagnostics/migrate-mod-id-config.py",
-        cache: false,
-      },
-      "sync:refactor-live": {
-        command: "python3 src/vite-plus/tasks/deploy/sync-refactor-live.py",
         cache: false,
       },
       "test:litellm-quickstart": {
