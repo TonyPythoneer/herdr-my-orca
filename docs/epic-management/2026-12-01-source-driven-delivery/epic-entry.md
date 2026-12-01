@@ -52,7 +52,7 @@ Draft for discussion. [PR #60](https://github.com/TonyPythoneer/herdr-my-orca/pu
 ### Independent parallel tasks
 
 - [ ] [T0007 HERDR App UI Preview](independent-parallel-tasks/0007-herdr-app-ui-preview.md)
-- [ ] [T0008 Dependency and parser audit](independent-parallel-tasks/0008-dependency-audit.md)
+- [x] [T0008 Dependency and parser audit](independent-parallel-tasks/0008-dependency-audit.md)
 - [ ] [T0009 Native UI E2E source ownership and Vite+ entry](independent-parallel-tasks/0009-native-ui-e2e.md)
 
 ## Execution order

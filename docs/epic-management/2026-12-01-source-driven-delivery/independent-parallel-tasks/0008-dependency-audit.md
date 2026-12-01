@@ -2,9 +2,9 @@
 
 ## Status
 
-- [x] Doing
+- [ ] Doing
   - `<Codex | GPT-6 | Default | 2026-12-01 15:52 UTC>`
-- [ ] Done — [Check T0008 in Epic entry](../epic-entry.md#tasks)
+- [x] Done <2026-12-01T23:56:09+08:00 | 31601efc4b8623be4abf9124f18710999d294779> — [Check T0008 in Epic entry](../epic-entry.md#tasks)
 
 ## Metadata
 
@@ -12,6 +12,11 @@
 - Branch: epic/2026-12-01-source-driven-delivery/0008-dependency-audit
 - Base: 1b9726e6cf759694f84a75161c7fb328e02a40e6
 - Target: refactor/source-driven-delivery
+- Integrated SHA: 31601efc4b8623be4abf9124f18710999d294779
+- Finished: 2026-12-01T23:56:09+08:00
+- Verification: `pnpm install --frozen-lockfile` passed; focused architecture/type tests passed (2 files / 30 tests); `pnpm exec vp run check:architecture` passed (1289 files, 787 runtime edges, 0 errors); `git diff --check` passed.
+- Audit: all four direct dependencies remain required. `@babel/parser` serves five AST consumers; `@types/node` is required by tsconfig and Node APIs; `@vitest/coverage-v8` provides CI coverage output; `vite-plus` owns project config, task runner and test imports. No tracked eslint/prettier config files remain; lint/fmt rules are in `vite.config.ts`.
+- Native/live UI: NOT RUN by maintainer instruction.
 
 ## Scope
 
