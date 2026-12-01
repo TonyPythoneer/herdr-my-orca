@@ -33,7 +33,7 @@ function rememberModels(key, models) {
 		localStorage.setItem(MODEL_CACHE_STORAGE_KEY, JSON.stringify(all));
 	} catch {}
 }
-const probesInFlight =                 new Map();
+const checksInFlight =                 new Map();
 async function agentExec(command, args) {
 	let first;
 	for (const program of [command, ...INSTALL_DIRS.map((dir) => `${home()}/${dir}/${command}`)]) try {
@@ -43,7 +43,7 @@ async function agentExec(command, args) {
 	}
 	throw first;
 }
-async function probeOmpModels() {
+async function checkOmpModels() {
 	const { stdout } = await agentExec("omp", ["models", "--json"]);
 	const start = stdout.indexOf("{");
 	const end = stdout.lastIndexOf("}");
@@ -58,7 +58,7 @@ async function probeOmpModels() {
 		}];
 	});
 }
-async function probeAgyModels() {
+async function checkAgyModels() {
 	const { stdout } = await agentExec("agy", ["models"]);
 	return stdout.split("\n").flatMap((line) => {
 		const [id, label] = line.split("	");
@@ -68,23 +68,23 @@ async function probeAgyModels() {
 		}] : [];
 	});
 }
-const MODEL_PROBES = {
-	agy: probeAgyModels,
-	omp: probeOmpModels
+const MODEL_CHECKS = {
+	agy: checkAgyModels,
+	omp: checkOmpModels
 };
 async function readModels(key) {
-	const probe = NEW_TAB_MENU__MODEL_SPECS[key]?.probe;
-	return probe ? MODEL_PROBES[probe]() : void 0;
+	const check = NEW_TAB_MENU__MODEL_SPECS[key]?.check;
+	return check ? MODEL_CHECKS[check]() : void 0;
 }
-function probeModels(key) {
-	const running = probesInFlight.get(key);
+function checkModels(key) {
+	const running = checksInFlight.get(key);
 	if (running) return running;
 	const started = readModels(key).then((models) => {
 		if (models) rememberModels(key, models);
 		return models;
-	}).finally(() => probesInFlight.delete(key));
-	probesInFlight.set(key, started);
+	}).finally(() => checksInFlight.delete(key));
+	checksInFlight.set(key, started);
 	return started;
 }
 
-export { cachedModels, probeModels, rememberModels };
+export { cachedModels, checkModels, rememberModels };

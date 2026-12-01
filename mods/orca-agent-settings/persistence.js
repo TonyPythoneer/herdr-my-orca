@@ -14,7 +14,7 @@ function ownedProviderIcon(path) {
 }
 const readSettingsFile = (path) => readTextFile(path).catch(() => void 0);
 const removeSettingsFile = (path) => exec("rm", ["-f", path]).catch(() => void 0);
-const readSettingsText = (path, fallback) => readTextFile(path).catch(() => fallback);
+const readSettingsText = (path, defaultText) => readTextFile(path).catch(() => defaultText);
 const readProgramsText = () => readTextFile(PROGRAMS_PATH);
 const writeSettingsText = (path, text, base) => writeTextFile(path, text, base ?? null);
 const readProvidersText = () => readTextFile(PROVIDERS_PATH).catch(() => null);

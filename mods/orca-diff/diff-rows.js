@@ -3,7 +3,7 @@ import { DIFF_VIEWER__MAX_LINE_CHARACTER_COUNT, DIFF_VIEWER__MAX_LINE_COUNT, DIF
                                            
 const DIFF_HEADER = "diff --git ";
 const BLANK = " ";
-const ROW = {
+const DIFF_ROW_KIND = {
 	file: "F",
 	hunk: "@",
 	added: "+",
@@ -25,7 +25,7 @@ function diffRows(lines) {
 	let old = 0, next = 0;
 	return lines.map((line) => {
 		if (line.startsWith(DIFF_HEADER)) return {
-			kind: ROW.file,
+			kind: DIFF_ROW_KIND.file,
 			text: diffFileLabel(line)
 		};
 		const match = /^@@ -(\d+)(?:,\d+)? \+(\d+)/.exec(line);
@@ -33,22 +33,22 @@ function diffRows(lines) {
 			old = +match[1];
 			next = +match[2];
 			return {
-				kind: ROW.hunk,
+				kind: DIFF_ROW_KIND.hunk,
 				text: line
 			};
 		}
 		const kind = line[0];
-		if (kind === ROW.removed) return {
+		if (kind === DIFF_ROW_KIND.removed) return {
 			kind,
 			number: old++,
 			text: untab(line.slice(1)) || BLANK
 		};
-		if (kind === ROW.added) return {
+		if (kind === DIFF_ROW_KIND.added) return {
 			kind,
 			number: next++,
 			text: untab(line.slice(1)) || BLANK
 		};
-		if (kind === ROW.context) {
+		if (kind === DIFF_ROW_KIND.context) {
 			old++;
 			return {
 				kind,
@@ -57,7 +57,7 @@ function diffRows(lines) {
 			};
 		}
 		return {
-			kind: ROW.plain,
+			kind: DIFF_ROW_KIND.plain,
 			text: line
 		};
 	});
@@ -90,4 +90,4 @@ function untrackedPreview(paths) {
 	};
 }
 
-export { ROW, diffLines, diffRows, untrackedPreview };
+export { DIFF_ROW_KIND, diffLines, diffRows, untrackedPreview };

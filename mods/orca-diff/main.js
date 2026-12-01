@@ -1,7 +1,7 @@
 import { PANE__COMMAND_ID } from "./pane-commands.js";
 import { MOD__ORCA_DIFF_ID } from "./mod-ids.js";
 import { DIFF__CLOSE_BUTTON_ID } from "./diff-ids.js";
-import { ROW, diffRows } from "./diff-rows.js";
+import { DIFF_ROW_KIND, diffRows } from "./diff-rows.js";
 import { DIFF_VIEWER__RELOAD_INTERVAL_MS } from "./diff-viewer.js";
 import { diffBody } from "./diff.js";
 import { IconButton } from "./icon-button.js";
@@ -113,7 +113,7 @@ var Diff = class extends View {
 	}
 	header(t, target) {
 		const parts = title(target).split("/"), name = parts.pop();
-		const add = this.rows.filter((r) => r.kind === ROW.added).length, del = this.rows.filter((r) => r.kind === ROW.removed).length;
+		const add = this.rows.filter((r) => r.kind === DIFF_ROW_KIND.added).length, del = this.rows.filter((r) => r.kind === DIFF_ROW_KIND.removed).length;
 		return h_flex().h(36).flex_none().px(12).gap(8).items_center().border_b(1).border_color(t.border).child(h_flex().flex_1().min_w(0).items_center().child(div().flex_none().max_w(320).truncate().font_semibold().child(name)).child(div().ml(6).flex_1().min_w(0).truncate().text_size(11).text_color(t.muted).child(parts.join("/")))).when(add > 0, (e) => e.child(div().text_size(11).text_color(t.ansi2).child(`+${add}`))).when(del > 0, (e) => e.child(div().text_size(11).text_color(t.ansi1).child(`−${del}`))).child(div().px(6).py(1).rounded(4).border_1().border_color(t.border).text_size(10).text_color(t.muted).child(label(target))).child(this.closeButton(t));
 	}
 	close() {

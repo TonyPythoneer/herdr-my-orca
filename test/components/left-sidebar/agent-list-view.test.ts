@@ -167,7 +167,7 @@ it("clicking a folder flips its open state and asks for a redraw", () => {
   assert.equal(log.notified, 3);
 });
 
-it("a provider group lists each provider with its health, icon and an add tile", () => {
+it("a provider group lists each provider with its health, icon and an add button", () => {
   const providers: ProviderRow[] = [
     { id: "p1", name: "Acme", health: "healthy", iconPath: "/home/icons/acme.png" },
     { id: "p2", name: "", health: "checking", iconPath: "mods/orca-assets/p2.png" },
@@ -201,7 +201,7 @@ it("agent tiles and the Global gear select their agent through their handlers", 
   assert.deepEqual(log.selected, ["global", "claude"]);
 });
 
-it("provider rows select themselves and the add tile through their handlers", () => {
+it("provider rows select themselves and the add button through their handlers", () => {
   agentListView(owner(), [], [], [{ id: "p1", name: "Acme" }], t);
   fire("agent-settings--select-provider-p1", "on_click", undefined, cx());
   fire("agent-settings--add-more-selection-provider", "on_click", undefined, cx());

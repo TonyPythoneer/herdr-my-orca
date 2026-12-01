@@ -2,20 +2,20 @@ import { shared } from "herdr";
 
                                    
 const _storedCache =                 new Map();
-function stored(key, fallback) {
+function stored(key, defaultValue) {
 	try {
 		const raw = localStorage.getItem(key);
 		const cached = _storedCache.get(key);
 		if (cached && cached.raw === raw) return cached.value;
 		const v = JSON.parse(raw ?? "null");
-		const value = Array.isArray(fallback) === Array.isArray(v) && v !== null && typeof v === "object" ? v : fallback;
+		const value = Array.isArray(defaultValue) === Array.isArray(v) && v !== null && typeof v === "object" ? v : defaultValue;
 		_storedCache.set(key, {
 			raw,
 			value
 		});
 		return value;
 	} catch {
-		return fallback;
+		return defaultValue;
 	}
 }
 const WORKSPACE_OPTIONS_KEY = "workspace.options.v1";

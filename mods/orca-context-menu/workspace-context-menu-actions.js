@@ -8,20 +8,20 @@ const LAYOUT_CHILD = {
 	child: LAYOUT__TERMINALS_PAGE_ID
 };
 const storedCache =                 new Map();
-function stored(key, fallback) {
+function stored(key, defaultValue) {
 	try {
 		const raw = globalThis.localStorage.getItem(key);
 		const cached = storedCache.get(key);
 		if (cached && cached.raw === raw) return cached.value;
 		const parsed = JSON.parse(raw ?? "null");
-		const value = parsed && typeof parsed === "object" ? parsed : fallback;
+		const value = parsed && typeof parsed === "object" ? parsed : defaultValue;
 		storedCache.set(key, {
 			raw,
 			value
 		});
 		return value;
 	} catch {
-		return fallback;
+		return defaultValue;
 	}
 }
 function workspaceArgs(space, folder, machine) {

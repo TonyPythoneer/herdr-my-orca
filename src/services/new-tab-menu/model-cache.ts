@@ -49,7 +49,7 @@ export function rememberModels(key: string, models: ModelRow[]): void {
   } catch {}
 }
 
-const probesInFlight = new Map<string, Promise<ModelRow[] | undefined>>();
+const checksInFlight = new Map<string, Promise<ModelRow[] | undefined>>();
 
 async function agentExec(command: string, args: string[]): Promise<{ stdout: string }> {
   let first: unknown;
@@ -63,7 +63,7 @@ async function agentExec(command: string, args: string[]): Promise<{ stdout: str
   throw first;
 }
 
-async function probeOmpModels(): Promise<ModelRow[]> {
+async function checkOmpModels(): Promise<ModelRow[]> {
   const { stdout } = await agentExec("omp", ["models", "--json"]);
   const start = stdout.indexOf("{");
   const end = stdout.lastIndexOf("}");
@@ -77,7 +77,7 @@ async function probeOmpModels(): Promise<ModelRow[]> {
   });
 }
 
-async function probeAgyModels(): Promise<ModelRow[]> {
+async function checkAgyModels(): Promise<ModelRow[]> {
   const { stdout } = await agentExec("agy", ["models"]);
   return stdout.split("\n").flatMap((line) => {
     const [id, label] = line.split("\t");
@@ -85,22 +85,22 @@ async function probeAgyModels(): Promise<ModelRow[]> {
   });
 }
 
-const MODEL_PROBES = { agy: probeAgyModels, omp: probeOmpModels };
+const MODEL_CHECKS = { agy: checkAgyModels, omp: checkOmpModels };
 
 async function readModels(key: string): Promise<ModelRow[] | undefined> {
-  const probe = NEW_TAB_MENU__MODEL_SPECS[key]?.probe;
-  return probe ? MODEL_PROBES[probe]() : undefined;
+  const check = NEW_TAB_MENU__MODEL_SPECS[key]?.check;
+  return check ? MODEL_CHECKS[check]() : undefined;
 }
 
-export function probeModels(key: string): Promise<ModelRow[] | undefined> {
-  const running = probesInFlight.get(key);
+export function checkModels(key: string): Promise<ModelRow[] | undefined> {
+  const running = checksInFlight.get(key);
   if (running) return running;
   const started = readModels(key)
     .then((models) => {
       if (models) rememberModels(key, models);
       return models;
     })
-    .finally(() => probesInFlight.delete(key));
-  probesInFlight.set(key, started);
+    .finally(() => checksInFlight.delete(key));
+  checksInFlight.set(key, started);
   return started;
 }

@@ -2,10 +2,10 @@ import { appHome, exec } from "herdr";
 import {
   AGENT_SETTINGS__CURL_MAX_SECONDS,
   AGENT_SETTINGS__CURL_TIMEOUT_MS,
-  AGENT_SETTINGS__ICON_MAGIC_PROBE_BYTES,
+  AGENT_SETTINGS__ICON_MAGIC_CHECK_BYTES,
   AGENT_SETTINGS__PROVIDER_ICON_HTML_MAX_BYTES,
   AGENT_SETTINGS__PROVIDER_ICON_MAX_BYTES,
-} from "../../config/system-settings/agent-settings-probes.js";
+} from "../../config/system-settings/agent-settings-timeouts.js";
 import { iconFromHtml } from "../model-providers/codex-provider.js";
 import { PROVIDER_ICON_DIR, removeSettingsFile } from "./persistence.js";
 
@@ -91,7 +91,7 @@ export async function downloadProviderIcon(url: string): Promise<string | null> 
       await exec("xxd", [
         "-p",
         "-l",
-        String(AGENT_SETTINGS__ICON_MAGIC_PROBE_BYTES),
+        String(AGENT_SETTINGS__ICON_MAGIC_CHECK_BYTES),
         partial,
       ]).catch(() => ({ stdout: "" }))
     ).stdout.trim();

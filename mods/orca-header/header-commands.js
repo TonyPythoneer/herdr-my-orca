@@ -17,7 +17,7 @@ function listenForHeaderCommands(cx, handlers) {
 				continue;
 			}
 			if (command === "toggle-sidebar") handlers.requestSidebarToggle();
-			if (command === "toggle-panel") handlers.requestPanelToggle();
+			if (command === "toggle-panel") handlers.requestRightSidebarToggle();
 			if (command === "toggle-sidebar" || command === "toggle-panel") taskCx.notify();
 		}
 	});

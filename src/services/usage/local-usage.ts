@@ -2,7 +2,7 @@ import {
   USAGE__CLAUDE_OAUTH_CACHE_FRESH_MINUTES,
   USAGE__CLAUDE_OAUTH_FETCH_MAX_SECONDS,
   USAGE__CLAUDE_STATUSLINE_FRESH_MINUTES,
-  USAGE__PROBE_SCRIPT_TIMEOUT_MS,
+  USAGE__CHECK_SCRIPT_TIMEOUT_MS,
   USAGE__SESSION_WINDOW_MINUTES,
   USAGE__WEEKLY_WINDOW_MINUTES,
 } from "../../config/system-settings/usage-policy.js";
@@ -82,7 +82,7 @@ export const formatTokens = (n: number): string => {
 
 const sh = async (execFn: ExecFn, script: string): Promise<string> => {
   try {
-    const r = await execFn("sh", ["-c", script], { timeout: USAGE__PROBE_SCRIPT_TIMEOUT_MS });
+    const r = await execFn("sh", ["-c", script], { timeout: USAGE__CHECK_SCRIPT_TIMEOUT_MS });
     return r.code === 0 ? r.stdout.trim() : "";
   } catch {
     return "";
@@ -244,7 +244,7 @@ const codexWindowLabel = (minutes: number): string => {
   return `${minutes}m`;
 };
 
-export async function probeLocal(
+export async function checkLocalUsage(
   execFn: ExecFn,
   installed: Set<string> | null = null,
 ): Promise<UsageReading[]> {

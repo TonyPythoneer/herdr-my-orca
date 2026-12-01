@@ -2,7 +2,7 @@ import { appHome, exec, writeTextFile } from "herdr";
 import {
   AGENT_SETTINGS__CURL_MAX_SECONDS,
   AGENT_SETTINGS__CURL_TIMEOUT_MS,
-} from "../../config/system-settings/agent-settings-probes.js";
+} from "../../config/system-settings/agent-settings-timeouts.js";
 import {
   judgeModels,
   parseProviderFile,

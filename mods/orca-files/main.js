@@ -12,7 +12,7 @@ import { canEditPath, writeEditorFile } from "./editor-path.js";
 import { resolveTreeKey } from "./tree-nav.js";
 import { searchResults, splitGlobs } from "./text-search.js";
 import { copyFileToClipboard, listWorkspacePaths, readGitDecorations, searchWorkspaceText } from "./workspace-files.js";
-import { panelFrame } from "./panel-motion.js";
+import { rightSidebarFrame } from "./right-sidebar-motion.js";
 import { FILE_EXPLORER__CONFIRM_DELETE_DIALOG_HEIGHT_PX, FILE_EXPLORER__CONFIRM_DELETE_DIALOG_WIDTH_PX, FILE_EXPLORER__ENTRY_MENU_POPUP_WIDTH_PX, FILE_EXPLORER__MENU_TEXT_SIZE_PX, FILE_EXPLORER__MORE_POPUP_HEIGHT_WITHOUT_GIT_PX, FILE_EXPLORER__MORE_POPUP_HEIGHT_WITH_GIT_PX, FILE_EXPLORER__MORE_POPUP_WIDTH_PX, FILE_EXPLORER__OPEN_IN_POPUP_GAP_PX, FILE_EXPLORER__OPEN_IN_POPUP_VIEWPORT_MARGIN_PX, FILE_EXPLORER__OPEN_IN_POPUP_WIDTH_PX, FILE_EXPLORER__PREVIEW_FONT_SIZE_PX, FILE_EXPLORER__PROMPT_ACTIONS_GAP_PX, FILE_EXPLORER__PROMPT_BUTTON_HEIGHT_PX, FILE_EXPLORER__PROMPT_BUTTON_HOVER_OPACITY, FILE_EXPLORER__PROMPT_BUTTON_PADDING_X_PX, FILE_EXPLORER__PROMPT_BUTTON_RADIUS_PX, FILE_EXPLORER__PROMPT_BUTTON_TEXT_SIZE_PX, FILE_EXPLORER__PROMPT_DETAIL_TEXT_SIZE_PX, FILE_EXPLORER__PROMPT_ERROR_TEXT_SIZE_PX, FILE_EXPLORER__PROMPT_GAP_PX, FILE_EXPLORER__PROMPT_HINT_TEXT_SIZE_PX, FILE_EXPLORER__PROMPT_INPUT_HEIGHT_PX, FILE_EXPLORER__PROMPT_INPUT_PADDING_X_PX, FILE_EXPLORER__PROMPT_INPUT_RADIUS_PX, FILE_EXPLORER__PROMPT_INPUT_TEXT_SIZE_PX, FILE_EXPLORER__PROMPT_PADDING_PX, FILE_EXPLORER__PROMPT_TEXT_SIZE_PX, FILE_EXPLORER__PROMPT_TITLE_TEXT_SIZE_PX } from "./file-explorer-layout.js";
 import { SPINNER__PERIOD_MS } from "./ui-settings.js";
 import { FILES__BACK_BUTTON_ID, FILES__COLLAPSE_ALL_BUTTON_ID, FILES__CONTENT_SEARCH_BUTTON_ID, FILES__CONTEXT_MENU_ITEM_ID_PREFIX, FILES__EXPLORER_ID, FILES__FILTERS_PANEL_ID, FILES__FILTERS_TOGGLE_BUTTON_ID, FILES__MENU_ID, FILES__MORE_ACTION_ID_PREFIX, FILES__MORE_BUTTON_ID, FILES__MORE_FILTER_TOGGLE_ID_PREFIX, FILES__MORE_MENU_ID, FILES__NAME_SEARCH_BUTTON_ID, FILES__OPEN_IN_APP_ITEM_ID_PREFIX, FILES__OPEN_IN_MENU_ID, FILES__PROMPT_CANCEL_BUTTON_ID, FILES__PROMPT_ID, FILES__PROMPT_SAVE_BUTTON_ID, FILES__QUERY_PANEL_ID, FILES__REFRESH_BUTTON_ID, FILES__SEARCH_CLEAR_BUTTON_ID_PREFIX, FILES__SEARCH_EXCLUDE_FIELD_ID, FILES__SEARCH_FILE_RESULT_ID_PREFIX, FILES__SEARCH_INCLUDE_FIELD_ID, FILES__SEARCH_MATCH_RESULT_ID_PREFIX, FILES__SEARCH_SUMMARY_ID, FILES__TOOLBAR_ID, FILES__TREE_LIST_ID, FILES__TREE_PANEL_ID, FILES__TREE_ROW_ID_PREFIX } from "./files-ids.js";
@@ -45,9 +45,9 @@ function isFileFilterMap(value) {
 	return isRecord(value) && Object.values(value).every((filter) => isRecord(filter) && (filter.dotfiles === void 0 || typeof filter.dotfiles === "boolean") && (filter.ignored === void 0 || typeof filter.ignored === "boolean"));
 }
 const plat = () => typeof window === "function" ? window()?.platform ?? null : null;
-const byPlatform = (table, fallback) => {
+const byPlatform = (table, defaultValue) => {
 	const platform = String(plat());
-	return Object.hasOwn(table, platform) ? table[platform] : fallback;
+	return Object.hasOwn(table, platform) ? table[platform] : defaultValue;
 };
 const fileShellExec = (command, args, options) => {
 	const on = options?.on;
@@ -150,8 +150,8 @@ function fileIcon(name) {
 	]) if (lower.endsWith(`.${compound}`)) return "file-archive";
 	return (dot > 0 ? FILE_ICON_EXT[lower.slice(dot + 1)] : void 0) ?? "file";
 }
-function gitStatusColor(mark, t) {
-	switch (mark) {
+function gitStatusColor(statusCode, t) {
+	switch (statusCode) {
 		case "A": return themeColor("#81b88b");
 		case "D": return themeColor("#c74e39");
 		case "M": return themeColor("#e2c08d");
@@ -223,8 +223,8 @@ var Files = class extends View {
 	entries;
 	folders;
 	pending;
-	marks;
-	folderMarks;
+	statusCodes;
+	folderStatusCodes;
 	folderErrors;
 	ignored;
 	git;
@@ -283,10 +283,10 @@ var Files = class extends View {
 		this.entries =                 new Map();
 		this.folders =                 new Set();
 		this.pending =                 new Set();
-		this.marks = {};
+		this.statusCodes = {};
 		this.ignored =                 new Set();
 		this.git = false;
-		this.folderMarks = {};
+		this.folderStatusCodes = {};
 		this.folderErrors = {};
 		this.inputHandle = cx.focus_handle();
 		this.treeFocus = cx.focus_handle();
@@ -421,8 +421,8 @@ var Files = class extends View {
 		this.entries =                 new Map();
 		this.folders = new Set(saved?.folders);
 		this.pending =                 new Set();
-		this.marks = {};
-		this.folderMarks = {};
+		this.statusCodes = {};
+		this.folderStatusCodes = {};
 		this.folderErrors = {};
 		this.ignored =                 new Set();
 		this.git = false;
@@ -587,7 +587,7 @@ var Files = class extends View {
 	matchesName(rel, f, tokens) {
 		if (!f.dotfiles && rel.split("/").some((s) => s.length > 1 && s.startsWith("."))) return false;
 		if (!f.ignored && this.isGitIgnored(rel)) return false;
-		if (this.marks[rel] === "D") return false;
+		if (this.statusCodes[rel] === "D") return false;
 		const hay = rel.toLowerCase();
 		return tokens.every((token) => hay.includes(token));
 	}
@@ -1194,24 +1194,24 @@ var Files = class extends View {
 		}).size_full());
 	}
 	rowIcon({ path, name, dir, link, open }, failed, t) {
-		const glyph = (file) => svg(sharedAsset(`mods/orca-files/${file}.svg`)).size(12).flex_none();
-		if (!dir) return (link ? glyph("link") : glyph(fileIcon(name))).text_color(t.muted);
-		if (this.pending.has(path)) return glyph("loader-circle").text_color(t.muted).spin(SPINNER__PERIOD_MS);
-		if (failed) return glyph("circle-alert").text_color(t.blocked);
-		return glyph(open ? "folder-open" : "folder").text_color(t.muted);
+		const treeIcon = (file) => svg(sharedAsset(`mods/orca-files/${file}.svg`)).size(12).flex_none();
+		if (!dir) return (link ? treeIcon("link") : treeIcon(fileIcon(name))).text_color(t.muted);
+		if (this.pending.has(path)) return treeIcon("loader-circle").text_color(t.muted).spin(SPINNER__PERIOD_MS);
+		if (failed) return treeIcon("circle-alert").text_color(t.blocked);
+		return treeIcon(open ? "folder-open" : "folder").text_color(t.muted);
 	}
 	row(r, t) {
 		const { path, name, dir, depth, open } = r;
-		const mark = this.marks[path] ?? (dir ? this.folderMarks[path] : void 0);
+		const statusCode = this.statusCodes[path] ?? (dir ? this.folderStatusCodes[path] : void 0);
 		const failed = dir ? this.folderErrors[path] : null;
 		const icon = this.rowIcon(r, failed, t);
-		return h_flex().id(`${FILES__TREE_ROW_ID_PREFIX}${path}`).w_full().h(24).flex_none().pl(8 + depth * 16).pr(8).gap(4).items_center().rounded(2).text_size(12).cursor_pointer().role("button").accessibility_label(name).when(this.file === path, (el) => el.bg(fade(t.accent, .7)).border_1().border_color(t.border).text_color(t.accent_foreground).hover((s) => s.bg(fade(t.accent, .8)))).when(this.file !== path, (el) => el.hover((s) => s.bg(t.accent))).when(this.selected === path && this.file !== path, (el) => el.bg(fade(t.accent, .55))).child(dir ? svg(sharedAsset(`mods/orca-files/chevron-${open ? "down" : "right"}.svg`)).size(12).flex_none().text_color(t.dim) : div().w(12).flex_none()).child(icon).child(div().flex_1().min_w(0).truncate().when(Boolean(mark), (el) => el.text_color(gitStatusColor(mark, t))).child(name)).children(this.rowStatusIndicators(mark, failed, t));
+		return h_flex().id(`${FILES__TREE_ROW_ID_PREFIX}${path}`).w_full().h(24).flex_none().pl(8 + depth * 16).pr(8).gap(4).items_center().rounded(2).text_size(12).cursor_pointer().role("button").accessibility_label(name).when(this.file === path, (el) => el.bg(fade(t.accent, .7)).border_1().border_color(t.border).text_color(t.accent_foreground).hover((s) => s.bg(fade(t.accent, .8)))).when(this.file !== path, (el) => el.hover((s) => s.bg(t.accent))).when(this.selected === path && this.file !== path, (el) => el.bg(fade(t.accent, .55))).child(dir ? svg(sharedAsset(`mods/orca-files/chevron-${open ? "down" : "right"}.svg`)).size(12).flex_none().text_color(t.dim) : div().w(12).flex_none()).child(icon).child(div().flex_1().min_w(0).truncate().when(Boolean(statusCode), (el) => el.text_color(gitStatusColor(statusCode, t))).child(name)).children(this.rowStatusIndicators(statusCode, failed, t));
 	}
-	rowStatusIndicators(mark, failed, t) {
+	rowStatusIndicators(statusCode, failed, t) {
 		const indicators = [];
 		if (failed) indicators.push(div().w(0).flex_1().truncate().text_color(t.blocked).tooltip(failed).child(failed));
-		if (mark === "!") indicators.push(div().mr(8).flex_none().child(svg("mods/orca-assets/circle-slash.svg").size(12).flex_none().text_color(gitStatusColor(mark, t))));
-		if (mark && mark !== "!") indicators.push(div().mr(8).flex_none().text_size(10).font_semibold().text_color(gitStatusColor(mark, t)).child(mark));
+		if (statusCode === "!") indicators.push(div().mr(8).flex_none().child(svg("mods/orca-assets/circle-slash.svg").size(12).flex_none().text_color(gitStatusColor(statusCode, t))));
+		if (statusCode && statusCode !== "!") indicators.push(div().mr(8).flex_none().text_size(10).font_semibold().text_color(gitStatusColor(statusCode, t)).child(statusCode));
 		return indicators;
 	}
 	promptView(t) {
@@ -1524,7 +1524,7 @@ var Files = class extends View {
 		return h_flex().id(`${FILES__SEARCH_MATCH_RESULT_ID_PREFIX}${path}-${match.line}-${match.column}`).w_full().h(20).flex_none().pl(28).pr(8).gap(4).items_center().cursor_pointer().hover((s) => s.bg(t.hover)).on_click((_e, cx) => this.show(path, cx)).child(div().flex_none().text_size(10).text_color(t.muted).child(String(match.line))).child(div().flex_1().min_w(0).truncate().text_size(12).text_color(t.muted).child(match.text));
 	}
 	render(cx) {
-		return panelFrame(this.renderBody(cx));
+		return rightSidebarFrame(this.renderBody(cx));
 	}
 	renderBody(cx) {
 		if (workspaceKey() !== this.context?.key) cx.timer.after(0, (timerCx) => this.refresh(timerCx));

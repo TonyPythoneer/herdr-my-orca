@@ -9,12 +9,12 @@ type LayoutNode = {
   children?: readonly LayoutNode[];
 };
 
-const PANEL_ID = "right-sidebar";
-const PANEL_OPEN_KEY = "right-sidebar.openPx";
+const RIGHT_SIDEBAR_ID = "right-sidebar";
+const RIGHT_SIDEBAR_OPEN_KEY = "right-sidebar.openPx";
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 const CONTENT_OVERLAY_FADE_START = 0.15;
 const CONTENT_OVERLAY_FADE_SPAN = 0.85;
-const SETTLED_TOLERANCE_PX = 0.5;
+const STABILIZED_TOLERANCE_PX = 0.5;
 const MAX_ALPHA = 255;
 const ALPHA_HEX_DIGITS = 2;
 
@@ -27,22 +27,22 @@ function find(node: LayoutNode | null | undefined, id: string): LayoutNode | nul
   return null;
 }
 
-function coverAlpha(k: number): string {
+function contentOverlayAlpha(k: number): string {
   const cover = Math.max(0, Math.min(1, 1 - (k - CONTENT_OVERLAY_FADE_START) / CONTENT_OVERLAY_FADE_SPAN));
   return Math.round(cover * MAX_ALPHA)
     .toString(16)
     .padStart(ALPHA_HEX_DIGITS, "0");
 }
 
-function coverColor(surface: Color, alpha: string): Color {
+function contentOverlayColor(surface: Color, alpha: string): Color {
   return HEX_COLOR.test(surface) ? `${surface}${alpha}` : surface;
 }
 
-export function panelFrame(inner: NativeElement): NativeElement {
+export function rightSidebarFrame(inner: NativeElement): NativeElement {
   if (props()?.overlay) return inner;
-  const open = shared(PANEL_OPEN_KEY) as number;
-  const px = find(layout() as LayoutNode | null | undefined, PANEL_ID)?.size?.px as number;
-  if (!(open > 0) || !(px > 0) || px >= open - SETTLED_TOLERANCE_PX) return inner;
+  const open = shared(RIGHT_SIDEBAR_OPEN_KEY) as number;
+  const px = find(layout() as LayoutNode | null | undefined, RIGHT_SIDEBAR_ID)?.size?.px as number;
+  if (!(open > 0) || !(px > 0) || px >= open - STABILIZED_TOLERANCE_PX) return inner;
   const k = px / open;
 
   return div()
@@ -64,6 +64,6 @@ export function panelFrame(inner: NativeElement): NativeElement {
         .left(0)
         .right(0)
         .bottom(0)
-        .bg(coverColor(themeColor(theme().surface), coverAlpha(k))),
+        .bg(contentOverlayColor(themeColor(theme().surface), contentOverlayAlpha(k))),
     );
 }

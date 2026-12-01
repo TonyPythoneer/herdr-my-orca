@@ -36,7 +36,7 @@ afterEach(() => {
   resetHostState();
 });
 
-test("the settings pill position matches legacy for missing, text and out-of-range rails", () => {
+test("the settings button position matches legacy for missing, text and out-of-range rails", () => {
   assert.equal(settingsButtonLeft(undefined, 0, 0), null);
   assert.equal(settingsButtonLeft(null, 0, 0), null);
   assert.equal(settingsButtonLeft("900" as never, 0, 0), null);
@@ -167,7 +167,7 @@ test("a sidebar with a null width counts as collapsed, and a null remembered wid
 test("the settings hold width matches legacy for NaN and fractional inputs", () => {
   assert.equal(settingsHoldPx({ full: Number.NaN, sidebar: 1 }), null);
   assert.equal(settingsHoldPx({ full: 100, sidebar: 200 }), 1);
-  assert.equal(settingsHoldPx({ full: 10, sidebar: 0.4, panel: 0.4 }), 9);
+  assert.equal(settingsHoldPx({ full: 10, sidebar: 0.4, rightSidebarWidth: 0.4 }), 9);
 });
 
 test("layout lookups match legacy for null nodes, null sizes and hidden nodes", () => {

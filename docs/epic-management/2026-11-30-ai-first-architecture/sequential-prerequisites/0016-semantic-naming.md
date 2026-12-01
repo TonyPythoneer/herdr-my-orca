@@ -3,9 +3,10 @@
 ## Status
 
 - [x] Doing
+  - <Claude Code | Sonnet 5.5 | Unknown | 2026-12-01T11:00+08:00>
   - <Claude Code | Sonnet 5.5 | Unknown | 2026-12-01T00:30+08:00>
-- [x] Done
-  - Integrated 7de0e85c into refactor/ai-first-ui-architecture, 2026-12-01 (local fast-forward, not pushed)
+- [ ] Done
+  - Reopened 2026-12-01: earlier Done (7de0e85c, local) lacked per-item evidence.
 
 ## Metadata
 
@@ -16,10 +17,15 @@
 
 ## Evidence
 
-Renamed legacy-vocabulary identifiers (Landing, Strip, Tone, Cover, Lineage, Tile, Dock, Flush/Pullback, Glyph, Inset, Settled, Probe) in src/test; UI IDs, Mod IDs, persisted keys and values unchanged; delivery regenerated (488 managed files match). Left as-is: `syncChrome` (already window chrome), `*Footer*` (actual footers), UI-ID constants containing RAIL/TILE/PILL (T0017).
+Naming audit covered the full `docs/naming.md` Vocabulary across src, test, docs, skills, discovery maps and manifests. Every rename and the exceptions table (with owners/evidence) is recorded in `docs/naming.md` "Applied naming (T0016)" and "Documented exceptions (T0016)". UI IDs, Mod IDs, Layout IDs, persisted keys, host/native names and values are unchanged; generated delivery was regenerated through the existing build mappings and stale generated files for renamed sources were removed.
 
-- `pnpm run test:ts` 1733/1733; `check:ts`, `check:architecture` (0 errors), `check:ui-ids` (0 errors), `check:herdr-types`, `check-config.mjs`, `ui.ts config audit`: pass.
-- Native validation: NOT RUN.
+Checks on the candidate: `pnpm run test:ts` 1756/1756; `check:ts`, `check:architecture`, `check:ui-ids`, `check:herdr-types`, `node scripts/check-config.mjs`, `vpx src/tooling/ui.ts config audit` pass; `build-orca-ui --check` 515 managed files match.
+
+Native validation: NOT RUN (no native infrastructure in this environment).
+
+Independent checker (round 5, read-only) verified all 12 Expected output items individually with evidence: PASS. Earlier rounds found and fixed unrenamed vocabulary, stale generated files, a persisted `fallbackEffort` key rename (reverted, documented exception) and a golden-test historical mapping.
+
+Open reviewer-flagged pre-existing issue, not introduced here: `src/components/left-sidebar/project-repository-logo-icon.ts` and `repository-logo-icon.ts` both define a repository logo icon (duplicate implementation); the `OWN_FILLS` table was defined in three files.
 
 ## Scope
 

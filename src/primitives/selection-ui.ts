@@ -3,7 +3,7 @@ import type { ColorTokens } from "gpui-base";
 import { themeColor } from "./theme-color.js";
 import {
   SELECTION__CHECK_ICON_SIZE_PX,
-  SELECTION__CHECK_INSET_PX,
+  SELECTION__CHECK_OFFSET_PX,
   SELECTION__CHECK_SIZE_PX,
   SELECTION__MARK_WIDTH_PX,
 } from "../config/ui-settings/primitives/selection-geometry.js";
@@ -32,8 +32,8 @@ export function selectedCheck(selected: boolean, t: SelectionColors): NativeElem
   return div().when(selected, (el) =>
     el
       .absolute()
-      .top(SELECTION__CHECK_INSET_PX)
-      .right(SELECTION__CHECK_INSET_PX)
+      .top(SELECTION__CHECK_OFFSET_PX)
+      .right(SELECTION__CHECK_OFFSET_PX)
       .size(SELECTION__CHECK_SIZE_PX)
       .rounded_full()
       .bg(themeColor(t.accent))

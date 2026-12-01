@@ -1,4 +1,4 @@
-import { isGitWorkTree } from "../../services/source-control/work-tree-probe.js";
+import { isGitWorkTree } from "../../services/source-control/git-repository-check.js";
 import { RIGHT_SIDEBAR_HEADER__SHARED_ASSET_PATHS } from "../../config/definitions/right-sidebar-header-assets.js";
 import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { RIGHT_SIDEBAR__VIEW_SWITCHER_ID } from "../../config/definitions/ui-ids/right-sidebar-ids.js";
@@ -7,9 +7,9 @@ import { LAYOUT__RIGHT_SIDEBAR_BODY_ID } from "../../config/definitions/layout-i
 import { View, div, svg, type AsyncContext, type Color, type NativeElement } from "gpui-kit";
 import { Button, h_flex } from "gpui-base";
 import { theme, run, layout, panes, spaces, focused, nextCommand, type SpaceInfo } from "herdr";
-import { visibleTools, fallbackChild } from "../../composables/right-sidebar/panel-gating.js";
-import { viewCommands } from "../../composables/right-sidebar/panel-views.js";
-import { RIGHT_SIDEBAR_HEADER__PROBE_TTL_MS } from "../../config/system-settings/right-sidebar-header-policy.js";
+import { visibleTools, defaultVisibleTool } from "../../composables/right-sidebar/right-sidebar-tool-gating.js";
+import { viewCommands } from "../../composables/right-sidebar/right-sidebar-tool-views.js";
+import { RIGHT_SIDEBAR_HEADER__GIT_REPOSITORY_CHECK_TTL_MS } from "../../config/system-settings/right-sidebar-header-policy.js";
 import {
   RIGHT_SIDEBAR_HEADER__ACTIVE_TINT_OPACITY,
   RIGHT_SIDEBAR_HEADER__HOVER_TINT_OPACITY,
@@ -89,7 +89,7 @@ function refreshRepoState(cx: AsyncContext, { cwd, on }: Location): void {
     return;
   }
   const isSameTarget = gitCache.cwd === cwd && gitCache.on === on;
-  const isExpired = Date.now() - gitCache.at > RIGHT_SIDEBAR_HEADER__PROBE_TTL_MS;
+  const isExpired = Date.now() - gitCache.at > RIGHT_SIDEBAR_HEADER__GIT_REPOSITORY_CHECK_TTL_MS;
   if (isSameTarget && !(isExpired && !gitCache.pending)) return;
   gitCache = {
     cwd,
@@ -120,13 +120,13 @@ const ITEMS: Tool[] = [
   { id: "ports", icon: "plug", title: "Ports", gating: "sshOnly" },
 ];
 
-function selectFallback(cx: AsyncContext, tools: Tool[], active: string): void {
-  const fallback = fallbackChild(tools, active);
-  if (fallback && fallback !== active) {
+function selectDefaultTool(cx: AsyncContext, tools: Tool[], active: string): void {
+  const target = defaultVisibleTool(tools, active);
+  if (target && target !== active) {
     cx.spawn(() => {
       run(HERDR__COMMAND_ID.layoutSelect, {
         stack: LAYOUT__RIGHT_SIDEBAR_BODY_ID,
-        child: fallback,
+        child: target,
       });
     });
   }
@@ -186,7 +186,7 @@ function sidebarViewSwitcher(
     .children(tools.map((tool) => sidebarViewTrigger(t, tool, active === tool.id)));
 }
 
-export default class PanelHead extends View {
+export default class RightSidebarHeader extends View {
   closed = false;
 
   init(_props: unknown, cx: AsyncContext): void {
@@ -216,7 +216,7 @@ export default class PanelHead extends View {
     const isFolder = gitCache.resolved && !gitCache.ok;
     const onSshHost = Boolean(currentLocation.on || activeSpace()?.machine);
     const tools = visibleTools(ITEMS, { isFolder, onSshHost });
-    selectFallback(cx, tools, active);
+    selectDefaultTool(cx, tools, active);
     return h_flex()
       .w_full()
       .h_full()

@@ -42,16 +42,16 @@ function toRecord(value: unknown): Record<string, unknown> {
   return isRecord(value) ? value : {};
 }
 
-function memoryStorage(store: Map<string, string>, fallback?: Storage): Storage {
+function memoryStorage(store: Map<string, string>, baseStorage?: Storage): Storage {
   return {
     length: 0,
     clear() {},
     key: () => null,
     removeItem() {},
-    getItem: (key) => store.get(key) ?? fallback?.getItem(key) ?? null,
+    getItem: (key) => store.get(key) ?? baseStorage?.getItem(key) ?? null,
     setItem: (key, value) => {
       store.set(key, value);
-      fallback?.setItem(key, value);
+      baseStorage?.setItem(key, value);
     },
   };
 }

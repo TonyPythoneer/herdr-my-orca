@@ -558,7 +558,7 @@ function projectedOwner(rows: unknown[], groupBy: string, extras: Record<string,
     hoveredRepo: null,
     menuKey: null,
     hoveredTipId: null,
-    laneHot: null,
+    statusIndicatorColumnHot: null,
     pressedWorkspaceId: null,
     dropTargetWorkspaceId: null,
   });

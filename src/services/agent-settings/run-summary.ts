@@ -1,4 +1,4 @@
-import { AGENT_SETTINGS__OUTPUT_TAIL_MAX_CHARACTER_COUNT } from "../../config/system-settings/agent-settings-probes.js";
+import { AGENT_SETTINGS__OUTPUT_TAIL_MAX_CHARACTER_COUNT } from "../../config/system-settings/agent-settings-timeouts.js";
 
 export function errorText(error: unknown): string {
   const message = (error as { message?: unknown } | null | undefined)?.message;

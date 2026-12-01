@@ -49,7 +49,7 @@ import {
   type SpaceInfo,
 } from "herdr";
 import { tint, ensureAvatar, avatarFile } from "../../services/projects/project.js";
-import { repoMark } from "./project-mark.js";
+import { repositoryLogoIcon } from "./repository-logo-icon.js";
 import {
   isFolderMissing,
   listPullRequests,
@@ -61,7 +61,7 @@ import {
 } from "../../services/projects/git-identity.js";
 
 import { getProjectGroupHeaderPaddingLeft } from "./indentation.js";
-import { tip, tipMark } from "./tip.js";
+import { tip, tipIcon } from "./tip.js";
 import { stopsInit, stop, focusRoot, enter, within, focusedStopId, type FocusState } from "./focus.js";
 import {
   parseWorktreeList,
@@ -291,7 +291,7 @@ export default class Spaces extends View implements SidebarCardOwner {
   folded!: Set<string | null>;
   expandedAgents!: Set<string | undefined>;
   unread!: Set<string | undefined>;
-  laneHot!: string | null;
+  statusIndicatorColumnHot!: string | null;
   hoveredTipId!: string | null;
   hoveredRepo!: string | null;
   retainedKeyboardMode!: boolean;
@@ -390,7 +390,7 @@ export default class Spaces extends View implements SidebarCardOwner {
     this.expandedAgents = new Set(stored("agents.expanded", []));
 
     this.unread = new Set(stored("spaces.unread.v1", []));
-    this.laneHot = null;
+    this.statusIndicatorColumnHot = null;
   }
 
   startWorkspaceRefresh(cx: AsyncContext): void {
@@ -488,7 +488,7 @@ export default class Spaces extends View implements SidebarCardOwner {
       this.hoveredTipId?.endsWith(key) ? this.hoveredTipId : null,
       this.hoveredRepo === fold,
       this.menuKey === fold,
-      this.laneHot === key,
+      this.statusIndicatorColumnHot === key,
       this.pressedWorkspaceId === key,
       this.dropTargetWorkspaceId === key,
       this.dropTargetWorkspaceId === key
@@ -559,7 +559,7 @@ export default class Spaces extends View implements SidebarCardOwner {
       this.notify(cx);
     }
 
-    this.settleRows(cx);
+    this.stabilizeRows(cx);
 
     const now2 = {
       spaces: sp.map((s) => `${s.id}:${s.status}`).join(","),
@@ -590,7 +590,7 @@ export default class Spaces extends View implements SidebarCardOwner {
     this.at = at;
     this.addFinishedCommands(due, { sp, ps, at, keys });
     this.addReturningHosts(due, keys);
-    if (window()?.active) this.addStaleFallbacks(due, keys, now);
+    if (window()?.active) this.addStaleRechecks(due, keys, now);
     return due;
   }
 
@@ -621,7 +621,7 @@ export default class Spaces extends View implements SidebarCardOwner {
     }
   }
 
-  addStaleFallbacks(due: Set<string>, keys: Set<string>, now: number): void {
+  addStaleRechecks(due: Set<string>, keys: Set<string>, now: number): void {
     for (const k of keys) {
       const asks = k in this.git || this.unsure.has(k);
       if (
@@ -942,7 +942,7 @@ export default class Spaces extends View implements SidebarCardOwner {
     return plan.visibleRows;
   }
 
-  settleRows(cx: AsyncContext): void {
+  stabilizeRows(cx: AsyncContext): void {
     const out = this.ordered();
     const keys = activeReviewKeys(out);
     const signature = JSON.stringify(keys);
@@ -1155,13 +1155,13 @@ export default class Spaces extends View implements SidebarCardOwner {
           .child(m ?? "This computer"),
       )
       .child(
-        tipMark(this, t, {
+        tipIcon(this, t, {
           id: `machine-state-${slug}`,
           triggerId: `${SIDEBAR_PROJECTS__MACHINE_STATE_ID_PREFIX}${slug}`,
           label: connected
             ? "Connected"
             : this.workspaceHostState(machine).replace(/^./, (c) => c.toUpperCase()),
-          mark: div()
+          statusIcon: div()
             .size(6)
             .rounded_full()
             .flex_none()
@@ -1470,7 +1470,7 @@ export default class Spaces extends View implements SidebarCardOwner {
           this.notify(cx);
         })
 
-        .child(repoMark(16, g?.owner ?? null))
+        .child(repositoryLogoIcon(16, g?.owner ?? null))
         .child(
           div()
             .min_w(0)

@@ -27,7 +27,7 @@ function createNewTabMenuAgentCatalog() {
 		inventory(value) {
 			return currentInventory(value);
 		},
-		async refresh(machine, fallback, isCurrent) {
+		async refresh(machine, defaultAgents, isCurrent) {
 			const request = ++generation;
 			state.loading = true;
 			const result = await refreshAgentCatalog(machine);
@@ -36,7 +36,7 @@ function createNewTabMenuAgentCatalog() {
 				state.loading = false;
 				return false;
 			}
-			state.agents = result.agents ?? state.agents ?? fallback;
+			state.agents = result.agents ?? state.agents ?? defaultAgents;
 			state.failed = result.failed;
 			state.loading = false;
 			return true;

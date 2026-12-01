@@ -105,28 +105,28 @@ export function tip({
   );
 }
 
-// A mark with no words of its own (a status, a machine) says what it is on hover too, lit only to show its label.
-export function tipMark(
+// An icon with no words of its own (a status, a machine) says what it is on hover too, lit only to show its label.
+export function tipIcon(
   view: { hoveredTipId: string | null },
   t: TipTheme,
   {
     id,
     triggerId = id,
     label,
-    mark,
+    statusIcon,
     ...options
   }: {
     id: string;
     triggerId?: string;
     label?: string;
-    mark: Element;
+    statusIcon: Element;
     action?: string | null;
     hint?: string;
     below?: boolean;
     delay?: number;
   },
 ): NativeElement | Element {
-  if (!label) return mark;
+  if (!label) return statusIcon;
   const lit = div()
     .id(triggerId)
     .flex_none()
@@ -135,7 +135,7 @@ export function tipMark(
       else if (view.hoveredTipId === id) view.hoveredTipId = null;
       cx.notify();
     })
-    .child(mark);
+    .child(statusIcon);
   return tip({
     hoveredTipId: view.hoveredTipId,
     t,

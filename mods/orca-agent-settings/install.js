@@ -1,4 +1,4 @@
-import { AGENT_SETTINGS__UNINSTALL_TIMEOUT_MS } from "./agent-settings-probes.js";
+import { AGENT_SETTINGS__UNINSTALL_TIMEOUT_MS } from "./agent-settings-timeouts.js";
 import { exec } from "herdr";
 
                                          

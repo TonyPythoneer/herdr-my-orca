@@ -1,13 +1,13 @@
 import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { FREEBUFF__AGENT_NAME, FREEBUFF__APP_ID, FREEBUFF__HOMEPAGE, FREEBUFF__ICON_PATH, FREEBUFF__RUN, FREEBUFF__TERMINAL_LABEL } from "./freebuff.js";
 import { LAYOUT__AGENT_SETTINGS_PAGE_ID, LAYOUT__CENTER_STACK_ID, LAYOUT__TERMINALS_PAGE_ID } from "./layout-ids.js";
-import { AGENT_SETTINGS__STATUS_POLL_INTERVAL_MS } from "./agent-settings-probes.js";
+import { AGENT_SETTINGS__STATUS_POLL_INTERVAL_MS } from "./agent-settings-timeouts.js";
 import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "./keyboard.js";
 import { SPECS } from "./agent-launch-specs.js";
 import { SettingsToggleSwitch } from "./settings-toggle-switch.js";
 import { ADD_PROVIDER_SELECTION_KEY, GLOBAL_SELECTION_KEY, PROVIDER_SELECTION_KEY_PREFIX } from "./agent-settings-selection.js";
 import { AGENT_SETTINGS__AGENT_AVAILABILITY_SWITCH_ID_PREFIX, AGENT_SETTINGS__AGENT_CATALOG_LIST_ID_PREFIX } from "./agent-settings-page-ids.js";
-import { AGENT_SETTINGS__LIST_ROW_HEIGHT_PX, AGENT_SETTINGS__PERMISSION_NOTICE_DURATION_MS, AGENT_SETTINGS__SAVED_NOTICE_DURATION_MS } from "./agent-settings-page-layout.js";
+import { AGENT_SETTINGS__LIST_ITEM_HEIGHT_PX, AGENT_SETTINGS__PERMISSION_NOTICE_DURATION_MS, AGENT_SETTINGS__SAVED_NOTICE_DURATION_MS } from "./agent-settings-page-layout.js";
 import { AGENT_SETTINGS__AGENT_DETAIL_ID_PREFIX, AGENT_SETTINGS__COPY_LAUNCH_COMMAND_BUTTON_ID, AGENT_SETTINGS__INSTALL_GUIDE_LINK_ID_PREFIX } from "./agent-settings-ids.js";
 import { argsToText, createRunOverrideReader, defaultRun, draftRun, formatArgv, homepageFor, isBuiltinAgent, parseManagerConfig, programsTextError, programsUpdate, readRunOverride, serializeManagerConfig, writeRunOverride, writeRunOverrides } from "./state.js";
 import { listViewportHeight } from "./list-viewport-height.js";
@@ -27,7 +27,7 @@ import { agentListRows } from "./agent-settings-sidebar.js";
 import { createAgentConfigClass } from "./agent-config-view.js";
 import "./agent-launch.js";
 import { copyText } from "./clip.js";
-import { applyFreshInstalled, probeFreshInstalled, readDiskInventory, splitInventory } from "./inventory.js";
+import { applyFreshInstalled, checkFreshlyInstalled, readDiskInventory, splitInventory } from "./inventory.js";
 import { LITELLM_MODES, readLiteLLMGatewayStatus, saveRemoteLiteLLMSettings, setLiteLLMGatewayMode, toggleLiteLLMGateway } from "./litellm.js";
 import { downloadProviderIcon, resolveProviderIconUrl } from "./provider-icon.js";
 import { loginShellPath, npmInstallStatus } from "./install-status.js";
@@ -50,16 +50,16 @@ const INSTALL_IDENTITY = [
 	"root"
 ];
 const SESSION_STARTED_MESSAGE = "A session started while you were confirming. Close it before uninstalling.";
-const ROW_MOVES = {
+const LIST_ITEM_MOVES = {
 	down: (at, count) => (at + 1) % count,
 	up: (at, count) => at <= 0 ? count - 1 : at - 1,
 	home: () => 0,
 	end: (_at, count) => count - 1
 };
-function isRowMove(key) {
-	return Object.hasOwn(ROW_MOVES, key);
+function isListItemMove(key) {
+	return Object.hasOwn(LIST_ITEM_MOVES, key);
 }
-const rowMove = (key) => isRowMove(key) ? ROW_MOVES[key] : null;
+const listItemMove = (key) => isListItemMove(key) ? LIST_ITEM_MOVES[key] : null;
 function hasStringKey(value) {
 	return value !== null && typeof value === "object" && "key" in value && typeof value.key === "string";
 }
@@ -299,7 +299,7 @@ var AgentManager = class extends View {
 			const disk = await readDiskInventory();
 			if (gen !== this.refreshGen) return;
 			this.applyDiskRead(disk);
-			const fresh = await this.probeFresh();
+			const fresh = await this.checkFreshlyInstalled();
 			if (gen !== this.refreshGen) return;
 			if (fresh) {
 				this.agents = applyFreshInstalled(this.agents, fresh);
@@ -330,10 +330,10 @@ var AgentManager = class extends View {
 		if (failure) this.detectionError = `Could not detect installed agents: ${errorText(failure)}`;
 		if (failure && !this.agents) this.loading = false;
 	}
-	async probeFresh() {
+	async checkFreshlyInstalled() {
 		if (!this.agents?.length) return null;
 		try {
-			const fresh = await probeFreshInstalled(this.allRows().all, await this.shellPath());
+			const fresh = await checkFreshlyInstalled(this.allRows().all, await this.shellPath());
 			this.freshWarning = null;
 			return fresh;
 		} catch (error) {
@@ -588,7 +588,7 @@ var AgentManager = class extends View {
 		this.refresh(cx);
 	}
 	async recheckAgent(key) {
-		const fresh = await probeFreshInstalled(this.allRows().all, await this.shellPath());
+		const fresh = await checkFreshlyInstalled(this.allRows().all, await this.shellPath());
 		if (!fresh) throw new Error("There is no executable to check.");
 		this.agents = applyFreshInstalled(this.agents, fresh);
 		this.cache();
@@ -1305,7 +1305,7 @@ var AgentManager = class extends View {
 			{ key: "providers" }
 		];
 		const at = Math.max(0, rows.findIndex((row) => row.key === this.sidebarSelection));
-		const move = rowMove(key);
+		const move = listItemMove(key);
 		if (move) this.selectSidebarRow(rows[move(at, rows.length)].key, cx);
 		else if (key === "enter") this.selectSidebarRow(rows[at].key, cx);
 		else if (key === "space" || key === " ") {
@@ -1315,7 +1315,7 @@ var AgentManager = class extends View {
 		return true;
 	}
 	applyRowKey(key, { rows, at, current }, cx) {
-		const move = rowMove(key);
+		const move = listItemMove(key);
 		if (move) this.focusKey = rows[move(at, rows.length)].key;
 		else if (key === "space" || key === " ") this.toggleEnabled(current, cx);
 		else if (key.toLowerCase() === "r") this.refresh(cx);
@@ -1376,8 +1376,8 @@ var AgentManager = class extends View {
 		const effective = formatArgv(row.run);
 		const commandText = () => div().min_w(0).truncate().font_family(mono).text_size(11).text_color(t.muted);
 		if (!row.customized || !row.defaultCmd) return commandText().when(quiet, (el) => el.opacity(.45)).child(effective);
-		const fallback = commandText().child(effective);
-		return h_flex().min_w(0).gap(6).when(quiet, (el) => el.opacity(.45)).child(div().flex_none().font_family(mono).text_size(11).text_color(t.dim).line_through().child(formatArgv(row.defaultCmd))).when(row.override, (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child("→")).child(fallback));
+		const effectiveCommandText = commandText().child(effective);
+		return h_flex().min_w(0).gap(6).when(quiet, (el) => el.opacity(.45)).child(div().flex_none().font_family(mono).text_size(11).text_color(t.dim).line_through().child(formatArgv(row.defaultCmd))).when(row.override, (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child("→")).child(effectiveCommandText));
 	}
 	row(row, t, last = false) {
 		return agentSettingsListItem(this, row, t, last);

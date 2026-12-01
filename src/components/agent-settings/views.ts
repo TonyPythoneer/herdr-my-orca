@@ -44,7 +44,7 @@ import {
   AGENT_SETTINGS__AGENT_ITEM_EDIT_BUTTON_SIZE_PX,
   AGENT_SETTINGS__AGENT_ITEM_INSTALL_BUTTON_HEIGHT_PX,
   AGENT_SETTINGS__AGENT_ITEM_LOGO_BUTTON_SIZE_PX,
-  AGENT_SETTINGS__LIST_ROW_HEIGHT_PX,
+  AGENT_SETTINGS__LIST_ITEM_HEIGHT_PX,
 } from "../../config/ui-settings/agent-settings/agent-settings-page-layout.js";
 import {
   AGENT_SETTINGS__QUIET_ROW_OPACITY,
@@ -106,7 +106,7 @@ export function agentSettingsListItem(
         .w_full()
         .rounded(8)
         .hover((s) => s.bg(t.hover))
-        .h(AGENT_SETTINGS__LIST_ROW_HEIGHT_PX - 12)
+        .h(AGENT_SETTINGS__LIST_ITEM_HEIGHT_PX - 12)
         .my(6)
         .px(8)
         .min_w(0)

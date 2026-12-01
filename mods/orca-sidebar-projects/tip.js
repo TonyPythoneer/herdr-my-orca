@@ -43,13 +43,13 @@ function tip({ hoveredTipId, t, id, label, trigger, action, hint, below, delay =
 	const key = action ? keyOf(action) : "";
 	return HoverCard.new(`${SIDEBAR_PROJECTS__TIP_ID_PREFIX}${id}`).anchor(below ? "top_center" : "bottom_center").open_delay(delay).close_delay(0).trigger(trigger).content(hoveredTipId !== id ? div() : v_flex().when(below, (el) => el.mt(4)).when(!below, (el) => el.mb(4)).px(8).py(4).rounded(6).border(1).border_color(t.border).bg(t.chrome).shadow_md().text_size(12).text_color(t.foreground).child(div().child(key ? `${label} (${key})` : label)).when(Boolean(hint), (el) => el.child(div().text_color(t.muted).child(hint ?? ""))));
 }
-function tipMark(view, t, { id, triggerId = id, label, mark, ...options }) {
-	if (!label) return mark;
+function tipIcon(view, t, { id, triggerId = id, label, statusIcon, ...options }) {
+	if (!label) return statusIcon;
 	const lit = div().id(triggerId).flex_none().on_hover((on, cx) => {
 		if (on) view.hoveredTipId = id;
 		else if (view.hoveredTipId === id) view.hoveredTipId = null;
 		cx.notify();
-	}).child(mark);
+	}).child(statusIcon);
 	return tip({
 		hoveredTipId: view.hoveredTipId,
 		t,
@@ -63,4 +63,4 @@ function tipMark(view, t, { id, triggerId = id, label, mark, ...options }) {
 	});
 }
 
-export { tip, tipMark };
+export { tip, tipIcon };

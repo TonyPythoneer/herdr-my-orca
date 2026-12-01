@@ -11,7 +11,7 @@ const box = (size: number) => div().size(size).flex_none().flex().items_center()
 const dot = (size: number, inner: number, color: Color) =>
   box(size).child(div().size(inner).rounded_full().flex_none().bg(color));
 
-export function statusMark(
+export function statusIcon(
   status: string | null,
   size = 12,
   colors: StatusColors | null = DEFAULT_COLORS,
@@ -38,7 +38,7 @@ export function statusMark(
   return dot(size, 8, emerald ? (c.done ?? DEFAULT_COLORS.done) : DEFAULT_COLORS.idle);
 }
 
-export function agentStateMark(status: string, colors: StatusColors | null = DEFAULT_COLORS) {
+export function agentStateIcon(status: string, colors: StatusColors | null = DEFAULT_COLORS) {
   const c = colors ?? DEFAULT_COLORS;
   const size = 10,
     inner = 6;

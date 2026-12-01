@@ -1,6 +1,6 @@
 import {
-  USAGE__ANTIGRAVITY_PROBE_TIMEOUT_MS,
-  USAGE__OMP_PROBE_TIMEOUT_MS,
+  USAGE__ANTIGRAVITY_CHECK_TIMEOUT_MS,
+  USAGE__OMP_CHECK_TIMEOUT_MS,
   USAGE__SESSION_WINDOW_MINUTES,
   USAGE__WEEKLY_WINDOW_MINUTES,
 } from "../../config/system-settings/usage-policy.js";
@@ -43,7 +43,7 @@ export const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const field = (value: unknown, key: string): unknown => (isRecord(value) ? value[key] : undefined);
 
-const raw = <T>(value: unknown, fallback: T): T => (value ?? fallback) as T;
+const raw = <T>(value: unknown, defaultValue: T): T => (value ?? defaultValue) as T;
 
 export function clampUsedPercent(pct: unknown): number {
   if (typeof pct !== "number" || Number.isNaN(pct)) return 0;
@@ -222,7 +222,7 @@ async function runCommand(
   throw first;
 }
 
-export async function probeAntigravity(
+export async function checkAntigravityUsage(
   execFn: ExecFn,
   homeDir: string | null = null,
 ): Promise<UsageReading> {
@@ -232,7 +232,7 @@ export async function probeAntigravity(
       homeDir,
       "agy",
       ["-p", "/usage", "--output-format", "json", "--print-timeout", "20s"],
-      USAGE__ANTIGRAVITY_PROBE_TIMEOUT_MS,
+      USAGE__ANTIGRAVITY_CHECK_TIMEOUT_MS,
     );
     if (res.code === 0 && res.stdout) {
       const parsed = parseAntigravityOutput(res.stdout);
@@ -244,7 +244,7 @@ export async function probeAntigravity(
   return { provider: "antigravity", status: "error", label: "Refresh failed", buckets: [] };
 }
 
-export async function probeOmp(
+export async function checkOmpUsage(
   execFn: ExecFn,
   homeDir: string | null = null,
 ): Promise<UsageReading[]> {
@@ -254,7 +254,7 @@ export async function probeOmp(
       homeDir,
       "omp",
       ["usage", "--json"],
-      USAGE__OMP_PROBE_TIMEOUT_MS,
+      USAGE__OMP_CHECK_TIMEOUT_MS,
     );
     if (res.code === 0 && res.stdout) {
       return parseOmpUsage(res.stdout) ?? [];
@@ -263,7 +263,7 @@ export async function probeOmp(
   return [];
 }
 
-export async function probeAllProviders(deps?: {
+export async function checkAllProviderUsage(deps?: {
   exec?: ExecFn;
   home?: string | null;
 }): Promise<{ providers: UsageReading[] }> {
@@ -271,8 +271,8 @@ export async function probeAllProviders(deps?: {
   const homeDir = deps?.home ?? null;
 
   const [antigravity, omp] = await Promise.all([
-    probeAntigravity(execFn, homeDir),
-    probeOmp(execFn, homeDir),
+    checkAntigravityUsage(execFn, homeDir),
+    checkOmpUsage(execFn, homeDir),
   ]);
   return { providers: [antigravity, ...omp] };
 }

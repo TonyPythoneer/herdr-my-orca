@@ -401,11 +401,11 @@ function execOptions(task: unknown, options: RunTaskOptions): TaskExecOptions {
 }
 
 function noteOf(result: unknown, code: number): string {
-  const [preferred, fallback] =
+  const [preferred, alternate] =
     code === 0
       ? [prop(result, "stdout"), prop(result, "stderr")]
       : [prop(result, "stderr"), prop(result, "stdout")];
-  return tail(preferred) || tail(fallback);
+  return tail(preferred) || tail(alternate);
 }
 
 export const RESET_SCRIPT = `d="$HOME/.cache/herdr-usage"

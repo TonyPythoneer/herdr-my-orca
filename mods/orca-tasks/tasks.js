@@ -276,8 +276,8 @@ function execOptions(task, options) {
 	};
 }
 function noteOf(result, code) {
-	const [preferred, fallback] = code === 0 ? [prop(result, "stdout"), prop(result, "stderr")] : [prop(result, "stderr"), prop(result, "stdout")];
-	return tail(preferred) || tail(fallback);
+	const [preferred, alternate] = code === 0 ? [prop(result, "stdout"), prop(result, "stderr")] : [prop(result, "stderr"), prop(result, "stdout")];
+	return tail(preferred) || tail(alternate);
 }
 const RESET_SCRIPT = `d="$HOME/.cache/herdr-usage"
 live=null; api=null

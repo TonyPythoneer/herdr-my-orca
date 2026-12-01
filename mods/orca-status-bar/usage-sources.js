@@ -1,17 +1,17 @@
-import { PROVIDER_ORDER } from "./usage-provider-marks.js";
+import { PROVIDER_ORDER } from "./status-bar-provider-logo-icons.js";
 import { BOTTOM_STATUS_BAR__WATCHED_USAGE_FOLDERS } from "./status-bar-settings.js";
-import { probeLocal } from "./local-usage.js";
-import { probeAllProviders } from "./usage.js";
+import { checkLocalUsage } from "./local-usage.js";
+import { checkAllProviderUsage } from "./usage.js";
 import { exec, home, knownAgents, watchFolder } from "herdr";
 
                                       
 async function readProviderUsage() {
-	const { providers } = await probeAllProviders({
+	const { providers } = await checkAllProviderUsage({
 		exec,
 		home: home()
 	});
 	const installed = await knownAgents().then((agents) => new Set(agents.filter((agent) => agent.installed).map((agent) => agent.run[0]))).catch(() => null);
-	return [...await probeLocal(exec, installed), ...providers];
+	return [...await checkLocalUsage(exec, installed), ...providers];
 }
 function watchUsageFolders(cx, onChange) {
 	let active = true;

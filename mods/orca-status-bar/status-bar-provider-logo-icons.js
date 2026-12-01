@@ -1,4 +1,4 @@
-const PROVIDER_MARKS = {
+const STATUS_BAR_PROVIDER_LOGO_ICONS = {
 	antigravity: {
 		path: "antigravity.png",
 		image: true
@@ -31,4 +31,4 @@ const PROVIDER_ORDER = [
 	"cursor"
 ];
 
-export { PROVIDER_MARKS, PROVIDER_ORDER };
+export { PROVIDER_ORDER, STATUS_BAR_PROVIDER_LOGO_ICONS };

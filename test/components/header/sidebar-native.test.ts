@@ -96,11 +96,11 @@ test("closing the right panel hides it before restoring flexible terminal width"
   });
   const tabs = new Tabs();
   tabs.initSidebarVisibilityControllers();
-  Object.assign(tabs.visibilityControllers.panel, { openPx: 350 });
+  Object.assign(tabs.visibilityControllers.rightSidebar, { openPx: 350 });
   tabs.visibilityControllers.sidebar.busy = true;
   tabs.nativeHeaderWidth = 800;
   const cx = cxOf(tasks);
-  tabs.togglePanelNative(cx);
+  tabs.toggleRightSidebarNative(cx);
   await tasks[0](cx);
   assert.ok(
     calls.some(
@@ -162,7 +162,7 @@ test("right panel pins the terminal at its open width before showing the panel",
   const tabs = new Tabs();
   tabs.nativeHeaderWidth = 1150;
   const cx = cxOf(tasks);
-  tabs.togglePanelNative(cx);
+  tabs.toggleRightSidebarNative(cx);
   await tasks[0](cx);
   assert.deepEqual(calls.slice(0, 3), [
     ["layout.resize", { id: "center-stack", px: 481 }],
@@ -217,13 +217,13 @@ test("entering agent settings closes a visible right panel once, and only when i
     hostState.layout = () => ({ children: [{ id: "right-sidebar", size: { px: 350 }, hidden }] });
   };
   panel(false);
-  tabs.closePanelForSettings(cx);
-  tabs.closePanelForSettings(cx);
+  tabs.closeRightSidebarForSettings(cx);
+  tabs.closeRightSidebarForSettings(cx);
   assert.equal(tasks.length, 1);
-  assert.equal(tabs.visibilityControllers.panel.goal, 0, "the sidebar is heading closed");
+  assert.equal(tabs.visibilityControllers.rightSidebar.goal, 0, "the sidebar is heading closed");
   panel(true);
-  Object.assign(tabs.visibilityControllers.panel, { busy: false });
-  tabs.closePanelForSettings(cx);
+  Object.assign(tabs.visibilityControllers.rightSidebar, { busy: false });
+  tabs.closeRightSidebarForSettings(cx);
   assert.equal(tasks.length, 1, "a hidden panel is left alone");
   assert.deepEqual(calls, []);
 });

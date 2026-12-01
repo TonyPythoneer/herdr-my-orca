@@ -2,7 +2,7 @@ import { WORKSPACE_CARD__AGENT_ICON_PATHS, WORKSPACE_CARD__SHARED_ASSET_PATHS } 
 import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { AGENT_STATUS_RANK } from "./agent-status.js";
 import { LAYOUT__CENTER_STACK_ID, LAYOUT__TERMINALS_PAGE_ID } from "./layout-ids.js";
-import { agentStateMark, statusMark } from "./status.js";
+import { agentStateIcon, statusIcon } from "./status.js";
 import { getEdgeAlignedWorktreeCardPaddingLeft, getFolderWorkspaceRowGeometry } from "./indentation.js";
 import { stop } from "./focus.js";
 import { base, otherTabs, place } from "./worktree-plan.js";
@@ -18,7 +18,7 @@ const SUMMARY_ORDER = [
 	"done",
 	"idle"
 ];
-const OWN_FILLS =                 new Set([
+const AGENTS_WITH_ORIGINAL_LOGO_COLORS =                 new Set([
 	"omp",
 	"droid",
 	"kilo"
@@ -32,7 +32,7 @@ function agentIcon(a, size, t) {
 	const app = a.app ?? "";
 	const override = Object.hasOwn(WORKSPACE_CARD__AGENT_ICON_PATHS, app) ? WORKSPACE_CARD__AGENT_ICON_PATHS[app] : null;
 	if (override === "mono") return p?.icon ? svg(p.icon).size(size).flex_none().text_color(t.muted) : null;
-	if (override) return OWN_FILLS.has(app) || !override.endsWith(".svg") ? image(override).w(size).h(size).flex_none() : svg(override).size(size).flex_none().text_color(t.muted);
+	if (override) return AGENTS_WITH_ORIGINAL_LOGO_COLORS.has(app) || !override.endsWith(".svg") ? image(override).w(size).h(size).flex_none() : svg(override).size(size).flex_none().text_color(t.muted);
 	if (!p?.icon) return null;
 	return p.tint ? svg(p.icon).size(size).flex_none().text_color(t.muted) : image(p.icon).w(size).h(size).flex_none();
 }
@@ -41,7 +41,7 @@ function workspaceAgentListItem(a, t, w) {
 	return h_flex().min_w(0).h(24).px(4).gap(4).items_center().text_size(11).line_height("11px").text_color(t.muted).hover((s) => s.bg("#4040402e")).cursor_pointer().on_click((_e, cx) => {
 		cx.stop_propagation();
 		if (agents().some((x) => x.address === a.address)) run(HERDR__COMMAND_ID.agentFocus, { terminal: a.address });
-	}).on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_mouse_up("left", (_e, cx) => cx.stop_propagation()).child(agentStateMark(a.status)).when(Boolean(type), (el) => type ? el.child(type) : el).child(div().min_w(0).flex_1().truncate().child(workspaceAgentTitle(a, w)));
+	}).on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_mouse_up("left", (_e, cx) => cx.stop_propagation()).child(agentStateIcon(a.status)).when(Boolean(type), (el) => type ? el.child(type) : el).child(div().min_w(0).flex_1().truncate().child(workspaceAgentTitle(a, w)));
 }
 function summaryGroups(mine) {
 	const groups = SUMMARY_ORDER.map((state) => ({
@@ -62,7 +62,7 @@ function agentSummaryGroup(group, mine, t) {
 		if (icons.length === 3) break;
 	}
 	const hidden = group.count - icons.length;
-	return h_flex().flex_none().items_center().gap(2).rounded(2).px(4).py(2).bg("#2a2a2ab3").child(agentStateMark(group.state)).child(h_flex().flex_none().items_center().pl(2).children(icons.map((type, i) => div().size(16).flex_none().flex().items_center().justify_center().rounded_full().border_1().border_color("#ffffff0d").bg(t.chrome).when(i > 0, (el) => el.ml(-2)).child(type)))).when(hidden > 0, (el) => el.child(div().flex_none().text_size(10).text_color(t.dim).child(`+${hidden}`)));
+	return h_flex().flex_none().items_center().gap(2).rounded(2).px(4).py(2).bg("#2a2a2ab3").child(agentStateIcon(group.state)).child(h_flex().flex_none().items_center().pl(2).children(icons.map((type, i) => div().size(16).flex_none().flex().items_center().justify_center().rounded_full().border_1().border_color("#ffffff0d").bg(t.chrome).when(i > 0, (el) => el.ml(-2)).child(type)))).when(hidden > 0, (el) => el.child(div().flex_none().text_size(10).text_color(t.dim).child(`+${hidden}`)));
 }
 function workspaceAgentList(owner, row, mine, t) {
 	const expanded = owner.expandedAgents.has(row.w.id);
@@ -98,7 +98,7 @@ function cardGeometry(g) {
 		isFolderBackedWorkspaceChild: !g,
 		isGrouped: Boolean(g),
 		groupDepth: g ? 0 : 1,
-		lineageDepth: 0
+		worktreeHierarchyDepth: 0
 	});
 }
 function activateCard(w, g, unopened = false) {
@@ -157,15 +157,15 @@ function releaseCard(owner, { w, g, unopened }, e, cx) {
 }
 function workspaceStatusIndicatorColumn(owner, w, t, dot) {
 	const unread = owner.unread.has(w.id);
-	const hot = owner.laneHot === w.id;
+	const hot = owner.statusIndicatorColumnHot === w.id;
 	return div().flex_none().w(16).flex().items_start().justify_center().pt(2).child(div().id(`${SIDEBAR_PROJECTS__SPACE_UNREAD_ID_PREFIX}${w.id}`).size(16).flex_none().flex().items_center().justify_center().rounded(4).cursor_pointer().role("button").accessibility_label(unread ? "Mark as read" : "Mark as unread").tooltip(unread ? "Mark as read" : "Mark as unread").hover((s) => s.bg(t.hover)).on_hover((on, cx) => {
-		if (on === (owner.laneHot === w.id)) return;
-		owner.laneHot = on ? w.id : null;
+		if (on === (owner.statusIndicatorColumnHot === w.id)) return;
+		owner.statusIndicatorColumnHot = on ? w.id : null;
 		owner.notify(cx);
 	}).on_click((_e, cx) => {
 		cx.stop_propagation();
 		owner.toggleUnread(w.id, cx);
-	}).on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_mouse_up("left", (_e, cx) => cx.stop_propagation()).when(unread, (el) => el.child(svg("mods/orca-assets/bell-filled.svg").size(13).flex_none().text_color("#f59e0b"))).when(!unread && hot, (el) => el.child(svg("mods/orca-assets/bell--orca-context-menu.svg").size(12).flex_none().text_color(t.muted))).when(!unread && !hot, (el) => el.child(statusMark(dot, 12))));
+	}).on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_mouse_up("left", (_e, cx) => cx.stop_propagation()).when(unread, (el) => el.child(svg("mods/orca-assets/bell-filled.svg").size(13).flex_none().text_color("#f59e0b"))).when(!unread && hot, (el) => el.child(svg("mods/orca-assets/bell--orca-context-menu.svg").size(12).flex_none().text_color(t.muted))).when(!unread && !hot, (el) => el.child(statusIcon(dot, 12))));
 }
 function cardTitleRow({ w, g }, title, t) {
 	const isPrimary = Boolean(g && !g.linked);

@@ -3,7 +3,7 @@ import { SPECS } from "./agent-launch-specs.js";
 export type NewTabModelRow = { id: string; label: string };
 export type NewTabModelSpec = {
   flag?: string;
-  probe?: "agy" | "omp";
+  check?: "agy" | "omp";
   models?: NewTabModelRow[];
   launchOptions?: boolean;
 };
@@ -27,6 +27,6 @@ export const NEW_TAB_MENU__MODEL_SPECS: Record<string, NewTabModelSpec> = {
       { id: "grok-4.5", label: "Grok 4.5" },
     ],
   },
-  antigravity: { flag: "--model", probe: "agy" },
-  omp: { flag: "--model", probe: "omp" },
+  antigravity: { flag: "--model", check: "agy" },
+  omp: { flag: "--model", check: "omp" },
 };

@@ -6,9 +6,9 @@ const GATES = {
 function visibleTools(items, state) {
 	return items.filter(({ gating }) => !Object.hasOwn(GATES, gating ?? "") || GATES[gating ?? ""](state));
 }
-function fallbackChild(visible, active) {
+function defaultVisibleTool(visible, active) {
 	if (!visible.length) return null;
 	return visible.some((tool) => tool.id === active) ? active : visible[0].id;
 }
 
-export { fallbackChild, visibleTools };
+export { defaultVisibleTool, visibleTools };

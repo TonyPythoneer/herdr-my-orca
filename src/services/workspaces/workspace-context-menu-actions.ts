@@ -13,17 +13,17 @@ import type { MenuProps, RowArgs } from "../tabs/context-menu-types.js";
 const LAYOUT_CHILD = { stack: LAYOUT__CENTER_STACK_ID, child: LAYOUT__TERMINALS_PAGE_ID };
 const storedCache = new Map<string, { raw: string | null; value: unknown }>();
 
-export function stored(key: string, fallback: unknown): unknown {
+export function stored(key: string, defaultValue: unknown): unknown {
   try {
     const raw = globalThis.localStorage.getItem(key);
     const cached = storedCache.get(key);
     if (cached && cached.raw === raw) return cached.value;
     const parsed: unknown = JSON.parse(raw ?? "null");
-    const value = parsed && typeof parsed === "object" ? parsed : fallback;
+    const value = parsed && typeof parsed === "object" ? parsed : defaultValue;
     storedCache.set(key, { raw, value });
     return value;
   } catch {
-    return fallback;
+    return defaultValue;
   }
 }
 

@@ -6,7 +6,7 @@ const RANK = {
 	R: 2,
 	C: 1
 };
-function trackedMark(xy) {
+function trackedStatusCode(xy) {
 	let best = "M", rank = 0;
 	for (const char of xy) {
 		if (char === " " || char === ".") continue;
@@ -18,9 +18,9 @@ function trackedMark(xy) {
 	}
 	return best;
 }
-function folderStatuses(marks) {
+function folderStatuses(statusCodes) {
 	const folders = {};
-	for (const [path, letter] of Object.entries(marks)) {
+	for (const [path, letter] of Object.entries(statusCodes)) {
 		if (letter === "!" || letter === "D") continue;
 		let folder = "";
 		for (const name of path.split("/").slice(0, -1)) {
@@ -32,7 +32,7 @@ function folderStatuses(marks) {
 	return folders;
 }
 function parseStatus(stdout, base, root, limit) {
-	const marks = {}, ignored =                 new Set();
+	const statusCodes = {}, ignored =                 new Set();
 	const fields = stdout.split("\0").filter(Boolean);
 	for (let i = 0; i < fields.length && i < limit; i++) {
 		const entry = fields[i], xy = entry.slice(0, 2);
@@ -40,20 +40,20 @@ function parseStatus(stdout, base, root, limit) {
 		if (!absolute.startsWith(root + "/")) continue;
 		const path = absolute.slice(root.length + 1);
 		if (xy === "!!") {
-			marks[path] = "!";
+			statusCodes[path] = "!";
 			ignored.add(path);
 			continue;
 		}
 		if (xy === "??") {
-			marks[path] = "U";
+			statusCodes[path] = "U";
 			continue;
 		}
-		marks[path] = trackedMark(xy);
+		statusCodes[path] = trackedStatusCode(xy);
 		if (xy[0] === "R" || xy[0] === "C") i++;
 	}
 	return {
-		marks,
-		folderMarks: folderStatuses(marks),
+		statusCodes,
+		folderStatusCodes: folderStatuses(statusCodes),
 		ignored
 	};
 }

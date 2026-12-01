@@ -17,9 +17,9 @@ function loader(modules: Record<string, Exports>): (url: URL) => Promise<Exports
 }
 
 const viewport = {
-  ROW: 30,
-  FULL_ROWS: 5,
-  VISIBLE_ROWS: 5.5,
+  LIST_ITEM: 30,
+  FULLY_VISIBLE_ITEM_COUNT: 5,
+  VISIBLE_ITEM_COUNT: 5.5,
   scrolls: (count: number) => (count > 5 ? 1 : 0),
   viewportHeight: (count: number, height: number, gap = 0) => count * (height + gap),
 };

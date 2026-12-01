@@ -216,8 +216,8 @@ export function readValues(
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === "object" && !Array.isArray(value);
 
-const readText = (stored: unknown, fallback: unknown): unknown =>
-  typeof stored === "string" ? stored : fallback;
+const readText = (stored: unknown, defaultValue: unknown): unknown =>
+  typeof stored === "string" ? stored : defaultValue;
 
 function readChecklist(option: OptionSpec, stored: unknown): string[] {
   const known = new Set((option.items ?? []).map((item) => item.id));
@@ -230,14 +230,14 @@ function readSelect(
   id: string,
   option: OptionSpec,
   preset: Record<string, unknown>,
-  fallback: unknown,
+  defaultValue: unknown,
 ): unknown {
   if (id === "advisorModel" && preset.advisor === false) return "none";
   const stored = preset[id];
   const isKept =
     (typeof stored === "string" && option.choices?.includes(stored)) ||
     (option.source && typeof stored === "string");
-  return isKept ? stored : fallback;
+  return isKept ? stored : defaultValue;
 }
 
 export function presetOf(
@@ -273,7 +273,7 @@ function catalogGroup(model: Record<string, unknown>, free: boolean): string {
   return free ? "free" : "paid";
 }
 
-const DEFAULT_FALLBACK_EFFORT = "high";
+const DEFAULT_EFFORT = "high";
 
 const jsonObject = (stdout: string): Record<string, unknown> => {
   let parsed: unknown;
@@ -307,7 +307,7 @@ export const PARSERS: Record<string, ModelParser> = {
               (effort): effort is string => typeof effort === "string",
             )
           : [],
-        fallbackEffort: DEFAULT_FALLBACK_EFFORT,
+        fallbackEffort: DEFAULT_EFFORT,
         fast: Boolean(model.supportsFastMode),
       }));
     }
@@ -355,7 +355,7 @@ export const PARSERS: Record<string, ModelParser> = {
             Array.isArray(model.variants) && model.variants.length
               ? ["", ...model.variants.filter(isRecord).map((variant) => String(variant.id ?? ""))]
               : [],
-          fallbackEffort: DEFAULT_FALLBACK_EFFORT,
+          fallbackEffort: DEFAULT_EFFORT,
           free,
         };
       });

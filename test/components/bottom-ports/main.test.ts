@@ -110,7 +110,7 @@ vi.mock("../../../src/primitives/icon-button.ts", () => ({
   IconButton: (
     id: string,
     label: string,
-    glyph: unknown,
+    icon: unknown,
     options: { onActivate: (...args: unknown[]) => void },
   ) => {
     const node = builder("button");
@@ -118,7 +118,7 @@ vi.mock("../../../src/primitives/icon-button.ts", () => ({
       ["id", [id]],
       ["accessibility_label", [label]],
       ["on_click", [options.onActivate]],
-      ["child", [glyph]],
+      ["child", [icon]],
     );
     return node;
   },

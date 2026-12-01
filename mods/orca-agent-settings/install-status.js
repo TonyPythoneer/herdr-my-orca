@@ -1,4 +1,4 @@
-import { AGENT_SETTINGS__COMMAND_PATH_TIMEOUT_MS, AGENT_SETTINGS__NPM_ROOT_TIMEOUT_MS, AGENT_SETTINGS__REAL_PATH_TIMEOUT_MS, AGENT_SETTINGS__SHELL_PROBE_TIMEOUT_MS } from "./agent-settings-probes.js";
+import { AGENT_SETTINGS__COMMAND_PATH_TIMEOUT_MS, AGENT_SETTINGS__NPM_ROOT_TIMEOUT_MS, AGENT_SETTINGS__REAL_PATH_TIMEOUT_MS, AGENT_SETTINGS__SHELL_CHECK_TIMEOUT_MS } from "./agent-settings-timeouts.js";
 import { installMethodFor, isPackageName } from "./install.js";
 import { readRunOverride } from "./state.js";
 import { exec } from "herdr";
@@ -58,7 +58,7 @@ function resolveLinkTarget(linkPath, target) {
 }
 async function loginShellPath() {
 	try {
-		const result = await exec("/bin/sh", ["-c", "printf %s \"${SHELL:-/bin/sh}\""], { timeout: AGENT_SETTINGS__SHELL_PROBE_TIMEOUT_MS });
+		const result = await exec("/bin/sh", ["-c", "printf %s \"${SHELL:-/bin/sh}\""], { timeout: AGENT_SETTINGS__SHELL_CHECK_TIMEOUT_MS });
 		const path = result.code === 0 ? result.stdout.trim() : "";
 		return path.startsWith("/") ? path : "/bin/sh";
 	} catch {

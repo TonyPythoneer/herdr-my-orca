@@ -7,7 +7,7 @@ import {
   TAB_BAR__STEPPED_MOTION_TAIL_MS,
 } from "../../config/ui-settings/header/tab-bar.js";
 
-export type PlannedPanel = { openPx: number; busy: boolean; goal: number | undefined; p: number };
+export type PlannedSidebar = { openPx: number; busy: boolean; goal: number | undefined; p: number };
 
 export const layoutSidebarEase = (() => {
   const [x1, y1, x2, y2] = [0.32, 0.72, 0, 1];
@@ -36,7 +36,7 @@ export function sidebarMotionMs(distance: number): number {
 }
 
 export function sidebarPlan(
-  controller: PlannedPanel,
+  controller: PlannedSidebar,
   node: LayoutNode | null | undefined,
 ): { open: number; target: number; from: number } {
   const hidden = Boolean(node?.hidden);

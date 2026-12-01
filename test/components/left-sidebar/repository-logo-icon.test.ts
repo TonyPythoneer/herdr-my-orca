@@ -5,7 +5,7 @@ import {
   setAgentConfigRuntime,
 } from "../../support/agent-config-runtime.js";
 import { fakeCx } from "../../support/fake-async-context.js";
-import { repoMark } from "../../../src/components/left-sidebar/project-mark.js";
+import { repositoryLogoIcon } from "../../../src/components/left-sidebar/repository-logo-icon.js";
 import { avatarFile, ensureAvatar } from "../../../src/services/projects/project.js";
 
 vi.mock("herdr", () => ({
@@ -23,12 +23,12 @@ afterEach(() => {
   clearAgentConfigRuntime();
 });
 
-function markOf(size: number, url: string | null): Rec {
-  return (repoMark(size, url) as unknown as { __node: Rec }).__node;
+function logoIconOf(size: number, url: string | null): Rec {
+  return (repositoryLogoIcon(size, url) as unknown as { __node: Rec }).__node;
 }
 
-test("repoMark draws the repo's avatar when it exists, else a grey folder", async () => {
-  const missing = markOf(16, "https://avatars.test/unseen.png");
+test("repositoryLogoIcon draws the repo's avatar when it exists, else a grey folder", async () => {
+  const missing = logoIconOf(16, "https://avatars.test/unseen.png");
   const folder = missing.c.find(([call]) => call === "child")?.[1][0] as Rec;
   assert.equal(folder.n, "svg");
   assert.deepEqual(folder.a, ["mods/orca-assets/folder--orca-sidebar-projects.svg"]);
@@ -39,7 +39,7 @@ test("repoMark draws the repo's avatar when it exists, else a grey folder", asyn
   const { cx, run } = fakeCx();
   ensureAvatar(url, cx);
   await run();
-  const shown = markOf(16, url);
+  const shown = logoIconOf(16, url);
   const image = shown.c.find(([call]) => call === "child")?.[1][0] as Rec;
   assert.equal(image.n, "image");
   assert.deepEqual(image.a, [avatarFile(url)]);

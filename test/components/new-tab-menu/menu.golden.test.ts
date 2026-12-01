@@ -446,7 +446,7 @@ async function start(host: Host, effects: Effects): Promise<Opened> {
   live.world = world;
   stubBrowserGlobals(world);
   vi.resetModules();
-  const { default: NewMenu } =
+  const { default: NewTabMenu } =
     await import("../../../src/components/new-tab-menu/native-new-tab-menu.js");
   const jobs: Job[] = [];
   const timers: [number, () => void][] = [];
@@ -461,7 +461,7 @@ async function start(host: Host, effects: Effects): Promise<Opened> {
     timer: { after: (ms, fn) => timers.push([ms, fn]) },
   };
   return {
-    menu: new NewMenu(),
+    menu: new NewTabMenu(),
     cx,
     handlers: world.handlers,
     jobs,

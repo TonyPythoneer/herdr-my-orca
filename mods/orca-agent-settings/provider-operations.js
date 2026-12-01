@@ -1,4 +1,4 @@
-import { AGENT_SETTINGS__CURL_MAX_SECONDS, AGENT_SETTINGS__CURL_TIMEOUT_MS } from "./agent-settings-probes.js";
+import { AGENT_SETTINGS__CURL_MAX_SECONDS, AGENT_SETTINGS__CURL_TIMEOUT_MS } from "./agent-settings-timeouts.js";
 import { judgeModels, parseProviderFile, serializeProviderFile, slugId } from "./codex-provider.js";
 import { ownedProviderIcon, readProvidersText, removeSettingsFile, writeProvidersText } from "./persistence.js";
 import { appHome, exec, writeTextFile } from "herdr";

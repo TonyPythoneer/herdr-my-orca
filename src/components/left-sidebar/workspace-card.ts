@@ -11,7 +11,7 @@ import {
 import { div, svg, image, type Context, type NativeElement } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { spaces, agents, run, type AgentInfo, type PaneInfo, type Status } from "herdr";
-import { statusMark, agentStateMark } from "./status.js";
+import { statusIcon, agentStateIcon } from "./status.js";
 import { getFolderWorkspaceRowGeometry, getEdgeAlignedWorktreeCardPaddingLeft } from "./indentation.js";
 import {
   WORKTREE_CARD__SURFACE_MARGIN_PX,
@@ -40,7 +40,7 @@ import {
 
 const SUMMARY_ORDER: Status[] = ["blocked", "working", "done", "idle"];
 
-const OWN_FILLS = new Set(["omp", "droid", "kilo"]);
+const AGENTS_WITH_ORIGINAL_LOGO_COLORS = new Set(["omp", "droid", "kilo"]);
 
 function workspaceAgentTitle(a: AgentInfo, w: Workspace): string {
   const label = a.title || a.app || a.program?.name || "agent";
@@ -57,7 +57,7 @@ function agentIcon(a: AgentInfo, size: number, t: SidebarTheme): NativeElement |
   if (override === "mono")
     return p?.icon ? svg(p.icon).size(size).flex_none().text_color(t.muted) : null;
   if (override)
-    return OWN_FILLS.has(app) || !override.endsWith(".svg")
+    return AGENTS_WITH_ORIGINAL_LOGO_COLORS.has(app) || !override.endsWith(".svg")
       ? image(override).w(size).h(size).flex_none()
       : svg(override).size(size).flex_none().text_color(t.muted);
   if (!p?.icon) return null;
@@ -89,7 +89,7 @@ function workspaceAgentListItem(a: AgentInfo, t: SidebarTheme, w: Workspace): Na
     .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
     .on_mouse_up("left", (_e, cx) => cx.stop_propagation())
 
-    .child(agentStateMark(a.status))
+    .child(agentStateIcon(a.status))
     .when(Boolean(type), (el) => (type ? el.child(type) : el))
     .child(div().min_w(0).flex_1().truncate().child(workspaceAgentTitle(a, w)));
 }
@@ -126,7 +126,7 @@ function agentSummaryGroup(group: SummaryGroup, mine: AgentInfo[], t: SidebarThe
     .px(4)
     .py(2)
     .bg("#2a2a2ab3")
-    .child(agentStateMark(group.state))
+    .child(agentStateIcon(group.state))
     .child(
       h_flex()
         .flex_none()
@@ -273,7 +273,7 @@ function cardGeometry(g: GitInfo | null | undefined): {
     isFolderBackedWorkspaceChild: !g,
     isGrouped: Boolean(g),
     groupDepth: g ? 0 : 1,
-    lineageDepth: 0,
+    worktreeHierarchyDepth: 0,
   });
 }
 
@@ -359,7 +359,7 @@ function workspaceStatusIndicatorColumn(
   dot: Status | null,
 ): NativeElement {
   const unread = owner.unread.has(w.id);
-  const hot = owner.laneHot === w.id;
+  const hot = owner.statusIndicatorColumnHot === w.id;
   return div()
     .flex_none()
     .w(LEGACY_STATUS_LANE__WIDTH_PX)
@@ -384,8 +384,8 @@ function workspaceStatusIndicatorColumn(
         .hover((s) => s.bg(t.hover))
 
         .on_hover((on, cx) => {
-          if (on === (owner.laneHot === w.id)) return;
-          owner.laneHot = on ? w.id : null;
+          if (on === (owner.statusIndicatorColumnHot === w.id)) return;
+          owner.statusIndicatorColumnHot = on ? w.id : null;
           owner.notify(cx);
         })
 
@@ -409,7 +409,7 @@ function workspaceStatusIndicatorColumn(
               .text_color(t.muted),
           ),
         )
-        .when(!unread && !hot, (el) => el.child(statusMark(dot, 12))),
+        .when(!unread && !hot, (el) => el.child(statusIcon(dot, 12))),
     );
 }
 

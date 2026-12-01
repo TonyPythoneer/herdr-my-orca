@@ -14,7 +14,7 @@ import { assertDiscardUnchanged, discardSnapshot } from "./discard-snapshot.js";
 import { displayPushDestination, forcePushConfirmed, forcePushTarget, pushConfigured } from "./push-target.js";
 import { loadRepositoryStatus } from "./repository-status.js";
 import { beginOperation, endOperation } from "./operation-state.js";
-import { panelFrame } from "./panel-motion.js";
+import { rightSidebarFrame } from "./right-sidebar-motion.js";
 import { DialogButton } from "./dialog-button.js";
 import { SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX, SOURCE_CONTROL__DISCARD_DIALOG_WIDTH_PX, SOURCE_CONTROL__FORCE_PUSH_DIALOG_WIDTH_PX } from "./source-control-dialogs.js";
 import { SOURCE_CONTROL__DISCARD_LIST_MAX_HEIGHT_PX, SOURCE_CONTROL__NOTE_PADDING_BOTTOM_PX, SOURCE_CONTROL__NOTE_PADDING_X_PX, SOURCE_CONTROL__NOTE_TEXT_SIZE_PX } from "./source-control-layout.js";
@@ -633,7 +633,7 @@ var Changes = class extends View {
 		});
 	}
 	render(cx) {
-		return panelFrame(this.renderBody(cx));
+		return rightSidebarFrame(this.renderBody(cx));
 	}
 	renderBody(cx) {
 		if (key() !== this.context) cx.timer.after(0, (timerCx) => this.refresh(timerCx));

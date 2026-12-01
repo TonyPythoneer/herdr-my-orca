@@ -1,5 +1,5 @@
 import { NEW_TAB_MENU__MODEL_SPECS } from "./models.js";
-import { cachedModels, probeModels } from "./model-cache.js";
+import { cachedModels, checkModels } from "./model-cache.js";
 
                                                                
 function createNewTabMenuModelSelection() {
@@ -28,7 +28,7 @@ function createNewTabMenuModelSelection() {
 			state.models = cachedModels(agent.key ?? "");
 			state.failed = false;
 			state.filter = "";
-			return state.models || !NEW_TAB_MENU__MODEL_SPECS[agent.key ?? ""]?.probe ? null : generation;
+			return state.models || !NEW_TAB_MENU__MODEL_SPECS[agent.key ?? ""]?.check ? null : generation;
 		},
 		back() {
 			generation += 1;
@@ -36,7 +36,7 @@ function createNewTabMenuModelSelection() {
 		},
 		async load(agent, request) {
 			try {
-				const models = await probeModels(agent.key ?? "");
+				const models = await checkModels(agent.key ?? "");
 				if (request === generation && state.agent === agent && models) state.models = models;
 			} catch {
 				if (request === generation && state.agent === agent) state.failed = true;

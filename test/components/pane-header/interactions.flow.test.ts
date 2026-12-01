@@ -2,7 +2,7 @@ import { it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import type { AsyncContext } from "gpui-kit";
 import Pane from "../../../src/components/pane-header/native-pane-header.js";
-import { agentMark } from "../../../src/components/pane-header/status.js";
+import { agentLogoIcon } from "../../../src/components/pane-header/status.js";
 import type { TerminalInfo } from "../../../src/composables/agent-group/agent-group-membership.js";
 import {
   asyncContext,
@@ -236,9 +236,9 @@ it("agent group polling updates only on signature change and an abandoned popup 
   assert.equal(closed, "overlay");
 });
 
-it("agent marks preserve source, size, tint and full-color rendering", async () => {
+it("agent logo icons preserve source, size, tint and full-color rendering", async () => {
   const program = { icon: "mine.svg", tint: true };
-  const cases: Array<[Parameters<typeof agentMark>[0], string | null, string?]> = [
+  const cases: Array<[Parameters<typeof agentLogoIcon>[0], string | null, string?]> = [
     [null, null],
     [{ report: { app: "codex" } }, null],
     [{ report: { app: "codex" }, program }, "svg", "mine.svg"],
@@ -249,8 +249,8 @@ it("agent marks preserve source, size, tint and full-color rendering", async () 
     [{ program: { ...program, tint: false } }, "image", "mine.svg"],
   ];
   for (const [term, expected, source] of cases) {
-    const mark = agentMark(term, 15, { muted: "grey" });
-    const node = mark === null ? null : nodeOf(mark);
+    const logoIcon = agentLogoIcon(term, 15, { muted: "grey" });
+    const node = logoIcon === null ? null : nodeOf(logoIcon);
     assert.equal(node?.n ?? null, expected);
     if (node) {
       assert.deepEqual(node.a, [source]);

@@ -56,11 +56,11 @@ export async function fetchAgentCLIModels(spec: AgentSpec): Promise<CatalogModel
 
 export async function discoverModelCatalog(
   spec: AgentSpec,
-  fallbackVersion: string | null,
+  defaultVersion: string | null,
   listModels: () => Promise<CatalogModel[]>,
 ): Promise<{ version: string | null; models: CatalogModel[] }> {
   const [version, models] = await Promise.all([
-    fetchAgentCLIVersion(spec.command).catch(() => fallbackVersion),
+    fetchAgentCLIVersion(spec.command).catch(() => defaultVersion),
     listModels(),
   ]);
   if (!models.length) throw new Error("no models available");

@@ -64,9 +64,9 @@ test("refresh command, folder watch and timers use the callback context", async 
     return next;
   };
   await assert.rejects(Promise.resolve(jobs[jobs.length - 1](event)), /closed/);
-  const fallback = timers.find(([ms]) => ms === 300000);
-  assert.ok(fallback);
-  fallback[1](event);
+  const fallbackRefreshTimer = timers.find(([ms]) => ms === 300000);
+  assert.ok(fallbackRefreshTimer);
+  fallbackRefreshTimer[1](event);
   assert.deepEqual(refresh, [
     [cx, undefined],
     [event, undefined],

@@ -7,9 +7,9 @@ import {
   sectionsOf,
 } from "../../../src/services/agent-launch/agent-launch.js";
 import {
-  FULL_ROWS,
-  ROW,
-  VISIBLE_ROWS,
+  FULLY_VISIBLE_ITEM_COUNT,
+  LIST_ITEM,
+  VISIBLE_ITEM_COUNT,
   scrolls,
   viewportHeight,
 } from "../../../src/primitives/list-viewport.js";
@@ -102,8 +102,8 @@ const providerListOf = (view: ReturnType<typeof agentLaunchOptions>) =>
   });
 
 test("the rule: exact up to five rows, then five rows, five gaps and half a row", () => {
-  assert.equal(FULL_ROWS, 5);
-  assert.equal(VISIBLE_ROWS, 5.5);
+  assert.equal(FULLY_VISIBLE_ITEM_COUNT, 5);
+  assert.equal(VISIBLE_ITEM_COUNT, 5.5);
   assert.equal(viewportHeight(0, 30, 2), 0);
   assert.equal(viewportHeight(1, 30, 2), 30);
   assert.equal(viewportHeight(5, 30, 2), 158);
@@ -245,11 +245,11 @@ test("every list row has the same look, whichever list it is in", () => {
     const rows = rowsIn(node);
     assert.ok(rows.length >= 2, `${kind} has rows`);
     for (const row of rows) {
-      assert.equal(metric(row, "h"), JSON.stringify([ROW.height]), `${kind} height`);
-      assert.equal(metric(row, "rounded"), JSON.stringify([ROW.radius]), `${kind} radius`);
-      assert.equal(metric(row, "px"), JSON.stringify([ROW.padX]), `${kind} padding`);
-      assert.equal(metric(row, "gap"), JSON.stringify([ROW.innerGap]), `${kind} gap`);
-      assert.equal(metric(row, "text_size"), JSON.stringify([ROW.text]), `${kind} text size`);
+      assert.equal(metric(row, "h"), JSON.stringify([LIST_ITEM.height]), `${kind} height`);
+      assert.equal(metric(row, "rounded"), JSON.stringify([LIST_ITEM.radius]), `${kind} radius`);
+      assert.equal(metric(row, "px"), JSON.stringify([LIST_ITEM.padX]), `${kind} padding`);
+      assert.equal(metric(row, "gap"), JSON.stringify([LIST_ITEM.innerGap]), `${kind} gap`);
+      assert.equal(metric(row, "text_size"), JSON.stringify([LIST_ITEM.text]), `${kind} text size`);
     }
   }
 });

@@ -97,7 +97,7 @@ function firstPaintDisabled(machine, inventory) {
 	if (machine) return                 new Set();
 	return new Set(Array.isArray(inventory?.disabled) ? inventory.disabled : disabledAgents);
 }
-var NewMenu = class extends View {
+var NewTabMenu = class extends View {
 	catalog = createNewTabMenuAgentCatalog();
 	modelSelection = createNewTabMenuModelSelection();
 	at = 0;
@@ -600,4 +600,4 @@ function sharedAsset(path) {
 	return NEW_TAB_MENU__ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
 }
 
-export { NewMenu as default };
+export { NewTabMenu as default };

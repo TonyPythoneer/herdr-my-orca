@@ -25,10 +25,10 @@ export function describeJsonError(error: unknown, text: string): { message: stri
   return { message, line: number || 1 };
 }
 
-export function normalizeJson(text: string, fallback: string): string {
+export function normalizeJson(text: string, defaultText: string): string {
   try {
     return formatJson(text);
   } catch {
-    return fallback;
+    return defaultText;
   }
 }

@@ -1,6 +1,6 @@
 import { exec, knownAgents, type Program } from "herdr";
 import { FREEBUFF__APP_ID } from "../../config/definitions/freebuff.js";
-import { AGENT_SETTINGS__INSTALL_CHECK_TIMEOUT_MS } from "../../config/system-settings/agent-settings-probes.js";
+import { AGENT_SETTINGS__INSTALL_CHECK_TIMEOUT_MS } from "../../config/system-settings/agent-settings-timeouts.js";
 import {
   checkArgs,
   commandCheckScript,
@@ -57,7 +57,7 @@ export async function readDiskInventory(): Promise<DiskRead> {
   return disk;
 }
 
-export async function probeFreshInstalled(
+export async function checkFreshlyInstalled(
   rows: readonly { key: string; run: readonly string[] }[],
   shell: string,
 ): Promise<Map<string, boolean> | null> {

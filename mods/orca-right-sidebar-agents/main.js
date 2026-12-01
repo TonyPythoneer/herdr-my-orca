@@ -1,5 +1,5 @@
 import { AGENT_SESSIONS__LIVE_AGENTS_LIST_ID, AGENT_SESSIONS__LIVE_AGENT_ID_PREFIX, AGENT_SESSIONS__ROOT_ID, AGENT_SESSIONS__SCOPE_TOGGLE_ID_PREFIX, AGENT_SESSIONS__SEARCH_CLEAR_BUTTON_ID, AGENT_SESSIONS__SESSION_HISTORY_ID_PREFIX } from "./agent-sessions-ids.js";
-import { panelFrame } from "./panel-motion.js";
+import { rightSidebarFrame } from "./right-sidebar-motion.js";
 import { themeColor } from "./theme-color.js";
 import { resumeOmpSession } from "./omp-session-history.js";
 import { discoverLiveAgents, discoverSpaces, focusLiveAgent, liveAgents } from "./live-agent-discovery.js";
@@ -160,7 +160,7 @@ var RightSidebarAgents = class extends View {
 		this.coordination.close();
 	}
 	render() {
-		return panelFrame(this.renderBody());
+		return rightSidebarFrame(this.renderBody());
 	}
 	renderBody() {
 		const t = agentsTheme();

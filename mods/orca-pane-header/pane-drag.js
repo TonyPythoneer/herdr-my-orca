@@ -3,7 +3,7 @@ import { PANE_HEADER__DRAG_START_DISTANCE_PX, PANE_HEADER__DRAG_STILL_TICK_COUNT
 import { setShared, settings } from "herdr";
 
                                            
-const pointerAt = (fallback = null) => typeof window === "undefined" ? fallback : Reflect.apply(Reflect.get(window, "mouse_position"), window, []);
+const pointerAt = (defaultPoint = null) => typeof window === "undefined" ? defaultPoint : Reflect.apply(Reflect.get(window, "mouse_position"), window, []);
 const tabBarBottom = () => 48 * Number(settings().zoom || 1);
 function cancelQuietly(timer) {
 	try {

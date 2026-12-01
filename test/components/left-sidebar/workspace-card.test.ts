@@ -129,7 +129,7 @@ function ownerFor(order: string[]): SidebarCardOwner {
   return {
     fs: { modal: false } as unknown as SidebarCardOwner["fs"],
     expandedAgents: new Set(),
-    laneHot: null,
+    statusIndicatorColumnHot: null,
     unread: new Set(),
     pressedWorkspaceId: null,
     dropTargetWorkspaceId: null,

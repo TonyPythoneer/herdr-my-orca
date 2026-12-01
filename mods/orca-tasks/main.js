@@ -19,11 +19,11 @@ const PROVIDERS = TASK_PROVIDERS;
 const FIVE_HOUR = "h5";
 const WINDOW_LABEL = TASK_WINDOW_LABELS;
 const PROVIDER_LABEL = TASK_PROVIDER_LABELS;
-const MARKS = {
+const TASK_AGENT_LOGO_ICON_PATHS = {
 	[AGENT.claude]: "mods/orca-assets/claude.svg",
 	[AGENT.codex]: "mods/orca-assets/codex--orca-status-bar.svg"
 };
-const CLOCK_MARK = "mods/orca-assets/clock.svg";
+const CLOCK_ICON_PATH = "mods/orca-assets/clock.svg";
 const DEFAULT_MONO_FONT = "JetBrains Mono";
 const TRANSPARENT = "#00000000";
 const NO_5H_LIMIT = "no 5h limit on this plan";
@@ -98,8 +98,8 @@ function scheduleText(task, noFiveHourLimit, next) {
 	return `${describeTrigger(task)} · ${next ? formatCountdown(next - Date.now()) : NO_NEXT_RUN}`;
 }
 const taskText = (task) => Array.isArray(task.argv) ? task.argv.join(" ") : "";
-function isMarkedAgent(agent) {
-	return Object.hasOwn(MARKS, agent);
+function hasTaskAgentLogoIcon(agent) {
+	return Object.hasOwn(TASK_AGENT_LOGO_ICON_PATHS, agent);
 }
 function tasksTheme() {
 	const palette = theme();
@@ -212,10 +212,10 @@ var Tasks = class extends View {
 		return div().h(20).px(7).flex_none().flex().items_center().rounded(10).border_1().border_color(t.border).text_size(10).text_color(t.dim).child(NO_FIVE_HOUR_LIMIT_BADGE);
 	}
 	taskAgentLogoIcon(agent, t) {
-		return svg(MARKS[agent]).size(14).flex_none().text_color(t.muted);
+		return svg(TASK_AGENT_LOGO_ICON_PATHS[agent]).size(14).flex_none().text_color(t.muted);
 	}
 	taskScheduleIcon(t) {
-		return svg(CLOCK_MARK).size(14).flex_none().text_color(t.muted);
+		return svg(CLOCK_ICON_PATH).size(14).flex_none().text_color(t.muted);
 	}
 	sectionHead(title, t, note, extra) {
 		return h_flex().w_full().items_center().gap(8).child(div().text_size(11).font_semibold().text_color(t.dim).child(title)).children(note ? [div().text_size(11).text_color(t.dim).child(note)] : []).child(div().flex_1()).children(extra ? [extra] : []);
@@ -265,7 +265,7 @@ var Tasks = class extends View {
 		const live = sharedTaskState()[task.id] ?? {};
 		const noFiveHourLimit = hasNoFiveHourLimit(task, sharedResets());
 		const agent = String(task.agent);
-		const icon = isMarkedAgent(agent) ? this.taskAgentLogoIcon(agent, t) : this.taskScheduleIcon(t);
+		const icon = hasTaskAgentLogoIcon(agent) ? this.taskAgentLogoIcon(agent, t) : this.taskScheduleIcon(t);
 		return v_flex().id(`${TASKS__TASK_ITEM_ID_PREFIX}${task.id}`).w_full().p(12).gap(6).rounded(8).border_1().border_color(live.running ? t.accent : t.border).bg(t.surface).opacity(noFiveHourLimit ? TASKS__ROW_DISABLED_OPACITY : 1).child(h_flex().w_full().items_center().gap(8).child(icon).child(this.taskSummary(task, t, live, noFiveHourLimit)).child(this.button(`${TASKS__RUN_TASK_BUTTON_ID_PREFIX}${task.id}`, live.running ? "…" : "Run", t, (_event, eventCx) => this.runNow(eventCx, task), {
 			label: noFiveHourLimit ? NO_FIVE_HOUR_LIMIT_RUN : "Run now",
 			disabled: noFiveHourLimit || live.running

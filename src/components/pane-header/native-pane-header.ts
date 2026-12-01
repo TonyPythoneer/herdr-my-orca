@@ -148,7 +148,7 @@ type PaneTheme = StatusPalette & {
   dim: Color;
   muted: Color;
 };
-type IconStyle = { id: string; size: Length; radius: AbsoluteLength; glyph: Length };
+type IconStyle = { id: string; size: Length; radius: AbsoluteLength; icon: Length };
 const paneProps = (): PaneProps => props() ?? {};
 const themeColors = (): PaneTheme => {
   const t = theme();
@@ -346,10 +346,10 @@ export default class Pane extends View {
   closeButton(
     p: PaneInfo,
     paneCount: number,
-    { id, size, radius, glyph }: IconStyle,
+    { id, size, radius, icon }: IconStyle,
   ): NativeElement {
     const label = paneCount > 1 ? "Close pane" : "Close tab";
-    return IconButton(id, label, svg(ICON.close).size(glyph), {
+    return IconButton(id, label, svg(ICON.close).size(icon), {
       t: themeColors(),
       size,
       radius,
@@ -369,7 +369,7 @@ export default class Pane extends View {
       id: `${paneCount > 1 ? PANE_HEADER__CLOSE_PANE_TITLE_ID_PREFIX : PANE_HEADER__CLOSE_TAB_FROM_PANE_TITLE_ID_PREFIX}${p.pane}`,
       size: PANE_HEADER__TITLE_CLOSE_SIZE_PX,
       radius: PANE_HEADER__TITLE_CLOSE_RADIUS_PX,
-      glyph: PANE_HEADER__TITLE_CLOSE_ICON_SIZE_PX,
+      icon: PANE_HEADER__TITLE_CLOSE_ICON_SIZE_PX,
     });
   }
 
@@ -557,7 +557,7 @@ export default class Pane extends View {
           id: `${paneCount > 1 ? PANE_HEADER__CLOSE_PANE_ID_PREFIX : PANE_HEADER__CLOSE_TAB_FROM_PANE_ID_PREFIX}${pane}`,
           size: PANE_HEADER__CLOSE_BUTTON_SIZE_PX,
           radius: PANE_HEADER__CLOSE_BUTTON_RADIUS_PX,
-          glyph: PANE_HEADER__CLOSE_BUTTON_ICON_SIZE_PX,
+          icon: PANE_HEADER__CLOSE_BUTTON_ICON_SIZE_PX,
         }),
       );
   }

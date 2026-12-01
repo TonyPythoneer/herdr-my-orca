@@ -42,7 +42,7 @@ import {
   TAB_BAR__DRAGGING_TAB_OPACITY,
   TAB_BAR__DROP_LINE_WIDTH_PX,
   TAB_BAR__HOVER_FADE_MS,
-  TAB_BAR__HOVER_LAYER_INSET_PX,
+  TAB_BAR__HOVER_LAYER_OFFSET_PX,
   TAB_BAR__HOVER_LAYER_RADIUS_PX,
   TAB_BAR__IDLE_STATUS_DOT_SIZE_PX,
   TAB_BAR__INACTIVE_TAB_IDENTITY_OPACITY,
@@ -70,8 +70,8 @@ export function tint(hex: Color, alpha: number): Color {
 
 export const handleMouseDown = (_e: ClickEvent, cx: Context): void => cx.stop_propagation();
 
-const OWN_FILLS = new Set<string>(["omp", "droid", "kilo"]);
-const AGENT_MARKS: Record<string, string> = {
+const AGENTS_WITH_ORIGINAL_LOGO_COLORS = new Set<string>(["omp", "droid", "kilo"]);
+const TAB_AGENT_LOGO_ICON_PATHS: Record<string, string> = {
   [AGENT.codex]: "mods/orca-assets/codex--orca-header.svg",
   [AGENT.omp]: "mods/orca-assets/omp.svg",
   [AGENT.gemini]: "mods/orca-assets/gemini.png",
@@ -92,7 +92,7 @@ export type TabGeometry = {
   activeTab: TabInfo | null;
   activeIndex: number;
   activeWidth: number;
-  docked: boolean;
+  stickyActiveTab: boolean;
 };
 
 export type TabBarFrame = {
@@ -126,11 +126,11 @@ function agentIcon(
   program: Program | undefined,
   t: HeaderTheme,
 ): NativeElement | null {
-  const mark = app ? AGENT_MARKS[app] : undefined;
-  if (mark)
-    return OWN_FILLS.has(app ?? "") || !mark.endsWith(".svg")
-      ? image(mark).size(TAB_BAR__TAB_ICON_SIZE_PX)
-      : svg(mark).size(TAB_BAR__TAB_ICON_SIZE_PX).text_color(t.muted);
+  const logoIcon = app ? TAB_AGENT_LOGO_ICON_PATHS[app] : undefined;
+  if (logoIcon)
+    return AGENTS_WITH_ORIGINAL_LOGO_COLORS.has(app ?? "") || !logoIcon.endsWith(".svg")
+      ? image(logoIcon).size(TAB_BAR__TAB_ICON_SIZE_PX)
+      : svg(logoIcon).size(TAB_BAR__TAB_ICON_SIZE_PX).text_color(t.muted);
   if (!program?.icon) return null;
   return program.tint
     ? svg(program.icon).size(TAB_BAR__TAB_ICON_SIZE_PX).text_color(t.muted)
@@ -189,8 +189,8 @@ function tabSurface(
       `${sticky ? HEADER__STICKY_ACTIVE_TAB_HOVER_LAYER_ID_PREFIX : HEADER__TAB_HOVER_ID_PREFIX}${tab.id}`,
     )
     .absolute()
-    .top(TAB_BAR__HOVER_LAYER_INSET_PX)
-    .bottom(TAB_BAR__HOVER_LAYER_INSET_PX)
+    .top(TAB_BAR__HOVER_LAYER_OFFSET_PX)
+    .bottom(TAB_BAR__HOVER_LAYER_OFFSET_PX)
     .left(0)
     .right(0)
     .rounded(TAB_BAR__HOVER_LAYER_RADIUS_PX)
@@ -213,13 +213,13 @@ function tabSurface(
 }
 
 function tabPressEvents(
-  pill: NativeElement,
+  tabRoot: NativeElement,
   view: Tabs,
   { tab, index, pane }: TabItem,
   shown: TabInfo[],
   space: SpaceInfo,
 ): NativeElement {
-  return pill
+  return tabRoot
     .on_mouse_down("left", (e, cx) => {
       cx.stop_propagation();
       view.pressedTabIndex = index;
@@ -258,13 +258,13 @@ function dropLine(view: Tabs, tab: TabInfo, index: number): NativeElement {
 }
 
 function tabEvents(
-  pill: NativeElement,
+  tabRoot: NativeElement,
   view: Tabs,
   frame: { shown: TabInfo[]; space: SpaceInfo },
   item: TabItem,
 ): NativeElement {
   const { tab, index } = item;
-  const hovered = pill
+  const hovered = tabRoot
     .on_hover((hoveredNow, cx) => {
       if (!hoveredNow && view.hoveredTabId !== tab.id) return;
       const next = hoveredNow ? tab.id : null;
@@ -287,9 +287,9 @@ function tabEvents(
   return tabPressEvents(withLine, view, item, frame.shown, frame.space);
 }
 
-function tabContent(pill: NativeElement, view: Tabs, t: HeaderTheme, item: TabItem): NativeElement {
+function tabContent(tabRoot: NativeElement, view: Tabs, t: HeaderTheme, item: TabItem): NativeElement {
   const { tab, sticky, identity, label } = item;
-  const statused = pill
+  const statused = tabRoot
     .when(tab.status === "working", (el) =>
       el.child(
         svg("mods/orca-assets/spinner.svg")
@@ -432,7 +432,7 @@ export function renderTabItem(
   const item: TabItem = { tab, index, pane, sticky, identity, label };
   const surface = tabSurface(view, tabBar, item);
   const interactive = tabEvents(surface, view, tabBar, item);
-  const pill = tabContent(interactive, view, t, item);
+  const tabRoot = tabContent(interactive, view, t, item);
   return h_flex()
     .id(`${sticky ? HEADER__STICKY_ACTIVE_TAB_ROOT_ID_PREFIX : HEADER__TAB_ID_PREFIX}${tab.id}`)
     .h_full()
@@ -452,6 +452,6 @@ export function renderTabItem(
       el.transition("left", { duration: TAB_BAR__SLIDE_MS, easing: "ease-out" as const }),
     )
     .when(Boolean(mode.hidden), (el) => el.opacity(0))
-    .child(pill)
+    .child(tabRoot)
     .when(showsDivider(view, shown, tab, index, mode), (el) => el.child(divider(t)));
 }

@@ -1,5 +1,5 @@
 import { FREEBUFF__APP_ID } from "./freebuff.js";
-import { AGENT_SETTINGS__INSTALL_CHECK_TIMEOUT_MS } from "./agent-settings-probes.js";
+import { AGENT_SETTINGS__INSTALL_CHECK_TIMEOUT_MS } from "./agent-settings-timeouts.js";
 import { checkArgs, commandCheckScript, executableNames, parseCommandCheck } from "./install-status.js";
 import { MANAGER_PATH, PROGRAMS_PATH, readSettingsFile } from "./persistence.js";
 import { exec, knownAgents } from "herdr";
@@ -42,7 +42,7 @@ async function readDiskInventory() {
 	}
 	return disk;
 }
-async function probeFreshInstalled(rows, shell) {
+async function checkFreshlyInstalled(rows, shell) {
 	const commands = [...executableNames(rows), FREEBUFF__APP_ID];
 	if (rows.length === 0) return null;
 	const script = commandCheckScript(shell);
@@ -63,4 +63,4 @@ async function probeFreshInstalled(rows, shell) {
 	}
 }
 
-export { applyFreshInstalled, probeFreshInstalled, readDiskInventory, splitInventory };
+export { applyFreshInstalled, checkFreshlyInstalled, readDiskInventory, splitInventory };

@@ -43,19 +43,19 @@ function tabBarStickyActiveTabLeft(naturalLeft, viewportWidth, activeWidth) {
 	const maxLeft = Math.max(0, viewportWidth - activeWidth);
 	return Math.min(Math.max(naturalLeft, 0), maxLeft);
 }
-function dockSide(docked, naturalLeft) {
-	if (!docked) return null;
+function stickySide(stickyActiveTab, naturalLeft) {
+	if (!stickyActiveTab) return null;
 	return naturalLeft > 0 ? "end" : "start";
 }
 function tabBarActiveSlot({ scrollLeft, viewportWidth, contentWidth, activeOffset, activeWidth }) {
 	const naturalLeft = activeOffset - scrollLeft;
 	const visualLeft = tabBarStickyActiveTabLeft(naturalLeft, viewportWidth, activeWidth);
-	const docked = tabBarCanStickActiveTab(viewportWidth, activeWidth) && Math.abs(visualLeft - naturalLeft) > .5;
+	const stickyActiveTab = tabBarCanStickActiveTab(viewportWidth, activeWidth) && Math.abs(visualLeft - naturalLeft) > .5;
 	return {
 		naturalLeft,
 		visualLeft,
-		docked,
-		side: dockSide(docked, naturalLeft),
+		stickyActiveTab,
+		side: stickySide(stickyActiveTab, naturalLeft),
 		viewportWidth,
 		maxScrollLeft: tabBarMaxScroll(viewportWidth, contentWidth)
 	};

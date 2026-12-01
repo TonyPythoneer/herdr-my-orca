@@ -1,6 +1,6 @@
-export type ProviderMark = { path: string; image?: boolean };
+export type ProviderLogoIcon = { path: string; image?: boolean };
 
-export const PROVIDER_MARKS: Partial<Record<string, ProviderMark>> = {
+export const STATUS_BAR_PROVIDER_LOGO_ICONS: Partial<Record<string, ProviderLogoIcon>> = {
   antigravity: { path: "antigravity.png", image: true },
   commandcode: { path: "command-code.svg" },
   "github-copilot": { path: "copilot.svg" },

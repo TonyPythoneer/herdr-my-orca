@@ -1,5 +1,5 @@
-function insertionSide(event, fallbackWidth) {
-	const width = event.bounds?.width ?? fallbackWidth;
+function insertionSide(event, defaultWidth) {
+	const width = event.bounds?.width ?? defaultWidth;
 	return (event.local_position?.x ?? width / 2) < width / 2 ? "left" : "right";
 }
 function reorderedTabPosition(from, over, side) {

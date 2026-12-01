@@ -3,8 +3,8 @@ import {
   AGENT_SETTINGS__COMMAND_PATH_TIMEOUT_MS,
   AGENT_SETTINGS__NPM_ROOT_TIMEOUT_MS,
   AGENT_SETTINGS__REAL_PATH_TIMEOUT_MS,
-  AGENT_SETTINGS__SHELL_PROBE_TIMEOUT_MS,
-} from "../../config/system-settings/agent-settings-probes.js";
+  AGENT_SETTINGS__SHELL_CHECK_TIMEOUT_MS,
+} from "../../config/system-settings/agent-settings-timeouts.js";
 import { installMethodFor, isPackageName, type InstallMethod } from "./install.js";
 import { readRunOverride } from "./state.js";
 
@@ -114,7 +114,7 @@ export type NpmStatus =
 export async function loginShellPath(): Promise<string> {
   try {
     const result = await exec("/bin/sh", ["-c", 'printf %s "${SHELL:-/bin/sh}"'], {
-      timeout: AGENT_SETTINGS__SHELL_PROBE_TIMEOUT_MS,
+      timeout: AGENT_SETTINGS__SHELL_CHECK_TIMEOUT_MS,
     });
     const path = result.code === 0 ? result.stdout.trim() : "";
     return path.startsWith("/") ? path : "/bin/sh";

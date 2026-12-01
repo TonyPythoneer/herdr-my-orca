@@ -24,7 +24,7 @@ export type TabGeometry = {
   activeTab: TabInfo | null;
   activeIndex: number;
   activeWidth: number;
-  docked: boolean;
+  stickyActiveTab: boolean;
 };
 
 export type TabBarFrame = {
@@ -40,7 +40,7 @@ export type TabBarFrame = {
 
 export type Tabs = {
   wantToggle?: number;
-  wantPanelToggle?: number;
+  wantRightSidebarToggle?: number;
   hoveredTabId?: string | null;
   pressedTabIndex?: number | null;
   dropTargetTabId?: string | null;
@@ -53,7 +53,7 @@ export type Tabs = {
   draggedTabId?: string;
   dragTerminal?: string | null;
   dragPane?: string | null;
-  newMenuAt(): "pointer" | { x: number; y: number };
+  newTabMenuAt(): "pointer" | { x: number; y: number };
   scrollTabBar(direction: "start" | "end", cx: Context): void;
   sliding(): boolean;
   wheelTabBar(e: { delta?: { x?: number; y?: number } }, cx: Context): void;

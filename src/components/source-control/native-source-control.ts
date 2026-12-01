@@ -64,7 +64,7 @@ import {
 } from "../../services/source-control/push-target.js";
 import { loadRepositoryStatus } from "../../services/source-control/repository-status.js";
 import { beginOperation, endOperation } from "../../composables/source-control/operation-state.js";
-import { panelFrame } from "../right-sidebar/panel-motion.js";
+import { rightSidebarFrame } from "../right-sidebar/right-sidebar-motion.js";
 import { DialogButton } from "../../primitives/dialog-button.js";
 import {
   SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX,
@@ -889,7 +889,7 @@ export default class Changes extends View {
   }
 
   render(cx: Context): NativeElement {
-    return panelFrame(this.renderBody(cx));
+    return rightSidebarFrame(this.renderBody(cx));
   }
 
   renderBody(cx: Context): NativeElement {

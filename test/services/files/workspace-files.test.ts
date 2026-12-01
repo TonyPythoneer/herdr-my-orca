@@ -39,10 +39,10 @@ it("reads decorations only inside a git work tree", async () => {
   );
   const inside = await readGitDecorations("/r", null, "/r", 100);
   assert.equal(inside.git, true);
-  assert.equal(inside.decorations.marks["n.ts"], "U");
+  assert.equal(inside.decorations.statusCodes["n.ts"], "U");
   exec(() => ({ code: 128, stdout: "" }));
   const outside = await readGitDecorations("/r", null, "/r", 100);
-  assert.deepEqual([outside.git, outside.decorations.marks], [false, {}]);
+  assert.deepEqual([outside.git, outside.decorations.statusCodes], [false, {}]);
 });
 
 it("returns the rg output, or an empty string when rg fails to start", async () => {

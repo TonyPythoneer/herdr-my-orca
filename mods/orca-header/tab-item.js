@@ -4,7 +4,7 @@ import { MOD__ORCA_CONTEXT_MENU_ID } from "./mod-ids.js";
 import { HEADER__CLOSE_TAB_ID_PREFIX, HEADER__STICKY_ACTIVE_TAB_ACTIVE_LAYER_ID_PREFIX, HEADER__STICKY_ACTIVE_TAB_CLOSE_TAB_ID_PREFIX, HEADER__STICKY_ACTIVE_TAB_COLLAPSE_PANE_ID_PREFIX, HEADER__STICKY_ACTIVE_TAB_HOVER_LAYER_ID_PREFIX, HEADER__STICKY_ACTIVE_TAB_ROOT_ID_PREFIX, HEADER__TAB_ACTIVE_ID_PREFIX, HEADER__TAB_COLLAPSE_BUTTON_ID_PREFIX, HEADER__TAB_HOVER_ID_PREFIX, HEADER__TAB_ID_PREFIX } from "./header-ids.js";
 import { IconButton } from "./icon-button.js";
 import { AGENT } from "./agent-catalog.js";
-import { TAB_BAR__DIVIDER_HEIGHT_PX, TAB_BAR__DIVIDER_WIDTH_PX, TAB_BAR__DRAGGING_TAB_OPACITY, TAB_BAR__DROP_LINE_WIDTH_PX, TAB_BAR__HOVER_FADE_MS, TAB_BAR__HOVER_LAYER_INSET_PX, TAB_BAR__HOVER_LAYER_RADIUS_PX, TAB_BAR__IDLE_STATUS_DOT_SIZE_PX, TAB_BAR__INACTIVE_TAB_IDENTITY_OPACITY, TAB_BAR__PINNED_ICON_MARGIN_RIGHT_PX, TAB_BAR__SLIDE_MS, TAB_BAR__TAB_BUTTON_RADIUS_PX, TAB_BAR__TAB_BUTTON_SIZE_PX, TAB_BAR__TAB_CONTENT_GAP_PX, TAB_BAR__TAB_CONTENT_PADDING_X_PX, TAB_BAR__TAB_ICON_SIZE_PX, TAB_BAR__TAB_MAX_WIDTH_PX, TAB_BAR__TAB_MIN_WIDTH_PX, TAB_BAR__TAB_ROOT_PADDING_X_PX, TAB_BAR__TAB_STATUS_SLOT_SIZE_PX, TAB_BAR__TAB_TEXT_SIZE_PX } from "./tab-bar.js";
+import { TAB_BAR__DIVIDER_HEIGHT_PX, TAB_BAR__DIVIDER_WIDTH_PX, TAB_BAR__DRAGGING_TAB_OPACITY, TAB_BAR__DROP_LINE_WIDTH_PX, TAB_BAR__HOVER_FADE_MS, TAB_BAR__HOVER_LAYER_OFFSET_PX, TAB_BAR__HOVER_LAYER_RADIUS_PX, TAB_BAR__IDLE_STATUS_DOT_SIZE_PX, TAB_BAR__INACTIVE_TAB_IDENTITY_OPACITY, TAB_BAR__PINNED_ICON_MARGIN_RIGHT_PX, TAB_BAR__SLIDE_MS, TAB_BAR__TAB_BUTTON_RADIUS_PX, TAB_BAR__TAB_BUTTON_SIZE_PX, TAB_BAR__TAB_CONTENT_GAP_PX, TAB_BAR__TAB_CONTENT_PADDING_X_PX, TAB_BAR__TAB_ICON_SIZE_PX, TAB_BAR__TAB_MAX_WIDTH_PX, TAB_BAR__TAB_MIN_WIDTH_PX, TAB_BAR__TAB_ROOT_PADDING_X_PX, TAB_BAR__TAB_STATUS_SLOT_SIZE_PX, TAB_BAR__TAB_TEXT_SIZE_PX } from "./tab-bar.js";
 import { div, image, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { openOverlay, panes, run } from "herdr";
@@ -15,12 +15,12 @@ function tint(hex, alpha) {
 	return /^#[0-9a-f]{6}$/i.test(hex) ? `${hex}${a}` : hex;
 }
 const handleMouseDown = (_e, cx) => cx.stop_propagation();
-const OWN_FILLS =                 new Set([
+const AGENTS_WITH_ORIGINAL_LOGO_COLORS =                 new Set([
 	"omp",
 	"droid",
 	"kilo"
 ]);
-const AGENT_MARKS = {
+const TAB_AGENT_LOGO_ICON_PATHS = {
 	[AGENT.codex]: "mods/orca-assets/codex--orca-header.svg",
 	[AGENT.omp]: "mods/orca-assets/omp.svg",
 	[AGENT.gemini]: "mods/orca-assets/gemini.png",
@@ -35,8 +35,8 @@ const AGENT_MARKS = {
 	freebuff: "mods/orca-assets/freebuff--orca-header.png"
 };
 function agentIcon(app, program, t) {
-	const mark = app ? AGENT_MARKS[app] : void 0;
-	if (mark) return OWN_FILLS.has(app ?? "") || !mark.endsWith(".svg") ? image(mark).size(12) : svg(mark).size(12).text_color(t.muted);
+	const logoIcon = app ? TAB_AGENT_LOGO_ICON_PATHS[app] : void 0;
+	if (logoIcon) return AGENTS_WITH_ORIGINAL_LOGO_COLORS.has(app ?? "") || !logoIcon.endsWith(".svg") ? image(logoIcon).size(12) : svg(logoIcon).size(12).text_color(t.muted);
 	if (!program?.icon) return null;
 	return program.tint ? svg(program.icon).size(12).text_color(t.muted) : image(program.icon).size(12);
 }
@@ -54,8 +54,8 @@ function tabSurface(view, { t, gapToCard, flushable }, { tab, index, sticky }) {
 	const hoverLayer = div().id(`${sticky ? HEADER__STICKY_ACTIVE_TAB_HOVER_LAYER_ID_PREFIX : HEADER__TAB_HOVER_ID_PREFIX}${tab.id}`).absolute().top(4).bottom(4).left(0).right(0).rounded(10).bg(tint(t.foreground, .08)).opacity(!tab.active && view.hoveredTabId === tab.id ? 1 : 0).transition("opacity", fade);
 	return h_flex().w_full().h_full().min_w(0).px(10).gap(4).relative().items_center().text_size(12).child(hoverLayer).child(activeLayer).text_color(tab.active ? t.foreground : t.muted).when(!tab.active, (el) => el.hover((s) => s.text_color(t.foreground)));
 }
-function tabPressEvents(pill, view, { tab, index, pane }, shown, space) {
-	return pill.on_mouse_down("left", (e, cx) => {
+function tabPressEvents(tabRoot, view, { tab, index, pane }, shown, space) {
+	return tabRoot.on_mouse_down("left", (e, cx) => {
 		cx.stop_propagation();
 		view.pressedTabIndex = index;
 		view.dropTargetTabId = tab.id;
@@ -86,9 +86,9 @@ function tabPressEvents(pill, view, { tab, index, pane }, shown, space) {
 function dropLine(view, tab, index) {
 	return div().absolute().top(0).bottom(0).w(2).bg("#3b82f6").when(view.dropTargetSide === "left", (line) => line.left(0)).when(view.dropTargetSide === "right", (line) => line.right(0));
 }
-function tabEvents(pill, view, frame, item) {
+function tabEvents(tabRoot, view, frame, item) {
 	const { tab, index } = item;
-	return tabPressEvents(pill.on_hover((hoveredNow, cx) => {
+	return tabPressEvents(tabRoot.on_hover((hoveredNow, cx) => {
 		if (!hoveredNow && view.hoveredTabId !== tab.id) return;
 		const next = hoveredNow ? tab.id : null;
 		if (next === view.hoveredTabId) return;
@@ -99,9 +99,9 @@ function tabEvents(pill, view, frame, item) {
 		view.requestCloseTab(tab);
 	}).when(view.pressedTabIndex !== null && view.dropTargetTabId === tab.id && view.pressedTabIndex !== index, (el) => el.child(dropLine(view, tab, index))), view, item, frame.shown, frame.space);
 }
-function tabContent(pill, view, t, item) {
+function tabContent(tabRoot, view, t, item) {
 	const { tab, sticky, identity, label } = item;
-	const statused = pill.when(tab.status === "working", (el) => el.child(svg("mods/orca-assets/spinner.svg").size(12).flex_none().text_color("#eab308").spin(1e3))).when(tab.status === "done", (el) => el.child(svg("mods/orca-assets/circle-check.svg").size(12).flex_none().text_color("#10b981"))).when(tab.status === "blocked", (el) => el.child(svg("mods/orca-assets/message-circle-question.svg").size(12).flex_none().text_color("#ea580c"))).when(tab.status === "idle", (el) => el.child(div().size(12).flex_none().flex().items_center().justify_center().child(div().size(8).rounded(4).bg("#73737366"))));
+	const statused = tabRoot.when(tab.status === "working", (el) => el.child(svg("mods/orca-assets/spinner.svg").size(12).flex_none().text_color("#eab308").spin(1e3))).when(tab.status === "done", (el) => el.child(svg("mods/orca-assets/circle-check.svg").size(12).flex_none().text_color("#10b981"))).when(tab.status === "blocked", (el) => el.child(svg("mods/orca-assets/message-circle-question.svg").size(12).flex_none().text_color("#ea580c"))).when(tab.status === "idle", (el) => el.child(div().size(12).flex_none().flex().items_center().justify_center().child(div().size(8).rounded(4).bg("#73737366"))));
 	return (identity ? statused.child(tab.active ? identity : identity.opacity(TAB_BAR__INACTIVE_TAB_IDENTITY_OPACITY)) : statused).when(Boolean(tab.settled), (el) => el.child(svg("mods/orca-assets/pin.svg").size(12).flex_none().mr(4).text_color(t.muted))).child(div().flex_1().min_w(0).truncate().child(label)).when(tab.zoomed, (el) => el.child(collapseButton(view, t, tab, sticky))).when(!tab.settled, (el) => el.child(closeButton(view, t, tab, sticky)));
 }
 function collapseButton(view, t, tab, sticky) {
@@ -148,11 +148,11 @@ function renderTabItem(view, tabBar, tab, index, mode) {
 		identity: agentIcon(unofficial?.key ?? pane?.app, program, t),
 		label
 	};
-	const pill = tabContent(tabEvents(tabSurface(view, tabBar, item), view, tabBar, item), view, t, item);
+	const tabRoot = tabContent(tabEvents(tabSurface(view, tabBar, item), view, tabBar, item), view, t, item);
 	return h_flex().id(`${sticky ? HEADER__STICKY_ACTIVE_TAB_ROOT_ID_PREFIX : HEADER__TAB_ID_PREFIX}${tab.id}`).h_full().px(2).relative().items_center().flex_none().min_w(144).max_w(300).when(!mode.overlay, (el) => el.on_size_change((size, cx) => view.measureTabWidth(tab.id, size.width, cx))).when(mode.overlay !== void 0, (el) => mode.overlay ? el.absolute().top(0).left(mode.overlay.visualLeft).w(mode.overlay.width) : el).when(Boolean(mode.overlay) && Boolean(mode.sliding), (el) => el.transition("left", {
 		duration: 150,
 		easing: "ease-out"
-	})).when(Boolean(mode.hidden), (el) => el.opacity(0)).child(pill).when(showsDivider(view, shown, tab, index, mode), (el) => el.child(divider(t)));
+	})).when(Boolean(mode.hidden), (el) => el.opacity(0)).child(tabRoot).when(showsDivider(view, shown, tab, index, mode), (el) => el.child(divider(t)));
 }
 
 export { handleMouseDown, renderTabItem, tint };

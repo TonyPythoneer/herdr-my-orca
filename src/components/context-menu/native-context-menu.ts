@@ -85,7 +85,7 @@ import {
   CONTEXT_MENU__ROW_GAP_PX,
   CONTEXT_MENU__ROW_HEIGHT_PX,
   CONTEXT_MENU__ROW_HORIZONTAL_PADDING_PX,
-  CONTEXT_MENU__ROW_INSET_LEFT_PX,
+  CONTEXT_MENU__INDENTED_ROW_PADDING_LEFT_PX,
   CONTEXT_MENU__ROW_RADIUS_PX,
   CONTEXT_MENU__SEPARATOR_MARGIN_Y_PX,
   CONTEXT_MENU__SHORTCUT_PADDING_LEFT_PX,
@@ -278,7 +278,7 @@ export function keyHint(chord: string | null | undefined): string {
   if (held.size === 0) return rest;
   return (
     MODIFIER_KEY_SYMBOLS.filter(([name]) => held.has(name))
-      .map(([, glyph]) => glyph)
+      .map(([, symbol]) => symbol)
       .join("") + rest.toUpperCase()
   );
 }
@@ -360,7 +360,7 @@ export function closeRow(p: MenuProps | undefined, it: Row): boolean {
   return p?.tab === CONTEXT_MENU__TARGET_KIND.tab && CLOSE_ROW_COMMANDS.includes(it[1]);
 }
 
-const INSET_COMMANDS: readonly string[] = [
+const INDENTED_COMMANDS: readonly string[] = [
   CONTEXT_MENU__COMMAND_ID.copyTabId,
   CONTEXT_MENU__COMMAND_ID.closeOthers,
   CONTEXT_MENU__COMMAND_ID.closeRight,
@@ -619,7 +619,7 @@ export default class Menu extends View {
     const red = !off && isDestructive(p, it);
     const current = i === this.at && !off;
     const warn = closeRow(p, it) && current;
-    const inset = INSET_COMMANDS.includes(it[1]);
+    const indented = INDENTED_COMMANDS.includes(it[1]);
     const accent = red || warn;
     return v_flex()
       .when(section(p, list, i), (el: NativeElement) =>
@@ -641,7 +641,7 @@ export default class Menu extends View {
               : CONTEXT_MENU__ROW_HEIGHT_PX,
           )
           .px(CONTEXT_MENU__ROW_HORIZONTAL_PADDING_PX)
-          .when(inset, (el: NativeElement) => el.pl(CONTEXT_MENU__ROW_INSET_LEFT_PX))
+          .when(indented, (el: NativeElement) => el.pl(CONTEXT_MENU__INDENTED_ROW_PADDING_LEFT_PX))
           .gap(CONTEXT_MENU__ROW_GAP_PX)
           .rounded(CONTEXT_MENU__ROW_RADIUS_PX)
           .items_center()
@@ -659,7 +659,7 @@ export default class Menu extends View {
             }
           })
           .on_click((_e: ClickEvent, cx: Context) => this.choose(it, cx))
-          .when(!inset, (el: NativeElement) =>
+          .when(!indented, (el: NativeElement) =>
             el.child(
               svg(menuIcon(it, zoomed))
                 .size(CONTEXT_MENU__ICON_SIZE_PX)

@@ -2,21 +2,21 @@ import { shared } from "herdr";
 
 const _storedCache = new Map<string, { raw: string | null; value: unknown }>();
 
-export function stored<T>(key: string, fallback: T): T {
+export function stored<T>(key: string, defaultValue: T): T {
   try {
     const raw = localStorage.getItem(key);
     const cached = _storedCache.get(key);
     if (cached && cached.raw === raw) return cached.value as T;
     const v: unknown = JSON.parse(raw ?? "null");
     const value = (
-      Array.isArray(fallback) === Array.isArray(v) && v !== null && typeof v === "object"
+      Array.isArray(defaultValue) === Array.isArray(v) && v !== null && typeof v === "object"
         ? v
-        : fallback
+        : defaultValue
     ) as T;
     _storedCache.set(key, { raw, value });
     return value;
   } catch {
-    return fallback;
+    return defaultValue;
   }
 }
 

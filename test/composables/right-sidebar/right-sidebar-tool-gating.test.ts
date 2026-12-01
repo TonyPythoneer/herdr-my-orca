@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
 import {
-  fallbackChild,
+  defaultVisibleTool,
   visibleTools,
-} from "../../../src/composables/right-sidebar/panel-gating.ts";
+} from "../../../src/composables/right-sidebar/right-sidebar-tool-gating.ts";
 
 const ITEMS = [
   { id: "files" },
@@ -36,11 +36,11 @@ test("SSH host adds ports on top of the git set", () => {
   );
 });
 
-test("fallback keeps visible selection, resets hidden selection, and handles no tools", () => {
+test("default keeps visible selection, resets hidden selection, and handles no tools", () => {
   const visible = visibleTools(ITEMS, { isFolder: false, onSshHost: false });
-  assert.equal(fallbackChild(visible, "changes"), "changes");
-  assert.equal(fallbackChild(visible, "workspaces"), "files");
-  assert.equal(fallbackChild([], "changes"), null);
+  assert.equal(defaultVisibleTool(visible, "changes"), "changes");
+  assert.equal(defaultVisibleTool(visible, "workspaces"), "files");
+  assert.equal(defaultVisibleTool([], "changes"), null);
 });
 
 test("unknown gates remain visible", () => {

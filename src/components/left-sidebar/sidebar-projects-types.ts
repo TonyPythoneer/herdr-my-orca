@@ -35,7 +35,7 @@ export type SidebarStatusSnapshot = { spaces: string; agents: string };
 export type SidebarCardOwner = {
   fs: import("./focus.js").FocusState;
   expandedAgents: Set<string | undefined>;
-  laneHot: string | null;
+  statusIndicatorColumnHot: string | null;
   unread: Set<string | undefined>;
   pressedWorkspaceId: string | null;
   dropTargetWorkspaceId: string | null;

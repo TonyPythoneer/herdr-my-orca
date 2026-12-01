@@ -1,12 +1,12 @@
-import { isGitWorkTree } from "./work-tree-probe.js";
+import { isGitWorkTree } from "./git-repository-check.js";
 import { RIGHT_SIDEBAR_HEADER__SHARED_ASSET_PATHS } from "./right-sidebar-header-assets.js";
 import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { RIGHT_SIDEBAR__VIEW_SWITCHER_ID } from "./right-sidebar-ids.js";
 import { RIGHT_SIDEBAR_HEADER__PANEL_TOGGLE_BUTTON_ID_PREFIX } from "./right-sidebar-header-ids.js";
 import { LAYOUT__RIGHT_SIDEBAR_BODY_ID } from "./layout-ids.js";
-import { fallbackChild, visibleTools } from "./panel-gating.js";
-import { viewCommands } from "./panel-views.js";
-import { RIGHT_SIDEBAR_HEADER__PROBE_TTL_MS } from "./right-sidebar-header-policy.js";
+import { defaultVisibleTool, visibleTools } from "./right-sidebar-tool-gating.js";
+import { viewCommands } from "./right-sidebar-tool-views.js";
+import { RIGHT_SIDEBAR_HEADER__GIT_REPOSITORY_CHECK_TTL_MS } from "./right-sidebar-header-policy.js";
 import { RIGHT_SIDEBAR_HEADER__ACTIVE_TINT_OPACITY, RIGHT_SIDEBAR_HEADER__HOVER_TINT_OPACITY } from "./right-sidebar-header-layout.js";
 import { View, div, svg } from "gpui-kit";
 import { Button, h_flex } from "gpui-base";
@@ -61,7 +61,7 @@ function refreshRepoState(cx, { cwd, on }) {
 		return;
 	}
 	const isSameTarget = gitCache.cwd === cwd && gitCache.on === on;
-	const isExpired = Date.now() - gitCache.at > RIGHT_SIDEBAR_HEADER__PROBE_TTL_MS;
+	const isExpired = Date.now() - gitCache.at > RIGHT_SIDEBAR_HEADER__GIT_REPOSITORY_CHECK_TTL_MS;
 	if (isSameTarget && !(isExpired && !gitCache.pending)) return;
 	gitCache = {
 		cwd,
@@ -126,12 +126,12 @@ const ITEMS = [
 		gating: "sshOnly"
 	}
 ];
-function selectFallback(cx, tools, active) {
-	const fallback = fallbackChild(tools, active);
-	if (fallback && fallback !== active) cx.spawn(() => {
+function selectDefaultTool(cx, tools, active) {
+	const target = defaultVisibleTool(tools, active);
+	if (target && target !== active) cx.spawn(() => {
 		run(HERDR__COMMAND_ID.layoutSelect, {
 			stack: LAYOUT__RIGHT_SIDEBAR_BODY_ID,
-			child: fallback
+			child: target
 		});
 	});
 }
@@ -144,7 +144,7 @@ function sidebarViewTrigger(t, { id, icon, title }, isActive) {
 function sidebarViewSwitcher(t, tools, active) {
 	return div().id(RIGHT_SIDEBAR__VIEW_SWITCHER_ID).flex_1().min_w(0).flex().items_center().gap(1).p(1).rounded(8).bg(tint(t.foreground, .05)).children(tools.map((tool) => sidebarViewTrigger(t, tool, active === tool.id)));
 }
-var PanelHead = class extends View {
+var RightSidebarHeader = class extends View {
 	closed = false;
 	init(_props, cx) {
 		this.closed = false;
@@ -173,7 +173,7 @@ var PanelHead = class extends View {
 			isFolder,
 			onSshHost
 		});
-		selectFallback(cx, tools, active);
+		selectDefaultTool(cx, tools, active);
 		return h_flex().w_full().h_full().items_center().pl(8).pr(4).child(sidebarViewSwitcher(t, tools, active));
 	}
 };
@@ -181,4 +181,4 @@ function sharedAsset(path) {
 	return RIGHT_SIDEBAR_HEADER__SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
 }
 
-export { PanelHead as default };
+export { RightSidebarHeader as default };

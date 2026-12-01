@@ -146,7 +146,7 @@ function hasHandler(node: RawNode, method: string, button?: string): boolean {
   );
 }
 
-function pillOf(tree: RawNode, id: string): RawNode | undefined {
+function tabItemOf(tree: RawNode, id: string): RawNode | undefined {
   const slot = byId(tree, id);
   return slot ? nodes(slot).find((n) => hasHandler(n, "on_mouse_up", "left")) : undefined;
 }
@@ -416,7 +416,7 @@ test("commands open a tab in the active space and the toggles are counted for th
   await assert.rejects(w.loop?.fn(w.hcx) as Promise<unknown>, (error) => error === END);
   assert.deepEqual(w.runLog(), [["tab.new", { space: "s1", folder: "/proj" }]]);
   assert.equal(w.view.wantToggle, 2);
-  assert.equal(w.view.wantPanelToggle, 1);
+  assert.equal(w.view.wantRightSidebarToggle, 1);
   assert.equal(notified(w, "handler"), 3);
 });
 
@@ -439,10 +439,10 @@ test("the window is read again until it is published, then cached and repainted"
   assert.equal(seeded.timers.length, 0);
 });
 
-test("a stored panel map is read, and a broken one is replaced by an empty map", () => {
-  assert.deepEqual(setup({ storage: { panels: '{"s1":"git"}' } }).view.panels, { s1: "git" });
-  assert.deepEqual(setup({ storage: { panels: "oops" } }).view.panels, {});
-  assert.deepEqual(setup({ storage: { panels: "7" } }).view.panels, {});
+test("a stored right sidebar map is read, and a broken one is replaced by an empty map", () => {
+  assert.deepEqual(setup({ storage: { panels: '{"s1":"git"}' } }).view.rightSidebarTools, { s1: "git" });
+  assert.deepEqual(setup({ storage: { panels: "oops" } }).view.rightSidebarTools, {});
+  assert.deepEqual(setup({ storage: { panels: "7" } }).view.rightSidebarTools, {});
 });
 
 test("tab labels fall back from the tab name to the pane title, the program and Terminal", () => {
@@ -459,7 +459,7 @@ test("tab labels fall back from the tab name to the pane title, the program and 
   assert.equal(
     label({ id: "a", name: "Tab a" }),
     "Build",
-    "an agent's title loses its leading glyph",
+    "an agent's title loses its leading symbol",
   );
   assert.equal(label({ id: "b", name: "Tab b" }), "freebuff", "an unofficial CLI keeps its name");
   assert.equal(label({ id: "x" }), "Terminal");
@@ -616,7 +616,7 @@ test("the dialog copy depends on kind and bulk scope, and bulk hides the checkbo
 
 test("a tab press, move and release reorders along the tabBar and selects on a plain click", () => {
   const w = setup({ panes: [pane("p1", "a"), pane("p2", "b"), pane("p3", "c")] });
-  const slot = (id: string) => pillOf(w.render(), `header--tab-${id}`);
+  const slot = (id: string) => tabItemOf(w.render(), `header--tab-${id}`);
   mouse(w, slot("a"), "on_mouse_down", "left", event({ click_count: 2 }));
   assert.deepEqual(
     [w.view.pressedTabIndex, w.view.dropTargetTabId, w.view.draggedTabId, w.view.dragTerminal, w.view.dragPane],
@@ -660,7 +660,7 @@ test("a tab's hover, middle click, right click, close and collapse buttons act o
     ],
     panes: [pane("p1", "a", { zoomed: true }), pane("p2", "b")],
   });
-  const slot = (id: string) => pillOf(w.render(), `header--tab-${id}`);
+  const slot = (id: string) => tabItemOf(w.render(), `header--tab-${id}`);
   handler(slot("b"), "on_hover")(true, w.hcx);
   assert.equal(w.view.hoveredTabId, "b");
   handler(slot("b"), "on_hover")(true, w.hcx);
@@ -732,12 +732,12 @@ test("the tabBar's own handlers measure, scroll, reveal the active tab and slide
   assert.equal(w.view.scrollX, 420, "a newly active tab is brought into view");
   const scrollX = w.view.scrollX;
   w.view.scrollX = 0;
-  const docked = w.render();
-  assert.ok(byId(docked, `${HEADER__TAB_ID_PREFIX}e`));
-  assert.ok(byId(docked, `${HEADER__STICKY_ACTIVE_TAB_ROOT_ID_PREFIX}e`));
-  assert.ok(byId(docked, "header--close-tab-e"));
-  assert.ok(byId(docked, "header--sticky-active-tab-close-tab-e"));
-  const renderedIds = nodes(docked).flatMap((node) => {
+  const stickyRender = w.render();
+  assert.ok(byId(stickyRender, `${HEADER__TAB_ID_PREFIX}e`));
+  assert.ok(byId(stickyRender, `${HEADER__STICKY_ACTIVE_TAB_ROOT_ID_PREFIX}e`));
+  assert.ok(byId(stickyRender, "header--close-tab-e"));
+  assert.ok(byId(stickyRender, "header--sticky-active-tab-close-tab-e"));
+  const renderedIds = nodes(stickyRender).flatMap((node) => {
     const assigned = node.c
       .filter(([name]) => name === "id")
       .map(([, args]) => (args as unknown[])[0]);
@@ -786,7 +786,7 @@ test("pressing a tab and dragging down hands over to a drop overlay and the poll
   const w = setup({ panes: [pane("p1", "a"), pane("p2", "b"), pane("p3", "c")] });
   mouse(
     w,
-    pillOf(w.render(), "header--tab-b"),
+    tabItemOf(w.render(), "header--tab-b"),
     "on_mouse_down",
     "left",
     event({ position: { x: 5, y: 10 } }),
@@ -847,7 +847,7 @@ test("pressing a tab and dragging down hands over to a drop overlay and the poll
   );
 });
 
-test("the poll waits for a pointer outside the panel, stops without a record and honours a release", () => {
+test("the poll waits for a pointer outside the right sidebar, stops without a record and honours a release", () => {
   const pointer = viewport();
   const w = setup({ panes: [pane("p1", "a"), pane("p2", "b")] });
   Object.assign(w.view, {
@@ -867,7 +867,7 @@ test("the poll waits for a pointer outside the panel, stops without a record and
   pointer.at = { x: 5, y: 5 };
   w.log.length = 0;
   for (let tick = 0; tick < 25; tick++) poll.fn(w.hcx);
-  assert.deepEqual(w.log, [], "outside the panel nothing is published or resolved");
+  assert.deepEqual(w.log, [], "outside the right sidebar nothing is published or resolved");
   pointer.at = { x: 500, y: 20 };
   for (let tick = 0; tick < 25; tick++) poll.fn(w.hcx);
   assert.equal(poll.cancelled, false, "inside the tabBar band is not a drop");
@@ -937,7 +937,7 @@ test("a split drop parks the terminal, keeps it beside the active tab and swaps 
   assert.deepEqual(w.calls("pane.swap"), [{ direction: "left", pane: "new" }]);
 });
 
-test("dropping a group's only tab on its own panel does nothing", () => {
+test("dropping a group's only tab on its own right sidebar does nothing", () => {
   const w = setup({
     panes: [pane("p1", "a", { focused: true })],
     spaces: [{ id: "s1", active: true, tabs: [tab("a", { active: true })] }],
@@ -1164,7 +1164,7 @@ test("the drop overlay measures the tabBar from the layout when the record has n
   assert.equal(fallback.view.zone, "up", "the fallback tabBar is 32px tall");
 });
 
-test("the header's buttons act on the sidebar, the panel, the new-tab menu and the window", () => {
+test("the header's buttons act on the sidebar, the right sidebar, the new-tab menu and the window", () => {
   const w = setup({
     window: { platform: "linux" },
     spaces: [{ id: "s1", active: true, tabs: [tab("a", { active: true, zoomed: true })] }],
@@ -1190,7 +1190,7 @@ test("the header's buttons act on the sidebar, the panel, the new-tab menu and t
   assert.deepEqual(w.runLog(), []);
   w.log.length = 0;
   click(HEADER__RIGHT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID);
-  assert.equal(w.view.wantPanelToggle, 1);
+  assert.equal(w.view.wantRightSidebarToggle, 1);
   assert.deepEqual(w.runLog(), []);
   w.log.length = 0;
   click(`${HEADER__TITLEBAR_COLLAPSE_BUTTON_ID_PREFIX}a`);
@@ -1232,9 +1232,9 @@ test("the header's buttons act on the sidebar, the panel, the new-tab menu and t
   );
   pointer.viewport_size = () => ({ width: 2000, height: 800 });
   w.view.plusBounds = { x: 900, y: 4, width: 28, height: 28 };
-  assert.deepEqual(w.view.newMenuAt(), { x: 890, y: 36 });
+  assert.deepEqual(w.view.newTabMenuAt(), { x: 890, y: 36 });
   w.view.plusBounds = { x: 1990, y: 4, width: 28, height: 28 };
-  assert.deepEqual(w.view.newMenuAt(), { x: 1704, y: 36 });
+  assert.deepEqual(w.view.newTabMenuAt(), { x: 1704, y: 36 });
   w.host.window = { platform: "windows", maximized: true };
   assert.ok(byId(w.render(), "header--maximize-window-button"));
 });
@@ -1256,16 +1256,16 @@ test("toggles only count a press, and the next render consumes it with a live co
   );
   w.tasks.length = 0;
   (w.layout.children as Layout[])[2].hidden = true;
-  const panelTree = w.render();
+  const rightSidebarTree = w.render();
   w.log.length = 0;
-  handler(byId(panelTree, HEADER__RIGHT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID), "on_click")(
+  handler(byId(rightSidebarTree, HEADER__RIGHT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID), "on_click")(
     {},
     w.hcx,
   );
-  assert.equal(w.view.wantPanelToggle, 1);
+  assert.equal(w.view.wantRightSidebarToggle, 1);
   assert.deepEqual(w.log, [["notify", "handler"]]);
   w.render();
-  assert.equal(w.view.visibilityControllers.panel.busy, true);
+  assert.equal(w.view.visibilityControllers.rightSidebar.busy, true);
   w.view.wantToggle = 2;
   w.view.visibilityControllers.sidebar.busy = false;
   w.tasks.length = 0;
@@ -1276,10 +1276,10 @@ test("toggles only count a press, and the next render consumes it with a live co
 test("the toggles run the sidebars", () => {
   const native = setup({ props: { motion: "native" } });
   native.view.toggleSidebar(native.cx);
-  native.view.togglePanel(native.cx);
+  native.view.toggleRightSidebar(native.cx);
   assert.equal(native.tasks.length, 2, "one task per sidebar");
   assert.equal(native.view.visibilityControllers.sidebar.busy, true);
-  assert.equal(native.view.visibilityControllers.panel.busy, true);
+  assert.equal(native.view.visibilityControllers.rightSidebar.busy, true);
 });
 
 test("the smooth collapse steps the sidebar down, hides it and publishes", async () => {
@@ -1356,10 +1356,10 @@ test("a press during a late hide keeps the sidebar shown", async () => {
 test("the native pin is released only when no sidebar is moving", () => {
   const w = setup();
   w.view.nativePinned = true;
-  w.view.visibilityControllers.panel.busy = true;
+  w.view.visibilityControllers.rightSidebar.busy = true;
   w.view.releaseNativePin();
   assert.deepEqual(w.runLog(), []);
-  w.view.visibilityControllers.panel.busy = false;
+  w.view.visibilityControllers.rightSidebar.busy = false;
   w.view.releaseNativePin();
   assert.deepEqual(w.runLog(), [["layout.resize", { id: "center-stack", weight: 1 }]]);
   assert.equal(w.view.nativePinned, false);
@@ -1370,49 +1370,49 @@ test("the native pin is released only when no sidebar is moving", () => {
   assert.deepEqual(w.runLog().at(-1), ["layout.resize", { id: "center-stack", px: 500 }]);
   assert.equal(w.view.visibilityControllers.sidebar.pin(0, false), null);
   w.view.nativeHeaderWidth = 800;
-  assert.equal(w.view.visibilityControllers.panel.pin(100, false), 800 + 350 - 100 - 259);
+  assert.equal(w.view.visibilityControllers.rightSidebar.pin(100, false), 800 + 350 - 100 - 259);
   w.host.settings = { zoom: 2 };
-  assert.equal(w.view.visibilityControllers.panel.pin(100, false), 400 + 350 - 100 - 259);
+  assert.equal(w.view.visibilityControllers.rightSidebar.pin(100, false), 400 + 350 - 100 - 259);
 });
 
-test("a remembered panel choice is restored per space and recorded when it changes", () => {
-  const panel = (hidden: boolean) => ({ id: "right-sidebar", hidden });
+test("a remembered right sidebar choice is restored per space and recorded when it changes", () => {
+  const rightSidebar = (hidden: boolean) => ({ id: "right-sidebar", hidden });
   const enabled = ["files", "git"];
   const w = setup({ storage: { panels: '{"s1":"git","s2":null,"s3":"gone"}' } });
   w.log.length = 0;
-  w.view.syncPanel({ id: "s1" }, panel(true), { active: "files" }, enabled);
+  w.view.syncRightSidebar({ id: "s1" }, rightSidebar(true), { active: "files" }, enabled);
   assert.deepEqual(w.runLog(), [
     ["layout.select", { stack: "right-sidebar-body", child: "git" }],
     ["layout.show", { id: "right-sidebar" }],
   ]);
-  assert.equal(w.view.panels.s1, "git", "the old frame must not overwrite the saved choice");
+  assert.equal(w.view.rightSidebarTools.s1, "git", "the old frame must not overwrite the saved choice");
   assert.ok(w.view.pending);
   w.log.length = 0;
-  w.view.syncPanel({ id: "s1" }, panel(false), { active: "git" }, enabled);
+  w.view.syncRightSidebar({ id: "s1" }, rightSidebar(false), { active: "git" }, enabled);
   assert.equal(w.view.pending, null);
   assert.deepEqual(w.log, [], "arrival of the restored choice needs no storage write");
-  w.view.syncPanel({ id: "s1" }, panel(false), { active: "files" }, enabled);
+  w.view.syncRightSidebar({ id: "s1" }, rightSidebar(false), { active: "files" }, enabled);
   assert.deepEqual(w.log, [["storage", "panels", '{"s1":"files","s2":null,"s3":"gone"}']]);
   w.log.length = 0;
-  w.view.syncPanel({ id: "s1" }, panel(false), { active: "files" }, enabled);
+  w.view.syncRightSidebar({ id: "s1" }, rightSidebar(false), { active: "files" }, enabled);
   assert.deepEqual(w.log, [], "no change, no write");
   w.log.length = 0;
-  w.view.syncPanel({ id: "s2" }, panel(false), { active: "files" }, enabled);
+  w.view.syncRightSidebar({ id: "s2" }, rightSidebar(false), { active: "files" }, enabled);
   assert.deepEqual(w.runLog(), [["layout.hide", { id: "right-sidebar" }]]);
-  assert.equal(w.view.panels.s2, null, "pending hide must not remember the old visible tool");
+  assert.equal(w.view.rightSidebarTools.s2, null, "pending hide must not remember the old visible tool");
   w.log.length = 0;
-  w.view.syncPanel({ id: "s3" }, panel(true), { active: "files" }, enabled);
+  w.view.syncRightSidebar({ id: "s3" }, rightSidebar(true), { active: "files" }, enabled);
   assert.deepEqual(w.runLog(), [], "a tool that is not enabled keeps the layout's default");
-  w.view.syncPanel({ id: "s3" }, panel(true), { active: "files" }, enabled);
-  w.view.syncPanel({ id: "s5" }, panel(true), { active: "files" }, enabled);
-  assert.equal(w.view.panels.s5, null, "a hidden panel is remembered as hidden");
+  w.view.syncRightSidebar({ id: "s3" }, rightSidebar(true), { active: "files" }, enabled);
+  w.view.syncRightSidebar({ id: "s5" }, rightSidebar(true), { active: "files" }, enabled);
+  assert.equal(w.view.rightSidebarTools.s5, null, "a hidden right sidebar is remembered as hidden");
   w.log.length = 0;
-  w.view.syncPanel(null, panel(true), { active: "files" }, enabled);
-  w.view.syncPanel({ id: "s5" }, null, { active: "files" }, enabled);
+  w.view.syncRightSidebar(null, rightSidebar(true), { active: "files" }, enabled);
+  w.view.syncRightSidebar({ id: "s5" }, null, { active: "files" }, enabled);
   assert.deepEqual(w.log, []);
 });
 
-test("the landing page shows exactly when the active space has no tab", () => {
+test("the welcome page shows exactly when the active space has no tab", () => {
   const w = setup({ spaces: [{ id: "s1", active: true, tabs: [] }] });
   w.log.length = 0;
   w.render();
@@ -1475,7 +1475,7 @@ test("a render with an idle layout resets the terminal width once", async () => 
     ],
   );
   assert.equal(open.view.visibilityControllers.sidebar.openPx, 300);
-  assert.equal(open.view.visibilityControllers.panel.openPx, 410);
+  assert.equal(open.view.visibilityControllers.rightSidebar.openPx, 410);
 });
 
 test("a dialog copy that was not told at init still takes focus when it first renders", () => {
@@ -1492,12 +1492,12 @@ test("a dialog copy that was not told at init still takes focus when it first re
 test("a press that travels down over its own tab hands over and the tab stops reacting", () => {
   viewport();
   const w = setup({ panes: [pane("p1", "a"), pane("p2", "b"), pane("p3", "c")] });
-  const slot = pillOf(w.render(), "header--tab-b");
+  const slot = tabItemOf(w.render(), "header--tab-b");
   mouse(w, slot, "on_mouse_down", "left", event({ position: { x: 5, y: 10 } }));
   w.log.length = 0;
   mouse(
     w,
-    pillOf(w.render(), "header--tab-b"),
+    tabItemOf(w.render(), "header--tab-b"),
     "on_mouse_move",
     undefined,
     event({ position: { x: 5, y: 40 } }),
@@ -1509,22 +1509,22 @@ test("a press that travels down over its own tab hands over and the tab stops re
   );
 });
 
-test("a pending panel restore waits until the saved choice appears or the deadline expires", () => {
+test("a pending right sidebar restore waits until the saved choice appears or the deadline expires", () => {
   const w = setup();
   const { view, clock } = w;
   view.space = "s1";
-  view.panels.s1 = "changes";
+  view.rightSidebarTools.s1 = "changes";
   const sync = (active: string) =>
-    view.syncPanel({ id: "s1" }, {}, { active }, ["files", "changes"]);
+    view.syncRightSidebar({ id: "s1" }, {}, { active }, ["files", "changes"]);
   view.pending = { want: "changes", until: clock + 1 };
   sync("files");
-  assert.equal(view.panels.s1, "changes");
+  assert.equal(view.rightSidebarTools.s1, "changes");
   sync("changes");
   assert.equal(view.pending, null);
   view.pending = { want: "changes", until: clock };
   sync("files");
   assert.equal(view.pending, null);
-  assert.equal(view.panels.s1, "files");
+  assert.equal(view.rightSidebarTools.s1, "files");
 });
 
 test("a partial native sidebar transition completes at the fallback deadline", async () => {
@@ -1611,7 +1611,7 @@ test("the settings page shows the back and window controls off macOS, and both a
   assert.ok(byId(hiddenAgentSettingsSidebar, "agent-settings--exit-agent-settings-button"));
 });
 
-test("a settings page's rail width follows the panel's size, and a hidden panel gives no rail", () => {
+test("a settings page's right sidebar width follows the right sidebar's size, and a hidden rightSidebar gives no rail", () => {
   const w = setup({
     layout: {
       children: [
@@ -1651,7 +1651,7 @@ test("the native clocks and the pinned header measure through their own handlers
     false,
     "a clock reading with no motion changes nothing",
   );
-  assert.equal(w.view.visibilityControllers.panel.busy, false);
+  assert.equal(w.view.visibilityControllers.rightSidebar.busy, false);
 });
 
 test("a native motion that measures writes its samples, and a hidden node is shown while it grows", async () => {
@@ -1696,7 +1696,7 @@ test("a settings sidebar whose remembered width is unknown is released without m
   ]);
 });
 
-test("a panel or sidebar reporting a null width is not remembered as an open width", () => {
+test("a right sidebar or sidebar reporting a null width is not remembered as an open width", () => {
   const w = setup({
     layout: {
       children: [
@@ -1706,13 +1706,13 @@ test("a panel or sidebar reporting a null width is not remembered as an open wid
       ],
     },
   });
-  w.view.rememberPanelWidth({ size: { px: null as never } });
+  w.view.rememberRightSidebarWidth({ size: { px: null as never } });
   w.view.syncSidebarToggle(w.cx, { size: { px: null as never } });
   assert.deepEqual(
     w.log.filter(([kind, key]) => kind === "setShared" && (key as string).endsWith(".openPx")),
     [],
   );
-  assert.equal(w.view.visibilityControllers.panel.openPx, 0);
+  assert.equal(w.view.visibilityControllers.rightSidebar.openPx, 0);
   assert.equal(w.view.visibilityControllers.sidebar.openPx, 0);
 });
 

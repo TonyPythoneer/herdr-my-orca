@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { viewCommands } from "../../../src/composables/right-sidebar/panel-views.ts";
+import { viewCommands } from "../../../src/composables/right-sidebar/right-sidebar-tool-views.ts";
 
 test("revealing each panel view shows the panel and selects its child", () => {
   for (const [view, child] of [

@@ -4,7 +4,7 @@ import {
 } from "../../config/definitions/ui-ids/diff-ids.js";
 import { div, type Color, type NativeElement } from "gpui-kit";
 import { h_flex, Scrollbar, v_virtual_list } from "gpui-base";
-import { ROW, type DiffRow } from "../../services/source-control/diff-rows.js";
+import { DIFF_ROW_KIND, type DiffRow } from "../../services/source-control/diff-rows.js";
 import {
   DIFF_VIEWER__FONT_SIZE_PX,
   DIFF_VIEWER__ROW_GAP_PX,
@@ -25,7 +25,7 @@ export type DiffBodyTheme = {
 const TINT_ALPHA = "18";
 
 function diffRow({ kind, number, text }: DiffRow, t: DiffBodyTheme): NativeElement {
-  if (kind === ROW.hunk)
+  if (kind === DIFF_ROW_KIND.hunk)
     return div()
       .w_full()
       .px(DIFF_VIEWER__ROW_PADDING_PX)
@@ -35,7 +35,7 @@ function diffRow({ kind, number, text }: DiffRow, t: DiffBodyTheme): NativeEleme
       .bg(t.raised)
       .text_color(t.dim)
       .child(text);
-  if (kind === ROW.file)
+  if (kind === DIFF_ROW_KIND.file)
     return div()
       .w_full()
       .px(DIFF_VIEWER__ROW_PADDING_PX)
@@ -46,7 +46,7 @@ function diffRow({ kind, number, text }: DiffRow, t: DiffBodyTheme): NativeEleme
       .bg(t.selected)
       .text_color(t.foreground)
       .child(text);
-  if (kind === ROW.plain)
+  if (kind === DIFF_ROW_KIND.plain)
     return div()
       .w_full()
       .px(DIFF_VIEWER__ROW_PADDING_PX)
@@ -60,8 +60,8 @@ function diffRow({ kind, number, text }: DiffRow, t: DiffBodyTheme): NativeEleme
     .h(DIFF_VIEWER__ROW_HEIGHT_PX)
     .flex_none()
     .gap(DIFF_VIEWER__ROW_GAP_PX)
-    .when(kind === ROW.added, (e) => e.bg(`${t.ansi2}${TINT_ALPHA}`))
-    .when(kind === ROW.removed, (e) => e.bg(`${t.ansi1}${TINT_ALPHA}`))
+    .when(kind === DIFF_ROW_KIND.added, (e) => e.bg(`${t.ansi2}${TINT_ALPHA}`))
+    .when(kind === DIFF_ROW_KIND.removed, (e) => e.bg(`${t.ansi1}${TINT_ALPHA}`))
     .child(
       div()
         .w(DIFF_VIEWER__ROW_GUTTER_WIDTH_PX)

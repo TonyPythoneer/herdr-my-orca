@@ -41,7 +41,7 @@ export type TabArrows = {
 export type TabSlot = {
   naturalLeft: number;
   visualLeft: number;
-  docked: boolean;
+  stickyActiveTab: boolean;
   side: "start" | "end" | null;
   viewportWidth: number;
   maxScrollLeft: number;
@@ -91,8 +91,8 @@ export function tabBarStickyActiveTabLeft(
   return Math.min(Math.max(naturalLeft, 0), maxLeft);
 }
 
-function dockSide(docked: boolean, naturalLeft: number): "start" | "end" | null {
-  if (!docked) return null;
+function stickySide(stickyActiveTab: boolean, naturalLeft: number): "start" | "end" | null {
+  if (!stickyActiveTab) return null;
   return naturalLeft > 0 ? "end" : "start";
 }
 
@@ -113,13 +113,13 @@ export function tabBarActiveSlot({
 }: ActiveSlot): TabSlot {
   const naturalLeft = activeOffset - scrollLeft;
   const visualLeft = tabBarStickyActiveTabLeft(naturalLeft, viewportWidth, activeWidth);
-  const docked =
+  const stickyActiveTab =
     tabBarCanStickActiveTab(viewportWidth, activeWidth) && Math.abs(visualLeft - naturalLeft) > 0.5;
   return {
     naturalLeft,
     visualLeft,
-    docked,
-    side: dockSide(docked, naturalLeft),
+    stickyActiveTab,
+    side: stickySide(stickyActiveTab, naturalLeft),
     viewportWidth,
     maxScrollLeft: tabBarMaxScroll(viewportWidth, contentWidth),
   };

@@ -13,7 +13,7 @@ import { keys, machines, run, shared, theme, updates } from "herdr";
 import { themeColor } from "../../primitives/theme-color.js";
 import * as BottomStatusBarUI from "../../config/ui-settings/bottom-status-bar-layout.js";
 import { SPINNER__PERIOD_MS } from "../../config/ui-settings/primitives/ui-settings.js";
-import { PROVIDER_MARKS } from "../../config/definitions/usage-provider-marks.js";
+import { STATUS_BAR_PROVIDER_LOGO_ICONS } from "../../config/definitions/status-bar-provider-logo-icons.js";
 import { StatusUsageCoordinator } from "../../composables/bottom-status-bar/status-polling.js";
 import { WorktreeFollow } from "../../composables/bottom-status-bar/worktree-follow.js";
 import type { Cx } from "../../services/worktrees/follow-terminal.js";
@@ -168,7 +168,7 @@ function floatingWorkspaceTrigger(t: StatusTheme): NativeElement {
 }
 
 function providerLogoIcon(t: StatusTheme, provider: string, size: number): NativeElement {
-  const m = PROVIDER_MARKS[provider];
+  const m = STATUS_BAR_PROVIDER_LOGO_ICONS[provider];
   if (m?.image)
     return image(sharedAsset(`mods/orca-status-bar/${m.path}`))
       .w(size)
@@ -185,7 +185,7 @@ function providerLogoIcon(t: StatusTheme, provider: string, size: number): Nativ
     .flex()
     .items_center()
     .justify_center()
-    .text_size(BottomStatusBarUI.PROVIDER_LOGO_ICON__FALLBACK_TEXT_SIZE_PX)
+    .text_size(BottomStatusBarUI.PROVIDER_LOGO_ICON__INITIAL_TEXT_SIZE_PX)
     .text_color(t.muted)
     .child(letterFor(provider));
 }

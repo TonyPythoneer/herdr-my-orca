@@ -137,14 +137,14 @@ it("a migrated feature mod points at registered TypeScript sources and tests", (
   assert.equal(header.file, "src/components/right-sidebar/native-right-sidebar-header.ts");
   assert.deepEqual(index.mods["orca-right-sidebar-header"].files, [
     "src/components/right-sidebar/native-right-sidebar-header.ts",
-    "src/composables/right-sidebar/panel-gating.ts",
-    "src/composables/right-sidebar/panel-views.ts",
+    "src/composables/right-sidebar/right-sidebar-tool-gating.ts",
+    "src/composables/right-sidebar/right-sidebar-tool-views.ts",
   ]);
   assert.deepEqual(index.mods["orca-right-sidebar-header"].tests, [
     "test/components/header/golden.test.ts",
     "test/components/right-sidebar/main.test.ts",
-    "test/composables/right-sidebar/panel-gating.test.ts",
-    "test/composables/right-sidebar/panel-views.test.ts",
+    "test/composables/right-sidebar/right-sidebar-tool-gating.test.ts",
+    "test/composables/right-sidebar/right-sidebar-tool-views.test.ts",
     "test/config/definitions/layout-ids.test.ts",
   ]);
 });

@@ -1,7 +1,7 @@
 import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { LAYOUT__RIGHT_SIDEBAR_BODY_ID, LAYOUT__RIGHT_SIDEBAR_ID } from "./layout-ids.js";
 
-                                               
+                                                            
 const VIEW_REVEALS = {
 	files: { child: "files" },
 	search: {

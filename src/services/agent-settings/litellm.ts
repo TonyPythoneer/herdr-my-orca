@@ -1,6 +1,6 @@
 import { appHome, exec, writeTextFile } from "herdr";
 import { LITELLM_GATEWAY_SCRIPT } from "../../config/definitions/agent-launch-storage.js";
-import { AGENT_SETTINGS__LITELLM_GATEWAY_TIMEOUT_MS } from "../../config/system-settings/agent-settings-probes.js";
+import { AGENT_SETTINGS__LITELLM_GATEWAY_TIMEOUT_MS } from "../../config/system-settings/agent-settings-timeouts.js";
 import { errorText } from "./run-summary.js";
 
 export const LITELLM_MODES = ["local", "remote", "quickstart"] as const;
@@ -46,11 +46,11 @@ function gatewayScript(): string {
   return `${appHome()}/${LITELLM_GATEWAY_SCRIPT}`;
 }
 
-function errorDetail(result: { stdout?: string } | null | undefined, fallback: string): string {
+function errorDetail(result: { stdout?: string } | null | undefined, defaultMessage: string): string {
   try {
-    return JSON.parse(result?.stdout ?? "").error ?? fallback;
+    return JSON.parse(result?.stdout ?? "").error ?? defaultMessage;
   } catch {
-    return fallback;
+    return defaultMessage;
   }
 }
 

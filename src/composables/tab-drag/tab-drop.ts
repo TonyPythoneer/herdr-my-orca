@@ -17,12 +17,12 @@ import { find, layoutTree, scaledWidth, visibleSize, zoomOf } from "../tab-bar/h
 import type { Point } from "../../services/desktop/layout-types.js";
 import {
   TAB_DRAG__DROP_STILL_TICK_COUNT,
-  TAB_DRAG__LEFT_SIDEBAR_FALLBACK_PX,
+  TAB_DRAG__LEFT_SIDEBAR_DEFAULT_WIDTH_PX,
   TAB_DRAG__MOUNT_POLL_LIMIT,
   TAB_DRAG__POLL_INTERVAL_MS,
   TAB_DRAG__STATUS_BAR_HEIGHT_PX,
 } from "../../config/system-settings/tab-drag-policy.js";
-import { TAB_BAR__RIGHT_PANEL_DEFAULT_OPEN_PX } from "../../config/ui-settings/header/tab-bar.js";
+import { TAB_BAR__RIGHT_SIDEBAR_DEFAULT_OPEN_PX } from "../../config/ui-settings/header/tab-bar.js";
 
 export const DROP_KEY = "orca-header.drop";
 
@@ -100,12 +100,12 @@ export function dropHalf(
   return { left: halfWidth, top: 0, width: width - halfWidth, height };
 }
 
-function containsPointer(panel: Box, at: Point): boolean {
+function containsPointer(tabBarBox: Box, at: Point): boolean {
   return (
-    at.x >= panel.left &&
-    at.x <= panel.left + panel.width &&
-    at.y >= panel.top &&
-    at.y <= panel.top + panel.height
+    at.x >= tabBarBox.left &&
+    at.x <= tabBarBox.left + tabBarBox.width &&
+    at.y >= tabBarBox.top &&
+    at.y <= tabBarBox.top + tabBarBox.height
   );
 }
 
@@ -154,9 +154,9 @@ function sampleDrop(
   tabBar: DropTabBar,
   poll: { lastZone: Zone | null },
 ): Zone | null {
-  const panel = { left: tabBar.x, top: tabBar.y, width: tabBar.width, height: tabBar.height };
-  const inside = containsPointer(panel, at);
-  const zone = inside ? edgeZone(panel, at, tabBar.tabBarHeight) : null;
+  const tabBarBox = { left: tabBar.x, top: tabBar.y, width: tabBar.width, height: tabBar.height };
+  const inside = containsPointer(tabBarBox, at);
+  const zone = inside ? edgeZone(tabBarBox, at, tabBar.tabBarHeight) : null;
   trackPointer(record, at);
   if (zone !== poll.lastZone) {
     poll.lastZone = zone;
@@ -263,7 +263,7 @@ export function dropResolve(zone: Zone | null | undefined, cx: AsyncContext | un
   moveTabToSplit(fromTabId, zone, cx, fromTerminal);
 }
 
-export function panelRect(
+export function rightSidebarRect(
   top: number,
   tabBarHeight: number,
 ): (Box & { tabBarHeight: number }) | null {
@@ -271,10 +271,10 @@ export function panelRect(
   if (!vp) return null;
   const root = layoutTree();
   const sidebar = find(root, "left-sidebar");
-  const panel = find(root, "right-sidebar");
+  const rightSidebar = find(root, "right-sidebar");
   const zoom = zoomOf();
-  const left = scaledWidth(sidebar, TAB_DRAG__LEFT_SIDEBAR_FALLBACK_PX, zoom);
-  const right = scaledWidth(panel, TAB_BAR__RIGHT_PANEL_DEFAULT_OPEN_PX, zoom);
+  const left = scaledWidth(sidebar, TAB_DRAG__LEFT_SIDEBAR_DEFAULT_WIDTH_PX, zoom);
+  const right = scaledWidth(rightSidebar, TAB_BAR__RIGHT_SIDEBAR_DEFAULT_OPEN_PX, zoom);
   const status = find(root, "bottom-bar");
   const bottom = visibleSize(status, TAB_DRAG__STATUS_BAR_HEIGHT_PX) / zoom;
   return {

@@ -12,7 +12,7 @@ import {
   LAYOUT__CENTER_STACK_ID,
   LAYOUT__TERMINALS_PAGE_ID,
 } from "../../config/definitions/layout-ids.js";
-import { AGENT_SETTINGS__STATUS_POLL_INTERVAL_MS } from "../../config/system-settings/agent-settings-probes.js";
+import { AGENT_SETTINGS__STATUS_POLL_INTERVAL_MS } from "../../config/system-settings/agent-settings-timeouts.js";
 import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "../../config/system-settings/keyboard.js";
 import { SettingsToggleSwitch } from "../../primitives/settings-toggle-switch.js";
 import {
@@ -39,7 +39,7 @@ import {
   AGENT_SETTINGS__AGENT_CATALOG_LIST_ID_PREFIX,
 } from "../../config/definitions/ui-ids/agent-settings-page-ids.js";
 import {
-  AGENT_SETTINGS__LIST_ROW_HEIGHT_PX,
+  AGENT_SETTINGS__LIST_ITEM_HEIGHT_PX,
   AGENT_SETTINGS__PERMISSION_NOTICE_DURATION_MS,
   AGENT_SETTINGS__SAVED_NOTICE_DURATION_MS,
 } from "../../config/ui-settings/agent-settings/agent-settings-page-layout.js";
@@ -81,7 +81,7 @@ import {
   defaultPermissionNotice,
   planDefaultPermission,
 } from "../../services/agent-settings/permission-plan.js";
-import {} from "../../config/system-settings/agent-settings-probes.js";
+import {} from "../../config/system-settings/agent-settings-timeouts.js";
 import {
   addProviderRecord,
   deleteProviderRecord,
@@ -132,7 +132,7 @@ import {
 } from "./agent-settings-types.js";
 import {
   applyFreshInstalled,
-  probeFreshInstalled,
+  checkFreshlyInstalled,
   readDiskInventory,
   splitInventory,
   type DiskRead,
@@ -185,19 +185,19 @@ const INSTALL_IDENTITY = ["path", "real", "npm", "root"] as const;
 const SESSION_STARTED_MESSAGE =
   "A session started while you were confirming. Close it before uninstalling.";
 
-const ROW_MOVES: Record<"down" | "up" | "home" | "end", (at: number, count: number) => number> = {
+const LIST_ITEM_MOVES: Record<"down" | "up" | "home" | "end", (at: number, count: number) => number> = {
   down: (at, count) => (at + 1) % count,
   up: (at, count) => (at <= 0 ? count - 1 : at - 1),
   home: () => 0,
   end: (_at, count) => count - 1,
 };
 
-function isRowMove(key: string): key is keyof typeof ROW_MOVES {
-  return Object.hasOwn(ROW_MOVES, key);
+function isListItemMove(key: string): key is keyof typeof LIST_ITEM_MOVES {
+  return Object.hasOwn(LIST_ITEM_MOVES, key);
 }
 
-const rowMove = (key: string): ((at: number, count: number) => number) | null =>
-  isRowMove(key) ? ROW_MOVES[key] : null;
+const listItemMove = (key: string): ((at: number, count: number) => number) | null =>
+  isListItemMove(key) ? LIST_ITEM_MOVES[key] : null;
 
 function hasStringKey(value: unknown): value is { key: string } {
   return (
@@ -534,7 +534,7 @@ export default class AgentManager extends View {
       const disk = await readDiskInventory();
       if (gen !== this.refreshGen) return;
       this.applyDiskRead(disk);
-      const fresh = await this.probeFresh();
+      const fresh = await this.checkFreshlyInstalled();
       if (gen !== this.refreshGen) return;
       if (fresh) {
         this.agents = applyFreshInstalled(this.agents, fresh);
@@ -569,10 +569,10 @@ export default class AgentManager extends View {
     if (failure && !this.agents) this.loading = false;
   }
 
-  async probeFresh(): Promise<Map<string, boolean> | null> {
+  async checkFreshlyInstalled(): Promise<Map<string, boolean> | null> {
     if (!this.agents?.length) return null;
     try {
-      const fresh = await probeFreshInstalled(this.allRows().all, await this.shellPath());
+      const fresh = await checkFreshlyInstalled(this.allRows().all, await this.shellPath());
       this.freshWarning = null;
       return fresh;
     } catch (error) {
@@ -854,7 +854,7 @@ export default class AgentManager extends View {
   }
 
   async recheckAgent(key: string): Promise<boolean> {
-    const fresh = await probeFreshInstalled(this.allRows().all, await this.shellPath());
+    const fresh = await checkFreshlyInstalled(this.allRows().all, await this.shellPath());
     if (!fresh) throw new Error("There is no executable to check.");
     this.agents = applyFreshInstalled(this.agents, fresh);
     this.cache();
@@ -1646,7 +1646,7 @@ export default class AgentManager extends View {
       0,
       rows.findIndex((row) => row.key === this.sidebarSelection),
     );
-    const move = rowMove(key);
+    const move = listItemMove(key);
     if (move) this.selectSidebarRow(rows[move(at, rows.length)].key, cx);
     else if (key === KEYBOARD__ENTER_KEY) this.selectSidebarRow(rows[at].key, cx);
     else if (key === "space" || key === " ") {
@@ -1669,7 +1669,7 @@ export default class AgentManager extends View {
     },
     cx: Context,
   ): boolean {
-    const move = rowMove(key);
+    const move = listItemMove(key);
     if (move) this.focusKey = rows[move(at, rows.length)].key;
     else if (key === "space" || key === " ") this.toggleEnabled(current, cx);
     else if (key.toLowerCase() === "r") this.refresh(cx);
@@ -1800,7 +1800,7 @@ export default class AgentManager extends View {
       .child(
         h_flex()
           .w_full()
-          .h(AGENT_SETTINGS__LIST_ROW_HEIGHT_PX - 12)
+          .h(AGENT_SETTINGS__LIST_ITEM_HEIGHT_PX - 12)
           .my(6)
           .px(18)
           .gap(12)
@@ -1854,7 +1854,7 @@ export default class AgentManager extends View {
       return commandText()
         .when(quiet, (el) => el.opacity(0.45))
         .child(effective);
-    const fallback = commandText().child(effective);
+    const effectiveCommandText = commandText().child(effective);
     return h_flex()
       .min_w(0)
       .gap(6)
@@ -1869,7 +1869,7 @@ export default class AgentManager extends View {
           .child(formatArgv(row.defaultCmd)),
       )
       .when(row.override, (el) =>
-        el.child(div().flex_none().text_size(11).text_color(t.dim).child("→")).child(fallback),
+        el.child(div().flex_none().text_size(11).text_color(t.dim).child("→")).child(effectiveCommandText),
       );
   }
 

@@ -66,13 +66,13 @@ const THEME: Record<string, string> = Object.fromEntries(
 const node = (id: string, extra: Record<string, unknown> = {}) => ({ id, ...extra });
 const LAYOUT = ({
   sidebar = {},
-  panel = {},
+  rightSidebar = {},
   main = { active: "terminals" },
   status = {},
   lights,
 }: {
   sidebar?: Record<string, unknown>;
-  panel?: Record<string, unknown>;
+  rightSidebar?: Record<string, unknown>;
   main?: Record<string, unknown>;
   status?: Record<string, unknown>;
   lights?: number[];
@@ -86,7 +86,7 @@ const LAYOUT = ({
       ...main,
       children: [node("header", { size: { px: 36 } })],
     }),
-    node("right-sidebar", { size: { px: 350 }, ...panel }),
+    node("right-sidebar", { size: { px: 350 }, ...rightSidebar }),
     node("right-sidebar-body", { active: "files" }),
     node("bottom-bar", { size: { px: 24 }, ...status }),
   ],
@@ -227,7 +227,7 @@ const SCENARIOS: Scenario[] = [
   ["single plain tab", { window: MAC, spaces: [SPACE([tab("a", { active: true })])] }],
   [
     "sidebar hidden",
-    { window: MAC, layout: LAYOUT({ sidebar: { hidden: true }, panel: { hidden: true } }) },
+    { window: MAC, layout: LAYOUT({ sidebar: { hidden: true }, rightSidebar: { hidden: true } }) },
   ],
   [
     "sidebar hidden then shown",
@@ -259,23 +259,23 @@ const SCENARIOS: Scenario[] = [
     },
   ],
   [
-    "panel hidden",
+    "right sidebar hidden",
     {
       window: MAC,
-      layout: LAYOUT({ panel: { hidden: true } }),
+      layout: LAYOUT({ rightSidebar: { hidden: true } }),
       shared: { "workspace.panels": ["files", "git"] },
     },
   ],
   [
-    "landing stack",
+    "welcome stack",
     { window: MAC, spaces: [SPACE([])], layout: LAYOUT({ main: { active: "landing" } }) },
   ],
   [
-    "remembered panel",
+    "remembered right sidebar",
     {
       window: MAC,
-      state: { panels: { s1: "git" } },
-      layout: LAYOUT({ panel: { hidden: true } }),
+      state: { rightSidebarTools: { s1: "git" } },
+      layout: LAYOUT({ rightSidebar: { hidden: true } }),
       shared: { "workspace.panels": ["files", "git"] },
     },
   ],
@@ -283,15 +283,15 @@ const SCENARIOS: Scenario[] = [
     "remembered hide",
     {
       window: MAC,
-      state: { panels: { s1: null } },
+      state: { rightSidebarTools: { s1: null } },
       shared: { "workspace.panels": ["files", "git"] },
     },
   ],
-  ["sidebar hidden, panel shown", { window: MAC, layout: LAYOUT({ sidebar: { hidden: true } }) }],
+  ["sidebar hidden, right sidebar shown", { window: MAC, layout: LAYOUT({ sidebar: { hidden: true } }) }],
   ["narrow sidebar", { window: MAC, layout: LAYOUT({ sidebar: { size: { px: 90 } } }) }],
   [
-    "panel hidden, zoom 2",
-    { window: MAC, layout: LAYOUT({ panel: { hidden: true } }), settings: { zoom: 2 } },
+    "right sidebar hidden, zoom 2",
+    { window: MAC, layout: LAYOUT({ rightSidebar: { hidden: true } }), settings: { zoom: 2 } },
   ],
   [
     "native pinned",
@@ -309,7 +309,7 @@ const SCENARIOS: Scenario[] = [
       steps: [
         (t) => {
           t.visibilityControllers.sidebar.clockPx = 77;
-          t.visibilityControllers.panel.clockPx = 55;
+          t.visibilityControllers.rightSidebar.clockPx = 55;
         },
       ],
     },
@@ -321,13 +321,13 @@ const SCENARIOS: Scenario[] = [
       steps: [
         (t) => {
           t.visibilityControllers.sidebar.busy = true;
-          t.visibilityControllers.panel.busy = true;
+          t.visibilityControllers.rightSidebar.busy = true;
         },
       ],
     },
   ],
   ["main already flexible", { window: MAC, layout: LAYOUT({ main: { size: undefined } }) }],
-  ["pending toggles", { window: MAC, state: { wantToggle: 3, wantPanelToggle: 2 } }],
+  ["pending toggles", { window: MAC, state: { wantToggle: 3, wantRightSidebarToggle: 2 } }],
   ["overflow", { window: MAC, state: overflow, panes: AGENTS }],
   ["overflow scrolled", { window: MAC, state: { ...overflow, scrollX: 100, activeTabId: "a" } }],
   [
@@ -535,7 +535,13 @@ test("golden render and commands over the state matrix", () => {
   const copyMappedRender = [...STICKY_COPY_ID_PREFIXES].reduce(
     (render, [current, previous]) =>
       render.replaceAll(new RegExp(`"${current}([^"]+)"`, "g"), `"${previous}$1-dock"`),
-    text,
+    [
+      ['"name": "welcome stack"', '"name": "landing stack"'],
+      ['"name": "right sidebar hidden"', '"name": "panel hidden"'],
+      ['"name": "remembered right sidebar"', '"name": "remembered panel"'],
+      ['"name": "sidebar hidden, right sidebar shown"', '"name": "sidebar hidden, panel shown"'],
+      ['"name": "right sidebar hidden, zoom 2"', '"name": "panel hidden, zoom 2"'],
+    ].reduce((render, [current, previous]) => render.replaceAll(current, previous), text),
   );
   const previousRender = [...HISTORICAL_ID_PREFIXES]
     .reduce((render, [current, previous]) => render.replaceAll(current, previous), copyMappedRender)

@@ -1,18 +1,18 @@
 import { exec, home, knownAgents, watchFolder } from "herdr";
-import { PROVIDER_ORDER } from "../../config/definitions/usage-provider-marks.js";
+import { PROVIDER_ORDER } from "../../config/definitions/status-bar-provider-logo-icons.js";
 import { BOTTOM_STATUS_BAR__WATCHED_USAGE_FOLDERS } from "../../config/system-settings/bottom-status-bar-policy.js";
 import type { Cx } from "../worktrees/follow-terminal.js";
-import { probeLocal } from "./local-usage.js";
-import { probeAllProviders, type UsageReading } from "./usage.js";
+import { checkLocalUsage } from "./local-usage.js";
+import { checkAllProviderUsage, type UsageReading } from "./usage.js";
 
 export async function readProviderUsage(): Promise<UsageReading[]> {
-  const { providers } = await probeAllProviders({ exec, home: home() });
+  const { providers } = await checkAllProviderUsage({ exec, home: home() });
   const installed = await knownAgents()
     .then(
       (agents) => new Set(agents.filter((agent) => agent.installed).map((agent) => agent.run[0])),
     )
     .catch(() => null);
-  return [...(await probeLocal(exec, installed)), ...providers];
+  return [...(await checkLocalUsage(exec, installed)), ...providers];
 }
 
 export function watchUsageFolders(cx: Cx, onChange: (cx: Cx) => void): () => void {

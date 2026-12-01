@@ -289,7 +289,7 @@ function firstPaintDisabled(
   return new Set(Array.isArray(inventory?.disabled) ? inventory.disabled : disabledAgents);
 }
 
-export default class NewMenu extends View {
+export default class NewTabMenu extends View {
   catalog = createNewTabMenuAgentCatalog();
   modelSelection = createNewTabMenuModelSelection();
   at = 0;

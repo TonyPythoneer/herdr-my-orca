@@ -5,10 +5,10 @@ import { LAYOUT__CENTER_STACK_ID, LAYOUT__TERMINALS_PAGE_ID } from "./layout-ids
 import { SIDEBAR_PROJECTS__MAX_RETAINED_OPERATIONS_COUNT, SIDEBAR_PROJECTS__NEW_CHECK_INTERVAL_MS, SIDEBAR_PROJECTS__SAVED_CHECK_INTERVAL_MS, SIDEBAR_PROJECTS__STALE_CHECK_TTL_MS, SIDEBAR_PROJECTS__WORKSPACE_REFRESH_INTERVAL_MS } from "./sidebar-projects-policy.js";
 import { PULL_REQUEST__LOOKUP_PAGE_SIZE_COUNT, PULL_REQUEST__MAX_INFLIGHT_LOOKUPS_COUNT } from "./git-review-policy.js";
 import { avatarFile, ensureAvatar, tint } from "./project.js";
-import { repoMark } from "./project-mark.js";
+import { repositoryLogoIcon } from "./repository-logo-icon.js";
 import { isFolderMissing, listPullRequests, listRepositoryWorktrees, openUrl, readBranchStatus, readGitInfo, reviewFromPullRequests } from "./git-identity.js";
 import { getProjectGroupHeaderPaddingLeft } from "./indentation.js";
-import { tip, tipMark } from "./tip.js";
+import { tip, tipIcon } from "./tip.js";
 import { enter, focusRoot, focusedStopId, stop, stopsInit, within } from "./focus.js";
 import { activeReviewKeys, agentsByRow, foldKey, forgetProject, groupSpaceIds, parseWorktreeList, place, planRenderRows, projectWorktreePlan, pruneGitCache, readPair as readPair$1, where } from "./worktree-plan.js";
 import { workspaceCard } from "./workspace-card.js";
@@ -128,7 +128,7 @@ var Spaces = class extends View {
 	folded;
 	expandedAgents;
 	unread;
-	laneHot;
+	statusIndicatorColumnHot;
 	hoveredTipId;
 	hoveredRepo;
 	retainedKeyboardMode;
@@ -205,7 +205,7 @@ var Spaces = class extends View {
 		this.foldedRepos = new Set(stored("repos.folded", []));
 		this.expandedAgents = new Set(stored("agents.expanded", []));
 		this.unread = new Set(stored("spaces.unread.v1", []));
-		this.laneHot = null;
+		this.statusIndicatorColumnHot = null;
 	}
 	startWorkspaceRefresh(cx) {
 		this.refreshMachines(cx);
@@ -290,7 +290,7 @@ var Spaces = class extends View {
 			this.hoveredTipId?.endsWith(key) ? this.hoveredTipId : null,
 			this.hoveredRepo === fold,
 			this.menuKey === fold,
-			this.laneHot === key,
+			this.statusIndicatorColumnHot === key,
 			this.pressedWorkspaceId === key,
 			this.dropTargetWorkspaceId === key,
 			this.dropTargetWorkspaceId === key ? [this.pressedWorkspaceId, this.pressedWorkspaceId ? this.rowIndex?.get(this.pressedWorkspaceId) : void 0] : null,
@@ -354,7 +354,7 @@ var Spaces = class extends View {
 			this.loaded = true;
 			this.notify(cx);
 		}
-		this.settleRows(cx);
+		this.stabilizeRows(cx);
 		const now2 = {
 			spaces: sp.map((s) => `${s.id}:${s.status}`).join(","),
 			agents: agents().map((a) => `${a.address}:${a.status}`).join(",")
@@ -378,7 +378,7 @@ var Spaces = class extends View {
 			keys
 		});
 		this.addReturningHosts(due, keys);
-		if (window()?.active) this.addStaleFallbacks(due, keys, now);
+		if (window()?.active) this.addStaleRechecks(due, keys, now);
 		return due;
 	}
 	needsFirstLook(key) {
@@ -405,7 +405,7 @@ var Spaces = class extends View {
 			this.ready[name] = ready;
 		}
 	}
-	addStaleFallbacks(due, keys, now) {
+	addStaleRechecks(due, keys, now) {
 		for (const k of keys) if ((k in this.git || this.unsure.has(k)) && !this.folded.has(readPair(k)[0]) && now - (this.checked[k] ?? 0) > 6e4) due.add(k);
 	}
 	sameRepo(key, keys) {
@@ -671,7 +671,7 @@ var Spaces = class extends View {
 		this.rowIndex = plan.rowIndex;
 		return plan.visibleRows;
 	}
-	settleRows(cx) {
+	stabilizeRows(cx) {
 		const out = this.ordered();
 		const keys = activeReviewKeys(out);
 		const signature = JSON.stringify(keys);
@@ -802,11 +802,11 @@ var Spaces = class extends View {
 	}
 	workspaceHostDetails(m, status, t, slug) {
 		const { machine, connected } = status;
-		return h_flex().flex_1().min_w(0).gap(6).items_center().child(div().min_w(0).truncate().child(m ?? "This computer")).child(tipMark(this, t, {
+		return h_flex().flex_1().min_w(0).gap(6).items_center().child(div().min_w(0).truncate().child(m ?? "This computer")).child(tipIcon(this, t, {
 			id: `machine-state-${slug}`,
 			triggerId: `${SIDEBAR_PROJECTS__MACHINE_STATE_ID_PREFIX}${slug}`,
 			label: connected ? "Connected" : this.workspaceHostState(machine).replace(/^./, (c) => c.toUpperCase()),
-			mark: div().size(6).rounded_full().flex_none().bg(connected ? t.ansi2 : t.dim)
+			statusIcon: div().size(6).rounded_full().flex_none().bg(connected ? t.ansi2 : t.dim)
 		}));
 	}
 	workspaceHostState(machine) {
@@ -916,7 +916,7 @@ var Spaces = class extends View {
 			if (on) this.hoveredRepo = key;
 			else if (this.hoveredRepo === key) this.hoveredRepo = null;
 			this.notify(cx);
-		}).child(repoMark(16, g?.owner ?? null)).child(div().min_w(0).flex_1().truncate().text_size(13).font_semibold().line_height("16px").text_color(t.foreground).child(g?.name ?? w.name ?? "")).child(this.headerActions(w, g, {
+		}).child(repositoryLogoIcon(16, g?.owner ?? null)).child(div().min_w(0).flex_1().truncate().text_size(13).font_semibold().line_height("16px").text_color(t.foreground).child(g?.name ?? w.name ?? "")).child(this.headerActions(w, g, {
 			id,
 			key,
 			folded,

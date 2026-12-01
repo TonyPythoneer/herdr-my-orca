@@ -14,9 +14,9 @@ import {
 
 type DragStart = { x: number; y: number; pane: string; terminal: string | null; time: number };
 
-const pointerAt = (fallback: Point | null = null): Point | null =>
+const pointerAt = (defaultPoint: Point | null = null): Point | null =>
   typeof window === "undefined"
-    ? fallback
+    ? defaultPoint
     : Reflect.apply(Reflect.get(window, "mouse_position"), window, []);
 
 const tabBarBottom = (): number => PANE_HEADER__TAB_BAR_HEIGHT_PX * Number(settings().zoom || 1);

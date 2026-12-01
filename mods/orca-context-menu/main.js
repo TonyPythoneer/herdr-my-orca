@@ -9,7 +9,7 @@ import { itemIdentity, section } from "./context-menu.js";
 import { closeOthersTabIds, closeTab as closeTab$1, deleteTabsConfirmation, moveTabToSplit, owningSpace, panesOfTab, tabsOf, unpinnedTabs, unsplitToTab } from "./tab-context-menu-actions.js";
 import { items } from "./context-menu-items.js";
 import { themeColor } from "./theme-color.js";
-import { CONTEXT_MENU__ACTION_LABEL, CONTEXT_MENU__COMMAND_ID, CONTEXT_MENU__CONFIRM_DIALOG_SIZE_PX, CONTEXT_MENU__CONFIRM_KIND, CONTEXT_MENU__DESTRUCTIVE_COLOR, CONTEXT_MENU__FORK_DIALOG_SIZE_PX, CONTEXT_MENU__HANDOFF_DIALOG_SIZE_PX, CONTEXT_MENU__ICON_SIZE_PX, CONTEXT_MENU__OVERLAY_KIND, CONTEXT_MENU__ROOT_PADDING_PX, CONTEXT_MENU__ROOT_TEXT_SIZE_PX, CONTEXT_MENU__ROW_GAP_PX, CONTEXT_MENU__ROW_HEIGHT_PX, CONTEXT_MENU__ROW_HORIZONTAL_PADDING_PX, CONTEXT_MENU__ROW_INSET_LEFT_PX, CONTEXT_MENU__ROW_RADIUS_PX, CONTEXT_MENU__SECTION_LABEL_PADDING_PX, CONTEXT_MENU__SECTION_LABEL_TEXT_SIZE_PX, CONTEXT_MENU__SEPARATOR_MARGIN_Y_PX, CONTEXT_MENU__SHORTCUT_PADDING_LEFT_PX, CONTEXT_MENU__TAB_HEADER_GAP_PX, CONTEXT_MENU__TAB_HEADER_PADDING_PX, CONTEXT_MENU__TAB_HEADER_PIN_ICON_SIZE_PX, CONTEXT_MENU__TAB_HEADER_PIN_PADDING_PX, CONTEXT_MENU__TAB_HEADER_PIN_RADIUS_PX, CONTEXT_MENU__TAB_HEADER_TITLE_GAP_PX, CONTEXT_MENU__TAB_HEADER_TITLE_TEXT_SIZE_PX, CONTEXT_MENU__TAB_HEADER_WHERE_TEXT_SIZE_PX, CONTEXT_MENU__TAB_ROW_HEIGHT_PX, CONTEXT_MENU__TARGET_KIND, CONTEXT_MENU__WORKTREE_CONFIRM_DIALOG_SIZE_PX, CONTEXT_MENU__WORKTREE_PICKER_DIALOG_SIZE_PX } from "./constants.js";
+import { CONTEXT_MENU__ACTION_LABEL, CONTEXT_MENU__COMMAND_ID, CONTEXT_MENU__CONFIRM_DIALOG_SIZE_PX, CONTEXT_MENU__CONFIRM_KIND, CONTEXT_MENU__DESTRUCTIVE_COLOR, CONTEXT_MENU__FORK_DIALOG_SIZE_PX, CONTEXT_MENU__HANDOFF_DIALOG_SIZE_PX, CONTEXT_MENU__ICON_SIZE_PX, CONTEXT_MENU__INDENTED_ROW_PADDING_LEFT_PX, CONTEXT_MENU__OVERLAY_KIND, CONTEXT_MENU__ROOT_PADDING_PX, CONTEXT_MENU__ROOT_TEXT_SIZE_PX, CONTEXT_MENU__ROW_GAP_PX, CONTEXT_MENU__ROW_HEIGHT_PX, CONTEXT_MENU__ROW_HORIZONTAL_PADDING_PX, CONTEXT_MENU__ROW_RADIUS_PX, CONTEXT_MENU__SECTION_LABEL_PADDING_PX, CONTEXT_MENU__SECTION_LABEL_TEXT_SIZE_PX, CONTEXT_MENU__SEPARATOR_MARGIN_Y_PX, CONTEXT_MENU__SHORTCUT_PADDING_LEFT_PX, CONTEXT_MENU__TAB_HEADER_GAP_PX, CONTEXT_MENU__TAB_HEADER_PADDING_PX, CONTEXT_MENU__TAB_HEADER_PIN_ICON_SIZE_PX, CONTEXT_MENU__TAB_HEADER_PIN_PADDING_PX, CONTEXT_MENU__TAB_HEADER_PIN_RADIUS_PX, CONTEXT_MENU__TAB_HEADER_TITLE_GAP_PX, CONTEXT_MENU__TAB_HEADER_TITLE_TEXT_SIZE_PX, CONTEXT_MENU__TAB_HEADER_WHERE_TEXT_SIZE_PX, CONTEXT_MENU__TAB_ROW_HEIGHT_PX, CONTEXT_MENU__TARGET_KIND, CONTEXT_MENU__WORKTREE_CONFIRM_DIALOG_SIZE_PX, CONTEXT_MENU__WORKTREE_PICKER_DIALOG_SIZE_PX } from "./constants.js";
 import { closeGroup, copyName as copyName$1, copyPath as copyPath$1, forgetProject, openTerminalInSpace, toggleUnread, workspaceFolder } from "./workspace-context-menu-actions.js";
 import { closeSplitPanes as closeSplitPanes$1, copyContext as copyContext$1, focusPane, readTerminalBuffer, runPaneCommand, splitPane as splitPane$1, splitThenSwap as splitThenSwap$1, swapPane, writeTerminalInput, zoomPane } from "./terminal-context-menu-actions.js";
 import { View, div, svg } from "gpui-kit";
@@ -123,7 +123,7 @@ function keyHint(chord) {
 		m = /^(cmd|ctrl|alt|shift)-/.exec(rest);
 	}
 	if (held.size === 0) return rest;
-	return MODIFIER_KEY_SYMBOLS.filter(([name]) => held.has(name)).map(([, glyph]) => glyph).join("") + rest.toUpperCase();
+	return MODIFIER_KEY_SYMBOLS.filter(([name]) => held.has(name)).map(([, symbol]) => symbol).join("") + rest.toUpperCase();
 }
 function tabLabel(tab, pane) {
 	return tab.named ? tab.name ?? "Terminal" : pane?.title || pane?.program?.name || tab.name || "Terminal";
@@ -150,7 +150,7 @@ const CLOSE_ROW_COMMANDS = [
 function closeRow(p, it) {
 	return p?.tab === CONTEXT_MENU__TARGET_KIND.tab && CLOSE_ROW_COMMANDS.includes(it[1]);
 }
-const INSET_COMMANDS = [
+const INDENTED_COMMANDS = [
 	CONTEXT_MENU__COMMAND_ID.copyTabId,
 	CONTEXT_MENU__COMMAND_ID.closeOthers,
 	CONTEXT_MENU__COMMAND_ID.closeRight,
@@ -371,14 +371,14 @@ var Menu = class extends View {
 		const red = !off && isDestructive(p, it);
 		const current = i === this.at && !off;
 		const warn = closeRow(p, it) && current;
-		const inset = INSET_COMMANDS.includes(it[1]);
+		const indented = INDENTED_COMMANDS.includes(it[1]);
 		const accent = red || warn;
-		return v_flex().when(section(p, list, i), (el) => el.child(div().mx(10).my(5).h(1).bg(t.border))).child(h_flex().id(`${CONTEXT_MENU__COMMAND_ID_PREFIX}${itemIdentity(it[1], it[2], p?.target)}`).h(p?.tab === CONTEXT_MENU__TARGET_KIND.tab ? 30 : 24).px(10).when(inset, (el) => el.pl(32)).gap(8).rounded(6).items_center().justify_between().line_height("16px").whitespace_nowrap().text_color(rowColor(accent, off, look)).when(current, (el) => el.bg(accent ? `${bad}1a` : t.selected)).on_hover((hovered, cx) => {
+		return v_flex().when(section(p, list, i), (el) => el.child(div().mx(10).my(5).h(1).bg(t.border))).child(h_flex().id(`${CONTEXT_MENU__COMMAND_ID_PREFIX}${itemIdentity(it[1], it[2], p?.target)}`).h(p?.tab === CONTEXT_MENU__TARGET_KIND.tab ? 30 : 24).px(10).when(indented, (el) => el.pl(32)).gap(8).rounded(6).items_center().justify_between().line_height("16px").whitespace_nowrap().text_color(rowColor(accent, off, look)).when(current, (el) => el.bg(accent ? `${bad}1a` : t.selected)).on_hover((hovered, cx) => {
 			if (hovered && !off && this.at !== i) {
 				this.at = i;
 				cx.notify();
 			}
-		}).on_click((_e, cx) => this.choose(it, cx)).when(!inset, (el) => el.child(svg(menuIcon(it, zoomed)).size(14).flex_none().text_color(accent ? bad : t.muted))).child(div().flex_1().min_w(0).truncate().child(it[0])).child(shortcutElement(p, it, t.muted)));
+		}).on_click((_e, cx) => this.choose(it, cx)).when(!indented, (el) => el.child(svg(menuIcon(it, zoomed)).size(14).flex_none().text_color(accent ? bad : t.muted))).child(div().flex_1().min_w(0).truncate().child(it[0])).child(shortcutElement(p, it, t.muted)));
 	}
 	render() {
 		const t = menuTheme();

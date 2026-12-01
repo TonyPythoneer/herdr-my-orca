@@ -1,4 +1,4 @@
-import { AGENT_SETTINGS__OUTPUT_TAIL_MAX_CHARACTER_COUNT } from "./agent-settings-probes.js";
+import { AGENT_SETTINGS__OUTPUT_TAIL_MAX_CHARACTER_COUNT } from "./agent-settings-timeouts.js";
 
                                              
 function errorText(error) {

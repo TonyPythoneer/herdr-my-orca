@@ -2,7 +2,7 @@ import type { DiscoveredAgent } from "../../services/agent-discovery/catalog.js"
 import { NEW_TAB_MENU__MODEL_SPECS } from "../../config/definitions/new-tab-models.js";
 import {
   cachedModels,
-  probeModels,
+  checkModels,
   type ModelRow,
 } from "../../services/new-tab-menu/model-cache.js";
 
@@ -41,7 +41,7 @@ export function createNewTabMenuModelSelection() {
       state.models = cachedModels(agent.key ?? "");
       state.failed = false;
       state.filter = "";
-      return state.models || !NEW_TAB_MENU__MODEL_SPECS[agent.key ?? ""]?.probe ? null : generation;
+      return state.models || !NEW_TAB_MENU__MODEL_SPECS[agent.key ?? ""]?.check ? null : generation;
     },
     back(): void {
       generation += 1;
@@ -49,7 +49,7 @@ export function createNewTabMenuModelSelection() {
     },
     async load(agent: DiscoveredAgent, request: number): Promise<void> {
       try {
-        const models = await probeModels(agent.key ?? "");
+        const models = await checkModels(agent.key ?? "");
         if (request === generation && state.agent === agent && models) state.models = models;
       } catch {
         if (request === generation && state.agent === agent) state.failed = true;

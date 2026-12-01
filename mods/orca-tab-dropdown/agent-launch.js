@@ -111,15 +111,15 @@ function readValues(spec, saved = {}) {
 	return values;
 }
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
-const readText = (stored, fallback) => typeof stored === "string" ? stored : fallback;
+const readText = (stored, defaultValue) => typeof stored === "string" ? stored : defaultValue;
 function readChecklist(option, stored) {
 	const known = new Set((option.items ?? []).map((item) => item.id));
 	return Array.isArray(stored) ? stored.filter((item) => typeof item === "string" && known.has(item)) : [];
 }
-function readSelect(id, option, preset, fallback) {
+function readSelect(id, option, preset, defaultValue) {
 	if (id === "advisorModel" && preset.advisor === false) return "none";
 	const stored = preset[id];
-	return typeof stored === "string" && option.choices?.includes(stored) || option.source && typeof stored === "string" ? stored : fallback;
+	return typeof stored === "string" && option.choices?.includes(stored) || option.source && typeof stored === "string" ? stored : defaultValue;
 }
 function presetOf(spec, values) {
 	return Object.fromEntries(Object.entries(spec.options).filter(([id, option]) => !TOP.includes(id) && [
@@ -141,7 +141,7 @@ function catalogGroup(model, free) {
 	if (model.providerID === "omlx") return "omlx";
 	return free ? "free" : "paid";
 }
-const DEFAULT_FALLBACK_EFFORT = "high";
+const DEFAULT_EFFORT = "high";
 const jsonObject = (stdout) => {
 	let parsed;
 	try {
@@ -168,7 +168,7 @@ const PARSERS = {
 				id: String(model.value ?? ""),
 				label: String(model.displayName ?? ""),
 				efforts: Array.isArray(model.supportedEffortLevels) ? model.supportedEffortLevels.filter((effort) => typeof effort === "string") : [],
-				fallbackEffort: DEFAULT_FALLBACK_EFFORT,
+				fallbackEffort: DEFAULT_EFFORT,
 				fast: Boolean(model.supportsFastMode)
 			}));
 		}
@@ -194,7 +194,7 @@ const PARSERS = {
 				label: String(model.name ?? model.modelID ?? model.id ?? ""),
 				group: catalogGroup(model, free),
 				efforts: Array.isArray(model.variants) && model.variants.length ? ["", ...model.variants.filter(isRecord).map((variant) => String(variant.id ?? ""))] : [],
-				fallbackEffort: DEFAULT_FALLBACK_EFFORT,
+				fallbackEffort: DEFAULT_EFFORT,
 				free
 			};
 		});

@@ -1,5 +1,5 @@
 import { LITELLM_GATEWAY_SCRIPT } from "./agent-launch-storage.js";
-import { AGENT_SETTINGS__LITELLM_GATEWAY_TIMEOUT_MS } from "./agent-settings-probes.js";
+import { AGENT_SETTINGS__LITELLM_GATEWAY_TIMEOUT_MS } from "./agent-settings-timeouts.js";
 import { errorText } from "./util.js";
 import { appHome, exec, writeTextFile } from "herdr";
 
@@ -12,11 +12,11 @@ const LITELLM_MODES = [
 function gatewayScript() {
 	return `${appHome()}/${LITELLM_GATEWAY_SCRIPT}`;
 }
-function errorDetail(result, fallback) {
+function errorDetail(result, defaultMessage) {
 	try {
-		return JSON.parse(result?.stdout ?? "").error ?? fallback;
+		return JSON.parse(result?.stdout ?? "").error ?? defaultMessage;
 	} catch {
-		return fallback;
+		return defaultMessage;
 	}
 }
 async function readLiteLLMGatewayStatus() {

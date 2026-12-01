@@ -1,4 +1,4 @@
-import { USAGE__CLAUDE_OAUTH_CACHE_FRESH_MINUTES, USAGE__CLAUDE_OAUTH_FETCH_MAX_SECONDS, USAGE__CLAUDE_STATUSLINE_FRESH_MINUTES, USAGE__PROBE_SCRIPT_TIMEOUT_MS, USAGE__SESSION_WINDOW_MINUTES, USAGE__WEEKLY_WINDOW_MINUTES } from "./usage-policy.js";
+import { USAGE__CHECK_SCRIPT_TIMEOUT_MS, USAGE__CLAUDE_OAUTH_CACHE_FRESH_MINUTES, USAGE__CLAUDE_OAUTH_FETCH_MAX_SECONDS, USAGE__CLAUDE_STATUSLINE_FRESH_MINUTES, USAGE__SESSION_WINDOW_MINUTES, USAGE__WEEKLY_WINDOW_MINUTES } from "./usage-policy.js";
 import { clampUsedPercent, isRecord } from "./usage.js";
 
                                     
@@ -46,7 +46,7 @@ const formatTokens = (n) => {
 };
 const sh = async (execFn, script) => {
 	try {
-		const r = await execFn("sh", ["-c", script], { timeout: USAGE__PROBE_SCRIPT_TIMEOUT_MS });
+		const r = await execFn("sh", ["-c", script], { timeout: USAGE__CHECK_SCRIPT_TIMEOUT_MS });
 		return r.code === 0 ? r.stdout.trim() : "";
 	} catch {
 		return "";
@@ -129,7 +129,7 @@ const codexWindowLabel = (minutes) => {
 	if (minutes === 10080) return "wk";
 	return `${minutes}m`;
 };
-async function probeLocal(execFn, installed = null) {
+async function checkLocalUsage(execFn, installed = null) {
 	const [c, x, o] = await Promise.all([
 		["claude", CLAUDE],
 		["codex", CODEX],
@@ -161,4 +161,4 @@ async function probeLocal(execFn, installed = null) {
 	}));
 }
 
-export { formatTokens, parseClaudeStatusLine, probeLocal };
+export { checkLocalUsage, formatTokens, parseClaudeStatusLine };

@@ -90,7 +90,7 @@ function foldMessage(acc, message) {
 	const role = message.role;
 	if (role !== ROLE.user && role !== ROLE.assistant) return;
 	const text = messageText(message.content);
-	if (role === ROLE.user) acc.fallback ??= text;
+	if (role === ROLE.user) acc.firstUserMessageTitle ??= text;
 	else acc.model = message.model || acc.model;
 	if (text) acc.preview = {
 		role,
@@ -121,7 +121,7 @@ function parseOmpSession(path, content) {
 		model: null,
 		createdAt: null,
 		updatedAt: null,
-		fallback: null,
+		firstUserMessageTitle: null,
 		preview: null
 	};
 	for (const line of content.split("\n")) {
@@ -132,7 +132,7 @@ function parseOmpSession(path, content) {
 		id: acc.sessionId,
 		path,
 		cwd: acc.cwd,
-		title: acc.named?.title || acc.fallback || `${OMP_LABEL} ${acc.sessionId.slice(0, 8)}`,
+		title: acc.named?.title || acc.firstUserMessageTitle || `${OMP_LABEL} ${acc.sessionId.slice(0, 8)}`,
 		model: typeof acc.model === "string" ? acc.model : null,
 		updatedAt: acc.updatedAt ?? acc.createdAt,
 		preview: acc.preview

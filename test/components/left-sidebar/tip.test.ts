@@ -7,7 +7,7 @@ import {
   setAgentConfigRuntime,
 } from "../../support/agent-config-runtime.js";
 import { recordedElement } from "../../stubs/gpui-recording.js";
-import { tip, tipMark, type TipTheme } from "../../../src/components/left-sidebar/tip.js";
+import { tip, tipIcon, type TipTheme } from "../../../src/components/left-sidebar/tip.js";
 
 type Rec = { n: string; a: unknown[]; c: [string, unknown[]][] };
 const host = vi.hoisted(() => ({
@@ -152,13 +152,13 @@ test("a tip with no binding for its action, or a blank one, shows the bare label
 test("a mark with no label is shown as it is, with no tip", () => {
   const plain = mark();
   const view: { hoveredTipId?: string | null } = {};
-  assert.equal(tipMark(view, T, { id: "m", mark: plain }), plain);
+  assert.equal(tipIcon(view, T, { id: "m", statusIcon: plain }), plain);
 });
 
 test("hovering a labelled mark lights its tip and leaving clears it only for that mark", () => {
   const label = mark();
   const view: { hoveredTipId?: string | null } = {};
-  const card = nodeOf(tipMark(view, T, { id: "m", label: "Mark", mark: label }));
+  const card = nodeOf(tipIcon(view, T, { id: "m", label: "Mark", statusIcon: label }));
   assert.equal(content(card).n, "div");
   const lit = trigger(card);
   assert.deepEqual(argOf(lit, "id"), "m");
@@ -184,12 +184,12 @@ test("hovering a labelled mark lights its tip and leaving clears it only for tha
 test("a labelled mark shows its tip while it is the hoveredTipId one", () => {
   const label = mark();
   const card = nodeOf(
-    tipMark({ hoveredTipId: "m" }, T, { id: "m", label: "Mark", mark: label, hint: "Hint" }),
+    tipIcon({ hoveredTipId: "m" }, T, { id: "m", label: "Mark", statusIcon: label, hint: "Hint" }),
   );
   assert.equal(content(card).n, "v_flex");
   assert.equal(labelOf(content(card)), "Mark");
   const below = nodeOf(
-    tipMark({ hoveredTipId: "m" }, T, { id: "m", label: "Mark", mark: label, below: true }),
+    tipIcon({ hoveredTipId: "m" }, T, { id: "m", label: "Mark", statusIcon: label, below: true }),
   );
   assert.deepEqual(callsNamed(content(below), "mt"), [[4]]);
 });

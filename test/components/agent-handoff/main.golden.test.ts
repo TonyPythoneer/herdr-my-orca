@@ -253,11 +253,11 @@ async function explore(
   patch: Record<string, unknown>,
 ): Promise<Record<string, unknown>> {
   const out: Record<string, unknown> = {};
-  const probe = await opened(options, patch);
-  const count = handlers(recOf(probe.view.render(asContext(probe.cx)))).length;
+  const openedDialog = await opened(options, patch);
+  const count = handlers(recOf(openedDialog.view.render(asContext(openedDialog.cx)))).length;
   for (let i = 0; i < count; i++) {
     const kinds =
-      handlers(recOf(probe.view.render(asContext(probe.cx))))[i].name === "on_key_down"
+      handlers(recOf(openedDialog.view.render(asContext(openedDialog.cx))))[i].name === "on_key_down"
         ? KEYS
         : [{}];
     for (const [k, ev] of kinds.entries()) {

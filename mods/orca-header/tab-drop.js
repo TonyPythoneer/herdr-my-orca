@@ -3,8 +3,8 @@ import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { MOD__ORCA_HEADER_ID } from "./mod-ids.js";
 import { edgeZone } from "./drop-zone.js";
 import { find, layoutTree, scaledWidth, visibleSize, zoomOf } from "./header-layout.js";
-import { TAB_DRAG__DROP_STILL_TICK_COUNT, TAB_DRAG__LEFT_SIDEBAR_FALLBACK_PX, TAB_DRAG__MOUNT_POLL_LIMIT, TAB_DRAG__POLL_INTERVAL_MS, TAB_DRAG__STATUS_BAR_HEIGHT_PX } from "./tab-drag-policy.js";
-import { TAB_BAR__RIGHT_PANEL_DEFAULT_OPEN_PX } from "./tab-bar.js";
+import { TAB_DRAG__DROP_STILL_TICK_COUNT, TAB_DRAG__LEFT_SIDEBAR_DEFAULT_WIDTH_PX, TAB_DRAG__MOUNT_POLL_LIMIT, TAB_DRAG__POLL_INTERVAL_MS, TAB_DRAG__STATUS_BAR_HEIGHT_PX } from "./tab-drag-policy.js";
+import { TAB_BAR__RIGHT_SIDEBAR_DEFAULT_OPEN_PX } from "./tab-bar.js";
 import { closeOverlay, openOverlay, panes, run, setShared, shared, spaces } from "herdr";
 
                                        
@@ -65,8 +65,8 @@ function dropHalf(zone, width, height) {
 		height
 	};
 }
-function containsPointer(panel, at) {
-	return at.x >= panel.left && at.x <= panel.left + panel.width && at.y >= panel.top && at.y <= panel.top + panel.height;
+function containsPointer(tabBarBox, at) {
+	return at.x >= tabBarBox.left && at.x <= tabBarBox.left + tabBarBox.width && at.y >= tabBarBox.top && at.y <= tabBarBox.top + tabBarBox.height;
 }
 function releasedBelowTabBar(record, at, tabBar) {
 	return (record.still ?? 0) >= 20 && at.y > tabBar.y + tabBar.tabBarHeight;
@@ -106,13 +106,13 @@ function pollDrop(cx) {
 	});
 }
 function sampleDrop(record, at, tabBar, poll) {
-	const panel = {
+	const tabBarBox = {
 		left: tabBar.x,
 		top: tabBar.y,
 		width: tabBar.width,
 		height: tabBar.height
 	};
-	const zone = containsPointer(panel, at) ? edgeZone(panel, at, tabBar.tabBarHeight) : null;
+	const zone = containsPointer(tabBarBox, at) ? edgeZone(tabBarBox, at, tabBar.tabBarHeight) : null;
 	trackPointer(record, at);
 	if (zone !== poll.lastZone) {
 		poll.lastZone = zone;
@@ -193,15 +193,15 @@ function dropResolve(zone, cx) {
 	if (!zone || !fromTabId) return;
 	moveTabToSplit(fromTabId, zone, cx, fromTerminal);
 }
-function panelRect(top, tabBarHeight) {
+function rightSidebarRect(top, tabBarHeight) {
 	const vp = globalWindow()?.viewport_size() ?? null;
 	if (!vp) return null;
 	const root = layoutTree();
 	const sidebar = find(root, "left-sidebar");
-	const panel = find(root, "right-sidebar");
+	const rightSidebar = find(root, "right-sidebar");
 	const zoom = zoomOf();
 	const left = scaledWidth(sidebar, 280, zoom);
-	const right = scaledWidth(panel, 350, zoom);
+	const right = scaledWidth(rightSidebar, 350, zoom);
 	const status = find(root, "bottom-bar");
 	const bottom = visibleSize(status, 24) / zoom;
 	return {
@@ -245,4 +245,4 @@ function handOffToDropOverlay(input, cx) {
 	pollDrop(cx);
 }
 
-export { DROP_KEY, currentDrop, dragRecord, dropHalf, dropResolve, globalWindow, handOffToDropOverlay, moveTabToSplit, panelRect, pollDrop, setDragRecord, unsplitPaneToTab };
+export { DROP_KEY, currentDrop, dragRecord, dropHalf, dropResolve, globalWindow, handOffToDropOverlay, moveTabToSplit, pollDrop, rightSidebarRect, setDragRecord, unsplitPaneToTab };

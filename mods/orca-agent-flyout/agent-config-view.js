@@ -21,7 +21,7 @@ import { AGENT_LAUNCH_OPTIONS__HOVER_CARD_CLOSE_DELAY_MS, AGENT_LAUNCH_OPTIONS__
 import { discoverModelCatalog, fetchAgentCLIModels, modelListErrorMessage } from "./model-catalog.js";
 import { enqueueSettingsWrite, mergeAgentFields, mergeLaunchPreset, parseLoadedAgentConfiguration, readProviderRecords, readStoredAgentConfiguration, rememberModelVariant, rememberSelectedProviderModel, setCatalogEntry } from "./agent-configuration.js";
 import { IconButton } from "./icon-button.js";
-import { ROW } from "./list-viewport.js";
+import { LIST_ITEM } from "./list-viewport.js";
 import { selectionMark } from "./selection-ui.js";
 import { dangerColor, themeTokens } from "./theme-tokens.js";
 import { optionEditorElements } from "./option-editor.js";
@@ -494,7 +494,7 @@ var AgentConfigCore = class {
 	}
 	groupSelect(t) {
 		const option = this.groupOption();
-		return h_flex().id(this.settingsContext ? AGENT_SETTINGS__MODEL_GROUP_SELECT_TRIGGER_ID : AGENT_LAUNCH_OPTIONS__MODEL_GROUP_SELECT_TRIGGER_ID).w(80).h(ROW.height).px(8).gap(6).items_center().justify_between().rounded(ROW.radius).border_1().border_color(this.groupOpen ? t.ring : t.input).bg(t.raised).cursor_pointer().on_click((_e, cx) => {
+		return h_flex().id(this.settingsContext ? AGENT_SETTINGS__MODEL_GROUP_SELECT_TRIGGER_ID : AGENT_LAUNCH_OPTIONS__MODEL_GROUP_SELECT_TRIGGER_ID).w(80).h(LIST_ITEM.height).px(8).gap(6).items_center().justify_between().rounded(LIST_ITEM.radius).border_1().border_color(this.groupOpen ? t.ring : t.input).bg(t.raised).cursor_pointer().on_click((_e, cx) => {
 			this.groupOpen = !this.groupOpen;
 			cx.notify();
 		}).child(div().text_size(11).text_color(t.foreground).child(option.groups.find((g) => g.id === this.modelGroup)?.label ?? this.modelGroup)).child(div().text_size(10).text_color(t.muted).child("▾"));
@@ -505,7 +505,7 @@ var AgentConfigCore = class {
 	}
 	withGroupFilter(el, t) {
 		const option = this.groupOption();
-		return el.child(h_flex().mx(6).mb(2).h(ROW.height).px(4).gap(8).items_center().child(div().flex_1().text_size(11).text_color(t.muted).child("SHOW")).child(this.groupSelect(t))).when(this.groupOpen, (inner) => inner.child(v_flex().mx(6).mb(2).py(2).rounded(6).border_1().border_color(t.border).bg(t.popover).child(this.scrollArea(this.settingsContext ? AGENT_SETTINGS__MODEL_GROUP_LIST_ID : AGENT_LAUNCH_OPTIONS__MODEL_GROUP_LIST_ID, option.groups.map((g) => this.selectionListItem(`${this.settingsContext ? AGENT_SETTINGS__MODEL_GROUP_ITEM_ID_PREFIX : AGENT_LAUNCH_OPTIONS__MODEL_GROUP_ITEM_ID_PREFIX}${g.id}`, t, 4).on_click((_e, cx) => {
+		return el.child(h_flex().mx(6).mb(2).h(LIST_ITEM.height).px(4).gap(8).items_center().child(div().flex_1().text_size(11).text_color(t.muted).child("SHOW")).child(this.groupSelect(t))).when(this.groupOpen, (inner) => inner.child(v_flex().mx(6).mb(2).py(2).rounded(6).border_1().border_color(t.border).bg(t.popover).child(this.scrollArea(this.settingsContext ? AGENT_SETTINGS__MODEL_GROUP_LIST_ID : AGENT_LAUNCH_OPTIONS__MODEL_GROUP_LIST_ID, option.groups.map((g) => this.selectionListItem(`${this.settingsContext ? AGENT_SETTINGS__MODEL_GROUP_ITEM_ID_PREFIX : AGENT_LAUNCH_OPTIONS__MODEL_GROUP_ITEM_ID_PREFIX}${g.id}`, t, 4).on_click((_e, cx) => {
 			this.modelGroup = g.id;
 			this.groupOpen = false;
 			this.persistModelGroupSelection();
@@ -625,8 +625,8 @@ var AgentConfigCore = class {
 			cx.notify();
 		}).child(div().flex_1().child(EFFORT_LABEL[e] ?? e)).child(selectionMark(this.effort === e, t))), true);
 	}
-	selectionListItem(id, t, inset) {
-		return SelectionListItem(id, t, inset);
+	selectionListItem(id, t, horizontalMargin) {
+		return SelectionListItem(id, t, horizontalMargin);
 	}
 	scrollArea(id, rows, fixedHeight = false) {
 		return SelectionScrollArea(id, rows, fixedHeight);

@@ -1,10 +1,10 @@
-import { USAGE__ANTIGRAVITY_PROBE_TIMEOUT_MS, USAGE__OMP_PROBE_TIMEOUT_MS, USAGE__SESSION_WINDOW_MINUTES, USAGE__WEEKLY_WINDOW_MINUTES } from "./usage-policy.js";
+import { USAGE__ANTIGRAVITY_CHECK_TIMEOUT_MS, USAGE__OMP_CHECK_TIMEOUT_MS, USAGE__SESSION_WINDOW_MINUTES, USAGE__WEEKLY_WINDOW_MINUTES } from "./usage-policy.js";
 
                               
 const MINUTE_MS = 6e4;
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const field = (value, key) => isRecord(value) ? value[key] : void 0;
-const raw = (value, fallback) => value ?? fallback;
+const raw = (value, defaultValue) => value ?? defaultValue;
 function clampUsedPercent(pct) {
 	if (typeof pct !== "number" || Number.isNaN(pct)) return 0;
 	return Math.min(100, Math.max(0, Math.round(pct)));
@@ -145,7 +145,7 @@ async function runCommand(execFn, homeDir, command, args, timeout) {
 	}
 	throw first;
 }
-async function probeAntigravity(execFn, homeDir = null) {
+async function checkAntigravityUsage(execFn, homeDir = null) {
 	try {
 		const res = await runCommand(execFn, homeDir, "agy", [
 			"-p",
@@ -154,7 +154,7 @@ async function probeAntigravity(execFn, homeDir = null) {
 			"json",
 			"--print-timeout",
 			"20s"
-		], USAGE__ANTIGRAVITY_PROBE_TIMEOUT_MS);
+		], USAGE__ANTIGRAVITY_CHECK_TIMEOUT_MS);
 		if (res.code === 0 && res.stdout) {
 			const parsed = parseAntigravityOutput(res.stdout);
 			if (parsed) return {
@@ -172,21 +172,21 @@ async function probeAntigravity(execFn, homeDir = null) {
 		buckets: []
 	};
 }
-async function probeOmp(execFn, homeDir = null) {
+async function checkOmpUsage(execFn, homeDir = null) {
 	try {
-		const res = await runCommand(execFn, homeDir, "omp", ["usage", "--json"], USAGE__OMP_PROBE_TIMEOUT_MS);
+		const res = await runCommand(execFn, homeDir, "omp", ["usage", "--json"], USAGE__OMP_CHECK_TIMEOUT_MS);
 		if (res.code === 0 && res.stdout) return parseOmpUsage(res.stdout) ?? [];
 	} catch {}
 	return [];
 }
-async function probeAllProviders(deps) {
+async function checkAllProviderUsage(deps) {
 	const execFn = deps?.exec ?? (async () => ({
 		code: 1,
 		stdout: ""
 	}));
 	const homeDir = deps?.home ?? null;
-	const [antigravity, omp] = await Promise.all([probeAntigravity(execFn, homeDir), probeOmp(execFn, homeDir)]);
+	const [antigravity, omp] = await Promise.all([checkAntigravityUsage(execFn, homeDir), checkOmpUsage(execFn, homeDir)]);
 	return { providers: [antigravity, ...omp] };
 }
 
-export { clampUsedPercent, formatBucketChipLabel, formatPoolShortLabel, formatPoolWindowName, formatWindowLabel, getTightestUsageBucket, isRecord, parseAntigravityOutput, parseOmpUsage, probeAllProviders, probeAntigravity, probeOmp, shortenGroup, windowMinutesFor };
+export { checkAllProviderUsage, checkAntigravityUsage, checkOmpUsage, clampUsedPercent, formatBucketChipLabel, formatPoolShortLabel, formatPoolWindowName, formatWindowLabel, getTightestUsageBucket, isRecord, parseAntigravityOutput, parseOmpUsage, shortenGroup, windowMinutesFor };

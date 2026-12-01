@@ -43,11 +43,11 @@ const NEW_TAB_MENU__MODEL_SPECS = {
 	},
 	antigravity: {
 		flag: "--model",
-		probe: "agy"
+		check: "agy"
 	},
 	omp: {
 		flag: "--model",
-		probe: "omp"
+		check: "omp"
 	}
 };
 

@@ -58,8 +58,8 @@ import {
   BOTTOM_PORTS__PANEL_TITLE_ICON_SIZE_PX,
   BOTTOM_PORTS__PANEL_TITLE_TEXT_SIZE_PX,
   BOTTOM_PORTS__PANEL_WIDTH_PX,
-  BOTTOM_PORTS__PANEL_FALLBACK_VIEWPORT_HEIGHT_PX,
-  BOTTOM_PORTS__PANEL_FALLBACK_VIEWPORT_WIDTH_PX,
+  BOTTOM_PORTS__PANEL_DEFAULT_VIEWPORT_HEIGHT_PX,
+  BOTTOM_PORTS__PANEL_DEFAULT_VIEWPORT_WIDTH_PX,
 } from "../../config/ui-settings/bottom-ports-layout.js";
 import {
   BOTTOM_PORTS__CLOSE_BUTTON_ID,
@@ -280,8 +280,8 @@ export default class Ports extends View {
       (globalThis.window as unknown as HostWindow | undefined)?.viewport_size?.() ?? null;
     const height = panelHeight(sections(this.ports), false);
     const at = panelAt(
-      size?.width ?? BOTTOM_PORTS__PANEL_FALLBACK_VIEWPORT_WIDTH_PX,
-      size?.height ?? BOTTOM_PORTS__PANEL_FALLBACK_VIEWPORT_HEIGHT_PX,
+      size?.width ?? BOTTOM_PORTS__PANEL_DEFAULT_VIEWPORT_WIDTH_PX,
+      size?.height ?? BOTTOM_PORTS__PANEL_DEFAULT_VIEWPORT_HEIGHT_PX,
       height,
     );
     const id = openOverlay({
@@ -296,7 +296,7 @@ export default class Ports extends View {
         anchor: {
           x: at.x,
           bottom:
-            (size?.height ?? BOTTOM_PORTS__PANEL_FALLBACK_VIEWPORT_HEIGHT_PX) -
+            (size?.height ?? BOTTOM_PORTS__PANEL_DEFAULT_VIEWPORT_HEIGHT_PX) -
             BOTTOM_PORTS__PANEL_BAR_HEIGHT_PX -
             BOTTOM_PORTS__PANEL_MARGIN_PX,
         },

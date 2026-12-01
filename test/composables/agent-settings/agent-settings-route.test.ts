@@ -41,7 +41,7 @@ test("Back to app stays centered in both layout modes, including asymmetric rail
   assert.ok((settingsButtonLeft(200, 120, 80) as number) >= 0);
 });
 
-test("return target preserves an existing nonterminal page or chooses active terminal/landing", () => {
+test("return target preserves an existing nonterminal page or chooses active terminal or welcome page", () => {
   const pages = [{ id: "model-providers" }, { id: "tasks" }];
   assert.equal(settingsReturnPage("model-providers", pages, { tabs: [{}] }), "model-providers");
   assert.equal(settingsReturnPage("terminals", pages, { tabs: [{}] }), "terminals");
@@ -367,16 +367,16 @@ test("the narrow width follows the window zoom, and keys pressed on the settings
   hostState.theme = () => new Proxy({}, { get: (_t, k) => String(k) });
   const view = new Tabs();
   view.wantToggle = 2;
-  view.wantPanelToggle = 1;
+  view.wantRightSidebarToggle = 1;
   nodeOf(view.render({} as Context));
   assert.equal(view.wantToggle, 0);
-  assert.equal(view.wantPanelToggle, 0);
+  assert.equal(view.wantRightSidebarToggle, 0);
 });
 
 test("settings computes the central width for each sidebar geometry", () => {
   assert.equal(settingsHoldPx({ full: 1393, sidebar: 280 }), 1113);
   assert.equal(settingsHoldPx({ full: 1393, sidebar: 76 }), 1317);
-  assert.equal(settingsHoldPx({ full: 1393, sidebar: 0, panel: 350 }), 1043);
-  assert.equal(settingsHoldPx({ full: 1393, sidebar: 76, panel: 350 }), 967);
+  assert.equal(settingsHoldPx({ full: 1393, sidebar: 0, rightSidebarWidth: 350 }), 1043);
+  assert.equal(settingsHoldPx({ full: 1393, sidebar: 76, rightSidebarWidth: 350 }), 967);
   assert.equal(settingsHoldPx({ full: 0, sidebar: 280 }), null);
 });

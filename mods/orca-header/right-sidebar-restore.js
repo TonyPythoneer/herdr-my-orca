@@ -1,7 +1,7 @@
 import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 
-                                                      
-function storedPanels() {
+                                                              
+function storedRightSidebarTools() {
 	try {
 		const stored = JSON.parse(localStorage.getItem("panels") ?? "{}");
 		return stored && typeof stored === "object" ? stored : {};
@@ -9,8 +9,8 @@ function storedPanels() {
 		return {};
 	}
 }
-function planPanelRestore(input) {
-	const { stored, known, enabled, current, hidden, bodyId, panelId } = input;
+function planRightSidebarRestore(input) {
+	const { stored, known, enabled, current, hidden, bodyId, rightSidebarId } = input;
 	const remembered = stored ?? null;
 	const want = enabled.includes(remembered) ? remembered : null;
 	const commands = [];
@@ -19,14 +19,14 @@ function planPanelRestore(input) {
 			stack: bodyId,
 			child: want
 		}]);
-		if (hidden) commands.push([HERDR__COMMAND_ID.layoutShow, { id: panelId }]);
+		if (hidden) commands.push([HERDR__COMMAND_ID.layoutShow, { id: rightSidebarId }]);
 		return {
 			pendingWant: want !== current || hidden ? want : void 0,
 			commands
 		};
 	}
 	if (known && stored === null && !hidden) {
-		commands.push([HERDR__COMMAND_ID.layoutHide, { id: panelId }]);
+		commands.push([HERDR__COMMAND_ID.layoutHide, { id: rightSidebarId }]);
 		return {
 			pendingWant: null,
 			commands
@@ -38,4 +38,4 @@ function planPanelRestore(input) {
 	};
 }
 
-export { planPanelRestore, storedPanels };
+export { planRightSidebarRestore, storedRightSidebarTools };

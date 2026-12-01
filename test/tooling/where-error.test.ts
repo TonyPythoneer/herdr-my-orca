@@ -24,19 +24,19 @@ const context = {
 };
 
 const RENDER = `ORCA_PROBE_R
-    at panelFrame (/tmp/x/mods/orca-right-sidebar-placeholders/panel-motion.js?v=1:22:13)
+    at rightSidebarFrame (/tmp/x/mods/orca-right-sidebar-placeholders/right-sidebar-motion.js?v=1:22:13)
     at render (/tmp/x/mods/orca-right-sidebar-placeholders/main.js?v=1:40:37)`;
 
 it("TypeScript generated entries and shared copies omit unmapped runtime coordinates", () => {
   const [helper, entry] = locate(RENDER, table);
-  assert.equal(helper.edit, "src/components/right-sidebar/panel-motion.ts");
+  assert.equal(helper.edit, "src/components/right-sidebar/right-sidebar-motion.ts");
   assert.equal(helper.kind, "shared");
   assert.match(helper.note, /orca-right-sidebar-agents/);
   assert.equal(
     helper.note,
     "shared helper, copied into orca-files, orca-changes, orca-right-sidebar-agents, orca-right-sidebar-placeholders; runtime frame coordinates are not mapped to the source",
   );
-  assert.equal(helper.frame, "mods/orca-right-sidebar-placeholders/panel-motion.js:22:13");
+  assert.equal(helper.frame, "mods/orca-right-sidebar-placeholders/right-sidebar-motion.js:22:13");
   assert.equal(entry.edit, "src/components/right-sidebar/native-right-sidebar-placeholders.ts");
   assert.equal(entry.kind, "entry");
   assert.equal(
@@ -48,12 +48,12 @@ it("TypeScript generated entries and shared copies omit unmapped runtime coordin
 
 it("a migrated header entry points at its TypeScript source", () => {
   const [hit] = locate(
-    "at <anonymous> (/Users/u/.config/herdr-app/mods/orca-right-sidebar-header/panel-views.js?v=1:12:3)",
+    "at <anonymous> (/Users/u/.config/herdr-app/mods/orca-right-sidebar-header/right-sidebar-tool-views.js?v=1:12:3)",
     table,
   );
-  assert.equal(hit.edit, "src/composables/right-sidebar/panel-views.ts");
+  assert.equal(hit.edit, "src/composables/right-sidebar/right-sidebar-tool-views.ts");
   assert.equal(hit.kind, "entry");
-  assert.match(hit.note, /generated entry from src\/composables\/right-sidebar\/panel-views\.ts/);
+  assert.match(hit.note, /generated entry from src\/composables\/right-sidebar\/right-sidebar-tool-views\.ts/);
 });
 
 it("the CLI reads stdin and fails when there is no frame", () => {

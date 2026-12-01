@@ -13,7 +13,7 @@ export function visibleTools<T extends Tool>(items: T[], state: GateState): T[] 
   );
 }
 
-export function fallbackChild(visible: Tool[], active: string): string | null {
+export function defaultVisibleTool(visible: Tool[], active: string): string | null {
   if (!visible.length) return null;
   return visible.some((tool) => tool.id === active) ? active : visible[0].id;
 }

@@ -9,9 +9,9 @@ import {
   clampUsedPercent,
   parseOmpUsage,
   formatBucketChipLabel,
-  probeAntigravity,
-  probeOmp,
-  probeAllProviders,
+  checkAntigravityUsage,
+  checkOmpUsage,
+  checkAllProviderUsage,
   type ExecFn,
 } from "../../../src/services/usage/usage.js";
 
@@ -129,7 +129,7 @@ test("parseAntigravityOutput keeps non-string bucket fields as they came (legacy
   ]);
 });
 
-test("probeAntigravity returns ok with the parsed groups on valid exec output", async () => {
+test("checkAntigravityUsage returns ok with the parsed groups on valid exec output", async () => {
   const mockExec: ExecFn = async (cmd, args) => {
     assert.equal(cmd, "agy");
     assert.deepEqual(args, ["-p", "/usage", "--output-format", "json", "--print-timeout", "20s"]);
@@ -158,19 +158,19 @@ test("probeAntigravity returns ok with the parsed groups on valid exec output", 
     };
   };
 
-  const res = await probeAntigravity(mockExec);
+  const res = await checkAntigravityUsage(mockExec);
   assert.equal(res.provider, "antigravity");
   assert.equal(res.status, "ok");
   const tightest = getTightestUsageBucket(res.buckets);
   assert.equal(tightest?.usedPercent, 60);
 });
 
-test("probeAntigravity returns the Refresh failed chip when exec fails", async () => {
+test("checkAntigravityUsage returns the Refresh failed chip when exec fails", async () => {
   const mockFailingExec: ExecFn = async () => {
     throw new Error("Command not found: agy");
   };
 
-  const res = await probeAntigravity(mockFailingExec);
+  const res = await checkAntigravityUsage(mockFailingExec);
   assert.equal(res.status, "error");
   assert.equal(res.label, "Refresh failed");
 });
@@ -296,11 +296,11 @@ test("getTightestUsageBucket returns null for a value that is not a list", () =>
   assert.equal(getTightestUsageBucket({} as never), null);
 });
 
-test("probeOmp reports nothing rather than a fake provider when the CLI is missing", async () => {
+test("checkOmpUsage reports nothing rather than a fake provider when the CLI is missing", async () => {
   const missing: ExecFn = async () => {
     throw new Error("Command not found: omp");
   };
-  assert.deepEqual(await probeOmp(missing, null), []);
+  assert.deepEqual(await checkOmpUsage(missing, null), []);
 
   const ok: ExecFn = async (cmd, args) => {
     assert.equal(cmd, "omp");
@@ -317,7 +317,7 @@ test("probeOmp reports nothing rather than a fake provider when the CLI is missi
       }),
     };
   };
-  const readings = await probeOmp(ok, null);
+  const readings = await checkOmpUsage(ok, null);
   assert.equal(readings.length, 1);
   assert.equal(readings[0].buckets[0].usedPercent, 25);
 });
@@ -331,19 +331,19 @@ test("probes fall back to the install folders a desktop launch misses", async ()
     }
     return { code: 0, stdout: JSON.stringify({ reports: [] }) };
   };
-  await probeOmp(exec, "/home/person");
+  await checkOmpUsage(exec, "/home/person");
   assert.equal(tried[0], "omp");
   assert.ok(tried.includes("/home/person/.bun/bin/omp"));
 
   const direct: string[] = [];
-  await probeOmp(async (cmd) => {
+  await checkOmpUsage(async (cmd) => {
     direct.push(cmd);
     return { code: 0, stdout: JSON.stringify({ reports: [] }) };
   }, "/home/person");
   assert.deepEqual(direct, ["omp"]);
 });
 
-test("probeAllProviders returns one flat reading list, antigravity first", async () => {
+test("checkAllProviderUsage returns one flat reading list, antigravity first", async () => {
   const exec: ExecFn = async (cmd) => {
     if (cmd === "agy") {
       return {
@@ -365,11 +365,11 @@ test("probeAllProviders returns one flat reading list, antigravity first", async
     return { code: 0, stdout: JSON.stringify({ reports: [] }) };
   };
 
-  const all = await probeAllProviders({ exec, home: null });
+  const all = await checkAllProviderUsage({ exec, home: null });
   assert.equal(all.providers.length, 1);
   assert.equal(all.providers[0].provider, "antigravity");
 
-  const failing = await probeAllProviders({
+  const failing = await checkAllProviderUsage({
     exec: async () => {
       throw new Error("no");
     },

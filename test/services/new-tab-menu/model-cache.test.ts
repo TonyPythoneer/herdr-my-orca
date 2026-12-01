@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
 import {
   cachedModels,
-  probeModels,
+  checkModels,
   rememberModels,
 } from "../../../src/services/new-tab-menu/model-cache.js";
 
@@ -56,14 +56,14 @@ test("concurrent probes for one agent share a single CLI call and remember the r
     if (calls === 1) return new Promise((resolve) => (release = resolve));
     return Promise.resolve({ code: 0, stdout: '{"models":[{"selector":"m","name":"Model"}]}' });
   };
-  const first = probeModels("omp");
-  const second = probeModels("omp");
+  const first = checkModels("omp");
+  const second = checkModels("omp");
   release({ code: 0, stdout: '{"models":[{"selector":"m","name":"Model"}]}' });
   const models = [{ id: "m", label: "Model" }];
   assert.deepEqual(await Promise.all([first, second]), [models, models]);
   assert.equal(calls, 1);
   assert.deepEqual(cachedModels("omp"), models);
-  await probeModels("omp");
+  await checkModels("omp");
   assert.equal(calls, 2);
   vi.useRealTimers();
 });
@@ -72,9 +72,9 @@ test("a failed probe is not remembered and does not block the next probe", async
   host.exec = async () => {
     throw new Error("agent unavailable");
   };
-  await assert.rejects(probeModels("omp"));
+  await assert.rejects(checkModels("omp"));
   assert.equal(cachedModels("omp"), null);
   host.exec = async () => ({ code: 0, stdout: '{"models":[]}' });
-  assert.deepEqual(await probeModels("omp"), []);
+  assert.deepEqual(await checkModels("omp"), []);
   vi.useRealTimers();
 });

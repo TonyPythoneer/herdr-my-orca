@@ -4,8 +4,8 @@ import { FLOAT_WORKSPACE__AGENT_ID_PREFIX, FLOAT_WORKSPACE__HIDE_BUTTON_ID, FLOA
 import { AGENT } from "./agent-catalog.js";
 import { IconButton } from "./icon-button.js";
 import { themeColor } from "./theme-color.js";
-import { FLOAT_WORKSPACE__AGENT_ICON_SIZE_PX, FLOAT_WORKSPACE__DEFAULT_HEIGHT_PX, FLOAT_WORKSPACE__DEFAULT_WIDTH_PX, FLOAT_WORKSPACE__EMPTY_HEADING_GAP_PX, FLOAT_WORKSPACE__EMPTY_HEADING_HEIGHT_PX, FLOAT_WORKSPACE__EMPTY_HEADING_ICON_SIZE_PX, FLOAT_WORKSPACE__EMPTY_HEADING_LINE_HEIGHT_PX, FLOAT_WORKSPACE__EMPTY_HEADING_PADDING_X_PX, FLOAT_WORKSPACE__EMPTY_HEADING_RADIUS_PX, FLOAT_WORKSPACE__EMPTY_HEADING_TEXT_SIZE_PX, FLOAT_WORKSPACE__EMPTY_ROW_CHORD_LINE_HEIGHT_PX, FLOAT_WORKSPACE__EMPTY_ROW_CHORD_TEXT_SIZE_PX, FLOAT_WORKSPACE__EMPTY_ROW_GAP_PX, FLOAT_WORKSPACE__EMPTY_ROW_HEIGHT_PX, FLOAT_WORKSPACE__EMPTY_ROW_ICON_OPACITY, FLOAT_WORKSPACE__EMPTY_ROW_ICON_SIZE_PX, FLOAT_WORKSPACE__EMPTY_ROW_LINE_HEIGHT_PX, FLOAT_WORKSPACE__EMPTY_ROW_PADDING_X_PX, FLOAT_WORKSPACE__EMPTY_ROW_RADIUS_PX, FLOAT_WORKSPACE__EMPTY_ROW_TEXT_SIZE_PX, FLOAT_WORKSPACE__EMPTY_STATE_GAP_PX, FLOAT_WORKSPACE__EMPTY_WIDTH_PX, FLOAT_WORKSPACE__HEADER_BORDER_WIDTH_PX, FLOAT_WORKSPACE__HEADER_BUTTON_RADIUS_PX, FLOAT_WORKSPACE__HEADER_BUTTON_SIZE_PX, FLOAT_WORKSPACE__HEADER_CLOSE_TEXT_SIZE_PX, FLOAT_WORKSPACE__HEADER_GAP_PX, FLOAT_WORKSPACE__HEADER_HEIGHT_PX, FLOAT_WORKSPACE__HEADER_ICON_SIZE_PX, FLOAT_WORKSPACE__HEADER_PADDING_X_PX, FLOAT_WORKSPACE__HEADER_SUBTITLE_TEXT_SIZE_PX, FLOAT_WORKSPACE__HEADER_TITLE_TEXT_SIZE_PX, FLOAT_WORKSPACE__HEIGHT_MARGIN_PX, FLOAT_WORKSPACE__IDLE_DOT_SIZE_PX, FLOAT_WORKSPACE__LIST_HEADER_BORDER_WIDTH_PX, FLOAT_WORKSPACE__LIST_HEADER_HEIGHT_PX, FLOAT_WORKSPACE__LIST_HEADER_PADDING_LEFT_PX, FLOAT_WORKSPACE__LIST_HEADER_PADDING_RIGHT_PX, FLOAT_WORKSPACE__LIST_HEADER_TEXT_SIZE_PX, FLOAT_WORKSPACE__MIN_HEIGHT_PX, FLOAT_WORKSPACE__MIN_WIDTH_PX, FLOAT_WORKSPACE__NEW_MENU_WIDTH_PX, FLOAT_WORKSPACE__ROW_GAP_PX, FLOAT_WORKSPACE__ROW_HEIGHT_PX, FLOAT_WORKSPACE__ROW_LINE_HEIGHT_PX, FLOAT_WORKSPACE__ROW_PADDING_LEFT_PX, FLOAT_WORKSPACE__ROW_PADDING_RIGHT_PX, FLOAT_WORKSPACE__ROW_TEXT_SIZE_PX, FLOAT_WORKSPACE__SPINNER_SIZE_PX, FLOAT_WORKSPACE__SPIN_INTERVAL_MS, FLOAT_WORKSPACE__STATE_DOT_SIZE_PX, FLOAT_WORKSPACE__STATUS_ICON_SIZE_PX, FLOAT_WORKSPACE__WIDTH_MARGIN_PX } from "./floating-workspace-layout.js";
-import { FLOAT_WORKSPACE__POLL_INTERVAL_MS } from "./floating-workspace.js";
+import { FLOATING_WORKSPACE__AGENT_ICON_SIZE_PX, FLOATING_WORKSPACE__DEFAULT_HEIGHT_PX, FLOATING_WORKSPACE__DEFAULT_WIDTH_PX, FLOATING_WORKSPACE__EMPTY_HEADING_GAP_PX, FLOATING_WORKSPACE__EMPTY_HEADING_HEIGHT_PX, FLOATING_WORKSPACE__EMPTY_HEADING_ICON_SIZE_PX, FLOATING_WORKSPACE__EMPTY_HEADING_LINE_HEIGHT_PX, FLOATING_WORKSPACE__EMPTY_HEADING_PADDING_X_PX, FLOATING_WORKSPACE__EMPTY_HEADING_RADIUS_PX, FLOATING_WORKSPACE__EMPTY_HEADING_TEXT_SIZE_PX, FLOATING_WORKSPACE__EMPTY_ROW_CHORD_LINE_HEIGHT_PX, FLOATING_WORKSPACE__EMPTY_ROW_CHORD_TEXT_SIZE_PX, FLOATING_WORKSPACE__EMPTY_ROW_GAP_PX, FLOATING_WORKSPACE__EMPTY_ROW_HEIGHT_PX, FLOATING_WORKSPACE__EMPTY_ROW_ICON_OPACITY, FLOATING_WORKSPACE__EMPTY_ROW_ICON_SIZE_PX, FLOATING_WORKSPACE__EMPTY_ROW_LINE_HEIGHT_PX, FLOATING_WORKSPACE__EMPTY_ROW_PADDING_X_PX, FLOATING_WORKSPACE__EMPTY_ROW_RADIUS_PX, FLOATING_WORKSPACE__EMPTY_ROW_TEXT_SIZE_PX, FLOATING_WORKSPACE__EMPTY_STATE_GAP_PX, FLOATING_WORKSPACE__EMPTY_WIDTH_PX, FLOATING_WORKSPACE__HEADER_BORDER_WIDTH_PX, FLOATING_WORKSPACE__HEADER_BUTTON_RADIUS_PX, FLOATING_WORKSPACE__HEADER_BUTTON_SIZE_PX, FLOATING_WORKSPACE__HEADER_CLOSE_TEXT_SIZE_PX, FLOATING_WORKSPACE__HEADER_GAP_PX, FLOATING_WORKSPACE__HEADER_HEIGHT_PX, FLOATING_WORKSPACE__HEADER_ICON_SIZE_PX, FLOATING_WORKSPACE__HEADER_PADDING_X_PX, FLOATING_WORKSPACE__HEADER_SUBTITLE_TEXT_SIZE_PX, FLOATING_WORKSPACE__HEADER_TITLE_TEXT_SIZE_PX, FLOATING_WORKSPACE__HEIGHT_MARGIN_PX, FLOATING_WORKSPACE__IDLE_DOT_SIZE_PX, FLOATING_WORKSPACE__LIST_HEADER_BORDER_WIDTH_PX, FLOATING_WORKSPACE__LIST_HEADER_HEIGHT_PX, FLOATING_WORKSPACE__LIST_HEADER_PADDING_LEFT_PX, FLOATING_WORKSPACE__LIST_HEADER_PADDING_RIGHT_PX, FLOATING_WORKSPACE__LIST_HEADER_TEXT_SIZE_PX, FLOATING_WORKSPACE__MIN_HEIGHT_PX, FLOATING_WORKSPACE__MIN_WIDTH_PX, FLOATING_WORKSPACE__NEW_TAB_MENU_WIDTH_PX, FLOATING_WORKSPACE__ROW_GAP_PX, FLOATING_WORKSPACE__ROW_HEIGHT_PX, FLOATING_WORKSPACE__ROW_LINE_HEIGHT_PX, FLOATING_WORKSPACE__ROW_PADDING_LEFT_PX, FLOATING_WORKSPACE__ROW_PADDING_RIGHT_PX, FLOATING_WORKSPACE__ROW_TEXT_SIZE_PX, FLOATING_WORKSPACE__SPINNER_SIZE_PX, FLOATING_WORKSPACE__SPIN_INTERVAL_MS, FLOATING_WORKSPACE__STATE_DOT_SIZE_PX, FLOATING_WORKSPACE__STATUS_ICON_SIZE_PX, FLOATING_WORKSPACE__WIDTH_MARGIN_PX } from "./floating-workspace-layout.js";
+import { FLOATING_WORKSPACE__POLL_INTERVAL_MS } from "./floating-workspace.js";
 import { View, div, image, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { agents, keys, nextCommand, openOverlay, run, setShared, spaces, theme } from "herdr";
@@ -20,11 +20,11 @@ const ACTION_TOGGLE = `${MOD}.toggle`;
 const CHORD_ACTION_NEW_TAB = "orca-header.new-tab";
 const SHARED_OPEN = `${MOD}.open`;
 const SHARED_ATTENTION = `${MOD}.attention`;
-const NEW_MENU_MOD = MOD__ORCA_TAB_DROPDOWN_ID;
+const NEW_TAB_MENU_MOD = MOD__ORCA_TAB_DROPDOWN_ID;
 const TERMINAL_ICON = "mods/orca-assets/terminal-square.svg";
 const MINIMIZE_ICON = "mods/orca-assets/minus--orca-float-workspace.svg";
 const PLUS_ICON = "mods/orca-assets/plus--orca-float-workspace.svg";
-const MONO_MARK = "mono";
+const THEME_TINTED_PROGRAM_LOGO = "mono";
 const SVG_EXTENSION = ".svg";
 const DROID = "droid";
 const KILO = "kilo";
@@ -34,8 +34,8 @@ const OWN_FILL_APPS =                 new Set([
 	DROID,
 	KILO
 ]);
-const AGENT_MARKS = {
-	[AGENT.codex]: MONO_MARK,
+const FLOATING_WORKSPACE_AGENT_LOGO_ICON_PATHS = {
+	[AGENT.codex]: THEME_TINTED_PROGRAM_LOGO,
 	[AGENT.omp]: "mods/orca-assets/omp.svg",
 	[AGENT.gemini]: "mods/orca-assets/gemini.png",
 	[AGENT.cursor]: "mods/orca-assets/cursor.png",
@@ -74,16 +74,16 @@ function chordOf(action) {
 }
 function stateDot(status, t) {
 	const box = div().size(10).flex_none().flex().items_center().justify_center();
-	if (status === "working") return box.child(svg("mods/orca-assets/agent-working-spinner.svg").size(6).flex_none().text_color(t.working).spin(FLOAT_WORKSPACE__SPIN_INTERVAL_MS));
+	if (status === "working") return box.child(svg("mods/orca-assets/agent-working-spinner.svg").size(6).flex_none().text_color(t.working).spin(FLOATING_WORKSPACE__SPIN_INTERVAL_MS));
 	if (status === "blocked") return box.child(svg("mods/orca-assets/message-circle-question.svg").size(10).flex_none().text_color(t.blocked));
 	if (status === "done") return box.child(svg("mods/orca-assets/circle-check.svg").size(10).flex_none().text_color(t.done));
 	return box.child(div().size(6).rounded_full().flex_none().bg(withAlpha(t.idle, IDLE_ALPHA)));
 }
-function agentMark(a, t) {
+function agentLogoIcon(a, t) {
 	const program = a.program;
 	const app = a.app ?? "";
-	const override = AGENT_MARKS[app];
-	if (override === MONO_MARK) return program?.icon ? svg(program.icon).size(13).flex_none().text_color(t.muted) : null;
+	const override = FLOATING_WORKSPACE_AGENT_LOGO_ICON_PATHS[app];
+	if (override === THEME_TINTED_PROGRAM_LOGO) return program?.icon ? svg(program.icon).size(13).flex_none().text_color(t.muted) : null;
 	if (override) return OWN_FILL_APPS.has(app) || !override.endsWith(SVG_EXTENSION) ? image(override).w(13).h(13).flex_none() : svg(override).size(13).flex_none().text_color(t.muted);
 	if (!program?.icon) return null;
 	return program.tint ? svg(program.icon).size(13).flex_none().text_color(t.muted) : image(program.icon).w(13).h(13).flex_none();
@@ -93,7 +93,7 @@ function rowLabel(a) {
 	return `${title(a)} — ${a.status} — ${a.app || a.program?.name || "agent"}, ${a.space_name || a.space || "space"}, ${a.tab_name || `tab ${a.tab_index}`}`;
 }
 function emptyStateAction(t, { id, icon, label, a11y, chord, onActivate }) {
-	return h_flex().id(id).h(32).w_full().px(12).gap(10).rounded(6).items_center().cursor_pointer().hover((s) => s.bg(t.hover)).role("button").accessibility_label(a11y).on_click(onActivate).child(div().flex_none().opacity(FLOAT_WORKSPACE__EMPTY_ROW_ICON_OPACITY).text_color(t.foreground).child(svg(icon).size(14))).child(div().flex_1().min_w(0).truncate().text_size(14).line_height(`${14}px`).text_color(t.foreground).child(label)).when(Boolean(chord), (el) => el.child(div().flex_none().text_size(10).line_height(`${12}px`).opacity(FLOAT_WORKSPACE__EMPTY_ROW_ICON_OPACITY).text_color(t.foreground).child(chord)));
+	return h_flex().id(id).h(32).w_full().px(12).gap(10).rounded(6).items_center().cursor_pointer().hover((s) => s.bg(t.hover)).role("button").accessibility_label(a11y).on_click(onActivate).child(div().flex_none().opacity(FLOATING_WORKSPACE__EMPTY_ROW_ICON_OPACITY).text_color(t.foreground).child(svg(icon).size(14))).child(div().flex_1().min_w(0).truncate().text_size(14).line_height(`${14}px`).text_color(t.foreground).child(label)).when(Boolean(chord), (el) => el.child(div().flex_none().text_size(10).line_height(`${12}px`).opacity(FLOATING_WORKSPACE__EMPTY_ROW_ICON_OPACITY).text_color(t.foreground).child(chord)));
 }
 function openNewTerminal(hide, cx) {
 	const space = spaces().find((s) => s.active);
@@ -137,7 +137,7 @@ function header(t, hide) {
 	return h_flex().h(36).flex_none().px(12).gap(6).items_center().border_b(1).border_color(t.border).child(v_flex().flex_1().min_w(0).child(div().truncate().text_size(12).font_semibold().child("Floating Workspace")).child(div().truncate().text_size(11).text_color(t.muted).child("Live agent sessions"))).child(IconButton(FLOAT_WORKSPACE__START_AGENT_BUTTON_ID, "Start an agent", svg(PLUS_ICON).size(14).flex_none(), {
 		...headerButton(t),
 		onActivate: () => openOverlay({
-			mod: NEW_MENU_MOD,
+			mod: NEW_TAB_MENU_MOD,
 			kind: "popup",
 			frame: "none",
 			width: 288
@@ -151,7 +151,7 @@ function header(t, hide) {
 function agentListHeader(count, t) {
 	return h_flex().h(32).flex_none().items_center().pl(12).pr(6).border_b(1).border_color(t.border).bg(withAlpha(t.raised, LIST_BAR_ALPHA)).child(div().flex_1().min_w(0).truncate().text_size(12).font_semibold().child(`${count} agent${count === 1 ? "" : "s"}`));
 }
-var FloatWorkspace = class extends View {
+var FloatingWorkspace = class extends View {
 	timers = [];
 	closed = false;
 	open = false;
@@ -170,7 +170,7 @@ var FloatWorkspace = class extends View {
 				taskCx.notify();
 			}
 		});
-		this.timers.push(cx.timer.every(FLOAT_WORKSPACE__POLL_INTERVAL_MS, (tickCx) => {
+		this.timers.push(cx.timer.every(FLOATING_WORKSPACE__POLL_INTERVAL_MS, (tickCx) => {
 			if (this.closed) return;
 			this.publish();
 			const now = agents().map((a) => `${a.address}:${a.status}`).join(",");
@@ -201,8 +201,8 @@ var FloatWorkspace = class extends View {
 		setShared(SHARED_ATTENTION, attention);
 	}
 	row(a, t) {
-		const mark = agentMark(a, t);
-		return h_flex().id(`${FLOAT_WORKSPACE__AGENT_ID_PREFIX}${a.address}`).h(24).w_full().min_w(0).flex_none().pl(12).pr(6).gap(4).items_center().text_size(11).line_height(`${11}px`).text_color(t.muted).cursor_pointer().hover((s) => s.bg(ROW_HOVER)).role("button").accessibility_label(rowLabel(a)).on_click(() => run(HERDR__COMMAND_ID.agentFocus, { terminal: a.address })).child(stateDot(a.status, t)).when(mark !== null, (el) => mark ? el.child(mark) : el).child(div().min_w(0).flex_1().truncate().child(title(a)));
+		const logoIcon = agentLogoIcon(a, t);
+		return h_flex().id(`${FLOAT_WORKSPACE__AGENT_ID_PREFIX}${a.address}`).h(24).w_full().min_w(0).flex_none().pl(12).pr(6).gap(4).items_center().text_size(11).line_height(`${11}px`).text_color(t.muted).cursor_pointer().hover((s) => s.bg(ROW_HOVER)).role("button").accessibility_label(rowLabel(a)).on_click(() => run(HERDR__COMMAND_ID.agentFocus, { terminal: a.address })).child(stateDot(a.status, t)).when(logoIcon !== null, (el) => logoIcon ? el.child(logoIcon) : el).child(div().min_w(0).flex_1().truncate().child(title(a)));
 	}
 	render() {
 		if (!this.open) return div();
@@ -218,4 +218,4 @@ var FloatWorkspace = class extends View {
 	}
 };
 
-export { FloatWorkspace as default };
+export { FloatingWorkspace as default };

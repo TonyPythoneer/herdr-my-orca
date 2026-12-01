@@ -421,7 +421,7 @@ it("copy and transcript rows act on their own data", async () => {
   }
 });
 
-it("key hints use glyphs for modifiers and keep a bare key as it is", async () => {
+it("key hints use icons for modifiers and keep a bare key as it is", async () => {
   await started({ props: undefined }, []);
   assert.deepEqual(["cmd-shift-d", "f2", undefined, "ctrl-alt-x", "cmd-w"].map(keyHint), [
     "⇧⌘D",

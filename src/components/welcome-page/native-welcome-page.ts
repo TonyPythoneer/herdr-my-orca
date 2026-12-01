@@ -20,9 +20,9 @@ import {
   WELCOME_PAGE__KEYCAP_PADDING_Y_PX,
   WELCOME_PAGE__KEYCAP_ROW_GAP_PX,
   WELCOME_PAGE__KEYCAP_RADIUS_PX,
-  WELCOME_PAGE__BRAND_MARK_SIZE_PX,
-  WELCOME_PAGE__BRAND_MARK_RADIUS_PX,
-  WELCOME_PAGE__BRAND_MARK_TEXT_SIZE_PX,
+  WELCOME_PAGE__BRAND_LOGO_ICON_SIZE_PX,
+  WELCOME_PAGE__BRAND_LOGO_ICON_RADIUS_PX,
+  WELCOME_PAGE__BRAND_LOGO_ICON_TEXT_SIZE_PX,
   WELCOME_PAGE__ACTION_BUTTON_HEIGHT_PX,
   WELCOME_PAGE__ACTION_BUTTON_PADDING_X_PX,
   WELCOME_PAGE__ACTION_BUTTON_GAP_PX,
@@ -117,20 +117,20 @@ function keysFor(action: string): string[] {
     : [];
 }
 
-function brandMark() {
+function welcomePageLogoIcon() {
   return div()
-    .size(WELCOME_PAGE__BRAND_MARK_SIZE_PX)
+    .size(WELCOME_PAGE__BRAND_LOGO_ICON_SIZE_PX)
     .flex_none()
     .flex()
     .items_center()
     .justify_center()
-    .rounded(WELCOME_PAGE__BRAND_MARK_RADIUS_PX)
+    .rounded(WELCOME_PAGE__BRAND_LOGO_ICON_RADIUS_PX)
     .border_1()
     .border_color(BRAND_BORDER)
     .bg(BRAND_BACKGROUND)
     .child(
       div()
-        .text_size(WELCOME_PAGE__BRAND_MARK_TEXT_SIZE_PX)
+        .text_size(WELCOME_PAGE__BRAND_LOGO_ICON_TEXT_SIZE_PX)
         .font_bold()
         .text_color(BRAND_FOREGROUND)
         .child("HERDR"),
@@ -220,7 +220,7 @@ function column(t: WelcomePageTheme, hasProjects: boolean) {
     .items_center()
     .gap(WELCOME_PAGE__COLUMN_GAP_PX)
     .py(WELCOME_PAGE__COLUMN_PADDING_Y_PX)
-    .child(brandMark())
+    .child(welcomePageLogoIcon())
     .child(
       div()
         .text_size(WELCOME_PAGE__HEADING_TEXT_SIZE_PX)

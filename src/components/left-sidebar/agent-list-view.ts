@@ -507,7 +507,7 @@ function AgentAvailabilitySwitch(
 }
 
 function installAction(owner: AgentListOwner, row: AgentListRow, t: AgentListTheme): NativeElement {
-  const glyph = div()
+  const icon = div()
     .size(22)
     .rounded_full()
     .bg(t.raised)
@@ -519,7 +519,7 @@ function installAction(owner: AgentListOwner, row: AgentListRow, t: AgentListThe
     .justify_center()
     .text_color(t.accent)
     .child(svg("mods/orca-assets/download.svg").size(14));
-  const hit = h_flex().w(30).h(27).items_center().justify_center().child(glyph);
+  const hit = h_flex().w(30).h(27).items_center().justify_center().child(icon);
   const action = row.homepage
     ? Link.new(`${AGENT_SETTINGS__SIDEBAR_INSTALL_AGENT_ID_PREFIX}${row.key}`)
         .href(row.homepage)

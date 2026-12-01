@@ -12,7 +12,7 @@ import { h_flex, v_flex } from "gpui-base";
 import { closeOverlay, layout, openOverlay, props, run, shared, theme, window } from "herdr";
 
                                                                  
-const ROW = {
+const SETTINGS_ROW_KIND = {
 	label: "label",
 	heading: "heading",
 	separator: "separator",
@@ -82,18 +82,18 @@ const GROUP_BY_CHOICES = [
 	["repo", "Project"]
 ];
 const NON_NAV_KINDS =                 new Set([
-	ROW.separator,
-	ROW.label,
-	ROW.heading,
-	ROW.gap,
-	ROW.groupby
+	SETTINGS_ROW_KIND.separator,
+	SETTINGS_ROW_KIND.label,
+	SETTINGS_ROW_KIND.heading,
+	SETTINGS_ROW_KIND.gap,
+	SETTINGS_ROW_KIND.groupby
 ]);
 const CHECK_KINDS =                 new Set([
-	ROW.radio,
-	ROW.host,
-	ROW.hostAll,
-	ROW.project,
-	ROW.toggle
+	SETTINGS_ROW_KIND.radio,
+	SETTINGS_ROW_KIND.host,
+	SETTINGS_ROW_KIND.hostAll,
+	SETTINGS_ROW_KIND.project,
+	SETTINGS_ROW_KIND.toggle
 ]);
 function readTheme() {
 	const raw = theme();
@@ -175,31 +175,31 @@ function hostPatch(row, o) {
 	return toggledVisibleHosts(row.host, workspaceHostChoices().map((h) => h.id), o.visibleWorkspaceHostIds);
 }
 const OPTION_PATCH = {
-	[ROW.toggle]: (row, o) => {
+	[SETTINGS_ROW_KIND.toggle]: (row, o) => {
 		const key = row.key;
 		return { [key]: !o[key] };
 	},
-	[ROW.radio]: (row) => {
+	[SETTINGS_ROW_KIND.radio]: (row) => {
 		return { [row.key]: row.value };
 	},
-	[ROW.groupby]: (row) => ({ groupBy: row.value }),
-	[ROW.hostAll]: () => ({ visibleWorkspaceHostIds: null }),
-	[ROW.host]: hostPatch,
-	[ROW.projectClear]: () => ({ filterRepoIds: [] }),
-	[ROW.project]: (row, o) => {
+	[SETTINGS_ROW_KIND.groupby]: (row) => ({ groupBy: row.value }),
+	[SETTINGS_ROW_KIND.hostAll]: () => ({ visibleWorkspaceHostIds: null }),
+	[SETTINGS_ROW_KIND.host]: hostPatch,
+	[SETTINGS_ROW_KIND.projectClear]: () => ({ filterRepoIds: [] }),
+	[SETTINGS_ROW_KIND.project]: (row, o) => {
 		const project = row.project;
 		return { filterRepoIds: o.filterRepoIds.includes(project) ? o.filterRepoIds.filter((id) => id !== project) : [...o.filterRepoIds, project] };
 	}
 };
 function staticRow(row, t) {
-	if (row.kind === ROW.separator) return div().mx(10).my(5).h(1).bg(t.border);
-	if (row.kind === ROW.label) return div().px(10).pt(5).text_size(14).text_color(t.foreground).child(row.text);
-	if (row.kind === ROW.heading) return div().px(10).pt(5).pb(3).text_size(11).font_semibold().text_color(t.muted).child(row.text);
+	if (row.kind === SETTINGS_ROW_KIND.separator) return div().mx(10).my(5).h(1).bg(t.border);
+	if (row.kind === SETTINGS_ROW_KIND.label) return div().px(10).pt(5).text_size(14).text_color(t.foreground).child(row.text);
+	if (row.kind === SETTINGS_ROW_KIND.heading) return div().px(10).pt(5).pb(3).text_size(11).font_semibold().text_color(t.muted).child(row.text);
 	return null;
 }
 function checkMark(row) {
 	if (!row.checked) return "";
-	return row.kind === ROW.radio ? RADIO_MARK : CHECK_MARK;
+	return row.kind === SETTINGS_ROW_KIND.radio ? RADIO_MARK : CHECK_MARK;
 }
 function optionIdentity(row) {
 	const parts = [];
@@ -216,9 +216,9 @@ function optionIdentity(row) {
 	return encodeURIComponent(JSON.stringify(parts));
 }
 const VALUE_TEXT = {
-	[ROW.page]: (row) => `${row.value} ›`,
-	[ROW.action]: (row) => row.value,
-	[ROW.gap]: () => UNAVAILABLE_LABEL
+	[SETTINGS_ROW_KIND.page]: (row) => `${row.value} ›`,
+	[SETTINGS_ROW_KIND.action]: (row) => row.value,
+	[SETTINGS_ROW_KIND.gap]: () => UNAVAILABLE_LABEL
 };
 function valueText(row) {
 	const format = VALUE_TEXT[row.kind];
@@ -226,23 +226,23 @@ function valueText(row) {
 }
 function heading(text) {
 	return {
-		kind: ROW.heading,
+		kind: SETTINGS_ROW_KIND.heading,
 		text
 	};
 }
 function separator() {
-	return { kind: ROW.separator };
+	return { kind: SETTINGS_ROW_KIND.separator };
 }
 function gap(label, note) {
 	return {
-		kind: ROW.gap,
+		kind: SETTINGS_ROW_KIND.gap,
 		label,
 		note
 	};
 }
 function toggle(key, label) {
 	return {
-		kind: ROW.toggle,
+		kind: SETTINGS_ROW_KIND.toggle,
 		key,
 		label
 	};
@@ -253,13 +253,13 @@ function showRows(o, hostCount, projectCount) {
 	const rows = [];
 	if (showHosts || showProjects) rows.push(heading("Show"));
 	if (showHosts) rows.push({
-		kind: ROW.page,
+		kind: SETTINGS_ROW_KIND.page,
 		page: PAGE.hosts,
 		label: "Hosts",
 		value: o.visibleWorkspaceHostIds === null ? "All hosts" : `${o.visibleWorkspaceHostIds.length} hosts`
 	});
 	if (showProjects) rows.push({
-		kind: ROW.page,
+		kind: SETTINGS_ROW_KIND.page,
 		page: PAGE.projects,
 		label: PROJECTS_LABEL,
 		value: o.filterRepoIds.length ? `${o.filterRepoIds.length} projects` : ALL_PROJECTS_LABEL
@@ -270,19 +270,19 @@ function groupRows() {
 	return [
 		separator(),
 		heading("Group by"),
-		{ kind: ROW.groupby },
+		{ kind: SETTINGS_ROW_KIND.groupby },
 		separator()
 	];
 }
 function sortRows(o) {
 	const rows = [{
-		kind: ROW.page,
+		kind: SETTINGS_ROW_KIND.page,
 		page: PAGE.sort,
 		label: "Worktree sort",
 		value: labelOf(SORT_CHOICES, o.sortBy)
 	}];
 	if (o.groupBy === "repo") rows.push({
-		kind: ROW.page,
+		kind: SETTINGS_ROW_KIND.page,
 		page: PAGE.projectOrder,
 		label: "Project sort",
 		value: labelOf(PROJECT_ORDER_CHOICES, o.projectOrderBy)
@@ -305,12 +305,12 @@ function filterRows() {
 function hostsPageRows(o) {
 	const all = o.visibleWorkspaceHostIds === null;
 	const rows = [{
-		kind: ROW.hostAll,
+		kind: SETTINGS_ROW_KIND.hostAll,
 		label: "All hosts",
 		checked: all
 	}];
 	for (const h of workspaceHostChoices()) rows.push({
-		kind: ROW.host,
+		kind: SETTINGS_ROW_KIND.host,
 		host: h.id,
 		label: h.label,
 		checked: o.visibleWorkspaceHostIds === null || o.visibleWorkspaceHostIds.includes(h.id)
@@ -319,12 +319,12 @@ function hostsPageRows(o) {
 }
 function projectsPageRows(o) {
 	const rows = [{
-		kind: ROW.projectClear,
+		kind: SETTINGS_ROW_KIND.projectClear,
 		label: "Clear",
 		disabled: o.filterRepoIds.length === 0
 	}];
 	for (const p of readProjectChoices()) rows.push({
-		kind: ROW.project,
+		kind: SETTINGS_ROW_KIND.project,
 		project: p.id,
 		label: p.label,
 		checked: o.filterRepoIds.includes(p.id)
@@ -335,7 +335,7 @@ function choicePageRows(o, page) {
 	const choices = page === PAGE.sort ? SORT_CHOICES : PROJECT_ORDER_CHOICES;
 	const key = page === PAGE.sort ? "sortBy" : "projectOrderBy";
 	return choices.map(([value, label]) => ({
-		kind: ROW.radio,
+		kind: SETTINGS_ROW_KIND.radio,
 		key,
 		value,
 		label,
@@ -407,11 +407,11 @@ var Nav = class extends View {
 		const o = readOptions();
 		return [
 			{
-				kind: ROW.label,
+				kind: SETTINGS_ROW_KIND.label,
 				text: WORKSPACE_OPTIONS_LABEL
 			},
 			{
-				kind: ROW.action,
+				kind: SETTINGS_ROW_KIND.action,
 				command: "refresh",
 				label: "Refresh branches",
 				value: ALL_PROJECTS_LABEL
@@ -425,7 +425,7 @@ var Nav = class extends View {
 	pageRows(page) {
 		const o = readOptions();
 		const rows = [{
-			kind: ROW.back,
+			kind: SETTINGS_ROW_KIND.back,
 			label: BACK_LABEL
 		}];
 		if (page === PAGE.hosts) return [...rows, ...hostsPageRows(o)];
@@ -433,13 +433,13 @@ var Nav = class extends View {
 		return [...rows, ...choicePageRows(o, page)];
 	}
 	act(row, cx) {
-		if (row.kind === ROW.action) {
+		if (row.kind === SETTINGS_ROW_KIND.action) {
 			run(`orca-sidebar-projects.${row.command}`);
 			closeOverlay(props()?.overlay);
 			return;
 		}
-		if (row.kind === ROW.back || row.kind === ROW.page) {
-			this.page = row.kind === ROW.back ? null : row.page;
+		if (row.kind === SETTINGS_ROW_KIND.back || row.kind === SETTINGS_ROW_KIND.page) {
+			this.page = row.kind === SETTINGS_ROW_KIND.back ? null : row.page;
 			this.at = -1;
 			cx.notify();
 			return;
@@ -450,13 +450,13 @@ var Nav = class extends View {
 		cx.notify();
 	}
 	menuRow(row, i, t) {
-		if (row.kind === ROW.groupby) return this.groupToggle(readOptions(), t);
+		if (row.kind === SETTINGS_ROW_KIND.groupby) return this.groupToggle(readOptions(), t);
 		return staticRow(row, t) ?? this.optionRow(row, i, t);
 	}
 	optionRow(row, i, t) {
 		const current = this.at === i;
-		const disabled = row.kind === ROW.gap || Boolean(row.disabled);
-		return h_flex().when(row.kind !== ROW.gap, (el) => el.id(`${WORKSPACE_OPTIONS__OPTION_ID_PREFIX}${optionIdentity(row)}`)).h(24).px(10).gap(8).items_center().justify_between().rounded(6).text_size(13).line_height(`${16}px`).text_color(disabled ? t.muted : t.foreground).when(disabled, (el) => el.opacity(WORKSPACE_SETTINGS__OPTION_DISABLED_OPACITY).tooltip(row.note)).when(current && !disabled, (el) => el.bg(t.selected)).when(!disabled, (el) => el.cursor_pointer().hover((s) => s.bg(t.hover)).on_hover((isHovered, hoverCx) => {
+		const disabled = row.kind === SETTINGS_ROW_KIND.gap || Boolean(row.disabled);
+		return h_flex().when(row.kind !== SETTINGS_ROW_KIND.gap, (el) => el.id(`${WORKSPACE_OPTIONS__OPTION_ID_PREFIX}${optionIdentity(row)}`)).h(24).px(10).gap(8).items_center().justify_between().rounded(6).text_size(13).line_height(`${16}px`).text_color(disabled ? t.muted : t.foreground).when(disabled, (el) => el.opacity(WORKSPACE_SETTINGS__OPTION_DISABLED_OPACITY).tooltip(row.note)).when(current && !disabled, (el) => el.bg(t.selected)).when(!disabled, (el) => el.cursor_pointer().hover((s) => s.bg(t.hover)).on_hover((isHovered, hoverCx) => {
 			if (isHovered && this.at !== i) {
 				this.at = i;
 				hoverCx.notify();

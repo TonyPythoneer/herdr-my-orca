@@ -126,14 +126,14 @@
       "output": "mods/orca-right-sidebar-header/main.js"
     },
     {
-      "id": "orca-right-sidebar-header-panel-gating",
-      "source": "src/composables/right-sidebar/panel-gating.ts",
-      "output": "mods/orca-right-sidebar-header/panel-gating.js"
+      "id": "orca-right-sidebar-header-right-sidebar-tool-gating",
+      "source": "src/composables/right-sidebar/right-sidebar-tool-gating.ts",
+      "output": "mods/orca-right-sidebar-header/right-sidebar-tool-gating.js"
     },
     {
-      "id": "orca-right-sidebar-header-panel-views",
-      "source": "src/composables/right-sidebar/panel-views.ts",
-      "output": "mods/orca-right-sidebar-header/panel-views.js"
+      "id": "orca-right-sidebar-header-right-sidebar-tool-views",
+      "source": "src/composables/right-sidebar/right-sidebar-tool-views.ts",
+      "output": "mods/orca-right-sidebar-header/right-sidebar-tool-views.js"
     },
     {
       "id": "diff-data",
@@ -491,9 +491,9 @@
       "output": "mods/orca-status-bar/follow-terminal.js"
     },
     {
-      "id": "orca-status-bar-provider-marks",
-      "source": "src/config/definitions/usage-provider-marks.ts",
-      "output": "mods/orca-status-bar/usage-provider-marks.js"
+      "id": "orca-status-bar-provider-logo-icons",
+      "source": "src/config/definitions/status-bar-provider-logo-icons.ts",
+      "output": "mods/orca-status-bar/status-bar-provider-logo-icons.js"
     },
     {
       "id": "orca-status-bar-settings",
@@ -566,9 +566,9 @@
       "output": "mods/orca-header/tab-label.js"
     },
     {
-      "id": "orca-header-panel-restore",
-      "source": "src/composables/sidebar-visibility/panel-restore.ts",
-      "output": "mods/orca-header/panel-restore.js"
+      "id": "orca-header-right-sidebar-restore",
+      "source": "src/composables/sidebar-visibility/right-sidebar-restore.ts",
+      "output": "mods/orca-header/right-sidebar-restore.js"
     },
     {
       "id": "orca-header-window-state",

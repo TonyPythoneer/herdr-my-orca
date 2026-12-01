@@ -26,8 +26,8 @@ export const removeSettingsFile = (path: string): Promise<unknown> =>
 
 export const readSettingsText = (
   path: string,
-  fallback: string | null | undefined,
-): Promise<string | null | undefined> => readTextFile(path).catch(() => fallback);
+  defaultText: string | null | undefined,
+): Promise<string | null | undefined> => readTextFile(path).catch(() => defaultText);
 
 export const readProgramsText = (): Promise<string | null | undefined> =>
   readTextFile(PROGRAMS_PATH);

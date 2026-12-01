@@ -9,9 +9,9 @@ function selectModelAndEffort(values, spec, providerId, model, effort) {
 	}
 	values.model = model.id;
 	const efforts = model.efforts;
-	const fallback = efforts.includes(model.fallbackEffort) ? model.fallbackEffort : efforts[0];
+	const modelDefaultEffort = efforts.includes(model.fallbackEffort) ? model.fallbackEffort : efforts[0];
 	const kept = [effort, values.effort].find((level) => efforts.includes(level));
-	values.effort = kept !== void 0 ? kept : fallback;
+	values.effort = kept !== void 0 ? kept : modelDefaultEffort;
 	if (values.fast && !isFastModeAvailable(spec, providerId, model)) values.fast = false;
 }
 

@@ -145,8 +145,8 @@ function AgentAvailabilitySwitch(owner, row, t, checked) {
 	}).absolute().left(LOGO_BUTTON_RIGHT - 27).top(38);
 }
 function installAction(owner, row, t) {
-	const glyph = div().size(22).rounded_full().bg(t.raised).border_1().border_color(t.border).hover((s) => s.border_color(t.foreground)).flex().items_center().justify_center().text_color(t.accent).child(svg("mods/orca-assets/download.svg").size(14));
-	const hit = h_flex().w(30).h(27).items_center().justify_center().child(glyph);
+	const icon = div().size(22).rounded_full().bg(t.raised).border_1().border_color(t.border).hover((s) => s.border_color(t.foreground)).flex().items_center().justify_center().text_color(t.accent).child(svg("mods/orca-assets/download.svg").size(14));
+	const hit = h_flex().w(30).h(27).items_center().justify_center().child(icon);
 	const action = row.homepage ? Link.new(`${AGENT_SETTINGS__SIDEBAR_INSTALL_AGENT_ID_PREFIX}${row.key}`).href(row.homepage).tooltip("Install " + row.name).child(hit) : div().id(`${AGENT_SETTINGS__SIDEBAR_INSTALL_AGENT_ID_PREFIX}${row.key}`).role("button").accessibility_label("Install " + row.name).tooltip("Install " + row.name).cursor_pointer().on_click((_e, cx) => {
 		cx.stop_propagation();
 		owner.selectAgentList(row.key, cx);

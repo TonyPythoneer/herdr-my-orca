@@ -26,11 +26,11 @@ function describeJsonError(error, text) {
 		line: number || 1
 	};
 }
-function normalizeJson(text, fallback) {
+function normalizeJson(text, defaultText) {
 	try {
 		return formatJson(text);
 	} catch {
-		return fallback;
+		return defaultText;
 	}
 }
 

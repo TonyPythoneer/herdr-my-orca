@@ -170,11 +170,11 @@ const FIVE_HOUR: TaskWindow = TASK_FIVE_HOUR_WINDOW;
 const WINDOW_LABEL = TASK_WINDOW_LABELS;
 const PROVIDER_LABEL = TASK_PROVIDER_LABELS;
 
-const MARKS = {
+const TASK_AGENT_LOGO_ICON_PATHS = {
   [AGENT.claude]: "mods/orca-assets/claude.svg",
   [AGENT.codex]: "mods/orca-assets/codex--orca-status-bar.svg",
 } as const;
-const CLOCK_MARK = "mods/orca-assets/clock.svg";
+const CLOCK_ICON_PATH = "mods/orca-assets/clock.svg";
 
 const DEFAULT_MONO_FONT = "JetBrains Mono";
 const TRANSPARENT = "#00000000";
@@ -272,8 +272,8 @@ function scheduleText(task: Task, noFiveHourLimit: boolean, next: number | null)
 
 const taskText = (task: Task): string => (Array.isArray(task.argv) ? task.argv.join(" ") : "");
 
-function isMarkedAgent(agent: string): agent is keyof typeof MARKS {
-  return Object.hasOwn(MARKS, agent);
+function hasTaskAgentLogoIcon(agent: string): agent is keyof typeof TASK_AGENT_LOGO_ICON_PATHS {
+  return Object.hasOwn(TASK_AGENT_LOGO_ICON_PATHS, agent);
 }
 
 function tasksTheme(): TasksTheme {
@@ -448,12 +448,12 @@ export default class Tasks extends View {
       .child(NO_FIVE_HOUR_LIMIT_BADGE);
   }
 
-  taskAgentLogoIcon(agent: keyof typeof MARKS, t: TasksTheme): NativeElement {
-    return svg(MARKS[agent]).size(TASKS__ICON_SIZE_PX).flex_none().text_color(t.muted);
+  taskAgentLogoIcon(agent: keyof typeof TASK_AGENT_LOGO_ICON_PATHS, t: TasksTheme): NativeElement {
+    return svg(TASK_AGENT_LOGO_ICON_PATHS[agent]).size(TASKS__ICON_SIZE_PX).flex_none().text_color(t.muted);
   }
 
   taskScheduleIcon(t: TasksTheme): NativeElement {
-    return svg(CLOCK_MARK).size(TASKS__ICON_SIZE_PX).flex_none().text_color(t.muted);
+    return svg(CLOCK_ICON_PATH).size(TASKS__ICON_SIZE_PX).flex_none().text_color(t.muted);
   }
 
   sectionHead(
@@ -695,7 +695,7 @@ export default class Tasks extends View {
     const live = sharedTaskState()[task.id] ?? {};
     const noFiveHourLimit = hasNoFiveHourLimit(task, sharedResets());
     const agent = String(task.agent);
-    const icon = isMarkedAgent(agent) ? this.taskAgentLogoIcon(agent, t) : this.taskScheduleIcon(t);
+    const icon = hasTaskAgentLogoIcon(agent) ? this.taskAgentLogoIcon(agent, t) : this.taskScheduleIcon(t);
     return v_flex()
       .id(`${TASKS__TASK_ITEM_ID_PREFIX}${task.id}`)
       .w_full()

@@ -26,12 +26,12 @@ import {
   type TaskConfig,
 } from "../../services/tasks/tasks.js";
 import {
-  BOTTOM_NAVIGATION__PROBE_TIMEOUT_MS,
+  BOTTOM_NAVIGATION__USAGE_CHECK_TIMEOUT_MS,
   BOTTOM_NAVIGATION__REQUEST_FRESH_MS,
   BOTTOM_NAVIGATION__TICK_INTERVAL_MS,
 } from "../../config/system-settings/bottom-navigation-policy.js";
 import { TASKS_FILE } from "../../config/definitions/tasks-storage.js";
-import { TASK__RESET_PROBE_MAX_AGE_MS } from "../../config/system-settings/task-policy.js";
+import { TASK__USAGE_RESET_CHECK_MAX_AGE_MS } from "../../config/system-settings/task-policy.js";
 
 const FILE = `${appHome()}/${TASKS_FILE}`;
 const SHELL = "sh";
@@ -56,7 +56,7 @@ type RunnerState = {
   config: TaskConfig | null;
   error: string;
   resets: Partial<ResetSnapshot>;
-  probedAt: number;
+  checkedAt: number;
   busy: boolean;
   runs: Map<string, RunRecord>;
   running: Set<string>;
@@ -106,11 +106,11 @@ function adopt(state: RunnerState, text: string, config: TaskConfig | null, erro
   publish(TASK_KEYS.error, error);
 }
 
-async function probeResets(state: RunnerState): Promise<void> {
-  state.probedAt = Date.now();
+async function checkUsageResets(state: RunnerState): Promise<void> {
+  state.checkedAt = Date.now();
   try {
     const { stdout } = await exec(SHELL, ["-c", RESET_SCRIPT], {
-      timeout: BOTTOM_NAVIGATION__PROBE_TIMEOUT_MS,
+      timeout: BOTTOM_NAVIGATION__USAGE_CHECK_TIMEOUT_MS,
     });
     state.resets = parseResets(stdout);
     publish(TASK_KEYS.resets, state.resets);
@@ -145,7 +145,7 @@ async function fire(state: RunnerState, task: Task): Promise<void> {
   state.runs.set(task.id, last);
   state.running.delete(task.id);
 
-  state.probedAt = 0;
+  state.checkedAt = 0;
   publishState(state);
   if (last.code !== 0) {
     notify({
@@ -186,7 +186,7 @@ async function runDueTasks(state: RunnerState, now: number): Promise<void> {
 
 async function runCycle(state: RunnerState): Promise<void> {
   await load(state);
-  if (Date.now() - state.probedAt > TASK__RESET_PROBE_MAX_AGE_MS) await probeResets(state);
+  if (Date.now() - state.checkedAt > TASK__USAGE_RESET_CHECK_MAX_AGE_MS) await checkUsageResets(state);
   publish(TASK_KEYS.error, state.error || "");
   const now = Date.now();
   await serveRunRequest(state, now);
@@ -203,7 +203,7 @@ export function startTaskRunner(cx: AsyncContext): () => void {
     config: null,
     error: "",
     resets: {},
-    probedAt: 0,
+    checkedAt: 0,
     busy: false,
     runs: new Map(),
     running: new Set(),

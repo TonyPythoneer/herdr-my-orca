@@ -21,14 +21,14 @@ export function find(node: LayoutNode | null | undefined, id: string): LayoutNod
 
 export function scaledWidth(
   node: LayoutNode | null | undefined,
-  fallback: number,
+  defaultPx: number,
   zoom: number,
 ): number {
-  return node?.hidden ? 0 : (node?.size?.px ?? fallback) / zoom;
+  return node?.hidden ? 0 : (node?.size?.px ?? defaultPx) / zoom;
 }
 
-export function visibleSize(node: LayoutNode | null | undefined, fallback: number): number {
-  return node?.hidden ? 0 : (node?.size?.px ?? fallback);
+export function visibleSize(node: LayoutNode | null | undefined, defaultPx: number): number {
+  return node?.hidden ? 0 : (node?.size?.px ?? defaultPx);
 }
 
 export function toggleLeft(w: WindowState, leftPad = 0): number {

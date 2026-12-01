@@ -1,13 +1,13 @@
-import panelHead from "./features/right-sidebar/header/manifest.json" with { type: "json" };
+import rightSidebarHeader from "./features/right-sidebar/header/manifest.json" with { type: "json" };
 import shared from "./shared/manifest.json" with { type: "json" };
 
 export const features = [
   {
-    manifest: panelHead,
+    manifest: rightSidebarHeader,
     area: "panel",
-    // Right panel header: title strip, close button, and the view switcher that reveals
+    // Right sidebar header: title strip, close button, and the view switcher that reveals
     // files, changes, ports, or the harness panels.
-    description: "Right panel header and view switcher.",
+    description: "Right sidebar header and view switcher.",
     // A reveal ends in another mod: search selects `files`, then dispatches orca-files.search.
     next: ["mods/orca-files/main.js"],
   },
@@ -61,7 +61,7 @@ export const inPlace = [
   {
     mod: "orca-right-sidebar-agents",
     area: "panel-right",
-    description: "Agents panel: live agents above on-disk session history, with search and resume.",
+    description: "Right sidebar Agents view: live agents above on-disk session history, with search and resume.",
     layouts: ["orca#agents"],
     opens: ["terminal.open", "agent.focus"],
     tests: [],
@@ -69,7 +69,7 @@ export const inPlace = [
   {
     mod: "orca-changes",
     area: "panel-right",
-    description: "Source Control panel: changed files, stage, discard, commit, push and create PR.",
+    description: "Right sidebar Source Control view: changed files, stage, discard, commit, push and create PR.",
     layouts: ["orca#changes"],
     opens: [
       "orca-diff.show",
@@ -144,7 +144,7 @@ export const inPlace = [
   {
     mod: "orca-float-workspace",
     area: "overlay-or-menu",
-    description: "Floating bottom-right workspace panel toggled by Ctrl+Alt+A; opens new tabs.",
+    description: "Floating bottom-right workspace toggled by Ctrl+Alt+A; opens new tabs.",
     layouts: ["orca#floating-workspace"],
     props: "floating: edge bottom, align end",
     keys: ["layout:orca:ctrl-alt-a"],
@@ -248,7 +248,7 @@ export const inPlace = [
   {
     mod: "orca-right-sidebar-placeholders",
     area: "panel-right",
-    description: "Placeholder for panel tabs Herdr lacks: Workspaces, PR Checks, Checks and Ports.",
+    description: "placeholder for right sidebar tools Herdr lacks: Workspaces, PR Checks, Checks and Ports.",
     layouts: ["orca#workspaces", "orca#pr-checks-tab", "orca#checks", "orca#ports"],
     props: "tab: workspaces|pr-checks|checks|ports",
     tests: [],
@@ -326,7 +326,7 @@ export const inPlace = [
     area: "header",
     searchTerms: ["Header"],
     description:
-      "Tab strip with sidebar and panel toggles, drag-to-split, new tab and window controls.",
+      "Tab bar with sidebar and right sidebar toggles, drag-to-split, new tab and window controls.",
     layouts: ["orca#header"],
     props: "motion:'native', pinSidebarTerminal:true",
     keys: [

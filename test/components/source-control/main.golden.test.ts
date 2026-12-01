@@ -67,7 +67,7 @@ type Scope = {
   copyText: (text: unknown, cx?: unknown) => Promise<void>;
   reveal: (path: string, flag: boolean) => Promise<void>;
   exec: (cmd: string, args: string[], options?: unknown) => Promise<ExecResult>;
-  panelFrame: (inner: unknown) => unknown;
+  rightSidebarFrame: (inner: unknown) => unknown;
   TextareaState: { new: () => unknown };
   InputState: { new: () => unknown };
 };
@@ -115,8 +115,8 @@ async function loadChanges(scope: Scope): Promise<MainModule> {
     copyText: (text: unknown, cx?: unknown) => scope.copyText(text, cx),
     reveal: (path: string, flag: boolean) => scope.reveal(path, flag),
   }));
-  vi.doMock("../../../src/components/right-sidebar/panel-motion.js", () => ({
-    panelFrame: (inner: unknown) => scope.panelFrame(inner),
+  vi.doMock("../../../src/components/right-sidebar/right-sidebar-motion.js", () => ({
+    rightSidebarFrame: (inner: unknown) => scope.rightSidebarFrame(inner),
   }));
   vi.resetModules();
   return import("../../../src/components/source-control/native-source-control.js");
@@ -256,7 +256,7 @@ async function setup(options: SetupOptions = {}): Promise<Env> {
       log.exec.push([cmd, args, options]);
       return gitAnswer(args, script);
     },
-    panelFrame: (inner: unknown) => inner,
+    rightSidebarFrame: (inner: unknown) => inner,
     TextareaState: {
       new: () => ({
         set_auto_grow() {},
@@ -426,10 +426,10 @@ async function explore(
   patch: Record<string, unknown>,
 ): Promise<Record<string, unknown>> {
   const results: Record<string, unknown> = {};
-  const probe = await ready(options, patch);
-  const count = handlers(renderRec(probe)).length;
+  const readyView = await ready(options, patch);
+  const count = handlers(renderRec(readyView)).length;
   for (let i = 0; i < count; i++) {
-    const metaList = handlers(renderRec(probe)),
+    const metaList = handlers(renderRec(readyView)),
       meta = metaList[i];
     if (!meta) throw new Error(`${label}: handler ${i} of ${count} missing (${metaList.length})`);
     for (const [argIndex, args] of (SAMPLE_EVENTS[meta.name] ?? [[{}]]).entries()) {

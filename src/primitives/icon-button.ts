@@ -46,7 +46,7 @@ type IconButtonOptions = {
 export function IconButton(
   id: string,
   label: string,
-  glyph: NativeElement | string,
+  icon: NativeElement | string,
   options: IconButtonOptions,
 ): NativeElement {
   const {
@@ -58,7 +58,7 @@ export function IconButton(
     hoverBg = themeColor(t.hover),
     hoverFg = themeColor(t.foreground),
   } = options;
-  const base = frame(id, label, glyph, options);
+  const base = frame(id, label, icon, options);
   if (active) return base.bg(themeColor(t.foreground)).text_color(themeColor(t.background));
   if (disabled) return base.text_color(themeColor(t.dim));
   const colored = base.text_color(color);
@@ -69,7 +69,7 @@ export function IconButton(
 function frame(
   id: string,
   label: string,
-  glyph: NativeElement | string,
+  icon: NativeElement | string,
   {
     size = ICON_BUTTON__SIZE_PX,
     w = null,
@@ -91,7 +91,7 @@ function frame(
     .when(!disabled, (element) => element.cursor_pointer())
     .role("button")
     .accessibility_label(label);
-  return (tooltip ? named.tooltip(tooltip) : named).on_click(onActivate).child(glyph);
+  return (tooltip ? named.tooltip(tooltip) : named).on_click(onActivate).child(icon);
 }
 
 function outline(

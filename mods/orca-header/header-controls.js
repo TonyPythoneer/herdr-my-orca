@@ -17,8 +17,8 @@ function sharedAsset(path) {
 }
 function addSidebarToggle(row, view, { t, sidebar, w, leftPad }) {
 	const label = sidebar?.hidden ? "Expand sidebar" : "Collapse sidebar";
-	const glyph = svg(sharedAsset(`mods/orca-header/panel-left-${sidebar?.hidden ? "open" : "close"}.svg`)).size(16);
-	const toggle = IconButton(HEADER__LEFT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID, label, glyph, {
+	const icon = svg(sharedAsset(`mods/orca-header/panel-left-${sidebar?.hidden ? "open" : "close"}.svg`)).size(16);
+	const toggle = IconButton(HEADER__LEFT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID, label, icon, {
 		t,
 		w: 32,
 		h: 24,
@@ -38,8 +38,8 @@ function addSidebarToggle(row, view, { t, sidebar, w, leftPad }) {
 }
 function tabScrollButton(view, t, direction, disabled) {
 	const label = direction === "start" ? "Scroll tabs left" : "Scroll tabs right";
-	const glyph = sharedAsset(`mods/orca-header/chevron-${direction === "start" ? "left" : "right"}.svg`);
-	return IconButton(direction === "start" ? HEADER__TAB_SCROLL_START_BUTTON_ID : HEADER__TAB_SCROLL_END_BUTTON_ID, label, svg(glyph).size(14).flex_none(), {
+	const icon = sharedAsset(`mods/orca-header/chevron-${direction === "start" ? "left" : "right"}.svg`);
+	return IconButton(direction === "start" ? HEADER__TAB_SCROLL_START_BUTTON_ID : HEADER__TAB_SCROLL_END_BUTTON_ID, label, svg(icon).size(14).flex_none(), {
 		t,
 		w: 20,
 		h: 24,
@@ -57,7 +57,7 @@ function tabBarList(view, frame) {
 	return h_flex().id(HEADER__TAB_BAR_LIST_ID).relative().left(-view.scrollX).h_full().items_center().gap(0).flex_none().when(view.sliding(), (el) => el.transition("left", {
 		duration: 150,
 		easing: "ease-out"
-	})).children(shown.map((tab, index) => renderTabItem(view, frame, tab, index, { hidden: geometry.docked && index === geometry.activeIndex })));
+	})).children(shown.map((tab, index) => renderTabItem(view, frame, tab, index, { hidden: geometry.stickyActiveTab && index === geometry.activeIndex })));
 }
 function tabBarViewport(view, frame) {
 	const { geometry } = frame;
@@ -66,7 +66,7 @@ function tabBarViewport(view, frame) {
 		if (Math.abs(size.width - view.viewportWidth) < .5) return;
 		view.viewportWidth = size.width;
 		cx.notify();
-	}).on_scroll_wheel((e, cx) => view.wheelTabBar(e, cx)).child(tabBarList(view, frame)).when(geometry.docked, (el) => el.child(item(geometry.activeTab, geometry.activeIndex, {
+	}).on_scroll_wheel((e, cx) => view.wheelTabBar(e, cx)).child(tabBarList(view, frame)).when(geometry.stickyActiveTab, (el) => el.child(item(geometry.activeTab, geometry.activeIndex, {
 		overlay: {
 			...geometry.slot,
 			width: geometry.activeWidth
@@ -100,8 +100,8 @@ function addEndControls(row, view, { t, paneDrag, shown, w }) {
 		kind: "popup",
 		frame: "none",
 		width: 288,
-		at: view.newMenuAt()
-	})).id(HEADER__NEW_TAB_MENU_TRIGGER_ID).relative()).child(div().flex_1()).when(shown.length === 1 && shown[0].zoomed, (el) => el.child(collapseButton(t, shown[0]))).child(panelToggle(view, t)).when(w.platform !== "macos", (el) => el.child(windowControls(t, w)));
+		at: view.newTabMenuAt()
+	})).id(HEADER__NEW_TAB_MENU_TRIGGER_ID).relative()).child(div().flex_1()).when(shown.length === 1 && shown[0].zoomed, (el) => el.child(collapseButton(t, shown[0]))).child(rightSidebarToggle(view, t)).when(w.platform !== "macos", (el) => el.child(windowControls(t, w)));
 }
 function dropIndicator(t) {
 	return h_flex().id(HEADER__PANE_DROP_TAB_BAR_INDICATOR_ID).h(28).px(8).ml(4).items_center().justify_center().rounded(6).border_2().border_color("#3b82f6").bg("#3b82f626").child(div().text_size(12).font_medium().text_color(t.foreground).child("+ Move to Tab"));
@@ -119,18 +119,18 @@ function collapseButton(t, tab) {
 		}
 	}).mr(8).on_mouse_down("left", handleMouseDown);
 }
-function panelToggle(view, t) {
-	const panelHidden = Boolean(find(layoutTree(), "right-sidebar")?.hidden);
-	const panelLabel = panelHidden ? "Expand right sidebar" : "Collapse right sidebar";
-	return IconButton(HEADER__RIGHT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID, panelLabel, svg(panelHidden ? "mods/orca-assets/panel-right-open.svg" : "mods/orca-assets/panel-right-close--orca-right-sidebar-header.svg").size(16), {
+function rightSidebarToggle(view, t) {
+	const rightSidebarHidden = Boolean(find(layoutTree(), "right-sidebar")?.hidden);
+	const rightSidebarLabel = rightSidebarHidden ? "Expand right sidebar" : "Collapse right sidebar";
+	return IconButton(HEADER__RIGHT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID, rightSidebarLabel, svg(rightSidebarHidden ? "mods/orca-assets/panel-right-open.svg" : "mods/orca-assets/panel-right-close--orca-right-sidebar-header.svg").size(16), {
 		t,
 		w: 32,
 		h: 24,
 		radius: 8,
-		tooltip: panelLabel,
+		tooltip: rightSidebarLabel,
 		hoverBg: tint(t.foreground, .1),
 		onActivate: (_e, cx) => {
-			view.wantPanelToggle = (view.wantPanelToggle ?? 0) + 1;
+			view.wantRightSidebarToggle = (view.wantRightSidebarToggle ?? 0) + 1;
 			cx.notify();
 		}
 	}).mr(8).on_mouse_down("left", handleMouseDown);
@@ -139,25 +139,25 @@ function windowControls(t, w) {
 	return h_flex().h_full().items_center().child(windowControlButton(t, {
 		id: HEADER__MINIMIZE_WINDOW_BUTTON_ID,
 		label: "Minimize",
-		glyph: svg("mods/orca-assets/win-min.svg").size(10),
+		icon: svg("mods/orca-assets/win-min.svg").size(10),
 		action: () => run(HERDR__COMMAND_ID.windowMinimize),
 		close: false
 	})).child(windowControlButton(t, {
 		id: HEADER__MAXIMIZE_WINDOW_BUTTON_ID,
 		label: "Maximize",
-		glyph: svg(sharedAsset(`mods/orca-header/${w.maximized ? "win-restore" : "win-max"}.svg`)).size(10),
+		icon: svg(sharedAsset(`mods/orca-header/${w.maximized ? "win-restore" : "win-max"}.svg`)).size(10),
 		action: () => run(HERDR__COMMAND_ID.windowMaximize),
 		close: false
 	})).child(windowControlButton(t, {
 		id: HEADER__CLOSE_WINDOW_BUTTON_ID,
 		label: "Close window",
-		glyph: svg("mods/orca-assets/win-close.svg").size(10),
+		icon: svg("mods/orca-assets/win-close.svg").size(10),
 		action: () => run(HERDR__COMMAND_ID.windowClose),
 		close: true
 	}));
 }
-function windowControlButton(t, { id, label, glyph, action, close }) {
-	return IconButton(id, label, glyph, {
+function windowControlButton(t, { id, label, icon, action, close }) {
+	return IconButton(id, label, icon, {
 		t,
 		w: 46,
 		h: "full",

@@ -209,12 +209,12 @@
       ]
     },
     {
-      "source": "src/components/right-sidebar/panel-motion.ts",
+      "source": "src/components/right-sidebar/right-sidebar-motion.ts",
       "outputs": [
-        "mods/orca-files/panel-motion.js",
-        "mods/orca-changes/panel-motion.js",
-        "mods/orca-right-sidebar-agents/panel-motion.js",
-        "mods/orca-right-sidebar-placeholders/panel-motion.js"
+        "mods/orca-files/right-sidebar-motion.js",
+        "mods/orca-changes/right-sidebar-motion.js",
+        "mods/orca-right-sidebar-agents/right-sidebar-motion.js",
+        "mods/orca-right-sidebar-placeholders/right-sidebar-motion.js"
       ]
     },
     {
@@ -827,8 +827,8 @@
       "outputs": ["mods/orca-sidebar-projects/storage.js"]
     },
     {
-      "source": "src/components/left-sidebar/project-mark.ts",
-      "outputs": ["mods/orca-sidebar-projects/project-mark.js"]
+      "source": "src/components/left-sidebar/repository-logo-icon.ts",
+      "outputs": ["mods/orca-sidebar-projects/repository-logo-icon.js"]
     },
     {
       "source": "src/components/left-sidebar/indentation.ts",
@@ -915,8 +915,8 @@
       "outputs": ["mods/orca-agent-settings/provider-icon.js"]
     },
     {
-      "source": "src/config/system-settings/agent-settings-probes.ts",
-      "outputs": ["mods/orca-agent-settings/agent-settings-probes.js"]
+      "source": "src/config/system-settings/agent-settings-timeouts.ts",
+      "outputs": ["mods/orca-agent-settings/agent-settings-timeouts.js"]
     },
     {
       "source": "src/composables/pane-header/pane-drag.ts",
@@ -951,8 +951,8 @@
       "outputs": ["mods/orca-handoff/fork-tab-name.js"]
     },
     {
-      "source": "src/services/source-control/work-tree-probe.ts",
-      "outputs": ["mods/orca-right-sidebar-header/work-tree-probe.js"]
+      "source": "src/services/source-control/git-repository-check.ts",
+      "outputs": ["mods/orca-right-sidebar-header/git-repository-check.js"]
     },
     {
       "source": "src/services/files/directory-listing.ts",
@@ -1043,12 +1043,12 @@
       "outputs": ["mods/orca-agent-settings/settings-toggle-switch-geometry.js"]
     },
     {
-      "source": "src/config/definitions/repo-mark-assets.ts",
-      "outputs": ["mods/orca-sidebar-projects/repo-mark-assets.js"]
+      "source": "src/config/definitions/repository-logo-icon-assets.ts",
+      "outputs": ["mods/orca-sidebar-projects/repository-logo-icon-assets.js"]
     },
     {
-      "source": "src/config/ui-settings/repo-mark.ts",
-      "outputs": ["mods/orca-sidebar-projects/repo-mark.js"]
+      "source": "src/config/ui-settings/repository-logo-icon-style.ts",
+      "outputs": ["mods/orca-sidebar-projects/repository-logo-icon-style.js"]
     }
   ]
 }

@@ -12,7 +12,7 @@ import {
 import { v_flex, h_flex } from "gpui-base";
 import { exec, focused, panes, nextCommand, props, run, settings, shared, theme } from "herdr";
 import { DIFF__CLOSE_BUTTON_ID } from "../../config/definitions/ui-ids/diff-ids.js";
-import { diffRows, ROW, type DiffRow } from "../../services/source-control/diff-rows.js";
+import { diffRows, DIFF_ROW_KIND, type DiffRow } from "../../services/source-control/diff-rows.js";
 import {
   DIFF_VIEWER__CHARACTER_WIDTH_PX,
   DIFF_VIEWER__GUTTER_WIDTH_PX,
@@ -167,8 +167,8 @@ export default class Diff extends View {
   header(t: DiffTheme, target: DiffTarget): NativeElement {
     const parts = title(target).split("/"),
       name = parts.pop()!;
-    const add = this.rows.filter((r) => r.kind === ROW.added).length,
-      del = this.rows.filter((r) => r.kind === ROW.removed).length;
+    const add = this.rows.filter((r) => r.kind === DIFF_ROW_KIND.added).length,
+      del = this.rows.filter((r) => r.kind === DIFF_ROW_KIND.removed).length;
     return h_flex()
       .h(36)
       .flex_none()

@@ -78,7 +78,7 @@ import {
   readGitDecorations,
   searchWorkspaceText,
 } from "../../services/files/workspace-files.js";
-import { panelFrame } from "../right-sidebar/panel-motion.js";
+import { rightSidebarFrame } from "../right-sidebar/right-sidebar-motion.js";
 import {
   FILE_EXPLORER__CONFIRM_DELETE_DIALOG_HEIGHT_PX,
   FILE_EXPLORER__CONFIRM_DELETE_DIALOG_WIDTH_PX,
@@ -278,9 +278,9 @@ function isFileFilterMap(value: unknown): value is FileFilterMap {
 const plat = (): string | null =>
   typeof window === "function" ? (window()?.platform ?? null) : null;
 
-const byPlatform = <T>(table: Record<string, T>, fallback: T): T => {
+const byPlatform = <T>(table: Record<string, T>, defaultValue: T): T => {
   const platform = String(plat());
-  return Object.hasOwn(table, platform) ? table[platform] : fallback;
+  return Object.hasOwn(table, platform) ? table[platform] : defaultValue;
 };
 
 const fileShellExec: ShellExec = (command, args, options) => {
@@ -403,8 +403,8 @@ function fileIcon(name: string): string {
   return (dot > 0 ? FILE_ICON_EXT[lower.slice(dot + 1)] : undefined) ?? "file";
 }
 
-function gitStatusColor(mark: string, t: FileTheme): Color {
-  switch (mark) {
+function gitStatusColor(statusCode: string, t: FileTheme): Color {
+  switch (statusCode) {
     case "A":
       return themeColor("#81b88b");
     case "D":
@@ -479,8 +479,8 @@ export default class Files extends View {
   entries!: Map<string, FileEntry[]>;
   folders!: Set<string>;
   pending!: Set<string>;
-  marks!: Record<string, string>;
-  folderMarks!: Record<string, string>;
+  statusCodes!: Record<string, string>;
+  folderStatusCodes!: Record<string, string>;
   folderErrors!: Record<string, string>;
   ignored!: Set<string>;
   git!: boolean;
@@ -540,10 +540,10 @@ export default class Files extends View {
     this.entries = new Map();
     this.folders = new Set();
     this.pending = new Set();
-    this.marks = {};
+    this.statusCodes = {};
     this.ignored = new Set();
     this.git = false;
-    this.folderMarks = {};
+    this.folderStatusCodes = {};
     this.folderErrors = {};
     this.inputHandle = cx.focus_handle();
 
@@ -711,8 +711,8 @@ export default class Files extends View {
     this.entries = new Map();
     this.folders = new Set(saved?.folders);
     this.pending = new Set();
-    this.marks = {};
-    this.folderMarks = {};
+    this.statusCodes = {};
+    this.folderStatusCodes = {};
     this.folderErrors = {};
     this.ignored = new Set();
     this.git = false;
@@ -892,7 +892,7 @@ export default class Files extends View {
   matchesName(rel: string, f: FileFilter, tokens: string[]): boolean {
     if (!f.dotfiles && rel.split("/").some((s) => s.length > 1 && s.startsWith("."))) return false;
     if (!f.ignored && this.isGitIgnored(rel)) return false;
-    if (this.marks[rel] === "D") return false;
+    if (this.statusCodes[rel] === "D") return false;
     const hay = rel.toLowerCase();
     return tokens.every((token) => hay.includes(token));
   }
@@ -1575,21 +1575,21 @@ export default class Files extends View {
     failed: string | null | undefined,
     t: FileTheme,
   ): NativeElement {
-    const glyph = (file: string) =>
+    const treeIcon = (file: string) =>
       svg(sharedAsset(`mods/orca-files/${file}.svg`))
         .size(12)
         .flex_none();
-    if (!dir) return (link ? glyph("link") : glyph(fileIcon(name))).text_color(t.muted);
+    if (!dir) return (link ? treeIcon("link") : treeIcon(fileIcon(name))).text_color(t.muted);
     if (this.pending.has(path))
-      return glyph("loader-circle").text_color(t.muted).spin(SPINNER__PERIOD_MS);
-    if (failed) return glyph("circle-alert").text_color(t.blocked);
-    return glyph(open ? "folder-open" : "folder").text_color(t.muted);
+      return treeIcon("loader-circle").text_color(t.muted).spin(SPINNER__PERIOD_MS);
+    if (failed) return treeIcon("circle-alert").text_color(t.blocked);
+    return treeIcon(open ? "folder-open" : "folder").text_color(t.muted);
   }
 
   row(r: FileRow, t: FileTheme): NativeElement {
     const { path, name, dir, depth, open } = r;
 
-    const mark = this.marks[path] ?? (dir ? this.folderMarks[path] : undefined);
+    const statusCode = this.statusCodes[path] ?? (dir ? this.folderStatusCodes[path] : undefined);
     const failed = dir ? this.folderErrors[path] : null;
     const icon = this.rowIcon(r, failed, t);
     return h_flex()
@@ -1631,19 +1631,19 @@ export default class Files extends View {
           .flex_1()
           .min_w(0)
           .truncate()
-          .when(Boolean(mark), (el) => el.text_color(gitStatusColor(mark, t)))
+          .when(Boolean(statusCode), (el) => el.text_color(gitStatusColor(statusCode, t)))
           .child(name),
       )
-      .children(this.rowStatusIndicators(mark, failed, t));
+      .children(this.rowStatusIndicators(statusCode, failed, t));
   }
 
-  rowStatusIndicators(mark: string | undefined, failed: string | null | undefined, t: FileTheme) {
+  rowStatusIndicators(statusCode: string | undefined, failed: string | null | undefined, t: FileTheme) {
     const indicators: NativeElement[] = [];
     if (failed)
       indicators.push(
         div().w(0).flex_1().truncate().text_color(t.blocked).tooltip(failed).child(failed),
       );
-    if (mark === "!")
+    if (statusCode === "!")
       indicators.push(
         div()
           .mr(8)
@@ -1652,18 +1652,18 @@ export default class Files extends View {
             svg("mods/orca-assets/circle-slash.svg")
               .size(12)
               .flex_none()
-              .text_color(gitStatusColor(mark, t)),
+              .text_color(gitStatusColor(statusCode, t)),
           ),
       );
-    if (mark && mark !== "!")
+    if (statusCode && statusCode !== "!")
       indicators.push(
         div()
           .mr(8)
           .flex_none()
           .text_size(10)
           .font_semibold()
-          .text_color(gitStatusColor(mark, t))
-          .child(mark),
+          .text_color(gitStatusColor(statusCode, t))
+          .child(statusCode),
       );
     return indicators;
   }
@@ -2620,7 +2620,7 @@ export default class Files extends View {
   }
 
   render(cx: UiContext): NativeElement {
-    return panelFrame(this.renderBody(cx));
+    return rightSidebarFrame(this.renderBody(cx));
   }
 
   renderBody(cx: UiContext): NativeElement {

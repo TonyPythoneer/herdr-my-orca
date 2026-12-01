@@ -43,7 +43,7 @@ export function createNewTabMenuAgentCatalog() {
     },
     async refresh(
       machine: string | null,
-      fallback: DiscoveredAgent[] | null,
+      defaultAgents: DiscoveredAgent[] | null,
       isCurrent: () => boolean,
     ): Promise<boolean> {
       const request = ++generation;
@@ -54,7 +54,7 @@ export function createNewTabMenuAgentCatalog() {
         state.loading = false;
         return false;
       }
-      state.agents = result.agents ?? state.agents ?? fallback;
+      state.agents = result.agents ?? state.agents ?? defaultAgents;
       state.failed = result.failed;
       state.loading = false;
       return true;

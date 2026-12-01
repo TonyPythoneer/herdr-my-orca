@@ -18,7 +18,7 @@ export function settingsButtonLeft(
   viewportWidth: number | null | undefined,
   leftSidebarWidth: number,
   rightSidebarWidth: number,
-  pillWidth = TAB_BAR__SETTINGS_BUTTON_WIDTH_PX,
+  settingsButtonWidth = TAB_BAR__SETTINGS_BUTTON_WIDTH_PX,
 ): number | null {
   if (typeof viewportWidth !== "number" || !Number.isFinite(viewportWidth)) return null;
   const left = Math.max(0, leftSidebarWidth || 0);
@@ -26,7 +26,7 @@ export function settingsButtonLeft(
   const tabBarWidth = Math.max(0, viewportWidth - left - right);
   return Math.max(
     0,
-    Math.min(Math.max(0, tabBarWidth - pillWidth), viewportWidth / 2 - left - pillWidth / 2),
+    Math.min(Math.max(0, tabBarWidth - settingsButtonWidth), viewportWidth / 2 - left - settingsButtonWidth / 2),
   );
 }
 
@@ -35,15 +35,15 @@ export function settingsReturnPage(
   children: Pick<LayoutNode, "id">[] | undefined,
   activeSpace: SettingsSpace,
 ): string {
-  const fallback = activeSpace?.tabs?.length ? LAYOUT__TERMINALS_PAGE_ID : "landing";
+  const defaultReturnPage = activeSpace?.tabs?.length ? LAYOUT__TERMINALS_PAGE_ID : "landing";
   if (
     !previous ||
     previous === LAYOUT__AGENT_SETTINGS_PAGE_ID ||
     previous === LAYOUT__TERMINALS_PAGE_ID ||
     previous === "landing"
   )
-    return fallback;
-  return (children ?? []).some((child) => child.id === previous) ? previous : fallback;
+    return defaultReturnPage;
+  return (children ?? []).some((child) => child.id === previous) ? previous : defaultReturnPage;
 }
 
 function collapsedPlan(prior: Flag): SidebarPlan {
@@ -110,12 +110,12 @@ export function settingsSidebarPlan({
 export function settingsHoldPx({
   full,
   sidebar,
-  panel = 0,
+  rightSidebarWidth = 0,
 }: {
   full: number;
   sidebar: number;
-  panel?: number;
+  rightSidebarWidth?: number;
 }): number | null {
   if (!(full > 0)) return null;
-  return Math.max(1, Math.round(full - sidebar - panel));
+  return Math.max(1, Math.round(full - sidebar - rightSidebarWidth));
 }

@@ -5,4 +5,4 @@ export const SELECT_TRIGGER__RADIUS_PX = 7;
 export const SELECT_LABEL__TEXT_SIZE_PX = 9;
 export const SELECT_VALUE__TEXT_SIZE_PX = 12;
 export const SELECT_ICON__TEXT_SIZE_PX = 11;
-export const SELECTION_LIST_ITEM__INSET_PX = 6;
+export const SELECTION_LIST_ITEM__OFFSET_PX = 6;

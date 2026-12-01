@@ -205,9 +205,9 @@ var Pane = class extends View {
 			this.openPaneMenu(pane, p.terminal);
 		}).child(this.titleCluster(p, tabTitle, isFocused, paneCount)).child(this.dragHandle(p, paneCount)).child(this.actionCluster(p, isFocused, paneCount));
 	}
-	closeButton(p, paneCount, { id, size, radius, glyph }) {
+	closeButton(p, paneCount, { id, size, radius, icon }) {
 		const label = paneCount > 1 ? "Close pane" : "Close tab";
-		return IconButton(id, label, svg(ICON.close).size(glyph), {
+		return IconButton(id, label, svg(ICON.close).size(icon), {
 			t: themeColors(),
 			size,
 			radius,
@@ -226,7 +226,7 @@ var Pane = class extends View {
 			id: `${paneCount > 1 ? PANE_HEADER__CLOSE_PANE_TITLE_ID_PREFIX : PANE_HEADER__CLOSE_TAB_FROM_PANE_TITLE_ID_PREFIX}${p.pane}`,
 			size: 16,
 			radius: 3,
-			glyph: 10
+			icon: 10
 		});
 	}
 	titleCluster(p, tabTitle, isFocused, paneCount) {
@@ -264,7 +264,7 @@ var Pane = class extends View {
 			id: `${paneCount > 1 ? PANE_HEADER__CLOSE_PANE_ID_PREFIX : PANE_HEADER__CLOSE_TAB_FROM_PANE_ID_PREFIX}${pane}`,
 			size: 24,
 			radius: 6,
-			glyph: 12
+			icon: 12
 		}));
 	}
 };

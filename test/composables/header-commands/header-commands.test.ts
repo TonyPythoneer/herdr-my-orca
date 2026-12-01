@@ -18,7 +18,7 @@ it("stops handling a command that arrives after cleanup", async () => {
   const stop = listenForHeaderCommands(cx, {
     toggleAgentSettings: () => {},
     requestSidebarToggle: () => toggles++,
-    requestPanelToggle: () => {},
+    requestRightSidebarToggle: () => {},
   });
   const job = jobs[0](cx);
   stop();

@@ -1,12 +1,12 @@
 const RANK: Record<string, number> = { D: 5, M: 4, A: 3, U: 3, R: 2, C: 1 };
 
 export type StatusParse = {
-  marks: Record<string, string>;
-  folderMarks: Record<string, string>;
+  statusCodes: Record<string, string>;
+  folderStatusCodes: Record<string, string>;
   ignored: Set<string>;
 };
 
-function trackedMark(xy: string): string {
+function trackedStatusCode(xy: string): string {
   let best = "M",
     rank = 0;
   for (const char of xy) {
@@ -20,9 +20,9 @@ function trackedMark(xy: string): string {
   return best;
 }
 
-function folderStatuses(marks: Record<string, string>): Record<string, string> {
+function folderStatuses(statusCodes: Record<string, string>): Record<string, string> {
   const folders: Record<string, string> = {};
-  for (const [path, letter] of Object.entries(marks)) {
+  for (const [path, letter] of Object.entries(statusCodes)) {
     if (letter === "!" || letter === "D") continue;
     let folder = "";
     for (const name of path.split("/").slice(0, -1)) {
@@ -40,7 +40,7 @@ export function parseStatus(
   root: string,
   limit: number,
 ): StatusParse {
-  const marks: Record<string, string> = {},
+  const statusCodes: Record<string, string> = {},
     ignored = new Set<string>();
   const fields = stdout.split("\0").filter(Boolean);
   for (let i = 0; i < fields.length && i < limit; i++) {
@@ -50,16 +50,16 @@ export function parseStatus(
     if (!absolute.startsWith(root + "/")) continue;
     const path = absolute.slice(root.length + 1);
     if (xy === "!!") {
-      marks[path] = "!";
+      statusCodes[path] = "!";
       ignored.add(path);
       continue;
     }
     if (xy === "??") {
-      marks[path] = "U";
+      statusCodes[path] = "U";
       continue;
     }
-    marks[path] = trackedMark(xy);
+    statusCodes[path] = trackedStatusCode(xy);
     if (xy[0] === "R" || xy[0] === "C") i++;
   }
-  return { marks, folderMarks: folderStatuses(marks), ignored };
+  return { statusCodes, folderStatusCodes: folderStatuses(statusCodes), ignored };
 }

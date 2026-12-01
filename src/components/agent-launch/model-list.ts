@@ -16,7 +16,7 @@ import {
   AGENT_LAUNCH_OPTIONS__HOVER_CARD_CLOSE_DELAY_MS,
   AGENT_LAUNCH_OPTIONS__HOVER_CARD_OPEN_DELAY_MS,
 } from "../../config/ui-settings/agent-launch-options.js";
-import { ROW } from "../../primitives/list-viewport.js";
+import { LIST_ITEM } from "../../primitives/list-viewport.js";
 import { div, type Color, type Context, type Element } from "gpui-kit";
 import { v_flex, HoverCard } from "gpui-base";
 import type { CatalogModel } from "../../services/agent-launch/model-catalog.js";
@@ -118,7 +118,7 @@ export function modelList(options: ModelListOptions): Element {
         .id(refreshId)
         .mx(6)
         .px(4)
-        .h(ROW.height)
+        .h(LIST_ITEM.height)
         .flex()
         .items_center()
         .text_size(11)

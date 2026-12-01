@@ -137,7 +137,7 @@ import { v_flex, h_flex, TextareaState, InputState, Input, HoverCard } from "gpu
 import { checking, run, props, closeOverlay, shared, setShared, spaces } from "herdr";
 import { type ModelInfo } from "../../services/model-providers/codex-provider.js";
 import { IconButton } from "../../primitives/icon-button.js";
-import { ROW } from "../../primitives/list-viewport.js";
+import { LIST_ITEM } from "../../primitives/list-viewport.js";
 import { selectionMark } from "../../primitives/selection-ui.js";
 import { dangerColor, themeTokens, type ThemeTokens } from "./theme-tokens.js";
 import { optionEditorElements, type EditorState } from "./option-editor.js";
@@ -802,12 +802,12 @@ class AgentConfigCore {
           : AGENT_LAUNCH_OPTIONS__MODEL_GROUP_SELECT_TRIGGER_ID,
       )
       .w(80)
-      .h(ROW.height)
+      .h(LIST_ITEM.height)
       .px(8)
       .gap(6)
       .items_center()
       .justify_between()
-      .rounded(ROW.radius)
+      .rounded(LIST_ITEM.radius)
       .border_1()
       .border_color(this.groupOpen ? t.ring : t.input)
       .bg(t.raised)
@@ -840,7 +840,7 @@ class AgentConfigCore {
         h_flex()
           .mx(6)
           .mb(2)
-          .h(ROW.height)
+          .h(LIST_ITEM.height)
           .px(4)
           .gap(8)
           .items_center()
@@ -1132,8 +1132,8 @@ class AgentConfigCore {
     );
   }
 
-  selectionListItem(id: string, t: ThemeTokens, inset?: number): Element {
-    return SelectionListItem(id, t, inset);
+  selectionListItem(id: string, t: ThemeTokens, horizontalMargin?: number): Element {
+    return SelectionListItem(id, t, horizontalMargin);
   }
 
   scrollArea(id: string, rows: Element[], fixedHeight = false): Element {
