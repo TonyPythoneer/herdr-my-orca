@@ -2,9 +2,9 @@
 
 ## Status
 
-- [x] Doing
+- [ ] Doing
   - `<Codex | GPT-6 | Default | 2026-12-01 14:23 UTC>`
-- [ ] Done — [Check T0004 in Epic entry](../epic-entry.md#tasks)
+- [x] Done <2026-12-01T14:48:51Z | 133db80c28a38d2da177bc397f25b5bbc4c9a36b> — [Check T0004 in Epic entry](../epic-entry.md#tasks)
 
 ## Metadata
 
@@ -12,6 +12,8 @@
 - Branch: epic/2026-12-01-source-driven-delivery/0004-layout-theme-key-generation
 - Base: 3fc2739690ac86b0f444eab0d4c3ac8bd68121e8
 - Target: refactor/source-driven-delivery
+- Integrated SHA: 133db80c28a38d2da177bc397f25b5bbc4c9a36b
+- Finished: 2026-12-01T14:48:51Z
 
 ## Scope
 
