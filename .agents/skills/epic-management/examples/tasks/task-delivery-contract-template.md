@@ -15,15 +15,18 @@
 ## Scope
 
 ### Batch Read
+
 - <path>
 - <path> :: <symbol>
 
 ### Write
+
 - <file-path> :: <symbol>
 - <file-path>
 - <module-directory>/
 
 ### Logic
+
 - <required behavior>
 
 ## Expected output (Points)

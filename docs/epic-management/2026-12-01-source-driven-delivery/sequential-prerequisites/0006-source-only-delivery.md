@@ -24,6 +24,7 @@ The maintainer approved completing T0006 without retiring the pre-existing root 
 ## Scope
 
 ### Batch Read
+
 - docs/source-driven-delivery-contract.md
 - src/config/
 - src/assets/
@@ -62,6 +63,7 @@ The maintainer approved completing T0006 without retiring the pre-existing root 
 - .github/workflows/native-ui-e2e.yml
 
 ### Write
+
 - src/vite-plus/config/
 - src/vite-plus/tasks/deploy/
 - src/vite-plus/
@@ -104,6 +106,7 @@ The maintainer approved completing T0006 without retiring the pre-existing root 
 - docs/naming.md
 
 ### Logic
+
 - Maintainer validation policy (2026-12-01): run only this task's listed test cases and necessary compile checks. Do not run live Herdr or native UI/E2E, screenshots, manual visual or interactive verification; mark those NOT RUN and non-blocking. Do not add whole-repository suites, benchmarks or duplicate clean builds beyond the task acceptance.
 - Integrate deterministic JSON generation and static asset copying into existing delivery pipeline, not a second compiler. Derive inventory from source rather than tracked generated files; support paths that do not exist before build. Build once and verify exact bytes.
 - Update discovery, source error mapping, config validation, tests and output verification to canonical definitions. Remove old orca-ui mappings and generated root files only after equivalent consumers are migrated; no generated output hand edits. Preserve native contracts and existing test semantics.

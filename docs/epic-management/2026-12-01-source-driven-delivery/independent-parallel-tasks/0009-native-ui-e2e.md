@@ -19,6 +19,7 @@
 ## Scope
 
 ### Batch Read
+
 - docs/source-driven-delivery-contract.md
 - ui-snapshot/
 - src/vite-plus/
@@ -34,6 +35,7 @@
 - .agents/skills/herdr-app-always-goes-live/
 
 ### Write
+
 - src/vite-plus/config/run.ts
 - ui-snapshot/
 - src/test/native-ui-e2e/
@@ -48,6 +50,7 @@
 - .agents/skills/herdr-app-always-goes-live/
 
 ### Logic
+
 - Maintainer validation policy (2026-12-01): run only this task's listed test cases and necessary compile checks. Do not run live Herdr or native UI/E2E, screenshots, manual visual or interactive verification; mark those NOT RUN and non-blocking. Do not add whole-repository suites, benchmarks or duplicate clean builds beyond the task acceptance.
 - Move ui-snapshot/ into src/test/native-ui-e2e/ as canonical source for real Herdr interaction, screenshots, scenario coverage, observer tests, Python/Swift helpers and gallery. Update actual references in owned paths, including workflow, task, docs and skill. Preserve native capture/evidence, verified delivery artifact, isolated HOME/foreground safety, recovery, real interaction and separately gated workflow. Native UI E2E remains opt-in and unavailable native execution is NOT RUN, not a non-native migration blocker.
 - Register explicit Vite+ tasks for native execution and observer-only tests, retaining Python/Swift and requirements. Ordinary CI invokes observer logic tests without desktop/native execution, designated native CI consumes verified delivery and invokes capture via task. Keep triggers and release gates unchanged. Do not modify preview stubs, dependency manifest/lockfile or parser/type tooling.

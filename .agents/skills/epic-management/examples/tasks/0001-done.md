@@ -17,12 +17,15 @@
 ## Scope
 
 ### Batch Read
+
 - README.md
 
 ### Write
+
 - hello.py
 
 ### Logic
+
 - Print one line.
 
 ## Expected output (Points)

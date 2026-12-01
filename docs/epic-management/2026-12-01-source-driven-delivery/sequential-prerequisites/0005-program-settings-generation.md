@@ -18,6 +18,7 @@
 ## Scope
 
 ### Batch Read
+
 - docs/source-driven-delivery-contract.md
 - programs.json
 - settings.json
@@ -45,6 +46,7 @@
 - src/test/components/agent-launch/
 
 ### Write
+
 - src/config/programs.ts
 - src/config/settings.ts
 - src/config/definitions/agent-catalog.ts :: AGENT_DEFINITIONS
@@ -70,6 +72,7 @@
 - src/test/components/agent-launch/
 
 ### Logic
+
 - Maintainer validation policy (2026-12-01): run only this task's listed test cases and necessary compile checks. Do not run live Herdr or native UI/E2E, screenshots, manual visual or interactive verification; mark those NOT RUN and non-blocking. Do not add whole-repository suites, benchmarks or duplicate clean builds beyond the task acceptance.
 - Generate program launch metadata from canonical agent definitions and explicit host defaults; preserve executables, arguments, permission flags, names/icons and current settings. Host defaults are distinct from Orca policies.
 - Preserve user overrides, credentials, personal paths, host-owned files and runtime state through the approved installation/upgrade contract. No unrequested live deployment.
