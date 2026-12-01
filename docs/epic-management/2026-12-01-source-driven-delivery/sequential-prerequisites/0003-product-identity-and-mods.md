@@ -108,7 +108,7 @@
   - When the clean build and output graph are verified
   - Then redundant editable mappings are eliminated, compatible mod-local imports resolve, and any required compatibility mechanism is justified
 
-- [ ] Cohesive native components
+- [x] Cohesive native components
   - Given the audited large files and semantic layer contracts
   - When responsibility-based decomposition and relevant tests run
   - Then native entry points and behavior remain compatible, ownership is clear, and architecture/type/test checks pass
