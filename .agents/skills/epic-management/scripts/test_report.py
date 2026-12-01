@@ -175,6 +175,32 @@ class EpicReportTest(unittest.TestCase):
         self.assertEqual(task.scope.write, ())
         self.assertIn("Read: src/shared.ts :: check", ReportRenderer().task(task))
 
+    def test_batch_read_full_file_and_line_range(self) -> None:
+        path = self.task("independent-parallel-tasks", "0001", "src/shared.ts")
+        path.write_text(path.read_text().replace(
+            "- Write: src/shared.ts",
+            "- Read: src/full.ts\n- Read: src/shared.ts :: L12-L35"
+            "\n- Read: src/shared.ts :: L50-L60",
+        ), encoding="utf-8")
+        self.task("independent-parallel-tasks", "0002", "src/shared.ts")
+        task = next(t for t in read_epic(self.epic).tasks if t.id == "0001")
+        self.assertEqual(task.scope.write, ())
+        self.assertEqual([(str(p), selector) for p, selector in task.scope.read], [
+            ("src/full.ts", ""), ("src/shared.ts", "L12-L35"),
+            ("src/shared.ts", "L50-L60"),
+        ])
+        rendered = ReportRenderer().task(task)
+        self.assertIn("Read: src/full.ts", rendered)
+        self.assertIn("Read: src/shared.ts :: L12-L35", rendered)
+
+    def test_write_line_range_rejected(self) -> None:
+        path = self.task("sequential-prerequisites", "0001", "src/shared.ts")
+        path.write_text(path.read_text().replace(
+            "- Write: src/shared.ts", "- Write: src/shared.ts :: L12-L35",
+        ), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "invalid scope path/symbol"):
+            read_epic(self.epic)
+
     def test_reject_untagged_scope(self) -> None:
         path = self.task("sequential-prerequisites", "0001", "src/a")
         path.write_text(path.read_text().replace("- Write: src/a", "- src/a"), encoding="utf-8")

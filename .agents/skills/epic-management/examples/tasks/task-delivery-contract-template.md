@@ -15,6 +15,7 @@
 ## Scope
 
 - Read: <path>
+- Read: <path> :: L<start>-L<end>
 - Write: <path>
 - Logic: <required behavior>
 
