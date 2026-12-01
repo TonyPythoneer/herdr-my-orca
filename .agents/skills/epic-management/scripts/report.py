@@ -85,6 +85,7 @@ class Scope:
     read: tuple[tuple[PurePosixPath, str], ...]
     write: tuple[PurePosixPath, ...]
     logic: tuple[str, ...]
+    write_symbols: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -259,30 +260,49 @@ def parse_metadata(value: str, status: TaskStatus, target: str, path: Path) -> G
 def parse_scope(value: str, path: Path) -> Scope:
     reads: list[tuple[PurePosixPath, str]] = []
     writes: list[PurePosixPath] = []
+    write_symbols: list[str] = []
     logic: list[str] = []
-    for line in value.splitlines():
-        match = re.fullmatch(r"- (Read|Write|Logic): (.+)", line)
-        if match is None:
-            raise ValueError(f"{path}: Scope must list Read/Write paths or Logic constraints")
-        mode, reference = match.groups()
+    grouped = value.startswith("### ")
+    entries: list[tuple[str, str]] = []
+    if grouped:
+        parts = re.split(r"^### ([^\n]+)(?:\n|$)", value, flags=re.M)
+        require(not parts[0].strip() and parts[1::2] == ["Batch Read", "Write", "Logic"],
+                path, "Scope requires Batch Read, Write and Logic in order")
+        for mode, body in zip(("Read", "Write", "Logic"), parts[2::2]):
+            for line in body.splitlines():
+                if not line.strip():
+                    continue
+                match = re.fullmatch(r"- (\S.*)", line)
+                require(match is not None, path, "Scope subsections require list entries")
+                entries.append((mode, match[1]))
+    else:
+        for line in value.splitlines():
+            match = re.fullmatch(r"- (Read|Write|Logic): (.+)", line)
+            require(match is not None, path, "Scope must list Read/Write paths or Logic constraints")
+            entries.append((match[1], match[2]))
+    for mode, reference in entries:
         if mode == "Logic":
             require(bool(reference.strip()), path, "empty Logic constraint")
             logic.append(reference.strip())
             continue
         filename, separator, symbol = reference.partition(" :: ")
         filename = filename.strip().strip("\x60")
+        symbol = symbol.strip()
         relative = PurePosixPath(filename)
         require(bool(relative.parts) and not relative.is_absolute() and ".." not in relative.parts
                 and not any(c in filename for c in "*?[]\\<>")
-                and (not separator or (mode == "Read" and bool(symbol.strip()))),
+                and (not separator or (bool(symbol) and (grouped or mode == "Read"))),
                 path, "invalid scope path/symbol")
+        if grouped and separator:
+            require(re.fullmatch(r"#?(?:[^\W\d]|[$])[\w$]*(?:\.#?(?:[^\W\d]|[$])[\w$]*)*", symbol) is not None
+                    and re.fullmatch(r"L\d+", symbol) is None, path, "invalid stable symbol selector")
         if mode == "Read":
-            reads.append((relative, symbol.strip()))
+            reads.append((relative, symbol))
         else:
             writes.append(relative)
+            write_symbols.append(symbol)
     require(bool(reads or writes or logic), path, "missing scope/output")
-    return Scope(tuple(reads), tuple(writes), tuple(logic))
-
+    return Scope(tuple(reads), tuple(writes), tuple(logic), tuple(write_symbols))
 
 def read_task(path: Path, kind: TaskKind, target: str) -> Task:
     require(TASK_FILENAME.fullmatch(path.name) is not None, path, "invalid task filename/layout")
@@ -485,7 +505,8 @@ def escape(value: str | int) -> str:
 
 def format_scope(task: Task) -> str:
     lines = [f"Read: {path}" + (f" :: {symbol}" if symbol else "") for path, symbol in task.scope.read]
-    lines.extend(f"Write: {path}" for path in task.scope.write)
+    lines.extend(f"Write: {path}" + (f" :: {symbol}" if symbol else "")
+                 for path, symbol in zip(task.scope.write, task.scope.write_symbols))
     lines.extend(f"Logic: {constraint}" for constraint in task.scope.logic)
     return "\n".join(lines)
 

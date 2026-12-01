@@ -201,6 +201,56 @@ class EpicReportTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "invalid scope path/symbol"):
             read_epic(self.epic)
 
+    def test_grouped_scope_and_qualified_symbols(self) -> None:
+        path = self.task("independent-parallel-tasks", "0001", "src/header")
+        path.write_text(path.read_text().replace(
+            "- Write: src/header",
+            "### Batch Read\n- src/config.ts\n- src/shared.py :: Registry.entry\n"
+            "### Write\n- src/header/view.ts :: Tabs.render\n- test/header/\n"
+            "### Logic\n- Preserve behavior",
+        ), encoding="utf-8")
+        self.task("independent-parallel-tasks", "0002", "src/shared.py")
+        task = read_epic(self.epic).tasks[0]
+        self.assertEqual([(str(p), s) for p, s in task.scope.read], [
+            ("src/config.ts", ""), ("src/shared.py", "Registry.entry"),
+        ])
+        self.assertEqual([str(p) for p in task.scope.write], ["src/header/view.ts", "test/header"])
+        self.assertEqual(task.scope.write_symbols, ("Tabs.render", ""))
+        self.assertIn("Write: src/header/view.ts :: Tabs.render", ReportRenderer().task(task))
+
+    def test_grouped_symbol_writes_still_overlap(self) -> None:
+        for number, symbol in (("0001", "Tabs.render"), ("0002", "Tabs.close")):
+            path = self.task("independent-parallel-tasks", number, "src/header.ts")
+            path.write_text(path.read_text().replace(
+                "- Write: src/header.ts",
+                f"### Batch Read\n### Write\n- src/header.ts :: {symbol}\n### Logic\n- Preserve behavior",
+            ), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "overlaps"):
+            read_epic(self.epic)
+
+    def test_grouped_scope_rejects_line_ranges(self) -> None:
+        path = self.task("sequential-prerequisites", "0001", "src/shared.ts")
+        original = path.read_text()
+        for selector in ("L12-L35", "L12", "12", "12-35"):
+            for group in ("Batch Read", "Write"):
+                with self.subTest(selector=selector, group=group):
+                    entry = f"- src/shared.ts :: {selector}\n"
+                    read = entry if group == "Batch Read" else ""
+                    write = entry if group == "Write" else ""
+                    scope = f"### Batch Read\n{read}### Write\n{write}### Logic\n- Preserve behavior"
+                    path.write_text(original.replace("- Write: src/shared.ts", scope), encoding="utf-8")
+                    with self.assertRaisesRegex(ValueError, "invalid stable symbol selector"):
+                        read_epic(self.epic)
+
+    def test_grouped_scope_requires_order(self) -> None:
+        path = self.task("sequential-prerequisites", "0001", "src/shared.ts")
+        path.write_text(path.read_text().replace(
+            "- Write: src/shared.ts",
+            "### Write\n- src/shared.ts\n### Batch Read\n### Logic\n- Preserve behavior",
+        ), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "Scope requires Batch Read"):
+            read_epic(self.epic)
+
     def test_reject_untagged_scope(self) -> None:
         path = self.task("sequential-prerequisites", "0001", "src/a")
         path.write_text(path.read_text().replace("- Write: src/a", "- src/a"), encoding="utf-8")

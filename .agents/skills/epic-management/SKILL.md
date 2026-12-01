@@ -11,7 +11,7 @@ The following steps MUST be performed in order:
 2. Tasks MUST be formatted using only the [Task delivery contract template](examples/tasks/task-delivery-contract-template.md).
 3. Requirements and their order MUST be preserved.
 4. Four-digit Task IDs (0001–9999) MUST be assigned per Epic, starting at 0001 for every new Epic and increasing consecutively across both groups. The full Epic path plus Task ID is the unique identity.
-5. Scope MUST be defined with exact Read/Write paths, optional Read line ranges or symbols, and required Logic.
+5. Scope MUST contain Batch Read, Write and Logic subsections. Use exact file or semantic module paths with optional stable, qualified symbol selectors; never persist line-number selectors.
 6. Expected output MUST be defined as verifiable BDD scenarios (Given/When/Then).
 7. Sequential prerequisites MUST be placed first.
 8. Independent Tasks MUST be checked for disjoint write scopes and compatible contracts.
@@ -43,11 +43,13 @@ A failed prerequisite MUST be resolved before dependent steps are started.
 
 - Retrieve known required instruction files and Task contracts together when their paths are known; evaluate them in the required order before acting.
 - Collect all known required source reads across the current Task into one deduplicated batch. Use parallel/multi-file reads or one grouped read command; do not issue sequential per-file reads when the paths are already known.
-- Read syntax: `Read: <path>` means the complete file, without line numbers; `Read: <path> :: L12-L35` means only the inclusive, 1-based line range; `Read: <path> :: <symbol>` means the relevant definition. Use separate entries for disjoint ranges, merge overlapping ranges, and prefer the full-file form when the entire file is needed. Existing symbol selectors remain valid.
-- Scope authors MUST mark exact, verified line ranges for read-only references when only those lines are needed; never guess ranges or truncate required context. Shared read-only files MAY be referenced by multiple Tasks. Prefer stable symbols when line numbers would become stale; re-resolve stale selectors against the current Base before reading.
+- Under `### Batch Read`, list `<path>` for a whole file, `<module-directory>/` for discovery of relevant files in a semantic owner, or `<path> :: <symbol>` for a named definition. Qualify class methods, fields and nested definitions as `Class.method`, `Class.field` or dotted names. List each target separately. Resolve symbols against the current Base with batched `rg`/grep or existing symbol discovery, then read the definition and necessary surrounding context. Never persist line numbers or line ranges; transient search-result offsets MAY be used for the current read.
+- Scope authors MUST use verified existing symbols when only a definition is needed; never invent names or omit necessary context. A directory selector means discover relevant files, not blindly read every file. Shared read-only paths MAY be referenced by multiple Tasks. Resolve missing or ambiguous symbols before edits; grep hits alone do not prove definition or ownership.
 - Enumerate directory scopes and collect relevant paths before reading; do not dump unrelated files. Include required context from Write paths in the same batch. Read a whole file when safe edits or dependency analysis require it.
-- Reuse already-read unchanged content; request only missing or changed ranges in a follow-up batch. Split a batch only for dependency discovery, required context, tool limits or output budgets; never silently omit or truncate required information.
-- Write ownership remains path-level and exclusive; line selectors do not authorize partial or overlapping writes. Batch independent compatible edits when safe, but preserve edit order, verification, ownership and atomic state transitions. No extra tooling or duplicated content is required.
+- Reuse already-read unchanged content; request only missing or changed definitions/files in a follow-up batch. Split a batch only for dependency discovery, required context, tool limits or output budgets; never silently omit or truncate required information.
+- Under `### Write`, prefer the exact semantic module directory when the task owns the whole module, or exact file paths for shared or standalone code. Add ` :: <symbol>` for an existing or explicitly planned definition to modify, such as `src/components/header/native-tab-bar.ts :: Tabs.render`. Tests use their real mirrored test directory or exact test file; use a stable named test function if available. Do not introduce an artificial module registry or infer write authorization from a bare module name, grep hit or read selector.
+- A Write selector identifies the modification, not the exclusive ownership boundary: overlap checks use the complete declared path. Two tasks MUST NOT write the same file even if symbols differ, or overlapping directories. Use exact files to split ownership within a module. Include required existing Write-path context in the same Batch Read. Batch compatible edits when safe; preserve verification and atomic state transitions.
+- Historical flat Scope entries remain readable for reporting. New or unstarted reformatted tasks MUST use the three subsections and stable symbol selectors, not persistent line ranges.
 
 ### Exclusive task ownership
 

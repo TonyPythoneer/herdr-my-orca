@@ -15,9 +15,14 @@
 
 ## Scope
 
-- Read: README.md
-- Write: hello.py
-- Logic: Print one line.
+### Batch Read
+- README.md
+
+### Write
+- hello.py
+
+### Logic
+- Print one line.
 
 ## Expected output
 

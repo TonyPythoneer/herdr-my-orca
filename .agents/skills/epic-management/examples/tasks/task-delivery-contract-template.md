@@ -14,10 +14,16 @@
 
 ## Scope
 
-- Read: <path>
-- Read: <path> :: L<start>-L<end>
-- Write: <path>
-- Logic: <required behavior>
+### Batch Read
+- <path>
+- <path> :: <symbol>
+
+### Write
+- <module-directory>/
+- <file-path> :: <qualified-symbol>
+
+### Logic
+- <required behavior>
 
 ## Expected output
 

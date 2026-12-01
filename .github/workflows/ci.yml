@@ -195,7 +195,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Test Epic progress rendering
-        run: python3 -m unittest discover -s .agents/skills/epic-management/scripts -p 'test_ci_progress.py'
+        run: python3 -m unittest discover -s .agents/skills/epic-management/scripts -p 'test_*.py'
       - name: Render Epic progress
         id: epic-report
         env:
