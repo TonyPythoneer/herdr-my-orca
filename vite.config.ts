@@ -51,6 +51,13 @@ export default defineConfig({
       },
     },
   },
+  fmt: {
+    ignorePatterns: [
+      "mods/**",
+      "types/herdr/host.d.ts",
+      ".agents/skills/epic-management/scripts/templates/report.html",
+    ],
+  },
   lint: {
     categories: { correctness: "off" },
     rules: {
