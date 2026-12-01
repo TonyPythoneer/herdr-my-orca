@@ -2,9 +2,9 @@
 
 ## Status
 
-- [x] Doing
+- [ ] Doing
   - `<Codex | GPT-6 | Default | 2026-12-01 11:22:55 UTC>`
-- [ ] Done — [Check T0003 in Epic entry](../epic-entry.md#tasks)
+- [x] Done <2026-12-01T14:12:27Z | bd5b24b729e6e2e86bcc7b72d0ae301b5367e402> — [Check T0003 in Epic entry](../epic-entry.md#tasks)
 
 ## Metadata
 
@@ -12,6 +12,8 @@
 - Branch: epic/2026-12-01-source-driven-delivery/0003-product-identity-and-mods
 - Base: 1ca355e71ba6fad8bf4920cd32e74873d7d9c0d5
 - Target: refactor/source-driven-delivery
+- Integrated SHA: bd5b24b729e6e2e86bcc7b72d0ae301b5367e402
+- Finished: 2026-12-01T14:12:27Z
 - Native pack evidence: the pinned Vite+ pack succeeds with current `unbundle: true` plus `packModLocalImportsPlugin`. A candidate with `unbundle: false` and no plugin emits shared chunks at the pack output root; host entries such as `orca-files-main.js` import those sibling chunks, which do not resolve from independent `mods/<mod>/` output folders. The plugin remains required unless a later clean build proves equivalent mod-local output.
 
 ## Scope

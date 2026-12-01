@@ -44,7 +44,7 @@ Draft for discussion. [PR #60](https://github.com/TonyPythoneer/herdr-my-orca/pu
 
 - [x] [T0001 Canonical delivery contract](sequential-prerequisites/0001-delivery-contract.md)
 - [x] [T0002 Source relocation and Vite+ foundations](sequential-prerequisites/0002-source-relocation.md)
-- [ ] [T0003 Product Identity, mod registration, assets and native component ownership](sequential-prerequisites/0003-product-identity-and-mods.md)
+- [x] [T0003 Product Identity, mod registration, assets and native component ownership](sequential-prerequisites/0003-product-identity-and-mods.md)
 - [ ] [T0004 Layout, theme and key definitions](sequential-prerequisites/0004-layout-theme-key-generation.md)
 - [ ] [T0005 Program/settings and static specification normalization](sequential-prerequisites/0005-program-settings-generation.md)
 - [ ] [T0006 Source-only delivery and on-demand semantic discovery](sequential-prerequisites/0006-source-only-delivery.md)
