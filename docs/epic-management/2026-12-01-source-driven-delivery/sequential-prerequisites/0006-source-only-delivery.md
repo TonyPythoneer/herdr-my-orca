@@ -2,9 +2,9 @@
 
 ## Status
 
-- [x] Doing
+- [ ] Doing
   - `<Codex | GPT-6 | Default | 2026-12-01 15:02 UTC>`
-- [ ] Done — [Check T0006 in Epic entry](../epic-entry.md#tasks)
+- [x] Done <2026-12-01T23:49:18+08:00 | 490737e7f6889489247be864418d353e6c9000c3> — [Check T0006 in Epic entry](../epic-entry.md#tasks)
 
 ## Metadata
 
@@ -12,6 +12,10 @@
 - Branch: epic/2026-12-01-source-driven-delivery/0006-source-only-delivery
 - Base: 3563dd49e90ec262f1835637b98039ea07ea5054
 - Target: refactor/source-driven-delivery
+- Integrated SHA: 490737e7f6889489247be864418d353e6c9000c3
+- Finished: 2026-12-01T23:49:18+08:00
+- Verification: targeted lint/type-check passed; 9 focused test files / 42 tests passed; `vp run check:config` passed (31 generated JSON files, 24 mod manifests, 1 layout); one Vite+ pack and delivery candidate verification passed (730 host files, including 509 typed outputs); `git diff --check` passed.
+- Native/live UI: NOT RUN by maintainer instruction.
 
 ### Maintainer-approved exception (2026-12-01)
 
