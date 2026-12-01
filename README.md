@@ -35,7 +35,7 @@ source checks, builds a candidate, verifies it and promotes it; it does not inst
 The display name and identifier prefix (`APP_NAME`, `APP_PREFIX`) are the only naming configuration,
 in `src/config/definitions/app.ts`.
 
-Use `vp run discovery find <term>` and related discovery commands to inspect source on demand.
+Use `vp run discovery find <term>` and related discovery commands to inspect source on demand. `vp run discovery preview` renders every panel and the menus, popups and dialogs they open into an offline SVG gallery at `artifacts/ui-preview/index.html`, with switchable component names, declared sizes and events; it is a sketch from source, not a native rendering.
 Native UI validation remains a separate CI workflow.
 
 Run observer-only tests with `vp run test:native-ui-observer`. The opt-in native capture task is `vp run test:native-ui-e2e --target . --out /tmp/herdr-ui-snapshot --local`.
