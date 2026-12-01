@@ -18,9 +18,9 @@
 - Read: src/config/
 - Read: src/components/
 - Read: src/primitives/
-- Read: src/build-entries.json
+- Read: src/build/
 - Read: src/tooling/ui-index.ts
-- Read: src/tooling/layout-svg.ts
+- Read: src/build/layout-svg.ts
 - Read: src/test/stubs/
 - Read: src/test/support/
 - Read: src/test/components/
@@ -45,6 +45,8 @@
 - Logic: Verify the feature's exact display name HERDR App UI Preview and dedicated ignored output path `artifacts/herdr-app-ui-preview/`; assert Git ignores generated files, none are tracked, and delivery contains no human-facing preview gallery or metadata. Retain host-required generated layout previews separately.
 - Logic: Verify the complete application overview, every active and inactive stack child and discoverable popup/dialog/overlay, including current five main pages and seven right-sidebar panels as baseline fixtures rather than fixed production inventory. Verify actual placeholder/native-only status, independent Geometry/Events/UI Boundaries overlay visibility and all-off clean view, consistent SVG coordinates/identity and property metadata. Use recorded source-backed fixture assertions (including Refresh button height 30px, horizontal padding 10px, gap 6px, border 1px, radius 6px, actual conditional on_click; LiteLLM toggle 36x20px; Agent Settings and Header state/interaction variants) when present on the implementation base; update expectations only with legitimate source changes. Verify declared versus resolved values and unknown/unsupported event targets are not mislabeled. No native pixel-fidelity claim or real side effects.
 - Logic: Use the shared layout SVG and discovery contracts established by T0006 without modifying their owners; the public command is vpx src/tooling/ui.ts preview. Add non-native tests under owned preview test paths so existing Vite+ test discovery runs them. Do not change package/lockfile, shared Vite+ config, architecture/parser/type tooling or native observer files.
+
+- Logic: Consume on-demand discovery and the shared host layout SVG generator without generating indexes under dist. Gallery metadata remains only in ignored artifacts/herdr-app-ui-preview/. Do not edit runtime components or canonical source definitions in this parallel task; resolve any required cross-task change before editing.
 
 ## Expected output
 

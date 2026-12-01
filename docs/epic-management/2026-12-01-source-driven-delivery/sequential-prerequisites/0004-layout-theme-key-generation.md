@@ -26,10 +26,13 @@
 - Write: src/config/definitions/
 - Write: src/config/ui-settings/
 - Write: src/test/config/
+- Write: src/build/
 - Logic: Define typed layouts, themes and shortcut bindings under canonical source. Reference existing IDs, commands and geometry; preserve exact host schema, stacks, props, placement, order, dimensions, colors and shortcut semantics. No invented Scene abstraction.
 - Logic: Keep original runtime files until the source-driven delivery consumer is migrated; do not edit generated output manually.
 - Logic: Consume the canonical typed Product Identity definition established by T0003; generate product-owned layout filenames, theme names/references, layout shortcut scopes and appropriate labels from it. Reuse canonical mod and command definitions, preserving default output and host-fixed keys.json. Do not duplicate prefix strings in layout/theme/key definitions.
 - Logic: Derive each delivered layout's preview reference from the canonical layout and Product Identity; expose layout geometry and theme definitions as reusable typed inputs for SVG generation. Preserve host-compatible preview references and avoid a separately maintained preview geometry model.
+
+- Logic: Validate static UI IDs, layout/mod/command/theme/shortcut/asset references and collisions before serialization; precompute only immutable config-derived values. Preserve dynamic view state, actual GPUI geometry, events and user preferences; no duplicate editable UI schema.
 
 ## Expected output
 
@@ -52,3 +55,8 @@
   - Given typed layout, theme and product definitions
   - When the layout is serialized for a selected identity
   - Then the preview path references the corresponding generated SVG and the generator can reuse the same hierarchy, geometry and theme values without duplicated definitions
+
+- [ ] Static reference validation
+  - Given canonical typed definitions and invalid-reference fixtures
+  - When build-time validation and serialization run
+  - Then invalid references fail before delivery, valid outputs preserve host schema and dynamic state remains runtime-bound
