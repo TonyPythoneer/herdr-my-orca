@@ -61,6 +61,13 @@ aside .meta{color:var(--muted);font-size:12px;margin-top:6px;word-break:break-al
 .limits{color:var(--muted);font-size:12px;padding-left:16px;margin:0}
 .empty{color:var(--dim);font-size:12px}
 @media (max-width:1100px){body{grid-template-columns:220px minmax(0,1fr)}aside{display:none}}
+@media (max-width:760px){
+body{display:block;height:auto}
+nav{border-right:0;border-bottom:1px solid var(--line);max-height:45vh;padding:20px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px))}
+header{padding:16px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px))}
+.canvas{padding:20px 16px;min-height:50vh}
+aside{display:block;border-left:0;border-top:1px solid var(--line);padding:20px max(16px,env(safe-area-inset-right,0px)) 32px max(16px,env(safe-area-inset-left,0px))}
+}
 `;
 
 const SCRIPT = `
@@ -90,8 +97,9 @@ function buildNav() {
     walk(e.id);
   });
 }
+function slug(id) { return id.replace(/[^a-zA-Z0-9]+/g, "-"); }
 function open(id) {
-  state.entry = DATA.find((e) => e.id === id) ?? DATA[0];
+  state.entry = DATA.find((e) => e.id === id || slug(e.id) === id) ?? DATA[0];
   state.selected = state.entry.components[0]?.key ?? null;
   const all = comps();
   for (let c = all.get(state.selected); c && c.children.length === 1; c = all.get(c.children[0])) {
@@ -102,13 +110,14 @@ function open(id) {
   document.querySelectorAll("nav button").forEach((b) => b.setAttribute("aria-current", String(b.dataset.id === state.entry.id)));
   $(".canvas").innerHTML = state.entry.svg;
   fit();
-  try { history.replaceState(null, "", "#" + encodeURIComponent(state.entry.id)); } catch {}
+  requestAnimationFrame(fit);
+  try { history.replaceState(null, "", "#" + slug(state.entry.id)); } catch {}
   refresh();
 }
 function fit() {
   const svg = $(".canvas svg");
   if (!svg) return;
-  const room = $(".canvas").clientWidth - 80;
+  const room = Math.max(240, $(".canvas").clientWidth - (innerWidth <= 760 ? 32 : 80));
   const e = state.entry;
   const scale = e.height < 160 ? Math.max(1, Math.min(2, room / e.width)) : Math.min(1.25, room / e.width);
   svg.style.width = Math.round(e.width * scale) + "px";
@@ -191,7 +200,7 @@ document.addEventListener("keydown", (ev) => {
   if (parent) select(parent);
 });
 buildNav();
-open(decodeURIComponent(location.hash.slice(1)) || DATA[0].id);
+open(location.hash.slice(1) || DATA[0].id);
 `;
 
 export function galleryHtml(entries: GalleryEntry[]): string {
