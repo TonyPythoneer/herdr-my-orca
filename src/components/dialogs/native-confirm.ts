@@ -1,4 +1,8 @@
 import {
+  KEYBOARD__ENTER_KEY,
+  KEYBOARD__ESCAPE_KEY,
+} from "../../config/system-settings/keyboard.js";
+import {
   View,
   div,
   type AsyncContext,
@@ -10,6 +14,7 @@ import {
 } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { run, props, closeOverlay, theme, setShared } from "herdr";
+import { DialogButton } from "../../primitives/dialog-button.js";
 import { themeColor } from "../../primitives/theme-color.js";
 import {
   CONFIRM_DIALOG__RADIUS_PX,
@@ -49,8 +54,6 @@ type ButtonStyle = { border: Color; bg: Color; fg: Color };
 const ROOT_ID = "confirm";
 const CANCEL_ID = "no";
 const CONFIRM_ID = "yes";
-const ENTER_KEY = "enter";
-const ESCAPE_KEY = "escape";
 const DEFAULT_TITLE = "Are you sure?";
 const CANCEL_LABEL = "Cancel";
 const CONFIRM_LABEL = "Confirm";
@@ -98,22 +101,20 @@ export function confirmButton(
   id: string,
   label: string,
   style: ButtonStyle,
-  handleClick: () => void,
+  onActivate: () => void,
 ): Element {
-  return h_flex()
-    .id(id)
-    .h(CONFIRM_DIALOG__BUTTON_HEIGHT_PX)
-    .px(CONFIRM_DIALOG__BUTTON_PADDING_X_PX)
-    .items_center()
-    .rounded(CONFIRM_DIALOG__RADIUS_PX)
-    .border_1()
-    .border_color(style.border)
-    .bg(style.bg)
-    .text_color(style.fg)
-    .cursor_pointer()
-    .hover((s) => s.opacity(CONFIRM_DIALOG__BUTTON_HOVER_OPACITY))
-    .on_click(handleClick)
-    .child(label);
+  return DialogButton(id, label, {
+    t: { foreground: style.fg },
+    h: CONFIRM_DIALOG__BUTTON_HEIGHT_PX,
+    px: CONFIRM_DIALOG__BUTTON_PADDING_X_PX,
+    rounded: CONFIRM_DIALOG__RADIUS_PX,
+    size: CONFIRM_DIALOG__ACTIONS_TEXT_SIZE_PX,
+    border: style.border,
+    bg: style.bg,
+    color: style.fg,
+    hoverOpacity: CONFIRM_DIALOG__BUTTON_HOVER_OPACITY,
+    onActivate,
+  });
 }
 
 function dialogActions(t: ConfirmTheme, onCancel: () => void, onConfirm: () => void): Element {
@@ -161,8 +162,8 @@ export default class Confirm extends View {
       .id(ROOT_ID)
       .track_focus(this.handle)
       .on_key_down((e: KeyEvent, cx: Context) => {
-        if (e.key === ENTER_KEY) this.yes();
-        else if (e.key === ESCAPE_KEY) dismiss();
+        if (e.key === KEYBOARD__ENTER_KEY) this.yes();
+        else if (e.key === KEYBOARD__ESCAPE_KEY) dismiss();
         else return;
         cx.stop_propagation();
       })

@@ -1,4 +1,5 @@
 import { HERDR__COMMAND_ID } from "./herdr-commands.js";
+import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "./keyboard.js";
 import { WORKTREE__BRANCH_ID_PREFIX, WORKTREE__BRANCH_LIST_ID, WORKTREE__CHECKOUT_ID_PREFIX, WORKTREE__CHECKOUT_LIST_ID, WORKTREE__ROOT_ID } from "./worktree-ids.js";
 import { themeColor } from "./theme-color.js";
 import { filterBranches, filterCheckouts, isBranchRow, isCheckout, selectedIndex, steppedSelectionKey } from "./worktree-selection.js";
@@ -18,8 +19,8 @@ const ACTION = {
 	remove: "remove"
 };
 const KEY = {
-	escape: "escape",
-	enter: "enter",
+	escape: KEYBOARD__ESCAPE_KEY,
+	enter: KEYBOARD__ENTER_KEY,
 	up: "up",
 	down: "down"
 };

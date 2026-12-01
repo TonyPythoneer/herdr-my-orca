@@ -164,12 +164,12 @@ function commitMenuSpecs(
   const unavailable = (label: string, icon?: string): ActionMenuItemSpec => ({
     label,
     enabled: false,
-    onClick: () => {},
+    onActivate: () => {},
     icon,
   });
   const online = Boolean(host.root);
   return [
-    { label: "Commit", enabled: canCommit, onClick: (cx) => host.runPrimary(cx) },
+    { label: "Commit", enabled: canCommit, onActivate: (cx) => host.runPrimary(cx) },
     unavailable("Commit & Push · destination binding unavailable"),
     "separator",
     unavailable("Push · destination binding unavailable"),
@@ -177,14 +177,14 @@ function commitMenuSpecs(
     {
       label: "Create PR…",
       enabled: online,
-      onClick: (cx) => host.openCreatePrDialog(cx),
+      onActivate: (cx) => host.openCreatePrDialog(cx),
       icon: ORCA_CHANGES__PULL_REQUEST_ASSET_PATH,
     },
     unavailable("Push & Create PR · target unavailable", ORCA_CHANGES__PULL_REQUEST_ASSET_PATH),
-    { label: "Pull", enabled: online, onClick: (cx) => host.runPull(cx) },
+    { label: "Pull", enabled: online, onActivate: (cx) => host.runPull(cx) },
     unavailable("Sync · target unavailable"),
     unavailable("Rebase · base unavailable"),
-    { label: "Fetch", enabled: online, onClick: (cx) => host.runFetch(cx) },
+    { label: "Fetch", enabled: online, onActivate: (cx) => host.runFetch(cx) },
     unavailable("Publish · target unavailable"),
   ];
 }
@@ -221,14 +221,14 @@ export function commitActionMenuList(
 export type ActionMenuItemSpec = {
   label: string;
   enabled: boolean;
-  onClick: (eventCx: Context) => void;
+  onActivate: (eventCx: Context) => void;
   icon?: string;
 };
 
 export function actionMenuItem(
   host: ChangesHost,
   t: Palette,
-  { label, enabled, onClick, icon }: ActionMenuItemSpec,
+  { label, enabled, onActivate, icon }: ActionMenuItemSpec,
 ): NativeElement {
   return div()
     .h(SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_HEIGHT_PX)
@@ -243,7 +243,7 @@ export function actionMenuItem(
     .on_click((_e, eventCx) => {
       if (!enabled) return;
       host.isCommitMenuOpen = false;
-      onClick(eventCx);
+      onActivate(eventCx);
     })
     .when(Boolean(icon), (e) =>
       e.child(

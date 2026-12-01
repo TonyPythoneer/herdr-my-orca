@@ -1,5 +1,6 @@
 import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { MOD__ORCA_FILES_ID } from "./mod-ids.js";
+import { KEYBOARD__ESCAPE_KEY } from "./keyboard.js";
 import { AGENT_LAUNCH_OPTIONS__EFFORT_ITEM_ID_PREFIX, AGENT_LAUNCH_OPTIONS__EFFORT_LIST_ID, AGENT_LAUNCH_OPTIONS__EFFORT_SELECT_TRIGGER_ID, AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_POPUP_ID, AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_TRIGGER_ID, AGENT_LAUNCH_OPTIONS__LAUNCH_ACTION_BAR_ID, AGENT_LAUNCH_OPTIONS__LAUNCH_AGENT_BUTTON_ID, AGENT_LAUNCH_OPTIONS__MODEL_GROUP_ITEM_ID_PREFIX, AGENT_LAUNCH_OPTIONS__MODEL_GROUP_LIST_ID, AGENT_LAUNCH_OPTIONS__MODEL_GROUP_SELECT_TRIGGER_ID, AGENT_LAUNCH_OPTIONS__MODEL_SELECT_TRIGGER_ID, AGENT_LAUNCH_OPTIONS__MODEL_SOURCE_ITEM_ID_PREFIX, AGENT_LAUNCH_OPTIONS__MODEL_SOURCE_LIST_ID, AGENT_LAUNCH_OPTIONS__OPEN_AGENT_SETTINGS_BUTTON_ID, AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_CLEAR_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_ITEM_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_LIST_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_SELECT_ALL_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OPTION_SELECT_ITEM_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OPTION_SELECT_LIST_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OPTION_SELECT_TRIGGER_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OUTPUT_STYLE_CREATE_NEW_ID, AGENT_LAUNCH_OPTIONS__RESET_LAUNCH_DEFAULTS_BUTTON_ID, AGENT_LAUNCH_OPTIONS__ROOT_ID } from "./agent-launch-options-ids.js";
 import { AGENT_SETTINGS__EFFORT_ITEM_ID_PREFIX, AGENT_SETTINGS__EFFORT_LIST_ID, AGENT_SETTINGS__EFFORT_SELECT_TRIGGER_ID, AGENT_SETTINGS__FAST_HOVER_CARD_POPUP_ID, AGENT_SETTINGS__FAST_HOVER_CARD_TRIGGER_ID, AGENT_SETTINGS__LAUNCH_ACTION_BAR_ID, AGENT_SETTINGS__LAUNCH_AGENT_BUTTON_ID, AGENT_SETTINGS__LAUNCH_CONFIGURATION_FORM_ID, AGENT_SETTINGS__MODEL_GROUP_ITEM_ID_PREFIX, AGENT_SETTINGS__MODEL_GROUP_LIST_ID, AGENT_SETTINGS__MODEL_GROUP_SELECT_TRIGGER_ID, AGENT_SETTINGS__MODEL_SELECT_TRIGGER_ID, AGENT_SETTINGS__MODEL_SOURCE_ITEM_ID_PREFIX, AGENT_SETTINGS__MODEL_SOURCE_LIST_ID, AGENT_SETTINGS__OPEN_AGENT_SETTINGS_BUTTON_ID, AGENT_SETTINGS__OPTION_CHECKBOX_CLEAR_ID_PREFIX, AGENT_SETTINGS__OPTION_CHECKBOX_ITEM_ID_PREFIX, AGENT_SETTINGS__OPTION_CHECKBOX_LIST_ID_PREFIX, AGENT_SETTINGS__OPTION_CHECKBOX_SELECT_ALL_ID_PREFIX, AGENT_SETTINGS__OPTION_SELECT_ITEM_ID_PREFIX, AGENT_SETTINGS__OPTION_SELECT_LIST_ID_PREFIX, AGENT_SETTINGS__OPTION_SELECT_TRIGGER_ID_PREFIX, AGENT_SETTINGS__OUTPUT_STYLE_CREATE_NEW_ID, AGENT_SETTINGS__RESET_LAUNCH_DEFAULTS_BUTTON_ID } from "./agent-settings-ids.js";
 import { booleanOptionToggle, fastModeButton } from "./option-toggles.js";
@@ -19,6 +20,7 @@ import { AGENT_LOGO_ICON_FILES, BUILTIN_STYLES, EFFORT_LABEL, MODEL_CATALOG__SCH
 import { AGENT_LAUNCH_OPTIONS__HOVER_CARD_CLOSE_DELAY_MS, AGENT_LAUNCH_OPTIONS__HOVER_CARD_OPEN_DELAY_MS, STYLE_NAME_INPUT__MOUNT_DELAY_MS } from "./agent-launch-options.js";
 import { discoverModelCatalog, fetchAgentCLIModels, modelListErrorMessage } from "./model-catalog.js";
 import { enqueueSettingsWrite, mergeAgentFields, mergeLaunchPreset, parseLoadedAgentConfiguration, readProviderRecords, readStoredAgentConfiguration, rememberModelVariant, rememberSelectedProviderModel, setCatalogEntry } from "./agent-configuration.js";
+import { IconButton } from "./icon-button.js";
 import { ROW } from "./list-viewport.js";
 import { selectionMark } from "./selection-ui.js";
 import { dangerColor, themeTokens } from "./theme-tokens.js";
@@ -41,7 +43,11 @@ var AgentConfigCore = class {
 	context() {
 		return this.settingsContext ?? props() ?? {};
 	}
+	close() {
+		this.closed = true;
+	}
 	init(_props, cx) {
+		this.closed = false;
 		this.key = this.context().key ?? "claude";
 		this.spec = SPECS[this.key];
 		this.values = {
@@ -312,6 +318,7 @@ var AgentConfigCore = class {
 	loadOutputStyles(cx) {
 		cx.spawn(async (taskCx) => {
 			const custom = await listCustomOutputStyles();
+			if (this.closed) return;
 			this.styles = [...BUILTIN_STYLES, ...custom.filter((n) => !BUILTIN_STYLES.includes(n))];
 			taskCx.notify();
 		});
@@ -815,10 +822,23 @@ var AgentConfigCore = class {
 		return resetDefaultsButton(this.settingsContext, t, (_e, cx) => this.resetLaunchDefaults(cx));
 	}
 	header(t) {
-		return h_flex().h(26).mx(6).mb(2).gap(8).items_center().child(div().text_size(13).font_medium().text_color(t.foreground).child(this.settingsContext ? "Harness CLI arguments" : this.spec.label)).child(div().flex_1()).when(this.models && this.spec.ui?.reset, (el) => el.child(this.resetDefaultsButton(t))).when(this.showSettingsShortcut(), (el) => el.child(div().id(this.settingsContext ? AGENT_SETTINGS__OPEN_AGENT_SETTINGS_BUTTON_ID : AGENT_LAUNCH_OPTIONS__OPEN_AGENT_SETTINGS_BUTTON_ID).size(26).flex().items_center().justify_center().role("button").accessibility_label("Open " + this.spec.label + " settings").tooltip("Open agent settings on this computer").text_color(t.muted).cursor_pointer().hover((s) => s.text_color(t.foreground)).on_click((_e, cx) => {
-			cx.stop_propagation();
-			this.openAgentSettings();
-		}).child(svg("mods/orca-assets/bot.svg").size(19))));
+		return h_flex().h(26).mx(6).mb(2).gap(8).items_center().child(div().text_size(13).font_medium().text_color(t.foreground).child(this.settingsContext ? "Harness CLI arguments" : this.spec.label)).child(div().flex_1()).when(this.models && this.spec.ui?.reset, (el) => el.child(this.resetDefaultsButton(t))).when(this.showSettingsShortcut(), (el) => el.child(IconButton(this.settingsContext ? AGENT_SETTINGS__OPEN_AGENT_SETTINGS_BUTTON_ID : AGENT_LAUNCH_OPTIONS__OPEN_AGENT_SETTINGS_BUTTON_ID, "Open " + this.spec.label + " settings", svg("mods/orca-assets/bot.svg").size(19), {
+			t: {
+				muted: t.muted,
+				foreground: t.foreground,
+				background: t.background,
+				hover: t.hover,
+				dim: t.dim
+			},
+			size: 26,
+			radius: null,
+			hoverBg: null,
+			tooltip: "Open agent settings on this computer",
+			onActivate: (_e, cx) => {
+				cx.stop_propagation();
+				this.openAgentSettings();
+			}
+		})));
 	}
 	previewSignature(argv) {
 		return buildCommandPreviewSignature({
@@ -849,7 +869,7 @@ var AgentConfigCore = class {
 			} catch (e) {
 				result = { error: errorMessage(e) };
 			}
-			if (this.previewKey !== signature || this.commandPreviewGeneration !== generation) return;
+			if (this.closed || this.previewKey !== signature || this.commandPreviewGeneration !== generation) return;
 			this.previewResult = result;
 			taskCx.notify();
 		});
@@ -916,7 +936,7 @@ var AgentConfigCore = class {
 			...at > 0 ? [this.separator(t)] : [],
 			this.sectionHeading(section.title, t, at === 0),
 			...section.title === "HARNESS CLI ADVANCED ARGUMENTS" && this.collapsedAdvanced ? [] : [this.sectionBody(section, t)]
-		]))).child(h_flex().id(this.settingsContext ? AGENT_SETTINGS__LAUNCH_ACTION_BAR_ID : AGENT_LAUNCH_OPTIONS__LAUNCH_ACTION_BAR_ID).h(34).mx(6).mt(14).px(12).gap(8).items_center().rounded(7).cursor_pointer().bg(t.accent).text_color(t.background).on_click((_e, cx) => this.launch(cx)).child(svg("mods/orca-assets/square-terminal--orca-agent-flyout.svg").size(16).flex_none()).child(div().flex_1().child("Launch terminal")).child(div().flex_none().text_size(13).child("↵")));
+		]))).child(h_flex().id(this.settingsContext ? AGENT_SETTINGS__LAUNCH_ACTION_BAR_ID : AGENT_LAUNCH_OPTIONS__LAUNCH_ACTION_BAR_ID).h(34).mx(6).mt(14).px(12).gap(8).items_center().rounded(7).cursor_pointer().role("button").accessibility_label("Launch terminal").bg(t.accent).text_color(t.background).on_click((_e, cx) => this.launch(cx)).child(svg("mods/orca-assets/square-terminal--orca-agent-flyout.svg").size(16).flex_none()).child(div().flex_1().child("Launch terminal")).child(div().flex_none().text_size(13).child("↵")));
 	}
 };
 var EmptyBase = class {};

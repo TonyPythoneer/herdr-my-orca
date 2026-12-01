@@ -1,4 +1,5 @@
 import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
+import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "../../config/system-settings/keyboard.js";
 import {
   WORKTREE__BRANCH_ID_PREFIX,
   WORKTREE__BRANCH_LIST_ID,
@@ -79,7 +80,7 @@ import {
 const ACTION = { open: "open", switch: "switch", remove: "remove" } as const;
 type Action = (typeof ACTION)[keyof typeof ACTION];
 
-const KEY = { escape: "escape", enter: "enter", up: "up", down: "down" } as const;
+const KEY = { escape: KEYBOARD__ESCAPE_KEY, enter: KEYBOARD__ENTER_KEY, up: "up", down: "down" } as const;
 const NO_FOLDER = "This folder";
 const ELLIPSIS = "…";
 const ESC_CLOSE = "esc close";

@@ -195,7 +195,7 @@ function tabSurface(
     .right(0)
     .rounded(TAB_BAR__HOVER_LAYER_RADIUS_PX)
     .bg(tint(t.foreground, 0.08))
-    .opacity(!tab.active && view.hoveredTab === tab.id ? 1 : 0)
+    .opacity(!tab.active && view.hoveredTabId === tab.id ? 1 : 0)
     .transition("opacity", fade);
   return h_flex()
     .w_full()
@@ -222,12 +222,12 @@ function tabPressEvents(
   return pill
     .on_mouse_down("left", (e, cx) => {
       cx.stop_propagation();
-      view.pressed = index;
-      view.overTab = tab.id;
-      view.overSide = null;
+      view.pressedTabIndex = index;
+      view.dropTargetTabId = tab.id;
+      view.dropTargetSide = null;
       view.tabBarBounds = e.bounds;
       view.pressAt = e.position;
-      view.dragTab = tab.id;
+      view.draggedTabId = tab.id;
       view.dragTerminal = pane?.terminal ?? null;
       view.dragPane = pane?.pane ?? null;
       if (e.click_count === 2) run(HERDR__COMMAND_ID.tabRename, { id: tab.id });
@@ -253,8 +253,8 @@ function dropLine(view: Tabs, tab: TabInfo, index: number): NativeElement {
     .bottom(0)
     .w(TAB_BAR__DROP_LINE_WIDTH_PX)
     .bg("#3b82f6")
-    .when(view.overSide === "left", (line) => line.left(0))
-    .when(view.overSide === "right", (line) => line.right(0));
+    .when(view.dropTargetSide === "left", (line) => line.left(0))
+    .when(view.dropTargetSide === "right", (line) => line.right(0));
 }
 
 function tabEvents(
@@ -266,14 +266,14 @@ function tabEvents(
   const { tab, index } = item;
   const hovered = pill
     .on_hover((hoveredNow, cx) => {
-      if (!hoveredNow && view.hoveredTab !== tab.id) return;
+      if (!hoveredNow && view.hoveredTabId !== tab.id) return;
       const next = hoveredNow ? tab.id : null;
-      if (next === view.hoveredTab) return;
-      view.hoveredTab = next;
+      if (next === view.hoveredTabId) return;
+      view.hoveredTabId = next;
       cx.notify();
     })
     .cursor_pointer()
-    .when(view.pressed === index && view.overTab !== null && view.overTab !== tab.id, (el) =>
+    .when(view.pressedTabIndex === index && view.dropTargetTabId !== null && view.dropTargetTabId !== tab.id, (el) =>
       el.cursor_grabbing().opacity(TAB_BAR__DRAGGING_TAB_OPACITY),
     );
   const middle = hovered.on_mouse_down("middle", (_e, cx) => {
@@ -281,7 +281,7 @@ function tabEvents(
     view.requestCloseTab(tab);
   });
   const withLine = middle.when(
-    view.pressed !== null && view.overTab === tab.id && view.pressed !== index,
+    view.pressedTabIndex !== null && view.dropTargetTabId === tab.id && view.pressedTabIndex !== index,
     (el) => el.child(dropLine(view, tab, index)),
   );
   return tabPressEvents(withLine, view, item, frame.shown, frame.space);
@@ -356,7 +356,7 @@ function collapseButton(view: Tabs, t: HeaderTheme, tab: TabInfo, sticky: boolea
       size: TAB_BAR__TAB_BUTTON_SIZE_PX,
       radius: TAB_BAR__TAB_BUTTON_RADIUS_PX,
       tooltip: "Collapse pane",
-      color: tab.active || view.hoveredTab === tab.id ? t.muted : t.dim,
+      color: tab.active || view.hoveredTabId === tab.id ? t.muted : t.dim,
       hoverBg: tint(t.foreground, 0.14),
       onActivate: (_e, cx) => {
         cx.stop_propagation();
@@ -378,7 +378,7 @@ function closeButton(view: Tabs, t: HeaderTheme, tab: TabInfo, sticky: boolean):
     .items_center()
     .justify_center()
     .rounded(TAB_BAR__TAB_BUTTON_RADIUS_PX)
-    .text_color(tab.active || view.hoveredTab === tab.id ? t.muted : t.dim)
+    .text_color(tab.active || view.hoveredTabId === tab.id ? t.muted : t.dim)
     .hover((s) => s.text_color(t.foreground).bg(tint(t.foreground, 0.14)))
     .on_mouse_down("left", handleMouseDown)
     .accessibility_label("Close")
@@ -399,7 +399,7 @@ function showsDivider(
 ): boolean {
   if (tab.active || mode.overlay || index >= shown.length - 1) return false;
   const next = shown[index + 1];
-  return !next.active && view.hoveredTab !== tab.id && view.hoveredTab !== next.id;
+  return !next.active && view.hoveredTabId !== tab.id && view.hoveredTabId !== next.id;
 }
 
 function divider(t: HeaderTheme): NativeElement {

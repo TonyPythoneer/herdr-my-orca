@@ -1,4 +1,5 @@
 import { MOD__ORCA_CHANGES_ID } from "../../config/definitions/mod-ids.js";
+import { KEYBOARD__ENTER_KEY } from "../../config/system-settings/keyboard.js";
 import {
   SOURCE_CONTROL__ACTION_BUTTON_SIZE_PX,
   SOURCE_CONTROL__DISABLED_OPACITY,
@@ -160,7 +161,7 @@ function bannerButton(
 export function actionButton(
   icon: string,
   t: Palette,
-  onClick: () => void,
+  onActivate: () => void,
   title?: string,
   enabled = true,
 ): NativeElement {
@@ -183,7 +184,7 @@ export function actionButton(
         .hover((x) => x.bg(themeColor(t.chrome)))
         .on_click((_e, eventCx) => {
           eventCx.stop_propagation();
-          onClick();
+          onActivate();
         }),
     )
     .when(!enabled, (s) => s.opacity(SOURCE_CONTROL__DISABLED_OPACITY))
@@ -240,7 +241,7 @@ export function fileRow(host: ChangesHost, f: Entry, t: Palette, cx: Context): N
   const id = `${SOURCE_CONTROL__FILE_LIST_ITEM_ID_PREFIX}${f.section}-${f.path}`,
     parts = f.path.split("/"),
     name = parts.pop() as string;
-  const hoveredFilePath = host.hoveredFilePath === id,
+  const isHovered = host.hoveredFilePath === id,
     buttons = rowButtons(host, f, name, t, cx);
   const selected = host.openTarget?.path === f.path && host.openTarget?.section === f.section;
   return h_flex()
@@ -256,7 +257,7 @@ export function fileRow(host: ChangesHost, f: Entry, t: Palette, cx: Context): N
     .hover((s) => s.bg(themeColor(`${t.hover}66`)))
     .when(selected, (e) => e.bg(themeColor(t.selected)))
     .on_hover((on, eventCx) => {
-      if (on !== hoveredFilePath) {
+      if (on !== isHovered) {
         host.hoveredFilePath = on ? id : null;
         eventCx.notify();
       }
@@ -281,7 +282,7 @@ export function fileRow(host: ChangesHost, f: Entry, t: Palette, cx: Context): N
     .when(f.add > 0 || f.del > 0, (e) => e.child(changeCounts(f, t)))
     .when(f.section === "conflicts", (e) => e.child(unresolvedBadge(t)))
     .when(f.section !== "conflicts", (e) => e.child(statusLetter(f, t)))
-    .when(hoveredFilePath && buttons.length > 0, (e) =>
+    .when(isHovered && buttons.length > 0, (e) =>
       e.child(changeItemActionToolbar(t, buttons)),
     );
 }
@@ -474,7 +475,7 @@ export function viewAllButton(
         !event.modifiers?.control &&
         !event.modifiers?.alt &&
         !event.modifiers?.shift &&
-        (event.key === "enter" || event.key === "space")
+        (event.key === KEYBOARD__ENTER_KEY || event.key === "space")
       ) {
         eventCx.stop_propagation();
         viewAll();

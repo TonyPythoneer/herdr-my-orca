@@ -102,8 +102,8 @@ const SPLIT: TestPane[] = [PANE, { ...PANE, pane: "other", terminal: "tty2", foc
 const SCENARIOS: Array<[string, ScenarioOptions]> = [
   ["focused single", {}],
   ["unfocused split", { panes: [{ ...PANE, focused: false }, SPLIT[1]] }],
-  ["focused split hovered", { panes: SPLIT, state: { hovered: true } }],
-  ["single hovered", { state: { hovered: true } }],
+  ["focused split hovered", { panes: SPLIT, state: { isHovered: true } }],
+  ["single hovered", { state: { isHovered: true } }],
   [
     "unnamed tab shows the pane title",
     { spaces: [{ tabs: [{ id: "tab", named: false, name: "x" }] }] },

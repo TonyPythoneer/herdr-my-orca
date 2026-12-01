@@ -48,7 +48,7 @@ function keyOf(action: string): string {
 // Above, as T3's. `below` for what has no room up there: a HoverCard doesn't flip as T3's does, it is pushed back over its trigger and closes.
 type TipTheme = { border: Color; chrome: Color; foreground: Color; muted: Color };
 type TipOptions = {
-  hot: string | null;
+  hoveredTipId: string | null;
   t: TipTheme;
   id: string;
   label: string;
@@ -60,7 +60,7 @@ type TipOptions = {
 };
 
 export function tip({
-  hot,
+  hoveredTipId,
   t,
   id,
   label,
@@ -79,7 +79,7 @@ export function tip({
       .trigger(trigger)
       // Only while lit: a dialog opened from the button hides the pointer's leaving, and the card would stay up over it.
       .content(
-        hot !== id
+        hoveredTipId !== id
           ? div()
           : v_flex()
               .when(below, (el) => el.mt(4))
@@ -107,7 +107,7 @@ export function tip({
 
 // A mark with no words of its own (a status, a machine) says what it is on hover too, lit only to show its label.
 export function tipMark(
-  view: { hot: string | null },
+  view: { hoveredTipId: string | null },
   t: TipTheme,
   {
     id,
@@ -131,13 +131,13 @@ export function tipMark(
     .id(triggerId)
     .flex_none()
     .on_hover((on, cx) => {
-      if (on) view.hot = id;
-      else if (view.hot === id) view.hot = null;
+      if (on) view.hoveredTipId = id;
+      else if (view.hoveredTipId === id) view.hoveredTipId = null;
       cx.notify();
     })
     .child(mark);
   return tip({
-    hot: view.hot,
+    hoveredTipId: view.hoveredTipId,
     t,
     id,
     label,

@@ -258,12 +258,12 @@ type EmptyRowOptions = {
   label: string;
   a11y: string;
   chord: string;
-  handleClick: ClickHandler;
+  onActivate: ClickHandler;
 };
 
 function emptyStateAction(
   t: FloatTheme,
-  { id, icon, label, a11y, chord, handleClick }: EmptyRowOptions,
+  { id, icon, label, a11y, chord, onActivate }: EmptyRowOptions,
 ): NativeElement {
   return h_flex()
     .id(id)
@@ -277,7 +277,7 @@ function emptyStateAction(
     .hover((s: ReturnType<typeof h_flex>) => s.bg(t.hover))
     .role("button")
     .accessibility_label(a11y)
-    .on_click(handleClick)
+    .on_click(onActivate)
     .child(
       div()
         .flex_none()
@@ -361,7 +361,7 @@ function emptyState(t: FloatTheme, chords: Chords, hide: Hide): NativeElement {
             label: "New Terminal",
             a11y: "New terminal",
             chord: chords.newTab,
-            handleClick: (_e, cx) => openNewTerminal(hide, cx),
+            onActivate: (_e, cx) => openNewTerminal(hide, cx),
           }),
         )
         .child(
@@ -371,7 +371,7 @@ function emptyState(t: FloatTheme, chords: Chords, hide: Hide): NativeElement {
             label: "Minimize",
             a11y: "Minimize floating workspace",
             chord: chords.toggle,
-            handleClick: (_e, cx) => hide(cx),
+            onActivate: (_e, cx) => hide(cx),
           }),
         ),
     );
@@ -465,20 +465,24 @@ function agentListHeader(count: number, t: FloatTheme): NativeElement {
 
 export default class FloatWorkspace extends View {
   timers: Task[] = [];
+  closed = false;
   open = false;
   published: Published = { open: null, attention: null };
   seen = "";
 
   init(_props: unknown, cx: Context) {
+    this.closed = false;
     cx.spawn(async (taskCx: Context) => {
-      for (;;) {
+      while (!this.closed) {
         const cmd = await nextCommand();
+        if (this.closed) return;
         if (cmd === COMMAND_TOGGLE) this.setOpen(!this.open, taskCx);
         taskCx.notify();
       }
     });
     this.timers.push(
       cx.timer.every(FLOAT_WORKSPACE__POLL_INTERVAL_MS, (tickCx: Context) => {
+        if (this.closed) return;
         this.publish();
         const now = agents()
           .map((a) => `${a.address}:${a.status}`)
@@ -491,7 +495,9 @@ export default class FloatWorkspace extends View {
   }
 
   close(): void {
+    this.closed = true;
     for (const timer of this.timers) timer.cancel();
+    this.timers = [];
   }
 
   setOpen(open: boolean, cx?: Context): void {

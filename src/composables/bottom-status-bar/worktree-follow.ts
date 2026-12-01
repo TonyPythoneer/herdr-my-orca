@@ -28,6 +28,7 @@ export class WorktreeFollow {
   checkouts: CheckoutCache | undefined;
   private generation = 0;
   private active = true;
+  private timer: ReturnType<Cx["timer"]["every"]> | undefined;
 
   start(cx: Cx): void {
     this.stop();
@@ -35,7 +36,7 @@ export class WorktreeFollow {
     this.active = true;
     this.checkouts = new Map();
     const generation = this.generation;
-    cx.timer.every(BOTTOM_STATUS_BAR__WORKTREE_FOLLOW_INTERVAL_MS, (tickCx) => {
+    this.timer = cx.timer.every(BOTTOM_STATUS_BAR__WORKTREE_FOLLOW_INTERVAL_MS, (tickCx) => {
       if (generation === this.generation) this.tick(tickCx);
     });
   }
@@ -43,6 +44,14 @@ export class WorktreeFollow {
   stop(): void {
     this.active = false;
     this.generation++;
+    if (
+      this.timer &&
+      typeof this.timer === "object" &&
+      "cancel" in this.timer &&
+      typeof this.timer.cancel === "function"
+    )
+      this.timer.cancel();
+    this.timer = undefined;
   }
 
   checkout(folder: string): Promise<Checkout | null> {

@@ -347,14 +347,14 @@ const SCENARIOS: Scenario[] = [
     "unmeasured widths",
     { window: MAC, state: { viewportWidth: 300, tabWidths: new Map([["a", 144]]) } },
   ],
-  ["hovered tab", { window: MAC, state: { hoveredTab: "b" } }],
-  ["hovered active tab", { window: MAC, state: { hoveredTab: "a" } }],
-  ["dragging a tab", { window: MAC, state: { pressed: 0, overTab: "c", overSide: "left" } }],
+  ["hovered tab", { window: MAC, state: { hoveredTabId: "b" } }],
+  ["hovered active tab", { window: MAC, state: { hoveredTabId: "a" } }],
+  ["dragging a tab", { window: MAC, state: { pressedTabIndex: 0, dropTargetTabId: "c", dropTargetSide: "left" } }],
   [
     "dragging a tab, right side",
-    { window: MAC, state: { pressed: 3, overTab: "b", overSide: "right" } },
+    { window: MAC, state: { pressedTabIndex: 3, dropTargetTabId: "b", dropTargetSide: "right" } },
   ],
-  ["pressed on own tab", { window: MAC, state: { pressed: 0, overTab: "a", overSide: null } }],
+  ["pressed on own tab", { window: MAC, state: { pressedTabIndex: 0, dropTargetTabId: "a", dropTargetSide: null } }],
   [
     "pane drag over the tab bar",
     {

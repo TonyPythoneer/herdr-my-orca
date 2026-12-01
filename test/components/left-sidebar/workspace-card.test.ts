@@ -131,10 +131,10 @@ function ownerFor(order: string[]): SidebarCardOwner {
     expandedAgents: new Set(),
     laneHot: null,
     unread: new Set(),
-    pressed: null,
-    over: null,
+    pressedWorkspaceId: null,
+    dropTargetWorkspaceId: null,
     rowIndex: new Map(order.map((id, index) => [workspaces[id]?.id ?? id, index])),
-    hot: null,
+    hoveredTipId: null,
     toggleAgents: vi.fn(),
     toggleUnread: vi.fn(),
     notify: vi.fn(),
@@ -155,8 +155,8 @@ function cardFor(
   const w = workspaces[key];
   const owner = ownerFor(order);
   if (options.dragging) {
-    owner.pressed = workspaces[options.dragging.pressed]?.id ?? null;
-    owner.over = workspaces[options.dragging.over]?.id ?? null;
+    owner.pressedWorkspaceId = workspaces[options.dragging.pressed]?.id ?? null;
+    owner.dropTargetWorkspaceId = workspaces[options.dragging.over]?.id ?? null;
   }
   const row: PlanRow & { pos: number } = { w, g: null, pos: order.indexOf(key) };
   const mine = options.agents ? [agentIn(w)] : [];
@@ -297,7 +297,7 @@ test("the dispatcher reaches the card's own press and release handlers when noth
 
   const cx = bubble(rendered, [CARD_ID], "on_mouse_down", PRESS, "left");
   assert.equal(cx.stopped, false);
-  assert.equal(rendered.owner.pressed, "ws-beta");
+  assert.equal(rendered.owner.pressedWorkspaceId, "ws-beta");
 
   bubble(rendered, [CARD_ID], "on_mouse_up", DOUBLE_PRESS, "left");
   assert.deepEqual(herdr.run.mock.calls, [["space.rename", { id: "ws-beta" }]]);
@@ -327,7 +327,7 @@ test("agents trigger press and release never reach the card's press, select or r
 
   assert.equal(down.stopped, true);
   assert.equal(up.stopped, true);
-  assert.equal(rendered.owner.pressed, null);
+  assert.equal(rendered.owner.pressedWorkspaceId, null);
   assert.equal(vi.mocked(rendered.owner.notify).mock.calls.length, 0);
   assert.equal(herdr.run.mock.calls.length, 0);
   assert.equal(vi.mocked(rendered.owner.toggleAgents).mock.calls.length, 0);
@@ -369,7 +369,7 @@ test("unread control press and release never reach the card's press, select or r
 
   assert.equal(down.stopped, true);
   assert.equal(up.stopped, true);
-  assert.equal(rendered.owner.pressed, null);
+  assert.equal(rendered.owner.pressedWorkspaceId, null);
   assert.equal(vi.mocked(rendered.owner.notify).mock.calls.length, 0);
   assert.equal(herdr.run.mock.calls.length, 0);
   assert.equal(vi.mocked(rendered.owner.toggleUnread).mock.calls.length, 0);

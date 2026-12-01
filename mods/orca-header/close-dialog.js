@@ -1,4 +1,5 @@
 import { PANE__COMMAND_ID } from "./pane-commands.js";
+import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "./keyboard.js";
 import { HEADER__CLOSE_DIALOG_ID, HEADER__CLOSE_TAB_CANCEL_BUTTON_ID, HEADER__CLOSE_TAB_CONFIRM_BUTTON_ID } from "./header-ids.js";
 import { closePlan } from "./close-plan.js";
 import { DialogButton } from "./dialog-button.js";

@@ -82,7 +82,6 @@ import {
   type ClickEvent,
   type Color,
   type Context,
-  type Task,
 } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import {
@@ -168,7 +167,7 @@ function fade(hex: Color | undefined, alpha: number): Color {
 }
 
 export default class Ports extends View {
-  timers: Task[] = [];
+  stopRefresh: (() => void) | undefined;
   declare hoveredPortId: string | null;
   declare scanError: string | null;
   declare scanning: boolean;
@@ -187,12 +186,10 @@ export default class Ports extends View {
     this.refresh(cx);
 
     if (this.isPanel()) return;
-    this.timers.push(
-      startPortRefresh(cx, {
+    this.stopRefresh = startPortRefresh(cx, {
         refresh: (refreshCx) => this.refresh(refreshCx),
         openPanel: () => this.openPanel(),
-      }),
-    );
+      });
   }
 
   isPanel(): boolean {
@@ -691,7 +688,8 @@ export default class Ports extends View {
   }
 
   close(): void {
-    for (const timer of this.timers) timer.cancel();
+    this.stopRefresh?.();
+    this.stopRefresh = undefined;
   }
 
   render(cx: Context) {

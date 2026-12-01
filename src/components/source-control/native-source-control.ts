@@ -1,6 +1,7 @@
 import { PANE__COMMAND_ID } from "../../config/definitions/pane-commands.js";
 import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { MOD__ORCA_DIFF_ID, MOD__ORCA_FILES_ID } from "../../config/definitions/mod-ids.js";
+import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "../../config/system-settings/keyboard.js";
 import {
   SOURCE_CONTROL__CHANGES_SECTION_ID,
   SOURCE_CONTROL__CHANGE_LIST_VIEWPORT_ID,
@@ -17,6 +18,7 @@ import {
   type FocusHandle,
   type KeyEvent,
   type NativeElement,
+  type Task,
 } from "gpui-kit";
 import { v_flex, h_flex, InputState, TextareaState } from "gpui-base";
 import { focused, nextCommand, panes, run, setShared, shared, theme, watchFolder } from "herdr";
@@ -128,7 +130,7 @@ const discardKind = (f: Entry): keyof typeof DISCARD_COPY => {
 
 function rootKeyDown(view: Changes) {
   return (e: KeyEvent, eventCx: Context): void => {
-    if (e.key === "escape") {
+    if (e.key === KEYBOARD__ESCAPE_KEY) {
       if (view.isCommitMenuOpen) {
         view.isCommitMenuOpen = false;
         eventCx.notify();
@@ -143,7 +145,7 @@ function rootKeyDown(view: Changes) {
       }
     }
     if (
-      e.key === "enter" &&
+      e.key === KEYBOARD__ENTER_KEY &&
       !e.modifiers.alt &&
       !e.modifiers.shift &&
       (e.modifiers.platform || e.modifiers.control)
@@ -174,9 +176,16 @@ export default class Changes extends View {
   declare note: string | null;
   declare limited: boolean;
   declare watched: string | null | undefined;
+  declare folderWatch: ReturnType<typeof watchFolder> | null;
+  declare watchGeneration: number;
+  declare refreshTimer: Task | null;
+  declare closed: boolean;
   declare openTarget: OpenTarget | undefined;
 
   init(_props: unknown, cx: Context): void {
+    this.closed = false;
+    this.folderWatch = null;
+    this.watchGeneration = 0;
     if (hostProps()?.tab !== "entry-menu") setMainChangesView(this);
     this.files = [];
     this.message = "";
@@ -203,33 +212,57 @@ export default class Changes extends View {
       eventCx.notify();
     });
     this.refresh(cx);
-    cx.timer.every(SOURCE_CONTROL__REFRESH_INTERVAL_MS, (timerCx) => this.refresh(timerCx));
+    this.refreshTimer = cx.timer.every(SOURCE_CONTROL__REFRESH_INTERVAL_MS, (timerCx) => {
+      if (!this.closed) this.refresh(timerCx);
+    });
     cx.spawn(async (taskCx) => {
-      for (;;) {
+      while (!this.closed) {
         const c = await nextCommand();
+        if (this.closed) return;
         if (c === "refresh") this.refresh(taskCx);
         taskCx.notify();
       }
     });
   }
 
+  close(): void {
+    this.closed = true;
+    this.refreshTimer?.cancel();
+    this.refreshTimer = null;
+    this.stopWatching();
+  }
+
   watch(root: string, cx: Context): void {
     if (this.on || this.watched === root) return;
+    this.stopWatching();
     this.watched = root;
+    const generation = ++this.watchGeneration;
     cx.spawn(async (taskCx) => {
       try {
-        while (this.watched === root) {
-          await watchFolder(root);
-          if (this.watched === root) this.refresh(taskCx);
+        while (!this.closed && this.watchGeneration === generation && this.watched === root) {
+          const watch = watchFolder(root);
+          this.folderWatch = watch;
+          await watch;
+          if (!this.closed && this.watchGeneration === generation && this.watched === root)
+            this.refresh(taskCx);
         }
       } catch {
-        this.watched = null;
+        if (this.watchGeneration === generation) this.watched = null;
+      } finally {
+        if (this.watchGeneration === generation) this.folderWatch = null;
       }
     });
   }
 
+  stopWatching(): void {
+    this.watchGeneration++;
+    this.watched = null;
+    this.folderWatch?.cancel();
+    this.folderWatch = null;
+  }
+
   refresh(cx: Context): void {
-    if (this.loading || this.busy) return;
+    if (this.closed || this.loading || this.busy) return;
     const { cwd, on } = location(),
       context = key();
     if (context !== this.context) this.resetForContext(context);
@@ -248,6 +281,7 @@ export default class Changes extends View {
   }
 
   resetForContext(context: string): void {
+    this.stopWatching();
     this.context = context;
     this.root = null;
     this.files = [];

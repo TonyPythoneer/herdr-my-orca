@@ -92,8 +92,8 @@ const title = (a) => a.title?.trim() || a.app || a.program?.name || "Agent";
 function rowLabel(a) {
 	return `${title(a)} — ${a.status} — ${a.app || a.program?.name || "agent"}, ${a.space_name || a.space || "space"}, ${a.tab_name || `tab ${a.tab_index}`}`;
 }
-function emptyStateAction(t, { id, icon, label, a11y, chord, handleClick }) {
-	return h_flex().id(id).h(32).w_full().px(12).gap(10).rounded(6).items_center().cursor_pointer().hover((s) => s.bg(t.hover)).role("button").accessibility_label(a11y).on_click(handleClick).child(div().flex_none().opacity(FLOAT_WORKSPACE__EMPTY_ROW_ICON_OPACITY).text_color(t.foreground).child(svg(icon).size(14))).child(div().flex_1().min_w(0).truncate().text_size(14).line_height(`${14}px`).text_color(t.foreground).child(label)).when(Boolean(chord), (el) => el.child(div().flex_none().text_size(10).line_height(`${12}px`).opacity(FLOAT_WORKSPACE__EMPTY_ROW_ICON_OPACITY).text_color(t.foreground).child(chord)));
+function emptyStateAction(t, { id, icon, label, a11y, chord, onActivate }) {
+	return h_flex().id(id).h(32).w_full().px(12).gap(10).rounded(6).items_center().cursor_pointer().hover((s) => s.bg(t.hover)).role("button").accessibility_label(a11y).on_click(onActivate).child(div().flex_none().opacity(FLOAT_WORKSPACE__EMPTY_ROW_ICON_OPACITY).text_color(t.foreground).child(svg(icon).size(14))).child(div().flex_1().min_w(0).truncate().text_size(14).line_height(`${14}px`).text_color(t.foreground).child(label)).when(Boolean(chord), (el) => el.child(div().flex_none().text_size(10).line_height(`${12}px`).opacity(FLOAT_WORKSPACE__EMPTY_ROW_ICON_OPACITY).text_color(t.foreground).child(chord)));
 }
 function openNewTerminal(hide, cx) {
 	const space = spaces().find((s) => s.active);
@@ -113,14 +113,14 @@ function emptyState(t, chords, hide) {
 		label: "New Terminal",
 		a11y: "New terminal",
 		chord: chords.newTab,
-		handleClick: (_e, cx) => openNewTerminal(hide, cx)
+		onActivate: (_e, cx) => openNewTerminal(hide, cx)
 	})).child(emptyStateAction(t, {
 		id: "orca-float-minimize",
 		icon: MINIMIZE_ICON,
 		label: "Minimize",
 		a11y: "Minimize floating workspace",
 		chord: chords.toggle,
-		handleClick: (_e, cx) => hide(cx)
+		onActivate: (_e, cx) => hide(cx)
 	})));
 }
 function headerButton(t) {
@@ -153,6 +153,7 @@ function agentListHeader(count, t) {
 }
 var FloatWorkspace = class extends View {
 	timers = [];
+	closed = false;
 	open = false;
 	published = {
 		open: null,
@@ -160,13 +161,17 @@ var FloatWorkspace = class extends View {
 	};
 	seen = "";
 	init(_props, cx) {
+		this.closed = false;
 		cx.spawn(async (taskCx) => {
-			for (;;) {
-				if (await nextCommand() === COMMAND_TOGGLE) this.setOpen(!this.open, taskCx);
+			while (!this.closed) {
+				const cmd = await nextCommand();
+				if (this.closed) return;
+				if (cmd === COMMAND_TOGGLE) this.setOpen(!this.open, taskCx);
 				taskCx.notify();
 			}
 		});
 		this.timers.push(cx.timer.every(FLOAT_WORKSPACE__POLL_INTERVAL_MS, (tickCx) => {
+			if (this.closed) return;
 			this.publish();
 			const now = agents().map((a) => `${a.address}:${a.status}`).join(",");
 			if (now === this.seen) return;
@@ -175,7 +180,9 @@ var FloatWorkspace = class extends View {
 		}));
 	}
 	close() {
+		this.closed = true;
 		for (const timer of this.timers) timer.cancel();
+		this.timers = [];
 	}
 	setOpen(open, cx) {
 		if (this.open === open) return;

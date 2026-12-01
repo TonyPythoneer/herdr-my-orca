@@ -1,4 +1,5 @@
 import { div, svg, image, type Color, type Context, type NativeElement } from "gpui-kit";
+import { SettingsToggleSwitch } from "../../primitives/settings-toggle-switch.js";
 import { Button, Link, v_flex, h_flex, Input, type InputState } from "gpui-base";
 import { layout, settings, shared } from "herdr";
 import { PERMISSION_LABELS, type Permissions } from "../../services/agent-settings/permissions.js";
@@ -80,37 +81,18 @@ function environmentSwitch(
   t: PartsTheme,
   on: boolean,
 ): NativeElement {
-  const disabled = owner.herdrEnvSaving || owner.persisting || owner.managerError;
-  return div()
-    .id(AGENT_SETTINGS__HERDR_ENVIRONMENT_TOGGLE_ID)
-    .w(36)
-    .h(20)
-    .flex_none()
-    .flex()
-    .items_center()
-    .p(2)
-    .rounded_full()
-    .bg(on ? t.foreground : t.input)
-    .when(disabled, (el) => el.opacity(AGENT_SETTINGS__DISABLED_OPACITY))
-    .when(!disabled, (el) => el.cursor_pointer())
-    .role("switch")
-    .checked(on)
-    .accessibility_label("Add HERDR_ENV=1 to new agent commands")
-    .tooltip(owner.herdrEnvSaving ? "Saving…" : "Add HERDR_ENV=1 to new agent commands")
-    .when(!disabled, (el) => el.on_click((_event, cx) => owner.setHerdrEnv(!on, cx)))
-    .child(
-      h_flex()
-        .w_full()
-        .items_center()
-        .when(on, (el) => el.justify_end())
-        .when(!on, (el) => el.justify_start())
-        .child(
-          div()
-            .size(16)
-            .rounded_full()
-            .bg(on ? t.background : t.muted),
-        ),
-    );
+  const disabled = Boolean(owner.herdrEnvSaving || owner.persisting || owner.managerError);
+  return SettingsToggleSwitch(
+    AGENT_SETTINGS__HERDR_ENVIRONMENT_TOGGLE_ID,
+    "Add HERDR_ENV=1 to new agent commands",
+    {
+      t,
+      checked: on,
+      disabled,
+      tooltip: owner.herdrEnvSaving ? "Saving…" : "Add HERDR_ENV=1 to new agent commands",
+      onActivate: (_event, cx) => owner.setHerdrEnv(!on, cx),
+    },
+  );
 }
 
 export function permissionsCardView(
@@ -1124,7 +1106,7 @@ function settingsRoot(
         .flex_none()
         .track_focus(owner.handle)
         .on_key_down((event, keyCx) => {
-          if (owner.onKey(event, keyCx)) keyCx.stop_propagation();
+          if (owner.handleKeyDown(event, keyCx)) keyCx.stop_propagation();
         }),
     )
     .child(

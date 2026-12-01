@@ -1688,3 +1688,46 @@ it("keeps unknown saved preset keys when the popup changes a launch option", asy
   assert.deepEqual(saved.codex.preset.codexOff, ["apps", "mcp"]);
   assert.equal(saved.codex.preset.legacyNote, "keep me");
 }, 60_000);
+
+type PlainNode = { c?: [string, unknown[]][] };
+
+function findById(tree: unknown, id: string): PlainNode | undefined {
+  if (Array.isArray(tree)) {
+    for (const item of tree) {
+      const found = findById(item, id);
+      if (found) return found;
+    }
+    return undefined;
+  }
+  if (tree === null || typeof tree !== "object") return undefined;
+  const node = tree as PlainNode;
+  if (node.c?.some(([name, args]) => name === "id" && args[0] === id)) return node;
+  return findById(node.c, id);
+}
+
+function callArgs(node: PlainNode | undefined, name: string): unknown[] | undefined {
+  return node?.c?.find(([call]) => call === name)?.[1];
+}
+
+it("the launch action bar exposes a button role and an accessible name", () => {
+  const harness = startWorld({ key: "claude", argv: [], checking: true });
+  harness.menu.init({}, asContext(harness.cx));
+  const bar = findById(viewOf(harness), "agent-launch-options--launch-action-bar");
+  assert.ok(bar);
+  assert.deepEqual(callArgs(bar, "role"), ["button"]);
+  assert.deepEqual(callArgs(bar, "accessibility_label"), ["Launch terminal"]);
+  assert.deepEqual(callArgs(bar, "h"), [34]);
+});
+
+it("output styles loaded after the view closed are ignored", async () => {
+  const harness = startWorld({ key: "claude", argv: [], checking: true });
+  harness.menu.init({}, asContext(harness.cx));
+  const before = harness.menu.styles;
+  harness.runtime.jobs.length = 0;
+  harness.menu.loadOutputStyles(asContext(harness.cx));
+  harness.menu.close();
+  for (const job of harness.runtime.jobs.splice(0)) await job(harness.cx);
+  assert.equal(harness.menu.styles, before);
+  harness.menu.init({}, asContext(harness.cx));
+  assert.equal(harness.menu.closed, false);
+});

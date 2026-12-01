@@ -1,3 +1,4 @@
+import { KEYBOARD__ESCAPE_KEY } from "../../config/system-settings/keyboard.js";
 import { div, svg, type Context, type NativeElement } from "gpui-kit";
 import {
   AGENT_SETTINGS__CANCEL_AGENT_EDIT_BUTTON_ID_PREFIX,
@@ -31,6 +32,7 @@ import { sameRun } from "../../services/agent-settings/run-summary.js";
 import { permissionRow } from "./permission-menu.js";
 import { badge, monoFont, permissionBadge, type PartsTheme } from "./parts.js";
 import { logoIcon } from "../logo-icon.js";
+import { IconButton } from "../../primitives/icon-button.js";
 import { themeColor } from "../../primitives/theme-color.js";
 import { AGENT_SETTINGS__SHARED_ASSET_PATHS } from "../../config/definitions/agent-settings-assets.js";
 import type {
@@ -223,31 +225,25 @@ function agentCommandEditorTrigger(
   t: PartsTheme,
   open: boolean,
 ): NativeElement {
-  return div()
-    .id(`${AGENT_SETTINGS__LIST_ITEM_MORE_BUTTON_ID_PREFIX}${row.key}`)
-    .size(AGENT_SETTINGS__AGENT_ITEM_EDIT_BUTTON_SIZE_PX)
-    .flex_none()
-    .flex()
-    .items_center()
-    .justify_center()
-    .rounded(6)
-    .text_color(t.muted)
-    .cursor_pointer()
-    .hover((s) => s.bg(t.hover).text_color(t.foreground))
-    .role("button")
-    .accessibility_label(open ? `Hide ${row.name} command` : `Edit ${row.name} command`)
-    .tooltip(open ? "Hide command editor" : "Edit command and arguments")
-    .on_click((_event: unknown, cx: Context) => {
-      cx.stop_propagation();
-      owner.toggleExpand(row, cx);
-    })
-    .child(
-      svg(
-        sharedAsset(
-          `mods/orca-agent-settings/${open ? "chevron-down" : "chevron-right"}.svg`,
-        ) as `#${string}`,
-      ).size(14),
-    );
+  const accessibleName = open ? `Hide ${row.name} command` : `Edit ${row.name} command`;
+  return IconButton(
+    `${AGENT_SETTINGS__LIST_ITEM_MORE_BUTTON_ID_PREFIX}${row.key}`,
+    accessibleName,
+    svg(
+      sharedAsset(
+        `mods/orca-agent-settings/${open ? "chevron-down" : "chevron-right"}.svg`,
+      ) as `#${string}`,
+    ).size(14),
+    {
+      t,
+      size: AGENT_SETTINGS__AGENT_ITEM_EDIT_BUTTON_SIZE_PX,
+      tooltip: open ? "Hide command editor" : "Edit command and arguments",
+      onActivate: (_event: unknown, cx: Context) => {
+        cx.stop_propagation();
+        owner.toggleExpand(row, cx);
+      },
+    },
+  ).flex_none();
 }
 
 function agentSettingsItemActions(
@@ -326,9 +322,6 @@ export function agentCommandEditorForm(
     .when(row.supports as boolean, (el) => el.child(permissionRow(owner.permissions, row, t)))
     .child(label("EXECUTABLE", t))
     .child(executableField(editor as { command: InputState }, mono, t))
-    .on_key_down((_event: { key: string }, cx: Context) => {
-      handleEditorEscapeKey(owner, row, cx);
-    })
     .child(
       note(t.dim, "A name from PATH or an absolute path. Spaces are allowed; quotes are literal."),
     )
@@ -371,7 +364,7 @@ function agentCommandEditorActions(
     .on_key_down((_event: { key: string; keystroke?: string }, cx: Context) => {
       if (_event.keystroke === "cmd-enter" || _event.keystroke === "ctrl-enter") {
         handleEditorSubmitKey(owner, row, cx);
-      } else if (_event.key === "escape") {
+      } else if (_event.key === KEYBOARD__ESCAPE_KEY) {
         handleEditorEscapeKey(owner, row, cx);
       }
     })

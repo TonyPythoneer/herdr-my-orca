@@ -34,6 +34,7 @@ import {
 } from "../../config/definitions/layout-ids.js";
 import { DialogButton } from "../../primitives/dialog-button.js";
 import { TASKS_VERSION } from "../../config/definitions/tasks-storage.js";
+import { IconButton } from "../../primitives/icon-button.js";
 import {
   addDefaultTask,
   hasNoFiveHourLimit,
@@ -531,31 +532,24 @@ export default class Tasks extends View {
       .items_center()
       .gap(TASKS__HEADER_GAP_PX)
       .child(
-        div()
-          .id(TASKS__BACK_BUTTON_ID)
-          .size(TASKS__BACK_BUTTON_SIZE_PX)
-          .flex_none()
-          .flex()
-          .items_center()
-          .justify_center()
-          .rounded(TASKS__BACK_BUTTON_BORDER_RADIUS_PX)
-          .text_color(t.muted)
-          .cursor_pointer()
-          .hover((s) => s.bg(t.hover).text_color(t.foreground))
-          .role("button")
-          .accessibility_label("Back to terminals")
-          .tooltip("Back to terminals")
-          .on_click(() =>
-            run(HERDR__COMMAND_ID.layoutSelect, {
-              stack: LAYOUT__CENTER_STACK_ID,
-              child: LAYOUT__TERMINALS_PAGE_ID,
-            }),
-          )
-          .child(
-            svg("mods/orca-assets/chevron-left--orca-agent-settings.svg").size(
-              TASKS__BACK_ICON_SIZE_PX,
-            ),
+        IconButton(
+          TASKS__BACK_BUTTON_ID,
+          "Back to terminals",
+          svg("mods/orca-assets/chevron-left--orca-agent-settings.svg").size(
+            TASKS__BACK_ICON_SIZE_PX,
           ),
+          {
+            t,
+            size: TASKS__BACK_BUTTON_SIZE_PX,
+            radius: TASKS__BACK_BUTTON_BORDER_RADIUS_PX,
+            tooltip: "Back to terminals",
+            onActivate: () =>
+              run(HERDR__COMMAND_ID.layoutSelect, {
+                stack: LAYOUT__CENTER_STACK_ID,
+                child: LAYOUT__TERMINALS_PAGE_ID,
+              }),
+          },
+        ),
       )
       .child(
         div()

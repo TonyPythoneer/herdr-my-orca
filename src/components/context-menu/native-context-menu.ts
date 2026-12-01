@@ -6,6 +6,10 @@ import {
   MOD__ORCA_WORKTREE_ID,
 } from "../../config/definitions/mod-ids.js";
 import {
+  KEYBOARD__ENTER_KEY,
+  KEYBOARD__ESCAPE_KEY,
+} from "../../config/system-settings/keyboard.js";
+import {
   CONTEXT_MENU__COMMAND_ID_PREFIX,
   CONTEXT_MENU__ROOT_ID,
 } from "../../config/definitions/ui-ids/context-menu-ids.js";
@@ -556,9 +560,15 @@ function dismiss(p: MenuProps | undefined): void {
 export default class Menu extends View {
   at = 0;
   git: GitKind | null = null;
+  closed = false;
   handle = { focus: () => {} } as FocusHandle;
 
+  close(): void {
+    this.closed = true;
+  }
+
   init(_props: unknown, cx: AsyncContext): void {
+    this.closed = false;
     this.at = 0;
     this.git = null;
     this.handle = cx.focus_handle();
@@ -571,9 +581,11 @@ export default class Menu extends View {
     const folder = space ? workspaceFolder(space) : (tg.folder ?? tg.top ?? null);
     if (p?.tab === CONTEXT_MENU__TARGET_KIND.space && folder && typeof tg.linked !== "boolean")
       cx.spawn(async (taskCx) => {
-        this.git = await classifyCheckout(folder, tg.machine ?? space?.machine ?? null).catch(
+        const git = await classifyCheckout(folder, tg.machine ?? space?.machine ?? null).catch(
           () => null,
         );
+        if (this.closed) return;
+        this.git = git;
         taskCx.notify();
       });
   }
@@ -594,8 +606,8 @@ export default class Menu extends View {
     else if (e.key === "up") this.at = (this.at + list.length - 1) % list.length;
     else if (e.key === "home") this.at = 0;
     else if (e.key === "end") this.at = list.length - 1;
-    else if (e.key === "enter" || e.key === "space") this.choose(list[this.at], cx);
-    else if (e.key === "escape") dismiss(menuProps());
+    else if (e.key === KEYBOARD__ENTER_KEY || e.key === "space") this.choose(list[this.at], cx);
+    else if (e.key === KEYBOARD__ESCAPE_KEY) dismiss(menuProps());
     else return;
     cx.notify();
   }

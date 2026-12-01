@@ -62,7 +62,7 @@ const inventory: { agents: AgentListRow[]; unofficial: AgentListRow[] } = {
 };
 
 const agentList = (over: Partial<AgentListOwner> = {}): AgentListOwner => ({
-  agentListHover: null,
+  hoveredAgentId: null,
   agentListSelection: "global",
   litellmEnabled: false,
   officialAgentListScroll: ScrollHandle.new(),
@@ -147,7 +147,7 @@ it("until the agent settings has published, the agent list shows Global alone", 
 
 it("the tile keeps the same rounded square while its hover colour fades", () => {
   const [row] = inventory.agents;
-  for (const over of [{}, { agentListHover: row.key }, { agentListSelection: row.key }]) {
+  for (const over of [{}, { hoveredAgentId: row.key }, { agentListSelection: row.key }]) {
     const [indicator, tile] = childrenOf(nodeOf(agentListItem(agentList(over), row, t)));
     const [pill] = childrenOf(indicator);
     const [fill] = childrenOf(tile);
@@ -192,7 +192,7 @@ it("the agent list owner reads the manager's shared values and sends one-shot re
   const owner = agentListOwner();
   assert.equal(owner.litellmEnabled, true);
   assert.equal(owner.agentListSelection, "claude");
-  assert.equal(owner.agentListHover, null);
+  assert.equal(owner.hoveredAgentId, null);
   assert.equal(owner.providerAgentListOpen, true);
   values["agent-manager.selected"] = undefined;
   assert.equal(owner.agentListSelection, "global");

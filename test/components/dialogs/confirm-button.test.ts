@@ -54,15 +54,16 @@ describe("confirm button", () => {
     expect(callOf(node, "on_click")).toBeDefined();
     expect(handler("yes", "on_click")).toBe(onClick);
     expect(callOf(node, "child")?.[1]).toEqual(["Confirm"]);
-    // The confirm helper sets no role or accessible name of its own.
-    expect(callOf(node, "role")).toBeUndefined();
-    expect(callOf(node, "accessibility_label")).toBeUndefined();
+    expect(callOf(node, "role")?.[1]).toEqual(["button"]);
+    expect(callOf(node, "accessibility_label")?.[1]).toEqual(["Confirm"]);
+    expect(callOf(node, "text_size")?.[1]).toEqual([12]);
   });
 
   it("renders the cancel button with the cancel id", () => {
     const node = nodeOf(confirmButton("no", "Cancel", style, () => undefined));
 
     expect(callOf(node, "id")?.[1]).toEqual(["no"]);
+    expect(callOf(node, "accessibility_label")?.[1]).toEqual(["Cancel"]);
     expect(callOf(node, "child")?.[1]).toEqual(["Cancel"]);
   });
 });

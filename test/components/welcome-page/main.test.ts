@@ -49,7 +49,11 @@ vi.mock("gpui-kit", () => ({
   div: () => builder("div"),
   svg: () => builder("svg"),
 }));
-vi.mock("gpui-base", () => ({ v_flex: () => builder("v_flex"), h_flex: () => builder("h_flex") }));
+vi.mock("gpui-base", () => ({
+  v_flex: () => builder("v_flex"),
+  h_flex: () => builder("h_flex"),
+  Button: { new: (id: string) => builder("Button").id(id) },
+}));
 vi.mock("herdr", () => ({
   theme: () => state.theme,
   run: (...args: unknown[]) => {

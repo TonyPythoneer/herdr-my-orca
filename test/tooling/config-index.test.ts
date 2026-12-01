@@ -7,9 +7,9 @@ const root = fileURLToPath(new URL("../..", import.meta.url));
 
 it("finds the canonical sidebar setting and its source location", () => {
   const entries = readConfigIndex(root);
-  const matches = findConfig(entries, "ENABLE_SWITCH__WIDTH_PX", true);
+  const matches = findConfig(entries, "TOGGLE_SWITCH__WIDTH_PX", true);
   assert.equal(matches.length, 1);
-  assert.equal(matches[0].file, "src/config/ui-settings/agent-settings/sidebar.ts");
+  assert.equal(matches[0].file, "src/config/ui-settings/primitives/toggle-switch-geometry.ts");
   assert.match(matches[0].declaration, /= 27;/);
   assert.ok(matches[0].line > 0);
   assert.ok(findConfig(entries, "agent-catalog").length > 0);

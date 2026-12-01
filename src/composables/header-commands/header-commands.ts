@@ -8,10 +8,12 @@ export type HeaderCommandHandlers = {
   requestPanelToggle(): void;
 };
 
-export function listenForHeaderCommands(cx: AsyncContext, handlers: HeaderCommandHandlers): void {
+export function listenForHeaderCommands(cx: AsyncContext, handlers: HeaderCommandHandlers): () => void {
+  let active = true;
   cx.spawn(async (taskCx) => {
-    for (;;) {
+    while (active) {
       const command = await nextCommand();
+      if (!active) return;
       if (command === "new-tab") {
         openNewTabInActiveSpace();
         continue;
@@ -25,4 +27,7 @@ export function listenForHeaderCommands(cx: AsyncContext, handlers: HeaderComman
       if (command === "toggle-sidebar" || command === "toggle-panel") taskCx.notify();
     }
   });
+  return () => {
+    active = false;
+  };
 }

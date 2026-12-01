@@ -1,4 +1,5 @@
 import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
+import { KEYBOARD__ESCAPE_KEY } from "../../config/system-settings/keyboard.js";
 import {
   HEADER__CLOSE_WINDOW_BUTTON_ID,
   HEADER__MAXIMIZE_WINDOW_BUTTON_ID,
@@ -24,6 +25,7 @@ import {
   type FocusHandle,
   type MouseMoveEvent,
   type NativeElement,
+  type Task,
 } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import {
@@ -96,13 +98,11 @@ import { headerTheme } from "./theme.js";
 import {
   dragRecord,
   dropHalf,
-  dropTrace,
   globalWindow,
   moveTabToSplit,
   panelRect,
   handOffToDropOverlay,
   setDragRecord,
-  currentDrop,
   unsplitPaneToTab,
   DROP_KEY,
   type DropRecord,
@@ -149,8 +149,6 @@ import {
   settingsStabilized,
   sidebarPlan,
 } from "../../composables/sidebar-visibility/sidebar-plan.js";
-
-const DROP_REV = 13;
 
 type SidebarVisibilityControllers = {
   sidebar: SidebarVisibilityController;
@@ -219,13 +217,16 @@ function newSplitOverlay(
 }
 
 export default class Tabs extends View {
+  private closed = false;
+  private timers: Task[] = [];
+  private stopHeaderCommands: (() => void) | undefined;
   nativePinned!: boolean;
   nativeHeaderWidth!: number;
   visibilityControllers!: SidebarVisibilityControllers;
-  pressed?: number | null;
-  overTab?: string | null;
-  overSide?: "left" | "right" | null;
-  hoveredTab?: string | null;
+  pressedTabIndex?: number | null;
+  dropTargetTabId?: string | null;
+  dropTargetSide?: "left" | "right" | null;
+  hoveredTabId?: string | null;
   scrollX!: number;
   viewportWidth!: number;
   contentWidth!: number;
@@ -253,7 +254,7 @@ export default class Tabs extends View {
   plusBounds?: { x: number; y: number; width: number; height: number };
   tabBarBounds?: { x: number; y: number; width: number; height: number };
   pressAt?: { x: number; y: number };
-  dragTab?: string;
+  draggedTabId?: string;
   dragTerminal?: string | null;
   dragPane?: string | null;
 
@@ -292,13 +293,9 @@ export default class Tabs extends View {
   }
 
   init(_props: unknown, cx: AsyncContext): void {
+    this.closed = false;
+    this.timers = [];
     const p = (_props as HeaderProps | undefined)?.confirmClose ? (_props as HeaderProps) : props();
-    dropTrace("load", {
-      rev: DROP_REV,
-      drop: Boolean(p?.drop),
-      stale: Boolean(shared(DROP_KEY)),
-      from: p?.drop ? "overlay" : "tabBar",
-    });
     if (p?.confirmClose) {
       this.isDialog = true;
       this.dontAskAgain = false;
@@ -310,10 +307,10 @@ export default class Tabs extends View {
       this.initDropOverlay(cx);
       return;
     }
-    this.pressed = null;
-    this.overTab = null;
-    this.overSide = null;
-    this.hoveredTab = null;
+    this.pressedTabIndex = null;
+    this.dropTargetTabId = null;
+    this.dropTargetSide = null;
+    this.hoveredTabId = null;
     this.scrollX = 0;
     this.viewportWidth = 0;
     this.contentWidth = 0;
@@ -331,40 +328,41 @@ export default class Tabs extends View {
     this.zone = null;
     this.handle = cx.focus_handle();
     this.handle.focus();
-    cx.timer.after(TAB_BAR__OVERLAY_PROBE_MS, (probeCx) => {
-      const seen = dragRecord();
-      dropTrace("overlay-alive", {
-        seesRecord: Boolean(seen),
-        key: shared(DROP_KEY) ? "set" : "unset",
-        zone: seen?.zone ?? null,
-      });
-      probeCx.notify();
-    });
-    cx.timer.every(TAB_BAR__DRAG_POLL_MS, (tickCx) => {
-      const drag = dragRecord();
-      if (!drag) {
-        if (this.zone !== null) {
-          this.zone = null;
-          tickCx.notify();
+    this.timers.push(
+      cx.timer.after(TAB_BAR__OVERLAY_PROBE_MS, (probeCx) => {
+        if (!this.closed) probeCx.notify();
+      }),
+    );
+    this.timers.push(
+      cx.timer.every(TAB_BAR__DRAG_POLL_MS, (tickCx) => {
+        if (this.closed) return;
+        const drag = dragRecord();
+        if (!drag) {
+          if (this.zone !== null) {
+            this.zone = null;
+            tickCx.notify();
+          }
+          return;
         }
-        return;
-      }
-      if (drag.zone === this.zone) return;
-      this.zone = drag.zone;
-      tickCx.notify();
-    });
+        if (drag.zone === this.zone) return;
+        this.zone = drag.zone;
+        tickCx.notify();
+      }),
+    );
   }
 
   seedWindow(cx: AsyncContext): void {
     this.windowState = herdrWindow();
-    seedWindowState(cx, this.windowState, (state, seedCx) => {
-      this.windowState = state;
-      seedCx.notify();
-    });
+    this.timers.push(
+      seedWindowState(cx, this.windowState, (state, seedCx) => {
+        this.windowState = state;
+        seedCx.notify();
+      }),
+    );
   }
 
   listenForCommands(cx: AsyncContext): void {
-    listenForHeaderCommands(cx, {
+    this.stopHeaderCommands = listenForHeaderCommands(cx, {
       toggleAgentSettings: (taskCx) => {
         if (find(layoutTree(), LAYOUT__CENTER_STACK_ID)?.active === LAYOUT__AGENT_SETTINGS_PAGE_ID)
           this.returnToApp(taskCx);
@@ -379,26 +377,32 @@ export default class Tabs extends View {
     });
   }
 
+  close(): void {
+    this.closed = true;
+    this.stopHeaderCommands?.();
+    this.stopHeaderCommands = undefined;
+    for (const timer of this.timers) timer.cancel();
+    this.timers = [];
+  }
+
   triggerSplit(
     box: { width: number; height: number; y: number } | null | undefined,
     at: { x: number; y: number },
     cx: AsyncContext,
   ): boolean {
-    if (this.pressed === null || dragRecord() || !this.pressAt) return false;
+    if (this.pressedTabIndex === null || dragRecord() || !this.pressAt) return false;
     const space = (spaces() ?? []).find((s) => s.active);
     const shown = space?.tabs ?? [];
     if (shown.length <= 1) return false;
     const rect = box?.width ? panelRect(box.y, box.height) : null;
     if (!rect || at.y - this.pressAt.y < TAB_BAR__TAB_DRAG_DISTANCE_PX) return false;
-    this.pressed = null;
-    this.overTab = null;
-    this.overSide = null;
+    this.pressedTabIndex = null;
+    this.dropTargetTabId = null;
+    this.dropTargetSide = null;
     handOffToDropOverlay(
       {
         rect,
-        press: this.pressAt,
-        at,
-        tab: this.dragTab,
+        tab: this.draggedTabId,
         terminal: this.dragTerminal,
         pane: this.dragPane,
       },
@@ -656,7 +660,6 @@ export default class Tabs extends View {
       .on_mouse_down("left", (_e, downCx) => downCx.stop_propagation())
       .on_mouse_move((e, moveCx) => this.moveDrop(panel, box.tabBarHeight, e.position, moveCx))
       .on_mouse_up("left", (e) => {
-        dropTrace("drop-up", { at: e.position, zone: this.zone });
         this.drop();
       })
       .on_key_down((e, keyCx) => this.escapeDrop(e.key, keyCx))
@@ -669,14 +672,13 @@ export default class Tabs extends View {
       at,
       tabBarHeight || find(layoutTree(), "header")?.size?.px || TAB_BAR__HEIGHT_PX,
     );
-    dropTrace("drop-move", { panel, at, zone: next });
     if (next === this.zone) return;
     this.zone = next;
     moveCx.notify();
   }
 
   escapeDrop(key: string, keyCx: Context): void {
-    if (key !== "escape") return;
+    if (key !== KEYBOARD__ESCAPE_KEY) return;
     setDragRecord(null);
     closeOverlay(props()?.overlay as string);
     keyCx.notify();
@@ -695,32 +697,23 @@ export default class Tabs extends View {
   }
 
   moveOverTab(tab: TabInfo, i: number, e: MouseMoveEvent, cx: Context): void {
-    if (this.pressed !== null && this.pressAt) {
-      dropTrace("move", {
-        i,
-        pressed: this.pressed,
-        dy: e.position.y - this.pressAt.y,
-        busy: Boolean(currentDrop()),
-        hasBounds: Boolean(e.bounds?.width),
-      });
-    }
     if (this.triggerSplit(e.bounds ?? this.tabBarBounds, e.position, cx)) return;
-    if (this.pressed === null) return;
+    if (this.pressedTabIndex === null) return;
     const side = insertionSide(e, TAB_BAR__TAB_DEFAULT_WIDTH_PX);
-    if (this.overTab === tab.id && this.overSide === side) return;
-    this.overTab = tab.id;
-    this.overSide = side;
+    if (this.dropTargetTabId === tab.id && this.dropTargetSide === side) return;
+    this.dropTargetTabId = tab.id;
+    this.dropTargetSide = side;
     cx.notify();
   }
 
   releaseTab(tab: TabInfo, i: number, shown: TabInfo[], cx: Context): void {
-    const from = this.pressed as number | null;
-    const overSide = this.overSide;
-    this.pressed = null;
-    this.overTab = null;
-    this.overSide = null;
+    const from = this.pressedTabIndex as number | null;
+    const dropTargetSide = this.dropTargetSide;
+    this.pressedTabIndex = null;
+    this.dropTargetTabId = null;
+    this.dropTargetSide = null;
     if (from === null) return;
-    const position = reorderedTabPosition(from, i, overSide);
+    const position = reorderedTabPosition(from, i, dropTargetSide);
     if (position !== null) {
       run("tab.move", { id: shown[from].id, index: position });
       cx.notify();
@@ -823,9 +816,9 @@ export default class Tabs extends View {
     const live = dragRecord();
     if (live?.overlay) closeOverlay(live.overlay);
     setDragRecord(null);
-    this.pressed = null;
-    this.overTab = null;
-    this.overSide = null;
+    this.pressedTabIndex = null;
+    this.dropTargetTabId = null;
+    this.dropTargetSide = null;
     cx.notify();
   }
 
@@ -856,7 +849,7 @@ export default class Tabs extends View {
           ),
       )
       .on_mouse_move((e, cx) => {
-        if (this.pressed !== null && this.tabBarBounds)
+        if (this.pressedTabIndex !== null && this.tabBarBounds)
           this.triggerSplit(this.tabBarBounds, e.position, cx);
       })
       .on_mouse_up("left", (_e, cx) => this.releaseTabBar(cx));

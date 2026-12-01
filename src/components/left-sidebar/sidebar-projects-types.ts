@@ -37,10 +37,10 @@ export type SidebarCardOwner = {
   expandedAgents: Set<string | undefined>;
   laneHot: string | null;
   unread: Set<string | undefined>;
-  pressed: string | null;
-  over: string | null;
+  pressedWorkspaceId: string | null;
+  dropTargetWorkspaceId: string | null;
   rowIndex: Map<string, number>;
-  hot: string | null;
+  hoveredTipId: string | null;
   toggleAgents(id: string | undefined, cx: Context): void;
   toggleUnread(id: string | undefined, cx: Context): void;
   notify(cx: Context): void;

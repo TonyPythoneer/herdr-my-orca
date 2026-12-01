@@ -24,6 +24,14 @@ function loadUiIdValues(): Map<string, string> {
   return uiIdValues;
 }
 
+function declaredUiIds(body: string, file: string): string[] {
+  if (file.startsWith("src/config/")) return [];
+  const values = new Set(loadUiIdValues().values());
+  return [...body.matchAll(STRING_LITERAL)]
+    .map((m) => m[2])
+    .filter((text) => values.has(text) && !text.endsWith("-"));
+}
+
 function uiIdValueOf(name: string): string | undefined {
   return loadUiIdValues().get(name);
 }
@@ -52,12 +60,24 @@ const UI_CALL =
   /\b(?:div|h_flex|v_flex|svg|image|Button|IconButton|Input|InputState|TextareaState|Table|List|Link|Scrollbar)\s*\(/;
 const CLICK = /\.on_click\s*\(/;
 
-export const SHARED_CONTROLS = ["IconButton", "DialogButton"];
+export const SHARED_CONTROLS = [
+  "IconButton",
+  "DialogButton",
+  "ToggleSwitch",
+  "SettingsToggleSwitch",
+];
 
 export const SHARED_CONTROL_FILES = new Set([
   "src/primitives/icon-button.ts",
   "src/primitives/dialog-button.ts",
+  "src/primitives/toggle-switch.ts",
+  "src/primitives/settings-toggle-switch.ts",
 ]);
+function sharedControlRoles(body: string): string[] {
+  if (!CONTROL_CALL.test(body)) return [];
+  return /(?<!function\s+)\b(?:Settings)?ToggleSwitch\s*\(/.test(body) ? ["switch"] : ["button"];
+}
+
 const CONTROL_CALL = new RegExp(`(?<!function\\s+)\\b(?:${SHARED_CONTROLS.join("|")})\\s*\\(`);
 
 const CONTROL_LITERALS = new RegExp(
@@ -66,8 +86,25 @@ const CONTROL_LITERALS = new RegExp(
 );
 const ICON_TOOLTIP = /\btooltip:\s*(["'`])([^"'`]+)\1/g;
 const QUOTED = (name: string) => new RegExp(`\\.${name}\\(\\s*["'\`]([^"'\`]+)["'\`]`, "g");
+const CALL_START = (name: string) => new RegExp(`\\.${name}\\(`, "g");
+const STRING_LITERAL = /(["'`])([^"'`\n]+)\1/g;
+function callArguments(body: string, name: string): string[] {
+  return [...body.matchAll(CALL_START(name))].map((start) => {
+    let depth = 1;
+    let end = start.index + start[0].length;
+    for (; end < body.length && depth > 0; end++) {
+      if (body[end] === "(") depth++;
+      if (body[end] === ")") depth--;
+    }
+    return body.slice(start.index + start[0].length, end - 1);
+  });
+}
 const attr = (body: string, name: string): string[] =>
-  [...body.matchAll(QUOTED(name))].map((m) => m[1].trim()).filter(Boolean);
+  name === "id"
+    ? callArguments(body, name)
+        .flatMap((args) => [...args.matchAll(STRING_LITERAL)].map((m) => m[2].trim()))
+        .filter(Boolean)
+    : [...body.matchAll(QUOTED(name))].map((m) => m[1].trim()).filter(Boolean);
 const iconButtonIds = (body: string): string[] =>
   [...body.matchAll(CONTROL_LITERALS)].map((m) => m[2].trim());
 const iconButtonLabels = (body: string): string[] =>
@@ -170,8 +207,8 @@ function component(parts: ComponentParts): Component {
     exported: parts.exported,
     kind: kindOf(body),
     description: "",
-    ids: unique([...attr(body, "id"), ...iconButtonIds(body)]),
-    roles: unique([...attr(body, "role"), ...(CONTROL_CALL.test(body) ? ["button"] : [])]),
+    ids: unique([...attr(body, "id"), ...declaredUiIds(body, parts.file), ...iconButtonIds(body)]),
+    roles: unique([...attr(body, "role"), ...sharedControlRoles(body)]),
     labels: unique([...attr(body, "accessibility_label"), ...iconButtonLabels(body)]),
     labelFor: controlLabelFor(body),
     controlIds: unique(iconButtonIds(body)),
@@ -661,6 +698,11 @@ interface IdEntry {
   role: string;
 }
 
+function idRole(item: Component, id: string): string {
+  if (item.controlIds?.includes(id)) return item.roles.includes("switch") ? "switch" : "button";
+  return (item.ids.length === 1 ? item.roles[0] : undefined) ?? "";
+}
+
 function collectIds(components: Component[]): Record<string, IdEntry> {
   const ids: Record<string, IdEntry> = {};
   for (const item of components) {
@@ -672,9 +714,7 @@ function collectIds(components: Component[]): Record<string, IdEntry> {
         line: item.line,
         component: item.name,
         label: item.labelFor?.[id] ?? (item.ids.length === 1 ? item.labels[0] : undefined) ?? "",
-        role: item.controlIds?.includes(id)
-          ? "button"
-          : ((item.ids.length === 1 ? item.roles[0] : undefined) ?? ""),
+        role: idRole(item, id),
       };
     }
   }
@@ -816,11 +856,24 @@ function componentEntity(item: Component): FoundEntity {
   };
 }
 
+function templatedId(index: Indexed, query: string): IdEntry | undefined {
+  const literalLength = (entry: IdEntry): number => entry.id.indexOf("${");
+  return Object.values(index.ids)
+    .filter(
+      (entry) =>
+        literalLength(entry) > 0 &&
+        query.startsWith(normalize(entry.id.slice(0, literalLength(entry)))),
+    )
+    .sort((a, b) => literalLength(b) - literalLength(a))[0];
+}
+
 export function findEntity(index: Indexed, term: string): FoundEntity | null {
   const query = normalize(term);
   if (!query) return null;
   const id = Object.values(index.ids).find((entry) => normalize(entry.id) === query);
   if (id) return { type: "id", ...id };
+  const templated = templatedId(index, query);
+  if (templated) return { type: "id", ...templated };
   const exact = index.components.find((item) =>
     item.labels.some((label) => normalize(label) === query),
   );

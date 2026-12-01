@@ -1,3 +1,7 @@
+import {
+  KEYBOARD__ENTER_KEY,
+  KEYBOARD__ESCAPE_KEY,
+} from "../../config/system-settings/keyboard.js";
 import { forkTabName } from "../../services/agent-handoff/fork-tab-name.js";
 import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { AGENT_HANDOFF_SPECS } from "../../config/definitions/agent-catalog.js";
@@ -17,6 +21,7 @@ import {
   type Context,
   type FocusHandle,
   type NativeElement,
+  type Task,
 } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { run, props, closeOverlay, theme, panes, agents, knownAgents, spaces, hc } from "herdr";
@@ -75,8 +80,11 @@ export default class HandoffDialog extends View {
   copied = false;
   busy = false;
   statusMessage = "";
+  copyCloseTimer: Task | null = null;
+  closed = false;
 
   init(_props: unknown, cx: AsyncContext): void {
+    this.closed = false;
     this.handle = cx.focus_handle();
     this.handle.focus();
     this.loading = true;
@@ -94,6 +102,12 @@ export default class HandoffDialog extends View {
     this.resolveSource();
     this.startCapture(cx);
     if (this.action === "handoff") this.loadAgentCatalog(cx);
+  }
+
+  close(): void {
+    this.closed = true;
+    this.copyCloseTimer?.cancel();
+    this.copyCloseTimer = null;
   }
 
   resolveSource(): void {
@@ -125,6 +139,7 @@ export default class HandoffDialog extends View {
     cx.spawn(async (taskCx) => {
       try {
         const entries = await knownAgents({ on: this.sourceMachine });
+        if (this.closed) return;
         const previous = this.agentCatalog[this.selectedAgentIndex]?.id;
         this.agentCatalog = entries
           .filter((agent) => agent.installed && agent.run?.length)
@@ -139,8 +154,10 @@ export default class HandoffDialog extends View {
       } catch {
         this.statusMessage = "Agent discovery unavailable; using standard launch commands";
       } finally {
-        this.loadingAgents = false;
-        taskCx.notify();
+        if (!this.closed) {
+          this.loadingAgents = false;
+          taskCx.notify();
+        }
       }
     });
   }
@@ -152,6 +169,7 @@ export default class HandoffDialog extends View {
     }
     cx.spawn(async (taskCx) => {
       const res = await hc(["read", this.terminal]).catch(() => null);
+      if (this.closed) return;
       this.capturedText = res && res.code === 0 && res.stdout ? res.stdout : "";
       this.loading = false;
       taskCx.notify();
@@ -185,7 +203,9 @@ export default class HandoffDialog extends View {
     this.copied = true;
     this.statusMessage = "Prompt copied to clipboard";
     cx.notify();
-    cx.timer.after(HANDOFF__COPY_CLOSE_DELAY_MS, () => {
+    this.copyCloseTimer?.cancel();
+    this.copyCloseTimer = cx.timer.after(HANDOFF__COPY_CLOSE_DELAY_MS, () => {
+      this.copyCloseTimer = null;
       closeOverlay(overlayId());
     });
   }
@@ -243,9 +263,9 @@ export default class HandoffDialog extends View {
       .rounded(12)
       .text_size(13)
       .on_key_down((e, cx) => {
-        if (e.key === "escape") {
+        if (e.key === KEYBOARD__ESCAPE_KEY) {
           closeOverlay(overlayId());
-        } else if (e.key === "enter" && !this.loading && !this.busy) {
+        } else if (e.key === KEYBOARD__ENTER_KEY && !this.loading && !this.busy) {
           this.startAction(isFork, cx);
         }
       })

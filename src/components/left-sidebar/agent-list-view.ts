@@ -46,6 +46,8 @@ import {
 } from "./agent-list.js";
 import * as SidebarUI from "../../config/ui-settings/agent-settings/sidebar.js";
 import { hoverHighlight } from "../../primitives/selection-ui.js";
+import { ToggleSwitch } from "../../primitives/toggle-switch.js";
+import { TOGGLE_SWITCH__WIDTH_PX } from "../../config/ui-settings/primitives/toggle-switch-geometry.js";
 import {
   applyAgentListOrder,
   dragSlot,
@@ -76,7 +78,7 @@ export type ProviderRow = {
 };
 
 export type AgentListOwner = {
-  agentListHover: string | null;
+  hoveredAgentId: string | null;
   agentListControlHover?: string | null;
   agentListDrag?: {
     group: "unofficial" | "providers";
@@ -153,10 +155,10 @@ function litellmBadge(t: AgentListTheme, size = 14): NativeElement {
 
 function hoverTracker(owner: AgentListOwner, key: string) {
   return (inside: boolean, cx: Context) => {
-    if (!inside && owner.agentListHover !== key) return;
+    if (!inside && owner.hoveredAgentId !== key) return;
     const next = inside ? key : null;
-    if (next === owner.agentListHover) return;
-    owner.agentListHover = next;
+    if (next === owner.hoveredAgentId) return;
+    owner.hoveredAgentId = next;
     cx.notify();
   };
 }
@@ -164,7 +166,7 @@ function hoverTracker(owner: AgentListOwner, key: string) {
 function getAgentSelectionState(owner: AgentListOwner, row: AgentListRow): AgentListState {
   const global = row.key === "global";
   const selected = owner.agentListSelection === row.key;
-  const hovered = owner.agentListHover === row.key;
+  const hovered = owner.hoveredAgentId === row.key;
   return {
     global,
     selected,
@@ -322,7 +324,7 @@ function providerState(
 ): ProviderState {
   const key = `${PROVIDER_SELECTION_KEY_PREFIX}${provider.id}`;
   const selected = owner.agentListSelection === key;
-  const hovered = owner.agentListHover === key;
+  const hovered = owner.hoveredAgentId === key;
   const health = provider.health ?? "unknown";
   const home = `${appHome()}/`;
   const iconPath = provider.iconPath ?? "";
@@ -406,7 +408,7 @@ function providerItem(
 function providerAddItem(owner: AgentListOwner, t: AgentListTheme): NativeElement {
   const key = ADD_PROVIDER_SELECTION_KEY;
   const selected = owner.agentListSelection === key;
-  const hovered = owner.agentListHover === key;
+  const hovered = owner.hoveredAgentId === key;
   const g = agentListGeometry(selected, hovered);
   return div()
     .id(AGENT_SETTINGS__ADD_PROVIDER_ROW_ID)
@@ -486,53 +488,22 @@ function AgentAvailabilitySwitch(
   t: AgentListTheme,
   checked: boolean,
 ): NativeElement {
-  const switchLeft = LOGO_BUTTON_RIGHT - SidebarUI.ENABLE_SWITCH__WIDTH_PX;
-  return div()
-    .id(`${AGENT_SETTINGS__AGENT_ENABLE_SWITCH_ID_PREFIX}${row.key}`)
+  return ToggleSwitch(
+    `${AGENT_SETTINGS__AGENT_ENABLE_SWITCH_ID_PREFIX}${row.key}`,
+    "Enable " + row.name,
+    {
+      t,
+      checked,
+      onHoverChange: (hovered, cx) => controlHover(owner, row.key, hovered, cx),
+      onActivate: (_e, cx) => {
+        cx.stop_propagation();
+        owner.toggleEnabled(row, cx);
+      },
+    },
+  )
     .absolute()
-    .left(switchLeft)
-    .top(SidebarUI.ENABLE_SWITCH__TOP_OFFSET_PX)
-    .w(SidebarUI.ENABLE_SWITCH__WIDTH_PX)
-    .h(SidebarUI.ENABLE_SWITCH__HEIGHT_PX)
-    .flex()
-    .items_center()
-    .justify_center()
-    .role("switch")
-    .checked(checked)
-    .accessibility_label("Enable " + row.name)
-    .on_hover((hovered, cx) => controlHover(owner, row.key, hovered, cx))
-    .cursor_pointer()
-    .on_click((_e, cx) => {
-      cx.stop_propagation();
-      owner.toggleEnabled(row, cx);
-    })
-    .child(
-      div()
-        .relative()
-        .w(SidebarUI.ENABLE_SWITCH__WIDTH_PX)
-        .h(SidebarUI.ENABLE_SWITCH__HEIGHT_PX)
-        .rounded_full()
-        .bg(checked ? t.accent : t.ring)
-        .border_1()
-        .border_color(checked ? t.accent : t.ring)
-        .hover((s) => s.border_color(t.foreground))
-        .child(
-          div()
-            .absolute()
-            .top(SidebarUI.ENABLE_SWITCH_THUMB__INSET_PX)
-            .left(
-              checked
-                ? SidebarUI.ENABLE_SWITCH__WIDTH_PX -
-                    SidebarUI.ENABLE_SWITCH_THUMB__SIZE_PX -
-                    SidebarUI.ENABLE_SWITCH_THUMB__CHECKED_RIGHT_OFFSET_PX
-                : SidebarUI.ENABLE_SWITCH_THUMB__INSET_PX,
-            )
-            .size(SidebarUI.ENABLE_SWITCH_THUMB__SIZE_PX)
-            .rounded_full()
-            .bg(t.foreground)
-            .transition("left", MOTION),
-        ),
-    );
+    .left(LOGO_BUTTON_RIGHT - TOGGLE_SWITCH__WIDTH_PX)
+    .top(SidebarUI.ENABLE_SWITCH__TOP_OFFSET_PX);
 }
 
 function installAction(owner: AgentListOwner, row: AgentListRow, t: AgentListTheme): NativeElement {

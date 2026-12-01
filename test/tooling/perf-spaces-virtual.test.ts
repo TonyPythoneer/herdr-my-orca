@@ -79,7 +79,7 @@ function candidate(extras: Record<string, unknown> = {}) {
     View: class {},
     SIDEBAR_PROJECTS__WORKSPACE_LIST_ID: "sidebar-projects--workspace-list",
     SIDEBAR_PROJECTS__WORKSPACE_CONTENT_ID: "sidebar-projects--workspace-content",
-    onStop: () => null,
+    focusedStopId: () => null,
     shared: () => null,
     planRenderRows,
     agentsByRow,
@@ -557,10 +557,10 @@ function projectedOwner(rows: unknown[], groupBy: string, extras: Record<string,
     fs: { keyboard: false },
     hoveredRepo: null,
     menuKey: null,
-    hot: null,
+    hoveredTipId: null,
     laneHot: null,
-    pressed: null,
-    over: null,
+    pressedWorkspaceId: null,
+    dropTargetWorkspaceId: null,
   });
   return {
     owner,
@@ -771,7 +771,7 @@ it("keyboard movement skips status descriptors and host focus controls invalidat
   const rows = [worktree("fixture-a", null, "blocked"), worktree("fixture-b", null, "working")];
   let focused = "sidebar-projects--space-fixture-a";
   const requests: unknown[][] = [];
-  const { owner } = projectedOwner(rows, "workspace-status", { onStop: () => focused });
+  const { owner } = projectedOwner(rows, "workspace-status", { focusedStopId: () => focused });
   owner.virtualRequest = (key: string, direction: number) => requests.push([key, direction]);
   (owner.projectVirtualRows as (cx: unknown) => void)({});
   (owner.virtualMove as (direction: number, cx: unknown) => void)(1, {});
@@ -808,7 +808,7 @@ it("keyboard movement skips status descriptors and host focus controls invalidat
   }
   assert.equal(signature(host, "sidebar-projects--space-unrelated", false), base);
 
-  hostOwner.hot = "machine-add-remote";
+  hostOwner.hoveredTipId = "machine-add-remote";
   const hotSignature = signature(host, null, false);
   assert.notEqual(hotSignature, base);
   (hostOwner.folded as Set<string>).add("remote");

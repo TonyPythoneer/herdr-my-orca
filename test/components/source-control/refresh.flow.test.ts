@@ -7,13 +7,11 @@ import Changes from "../../../src/components/source-control/native-source-contro
 type Space = { active: boolean; folder: string; machine: string; id: string };
 type Exec = (command: string, args: string[], options?: unknown) => Promise<ExecResult>;
 
-const host = vi.hoisted(
-  (): { exec: Exec; spaces: () => Space[]; watchFolder: () => Promise<unknown> } => ({
-    exec: async () => ({ code: 0, stdout: "", stderr: "" }),
-    spaces: () => [],
-    watchFolder: () => new Promise(() => {}),
-  }),
-);
+const host = vi.hoisted((): { exec: Exec; spaces: () => Space[]; watchFolder: () => unknown } => ({
+  exec: async () => ({ code: 0, stdout: "", stderr: "" }),
+  spaces: () => [],
+  watchFolder: () => new Promise(() => {}),
+}));
 
 vi.mock("herdr", () => ({
   exec: (command: string, args: string[], options?: unknown) => host.exec(command, args, options),
@@ -73,4 +71,39 @@ test("refresh separates index and worktree counts, preserves paths and caps porc
   assert.equal(view.files[2].binary, true);
   assert.equal(view.files[4].xy, "DU");
   assert.equal(view.files.at(-1)?.fresh, true);
+});
+
+test("closing the view cancels the folder watch and stops the watch loop", async () => {
+  const watches: { cancelled: boolean; settle: () => void }[] = [];
+  host.watchFolder = () => {
+    let settle: () => void = () => undefined;
+    const pending = Object.assign(
+      new Promise<string[]>((resolve) => {
+        settle = () => resolve([]);
+      }),
+      {
+        cancel() {
+          watch.cancelled = true;
+          settle();
+        },
+      },
+    );
+    const watch = { cancelled: false, settle };
+    watches.push(watch);
+    return pending;
+  };
+  const view = Object.assign(new Changes(), { watchGeneration: 0, closed: false });
+  const cx = {
+    task: Promise.resolve() as Promise<unknown>,
+    spawn(fn: (value: Context) => unknown) {
+      cx.task = Promise.resolve(fn(asContext(cx)));
+    },
+    notify() {},
+  };
+  view.watch("/repo", asContext(cx));
+  assert.equal(watches.length, 1);
+  view.close();
+  await cx.task;
+  assert.equal(watches[0].cancelled, true);
+  assert.equal(watches.length, 1);
 });

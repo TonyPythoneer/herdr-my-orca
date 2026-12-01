@@ -48,7 +48,7 @@ const cx = () => ({
 });
 
 const owner = (over: Partial<AgentListOwner> = {}): AgentListOwner => ({
-  agentListHover: null,
+  hoveredAgentId: null,
   agentListSelection: "global",
   litellmEnabled: false,
   officialAgentListScroll: ScrollHandle.new(),
@@ -212,18 +212,18 @@ it("hover tracks one row at a time and ignores a leave from a row that is not ho
   const state = owner();
   agentListView(state, agents, [], [{ id: "p1" }], t);
   fire("agent-settings--agent-row-claude", "on_hover", true, cx());
-  assert.equal(state.agentListHover, "claude");
+  assert.equal(state.hoveredAgentId, "claude");
   assert.equal(log.notified, 1);
   fire("agent-settings--agent-row-claude", "on_hover", true, cx());
   assert.equal(log.notified, 1);
   fire("agent-settings--agent-row-codex", "on_hover", false, cx());
-  assert.equal(state.agentListHover, "claude");
+  assert.equal(state.hoveredAgentId, "claude");
   assert.equal(log.notified, 1);
   fire("agent-settings--agent-row-claude", "on_hover", false, cx());
-  assert.equal(state.agentListHover, null);
+  assert.equal(state.hoveredAgentId, null);
   assert.equal(log.notified, 2);
   fire("agent-settings--provider-row-p1", "on_hover", true, cx());
-  assert.equal(state.agentListHover, "provider:p1");
+  assert.equal(state.hoveredAgentId, "provider:p1");
 });
 
 it("the switch reports its own hover, toggles the agent and stops the click", () => {

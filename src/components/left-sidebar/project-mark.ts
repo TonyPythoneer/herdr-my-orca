@@ -1,10 +1,13 @@
-import { image, svg, type NativeElement } from "gpui-kit";
+import { image, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
+import { REPO_MARK__FOLDER_ICON_ASSET_PATH } from "../../config/definitions/repo-mark-assets.js";
+import {
+  REPO_MARK__BADGE_COLOR,
+  REPO_MARK__FOLDER_ICON_SIZE_PX,
+} from "../../config/ui-settings/repo-mark.js";
 import { avatarFile } from "../../services/projects/project.js";
 
-const REPO_BADGE_COLOR = "#737373";
-
-export function repoMark(size: number, avatarUrl: string | null): NativeElement {
+export function repoMark(size: number, avatarUrl: string | null | undefined) {
   const file = avatarFile(avatarUrl);
   return h_flex()
     .size(size)
@@ -16,8 +19,8 @@ export function repoMark(size: number, avatarUrl: string | null): NativeElement 
     .child(
       file
         ? image(file).size(size)
-        : svg("mods/orca-assets/folder--orca-sidebar-projects.svg")
-            .size(14)
-            .text_color(REPO_BADGE_COLOR),
+        : svg(REPO_MARK__FOLDER_ICON_ASSET_PATH)
+            .size(REPO_MARK__FOLDER_ICON_SIZE_PX)
+            .text_color(REPO_MARK__BADGE_COLOR),
     );
 }

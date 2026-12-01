@@ -662,6 +662,7 @@ test("closing status polling cancels pending watches and suppresses late refresh
   const refreshed: unknown[][] = [];
   const releases: Array<() => void> = [];
   let cancelled = 0;
+  let timersCancelled = 0;
   world.watch = () => {
     const promise = new Promise<string[]>((resolve) => releases.push(() => resolve([])));
     return Object.assign(promise, {
@@ -672,7 +673,12 @@ test("closing status polling cancels pending watches and suppresses late refresh
   };
   const cx = fakeCx({
     spawn: (job) => jobs.push(job),
-    timer: { every: (_ms, fn) => timers.push(fn) },
+    timer: {
+      every: (_ms, fn) => {
+        timers.push(fn);
+        return { cancel: () => timersCancelled++ };
+      },
+    },
   });
   view.usage.refreshUsage = (...args) => {
     refreshed.push(args);
@@ -683,6 +689,7 @@ test("closing status polling cancels pending watches and suppresses late refresh
   view.close();
   view.close();
   assert.equal(cancelled, 3);
+  assert.equal(timersCancelled, 3);
   for (const release of releases) release();
   await Promise.all(watches);
   for (const tick of timers) tick(cx);
@@ -718,12 +725,18 @@ test("closing worktree follow prevents stale polling from moving a terminal", as
   world.panes = [{ terminal: "term", tab: "one", cwd: "/wt", program: { agent: true } }];
   world.exec = async (_command, args) => ({ code: 0, stdout: gitOutput(args[1]), stderr: "" });
   const jobs: Array<(cx: Cx) => unknown> = [];
-  const cx = fakeCx({ spawn: (job) => jobs.push(job) });
+  let cancelled = 0;
+  const cx = fakeCx({
+    spawn: (job) => jobs.push(job),
+    timer: { every: () => ({ cancel: () => cancelled++ }) },
+  });
+  view.worktreeFollow.start(cx);
   view.worktreeFollow.tick(cx);
   view.close();
   await jobs[0](cx);
   view.worktreeFollow.tick(cx);
   assert.equal(jobs.length, 1);
+  assert.equal(cancelled, 1);
   assert.deepEqual(world.runs, []);
 });
 

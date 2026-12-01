@@ -1,4 +1,5 @@
 import { MOD__ORCA_CHANGES_ID } from "./mod-ids.js";
+import { KEYBOARD__ENTER_KEY } from "./keyboard.js";
 import { SOURCE_CONTROL__ACTION_BUTTON_SIZE_PX, SOURCE_CONTROL__DISABLED_OPACITY, SOURCE_CONTROL__EMPTY_STATE_PADDING_X_PX, SOURCE_CONTROL__EMPTY_STATE_PADDING_Y_PX, SOURCE_CONTROL__ENTRY_MENU_WIDTH_PX, SOURCE_CONTROL__ICON_SIZE_PX, SOURCE_CONTROL__NOTICE_PADDING_X_PX, SOURCE_CONTROL__PATH_LABEL_MAX_WIDTH_PX, SOURCE_CONTROL__ROW_HEIGHT_PX, SOURCE_CONTROL__ROW_PADDING_RIGHT_PX } from "./source-control-layout.js";
 import { ORCA_CHANGES__FILE_ASSET_PATH, ORCA_CHANGES__TRIANGLE_ALERT_ASSET_PATH } from "./orca-changes-assets.js";
 import { SOURCE_CONTROL__FILE_LIST_ITEM_ID_PREFIX, SOURCE_CONTROL__SECTION_ID_PREFIX, SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ID, SOURCE_CONTROL__VIEW_ALL_BUTTON_ID_PREFIX } from "./source-control-ids.js";
@@ -32,11 +33,11 @@ function changeItemActionToolbar(t, buttons) {
 function bannerButton(t, label, handleClick, enabled) {
 	return div().h(24).px(8).flex().items_center().rounded(6).border_1().border_color(themeColor(t.border)).text_size(11).text_color(themeColor(enabled ? t.foreground : t.dim)).when(enabled, (s) => s.cursor_pointer().hover((x) => x.bg(themeColor(t.hover))).on_click(handleClick)).child(label);
 }
-function actionButton(icon, t, onClick, title, enabled = true) {
+function actionButton(icon, t, onActivate, title, enabled = true) {
 	const label = title ?? icon.replace(/\.svg$/, "");
 	return div().w(24).h(24).flex().flex_none().items_center().justify_center().rounded(4).role("button").accessibility_label(label).tooltip(label).disabled(!enabled).when(enabled, (s) => s.cursor_pointer().hover((x) => x.bg(themeColor(t.chrome))).on_click((_e, eventCx) => {
 		eventCx.stop_propagation();
-		onClick();
+		onActivate();
 	})).when(!enabled, (s) => s.opacity(SOURCE_CONTROL__DISABLED_OPACITY)).child(svg(sharedAsset(`mods/orca-changes/${icon}`)).size(14).text_color(themeColor(t.muted)));
 }
 function rowButtons(host, f, name, t, cx) {
@@ -53,10 +54,10 @@ function rowButtons(host, f, name, t, cx) {
 }
 function fileRow(host, f, t, cx) {
 	const id = `${SOURCE_CONTROL__FILE_LIST_ITEM_ID_PREFIX}${f.section}-${f.path}`, parts = f.path.split("/"), name = parts.pop();
-	const hoveredFilePath = host.hoveredFilePath === id, buttons = rowButtons(host, f, name, t, cx);
+	const isHovered = host.hoveredFilePath === id, buttons = rowButtons(host, f, name, t, cx);
 	const selected = host.openTarget?.path === f.path && host.openTarget?.section === f.section;
 	return h_flex().id(id).w_full().h(24).flex_none().pl(20).pr(12).gap(4).items_center().relative().hover((s) => s.bg(themeColor(`${t.hover}66`))).when(selected, (e) => e.bg(themeColor(t.selected))).on_hover((on, eventCx) => {
-		if (on !== hoveredFilePath) {
+		if (on !== isHovered) {
 			host.hoveredFilePath = on ? id : null;
 			eventCx.notify();
 		}
@@ -72,7 +73,7 @@ function fileRow(host, f, t, cx) {
 				target: host.operationTarget()
 			}
 		});
-	}).child(svg(ORCA_CHANGES__FILE_ASSET_PATH).size(14).flex_none().text_color(themeColor(changeStatusColor(f.status, t)))).child(pathLabel(name, parts, t)).when(f.add > 0 || f.del > 0, (e) => e.child(changeCounts(f, t))).when(f.section === "conflicts", (e) => e.child(unresolvedBadge(t))).when(f.section !== "conflicts", (e) => e.child(statusLetter(f, t))).when(hoveredFilePath && buttons.length > 0, (e) => e.child(changeItemActionToolbar(t, buttons)));
+	}).child(svg(ORCA_CHANGES__FILE_ASSET_PATH).size(14).flex_none().text_color(themeColor(changeStatusColor(f.status, t)))).child(pathLabel(name, parts, t)).when(f.add > 0 || f.del > 0, (e) => e.child(changeCounts(f, t))).when(f.section === "conflicts", (e) => e.child(unresolvedBadge(t))).when(f.section !== "conflicts", (e) => e.child(statusLetter(f, t))).when(isHovered && buttons.length > 0, (e) => e.child(changeItemActionToolbar(t, buttons)));
 }
 function sourceControlChangeGroup(host, sectionKey, label, t, cx) {
 	const items = host.files.filter((f) => f.section === sectionKey);

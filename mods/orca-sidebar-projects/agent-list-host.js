@@ -30,7 +30,7 @@ function agentSettingsOpen() {
 }
 function agentListOwner() {
 	return {
-		agentListHover: null,
+		hoveredAgentId: null,
 		agentListControlHover: null,
 		agentListDrag: null,
 		agentListDisplayed: {},

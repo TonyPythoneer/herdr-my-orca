@@ -135,12 +135,12 @@
                   "child",
                   [
                     {
-                      "n": "div",
+                      "n": "Button",
                       "a": [],
                       "c": [
                         ["id", ["diff--close-button"]],
-                        ["w", [22]],
-                        ["h", [22]],
+                        ["size", [22]],
+                        ["flex_none", []],
                         ["flex", []],
                         ["items_center", []],
                         ["justify_center", []],
@@ -149,10 +149,20 @@
                         ["role", ["button"]],
                         ["accessibility_label", ["Close diff"]],
                         ["tooltip", ["Close diff"]],
-                        ["text_color", ["#153355"]],
-                        ["hover", { "n": "hover", "a": [], "c": [["bg", ["#173355"]]] }],
                         ["on_click", ["fn"]],
-                        ["child", ["×"]]
+                        ["child", ["×"]],
+                        ["text_color", ["#153355"]],
+                        [
+                          "hover",
+                          {
+                            "n": "hover",
+                            "a": [],
+                            "c": [
+                              ["bg", ["#173355"]],
+                              ["text_color", ["#153355"]]
+                            ]
+                          }
+                        ]
                       ]
                     }
                   ]
@@ -355,12 +365,12 @@
                   "child",
                   [
                     {
-                      "n": "div",
+                      "n": "Button",
                       "a": [],
                       "c": [
                         ["id", ["diff--close-button"]],
-                        ["w", [22]],
-                        ["h", [22]],
+                        ["size", [22]],
+                        ["flex_none", []],
                         ["flex", []],
                         ["items_center", []],
                         ["justify_center", []],
@@ -369,10 +379,20 @@
                         ["role", ["button"]],
                         ["accessibility_label", ["Close diff"]],
                         ["tooltip", ["Close diff"]],
-                        ["text_color", ["#153355"]],
-                        ["hover", { "n": "hover", "a": [], "c": [["bg", ["#173355"]]] }],
                         ["on_click", ["fn"]],
-                        ["child", ["×"]]
+                        ["child", ["×"]],
+                        ["text_color", ["#153355"]],
+                        [
+                          "hover",
+                          {
+                            "n": "hover",
+                            "a": [],
+                            "c": [
+                              ["bg", ["#173355"]],
+                              ["text_color", ["#153355"]]
+                            ]
+                          }
+                        ]
                       ]
                     }
                   ]
@@ -575,12 +595,12 @@
                   "child",
                   [
                     {
-                      "n": "div",
+                      "n": "Button",
                       "a": [],
                       "c": [
                         ["id", ["diff--close-button"]],
-                        ["w", [22]],
-                        ["h", [22]],
+                        ["size", [22]],
+                        ["flex_none", []],
                         ["flex", []],
                         ["items_center", []],
                         ["justify_center", []],
@@ -589,10 +609,20 @@
                         ["role", ["button"]],
                         ["accessibility_label", ["Close diff"]],
                         ["tooltip", ["Close diff"]],
-                        ["text_color", ["#153355"]],
-                        ["hover", { "n": "hover", "a": [], "c": [["bg", ["#173355"]]] }],
                         ["on_click", ["fn"]],
-                        ["child", ["×"]]
+                        ["child", ["×"]],
+                        ["text_color", ["#153355"]],
+                        [
+                          "hover",
+                          {
+                            "n": "hover",
+                            "a": [],
+                            "c": [
+                              ["bg", ["#173355"]],
+                              ["text_color", ["#153355"]]
+                            ]
+                          }
+                        ]
                       ]
                     }
                   ]
@@ -795,12 +825,12 @@
                   "child",
                   [
                     {
-                      "n": "div",
+                      "n": "Button",
                       "a": [],
                       "c": [
                         ["id", ["diff--close-button"]],
-                        ["w", [22]],
-                        ["h", [22]],
+                        ["size", [22]],
+                        ["flex_none", []],
                         ["flex", []],
                         ["items_center", []],
                         ["justify_center", []],
@@ -809,10 +839,20 @@
                         ["role", ["button"]],
                         ["accessibility_label", ["Close diff"]],
                         ["tooltip", ["Close diff"]],
-                        ["text_color", ["#153355"]],
-                        ["hover", { "n": "hover", "a": [], "c": [["bg", ["#173355"]]] }],
                         ["on_click", ["fn"]],
-                        ["child", ["×"]]
+                        ["child", ["×"]],
+                        ["text_color", ["#153355"]],
+                        [
+                          "hover",
+                          {
+                            "n": "hover",
+                            "a": [],
+                            "c": [
+                              ["bg", ["#173355"]],
+                              ["text_color", ["#153355"]]
+                            ]
+                          }
+                        ]
                       ]
                     }
                   ]
@@ -1015,12 +1055,12 @@
                   "child",
                   [
                     {
-                      "n": "div",
+                      "n": "Button",
                       "a": [],
                       "c": [
                         ["id", ["diff--close-button"]],
-                        ["w", [22]],
-                        ["h", [22]],
+                        ["size", [22]],
+                        ["flex_none", []],
                         ["flex", []],
                         ["items_center", []],
                         ["justify_center", []],
@@ -1029,10 +1069,20 @@
                         ["role", ["button"]],
                         ["accessibility_label", ["Close diff"]],
                         ["tooltip", ["Close diff"]],
-                        ["text_color", ["#153355"]],
-                        ["hover", { "n": "hover", "a": [], "c": [["bg", ["#173355"]]] }],
                         ["on_click", ["fn"]],
-                        ["child", ["×"]]
+                        ["child", ["×"]],
+                        ["text_color", ["#153355"]],
+                        [
+                          "hover",
+                          {
+                            "n": "hover",
+                            "a": [],
+                            "c": [
+                              ["bg", ["#173355"]],
+                              ["text_color", ["#153355"]]
+                            ]
+                          }
+                        ]
                       ]
                     }
                   ]
@@ -1207,12 +1257,12 @@
                   "child",
                   [
                     {
-                      "n": "div",
+                      "n": "Button",
                       "a": [],
                       "c": [
                         ["id", ["diff--close-button"]],
-                        ["w", [22]],
-                        ["h", [22]],
+                        ["size", [22]],
+                        ["flex_none", []],
                         ["flex", []],
                         ["items_center", []],
                         ["justify_center", []],
@@ -1221,10 +1271,20 @@
                         ["role", ["button"]],
                         ["accessibility_label", ["Close diff"]],
                         ["tooltip", ["Close diff"]],
-                        ["text_color", ["#153355"]],
-                        ["hover", { "n": "hover", "a": [], "c": [["bg", ["#173355"]]] }],
                         ["on_click", ["fn"]],
-                        ["child", ["×"]]
+                        ["child", ["×"]],
+                        ["text_color", ["#153355"]],
+                        [
+                          "hover",
+                          {
+                            "n": "hover",
+                            "a": [],
+                            "c": [
+                              ["bg", ["#173355"]],
+                              ["text_color", ["#153355"]]
+                            ]
+                          }
+                        ]
                       ]
                     }
                   ]
@@ -1427,12 +1487,12 @@
                   "child",
                   [
                     {
-                      "n": "div",
+                      "n": "Button",
                       "a": [],
                       "c": [
                         ["id", ["diff--close-button"]],
-                        ["w", [22]],
-                        ["h", [22]],
+                        ["size", [22]],
+                        ["flex_none", []],
                         ["flex", []],
                         ["items_center", []],
                         ["justify_center", []],
@@ -1441,10 +1501,20 @@
                         ["role", ["button"]],
                         ["accessibility_label", ["Close diff"]],
                         ["tooltip", ["Close diff"]],
-                        ["text_color", ["#153355"]],
-                        ["hover", { "n": "hover", "a": [], "c": [["bg", ["#173355"]]] }],
                         ["on_click", ["fn"]],
-                        ["child", ["×"]]
+                        ["child", ["×"]],
+                        ["text_color", ["#153355"]],
+                        [
+                          "hover",
+                          {
+                            "n": "hover",
+                            "a": [],
+                            "c": [
+                              ["bg", ["#173355"]],
+                              ["text_color", ["#153355"]]
+                            ]
+                          }
+                        ]
                       ]
                     }
                   ]

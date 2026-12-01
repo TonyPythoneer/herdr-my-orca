@@ -2,7 +2,9 @@ import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { FREEBUFF__AGENT_NAME, FREEBUFF__APP_ID, FREEBUFF__HOMEPAGE, FREEBUFF__ICON_PATH, FREEBUFF__RUN, FREEBUFF__TERMINAL_LABEL } from "./freebuff.js";
 import { LAYOUT__AGENT_SETTINGS_PAGE_ID, LAYOUT__CENTER_STACK_ID, LAYOUT__TERMINALS_PAGE_ID } from "./layout-ids.js";
 import { AGENT_SETTINGS__STATUS_POLL_INTERVAL_MS } from "./agent-settings-probes.js";
+import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "./keyboard.js";
 import { SPECS } from "./agent-launch-specs.js";
+import { SettingsToggleSwitch } from "./settings-toggle-switch.js";
 import { ADD_PROVIDER_SELECTION_KEY, GLOBAL_SELECTION_KEY, PROVIDER_SELECTION_KEY_PREFIX } from "./agent-settings-selection.js";
 import { AGENT_SETTINGS__AGENT_AVAILABILITY_SWITCH_ID_PREFIX, AGENT_SETTINGS__AGENT_CATALOG_LIST_ID_PREFIX } from "./agent-settings-page-ids.js";
 import { AGENT_SETTINGS__LIST_ROW_HEIGHT_PX, AGENT_SETTINGS__PERMISSION_NOTICE_DURATION_MS, AGENT_SETTINGS__SAVED_NOTICE_DURATION_MS } from "./agent-settings-page-layout.js";
@@ -62,7 +64,11 @@ function hasStringKey(value) {
 	return value !== null && typeof value === "object" && "key" in value && typeof value.key === "string";
 }
 var AgentManager = class extends View {
+	timers = [];
+	closed = false;
 	init(_props, cx) {
+		this.closed = false;
+		this.timers = [];
 		this.handle = cx.focus_handle();
 		this.width = 0;
 		this.agents = null;
@@ -174,7 +180,21 @@ var AgentManager = class extends View {
 			taskCx.notify();
 		});
 		this.refresh(cx);
-		cx.timer.every(AGENT_SETTINGS__STATUS_POLL_INTERVAL_MS, (tickCx) => this.poll(tickCx));
+		this.timers.push(cx.timer.every(AGENT_SETTINGS__STATUS_POLL_INTERVAL_MS, (tickCx) => {
+			if (!this.closed) this.poll(tickCx);
+		}));
+	}
+	close() {
+		this.closed = true;
+		for (const timer of this.timers) timer.cancel();
+		this.timers = [];
+	}
+	after(cx, delay, callback) {
+		const timer = cx.timer.after(delay, () => {
+			this.timers = this.timers.filter((active) => active !== timer);
+			if (!this.closed) callback();
+		});
+		this.timers.push(timer);
 	}
 	restoreCache() {
 		try {
@@ -558,7 +578,7 @@ var AgentManager = class extends View {
 		editor.force = false;
 		this.loadEditorRun(editor, newRun ?? defaultRun(row.key) ?? row.run);
 		this.savedKey = row.key;
-		cx.timer.after(AGENT_SETTINGS__SAVED_NOTICE_DURATION_MS, () => {
+		this.after(cx, AGENT_SETTINGS__SAVED_NOTICE_DURATION_MS, () => {
 			if (this.savedKey === row.key) {
 				this.savedKey = null;
 				cx.notify();
@@ -807,7 +827,7 @@ var AgentManager = class extends View {
 			retry
 		};
 		cx.notify();
-		cx.timer.after(AGENT_SETTINGS__PERMISSION_NOTICE_DURATION_MS, () => {
+		this.after(cx, AGENT_SETTINGS__PERMISSION_NOTICE_DURATION_MS, () => {
 			if (this.permissionNotice?.text === text && !this.permissionNotice.retry) {
 				this.permissionNotice = null;
 				cx.notify();
@@ -1274,7 +1294,7 @@ var AgentManager = class extends View {
 			path: path ?? ""
 		};
 	}
-	onKey(event, cx) {
+	handleKeyDown(event, cx) {
 		if (this.typing) return false;
 		const key = String(event.key ?? "");
 		if (this.permissionOpen && this.onPermissionKey(key, cx)) return true;
@@ -1313,17 +1333,23 @@ var AgentManager = class extends View {
 		const availableIndex = split.available.findIndex((row) => row.key === this.focusKey);
 		if (availableIndex >= 0) this.availableScroll.scroll_to_item(availableIndex);
 	}
-	button(id, label, t, onClick, options = {}) {
-		return Button.new(id).disabled(Boolean(options.disabled)).h(options.height ?? 28).px(options.px ?? 10).gap(6).flex_none().items_center().justify_center().rounded(6).border_1().border_color(options.primary ? t.accent : t.border).bg(options.primary ? t.solid : "#00000000").text_size(options.size ?? 12).font_medium().text_color(options.primary ? t.solid_foreground : options.color ?? t.foreground).when(!options.disabled, (el) => el.cursor_pointer().hover((s) => s.bg(options.primary ? t.solid : t.hover))).when(options.disabled, (el) => el.opacity(.45)).role("button").accessibility_label(label).tooltip(label).when(!options.disabled, (el) => el.on_click((event, cx) => onClick(event, cx))).child(label);
+	button(id, label, t, onActivate, options = {}) {
+		return Button.new(id).disabled(Boolean(options.disabled)).h(options.height ?? 28).px(options.px ?? 10).gap(6).flex_none().items_center().justify_center().rounded(6).border_1().border_color(options.primary ? t.accent : t.border).bg(options.primary ? t.solid : "#00000000").text_size(options.size ?? 12).font_medium().text_color(options.primary ? t.solid_foreground : options.color ?? t.foreground).when(!options.disabled, (el) => el.cursor_pointer().hover((s) => s.bg(options.primary ? t.solid : t.hover))).when(options.disabled, (el) => el.opacity(.45)).role("button").accessibility_label(label).tooltip(label).when(!options.disabled, (el) => el.on_click((event, cx) => onActivate(event, cx))).child(label);
 	}
 	toggle(row, t) {
 		const installed = Boolean(row.installed);
 		const on = installed && row.enabled;
 		const verb = on ? "Disable" : "Enable";
-		return div().id(`${AGENT_SETTINGS__AGENT_AVAILABILITY_SWITCH_ID_PREFIX}${row.key}`).w(36).h(20).flex_none().flex().items_center().p(2).rounded_full().bg(on ? t.foreground : t.input).when(installed, (el) => el.cursor_pointer()).when(!installed, (el) => el.opacity(.45)).role("switch").checked(on).accessibility_label(installed ? `${row.name} availability` : `${row.name} is unavailable; not installed`).tooltip(installed ? `${verb} ${row.name}` : `Install ${row.name} first; this switch is unavailable until its CLI is installed`).when(installed, (el) => el.on_click((_event, cx) => {
-			cx.stop_propagation();
-			this.toggleEnabled(row, cx);
-		})).child(h_flex().w_full().items_center().when(on, (el) => el.justify_end()).when(!on, (el) => el.justify_start()).child(div().size(16).rounded_full().bg(on ? t.background : t.muted)));
+		return SettingsToggleSwitch(`${AGENT_SETTINGS__AGENT_AVAILABILITY_SWITCH_ID_PREFIX}${row.key}`, installed ? `${row.name} availability` : `${row.name} is unavailable; not installed`, {
+			t,
+			checked: on,
+			disabled: !installed,
+			tooltip: installed ? `${verb} ${row.name}` : `Install ${row.name} first; this switch is unavailable until its CLI is installed`,
+			onActivate: (_event, cx) => {
+				cx.stop_propagation();
+				this.toggleEnabled(row, cx);
+			}
+		});
 	}
 	catalog(rows, t, listName) {
 		const viewport = listViewportHeight(rows.length, rows.some((row) => this.expanded.has(row.key)));

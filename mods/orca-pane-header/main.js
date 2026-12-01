@@ -88,7 +88,7 @@ const paneMenu = (pane, terminal) => ({
 const terminalList = () => terminals();
 var Pane = class extends View {
 	timers = [];
-	hovered = false;
+	isHovered = false;
 	drag = new PaneDrag();
 	agentGroup = {
 		managing: [],
@@ -96,7 +96,7 @@ var Pane = class extends View {
 	};
 	agentGroupSeen = "";
 	init(_props, cx) {
-		this.hovered = false;
+		this.isHovered = false;
 		this.drag.reset();
 		this.agentGroup = {
 			managing: [],
@@ -185,7 +185,8 @@ var Pane = class extends View {
 		});
 	}
 	close() {
-		for (const timer of [...this.timers, this.drag.pollTimer]) timer?.cancel();
+		for (const timer of this.timers) timer.cancel();
+		this.drag.cancel();
 	}
 	render(_cx) {
 		if (paneProps().overlay) return this.agentGroupOverlay();
@@ -196,8 +197,8 @@ var Pane = class extends View {
 		const tabTitle = tab && tab.named ? tab.name : p.title;
 		const isFocused = Boolean(p.focused);
 		const paneCount = panes().filter((x) => x.tab === p.tab).length;
-		return h_flex().id(`${PANE_HEADER__ROOT_ID_PREFIX}${pane}`).size_full().h(32).px(6).items_center().relative().bg(PALETTE.header).border_b(1).border_color(isFocused ? PALETTE.focusedBorder : PALETTE.border).when(!isFocused, (el) => el.opacity(PANE_HEADER__INACTIVE_OPACITY)).text_size(12).font_family("JetBrains Mono").on_hover((hovered, hoverCx) => {
-			this.hovered = hovered;
+		return h_flex().id(`${PANE_HEADER__ROOT_ID_PREFIX}${pane}`).size_full().h(32).px(6).items_center().relative().bg(PALETTE.header).border_b(1).border_color(isFocused ? PALETTE.focusedBorder : PALETTE.border).when(!isFocused, (el) => el.opacity(PANE_HEADER__INACTIVE_OPACITY)).text_size(12).font_family("JetBrains Mono").on_hover((isHovered, hoverCx) => {
+			this.isHovered = isHovered;
 			hoverCx.notify();
 		}).on_click(() => focusPane(pane)).on_mouse_down(MOUSE.right, (_e, downCx) => {
 			downCx.stop_propagation();
@@ -249,7 +250,7 @@ var Pane = class extends View {
 		}).on_mouse_down(MOUSE.right, (_e, downCx) => {
 			downCx.stop_propagation();
 			this.openPaneMenu(pane, p.terminal);
-		}).when(this.hovered && paneCount > 1, (el) => el.child(this.gripDots()));
+		}).when(this.isHovered && paneCount > 1, (el) => el.child(this.gripDots()));
 	}
 	commandButton(p, isFocused) {
 		return h_flex().id(`${PANE_HEADER__OPEN_PANE_COMMANDS_ID_PREFIX}${p.pane}`).h(22).px(6).gap(4).items_center().rounded(4).border_1().border_color(PALETTE.ghost).text_color(isFocused ? PALETTE.white : PALETTE.muted).hover((s) => s.bg(PALETTE.ghost).text_color(PALETTE.white)).tooltip("Open pane commands").role(BUTTON_ROLE).accessibility_label("Open pane commands").on_click((_e, clickCx) => {

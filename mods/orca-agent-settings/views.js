@@ -1,3 +1,4 @@
+import { KEYBOARD__ESCAPE_KEY } from "./keyboard.js";
 import { AGENT_SETTINGS__CANCEL_AGENT_EDIT_BUTTON_ID_PREFIX, AGENT_SETTINGS__CANCEL_UNINSTALL_BUTTON_ID_PREFIX, AGENT_SETTINGS__CONFIRM_UNINSTALL_BUTTON_ID_PREFIX, AGENT_SETTINGS__INSTALL_AGENT_ID_PREFIX, AGENT_SETTINGS__INSTALL_GUIDE_LINK_ID_PREFIX, AGENT_SETTINGS__LIST_ITEM_HIGHLIGHT_ID_PREFIX, AGENT_SETTINGS__LIST_ITEM_ID_PREFIX, AGENT_SETTINGS__LIST_ITEM_MORE_BUTTON_ID_PREFIX, AGENT_SETTINGS__LIST_ITEM_NAME_ID_PREFIX, AGENT_SETTINGS__OVERWRITE_AGENT_BUTTON_ID_PREFIX, AGENT_SETTINGS__RELOAD_AGENT_BUTTON_ID_PREFIX, AGENT_SETTINGS__RESET_AGENT_BUTTON_ID_PREFIX, AGENT_SETTINGS__SAVE_AGENT_BUTTON_ID_PREFIX, AGENT_SETTINGS__UNINSTALL_AGENT_BUTTON_ID_PREFIX, AGENT_SETTINGS__UNINSTALL_GUIDE_LINK_ID_PREFIX } from "./agent-settings-ids.js";
 import { argsEditable, draftRun, formatArgv } from "./state.js";
 import { installMethodFor } from "./install.js";
@@ -5,6 +6,7 @@ import { sameRun } from "./util.js";
 import { permissionRow } from "./permission-menu.js";
 import { badge, monoFont, permissionBadge } from "./parts.js";
 import { logoIcon } from "./logo-icon.js";
+import { IconButton } from "./icon-button.js";
 import { themeColor } from "./theme-color.js";
 import { AGENT_SETTINGS__SHARED_ASSET_PATHS } from "./agent-settings-assets.js";
 import { AGENT_SETTINGS__AGENT_ITEM_EDIT_BUTTON_SIZE_PX, AGENT_SETTINGS__AGENT_ITEM_INSTALL_BUTTON_HEIGHT_PX, AGENT_SETTINGS__AGENT_ITEM_LOGO_BUTTON_SIZE_PX, AGENT_SETTINGS__LIST_ROW_HEIGHT_PX } from "./agent-settings-page-layout.js";
@@ -38,10 +40,16 @@ function installLink(row, t) {
 	return Link.new(`${AGENT_SETTINGS__INSTALL_AGENT_ID_PREFIX}${row.key}`).href(row.homepage ?? "").tooltip(`Open ${row.name} installation guide`).child(h_flex().h(24).px(8).flex_none().items_center().justify_center().rounded(6).border_1().border_color(t.border).text_size(12).font_medium().text_color(t.foreground).cursor_pointer().hover((style) => style.bg(t.hover)).child("Install"));
 }
 function agentCommandEditorTrigger(owner, row, t, open) {
-	return div().id(`${AGENT_SETTINGS__LIST_ITEM_MORE_BUTTON_ID_PREFIX}${row.key}`).size(26).flex_none().flex().items_center().justify_center().rounded(6).text_color(t.muted).cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground)).role("button").accessibility_label(open ? `Hide ${row.name} command` : `Edit ${row.name} command`).tooltip(open ? "Hide command editor" : "Edit command and arguments").on_click((_event, cx) => {
-		cx.stop_propagation();
-		owner.toggleExpand(row, cx);
-	}).child(svg(sharedAsset(`mods/orca-agent-settings/${open ? "chevron-down" : "chevron-right"}.svg`)).size(14));
+	const accessibleName = open ? `Hide ${row.name} command` : `Edit ${row.name} command`;
+	return IconButton(`${AGENT_SETTINGS__LIST_ITEM_MORE_BUTTON_ID_PREFIX}${row.key}`, accessibleName, svg(sharedAsset(`mods/orca-agent-settings/${open ? "chevron-down" : "chevron-right"}.svg`)).size(14), {
+		t,
+		size: 26,
+		tooltip: open ? "Hide command editor" : "Edit command and arguments",
+		onActivate: (_event, cx) => {
+			cx.stop_propagation();
+			owner.toggleExpand(row, cx);
+		}
+	}).flex_none();
 }
 function agentSettingsItemActions(owner, row, t, open) {
 	return h_flex().ml_auto().flex_none().items_center().gap(10).child(owner.toggle(row, t)).when(!row.installed && row.homepage, (el) => el.child(installLink(row, t))).when(!row.installed && !row.homepage, (el) => el.child(note(t.dim, "No install guide"))).when(row.installed, (el) => el.child(agentCommandEditorTrigger(owner, row, t, open)));
@@ -76,9 +84,7 @@ function agentCommandEditorForm(owner, row, editor, t) {
 	const mono = monoFont();
 	const unsafeArgs = !argsEditable(editor.originalArgs);
 	const { draft, preview, dirty, saveLabel } = draftSummary(editor, row);
-	return agentCommandEditorActions(v_flex().w_full().pl(52).pr(2).pb(14).gap(8).when(editor.conflict, (el) => el.child(AgentCommandConflictNotice(owner, row, editor, t))).when(!row.installed, (el) => el.child(notInstalledNotice(row, t))).when(row.supports, (el) => el.child(permissionRow(owner.permissions, row, t))).child(label("EXECUTABLE", t)).child(executableField(editor, mono, t)).on_key_down((_event, cx) => {
-		handleEditorEscapeKey(owner, row, cx);
-	}).child(note(t.dim, "A name from PATH or an absolute path. Spaces are allowed; quotes are literal.")).child(label("LAUNCH ARGUMENTS", t)).when(unsafeArgs, (el) => el.child(unsafeArgsBox(editor, mono, t))).when(!unsafeArgs, (el) => el.child(argsField(editor, mono, t))), {
+	return agentCommandEditorActions(v_flex().w_full().pl(52).pr(2).pb(14).gap(8).when(editor.conflict, (el) => el.child(AgentCommandConflictNotice(owner, row, editor, t))).when(!row.installed, (el) => el.child(notInstalledNotice(row, t))).when(row.supports, (el) => el.child(permissionRow(owner.permissions, row, t))).child(label("EXECUTABLE", t)).child(executableField(editor, mono, t)).child(note(t.dim, "A name from PATH or an absolute path. Spaces are allowed; quotes are literal.")).child(label("LAUNCH ARGUMENTS", t)).when(unsafeArgs, (el) => el.child(unsafeArgsBox(editor, mono, t))).when(!unsafeArgs, (el) => el.child(argsField(editor, mono, t))), {
 		owner,
 		row,
 		editor,

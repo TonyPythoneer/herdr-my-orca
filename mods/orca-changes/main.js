@@ -1,6 +1,7 @@
 import { PANE__COMMAND_ID } from "./pane-commands.js";
 import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { MOD__ORCA_DIFF_ID, MOD__ORCA_FILES_ID } from "./mod-ids.js";
+import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "./keyboard.js";
 import { SOURCE_CONTROL__CHANGES_SECTION_ID, SOURCE_CONTROL__CHANGE_LIST_VIEWPORT_ID, SOURCE_CONTROL__DISCARD_ALL_CONFIRM_BUTTON_ID, SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID, SOURCE_CONTROL__DISCARD_CONFIRM_BUTTON_ID, SOURCE_CONTROL__FORCE_PUSH_CANCEL_BUTTON_ID, SOURCE_CONTROL__FORCE_PUSH_CONFIRM_BUTTON_ID } from "./source-control-ids.js";
 import { commitAndPush, commitArgs } from "./commit-push.js";
 import { createPr, prepareCreatePr } from "./create-pr.js";
@@ -88,6 +89,9 @@ function rootKeyDown(view) {
 }
 var Changes = class extends View {
 	init(_props, cx) {
+		this.closed = false;
+		this.folderWatch = null;
+		this.watchGeneration = 0;
 		if (hostProps()?.tab !== "entry-menu") setMainChangesView(this);
 		this.files = [];
 		this.message = "";
@@ -120,30 +124,52 @@ var Changes = class extends View {
 			eventCx.notify();
 		});
 		this.refresh(cx);
-		cx.timer.every(SOURCE_CONTROL__REFRESH_INTERVAL_MS, (timerCx) => this.refresh(timerCx));
+		this.refreshTimer = cx.timer.every(SOURCE_CONTROL__REFRESH_INTERVAL_MS, (timerCx) => {
+			if (!this.closed) this.refresh(timerCx);
+		});
 		cx.spawn(async (taskCx) => {
-			for (;;) {
-				if (await nextCommand() === "refresh") this.refresh(taskCx);
+			while (!this.closed) {
+				const c = await nextCommand();
+				if (this.closed) return;
+				if (c === "refresh") this.refresh(taskCx);
 				taskCx.notify();
 			}
 		});
 	}
+	close() {
+		this.closed = true;
+		this.refreshTimer?.cancel();
+		this.refreshTimer = null;
+		this.stopWatching();
+	}
 	watch(root, cx) {
 		if (this.on || this.watched === root) return;
+		this.stopWatching();
 		this.watched = root;
+		const generation = ++this.watchGeneration;
 		cx.spawn(async (taskCx) => {
 			try {
-				while (this.watched === root) {
-					await watchFolder(root);
-					if (this.watched === root) this.refresh(taskCx);
+				while (!this.closed && this.watchGeneration === generation && this.watched === root) {
+					const watch = watchFolder(root);
+					this.folderWatch = watch;
+					await watch;
+					if (!this.closed && this.watchGeneration === generation && this.watched === root) this.refresh(taskCx);
 				}
 			} catch {
-				this.watched = null;
+				if (this.watchGeneration === generation) this.watched = null;
+			} finally {
+				if (this.watchGeneration === generation) this.folderWatch = null;
 			}
 		});
 	}
+	stopWatching() {
+		this.watchGeneration++;
+		this.watched = null;
+		this.folderWatch?.cancel();
+		this.folderWatch = null;
+	}
 	refresh(cx) {
-		if (this.loading || this.busy) return;
+		if (this.closed || this.loading || this.busy) return;
 		const { cwd, on } = location(), context = key();
 		if (context !== this.context) this.resetForContext(context);
 		if (!cwd) return;
@@ -160,6 +186,7 @@ var Changes = class extends View {
 		});
 	}
 	resetForContext(context) {
+		this.stopWatching();
 		this.context = context;
 		this.root = null;
 		this.files = [];

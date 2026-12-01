@@ -9,7 +9,7 @@ import { repoMark } from "./project-mark.js";
 import { isFolderMissing, listPullRequests, listRepositoryWorktrees, openUrl, readBranchStatus, readGitInfo, reviewFromPullRequests } from "./git-identity.js";
 import { getProjectGroupHeaderPaddingLeft } from "./indentation.js";
 import { tip, tipMark } from "./tip.js";
-import { enter, focusRoot, onStop, stop, stopsInit, within } from "./focus.js";
+import { enter, focusRoot, focusedStopId, stop, stopsInit, within } from "./focus.js";
 import { activeReviewKeys, agentsByRow, foldKey, forgetProject, groupSpaceIds, parseWorktreeList, place, planRenderRows, projectWorktreePlan, pruneGitCache, readPair as readPair$1, where } from "./worktree-plan.js";
 import { workspaceCard } from "./workspace-card.js";
 import { agentListOwner, agentSettingsOpen, leftSidebarAgentList } from "./agent-list-host.js";
@@ -120,8 +120,8 @@ var Spaces = class extends View {
 	refreshingAll;
 	missingFolders;
 	savedChecked;
-	pressed;
-	over;
+	pressedWorkspaceId;
+	dropTargetWorkspaceId;
 	listHover;
 	machines;
 	reconnecting;
@@ -129,19 +129,24 @@ var Spaces = class extends View {
 	expandedAgents;
 	unread;
 	laneHot;
-	hot;
+	hoveredTipId;
 	hoveredRepo;
 	retainedKeyboardMode;
 	retainedFocus;
 	rowIndex;
 	statusSeen;
 	closed;
+	refreshTimers;
+	refreshTimer;
 	plan;
-	overMachine;
+	hoveredMachineId;
 	activeReviewSignature;
 	renderPlan;
 	renderPlanSignature;
 	init(_props, cx) {
+		this.closed = false;
+		this.refreshTimers = [];
+		this.refreshTimer = null;
 		this.initRetainedRows(cx);
 		this.listenForCommands(cx);
 		this.restoreWorkspaceState();
@@ -156,8 +161,9 @@ var Spaces = class extends View {
 	}
 	listenForCommands(cx) {
 		cx.spawn(async (taskCx) => {
-			for (;;) {
+			while (!this.closed) {
 				const cmd = await nextCommand();
+				if (this.closed) return;
 				if (cmd === "focus") {
 					this.menuKey = null;
 					const first = this.ordered().find((r) => r.head);
@@ -188,9 +194,9 @@ var Spaces = class extends View {
 		this.loaded = Object.keys(this.git).length > 0;
 		this.missingFolders =                 new Set();
 		this.savedChecked =                 new Set();
-		this.pressed = null;
+		this.pressedWorkspaceId = null;
 		this.menuKey = null;
-		this.over = null;
+		this.dropTargetWorkspaceId = null;
 		this.listHover = false;
 		this.machines = [];
 		this.reconnecting = Object.fromEntries(Object.entries(stored("machines.reconnecting", {})).map(([key, value]) => [key, value && typeof value === "object" ? { ...value } : value]));
@@ -203,11 +209,11 @@ var Spaces = class extends View {
 	}
 	startWorkspaceRefresh(cx) {
 		this.refreshMachines(cx);
-		cx.timer.every(SIDEBAR_PROJECTS__WORKSPACE_REFRESH_INTERVAL_MS, (timerCx) => this.refreshMachines(timerCx));
-		cx.timer.every(SIDEBAR_PROJECTS__SAVED_CHECK_INTERVAL_MS, (timerCx) => {
+		this.refreshTimers.push(cx.timer.every(SIDEBAR_PROJECTS__WORKSPACE_REFRESH_INTERVAL_MS, (timerCx) => this.refreshMachines(timerCx)));
+		this.refreshTimers.push(cx.timer.every(SIDEBAR_PROJECTS__SAVED_CHECK_INTERVAL_MS, (timerCx) => {
 			this.checkSaved(timerCx);
-		});
-		cx.timer.every(250, (timerCx) => this.checkNew(timerCx));
+		}));
+		this.refreshTimer = cx.timer.every(250, (timerCx) => this.checkNew(timerCx));
 	}
 	notify(_cx) {
 		this.refreshRetained();
@@ -253,12 +259,12 @@ var Spaces = class extends View {
 		return groupBy === "repo" ? this.row(r, t, ps, mine) : [this.card(r, t, ps, mine)];
 	}
 	refreshRetained() {
-		const focused = onStop(this);
+		const focused = focusedStopId(this);
 		const keyboardMode = this.retainedKeyboardMode = Boolean(shared("t3-focus"));
 		for (const data of this.retainedPending.values()) data.signature = this.rowSignature(data, focused, keyboardMode);
 		this.retainedSynced = null;
 	}
-	rowSignature({ r, t, mine, groupBy, sortBy }, focused = onStop(this), keyboardMode = Boolean(shared("t3-focus"))) {
+	rowSignature({ r, t, mine, groupBy, sortBy }, focused = focusedStopId(this), keyboardMode = Boolean(shared("t3-focus"))) {
 		const key = r.w.id;
 		const fold = foldKey(r);
 		const git = { ...r.g };
@@ -281,13 +287,13 @@ var Spaces = class extends View {
 			this.foldedRepos.has(fold),
 			this.expandedAgents.has(key),
 			this.unread.has(key),
-			this.hot?.endsWith(key) ? this.hot : null,
+			this.hoveredTipId?.endsWith(key) ? this.hoveredTipId : null,
 			this.hoveredRepo === fold,
 			this.menuKey === fold,
 			this.laneHot === key,
-			this.pressed === key,
-			this.over === key,
-			this.over === key ? [this.pressed, this.pressed ? this.rowIndex?.get(this.pressed) : void 0] : null,
+			this.pressedWorkspaceId === key,
+			this.dropTargetWorkspaceId === key,
+			this.dropTargetWorkspaceId === key ? [this.pressedWorkspaceId, this.pressedWorkspaceId ? this.rowIndex?.get(this.pressedWorkspaceId) : void 0] : null,
 			keyboardMode,
 			this.fs.keyboard,
 			focused?.endsWith(key) ? focused : null
@@ -311,6 +317,10 @@ var Spaces = class extends View {
 		return !keyboardMode && held?.signature === signature ? [held.entity] : this.rowElements(data);
 	}
 	close() {
+		for (const timer of this.refreshTimers) timer.cancel();
+		this.refreshTimers = [];
+		this.refreshTimer?.cancel();
+		this.refreshTimer = null;
 		for (const { entity } of this.retainedRows.values()) entity.release();
 		this.retainedRows.clear();
 		this.closed = true;
@@ -318,12 +328,14 @@ var Spaces = class extends View {
 		for (const repo of this.watching?.keys() ?? []) this.stopWatch(repo);
 	}
 	async checkSaved(cx) {
+		if (this.closed) return;
 		const unseen = stored("projects.saved.v1", []).filter((folder) => !this.savedChecked.has(folder));
 		if (!unseen.length) return;
 		let changed = false;
 		for (const folder of unseen) {
 			this.savedChecked.add(folder);
 			const missing = await isFolderMissing(folder);
+			if (this.closed) return;
 			if (missing !== this.missingFolders.has(folder)) {
 				if (missing) this.missingFolders.add(folder);
 				else this.missingFolders.delete(folder);
@@ -333,6 +345,7 @@ var Spaces = class extends View {
 		if (changed) this.notify(cx);
 	}
 	checkNew(cx) {
+		if (this.closed) return;
 		const now = Date.now();
 		const sp = spaces();
 		const due = this.due(now, sp, panes());
@@ -400,6 +413,7 @@ var Spaces = class extends View {
 		return [...key ? [key] : [], ...repo ? [...keys].filter((k) => this.git[k]?.repo === repo) : []];
 	}
 	refreshMachines(cx) {
+		if (this.closed) return;
 		cx.spawn(async (taskCx) => {
 			try {
 				const r = await hc([
@@ -407,9 +421,10 @@ var Spaces = class extends View {
 					"ls",
 					"--json"
 				]);
+				if (this.closed) return;
 				if (r.code === 0) this.machines = (JSON.parse(r.stdout).machines ?? []).filter((machine) => !machine.temporary);
 			} catch {}
-			this.notify(taskCx);
+			if (!this.closed) this.notify(taskCx);
 		});
 	}
 	rebuilt(machine) {
@@ -468,6 +483,7 @@ var Spaces = class extends View {
 		});
 	}
 	refreshAll(cx) {
+		if (this.closed) return;
 		this.refreshingAll = true;
 		this.refreshGit(                new Set([...spaces().map((s) => where(s, panes())), ...Object.keys(this.git)]), cx);
 		this.notify(cx);
@@ -710,8 +726,8 @@ var Spaces = class extends View {
 	}
 	glow(id) {
 		return (on, cx) => {
-			if (on) this.hot = id;
-			else if (this.hot === id) this.hot = null;
+			if (on) this.hoveredTipId = id;
+			else if (this.hoveredTipId === id) this.hoveredTipId = null;
 			this.notify(cx);
 		};
 	}
@@ -771,8 +787,8 @@ var Spaces = class extends View {
 		const folded = this.folded.has(m);
 		const machineId = `${SIDEBAR_PROJECTS__MACHINE_ID_PREFIX}${slug}`;
 		const head = h_flex().id(machineId).pt(8).h(30).flex_none().pl(8).pr(2).gap(4).items_center().text_size(12).font_medium().text_color(t.muted).role("button").accessibility_label(`${folded ? "Expand" : "Collapse"} ${m ?? "This computer"}`).on_hover((on, cx) => {
-			if (on) this.overMachine = machineId;
-			else if (this.overMachine === machineId) this.overMachine = null;
+			if (on) this.hoveredMachineId = machineId;
+			else if (this.hoveredMachineId === machineId) this.hoveredMachineId = null;
 			this.notify(cx);
 		}).on_click((_e, cx) => {
 			folded ? this.folded.delete(m) : this.folded.add(m);
@@ -802,13 +818,13 @@ var Spaces = class extends View {
 	workspaceHostActions(item, status, t, slug, folded) {
 		const { connected } = status;
 		const machineId = `${SIDEBAR_PROJECTS__MACHINE_ID_PREFIX}${slug}`;
-		return h_flex().flex_none().gap(2).items_center().when(connected, (el) => el.child(this.newWorkspaceOnHostButton(item.machine, t))).when(item.count > 0, (el) => el.child(div().id(`${SIDEBAR_PROJECTS__MACHINE_FOLD_ID_PREFIX}${slug}`).w(26).flex_none().flex().items_center().justify_center().opacity(this.overMachine === machineId ? 1 : 0).child(svg(sharedAsset(`mods/orca-sidebar-projects/chevron-${folded ? "right" : "down"}.svg`)).size(12).flex_none())));
+		return h_flex().flex_none().gap(2).items_center().when(connected, (el) => el.child(this.newWorkspaceOnHostButton(item.machine, t))).when(item.count > 0, (el) => el.child(div().id(`${SIDEBAR_PROJECTS__MACHINE_FOLD_ID_PREFIX}${slug}`).w(26).flex_none().flex().items_center().justify_center().opacity(this.hoveredMachineId === machineId ? 1 : 0).child(svg(sharedAsset(`mods/orca-sidebar-projects/chevron-${folded ? "right" : "down"}.svg`)).size(12).flex_none())));
 	}
 	connectWorkspaceHostButton(m, machine, repair, t) {
 		const id = `machine-connect-${m}`;
 		const triggerId = `${SIDEBAR_PROJECTS__MACHINE_CONNECT_ID_PREFIX}${m}`;
 		return h_flex().flex_none().gap(3).items_center().child(div().max_w(140).truncate().child(repair?.error || "rebuilt ·")).child(tip({
-			hot: this.hot,
+			hoveredTipId: this.hoveredTipId,
 			t,
 			id,
 			label: `Connect ${m}`,
@@ -822,11 +838,11 @@ var Spaces = class extends View {
 		const id = `machine-add-${m ?? "local"}`;
 		const triggerId = `${SIDEBAR_PROJECTS__MACHINE_ADD_ID_PREFIX}${m ?? "local"}`;
 		return tip({
-			hot: this.hot,
+			hoveredTipId: this.hoveredTipId,
 			t,
 			id,
 			label: "New space here",
-			trigger: stop(this, t, triggerId, div().id(triggerId).w(26).h(20).flex_none().flex().items_center().justify_center().rounded(4).text_color(this.hot === id ? t.foreground : t.dim).on_hover(this.glow(id)).role("button").accessibility_label("New space here").on_click((_e, cx) => {
+			trigger: stop(this, t, triggerId, div().id(triggerId).w(26).h(20).flex_none().flex().items_center().justify_center().rounded(4).text_color(this.hoveredTipId === id ? t.foreground : t.dim).on_hover(this.glow(id)).role("button").accessibility_label("New space here").on_click((_e, cx) => {
 				cx.stop_propagation();
 				run(HERDR__COMMAND_ID.spaceNew, { machine: m ?? "" });
 				run(HERDR__COMMAND_ID.layoutSelect, {
@@ -844,7 +860,7 @@ var Spaces = class extends View {
 		const icon = PR_ICONS.get(pr.state) ?? "git-pull-request";
 		const tone = PULL_REQUEST_STATUS_COLORS.get(pr.state) ?? "#acacacb3";
 		return div().flex_none().flex().items_center().justify_center().pr(6).child(tip({
-			hot: this.hot,
+			hoveredTipId: this.hoveredTipId,
 			t,
 			id: `pr-${id}`,
 			label: `Open PR #${pr.number}`,
@@ -1000,7 +1016,7 @@ var Spaces = class extends View {
 		if (Array.isArray(shUnread)) this.unread = new Set(shUnread);
 		const rows = this.ordered();
 		this.retainedPending =                 new Map();
-		this.retainedFocus = onStop(this);
+		this.retainedFocus = focusedStopId(this);
 		this.retainedKeyboardMode = Boolean(shared("t3-focus"));
 		const colors = Object.fromEntries(sp.filter((p) => p.name !== "~").map((p) => [p.id, tint(p.name, false)]));
 		if (JSON.stringify(colors) !== JSON.stringify(shared("space.colors") ?? {})) setShared("space.colors", colors);
@@ -1017,15 +1033,15 @@ var Spaces = class extends View {
 	}
 	workspaceListViewport(t, cx, rows, savedRows) {
 		return div().w_full().flex_1().min_h(0).relative().child(v_flex().id(SIDEBAR_PROJECTS__WORKSPACE_LIST_ID).absolute().inset_0().overflow_y_scroll().on_mouse_up("left", (_e, upCx) => {
-			this.pressed = this.over = null;
+			this.pressedWorkspaceId = this.dropTargetWorkspaceId = null;
 			this.notify(upCx);
 		}).on_hover((on, hoverCx) => {
 			if (this.listHover !== on) {
 				this.listHover = on;
 				this.notify(hoverCx);
 			}
-			if (on || this.pressed === null) return;
-			this.pressed = this.over = null;
+			if (on || this.pressedWorkspaceId === null) return;
+			this.pressedWorkspaceId = this.dropTargetWorkspaceId = null;
 			this.notify(hoverCx);
 		}).child(this.workspaceListContent(t, cx, rows, savedRows))).child(Scrollbar.vertical(SIDEBAR_PROJECTS__WORKSPACE_LIST_ID).mode(this.listHover ? "always" : "hover").absolute().inset_0());
 	}

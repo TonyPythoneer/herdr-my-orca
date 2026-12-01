@@ -40,7 +40,7 @@ function menuSeparator(t) {
 function entryMenuItem(t, close, item) {
 	const enabled = item.enabled ?? true;
 	return h_flex().id(`${SOURCE_CONTROL__CONTEXT_MENU_ITEM_ID_PREFIX}${item.id}`).h(28).flex_none().px(8).gap(8).items_center().rounded(6).when(enabled, (s) => s.cursor_pointer().hover((x) => x.bg(themeColor(t.hover))).on_click((_e, clickCx) => {
-		item.onClick(clickCx);
+		item.onActivate(clickCx);
 		close();
 	})).when(!enabled, (s) => s.opacity(SOURCE_CONTROL__DISABLED_OPACITY)).child(svg(sharedAsset(`mods/orca-changes/${item.icon}.svg`)).size(14).flex_none().text_color(themeColor(t.muted))).child(div().child(item.label));
 }
@@ -56,28 +56,28 @@ function entryMenuView(host, t, cx) {
 		id: 0,
 		label: "View",
 		icon: "eye",
-		onClick: () => viewEntryDiff(target, entry)
+		onActivate: () => viewEntryDiff(target, entry)
 	})).when(resolutions.length > 0, (el) => el.child(menuSeparator(t)).children(resolutionItems(host, item, entry, target, resolutions))).child(menuSeparator(t)).child(item({
 		id: 1,
 		label: "Copy Path",
 		icon: "copy",
-		onClick: (clickCx) => void copyText(abs, clickCx)
+		onActivate: (clickCx) => void copyText(abs, clickCx)
 	})).child(item({
 		id: 2,
 		label: "Copy Relative Path",
 		icon: "copy",
-		onClick: (clickCx) => void copyText(entry.path, clickCx)
+		onActivate: (clickCx) => void copyText(entry.path, clickCx)
 	})).child(menuSeparator(t)).child(item({
 		id: 3,
 		label: revealLabel,
 		icon: "external-link",
-		onClick: () => void reveal(abs, false),
+		onActivate: () => void reveal(abs, false),
 		enabled: entry.status !== "D"
 	})).child(menuSeparator(t)).child(item({
 		id: 4,
 		label: "Open in File Explorer",
 		icon: "folder-open",
-		onClick: () => openEntryInExplorer(target, entry, abs)
+		onActivate: () => openEntryInExplorer(target, entry, abs)
 	}));
 }
 function resolutionItems(host, item, entry, target, resolutions) {
@@ -87,7 +87,7 @@ function resolutionItems(host, item, entry, target, resolutions) {
 			id: `resolution-${r}`,
 			label: title,
 			icon: icon.replace(/\.svg$/, ""),
-			onClick: (clickCx) => {
+			onActivate: (clickCx) => {
 				const main = getMainChangesView();
 				if (main?.matchesTarget(target)) main.resolveConflict(entry, r, clickCx, target);
 			},

@@ -113,19 +113,19 @@ function activateCard(w, g, unopened = false) {
 	});
 }
 function dropIndicator(owner, pos) {
-	const fromIndex = owner.pressed ? owner.rowIndex?.get(owner.pressed) ?? -1 : -1;
+	const fromIndex = owner.pressedWorkspaceId ? owner.rowIndex?.get(owner.pressedWorkspaceId) ?? -1 : -1;
 	return div().absolute().left(12).right(8).h(12).items_center().when(fromIndex >= 0 && fromIndex < pos, (line) => line.bottom(-6)).when(fromIndex < 0 || fromIndex > pos, (line) => line.top(-6)).child(h_flex().w_full().items_center().child(div().size(6).flex_none().rounded_full().bg("#737373")).child(div().h(2).flex_1().rounded_full().bg("#737373")).child(div().size(6).flex_none().rounded_full().bg("#737373")));
 }
 function pressCard(owner, w, unopened = false) {
 	if (unopened) return;
-	owner.pressed = w.id;
-	owner.over = w.id;
+	owner.pressedWorkspaceId = w.id;
+	owner.dropTargetWorkspaceId = w.id;
 }
 function dragOverCard(owner, w, cx) {
-	const source = spaces().find((s) => s.id === owner.pressed);
+	const source = spaces().find((s) => s.id === owner.pressedWorkspaceId);
 	const over = source && (source.machine ?? null) === (w.machine ?? null) ? w.id : null;
-	if (owner.pressed !== null && owner.over !== over) {
-		owner.over = over;
+	if (owner.pressedWorkspaceId !== null && owner.dropTargetWorkspaceId !== over) {
+		owner.dropTargetWorkspaceId = over;
 		owner.notify(cx);
 	}
 }
@@ -136,16 +136,16 @@ function releaseCard(owner, { w, g, unopened }, e, cx) {
 		return;
 	}
 	if (e.click_count === 2) {
-		owner.pressed = null;
-		owner.over = null;
+		owner.pressedWorkspaceId = null;
+		owner.dropTargetWorkspaceId = null;
 		run("space.rename", { id: w.id });
 		owner.notify(cx);
 		return;
 	}
-	const from = owner.pressed;
-	const over = owner.over;
-	owner.pressed = null;
-	owner.over = null;
+	const from = owner.pressedWorkspaceId;
+	const over = owner.dropTargetWorkspaceId;
+	owner.pressedWorkspaceId = null;
+	owner.dropTargetWorkspaceId = null;
 	if (from !== null && over === w.id && from !== w.id) {
 		const index = spaces().findIndex((s) => s.id === w.id);
 		if (index !== -1) run("space.move", {
@@ -199,7 +199,7 @@ function workspaceCard(owner, row, t, ps, mine) {
 		}, mine, t)
 	};
 	const { surfaceOffset, cardContentIndent } = cardGeometry(g);
-	return stop(owner, t, `${SIDEBAR_PROJECTS__SPACE_ID_PREFIX}${w.id}`, v_flex().relative().id(`${SIDEBAR_PROJECTS__SPACE_ID_PREFIX}${w.id}`).ml(4 + surfaceOffset).pr(6).pt(5).pb(6).flex_none().rounded(8).border_1().border_color("#00000000").role("button").accessibility_label(w.name ?? "Workspace").when(on, (el) => el.bg("#3e3e3e").border_color("#f0f0f02e")).when(owner.pressed === w.id && owner.over !== w.id, (el) => el.opacity(.5)).when(owner.pressed !== null && owner.over === w.id && owner.pressed !== w.id, (el) => el.child(dropIndicator(owner, pos ?? 0))).on_mouse_down("left", () => pressCard(owner, w, unopened)).on_mouse_move((_e, cx) => dragOverCard(owner, w, cx)).on_mouse_up("left", (e, cx) => releaseCard(owner, row, e, cx)).on_mouse_down("right", () => owner.menu(w, g)).child(h_flex().w_full().min_w(0).items_start().gap(2).pl(getEdgeAlignedWorktreeCardPaddingLeft(cardContentIndent, false)).child(workspaceStatusIndicatorColumn(owner, w, t, rolledUpStatus(group))).child(cardText(owner, row, t, text))), {
+	return stop(owner, t, `${SIDEBAR_PROJECTS__SPACE_ID_PREFIX}${w.id}`, v_flex().relative().id(`${SIDEBAR_PROJECTS__SPACE_ID_PREFIX}${w.id}`).ml(4 + surfaceOffset).pr(6).pt(5).pb(6).flex_none().rounded(8).border_1().border_color("#00000000").role("button").accessibility_label(w.name ?? "Workspace").when(on, (el) => el.bg("#3e3e3e").border_color("#f0f0f02e")).when(owner.pressedWorkspaceId === w.id && owner.dropTargetWorkspaceId !== w.id, (el) => el.opacity(.5)).when(owner.pressedWorkspaceId !== null && owner.dropTargetWorkspaceId === w.id && owner.pressedWorkspaceId !== w.id, (el) => el.child(dropIndicator(owner, pos ?? 0))).on_mouse_down("left", () => pressCard(owner, w, unopened)).on_mouse_move((_e, cx) => dragOverCard(owner, w, cx)).on_mouse_up("left", (e, cx) => releaseCard(owner, row, e, cx)).on_mouse_down("right", () => owner.menu(w, g)).child(h_flex().w_full().min_w(0).items_start().gap(2).pl(getEdgeAlignedWorktreeCardPaddingLeft(cardContentIndent, false)).child(workspaceStatusIndicatorColumn(owner, w, t, rolledUpStatus(group))).child(cardText(owner, row, t, text))), {
 		radius: 8,
 		enter: () => activateCard(w, g, unopened)
 	});

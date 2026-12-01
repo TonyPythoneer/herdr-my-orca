@@ -25,3 +25,15 @@ it("abandon clears the press and its timer", () => {
   drag.abandon();
   assert.deepEqual([drag.dragStart, drag.pollTimer], [null, null]);
 });
+
+it("cancel drops a drag in progress with its timer, position and still count", () => {
+  const drag = new PaneDrag();
+  drag.start({ x: 0, y: 200 }, "p", "tty", cx);
+  drag.isDragging = true;
+  drag.still = 3;
+  drag.cancel();
+  assert.deepEqual(
+    [drag.dragStart, drag.pollTimer, drag.isDragging, drag.lastPos, drag.still],
+    [null, null, false, null, 0],
+  );
+});

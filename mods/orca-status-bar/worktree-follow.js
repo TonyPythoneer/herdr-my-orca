@@ -11,19 +11,22 @@ var WorktreeFollow = class {
 	checkouts;
 	generation = 0;
 	active = true;
+	timer;
 	start(cx) {
 		this.stop();
 		if (checking()) return;
 		this.active = true;
 		this.checkouts =                 new Map();
 		const generation = this.generation;
-		cx.timer.every(BOTTOM_STATUS_BAR__WORKTREE_FOLLOW_INTERVAL_MS, (tickCx) => {
+		this.timer = cx.timer.every(BOTTOM_STATUS_BAR__WORKTREE_FOLLOW_INTERVAL_MS, (tickCx) => {
 			if (generation === this.generation) this.tick(tickCx);
 		});
 	}
 	stop() {
 		this.active = false;
 		this.generation++;
+		if (this.timer && typeof this.timer === "object" && "cancel" in this.timer && typeof this.timer.cancel === "function") this.timer.cancel();
+		this.timer = void 0;
 	}
 	checkout(folder) {
 		return readCheckout(folder, this.checkouts);

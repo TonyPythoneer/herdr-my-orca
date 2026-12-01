@@ -2,8 +2,10 @@ import { ADD_PROVIDER_SELECTION_KEY, PROVIDER_SELECTION_KEY_PREFIX } from "./age
 import { AGENT_SETTINGS__ADD_MORE_SELECTION_PROVIDER_ID, AGENT_SETTINGS__ADD_PROVIDER_ROW_ID, AGENT_SETTINGS__AGENT_ENABLE_SWITCH_ID_PREFIX, AGENT_SETTINGS__AGENT_ROW_ID_PREFIX, AGENT_SETTINGS__AGENT_SELECTION_INDICATOR_ID_PREFIX, AGENT_SETTINGS__AVATAR_HIGHLIGHT_ID_PREFIX, AGENT_SETTINGS__GLOBAL_AVATAR_HIGHLIGHT_ID, AGENT_SETTINGS__GLOBAL_ROW_ID, AGENT_SETTINGS__GLOBAL_SELECTION_INDICATOR_ID, AGENT_SETTINGS__GROUP_PANEL_ID_PREFIX, AGENT_SETTINGS__GROUP_PANEL_MODEL_PROVIDERS_ID, AGENT_SETTINGS__GROUP_TRIGGER_ID_PREFIX, AGENT_SETTINGS__PROVIDER_ROW_ID_PREFIX, AGENT_SETTINGS__PROVIDER_SELECTION_INDICATOR_ID_PREFIX, AGENT_SETTINGS__SELECT_AGENT_ID_PREFIX, AGENT_SETTINGS__SELECT_GLOBAL_ID, AGENT_SETTINGS__SELECT_PROVIDER_ID_PREFIX, AGENT_SETTINGS__SIDEBAR_ID, AGENT_SETTINGS__SIDEBAR_INSTALL_AGENT_ID_PREFIX } from "./agent-settings-ids.js";
 import { logoIcon } from "./logo-icon.js";
 import { agentListControl, agentListGeometry, agentListRows, agentListViewport } from "./agent-list.js";
-import { AGENT_LIST_ITEM__LOGO_BUTTON_RADIUS_PX, AGENT_LIST_ITEM__LOGO_BUTTON_SIZE_PX, AGENT_LOGO__MISSING_OPACITY, AGENT_LOGO__SIZE_PX, ENABLE_SWITCH_THUMB__CHECKED_RIGHT_OFFSET_PX, ENABLE_SWITCH_THUMB__INSET_PX, ENABLE_SWITCH_THUMB__SIZE_PX, ENABLE_SWITCH__HEIGHT_PX, ENABLE_SWITCH__TOP_OFFSET_PX, ENABLE_SWITCH__WIDTH_PX, GLOBAL_LOGO__ICON_SIZE_PX, GROUP__GAP_PX, GROUP__LEFT_OFFSET_PX, GROUP__RADIUS_PX, GROUP__WIDTH_PX, ROW__HEIGHT_PX, SELECTION_INDICATOR__WIDTH_PX, SIDEBAR__WIDTH_PX } from "./sidebar.js";
+import { AGENT_LIST_ITEM__LOGO_BUTTON_RADIUS_PX, AGENT_LIST_ITEM__LOGO_BUTTON_SIZE_PX, AGENT_LOGO__MISSING_OPACITY, AGENT_LOGO__SIZE_PX, ENABLE_SWITCH__TOP_OFFSET_PX, GLOBAL_LOGO__ICON_SIZE_PX, GROUP__GAP_PX, GROUP__LEFT_OFFSET_PX, GROUP__RADIUS_PX, GROUP__WIDTH_PX, ROW__HEIGHT_PX, SELECTION_INDICATOR__WIDTH_PX, SIDEBAR__WIDTH_PX } from "./sidebar.js";
 import { hoverHighlight } from "./selection-ui.js";
+import { ToggleSwitch } from "./toggle-switch.js";
+import { TOGGLE_SWITCH__WIDTH_PX } from "./toggle-switch-geometry.js";
 import { applyAgentListOrder, dragSlot, moveInOrder, persistAgentListOrder, readAgentListOrder } from "./sidebar-order.js";
 import { div, image, svg } from "gpui-kit";
 import { Link, h_flex, v_flex } from "gpui-base";
@@ -27,17 +29,17 @@ function litellmBadge(t, size = 14) {
 }
 function hoverTracker(owner, key) {
 	return (inside, cx) => {
-		if (!inside && owner.agentListHover !== key) return;
+		if (!inside && owner.hoveredAgentId !== key) return;
 		const next = inside ? key : null;
-		if (next === owner.agentListHover) return;
-		owner.agentListHover = next;
+		if (next === owner.hoveredAgentId) return;
+		owner.hoveredAgentId = next;
 		cx.notify();
 	};
 }
 function getAgentSelectionState(owner, row) {
 	const global = row.key === "global";
 	const selected = owner.agentListSelection === row.key;
-	const hovered = owner.agentListHover === row.key;
+	const hovered = owner.hoveredAgentId === row.key;
 	return {
 		global,
 		selected,
@@ -79,7 +81,7 @@ function getProviderHealthStatusColor(health, t) {
 function providerState(owner, provider, t) {
 	const key = `${PROVIDER_SELECTION_KEY_PREFIX}${provider.id}`;
 	const selected = owner.agentListSelection === key;
-	const hovered = owner.agentListHover === key;
+	const hovered = owner.hoveredAgentId === key;
 	const health = provider.health ?? "unknown";
 	const home = `${appHome()}/`;
 	const iconPath = provider.iconPath ?? "";
@@ -111,7 +113,7 @@ function providerItem(owner, provider, t) {
 function providerAddItem(owner, t) {
 	const key = ADD_PROVIDER_SELECTION_KEY;
 	const selected = owner.agentListSelection === key;
-	const hovered = owner.agentListHover === key;
+	const hovered = owner.hoveredAgentId === key;
 	const g = agentListGeometry(selected, hovered);
 	return div().id(AGENT_SETTINGS__ADD_PROVIDER_ROW_ID).relative().w(76).h(60).flex_none().on_hover(hoverTracker(owner, key)).child(div().absolute().left(g.indicatorLeft).top(0).bottom(0).w(5).flex().items_center().child(div().w_full().h(g.indicatorHeight).rounded_r(5).bg(t.foreground).transition("height", MOTION))).child(selectableAvatar({
 		id: AGENT_SETTINGS__ADD_MORE_SELECTION_PROVIDER_ID,
@@ -132,11 +134,15 @@ function globalAction(owner, t, label) {
 	return div().absolute().left(LOGO_BUTTON_RIGHT - 20).top(39).size(20).rounded_full().bg(t.raised).border_1().border_color(t.border).flex().items_center().justify_center().cursor_pointer().tooltip(label).on_click((_e, cx) => owner.selectAgentList("global", cx)).child(svg("mods/orca-assets/settings.svg").size(12).text_color(t.muted));
 }
 function AgentAvailabilitySwitch(owner, row, t, checked) {
-	const switchLeft = LOGO_BUTTON_RIGHT - 27;
-	return div().id(`${AGENT_SETTINGS__AGENT_ENABLE_SWITCH_ID_PREFIX}${row.key}`).absolute().left(switchLeft).top(38).w(27).h(17).flex().items_center().justify_center().role("switch").checked(checked).accessibility_label("Enable " + row.name).on_hover((hovered, cx) => controlHover(owner, row.key, hovered, cx)).cursor_pointer().on_click((_e, cx) => {
-		cx.stop_propagation();
-		owner.toggleEnabled(row, cx);
-	}).child(div().relative().w(27).h(17).rounded_full().bg(checked ? t.accent : t.ring).border_1().border_color(checked ? t.accent : t.ring).hover((s) => s.border_color(t.foreground)).child(div().absolute().top(2).left(checked ? 27 - 11 - 4 : 2).size(11).rounded_full().bg(t.foreground).transition("left", MOTION)));
+	return ToggleSwitch(`${AGENT_SETTINGS__AGENT_ENABLE_SWITCH_ID_PREFIX}${row.key}`, "Enable " + row.name, {
+		t,
+		checked,
+		onHoverChange: (hovered, cx) => controlHover(owner, row.key, hovered, cx),
+		onActivate: (_e, cx) => {
+			cx.stop_propagation();
+			owner.toggleEnabled(row, cx);
+		}
+	}).absolute().left(LOGO_BUTTON_RIGHT - 27).top(38);
 }
 function installAction(owner, row, t) {
 	const glyph = div().size(22).rounded_full().bg(t.raised).border_1().border_color(t.border).hover((s) => s.border_color(t.foreground)).flex().items_center().justify_center().text_color(t.accent).child(svg("mods/orca-assets/download.svg").size(14));

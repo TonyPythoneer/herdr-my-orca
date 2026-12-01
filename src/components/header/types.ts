@@ -41,16 +41,16 @@ export type TabBarFrame = {
 export type Tabs = {
   wantToggle?: number;
   wantPanelToggle?: number;
-  hoveredTab?: string | null;
-  pressed?: number | null;
-  overTab?: string | null;
-  overSide?: "left" | "right" | null;
+  hoveredTabId?: string | null;
+  pressedTabIndex?: number | null;
+  dropTargetTabId?: string | null;
+  dropTargetSide?: "left" | "right" | null;
   scrollX: number;
   viewportWidth: number;
   plusBounds?: { x: number; y: number; width: number; height: number };
   tabBarBounds?: { x: number; y: number; width: number; height: number };
   pressAt?: { x: number; y: number };
-  dragTab?: string;
+  draggedTabId?: string;
   dragTerminal?: string | null;
   dragPane?: string | null;
   newMenuAt(): "pointer" | { x: number; y: number };

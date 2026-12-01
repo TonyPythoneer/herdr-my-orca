@@ -1,5 +1,6 @@
 import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { MOD__ORCA_FILES_ID } from "../../config/definitions/mod-ids.js";
+import { KEYBOARD__ESCAPE_KEY } from "../../config/system-settings/keyboard.js";
 import {
   AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_POPUP_ID,
   AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_TRIGGER_ID,
@@ -135,6 +136,7 @@ import {
 import { v_flex, h_flex, TextareaState, InputState, Input, HoverCard } from "gpui-base";
 import { checking, run, props, closeOverlay, shared, setShared, spaces } from "herdr";
 import { type ModelInfo } from "../../services/model-providers/codex-provider.js";
+import { IconButton } from "../../primitives/icon-button.js";
 import { ROW } from "../../primitives/list-viewport.js";
 import { selectionMark } from "../../primitives/selection-ui.js";
 import { dangerColor, themeTokens, type ThemeTokens } from "./theme-tokens.js";
@@ -265,12 +267,18 @@ class AgentConfigCore {
   declare previewKey: string | null;
   declare commandPreviewGeneration: number;
   declare previewResult: PreviewResult | null;
+  declare closed: boolean;
 
   context(): AgentSettingsContext {
     return this.settingsContext ?? props() ?? {};
   }
 
+  close(): void {
+    this.closed = true;
+  }
+
   init(_props: unknown, cx: Context): void {
+    this.closed = false;
     this.key = (this.context().key ?? "claude") as AgentKey;
     this.spec = SPECS[this.key];
     this.values = { ...defaultValues(this.spec), model: null, effort: null };
@@ -583,6 +591,7 @@ class AgentConfigCore {
   loadOutputStyles(cx: Context): void {
     cx.spawn(async (taskCx) => {
       const custom = await listCustomOutputStyles();
+      if (this.closed) return;
       this.styles = [...BUILTIN_STYLES, ...custom.filter((n) => !BUILTIN_STYLES.includes(n))];
       taskCx.notify();
     });
@@ -1218,7 +1227,7 @@ class AgentConfigCore {
       .flex_1()
       .min_w(0)
       .on_key_down((e, cx) => {
-        if (e.key === "escape") {
+        if (e.key === KEYBOARD__ESCAPE_KEY) {
           this.cancelOutputStyleCreation(cx);
           cx.stop_propagation();
         }
@@ -1494,27 +1503,30 @@ class AgentConfigCore {
       .when(this.models && this.spec.ui?.reset, (el) => el.child(this.resetDefaultsButton(t)))
       .when(this.showSettingsShortcut(), (el) =>
         el.child(
-          div()
-            .id(
-              this.settingsContext
-                ? AGENT_SETTINGS__OPEN_AGENT_SETTINGS_BUTTON_ID
-                : AGENT_LAUNCH_OPTIONS__OPEN_AGENT_SETTINGS_BUTTON_ID,
-            )
-            .size(26)
-            .flex()
-            .items_center()
-            .justify_center()
-            .role("button")
-            .accessibility_label("Open " + this.spec.label + " settings")
-            .tooltip("Open agent settings on this computer")
-            .text_color(t.muted)
-            .cursor_pointer()
-            .hover((s) => s.text_color(t.foreground))
-            .on_click((_e, cx) => {
-              cx.stop_propagation();
-              this.openAgentSettings();
-            })
-            .child(svg("mods/orca-assets/bot.svg").size(19)),
+          IconButton(
+            this.settingsContext
+              ? AGENT_SETTINGS__OPEN_AGENT_SETTINGS_BUTTON_ID
+              : AGENT_LAUNCH_OPTIONS__OPEN_AGENT_SETTINGS_BUTTON_ID,
+            "Open " + this.spec.label + " settings",
+            svg("mods/orca-assets/bot.svg").size(19),
+            {
+              t: {
+                muted: t.muted,
+                foreground: t.foreground,
+                background: t.background,
+                hover: t.hover,
+                dim: t.dim,
+              },
+              size: 26,
+              radius: null,
+              hoverBg: null,
+              tooltip: "Open agent settings on this computer",
+              onActivate: (_e, cx) => {
+                cx.stop_propagation();
+                this.openAgentSettings();
+              },
+            },
+          ),
         ),
       );
   }
@@ -1557,7 +1569,12 @@ class AgentConfigCore {
       } catch (e) {
         result = { error: errorMessage(e) };
       }
-      if (this.previewKey !== signature || this.commandPreviewGeneration !== generation) return;
+      if (
+        this.closed ||
+        this.previewKey !== signature ||
+        this.commandPreviewGeneration !== generation
+      )
+        return;
       this.previewResult = result;
       taskCx.notify();
     });
@@ -1696,7 +1713,7 @@ class AgentConfigCore {
   }
 
   handleKeyDown(e: KeyEvent, cx: Context): void {
-    if (e.key !== "escape") return;
+    if (e.key !== KEYBOARD__ESCAPE_KEY) return;
     this.closeAgentLaunchOptionsOverlays();
     cx.stop_propagation();
   }
@@ -1747,6 +1764,8 @@ class AgentConfigCore {
           .items_center()
           .rounded(7)
           .cursor_pointer()
+          .role("button")
+          .accessibility_label("Launch terminal")
           .bg(t.accent)
           .text_color(t.background)
           .on_click((_e, cx) => this.launch(cx))

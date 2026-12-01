@@ -1,4 +1,3 @@
-// Derived from Herdr App's defaults/mods/spaces/main.js (Apache-2.0, Copyright Herdr App authors).
 // Modified for herdr-orca; see LICENSE and NOTICE.
 
 import { SIDEBAR_PROJECTS__SHARED_ASSET_PATHS } from "../../config/definitions/sidebar-projects-assets.js";
@@ -16,6 +15,7 @@ import {
   SIDEBAR_PROJECTS__WORKSPACE_REFRESH_INTERVAL_MS,
 } from "../../config/system-settings/sidebar-projects-policy.js";
 import {
+// Derived from Herdr App's defaults/mods/spaces/main.js (Apache-2.0, Copyright Herdr App authors).
   View,
   div,
   svg,
@@ -25,6 +25,7 @@ import {
   type Element,
   type Entity,
   type NativeElement,
+  type Task,
 } from "gpui-kit";
 import { v_flex, h_flex, Scrollbar } from "gpui-base";
 import {
@@ -61,7 +62,7 @@ import {
 
 import { getProjectGroupHeaderPaddingLeft } from "./indentation.js";
 import { tip, tipMark } from "./tip.js";
-import { stopsInit, stop, focusRoot, enter, within, onStop, type FocusState } from "./focus.js";
+import { stopsInit, stop, focusRoot, enter, within, focusedStopId, type FocusState } from "./focus.js";
 import {
   parseWorktreeList,
   place,
@@ -282,8 +283,8 @@ export default class Spaces extends View implements SidebarCardOwner {
   refreshingAll!: boolean;
   missingFolders!: Set<string>;
   savedChecked!: Set<string>;
-  pressed!: string | null;
-  over!: string | null;
+  pressedWorkspaceId!: string | null;
+  dropTargetWorkspaceId!: string | null;
   listHover!: boolean;
   machines!: RemoteMachine[];
   reconnecting!: Record<string, MachineRuntimeState>;
@@ -291,20 +292,25 @@ export default class Spaces extends View implements SidebarCardOwner {
   expandedAgents!: Set<string | undefined>;
   unread!: Set<string | undefined>;
   laneHot!: string | null;
-  hot!: string | null;
+  hoveredTipId!: string | null;
   hoveredRepo!: string | null;
   retainedKeyboardMode!: boolean;
   retainedFocus!: string | null;
   rowIndex!: Map<string, number>;
   statusSeen!: StatusSnapshot | null;
   closed!: boolean;
+  refreshTimers!: Task[];
+  refreshTimer!: Task | null;
   plan!: ReturnType<typeof projectWorktreePlan>;
-  overMachine!: string | null;
+  hoveredMachineId!: string | null;
   activeReviewSignature!: string;
   renderPlan!: RowDescriptor[];
   renderPlanSignature!: string;
 
   init(_props: Record<string, unknown> | undefined, cx: AsyncContext): void {
+    this.closed = false;
+    this.refreshTimers = [];
+    this.refreshTimer = null;
     this.initRetainedRows(cx);
     this.listenForCommands(cx);
     this.restoreWorkspaceState();
@@ -321,8 +327,9 @@ export default class Spaces extends View implements SidebarCardOwner {
 
   listenForCommands(cx: AsyncContext): void {
     cx.spawn(async (taskCx) => {
-      for (;;) {
+      while (!this.closed) {
         const cmd = await nextCommand();
+        if (this.closed) return;
 
         if (cmd === "focus") {
           this.menuKey = null;
@@ -363,10 +370,10 @@ export default class Spaces extends View implements SidebarCardOwner {
 
     this.missingFolders = new Set();
     this.savedChecked = new Set();
-    this.pressed = null;
+    this.pressedWorkspaceId = null;
 
     this.menuKey = null;
-    this.over = null;
+    this.dropTargetWorkspaceId = null;
 
     this.listHover = false;
     this.machines = [];
@@ -388,14 +395,16 @@ export default class Spaces extends View implements SidebarCardOwner {
 
   startWorkspaceRefresh(cx: AsyncContext): void {
     this.refreshMachines(cx);
-    cx.timer.every(SIDEBAR_PROJECTS__WORKSPACE_REFRESH_INTERVAL_MS, (timerCx) =>
-      this.refreshMachines(timerCx),
+    this.refreshTimers.push(
+      cx.timer.every(SIDEBAR_PROJECTS__WORKSPACE_REFRESH_INTERVAL_MS, (timerCx) =>
+        this.refreshMachines(timerCx),
+      ),
     );
-    cx.timer.every(SIDEBAR_PROJECTS__SAVED_CHECK_INTERVAL_MS, (timerCx) => {
+    this.refreshTimers.push(cx.timer.every(SIDEBAR_PROJECTS__SAVED_CHECK_INTERVAL_MS, (timerCx) => {
       void this.checkSaved(timerCx);
-    });
+    }));
 
-    cx.timer.every(SIDEBAR_PROJECTS__NEW_CHECK_INTERVAL_MS, (timerCx) => this.checkNew(timerCx));
+    this.refreshTimer = cx.timer.every(SIDEBAR_PROJECTS__NEW_CHECK_INTERVAL_MS, (timerCx) => this.checkNew(timerCx));
   }
 
   notify(_cx: Context | null): void {
@@ -441,7 +450,7 @@ export default class Spaces extends View implements SidebarCardOwner {
   }
 
   refreshRetained(): void {
-    const focused = onStop(this);
+    const focused = focusedStopId(this);
     const keyboardMode = (this.retainedKeyboardMode = Boolean(shared("t3-focus")));
     for (const data of this.retainedPending.values())
       data.signature = this.rowSignature(data, focused, keyboardMode);
@@ -450,7 +459,7 @@ export default class Spaces extends View implements SidebarCardOwner {
 
   rowSignature(
     { r, t, mine, groupBy, sortBy }: RetainedData,
-    focused = onStop(this),
+    focused = focusedStopId(this),
     keyboardMode = Boolean(shared("t3-focus")),
   ): string {
     const key = r.w.id;
@@ -476,14 +485,14 @@ export default class Spaces extends View implements SidebarCardOwner {
       this.foldedRepos.has(fold),
       this.expandedAgents.has(key),
       this.unread.has(key),
-      this.hot?.endsWith(key) ? this.hot : null,
+      this.hoveredTipId?.endsWith(key) ? this.hoveredTipId : null,
       this.hoveredRepo === fold,
       this.menuKey === fold,
       this.laneHot === key,
-      this.pressed === key,
-      this.over === key,
-      this.over === key
-        ? [this.pressed, this.pressed ? this.rowIndex?.get(this.pressed) : undefined]
+      this.pressedWorkspaceId === key,
+      this.dropTargetWorkspaceId === key,
+      this.dropTargetWorkspaceId === key
+        ? [this.pressedWorkspaceId, this.pressedWorkspaceId ? this.rowIndex?.get(this.pressedWorkspaceId) : undefined]
         : null,
       keyboardMode,
       this.fs.keyboard,
@@ -509,6 +518,10 @@ export default class Spaces extends View implements SidebarCardOwner {
   }
 
   close(): void {
+    for (const timer of this.refreshTimers) timer.cancel();
+    this.refreshTimers = [];
+    this.refreshTimer?.cancel();
+    this.refreshTimer = null;
     for (const { entity } of this.retainedRows.values()) entity.release();
     this.retainedRows.clear();
     this.closed = true;
@@ -517,6 +530,7 @@ export default class Spaces extends View implements SidebarCardOwner {
   }
 
   async checkSaved(cx: AsyncContext): Promise<void> {
+    if (this.closed) return;
     const saved = stored("projects.saved.v1", []);
     const unseen = saved.filter((folder) => !this.savedChecked.has(folder));
     if (!unseen.length) return;
@@ -524,6 +538,7 @@ export default class Spaces extends View implements SidebarCardOwner {
     for (const folder of unseen) {
       this.savedChecked.add(folder);
       const missing = await isFolderMissing(folder);
+      if (this.closed) return;
       if (missing !== this.missingFolders.has(folder)) {
         if (missing) this.missingFolders.add(folder);
         else this.missingFolders.delete(folder);
@@ -534,6 +549,7 @@ export default class Spaces extends View implements SidebarCardOwner {
   }
 
   checkNew(cx: AsyncContext): void {
+    if (this.closed) return;
     const now = Date.now();
     const sp = spaces();
     const due = this.due(now, sp, panes());
@@ -626,15 +642,17 @@ export default class Spaces extends View implements SidebarCardOwner {
   }
 
   refreshMachines(cx: AsyncContext): void {
+    if (this.closed) return;
     cx.spawn(async (taskCx) => {
       try {
         const r = await hc(["machine", "ls", "--json"]);
+        if (this.closed) return;
         if (r.code === 0)
           this.machines = (
             (JSON.parse(r.stdout) as { machines?: RemoteMachine[] }).machines ?? []
           ).filter((machine) => !machine.temporary);
       } catch {}
-      this.notify(taskCx);
+      if (!this.closed) this.notify(taskCx);
     });
   }
 
@@ -692,6 +710,7 @@ export default class Spaces extends View implements SidebarCardOwner {
   }
 
   refreshAll(cx: AsyncContext): void {
+    if (this.closed) return;
     this.refreshingAll = true;
     this.refreshGit(
       new Set([...spaces().map((s) => where(s, panes())), ...Object.keys(this.git)]),
@@ -987,8 +1006,8 @@ export default class Spaces extends View implements SidebarCardOwner {
 
   glow(id: string): (on: boolean, cx: Context) => void {
     return (on, cx) => {
-      if (on) this.hot = id;
-      else if (this.hot === id) this.hot = null;
+      if (on) this.hoveredTipId = id;
+      else if (this.hoveredTipId === id) this.hoveredTipId = null;
       this.notify(cx);
     };
   }
@@ -1087,8 +1106,8 @@ export default class Spaces extends View implements SidebarCardOwner {
       .role("button")
       .accessibility_label(`${folded ? "Expand" : "Collapse"} ${m ?? "This computer"}`)
       .on_hover((on, cx) => {
-        if (on) this.overMachine = machineId;
-        else if (this.overMachine === machineId) this.overMachine = null;
+        if (on) this.hoveredMachineId = machineId;
+        else if (this.hoveredMachineId === machineId) this.hoveredMachineId = null;
         this.notify(cx);
       })
       .on_click((_e, cx) => {
@@ -1196,7 +1215,7 @@ export default class Spaces extends View implements SidebarCardOwner {
             .flex()
             .items_center()
             .justify_center()
-            .opacity(this.overMachine === machineId ? 1 : 0)
+            .opacity(this.hoveredMachineId === machineId ? 1 : 0)
             .child(
               svg(
                 sharedAsset(`mods/orca-sidebar-projects/chevron-${folded ? "right" : "down"}.svg`),
@@ -1228,7 +1247,7 @@ export default class Spaces extends View implements SidebarCardOwner {
       )
       .child(
         tip({
-          hot: this.hot,
+          hoveredTipId: this.hoveredTipId,
           t,
           id,
           label: `Connect ${m}`,
@@ -1258,7 +1277,7 @@ export default class Spaces extends View implements SidebarCardOwner {
     const id = `machine-add-${m ?? "local"}`;
     const triggerId = `${SIDEBAR_PROJECTS__MACHINE_ADD_ID_PREFIX}${m ?? "local"}`;
     return tip({
-      hot: this.hot,
+      hoveredTipId: this.hoveredTipId,
       t,
       id,
       label: "New space here",
@@ -1275,7 +1294,7 @@ export default class Spaces extends View implements SidebarCardOwner {
           .items_center()
           .justify_center()
           .rounded(4)
-          .text_color(this.hot === id ? t.foreground : t.dim)
+          .text_color(this.hoveredTipId === id ? t.foreground : t.dim)
           .on_hover(this.glow(id))
           .role("button")
           .accessibility_label("New space here")
@@ -1342,7 +1361,7 @@ export default class Spaces extends View implements SidebarCardOwner {
       .pr(6)
       .child(
         tip({
-          hot: this.hot,
+          hoveredTipId: this.hoveredTipId,
           t,
           id: `pr-${id}`,
           label: `Open PR #${pr.number}`,
@@ -1725,7 +1744,7 @@ export default class Spaces extends View implements SidebarCardOwner {
 
     const rows = this.ordered();
     this.retainedPending = new Map();
-    this.retainedFocus = onStop(this);
+    this.retainedFocus = focusedStopId(this);
     this.retainedKeyboardMode = Boolean(shared("t3-focus"));
 
     const colors = Object.fromEntries(
@@ -1786,7 +1805,7 @@ export default class Spaces extends View implements SidebarCardOwner {
           .inset_0()
           .overflow_y_scroll()
           .on_mouse_up("left", (_e, upCx) => {
-            this.pressed = this.over = null;
+            this.pressedWorkspaceId = this.dropTargetWorkspaceId = null;
             this.notify(upCx);
           })
           .on_hover((on, hoverCx) => {
@@ -1794,8 +1813,8 @@ export default class Spaces extends View implements SidebarCardOwner {
               this.listHover = on;
               this.notify(hoverCx);
             }
-            if (on || this.pressed === null) return;
-            this.pressed = this.over = null;
+            if (on || this.pressedWorkspaceId === null) return;
+            this.pressedWorkspaceId = this.dropTargetWorkspaceId = null;
             this.notify(hoverCx);
           })
           .child(this.workspaceListContent(t, cx, rows, savedRows)),

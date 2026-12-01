@@ -75,8 +75,15 @@ function sharedAsset(path: string): SharedAssetPath {
 }
 
 export default class BottomNavigation extends View {
+  private stopTaskRunner: (() => void) | undefined;
+
   init(_props: unknown, cx: AsyncContext): void {
-    startTaskRunner(cx);
+    this.stopTaskRunner = startTaskRunner(cx);
+  }
+
+  close(): void {
+    this.stopTaskRunner?.();
+    this.stopTaskRunner = undefined;
   }
 
   private divider(t: BottomNavigationTheme): NativeElement {

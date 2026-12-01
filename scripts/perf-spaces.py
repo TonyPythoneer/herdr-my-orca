@@ -80,14 +80,14 @@ const machines = () => [];
     git_init = re.search(r'this\.git = (?:\{ \.{3}stored\("git.cache.v2", \{\}\) \}|stored\("git.cache.v2", \{\}\));', source)
     assert git_init, 'Probe needs updating: git initialization'
     replace_once(git_init[0], 'this.git = {};')
-    refresh = source.index("this.refreshMachines(cx);")
+    refresh = source.index("this.refreshMachines(cx);", source.index("startWorkspaceRefresh(cx"))
     checks = source.index("this.checkSaved(", refresh)
-    close_timer = source.index("});", checks) + 3
+    close_timer = source.index("\n\t\tthis.refreshTimer =", checks)
     source = source[:refresh] + 'this.perfTicks = 0;\n\t\tcx.timer.every(200, cx => { if (++this.perfTicks <= 150) { console.log("PERF interval", metrics.created); metrics.created = 0; cx.notify(); } });' + source[close_timer:]
-    check_new = re.search(r'(?m)^([ \t]*)cx\.timer\.every\(.*?this\.checkNew\(.*?\);', source)
+    check_new = re.search(r'(?m)^\s*this\.refreshTimer\s*=\s*cx\.timer\.every\(.*?this\.checkNew\(.*?\);', source)
     assert check_new, 'Probe needs updating: refresh interval'
-    replacement = 'cx.timer.every(250, cx => { if (this.syncRetained(cx)) cx.notify(); });' if 'syncRetained(cx)' in source else ''
-    source = source[:check_new.start()] + check_new.group(1) + replacement + source[check_new.end():]
+    replacement = 'this.refreshTimer = cx.timer.every(250, cx => { if (this.syncRetained(cx)) cx.notify(); });' if 'syncRetained(cx)' in source else ''
+    source = source[:check_new.start()] + check_new.group(0)[:len(check_new.group(0)) - len(check_new.group(0).lstrip())] + replacement + source[check_new.end():]
     render_entry = re.search(r'^[ \t]+(renderBody|render)\(cx\) \{\n([ \t]*)const t = (?:theme\(\)|readSidebarTheme\(\));', source, re.M)
     assert render_entry, 'Probe needs updating: list render entry'
     body_indent = render_entry.group(2)

@@ -40,7 +40,11 @@ function builder(name: string): Node {
 }
 
 vi.mock("gpui-kit", () => ({ View: class {}, div: () => builder("div") }));
-vi.mock("gpui-base", () => ({ v_flex: () => builder("v_flex"), h_flex: () => builder("h_flex") }));
+vi.mock("gpui-base", () => ({
+  v_flex: () => builder("v_flex"),
+  h_flex: () => builder("h_flex"),
+  Button: { new: (id: string) => builder("Button").id(id) },
+}));
 vi.mock("herdr", () => ({
   props: () => state.props,
   theme: () => ({}),
@@ -108,12 +112,12 @@ it("dialog focuses, confirms in order, cancels, and consumes only Enter and Esca
     .map(([, [button]]) => asNode(button));
   const [cancelButton, confirmButton] = buttons;
   assert.deepEqual(
-    cancelButton.calls.find(([name]) => name === "border_color"),
-    ["border_color", [undefined]],
+    cancelButton.calls.find(([name]) => name === "accessibility_label"),
+    ["accessibility_label", ["Cancel"]],
   );
   assert.deepEqual(
-    confirmButton.calls.find(([name]) => name === "bg"),
-    ["bg", [undefined]],
+    confirmButton.calls.find(([name]) => name === "accessibility_label"),
+    ["accessibility_label", ["Confirm"]],
   );
   const clicks = buttons.map((button) => callback(button, "on_click"));
   clicks[0]();

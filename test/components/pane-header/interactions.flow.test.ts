@@ -324,7 +324,7 @@ it("hovering the header repaints it and a plain press on the handle only cancels
   cx.notify = () => notices++;
   const header = nodes(tree(view, cx))[0];
   event(header, "on_hover")(true, cx);
-  assert.equal(view.hovered, true);
+  assert.equal(view.isHovered, true);
   assert.equal(notices, 1);
   setPointer({ x: 0, y: 48 });
   const handle = nodes(tree(view, cx)).find((n) => has(n, "cursor_grab", undefined));

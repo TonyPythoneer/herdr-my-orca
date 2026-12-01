@@ -4,6 +4,7 @@ import { MOD__ORCA_TAB_DROPDOWN_ID } from "../../config/definitions/mod-ids.js";
 import { View, div, svg, type Color } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { theme, run, openOverlay, spaces, keys } from "herdr";
+import { DialogButton } from "../../primitives/dialog-button.js";
 import { themeColor } from "../../primitives/theme-color.js";
 import {
   WELCOME_PAGE__ADD_PROJECT_BUTTON_ID,
@@ -140,34 +141,26 @@ export function actionButton(
   id: string,
   icon: string,
   label: string,
-  handleClick: () => void,
+  onActivate: () => void,
   t: WelcomePageTheme,
 ) {
-  return h_flex()
-    .id(id)
-    .flex_none()
-    .h(WELCOME_PAGE__ACTION_BUTTON_HEIGHT_PX)
-    .px(WELCOME_PAGE__ACTION_BUTTON_PADDING_X_PX)
-    .gap(WELCOME_PAGE__ACTION_BUTTON_GAP_PX)
-    .items_center()
-    .rounded(WELCOME_PAGE__ACTION_BUTTON_RADIUS_PX)
-    .border_1()
-    .border_color(t.border)
-    .bg(BUTTON_BACKGROUND)
-    .text_size(WELCOME_PAGE__TEXT_BODY_PX)
-    .font_medium()
-    .text_color(t.foreground)
-    .cursor_pointer()
-    .role("button")
-    .accessibility_label(label)
-    .hover((s) => s.bg(BUTTON_HOVER_BACKGROUND))
-    .on_click(handleClick)
-    .child(
-      svg(sharedAsset(`${WELCOME_PAGE_ASSET_DIR}/${icon}.svg`))
-        .size(WELCOME_PAGE__ICON_SIZE_PX)
-        .flex_none(),
-    )
-    .child(label);
+  return DialogButton(id, label, {
+    t,
+    h: WELCOME_PAGE__ACTION_BUTTON_HEIGHT_PX,
+    px: WELCOME_PAGE__ACTION_BUTTON_PADDING_X_PX,
+    gap: WELCOME_PAGE__ACTION_BUTTON_GAP_PX,
+    rounded: WELCOME_PAGE__ACTION_BUTTON_RADIUS_PX,
+    size: WELCOME_PAGE__TEXT_BODY_PX,
+    medium: true,
+    border: t.border,
+    bg: BUTTON_BACKGROUND,
+    color: t.foreground,
+    hoverBg: BUTTON_HOVER_BACKGROUND,
+    icon: svg(sharedAsset(`${WELCOME_PAGE_ASSET_DIR}/${icon}.svg`))
+      .size(WELCOME_PAGE__ICON_SIZE_PX)
+      .flex_none(),
+    onActivate,
+  });
 }
 
 function actionRow(t: WelcomePageTheme) {

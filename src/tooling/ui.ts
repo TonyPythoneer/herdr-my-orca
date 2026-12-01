@@ -1,3 +1,4 @@
+import { KEYBOARD__ESCAPE_KEY } from "../config/system-settings/keyboard.js";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -493,7 +494,7 @@ export function cmdType(flags: Flags): void {
 export function cmdKey(flags: Flags): void {
   const key = (flags._ as string[])[0];
   if (!key) throw new Error("key needs a name, for example: key escape");
-  if (key === "escape") {
+  if (key === KEYBOARD__ESCAPE_KEY) {
     let overlays = 0;
     try {
       overlays = (live.appStatus().overlays ?? []).length;

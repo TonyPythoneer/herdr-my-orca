@@ -288,7 +288,7 @@ function activateCard(w: Workspace, g: GitInfo | null | undefined, unopened = fa
 }
 
 function dropIndicator(owner: SidebarCardOwner, pos: number): NativeElement {
-  const fromIndex = owner.pressed ? (owner.rowIndex?.get(owner.pressed) ?? -1) : -1;
+  const fromIndex = owner.pressedWorkspaceId ? (owner.rowIndex?.get(owner.pressedWorkspaceId) ?? -1) : -1;
   return div()
     .absolute()
     .left(12)
@@ -309,15 +309,15 @@ function dropIndicator(owner: SidebarCardOwner, pos: number): NativeElement {
 
 function pressCard(owner: SidebarCardOwner, w: Workspace, unopened = false): void {
   if (unopened) return;
-  owner.pressed = w.id;
-  owner.over = w.id;
+  owner.pressedWorkspaceId = w.id;
+  owner.dropTargetWorkspaceId = w.id;
 }
 
 function dragOverCard(owner: SidebarCardOwner, w: Workspace, cx: Context): void {
-  const source = spaces().find((s) => s.id === owner.pressed);
+  const source = spaces().find((s) => s.id === owner.pressedWorkspaceId);
   const over = source && (source.machine ?? null) === (w.machine ?? null) ? w.id : null;
-  if (owner.pressed !== null && owner.over !== over) {
-    owner.over = over;
+  if (owner.pressedWorkspaceId !== null && owner.dropTargetWorkspaceId !== over) {
+    owner.dropTargetWorkspaceId = over;
     owner.notify(cx);
   }
 }
@@ -335,16 +335,16 @@ function releaseCard(
   }
 
   if (e.click_count === 2) {
-    owner.pressed = null;
-    owner.over = null;
+    owner.pressedWorkspaceId = null;
+    owner.dropTargetWorkspaceId = null;
     run("space.rename", { id: w.id });
     owner.notify(cx);
     return;
   }
-  const from = owner.pressed;
-  const over = owner.over;
-  owner.pressed = null;
-  owner.over = null;
+  const from = owner.pressedWorkspaceId;
+  const over = owner.dropTargetWorkspaceId;
+  owner.pressedWorkspaceId = null;
+  owner.dropTargetWorkspaceId = null;
   if (from !== null && over === w.id && from !== w.id) {
     const index = spaces().findIndex((s) => s.id === w.id);
     if (index !== -1) run("space.move", { id: from, index: index + 1 });
@@ -566,8 +566,8 @@ export function workspaceCard(
 
       .when(on, (el) => el.bg("#3e3e3e").border_color("#f0f0f02e"))
 
-      .when(owner.pressed === w.id && owner.over !== w.id, (el) => el.opacity(0.5))
-      .when(owner.pressed !== null && owner.over === w.id && owner.pressed !== w.id, (el) =>
+      .when(owner.pressedWorkspaceId === w.id && owner.dropTargetWorkspaceId !== w.id, (el) => el.opacity(0.5))
+      .when(owner.pressedWorkspaceId !== null && owner.dropTargetWorkspaceId === w.id && owner.pressedWorkspaceId !== w.id, (el) =>
         el.child(dropIndicator(owner, pos ?? 0)),
       )
       .on_mouse_down("left", () => pressCard(owner, w, unopened))

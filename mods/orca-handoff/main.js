@@ -1,3 +1,4 @@
+import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "./keyboard.js";
 import { forkTabName } from "./fork-tab-name.js";
 import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { AGENT_HANDOFF_SPECS } from "./agent-catalog.js";
@@ -35,7 +36,10 @@ var HandoffDialog = class extends View {
 	copied = false;
 	busy = false;
 	statusMessage = "";
+	copyCloseTimer = null;
+	closed = false;
 	init(_props, cx) {
+		this.closed = false;
 		this.handle = cx.focus_handle();
 		this.handle.focus();
 		this.loading = true;
@@ -51,6 +55,11 @@ var HandoffDialog = class extends View {
 		this.resolveSource();
 		this.startCapture(cx);
 		if (this.action === "handoff") this.loadAgentCatalog(cx);
+	}
+	close() {
+		this.closed = true;
+		this.copyCloseTimer?.cancel();
+		this.copyCloseTimer = null;
 	}
 	resolveSource() {
 		const pane = panes().find((x) => x.pane === this.paneId || x.terminal === this.terminal);
@@ -73,6 +82,7 @@ var HandoffDialog = class extends View {
 		cx.spawn(async (taskCx) => {
 			try {
 				const entries = await knownAgents({ on: this.sourceMachine });
+				if (this.closed) return;
 				const previous = this.agentCatalog[this.selectedAgentIndex]?.id;
 				this.agentCatalog = entries.filter((agent) => agent.installed && agent.run?.length).map((agent) => ({
 					id: agent.key,
@@ -86,8 +96,10 @@ var HandoffDialog = class extends View {
 			} catch {
 				this.statusMessage = "Agent discovery unavailable; using standard launch commands";
 			} finally {
-				this.loadingAgents = false;
-				taskCx.notify();
+				if (!this.closed) {
+					this.loadingAgents = false;
+					taskCx.notify();
+				}
 			}
 		});
 	}
@@ -98,6 +110,7 @@ var HandoffDialog = class extends View {
 		}
 		cx.spawn(async (taskCx) => {
 			const res = await hc(["read", this.terminal]).catch(() => null);
+			if (this.closed) return;
 			this.capturedText = res && res.code === 0 && res.stdout ? res.stdout : "";
 			this.loading = false;
 			taskCx.notify();
@@ -128,7 +141,9 @@ var HandoffDialog = class extends View {
 		this.copied = true;
 		this.statusMessage = "Prompt copied to clipboard";
 		cx.notify();
-		cx.timer.after(600, () => {
+		this.copyCloseTimer?.cancel();
+		this.copyCloseTimer = cx.timer.after(600, () => {
+			this.copyCloseTimer = null;
 			closeOverlay(overlayId());
 		});
 	}

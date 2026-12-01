@@ -165,6 +165,25 @@ it("cmdWhere reports the canonical definition and runtime consumer for a UI ID",
   );
 });
 
+it("cmdWhere resolves a UI ID chosen by a conditional and one passed through a helper argument", () => {
+  const expected: Record<string, string> = {
+    "agent-launch-options--launch-agent-button": "src/components/agent-launch/agent-config-view.ts",
+    "agent-settings--launch-agent-button": "src/components/agent-launch/agent-config-view.ts",
+    "bottom-status-bar--hosts-segment":
+      "src/components/bottom-status-bar/native-bottom-status-bar.ts",
+  };
+  for (const [id, source] of Object.entries(expected)) {
+    logged.length = 0;
+    captureLog();
+    cmdWhere(index, { _: [id] });
+    releaseLog();
+    assert.ok(
+      logged.some((line) => line.includes(`source:  ${source}`)),
+      `${id} resolves to ${source}`,
+    );
+  }
+});
+
 it("cmdMod reports unknown mod", () => {
   captureLog();
   cmdMod(index, { _: ["nonexistent-mod"] });

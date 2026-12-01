@@ -96,7 +96,7 @@ beforeEach(() => {
 
 type FakeContext = {
   spawn: (fn: (cx?: AsyncContext) => unknown) => unknown;
-  timer: { every: (ms: number, fn: (cx: AsyncContext) => void) => void };
+  timer: { every: (ms: number, fn: (cx: AsyncContext) => void) => { cancel(): void } };
 };
 
 function asContext(fake: FakeContext): AsyncContext {
@@ -220,6 +220,7 @@ test("bottom navigation seeds the catalog model, then runs a requested task on t
       every(ms, fn) {
         assert.equal(ms, TICK_MS);
         every = fn;
+        return { cancel() {} };
       },
     },
   };
@@ -282,6 +283,7 @@ async function startRunner({
     timer: {
       every: (_ms, fn) => {
         every = fn;
+        return { cancel() {} };
       },
     },
   };
@@ -450,7 +452,7 @@ test("a page's scan request runs one cycle, and other commands run nothing", asy
   host.__herdrExec = async () => ({ stdout: "", stderr: "", code: 0 });
   const cx: FakeContext = {
     spawn: (fn) => jobs.push(fn),
-    timer: { every: () => {} },
+    timer: { every: () => ({ cancel() {} }) },
   };
   new BottomNavigation().init({}, asContext(cx));
   await jobs[1]!();
@@ -458,4 +460,23 @@ test("a page's scan request runs one cycle, and other commands run nothing", asy
   void jobs[0]!(asContext(cx));
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(jobs.length, before + 1);
+});
+
+test("closing stops the task scan loop and cancels its timer", async () => {
+  const jobs: Array<(cx?: AsyncContext) => unknown> = [];
+  let deliver!: (command: string) => void;
+  let cancelled = false;
+  host.__herdrNextCommand = () => new Promise((resolve) => (deliver = resolve));
+  const cx: FakeContext = {
+    spawn: (fn) => jobs.push(fn),
+    timer: { every: () => ({ cancel: () => (cancelled = true) }) },
+  };
+  const view = new BottomNavigation();
+  view.init({}, asContext(cx));
+  const commandLoop = jobs[0]!(asContext(cx));
+  view.close();
+  deliver(SCAN_COMMAND);
+  await commandLoop;
+  assert.equal(cancelled, true);
+  assert.equal(jobs.length, 2);
 });

@@ -1,4 +1,5 @@
 import { PANE__COMMAND_ID } from "../../config/definitions/pane-commands.js";
+import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "../../config/system-settings/keyboard.js";
 import {
   HEADER__CLOSE_DIALOG_ID,
   HEADER__CLOSE_TAB_CANCEL_BUTTON_ID,
@@ -186,10 +187,10 @@ export function renderCloseDialog(view: DialogView, cx: AsyncContext) {
     .id(HEADER__CLOSE_DIALOG_ID)
     .track_focus(view.handle)
     .on_key_down((e, keyCx) => {
-      if (e.key === "enter") {
+      if (e.key === KEYBOARD__ENTER_KEY) {
         keyCx.stop_propagation();
         confirm();
-      } else if (e.key === "escape") {
+      } else if (e.key === KEYBOARD__ESCAPE_KEY) {
         keyCx.stop_propagation();
         cancel();
       }

@@ -194,8 +194,9 @@ async function runCycle(state: RunnerState): Promise<void> {
   publishState(state);
 }
 
-export function startTaskRunner(cx: AsyncContext): void {
-  if (checking()) return;
+export function startTaskRunner(cx: AsyncContext): () => void {
+  if (checking()) return () => {};
+  let active = true;
 
   const state: RunnerState = {
     text: undefined,
@@ -209,7 +210,7 @@ export function startTaskRunner(cx: AsyncContext): void {
   };
 
   const tick = (tickCx: AsyncContext): void => {
-    if (state.busy) return;
+    if (!active || state.busy) return;
     state.busy = true;
     tickCx.spawn(async () => {
       try {
@@ -222,12 +223,18 @@ export function startTaskRunner(cx: AsyncContext): void {
     });
   };
 
-  cx.timer.every(BOTTOM_NAVIGATION__TICK_INTERVAL_MS, (timerCx) => tick(timerCx));
+  const timer = cx.timer.every(BOTTOM_NAVIGATION__TICK_INTERVAL_MS, (timerCx) => tick(timerCx));
 
   cx.spawn(async (jobCx) => {
-    for (;;) {
-      if ((await nextCommand()) === SCAN_COMMAND) tick(jobCx);
+    while (active) {
+      const command = await nextCommand();
+      if (!active) return;
+      if (command === SCAN_COMMAND) tick(jobCx);
     }
   });
   tick(cx);
+  return () => {
+    active = false;
+    timer.cancel();
+  };
 }

@@ -1,3 +1,4 @@
+import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "./keyboard.js";
 import { directory } from "./directory-listing.js";
 import { customizeApps, openInApps, openWithApp } from "./open-in-apps.js";
 import { HERDR__COMMAND_ID } from "./herdr-commands.js";
@@ -254,6 +255,7 @@ var Files = class extends View {
 	searchTimer;
 	searchGeneration;
 	nfTimer;
+	refreshTimer;
 	context;
 	root;
 	on;
@@ -261,6 +263,9 @@ var Files = class extends View {
 	limited;
 	loading;
 	watched;
+	closed;
+	folderWatch;
+	watchGeneration;
 	file;
 	fileError;
 	code;
@@ -298,10 +303,14 @@ var Files = class extends View {
 		this.nfMap = null;
 		this.nfCollapsed =                 new Set();
 		this.nfLoading = false;
+		this.closed = false;
+		this.folderWatch = null;
+		this.watchGeneration = 0;
+		this.refreshTimer = null;
 		this.initSearchInputs();
 		this.initPromptInput();
 		this.refresh(cx);
-		cx.timer.every(FILES__REFRESH_INTERVAL_MS, (timerCx) => this.refresh(timerCx));
+		this.refreshTimer = cx.timer.every(FILES__REFRESH_INTERVAL_MS, (timerCx) => this.refresh(timerCx));
 		this.listenForCommands(cx);
 	}
 	initSearchInputs() {
@@ -344,8 +353,9 @@ var Files = class extends View {
 	}
 	listenForCommands(cx) {
 		cx.spawn(async (taskCx) => {
-			for (;;) {
+			while (!this.closed) {
 				const c = await nextCommand();
+				if (this.closed) return;
 				if (c) try {
 					await this.command(c, taskCx);
 				} catch {}
@@ -355,18 +365,30 @@ var Files = class extends View {
 	}
 	watch(root, cx) {
 		if (this.on || this.watched === root) return;
+		this.stopWatching();
 		this.watched = root;
+		const generation = ++this.watchGeneration;
 		const context = this.context;
 		cx.spawn(async (taskCx) => {
 			try {
-				while (this.context === context) {
-					await watchFolder(root);
-					if (this.current(context)) this.refresh(taskCx);
+				while (this.watchGeneration === generation && this.context === context) {
+					const watch = watchFolder(root);
+					this.folderWatch = watch;
+					await watch;
+					if (this.watchGeneration === generation && this.current(context)) this.refresh(taskCx);
 				}
 			} catch {
-				if (this.context === context) this.watched = null;
+				if (this.watchGeneration === generation) this.watched = null;
+			} finally {
+				if (this.watchGeneration === generation) this.folderWatch = null;
 			}
 		});
+	}
+	stopWatching() {
+		this.watchGeneration++;
+		this.watched = null;
+		this.folderWatch?.cancel();
+		this.folderWatch = null;
 	}
 	current(context) {
 		return context !== null && context !== null && this.context === context && workspaceKey() === context.key;
@@ -420,7 +442,7 @@ var Files = class extends View {
 		this.selected = null;
 		this.visible = [];
 		this.show(null);
-		this.watched = null;
+		this.stopWatching();
 		this.error = null;
 		this.limited = false;
 		this.loading = false;
@@ -431,6 +453,7 @@ var Files = class extends View {
 		}
 	}
 	refresh(cx) {
+		if (this.closed) return;
 		const { cwd, on } = location(), next = workspaceKey();
 		if (next !== this.context?.key) this.switchWorkspace({
 			cwd,
@@ -655,6 +678,14 @@ var Files = class extends View {
 		});
 	}
 	async close() {
+		this.closed = true;
+		this.stopWatching();
+		this.refreshTimer?.cancel();
+		this.refreshTimer = null;
+		this.searchTimer?.cancel();
+		this.searchTimer = null;
+		this.nfTimer?.cancel();
+		this.nfTimer = null;
 		await this.flush();
 	}
 	show(path, cx) {
@@ -1214,8 +1245,8 @@ var Files = class extends View {
 		}).child(prompt.busy ? "Saving…" : "Save"));
 	}
 	menuItem(t, item) {
-		const { identity, label, icon, name, shortcut, destructive = false, chevron = false, onClick, track } = item;
-		return h_flex().id(`${FILES__CONTEXT_MENU_ITEM_ID_PREFIX}${identity}`).h(26).flex_none().px(8).gap(8).items_center().rounded(6).cursor_pointer().hover((s) => s.bg(t.hover)).on_click((_e, cx) => onClick ? onClick() : this.act(name, cx)).on_mouse_move((e) => {
+		const { identity, label, icon, name, shortcut, destructive = false, chevron = false, onActivate, track } = item;
+		return h_flex().id(`${FILES__CONTEXT_MENU_ITEM_ID_PREFIX}${identity}`).h(26).flex_none().px(8).gap(8).items_center().rounded(6).cursor_pointer().hover((s) => s.bg(t.hover)).on_click((_e, cx) => onActivate ? onActivate() : this.act(name, cx)).on_mouse_move((e) => {
 			if (track) {
 				track(e);
 				if (!shared("orca-files.openIn")) this.openIn();
@@ -1249,7 +1280,7 @@ var Files = class extends View {
 					};
 				}
 			},
-			onClick: () => {
+			onActivate: () => {
 				if (!shared("orca-files.openIn")) this.openIn();
 			}
 		})).child(item("reveal", revealLabel, "external-link", "reveal")).child(sep()).child(item("rename", "Rename", "pencil", "rename")).child(item("delete", "Delete", "trash", "delete", { destructive: true }));
@@ -1299,7 +1330,7 @@ var Files = class extends View {
 			});
 		}
 		const close = () => closeOpenInPopup(menu);
-		const row = (identity, label, onClick, icon = "folder-open") => h_flex().id(`${FILES__OPEN_IN_APP_ITEM_ID_PREFIX}${identity}`).h(26).flex_none().px(8).gap(8).items_center().rounded(6).cursor_pointer().hover((s) => s.bg(t.hover)).on_click(onClick).child(svg(sharedAsset(`mods/orca-files/${icon ?? "folder-open"}.svg`)).size(14).flex_none().text_color(t.muted)).child(div().flex_1().text_color(t.foreground).child(label));
+		const row = (identity, label, onActivate, icon = "folder-open") => h_flex().id(`${FILES__OPEN_IN_APP_ITEM_ID_PREFIX}${identity}`).h(26).flex_none().px(8).gap(8).items_center().rounded(6).cursor_pointer().hover((s) => s.bg(t.hover)).on_click(onActivate).child(svg(sharedAsset(`mods/orca-files/${icon ?? "folder-open"}.svg`)).size(14).flex_none().text_color(t.muted)).child(div().flex_1().text_color(t.foreground).child(label));
 		return v_flex().id(FILES__OPEN_IN_MENU_ID).w_full().min_h(0).p(4).bg(t.popover).text_size(FILE_EXPLORER__MENU_TEXT_SIZE_PX).text_color(t.foreground).children(this.openApps.map((a) => row(a.app, a.label, () => {
 			openWithApp(a.app, full);
 			close();

@@ -1,4 +1,5 @@
 import { MOD__ORCA_WORKSPACE_SETTINGS_ID } from "../../config/definitions/mod-ids.js";
+import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "../../config/system-settings/keyboard.js";
 import {
   WORKSPACE_OPTIONS__OPTION_ID_PREFIX,
   WORKSPACE_SETTINGS__ADD_PROJECT_BUTTON_ID,
@@ -746,10 +747,10 @@ export default class Nav extends View {
           this.at = rows.indexOf(nav[next]);
         } else if (e.key === "home") this.at = rows.indexOf(nav[0]);
         else if (e.key === "end") this.at = rows.indexOf(nav[nav.length - 1]);
-        else if (e.key === "enter" || e.key === "space") {
+        else if (e.key === KEYBOARD__ENTER_KEY || e.key === "space") {
           const row = rows[this.at];
           if (row) this.act(row, eventCx);
-        } else if (e.key === "escape") closeOverlay(props()?.overlay);
+        } else if (e.key === KEYBOARD__ESCAPE_KEY) closeOverlay(props()?.overlay);
         else return;
         eventCx.notify();
       })

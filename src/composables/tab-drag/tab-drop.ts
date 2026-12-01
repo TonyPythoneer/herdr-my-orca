@@ -10,7 +10,6 @@ import {
   shared,
   setShared,
   spaces,
-  writeTextFile,
   type PaneInfo,
 } from "herdr";
 import { edgeZone, type Box, type Zone } from "./drop-zone.js";
@@ -18,7 +17,6 @@ import { find, layoutTree, scaledWidth, visibleSize, zoomOf } from "../tab-bar/h
 import type { Point } from "../../services/desktop/layout-types.js";
 import {
   TAB_DRAG__DROP_STILL_TICK_COUNT,
-  TAB_DRAG__INITIAL_TRACE_TICK_COUNT,
   TAB_DRAG__LEFT_SIDEBAR_FALLBACK_PX,
   TAB_DRAG__MOUNT_POLL_LIMIT,
   TAB_DRAG__POLL_INTERVAL_MS,
@@ -53,18 +51,12 @@ export type GlobalWindow = {
   mouse_position(): Point;
 };
 
-let dropSeq = 0;
 let dropDrag: DropRecord | null = null;
 let pollTimer: Task | null = null;
 
 export function globalWindow(): GlobalWindow | undefined {
   const host: { window?: unknown } = globalThis;
   return host.window as GlobalWindow | undefined;
-}
-
-export function dropTrace(event: string, detail: unknown): void {
-  const path = `/tmp/drop-${String(Date.now())}-${dropSeq++}-${event}.json`;
-  writeTextFile(path, JSON.stringify({ event, detail }, null, 1), null).catch(() => {});
 }
 
 export function currentDrop(): DropRecord | null {
@@ -130,7 +122,7 @@ function trackPointer(record: DropRecord, at: Point): void {
 }
 
 export function pollDrop(cx: AsyncContext): void {
-  const poll = { lastZone: null as Zone | null, seq: 0 };
+  const poll = { lastZone: null as Zone | null };
   stopDropPoll();
   pollTimer = cx.timer.every(TAB_DRAG__POLL_INTERVAL_MS, (tickCx) => {
     const record = dropDrag;
@@ -160,13 +152,11 @@ function sampleDrop(
   record: DropRecord,
   at: Point,
   tabBar: DropTabBar,
-  poll: { lastZone: Zone | null; seq: number },
+  poll: { lastZone: Zone | null },
 ): Zone | null {
   const panel = { left: tabBar.x, top: tabBar.y, width: tabBar.width, height: tabBar.height };
   const inside = containsPointer(panel, at);
   const zone = inside ? edgeZone(panel, at, tabBar.tabBarHeight) : null;
-  if (poll.seq++ < TAB_DRAG__INITIAL_TRACE_TICK_COUNT || zone !== poll.lastZone)
-    dropTrace("poll", { at, zone, inside });
   trackPointer(record, at);
   if (zone !== poll.lastZone) {
     poll.lastZone = zone;
@@ -183,7 +173,6 @@ function keepTerminal(args: { terminal: string; place?: string }): { pane?: stri
 function whenParked(
   cx: AsyncContext,
   terminal: string,
-  timeoutEvent: string,
   keep: (tickCx: AsyncContext) => void,
 ): void {
   let ticks = 0;
@@ -192,8 +181,7 @@ function whenParked(
     const attached = (panes() ?? []).some((p) => p.terminal === terminal);
     if (attached && ticks < TAB_DRAG__MOUNT_POLL_LIMIT) return;
     cancelTimer(timer);
-    if (attached) dropTrace(timeoutEvent, { terminal });
-    else keep(tickCx);
+    if (!attached) keep(tickCx);
   });
 }
 
@@ -216,7 +204,6 @@ function swapWhenMounted(
     const pane = targetPane ?? current.find((p) => p.terminal === terminal)?.pane;
     if (pane) {
       run(PANE__COMMAND_ID.swap, { direction, pane });
-      dropTrace("move-swap", { pane, direction });
     }
   });
 }
@@ -241,12 +228,10 @@ export function moveTabToSplit(
   const fromTerminal = fromTerminalHint ?? sourceTerminal(fromTabId, allPanes);
   if (!fromTerminal) return;
   run(HERDR__COMMAND_ID.terminalPark, { terminal: fromTerminal });
-  dropTrace("move-park", { terminal: fromTerminal, fromTab: fromTabId, zone });
   if (!cx) return;
   const place = zone === "left" || zone === "right" ? "right" : "down";
-  whenParked(cx, fromTerminal, "move-park-timeout", (tickCx) => {
+  whenParked(cx, fromTerminal, (tickCx) => {
     const res = keepTerminal({ terminal: fromTerminal, place });
-    dropTrace("move-keep", { terminal: fromTerminal, place, res });
     if (zone === "left" || zone === "up") swapWhenMounted(tickCx, fromTerminal, zone, res?.pane);
   });
 }
@@ -260,16 +245,13 @@ export function unsplitPaneToTab(
   const targetTerminal = terminal ?? allPanes.find((p) => p.pane === paneId)?.terminal;
   if (!targetTerminal) return;
   run(HERDR__COMMAND_ID.terminalPark, { terminal: targetTerminal });
-  dropTrace("unsplit-park", { terminal: targetTerminal });
   if (!cx) return;
-  whenParked(cx, targetTerminal, "unsplit-park-timeout", () => {
-    const res = keepTerminal({ terminal: targetTerminal, place: "tab" });
-    dropTrace("unsplit-keep", { terminal: targetTerminal, res });
+  whenParked(cx, targetTerminal, () => {
+    keepTerminal({ terminal: targetTerminal, place: "tab" });
   });
 }
 
 export function dropResolve(zone: Zone | null | undefined, cx: AsyncContext | undefined): void {
-  dropTrace("resolve", { zone });
   const drag = dropDrag ?? (shared(DROP_KEY) as DropRecord | undefined);
   if (!drag) return;
   const overlay = drag.overlay;
@@ -307,15 +289,13 @@ export function panelRect(
 export function handOffToDropOverlay(
   input: {
     rect: Box & { tabBarHeight: number };
-    press: Point;
-    at: Point;
     tab?: string | null;
     terminal?: string | null;
     pane?: string | null;
   },
   cx: AsyncContext,
 ): void {
-  const { rect, press, at } = input;
+  const { rect } = input;
   const record: DropRecord = {
     tab: input.tab,
     terminal: input.terminal,
@@ -329,7 +309,6 @@ export function handOffToDropOverlay(
     },
   };
   setDragRecord(record);
-  dropTrace("handoff", { press, at, rect });
   const bodyTop = rect.top + rect.tabBarHeight;
   const bodyHeight = Math.max(1, rect.height - rect.tabBarHeight);
   record.overlay = openOverlay({

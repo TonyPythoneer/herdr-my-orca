@@ -1,5 +1,6 @@
 import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { MOD__ORCA_AGENT_FLYOUT_ID } from "./mod-ids.js";
+import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "./keyboard.js";
 import { NEW_TAB_MENU__BACK_TO_AGENT_LIST_ID, NEW_TAB_MENU__MODEL_PICKER_ID, NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX, NEW_TAB_MENU__NEW_TERMINAL_TAB_ID, NEW_TAB_MENU__OPEN_AGENT_SETTINGS_ID, NEW_TAB_MENU__POPUP_ID, NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX, NEW_TAB_MENU__TIP_ID_PREFIX } from "./new-tab-menu-ids.js";
 import { NEW_TAB_MENU__ASSET_PATHS } from "./new-tab-menu-assets.js";
 import { FREEBUFF__AGENT_NAME, FREEBUFF__APP_ID, FREEBUFF__TERMINAL_LABEL } from "./freebuff.js";
@@ -100,6 +101,7 @@ var NewMenu = class extends View {
 	catalog = createNewTabMenuAgentCatalog();
 	modelSelection = createNewTabMenuModelSelection();
 	at = 0;
+	closed = false;
 	agentAt = 0;
 	tipHot = null;
 	handle;
@@ -113,7 +115,11 @@ var NewMenu = class extends View {
 	hoverAgent = null;
 	menuEdge = null;
 	rowEdge = null;
+	close() {
+		this.closed = true;
+	}
 	init(_props, cx) {
+		this.closed = false;
 		this.at = 0;
 		this.agentAt = 0;
 		this.tipHot = null;
@@ -135,11 +141,13 @@ var NewMenu = class extends View {
 		this.restoreFirstPaint(machine, inventory);
 		cx.spawn((taskCx) => this.loadManager(taskCx));
 		if (!checking()) cx.spawn(async (taskCx) => {
-			this.freebuff = await detectFreebuff(exec, machine);
+			const freebuff = await detectFreebuff(exec, machine);
+			if (this.closed) return;
+			this.freebuff = freebuff;
 			taskCx.notify();
 		});
 		cx.spawn(async (taskCx) => {
-			if (await this.catalog.refresh(machine, inventory?.agents ?? restored.cached ?? null, () => this.machine === machine)) taskCx.notify();
+			if (await this.catalog.refresh(machine, inventory?.agents ?? restored.cached ?? null, () => this.machine === machine) && !this.closed) taskCx.notify();
 		});
 	}
 	restoreFirstPaint(machine, inventory) {
@@ -154,6 +162,7 @@ var NewMenu = class extends View {
 	}
 	async loadManager(taskCx) {
 		const manager = await readManagerSettings();
+		if (this.closed) return;
 		this.disabled = this.machine ?                 new Set() : manager.disabled;
 		this.herdrEnv = manager.herdrEnv;
 		if (!this.machine) disabledAgents = new Set(this.disabled);
@@ -314,7 +323,7 @@ var NewMenu = class extends View {
 		if (request === null) return;
 		cx.spawn(async (taskCx) => {
 			await this.modelSelection.load(agent, request);
-			taskCx.notify();
+			if (!this.closed) taskCx.notify();
 		});
 	}
 	back() {
@@ -534,13 +543,13 @@ var NewMenu = class extends View {
 			cx.notify();
 		})).opacity(enabled ? 1 : NEW_TAB_MENU__DISABLED_AGENT_ARROW_OPACITY).child(svg(dir < 0 ? "mods/orca-assets/chevron-left--orca-header.svg" : "mods/orca-assets/chevron-right--orca-header.svg").size(14).flex_none().text_color(t.muted));
 	}
-	row(row, i, t, onClick) {
+	row(row, i, t, onActivate) {
 		const id = row.id === "back" ? NEW_TAB_MENU__BACK_TO_AGENT_LIST_ID : `${NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX}${row.id}`;
 		return v_flex().when(row.sep, (el) => el.child(div().mx(6).my(5).h(1).bg(t.border))).child(h_flex().id(id).h(32).px(8).gap(8).rounded(7).items_center().whitespace_nowrap().font_medium().text_color(row.disabled ? t.dim : t.foreground).when(i === this.at && !row.disabled, (el) => el.bg(t.selected)).when(!row.disabled, (el) => el.on_hover((hovered, cx) => {
 			if (!hovered || i < 0 || this.at === i) return;
 			this.at = i;
 			cx.notify();
-		}).on_click((_e, cx) => onClick ? onClick(cx) : this.choose(i, cx))).child(this.icon(row, 16, t)).child(div().flex_1().min_w(0).truncate().child(row.label)).child(div().flex_none().pl(16).max_w(110).truncate().text_color(t.muted).child(row.hint ?? "")));
+		}).on_click((_e, cx) => onActivate ? onActivate(cx) : this.choose(i, cx))).child(this.icon(row, 16, t)).child(div().flex_1().min_w(0).truncate().child(row.label)).child(div().flex_none().pl(16).max_w(110).truncate().text_color(t.muted).child(row.hint ?? "")));
 	}
 	handleKeyDown(e, cx, picking) {
 		if (e.key === "down" || e.key === "right") this.move(1);

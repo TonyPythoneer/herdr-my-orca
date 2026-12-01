@@ -63,7 +63,7 @@ export function agentSettingsOpen(): boolean {
 
 export function agentListOwner(): AgentListOwner {
   return {
-    agentListHover: null,
+    hoveredAgentId: null,
     agentListControlHover: null,
     agentListDrag: null,
     agentListDisplayed: {},

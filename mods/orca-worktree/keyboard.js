@@ -1,0 +1,4 @@
+const KEYBOARD__ENTER_KEY = "enter";
+const KEYBOARD__ESCAPE_KEY = "escape";
+
+export { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY };

@@ -1,3 +1,4 @@
+import { SettingsToggleSwitch } from "./settings-toggle-switch.js";
 import { PERMISSION_LABELS } from "./permissions.js";
 import { defaultPermissionItems, permissionSelect } from "./permission-menu.js";
 import { permissionSummary } from "./permission-plan.js";
@@ -18,8 +19,14 @@ function environmentDescription(t) {
 	return v_flex().flex_1().min_w(0).gap(3).child(div().text_size(13).font_semibold().text_color(t.foreground).child("Agent environment")).child(div().text_size(11).line_height("16px").text_color(t.muted).child("Adds HERDR_ENV=1 to new agent commands, so tools can tell they are running inside Herdr."));
 }
 function environmentSwitch(owner, t, on) {
-	const disabled = owner.herdrEnvSaving || owner.persisting || owner.managerError;
-	return div().id(AGENT_SETTINGS__HERDR_ENVIRONMENT_TOGGLE_ID).w(36).h(20).flex_none().flex().items_center().p(2).rounded_full().bg(on ? t.foreground : t.input).when(disabled, (el) => el.opacity(AGENT_SETTINGS__DISABLED_OPACITY)).when(!disabled, (el) => el.cursor_pointer()).role("switch").checked(on).accessibility_label("Add HERDR_ENV=1 to new agent commands").tooltip(owner.herdrEnvSaving ? "Saving…" : "Add HERDR_ENV=1 to new agent commands").when(!disabled, (el) => el.on_click((_event, cx) => owner.setHerdrEnv(!on, cx))).child(h_flex().w_full().items_center().when(on, (el) => el.justify_end()).when(!on, (el) => el.justify_start()).child(div().size(16).rounded_full().bg(on ? t.background : t.muted)));
+	const disabled = Boolean(owner.herdrEnvSaving || owner.persisting || owner.managerError);
+	return SettingsToggleSwitch(AGENT_SETTINGS__HERDR_ENVIRONMENT_TOGGLE_ID, "Add HERDR_ENV=1 to new agent commands", {
+		t,
+		checked: on,
+		disabled,
+		tooltip: owner.herdrEnvSaving ? "Saving…" : "Add HERDR_ENV=1 to new agent commands",
+		onActivate: (_event, cx) => owner.setHerdrEnv(!on, cx)
+	});
 }
 function permissionsCardView(owner, rows, t, compact = false) {
 	const permissions = owner.currentPermissions(rows);
@@ -279,7 +286,7 @@ function settingsRoot(owner, viewport, header, body, t) {
 		owner.width = size.width;
 		if (!anchor && wasNarrow !== size.width < 520) sizeCx.notify();
 	}).child(div().id(AGENT_SETTINGS__KEYBOARD_FOCUS_TARGET_ID).size(0).flex_none().track_focus(owner.handle).on_key_down((event, keyCx) => {
-		if (owner.onKey(event, keyCx)) keyCx.stop_propagation();
+		if (owner.handleKeyDown(event, keyCx)) keyCx.stop_propagation();
 	})).child(v_flex().id(AGENT_SETTINGS__SCROLL_AREA_VIEWPORT_ID).w_full().min_w(0).min_h(0).overflow_y_scrollbar().flex_1().when(anchor, (element) => anchorLayout(element, anchor, zoom, currentLeft)).child(header).child(body));
 }
 function settingsPageView(owner, t, cx) {

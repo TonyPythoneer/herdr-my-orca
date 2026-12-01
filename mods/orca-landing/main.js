@@ -1,6 +1,7 @@
 import { WELCOME_PAGE__SHARED_ASSET_PATHS } from "./welcome-page-assets.js";
 import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { MOD__ORCA_TAB_DROPDOWN_ID } from "./mod-ids.js";
+import { DialogButton } from "./dialog-button.js";
 import { themeColor } from "./theme-color.js";
 import { WELCOME_PAGE__ADD_PROJECT_BUTTON_ID, WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID } from "./welcome-page-ids.js";
 import { WELCOME_PAGE__ACTION_BUTTON_GAP_PX, WELCOME_PAGE__ACTION_BUTTON_HEIGHT_PX, WELCOME_PAGE__ACTION_BUTTON_PADDING_X_PX, WELCOME_PAGE__ACTION_BUTTON_RADIUS_PX, WELCOME_PAGE__ACTION_ROW_GAP_PX, WELCOME_PAGE__BRAND_MARK_RADIUS_PX, WELCOME_PAGE__BRAND_MARK_SIZE_PX, WELCOME_PAGE__BRAND_MARK_TEXT_SIZE_PX, WELCOME_PAGE__COLUMN_GAP_PX, WELCOME_PAGE__COLUMN_PADDING_X_PX, WELCOME_PAGE__COLUMN_PADDING_Y_PX, WELCOME_PAGE__COLUMN_WIDTH_PX, WELCOME_PAGE__CREATE_MENU_WIDTH_PX, WELCOME_PAGE__HEADING_TEXT_SIZE_PX, WELCOME_PAGE__ICON_SIZE_PX, WELCOME_PAGE__KEYCAP_HEIGHT_PX, WELCOME_PAGE__KEYCAP_MIN_WIDTH_PX, WELCOME_PAGE__KEYCAP_PADDING_X_PX, WELCOME_PAGE__KEYCAP_PADDING_Y_PX, WELCOME_PAGE__KEYCAP_RADIUS_PX, WELCOME_PAGE__KEYCAP_ROW_GAP_PX, WELCOME_PAGE__SHORTCUT_LIST_GAP_PX, WELCOME_PAGE__SHORTCUT_LIST_MARGIN_TOP_PX, WELCOME_PAGE__SHORTCUT_ROW_GAP_PX, WELCOME_PAGE__SHORTCUT_ROW_WIDTH_PX, WELCOME_PAGE__TEXT_BODY_PX, WELCOME_PAGE__TEXT_SMALL_PX } from "./welcome-page-layout.js";
@@ -53,8 +54,22 @@ function keysFor(action) {
 function brandMark() {
 	return div().size(80).flex_none().flex().items_center().justify_center().rounded(16).border_1().border_color(BRAND_BORDER).bg(BRAND_BACKGROUND).child(div().text_size(16).font_bold().text_color(BRAND_FOREGROUND).child("HERDR"));
 }
-function actionButton(id, icon, label, handleClick, t) {
-	return h_flex().id(id).flex_none().h(36).px(16).gap(6).items_center().rounded(6).border_1().border_color(t.border).bg(BUTTON_BACKGROUND).text_size(14).font_medium().text_color(t.foreground).cursor_pointer().role("button").accessibility_label(label).hover((s) => s.bg(BUTTON_HOVER_BACKGROUND)).on_click(handleClick).child(svg(sharedAsset(`${WELCOME_PAGE_ASSET_DIR}/${icon}.svg`)).size(14).flex_none()).child(label);
+function actionButton(id, icon, label, onActivate, t) {
+	return DialogButton(id, label, {
+		t,
+		h: 36,
+		px: 16,
+		gap: 6,
+		rounded: 6,
+		size: 14,
+		medium: true,
+		border: t.border,
+		bg: BUTTON_BACKGROUND,
+		color: t.foreground,
+		hoverBg: BUTTON_HOVER_BACKGROUND,
+		icon: svg(sharedAsset(`${WELCOME_PAGE_ASSET_DIR}/${icon}.svg`)).size(14).flex_none(),
+		onActivate
+	});
 }
 function actionRow(t) {
 	return h_flex().items_center().justify_center().gap(10).child(actionButton(WELCOME_PAGE__ADD_PROJECT_BUTTON_ID, "folder-plus", "Add project", () => run(ACTION.newSpace), t)).child(actionButton(WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID, "git-branch-plus", CREATE_WORKSPACE, () => openOverlay({

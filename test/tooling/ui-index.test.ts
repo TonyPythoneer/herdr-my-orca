@@ -107,7 +107,12 @@ it("a DialogButton call site names its id and label for the index", () => {
 });
 
 it("the shared control names are one list, used by both the reader and the audit", () => {
-  assert.deepEqual(SHARED_CONTROLS, ["IconButton", "DialogButton"]);
+  assert.deepEqual(SHARED_CONTROLS, [
+    "IconButton",
+    "DialogButton",
+    "ToggleSwitch",
+    "SettingsToggleSwitch",
+  ]);
 });
 
 it("the removed new-workspace IconButton is absent from the index", () => {
@@ -449,4 +454,17 @@ it("the historical mod-owner map points only to surviving canonical owners", () 
   ) as Record<string, string>;
   for (const [legacy, owner] of Object.entries(owners))
     assert.ok(existsSync(join(ROOT, owner)), `${legacy} points to missing owner ${owner}`);
+});
+
+it("a fully expanded runtime id resolves to the control that builds its template", () => {
+  const hit = findEntity(index, "agent-settings--agent-enable-switch-claude");
+  assert.equal(hit?.file, "src/components/left-sidebar/agent-list-view.ts");
+  assert.equal(findEntity(index, "agent-settings--no-such-control-claude"), null);
+});
+
+it("the sidebar enable switch is indexed as a control through the shared ToggleSwitch", () => {
+  const item = index.components.find((entry) => entry.name === "AgentAvailabilitySwitch");
+  assert.equal(item?.kind, "control");
+  assert.deepEqual(item?.roles, ["switch"]);
+  assert.ok(item?.ids.some((id) => id.startsWith("agent-settings--agent-enable-switch-")));
 });

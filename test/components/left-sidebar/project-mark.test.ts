@@ -5,7 +5,7 @@ import {
   setAgentConfigRuntime,
 } from "../../support/agent-config-runtime.js";
 import { fakeCx } from "../../support/fake-async-context.js";
-import { repoMark } from "../../../src/components/left-sidebar/repo-mark.js";
+import { repoMark } from "../../../src/components/left-sidebar/project-mark.js";
 import { avatarFile, ensureAvatar } from "../../../src/services/projects/project.js";
 
 vi.mock("herdr", () => ({

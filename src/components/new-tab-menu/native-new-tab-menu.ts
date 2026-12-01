@@ -1,6 +1,10 @@
 import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { MOD__ORCA_AGENT_FLYOUT_ID } from "../../config/definitions/mod-ids.js";
 import {
+  KEYBOARD__ENTER_KEY,
+  KEYBOARD__ESCAPE_KEY,
+} from "../../config/system-settings/keyboard.js";
+import {
   NEW_TAB_MENU__BACK_TO_AGENT_LIST_ID,
   NEW_TAB_MENU__MODEL_PICKER_ID,
   NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX,
@@ -289,6 +293,7 @@ export default class NewMenu extends View {
   catalog = createNewTabMenuAgentCatalog();
   modelSelection = createNewTabMenuModelSelection();
   at = 0;
+  closed = false;
   agentAt = 0;
   tipHot: string | null = null;
   handle!: FocusHandle;
@@ -303,7 +308,12 @@ export default class NewMenu extends View {
   menuEdge: MenuEdge | null = null;
   rowEdge: Edge | null = null;
 
+  close(): void {
+    this.closed = true;
+  }
+
   init(_props: unknown, cx: AsyncContext): void {
+    this.closed = false;
     this.at = 0;
     this.agentAt = 0;
     this.tipHot = null;
@@ -328,7 +338,9 @@ export default class NewMenu extends View {
     cx.spawn((taskCx) => this.loadManager(taskCx));
     if (!checking()) {
       cx.spawn(async (taskCx) => {
-        this.freebuff = await detectFreebuff(exec, machine);
+        const freebuff = await detectFreebuff(exec, machine);
+        if (this.closed) return;
+        this.freebuff = freebuff;
         taskCx.notify();
       });
     }
@@ -338,7 +350,7 @@ export default class NewMenu extends View {
         inventory?.agents ?? restored.cached ?? null,
         () => this.machine === machine,
       );
-      if (changed) taskCx.notify();
+      if (changed && !this.closed) taskCx.notify();
     });
   }
 
@@ -356,6 +368,7 @@ export default class NewMenu extends View {
 
   async loadManager(taskCx: Context): Promise<void> {
     const manager = await readManagerSettings();
+    if (this.closed) return;
     this.disabled = this.machine ? new Set() : manager.disabled;
     this.herdrEnv = manager.herdrEnv;
     if (!this.machine) disabledAgents = new Set(this.disabled);
@@ -535,7 +548,7 @@ export default class NewMenu extends View {
     if (request === null) return;
     cx.spawn(async (taskCx) => {
       await this.modelSelection.load(agent, request);
-      taskCx.notify();
+      if (!this.closed) taskCx.notify();
     });
   }
 
@@ -969,7 +982,7 @@ export default class NewMenu extends View {
       );
   }
 
-  row(row: MenuRow, i: number, t: MenuTheme, onClick?: (cx: Context) => void): NativeElement {
+  row(row: MenuRow, i: number, t: MenuTheme, onActivate?: (cx: Context) => void): NativeElement {
     const id =
       row.id === "back"
         ? NEW_TAB_MENU__BACK_TO_AGENT_LIST_ID
@@ -1003,7 +1016,7 @@ export default class NewMenu extends View {
                 this.at = i;
                 cx.notify();
               })
-              .on_click((_e, cx) => (onClick ? onClick(cx) : this.choose(i, cx))),
+              .on_click((_e, cx) => (onActivate ? onActivate(cx) : this.choose(i, cx))),
           )
           .child(this.icon(row, NEW_TAB_MENU__MENU_ROW_ICON_SIZE_PX, t))
           .child(div().flex_1().min_w(0).truncate().child(row.label))
@@ -1024,8 +1037,8 @@ export default class NewMenu extends View {
     else if (e.key === "up" || e.key === "left") this.move(-1);
     else if (e.key === "home") this.edge(false);
     else if (e.key === "end") this.edge(true);
-    else if (e.key === "enter" || e.key === "space") this.choose(this.at, cx);
-    else if (e.key === "escape") {
+    else if (e.key === KEYBOARD__ENTER_KEY || e.key === "space") this.choose(this.at, cx);
+    else if (e.key === KEYBOARD__ESCAPE_KEY) {
       if (!picking) return this.closeMenu();
       this.back();
     } else return;

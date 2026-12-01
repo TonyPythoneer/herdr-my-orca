@@ -51,18 +51,18 @@ function tabSurface(view, { t, gapToCard, flushable }, { tab, index, sticky }) {
 		easing: "ease-out"
 	};
 	const activeLayer = div().id(`${sticky ? HEADER__STICKY_ACTIVE_TAB_ACTIVE_LAYER_ID_PREFIX : HEADER__TAB_ACTIVE_ID_PREFIX}${tab.id}`).absolute().top(0).bottom(0).left(flush && gapToCard <= 0 ? -2 : 0).right(0).rounded_t(14).bg(t.background).opacity(tab.active ? 1 : 0).child(ActiveTabBottomCurve("left", t, flare)).child(ActiveTabBottomCurve("right", t, flare));
-	const hoverLayer = div().id(`${sticky ? HEADER__STICKY_ACTIVE_TAB_HOVER_LAYER_ID_PREFIX : HEADER__TAB_HOVER_ID_PREFIX}${tab.id}`).absolute().top(4).bottom(4).left(0).right(0).rounded(10).bg(tint(t.foreground, .08)).opacity(!tab.active && view.hoveredTab === tab.id ? 1 : 0).transition("opacity", fade);
+	const hoverLayer = div().id(`${sticky ? HEADER__STICKY_ACTIVE_TAB_HOVER_LAYER_ID_PREFIX : HEADER__TAB_HOVER_ID_PREFIX}${tab.id}`).absolute().top(4).bottom(4).left(0).right(0).rounded(10).bg(tint(t.foreground, .08)).opacity(!tab.active && view.hoveredTabId === tab.id ? 1 : 0).transition("opacity", fade);
 	return h_flex().w_full().h_full().min_w(0).px(10).gap(4).relative().items_center().text_size(12).child(hoverLayer).child(activeLayer).text_color(tab.active ? t.foreground : t.muted).when(!tab.active, (el) => el.hover((s) => s.text_color(t.foreground)));
 }
 function tabPressEvents(pill, view, { tab, index, pane }, shown, space) {
 	return pill.on_mouse_down("left", (e, cx) => {
 		cx.stop_propagation();
-		view.pressed = index;
-		view.overTab = tab.id;
-		view.overSide = null;
+		view.pressedTabIndex = index;
+		view.dropTargetTabId = tab.id;
+		view.dropTargetSide = null;
 		view.tabBarBounds = e.bounds;
 		view.pressAt = e.position;
-		view.dragTab = tab.id;
+		view.draggedTabId = tab.id;
 		view.dragTerminal = pane?.terminal ?? null;
 		view.dragPane = pane?.pane ?? null;
 		if (e.click_count === 2) run(HERDR__COMMAND_ID.tabRename, { id: tab.id });
@@ -84,20 +84,20 @@ function tabPressEvents(pill, view, { tab, index, pane }, shown, space) {
 	});
 }
 function dropLine(view, tab, index) {
-	return div().absolute().top(0).bottom(0).w(2).bg("#3b82f6").when(view.overSide === "left", (line) => line.left(0)).when(view.overSide === "right", (line) => line.right(0));
+	return div().absolute().top(0).bottom(0).w(2).bg("#3b82f6").when(view.dropTargetSide === "left", (line) => line.left(0)).when(view.dropTargetSide === "right", (line) => line.right(0));
 }
 function tabEvents(pill, view, frame, item) {
 	const { tab, index } = item;
 	return tabPressEvents(pill.on_hover((hoveredNow, cx) => {
-		if (!hoveredNow && view.hoveredTab !== tab.id) return;
+		if (!hoveredNow && view.hoveredTabId !== tab.id) return;
 		const next = hoveredNow ? tab.id : null;
-		if (next === view.hoveredTab) return;
-		view.hoveredTab = next;
+		if (next === view.hoveredTabId) return;
+		view.hoveredTabId = next;
 		cx.notify();
-	}).cursor_pointer().when(view.pressed === index && view.overTab !== null && view.overTab !== tab.id, (el) => el.cursor_grabbing().opacity(TAB_BAR__DRAGGING_TAB_OPACITY)).on_mouse_down("middle", (_e, cx) => {
+	}).cursor_pointer().when(view.pressedTabIndex === index && view.dropTargetTabId !== null && view.dropTargetTabId !== tab.id, (el) => el.cursor_grabbing().opacity(TAB_BAR__DRAGGING_TAB_OPACITY)).on_mouse_down("middle", (_e, cx) => {
 		cx.stop_propagation();
 		view.requestCloseTab(tab);
-	}).when(view.pressed !== null && view.overTab === tab.id && view.pressed !== index, (el) => el.child(dropLine(view, tab, index))), view, item, frame.shown, frame.space);
+	}).when(view.pressedTabIndex !== null && view.dropTargetTabId === tab.id && view.pressedTabIndex !== index, (el) => el.child(dropLine(view, tab, index))), view, item, frame.shown, frame.space);
 }
 function tabContent(pill, view, t, item) {
 	const { tab, sticky, identity, label } = item;
@@ -110,7 +110,7 @@ function collapseButton(view, t, tab, sticky) {
 		size: 16,
 		radius: 8,
 		tooltip: "Collapse pane",
-		color: tab.active || view.hoveredTab === tab.id ? t.muted : t.dim,
+		color: tab.active || view.hoveredTabId === tab.id ? t.muted : t.dim,
 		hoverBg: tint(t.foreground, .14),
 		onActivate: (_e, cx) => {
 			cx.stop_propagation();
@@ -120,7 +120,7 @@ function collapseButton(view, t, tab, sticky) {
 	}).on_mouse_down("left", handleMouseDown);
 }
 function closeButton(view, t, tab, sticky) {
-	return div().id(`${sticky ? HEADER__STICKY_ACTIVE_TAB_CLOSE_TAB_ID_PREFIX : HEADER__CLOSE_TAB_ID_PREFIX}${tab.id}`).size(16).flex_none().flex().items_center().justify_center().rounded(8).text_color(tab.active || view.hoveredTab === tab.id ? t.muted : t.dim).hover((s) => s.text_color(t.foreground).bg(tint(t.foreground, .14))).on_mouse_down("left", handleMouseDown).accessibility_label("Close").tooltip("Close").on_click((_e, cx) => {
+	return div().id(`${sticky ? HEADER__STICKY_ACTIVE_TAB_CLOSE_TAB_ID_PREFIX : HEADER__CLOSE_TAB_ID_PREFIX}${tab.id}`).size(16).flex_none().flex().items_center().justify_center().rounded(8).text_color(tab.active || view.hoveredTabId === tab.id ? t.muted : t.dim).hover((s) => s.text_color(t.foreground).bg(tint(t.foreground, .14))).on_mouse_down("left", handleMouseDown).accessibility_label("Close").tooltip("Close").on_click((_e, cx) => {
 		cx.stop_propagation();
 		view.requestCloseTab(tab);
 	}).child(svg("mods/orca-assets/close--orca-header.svg").size(12));
@@ -128,7 +128,7 @@ function closeButton(view, t, tab, sticky) {
 function showsDivider(view, shown, tab, index, mode) {
 	if (tab.active || mode.overlay || index >= shown.length - 1) return false;
 	const next = shown[index + 1];
-	return !next.active && view.hoveredTab !== tab.id && view.hoveredTab !== next.id;
+	return !next.active && view.hoveredTabId !== tab.id && view.hoveredTabId !== next.id;
 }
 function divider(t) {
 	return div().absolute().right(0).top(0).bottom(0).flex().items_center().child(div().w(1).h(14).bg(tint(t.foreground, .14)));

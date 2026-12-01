@@ -1,6 +1,7 @@
 import { SPLIT_MENU__SHARED_ASSET_PATHS } from "../../config/definitions/split-menu-assets.js";
 import { PANE__COMMAND_ID } from "../../config/definitions/pane-commands.js";
 import { MOD__ORCA_CHANGES_ID, MOD__ORCA_FILES_ID } from "../../config/definitions/mod-ids.js";
+import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "../../config/system-settings/keyboard.js";
 import {
   SPLIT_MENU__ROOT_ID,
   SPLIT_MENU__SPLIT_TERMINAL_RIGHT_ID,
@@ -319,9 +320,9 @@ export default class SplitMenu extends View {
     if (Object.hasOwn(CURSOR_KEYS, e.key)) {
       this.at = CURSOR_KEYS[e.key](this.at, list.length);
       cx.notify();
-    } else if (e.key === "enter" || e.key === "space") {
+    } else if (e.key === KEYBOARD__ENTER_KEY || e.key === "space") {
       this.choose(this.at, cx);
-    } else if (e.key === "escape") {
+    } else if (e.key === KEYBOARD__ESCAPE_KEY) {
       closeOverlay((props() as unknown as SplitProps | undefined)?.overlay!);
     } else {
       const targetIdx = list.findIndex((it) => it.keys?.some((k) => matchesShortcut(k, e)));

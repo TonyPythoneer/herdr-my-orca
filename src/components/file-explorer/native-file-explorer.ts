@@ -1,6 +1,7 @@
 // Derived from Herdr App's defaults/mods/files/main.js (Apache-2.0, Copyright Herdr App authors).
 // Modified for herdr-orca; see LICENSE and NOTICE.
 
+import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "../../config/system-settings/keyboard.js";
 import { directory, type FileEntry } from "../../services/files/directory-listing.js";
 import {
   customizeApps,
@@ -207,7 +208,7 @@ type FileContextMenuItem = {
   shortcut?: string;
   destructive?: boolean;
   chevron?: boolean;
-  onClick?: () => void;
+  onActivate?: () => void;
   track?: (event: MouseMoveEvent) => void;
 };
 type FileToolbarButton = {
@@ -510,6 +511,7 @@ export default class Files extends View {
   searchTimer!: Task | null;
   searchGeneration!: number;
   nfTimer!: Task | null;
+  refreshTimer!: Task | null;
   context!: FileContext | null;
   root!: string | null;
   on!: string | null;
@@ -517,6 +519,9 @@ export default class Files extends View {
   limited!: boolean;
   loading!: boolean;
   watched!: string | null;
+  closed!: boolean;
+  folderWatch!: ReturnType<typeof watchFolder> | null;
+  watchGeneration!: number;
   file!: string | null;
   fileError!: string | null;
   code!: ReturnType<typeof EditorState.new> | null;
@@ -559,10 +564,14 @@ export default class Files extends View {
     this.nfMap = null;
     this.nfCollapsed = new Set();
     this.nfLoading = false;
+    this.closed = false;
+    this.folderWatch = null;
+    this.watchGeneration = 0;
+    this.refreshTimer = null;
     this.initSearchInputs();
     this.initPromptInput();
     this.refresh(cx);
-    cx.timer.every(FILES__REFRESH_INTERVAL_MS, (timerCx) => this.refresh(timerCx));
+    this.refreshTimer = cx.timer.every(FILES__REFRESH_INTERVAL_MS, (timerCx) => this.refresh(timerCx));
     this.listenForCommands(cx);
   }
 
@@ -609,8 +618,9 @@ export default class Files extends View {
 
   listenForCommands(cx: AsyncContext): void {
     cx.spawn(async (taskCx) => {
-      for (;;) {
+      while (!this.closed) {
         const c = await nextCommand();
+        if (this.closed) return;
         if (c) {
           try {
             await this.command(c, taskCx);
@@ -623,18 +633,31 @@ export default class Files extends View {
 
   watch(root: string, cx: AsyncContext): void {
     if (this.on || this.watched === root) return;
+    this.stopWatching();
     this.watched = root;
+    const generation = ++this.watchGeneration;
     const context = this.context;
     cx.spawn(async (taskCx) => {
       try {
-        while (this.context === context) {
-          await watchFolder(root);
-          if (this.current(context)) this.refresh(taskCx);
+        while (this.watchGeneration === generation && this.context === context) {
+          const watch = watchFolder(root);
+          this.folderWatch = watch;
+          await watch;
+          if (this.watchGeneration === generation && this.current(context)) this.refresh(taskCx);
         }
       } catch {
-        if (this.context === context) this.watched = null;
+        if (this.watchGeneration === generation) this.watched = null;
+      } finally {
+        if (this.watchGeneration === generation) this.folderWatch = null;
       }
     });
+  }
+
+  stopWatching(): void {
+    this.watchGeneration++;
+    this.watched = null;
+    this.folderWatch?.cancel();
+    this.folderWatch = null;
   }
 
   current(context: FileContext | null): boolean {
@@ -710,7 +733,7 @@ export default class Files extends View {
     this.selected = null;
     this.visible = [];
     this.show(null);
-    this.watched = null;
+    this.stopWatching();
     this.error = null;
     this.limited = false;
     this.loading = false;
@@ -722,6 +745,7 @@ export default class Files extends View {
   }
 
   refresh(cx: UiContext): void {
+    if (this.closed) return;
     const { cwd, on } = location(),
       next = workspaceKey();
     if (next !== this.context?.key) this.switchWorkspace({ cwd, on, key: next }, cx);
@@ -987,6 +1011,14 @@ export default class Files extends View {
   }
 
   async close(): Promise<void> {
+    this.closed = true;
+    this.stopWatching();
+    this.refreshTimer?.cancel();
+    this.refreshTimer = null;
+    this.searchTimer?.cancel();
+    this.searchTimer = null;
+    this.nfTimer?.cancel();
+    this.nfTimer = null;
     await this.flush();
   }
 
@@ -1411,7 +1443,7 @@ export default class Files extends View {
       cx.notify();
       return;
     }
-    if (key === "enter") {
+    if (key === KEYBOARD__ENTER_KEY) {
       this.startRename(row, cx);
       cx.stop_propagation();
       return;
@@ -1668,7 +1700,7 @@ export default class Files extends View {
             div().text_size(FILE_EXPLORER__PROMPT_HINT_TEXT_SIZE_PX).text_color(t.dim).child("Esc"),
           )
           .on_key_down((e, cx) => {
-            if (e.key === "escape") {
+            if (e.key === KEYBOARD__ESCAPE_KEY) {
               close(cx);
               cx.stop_propagation();
             }
@@ -1760,7 +1792,7 @@ export default class Files extends View {
       shortcut,
       destructive = false,
       chevron = false,
-      onClick,
+      onActivate,
       track,
     } = item;
     return h_flex()
@@ -1773,7 +1805,7 @@ export default class Files extends View {
       .rounded(6)
       .cursor_pointer()
       .hover((s) => s.bg(t.hover))
-      .on_click((_e, cx) => (onClick ? onClick() : this.act(name, cx)))
+      .on_click((_e, cx) => (onActivate ? onActivate() : this.act(name, cx)))
       .on_mouse_move((e: MouseMoveEvent) => {
         if (track) {
           track(e);
@@ -1863,7 +1895,7 @@ export default class Files extends View {
               };
             }
           },
-          onClick: () => {
+          onActivate: () => {
             if (!shared("orca-files.openIn")) this.openIn();
           },
         }),
@@ -1924,7 +1956,7 @@ export default class Files extends View {
       });
     }
     const close = () => closeOpenInPopup(menu);
-    const row = (identity: string, label: string, onClick: () => void, icon = "folder-open") =>
+    const row = (identity: string, label: string, onActivate: () => void, icon = "folder-open") =>
       h_flex()
         .id(`${FILES__OPEN_IN_APP_ITEM_ID_PREFIX}${identity}`)
         .h(26)
@@ -1935,7 +1967,7 @@ export default class Files extends View {
         .rounded(6)
         .cursor_pointer()
         .hover((s) => s.bg(t.hover))
-        .on_click(onClick)
+        .on_click(onActivate)
         .child(
           svg(sharedAsset(`mods/orca-files/${icon ?? "folder-open"}.svg`))
             .size(14)

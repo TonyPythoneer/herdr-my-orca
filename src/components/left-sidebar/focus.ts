@@ -1,3 +1,4 @@
+import { KEYBOARD__ENTER_KEY } from "../../config/system-settings/keyboard.js";
 import {
   LEFT_SIDEBAR__FOCUS_LOST_TICK_LIMIT_COUNT,
   LEFT_SIDEBAR__FOCUS_WATCH_INTERVAL_MS,
@@ -63,7 +64,7 @@ function handleOf(s: FocusState, id: string): FocusHandle | undefined {
   return h;
 }
 
-export function onStop(view: FocusHost): string | null {
+export function focusedStopId(view: FocusHost): string | null {
   const s = view.fs;
   if (!s?.keyboard) return null;
   for (const [id, h] of s.handles) if (h.is_focused()) return id;
@@ -71,16 +72,16 @@ export function onStop(view: FocusHost): string | null {
 }
 
 export function within(view: FocusHost, ids: (string | null)[]): boolean {
-  return ids.includes(onStop(view));
+  return ids.includes(focusedStopId(view));
 }
 
 function watch(view: Hosted, cx: Context): void {
   const s = view.fs;
   if (s.watch) return;
   let lost = 0,
-    seen = onStop(view);
+    seen = focusedStopId(view);
   s.watch = cx.timer.every(LEFT_SIDEBAR__FOCUS_WATCH_INTERVAL_MS, (tickCx) => {
-    const id = onStop(view);
+    const id = focusedStopId(view);
     if (id !== seen) {
       seen = id;
       notify(view, tickCx);
@@ -121,7 +122,7 @@ export function focusRoot(view: Hosted, el: Element): Element {
     .on_key_up((e, cx) => {
       if (e.key !== "tab") return;
       s.keyboard = true;
-      const id = onStop(view);
+      const id = focusedStopId(view);
       if (!id) {
         s.keyboard = false;
         return;
@@ -159,7 +160,7 @@ export function stop(
     .tab_index(0)
     .when(Boolean(act), (e) =>
       e.on_key_down((k, cx) => {
-        if ((k.keystroke !== "enter" && k.keystroke !== "space") || !h.is_focused()) return;
+        if ((k.keystroke !== KEYBOARD__ENTER_KEY && k.keystroke !== "space") || !h.is_focused()) return;
         cx.stop_propagation();
         act?.();
         notify(view, cx);

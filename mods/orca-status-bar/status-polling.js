@@ -7,10 +7,10 @@ import { nextCommand } from "herdr";
                                                       
 function startStatusPolling(cx, handlers) {
 	let active = true;
-	handlers.refreshGateway(cx);
-	cx.timer.every(BOTTOM_STATUS_BAR__GATEWAY_REFRESH_INTERVAL_MS, (tickCx) => {
+	const timers = [cx.timer.every(BOTTOM_STATUS_BAR__GATEWAY_REFRESH_INTERVAL_MS, (tickCx) => {
 		if (active) handlers.refreshGateway(tickCx);
-	});
+	})];
+	handlers.refreshGateway(cx);
 	handlers.refreshUsage(cx);
 	const cancelWatches = watchUsageFolders(cx, (jobCx) => {
 		if (active) handlers.refreshUsage(jobCx);
@@ -25,11 +25,12 @@ function startStatusPolling(cx, handlers) {
 			return;
 		}
 	});
-	cx.timer.every(BOTTOM_STATUS_BAR__FALLBACK_REFRESH_INTERVAL_MS, (tickCx) => {
+	timers.push(cx.timer.every(BOTTOM_STATUS_BAR__FALLBACK_REFRESH_INTERVAL_MS, (tickCx) => {
 		if (active) handlers.refreshUsage(tickCx);
-	});
+	}));
 	return () => {
 		active = false;
+		for (const timer of timers) if (timer && typeof timer === "object" && "cancel" in timer && typeof timer.cancel === "function") timer.cancel();
 		cancelWatches();
 	};
 }

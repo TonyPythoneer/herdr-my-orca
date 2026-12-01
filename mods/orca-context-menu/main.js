@@ -1,5 +1,6 @@
 import { CONTEXT_MENU__SHARED_ASSET_PATHS } from "./context-menu-assets.js";
 import { MOD__ORCA_HANDOFF_ID, MOD__ORCA_HEADER_ID, MOD__ORCA_SPLIT_MENU_ID, MOD__ORCA_WORKTREE_ID } from "./mod-ids.js";
+import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "./keyboard.js";
 import { CONTEXT_MENU__COMMAND_ID_PREFIX, CONTEXT_MENU__ROOT_ID } from "./context-menu-ids.js";
 import { copyText } from "./clip.js";
 import { classifyCheckout } from "./checkout-kind.js";
@@ -317,8 +318,13 @@ function dismiss(p) {
 var Menu = class extends View {
 	at = 0;
 	git = null;
+	closed = false;
 	handle = { focus: () => {} };
+	close() {
+		this.closed = true;
+	}
 	init(_props, cx) {
+		this.closed = false;
 		this.at = 0;
 		this.git = null;
 		this.handle = cx.focus_handle();
@@ -328,7 +334,9 @@ var Menu = class extends View {
 		const space = p?.tab === CONTEXT_MENU__TARGET_KIND.space ? spaces().find((s) => s.id === tg.id) : void 0;
 		const folder = space ? workspaceFolder(space) : tg.folder ?? tg.top ?? null;
 		if (p?.tab === CONTEXT_MENU__TARGET_KIND.space && folder && typeof tg.linked !== "boolean") cx.spawn(async (taskCx) => {
-			this.git = await classifyCheckout(folder, tg.machine ?? space?.machine ?? null).catch(() => null);
+			const git = await classifyCheckout(folder, tg.machine ?? space?.machine ?? null).catch(() => null);
+			if (this.closed) return;
+			this.git = git;
 			taskCx.notify();
 		});
 	}

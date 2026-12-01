@@ -1,5 +1,5 @@
 import { nextCommand } from "herdr";
-import type { AsyncContext, Task } from "gpui-kit";
+import type { AsyncContext } from "gpui-kit";
 import { PORTS__SCAN_INTERVAL_MS } from "../../config/system-settings/ports.js";
 
 export type PortRefreshHandlers = {
@@ -7,14 +7,21 @@ export type PortRefreshHandlers = {
   openPanel(): void;
 };
 
-export function startPortRefresh(cx: AsyncContext, handlers: PortRefreshHandlers): Task {
-  const timer = cx.timer.every(PORTS__SCAN_INTERVAL_MS, (tickCx) => handlers.refresh(tickCx));
+export function startPortRefresh(cx: AsyncContext, handlers: PortRefreshHandlers): () => void {
+  let active = true;
+  const timer = cx.timer.every(PORTS__SCAN_INTERVAL_MS, (tickCx) => {
+    if (active) handlers.refresh(tickCx);
+  });
   cx.spawn(async (jobCx) => {
-    for (;;) {
+    while (active) {
       const command = await nextCommand();
+      if (!active) return;
       if (command === "open") handlers.openPanel();
       else if (command === "refresh") handlers.refresh(jobCx);
     }
   });
-  return timer;
+  return () => {
+    active = false;
+    timer.cancel();
+  };
 }

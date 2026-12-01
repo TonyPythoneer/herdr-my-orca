@@ -180,12 +180,6 @@ function viewport(): Win {
   return created;
 }
 
-function traces(w: World, name: string): unknown[] {
-  return [...w.files]
-    .filter(([path]) => path.endsWith(`-${name}.json`))
-    .map(([, text]) => (JSON.parse(text) as { detail: unknown }).detail);
-}
-
 function find(root: unknown, id: string): Layout | undefined {
   const node = root as Layout;
   if (node?.id === id) return node;
@@ -625,7 +619,7 @@ test("a tab press, move and release reorders along the tabBar and selects on a p
   const slot = (id: string) => pillOf(w.render(), `header--tab-${id}`);
   mouse(w, slot("a"), "on_mouse_down", "left", event({ click_count: 2 }));
   assert.deepEqual(
-    [w.view.pressed, w.view.overTab, w.view.dragTab, w.view.dragTerminal, w.view.dragPane],
+    [w.view.pressedTabIndex, w.view.dropTargetTabId, w.view.draggedTabId, w.view.dragTerminal, w.view.dragPane],
     [0, "a", "a", "tty-p1", "p1"],
   );
   assert.deepEqual(w.calls("tab.rename"), [{ id: "a" }]);
@@ -633,11 +627,11 @@ test("a tab press, move and release reorders along the tabBar and selects on a p
   w.log.length = 0;
   mouse(w, slot("c"), "on_mouse_move", undefined, event({ local_position: { x: 100 } }));
   mouse(w, slot("c"), "on_mouse_move", undefined, event({ local_position: { x: 100 } }));
-  assert.deepEqual([w.view.overTab, w.view.overSide], ["c", "right"]);
+  assert.deepEqual([w.view.dropTargetTabId, w.view.dropTargetSide], ["c", "right"]);
   assert.equal(notified(w, "handler"), 1);
   mouse(w, slot("c"), "on_mouse_up", "left");
   assert.deepEqual(w.calls("tab.move"), [{ id: "a", index: 3 }]);
-  assert.deepEqual([w.view.pressed, w.view.overTab, w.view.overSide], [null, null, null]);
+  assert.deepEqual([w.view.pressedTabIndex, w.view.dropTargetTabId, w.view.dropTargetSide], [null, null, null]);
   mouse(w, slot("a"), "on_mouse_down", "left");
   mouse(w, slot("b"), "on_mouse_move", undefined, event({ local_position: { x: 10 } }));
   w.log.length = 0;
@@ -668,13 +662,13 @@ test("a tab's hover, middle click, right click, close and collapse buttons act o
   });
   const slot = (id: string) => pillOf(w.render(), `header--tab-${id}`);
   handler(slot("b"), "on_hover")(true, w.hcx);
-  assert.equal(w.view.hoveredTab, "b");
+  assert.equal(w.view.hoveredTabId, "b");
   handler(slot("b"), "on_hover")(true, w.hcx);
   assert.equal(notified(w, "handler"), 1);
   handler(slot("a"), "on_hover")(false, w.hcx);
-  assert.equal(w.view.hoveredTab, "b", "leaving another tab keeps the hover");
+  assert.equal(w.view.hoveredTabId, "b", "leaving another tab keeps the hover");
   handler(slot("b"), "on_hover")(false, w.hcx);
-  assert.equal(w.view.hoveredTab, null);
+  assert.equal(w.view.hoveredTabId, null);
   w.log.length = 0;
   mouse(w, slot("a"), "on_mouse_down", "middle");
   assert.deepEqual(w.log, [
@@ -806,7 +800,7 @@ test("pressing a tab and dragging down hands over to a drop overlay and the poll
   const root = w.render();
   w.log.length = 0;
   handler(root, "on_mouse_move")({ position: { x: 5, y: 40 } }, w.hcx);
-  assert.deepEqual(w.view.pressed, null);
+  assert.deepEqual(w.view.pressedTabIndex, null);
   const record = {
     tab: "b",
     terminal: "tty-p2",
@@ -846,7 +840,6 @@ test("pressing a tab and dragging down hands over to a drop overlay and the poll
     ["closeOverlay", "overlay-1"],
     ["run", "terminal.park", { terminal: "tty-p2" }],
   ]);
-  assert.deepEqual(traces(w, "resolve"), [{ zone: "left" }]);
   assert.equal(
     w.timers.filter((timer) => timer.ms === 16).length,
     2,
@@ -858,9 +851,9 @@ test("the poll waits for a pointer outside the panel, stops without a record and
   const pointer = viewport();
   const w = setup({ panes: [pane("p1", "a"), pane("p2", "b")] });
   Object.assign(w.view, {
-    pressed: 0,
+    pressedTabIndex: 0,
     pressAt: { x: 0, y: 0 },
-    dragTab: "a",
+    draggedTabId: "a",
     dragTerminal: "tty-p1",
     dragPane: "p1",
   });
@@ -901,9 +894,9 @@ test("a pointer that is unavailable leaves the poll idle", () => {
   const pointer = viewport();
   const w = setup({ panes: [pane("p1", "a"), pane("p2", "b")] });
   Object.assign(w.view, {
-    pressed: 0,
+    pressedTabIndex: 0,
     pressAt: { x: 0, y: 0 },
-    dragTab: "a",
+    draggedTabId: "a",
     dragTerminal: "tty-p1",
     dragPane: "p1",
   });
@@ -935,9 +928,6 @@ test("a split drop parks the terminal, keeps it beside the active tab and swaps 
   keep.fn(w.hcx);
   assert.equal(keep.cancelled, true);
   assert.deepEqual(w.calls("terminal.keep"), [{ terminal: "tty-p2", place: "right" }]);
-  assert.deepEqual(traces(w, "move-keep"), [
-    { terminal: "tty-p2", place: "right", res: { pane: "new" } },
-  ]);
   const swap = every().at(-1) as Timer;
   swap.fn(w.hcx);
   assert.equal(swap.cancelled, false, "the new pane is not mounted yet");
@@ -945,7 +935,6 @@ test("a split drop parks the terminal, keeps it beside the active tab and swaps 
   swap.fn(w.hcx);
   assert.equal(swap.cancelled, true);
   assert.deepEqual(w.calls("pane.swap"), [{ direction: "left", pane: "new" }]);
-  assert.deepEqual(traces(w, "move-swap"), [{ pane: "new", direction: "left" }]);
 });
 
 test("dropping a group's only tab on its own panel does nothing", () => {
@@ -966,7 +955,6 @@ test("a split drop gives up when the park never finishes and skips the swap for 
   for (let tick = 0; tick < 60; tick++) keep.fn(w.hcx);
   assert.equal(keep.cancelled, true);
   assert.deepEqual(w.calls("terminal.keep"), []);
-  assert.deepEqual(traces(w, "move-park-timeout"), [{ terminal: "tty-p2" }]);
   const down = setup({ panes: [pane("p1", "a", { focused: true }), pane("p2", "b")] });
   down.shared["orca-header.action"] = { kind: "move-tab-split", tab: "b", direction: "down" };
   down.render();
@@ -1020,14 +1008,12 @@ test("a pane dragged out of a split becomes its own tab once it has been parked"
   w.panes.splice(1, 1);
   keep.fn(w.hcx);
   assert.deepEqual(w.calls("terminal.keep"), [{ terminal: "tty-p2", place: "tab" }]);
-  assert.deepEqual(traces(w, "unsplit-keep"), [{ terminal: "tty-p2" }]);
   const stuck = setup({ panes: [pane("p1", "a"), pane("p2", "a")] });
   stuck.shared["orca-header.action"] = { kind: "unsplit-to-tab", terminal: "tty-p1" };
   stuck.render();
   const retry = stuck.timers.find((timer) => timer.ms === 16) as Timer;
   for (let tick = 0; tick < 60; tick++) retry.fn(stuck.hcx);
   assert.equal(retry.cancelled, true);
-  assert.deepEqual(traces(stuck, "unsplit-park-timeout"), [{ terminal: "tty-p1" }]);
   const nothing = setup({ panes: [] });
   nothing.shared["orca-header.action"] = { kind: "unsplit-to-tab", pane: "ghost" };
   nothing.render();
@@ -1055,7 +1041,7 @@ test("a pane drag released over the tabBar unsplits it; any other release clears
     ["run", "terminal.park", { terminal: "tty-p2" }],
   ]);
   assert.equal(notified(w, "handler"), 1);
-  Object.assign(w.view, { pressed: 1, overTab: "b", overSide: "left" });
+  Object.assign(w.view, { pressedTabIndex: 1, dropTargetTabId: "b", dropTargetSide: "left" });
   w.shared["orca-header.drop"] = { tab: "a", overlay: "ov" };
   const again = w.render();
   w.log.length = 0;
@@ -1065,12 +1051,12 @@ test("a pane drag released over the tabBar unsplits it; any other release clears
     ["setShared", "orca-header.drop", null],
     ["notify", "handler"],
   ]);
-  assert.deepEqual([w.view.pressed, w.view.overTab, w.view.overSide], [null, null, null]);
+  assert.deepEqual([w.view.pressedTabIndex, w.view.dropTargetTabId, w.view.dropTargetSide], [null, null, null]);
   const idle = w.render();
   w.log.length = 0;
   handler(idle, "on_mouse_move")({ position: { x: 0, y: 0 } }, w.hcx);
   assert.deepEqual(w.log, []);
-  w.view.pressed = 0;
+  w.view.pressedTabIndex = 0;
   w.view.tabBarBounds = { x: 0, y: 0, width: 10, height: 36 };
   handler(idle, "on_mouse_move")({ position: { x: 0, y: 0 } }, w.hcx);
   assert.deepEqual(w.log, [], "a press that has not travelled far enough stays on the tabBar");
@@ -1092,7 +1078,6 @@ test("the drop overlay follows the pointer, takes the release and closes on esca
   const [alive, follow] = w.timers as [Timer, Timer];
   assert.deepEqual([alive.ms, alive.after, follow.ms], [300, true, 16]);
   alive.fn(w.hcx);
-  assert.deepEqual(traces(w, "overlay-alive"), [{ seesRecord: true, key: "set", zone: null }]);
   assert.equal(notified(w, "handler"), 1);
   w.shared["orca-header.drop"] = { ...record, zone: "up" };
   follow.fn(w.hcx);
@@ -1517,12 +1502,11 @@ test("a press that travels down over its own tab hands over and the tab stops re
     undefined,
     event({ position: { x: 5, y: 40 } }),
   );
-  assert.equal(w.view.pressed, null);
+  assert.equal(w.view.pressedTabIndex, null);
   assert.deepEqual(
     w.log.map(([kind]) => kind).filter((kind) => kind !== "notify"),
     ["setShared", "openOverlay", "setShared"],
   );
-  assert.equal(traces(w, "handoff").length, 1);
 });
 
 test("a pending panel restore waits until the saved choice appears or the deadline expires", () => {
@@ -1751,7 +1735,7 @@ test("a window that has not published itself is seeded as null", () => {
 
 test("releasing a tab with no press recorded fails the way legacy does", () => {
   const w = setup();
-  Object.assign(w.view, { pressed: undefined });
+  Object.assign(w.view, { pressedTabIndex: undefined });
   const tab0 = tab("a", { active: true });
   assert.throws(() => w.view.releaseTab(tab0 as never, 0, [tab0] as never, w.hcx));
 });

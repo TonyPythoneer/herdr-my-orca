@@ -190,7 +190,7 @@ export type AgentSettingsViewOwner = AgentSettingsState & {
     id: string,
     label: string,
     t: import("./parts.js").PartsTheme,
-    onClick: (event: unknown, cx: Context) => void,
+    onActivate: (event: unknown, cx: Context) => void,
     options?: {
       disabled?: boolean;
       height?: number;
@@ -244,7 +244,7 @@ export type AgentSettingsViewOwner = AgentSettingsState & {
     t: import("./parts.js").PartsTheme,
     cx: Context,
   ): NativeElement;
-  onKey(event: { key?: string }, cx: Context): boolean;
+  handleKeyDown(event: { key?: string }, cx: Context): boolean;
   onPermissionKey(key: string, cx: Context): boolean;
   permissionsCard(rows: AgentSettingRow[], t: import("./parts.js").PartsTheme): NativeElement;
   refresh(cx: Context): void;

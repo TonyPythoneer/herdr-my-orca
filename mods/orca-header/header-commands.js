@@ -3,9 +3,11 @@ import { nextCommand } from "herdr";
 
                                                      
 function listenForHeaderCommands(cx, handlers) {
+	let active = true;
 	cx.spawn(async (taskCx) => {
-		for (;;) {
+		while (active) {
 			const command = await nextCommand();
+			if (!active) return;
 			if (command === "new-tab") {
 				openNewTabInActiveSpace();
 				continue;
@@ -19,6 +21,9 @@ function listenForHeaderCommands(cx, handlers) {
 			if (command === "toggle-sidebar" || command === "toggle-panel") taskCx.notify();
 		}
 	});
+	return () => {
+		active = false;
+	};
 }
 
 export { listenForHeaderCommands };

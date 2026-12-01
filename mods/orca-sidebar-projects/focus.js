@@ -1,3 +1,4 @@
+import { KEYBOARD__ENTER_KEY } from "./keyboard.js";
 import { LEFT_SIDEBAR__TYPE_AHEAD_RESET_MS } from "./left-sidebar-focus.js";
 import { div } from "gpui-kit";
 import { setShared, shared } from "herdr";
@@ -33,21 +34,21 @@ function handleOf(s, id) {
 	}
 	return h;
 }
-function onStop(view) {
+function focusedStopId(view) {
 	const s = view.fs;
 	if (!s?.keyboard) return null;
 	for (const [id, h] of s.handles) if (h.is_focused()) return id;
 	return null;
 }
 function within(view, ids) {
-	return ids.includes(onStop(view));
+	return ids.includes(focusedStopId(view));
 }
 function watch(view, cx) {
 	const s = view.fs;
 	if (s.watch) return;
-	let lost = 0, seen = onStop(view);
+	let lost = 0, seen = focusedStopId(view);
 	s.watch = cx.timer.every(150, (tickCx) => {
-		const id = onStop(view);
+		const id = focusedStopId(view);
 		if (id !== seen) {
 			seen = id;
 			notify$1(view, tickCx);
@@ -85,7 +86,7 @@ function focusRoot(view, el) {
 	return el.on_key_up((e, cx) => {
 		if (e.key !== "tab") return;
 		s.keyboard = true;
-		const id = onStop(view);
+		const id = focusedStopId(view);
 		if (!id) {
 			s.keyboard = false;
 			return;
@@ -135,4 +136,4 @@ function menuJump(view, e, labels, at) {
 	return -1;
 }
 
-export { enter, focusRoot, menuJump, onStop, stop, stopsInit, within };
+export { enter, focusRoot, focusedStopId, menuJump, stop, stopsInit, within };

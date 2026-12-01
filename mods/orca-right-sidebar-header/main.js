@@ -145,16 +145,22 @@ function sidebarViewSwitcher(t, tools, active) {
 	return div().id(RIGHT_SIDEBAR__VIEW_SWITCHER_ID).flex_1().min_w(0).flex().items_center().gap(1).p(1).rounded(8).bg(tint(t.foreground, .05)).children(tools.map((tool) => sidebarViewTrigger(t, tool, active === tool.id)));
 }
 var PanelHead = class extends View {
+	closed = false;
 	init(_props, cx) {
+		this.closed = false;
 		cx.spawn(async (spawnCx) => {
-			for (;;) {
+			while (!this.closed) {
 				const command = await nextCommand();
+				if (this.closed) return;
 				if (!command) continue;
 				const commands = viewCommands(command);
 				if (commands) for (const { name, args } of commands) run(name, args);
 				spawnCx.notify();
 			}
 		});
+	}
+	close() {
+		this.closed = true;
 	}
 	render(cx) {
 		const t = theme();

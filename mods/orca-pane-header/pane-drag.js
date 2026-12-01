@@ -49,6 +49,11 @@ var PaneDrag = class {
 		this.dragStart = null;
 		this.stopPolling();
 	}
+	cancel() {
+		this.abandon();
+		this.reset();
+		setShared(PANE_HEADER__DRAG_SHARED_KEY, null);
+	}
 	poll(cx) {
 		if (!this.dragStart) {
 			this.stopPolling();

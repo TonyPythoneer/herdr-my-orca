@@ -123,7 +123,8 @@ async function runCycle(state) {
 	publishState(state);
 }
 function startTaskRunner(cx) {
-	if (checking()) return;
+	if (checking()) return () => {};
+	let active = true;
 	const state = {
 		text: void 0,
 		config: null,
@@ -135,7 +136,7 @@ function startTaskRunner(cx) {
 		running:                 new Set()
 	};
 	const tick = (tickCx) => {
-		if (state.busy) return;
+		if (!active || state.busy) return;
 		state.busy = true;
 		tickCx.spawn(async () => {
 			try {
@@ -147,11 +148,19 @@ function startTaskRunner(cx) {
 			}
 		});
 	};
-	cx.timer.every(BOTTOM_NAVIGATION__TICK_INTERVAL_MS, (timerCx) => tick(timerCx));
+	const timer = cx.timer.every(BOTTOM_NAVIGATION__TICK_INTERVAL_MS, (timerCx) => tick(timerCx));
 	cx.spawn(async (jobCx) => {
-		for (;;) if (await nextCommand() === SCAN_COMMAND) tick(jobCx);
+		while (active) {
+			const command = await nextCommand();
+			if (!active) return;
+			if (command === SCAN_COMMAND) tick(jobCx);
+		}
 	});
 	tick(cx);
+	return () => {
+		active = false;
+		timer.cancel();
+	};
 }
 
 export { TASK_KEYS, startTaskRunner };

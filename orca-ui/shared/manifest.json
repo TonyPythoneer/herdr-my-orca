@@ -178,8 +178,10 @@
         "mods/orca-agent-flyout/dialog-button.js",
         "mods/orca-agent-settings/dialog-button.js",
         "mods/orca-changes/dialog-button.js",
+        "mods/orca-confirm/dialog-button.js",
         "mods/orca-handoff/dialog-button.js",
         "mods/orca-header/dialog-button.js",
+        "mods/orca-landing/dialog-button.js",
         "mods/orca-tasks/dialog-button.js"
       ]
     },
@@ -193,7 +195,9 @@
         "mods/orca-pane-header/icon-button.js",
         "mods/orca-workspace-settings/icon-button.js",
         "mods/orca-status-footer/icon-button.js",
-        "mods/orca-status-ports/icon-button.js"
+        "mods/orca-status-ports/icon-button.js",
+        "mods/orca-diff/icon-button.js",
+        "mods/orca-tasks/icon-button.js"
       ]
     },
     {
@@ -224,6 +228,14 @@
     {
       "source": "src/services/ports/scan.ts",
       "outputs": ["mods/orca-status-ports/scan.js"]
+    },
+    {
+      "source": "src/primitives/toggle-switch.ts",
+      "outputs": ["mods/orca-sidebar-projects/toggle-switch.js"]
+    },
+    {
+      "source": "src/config/ui-settings/primitives/toggle-switch-geometry.ts",
+      "outputs": ["mods/orca-sidebar-projects/toggle-switch-geometry.js"]
     },
     {
       "source": "src/primitives/selection-ui.ts",
@@ -776,8 +788,10 @@
         "mods/orca-agent-flyout/dialog-button-geometry.js",
         "mods/orca-agent-settings/dialog-button-geometry.js",
         "mods/orca-changes/dialog-button-geometry.js",
+        "mods/orca-confirm/dialog-button-geometry.js",
         "mods/orca-handoff/dialog-button-geometry.js",
         "mods/orca-header/dialog-button-geometry.js",
+        "mods/orca-landing/dialog-button-geometry.js",
         "mods/orca-tasks/dialog-button-geometry.js"
       ]
     },
@@ -791,7 +805,9 @@
         "mods/orca-pane-header/icon-button-geometry.js",
         "mods/orca-status-footer/icon-button-geometry.js",
         "mods/orca-status-ports/icon-button-geometry.js",
-        "mods/orca-workspace-settings/icon-button-geometry.js"
+        "mods/orca-workspace-settings/icon-button-geometry.js",
+        "mods/orca-diff/icon-button-geometry.js",
+        "mods/orca-tasks/icon-button-geometry.js"
       ]
     },
     {
@@ -999,6 +1015,40 @@
     {
       "source": "src/config/ui-settings/left-sidebar-focus.ts",
       "outputs": ["mods/orca-sidebar-projects/left-sidebar-focus.js"]
+    },
+    {
+      "source": "src/config/system-settings/keyboard.ts",
+      "outputs": [
+        "mods/orca-agent-flyout/keyboard.js",
+        "mods/orca-agent-settings/keyboard.js",
+        "mods/orca-handoff/keyboard.js",
+        "mods/orca-context-menu/keyboard.js",
+        "mods/orca-confirm/keyboard.js",
+        "mods/orca-files/keyboard.js",
+        "mods/orca-header/keyboard.js",
+        "mods/orca-sidebar-projects/keyboard.js",
+        "mods/orca-tab-dropdown/keyboard.js",
+        "mods/orca-changes/keyboard.js",
+        "mods/orca-split-menu/keyboard.js",
+        "mods/orca-workspace-settings/keyboard.js",
+        "mods/orca-worktree/keyboard.js"
+      ]
+    },
+    {
+      "source": "src/primitives/settings-toggle-switch.ts",
+      "outputs": ["mods/orca-agent-settings/settings-toggle-switch.js"]
+    },
+    {
+      "source": "src/config/ui-settings/primitives/settings-toggle-switch-geometry.ts",
+      "outputs": ["mods/orca-agent-settings/settings-toggle-switch-geometry.js"]
+    },
+    {
+      "source": "src/config/definitions/repo-mark-assets.ts",
+      "outputs": ["mods/orca-sidebar-projects/repo-mark-assets.js"]
+    },
+    {
+      "source": "src/config/ui-settings/repo-mark.ts",
+      "outputs": ["mods/orca-sidebar-projects/repo-mark.js"]
     }
   ]
 }

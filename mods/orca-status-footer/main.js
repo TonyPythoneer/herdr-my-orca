@@ -35,8 +35,13 @@ function sharedAsset(path) {
 	return SHARED_ASSET_PATHS[path] ?? `${SHARED_ASSET_DIR}/${path.slice(path.lastIndexOf("/") + 1)}`;
 }
 var BottomNavigation = class extends View {
+	stopTaskRunner;
 	init(_props, cx) {
-		startTaskRunner(cx);
+		this.stopTaskRunner = startTaskRunner(cx);
+	}
+	close() {
+		this.stopTaskRunner?.();
+		this.stopTaskRunner = void 0;
 	}
 	divider(t) {
 		return div().w(1).h(12).flex_none().bg(tint(themeColor(t.muted), .5));

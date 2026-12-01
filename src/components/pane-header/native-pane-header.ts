@@ -178,14 +178,14 @@ const terminalList = (): TerminalInfo[] => terminals() as unknown as TerminalInf
 
 export default class Pane extends View {
   timers: Task[] = [];
-  hovered = false;
+  isHovered = false;
   drag = new PaneDrag();
 
   agentGroup: AgentGroupMembership = { managing: [], managedBy: null };
   agentGroupSeen = "";
 
   init(_props: unknown, cx: AsyncContext): void {
-    this.hovered = false;
+    this.isHovered = false;
     this.drag.reset();
 
     this.agentGroup = { managing: [], managedBy: null };
@@ -295,7 +295,8 @@ export default class Pane extends View {
   }
 
   close(): void {
-    for (const timer of [...this.timers, this.drag.pollTimer]) timer?.cancel();
+    for (const timer of this.timers) timer.cancel();
+    this.drag.cancel();
   }
 
   render(_cx: Context): NativeElement {
@@ -324,8 +325,8 @@ export default class Pane extends View {
       .when(!isFocused, (el) => el.opacity(PANE_HEADER__INACTIVE_OPACITY))
       .text_size(PANE_HEADER__TEXT_SIZE_PX)
       .font_family("JetBrains Mono")
-      .on_hover((hovered, hoverCx) => {
-        this.hovered = hovered;
+      .on_hover((isHovered, hoverCx) => {
+        this.isHovered = isHovered;
         hoverCx.notify();
       })
       .on_click(() => focusPane(pane))
@@ -475,7 +476,7 @@ export default class Pane extends View {
         downCx.stop_propagation();
         this.openPaneMenu(pane, p.terminal);
       })
-      .when(this.hovered && paneCount > 1, (el) => el.child(this.gripDots()));
+      .when(this.isHovered && paneCount > 1, (el) => el.child(this.gripDots()));
   }
 
   commandButton(p: PaneInfo, isFocused: boolean): NativeElement {

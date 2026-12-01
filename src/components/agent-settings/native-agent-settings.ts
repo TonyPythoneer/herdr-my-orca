@@ -13,12 +13,14 @@ import {
   LAYOUT__TERMINALS_PAGE_ID,
 } from "../../config/definitions/layout-ids.js";
 import { AGENT_SETTINGS__STATUS_POLL_INTERVAL_MS } from "../../config/system-settings/agent-settings-probes.js";
+import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "../../config/system-settings/keyboard.js";
+import { SettingsToggleSwitch } from "../../primitives/settings-toggle-switch.js";
 import {
   ADD_PROVIDER_SELECTION_KEY,
   GLOBAL_SELECTION_KEY,
   PROVIDER_SELECTION_KEY_PREFIX,
 } from "../../config/definitions/agent-settings-selection.js";
-import { View, div, type Context, type NativeElement } from "gpui-kit";
+import { View, div, type Context, type NativeElement, type Task } from "gpui-kit";
 import {} from "../../config/definitions/agent-launch-storage.js";
 import {
   Button,
@@ -204,6 +206,8 @@ function hasStringKey(value: unknown): value is { key: string } {
 }
 
 export default class AgentManager extends View {
+  private timers: Task[] = [];
+  private closed = false;
   declare handle: AgentSettingsState["handle"];
   declare width: AgentSettingsState["width"];
   declare agents: AgentSettingsState["agents"];
@@ -274,6 +278,8 @@ export default class AgentManager extends View {
   declare writeChain: AgentSettingsState["writeChain"] | undefined;
 
   init(_props: unknown, cx: Context) {
+    this.closed = false;
+    this.timers = [];
     this.handle = cx.focus_handle();
     this.width = 0;
     this.agents = null;
@@ -388,7 +394,25 @@ export default class AgentManager extends View {
       taskCx.notify();
     });
     this.refresh(cx);
-    cx.timer.every(AGENT_SETTINGS__STATUS_POLL_INTERVAL_MS, (tickCx) => this.poll(tickCx));
+    this.timers.push(
+      cx.timer.every(AGENT_SETTINGS__STATUS_POLL_INTERVAL_MS, (tickCx) => {
+        if (!this.closed) this.poll(tickCx);
+      }),
+    );
+  }
+
+  close(): void {
+    this.closed = true;
+    for (const timer of this.timers) timer.cancel();
+    this.timers = [];
+  }
+
+  after(cx: Context, delay: number, callback: () => void): void {
+    const timer = cx.timer.after(delay, () => {
+      this.timers = this.timers.filter((active) => active !== timer);
+      if (!this.closed) callback();
+    });
+    this.timers.push(timer);
   }
 
   restoreCache(): void {
@@ -818,7 +842,7 @@ export default class AgentManager extends View {
 
     this.loadEditorRun(editor, newRun ?? defaultRun(row.key) ?? row.run);
     this.savedKey = row.key;
-    cx.timer.after(AGENT_SETTINGS__SAVED_NOTICE_DURATION_MS, () => {
+    this.after(cx, AGENT_SETTINGS__SAVED_NOTICE_DURATION_MS, () => {
       if (this.savedKey === row.key) {
         this.savedKey = null;
         cx.notify();
@@ -1087,7 +1111,7 @@ export default class AgentManager extends View {
   ): void {
     this.permissionNotice = { text, tone, retry };
     cx.notify();
-    cx.timer.after(AGENT_SETTINGS__PERMISSION_NOTICE_DURATION_MS, () => {
+    this.after(cx, AGENT_SETTINGS__PERMISSION_NOTICE_DURATION_MS, () => {
       if (this.permissionNotice?.text === text && !this.permissionNotice.retry) {
         this.permissionNotice = null;
         cx.notify();
@@ -1143,10 +1167,10 @@ export default class AgentManager extends View {
     const at = this.permissionActive ?? -1;
     if (key === "down") this.permissionActive = (at + 1) % items.length;
     else if (key === "up") this.permissionActive = at <= 0 ? items.length - 1 : at - 1;
-    else if (key === "enter" && at >= 0) {
+    else if (key === KEYBOARD__ENTER_KEY && at >= 0) {
       this.permissionOpen = null;
       items[at].onPick(cx);
-    } else if (key === "escape") this.permissionOpen = null;
+    } else if (key === KEYBOARD__ESCAPE_KEY) this.permissionOpen = null;
     else return false;
     cx.notify();
     return true;
@@ -1608,7 +1632,7 @@ export default class AgentManager extends View {
     card.fetched = { link: info.link, path: path ?? "" };
   }
 
-  onKey(event: { key?: string }, cx: Context): boolean {
+  handleKeyDown(event: { key?: string }, cx: Context): boolean {
     if (this.typing) return false;
     const key = String(event.key ?? "");
     if (this.permissionOpen && this.onPermissionKey(key, cx)) return true;
@@ -1624,7 +1648,7 @@ export default class AgentManager extends View {
     );
     const move = rowMove(key);
     if (move) this.selectSidebarRow(rows[move(at, rows.length)].key, cx);
-    else if (key === "enter") this.selectSidebarRow(rows[at].key, cx);
+    else if (key === KEYBOARD__ENTER_KEY) this.selectSidebarRow(rows[at].key, cx);
     else if (key === "space" || key === " ") {
       if (rows[at].installed) this.toggleEnabled(rows[at], cx);
     } else if (key.toLowerCase() === "r") this.refresh(cx);
@@ -1649,7 +1673,7 @@ export default class AgentManager extends View {
     if (move) this.focusKey = rows[move(at, rows.length)].key;
     else if (key === "space" || key === " ") this.toggleEnabled(current, cx);
     else if (key.toLowerCase() === "r") this.refresh(cx);
-    else if (key === "escape") return this.expanded.delete(current.key);
+    else if (key === KEYBOARD__ESCAPE_KEY) return this.expanded.delete(current.key);
     else return false;
     return true;
   }
@@ -1669,7 +1693,7 @@ export default class AgentManager extends View {
     id: string,
     label: string,
     t: PartsTheme,
-    onClick: (event: unknown, cx: Context) => void,
+    onActivate: (event: unknown, cx: Context) => void,
     options: {
       disabled?: boolean;
       height?: number;
@@ -1701,7 +1725,7 @@ export default class AgentManager extends View {
       .role("button")
       .accessibility_label(label)
       .tooltip(label)
-      .when(!options.disabled, (el) => el.on_click((event, cx) => onClick(event, cx)))
+      .when(!options.disabled, (el) => el.on_click((event, cx) => onActivate(event, cx)))
       .child(label);
   }
 
@@ -1709,47 +1733,22 @@ export default class AgentManager extends View {
     const installed = Boolean(row.installed);
     const on = installed && row.enabled;
     const verb = on ? "Disable" : "Enable";
-    return div()
-      .id(`${AGENT_SETTINGS__AGENT_AVAILABILITY_SWITCH_ID_PREFIX}${row.key}`)
-      .w(36)
-      .h(20)
-      .flex_none()
-      .flex()
-      .items_center()
-      .p(2)
-      .rounded_full()
-      .bg(on ? t.foreground : t.input)
-      .when(installed, (el) => el.cursor_pointer())
-      .when(!installed, (el) => el.opacity(0.45))
-      .role("switch")
-      .checked(on)
-      .accessibility_label(
-        installed ? `${row.name} availability` : `${row.name} is unavailable; not installed`,
-      )
-      .tooltip(
-        installed
+    return SettingsToggleSwitch(
+      `${AGENT_SETTINGS__AGENT_AVAILABILITY_SWITCH_ID_PREFIX}${row.key}`,
+      installed ? `${row.name} availability` : `${row.name} is unavailable; not installed`,
+      {
+        t,
+        checked: on,
+        disabled: !installed,
+        tooltip: installed
           ? `${verb} ${row.name}`
           : `Install ${row.name} first; this switch is unavailable until its CLI is installed`,
-      )
-      .when(installed, (el) =>
-        el.on_click((_event, cx) => {
+        onActivate: (_event, cx) => {
           cx.stop_propagation();
           this.toggleEnabled(row, cx);
-        }),
-      )
-      .child(
-        h_flex()
-          .w_full()
-          .items_center()
-          .when(on, (el) => el.justify_end())
-          .when(!on, (el) => el.justify_start())
-          .child(
-            div()
-              .size(16)
-              .rounded_full()
-              .bg(on ? t.background : t.muted),
-          ),
-      );
+        },
+      },
+    );
   }
 
   catalog(

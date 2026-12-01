@@ -30,7 +30,7 @@ function commitMenuSpecs(host, canCommit) {
 	const unavailable = (label, icon) => ({
 		label,
 		enabled: false,
-		onClick: () => {},
+		onActivate: () => {},
 		icon
 	});
 	const online = Boolean(host.root);
@@ -38,7 +38,7 @@ function commitMenuSpecs(host, canCommit) {
 		{
 			label: "Commit",
 			enabled: canCommit,
-			onClick: (cx) => host.runPrimary(cx)
+			onActivate: (cx) => host.runPrimary(cx)
 		},
 		unavailable("Commit & Push · destination binding unavailable"),
 		"separator",
@@ -47,21 +47,21 @@ function commitMenuSpecs(host, canCommit) {
 		{
 			label: "Create PR…",
 			enabled: online,
-			onClick: (cx) => host.openCreatePrDialog(cx),
+			onActivate: (cx) => host.openCreatePrDialog(cx),
 			icon: ORCA_CHANGES__PULL_REQUEST_ASSET_PATH
 		},
 		unavailable("Push & Create PR · target unavailable", ORCA_CHANGES__PULL_REQUEST_ASSET_PATH),
 		{
 			label: "Pull",
 			enabled: online,
-			onClick: (cx) => host.runPull(cx)
+			onActivate: (cx) => host.runPull(cx)
 		},
 		unavailable("Sync · target unavailable"),
 		unavailable("Rebase · base unavailable"),
 		{
 			label: "Fetch",
 			enabled: online,
-			onClick: (cx) => host.runFetch(cx)
+			onActivate: (cx) => host.runFetch(cx)
 		},
 		unavailable("Publish · target unavailable")
 	];
@@ -71,11 +71,11 @@ function commitActionMenuList(host, t, action) {
 	const list = v_flex().w_full().mt(4).p(4).gap(2).rounded(6).border_1().border_color(themeColor(t.border)).bg(themeColor(t.popover));
 	return commitMenuSpecs(host, canCommit).reduce((menu, spec) => menu.child(spec === "separator" ? div().h(1).my(2).bg(themeColor(t.border)) : actionMenuItem(host, t, spec)), list);
 }
-function actionMenuItem(host, t, { label, enabled, onClick, icon }) {
+function actionMenuItem(host, t, { label, enabled, onActivate, icon }) {
 	return div().h(26).px(10).flex().items_center().gap(6).rounded(4).text_size(11).text_color(themeColor(enabled ? t.foreground : t.dim)).when(enabled, (e) => e.cursor_pointer().hover((s) => s.bg(themeColor(t.hover)))).on_click((_e, eventCx) => {
 		if (!enabled) return;
 		host.isCommitMenuOpen = false;
-		onClick(eventCx);
+		onActivate(eventCx);
 	}).when(Boolean(icon), (e) => e.child(svg(icon).size(12).text_color(themeColor(enabled ? t.muted : t.dim)))).child(label);
 }
 

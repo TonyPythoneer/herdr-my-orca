@@ -6,7 +6,7 @@ import {
   enter,
   focusRoot,
   menuJump,
-  onStop,
+  focusedStopId,
   stop,
   stopsInit,
   within,
@@ -123,18 +123,18 @@ test("stopsInit keeps a modal's stops and leaves another mod's mode alone", () =
   assert.equal(store.has(MODE), false);
 });
 
-test("onStop names the focused stop only while the keyboard is walking", () => {
+test("focusedStopId names the focused stop only while the keyboard is walking", () => {
   const view = hostView("modal", fakeCx());
   const a = fakeHandle(true);
   stop(view, THEME, "a", newEl(), { handle: a });
-  assert.equal(onStop(view), null);
+  assert.equal(focusedStopId(view), null);
   view.fs.keyboard = true;
-  assert.equal(onStop(view), "a");
+  assert.equal(focusedStopId(view), "a");
   assert.equal(within(view, ["a"]), true);
   assert.equal(within(view, ["b"]), false);
   a.focused = false;
-  assert.equal(onStop(view), null);
-  assert.equal(onStop({}), null);
+  assert.equal(focusedStopId(view), null);
+  assert.equal(focusedStopId({}), null);
 });
 
 test("stop returns the element unchanged when the mode is off or no stop can be made", () => {

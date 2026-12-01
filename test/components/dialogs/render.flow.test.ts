@@ -34,7 +34,11 @@ vi.mock("gpui-kit", async () => {
 
 vi.mock("gpui-base", async () => {
   const { recordedElement } = await import("../../stubs/gpui-recording.js");
-  return { v_flex: () => recordedElement("v_flex"), h_flex: () => recordedElement("h_flex") };
+  return {
+    v_flex: () => recordedElement("v_flex"),
+    h_flex: () => recordedElement("h_flex"),
+    Button: { new: (id: string) => recordedElement("Button").id(id) },
+  };
 });
 
 vi.mock("herdr", () => ({

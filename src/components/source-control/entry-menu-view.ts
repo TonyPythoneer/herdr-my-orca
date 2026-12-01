@@ -39,7 +39,7 @@ type EntryItem = {
   id: string | number;
   label: string;
   icon: string;
-  onClick: (clickCx: Context) => void;
+  onActivate: (clickCx: Context) => void;
   enabled?: boolean;
 };
 
@@ -84,7 +84,7 @@ function entryMenuItem(t: Palette, close: () => void, item: EntryItem): NativeEl
         .cursor_pointer()
         .hover((x) => x.bg(themeColor(t.hover)))
         .on_click((_e, clickCx) => {
-          item.onClick(clickCx);
+          item.onActivate(clickCx);
           close();
         }),
     )
@@ -116,7 +116,7 @@ export function entryMenuView(host: ChangesHost, t: Palette, cx: Context): Nativ
     .text_size(SOURCE_CONTROL__ENTRY_MENU_TEXT_SIZE_PX)
     .text_color(themeColor(t.foreground))
     .child(entryPathCaption(t, entry.path))
-    .child(item({ id: 0, label: "View", icon: "eye", onClick: () => viewEntryDiff(target, entry) }))
+    .child(item({ id: 0, label: "View", icon: "eye", onActivate: () => viewEntryDiff(target, entry) }))
     .when(resolutions.length > 0, (el) =>
       el.child(menuSeparator(t)).children(resolutionItems(host, item, entry, target, resolutions)),
     )
@@ -126,7 +126,7 @@ export function entryMenuView(host: ChangesHost, t: Palette, cx: Context): Nativ
         id: 1,
         label: "Copy Path",
         icon: "copy",
-        onClick: (clickCx) => void copyText(abs, clickCx),
+        onActivate: (clickCx) => void copyText(abs, clickCx),
       }),
     )
     .child(
@@ -134,7 +134,7 @@ export function entryMenuView(host: ChangesHost, t: Palette, cx: Context): Nativ
         id: 2,
         label: "Copy Relative Path",
         icon: "copy",
-        onClick: (clickCx) => void copyText(entry.path, clickCx),
+        onActivate: (clickCx) => void copyText(entry.path, clickCx),
       }),
     )
     .child(menuSeparator(t))
@@ -143,7 +143,7 @@ export function entryMenuView(host: ChangesHost, t: Palette, cx: Context): Nativ
         id: 3,
         label: revealLabel,
         icon: "external-link",
-        onClick: () => void reveal(abs, false),
+        onActivate: () => void reveal(abs, false),
         enabled: entry.status !== "D",
       }),
     )
@@ -153,7 +153,7 @@ export function entryMenuView(host: ChangesHost, t: Palette, cx: Context): Nativ
         id: 4,
         label: "Open in File Explorer",
         icon: "folder-open",
-        onClick: () => openEntryInExplorer(target, entry, abs),
+        onActivate: () => openEntryInExplorer(target, entry, abs),
       }),
     );
 }
@@ -171,7 +171,7 @@ export function resolutionItems(
       id: `resolution-${r}`,
       label: title,
       icon: icon.replace(/\.svg$/, ""),
-      onClick: (clickCx) => {
+      onActivate: (clickCx) => {
         const main = getMainChangesView();
         if (main?.matchesTarget(target)) main.resolveConflict(entry, r, clickCx, target);
       },

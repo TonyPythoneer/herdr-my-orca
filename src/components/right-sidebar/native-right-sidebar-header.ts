@@ -187,16 +187,24 @@ function sidebarViewSwitcher(
 }
 
 export default class PanelHead extends View {
+  closed = false;
+
   init(_props: unknown, cx: AsyncContext): void {
+    this.closed = false;
     cx.spawn(async (spawnCx) => {
-      for (;;) {
+      while (!this.closed) {
         const command = await nextCommand();
+        if (this.closed) return;
         if (!command) continue;
         const commands = viewCommands(command);
         if (commands) for (const { name, args } of commands) run(name, args);
         spawnCx.notify();
       }
     });
+  }
+
+  close(): void {
+    this.closed = true;
   }
 
   render(cx: AsyncContext): NativeElement {

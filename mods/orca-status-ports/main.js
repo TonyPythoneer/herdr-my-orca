@@ -39,7 +39,7 @@ function fade(hex, alpha) {
 	return `${value}${Math.round(Math.max(0, Math.min(1, alpha)) * 255).toString(16).padStart(2, "0")}`;
 }
 var Ports = class extends View {
-	timers = [];
+	stopRefresh;
 	init(_props, cx) {
 		this.hoveredPortId = null;
 		this.scanError = null;
@@ -49,10 +49,10 @@ var Ports = class extends View {
 		if (checking()) return;
 		this.refresh(cx);
 		if (this.isPanel()) return;
-		this.timers.push(startPortRefresh(cx, {
+		this.stopRefresh = startPortRefresh(cx, {
 			refresh: (refreshCx) => this.refresh(refreshCx),
 			openPanel: () => this.openPanel()
-		}));
+		});
 	}
 	isPanel() {
 		return panelProps()?.panel === true;
@@ -230,7 +230,8 @@ var Ports = class extends View {
 		return v_flex().id(BOTTOM_PORTS__PORTS_POPOVER_ID).w(384).child(this.header(t, view)).child(v_flex().max_h(448).overflow_y_scrollbar().children(body));
 	}
 	close() {
-		for (const timer of this.timers) timer.cancel();
+		this.stopRefresh?.();
+		this.stopRefresh = void 0;
 	}
 	render(cx) {
 		return this.isPanel() ? this.renderPanel(cx) : this.renderButton(cx);
