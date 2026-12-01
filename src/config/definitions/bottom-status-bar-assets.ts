@@ -1,4 +1,8 @@
+import {
+  PRODUCT_ASSET_SOURCE__BOTTOM_STATUS_BAR__CODEX_SVG,
+  PRODUCT_ASSET__CODEX_ORCA_STATUS_BAR_SVG,
+} from "./product-assets.js";
 export const BOTTOM_STATUS_BAR__SHARED_ASSET_PATHS: Readonly<Record<string, string>> =
   Object.freeze({
-    "mods/orca-bottom-status-bar/codex.svg": "mods/orca-assets/codex--orca-status-bar.svg",
+    [PRODUCT_ASSET_SOURCE__BOTTOM_STATUS_BAR__CODEX_SVG]: PRODUCT_ASSET__CODEX_ORCA_STATUS_BAR_SVG,
   });

@@ -1,3 +1,9 @@
+import {
+  PRODUCT_ASSET__CIRCLE_SVG,
+  PRODUCT_ASSET__HARD_DRIVE_SVG,
+  PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_PNG,
+  PRODUCT_ASSET__PLUS_ORCA_AGENT_FLYOUT_SVG,
+} from "../../config/definitions/product-assets.js";
 import { div, image, svg, type Color, type Context, type Element } from "gpui-kit";
 import { appHome } from "herdr";
 import {
@@ -18,11 +24,11 @@ type ProviderIconRecord = { iconPath?: string } | null | undefined;
 type ProviderListRecord = { name?: string; iconPath?: string };
 
 function providerLogoIcon(record: ProviderIconRecord, t: ProviderTheme): Element {
-  if (!record) return svg("mods/orca-assets/circle.svg").size(13).text_color(t.muted);
+  if (!record) return svg(PRODUCT_ASSET__CIRCLE_SVG).size(13).text_color(t.muted);
   const appDir = `${appHome()}/`;
   const path = String(record.iconPath ?? "");
   if (path.startsWith(appDir)) return image(path.slice(appDir.length)).w(20).h(20).rounded(4);
-  return svg("mods/orca-assets/hard-drive.svg").size(14).text_color(t.muted);
+  return svg(PRODUCT_ASSET__HARD_DRIVE_SVG).size(14).text_color(t.muted);
 }
 
 export function providerIcon(
@@ -55,7 +61,7 @@ export function providerIcon(
           .items_center()
           .justify_center()
           .tooltip("LiteLLM enabled")
-          .child(image("mods/orca-assets/litellm_favicon_light_32.png").w(9).h(9).rounded_full()),
+          .child(image(PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_PNG).w(9).h(9).rounded_full()),
       ),
     );
 }
@@ -102,9 +108,7 @@ export function providerList(
               .justify_center()
               .rounded(6)
               .bg(t.raised)
-              .child(
-                svg("mods/orca-assets/plus--orca-agent-flyout.svg").size(13).text_color(t.muted),
-              ),
+              .child(svg(PRODUCT_ASSET__PLUS_ORCA_AGENT_FLYOUT_SVG).size(13).text_color(t.muted)),
           )
           .child(div().flex_1().min_w(0).truncate().child("Add More")),
       ),

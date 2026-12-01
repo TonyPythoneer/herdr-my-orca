@@ -1,3 +1,10 @@
+import {
+  PRODUCT_ASSET_PREFIX__ASSETS,
+  PRODUCT_ASSET_PREFIX__BOTTOM_STATUS_BAR,
+  PRODUCT_ASSET__PANELS_TOP_LEFT_SVG,
+  PRODUCT_ASSET__REFRESH_CW_SVG,
+  PRODUCT_ASSET__TRIANGLE_ALERT_SVG,
+} from "../../config/definitions/product-assets.js";
 import { BOTTOM_STATUS_BAR__SHARED_ASSET_PATHS } from "../../config/definitions/bottom-status-bar-assets.js";
 import {
   BOTTOM_STATUS_BAR__APP_UPDATE_READY_SEGMENT_ID,
@@ -35,7 +42,7 @@ const letterFor = (provider: string): string => (provider.trim()[0] ?? "?").toUp
 function sharedAsset(path: string): string {
   return (
     BOTTOM_STATUS_BAR__SHARED_ASSET_PATHS[path] ??
-    `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`
+    `${PRODUCT_ASSET_PREFIX__ASSETS}${path.slice(path.lastIndexOf("/") + 1)}`
   );
 }
 
@@ -98,8 +105,8 @@ function maintenanceSegment(
     .child(
       svg(
         iconName === "refresh-cw"
-          ? "mods/orca-assets/refresh-cw.svg"
-          : sharedAsset(`mods/orca-bottom-status-bar/${iconName}.svg`),
+          ? PRODUCT_ASSET__REFRESH_CW_SVG
+          : sharedAsset(`${PRODUCT_ASSET_PREFIX__BOTTOM_STATUS_BAR}${iconName}.svg`),
       )
         .size(BottomStatusBarUI.MAINTENANCE_SEGMENT__ICON_SIZE_PX)
         .flex_none()
@@ -147,7 +154,7 @@ function floatingWorkspaceTrigger(t: StatusTheme): NativeElement {
     .tooltip(floatChord ? `${floatLabel} (${floatChord})` : floatLabel)
     .on_click(() => run("orca-floating-workspace.toggle"))
     .child(
-      svg("mods/orca-assets/panels-top-left.svg")
+      svg(PRODUCT_ASSET__PANELS_TOP_LEFT_SVG)
         .size(BottomStatusBarUI.FLOATING_WORKSPACE_TRIGGER__ICON_SIZE_PX)
         .flex_none(),
     )
@@ -170,13 +177,13 @@ function floatingWorkspaceTrigger(t: StatusTheme): NativeElement {
 function providerLogoIcon(t: StatusTheme, provider: string, size: number): NativeElement {
   const m = STATUS_BAR_PROVIDER_LOGO_ICONS[provider];
   if (m?.image)
-    return image(sharedAsset(`mods/orca-bottom-status-bar/${m.path}`))
+    return image(sharedAsset(`${PRODUCT_ASSET_PREFIX__BOTTOM_STATUS_BAR}${m.path}`))
       .w(size)
       .h(size)
       .flex_none()
       .rounded(BottomStatusBarUI.PROVIDER_LOGO_ICON__IMAGE_RADIUS_PX);
   if (m)
-    return svg(sharedAsset(`mods/orca-bottom-status-bar/${m.path}`))
+    return svg(sharedAsset(`${PRODUCT_ASSET_PREFIX__BOTTOM_STATUS_BAR}${m.path}`))
       .size(size)
       .flex_none();
   return div()
@@ -282,7 +289,7 @@ function usageChip(t: StatusTheme, reading: UsageReading): NativeElement {
     .text_color(t.muted)
     .child(providerLogoIcon(t, reading.provider, BottomStatusBarUI.PROVIDER_LOGO_ICON__SIZE_PX))
     .child(
-      svg("mods/orca-assets/triangle-alert.svg")
+      svg(PRODUCT_ASSET__TRIANGLE_ALERT_SVG)
         .size(BottomStatusBarUI.USAGE_ERROR_CHIP__ICON_SIZE_PX)
         .flex_none()
         .text_color(t.muted),
@@ -382,7 +389,7 @@ export default class BottomStatusBar extends View {
       .hover((s) => s.bg(BottomStatusBarUI.INTERACTIVE_CONTROL__HOVER_COLOR))
       .on_click((_event, clickCx) => this.usage.refreshUsage(clickCx, true))
       .child(
-        svg("mods/orca-assets/refresh-cw.svg")
+        svg(PRODUCT_ASSET__REFRESH_CW_SVG)
           .size(BottomStatusBarUI.REFRESH_USAGE_BUTTON__ICON_SIZE_PX)
           .flex_none()
           .text_color(t.muted)

@@ -1,4 +1,9 @@
 import {
+  PRODUCT_ASSET__EYE_OFF_SVG,
+  PRODUCT_ASSET__EYE_ORCA_AGENT_FLYOUT_SVG,
+  PRODUCT_ASSET__HARD_DRIVE_SVG,
+} from "../../config/definitions/product-assets.js";
+import {
   AGENT_SETTINGS__API_KEY_FIELD_ID_PREFIX,
   AGENT_SETTINGS__CANCEL_NEW_PROVIDER_BUTTON_ID,
   AGENT_SETTINGS__CHECK_PROVIDER_BUTTON_ID_PREFIX,
@@ -40,7 +45,7 @@ import type {
   ProviderRecord,
 } from "./agent-settings-types.js";
 
-const HARD_DRIVE = "mods/orca-assets/hard-drive.svg";
+const HARD_DRIVE = PRODUCT_ASSET__HARD_DRIVE_SVG;
 
 type ContextLike = Context;
 
@@ -483,11 +488,7 @@ function toggleApiKeyVisibilityButton(card: ProviderEditorState, t: PartsTheme):
       cx.notify();
     })
     .child(
-      svg(
-        card.reveal
-          ? "mods/orca-assets/eye-off.svg"
-          : "mods/orca-assets/eye--orca-agent-flyout.svg",
-      )
+      svg(card.reveal ? PRODUCT_ASSET__EYE_OFF_SVG : PRODUCT_ASSET__EYE_ORCA_AGENT_FLYOUT_SVG)
         .size(14)
         .text_color(t.muted),
     );

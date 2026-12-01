@@ -7,6 +7,8 @@ jsconfig.json
 .worktrees/
 .DS_Store
 artifacts
+/dist/
+/.vite/
 
 # Unified Vite+ toolchain and isolated build candidates
 /node_modules/

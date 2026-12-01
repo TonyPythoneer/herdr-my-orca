@@ -1,3 +1,4 @@
+import { PRODUCT_ASSET_PREFIX__CHANGES } from "../../config/definitions/product-assets.js";
 import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { MOD__ORCA_FILES_ID } from "../../config/definitions/mod-ids.js";
 import {
@@ -90,7 +91,7 @@ function entryMenuItem(t: Palette, close: () => void, item: EntryItem): NativeEl
     )
     .when(!enabled, (s) => s.opacity(SOURCE_CONTROL__DISABLED_OPACITY))
     .child(
-      svg(sharedAsset(`mods/orca-changes/${item.icon}.svg`))
+      svg(sharedAsset(`${PRODUCT_ASSET_PREFIX__CHANGES}${item.icon}.svg`))
         .size(SOURCE_CONTROL__ICON_SIZE_PX)
         .flex_none()
         .text_color(themeColor(t.muted)),

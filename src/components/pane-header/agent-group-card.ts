@@ -1,3 +1,4 @@
+import { PRODUCT_ASSET__WORKFLOW_ORCA_PANE_HEADER_SVG } from "../../config/definitions/product-assets.js";
 import {
   PANE_AGENT_GROUP__MEMBER_ITEM_ID_PREFIX,
   PANE_AGENT_GROUP__POPUP_ID,
@@ -79,7 +80,7 @@ const GROUP_WORD: Record<AgentGroupStatus, string> = {
 };
 
 const BUTTON_ROLE = "button";
-const WORKFLOW_ICON = "mods/orca-assets/workflow--orca-pane-header.svg";
+const WORKFLOW_ICON = PRODUCT_ASSET__WORKFLOW_ORCA_PANE_HEADER_SVG;
 
 export const titleOf = (m: TerminalInfo): string =>
   m.title?.trim() || m.report?.app || m.program?.name || m.address;

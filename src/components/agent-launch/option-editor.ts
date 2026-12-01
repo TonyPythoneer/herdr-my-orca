@@ -1,3 +1,4 @@
+import { PRODUCT_ASSET__SAVE_SVG } from "../../config/definitions/product-assets.js";
 import { div, svg, type Color, type Context, type Element } from "gpui-kit";
 import { h_flex, v_flex, Textarea, TextareaState } from "gpui-base";
 import { settings } from "herdr";
@@ -77,7 +78,7 @@ export function saveOptionEditorButton(
         : AGENT_LAUNCH_OPTIONS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX
     }${id}`,
     "Save",
-    svg("mods/orca-assets/save.svg").size(14),
+    svg(PRODUCT_ASSET__SAVE_SVG).size(14),
     {
       t: t as unknown as IconButtonTheme,
       size: 22,

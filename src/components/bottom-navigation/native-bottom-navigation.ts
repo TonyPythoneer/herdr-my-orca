@@ -1,3 +1,7 @@
+import {
+  PRODUCT_ASSET_PREFIX__ASSETS,
+  PRODUCT_ASSET_PREFIX__BOTTOM_NAVIGATION,
+} from "../../config/definitions/product-assets.js";
 import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { View, div, svg, type AsyncContext, type Color, type NativeElement } from "gpui-kit";
 import { h_flex } from "gpui-base";
@@ -41,10 +45,10 @@ type BottomNavigationTheme = {
   dim: Color;
 };
 
-type SharedAssetPath = `mods/orca-assets/${string}`;
+type SharedAssetPath = `${typeof PRODUCT_ASSET_PREFIX__ASSETS}${string}`;
 
-const BOTTOM_NAVIGATION_ICON_DIR = "mods/orca-bottom-navigation";
-const SHARED_ASSET_DIR = "mods/orca-assets";
+const BOTTOM_NAVIGATION_ICON_DIR = PRODUCT_ASSET_PREFIX__BOTTOM_NAVIGATION;
+const SHARED_ASSET_DIR = PRODUCT_ASSET_PREFIX__ASSETS;
 const COMMAND = {
   selectLayout: HERDR__COMMAND_ID.layoutSelect,
   agentSettings: "orca-header.agent-settings",
@@ -71,7 +75,7 @@ function tint(hex: Color, alpha: number): Color {
 }
 
 function sharedAsset(path: string): SharedAssetPath {
-  return SHARED_ASSET_PATHS[path] ?? `${SHARED_ASSET_DIR}/${path.slice(path.lastIndexOf("/") + 1)}`;
+  return SHARED_ASSET_PATHS[path] ?? `${SHARED_ASSET_DIR}${path.slice(path.lastIndexOf("/") + 1)}`;
 }
 
 export default class BottomNavigation extends View {
@@ -105,7 +109,7 @@ export default class BottomNavigation extends View {
       IconButton(
         id,
         label,
-        svg(sharedAsset(`${BOTTOM_NAVIGATION_ICON_DIR}/${icon}.svg`)).size(
+        svg(sharedAsset(`${BOTTOM_NAVIGATION_ICON_DIR}${icon}.svg`)).size(
           BOTTOM_NAVIGATION__ICON_PX,
         ),
         {
