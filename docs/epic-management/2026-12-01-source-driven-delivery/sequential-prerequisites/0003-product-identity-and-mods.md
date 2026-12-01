@@ -17,10 +17,10 @@
 ### Batch Read
 - docs/source-driven-delivery-contract.md
 - src/build-entries.json
-- src/build/
-- src/build/orca-ui-manifests.ts :: loadManifests
-- src/build/pack-mod-local-imports.ts :: packModLocalImportsPlugin
-- src/build/packed-contract.ts :: compiledSourceBytes
+- src/vite-plus/
+- src/vite-plus/tasks/deploy/orca-ui-manifests.ts :: loadManifests
+- src/vite-plus/plugins/pack-mod-local-imports.ts :: packModLocalImportsPlugin
+- src/vite-plus/tasks/deploy/packed-contract.ts :: compiledSourceBytes
 - vite.config.ts
 - orca-ui/
 - mods/
@@ -43,8 +43,7 @@
 - src/test/composables/
 - src/test/services/
 - src/test/primitives/
-- src/test/build/
-- src/test/tooling/
+- src/test/vite-plus/
 
 ### Write
 - src/config/definitions/product.ts
@@ -54,10 +53,10 @@
 - src/config/ui-settings/
 - src/config/system-settings/
 - src/build-entries.json
-- src/build/
-- src/build/orca-ui-manifests.ts
-- src/build/pack-mod-local-imports.ts :: packModLocalImportsPlugin
-- src/build/packed-contract.ts :: compiledSourceBytes
+- src/vite-plus/
+- src/vite-plus/tasks/deploy/orca-ui-manifests.ts
+- src/vite-plus/plugins/pack-mod-local-imports.ts :: packModLocalImportsPlugin
+- src/vite-plus/tasks/deploy/packed-contract.ts :: compiledSourceBytes
 - vite.config.ts
 - src/assets/
 - src/components/
@@ -72,7 +71,7 @@
 - src/test/composables/
 - src/test/services/
 - src/test/primitives/
-- src/test/build/
+- src/test/vite-plus/
 
 ### Logic
 - Coordinate #37; use native Vite+ compilation, bundling and tree shaking only. Keep genuine host-loaded entries explicit, consolidate redundant mappings and preserve mod-local import boundaries and host module contracts. No custom transforms or generated JS rewrites.
@@ -82,6 +81,8 @@
 - Replace redundant hand-maintained build-entries.json rows with minimal explicit typed registrations of genuine host-loaded entries and non-inferable metadata; derive transitive module/output paths, dependency and asset inventory using canonical identity and supported native compiler information. Preserve explicit host contracts rather than inferring them from filenames.
 - Investigate native Vite+ pack/output resolution and tree-shaking/inlining to retire pack-mod-local-imports.ts and its emitted-JS parsing. Remove only after actual clean build demonstrates equivalent native mod-local imports and paths; otherwise retain required compatibility with evidence and document blocker. No second compiler or new custom rewrite.
 - Decompose native-file-explorer.ts, native-agent-settings.ts, agent-config-view.ts and native-sidebar-projects.ts by cohesive responsibility established in T0001; inspect other large components for justified seams. Move pure data, I/O, coordination and render-only code to existing semantic owners; preserve native entry points, lifecycle, event semantics, cancellation and state. Generate static file-icon and UI-ID/reference tables when beneficial; dynamic IDs remain runtime-bound. No arbitrary file length quotas, generic wrappers or duplicate UI implementations.
+
+- Native pack settings remain in root config or a justified config/pack.ts fragment; genuine pack plugin belongs in plugins/, and Herdr-specific generation and mandatory validation in tasks/deploy/. Prefer documented native options and hooks; retain compatibility where required by evidence.
 
 ## Expected output (Points)
 

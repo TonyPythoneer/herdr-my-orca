@@ -29,12 +29,12 @@
 - src/components/agent-settings/provider-view.ts :: providersPageView
 - src/components/header/native-tab-bar.ts :: Tabs.render
 - src/primitives/
-- src/build/
-- src/build/layout-svg.ts
-- src/tooling/ui-index.ts :: buildIndex
-- src/tooling/ui-index.ts :: parseComponents
-- src/tooling/ui.ts :: main
-- src/tooling/ui.ts :: USAGE
+- src/vite-plus/
+- src/vite-plus/tasks/deploy/layout-svg.ts
+- src/vite-plus/tasks/discovery/ui-index.ts :: buildIndex
+- src/vite-plus/tasks/discovery/ui-index.ts :: parseComponents
+- src/vite-plus/tasks/discovery/ui.ts :: main
+- src/vite-plus/tasks/discovery/ui.ts :: USAGE
 - src/test/stubs/gpui-recording.ts :: recordedElement
 - src/test/stubs/gpui-kit.ts :: element
 - src/test/stubs/gpui-base.ts :: builder
@@ -45,34 +45,34 @@
 - src/test/components/
 
 ### Write
-- src/tooling/herdr-app-ui-preview.ts
-- src/tooling/herdr-app-ui-preview/
-- src/tooling/ui.ts :: main
-- src/tooling/ui.ts :: USAGE
+- src/vite-plus/tasks/ui-preview/herdr-app-ui-preview.ts
+- src/vite-plus/tasks/ui-preview/
 - src/test/stubs/gpui-recording.ts :: recordedElement
 - src/test/stubs/gpui-kit.ts :: element
 - src/test/stubs/gpui-base.ts :: builder
 - src/test/stubs/herdr.ts
 - src/test/support/
 - src/test/components/
-- src/test/tooling/herdr-app-ui-preview.test.ts
-- src/test/tooling/herdr-app-ui-preview/
+- src/test/vite-plus/herdr-app-ui-preview.test.ts
+- src/test/vite-plus/herdr-app-ui-preview/
 
 ### Logic
 - Reuse the host layout SVG generation integrated by T0006 and expose a development-time preview entry through existing UI discovery tooling. Generate each layout's product-specific SVG from canonical layout, theme, geometry and Product Identity; support current discoverable component hierarchy using existing source discovery or supported mock-render trees and deterministic fixture data. Render supported rows, columns, blocks, stacks, labels, sizing and relevant visual settings; use canonical deterministic viewport, theme and state fixtures internally without public component or variant selection arguments. A clean build or on-demand preview must reflect the latest relevant source, including additions/removals and nesting, without hand-editing SVG or launching Herdr. Escape XML text/attributes, validate geometry and references, make unsupported nodes and runtime-only states visible rather than silently inventing native appearance. Avoid a second GUI implementation or compiler. Keep development component previews outside production runtime; deliver only host-required layout previews.
 - Implement HERDR App UI Preview by reusing and, where needed, narrowly extending the existing GPUI recording mechanism (src/test/stubs/gpui-recording.ts, gpui-kit.ts, gpui-base.ts, existing Herdr stubs and deterministic fixtures). Capture real supported NativeElement trees, not independent hand-drawn replicas; do not alter runtime rendering for preview convenience. Record child/order, row/column/flex, dimensions, constraints, padding, gap, position, clipping, overflow/scroll, border width/color, radius, background, typography, text, icons/images, conditional and hover styles, UI IDs, labels, tooltips and registered event kinds. Preserve source symbol/path provenance and resolve event handler targets only where demonstrable. Use a documented supported geometry solver and visual primitives; mark unsupported GPUI operations, dynamic states, unknown geometry or missing fixtures visibly. No claim of native pixel fidelity.
 - Offer an on-demand HERDR App UI Preview catalog through existing UI tooling for every discoverable app/layout/page/mod/component/primitive in one run. Generate normal and optional annotated SVGs showing nested boundaries, IDs, source and event badges/legend; expose companion machine-readable inventory/provenance, coverage and limitations. Support deterministic viewport/theme/state fixtures (selected, expanded, disabled, hover, loading/error, empty/populated where applicable), including Agent Settings sidebar/cards/controls and Header tabs/buttons/menus. Record actual event bindings and, only in isolated mock tests, exercise supported handlers to derive evidenced transitions; no live event execution, shell/network/host mutation or exposure of private runtime data. All discoverable elements must be listed even if not currently renderable; missing coverage is explicit and actionable rather than silently skipped. New or modified components must be discoverable without maintaining a second hand-drawn UI tree. Keep component previews as developer artifacts and only host-required layout previews in delivery.
-- Expose only `vpx src/tooling/ui.ts preview` as the public on-demand generation command. It must automatically discover and render all entries and all defined fixture variants; no component-specific, filtered or `--all` invocation. Produce per-entry clean/annotated SVGs and an offline static HTML gallery (one index, all entries visible/grouped, local relative SVG references), alongside machine-readable coverage/provenance. No web server, separate application, LLM, or manually maintained preview list. Generate fresh deterministic artifacts, remove stale preview outputs safely within the designated artifact directory, and report any failures/unsupported entries in the gallery rather than omitting them. Do not label unsupported or unrendered entries as successfully rendered; every supported entry requires actual SVG output. Source-text discovery may support entry enumeration and provenance but must not invent visual geometry or styles; use recorded render results. Reuse existing fixtures and supported layout calculation facilities rather than creating a parallel production UI framework.
+- Expose only `vp run ui:preview` as the public on-demand generation command. It must automatically discover and render all entries and all defined fixture variants; no component-specific, filtered or `--all` invocation. Produce per-entry clean/annotated SVGs and an offline static HTML gallery (one index, all entries visible/grouped, local relative SVG references), alongside machine-readable coverage/provenance. No web server, separate application, LLM, or manually maintained preview list. Generate fresh deterministic artifacts, remove stale preview outputs safely within the designated artifact directory, and report any failures/unsupported entries in the gallery rather than omitting them. Do not label unsupported or unrendered entries as successfully rendered; every supported entry requires actual SVG output. Source-text discovery may support entry enumeration and provenance but must not invent visual geometry or styles; use recorded render results. Reuse existing fixtures and supported layout calculation facilities rather than creating a parallel production UI framework.
 - Generate the full human-facing HERDR App UI Preview gallery only under `artifacts/herdr-app-ui-preview/`, including `index.html`, SVGs and metadata. Reuse the existing Git ignore rule for `artifacts`; do not track generated preview files or include them in runtime delivery. Keep stale-output cleanup confined to this dedicated directory. Keep host-required layout preview SVGs generated separately in the delivery tree.
 - Generate the composed application overview and individual previews of every discovered main-content and right-sidebar stack child, including inactive children, plus headers, bottom bars, overlays, dialogs, popups, nested components and primitives. The current baseline includes terminal, welcome, Agent Settings, Model Providers and Tasks pages; File Explorer, Agent Sessions, Attached Worktrees, PR Checks, Source Control, Checks and Ports panels. Discover these from canonical layout and source, not a duplicate fixed list. Preserve placeholder views and identify host-rendered terminal/native-only regions and unresolved content honestly. Compose representative deterministic whole-app states without requiring a Cartesian product of every possible runtime state.
 - Provide a single static offline gallery with independently switchable Geometry, Events and UI Boundaries overlays (including all-off clean visual mode). Derive overlays from the same recorded and resolved tree as the clean SVG, with shared element identity and coordinate system. Geometry labels/dimension lines show computed preview x/y/width/height and supported declared padding, gap, margins, alignment, border width/radius, min/max constraints and units; distinguish declared versus resolved values, clipping and unknowns. UI Boundaries expose nested parent-child boxes and element identity, including noninteractive containers, using a consistent legend. Events annotate actual registered event kinds, role, accessibility label, tooltip and conditional/disabled availability; handler targets/transition outcomes only when supported by reliable source mapping or isolated recorded execution. No real app side effects. Each supported element exposes an inspectable property record (type, UI ID when present, source path/symbol when known, parent/children, typography, colors, assets, layout and interaction details), with representative fixture variants for applicable default/hover/selected/disabled/loading/error/expanded/empty states. Make unavailable fields and partial coverage explicit; do not invent IDs, positions or event targets. Generate these views and metadata in the ignored human-facing artifact directory using the existing single command, with no extra required interaction or server.
 - Test SVG preview generation in non-native CI using deterministic fixtures and structural XML assertions for geometry, nested layouts, component additions/removals, active stacks, theme changes, product prefixes, escaping, unsupported nodes and preview references. Verify identical outputs for identical inputs and regeneration after relevant source changes. Do not treat SVG preview success as native visual or interaction acceptance; preserve designated native validation separately.
 - Cover the complete discovery catalog and real nested recorded trees in non-native tests, including Agent Settings and Header, reusable primitives, style/layout changes, state fixtures, UI IDs, event registrations, provenance and explicit unsupported operations. Ensure no undisclosed missing entry, no actual side effects, deterministic SVG/metadata, and no LLM/native environment dependency for preview. Keep native-only validation separate.
-- Verify the single argument-free `vpx src/tooling/ui.ts preview` command produces the complete gallery and SVG inventory, automatically includes new discoverable entries, excludes stale generated outputs, covers all defined fixture variants, reports unsupported cases visibly, and performs no network/LLM/native-app/server operations. Assert all supported entries produce SVGs and the gallery references exactly the current inventory. No selector or `--all` required.
+- Verify the single argument-free `vp run ui:preview` command produces the complete gallery and SVG inventory, automatically includes new discoverable entries, excludes stale generated outputs, covers all defined fixture variants, reports unsupported cases visibly, and performs no network/LLM/native-app/server operations. Assert all supported entries produce SVGs and the gallery references exactly the current inventory. No selector or `--all` required.
 - Verify the feature's exact display name HERDR App UI Preview and dedicated ignored output path `artifacts/herdr-app-ui-preview/`; assert Git ignores generated files, none are tracked, and delivery contains no human-facing preview gallery or metadata. Retain host-required generated layout previews separately.
 - Verify the complete application overview, every active and inactive stack child and discoverable popup/dialog/overlay, including current five main pages and seven right-sidebar panels as baseline fixtures rather than fixed production inventory. Verify actual placeholder/native-only status, independent Geometry/Events/UI Boundaries overlay visibility and all-off clean view, consistent SVG coordinates/identity and property metadata. Use recorded source-backed fixture assertions (including Refresh button height 30px, horizontal padding 10px, gap 6px, border 1px, radius 6px, actual conditional on_click; LiteLLM toggle 36x20px; Agent Settings and Header state/interaction variants) when present on the implementation base; update expectations only with legitimate source changes. Verify declared versus resolved values and unknown/unsupported event targets are not mislabeled. No native pixel-fidelity claim or real side effects.
-- Use the shared layout SVG and discovery contracts established by T0006 without modifying their owners; the public command is vpx src/tooling/ui.ts preview. Add non-native tests under owned preview test paths so existing Vite+ test discovery runs them. Do not change package/lockfile, shared Vite+ config, architecture/parser/type tooling or native observer files.
+- Use the shared layout SVG and discovery contracts established by T0006 without modifying their owners; the public command is vp run ui:preview. Add non-native tests under owned preview test paths so existing Vite+ test discovery runs them. Do not change package/lockfile, shared Vite+ config, architecture/parser/type tooling or native observer files.
 - Consume on-demand discovery and the shared host layout SVG generator without generating indexes under dist. Gallery metadata remains only in ignored artifacts/herdr-app-ui-preview/. Do not edit runtime components or canonical source definitions in this parallel task; resolve any required cross-task change before editing.
+
+- Implement the dedicated task entry under src/vite-plus/tasks/ui-preview/ consumed by vp run ui:preview registration established in T0006; read shared discovery and layout SVG helpers without modifying shared config or owners.
 
 ## Expected output (Points)
 
@@ -103,12 +103,12 @@
 
 - [ ] One-command complete gallery
   - Given the current source with multiple layouts, pages, mods, components, primitives and defined state fixtures
-  - When `vpx src/tooling/ui.ts preview` runs without arguments
+  - When `vp run ui:preview` runs without arguments
   - Then all supported entries and fixture variants produce current SVGs, every discovered entry appears in a single static offline gallery including explicit failures/limitations, no selector or `--all` is needed, and obsolete outputs are not presented as current
 
 - [ ] Ignored human-facing preview output
   - Given a clean source checkout with the existing artifacts ignore rule
-  - When `vpx src/tooling/ui.ts preview` generates the complete gallery
+  - When `vp run ui:preview` generates the complete gallery
   - Then all human-facing output is under `artifacts/herdr-app-ui-preview/`, is Git-ignored and untracked, and is excluded from production delivery while host-required generated layout SVGs remain available in delivery
 
 - [ ] Every page and panel preview

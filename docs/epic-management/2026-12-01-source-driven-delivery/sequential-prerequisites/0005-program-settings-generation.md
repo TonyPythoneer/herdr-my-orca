@@ -36,7 +36,7 @@
 - src/services/agent-launch/
 - src/components/agent-launch/agent-config-view.ts :: AgentConfigCore
 - src/components/agent-launch/
-- src/build/
+- src/vite-plus/
 - src/test/services/agent-settings/state.test.ts
 - src/test/services/agent-launch/
 - src/test/components/agent-launch/
@@ -61,7 +61,7 @@
 - src/services/agent-launch/agent-launch.ts :: buildArgv
 - src/components/agent-launch/
 - src/components/agent-launch/agent-config-view.ts :: AgentConfigCore
-- src/build/
+- src/vite-plus/
 - src/test/config/
 - src/test/services/agent-launch/
 - src/test/components/agent-launch/

@@ -26,9 +26,9 @@
 - src/config/definitions/pane-commands.ts
 - src/config/definitions/ui-ids/
 - src/config/ui-settings/
-- src/build/
-- src/build/orca-ui-manifests.ts
-- src/test/build/
+- src/vite-plus/
+- src/vite-plus/tasks/deploy/orca-ui-manifests.ts
+- src/test/vite-plus/
 - src/test/config/
 
 ### Write
@@ -38,7 +38,7 @@
 - src/config/definitions/layout-ids.ts
 - src/config/definitions/
 - src/config/ui-settings/
-- src/build/
+- src/vite-plus/
 - src/test/config/
 
 ### Logic

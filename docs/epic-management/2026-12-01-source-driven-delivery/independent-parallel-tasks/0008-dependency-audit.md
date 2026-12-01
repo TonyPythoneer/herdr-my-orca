@@ -19,32 +19,32 @@
 - package.json
 - pnpm-lock.yaml
 - vite.config.ts
-- src/build/
-- src/tooling/discovery/
-- src/tooling/ui-index.ts :: parseComponents
-- src/tooling/architecture-contract.ts :: modulesOf
-- src/tooling/architecture-contract.ts :: collectModules
-- src/tooling/architecture-contract.ts :: moduleOf
-- src/tooling/architecture-contract.ts :: isTypeOnly
-- src/tooling/herdr-types.ts :: stripComments
-- src/tooling/herdr-types.ts :: buildHostTypes
+- src/vite-plus/
+- src/vite-plus/tasks/discovery/
+- src/vite-plus/tasks/discovery/ui-index.ts :: parseComponents
+- src/vite-plus/tasks/check/architecture-contract.ts :: modulesOf
+- src/vite-plus/tasks/check/architecture-contract.ts :: collectModules
+- src/vite-plus/tasks/check/architecture-contract.ts :: moduleOf
+- src/vite-plus/tasks/check/architecture-contract.ts :: isTypeOnly
+- src/vite-plus/tasks/check/herdr-types.ts :: stripComments
+- src/vite-plus/tasks/check/herdr-types.ts :: buildHostTypes
 - src/types/herdr/host.d.ts
 - src/types/herdr/release.json
-- src/test/tooling/architecture-contract.test.ts
-- src/test/tooling/herdr-types.test.ts
+- src/test/vite-plus/architecture-contract.test.ts
+- src/test/vite-plus/herdr-types.test.ts
 - src/
 
 ### Write
 - package.json
 - pnpm-lock.yaml
-- src/tooling/architecture-contract.ts :: modulesOf
-- src/tooling/architecture-contract.ts :: collectModules
-- src/tooling/architecture-contract.ts :: moduleOf
-- src/tooling/architecture-contract.ts :: isTypeOnly
-- src/tooling/herdr-types.ts :: stripComments
-- src/tooling/herdr-types.ts :: buildHostTypes
-- src/test/tooling/architecture-contract.test.ts
-- src/test/tooling/herdr-types.test.ts
+- src/vite-plus/tasks/check/architecture-contract.ts :: modulesOf
+- src/vite-plus/tasks/check/architecture-contract.ts :: collectModules
+- src/vite-plus/tasks/check/architecture-contract.ts :: moduleOf
+- src/vite-plus/tasks/check/architecture-contract.ts :: isTypeOnly
+- src/vite-plus/tasks/check/herdr-types.ts :: stripComments
+- src/vite-plus/tasks/check/herdr-types.ts :: buildHostTypes
+- src/test/vite-plus/architecture-contract.test.ts
+- src/test/vite-plus/herdr-types.test.ts
 - src/types/herdr/host.d.ts
 
 ### Logic

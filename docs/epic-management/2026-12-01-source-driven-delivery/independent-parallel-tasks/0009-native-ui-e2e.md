@@ -17,9 +17,9 @@
 ### Batch Read
 - docs/source-driven-delivery-contract.md
 - ui-snapshot/
-- src/build/
-- src/tooling/ui-live.ts :: ensureTool
-- src/test/tooling/ui-live.test.ts
+- src/vite-plus/
+- src/vite-plus/tasks/discovery/ui-live.ts :: ensureTool
+- src/test/vite-plus/ui-live.test.ts
 - vite.config.ts
 - .github/workflows/native-ui-e2e.yml
 - .github/workflows/ci.yml
@@ -30,10 +30,11 @@
 - .agents/skills/herdr-app-always-goes-live/
 
 ### Write
+- src/vite-plus/config/run.ts
 - ui-snapshot/
 - src/test/native-ui-e2e/
-- src/tooling/ui-live.ts :: ensureTool
-- src/test/tooling/ui-live.test.ts
+- src/vite-plus/tasks/discovery/ui-live.ts :: ensureTool
+- src/test/vite-plus/ui-live.test.ts
 - vite.config.ts
 - .github/workflows/native-ui-e2e.yml
 - .github/workflows/ci.yml
@@ -45,6 +46,8 @@
 ### Logic
 - Move ui-snapshot/ into src/test/native-ui-e2e/ as canonical source for real Herdr interaction, screenshots, scenario coverage, observer tests, Python/Swift helpers and gallery. Update actual references in owned paths, including workflow, task, docs and skill. Preserve native capture/evidence, verified delivery artifact, isolated HOME/foreground safety, recovery, real interaction and separately gated workflow. Native UI E2E remains opt-in and unavailable native execution is NOT RUN, not a non-native migration blocker.
 - Register explicit Vite+ tasks for native execution and observer-only tests, retaining Python/Swift and requirements. Ordinary CI invokes observer logic tests without desktop/native execution, designated native CI consumes verified delivery and invokes capture via task. Keep triggers and release gates unchanged. Do not modify preview stubs, dependency manifest/lockfile or parser/type tooling.
+
+- Native E2E implementation remains in src/test/native-ui-e2e/; register its opt-in task in root config or existing config/run.ts fragment. Preserve macOS/Herdr GUI requirements and NOT RUN semantics.
 
 ## Expected output (Points)
 

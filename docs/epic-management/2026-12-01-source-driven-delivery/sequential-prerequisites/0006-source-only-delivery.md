@@ -18,26 +18,24 @@
 - docs/source-driven-delivery-contract.md
 - src/config/
 - src/assets/
-- src/build/
-- src/build/pack-delivery.ts :: selectInstallFiles
-- src/build/pack-delivery.ts :: writeAndVerifyDelivery
-- src/build/verify-output.ts :: verifyBuildEntries
-- src/build/verify-output.ts :: buildArtifact
-- src/tooling/ui-index.ts :: buildIndex
-- src/tooling/ui-index.ts :: parseComponents
-- src/tooling/ui-index.ts :: readPages
-- src/tooling/ui-index.ts :: readReadingMap
-- src/tooling/ui-index.ts :: buildEntrySources
-- src/tooling/ui.ts :: getIndex
-- src/tooling/ui.ts :: knownSources
-- src/tooling/ui.ts :: references
-- src/tooling/ui.ts :: main
-- src/tooling/config-index.ts :: readConfigIndex
-- src/tooling/check-config-core.ts :: validateConfig
-- src/tooling/where-error.ts :: locate
-- src/tooling/
-- src/test/build/
-- src/test/tooling/
+- src/vite-plus/
+- src/vite-plus/tasks/deploy/pack-delivery.ts :: selectInstallFiles
+- src/vite-plus/tasks/deploy/pack-delivery.ts :: writeAndVerifyDelivery
+- src/vite-plus/tasks/deploy/verify-output.ts :: verifyBuildEntries
+- src/vite-plus/tasks/deploy/verify-output.ts :: buildArtifact
+- src/vite-plus/tasks/discovery/ui-index.ts :: buildIndex
+- src/vite-plus/tasks/discovery/ui-index.ts :: parseComponents
+- src/vite-plus/tasks/discovery/ui-index.ts :: readPages
+- src/vite-plus/tasks/discovery/ui-index.ts :: readReadingMap
+- src/vite-plus/tasks/discovery/ui-index.ts :: buildEntrySources
+- src/vite-plus/tasks/discovery/ui.ts :: getIndex
+- src/vite-plus/tasks/discovery/ui.ts :: knownSources
+- src/vite-plus/tasks/discovery/ui.ts :: references
+- src/vite-plus/tasks/discovery/ui.ts :: main
+- src/vite-plus/tasks/discovery/config-index.ts :: readConfigIndex
+- src/vite-plus/tasks/check/check-config-core.ts :: validateConfig
+- src/vite-plus/tasks/diagnostics/where-error.ts :: locate
+- src/test/vite-plus/
 - src/types/
 - src/components/
 - src/services/
@@ -55,33 +53,34 @@
 - .github/workflows/native-ui-e2e.yml
 
 ### Write
-- src/build/
-- src/build/pack-delivery.ts :: selectInstallFiles
-- src/build/pack-delivery.ts :: writeAndVerifyDelivery
-- src/build/verify-output.ts :: verifyBuildEntries
-- src/build/verify-output.ts :: buildArtifact
-- src/build/packed-contract.ts
-- src/build/build-orca-ui.ts
-- src/build/orca-ui-manifests.ts
-- src/build/layout-svg.ts
-- src/tooling/ui-index.ts :: buildIndex
-- src/tooling/ui-index.ts :: parseComponents
-- src/tooling/ui-index.ts :: readPages
-- src/tooling/ui-index.ts :: readReadingMap
-- src/tooling/ui-index.ts :: buildEntrySources
-- src/tooling/ui.ts :: USAGE
-- src/tooling/ui.ts :: getIndex
-- src/tooling/ui.ts :: canonicalSourceFiles
-- src/tooling/ui.ts :: knownSources
-- src/tooling/ui.ts :: references
-- src/tooling/ui.ts :: main
-- src/tooling/config-index.ts :: readConfigIndex
-- src/tooling/check-config.ts :: result
-- src/tooling/check-config-core.ts :: validateConfig
-- src/tooling/where-error.ts :: locate
-- src/tooling/discovery/
-- src/test/build/
-- src/test/tooling/
+- src/vite-plus/config/
+- src/vite-plus/tasks/deploy/
+- src/vite-plus/
+- src/vite-plus/tasks/deploy/pack-delivery.ts :: selectInstallFiles
+- src/vite-plus/tasks/deploy/pack-delivery.ts :: writeAndVerifyDelivery
+- src/vite-plus/tasks/deploy/verify-output.ts :: verifyBuildEntries
+- src/vite-plus/tasks/deploy/verify-output.ts :: buildArtifact
+- src/vite-plus/tasks/deploy/packed-contract.ts
+- src/vite-plus/tasks/deploy/build-orca-ui.ts
+- src/vite-plus/tasks/deploy/orca-ui-manifests.ts
+- src/vite-plus/tasks/deploy/layout-svg.ts
+- src/vite-plus/tasks/discovery/ui-index.ts :: buildIndex
+- src/vite-plus/tasks/discovery/ui-index.ts :: parseComponents
+- src/vite-plus/tasks/discovery/ui-index.ts :: readPages
+- src/vite-plus/tasks/discovery/ui-index.ts :: readReadingMap
+- src/vite-plus/tasks/discovery/ui-index.ts :: buildEntrySources
+- src/vite-plus/tasks/discovery/ui.ts :: USAGE
+- src/vite-plus/tasks/discovery/ui.ts :: getIndex
+- src/vite-plus/tasks/discovery/ui.ts :: canonicalSourceFiles
+- src/vite-plus/tasks/discovery/ui.ts :: knownSources
+- src/vite-plus/tasks/discovery/ui.ts :: references
+- src/vite-plus/tasks/discovery/ui.ts :: main
+- src/vite-plus/tasks/discovery/config-index.ts :: readConfigIndex
+- src/vite-plus/tasks/check/check-config.ts :: result
+- src/vite-plus/tasks/check/check-config-core.ts :: validateConfig
+- src/vite-plus/tasks/diagnostics/where-error.ts :: locate
+- src/vite-plus/tasks/discovery/
+- src/test/vite-plus/
 - vite.config.ts
 - orca-ui/
 - mods/
@@ -107,6 +106,9 @@
 - Extend existing ui.ts discovery with compact source-derived queries for exact owner/symbol/path, imports/dependents, UI IDs/config/events/tests and delivery impact. Prefer supported AST/module APIs over text heuristics where equivalence is verified; use recorded fixture evidence for actual rendering/events and mark unresolved dynamic relations. Discover on demand directly from canonical source before any build; no required persistent index, second database or embedding service. Any optional cache must be ignored, disposable, outside dist and never a prerequisite.
 - Assert exact final dist host allowlist; reject compilation intermediates, symbol/dependency/index data, reports, preview metadata, test/type/build/tool source or caches. Keep only host-required layout SVGs. Verify exact delivery bytes without relying on developer inventory.
 - Record targeted before/after maintainability/context evidence on representative tasks: maintained source including generators, relevant read files/tokens/tool calls where available and compile/test outcomes. Reuse existing benchmarks where appropriate; explicitly record missing metrics, no arbitrary LOC/token targets or routine heavy benchmark gate.
+
+- Define vp run deploy as generation of a verified Herdr distribution, without installation or publication. Run source checks and logic tests before native vp pack; stage candidates outside dist, validate actual output with deploy-owned contracts, then promote only exact verified bytes to dist. Fail closed and preserve existing good output on validation failure; no mandatory GUI test or benchmark in ordinary deploy. Discovery and UI preview are explicit on-demand Vite+ tasks, not mandatory deployment steps.
+- Register vp run discovery (preserve supported query arguments) and the single argument-free vp run ui:preview task contract. T0006 owns shared registration and interfaces; T0007 implements its preview entry under tasks/ui-preview/ without changing shared config. Verify pinned CLI/task dependency and failure/cache behavior. Internal task implementations may use vpx.
 
 ## Expected output (Points)
 
@@ -164,3 +166,13 @@
   - Given representative tasks and available before/after metrics
   - When the foundation is reviewed
   - Then source and context changes are evidenced or limitations recorded without compromising correctness or adding routine benchmark gates
+
+- [ ] Validated deploy task
+  - Given source checks, logic tests, compiler and candidate verifier
+  - When vp run deploy succeeds or each gate is deliberately failed
+  - Then checks precede pack, actual candidate verification precedes promotion, failed candidates are not promoted, and only exact verified host files enter dist
+
+- [ ] Canonical Vite+ tasks
+  - Given pinned Vite+ and source-only task implementations
+  - When task registration and supported discovery entry are checked
+  - Then operations use native or vp run entry points, shared preview registration is defined, and deployment has no optional discovery/preview/native/benchmark prerequisite
