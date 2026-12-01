@@ -2,14 +2,15 @@
 
 ## Status
 
-- [ ] Doing
+- [x] Doing
+  - `<Codex | GPT-6 | Default | 2026-12-01 14:50 UTC>`
 - [ ] Done — [Check T0005 in Epic entry](../epic-entry.md#tasks)
 
 ## Metadata
 
-- Worktree:
-- Branch:
-- Base:
+- Worktree: .worktrees/2026-12-01-source-driven-delivery/0005-program-settings-generation
+- Branch: epic/2026-12-01-source-driven-delivery/0005-program-settings-generation
+- Base: 1e6cb0c280c63f22e206a8fded339dd2dc076eeb
 - Target: refactor/source-driven-delivery
 
 ## Scope
