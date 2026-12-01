@@ -1,2 +1,2 @@
 #!/usr/bin/env sh
-vp lint --type-aware --type-check --max-warnings 0
+vp lint src test --type-aware --type-check --max-warnings 0

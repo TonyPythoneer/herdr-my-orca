@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { afterEach, test, vi } from "vite-plus/test";
 import AgentManager from "../../../src/components/agent-settings/native-agent-settings.js";
 import { recordedElement } from "../../stubs/gpui-recording.js";
-import { clearAgentConfigRuntime, setAgentConfigRuntime } from "../../support/agent-config-runtime.js";
+import {
+  clearAgentConfigRuntime,
+  setAgentConfigRuntime,
+} from "../../support/agent-config-runtime.js";
 
 vi.mock("gpui-kit", () => ({
   View: class {},
@@ -84,10 +87,13 @@ test("an agent catalog scroll wheel only stops propagation", () => {
   const handler = runtime.handlers.find(([name]) => name === "on_scroll_wheel")?.[1];
   assert.ok(handler);
   const calls: string[] = [];
-  handler({}, {
-    stop_propagation: () => calls.push("stop"),
-    notify: () => calls.push("notify"),
-  });
+  handler(
+    {},
+    {
+      stop_propagation: () => calls.push("stop"),
+      notify: () => calls.push("notify"),
+    },
+  );
 
   assert.deepEqual(calls, ["stop"]);
   assert.deepEqual(

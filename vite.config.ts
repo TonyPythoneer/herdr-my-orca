@@ -29,7 +29,27 @@ const entries = Object.fromEntries(
 
 export default defineConfig({
   staged: {
-    '*.{ts,tsx,js,jsx}': 'vp lint --fix',
+    "*.{ts,tsx,js,jsx}": "vp lint --fix",
+  },
+  run: {
+    tasks: {
+      "check:herdr-types": {
+        command: "vpx src/tooling/herdr-types.ts --check",
+        cache: false,
+      },
+      "pack:delivery": {
+        command: "vpx src/tooling/pack-delivery.ts",
+        cache: false,
+      },
+      "check:ui-ids": {
+        command: "vpx src/tooling/ui-id-contract.ts --strict",
+        cache: false,
+      },
+      "check:architecture": {
+        command: "vpx src/tooling/architecture-contract.ts",
+        cache: false,
+      },
+    },
   },
   lint: {
     categories: { correctness: "off" },

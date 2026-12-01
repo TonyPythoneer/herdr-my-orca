@@ -3,14 +3,15 @@
 ## Status
 
 - [x] Doing
+  - `<Codex | GPT-6 | Default | 2026-12-01T14:59+08:00>`
   - `<Claude Code | Sonnet 5.5 | Default | 2026-11-30T23:59+08:00>`
-- [ ] Done
+- [x] Done
 
 ## Metadata
 
-- Worktree: .worktrees/2026-11-30-ai-first-architecture/0021-0023-0028-primitive-native-discovery
-- Branch: epic/2026-11-30-ai-first-architecture/0021-0023-0028-primitive-native-discovery
-- Base: 6bab647e
+- Worktree: .worktrees/2026-11-30-ai-first-architecture/0021-primitive-reuse
+- Branch: epic/2026-11-30-ai-first-architecture/0021-primitive-reuse
+- Base: 369ab80ff2c9b53d6b6c8555802c43d50c912476
 - Target: refactor/ai-first-ui-architecture
 
 ## Scope
@@ -45,7 +46,7 @@
 
 ## Expected output
 
-- [ ] Complete delivery outcome
+- [x] Complete delivery outcome
   - Given the task's Scope, current Source and existing behavior
   - When the final candidate is implemented and verified against the full task contract
   - Then For every listed family, actual consumers use equivalent native capability, existing primitive, or native composition in that order; each remaining custom implementation has concrete missing-capability evidence. No cosmetic-only consolidation. Regression evidence preserves geometry, accessibility, independent actions and lifecycle.
@@ -104,3 +105,5 @@
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation for For each applicable primitive
   - When the implementer and verifier inspect each primitive family against native capability and exercise geometry, accessibility, behavior and lifecycle checks
   - Then the candidate preserves accessibility, as shown by applicable comparison or regression evidence.
+- Logic: 2026-12-01 owner amendment moves native Application interaction acceptance to a separate GitHub issue; the T0021 completion basis is logic migration, architecture, non-native CI, and unit/mock tests. The native lifecycle point remains unchecked, is moved to the native issue, and is NOT RUN.
+- Logic: 2026-12-01 (Codex): verified after rebase onto `369ab80ff2c9b53d6b6c8555802c43d50c912476`; `npm ci` exit 0. Gates: `npm run pack:ts` 0; `vpx src/tooling/build-orca-ui.ts --out . --check` 0; `npm run pack:delivery` 0; `vpx src/tooling/verify-output.ts --delivery` 0; `npm run check:ts` 0; `npm run check:ui-ids` 0; `npm run check:architecture` 0; `vpx src/tooling/check-config.ts` 0; `vp test run test` 0 (259 files, 1787 tests). The attempted live tree lookup found no visible Herdr window; native interaction/lifecycle evidence is NOT RUN.

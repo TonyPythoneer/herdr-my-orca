@@ -3,11 +3,12 @@ import { afterEach, test, vi } from "vite-plus/test";
 import type { AgentSettingsViewOwner } from "../../../src/components/agent-settings/agent-settings-types.js";
 import { settingsPageView } from "../../../src/components/agent-settings/page-view.js";
 import { AGENT_SETTINGS__PAGE_ROOT_ID } from "../../../src/config/definitions/ui-ids/agent-settings-ids.js";
-import {
-  AGENT_SETTINGS__KEYBOARD_FOCUS_TARGET_ID,
-} from "../../../src/config/definitions/ui-ids/agent-settings-page-ids.js";
+import { AGENT_SETTINGS__KEYBOARD_FOCUS_TARGET_ID } from "../../../src/config/definitions/ui-ids/agent-settings-page-ids.js";
 import { recordedElement } from "../../stubs/gpui-recording.js";
-import { clearAgentConfigRuntime, setAgentConfigRuntime } from "../../support/agent-config-runtime.js";
+import {
+  clearAgentConfigRuntime,
+  setAgentConfigRuntime,
+} from "../../support/agent-config-runtime.js";
 
 vi.mock("gpui-kit", () => ({
   div: () => recordedElement("div"),
@@ -82,6 +83,12 @@ test("settings page stops only handled permission and focus-target keys", () => 
   root(event, cx);
   focusTarget(event, cx);
   assert.deepEqual(calls, ["stop", "stop"]);
-  assert.deepEqual(onPermissionKey.mock.calls, [["escape", cx], ["escape", cx]]);
-  assert.deepEqual(handleKeyDown.mock.calls, [[event, cx], [event, cx]]);
+  assert.deepEqual(onPermissionKey.mock.calls, [
+    ["escape", cx],
+    ["escape", cx],
+  ]);
+  assert.deepEqual(handleKeyDown.mock.calls, [
+    [event, cx],
+    [event, cx],
+  ]);
 });

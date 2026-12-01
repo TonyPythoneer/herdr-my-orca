@@ -23,7 +23,7 @@ jobs:
       contents: read
       actions: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4.4.0
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
@@ -33,7 +33,7 @@ jobs:
           REPO: ${{ github.repository }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: bash scripts/ci-delivery.sh fetch "$RUNNER_TEMP/delivery"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4.6.2
         with:
           name: native-delivery
           path: ${{ runner.temp }}/delivery
@@ -48,7 +48,7 @@ jobs:
     outputs:
       native: ${{ steps.plan.outputs.native }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4.4.0
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
@@ -76,11 +76,11 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4.4.0
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v4.3.0
         with:
           name: native-delivery
           path: ${{ runner.temp }}/delivery
@@ -179,7 +179,7 @@ jobs:
               "diagnostic": os.environ["DIAGNOSTIC_OUTCOME"],
           }, indent=2))
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4.6.2
         if: always()
         with:
           name: native-benchmark-${{ matrix.layout }}-${{ matrix.stack }}-${{ github.sha }}
@@ -202,11 +202,11 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4.4.0
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v4.3.0
         with:
           name: native-delivery
           path: ${{ runner.temp }}/delivery
@@ -246,7 +246,7 @@ jobs:
               f.write(f"Warm matches: {warm.get('matched')}/100; RSS delta MiB: {rss.get('delta_mib')}; idle CPU % of one core: {idle.get('cpu_pct_one_core')}\n")
           assert warm.get("attempts")==100 and warm.get("matched")==100 and rss.get("count")==101 and idle
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4.6.2
         if: always()
         with:
           name: retention-${{ matrix.page }}
@@ -258,17 +258,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4.4.0
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@v6.1.1
+        with:
+          version: 12.25.1
+      - uses: actions/setup-node@v4.4.0
         with:
           node-version: "24"
-          cache: npm
-          cache-dependency-path: package-lock.json
+          cache: pnpm
       - name: Install frozen toolchain
-        run: npm ci --no-audit --no-fund
+        run: vp install --frozen-lockfile
       - name: Paired Git branch-header microbenchmark
         run: |
           python3 scripts/benchmark-git-status.py --output "$RUNNER_TEMP/git-status-benchmark.json"
@@ -283,8 +285,8 @@ jobs:
           PY
       - name: Workspace projection at increasing sizes
         run: |
-          ./node_modules/.bin/vpx src/tooling/benchmark-worktree-plan.ts "$RUNNER_TEMP/worktree-projection.json"
-      - uses: actions/upload-artifact@v4
+          vpx src/tooling/benchmark-worktree-plan.ts "$RUNNER_TEMP/worktree-projection.json"
+      - uses: actions/upload-artifact@v4.6.2
         with:
           name: microbench-${{ github.sha }}
           path: |
@@ -304,11 +306,11 @@ jobs:
       actions: read
       pull-requests: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4.4.0
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v4.3.0
         continue-on-error: true
         with:
           pattern: native-benchmark-*-${{ github.sha }}
@@ -327,7 +329,7 @@ jobs:
             --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
             --matrix-result "$MATRIX_RESULT" --selection "$NATIVE_SELECTION"
           cat "$RUNNER_TEMP/ai-benchmark-report/report.md" >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4.6.2
         id: report
         with:
           name: ai-benchmark-report
@@ -337,7 +339,7 @@ jobs:
           overwrite: true
       - name: Upsert one benchmark comment on the current PR
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-        uses: actions/github-script@v7
+        uses: actions/github-script@v7.1.0
         env:
           REPORT_FILE: ${{ runner.temp }}/ai-benchmark-report/report.md
           ARTIFACT_URL: ${{ steps.report.outputs.artifact-url }}

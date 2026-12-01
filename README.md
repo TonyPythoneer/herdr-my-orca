@@ -35,21 +35,35 @@ Read [AGENTS.md](AGENTS.md) first; [Epic management](.agents/skills/epic-managem
 
 Node 24; use the locked toolchain and commands from [CI](.github/workflows/ci.yml).
 
+**Toolchain policy:** Vite+ first; pnpm only for project package management; minimal manifest; exact version pins (`pnpm@12.25.1`); frozen lockfile. No `npm`, `npx`, or `node_modules/.bin` wrappers.
+
+**Clean-clone setup:**
+
 ```sh
-npm ci --no-audit --no-fund
-./node_modules/.bin/vp check
-npm run check:ts
-node scripts/check-config.mjs
-npm run check:ui-ids
-npm run check:architecture
-npm run pack:ts
-HOME="$(mktemp -d)" HERDR_APP_HOME="$(mktemp -d)" ./node_modules/.bin/vp test run test
-./node_modules/.bin/vpx src/tooling/build-orca-ui.ts --check --out .
-npm run pack:delivery
-./node_modules/.bin/vpx src/tooling/verify-output.ts --delivery
+corepack enable  # or install pnpm@12.25.1 by your preferred method
+pnpm install --frozen-lockfile
 ```
 
-Build output: `tools/vite-plus-pilot/dist/delivery/`. For authorized mapped-output updates use `./node_modules/.bin/vpx src/tooling/build-orca-ui.ts --out .` after packing; verify drift. CI also runs Python tests in `ui-snapshot/` and for the LiteLLM and benchmark scripts.
+**Command reference:**
+
+```sh
+vp install --frozen-lockfile        # install dependencies (frozen lockfile)
+vp check                             # format, lint, and type checks
+vp lint src test --type-aware --type-check --max-warnings 0   # type-aware lint + type check
+vp run check:ui-ids                  # strict UI ID validation
+vp run check:architecture            # architecture boundary validation
+vp pack                              # pack TypeScript to JavaScript
+HOME="$(mktemp -d)" HERDR_APP_HOME="$(mktemp -d)" vp test run test   # vitest suite in isolated HOME (add --coverage for coverage)
+vpx src/tooling/build-orca-ui.ts --check --out .   # verify generated Orca UI
+vp run pack:delivery                 # build delivery
+vpx src/tooling/verify-output.ts --delivery        # verify delivery
+python3 -m unittest discover -s ui-snapshot -p 'test_*.py'   # Python tests
+python3 -I scripts/litellm-remote-health-test.py
+python3 -I scripts/litellm-quickstart-test.py
+python3 -I scripts/benchmark-pages-test.py
+```
+
+Build output: `tools/vite-plus-pilot/dist/delivery/`. For authorized mapped-output updates use `vpx src/tooling/build-orca-ui.ts --out .` after packing; verify drift. CI also checks config and Python tests.
 
 ## Native validation & performance
 

@@ -21,28 +21,30 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4.4.0
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@v6.1.1
+        with:
+          version: 12.25.1
+      - uses: actions/setup-node@v4.4.0
         with:
           node-version: "24"
-          cache: npm
-          cache-dependency-path: package-lock.json
+          cache: pnpm
       - name: Install frozen toolchain
-        run: npm ci --no-audit --no-fund
+        run: vp install --frozen-lockfile
       # Formatting is not enforced: 14 src/test files and most mods/ copies are not formatted yet.
       - name: Format, lint and type checks (vp check)
-        run: ./node_modules/.bin/vp check
+        run: vp check
       - name: Type-aware lint and type check (src, test)
-        run: npm run check:ts
+        run: vp lint src test --type-aware --type-check --max-warnings 0
       - name: Validate configuration and mod manifests
         run: node scripts/check-config.mjs
       - name: Strict UI ID validation
-        run: npm run check:ui-ids
+        run: vp run check:ui-ids
       - name: Architecture boundary validation
-        run: npm run check:architecture
+        run: vp run check:architecture
 
   test:
     name: Test
@@ -53,17 +55,19 @@ jobs:
       actions: read
       pull-requests: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4.4.0
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@v6.1.1
+        with:
+          version: 12.25.1
+      - uses: actions/setup-node@v4.4.0
         with:
           node-version: "24"
-          cache: npm
-          cache-dependency-path: package-lock.json
+          cache: pnpm
       - name: Install frozen toolchain
-        run: npm ci --no-audit --no-fund
+        run: vp install --frozen-lockfile
       - name: Install isolated herdr-app test stand-in
         run: |
           mkdir -p "$RUNNER_TEMP/bin"
@@ -72,11 +76,11 @@ jobs:
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       # Some tests read the compiled typed modules; build them from source in this job first.
       - name: Pack TypeScript to JavaScript (vp pack)
-        run: npm run pack:ts
+        run: vp pack
       - name: Vitest suite with coverage (from source)
         run: |
           export HOME="$(mktemp -d)" HERDR_APP_HOME="$(mktemp -d)"
-          ./node_modules/.bin/vp test run test --coverage
+          vp test run test --coverage
       - name: Python tests (no GUI, no LiteLLM install, no network)
         run: |
           python3 -m unittest discover -s ui-snapshot -p 'test_*.py'
@@ -85,7 +89,7 @@ jobs:
           python3 -I scripts/benchmark-pages-test.py
       - name: Ensure tests did not modify tracked files
         run: git diff --exit-code
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4.6.2
         with:
           name: coverage-summary
           path: coverage/coverage-summary.json
@@ -106,7 +110,7 @@ jobs:
       - name: Upsert one coverage comment on the PR
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && hashFiles('coverage/coverage-summary.json') != ''
         continue-on-error: true
-        uses: actions/github-script@v7
+        uses: actions/github-script@v7.1.0
         with:
           script: |
             const fs = require('node:fs');
@@ -124,32 +128,34 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4.4.0
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@v6.1.1
+        with:
+          version: 12.25.1
+      - uses: actions/setup-node@v4.4.0
         with:
           node-version: "24"
-          cache: npm
-          cache-dependency-path: package-lock.json
+          cache: pnpm
       - name: Install frozen toolchain
-        run: npm ci --no-audit --no-fund
+        run: vp install --frozen-lockfile
       # No Vite+ task cache: every run rebuilds; timings are written to the job summary.
       - name: Pack TypeScript to JavaScript (vp pack)
         run: |
           start=$SECONDS
-          npm run pack:ts
+          vp pack
           echo "- vp pack: $((SECONDS-start))s" >> "$GITHUB_STEP_SUMMARY"
       - name: Verify generated Orca UI and shared helpers
-        run: ./node_modules/.bin/vpx src/tooling/build-orca-ui.ts --check --out .
+        run: vpx src/tooling/build-orca-ui.ts --check --out .
       - name: Build delivery
         run: |
           start=$SECONDS
-          npm run pack:delivery
+          vp run pack:delivery
           echo "- pack:delivery: $((SECONDS-start))s" >> "$GITHUB_STEP_SUMMARY"
       - name: Verify delivery
-        run: ./node_modules/.bin/vpx src/tooling/verify-output.ts --delivery
+        run: vpx src/tooling/verify-output.ts --delivery
       - name: Package one artifact with a manifest
         env:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -167,7 +173,7 @@ jobs:
                       "base_ref": os.environ["BASE_REF"] or None, "zip": "herdr-my-orca.zip", "zip_sha256": zip_sha}
           json.dump(manifest, open("manifest.json", "w"), indent=2)
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4.6.2
         with:
           name: herdr-delivery-${{ github.event.pull_request.head.sha || github.sha }}
           path: |
@@ -186,7 +192,7 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4.4.0
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
@@ -208,7 +214,7 @@ jobs:
           else
             echo "matched=false" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4.6.2
         if: steps.epic-report.outputs.matched == 'true'
         id: epic-artifact
         with:
@@ -218,7 +224,7 @@ jobs:
           retention-days: 30
       - name: Upsert one Epic progress comment
         if: github.event.pull_request.head.repo.full_name == github.repository
-        uses: actions/github-script@v7
+        uses: actions/github-script@v7.1.0
         env:
           ARTIFACT_URL: ${{ steps.epic-artifact.outputs.artifact-url }}
           EPIC_MATCHED: ${{ steps.epic-report.outputs.matched }}

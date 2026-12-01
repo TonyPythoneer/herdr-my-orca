@@ -109,4 +109,10 @@ CASES = [
         {"kind":"paste","label":"version","region":(.30,.29,.64,.76),"occurrence":"bottom","value":fixture_json},
         text("Save",TASK_PAGE,scroll=True,afterText=["Saved"])
     ],fileAssert={"file":"tasks.json","path":["tasks",0,"name"],"equals":"Snapshot edited task"}),
+    case("Agent launch options: reset defaults","orca-agent-launch-options","Reset defaults",afterText=["Saved"]),
+    case("Bottom navigation: open tasks","orca-bottom-navigation","Tasks",afterText=["Task management"]),
+    case("Bottom status bar: show floating workspace","orca-bottom-status-bar","Show Floating Workspace",afterText=["Floating Workspace","No live agent sessions"]),
+    case("Floating workspace: start an agent","orca-floating-workspace","Start an agent",afterText=["Live agent sessions"]),
+    case("New tab menu: open agent settings","orca-new-tab-menu","Agent Settings",overlay="orca-new-tab-menu"),
+    case("Welcome page: add project","orca-welcome-page","Add project",afterText=["Projects"]),
 ]

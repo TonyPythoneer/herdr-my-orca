@@ -269,8 +269,7 @@ export function addEndControls(
           width: 288,
           at: view.newTabMenuAt(),
         }),
-      )
-        .relative(),
+      ).relative(),
     )
     .child(div().flex_1())
     .when(shown.length === 1 && shown[0].zoomed, (el) => el.child(collapseButton(t, shown[0])))

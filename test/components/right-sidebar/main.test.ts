@@ -669,7 +669,9 @@ test("sidebar view trigger left mouse down stops propagation without selecting; 
   const selects = harness.state.calls.filter(([name]) => name === "layout.select");
   assert.equal(selects.length, 1, "click must run layout.select exactly once");
   assert.equal(selects[0]?.[1]?.[0].stack, "right-sidebar-content");
-  assert.ok(typeof selects[0]?.[1]?.[0].child === "string" && selects[0]?.[1]?.[0].child.length > 0);
+  assert.ok(
+    typeof selects[0]?.[1]?.[0].child === "string" && selects[0]?.[1]?.[0].child.length > 0,
+  );
 });
 
 test("every bridged Orca header key names a registered view reveal", () => {
