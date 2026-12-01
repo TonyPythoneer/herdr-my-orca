@@ -19,8 +19,9 @@
 - <path> :: <symbol>
 
 ### Write
+- <file-path> :: <symbol>
+- <file-path>
 - <module-directory>/
-- <file-path> :: <qualified-symbol>
 
 ### Logic
 - <required behavior>
