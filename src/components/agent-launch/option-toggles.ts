@@ -27,31 +27,39 @@ const toggleBorder = ({ on, enabled, t }: OptionToggleInput): Color => {
   return on ? t.accent : t.input;
 };
 
-export function fastModeButton(input: OptionToggleInput): Element {
-  const { id, on, enabled, t, onToggle } = input;
-  const fg = on && enabled ? t.accent_foreground : t.foreground;
-  return h_flex()
-    .id(id)
-    .w(AGENT_LAUNCH_OPTIONS__FAST_TOGGLE_WIDTH_PX)
-    .h(AGENT_LAUNCH_OPTIONS__TOGGLE_HEIGHT_PX)
-    .justify_center()
-    .rounded(AGENT_LAUNCH_OPTIONS__TOGGLE_BORDER_RADIUS_PX)
-    .border_1()
-    .border_color(toggleBorder(input))
-    .bg(on && enabled ? t.accent : t.raised)
-    .role("button")
-    .accessibility_label(`Fast: ${on ? "on" : "off"}`)
+const withToggleActivation = (
+  element: Element,
+  { enabled, onToggle }: OptionToggleInput,
+): Element =>
+  element
     .when(enabled, (el) => el.cursor_pointer().on_click((_e, cx) => onToggle(cx)))
-    .when(!enabled, (el) => el.opacity(AGENT_LAUNCH_OPTIONS__DISABLED_TOGGLE_OPACITY))
-    .child(
-      svg("mods/orca-assets/zap--orca-agent-flyout.svg")
-        .size(AGENT_LAUNCH_OPTIONS__FAST_ICON_SIZE_PX)
-        .text_color(fg),
-    );
+    .when(!enabled, (el) => el.opacity(AGENT_LAUNCH_OPTIONS__DISABLED_TOGGLE_OPACITY));
+
+export function fastModeButton(input: OptionToggleInput): Element {
+  const { id, on, enabled, t } = input;
+  const fg = on && enabled ? t.accent_foreground : t.foreground;
+  return withToggleActivation(
+    h_flex()
+      .id(id)
+      .w(AGENT_LAUNCH_OPTIONS__FAST_TOGGLE_WIDTH_PX)
+      .h(AGENT_LAUNCH_OPTIONS__TOGGLE_HEIGHT_PX)
+      .justify_center()
+      .rounded(AGENT_LAUNCH_OPTIONS__TOGGLE_BORDER_RADIUS_PX)
+      .border_1()
+      .border_color(toggleBorder(input))
+      .bg(on && enabled ? t.accent : t.raised)
+      .role("button")
+      .accessibility_label(`Fast: ${on ? "on" : "off"}`),
+    input,
+  ).child(
+    svg("mods/orca-assets/zap--orca-agent-flyout.svg")
+      .size(AGENT_LAUNCH_OPTIONS__FAST_ICON_SIZE_PX)
+      .text_color(fg),
+  );
 }
 
 export function booleanOptionToggle(label: string, input: OptionToggleInput): Element {
-  const { id, on, enabled, t, onToggle } = input;
+  const { id, on, enabled, t } = input;
   return h_flex()
     .items_center()
     .gap(AGENT_LAUNCH_OPTIONS__BOOLEAN_TOGGLE_GAP_PX)
@@ -62,24 +70,24 @@ export function booleanOptionToggle(label: string, input: OptionToggleInput): El
         .child(label),
     )
     .child(
-      h_flex()
-        .id(id)
-        .role("switch")
-        .accessibility_label(label)
-        .h(AGENT_LAUNCH_OPTIONS__TOGGLE_HEIGHT_PX)
-        .px(AGENT_LAUNCH_OPTIONS__BOOLEAN_TOGGLE_HORIZONTAL_PADDING_PX)
-        .rounded(AGENT_LAUNCH_OPTIONS__TOGGLE_BORDER_RADIUS_PX)
-        .border_1()
-        .border_color(toggleBorder(input))
-        .bg(on && enabled ? t.accent : t.raised)
-        .text_size(AGENT_LAUNCH_OPTIONS__BOOLEAN_TOGGLE_TEXT_SIZE_PX)
-        .when(enabled, (el) => el.cursor_pointer().on_click((_e, cx) => onToggle(cx)))
-        .when(!enabled, (el) => el.opacity(AGENT_LAUNCH_OPTIONS__DISABLED_TOGGLE_OPACITY))
-        .child(
-          div()
-            .flex_none()
-            .text_color(on && enabled ? t.accent_foreground : t.foreground)
-            .child(on ? "ON" : "OFF"),
-        ),
+      withToggleActivation(
+        h_flex()
+          .id(id)
+          .role("switch")
+          .accessibility_label(label)
+          .h(AGENT_LAUNCH_OPTIONS__TOGGLE_HEIGHT_PX)
+          .px(AGENT_LAUNCH_OPTIONS__BOOLEAN_TOGGLE_HORIZONTAL_PADDING_PX)
+          .rounded(AGENT_LAUNCH_OPTIONS__TOGGLE_BORDER_RADIUS_PX)
+          .border_1()
+          .border_color(toggleBorder(input))
+          .bg(on && enabled ? t.accent : t.raised)
+          .text_size(AGENT_LAUNCH_OPTIONS__BOOLEAN_TOGGLE_TEXT_SIZE_PX),
+        input,
+      ).child(
+        div()
+          .flex_none()
+          .text_color(on && enabled ? t.accent_foreground : t.foreground)
+          .child(on ? "ON" : "OFF"),
+      ),
     );
 }
