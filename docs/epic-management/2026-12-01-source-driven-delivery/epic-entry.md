@@ -1,0 +1,47 @@
+# Epic: Source-driven delivery architecture
+
+Source branch: refactor/source-driven-delivery
+
+## Expected outcome
+
+A clean checkout builds the complete Herdr distribution from canonical source: independent native mods, layouts, themes, keys, programs, settings, metadata and assets. A single build-time Product Identity (display name and validated prefix, default Orca/orca) controls all product-owned names and references across the delivery. One argument-free `vpx src/tooling/ui.ts preview` command generates the entire HERDR App UI Preview catalog and a single static gallery of all entries; no component selection or `--all` flag is required. The human-facing gallery, SVGs and companion metadata are generated only under ignored `artifacts/herdr-app-ui-preview/`; they are not tracked source or production delivery files. HERDR App UI Preview exposes the complete discoverable UI catalog: application layouts, nested native component trees, visual geometry, supported states and event bindings from the same source, without launching Herdr. All maintained product and development source (runtime, tests, types, tooling and native verification source) lives under semantic owners in `src/`; Vite+ is the unified project entry point, generated build output is isolated in ignored `dist/`, and dependencies are justified by actual consumers. No duplicate editable delivery files or legacy `orca-ui/` dependency. Use the existing Vite+ pipeline; preserve behavior, native contracts and user configuration.
+
+Draft for discussion. [PR #60](https://github.com/TonyPythoneer/herdr-my-orca/pull/60) coordinates with [#34](https://github.com/TonyPythoneer/herdr-my-orca/issues/34) (develop/source and main/distribution), [#37](https://github.com/TonyPythoneer/herdr-my-orca/issues/37) (build readiness) and [#58](https://github.com/TonyPythoneer/herdr-my-orca/issues/58) (separate native acceptance). No task execution is authorized yet. Component Playground is a separate optional follow-up.
+
+## Exit gate
+
+- [ ] All nine tasks Done after their BDD outputs pass.
+- [ ] Type checking, relevant tests, compilation and delivery build pass in CI on the final candidate.
+- [ ] Two clean builds using distinct product prefixes pass compilation, tests and delivery verification; default identity stays compatible, alternate identity is coherent, and host-fixed names and persisted data remain protected.
+- [ ] HERDR App UI Preview regenerates deterministically from the current source, catalogs all discoverable layouts, pages, mods, components and primitives in one browsable gallery from the single argument-free command, exposes every active and inactive page and panel, nested visual and interaction details for supported fixtures, independently switchable Geometry / Events / UI Boundaries overlays, per-element property/source inspection, explicitly lists unsupported coverage, and resolves product-specific delivery preview paths without hand-maintained drawings.
+- [ ] The human-facing HERDR App UI Preview output is Git-ignored under `artifacts/` and excluded from production delivery; only host-required layout preview SVGs belong in the generated Herdr distribution.
+- [ ] Root `test/`, `types/`, `scripts/`, `tools/vite-plus-pilot/` and `ui-snapshot/` are retired after source, path consumers, test discovery, Vite+ tasks and CI migrate; no development/test code enters runtime bundles. All retained direct dependencies have verified consumers and unused or redundant dependencies are removed with lockfile and CI verification.
+- [ ] Clean source-only delivery preserves host contracts and user settings; native validation is tracked separately, without weakening release gates.
+
+- [ ] Source relocation and dependency acceptance: on the integrated candidate, frozen install and Vite+ check/test/pack/delivery/discovery/architecture/preview verification pass, test discovery and coverage are correct, root legacy paths and forbidden runtime dependencies are absent, retained dependencies are justified, and native UI E2E configuration is intact and separately gated.
+- [ ] Final unified source and Vite+ entry-point acceptance: every maintained source file has one semantic owner, all historical root directories are retired, dist and artifacts are ignored/isolated, all supported operations have canonical Vite+ entry points, and native acceptance stays separate.
+- [ ] Final documentation/CI and multi-identity verification: run existing non-native gates on the integrated candidate, verify both identities and deterministic delivery/preview, complete page/overlay/event/property coverage, ignored artifact isolation and build-once provenance; no native pixel/interaction success without native evidence.
+
+## Tasks
+
+### Sequential prerequisites
+
+- [T0001 Canonical delivery contract](sequential-prerequisites/0001-delivery-contract.md)
+- [T0002 Source relocation and Vite+ foundations](sequential-prerequisites/0002-source-relocation.md)
+- [T0003 Product Identity, mod entries, metadata and assets](sequential-prerequisites/0003-product-identity-and-mods.md)
+- [T0004 Layout, theme and key definitions](sequential-prerequisites/0004-layout-theme-key-generation.md)
+- [T0005 Program and host settings definitions](sequential-prerequisites/0005-program-settings-generation.md)
+- [T0006 Source-only delivery and canonical discovery](sequential-prerequisites/0006-source-only-delivery.md)
+
+### Independent parallel tasks
+
+- [T0007 HERDR App UI Preview](independent-parallel-tasks/0007-herdr-app-ui-preview.md)
+- [T0008 Dependency and parser audit](independent-parallel-tasks/0008-dependency-audit.md)
+- [T0009 Native UI E2E source ownership and Vite+ entry](independent-parallel-tasks/0009-native-ui-e2e.md)
+
+## Execution order
+
+- T0001 → T0002 → T0003 → T0004 → T0005 → T0006. Existing Epic Management sequential barrier remains in force.
+- Once all six prerequisites are Done, T0007, T0008 and T0009 can execute concurrently on separate task branches/worktrees. Their write scopes are disjoint; shared interfaces are established by prerequisites. Read access does not grant write ownership. If a conflict or dependency is discovered, resolve scheduling before conflicting edits.
+- After all nine tasks are integrated and cleaned up, verify Epic exit gate on combined candidate; integration is serialized. Native-only acceptance remains separate.
+- Task IDs start at T0001 for this new Epic. Full Epic path plus task ID is the identity; no historical Epic is renumbered. All tasks remain Todo; no execution is authorized by this planning update.

@@ -10,7 +10,7 @@ The following steps MUST be performed in order:
 1. The [Epic structure](examples/docs/epic-management/YYYY-MM-DD-title/) MUST be copied into `docs/epic-management/`.
 2. Tasks MUST be formatted using only the [Task delivery contract template](examples/tasks/task-delivery-contract-template.md).
 3. Requirements and their order MUST be preserved.
-4. Globally unique four-digit Task IDs (0001–9999) MUST be assigned.
+4. Four-digit Task IDs (0001–9999) MUST be assigned per Epic, starting at 0001 for every new Epic and increasing consecutively across both groups. The full Epic path plus Task ID is the unique identity.
 5. Scope MUST be defined with exact Read/Write paths, optional read symbols, and required Logic.
 6. Expected output MUST be defined as verifiable BDD scenarios (Given/When/Then).
 7. Sequential prerequisites MUST be placed first.
@@ -19,7 +19,7 @@ The following steps MUST be performed in order:
 10. Each group's `.gitkeep` MUST be removed when populated.
 
 - The populated Task is a binding delivery contract; state examples are illustrative.
-- Task IDs MUST NOT be renumbered or reused.
+- Task IDs MUST NOT be renumbered or reused within an approved or executing Epic. Unapproved, unstarted draft task plans MAY be reorganized and renumbered before execution with explicit maintainer approval; historical Epics MUST NOT be renumbered.
 - Expected output is the sole Task acceptance standard.
 
 ## Execution

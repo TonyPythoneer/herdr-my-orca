@@ -1,0 +1,61 @@
+# T0002 Source relocation and Vite+ foundations
+
+## Status
+
+- [ ] Doing
+- [ ] Done
+
+## Metadata
+
+- Worktree:
+- Branch:
+- Base:
+- Target: refactor/source-driven-delivery
+
+## Scope
+
+- Read: docs/epic-management/2026-12-01-source-driven-delivery/delivery-contract.md
+- Read: AGENTS.md
+- Read: src/
+- Read: test/
+- Read: types/
+- Read: tools/
+- Read: scripts/
+- Read: ui-snapshot/
+- Read: vite.config.ts
+- Read: tsconfig.json
+- Read: package.json
+- Read: eslint.config.mjs
+- Read: .github/workflows/
+- Read: .agents/skills/
+- Write: src/
+- Write: test/
+- Write: types/
+- Write: tools/
+- Write: scripts/
+- Write: ui-snapshot/
+- Write: vite.config.ts
+- Write: tsconfig.json
+- Write: .gitignore
+- Write: .prettierignore
+- Write: eslint.config.mjs
+- Write: .github/workflows/
+- Write: AGENTS.md
+- Write: README.md
+- Write: docs/naming.md
+- Write: .agents/skills/
+- Logic: Implement the approved source ownership relocation before product migration: migrate root test/ to src/test/ preserving mirrored categories, stubs/support and delivered-contract fixtures; root types/ to src/types/; root scripts/ to semantic src/tooling/ or src/test/ owners; leave root ui-snapshot/ in place until T0009, updating its delivery-path consumers as necessary. Retire tools/vite-plus-pilot/ and move generated typed/delivery build candidates to ignored root dist/ with explicit distinct subpaths. Keep human-facing artifacts/ ignored and never a build input. Update every import, relative-root calculation, subprocess/loader, fixture, discovery/architecture rule, generated type destination, manifest, Vite+ test aliases/include/coverage exclusions, tsconfig include, lint/format ignore, docs/skill reference and CI path consumer in the same migration. Exclude tests, type-only declarations, test stubs, development tools and native test code from runtime entry/output inventory and enforce runtime-not-depending-on-development boundaries. Preserve existing test count/semantics, native evidence and release artifact provenance; do not remove legacy directories before all consumers are migrated. No new generic source buckets beyond the agreed semantic test/type/tool owners.
+- Logic: Consolidate project-owned runnable tooling behind the existing Vite+ commands (`vp check`, `vp test`, `vp pack`, `vp run`, `vpx` where appropriate) and named tasks in vite.config.ts; expose non-TypeScript scripts through Vite+ tasks instead of adding parallel build systems or porting mature Python/Swift/shell code unnecessarily. Native UI E2E task/observer relocation is deferred to T0009; benchmarks remain explicit separate tasks and must not become routine development blockers; preserve designated native CI workflow, test fixtures, capture/recovery/isolated HOME safety and actual interaction behavior. Root package/toolchain config and bootstrap files stay where tools require them; no generated dist or artifact content is tracked.
+- Logic: Preserve existing Vite+ build and consumers during the move; retain legacy runtime files until T0006. Own broad import/path changes and move existing test/type code before downstream tasks start. Update architecture rules so runtime code cannot depend on src/test, src/types value imports, or src/tooling. Root bootstrap config stays where required; .agents/skills remain separate infrastructure.
+
+## Expected output
+
+- [ ] Unified source ownership and generated output isolation
+  - Given original root tests, types, scripts, pilot outputs and path consumers
+  - When relocation and non-native Vite+ checks run
+  - Then test/type source is under src/test and src/types, tooling has semantic owners, dist and artifacts are ignored and isolated, historical root paths are retired except explicitly deferred ui-snapshot and runtime delivery, and runtime dependency boundaries remain intact
+
+- [ ] Vite+ unified entry points
+  - Given relocated tooling and existing language-specific implementations
+  - When canonical Vite+ check/test/pack and named tooling tasks run
+  - Then all applicable non-native operations preserve behavior without additional build systems or development code entering runtime; native observer remains isolated pending T0009
