@@ -114,7 +114,7 @@ type PluginOptions = {
   rows: Iterable<readonly [string, ManifestRow]>;
   root: string;
   entries?: readonly HostEntry[];
-  identityPrefix?: string;
+  appPrefix?: string;
   aliasSources?: ReadonlyMap<string, string>;
   inventoryPath?: string;
 };
@@ -258,7 +258,7 @@ function resolveGeneratedAlias(
 
 function writeNativeInventory(
   inventoryPath: string | undefined,
-  identityPrefix: string,
+  appPrefix: string,
   bundle: Record<string, unknown>,
   state: PackState,
   sourceResolver: (id: string) => string | null,
@@ -277,7 +277,7 @@ function writeNativeInventory(
     .filter((row) => standalone.has(row.source))
     .map((row) => ({ ...row, packId: standalone.get(row.source) }));
   mkdirSync(dirname(inventoryPath), { recursive: true });
-  writeFileSync(inventoryPath, `${JSON.stringify({ prefix: identityPrefix, rows }, null, 2)}\n`);
+  writeFileSync(inventoryPath, `${JSON.stringify({ app_prefix: appPrefix, rows }, null, 2)}\n`);
 }
 
 function importReplacement({
@@ -376,7 +376,7 @@ export function packModLocalImportsPlugin(options: PluginOptions) {
     generateBundle(_options: unknown, bundle: Record<string, unknown>): void {
       writeNativeInventory(
         options.inventoryPath,
-        options.identityPrefix ?? "orca",
+        options.appPrefix ?? "orca",
         bundle,
         state,
         sourceResolver,

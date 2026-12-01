@@ -38,14 +38,14 @@ it("resolves generated product modules and nested pack imports by emitted path",
   const plugin = packModLocalImportsPlugin({
     rows: [
       [
-        "mods/oauth2-new-tab-menu/new-tab-models.js",
+        "mods/brain-new-tab-menu/new-tab-models.js",
         {
           source: "src/config/definitions/new-tab-models.ts",
           packId: "config/definitions/new-tab-models",
         },
       ],
       [
-        "mods/oauth2-new-tab-menu/agent-launch-specs.js",
+        "mods/brain-new-tab-menu/agent-launch-specs.js",
         { source: "src/config/definitions/agent-launch-specs.ts", packId: "agent-launch-specs" },
       ],
     ],
@@ -211,7 +211,7 @@ it("derives unlisted transitive outputs from the native module graph and avoids 
       },
     );
     const inventory = JSON.parse(readFileSync(inventoryPath, "utf8"));
-    assert.equal(inventory.prefix, "orca");
+    assert.equal(inventory.app_prefix, "orca");
     assert.deepEqual(inventory.rows, [
       {
         source: "src/services/helper.ts",

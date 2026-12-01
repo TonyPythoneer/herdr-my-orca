@@ -125,7 +125,7 @@ it("loads native transitive outputs for the selected product identity", () => {
     root,
     ".vite/product/module-outputs.json",
     JSON.stringify({
-      prefix: "orca",
+      app_prefix: "orca",
       rows: [
         {
           source: "src/services/helper.ts",
@@ -150,11 +150,11 @@ it("loads native transitive outputs for the selected product identity", () => {
     () =>
       loadManifests({
         root,
-        identity: { displayName: "OAuth2 GUI", prefix: "oauth2" },
+        appConfig: { app_name: "Brain", app_prefix: "brain" },
         includePackGraph: true,
       }),
     (error) =>
-      error instanceof ManifestError && /does not match product prefix oauth2/.test(error.message),
+      error instanceof ManifestError && /does not match app_prefix brain/.test(error.message),
   );
 });
 
@@ -165,7 +165,7 @@ it("rejects native output rows that collide with existing outputs", () => {
     root,
     ".vite/product/module-outputs.json",
     JSON.stringify({
-      prefix: "orca",
+      app_prefix: "orca",
       rows: [
         {
           source: "src/services/helper.ts",

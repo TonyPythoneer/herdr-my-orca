@@ -15,13 +15,13 @@ import {
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  PRODUCT_IDENTITY_DEFAULT,
-  assertUniqueProductOutputs,
-  deriveProductOutput,
-  productIdentityFromEnvironment,
-  sourceProductOutput,
-  type ProductIdentity,
-} from "../../../config/definitions/product.js";
+  APP_DEFAULT,
+  assertUniqueAppOutputs,
+  deriveAppModuleOutput,
+  appConfigFromEnvironment,
+  sourceAppModuleOutput,
+  type AppConfig,
+} from "../../../config/definitions/app.js";
 import { loadManifests } from "./orca-ui-manifests";
 import { compiledSourceBytes } from "./packed-contract";
 import { staticAssetSources } from "./static-assets";
@@ -109,7 +109,7 @@ export interface DeliveryWriteOptions {
   distDir?: string;
   compile?: (source: string, distDir: string, packId?: string) => Buffer;
   staticSources?: ReadonlyMap<string, string>;
-  identity?: ProductIdentity;
+  appConfig?: AppConfig;
 }
 
 type Compile = (source: string, distDir: string, packId?: string) => Buffer;
@@ -120,18 +120,18 @@ interface DeliveryContext {
   distDir: string;
   compile: Compile;
   staticSources: ReadonlyMap<string, string>;
-  identity: ProductIdentity;
+  appConfig: AppConfig;
 }
 
 function writeInstallFiles(
   installFiles: readonly string[],
   typedByOutput: ReadonlyMap<string, ManifestRow>,
-  { rootDir, outputDir, distDir, compile, staticSources, identity }: DeliveryContext,
+  { rootDir, outputDir, distDir, compile, staticSources, appConfig }: DeliveryContext,
 ): void {
   rmSync(outputDir, { recursive: true, force: true });
   mkdirSync(outputDir, { recursive: true });
   for (const path of installFiles) {
-    const original = join(rootDir, sourceProductOutput(identity, path));
+    const original = join(rootDir, sourceAppModuleOutput(appConfig, path));
     const source = typedByOutput.get(path);
     const staticSource = staticSources.get(path);
     const modePath =
@@ -149,7 +149,7 @@ function writeInstallFiles(
 function verifyInstallFiles(
   installFiles: readonly string[],
   typedByOutput: ReadonlyMap<string, ManifestRow>,
-  { rootDir, outputDir, distDir, compile, staticSources, identity }: DeliveryContext,
+  { rootDir, outputDir, distDir, compile, staticSources, appConfig }: DeliveryContext,
 ): void {
   assert.deepEqual(
     walk(outputDir)
@@ -159,7 +159,7 @@ function verifyInstallFiles(
     "installation path inventory",
   );
   for (const path of installFiles) {
-    const original = join(rootDir, sourceProductOutput(identity, path));
+    const original = join(rootDir, sourceAppModuleOutput(appConfig, path));
     const target = join(outputDir, path);
     const source = typedByOutput.get(path);
     const staticSource = staticSources.get(path);
@@ -189,7 +189,7 @@ export function writeAndVerifyDelivery(
     distDir: options.distDir ?? dist,
     compile: options.compile ?? compiledSourceBytes,
     staticSources: options.staticSources ?? new Map(),
-    identity: options.identity ?? productIdentityFromEnvironment(process.env),
+    appConfig: options.appConfig ?? appConfigFromEnvironment(process.env),
   };
   writeInstallFiles(installFiles, typedByOutput, context);
   verifyInstallFiles(installFiles, typedByOutput, context);
@@ -197,7 +197,7 @@ export function writeAndVerifyDelivery(
     existsSync(
       join(
         context.outputDir,
-        deriveProductOutput(context.identity, "mods/orca-agent-settings/mod.json"),
+        deriveAppModuleOutput(context.appConfig, "mods/orca-agent-settings/mod.json"),
       ),
     ),
   );
@@ -233,9 +233,9 @@ function assertDeliveryInventory({
 }
 
 async function main(): Promise<void> {
-  const identity = productIdentityFromEnvironment(process.env);
+  const appConfig = appConfigFromEnvironment(process.env);
   console.log(command(join(root, "node_modules", ".bin", "vp"), ["pack"]));
-  if (identity.prefix === PRODUCT_IDENTITY_DEFAULT.prefix)
+  if (appConfig.app_prefix === APP_DEFAULT.app_prefix)
     console.log(
       command(join(root, "node_modules", ".bin", "vpx"), [
         "src/vite-plus/tasks/deploy/build-orca-ui.ts",
@@ -244,17 +244,17 @@ async function main(): Promise<void> {
         ".",
       ]),
     );
-  const manifest = loadManifests({ root, identity, includePackGraph: true });
+  const manifest = loadManifests({ root, appConfig, includePackGraph: true });
   const typedByOutput = selectTypedOutputs(manifest.table);
-  const assetManifestPath = deriveProductOutput(identity, "mods/orca-assets/resources.json");
+  const assetManifestPath = deriveAppModuleOutput(appConfig, "mods/orca-assets/resources.json");
   const assets = new Map(
     [...staticAssetSources(root)].map(([path, source]) => [
-      deriveProductOutput(identity, path),
+      deriveAppModuleOutput(appConfig, path),
       source,
     ]),
   );
   assets.delete(assetManifestPath);
-  assertUniqueProductOutputs([...manifest.table.keys(), ...assets.keys()]);
+  assertUniqueAppOutputs([...manifest.table.keys(), ...assets.keys()]);
   assert.ok(typedByOutput.size, "missing typed manifest rows");
   const tracked = command("git", ["ls-files", "-z", "--", ...paths])
     .split("\0")
@@ -262,12 +262,12 @@ async function main(): Promise<void> {
   const installFiles = selectInstallFiles(
     tracked
       .filter((path) => path !== "mods/orca-assets/resources.json")
-      .map((path) => deriveProductOutput(identity, path)),
+      .map((path) => deriveAppModuleOutput(appConfig, path)),
     manifest.table.keys(),
     (path) =>
       typedByOutput.has(path) ||
       assets.has(path) ||
-      existsSync(join(root, sourceProductOutput(identity, path))),
+      existsSync(join(root, sourceAppModuleOutput(appConfig, path))),
   );
   assertDeliveryInventory({
     installFiles,
@@ -277,7 +277,7 @@ async function main(): Promise<void> {
     assets,
   });
 
-  writeAndVerifyDelivery(installFiles, typedByOutput, { staticSources: assets, identity });
+  writeAndVerifyDelivery(installFiles, typedByOutput, { staticSources: assets, appConfig });
   console.log(
     JSON.stringify(
       deliveryReport({

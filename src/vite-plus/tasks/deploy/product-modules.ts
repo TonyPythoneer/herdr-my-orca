@@ -1,11 +1,11 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import {
-  PRODUCT_IDENTITY_DEFAULT,
-  deriveProductName,
-  deriveProductOutput,
-  type ProductIdentity,
-} from "../../../config/definitions/product.js";
+  APP_DEFAULT,
+  deriveAppModuleName,
+  deriveAppModuleOutput,
+  type AppConfig,
+} from "../../../config/definitions/app.js";
 
 type Alias = { find: RegExp; replacement: string };
 type ProductModules = {
@@ -24,12 +24,12 @@ function moduleSource(values: Record<string, string>, derive: (value: string) =>
 
 export function prepareProductModules({
   root,
-  identity,
+  appConfig,
   modIds,
   productAssets,
 }: {
   root: string;
-  identity: ProductIdentity;
+  appConfig: AppConfig;
   modIds: Record<string, string>;
   productAssets: Record<string, string>;
 }): ProductModules {
@@ -37,7 +37,7 @@ export function prepareProductModules({
   const inventoryPath = join(directory, "module-outputs.json");
   const aliases: Alias[] = [];
   const aliasSources = new Map<string, string>();
-  if (identity.prefix === PRODUCT_IDENTITY_DEFAULT.prefix)
+  if (appConfig.app_prefix === APP_DEFAULT.app_prefix)
     return { aliases, aliasSources, inventoryPath };
 
   mkdirSync(directory, { recursive: true });
@@ -45,11 +45,11 @@ export function prepareProductModules({
   const productAssetsPath = join(directory, "product-assets.ts");
   writeFileSync(
     modIdsPath,
-    moduleSource(modIds, (value) => deriveProductName(identity, value)),
+    moduleSource(modIds, (value) => deriveAppModuleName(appConfig, value)),
   );
   writeFileSync(
     productAssetsPath,
-    moduleSource(productAssets, (value) => deriveProductOutput(identity, value)),
+    moduleSource(productAssets, (value) => deriveAppModuleOutput(appConfig, value)),
   );
   aliases.push(
     {

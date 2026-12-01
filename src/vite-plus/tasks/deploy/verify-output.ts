@@ -5,13 +5,13 @@ import { register } from "node:module";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
-  PRODUCT_IDENTITY_DEFAULT,
-  deriveProductName,
-  deriveProductOutput,
-  productIdentityFromEnvironment,
-  sourceProductOutput,
-  type ProductIdentity,
-} from "../../../config/definitions/product.js";
+  APP_DEFAULT,
+  deriveAppModuleName,
+  deriveAppModuleOutput,
+  appConfigFromEnvironment,
+  sourceAppModuleOutput,
+  type AppConfig,
+} from "../../../config/definitions/app.js";
 import { loadManifests } from "./orca-ui-manifests.js";
 
 const root = new URL("../../../../", import.meta.url);
@@ -151,11 +151,11 @@ function compareProductExports(
   original: ExportMap,
   label: string,
   source: string,
-  identity: ProductIdentity,
+  appConfig: AppConfig,
 ): void {
   if (source === "src/primitives/list-viewport.ts")
     compareViewport(candidate as ViewportModule, original as ViewportModule, label);
-  else if (identity.prefix === PRODUCT_IDENTITY_DEFAULT.prefix)
+  else if (appConfig.app_prefix === APP_DEFAULT.app_prefix)
     compareExports(candidate, original, label);
   else assert.deepEqual(Object.keys(candidate).sort(), Object.keys(original).sort(), label);
 }
@@ -185,7 +185,7 @@ export function buildArtifact(entry: BuildEntry, delivery: boolean): URL {
 async function stageBuildEntries(
   entries: readonly BuildEntry[],
   sharedRows: readonly ManifestSource[],
-  identity: ProductIdentity,
+  appConfig: AppConfig,
 ): Promise<{ root: string; artifacts: Map<string, URL> }> {
   const typed = fileURLToPath(new URL("typed/", dist));
   const stageRoot = await mkdtemp(join(typed, ".mod-local-"));
@@ -207,7 +207,7 @@ async function stageBuildEntries(
   try {
     const mods = new Set(entries.map((entry) => entry.output.split("/")[1]));
     for (const mod of mods) {
-      const sourceMod = sourceProductOutput(identity, `mods/${mod}/mod.json`).replace(
+      const sourceMod = sourceAppModuleOutput(appConfig, `mods/${mod}/mod.json`).replace(
         /\/mod\.json$/,
         "",
       );
@@ -237,9 +237,9 @@ export async function verifyManifestOutputs(
   delivery: boolean,
   load: (url: URL) => Promise<ExportMap>,
   artifacts?: ReadonlyMap<string, URL>,
-  identity: ProductIdentity = PRODUCT_IDENTITY_DEFAULT,
+  appConfig: AppConfig = APP_DEFAULT,
 ): Promise<void> {
-  for (const row of rows) await verifyManifestRow(row, delivery, load, artifacts, identity);
+  for (const row of rows) await verifyManifestRow(row, delivery, load, artifacts, appConfig);
 }
 
 async function verifyManifestRow(
@@ -247,20 +247,20 @@ async function verifyManifestRow(
   delivery: boolean,
   load: (url: URL) => Promise<ExportMap>,
   artifacts: ReadonlyMap<string, URL> | undefined,
-  identity: ProductIdentity,
+  appConfig: AppConfig,
 ): Promise<void> {
   const candidateUrl =
     artifacts?.get(new URL(row.outputs[0], root).href) ??
     new URL(`typed/${row.packId ?? basename(row.source, ".ts")}.js`, dist);
   const candidate = await load(candidateUrl);
-  const original = await load(new URL(sourceProductOutput(identity, row.outputs[0]), root));
-  compareProductExports(candidate, original, "Vite+ generated JS", row.source, identity);
+  const original = await load(new URL(sourceAppModuleOutput(appConfig, row.outputs[0]), root));
+  compareProductExports(candidate, original, "Vite+ generated JS", row.source, appConfig);
   for (const path of row.outputs) {
-    const copy = await load(new URL(sourceProductOutput(identity, path), root));
-    compareProductExports(copy, original, path, row.source, identity);
+    const copy = await load(new URL(sourceAppModuleOutput(appConfig, path), root));
+    compareProductExports(copy, original, path, row.source, appConfig);
     if (delivery) {
       const packed = await load(new URL(`../dist/${path}`, dist));
-      compareProductExports(packed, original, `packed ${path}`, row.source, identity);
+      compareProductExports(packed, original, `packed ${path}`, row.source, appConfig);
     }
   }
 }
@@ -270,14 +270,14 @@ export async function verifyBuildEntries(
   delivery: boolean,
   load: (url: URL) => Promise<ExportMap>,
   artifacts?: ReadonlyMap<string, URL>,
-  identity: ProductIdentity = PRODUCT_IDENTITY_DEFAULT,
+  appConfig: AppConfig = APP_DEFAULT,
 ): Promise<void> {
   for (const entry of entries) {
     const artifact =
       artifacts?.get(buildArtifact(entry, false).href) ?? buildArtifact(entry, delivery);
     const built = await load(artifact);
-    const original = await load(new URL(sourceProductOutput(identity, entry.output), root));
-    if (identity.prefix === PRODUCT_IDENTITY_DEFAULT.prefix)
+    const original = await load(new URL(sourceAppModuleOutput(appConfig, entry.output), root));
+    if (appConfig.app_prefix === APP_DEFAULT.app_prefix)
       compareExports(built, original, `build entry ${entry.id} exports`);
     else assert.deepEqual(Object.keys(built).sort(), Object.keys(original).sort());
   }
@@ -286,14 +286,14 @@ export async function verifyBuildEntries(
 async function verifySpecialEntries(
   entries: readonly BuildEntry[],
   delivery: boolean,
-  identity: ProductIdentity,
+  appConfig: AppConfig,
   load: (url: URL) => Promise<ExportMap>,
   artifacts?: ReadonlyMap<string, URL>,
 ): Promise<void> {
   const artifactFor = (entry: BuildEntry): URL =>
     artifacts?.get(buildArtifact(entry, false).href) ?? buildArtifact(entry, delivery);
   const piEntry = entries.find(
-    ({ id }) => id === deriveProductName(identity, "orca-agent-launch-options-pi-provider"),
+    ({ id }) => id === deriveAppModuleName(appConfig, "orca-agent-launch-options-pi-provider"),
   );
   assert.ok(piEntry, "missing Pi provider build entry");
   const piProvider = (await import(`${artifactFor(piEntry).href}?verified=${Date.now()}`))
@@ -301,29 +301,29 @@ async function verifySpecialEntries(
   runPiProviderContract(piProvider);
 
   const placeholders = entries.find(
-    ({ id }) => id === deriveProductName(identity, "orca-right-sidebar-placeholders-main"),
+    ({ id }) => id === deriveAppModuleName(appConfig, "orca-right-sidebar-placeholders-main"),
   );
   assert.ok(placeholders, "missing placeholder mod build entry");
   assertPlaceholderImports(await readFile(artifactFor(placeholders), "utf8"));
 
   const ports = entries.find(
-    ({ id }) => id === deriveProductName(identity, "orca-status-ports-main"),
+    ({ id }) => id === deriveAppModuleName(appConfig, "orca-status-ports-main"),
   );
   assert.ok(ports, "missing status ports build entry");
   const portsArtifact = artifactFor(ports);
   assertStatusPortsImports(await readFile(portsArtifact, "utf8"));
   const portsModule = await load(portsArtifact);
-  const originalPorts = await load(new URL(sourceProductOutput(identity, ports.output), root));
+  const originalPorts = await load(new URL(sourceAppModuleOutput(appConfig, ports.output), root));
   compareProductExports(
     portsModule,
     originalPorts,
     "status ports runtime output",
     ports.source,
-    identity,
+    appConfig,
   );
 }
 
-async function loadVerificationInventory(identity: ProductIdentity): Promise<{
+async function loadVerificationInventory(appConfig: AppConfig): Promise<{
   rows: ManifestSource[];
   buildEntries: BuildEntry[];
   graphRows: ManifestSource[];
@@ -331,9 +331,9 @@ async function loadVerificationInventory(identity: ProductIdentity): Promise<{
   const manifest = JSON.parse(
     await readFile(new URL("orca-ui/shared/manifest.json", root), "utf8"),
   ) as { files: ManifestSource[] };
-  const loaded = loadManifests({ identity, includePackGraph: true });
+  const loaded = loadManifests({ appConfig, includePackGraph: true });
   const rows = typedManifestRows(manifest.files).map((row) => {
-    const outputs = row.outputs.map((output) => deriveProductOutput(identity, output));
+    const outputs = row.outputs.map((output) => deriveAppModuleOutput(appConfig, output));
     const packId = loaded.table.get(outputs[0])?.packId;
     assert.ok(packId, `missing pack ID for ${row.source}`);
     return { ...row, outputs, packId };
@@ -348,22 +348,22 @@ async function loadVerificationInventory(identity: ProductIdentity): Promise<{
 
 async function main(): Promise<void> {
   const delivery = process.argv.includes("--delivery");
-  const identity = productIdentityFromEnvironment(process.env);
-  const { rows, buildEntries, graphRows } = await loadVerificationInventory(identity);
-  const staged = await stageBuildEntries(buildEntries, [...rows, ...graphRows], identity);
+  const appConfig = appConfigFromEnvironment(process.env);
+  const { rows, buildEntries, graphRows } = await loadVerificationInventory(appConfig);
+  const staged = await stageBuildEntries(buildEntries, [...rows, ...graphRows], appConfig);
   try {
     register(new URL("../../../test/support/gpui-stub-loader.mjs", import.meta.url));
     const load = (url: URL): Promise<ExportMap> => import(url.href);
-    await verifyManifestOutputs(rows, delivery, load, staged?.artifacts, identity);
+    await verifyManifestOutputs(rows, delivery, load, staged?.artifacts, appConfig);
     await verifyBuildEntries(
       buildEntries,
       delivery,
       load,
       delivery ? undefined : staged.artifacts,
-      identity,
+      appConfig,
     );
 
-    await verifySpecialEntries(buildEntries, delivery, identity, load, staged.artifacts);
+    await verifySpecialEntries(buildEntries, delivery, appConfig, load, staged.artifacts);
     console.log(
       "Export shapes and configured runtime checks passed for typed sources, manifest outputs, and build entries.",
     );

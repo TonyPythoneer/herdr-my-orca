@@ -2,14 +2,14 @@ import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, statSyn
 import { dirname, join, posix, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  PRODUCT_IDENTITY_DEFAULT,
-  assertUniqueProductOutputs,
-  deriveProductName,
-  deriveProductOutput,
-  productIdentityFromEnvironment,
-  sourceProductOutput,
-  type ProductIdentity,
-} from "../../../config/definitions/product.js";
+  APP_DEFAULT,
+  assertUniqueAppOutputs,
+  deriveAppModuleName,
+  deriveAppModuleOutput,
+  appConfigFromEnvironment,
+  sourceAppModuleOutput,
+  type AppConfig,
+} from "../../../config/definitions/app.js";
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../");
 
@@ -461,7 +461,7 @@ function addBuildEntries(
 function addNativeOutputRows(
   root: string,
   table: Map<string, ManifestRow>,
-  identity: ProductIdentity,
+  appConfig: AppConfig,
 ): void {
   const path = ".vite/product/module-outputs.json";
   if (!existsSync(join(root, path)))
@@ -469,8 +469,8 @@ function addNativeOutputRows(
   const fail = failer(path);
   const inventory = readJson(root, path, fail);
   if (!isObject(inventory)) return fail("native module inventory must be an object");
-  if (inventory.prefix !== identity.prefix)
-    return fail(`native module inventory does not match product prefix ${identity.prefix}`);
+  if (inventory.app_prefix !== appConfig.app_prefix)
+    return fail(`native module inventory does not match app_prefix ${appConfig.app_prefix}`);
   if (!Array.isArray(inventory.rows)) return fail("native module inventory rows must be an array");
   const outputs = [...table.keys()];
   const inventoryRows: unknown[] = inventory.rows;
@@ -481,7 +481,7 @@ function addNativeOutputRows(
       );
     requireSourceFile(root, "src", graphRow.source.slice("src/".length), fail);
     const mod = modOf(graphRow.output);
-    if (!existsSync(join(root, sourceProductOutput(identity, `mods/${mod}/mod.json`))))
+    if (!existsSync(join(root, sourceAppModuleOutput(appConfig, `mods/${mod}/mod.json`))))
       fail(`native output ${graphRow.output}: product mod ${mod} has no source mod.json`);
     if (table.has(graphRow.output)) fail(`native output ${graphRow.output} is already declared`);
     outputs.push(graphRow.output);
@@ -496,7 +496,7 @@ function addNativeOutputRows(
       packId: graphRow.packId,
     });
   }
-  assertUniqueProductOutputs(outputs);
+  assertUniqueAppOutputs(outputs);
 }
 
 function isNativeOutputRow(value: unknown): value is {
@@ -610,81 +610,81 @@ function loadSourceManifests(root: string): {
 
 function productManifestTable(
   table: Map<string, ManifestRow>,
-  identity: ProductIdentity,
+  appConfig: AppConfig,
   root: string,
   includePackGraph: boolean,
 ): Map<string, ManifestRow> {
   const productTable = new Map(
     [...table].map(([path, item]) => [
-      deriveProductOutput(identity, path),
+      deriveAppModuleOutput(appConfig, path),
       {
         ...item,
-        id: deriveProductName(identity, item.id),
-        consumers: item.consumers.map((consumer) => deriveProductName(identity, consumer)),
+        id: deriveAppModuleName(appConfig, item.id),
+        consumers: item.consumers.map((consumer) => deriveAppModuleName(appConfig, consumer)),
         ...(item.packId
           ? {
               packId:
-                identity.prefix !== PRODUCT_IDENTITY_DEFAULT.prefix &&
+                appConfig.app_prefix !== APP_DEFAULT.app_prefix &&
                 item.source === "src/config/definitions/mod-ids.ts"
                   ? ".vite/product/mod-ids"
-                  : deriveProductName(identity, item.packId),
+                  : deriveAppModuleName(appConfig, item.packId),
             }
           : {}),
       },
     ]),
   );
-  if (includePackGraph) addNativeOutputRows(root, productTable, identity);
+  if (includePackGraph) addNativeOutputRows(root, productTable, appConfig);
   return productTable;
 }
 
-function productBuildEntries(entries: BuildManifest, identity: ProductIdentity): BuildManifest {
+function productBuildEntries(entries: BuildManifest, appConfig: AppConfig): BuildManifest {
   const productEntries = {
     entries: entries.entries.map((entry) => ({
       ...entry,
-      id: deriveProductName(identity, entry.id),
-      output: deriveProductOutput(identity, entry.output),
+      id: deriveAppModuleName(appConfig, entry.id),
+      output: deriveAppModuleOutput(appConfig, entry.output),
     })),
   };
-  assertUniqueProductOutputs(productEntries.entries.map(({ output }) => output));
+  assertUniqueAppOutputs(productEntries.entries.map(({ output }) => output));
   return productEntries;
 }
 
 function productFeatures(
   features: Map<string, FeatureManifest>,
-  identity: ProductIdentity,
+  appConfig: AppConfig,
 ): Map<string, FeatureManifest> {
   return new Map(
     [...features].map(([path, feature]) => [
       path,
       {
         ...feature,
-        mod: deriveProductName(identity, feature.mod),
-        output: deriveProductOutput(identity, feature.output),
+        mod: deriveAppModuleName(appConfig, feature.mod),
+        output: deriveAppModuleOutput(appConfig, feature.output),
       },
     ]),
   );
 }
 
-function productShared(shared: SharedManifest, identity: ProductIdentity): SharedManifest {
+function productShared(shared: SharedManifest, appConfig: AppConfig): SharedManifest {
   return {
     files: shared.files.map((file) => ({
       ...file,
-      outputs: file.outputs.map((output) => deriveProductOutput(identity, output)),
+      outputs: file.outputs.map((output) => deriveAppModuleOutput(appConfig, output)),
     })),
   };
 }
 
 export function loadManifests({
   root = ROOT,
-  identity = productIdentityFromEnvironment(process.env),
+  appConfig = appConfigFromEnvironment(process.env),
   includePackGraph = false,
-}: { root?: string; identity?: ProductIdentity; includePackGraph?: boolean } = {}): LoadResult {
+}: { root?: string; appConfig?: AppConfig; includePackGraph?: boolean } = {}): LoadResult {
   const { features, table, shared, entries } = loadSourceManifests(root);
   return {
-    table: productManifestTable(table, identity, root, includePackGraph),
-    features: productFeatures(features, identity),
-    shared: productShared(shared, identity),
-    entries: productBuildEntries(entries, identity),
+    table: productManifestTable(table, appConfig, root, includePackGraph),
+    features: productFeatures(features, appConfig),
+    shared: productShared(shared, appConfig),
+    entries: productBuildEntries(entries, appConfig),
   };
 }
 

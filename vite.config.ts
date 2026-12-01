@@ -3,10 +3,10 @@ import { fileURLToPath } from "node:url";
 import * as modIds from "./src/config/definitions/mod-ids.ts";
 import * as productAssets from "./src/config/definitions/product-assets.ts";
 import {
-  assertUniqueProductOutputs,
-  deriveProductOutput,
-  productIdentityFromEnvironment,
-} from "./src/config/definitions/product.ts";
+  assertUniqueAppOutputs,
+  deriveAppModuleOutput,
+  appConfigFromEnvironment,
+} from "./src/config/definitions/app.ts";
 import { prepareProductModules } from "./src/vite-plus/tasks/deploy/product-modules.ts";
 import { loadManifests } from "./src/vite-plus/tasks/deploy/orca-ui-manifests.ts";
 import { packModLocalImportsPlugin } from "./src/vite-plus/plugins/pack-mod-local-imports.js";
@@ -18,18 +18,18 @@ type ManifestSet = {
   table: Map<string, TypedBuildRow>;
 };
 
-const productIdentity = productIdentityFromEnvironment(process.env);
+const appConfig = appConfigFromEnvironment(process.env);
 const root = fileURLToPath(new URL(".", import.meta.url));
-const manifests = loadManifests({ identity: productIdentity }) as ManifestSet;
-assertUniqueProductOutputs([
+const manifests = loadManifests({ appConfig: appConfig }) as ManifestSet;
+assertUniqueAppOutputs([
   ...manifests.table.keys(),
   ...Object.entries(productAssets)
     .filter(([name]) => name.startsWith("PRODUCT_ASSET__"))
-    .map(([, path]) => deriveProductOutput(productIdentity, path)),
+    .map(([, path]) => deriveAppModuleOutput(appConfig, path)),
 ]);
 const productModules = prepareProductModules({
   root,
-  identity: productIdentity,
+  appConfig: appConfig,
   modIds,
   productAssets: productAssets as Record<string, string>,
 });
@@ -210,7 +210,7 @@ export default defineConfig({
             output.endsWith("/main.js") ||
             output === "mods/orca-agent-launch-options/pi-provider.js",
         ),
-        identityPrefix: productIdentity.prefix,
+        appPrefix: appConfig.app_prefix,
         aliasSources: productModules.aliasSources,
         inventoryPath: productModules.inventoryPath,
       }),
