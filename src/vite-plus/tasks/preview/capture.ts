@@ -377,7 +377,11 @@ export class PreviewCapture {
         parent: null,
         opener: null,
         frame,
-        status: !mounted.root ? "failed" : mounted.limits.length ? "partial" : "complete",
+        status: !mounted.root
+          ? "failed"
+          : mounted.limits.length || def.content?.pane
+            ? "partial"
+            : "complete",
         limits: [
           ...mounted.limits,
           ...(def.content?.pane ? ["host terminal content is native-only"] : []),
