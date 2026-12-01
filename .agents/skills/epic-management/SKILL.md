@@ -12,7 +12,7 @@ The following steps MUST be performed in order:
 3. Requirements and their order MUST be preserved.
 4. Four-digit Task IDs (0001–9999) MUST be assigned per Epic, starting at 0001 for every new Epic and increasing consecutively across both groups. The full Epic path plus Task ID is the unique identity.
 5. Scope MUST contain Batch Read, Write and Logic subsections. Use exact file or semantic module paths and the smallest stable named definition that describes each existing modification target; never persist line-number selectors.
-6. Expected output MUST be defined as verifiable BDD scenarios (Given/When/Then).
+6. `Expected output (Points)` MUST be a checklist of verifiable BDD scenarios (Given/When/Then). Each Task's Done line MUST link to its own Task ID checkbox under `## Tasks` in `../epic-entry.md#tasks`.
 7. Sequential prerequisites MUST be placed first.
 8. Independent Tasks MUST be checked for disjoint write scopes and compatible contracts.
 9. Both Task groups MUST be retained.
@@ -20,7 +20,8 @@ The following steps MUST be performed in order:
 
 - The populated Task is a binding delivery contract; state examples are illustrative.
 - Task IDs MUST NOT be renumbered or reused within an approved or executing Epic. Unapproved, unstarted draft task plans MAY be reorganized and renumbered before execution with explicit maintainer approval; historical Epics MUST NOT be renumbered.
-- Expected output is the sole Task acceptance standard.
+- Expected output (Points) is the sole Task acceptance standard.
+- After execution begins, Task title, Scope (Batch Read, Write, Logic), Point text, BDD steps, ordering, Target and completion link are immutable. Only execution Status, required actual Git/ownership metadata, and existing Point checkbox marks may change. No agent may add, remove, reorder, rename, weaken or rewrite a Scope entry or Point during implementation. Do not rewrite the Epic requirements or task list; only verified progress checkboxes may change.
 
 ## Execution
 
@@ -108,7 +109,7 @@ Reference: [Todo](examples/tasks/0001-todo.md) → [Doing](examples/tasks/0001-d
 On Todo → Doing and Doing → Doing, the following steps MUST be performed in order:
 
 1. The current Task contract MUST be read by the Primary Agent.
-2. All remaining unchecked Expected output Points (`[ ]`) MUST be set as the Primary Agent's goal.
+2. All remaining unchecked Expected output Points (`[ ]`) MUST be set as the Primary Agent's goal. Treat every Point as a binding implementation requirement; do not debate, reinterpret away, seek routine approval for, or substitute any Point. Resolve implementation decisions autonomously.
 3. Each remaining Point MUST be implemented.
 4. Each implemented Point MUST be tested.
 5. Failed or regressed Points MUST be reopened if checked, fixed, and retested.
@@ -121,7 +122,7 @@ On Todo → Doing and Doing → Doing, the following steps MUST be performed in 
 
 - Voluntary stops, routine approval waits, and Task switching MUST NOT be allowed while executable Points remain.
 - Partial completion MUST NOT be reported as final.
-- Points MUST NOT be removed, weakened, skipped, or falsely checked.
+- Scope and Point definitions MUST NOT be edited during execution, including after failure or discovery of a dependency. Do not remove, weaken, skip or falsely check Points. Verify the contract diff before each commit: only permitted status/metadata changes and checkbox marks may differ. A genuine conflict or blocker is recorded separately without changing the contract; continue all unaffected Points.
 - Genuine blockers MUST be recorded in Git.
 - Unaffected Points MUST still be executed.
 - If no safe work remains, Doing and ownership MUST be retained or an exclusive handoff performed.
@@ -161,11 +162,11 @@ Reference: [Done](examples/tasks/0001-done.md).
 10. The Task branch MUST be merged into the declared Target.
 11. Integration and SHA reachability from Target MUST be verified.
 12. The integrated SHA and finish time MUST be recorded.
-13. Doing MUST be cleared and Done marked only after verified integration.
-14. Cleanup MUST be executed immediately.
+13. Only after verified integration, clear Doing, record Done and follow its linked Epic entry to check the exact matching Task item. Commit both status updates together on the Target through its authorized integration path; verify both marks and the integrated SHA on Target. Never check an unrelated Task or the Epic exit gate merely because a Task finishes.
+14. Cleanup MUST be executed immediately after synchronized completion.
 
 - A different Target, an open PR, or a pushed branch MUST NOT be accepted as a completed merge.
-- Doing MUST be retained if merge fails.
+- Doing MUST be retained if merge fails. Completion MUST NOT be reported until both the Task Done mark and its linked Epic entry checkbox are verified on Target.
 
 #### Cleanup
 

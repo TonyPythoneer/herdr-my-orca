@@ -3,7 +3,7 @@
 ## Status
 
 - [ ] Doing
-- [ ] Done
+- [ ] Done — [Check T<0000> in Epic entry](../epic-entry.md#tasks)
 
 ## Metadata
 
@@ -26,7 +26,7 @@
 ### Logic
 - <required behavior>
 
-## Expected output
+## Expected output (Points)
 
 - [ ] <Scenario>
   - Given <precondition>

@@ -99,6 +99,7 @@ class Task:
     completion: Completion | None
     scope: Scope
     expected: tuple[Scenario, ...]
+    linked_entry: bool = False
 
     @property
     def passed(self) -> int:
@@ -152,6 +153,8 @@ def read_sections(path: Path) -> tuple[str, dict[str, str]]:
 def parse_checklist(value: str, path: Path) -> tuple[Criterion, ...]:
     items: list[Criterion] = []
     for line in value.splitlines():
+        if not line.strip():
+            continue
         match = CHECKBOX.fullmatch(line)
         if match is None:
             raise ValueError(f"{path}: expected nonempty acceptance checkbox list")
@@ -209,11 +212,15 @@ def parse_claim(line: str, path: Path) -> Claim:
     return Claim(cli, model, effort, parse_timestamp(started, path))
 
 
+def entry_link(path: Path) -> str:
+    return f" — [Check T{path.name[:4]} in Epic entry](../epic-entry.md#tasks)"
+
+
 def parse_status(value: str, path: Path) -> tuple[TaskStatus, tuple[Claim, ...], Completion | None]:
     lines = value.splitlines()
     require(len(lines) >= 2, path, "expected Doing and Done checkboxes")
     doing = STATUS_MARK.fullmatch(lines[0])
-    done = STATUS_MARK.fullmatch(lines[-1])
+    done = STATUS_MARK.fullmatch(lines[-1].removesuffix(entry_link(path)))
     if doing is None or done is None or doing[2] != "Doing" or done[2] != "Done" or doing[3]:
         raise ValueError(f"{path}: expected Doing with nested claim history, then Done")
     require(not (doing[1] == "x" and done[1] == "x"), path, "Doing and Done cannot both be checked")
@@ -309,14 +316,18 @@ def read_task(path: Path, kind: TaskKind, target: str) -> Task:
     header, sections = read_sections(path)
     task_id = path.name[:4]
     require(re.fullmatch(r"# T" + task_id + r" .+", header) is not None, path, "heading must match task ID")
-    require(set(sections) == set(TASK_SECTIONS), path, "missing or unexpected task sections")
+    points_key = "Expected output (Points)" if "Expected output (Points)" in sections else "Expected output"
+    require(set(sections) == (set(TASK_SECTIONS) - {"Expected output"} | {points_key}),
+            path, "missing or unexpected task sections")
+    linked = sections["Status"].endswith(entry_link(path))
+    require(points_key != "Expected output (Points)" or linked, path, "Points contract requires linked Epic entry")
     status, claims, completion = parse_status(sections["Status"], path)
     metadata = parse_metadata(sections["Metadata"], status, target, path)
     scope = parse_scope(sections["Scope"], path)
-    expected = parse_scenarios(sections["Expected output"], path)
+    expected = parse_scenarios(sections[points_key], path)
     require(status != TaskStatus.DONE or all(item.checked for item in expected),
             path, "Done requires all Expected output scenarios")
-    return Task(task_id, header[2:], kind, status, metadata, claims, completion, scope, expected)
+    return Task(task_id, header[2:], kind, status, metadata, claims, completion, scope, expected, linked)
 
 
 def overlaps(left: PurePosixPath, right: PurePosixPath) -> bool:
@@ -376,6 +387,27 @@ def read_epic(path: Path) -> Epic:
                   for task in read_group(path / directory, kind, target))
     epic = Epic(header.splitlines()[0].lstrip("# "), target, gate, tasks)
     validate_epic(epic, path)
+    task_list = sections.get("Tasks", "")
+    if any(task.linked_entry for task in tasks) or re.search(r"^- \[[ x]\] ", task_list, re.M):
+        checks: dict[str, tuple[bool, str]] = {}
+        for line in task_list.splitlines():
+            if not line.strip() or line.startswith("### "):
+                continue
+            match = re.fullmatch(r"- \[([ x])\] \[T(\d{4}) .+\]\(([^)]+)\)", line)
+            require(match is not None, entry, "invalid Epic task checkbox/link")
+            mark, task_id, link = match.groups()
+            require(task_id not in checks, entry, "duplicate Epic task checkbox")
+            checks[task_id] = (mark == "x", link)
+        require(set(checks) == {task.id for task in tasks}, entry, "Epic task checklist must match all tasks")
+        for task in tasks:
+            group = next(name for name, kind in GROUPS.items() if kind == task.kind)
+            checked, link = checks[task.id]
+            require((path / link).parent == path / group
+                    and (path / link).is_file()
+                    and Path(link).name.startswith(task.id + "-"),
+                    entry, f"T{task.id} Epic task link mismatch")
+            require(checked == (task.status == TaskStatus.DONE),
+                    entry, f"T{task.id} Epic entry checkbox out of sync")
     return epic
 
 

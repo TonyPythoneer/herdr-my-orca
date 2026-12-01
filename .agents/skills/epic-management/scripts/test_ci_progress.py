@@ -20,6 +20,11 @@ class ProgressTest(unittest.TestCase):
         self.assertEqual((task.passed, task.total, task.status), (1, 1, "Todo"))
         self.assertFalse(task.done_marked)
 
+    def test_linked_points_format(self):
+        source = contract("- [ ] Doing\n- [ ] Done — [Check T0001 in Epic entry](../epic-entry.md#tasks)")
+        task = read_progress(Path("0001-example.md"), source.replace("## Expected output", "## Expected output (Points)"))
+        self.assertEqual((task.passed, task.total, task.status, task.warning), (1, 1, "Todo", ""))
+
     def test_conflicting_marks_are_visible_not_valid(self):
         task = read_progress(Path("0001-example.md"), contract("- [x] Doing\n- [x] Done"))
         self.assertTrue(task.done_marked)

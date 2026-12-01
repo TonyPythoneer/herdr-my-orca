@@ -314,6 +314,30 @@ class EpicReportTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Todo must not have worker"):
             read_epic(self.epic)
 
+    def test_linked_points_and_epic_entry_sync(self) -> None:
+        path = self.task("sequential-prerequisites", "0001", "src/a", "Done")
+        link = " — [Check T0001 in Epic entry](../epic-entry.md#tasks)"
+        source = path.read_text().replace("## Expected output", "## Expected output (Points)")
+        source = source.replace("\n## Metadata", link + "\n## Metadata", 1)
+        source = source.replace("\n —", " —")
+        path.write_text(source, encoding="utf-8")
+        entry = self.epic / "epic-entry.md"
+        base = entry.read_text()
+        item = "\n## Tasks\n- [ ] [T0001 Example](sequential-prerequisites/0001-example.md)\n"
+        entry.write_text(base + item, encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "out of sync"):
+            read_epic(self.epic)
+        entry.write_text(base + item.replace("- [ ]", "- [x]"), encoding="utf-8")
+        self.assertIs(read_epic(self.epic).tasks[0].status, TaskStatus.DONE)
+
+    def test_linked_points_requires_completion_link(self) -> None:
+        path = self.task("sequential-prerequisites", "0001", "src/a")
+        path.write_text(path.read_text().replace(
+            "## Expected output", "## Expected output (Points)"
+        ), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "requires linked Epic entry"):
+            read_epic(self.epic)
+
     def test_typed_model_progress(self) -> None:
         self.task("sequential-prerequisites", "0001", "src/a", "Done")
         task = read_epic(self.epic).tasks[0]
