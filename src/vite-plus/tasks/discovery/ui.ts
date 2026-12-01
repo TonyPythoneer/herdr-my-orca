@@ -43,6 +43,7 @@ const USAGE = `usage: vp run discovery <command> [terms] [--json] [--out path]
     config where <name>    exact config name with source location
     config audit           report config naming/category violations
     config validate        fail on detected config naming/category violations
+    preview                offline SVG gallery of every panel and surface (artifacts/ui-preview)
 
   run the app (native Herdr APIs; input needs an unlocked Mac)
     status                 layout, space, tab, overlays, errors
@@ -744,6 +745,12 @@ async function main(): Promise<void> {
   const flags = parseArgs(rest);
   if (!command || command === "help" || command === "--help") return console.log(USAGE);
   if (command === "config") return cmdConfig(ROOT, flags);
+  if (command === "preview") {
+    if (rest.length) throw new Error(`preview takes no arguments\n\n${USAGE}`);
+    const { generatePreview, previewSummary } = await import("../preview/ui-preview.js");
+    console.log(previewSummary(await generatePreview(ROOT)));
+    process.exit(0);
+  }
   const indexed = await getIndex();
   const local: Record<string, () => void | Promise<void>> = {
     find: () => cmdFind(indexed, flags),
