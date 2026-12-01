@@ -14,25 +14,29 @@
 
 ## Scope
 
-- Read: docs/epic-management/2026-12-01-source-driven-delivery/delivery-contract.md
-- Read: layouts/
-- Read: themes/
-- Read: keys.json
-- Read: src/config/definitions/
-- Read: src/config/ui-settings/
-- Write: src/config/layouts/
-- Write: src/config/themes/
-- Write: src/config/keys.ts
-- Write: src/config/definitions/
-- Write: src/config/ui-settings/
-- Write: src/test/config/
-- Write: src/build/
-- Logic: Define typed layouts, themes and shortcut bindings under canonical source. Reference existing IDs, commands and geometry; preserve exact host schema, stacks, props, placement, order, dimensions, colors and shortcut semantics. No invented Scene abstraction.
-- Logic: Keep original runtime files until the source-driven delivery consumer is migrated; do not edit generated output manually.
-- Logic: Consume the canonical typed Product Identity definition established by T0003; generate product-owned layout filenames, theme names/references, layout shortcut scopes and appropriate labels from it. Reuse canonical mod and command definitions, preserving default output and host-fixed keys.json. Do not duplicate prefix strings in layout/theme/key definitions.
-- Logic: Derive each delivered layout's preview reference from the canonical layout and Product Identity; expose layout geometry and theme definitions as reusable typed inputs for SVG generation. Preserve host-compatible preview references and avoid a separately maintained preview geometry model.
+### Batch Read
+- docs/epic-management/2026-12-01-source-driven-delivery/delivery-contract.md
+- layouts/
+- themes/
+- keys.json
+- src/config/definitions/
+- src/config/ui-settings/
 
-- Logic: Validate static UI IDs, layout/mod/command/theme/shortcut/asset references and collisions before serialization; precompute only immutable config-derived values. Preserve dynamic view state, actual GPUI geometry, events and user preferences; no duplicate editable UI schema.
+### Write
+- src/config/layouts/
+- src/config/themes/
+- src/config/keys.ts
+- src/config/definitions/
+- src/config/ui-settings/
+- src/test/config/
+- src/build/
+
+### Logic
+- Define typed layouts, themes and shortcut bindings under canonical source. Reference existing IDs, commands and geometry; preserve exact host schema, stacks, props, placement, order, dimensions, colors and shortcut semantics. No invented Scene abstraction.
+- Keep original runtime files until the source-driven delivery consumer is migrated; do not edit generated output manually.
+- Consume the canonical typed Product Identity definition established by T0003; generate product-owned layout filenames, theme names/references, layout shortcut scopes and appropriate labels from it. Reuse canonical mod and command definitions, preserving default output and host-fixed keys.json. Do not duplicate prefix strings in layout/theme/key definitions.
+- Derive each delivered layout's preview reference from the canonical layout and Product Identity; expose layout geometry and theme definitions as reusable typed inputs for SVG generation. Preserve host-compatible preview references and avoid a separately maintained preview geometry model.
+- Validate static UI IDs, layout/mod/command/theme/shortcut/asset references and collisions before serialization; precompute only immutable config-derived values. Preserve dynamic view state, actual GPUI geometry, events and user preferences; no duplicate editable UI schema.
 
 ## Expected output
 

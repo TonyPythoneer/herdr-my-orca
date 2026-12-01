@@ -14,51 +14,54 @@
 
 ## Scope
 
-- Read: AGENTS.md
-- Read: src/build-entries.json
-- Read: src/config/definitions/
-- Read: src/tooling/orca-ui-manifests.ts
-- Read: src/tooling/pack-delivery.ts
-- Read: orca-ui/
-- Read: mods/
-- Read: layouts/
-- Read: themes/
-- Read: keys.json
-- Read: programs.json
-- Read: settings.json
-- Read: package.json
-- Read: pnpm-lock.yaml
-- Read: vite.config.ts
-- Read: tsconfig.json
-- Read: eslint.config.mjs
-- Read: test/
-- Read: types/
-- Read: tools/
-- Read: scripts/
-- Read: ui-snapshot/
-- Read: .github/workflows/
-- Write: docs/epic-management/2026-12-01-source-driven-delivery/delivery-contract.md
-- Read: src/components/
-- Read: src/services/agent-launch/
-- Read: src/tooling/ui-index.ts
-- Read: src/tooling/architecture-contract.ts
-- Read: src/tooling/pack-mod-local-imports.ts
-- Logic: Resolve #34/#37 scope and inventory every host-consumed entry, metadata, asset and configuration on the implementation base. Define exact canonical ownership, typed schemas, generated paths and compatibility contracts; identify all legacy mapping consumers.
-- Logic: Choose output location, generation orchestration, migration sequence and user-owned configuration preservation policy. No separate Scene contract unless demonstrated. Explicit composition rather than inferring layout from filenames. Do not change product behavior or start runtime implementation in this task.
-- Logic: Define one build-time Product Identity contract (display name and validated namespace/prefix, default Orca/orca). Specify ownership of product-derived mod IDs, command IDs, layout names, theme names, asset paths, build entry/output paths, labels and shortcut scopes; distinguish host-fixed filenames/commands, stable UI IDs, persisted identities and external contracts. Decide explicit compatibility and upgrade policy; reject invalid prefixes and collisions. No runtime branding lookup, custom compiler or post-build string replacement.
-- Logic: Specify a HERDR App UI Preview contract for delivered layouts and development-time discoverable component trees. Derive geometry, hierarchy, active stack children, theme tokens, labels and product identity from canonical definitions and actual supported render-tree/discovery data. Define viewport, fixtures, supported nodes and explicit unsupported/dynamic cases. Keep previews structural/representative rather than claiming pixel-perfect native GPUI rendering. No duplicate editable illustration or reliance on native UI execution for generation.
-- Logic: Define a repeatable, deterministic source-to-preview algorithm, not an LLM-generated drawing or source-text guessing. Discover layout nodes, actual native entries and source symbols through existing UI discovery and build mappings; execute supported real render functions in isolated fixtures using the existing GPUI/Herdr test substitutes; record builder calls, child hierarchy, style arguments, IDs, labels, asset references, conditions and handler registration. Use static source discovery for provenance and handler targets where reliably resolvable. Define geometry/style resolution, SVG serialization and coverage reporting. Inventory every discoverable component and primitive, with explicit rendered/unsupported status and reason; distinguish actual recorded fixture states from merely discovered branches, and never infer unobserved interaction behavior as proven. Provide clean visual SVG and optional annotated inspection views. Keep this dev-only tooling separate from production UI.
-- Logic: Define exactly one public on-demand preview invocation: `vpx src/tooling/ui.ts preview`. It accepts no required or optional component, page, mod, layout, state or theme selectors and needs no `--all` flag. Always generate the complete discovered inventory with all defined deterministic fixture variants and a static offline gallery that displays every entry together; every supported entry must produce actual SVG output, and any unsupported entry must remain visibly represented with its precise reason. Static source discovery may identify entry points and provenance, but SVG rendering must use recorded actual render results, never inferred appearance from source text or an LLM. No second GUI implementation, preview server or extra CLI workflow.
-- Logic: Name the feature and human-facing gallery HERDR App UI Preview. Place the complete human-facing preview catalog, SVGs, HTML and metadata under `artifacts/herdr-app-ui-preview/`, covered by the existing `artifacts` Git ignore rule. Treat these files as disposable developer output, not tracked source, build inputs or production delivery. Host-required layout preview SVGs remain separate generated delivery files; no human-facing gallery output is bundled with the product.
-- Logic: Define the human-facing gallery and component inspector contract. The complete catalog includes every stack child (active or inactive), main page, side panel, header/footer, overlay, dialog, popup, discoverable nested component and primitive; discover the current inventory instead of hardcoding the present five main pages and seven right-sidebar panels. Preserve actual placeholder views as placeholders. Specify clean visual previews plus independently switchable Geometry, Events and UI Boundaries annotations, consistent legends and per-element details; separate declared styles, computed preview geometry, fixture state, observed registrations and unresolved runtime/native-only values. No visual guesswork or unsupported claims of native layout/behavior.
-- Logic: Inventory all maintained project code and path consumers before relocation. Define `src/test/` (mirror existing semantic test categories, including test stubs/support, delivered-contract tests and `native-ui-e2e/`), `src/types/` (Herdr host declarations, release metadata and tooling types), and `src/build/` (production build and delivery), and `src/tooling/` (development, CI orchestration and benchmark tools organized by purpose) as canonical owners. Classify every root `scripts/`, `test/`, `types/`, `tools/` and `ui-snapshot/` entry; keep root project/bootstrap configuration, lockfile, Git/GitHub metadata, docs and standalone `.agents/skills/` infrastructure where required. Retire `tools/vite-plus-pilot/` and put only final host-consumed output in ignored root `dist/`, with compiler scratch outside dist and developer output in ignored `artifacts/`. Define the Vite+ task entry points for maintained development/test/build/verification/benchmark operations, including wrappers for existing Python/Swift/shell implementations where appropriate; keep native validation gated and opt-in/separate from routine tests, with no language rewrite solely for relocation. Preserve tool isolation and runtime boundaries.
-- Logic: Inventory all direct dependencies and their actual source, configuration, test, CI and toolchain consumers. `@babel/parser` is directly used by `architecture-contract.ts`, `pack-mod-local-imports.ts` and `herdr-types.ts` on the current base; removing the historical import rewrite alone does not prove it is unused. Evaluate supported Vite+ or existing toolchain AST APIs only if they preserve required semantics, diagnostics and type-only/import/export checks; no speculative parser replacement, regex downgrade or reliance on undeclared transitive imports. Review `@types/node`, `@vitest/coverage-v8`, `vite-plus`, lockfile and legacy ESLint/formatter config for actual necessity; retain required dependencies and document concrete consumers. Do not delete required dependencies or weaken verification for dependency count.
+### Batch Read
+- AGENTS.md
+- src/build-entries.json
+- src/config/definitions/
+- src/tooling/orca-ui-manifests.ts
+- src/tooling/pack-delivery.ts
+- orca-ui/
+- mods/
+- layouts/
+- themes/
+- keys.json
+- programs.json
+- settings.json
+- package.json
+- pnpm-lock.yaml
+- vite.config.ts
+- tsconfig.json
+- eslint.config.mjs
+- test/
+- types/
+- tools/
+- scripts/
+- ui-snapshot/
+- .github/workflows/
+- src/components/
+- src/services/agent-launch/
+- src/tooling/ui-index.ts
+- src/tooling/architecture-contract.ts
+- src/tooling/pack-mod-local-imports.ts
 
-- Logic: Fix migration boundaries and public interfaces before downstream work. Source relocation precedes product and delivery changes; the isolated native observer relocation is deferred to T0009. Specify a shared host-layout SVG generator interface and source/discovery inventory consumed by offline preview. Independent tasks own disjoint paths: preview tooling/stubs/fixtures, dependency audit/parser/type tooling, and native observer/Vite+ task/CI paths. All integrated cross-task checks are required at the Epic exit gate; native-only execution is tracked separately.
+### Write
+- docs/epic-management/2026-12-01-source-driven-delivery/delivery-contract.md
 
-- Logic: Audit compile/build/runtime responsibilities with concrete candidates: build-entries.json, agent catalog, launch option defaults/sections/argv fragments, static UI IDs, icon/extension tables and host JSON. Prefer pinned Vite+ native Rust-backed compiler/bundler/parser capabilities, then small typed generators only where needed. No second compiler, DSL, custom emitted-JS rewrites or Rust port for its own sake. Preserve dynamic binding, live I/O, user settings, native render/events and cleanup. Verify actual native module/import constraints before retiring compatibility code.
-- Logic: Specify exact host-consumed dist allowlist; no intermediate compilation files, symbol/UI/config/dependency/test indexes, caches, reports, preview galleries or benchmark output. Use ignored scratch outside dist and on-demand source discovery without mandatory persistent indexes.
-- Logic: Plan responsibility-based decomposition of native-file-explorer.ts, native-agent-settings.ts, agent-config-view.ts and native-sidebar-projects.ts; review other oversized files for cohesive seams. Preserve native lifecycle and existing semantic layers. Specify compact discovery/impact contracts and reproducible before/after AI context measures, not a recurring CI benchmark.
+### Logic
+- Resolve #34/#37 scope and inventory every host-consumed entry, metadata, asset and configuration on the implementation base. Define exact canonical ownership, typed schemas, generated paths and compatibility contracts; identify all legacy mapping consumers.
+- Choose output location, generation orchestration, migration sequence and user-owned configuration preservation policy. No separate Scene contract unless demonstrated. Explicit composition rather than inferring layout from filenames. Do not change product behavior or start runtime implementation in this task.
+- Define one build-time Product Identity contract (display name and validated namespace/prefix, default Orca/orca). Specify ownership of product-derived mod IDs, command IDs, layout names, theme names, asset paths, build entry/output paths, labels and shortcut scopes; distinguish host-fixed filenames/commands, stable UI IDs, persisted identities and external contracts. Decide explicit compatibility and upgrade policy; reject invalid prefixes and collisions. No runtime branding lookup, custom compiler or post-build string replacement.
+- Specify a HERDR App UI Preview contract for delivered layouts and development-time discoverable component trees. Derive geometry, hierarchy, active stack children, theme tokens, labels and product identity from canonical definitions and actual supported render-tree/discovery data. Define viewport, fixtures, supported nodes and explicit unsupported/dynamic cases. Keep previews structural/representative rather than claiming pixel-perfect native GPUI rendering. No duplicate editable illustration or reliance on native UI execution for generation.
+- Define a repeatable, deterministic source-to-preview algorithm, not an LLM-generated drawing or source-text guessing. Discover layout nodes, actual native entries and source symbols through existing UI discovery and build mappings; execute supported real render functions in isolated fixtures using the existing GPUI/Herdr test substitutes; record builder calls, child hierarchy, style arguments, IDs, labels, asset references, conditions and handler registration. Use static source discovery for provenance and handler targets where reliably resolvable. Define geometry/style resolution, SVG serialization and coverage reporting. Inventory every discoverable component and primitive, with explicit rendered/unsupported status and reason; distinguish actual recorded fixture states from merely discovered branches, and never infer unobserved interaction behavior as proven. Provide clean visual SVG and optional annotated inspection views. Keep this dev-only tooling separate from production UI.
+- Define exactly one public on-demand preview invocation: `vpx src/tooling/ui.ts preview`. It accepts no required or optional component, page, mod, layout, state or theme selectors and needs no `--all` flag. Always generate the complete discovered inventory with all defined deterministic fixture variants and a static offline gallery that displays every entry together; every supported entry must produce actual SVG output, and any unsupported entry must remain visibly represented with its precise reason. Static source discovery may identify entry points and provenance, but SVG rendering must use recorded actual render results, never inferred appearance from source text or an LLM. No second GUI implementation, preview server or extra CLI workflow.
+- Name the feature and human-facing gallery HERDR App UI Preview. Place the complete human-facing preview catalog, SVGs, HTML and metadata under `artifacts/herdr-app-ui-preview/`, covered by the existing `artifacts` Git ignore rule. Treat these files as disposable developer output, not tracked source, build inputs or production delivery. Host-required layout preview SVGs remain separate generated delivery files; no human-facing gallery output is bundled with the product.
+- Define the human-facing gallery and component inspector contract. The complete catalog includes every stack child (active or inactive), main page, side panel, header/footer, overlay, dialog, popup, discoverable nested component and primitive; discover the current inventory instead of hardcoding the present five main pages and seven right-sidebar panels. Preserve actual placeholder views as placeholders. Specify clean visual previews plus independently switchable Geometry, Events and UI Boundaries annotations, consistent legends and per-element details; separate declared styles, computed preview geometry, fixture state, observed registrations and unresolved runtime/native-only values. No visual guesswork or unsupported claims of native layout/behavior.
+- Inventory all maintained project code and path consumers before relocation. Define `src/test/` (mirror existing semantic test categories, including test stubs/support, delivered-contract tests and `native-ui-e2e/`), `src/types/` (Herdr host declarations, release metadata and tooling types), and `src/build/` (production build and delivery), and `src/tooling/` (development, CI orchestration and benchmark tools organized by purpose) as canonical owners. Classify every root `scripts/`, `test/`, `types/`, `tools/` and `ui-snapshot/` entry; keep root project/bootstrap configuration, lockfile, Git/GitHub metadata, docs and standalone `.agents/skills/` infrastructure where required. Retire `tools/vite-plus-pilot/` and put only final host-consumed output in ignored root `dist/`, with compiler scratch outside dist and developer output in ignored `artifacts/`. Define the Vite+ task entry points for maintained development/test/build/verification/benchmark operations, including wrappers for existing Python/Swift/shell implementations where appropriate; keep native validation gated and opt-in/separate from routine tests, with no language rewrite solely for relocation. Preserve tool isolation and runtime boundaries.
+- Inventory all direct dependencies and their actual source, configuration, test, CI and toolchain consumers. `@babel/parser` is directly used by `architecture-contract.ts`, `pack-mod-local-imports.ts` and `herdr-types.ts` on the current base; removing the historical import rewrite alone does not prove it is unused. Evaluate supported Vite+ or existing toolchain AST APIs only if they preserve required semantics, diagnostics and type-only/import/export checks; no speculative parser replacement, regex downgrade or reliance on undeclared transitive imports. Review `@types/node`, `@vitest/coverage-v8`, `vite-plus`, lockfile and legacy ESLint/formatter config for actual necessity; retain required dependencies and document concrete consumers. Do not delete required dependencies or weaken verification for dependency count.
+- Fix migration boundaries and public interfaces before downstream work. Source relocation precedes product and delivery changes; the isolated native observer relocation is deferred to T0009. Specify a shared host-layout SVG generator interface and source/discovery inventory consumed by offline preview. Independent tasks own disjoint paths: preview tooling/stubs/fixtures, dependency audit/parser/type tooling, and native observer/Vite+ task/CI paths. All integrated cross-task checks are required at the Epic exit gate; native-only execution is tracked separately.
+- Audit compile/build/runtime responsibilities with concrete candidates: build-entries.json, agent catalog, launch option defaults/sections/argv fragments, static UI IDs, icon/extension tables and host JSON. Prefer pinned Vite+ native Rust-backed compiler/bundler/parser capabilities, then small typed generators only where needed. No second compiler, DSL, custom emitted-JS rewrites or Rust port for its own sake. Preserve dynamic binding, live I/O, user settings, native render/events and cleanup. Verify actual native module/import constraints before retiring compatibility code.
+- Specify exact host-consumed dist allowlist; no intermediate compilation files, symbol/UI/config/dependency/test indexes, caches, reports, preview galleries or benchmark output. Use ignored scratch outside dist and on-demand source discovery without mandatory persistent indexes.
+- Plan responsibility-based decomposition of native-file-explorer.ts, native-agent-settings.ts, agent-config-view.ts and native-sidebar-projects.ts; review other oversized files for cohesive seams. Preserve native lifecycle and existing semantic layers. Specify compact discovery/impact contracts and reproducible before/after AI context measures, not a recurring CI benchmark.
 
 ## Expected output
 

@@ -14,67 +14,71 @@
 
 ## Scope
 
-- Read: docs/epic-management/2026-12-01-source-driven-delivery/delivery-contract.md
-- Read: src/config/
-- Read: src/assets/
-- Read: src/tooling/
-- Read: src/test/
-- Read: src/types/
-- Read: orca-ui/
-- Read: mods/
-- Read: layouts/
-- Read: themes/
-- Read: keys.json
-- Read: programs.json
-- Read: settings.json
-- Read: vite.config.ts
-- Read: .github/workflows/
-- Write: src/build/pack-delivery.ts
-- Write: src/build/verify-output.ts
-- Write: src/build/packed-contract.ts
-- Write: src/build/build-orca-ui.ts
-- Write: src/build/orca-ui-manifests.ts
-- Write: src/tooling/ui-index.ts
-- Write: src/tooling/config-index.ts
-- Write: src/tooling/check-config.ts
-- Write: src/tooling/check-config-core.ts
-- Write: src/tooling/where-error.ts
-- Write: src/tooling/migration-inventory.ts
-- Write: src/build/layout-svg.ts
-- Write: vite.config.ts
-- Write: orca-ui/
-- Write: mods/
-- Write: layouts/
-- Write: themes/
-- Write: keys.json
-- Write: programs.json
-- Write: settings.json
-- Write: src/test/tooling/
-- Write: .github/workflows/ci.yml
-- Write: AGENTS.md
-- Write: README.md
-- Write: docs/naming.md
-- Read: src/build/
-- Read: src/components/
-- Read: src/services/
-- Read: src/composables/
-- Read: src/primitives/
-- Write: src/build/
-- Write: src/tooling/ui.ts
-- Write: src/tooling/discovery/
-- Write: src/test/build/
-- Logic: Integrate deterministic JSON generation and static asset copying into existing delivery pipeline, not a second compiler. Derive inventory from source rather than tracked generated files; support paths that do not exist before build. Build once and verify exact bytes.
-- Logic: Update discovery, source error mapping, config validation, tests and output verification to canonical definitions. Remove old orca-ui mappings and generated root files only after equivalent consumers are migrated; no generated output hand edits. Preserve native contracts and existing test semantics.
-- Logic: Generate the complete distribution from the selected build-time Product Identity and resolve discovery inventory on demand from canonical source, including filenames and reference consistency. Validate namespace syntax/collisions and reject mixed or stale product-owned paths. Preserve Herdr-fixed filenames, external references and protected persisted/user data; do not require runtime source access or rewrite generated JS.
-- Logic: Generate host-required layout preview SVGs with a deterministic shared layout-svg.ts generator from canonical layout geometry, active stacks, themes and Product Identity. Validate SVG XML escaping, geometry and references; reflect source changes, keep native-only limits explicit. Expose stable canonical discovery and layout SVG contracts for T0007; no human-facing gallery in delivery.
-- Logic: Document only current product purpose and canonical development entry points; align CI with #34/#37, keep one build pipeline, preserve artifact provenance and verify/publish the same payload. Do not publish, merge main or live deploy without authorization.
-- Logic: Run type checking, lint, all relevant unit/mock tests and clean compilation/delivery checks; record exact results. Preserve native workflows and compatibility, report native separately (NOT RUN if unavailable). Native is not a blocker for source/logic migration; release acceptance remains governed by existing contracts.
-- Logic: Verify at least two build-time Product Identities using the same source and existing Vite+ pipeline (default Orca/orca and a distinct valid alternative). Test namespace validation, reference integrity, deterministic output, default compatibility, and preservation of host-fixed filenames and user/persisted state. No product-specific source edits beyond the identity definition for alternate generation.
-- Logic: Update source-only CI and documentation for the integrated foundation. Preserve build-once provenance and verified release artifact bytes. Final combined acceptance after all independent tasks is the Epic exit gate.
+### Batch Read
+- docs/epic-management/2026-12-01-source-driven-delivery/delivery-contract.md
+- src/config/
+- src/assets/
+- src/tooling/
+- src/test/
+- src/types/
+- orca-ui/
+- mods/
+- layouts/
+- themes/
+- keys.json
+- programs.json
+- settings.json
+- vite.config.ts
+- .github/workflows/
+- src/build/
+- src/components/
+- src/services/
+- src/composables/
+- src/primitives/
 
-- Logic: Extend existing ui.ts discovery with compact source-derived queries for exact owner/symbol/path, imports/dependents, UI IDs/config/events/tests and delivery impact. Prefer supported AST/module APIs over text heuristics where equivalence is verified; use recorded fixture evidence for actual rendering/events and mark unresolved dynamic relations. Discover on demand directly from canonical source before any build; no required persistent index, second database or embedding service. Any optional cache must be ignored, disposable, outside dist and never a prerequisite.
-- Logic: Assert exact final dist host allowlist; reject compilation intermediates, symbol/dependency/index data, reports, preview metadata, test/type/build/tool source or caches. Keep only host-required layout SVGs. Verify exact delivery bytes without relying on developer inventory.
-- Logic: Record targeted before/after maintainability/context evidence on representative tasks: maintained source including generators, relevant read files/tokens/tool calls where available and compile/test outcomes. Reuse existing benchmarks where appropriate; explicitly record missing metrics, no arbitrary LOC/token targets or routine heavy benchmark gate.
+### Write
+- src/build/pack-delivery.ts
+- src/build/verify-output.ts
+- src/build/packed-contract.ts
+- src/build/build-orca-ui.ts
+- src/build/orca-ui-manifests.ts
+- src/tooling/ui-index.ts
+- src/tooling/config-index.ts
+- src/tooling/check-config.ts
+- src/tooling/check-config-core.ts
+- src/tooling/where-error.ts
+- src/tooling/migration-inventory.ts
+- src/build/layout-svg.ts
+- vite.config.ts
+- orca-ui/
+- mods/
+- layouts/
+- themes/
+- keys.json
+- programs.json
+- settings.json
+- src/test/tooling/
+- .github/workflows/ci.yml
+- AGENTS.md
+- README.md
+- docs/naming.md
+- src/build/
+- src/tooling/ui.ts
+- src/tooling/discovery/
+- src/test/build/
+
+### Logic
+- Integrate deterministic JSON generation and static asset copying into existing delivery pipeline, not a second compiler. Derive inventory from source rather than tracked generated files; support paths that do not exist before build. Build once and verify exact bytes.
+- Update discovery, source error mapping, config validation, tests and output verification to canonical definitions. Remove old orca-ui mappings and generated root files only after equivalent consumers are migrated; no generated output hand edits. Preserve native contracts and existing test semantics.
+- Generate the complete distribution from the selected build-time Product Identity and resolve discovery inventory on demand from canonical source, including filenames and reference consistency. Validate namespace syntax/collisions and reject mixed or stale product-owned paths. Preserve Herdr-fixed filenames, external references and protected persisted/user data; do not require runtime source access or rewrite generated JS.
+- Generate host-required layout preview SVGs with a deterministic shared layout-svg.ts generator from canonical layout geometry, active stacks, themes and Product Identity. Validate SVG XML escaping, geometry and references; reflect source changes, keep native-only limits explicit. Expose stable canonical discovery and layout SVG contracts for T0007; no human-facing gallery in delivery.
+- Document only current product purpose and canonical development entry points; align CI with #34/#37, keep one build pipeline, preserve artifact provenance and verify/publish the same payload. Do not publish, merge main or live deploy without authorization.
+- Run type checking, lint, all relevant unit/mock tests and clean compilation/delivery checks; record exact results. Preserve native workflows and compatibility, report native separately (NOT RUN if unavailable). Native is not a blocker for source/logic migration; release acceptance remains governed by existing contracts.
+- Verify at least two build-time Product Identities using the same source and existing Vite+ pipeline (default Orca/orca and a distinct valid alternative). Test namespace validation, reference integrity, deterministic output, default compatibility, and preservation of host-fixed filenames and user/persisted state. No product-specific source edits beyond the identity definition for alternate generation.
+- Update source-only CI and documentation for the integrated foundation. Preserve build-once provenance and verified release artifact bytes. Final combined acceptance after all independent tasks is the Epic exit gate.
+- Extend existing ui.ts discovery with compact source-derived queries for exact owner/symbol/path, imports/dependents, UI IDs/config/events/tests and delivery impact. Prefer supported AST/module APIs over text heuristics where equivalence is verified; use recorded fixture evidence for actual rendering/events and mark unresolved dynamic relations. Discover on demand directly from canonical source before any build; no required persistent index, second database or embedding service. Any optional cache must be ignored, disposable, outside dist and never a prerequisite.
+- Assert exact final dist host allowlist; reject compilation intermediates, symbol/dependency/index data, reports, preview metadata, test/type/build/tool source or caches. Keep only host-required layout SVGs. Verify exact delivery bytes without relying on developer inventory.
+- Record targeted before/after maintainability/context evidence on representative tasks: maintained source including generators, relevant read files/tokens/tool calls where available and compile/test outcomes. Reuse existing benchmarks where appropriate; explicitly record missing metrics, no arbitrary LOC/token targets or routine heavy benchmark gate.
 
 ## Expected output
 

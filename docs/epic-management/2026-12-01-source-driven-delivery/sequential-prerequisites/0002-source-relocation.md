@@ -14,42 +14,46 @@
 
 ## Scope
 
-- Read: docs/epic-management/2026-12-01-source-driven-delivery/delivery-contract.md
-- Read: AGENTS.md
-- Read: src/
-- Read: test/
-- Read: types/
-- Read: tools/
-- Read: scripts/
-- Read: ui-snapshot/
-- Read: vite.config.ts
-- Read: tsconfig.json
-- Read: package.json
-- Read: eslint.config.mjs
-- Read: .github/workflows/
-- Read: .agents/skills/
-- Write: src/
-- Write: test/
-- Write: types/
-- Write: tools/
-- Write: scripts/
-- Write: ui-snapshot/
-- Write: vite.config.ts
-- Write: tsconfig.json
-- Write: .gitignore
-- Write: .prettierignore
-- Write: eslint.config.mjs
-- Write: .github/workflows/
-- Write: AGENTS.md
-- Write: README.md
-- Write: docs/naming.md
-- Write: .agents/skills/
-- Logic: Implement the approved source ownership relocation before product migration: migrate root test/ to src/test/ preserving mirrored categories, stubs/support and delivered-contract fixtures; root types/ to src/types/; root scripts/ to semantic src/tooling/ or src/test/ owners; leave root ui-snapshot/ in place until T0009, updating its delivery-path consumers as necessary. Retire tools/vite-plus-pilot/ and move only the final host-consumed payload into ignored root dist/ and keep compiler intermediates in ignored scratch outside dist. Keep human-facing artifacts/ ignored and never a build input. Update every import, relative-root calculation, subprocess/loader, fixture, discovery/architecture rule, generated type destination, manifest, Vite+ test aliases/include/coverage exclusions, tsconfig include, lint/format ignore, docs/skill reference and CI path consumer in the same migration. Exclude tests, type-only declarations, test stubs, development tools and native test code from runtime entry/output inventory and enforce runtime-not-depending-on-development boundaries. Preserve existing test count/semantics, native evidence and release artifact provenance; do not remove legacy directories before all consumers are migrated. No generic source buckets beyond agreed semantic owners.
-- Logic: Consolidate project-owned runnable tooling behind the existing Vite+ commands (`vp check`, `vp test`, `vp pack`, `vp run`, `vpx` where appropriate) and named tasks in vite.config.ts; expose non-TypeScript scripts through Vite+ tasks instead of adding parallel build systems or porting mature Python/Swift/shell code unnecessarily. Native UI E2E task/observer relocation is deferred to T0009; benchmarks remain explicit separate tasks and must not become routine development blockers; preserve designated native CI workflow, test fixtures, capture/recovery/isolated HOME safety and actual interaction behavior. Root package/toolchain config and bootstrap files stay where tools require them; no generated dist or artifact content is tracked.
-- Logic: Preserve existing Vite+ build and consumers during the move; retain legacy runtime files until T0006. Own broad import/path changes and move existing test/type code before downstream tasks start. Update architecture rules so runtime code cannot depend on src/test, src/types value imports, or src/build and src/tooling. Root bootstrap config stays where required; .agents/skills remain separate infrastructure.
+### Batch Read
+- docs/epic-management/2026-12-01-source-driven-delivery/delivery-contract.md
+- AGENTS.md
+- src/
+- test/
+- types/
+- tools/
+- scripts/
+- ui-snapshot/
+- vite.config.ts
+- tsconfig.json
+- package.json
+- eslint.config.mjs
+- .github/workflows/
+- .agents/skills/
 
-- Logic: Separate src/build/ (production generation, packing, delivery verification) from src/tooling/ (development discovery, preview, diagnostics, benchmarks and CI orchestration). Move existing build files and mirrored tests to src/build/ and src/test/build/; keep the public vpx src/tooling/ui.ts entry and update all path consumers. Developer tooling may consume pure build helpers, never the reverse; runtime depends on neither. Group by purpose only where justified.
-- Logic: Only final verified host payload belongs in dist; keep intermediate compiler candidates in ignored scratch outside dist and safely clean them. No persistent discovery/index output is required.
+### Write
+- src/
+- test/
+- types/
+- tools/
+- scripts/
+- ui-snapshot/
+- vite.config.ts
+- tsconfig.json
+- .gitignore
+- .prettierignore
+- eslint.config.mjs
+- .github/workflows/
+- AGENTS.md
+- README.md
+- docs/naming.md
+- .agents/skills/
+
+### Logic
+- Implement the approved source ownership relocation before product migration: migrate root test/ to src/test/ preserving mirrored categories, stubs/support and delivered-contract fixtures; root types/ to src/types/; root scripts/ to semantic src/tooling/ or src/test/ owners; leave root ui-snapshot/ in place until T0009, updating its delivery-path consumers as necessary. Retire tools/vite-plus-pilot/ and move only the final host-consumed payload into ignored root dist/ and keep compiler intermediates in ignored scratch outside dist. Keep human-facing artifacts/ ignored and never a build input. Update every import, relative-root calculation, subprocess/loader, fixture, discovery/architecture rule, generated type destination, manifest, Vite+ test aliases/include/coverage exclusions, tsconfig include, lint/format ignore, docs/skill reference and CI path consumer in the same migration. Exclude tests, type-only declarations, test stubs, development tools and native test code from runtime entry/output inventory and enforce runtime-not-depending-on-development boundaries. Preserve existing test count/semantics, native evidence and release artifact provenance; do not remove legacy directories before all consumers are migrated. No generic source buckets beyond agreed semantic owners.
+- Consolidate project-owned runnable tooling behind the existing Vite+ commands (`vp check`, `vp test`, `vp pack`, `vp run`, `vpx` where appropriate) and named tasks in vite.config.ts; expose non-TypeScript scripts through Vite+ tasks instead of adding parallel build systems or porting mature Python/Swift/shell code unnecessarily. Native UI E2E task/observer relocation is deferred to T0009; benchmarks remain explicit separate tasks and must not become routine development blockers; preserve designated native CI workflow, test fixtures, capture/recovery/isolated HOME safety and actual interaction behavior. Root package/toolchain config and bootstrap files stay where tools require them; no generated dist or artifact content is tracked.
+- Preserve existing Vite+ build and consumers during the move; retain legacy runtime files until T0006. Own broad import/path changes and move existing test/type code before downstream tasks start. Update architecture rules so runtime code cannot depend on src/test, src/types value imports, or src/build and src/tooling. Root bootstrap config stays where required; .agents/skills remain separate infrastructure.
+- Separate src/build/ (production generation, packing, delivery verification) from src/tooling/ (development discovery, preview, diagnostics, benchmarks and CI orchestration). Move existing build files and mirrored tests to src/build/ and src/test/build/; keep the public vpx src/tooling/ui.ts entry and update all path consumers. Developer tooling may consume pure build helpers, never the reverse; runtime depends on neither. Group by purpose only where justified.
+- Only final verified host payload belongs in dist; keep intermediate compiler candidates in ignored scratch outside dist and safely clean them. No persistent discovery/index output is required.
 
 ## Expected output
 

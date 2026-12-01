@@ -14,26 +14,31 @@
 
 ## Scope
 
-- Read: docs/epic-management/2026-12-01-source-driven-delivery/delivery-contract.md
-- Read: ui-snapshot/
-- Read: src/test/
-- Read: src/tooling/
-- Read: vite.config.ts
-- Read: .github/workflows/
-- Read: AGENTS.md
-- Read: README.md
-- Read: docs/naming.md
-- Write: ui-snapshot/
-- Write: src/test/native-ui-e2e/
-- Write: vite.config.ts
-- Write: .github/workflows/native-ui-e2e.yml
-- Write: .github/workflows/ci.yml
-- Write: AGENTS.md
-- Write: README.md
-- Write: docs/naming.md
-- Write: .agents/skills/herdr-app-always-goes-live/
-- Logic: Move ui-snapshot/ into src/test/native-ui-e2e/ as canonical source for real Herdr interaction, screenshots, scenario coverage, observer tests, Python/Swift helpers and gallery. Update actual references in owned paths, including workflow, task, docs and skill. Preserve native capture/evidence, verified delivery artifact, isolated HOME/foreground safety, recovery, real interaction and separately gated workflow. Native UI E2E remains opt-in and unavailable native execution is NOT RUN, not a non-native migration blocker.
-- Logic: Register explicit Vite+ tasks for native execution and observer-only tests, retaining Python/Swift and requirements. Ordinary CI invokes observer logic tests without desktop/native execution, designated native CI consumes verified delivery and invokes capture via task. Keep triggers and release gates unchanged. Do not modify preview stubs, dependency manifest/lockfile or parser/type tooling.
+### Batch Read
+- docs/epic-management/2026-12-01-source-driven-delivery/delivery-contract.md
+- ui-snapshot/
+- src/test/
+- src/tooling/
+- vite.config.ts
+- .github/workflows/
+- AGENTS.md
+- README.md
+- docs/naming.md
+
+### Write
+- ui-snapshot/
+- src/test/native-ui-e2e/
+- vite.config.ts
+- .github/workflows/native-ui-e2e.yml
+- .github/workflows/ci.yml
+- AGENTS.md
+- README.md
+- docs/naming.md
+- .agents/skills/herdr-app-always-goes-live/
+
+### Logic
+- Move ui-snapshot/ into src/test/native-ui-e2e/ as canonical source for real Herdr interaction, screenshots, scenario coverage, observer tests, Python/Swift helpers and gallery. Update actual references in owned paths, including workflow, task, docs and skill. Preserve native capture/evidence, verified delivery artifact, isolated HOME/foreground safety, recovery, real interaction and separately gated workflow. Native UI E2E remains opt-in and unavailable native execution is NOT RUN, not a non-native migration blocker.
+- Register explicit Vite+ tasks for native execution and observer-only tests, retaining Python/Swift and requirements. Ordinary CI invokes observer logic tests without desktop/native execution, designated native CI consumes verified delivery and invokes capture via task. Keep triggers and release gates unchanged. Do not modify preview stubs, dependency manifest/lockfile or parser/type tooling.
 
 ## Expected output
 
