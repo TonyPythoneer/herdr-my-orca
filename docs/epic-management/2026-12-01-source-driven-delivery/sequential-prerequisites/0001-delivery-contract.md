@@ -2,14 +2,15 @@
 
 ## Status
 
-- [ ] Doing
+- [x] Doing
+  - `<Codex | GPT-6 | Default | 2026-12-01 10:35:44 UTC>`
 - [ ] Done — [Check T0001 in Epic entry](../epic-entry.md#tasks)
 
 ## Metadata
 
-- Worktree:
-- Branch:
-- Base:
+- Worktree: .worktrees/2026-12-01-source-driven-delivery/0001-delivery-contract
+- Branch: epic/2026-12-01-source-driven-delivery/0001-delivery-contract
+- Base: 01e4d6f96dacfec52c018897324b5288387b6c3f
 - Target: refactor/source-driven-delivery
 
 ## Scope
@@ -89,62 +90,62 @@
 
 ## Expected output (Points)
 
-- [ ] Complete inventory
+- [x] Complete inventory
   - Given the current source and delivery contracts
   - When all host entries, manifests, layout/theme/key/program/settings files and asset references are traced
   - Then each required output has exactly one canonical owner and all legacy consumers are accounted for
 
-- [ ] Approve migration contract
+- [x] Approve migration contract
   - Given the inventory and #34/#37
   - When the proposed source-only design is reviewed
   - Then the documented generation, output, install/upgrade and compatibility decisions are approved; unresolved dependencies are explicit
 
-- [ ] Product Identity contract
+- [x] Product Identity contract
   - Given default Orca/orca and a distinct valid identity such as OAuth2 GUI/oauth2
   - When the source-driven naming and compatibility contract is specified
   - Then one canonical definition controls all product-owned names and references while host-fixed names and persisted identities are explicitly protected and invalid or colliding prefixes are rejected
 
-- [ ] Source-driven preview contract
+- [x] Source-driven preview contract
   - Given canonical layout, theme, component and product definitions
   - When preview generation inputs and supported rendering semantics are specified
   - Then the contract identifies how every layout and supported discoverable component can be previewed, how source changes invalidate previews, and how unsupported or runtime-only behavior is explicitly represented
 
-- [ ] Complete HERDR App UI Preview design
+- [x] Complete HERDR App UI Preview design
   - Given the actual GPUI recording stubs, discovery index, source hierarchy and native entries
   - When the preview algorithm and supported fixture inventory are specified
   - Then it defines a reproducible path from source to nested geometry, appearance, state and event annotations, source provenance and explicit coverage gaps without an AI call, manual duplicate illustration or native app dependency
 
-- [ ] Single-command complete gallery contract
+- [x] Single-command complete gallery contract
   - Given the discoverable UI inventory and supported fixture variants
   - When the public preview contract is specified
   - Then one argument-free command generates and exposes all entries together with visual and annotated previews, coverage gaps and no component selection workflow
 
-- [ ] Full-page and inspector contract
+- [x] Full-page and inspector contract
   - Given the current layout stacks, discoverable surfaces and recorded NativeElement data
   - When the gallery and inspector output contract is specified
   - Then all active and inactive views are discoverable, the three independent inspection overlays and per-element property/state/event/source details are defined, and declared, computed, observed and unavailable information is distinguishable
 
-- [ ] Source ownership and Vite+ entry-point contract
+- [x] Source ownership and Vite+ entry-point contract
   - Given the root source/test/type/tooling/native observer inventory and current path consumers
   - When the migration contract is documented
   - Then every maintained source file has one semantic owner under src or an explicitly justified root/bootstrap/skill exception, generated output is isolated, and Vite+ task and native execution boundaries are defined
 
-- [ ] Dependency audit contract
+- [x] Dependency audit contract
   - Given package.json, the lockfile, current direct dependency consumers and the planned removal of legacy import rewriting
   - When the dependency inventory and replacement options are reviewed
   - Then each retained dependency has a verified purpose, removal candidates and safe equivalent alternatives are explicit, and no required parser or verification feature is removed without equivalent coverage
 
-- [ ] Compile-time responsibility and output contract
+- [x] Compile-time responsibility and output contract
   - Given the static definitions, runtime behaviors and native host inventory
   - When the migration audit is documented
   - Then every candidate has a justified phase and verification plan, dist contains only required Herdr files and discovery has no persistent index prerequisite
 
-- [ ] AI-readable ownership contract
+- [x] AI-readable ownership contract
   - Given the largest native components and current layer rules
   - When the decomposition and discovery plan is reviewed
   - Then each proposed split has a semantic owner, behavioral evidence plan and compact discovery contract
 
-- [ ] Vite+ integration and deploy contract
+- [x] Vite+ integration and deploy contract
   - Given existing pinned config, consumers and host requirements
   - When the ownership and task graph are specified
   - Then every operation has a purpose-based owner and native or vp run entry, source checks precede pack, candidate verification precedes dist, benchmark/native code is test-owned and delivery validation is deploy-owned
