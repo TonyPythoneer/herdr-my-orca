@@ -10,17 +10,18 @@ The following steps MUST be performed in order:
 1. The [Epic structure](examples/docs/epic-management/YYYY-MM-DD-title/) MUST be copied into `docs/epic-management/`.
 2. Tasks MUST be formatted using only the [Task delivery contract template](examples/tasks/task-delivery-contract-template.md).
 3. Requirements and their order MUST be preserved.
-4. Globally unique four-digit Task IDs (0001–9999) MUST be assigned.
-5. Scope MUST be defined with exact Read/Write paths, optional read symbols, and required Logic.
-6. Expected output MUST be defined as verifiable BDD scenarios (Given/When/Then).
+4. Four-digit Task IDs (0001–9999) MUST be assigned per Epic, starting at 0001 for every new Epic and increasing consecutively across both groups. The full Epic path plus Task ID is the unique identity.
+5. Scope MUST contain Batch Read, Write and Logic subsections. Use exact file or semantic module paths and the smallest stable named definition that describes each existing modification target; never persist line-number selectors.
+6. `Expected output (Points)` MUST be a checklist of verifiable BDD scenarios (Given/When/Then). Each Task's Done line MUST link to its own Task ID checkbox under `## Tasks` in `../epic-entry.md#tasks`.
 7. Sequential prerequisites MUST be placed first.
 8. Independent Tasks MUST be checked for disjoint write scopes and compatible contracts.
 9. Both Task groups MUST be retained.
 10. Each group's `.gitkeep` MUST be removed when populated.
 
 - The populated Task is a binding delivery contract; state examples are illustrative.
-- Task IDs MUST NOT be renumbered or reused.
-- Expected output is the sole Task acceptance standard.
+- Task IDs MUST NOT be renumbered or reused within an approved or executing Epic. Unapproved, unstarted draft task plans MAY be reorganized and renumbered before execution with explicit maintainer approval; historical Epics MUST NOT be renumbered.
+- Expected output (Points) is the sole Task acceptance standard.
+- After execution begins, Task title, Scope (Batch Read, Write, Logic), Point text, BDD steps, ordering, Target and completion link are immutable. Only execution Status, required actual Git/ownership metadata, and existing Point checkbox marks may change. No agent may add, remove, reorder, rename, weaken or rewrite a Scope entry or Point during implementation. Do not rewrite the Epic requirements or task list; only verified progress checkboxes may change.
 
 ## Execution
 
@@ -30,7 +31,7 @@ A failed prerequisite MUST be resolved before dependent steps are started.
 1. `AGENTS.md` MUST be read by the Primary Agent.
 2. `epic-entry.md` MUST be read by the Primary Agent.
 3. The selected eligible or owned Task contract MUST be read by the Primary Agent.
-4. Scope reads MUST be batched. Write paths are readable.
+4. All known required Scope reads MUST be collected and retrieved as one Batch Read before implementation. Write paths are readable.
 5. The applicable state transition MUST be executed.
 
 - All Scope requirements MUST be implemented within Scope.
@@ -38,6 +39,18 @@ A failed prerequisite MUST be resolved before dependent steps are started.
 - Required actions MUST be executed and verified with actual tools.
 - Execution MUST NOT be replaced by plans, questions, or recommendations.
 - Native NOT RUN does not block non-native work.
+
+### Batch Read
+
+- Retrieve known required instruction files and Task contracts together when their paths are known; evaluate them in the required order before acting.
+- Collect all known required source reads across the current Task into one deduplicated batch. Use parallel/multi-file reads or one grouped read command; do not issue sequential per-file reads when the paths are already known.
+- Under `### Batch Read`, list `<path>` for a whole file, `<module-directory>/` for discovery of relevant files in a semantic owner, or `<path> :: <symbol>` for a named definition. Qualify class methods, fields and nested definitions as `Class.method`, `Class.field` or dotted names. List each target separately. Resolve symbols against the current Base with batched `rg`/grep or existing symbol discovery, then read the definition and necessary surrounding context. Never persist line numbers or line ranges; transient search-result offsets MAY be used for the current read.
+- Scope authors MUST use verified existing symbols when only a definition is needed; never invent names or omit necessary context. A directory selector means discover relevant files, not blindly read every file. Shared read-only paths MAY be referenced by multiple Tasks. Resolve missing or ambiguous symbols before edits; grep hits alone do not prove definition or ownership.
+- Enumerate directory scopes and collect relevant paths before reading; do not dump unrelated files. Include required context from Write paths in the same batch. Read a whole file when safe edits or dependency analysis require it.
+- Reuse already-read unchanged content; request only missing or changed definitions/files in a follow-up batch. Split a batch only for dependency discovery, required context, tool limits or output budgets; never silently omit or truncate required information.
+- Under `### Write`, identify what must change, not how writes are scheduled. For each existing, known named target, specify the narrowest relevant stable symbol as `<path> :: <symbol>` (function, class, method, field, variable or type); use the simple name for a top-level definition and qualify members only as needed, e.g. `Tabs.render`. Use the exact file for new files, unnamed code, whole-file changes or tests without stable named functions; use a semantic module directory only for genuinely module-wide changes. Do not invent symbols, enumerate unaffected members, or add artificial module registries. Resolve symbols against the current source; if not yet knowable, keep the precise path and resolve the affected definitions before editing.
+- Write selectors do not introduce parallel writes, Batch Write, symbol locks, or a new execution policy. Include required existing Write-path context in Batch Read; retain existing path-level ownership, prerequisite rules, ordered edits and verification.
+- Historical flat Scope entries remain readable for reporting. New or unstarted reformatted tasks MUST use the three subsections and stable symbol selectors, not persistent line ranges.
 
 ### Exclusive task ownership
 
@@ -96,7 +109,7 @@ Reference: [Todo](examples/tasks/0001-todo.md) → [Doing](examples/tasks/0001-d
 On Todo → Doing and Doing → Doing, the following steps MUST be performed in order:
 
 1. The current Task contract MUST be read by the Primary Agent.
-2. All remaining unchecked Expected output Points (`[ ]`) MUST be set as the Primary Agent's goal.
+2. All remaining unchecked Expected output Points (`[ ]`) MUST be set as the Primary Agent's goal. Treat every Point as a binding implementation requirement; do not debate, reinterpret away, seek routine approval for, or substitute any Point. Resolve implementation decisions autonomously.
 3. Each remaining Point MUST be implemented.
 4. Each implemented Point MUST be tested.
 5. Failed or regressed Points MUST be reopened if checked, fixed, and retested.
@@ -109,7 +122,7 @@ On Todo → Doing and Doing → Doing, the following steps MUST be performed in 
 
 - Voluntary stops, routine approval waits, and Task switching MUST NOT be allowed while executable Points remain.
 - Partial completion MUST NOT be reported as final.
-- Points MUST NOT be removed, weakened, skipped, or falsely checked.
+- Scope and Point definitions MUST NOT be edited during execution, including after failure or discovery of a dependency. Do not remove, weaken, skip or falsely check Points. Verify the contract diff before each commit: only permitted status/metadata changes and checkbox marks may differ. A genuine conflict or blocker is recorded separately without changing the contract; continue all unaffected Points.
 - Genuine blockers MUST be recorded in Git.
 - Unaffected Points MUST still be executed.
 - If no safe work remains, Doing and ownership MUST be retained or an exclusive handoff performed.
@@ -149,11 +162,11 @@ Reference: [Done](examples/tasks/0001-done.md).
 10. The Task branch MUST be merged into the declared Target.
 11. Integration and SHA reachability from Target MUST be verified.
 12. The integrated SHA and finish time MUST be recorded.
-13. Doing MUST be cleared and Done marked only after verified integration.
-14. Cleanup MUST be executed immediately.
+13. Only after verified integration, clear Doing, record Done and follow its linked Epic entry to check the exact matching Task item. Commit both status updates together on the Target through its authorized integration path; verify both marks and the integrated SHA on Target. Never check an unrelated Task or the Epic exit gate merely because a Task finishes.
+14. Cleanup MUST be executed immediately after synchronized completion.
 
 - A different Target, an open PR, or a pushed branch MUST NOT be accepted as a completed merge.
-- Doing MUST be retained if merge fails.
+- Doing MUST be retained if merge fails. Completion MUST NOT be reported until both the Task Done mark and its linked Epic entry checkbox are verified on Target.
 
 #### Cleanup
 

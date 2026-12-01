@@ -59,7 +59,7 @@ def read_progress(path: Path, source: str) -> TaskProgress:
     task_id = path.name[:4]
     title = source.splitlines()[0].removeprefix(f"# T{task_id} ")
     values = sections(source)
-    expected = values.get("Expected output", "")
+    expected = values.get("Expected output (Points)", values.get("Expected output", ""))
     warnings: list[str] = []
     try:
         scenarios = parse_scenarios(expected, path)
