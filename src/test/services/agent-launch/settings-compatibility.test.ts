@@ -3,7 +3,7 @@ import { it } from "vite-plus/test";
 import {
   mergeAgentFields,
   mergeLaunchPreset,
-} from "../../../src/services/agent-launch/agent-configuration.ts";
+} from "../../../services/agent-launch/agent-configuration.ts";
 
 type Settings = Parameters<typeof mergeLaunchPreset>[0];
 

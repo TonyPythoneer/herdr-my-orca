@@ -180,8 +180,8 @@ type LayoutNode = {
   id?: string;
   type?: string;
   content?: { mod?: string; props?: unknown };
-  children?: LayoutNode[];
-  floating?: LayoutNode[];
+  children?: readonly LayoutNode[];
+  floating?: readonly LayoutNode[];
 };
 
 export const normalize = (text: string): string =>

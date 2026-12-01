@@ -21,6 +21,7 @@
 ## Scope
 
 ### Batch Read
+
 - docs/source-driven-delivery-contract.md
 - package.json
 - pnpm-lock.yaml
@@ -41,6 +42,7 @@
 - src/
 
 ### Write
+
 - package.json
 - pnpm-lock.yaml
 - src/vite-plus/tasks/check/architecture-contract.ts :: modulesOf
@@ -54,6 +56,7 @@
 - src/types/herdr/host.d.ts
 
 ### Logic
+
 - Maintainer validation policy (2026-12-01): run only this task's listed test cases and necessary compile checks. Do not run live Herdr or native UI/E2E, screenshots, manual visual or interactive verification; mark those NOT RUN and non-blocking. Do not add whole-repository suites, benchmarks or duplicate clean builds beyond the task acceptance.
 - Apply the dependency audit after migration and #37 legacy import rewrite removal. Remove only direct dependencies proven unused or safely replaced by documented supported APIs with equivalent test coverage; update package.json and regenerate the lockfile with Vite+ install. Review the remaining Babel parser consumers independently (architecture AST validation and generated host-type processing); keep Babel if required for correctness and record why. Audit legacy eslint.config.mjs and related formatting configuration against the actual Vite+ consumers; remove only proven obsolete configuration. Do not weaken lint, AST-based architecture checks, type validation, coverage reporting or test gates.
 - Audit remaining direct consumers on post-T0006 base. Retain Babel if architecture or type parsing still needs it; replace only with equivalent documented supported API. Do not change shared Vite+ configuration, CI, preview code or native observer. If a replacement requires a shared path or a new consumer introduced concurrently, retain dependency and record reason instead of weakening checks or importing undeclared transitive dependencies.

@@ -18,6 +18,7 @@
 ## Scope
 
 ### Batch Read
+
 - docs/source-driven-delivery-contract.md
 - layouts/
 - themes/
@@ -35,6 +36,7 @@
 - src/test/config/
 
 ### Write
+
 - src/config/layouts/
 - src/config/themes/
 - src/config/keys.ts
@@ -45,6 +47,7 @@
 - src/test/config/
 
 ### Logic
+
 - Maintainer validation policy (2026-12-01): run only this task's listed test cases and necessary compile checks. Do not run live Herdr or native UI/E2E, screenshots, manual visual or interactive verification; mark those NOT RUN and non-blocking. Do not add whole-repository suites, benchmarks or duplicate clean builds beyond the task acceptance.
 - Define typed layouts, themes and shortcut bindings under canonical source. Reference existing IDs, commands and geometry; preserve exact host schema, stacks, props, placement, order, dimensions, colors and shortcut semantics. No invented Scene abstraction.
 - Keep original runtime files until the source-driven delivery consumer is migrated; do not edit generated output manually.

@@ -19,6 +19,7 @@
 ## Scope
 
 ### Batch Read
+
 - docs/source-driven-delivery-contract.md
 - src/build-entries.json
 - src/vite-plus/
@@ -50,6 +51,7 @@
 - src/test/vite-plus/
 
 ### Write
+
 - src/config/definitions/product.ts
 - src/config/definitions/mod-ids.ts
 - src/config/definitions/herdr-commands.ts :: HERDR__COMMAND_ID
@@ -78,6 +80,7 @@
 - src/test/vite-plus/
 
 ### Logic
+
 - Maintainer validation policy (2026-12-01): run only this task's listed test cases and necessary compile checks. Do not run live Herdr or native UI/E2E, screenshots, manual visual or interactive verification; mark those NOT RUN and non-blocking. Do not add whole-repository suites, benchmarks or duplicate clean builds beyond the task acceptance.
 - Coordinate #37; use native Vite+ compilation, bundling and tree shaking only. Keep genuine host-loaded entries explicit, consolidate redundant mappings and preserve mod-local import boundaries and host module contracts. No custom transforms or generated JS rewrites.
 - Define canonical typed mod metadata and static asset ownership, preserving paths, licenses and bytes when appropriate. Do not remove legacy consumers before replacement.
