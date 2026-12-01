@@ -15,33 +15,60 @@
 ## Scope
 
 ### Batch Read
-- docs/epic-management/2026-12-01-source-driven-delivery/delivery-contract.md
+- docs/source-driven-delivery-contract.md
 - AGENTS.md
-- src/
-- test/
-- types/
-- tools/
-- scripts/
-- ui-snapshot/
+- README.md
+- docs/naming.md
+- package.json
 - vite.config.ts
 - tsconfig.json
-- package.json
-- eslint.config.mjs
+- .gitignore
+- src/build-entries.json
+- src/tooling/
+- src/tooling/architecture-contract.ts :: sourceLayers
+- src/tooling/architecture-contract.ts :: layerOf
+- src/tooling/architecture-contract.ts :: checkArchitecture
+- src/tooling/herdr-types.ts :: OUTPUT
+- src/tooling/herdr-types.ts :: RELEASE
+- src/tooling/ui.ts :: CANONICAL_SOURCE_DIRS
+- src/tooling/ui-index.ts :: readTestFiles
+- src/tooling/ui-index.ts :: buildIndex
+- src/tooling/pack-delivery.ts :: dist
+- src/tooling/verify-output.ts :: dist
+- test/
+- types/herdr/
+- tools/vite-plus-pilot/
+- scripts/
+- ui-snapshot/
 - .github/workflows/
 - .agents/skills/
 
 ### Write
-- src/
+- src/build/
+- src/test/
+- src/types/
+- src/tooling/
+- src/tooling/architecture-contract.ts :: sourceLayers
+- src/tooling/architecture-contract.ts :: layerOf
+- src/tooling/architecture-contract.ts :: checkArchitecture
+- src/tooling/herdr-types.ts :: OUTPUT
+- src/tooling/herdr-types.ts :: RELEASE
+- src/tooling/ui.ts :: CANONICAL_SOURCE_DIRS
+- src/tooling/ui-index.ts :: readTestFiles
+- src/build-entries.json
+- src/components/
+- src/primitives/
+- src/composables/
+- src/services/
+- src/config/
 - test/
 - types/
-- tools/
+- tools/vite-plus-pilot/
 - scripts/
 - ui-snapshot/
 - vite.config.ts
 - tsconfig.json
 - .gitignore
-- .prettierignore
-- eslint.config.mjs
 - .github/workflows/
 - AGENTS.md
 - README.md

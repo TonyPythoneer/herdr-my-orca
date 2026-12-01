@@ -15,19 +15,25 @@
 ## Scope
 
 ### Batch Read
-- docs/epic-management/2026-12-01-source-driven-delivery/delivery-contract.md
+- docs/source-driven-delivery-contract.md
 - ui-snapshot/
-- src/test/
-- src/tooling/
+- src/build/
+- src/tooling/ui-live.ts :: ensureTool
+- src/test/tooling/ui-live.test.ts
 - vite.config.ts
-- .github/workflows/
+- .github/workflows/native-ui-e2e.yml
+- .github/workflows/ci.yml
+- .github/workflows/native-ui-benchmark.yml
 - AGENTS.md
 - README.md
 - docs/naming.md
+- .agents/skills/herdr-app-always-goes-live/
 
 ### Write
 - ui-snapshot/
 - src/test/native-ui-e2e/
+- src/tooling/ui-live.ts :: ensureTool
+- src/test/tooling/ui-live.test.ts
 - vite.config.ts
 - .github/workflows/native-ui-e2e.yml
 - .github/workflows/ci.yml

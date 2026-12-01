@@ -15,40 +15,73 @@
 ## Scope
 
 ### Batch Read
-- docs/epic-management/2026-12-01-source-driven-delivery/delivery-contract.md
+- docs/source-driven-delivery-contract.md
 - src/config/
 - src/assets/
-- src/tooling/
-- src/test/
-- src/types/
-- orca-ui/
-- mods/
-- layouts/
-- themes/
-- keys.json
-- programs.json
-- settings.json
-- vite.config.ts
-- .github/workflows/
 - src/build/
+- src/build/pack-delivery.ts :: selectInstallFiles
+- src/build/pack-delivery.ts :: writeAndVerifyDelivery
+- src/build/verify-output.ts :: verifyBuildEntries
+- src/build/verify-output.ts :: buildArtifact
+- src/tooling/ui-index.ts :: buildIndex
+- src/tooling/ui-index.ts :: parseComponents
+- src/tooling/ui-index.ts :: readPages
+- src/tooling/ui-index.ts :: readReadingMap
+- src/tooling/ui-index.ts :: buildEntrySources
+- src/tooling/ui.ts :: getIndex
+- src/tooling/ui.ts :: knownSources
+- src/tooling/ui.ts :: references
+- src/tooling/ui.ts :: main
+- src/tooling/config-index.ts :: readConfigIndex
+- src/tooling/check-config-core.ts :: validateConfig
+- src/tooling/where-error.ts :: locate
+- src/tooling/
+- src/test/build/
+- src/test/tooling/
+- src/types/
 - src/components/
 - src/services/
 - src/composables/
 - src/primitives/
+- orca-ui/
+- mods/
+- layouts/
+- themes/
+- keys.json
+- programs.json
+- settings.json
+- vite.config.ts
+- .github/workflows/ci.yml
+- .github/workflows/native-ui-e2e.yml
 
 ### Write
-- src/build/pack-delivery.ts
-- src/build/verify-output.ts
+- src/build/
+- src/build/pack-delivery.ts :: selectInstallFiles
+- src/build/pack-delivery.ts :: writeAndVerifyDelivery
+- src/build/verify-output.ts :: verifyBuildEntries
+- src/build/verify-output.ts :: buildArtifact
 - src/build/packed-contract.ts
 - src/build/build-orca-ui.ts
 - src/build/orca-ui-manifests.ts
-- src/tooling/ui-index.ts
-- src/tooling/config-index.ts
-- src/tooling/check-config.ts
-- src/tooling/check-config-core.ts
-- src/tooling/where-error.ts
-- src/tooling/migration-inventory.ts
 - src/build/layout-svg.ts
+- src/tooling/ui-index.ts :: buildIndex
+- src/tooling/ui-index.ts :: parseComponents
+- src/tooling/ui-index.ts :: readPages
+- src/tooling/ui-index.ts :: readReadingMap
+- src/tooling/ui-index.ts :: buildEntrySources
+- src/tooling/ui.ts :: USAGE
+- src/tooling/ui.ts :: getIndex
+- src/tooling/ui.ts :: canonicalSourceFiles
+- src/tooling/ui.ts :: knownSources
+- src/tooling/ui.ts :: references
+- src/tooling/ui.ts :: main
+- src/tooling/config-index.ts :: readConfigIndex
+- src/tooling/check-config.ts :: result
+- src/tooling/check-config-core.ts :: validateConfig
+- src/tooling/where-error.ts :: locate
+- src/tooling/discovery/
+- src/test/build/
+- src/test/tooling/
 - vite.config.ts
 - orca-ui/
 - mods/
@@ -57,15 +90,10 @@
 - keys.json
 - programs.json
 - settings.json
-- src/test/tooling/
 - .github/workflows/ci.yml
 - AGENTS.md
 - README.md
 - docs/naming.md
-- src/build/
-- src/tooling/ui.ts
-- src/tooling/discovery/
-- src/test/build/
 
 ### Logic
 - Integrate deterministic JSON generation and static asset copying into existing delivery pipeline, not a second compiler. Derive inventory from source rather than tracked generated files; support paths that do not exist before build. Build once and verify exact bytes.

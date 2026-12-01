@@ -15,21 +15,31 @@
 ## Scope
 
 ### Batch Read
-- docs/epic-management/2026-12-01-source-driven-delivery/delivery-contract.md
+- docs/source-driven-delivery-contract.md
 - layouts/
 - themes/
 - keys.json
-- src/config/definitions/
+- src/config/definitions/product.ts
+- src/config/definitions/layout-ids.ts
+- src/config/definitions/mod-ids.ts
+- src/config/definitions/herdr-commands.ts :: HERDR__COMMAND_ID
+- src/config/definitions/pane-commands.ts
+- src/config/definitions/ui-ids/
 - src/config/ui-settings/
+- src/build/
+- src/build/orca-ui-manifests.ts
+- src/test/build/
+- src/test/config/
 
 ### Write
 - src/config/layouts/
 - src/config/themes/
 - src/config/keys.ts
+- src/config/definitions/layout-ids.ts
 - src/config/definitions/
 - src/config/ui-settings/
-- src/test/config/
 - src/build/
+- src/test/config/
 
 ### Logic
 - Define typed layouts, themes and shortcut bindings under canonical source. Reference existing IDs, commands and geometry; preserve exact host schema, stacks, props, placement, order, dimensions, colors and shortcut semantics. No invented Scene abstraction.

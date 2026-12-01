@@ -15,21 +15,34 @@
 ## Scope
 
 ### Batch Read
-- docs/epic-management/2026-12-01-source-driven-delivery/delivery-contract.md
+- docs/source-driven-delivery-contract.md
 - package.json
 - pnpm-lock.yaml
 - vite.config.ts
-- eslint.config.mjs
+- src/build/
+- src/tooling/discovery/
+- src/tooling/ui-index.ts :: parseComponents
+- src/tooling/architecture-contract.ts :: modulesOf
+- src/tooling/architecture-contract.ts :: collectModules
+- src/tooling/architecture-contract.ts :: moduleOf
+- src/tooling/architecture-contract.ts :: isTypeOnly
+- src/tooling/herdr-types.ts :: stripComments
+- src/tooling/herdr-types.ts :: buildHostTypes
+- src/types/herdr/host.d.ts
+- src/types/herdr/release.json
+- src/test/tooling/architecture-contract.test.ts
+- src/test/tooling/herdr-types.test.ts
 - src/
-- src/test/
-- src/types/
 
 ### Write
 - package.json
 - pnpm-lock.yaml
-- eslint.config.mjs
-- src/tooling/architecture-contract.ts
-- src/tooling/herdr-types.ts
+- src/tooling/architecture-contract.ts :: modulesOf
+- src/tooling/architecture-contract.ts :: collectModules
+- src/tooling/architecture-contract.ts :: moduleOf
+- src/tooling/architecture-contract.ts :: isTypeOnly
+- src/tooling/herdr-types.ts :: stripComments
+- src/tooling/herdr-types.ts :: buildHostTypes
 - src/test/tooling/architecture-contract.test.ts
 - src/test/tooling/herdr-types.test.ts
 - src/types/herdr/host.d.ts

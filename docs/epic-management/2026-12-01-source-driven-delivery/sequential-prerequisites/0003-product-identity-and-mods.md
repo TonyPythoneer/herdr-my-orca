@@ -15,44 +15,64 @@
 ## Scope
 
 ### Batch Read
-- docs/epic-management/2026-12-01-source-driven-delivery/delivery-contract.md
+- docs/source-driven-delivery-contract.md
 - src/build-entries.json
-- src/components/
-- src/config/
-- src/config/definitions/
+- src/build/
+- src/build/orca-ui-manifests.ts :: loadManifests
+- src/build/pack-mod-local-imports.ts :: packModLocalImportsPlugin
+- src/build/packed-contract.ts :: compiledSourceBytes
+- vite.config.ts
 - orca-ui/
 - mods/
 - layouts/
 - themes/
-- vite.config.ts
-- src/composables/
-- src/services/
-- src/primitives/
-- src/test/
-
-### Write
-- src/build-entries.json
+- src/config/definitions/
+- src/config/definitions/herdr-commands.ts :: HERDR__COMMAND_ID
+- src/config/definitions/mod-ids.ts
+- src/config/ui-settings/
+- src/config/system-settings/
 - src/components/
+- src/components/file-explorer/native-file-explorer.ts :: Files
+- src/components/agent-settings/native-agent-settings.ts :: AgentManager
+- src/components/agent-launch/agent-config-view.ts :: AgentConfigCore
+- src/components/left-sidebar/native-sidebar-projects.ts :: Spaces
 - src/primitives/
 - src/composables/
 - src/services/
 - src/test/components/
 - src/test/composables/
 - src/test/services/
-- src/config/definitions/
-- src/assets/
-- src/build/orca-ui-manifests.ts
-- src/build/pack-mod-local-imports.ts
-- src/build/packed-contract.ts
-- vite.config.ts
-- src/test/build/orca-ui-manifests.test.ts
-- src/test/build/orca-ui-manifests-shape.test.ts
-- src/test/build/packed-contract.test.ts
-- src/test/build/pack-mod-local-imports.test.ts
 - src/test/primitives/
+- src/test/build/
+- src/test/tooling/
+
+### Write
+- src/config/definitions/product.ts
+- src/config/definitions/mod-ids.ts
+- src/config/definitions/herdr-commands.ts :: HERDR__COMMAND_ID
+- src/config/definitions/
 - src/config/ui-settings/
 - src/config/system-settings/
+- src/build-entries.json
 - src/build/
+- src/build/orca-ui-manifests.ts
+- src/build/pack-mod-local-imports.ts :: packModLocalImportsPlugin
+- src/build/packed-contract.ts :: compiledSourceBytes
+- vite.config.ts
+- src/assets/
+- src/components/
+- src/components/file-explorer/native-file-explorer.ts :: Files
+- src/components/agent-settings/native-agent-settings.ts :: AgentManager
+- src/components/agent-launch/agent-config-view.ts :: AgentConfigCore
+- src/components/left-sidebar/native-sidebar-projects.ts :: Spaces
+- src/primitives/
+- src/composables/
+- src/services/
+- src/test/components/
+- src/test/composables/
+- src/test/services/
+- src/test/primitives/
+- src/test/build/
 
 ### Logic
 - Coordinate #37; use native Vite+ compilation, bundling and tree shaking only. Keep genuine host-loaded entries explicit, consolidate redundant mappings and preserve mod-local import boundaries and host module contracts. No custom transforms or generated JS rewrites.

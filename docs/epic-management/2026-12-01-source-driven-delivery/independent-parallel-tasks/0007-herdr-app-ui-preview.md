@@ -15,15 +15,32 @@
 ## Scope
 
 ### Batch Read
-- docs/epic-management/2026-12-01-source-driven-delivery/delivery-contract.md
-- src/config/
+- docs/source-driven-delivery-contract.md
+- .gitignore
+- src/config/layouts/
+- src/config/themes/
+- src/config/ui-settings/
+- src/config/definitions/ui-ids/
+- src/config/definitions/product.ts
 - src/components/
+- src/components/agent-settings/page-view.ts :: settingsPageView
+- src/components/agent-settings/page-view.ts :: refreshButton
+- src/components/agent-settings/page-view.ts :: gatewayToggle
+- src/components/agent-settings/provider-view.ts :: providersPageView
+- src/components/header/native-tab-bar.ts :: Tabs.render
 - src/primitives/
 - src/build/
-- src/tooling/ui-index.ts
-- src/components/agent-settings/page-view.ts :: settingsPageView
 - src/build/layout-svg.ts
-- src/test/stubs/
+- src/tooling/ui-index.ts :: buildIndex
+- src/tooling/ui-index.ts :: parseComponents
+- src/tooling/ui.ts :: main
+- src/tooling/ui.ts :: USAGE
+- src/test/stubs/gpui-recording.ts :: recordedElement
+- src/test/stubs/gpui-kit.ts :: element
+- src/test/stubs/gpui-base.ts :: builder
+- src/test/stubs/herdr.ts
+- src/test/support/agent-config-runtime.ts
+- src/test/support/header-test-host.ts
 - src/test/support/
 - src/test/components/
 
@@ -32,7 +49,10 @@
 - src/tooling/herdr-app-ui-preview/
 - src/tooling/ui.ts :: main
 - src/tooling/ui.ts :: USAGE
-- src/test/stubs/
+- src/test/stubs/gpui-recording.ts :: recordedElement
+- src/test/stubs/gpui-kit.ts :: element
+- src/test/stubs/gpui-base.ts :: builder
+- src/test/stubs/herdr.ts
 - src/test/support/
 - src/test/components/
 - src/test/tooling/herdr-app-ui-preview.test.ts

@@ -16,10 +16,15 @@
 
 ### Batch Read
 - AGENTS.md
+- package.json
+- pnpm-lock.yaml
+- vite.config.ts
+- tsconfig.json
+- .gitignore
+- .github/workflows/ci.yml
+- .github/workflows/native-ui-e2e.yml
+- .github/workflows/native-ui-benchmark.yml
 - src/build-entries.json
-- src/config/definitions/
-- src/tooling/orca-ui-manifests.ts
-- src/tooling/pack-delivery.ts
 - orca-ui/
 - mods/
 - layouts/
@@ -27,25 +32,40 @@
 - keys.json
 - programs.json
 - settings.json
-- package.json
-- pnpm-lock.yaml
-- vite.config.ts
-- tsconfig.json
-- eslint.config.mjs
+- src/config/definitions/
+- src/config/definitions/agent-catalog.ts :: AGENT_DEFINITIONS
+- src/config/definitions/agent-launch-specs.ts :: SPECS
+- src/config/ui-settings/
+- src/config/system-settings/
+- src/components/
+- src/components/file-explorer/native-file-explorer.ts :: Files
+- src/components/agent-settings/native-agent-settings.ts :: AgentManager
+- src/components/agent-launch/agent-config-view.ts :: AgentConfigCore
+- src/components/left-sidebar/native-sidebar-projects.ts :: Spaces
+- src/services/agent-launch/
+- src/tooling/orca-ui-manifests.ts :: loadManifests
+- src/tooling/pack-delivery.ts :: writeAndVerifyDelivery
+- src/tooling/pack-delivery.ts :: selectInstallFiles
+- src/tooling/pack-mod-local-imports.ts :: packModLocalImportsPlugin
+- src/tooling/verify-output.ts :: verifyBuildEntries
+- src/tooling/ui-index.ts :: buildIndex
+- src/tooling/ui-index.ts :: parseComponents
+- src/tooling/ui.ts :: main
+- src/tooling/architecture-contract.ts :: checkArchitecture
+- src/tooling/herdr-types.ts :: buildHostTypes
 - test/
-- types/
-- tools/
+- test/stubs/gpui-recording.ts :: recordedElement
+- test/stubs/gpui-kit.ts :: element
+- test/stubs/gpui-base.ts :: builder
+- test/stubs/herdr.ts
+- test/support/agent-config-runtime.ts
+- types/herdr/
+- tools/vite-plus-pilot/
 - scripts/
 - ui-snapshot/
-- .github/workflows/
-- src/components/
-- src/services/agent-launch/
-- src/tooling/ui-index.ts
-- src/tooling/architecture-contract.ts
-- src/tooling/pack-mod-local-imports.ts
 
 ### Write
-- docs/epic-management/2026-12-01-source-driven-delivery/delivery-contract.md
+- docs/source-driven-delivery-contract.md
 
 ### Logic
 - Resolve #34/#37 scope and inventory every host-consumed entry, metadata, asset and configuration on the implementation base. Define exact canonical ownership, typed schemas, generated paths and compatibility contracts; identify all legacy mapping consumers.

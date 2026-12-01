@@ -15,27 +15,56 @@
 ## Scope
 
 ### Batch Read
-- docs/epic-management/2026-12-01-source-driven-delivery/delivery-contract.md
+- docs/source-driven-delivery-contract.md
 - programs.json
 - settings.json
+- src/config/definitions/product.ts
 - src/config/definitions/agent-catalog.ts
 - src/config/definitions/agent-launch-specs.ts
-- src/services/agent-settings/
+- src/config/definitions/agent-launch-storage.ts
+- src/config/system-settings/agent-launch-policy.ts
 - src/config/system-settings/
+- src/services/agent-settings/state.ts :: defaultRun
+- src/services/agent-settings/state.ts :: programsUpdate
+- src/services/agent-settings/state.ts :: readRunOverride
+- src/services/agent-settings/state.ts :: writeRunOverrides
+- src/services/agent-launch/agent-configuration.ts
+- src/services/agent-launch/agent-launch.ts :: sectionsOf
+- src/services/agent-launch/agent-launch.ts :: defaultValues
+- src/services/agent-launch/agent-launch.ts :: optionArgs
+- src/services/agent-launch/agent-launch.ts :: buildArgv
 - src/services/agent-launch/
+- src/components/agent-launch/agent-config-view.ts :: AgentConfigCore
 - src/components/agent-launch/
+- src/build/
+- src/test/services/agent-settings/state.test.ts
+- src/test/services/agent-launch/
+- src/test/components/agent-launch/
 
 ### Write
 - src/config/programs.ts
 - src/config/settings.ts
+- src/config/definitions/agent-catalog.ts :: AGENT_DEFINITIONS
+- src/config/definitions/agent-catalog.ts :: AGENT_KEYS
+- src/config/definitions/agent-catalog.ts :: AGENT_HANDOFF_SPECS
+- src/config/definitions/agent-launch-specs.ts :: DEFAULT_AGENTS
+- src/config/definitions/agent-launch-specs.ts :: DEFAULT_AGENTS_TEXT
+- src/config/definitions/agent-launch-specs.ts :: SPECS
+- src/config/definitions/agent-launch-specs.ts :: OptionSpec
+- src/config/definitions/agent-launch-specs.ts :: AgentSpec
 - src/config/definitions/
 - src/config/system-settings/
-- src/test/config/
 - src/services/agent-launch/
+- src/services/agent-launch/agent-launch.ts :: sectionsOf
+- src/services/agent-launch/agent-launch.ts :: defaultValues
+- src/services/agent-launch/agent-launch.ts :: optionArgs
+- src/services/agent-launch/agent-launch.ts :: buildArgv
 - src/components/agent-launch/
+- src/components/agent-launch/agent-config-view.ts :: AgentConfigCore
+- src/build/
+- src/test/config/
 - src/test/services/agent-launch/
 - src/test/components/agent-launch/
-- src/build/
 
 ### Logic
 - Generate program launch metadata from canonical agent definitions and explicit host defaults; preserve executables, arguments, permission flags, names/icons and current settings. Host defaults are distinct from Orca policies.
