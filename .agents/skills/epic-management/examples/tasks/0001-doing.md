@@ -4,7 +4,7 @@
 
 - [x] Doing
   - `<Claude Code | Sonnet | High | 2026-11-30T13:00+08:00>`
-- [ ] Done
+- [ ] Done — [Check T0001 in Epic entry](../epic-entry.md#tasks)
 
 ## Metadata
 
@@ -15,11 +15,16 @@
 
 ## Scope
 
-- Read: README.md
-- Write: hello.py
-- Logic: Print one line.
+### Batch Read
+- README.md
 
-## Expected output
+### Write
+- hello.py
+
+### Logic
+- Print one line.
+
+## Expected output (Points)
 
 - [ ] Print Hello World
   - Given Python 3 is available

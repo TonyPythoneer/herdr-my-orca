@@ -3,7 +3,7 @@
 ## Status
 
 - [ ] Doing
-- [ ] Done
+- [ ] Done — [Check T<0000> in Epic entry](../epic-entry.md#tasks)
 
 ## Metadata
 
@@ -14,11 +14,19 @@
 
 ## Scope
 
-- Read: <path>
-- Write: <path>
-- Logic: <required behavior>
+### Batch Read
+- <path>
+- <path> :: <symbol>
 
-## Expected output
+### Write
+- <file-path> :: <symbol>
+- <file-path>
+- <module-directory>/
+
+### Logic
+- <required behavior>
+
+## Expected output (Points)
 
 - [ ] <Scenario>
   - Given <precondition>

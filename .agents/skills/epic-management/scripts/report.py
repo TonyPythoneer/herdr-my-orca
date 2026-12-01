@@ -85,6 +85,7 @@ class Scope:
     read: tuple[tuple[PurePosixPath, str], ...]
     write: tuple[PurePosixPath, ...]
     logic: tuple[str, ...]
+    write_symbols: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -98,6 +99,7 @@ class Task:
     completion: Completion | None
     scope: Scope
     expected: tuple[Scenario, ...]
+    linked_entry: bool = False
 
     @property
     def passed(self) -> int:
@@ -151,6 +153,8 @@ def read_sections(path: Path) -> tuple[str, dict[str, str]]:
 def parse_checklist(value: str, path: Path) -> tuple[Criterion, ...]:
     items: list[Criterion] = []
     for line in value.splitlines():
+        if not line.strip():
+            continue
         match = CHECKBOX.fullmatch(line)
         if match is None:
             raise ValueError(f"{path}: expected nonempty acceptance checkbox list")
@@ -208,11 +212,15 @@ def parse_claim(line: str, path: Path) -> Claim:
     return Claim(cli, model, effort, parse_timestamp(started, path))
 
 
+def entry_link(path: Path) -> str:
+    return f" — [Check T{path.name[:4]} in Epic entry](../epic-entry.md#tasks)"
+
+
 def parse_status(value: str, path: Path) -> tuple[TaskStatus, tuple[Claim, ...], Completion | None]:
     lines = value.splitlines()
     require(len(lines) >= 2, path, "expected Doing and Done checkboxes")
     doing = STATUS_MARK.fullmatch(lines[0])
-    done = STATUS_MARK.fullmatch(lines[-1])
+    done = STATUS_MARK.fullmatch(lines[-1].removesuffix(entry_link(path)))
     if doing is None or done is None or doing[2] != "Doing" or done[2] != "Done" or doing[3]:
         raise ValueError(f"{path}: expected Doing with nested claim history, then Done")
     require(not (doing[1] == "x" and done[1] == "x"), path, "Doing and Done cannot both be checked")
@@ -259,44 +267,67 @@ def parse_metadata(value: str, status: TaskStatus, target: str, path: Path) -> G
 def parse_scope(value: str, path: Path) -> Scope:
     reads: list[tuple[PurePosixPath, str]] = []
     writes: list[PurePosixPath] = []
+    write_symbols: list[str] = []
     logic: list[str] = []
-    for line in value.splitlines():
-        match = re.fullmatch(r"- (Read|Write|Logic): (.+)", line)
-        if match is None:
-            raise ValueError(f"{path}: Scope must list Read/Write paths or Logic constraints")
-        mode, reference = match.groups()
+    grouped = value.startswith("### ")
+    entries: list[tuple[str, str]] = []
+    if grouped:
+        parts = re.split(r"^### ([^\n]+)(?:\n|$)", value, flags=re.M)
+        require(not parts[0].strip() and parts[1::2] == ["Batch Read", "Write", "Logic"],
+                path, "Scope requires Batch Read, Write and Logic in order")
+        for mode, body in zip(("Read", "Write", "Logic"), parts[2::2]):
+            for line in body.splitlines():
+                if not line.strip():
+                    continue
+                match = re.fullmatch(r"- (\S.*)", line)
+                require(match is not None, path, "Scope subsections require list entries")
+                entries.append((mode, match[1]))
+    else:
+        for line in value.splitlines():
+            match = re.fullmatch(r"- (Read|Write|Logic): (.+)", line)
+            require(match is not None, path, "Scope must list Read/Write paths or Logic constraints")
+            entries.append((match[1], match[2]))
+    for mode, reference in entries:
         if mode == "Logic":
             require(bool(reference.strip()), path, "empty Logic constraint")
             logic.append(reference.strip())
             continue
         filename, separator, symbol = reference.partition(" :: ")
         filename = filename.strip().strip("\x60")
+        symbol = symbol.strip()
         relative = PurePosixPath(filename)
         require(bool(relative.parts) and not relative.is_absolute() and ".." not in relative.parts
                 and not any(c in filename for c in "*?[]\\<>")
-                and (not separator or (mode == "Read" and bool(symbol.strip()))),
+                and (not separator or (bool(symbol) and (grouped or mode == "Read"))),
                 path, "invalid scope path/symbol")
+        if grouped and separator:
+            require(re.fullmatch(r"#?(?:[^\W\d]|[$])[\w$]*(?:\.#?(?:[^\W\d]|[$])[\w$]*)*", symbol) is not None
+                    and re.fullmatch(r"L\d+", symbol) is None, path, "invalid stable symbol selector")
         if mode == "Read":
-            reads.append((relative, symbol.strip()))
+            reads.append((relative, symbol))
         else:
             writes.append(relative)
+            write_symbols.append(symbol)
     require(bool(reads or writes or logic), path, "missing scope/output")
-    return Scope(tuple(reads), tuple(writes), tuple(logic))
-
+    return Scope(tuple(reads), tuple(writes), tuple(logic), tuple(write_symbols))
 
 def read_task(path: Path, kind: TaskKind, target: str) -> Task:
     require(TASK_FILENAME.fullmatch(path.name) is not None, path, "invalid task filename/layout")
     header, sections = read_sections(path)
     task_id = path.name[:4]
     require(re.fullmatch(r"# T" + task_id + r" .+", header) is not None, path, "heading must match task ID")
-    require(set(sections) == set(TASK_SECTIONS), path, "missing or unexpected task sections")
+    points_key = "Expected output (Points)" if "Expected output (Points)" in sections else "Expected output"
+    require(set(sections) == (set(TASK_SECTIONS) - {"Expected output"} | {points_key}),
+            path, "missing or unexpected task sections")
+    linked = sections["Status"].endswith(entry_link(path))
+    require(points_key != "Expected output (Points)" or linked, path, "Points contract requires linked Epic entry")
     status, claims, completion = parse_status(sections["Status"], path)
     metadata = parse_metadata(sections["Metadata"], status, target, path)
     scope = parse_scope(sections["Scope"], path)
-    expected = parse_scenarios(sections["Expected output"], path)
+    expected = parse_scenarios(sections[points_key], path)
     require(status != TaskStatus.DONE or all(item.checked for item in expected),
             path, "Done requires all Expected output scenarios")
-    return Task(task_id, header[2:], kind, status, metadata, claims, completion, scope, expected)
+    return Task(task_id, header[2:], kind, status, metadata, claims, completion, scope, expected, linked)
 
 
 def overlaps(left: PurePosixPath, right: PurePosixPath) -> bool:
@@ -356,6 +387,27 @@ def read_epic(path: Path) -> Epic:
                   for task in read_group(path / directory, kind, target))
     epic = Epic(header.splitlines()[0].lstrip("# "), target, gate, tasks)
     validate_epic(epic, path)
+    task_list = sections.get("Tasks", "")
+    if any(task.linked_entry for task in tasks) or re.search(r"^- \[[ x]\] ", task_list, re.M):
+        checks: dict[str, tuple[bool, str]] = {}
+        for line in task_list.splitlines():
+            if not line.strip() or line.startswith("### "):
+                continue
+            match = re.fullmatch(r"- \[([ x])\] \[T(\d{4}) .+\]\(([^)]+)\)", line)
+            require(match is not None, entry, "invalid Epic task checkbox/link")
+            mark, task_id, link = match.groups()
+            require(task_id not in checks, entry, "duplicate Epic task checkbox")
+            checks[task_id] = (mark == "x", link)
+        require(set(checks) == {task.id for task in tasks}, entry, "Epic task checklist must match all tasks")
+        for task in tasks:
+            group = next(name for name, kind in GROUPS.items() if kind == task.kind)
+            checked, link = checks[task.id]
+            require((path / link).parent == path / group
+                    and (path / link).is_file()
+                    and Path(link).name.startswith(task.id + "-"),
+                    entry, f"T{task.id} Epic task link mismatch")
+            require(checked == (task.status == TaskStatus.DONE),
+                    entry, f"T{task.id} Epic entry checkbox out of sync")
     return epic
 
 
@@ -485,7 +537,8 @@ def escape(value: str | int) -> str:
 
 def format_scope(task: Task) -> str:
     lines = [f"Read: {path}" + (f" :: {symbol}" if symbol else "") for path, symbol in task.scope.read]
-    lines.extend(f"Write: {path}" for path in task.scope.write)
+    lines.extend(f"Write: {path}" + (f" :: {symbol}" if symbol else "")
+                 for path, symbol in zip(task.scope.write, task.scope.write_symbols))
     lines.extend(f"Logic: {constraint}" for constraint in task.scope.logic)
     return "\n".join(lines)
 

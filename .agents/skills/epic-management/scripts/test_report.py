@@ -175,6 +175,82 @@ class EpicReportTest(unittest.TestCase):
         self.assertEqual(task.scope.write, ())
         self.assertIn("Read: src/shared.ts :: check", ReportRenderer().task(task))
 
+    def test_batch_read_full_file_and_line_range(self) -> None:
+        path = self.task("independent-parallel-tasks", "0001", "src/shared.ts")
+        path.write_text(path.read_text().replace(
+            "- Write: src/shared.ts",
+            "- Read: src/full.ts\n- Read: src/shared.ts :: L12-L35"
+            "\n- Read: src/shared.ts :: L50-L60",
+        ), encoding="utf-8")
+        self.task("independent-parallel-tasks", "0002", "src/shared.ts")
+        task = next(t for t in read_epic(self.epic).tasks if t.id == "0001")
+        self.assertEqual(task.scope.write, ())
+        self.assertEqual([(str(p), selector) for p, selector in task.scope.read], [
+            ("src/full.ts", ""), ("src/shared.ts", "L12-L35"),
+            ("src/shared.ts", "L50-L60"),
+        ])
+        rendered = ReportRenderer().task(task)
+        self.assertIn("Read: src/full.ts", rendered)
+        self.assertIn("Read: src/shared.ts :: L12-L35", rendered)
+
+    def test_write_line_range_rejected(self) -> None:
+        path = self.task("sequential-prerequisites", "0001", "src/shared.ts")
+        path.write_text(path.read_text().replace(
+            "- Write: src/shared.ts", "- Write: src/shared.ts :: L12-L35",
+        ), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "invalid scope path/symbol"):
+            read_epic(self.epic)
+
+    def test_grouped_scope_and_qualified_symbols(self) -> None:
+        path = self.task("independent-parallel-tasks", "0001", "src/header")
+        path.write_text(path.read_text().replace(
+            "- Write: src/header",
+            "### Batch Read\n- src/config.ts\n- src/shared.py :: Registry.entry\n"
+            "### Write\n- src/header/view.ts :: Tabs.render\n- test/header/\n"
+            "### Logic\n- Preserve behavior",
+        ), encoding="utf-8")
+        self.task("independent-parallel-tasks", "0002", "src/shared.py")
+        task = read_epic(self.epic).tasks[0]
+        self.assertEqual([(str(p), s) for p, s in task.scope.read], [
+            ("src/config.ts", ""), ("src/shared.py", "Registry.entry"),
+        ])
+        self.assertEqual([str(p) for p in task.scope.write], ["src/header/view.ts", "test/header"])
+        self.assertEqual(task.scope.write_symbols, ("Tabs.render", ""))
+        self.assertIn("Write: src/header/view.ts :: Tabs.render", ReportRenderer().task(task))
+
+    def test_grouped_symbol_writes_still_overlap(self) -> None:
+        for number, symbol in (("0001", "Tabs.render"), ("0002", "Tabs.close")):
+            path = self.task("independent-parallel-tasks", number, "src/header.ts")
+            path.write_text(path.read_text().replace(
+                "- Write: src/header.ts",
+                f"### Batch Read\n### Write\n- src/header.ts :: {symbol}\n### Logic\n- Preserve behavior",
+            ), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "overlaps"):
+            read_epic(self.epic)
+
+    def test_grouped_scope_rejects_line_ranges(self) -> None:
+        path = self.task("sequential-prerequisites", "0001", "src/shared.ts")
+        original = path.read_text()
+        for selector in ("L12-L35", "L12", "12", "12-35"):
+            for group in ("Batch Read", "Write"):
+                with self.subTest(selector=selector, group=group):
+                    entry = f"- src/shared.ts :: {selector}\n"
+                    read = entry if group == "Batch Read" else ""
+                    write = entry if group == "Write" else ""
+                    scope = f"### Batch Read\n{read}### Write\n{write}### Logic\n- Preserve behavior"
+                    path.write_text(original.replace("- Write: src/shared.ts", scope), encoding="utf-8")
+                    with self.assertRaisesRegex(ValueError, "invalid stable symbol selector"):
+                        read_epic(self.epic)
+
+    def test_grouped_scope_requires_order(self) -> None:
+        path = self.task("sequential-prerequisites", "0001", "src/shared.ts")
+        path.write_text(path.read_text().replace(
+            "- Write: src/shared.ts",
+            "### Write\n- src/shared.ts\n### Batch Read\n### Logic\n- Preserve behavior",
+        ), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "Scope requires Batch Read"):
+            read_epic(self.epic)
+
     def test_reject_untagged_scope(self) -> None:
         path = self.task("sequential-prerequisites", "0001", "src/a")
         path.write_text(path.read_text().replace("- Write: src/a", "- src/a"), encoding="utf-8")
@@ -236,6 +312,30 @@ class EpicReportTest(unittest.TestCase):
         path = self.task("independent-parallel-tasks", "0001", "src/a")
         path.write_text(path.read_text().replace("- Branch:\n", "- Branch: epic/stale\n"), encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "Todo must not have worker"):
+            read_epic(self.epic)
+
+    def test_linked_points_and_epic_entry_sync(self) -> None:
+        path = self.task("sequential-prerequisites", "0001", "src/a", "Done")
+        link = " — [Check T0001 in Epic entry](../epic-entry.md#tasks)"
+        source = path.read_text().replace("## Expected output", "## Expected output (Points)")
+        source = source.replace("\n## Metadata", link + "\n## Metadata", 1)
+        source = source.replace("\n —", " —")
+        path.write_text(source, encoding="utf-8")
+        entry = self.epic / "epic-entry.md"
+        base = entry.read_text()
+        item = "\n## Tasks\n- [ ] [T0001 Example](sequential-prerequisites/0001-example.md)\n"
+        entry.write_text(base + item, encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "out of sync"):
+            read_epic(self.epic)
+        entry.write_text(base + item.replace("- [ ]", "- [x]"), encoding="utf-8")
+        self.assertIs(read_epic(self.epic).tasks[0].status, TaskStatus.DONE)
+
+    def test_linked_points_requires_completion_link(self) -> None:
+        path = self.task("sequential-prerequisites", "0001", "src/a")
+        path.write_text(path.read_text().replace(
+            "## Expected output", "## Expected output (Points)"
+        ), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "requires linked Epic entry"):
             read_epic(self.epic)
 
     def test_typed_model_progress(self) -> None:
