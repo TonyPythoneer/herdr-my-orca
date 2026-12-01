@@ -1,15 +1,14 @@
-import { MOD__ORCA_RIGHT_SIDEBAR_PLACEHOLDERS_ID } from "./mod-ids.js";
-import { RIGHT_SIDEBAR_PLACEHOLDERS__GAP_ID_PREFIX } from "./right-sidebar-placeholders-ids.js";
-import { rightSidebarFrame } from "./right-sidebar-motion.js";
-import { themeColor } from "./theme-color.js";
-import { RIGHT_SIDEBAR_PLACEHOLDERS__TEXT_SIZE_PX } from "./right-sidebar-placeholders-layout.js";
+import { MOD__ORCA_RIGHT_SIDEBAR_PLACEHOLDERS_ID } from "./config/definitions/mod-ids.js";
+import { PRODUCT_ASSET_PREFIX__ASSETS } from "./config/definitions/product-assets.js";
+import { RIGHT_SIDEBAR_PLACEHOLDERS__GAP_ID_PREFIX } from "./config/definitions/ui-ids/right-sidebar-placeholders-ids.js";
+import { rightSidebarFrame } from "./components/right-sidebar/right-sidebar-motion.js";
+import { themeColor } from "./primitives/theme-color.js";
 import { View, div, svg } from "gpui-kit";
 import { v_flex } from "gpui-base";
 import { props, theme } from "herdr";
 
-                                                                    
 const MOD_NAME = MOD__ORCA_RIGHT_SIDEBAR_PLACEHOLDERS_ID;
-const ASSET_DIR = "mods/orca-assets";
+const ASSET_DIR = PRODUCT_ASSET_PREFIX__ASSETS;
 const DEFAULT_TAB = "checks";
 const GAPS = {
 	workspaces: {
@@ -34,15 +33,15 @@ const GAPS = {
 	}
 };
 const ICON_ASSETS = {
-	workflow: `${ASSET_DIR}/workflow--${MOD_NAME}.svg`,
-	"list-checks": `${ASSET_DIR}/list-checks--${MOD_NAME}.svg`,
-	plug: `${ASSET_DIR}/plug--${MOD_NAME}.svg`
+	workflow: `${ASSET_DIR}workflow--${MOD_NAME}.svg`,
+	"list-checks": `${ASSET_DIR}list-checks--${MOD_NAME}.svg`,
+	plug: `${ASSET_DIR}plug--${MOD_NAME}.svg`
 };
 function gapFor(tab) {
 	return GAPS[String(tab)] ?? GAPS[DEFAULT_TAB];
 }
 function iconAsset(icon) {
-	return ICON_ASSETS[icon] ?? `${ASSET_DIR}/${icon}.svg`;
+	return ICON_ASSETS[icon] ?? `${ASSET_DIR}${icon}.svg`;
 }
 var RightSidebarPlaceholders = class extends View {
 	render() {

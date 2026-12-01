@@ -1,28 +1,26 @@
-import { SIDEBAR_PROJECTS__SHARED_ASSET_PATHS } from "./sidebar-projects-assets.js";
-import { HERDR__COMMAND_ID } from "./herdr-commands.js";
-import { MOD__ORCA_CONTEXT_MENU_ID } from "./mod-ids.js";
-import { LAYOUT__MAIN_CONTENT_ID, LAYOUT__TERMINAL_PAGE_ID } from "./layout-ids.js";
-import { SIDEBAR_PROJECTS__MAX_RETAINED_OPERATIONS_COUNT, SIDEBAR_PROJECTS__NEW_CHECK_INTERVAL_MS, SIDEBAR_PROJECTS__SAVED_CHECK_INTERVAL_MS, SIDEBAR_PROJECTS__STALE_CHECK_TTL_MS, SIDEBAR_PROJECTS__WORKSPACE_REFRESH_INTERVAL_MS } from "./sidebar-projects-policy.js";
-import { PULL_REQUEST__LOOKUP_PAGE_SIZE_COUNT, PULL_REQUEST__MAX_INFLIGHT_LOOKUPS_COUNT } from "./git-review-policy.js";
-import { avatarFile, ensureAvatar, tint } from "./project.js";
-import { repositoryLogoIcon } from "./repository-logo-icon.js";
-import { isFolderMissing, listPullRequests, listRepositoryWorktrees, openUrl, readBranchStatus, readGitInfo, reviewFromPullRequests } from "./git-identity.js";
-import { getProjectGroupHeaderPaddingLeft } from "./indentation.js";
-import { tip, tipIcon } from "./tip.js";
-import { enter, focusRoot, focusedStopId, stop, stopsInit, within } from "./focus.js";
-import { activeReviewKeys, agentsByRow, foldKey, forgetProject, groupSpaceIds, parseWorktreeList, place, planRenderRows, projectWorktreePlan, pruneGitCache, readPair as readPair$1, where } from "./worktree-plan.js";
-import { workspaceCard } from "./workspace-card.js";
-import { agentListOwner, agentSettingsOpen, leftSidebarAgentList } from "./agent-list-host.js";
-import { stored, workspaceOptions } from "./storage.js";
-import { isReviewFresh, loadReviewCache, saveReviewCache } from "./review-store.js";
-import { themeColor } from "./theme-color.js";
-import { SIDEBAR_PROJECTS__MACHINE_ADD_ID_PREFIX, SIDEBAR_PROJECTS__MACHINE_CONNECT_ID_PREFIX, SIDEBAR_PROJECTS__MACHINE_FOLD_ID_PREFIX, SIDEBAR_PROJECTS__MACHINE_ID_PREFIX, SIDEBAR_PROJECTS__MACHINE_STATE_ID_PREFIX, SIDEBAR_PROJECTS__NEW_WORKSPACE_ID_PREFIX, SIDEBAR_PROJECTS__PULL_REQUEST_ID_PREFIX, SIDEBAR_PROJECTS__SAVED_PROJECT_ID_PREFIX, SIDEBAR_PROJECTS__SAVED_PROJECT_REMOVE_ID_PREFIX, SIDEBAR_PROJECTS__SPACE_HEAD_ID_PREFIX, SIDEBAR_PROJECTS__WORKSPACE_CONTENT_ID, SIDEBAR_PROJECTS__WORKSPACE_GROUP_COLLAPSE_ID_PREFIX, SIDEBAR_PROJECTS__WORKSPACE_GROUP_MENU_ID_PREFIX, SIDEBAR_PROJECTS__WORKSPACE_LIST_ID } from "./sidebar-projects-ids.js";
-import { SIDEBAR_ANIMATION__CONTENT_TRANSLATE_X_PX } from "./sidebar-animation.js";
+import { PRODUCT_ASSET_PREFIX__ASSETS, PRODUCT_ASSET_PREFIX__SIDEBAR_PROJECTS, PRODUCT_ASSET__ELLIPSIS_ORCA_PANE_HEADER_SVG, PRODUCT_ASSET__FOLDER_ORCA_SIDEBAR_PROJECTS_SVG, PRODUCT_ASSET__LOADER_CIRCLE_SVG, PRODUCT_ASSET__PLUS_ORCA_FLOAT_WORKSPACE_SVG, PRODUCT_ASSET__TRASH_SVG } from "./config/definitions/product-assets.js";
+import { SIDEBAR_PROJECTS__SHARED_ASSET_PATHS } from "./config/definitions/sidebar-projects-assets.js";
+import { HERDR__COMMAND_ID } from "./config/definitions/herdr-commands.js";
+import { MOD__ORCA_CONTEXT_MENU_ID } from "./config/definitions/mod-ids.js";
+import { LAYOUT__MAIN_CONTENT_ID, LAYOUT__TERMINAL_PAGE_ID } from "./config/definitions/layout-ids.js";
+import { SIDEBAR_PROJECTS__SAVED_CHECK_INTERVAL_MS, SIDEBAR_PROJECTS__STALE_CHECK_TTL_MS, SIDEBAR_PROJECTS__WORKSPACE_REFRESH_INTERVAL_MS } from "./config/system-settings/sidebar-projects-policy.js";
+import { avatarFile, ensureAvatar, tint } from "./services/projects/project.js";
+import { repositoryLogoIcon } from "./components/left-sidebar/repository-logo-icon.js";
+import { isFolderMissing, listPullRequests, listRepositoryWorktrees, openUrl, readBranchStatus, readGitInfo, reviewFromPullRequests } from "./services/projects/git-identity.js";
+import { getProjectGroupHeaderPaddingLeft } from "./components/left-sidebar/indentation.js";
+import { tip, tipIcon } from "./components/left-sidebar/tip.js";
+import { enter, focusRoot, focusedStopId, stop, stopsInit, within } from "./components/left-sidebar/focus.js";
+import { activeReviewKeys, agentsByRow, foldKey, forgetProject, groupSpaceIds, parseWorktreeList, place, planRenderRows, projectWorktreePlan, pruneGitCache, readPair as readPair$1, where } from "./services/worktrees/worktree-plan.js";
+import { workspaceCard } from "./components/left-sidebar/workspace-card.js";
+import { agentListOwner, agentSettingsOpen, leftSidebarAgentList } from "./components/left-sidebar/agent-list-host.js";
+import { stored, workspaceOptions } from "./services/projects/storage.js";
+import { isReviewFresh, loadReviewCache, saveReviewCache } from "./services/source-control/review-store.js";
+import { themeColor } from "./primitives/theme-color.js";
+import { SIDEBAR_PROJECTS__MACHINE_ADD_ID_PREFIX, SIDEBAR_PROJECTS__MACHINE_CONNECT_ID_PREFIX, SIDEBAR_PROJECTS__MACHINE_FOLD_ID_PREFIX, SIDEBAR_PROJECTS__MACHINE_ID_PREFIX, SIDEBAR_PROJECTS__MACHINE_STATE_ID_PREFIX, SIDEBAR_PROJECTS__NEW_WORKSPACE_ID_PREFIX, SIDEBAR_PROJECTS__PULL_REQUEST_ID_PREFIX, SIDEBAR_PROJECTS__SAVED_PROJECT_ID_PREFIX, SIDEBAR_PROJECTS__SAVED_PROJECT_REMOVE_ID_PREFIX, SIDEBAR_PROJECTS__SPACE_HEAD_ID_PREFIX, SIDEBAR_PROJECTS__WORKSPACE_CONTENT_ID, SIDEBAR_PROJECTS__WORKSPACE_GROUP_COLLAPSE_ID_PREFIX, SIDEBAR_PROJECTS__WORKSPACE_GROUP_MENU_ID_PREFIX, SIDEBAR_PROJECTS__WORKSPACE_LIST_ID } from "./config/definitions/ui-ids/sidebar-projects-ids.js";
 import { View, div, svg } from "gpui-kit";
 import { Scrollbar, h_flex, v_flex } from "gpui-base";
 import { agents, hc, layout, machines, nextCommand, notify, openOverlay, panes, run, setShared, shared, spaces, theme, watchFolder, window } from "herdr";
 
-                                                         
 function readSidebarTheme() {
 	const colors = theme();
 	return {
@@ -798,7 +796,7 @@ var Spaces = class extends View {
 		return stop(this, t, machineId, head, { radius: 8 });
 	}
 	workspaceHostIcon(m) {
-		return svg(sharedAsset(`mods/orca-sidebar-projects/${m ? "server" : "monitor"}.svg`)).size(14).ml(-1).flex_none();
+		return svg(sharedAsset(`${PRODUCT_ASSET_PREFIX__SIDEBAR_PROJECTS}${m ? "server" : "monitor"}.svg`)).size(14).ml(-1).flex_none();
 	}
 	workspaceHostDetails(m, status, t, slug) {
 		const { machine, connected } = status;
@@ -818,7 +816,7 @@ var Spaces = class extends View {
 	workspaceHostActions(item, status, t, slug, folded) {
 		const { connected } = status;
 		const machineId = `${SIDEBAR_PROJECTS__MACHINE_ID_PREFIX}${slug}`;
-		return h_flex().flex_none().gap(2).items_center().when(connected, (el) => el.child(this.newWorkspaceOnHostButton(item.machine, t))).when(item.count > 0, (el) => el.child(div().id(`${SIDEBAR_PROJECTS__MACHINE_FOLD_ID_PREFIX}${slug}`).w(26).flex_none().flex().items_center().justify_center().opacity(this.hoveredMachineId === machineId ? 1 : 0).child(svg(sharedAsset(`mods/orca-sidebar-projects/chevron-${folded ? "right" : "down"}.svg`)).size(12).flex_none())));
+		return h_flex().flex_none().gap(2).items_center().when(connected, (el) => el.child(this.newWorkspaceOnHostButton(item.machine, t))).when(item.count > 0, (el) => el.child(div().id(`${SIDEBAR_PROJECTS__MACHINE_FOLD_ID_PREFIX}${slug}`).w(26).flex_none().flex().items_center().justify_center().opacity(this.hoveredMachineId === machineId ? 1 : 0).child(svg(sharedAsset(`${PRODUCT_ASSET_PREFIX__SIDEBAR_PROJECTS}chevron-${folded ? "right" : "down"}.svg`)).size(12).flex_none())));
 	}
 	connectWorkspaceHostButton(m, machine, repair, t) {
 		const id = `machine-connect-${m}`;
@@ -849,7 +847,7 @@ var Spaces = class extends View {
 					stack: LAYOUT__MAIN_CONTENT_ID,
 					child: LAYOUT__TERMINAL_PAGE_ID
 				});
-			}).child(svg("mods/orca-assets/plus--orca-float-workspace.svg").size(12)), { radius: 4 }),
+			}).child(svg(PRODUCT_ASSET__PLUS_ORCA_FLOAT_WORKSPACE_SVG).size(12)), { radius: 4 }),
 			action: (spaces().find((s) => s.active)?.machine ?? null) === m ? HERDR__COMMAND_ID.spaceNew : null
 		});
 	}
@@ -867,7 +865,7 @@ var Spaces = class extends View {
 			trigger: stop(this, t, `${SIDEBAR_PROJECTS__PULL_REQUEST_ID_PREFIX}${id}`, div().id(`${SIDEBAR_PROJECTS__PULL_REQUEST_ID_PREFIX}${id}`).size(20).flex_none().flex().items_center().justify_center().rounded(6).cursor_pointer().hover((s) => s.bg("#404040b3")).on_click((_e, cx) => {
 				cx.stop_propagation();
 				this.openPR(pr, info);
-			}).child(svg(sharedAsset(`mods/orca-sidebar-projects/${icon}.svg`)).size(14).flex_none().text_color(tone)), { enter: () => this.openPR(pr, info) })
+			}).child(svg(sharedAsset(`${PRODUCT_ASSET_PREFIX__SIDEBAR_PROJECTS}${icon}.svg`)).size(14).flex_none().text_color(tone)), { enter: () => this.openPR(pr, info) })
 		}));
 	}
 	prURL(pr, info) {
@@ -940,7 +938,7 @@ var Spaces = class extends View {
 		return stop(this, t, `${SIDEBAR_PROJECTS__WORKSPACE_GROUP_COLLAPSE_ID_PREFIX}${w.id}`, div().size(20).flex_none().flex().items_center().justify_center().rounded(6).role("button").accessibility_label(folded ? "Expand group" : "Collapse group").text_color(t.muted).hover((s) => s.bg("#404040b3").text_color(t.foreground)).on_click((_e, cx) => {
 			cx.stop_propagation();
 			this.toggleRepo(key, cx);
-		}).child(svg(sharedAsset(`mods/orca-sidebar-projects/chevron-${folded ? "right" : "down"}.svg`)).size(14).flex_none()), {
+		}).child(svg(sharedAsset(`${PRODUCT_ASSET_PREFIX__SIDEBAR_PROJECTS}chevron-${folded ? "right" : "down"}.svg`)).size(14).flex_none()), {
 			radius: 6,
 			enter: () => this.toggleRepo(key, null)
 		});
@@ -951,7 +949,7 @@ var Spaces = class extends View {
 			this.menuKey = key;
 			this.openGroupMenu(w, g, groupSpaces);
 			this.notify(cx);
-		}).child(svg("mods/orca-assets/ellipsis--orca-pane-header.svg").size(14).flex_none()), {
+		}).child(svg(PRODUCT_ASSET__ELLIPSIS_ORCA_PANE_HEADER_SVG).size(14).flex_none()), {
 			radius: 6,
 			enter: () => {
 				this.menuKey = key;
@@ -963,7 +961,7 @@ var Spaces = class extends View {
 		return stop(this, t, `${SIDEBAR_PROJECTS__NEW_WORKSPACE_ID_PREFIX}${w.id}`, div().size(20).flex_none().flex().items_center().justify_center().rounded(6).role("button").accessibility_label("New space").text_color(t.muted).hover((s) => s.bg("#404040b3").text_color(t.foreground)).on_click((_e, cx) => {
 			cx.stop_propagation();
 			newSpaceIn(w, g);
-		}).child(svg("mods/orca-assets/plus--orca-float-workspace.svg").size(12).flex_none()), {
+		}).child(svg(PRODUCT_ASSET__PLUS_ORCA_FLOAT_WORKSPACE_SVG).size(12).flex_none()), {
 			radius: 6,
 			enter: () => {
 				newSpaceIn(w, g);
@@ -995,12 +993,12 @@ var Spaces = class extends View {
 					child: LAYOUT__TERMINAL_PAGE_ID
 				});
 			});
-		}).child(svg("mods/orca-assets/folder--orca-sidebar-projects.svg").size(14).flex_none()).child(div().flex_1().truncate().text_size(13).child(basename)).when(missing, (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child("missing"))).child(div().id(`${SIDEBAR_PROJECTS__SAVED_PROJECT_REMOVE_ID_PREFIX}${folder}`).size(20).flex_none().flex().items_center().justify_center().rounded(4).text_color(t.dim).hover((s) => s.bg("#404040b3").text_color(t.foreground)).cursor_pointer().role("button").accessibility_label(`Remove saved project ${basename}`).on_click((_e, clickCx) => {
+		}).child(svg(PRODUCT_ASSET__FOLDER_ORCA_SIDEBAR_PROJECTS_SVG).size(14).flex_none()).child(div().flex_1().truncate().text_size(13).child(basename)).when(missing, (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child("missing"))).child(div().id(`${SIDEBAR_PROJECTS__SAVED_PROJECT_REMOVE_ID_PREFIX}${folder}`).size(20).flex_none().flex().items_center().justify_center().rounded(4).text_color(t.dim).hover((s) => s.bg("#404040b3").text_color(t.foreground)).cursor_pointer().role("button").accessibility_label(`Remove saved project ${basename}`).on_click((_e, clickCx) => {
 			clickCx.stop_propagation();
 			const filtered = stored("projects.saved.v1", []).filter((f) => f !== folder);
 			localStorage.setItem("projects.saved.v1", JSON.stringify(filtered));
 			this.notify(clickCx);
-		}).child(svg("mods/orca-assets/trash.svg").size(10)));
+		}).child(svg(PRODUCT_ASSET__TRASH_SVG).size(10)));
 	}
 	render(cx) {
 		return agentSettingsOpen() ? this.agentListBody() : sidebarFrame(this.renderBody(cx));
@@ -1049,7 +1047,7 @@ var Spaces = class extends View {
 		return v_flex().id(SIDEBAR_PROJECTS__WORKSPACE_CONTENT_ID).w_full().flex_none().pr(12).pb(8).when(!this.loaded || this.refreshingAll, (el) => el.child(this.workspaceLoadingRow(t))).when(this.loaded && rows.length === 0, (el) => el.child(this.workspaceEmptyState(t))).children(rows.length ? this.grouped(t, cx, rows) : []).when(savedRows.length > 0, (el) => el.child(this.savedProjectsSection(savedRows)));
 	}
 	workspaceLoadingRow(t) {
-		return h_flex().flex_none().mx(12).mb(8).gap(8).items_center().text_size(12).text_color(t.muted).child(svg("mods/orca-assets/loader-circle.svg").size(16).flex_none().spin(1e3)).child(div().child(this.loaded ? "Refreshing workspaces…" : "Loading workspaces…"));
+		return h_flex().flex_none().mx(12).mb(8).gap(8).items_center().text_size(12).text_color(t.muted).child(svg(PRODUCT_ASSET__LOADER_CIRCLE_SVG).size(16).flex_none().spin(1e3)).child(div().child(this.loaded ? "Refreshing workspaces…" : "Loading workspaces…"));
 	}
 	workspaceEmptyState(t) {
 		return div().flex().flex_col().items_center().gap(8).px(16).py(24).w_full().text_size(11).text_center().text_color(t.muted).child(div().child("No workspaces found"));
@@ -1084,7 +1082,7 @@ function newWorkspaceRow(cx, props) {
 	return entity;
 }
 function sharedAsset(path) {
-	return SIDEBAR_PROJECTS__SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
+	return SIDEBAR_PROJECTS__SHARED_ASSET_PATHS[path] ?? `${"mods/orca-assets/"}${path.slice(path.lastIndexOf("/") + 1)}`;
 }
 
 export { Spaces as default };

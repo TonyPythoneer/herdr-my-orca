@@ -1,7 +1,6 @@
 import { TOGGLE_SWITCH_THUMB__CHECKED_RIGHT_OFFSET_PX, TOGGLE_SWITCH_THUMB__INSET_PX, TOGGLE_SWITCH_THUMB__SIZE_PX, TOGGLE_SWITCH_THUMB__TRANSITION_DURATION_MS, TOGGLE_SWITCH__HEIGHT_PX, TOGGLE_SWITCH__WIDTH_PX } from "./toggle-switch-geometry.js";
 import { div } from "gpui-kit";
 
-                                  
 const THUMB_TRANSITION = {
 	duration: 200,
 	easing: "ease-out"

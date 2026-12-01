@@ -1,17 +1,16 @@
-import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "./keyboard.js";
-import { forkTabName } from "./fork-tab-name.js";
-import { HERDR__COMMAND_ID } from "./herdr-commands.js";
-import { AGENT_HANDOFF_SPECS } from "./agent-catalog.js";
-import { HANDOFF__COPY_PROMPT_BUTTON_ID, HANDOFF__DIALOG_CLOSE_BUTTON_ID, HANDOFF__DIALOG_ID, HANDOFF__START_ACTION_BUTTON_ID, HANDOFF__TARGET_AGENT_SELECTION_ITEM_ID_PREFIX } from "./handoff-ids.js";
-import { copyText } from "./clip.js";
-import { DialogButton } from "./dialog-button.js";
-import { buildAgentSessionContinuationPrompt, buildAgentSessionForkPrompt } from "./transcript.js";
-import { HANDOFF__COPY_CLOSE_DELAY_MS } from "./context-handoff.js";
+import { PRODUCT_ASSET_PREFIX__ASSETS, PRODUCT_ASSET_PREFIX__HANDOFF, PRODUCT_ASSET_SOURCE__HANDOFF__X_SVG, PRODUCT_ASSET__COPY_SVG, PRODUCT_ASSET__X_ORCA_CONTEXT_MENU_SVG } from "./config/definitions/product-assets.js";
+import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "./config/system-settings/keyboard.js";
+import { forkTabName } from "./services/agent-handoff/fork-tab-name.js";
+import { HERDR__COMMAND_ID } from "./config/definitions/herdr-commands.js";
+import { AGENT_HANDOFF_SPECS } from "./config/definitions/agent-catalog.js";
+import { HANDOFF__COPY_PROMPT_BUTTON_ID, HANDOFF__DIALOG_CLOSE_BUTTON_ID, HANDOFF__DIALOG_ID, HANDOFF__START_ACTION_BUTTON_ID, HANDOFF__TARGET_AGENT_SELECTION_ITEM_ID_PREFIX } from "./config/definitions/ui-ids/handoff-ids.js";
+import { copyText } from "./services/desktop/clip.js";
+import { DialogButton } from "./primitives/dialog-button.js";
+import { buildAgentSessionContinuationPrompt, buildAgentSessionForkPrompt } from "./services/agent-handoff/transcript.js";
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { agents, closeOverlay, hc, knownAgents, panes, props, run, spaces, theme } from "herdr";
 
-                                                       
 const AGENT_CATALOG = AGENT_HANDOFF_SPECS.map((spec) => ({
 	id: spec.id,
 	name: spec.name,
@@ -199,7 +198,7 @@ var HandoffDialog = class extends View {
 		const title = isFork ? "Fork Agent Session" : "Hand off to another agent";
 		const description = isFork ? "Create an independent session fork with captured context from this terminal." : "Start a fresh Agent session from this stopping point. The original session stays unchanged.";
 		const iconName = isFork ? "git-fork" : "message-square-plus";
-		return h_flex().w_full().items_start().justify_between().child(v_flex().gap(3).child(h_flex().gap(8).items_center().child(svg(sharedAsset(`mods/orca-handoff/${iconName}.svg`)).size(16).text_color(t.foreground)).child(div().font_semibold().text_size(14).text_color(t.foreground).child(title))).child(div().text_size(11).text_color(t.muted).child(description))).child(div().id(HANDOFF__DIALOG_CLOSE_BUTTON_ID).size(20).rounded(4).flex().items_center().justify_center().cursor_pointer().hover((s) => s.bg(t.hover)).on_click(() => closeOverlay(overlayId())).child(svg("mods/orca-assets/x--orca-context-menu.svg").size(12).text_color(t.muted)));
+		return h_flex().w_full().items_start().justify_between().child(v_flex().gap(3).child(h_flex().gap(8).items_center().child(svg(sharedAsset(`${PRODUCT_ASSET_PREFIX__HANDOFF}${iconName}.svg`)).size(16).text_color(t.foreground)).child(div().font_semibold().text_size(14).text_color(t.foreground).child(title))).child(div().text_size(11).text_color(t.muted).child(description))).child(div().id(HANDOFF__DIALOG_CLOSE_BUTTON_ID).size(20).rounded(4).flex().items_center().justify_center().cursor_pointer().hover((s) => s.bg(t.hover)).on_click(() => closeOverlay(overlayId())).child(svg(PRODUCT_ASSET__X_ORCA_CONTEXT_MENU_SVG).size(12).text_color(t.muted)));
 	}
 	metadataCard(t) {
 		return v_flex().w_full().p(10).gap(4).rounded(6).border(1).border_color(t.border).bg(t.background).children([h_flex().w_full().justify_between().items_center().child(h_flex().gap(6).items_center().child(div().font_medium().text_size(12).text_color(t.foreground).child(this.paneTitle || "Active Terminal")).child(div().text_size(11).text_color(t.muted).child(`· ${this.sourceAgent}`))).child(div().text_size(11).text_color(t.muted).child(this.loading ? "Capturing transcript…" : `${this.capturedText.length} chars`)), div().text_size(11).text_color(t.muted).truncate().child(this.cwd || "Working directory: (not set)")]);
@@ -228,7 +227,7 @@ var HandoffDialog = class extends View {
 			border: t.border,
 			hoverBg: t.hover,
 			name: "Copy prompt",
-			icon: svg("mods/orca-assets/copy.svg").size(12).text_color(t.foreground),
+			icon: svg(PRODUCT_ASSET__COPY_SVG).size(12).text_color(t.foreground),
 			onActivate: (_e, cx) => void this.copyCurrentPrompt(cx)
 		}), DialogButton(HANDOFF__START_ACTION_BUTTON_ID, this.startLabel(isFork), {
 			t,
@@ -242,9 +241,9 @@ var HandoffDialog = class extends View {
 		})]);
 	}
 };
-const SHARED_ASSET_PATHS = Object.freeze({ "mods/orca-handoff/x.svg": "mods/orca-assets/x--orca-context-menu.svg" });
+const SHARED_ASSET_PATHS = Object.freeze({ [PRODUCT_ASSET_SOURCE__HANDOFF__X_SVG]: PRODUCT_ASSET__X_ORCA_CONTEXT_MENU_SVG });
 function sharedAsset(path) {
-	return SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
+	return SHARED_ASSET_PATHS[path] ?? `${"mods/orca-assets/"}${path.slice(path.lastIndexOf("/") + 1)}`;
 }
 
 export { HandoffDialog as default };

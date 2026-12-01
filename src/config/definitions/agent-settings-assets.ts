@@ -1,11 +1,23 @@
+import {
+  PRODUCT_ASSET_SOURCE__AGENT_SETTINGS__CHEVRON_DOWN_SVG,
+  PRODUCT_ASSET_SOURCE__AGENT_SETTINGS__CHEVRON_LEFT_SVG,
+  PRODUCT_ASSET_SOURCE__AGENT_SETTINGS__CHEVRON_RIGHT_SVG,
+  PRODUCT_ASSET_SOURCE__AGENT_SETTINGS__EYE_SVG,
+  PRODUCT_ASSET_SOURCE__AGENT_SETTINGS__SQUARE_TERMINAL_SVG,
+  PRODUCT_ASSET__CHEVRON_DOWN_ORCA_AGENT_SETTINGS_SVG,
+  PRODUCT_ASSET__CHEVRON_LEFT_ORCA_AGENT_SETTINGS_SVG,
+  PRODUCT_ASSET__CHEVRON_RIGHT_ORCA_AGENT_SETTINGS_SVG,
+  PRODUCT_ASSET__EYE_ORCA_AGENT_FLYOUT_SVG,
+  PRODUCT_ASSET__SQUARE_TERMINAL_ORCA_AGENT_SETTINGS_SVG,
+} from "./product-assets.js";
 export const AGENT_SETTINGS__SHARED_ASSET_PATHS: Readonly<Record<string, string>> = Object.freeze({
-  "mods/orca-agent-settings/chevron-down.svg":
-    "mods/orca-assets/chevron-down--orca-agent-settings.svg",
-  "mods/orca-agent-settings/chevron-left.svg":
-    "mods/orca-assets/chevron-left--orca-agent-settings.svg",
-  "mods/orca-agent-settings/chevron-right.svg":
-    "mods/orca-assets/chevron-right--orca-agent-settings.svg",
-  "mods/orca-agent-settings/eye.svg": "mods/orca-assets/eye--orca-agent-flyout.svg",
-  "mods/orca-agent-settings/square-terminal.svg":
-    "mods/orca-assets/square-terminal--orca-agent-settings.svg",
+  [PRODUCT_ASSET_SOURCE__AGENT_SETTINGS__CHEVRON_DOWN_SVG]:
+    PRODUCT_ASSET__CHEVRON_DOWN_ORCA_AGENT_SETTINGS_SVG,
+  [PRODUCT_ASSET_SOURCE__AGENT_SETTINGS__CHEVRON_LEFT_SVG]:
+    PRODUCT_ASSET__CHEVRON_LEFT_ORCA_AGENT_SETTINGS_SVG,
+  [PRODUCT_ASSET_SOURCE__AGENT_SETTINGS__CHEVRON_RIGHT_SVG]:
+    PRODUCT_ASSET__CHEVRON_RIGHT_ORCA_AGENT_SETTINGS_SVG,
+  [PRODUCT_ASSET_SOURCE__AGENT_SETTINGS__EYE_SVG]: PRODUCT_ASSET__EYE_ORCA_AGENT_FLYOUT_SVG,
+  [PRODUCT_ASSET_SOURCE__AGENT_SETTINGS__SQUARE_TERMINAL_SVG]:
+    PRODUCT_ASSET__SQUARE_TERMINAL_ORCA_AGENT_SETTINGS_SVG,
 });

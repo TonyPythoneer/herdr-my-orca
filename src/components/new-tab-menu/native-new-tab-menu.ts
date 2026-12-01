@@ -1,3 +1,11 @@
+import {
+  PRODUCT_ASSET_PREFIX__ASSETS,
+  PRODUCT_ASSET_PREFIX__NEW_TAB_MENU,
+  PRODUCT_ASSET__CHEVRON_LEFT_ORCA_HEADER_SVG,
+  PRODUCT_ASSET__CHEVRON_RIGHT_ORCA_HEADER_SVG,
+  PRODUCT_ASSET__SEARCH_ORCA_TAB_DROPDOWN_SVG,
+  PRODUCT_ASSET__TIP_ARROW_ORCA_TAB_DROPDOWN_SVG,
+} from "../../config/definitions/product-assets.js";
 import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { MOD__ORCA_AGENT_LAUNCH_OPTIONS_ID } from "../../config/definitions/mod-ids.js";
 import {
@@ -614,12 +622,12 @@ export default class NewTabMenu extends View {
         ? svg(String(p.icon)).size(size).flex_none().text_color(t.muted)
         : image(String(p.icon)).size(size).flex_none();
     if (row.image)
-      return image(sharedAsset(`mods/orca-new-tab-menu/${row.image}`))
+      return image(sharedAsset(`${PRODUCT_ASSET_PREFIX__NEW_TAB_MENU}${row.image}`))
         .size(size)
         .flex_none()
         .rounded(NEW_TAB_MENU__PROGRAM_IMAGE_RADIUS_PX);
     if (row.icon)
-      return svg(sharedAsset(`mods/orca-new-tab-menu/${row.icon}.svg`))
+      return svg(sharedAsset(`${PRODUCT_ASSET_PREFIX__NEW_TAB_MENU}${row.icon}.svg`))
         .size(size)
         .flex_none()
         .text_color(t.muted);
@@ -650,7 +658,7 @@ export default class NewTabMenu extends View {
       .border_color(t.ring)
       .bg(t.input)
       .child(
-        svg("mods/orca-assets/search--orca-tab-dropdown.svg")
+        svg(PRODUCT_ASSET__SEARCH_ORCA_TAB_DROPDOWN_SVG)
           .size(NEW_TAB_MENU__SEARCH_ICON_SIZE_PX)
           .flex_none()
           .text_color(t.muted),
@@ -892,7 +900,7 @@ export default class NewTabMenu extends View {
           .flex()
           .justify_center()
           .child(
-            svg("mods/orca-assets/tip-arrow--orca-tab-dropdown.svg")
+            svg(PRODUCT_ASSET__TIP_ARROW_ORCA_TAB_DROPDOWN_SVG)
               .w(NEW_TAB_MENU__TIP_ARROW_WIDTH_PX)
               .h(NEW_TAB_MENU__TIP_ARROW_HEIGHT_PX)
               .flex_none(),
@@ -992,8 +1000,8 @@ export default class NewTabMenu extends View {
       .child(
         svg(
           dir < 0
-            ? "mods/orca-assets/chevron-left--orca-header.svg"
-            : "mods/orca-assets/chevron-right--orca-header.svg",
+            ? PRODUCT_ASSET__CHEVRON_LEFT_ORCA_HEADER_SVG
+            : PRODUCT_ASSET__CHEVRON_RIGHT_ORCA_HEADER_SVG,
         )
           .size(NEW_TAB_MENU__AGENT_ARROW_ICON_SIZE_PX)
           .flex_none()
@@ -1147,6 +1155,7 @@ export default class NewTabMenu extends View {
 
 function sharedAsset(path: string): string {
   return (
-    NEW_TAB_MENU__ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`
+    NEW_TAB_MENU__ASSET_PATHS[path] ??
+    `${PRODUCT_ASSET_PREFIX__ASSETS}${path.slice(path.lastIndexOf("/") + 1)}`
   );
 }

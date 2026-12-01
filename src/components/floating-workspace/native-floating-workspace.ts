@@ -1,3 +1,21 @@
+import {
+  PRODUCT_ASSET__AGENT_WORKING_SPINNER_SVG,
+  PRODUCT_ASSET__AIDER_SVG,
+  PRODUCT_ASSET__CIRCLE_CHECK_SVG,
+  PRODUCT_ASSET__CURSOR_PNG,
+  PRODUCT_ASSET__DROID_SVG,
+  PRODUCT_ASSET__DSH_PNG,
+  PRODUCT_ASSET__GEMINI_PNG,
+  PRODUCT_ASSET__GROK_PNG,
+  PRODUCT_ASSET__HERMES_PNG,
+  PRODUCT_ASSET__KILO_SVG,
+  PRODUCT_ASSET__MESSAGE_CIRCLE_QUESTION_SVG,
+  PRODUCT_ASSET__MINUS_ORCA_FLOAT_WORKSPACE_SVG,
+  PRODUCT_ASSET__OMP_SVG,
+  PRODUCT_ASSET__PLUS_ORCA_FLOAT_WORKSPACE_SVG,
+  PRODUCT_ASSET__QODER_PNG,
+  PRODUCT_ASSET__TERMINAL_SQUARE_SVG,
+} from "../../config/definitions/product-assets.js";
 import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import {
   MOD__ORCA_FLOATING_WORKSPACE_ID,
@@ -105,9 +123,9 @@ const CHORD_ACTION_NEW_TAB = "orca-header.new-tab";
 const SHARED_OPEN = `${MOD}.open`;
 const SHARED_ATTENTION = `${MOD}.attention`;
 const NEW_TAB_MENU_MOD = MOD__ORCA_NEW_TAB_MENU_ID;
-const TERMINAL_ICON = "mods/orca-assets/terminal-square.svg";
-const MINIMIZE_ICON = "mods/orca-assets/minus--orca-float-workspace.svg";
-const PLUS_ICON = "mods/orca-assets/plus--orca-float-workspace.svg";
+const TERMINAL_ICON = PRODUCT_ASSET__TERMINAL_SQUARE_SVG;
+const MINIMIZE_ICON = PRODUCT_ASSET__MINUS_ORCA_FLOAT_WORKSPACE_SVG;
+const PLUS_ICON = PRODUCT_ASSET__PLUS_ORCA_FLOAT_WORKSPACE_SVG;
 const THEME_TINTED_PROGRAM_LOGO = "mono";
 const SVG_EXTENSION = ".svg";
 const DROID = "droid";
@@ -116,16 +134,16 @@ const AIDER = "aider";
 const OWN_FILL_APPS: ReadonlySet<string> = new Set([AGENT.omp, DROID, KILO]);
 const FLOATING_WORKSPACE_AGENT_LOGO_ICON_PATHS: Readonly<Partial<Record<string, string>>> = {
   [AGENT.codex]: THEME_TINTED_PROGRAM_LOGO,
-  [AGENT.omp]: "mods/orca-assets/omp.svg",
-  [AGENT.gemini]: "mods/orca-assets/gemini.png",
-  [AGENT.cursor]: "mods/orca-assets/cursor.png",
-  [AGENT.grok]: "mods/orca-assets/grok.png",
-  [AGENT.qoder]: "mods/orca-assets/qoder.png",
-  [AGENT.hermes]: "mods/orca-assets/hermes.png",
-  [AGENT["dsh-tui"]]: "mods/orca-assets/dsh.png",
-  [DROID]: "mods/orca-assets/droid.svg",
-  [KILO]: "mods/orca-assets/kilo.svg",
-  [AIDER]: "mods/orca-assets/aider.svg",
+  [AGENT.omp]: PRODUCT_ASSET__OMP_SVG,
+  [AGENT.gemini]: PRODUCT_ASSET__GEMINI_PNG,
+  [AGENT.cursor]: PRODUCT_ASSET__CURSOR_PNG,
+  [AGENT.grok]: PRODUCT_ASSET__GROK_PNG,
+  [AGENT.qoder]: PRODUCT_ASSET__QODER_PNG,
+  [AGENT.hermes]: PRODUCT_ASSET__HERMES_PNG,
+  [AGENT["dsh-tui"]]: PRODUCT_ASSET__DSH_PNG,
+  [DROID]: PRODUCT_ASSET__DROID_SVG,
+  [KILO]: PRODUCT_ASSET__KILO_SVG,
+  [AIDER]: PRODUCT_ASSET__AIDER_SVG,
 };
 
 type FloatTheme = {
@@ -193,7 +211,7 @@ function stateDot(status: Status, t: FloatTheme): NativeElement {
     .justify_center();
   if (status === "working")
     return box.child(
-      svg("mods/orca-assets/agent-working-spinner.svg")
+      svg(PRODUCT_ASSET__AGENT_WORKING_SPINNER_SVG)
         .size(FLOATING_WORKSPACE__SPINNER_SIZE_PX)
         .flex_none()
         .text_color(t.working)
@@ -201,14 +219,14 @@ function stateDot(status: Status, t: FloatTheme): NativeElement {
     );
   if (status === "blocked")
     return box.child(
-      svg("mods/orca-assets/message-circle-question.svg")
+      svg(PRODUCT_ASSET__MESSAGE_CIRCLE_QUESTION_SVG)
         .size(FLOATING_WORKSPACE__STATUS_ICON_SIZE_PX)
         .flex_none()
         .text_color(t.blocked),
     );
   if (status === "done")
     return box.child(
-      svg("mods/orca-assets/circle-check.svg")
+      svg(PRODUCT_ASSET__CIRCLE_CHECK_SVG)
         .size(FLOATING_WORKSPACE__STATUS_ICON_SIZE_PX)
         .flex_none()
         .text_color(t.done),

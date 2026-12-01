@@ -3,7 +3,6 @@ import { SELECTION_LIST_ITEM__OFFSET_PX, SELECT_ICON__TEXT_SIZE_PX, SELECT_LABEL
 import { div } from "gpui-kit";
 import { Scrollbar, h_flex, v_flex } from "gpui-base";
 
-                           
 function SelectionListItem(id, t, horizontalMargin = 6) {
 	return h_flex().id(id).h(LIST_ITEM.height).mx(horizontalMargin).px(LIST_ITEM.padX).gap(LIST_ITEM.innerGap).items_center().rounded(LIST_ITEM.radius).text_size(LIST_ITEM.text).cursor_pointer().hover((s) => s.bg(t.hover));
 }

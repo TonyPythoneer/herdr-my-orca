@@ -1,3 +1,8 @@
+import {
+  PRODUCT_ASSET_PREFIX__ASSETS,
+  PRODUCT_ASSET_PREFIX__CONTEXT_MENU,
+  PRODUCT_ASSET__PIN_SVG,
+} from "../../config/definitions/product-assets.js";
 import { CONTEXT_MENU__SHARED_ASSET_PATHS } from "../../config/definitions/context-menu-assets.js";
 import {
   MOD__ORCA_HANDOFF_ID,
@@ -151,7 +156,7 @@ function menuTheme(): MenuTheme {
 }
 
 function iconPath(name: string): string {
-  return sharedAsset(`mods/orca-context-menu/${name}.svg`);
+  return sharedAsset(`${PRODUCT_ASSET_PREFIX__CONTEXT_MENU}${name}.svg`);
 }
 function arrowIcon(args: RowArgs | undefined): string {
   return `arrow-${args?.direction ?? "right"}`;
@@ -332,7 +337,7 @@ function contextHeader(p: MenuProps, t: MenuTheme): NativeElement {
               .border_1()
               .border_color(t.border)
               .child(
-                svg("mods/orca-assets/pin.svg")
+                svg(PRODUCT_ASSET__PIN_SVG)
                   .size(CONTEXT_MENU__TAB_HEADER_PIN_ICON_SIZE_PX)
                   .text_color(t.muted),
               ),
@@ -714,6 +719,6 @@ export default class Menu extends View {
 function sharedAsset(path: string): string {
   return (
     CONTEXT_MENU__SHARED_ASSET_PATHS[path] ??
-    `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`
+    `${PRODUCT_ASSET_PREFIX__ASSETS}${path.slice(path.lastIndexOf("/") + 1)}`
   );
 }

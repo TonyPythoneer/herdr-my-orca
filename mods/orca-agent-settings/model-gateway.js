@@ -6,7 +6,6 @@ import { MODEL_GATEWAY__PREPARE_TIMEOUT_MS } from "./agent-launch-policy.js";
 import { LITELLM_GATEWAY_SCRIPT, PI_PROVIDER_SCRIPT } from "./agent-launch-storage.js";
 import { appHome, exec } from "herdr";
 
-                                             
 async function prepareGatewayRoute(agentKey, providerId, model, record) {
 	const result = await exec("python3", [
 		`${appHome()}/${LITELLM_GATEWAY_SCRIPT}`,

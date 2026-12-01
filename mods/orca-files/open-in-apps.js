@@ -1,6 +1,5 @@
 import { appHome, exec, readTextFile, window, writeTextFile } from "herdr";
 
-                                     
 function isOpenApp(value) {
 	if (!value || typeof value !== "object") return false;
 	return "label" in value && typeof value.label === "string" && "app" in value && typeof value.app === "string";

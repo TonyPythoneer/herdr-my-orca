@@ -1,3 +1,4 @@
+import { PRODUCT_ASSET_PREFIX__ASSETS, PRODUCT_ASSET__BOT_SVG, PRODUCT_ASSET__ROTATE_CCW_ORCA_AGENT_FLYOUT_SVG, PRODUCT_ASSET__SQUARE_TERMINAL_ORCA_AGENT_FLYOUT_SVG } from "./config/definitions/product-assets.js";
 import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { MOD__ORCA_FILES_ID } from "./mod-ids.js";
 import { KEYBOARD__ESCAPE_KEY } from "./keyboard.js";
@@ -31,13 +32,12 @@ import { div, svg } from "gpui-kit";
 import { HoverCard, Input, InputState, TextareaState, h_flex, v_flex } from "gpui-base";
 import { checking, closeOverlay, props, run, setShared, shared, spaces } from "herdr";
 
-                                                   
 function gridColumn(element, span, minWidth = 0) {
 	return element.flex_basis(0).flex_grow(span).flex_shrink(1).min_w(minWidth);
 }
 const launchSpace = (p) => spaces().find((candidate) => candidate.id === p.space) ?? spaces().find((candidate) => candidate.active);
 function resetDefaultsButton(settingsContext, t, onReset) {
-	return h_flex().id(settingsContext ? AGENT_SETTINGS__RESET_LAUNCH_DEFAULTS_BUTTON_ID : AGENT_LAUNCH_OPTIONS__RESET_LAUNCH_DEFAULTS_BUTTON_ID).h(24).px(6).gap(6).items_center().rounded(6).cursor_pointer().hover((s) => s.bg(t.hover)).on_click(onReset).child(div().text_size(10).text_color(t.muted).child("Reset defaults")).child(svg("mods/orca-assets/rotate-ccw--orca-agent-flyout.svg").size(14).text_color(t.muted));
+	return h_flex().id(settingsContext ? AGENT_SETTINGS__RESET_LAUNCH_DEFAULTS_BUTTON_ID : AGENT_LAUNCH_OPTIONS__RESET_LAUNCH_DEFAULTS_BUTTON_ID).h(24).px(6).gap(6).items_center().rounded(6).cursor_pointer().hover((s) => s.bg(t.hover)).on_click(onReset).child(div().text_size(10).text_color(t.muted).child("Reset defaults")).child(svg(PRODUCT_ASSET__ROTATE_CCW_ORCA_AGENT_FLYOUT_SVG).size(14).text_color(t.muted));
 }
 var AgentConfigCore = class {
 	context() {
@@ -569,15 +569,15 @@ var AgentConfigCore = class {
 		return HoverCard.new(ids.popup).anchor("top_center").open_delay(150).close_delay(0).trigger(lit).content(this.hotTip === optionId ? hoverCardPopup(label) : div());
 	}
 	fieldLabelIcon(id, icon, label, t) {
-		return this.tip(hoverCardIds("control", id, this.settingsContext !== void 0), id, label, div().size(18).flex_none().flex().items_center().justify_center().accessibility_label(label).child(svg(`mods/orca-assets/${icon}`).size(12).flex_none().text_color(t.foreground)));
+		return this.tip(hoverCardIds("control", id, this.settingsContext !== void 0), id, label, div().size(18).flex_none().flex().items_center().justify_center().accessibility_label(label).child(svg(`${PRODUCT_ASSET_PREFIX__ASSETS}${icon}`).size(12).flex_none().text_color(t.foreground)));
 	}
 	agentIcon(t) {
 		const p = this.context();
 		const file = AGENT_LOGO_ICON_FILES[this.key];
-		if (file) return svg(`mods/orca-assets/${file}`).size(18).text_color(t.foreground);
+		if (file) return svg(`${PRODUCT_ASSET_PREFIX__ASSETS}${file}`).size(18).text_color(t.foreground);
 		const path = String(p.icon ?? "");
 		if (path) return svg(path).size(18).text_color(t.foreground);
-		return svg("mods/orca-assets/bot.svg").size(18).text_color(t.muted);
+		return svg(PRODUCT_ASSET__BOT_SVG).size(18).text_color(t.muted);
 	}
 	providerRow(t, responsive = false) {
 		const space = launchSpace(this.context());
@@ -824,7 +824,7 @@ var AgentConfigCore = class {
 		return resetDefaultsButton(this.settingsContext, t, (_e, cx) => this.resetLaunchDefaults(cx));
 	}
 	header(t) {
-		return h_flex().h(26).mx(6).mb(2).gap(8).items_center().child(div().text_size(13).font_medium().text_color(t.foreground).child(this.settingsContext ? "Harness CLI arguments" : this.spec.label)).child(div().flex_1()).when(this.models && this.spec.ui?.reset, (el) => el.child(this.resetDefaultsButton(t))).when(this.showSettingsShortcut(), (el) => el.child(IconButton(this.settingsContext ? AGENT_SETTINGS__OPEN_AGENT_SETTINGS_BUTTON_ID : AGENT_LAUNCH_OPTIONS__OPEN_AGENT_SETTINGS_BUTTON_ID, "Open " + this.spec.label + " settings", svg("mods/orca-assets/bot.svg").size(19), {
+		return h_flex().h(26).mx(6).mb(2).gap(8).items_center().child(div().text_size(13).font_medium().text_color(t.foreground).child(this.settingsContext ? "Harness CLI arguments" : this.spec.label)).child(div().flex_1()).when(this.models && this.spec.ui?.reset, (el) => el.child(this.resetDefaultsButton(t))).when(this.showSettingsShortcut(), (el) => el.child(IconButton(this.settingsContext ? AGENT_SETTINGS__OPEN_AGENT_SETTINGS_BUTTON_ID : AGENT_LAUNCH_OPTIONS__OPEN_AGENT_SETTINGS_BUTTON_ID, "Open " + this.spec.label + " settings", svg(PRODUCT_ASSET__BOT_SVG).size(19), {
 			t: {
 				muted: t.muted,
 				foreground: t.foreground,
@@ -941,7 +941,7 @@ var AgentConfigCore = class {
 			...at > 0 ? [this.separator(t)] : [],
 			this.sectionHeading(section.title, t, at === 0),
 			...section.title === "HARNESS CLI ADVANCED ARGUMENTS" && this.collapsedAdvanced ? [] : [this.sectionBody(section, t)]
-		]))).child(h_flex().id(this.settingsContext ? AGENT_SETTINGS__LAUNCH_ACTION_BAR_ID : AGENT_LAUNCH_OPTIONS__LAUNCH_ACTION_BAR_ID).h(34).mx(6).mt(14).px(12).gap(8).items_center().rounded(7).cursor_pointer().role("button").accessibility_label("Launch terminal").bg(t.accent).text_color(t.background).on_click((_e, cx) => this.launch(cx)).child(svg("mods/orca-assets/square-terminal--orca-agent-flyout.svg").size(16).flex_none()).child(div().flex_1().child("Launch terminal")).child(div().flex_none().text_size(13).child("↵")));
+		]))).child(h_flex().id(this.settingsContext ? AGENT_SETTINGS__LAUNCH_ACTION_BAR_ID : AGENT_LAUNCH_OPTIONS__LAUNCH_ACTION_BAR_ID).h(34).mx(6).mt(14).px(12).gap(8).items_center().rounded(7).cursor_pointer().role("button").accessibility_label("Launch terminal").bg(t.accent).text_color(t.background).on_click((_e, cx) => this.launch(cx)).child(svg(PRODUCT_ASSET__SQUARE_TERMINAL_ORCA_AGENT_FLYOUT_SVG).size(16).flex_none()).child(div().flex_1().child("Launch terminal")).child(div().flex_none().text_size(13).child("↵")));
 	}
 };
 var EmptyBase = class {};

@@ -2,7 +2,6 @@ import { themeColor } from "./theme-color.js";
 import { ICON_BUTTON__HOVER_ENABLED, ICON_BUTTON__RADIUS_PX, ICON_BUTTON__SIZE_PX } from "./icon-button-geometry.js";
 import { Button } from "gpui-base";
 
-                                
 const FULL_EXTENT = "full";
 function IconButton(id, label, icon, options) {
 	const { t, active = false, disabled = false, color = themeColor(t.muted), hover = true, hoverBg = themeColor(t.hover), hoverFg = themeColor(t.foreground) } = options;

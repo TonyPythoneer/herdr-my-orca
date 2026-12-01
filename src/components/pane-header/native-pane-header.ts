@@ -98,8 +98,9 @@ import {
   PANE_HEADER__TITLE_TEXT_SIZE_PX,
 } from "../../config/ui-settings/pane-header.js";
 import { PANE_HEADER__AGENT_GROUP_REFRESH_INTERVAL_MS } from "../../config/system-settings/pane-header-policy.js";
+import { PRODUCT_ASSET_PREFIX__PANE_HEADER } from "../../config/definitions/product-assets.js";
 
-const PANE_HEADER_DIR = "mods/orca-pane-header";
+const PANE_HEADER_DIR = PRODUCT_ASSET_PREFIX__PANE_HEADER;
 const POPUP = "popup";
 const BUTTON_ROLE = "button";
 const SPLIT_RIGHT_LABEL = "Split terminal right";
@@ -131,7 +132,7 @@ const AGENT_GROUP_PALETTE = {
   white: PALETTE.white,
   rowHover: PALETTE.agentGroupRowHover,
 } as const;
-const paneHeaderIcon = (name: string): string => `${ASSET_DIR}/${name}--orca-pane-header.svg`;
+const paneHeaderIcon = (name: string): string => `${ASSET_DIR}${name}--orca-pane-header.svg`;
 const ICON = {
   workflow: paneHeaderIcon("workflow"),
   close: paneHeaderIcon("x"),
@@ -243,7 +244,7 @@ export default class Pane extends View {
     return IconButton(
       id,
       label,
-      svg(sharedAsset(`${PANE_HEADER_DIR}/${icon}.svg`)).size(PANE_HEADER__ICON_SIZE_PX),
+      svg(sharedAsset(`${PANE_HEADER_DIR}${icon}.svg`)).size(PANE_HEADER__ICON_SIZE_PX),
       {
         t: themeColors(),
         size: PANE_HEADER__ACTION_BUTTON_SIZE_PX,
@@ -564,12 +565,12 @@ export default class Pane extends View {
 }
 
 const SHARED_ASSET_PATHS: Readonly<Record<string, string>> = Object.freeze({
-  [`${PANE_HEADER_DIR}/close.svg`]: paneHeaderIcon("close"),
-  [`${PANE_HEADER_DIR}/ellipsis.svg`]: paneHeaderIcon("ellipsis"),
-  [`${PANE_HEADER_DIR}/plus.svg`]: paneHeaderIcon("plus"),
-  [`${PANE_HEADER_DIR}/workflow.svg`]: paneHeaderIcon("workflow"),
-  [`${PANE_HEADER_DIR}/x.svg`]: paneHeaderIcon("x"),
+  [`${PANE_HEADER_DIR}close.svg`]: paneHeaderIcon("close"),
+  [`${PANE_HEADER_DIR}ellipsis.svg`]: paneHeaderIcon("ellipsis"),
+  [`${PANE_HEADER_DIR}plus.svg`]: paneHeaderIcon("plus"),
+  [`${PANE_HEADER_DIR}workflow.svg`]: paneHeaderIcon("workflow"),
+  [`${PANE_HEADER_DIR}x.svg`]: paneHeaderIcon("x"),
 });
 function sharedAsset(path: string): string {
-  return SHARED_ASSET_PATHS[path] ?? `${ASSET_DIR}/${path.slice(path.lastIndexOf("/") + 1)}`;
+  return SHARED_ASSET_PATHS[path] ?? `${ASSET_DIR}${path.slice(path.lastIndexOf("/") + 1)}`;
 }

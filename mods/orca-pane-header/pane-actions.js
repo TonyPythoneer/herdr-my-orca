@@ -1,7 +1,6 @@
 import { PANE__COMMAND_ID } from "./pane-commands.js";
 import { run } from "herdr";
 
-                                     
 const focusPane = (pane) => {
 	run(PANE__COMMAND_ID.focus, { pane });
 };

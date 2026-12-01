@@ -3,7 +3,6 @@ import { AGENT } from "./agent-catalog.js";
 import { SESSION_HISTORY__HEAD_BYTES, SESSION_HISTORY__SCAN_COUNT, SESSION_HISTORY__SCAN_TIMEOUT_MS, SESSION_HISTORY__TAIL_BYTES } from "./session-history.js";
 import { exec, run } from "herdr";
 
-                                                     
 const ROLE = {
 	user: "user",
 	assistant: "assistant"

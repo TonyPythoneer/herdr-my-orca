@@ -1,6 +1,8 @@
+import { PRODUCT_ASSET_SOURCE__WELCOME_PAGE__FOLDER_PLUS_SVG, PRODUCT_ASSET_SOURCE__WELCOME_PAGE__GIT_BRANCH_PLUS_SVG, PRODUCT_ASSET__FOLDER_PLUS_ORCA_FILES_SVG, PRODUCT_ASSET__GIT_BRANCH_PLUS_ORCA_LANDING_SVG } from "./config/definitions/product-assets.js";
+
 const WELCOME_PAGE__SHARED_ASSET_PATHS = Object.freeze({
-	"mods/orca-welcome-page/folder-plus.svg": "mods/orca-assets/folder-plus--orca-files.svg",
-	"mods/orca-welcome-page/git-branch-plus.svg": "mods/orca-assets/git-branch-plus--orca-landing.svg"
+	[PRODUCT_ASSET_SOURCE__WELCOME_PAGE__FOLDER_PLUS_SVG]: PRODUCT_ASSET__FOLDER_PLUS_ORCA_FILES_SVG,
+	[PRODUCT_ASSET_SOURCE__WELCOME_PAGE__GIT_BRANCH_PLUS_SVG]: PRODUCT_ASSET__GIT_BRANCH_PLUS_ORCA_LANDING_SVG
 });
 
 export { WELCOME_PAGE__SHARED_ASSET_PATHS };

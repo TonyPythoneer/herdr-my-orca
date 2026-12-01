@@ -1,9 +1,24 @@
+import {
+  PRODUCT_ASSET_SOURCE__SPLIT_MENU__FILE_TEXT_SVG,
+  PRODUCT_ASSET_SOURCE__SPLIT_MENU__FOLDER_SVG,
+  PRODUCT_ASSET_SOURCE__SPLIT_MENU__GIT_BRANCH_SVG,
+  PRODUCT_ASSET_SOURCE__SPLIT_MENU__MINIMIZE_2_SVG,
+  PRODUCT_ASSET_SOURCE__SPLIT_MENU__PANEL_RIGHT_CLOSE_SVG,
+  PRODUCT_ASSET_SOURCE__SPLIT_MENU__X_SVG,
+  PRODUCT_ASSET__FILE_TEXT_ORCA_SPLIT_MENU_SVG,
+  PRODUCT_ASSET__FOLDER_ORCA_FILES_SVG,
+  PRODUCT_ASSET__GIT_BRANCH_ORCA_HEADER_SVG,
+  PRODUCT_ASSET__MINIMIZE_2_ORCA_CONTEXT_MENU_SVG,
+  PRODUCT_ASSET__PANEL_RIGHT_CLOSE_ORCA_CONTEXT_MENU_SVG,
+  PRODUCT_ASSET__X_ORCA_CONTEXT_MENU_SVG,
+} from "./product-assets.js";
 export const SPLIT_MENU__SHARED_ASSET_PATHS: Readonly<Record<string, string>> = Object.freeze({
-  "mods/orca-split-menu/file-text.svg": "mods/orca-assets/file-text--orca-split-menu.svg",
-  "mods/orca-split-menu/folder.svg": "mods/orca-assets/folder--orca-files.svg",
-  "mods/orca-split-menu/git-branch.svg": "mods/orca-assets/git-branch--orca-header.svg",
-  "mods/orca-split-menu/minimize-2.svg": "mods/orca-assets/minimize-2--orca-context-menu.svg",
-  "mods/orca-split-menu/panel-right-close.svg":
-    "mods/orca-assets/panel-right-close--orca-context-menu.svg",
-  "mods/orca-split-menu/x.svg": "mods/orca-assets/x--orca-context-menu.svg",
+  [PRODUCT_ASSET_SOURCE__SPLIT_MENU__FILE_TEXT_SVG]: PRODUCT_ASSET__FILE_TEXT_ORCA_SPLIT_MENU_SVG,
+  [PRODUCT_ASSET_SOURCE__SPLIT_MENU__FOLDER_SVG]: PRODUCT_ASSET__FOLDER_ORCA_FILES_SVG,
+  [PRODUCT_ASSET_SOURCE__SPLIT_MENU__GIT_BRANCH_SVG]: PRODUCT_ASSET__GIT_BRANCH_ORCA_HEADER_SVG,
+  [PRODUCT_ASSET_SOURCE__SPLIT_MENU__MINIMIZE_2_SVG]:
+    PRODUCT_ASSET__MINIMIZE_2_ORCA_CONTEXT_MENU_SVG,
+  [PRODUCT_ASSET_SOURCE__SPLIT_MENU__PANEL_RIGHT_CLOSE_SVG]:
+    PRODUCT_ASSET__PANEL_RIGHT_CLOSE_ORCA_CONTEXT_MENU_SVG,
+  [PRODUCT_ASSET_SOURCE__SPLIT_MENU__X_SVG]: PRODUCT_ASSET__X_ORCA_CONTEXT_MENU_SVG,
 });

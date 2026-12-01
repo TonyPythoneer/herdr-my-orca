@@ -1,0 +1,3 @@
+const TAB_DRAG__EDGE_ZONE_RATIO = .2;
+
+export { TAB_DRAG__EDGE_ZONE_RATIO };

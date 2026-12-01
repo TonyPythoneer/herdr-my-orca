@@ -1,16 +1,16 @@
-import { HERDR__COMMAND_ID } from "./herdr-commands.js";
-import { MOD__ORCA_FLOATING_WORKSPACE_ID, MOD__ORCA_NEW_TAB_MENU_ID } from "./mod-ids.js";
-import { FLOAT_WORKSPACE__AGENT_ID_PREFIX, FLOAT_WORKSPACE__HIDE_BUTTON_ID, FLOAT_WORKSPACE__START_AGENT_BUTTON_ID, FLOAT_WORKSPACE__WORKSPACE_LIST_ID } from "./float-workspace-ids.js";
-import { AGENT } from "./agent-catalog.js";
-import { IconButton } from "./icon-button.js";
-import { themeColor } from "./theme-color.js";
-import { FLOATING_WORKSPACE__AGENT_ICON_SIZE_PX, FLOATING_WORKSPACE__DEFAULT_HEIGHT_PX, FLOATING_WORKSPACE__DEFAULT_WIDTH_PX, FLOATING_WORKSPACE__EMPTY_HEADING_GAP_PX, FLOATING_WORKSPACE__EMPTY_HEADING_HEIGHT_PX, FLOATING_WORKSPACE__EMPTY_HEADING_ICON_SIZE_PX, FLOATING_WORKSPACE__EMPTY_HEADING_LINE_HEIGHT_PX, FLOATING_WORKSPACE__EMPTY_HEADING_PADDING_X_PX, FLOATING_WORKSPACE__EMPTY_HEADING_RADIUS_PX, FLOATING_WORKSPACE__EMPTY_HEADING_TEXT_SIZE_PX, FLOATING_WORKSPACE__EMPTY_ROW_CHORD_LINE_HEIGHT_PX, FLOATING_WORKSPACE__EMPTY_ROW_CHORD_TEXT_SIZE_PX, FLOATING_WORKSPACE__EMPTY_ROW_GAP_PX, FLOATING_WORKSPACE__EMPTY_ROW_HEIGHT_PX, FLOATING_WORKSPACE__EMPTY_ROW_ICON_OPACITY, FLOATING_WORKSPACE__EMPTY_ROW_ICON_SIZE_PX, FLOATING_WORKSPACE__EMPTY_ROW_LINE_HEIGHT_PX, FLOATING_WORKSPACE__EMPTY_ROW_PADDING_X_PX, FLOATING_WORKSPACE__EMPTY_ROW_RADIUS_PX, FLOATING_WORKSPACE__EMPTY_ROW_TEXT_SIZE_PX, FLOATING_WORKSPACE__EMPTY_STATE_GAP_PX, FLOATING_WORKSPACE__EMPTY_WIDTH_PX, FLOATING_WORKSPACE__HEADER_BORDER_WIDTH_PX, FLOATING_WORKSPACE__HEADER_BUTTON_RADIUS_PX, FLOATING_WORKSPACE__HEADER_BUTTON_SIZE_PX, FLOATING_WORKSPACE__HEADER_CLOSE_TEXT_SIZE_PX, FLOATING_WORKSPACE__HEADER_GAP_PX, FLOATING_WORKSPACE__HEADER_HEIGHT_PX, FLOATING_WORKSPACE__HEADER_ICON_SIZE_PX, FLOATING_WORKSPACE__HEADER_PADDING_X_PX, FLOATING_WORKSPACE__HEADER_SUBTITLE_TEXT_SIZE_PX, FLOATING_WORKSPACE__HEADER_TITLE_TEXT_SIZE_PX, FLOATING_WORKSPACE__HEIGHT_MARGIN_PX, FLOATING_WORKSPACE__IDLE_DOT_SIZE_PX, FLOATING_WORKSPACE__LIST_HEADER_BORDER_WIDTH_PX, FLOATING_WORKSPACE__LIST_HEADER_HEIGHT_PX, FLOATING_WORKSPACE__LIST_HEADER_PADDING_LEFT_PX, FLOATING_WORKSPACE__LIST_HEADER_PADDING_RIGHT_PX, FLOATING_WORKSPACE__LIST_HEADER_TEXT_SIZE_PX, FLOATING_WORKSPACE__MIN_HEIGHT_PX, FLOATING_WORKSPACE__MIN_WIDTH_PX, FLOATING_WORKSPACE__NEW_TAB_MENU_WIDTH_PX, FLOATING_WORKSPACE__ROW_GAP_PX, FLOATING_WORKSPACE__ROW_HEIGHT_PX, FLOATING_WORKSPACE__ROW_LINE_HEIGHT_PX, FLOATING_WORKSPACE__ROW_PADDING_LEFT_PX, FLOATING_WORKSPACE__ROW_PADDING_RIGHT_PX, FLOATING_WORKSPACE__ROW_TEXT_SIZE_PX, FLOATING_WORKSPACE__SPINNER_SIZE_PX, FLOATING_WORKSPACE__SPIN_INTERVAL_MS, FLOATING_WORKSPACE__STATE_DOT_SIZE_PX, FLOATING_WORKSPACE__STATUS_ICON_SIZE_PX, FLOATING_WORKSPACE__WIDTH_MARGIN_PX } from "./floating-workspace-layout.js";
-import { FLOATING_WORKSPACE__POLL_INTERVAL_MS } from "./floating-workspace.js";
+import { PRODUCT_ASSET__AGENT_WORKING_SPINNER_SVG, PRODUCT_ASSET__AIDER_SVG, PRODUCT_ASSET__CIRCLE_CHECK_SVG, PRODUCT_ASSET__CURSOR_PNG, PRODUCT_ASSET__DROID_SVG, PRODUCT_ASSET__DSH_PNG, PRODUCT_ASSET__GEMINI_PNG, PRODUCT_ASSET__GROK_PNG, PRODUCT_ASSET__HERMES_PNG, PRODUCT_ASSET__KILO_SVG, PRODUCT_ASSET__MESSAGE_CIRCLE_QUESTION_SVG, PRODUCT_ASSET__MINUS_ORCA_FLOAT_WORKSPACE_SVG, PRODUCT_ASSET__OMP_SVG, PRODUCT_ASSET__PLUS_ORCA_FLOAT_WORKSPACE_SVG, PRODUCT_ASSET__QODER_PNG, PRODUCT_ASSET__TERMINAL_SQUARE_SVG } from "./config/definitions/product-assets.js";
+import { HERDR__COMMAND_ID } from "./config/definitions/herdr-commands.js";
+import { MOD__ORCA_FLOATING_WORKSPACE_ID, MOD__ORCA_NEW_TAB_MENU_ID } from "./config/definitions/mod-ids.js";
+import { FLOAT_WORKSPACE__AGENT_ID_PREFIX, FLOAT_WORKSPACE__HIDE_BUTTON_ID, FLOAT_WORKSPACE__START_AGENT_BUTTON_ID, FLOAT_WORKSPACE__WORKSPACE_LIST_ID } from "./config/definitions/ui-ids/float-workspace-ids.js";
+import { AGENT } from "./config/definitions/agent-catalog.js";
+import { IconButton } from "./primitives/icon-button.js";
+import { themeColor } from "./primitives/theme-color.js";
+import { FLOATING_WORKSPACE__EMPTY_ROW_ICON_OPACITY, FLOATING_WORKSPACE__SPIN_INTERVAL_MS } from "./config/ui-settings/floating-workspace-layout.js";
+import { FLOATING_WORKSPACE__POLL_INTERVAL_MS } from "./config/system-settings/floating-workspace.js";
 import { View, div, image, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { agents, keys, nextCommand, openOverlay, run, setShared, spaces, theme } from "herdr";
 
-                                                                 
 const MOD = MOD__ORCA_FLOATING_WORKSPACE_ID;
 const IDLE_ALPHA = "66";
 const LIST_BAR_ALPHA = "99";
@@ -21,9 +21,9 @@ const CHORD_ACTION_NEW_TAB = "orca-header.new-tab";
 const SHARED_OPEN = `${MOD}.open`;
 const SHARED_ATTENTION = `${MOD}.attention`;
 const NEW_TAB_MENU_MOD = MOD__ORCA_NEW_TAB_MENU_ID;
-const TERMINAL_ICON = "mods/orca-assets/terminal-square.svg";
-const MINIMIZE_ICON = "mods/orca-assets/minus--orca-float-workspace.svg";
-const PLUS_ICON = "mods/orca-assets/plus--orca-float-workspace.svg";
+const TERMINAL_ICON = PRODUCT_ASSET__TERMINAL_SQUARE_SVG;
+const MINIMIZE_ICON = PRODUCT_ASSET__MINUS_ORCA_FLOAT_WORKSPACE_SVG;
+const PLUS_ICON = PRODUCT_ASSET__PLUS_ORCA_FLOAT_WORKSPACE_SVG;
 const THEME_TINTED_PROGRAM_LOGO = "mono";
 const SVG_EXTENSION = ".svg";
 const DROID = "droid";
@@ -36,16 +36,16 @@ const OWN_FILL_APPS =                 new Set([
 ]);
 const FLOATING_WORKSPACE_AGENT_LOGO_ICON_PATHS = {
 	[AGENT.codex]: THEME_TINTED_PROGRAM_LOGO,
-	[AGENT.omp]: "mods/orca-assets/omp.svg",
-	[AGENT.gemini]: "mods/orca-assets/gemini.png",
-	[AGENT.cursor]: "mods/orca-assets/cursor.png",
-	[AGENT.grok]: "mods/orca-assets/grok.png",
-	[AGENT.qoder]: "mods/orca-assets/qoder.png",
-	[AGENT.hermes]: "mods/orca-assets/hermes.png",
-	[AGENT["dsh-tui"]]: "mods/orca-assets/dsh.png",
-	[DROID]: "mods/orca-assets/droid.svg",
-	[KILO]: "mods/orca-assets/kilo.svg",
-	[AIDER]: "mods/orca-assets/aider.svg"
+	[AGENT.omp]: PRODUCT_ASSET__OMP_SVG,
+	[AGENT.gemini]: PRODUCT_ASSET__GEMINI_PNG,
+	[AGENT.cursor]: PRODUCT_ASSET__CURSOR_PNG,
+	[AGENT.grok]: PRODUCT_ASSET__GROK_PNG,
+	[AGENT.qoder]: PRODUCT_ASSET__QODER_PNG,
+	[AGENT.hermes]: PRODUCT_ASSET__HERMES_PNG,
+	[AGENT["dsh-tui"]]: PRODUCT_ASSET__DSH_PNG,
+	[DROID]: PRODUCT_ASSET__DROID_SVG,
+	[KILO]: PRODUCT_ASSET__KILO_SVG,
+	[AIDER]: PRODUCT_ASSET__AIDER_SVG
 };
 const withAlpha = (color, alpha) => `${color}${alpha}`;
 function floatTheme(raw) {
@@ -74,9 +74,9 @@ function chordOf(action) {
 }
 function stateDot(status, t) {
 	const box = div().size(10).flex_none().flex().items_center().justify_center();
-	if (status === "working") return box.child(svg("mods/orca-assets/agent-working-spinner.svg").size(6).flex_none().text_color(t.working).spin(FLOATING_WORKSPACE__SPIN_INTERVAL_MS));
-	if (status === "blocked") return box.child(svg("mods/orca-assets/message-circle-question.svg").size(10).flex_none().text_color(t.blocked));
-	if (status === "done") return box.child(svg("mods/orca-assets/circle-check.svg").size(10).flex_none().text_color(t.done));
+	if (status === "working") return box.child(svg(PRODUCT_ASSET__AGENT_WORKING_SPINNER_SVG).size(6).flex_none().text_color(t.working).spin(FLOATING_WORKSPACE__SPIN_INTERVAL_MS));
+	if (status === "blocked") return box.child(svg(PRODUCT_ASSET__MESSAGE_CIRCLE_QUESTION_SVG).size(10).flex_none().text_color(t.blocked));
+	if (status === "done") return box.child(svg(PRODUCT_ASSET__CIRCLE_CHECK_SVG).size(10).flex_none().text_color(t.done));
 	return box.child(div().size(6).rounded_full().flex_none().bg(withAlpha(t.idle, IDLE_ALPHA)));
 }
 function agentLogoIcon(a, t) {

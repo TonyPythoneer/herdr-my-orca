@@ -1,6 +1,5 @@
 import { shared } from "herdr";
 
-                                   
 const _storedCache =                 new Map();
 function stored(key, defaultValue) {
 	try {

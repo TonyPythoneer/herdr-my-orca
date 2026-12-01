@@ -1,17 +1,16 @@
-import { WELCOME_PAGE__SHARED_ASSET_PATHS } from "./welcome-page-assets.js";
-import { HERDR__COMMAND_ID } from "./herdr-commands.js";
-import { MOD__ORCA_NEW_TAB_MENU_ID } from "./mod-ids.js";
-import { DialogButton } from "./dialog-button.js";
-import { themeColor } from "./theme-color.js";
-import { WELCOME_PAGE__ADD_PROJECT_BUTTON_ID, WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID } from "./welcome-page-ids.js";
-import { WELCOME_PAGE__ACTION_BUTTON_GAP_PX, WELCOME_PAGE__ACTION_BUTTON_HEIGHT_PX, WELCOME_PAGE__ACTION_BUTTON_PADDING_X_PX, WELCOME_PAGE__ACTION_BUTTON_RADIUS_PX, WELCOME_PAGE__ACTION_ROW_GAP_PX, WELCOME_PAGE__BRAND_LOGO_ICON_RADIUS_PX, WELCOME_PAGE__BRAND_LOGO_ICON_SIZE_PX, WELCOME_PAGE__BRAND_LOGO_ICON_TEXT_SIZE_PX, WELCOME_PAGE__COLUMN_GAP_PX, WELCOME_PAGE__COLUMN_PADDING_X_PX, WELCOME_PAGE__COLUMN_PADDING_Y_PX, WELCOME_PAGE__COLUMN_WIDTH_PX, WELCOME_PAGE__CREATE_MENU_WIDTH_PX, WELCOME_PAGE__HEADING_TEXT_SIZE_PX, WELCOME_PAGE__ICON_SIZE_PX, WELCOME_PAGE__KEYCAP_HEIGHT_PX, WELCOME_PAGE__KEYCAP_MIN_WIDTH_PX, WELCOME_PAGE__KEYCAP_PADDING_X_PX, WELCOME_PAGE__KEYCAP_PADDING_Y_PX, WELCOME_PAGE__KEYCAP_RADIUS_PX, WELCOME_PAGE__KEYCAP_ROW_GAP_PX, WELCOME_PAGE__SHORTCUT_LIST_GAP_PX, WELCOME_PAGE__SHORTCUT_LIST_MARGIN_TOP_PX, WELCOME_PAGE__SHORTCUT_ROW_GAP_PX, WELCOME_PAGE__SHORTCUT_ROW_WIDTH_PX, WELCOME_PAGE__TEXT_BODY_PX, WELCOME_PAGE__TEXT_SMALL_PX } from "./welcome-page-layout.js";
+import { WELCOME_PAGE__SHARED_ASSET_PATHS } from "./config/definitions/welcome-page-assets.js";
+import { PRODUCT_ASSET_PREFIX__ASSETS, PRODUCT_ASSET_PREFIX__WELCOME_PAGE } from "./config/definitions/product-assets.js";
+import { HERDR__COMMAND_ID } from "./config/definitions/herdr-commands.js";
+import { MOD__ORCA_NEW_TAB_MENU_ID } from "./config/definitions/mod-ids.js";
+import { DialogButton } from "./primitives/dialog-button.js";
+import { themeColor } from "./primitives/theme-color.js";
+import { WELCOME_PAGE__ADD_PROJECT_BUTTON_ID, WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID } from "./config/definitions/ui-ids/welcome-page-ids.js";
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { keys, openOverlay, run, spaces, theme } from "herdr";
 
-                                                     
-const WELCOME_PAGE_ASSET_DIR = "mods/orca-welcome-page";
-const SHARED_ASSET_DIR = "mods/orca-assets";
+const WELCOME_PAGE_ASSET_DIR = PRODUCT_ASSET_PREFIX__WELCOME_PAGE;
+const SHARED_ASSET_DIR = PRODUCT_ASSET_PREFIX__ASSETS;
 const ACTION = {
 	newSpace: HERDR__COMMAND_ID.spaceNew,
 	previousSpace: "space.prev",
@@ -26,7 +25,7 @@ const KEYCAP_BACKGROUND = "#f0f0f00f";
 const BUTTON_BACKGROUND = "#f0f0f012";
 const BUTTON_HOVER_BACKGROUND = "#f0f0f01f";
 function sharedAsset(path) {
-	return WELCOME_PAGE__SHARED_ASSET_PATHS[path] ?? `${SHARED_ASSET_DIR}/${path.slice(path.lastIndexOf("/") + 1)}`;
+	return WELCOME_PAGE__SHARED_ASSET_PATHS[path] ?? `${SHARED_ASSET_DIR}${path.slice(path.lastIndexOf("/") + 1)}`;
 }
 function welcomePageTheme(raw) {
 	return {
@@ -67,7 +66,7 @@ function actionButton({ id, icon, label, onActivate }, t) {
 		bg: BUTTON_BACKGROUND,
 		color: t.foreground,
 		hoverBg: BUTTON_HOVER_BACKGROUND,
-		icon: svg(sharedAsset(`${WELCOME_PAGE_ASSET_DIR}/${icon}.svg`)).size(14).flex_none(),
+		icon: svg(sharedAsset(`${WELCOME_PAGE_ASSET_DIR}${icon}.svg`)).size(14).flex_none(),
 		onActivate
 	});
 }

@@ -1,3 +1,4 @@
+import { PRODUCT_ASSET__CHECK_SVG } from "../config/definitions/product-assets.js";
 import { div, svg, type AbsoluteLength, type Color, type NativeElement } from "gpui-kit";
 import type { ColorTokens } from "gpui-base";
 import { themeColor } from "./theme-color.js";
@@ -11,7 +12,7 @@ import {
 type SelectionColors = Pick<ColorTokens, "accent" | "surface"> & { hover: Color };
 
 const MOTION = { duration: 200, easing: "ease-out" } as const;
-const CHECK_ICON = "mods/orca-assets/check.svg";
+const CHECK_ICON = PRODUCT_ASSET__CHECK_SVG;
 const CHECK_MARK = "✓";
 
 export function hoverHighlight(

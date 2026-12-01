@@ -1,21 +1,21 @@
-import { MOD__ORCA_CONTEXT_MENU_ID, MOD__ORCA_PANE_HEADER_ID } from "./mod-ids.js";
-import { PANE_HEADER__CLOSE_PANE_ID_PREFIX, PANE_HEADER__CLOSE_PANE_TITLE_ID_PREFIX, PANE_HEADER__CLOSE_TAB_FROM_PANE_ID_PREFIX, PANE_HEADER__CLOSE_TAB_FROM_PANE_TITLE_ID_PREFIX, PANE_HEADER__OPEN_PANE_ACTIONS_BUTTON_ID_PREFIX, PANE_HEADER__OPEN_PANE_COMMANDS_ID_PREFIX, PANE_HEADER__ROOT_ID_PREFIX, PANE_HEADER__SPLIT_PANE_DOWN_ID_PREFIX, PANE_HEADER__SPLIT_PANE_RIGHT_FROM_TITLE_ID_PREFIX, PANE_HEADER__SPLIT_PANE_RIGHT_ID_PREFIX } from "./pane-header-ids.js";
-import { IconButton } from "./icon-button.js";
-import { agentGroupMembers, agentGroupMembershipOf, agentGroupSignature, paneAddressOf, paneIsGone } from "./agent-group-membership.js";
-import { PaneDrag } from "./pane-drag.js";
-import { closePaneOrTab, focusPane, splitPane } from "./pane-actions.js";
-import { focusLiveAgent } from "./live-agent-discovery.js";
-import { agentGroupCard, agentGroupChip } from "./agent-group-card.js";
-import { ASSET_DIR } from "./status.js";
-import { themeColor } from "./theme-color.js";
-import { PANE_HEADER__ACTION_ACTIVE_OPACITY, PANE_HEADER__ACTION_BUTTON_RADIUS_PX, PANE_HEADER__ACTION_BUTTON_SIZE_PX, PANE_HEADER__ACTION_CLUSTER_GAP_PX, PANE_HEADER__ACTION_INACTIVE_OPACITY, PANE_HEADER__AGENT_GROUP_POPUP_WIDTH_PX, PANE_HEADER__BORDER_WIDTH_PX, PANE_HEADER__BREADCRUMB_TEXT_SIZE_PX, PANE_HEADER__CLOSE_BUTTON_ICON_SIZE_PX, PANE_HEADER__CLOSE_BUTTON_RADIUS_PX, PANE_HEADER__CLOSE_BUTTON_SIZE_PX, PANE_HEADER__COMMAND_BUTTON_GAP_PX, PANE_HEADER__COMMAND_BUTTON_HEIGHT_PX, PANE_HEADER__COMMAND_BUTTON_HORIZONTAL_PADDING_PX, PANE_HEADER__COMMAND_BUTTON_RADIUS_PX, PANE_HEADER__COMMAND_ICON_TEXT_SIZE_PX, PANE_HEADER__COMMAND_LABEL_TEXT_SIZE_PX, PANE_HEADER__GRIP_COLUMN_COUNT, PANE_HEADER__GRIP_DOT_SIZE_PX, PANE_HEADER__GRIP_GAP_PX, PANE_HEADER__GRIP_ROW_COUNT, PANE_HEADER__HEIGHT_PX, PANE_HEADER__HORIZONTAL_PADDING_PX, PANE_HEADER__ICON_SIZE_PX, PANE_HEADER__INACTIVE_OPACITY, PANE_HEADER__MENU_WIDTH_PX, PANE_HEADER__SPLIT_BUTTON_RADIUS_PX, PANE_HEADER__SPLIT_BUTTON_SIZE_PX, PANE_HEADER__TEXT_SIZE_PX, PANE_HEADER__TITLE_CLOSE_ICON_SIZE_PX, PANE_HEADER__TITLE_CLOSE_RADIUS_PX, PANE_HEADER__TITLE_CLOSE_SIZE_PX, PANE_HEADER__TITLE_CONTENT_GAP_PX, PANE_HEADER__TITLE_GAP_PX, PANE_HEADER__TITLE_HEIGHT_PX, PANE_HEADER__TITLE_HORIZONTAL_PADDING_PX, PANE_HEADER__TITLE_MAX_WIDTH_PX, PANE_HEADER__TITLE_RADIUS_PX, PANE_HEADER__TITLE_TEXT_SIZE_PX } from "./pane-header.js";
-import { PANE_HEADER__AGENT_GROUP_REFRESH_INTERVAL_MS } from "./pane-header-policy.js";
+import { MOD__ORCA_CONTEXT_MENU_ID, MOD__ORCA_PANE_HEADER_ID } from "./config/definitions/mod-ids.js";
+import { PANE_HEADER__CLOSE_PANE_ID_PREFIX, PANE_HEADER__CLOSE_PANE_TITLE_ID_PREFIX, PANE_HEADER__CLOSE_TAB_FROM_PANE_ID_PREFIX, PANE_HEADER__CLOSE_TAB_FROM_PANE_TITLE_ID_PREFIX, PANE_HEADER__OPEN_PANE_ACTIONS_BUTTON_ID_PREFIX, PANE_HEADER__OPEN_PANE_COMMANDS_ID_PREFIX, PANE_HEADER__ROOT_ID_PREFIX, PANE_HEADER__SPLIT_PANE_DOWN_ID_PREFIX, PANE_HEADER__SPLIT_PANE_RIGHT_FROM_TITLE_ID_PREFIX, PANE_HEADER__SPLIT_PANE_RIGHT_ID_PREFIX } from "./config/definitions/ui-ids/pane-header-ids.js";
+import { IconButton } from "./primitives/icon-button.js";
+import { agentGroupMembers, agentGroupMembershipOf, agentGroupSignature, paneAddressOf, paneIsGone } from "./composables/agent-group/agent-group-membership.js";
+import { PaneDrag } from "./composables/pane-header/pane-drag.js";
+import { closePaneOrTab, focusPane, splitPane } from "./services/panes/pane-actions.js";
+import { focusLiveAgent } from "./services/agent-sessions/live-agent-discovery.js";
+import { agentGroupCard, agentGroupChip } from "./components/pane-header/agent-group-card.js";
+import { ASSET_DIR } from "./components/pane-header/status.js";
+import { themeColor } from "./primitives/theme-color.js";
+import { PANE_HEADER__ACTION_INACTIVE_OPACITY, PANE_HEADER__INACTIVE_OPACITY } from "./config/ui-settings/pane-header.js";
+import { PANE_HEADER__AGENT_GROUP_REFRESH_INTERVAL_MS } from "./config/system-settings/pane-header-policy.js";
+import { PRODUCT_ASSET_PREFIX__PANE_HEADER } from "./config/definitions/product-assets.js";
 import { View, div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { closeOverlay, openOverlay, panes, props, spaces, terminals, theme } from "herdr";
 
-                                                   
-const PANE_HEADER_DIR = "mods/orca-pane-header";
+const PANE_HEADER_DIR = PRODUCT_ASSET_PREFIX__PANE_HEADER;
 const POPUP = "popup";
 const BUTTON_ROLE = "button";
 const SPLIT_RIGHT_LABEL = "Split terminal right";
@@ -50,7 +50,7 @@ const AGENT_GROUP_PALETTE = {
 	white: PALETTE.white,
 	rowHover: PALETTE.agentGroupRowHover
 };
-const paneHeaderIcon = (name) => `${ASSET_DIR}/${name}--orca-pane-header.svg`;
+const paneHeaderIcon = (name) => `${ASSET_DIR}${name}--orca-pane-header.svg`;
 const ICON = {
 	workflow: paneHeaderIcon("workflow"),
 	close: paneHeaderIcon("x"),
@@ -139,7 +139,7 @@ var Pane = class extends View {
 		openOverlay(paneMenu(pane, terminal));
 	}
 	button(id, label, icon, action) {
-		return IconButton(id, label, svg(sharedAsset(`${PANE_HEADER_DIR}/${icon}.svg`)).size(12), {
+		return IconButton(id, label, svg(sharedAsset(`${PANE_HEADER_DIR}${icon}.svg`)).size(12), {
 			t: themeColors(),
 			size: 24,
 			radius: 6,
@@ -269,14 +269,14 @@ var Pane = class extends View {
 	}
 };
 const SHARED_ASSET_PATHS = Object.freeze({
-	[`${PANE_HEADER_DIR}/close.svg`]: paneHeaderIcon("close"),
-	[`${PANE_HEADER_DIR}/ellipsis.svg`]: paneHeaderIcon("ellipsis"),
-	[`${PANE_HEADER_DIR}/plus.svg`]: paneHeaderIcon("plus"),
-	[`${PANE_HEADER_DIR}/workflow.svg`]: paneHeaderIcon("workflow"),
-	[`${PANE_HEADER_DIR}/x.svg`]: paneHeaderIcon("x")
+	[`${PANE_HEADER_DIR}close.svg`]: paneHeaderIcon("close"),
+	[`${PANE_HEADER_DIR}ellipsis.svg`]: paneHeaderIcon("ellipsis"),
+	[`${PANE_HEADER_DIR}plus.svg`]: paneHeaderIcon("plus"),
+	[`${PANE_HEADER_DIR}workflow.svg`]: paneHeaderIcon("workflow"),
+	[`${PANE_HEADER_DIR}x.svg`]: paneHeaderIcon("x")
 });
 function sharedAsset(path) {
-	return SHARED_ASSET_PATHS[path] ?? `${"mods/orca-assets"}/${path.slice(path.lastIndexOf("/") + 1)}`;
+	return SHARED_ASSET_PATHS[path] ?? `${ASSET_DIR}${path.slice(path.lastIndexOf("/") + 1)}`;
 }
 
 export { Pane as default };

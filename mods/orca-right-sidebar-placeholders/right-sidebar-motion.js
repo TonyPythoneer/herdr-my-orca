@@ -4,7 +4,6 @@ import { LAYOUT__RIGHT_SIDEBAR_ID } from "./layout-ids.js";
 import { div } from "gpui-kit";
 import { layout, props, shared, theme } from "herdr";
 
-                                                       
 const RIGHT_SIDEBAR_OPEN_KEY = "right-sidebar.openPx";
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 const CONTENT_OVERLAY_FADE_START = .15;

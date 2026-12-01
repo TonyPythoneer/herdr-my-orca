@@ -3,7 +3,6 @@ import { AGENT } from "./agent-catalog.js";
 import { TASKS_FILE, TASKS_VERSION } from "./tasks-storage.js";
 import { appHome, readTextFile, run, setShared, shared, writeTextFile } from "herdr";
 
-                              
 const FILE = `${appHome()}/${TASKS_FILE}`;
 const SHARED = {
 	text: "tasks.text",

@@ -1,13 +1,12 @@
-import { CONTEXT_MENU__ACTION_LABEL, CONTEXT_MENU__COMMAND_ID, CONTEXT_MENU__TARGET_KIND } from "./constants.js";
-import { closeSideTabs } from "./close-sides.js";
-import { closeRows } from "./close-space.js";
+import { CONTEXT_MENU__ACTION_LABEL, CONTEXT_MENU__COMMAND_ID, CONTEXT_MENU__TARGET_KIND } from "./config/ui-settings/context-menu.js";
+import { closeSideTabs } from "./services/tabs/close-sides.js";
+import { closeRows } from "./services/tabs/close-space.js";
 import { groupMenuFacts, workspaceArgs, workspaceIsOpen } from "./workspace-context-menu-actions.js";
 import { tabMenuFacts, unpinnedTabs } from "./tab-context-menu-actions.js";
 import { worktreeFacts } from "./worktree-context-menu.js";
 import { paneMenuFacts } from "./terminal-context-menu-actions.js";
 import { moveTabRows, worktreeRows } from "./context-menu.js";
 
-                                                    
 function terminalRow(label, command, term, tg) {
 	return [
 		label,

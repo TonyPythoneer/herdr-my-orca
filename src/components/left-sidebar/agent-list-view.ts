@@ -1,4 +1,12 @@
 import {
+  PRODUCT_ASSET__BOT_SVG,
+  PRODUCT_ASSET__DOWNLOAD_SVG,
+  PRODUCT_ASSET__FOLDER_ORCA_SIDEBAR_PROJECTS_SVG,
+  PRODUCT_ASSET__HARD_DRIVE_SVG,
+  PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_PNG,
+  PRODUCT_ASSET__SETTINGS_SVG,
+} from "../../config/definitions/product-assets.js";
+import {
   ADD_PROVIDER_SELECTION_KEY,
   PROVIDER_SELECTION_KEY_PREFIX,
 } from "../../config/definitions/agent-settings-selection.js";
@@ -122,7 +130,7 @@ type ProviderState = {
 };
 
 const MOTION = { duration: 200, easing: "ease-out" } as const;
-const LITELLM_ICON = "mods/orca-assets/litellm_favicon_light_32.png";
+const LITELLM_ICON = PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_PNG;
 const LOGO_BUTTON_RIGHT =
   (SidebarUI.SIDEBAR__WIDTH_PX + SidebarUI.AGENT_LIST_ITEM__LOGO_BUTTON_SIZE_PX) / 2;
 const HEALTH_LABEL: Record<string, string | undefined> = {
@@ -267,7 +275,7 @@ function agentLogoButton(
         .justify_center()
         .child(
           s.global
-            ? svg("mods/orca-assets/bot.svg")
+            ? svg(PRODUCT_ASSET__BOT_SVG)
                 .size(SidebarUI.GLOBAL_LOGO__ICON_SIZE_PX)
                 .text_color(t.foreground)
             : div()
@@ -366,7 +374,7 @@ function providerLogo(owner: AgentListOwner, s: ProviderState, t: AgentListTheme
       .child(
         s.src
           ? image(s.src).w(28).h(28).rounded(6)
-          : svg("mods/orca-assets/hard-drive.svg").size(28).text_color(t.muted),
+          : svg(PRODUCT_ASSET__HARD_DRIVE_SVG).size(28).text_color(t.muted),
       )
       .child(
         div()
@@ -483,7 +491,7 @@ function globalAction(owner: AgentListOwner, t: AgentListTheme, label: string): 
     .cursor_pointer()
     .tooltip(label)
     .on_click((_e, cx) => owner.selectAgentList("global", cx))
-    .child(svg("mods/orca-assets/settings.svg").size(12).text_color(t.muted));
+    .child(svg(PRODUCT_ASSET__SETTINGS_SVG).size(12).text_color(t.muted));
 }
 
 function AgentAvailabilitySwitch(
@@ -522,7 +530,7 @@ function installAction(owner: AgentListOwner, row: AgentListRow, t: AgentListThe
     .items_center()
     .justify_center()
     .text_color(t.accent)
-    .child(svg("mods/orca-assets/download.svg").size(14));
+    .child(svg(PRODUCT_ASSET__DOWNLOAD_SVG).size(14));
   const hit = h_flex().w(30).h(27).items_center().justify_center().child(icon);
   const action = row.homepage
     ? Link.new(`${AGENT_SETTINGS__SIDEBAR_INSTALL_AGENT_ID_PREFIX}${row.key}`)
@@ -594,9 +602,7 @@ function agentGroupCollapsibleTrigger(
         .flex()
         .items_center()
         .justify_center()
-        .child(
-          svg("mods/orca-assets/folder--orca-sidebar-projects.svg").size(25).text_color(t.accent),
-        )
+        .child(svg(PRODUCT_ASSET__FOLDER_ORCA_SIDEBAR_PROJECTS_SVG).size(25).text_color(t.accent))
         .child(badge),
     );
 }
@@ -841,7 +847,7 @@ function modelProviderGroup(
       .flex()
       .items_center()
       .justify_center()
-      .child(svg("mods/orca-assets/hard-drive.svg").size(12).text_color(t.muted)),
+      .child(svg(PRODUCT_ASSET__HARD_DRIVE_SVG).size(12).text_color(t.muted)),
     t,
   );
   const list = v_flex()
