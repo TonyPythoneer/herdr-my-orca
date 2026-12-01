@@ -4,7 +4,6 @@ import { errorMessage } from "./option-json.js";
 import { catalogEntry, currentCatalogModels } from "./model-catalog.js";
 import { appHome, exec, home, readTextFile, writeTextFile } from "herdr";
 
-                                                   
 const parseSavedAgentSettings = (snapshot, agentKey) => {
 	const all = JSON.parse(snapshot ?? "{}");
 	return {

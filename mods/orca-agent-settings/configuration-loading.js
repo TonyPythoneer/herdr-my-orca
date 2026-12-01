@@ -1,6 +1,5 @@
 import { isFresh } from "./model-catalog.js";
 
-                                                        
 async function loadAgentConfiguration(steps, cx) {
 	try {
 		const stored = await steps.read();

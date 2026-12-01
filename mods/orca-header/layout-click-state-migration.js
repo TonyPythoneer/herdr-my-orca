@@ -1,7 +1,6 @@
 import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { appHome, layout, readTextFile, run } from "herdr";
 
-                                                       
 const LEGACY_LAYOUT_ID = {
 	header: "header-tab-bar",
 	"sidebar-top": "left-sidebar-navigation",

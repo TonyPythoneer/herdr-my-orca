@@ -1,0 +1,8 @@
+const BOTTOM_STATUS_BAR__FLOATING_WORKSPACE_TRIGGER_ID = "bottom-status-bar--floating-workspace-trigger";
+const BOTTOM_STATUS_BAR__CORE_UPDATING_SEGMENT_ID = "bottom-status-bar--core-updating-segment";
+const BOTTOM_STATUS_BAR__CORE_UPDATE_FAILED_SEGMENT_ID = "bottom-status-bar--core-update-failed-segment";
+const BOTTOM_STATUS_BAR__APP_UPDATE_READY_SEGMENT_ID = "bottom-status-bar--app-update-ready-segment";
+const BOTTOM_STATUS_BAR__HOSTS_SEGMENT_ID = "bottom-status-bar--hosts-segment";
+const BOTTOM_STATUS_BAR__REFRESH_USAGE_BUTTON_ID = "bottom-status-bar--refresh-usage-button";
+
+export { BOTTOM_STATUS_BAR__APP_UPDATE_READY_SEGMENT_ID, BOTTOM_STATUS_BAR__CORE_UPDATE_FAILED_SEGMENT_ID, BOTTOM_STATUS_BAR__CORE_UPDATING_SEGMENT_ID, BOTTOM_STATUS_BAR__FLOATING_WORKSPACE_TRIGGER_ID, BOTTOM_STATUS_BAR__HOSTS_SEGMENT_ID, BOTTOM_STATUS_BAR__REFRESH_USAGE_BUTTON_ID };

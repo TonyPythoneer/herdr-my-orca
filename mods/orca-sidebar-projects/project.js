@@ -1,6 +1,5 @@
 import { appHome, exec } from "herdr";
 
-                                   
 const PALETTE = [
 	["#9ca3af", "#4b5563"],
 	["#f87171", "#dc2626"],

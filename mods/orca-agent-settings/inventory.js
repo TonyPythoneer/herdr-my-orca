@@ -4,7 +4,6 @@ import { checkArgs, commandCheckScript, executableNames, parseCommandCheck } fro
 import { MANAGER_PATH, PROGRAMS_PATH, readSettingsFile } from "./persistence.js";
 import { exec, knownAgents } from "herdr";
 
-                                           
 function splitInventory(agents, disabled =                 new Set()) {
 	const withEnabled = (agents ?? []).map((agent) => ({
 		...agent,

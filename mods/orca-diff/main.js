@@ -1,17 +1,16 @@
-import { PANE__COMMAND_ID } from "./pane-commands.js";
-import { MOD__ORCA_DIFF_ID } from "./mod-ids.js";
-import { DIFF__CLOSE_BUTTON_ID } from "./diff-ids.js";
-import { DIFF_ROW_KIND, diffRows } from "./diff-rows.js";
-import { DIFF_VIEWER__RELOAD_INTERVAL_MS } from "./diff-viewer.js";
-import { diffBody } from "./diff.js";
-import { IconButton } from "./icon-button.js";
-import { themeColor } from "./theme-color.js";
-import { SECTION, UNTRACKED_STATUS, loadDiff } from "./diff-data.js";
+import { PANE__COMMAND_ID } from "./config/definitions/pane-commands.js";
+import { MOD__ORCA_DIFF_ID } from "./config/definitions/mod-ids.js";
+import { DIFF__CLOSE_BUTTON_ID } from "./config/definitions/ui-ids/diff-ids.js";
+import { DIFF_ROW_KIND, diffRows } from "./services/source-control/diff-rows.js";
+import { DIFF_VIEWER__RELOAD_INTERVAL_MS } from "./config/system-settings/diff-viewer.js";
+import { diffBody } from "./components/diff/diff-body.js";
+import { IconButton } from "./primitives/icon-button.js";
+import { themeColor } from "./primitives/theme-color.js";
+import { SECTION, loadDiff } from "./services/source-control/diff-data.js";
 import { View, div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { exec, focused, nextCommand, panes, props, run, settings, shared, theme } from "herdr";
 
-                                     
 const MOD = MOD__ORCA_DIFF_ID;
 function diffWidth(rows) {
 	return Math.max(300, ...rows.map((row) => (row.text.length + 1) * 7 + 50));

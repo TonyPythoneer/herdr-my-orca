@@ -1,7 +1,6 @@
 import { AGENT } from "./agent-catalog.js";
 import { SESSION_HISTORY__PROJECT_SCOPE_CACHE_STORAGE_KEY } from "./session-history.js";
 
-                                               
 const SCOPE = {
 	workspace: "workspace",
 	project: "project",

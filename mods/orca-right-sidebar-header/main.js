@@ -1,18 +1,18 @@
-import { isGitWorkTree } from "./git-repository-check.js";
-import { RIGHT_SIDEBAR_HEADER__SHARED_ASSET_PATHS } from "./right-sidebar-header-assets.js";
-import { HERDR__COMMAND_ID } from "./herdr-commands.js";
-import { RIGHT_SIDEBAR__VIEW_SWITCHER_ID } from "./right-sidebar-ids.js";
-import { RIGHT_SIDEBAR_HEADER__PANEL_TOGGLE_BUTTON_ID_PREFIX } from "./right-sidebar-header-ids.js";
-import { LAYOUT__RIGHT_SIDEBAR_CONTENT_ID } from "./layout-ids.js";
-import { defaultVisibleTool, visibleTools } from "./right-sidebar-tool-gating.js";
-import { layoutChildForView, viewCommands, viewForLayoutChild } from "./right-sidebar-tool-views.js";
-import { RIGHT_SIDEBAR_HEADER__GIT_REPOSITORY_CHECK_TTL_MS } from "./right-sidebar-header-policy.js";
-import { RIGHT_SIDEBAR_HEADER__ACTIVE_TINT_OPACITY, RIGHT_SIDEBAR_HEADER__HOVER_TINT_OPACITY } from "./right-sidebar-header-layout.js";
+import { PRODUCT_ASSET_PREFIX__ASSETS, PRODUCT_ASSET_PREFIX__RIGHT_SIDEBAR_HEADER } from "./config/definitions/product-assets.js";
+import { isGitWorkTree } from "./services/source-control/git-repository-check.js";
+import { RIGHT_SIDEBAR_HEADER__SHARED_ASSET_PATHS } from "./config/definitions/right-sidebar-header-assets.js";
+import { HERDR__COMMAND_ID } from "./config/definitions/herdr-commands.js";
+import { RIGHT_SIDEBAR__VIEW_SWITCHER_ID } from "./config/definitions/ui-ids/right-sidebar-ids.js";
+import { RIGHT_SIDEBAR_HEADER__PANEL_TOGGLE_BUTTON_ID_PREFIX } from "./config/definitions/ui-ids/right-sidebar-header-ids.js";
+import { LAYOUT__RIGHT_SIDEBAR_CONTENT_ID } from "./config/definitions/layout-ids.js";
+import { defaultVisibleTool, visibleTools } from "./composables/right-sidebar/right-sidebar-tool-gating.js";
+import { layoutChildForView, viewCommands, viewForLayoutChild } from "./composables/right-sidebar/right-sidebar-tool-views.js";
+import { RIGHT_SIDEBAR_HEADER__GIT_REPOSITORY_CHECK_TTL_MS } from "./config/system-settings/right-sidebar-header-policy.js";
+import { RIGHT_SIDEBAR_HEADER__ACTIVE_TINT_OPACITY, RIGHT_SIDEBAR_HEADER__HOVER_TINT_OPACITY } from "./config/ui-settings/right-sidebar-header-layout.js";
 import { View, div, svg } from "gpui-kit";
 import { Button, h_flex } from "gpui-base";
 import { focused, layout, nextCommand, panes, run, spaces, theme } from "herdr";
 
-                                                              
 function findNode(node, id) {
 	if (!node) return null;
 	if (node.id === id) return node;
@@ -143,7 +143,7 @@ function sidebarViewTrigger(t, { id, icon, title }, isActive) {
 			stack: LAYOUT__RIGHT_SIDEBAR_CONTENT_ID,
 			child
 		});
-	}).child(svg(sharedAsset(`mods/orca-right-sidebar-header/${icon}.svg`)).size(16));
+	}).child(svg(sharedAsset(`${PRODUCT_ASSET_PREFIX__RIGHT_SIDEBAR_HEADER}${icon}.svg`)).size(16));
 }
 function sidebarViewSwitcher(t, tools, active) {
 	return div().id(RIGHT_SIDEBAR__VIEW_SWITCHER_ID).flex_1().min_w(0).flex().items_center().gap(1).p(1).rounded(8).bg(tint(t.foreground, .05)).children(tools.map((tool) => sidebarViewTrigger(t, tool, active === tool.id)));
@@ -183,7 +183,7 @@ var RightSidebarHeader = class extends View {
 	}
 };
 function sharedAsset(path) {
-	return RIGHT_SIDEBAR_HEADER__SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
+	return RIGHT_SIDEBAR_HEADER__SHARED_ASSET_PATHS[path] ?? `${"mods/orca-assets/"}${path.slice(path.lastIndexOf("/") + 1)}`;
 }
 
 export { RightSidebarHeader as default };

@@ -1,22 +1,22 @@
-import { CONTEXT_MENU__SHARED_ASSET_PATHS } from "./context-menu-assets.js";
-import { MOD__ORCA_HANDOFF_ID, MOD__ORCA_HEADER_ID, MOD__ORCA_SPLIT_MENU_ID, MOD__ORCA_WORKTREE_ID } from "./mod-ids.js";
-import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "./keyboard.js";
-import { CONTEXT_MENU__COMMAND_ID_PREFIX, CONTEXT_MENU__ROOT_ID } from "./context-menu-ids.js";
-import { copyText } from "./clip.js";
-import { classifyCheckout } from "./checkout-kind.js";
-import { closeSideTabs } from "./close-sides.js";
-import { itemIdentity, section } from "./context-menu.js";
-import { closeOthersTabIds, closeTab as closeTab$1, deleteTabsConfirmation, moveTabToSplit, owningSpace, panesOfTab, tabsOf, unpinnedTabs, unsplitToTab } from "./tab-context-menu-actions.js";
-import { items } from "./context-menu-items.js";
-import { themeColor } from "./theme-color.js";
-import { CONTEXT_MENU__ACTION_LABEL, CONTEXT_MENU__COMMAND_ID, CONTEXT_MENU__CONFIRM_DIALOG_SIZE_PX, CONTEXT_MENU__CONFIRM_KIND, CONTEXT_MENU__DESTRUCTIVE_COLOR, CONTEXT_MENU__FORK_DIALOG_SIZE_PX, CONTEXT_MENU__HANDOFF_DIALOG_SIZE_PX, CONTEXT_MENU__ICON_SIZE_PX, CONTEXT_MENU__INDENTED_ROW_PADDING_LEFT_PX, CONTEXT_MENU__OVERLAY_KIND, CONTEXT_MENU__ROOT_PADDING_PX, CONTEXT_MENU__ROOT_TEXT_SIZE_PX, CONTEXT_MENU__ROW_GAP_PX, CONTEXT_MENU__ROW_HEIGHT_PX, CONTEXT_MENU__ROW_HORIZONTAL_PADDING_PX, CONTEXT_MENU__ROW_RADIUS_PX, CONTEXT_MENU__SECTION_LABEL_PADDING_PX, CONTEXT_MENU__SECTION_LABEL_TEXT_SIZE_PX, CONTEXT_MENU__SEPARATOR_MARGIN_Y_PX, CONTEXT_MENU__SHORTCUT_PADDING_LEFT_PX, CONTEXT_MENU__TAB_HEADER_GAP_PX, CONTEXT_MENU__TAB_HEADER_PADDING_PX, CONTEXT_MENU__TAB_HEADER_PIN_ICON_SIZE_PX, CONTEXT_MENU__TAB_HEADER_PIN_PADDING_PX, CONTEXT_MENU__TAB_HEADER_PIN_RADIUS_PX, CONTEXT_MENU__TAB_HEADER_TITLE_GAP_PX, CONTEXT_MENU__TAB_HEADER_TITLE_TEXT_SIZE_PX, CONTEXT_MENU__TAB_HEADER_WHERE_TEXT_SIZE_PX, CONTEXT_MENU__TAB_ROW_HEIGHT_PX, CONTEXT_MENU__TARGET_KIND, CONTEXT_MENU__WORKTREE_CONFIRM_DIALOG_SIZE_PX, CONTEXT_MENU__WORKTREE_PICKER_DIALOG_SIZE_PX } from "./constants.js";
-import { closeGroup, copyName as copyName$1, copyPath as copyPath$1, forgetProject, openTerminalInSpace, toggleUnread, workspaceFolder } from "./workspace-context-menu-actions.js";
-import { closeSplitPanes as closeSplitPanes$1, copyContext as copyContext$1, focusPane, readTerminalBuffer, runPaneCommand, splitPane as splitPane$1, splitThenSwap as splitThenSwap$1, swapPane, writeTerminalInput, zoomPane } from "./terminal-context-menu-actions.js";
+import { PRODUCT_ASSET_PREFIX__ASSETS, PRODUCT_ASSET_PREFIX__CONTEXT_MENU, PRODUCT_ASSET__PIN_SVG } from "./config/definitions/product-assets.js";
+import { CONTEXT_MENU__SHARED_ASSET_PATHS } from "./config/definitions/context-menu-assets.js";
+import { MOD__ORCA_HANDOFF_ID, MOD__ORCA_HEADER_ID, MOD__ORCA_SPLIT_MENU_ID, MOD__ORCA_WORKTREE_ID } from "./config/definitions/mod-ids.js";
+import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "./config/system-settings/keyboard.js";
+import { CONTEXT_MENU__COMMAND_ID_PREFIX, CONTEXT_MENU__ROOT_ID } from "./config/definitions/ui-ids/context-menu-ids.js";
+import { copyText } from "./services/desktop/clip.js";
+import { classifyCheckout } from "./services/source-control/checkout-kind.js";
+import { closeSideTabs } from "./services/tabs/close-sides.js";
+import { itemIdentity, section } from "./components/context-menu/context-menu.js";
+import { closeOthersTabIds, closeTab as closeTab$1, deleteTabsConfirmation, moveTabToSplit, owningSpace, panesOfTab, tabsOf, unpinnedTabs, unsplitToTab } from "./services/tabs/tab-context-menu-actions.js";
+import { items } from "./components/context-menu/context-menu-items.js";
+import { themeColor } from "./primitives/theme-color.js";
+import { CONTEXT_MENU__ACTION_LABEL, CONTEXT_MENU__COMMAND_ID, CONTEXT_MENU__CONFIRM_DIALOG_SIZE_PX, CONTEXT_MENU__CONFIRM_KIND, CONTEXT_MENU__DESTRUCTIVE_COLOR, CONTEXT_MENU__FORK_DIALOG_SIZE_PX, CONTEXT_MENU__HANDOFF_DIALOG_SIZE_PX, CONTEXT_MENU__OVERLAY_KIND, CONTEXT_MENU__SECTION_LABEL_PADDING_PX, CONTEXT_MENU__TAB_HEADER_PADDING_PX, CONTEXT_MENU__TARGET_KIND, CONTEXT_MENU__WORKTREE_CONFIRM_DIALOG_SIZE_PX, CONTEXT_MENU__WORKTREE_PICKER_DIALOG_SIZE_PX } from "./config/ui-settings/context-menu.js";
+import { closeGroup, copyName as copyName$1, copyPath as copyPath$1, forgetProject, openTerminalInSpace, toggleUnread, workspaceFolder } from "./services/workspaces/workspace-context-menu-actions.js";
+import { closeSplitPanes as closeSplitPanes$1, copyContext as copyContext$1, focusPane, readTerminalBuffer, runPaneCommand, splitPane as splitPane$1, splitThenSwap as splitThenSwap$1, swapPane, writeTerminalInput, zoomPane } from "./services/terminals/terminal-context-menu-actions.js";
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { closeOverlay, keys, openOverlay, panes, props, run, spaces, theme } from "herdr";
 
-                                                     
 function menuProps() {
 	return props();
 }
@@ -31,7 +31,7 @@ function menuTheme() {
 	};
 }
 function iconPath(name) {
-	return sharedAsset(`mods/orca-context-menu/${name}.svg`);
+	return sharedAsset(`${PRODUCT_ASSET_PREFIX__CONTEXT_MENU}${name}.svg`);
 }
 function arrowIcon(args) {
 	return `arrow-${args?.direction ?? "right"}`;
@@ -139,7 +139,7 @@ function contextHeader(p, t) {
 	if (!tab) return div();
 	const label = tabLabel(tab, leadPane(tab.id));
 	const where = [space?.name, space?.branch].filter(Boolean).join(" · ");
-	return v_flex().px(CONTEXT_MENU__TAB_HEADER_PADDING_PX.x).pt(CONTEXT_MENU__TAB_HEADER_PADDING_PX.top).pb(CONTEXT_MENU__TAB_HEADER_PADDING_PX.bottom).gap(3).child(h_flex().items_center().gap(7).child(div().flex_1().min_w(0).truncate().text_size(13).font_semibold().text_color(t.foreground).child(label)).when(Boolean(tab.settled), (el) => el.child(h_flex().flex_none().items_center().justify_center().p(4).rounded(5).border_1().border_color(t.border).child(svg("mods/orca-assets/pin.svg").size(10).text_color(t.muted))))).when(Boolean(where), (el) => el.child(div().truncate().text_size(10).text_color(t.muted).child(where)));
+	return v_flex().px(CONTEXT_MENU__TAB_HEADER_PADDING_PX.x).pt(CONTEXT_MENU__TAB_HEADER_PADDING_PX.top).pb(CONTEXT_MENU__TAB_HEADER_PADDING_PX.bottom).gap(3).child(h_flex().items_center().gap(7).child(div().flex_1().min_w(0).truncate().text_size(13).font_semibold().text_color(t.foreground).child(label)).when(Boolean(tab.settled), (el) => el.child(h_flex().flex_none().items_center().justify_center().p(4).rounded(5).border_1().border_color(t.border).child(svg(PRODUCT_ASSET__PIN_SVG).size(10).text_color(t.muted))))).when(Boolean(where), (el) => el.child(div().truncate().text_size(10).text_color(t.muted).child(where)));
 }
 const CLOSE_ROW_COMMANDS = [
 	CONTEXT_MENU__COMMAND_ID.tabClose,
@@ -397,7 +397,7 @@ var Menu = class extends View {
 	}
 };
 function sharedAsset(path) {
-	return CONTEXT_MENU__SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
+	return CONTEXT_MENU__SHARED_ASSET_PATHS[path] ?? `${"mods/orca-assets/"}${path.slice(path.lastIndexOf("/") + 1)}`;
 }
 
 export { closeRow, Menu as default, isDestructive, keyHint, menuIcon, shortcut };

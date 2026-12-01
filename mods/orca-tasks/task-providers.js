@@ -1,6 +1,5 @@
 import { AGENT } from "./agent-catalog.js";
 
-                                           
 const TASK_PROVIDERS = [AGENT.claude, AGENT.codex];
 const TASK_FIVE_HOUR_WINDOW = "h5";
 const TASK_WINDOW_LABELS = {

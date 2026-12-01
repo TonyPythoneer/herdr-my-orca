@@ -1,3 +1,5 @@
+import { PRODUCT_OUTPUT__LITELLM_GATEWAY_SCRIPT, PRODUCT_OUTPUT__PI_PROVIDER_SCRIPT } from "./config/definitions/product-assets.js";
+
 const EFFORT_LABEL = {
 	"": "Default",
 	off: "Off",
@@ -19,8 +21,8 @@ const MODEL_CATALOG__SCHEMA_VERSION = 4;
 const AGENT_CONFIGURATION_FILE = "agent-config.json";
 const MODEL_GATEWAY_FILE = "model-gateway.json";
 const AGENT_MANAGER_FILE = "agent-manager.json";
-const LITELLM_GATEWAY_SCRIPT = "mods/orca-agent-launch-options/litellm_gateway.py";
-const PI_PROVIDER_SCRIPT = "mods/orca-agent-launch-options/pi-provider.js";
+const LITELLM_GATEWAY_SCRIPT = PRODUCT_OUTPUT__LITELLM_GATEWAY_SCRIPT;
+const PI_PROVIDER_SCRIPT = PRODUCT_OUTPUT__PI_PROVIDER_SCRIPT;
 const AGENT_LOGO_ICON_FILES = {
 	claude: "claude.svg",
 	codex: "codex--orca-header.svg",

@@ -1,3 +1,4 @@
+import { PRODUCT_ASSET__SAVE_SVG } from "./config/definitions/product-assets.js";
 import { IconButton } from "./icon-button.js";
 import { AGENT_LAUNCH_OPTIONS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX } from "./agent-launch-options-ids.js";
 import { AGENT_SETTINGS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX } from "./agent-settings-ids.js";
@@ -6,7 +7,6 @@ import { div, svg } from "gpui-kit";
 import { Textarea, h_flex, v_flex } from "gpui-base";
 import { settings } from "herdr";
 
-                                               
 function jsonValidationBadge(editor, danger, t) {
 	if (editor.error) return {
 		text: `Invalid JSON · line ${editor.error.line}`,
@@ -31,7 +31,7 @@ function optionEditorInput(editor, t, json, mono, danger) {
 	return v_flex().mx(6).rounded(8).border_1().border_color(editor.error ? danger : t.border).bg(t.raised).child((json ? div().px(8).py(6).font_family(mono) : div().px(8).py(6)).child((json ? Textarea.new(editor.input).w_full().font_family(mono) : Textarea.new(editor.input).w_full()).text_size(json ? 11 : 12).text_color(t.foreground).bg("#00000000")));
 }
 function saveOptionEditorButton(menu, id, t) {
-	return IconButton(`${menu.settingsContext ? AGENT_SETTINGS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX : AGENT_LAUNCH_OPTIONS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX}${id}`, "Save", svg("mods/orca-assets/save.svg").size(14), {
+	return IconButton(`${menu.settingsContext ? AGENT_SETTINGS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX : AGENT_LAUNCH_OPTIONS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX}${id}`, "Save", svg(PRODUCT_ASSET__SAVE_SVG).size(14), {
 		t,
 		size: 22,
 		radius: 5,

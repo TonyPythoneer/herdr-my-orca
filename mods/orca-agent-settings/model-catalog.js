@@ -4,7 +4,6 @@ import { AGENT_CLI__TIMEOUT_MS, MODEL_CATALOG__TTL_MS } from "./agent-launch-pol
 import { MODEL_CATALOG__SCHEMA_VERSION } from "./agent-launch-storage.js";
 import { exec } from "herdr";
 
-                                             
 const catalogEntry = (all, key) => all.catalog?.[key];
 const currentCatalogModels = (cached) => cached?.schema === 4 ? cached.models : null;
 const isFresh = (cached, cachedModels) => Boolean(cachedModels) && typeof cached?.checkedAt === "number" && Date.now() - cached.checkedAt < 6e5;

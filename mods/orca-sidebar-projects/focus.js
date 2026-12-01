@@ -3,7 +3,6 @@ import { LEFT_SIDEBAR__TYPE_AHEAD_RESET_MS } from "./left-sidebar-focus.js";
 import { div } from "gpui-kit";
 import { setShared, shared } from "herdr";
 
-                                       
 const MODE = "t3-focus";
 const POOL = 64;
 const notify$1 = (view, cx) => {

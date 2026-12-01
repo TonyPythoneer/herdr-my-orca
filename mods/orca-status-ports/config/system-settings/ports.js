@@ -1,0 +1,6 @@
+const PORTS__SCAN_INTERVAL_MS = 3e4;
+const PORTS__CACHE_TTL_MS = 3e4;
+const PORTS__SCAN_SHARED_KEY = "orca-status-ports.scan";
+const PORTS__OVERLAY_SHARED_KEY = "orca-status-ports.overlay";
+
+export { PORTS__CACHE_TTL_MS, PORTS__OVERLAY_SHARED_KEY, PORTS__SCAN_INTERVAL_MS, PORTS__SCAN_SHARED_KEY };

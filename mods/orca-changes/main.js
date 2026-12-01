@@ -1,38 +1,35 @@
-import { PANE__COMMAND_ID } from "./pane-commands.js";
-import { HERDR__COMMAND_ID } from "./herdr-commands.js";
-import { MOD__ORCA_DIFF_ID, MOD__ORCA_FILES_ID } from "./mod-ids.js";
-import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "./keyboard.js";
-import { SOURCE_CONTROL__CHANGES_SECTION_ID, SOURCE_CONTROL__CHANGE_LIST_VIEWPORT_ID, SOURCE_CONTROL__DISCARD_ALL_CONFIRM_BUTTON_ID, SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID, SOURCE_CONTROL__DISCARD_CONFIRM_BUTTON_ID, SOURCE_CONTROL__FORCE_PUSH_CANCEL_BUTTON_ID, SOURCE_CONTROL__FORCE_PUSH_CONFIRM_BUTTON_ID } from "./source-control-ids.js";
-import { commitAndPush, commitArgs } from "./commit-push.js";
-import { createPr, prepareCreatePr } from "./create-pr.js";
-import { sameOperationTarget } from "./operation-target.js";
-import { ghIn, gitIn, runGit } from "./git-commands.js";
-import { REMOTE_COMMANDS, discardFileCommands, discardPathsInTree, rebaseOntoRemoteBase, resolveConflictFile, runGitSequence, stageAllCommands, stageCommands, unstageCommands } from "./git-operations.js";
-import { commitActionFor } from "./commit-action.js";
-import { isKeepDeletion } from "./change-status.js";
-import { assertDiscardUnchanged, discardSnapshot } from "./discard-snapshot.js";
-import { displayPushDestination, forcePushConfirmed, forcePushTarget, pushConfigured } from "./push-target.js";
-import { loadRepositoryStatus } from "./repository-status.js";
-import { beginOperation, endOperation } from "./operation-state.js";
-import { rightSidebarFrame } from "./right-sidebar-motion.js";
-import { DialogButton } from "./dialog-button.js";
-import { SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX, SOURCE_CONTROL__DISCARD_DIALOG_WIDTH_PX, SOURCE_CONTROL__FORCE_PUSH_DIALOG_WIDTH_PX } from "./source-control-dialogs.js";
-import { SOURCE_CONTROL__DISCARD_LIST_MAX_HEIGHT_PX, SOURCE_CONTROL__NOTE_PADDING_BOTTOM_PX, SOURCE_CONTROL__NOTE_PADDING_X_PX, SOURCE_CONTROL__NOTE_TEXT_SIZE_PX } from "./source-control-layout.js";
-import { SOURCE_CONTROL__MAX_STATUS_ENTRIES_COUNT, SOURCE_CONTROL__REFRESH_INTERVAL_MS } from "./source-control-settings.js";
-import { themeColor } from "./theme-color.js";
-import { dialogShell, windowHandle } from "./dialog-shell.js";
-import { relPath } from "./change-presentation.js";
-import { commitForm } from "./commit-form-view.js";
-import { emptyState, sectionNodes, tooManyBanner } from "./change-list-view.js";
-import { entryMenuView } from "./entry-menu-view.js";
-import { createPrDialog } from "./create-pr-dialog.js";
-import { getMainChangesView, setMainChangesView } from "./main-changes-view.js";
-import { hostProps, key, location } from "./workspace-location.js";
+import { PANE__COMMAND_ID } from "./config/definitions/pane-commands.js";
+import { HERDR__COMMAND_ID } from "./config/definitions/herdr-commands.js";
+import { MOD__ORCA_DIFF_ID, MOD__ORCA_FILES_ID } from "./config/definitions/mod-ids.js";
+import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "./config/system-settings/keyboard.js";
+import { SOURCE_CONTROL__CHANGES_SECTION_ID, SOURCE_CONTROL__CHANGE_LIST_VIEWPORT_ID, SOURCE_CONTROL__DISCARD_ALL_CONFIRM_BUTTON_ID, SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID, SOURCE_CONTROL__DISCARD_CONFIRM_BUTTON_ID, SOURCE_CONTROL__FORCE_PUSH_CANCEL_BUTTON_ID, SOURCE_CONTROL__FORCE_PUSH_CONFIRM_BUTTON_ID } from "./config/definitions/ui-ids/source-control-ids.js";
+import { commitAndPush, commitArgs } from "./services/source-control/commit-push.js";
+import { createPr, prepareCreatePr } from "./services/source-control/create-pr.js";
+import { sameOperationTarget } from "./services/source-control/operation-target.js";
+import { ghIn, gitIn, runGit } from "./services/source-control/git-commands.js";
+import { REMOTE_COMMANDS, discardFileCommands, discardPathsInTree, rebaseOntoRemoteBase, resolveConflictFile, runGitSequence, stageAllCommands, stageCommands, unstageCommands } from "./services/source-control/git-operations.js";
+import { commitActionFor } from "./services/source-control/commit-action.js";
+import { isKeepDeletion } from "./services/source-control/change-status.js";
+import { assertDiscardUnchanged, discardSnapshot } from "./services/source-control/discard-snapshot.js";
+import { displayPushDestination, forcePushConfirmed, forcePushTarget, pushConfigured } from "./services/source-control/push-target.js";
+import { loadRepositoryStatus } from "./services/source-control/repository-status.js";
+import { beginOperation, endOperation } from "./composables/source-control/operation-state.js";
+import { rightSidebarFrame } from "./components/right-sidebar/right-sidebar-motion.js";
+import { DialogButton } from "./primitives/dialog-button.js";
+import { SOURCE_CONTROL__MAX_STATUS_ENTRIES_COUNT, SOURCE_CONTROL__REFRESH_INTERVAL_MS } from "./config/system-settings/source-control.js";
+import { themeColor } from "./primitives/theme-color.js";
+import { dialogShell, windowHandle } from "./components/source-control/dialog-shell.js";
+import { relPath } from "./components/source-control/change-presentation.js";
+import { commitForm } from "./components/source-control/commit-form-view.js";
+import { emptyState, sectionNodes, tooManyBanner } from "./components/source-control/change-list-view.js";
+import { entryMenuView } from "./components/source-control/entry-menu-view.js";
+import { createPrDialog } from "./components/source-control/create-pr-dialog.js";
+import { getMainChangesView, setMainChangesView } from "./components/source-control/main-changes-view.js";
+import { hostProps, key, location } from "./components/source-control/workspace-location.js";
 import { View, div } from "gpui-kit";
 import { InputState, TextareaState, h_flex, v_flex } from "gpui-base";
 import { focused, nextCommand, panes, run, setShared, shared, theme, watchFolder } from "herdr";
 
-                                                         
 const discardCancelButton = (t) => DialogButton(SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID, "Cancel", {
 	t: { foreground: themeColor(t.foreground) },
 	h: 24,

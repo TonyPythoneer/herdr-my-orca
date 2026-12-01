@@ -1,14 +1,13 @@
-import { SPLIT_MENU__SHARED_ASSET_PATHS } from "./split-menu-assets.js";
-import { PANE__COMMAND_ID } from "./pane-commands.js";
-import { MOD__ORCA_CHANGES_ID, MOD__ORCA_FILES_ID } from "./mod-ids.js";
-import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "./keyboard.js";
-import { SPLIT_MENU__CLOSE_SPLIT_PANE_ID, SPLIT_MENU__ROOT_ID, SPLIT_MENU__SPLIT_DOWN_WITH_FILE_BROWSER_ID, SPLIT_MENU__SPLIT_DOWN_WITH_GIT_CHANGES_ID, SPLIT_MENU__SPLIT_IN_FOLDER_DOWN_ID, SPLIT_MENU__SPLIT_IN_FOLDER_RIGHT_ID, SPLIT_MENU__SPLIT_RIGHT_WITH_FILE_BROWSER_ID, SPLIT_MENU__SPLIT_RIGHT_WITH_GIT_CHANGES_ID, SPLIT_MENU__SPLIT_TERMINAL_DOWN_ID, SPLIT_MENU__SPLIT_TERMINAL_LEFT_ID, SPLIT_MENU__SPLIT_TERMINAL_RIGHT_ID, SPLIT_MENU__SPLIT_TERMINAL_UP_ID, SPLIT_MENU__TOGGLE_PANE_EXPANSION_ID } from "./split-menu-ids.js";
-import { SPLIT_MENU__HEADER_HINT_TEXT_SIZE_PX, SPLIT_MENU__HEADER_LABEL_TEXT_SIZE_PX, SPLIT_MENU__HEADER_PADDING_BOTTOM_PX, SPLIT_MENU__HEADER_PADDING_TOP_PX, SPLIT_MENU__HEADER_PADDING_X_PX, SPLIT_MENU__ICON_SIZE_PX, SPLIT_MENU__ROOT_PADDING_PX, SPLIT_MENU__ROOT_TEXT_SIZE_PX, SPLIT_MENU__ROW_GAP_PX, SPLIT_MENU__ROW_HEIGHT_PX, SPLIT_MENU__ROW_LINE_HEIGHT_PX, SPLIT_MENU__ROW_PADDING_X_PX, SPLIT_MENU__ROW_RADIUS_PX, SPLIT_MENU__SEPARATOR_HEIGHT_PX, SPLIT_MENU__SEPARATOR_MARGIN_X_PX, SPLIT_MENU__SEPARATOR_MARGIN_Y_PX, SPLIT_MENU__SHORTCUT_PADDING_LEFT_PX, SPLIT_MENU__SHORTCUT_TEXT_SIZE_PX } from "./split-menu-layout.js";
+import { PRODUCT_ASSET_PREFIX__ASSETS, PRODUCT_ASSET_PREFIX__SPLIT_MENU } from "./config/definitions/product-assets.js";
+import { SPLIT_MENU__SHARED_ASSET_PATHS } from "./config/definitions/split-menu-assets.js";
+import { PANE__COMMAND_ID } from "./config/definitions/pane-commands.js";
+import { MOD__ORCA_CHANGES_ID, MOD__ORCA_FILES_ID } from "./config/definitions/mod-ids.js";
+import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "./config/system-settings/keyboard.js";
+import { SPLIT_MENU__CLOSE_SPLIT_PANE_ID, SPLIT_MENU__ROOT_ID, SPLIT_MENU__SPLIT_DOWN_WITH_FILE_BROWSER_ID, SPLIT_MENU__SPLIT_DOWN_WITH_GIT_CHANGES_ID, SPLIT_MENU__SPLIT_IN_FOLDER_DOWN_ID, SPLIT_MENU__SPLIT_IN_FOLDER_RIGHT_ID, SPLIT_MENU__SPLIT_RIGHT_WITH_FILE_BROWSER_ID, SPLIT_MENU__SPLIT_RIGHT_WITH_GIT_CHANGES_ID, SPLIT_MENU__SPLIT_TERMINAL_DOWN_ID, SPLIT_MENU__SPLIT_TERMINAL_LEFT_ID, SPLIT_MENU__SPLIT_TERMINAL_RIGHT_ID, SPLIT_MENU__SPLIT_TERMINAL_UP_ID, SPLIT_MENU__TOGGLE_PANE_EXPANSION_ID } from "./config/definitions/ui-ids/split-menu-ids.js";
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { closeOverlay, panes, pickFolder, props, run, theme } from "herdr";
 
-                                                 
 function destructiveColor() {
 	return theme().appearance === "dark" ? "#ff6568" : "#e40014";
 }
@@ -258,7 +257,7 @@ var SplitMenu = class extends View {
 				this.at = i;
 				cx.notify();
 			}
-		}).on_click((_e, cx) => this.choose(i, cx)).child(svg(sharedAsset(`mods/orca-split-menu/${it.icon}`)).size(14).flex_none().text_color(isRed ? bad : t.muted)).child(div().flex_1().min_w(0).truncate().child(it.label)).child(div().pl(14).flex_none().whitespace_nowrap().text_color(t.muted).text_size(11).child(it.shortcut)));
+		}).on_click((_e, cx) => this.choose(i, cx)).child(svg(sharedAsset(`${PRODUCT_ASSET_PREFIX__SPLIT_MENU}${it.icon}`)).size(14).flex_none().text_color(isRed ? bad : t.muted)).child(div().flex_1().min_w(0).truncate().child(it.label)).child(div().pl(14).flex_none().whitespace_nowrap().text_color(t.muted).text_size(11).child(it.shortcut)));
 	}
 	render() {
 		const t = theme();
@@ -272,7 +271,7 @@ var SplitMenu = class extends View {
 	}
 };
 function sharedAsset(path) {
-	return SPLIT_MENU__SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
+	return SPLIT_MENU__SHARED_ASSET_PATHS[path] ?? `${"mods/orca-assets/"}${path.slice(path.lastIndexOf("/") + 1)}`;
 }
 
 export { SplitMenu as default };

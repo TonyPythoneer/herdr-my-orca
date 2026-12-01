@@ -1,12 +1,11 @@
-import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "./keyboard.js";
-import { DialogButton } from "./dialog-button.js";
-import { themeColor } from "./theme-color.js";
-import { CONFIRM_DIALOG__ACTIONS_GAP_PX, CONFIRM_DIALOG__ACTIONS_TEXT_SIZE_PX, CONFIRM_DIALOG__BUTTON_HEIGHT_PX, CONFIRM_DIALOG__BUTTON_HOVER_OPACITY, CONFIRM_DIALOG__BUTTON_PADDING_X_PX, CONFIRM_DIALOG__HEADER_TITLE_TEXT_SIZE_PX, CONFIRM_DIALOG__HINT_TEXT_SIZE_PX, CONFIRM_DIALOG__RADIUS_PX, CONFIRM_DIALOG__ROOT_GAP_PX, CONFIRM_DIALOG__ROOT_PADDING_PX, CONFIRM_DIALOG__ROOT_TEXT_SIZE_PX } from "./confirm-dialog-layout.js";
+import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "./config/system-settings/keyboard.js";
+import { DialogButton } from "./primitives/dialog-button.js";
+import { themeColor } from "./primitives/theme-color.js";
+import { CONFIRM_DIALOG__BUTTON_HOVER_OPACITY } from "./config/ui-settings/confirm-dialog-layout.js";
 import { View, div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { closeOverlay, props, run, setShared, theme } from "herdr";
 
-                                           
 const ROOT_ID = "confirm";
 const CANCEL_ID = "no";
 const CONFIRM_ID = "yes";

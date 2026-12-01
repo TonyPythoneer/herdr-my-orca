@@ -1,8 +1,7 @@
-import { CONTEXT_MENU__COMMAND_ID, CONTEXT_MENU__EXTERNAL_KEY, CONTEXT_MENU__TARGET_KIND } from "./constants.js";
+import { CONTEXT_MENU__COMMAND_ID, CONTEXT_MENU__EXTERNAL_KEY, CONTEXT_MENU__TARGET_KIND } from "./config/ui-settings/context-menu.js";
 import { LAYOUT__MAIN_CONTENT_ID, LAYOUT__TERMINAL_PAGE_ID } from "./layout-ids.js";
 import { home, run, setShared, spaces } from "herdr";
 
-                                                            
 const LAYOUT_CHILD = {
 	stack: LAYOUT__MAIN_CONTENT_ID,
 	child: LAYOUT__TERMINAL_PAGE_ID

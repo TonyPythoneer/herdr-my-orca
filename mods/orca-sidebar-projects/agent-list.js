@@ -1,7 +1,6 @@
 import { scrolls, viewportHeight } from "./list-viewport.js";
 import { AGENT_LIST_ITEM__LOGO_BUTTON_SIZE_PX, ROW__HEIGHT_PX, SELECTION_INDICATOR__HOVER_HEIGHT_PX, SELECTION_INDICATOR__IDLE_HEIGHT_PX, SELECTION_INDICATOR__SELECTED_HEIGHT_PX, SIDEBAR__WIDTH_PX } from "./sidebar.js";
 
-                                            
 function agentListGeometry(selected = false, hovered = false) {
 	const idleHeight = hovered ? 20 : 10;
 	const height = selected ? 40 : idleHeight;

@@ -1,6 +1,5 @@
 import { setShared, shared } from "herdr";
 
-                                               
 const AGENT_LIST_ORDER_KEY = "rail.order";
 function isStringArray(value) {
 	return Array.isArray(value) && value.every((item) => typeof item === "string");

@@ -3,7 +3,6 @@ import { div } from "gpui-kit";
 import { HoverCard, v_flex } from "gpui-base";
 import { keys, window } from "herdr";
 
-                                     
 function keyOf(action) {
 	const k = keys().find((b) => b.action === action);
 	if (!k?.keys.trim()) return "";

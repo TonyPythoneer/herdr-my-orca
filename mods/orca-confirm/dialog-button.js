@@ -3,7 +3,6 @@ import { DIALOG_BUTTON__DISABLED_OPACITY, DIALOG_BUTTON__HEIGHT_PX, DIALOG_BUTTO
 import { div } from "gpui-kit";
 import { Button } from "gpui-base";
 
-                                  
 function DialogButton(id, label, options) {
 	const { name = label, tooltip = null, disabled = false, onActivate, icon = null } = options;
 	const named = box(id, options).role("button").accessibility_label(name);
