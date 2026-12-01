@@ -4,7 +4,7 @@ import {
   SidebarVisibilityController,
   type SidebarVisibilityEnv,
 } from "../../../src/composables/sidebar-visibility/sidebar-visibility-controller.js";
-import type { LayoutNode } from "../../../src/components/header/types.js";
+import type { LayoutNode } from "../../../src/services/desktop/layout-types.js";
 
 function rig(hidden: boolean) {
   const node: LayoutNode = {

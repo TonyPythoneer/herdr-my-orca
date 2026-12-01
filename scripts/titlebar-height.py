@@ -20,7 +20,7 @@ TRAFFIC_LIGHTS = [12, TITLEBAR_HEIGHT // 2 - 8]
 # equal px (32 and 40 both); cause unknown, re-measure after a Herdr update.
 PANEL_HEAD_OFFSET = -1
 ROWS = {
-    "orca": {"header": 0, "right-sidebar-header": PANEL_HEAD_OFFSET},
+    "orca": {"header-tab-bar": 0, "right-sidebar-header": PANEL_HEAD_OFFSET},
 }
 # Header-like rows this script does not control, shown so a mismatch is easy to spot.
 OTHER = {"bottom-navigation": "layout node", "terminals pane header": "layout `header.height`",

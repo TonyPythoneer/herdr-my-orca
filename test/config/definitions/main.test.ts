@@ -70,6 +70,7 @@ vi.mock("gpui-base", () => {
   return {
     h_flex: () => recorder.builder("h_flex"),
     v_flex: () => recorder.builder("v_flex"),
+    Button: { new: (id: string) => recorder.builder("Button").id(id) },
     TextareaState,
     Textarea: { new: (state: object) => recorder.builder("Textarea", state) },
   };
@@ -145,7 +146,7 @@ const KEY = {
   resets: "tasks.resets",
   request: "tasks.request",
 } as const;
-const SCAN_COMMAND = "orca-status-footer.tasks-scan";
+const SCAN_COMMAND = "orca-bottom-navigation.tasks-scan";
 
 let shared: Record<string, unknown>;
 let published: Record<string, unknown>;
@@ -167,7 +168,7 @@ beforeEach(() => {
   host.__herdrRun = (...args) => {
     commands.push(args);
   };
-  host.__herdrLayout = () => ({ children: [{ id: "center-stack", active: "tasks" }] });
+  host.__herdrLayout = () => ({ children: [{ id: "main-content", active: "tasks-page" }] });
   host.__herdrReadTextFile = async (path) => files.get(path) ?? null;
   host.__herdrWriteTextFile = async (path, text) => {
     files.set(path, text);
@@ -511,7 +512,7 @@ test("the refresh timer redraws only while the tasks page is the active page", (
     },
   });
   view.init({}, timerCx);
-  host.__herdrLayout = () => ({ children: [{ id: "center-stack", active: "terminals" }] });
+  host.__herdrLayout = () => ({ children: [{ id: "main-content", active: "terminal-page" }] });
   tick?.(timerCx);
   host.__herdrLayout = () => ({ children: [{ id: "other", children: [] }] });
   tick?.(timerCx);
@@ -640,7 +641,9 @@ test("the back button returns to the terminals page", () => {
   const handler = clickHandler(new Tasks().render(), "tasks--back-button");
   assert.ok(handler);
   handler({}, {});
-  assert.deepEqual(commands, [["layout.select", { stack: "center-stack", child: "terminals" }]]);
+  assert.deepEqual(commands, [
+    ["layout.select", { stack: "main-content", child: "terminal-page" }],
+  ]);
 });
 
 test("typing in the JSON editor clears the saved note", () => {

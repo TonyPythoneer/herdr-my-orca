@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { beforeEach, test, vi } from "vite-plus/test";
-import PanelHead from "../../../src/components/right-sidebar/native-right-sidebar-header.ts";
-import { VIEW_REVEALS } from "../../../src/composables/right-sidebar/panel-views.ts";
+import RightSidebarHeader from "../../../src/components/right-sidebar/native-right-sidebar-header.ts";
+import { duplicateRecordedIds } from "../recorded-ids.js";
+import { VIEW_REVEALS } from "../../../src/composables/right-sidebar/right-sidebar-tool-views.ts";
 
 type RecordedNode = { n: string; a: unknown[]; c: [string, unknown][] };
 type Spawn = (cx: { notify: () => void }) => unknown;
@@ -104,7 +105,7 @@ const GOLDEN = JSON.parse(
 ) as Golden;
 const REPO = { code: 0, stdout: "/repo\n", stderr: "" };
 const NOT_REPO = { code: 128, stdout: "", stderr: "fatal" };
-const PROBE_TTL = 5000;
+const CHECK_TTL = 5000;
 let now = 1_000_000;
 
 function folderOf(id: string, folder: string, machine: string | null = null) {
@@ -124,7 +125,9 @@ function context() {
 }
 
 function render() {
-  return new PanelHead().render(context()) as unknown as { __node: RecordedNode };
+  const result = new RightSidebarHeader().render(context()) as unknown as { __node: RecordedNode };
+  assert.deepEqual(duplicateRecordedIds(result.__node), []);
+  return result;
 }
 
 function record(node: unknown): unknown {
@@ -182,7 +185,7 @@ function arrange({
   spaces = [],
   panes = [],
   focus = null,
-  active = "files",
+  active = "right-sidebar-explorer",
   layoutPresent = true,
 }: {
   spaces?: unknown;
@@ -195,7 +198,7 @@ function arrange({
   harness.state.panes = panes;
   harness.state.focus = focus;
   harness.state.layout = layoutPresent
-    ? { id: "root", children: [{ id: "right-sidebar-body", active }] }
+    ? { id: "root", children: [{ id: "right-sidebar-content", active }] }
     : undefined;
 }
 
@@ -269,15 +272,17 @@ test("all 13 working-directory locations match the legacy golden", async () => {
     const cx = context();
     renderWithContext(cx);
     for (const job of harness.state.spawned.splice(0)) await drain(job);
-    const probe = harness.state.exec.mock.calls[0];
-    const seen = probe ? { cmd: probe[0], tail: probe[1].slice(-2), options: probe[2] } : null;
+    const spawnedJob = harness.state.exec.mock.calls[0];
+    const seen = spawnedJob
+      ? { cmd: spawnedJob[0], tail: spawnedJob[1].slice(-2), options: spawnedJob[2] }
+      : null;
     assert.deepEqual(seen, GOLDEN.locations[name], name);
     harness.state.spawned.length = 0;
   }
 });
 
 function renderWithContext(cx: ReturnType<typeof context>): void {
-  new PanelHead().render(cx);
+  new RightSidebarHeader().render(cx);
 }
 
 test("repo, folder, and SSH tool IDs match the legacy golden", async () => {
@@ -310,8 +315,8 @@ test("repo, folder, and SSH tool IDs match the legacy golden", async () => {
     harness.state.exec.mockResolvedValue(answer);
     harness.state.spawned.length = 0;
     renderWithContext(context());
-    const probe = harness.state.spawned.shift();
-    if (probe) await drain(probe);
+    const spawnedJob = harness.state.spawned.shift();
+    if (spawnedJob) await drain(spawnedJob);
     shown[name] = buttonIds(record(renderWithContextResult()));
   }
   assert.deepEqual(shown, GOLDEN.tools.byState);
@@ -323,9 +328,9 @@ function renderWithContextResult(): unknown {
 
 test("render trees match legacy goldens for folder and repo states", async () => {
   const states = [
-    ["folderFilesActive", NOT_REPO, "files"],
-    ["folderWorkspacesActive", NOT_REPO, "workspaces"],
-    ["repoChangesActive", REPO, "changes"],
+    ["folderFilesActive", NOT_REPO, "right-sidebar-explorer"],
+    ["folderWorkspacesActive", NOT_REPO, "right-sidebar-attached-worktrees"],
+    ["repoChangesActive", REPO, "right-sidebar-source-control"],
   ] as const;
   for (const [name, answer, active] of states) {
     arrange({
@@ -337,32 +342,32 @@ test("render trees match legacy goldens for folder and repo states", async () =>
     harness.state.exec.mockResolvedValue(answer);
     harness.state.spawned.length = 0;
     render();
-    const probe = harness.state.spawned.shift();
-    if (probe) await drain(probe);
+    const spawnedJob = harness.state.spawned.shift();
+    if (spawnedJob) await drain(spawnedJob);
     assert.deepEqual(record(render()), GOLDEN.render[name], name);
   }
 });
 
-test("a rejected git probe resolves as a folder and repaints once", async () => {
+test("a rejected git check resolves as a folder and repaints once", async () => {
   arrange({ spaces: [folderOf("s1", "/reject")], focus: { pane: "p1", cwd: "/reject" } });
   harness.state.exec.mockRejectedValue(new Error("spawn failed"));
   harness.state.spawned.length = 0;
   render();
   assert.ok(buttonIds(record(render())).includes("changes"));
-  const probe = harness.state.spawned.shift();
-  assert.ok(probe);
-  await drain(probe!);
+  const spawnedJob = harness.state.spawned.shift();
+  assert.ok(spawnedJob);
+  await drain(spawnedJob!);
   assert.equal(harness.state.notifications, 1);
   assert.ok(buttonIds(record(render())).includes("workspaces"));
 });
 
-test("git probes use the complete read-only command arguments", async () => {
+test("git checks use the complete read-only command arguments", async () => {
   arrange({ spaces: [folderOf("s1", "/read-only")], focus: { pane: "p1", cwd: "/read-only" } });
   harness.state.spawned.length = 0;
   render();
-  const probe = harness.state.spawned.shift();
-  assert.ok(probe);
-  await drain(probe!);
+  const spawnedJob = harness.state.spawned.shift();
+  assert.ok(spawnedJob);
+  await drain(spawnedJob!);
   assert.deepEqual(harness.state.exec.mock.calls[0], [
     "git",
     [
@@ -378,7 +383,7 @@ test("git probes use the complete read-only command arguments", async () => {
   ]);
 });
 
-test("git probe cache expires after five seconds and repaints only when its answer changes", async () => {
+test("git check cache expires after five seconds and repaints only when its answer changes", async () => {
   arrange({ spaces: [folderOf("s1", "/cache")], focus: { pane: "p1", cwd: "/cache" } });
   harness.state.exec
     .mockResolvedValueOnce(REPO)
@@ -391,7 +396,7 @@ test("git probe cache expires after five seconds and repaints only when its answ
   render();
   assert.equal(harness.state.spawned.length, 0);
   await drain(first!);
-  now += PROBE_TTL;
+  now += CHECK_TTL;
   render();
   assert.equal(harness.state.spawned.length, 0);
   now += 1;
@@ -400,7 +405,7 @@ test("git probe cache expires after five seconds and repaints only when its answ
   assert.ok(sameAnswer);
   await drain(sameAnswer!);
   assert.equal(harness.state.notifications, 1);
-  now += PROBE_TTL + 1;
+  now += CHECK_TTL + 1;
   render();
   const changedAnswer = harness.state.spawned.shift();
   assert.ok(changedAnswer);
@@ -409,17 +414,17 @@ test("git probe cache expires after five seconds and repaints only when its answ
   assert.equal(harness.state.exec.mock.calls.length, 3);
 });
 
-test("a known folder answer stays visible while its expired probe refreshes", async () => {
+test("a known folder answer stays visible while its expired check refreshes", async () => {
   arrange({ spaces: [folderOf("s1", "/refresh")], focus: { pane: "p1", cwd: "/refresh" } });
   harness.state.exec.mockResolvedValueOnce(NOT_REPO);
   harness.state.spawned.length = 0;
   render();
-  const initialProbe = harness.state.spawned.shift();
-  assert.ok(initialProbe);
-  await drain(initialProbe!);
+  const initialSpawn = harness.state.spawned.shift();
+  assert.ok(initialSpawn);
+  await drain(initialSpawn!);
   assert.ok(buttonIds(record(render())).includes("workspaces"));
 
-  now += PROBE_TTL + 1;
+  now += CHECK_TTL + 1;
   let resolveRefresh: ((value: typeof REPO) => void) | undefined;
   harness.state.exec.mockImplementationOnce(
     () =>
@@ -437,7 +442,7 @@ test("a known folder answer stays visible while its expired probe refreshes", as
   await pendingRefresh;
 });
 
-test("a changed target restarts a pending probe and drops the stale answer", async () => {
+test("a changed target restarts a pending check and drops the stale answer", async () => {
   arrange({ spaces: [folderOf("s1", "/stale-a")], focus: { pane: "p1", cwd: "/stale-a" } });
   let resolveA: ((value: typeof REPO) => void) | undefined;
   let resolveB: ((value: typeof REPO) => void) | undefined;
@@ -489,7 +494,7 @@ test("no folder is a resolved non-repo and null pane/space lists are safe", () =
   assert.equal(harness.state.spawned.length, 1);
 });
 
-test("a missing panel stack uses the default active tab without fallback", () => {
+test("a missing panel stack uses the default active tab without a default-tool spawn", () => {
   arrange({ layoutPresent: false });
   harness.state.spawned.length = 0;
   render();
@@ -500,14 +505,14 @@ test("gated active tabs fall back asynchronously, and visible tabs do not", asyn
   arrange({
     spaces: [folderOf("s1", "/fallback")],
     focus: { pane: "p1", cwd: "/fallback" },
-    active: "changes",
+    active: "right-sidebar-source-control",
   });
   harness.state.exec.mockResolvedValue(NOT_REPO);
   harness.state.spawned.length = 0;
   render();
-  const probe = harness.state.spawned.shift();
-  assert.ok(probe);
-  await drain(probe!);
+  const spawnedJob = harness.state.spawned.shift();
+  assert.ok(spawnedJob);
+  await drain(spawnedJob!);
   harness.state.spawned.length = 0;
   harness.state.calls.length = 0;
   render();
@@ -515,28 +520,28 @@ test("gated active tabs fall back asynchronously, and visible tabs do not", asyn
     harness.state.calls.some(([name]) => name === "layout.select"),
     false,
   );
-  const fallback = harness.state.spawned.find((job) => job.length === 0);
-  assert.ok(fallback);
-  fallback!({
+  const defaultToolSpawn = harness.state.spawned.find((job) => job.length === 0);
+  assert.ok(defaultToolSpawn);
+  defaultToolSpawn!({
     notify: () => {
       harness.state.notifications += 1;
     },
   });
   assert.deepEqual(
     harness.state.calls.filter(([name]) => name === "layout.select").map(([, args]) => args),
-    [[{ stack: "right-sidebar-body", child: "files" }]],
+    [[{ stack: "right-sidebar-content", child: "right-sidebar-explorer" }]],
   );
 
   arrange({
     spaces: [folderOf("s1", "/visible")],
     focus: { pane: "p1", cwd: "/visible" },
-    active: "workspaces",
+    active: "right-sidebar-attached-worktrees",
   });
   harness.state.exec.mockResolvedValue(NOT_REPO);
   harness.state.spawned.length = 0;
   render();
-  const visibleProbe = harness.state.spawned.shift();
-  if (visibleProbe) await drain(visibleProbe);
+  const visibleSpawn = harness.state.spawned.shift();
+  if (visibleSpawn) await drain(visibleSpawn);
   harness.state.spawned.length = 0;
   render();
   assert.equal(
@@ -548,7 +553,7 @@ test("gated active tabs fall back asynchronously, and visible tabs do not", asyn
 test("view commands run in order, unknown commands repaint, and empty commands are ignored", async () => {
   harness.state.commandQueue.push("search", "agents", null, "ports");
   harness.state.spawned.length = 0;
-  new PanelHead().init({}, context());
+  new RightSidebarHeader().init({}, context());
   const loop = harness.state.spawned.shift();
   assert.ok(loop);
   const running = drain(loop!);
@@ -562,10 +567,10 @@ test("view commands run in order, unknown commands repaint, and empty commands a
     ),
     [
       ["layout.show", [{ id: "right-sidebar" }]],
-      ["layout.select", [{ stack: "right-sidebar-body", child: "files" }]],
+      ["layout.select", [{ stack: "right-sidebar-content", child: "right-sidebar-explorer" }]],
       ["orca-files.search", [undefined]],
       ["layout.show", [{ id: "right-sidebar" }]],
-      ["layout.select", [{ stack: "right-sidebar-body", child: "ports" }]],
+      ["layout.select", [{ stack: "right-sidebar-content", child: "right-sidebar-ports" }]],
     ],
   );
   assert.equal(harness.state.notifications, 3);
@@ -576,14 +581,15 @@ test("panel controls expose their IDs, labels, roles, selected state, and click 
   arrange({
     spaces: [folderOf("s1", "/controls")],
     focus: { pane: "p1", cwd: "/controls" },
-    active: "changes",
+    active: "right-sidebar-source-control",
   });
   harness.state.exec.mockResolvedValue(REPO);
   harness.state.spawned.length = 0;
   render();
-  const probe = harness.state.spawned.shift();
-  assert.ok(probe);
-  return drain(probe!).then(() => {
+  const spawnedJob = harness.state.spawned.shift();
+  assert.ok(spawnedJob);
+  return drain(spawnedJob!).then(() => {
+    harness.state.calls.length = 0;
     const root = record(render()) as RecordedNode;
     const controls = buttons(root);
     assert.deepEqual(
@@ -608,7 +614,62 @@ test("panel controls expose their IDs, labels, roles, selected state, and click 
           c.some(([name, args]) => name === "selected" && args[0] === true),
       ),
     );
+    const clickHandlers = harness.state.calls
+      .filter(([name]) => name === "on_click")
+      .map(([, args]) => args[0]);
+    assert.equal(clickHandlers.length, controls.length);
+    harness.state.calls.length = 0;
+    const firstHandler = clickHandlers[0];
+    assert.equal(typeof firstHandler, "function");
+    (firstHandler as (event: unknown, cx: unknown) => void)({}, context());
+    const firstAction = harness.state.calls.filter(([name]) => name === "layout.select");
+    harness.state.calls.length = 0;
+    const secondHandler = clickHandlers[1];
+    assert.equal(typeof secondHandler, "function");
+    (secondHandler as (event: unknown, cx: unknown) => void)({}, context());
+    const secondAction = harness.state.calls.filter(([name]) => name === "layout.select");
+    assert.equal(firstAction.length, 1);
+    assert.equal(secondAction.length, 1);
+    assert.notDeepEqual(firstAction, secondAction);
   });
+});
+
+test("sidebar view trigger left mouse down stops propagation without selecting; click selects once", () => {
+  arrange({
+    spaces: [folderOf("s1", "/controls")],
+    focus: { pane: "p1", cwd: "/controls" },
+    active: "right-sidebar-source-control",
+  });
+  harness.state.exec.mockResolvedValue(REPO);
+  harness.state.spawned.length = 0;
+  render();
+  for (const job of harness.state.spawned.splice(0)) void drain(job);
+
+  const downHandlers = harness.state.calls
+    .filter(([name]) => name === "on_mouse_down")
+    .map(([, args]) => args[1] as (event: unknown, cx: { stop_propagation(): void }) => void);
+  const clickHandlers = harness.state.calls
+    .filter(([name]) => name === "on_click")
+    .map(([, args]) => args[0] as (event: unknown, cx: unknown) => void);
+  assert.ok(downHandlers.length > 0, "no on_mouse_down handlers recorded");
+  assert.ok(clickHandlers.length > 0, "no on_click handlers recorded");
+
+  harness.state.calls.length = 0;
+  const stopped = vi.fn();
+  downHandlers[0]({}, { stop_propagation: stopped });
+  assert.equal(stopped.mock.calls.length, 1);
+  assert.equal(
+    harness.state.calls.filter(([name]) => name === "layout.select").length,
+    0,
+    "left mouse down must not run layout.select",
+  );
+
+  harness.state.calls.length = 0;
+  clickHandlers[0]({}, context());
+  const selects = harness.state.calls.filter(([name]) => name === "layout.select");
+  assert.equal(selects.length, 1, "click must run layout.select exactly once");
+  assert.equal(selects[0]?.[1]?.[0].stack, "right-sidebar-content");
+  assert.ok(typeof selects[0]?.[1]?.[0].child === "string" && selects[0]?.[1]?.[0].child.length > 0);
 });
 
 test("every bridged Orca header key names a registered view reveal", () => {

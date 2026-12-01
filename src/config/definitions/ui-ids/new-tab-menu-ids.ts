@@ -6,3 +6,5 @@ export const NEW_TAB_MENU__OPEN_AGENT_SETTINGS_ID = "new-tab-menu--open-agent-se
 export const NEW_TAB_MENU__BACK_TO_AGENT_LIST_ID = "new-tab-menu--back-to-agent-list";
 export const NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX = "new-tab-menu--new-agent-tab-";
 export const NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX = "new-tab-menu--select-model-";
+export const NEW_TAB_MENU__PREVIOUS_AGENTS_BUTTON_ID = "new-tab-menu--previous-agents-button";
+export const NEW_TAB_MENU__MORE_AGENTS_BUTTON_ID = "new-tab-menu--more-agents-button";

@@ -3563,7 +3563,7 @@
     },
     "orca-right-sidebar-header": {
       "manifest": true,
-      "notes": "Activity targets share main.js:118. Shortcut command bridge at main.js:136–144 and panel-views.js:7–25. Cmd+Shift+E, G and I reveal Explorer, Source Control and sidebar Ports through keys.json:101,103,104. Cmd+Shift+F is the separate Contents search route.",
+      "notes": "Activity targets share main.js:118. Shortcut command bridge at main.js:136–144 and right-sidebar-tool-views.js:7–25. Cmd+Shift+E, G and I reveal Explorer, Source Control and sidebar Ports through keys.json:101,103,104. Cmd+Shift+F is the separate Contents search route.",
       "interactions": [
         {
           "id": "orca-right-sidebar-header.explorer",
@@ -3662,7 +3662,7 @@
           "target": "Cmd+Shift+F",
           "expect": ["afterText Contents query", "absentText Find files"],
           "harness": "missing:keyChord",
-          "notes": "panel-views.js:10 dispatches orca-files.search. cmd can stage the result, but cannot test the physical shortcut."
+          "notes": "right-sidebar-tool-views.js:10 dispatches orca-files.search. cmd can stage the result, but cannot test the physical shortcut."
         }
       ]
     },

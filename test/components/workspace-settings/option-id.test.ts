@@ -3,6 +3,7 @@ import { test, vi } from "vite-plus/test";
 import { callsOf } from "../../stubs/gpui-kit";
 import Nav from "../../../src/components/workspace-settings/native-workspace-settings";
 import { WORKSPACE_OPTIONS__OPTION_ID_PREFIX } from "../../../src/config/definitions/ui-ids/workspace-settings-ids";
+import { duplicateRecordedIds } from "../recorded-ids.js";
 
 type Theme = Parameters<Nav["menuRow"]>[2];
 
@@ -42,16 +43,16 @@ function toRecord(value: unknown): Record<string, unknown> {
   return isRecord(value) ? value : {};
 }
 
-function memoryStorage(store: Map<string, string>, fallback?: Storage): Storage {
+function memoryStorage(store: Map<string, string>, baseStorage?: Storage): Storage {
   return {
     length: 0,
     clear() {},
     key: () => null,
     removeItem() {},
-    getItem: (key) => store.get(key) ?? fallback?.getItem(key) ?? null,
+    getItem: (key) => store.get(key) ?? baseStorage?.getItem(key) ?? null,
     setItem: (key, value) => {
       store.set(key, value);
-      fallback?.setItem(key, value);
+      baseStorage?.setItem(key, value);
     },
   };
 }
@@ -147,4 +148,38 @@ test("projectOrder page non-gap rows have unique ids", () => {
   const rows = nav.pageRows("projectOrder");
   const ids = rows.map((row) => rowId(row, nav)).filter((id): id is string => id !== undefined);
   assert.equal(new Set(ids).size, ids.length, "duplicate ids on projectOrder page");
+});
+
+test("host filter controls keep distinct IDs and apply only their own choice", () => {
+  const { nav, cx, store } = fixture();
+  host.machines = [{ name: "remote" }];
+  const rows = nav.pageRows("hosts");
+  const all = rows.find((row) => row.kind === "hostAll");
+  const remote = rows.find((row) => row.kind === "host" && row.host === "remote");
+  assert.ok(all && remote);
+  const record = (row: typeof all, index: number) => ({
+    n: "div",
+    c: callsOf(nav.menuRow(row, index, theme)) as [string, unknown[]][],
+  });
+  const allControl = record(all, rows.indexOf(all));
+  const remoteControl = record(remote, rows.indexOf(remote));
+  assert.deepEqual(
+    duplicateRecordedIds({
+      c: [
+        ["child", [allControl]],
+        ["child", [remoteControl]],
+      ],
+    }),
+    [],
+  );
+  const activate = (node: typeof allControl) => {
+    const handler = node.c.find(([name]) => name === "on_click")?.[1][0];
+    assert.equal(typeof handler, "function");
+    (handler as (event: unknown, cx: object) => void)({}, cx);
+  };
+
+  activate(remoteControl);
+  assert.notEqual(JSON.parse(store.get(OPTIONS_KEY) ?? "{}").visibleWorkspaceHostIds, null);
+  activate(allControl);
+  assert.equal(JSON.parse(store.get(OPTIONS_KEY) ?? "{}").visibleWorkspaceHostIds, null);
 });

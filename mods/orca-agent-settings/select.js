@@ -1,17 +1,17 @@
-import { ROW, VISIBLE_ROWS, scrolls, viewportHeight } from "./list-viewport.js";
-import { SELECTION_LIST_ITEM__INSET_PX, SELECT_ICON__TEXT_SIZE_PX, SELECT_LABEL__TEXT_SIZE_PX, SELECT_TRIGGER__GAP_PX, SELECT_TRIGGER__HEIGHT_PX, SELECT_TRIGGER__PADDING_X_PX, SELECT_TRIGGER__RADIUS_PX, SELECT_VALUE__TEXT_SIZE_PX } from "./select-geometry.js";
+import { LIST_ITEM, VISIBLE_ITEM_COUNT, scrolls, viewportHeight } from "./list-viewport.js";
+import { SELECTION_LIST_ITEM__OFFSET_PX, SELECT_ICON__TEXT_SIZE_PX, SELECT_LABEL__TEXT_SIZE_PX, SELECT_TRIGGER__GAP_PX, SELECT_TRIGGER__HEIGHT_PX, SELECT_TRIGGER__PADDING_X_PX, SELECT_TRIGGER__RADIUS_PX, SELECT_VALUE__TEXT_SIZE_PX } from "./select-geometry.js";
 import { div } from "gpui-kit";
 import { Scrollbar, h_flex, v_flex } from "gpui-base";
 
                            
-function SelectionListItem(id, t, inset = 6) {
-	return h_flex().id(id).h(ROW.height).mx(inset).px(ROW.padX).gap(ROW.innerGap).items_center().rounded(ROW.radius).text_size(ROW.text).cursor_pointer().hover((s) => s.bg(t.hover));
+function SelectionListItem(id, t, horizontalMargin = 6) {
+	return h_flex().id(id).h(LIST_ITEM.height).mx(horizontalMargin).px(LIST_ITEM.padX).gap(LIST_ITEM.innerGap).items_center().rounded(LIST_ITEM.radius).text_size(LIST_ITEM.text).cursor_pointer().hover((s) => s.bg(t.hover));
 }
 function SelectionScrollArea(id, rows, fixedHeight = false) {
-	const { height, gap } = ROW;
+	const { height, gap } = LIST_ITEM;
 	const overflow = scrolls(rows.length);
 	if (!overflow && !fixedHeight) return v_flex().w_full().gap(gap).children(rows);
-	const viewport = div().w_full().flex_none().relative().overflow_hidden().h(viewportHeight(fixedHeight ? VISIBLE_ROWS : rows.length, height, gap));
+	const viewport = div().w_full().flex_none().relative().overflow_hidden().h(viewportHeight(fixedHeight ? VISIBLE_ITEM_COUNT : rows.length, height, gap));
 	if (!overflow) return viewport.child(v_flex().w_full().gap(gap).children(rows));
 	return viewport.on_scroll_wheel((_e, cx) => cx.stop_propagation()).child(v_flex().id(id).w_full().absolute().inset_0().overflow_y_scroll().gap(gap).children(rows)).child(Scrollbar.vertical(id).absolute().inset_0());
 }

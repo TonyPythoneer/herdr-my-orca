@@ -1,22 +1,22 @@
+import { isGitWorkTree } from "../../services/source-control/git-repository-check.js";
+import { RIGHT_SIDEBAR_HEADER__SHARED_ASSET_PATHS } from "../../config/definitions/right-sidebar-header-assets.js";
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { RIGHT_SIDEBAR__VIEW_SWITCHER_ID } from "../../config/definitions/ui-ids/right-sidebar-ids.js";
 import { RIGHT_SIDEBAR_HEADER__PANEL_TOGGLE_BUTTON_ID_PREFIX } from "../../config/definitions/ui-ids/right-sidebar-header-ids.js";
-import { LAYOUT__RIGHT_SIDEBAR_BODY_ID } from "../../config/definitions/layout-ids.js";
+import { LAYOUT__RIGHT_SIDEBAR_CONTENT_ID } from "../../config/definitions/layout-ids.js";
 import { View, div, svg, type AsyncContext, type Color, type NativeElement } from "gpui-kit";
 import { Button, h_flex } from "gpui-base";
+import { theme, run, layout, panes, spaces, focused, nextCommand, type SpaceInfo } from "herdr";
 import {
-  theme,
-  run,
-  layout,
-  panes,
-  spaces,
-  focused,
-  exec,
-  nextCommand,
-  type SpaceInfo,
-} from "herdr";
-import { visibleTools, fallbackChild } from "../../composables/right-sidebar/panel-gating.js";
-import { viewCommands } from "../../composables/right-sidebar/panel-views.js";
-import { RIGHT_SIDEBAR_HEADER__PROBE_TTL_MS } from "../../config/system-settings/right-sidebar-header-policy.js";
+  visibleTools,
+  defaultVisibleTool,
+} from "../../composables/right-sidebar/right-sidebar-tool-gating.js";
+import {
+  layoutChildForView,
+  viewCommands,
+  viewForLayoutChild,
+} from "../../composables/right-sidebar/right-sidebar-tool-views.js";
+import { RIGHT_SIDEBAR_HEADER__GIT_REPOSITORY_CHECK_TTL_MS } from "../../config/system-settings/right-sidebar-header-policy.js";
 import {
   RIGHT_SIDEBAR_HEADER__ACTIVE_TINT_OPACITY,
   RIGHT_SIDEBAR_HEADER__HOVER_TINT_OPACITY,
@@ -53,14 +53,6 @@ function tint(hex: string, alpha: number): Color {
     .padStart(2, "0");
   return (/^#[0-9a-f]{6}$/i.test(hex) ? `${hex}${alphaHex}` : hex) as Color;
 }
-
-const READ = [
-  "--no-optional-locks",
-  "-c",
-  "core.fsmonitor=false",
-  "-c",
-  "diff.autoRefreshIndex=false",
-];
 
 const activeSpace = (): SpaceInfo | undefined => (spaces() ?? []).find((space) => space.active);
 const isInside = (path: string, folder: string): boolean =>
@@ -104,7 +96,7 @@ function refreshRepoState(cx: AsyncContext, { cwd, on }: Location): void {
     return;
   }
   const isSameTarget = gitCache.cwd === cwd && gitCache.on === on;
-  const isExpired = Date.now() - gitCache.at > RIGHT_SIDEBAR_HEADER__PROBE_TTL_MS;
+  const isExpired = Date.now() - gitCache.at > RIGHT_SIDEBAR_HEADER__GIT_REPOSITORY_CHECK_TTL_MS;
   if (isSameTarget && !(isExpired && !gitCache.pending)) return;
   gitCache = {
     cwd,
@@ -115,12 +107,9 @@ function refreshRepoState(cx: AsyncContext, { cwd, on }: Location): void {
     pending: true,
   };
   cx.spawn(async (spawnCx) => {
-    const result = await exec("git", [...READ, "rev-parse", "--show-toplevel"], { cwd, on }).catch(
-      () => null,
-    );
+    const ok = await isGitWorkTree({ cwd, on });
     if (gitCache.cwd !== cwd || gitCache.on !== on) return;
     gitCache.pending = false;
-    const ok = result?.code === 0;
     const changed = !gitCache.resolved || gitCache.ok !== ok;
     gitCache.ok = ok;
     gitCache.resolved = true;
@@ -138,11 +127,15 @@ const ITEMS: Tool[] = [
   { id: "ports", icon: "plug", title: "Ports", gating: "sshOnly" },
 ];
 
-function selectFallback(cx: AsyncContext, tools: Tool[], active: string): void {
-  const fallback = fallbackChild(tools, active);
-  if (fallback && fallback !== active) {
+function selectDefaultTool(cx: AsyncContext, tools: Tool[], active: string): void {
+  const target = defaultVisibleTool(tools, active);
+  const child = target ? layoutChildForView(target) : null;
+  if (target && child && target !== active) {
     cx.spawn(() => {
-      run("layout.select", { stack: LAYOUT__RIGHT_SIDEBAR_BODY_ID, child: fallback });
+      run(HERDR__COMMAND_ID.layoutSelect, {
+        stack: LAYOUT__RIGHT_SIDEBAR_CONTENT_ID,
+        child,
+      });
     });
   }
 }
@@ -177,7 +170,11 @@ function sidebarViewTrigger(
     .accessibility_label(title)
     .tooltip(title)
     .on_mouse_down("left", (_event, eventCx) => eventCx.stop_propagation())
-    .on_click(() => run("layout.select", { stack: LAYOUT__RIGHT_SIDEBAR_BODY_ID, child: id }))
+    .on_click(() => {
+      const child = layoutChildForView(id);
+      if (child)
+        run(HERDR__COMMAND_ID.layoutSelect, { stack: LAYOUT__RIGHT_SIDEBAR_CONTENT_ID, child });
+    })
     .child(svg(sharedAsset(`mods/orca-right-sidebar-header/${icon}.svg`)).size(16));
 }
 
@@ -199,11 +196,15 @@ function sidebarViewSwitcher(
     .children(tools.map((tool) => sidebarViewTrigger(t, tool, active === tool.id)));
 }
 
-export default class PanelHead extends View {
+export default class RightSidebarHeader extends View {
+  closed = false;
+
   init(_props: unknown, cx: AsyncContext): void {
+    this.closed = false;
     cx.spawn(async (spawnCx) => {
-      for (;;) {
+      while (!this.closed) {
         const command = await nextCommand();
+        if (this.closed) return;
         if (!command) continue;
         const commands = viewCommands(command);
         if (commands) for (const { name, args } of commands) run(name, args);
@@ -212,16 +213,20 @@ export default class PanelHead extends View {
     });
   }
 
+  close(): void {
+    this.closed = true;
+  }
+
   render(cx: AsyncContext): NativeElement {
     const t = theme();
-    const stack = findNode(layout() as LayoutNode, LAYOUT__RIGHT_SIDEBAR_BODY_ID);
-    const active = stack?.active ?? "files";
+    const stack = findNode(layout() as LayoutNode, LAYOUT__RIGHT_SIDEBAR_CONTENT_ID);
+    const active = viewForLayoutChild(stack?.active) ?? "files";
     const currentLocation = location();
     refreshRepoState(cx, currentLocation);
     const isFolder = gitCache.resolved && !gitCache.ok;
     const onSshHost = Boolean(currentLocation.on || activeSpace()?.machine);
     const tools = visibleTools(ITEMS, { isFolder, onSshHost });
-    selectFallback(cx, tools, active);
+    selectDefaultTool(cx, tools, active);
     return h_flex()
       .w_full()
       .h_full()
@@ -232,20 +237,9 @@ export default class PanelHead extends View {
   }
 }
 
-const SHARED_ASSET_PATHS: Record<string, string> = Object.freeze({
-  "mods/orca-right-sidebar-header/files.svg":
-    "mods/orca-assets/files--orca-right-sidebar-header.svg",
-  "mods/orca-right-sidebar-header/git-branch.svg":
-    "mods/orca-assets/git-branch--orca-right-sidebar-header.svg",
-  "mods/orca-right-sidebar-header/list-checks.svg":
-    "mods/orca-assets/list-checks--orca-right-sidebar-header.svg",
-  "mods/orca-right-sidebar-header/panel-right-close.svg":
-    "mods/orca-assets/panel-right-close--orca-right-sidebar-header.svg",
-  "mods/orca-right-sidebar-header/plug.svg": "mods/orca-assets/plug--orca-right-sidebar-header.svg",
-  "mods/orca-right-sidebar-header/workflow.svg":
-    "mods/orca-assets/workflow--orca-right-sidebar-header.svg",
-});
-
 function sharedAsset(path: string): string {
-  return SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
+  return (
+    RIGHT_SIDEBAR_HEADER__SHARED_ASSET_PATHS[path] ??
+    `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`
+  );
 }

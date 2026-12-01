@@ -16,13 +16,13 @@ export function parseDump(text: string): Json {
 const isChildCall = (entry: Json | undefined): entry is Json[] =>
   Array.isArray(entry) && (entry[0] === "child" || entry[0] === "children");
 
-function elementId(node: { [key: string]: Json }, fallback: string): string {
+function elementId(node: { [key: string]: Json }, defaultId: string): string {
   const calls = node.c;
-  if (!Array.isArray(calls)) return fallback;
+  if (!Array.isArray(calls)) return defaultId;
   const id = calls.find((entry) => Array.isArray(entry) && entry[0] === "id");
   return Array.isArray(id) && Array.isArray(id[1]) && typeof id[1][0] === "string"
     ? id[1][0]
-    : fallback;
+    : defaultId;
 }
 
 function recordCall(entry: Json, out: Map<string, number>, id: string, withIds: boolean): void {

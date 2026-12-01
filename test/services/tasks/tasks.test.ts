@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { TASKS_FILE } from "../../../src/config/definitions/tasks-storage.js";
 import { beforeEach, test, vi } from "vite-plus/test";
 import {
   TASK__CLAUDE_PING_ARGV,
@@ -10,7 +11,6 @@ import {
   CHANGED_WHILE_EDITING,
   CHANGED_WHILE_SAVING,
   SHARED,
-  TASKS_FILE,
   addDefaultTask,
   defaultTasks,
   editorFeedback,
@@ -122,7 +122,7 @@ test("a mutation is written, shared, and followed by one scan", async () => {
   assert.equal(outcome.status, "saved");
   assert.deepEqual(outcome.status === "saved" ? outcome.config.tasks : null, []);
   assert.deepEqual(JSON.parse(env.files.get(PATH) ?? "{}").tasks, []);
-  assert.deepEqual(env.runs, ["orca-status-footer.tasks-scan"]);
+  assert.deepEqual(env.runs, ["orca-bottom-navigation.tasks-scan"]);
   assert.equal(env.writes, 1);
 });
 
@@ -179,7 +179,7 @@ test("the editor save writes the given text with a trailing newline and never re
   const outcome = await saveTasksText(JSON.stringify({ version: 1, tasks: [] }));
   assert.deepEqual(outcome, { status: "saved" });
   assert.equal(env.files.get(PATH)?.endsWith("\n"), true);
-  assert.deepEqual(env.runs, ["orca-status-footer.tasks-scan"]);
+  assert.deepEqual(env.runs, ["orca-bottom-navigation.tasks-scan"]);
 });
 
 test("an editor save that loses a concurrent change reports the editor conflict message", async () => {
@@ -217,7 +217,7 @@ test("toggle, remove, add and run-now operate on the task identities", () => {
   assert.deepEqual(created.argv, [...TASK__CLAUDE_PING_ARGV]);
   requestTaskRun(first.id, 1234);
   assert.deepEqual(env.shared.get(SHARED.request), { id: first.id, at: 1234 });
-  assert.deepEqual(env.runs, ["orca-status-footer.tasks-scan"]);
+  assert.deepEqual(env.runs, ["orca-bottom-navigation.tasks-scan"]);
 });
 
 test("only a reset task on a plan without a metered 5h window has no 5h limit", () => {

@@ -1,5 +1,7 @@
 import type { ExecResult } from "herdr";
 
+export const commitArgs = (message: string): string[] => ["commit", "-m", message];
+
 export async function commitAndPush(
   git: (step: "commit" | "push") => Promise<ExecResult>,
   isCurrent: () => boolean,

@@ -5,13 +5,18 @@ import { openNewTabInActiveSpace } from "../../services/tabs/new-tab.js";
 export type HeaderCommandHandlers = {
   toggleAgentSettings(cx: AsyncContext): void;
   requestSidebarToggle(): void;
-  requestPanelToggle(): void;
+  requestRightSidebarToggle(): void;
 };
 
-export function listenForHeaderCommands(cx: AsyncContext, handlers: HeaderCommandHandlers): void {
+export function listenForHeaderCommands(
+  cx: AsyncContext,
+  handlers: HeaderCommandHandlers,
+): () => void {
+  let active = true;
   cx.spawn(async (taskCx) => {
-    for (;;) {
+    while (active) {
       const command = await nextCommand();
+      if (!active) return;
       if (command === "new-tab") {
         openNewTabInActiveSpace();
         continue;
@@ -21,8 +26,11 @@ export function listenForHeaderCommands(cx: AsyncContext, handlers: HeaderComman
         continue;
       }
       if (command === "toggle-sidebar") handlers.requestSidebarToggle();
-      if (command === "toggle-panel") handlers.requestPanelToggle();
+      if (command === "toggle-panel") handlers.requestRightSidebarToggle();
       if (command === "toggle-sidebar" || command === "toggle-panel") taskCx.notify();
     }
   });
+  return () => {
+    active = false;
+  };
 }

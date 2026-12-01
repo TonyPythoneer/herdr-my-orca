@@ -1,12 +1,13 @@
+import { MOD__ORCA_RIGHT_SIDEBAR_PLACEHOLDERS_ID } from "../../config/definitions/mod-ids.js";
 import { View, div, svg } from "gpui-kit";
 import { v_flex } from "gpui-base";
 import { theme, props } from "herdr";
 import { RIGHT_SIDEBAR_PLACEHOLDERS__GAP_ID_PREFIX } from "../../config/definitions/ui-ids/right-sidebar-placeholders-ids.js";
-import { panelFrame } from "./panel-motion.js";
+import { rightSidebarFrame } from "./right-sidebar-motion.js";
 import { themeColor } from "../../primitives/theme-color.js";
 import { RIGHT_SIDEBAR_PLACEHOLDERS__TEXT_SIZE_PX } from "../../config/ui-settings/right-sidebar-placeholders-layout.js";
 
-const MOD_NAME = "orca-right-sidebar-placeholders";
+const MOD_NAME = MOD__ORCA_RIGHT_SIDEBAR_PLACEHOLDERS_ID;
 const ASSET_DIR = "mods/orca-assets";
 const DEFAULT_TAB = "checks";
 
@@ -49,9 +50,9 @@ function iconAsset(icon: string): string {
   return ICON_ASSETS[icon] ?? `${ASSET_DIR}/${icon}.svg`;
 }
 
-export default class PanelGap extends View {
+export default class RightSidebarPlaceholders extends View {
   render(): ReturnType<typeof div> {
-    return panelFrame(this.renderBody());
+    return rightSidebarFrame(this.renderBody());
   }
 
   renderBody(): ReturnType<typeof v_flex> {

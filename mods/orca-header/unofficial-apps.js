@@ -1,6 +1,9 @@
+import { FREEBUFF__APP_ID, FREEBUFF__TERMINAL_LABEL } from "./freebuff.js";
+
+                                            
 const UNOFFICIAL_APPS = [{
-	key: "freebuff",
-	name: "freebuff"
+	key: FREEBUFF__APP_ID,
+	name: FREEBUFF__TERMINAL_LABEL
 }];
 const SHELL_COMMAND_FLAG = /^-[a-z]*c[a-z]*$/i;
 const MAX_COMMAND_WORDS_INPUT = 4096;

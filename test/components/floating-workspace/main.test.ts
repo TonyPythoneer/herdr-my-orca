@@ -1,5 +1,6 @@
 import { it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
+import { duplicateRecordedIds } from "../recorded-ids.js";
 import type { Context } from "gpui-kit";
 import { FLOAT_WORKSPACE__START_AGENT_BUTTON_ID } from "../../../src/config/definitions/ui-ids/float-workspace-ids.js";
 
@@ -13,6 +14,7 @@ const isNode = (value: unknown): value is Node =>
   typeof value === "object" && value !== null && "calls" in value && "name" in value;
 const asNode = (value: unknown): Node => {
   assert.ok(isNode(value));
+  assert.deepEqual(duplicateRecordedIds(value), []);
   return value;
 };
 type TestState = {
@@ -63,7 +65,11 @@ vi.mock("gpui-kit", () => ({
   svg: () => builder("svg"),
   image: () => builder("image"),
 }));
-vi.mock("gpui-base", () => ({ v_flex: () => builder("v_flex"), h_flex: () => builder("h_flex") }));
+vi.mock("gpui-base", () => ({
+  v_flex: () => builder("v_flex"),
+  h_flex: () => builder("h_flex"),
+  Button: { new: (id: string) => builder("Button").id(id) },
+}));
 vi.mock("herdr", () => ({
   agents: () => state.agents,
   keys: () => state.keys,
@@ -147,24 +153,25 @@ function setup(spaces: typeof state.spaces = []): {
 it("every control of an open panel does its one job and hides the panel where it should", () => {
   const { view, cx, log } = setup([{ id: "s1", active: true, folder: "/proj" }]);
   view.open = true;
-  click(byId(asNode(view.render()), "orca-float-new"), cx);
+  const controls = asNode(view.render());
+  click(byId(controls, "orca-float-new"), cx);
   assert.deepEqual(log.splice(0), [
     ["run", "tab.new", { space: "s1", folder: "/proj" }],
-    ["setShared", "orca-float-workspace.open", false],
-    ["setShared", "orca-float-workspace.attention", false],
+    ["setShared", "orca-floating-workspace.open", false],
+    ["setShared", "orca-floating-workspace.attention", false],
     ["notify"],
   ]);
   view.open = true;
-  click(byId(asNode(view.render()), "orca-float-minimize"), cx);
+  click(byId(controls, "orca-float-minimize"), cx);
   assert.equal(view.open, false);
   view.open = true;
-  click(byId(asNode(view.render()), "float-workspace--hide-button"), cx);
+  click(byId(controls, "float-workspace--hide-button"), cx);
   assert.equal(view.open, false);
   view.open = true;
   log.length = 0;
-  click(byId(asNode(view.render()), FLOAT_WORKSPACE__START_AGENT_BUTTON_ID), cx);
+  click(byId(controls, FLOAT_WORKSPACE__START_AGENT_BUTTON_ID), cx);
   assert.deepEqual(log, [
-    ["open", { mod: "orca-tab-dropdown", kind: "popup", frame: "none", width: 288 }],
+    ["open", { mod: "orca-new-tab-menu", kind: "popup", frame: "none", width: 288 }],
   ]);
   assert.equal(view.open, true);
 });
@@ -209,16 +216,16 @@ it("publishing writes only a change in visibility or attention", () => {
   const { view, log } = setup();
   view.publish();
   assert.deepEqual(log.splice(0), [
-    ["setShared", "orca-float-workspace.open", false],
-    ["setShared", "orca-float-workspace.attention", false],
+    ["setShared", "orca-floating-workspace.open", false],
+    ["setShared", "orca-floating-workspace.attention", false],
   ]);
   view.publish();
   assert.deepEqual(log, []);
   state.agents = [{ address: "a", status: "blocked" }];
   view.publish();
   assert.deepEqual(log, [
-    ["setShared", "orca-float-workspace.open", false],
-    ["setShared", "orca-float-workspace.attention", true],
+    ["setShared", "orca-floating-workspace.open", false],
+    ["setShared", "orca-floating-workspace.attention", true],
   ]);
 });
 
@@ -233,8 +240,8 @@ it("the poll timer publishes and repaints only when the agent list changes", () 
   assert.ok(tick);
   tick(cx);
   assert.deepEqual(log.splice(0), [
-    ["setShared", "orca-float-workspace.open", false],
-    ["setShared", "orca-float-workspace.attention", false],
+    ["setShared", "orca-floating-workspace.open", false],
+    ["setShared", "orca-floating-workspace.attention", false],
   ]);
   tick(cx);
   assert.deepEqual(log, []);
@@ -244,8 +251,8 @@ it("the poll timer publishes and repaints only when the agent list changes", () 
   state.agents = [{ address: "a", status: "blocked" }];
   tick(cx);
   assert.deepEqual(log, [
-    ["setShared", "orca-float-workspace.open", false],
-    ["setShared", "orca-float-workspace.attention", true],
+    ["setShared", "orca-floating-workspace.open", false],
+    ["setShared", "orca-floating-workspace.attention", true],
     ["notify"],
   ]);
 });

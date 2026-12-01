@@ -2,8 +2,8 @@ import { div, svg, type AbsoluteLength, type Color, type NativeElement } from "g
 import type { ColorTokens } from "gpui-base";
 import { themeColor } from "./theme-color.js";
 import {
-  SELECTION__CHECK_GLYPH_SIZE_PX,
-  SELECTION__CHECK_INSET_PX,
+  SELECTION__CHECK_ICON_SIZE_PX,
+  SELECTION__CHECK_OFFSET_PX,
   SELECTION__CHECK_SIZE_PX,
   SELECTION__MARK_WIDTH_PX,
 } from "../config/ui-settings/primitives/selection-geometry.js";
@@ -32,17 +32,15 @@ export function selectedCheck(selected: boolean, t: SelectionColors): NativeElem
   return div().when(selected, (el) =>
     el
       .absolute()
-      .top(SELECTION__CHECK_INSET_PX)
-      .right(SELECTION__CHECK_INSET_PX)
+      .top(SELECTION__CHECK_OFFSET_PX)
+      .right(SELECTION__CHECK_OFFSET_PX)
       .size(SELECTION__CHECK_SIZE_PX)
       .rounded_full()
       .bg(themeColor(t.accent))
       .flex()
       .items_center()
       .justify_center()
-      .child(
-        svg(CHECK_ICON).size(SELECTION__CHECK_GLYPH_SIZE_PX).text_color(themeColor(t.surface)),
-      ),
+      .child(svg(CHECK_ICON).size(SELECTION__CHECK_ICON_SIZE_PX).text_color(themeColor(t.surface))),
   );
 }
 

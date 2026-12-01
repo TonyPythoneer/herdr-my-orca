@@ -30,15 +30,16 @@ function hoverCalls(element: object): Call[] {
 }
 
 describe("icon button source behavior", () => {
-  it("builds a labeled button with default frame, tooltip, click handler, and glyph", () => {
+  it("builds a labeled button with default frame, tooltip, click handler, and icon", () => {
     const onActivate = () => undefined;
-    const glyph = div().id("glyph");
-    const button = IconButton("icon-refresh", "Refresh", glyph, {
+    const icon = div().id("icon");
+    const button = IconButton("icon-refresh", "Refresh", icon, {
       t: theme,
       onActivate,
       tooltip: "Refresh now",
     });
 
+    expect(button).toMatchObject({ name: "Button" });
     expect(call(button, "id")?.[1]).toEqual(["icon-refresh"]);
     expect(call(button, "size")?.[1]).toEqual([24]);
     expect(call(button, "rounded")?.[1]).toEqual([6]);
@@ -46,7 +47,7 @@ describe("icon button source behavior", () => {
     expect(call(button, "accessibility_label")?.[1]).toEqual(["Refresh"]);
     expect(call(button, "tooltip")?.[1]).toEqual(["Refresh now"]);
     expect(call(button, "on_click")?.[1]).toEqual([onActivate]);
-    expect(call(button, "child")?.[1][0]).toBe(glyph);
+    expect(call(button, "child")?.[1][0]).toBe(icon);
     expect(call(button, "cursor_pointer")).toBeDefined();
     expect(call(button, "text_color")?.[1]).toEqual([theme.muted]);
     expect(hoverCalls(button)).toEqual([

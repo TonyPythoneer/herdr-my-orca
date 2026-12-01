@@ -1,5 +1,10 @@
 import { div, image, svg, type Color, type Context, type Element } from "gpui-kit";
 import { appHome } from "herdr";
+import {
+  AGENT_LAUNCH_OPTIONS__ADD_MORE_PROVIDER_BUTTON_ID,
+  AGENT_LAUNCH_OPTIONS__PROVIDER_ITEM_ID_PREFIX,
+  AGENT_LAUNCH_OPTIONS__PROVIDER_LIST_ID,
+} from "../../config/definitions/ui-ids/agent-launch-options-ids.js";
 import { SelectionListItem, SelectionScrollArea } from "../../primitives/select.js";
 import { selectionMark } from "../../primitives/selection-ui.js";
 
@@ -70,10 +75,10 @@ export function providerList(
     })),
   ];
   return SelectionScrollArea(
-    "provider-list",
+    AGENT_LAUNCH_OPTIONS__PROVIDER_LIST_ID,
     options
       .map((option) =>
-        SelectionListItem(`provider-${option.id}`, t)
+        SelectionListItem(`${AGENT_LAUNCH_OPTIONS__PROVIDER_ITEM_ID_PREFIX}${option.id}`, t)
           .on_click((_e, cx) => callbacks.setProvider(option.id, cx))
           .child(
             providerIcon(
@@ -86,7 +91,7 @@ export function providerList(
           .child(selectionMark(providerId === option.id, t)),
       )
       .concat(
-        SelectionListItem("provider-add", t)
+        SelectionListItem(AGENT_LAUNCH_OPTIONS__ADD_MORE_PROVIDER_BUTTON_ID, t)
           .on_click(() => callbacks.openProviders())
           .child(
             div()

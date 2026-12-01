@@ -74,6 +74,27 @@ it("rejects primitives that import product components and accepts primitives imp
   );
 });
 
+it("rejects primitives that import business services and accepts type-only references", () => {
+  const rule = "primitives-import-product";
+  assert.equal(
+    ruleErrors(
+      [
+        ["src/primitives/p.ts", 'import { s } from "../services/s.js";'],
+        ["src/services/s.ts", "export const s = 1;"],
+      ],
+      rule,
+    ).length,
+    1,
+  );
+  assert.deepEqual(
+    errorsFor([
+      ["src/primitives/p.ts", 'import type { S } from "../services/s.js";'],
+      ["src/services/s.ts", "export type S = number;"],
+    ]),
+    [],
+  );
+});
+
 it("rejects composables that value-import components and accepts their type-only use", () => {
   const rule = "composables-import-components";
   assert.equal(

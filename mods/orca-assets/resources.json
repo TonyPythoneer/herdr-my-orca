@@ -3,22 +3,22 @@
     "orca-right-sidebar-header"
   ],
   "mods/orca-assets/agent-working-spinner.svg": [
-    "orca-float-workspace",
+    "orca-floating-workspace",
     "orca-pane-header",
     "orca-right-sidebar-agents",
     "orca-sidebar-projects"
   ],
   "mods/orca-assets/aider.svg": [
-    "orca-float-workspace",
+    "orca-floating-workspace",
     "orca-header",
     "orca-pane-header",
     "orca-sidebar-projects"
   ],
   "mods/orca-assets/alert-circle.svg": [
-    "orca-status-bar"
+    "orca-bottom-status-bar"
   ],
   "mods/orca-assets/antigravity.png": [
-    "orca-status-bar"
+    "orca-bottom-status-bar"
   ],
   "mods/orca-assets/archive-restore.svg": [
     "orca-right-sidebar-agents"
@@ -55,11 +55,11 @@
     "orca-context-menu"
   ],
   "mods/orca-assets/bot.svg": [
-    "orca-agent-flyout",
+    "orca-agent-launch-options",
     "orca-agent-settings",
-    "orca-tab-dropdown",
+    "orca-new-tab-menu",
     "orca-sidebar-projects",
-    "orca-status-footer"
+    "orca-bottom-navigation"
   ],
   "mods/orca-assets/calendar-clock.svg": [
     "orca-right-sidebar-placeholders",
@@ -86,7 +86,7 @@
   ],
   "mods/orca-assets/chevron-left--orca-agent-settings.svg": [
     "orca-agent-settings",
-    "orca-tab-dropdown",
+    "orca-new-tab-menu",
     "orca-tasks"
   ],
   "mods/orca-assets/chevron-left--orca-header.svg": [
@@ -98,7 +98,7 @@
     "orca-files",
     "orca-sidebar-projects",
     "orca-status-ports",
-    "orca-tab-dropdown"
+    "orca-new-tab-menu"
   ],
   "mods/orca-assets/chevron-right--orca-files.svg": [
     "orca-sidebar-projects"
@@ -116,31 +116,31 @@
     "orca-files"
   ],
   "mods/orca-assets/circle-check.svg": [
-    "orca-float-workspace",
+    "orca-floating-workspace",
     "orca-header",
     "orca-right-sidebar-agents",
     "orca-sidebar-projects",
-    "orca-status-bar"
+    "orca-bottom-status-bar"
   ],
   "mods/orca-assets/circle-help.svg": [
-    "orca-status-footer"
+    "orca-bottom-navigation"
   ],
   "mods/orca-assets/circle-slash.svg": [
     "orca-files"
   ],
   "mods/orca-assets/circle.svg": [
-    "orca-agent-flyout",
+    "orca-agent-launch-options",
     "orca-agent-settings"
   ],
   "mods/orca-assets/claude.svg": [
-    "orca-status-bar",
+    "orca-bottom-status-bar",
     "orca-tasks"
   ],
   "mods/orca-assets/clipboard.svg": [
     "orca-context-menu"
   ],
   "mods/orca-assets/clock.svg": [
-    "orca-status-footer",
+    "orca-bottom-navigation",
     "orca-tasks"
   ],
   "mods/orca-assets/close--orca-header.svg": [
@@ -154,14 +154,14 @@
     "orca-sidebar-projects"
   ],
   "mods/orca-assets/codex--orca-status-bar.svg": [
-    "orca-status-bar",
+    "orca-bottom-status-bar",
     "orca-tasks"
   ],
   "mods/orca-assets/command-code.svg": [
-    "orca-status-bar"
+    "orca-bottom-status-bar"
   ],
   "mods/orca-assets/copilot.svg": [
-    "orca-status-bar"
+    "orca-bottom-status-bar"
   ],
   "mods/orca-assets/copy.svg": [
     "orca-changes",
@@ -171,11 +171,11 @@
     "orca-status-ports"
   ],
   "mods/orca-assets/cursor.png": [
-    "orca-float-workspace",
+    "orca-floating-workspace",
     "orca-header",
     "orca-pane-header",
     "orca-sidebar-projects",
-    "orca-status-bar"
+    "orca-bottom-status-bar"
   ],
   "mods/orca-assets/database.svg": [
     "orca-files"
@@ -185,13 +185,13 @@
     "orca-sidebar-projects"
   ],
   "mods/orca-assets/droid.svg": [
-    "orca-float-workspace",
+    "orca-floating-workspace",
     "orca-header",
     "orca-pane-header",
     "orca-sidebar-projects"
   ],
   "mods/orca-assets/dsh.png": [
-    "orca-float-workspace",
+    "orca-floating-workspace",
     "orca-header",
     "orca-pane-header",
     "orca-sidebar-projects"
@@ -212,7 +212,7 @@
     "orca-status-ports"
   ],
   "mods/orca-assets/eye--orca-agent-flyout.svg": [
-    "orca-agent-flyout",
+    "orca-agent-launch-options",
     "orca-agent-settings"
   ],
   "mods/orca-assets/eye--orca-changes.svg": [
@@ -220,7 +220,7 @@
     "orca-files"
   ],
   "mods/orca-assets/eye-off.svg": [
-    "orca-agent-flyout",
+    "orca-agent-launch-options",
     "orca-agent-settings"
   ],
   "mods/orca-assets/file-archive.svg": [
@@ -311,14 +311,12 @@
     "orca-changes",
     "orca-context-menu",
     "orca-files",
-    "orca-tab-dropdown",
+    "orca-new-tab-menu",
     "orca-status-ports"
   ],
   "mods/orca-assets/folder-plus--orca-files.svg": [
-    "orca-files"
-  ],
-  "mods/orca-assets/folder-plus--orca-landing.svg": [
-    "orca-landing"
+    "orca-files",
+    "orca-welcome-page"
   ],
   "mods/orca-assets/folder-plus--orca-sidebar-projects.svg": [
     "orca-sidebar-projects"
@@ -331,11 +329,11 @@
   ],
   "mods/orca-assets/freebuff--orca-tab-dropdown.png": [
     "orca-agent-settings",
-    "orca-tab-dropdown",
+    "orca-new-tab-menu",
     "orca-sidebar-projects"
   ],
   "mods/orca-assets/gemini.png": [
-    "orca-float-workspace",
+    "orca-floating-workspace",
     "orca-header",
     "orca-pane-header",
     "orca-sidebar-projects"
@@ -350,10 +348,10 @@
   ],
   "mods/orca-assets/git-branch-plus--orca-context-menu.svg": [
     "orca-context-menu",
-    "orca-tab-dropdown"
+    "orca-new-tab-menu"
   ],
   "mods/orca-assets/git-branch-plus--orca-landing.svg": [
-    "orca-landing"
+    "orca-welcome-page"
   ],
   "mods/orca-assets/git-fork.svg": [
     "orca-context-menu",
@@ -373,7 +371,7 @@
     "orca-sidebar-projects"
   ],
   "mods/orca-assets/grok.png": [
-    "orca-float-workspace",
+    "orca-floating-workspace",
     "orca-header",
     "orca-pane-header",
     "orca-sidebar-projects"
@@ -382,18 +380,18 @@
     "orca-agent-settings"
   ],
   "mods/orca-assets/hard-drive.svg": [
-    "orca-agent-flyout",
+    "orca-agent-launch-options",
     "orca-agent-settings",
-    "orca-status-footer"
+    "orca-bottom-navigation"
   ],
   "mods/orca-assets/hermes.png": [
-    "orca-float-workspace",
+    "orca-floating-workspace",
     "orca-header",
     "orca-pane-header",
     "orca-sidebar-projects"
   ],
   "mods/orca-assets/kilo.svg": [
-    "orca-float-workspace",
+    "orca-floating-workspace",
     "orca-header",
     "orca-pane-header",
     "orca-sidebar-projects"
@@ -421,7 +419,7 @@
     "orca-workspace-settings"
   ],
   "mods/orca-assets/litellm_favicon_light_32.png": [
-    "orca-agent-flyout",
+    "orca-agent-launch-options",
     "orca-agent-settings"
   ],
   "mods/orca-assets/loader-circle.svg": [
@@ -434,7 +432,7 @@
     "orca-split-menu"
   ],
   "mods/orca-assets/message-circle-question.svg": [
-    "orca-float-workspace",
+    "orca-floating-workspace",
     "orca-header",
     "orca-pane-header",
     "orca-right-sidebar-agents",
@@ -456,20 +454,20 @@
     "orca-changes"
   ],
   "mods/orca-assets/minus--orca-float-workspace.svg": [
-    "orca-float-workspace"
+    "orca-floating-workspace"
   ],
   "mods/orca-assets/monitor.svg": [
     "orca-sidebar-projects"
   ],
   "mods/orca-assets/omp.svg": [
-    "orca-float-workspace",
+    "orca-floating-workspace",
     "orca-header",
     "orca-pane-header",
     "orca-sidebar-projects",
-    "orca-status-bar"
+    "orca-bottom-status-bar"
   ],
   "mods/orca-assets/opencode.svg": [
-    "orca-status-bar"
+    "orca-bottom-status-bar"
   ],
   "mods/orca-assets/panel-bottom-close.svg": [
     "orca-context-menu",
@@ -493,7 +491,7 @@
     "orca-header"
   ],
   "mods/orca-assets/panels-top-left.svg": [
-    "orca-status-bar"
+    "orca-bottom-status-bar"
   ],
   "mods/orca-assets/pencil--orca-context-menu.svg": [
     "orca-context-menu"
@@ -516,7 +514,7 @@
     "orca-status-ports"
   ],
   "mods/orca-assets/plus--orca-agent-flyout.svg": [
-    "orca-agent-flyout",
+    "orca-agent-launch-options",
     "orca-agent-settings",
     "orca-context-menu"
   ],
@@ -525,7 +523,7 @@
     "orca-files"
   ],
   "mods/orca-assets/plus--orca-float-workspace.svg": [
-    "orca-float-workspace",
+    "orca-floating-workspace",
     "orca-sidebar-projects"
   ],
   "mods/orca-assets/plus--orca-header.svg": [
@@ -538,7 +536,7 @@
     "orca-workspace-settings"
   ],
   "mods/orca-assets/qoder.png": [
-    "orca-float-workspace",
+    "orca-floating-workspace",
     "orca-header",
     "orca-pane-header",
     "orca-sidebar-projects"
@@ -547,24 +545,24 @@
     "orca-agent-settings",
     "orca-assets",
     "orca-files",
-    "orca-status-bar"
+    "orca-bottom-status-bar"
   ],
   "mods/orca-assets/regex.svg": [
     "orca-files"
   ],
   "mods/orca-assets/rotate-ccw--orca-agent-flyout.svg": [
-    "orca-agent-flyout",
+    "orca-agent-launch-options",
     "orca-agent-settings"
   ],
   "mods/orca-assets/rotate-ccw--orca-context-menu.svg": [
     "orca-context-menu"
   ],
   "mods/orca-assets/save.svg": [
-    "orca-agent-flyout",
+    "orca-agent-launch-options",
     "orca-agent-settings"
   ],
   "mods/orca-assets/search--orca-tab-dropdown.svg": [
-    "orca-tab-dropdown"
+    "orca-new-tab-menu"
   ],
   "mods/orca-assets/search--orca-right-sidebar-agents.svg": [
     "orca-right-sidebar-agents",
@@ -572,12 +570,12 @@
   ],
   "mods/orca-assets/server.svg": [
     "orca-sidebar-projects",
-    "orca-status-bar"
+    "orca-bottom-status-bar"
   ],
   "mods/orca-assets/settings.svg": [
     "orca-context-menu",
     "orca-sidebar-projects",
-    "orca-status-footer"
+    "orca-bottom-navigation"
   ],
   "mods/orca-assets/shield-alert.svg": [
     "orca-agent-settings"
@@ -614,15 +612,15 @@
     "orca-pane-header"
   ],
   "mods/orca-assets/square-terminal--orca-agent-flyout.svg": [
-    "orca-agent-flyout",
+    "orca-agent-launch-options",
     "orca-agent-settings",
-    "orca-tab-dropdown"
+    "orca-new-tab-menu"
   ],
   "mods/orca-assets/square-terminal--orca-agent-settings.svg": [
     "orca-agent-settings"
   ],
   "mods/orca-assets/terminal-square.svg": [
-    "orca-float-workspace"
+    "orca-floating-workspace"
   ],
   "mods/orca-assets/terminal.svg": [
     "orca-context-menu",
@@ -632,9 +630,9 @@
     "orca-context-menu"
   ],
   "mods/orca-assets/tip-arrow--orca-tab-dropdown.svg": [
-    "orca-agent-flyout",
+    "orca-agent-launch-options",
     "orca-agent-settings",
-    "orca-tab-dropdown"
+    "orca-new-tab-menu"
   ],
   "mods/orca-assets/trash.svg": [
     "orca-changes",
@@ -645,7 +643,7 @@
   ],
   "mods/orca-assets/triangle-alert.svg": [
     "orca-changes",
-    "orca-status-bar"
+    "orca-bottom-status-bar"
   ],
   "mods/orca-assets/undo.svg": [
     "orca-changes"
@@ -673,7 +671,7 @@
   ],
   "mods/orca-assets/workflow--orca-context-menu.svg": [
     "orca-context-menu",
-    "orca-tab-dropdown"
+    "orca-new-tab-menu"
   ],
   "mods/orca-assets/workflow--orca-pane-header.svg": [
     "orca-pane-header"
@@ -697,7 +695,7 @@
     "orca-pane-header"
   ],
   "mods/orca-assets/zap--orca-agent-flyout.svg": [
-    "orca-agent-flyout",
+    "orca-agent-launch-options",
     "orca-agent-settings"
   ],
   "mods/orca-assets/zoom.svg": [

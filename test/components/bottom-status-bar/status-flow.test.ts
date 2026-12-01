@@ -47,7 +47,7 @@ test("refresh command, folder watch and timers use the callback context", async 
     timer: { every: (ms, fn) => timers.push([ms, fn]) },
   });
   const event = fakeCx();
-  view.refreshUsage = (...args) => {
+  view.usage.refreshUsage = (...args) => {
     refresh.push(args);
   };
   view.init({}, cx);
@@ -64,10 +64,15 @@ test("refresh command, folder watch and timers use the callback context", async 
     return next;
   };
   await assert.rejects(Promise.resolve(jobs[jobs.length - 1](event)), /closed/);
-  const fallback = timers.find(([ms]) => ms === 300000);
-  assert.ok(fallback);
-  fallback[1](event);
-  assert.deepEqual(refresh, [[cx], [event], [event, true], [event]]);
+  const fallbackRefreshTimer = timers.find(([ms]) => ms === 300000);
+  assert.ok(fallbackRefreshTimer);
+  fallbackRefreshTimer[1](event);
+  assert.deepEqual(refresh, [
+    [cx, undefined],
+    [event, undefined],
+    [event, true],
+    [event, undefined],
+  ]);
 });
 
 test("follow poll finds the linked checkout and moves the pane in command order", async () => {
@@ -104,9 +109,9 @@ test("follow poll finds the linked checkout and moves the pane in command order"
 test("status bar formats pending, detail, error and tightest quota chips", () => {
   resetHost();
   const view = new Status();
-  view.readings = null;
+  view.usage.readings = null;
   assert.match(treeOf(view.render()), /···/);
-  view.readings = [
+  view.usage.readings = [
     reading({
       detail: true,
       provider: "codex",
@@ -253,43 +258,43 @@ test("a usage refresh is throttled, honours force, filters by installed agents a
     if (command === "sh") scripts.push(args[1]);
     return { code: 1, stdout: "", stderr: "" };
   };
-  view.isRefreshing = false;
-  view.lastRefresh = 0;
-  view.refreshUsage(cx);
-  assert.equal(view.isRefreshing, true);
-  view.refreshUsage(cx, true);
+  view.usage.isRefreshing = false;
+  view.usage.lastRefresh = 0;
+  view.usage.refreshUsage(cx);
+  assert.equal(view.usage.isRefreshing, true);
+  view.usage.refreshUsage(cx, true);
   assert.equal(jobs.length, 1, "a refresh in flight is not doubled");
   await jobs[0](cx);
-  assert.equal(view.isRefreshing, false);
+  assert.equal(view.usage.isRefreshing, false);
   assert.deepEqual(
-    view.readings?.map((r) => r.provider),
+    view.usage.readings?.map((r) => r.provider),
     ["antigravity"],
   );
   assert.equal(scripts.length, 1, "only the installed agent is probed");
-  const before = view.readings;
-  view.refreshUsage(cx);
+  const before = view.usage.readings;
+  view.usage.refreshUsage(cx);
   assert.equal(jobs.length, 1, "events inside the two-second floor are skipped");
   world.knownAgents = () => {
     throw Error("no agent list");
   };
-  view.refreshUsage(cx, true);
+  view.usage.refreshUsage(cx, true);
   await jobs[1](cx);
-  assert.equal(view.readings, before);
-  assert.equal(view.isRefreshing, false);
+  assert.equal(view.usage.readings, before);
+  assert.equal(view.usage.isRefreshing, false);
   assert.equal(notified, 4);
 });
 
 test("the bar draws update, host and floating-workspace segments from the app model", () => {
   resetHost();
   const view = new Status();
-  view.readings = [];
+  view.usage.readings = [];
   world.machines = [
     { name: "a", layout: "ready" },
     { name: "b", layout: "ready" },
   ];
   world.updates = { core: { updating: true }, app: { ready: true } };
-  world.shared = { "orca-float-workspace.attention": true };
-  world.keys = [{ section: "", action: "orca-float-workspace.toggle", keys: "cmd-f" }];
+  world.shared = { "orca-floating-workspace.attention": true };
+  world.keys = [{ section: "", action: "orca-floating-workspace.toggle", keys: "cmd-f" }];
   const bar = treeOf(view.render());
   for (const part of [
     "bottom-status-bar--core-updating-segment",
@@ -302,7 +307,7 @@ test("the bar draws update, host and floating-workspace segments from the app mo
     assert.ok(bar.includes(part), part);
   world.updates = { core: { error: "x" }, app: {} };
   world.machines = [{ name: "a", layout: "loading" }];
-  world.shared = { "orca-float-workspace.open": true };
+  world.shared = { "orca-floating-workspace.open": true };
   world.keys = [];
   const second = treeOf(view.render());
   for (const part of ["1 server update failed", "Minimize Floating Workspace"])
@@ -314,7 +319,7 @@ test("reset times read as minutes, hours with minutes, or days with hours", () =
   resetHost();
   const view = new Status();
   const at = (seconds: number) => new Date(Date.now() + seconds * 1000).toISOString();
-  view.readings = [
+  view.usage.readings = [
     reading({
       provider: "claude",
       detail: true,
@@ -333,7 +338,7 @@ test("reset times read as minutes, hours with minutes, or days with hours", () =
 test("an invalid usage reset time does not render NaN", () => {
   resetHost();
   const view = new Status();
-  view.readings = [
+  view.usage.readings = [
     reading({
       provider: "claude",
       detail: true,
@@ -434,14 +439,14 @@ test("performance contract: native CWD, subprocess budget and worktree cache hit
 test("the refresh button and the segments run their commands when clicked", () => {
   resetHost();
   const view = new Status();
-  view.readings = [];
+  view.usage.readings = [];
   world.updates = { core: { updating: true }, app: { ready: true } };
   view.render();
   const spawned: Array<(cx: Cx) => unknown> = [];
   const refresh = handler("on_click", "bottom-status-bar--refresh-usage-button");
   assert.ok(refresh);
   refresh({}, fakeCx({ spawn: (job) => spawned.push(job) }));
-  assert.equal(view.isRefreshing, true);
+  assert.equal(view.usage.isRefreshing, true);
   assert.equal(spawned.length, 1);
 
   const updates = handler("on_click", "bottom-status-bar--core-updating-segment");
@@ -452,7 +457,7 @@ test("the refresh button and the segments run their commands when clicked", () =
   const float = handler("on_click", "bottom-status-bar--floating-workspace-trigger");
   assert.ok(float);
   float();
-  assert.deepEqual(world.runs.at(-1), ["orca-float-workspace.toggle", undefined]);
+  assert.deepEqual(world.runs.at(-1), ["orca-floating-workspace.toggle", undefined]);
 });
 
 test("a theme token is passed through unchanged, and a missing token stays undefined", () => {
@@ -469,7 +474,7 @@ test("a theme token is passed through unchanged, and a missing token stays undef
     },
   });
   const view = new Status();
-  view.readings = [];
+  view.usage.readings = [];
   const bar = treeOf(view.render());
   assert.ok(bar.includes('["bg",["red"]]'));
   assert.ok(bar.includes('["#040404"]'));
@@ -482,7 +487,7 @@ test("a theme token is passed through unchanged, and a missing token stays undef
 test("a detail bucket without a label renders the legacy undefined child", () => {
   resetHost();
   const view = new Status();
-  view.readings = [
+  view.usage.readings = [
     reading({ provider: "claude", detail: true, buckets: [bucket({ usedPercent: 5 })] }),
   ];
   assert.ok(treeOf(view.render()).includes('["child",[null]]'));
@@ -504,25 +509,25 @@ test("the gateway usage reads the event log and draws its request counts", async
   });
   const view = new Status();
   const jobs: Array<(cx: Cx) => unknown> = [];
-  view.refreshGatewayUsage(fakeCx({ spawn: (job) => jobs.push(job) }));
+  view.usage.refreshGatewayUsage(fakeCx({ spawn: (job) => jobs.push(job) }));
   const [job] = jobs;
   assert.ok(job);
   await job(fakeCx());
-  assert.equal(view.gatewayRefreshing, false);
+  assert.equal(view.usage.gatewayRefreshing, false);
   assert.ok(treeOf(view.render()).includes("1 req 1h"));
 });
 
 test("the gateway job keeps the previous observation when no log exists", async () => {
   resetHost();
   const view = new Status();
-  view.gatewayUsage = [reading({ provider: "kept" })];
+  view.usage.gatewayUsage = [reading({ provider: "kept" })];
   const jobs: Array<(cx: Cx) => unknown> = [];
-  view.refreshGatewayUsage(fakeCx({ spawn: (job) => jobs.push(job) }));
+  view.usage.refreshGatewayUsage(fakeCx({ spawn: (job) => jobs.push(job) }));
   const [job] = jobs;
   assert.ok(job);
   await job(fakeCx());
   assert.deepEqual(
-    view.gatewayUsage.map((r) => r.provider),
+    view.usage.gatewayUsage.map((r) => r.provider),
     ["kept"],
   );
 });
@@ -535,11 +540,11 @@ test("the gateway job swallows a failed read and still clears its in-flight flag
   });
   const view = new Status();
   const jobs: Array<(cx: Cx) => unknown> = [];
-  view.refreshGatewayUsage(fakeCx({ spawn: (job) => jobs.push(job) }));
+  view.usage.refreshGatewayUsage(fakeCx({ spawn: (job) => jobs.push(job) }));
   const [job] = jobs;
   assert.ok(job);
   await job(fakeCx());
-  assert.equal(view.gatewayRefreshing, false);
+  assert.equal(view.usage.gatewayRefreshing, false);
 });
 
 test("a second gateway refresh while one is in flight does nothing", () => {
@@ -547,8 +552,8 @@ test("a second gateway refresh while one is in flight does nothing", () => {
   const view = new Status();
   const jobs: Array<(cx: Cx) => unknown> = [];
   const cx = fakeCx({ spawn: (job) => jobs.push(job) });
-  view.refreshGatewayUsage(cx);
-  view.refreshGatewayUsage(cx);
+  view.usage.refreshGatewayUsage(cx);
+  view.usage.refreshGatewayUsage(cx);
   assert.equal(jobs.length, 1);
 });
 
@@ -579,7 +584,7 @@ test("a folder watch that closes or has no folder leaves the timer to refresh", 
 test("the Antigravity error chip is hidden and a plain provider gets its letter", () => {
   resetHost();
   const view = new Status();
-  view.readings = [
+  view.usage.readings = [
     reading({ provider: "antigravity", status: "error", label: "Refresh failed" }),
     reading({ provider: "zeta", status: "error", label: "boom" }),
   ];
@@ -592,9 +597,9 @@ test("the Antigravity error chip is hidden and a plain provider gets its letter"
 test("the usage cluster reads Used only when a chip shows a number", () => {
   resetHost();
   const view = new Status();
-  view.readings = [];
+  view.usage.readings = [];
   assert.ok(!treeOf(view.render()).includes("Used"));
-  view.readings = [
+  view.usage.readings = [
     reading({ provider: "claude", buckets: [bucket({ usedPercent: 9, windowMinutes: 300 })] }),
   ];
   assert.ok(treeOf(view.render()).includes("Used"));
@@ -603,7 +608,7 @@ test("the usage cluster reads Used only when a chip shows a number", () => {
 test("a chip with a tooltip keeps it and a tightest chip without a label has no suffix", () => {
   resetHost();
   const view = new Status();
-  view.readings = [
+  view.usage.readings = [
     reading({ provider: "cursor", detail: true, text: "1 req", tooltip: "tip" }),
     reading({ provider: "claude", buckets: [bucket({ usedPercent: 7 })] }),
   ];
@@ -615,7 +620,7 @@ test("a chip with a tooltip keeps it and a tightest chip without a label has no 
 test("the chips sort by roster rank and the float toggle shows its plain label when idle", () => {
   resetHost();
   const view = new Status();
-  view.readings = [
+  view.usage.readings = [
     reading({ provider: "cursor", buckets: [bucket({ usedPercent: 1, windowMinutes: 300 })] }),
     reading({ provider: "claude", buckets: [bucket({ usedPercent: 2, windowMinutes: 300 })] }),
   ];
@@ -640,11 +645,108 @@ test("a failed agent list probes every CLI, and the refresh icon spins while a r
       );
     return { code: 1, stdout: "", stderr: "" };
   };
-  view.refreshUsage(fakeCx({ spawn: (job) => jobs.push(job) }), true);
+  view.usage.refreshUsage(fakeCx({ spawn: (job) => jobs.push(job) }), true);
   await jobs[0](fakeCx());
   assert.deepEqual(probed, ["claude", "codex", "opencode"]);
-  assert.equal(view.isRefreshing, false);
+  assert.equal(view.usage.isRefreshing, false);
 
-  view.isRefreshing = true;
+  view.usage.isRefreshing = true;
   assert.ok(treeOf(view.render()).includes('["spin",[1000]]'));
+});
+
+test("closing status polling cancels pending watches and suppresses late refresh callbacks", async () => {
+  resetHost();
+  const view = new Status();
+  const jobs: Array<(cx: Cx) => unknown> = [];
+  const timers: Array<(cx: Cx) => unknown> = [];
+  const refreshed: unknown[][] = [];
+  const releases: Array<() => void> = [];
+  let cancelled = 0;
+  let timersCancelled = 0;
+  world.watch = () => {
+    const promise = new Promise<string[]>((resolve) => releases.push(() => resolve([])));
+    return Object.assign(promise, {
+      cancel: () => {
+        cancelled++;
+      },
+    });
+  };
+  const cx = fakeCx({
+    spawn: (job) => jobs.push(job),
+    timer: {
+      every: (_ms, fn) => {
+        timers.push(fn);
+        return { cancel: () => timersCancelled++ };
+      },
+    },
+  });
+  view.usage.refreshUsage = (...args) => {
+    refreshed.push(args);
+  };
+  view.init({}, cx);
+  const watches = jobs.slice(1, 4).map((job) => job(cx));
+  assert.equal(releases.length, 3);
+  view.close();
+  view.close();
+  assert.equal(cancelled, 3);
+  assert.equal(timersCancelled, 3);
+  for (const release of releases) release();
+  await Promise.all(watches);
+  for (const tick of timers) tick(cx);
+  assert.deepEqual(refreshed, [[cx, undefined]]);
+});
+
+test("closing status polling discards an old gateway result without notifying the view", async () => {
+  resetHost();
+  const view = new Status();
+  const jobs: Array<(cx: Cx) => unknown> = [];
+  let notifications = 0;
+  const cx = fakeCx({
+    spawn: (job) => jobs.push(job),
+    notify: () => {
+      notifications++;
+    },
+  });
+  view.usage.refreshGatewayUsage(cx);
+  view.close();
+  await jobs[0](cx);
+  assert.equal(notifications, 0);
+  assert.deepEqual(view.usage.gatewayUsage, []);
+  assert.equal(view.usage.gatewayRefreshing, false);
+});
+
+test("closing worktree follow prevents stale polling from moving a terminal", async () => {
+  resetHost();
+  const view = new Status();
+  world.spaces = [
+    { id: "src", active: true, folder: "/repo", tabs: [{ id: "one" }] },
+    { id: "dst", folder: "/wt", tabs: [{ id: "two" }] },
+  ];
+  world.panes = [{ terminal: "term", tab: "one", cwd: "/wt", program: { agent: true } }];
+  world.exec = async (_command, args) => ({ code: 0, stdout: gitOutput(args[1]), stderr: "" });
+  const jobs: Array<(cx: Cx) => unknown> = [];
+  let cancelled = 0;
+  const cx = fakeCx({
+    spawn: (job) => jobs.push(job),
+    timer: { every: () => ({ cancel: () => cancelled++ }) },
+  });
+  view.worktreeFollow.start(cx);
+  view.worktreeFollow.tick(cx);
+  view.close();
+  await jobs[0](cx);
+  view.worktreeFollow.tick(cx);
+  assert.equal(jobs.length, 1);
+  assert.equal(cancelled, 1);
+  assert.deepEqual(world.runs, []);
+});
+
+test("closed usage coordinator cannot start another refresh from a stale control", () => {
+  resetHost();
+  const view = new Status();
+  const jobs: Array<(cx: Cx) => unknown> = [];
+  const cx = fakeCx({ spawn: (job) => jobs.push(job) });
+  view.close();
+  view.usage.refreshUsage(cx, true);
+  view.usage.refreshGatewayUsage(cx);
+  assert.equal(jobs.length, 0);
 });

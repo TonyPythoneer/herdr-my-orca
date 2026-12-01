@@ -1,3 +1,4 @@
+import { duplicateRecordedIds } from "../recorded-ids.js";
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -368,6 +369,7 @@ test("worktree dialog behaves as recorded: renders, handlers and flows", async (
     for (const mode of ["open", "switch", "new", "remove"]) {
       const env = await opened({ props: MODES[mode] }, patch);
       out.renders[`${mode}-${name}`] = plain(recOf(env.view.render(env.cx)));
+      assert.deepEqual(duplicateRecordedIds(out.renders[`${mode}-${name}`]), []);
       if (mode === "open" || mode === "switch")
         out.handlers[`${mode}-${name}`] = await explore(
           `${mode}-${name}`,

@@ -60,7 +60,7 @@ it("orca is the single unified-header layout", () => {
   assert.equal(orca.cloned_from?.name, "main");
   const found = ids(orca);
   assert.ok(!found.includes("brand"), "no brand row");
-  assert.ok(found.includes("under"), "the drawer and work body sit in under");
+  assert.ok(found.includes("under"), "the sidebars and work body sit in under");
 
   const sidebars: Array<{ min?: number; background?: string }> = [];
   const tabs: Array<Record<string, unknown>> = [];

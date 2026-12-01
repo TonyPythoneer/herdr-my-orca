@@ -1,8 +1,11 @@
+import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { TASKS__ADD_TASK_BUTTON_ID, TASKS__BACK_BUTTON_ID, TASKS__CANCEL_JSON_EDIT_BUTTON_ID, TASKS__DELETE_TASK_BUTTON_ID_PREFIX, TASKS__FIVE_HOUR_RESET_ROW_ID_PREFIX, TASKS__PAGE_CONTENT_ID, TASKS__PAGE_ROOT_ID, TASKS__RUN_TASK_BUTTON_ID_PREFIX, TASKS__SAVE_JSON_BUTTON_ID, TASKS__TASK_EDITOR_FORM_ID, TASKS__TASK_ITEM_ID_PREFIX, TASKS__TOGGLE_JSON_EDITOR_BUTTON_ID, TASKS__TOGGLE_TASK_ENABLED_SWITCH_ID_PREFIX } from "./tasks-ids.js";
 import { AGENT } from "./agent-catalog.js";
-import { LAYOUT__CENTER_STACK_ID, LAYOUT__TASKS_PAGE_ID, LAYOUT__TERMINALS_PAGE_ID } from "./layout-ids.js";
+import { LAYOUT__MAIN_CONTENT_ID, LAYOUT__TASKS_PAGE_ID, LAYOUT__TERMINAL_PAGE_ID } from "./layout-ids.js";
 import { DialogButton } from "./dialog-button.js";
-import { TASKS_VERSION, addDefaultTask, editorFeedback, hasNoFiveHourLimit, removeTask, requestTaskRun, saveTaskMutation, saveTasksText, sharedConfig, sharedResets, sharedTaskState, sharedTasksError, sharedText, toggleTask } from "./tasks.js";
+import { TASKS_VERSION } from "./tasks-storage.js";
+import { IconButton } from "./icon-button.js";
+import { addDefaultTask, editorFeedback, hasNoFiveHourLimit, removeTask, requestTaskRun, saveTaskMutation, saveTasksText, sharedConfig, sharedResets, sharedTaskState, sharedTasksError, sharedText, toggleTask } from "./tasks.js";
 import { TASK_FIVE_HOUR_WINDOW, TASK_PROVIDERS, TASK_PROVIDER_LABELS, TASK_WINDOW_LABELS } from "./task-providers.js";
 import { TASK__REFRESH_INTERVAL_MS } from "./task-policy.js";
 import { TASKS__BACK_BUTTON_BORDER_RADIUS_PX, TASKS__BACK_BUTTON_SIZE_PX, TASKS__BACK_ICON_SIZE_PX, TASKS__BADGE_BORDER_RADIUS_PX, TASKS__BADGE_HEIGHT_PX, TASKS__BADGE_PX_PX, TASKS__BADGE_TEXT_SIZE_PX, TASKS__BANNER_BORDER_RADIUS_PX, TASKS__BANNER_PADDING_PX, TASKS__BANNER_TEXT_SIZE_PX, TASKS__BUTTON_HEIGHT_PX, TASKS__BUTTON_PX_PX, TASKS__BUTTON_TEXT_SIZE_PX, TASKS__CARD_ACTIONS_GAP_PX, TASKS__CARD_BORDER_RADIUS_PX, TASKS__CARD_GAP_PX, TASKS__CARD_MAX_WIDTH_PX, TASKS__CARD_PADDING_PX, TASKS__CARD_PB_PX, TASKS__CARD_PX_PX, TASKS__CARD_ROW_GAP_PX, TASKS__COMMAND_TEXT_SIZE_PX, TASKS__EDITOR_ACTIONS_GAP_PX, TASKS__EDITOR_BORDER_RADIUS_PX, TASKS__EDITOR_GAP_PX, TASKS__EDITOR_NOTE_TEXT_SIZE_PX, TASKS__EDITOR_PADDING_PX, TASKS__EDITOR_ROWS, TASKS__EDITOR_TEXT_SIZE_PX, TASKS__EDITOR_WRAPPER_BORDER_RADIUS_PX, TASKS__EDITOR_WRAPPER_PX_PX, TASKS__EDITOR_WRAPPER_PY_PX, TASKS__EMPTY_BORDER_RADIUS_PX, TASKS__EMPTY_PADDING_PX, TASKS__EMPTY_TEXT_SIZE_PX, TASKS__HEADER_GAP_PX, TASKS__HEADER_MAX_WIDTH_PX, TASKS__HEADER_PB_PX, TASKS__HEADER_PT_PX, TASKS__HEADER_PX_PX, TASKS__HEADER_TITLE_TEXT_SIZE_PX, TASKS__HEAD_ACTIONS_GAP_PX, TASKS__ICON_SIZE_PX, TASKS__INTRO_TEXT_SIZE_PX, TASKS__LAST_RUN_TEXT_SIZE_PX, TASKS__PAGE_TEXT_SIZE_PX, TASKS__RESET_GAP_PX, TASKS__RESET_PROVIDER_COL_W_PX, TASKS__RESET_ROWS_BORDER_RADIUS_PX, TASKS__RESET_ROWS_GAP_PX, TASKS__RESET_ROWS_PADDING_PX, TASKS__RESET_ROW_GAP_PX, TASKS__RESET_TEXT_SIZE_PX, TASKS__RESET_TIME_TEXT_SIZE_PX, TASKS__RESET_WINDOW_COL_W_PX, TASKS__ROW_DISABLED_OPACITY, TASKS__RUNNING_TEXT_SIZE_PX, TASKS__SAVED_TEXT_SIZE_PX, TASKS__SCHEDULE_TEXT_SIZE_PX, TASKS__SECTION_GAP_PX, TASKS__SECTION_HEAD_TEXT_SIZE_PX, TASKS__SUMMARY_GAP_PX, TASKS__SUMMARY_ROW_GAP_PX, TASKS__TASK_NAME_TEXT_SIZE_PX, TASKS__TASK_SECTION_GAP_PX, TASKS__TOGGLE_BORDER_RADIUS_PX, TASKS__TOGGLE_HEIGHT_PX, TASKS__TOGGLE_PX_PX, TASKS__TOGGLE_TEXT_SIZE_PX } from "./task-layout.js";
@@ -16,11 +19,11 @@ const PROVIDERS = TASK_PROVIDERS;
 const FIVE_HOUR = "h5";
 const WINDOW_LABEL = TASK_WINDOW_LABELS;
 const PROVIDER_LABEL = TASK_PROVIDER_LABELS;
-const MARKS = {
+const TASK_AGENT_LOGO_ICON_PATHS = {
 	[AGENT.claude]: "mods/orca-assets/claude.svg",
 	[AGENT.codex]: "mods/orca-assets/codex--orca-status-bar.svg"
 };
-const CLOCK_MARK = "mods/orca-assets/clock.svg";
+const CLOCK_ICON_PATH = "mods/orca-assets/clock.svg";
 const DEFAULT_MONO_FONT = "JetBrains Mono";
 const TRANSPARENT = "#00000000";
 const NO_5H_LIMIT = "no 5h limit on this plan";
@@ -95,8 +98,8 @@ function scheduleText(task, noFiveHourLimit, next) {
 	return `${describeTrigger(task)} · ${next ? formatCountdown(next - Date.now()) : NO_NEXT_RUN}`;
 }
 const taskText = (task) => Array.isArray(task.argv) ? task.argv.join(" ") : "";
-function isMarkedAgent(agent) {
-	return Object.hasOwn(MARKS, agent);
+function hasTaskAgentLogoIcon(agent) {
+	return Object.hasOwn(TASK_AGENT_LOGO_ICON_PATHS, agent);
 }
 function tasksTheme() {
 	const palette = theme();
@@ -127,7 +130,7 @@ var Tasks = class extends View {
 	saved = false;
 	init(_props, cx) {
 		this.timers.push(cx.timer.every(TASK__REFRESH_INTERVAL_MS, (tickCx) => {
-			if (find(layout(), "center-stack")?.active === "tasks") tickCx.notify();
+			if (find(layout(), "main-content")?.active === "tasks-page") tickCx.notify();
 		}));
 	}
 	close() {
@@ -209,10 +212,10 @@ var Tasks = class extends View {
 		return div().h(20).px(7).flex_none().flex().items_center().rounded(10).border_1().border_color(t.border).text_size(10).text_color(t.dim).child(NO_FIVE_HOUR_LIMIT_BADGE);
 	}
 	taskAgentLogoIcon(agent, t) {
-		return svg(MARKS[agent]).size(14).flex_none().text_color(t.muted);
+		return svg(TASK_AGENT_LOGO_ICON_PATHS[agent]).size(14).flex_none().text_color(t.muted);
 	}
 	taskScheduleIcon(t) {
-		return svg(CLOCK_MARK).size(14).flex_none().text_color(t.muted);
+		return svg(CLOCK_ICON_PATH).size(14).flex_none().text_color(t.muted);
 	}
 	sectionHead(title, t, note, extra) {
 		return h_flex().w_full().items_center().gap(8).child(div().text_size(11).font_semibold().text_color(t.dim).child(title)).children(note ? [div().text_size(11).text_color(t.dim).child(note)] : []).child(div().flex_1()).children(extra ? [extra] : []);
@@ -222,10 +225,16 @@ var Tasks = class extends View {
 		return v_flex().id(TASKS__PAGE_ROOT_ID).size_full().min_h(0).overflow_hidden().bg(t.background).text_size(12).child(this.pageHeader(t)).child(v_flex().id(TASKS__PAGE_CONTENT_ID).w_full().min_h(0).flex_1().overflow_y_scrollbar().child(v_flex().w_full().max_w(760).mx_auto().px(24).pb(24).gap(16).child(div().text_size(11).text_color(t.dim).child("Schedules run while Herdr is open. Times are local; the last run of each task is kept by Herdr.")).when(!this.editing, (el) => el.child(this.resetCard(t))).child(this.taskSection(t))));
 	}
 	pageHeader(t) {
-		return h_flex().w_full().max_w(760).mx_auto().px(24).pt(20).pb(12).items_center().gap(8).child(div().id(TASKS__BACK_BUTTON_ID).size(28).flex_none().flex().items_center().justify_center().rounded(6).text_color(t.muted).cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground)).role("button").accessibility_label("Back to terminals").tooltip("Back to terminals").on_click(() => run("layout.select", {
-			stack: LAYOUT__CENTER_STACK_ID,
-			child: LAYOUT__TERMINALS_PAGE_ID
-		})).child(svg("mods/orca-assets/chevron-left--orca-agent-settings.svg").size(16))).child(div().text_size(20).font_semibold().text_color(t.foreground).child("Task management")).child(div().flex_1()).child(this.button(TASKS__ADD_TASK_BUTTON_ID, NEW_TASK_NAME, t, (_event, eventCx) => eventCx.spawn((taskCx) => this.add(taskCx))));
+		return h_flex().w_full().max_w(760).mx_auto().px(24).pt(20).pb(12).items_center().gap(8).child(IconButton(TASKS__BACK_BUTTON_ID, "Back to terminals", svg("mods/orca-assets/chevron-left--orca-agent-settings.svg").size(16), {
+			t,
+			size: 28,
+			radius: 6,
+			tooltip: "Back to terminals",
+			onActivate: () => run(HERDR__COMMAND_ID.layoutSelect, {
+				stack: LAYOUT__MAIN_CONTENT_ID,
+				child: LAYOUT__TERMINAL_PAGE_ID
+			})
+		})).child(div().text_size(20).font_semibold().text_color(t.foreground).child("Task management")).child(div().flex_1()).child(this.button(TASKS__ADD_TASK_BUTTON_ID, NEW_TASK_NAME, t, (_event, eventCx) => eventCx.spawn((taskCx) => this.add(taskCx))));
 	}
 	tasksHead(t, count) {
 		return this.sectionHead("TASKS", t, count, h_flex().items_center().gap(8).when(this.saved, (el) => el.child(div().text_size(11).text_color(t.done).child("Saved."))).child(this.button(TASKS__TOGGLE_JSON_EDITOR_BUTTON_ID, this.editing ? CLOSE_JSON : EDIT_JSON, t, (_event, eventCx) => this.editing ? this.closeEditor(eventCx) : this.openEditor(eventCx))));
@@ -256,7 +265,7 @@ var Tasks = class extends View {
 		const live = sharedTaskState()[task.id] ?? {};
 		const noFiveHourLimit = hasNoFiveHourLimit(task, sharedResets());
 		const agent = String(task.agent);
-		const icon = isMarkedAgent(agent) ? this.taskAgentLogoIcon(agent, t) : this.taskScheduleIcon(t);
+		const icon = hasTaskAgentLogoIcon(agent) ? this.taskAgentLogoIcon(agent, t) : this.taskScheduleIcon(t);
 		return v_flex().id(`${TASKS__TASK_ITEM_ID_PREFIX}${task.id}`).w_full().p(12).gap(6).rounded(8).border_1().border_color(live.running ? t.accent : t.border).bg(t.surface).opacity(noFiveHourLimit ? TASKS__ROW_DISABLED_OPACITY : 1).child(h_flex().w_full().items_center().gap(8).child(icon).child(this.taskSummary(task, t, live, noFiveHourLimit)).child(this.button(`${TASKS__RUN_TASK_BUTTON_ID_PREFIX}${task.id}`, live.running ? "…" : "Run", t, (_event, eventCx) => this.runNow(eventCx, task), {
 			label: noFiveHourLimit ? NO_FIVE_HOUR_LIMIT_RUN : "Run now",
 			disabled: noFiveHourLimit || live.running

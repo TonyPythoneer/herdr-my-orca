@@ -1,3 +1,6 @@
+import { PANE__COMMAND_ID } from "../../config/definitions/pane-commands.js";
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
+
 export type PlanSpace =
   | { id?: string; folder?: string | null; tabs?: { id: string; settled?: boolean }[] }
   | null
@@ -21,9 +24,9 @@ export function closePlan(
     if (tabs.length === 0 || !tabs.every((t) => closing.has(t.id))) continue;
     seen.add(space.id);
     fresh.push([
-      "tab.new",
+      HERDR__COMMAND_ID.tabNew,
       { space: space.id, ...(space.folder ? { folder: space.folder } : {}), focus: false },
     ]);
   }
-  return [...fresh, ...[...closing].map((id): PlanCommand => ["tab.close", { id }])];
+  return [...fresh, ...[...closing].map((id): PlanCommand => [PANE__COMMAND_ID.closeTab, { id }])];
 }

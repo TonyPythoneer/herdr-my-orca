@@ -1,3 +1,7 @@
+import { PANE__COMMAND_ID } from "../../config/definitions/pane-commands.js";
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
+import { MOD__ORCA_HEADER_ID } from "../../config/definitions/mod-ids.js";
+import { LAYOUT__RIGHT_SIDEBAR_ID } from "../../config/definitions/layout-ids.js";
 import type { AsyncContext, Task } from "gpui-kit";
 import {
   closeOverlay,
@@ -7,19 +11,19 @@ import {
   shared,
   setShared,
   spaces,
-  writeTextFile,
   type PaneInfo,
 } from "herdr";
 import { edgeZone, type Box, type Zone } from "./drop-zone.js";
 import { find, layoutTree, scaledWidth, visibleSize, zoomOf } from "../tab-bar/header-layout.js";
-import type { Point } from "../../components/header/types.js";
+import type { Point } from "../../services/desktop/layout-types.js";
 import {
   TAB_DRAG__DROP_STILL_TICK_COUNT,
-  TAB_DRAG__INITIAL_TRACE_TICK_COUNT,
+  TAB_DRAG__LEFT_SIDEBAR_DEFAULT_WIDTH_PX,
   TAB_DRAG__MOUNT_POLL_LIMIT,
   TAB_DRAG__POLL_INTERVAL_MS,
   TAB_DRAG__STATUS_BAR_HEIGHT_PX,
 } from "../../config/system-settings/tab-drag-policy.js";
+import { TAB_BAR__RIGHT_SIDEBAR_DEFAULT_OPEN_PX } from "../../config/ui-settings/header/tab-bar.js";
 
 export const DROP_KEY = "orca-header.drop";
 
@@ -48,18 +52,12 @@ export type GlobalWindow = {
   mouse_position(): Point;
 };
 
-let dropSeq = 0;
 let dropDrag: DropRecord | null = null;
 let pollTimer: Task | null = null;
 
 export function globalWindow(): GlobalWindow | undefined {
   const host: { window?: unknown } = globalThis;
   return host.window as GlobalWindow | undefined;
-}
-
-export function dropTrace(event: string, detail: unknown): void {
-  const path = `/tmp/drop-${String(Date.now())}-${dropSeq++}-${event}.json`;
-  writeTextFile(path, JSON.stringify({ event, detail }, null, 1), null).catch(() => {});
 }
 
 export function currentDrop(): DropRecord | null {
@@ -103,12 +101,12 @@ export function dropHalf(
   return { left: halfWidth, top: 0, width: width - halfWidth, height };
 }
 
-function containsPointer(panel: Box, at: Point): boolean {
+function containsPointer(tabBarBox: Box, at: Point): boolean {
   return (
-    at.x >= panel.left &&
-    at.x <= panel.left + panel.width &&
-    at.y >= panel.top &&
-    at.y <= panel.top + panel.height
+    at.x >= tabBarBox.left &&
+    at.x <= tabBarBox.left + tabBarBox.width &&
+    at.y >= tabBarBox.top &&
+    at.y <= tabBarBox.top + tabBarBox.height
   );
 }
 
@@ -125,7 +123,7 @@ function trackPointer(record: DropRecord, at: Point): void {
 }
 
 export function pollDrop(cx: AsyncContext): void {
-  const poll = { lastZone: null as Zone | null, seq: 0 };
+  const poll = { lastZone: null as Zone | null };
   stopDropPoll();
   pollTimer = cx.timer.every(TAB_DRAG__POLL_INTERVAL_MS, (tickCx) => {
     const record = dropDrag;
@@ -155,13 +153,11 @@ function sampleDrop(
   record: DropRecord,
   at: Point,
   tabBar: DropTabBar,
-  poll: { lastZone: Zone | null; seq: number },
+  poll: { lastZone: Zone | null },
 ): Zone | null {
-  const panel = { left: tabBar.x, top: tabBar.y, width: tabBar.width, height: tabBar.height };
-  const inside = containsPointer(panel, at);
-  const zone = inside ? edgeZone(panel, at, tabBar.tabBarHeight) : null;
-  if (poll.seq++ < TAB_DRAG__INITIAL_TRACE_TICK_COUNT || zone !== poll.lastZone)
-    dropTrace("poll", { at, zone, inside });
+  const tabBarBox = { left: tabBar.x, top: tabBar.y, width: tabBar.width, height: tabBar.height };
+  const inside = containsPointer(tabBarBox, at);
+  const zone = inside ? edgeZone(tabBarBox, at, tabBar.tabBarHeight) : null;
   trackPointer(record, at);
   if (zone !== poll.lastZone) {
     poll.lastZone = zone;
@@ -172,13 +168,12 @@ function sampleDrop(
 }
 
 function keepTerminal(args: { terminal: string; place?: string }): { pane?: string } | null {
-  return run("terminal.keep", args);
+  return run(HERDR__COMMAND_ID.terminalKeep, args);
 }
 
 function whenParked(
   cx: AsyncContext,
   terminal: string,
-  timeoutEvent: string,
   keep: (tickCx: AsyncContext) => void,
 ): void {
   let ticks = 0;
@@ -187,8 +182,7 @@ function whenParked(
     const attached = (panes() ?? []).some((p) => p.terminal === terminal);
     if (attached && ticks < TAB_DRAG__MOUNT_POLL_LIMIT) return;
     cancelTimer(timer);
-    if (attached) dropTrace(timeoutEvent, { terminal });
-    else keep(tickCx);
+    if (!attached) keep(tickCx);
   });
 }
 
@@ -210,8 +204,7 @@ function swapWhenMounted(
     if (!mounted) return;
     const pane = targetPane ?? current.find((p) => p.terminal === terminal)?.pane;
     if (pane) {
-      run("pane.swap", { direction, pane });
-      dropTrace("move-swap", { pane, direction });
+      run(PANE__COMMAND_ID.swap, { direction, pane });
     }
   });
 }
@@ -235,13 +228,11 @@ export function moveTabToSplit(
   const allPanes = panes() ?? [];
   const fromTerminal = fromTerminalHint ?? sourceTerminal(fromTabId, allPanes);
   if (!fromTerminal) return;
-  run("terminal.park", { terminal: fromTerminal });
-  dropTrace("move-park", { terminal: fromTerminal, fromTab: fromTabId, zone });
+  run(HERDR__COMMAND_ID.terminalPark, { terminal: fromTerminal });
   if (!cx) return;
   const place = zone === "left" || zone === "right" ? "right" : "down";
-  whenParked(cx, fromTerminal, "move-park-timeout", (tickCx) => {
+  whenParked(cx, fromTerminal, (tickCx) => {
     const res = keepTerminal({ terminal: fromTerminal, place });
-    dropTrace("move-keep", { terminal: fromTerminal, place, res });
     if (zone === "left" || zone === "up") swapWhenMounted(tickCx, fromTerminal, zone, res?.pane);
   });
 }
@@ -254,17 +245,14 @@ export function unsplitPaneToTab(
   const allPanes = panes() ?? [];
   const targetTerminal = terminal ?? allPanes.find((p) => p.pane === paneId)?.terminal;
   if (!targetTerminal) return;
-  run("terminal.park", { terminal: targetTerminal });
-  dropTrace("unsplit-park", { terminal: targetTerminal });
+  run(HERDR__COMMAND_ID.terminalPark, { terminal: targetTerminal });
   if (!cx) return;
-  whenParked(cx, targetTerminal, "unsplit-park-timeout", () => {
-    const res = keepTerminal({ terminal: targetTerminal, place: "tab" });
-    dropTrace("unsplit-keep", { terminal: targetTerminal, res });
+  whenParked(cx, targetTerminal, () => {
+    keepTerminal({ terminal: targetTerminal, place: "tab" });
   });
 }
 
 export function dropResolve(zone: Zone | null | undefined, cx: AsyncContext | undefined): void {
-  dropTrace("resolve", { zone });
   const drag = dropDrag ?? (shared(DROP_KEY) as DropRecord | undefined);
   if (!drag) return;
   const overlay = drag.overlay;
@@ -276,7 +264,7 @@ export function dropResolve(zone: Zone | null | undefined, cx: AsyncContext | un
   moveTabToSplit(fromTabId, zone, cx, fromTerminal);
 }
 
-export function panelRect(
+export function rightSidebarRect(
   top: number,
   tabBarHeight: number,
 ): (Box & { tabBarHeight: number }) | null {
@@ -284,10 +272,10 @@ export function panelRect(
   if (!vp) return null;
   const root = layoutTree();
   const sidebar = find(root, "left-sidebar");
-  const panel = find(root, "right-sidebar");
+  const rightSidebar = find(root, LAYOUT__RIGHT_SIDEBAR_ID);
   const zoom = zoomOf();
-  const left = scaledWidth(sidebar, 280, zoom);
-  const right = scaledWidth(panel, 350, zoom);
+  const left = scaledWidth(sidebar, TAB_DRAG__LEFT_SIDEBAR_DEFAULT_WIDTH_PX, zoom);
+  const right = scaledWidth(rightSidebar, TAB_BAR__RIGHT_SIDEBAR_DEFAULT_OPEN_PX, zoom);
   const status = find(root, "bottom-bar");
   const bottom = visibleSize(status, TAB_DRAG__STATUS_BAR_HEIGHT_PX) / zoom;
   return {
@@ -302,15 +290,13 @@ export function panelRect(
 export function handOffToDropOverlay(
   input: {
     rect: Box & { tabBarHeight: number };
-    press: Point;
-    at: Point;
     tab?: string | null;
     terminal?: string | null;
     pane?: string | null;
   },
   cx: AsyncContext,
 ): void {
-  const { rect, press, at } = input;
+  const { rect } = input;
   const record: DropRecord = {
     tab: input.tab,
     terminal: input.terminal,
@@ -324,11 +310,10 @@ export function handOffToDropOverlay(
     },
   };
   setDragRecord(record);
-  dropTrace("handoff", { press, at, rect });
   const bodyTop = rect.top + rect.tabBarHeight;
   const bodyHeight = Math.max(1, rect.height - rect.tabBarHeight);
   record.overlay = openOverlay({
-    mod: "orca-header",
+    mod: MOD__ORCA_HEADER_ID,
     kind: "popup",
     frame: "none",
     at: { x: rect.left, y: bodyTop },

@@ -1,12 +1,14 @@
 import type { Context } from "gpui-kit";
 import { InputState } from "gpui-base";
-import Flyout from "../../../src/components/agent-launch/native-agent-launch-options.js";
+import AgentLaunchOptions from "../../../src/components/agent-launch/native-agent-launch-options.js";
 import { SPECS, defaultValues } from "../../../src/services/agent-launch/agent-launch.js";
 
-export type FlyoutView = InstanceType<typeof Flyout>;
-export type Theme = Parameters<FlyoutView["modelList"]>[0];
-export type PreviewResult = Awaited<ReturnType<FlyoutView["buildLaunchCommandPreview"]>>;
-export type FlyoutKey = keyof typeof SPECS;
+export type AgentLaunchOptionsView = InstanceType<typeof AgentLaunchOptions>;
+export type Theme = Parameters<AgentLaunchOptionsView["modelList"]>[0];
+export type PreviewResult = Awaited<
+  ReturnType<AgentLaunchOptionsView["buildLaunchCommandPreview"]>
+>;
+export type AgentLaunchOptionsKey = keyof typeof SPECS;
 export type Reply = { code: number; stdout?: string; stderr?: string };
 export type HostExec = (command: string, args: string[]) => Reply | Promise<Reply>;
 type HostGlobals = typeof globalThis & {
@@ -77,12 +79,15 @@ export function resetHost(): void {
   delete host.__herdrCloseOverlay;
 }
 
-export function flyoutView(key: FlyoutKey, state: Record<string, unknown> = {}): FlyoutView {
-  return Object.assign(new Flyout(), { key, spec: SPECS[key], ...state });
+export function agentLaunchOptionsView(
+  key: AgentLaunchOptionsKey,
+  state: Record<string, unknown> = {},
+): AgentLaunchOptionsView {
+  return Object.assign(new AgentLaunchOptions(), { key, spec: SPECS[key], ...state });
 }
 
 export function defaults(
-  key: FlyoutKey,
+  key: AgentLaunchOptionsKey,
   state: Record<string, unknown> = {},
 ): Record<string, unknown> {
   return { ...defaultValues(SPECS[key]), ...state };

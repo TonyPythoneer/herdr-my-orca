@@ -1,3 +1,4 @@
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import {
   TASKS__ADD_TASK_BUTTON_ID,
   TASKS__BACK_BUTTON_ID,
@@ -27,13 +28,14 @@ import { v_flex, h_flex, TextareaState, Textarea } from "gpui-base";
 import { layout, run, theme, settings } from "herdr";
 import { AGENT } from "../../config/definitions/agent-catalog.js";
 import {
-  LAYOUT__CENTER_STACK_ID,
+  LAYOUT__MAIN_CONTENT_ID,
   LAYOUT__TASKS_PAGE_ID,
-  LAYOUT__TERMINALS_PAGE_ID,
+  LAYOUT__TERMINAL_PAGE_ID,
 } from "../../config/definitions/layout-ids.js";
 import { DialogButton } from "../../primitives/dialog-button.js";
+import { TASKS_VERSION } from "../../config/definitions/tasks-storage.js";
+import { IconButton } from "../../primitives/icon-button.js";
 import {
-  TASKS_VERSION,
   addDefaultTask,
   hasNoFiveHourLimit,
   removeTask,
@@ -168,11 +170,11 @@ const FIVE_HOUR: TaskWindow = TASK_FIVE_HOUR_WINDOW;
 const WINDOW_LABEL = TASK_WINDOW_LABELS;
 const PROVIDER_LABEL = TASK_PROVIDER_LABELS;
 
-const MARKS = {
+const TASK_AGENT_LOGO_ICON_PATHS = {
   [AGENT.claude]: "mods/orca-assets/claude.svg",
   [AGENT.codex]: "mods/orca-assets/codex--orca-status-bar.svg",
 } as const;
-const CLOCK_MARK = "mods/orca-assets/clock.svg";
+const CLOCK_ICON_PATH = "mods/orca-assets/clock.svg";
 
 const DEFAULT_MONO_FONT = "JetBrains Mono";
 const TRANSPARENT = "#00000000";
@@ -270,8 +272,8 @@ function scheduleText(task: Task, noFiveHourLimit: boolean, next: number | null)
 
 const taskText = (task: Task): string => (Array.isArray(task.argv) ? task.argv.join(" ") : "");
 
-function isMarkedAgent(agent: string): agent is keyof typeof MARKS {
-  return Object.hasOwn(MARKS, agent);
+function hasTaskAgentLogoIcon(agent: string): agent is keyof typeof TASK_AGENT_LOGO_ICON_PATHS {
+  return Object.hasOwn(TASK_AGENT_LOGO_ICON_PATHS, agent);
 }
 
 function tasksTheme(): TasksTheme {
@@ -308,7 +310,7 @@ export default class Tasks extends View {
     this.timers.push(
       cx.timer.every(TASK__REFRESH_INTERVAL_MS, (tickCx: Context) => {
         if (
-          find(layout() as LayoutNode | null, LAYOUT__CENTER_STACK_ID)?.active ===
+          find(layout() as LayoutNode | null, LAYOUT__MAIN_CONTENT_ID)?.active ===
           LAYOUT__TASKS_PAGE_ID
         )
           tickCx.notify();
@@ -446,12 +448,15 @@ export default class Tasks extends View {
       .child(NO_FIVE_HOUR_LIMIT_BADGE);
   }
 
-  taskAgentLogoIcon(agent: keyof typeof MARKS, t: TasksTheme): NativeElement {
-    return svg(MARKS[agent]).size(TASKS__ICON_SIZE_PX).flex_none().text_color(t.muted);
+  taskAgentLogoIcon(agent: keyof typeof TASK_AGENT_LOGO_ICON_PATHS, t: TasksTheme): NativeElement {
+    return svg(TASK_AGENT_LOGO_ICON_PATHS[agent])
+      .size(TASKS__ICON_SIZE_PX)
+      .flex_none()
+      .text_color(t.muted);
   }
 
   taskScheduleIcon(t: TasksTheme): NativeElement {
-    return svg(CLOCK_MARK).size(TASKS__ICON_SIZE_PX).flex_none().text_color(t.muted);
+    return svg(CLOCK_ICON_PATH).size(TASKS__ICON_SIZE_PX).flex_none().text_color(t.muted);
   }
 
   sectionHead(
@@ -530,31 +535,24 @@ export default class Tasks extends View {
       .items_center()
       .gap(TASKS__HEADER_GAP_PX)
       .child(
-        div()
-          .id(TASKS__BACK_BUTTON_ID)
-          .size(TASKS__BACK_BUTTON_SIZE_PX)
-          .flex_none()
-          .flex()
-          .items_center()
-          .justify_center()
-          .rounded(TASKS__BACK_BUTTON_BORDER_RADIUS_PX)
-          .text_color(t.muted)
-          .cursor_pointer()
-          .hover((s) => s.bg(t.hover).text_color(t.foreground))
-          .role("button")
-          .accessibility_label("Back to terminals")
-          .tooltip("Back to terminals")
-          .on_click(() =>
-            run("layout.select", {
-              stack: LAYOUT__CENTER_STACK_ID,
-              child: LAYOUT__TERMINALS_PAGE_ID,
-            }),
-          )
-          .child(
-            svg("mods/orca-assets/chevron-left--orca-agent-settings.svg").size(
-              TASKS__BACK_ICON_SIZE_PX,
-            ),
+        IconButton(
+          TASKS__BACK_BUTTON_ID,
+          "Back to terminals",
+          svg("mods/orca-assets/chevron-left--orca-agent-settings.svg").size(
+            TASKS__BACK_ICON_SIZE_PX,
           ),
+          {
+            t,
+            size: TASKS__BACK_BUTTON_SIZE_PX,
+            radius: TASKS__BACK_BUTTON_BORDER_RADIUS_PX,
+            tooltip: "Back to terminals",
+            onActivate: () =>
+              run(HERDR__COMMAND_ID.layoutSelect, {
+                stack: LAYOUT__MAIN_CONTENT_ID,
+                child: LAYOUT__TERMINAL_PAGE_ID,
+              }),
+          },
+        ),
       )
       .child(
         div()
@@ -700,7 +698,9 @@ export default class Tasks extends View {
     const live = sharedTaskState()[task.id] ?? {};
     const noFiveHourLimit = hasNoFiveHourLimit(task, sharedResets());
     const agent = String(task.agent);
-    const icon = isMarkedAgent(agent) ? this.taskAgentLogoIcon(agent, t) : this.taskScheduleIcon(t);
+    const icon = hasTaskAgentLogoIcon(agent)
+      ? this.taskAgentLogoIcon(agent, t)
+      : this.taskScheduleIcon(t);
     return v_flex()
       .id(`${TASKS__TASK_ITEM_ID_PREFIX}${task.id}`)
       .w_full()

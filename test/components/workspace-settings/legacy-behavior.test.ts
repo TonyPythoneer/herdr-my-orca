@@ -31,7 +31,11 @@ vi.mock("herdr", async (importOriginal) => {
 
 vi.mock("gpui-base", async () => {
   const kit = await import("../../stubs/gpui-kit");
-  return { v_flex: () => kit.div(), h_flex: () => kit.div() };
+  return {
+    v_flex: () => kit.div(),
+    h_flex: () => kit.div(),
+    Button: { new: (id: string) => kit.div().id(id) },
+  };
 });
 
 const hooks = globalThis as unknown as Hooks;
@@ -200,13 +204,13 @@ test("non-hash theme tokens reach the body, the popup and the sidebar cover unch
 });
 
 test("a non-hash surface covers the sidebar as given, and a hash surface keeps its alpha", () => {
-  const coverFill = (surface: string) => {
+  const contentOverlayFill = (surface: string) => {
     hooks.__herdrTheme = () => themeWith({ surface });
     const frame = new Nav().render(asContext(contextOf()));
     return calls(nodeWith(frame, "absolute"), "bg")[0]?.[0];
   };
-  assert.equal(coverFill("rgb(1 2 3)"), "rgb(1 2 3)");
-  assert.equal(coverFill("#102030"), "#10203078");
+  assert.equal(contentOverlayFill("rgb(1 2 3)"), "rgb(1 2 3)");
+  assert.equal(contentOverlayFill("#102030"), "#10203078");
 });
 
 test("a truthy non-string navMenu skips the sidebar frame and still takes focus on init", () => {

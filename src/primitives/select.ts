@@ -1,6 +1,6 @@
 import { div, type Color, type Context, type Element } from "gpui-kit";
 import { h_flex, v_flex, Scrollbar } from "gpui-base";
-import { viewportHeight, scrolls, ROW, VISIBLE_ROWS } from "./list-viewport.js";
+import { viewportHeight, scrolls, LIST_ITEM, VISIBLE_ITEM_COUNT } from "./list-viewport.js";
 import * as SelectUI from "../config/ui-settings/primitives/select-geometry.js";
 
 type ThemeTokens = Record<string, Color> & { accent: Color; surface: Color; hover: Color };
@@ -19,23 +19,23 @@ export type SelectTriggerOptions = {
 export function SelectionListItem(
   id: string,
   t: ThemeTokens,
-  inset = SelectUI.SELECTION_LIST_ITEM__INSET_PX,
+  horizontalMargin = SelectUI.SELECTION_LIST_ITEM__OFFSET_PX,
 ): Element {
   return h_flex()
     .id(id)
-    .h(ROW.height)
-    .mx(inset)
-    .px(ROW.padX)
-    .gap(ROW.innerGap)
+    .h(LIST_ITEM.height)
+    .mx(horizontalMargin)
+    .px(LIST_ITEM.padX)
+    .gap(LIST_ITEM.innerGap)
     .items_center()
-    .rounded(ROW.radius)
-    .text_size(ROW.text)
+    .rounded(LIST_ITEM.radius)
+    .text_size(LIST_ITEM.text)
     .cursor_pointer()
     .hover((s) => s.bg(t.hover));
 }
 
 export function SelectionScrollArea(id: string, rows: Element[], fixedHeight = false): Element {
-  const { height, gap } = ROW;
+  const { height, gap } = LIST_ITEM;
   const overflow = scrolls(rows.length);
   if (!overflow && !fixedHeight) return v_flex().w_full().gap(gap).children(rows);
   const viewport = div()
@@ -43,7 +43,7 @@ export function SelectionScrollArea(id: string, rows: Element[], fixedHeight = f
     .flex_none()
     .relative()
     .overflow_hidden()
-    .h(viewportHeight(fixedHeight ? VISIBLE_ROWS : rows.length, height, gap));
+    .h(viewportHeight(fixedHeight ? VISIBLE_ITEM_COUNT : rows.length, height, gap));
   if (!overflow) return viewport.child(v_flex().w_full().gap(gap).children(rows));
   return viewport
     .on_scroll_wheel((_e, cx) => cx.stop_propagation())

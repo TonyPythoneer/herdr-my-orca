@@ -1,14 +1,16 @@
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import type { AsyncContext } from "gpui-kit";
-import type { HeaderProps, LayoutNode } from "../../components/header/types.js";
+import type { HeaderProps, LayoutNode } from "../../services/desktop/layout-types.js";
 import { SIDEBAR_ANIMATION__DURATION_MS } from "../../config/ui-settings/sidebar-animation.js";
+import { TAB_BAR__SIDEBAR_MIN_OPEN_PX } from "../../config/ui-settings/header/tab-bar.js";
 import {
   SIDEBAR_VISIBILITY__CLOCK_GUARD_MS,
-  SIDEBAR_VISIBILITY__FALLBACK_MS,
-  SIDEBAR_VISIBILITY__HIDE_SETTLE_MS,
+  SIDEBAR_VISIBILITY__HIDE_STABILIZATION_DELAY_MS,
   SIDEBAR_VISIBILITY__LEAVE_RENDER_MS,
-  SIDEBAR_VISIBILITY__PIN_SETTLE_MS,
-  SIDEBAR_VISIBILITY__RESIZE_SETTLE_MS,
-  SIDEBAR_VISIBILITY__SHOW_SETTLE_MS,
+  SIDEBAR_VISIBILITY__MEASURE_FALLBACK_DELAY_MS,
+  SIDEBAR_VISIBILITY__PIN_STABILIZATION_DELAY_MS,
+  SIDEBAR_VISIBILITY__RESIZE_STABILIZATION_DELAY_MS,
+  SIDEBAR_VISIBILITY__SHOW_STABILIZATION_DELAY_MS,
   SIDEBAR_VISIBILITY__STEP_MS,
 } from "../../config/ui-settings/sidebar-visibility.js";
 import { sidebarEase } from "./sidebar-motion.js";
@@ -83,7 +85,8 @@ export class SidebarVisibilityController {
 
   open(node: LayoutNode | null | undefined): number {
     const px = node?.size?.px;
-    if (!this.busy && !this.openPx && px !== undefined && px >= 120) this.openPx = px;
+    if (!this.busy && !this.openPx && px !== undefined && px >= TAB_BAR__SIDEBAR_MIN_OPEN_PX)
+      this.openPx = px;
     return this.openPx || this.defaultOpen;
   }
 
@@ -118,7 +121,7 @@ export class SidebarVisibilityController {
       await taskCx.sleep(SIDEBAR_VISIBILITY__CLOCK_GUARD_MS);
       if (token !== this.token || !this.busy || this.finishing) return;
       if (this.lastPx === undefined) return this.stepByTimer(taskCx, env, token, target, open);
-      await taskCx.sleep(SIDEBAR_VISIBILITY__FALLBACK_MS);
+      await taskCx.sleep(SIDEBAR_VISIBILITY__MEASURE_FALLBACK_DELAY_MS);
       if (token === this.token && this.busy && !this.finishing)
         this.size({ width: this.clockPx }, taskCx, env);
     });
@@ -150,15 +153,15 @@ export class SidebarVisibilityController {
     if (pin != null) env.pin(pin);
     before?.();
     if (pin != null) {
-      await cx.sleep(SIDEBAR_VISIBILITY__PIN_SETTLE_MS);
+      await cx.sleep(SIDEBAR_VISIBILITY__PIN_STABILIZATION_DELAY_MS);
       if (token !== this.token) return false;
     }
     if (target > 0 && env.find(env.layout(), this.id)?.hidden) {
-      env.run("layout.resize", { id: this.id, px: 1 });
-      await cx.sleep(SIDEBAR_VISIBILITY__RESIZE_SETTLE_MS);
+      env.run(HERDR__COMMAND_ID.layoutResize, { id: this.id, px: 1 });
+      await cx.sleep(SIDEBAR_VISIBILITY__RESIZE_STABILIZATION_DELAY_MS);
       if (token !== this.token) return false;
-      env.run("layout.show", { id: this.id });
-      await cx.sleep(SIDEBAR_VISIBILITY__SHOW_SETTLE_MS);
+      env.run(HERDR__COMMAND_ID.layoutShow, { id: this.id });
+      await cx.sleep(SIDEBAR_VISIBILITY__SHOW_STABILIZATION_DELAY_MS);
       if (token !== this.token) return false;
     }
     return true;
@@ -200,7 +203,7 @@ export class SidebarVisibilityController {
     this.p = px / open;
     this.emitWidth(px, env);
     if ((this.goal ?? 0) > 0 && env.find(env.layout(), this.id)?.hidden)
-      env.run("layout.show", { id: this.id });
+      env.run(HERDR__COMMAND_ID.layoutShow, { id: this.id });
     if (px !== to) return;
     this.finishing = true;
     this.finish(cx, env, open);
@@ -210,7 +213,7 @@ export class SidebarVisibilityController {
     if (px === this.lastPx) return;
     this.lastPx = px;
     if (this.samples) this.samples.push({ ms: Date.now() - this.start, px });
-    env.run("layout.resize", { id: this.id, px });
+    env.run(HERDR__COMMAND_ID.layoutResize, { id: this.id, px });
   }
 
   finish(cx: AsyncContext, env: SidebarVisibilityEnv, open: number): void {
@@ -226,11 +229,12 @@ export class SidebarVisibilityController {
           .write(`/tmp/${this.id}-native-${start}.json`, JSON.stringify({ target, open, samples }))
           .catch(() => {});
       if (target === 0) {
-        env.run("layout.hide", { id: this.id });
-        await finishCx.sleep(SIDEBAR_VISIBILITY__HIDE_SETTLE_MS);
+        env.run(HERDR__COMMAND_ID.layoutHide, { id: this.id });
+        await finishCx.sleep(SIDEBAR_VISIBILITY__HIDE_STABILIZATION_DELAY_MS);
         if (token !== this.token) return;
       }
-      if (target === 0 || target === 1) env.run("layout.resize", { id: this.id, px: open });
+      if (target === 0 || target === 1)
+        env.run(HERDR__COMMAND_ID.layoutResize, { id: this.id, px: open });
       this.after(target);
       this.busy = false;
       env.release();
@@ -269,14 +273,14 @@ export class SidebarVisibilityController {
     if (!(await this.stepThrough(cx, env, token, motion))) return;
     this.writeSteppedSamples(env, motion);
     if (target === 0) {
-      env.run("layout.hide", { id: this.id });
-      await cx.sleep(SIDEBAR_VISIBILITY__HIDE_SETTLE_MS);
+      env.run(HERDR__COMMAND_ID.layoutHide, { id: this.id });
+      await cx.sleep(SIDEBAR_VISIBILITY__HIDE_STABILIZATION_DELAY_MS);
       if (token !== this.token) return;
-      if (onFinish) env.run("layout.resize", { id: this.id, px: open });
+      if (onFinish) env.run(HERDR__COMMAND_ID.layoutResize, { id: this.id, px: open });
     }
     if (onFinish) onFinish();
     else {
-      env.run("layout.resize", { id: this.id, px: open });
+      env.run(HERDR__COMMAND_ID.layoutResize, { id: this.id, px: open });
       this.after(target);
     }
     this.busy = false;
@@ -291,11 +295,11 @@ export class SidebarVisibilityController {
     target: number,
   ): Promise<boolean> {
     if (target <= 0 || !env.find(env.layout(), this.id)?.hidden) return true;
-    env.run("layout.resize", { id: this.id, px: 1 });
-    await cx.sleep(SIDEBAR_VISIBILITY__RESIZE_SETTLE_MS);
+    env.run(HERDR__COMMAND_ID.layoutResize, { id: this.id, px: 1 });
+    await cx.sleep(SIDEBAR_VISIBILITY__RESIZE_STABILIZATION_DELAY_MS);
     if (token !== this.token) return false;
-    env.run("layout.show", { id: this.id });
-    await cx.sleep(SIDEBAR_VISIBILITY__SHOW_SETTLE_MS);
+    env.run(HERDR__COMMAND_ID.layoutShow, { id: this.id });
+    await cx.sleep(SIDEBAR_VISIBILITY__SHOW_STABILIZATION_DELAY_MS);
     return token === this.token;
   }
 
@@ -342,9 +346,9 @@ export class SidebarVisibilityController {
       if (px !== lastPx) {
         lastPx = px;
         if (samples) samples.push({ ms: Date.now() - t0, px });
-        env.run("layout.resize", { id: this.id, px });
+        env.run(HERDR__COMMAND_ID.layoutResize, { id: this.id, px });
         if (target > 0 && env.find(env.layout(), this.id)?.hidden)
-          env.run("layout.show", { id: this.id });
+          env.run(HERDR__COMMAND_ID.layoutShow, { id: this.id });
         cx.notify();
       }
       if (k >= 1) return true;

@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
+  agentConfigRuntime,
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
 } from "../../support/agent-config-runtime.js";
 import Tasks from "../../../src/components/tasks/native-tasks.js";
+import { duplicateRecordedIds } from "../recorded-ids.js";
 import { SHARED, type Task } from "../../../src/services/tasks/tasks.js";
 import {
   TASKS__DELETE_TASK_BUTTON_ID_PREFIX,
@@ -100,7 +102,9 @@ function idsOf(root: Rec): string[] {
 
 function renderRows(list: Task[]): Rec[] {
   const tasks = new Tasks();
-  return tasks.taskRows(THEME, list).map((row) => (row as unknown as { __node: Rec }).__node);
+  const rows = tasks.taskRows(THEME, list).map((row) => (row as unknown as { __node: Rec }).__node);
+  for (const row of rows) assert.deepEqual(duplicateRecordedIds(row), []);
+  return rows;
 }
 
 function cardOf(rows: Rec[], id: string): Rec {
@@ -211,4 +215,30 @@ test("the enable control is a switch that reports whether its task is enabled", 
     assert.deepEqual(control.c.find(([call]) => call === "role")?.[1], ["switch"]);
     assert.deepEqual(control.c.find(([call]) => call === "checked")?.[1], [checked]);
   }
+});
+
+test("Run and Delete controls on one task invoke only their own actions", () => {
+  const [row] = renderRows([beta]);
+  assert.ok(row);
+  const actions: string[] = [];
+  const cx = {
+    notify: () => actions.push("run"),
+    spawn: () => actions.push("delete"),
+  } as never;
+  const activate = (id: string) => {
+    const control = nodesOf(row).find((node) =>
+      node.c.some(([call, args]) => call === "id" && args[0] === id),
+    );
+    assert.ok(control, `${id} is rendered`);
+    const handler = agentConfigRuntime()?.handlers.find(
+      ([name, , owner]) => name === "on_click" && owner === id,
+    )?.[1];
+    assert.ok(handler, `click handler for ${id}`);
+    handler({}, cx);
+  };
+
+  activate(`${TASKS__RUN_TASK_BUTTON_ID_PREFIX}${beta.id}`);
+  assert.deepEqual(actions, ["run"]);
+  activate(`${TASKS__DELETE_TASK_BUTTON_ID_PREFIX}${beta.id}`);
+  assert.deepEqual(actions, ["run", "delete"]);
 });

@@ -5,7 +5,7 @@
 - [ ] Doing
   - <Claude Code | Sonnet 5.5 | Medium | 2026-11-30T21:05+08:00> handoff: prior owner stalled since 18:21; T0005 skipped by owner directive (not Done)
   - <Claude Code | Haiku 5.5 | High | 2026-11-30T17:57+08:00>
-- [x] Done `<2026-11-30T21:40+08:00 | 40a80746>`
+- [x] Done `<2026-11-30T21:40+08:00 | fec786cc>`
 
 ## Metadata
 
@@ -39,6 +39,7 @@
 - Logic: Candidate verification (non-native, this worktree): vp check, check:ts, check-config, check:ui-ids, check:architecture, check:herdr-types, pack:ts, pack:delivery, build-orca-ui --check (368 match), vp test run test (215 files, 1639 tests). Native checks NOT RUN. Open: editor coordination composable and task-schedule.ts split are blocked by the shared manifest registry (HC).
 
 - Logic: 2026-11-30 handoff: editorFeedback moved to services/tasks/tasks.ts (only editor coordination shared; selection state does not exist in tasks). Verified: tasks tests 49 pass, lint/type 0, architecture 0 errors, ui-ids 0 errors. Full suite: 2 failures in test/tooling/{build-orca-ui,sync-shared} also fail on base without this change. Native NOT RUN.
+
 ## Expected output
 
 - [x] Complete delivery outcome

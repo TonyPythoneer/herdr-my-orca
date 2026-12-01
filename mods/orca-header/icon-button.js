@@ -1,19 +1,19 @@
 import { themeColor } from "./theme-color.js";
 import { ICON_BUTTON__HOVER_ENABLED, ICON_BUTTON__RADIUS_PX, ICON_BUTTON__SIZE_PX } from "./icon-button-geometry.js";
-import { div } from "gpui-kit";
+import { Button } from "gpui-base";
 
                                 
 const FULL_EXTENT = "full";
-function IconButton(id, label, glyph, options) {
+function IconButton(id, label, icon, options) {
 	const { t, active = false, disabled = false, color = themeColor(t.muted), hover = true, hoverBg = themeColor(t.hover), hoverFg = themeColor(t.foreground) } = options;
-	const base = frame(id, label, glyph, options);
+	const base = frame(id, label, icon, options);
 	if (active) return base.bg(themeColor(t.foreground)).text_color(themeColor(t.background));
 	if (disabled) return base.text_color(themeColor(t.dim));
 	const colored = base.text_color(color);
 	if (!hover) return colored;
 	return applyHover(colored, hoverBg, hoverFg);
 }
-function frame(id, label, glyph, { size = 24, w = null, h = null, radius = 6, border = null, bg = null, textSize = null, tooltip = null, disabled = false, onActivate }) {
+function frame(id, label, icon, { size = 24, w = null, h = null, radius = 6, border = null, bg = null, textSize = null, tooltip = null, disabled = false, onActivate }) {
 	const named = outline(corners(box(id, {
 		size,
 		w,
@@ -23,7 +23,7 @@ function frame(id, label, glyph, { size = 24, w = null, h = null, radius = 6, bo
 		bg,
 		textSize
 	}).when(!disabled, (element) => element.cursor_pointer()).role("button").accessibility_label(label);
-	return (tooltip ? named.tooltip(tooltip) : named).on_click(onActivate).child(glyph);
+	return (tooltip ? named.tooltip(tooltip) : named).on_click(onActivate).child(icon);
 }
 function outline(element, { border, bg, textSize }) {
 	let out = element;
@@ -33,7 +33,7 @@ function outline(element, { border, bg, textSize }) {
 	return out;
 }
 function box(id, { size, w, h }) {
-	const element = div().id(id);
+	const element = Button.new(id);
 	if (w === null) return element.size(size);
 	return h === FULL_EXTENT ? element.w(w).h_full() : element.w(w).h(h);
 }

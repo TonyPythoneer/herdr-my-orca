@@ -325,3 +325,19 @@ it("accepts injected prefixes bound to canonical values and rejects other bindin
     ),
   );
 });
+
+it("selection list and toggle switch builders are checked for hardcoded first-argument ids", () => {
+  const report = checkContract(
+    new Map([
+      [
+        "src/components/x/main.ts",
+        'const a = SelectionScrollArea("provider-list", rows);\nconst b = SelectionListItem(`provider-${id}`, t);\nconst c = this.scrollArea("models", rows);\nconst d = SelectionListItem(`${PREFIX}${id}`, t);',
+      ],
+    ]),
+  );
+  assert.deepEqual(report.hardcodedSites, [
+    'src/components/x/main.ts: SelectionScrollArea("provider-list")',
+    "src/components/x/main.ts: SelectionListItem(`provider-${id}`",
+    'src/components/x/main.ts: this.scrollArea("models")',
+  ]);
+});

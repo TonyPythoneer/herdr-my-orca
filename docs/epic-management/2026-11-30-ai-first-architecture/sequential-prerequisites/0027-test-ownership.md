@@ -2,14 +2,16 @@
 
 ## Status
 
-- [ ] Doing
-- [ ] Done
+- [x] Doing
+  - `<Codex | GPT-6 | 2026-12-01T13:31+08:00>`
+- [x] Done
+  - Integrated into refactor/ai-first-ui-architecture, 2026-12-01 (local fast-forward; not pushed). Verified by t1rp: full suite 1772 passed, build-orca-ui --check, check:ts/ui-ids/architecture. Native validation NOT RUN.
 
 ## Metadata
 
-- Worktree:
-- Branch:
-- Base:
+- Worktree: .worktrees/2026-11-30-ai-first-architecture/0027-test-ownership
+- Branch: epic/2026-11-30-ai-first-architecture/0027-test-ownership
+- Base: 69000e7f1c9a29a237f272aaacc799f82371e469
 - Target: refactor/ai-first-ui-architecture
 
 ## Scope
@@ -35,22 +37,22 @@
 
 ## Expected output
 
-- [ ] Complete delivery outcome
+- [x] Complete delivery outcome
   - Given the task's Scope, current Source and existing behavior
   - When the final candidate is implemented and verified against the full task contract
   - Then Tests and fixtures mirror actual source owners; delivered-only tests remain isolated; imports/mocks/mappings follow moves. Existing coverage retained and missing extracted behavior, stable IDs and independent controls covered. Full test suite passes and leaves tracked files unchanged.
 
-- [ ] Ensure tests mirror the final source ownership.
+- [x] Ensure tests mirror the final source ownership.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect test ownership and run relevant regression suites and the tracked-file guard
   - Then tests mirror the final source ownership.
 
-- [ ] Move business operation tests alongside corresponding service ownership.
+- [x] Move business operation tests alongside corresponding service ownership.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect test ownership and run relevant regression suites and the tracked-file guard
   - Then the source and all consumers reflect the required relocation: business operation tests alongside corresponding service ownership.
 
-- [ ] Move state coordination tests alongside corresponding composable ownership.
+- [x] Move state coordination tests alongside corresponding composable ownership.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect test ownership and run relevant regression suites and the tracked-file guard
   - Then the source and all consumers reflect the required relocation: state coordination tests alongside corresponding composable ownership.
@@ -85,7 +87,7 @@
   - When the implementer and verifier inspect test ownership and run relevant regression suites and the tracked-file guard
   - Then the affected dynamic imports reflect the current canonical implementation.
 
-- [ ] Update test fixtures.
+- [x] Update test fixtures.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect test ownership and run relevant regression suites and the tracked-file guard
   - Then the affected test fixtures reflect the current canonical implementation.
@@ -95,7 +97,7 @@
   - When the implementer and verifier inspect test ownership and run relevant regression suites and the tracked-file guard
   - Then the candidate preserves existing coverage, as shown by applicable comparison or regression evidence.
 
-- [ ] Add missing regression coverage for extracted responsibilities.
+- [x] Add missing regression coverage for extracted responsibilities.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect test ownership and run relevant regression suites and the tracked-file guard
   - Then the required additions exist and applicable tests pass: missing regression coverage for extracted responsibilities.
@@ -105,7 +107,7 @@
   - When the implementer and verifier inspect test ownership and run relevant regression suites and the tracked-file guard
   - Then the required additions exist and applicable tests pass: regression tests for dynamic ID stability.
 
-- [ ] Add regression tests for independent interactive controls.
+- [x] Add regression tests for independent interactive controls.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect test ownership and run relevant regression suites and the tracked-file guard
   - Then the required additions exist and applicable tests pass: regression tests for independent interactive controls.
@@ -119,3 +121,7 @@
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier inspect test ownership and run relevant regression suites and the tracked-file guard
   - Then recorded verification demonstrates that tests do not unexpectedly modify tracked files.
+
+- Logic: Regression coverage added on the mirrored component test paths for recorded duplicate IDs, independent controls, and extracted behavior: Tasks Run/Delete; File Explorer toolbar; workspace settings host filters; Right Sidebar agents and header; bottom status bar, ports, floating workspace; split menu; Agent Settings provider page, agent views, and launch/settings model/provider IDs; Handoff picker; diff close isolation; Welcome Page; bottom navigation; Left Sidebar workspace-card agent rows and list. Fast and boolean toggle IDs are checked in option-toggles; provider/model surface IDs are checked in agent-config-view; workspace-card agent row identity and action are checked in workspace-card tests. The split menu and Handoff additions dispatch two distinct actions from a single recorded render. Diff has one interactive close control; its existing tab-isolation regression verifies it only closes its own pane.
+
+- Logic: Final candidate verification (2026-12-01): `npm ci --no-audit --no-fund` exit 0; `npm run pack:ts` exit 0; `vpx src/tooling/build-orca-ui.ts --check --out .` exit 0 (515 managed files match); `npm run pack:delivery` exit 0 (750 installation files, 14 excluded test files); `vpx src/tooling/verify-output.ts --delivery` exit 0; `npm run check:ts` exit 0; `npm run check:ui-ids` exit 0 (398 definitions); `npm run check:architecture` exit 0 (866 files, 708 runtime edges); `node scripts/check-config.mjs` exit 0 (66 JSON files, 24 manifests, 1 layout); full Vitest exit 0 (256 files, 1,772 tests). `vp check` exits 1 only for existing `vite.config.ts` formatting; all changed files pass formatting and the existing config is untouched. Focused component tests passed, including the Agent Settings provider-page and view regressions. Test runs left no test-generated tracked changes. Native event dispatch: NOT RUN. Integrated SHA: pending serialized integration by t1rp.

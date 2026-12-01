@@ -3,16 +3,22 @@ import {
   AGENT_LAUNCH_OPTIONS__MODEL_SELECTION_ITEM_ID_PREFIX,
   AGENT_LAUNCH_OPTIONS__REFRESH_MODEL_LIST_BUTTON_ID,
   AGENT_LAUNCH_OPTIONS__TOGGLE_MODEL_VISIBILITY_BUTTON_ID_PREFIX,
+  AGENT_LAUNCH_OPTIONS__MODEL_LIST_ID,
 } from "../../config/definitions/ui-ids/agent-launch-options-ids.js";
 import {
   AGENT_SETTINGS__HIDDEN_MODELS_COLLAPSIBLE_PANEL_ID,
   AGENT_SETTINGS__MODEL_SELECTION_ITEM_ID_PREFIX,
   AGENT_SETTINGS__REFRESH_MODEL_LIST_BUTTON_ID,
   AGENT_SETTINGS__TOGGLE_MODEL_VISIBILITY_BUTTON_ID_PREFIX,
+  AGENT_SETTINGS__MODEL_LIST_ID,
 } from "../../config/definitions/ui-ids/agent-settings-ids.js";
 import { hoverCardIds, hoverCardPopup } from "./hover-card-popup.js";
 import { ModelSelectionItem } from "./model-selection-item.js";
-import { ROW } from "../../primitives/list-viewport.js";
+import {
+  AGENT_LAUNCH_OPTIONS__HOVER_CARD_CLOSE_DELAY_MS,
+  AGENT_LAUNCH_OPTIONS__HOVER_CARD_OPEN_DELAY_MS,
+} from "../../config/ui-settings/agent-launch-options.js";
+import { LIST_ITEM } from "../../primitives/list-viewport.js";
 import { div, type Color, type Context, type Element } from "gpui-kit";
 import { v_flex, HoverCard } from "gpui-base";
 import type { CatalogModel } from "../../services/agent-launch/model-catalog.js";
@@ -68,8 +74,8 @@ function modelSelectionItem(model: CatalogModel, options: ModelListOptions): Ele
     );
   return HoverCard.new(ids.popup)
     .anchor("top_center")
-    .open_delay(150)
-    .close_delay(0)
+    .open_delay(AGENT_LAUNCH_OPTIONS__HOVER_CARD_OPEN_DELAY_MS)
+    .close_delay(AGENT_LAUNCH_OPTIONS__HOVER_CARD_CLOSE_DELAY_MS)
     .trigger(trigger)
     .content(hotTip === `model-${model.id}` ? hoverCardPopup(model.label) : div());
 }
@@ -108,13 +114,21 @@ export function modelList(options: ModelListOptions): Element {
   return v_flex()
     .gap(2)
     .when(options.withGroupFilter, (element) => options.withGroupFilter?.(element) ?? element)
-    .child(options.scrollArea("agent-config-models", rows, true))
+    .child(
+      options.scrollArea(
+        options.isSettingsSurface
+          ? AGENT_SETTINGS__MODEL_LIST_ID
+          : AGENT_LAUNCH_OPTIONS__MODEL_LIST_ID,
+        rows,
+        true,
+      ),
+    )
     .child(
       div()
         .id(refreshId)
         .mx(6)
         .px(4)
-        .h(ROW.height)
+        .h(LIST_ITEM.height)
         .flex()
         .items_center()
         .text_size(11)

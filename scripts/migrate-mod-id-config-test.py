@@ -10,7 +10,7 @@ import unittest
 from typing import Any
 
 SCRIPT = Path(__file__).with_name("migrate-mod-id-config.py")
-STATUSLINE = SCRIPT.parent.parent / "mods/orca-status-bar/claude-statusline.sh"
+STATUSLINE = SCRIPT.parent.parent / "mods/orca-bottom-status-bar/claude-statusline.sh"
 LIVE_SYNC = SCRIPT.with_name("sync-refactor-live.py")
 RENAMES = {
     "orca-agent-flyout": "orca-agent-launch-options",
@@ -60,7 +60,7 @@ class ModIdConfigMigrationTest(unittest.TestCase):
         self.assertEqual(self.migrate("layout", migrated), migrated)
 
     def test_claude_statusline_install_path_and_other_settings(self) -> None:
-        old = "sh ~/.config/herdr-app/mods/orca-status-bar/claude-statusline.sh"
+        old = "sh ~/.config/herdr-app/mods/orca-bottom-status-bar/claude-statusline.sh"
         new = "sh ~/.config/herdr-app/mods/orca-bottom-status-bar/claude-statusline.sh"
         original = {"statusLine": {"type": "command", "command": old, "padding": 1}, "env": {"CUSTOM": old}}
         expected = {"statusLine": {"type": "command", "command": new, "padding": 1}, "env": {"CUSTOM": old}}

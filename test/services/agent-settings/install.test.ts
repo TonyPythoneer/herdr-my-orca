@@ -4,8 +4,7 @@ import {
   NPM_INSTALLS,
   activeSessions,
   installMethodFor,
-  npmManaged,
-  resolveLinkTarget,
+  runNpmUninstall,
   uninstallCommand,
 } from "../../../src/services/agent-settings/install.ts";
 
@@ -25,61 +24,6 @@ test("npm methods are allowlisted and build argv, never a shell string", () => {
   }
 });
 
-test("npm-managed executables are recognized by their real path under npm's root", () => {
-  const root = "/opt/homebrew/lib/node_modules";
-  assert.equal(
-    npmManaged(
-      "/opt/homebrew/bin/claude",
-      "/opt/homebrew/lib/node_modules/@anthropic-ai/claude-code/cli.js",
-      root,
-      "@anthropic-ai/claude-code",
-    ),
-    true,
-  );
-  assert.equal(
-    npmManaged(
-      "/Users/me/.local/bin/claude",
-      "/Users/me/.local/bin/claude",
-      root,
-      "@anthropic-ai/claude-code",
-    ),
-    false,
-  );
-  assert.equal(
-    npmManaged(
-      "/opt/homebrew/bin/foo",
-      "/opt/homebrew/lib/node_modules/other/cli.js",
-      root,
-      "@anthropic-ai/claude-code",
-    ),
-    false,
-  );
-  assert.equal(
-    npmManaged(
-      "/opt/homebrew/bin/foo",
-      "/opt/homebrew/lib/node_modules-other/foo",
-      root,
-      "@anthropic-ai/claude-code",
-    ),
-    false,
-  );
-});
-
-test("a relative readlink target resolves to the npm package path", () => {
-  assert.equal(
-    resolveLinkTarget(
-      "/opt/homebrew/bin/claude",
-      "../lib/node_modules/@anthropic-ai/claude-code/cli.js",
-    ),
-    "/opt/homebrew/lib/node_modules/@anthropic-ai/claude-code/cli.js",
-  );
-  assert.equal(
-    resolveLinkTarget("/opt/homebrew/bin/claude", "/usr/local/bin/claude"),
-    "/usr/local/bin/claude",
-  );
-  assert.equal(resolveLinkTarget("/opt/homebrew/bin/claude", ""), null);
-});
-
 test("active sessions are found by program key and by a custom executable", () => {
   const terminals = [
     { address: "t1", state: "live", program: { key: "claude" } },
@@ -92,4 +36,25 @@ test("active sessions are found by program key and by a custom executable", () =
     ["t1", "t2", "t3"],
   );
   assert.deepEqual(activeSessions(terminals, "codex", ["codex"]), []);
+});
+
+test("npm uninstall runs the allowlisted command through the host exec", async () => {
+  const globals = globalThis as typeof globalThis & {
+    __herdrExec?: (command: string, args: string[], options?: unknown) => Promise<unknown>;
+  };
+  const calls: Array<{ command: string; args: string[] }> = [];
+  globals.__herdrExec = async (command, args) => {
+    calls.push({ command, args });
+    return { code: 0, stdout: "" };
+  };
+  try {
+    const command = uninstallCommand({ kind: "npm", package: "@openai/codex" });
+    assert.ok(command);
+    await runNpmUninstall("/opt/homebrew/bin/npm", command);
+  } finally {
+    delete globals.__herdrExec;
+  }
+  assert.deepEqual(calls, [
+    { command: "/opt/homebrew/bin/npm", args: ["uninstall", "-g", "@openai/codex"] },
+  ]);
 });

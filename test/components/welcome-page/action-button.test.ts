@@ -55,7 +55,6 @@ describe("welcome action button", () => {
     expect(callOf(node, "flex_none")).toBeDefined();
     expect(callOf(node, "h")?.[1]).toEqual([36]);
     expect(callOf(node, "px")?.[1]).toEqual([16]);
-    expect(callOf(node, "gap")?.[1]).toEqual([6]);
     expect(callOf(node, "items_center")).toBeDefined();
     expect(callOf(node, "rounded")?.[1]).toEqual([6]);
     expect(callOf(node, "border_1")).toBeDefined();
@@ -72,10 +71,13 @@ describe("welcome action button", () => {
     expect(handler(WELCOME_PAGE__ADD_PROJECT_BUTTON_ID, "on_click")).toBe(onClick);
 
     const children = callsOf(node, "child");
-    expect(children).toHaveLength(2);
-    const [iconChild, labelChild] = children;
+    expect(children).toHaveLength(1);
+    const content = children[0][1][0] as Rec;
+    expect(callOf(content, "gap")?.[1]).toEqual([6]);
+    const [iconChild, labelChild] = callsOf(content, "child");
     expect((iconChild[1][0] as Rec).n).toBe("svg");
     expect(callOf(iconChild[1][0] as Rec, "size")?.[1]).toEqual([14]);
+    expect(callOf(iconChild[1][0] as Rec, "flex_none")).toBeDefined();
     expect(labelChild[1][0]).toBe("Add project");
   });
 });

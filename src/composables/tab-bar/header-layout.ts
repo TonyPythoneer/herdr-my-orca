@@ -1,5 +1,10 @@
 import { layout, settings } from "herdr";
-import type { LayoutNode, WindowState } from "../../components/header/types.js";
+import type { LayoutNode, WindowState } from "../../services/desktop/layout-types.js";
+import {
+  TAB_BAR__SIDEBAR_TOGGLE_LEFT_FULLSCREEN_PX,
+  TAB_BAR__SIDEBAR_TOGGLE_LEFT_MACOS_PX,
+  TAB_BAR__SIDEBAR_TOGGLE_LEFT_NON_MACOS_PX,
+} from "../../config/ui-settings/header/tab-bar.js";
 
 export function layoutTree(): LayoutNode | undefined {
   return layout() as LayoutNode | undefined;
@@ -16,19 +21,23 @@ export function find(node: LayoutNode | null | undefined, id: string): LayoutNod
 
 export function scaledWidth(
   node: LayoutNode | null | undefined,
-  fallback: number,
+  defaultPx: number,
   zoom: number,
 ): number {
-  return node?.hidden ? 0 : (node?.size?.px ?? fallback) / zoom;
+  return node?.hidden ? 0 : (node?.size?.px ?? defaultPx) / zoom;
 }
 
-export function visibleSize(node: LayoutNode | null | undefined, fallback: number): number {
-  return node?.hidden ? 0 : (node?.size?.px ?? fallback);
+export function visibleSize(node: LayoutNode | null | undefined, defaultPx: number): number {
+  return node?.hidden ? 0 : (node?.size?.px ?? defaultPx);
 }
 
 export function toggleLeft(w: WindowState, leftPad = 0): number {
-  if (w.platform && w.platform !== "macos") return 6;
-  return (w.fullscreen ? 8 : 75) - leftPad;
+  if (w.platform && w.platform !== "macos") return TAB_BAR__SIDEBAR_TOGGLE_LEFT_NON_MACOS_PX;
+  return (
+    (w.fullscreen
+      ? TAB_BAR__SIDEBAR_TOGGLE_LEFT_FULLSCREEN_PX
+      : TAB_BAR__SIDEBAR_TOGGLE_LEFT_MACOS_PX) - leftPad
+  );
 }
 
 export function zoomOf(): number {

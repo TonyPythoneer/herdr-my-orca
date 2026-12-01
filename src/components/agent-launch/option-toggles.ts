@@ -15,6 +15,7 @@ import { h_flex } from "gpui-base";
 export type OptionToggleTheme = Record<string, Color>;
 
 export type OptionToggleInput = {
+  id: string;
   on: boolean;
   enabled: boolean;
   t: OptionToggleTheme;
@@ -27,9 +28,10 @@ const toggleBorder = ({ on, enabled, t }: OptionToggleInput): Color => {
 };
 
 export function fastModeButton(input: OptionToggleInput): Element {
-  const { on, enabled, t, onToggle } = input;
+  const { id, on, enabled, t, onToggle } = input;
   const fg = on && enabled ? t.accent_foreground : t.foreground;
   return h_flex()
+    .id(id)
     .w(AGENT_LAUNCH_OPTIONS__FAST_TOGGLE_WIDTH_PX)
     .h(AGENT_LAUNCH_OPTIONS__TOGGLE_HEIGHT_PX)
     .justify_center()
@@ -49,7 +51,7 @@ export function fastModeButton(input: OptionToggleInput): Element {
 }
 
 export function booleanOptionToggle(label: string, input: OptionToggleInput): Element {
-  const { on, enabled, t, onToggle } = input;
+  const { id, on, enabled, t, onToggle } = input;
   return h_flex()
     .items_center()
     .gap(AGENT_LAUNCH_OPTIONS__BOOLEAN_TOGGLE_GAP_PX)
@@ -61,6 +63,9 @@ export function booleanOptionToggle(label: string, input: OptionToggleInput): El
     )
     .child(
       h_flex()
+        .id(id)
+        .role("switch")
+        .accessibility_label(label)
         .h(AGENT_LAUNCH_OPTIONS__TOGGLE_HEIGHT_PX)
         .px(AGENT_LAUNCH_OPTIONS__BOOLEAN_TOGGLE_HORIZONTAL_PADDING_PX)
         .rounded(AGENT_LAUNCH_OPTIONS__TOGGLE_BORDER_RADIUS_PX)

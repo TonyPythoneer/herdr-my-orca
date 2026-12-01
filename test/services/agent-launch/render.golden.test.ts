@@ -2,12 +2,12 @@ import { afterEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { SPECS, defaultValues } from "../../../src/services/agent-launch/agent-launch.js";
 import {
-  flyoutView,
+  agentLaunchOptionsView,
   input,
   installHost,
   resetHost,
   textOf,
-  type FlyoutKey,
+  type AgentLaunchOptionsKey,
 } from "../../components/agent-launch/host.js";
 
 vi.mock("gpui-kit", async () => {
@@ -26,6 +26,7 @@ vi.mock("gpui-base", async (importOriginal) => {
     ...actual,
     v_flex: () => recordedElement("v_flex"),
     h_flex: () => recordedElement("h_flex"),
+    Button: { new: (id: string) => recordedElement("Button").id(id) },
     Scrollbar: { vertical: (...args: unknown[]) => recordedElement("Scrollbar.vertical", ...args) },
     HoverCard: { new: (...args: unknown[]) => recordedElement("HoverCard.new", ...args) },
     Textarea: { new: (...args: unknown[]) => recordedElement("Textarea.new", ...args) },
@@ -53,7 +54,7 @@ function groupOf(option: unknown): unknown {
     : null;
 }
 
-function view(key: FlyoutKey, state: ViewState = {}) {
+function view(key: AgentLaunchOptionsKey, state: ViewState = {}) {
   installHost({ files: new Map(), props: () => ({ key, space: "s1", name: key, argv: [key] }) });
   const spec = SPECS[key];
   const editors = Object.fromEntries(
@@ -65,7 +66,7 @@ function view(key: FlyoutKey, state: ViewState = {}) {
       ]),
   );
   const { open = null, ...rest } = state;
-  return flyoutView(key, {
+  return agentLaunchOptionsView(key, {
     values: {
       ...defaultValues(spec),
       model: "m1",
@@ -151,7 +152,7 @@ function stripRobot(node: Json, found: { count: number; icons: string[] }): void
 
 afterEach(() => resetHost());
 
-test("each flyout renders its model controls and settings shortcut", () => {
+test("each popup renders its model controls and settings shortcut", () => {
   for (const [name, make] of Object.entries(CASES)) {
     const recorded: Json = JSON.parse(textOf(make().render()));
     const found = { count: 0, icons: [] as string[] };

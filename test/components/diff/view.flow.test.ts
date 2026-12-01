@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { beforeEach, vi } from "vite-plus/test";
 import type { AsyncContext, Context } from "gpui-kit";
 import { goldenSuite } from "../../support/golden.js";
+import { duplicateRecordedIds } from "../recorded-ids.js";
 import { diffBody, type DiffBodyTheme } from "../../../src/components/diff/diff-body.js";
 import type { DiffRow } from "../../../src/services/source-control/diff-rows.js";
 import type { DiffTarget } from "../../../src/services/source-control/diff-data.js";
@@ -50,12 +51,18 @@ const ROWS: DiffRow[] = [
   { kind: "", text: "plain" },
 ];
 
+function checkedRender(value: unknown): unknown {
+  const tree = nodeOrValue(value);
+  assert.deepEqual(duplicateRecordedIds(tree), []);
+  return tree;
+}
+
 goldenSuite(
   "diff-view",
   {
     "the pane renders an empty prompt, and each target with its counts and badge": async () => {
       const out: Record<string, unknown> = {
-        empty: nodeOrValue(view(null).render(fake<Context>({}))),
+        empty: checkedRender(view(null).render(fake<Context>({}))),
       };
       for (const [name, target] of Object.entries({
         all: { all: true },
@@ -65,7 +72,7 @@ goldenSuite(
         stagedFile: { path: "d/e", section: "staged" },
         plain: { path: "top" },
       })) {
-        out[name] = nodeOrValue(
+        out[name] = checkedRender(
           view(target, name === "plain" ? [] : ROWS).render(fake<Context>({})),
         );
       }
@@ -84,11 +91,11 @@ goldenSuite(
         ansi1: "#aa0000",
         ansi2: "#00aa00",
       };
-      out.body = nodeOrValue(diffBody(theme, "Mono", ROWS, 640));
+      out.body = checkedRender(diffBody(theme, "Mono", ROWS, 640));
       const renderRows = world.virtual;
       assert.ok(renderRows);
-      out.rows = renderRows({ start: 0, end: ROWS.length }).map(nodeOrValue);
-      out.window = renderRows({ start: 2, end: 4 }).map(nodeOrValue);
+      out.rows = renderRows({ start: 0, end: ROWS.length }).map(checkedRender);
+      out.window = renderRows({ start: 2, end: 4 }).map(checkedRender);
       return out;
     },
     "closing the diff pane closes only this tab's single diff pane": async () => {

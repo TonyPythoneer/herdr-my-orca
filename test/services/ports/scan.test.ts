@@ -2,7 +2,9 @@ import { describe, it } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
   buildPorts,
+  canStopPort,
   knownSpaces,
+  portsSignature,
   sections,
   type Port,
   type PortListener,
@@ -63,5 +65,39 @@ describe("scan source behavior", () => {
         ["b", [3500, 4000]],
       ],
     );
+  });
+});
+
+describe("port identity and stop guard", () => {
+  const listener = (port: number, pid: number): PortListener => ({
+    pid,
+    processName: "node",
+    bindHost: "127.0.0.1",
+    connectHost: "127.0.0.1",
+    port,
+  });
+  const known = [{ id: "s1", name: "Alpha", folders: ["/work/alpha"] }];
+  const cwds = new Map([
+    [1, "/work/alpha"],
+    [2, "/work/alpha"],
+  ]);
+
+  it("keeps each port id when the scan order changes or ports are filtered out", () => {
+    const first = buildPorts([listener(3000, 1), listener(4000, 2)], cwds, known);
+    const reordered = buildPorts([listener(4000, 2), listener(3000, 1)], cwds, known);
+    const filtered = buildPorts([listener(4000, 2)], cwds, known);
+    const idOf = (ports: Port[], port: number) => ports.find((item) => item.port === port)?.id;
+    assert.equal(idOf(first, 3000), idOf(reordered, 3000));
+    assert.equal(idOf(first, 4000), idOf(filtered, 4000));
+    assert.notEqual(idOf(first, 3000), idOf(first, 4000));
+    assert.equal(portsSignature(first).split("|").length, 2);
+  });
+
+  it("stops only workspace ports that have a pid and are not Electron", () => {
+    const [workspace] = buildPorts([listener(3000, 1)], cwds, known);
+    assert.equal(canStopPort(workspace), true);
+    assert.equal(canStopPort({ ...workspace, kind: "external" }), false);
+    assert.equal(canStopPort({ ...workspace, pid: null }), false);
+    assert.equal(canStopPort({ ...workspace, processName: "Electron" }), false);
   });
 });

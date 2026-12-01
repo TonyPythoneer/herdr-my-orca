@@ -9,7 +9,7 @@ import {
 import { View, div, svg, image, type Color, type Context, type NativeElement } from "gpui-kit";
 import { v_flex, h_flex, Input, InputState } from "gpui-base";
 import { theme, type AgentInfo, type Program, type Status } from "herdr";
-import { panelFrame } from "./panel-motion.js";
+import { rightSidebarFrame } from "./right-sidebar-motion.js";
 import { themeColor } from "../../primitives/theme-color.js";
 import {
   resumeOmpSession,
@@ -574,7 +574,7 @@ export default class RightSidebarAgents extends View {
   }
 
   render(): NativeElement {
-    return panelFrame(this.renderBody());
+    return rightSidebarFrame(this.renderBody());
   }
 
   renderBody(): NativeElement {

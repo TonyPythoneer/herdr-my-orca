@@ -34,3 +34,7 @@ export const AGENT_SETTINGS__LITELLM_TOGGLE_ID = "agent-settings--litellm-toggle
 export const AGENT_SETTINGS__LITELLM_CARD_ID = "agent-settings--litellm-card";
 export const AGENT_SETTINGS__SCROLL_AREA_VIEWPORT_ID = "agent-settings--scroll-area-viewport";
 export const AGENT_SETTINGS__KEYBOARD_FOCUS_TARGET_ID = "agent-settings--keyboard-focus-target";
+export const AGENT_SETTINGS__LITELLM_QUICKSTART_REFRESH_STATUS_BUTTON_ID =
+  "agent-settings--litellm-quickstart-refresh-status-button";
+export const AGENT_SETTINGS__LITELLM_EXISTING_REFRESH_STATUS_BUTTON_ID =
+  "agent-settings--litellm-existing-refresh-status-button";

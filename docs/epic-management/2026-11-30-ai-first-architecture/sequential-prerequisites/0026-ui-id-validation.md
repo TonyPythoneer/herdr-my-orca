@@ -3,13 +3,14 @@
 ## Status
 
 - [ ] Doing
-- [ ] Done
+  - `<Claude Code | Sonnet 5.5 | Medium | 2026-11-30T23:30+08:00>`
+- [x] Done `<2026-11-30T23:55+08:00 | 57f576c0>`
 
 ## Metadata
 
-- Worktree:
-- Branch:
-- Base:
+- Worktree: .worktrees/2026-11-30-ai-first-architecture/0026-ui-id-validation
+- Branch: epic/2026-11-30-ai-first-architecture/0026-ui-id-validation
+- Base: 63993c62
 - Target: refactor/ai-first-ui-architecture
 
 ## Scope
@@ -32,7 +33,7 @@
 
 ## Expected output
 
-- [ ] Complete delivery outcome
+- [x] Complete delivery outcome
   - Given the task's Scope, current Source and existing behavior
   - When the final candidate is implemented and verified against the full task contract
   - Then Executable strict UI-ID validator rejects every listed malformed, duplicate, missing, hardcoded, unresolved, generic-scope, index-based and invalid-prefix case; positive/negative fixtures demonstrate detection without false positives for valid IDs. Current tree passes strict validation; semantic exceptions explicitly reviewed.

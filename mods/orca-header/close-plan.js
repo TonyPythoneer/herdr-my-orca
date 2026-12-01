@@ -1,3 +1,7 @@
+import { PANE__COMMAND_ID } from "./pane-commands.js";
+import { HERDR__COMMAND_ID } from "./herdr-commands.js";
+
+                                  
 function closePlan(spaces, tabIds) {
 	const closing = new Set(tabIds ?? []);
 	if (closing.size === 0) return [];
@@ -8,13 +12,13 @@ function closePlan(spaces, tabIds) {
 		const tabs = space.tabs ?? [];
 		if (tabs.length === 0 || !tabs.every((t) => closing.has(t.id))) continue;
 		seen.add(space.id);
-		fresh.push(["tab.new", {
+		fresh.push([HERDR__COMMAND_ID.tabNew, {
 			space: space.id,
 			...space.folder ? { folder: space.folder } : {},
 			focus: false
 		}]);
 	}
-	return [...fresh, ...[...closing].map((id) => ["tab.close", { id }])];
+	return [...fresh, ...[...closing].map((id) => [PANE__COMMAND_ID.closeTab, { id }])];
 }
 
 export { closePlan };

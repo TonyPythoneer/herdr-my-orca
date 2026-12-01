@@ -1,3 +1,14 @@
+import { CONTEXT_MENU__SHARED_ASSET_PATHS } from "../../config/definitions/context-menu-assets.js";
+import {
+  MOD__ORCA_HANDOFF_ID,
+  MOD__ORCA_HEADER_ID,
+  MOD__ORCA_SPLIT_MENU_ID,
+  MOD__ORCA_WORKTREE_ID,
+} from "../../config/definitions/mod-ids.js";
+import {
+  KEYBOARD__ENTER_KEY,
+  KEYBOARD__ESCAPE_KEY,
+} from "../../config/system-settings/keyboard.js";
 import {
   CONTEXT_MENU__COMMAND_ID_PREFIX,
   CONTEXT_MENU__ROOT_ID,
@@ -74,7 +85,7 @@ import {
   CONTEXT_MENU__ROW_GAP_PX,
   CONTEXT_MENU__ROW_HEIGHT_PX,
   CONTEXT_MENU__ROW_HORIZONTAL_PADDING_PX,
-  CONTEXT_MENU__ROW_INSET_LEFT_PX,
+  CONTEXT_MENU__INDENTED_ROW_PADDING_LEFT_PX,
   CONTEXT_MENU__ROW_RADIUS_PX,
   CONTEXT_MENU__SEPARATOR_MARGIN_Y_PX,
   CONTEXT_MENU__SHORTCUT_PADDING_LEFT_PX,
@@ -154,7 +165,7 @@ const ICON_BY_COMMAND = new Map<string, IconResolver>([
   [CONTEXT_MENU__COMMAND_ID.forgetProject, () => "trash"],
   [
     CONTEXT_MENU__COMMAND_ID.modOpen,
-    (_label, args) => (args?.name === "orca-split-menu" ? "panel-right-close" : undefined),
+    (_label, args) => (args?.name === MOD__ORCA_SPLIT_MENU_ID ? "panel-right-close" : undefined),
   ],
   [
     CONTEXT_MENU__COMMAND_ID.paneSplit,
@@ -249,7 +260,7 @@ export function shortcut(name: string, args: RowArgs | undefined): string {
   return k ? k.keys : "";
 }
 
-const MODIFIER_GLYPHS: [string, string][] = [
+const MODIFIER_KEY_SYMBOLS: [string, string][] = [
   ["ctrl", "⌃"],
   ["alt", "⌥"],
   ["shift", "⇧"],
@@ -266,8 +277,8 @@ export function keyHint(chord: string | null | undefined): string {
   }
   if (held.size === 0) return rest;
   return (
-    MODIFIER_GLYPHS.filter(([name]) => held.has(name))
-      .map(([, glyph]) => glyph)
+    MODIFIER_KEY_SYMBOLS.filter(([name]) => held.has(name))
+      .map(([, symbol]) => symbol)
       .join("") + rest.toUpperCase()
   );
 }
@@ -349,7 +360,7 @@ export function closeRow(p: MenuProps | undefined, it: Row): boolean {
   return p?.tab === CONTEXT_MENU__TARGET_KIND.tab && CLOSE_ROW_COMMANDS.includes(it[1]);
 }
 
-const INSET_COMMANDS: readonly string[] = [
+const INDENTED_COMMANDS: readonly string[] = [
   CONTEXT_MENU__COMMAND_ID.copyTabId,
   CONTEXT_MENU__COMMAND_ID.closeOthers,
   CONTEXT_MENU__COMMAND_ID.closeRight,
@@ -363,7 +374,7 @@ function openConfirmClose(
   size = CONTEXT_MENU__CONFIRM_DIALOG_SIZE_PX,
 ): void {
   openOverlay({
-    mod: "orca-header",
+    mod: MOD__ORCA_HEADER_ID,
     kind: CONTEXT_MENU__OVERLAY_KIND.dialog,
     modal: true,
     ...size,
@@ -436,7 +447,7 @@ function terminalDialog(size: { width: number; height: number }, action: string)
   return (args) => {
     focusPane(args?.pane);
     openOverlay({
-      mod: "orca-handoff",
+      mod: MOD__ORCA_HANDOFF_ID,
       kind: CONTEXT_MENU__OVERLAY_KIND.dialog,
       ...size,
       props: { action, terminal: args!.terminal, pane: args!.pane },
@@ -492,7 +503,7 @@ function splitPane(args: RowArgs | undefined, { p }: ActionContext): void {
 function openWorktreeDialog(args: RowArgs | undefined): void {
   const picker = args!.action === "open" || args!.action === "switch";
   openOverlay({
-    mod: "orca-worktree",
+    mod: MOD__ORCA_WORKTREE_ID,
     kind: CONTEXT_MENU__OVERLAY_KIND.dialog,
     ...(picker
       ? CONTEXT_MENU__WORKTREE_PICKER_DIALOG_SIZE_PX
@@ -549,9 +560,15 @@ function dismiss(p: MenuProps | undefined): void {
 export default class Menu extends View {
   at = 0;
   git: GitKind | null = null;
+  closed = false;
   handle = { focus: () => {} } as FocusHandle;
 
+  close(): void {
+    this.closed = true;
+  }
+
   init(_props: unknown, cx: AsyncContext): void {
+    this.closed = false;
     this.at = 0;
     this.git = null;
     this.handle = cx.focus_handle();
@@ -564,9 +581,11 @@ export default class Menu extends View {
     const folder = space ? workspaceFolder(space) : (tg.folder ?? tg.top ?? null);
     if (p?.tab === CONTEXT_MENU__TARGET_KIND.space && folder && typeof tg.linked !== "boolean")
       cx.spawn(async (taskCx) => {
-        this.git = await classifyCheckout(folder, tg.machine ?? space?.machine ?? null).catch(
+        const git = await classifyCheckout(folder, tg.machine ?? space?.machine ?? null).catch(
           () => null,
         );
+        if (this.closed) return;
+        this.git = git;
         taskCx.notify();
       });
   }
@@ -587,8 +606,8 @@ export default class Menu extends View {
     else if (e.key === "up") this.at = (this.at + list.length - 1) % list.length;
     else if (e.key === "home") this.at = 0;
     else if (e.key === "end") this.at = list.length - 1;
-    else if (e.key === "enter" || e.key === "space") this.choose(list[this.at], cx);
-    else if (e.key === "escape") dismiss(menuProps());
+    else if (e.key === KEYBOARD__ENTER_KEY || e.key === "space") this.choose(list[this.at], cx);
+    else if (e.key === KEYBOARD__ESCAPE_KEY) dismiss(menuProps());
     else return;
     cx.notify();
   }
@@ -600,7 +619,7 @@ export default class Menu extends View {
     const red = !off && isDestructive(p, it);
     const current = i === this.at && !off;
     const warn = closeRow(p, it) && current;
-    const inset = INSET_COMMANDS.includes(it[1]);
+    const indented = INDENTED_COMMANDS.includes(it[1]);
     const accent = red || warn;
     return v_flex()
       .when(section(p, list, i), (el: NativeElement) =>
@@ -622,7 +641,7 @@ export default class Menu extends View {
               : CONTEXT_MENU__ROW_HEIGHT_PX,
           )
           .px(CONTEXT_MENU__ROW_HORIZONTAL_PADDING_PX)
-          .when(inset, (el: NativeElement) => el.pl(CONTEXT_MENU__ROW_INSET_LEFT_PX))
+          .when(indented, (el: NativeElement) => el.pl(CONTEXT_MENU__INDENTED_ROW_PADDING_LEFT_PX))
           .gap(CONTEXT_MENU__ROW_GAP_PX)
           .rounded(CONTEXT_MENU__ROW_RADIUS_PX)
           .items_center()
@@ -640,7 +659,7 @@ export default class Menu extends View {
             }
           })
           .on_click((_e: ClickEvent, cx: Context) => this.choose(it, cx))
-          .when(!inset, (el: NativeElement) =>
+          .when(!indented, (el: NativeElement) =>
             el.child(
               svg(menuIcon(it, zoomed))
                 .size(CONTEXT_MENU__ICON_SIZE_PX)
@@ -692,19 +711,9 @@ export default class Menu extends View {
   }
 }
 
-const SHARED_ASSET_PATHS: Record<string, string> = Object.freeze({
-  "mods/orca-context-menu/bell.svg": "mods/orca-assets/bell--orca-context-menu.svg",
-  "mods/orca-context-menu/git-branch-plus.svg":
-    "mods/orca-assets/git-branch-plus--orca-context-menu.svg",
-  "mods/orca-context-menu/minimize-2.svg": "mods/orca-assets/minimize-2--orca-context-menu.svg",
-  "mods/orca-context-menu/panel-right-close.svg":
-    "mods/orca-assets/panel-right-close--orca-context-menu.svg",
-  "mods/orca-context-menu/pencil.svg": "mods/orca-assets/pencil--orca-context-menu.svg",
-  "mods/orca-context-menu/plus.svg": "mods/orca-assets/plus--orca-agent-flyout.svg",
-  "mods/orca-context-menu/rotate-ccw.svg": "mods/orca-assets/rotate-ccw--orca-context-menu.svg",
-  "mods/orca-context-menu/workflow.svg": "mods/orca-assets/workflow--orca-context-menu.svg",
-  "mods/orca-context-menu/x.svg": "mods/orca-assets/x--orca-context-menu.svg",
-});
 function sharedAsset(path: string): string {
-  return SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
+  return (
+    CONTEXT_MENU__SHARED_ASSET_PATHS[path] ??
+    `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`
+  );
 }

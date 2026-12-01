@@ -31,3 +31,8 @@ export const HEADER__STICKY_ACTIVE_TAB_HOVER_LAYER_ID_PREFIX =
 export const HEADER__STICKY_ACTIVE_TAB_CLOSE_TAB_ID_PREFIX = "header--sticky-active-tab-close-tab-";
 export const HEADER__STICKY_ACTIVE_TAB_COLLAPSE_PANE_ID_PREFIX =
   "header--sticky-active-tab-collapse-pane-";
+export const HEADER__CLOSE_DIALOG_DONT_ASK_AGAIN_CHECKBOX_ID =
+  "header--close-dialog-dont-ask-again-checkbox";
+export const HEADER__SETTINGS_MINIMIZE_WINDOW_BUTTON_ID = "header--settings-minimize-window-button";
+export const HEADER__SETTINGS_MAXIMIZE_WINDOW_BUTTON_ID = "header--settings-maximize-window-button";
+export const HEADER__SETTINGS_CLOSE_WINDOW_BUTTON_ID = "header--settings-close-window-button";

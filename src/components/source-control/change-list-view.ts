@@ -1,5 +1,8 @@
+import { MOD__ORCA_CHANGES_ID } from "../../config/definitions/mod-ids.js";
+import { KEYBOARD__ENTER_KEY } from "../../config/system-settings/keyboard.js";
 import {
   SOURCE_CONTROL__ACTION_BUTTON_SIZE_PX,
+  SOURCE_CONTROL__DISABLED_OPACITY,
   SOURCE_CONTROL__EMPTY_STATE_PADDING_X_PX,
   SOURCE_CONTROL__EMPTY_STATE_PADDING_Y_PX,
   SOURCE_CONTROL__ICON_SIZE_PX,
@@ -7,18 +10,33 @@ import {
   SOURCE_CONTROL__PATH_LABEL_MAX_WIDTH_PX,
   SOURCE_CONTROL__ROW_HEIGHT_PX,
   SOURCE_CONTROL__ROW_PADDING_RIGHT_PX,
+  SOURCE_CONTROL__ENTRY_MENU_WIDTH_PX,
 } from "../../config/ui-settings/source-control-layout.js";
+import {
+  ORCA_CHANGES__FILE_ASSET_PATH,
+  ORCA_CHANGES__TRIANGLE_ALERT_ASSET_PATH,
+} from "../../config/definitions/orca-changes-assets.js";
 import { openOverlay } from "herdr";
 import {
   SOURCE_CONTROL__FILE_LIST_ITEM_ID_PREFIX,
+  SOURCE_CONTROL__DISCARD_ALL_BUTTON_ID_PREFIX,
+  SOURCE_CONTROL__DISCARD_FILE_BUTTON_ID_PREFIX,
+  SOURCE_CONTROL__RESOLVE_CONFLICT_BUTTON_ID_PREFIX,
   SOURCE_CONTROL__SECTION_ID_PREFIX,
+  SOURCE_CONTROL__STAGE_ALL_BUTTON_ID_PREFIX,
+  SOURCE_CONTROL__STAGE_FILE_BUTTON_ID_PREFIX,
+  SOURCE_CONTROL__UNSTAGE_ALL_BUTTON_ID_PREFIX,
+  SOURCE_CONTROL__UNSTAGE_FILE_BUTTON_ID_PREFIX,
   SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ID,
   SOURCE_CONTROL__VIEW_ALL_BUTTON_ID_PREFIX,
+  SOURCE_CONTROL__STAGE_ALL_BANNER_BUTTON_ID,
+  SOURCE_CONTROL__RETRY_BANNER_BUTTON_ID,
 } from "../../config/definitions/ui-ids/source-control-ids.js";
 import { div, svg, type ClickEvent, type Context, type NativeElement } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import {
   conflictResolutions,
+  isKeepDeletion,
   type Entry,
   type Section,
 } from "../../services/source-control/change-status.js";
@@ -27,12 +45,14 @@ import type { Palette } from "./palette.js";
 import { themeColor } from "../../primitives/theme-color.js";
 
 import { location } from "./workspace-location.js";
+import { stageAllCommands } from "../../services/source-control/git-operations.js";
+import { changeStatusColor, RESOLUTION, sharedAsset } from "./change-presentation.js";
 import {
-  changeStatusColor,
-  isKeepDeletion,
-  RESOLUTION,
-  sharedAsset,
-} from "./change-presentation.js";
+  SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ACCENT_DARK_COLOR,
+  SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ACCENT_LIGHT_COLOR,
+  SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_BACKGROUND_COLOR,
+  SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_BORDER_COLOR,
+} from "../../config/ui-settings/source-control-status-colors.js";
 import type { ChangesHost } from "./changes-host.js";
 
 function pathLabel(name: string, parts: string[], t: Palette): NativeElement {
@@ -123,12 +143,14 @@ function changeItemActionToolbar(t: Palette, buttons: NativeElement[]): NativeEl
 }
 
 function bannerButton(
+  id: string,
   t: Palette,
   label: string,
   handleClick: (_e: ClickEvent, eventCx: Context) => void,
   enabled: boolean,
 ): NativeElement {
   return div()
+    .id(id)
     .h(SOURCE_CONTROL__ROW_HEIGHT_PX)
     .px(8)
     .flex()
@@ -148,14 +170,15 @@ function bannerButton(
 }
 
 export function actionButton(
+  id: string,
   icon: string,
   t: Palette,
-  onClick: () => void,
-  title?: string,
-  enabled = true,
+  onActivate: () => void,
+  { title, enabled = true }: { title?: string; enabled?: boolean } = {},
 ): NativeElement {
   const label = title ?? icon.replace(/\.svg$/, "");
   return div()
+    .id(id)
     .w(SOURCE_CONTROL__ACTION_BUTTON_SIZE_PX)
     .h(SOURCE_CONTROL__ACTION_BUTTON_SIZE_PX)
     .flex()
@@ -173,10 +196,10 @@ export function actionButton(
         .hover((x) => x.bg(themeColor(t.chrome)))
         .on_click((_e, eventCx) => {
           eventCx.stop_propagation();
-          onClick();
+          onActivate();
         }),
     )
-    .when(!enabled, (s) => s.opacity(0.5))
+    .when(!enabled, (s) => s.opacity(SOURCE_CONTROL__DISABLED_OPACITY))
     .child(
       svg(sharedAsset(`mods/orca-changes/${icon}`))
         .size(SOURCE_CONTROL__ICON_SIZE_PX)
@@ -195,30 +218,30 @@ export function rowButtons(
   if (f.section === "changes") {
     buttons.push(
       actionButton(
+        `${SOURCE_CONTROL__DISCARD_FILE_BUTTON_ID_PREFIX}${f.path}`,
         f.fresh ? "trash.svg" : "undo.svg",
         t,
         () => host.confirmDiscard(f, name, cx),
-        f.fresh ? "Delete untracked file" : "Discard changes",
-        !host.busy,
+        { title: f.fresh ? "Delete untracked file" : "Discard changes", enabled: !host.busy },
       ),
     );
     buttons.push(
       actionButton(
+        `${SOURCE_CONTROL__STAGE_FILE_BUTTON_ID_PREFIX}${f.path}`,
         "plus.svg",
         t,
-        () => host.apply([["add", "--", f.path]], cx),
-        "Stage",
-        !host.busy,
+        () => host.stagePaths([f.path], cx),
+        { title: "Stage", enabled: !host.busy },
       ),
     );
   } else if (f.section === "staged") {
     buttons.push(
       actionButton(
+        `${SOURCE_CONTROL__UNSTAGE_FILE_BUTTON_ID_PREFIX}${f.path}`,
         "minus.svg",
         t,
-        () => host.apply([["reset", "--quiet", "--", f.path]], cx),
-        "Unstage",
-        !host.busy,
+        () => host.unstagePaths([f.path], cx),
+        { title: "Unstage", enabled: !host.busy },
       ),
     );
   } else if (f.section === "conflicts") {
@@ -226,11 +249,11 @@ export function rowButtons(
       const [icon, title] = RESOLUTION[r];
       buttons.push(
         actionButton(
+          `${SOURCE_CONTROL__RESOLVE_CONFLICT_BUTTON_ID_PREFIX}${r}-${f.path}`,
           icon,
           t,
           () => host.resolveConflict(f, r, cx),
-          title,
-          !host.busy && !isKeepDeletion(r),
+          { title, enabled: !host.busy && !isKeepDeletion(r) },
         ),
       );
     }
@@ -242,7 +265,7 @@ export function fileRow(host: ChangesHost, f: Entry, t: Palette, cx: Context): N
   const id = `${SOURCE_CONTROL__FILE_LIST_ITEM_ID_PREFIX}${f.section}-${f.path}`,
     parts = f.path.split("/"),
     name = parts.pop() as string;
-  const hoveredFilePath = host.hoveredFilePath === id,
+  const isHovered = host.hoveredFilePath === id,
     buttons = rowButtons(host, f, name, t, cx);
   const selected = host.openTarget?.path === f.path && host.openTarget?.section === f.section;
   return h_flex()
@@ -258,7 +281,7 @@ export function fileRow(host: ChangesHost, f: Entry, t: Palette, cx: Context): N
     .hover((s) => s.bg(themeColor(`${t.hover}66`)))
     .when(selected, (e) => e.bg(themeColor(t.selected)))
     .on_hover((on, eventCx) => {
-      if (on !== hoveredFilePath) {
+      if (on !== isHovered) {
         host.hoveredFilePath = on ? id : null;
         eventCx.notify();
       }
@@ -267,14 +290,14 @@ export function fileRow(host: ChangesHost, f: Entry, t: Palette, cx: Context): N
     .on_mouse_down("right", (_e, eventCx) => {
       eventCx.stop_propagation();
       openOverlay({
-        mod: "orca-changes",
+        mod: MOD__ORCA_CHANGES_ID,
         kind: "popup",
-        width: 208,
+        width: SOURCE_CONTROL__ENTRY_MENU_WIDTH_PX,
         props: { tab: "entry-menu", entry: f, target: host.operationTarget() },
       });
     })
     .child(
-      svg("mods/orca-assets/file.svg")
+      svg(ORCA_CHANGES__FILE_ASSET_PATH)
         .size(SOURCE_CONTROL__ICON_SIZE_PX)
         .flex_none()
         .text_color(themeColor(changeStatusColor(f.status, t))),
@@ -283,9 +306,7 @@ export function fileRow(host: ChangesHost, f: Entry, t: Palette, cx: Context): N
     .when(f.add > 0 || f.del > 0, (e) => e.child(changeCounts(f, t)))
     .when(f.section === "conflicts", (e) => e.child(unresolvedBadge(t)))
     .when(f.section !== "conflicts", (e) => e.child(statusLetter(f, t)))
-    .when(hoveredFilePath && buttons.length > 0, (e) =>
-      e.child(changeItemActionToolbar(t, buttons)),
-    );
+    .when(isHovered && buttons.length > 0, (e) => e.child(changeItemActionToolbar(t, buttons)));
 }
 
 export function sourceControlChangeGroup(
@@ -355,6 +376,7 @@ export function sectionBulkButtons(
   if (sectionKey !== "conflicts")
     bulk.push(
       actionButton(
+        `${SOURCE_CONTROL__DISCARD_ALL_BUTTON_ID_PREFIX}${sectionKey}`,
         "undo.svg",
         t,
         () =>
@@ -363,13 +385,13 @@ export function sectionBulkButtons(
             items.map((f) => f.path),
             cx,
           ),
-        "Discard all",
-        !host.busy,
+        { title: "Discard all", enabled: !host.busy },
       ),
     );
   if (sectionKey === "changes")
     bulk.push(
       actionButton(
+        `${SOURCE_CONTROL__STAGE_ALL_BUTTON_ID_PREFIX}${sectionKey}`,
         "plus.svg",
         t,
         () =>
@@ -377,13 +399,13 @@ export function sectionBulkButtons(
             items.map((f) => f.path),
             cx,
           ),
-        "Stage all",
-        !host.busy,
+        { title: "Stage all", enabled: !host.busy },
       ),
     );
   if (sectionKey === "staged")
     bulk.push(
       actionButton(
+        `${SOURCE_CONTROL__UNSTAGE_ALL_BUTTON_ID_PREFIX}${sectionKey}`,
         "minus.svg",
         t,
         () =>
@@ -391,8 +413,7 @@ export function sectionBulkButtons(
             items.map((f) => f.path),
             cx,
           ),
-        "Unstage all",
-        !host.busy,
+        { title: "Unstage all", enabled: !host.busy },
       ),
     );
   return bulk;
@@ -476,7 +497,7 @@ export function viewAllButton(
         !event.modifiers?.control &&
         !event.modifiers?.alt &&
         !event.modifiers?.shift &&
-        (event.key === "enter" || event.key === "space")
+        (event.key === KEYBOARD__ENTER_KEY || event.key === "space")
       ) {
         eventCx.stop_propagation();
         viewAll();
@@ -498,7 +519,9 @@ export function sectionNodes(host: ChangesHost, t: Palette, cx: Context): Native
 }
 
 export function tooManyBanner(host: ChangesHost, t: Palette, cx: Context): NativeElement {
-  const amber = t.is_dark ? "#fbbf24" : "#d97706";
+  const accent = t.is_dark
+    ? SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ACCENT_DARK_COLOR
+    : SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ACCENT_LIGHT_COLOR;
   return v_flex()
     .id(SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ID)
     .mx(12)
@@ -506,15 +529,15 @@ export function tooManyBanner(host: ChangesHost, t: Palette, cx: Context): Nativ
     .gap(6)
     .rounded(6)
     .border_1()
-    .border_color("#f59e0b40")
-    .bg("#f59e0b0d")
+    .border_color(SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_BORDER_COLOR)
+    .bg(SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_BACKGROUND_COLOR)
     .px(SOURCE_CONTROL__NOTICE_PADDING_X_PX)
     .py(8)
     .child(
       h_flex()
         .items_start()
         .gap(8)
-        .child(svg("mods/orca-assets/triangle-alert.svg").size(16).flex_none().text_color(amber))
+        .child(svg(ORCA_CHANGES__TRIANGLE_ALERT_ASSET_PATH).size(16).flex_none().text_color(accent))
         .child(
           div()
             .flex_1()
@@ -532,14 +555,16 @@ export function tooManyBanner(host: ChangesHost, t: Palette, cx: Context): Nativ
         .gap(8)
         .child(
           bannerButton(
+            SOURCE_CONTROL__STAGE_ALL_BANNER_BUTTON_ID,
             t,
             "Stage All",
-            (_e, eventCx) => host.apply([["add", "--all", "--", "."]], eventCx),
+            (_e, eventCx) => host.apply(stageAllCommands(), eventCx),
             !host.busy,
           ),
         )
         .child(
           bannerButton(
+            SOURCE_CONTROL__RETRY_BANNER_BUTTON_ID,
             t,
             "Retry",
             (_e, eventCx) => host.refresh(eventCx),

@@ -1,6 +1,6 @@
 import { SOURCE_CONTROL__CREATE_PR_BODY_INPUT_HEIGHT_PX, SOURCE_CONTROL__CREATE_PR_TITLE_INPUT_HEIGHT_PX, SOURCE_CONTROL__ICON_SIZE_PX } from "./source-control-layout.js";
 import { SOURCE_CONTROL__CREATE_PR_DIALOG_WIDTH_PX } from "./source-control-dialogs.js";
-import { SOURCE_CONTROL__CREATE_PR_CANCEL_BUTTON_ID, SOURCE_CONTROL__CREATE_PR_CONFIRM_BUTTON_ID } from "./source-control-ids.js";
+import { SOURCE_CONTROL__CREATE_PR_CANCEL_BUTTON_ID, SOURCE_CONTROL__CREATE_PR_CONFIRM_BUTTON_ID, SOURCE_CONTROL__CREATE_PR_DRAFT_TOGGLE_ID } from "./source-control-ids.js";
 import { DialogButton } from "./dialog-button.js";
 import { themeColor } from "./theme-color.js";
 import { dialogShell, windowHandle } from "./dialog-shell.js";
@@ -13,7 +13,7 @@ function createPrDialog(view, t, target, snapshot, fields) {
 	return dialogShell(t, 420, "Create Pull Request").child(div().text_size(11).text_color(themeColor(t.muted)).child(`${snapshot.name} · ${snapshot.head} → ${snapshot.base}\nHost: ${target.on ?? "local"} · already-pushed branch`)).child(Input.new(title).h(30).px(8).border_1().border_color(themeColor(t.input)).text_color(themeColor(t.foreground))).child(Input.new(body).h(56).px(8).border_1().border_color(themeColor(t.input)).text_color(themeColor(t.foreground))).child(draftToggle(t, draft)).child(createPrButtons(view, t, target, snapshot, fields));
 }
 function draftToggle(t, draft) {
-	return h_flex().gap(6).cursor_pointer().on_click((_e, eventCx) => {
+	return h_flex().id(SOURCE_CONTROL__CREATE_PR_DRAFT_TOGGLE_ID).role("check_box").accessibility_label("Create as draft PR").gap(6).cursor_pointer().on_click((_e, eventCx) => {
 		draft.value = !draft.value;
 		eventCx.notify();
 	}).child(div().size(14).border_1().border_color(themeColor(t.border)).bg(themeColor(draft.value ? t.accent : t.popover))).child(div().text_size(11).text_color(themeColor(t.muted)).child("Create as draft PR"));

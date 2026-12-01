@@ -6,6 +6,7 @@ import { div, type Color, type Element, type NativeElement } from "gpui-kit";
 import { v_flex, HoverCard } from "gpui-base";
 import { keys, window } from "herdr";
 import { SIDEBAR_PROJECTS__TIP_ID_PREFIX } from "../../config/definitions/ui-ids/sidebar-projects-ids.js";
+import { SIDEBAR_PROJECTS__TIP_OPEN_DELAY_MS } from "../../config/ui-settings/left-sidebar-tip.js";
 
 // An action's key as the new menu writes it: ⇧⌘O. Read from the bindings, so a rebound key says so.
 function keyOf(action: string): string {
@@ -47,7 +48,7 @@ function keyOf(action: string): string {
 // Above, as T3's. `below` for what has no room up there: a HoverCard doesn't flip as T3's does, it is pushed back over its trigger and closes.
 type TipTheme = { border: Color; chrome: Color; foreground: Color; muted: Color };
 type TipOptions = {
-  hot: string | null;
+  hoveredTipId: string | null;
   t: TipTheme;
   id: string;
   label: string;
@@ -59,7 +60,7 @@ type TipOptions = {
 };
 
 export function tip({
-  hot,
+  hoveredTipId,
   t,
   id,
   label,
@@ -67,7 +68,7 @@ export function tip({
   action,
   hint,
   below,
-  delay = 150,
+  delay = SIDEBAR_PROJECTS__TIP_OPEN_DELAY_MS,
 }: TipOptions): NativeElement {
   const key = action ? keyOf(action) : "";
   return (
@@ -78,7 +79,7 @@ export function tip({
       .trigger(trigger)
       // Only while lit: a dialog opened from the button hides the pointer's leaving, and the card would stay up over it.
       .content(
-        hot !== id
+        hoveredTipId !== id
           ? div()
           : v_flex()
               .when(below, (el) => el.mt(4))
@@ -104,39 +105,39 @@ export function tip({
   );
 }
 
-// A mark with no words of its own (a status, a machine) says what it is on hover too, lit only to show its label.
-export function tipMark(
-  view: { hot: string | null },
+// An icon with no words of its own (a status, a machine) says what it is on hover too, lit only to show its label.
+export function tipIcon(
+  view: { hoveredTipId: string | null },
   t: TipTheme,
   {
     id,
     triggerId = id,
     label,
-    mark,
+    statusIcon,
     ...options
   }: {
     id: string;
     triggerId?: string;
     label?: string;
-    mark: Element;
+    statusIcon: Element;
     action?: string | null;
     hint?: string;
     below?: boolean;
     delay?: number;
   },
 ): NativeElement | Element {
-  if (!label) return mark;
+  if (!label) return statusIcon;
   const lit = div()
     .id(triggerId)
     .flex_none()
     .on_hover((on, cx) => {
-      if (on) view.hot = id;
-      else if (view.hot === id) view.hot = null;
+      if (on) view.hoveredTipId = id;
+      else if (view.hoveredTipId === id) view.hoveredTipId = null;
       cx.notify();
     })
-    .child(mark);
+    .child(statusIcon);
   return tip({
-    hot: view.hot,
+    hoveredTipId: view.hoveredTipId,
     t,
     id,
     label,

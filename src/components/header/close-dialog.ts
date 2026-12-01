@@ -1,7 +1,13 @@
+import { PANE__COMMAND_ID } from "../../config/definitions/pane-commands.js";
+import {
+  KEYBOARD__ENTER_KEY,
+  KEYBOARD__ESCAPE_KEY,
+} from "../../config/system-settings/keyboard.js";
 import {
   HEADER__CLOSE_DIALOG_ID,
   HEADER__CLOSE_TAB_CANCEL_BUTTON_ID,
   HEADER__CLOSE_TAB_CONFIRM_BUTTON_ID,
+  HEADER__CLOSE_DIALOG_DONT_ASK_AGAIN_CHECKBOX_ID,
 } from "../../config/definitions/ui-ids/header-ids.js";
 import {
   div,
@@ -15,7 +21,8 @@ import { h_flex, v_flex } from "gpui-base";
 import { closeOverlay, props, run, spaces } from "herdr";
 import { closePlan } from "../../services/tabs/close-plan.js";
 import { DialogButton } from "../../primitives/dialog-button.js";
-import type { ConfirmClose, HeaderProps, HeaderTheme } from "./types.js";
+import type { HeaderTheme } from "./types.js";
+import type { ConfirmClose, HeaderProps } from "../../services/desktop/layout-types.js";
 import { headerTheme } from "./theme.js";
 
 export type DialogView = {
@@ -77,7 +84,7 @@ function closeTabs(view: DialogView, p: HeaderProps, cfg: ConfirmClose, kind: st
   if (view.dontAskAgain) rememberChoice(kind);
   closeOverlay(p.overlay as string);
   if (cfg.tabId) {
-    run("tab.close", { id: cfg.tabId });
+    run(PANE__COMMAND_ID.closeTab, { id: cfg.tabId });
   } else if (cfg.tabIds) {
     for (const [command, args] of closePlan(spaces(), cfg.tabIds)) run(command, args);
   }
@@ -88,6 +95,9 @@ function confirmCheckbox(view: DialogView, t: HeaderTheme, isPinned: boolean) {
     ? "Don't ask again for pinned tabs"
     : "Don't ask again for running terminals";
   return h_flex()
+    .id(HEADER__CLOSE_DIALOG_DONT_ASK_AGAIN_CHECKBOX_ID)
+    .role("check_box")
+    .accessibility_label(checkboxLabel)
     .items_center()
     .gap(8)
     .cursor_pointer()
@@ -184,10 +194,10 @@ export function renderCloseDialog(view: DialogView, cx: AsyncContext) {
     .id(HEADER__CLOSE_DIALOG_ID)
     .track_focus(view.handle)
     .on_key_down((e, keyCx) => {
-      if (e.key === "enter") {
+      if (e.key === KEYBOARD__ENTER_KEY) {
         keyCx.stop_propagation();
         confirm();
-      } else if (e.key === "escape") {
+      } else if (e.key === KEYBOARD__ESCAPE_KEY) {
         keyCx.stop_propagation();
         cancel();
       }

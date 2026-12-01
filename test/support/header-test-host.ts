@@ -57,6 +57,7 @@ export function gpuiBase() {
   return {
     h_flex: () => recordedElement("h_flex"),
     v_flex: () => recordedElement("v_flex"),
+    Button: { new: (id: string) => recordedElement("Button").id(id) },
   };
 }
 
@@ -73,6 +74,7 @@ export function flowGpuiBase() {
   return {
     h_flex: () => rawElement("h_flex"),
     v_flex: () => rawElement("v_flex"),
+    Button: { new: (id: string) => rawElement("Button").id(id) },
   };
 }
 
@@ -137,6 +139,7 @@ export function cxOf(tasks: TaskFn[]): AsyncContext {
 export function herdr() {
   return {
     appHome: () => "/home/app",
+    readTextFile: async () => null,
     props: () => hostState.props(),
     theme: () => hostState.theme(),
     settings: () => hostState.settings(),

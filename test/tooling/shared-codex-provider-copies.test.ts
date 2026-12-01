@@ -2,11 +2,11 @@ import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
 
 const paths = [
-  "mods/orca-agent-flyout/codex-provider.js",
+  "mods/orca-agent-launch-options/codex-provider.js",
   "mods/orca-agent-settings/codex-provider.js",
 ];
 const copies = [
-  await import("../../mods/orca-agent-flyout/codex-provider.js"),
+  await import("../../mods/orca-agent-launch-options/codex-provider.js"),
   await import("../../mods/orca-agent-settings/codex-provider.js"),
 ];
 

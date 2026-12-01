@@ -1,8 +1,13 @@
-import { agentStateMark, statusMark } from "./status.js";
-import { LEGACY_STATUS_LANE_WIDTH, WORKTREE_CARD_SURFACE_MARGIN, getFlushWorktreeCardPaddingLeft, getFolderWorkspaceRowGeometry } from "./indentation.js";
+import { WORKSPACE_CARD__AGENT_ICON_PATHS } from "./workspace-card-assets.js";
+import { SIDEBAR_PROJECTS__SHARED_ASSET_PATHS } from "./sidebar-projects-assets.js";
+import { HERDR__COMMAND_ID } from "./herdr-commands.js";
+import { AGENT_STATUS_RANK } from "./agent-status.js";
+import { LAYOUT__MAIN_CONTENT_ID, LAYOUT__TERMINAL_PAGE_ID } from "./layout-ids.js";
+import { agentStateIcon, statusIcon } from "./status.js";
+import { getEdgeAlignedWorktreeCardPaddingLeft, getFolderWorkspaceRowGeometry } from "./indentation.js";
 import { stop } from "./focus.js";
-import { STATUS_RANK, base, otherTabs, place } from "./worktree-plan.js";
-import { SIDEBAR_PROJECTS__SPACE_AGENTS_ID_PREFIX, SIDEBAR_PROJECTS__SPACE_ID_PREFIX, SIDEBAR_PROJECTS__SPACE_UNREAD_ID_PREFIX } from "./sidebar-projects-ids.js";
+import { base, otherTabs, place } from "./worktree-plan.js";
+import { SIDEBAR_PROJECTS__SPACE_AGENTS_ID_PREFIX, SIDEBAR_PROJECTS__SPACE_ID_PREFIX, SIDEBAR_PROJECTS__SPACE_UNREAD_ID_PREFIX, SIDEBAR_PROJECTS__WORKSPACE_AGENT_ITEM_ID_PREFIX } from "./sidebar-projects-ids.js";
 import { div, image, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { agents, run, spaces } from "herdr";
@@ -14,27 +19,11 @@ const SUMMARY_ORDER = [
 	"done",
 	"idle"
 ];
-const MAX_SUMMARY_GROUPS = 3;
-const MAX_CLUSTER_ICONS = 3;
-const AGENT_ICON_SIZE = 13;
-const OWN_FILLS =                 new Set([
+const AGENTS_WITH_ORIGINAL_LOGO_COLORS =                 new Set([
 	"omp",
 	"droid",
 	"kilo"
 ]);
-const AGENT_ICON_OVERRIDES = {
-	codex: "mods/orca-assets/codex--orca-header.svg",
-	omp: "mods/orca-assets/omp.svg",
-	gemini: "mods/orca-assets/gemini.png",
-	cursor: "mods/orca-assets/cursor.png",
-	grok: "mods/orca-assets/grok.png",
-	qoder: "mods/orca-assets/qoder.png",
-	hermes: "mods/orca-assets/hermes.png",
-	"dsh-tui": "mods/orca-assets/dsh.png",
-	droid: "mods/orca-assets/droid.svg",
-	kilo: "mods/orca-assets/kilo.svg",
-	aider: "mods/orca-assets/aider.svg"
-};
 function workspaceAgentTitle(a, w) {
 	const label = a.title || a.app || a.program?.name || "agent";
 	return label === w.name || label === `π: ${w.name}` ? a.app || a.program?.name || "agent" : label;
@@ -42,18 +31,19 @@ function workspaceAgentTitle(a, w) {
 function agentIcon(a, size, t) {
 	const p = a.program;
 	const app = a.app ?? "";
-	const override = Object.hasOwn(AGENT_ICON_OVERRIDES, app) ? AGENT_ICON_OVERRIDES[app] : null;
+	const override = Object.hasOwn(WORKSPACE_CARD__AGENT_ICON_PATHS, app) ? WORKSPACE_CARD__AGENT_ICON_PATHS[app] : null;
 	if (override === "mono") return p?.icon ? svg(p.icon).size(size).flex_none().text_color(t.muted) : null;
-	if (override) return OWN_FILLS.has(app) || !override.endsWith(".svg") ? image(override).w(size).h(size).flex_none() : svg(override).size(size).flex_none().text_color(t.muted);
+	if (override) return AGENTS_WITH_ORIGINAL_LOGO_COLORS.has(app) || !override.endsWith(".svg") ? image(override).w(size).h(size).flex_none() : svg(override).size(size).flex_none().text_color(t.muted);
 	if (!p?.icon) return null;
 	return p.tint ? svg(p.icon).size(size).flex_none().text_color(t.muted) : image(p.icon).w(size).h(size).flex_none();
 }
 function workspaceAgentListItem(a, t, w) {
-	const type = agentIcon(a, AGENT_ICON_SIZE, t);
-	return h_flex().min_w(0).h(24).px(4).gap(4).items_center().text_size(11).line_height("11px").text_color(t.muted).hover((s) => s.bg("#4040402e")).cursor_pointer().on_click((_e, cx) => {
+	const type = agentIcon(a, 13, t);
+	const title = workspaceAgentTitle(a, w);
+	return h_flex().id(`${SIDEBAR_PROJECTS__WORKSPACE_AGENT_ITEM_ID_PREFIX}${a.address}`).role("button").accessibility_label(title).min_w(0).h(24).px(4).gap(4).items_center().text_size(11).line_height("11px").text_color(t.muted).hover((s) => s.bg("#4040402e")).cursor_pointer().on_click((_e, cx) => {
 		cx.stop_propagation();
-		if (agents().some((x) => x.address === a.address)) run("agent.focus", { terminal: a.address });
-	}).on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_mouse_up("left", (_e, cx) => cx.stop_propagation()).child(agentStateMark(a.status)).when(Boolean(type), (el) => type ? el.child(type) : el).child(div().min_w(0).flex_1().truncate().child(workspaceAgentTitle(a, w)));
+		if (agents().some((x) => x.address === a.address)) run(HERDR__COMMAND_ID.agentFocus, { terminal: a.address });
+	}).on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_mouse_up("left", (_e, cx) => cx.stop_propagation()).child(agentStateIcon(a.status)).when(Boolean(type), (el) => type ? el.child(type) : el).child(div().min_w(0).flex_1().truncate().child(title));
 }
 function summaryGroups(mine) {
 	const groups = SUMMARY_ORDER.map((state) => ({
@@ -61,20 +51,20 @@ function summaryGroups(mine) {
 		count: mine.reduce((n, a) => n + (a.status === state ? 1 : 0), 0)
 	})).filter((entry) => entry.count > 0);
 	return {
-		visible: groups.slice(0, MAX_SUMMARY_GROUPS),
-		hiddenCount: groups.slice(MAX_SUMMARY_GROUPS).reduce((n, entry) => n + entry.count, 0)
+		visible: groups.slice(0, 3),
+		hiddenCount: groups.slice(3).reduce((n, entry) => n + entry.count, 0)
 	};
 }
 function agentSummaryGroup(group, mine, t) {
 	const icons = [];
 	for (const agent of mine) {
 		if (agent.status !== group.state) continue;
-		const icon = agentIcon(agent, AGENT_ICON_SIZE, t);
+		const icon = agentIcon(agent, 13, t);
 		if (icon) icons.push(icon);
-		if (icons.length === MAX_CLUSTER_ICONS) break;
+		if (icons.length === 3) break;
 	}
 	const hidden = group.count - icons.length;
-	return h_flex().flex_none().items_center().gap(2).rounded(2).px(4).py(2).bg("#2a2a2ab3").child(agentStateMark(group.state)).child(h_flex().flex_none().items_center().pl(2).children(icons.map((type, i) => div().size(16).flex_none().flex().items_center().justify_center().rounded_full().border_1().border_color("#ffffff0d").bg(t.chrome).when(i > 0, (el) => el.ml(-2)).child(type)))).when(hidden > 0, (el) => el.child(div().flex_none().text_size(10).text_color(t.dim).child(`+${hidden}`)));
+	return h_flex().flex_none().items_center().gap(2).rounded(2).px(4).py(2).bg("#2a2a2ab3").child(agentStateIcon(group.state)).child(h_flex().flex_none().items_center().pl(2).children(icons.map((type, i) => div().size(16).flex_none().flex().items_center().justify_center().rounded_full().border_1().border_color("#ffffff0d").bg(t.chrome).when(i > 0, (el) => el.ml(-2)).child(type)))).when(hidden > 0, (el) => el.child(div().flex_none().text_size(10).text_color(t.dim).child(`+${hidden}`)));
 }
 function workspaceAgentList(owner, row, mine, t) {
 	const expanded = owner.expandedAgents.has(row.w.id);
@@ -98,7 +88,7 @@ function expandedWorkspaceAgentRows(w, mine, t) {
 	return v_flex().min_w(0).gap(2).pt(2).children(mine.map((a) => workspaceAgentListItem(a, t, w)));
 }
 function rolledUpStatus(group) {
-	const rank = (status) => status ? STATUS_RANK[status] ?? 0 : 0;
+	const rank = (status) => status ? AGENT_STATUS_RANK[status] ?? 0 : 0;
 	return group.map((s) => s.status).reduce((best, status) => rank(status) > rank(best) ? status ?? best : best, null);
 }
 function cardTitle(w, branch, review) {
@@ -110,34 +100,34 @@ function cardGeometry(g) {
 		isFolderBackedWorkspaceChild: !g,
 		isGrouped: Boolean(g),
 		groupDepth: g ? 0 : 1,
-		lineageDepth: 0
+		worktreeHierarchyDepth: 0
 	});
 }
 function activateCard(w, g, unopened = false) {
-	if (unopened) run("space.new", {
+	if (unopened) run(HERDR__COMMAND_ID.spaceNew, {
 		folder: g?.top ?? w.folder,
 		machine: w.machine ?? ""
 	});
-	else run("space.select", { id: w.id });
-	run("layout.select", {
-		stack: "center-stack",
-		child: "terminals"
+	else run(HERDR__COMMAND_ID.spaceSelect, { id: w.id });
+	run(HERDR__COMMAND_ID.layoutSelect, {
+		stack: LAYOUT__MAIN_CONTENT_ID,
+		child: LAYOUT__TERMINAL_PAGE_ID
 	});
 }
 function dropIndicator(owner, pos) {
-	const fromIndex = owner.pressed ? owner.rowIndex?.get(owner.pressed) ?? -1 : -1;
+	const fromIndex = owner.pressedWorkspaceId ? owner.rowIndex?.get(owner.pressedWorkspaceId) ?? -1 : -1;
 	return div().absolute().left(12).right(8).h(12).items_center().when(fromIndex >= 0 && fromIndex < pos, (line) => line.bottom(-6)).when(fromIndex < 0 || fromIndex > pos, (line) => line.top(-6)).child(h_flex().w_full().items_center().child(div().size(6).flex_none().rounded_full().bg("#737373")).child(div().h(2).flex_1().rounded_full().bg("#737373")).child(div().size(6).flex_none().rounded_full().bg("#737373")));
 }
 function pressCard(owner, w, unopened = false) {
 	if (unopened) return;
-	owner.pressed = w.id;
-	owner.over = w.id;
+	owner.pressedWorkspaceId = w.id;
+	owner.dropTargetWorkspaceId = w.id;
 }
 function dragOverCard(owner, w, cx) {
-	const source = spaces().find((s) => s.id === owner.pressed);
+	const source = spaces().find((s) => s.id === owner.pressedWorkspaceId);
 	const over = source && (source.machine ?? null) === (w.machine ?? null) ? w.id : null;
-	if (owner.pressed !== null && owner.over !== over) {
-		owner.over = over;
+	if (owner.pressedWorkspaceId !== null && owner.dropTargetWorkspaceId !== over) {
+		owner.dropTargetWorkspaceId = over;
 		owner.notify(cx);
 	}
 }
@@ -148,16 +138,16 @@ function releaseCard(owner, { w, g, unopened }, e, cx) {
 		return;
 	}
 	if (e.click_count === 2) {
-		owner.pressed = null;
-		owner.over = null;
+		owner.pressedWorkspaceId = null;
+		owner.dropTargetWorkspaceId = null;
 		run("space.rename", { id: w.id });
 		owner.notify(cx);
 		return;
 	}
-	const from = owner.pressed;
-	const over = owner.over;
-	owner.pressed = null;
-	owner.over = null;
+	const from = owner.pressedWorkspaceId;
+	const over = owner.dropTargetWorkspaceId;
+	owner.pressedWorkspaceId = null;
+	owner.dropTargetWorkspaceId = null;
 	if (from !== null && over === w.id && from !== w.id) {
 		const index = spaces().findIndex((s) => s.id === w.id);
 		if (index !== -1) run("space.move", {
@@ -169,15 +159,15 @@ function releaseCard(owner, { w, g, unopened }, e, cx) {
 }
 function workspaceStatusIndicatorColumn(owner, w, t, dot) {
 	const unread = owner.unread.has(w.id);
-	const hot = owner.laneHot === w.id;
+	const hot = owner.statusIndicatorColumnHot === w.id;
 	return div().flex_none().w(16).flex().items_start().justify_center().pt(2).child(div().id(`${SIDEBAR_PROJECTS__SPACE_UNREAD_ID_PREFIX}${w.id}`).size(16).flex_none().flex().items_center().justify_center().rounded(4).cursor_pointer().role("button").accessibility_label(unread ? "Mark as read" : "Mark as unread").tooltip(unread ? "Mark as read" : "Mark as unread").hover((s) => s.bg(t.hover)).on_hover((on, cx) => {
-		if (on === (owner.laneHot === w.id)) return;
-		owner.laneHot = on ? w.id : null;
+		if (on === (owner.statusIndicatorColumnHot === w.id)) return;
+		owner.statusIndicatorColumnHot = on ? w.id : null;
 		owner.notify(cx);
 	}).on_click((_e, cx) => {
 		cx.stop_propagation();
 		owner.toggleUnread(w.id, cx);
-	}).on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_mouse_up("left", (_e, cx) => cx.stop_propagation()).when(unread, (el) => el.child(svg("mods/orca-assets/bell-filled.svg").size(13).flex_none().text_color("#f59e0b"))).when(!unread && hot, (el) => el.child(svg("mods/orca-assets/bell--orca-context-menu.svg").size(12).flex_none().text_color(t.muted))).when(!unread && !hot, (el) => el.child(statusMark(dot, 12))));
+	}).on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_mouse_up("left", (_e, cx) => cx.stop_propagation()).when(unread, (el) => el.child(svg("mods/orca-assets/bell-filled.svg").size(13).flex_none().text_color("#f59e0b"))).when(!unread && hot, (el) => el.child(svg("mods/orca-assets/bell--orca-context-menu.svg").size(12).flex_none().text_color(t.muted))).when(!unread && !hot, (el) => el.child(statusIcon(dot, 12))));
 }
 function cardTitleRow({ w, g }, title, t) {
 	const isPrimary = Boolean(g && !g.linked);
@@ -210,25 +200,17 @@ function workspaceCard(owner, row, t, ps, mine) {
 			also
 		}, mine, t)
 	};
-	const { surfaceInset, cardContentIndent } = cardGeometry(g);
-	return stop(owner, t, `${SIDEBAR_PROJECTS__SPACE_ID_PREFIX}${w.id}`, v_flex().relative().id(`${SIDEBAR_PROJECTS__SPACE_ID_PREFIX}${w.id}`).ml(4 + surfaceInset).pr(6).pt(5).pb(6).flex_none().rounded(8).border_1().border_color("#00000000").role("button").accessibility_label(w.name ?? "Workspace").when(on, (el) => el.bg("#3e3e3e").border_color("#f0f0f02e")).when(owner.pressed === w.id && owner.over !== w.id, (el) => el.opacity(.5)).when(owner.pressed !== null && owner.over === w.id && owner.pressed !== w.id, (el) => el.child(dropIndicator(owner, pos ?? 0))).on_mouse_down("left", () => pressCard(owner, w, unopened)).on_mouse_move((_e, cx) => dragOverCard(owner, w, cx)).on_mouse_up("left", (e, cx) => releaseCard(owner, row, e, cx)).on_mouse_down("right", () => owner.menu(w, g)).child(h_flex().w_full().min_w(0).items_start().gap(2).pl(getFlushWorktreeCardPaddingLeft(cardContentIndent, false)).child(workspaceStatusIndicatorColumn(owner, w, t, rolledUpStatus(group))).child(cardText(owner, row, t, text))), {
+	const { surfaceOffset, cardContentIndent } = cardGeometry(g);
+	const pressed = owner.pressedWorkspaceId;
+	const isPressed = pressed === w.id && owner.dropTargetWorkspaceId !== w.id;
+	const isDrop = pressed !== null && owner.dropTargetWorkspaceId === w.id && pressed !== w.id;
+	return stop(owner, t, `${SIDEBAR_PROJECTS__SPACE_ID_PREFIX}${w.id}`, v_flex().relative().id(`${SIDEBAR_PROJECTS__SPACE_ID_PREFIX}${w.id}`).ml(4 + surfaceOffset).pr(6).pt(5).pb(6).flex_none().rounded(8).border_1().border_color("#00000000").role("button").accessibility_label(w.name ?? "Workspace").when(on, (el) => el.bg("#3e3e3e").border_color("#f0f0f02e")).when(isPressed, (el) => el.opacity(.5)).when(isDrop, (el) => el.child(dropIndicator(owner, pos ?? 0))).on_mouse_down("left", () => pressCard(owner, w, unopened)).on_mouse_move((_e, cx) => dragOverCard(owner, w, cx)).on_mouse_up("left", (e, cx) => releaseCard(owner, row, e, cx)).on_mouse_down("right", () => owner.menu(w, g)).child(h_flex().w_full().min_w(0).items_start().gap(2).pl(getEdgeAlignedWorktreeCardPaddingLeft(cardContentIndent, false)).child(workspaceStatusIndicatorColumn(owner, w, t, rolledUpStatus(group))).child(cardText(owner, row, t, text))), {
 		radius: 8,
 		enter: () => activateCard(w, g, unopened)
 	});
 }
-const SHARED_ASSET_PATHS = Object.freeze({
-	"mods/orca-sidebar-projects/bell.svg": "mods/orca-assets/bell--orca-context-menu.svg",
-	"mods/orca-sidebar-projects/chevron-down.svg": "mods/orca-assets/chevron-down--orca-files.svg",
-	"mods/orca-sidebar-projects/chevron-right.svg": "mods/orca-assets/chevron-right--orca-agent-settings.svg",
-	"mods/orca-sidebar-projects/ellipsis.svg": "mods/orca-assets/ellipsis--orca-pane-header.svg",
-	"mods/orca-sidebar-projects/folder-plus.svg": "mods/orca-assets/folder-plus--orca-sidebar-projects.svg",
-	"mods/orca-sidebar-projects/folder.svg": "mods/orca-assets/folder--orca-sidebar-projects.svg",
-	"mods/orca-sidebar-projects/git-branch.svg": "mods/orca-assets/git-branch--orca-header.svg",
-	"mods/orca-sidebar-projects/plus.svg": "mods/orca-assets/plus--orca-float-workspace.svg",
-	"mods/orca-sidebar-projects/square-pen.svg": "mods/orca-assets/square-pen--orca-sidebar-projects.svg"
-});
 function sharedAsset(path) {
-	return SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
+	return SIDEBAR_PROJECTS__SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
 }
 
 export { workspaceCard };

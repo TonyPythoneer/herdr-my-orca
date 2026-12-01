@@ -1,3 +1,5 @@
+import { PANE__COMMAND_ID } from "../../config/definitions/pane-commands.js";
+import { MOD__ORCA_DIFF_ID } from "../../config/definitions/mod-ids.js";
 import {
   View,
   div,
@@ -10,14 +12,16 @@ import {
 import { v_flex, h_flex } from "gpui-base";
 import { exec, focused, panes, nextCommand, props, run, settings, shared, theme } from "herdr";
 import { DIFF__CLOSE_BUTTON_ID } from "../../config/definitions/ui-ids/diff-ids.js";
-import { diffRows, ROW, type DiffRow } from "../../services/source-control/diff-rows.js";
+import { diffRows, DIFF_ROW_KIND, type DiffRow } from "../../services/source-control/diff-rows.js";
 import {
   DIFF_VIEWER__CHARACTER_WIDTH_PX,
   DIFF_VIEWER__GUTTER_WIDTH_PX,
   DIFF_VIEWER__MIN_WIDTH_PX,
+  DIFF_VIEWER__CLOSE_BUTTON_SIZE_PX,
 } from "../../config/ui-settings/diff-viewer.js";
 import { DIFF_VIEWER__RELOAD_INTERVAL_MS } from "../../config/system-settings/diff-viewer.js";
 import { diffBody, type DiffBodyTheme } from "./diff-body.js";
+import { IconButton } from "../../primitives/icon-button.js";
 import { themeColor } from "../../primitives/theme-color.js";
 import {
   loadDiff,
@@ -26,7 +30,7 @@ import {
   type DiffTarget,
 } from "../../services/source-control/diff-data.js";
 
-const MOD = "orca-diff";
+const MOD = MOD__ORCA_DIFF_ID;
 
 export function diffWidth(rows: DiffRow[]): number {
   return Math.max(
@@ -87,12 +91,14 @@ function title(target: DiffTarget): string {
 
 export default class Diff extends View {
   timers: Task[] = [];
+  closed = false;
   target: DiffTarget | null = null;
   rows: DiffRow[] = [];
   width = DIFF_VIEWER__MIN_WIDTH_PX;
   loadGeneration = 0;
 
   init(_props: unknown, cx: AsyncContext): void {
+    this.closed = false;
     const value: DiffTarget | undefined = props();
     this.target = value?.root ? props() : null;
     this.rows = [];
@@ -103,8 +109,10 @@ export default class Diff extends View {
       cx.timer.every(DIFF_VIEWER__RELOAD_INTERVAL_MS, (timerCx) => this.load(timerCx)),
     );
     cx.spawn(async (taskCx) => {
-      for (;;) {
-        if ((await nextCommand()) === "show") {
+      while (!this.closed) {
+        const command = await nextCommand();
+        if (this.closed) return;
+        if (command === "show") {
           const sharedTarget: unknown = shared(TARGET_SHARED_KEY);
           this.target = isPresent(sharedTarget) ? sharedTarget : this.target;
           this.load(taskCx);
@@ -121,7 +129,7 @@ export default class Diff extends View {
     cx.spawn(async (taskCx) => {
       try {
         const lines = await loadDiff(t, exec);
-        if (this.target !== t || this.loadGeneration !== generation) return;
+        if (this.closed || this.target !== t || this.loadGeneration !== generation) return;
         this.rows = diffRows(lines);
       } catch (e) {
         if (this.target !== t || this.loadGeneration !== generation) return;
@@ -134,7 +142,7 @@ export default class Diff extends View {
 
   dismiss(): void {
     const mine = panes().filter((p) => p.mod === MOD && p.tab === focused()?.tab);
-    if (mine.length === 1) run("pane.close", { pane: mine[0].pane });
+    if (mine.length === 1) run(PANE__COMMAND_ID.close, { pane: mine[0].pane });
   }
 
   empty(t: DiffTheme): NativeElement {
@@ -147,29 +155,20 @@ export default class Diff extends View {
   }
 
   closeButton(t: DiffTheme): NativeElement {
-    return div()
-      .id(DIFF__CLOSE_BUTTON_ID)
-      .w(22)
-      .h(22)
-      .flex()
-      .items_center()
-      .justify_center()
-      .rounded(6)
-      .cursor_pointer()
-      .role("button")
-      .accessibility_label(CLOSE_LABEL)
-      .tooltip(CLOSE_LABEL)
-      .text_color(t.muted)
-      .hover((s) => s.bg(t.hover))
-      .on_click(() => this.dismiss())
-      .child("×");
+    return IconButton(DIFF__CLOSE_BUTTON_ID, CLOSE_LABEL, "×", {
+      t,
+      size: DIFF_VIEWER__CLOSE_BUTTON_SIZE_PX,
+      tooltip: CLOSE_LABEL,
+      hoverFg: t.muted,
+      onActivate: () => this.dismiss(),
+    });
   }
 
   header(t: DiffTheme, target: DiffTarget): NativeElement {
     const parts = title(target).split("/"),
       name = parts.pop()!;
-    const add = this.rows.filter((r) => r.kind === ROW.added).length,
-      del = this.rows.filter((r) => r.kind === ROW.removed).length;
+    const add = this.rows.filter((r) => r.kind === DIFF_ROW_KIND.added).length,
+      del = this.rows.filter((r) => r.kind === DIFF_ROW_KIND.removed).length;
     return h_flex()
       .h(36)
       .flex_none()
@@ -212,7 +211,9 @@ export default class Diff extends View {
   }
 
   close(): void {
+    this.closed = true;
     for (const timer of this.timers) timer.cancel();
+    this.timers = [];
   }
 
   render(_cx: Context): NativeElement {

@@ -1,9 +1,14 @@
 import { test, vi } from "vite-plus/test";
+import { duplicateRecordedIds } from "../recorded-ids.js";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import type { AsyncContext } from "gpui-kit";
 import {
+  HEADER__SETTINGS_CLOSE_WINDOW_BUTTON_ID,
+  HEADER__SETTINGS_MAXIMIZE_WINDOW_BUTTON_ID,
+  HEADER__SETTINGS_MINIMIZE_WINDOW_BUTTON_ID,
+  HEADER__CLOSE_DIALOG_DONT_ASK_AGAIN_CHECKBOX_ID,
   HEADER__ACTIVE_TAB_BOTTOM_CURVE_ID_PREFIX,
   HEADER__TAB_ID_PREFIX,
   HEADER__STICKY_ACTIVE_TAB_ROOT_ID_PREFIX,
@@ -16,6 +21,7 @@ import {
   HEADER__TAB_COLLAPSE_BUTTON_ID_PREFIX,
   HEADER__STICKY_ACTIVE_TAB_COLLAPSE_PANE_ID_PREFIX,
   HEADER__LEFT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID,
+  HEADER__NEW_TAB_MENU_TRIGGER_ID,
   HEADER__RIGHT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID,
   HEADER__TITLEBAR_COLLAPSE_BUTTON_ID_PREFIX,
 } from "../../../src/config/definitions/ui-ids/header-ids.js";
@@ -66,13 +72,13 @@ const THEME: Record<string, string> = Object.fromEntries(
 const node = (id: string, extra: Record<string, unknown> = {}) => ({ id, ...extra });
 const LAYOUT = ({
   sidebar = {},
-  panel = {},
-  main = { active: "terminals" },
+  rightSidebar = {},
+  main = { active: "terminal-page" },
   status = {},
   lights,
 }: {
   sidebar?: Record<string, unknown>;
-  panel?: Record<string, unknown>;
+  rightSidebar?: Record<string, unknown>;
   main?: Record<string, unknown>;
   status?: Record<string, unknown>;
   lights?: number[];
@@ -81,13 +87,13 @@ const LAYOUT = ({
   traffic_lights: lights,
   children: [
     node("left-sidebar", { size: { px: 259 }, ...sidebar }),
-    node("center-stack", {
+    node("main-content", {
       size: { px: 900 },
       ...main,
-      children: [node("header", { size: { px: 36 } })],
+      children: [node("header-tab-bar", { size: { px: 36 } })],
     }),
-    node("right-sidebar", { size: { px: 350 }, ...panel }),
-    node("right-sidebar-body", { active: "files" }),
+    node("right-sidebar", { size: { px: 350 }, ...rightSidebar }),
+    node("right-sidebar-content", { active: "right-sidebar-explorer" }),
     node("bottom-bar", { size: { px: 24 }, ...status }),
   ],
 });
@@ -227,7 +233,7 @@ const SCENARIOS: Scenario[] = [
   ["single plain tab", { window: MAC, spaces: [SPACE([tab("a", { active: true })])] }],
   [
     "sidebar hidden",
-    { window: MAC, layout: LAYOUT({ sidebar: { hidden: true }, panel: { hidden: true } }) },
+    { window: MAC, layout: LAYOUT({ sidebar: { hidden: true }, rightSidebar: { hidden: true } }) },
   ],
   [
     "sidebar hidden then shown",
@@ -259,23 +265,23 @@ const SCENARIOS: Scenario[] = [
     },
   ],
   [
-    "panel hidden",
+    "right sidebar hidden",
     {
       window: MAC,
-      layout: LAYOUT({ panel: { hidden: true } }),
+      layout: LAYOUT({ rightSidebar: { hidden: true } }),
       shared: { "workspace.panels": ["files", "git"] },
     },
   ],
   [
-    "landing stack",
-    { window: MAC, spaces: [SPACE([])], layout: LAYOUT({ main: { active: "landing" } }) },
+    "welcome stack",
+    { window: MAC, spaces: [SPACE([])], layout: LAYOUT({ main: { active: "welcome-page" } }) },
   ],
   [
-    "remembered panel",
+    "remembered right sidebar",
     {
       window: MAC,
-      state: { panels: { s1: "git" } },
-      layout: LAYOUT({ panel: { hidden: true } }),
+      state: { rightSidebarTools: { s1: "git" } },
+      layout: LAYOUT({ rightSidebar: { hidden: true } }),
       shared: { "workspace.panels": ["files", "git"] },
     },
   ],
@@ -283,15 +289,18 @@ const SCENARIOS: Scenario[] = [
     "remembered hide",
     {
       window: MAC,
-      state: { panels: { s1: null } },
+      state: { rightSidebarTools: { s1: null } },
       shared: { "workspace.panels": ["files", "git"] },
     },
   ],
-  ["sidebar hidden, panel shown", { window: MAC, layout: LAYOUT({ sidebar: { hidden: true } }) }],
+  [
+    "sidebar hidden, right sidebar shown",
+    { window: MAC, layout: LAYOUT({ sidebar: { hidden: true } }) },
+  ],
   ["narrow sidebar", { window: MAC, layout: LAYOUT({ sidebar: { size: { px: 90 } } }) }],
   [
-    "panel hidden, zoom 2",
-    { window: MAC, layout: LAYOUT({ panel: { hidden: true } }), settings: { zoom: 2 } },
+    "right sidebar hidden, zoom 2",
+    { window: MAC, layout: LAYOUT({ rightSidebar: { hidden: true } }), settings: { zoom: 2 } },
   ],
   [
     "native pinned",
@@ -309,7 +318,7 @@ const SCENARIOS: Scenario[] = [
       steps: [
         (t) => {
           t.visibilityControllers.sidebar.clockPx = 77;
-          t.visibilityControllers.panel.clockPx = 55;
+          t.visibilityControllers.rightSidebar.clockPx = 55;
         },
       ],
     },
@@ -321,13 +330,13 @@ const SCENARIOS: Scenario[] = [
       steps: [
         (t) => {
           t.visibilityControllers.sidebar.busy = true;
-          t.visibilityControllers.panel.busy = true;
+          t.visibilityControllers.rightSidebar.busy = true;
         },
       ],
     },
   ],
   ["main already flexible", { window: MAC, layout: LAYOUT({ main: { size: undefined } }) }],
-  ["pending toggles", { window: MAC, state: { wantToggle: 3, wantPanelToggle: 2 } }],
+  ["pending toggles", { window: MAC, state: { wantToggle: 3, wantRightSidebarToggle: 2 } }],
   ["overflow", { window: MAC, state: overflow, panes: AGENTS }],
   ["overflow scrolled", { window: MAC, state: { ...overflow, scrollX: 100, activeTabId: "a" } }],
   [
@@ -347,14 +356,20 @@ const SCENARIOS: Scenario[] = [
     "unmeasured widths",
     { window: MAC, state: { viewportWidth: 300, tabWidths: new Map([["a", 144]]) } },
   ],
-  ["hovered tab", { window: MAC, state: { hoveredTab: "b" } }],
-  ["hovered active tab", { window: MAC, state: { hoveredTab: "a" } }],
-  ["dragging a tab", { window: MAC, state: { pressed: 0, overTab: "c", overSide: "left" } }],
+  ["hovered tab", { window: MAC, state: { hoveredTabId: "b" } }],
+  ["hovered active tab", { window: MAC, state: { hoveredTabId: "a" } }],
+  [
+    "dragging a tab",
+    { window: MAC, state: { pressedTabIndex: 0, dropTargetTabId: "c", dropTargetSide: "left" } },
+  ],
   [
     "dragging a tab, right side",
-    { window: MAC, state: { pressed: 3, overTab: "b", overSide: "right" } },
+    { window: MAC, state: { pressedTabIndex: 3, dropTargetTabId: "b", dropTargetSide: "right" } },
   ],
-  ["pressed on own tab", { window: MAC, state: { pressed: 0, overTab: "a", overSide: null } }],
+  [
+    "pressed on own tab",
+    { window: MAC, state: { pressedTabIndex: 0, dropTargetTabId: "a", dropTargetSide: null } },
+  ],
   [
     "pane drag over the tab bar",
     {
@@ -493,7 +508,7 @@ SCENARIOS.push([
   },
 ]);
 
-const GOLDEN = "acbc1ca5c34d0243be080d2c3fff47b946c904da8251d0347778db0b011a3c16";
+const GOLDEN = "12dae57a06a7cf81696db3b4a3619760ac37d46fce57ad215a5dee4db95da096";
 const HISTORICAL_ID_PREFIXES = new Map([
   [HEADER__ACTIVE_TAB_BOTTOM_CURVE_ID_PREFIX, "header--edge-fillet-"],
 ]);
@@ -509,6 +524,9 @@ const HISTORICAL_ID_VALUES = new Map([
   [HEADER__RIGHT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID, "panel-toggle"],
   [LEFT_SIDEBAR__WIDTH_TRANSITION_DRIVER_ID, "header--sidebar-native-clock"],
   [RIGHT_SIDEBAR__WIDTH_TRANSITION_DRIVER_ID, "header--panel-native-clock"],
+  [HEADER__SETTINGS_MINIMIZE_WINDOW_BUTTON_ID, "header--minimize-window-button"],
+  [HEADER__SETTINGS_MAXIMIZE_WINDOW_BUTTON_ID, "header--maximize-window-button"],
+  [HEADER__SETTINGS_CLOSE_WINDOW_BUTTON_ID, "header--close-window-button"],
 ]);
 
 test("golden render and commands over the state matrix", () => {
@@ -516,13 +534,20 @@ test("golden render and commands over the state matrix", () => {
   Date.now = () => 1_700_000_000_000;
   let text: string;
   try {
-    text = SCENARIOS.map(([name, options]) =>
-      JSON.stringify(
-        scenario(name, options),
+    text = SCENARIOS.map(([name, options]) => {
+      const recorded = scenario(name, options);
+      for (const [index, tree] of recorded.trees.entries())
+        assert.deepEqual(
+          duplicateRecordedIds(JSON.parse(JSON.stringify(tree))),
+          [],
+          `duplicate ids in ${name} render ${index}: ${duplicateRecordedIds(JSON.parse(JSON.stringify(tree))).join(", ")}`,
+        );
+      return JSON.stringify(
+        recorded,
         (_key, value) => (value instanceof Map ? [...value] : value),
         1,
-      ),
-    ).join("\n");
+      );
+    }).join("\n");
   } finally {
     Date.now = realNow;
   }
@@ -535,7 +560,13 @@ test("golden render and commands over the state matrix", () => {
   const copyMappedRender = [...STICKY_COPY_ID_PREFIXES].reduce(
     (render, [current, previous]) =>
       render.replaceAll(new RegExp(`"${current}([^"]+)"`, "g"), `"${previous}$1-dock"`),
-    text,
+    [
+      ['"name": "welcome stack"', '"name": "landing stack"'],
+      ['"name": "right sidebar hidden"', '"name": "panel hidden"'],
+      ['"name": "remembered right sidebar"', '"name": "remembered panel"'],
+      ['"name": "sidebar hidden, right sidebar shown"', '"name": "sidebar hidden, panel shown"'],
+      ['"name": "right sidebar hidden, zoom 2"', '"name": "panel hidden, zoom 2"'],
+    ].reduce((render, [current, previous]) => render.replaceAll(current, previous), text),
   );
   const previousRender = [...HISTORICAL_ID_PREFIXES]
     .reduce((render, [current, previous]) => render.replaceAll(current, previous), copyMappedRender)
@@ -547,6 +578,23 @@ test("golden render and commands over the state matrix", () => {
     (render, [current, previous]) => render.replaceAll(`"${current}"`, `"${previous}"`),
     previousRender,
   );
-  const hash = createHash("sha256").update(mappedRender).digest("hex");
+  const entry = (name: string, value: string) =>
+    `\\n *\\[\\n *"${name}",\\n *\\[\\n *"${value}"\\n *\\]\\n *\\],`;
+  const withoutAddedIds = mappedRender.replace(
+    new RegExp(
+      `${entry("id", HEADER__CLOSE_DIALOG_DONT_ASK_AGAIN_CHECKBOX_ID)}${entry("role", "check_box")}${entry("accessibility_label", "Don't ask again for (?:pinned tabs|running terminals)")}`,
+      "g",
+    ),
+    "",
+  );
+  const withRemovedIdRestored = withoutAddedIds.replace(
+    new RegExp(
+      `(\\n( *)\\[\\n *"on_mouse_down",\\n *\\[\\n *"left",\\n *"fn"\\n *\\]\\n *\\],)(?=\\n *\\[\\n *"relative",\\n *\\[\\]\\n *\\])`,
+      "g",
+    ),
+    (_, item: string, indent: string) =>
+      `${item}\n${indent}[\n${indent} "id",\n${indent} [\n${indent}  "${HEADER__NEW_TAB_MENU_TRIGGER_ID}"\n${indent} ]\n${indent}],`,
+  );
+  const hash = createHash("sha256").update(withRemovedIdRestored).digest("hex");
   assert.equal(hash, GOLDEN);
 });

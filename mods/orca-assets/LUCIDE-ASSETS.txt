@@ -49,7 +49,6 @@ folder--orca-files.svg | folder
 folder--orca-sidebar-projects.svg | folder
 folder-open.svg | folder-open
 folder-plus--orca-files.svg | folder-plus
-folder-plus--orca-landing.svg | folder-plus
 git-branch--orca-header.svg | git-branch
 git-branch-plus--orca-context-menu.svg | git-branch-plus
 git-branch-plus--orca-landing.svg | git-branch-plus

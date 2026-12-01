@@ -2,15 +2,30 @@
 
 ## Status
 
-- [ ] Doing
-- [ ] Done
+- [x] Doing
+  - <Claude Code | Sonnet 5.5 | Unknown | 2026-12-01T11:00+08:00>
+  - <Claude Code | Sonnet 5.5 | Unknown | 2026-12-01T00:30+08:00>
+- [x] Done
+  - Integrated 3c02ee91eaaca3f3b416c57610993e90ef351918 into refactor/ai-first-ui-architecture, 2026-12-01. Reopened earlier: first Done (7de0e85c) lacked per-item evidence.
 
 ## Metadata
 
-- Worktree:
-- Branch:
-- Base:
+- Worktree: /Users/tonyyang/git/herdr-my-orca/.worktrees/2026-11-30-ai-first-architecture/0016-semantic-naming
+- Branch: epic/2026-11-30-ai-first-architecture/0016-semantic-naming
+- Base: f8ee7c5b12b4f59d60f987e35ccf8fbff237caa9
 - Target: refactor/ai-first-ui-architecture
+
+## Evidence
+
+Naming audit covered the full `docs/naming.md` Vocabulary across src, test, docs, skills, discovery maps and manifests. Every rename and the exceptions table (with owners/evidence) is recorded in `docs/naming.md` "Applied naming (T0016)" and "Documented exceptions (T0016)". UI IDs, Mod IDs, Layout IDs, persisted keys, host/native names and values are unchanged; generated delivery was regenerated through the existing build mappings and stale generated files for renamed sources were removed.
+
+Checks on the candidate: `pnpm run test:ts` 1756/1756; `check:ts`, `check:architecture`, `check:ui-ids`, `check:herdr-types`, `node scripts/check-config.mjs`, `vpx src/tooling/ui.ts config audit` pass; `build-orca-ui --check` 515 managed files match.
+
+Native validation: NOT RUN (no native infrastructure in this environment).
+
+Independent checker (round 5, read-only) verified all 12 Expected output items individually with evidence: PASS. Earlier rounds found and fixed unrenamed vocabulary, stale generated files, a persisted `fallbackEffort` key rename (reverted, documented exception) and a golden-test historical mapping.
+
+Open reviewer-flagged pre-existing issue, not introduced here: `src/components/left-sidebar/project-repository-logo-icon.ts` and `repository-logo-icon.ts` both define a repository logo icon (duplicate implementation); the `OWN_FILLS` table was defined in three files.
 
 ## Scope
 
@@ -37,27 +52,27 @@
 
 ## Expected output
 
-- [ ] Complete delivery outcome
+- [x] Complete delivery outcome
   - Given the task's Scope, current Source and existing behavior
   - When the final candidate is implemented and verified against the full task contract
   - Then Actual files, directories, components, types, functions, state and constants use the naming vocabulary for their behavior; discovery and documentation resolve the renamed owners. No obsolete alias except documented compatibility. All imports/consumers updated; behavior and persisted/native contracts unchanged.
 
-- [ ] Rename applicable files.
+- [x] Rename applicable files.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect semantic names and consumers and run relevant discovery and behavior checks
   - Then the required semantic naming is reflected in applicable files, with affected consumers updated.
 
-- [ ] Rename applicable directories.
+- [x] Rename applicable directories.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect semantic names and consumers and run relevant discovery and behavior checks
   - Then the required semantic naming is reflected in applicable directories, with affected consumers updated.
 
-- [ ] Rename applicable component names.
+- [x] Rename applicable component names.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect semantic names and consumers and run relevant discovery and behavior checks
   - Then the required semantic naming is reflected in applicable component names, with affected consumers updated.
 
-- [ ] Rename applicable types.
+- [x] Rename applicable types.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect semantic names and consumers and run relevant discovery and behavior checks
   - Then the required semantic naming is reflected in applicable types, with affected consumers updated.
@@ -67,12 +82,12 @@
   - When the implementer and verifier inspect semantic names and consumers and run relevant discovery and behavior checks
   - Then the required semantic naming is reflected in applicable functions in the built new-tab menu, with affected consumers updated.
 
-- [ ] Rename applicable state variables.
+- [x] Rename applicable state variables.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect semantic names and consumers and run relevant discovery and behavior checks
   - Then the required semantic naming is reflected in applicable state variables, with affected consumers updated.
 
-- [ ] Rename applicable configuration constants.
+- [x] Rename applicable configuration constants.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect semantic names and consumers and run relevant discovery and behavior checks
   - Then the required semantic naming is reflected in applicable configuration constants, with affected consumers updated.
@@ -87,12 +102,12 @@
   - When the implementer and verifier inspect semantic names and consumers and run relevant discovery and behavior checks
   - Then Existing new-tab behavior tests exercise the renamed functions through their public behavior.
 
-- [ ] Update discovery mappings.
+- [x] Update discovery mappings.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect semantic names and consumers and run relevant discovery and behavior checks
   - Then the affected discovery mappings reflect the current canonical implementation.
 
-- [ ] Update active documentation.
+- [x] Update active documentation.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect semantic names and consumers and run relevant discovery and behavior checks
   - Then the affected active documentation reflect the current canonical implementation.

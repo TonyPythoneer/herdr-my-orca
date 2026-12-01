@@ -20,8 +20,8 @@ export function relPath(from: string, to: string): string {
   while (i < a.length && i < b.length && a[i] === b[i]) i++;
   return [...Array(a.length - i).fill(".."), ...b.slice(i)].join("/");
 }
-export function changeStatusColor(mark: string, t: Palette): Color {
-  switch (mark) {
+export function changeStatusColor(statusCode: string, t: Palette): Color {
+  switch (statusCode) {
     case "A":
       return SOURCE_CONTROL__ADDED_COLOR;
     case "D":
@@ -38,7 +38,6 @@ export function changeStatusColor(mark: string, t: Palette): Color {
       return themeColor(t.dim);
   }
 }
-export const isKeepDeletion = (resolution: Resolution): boolean => resolution === "keep_deletion";
 export const RESOLUTION: Record<Resolution, [string, string]> = {
   mark_resolved: ["check.svg", "Mark as resolved"],
   keep_file: ["file-check.svg", "Keep file"],

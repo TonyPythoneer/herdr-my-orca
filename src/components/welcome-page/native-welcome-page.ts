@@ -1,6 +1,10 @@
+import { WELCOME_PAGE__SHARED_ASSET_PATHS } from "../../config/definitions/welcome-page-assets.js";
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
+import { MOD__ORCA_NEW_TAB_MENU_ID } from "../../config/definitions/mod-ids.js";
 import { View, div, svg, type Color } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { theme, run, openOverlay, spaces, keys } from "herdr";
+import { DialogButton } from "../../primitives/dialog-button.js";
 import { themeColor } from "../../primitives/theme-color.js";
 import {
   WELCOME_PAGE__ADD_PROJECT_BUTTON_ID,
@@ -16,9 +20,9 @@ import {
   WELCOME_PAGE__KEYCAP_PADDING_Y_PX,
   WELCOME_PAGE__KEYCAP_ROW_GAP_PX,
   WELCOME_PAGE__KEYCAP_RADIUS_PX,
-  WELCOME_PAGE__BRAND_MARK_SIZE_PX,
-  WELCOME_PAGE__BRAND_MARK_RADIUS_PX,
-  WELCOME_PAGE__BRAND_MARK_TEXT_SIZE_PX,
+  WELCOME_PAGE__BRAND_LOGO_ICON_SIZE_PX,
+  WELCOME_PAGE__BRAND_LOGO_ICON_RADIUS_PX,
+  WELCOME_PAGE__BRAND_LOGO_ICON_TEXT_SIZE_PX,
   WELCOME_PAGE__ACTION_BUTTON_HEIGHT_PX,
   WELCOME_PAGE__ACTION_BUTTON_PADDING_X_PX,
   WELCOME_PAGE__ACTION_BUTTON_GAP_PX,
@@ -38,15 +42,11 @@ import {
 
 type WelcomePageTheme = { border: Color; muted: Color; foreground: Color; appBackground: Color };
 
-const LANDING_ASSET_DIR = "mods/orca-landing";
+const WELCOME_PAGE_ASSET_DIR = "mods/orca-welcome-page";
 const SHARED_ASSET_DIR = "mods/orca-assets";
-const SHARED_ASSET_PATHS: Readonly<Record<string, string>> = Object.freeze({
-  [`${LANDING_ASSET_DIR}/folder-plus.svg`]: `${SHARED_ASSET_DIR}/folder-plus--orca-landing.svg`,
-  [`${LANDING_ASSET_DIR}/git-branch-plus.svg`]: `${SHARED_ASSET_DIR}/git-branch-plus--orca-landing.svg`,
-});
 
 const ACTION = {
-  newSpace: "space.new",
+  newSpace: HERDR__COMMAND_ID.spaceNew,
   previousSpace: "space.prev",
   nextSpace: "space.next",
 } as const;
@@ -61,7 +61,10 @@ const BUTTON_BACKGROUND: Color = "#f0f0f012";
 const BUTTON_HOVER_BACKGROUND: Color = "#f0f0f01f";
 
 function sharedAsset(path: string): string {
-  return SHARED_ASSET_PATHS[path] ?? `${SHARED_ASSET_DIR}/${path.slice(path.lastIndexOf("/") + 1)}`;
+  return (
+    WELCOME_PAGE__SHARED_ASSET_PATHS[path] ??
+    `${SHARED_ASSET_DIR}/${path.slice(path.lastIndexOf("/") + 1)}`
+  );
 }
 
 function welcomePageTheme(raw: Record<string, string>): WelcomePageTheme {
@@ -114,20 +117,20 @@ function keysFor(action: string): string[] {
     : [];
 }
 
-function brandMark() {
+function welcomePageLogoIcon() {
   return div()
-    .size(WELCOME_PAGE__BRAND_MARK_SIZE_PX)
+    .size(WELCOME_PAGE__BRAND_LOGO_ICON_SIZE_PX)
     .flex_none()
     .flex()
     .items_center()
     .justify_center()
-    .rounded(WELCOME_PAGE__BRAND_MARK_RADIUS_PX)
+    .rounded(WELCOME_PAGE__BRAND_LOGO_ICON_RADIUS_PX)
     .border_1()
     .border_color(BRAND_BORDER)
     .bg(BRAND_BACKGROUND)
     .child(
       div()
-        .text_size(WELCOME_PAGE__BRAND_MARK_TEXT_SIZE_PX)
+        .text_size(WELCOME_PAGE__BRAND_LOGO_ICON_TEXT_SIZE_PX)
         .font_bold()
         .text_color(BRAND_FOREGROUND)
         .child("HERDR"),
@@ -138,34 +141,26 @@ export function actionButton(
   id: string,
   icon: string,
   label: string,
-  handleClick: () => void,
+  onActivate: () => void,
   t: WelcomePageTheme,
 ) {
-  return h_flex()
-    .id(id)
-    .flex_none()
-    .h(WELCOME_PAGE__ACTION_BUTTON_HEIGHT_PX)
-    .px(WELCOME_PAGE__ACTION_BUTTON_PADDING_X_PX)
-    .gap(WELCOME_PAGE__ACTION_BUTTON_GAP_PX)
-    .items_center()
-    .rounded(WELCOME_PAGE__ACTION_BUTTON_RADIUS_PX)
-    .border_1()
-    .border_color(t.border)
-    .bg(BUTTON_BACKGROUND)
-    .text_size(WELCOME_PAGE__TEXT_BODY_PX)
-    .font_medium()
-    .text_color(t.foreground)
-    .cursor_pointer()
-    .role("button")
-    .accessibility_label(label)
-    .hover((s) => s.bg(BUTTON_HOVER_BACKGROUND))
-    .on_click(handleClick)
-    .child(
-      svg(sharedAsset(`${LANDING_ASSET_DIR}/${icon}.svg`))
-        .size(WELCOME_PAGE__ICON_SIZE_PX)
-        .flex_none(),
-    )
-    .child(label);
+  return DialogButton(id, label, {
+    t,
+    h: WELCOME_PAGE__ACTION_BUTTON_HEIGHT_PX,
+    px: WELCOME_PAGE__ACTION_BUTTON_PADDING_X_PX,
+    gap: WELCOME_PAGE__ACTION_BUTTON_GAP_PX,
+    rounded: WELCOME_PAGE__ACTION_BUTTON_RADIUS_PX,
+    size: WELCOME_PAGE__TEXT_BODY_PX,
+    medium: true,
+    border: t.border,
+    bg: BUTTON_BACKGROUND,
+    color: t.foreground,
+    hoverBg: BUTTON_HOVER_BACKGROUND,
+    icon: svg(sharedAsset(`${WELCOME_PAGE_ASSET_DIR}/${icon}.svg`))
+      .size(WELCOME_PAGE__ICON_SIZE_PX)
+      .flex_none(),
+    onActivate,
+  });
 }
 
 function actionRow(t: WelcomePageTheme) {
@@ -189,7 +184,7 @@ function actionRow(t: WelcomePageTheme) {
         CREATE_WORKSPACE,
         () =>
           openOverlay({
-            mod: "orca-tab-dropdown",
+            mod: MOD__ORCA_NEW_TAB_MENU_ID,
             kind: "popup",
             frame: "none",
             width: WELCOME_PAGE__CREATE_MENU_WIDTH_PX,
@@ -225,7 +220,7 @@ function column(t: WelcomePageTheme, hasProjects: boolean) {
     .items_center()
     .gap(WELCOME_PAGE__COLUMN_GAP_PX)
     .py(WELCOME_PAGE__COLUMN_PADDING_Y_PX)
-    .child(brandMark())
+    .child(welcomePageLogoIcon())
     .child(
       div()
         .text_size(WELCOME_PAGE__HEADING_TEXT_SIZE_PX)

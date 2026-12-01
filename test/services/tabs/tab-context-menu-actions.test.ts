@@ -13,11 +13,7 @@ import {
 it("tab action availability excludes the selected and pinned tabs", () => {
   assert.deepEqual(
     closeOthersTabIds(
-      [
-        { id: "selected" },
-        { id: "open" },
-        { id: "pinned", settled: true },
-      ],
+      [{ id: "selected" }, { id: "open" }, { id: "pinned", settled: true }],
       "selected",
     ),
     ["open"],
@@ -41,10 +37,12 @@ it("tab close preserves pinned, active-agent, command, and direct-close decision
     localStorage: { getItem: () => null },
   });
 
-  assert.deepEqual(
-    closeTab({ id: "pinned", settled: true }, [], "Pinned"),
-    { kind: "pinned", tabId: "pinned", tabLabel: "Pinned", size: { width: 384, height: 200 } },
-  );
+  assert.deepEqual(closeTab({ id: "pinned", settled: true }, [], "Pinned"), {
+    kind: "pinned",
+    tabId: "pinned",
+    tabLabel: "Pinned",
+    size: { width: 384, height: 200 },
+  });
   assert.deepEqual(
     closeTab(
       { id: "agent", status: "working" },
@@ -62,13 +60,19 @@ it("tab close preserves pinned, active-agent, command, and direct-close decision
       size: { width: 384, height: 208 },
     },
   );
-  assert.equal(closeTab({ id: "shell" }, [{ pane: "p3", program: { shell: true } }], "Shell"), undefined);
+  assert.equal(
+    closeTab({ id: "shell" }, [{ pane: "p3", program: { shell: true } }], "Shell"),
+    undefined,
+  );
   assert.deepEqual(plain(effects), [["tab.close", { id: "shell" }]]);
 
   Object.assign(globalThis, {
     localStorage: { getItem: () => "true" },
   });
-  assert.equal(closeTab({ id: "agent" }, [{ pane: "p1", program: { agent: "claude" } }], "Agent"), undefined);
+  assert.equal(
+    closeTab({ id: "agent" }, [{ pane: "p1", program: { agent: "claude" } }], "Agent"),
+    undefined,
+  );
   assert.deepEqual(plain(effects), [
     ["tab.close", { id: "shell" }],
     ["tab.close", { id: "agent" }],

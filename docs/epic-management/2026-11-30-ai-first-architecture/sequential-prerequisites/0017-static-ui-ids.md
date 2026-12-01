@@ -2,14 +2,16 @@
 
 ## Status
 
-- [ ] Doing
-- [ ] Done
+- [x] Doing
+  - <Claude Code | Sonnet 5.5 | Unknown | 2026-12-01T12:30+08:00>
+- [x] Done
+  - Integrated into refactor/ai-first-ui-architecture, 2026-12-01 (local fast-forward; not pushed). Native validation NOT RUN. `mods/orca-sidebar-projects/cards.js` is unmanaged legacy (#37), not edited.
 
 ## Metadata
 
-- Worktree:
-- Branch:
-- Base:
+- Worktree: /Users/tonyyang/git/herdr-my-orca/.worktrees/2026-11-30-ai-first-architecture/0017-static-ui-ids
+- Branch: epic/2026-11-30-ai-first-architecture/0017-static-ui-ids
+- Base: 7e0e5d0e0e387962cad72b77820665984893c756
 - Target: refactor/ai-first-ui-architecture
 
 ## Scope
@@ -36,52 +38,52 @@
 
 ## Expected output
 
-- [ ] Complete delivery outcome
+- [x] Complete delivery outcome
   - Given the task's Scope, current Source and existing behavior
   - When the final candidate is implemented and verified against the full task contract
   - Then Each project-owned static ID is a complete individually exported string constant in its semantic surface definition; all consumers use it, no hardcoded or duplicate canonical IDs. Classification records and accessible labels match. Strict ID check and exact reverse-golden proof pass.
 
-- [ ] Ensure every project-owned static UI ID is an individually exported complete string literal.
+- [x] Ensure every project-owned static UI ID is an individually exported complete string literal.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect static UI ID definitions and consumers and run strict ID and reverse-golden checks
   - Then every project-owned static UI ID is an individually exported complete string literal.
 
-- [ ] Place every definition under `src/config/definitions/ui-ids/`.
+- [x] Place every definition under `src/config/definitions/ui-ids/`.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect static UI ID definitions and consumers and run strict ID and reverse-golden checks
   - Then the candidate satisfies the specified placement: every definition under `src/config/definitions/ui-ids/`.
 
-- [ ] Group definitions according to their actual UI surfaces.
+- [x] Group definitions according to their actual UI surfaces.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect static UI ID definitions and consumers and run strict ID and reverse-golden checks
   - Then the definitions reflect the required grouping: definitions according to their actual UI surfaces.
 
-- [ ] Ensure constant names describe the actual control or action.
+- [x] Ensure constant names describe the actual control or action.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect static UI ID definitions and consumers and run strict ID and reverse-golden checks
   - Then constant names describe the actual control or action.
 
-- [ ] Ensure ID values describe the actual control or action.
+- [x] Ensure ID values describe the actual control or action.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect static UI ID definitions and consumers and run strict ID and reverse-golden checks
   - Then ID values describe the actual control or action.
 
-- [ ] Eliminate duplicate canonical definitions.
+- [x] Eliminate duplicate canonical definitions.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect static UI ID definitions and consumers and run strict ID and reverse-golden checks
   - Then no applicable instances remain of duplicate canonical definitions.
 
-- [ ] Eliminate hardcoded project-owned IDs from implementation files.
+- [x] Eliminate hardcoded project-owned IDs from implementation files.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect static UI ID definitions and consumers and run strict ID and reverse-golden checks
   - Then no applicable instances remain of hardcoded project-owned IDs from implementation files.
 
-- [ ] Ensure independent surfaces have independent identities.
+- [x] Ensure independent surfaces have independent identities.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect static UI ID definitions and consumers and run strict ID and reverse-golden checks
   - Then independent surfaces have independent identities.
 
-- [ ] Preserve accessible labels.
+- [x] Preserve accessible labels.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect static UI ID definitions and consumers and run strict ID and reverse-golden checks
   - Then the candidate preserves accessible labels, as shown by applicable comparison or regression evidence.

@@ -1,3 +1,8 @@
+import { HEADER_CONTROLS__SHARED_ASSET_PATHS } from "../../config/definitions/header-controls-assets.js";
+import { PANE__COMMAND_ID } from "../../config/definitions/pane-commands.js";
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
+import { MOD__ORCA_NEW_TAB_MENU_ID } from "../../config/definitions/mod-ids.js";
+import { LAYOUT__RIGHT_SIDEBAR_ID } from "../../config/definitions/layout-ids.js";
 import {
   HEADER__CLOSE_WINDOW_BUTTON_ID,
   HEADER__ACTIVE_TAB_BOTTOM_CURVE_ID_PREFIX,
@@ -21,19 +26,14 @@ import { IconButton } from "../../primitives/icon-button.js";
 import { find, layoutTree, toggleLeft, zoomOf } from "../../composables/tab-bar/header-layout.js";
 import { TAB_BAR__SLIDE_MS } from "../../config/ui-settings/header/tab-bar.js";
 import { handleMouseDown, renderTabItem, tint, type TabBarFrame } from "./tab-item.js";
-import type { HeaderTheme, LayoutNode, Tabs, WindowState } from "./types.js";
-
-const SHARED_ASSET_PATHS: Record<string, string> = {
-  "mods/orca-header/chevron-left.svg": "mods/orca-assets/chevron-left--orca-header.svg",
-  "mods/orca-header/chevron-right.svg": "mods/orca-assets/chevron-right--orca-header.svg",
-  "mods/orca-header/close.svg": "mods/orca-assets/close--orca-header.svg",
-  "mods/orca-header/git-branch.svg": "mods/orca-assets/git-branch--orca-header.svg",
-  "mods/orca-header/minimize-2.svg": "mods/orca-assets/minimize-2--orca-header.svg",
-  "mods/orca-header/plus.svg": "mods/orca-assets/plus--orca-header.svg",
-};
+import type { HeaderTheme, Tabs } from "./types.js";
+import type { LayoutNode, WindowState } from "../../services/desktop/layout-types.js";
 
 function sharedAsset(path: string): string {
-  return SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
+  return (
+    HEADER_CONTROLS__SHARED_ASSET_PATHS[path] ??
+    `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`
+  );
 }
 
 export type SidebarFrame = {
@@ -49,10 +49,10 @@ export function addSidebarToggle(
   { t, sidebar, w, leftPad }: SidebarFrame,
 ): NativeElement {
   const label = sidebar?.hidden ? "Expand sidebar" : "Collapse sidebar";
-  const glyph = svg(
+  const icon = svg(
     sharedAsset(`mods/orca-header/panel-left-${sidebar?.hidden ? "open" : "close"}.svg`),
   ).size(16);
-  const toggle = IconButton(HEADER__LEFT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID, label, glyph, {
+  const toggle = IconButton(HEADER__LEFT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID, label, icon, {
     t,
     w: 32,
     h: 24,
@@ -87,13 +87,13 @@ function tabScrollButton(
   disabled: boolean,
 ): NativeElement {
   const label = direction === "start" ? "Scroll tabs left" : "Scroll tabs right";
-  const glyph = sharedAsset(
+  const icon = sharedAsset(
     `mods/orca-header/chevron-${direction === "start" ? "left" : "right"}.svg`,
   );
   return IconButton(
     direction === "start" ? HEADER__TAB_SCROLL_START_BUTTON_ID : HEADER__TAB_SCROLL_END_BUTTON_ID,
     label,
-    svg(glyph).size(14).flex_none(),
+    svg(icon).size(14).flex_none(),
     {
       t,
       w: 20,
@@ -128,7 +128,7 @@ function tabBarList(view: Tabs, frame: TabTrackFrame): NativeElement {
     .children(
       shown.map((tab, index) =>
         renderTabItem(view, frame, tab, index, {
-          hidden: geometry.docked && index === geometry.activeIndex,
+          hidden: geometry.stickyActiveTab && index === geometry.activeIndex,
         }),
       ),
     );
@@ -155,7 +155,7 @@ function tabBarViewport(view: Tabs, frame: TabTrackFrame): NativeElement {
     })
     .on_scroll_wheel((e, cx) => view.wheelTabBar(e, cx))
     .child(tabBarList(view, frame))
-    .when(geometry.docked, (el) =>
+    .when(geometry.stickyActiveTab, (el) =>
       el.child(
         item(geometry.activeTab as TabInfo, geometry.activeIndex, {
           overlay: { ...geometry.slot, width: geometry.activeWidth },
@@ -263,19 +263,18 @@ export function addEndControls(
     .child(
       tabNew(() =>
         openOverlay({
-          mod: "orca-tab-dropdown",
+          mod: MOD__ORCA_NEW_TAB_MENU_ID,
           kind: "popup",
           frame: "none",
           width: 288,
-          at: view.newMenuAt(),
+          at: view.newTabMenuAt(),
         }),
       )
-        .id(HEADER__NEW_TAB_MENU_TRIGGER_ID)
         .relative(),
     )
     .child(div().flex_1())
     .when(shown.length === 1 && shown[0].zoomed, (el) => el.child(collapseButton(t, shown[0])))
-    .child(panelToggle(view, t))
+    .child(rightSidebarToggle(view, t))
     .when(w.platform !== "macos", (el) => el.child(windowControls(t, w)));
 }
 
@@ -307,7 +306,7 @@ function collapseButton(t: HeaderTheme, tab: TabInfo): NativeElement {
       hoverBg: tint(t.foreground, 0.1),
       onActivate: () => {
         const z = (panes() ?? []).find((p) => p.tab === tab.id && p.zoomed);
-        if (z) run("pane.zoom", { pane: z.pane });
+        if (z) run(PANE__COMMAND_ID.zoom, { pane: z.pane });
       },
     },
   )
@@ -315,14 +314,14 @@ function collapseButton(t: HeaderTheme, tab: TabInfo): NativeElement {
     .on_mouse_down("left", handleMouseDown);
 }
 
-function panelToggle(view: Tabs, t: HeaderTheme): NativeElement {
-  const panelHidden = Boolean(find(layoutTree(), "right-sidebar")?.hidden);
-  const panelLabel = panelHidden ? "Expand right sidebar" : "Collapse right sidebar";
+function rightSidebarToggle(view: Tabs, t: HeaderTheme): NativeElement {
+  const rightSidebarHidden = Boolean(find(layoutTree(), LAYOUT__RIGHT_SIDEBAR_ID)?.hidden);
+  const rightSidebarLabel = rightSidebarHidden ? "Expand right sidebar" : "Collapse right sidebar";
   return IconButton(
     HEADER__RIGHT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID,
-    panelLabel,
+    rightSidebarLabel,
     svg(
-      panelHidden
+      rightSidebarHidden
         ? "mods/orca-assets/panel-right-open.svg"
         : "mods/orca-assets/panel-right-close--orca-right-sidebar-header.svg",
     ).size(16),
@@ -331,10 +330,10 @@ function panelToggle(view: Tabs, t: HeaderTheme): NativeElement {
       w: 32,
       h: 24,
       radius: 8,
-      tooltip: panelLabel,
+      tooltip: rightSidebarLabel,
       hoverBg: tint(t.foreground, 0.1),
       onActivate: (_e, cx) => {
-        view.wantPanelToggle = (view.wantPanelToggle ?? 0) + 1;
+        view.wantRightSidebarToggle = (view.wantRightSidebarToggle ?? 0) + 1;
         cx.notify();
       },
     },
@@ -351,8 +350,8 @@ function windowControls(t: HeaderTheme, w: WindowState): NativeElement {
       windowControlButton(t, {
         id: HEADER__MINIMIZE_WINDOW_BUTTON_ID,
         label: "Minimize",
-        glyph: svg("mods/orca-assets/win-min.svg").size(10),
-        action: () => run("window.minimize"),
+        icon: svg("mods/orca-assets/win-min.svg").size(10),
+        action: () => run(HERDR__COMMAND_ID.windowMinimize),
         close: false,
       }),
     )
@@ -360,10 +359,10 @@ function windowControls(t: HeaderTheme, w: WindowState): NativeElement {
       windowControlButton(t, {
         id: HEADER__MAXIMIZE_WINDOW_BUTTON_ID,
         label: "Maximize",
-        glyph: svg(
+        icon: svg(
           sharedAsset(`mods/orca-header/${w.maximized ? "win-restore" : "win-max"}.svg`),
         ).size(10),
-        action: () => run("window.maximize"),
+        action: () => run(HERDR__COMMAND_ID.windowMaximize),
         close: false,
       }),
     )
@@ -371,8 +370,8 @@ function windowControls(t: HeaderTheme, w: WindowState): NativeElement {
       windowControlButton(t, {
         id: HEADER__CLOSE_WINDOW_BUTTON_ID,
         label: "Close window",
-        glyph: svg("mods/orca-assets/win-close.svg").size(10),
-        action: () => run("window.close"),
+        icon: svg("mods/orca-assets/win-close.svg").size(10),
+        action: () => run(HERDR__COMMAND_ID.windowClose),
         close: true,
       }),
     );
@@ -383,18 +382,18 @@ function windowControlButton(
   {
     id,
     label,
-    glyph,
+    icon,
     action,
     close,
   }: {
     id: string;
     label: string;
-    glyph: NativeElement;
+    icon: NativeElement;
     action: () => void;
     close: boolean;
   },
 ): NativeElement {
-  return IconButton(id, label, glyph, {
+  return IconButton(id, label, icon, {
     t,
     w: 46,
     h: "full",

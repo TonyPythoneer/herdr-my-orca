@@ -11,7 +11,7 @@ import {
   type AgentGroupStatus,
   type TerminalInfo,
 } from "../../composables/agent-group/agent-group-membership.js";
-import { agentMark, statusMark, type StatusPalette } from "./status.js";
+import { agentLogoIcon, statusIcon, type StatusPalette } from "./status.js";
 import {
   PANE_HEADER__AGENT_GROUP_CARD_HEADER_HEIGHT_PX,
   PANE_HEADER__AGENT_GROUP_CARD_HEADER_PADDING_PX,
@@ -21,7 +21,7 @@ import {
   PANE_HEADER__AGENT_GROUP_CHIP_HORIZONTAL_PADDING_PX,
   PANE_HEADER__AGENT_GROUP_CHIP_RADIUS_PX,
   PANE_HEADER__AGENT_GROUP_COUNT_TEXT_SIZE_PX,
-  PANE_HEADER__AGENT_GROUP_MARK_SIZE_PX,
+  PANE_HEADER__AGENT_GROUP_LOGO_ICON_SIZE_PX,
   PANE_HEADER__AGENT_GROUP_OVERFLOW_MARGIN_PX,
   PANE_HEADER__AGENT_GROUP_OVERFLOW_TEXT_SIZE_PX,
   PANE_HEADER__AGENT_GROUP_ROW_GAP_PX,
@@ -129,7 +129,7 @@ export function agentGroupChip({
           .gap(PANE_HEADER__AGENT_GROUP_STACK_GAP_PX)
           .items_center()
           .flex_none()
-          .child(statusMark(g.status, PANE_HEADER__ICON_SIZE_PX, t))
+          .child(statusIcon(g.status, PANE_HEADER__ICON_SIZE_PX, t))
           .child(agentStack(g.members, t)),
       ),
     );
@@ -142,7 +142,7 @@ export function agentStack(members: TerminalInfo[], t: AgentGroupTheme): NativeE
     .flex_none()
     .children(
       shown.map((m, i) => {
-        const mark = agentMark(m, PANE_HEADER__AGENT_GROUP_MARK_SIZE_PX, t);
+        const logoIcon = agentLogoIcon(m, PANE_HEADER__AGENT_GROUP_LOGO_ICON_SIZE_PX, t);
         const slot = div()
           .size(PANE_HEADER__AGENT_GROUP_SLOT_SIZE_PX)
           .rounded_full()
@@ -151,7 +151,7 @@ export function agentStack(members: TerminalInfo[], t: AgentGroupTheme): NativeE
           .justify_center()
           .bg(t.surface)
           .when(i > 0, (el) => el.ml(-PANE_HEADER__AGENT_GROUP_SLOT_OVERLAP_PX));
-        return mark ? slot.child(mark) : slot;
+        return logoIcon ? slot.child(logoIcon) : slot;
       }),
     )
     .when(members.length > shown.length, (el) =>
@@ -236,7 +236,7 @@ function agentGroupRow(
   palette: AgentGroupPalette,
   onSelectMember: (address: string) => void,
 ): NativeElement {
-  const mark = agentMark(m, PANE_HEADER__AGENT_GROUP_MARK_SIZE_PX, t);
+  const logoIcon = agentLogoIcon(m, PANE_HEADER__AGENT_GROUP_LOGO_ICON_SIZE_PX, t);
   const row = h_flex()
     .id(`${PANE_AGENT_GROUP__MEMBER_ITEM_ID_PREFIX}${m.address}`)
     .h(PANE_HEADER__AGENT_GROUP_ROW_HEIGHT_PX)
@@ -253,8 +253,8 @@ function agentGroupRow(
       cx.stop_propagation();
       onSelectMember(m.address);
     })
-    .child(statusMark(m.status, PANE_HEADER__ICON_SIZE_PX, t));
-  return (mark ? row.child(mark) : row).child(
+    .child(statusIcon(m.status, PANE_HEADER__ICON_SIZE_PX, t));
+  return (logoIcon ? row.child(logoIcon) : row).child(
     div()
       .min_w(0)
       .flex_1()

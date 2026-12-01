@@ -1,10 +1,9 @@
 import { TASK__CLAUDE_PING_ARGV, TASK__CLAUDE_RESET_PING_ID, TASK__CLAUDE_RESET_PING_NAME, TASK__CODEX_RESET_PING_ID, TASK__CODEX_RESET_PING_NAME, TASK__DEFAULT_CODEX_MODEL, TASK__DEFAULT_DELAY_SECONDS, TASK__NEW_TASK_ID_PREFIX, TASK__NEW_TASK_NAME, TASK__NEW_TASK_TIME_OF_DAY, TASK__NOTE_MAX_LENGTH, TASK__PING_PROMPT, TASK__RETRY_INTERVAL_MS, TASK__SCAN_COMMAND, TASK__SLOW_RETRY_AFTER_COUNT, TASK__SLOW_RETRY_INTERVAL_MS, TASK__TIMEOUT_MS, TASK__WINDOW_MINUTES, TASK__WRITE_ATTEMPT_COUNT } from "./task-policy.js";
 import { AGENT } from "./agent-catalog.js";
+import { TASKS_FILE, TASKS_VERSION } from "./tasks-storage.js";
 import { appHome, readTextFile, run, setShared, shared, writeTextFile } from "herdr";
 
                               
-const TASKS_FILE = "tasks.json";
-const TASKS_VERSION = 1;
 const FILE = `${appHome()}/${TASKS_FILE}`;
 const SHARED = {
 	text: "tasks.text",
@@ -277,8 +276,8 @@ function execOptions(task, options) {
 	};
 }
 function noteOf(result, code) {
-	const [preferred, fallback] = code === 0 ? [prop(result, "stdout"), prop(result, "stderr")] : [prop(result, "stderr"), prop(result, "stdout")];
-	return tail(preferred) || tail(fallback);
+	const [preferred, alternate] = code === 0 ? [prop(result, "stdout"), prop(result, "stderr")] : [prop(result, "stderr"), prop(result, "stdout")];
+	return tail(preferred) || tail(alternate);
 }
 const RESET_SCRIPT = `d="$HOME/.cache/herdr-usage"
 live=null; api=null
@@ -516,4 +515,4 @@ const editorFeedback = (outcome) => outcome.status === "saved" ? {
 	error: outcome.error
 };
 
-export { CHANGED_WHILE_EDITING, CHANGED_WHILE_SAVING, RESET_SCRIPT, SHARED, TASKS_FILE, TASKS_VERSION, addDefaultTask, adoptFreshText, commitTasks, defaultTasks, editorFeedback, hasNoFiveHourLimit, isDue, latestDaily, nextDaily, nextRunAt, parseResets, parseTasks, recordRun, removeTask, requestTaskRun, resetMs, rewriteTask, runTask, saveTaskMutation, saveTasksText, serializeTasks, sharedConfig, sharedResets, sharedTaskState, sharedTasksError, sharedText, tail, toggleTask, windowMinutes };
+export { CHANGED_WHILE_EDITING, CHANGED_WHILE_SAVING, RESET_SCRIPT, SHARED, addDefaultTask, adoptFreshText, commitTasks, defaultTasks, editorFeedback, hasNoFiveHourLimit, isDue, latestDaily, nextDaily, nextRunAt, parseResets, parseTasks, recordRun, removeTask, requestTaskRun, resetMs, rewriteTask, runTask, saveTaskMutation, saveTasksText, serializeTasks, sharedConfig, sharedResets, sharedTaskState, sharedTasksError, sharedText, tail, toggleTask, windowMinutes };

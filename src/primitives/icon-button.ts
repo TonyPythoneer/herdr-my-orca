@@ -1,5 +1,4 @@
 import {
-  div,
   type AbsoluteLength,
   type ClickEvent,
   type Color,
@@ -7,7 +6,7 @@ import {
   type Length,
   type NativeElement,
 } from "gpui-kit";
-import type { ColorTokens } from "gpui-base";
+import { Button, type ColorTokens } from "gpui-base";
 import { themeColor } from "./theme-color.js";
 import {
   ICON_BUTTON__HOVER_ENABLED,
@@ -47,7 +46,7 @@ type IconButtonOptions = {
 export function IconButton(
   id: string,
   label: string,
-  glyph: NativeElement | string,
+  icon: NativeElement | string,
   options: IconButtonOptions,
 ): NativeElement {
   const {
@@ -59,7 +58,7 @@ export function IconButton(
     hoverBg = themeColor(t.hover),
     hoverFg = themeColor(t.foreground),
   } = options;
-  const base = frame(id, label, glyph, options);
+  const base = frame(id, label, icon, options);
   if (active) return base.bg(themeColor(t.foreground)).text_color(themeColor(t.background));
   if (disabled) return base.text_color(themeColor(t.dim));
   const colored = base.text_color(color);
@@ -70,7 +69,7 @@ export function IconButton(
 function frame(
   id: string,
   label: string,
-  glyph: NativeElement | string,
+  icon: NativeElement | string,
   {
     size = ICON_BUTTON__SIZE_PX,
     w = null,
@@ -92,7 +91,7 @@ function frame(
     .when(!disabled, (element) => element.cursor_pointer())
     .role("button")
     .accessibility_label(label);
-  return (tooltip ? named.tooltip(tooltip) : named).on_click(onActivate).child(glyph);
+  return (tooltip ? named.tooltip(tooltip) : named).on_click(onActivate).child(icon);
 }
 
 function outline(
@@ -114,7 +113,7 @@ function box(
   id: string,
   { size, w, h }: { size: Length; w: Length | null; h: Length | FullExtent | null },
 ): NativeElement {
-  const element = div().id(id);
+  const element = Button.new(id);
   if (w === null) return element.size(size);
   return h === FULL_EXTENT ? element.w(w).h_full() : element.w(w).h(h as Length);
 }

@@ -11,11 +11,10 @@ import type { Context } from "gpui-kit";
 import type { ExecResult } from "herdr";
 import type { ForcePushTarget } from "../../../src/services/source-control/push-target.js";
 import type { OperationTarget } from "../../../src/services/source-control/operation-target.js";
-import type {
-  Entry,
-  EntryLike,
-} from "../../../src/components/source-control/native-source-control.js";
+import type { EntryLike } from "../../../src/components/source-control/changes-host.js";
+import type { Entry } from "../../../src/services/source-control/change-status.js";
 import type { PrSnapshot } from "../../../src/services/source-control/create-pr.js";
+import { duplicateRecordedIds } from "../recorded-ids.js";
 import {
   builder,
   cleanse,
@@ -69,7 +68,7 @@ type Scope = {
   copyText: (text: unknown, cx?: unknown) => Promise<void>;
   reveal: (path: string, flag: boolean) => Promise<void>;
   exec: (cmd: string, args: string[], options?: unknown) => Promise<ExecResult>;
-  panelFrame: (inner: unknown) => unknown;
+  rightSidebarFrame: (inner: unknown) => unknown;
   TextareaState: { new: () => unknown };
   InputState: { new: () => unknown };
 };
@@ -91,6 +90,7 @@ async function loadChanges(scope: Scope): Promise<MainModule> {
   vi.doMock("gpui-base", () => ({
     v_flex: factory("v_flex"),
     h_flex: factory("h_flex"),
+    Button: { new: (id: string) => factory("Button")().id(id) },
     TextareaState: scope.TextareaState,
     Textarea: builder("Textarea"),
     Input: builder("Input"),
@@ -116,8 +116,8 @@ async function loadChanges(scope: Scope): Promise<MainModule> {
     copyText: (text: unknown, cx?: unknown) => scope.copyText(text, cx),
     reveal: (path: string, flag: boolean) => scope.reveal(path, flag),
   }));
-  vi.doMock("../../../src/components/right-sidebar/panel-motion.js", () => ({
-    panelFrame: (inner: unknown) => scope.panelFrame(inner),
+  vi.doMock("../../../src/components/right-sidebar/right-sidebar-motion.js", () => ({
+    rightSidebarFrame: (inner: unknown) => scope.rightSidebarFrame(inner),
   }));
   vi.resetModules();
   return import("../../../src/components/source-control/native-source-control.js");
@@ -257,7 +257,7 @@ async function setup(options: SetupOptions = {}): Promise<Env> {
       log.exec.push([cmd, args, options]);
       return gitAnswer(args, script);
     },
-    panelFrame: (inner: unknown) => inner,
+    rightSidebarFrame: (inner: unknown) => inner,
     TextareaState: {
       new: () => ({
         set_auto_grow() {},
@@ -427,10 +427,10 @@ async function explore(
   patch: Record<string, unknown>,
 ): Promise<Record<string, unknown>> {
   const results: Record<string, unknown> = {};
-  const probe = await ready(options, patch);
-  const count = handlers(renderRec(probe)).length;
+  const readyView = await ready(options, patch);
+  const count = handlers(renderRec(readyView)).length;
   for (let i = 0; i < count; i++) {
-    const metaList = handlers(renderRec(probe)),
+    const metaList = handlers(renderRec(readyView)),
       meta = metaList[i];
     if (!meta) throw new Error(`${label}: handler ${i} of ${count} missing (${metaList.length})`);
     for (const [argIndex, args] of (SAMPLE_EVENTS[meta.name] ?? [[{}]]).entries()) {
@@ -1145,10 +1145,12 @@ test(
       );
     }
 
+    for (const [name, render] of Object.entries(out.renders))
+      assert.deepEqual(duplicateRecordedIds(render), [], `duplicate ids in render ${name}`);
     const digest: Record<string, string> = {};
     for (const [group, entries] of Object.entries(out))
       for (const [name, value] of Object.entries(entries)) {
-        const serialized = JSON.stringify(value)
+        let serialized = JSON.stringify(value)
           .replaceAll('"source-control--discard-cancel-button"', '"discard-cancel"')
           .replaceAll('"source-control--discard-confirm-button"', '"discard-confirm"')
           .replaceAll('"source-control--discard-all-confirm-button"', '"discard-all-confirm"')
@@ -1157,6 +1159,22 @@ test(
           .replaceAll('"source-control--change-list-viewport"', '"source-control--change-list"')
           .replaceAll('"source-control--force-push-cancel-button"', '"force-push-cancel"')
           .replaceAll('"source-control--force-push-confirm-button"', '"force-push-confirm"');
+        const draftToggle =
+          '["id",["source-control--create-pr-draft-toggle"]],["role",["check_box"]],["accessibility_label",["Create as draft PR"]]';
+        serialized = serialized.replaceAll(`${draftToggle},`, "").replaceAll(`,${draftToggle}`, "");
+        for (const added of [
+          "source-control--create-pr-draft-toggle",
+          "source-control--stage-all-banner-button",
+          "source-control--retry-banner-button",
+        ])
+          serialized = serialized
+            .replaceAll(`["id",["${added}"]],`, "")
+            .replaceAll(`,["id",["${added}"]]`, "");
+        const addedId =
+          '\\["id",\\["source-control--(?:discard-file-button|stage-file-button|unstage-file-button|resolve-conflict-button|discard-all-button|stage-all-button|unstage-all-button|commit-action-menu-item)-[^"]*"\\]\\]';
+        serialized = serialized
+          .replace(new RegExp(`${addedId},`, "g"), "")
+          .replace(new RegExp(`,${addedId}`, "g"), "");
         digest[`${group}/${name}`] = createHash("sha256").update(serialized).digest("hex");
       }
     assert.deepStrictEqual(digest, JSON.parse(readFileSync(GOLDEN, "utf8")));

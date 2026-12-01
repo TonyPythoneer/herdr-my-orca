@@ -2,6 +2,11 @@ import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
+import {
+  NEW_TAB_MENU__MORE_AGENTS_BUTTON_ID,
+  NEW_TAB_MENU__PREVIOUS_AGENTS_BUTTON_ID,
+} from "../../../src/config/definitions/ui-ids/new-tab-menu-ids.js";
+import { duplicateRecordedIds } from "../recorded-ids.js";
 import type MenuClass from "../../../src/components/new-tab-menu/native-new-tab-menu.js";
 import type { AgentRow } from "../../../src/components/new-tab-menu/rows.js";
 
@@ -207,7 +212,7 @@ vi.mock("herdr", () => {
   };
 });
 
-const GOLDEN = new URL("../../../mods/orca-tab-dropdown/menu.golden.json", import.meta.url);
+const GOLDEN = new URL("../../../mods/orca-new-tab-menu/menu.golden.json", import.meta.url);
 const { plain } = rig;
 
 const canon = (x: unknown): unknown => {
@@ -220,17 +225,50 @@ const canon = (x: unknown): unknown => {
       .map((k) => [k, canon(entries[k])]),
   );
 };
+const ADDED_IDS = new Set([
+  NEW_TAB_MENU__PREVIOUS_AGENTS_BUTTON_ID,
+  NEW_TAB_MENU__MORE_AGENTS_BUTTON_ID,
+]);
+const withoutAddedIds = (x: unknown): unknown => {
+  if (Array.isArray(x))
+    return x
+      .filter((item) => !(Array.isArray(item) && item[0] === "id" && ADDED_IDS.has(item[1]?.[0])))
+      .map(withoutAddedIds);
+  if (!x || typeof x !== "object") return x;
+  return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, withoutAddedIds(v)]));
+};
 const sha = (x: unknown): string =>
   createHash("sha1")
-    .update(JSON.stringify(canon(x)))
+    .update(JSON.stringify(canon(withoutAddedIds(x))))
     .digest("hex");
 const digest = (x: unknown): string => sha(plain(x));
+const LEGACY_MOD_IDS = new Map([
+  ["orca-agent-launch-options", "orca-agent-flyout"],
+  ["orca-new-tab-menu", "orca-tab-dropdown"],
+  ["orca-bottom-navigation", "orca-status-footer"],
+  ["orca-bottom-status-bar", "orca-status-bar"],
+  ["orca-floating-workspace", "orca-float-workspace"],
+  ["orca-welcome-page", "orca-landing"],
+]);
+const legacyModIds = (value: unknown): unknown => {
+  if (typeof value === "string") {
+    for (const [canonical, legacy] of LEGACY_MOD_IDS)
+      value = (value as string).replaceAll(canonical, legacy);
+    return value;
+  }
+  if (Array.isArray(value)) return value.map(legacyModIds);
+  if (value && typeof value === "object")
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, legacyModIds(item)]),
+    );
+  return value;
+};
 const summary = (got: Record<string, Record<string, unknown>>) =>
   Object.fromEntries(
     Object.entries(plain(got) as Record<string, Record<string, unknown>>).map(
       ([name, sections]) => [
         name,
-        Object.fromEntries(Object.entries(sections).map(([k, v]) => [k, sha(v)])),
+        Object.fromEntries(Object.entries(sections).map(([k, v]) => [k, sha(legacyModIds(v))])),
       ],
     ),
   );
@@ -446,7 +484,7 @@ async function start(host: Host, effects: Effects): Promise<Opened> {
   live.world = world;
   stubBrowserGlobals(world);
   vi.resetModules();
-  const { default: NewMenu } =
+  const { default: NewTabMenu } =
     await import("../../../src/components/new-tab-menu/native-new-tab-menu.js");
   const jobs: Job[] = [];
   const timers: [number, () => void][] = [];
@@ -461,7 +499,7 @@ async function start(host: Host, effects: Effects): Promise<Opened> {
     timer: { after: (ms, fn) => timers.push([ms, fn]) },
   };
   return {
-    menu: new NewMenu(),
+    menu: new NewTabMenu(),
     cx,
     handlers: world.handlers,
     jobs,
@@ -550,7 +588,9 @@ const listOf = (menu: Menu) =>
 
 const view = (w: Opened): string => {
   w.handlers.length = 0;
-  return digest(treeOf(w.menu.render()));
+  const tree = treeOf(w.menu.render());
+  assert.deepEqual(duplicateRecordedIds(plain(tree)), []);
+  return digest(tree);
 };
 
 const rowEvent = (xPos: number, y: number) => ({
@@ -637,16 +677,16 @@ async function recordPointer(host: Host): Promise<unknown[]> {
   return pointer;
 }
 
-async function recordFlyout(host: Host): Promise<unknown[]> {
-  const flyout: unknown[] = [];
+async function recordPopup(host: Host): Promise<unknown[]> {
+  const popups: unknown[] = [];
   for (const viewport of host.viewports ?? []) {
     const f = await opened({ ...host, viewport }, []);
     view(f);
     const trackers = f.handlers.filter(([name]) => name === "on_mouse_move");
     for (const [, fn] of trackers) fn(rowEvent(250, 20), f.cx);
-    if (trackers.length) flyout.push([viewport, plain(f.menu.rowEdge ?? null)]);
+    if (trackers.length) popups.push([viewport, plain(f.menu.rowEdge ?? null)]);
   }
-  return flyout;
+  return popups;
 }
 
 async function recordClick(host: Host): Promise<unknown> {
@@ -731,7 +771,7 @@ async function record(host: Host): Promise<Record<string, unknown>> {
   out.keys = await recordKeys(host, count);
   out.wheel = await recordWheel(host);
   out.pointer = await recordPointer(host);
-  out.flyout = await recordFlyout(host);
+  out.flyout = await recordPopup(host);
   out.click = await recordClick(host);
   out.picker = await recordPicker(host, w);
   return out;
@@ -780,7 +820,7 @@ test("New Terminal and FreeBuff use the light pointer tooltip and release it on 
   assert.doesNotMatch(JSON.stringify(treeOf(w.menu.render())), /tip-arrow--orca-tab-dropdown\.svg/);
 });
 
-test("crossing onto a non-agent action drops the open agent flyout", async () => {
+test("crossing onto a non-agent action drops the open agent popup", async () => {
   const log: Effects = [];
   const w = await opened(HOSTS["local, fresh inventory, freebuff on"], log);
   const claude = w.menu.catalog.state.agents?.find((a) => a.key === "claude");
@@ -790,10 +830,10 @@ test("crossing onto a non-agent action drops the open agent flyout", async () =>
   assert.ok(move);
   move({ local_position: { x: 1, y: 1 }, bounds: {} }, w.cx);
   assert.equal(w.menu.hoverAgent, null);
-  assert.deepEqual(plain(log.at(-1)), ["setShared", "orca-agent-flyout", null]);
+  assert.deepEqual(plain(log.at(-1)), ["setShared", "orca-agent-launch-options", null]);
 });
 
-test("the parent outside capture handler preserves the flyout while it is active", async () => {
+test("the parent outside capture handler preserves the popup while it is active", async () => {
   const log: Effects = [];
   const w = await opened(HOSTS["local, fresh inventory, freebuff on"], log);
   const claude = w.menu.catalog.state.agents?.find((a) => a.key === "claude");
@@ -807,10 +847,10 @@ test("the parent outside capture handler preserves the flyout while it is active
     log.some(([kind]) => kind === "closeOverlay"),
     false,
   );
-  assert.deepEqual(w.shared.get("orca-agent-flyout"), { id: "pop1", key: "claude" });
+  assert.deepEqual(w.shared.get("orca-agent-launch-options"), { id: "pop1", key: "claude" });
 });
 
-test("the flyout opens through the orca-agent-flyout popup and swaps for another agent", async () => {
+test("the flyout opens through the orca-agent-launch-options popup and swaps for another agent", async () => {
   const log: Effects = [];
   const w = await opened(HOSTS["local, fresh inventory, freebuff on"], log);
   const claude = w.menu.catalog.state.agents?.find((a) => a.key === "claude") as AgentRow;
@@ -821,10 +861,10 @@ test("the flyout opens through the orca-agent-flyout popup and swaps for another
   w.menu.hoverConfig(codex, false, false);
   w.menu.closeAgentLaunchOptions();
   assert.deepEqual(plain(log.filter((e) => e[0] === "closeOverlay" || e[0] === "setShared")), [
-    ["setShared", "orca-agent-flyout", { id: "pop1", key: "claude" }],
+    ["setShared", "orca-agent-launch-options", { id: "pop1", key: "claude" }],
     ["closeOverlay", "pop1"],
-    ["setShared", "orca-agent-flyout", { id: "pop2", key: "codex" }],
+    ["setShared", "orca-agent-launch-options", { id: "pop2", key: "codex" }],
     ["closeOverlay", "pop2"],
-    ["setShared", "orca-agent-flyout", null],
+    ["setShared", "orca-agent-launch-options", null],
   ]);
 });

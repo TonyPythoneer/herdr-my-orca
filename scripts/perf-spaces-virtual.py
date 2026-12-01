@@ -30,7 +30,7 @@ def build(destination):
     retained_rows = re.search(r'this\.retainedRows =\s*new Map\(\);', source)
     assert retained_rows, 'Virtual probe needs updating: retained row initialization'
     source = source[:retained_rows.start()] + retained_rows.group(0) + '\n        this.virtualSizes = new Map();\n        this.virtualScroll = VirtualListScrollHandle.new();' + source[retained_rows.end():]
-    replace_once('close() {\n        for (const { entity }', 'close() {\n        this.virtualScroll.release();\n        for (const { entity }')
+    replace_once('close() {\n        for (const timer of this.refreshTimers) timer.cancel();\n        this.refreshTimers = [];\n        this.refreshTimer?.cancel();\n        this.refreshTimer = null;\n        for (const { entity }', 'close() {\n        for (const timer of this.refreshTimers) timer.cancel();\n        this.refreshTimers = [];\n        this.refreshTimer?.cancel();\n        this.refreshTimer = null;\n        this.virtualScroll.release();\n        for (const { entity }')
     replace_once('return data ? v_flex().w_full().flex_none().children(this.owner.rowElements(data)) : div();', '''return data ? v_flex().w_full().flex_none().children(this.owner.rowElements(data))
       .on_size_change((size) => {
         if (this.owner.virtualSizes.get(this.key) === size.height) return;
@@ -144,7 +144,7 @@ def build(destination):
   }
 
   virtualMove(direction, cx) {
-    const focused = onStop(this);
+    const focused = focusedStopId(this);
     const index = this.virtualRows.findIndex(data => this.virtualIds(data).includes(focused));
     if (index < 0) return;
     const ids = this.virtualIds(this.virtualRows[index]), at = ids.indexOf(focused);
@@ -159,7 +159,7 @@ def build(destination):
 
   rowElements({ r, t, ps, mine, groupBy }) {""")
     replace_once('this.virtualSizes = new Map();', 'this.virtualSizes = new Map();\n        this.virtualQueue = new Map();\n        this.virtualCurrent = new Map();')
-    retained_pending = re.search(r'this\.retainedPending =\s*new Map\(\);(?=\s+this\.retainedFocus = onStop\(this\);)', source)
+    retained_pending = re.search(r'this\.retainedPending =\s*new Map\(\);(?=\s+this\.retainedFocus = focusedStopId\(this\);)', source)
     assert retained_pending, 'Virtual probe needs updating: retained pending rows'
     source = source[:retained_pending.start()] + 'this.virtualCurrent = new Map();' + source[retained_pending.end():]
     retained_row = re.search(
@@ -171,7 +171,7 @@ def build(destination):
     replace_once('    this.virtualRows = [...this.retainedPending.values()];', '    this.virtualRows = [...this.virtualCurrent.values()];')
     replace_once('cx.timer.every(250, cx => { if (this.syncRetained(cx)) cx.notify(); });', 'cx.timer.every(250, cx => { this.prepareVirtualRows(); if (this.syncRetained(cx)) cx.notify(); });')
     refresh_retained = re.search(
-        r"\s+const focused = onStop\(this\);\s+const keyboardMode = this\.retainedKeyboardMode = Boolean\(shared\(\"t3-focus\"\)\);\s+for \(const data of this\.retainedPending\.values\(\)\) data\.signature = this\.rowSignature\(data, focused, keyboardMode\);\s+this\.retainedSynced = null;",
+        r"\s+const focused = focusedStopId\(this\);\s+const keyboardMode = this\.retainedKeyboardMode = Boolean\(shared\(\"t3-focus\"\)\);\s+for \(const data of this\.retainedPending\.values\(\)\) data\.signature = this\.rowSignature\(data, focused, keyboardMode\);\s+this\.retainedSynced = null;",
         source,
     )
     assert refresh_retained, 'Virtual probe needs updating: retained refresh'
@@ -194,7 +194,7 @@ def build(destination):
       if (batch.length === 16) break;
       add(key);
     }
-    const focused = onStop(this), keyboardMode = Boolean(shared("t3-focus"));
+    const focused = focusedStopId(this), keyboardMode = Boolean(shared("t3-focus"));
     for (const [key, data] of batch) {
       this.virtualQueue.delete(key);
       if (!this.virtualCurrent.has(key)) continue;
@@ -209,7 +209,7 @@ def build(destination):
     replace_once('    const rows = this.ordered();', '    const rows = this.virtualProjected ?? [];')
     replace_once('cx.timer.every(250, cx => { this.prepareVirtualRows(); if (this.syncRetained(cx)) cx.notify(); });', 'cx.timer.every(250, cx => { this.virtualProjected = this.ordered(); this.prepareVirtualRows(); this.syncRetained(cx); cx.notify(); });')
     retained_init = re.search(
-        r"\s+this\.virtualCurrent = new Map\(\);\s+this\.retainedFocus = onStop\(this\);\s+this\.retainedKeyboardMode = Boolean\(shared\(\"t3-focus\"\)\);",
+        r"\s+this\.virtualCurrent = new Map\(\);\s+this\.retainedFocus = focusedStopId\(this\);\s+this\.retainedKeyboardMode = Boolean\(shared\(\"t3-focus\"\)\);",
         source,
     )
     assert retained_init, 'Virtual probe needs updating: retained initialization'
@@ -242,7 +242,7 @@ def build(destination):
         const machine = this.machines.find(m => m.name === item.machine);
         r = {w:{id:`virtual-${item.kind}-${JSON.stringify([host, item.machine ?? item.label])}`, descriptor:item,
           machineState:machine, repair:this.reconnecting[item.machine], folded:this.folded.has(item.machine),
-          hot:this.hot, overMachine:this.overMachine}};
+          hoveredTipId:this.hoveredTipId, hoveredMachineId:this.hoveredMachineId}};
       }
       r = { ...r, virtualKey: item.kind === "row" ? JSON.stringify(["workspace", r.w.id]) : JSON.stringify([item.kind, host, item.machine ?? item.label]) };
       const i = this.virtualProjected.length;
@@ -289,7 +289,7 @@ def build(destination):
     if (r.w.descriptor) {
       const descriptor = r.w.descriptor, m = descriptor.machine;
       return JSON.stringify([descriptor, t, keyboardMode, this.fs.keyboard,
-        descriptor.kind === "host" ? [this.hot, this.overMachine, this.folded.has(m), this.reconnecting[m], this.machines.find(machine => machine.name === m)] : null,
+        descriptor.kind === "host" ? [this.hoveredTipId, this.hoveredMachineId, this.folded.has(m), this.reconnecting[m], this.machines.find(machine => machine.name === m)] : null,
         this.virtualIds({ r, groupBy }).includes(focused) ? focused : null]);
     }
     const fold = foldKey(r);''')
@@ -381,7 +381,7 @@ def build(destination):
         const machine = this.machines.find(m => m.name === item.machine);
         r = {w:{id:`virtual-${item.kind}-${JSON.stringify([host, item.machine ?? item.label])}`, descriptor:item,
           machineState:machine, repair:this.reconnecting[item.machine], folded:this.folded.has(item.machine),
-          hot:this.hot, overMachine:this.overMachine}};
+          hoveredTipId:this.hoveredTipId, hoveredMachineId:this.hoveredMachineId}};
       }
       r = { ...r, virtualKey: item.kind === "row" ? JSON.stringify(["workspace", r.w.id]) : JSON.stringify([item.kind, host, item.machine ?? item.label]) };
       const i = this.virtualProjected.length;

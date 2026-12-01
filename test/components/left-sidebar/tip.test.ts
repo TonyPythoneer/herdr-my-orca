@@ -7,7 +7,7 @@ import {
   setAgentConfigRuntime,
 } from "../../support/agent-config-runtime.js";
 import { recordedElement } from "../../stubs/gpui-recording.js";
-import { tip, tipMark, type TipTheme } from "../../../src/components/left-sidebar/tip.js";
+import { tip, tipIcon, type TipTheme } from "../../../src/components/left-sidebar/tip.js";
 
 type Rec = { n: string; a: unknown[]; c: [string, unknown[]][] };
 const host = vi.hoisted(() => ({
@@ -55,7 +55,7 @@ afterEach(() => {
 });
 
 const cardOf = (over: Partial<Parameters<typeof tip>[0]> = {}): Rec =>
-  nodeOf(tip({ hot: "x", t: T, id: "x", label: "Label", trigger: shell(), ...over }));
+  nodeOf(tip({ hoveredTipId: "x", t: T, id: "x", label: "Label", trigger: shell(), ...over }));
 
 test("a lit tip is a hover card anchored below its trigger with the given delay", () => {
   const card = cardOf();
@@ -112,7 +112,7 @@ test("a tip without a hint has one child, and an empty hint adds none", () => {
 });
 
 test("a tip that is not lit shows nothing", () => {
-  const card = cardOf({ hot: "other" });
+  const card = cardOf({ hoveredTipId: "other" });
   assert.equal(content(card).n, "div");
   assert.equal(content(card).c.length, 0);
 });
@@ -151,14 +151,14 @@ test("a tip with no binding for its action, or a blank one, shows the bare label
 
 test("a mark with no label is shown as it is, with no tip", () => {
   const plain = mark();
-  const view: { hot?: string | null } = {};
-  assert.equal(tipMark(view, T, { id: "m", mark: plain }), plain);
+  const view: { hoveredTipId?: string | null } = {};
+  assert.equal(tipIcon(view, T, { id: "m", statusIcon: plain }), plain);
 });
 
 test("hovering a labelled mark lights its tip and leaving clears it only for that mark", () => {
   const label = mark();
-  const view: { hot?: string | null } = {};
-  const card = nodeOf(tipMark(view, T, { id: "m", label: "Mark", mark: label }));
+  const view: { hoveredTipId?: string | null } = {};
+  const card = nodeOf(tipIcon(view, T, { id: "m", label: "Mark", statusIcon: label }));
   assert.equal(content(card).n, "div");
   const lit = trigger(card);
   assert.deepEqual(argOf(lit, "id"), "m");
@@ -171,25 +171,25 @@ test("hovering a labelled mark lights its tip and leaving clears it only for tha
   const onHover = hover?.[1] as (on: boolean, cx: Context) => void;
   const cx = { notify: vi.fn() } as unknown as Context;
   onHover(true, cx);
-  assert.equal(view.hot, "m");
+  assert.equal(view.hoveredTipId, "m");
   assert.equal(vi.mocked(cx.notify).mock.calls.length, 1);
   onHover(false, cx);
-  assert.equal(view.hot, null);
-  view.hot = "other";
+  assert.equal(view.hoveredTipId, null);
+  view.hoveredTipId = "other";
   onHover(false, cx);
-  assert.equal(view.hot, "other");
+  assert.equal(view.hoveredTipId, "other");
   assert.equal(vi.mocked(cx.notify).mock.calls.length, 3);
 });
 
-test("a labelled mark shows its tip while it is the hot one", () => {
+test("a labelled mark shows its tip while it is the hoveredTipId one", () => {
   const label = mark();
   const card = nodeOf(
-    tipMark({ hot: "m" }, T, { id: "m", label: "Mark", mark: label, hint: "Hint" }),
+    tipIcon({ hoveredTipId: "m" }, T, { id: "m", label: "Mark", statusIcon: label, hint: "Hint" }),
   );
   assert.equal(content(card).n, "v_flex");
   assert.equal(labelOf(content(card)), "Mark");
   const below = nodeOf(
-    tipMark({ hot: "m" }, T, { id: "m", label: "Mark", mark: label, below: true }),
+    tipIcon({ hoveredTipId: "m" }, T, { id: "m", label: "Mark", statusIcon: label, below: true }),
   );
   assert.deepEqual(callsNamed(content(below), "mt"), [[4]]);
 });

@@ -1,3 +1,4 @@
+import { AGENT_LAUNCH_OPTIONS__ADD_MORE_PROVIDER_BUTTON_ID, AGENT_LAUNCH_OPTIONS__PROVIDER_ITEM_ID_PREFIX, AGENT_LAUNCH_OPTIONS__PROVIDER_LIST_ID } from "./agent-launch-options-ids.js";
 import { SelectionListItem, SelectionScrollArea } from "./select.js";
 import { selectionMark } from "./selection-ui.js";
 import { div, image, svg } from "gpui-kit";
@@ -22,7 +23,7 @@ function providerList(providers, providerId, t, litellmEnabled, callbacks) {
 		id,
 		label: record?.name ?? id
 	}))];
-	return SelectionScrollArea("provider-list", options.map((option) => SelectionListItem(`provider-${option.id}`, t).on_click((_e, cx) => callbacks.setProvider(option.id, cx)).child(providerIcon(option.id === "none" ? null : (providers ?? {})[option.id], t, litellmEnabled)).child(div().flex_1().min_w(0).truncate().child(option.label)).child(selectionMark(providerId === option.id, t))).concat(SelectionListItem("provider-add", t).on_click(() => callbacks.openProviders()).child(div().size(24).flex_none().flex().items_center().justify_center().rounded(6).bg(t.raised).child(svg("mods/orca-assets/plus--orca-agent-flyout.svg").size(13).text_color(t.muted))).child(div().flex_1().min_w(0).truncate().child("Add More"))), true);
+	return SelectionScrollArea(AGENT_LAUNCH_OPTIONS__PROVIDER_LIST_ID, options.map((option) => SelectionListItem(`${AGENT_LAUNCH_OPTIONS__PROVIDER_ITEM_ID_PREFIX}${option.id}`, t).on_click((_e, cx) => callbacks.setProvider(option.id, cx)).child(providerIcon(option.id === "none" ? null : (providers ?? {})[option.id], t, litellmEnabled)).child(div().flex_1().min_w(0).truncate().child(option.label)).child(selectionMark(providerId === option.id, t))).concat(SelectionListItem(AGENT_LAUNCH_OPTIONS__ADD_MORE_PROVIDER_BUTTON_ID, t).on_click(() => callbacks.openProviders()).child(div().size(24).flex_none().flex().items_center().justify_center().rounded(6).bg(t.raised).child(svg("mods/orca-assets/plus--orca-agent-flyout.svg").size(13).text_color(t.muted))).child(div().flex_1().min_w(0).truncate().child("Add More"))), true);
 }
 
 export { providerIcon, providerList };

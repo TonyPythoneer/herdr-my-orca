@@ -6,6 +6,7 @@ export const AGENT_SETTINGS__GROUP_PANEL_MODEL_PROVIDERS_ID =
 export const AGENT_SETTINGS__LAUNCH_CONFIGURATION_FORM_ID =
   "agent-settings--launch-configuration-form";
 export const AGENT_SETTINGS__PAGE_ROOT_ID = "agent-settings--page-root";
+export const AGENT_SETTINGS__PROVIDER_PAGE_ROOT_ID = "agent-settings--provider-page-root";
 export const AGENT_SETTINGS__ADD_MORE_SELECTION_PROVIDER_ID =
   "agent-settings--add-more-selection-provider";
 export const AGENT_SETTINGS__SELECT_GLOBAL_ID = "agent-settings--select-global";
@@ -135,3 +136,12 @@ export const AGENT_SETTINGS__GROUP_TRIGGER_ID_PREFIX = "agent-settings--group-tr
 export const AGENT_SETTINGS__GROUP_PANEL_ID_PREFIX = "agent-settings--group-panel-";
 export const AGENT_SETTINGS__GLOBAL_ROW_ID = "agent-settings--global-row";
 export const AGENT_SETTINGS__GLOBAL_AVATAR_HIGHLIGHT_ID = "agent-settings--global-avatar-highlight";
+export const AGENT_SETTINGS__FAST_MODE_TOGGLE_ID = "agent-settings--fast-mode-toggle";
+export const AGENT_SETTINGS__OPTION_BOOLEAN_TOGGLE_ID_PREFIX =
+  "agent-settings--option-boolean-toggle-";
+export const AGENT_SETTINGS__ADVANCED_ARGUMENTS_TOGGLE_ID =
+  "agent-settings--advanced-arguments-toggle";
+export const AGENT_SETTINGS__MODEL_LIST_ID = "agent-settings--model-list";
+export const AGENT_SETTINGS__OPEN_GLOBAL_SETTINGS_BUTTON_ID =
+  "agent-settings--open-global-settings-button";
+export const AGENT_SETTINGS__HARNESS_OPTIONS_ROOT_ID = "agent-settings--harness-options-root";

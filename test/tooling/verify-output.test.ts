@@ -100,9 +100,9 @@ describe("verifier output comparisons", () => {
 
   function viewport(overrides: Record<string, unknown> = {}) {
     return {
-      ROW: 29,
-      FULL_ROWS: 3,
-      VISIBLE_ROWS: 2,
+      LIST_ITEM: 29,
+      FULLY_VISIBLE_ITEM_COUNT: 3,
+      VISIBLE_ITEM_COUNT: 2,
       scrolls: (count: number) => Math.max(0, count - 3),
       viewportHeight: (count: number, height: number, gap = 0) => count * height + gap,
       ...overrides,
@@ -111,7 +111,9 @@ describe("verifier output comparisons", () => {
 
   it("compares viewport constants, scroll counts and geometry across all probed sizes", () => {
     expect(() => compareViewport(viewport(), viewport(), "viewport")).not.toThrow();
-    expect(() => compareViewport(viewport({ ROW: 1 }), viewport(), "viewport")).toThrow(/viewport/);
+    expect(() => compareViewport(viewport({ LIST_ITEM: 1 }), viewport(), "viewport")).toThrow(
+      /viewport/,
+    );
     expect(() =>
       compareViewport(viewport({ scrolls: (count: number) => count }), viewport(), "viewport"),
     ).toThrow(/viewport/);
@@ -126,9 +128,9 @@ describe("verifier output comparisons", () => {
 });
 
 describe("generated import assertions", () => {
-  it("requires the placeholder output to import only its mod-local panel motion helper", () => {
+  it("requires the placeholder output to import only its mod-local right sidebar motion helper", () => {
     const imports = [
-      'import { panelFrame } from "./panel-motion.js";',
+      'import { rightSidebarFrame } from "./right-sidebar-motion.js";',
       'import { props, theme } from "herdr";',
       'import { View, div, svg } from "gpui-kit";',
       'import { v_flex } from "gpui-base";',
@@ -137,7 +139,7 @@ describe("generated import assertions", () => {
     expect(() => assertPlaceholderImports("const slide = 1;\n")).toThrow(/placeholder import/);
     expect(() =>
       assertPlaceholderImports(
-        `${imports}\nimport { shared } from "../../shared/panel-motion.js";`,
+        `${imports}\nimport { shared } from "../../shared/right-sidebar-motion.js";`,
       ),
     ).toThrow(/source tree/);
   });

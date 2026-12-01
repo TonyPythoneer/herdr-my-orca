@@ -1,3 +1,9 @@
+import { KEYBOARD__ENTER_KEY } from "../../config/system-settings/keyboard.js";
+import {
+  LEFT_SIDEBAR__FOCUS_LOST_TICK_LIMIT_COUNT,
+  LEFT_SIDEBAR__FOCUS_WATCH_INTERVAL_MS,
+} from "../../config/system-settings/left-sidebar-focus-policy.js";
+import { LEFT_SIDEBAR__TYPE_AHEAD_RESET_MS } from "../../config/ui-settings/left-sidebar-focus.js";
 import {
   div,
   type Color,
@@ -11,9 +17,6 @@ import { shared, setShared } from "herdr";
 
 const MODE = "t3-focus";
 const POOL = 64;
-const TICK = 150;
-const LOST_TICKS = 3;
-const TYPE_AHEAD_MS = 750;
 
 export type Notifier = { notify?: (cx: Context) => void };
 export type FocusState = {
@@ -61,7 +64,7 @@ function handleOf(s: FocusState, id: string): FocusHandle | undefined {
   return h;
 }
 
-export function onStop(view: FocusHost): string | null {
+export function focusedStopId(view: FocusHost): string | null {
   const s = view.fs;
   if (!s?.keyboard) return null;
   for (const [id, h] of s.handles) if (h.is_focused()) return id;
@@ -69,16 +72,16 @@ export function onStop(view: FocusHost): string | null {
 }
 
 export function within(view: FocusHost, ids: (string | null)[]): boolean {
-  return ids.includes(onStop(view));
+  return ids.includes(focusedStopId(view));
 }
 
 function watch(view: Hosted, cx: Context): void {
   const s = view.fs;
   if (s.watch) return;
   let lost = 0,
-    seen = onStop(view);
-  s.watch = cx.timer.every(TICK, (tickCx) => {
-    const id = onStop(view);
+    seen = focusedStopId(view);
+  s.watch = cx.timer.every(LEFT_SIDEBAR__FOCUS_WATCH_INTERVAL_MS, (tickCx) => {
+    const id = focusedStopId(view);
     if (id !== seen) {
       seen = id;
       notify(view, tickCx);
@@ -88,7 +91,7 @@ function watch(view: Hosted, cx: Context): void {
       s.last = id ?? s.last;
       return;
     }
-    if (++lost < LOST_TICKS) return;
+    if (++lost < LEFT_SIDEBAR__FOCUS_LOST_TICK_LIMIT_COUNT) return;
     s.watch?.cancel();
     s.watch = null;
     s.keyboard = false;
@@ -119,7 +122,7 @@ export function focusRoot(view: Hosted, el: Element): Element {
     .on_key_up((e, cx) => {
       if (e.key !== "tab") return;
       s.keyboard = true;
-      const id = onStop(view);
+      const id = focusedStopId(view);
       if (!id) {
         s.keyboard = false;
         return;
@@ -157,7 +160,8 @@ export function stop(
     .tab_index(0)
     .when(Boolean(act), (e) =>
       e.on_key_down((k, cx) => {
-        if ((k.keystroke !== "enter" && k.keystroke !== "space") || !h.is_focused()) return;
+        if ((k.keystroke !== KEYBOARD__ENTER_KEY && k.keystroke !== "space") || !h.is_focused())
+          return;
         cx.stop_propagation();
         act?.();
         notify(view, cx);
@@ -182,7 +186,7 @@ function isTypeable(e: KeyEvent): e is KeyEvent & { key_char: string } {
 function typedWord(view: TypeAhead, char: string): string {
   const now = Date.now();
   view.typed =
-    now - (view.typedAt ?? -Infinity) < TYPE_AHEAD_MS
+    now - (view.typedAt ?? -Infinity) < LEFT_SIDEBAR__TYPE_AHEAD_RESET_MS
       ? (view.typed ?? "") + char.toLowerCase()
       : char.toLowerCase();
   view.typedAt = now;

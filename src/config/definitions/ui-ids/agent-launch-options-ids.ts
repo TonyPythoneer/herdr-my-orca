@@ -64,3 +64,13 @@ export const AGENT_LAUNCH_OPTIONS__TOGGLE_MODEL_VISIBILITY_BUTTON_ID_PREFIX =
   "agent-launch-options--toggle-model-visibility-button-";
 export const AGENT_LAUNCH_OPTIONS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX =
   "agent-launch-options--save-option-editor-button-";
+export const AGENT_LAUNCH_OPTIONS__FAST_MODE_TOGGLE_ID = "agent-launch-options--fast-mode-toggle";
+export const AGENT_LAUNCH_OPTIONS__OPTION_BOOLEAN_TOGGLE_ID_PREFIX =
+  "agent-launch-options--option-boolean-toggle-";
+export const AGENT_LAUNCH_OPTIONS__ADVANCED_ARGUMENTS_TOGGLE_ID =
+  "agent-launch-options--advanced-arguments-toggle";
+export const AGENT_LAUNCH_OPTIONS__MODEL_LIST_ID = "agent-launch-options--model-list";
+export const AGENT_LAUNCH_OPTIONS__PROVIDER_LIST_ID = "agent-launch-options--provider-list";
+export const AGENT_LAUNCH_OPTIONS__PROVIDER_ITEM_ID_PREFIX = "agent-launch-options--provider-item-";
+export const AGENT_LAUNCH_OPTIONS__ADD_MORE_PROVIDER_BUTTON_ID =
+  "agent-launch-options--add-more-provider-button";

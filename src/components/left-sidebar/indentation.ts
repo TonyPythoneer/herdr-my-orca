@@ -1,37 +1,46 @@
-export const SIDEBAR_TREE_INDENT = 18;
+import {
+  SIDEBAR_TREE__INDENT_PX,
+  EDGE_ALIGNED_CARD__CONTENT_INDENTATION_REDUCTION_PX,
+  NEW_CARD_STYLE_STATUS_INDICATOR_COLUMN__EXTRA_INDENTATION_REDUCTION_PX,
+  EDGE_ALIGNED_CARD__MIN_CONTENT_PADDING_PX,
+  WORKTREE_CARD__SURFACE_MARGIN_PX,
+  LEGACY_STATUS_LANE__WIDTH_PX,
+  WORKTREE_CARD__BORDER_WIDTH_PX,
+} from "../../config/ui-settings/left-sidebar-indentation.js";
+
 const PROJECT_WORKTREE_CARD_EXTRA_INDENT = 2;
-export const FLUSH_CARD_CONTENT_PULLBACK = 4;
-export const NEW_CARD_STYLE_STATUS_LANE_EXTRA_PULLBACK = 8;
-export const FLUSH_CARD_MIN_CONTENT_INSET = 2;
-export const WORKTREE_CARD_SURFACE_MARGIN = 4;
-export const LEGACY_STATUS_LANE_WIDTH = 16;
-export const WORKTREE_CARD_BORDER_WIDTH = 1;
 const HEADER_ICON_SLOT = 16;
 const HEADER_ICON_GAP = 6;
 const CARD_ROW_GAP = 2;
-export const LINEAGE_IMMEDIATE_PARENT_STEP =
-  SIDEBAR_TREE_INDENT + PROJECT_WORKTREE_CARD_EXTRA_INDENT;
-export const LINEAGE_CHILDREN_INLINE_OFFSET =
-  LINEAGE_IMMEDIATE_PARENT_STEP - WORKTREE_CARD_SURFACE_MARGIN - FLUSH_CARD_MIN_CONTENT_INSET;
+export const WORKTREE_HIERARCHY_IMMEDIATE_PARENT_STEP =
+  SIDEBAR_TREE__INDENT_PX + PROJECT_WORKTREE_CARD_EXTRA_INDENT;
+export const WORKTREE_HIERARCHY_CHILDREN_INLINE_OFFSET =
+  WORKTREE_HIERARCHY_IMMEDIATE_PARENT_STEP -
+  WORKTREE_CARD__SURFACE_MARGIN_PX -
+  EDGE_ALIGNED_CARD__MIN_CONTENT_PADDING_PX;
 const GROUPED_CARD_TITLE_HEADER_LABEL_OFFSET =
   HEADER_ICON_SLOT +
   HEADER_ICON_GAP -
-  (WORKTREE_CARD_SURFACE_MARGIN +
-    WORKTREE_CARD_BORDER_WIDTH +
-    LEGACY_STATUS_LANE_WIDTH +
+  (WORKTREE_CARD__SURFACE_MARGIN_PX +
+    WORKTREE_CARD__BORDER_WIDTH_PX +
+    LEGACY_STATUS_LANE__WIDTH_PX +
     CARD_ROW_GAP -
-    FLUSH_CARD_CONTENT_PULLBACK);
+    EDGE_ALIGNED_CARD__CONTENT_INDENTATION_REDUCTION_PX);
 export const PROJECT_GROUP_HEADER_BASE_PADDING = 10;
 const PROJECT_GROUP_HEADER_INDENT = 10;
 const MAX_PROJECT_GROUP_HEADER_DEPTH = 6;
 
-export type RowDepths = { isGrouped?: boolean; groupDepth?: number; lineageDepth?: number };
+export type RowDepths = {
+  isGrouped?: boolean;
+  groupDepth?: number;
+  worktreeHierarchyDepth?: number;
+};
 export type FolderRowInput = {
   experimentalNewWorktreeCardStyle?: boolean;
   isFolderBackedWorkspaceChild?: boolean;
   isGrouped?: boolean;
   groupDepth?: number;
-  lineageDepth?: number;
+  worktreeHierarchyDepth?: number;
 };
 
 const clampDepth = (d: number | undefined): number =>
@@ -47,14 +56,14 @@ export function getProjectGroupHeaderPaddingLeft(depth: number | undefined): num
 export function getWorktreeCardContentIndent({
   isGrouped,
   groupDepth,
-  lineageDepth,
+  worktreeHierarchyDepth,
 }: RowDepths): number {
-  const lineageIndent = clampDepth(lineageDepth) * SIDEBAR_TREE_INDENT;
+  const worktreeHierarchyIndent = clampDepth(worktreeHierarchyDepth) * SIDEBAR_TREE__INDENT_PX;
   return isGrouped
     ? getProjectGroupHeaderPaddingLeft(groupDepth) +
         GROUPED_CARD_TITLE_HEADER_LABEL_OFFSET +
-        lineageIndent
-    : lineageIndent;
+        worktreeHierarchyIndent
+    : worktreeHierarchyIndent;
 }
 
 export function getFolderWorkspaceCardContentIndent({
@@ -68,32 +77,34 @@ export function getFolderWorkspaceCardContentIndent({
   );
 }
 
-export function getFolderWorkspaceCardSurfaceInset({ isGrouped, groupDepth }: RowDepths): number {
+export function getFolderWorkspaceCardSurfaceOffset({ isGrouped, groupDepth }: RowDepths): number {
   const contentAnchor = getFolderWorkspaceCardContentIndent({ groupDepth });
-  const maxSurfaceInset =
-    contentAnchor - WORKTREE_CARD_SURFACE_MARGIN - FLUSH_CARD_MIN_CONTENT_INSET;
+  const maxSurfaceOffset =
+    contentAnchor - WORKTREE_CARD__SURFACE_MARGIN_PX - EDGE_ALIGNED_CARD__MIN_CONTENT_PADDING_PX;
   return Math.min(
-    getWorktreeCardSurfaceInset({ isGrouped, groupDepth }),
-    Math.max(0, maxSurfaceInset),
+    getWorktreeCardSurfaceOffset({ isGrouped, groupDepth }),
+    Math.max(0, maxSurfaceOffset),
   );
 }
 
-export function getWorktreeCardSurfaceInset({ isGrouped, groupDepth }: RowDepths): number {
+export function getWorktreeCardSurfaceOffset({ isGrouped, groupDepth }: RowDepths): number {
   return isGrouped
     ? getProjectGroupHeaderPaddingLeft(groupDepth) - PROJECT_GROUP_HEADER_BASE_PADDING
     : 0;
 }
 
-export function getFlushWorktreeCardPaddingLeft(
+export function getEdgeAlignedWorktreeCardPaddingLeft(
   contentIndent: number,
-  applyNewCardStyleStatusLaneOffset = false,
+  applyNewCardStyleStatusIndicatorColumnOffset = false,
 ): number {
-  const pullback =
-    FLUSH_CARD_CONTENT_PULLBACK +
-    (applyNewCardStyleStatusLaneOffset ? NEW_CARD_STYLE_STATUS_LANE_EXTRA_PULLBACK : 0);
+  const indentationReduction =
+    EDGE_ALIGNED_CARD__CONTENT_INDENTATION_REDUCTION_PX +
+    (applyNewCardStyleStatusIndicatorColumnOffset
+      ? NEW_CARD_STYLE_STATUS_INDICATOR_COLUMN__EXTRA_INDENTATION_REDUCTION_PX
+      : 0);
   return contentIndent > 0
-    ? Math.max(FLUSH_CARD_MIN_CONTENT_INSET, contentIndent - pullback)
-    : FLUSH_CARD_MIN_CONTENT_INSET;
+    ? Math.max(EDGE_ALIGNED_CARD__MIN_CONTENT_PADDING_PX, contentIndent - indentationReduction)
+    : EDGE_ALIGNED_CARD__MIN_CONTENT_PADDING_PX;
 }
 
 export function getFolderWorkspaceRowGeometry({
@@ -101,27 +112,27 @@ export function getFolderWorkspaceRowGeometry({
   isFolderBackedWorkspaceChild,
   isGrouped,
   groupDepth,
-  lineageDepth,
-}: FolderRowInput): { surfaceInset: number; cardContentIndent: number } {
+  worktreeHierarchyDepth,
+}: FolderRowInput): { surfaceOffset: number; cardContentIndent: number } {
   if (experimentalNewWorktreeCardStyle && isFolderBackedWorkspaceChild) {
     const parentGroupDepth = Math.max(0, clampDepth(groupDepth) - 1);
     const contentAnchor = getWorktreeCardContentIndent({
       isGrouped: true,
       groupDepth: parentGroupDepth,
-      lineageDepth: 0,
+      worktreeHierarchyDepth: 0,
     });
-    const surfaceInset = getWorktreeCardSurfaceInset({
+    const surfaceOffset = getWorktreeCardSurfaceOffset({
       isGrouped: true,
       groupDepth: parentGroupDepth,
     });
-    return { surfaceInset, cardContentIndent: Math.max(0, contentAnchor - surfaceInset) };
+    return { surfaceOffset, cardContentIndent: Math.max(0, contentAnchor - surfaceOffset) };
   }
 
   const contentIndent = isFolderBackedWorkspaceChild
     ? getFolderWorkspaceCardContentIndent({ groupDepth })
-    : getWorktreeCardContentIndent({ isGrouped, groupDepth, lineageDepth });
-  const surfaceInset = isFolderBackedWorkspaceChild
-    ? getFolderWorkspaceCardSurfaceInset({ isGrouped: true, groupDepth })
-    : getWorktreeCardSurfaceInset({ isGrouped, groupDepth });
-  return { surfaceInset, cardContentIndent: Math.max(0, contentIndent - surfaceInset) };
+    : getWorktreeCardContentIndent({ isGrouped, groupDepth, worktreeHierarchyDepth });
+  const surfaceOffset = isFolderBackedWorkspaceChild
+    ? getFolderWorkspaceCardSurfaceOffset({ isGrouped: true, groupDepth })
+    : getWorktreeCardSurfaceOffset({ isGrouped, groupDepth });
+  return { surfaceOffset, cardContentIndent: Math.max(0, contentIndent - surfaceOffset) };
 }

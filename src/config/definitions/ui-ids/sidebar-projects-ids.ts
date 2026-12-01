@@ -37,3 +37,5 @@ export const SIDEBAR_PROJECTS__WORKSPACE_GROUP_MENU_ID_PREFIX =
 export const SIDEBAR_PROJECTS__NEW_WORKSPACE_ID_PREFIX = "sidebar-projects--new-workspace-";
 export const SIDEBAR_PROJECTS__WORKSPACE_LIST_ID = "sidebar-projects--workspace-list";
 export const SIDEBAR_PROJECTS__WORKSPACE_CONTENT_ID = "sidebar-projects--workspace-content";
+export const SIDEBAR_PROJECTS__WORKSPACE_AGENT_ITEM_ID_PREFIX =
+  "sidebar-projects--workspace-agent-item-";

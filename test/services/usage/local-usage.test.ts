@@ -7,7 +7,7 @@ import { join } from "node:path";
 import {
   formatTokens,
   parseClaudeStatusLine,
-  probeLocal,
+  checkLocalUsage,
 } from "../../../src/services/usage/local-usage.js";
 import type { ExecFn, ExecResult, UsageReading } from "../../../src/services/usage/usage.js";
 
@@ -50,7 +50,7 @@ const opencodeDb = (rows: FreeUsageRow[]) => {
   return {
     home,
     reading: async (): Promise<UsageReading> => {
-      const found = (await probeLocal(shellExec(home), new Set(["opencode"]))).find(
+      const found = (await checkLocalUsage(shellExec(home), new Set(["opencode"]))).find(
         (r) => r.provider === "opencode",
       );
       assert.ok(found);
@@ -142,7 +142,7 @@ test("formatTokens keeps the bar short", () => {
   assert.equal(formatTokens(2400000), "2.4M");
 });
 
-test("probeLocal shows an expired codex window as 0% as static 0% / 5h", async () => {
+test("checkLocalUsage shows an expired codex window as 0% as static 0% / 5h", async () => {
   const now = Math.floor(Date.now() / 1000);
   const codex = JSON.stringify({
     primary: { window_minutes: 300, used_percent: 34, resets_at: now - 60 },
@@ -152,7 +152,7 @@ test("probeLocal shows an expired codex window as 0% as static 0% / 5h", async (
     code: 0,
     stdout: script.includes(".codex") ? codex : "",
   });
-  const codexReading = (await probeLocal(exec)).find((r) => r.provider === "codex");
+  const codexReading = (await checkLocalUsage(exec)).find((r) => r.provider === "codex");
   assert.ok(codexReading);
   const [five, week] = codexReading.buckets;
   assert.equal(five.usedPercent, 0);
@@ -177,7 +177,7 @@ test("Codex uses an older session until the newest has rate limits", async () =>
     utimesSync(older, 1, 1);
     const exec = shellExec(home);
     const percentage = async () =>
-      (await probeLocal(exec, new Set(["codex"])))[0]?.buckets[0].usedPercent;
+      (await checkLocalUsage(exec, new Set(["codex"])))[0]?.buckets[0].usedPercent;
     assert.equal(await percentage(), 23);
     writeFileSync(newer, limits(45) + "\n");
     assert.equal(await percentage(), 45);
@@ -278,7 +278,7 @@ test("opencode reads inactive only for a reset window with no free-model use", a
   }
 });
 
-test("probeLocal skips providers whose CLI is not installed", async () => {
+test("checkLocalUsage skips providers whose CLI is not installed", async () => {
   const ran: string[] = [];
   const exec: ExecFn = async (_c, [, script]) => {
     ran.push(
@@ -286,7 +286,7 @@ test("probeLocal skips providers whose CLI is not installed", async () => {
     );
     return { code: 0, stdout: "" };
   };
-  await probeLocal(exec, new Set(["opencode"]));
+  await checkLocalUsage(exec, new Set(["opencode"]));
   assert.deepEqual(ran, ["opencode"]);
 });
 
@@ -298,7 +298,7 @@ test("the claude and codex probes print nothing when signed out", async () => {
         resolve({ code: e ? 1 : 0, stdout }),
       ),
     );
-  const rows = await probeLocal(exec, new Set(["claude", "codex"]));
+  const rows = await checkLocalUsage(exec, new Set(["claude", "codex"]));
   assert.deepEqual(
     rows.map((r) => r.provider),
     [],
@@ -326,7 +326,7 @@ test("a claude API snapshot with object-shaped limits adds the per-model windows
       },
     },
   });
-  const rows = await probeLocal(
+  const rows = await checkLocalUsage(
     async (_c, [, script]) => ({
       code: 0,
       stdout: script.includes("security") ? stdout : "",
@@ -360,15 +360,15 @@ test("live windows keep the API's per-model windows and skip them for bedrock", 
     ],
   };
   const objectApi = { limits: { seven_day_fable: { used_percentage: 12, resets_at: future } } };
-  const probe = (api: unknown) =>
-    probeLocal(
+  const check = (api: unknown) =>
+    checkLocalUsage(
       async (_c, [, script]) => ({
         code: 0,
         stdout: script.includes("security") ? JSON.stringify({ live, api }) : "",
       }),
       new Set(["claude"]),
     );
-  const [withArray] = await probe(arrayApi);
+  const [withArray] = await check(arrayApi);
   assert.deepEqual(
     withArray.buckets.map((b) => [b.id, b.label, b.usedPercent]),
     [
@@ -377,12 +377,12 @@ test("live windows keep the API's per-model windows and skip them for bedrock", 
       ["model", "Fable", 5],
     ],
   );
-  const [withBedrock] = await probe({ bedrock: true, limits: {} });
+  const [withBedrock] = await check({ bedrock: true, limits: {} });
   assert.deepEqual(
     withBedrock.buckets.map((b) => b.id),
     ["5h", "7d"],
   );
-  const [withObject] = await probe(objectApi);
+  const [withObject] = await check(objectApi);
   assert.deepEqual(
     withObject.buckets.map((b) => [b.id, b.label]),
     [
@@ -393,14 +393,17 @@ test("live windows keep the API's per-model windows and skip them for bedrock", 
   );
 });
 
-test("a probe that throws or prints broken JSON reads as nothing signed in", async () => {
-  const thrown = await probeLocal(
+test("a check that throws or prints broken JSON reads as nothing signed in", async () => {
+  const thrown = await checkLocalUsage(
     async () => {
       throw Error("no shell");
     },
     new Set(["claude"]),
   );
   assert.deepEqual(thrown, []);
-  const broken = await probeLocal(async () => ({ code: 0, stdout: "{bad" }), new Set(["claude"]));
+  const broken = await checkLocalUsage(
+    async () => ({ code: 0, stdout: "{bad" }),
+    new Set(["claude"]),
+  );
   assert.deepEqual(broken, []);
 });

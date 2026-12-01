@@ -5,21 +5,28 @@ import { packModLocalImportsPlugin } from "../../src/tooling/pack-mod-local-impo
 const root = "/workspace";
 const rows = [
   ["mods/orca-a/main.js", { source: "src/components/orca-a/main.ts", packId: "orca-a-main" }],
-  ["mods/orca-a/panel-motion.js", { source: "src/shared/panel-motion.ts", packId: "panel-motion" }],
+  [
+    "mods/orca-a/right-sidebar-motion.js",
+    { source: "src/shared/right-sidebar-motion.ts", packId: "right-sidebar-motion" },
+  ],
   ["mods/orca-b/main.js", { source: "src/components/orca-b/main.ts", packId: "orca-b-main" }],
-  ["mods/orca-b/panel-motion.js", { source: "src/shared/panel-motion.ts", packId: "panel-motion" }],
+  [
+    "mods/orca-b/right-sidebar-motion.js",
+    { source: "src/shared/right-sidebar-motion.ts", packId: "right-sidebar-motion" },
+  ],
 ] as const;
 
 it("rewrites canonical shared imports to each consumer mod copy", () => {
   const plugin = packModLocalImportsPlugin({ rows, root });
-  const code = 'import { panelFrame } from "../../shared/panel-motion.js";\nexport { panelFrame };';
+  const code =
+    'import { rightSidebarFrame } from "../../shared/right-sidebar-motion.js";\nexport { rightSidebarFrame };';
   assert.equal(
     plugin.renderChunk(code, { fileName: "typed/orca-a-main.js" }),
-    'import { panelFrame } from "./panel-motion.js";\nexport { panelFrame };',
+    'import { rightSidebarFrame } from "./right-sidebar-motion.js";\nexport { rightSidebarFrame };',
   );
   assert.equal(
     plugin.renderChunk(code, { fileName: "typed/orca-b-main.js" }),
-    'import { panelFrame } from "./panel-motion.js";\nexport { panelFrame };',
+    'import { rightSidebarFrame } from "./right-sidebar-motion.js";\nexport { rightSidebarFrame };',
   );
 });
 
@@ -33,18 +40,19 @@ it("rewrites Pack chunk ids to their mod-local delivered filenames", () => {
       },
     ],
     [
-      "mods/orca-right-sidebar-header/panel-gating.js",
+      "mods/orca-right-sidebar-header/right-sidebar-tool-gating.js",
       {
-        source: "src/composables/right-sidebar/panel-gating.ts",
-        packId: "orca-right-sidebar-header-panel-gating",
+        source: "src/composables/right-sidebar/right-sidebar-tool-gating.ts",
+        packId: "orca-right-sidebar-header-right-sidebar-tool-gating",
       },
     ],
   ] as const;
   const plugin = packModLocalImportsPlugin({ rows: featureRows, root });
-  const code = 'import { visibleTools } from "./orca-right-sidebar-header-panel-gating.js";';
+  const code =
+    'import { visibleTools } from "./orca-right-sidebar-header-right-sidebar-tool-gating.js";';
   assert.equal(
     plugin.renderChunk(code, { fileName: "typed/orca-right-sidebar-header-main.js" }),
-    'import { visibleTools } from "./panel-gating.js";',
+    'import { visibleTools } from "./right-sidebar-tool-gating.js";',
   );
 });
 
@@ -93,7 +101,7 @@ it("leaves external and unmigrated local imports unchanged", () => {
 
 it("fails closed if a canonical source has no generated copy for the consumer mod", () => {
   const plugin = packModLocalImportsPlugin({ rows: rows.slice(0, 3), root });
-  const code = 'import { panelFrame } from "../../shared/panel-motion.js";';
+  const code = 'import { rightSidebarFrame } from "../../shared/right-sidebar-motion.js";';
   assert.throws(
     () => plugin.renderChunk(code, { fileName: "typed/orca-b-main.js" }),
     /no generated output in mod orca-b/,
@@ -120,16 +128,16 @@ it("outputSpecifier throws when a source resolves to multiple mod-local paths", 
     ["mods/orca-a/main.js", { source: "src/components/orca-a/main.ts", packId: "orca-a-main" }],
     ["mods/orca-b/main.js", { source: "src/components/orca-a/main.ts", packId: "orca-a-main" }],
     [
-      "mods/orca-a/panel-motion.js",
-      { source: "src/shared/panel-motion.ts", packId: "panel-motion" },
+      "mods/orca-a/right-sidebar-motion.js",
+      { source: "src/shared/right-sidebar-motion.ts", packId: "right-sidebar-motion" },
     ],
     [
-      "mods/orca-b/shared/panel-motion.js",
-      { source: "src/shared/panel-motion.ts", packId: "panel-motion" },
+      "mods/orca-b/shared/right-sidebar-motion.js",
+      { source: "src/shared/right-sidebar-motion.ts", packId: "right-sidebar-motion" },
     ],
   ] as const;
   const plugin = packModLocalImportsPlugin({ rows: ambiguousRows, root });
-  const code = 'import { panelFrame } from "../../shared/panel-motion.js";';
+  const code = 'import { rightSidebarFrame } from "../../shared/right-sidebar-motion.js";';
   assert.throws(
     () => plugin.renderChunk(code, { fileName: "typed/orca-a-main.js" }),
     /resolves to different mod-local paths/,

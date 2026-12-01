@@ -1,3 +1,7 @@
+import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "./keyboard.js";
+import { forkTabName } from "./fork-tab-name.js";
+import { HERDR__COMMAND_ID } from "./herdr-commands.js";
+import { AGENT_HANDOFF_SPECS } from "./agent-catalog.js";
 import { HANDOFF__COPY_PROMPT_BUTTON_ID, HANDOFF__DIALOG_CLOSE_BUTTON_ID, HANDOFF__DIALOG_ID, HANDOFF__START_ACTION_BUTTON_ID, HANDOFF__TARGET_AGENT_SELECTION_ITEM_ID_PREFIX } from "./handoff-ids.js";
 import { copyText } from "./clip.js";
 import { DialogButton } from "./dialog-button.js";
@@ -5,52 +9,14 @@ import { buildAgentSessionContinuationPrompt, buildAgentSessionForkPrompt } from
 import { HANDOFF__COPY_CLOSE_DELAY_MS } from "./context-handoff.js";
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { agents, closeOverlay, exec, hc, knownAgents, panes, props, run, spaces, theme } from "herdr";
+import { agents, closeOverlay, hc, knownAgents, panes, props, run, spaces, theme } from "herdr";
 
                                                        
-const AGENT_CATALOG = [
-	{
-		id: "claude",
-		name: "Claude Code",
-		run: ["claude"]
-	},
-	{
-		id: "opencode",
-		name: "OpenCode",
-		run: ["opencode"]
-	},
-	{
-		id: "codex",
-		name: "Codex",
-		run: ["codex"]
-	},
-	{
-		id: "pi",
-		name: "Pi",
-		run: ["pi"]
-	},
-	{
-		id: "gemini",
-		name: "Gemini",
-		run: ["gemini"]
-	},
-	{
-		id: "agy",
-		name: "Antigravity",
-		run: ["agy"]
-	},
-	{
-		id: "cursor",
-		name: "Cursor Agent",
-		run: ["cursor-agent"]
-	},
-	{
-		id: "aider",
-		name: "Aider",
-		run: ["aider"]
-	}
-];
-const FORK_TAB_FALLBACK_NAME = "Session Fork";
+const AGENT_CATALOG = AGENT_HANDOFF_SPECS.map((spec) => ({
+	id: spec.id,
+	name: spec.name,
+	run: [...spec.run]
+}));
 const overlayId = () => props()?.overlay;
 var HandoffDialog = class extends View {
 	handle;
@@ -70,7 +36,10 @@ var HandoffDialog = class extends View {
 	copied = false;
 	busy = false;
 	statusMessage = "";
+	copyCloseTimer = null;
+	closed = false;
 	init(_props, cx) {
+		this.closed = false;
 		this.handle = cx.focus_handle();
 		this.handle.focus();
 		this.loading = true;
@@ -86,6 +55,11 @@ var HandoffDialog = class extends View {
 		this.resolveSource();
 		this.startCapture(cx);
 		if (this.action === "handoff") this.loadAgentCatalog(cx);
+	}
+	close() {
+		this.closed = true;
+		this.copyCloseTimer?.cancel();
+		this.copyCloseTimer = null;
 	}
 	resolveSource() {
 		const pane = panes().find((x) => x.pane === this.paneId || x.terminal === this.terminal);
@@ -108,6 +82,7 @@ var HandoffDialog = class extends View {
 		cx.spawn(async (taskCx) => {
 			try {
 				const entries = await knownAgents({ on: this.sourceMachine });
+				if (this.closed) return;
 				const previous = this.agentCatalog[this.selectedAgentIndex]?.id;
 				this.agentCatalog = entries.filter((agent) => agent.installed && agent.run?.length).map((agent) => ({
 					id: agent.key,
@@ -121,8 +96,10 @@ var HandoffDialog = class extends View {
 			} catch {
 				this.statusMessage = "Agent discovery unavailable; using standard launch commands";
 			} finally {
-				this.loadingAgents = false;
-				taskCx.notify();
+				if (!this.closed) {
+					this.loadingAgents = false;
+					taskCx.notify();
+				}
 			}
 		});
 	}
@@ -133,6 +110,7 @@ var HandoffDialog = class extends View {
 		}
 		cx.spawn(async (taskCx) => {
 			const res = await hc(["read", this.terminal]).catch(() => null);
+			if (this.closed) return;
 			this.capturedText = res && res.code === 0 && res.stdout ? res.stdout : "";
 			this.loading = false;
 			taskCx.notify();
@@ -163,7 +141,9 @@ var HandoffDialog = class extends View {
 		this.copied = true;
 		this.statusMessage = "Prompt copied to clipboard";
 		cx.notify();
-		cx.timer.after(600, () => {
+		this.copyCloseTimer?.cancel();
+		this.copyCloseTimer = cx.timer.after(600, () => {
+			this.copyCloseTimer = null;
 			closeOverlay(overlayId());
 		});
 	}
@@ -175,7 +155,7 @@ var HandoffDialog = class extends View {
 		this.busy = true;
 		cx.notify();
 		const prompt = this.getContinuationPrompt();
-		run("tab.new", {
+		run(HERDR__COMMAND_ID.tabNew, {
 			name: `${targetAgent.name} (Handoff)`,
 			...this.sourceSpaceId ? { space: this.sourceSpaceId } : {},
 			folder: this.cwd || void 0,
@@ -189,19 +169,13 @@ var HandoffDialog = class extends View {
 		this.busy = true;
 		cx.notify();
 		const prompt = this.getForkPrompt();
-		const name = await this.forkTabName();
-		run("tab.new", {
+		const name = await forkTabName(this.cwd);
+		run(HERDR__COMMAND_ID.tabNew, {
 			name,
 			folder: this.cwd || void 0,
 			task: prompt || void 0
 		});
 		closeOverlay(overlayId());
-	}
-	async forkTabName() {
-		if (!this.cwd) return FORK_TAB_FALLBACK_NAME;
-		if ((await exec("git", ["rev-parse", "--show-toplevel"], { cwd: this.cwd }).catch(() => null))?.code !== 0) return FORK_TAB_FALLBACK_NAME;
-		const branchRes = await exec("git", ["branch", "--show-current"], { cwd: this.cwd }).catch(() => null);
-		return `Fork: ${(branchRes?.code === 0 ? branchRes.stdout.trim() : "main") || "session"}-fork`;
 	}
 	render(_cx) {
 		const t = theme();

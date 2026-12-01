@@ -1,55 +1,7 @@
 import { normalizePermissions } from "./permissions.js";
-import { FULL_ROWS, VISIBLE_ROWS, viewportHeight } from "./list-viewport.js";
+import { AGENT_DEFINITIONS, isAgentKey } from "./agent-catalog.js";
 
                                        
-const BUILTIN_DEFAULTS = {
-	claude: ["claude"],
-	codex: ["codex", "--no-daemon"],
-	pi: ["pi"],
-	opencode: ["opencode"],
-	cursor: ["agent"],
-	copilot: ["copilot"],
-	amp: ["amp"],
-	gemini: ["gemini"],
-	grok: ["grok"],
-	antigravity: ["agy"],
-	boldcreate: ["boldcreate"],
-	empryo: ["empryo"],
-	swival: ["swival"],
-	crush: ["crush"],
-	"dsh-tui": ["dsh-tui"],
-	goose: ["goose"],
-	hermes: ["hermes"],
-	kimi: ["kimi"],
-	kiro: ["kiro-cli"],
-	omp: ["omp"],
-	pig: ["pig"],
-	qoder: ["qodercli"]
-};
-const HOMEPAGES = {
-	claude: "https://code.claude.com/docs",
-	codex: "https://github.com/openai/codex",
-	pi: "https://pi.dev",
-	opencode: "https://opencode.ai/docs/cli/",
-	cursor: "https://cursor.com/cli",
-	copilot: "https://docs.github.com/en/copilot/how-tos/set-up/install-copilot-cli",
-	amp: "https://ampcode.com/manual#install",
-	gemini: "https://github.com/google-gemini/gemini-cli",
-	grok: "https://x.ai/cli",
-	antigravity: "https://antigravity.google/docs/cli-overview",
-	boldcreate: "https://docs.boldcreate.ai/cli/getting-started/installation",
-	empryo: "https://empryo.com/docs/installation",
-	swival: "https://github.com/Swival/swival#quick-start",
-	pig: "https://www.pi-in-go.dev/install/",
-	crush: "https://github.com/charmbracelet/crush",
-	"dsh-tui": "https://github.com/ccch1mneyyy/dsh-TUI#quick-start",
-	goose: "https://goose-docs.ai/docs/quickstart/",
-	hermes: "https://hermes-agent.nousresearch.com/docs/",
-	kimi: "https://www.kimi.com/code/docs/en/kimi-code-cli/getting-started.html",
-	kiro: "https://kiro.dev/docs/cli/",
-	omp: "https://omp.sh",
-	qoder: "https://docs.qoder.com/cli/overview"
-};
 const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
 const SAFE_ARG = /^[A-Za-z0-9_@%+=:,./-]+$/;
 function quoteArg(arg) {
@@ -108,13 +60,13 @@ function programsTextError(text) {
 	return "error" in parsed ? parsed.error : null;
 }
 function defaultRun(key) {
-	return hasOwn(BUILTIN_DEFAULTS, key) ? [...BUILTIN_DEFAULTS[key]] : null;
+	return isAgentKey(key) ? [...AGENT_DEFINITIONS[key].defaultRun] : null;
 }
 function isBuiltinAgent(key) {
-	return hasOwn(BUILTIN_DEFAULTS, key);
+	return isAgentKey(key);
 }
 function homepageFor(key) {
-	return HOMEPAGES[key] ?? null;
+	return isAgentKey(key) ? AGENT_DEFINITIONS[key].homepage : null;
 }
 function isRecord(value) {
 	return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -248,55 +200,5 @@ function serializeManagerConfig(disabled, permissions = {
 	};
 	return `${JSON.stringify(root, null, 2)}\n`;
 }
-function splitInventory(agents, disabled =                 new Set()) {
-	const withEnabled = (agents ?? []).map((agent) => ({
-		...agent,
-		enabled: Boolean(agent.installed) && !disabled.has(agent.key)
-	}));
-	return {
-		installed: withEnabled.filter((agent) => agent.installed),
-		available: withEnabled.filter((agent) => !agent.installed)
-	};
-}
-function applyFreshInstalled(agents, freshByKey) {
-	return (agents ?? []).map((agent) => freshByKey.has(agent.key) ? {
-		...agent,
-		installed: freshByKey.get(agent.key)
-	} : agent);
-}
-function isFish(shellPath) {
-	return /(^|[/\\])fish$/.test(String(shellPath ?? ""));
-}
-const LIST_ROW_HEIGHT = 56;
-const LIST_HEADER_HEIGHT = 42;
-const LIST_VISIBLE_ROWS = VISIBLE_ROWS;
-function listViewportHeight(rowCount, expanded = false) {
-	return rowCount > 5 || expanded ? viewportHeight(5 + 1, 56) + 2 : null;
-}
-function commandPathScript(shellPath) {
-	if (isFish(shellPath)) return "command -v -- $argv[1]";
-	return "command -v -- \"$1\"";
-}
-function parseCommandPath(stdout) {
-	return String(stdout ?? "").split("\n").map((part) => part.trim()).find((part) => part.startsWith("/")) ?? null;
-}
-function commandCheckScript(shellPath) {
-	if (isFish(shellPath)) return "for c in $argv; if command -v -- $c >/dev/null 2>&1; printf 'HERDRAM:1\\n'; else; printf 'HERDRAM:0\\n'; end; end";
-	return "for c in \"$@\"; do if command -v -- \"$c\" >/dev/null 2>&1; then printf 'HERDRAM:1\\n'; else printf 'HERDRAM:0\\n'; fi; done";
-}
-function checkArgs(shellPath, script, commands, interactive = true) {
-	const args = [interactive ? "-lic" : "-lc", script];
-	if (!isFish(shellPath)) args.push("herdr-agent-manager");
-	for (const command of commands) args.push(command);
-	return args;
-}
-function parseCommandCheck(stdout, expected) {
-	const values = String(stdout ?? "").split("\n").filter((line) => line.startsWith("HERDRAM:")).map((line) => line.slice(8).trim()).map((value) => value === "1");
-	if (values.length !== expected) throw new Error(`install check answered ${values.length} of ${expected} commands`);
-	return values;
-}
-function checkCommands(agents) {
-	return (agents ?? []).map((agent) => agent.run[0]);
-}
 
-export { BUILTIN_DEFAULTS, HOMEPAGES, LIST_HEADER_HEIGHT, LIST_ROW_HEIGHT, LIST_VISIBLE_ROWS, applyFreshInstalled, argsEditable, argsFromText, argsToText, checkArgs, checkCommands, commandCheckScript, commandPathScript, createRunOverrideReader, defaultRun, draftRun, formatArgv, homepageFor, isBuiltinAgent, isFish, listViewportHeight, parseCommandCheck, parseCommandPath, parseManagerConfig, programsTextError, programsUpdate, quoteArg, readRunOverride, serializeManagerConfig, splitInventory, validateDraft, validateExecutable, writeRunOverride, writeRunOverrides };
+export { argsEditable, argsFromText, argsToText, createRunOverrideReader, defaultRun, draftRun, formatArgv, homepageFor, isBuiltinAgent, parseManagerConfig, programsTextError, programsUpdate, quoteArg, readRunOverride, serializeManagerConfig, validateDraft, validateExecutable, writeRunOverride, writeRunOverrides };

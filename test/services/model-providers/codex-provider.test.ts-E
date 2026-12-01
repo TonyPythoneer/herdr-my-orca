@@ -163,7 +163,7 @@ test("slugId makes a unique, safe id", () => {
   assert.equal(slugId("oMLX", ["omlx"]), "omlx-2");
   assert.equal(slugId("   ", []), "provider");
   assert.equal(slugId("constructor", []), "constructor-2");
-  assert.equal(slugId("None", []), "none-2", "none is the flyout's word for no provider");
+  assert.equal(slugId("None", []), "none-2", "none is the popup's word for no provider");
   assert.equal(slugId("My Server!", ["my-server"]), "my-server-2");
 });
 

@@ -28,6 +28,9 @@ const entries = Object.fromEntries(
 );
 
 export default defineConfig({
+  staged: {
+    '*.{ts,tsx,js,jsx}': 'vp lint --fix',
+  },
   lint: {
     categories: { correctness: "off" },
     rules: {

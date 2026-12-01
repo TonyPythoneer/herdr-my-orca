@@ -1,5 +1,6 @@
+import { MOD__ORCA_RIGHT_SIDEBAR_PLACEHOLDERS_ID } from "./mod-ids.js";
 import { RIGHT_SIDEBAR_PLACEHOLDERS__GAP_ID_PREFIX } from "./right-sidebar-placeholders-ids.js";
-import { panelFrame } from "./panel-motion.js";
+import { rightSidebarFrame } from "./right-sidebar-motion.js";
 import { themeColor } from "./theme-color.js";
 import { RIGHT_SIDEBAR_PLACEHOLDERS__TEXT_SIZE_PX } from "./right-sidebar-placeholders-layout.js";
 import { View, div, svg } from "gpui-kit";
@@ -7,7 +8,7 @@ import { v_flex } from "gpui-base";
 import { props, theme } from "herdr";
 
                                                                     
-const MOD_NAME = "orca-right-sidebar-placeholders";
+const MOD_NAME = MOD__ORCA_RIGHT_SIDEBAR_PLACEHOLDERS_ID;
 const ASSET_DIR = "mods/orca-assets";
 const DEFAULT_TAB = "checks";
 const GAPS = {
@@ -43,9 +44,9 @@ function gapFor(tab) {
 function iconAsset(icon) {
 	return ICON_ASSETS[icon] ?? `${ASSET_DIR}/${icon}.svg`;
 }
-var PanelGap = class extends View {
+var RightSidebarPlaceholders = class extends View {
 	render() {
-		return panelFrame(this.renderBody());
+		return rightSidebarFrame(this.renderBody());
 	}
 	renderBody() {
 		const t = theme();
@@ -55,4 +56,4 @@ var PanelGap = class extends View {
 	}
 };
 
-export { PanelGap as default };
+export { RightSidebarPlaceholders as default };

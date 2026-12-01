@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import NewMenu from "../../../src/components/new-tab-menu/native-new-tab-menu.js";
+import NewTabMenu from "../../../src/components/new-tab-menu/native-new-tab-menu.js";
 import type { AgentRow } from "../../../src/components/new-tab-menu/rows.js";
 
 type Job = (cx: unknown) => unknown;
@@ -45,7 +45,7 @@ function context() {
   return { cx, jobs };
 }
 
-test("orca-tab-dropdown falls back to Herdr after the manager inventory expires", async () => {
+test("orca-new-tab-menu falls back to Herdr after the manager inventory expires", async () => {
   const known: AgentRow = { key: "codex", installed: false, run: ["codex"] };
   const fresh: AgentRow = { key: "codex", installed: true, run: ["/custom/codex"] };
   const shared = new Map<string, unknown>([
@@ -59,7 +59,7 @@ test("orca-tab-dropdown falls back to Herdr after the manager inventory expires"
   };
   host.known = [known];
 
-  const first = new NewMenu();
+  const first = new NewTabMenu();
   const firstContext = context();
   first.init({}, firstContext.cx as never);
   for (const job of firstContext.jobs) await job(firstContext.cx);
@@ -70,7 +70,7 @@ test("orca-tab-dropdown falls back to Herdr after the manager inventory expires"
   now = 121000;
   assert.deepEqual(first.currentState().agents, [known]);
 
-  const reopened = new NewMenu();
+  const reopened = new NewTabMenu();
   const reopenedContext = context();
   reopened.init({}, reopenedContext.cx as never);
   assert.deepEqual(reopened.currentState().agents, [known]);

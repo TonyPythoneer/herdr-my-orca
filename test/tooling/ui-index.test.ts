@@ -40,7 +40,7 @@ it("display names resolve to the canonical mod entry", () => {
     ["Header", "orca-header", "src/components/header/native-tab-bar.ts"],
     [
       "Agent Launch Options",
-      "orca-agent-flyout",
+      "orca-agent-launch-options",
       "src/components/agent-launch/native-agent-launch-options.ts",
     ],
     [
@@ -58,12 +58,15 @@ it("display names resolve to the canonical mod entry", () => {
 });
 
 it("mod test discovery includes tests for shared manifest sources", () => {
-  const tests = index.mods["orca-agent-flyout"].tests;
+  const tests = index.mods["orca-agent-launch-options"].tests;
   for (const test of [
     "test/components/agent-launch/agent-config-view.test.ts",
-    "test/components/agent-launch/flyout.behavior.test.ts",
+    "test/components/agent-launch/agent-launch-options.behavior.test.ts",
   ]) {
-    assert.ok(tests.includes(test), `${test} should be discoverable from orca-agent-flyout`);
+    assert.ok(
+      tests.includes(test),
+      `${test} should be discoverable from orca-agent-launch-options`,
+    );
   }
 });
 
@@ -107,7 +110,12 @@ it("a DialogButton call site names its id and label for the index", () => {
 });
 
 it("the shared control names are one list, used by both the reader and the audit", () => {
-  assert.deepEqual(SHARED_CONTROLS, ["IconButton", "DialogButton"]);
+  assert.deepEqual(SHARED_CONTROLS, [
+    "IconButton",
+    "DialogButton",
+    "ToggleSwitch",
+    "SettingsToggleSwitch",
+  ]);
 });
 
 it("the removed new-workspace IconButton is absent from the index", () => {
@@ -132,14 +140,13 @@ it("a migrated feature mod points at registered TypeScript sources and tests", (
   assert.equal(header.file, "src/components/right-sidebar/native-right-sidebar-header.ts");
   assert.deepEqual(index.mods["orca-right-sidebar-header"].files, [
     "src/components/right-sidebar/native-right-sidebar-header.ts",
-    "src/composables/right-sidebar/panel-gating.ts",
-    "src/composables/right-sidebar/panel-views.ts",
+    "src/composables/right-sidebar/right-sidebar-tool-gating.ts",
   ]);
   assert.deepEqual(index.mods["orca-right-sidebar-header"].tests, [
     "test/components/header/golden.test.ts",
     "test/components/right-sidebar/main.test.ts",
-    "test/composables/right-sidebar/panel-gating.test.ts",
-    "test/composables/right-sidebar/panel-views.test.ts",
+    "test/composables/right-sidebar/right-sidebar-tool-gating.test.ts",
+    "test/composables/right-sidebar/right-sidebar-tool-views.test.ts",
     "test/config/definitions/layout-ids.test.ts",
   ]);
 });
@@ -182,15 +189,15 @@ it("keeps declared feature paths rooted at their source folder beside Pack sourc
 });
 
 it("layout pages name the mod they mount", () => {
-  const agents = index.pages.find((page) => page.node === "agent-settings");
+  const agents = index.pages.find((page) => page.node === "agent-settings-page");
   assert.deepEqual(
     { mod: agents.mod, stack: agents.stack },
-    { mod: "orca-agent-settings", stack: "center-stack" },
+    { mod: "orca-agent-settings", stack: "main-content" },
   );
-  const terminals = index.pages.find((page) => page.node === "terminals");
+  const terminals = index.pages.find((page) => page.node === "terminal-page");
   assert.deepEqual(
     { mod: terminals.mod, stack: terminals.stack },
-    { mod: null, stack: "center-stack" },
+    { mod: null, stack: "main-content" },
   );
 });
 
@@ -429,18 +436,18 @@ it("find returns canonical src sources before delivered copies for migrated ids"
   }
 });
 
-it("the agent launch flyout's canonical entry is the native TypeScript source built into its main.js", () => {
-  const mod = index.mods["orca-agent-flyout"];
+it("the agent launch popup's canonical entry is the native TypeScript source built into its main.js", () => {
+  const mod = index.mods["orca-agent-launch-options"];
   assert.deepEqual(canonicalModEntry(ROOT, mod), {
     source: "src/components/agent-launch/native-agent-launch-options.ts",
-    output: "mods/orca-agent-flyout/main.js",
+    output: "mods/orca-agent-launch-options/main.js",
   });
 });
 
 it("a delivered-only New Tab Menu ID has no canonical definition, so exact lookup misses it", () => {
   assert.equal(findEntity(index, "tab-dropdown--popup"), null);
   const [closest] = searchIndex(index, "tab-dropdown--popup", 5);
-  assert.equal(closest?.file, "mods/orca-tab-dropdown/tab-dropdown-ids.js");
+  assert.equal(closest?.file, "mods/orca-new-tab-menu/tab-dropdown-ids.js");
 });
 
 it("the historical mod-owner map points only to surviving canonical owners", () => {
@@ -449,4 +456,17 @@ it("the historical mod-owner map points only to surviving canonical owners", () 
   ) as Record<string, string>;
   for (const [legacy, owner] of Object.entries(owners))
     assert.ok(existsSync(join(ROOT, owner)), `${legacy} points to missing owner ${owner}`);
+});
+
+it("a fully expanded runtime id resolves to the control that builds its template", () => {
+  const hit = findEntity(index, "agent-settings--agent-enable-switch-claude");
+  assert.equal(hit?.file, "src/components/left-sidebar/agent-list-view.ts");
+  assert.equal(findEntity(index, "agent-settings--no-such-control-claude"), null);
+});
+
+it("the sidebar enable switch is indexed as a control through the shared ToggleSwitch", () => {
+  const item = index.components.find((entry) => entry.name === "AgentAvailabilitySwitch");
+  assert.equal(item?.kind, "control");
+  assert.deepEqual(item?.roles, ["switch"]);
+  assert.ok(item?.ids.some((id) => id.startsWith("agent-settings--agent-enable-switch-")));
 });

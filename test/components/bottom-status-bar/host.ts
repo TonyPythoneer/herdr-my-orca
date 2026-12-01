@@ -3,7 +3,9 @@ import {
   setAgentConfigRuntime,
   type AgentConfigHandler,
 } from "../../support/agent-config-runtime.js";
+import assert from "node:assert/strict";
 import { recordedElement } from "../../stubs/gpui-recording.js";
+import { duplicateRecordedIds } from "../recorded-ids.js";
 import type { Cx } from "../../../src/services/worktrees/follow-terminal.js";
 import type { UsageBucket, UsageReading } from "../../../src/services/usage/usage.js";
 
@@ -129,7 +131,9 @@ export function handler(key: string, id?: string): AgentConfigHandler[1] | undef
 }
 
 export function treeOf(value: unknown): string {
-  return JSON.stringify((value as { __node?: unknown }).__node ?? value);
+  const tree = (value as { __node?: unknown }).__node ?? value;
+  assert.deepEqual(duplicateRecordedIds(tree), []);
+  return JSON.stringify(tree);
 }
 
 export function gpuiKit() {
@@ -180,7 +184,10 @@ export function herdr() {
     spaces: () => world.spaces,
     theme: () => world.theme,
     updates: () => world.updates,
-    watchFolder: (path: string) => world.watch(path),
+    watchFolder: (path: string) => {
+      const watch = world.watch(path);
+      return "cancel" in watch ? watch : Object.assign(watch, { cancel: () => undefined });
+    },
   };
 }
 

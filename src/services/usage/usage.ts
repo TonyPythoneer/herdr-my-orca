@@ -1,3 +1,10 @@
+import {
+  USAGE__ANTIGRAVITY_CHECK_TIMEOUT_MS,
+  USAGE__OMP_CHECK_TIMEOUT_MS,
+  USAGE__SESSION_WINDOW_MINUTES,
+  USAGE__WEEKLY_WINDOW_MINUTES,
+} from "../../config/system-settings/usage-policy.js";
+
 export type ExecResult = { code: number; stdout: string };
 export type ExecFn = (
   command: string,
@@ -29,8 +36,6 @@ export type UsageReading = {
   gatewayKey?: string;
 };
 
-const WEEKLY_WINDOW_MINUTES = 10080;
-const SESSION_WINDOW_MINUTES = 300;
 const MINUTE_MS = 60000;
 
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -38,7 +43,7 @@ export const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const field = (value: unknown, key: string): unknown => (isRecord(value) ? value[key] : undefined);
 
-const raw = <T>(value: unknown, fallback: T): T => (value ?? fallback) as T;
+const raw = <T>(value: unknown, defaultValue: T): T => (value ?? defaultValue) as T;
 
 export function clampUsedPercent(pct: unknown): number {
   if (typeof pct !== "number" || Number.isNaN(pct)) return 0;
@@ -46,8 +51,8 @@ export function clampUsedPercent(pct: unknown): number {
 }
 
 export function windowMinutesFor(window: unknown): number | null {
-  if (window === "weekly") return WEEKLY_WINDOW_MINUTES;
-  if (window === "5h") return SESSION_WINDOW_MINUTES;
+  if (window === "weekly") return USAGE__WEEKLY_WINDOW_MINUTES;
+  if (window === "5h") return USAGE__SESSION_WINDOW_MINUTES;
   return null;
 }
 
@@ -61,8 +66,8 @@ export function shortenGroup(group: unknown): string {
 }
 
 export function formatWindowLabel(windowMinutes: number): string {
-  if (windowMinutes === 10080) return "wk";
-  if (windowMinutes === 300) return "5h";
+  if (windowMinutes === USAGE__WEEKLY_WINDOW_MINUTES) return "wk";
+  if (windowMinutes === USAGE__SESSION_WINDOW_MINUTES) return "5h";
   if (windowMinutes === 60) return "1h";
   if (windowMinutes < 60) return `${windowMinutes}m`;
   if (windowMinutes % (60 * 24 * 7) === 0) return `${windowMinutes / (60 * 24 * 7)}wk`;
@@ -75,7 +80,7 @@ type PoolWindow = { windowMinutes: number; name?: string };
 
 export function formatPoolWindowName(bucket: PoolWindow): string {
   if (bucket.windowMinutes > 0) {
-    if (bucket.windowMinutes === WEEKLY_WINDOW_MINUTES) return "wk";
+    if (bucket.windowMinutes === USAGE__WEEKLY_WINDOW_MINUTES) return "wk";
     return formatWindowLabel(bucket.windowMinutes);
   }
   return (bucket.name ?? "").replace(/\s*limit remaining$/i, "").trim();
@@ -217,7 +222,7 @@ async function runCommand(
   throw first;
 }
 
-export async function probeAntigravity(
+export async function checkAntigravityUsage(
   execFn: ExecFn,
   homeDir: string | null = null,
 ): Promise<UsageReading> {
@@ -227,7 +232,7 @@ export async function probeAntigravity(
       homeDir,
       "agy",
       ["-p", "/usage", "--output-format", "json", "--print-timeout", "20s"],
-      25000,
+      USAGE__ANTIGRAVITY_CHECK_TIMEOUT_MS,
     );
     if (res.code === 0 && res.stdout) {
       const parsed = parseAntigravityOutput(res.stdout);
@@ -239,12 +244,18 @@ export async function probeAntigravity(
   return { provider: "antigravity", status: "error", label: "Refresh failed", buckets: [] };
 }
 
-export async function probeOmp(
+export async function checkOmpUsage(
   execFn: ExecFn,
   homeDir: string | null = null,
 ): Promise<UsageReading[]> {
   try {
-    const res = await runCommand(execFn, homeDir, "omp", ["usage", "--json"], 60000);
+    const res = await runCommand(
+      execFn,
+      homeDir,
+      "omp",
+      ["usage", "--json"],
+      USAGE__OMP_CHECK_TIMEOUT_MS,
+    );
     if (res.code === 0 && res.stdout) {
       return parseOmpUsage(res.stdout) ?? [];
     }
@@ -252,7 +263,7 @@ export async function probeOmp(
   return [];
 }
 
-export async function probeAllProviders(deps?: {
+export async function checkAllProviderUsage(deps?: {
   exec?: ExecFn;
   home?: string | null;
 }): Promise<{ providers: UsageReading[] }> {
@@ -260,8 +271,8 @@ export async function probeAllProviders(deps?: {
   const homeDir = deps?.home ?? null;
 
   const [antigravity, omp] = await Promise.all([
-    probeAntigravity(execFn, homeDir),
-    probeOmp(execFn, homeDir),
+    checkAntigravityUsage(execFn, homeDir),
+    checkOmpUsage(execFn, homeDir),
   ]);
   return { providers: [antigravity, ...omp] };
 }

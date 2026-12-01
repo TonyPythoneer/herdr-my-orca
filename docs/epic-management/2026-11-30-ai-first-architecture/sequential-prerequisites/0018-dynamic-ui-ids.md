@@ -2,14 +2,16 @@
 
 ## Status
 
-- [ ] Doing
-- [ ] Done
+- [x] Doing
+  - <Claude Code | Sonnet 5.5 | Unknown | 2026-12-01T13:00+08:00>
+- [x] Done
+  - Integrated into refactor/ai-first-ui-architecture, 2026-12-01 (local fast-forward; not pushed). Native validation NOT RUN. `mods/orca-sidebar-projects/cards.js` is unmanaged legacy (#37), not edited.
 
 ## Metadata
 
-- Worktree:
-- Branch:
-- Base:
+- Worktree: /Users/tonyyang/git/herdr-my-orca/.worktrees/2026-11-30-ai-first-architecture/0018-dynamic-ui-ids
+- Branch: epic/2026-11-30-ai-first-architecture/0018-dynamic-ui-ids
+- Base: 6d45412cdd40a15455829aff95e5023210bc218a
 - Target: refactor/ai-first-ui-architecture
 
 ## Scope
@@ -42,7 +44,7 @@
 
 ## Expected output
 
-- [ ] Complete delivery outcome
+- [x] Complete delivery outcome
   - Given the task's Scope, current Source and existing behavior
   - When the final candidate is implemented and verified against the full task contract
   - Then Every dynamic action ID uses a canonical action-specific prefix plus stable domain identity; New Tab Menu exact required IDs and every listed surface audited. No generic scope builders, array-index or translated-label IDs. Tests prove sorting/filtering/insertion/removal stability, collision avoidance and independent controls; reverse-golden mapping and classification agree.
@@ -62,7 +64,7 @@
   - When the implementer and verifier exercise dynamic IDs across sorting, filtering, insertion, removal and simultaneously rendered controls
   - Then no applicable instances remain of translated labels used as runtime identities.
 
-- [ ] Eliminate ambiguous action identifiers.
+- [x] Eliminate ambiguous action identifiers.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier exercise dynamic IDs across sorting, filtering, insertion, removal and simultaneously rendered controls
   - Then no applicable instances remain of ambiguous action identifiers.
@@ -77,32 +79,32 @@
   - When the implementer and verifier exercise dynamic IDs across sorting, filtering, insertion, removal and simultaneously rendered controls
   - Then every dynamic ID consumes a complete canonical semantic prefix.
 
-- [ ] Ensure stable identities survive sorting.
+- [x] Ensure stable identities survive sorting.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier exercise dynamic IDs across sorting, filtering, insertion, removal and simultaneously rendered controls
   - Then stable identities survive sorting.
 
-- [ ] Ensure stable identities survive filtering.
+- [x] Ensure stable identities survive filtering.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier exercise dynamic IDs across sorting, filtering, insertion, removal and simultaneously rendered controls
   - Then stable identities survive filtering.
 
-- [ ] Ensure stable identities survive insertion and removal.
+- [x] Ensure stable identities survive insertion and removal.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier exercise dynamic IDs across sorting, filtering, insertion, removal and simultaneously rendered controls
   - Then stable identities survive insertion and removal.
 
-- [ ] Ensure simultaneously rendered copies cannot collide.
+- [x] Ensure simultaneously rendered copies cannot collide.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier exercise dynamic IDs across sorting, filtering, insertion, removal and simultaneously rendered controls
   - Then simultaneously rendered copies cannot collide.
 
-- [ ] Ensure agents, providers, and global selection cannot collide.
+- [x] Ensure agents, providers, and global selection cannot collide.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier exercise dynamic IDs across sorting, filtering, insertion, removal and simultaneously rendered controls
   - Then agents, providers, and global selection cannot collide.
 
-- [ ] Ensure independently actionable controls have distinct IDs.
+- [x] Ensure independently actionable controls have distinct IDs.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier exercise dynamic IDs across sorting, filtering, insertion, removal and simultaneously rendered controls
   - Then independently actionable controls have distinct IDs.

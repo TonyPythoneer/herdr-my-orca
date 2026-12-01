@@ -1,3 +1,8 @@
+import { MOD__ORCA_WORKSPACE_SETTINGS_ID } from "../../config/definitions/mod-ids.js";
+import {
+  KEYBOARD__ENTER_KEY,
+  KEYBOARD__ESCAPE_KEY,
+} from "../../config/system-settings/keyboard.js";
 import {
   WORKSPACE_OPTIONS__OPTION_ID_PREFIX,
   WORKSPACE_SETTINGS__ADD_PROJECT_BUTTON_ID,
@@ -122,7 +127,7 @@ type NavTheme = {
   accent_foreground: Color;
 };
 type NavNode = { id?: string; children?: NavNode[]; size?: { px?: number } };
-const ROW = {
+const SETTINGS_ROW_KIND = {
   label: "label",
   heading: "heading",
   separator: "separator",
@@ -138,7 +143,7 @@ const ROW = {
   project: "project",
   projectClear: "projectClear",
 } as const;
-type RowKind = (typeof ROW)[keyof typeof ROW];
+type RowKind = (typeof SETTINGS_ROW_KIND)[keyof typeof SETTINGS_ROW_KIND];
 type Row = {
   kind: RowKind;
   text?: string;
@@ -162,7 +167,7 @@ const PAGE = {
   projectOrder: "projectOrder",
 } as const;
 const WORKSPACE_OPTIONS_MENU = "workspace-options";
-const SELF_MOD = "orca-workspace-settings";
+const SELF_MOD = MOD__ORCA_WORKSPACE_SETTINGS_ID;
 const PICKER_MOD = "picker";
 const LEFT_SIDEBAR_ID = "left-sidebar";
 const LEFT_SIDEBAR_OPEN_PX_KEY = "left-sidebar.openPx";
@@ -213,18 +218,18 @@ const GROUP_BY_CHOICES: Choice[] = [
 ];
 
 const NON_NAV_KINDS: ReadonlySet<RowKind> = new Set<RowKind>([
-  ROW.separator,
-  ROW.label,
-  ROW.heading,
-  ROW.gap,
-  ROW.groupby,
+  SETTINGS_ROW_KIND.separator,
+  SETTINGS_ROW_KIND.label,
+  SETTINGS_ROW_KIND.heading,
+  SETTINGS_ROW_KIND.gap,
+  SETTINGS_ROW_KIND.groupby,
 ]);
 const CHECK_KINDS: ReadonlySet<RowKind> = new Set<RowKind>([
-  ROW.radio,
-  ROW.host,
-  ROW.hostAll,
-  ROW.project,
-  ROW.toggle,
+  SETTINGS_ROW_KIND.radio,
+  SETTINGS_ROW_KIND.host,
+  SETTINGS_ROW_KIND.hostAll,
+  SETTINGS_ROW_KIND.project,
+  SETTINGS_ROW_KIND.toggle,
 ]);
 
 function readTheme(): NavTheme {
@@ -410,19 +415,19 @@ function hostPatch(row: Row, o: Options): Partial<Options> | null {
 }
 
 const OPTION_PATCH: Partial<Record<RowKind, (row: Row, o: Options) => Partial<Options> | null>> = {
-  [ROW.toggle]: (row, o) => {
+  [SETTINGS_ROW_KIND.toggle]: (row, o) => {
     const key = row.key as OptionKey;
     return { [key]: !o[key] };
   },
-  [ROW.radio]: (row) => {
+  [SETTINGS_ROW_KIND.radio]: (row) => {
     const key = row.key as OptionKey;
     return { [key]: row.value };
   },
-  [ROW.groupby]: (row) => ({ groupBy: row.value as string }),
-  [ROW.hostAll]: () => ({ visibleWorkspaceHostIds: null }),
-  [ROW.host]: hostPatch,
-  [ROW.projectClear]: () => ({ filterRepoIds: [] }),
-  [ROW.project]: (row, o) => {
+  [SETTINGS_ROW_KIND.groupby]: (row) => ({ groupBy: row.value as string }),
+  [SETTINGS_ROW_KIND.hostAll]: () => ({ visibleWorkspaceHostIds: null }),
+  [SETTINGS_ROW_KIND.host]: hostPatch,
+  [SETTINGS_ROW_KIND.projectClear]: () => ({ filterRepoIds: [] }),
+  [SETTINGS_ROW_KIND.project]: (row, o) => {
     const project = row.project as string;
     return {
       filterRepoIds: o.filterRepoIds.includes(project)
@@ -433,20 +438,20 @@ const OPTION_PATCH: Partial<Record<RowKind, (row: Row, o: Options) => Partial<Op
 };
 
 function staticRow(row: Row, t: NavTheme): NativeElement | null {
-  if (row.kind === ROW.separator)
+  if (row.kind === SETTINGS_ROW_KIND.separator)
     return div()
       .mx(WORKSPACE_SETTINGS__SEPARATOR_HORIZONTAL_MARGIN_PX)
       .my(WORKSPACE_SETTINGS__SEPARATOR_VERTICAL_MARGIN_PX)
       .h(WORKSPACE_SETTINGS__SEPARATOR_HEIGHT_PX)
       .bg(t.border);
-  if (row.kind === ROW.label)
+  if (row.kind === SETTINGS_ROW_KIND.label)
     return div()
       .px(WORKSPACE_SETTINGS__LABEL_HORIZONTAL_PADDING_PX)
       .pt(WORKSPACE_SETTINGS__LABEL_TOP_PADDING_PX)
       .text_size(WORKSPACE_SETTINGS__LABEL_TEXT_SIZE_PX)
       .text_color(t.foreground)
       .child(row.text as string);
-  if (row.kind === ROW.heading)
+  if (row.kind === SETTINGS_ROW_KIND.heading)
     return div()
       .px(WORKSPACE_SETTINGS__HEADING_HORIZONTAL_PADDING_PX)
       .pt(WORKSPACE_SETTINGS__HEADING_TOP_PADDING_PX)
@@ -460,7 +465,7 @@ function staticRow(row: Row, t: NavTheme): NativeElement | null {
 
 function checkMark(row: Row): string {
   if (!row.checked) return "";
-  return row.kind === ROW.radio ? RADIO_MARK : CHECK_MARK;
+  return row.kind === SETTINGS_ROW_KIND.radio ? RADIO_MARK : CHECK_MARK;
 }
 
 function optionIdentity(row: Row): string {
@@ -479,9 +484,9 @@ function optionIdentity(row: Row): string {
 }
 
 const VALUE_TEXT: Partial<Record<RowKind, (row: Row) => string>> = {
-  [ROW.page]: (row) => `${row.value} ›`,
-  [ROW.action]: (row) => row.value as string,
-  [ROW.gap]: () => UNAVAILABLE_LABEL,
+  [SETTINGS_ROW_KIND.page]: (row) => `${row.value} ›`,
+  [SETTINGS_ROW_KIND.action]: (row) => row.value as string,
+  [SETTINGS_ROW_KIND.gap]: () => UNAVAILABLE_LABEL,
 };
 function valueText(row: Row): string {
   const format = VALUE_TEXT[row.kind];
@@ -489,19 +494,19 @@ function valueText(row: Row): string {
 }
 
 function heading(text: string): Row {
-  return { kind: ROW.heading, text };
+  return { kind: SETTINGS_ROW_KIND.heading, text };
 }
 
 function separator(): Row {
-  return { kind: ROW.separator };
+  return { kind: SETTINGS_ROW_KIND.separator };
 }
 
 function gap(label: string, note: string): Row {
-  return { kind: ROW.gap, label, note };
+  return { kind: SETTINGS_ROW_KIND.gap, label, note };
 }
 
 function toggle(key: OptionKey, label: string): Row {
-  return { kind: ROW.toggle, key, label };
+  return { kind: SETTINGS_ROW_KIND.toggle, key, label };
 }
 
 function showRows(o: Options, hostCount: number, projectCount: number): Row[] {
@@ -511,7 +516,7 @@ function showRows(o: Options, hostCount: number, projectCount: number): Row[] {
   if (showHosts || showProjects) rows.push(heading("Show"));
   if (showHosts)
     rows.push({
-      kind: ROW.page,
+      kind: SETTINGS_ROW_KIND.page,
       page: PAGE.hosts,
       label: "Hosts",
       value:
@@ -521,7 +526,7 @@ function showRows(o: Options, hostCount: number, projectCount: number): Row[] {
     });
   if (showProjects)
     rows.push({
-      kind: ROW.page,
+      kind: SETTINGS_ROW_KIND.page,
       page: PAGE.projects,
       label: PROJECTS_LABEL,
       value: o.filterRepoIds.length ? `${o.filterRepoIds.length} projects` : ALL_PROJECTS_LABEL,
@@ -530,13 +535,13 @@ function showRows(o: Options, hostCount: number, projectCount: number): Row[] {
 }
 
 function groupRows(): Row[] {
-  return [separator(), heading("Group by"), { kind: ROW.groupby }, separator()];
+  return [separator(), heading("Group by"), { kind: SETTINGS_ROW_KIND.groupby }, separator()];
 }
 
 function sortRows(o: Options): Row[] {
   const rows: Row[] = [
     {
-      kind: ROW.page,
+      kind: SETTINGS_ROW_KIND.page,
       page: PAGE.sort,
       label: "Worktree sort",
       value: labelOf(SORT_CHOICES, o.sortBy),
@@ -544,7 +549,7 @@ function sortRows(o: Options): Row[] {
   ];
   if (o.groupBy === "repo")
     rows.push({
-      kind: ROW.page,
+      kind: SETTINGS_ROW_KIND.page,
       page: PAGE.projectOrder,
       label: "Project sort",
       value: labelOf(PROJECT_ORDER_CHOICES, o.projectOrderBy),
@@ -584,10 +589,10 @@ function filterRows(): Row[] {
 
 function hostsPageRows(o: Options): Row[] {
   const all = o.visibleWorkspaceHostIds === null;
-  const rows: Row[] = [{ kind: ROW.hostAll, label: "All hosts", checked: all }];
+  const rows: Row[] = [{ kind: SETTINGS_ROW_KIND.hostAll, label: "All hosts", checked: all }];
   for (const h of workspaceHostChoices())
     rows.push({
-      kind: ROW.host,
+      kind: SETTINGS_ROW_KIND.host,
       host: h.id,
       label: h.label,
       checked: o.visibleWorkspaceHostIds === null || o.visibleWorkspaceHostIds.includes(h.id),
@@ -597,11 +602,15 @@ function hostsPageRows(o: Options): Row[] {
 
 function projectsPageRows(o: Options): Row[] {
   const rows: Row[] = [
-    { kind: ROW.projectClear, label: "Clear", disabled: o.filterRepoIds.length === 0 },
+    {
+      kind: SETTINGS_ROW_KIND.projectClear,
+      label: "Clear",
+      disabled: o.filterRepoIds.length === 0,
+    },
   ];
   for (const p of readProjectChoices())
     rows.push({
-      kind: ROW.project,
+      kind: SETTINGS_ROW_KIND.project,
       project: p.id,
       label: p.label,
       checked: o.filterRepoIds.includes(p.id),
@@ -613,7 +622,7 @@ function choicePageRows(o: Options, page: string): Row[] {
   const choices = page === PAGE.sort ? SORT_CHOICES : PROJECT_ORDER_CHOICES;
   const key: OptionKey = page === PAGE.sort ? "sortBy" : "projectOrderBy";
   return choices.map(([value, label]) => ({
-    kind: ROW.radio,
+    kind: SETTINGS_ROW_KIND.radio,
     key,
     value,
     label,
@@ -745,10 +754,10 @@ export default class Nav extends View {
           this.at = rows.indexOf(nav[next]);
         } else if (e.key === "home") this.at = rows.indexOf(nav[0]);
         else if (e.key === "end") this.at = rows.indexOf(nav[nav.length - 1]);
-        else if (e.key === "enter" || e.key === "space") {
+        else if (e.key === KEYBOARD__ENTER_KEY || e.key === "space") {
           const row = rows[this.at];
           if (row) this.act(row, eventCx);
-        } else if (e.key === "escape") closeOverlay(props()?.overlay);
+        } else if (e.key === KEYBOARD__ESCAPE_KEY) closeOverlay(props()?.overlay);
         else return;
         eventCx.notify();
       })
@@ -758,9 +767,9 @@ export default class Nav extends View {
   rootRows(): Row[] {
     const o = readOptions();
     return [
-      { kind: ROW.label, text: WORKSPACE_OPTIONS_LABEL },
+      { kind: SETTINGS_ROW_KIND.label, text: WORKSPACE_OPTIONS_LABEL },
       {
-        kind: ROW.action,
+        kind: SETTINGS_ROW_KIND.action,
         command: "refresh",
         label: "Refresh branches",
         value: ALL_PROJECTS_LABEL,
@@ -774,20 +783,20 @@ export default class Nav extends View {
 
   pageRows(page: string): Row[] {
     const o = readOptions();
-    const rows: Row[] = [{ kind: ROW.back, label: BACK_LABEL }];
+    const rows: Row[] = [{ kind: SETTINGS_ROW_KIND.back, label: BACK_LABEL }];
     if (page === PAGE.hosts) return [...rows, ...hostsPageRows(o)];
     if (page === PAGE.projects) return [...rows, ...projectsPageRows(o)];
     return [...rows, ...choicePageRows(o, page)];
   }
 
   act(row: Row, cx: Context): void {
-    if (row.kind === ROW.action) {
+    if (row.kind === SETTINGS_ROW_KIND.action) {
       run(`orca-sidebar-projects.${row.command}`);
       closeOverlay(props()?.overlay);
       return;
     }
-    if (row.kind === ROW.back || row.kind === ROW.page) {
-      this.page = row.kind === ROW.back ? null : row.page;
+    if (row.kind === SETTINGS_ROW_KIND.back || row.kind === SETTINGS_ROW_KIND.page) {
+      this.page = row.kind === SETTINGS_ROW_KIND.back ? null : row.page;
       this.at = -1;
       cx.notify();
       return;
@@ -799,15 +808,15 @@ export default class Nav extends View {
   }
 
   menuRow(row: Row, i: number, t: NavTheme): NativeElement {
-    if (row.kind === ROW.groupby) return this.groupToggle(readOptions(), t);
+    if (row.kind === SETTINGS_ROW_KIND.groupby) return this.groupToggle(readOptions(), t);
     return staticRow(row, t) ?? this.optionRow(row, i, t);
   }
 
   optionRow(row: Row, i: number, t: NavTheme): NativeElement {
     const current = this.at === i;
-    const disabled = row.kind === ROW.gap || Boolean(row.disabled);
+    const disabled = row.kind === SETTINGS_ROW_KIND.gap || Boolean(row.disabled);
     return h_flex()
-      .when(row.kind !== ROW.gap, (el) =>
+      .when(row.kind !== SETTINGS_ROW_KIND.gap, (el) =>
         el.id(`${WORKSPACE_OPTIONS__OPTION_ID_PREFIX}${optionIdentity(row)}`),
       )
       .h(WORKSPACE_SETTINGS__OPTION_ROW_HEIGHT_PX)

@@ -1,15 +1,17 @@
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
-  TAB_BAR__SCROLL_EPSILON_PX,
   TAB_BAR__MIN_SCROLL_STEP_PX,
+  TAB_BAR__SCROLL_EPSILON_PX,
+} from "../../../src/config/ui-settings/header/tab-bar.js";
+import {
   clampTabBarScroll,
   revealTabBarSlot,
   tabBarActiveSlot,
   tabBarArrowState,
-  tabBarCanDock,
+  tabBarCanStickActiveTab,
   tabBarContentWidth,
-  tabBarDockedLeft,
+  tabBarStickyActiveTabLeft,
   tabBarMaxScroll,
   tabBarOffset,
   tabBarScrollStep,
@@ -40,7 +42,7 @@ test("content width and offsets come from every tab, so the track never shrinks"
   );
 });
 
-test("Test A: the active tab docks left and later tabs keep scrolling to the real end", () => {
+test("Test A: the active tab sticks left and later tabs keep scrolling to the real end", () => {
   const activeIndex = 3;
   const start = slotAt(0, activeIndex);
   assert.equal(start.visualLeft, VIEWPORT - TAB_WIDTH);
@@ -49,19 +51,19 @@ test("Test A: the active tab docks left and later tabs keep scrolling to the rea
   const half = slotAt(300, activeIndex);
   assert.equal(half.naturalLeft, 300);
   assert.equal(half.visualLeft, 300);
-  assert.equal(half.docked, false, "nothing is sticky while the tab is still on screen");
+  assert.equal(half.stickyActiveTab, false, "nothing is sticky while the tab is still on screen");
 
   const pinned = slotAt(600, activeIndex);
   assert.equal(pinned.visualLeft, 0);
   assert.equal(pinned.naturalLeft, 0);
-  assert.equal(pinned.docked, false, "touching the edge is not yet a dock");
+  assert.equal(pinned.stickyActiveTab, false, "touching the edge is not yet sticky");
 
   for (let scrollLeft = 601; scrollLeft <= maxScrollLeft; scrollLeft += 37) {
     const slot = slotAt(scrollLeft, activeIndex);
     assert.equal(slot.visualLeft, 0, `pinned at the left edge at scrollLeft=${scrollLeft}`);
-    assert.equal(slot.docked, true);
+    assert.equal(slot.stickyActiveTab, true);
     assert.equal(slot.side, "start");
-    assert.equal(slot.maxScrollLeft, maxScrollLeft, "docking never changes the scroll limits");
+    assert.equal(slot.maxScrollLeft, maxScrollLeft, "sticking never changes the scroll limits");
     const arrows = tabBarArrowState(scrollLeft, VIEWPORT, contentWidth);
     assert.equal(arrows.rightDisabled, scrollLeft >= maxScrollLeft - TAB_BAR__SCROLL_EPSILON_PX);
   }
@@ -72,12 +74,12 @@ test("Test A: the active tab docks left and later tabs keep scrolling to the rea
   assert.equal(lastTabRightEdge, VIEWPORT);
 });
 
-test("Test B: the active tab docks right and earlier tabs keep scrolling to the real start", () => {
+test("Test B: the active tab sticks right and earlier tabs keep scrolling to the real start", () => {
   const activeIndex = 6;
   const pinnedAtEnd = slotAt(0, activeIndex);
   assert.equal(pinnedAtEnd.naturalLeft, 1200);
   assert.equal(pinnedAtEnd.visualLeft, VIEWPORT - TAB_WIDTH);
-  assert.equal(pinnedAtEnd.docked, true);
+  assert.equal(pinnedAtEnd.stickyActiveTab, true);
   assert.equal(pinnedAtEnd.side, "end");
 
   for (let scrollLeft = 0; scrollLeft < 800; scrollLeft += 41) {
@@ -94,13 +96,13 @@ test("Test B: the active tab docks right and earlier tabs keep scrolling to the 
   const inView = slotAt(800, activeIndex);
   assert.equal(inView.naturalLeft, 400);
   assert.equal(inView.visualLeft, 400);
-  assert.equal(inView.docked, false, "back inside the viewport it scrolls normally again");
+  assert.equal(inView.stickyActiveTab, false, "back inside the viewport it scrolls normally again");
 
   assert.equal(tabBarArrowState(0, VIEWPORT, contentWidth).leftDisabled, true);
   assert.equal(tabBarArrowState(500, VIEWPORT, contentWidth).leftDisabled, false);
 });
 
-test("Test C: reversing direction leaves the dock without a jump", () => {
+test("Test C: reversing direction leaves the sticky active tab without a jump", () => {
   const activeIndex = 3;
   const positions: ReturnType<typeof slotAt>[] = [];
   for (let scrollLeft = 900; scrollLeft >= 400; scrollLeft -= 25) {
@@ -109,15 +111,15 @@ test("Test C: reversing direction leaves the dock without a jump", () => {
   let previous = positions[0];
   for (const slot of positions.slice(1)) {
     const step = Math.abs(slot.visualLeft - previous.visualLeft);
-    assert.ok(step <= 25 + 0.5, `no jump when undocking (moved ${step}px)`);
+    assert.ok(step <= 25 + 0.5, `no jump when unsticking (moved ${step}px)`);
     previous = slot;
   }
   const last = positions[positions.length - 1];
-  assert.equal(last.docked, false);
+  assert.equal(last.stickyActiveTab, false);
   assert.equal(last.visualLeft, tabBarOffset(widths, activeIndex) - 400);
 });
 
-test("Test D: arrow states follow the track only, never the dock", () => {
+test("Test D: arrow states follow the track only, never the sticky active tab", () => {
   const at = (scrollLeft: number) => tabBarArrowState(scrollLeft, VIEWPORT, contentWidth);
 
   assert.deepEqual(at(0), {
@@ -177,18 +179,18 @@ test("selecting a tab scrolls the least amount that shows it", () => {
   assert.equal(revealTabBarSlot(800, VIEWPORT, contentWidth, 1000, 700), 1000);
 });
 
-test("docking needs room for a second tab, as in Orca", () => {
-  assert.equal(tabBarCanDock(VIEWPORT, TAB_WIDTH), true);
-  assert.equal(tabBarCanDock(VIEWPORT, 300), true);
-  assert.equal(tabBarCanDock(VIEWPORT, 301), false);
-  assert.equal(tabBarCanDock(0, TAB_WIDTH), false);
-  assert.equal(tabBarCanDock(VIEWPORT, 0), false);
-  assert.equal(tabBarDockedLeft(-400, VIEWPORT, 400), -400);
-  assert.equal(tabBarDockedLeft(-400, VIEWPORT, 200), 0);
-  assert.equal(tabBarDockedLeft(900, VIEWPORT, 200), VIEWPORT - TAB_WIDTH);
+test("sticking needs room for a second tab, as in Orca", () => {
+  assert.equal(tabBarCanStickActiveTab(VIEWPORT, TAB_WIDTH), true);
+  assert.equal(tabBarCanStickActiveTab(VIEWPORT, 300), true);
+  assert.equal(tabBarCanStickActiveTab(VIEWPORT, 301), false);
+  assert.equal(tabBarCanStickActiveTab(0, TAB_WIDTH), false);
+  assert.equal(tabBarCanStickActiveTab(VIEWPORT, 0), false);
+  assert.equal(tabBarStickyActiveTabLeft(-400, VIEWPORT, 400), -400);
+  assert.equal(tabBarStickyActiveTabLeft(-400, VIEWPORT, 200), 0);
+  assert.equal(tabBarStickyActiveTabLeft(900, VIEWPORT, 200), VIEWPORT - TAB_WIDTH);
 });
 
-test("a single tab or an empty tabBar has nothing to scroll and nothing to dock", () => {
+test("a single tab or an empty tabBar has nothing to scroll and nothing to sticky active tab", () => {
   const one = [TAB_WIDTH];
   const oneWidth = tabBarContentWidth(one);
   assert.equal(tabBarMaxScroll(VIEWPORT, oneWidth), 0);
@@ -200,7 +202,7 @@ test("a single tab or an empty tabBar has nothing to scroll and nothing to dock"
     activeOffset: 0,
     activeWidth: TAB_WIDTH,
   });
-  assert.equal(slot.docked, false);
+  assert.equal(slot.stickyActiveTab, false);
   assert.equal(slot.visualLeft, 0);
   const empty = tabBarActiveSlot({
     scrollLeft: 0,
@@ -209,5 +211,5 @@ test("a single tab or an empty tabBar has nothing to scroll and nothing to dock"
     activeOffset: 0,
     activeWidth: 0,
   });
-  assert.equal(empty.docked, false);
+  assert.equal(empty.stickyActiveTab, false);
 });

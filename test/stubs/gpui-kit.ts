@@ -4,7 +4,7 @@ const callsByElement = new WeakMap<object, Call[]>();
 import { agentConfigRuntime } from "../support/agent-config-runtime.js";
 import { recordedElement } from "./gpui-recording.js";
 
-function element(name: string, ...args: unknown[]): Builder {
+export function element(name: string, ...args: unknown[]): Builder {
   if (agentConfigRuntime()) return recordedElement(name, ...args) as unknown as Builder;
   const calls: Call[] = [];
   const record = { name, args };

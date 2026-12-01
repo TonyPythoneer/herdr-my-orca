@@ -67,7 +67,7 @@ jobs:
       - name: Install isolated herdr-app test stand-in
         run: |
           mkdir -p "$RUNNER_TEMP/bin"
-          printf '#!/bin/sh\nif [ "$#" -eq 2 ] && [ "$1" = do ] && [ "$2" = orca-status-bar.refresh ]; then echo "$@" >> "$RUNNER_TEMP/stub.log"; exit 0; fi\nexit 1\n' > "$RUNNER_TEMP/bin/herdr-app"
+          printf '#!/bin/sh\nif [ "$#" -eq 2 ] && [ "$1" = do ] && [ "$2" = orca-bottom-status-bar.refresh ]; then echo "$@" >> "$RUNNER_TEMP/stub.log"; exit 0; fi\nexit 1\n' > "$RUNNER_TEMP/bin/herdr-app"
           chmod +x "$RUNNER_TEMP/bin/herdr-app"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       # Some tests read the compiled typed modules; build them from source in this job first.
@@ -176,6 +176,70 @@ jobs:
             manifest.json
           if-no-files-found: error
           retention-days: 14
+
+  epic-progress:
+    name: Epic Progress
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Test Epic progress rendering
+        run: python3 -m unittest discover -s .agents/skills/epic-management/scripts -p 'test_ci_progress.py'
+      - name: Render Epic progress
+        id: epic-report
+        env:
+          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PREVIOUS_HEAD: ${{ github.event.before }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          python3 .agents/skills/epic-management/scripts/ci_progress.py --head "$PR_HEAD" --branch "$PR_BRANCH" --previous "$PREVIOUS_HEAD" --base "$PR_BASE" --output "$RUNNER_TEMP/epic-progress"
+          cat "$RUNNER_TEMP/epic-progress/epic-progress.md" >> "$GITHUB_STEP_SUMMARY"
+          if test -f "$RUNNER_TEMP/epic-progress/epic-progress.svg"; then
+            echo "matched=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "matched=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: steps.epic-report.outputs.matched == 'true'
+        id: epic-artifact
+        with:
+          name: epic-progress
+          path: ${{ runner.temp }}/epic-progress/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upsert one Epic progress comment
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/github-script@v7
+        env:
+          ARTIFACT_URL: ${{ steps.epic-artifact.outputs.artifact-url }}
+          EPIC_MATCHED: ${{ steps.epic-report.outputs.matched }}
+        with:
+          script: |
+            const fs = require('node:fs');
+            const marker = '<!-- herdr-epic-progress-report -->';
+            const {owner, repo} = context.repo;
+            const issue_number = context.issue.number;
+            const current = await github.rest.pulls.get({owner, repo, pull_number: issue_number});
+            if (current.data.state !== 'open' || current.data.head.sha !== context.payload.pull_request.head.sha) return;
+            const report = fs.readFileSync(process.env.RUNNER_TEMP + '/epic-progress/epic-progress.md', 'utf8');
+            const body = report + '\n[Visual progress report (SVG artifact)](' + process.env.ARTIFACT_URL + ')\n';
+            const comments = await github.paginate(github.rest.issues.listComments, {owner, repo, issue_number, per_page: 100});
+            const old = comments.find(c => c.user?.login === 'github-actions[bot]' && c.body?.startsWith(marker));
+            if (process.env.EPIC_MATCHED !== 'true') {
+              if (old) await github.rest.issues.deleteComment({owner, repo, comment_id: old.id});
+              return;
+            }
+            if (old) await github.rest.issues.updateComment({owner, repo, comment_id: old.id, body});
+            else await github.rest.issues.createComment({owner, repo, issue_number, body});
 
   gate:
     name: CI

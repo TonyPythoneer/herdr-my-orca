@@ -57,10 +57,12 @@ it("terminal actions focus and mutate the requested pane in order", () => {
 
 it("terminal reads keep bounded lines and return only usable output", async () => {
   const effects: unknown[] = [];
-  resetHost({ onHc: async (args) => {
-    effects.push(args);
-    return { code: 0, stdout: " output\n" };
-  } });
+  resetHost({
+    onHc: async (args) => {
+      effects.push(args);
+      return { code: 0, stdout: " output\n" };
+    },
+  });
 
   assert.equal(await copyContext("term"), "clean:output");
   assert.equal(await readTerminalBuffer("term"), " output\n");
@@ -71,7 +73,11 @@ it("terminal reads keep bounded lines and return only usable output", async () =
 
   resetHost({ onHc: async () => ({ code: 1, stdout: "ignored" }) });
   assert.equal(await readTerminalBuffer("term"), null);
-  resetHost({ onHc: async () => { throw new Error("unavailable"); } });
+  resetHost({
+    onHc: async () => {
+      throw new Error("unavailable");
+    },
+  });
   assert.equal(await copyContext("term"), null);
 });
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
-import NewMenu from "../../../src/components/new-tab-menu/native-new-tab-menu.ts";
+import NewTabMenu from "../../../src/components/new-tab-menu/native-new-tab-menu.ts";
 import { withLocalProgramRuns } from "../../../src/services/agent-launch/manager-config.js";
 import type { AgentRow } from "../../../src/components/new-tab-menu/rows.ts";
 
@@ -126,7 +126,7 @@ test("local inventory is ready after probes, managed commands launch only while 
   globals.__herdrChecking = () => false;
   globals.__herdrExec = async (command) => ({ code: command === "zsh" ? 0 : 1 });
   host.known = [{ ...agent, installed: true }];
-  const menu = new NewMenu();
+  const menu = new NewTabMenu();
   const { cx, jobs } = context();
   menu.init({}, cx as never);
   assert.deepEqual(menu.agentRows(), []);
@@ -155,8 +155,8 @@ test("local inventory is ready after probes, managed commands launch only while 
   assert.deepEqual(await withLocalProgramRuns([agent]), [{ ...agent, run: ["override"] }]);
 });
 
-test("flyout centers under the menu, then clamps to the viewport", () => {
-  const menu = new NewMenu();
+test("popup centers under the menu, then clamps to the viewport", () => {
+  const menu = new NewTabMenu();
   const agent: AgentRow = { key: "codex" };
   assert.equal(menu.agentLaunchOptionsAt(agent), "pointer");
   for (const [width, left, right, bottom, x, y] of [
@@ -177,7 +177,7 @@ test("a stale local inventory drops back to the family catalog, and a fresh one 
   globals.__herdrShared = (key) => (key === "agent-manager.inventory" ? inventory : undefined);
   globals.__herdrReadTextFile = async () => null;
   host.known = [known];
-  const menu = new NewMenu();
+  const menu = new NewTabMenu();
   const { cx, jobs } = context();
   menu.init({}, cx as never);
   for (const job of jobs) await job(cx);
@@ -189,7 +189,7 @@ test("a stale local inventory drops back to the family catalog, and a fresh one 
 });
 
 test("the picker lists model rows with a search filter and a Back row", () => {
-  const menu = new NewMenu();
+  const menu = new NewTabMenu();
   menu.modelSelection.select({ key: "gemini", name: "Gemini" }, 0);
   menu.modelSelection.state.filter = "flash";
   const rendered = JSON.stringify(collect(menu.render()));

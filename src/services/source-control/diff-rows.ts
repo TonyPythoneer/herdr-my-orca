@@ -8,7 +8,7 @@ import {
 const DIFF_HEADER = "diff --git ";
 const BLANK = " ";
 
-export const ROW = {
+export const DIFF_ROW_KIND = {
   file: "F",
   hunk: "@",
   added: "+",
@@ -49,21 +49,24 @@ export function diffRows(lines: string[]): DiffRow[] {
   let old = 0,
     next = 0;
   return lines.map((line): DiffRow => {
-    if (line.startsWith(DIFF_HEADER)) return { kind: ROW.file, text: diffFileLabel(line) };
+    if (line.startsWith(DIFF_HEADER))
+      return { kind: DIFF_ROW_KIND.file, text: diffFileLabel(line) };
     const match = /^@@ -(\d+)(?:,\d+)? \+(\d+)/.exec(line);
     if (match) {
       old = +match[1];
       next = +match[2];
-      return { kind: ROW.hunk, text: line };
+      return { kind: DIFF_ROW_KIND.hunk, text: line };
     }
     const kind = line[0];
-    if (kind === ROW.removed) return { kind, number: old++, text: untab(line.slice(1)) || BLANK };
-    if (kind === ROW.added) return { kind, number: next++, text: untab(line.slice(1)) || BLANK };
-    if (kind === ROW.context) {
+    if (kind === DIFF_ROW_KIND.removed)
+      return { kind, number: old++, text: untab(line.slice(1)) || BLANK };
+    if (kind === DIFF_ROW_KIND.added)
+      return { kind, number: next++, text: untab(line.slice(1)) || BLANK };
+    if (kind === DIFF_ROW_KIND.context) {
       old++;
       return { kind, number: next++, text: untab(line.slice(1)) || BLANK };
     }
-    return { kind: ROW.plain, text: line };
+    return { kind: DIFF_ROW_KIND.plain, text: line };
   });
 }
 

@@ -1,3 +1,4 @@
+import { duplicateRecordedIds } from "../recorded-ids.js";
 import { it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -19,7 +20,11 @@ vi.mock("gpui-kit", async () => {
 
 vi.mock("gpui-base", async () => {
   const { element } = await import("./recording.js");
-  return { h_flex: element("h_flex"), v_flex: element("v_flex") };
+  return {
+    h_flex: element("h_flex"),
+    v_flex: element("v_flex"),
+    Button: { new: (id: string) => element("Button")().id(id) },
+  };
 });
 
 vi.mock("herdr", async () => {
@@ -89,7 +94,9 @@ function scenario(name: string, o: ScenarioOptions = {}) {
   if (o.state) Object.assign(view, o.state);
   const trees = (o.steps ?? [() => {}]).map((step) => {
     step(view);
-    return nodeOf(view.render(cx));
+    const tree = nodeOf(view.render(cx));
+    assert.deepEqual(duplicateRecordedIds(JSON.parse(JSON.stringify(tree))), []);
+    return tree;
   });
   return { name, trees, log };
 }
@@ -98,8 +105,8 @@ const SPLIT: TestPane[] = [PANE, { ...PANE, pane: "other", terminal: "tty2", foc
 const SCENARIOS: Array<[string, ScenarioOptions]> = [
   ["focused single", {}],
   ["unfocused split", { panes: [{ ...PANE, focused: false }, SPLIT[1]] }],
-  ["focused split hovered", { panes: SPLIT, state: { hovered: true } }],
-  ["single hovered", { state: { hovered: true } }],
+  ["focused split hovered", { panes: SPLIT, state: { isHovered: true } }],
+  ["single hovered", { state: { isHovered: true } }],
   [
     "unnamed tab shows the pane title",
     { spaces: [{ tabs: [{ id: "tab", named: false, name: "x" }] }] },
@@ -107,9 +114,9 @@ const SCENARIOS: Array<[string, ScenarioOptions]> = [
   ["pane title missing", { panes: [{ ...PANE, title: "" }], spaces: [{ tabs: [{ id: "tab" }] }] }],
   ["tab not found", { spaces: [{ tabs: [] }] }],
   ["no pane", { props: { pane: "gone" } }],
-  ["crew chip with every status", { terminals: AGENT_GROUP_TERMINALS }],
+  ["agent group chip with every status", { terminals: AGENT_GROUP_TERMINALS }],
   [
-    "crew chip, only a manager",
+    "agent group chip, only a manager",
     {
       terminals: [
         { address: "tty", parent: "boss" },
@@ -117,13 +124,13 @@ const SCENARIOS: Array<[string, ScenarioOptions]> = [
       ],
     },
   ],
-  ["crew chip, one managed agent", { terminals: [member("c1", "done")], state: {} }],
+  ["agent group chip, one managed agent", { terminals: [member("c1", "done")], state: {} }],
   [
-    "unfocused with crew",
+    "unfocused with agent group",
     { terminals: AGENT_GROUP_TERMINALS, panes: [{ ...PANE, focused: false }, SPLIT[1]] },
   ],
   [
-    "header after the crew changes",
+    "header after the agent group changes",
     {
       terminals: AGENT_GROUP_TERMINALS,
       steps: [
@@ -134,7 +141,7 @@ const SCENARIOS: Array<[string, ScenarioOptions]> = [
       ],
     },
   ],
-  ["popup, crew", { terminals: AGENT_GROUP_TERMINALS, props: { overlay: "ov", pane: "p" } }],
+  ["popup, agent group", { terminals: AGENT_GROUP_TERMINALS, props: { overlay: "ov", pane: "p" } }],
   [
     "popup, managed only",
     {
@@ -145,7 +152,7 @@ const SCENARIOS: Array<[string, ScenarioOptions]> = [
       props: { overlay: "ov", pane: "p" },
     },
   ],
-  ["popup, empty crew", { props: { overlay: "ov", pane: "p" } }],
+  ["popup, empty agent group", { props: { overlay: "ov", pane: "p" } }],
   [
     "popup follows the focused pane",
     { terminals: AGENT_GROUP_TERMINALS, props: { overlay: "ov" } },
@@ -168,7 +175,7 @@ const SCENARIOS: Array<[string, ScenarioOptions]> = [
   ],
 ];
 
-const GOLDEN: string = "b3f6501c8cff6dc219ae76767c33c6140d525cc58833b71af3da5012d8126739";
+const GOLDEN: string = "118092474bbaa209c4c400ae4364cfc90871094df89c0af8f1cf79cb8f04a003";
 
 it("golden render over the pane header and popup states", () => {
   const text = SCENARIOS.map(([name, options]) =>

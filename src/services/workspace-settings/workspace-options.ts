@@ -1,3 +1,4 @@
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { machines, pickFolder, run, setShared, shared, spaces } from "herdr";
 
 export type Options = {
@@ -114,7 +115,7 @@ export function rememberProjectFolder(folder: string): void {
 
 export function openWorkspaceForProjectFolder(folder: string): void {
   rememberProjectFolder(folder);
-  run("space.new", { folder });
+  run(HERDR__COMMAND_ID.spaceNew, { folder });
 }
 
 export async function pickAndOpenWorkspaceForProjectFolder(): Promise<void> {

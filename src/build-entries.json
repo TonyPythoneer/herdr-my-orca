@@ -1,14 +1,14 @@
 {
   "entries": [
     {
-      "id": "orca-agent-flyout-main",
+      "id": "orca-agent-launch-options-main",
       "source": "src/components/agent-launch/native-agent-launch-options.ts",
-      "output": "mods/orca-agent-flyout/main.js"
+      "output": "mods/orca-agent-launch-options/main.js"
     },
     {
-      "id": "orca-agent-flyout-pi-provider",
+      "id": "orca-agent-launch-options-pi-provider",
       "source": "src/services/model-providers/pi-provider.ts",
-      "output": "mods/orca-agent-flyout/pi-provider.js"
+      "output": "mods/orca-agent-launch-options/pi-provider.js"
     },
     {
       "id": "orca-right-sidebar-placeholders-main",
@@ -41,14 +41,14 @@
       "output": "mods/orca-confirm/main.js"
     },
     {
-      "id": "orca-landing-main",
+      "id": "orca-welcome-page-main",
       "source": "src/components/welcome-page/native-welcome-page.ts",
-      "output": "mods/orca-landing/main.js"
+      "output": "mods/orca-welcome-page/main.js"
     },
     {
-      "id": "orca-float-workspace-main",
+      "id": "orca-floating-workspace-main",
       "source": "src/components/floating-workspace/native-floating-workspace.ts",
-      "output": "mods/orca-float-workspace/main.js"
+      "output": "mods/orca-floating-workspace/main.js"
     },
     {
       "id": "orca-split-menu-main",
@@ -73,7 +73,7 @@
     {
       "id": "scheduler",
       "source": "src/composables/bottom-navigation/scheduler.ts",
-      "output": "mods/orca-status-footer/scheduler.js"
+      "output": "mods/orca-bottom-navigation/scheduler.js"
     },
     {
       "id": "orca-tasks-main",
@@ -83,37 +83,32 @@
     {
       "id": "models",
       "source": "src/config/definitions/new-tab-models.ts",
-      "output": "mods/orca-tab-dropdown/models.js"
+      "output": "mods/orca-new-tab-menu/models.js"
     },
     {
       "id": "new-tab-menu-ui-settings",
       "source": "src/config/ui-settings/new-tab-menu.ts",
-      "output": "mods/orca-tab-dropdown/new-tab-menu.js"
+      "output": "mods/orca-new-tab-menu/new-tab-menu.js"
     },
     {
       "id": "new-tab-menu-assets",
       "source": "src/config/definitions/new-tab-menu-assets.ts",
-      "output": "mods/orca-tab-dropdown/new-tab-menu-assets.js"
+      "output": "mods/orca-new-tab-menu/new-tab-menu-assets.js"
     },
     {
       "id": "new-tab-menu-agent-catalog",
       "source": "src/composables/new-tab-menu/new-tab-menu-agent-catalog.ts",
-      "output": "mods/orca-tab-dropdown/new-tab-menu-agent-catalog.js"
+      "output": "mods/orca-new-tab-menu/new-tab-menu-agent-catalog.js"
     },
     {
       "id": "new-tab-menu-model-selection",
       "source": "src/composables/new-tab-menu/new-tab-menu-model-selection.ts",
-      "output": "mods/orca-tab-dropdown/new-tab-menu-model-selection.js"
+      "output": "mods/orca-new-tab-menu/new-tab-menu-model-selection.js"
     },
     {
       "id": "rows",
       "source": "src/components/new-tab-menu/rows.ts",
-      "output": "mods/orca-tab-dropdown/rows.js"
-    },
-    {
-      "id": "freebuff",
-      "source": "src/services/agent-launch/freebuff.ts",
-      "output": "mods/orca-tab-dropdown/freebuff.js"
+      "output": "mods/orca-new-tab-menu/rows.js"
     },
     {
       "id": "sidebar-top-main",
@@ -131,14 +126,9 @@
       "output": "mods/orca-right-sidebar-header/main.js"
     },
     {
-      "id": "orca-right-sidebar-header-panel-gating",
-      "source": "src/composables/right-sidebar/panel-gating.ts",
-      "output": "mods/orca-right-sidebar-header/panel-gating.js"
-    },
-    {
-      "id": "orca-right-sidebar-header-panel-views",
-      "source": "src/composables/right-sidebar/panel-views.ts",
-      "output": "mods/orca-right-sidebar-header/panel-views.js"
+      "id": "orca-right-sidebar-header-right-sidebar-tool-gating",
+      "source": "src/composables/right-sidebar/right-sidebar-tool-gating.ts",
+      "output": "mods/orca-right-sidebar-header/right-sidebar-tool-gating.js"
     },
     {
       "id": "diff-data",
@@ -171,6 +161,16 @@
       "output": "mods/orca-worktree/remove.js"
     },
     {
+      "id": "worktree-selection",
+      "source": "src/composables/worktree-selection/worktree-selection.ts",
+      "output": "mods/orca-worktree/worktree-selection.js"
+    },
+    {
+      "id": "repo-state",
+      "source": "src/services/worktrees/repo-state.ts",
+      "output": "mods/orca-worktree/repo-state.js"
+    },
+    {
       "id": "orca-worktree-main",
       "source": "src/components/worktree-dialog/native-worktree-dialog.ts",
       "output": "mods/orca-worktree/main.js"
@@ -196,9 +196,9 @@
       "output": "mods/orca-context-menu/constants.js"
     },
     {
-      "id": "orca-tab-dropdown-main",
+      "id": "orca-new-tab-menu-main",
       "source": "src/components/new-tab-menu/native-new-tab-menu.ts",
-      "output": "mods/orca-tab-dropdown/main.js"
+      "output": "mods/orca-new-tab-menu/main.js"
     },
     {
       "id": "orca-handoff-main",
@@ -211,14 +211,14 @@
       "output": "mods/orca-pane-header/main.js"
     },
     {
-      "id": "orca-status-footer-main",
+      "id": "orca-bottom-navigation-main",
       "source": "src/components/bottom-navigation/native-bottom-navigation.ts",
-      "output": "mods/orca-status-footer/main.js"
+      "output": "mods/orca-bottom-navigation/main.js"
     },
     {
-      "id": "orca-agent-settings-agent-rail",
+      "id": "orca-agent-settings-sidebar",
       "source": "src/components/agent-settings/agent-settings-sidebar.ts",
-      "output": "mods/orca-agent-settings/agent-rail.js"
+      "output": "mods/orca-agent-settings/agent-settings-sidebar.js"
     },
     {
       "id": "orca-agent-settings-install",
@@ -348,7 +348,7 @@
     {
       "id": "new-tab-menu-model-cache",
       "source": "src/services/new-tab-menu/model-cache.ts",
-      "output": "mods/orca-tab-dropdown/model-cache.js"
+      "output": "mods/orca-new-tab-menu/model-cache.js"
     },
     {
       "id": "workspace-settings-options",
@@ -356,29 +356,29 @@
       "output": "mods/orca-workspace-settings/workspace-options.js"
     },
     {
-      "id": "orca-status-bar-main",
+      "id": "orca-bottom-status-bar-main",
       "source": "src/components/bottom-status-bar/native-bottom-status-bar.ts",
-      "output": "mods/orca-status-bar/main.js"
+      "output": "mods/orca-bottom-status-bar/main.js"
     },
     {
-      "id": "orca-status-bar-gateway-usage",
+      "id": "orca-bottom-status-bar-gateway-usage",
       "source": "src/services/usage/gateway-usage.ts",
-      "output": "mods/orca-status-bar/gateway-usage.js"
+      "output": "mods/orca-bottom-status-bar/gateway-usage.js"
     },
     {
-      "id": "orca-status-bar-local-usage",
+      "id": "orca-bottom-status-bar-local-usage",
       "source": "src/services/usage/local-usage.ts",
-      "output": "mods/orca-status-bar/local-usage.js"
+      "output": "mods/orca-bottom-status-bar/local-usage.js"
     },
     {
-      "id": "orca-status-bar-usage",
+      "id": "orca-bottom-status-bar-usage",
       "source": "src/services/usage/usage.ts",
-      "output": "mods/orca-status-bar/usage.js"
+      "output": "mods/orca-bottom-status-bar/usage.js"
     },
     {
-      "id": "orca-status-bar-wt-follow",
+      "id": "orca-bottom-status-bar-wt-follow",
       "source": "src/services/worktrees/wt-follow.ts",
-      "output": "mods/orca-status-bar/wt-follow.js"
+      "output": "mods/orca-bottom-status-bar/wt-follow.js"
     },
     {
       "id": "orca-changes-main",
@@ -481,19 +481,19 @@
       "output": "mods/orca-changes/source-control-status-colors.js"
     },
     {
-      "id": "orca-status-bar-follow-terminal",
+      "id": "orca-bottom-status-bar-follow-terminal",
       "source": "src/services/worktrees/follow-terminal.ts",
-      "output": "mods/orca-status-bar/follow-terminal.js"
+      "output": "mods/orca-bottom-status-bar/follow-terminal.js"
     },
     {
-      "id": "orca-status-bar-provider-marks",
-      "source": "src/config/definitions/usage-provider-marks.ts",
-      "output": "mods/orca-status-bar/usage-provider-marks.js"
+      "id": "orca-bottom-status-bar-provider-logo-icons",
+      "source": "src/config/definitions/status-bar-provider-logo-icons.ts",
+      "output": "mods/orca-bottom-status-bar/status-bar-provider-logo-icons.js"
     },
     {
-      "id": "orca-status-bar-settings",
-      "source": "src/config/system-settings/status-bar.ts",
-      "output": "mods/orca-status-bar/status-bar-settings.js"
+      "id": "orca-bottom-status-bar-settings",
+      "source": "src/config/system-settings/bottom-status-bar-policy.ts",
+      "output": "mods/orca-bottom-status-bar/status-bar-settings.js"
     },
     {
       "id": "orca-header-sidebar-plan",
@@ -501,19 +501,19 @@
       "output": "mods/orca-header/sidebar-plan.js"
     },
     {
-      "id": "orca-status-bar-usage-sources",
+      "id": "orca-bottom-status-bar-usage-sources",
       "source": "src/services/usage/usage-sources.ts",
-      "output": "mods/orca-status-bar/usage-sources.js"
+      "output": "mods/orca-bottom-status-bar/usage-sources.js"
     },
     {
-      "id": "orca-status-bar-checkout-query",
+      "id": "orca-bottom-status-bar-checkout-query",
       "source": "src/services/worktrees/checkout-query.ts",
-      "output": "mods/orca-status-bar/checkout-query.js"
+      "output": "mods/orca-bottom-status-bar/checkout-query.js"
     },
     {
-      "id": "orca-status-bar-refresh-gate",
+      "id": "orca-bottom-status-bar-refresh-gate",
       "source": "src/composables/usage-refresh/refresh-gate.ts",
-      "output": "mods/orca-status-bar/refresh-gate.js"
+      "output": "mods/orca-bottom-status-bar/refresh-gate.js"
     },
     {
       "id": "orca-changes-repository-status",
@@ -561,9 +561,9 @@
       "output": "mods/orca-header/tab-label.js"
     },
     {
-      "id": "orca-header-panel-restore",
-      "source": "src/composables/sidebar-visibility/panel-restore.ts",
-      "output": "mods/orca-header/panel-restore.js"
+      "id": "orca-header-right-sidebar-restore",
+      "source": "src/composables/sidebar-visibility/right-sidebar-restore.ts",
+      "output": "mods/orca-header/right-sidebar-restore.js"
     },
     {
       "id": "orca-header-window-state",
@@ -581,14 +581,14 @@
       "output": "mods/orca-header/tab-reorder.js"
     },
     {
-      "id": "orca-status-bar-status-polling",
+      "id": "orca-bottom-status-bar-status-polling",
       "source": "src/composables/bottom-status-bar/status-polling.ts",
-      "output": "mods/orca-status-bar/status-polling.js"
+      "output": "mods/orca-bottom-status-bar/status-polling.js"
     },
     {
-      "id": "orca-status-bar-worktree-follow",
+      "id": "orca-bottom-status-bar-worktree-follow",
       "source": "src/composables/bottom-status-bar/worktree-follow.ts",
-      "output": "mods/orca-status-bar/worktree-follow.js"
+      "output": "mods/orca-bottom-status-bar/worktree-follow.js"
     },
     {
       "id": "orca-header-header-commands",

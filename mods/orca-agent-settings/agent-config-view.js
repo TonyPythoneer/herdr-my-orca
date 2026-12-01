@@ -1,74 +1,41 @@
-import { AGENT_LAUNCH_OPTIONS__EFFORT_ITEM_ID_PREFIX, AGENT_LAUNCH_OPTIONS__EFFORT_LIST_ID, AGENT_LAUNCH_OPTIONS__EFFORT_SELECT_TRIGGER_ID, AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_POPUP_ID, AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_TRIGGER_ID, AGENT_LAUNCH_OPTIONS__LAUNCH_ACTION_BAR_ID, AGENT_LAUNCH_OPTIONS__LAUNCH_AGENT_BUTTON_ID, AGENT_LAUNCH_OPTIONS__MODEL_GROUP_ITEM_ID_PREFIX, AGENT_LAUNCH_OPTIONS__MODEL_GROUP_LIST_ID, AGENT_LAUNCH_OPTIONS__MODEL_GROUP_SELECT_TRIGGER_ID, AGENT_LAUNCH_OPTIONS__MODEL_SELECT_TRIGGER_ID, AGENT_LAUNCH_OPTIONS__MODEL_SOURCE_ITEM_ID_PREFIX, AGENT_LAUNCH_OPTIONS__MODEL_SOURCE_LIST_ID, AGENT_LAUNCH_OPTIONS__OPEN_AGENT_SETTINGS_BUTTON_ID, AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_CLEAR_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_ITEM_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_LIST_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_SELECT_ALL_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OPTION_SELECT_ITEM_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OPTION_SELECT_LIST_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OPTION_SELECT_TRIGGER_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OUTPUT_STYLE_CREATE_NEW_ID, AGENT_LAUNCH_OPTIONS__RESET_LAUNCH_DEFAULTS_BUTTON_ID, AGENT_LAUNCH_OPTIONS__ROOT_ID, AGENT_LAUNCH_OPTIONS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX } from "./agent-launch-options-ids.js";
-import { AGENT_SETTINGS__EFFORT_ITEM_ID_PREFIX, AGENT_SETTINGS__EFFORT_LIST_ID, AGENT_SETTINGS__EFFORT_SELECT_TRIGGER_ID, AGENT_SETTINGS__FAST_HOVER_CARD_POPUP_ID, AGENT_SETTINGS__FAST_HOVER_CARD_TRIGGER_ID, AGENT_SETTINGS__LAUNCH_ACTION_BAR_ID, AGENT_SETTINGS__LAUNCH_AGENT_BUTTON_ID, AGENT_SETTINGS__LAUNCH_CONFIGURATION_FORM_ID, AGENT_SETTINGS__MODEL_GROUP_ITEM_ID_PREFIX, AGENT_SETTINGS__MODEL_GROUP_LIST_ID, AGENT_SETTINGS__MODEL_GROUP_SELECT_TRIGGER_ID, AGENT_SETTINGS__MODEL_SELECT_TRIGGER_ID, AGENT_SETTINGS__MODEL_SOURCE_ITEM_ID_PREFIX, AGENT_SETTINGS__MODEL_SOURCE_LIST_ID, AGENT_SETTINGS__OPEN_AGENT_SETTINGS_BUTTON_ID, AGENT_SETTINGS__OPTION_CHECKBOX_CLEAR_ID_PREFIX, AGENT_SETTINGS__OPTION_CHECKBOX_ITEM_ID_PREFIX, AGENT_SETTINGS__OPTION_CHECKBOX_LIST_ID_PREFIX, AGENT_SETTINGS__OPTION_CHECKBOX_SELECT_ALL_ID_PREFIX, AGENT_SETTINGS__OPTION_SELECT_ITEM_ID_PREFIX, AGENT_SETTINGS__OPTION_SELECT_LIST_ID_PREFIX, AGENT_SETTINGS__OPTION_SELECT_TRIGGER_ID_PREFIX, AGENT_SETTINGS__OUTPUT_STYLE_CREATE_NEW_ID, AGENT_SETTINGS__RESET_LAUNCH_DEFAULTS_BUTTON_ID, AGENT_SETTINGS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX } from "./agent-settings-ids.js";
+import { HERDR__COMMAND_ID } from "./herdr-commands.js";
+import { MOD__ORCA_FILES_ID } from "./mod-ids.js";
+import { KEYBOARD__ESCAPE_KEY } from "./keyboard.js";
+import { AGENT_LAUNCH_OPTIONS__ADVANCED_ARGUMENTS_TOGGLE_ID, AGENT_LAUNCH_OPTIONS__EFFORT_ITEM_ID_PREFIX, AGENT_LAUNCH_OPTIONS__EFFORT_LIST_ID, AGENT_LAUNCH_OPTIONS__EFFORT_SELECT_TRIGGER_ID, AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_POPUP_ID, AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_TRIGGER_ID, AGENT_LAUNCH_OPTIONS__FAST_MODE_TOGGLE_ID, AGENT_LAUNCH_OPTIONS__LAUNCH_ACTION_BAR_ID, AGENT_LAUNCH_OPTIONS__LAUNCH_AGENT_BUTTON_ID, AGENT_LAUNCH_OPTIONS__MODEL_GROUP_ITEM_ID_PREFIX, AGENT_LAUNCH_OPTIONS__MODEL_GROUP_LIST_ID, AGENT_LAUNCH_OPTIONS__MODEL_GROUP_SELECT_TRIGGER_ID, AGENT_LAUNCH_OPTIONS__MODEL_SELECT_TRIGGER_ID, AGENT_LAUNCH_OPTIONS__MODEL_SOURCE_ITEM_ID_PREFIX, AGENT_LAUNCH_OPTIONS__MODEL_SOURCE_LIST_ID, AGENT_LAUNCH_OPTIONS__OPEN_AGENT_SETTINGS_BUTTON_ID, AGENT_LAUNCH_OPTIONS__OPTION_BOOLEAN_TOGGLE_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_CLEAR_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_ITEM_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_LIST_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_SELECT_ALL_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OPTION_SELECT_ITEM_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OPTION_SELECT_LIST_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OPTION_SELECT_TRIGGER_ID_PREFIX, AGENT_LAUNCH_OPTIONS__OUTPUT_STYLE_CREATE_NEW_ID, AGENT_LAUNCH_OPTIONS__RESET_LAUNCH_DEFAULTS_BUTTON_ID, AGENT_LAUNCH_OPTIONS__ROOT_ID } from "./agent-launch-options-ids.js";
+import { AGENT_SETTINGS__ADVANCED_ARGUMENTS_TOGGLE_ID, AGENT_SETTINGS__EFFORT_ITEM_ID_PREFIX, AGENT_SETTINGS__EFFORT_LIST_ID, AGENT_SETTINGS__EFFORT_SELECT_TRIGGER_ID, AGENT_SETTINGS__FAST_HOVER_CARD_POPUP_ID, AGENT_SETTINGS__FAST_HOVER_CARD_TRIGGER_ID, AGENT_SETTINGS__FAST_MODE_TOGGLE_ID, AGENT_SETTINGS__HARNESS_OPTIONS_ROOT_ID, AGENT_SETTINGS__LAUNCH_ACTION_BAR_ID, AGENT_SETTINGS__LAUNCH_AGENT_BUTTON_ID, AGENT_SETTINGS__LAUNCH_CONFIGURATION_FORM_ID, AGENT_SETTINGS__MODEL_GROUP_ITEM_ID_PREFIX, AGENT_SETTINGS__MODEL_GROUP_LIST_ID, AGENT_SETTINGS__MODEL_GROUP_SELECT_TRIGGER_ID, AGENT_SETTINGS__MODEL_SELECT_TRIGGER_ID, AGENT_SETTINGS__MODEL_SOURCE_ITEM_ID_PREFIX, AGENT_SETTINGS__MODEL_SOURCE_LIST_ID, AGENT_SETTINGS__OPEN_AGENT_SETTINGS_BUTTON_ID, AGENT_SETTINGS__OPTION_BOOLEAN_TOGGLE_ID_PREFIX, AGENT_SETTINGS__OPTION_CHECKBOX_CLEAR_ID_PREFIX, AGENT_SETTINGS__OPTION_CHECKBOX_ITEM_ID_PREFIX, AGENT_SETTINGS__OPTION_CHECKBOX_LIST_ID_PREFIX, AGENT_SETTINGS__OPTION_CHECKBOX_SELECT_ALL_ID_PREFIX, AGENT_SETTINGS__OPTION_SELECT_ITEM_ID_PREFIX, AGENT_SETTINGS__OPTION_SELECT_LIST_ID_PREFIX, AGENT_SETTINGS__OPTION_SELECT_TRIGGER_ID_PREFIX, AGENT_SETTINGS__OUTPUT_STYLE_CREATE_NEW_ID, AGENT_SETTINGS__RESET_LAUNCH_DEFAULTS_BUTTON_ID } from "./agent-settings-ids.js";
 import { booleanOptionToggle, fastModeButton } from "./option-toggles.js";
 import { modelList } from "./model-list.js";
 import { launchCommandPreview } from "./command-preview.js";
 import { hoverCardIds, hoverCardPopup } from "./hover-card-popup.js";
 import { providerIcon } from "./provider-list.js";
-import { LAYOUT__CENTER_STACK_ID, LAYOUT__MODEL_PROVIDERS_ID, LAYOUT__TERMINALS_PAGE_ID } from "./layout-ids.js";
+import { LAYOUT__MAIN_CONTENT_ID, LAYOUT__MODEL_PROVIDERS_PAGE_ID, LAYOUT__TERMINAL_PAGE_ID } from "./layout-ids.js";
 import { selectModelAndEffort } from "./model-selection.js";
 import { SelectList, SelectTrigger, SelectionListItem, SelectionScrollArea } from "./select.js";
-import { ensureOutputStyleFile, listCustomOutputStyles, styleDir } from "./output-style.js";
+import { ensureOutputStyleFile, isValidOutputStyleName, listCustomOutputStyles, styleDir } from "./output-style.js";
 import { readManagerSettings } from "./manager-config.js";
 import { SPECS } from "./agent-launch-specs.js";
-import { resolveSelectedExpansions } from "./option-expansions.js";
 import { describeJsonError, errorMessage, formatJson, normalizeJson, validateJsonText } from "./option-json.js";
-import { applyGatewayRoute, prepareGatewayRoute, providerLaunchArgv } from "./model-gateway.js";
-import { BUILTIN_STYLES, EFFORT_LABEL, MODEL_CATALOG__SCHEMA_VERSION, NEW_STYLE } from "./agent-launch-storage.js";
-import { STYLE_NAME_INPUT__MOUNT_DELAY_MS } from "./agent-launch-options.js";
-import { catalogEntry, currentCatalogModels, discoverModelCatalog, fetchAgentCLIModels, isFresh } from "./model-catalog.js";
-import { parseSavedAgentSettings, readGatewayEnabledFlag, readProviderRecords, readSavedSettingsText, rememberModelVariant, rememberSelectedProviderModel, resolveLaunchProvider, saveSettingsMutation } from "./agent-configuration.js";
+import { buildLaunchCommand } from "./model-gateway.js";
+import { AGENT_LOGO_ICON_FILES, BUILTIN_STYLES, EFFORT_LABEL, MODEL_CATALOG__SCHEMA_VERSION, NEW_STYLE } from "./agent-launch-storage.js";
+import { AGENT_LAUNCH_OPTIONS__HOVER_CARD_CLOSE_DELAY_MS, AGENT_LAUNCH_OPTIONS__HOVER_CARD_OPEN_DELAY_MS, STYLE_NAME_INPUT__MOUNT_DELAY_MS } from "./agent-launch-options.js";
+import { discoverModelCatalog, fetchAgentCLIModels, modelListErrorMessage } from "./model-catalog.js";
+import { enqueueSettingsWrite, mergeAgentFields, mergeLaunchPreset, parseLoadedAgentConfiguration, readProviderRecords, readStoredAgentConfiguration, rememberModelVariant, rememberSelectedProviderModel, setCatalogEntry } from "./agent-configuration.js";
 import { IconButton } from "./icon-button.js";
-import { ROW } from "./list-viewport.js";
+import { LIST_ITEM } from "./list-viewport.js";
 import { selectionMark } from "./selection-ui.js";
-import { themeColor } from "./theme-color.js";
-import { agentDisabledMessage, buildArgv, buildCommandPreviewSignature, defaultValues, getAvailableModelsForSource, getSelectedModel, isFastModeAvailable, openAgentTab, presetOf, readGroup, readValues, sectionsOf, withHerdrEnvArgv } from "./agent-launch.js";
+import { dangerColor, themeTokens } from "./theme-tokens.js";
+import { optionEditorElements } from "./option-editor.js";
+import { loadAgentConfiguration } from "./configuration-loading.js";
+import { agentDisabledMessage, buildCommandPreviewSignature, defaultValues, filterModelsByGroup, getAvailableModelsForSource, getSelectedModel, isFastModeAvailable, openAgentTab, pickModel, presetOf, readGroup, readValues, reconcileProviderId, sectionsOf, withHerdrEnvArgv } from "./agent-launch.js";
 import { div, svg } from "gpui-kit";
-import { HoverCard, Input, InputState, Textarea, TextareaState, h_flex, v_flex } from "gpui-base";
-import { checking, closeOverlay, props, run, setShared, settings, shared, spaces, theme } from "herdr";
+import { HoverCard, Input, InputState, TextareaState, h_flex, v_flex } from "gpui-base";
+import { checking, closeOverlay, props, run, setShared, shared, spaces } from "herdr";
 
                                                    
-const dangerColor = () => settings()?.dark ? "#ef4444" : "#dc2626";
-const themeTokens = () => new Proxy(theme(), { get: (tokens, key) => themeColor(tokens[key]) });
 function gridColumn(element, span, minWidth = 0) {
 	return element.flex_basis(0).flex_grow(span).flex_shrink(1).min_w(minWidth);
 }
-function jsonValidationBadge(editor, danger, t) {
-	if (editor.error) return {
-		text: `Invalid JSON · line ${editor.error.line}`,
-		color: danger,
-		bg: "#ef444414",
-		border: "#ef444440"
-	};
-	if (editor.dirty) return {
-		text: "Unsaved changes",
-		color: t.working,
-		bg: "#eab30814",
-		border: "#eab30840"
-	};
-	return {
-		text: "Valid JSON",
-		color: t.done,
-		bg: "#10b98114",
-		border: "#10b98138"
-	};
-}
 const launchSpace = (p) => spaces().find((candidate) => candidate.id === p.space) ?? spaces().find((candidate) => candidate.active);
-function saveOptionEditorButton(menu, id, t) {
-	return IconButton(`${menu.settingsContext ? AGENT_SETTINGS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX : AGENT_LAUNCH_OPTIONS__SAVE_OPTION_EDITOR_BUTTON_ID_PREFIX}${id}`, "Save", svg("mods/orca-assets/save.svg").size(14), {
-		t,
-		size: 22,
-		radius: 5,
-		color: t.accent_foreground,
-		bg: t.accent,
-		tooltip: "Save",
-		hover: false,
-		onActivate: (_e, cx) => menu.saveOptionEditor(id, cx)
-	});
-}
-function optionEditorInput(editor, t, json, mono, danger) {
-	return v_flex().mx(6).rounded(8).border_1().border_color(editor.error ? danger : t.border).bg(t.raised).child((json ? div().px(8).py(6).font_family(mono) : div().px(8).py(6)).child((json ? Textarea.new(editor.input).w_full().font_family(mono) : Textarea.new(editor.input).w_full()).text_size(json ? 11 : 12).text_color(t.foreground).bg("#00000000")));
-}
 function resetDefaultsButton(settingsContext, t, onReset) {
 	return h_flex().id(settingsContext ? AGENT_SETTINGS__RESET_LAUNCH_DEFAULTS_BUTTON_ID : AGENT_LAUNCH_OPTIONS__RESET_LAUNCH_DEFAULTS_BUTTON_ID).h(24).px(6).gap(6).items_center().rounded(6).cursor_pointer().hover((s) => s.bg(t.hover)).on_click(onReset).child(div().text_size(10).text_color(t.muted).child("Reset defaults")).child(svg("mods/orca-assets/rotate-ccw--orca-agent-flyout.svg").size(14).text_color(t.muted));
 }
@@ -76,7 +43,11 @@ var AgentConfigCore = class {
 	context() {
 		return this.settingsContext ?? props() ?? {};
 	}
+	close() {
+		this.closed = true;
+	}
 	init(_props, cx) {
+		this.closed = false;
 		this.key = this.context().key ?? "claude";
 		this.spec = SPECS[this.key];
 		this.values = {
@@ -142,22 +113,26 @@ var AgentConfigCore = class {
 		}
 	}
 	async loadSavedConfiguration(cx) {
-		try {
-			this.snapshot = await readSavedSettingsText();
-			this.litellmEnabled = await readGatewayEnabledFlag();
-			cx.notify();
-			const { all, saved } = parseSavedAgentSettings(this.snapshot, this.key);
-			await this.applySavedConfiguration(saved, cx);
-			if (this.settingsContext) this.settingsLoaded = true;
-			const cached = catalogEntry(all, this.key);
-			const cachedModels = currentCatalogModels(cached);
-			if (cachedModels?.length) this.applyCachedModelCatalog(cachedModels, saved, cx);
-			if (isFresh(cached, cachedModels)) return;
-			await this.checkCatalog(cx, saved, cached, cachedModels);
-		} catch (error) {
-			if (!this.models?.length) this.error = `Could not list models: ${errorMessage(error)}`;
-			cx.notify();
-		}
+		await loadAgentConfiguration(this.configurationLoadSteps(), cx);
+	}
+	configurationLoadSteps() {
+		return {
+			read: readStoredAgentConfiguration,
+			store: (stored) => {
+				this.snapshot = stored.snapshot;
+				this.litellmEnabled = stored.litellmEnabled;
+			},
+			parse: (snapshot) => parseLoadedAgentConfiguration(snapshot, this.key),
+			applySaved: (saved, cx) => this.applySavedConfiguration(saved, cx),
+			markLoaded: () => {
+				if (this.settingsContext) this.settingsLoaded = true;
+			},
+			applyCachedModels: (models, saved, cx) => this.applyCachedModelCatalog(models, saved, cx),
+			checkCatalog: (cx, loaded) => this.checkCatalog(cx, loaded.saved, loaded.cached, loaded.cachedModels),
+			reportError: (error) => {
+				if (!this.models?.length) this.error = modelListErrorMessage(error);
+			}
+		};
 	}
 	async applySavedConfiguration(saved, cx) {
 		this.values = {
@@ -182,8 +157,7 @@ var AgentConfigCore = class {
 	}
 	restoreSavedModelSelection(saved) {
 		if (!this.models?.length) return;
-		const pick = this.models.find((m) => m.id === saved.model) ?? this.models[0];
-		this.choose(pick, saved.effort);
+		this.choose(pickModel(this.models, saved.model), saved.effort);
 	}
 	launchIfAsked(cx) {
 		if (this.context().launchNow && this.current() && !this.launched) {
@@ -236,7 +210,7 @@ var AgentConfigCore = class {
 	}
 	async loadProviders() {
 		this.providers = await readProviderRecords();
-		if (this.providerId !== "none" && !this.providers[this.providerId]) this.providerId = "none";
+		this.providerId = reconcileProviderId(this.providers, this.providerId);
 		return this.providers;
 	}
 	activeModels() {
@@ -249,7 +223,7 @@ var AgentConfigCore = class {
 		this.providerId = id;
 		const list = this.activeModels() ?? [];
 		const wanted = id === "none" ? this.cliModel : this.providers[id]?.selectedModel?.[this.key];
-		this.choose(list.find((m) => m.id === wanted) ?? list[0] ?? null);
+		this.choose(pickModel(list, wanted) ?? null);
 		this.persistModelSelectionAndVisibility();
 		cx.notify();
 	}
@@ -259,73 +233,37 @@ var AgentConfigCore = class {
 		const model = this.model;
 		this.savingProvider = (this.savingProvider ?? Promise.resolve()).then(() => rememberSelectedProviderModel(id, key, model));
 	}
-	enqueueConfigurationWrite(mutate) {
-		this.saving = (this.saving ?? Promise.resolve()).then(async () => {
-			const outcome = await saveSettingsMutation({
-				scoped: Boolean(this.settingsContext),
-				snapshot: this.snapshot,
-				agentKey: this.key,
-				mutate
-			});
-			if (outcome.saved) {
-				this.snapshot = outcome.text;
-				this.settingsSaveError = null;
-			} else if (outcome.error !== null) this.settingsSaveError = outcome.error;
-		});
-	}
 	persistModelSelectionAndVisibility() {
 		const key = this.key;
 		const { model, effort } = this;
 		const hidden = [...this.hidden];
 		const viaProvider = Boolean(this.spec.options.provider) && this.providerId !== "none";
-		this.enqueueConfigurationWrite((all) => {
-			all[key] = {
-				...all[key],
-				hidden,
-				...viaProvider ? {} : {
-					model,
-					effort
-				}
-			};
-		});
+		enqueueSettingsWrite(this, (all) => mergeAgentFields(all, key, {
+			hidden,
+			...viaProvider ? {} : {
+				model,
+				effort
+			}
+		}));
 		if (viaProvider) this.rememberProviderModel();
 	}
 	toggleAdvancedArguments(cx) {
 		this.collapsedAdvanced = !this.collapsedAdvanced;
 		const collapsed = this.collapsedAdvanced;
-		this.enqueueConfigurationWrite((all) => {
-			all[this.key] = {
-				...all[this.key],
-				advancedArgumentsCollapsed: collapsed
-			};
-		});
+		enqueueSettingsWrite(this, (all) => mergeAgentFields(all, this.key, { advancedArgumentsCollapsed: collapsed }));
 		cx.notify();
 	}
 	persistModelGroupSelection() {
 		const key = this.key;
 		const group = this.modelGroup;
-		this.enqueueConfigurationWrite((all) => {
-			all[key] = {
-				...all[key],
-				group
-			};
-		});
+		enqueueSettingsWrite(this, (all) => mergeAgentFields(all, key, { group }));
 	}
 	persistLaunchPreset(patch = {}) {
 		const preset = {
 			...presetOf(this.spec, this.values),
 			...patch
 		};
-		this.enqueueConfigurationWrite((all) => {
-			const current = all[this.key];
-			all[this.key] = {
-				...current,
-				preset: this.settingsContext ? {
-					...current?.preset,
-					...preset
-				} : preset
-			};
-		});
+		enqueueSettingsWrite(this, (all) => mergeLaunchPreset(all, this.key, preset));
 	}
 	setLaunchOptionValue(id, value, cx) {
 		this.values[id] = value;
@@ -380,13 +318,14 @@ var AgentConfigCore = class {
 	loadOutputStyles(cx) {
 		cx.spawn(async (taskCx) => {
 			const custom = await listCustomOutputStyles();
+			if (this.closed) return;
 			this.styles = [...BUILTIN_STYLES, ...custom.filter((n) => !BUILTIN_STYLES.includes(n))];
 			taskCx.notify();
 		});
 	}
 	openOutputStyleFile(name) {
-		run("tab.new", {
-			mod: "orca-files",
+		run(HERDR__COMMAND_ID.tabNew, {
+			mod: MOD__ORCA_FILES_ID,
 			props: { file: `${styleDir()}/${name}.md` }
 		});
 	}
@@ -410,7 +349,7 @@ var AgentConfigCore = class {
 	createOutputStyle(cx) {
 		const name = this.styleInput.value().trim();
 		if (!name) return this.cancelOutputStyleCreation(cx);
-		if (!/^[\w-]+$/.test(name)) {
+		if (!isValidOutputStyleName(name)) {
 			this.nameError = true;
 			cx.notify();
 			return;
@@ -430,17 +369,12 @@ var AgentConfigCore = class {
 	}
 	persistModelCatalog(version, models) {
 		const key = this.key;
-		this.enqueueConfigurationWrite((all) => {
-			all.catalog = {
-				...all.catalog,
-				[key]: {
-					schema: 4,
-					version,
-					checkedAt: Date.now(),
-					models
-				}
-			};
-		});
+		enqueueSettingsWrite(this, (all) => setCatalogEntry(all, key, {
+			schema: 4,
+			version,
+			checkedAt: Date.now(),
+			models
+		}));
 	}
 	refresh(cx) {
 		if (this.refreshing) return;
@@ -448,19 +382,17 @@ var AgentConfigCore = class {
 		this.error = "";
 		if (this.settingsContext) this.previewKey = null;
 		const key = this.key;
-		this.enqueueConfigurationWrite((all) => {
-			if (all.catalog) delete all.catalog[key];
-		});
+		enqueueSettingsWrite(this, (all) => setCatalogEntry(all, key, null));
 		cx.notify();
 		cx.spawn(async (taskCx) => {
 			try {
 				const { version, models } = await discoverModelCatalog(this.spec, null, () => this.listModels());
 				this.models = models;
-				const pick = models.find((m) => m.id === this.model) ?? models[0];
+				const pick = pickModel(models, this.model);
 				this.choose(pick, this.effort);
 				this.persistModelCatalog(version, models);
 			} catch (e) {
-				this.error = `Could not list models: ${errorMessage(e)}`;
+				this.error = modelListErrorMessage(e);
 			}
 			this.refreshing = false;
 			taskCx.notify();
@@ -475,12 +407,19 @@ var AgentConfigCore = class {
 		const providerId = this.providerId;
 		const values = { ...this.values };
 		if (this.readAndValidateOptionEditors(values, preview)) return { blocked: true };
-		const expansions = await resolveSelectedExpansions(this.spec.options, values);
-		if (this.spec.options.provider && (preview ? providerId : this.providerId) !== "none") return this.buildProviderLaunch(p, values, expansions, {
-			preview,
-			providerId: preview ? providerId : this.providerId
+		const { providerMissing, ...launch } = await buildLaunchCommand({
+			agentKey: this.key,
+			spec: this.spec,
+			values,
+			baseArgv: p.argv,
+			providerId,
+			preview
 		});
-		return { argv: buildArgv(this.spec, p.argv, values, { expansions }) };
+		if (providerMissing && !preview) {
+			this.providerId = "none";
+			this.open = null;
+		}
+		return launch;
 	}
 	readAndValidateOptionEditors(values, preview = false) {
 		for (const [id, editor] of Object.entries(this.editors)) {
@@ -497,31 +436,6 @@ var AgentConfigCore = class {
 			}
 		}
 		return false;
-	}
-	async buildProviderLaunch(p, values, expansions, { preview = false, providerId = this.providerId } = {}) {
-		const launch = await resolveLaunchProvider(providerId);
-		if (!launch) {
-			if (!preview) {
-				this.providerId = "none";
-				this.open = null;
-			}
-			return { error: "Model provider is no longer set up." };
-		}
-		let provider = launch.provider;
-		let model = preview ? values.model : this.model;
-		if (!preview) {
-			const prepared = await prepareGatewayRoute(this.key, providerId, model, launch.record);
-			if (prepared.error) return prepared;
-			({provider, model} = applyGatewayRoute(provider, launch.record, prepared.route, model));
-		}
-		const argv = buildArgv(this.spec, p.argv, values, {
-			expansions,
-			skip: ["model", "effort"]
-		});
-		return this.providerLaunchArgv(provider, model, argv);
-	}
-	providerLaunchArgv(provider, model, argv) {
-		return providerLaunchArgv(this.key, provider, model, argv);
 	}
 	failLaunch(message, cx) {
 		if (message) this.error = message;
@@ -562,14 +476,14 @@ var AgentConfigCore = class {
 		openAgentTab(space, argv);
 		if (this.settingsContext) {
 			this.launching = false;
-			run("layout.select", {
-				stack: LAYOUT__CENTER_STACK_ID,
-				child: LAYOUT__TERMINALS_PAGE_ID
+			run(HERDR__COMMAND_ID.layoutSelect, {
+				stack: LAYOUT__MAIN_CONTENT_ID,
+				child: LAYOUT__TERMINAL_PAGE_ID
 			});
 			cx?.notify();
 		} else {
-			setShared("orca-agent-flyout", null);
-			setShared("orca-tab-dropdown.bounds", null);
+			setShared("orca-agent-launch-options", null);
+			setShared("orca-new-tab-menu.bounds", null);
 			closeOverlay(p.overlay);
 			closeOverlay(p.menu);
 		}
@@ -580,18 +494,18 @@ var AgentConfigCore = class {
 	}
 	groupSelect(t) {
 		const option = this.groupOption();
-		return h_flex().id(this.settingsContext ? AGENT_SETTINGS__MODEL_GROUP_SELECT_TRIGGER_ID : AGENT_LAUNCH_OPTIONS__MODEL_GROUP_SELECT_TRIGGER_ID).w(80).h(ROW.height).px(8).gap(6).items_center().justify_between().rounded(ROW.radius).border_1().border_color(this.groupOpen ? t.ring : t.input).bg(t.raised).cursor_pointer().on_click((_e, cx) => {
+		return h_flex().id(this.settingsContext ? AGENT_SETTINGS__MODEL_GROUP_SELECT_TRIGGER_ID : AGENT_LAUNCH_OPTIONS__MODEL_GROUP_SELECT_TRIGGER_ID).w(80).h(LIST_ITEM.height).px(8).gap(6).items_center().justify_between().rounded(LIST_ITEM.radius).border_1().border_color(this.groupOpen ? t.ring : t.input).bg(t.raised).cursor_pointer().on_click((_e, cx) => {
 			this.groupOpen = !this.groupOpen;
 			cx.notify();
 		}).child(div().text_size(11).text_color(t.foreground).child(option.groups.find((g) => g.id === this.modelGroup)?.label ?? this.modelGroup)).child(div().text_size(10).text_color(t.muted).child("▾"));
 	}
 	shownModels() {
 		if (!this.groupOption()) return this.activeModels() ?? [];
-		return (this.models ?? []).filter((m) => this.modelGroup === "all" || (m.group ?? (m.free ? "free" : "paid")) === this.modelGroup);
+		return filterModelsByGroup(this.models ?? [], this.modelGroup);
 	}
 	withGroupFilter(el, t) {
 		const option = this.groupOption();
-		return el.child(h_flex().mx(6).mb(2).h(ROW.height).px(4).gap(8).items_center().child(div().flex_1().text_size(11).text_color(t.muted).child("SHOW")).child(this.groupSelect(t))).when(this.groupOpen, (inner) => inner.child(v_flex().mx(6).mb(2).py(2).rounded(6).border_1().border_color(t.border).bg(t.popover).child(this.scrollArea(this.settingsContext ? AGENT_SETTINGS__MODEL_GROUP_LIST_ID : AGENT_LAUNCH_OPTIONS__MODEL_GROUP_LIST_ID, option.groups.map((g) => this.selectionListItem(`${this.settingsContext ? AGENT_SETTINGS__MODEL_GROUP_ITEM_ID_PREFIX : AGENT_LAUNCH_OPTIONS__MODEL_GROUP_ITEM_ID_PREFIX}${g.id}`, t, 4).on_click((_e, cx) => {
+		return el.child(h_flex().mx(6).mb(2).h(LIST_ITEM.height).px(4).gap(8).items_center().child(div().flex_1().text_size(11).text_color(t.muted).child("SHOW")).child(this.groupSelect(t))).when(this.groupOpen, (inner) => inner.child(v_flex().mx(6).mb(2).py(2).rounded(6).border_1().border_color(t.border).bg(t.popover).child(this.scrollArea(this.settingsContext ? AGENT_SETTINGS__MODEL_GROUP_LIST_ID : AGENT_LAUNCH_OPTIONS__MODEL_GROUP_LIST_ID, option.groups.map((g) => this.selectionListItem(`${this.settingsContext ? AGENT_SETTINGS__MODEL_GROUP_ITEM_ID_PREFIX : AGENT_LAUNCH_OPTIONS__MODEL_GROUP_ITEM_ID_PREFIX}${g.id}`, t, 4).on_click((_e, cx) => {
 			this.modelGroup = g.id;
 			this.groupOpen = false;
 			this.persistModelGroupSelection();
@@ -659,11 +573,7 @@ var AgentConfigCore = class {
 	}
 	agentIcon(t) {
 		const p = this.context();
-		const file = {
-			claude: "claude.svg",
-			codex: "codex--orca-header.svg",
-			opencode: "opencode.svg"
-		}[this.key];
+		const file = AGENT_LOGO_ICON_FILES[this.key];
 		if (file) return svg(`mods/orca-assets/${file}`).size(18).text_color(t.foreground);
 		const path = String(p.icon ?? "");
 		if (path) return svg(path).size(18).text_color(t.foreground);
@@ -689,19 +599,19 @@ var AgentConfigCore = class {
 	}
 	sectionHeading(title, t, first = false) {
 		const advanced = title === "HARNESS CLI ADVANCED ARGUMENTS";
-		return h_flex().mx(8).mt(first ? 6 : 12).mb(8).items_center().gap(6).text_size(10).font_medium().text_color(t.dim).when(advanced, (el) => el.role("button").accessibility_label(`${title}, ${this.collapsedAdvanced ? "collapsed" : "expanded"}`).cursor_pointer().on_click((_e, cx) => this.toggleAdvancedArguments(cx))).child(div().flex_1().child(title)).when(advanced, (el) => el.child(div().flex_none().text_size(12).child(this.collapsedAdvanced ? "›" : "⌄")));
+		return h_flex().mx(8).mt(first ? 6 : 12).mb(8).items_center().gap(6).text_size(10).font_medium().text_color(t.dim).when(advanced, (el) => el.id(this.settingsContext ? AGENT_SETTINGS__ADVANCED_ARGUMENTS_TOGGLE_ID : AGENT_LAUNCH_OPTIONS__ADVANCED_ARGUMENTS_TOGGLE_ID).role("button").accessibility_label(`${title}, ${this.collapsedAdvanced ? "collapsed" : "expanded"}`).cursor_pointer().on_click((_e, cx) => this.toggleAdvancedArguments(cx))).child(div().flex_1().child(title)).when(advanced, (el) => el.child(div().flex_none().text_size(12).child(this.collapsedAdvanced ? "›" : "⌄")));
 	}
 	separator(t) {
 		return div().h(1).mx(6).mt(14).bg(t.border);
 	}
 	openProviders() {
 		const p = this.context();
-		run("layout.select", {
-			stack: LAYOUT__CENTER_STACK_ID,
-			child: LAYOUT__MODEL_PROVIDERS_ID
+		run(HERDR__COMMAND_ID.layoutSelect, {
+			stack: LAYOUT__MAIN_CONTENT_ID,
+			child: LAYOUT__MODEL_PROVIDERS_PAGE_ID
 		});
-		setShared("orca-agent-flyout", null);
-		setShared("orca-tab-dropdown.bounds", null);
+		setShared("orca-agent-launch-options", null);
+		setShared("orca-new-tab-menu.bounds", null);
 		if (!this.settingsContext) {
 			closeOverlay(p.overlay);
 			closeOverlay(p.menu);
@@ -715,8 +625,8 @@ var AgentConfigCore = class {
 			cx.notify();
 		}).child(div().flex_1().child(EFFORT_LABEL[e] ?? e)).child(selectionMark(this.effort === e, t))), true);
 	}
-	selectionListItem(id, t, inset) {
-		return SelectionListItem(id, t, inset);
+	selectionListItem(id, t, horizontalMargin) {
+		return SelectionListItem(id, t, horizontalMargin);
 	}
 	scrollArea(id, rows, fixedHeight = false) {
 		return SelectionScrollArea(id, rows, fixedHeight);
@@ -835,15 +745,6 @@ var AgentConfigCore = class {
 			return this.selectionListItem(`${settingsSurface ? AGENT_SETTINGS__OPTION_CHECKBOX_ITEM_ID_PREFIX : AGENT_LAUNCH_OPTIONS__OPTION_CHECKBOX_ITEM_ID_PREFIX}${id}-${item.id}`, t, 0).flex_shrink(0).on_click((_e, cx) => this.toggleCheckboxOption(id, item.id, cx)).child(div().size(14).flex_none().flex().items_center().justify_center().rounded(3).border_1().border_color(checked ? t.accent : t.muted).text_size(10).text_color(t.accent).child(checked ? "✓" : "")).child(item.label ?? item.id);
 		})));
 	}
-	editorElements(id, t) {
-		const option = this.spec.options[id];
-		const editor = this.editors[id];
-		const json = option.language === "json";
-		const mono = settings()?.font_family ?? "JetBrains Mono";
-		const danger = dangerColor();
-		const badge = jsonValidationBadge(editor, danger, t);
-		return [h_flex().mx(6).mt(2).gap(8).items_center().child(div().text_size(12).font_medium().text_color(t.foreground).child(option.label)).child(div().flex_1()).when(json, (el) => el.child(h_flex().items_center().justify_center().px(8).h(22).rounded(6).border_1().border_color(badge.border).bg(badge.bg).text_size(10).text_color(badge.color).child(badge.text))).when(!json, (el) => el.child(div().text_size(10).text_color(editor.dirty ? t.working : t.done).child(editor.dirty ? "Unsaved changes" : "Saved")).child(div().text_size(10).text_color(t.muted).child(`${editor.input.value().length} chars`))).child(saveOptionEditorButton(this, id, t)), optionEditorInput(editor, t, json, mono, danger)];
-	}
 	sectionBody(section, t) {
 		if (section.title === "HARNESS CLI ARGUMENTS") return this.launchArgumentsForm(t);
 		const rows = this.spec.ui?.rows ?? [];
@@ -859,7 +760,7 @@ var AgentConfigCore = class {
 				parts.push(...this.selectFieldGroup(ids, t));
 			} else if (option.type === "provider") parts.push(this.providerRow(t));
 			else if (option.type === "checklist") parts.push(this.checkboxGroup(id, t));
-			else if (option.type === "editor") parts.push(...this.editorElements(id, t));
+			else if (option.type === "editor") parts.push(...optionEditorElements(this, id, t));
 			else parts.push(...this.selectFieldGroup([id], t));
 		}
 		return v_flex().w_full().gap(section.gap ?? 8).children(parts);
@@ -881,6 +782,7 @@ var AgentConfigCore = class {
 		const on = Boolean(this.values.fast);
 		const enabled = this.fastAvailable();
 		const button = fastModeButton({
+			id: this.settingsContext ? AGENT_SETTINGS__FAST_MODE_TOGGLE_ID : AGENT_LAUNCH_OPTIONS__FAST_MODE_TOGGLE_ID,
 			on,
 			enabled,
 			t,
@@ -895,6 +797,7 @@ var AgentConfigCore = class {
 	booleanOptionToggle(id, option, t) {
 		const on = Boolean(this.values[id]);
 		return booleanOptionToggle(option.label, {
+			id: `${this.settingsContext ? AGENT_SETTINGS__OPTION_BOOLEAN_TOGGLE_ID_PREFIX : AGENT_LAUNCH_OPTIONS__OPTION_BOOLEAN_TOGGLE_ID_PREFIX}${id}`,
 			on,
 			enabled: id === "fast" ? this.fastAvailable() : true,
 			t,
@@ -909,8 +812,8 @@ var AgentConfigCore = class {
 		const p = this.context();
 		setShared("agent-manager.open-agent", { key: this.key });
 		run("orca-header.agent-settings");
-		setShared("orca-agent-flyout", null);
-		setShared("orca-tab-dropdown.bounds", null);
+		setShared("orca-agent-launch-options", null);
+		setShared("orca-new-tab-menu.bounds", null);
 		closeOverlay(p.overlay);
 		closeOverlay(p.menu);
 	}
@@ -921,10 +824,23 @@ var AgentConfigCore = class {
 		return resetDefaultsButton(this.settingsContext, t, (_e, cx) => this.resetLaunchDefaults(cx));
 	}
 	header(t) {
-		return h_flex().h(26).mx(6).mb(2).gap(8).items_center().child(div().text_size(13).font_medium().text_color(t.foreground).child(this.settingsContext ? "Harness CLI arguments" : this.spec.label)).child(div().flex_1()).when(this.models && this.spec.ui?.reset, (el) => el.child(this.resetDefaultsButton(t))).when(this.showSettingsShortcut(), (el) => el.child(div().id(this.settingsContext ? AGENT_SETTINGS__OPEN_AGENT_SETTINGS_BUTTON_ID : AGENT_LAUNCH_OPTIONS__OPEN_AGENT_SETTINGS_BUTTON_ID).size(26).flex().items_center().justify_center().role("button").accessibility_label("Open " + this.spec.label + " settings").tooltip("Open agent settings on this computer").text_color(t.muted).cursor_pointer().hover((s) => s.text_color(t.foreground)).on_click((_e, cx) => {
-			cx.stop_propagation();
-			this.openAgentSettings();
-		}).child(svg("mods/orca-assets/bot.svg").size(19))));
+		return h_flex().h(26).mx(6).mb(2).gap(8).items_center().child(div().text_size(13).font_medium().text_color(t.foreground).child(this.settingsContext ? "Harness CLI arguments" : this.spec.label)).child(div().flex_1()).when(this.models && this.spec.ui?.reset, (el) => el.child(this.resetDefaultsButton(t))).when(this.showSettingsShortcut(), (el) => el.child(IconButton(this.settingsContext ? AGENT_SETTINGS__OPEN_AGENT_SETTINGS_BUTTON_ID : AGENT_LAUNCH_OPTIONS__OPEN_AGENT_SETTINGS_BUTTON_ID, "Open " + this.spec.label + " settings", svg("mods/orca-assets/bot.svg").size(19), {
+			t: {
+				muted: t.muted,
+				foreground: t.foreground,
+				background: t.background,
+				hover: t.hover,
+				dim: t.dim
+			},
+			size: 26,
+			radius: null,
+			hoverBg: null,
+			tooltip: "Open agent settings on this computer",
+			onActivate: (_e, cx) => {
+				cx.stop_propagation();
+				this.openAgentSettings();
+			}
+		})));
 	}
 	previewSignature(argv) {
 		return buildCommandPreviewSignature({
@@ -955,7 +871,7 @@ var AgentConfigCore = class {
 			} catch (e) {
 				result = { error: errorMessage(e) };
 			}
-			if (this.previewKey !== signature || this.commandPreviewGeneration !== generation) return;
+			if (this.closed || this.previewKey !== signature || this.commandPreviewGeneration !== generation) return;
 			this.previewResult = result;
 			taskCx.notify();
 		});
@@ -999,13 +915,13 @@ var AgentConfigCore = class {
 	}
 	closeAgentLaunchOptionsOverlays() {
 		const p = props();
-		setShared("orca-agent-flyout", null);
-		setShared("orca-tab-dropdown.bounds", null);
+		setShared("orca-agent-launch-options", null);
+		setShared("orca-new-tab-menu.bounds", null);
 		if (p?.overlay) closeOverlay(p.overlay);
 		if (p?.menu) closeOverlay(p.menu);
 	}
 	handleMouseDownOut(e, cx) {
-		const bounds = shared("orca-tab-dropdown.bounds");
+		const bounds = shared("orca-new-tab-menu.bounds");
 		if (bounds && e.position.x >= bounds.left && e.position.x <= bounds.right && e.position.y >= bounds.top && e.position.y <= bounds.bottom) return;
 		this.closeAgentLaunchOptionsOverlays();
 		cx.stop_propagation();
@@ -1015,14 +931,17 @@ var AgentConfigCore = class {
 		this.closeAgentLaunchOptionsOverlays();
 		cx.stop_propagation();
 	}
+	rootId() {
+		return this.settingsContext ? AGENT_SETTINGS__HARNESS_OPTIONS_ROOT_ID : AGENT_LAUNCH_OPTIONS__ROOT_ID;
+	}
 	render() {
 		const t = themeTokens();
 		const sections = sectionsOf(this.spec);
-		return v_flex().id(AGENT_LAUNCH_OPTIONS__ROOT_ID).on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_mouse_down_out((e, cx) => this.handleMouseDownOut(e, cx)).on_key_down((e, cx) => this.handleKeyDown(e, cx)).w_full().p(6).gap(2).bg(t.popover).text_size(12).when(this.models || this.showSettingsShortcut(), (el) => el.child(this.header(t))).when(!this.models && !this.error, (el) => el.child(div().px(14).py(6).text_color(t.muted).child("Loading models…"))).when(Boolean(this.error), (el) => el.child(div().px(14).py(6).text_color(t.blocked).child(this.error))).when(this.models, (el) => el.children(sections.flatMap((section, at) => [
+		return v_flex().id(this.rootId()).on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_mouse_down_out((e, cx) => this.handleMouseDownOut(e, cx)).on_key_down((e, cx) => this.handleKeyDown(e, cx)).w_full().p(6).gap(2).bg(t.popover).text_size(12).when(this.models || this.showSettingsShortcut(), (el) => el.child(this.header(t))).when(!this.models && !this.error, (el) => el.child(div().px(14).py(6).text_color(t.muted).child("Loading models…"))).when(Boolean(this.error), (el) => el.child(div().px(14).py(6).text_color(t.blocked).child(this.error))).when(this.models, (el) => el.children(sections.flatMap((section, at) => [
 			...at > 0 ? [this.separator(t)] : [],
 			this.sectionHeading(section.title, t, at === 0),
 			...section.title === "HARNESS CLI ADVANCED ARGUMENTS" && this.collapsedAdvanced ? [] : [this.sectionBody(section, t)]
-		]))).child(h_flex().id(this.settingsContext ? AGENT_SETTINGS__LAUNCH_ACTION_BAR_ID : AGENT_LAUNCH_OPTIONS__LAUNCH_ACTION_BAR_ID).h(34).mx(6).mt(14).px(12).gap(8).items_center().rounded(7).cursor_pointer().bg(t.accent).text_color(t.background).on_click((_e, cx) => this.launch(cx)).child(svg("mods/orca-assets/square-terminal--orca-agent-flyout.svg").size(16).flex_none()).child(div().flex_1().child("Launch terminal")).child(div().flex_none().text_size(13).child("↵")));
+		]))).child(h_flex().id(this.settingsContext ? AGENT_SETTINGS__LAUNCH_ACTION_BAR_ID : AGENT_LAUNCH_OPTIONS__LAUNCH_ACTION_BAR_ID).h(34).mx(6).mt(14).px(12).gap(8).items_center().rounded(7).cursor_pointer().role("button").accessibility_label("Launch terminal").bg(t.accent).text_color(t.background).on_click((_e, cx) => this.launch(cx)).child(svg("mods/orca-assets/square-terminal--orca-agent-flyout.svg").size(16).flex_none()).child(div().flex_1().child("Launch terminal")).child(div().flex_none().text_size(13).child("↵")));
 	}
 };
 var EmptyBase = class {};
@@ -1042,4 +961,4 @@ function createAgentConfigClass(Base) {
 	return AgentConfig;
 }
 
-export { createAgentConfigClass, resetDefaultsButton, saveOptionEditorButton };
+export { createAgentConfigClass, resetDefaultsButton };

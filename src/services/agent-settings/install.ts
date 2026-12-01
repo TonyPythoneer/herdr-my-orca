@@ -1,3 +1,6 @@
+import { exec } from "herdr";
+import { AGENT_SETTINGS__UNINSTALL_TIMEOUT_MS } from "../../config/system-settings/agent-settings-timeouts.js";
+
 export const NPM_INSTALLS: Record<string, string> = {
   claude: "@anthropic-ai/claude-code",
   codex: "@openai/codex",
@@ -9,6 +12,10 @@ export const NPM_INSTALLS: Record<string, string> = {
 };
 
 const PACKAGE_NAME = /^(@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/;
+
+export function isPackageName(value: unknown): boolean {
+  return typeof value === "string" && PACKAGE_NAME.test(value);
+}
 
 export interface InstallMethod {
   kind: "npm";
@@ -42,55 +49,22 @@ function isTerminal(value: unknown): value is Terminal {
   return fields.every(([name, valid]) => terminal[name] === undefined || valid(terminal[name]));
 }
 
+export function runNpmUninstall(npm: string, command: UninstallCommand) {
+  return exec(npm, command.args, { timeout: AGENT_SETTINGS__UNINSTALL_TIMEOUT_MS });
+}
+
 export function installMethodFor(key: string): InstallMethod | null {
   const pkg = NPM_INSTALLS[key];
-  if (!pkg || !PACKAGE_NAME.test(pkg)) return null;
+  if (!pkg || !isPackageName(pkg)) return null;
   return { kind: "npm", package: pkg };
 }
 
 export function uninstallCommand(
   method: { kind?: string; package?: string } | null | undefined,
 ): UninstallCommand | null {
-  if (!method || method.kind !== "npm" || !method.package || !PACKAGE_NAME.test(method.package))
+  if (!method || method.kind !== "npm" || !method.package || !isPackageName(method.package))
     return null;
   return { executable: "npm", args: ["uninstall", "-g", method.package] };
-}
-
-function norm(path: unknown): string {
-  return String(path ?? "")
-    .replaceAll("\\", "/")
-    .replace(/\/+$/, "");
-}
-
-function under(path: unknown, root: unknown): boolean {
-  const p = norm(path);
-  const r = norm(root);
-  return Boolean(p && r && (p === r || p.startsWith(`${r}/`)));
-}
-
-export function npmManaged(
-  executable: unknown,
-  realTarget: unknown,
-  npmRoot: unknown,
-  packageName: string | null | undefined,
-): boolean {
-  if (!PACKAGE_NAME.test(packageName ?? "")) return false;
-  return under(realTarget ?? executable, `${norm(npmRoot)}/${packageName}`);
-}
-
-export function resolveLinkTarget(linkPath: unknown, target: unknown): string | null {
-  const text = String(target ?? "").trim();
-  if (!text) return null;
-  const absolute = text.startsWith("/")
-    ? text
-    : `${String(linkPath ?? "").replace(/[^/]*$/, "")}${text}`;
-  const parts: string[] = [];
-  for (const part of absolute.split("/")) {
-    if (!part || part === ".") continue;
-    if (part === "..") parts.pop();
-    else parts.push(part);
-  }
-  return `/${parts.join("/")}`;
 }
 
 function base(word: unknown): string | undefined {

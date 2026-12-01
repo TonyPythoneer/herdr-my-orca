@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test, vi } from "vite-plus/test";
 import type { Context } from "gpui-kit";
-import { asRecorder, type Rec } from "./recording.js";
+import { asRecorder, theme, type Rec } from "./recording.js";
+import { duplicateRecordedIds } from "../recorded-ids.js";
 import HandoffDialog from "../../../src/components/agent-handoff/native-agent-handoff.ts";
 
 type ExecOptions = { cwd?: string };
@@ -25,7 +26,11 @@ vi.mock("gpui-kit", async () => {
 });
 vi.mock("gpui-base", async () => {
   const { element } = await import("./recording.js");
-  return { v_flex: element("v_flex"), h_flex: element("h_flex") };
+  return {
+    v_flex: element("v_flex"),
+    h_flex: element("h_flex"),
+    Button: { new: (id: string) => element("Button")().id(id) },
+  };
 });
 vi.mock("herdr", async () => {
   const { theme } = await import("./recording.js");
@@ -48,6 +53,7 @@ vi.mock("../../../src/services/desktop/clip.ts", () => ({ copyText: () => {} }))
 function recOf(value: unknown): Rec {
   const rec = asRecorder(value);
   if (!rec) throw new Error("render did not produce a recording");
+  assert.deepEqual(duplicateRecordedIds(rec), []);
   return rec;
 }
 
@@ -128,4 +134,96 @@ test("handoff picker, copy delay and busy fork footer reflect dialog state", asy
   assert.match(render(), /Start Fork/);
   view.busy = true;
   assert.match(render(), /Launching…/);
+});
+
+test("agent picker rows in one render select only their own agent", () => {
+  const view = Object.assign(new HandoffDialog(), {
+    agentCatalog: [
+      { id: "codex", name: "Codex" },
+      { id: "claude", name: "Claude" },
+    ],
+    selectedAgentIndex: -1,
+  });
+  let notifications = 0;
+  const tree = recOf(view.agentPicker(theme));
+  const rows = tree.kids?.flatMap((node) => node.kids ?? []) ?? [];
+  assert.equal(rows.length, 2);
+  for (const [index, row] of rows.entries()) {
+    const click = row.fns?.on_click?.[0];
+    assert.ok(click);
+    click({}, { notify: () => notifications++ });
+    assert.equal(view.selectedAgentIndex, index);
+    assert.equal(notifications, index + 1);
+  }
+});
+
+test("closing the dialog cancels the pending copy-close timer, and a second copy replaces it", async () => {
+  const view = Object.assign(new HandoffDialog(), {
+    action: "handoff",
+    cwd: "/repo",
+    capturedText: "progress",
+    sourceAgent: "codex",
+  });
+  const closed: unknown[] = [];
+  host.props = () => ({ overlay: "dialog" });
+  host.closeOverlay = (id) => {
+    closed.push(id);
+  };
+  const tasks: { cancelled: boolean; fire: () => void; cancel: () => void }[] = [];
+  const cx = {
+    notify() {},
+    timer: {
+      after(_ms: number, fn: () => void) {
+        const task = {
+          cancelled: false,
+          fire: () => {
+            if (!task.cancelled) fn();
+          },
+          cancel: () => {
+            task.cancelled = true;
+          },
+        };
+        tasks.push(task);
+        return task;
+      },
+    },
+  };
+  await view.copyCurrentPrompt(cx as unknown as Context);
+  await view.copyCurrentPrompt(cx as unknown as Context);
+  assert.deepEqual(
+    tasks.map((task) => task.cancelled),
+    [true, false],
+  );
+  view.close();
+  assert.equal(tasks[1].cancelled, true);
+  for (const task of tasks) task.fire();
+  assert.deepEqual(closed, []);
+});
+
+test("closing before discovery or capture resolves writes no state and does not notify", async () => {
+  const view = new HandoffDialog();
+  view.terminal = "term";
+  const notified: unknown[] = [];
+  const jobs: Promise<unknown>[] = [];
+  const taskCx = { notify: () => notified.push("notify") };
+  const cx = {
+    spawn(job: (taskCx: unknown) => Promise<unknown>) {
+      jobs.push(job(taskCx));
+    },
+  };
+  const release: (() => void)[] = [];
+  host.knownAgents = () =>
+    new Promise((resolve) =>
+      release.push(() => resolve([{ key: "x", name: "X", installed: true, run: ["x"] }])),
+    );
+  host.hc = () =>
+    new Promise((resolve) => release.push(() => resolve({ code: 0, stdout: "captured" })));
+  view.loadAgentCatalog(cx as never);
+  view.startCapture(cx as never);
+  const before = [view.agentCatalog, view.capturedText, view.statusMessage];
+  view.close();
+  for (const resolve of release) resolve();
+  await Promise.all(jobs);
+  assert.deepEqual(notified, []);
+  assert.deepEqual([view.agentCatalog, view.capturedText, view.statusMessage], before);
 });

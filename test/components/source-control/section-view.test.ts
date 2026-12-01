@@ -1,4 +1,8 @@
-import { sourceControlChangeGroup } from "../../../src/components/source-control/change-list-view.js";
+import {
+  rowButtons,
+  sectionBulkButtons,
+  sourceControlChangeGroup,
+} from "../../../src/components/source-control/change-list-view.js";
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import type { Context } from "gpui-kit";
@@ -84,7 +88,7 @@ vi.mock("herdr", () => ({
   exec: async (): Promise<ExecResult> => ({ code: 0, stdout: "", stderr: "" }),
 }));
 
-type Probe = {
+type Check = {
   nodeId?: string;
   nodeRole?: string;
   label?: string;
@@ -120,8 +124,8 @@ function fixture() {
     fileRow: () => dom.make(),
     openDiff: (...args: unknown[]) => actions.push(args),
   });
-  const find = (node: unknown, id: string): Probe | undefined => {
-    const probe = node as Probe | undefined;
+  const find = (node: unknown, id: string): Check | undefined => {
+    const probe = node as Check | undefined;
     return probe?.nodeId === id
       ? probe
       : probe?.nodes?.map((child) => find(child, id)).find(Boolean);
@@ -136,14 +140,14 @@ function fixture() {
   };
 }
 
-function asProbe(value: Probe | undefined): Probe {
-  return value as Probe;
+function asCheck(value: Check | undefined): Check {
+  return value as Check;
 }
 
 test("section View all opens only its own paths with mouse and keyboard", () => {
   const f = fixture(),
     cx = asContext({ notify() {}, stop_propagation() {} });
-  const button = asProbe(
+  const button = asCheck(
     f.find(
       sourceControlChangeGroup(f.view, "changes", "Changes", {}, cx),
       "source-control--view-all-button-changes",
@@ -161,7 +165,7 @@ test("section View all opens only its own paths with mouse and keyboard", () => 
   assert.equal(first[0].section, "changes");
   assert.equal(first[1], "/repo");
   assert.equal(first[2], "host");
-  const staged = asProbe(
+  const staged = asCheck(
     f.find(
       sourceControlChangeGroup(f.view, "staged", "Staged Changes", {}, cx),
       "source-control--view-all-button-staged",
@@ -181,4 +185,36 @@ test("section View all opens only its own paths with mouse and keyboard", () => 
   button.click({}, cx);
   assert.equal(f.actions.length, 3);
   assert.match(String(f.view.note), /changed/);
+});
+
+test("file and section action IDs follow path and section, not list position, and never collide", () => {
+  const f = fixture(),
+    cx = asContext({ notify() {}, stop_propagation() {} }),
+    palette = {} as Record<string, string>;
+  const entries = [
+    { section: "changes", path: "a/x.ts", fresh: false },
+    { section: "staged", path: "a/x.ts", fresh: false },
+    { section: "changes", path: "b/y.ts", fresh: true },
+    { section: "conflicts", path: "c.ts", xy: "UU" },
+  ] as Parameters<typeof rowButtons>[1][];
+  const idsOf = (list: typeof entries) =>
+    list.flatMap((e) =>
+      rowButtons(f.view, e, "n", palette as never, cx).map((b) => (b as Check).nodeId),
+    );
+  const all = idsOf(entries);
+  assert.ok(all.every(Boolean));
+  assert.equal(new Set(all).size, all.length);
+  const reversed = idsOf([...entries].reverse());
+  assert.deepEqual([...reversed].sort(), [...all].sort());
+  const filtered = idsOf([entries[2]]);
+  assert.ok(filtered.every((id) => all.includes(id)));
+  const bulk = (["changes", "staged", "conflicts"] as const).flatMap((k) =>
+    sectionBulkButtons(f.view, k, [], palette as never, cx).map((b) => (b as Check).nodeId),
+  );
+  assert.deepEqual(bulk, [
+    "source-control--discard-all-button-changes",
+    "source-control--stage-all-button-changes",
+    "source-control--discard-all-button-staged",
+    "source-control--unstage-all-button-staged",
+  ]);
 });

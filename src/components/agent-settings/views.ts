@@ -1,3 +1,4 @@
+import { KEYBOARD__ESCAPE_KEY } from "../../config/system-settings/keyboard.js";
 import { div, svg, type Context, type NativeElement } from "gpui-kit";
 import {
   AGENT_SETTINGS__CANCEL_AGENT_EDIT_BUTTON_ID_PREFIX,
@@ -25,16 +26,13 @@ import {
   type InputState,
   type TextareaState,
 } from "gpui-base";
-import {
-  LIST_ROW_HEIGHT,
-  argsEditable,
-  draftRun,
-  formatArgv,
-} from "../../services/agent-settings/state.js";
+import { argsEditable, draftRun, formatArgv } from "../../services/agent-settings/state.js";
 import { installMethodFor } from "../../services/agent-settings/install.js";
 import { sameRun } from "../../services/agent-settings/run-summary.js";
 import { permissionRow } from "./permission-menu.js";
-import { badge, icon, monoFont, permissionBadge, type PartsTheme } from "./parts.js";
+import { badge, monoFont, permissionBadge, type PartsTheme } from "./parts.js";
+import { logoIcon } from "../logo-icon.js";
+import { IconButton } from "../../primitives/icon-button.js";
 import { themeColor } from "../../primitives/theme-color.js";
 import { AGENT_SETTINGS__SHARED_ASSET_PATHS } from "../../config/definitions/agent-settings-assets.js";
 import type {
@@ -45,8 +43,14 @@ import type {
 import {
   AGENT_SETTINGS__AGENT_ITEM_EDIT_BUTTON_SIZE_PX,
   AGENT_SETTINGS__AGENT_ITEM_INSTALL_BUTTON_HEIGHT_PX,
-  AGENT_SETTINGS__AGENT_ITEM_LOGO_TILE_SIZE_PX,
+  AGENT_SETTINGS__AGENT_ITEM_LOGO_BUTTON_SIZE_PX,
+  AGENT_SETTINGS__LIST_ITEM_HEIGHT_PX,
 } from "../../config/ui-settings/agent-settings/agent-settings-page-layout.js";
+import {
+  AGENT_SETTINGS__QUIET_ROW_OPACITY,
+  AGENT_SETTINGS__SPINNER_FRAME_MS,
+  AGENT_SETTINGS__SPINNER_FRAMES,
+} from "../../config/ui-settings/agent-settings/agent-settings-parts-layout.js";
 
 type ViewOwner = AgentSettingsViewOwner;
 type ViewRow = AgentSettingRow;
@@ -102,7 +106,7 @@ export function agentSettingsListItem(
         .w_full()
         .rounded(8)
         .hover((s) => s.bg(t.hover))
-        .h(LIST_ROW_HEIGHT - 12)
+        .h(AGENT_SETTINGS__LIST_ITEM_HEIGHT_PX - 12)
         .my(6)
         .px(8)
         .min_w(0)
@@ -110,7 +114,7 @@ export function agentSettingsListItem(
         .py(0)
         .items_center()
         .overflow_hidden()
-        .child(AgentLogoTile(row, t, quiet))
+        .child(AgentLogoButton(row, t, quiet))
         .child(agentCommandTitle(owner, row, t, open, quiet))
         .child(agentSettingsItemActions(owner, row, t, open)),
     )
@@ -127,10 +131,10 @@ export function agentSettingsListItem(
     );
 }
 
-function AgentLogoTile(row: ViewRow, t: PartsTheme, quiet: boolean): NativeElement {
+function AgentLogoButton(row: ViewRow, t: PartsTheme, quiet: boolean): NativeElement {
   return h_flex()
-    .w(AGENT_SETTINGS__AGENT_ITEM_LOGO_TILE_SIZE_PX)
-    .h(AGENT_SETTINGS__AGENT_ITEM_LOGO_TILE_SIZE_PX)
+    .w(AGENT_SETTINGS__AGENT_ITEM_LOGO_BUTTON_SIZE_PX)
+    .h(AGENT_SETTINGS__AGENT_ITEM_LOGO_BUTTON_SIZE_PX)
     .flex_none()
     .items_center()
     .justify_center()
@@ -139,7 +143,7 @@ function AgentLogoTile(row: ViewRow, t: PartsTheme, quiet: boolean): NativeEleme
     .border_color(t.border)
     .bg(t.surface)
     .when(quiet, (el) => el.opacity(0.5))
-    .child(icon(row as { icon?: string; tint?: boolean; name?: string }, 18, t));
+    .child(logoIcon(row as { icon?: string; tint?: boolean; name?: string }, 18, t));
 }
 
 function agentCommandTitle(
@@ -166,7 +170,7 @@ function agentCommandTitle(
             .text_size(13)
             .font_medium()
             .text_color(t.foreground)
-            .when(quiet, (el) => el.opacity(0.45))
+            .when(quiet, (el) => el.opacity(AGENT_SETTINGS__QUIET_ROW_OPACITY))
             .role("button")
             .accessibility_label(`${row.name}: edit command`)
             .tooltip(open ? "Hide command editor" : "Edit command and arguments")
@@ -221,31 +225,25 @@ function agentCommandEditorTrigger(
   t: PartsTheme,
   open: boolean,
 ): NativeElement {
-  return div()
-    .id(`${AGENT_SETTINGS__LIST_ITEM_MORE_BUTTON_ID_PREFIX}${row.key}`)
-    .size(AGENT_SETTINGS__AGENT_ITEM_EDIT_BUTTON_SIZE_PX)
-    .flex_none()
-    .flex()
-    .items_center()
-    .justify_center()
-    .rounded(6)
-    .text_color(t.muted)
-    .cursor_pointer()
-    .hover((s) => s.bg(t.hover).text_color(t.foreground))
-    .role("button")
-    .accessibility_label(open ? `Hide ${row.name} command` : `Edit ${row.name} command`)
-    .tooltip(open ? "Hide command editor" : "Edit command and arguments")
-    .on_click((_event: unknown, cx: Context) => {
-      cx.stop_propagation();
-      owner.toggleExpand(row, cx);
-    })
-    .child(
-      svg(
-        sharedAsset(
-          `mods/orca-agent-settings/${open ? "chevron-down" : "chevron-right"}.svg`,
-        ) as `#${string}`,
-      ).size(14),
-    );
+  const accessibleName = open ? `Hide ${row.name} command` : `Edit ${row.name} command`;
+  return IconButton(
+    `${AGENT_SETTINGS__LIST_ITEM_MORE_BUTTON_ID_PREFIX}${row.key}`,
+    accessibleName,
+    svg(
+      sharedAsset(
+        `mods/orca-agent-settings/${open ? "chevron-down" : "chevron-right"}.svg`,
+      ) as `#${string}`,
+    ).size(14),
+    {
+      t,
+      size: AGENT_SETTINGS__AGENT_ITEM_EDIT_BUTTON_SIZE_PX,
+      tooltip: open ? "Hide command editor" : "Edit command and arguments",
+      onActivate: (_event: unknown, cx: Context) => {
+        cx.stop_propagation();
+        owner.toggleExpand(row, cx);
+      },
+    },
+  ).flex_none();
 }
 
 function agentSettingsItemActions(
@@ -324,9 +322,6 @@ export function agentCommandEditorForm(
     .when(row.supports as boolean, (el) => el.child(permissionRow(owner.permissions, row, t)))
     .child(label("EXECUTABLE", t))
     .child(executableField(editor as { command: InputState }, mono, t))
-    .on_key_down((_event: { key: string }, cx: Context) => {
-      handleEditorEscapeKey(owner, row, cx);
-    })
     .child(
       note(t.dim, "A name from PATH or an absolute path. Spaces are allowed; quotes are literal."),
     )
@@ -369,7 +364,7 @@ function agentCommandEditorActions(
     .on_key_down((_event: { key: string; keystroke?: string }, cx: Context) => {
       if (_event.keystroke === "cmd-enter" || _event.keystroke === "ctrl-enter") {
         handleEditorSubmitKey(owner, row, cx);
-      } else if (_event.key === "escape") {
+      } else if (_event.key === KEYBOARD__ESCAPE_KEY) {
         handleEditorEscapeKey(owner, row, cx);
       }
     })
@@ -859,7 +854,12 @@ function uninstallProgressStatus(request: unknown, t: PartsTheme): NativeElement
   return h_flex()
     .gap(6)
     .items_center()
-    .child(div().text_size(11).text_color(t.accent).frames(["◐", "◓", "◑", "◒"], 120))
+    .child(
+      div()
+        .text_size(11)
+        .text_color(t.accent)
+        .frames(AGENT_SETTINGS__SPINNER_FRAMES, AGENT_SETTINGS__SPINNER_FRAME_MS),
+    )
     .child(
       note(
         t.muted,

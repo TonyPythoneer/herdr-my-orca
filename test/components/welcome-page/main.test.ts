@@ -49,7 +49,11 @@ vi.mock("gpui-kit", () => ({
   div: () => builder("div"),
   svg: () => builder("svg"),
 }));
-vi.mock("gpui-base", () => ({ v_flex: () => builder("v_flex"), h_flex: () => builder("h_flex") }));
+vi.mock("gpui-base", () => ({
+  v_flex: () => builder("v_flex"),
+  h_flex: () => builder("h_flex"),
+  Button: { new: (id: string) => builder("Button").id(id) },
+}));
 vi.mock("herdr", () => ({
   theme: () => state.theme,
   run: (...args: unknown[]) => {
@@ -63,6 +67,7 @@ vi.mock("herdr", () => ({
 }));
 
 import WelcomePage from "../../../src/components/welcome-page/native-welcome-page";
+import { duplicateRecordedIds } from "../recorded-ids.js";
 import {
   WELCOME_PAGE__ADD_PROJECT_BUTTON_ID,
   WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID,
@@ -80,6 +85,7 @@ function nodes(root: Node): Node[] {
 
 function treeOf(value: unknown): Node {
   assert.ok(isNode(value));
+  assert.deepEqual(duplicateRecordedIds(value), []);
   return value;
 }
 
@@ -116,7 +122,7 @@ it("add project runs space.new and create workspace opens the new menu", () => {
   callback(byId(tree, WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID), "on_click")();
   assert.deepEqual(state.calls, [
     ["run", "space.new"],
-    ["open", { mod: "orca-tab-dropdown", kind: "popup", frame: "none", width: 288 }],
+    ["open", { mod: "orca-new-tab-menu", kind: "popup", frame: "none", width: 288 }],
   ]);
 });
 

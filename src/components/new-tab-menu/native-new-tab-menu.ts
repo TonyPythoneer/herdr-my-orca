@@ -1,3 +1,9 @@
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
+import { MOD__ORCA_AGENT_LAUNCH_OPTIONS_ID } from "../../config/definitions/mod-ids.js";
+import {
+  KEYBOARD__ENTER_KEY,
+  KEYBOARD__ESCAPE_KEY,
+} from "../../config/system-settings/keyboard.js";
 import {
   NEW_TAB_MENU__BACK_TO_AGENT_LIST_ID,
   NEW_TAB_MENU__MODEL_PICKER_ID,
@@ -7,11 +13,18 @@ import {
   NEW_TAB_MENU__POPUP_ID,
   NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX,
   NEW_TAB_MENU__TIP_ID_PREFIX,
+  NEW_TAB_MENU__PREVIOUS_AGENTS_BUTTON_ID,
+  NEW_TAB_MENU__MORE_AGENTS_BUTTON_ID,
 } from "../../config/definitions/ui-ids/new-tab-menu-ids.js";
 import { NEW_TAB_MENU__ASSET_PATHS } from "../../config/definitions/new-tab-menu-assets.js";
 import {
+  FREEBUFF__AGENT_NAME,
+  FREEBUFF__APP_ID,
+  FREEBUFF__TERMINAL_LABEL,
+} from "../../config/definitions/freebuff.js";
+import {
   LAYOUT__AGENT_SETTINGS_PAGE_ID,
-  LAYOUT__CENTER_STACK_ID,
+  LAYOUT__MAIN_CONTENT_ID,
 } from "../../config/definitions/layout-ids.js";
 import {
   View,
@@ -75,9 +88,9 @@ import {
   NEW_TAB_MENU__FILTER_ROW_MARGIN_BOTTOM_PX,
   NEW_TAB_MENU__FILTER_ROW_PADDING_X_PX,
   NEW_TAB_MENU__FILTER_ROW_RADIUS_PX,
-  NEW_TAB_MENU__FLYOUT_GAP_PX,
-  NEW_TAB_MENU__FLYOUT_HEIGHT_PX,
-  NEW_TAB_MENU__FLYOUT_WIDTH_PX,
+  NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_GAP_PX,
+  NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_HEIGHT_PX,
+  NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_WIDTH_PX,
   NEW_TAB_MENU__HEADING_PADDING_BOTTOM_PX,
   NEW_TAB_MENU__HEADING_PADDING_TOP_PX,
   NEW_TAB_MENU__HEADING_PADDING_X_PX,
@@ -116,7 +129,7 @@ import {
   NEW_TAB_MENU__TIP_MARGIN_TOP_PX,
   NEW_TAB_MENU__TIP_PADDING_X_PX,
   NEW_TAB_MENU__TIP_RADIUS_PX,
-  NEW_TAB_MENU__AGENT_RAIL_TRANSITION_MS,
+  NEW_TAB_MENU__AGENT_LIST_TRANSITION_MS,
   NEW_TAB_MENU__VISIBLE_MODEL_COUNT,
   NEW_TAB_MENU__WINDOW_MARGIN_PX,
 } from "../../config/ui-settings/new-tab-menu.js";
@@ -177,7 +190,7 @@ const INVENTORY_KEY = "agent-manager.inventory";
 
 let disabledAgents = new Set<string>();
 
-const MENU_BOUNDS_KEY = "orca-tab-dropdown.bounds";
+const MENU_BOUNDS_KEY = "orca-new-tab-menu.bounds";
 const AGENT_VIEW =
   NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT * NEW_TAB_MENU__AGENT_CELL_WIDTH_PX +
   NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT * NEW_TAB_MENU__AGENT_GAP_PX +
@@ -195,8 +208,8 @@ function agentLaunchOptionsX(left: number, right: number, windowWidth: number): 
   return Math.max(
     NEW_TAB_MENU__WINDOW_MARGIN_PX,
     Math.min(
-      (left + right) / 2 - NEW_TAB_MENU__FLYOUT_WIDTH_PX / 2,
-      windowWidth - NEW_TAB_MENU__FLYOUT_WIDTH_PX - NEW_TAB_MENU__WINDOW_MARGIN_PX,
+      (left + right) / 2 - NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_WIDTH_PX / 2,
+      windowWidth - NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_WIDTH_PX - NEW_TAB_MENU__WINDOW_MARGIN_PX,
     ),
   );
 }
@@ -212,8 +225,6 @@ function menuWidth(n: number): number {
   );
 }
 
-// The rail's Unofficial swap order (shared key "rail.order", set by orca-sidebar-projects) decides
-// this group's order. A row's tip is its agent key. Unsaved rows keep their place after saved ones.
 function unofficialAgentGroupOrder(rows: MenuRow[]): MenuRow[] {
   const saved = shared("rail.order") as { unofficial?: unknown } | null;
   const order = Array.isArray(saved?.unofficial) ? (saved?.unofficial as string[]) : [];
@@ -269,7 +280,7 @@ function resolveFreebuff(
     detected === undefined && typeof inventory?.freebuff === "boolean"
       ? inventory.freebuff
       : detected;
-  return found === true && disabled.has("freebuff") ? false : found;
+  return found === true && disabled.has(FREEBUFF__APP_ID) ? false : found;
 }
 
 function firstPaintDisabled(
@@ -280,10 +291,11 @@ function firstPaintDisabled(
   return new Set(Array.isArray(inventory?.disabled) ? inventory.disabled : disabledAgents);
 }
 
-export default class NewMenu extends View {
+export default class NewTabMenu extends View {
   catalog = createNewTabMenuAgentCatalog();
   modelSelection = createNewTabMenuModelSelection();
   at = 0;
+  closed = false;
   agentAt = 0;
   tipHot: string | null = null;
   handle!: FocusHandle;
@@ -298,7 +310,12 @@ export default class NewMenu extends View {
   menuEdge: MenuEdge | null = null;
   rowEdge: Edge | null = null;
 
+  close(): void {
+    this.closed = true;
+  }
+
   init(_props: unknown, cx: AsyncContext): void {
+    this.closed = false;
     this.at = 0;
     this.agentAt = 0;
     this.tipHot = null;
@@ -323,7 +340,9 @@ export default class NewMenu extends View {
     cx.spawn((taskCx) => this.loadManager(taskCx));
     if (!checking()) {
       cx.spawn(async (taskCx) => {
-        this.freebuff = await detectFreebuff(exec, machine);
+        const freebuff = await detectFreebuff(exec, machine);
+        if (this.closed) return;
+        this.freebuff = freebuff;
         taskCx.notify();
       });
     }
@@ -333,7 +352,7 @@ export default class NewMenu extends View {
         inventory?.agents ?? restored.cached ?? null,
         () => this.machine === machine,
       );
-      if (changed) taskCx.notify();
+      if (changed && !this.closed) taskCx.notify();
     });
   }
 
@@ -351,6 +370,7 @@ export default class NewMenu extends View {
 
   async loadManager(taskCx: Context): Promise<void> {
     const manager = await readManagerSettings();
+    if (this.closed) return;
     this.disabled = this.machine ? new Set() : manager.disabled;
     this.herdrEnv = manager.herdrEnv;
     if (!this.machine) disabledAgents = new Set(this.disabled);
@@ -391,7 +411,7 @@ export default class NewMenu extends View {
         id: "new-terminal",
         run: () =>
           run(
-            "tab.new",
+            HERDR__COMMAND_ID.tabNew,
             space ? { space: space.id, ...(space.folder ? { folder: space.folder } : {}) } : {},
           ),
       },
@@ -412,14 +432,18 @@ export default class NewMenu extends View {
       ...this.agentAction(a),
     }));
     if (showFreebuff) {
-      const freebuff = { key: "freebuff", name: "FreeBuff CLI", run: freebuffRun(state.agents) };
+      const freebuff = {
+        key: FREEBUFF__APP_ID,
+        name: FREEBUFF__AGENT_NAME,
+        run: freebuffRun(state.agents),
+      };
       rows.push({
-        label: "FreeBuff CLI",
+        label: FREEBUFF__AGENT_NAME,
         hint: "",
         image: "freebuff.png",
         section: "Unofficial",
-        tip: "freebuff",
-        id: "freebuff",
+        tip: FREEBUFF__TERMINAL_LABEL,
+        id: FREEBUFF__APP_ID,
         run: () => this.launch(freebuff, undefined, true),
       });
     }
@@ -429,8 +453,8 @@ export default class NewMenu extends View {
       settings: true,
       id: "settings",
       run: () =>
-        run("layout.select", {
-          stack: LAYOUT__CENTER_STACK_ID,
+        run(HERDR__COMMAND_ID.layoutSelect, {
+          stack: LAYOUT__MAIN_CONTENT_ID,
           child: LAYOUT__AGENT_SETTINGS_PAGE_ID,
         }),
     };
@@ -526,7 +550,7 @@ export default class NewMenu extends View {
     if (request === null) return;
     cx.spawn(async (taskCx) => {
       await this.modelSelection.load(agent, request);
-      taskCx.notify();
+      if (!this.closed) taskCx.notify();
     });
   }
 
@@ -551,7 +575,7 @@ export default class NewMenu extends View {
     const target = launchTarget(agent, unofficial, state);
     if (!target) return;
     const space = spaces().find((s) => s.active);
-    run("tab.new", {
+    run(HERDR__COMMAND_ID.tabNew, {
       space: space?.id,
       ...(space?.folder ? { folder: space.folder } : {}),
       argv: buildLaunchArgv(target, model, state.herdrEnv),
@@ -577,12 +601,12 @@ export default class NewMenu extends View {
         ? svg(String(p.icon)).size(size).flex_none().text_color(t.muted)
         : image(String(p.icon)).size(size).flex_none();
     if (row.image)
-      return image(sharedAsset(`mods/orca-tab-dropdown/${row.image}`))
+      return image(sharedAsset(`mods/orca-new-tab-menu/${row.image}`))
         .size(size)
         .flex_none()
         .rounded(NEW_TAB_MENU__PROGRAM_IMAGE_RADIUS_PX);
     if (row.icon)
-      return svg(sharedAsset(`mods/orca-tab-dropdown/${row.icon}.svg`))
+      return svg(sharedAsset(`mods/orca-new-tab-menu/${row.icon}.svg`))
         .size(size)
         .flex_none()
         .text_color(t.muted);
@@ -630,13 +654,13 @@ export default class NewMenu extends View {
 
   hoverConfig(agent: AgentRow, hovered: boolean, launchNow = false): void {
     if (!hovered) return;
-    const open = shared("orca-agent-flyout") as { id?: string; key?: string } | null;
+    const open = shared("orca-agent-launch-options") as { id?: string; key?: string } | null;
     if (open?.key === agent.key && !launchNow) return;
     if (open?.id) closeOverlay(open.id);
     const id = openOverlay({
-      mod: "orca-agent-flyout",
+      mod: MOD__ORCA_AGENT_LAUNCH_OPTIONS_ID,
       kind: "window",
-      width: NEW_TAB_MENU__FLYOUT_WIDTH_PX,
+      width: NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_WIDTH_PX,
       at: this.agentLaunchOptionsAt(agent),
       props: {
         menu: (props() as { overlay?: string } | null)?.overlay,
@@ -649,14 +673,14 @@ export default class NewMenu extends View {
         launchNow,
       },
     });
-    setShared("orca-agent-flyout", { id, key: agent.key });
+    setShared("orca-agent-launch-options", { id, key: agent.key });
   }
 
   closeAgentLaunchOptions(): void {
-    const open = shared("orca-agent-flyout") as { id?: string } | null;
+    const open = shared("orca-agent-launch-options") as { id?: string } | null;
     if (!open) return;
     if (open.id) closeOverlay(open.id);
-    setShared("orca-agent-flyout", null);
+    setShared("orca-agent-launch-options", null);
   }
 
   closeMenu(): void {
@@ -718,13 +742,16 @@ export default class NewMenu extends View {
           | { viewport_size?(): { width: number; height: number } }
           | undefined
       )?.viewport_size?.() ?? null;
-    const y = r.bottom + NEW_TAB_MENU__FLYOUT_GAP_PX;
+    const y = r.bottom + NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_GAP_PX;
     if (!vp) return { x: agentLaunchOptionsX(r.left, r.right, Number.MAX_SAFE_INTEGER), y };
     return {
       x: agentLaunchOptionsX(r.left, r.right, vp.width),
       y: Math.max(
         NEW_TAB_MENU__WINDOW_MARGIN_PX,
-        Math.min(y, vp.height - NEW_TAB_MENU__FLYOUT_HEIGHT_PX - NEW_TAB_MENU__WINDOW_MARGIN_PX),
+        Math.min(
+          y,
+          vp.height - NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_HEIGHT_PX - NEW_TAB_MENU__WINDOW_MARGIN_PX,
+        ),
       ),
     };
   }
@@ -882,7 +909,7 @@ export default class NewMenu extends View {
       .items_center()
       .gap(NEW_TAB_MENU__AGENT_GAP_PX)
       .left(-at * (NEW_TAB_MENU__AGENT_CELL_WIDTH_PX + NEW_TAB_MENU__AGENT_GAP_PX))
-      .transition("left", { duration: NEW_TAB_MENU__AGENT_RAIL_TRANSITION_MS, easing: "ease-out" })
+      .transition("left", { duration: NEW_TAB_MENU__AGENT_LIST_TRANSITION_MS, easing: "ease-out" })
       .children(rows.map((row, n) => this.tipButton(row, 1 + n, t)));
     const viewport = div().w(AGENT_VIEW).flex_none().overflow_x_hidden().child(icons);
     return h_flex()
@@ -915,6 +942,7 @@ export default class NewMenu extends View {
 
   agentArrow(dir: number, enabled: boolean, t: MenuTheme): NativeElement {
     return div()
+      .id(dir < 0 ? NEW_TAB_MENU__PREVIOUS_AGENTS_BUTTON_ID : NEW_TAB_MENU__MORE_AGENTS_BUTTON_ID)
       .size(NEW_TAB_MENU__AGENT_ARROW_PX)
       .flex_none()
       .flex()
@@ -957,7 +985,7 @@ export default class NewMenu extends View {
       );
   }
 
-  row(row: MenuRow, i: number, t: MenuTheme, onClick?: (cx: Context) => void): NativeElement {
+  row(row: MenuRow, i: number, t: MenuTheme, onActivate?: (cx: Context) => void): NativeElement {
     const id =
       row.id === "back"
         ? NEW_TAB_MENU__BACK_TO_AGENT_LIST_ID
@@ -991,7 +1019,7 @@ export default class NewMenu extends View {
                 this.at = i;
                 cx.notify();
               })
-              .on_click((_e, cx) => (onClick ? onClick(cx) : this.choose(i, cx))),
+              .on_click((_e, cx) => (onActivate ? onActivate(cx) : this.choose(i, cx))),
           )
           .child(this.icon(row, NEW_TAB_MENU__MENU_ROW_ICON_SIZE_PX, t))
           .child(div().flex_1().min_w(0).truncate().child(row.label))
@@ -1012,8 +1040,8 @@ export default class NewMenu extends View {
     else if (e.key === "up" || e.key === "left") this.move(-1);
     else if (e.key === "home") this.edge(false);
     else if (e.key === "end") this.edge(true);
-    else if (e.key === "enter" || e.key === "space") this.choose(this.at, cx);
-    else if (e.key === "escape") {
+    else if (e.key === KEYBOARD__ENTER_KEY || e.key === "space") this.choose(this.at, cx);
+    else if (e.key === KEYBOARD__ESCAPE_KEY) {
       if (!picking) return this.closeMenu();
       this.back();
     } else return;
@@ -1042,7 +1070,7 @@ export default class NewMenu extends View {
       .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
       .on_mouse_move((e) => this.trackBounds(e))
       .on_mouse_down_out(() => {
-        if (!shared("orca-agent-flyout")) this.closeMenu();
+        if (!shared("orca-agent-launch-options")) this.closeMenu();
       })
       .text_size(NEW_TAB_MENU__PANEL_TEXT_SIZE_PX)
       .on_key_down((e, cx) => this.handleKeyDown(e, cx, null))
@@ -1073,7 +1101,7 @@ export default class NewMenu extends View {
       .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
       .on_mouse_move((e) => this.trackBounds(e))
       .on_mouse_down_out(() => {
-        if (!shared("orca-agent-flyout")) this.closeMenu();
+        if (!shared("orca-agent-launch-options")) this.closeMenu();
       })
       .text_size(NEW_TAB_MENU__PANEL_TEXT_SIZE_PX)
       .on_key_down((e, cx) => this.handleKeyDown(e, cx, picking))

@@ -1,3 +1,4 @@
+import type { Review } from "../../services/projects/git-identity.js";
 import type { Color, Context, Entity } from "gpui-kit";
 import type { AgentInfo, PaneInfo, SpaceInfo } from "herdr";
 import type { GitInfo, PlanRow, Workspace } from "../../services/worktrees/worktree-plan.js";
@@ -19,7 +20,7 @@ export type SidebarTheme = {
   surface: Color;
 };
 
-export type Review = { number: number; title?: string | null; state: string; url?: string };
+export type { Review };
 export type SidebarRowData = {
   r: PlanRow & { pos: number; count: number };
   t: SidebarTheme;
@@ -34,12 +35,12 @@ export type SidebarStatusSnapshot = { spaces: string; agents: string };
 export type SidebarCardOwner = {
   fs: import("./focus.js").FocusState;
   expandedAgents: Set<string | undefined>;
-  laneHot: string | null;
+  statusIndicatorColumnHot: string | null;
   unread: Set<string | undefined>;
-  pressed: string | null;
-  over: string | null;
+  pressedWorkspaceId: string | null;
+  dropTargetWorkspaceId: string | null;
   rowIndex: Map<string, number>;
-  hot: string | null;
+  hoveredTipId: string | null;
   toggleAgents(id: string | undefined, cx: Context): void;
   toggleUnread(id: string | undefined, cx: Context): void;
   notify(cx: Context): void;

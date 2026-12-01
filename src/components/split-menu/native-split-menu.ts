@@ -1,3 +1,10 @@
+import { SPLIT_MENU__SHARED_ASSET_PATHS } from "../../config/definitions/split-menu-assets.js";
+import { PANE__COMMAND_ID } from "../../config/definitions/pane-commands.js";
+import { MOD__ORCA_CHANGES_ID, MOD__ORCA_FILES_ID } from "../../config/definitions/mod-ids.js";
+import {
+  KEYBOARD__ENTER_KEY,
+  KEYBOARD__ESCAPE_KEY,
+} from "../../config/system-settings/keyboard.js";
 import {
   SPLIT_MENU__ROOT_ID,
   SPLIT_MENU__SPLIT_TERMINAL_RIGHT_ID,
@@ -142,7 +149,7 @@ const SPLIT_ROWS: SplitSpec[] = [
     keys: ["f"],
     section: "mods",
     direction: "right",
-    mod: "orca-files",
+    mod: MOD__ORCA_FILES_ID,
   },
   {
     id: "split-down-files",
@@ -153,7 +160,7 @@ const SPLIT_ROWS: SplitSpec[] = [
     keys: ["shift+f"],
     section: "mods",
     direction: "down",
-    mod: "orca-files",
+    mod: MOD__ORCA_FILES_ID,
   },
   {
     id: "split-right-changes",
@@ -164,7 +171,7 @@ const SPLIT_ROWS: SplitSpec[] = [
     keys: ["c"],
     section: "mods",
     direction: "right",
-    mod: "orca-changes",
+    mod: MOD__ORCA_CHANGES_ID,
   },
   {
     id: "split-down-changes",
@@ -175,7 +182,7 @@ const SPLIT_ROWS: SplitSpec[] = [
     keys: ["shift+c"],
     section: "mods",
     direction: "down",
-    mod: "orca-changes",
+    mod: MOD__ORCA_CHANGES_ID,
   },
 ];
 
@@ -209,8 +216,8 @@ function splitRow(spec: SplitSpec, focusedPane: PaneInfo | undefined): Row {
     action: (_cx, overlay) => {
       closeOverlay(overlay!);
       if (swap && !focusedPane?.pane) return;
-      run("pane.split", { direction, pane: focusedPane?.pane, ...(mod ? { mod } : {}) });
-      if (swap) run("pane.swap", { pane: focusedPane?.pane, direction });
+      run(PANE__COMMAND_ID.split, { direction, pane: focusedPane?.pane, ...(mod ? { mod } : {}) });
+      if (swap) run(PANE__COMMAND_ID.swap, { pane: focusedPane?.pane, direction });
     },
   };
 }
@@ -226,7 +233,7 @@ function folderRow(spec: SplitSpec, focusedPane: PaneInfo | undefined): Row {
         const picked = await pickFolder({
           prompt: `Choose folder for split terminal (${direction})`,
         });
-        if (picked) run("pane.split", { direction, pane, folder: picked });
+        if (picked) run(PANE__COMMAND_ID.split, { direction, pane, folder: picked });
       });
     },
   };
@@ -244,7 +251,7 @@ function paneRows(focusedPane: PaneInfo | undefined, tabPanes: PaneInfo[]): Row[
       section: "panes",
       action: (_cx, overlay) => {
         closeOverlay(overlay!);
-        run("pane.zoom", { pane: focusedPane?.pane });
+        run(PANE__COMMAND_ID.zoom, { pane: focusedPane?.pane });
       },
     },
     {
@@ -259,7 +266,7 @@ function paneRows(focusedPane: PaneInfo | undefined, tabPanes: PaneInfo[]): Row[
       action: (_cx, overlay) => {
         closeOverlay(overlay!);
         for (const p of tabPanes) {
-          if (p.pane !== focusedPane?.pane) run("pane.close", { pane: p.pane });
+          if (p.pane !== focusedPane?.pane) run(PANE__COMMAND_ID.close, { pane: p.pane });
         }
       },
     },
@@ -316,9 +323,9 @@ export default class SplitMenu extends View {
     if (Object.hasOwn(CURSOR_KEYS, e.key)) {
       this.at = CURSOR_KEYS[e.key](this.at, list.length);
       cx.notify();
-    } else if (e.key === "enter" || e.key === "space") {
+    } else if (e.key === KEYBOARD__ENTER_KEY || e.key === "space") {
       this.choose(this.at, cx);
-    } else if (e.key === "escape") {
+    } else if (e.key === KEYBOARD__ESCAPE_KEY) {
       closeOverlay((props() as unknown as SplitProps | undefined)?.overlay!);
     } else {
       const targetIdx = list.findIndex((it) => it.keys?.some((k) => matchesShortcut(k, e)));
@@ -427,16 +434,9 @@ export default class SplitMenu extends View {
   }
 }
 
-const SHARED_ASSET_PATHS: Record<string, string> = Object.freeze({
-  "mods/orca-split-menu/file-text.svg": "mods/orca-assets/file-text--orca-split-menu.svg",
-  "mods/orca-split-menu/folder.svg": "mods/orca-assets/folder--orca-files.svg",
-  "mods/orca-split-menu/git-branch.svg": "mods/orca-assets/git-branch--orca-header.svg",
-  "mods/orca-split-menu/minimize-2.svg": "mods/orca-assets/minimize-2--orca-context-menu.svg",
-  "mods/orca-split-menu/panel-right-close.svg":
-    "mods/orca-assets/panel-right-close--orca-context-menu.svg",
-  "mods/orca-split-menu/x.svg": "mods/orca-assets/x--orca-context-menu.svg",
-});
-
 function sharedAsset(path: string): string {
-  return SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
+  return (
+    SPLIT_MENU__SHARED_ASSET_PATHS[path] ??
+    `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`
+  );
 }

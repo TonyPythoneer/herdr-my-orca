@@ -8,6 +8,7 @@ import {
   type AgentConfigRuntime,
 } from "../../support/agent-config-runtime.js";
 import { recordedElement } from "../../stubs/gpui-recording.js";
+import { duplicateRecordedIds } from "../recorded-ids.js";
 import { workspaceCard } from "../../../src/components/left-sidebar/workspace-card.js";
 import type {
   SidebarCardOwner,
@@ -18,13 +19,18 @@ import {
   SIDEBAR_PROJECTS__SPACE_AGENTS_ID_PREFIX,
   SIDEBAR_PROJECTS__SPACE_ID_PREFIX,
   SIDEBAR_PROJECTS__SPACE_UNREAD_ID_PREFIX,
+  SIDEBAR_PROJECTS__WORKSPACE_AGENT_ITEM_ID_PREFIX,
 } from "../../../src/config/definitions/ui-ids/sidebar-projects-ids.js";
 
-const herdr = vi.hoisted(() => ({ run: vi.fn((..._args: unknown[]) => null) }));
+const herdr = vi.hoisted(() => ({
+  agents: [] as AgentInfo[],
+  spaces: [] as Workspace[],
+  run: vi.fn((..._args: unknown[]) => null),
+}));
 
 vi.mock("herdr", () => ({
-  agents: () => [],
-  spaces: () => [],
+  agents: () => herdr.agents,
+  spaces: () => herdr.spaces,
   run: (...args: unknown[]) => herdr.run(...args),
   shared: () => null,
 }));
@@ -129,12 +135,12 @@ function ownerFor(order: string[]): SidebarCardOwner {
   return {
     fs: { modal: false } as unknown as SidebarCardOwner["fs"],
     expandedAgents: new Set(),
-    laneHot: null,
+    statusIndicatorColumnHot: null,
     unread: new Set(),
-    pressed: null,
-    over: null,
+    pressedWorkspaceId: null,
+    dropTargetWorkspaceId: null,
     rowIndex: new Map(order.map((id, index) => [workspaces[id]?.id ?? id, index])),
-    hot: null,
+    hoveredTipId: null,
     toggleAgents: vi.fn(),
     toggleUnread: vi.fn(),
     notify: vi.fn(),
@@ -150,20 +156,27 @@ function ownerFor(order: string[]): SidebarCardOwner {
 function cardFor(
   order: string[],
   key: string,
-  options: { agents?: boolean; dragging?: { pressed: string; over: string } } = {},
+  options: {
+    agents?: boolean;
+    expanded?: boolean;
+    dragging?: { pressed: string; over: string };
+  } = {},
 ): Rendered {
   const w = workspaces[key];
   const owner = ownerFor(order);
+  if (options.expanded) owner.expandedAgents.add(w.id);
   if (options.dragging) {
-    owner.pressed = workspaces[options.dragging.pressed]?.id ?? null;
-    owner.over = workspaces[options.dragging.over]?.id ?? null;
+    owner.pressedWorkspaceId = workspaces[options.dragging.pressed]?.id ?? null;
+    owner.dropTargetWorkspaceId = workspaces[options.dragging.over]?.id ?? null;
   }
   const row: PlanRow & { pos: number } = { w, g: null, pos: order.indexOf(key) };
   const mine = options.agents ? [agentIn(w)] : [];
   const runtime = setAgentConfigRuntime({ key: "workspace-card", argv: [] });
   const element = workspaceCard(owner, row, THEME, [], mine);
+  const root = (element as unknown as { __node: Rec }).__node;
+  assert.deepEqual(duplicateRecordedIds(root), []);
   return {
-    root: (element as unknown as { __node: Rec }).__node,
+    root,
     runtime,
     owner,
     position: row.pos,
@@ -234,6 +247,7 @@ function assertRenderedWithin(rendered: Rendered, childId: string): void {
 }
 
 beforeEach(() => {
+  herdr.agents = [];
   herdr.run.mockClear();
 });
 
@@ -297,7 +311,7 @@ test("the dispatcher reaches the card's own press and release handlers when noth
 
   const cx = bubble(rendered, [CARD_ID], "on_mouse_down", PRESS, "left");
   assert.equal(cx.stopped, false);
-  assert.equal(rendered.owner.pressed, "ws-beta");
+  assert.equal(rendered.owner.pressedWorkspaceId, "ws-beta");
 
   bubble(rendered, [CARD_ID], "on_mouse_up", DOUBLE_PRESS, "left");
   assert.deepEqual(herdr.run.mock.calls, [["space.rename", { id: "ws-beta" }]]);
@@ -327,7 +341,7 @@ test("agents trigger press and release never reach the card's press, select or r
 
   assert.equal(down.stopped, true);
   assert.equal(up.stopped, true);
-  assert.equal(rendered.owner.pressed, null);
+  assert.equal(rendered.owner.pressedWorkspaceId, null);
   assert.equal(vi.mocked(rendered.owner.notify).mock.calls.length, 0);
   assert.equal(herdr.run.mock.calls.length, 0);
   assert.equal(vi.mocked(rendered.owner.toggleAgents).mock.calls.length, 0);
@@ -343,6 +357,21 @@ test("a right press on the agents trigger still reaches the card menu (current b
   assert.equal(menu.mock.calls.length, 1);
   assert.equal(menu.mock.calls[0]?.[0], workspaces.beta);
   assert.equal(vi.mocked(rendered.owner.toggleAgents).mock.calls.length, 0);
+});
+
+test("card mouse move updates the drag-over target and never opens the menu", () => {
+  const rendered = cardFor(["alpha", "beta"], "beta");
+  const { owner } = rendered;
+  owner.pressedWorkspaceId = "ws-alpha";
+  herdr.spaces = [{ id: "ws-alpha", machine: null }];
+
+  const cx = fakeCx();
+  handlerFor(rendered, CARD_ID, "on_mouse_move")?.({} as unknown, cx as unknown as Context);
+
+  assert.equal(owner.dropTargetWorkspaceId, "ws-beta");
+  assert.equal(vi.mocked(owner.notify).mock.calls.length, 1);
+  assert.equal(vi.mocked(owner.menu).mock.calls.length, 0);
+  assert.equal(herdr.run.mock.calls.length, 0);
 });
 
 test("unread control click calls only its own callback and stops propagation", () => {
@@ -369,8 +398,29 @@ test("unread control press and release never reach the card's press, select or r
 
   assert.equal(down.stopped, true);
   assert.equal(up.stopped, true);
-  assert.equal(rendered.owner.pressed, null);
+  assert.equal(rendered.owner.pressedWorkspaceId, null);
   assert.equal(vi.mocked(rendered.owner.notify).mock.calls.length, 0);
   assert.equal(herdr.run.mock.calls.length, 0);
+  assert.equal(vi.mocked(rendered.owner.toggleUnread).mock.calls.length, 0);
+});
+
+test("an expanded agent row keeps its domain ID and focuses only that agent", () => {
+  const agent = agentIn(workspaces.beta);
+  herdr.agents = [agent];
+  const rendered = cardFor(["alpha", "beta"], "beta", { agents: true, expanded: true });
+  const agentId = `${SIDEBAR_PROJECTS__WORKSPACE_AGENT_ITEM_ID_PREFIX}${agent.address}`;
+  const moved = cardFor(["beta", "alpha"], "beta", { agents: true, expanded: true });
+  assertRenderedWithin(rendered, agentId);
+  assert.deepEqual(
+    idsOf(moved.root).filter((id) =>
+      id.startsWith(SIDEBAR_PROJECTS__WORKSPACE_AGENT_ITEM_ID_PREFIX),
+    ),
+    [agentId],
+  );
+
+  const cx = bubble(rendered, [agentId, CARD_ID], "on_click", {});
+  assert.equal(cx.stopped, true);
+  assert.deepEqual(herdr.run.mock.calls, [["agent.focus", { terminal: agent.address }]]);
+  assert.equal(vi.mocked(rendered.owner.toggleAgents).mock.calls.length, 0);
   assert.equal(vi.mocked(rendered.owner.toggleUnread).mock.calls.length, 0);
 });

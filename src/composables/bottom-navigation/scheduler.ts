@@ -13,7 +13,6 @@ import {
 } from "herdr";
 import {
   RESET_SCRIPT,
-  TASKS_FILE,
   defaultTasks,
   isDue,
   nextRunAt,
@@ -27,10 +26,12 @@ import {
   type TaskConfig,
 } from "../../services/tasks/tasks.js";
 import {
-  BOTTOM_NAVIGATION__PROBE_TIMEOUT_MS,
+  BOTTOM_NAVIGATION__USAGE_CHECK_TIMEOUT_MS,
   BOTTOM_NAVIGATION__REQUEST_FRESH_MS,
   BOTTOM_NAVIGATION__TICK_INTERVAL_MS,
 } from "../../config/system-settings/bottom-navigation-policy.js";
+import { TASKS_FILE } from "../../config/definitions/tasks-storage.js";
+import { TASK__USAGE_RESET_CHECK_MAX_AGE_MS } from "../../config/system-settings/task-policy.js";
 
 const FILE = `${appHome()}/${TASKS_FILE}`;
 const SHELL = "sh";
@@ -38,7 +39,6 @@ const SCAN_COMMAND = "tasks-scan";
 const NOT_STARTED_NOTE = "Could not start.";
 const NOT_STARTED_CODE = -1;
 const WARNING_LEVEL = "warning";
-const PROBE_MS = 5 * 60_000;
 
 export const TASK_KEYS = {
   text: "tasks.text",
@@ -56,7 +56,7 @@ type RunnerState = {
   config: TaskConfig | null;
   error: string;
   resets: Partial<ResetSnapshot>;
-  probedAt: number;
+  checkedAt: number;
   busy: boolean;
   runs: Map<string, RunRecord>;
   running: Set<string>;
@@ -106,11 +106,11 @@ function adopt(state: RunnerState, text: string, config: TaskConfig | null, erro
   publish(TASK_KEYS.error, error);
 }
 
-async function probeResets(state: RunnerState): Promise<void> {
-  state.probedAt = Date.now();
+async function checkUsageResets(state: RunnerState): Promise<void> {
+  state.checkedAt = Date.now();
   try {
     const { stdout } = await exec(SHELL, ["-c", RESET_SCRIPT], {
-      timeout: BOTTOM_NAVIGATION__PROBE_TIMEOUT_MS,
+      timeout: BOTTOM_NAVIGATION__USAGE_CHECK_TIMEOUT_MS,
     });
     state.resets = parseResets(stdout);
     publish(TASK_KEYS.resets, state.resets);
@@ -145,7 +145,7 @@ async function fire(state: RunnerState, task: Task): Promise<void> {
   state.runs.set(task.id, last);
   state.running.delete(task.id);
 
-  state.probedAt = 0;
+  state.checkedAt = 0;
   publishState(state);
   if (last.code !== 0) {
     notify({
@@ -186,7 +186,8 @@ async function runDueTasks(state: RunnerState, now: number): Promise<void> {
 
 async function runCycle(state: RunnerState): Promise<void> {
   await load(state);
-  if (Date.now() - state.probedAt > PROBE_MS) await probeResets(state);
+  if (Date.now() - state.checkedAt > TASK__USAGE_RESET_CHECK_MAX_AGE_MS)
+    await checkUsageResets(state);
   publish(TASK_KEYS.error, state.error || "");
   const now = Date.now();
   await serveRunRequest(state, now);
@@ -194,22 +195,23 @@ async function runCycle(state: RunnerState): Promise<void> {
   publishState(state);
 }
 
-export function startTaskRunner(cx: AsyncContext): void {
-  if (checking()) return;
+export function startTaskRunner(cx: AsyncContext): () => void {
+  if (checking()) return () => {};
+  let active = true;
 
   const state: RunnerState = {
     text: undefined,
     config: null,
     error: "",
     resets: {},
-    probedAt: 0,
+    checkedAt: 0,
     busy: false,
     runs: new Map(),
     running: new Set(),
   };
 
   const tick = (tickCx: AsyncContext): void => {
-    if (state.busy) return;
+    if (!active || state.busy) return;
     state.busy = true;
     tickCx.spawn(async () => {
       try {
@@ -222,12 +224,18 @@ export function startTaskRunner(cx: AsyncContext): void {
     });
   };
 
-  cx.timer.every(BOTTOM_NAVIGATION__TICK_INTERVAL_MS, (timerCx) => tick(timerCx));
+  const timer = cx.timer.every(BOTTOM_NAVIGATION__TICK_INTERVAL_MS, (timerCx) => tick(timerCx));
 
   cx.spawn(async (jobCx) => {
-    for (;;) {
-      if ((await nextCommand()) === SCAN_COMMAND) tick(jobCx);
+    while (active) {
+      const command = await nextCommand();
+      if (!active) return;
+      if (command === SCAN_COMMAND) tick(jobCx);
     }
   });
   tick(cx);
+  return () => {
+    active = false;
+    timer.cancel();
+  };
 }

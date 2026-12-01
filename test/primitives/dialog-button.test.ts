@@ -33,6 +33,7 @@ describe("dialog button source behavior", () => {
     const onActivate = () => undefined;
     const button = DialogButton("dialog-cancel", "Cancel", { t: theme, onActivate });
 
+    expect(button).toMatchObject({ name: "Button" });
     expect(call(button, "id")?.[1]).toEqual(["dialog-cancel"]);
     expect(call(button, "role")?.[1]).toEqual(["button"]);
     expect(call(button, "accessibility_label")?.[1]).toEqual(["Cancel"]);

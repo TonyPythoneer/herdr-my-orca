@@ -96,5 +96,33 @@ const unstageCommands = (paths) => chunkPaths(paths).map((chunk) => [
 	"--",
 	...chunk
 ]);
+const stageAllCommands = () => [[
+	"add",
+	"--all",
+	"--",
+	"."
+]];
+const discardFileCommands = (path, untracked) => [untracked ? [
+	"clean",
+	"-f",
+	"--",
+	path
+] : [
+	"restore",
+	"--worktree",
+	"--",
+	path
+]];
+const REMOTE_COMMANDS = {
+	fetch: [["fetch", "--prune"]],
+	pull: [["pull"]],
+	sync: [["pull", "--rebase"], ["push"]],
+	publish: [[
+		"push",
+		"--set-upstream",
+		"origin",
+		"HEAD"
+	]]
+};
 
-export { discardPathsInTree, rebaseOntoRemoteBase, resolveConflictFile, runGitSequence, stageCommands, unstageCommands };
+export { REMOTE_COMMANDS, discardFileCommands, discardPathsInTree, rebaseOntoRemoteBase, resolveConflictFile, runGitSequence, stageAllCommands, stageCommands, unstageCommands };

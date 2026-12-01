@@ -1,6 +1,8 @@
-export const TAB_BAR__SCROLL_EPSILON_PX = 1;
-export const TAB_BAR__SCROLL_FRACTION = 0.75;
-export const TAB_BAR__MIN_SCROLL_STEP_PX = 120;
+import {
+  TAB_BAR__MIN_SCROLL_STEP_PX,
+  TAB_BAR__SCROLL_EPSILON_PX,
+  TAB_BAR__SCROLL_FRACTION,
+} from "../../config/ui-settings/header/tab-bar.js";
 
 export function tabBarContentWidth(widths: number[]): number {
   let total = 0;
@@ -39,7 +41,7 @@ export type TabArrows = {
 export type TabSlot = {
   naturalLeft: number;
   visualLeft: number;
-  docked: boolean;
+  stickyActiveTab: boolean;
   side: "start" | "end" | null;
   viewportWidth: number;
   maxScrollLeft: number;
@@ -75,22 +77,22 @@ export function tabBarScrollTarget(
   return clampTabBarScroll(target, viewportWidth, contentWidth);
 }
 
-export function tabBarCanDock(viewportWidth: number, activeWidth: number): boolean {
+export function tabBarCanStickActiveTab(viewportWidth: number, activeWidth: number): boolean {
   return viewportWidth > 0 && activeWidth > 0 && viewportWidth >= activeWidth * 2;
 }
 
-export function tabBarDockedLeft(
+export function tabBarStickyActiveTabLeft(
   naturalLeft: number,
   viewportWidth: number,
   activeWidth: number,
 ): number {
-  if (!tabBarCanDock(viewportWidth, activeWidth)) return naturalLeft;
+  if (!tabBarCanStickActiveTab(viewportWidth, activeWidth)) return naturalLeft;
   const maxLeft = Math.max(0, viewportWidth - activeWidth);
   return Math.min(Math.max(naturalLeft, 0), maxLeft);
 }
 
-function dockSide(docked: boolean, naturalLeft: number): "start" | "end" | null {
-  if (!docked) return null;
+function stickySide(stickyActiveTab: boolean, naturalLeft: number): "start" | "end" | null {
+  if (!stickyActiveTab) return null;
   return naturalLeft > 0 ? "end" : "start";
 }
 
@@ -110,14 +112,14 @@ export function tabBarActiveSlot({
   activeWidth,
 }: ActiveSlot): TabSlot {
   const naturalLeft = activeOffset - scrollLeft;
-  const visualLeft = tabBarDockedLeft(naturalLeft, viewportWidth, activeWidth);
-  const docked =
-    tabBarCanDock(viewportWidth, activeWidth) && Math.abs(visualLeft - naturalLeft) > 0.5;
+  const visualLeft = tabBarStickyActiveTabLeft(naturalLeft, viewportWidth, activeWidth);
+  const stickyActiveTab =
+    tabBarCanStickActiveTab(viewportWidth, activeWidth) && Math.abs(visualLeft - naturalLeft) > 0.5;
   return {
     naturalLeft,
     visualLeft,
-    docked,
-    side: dockSide(docked, naturalLeft),
+    stickyActiveTab,
+    side: stickySide(stickyActiveTab, naturalLeft),
     viewportWidth,
     maxScrollLeft: tabBarMaxScroll(viewportWidth, contentWidth),
   };

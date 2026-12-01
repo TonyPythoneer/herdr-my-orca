@@ -1,3 +1,4 @@
+import { KEYBOARD__ESCAPE_KEY } from "../config/system-settings/keyboard.js";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -178,8 +179,16 @@ export function cmdWhere(indexed: Indexed, flags: Flags): void {
         .flatMap((needle) => references(indexed, String(needle), 4)),
     ),
   ].slice(0, 12);
-  if (flags.json) return emit({ ...hit, references: used }, true);
-  printWhere(hit, used);
+  const owner = hit.file?.startsWith("src/") ? mirroredTests(indexed, hit) : undefined;
+  if (flags.json) return emit({ ...hit, references: used, ...owner }, true);
+  printWhere(hit, used, owner);
+}
+
+function mirroredTests(indexed: Indexed, hit: { file?: string; mod?: string }) {
+  const directory = `test/${hit.file!.replace(/^src\//, "").replace(/\/[^/]+$/, "")}/`;
+  const mod = hit.mod && hit.mod !== "shared" ? indexed.mods[hit.mod] : undefined;
+  const tests = (mod?.tests ?? []).filter((test) => test.startsWith(directory));
+  return { owner: hit.mod, tests };
 }
 
 export function printWhere(
@@ -194,12 +203,15 @@ export function printWhere(
     description?: string;
   },
   used: string[],
+  owner?: { owner?: string; tests: string[] },
 ): void {
   console.log(`${hit.type}: ${hit.id ?? hit.name}`);
   if (hit.label) console.log(`  label:   ${hit.label}`);
   if (hit.role) console.log(`  role:    ${hit.role}`);
   console.log(`  source:  ${hit.file}:${hit.line}`);
   if (hit.description) console.log(`  purpose: ${oneLine(hit.description, 160)}`);
+  if (owner?.owner) console.log(`  owner:   ${owner.owner}`);
+  if (owner?.tests.length) console.log(`  tests:   ${owner.tests.join(", ")}`);
   if (used.length) console.log(`  used by: ${used.join(", ")}`);
 }
 
@@ -482,7 +494,7 @@ export function cmdType(flags: Flags): void {
 export function cmdKey(flags: Flags): void {
   const key = (flags._ as string[])[0];
   if (!key) throw new Error("key needs a name, for example: key escape");
-  if (key === "escape") {
+  if (key === KEYBOARD__ESCAPE_KEY) {
     let overlays = 0;
     try {
       overlays = (live.appStatus().overlays ?? []).length;

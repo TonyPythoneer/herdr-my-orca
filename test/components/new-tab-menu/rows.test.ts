@@ -8,7 +8,7 @@ import {
   installedEnabledAgents,
   type AgentRow,
 } from "../../../src/components/new-tab-menu/rows.ts";
-import { FREEBUFF_RUN } from "../../../src/services/agent-launch/freebuff.ts";
+import { FREEBUFF__RUN } from "../../../src/config/definitions/freebuff.ts";
 
 const AGENTS: AgentRow[] = [
   { key: "claude", name: "Claude", installed: true, run: ["claude"] },
@@ -44,7 +44,7 @@ test("only installed and enabled official agents become rows", () => {
 test("FreeBuff is conditional and uses the existing launch integration", () => {
   assert.equal(freebuffVisible(true), true);
   assert.equal(freebuffVisible(false), false);
-  assert.deepEqual(freebuffRun([]), FREEBUFF_RUN);
+  assert.deepEqual(freebuffRun([]), FREEBUFF__RUN);
   assert.deepEqual(freebuffRun([{ key: "freebuff", installed: true, run: ["/custom/freebuff"] }]), [
     "/custom/freebuff",
   ]);

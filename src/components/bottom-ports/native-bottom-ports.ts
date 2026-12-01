@@ -1,3 +1,5 @@
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
+import { MOD__ORCA_STATUS_PORTS_ID } from "../../config/definitions/mod-ids.js";
 import {
   BOTTOM_PORTS__BAR_PADDING_RIGHT_PX,
   BOTTOM_PORTS__BUTTON_BORDER_RADIUS_PX,
@@ -10,6 +12,54 @@ import {
   BOTTOM_PORTS__ROW_ACTION_BUTTON_BORDER_RADIUS_PX,
   BOTTOM_PORTS__ROW_ACTION_BUTTON_SIZE_PX,
   BOTTOM_PORTS__ROW_ACTION_ICON_SIZE_PX,
+  BOTTOM_PORTS__PANEL_BAR_HEIGHT_PX,
+  BOTTOM_PORTS__PANEL_CLOSE_BUTTON_RADIUS_PX,
+  BOTTOM_PORTS__PANEL_CLOSE_BUTTON_SIZE_PX,
+  BOTTOM_PORTS__PANEL_CLOSE_BUTTON_TEXT_SIZE_PX,
+  BOTTOM_PORTS__PANEL_COUNT_TEXT_SIZE_PX,
+  BOTTOM_PORTS__PANEL_EMPTY_VERTICAL_PADDING_PX,
+  BOTTOM_PORTS__PANEL_ERROR_VERTICAL_PADDING_PX,
+  BOTTOM_PORTS__PANEL_EXTERNAL_EMPTY_VERTICAL_PADDING_PX,
+  BOTTOM_PORTS__PANEL_EXTERNAL_TRIGGER_COUNT_TEXT_SIZE_PX,
+  BOTTOM_PORTS__PANEL_EXTERNAL_TRIGGER_GAP_PX,
+  BOTTOM_PORTS__PANEL_EXTERNAL_TRIGGER_HORIZONTAL_PADDING_PX,
+  BOTTOM_PORTS__PANEL_EXTERNAL_TRIGGER_ICON_SIZE_PX,
+  BOTTOM_PORTS__PANEL_EXTERNAL_TRIGGER_LABEL_TEXT_SIZE_PX,
+  BOTTOM_PORTS__PANEL_GROUP_ACTIONS_GAP_PX,
+  BOTTOM_PORTS__PANEL_GROUP_COUNT_TEXT_SIZE_PX,
+  BOTTOM_PORTS__PANEL_GROUP_GAP_PX,
+  BOTTOM_PORTS__PANEL_GROUP_HEIGHT_PX,
+  BOTTOM_PORTS__PANEL_GROUP_HORIZONTAL_PADDING_PX,
+  BOTTOM_PORTS__PANEL_GROUP_NAME_TEXT_SIZE_PX,
+  BOTTOM_PORTS__PANEL_HEADER_ACTIONS_GAP_PX,
+  BOTTOM_PORTS__PANEL_HEADER_GAP_PX,
+  BOTTOM_PORTS__PANEL_HEADER_HEIGHT_PX,
+  BOTTOM_PORTS__PANEL_HEADER_HORIZONTAL_PADDING_PX,
+  BOTTOM_PORTS__PANEL_MARGIN_PX,
+  BOTTOM_PORTS__PANEL_MAX_BODY_HEIGHT_PX,
+  BOTTOM_PORTS__PANEL_MESSAGE_HORIZONTAL_PADDING_PX,
+  BOTTOM_PORTS__PANEL_MESSAGE_TEXT_SIZE_PX,
+  BOTTOM_PORTS__PANEL_PORT_NUMBER_TEXT_SIZE_PX,
+  BOTTOM_PORTS__PANEL_PORT_NUMBER_TOP_PADDING_PX,
+  BOTTOM_PORTS__PANEL_PORT_NUMBER_WIDTH_PX,
+  BOTTOM_PORTS__PANEL_ROW_ACTIONS_GAP_PX,
+  BOTTOM_PORTS__PANEL_ROW_ACTIONS_HORIZONTAL_PADDING_PX,
+  BOTTOM_PORTS__PANEL_ROW_ACTIONS_RADIUS_PX,
+  BOTTOM_PORTS__PANEL_ROW_ADDRESS_TEXT_SIZE_PX,
+  BOTTOM_PORTS__PANEL_ROW_DETAIL_GAP_PX,
+  BOTTOM_PORTS__PANEL_ROW_GAP_PX,
+  BOTTOM_PORTS__PANEL_ROW_HEIGHT_PX,
+  BOTTOM_PORTS__PANEL_ROW_HORIZONTAL_PADDING_PX,
+  BOTTOM_PORTS__PANEL_ROW_NAME_HEIGHT_PX,
+  BOTTOM_PORTS__PANEL_ROW_NAME_TEXT_SIZE_PX,
+  BOTTOM_PORTS__PANEL_ROW_RADIUS_PX,
+  BOTTOM_PORTS__PANEL_ROW_VERTICAL_PADDING_PX,
+  BOTTOM_PORTS__PANEL_TITLE_GAP_PX,
+  BOTTOM_PORTS__PANEL_TITLE_ICON_SIZE_PX,
+  BOTTOM_PORTS__PANEL_TITLE_TEXT_SIZE_PX,
+  BOTTOM_PORTS__PANEL_WIDTH_PX,
+  BOTTOM_PORTS__PANEL_DEFAULT_VIEWPORT_HEIGHT_PX,
+  BOTTOM_PORTS__PANEL_DEFAULT_VIEWPORT_WIDTH_PX,
 } from "../../config/ui-settings/bottom-ports-layout.js";
 import {
   BOTTOM_PORTS__CLOSE_BUTTON_ID,
@@ -32,56 +82,47 @@ import {
   type ClickEvent,
   type Color,
   type Context,
-  type Task,
 } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import {
   checking,
   closeOverlay,
-  nextCommand,
   notify,
   openOverlay,
-  panes,
   props,
   run,
-  setShared,
   settings,
-  shared,
-  spaces,
   theme,
   window as appWindow,
 } from "herdr";
 import {
-  PANEL,
+  cachePorts,
+  cachedPorts,
   addressForPort,
-  browserUrlForPort,
-  buildPorts,
-  knownSpaces,
-  openPortUrlInBrowser,
+  canStopPort,
+  messageOf,
+  openPortInBrowser,
   panelAt,
   panelHeight,
-  scanListeningProcesses,
+  portsSignature,
+  savePortsOverlay,
+  savedPortsOverlay,
+  scanPorts,
   sections,
-  terminatePortProcess,
+  stopPortProcess,
   type Port,
 } from "../../services/ports/scan.js";
 import { copyText } from "../../services/desktop/clip.js";
+import { startPortRefresh } from "../../composables/bottom-ports/port-refresh.js";
 import { IconButton } from "../../primitives/icon-button.js";
 import { themeColor } from "../../primitives/theme-color.js";
-import {
-  PORTS__CACHE_TTL_MS,
-  PORTS__SCAN_INTERVAL_MS,
-} from "../../config/system-settings/ports.js";
 
-const MOD = "orca-status-ports";
-const SCAN_KEY = "orca-status-ports.scan";
-const OVERLAY_KEY = "orca-status-ports.overlay";
+const MOD = MOD__ORCA_STATUS_PORTS_ID;
 const ICON = "mods/orca-assets";
 const PLUG_ICON = `${ICON}/plug--orca-right-sidebar-placeholders.svg`;
 
 type Anchor = { x: number; bottom: number };
 type PanelProps = { panel?: boolean; externalOpen?: boolean; overlay?: string; anchor?: Anchor };
-type ScanCache = { at: number; ports: Port[] };
 type HostWindow = {
   viewport_size?(): { width?: number; height?: number } | null | undefined;
 };
@@ -100,18 +141,6 @@ type PortTheme = {
 
 function panelProps(): PanelProps | null | undefined {
   return props() as PanelProps | null | undefined;
-}
-
-function savedScan(): ScanCache | null | undefined {
-  return shared(SCAN_KEY) as ScanCache | null | undefined;
-}
-
-function savedOverlay(): string | null | undefined {
-  return shared(OVERLAY_KEY) as string | null | undefined;
-}
-
-function messageOf(error: unknown): unknown {
-  return (error as { message?: unknown } | null | undefined)?.message;
 }
 
 function portTheme(): PortTheme {
@@ -138,7 +167,7 @@ function fade(hex: Color | undefined, alpha: number): Color {
 }
 
 export default class Ports extends View {
-  timers: Task[] = [];
+  stopRefresh: (() => void) | undefined;
   declare hoveredPortId: string | null;
   declare scanError: string | null;
   declare scanning: boolean;
@@ -152,20 +181,14 @@ export default class Ports extends View {
     this.scanning = false;
     this.externalOpen = panelProps()?.externalOpen === true;
 
-    const saved = savedScan();
-    this.scanned = saved && Date.now() - saved.at < PORTS__CACHE_TTL_MS ? saved.ports : null;
+    this.scanned = cachedPorts(Date.now());
     if (checking()) return;
     this.refresh(cx);
 
     if (this.isPanel()) return;
-    this.timers.push(cx.timer.every(PORTS__SCAN_INTERVAL_MS, (cxInner) => this.refresh(cxInner)));
-
-    cx.spawn(async (cxInner) => {
-      for (;;) {
-        const command = await nextCommand();
-        if (command === "open") this.openPanel();
-        else if (command === "refresh") this.refresh(cxInner);
-      }
+    this.stopRefresh = startPortRefresh(cx, {
+      refresh: (refreshCx) => this.refresh(refreshCx),
+      openPanel: () => this.openPanel(),
     });
   }
 
@@ -183,12 +206,11 @@ export default class Ports extends View {
     this.scanError = null;
     cx.notify();
     try {
-      const { listeners, cwds } = await scanListeningProcesses();
-      this.scanned = buildPorts(listeners, cwds, knownSpaces(spaces(), panes()));
-      const signature = this.scanned.map((port) => `${port.id}:${port.kind}`).join("|");
+      this.scanned = await scanPorts();
+      const signature = portsSignature(this.scanned);
       if (signature !== this.lastSignature) {
         this.lastSignature = signature;
-        setShared(SCAN_KEY, { at: Date.now(), ports: this.scanned });
+        cachePorts(this.scanned, Date.now());
       }
     } catch (error: unknown) {
       this.scanError = String(messageOf(error) ?? error ?? "port scan failed");
@@ -252,25 +274,35 @@ export default class Ports extends View {
   }
 
   openPanel(): void {
-    const open = savedOverlay();
+    const open = savedPortsOverlay();
     if (open) closeOverlay(open);
     const size =
       (globalThis.window as unknown as HostWindow | undefined)?.viewport_size?.() ?? null;
     const height = panelHeight(sections(this.ports), false);
-    const at = panelAt(size?.width ?? 1440, size?.height ?? 900, height);
+    const at = panelAt(
+      size?.width ?? BOTTOM_PORTS__PANEL_DEFAULT_VIEWPORT_WIDTH_PX,
+      size?.height ?? BOTTOM_PORTS__PANEL_DEFAULT_VIEWPORT_HEIGHT_PX,
+      height,
+    );
     const id = openOverlay({
       mod: MOD,
       kind: "popup",
-      width: PANEL.width,
+      width: BOTTOM_PORTS__PANEL_WIDTH_PX,
       height,
       at,
       props: {
         panel: true,
         externalOpen: false,
-        anchor: { x: at.x, bottom: (size?.height ?? 900) - PANEL.bar - PANEL.margin },
+        anchor: {
+          x: at.x,
+          bottom:
+            (size?.height ?? BOTTOM_PORTS__PANEL_DEFAULT_VIEWPORT_HEIGHT_PX) -
+            BOTTOM_PORTS__PANEL_BAR_HEIGHT_PX -
+            BOTTOM_PORTS__PANEL_MARGIN_PX,
+        },
       },
     });
-    setShared(OVERLAY_KEY, id);
+    savePortsOverlay(id);
   }
 
   toggleExternal(): void {
@@ -283,9 +315,11 @@ export default class Ports extends View {
     openOverlay({
       mod: MOD,
       kind: "popup",
-      width: PANEL.width,
+      width: BOTTOM_PORTS__PANEL_WIDTH_PX,
       height,
-      at: anchor ? { x: anchor.x, y: Math.max(PANEL.margin, anchor.bottom - height) } : "pointer",
+      at: anchor
+        ? { x: anchor.x, y: Math.max(BOTTOM_PORTS__PANEL_MARGIN_PX, anchor.bottom - height) }
+        : "pointer",
       props: { panel: true, externalOpen: this.externalOpen, anchor },
     });
   }
@@ -295,45 +329,14 @@ export default class Ports extends View {
   }
 
   goToSpace(spaceId: string): void {
-    run("space.select", { id: spaceId });
+    run(HERDR__COMMAND_ID.spaceSelect, { id: spaceId });
     this.closePanel();
   }
 
-  openInBrowser(port: Port): void {
-    const url = browserUrlForPort(port);
-    openPortUrlInBrowser(url, (appWindow() as { platform: string }).platform).catch(
-      (error: unknown) =>
-        notify({
-          title: "Failed to open browser",
-          body: String(messageOf(error) ?? error),
-          level: "error",
-        }),
-    );
-  }
-
-  copyAddress(port: Port, cx: Context): void {
-    copyText(addressForPort(port), cx);
-    notify({ title: `Copied ${addressForPort(port)}`, level: "success" });
-  }
-
-  canStop(port: Port): boolean {
-    return port.kind === "workspace" && Boolean(port.pid) && port.processName !== "Electron";
-  }
-
   stop(port: Port, cx: AsyncContext): void {
-    if (!this.canStop(port)) return;
-    terminatePortProcess(port.pid!)
-      .then(() => {
-        notify({ title: `Stopped process on :${port.port}`, level: "success" });
-        return this.refresh(cx);
-      })
-      .catch((error: unknown) =>
-        notify({
-          title: `Could not stop :${port.port}`,
-          body: String(messageOf(error) ?? error),
-          level: "error",
-        }),
-      );
+    stopPortProcess(port).then((stopped) => {
+      if (stopped) return this.refresh(cx);
+    });
   }
 
   mono(): string {
@@ -363,25 +366,30 @@ export default class Ports extends View {
   header(t: PortTheme, view: PortSections) {
     return h_flex()
       .w_full()
-      .h(PANEL.header)
+      .h(BOTTOM_PORTS__PANEL_HEADER_HEIGHT_PX)
       .flex_none()
       .items_center()
       .justify_between()
-      .gap(8)
-      .px(12)
+      .gap(BOTTOM_PORTS__PANEL_HEADER_GAP_PX)
+      .px(BOTTOM_PORTS__PANEL_HEADER_HORIZONTAL_PADDING_PX)
       .border_b(1)
       .border_color(t.border)
       .child(
         h_flex()
           .items_center()
-          .gap(6)
+          .gap(BOTTOM_PORTS__PANEL_TITLE_GAP_PX)
           .min_w(0)
-          .child(svg(PLUG_ICON).size(12).flex_none().text_color(t.muted))
+          .child(
+            svg(PLUG_ICON)
+              .size(BOTTOM_PORTS__PANEL_TITLE_ICON_SIZE_PX)
+              .flex_none()
+              .text_color(t.muted),
+          )
           .child(
             div()
               .min_w(0)
               .truncate()
-              .text_size(11)
+              .text_size(BOTTOM_PORTS__PANEL_TITLE_TEXT_SIZE_PX)
               .font_medium()
               .text_color(t.foreground)
               .child("Ports"),
@@ -391,22 +399,22 @@ export default class Ports extends View {
         h_flex()
           .flex_none()
           .items_center()
-          .gap(8)
+          .gap(BOTTOM_PORTS__PANEL_HEADER_ACTIONS_GAP_PX)
           .child(
             div()
-              .text_size(11)
+              .text_size(BOTTOM_PORTS__PANEL_COUNT_TEXT_SIZE_PX)
               .text_color(t.muted)
               .child(`${view.workspaceCount} workspace · ${view.externalCount} external`),
           )
           .child(
             IconButton(BOTTOM_PORTS__CLOSE_BUTTON_ID, "Close", "×", {
               t,
-              size: 24,
-              radius: 6,
+              size: BOTTOM_PORTS__PANEL_CLOSE_BUTTON_SIZE_PX,
+              radius: BOTTOM_PORTS__PANEL_CLOSE_BUTTON_RADIUS_PX,
               border: t.border,
               bg: t.raised,
               color: t.foreground,
-              textSize: 14,
+              textSize: BOTTOM_PORTS__PANEL_CLOSE_BUTTON_TEXT_SIZE_PX,
               tooltip: "Close",
               onActivate: () => this.closePanel(),
             }),
@@ -417,12 +425,12 @@ export default class Ports extends View {
   groupHeader(t: PortTheme, group: PortSections["groups"][number], first: boolean) {
     return h_flex()
       .w_full()
-      .h(PANEL.group)
+      .h(BOTTOM_PORTS__PANEL_GROUP_HEIGHT_PX)
       .flex_none()
       .items_center()
       .justify_between()
-      .gap(8)
-      .px(12)
+      .gap(BOTTOM_PORTS__PANEL_GROUP_GAP_PX)
+      .px(BOTTOM_PORTS__PANEL_GROUP_HORIZONTAL_PADDING_PX)
       .border_b(1)
       .border_color(fade(t.border, 0.4))
       .when(!first, (element) => element.border_t(1).border_color(fade(t.border, 0.4)))
@@ -430,7 +438,7 @@ export default class Ports extends View {
         div()
           .min_w(0)
           .truncate()
-          .text_size(12)
+          .text_size(BOTTOM_PORTS__PANEL_GROUP_NAME_TEXT_SIZE_PX)
           .font_medium()
           .text_color(t.foreground)
           .child(group.displayName || "Workspace"),
@@ -439,7 +447,7 @@ export default class Ports extends View {
         h_flex()
           .flex_none()
           .items_center()
-          .gap(6)
+          .gap(BOTTOM_PORTS__PANEL_GROUP_ACTIONS_GAP_PX)
           .child(
             this.iconButton(
               `${BOTTOM_PORTS__GO_TO_WORKTREE_BUTTON_ID_PREFIX}${group.spaceId}`,
@@ -451,7 +459,7 @@ export default class Ports extends View {
           .child(
             div()
               .font_family(this.mono())
-              .text_size(10)
+              .text_size(BOTTOM_PORTS__PANEL_GROUP_COUNT_TEXT_SIZE_PX)
               .text_color(t.dim)
               .child(String(group.ports.length)),
           ),
@@ -465,25 +473,36 @@ export default class Ports extends View {
     return h_flex()
       .id(PORTS__EXTERNAL_PORTS_COLLAPSIBLE_TRIGGER_ID)
       .w_full()
-      .h(PANEL.group)
+      .h(BOTTOM_PORTS__PANEL_GROUP_HEIGHT_PX)
       .flex_none()
       .items_center()
-      .gap(6)
-      .px(12)
+      .gap(BOTTOM_PORTS__PANEL_EXTERNAL_TRIGGER_GAP_PX)
+      .px(BOTTOM_PORTS__PANEL_EXTERNAL_TRIGGER_HORIZONTAL_PADDING_PX)
       .border_t(1)
       .border_color(fade(t.border, 0.6))
       .role("button")
       .cursor_pointer()
       .hover((style) => style.bg(t.hover))
       .on_click(() => this.toggleExternal())
-      .child(svg(chevron).size(12).flex_none().text_color(t.muted))
-      .child(div().text_size(11).font_medium().text_color(t.muted).child("EXTERNAL PORTS"))
+      .child(
+        svg(chevron)
+          .size(BOTTOM_PORTS__PANEL_EXTERNAL_TRIGGER_ICON_SIZE_PX)
+          .flex_none()
+          .text_color(t.muted),
+      )
+      .child(
+        div()
+          .text_size(BOTTOM_PORTS__PANEL_EXTERNAL_TRIGGER_LABEL_TEXT_SIZE_PX)
+          .font_medium()
+          .text_color(t.muted)
+          .child("EXTERNAL PORTS"),
+      )
       .child(div().flex_1())
       .child(
         div()
           .flex_none()
           .font_family(this.mono())
-          .text_size(10)
+          .text_size(BOTTOM_PORTS__PANEL_EXTERNAL_TRIGGER_COUNT_TEXT_SIZE_PX)
           .text_color(t.dim)
           .child(String(view.externalCount)),
       );
@@ -491,18 +510,16 @@ export default class Ports extends View {
 
   portListItem(t: PortTheme, port: Port, external: boolean) {
     const hovered = this.hoveredPortId === port.id;
-    const name = port.processName ?? (port.pid ? `PID ${port.pid}` : "Unknown process");
-    const address = addressForPort(port);
     return h_flex()
       .id(`${PORTS__LIST_ITEM_ID_PREFIX}${port.id}`)
       .w_full()
-      .h(PANEL.row)
+      .h(BOTTOM_PORTS__PANEL_ROW_HEIGHT_PX)
       .flex_none()
       .items_start()
-      .gap(8)
-      .px(8)
-      .py(5)
-      .rounded(6)
+      .gap(BOTTOM_PORTS__PANEL_ROW_GAP_PX)
+      .px(BOTTOM_PORTS__PANEL_ROW_HORIZONTAL_PADDING_PX)
+      .py(BOTTOM_PORTS__PANEL_ROW_VERTICAL_PADDING_PX)
+      .rounded(BOTTOM_PORTS__PANEL_ROW_RADIUS_PX)
       .when(hovered, (element) => element.bg(t.hover))
       .on_hover((isHovered, cx) => {
         let next = this.hoveredPortId;
@@ -515,37 +532,47 @@ export default class Ports extends View {
       })
       .child(
         div()
-          .w(72)
+          .w(BOTTOM_PORTS__PANEL_PORT_NUMBER_WIDTH_PX)
           .flex_none()
-          .pt(1)
+          .pt(BOTTOM_PORTS__PANEL_PORT_NUMBER_TOP_PADDING_PX)
           .font_family(this.mono())
-          .text_size(12)
+          .text_size(BOTTOM_PORTS__PANEL_PORT_NUMBER_TEXT_SIZE_PX)
           .font_semibold()
           .text_color(t.foreground)
           .child(String(port.port)),
       )
+      .child(this.portDetails(t, port, external, hovered));
+  }
+
+  portDetails(t: PortTheme, port: Port, external: boolean, hovered: boolean) {
+    const name = port.processName ?? (port.pid ? `PID ${port.pid}` : "Unknown process");
+    return v_flex()
+      .flex_1()
+      .min_w(0)
+      .gap(BOTTOM_PORTS__PANEL_ROW_DETAIL_GAP_PX)
       .child(
-        v_flex()
-          .flex_1()
-          .min_w(0)
-          .gap(2)
-          .child(
-            h_flex()
-              .relative()
-              .w_full()
-              .h(18)
-              .items_center()
-              .child(div().min_w(0).truncate().text_size(11).text_color(t.muted).child(name))
-              .when(hovered, (element) => element.child(this.rowActions(t, port))),
-          )
+        h_flex()
+          .relative()
+          .w_full()
+          .h(BOTTOM_PORTS__PANEL_ROW_NAME_HEIGHT_PX)
+          .items_center()
           .child(
             div()
               .min_w(0)
               .truncate()
-              .text_size(10)
-              .text_color(t.dim)
-              .child(external ? port.kind : address),
-          ),
+              .text_size(BOTTOM_PORTS__PANEL_ROW_NAME_TEXT_SIZE_PX)
+              .text_color(t.muted)
+              .child(name),
+          )
+          .when(hovered, (element) => element.child(this.rowActions(t, port))),
+      )
+      .child(
+        div()
+          .min_w(0)
+          .truncate()
+          .text_size(BOTTOM_PORTS__PANEL_ROW_ADDRESS_TEXT_SIZE_PX)
+          .text_color(t.dim)
+          .child(external ? port.kind : addressForPort(port)),
       );
   }
 
@@ -555,16 +582,22 @@ export default class Ports extends View {
         `${BOTTOM_PORTS__OPEN_PORT_BUTTON_ID_PREFIX}${port.id}`,
         "external-link",
         "Open in Browser",
-        () => this.openInBrowser(port),
+        () => openPortInBrowser(port, (appWindow() as { platform: string }).platform),
       ),
       this.iconButton(
         `${BOTTOM_PORTS__COPY_PORT_ADDRESS_BUTTON_ID_PREFIX}${port.id}`,
         "copy",
         `Copy ${addressForPort(port)}`,
-        (event, cx) => this.copyAddress(port, cx),
+        (event, cx) => {
+          copyText(addressForPort(port), cx);
+          notify({
+            title: `Copied ${addressForPort(port)}`,
+            level: "success",
+          });
+        },
       ),
     ];
-    if (this.canStop(port)) {
+    if (canStopPort(port)) {
       actions.push(
         this.iconButton(
           `${BOTTOM_PORTS__STOP_PORT_PROCESS_BUTTON_ID_PREFIX}${port.id}`,
@@ -580,9 +613,9 @@ export default class Ports extends View {
       .top(0)
       .bottom(0)
       .items_center()
-      .gap(1)
-      .px(2)
-      .rounded(6)
+      .gap(BOTTOM_PORTS__PANEL_ROW_ACTIONS_GAP_PX)
+      .px(BOTTOM_PORTS__PANEL_ROW_ACTIONS_HORIZONTAL_PADDING_PX)
+      .rounded(BOTTOM_PORTS__PANEL_ROW_ACTIONS_RADIUS_PX)
       .border_1()
       .border_color(fade(t.border, 0.4))
       .bg(t.popover)
@@ -592,18 +625,18 @@ export default class Ports extends View {
   emptyBody(t: PortTheme, view: PortSections) {
     if (this.scanError) {
       return div()
-        .px(12)
-        .py(12)
-        .text_size(11)
+        .px(BOTTOM_PORTS__PANEL_MESSAGE_HORIZONTAL_PADDING_PX)
+        .py(BOTTOM_PORTS__PANEL_ERROR_VERTICAL_PADDING_PX)
+        .text_size(BOTTOM_PORTS__PANEL_MESSAGE_TEXT_SIZE_PX)
         .text_color(t.muted)
         .child(`Port scan unavailable: ${this.scanError}`);
     }
     if (view.groups.length > 0) return null;
     return div()
-      .px(12)
-      .py(16)
+      .px(BOTTOM_PORTS__PANEL_MESSAGE_HORIZONTAL_PADDING_PX)
+      .py(BOTTOM_PORTS__PANEL_EMPTY_VERTICAL_PADDING_PX)
       .w_full()
-      .text_size(11)
+      .text_size(BOTTOM_PORTS__PANEL_MESSAGE_TEXT_SIZE_PX)
       .text_center()
       .text_color(t.muted)
       .child(
@@ -626,7 +659,12 @@ export default class Ports extends View {
       if (!this.externalOpen) return [];
       if (view.external.length === 0)
         return [
-          div().px(12).py(8).text_size(11).text_color(t.muted).child("No external ports detected"),
+          div()
+            .px(BOTTOM_PORTS__PANEL_MESSAGE_HORIZONTAL_PADDING_PX)
+            .py(BOTTOM_PORTS__PANEL_EXTERNAL_EMPTY_VERTICAL_PADDING_PX)
+            .text_size(BOTTOM_PORTS__PANEL_MESSAGE_TEXT_SIZE_PX)
+            .text_color(t.muted)
+            .child("No external ports detected"),
         ];
       return view.external.map((port) => this.portListItem(t, port, true));
     };
@@ -639,13 +677,19 @@ export default class Ports extends View {
 
     return v_flex()
       .id(BOTTOM_PORTS__PORTS_POPOVER_ID)
-      .w(PANEL.width)
+      .w(BOTTOM_PORTS__PANEL_WIDTH_PX)
       .child(this.header(t, view))
-      .child(v_flex().max_h(PANEL.maxBody).overflow_y_scrollbar().children(body));
+      .child(
+        v_flex()
+          .max_h(BOTTOM_PORTS__PANEL_MAX_BODY_HEIGHT_PX)
+          .overflow_y_scrollbar()
+          .children(body),
+      );
   }
 
   close(): void {
-    for (const timer of this.timers) timer.cancel();
+    this.stopRefresh?.();
+    this.stopRefresh = undefined;
   }
 
   render(cx: Context) {

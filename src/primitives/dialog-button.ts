@@ -7,7 +7,7 @@ import {
   type Length,
   type NativeElement,
 } from "gpui-kit";
-import type { ColorTokens } from "gpui-base";
+import { Button, type ColorTokens } from "gpui-base";
 import { themeColor } from "./theme-color.js";
 import {
   DIALOG_BUTTON__DISABLED_OPACITY,
@@ -80,7 +80,7 @@ function box(
     border = null,
   }: DialogButtonOptions,
 ): NativeElement {
-  const element = boxShape(div().id(id), h, py, px, rounded);
+  const element = boxShape(Button.new(id), h, py, px, rounded);
   return boxColor(element, { size, medium, bg, color, border });
 }
 

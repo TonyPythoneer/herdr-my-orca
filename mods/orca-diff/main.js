@@ -1,7 +1,10 @@
+import { PANE__COMMAND_ID } from "./pane-commands.js";
+import { MOD__ORCA_DIFF_ID } from "./mod-ids.js";
 import { DIFF__CLOSE_BUTTON_ID } from "./diff-ids.js";
-import { ROW, diffRows } from "./diff-rows.js";
+import { DIFF_ROW_KIND, diffRows } from "./diff-rows.js";
 import { DIFF_VIEWER__RELOAD_INTERVAL_MS } from "./diff-viewer.js";
 import { diffBody } from "./diff.js";
+import { IconButton } from "./icon-button.js";
 import { themeColor } from "./theme-color.js";
 import { SECTION, UNTRACKED_STATUS, loadDiff } from "./diff-data.js";
 import { View, div } from "gpui-kit";
@@ -9,7 +12,7 @@ import { h_flex, v_flex } from "gpui-base";
 import { exec, focused, nextCommand, panes, props, run, settings, shared, theme } from "herdr";
 
                                      
-const MOD = "orca-diff";
+const MOD = MOD__ORCA_DIFF_ID;
 function diffWidth(rows) {
 	return Math.max(300, ...rows.map((row) => (row.text.length + 1) * 7 + 50));
 }
@@ -48,11 +51,13 @@ function title(target) {
 }
 var Diff = class extends View {
 	timers = [];
+	closed = false;
 	target = null;
 	rows = [];
 	width = 300;
 	loadGeneration = 0;
 	init(_props, cx) {
+		this.closed = false;
 		const value = props();
 		this.target = value?.root ? props() : null;
 		this.rows = [];
@@ -61,8 +66,10 @@ var Diff = class extends View {
 		this.load(cx);
 		this.timers.push(cx.timer.every(DIFF_VIEWER__RELOAD_INTERVAL_MS, (timerCx) => this.load(timerCx)));
 		cx.spawn(async (taskCx) => {
-			for (;;) {
-				if (await nextCommand() === "show") {
+			while (!this.closed) {
+				const command = await nextCommand();
+				if (this.closed) return;
+				if (command === "show") {
 					const sharedTarget = shared(TARGET_SHARED_KEY);
 					this.target = isPresent(sharedTarget) ? sharedTarget : this.target;
 					this.load(taskCx);
@@ -78,7 +85,7 @@ var Diff = class extends View {
 		cx.spawn(async (taskCx) => {
 			try {
 				const lines = await loadDiff(t, exec);
-				if (this.target !== t || this.loadGeneration !== generation) return;
+				if (this.closed || this.target !== t || this.loadGeneration !== generation) return;
 				this.rows = diffRows(lines);
 			} catch (e) {
 				if (this.target !== t || this.loadGeneration !== generation) return;
@@ -90,21 +97,29 @@ var Diff = class extends View {
 	}
 	dismiss() {
 		const mine = panes().filter((p) => p.mod === MOD && p.tab === focused()?.tab);
-		if (mine.length === 1) run("pane.close", { pane: mine[0].pane });
+		if (mine.length === 1) run(PANE__COMMAND_ID.close, { pane: mine[0].pane });
 	}
 	empty(t) {
 		return div().size_full().p(16).text_size(12).text_color(t.muted).child("Pick a file in Changes");
 	}
 	closeButton(t) {
-		return div().id(DIFF__CLOSE_BUTTON_ID).w(22).h(22).flex().items_center().justify_center().rounded(6).cursor_pointer().role("button").accessibility_label(CLOSE_LABEL).tooltip(CLOSE_LABEL).text_color(t.muted).hover((s) => s.bg(t.hover)).on_click(() => this.dismiss()).child("×");
+		return IconButton(DIFF__CLOSE_BUTTON_ID, CLOSE_LABEL, "×", {
+			t,
+			size: 22,
+			tooltip: CLOSE_LABEL,
+			hoverFg: t.muted,
+			onActivate: () => this.dismiss()
+		});
 	}
 	header(t, target) {
 		const parts = title(target).split("/"), name = parts.pop();
-		const add = this.rows.filter((r) => r.kind === ROW.added).length, del = this.rows.filter((r) => r.kind === ROW.removed).length;
+		const add = this.rows.filter((r) => r.kind === DIFF_ROW_KIND.added).length, del = this.rows.filter((r) => r.kind === DIFF_ROW_KIND.removed).length;
 		return h_flex().h(36).flex_none().px(12).gap(8).items_center().border_b(1).border_color(t.border).child(h_flex().flex_1().min_w(0).items_center().child(div().flex_none().max_w(320).truncate().font_semibold().child(name)).child(div().ml(6).flex_1().min_w(0).truncate().text_size(11).text_color(t.muted).child(parts.join("/")))).when(add > 0, (e) => e.child(div().text_size(11).text_color(t.ansi2).child(`+${add}`))).when(del > 0, (e) => e.child(div().text_size(11).text_color(t.ansi1).child(`−${del}`))).child(div().px(6).py(1).rounded(4).border_1().border_color(t.border).text_size(10).text_color(t.muted).child(label(target))).child(this.closeButton(t));
 	}
 	close() {
+		this.closed = true;
 		for (const timer of this.timers) timer.cancel();
+		this.timers = [];
 	}
 	render(_cx) {
 		const t = diffTheme(theme()), target = this.target;

@@ -1,5 +1,6 @@
-import type { ExecResult } from "herdr";
+import { exec as herdrExec, type ExecResult } from "herdr";
 import { chunkPaths, GIT_OPTIONS } from "./git-options.js";
+import { SOURCE_CONTROL__DISCARD_MAX_GIT_OUTPUT_CHARS_COUNT } from "../../config/system-settings/source-control.js";
 
 export type SnapshotTarget = { root?: string | null; on?: string | null };
 export type SnapshotExec = (
@@ -8,22 +9,23 @@ export type SnapshotExec = (
   options: { cwd?: string; on?: string | null },
 ) => Promise<ExecResult>;
 
-const MAX_GIT_OUTPUT_CHARS = 7_000_000;
+const isUnsafeDiscardPath = (path: string): boolean =>
+  !path || path.startsWith("/") || path.split("/").some((s) => !s || s === "." || s === "..");
+
+function assertValidDiscardRequest(
+  target: SnapshotTarget | null | undefined,
+  paths: string[],
+): asserts target is SnapshotTarget & { root: string } {
+  if (!target?.root || !paths.length || paths.some(isUnsafeDiscardPath))
+    throw new Error("Invalid discard target.");
+}
 
 export async function discardSnapshot(
   target: SnapshotTarget | null | undefined,
   paths: string[],
-  exec: SnapshotExec,
+  exec: SnapshotExec = herdrExec,
 ): Promise<string> {
-  if (
-    !target?.root ||
-    !paths.length ||
-    paths.some(
-      (p) => !p || p.startsWith("/") || p.split("/").some((s) => !s || s === "." || s === ".."),
-    )
-  ) {
-    throw new Error("Invalid discard target.");
-  }
+  assertValidDiscardRequest(target, paths);
   const result: string[] = [];
   for (const part of chunkPaths(paths)) {
     const opts = { cwd: target.root, on: target.on };
@@ -32,7 +34,7 @@ export async function discardSnapshot(
       ["ls-files", "--stage", "-z", "--", ...part],
     ]) {
       const r = await exec("git", [...GIT_OPTIONS, ...args], opts);
-      if (r.code !== 0 || r.stdout.length > MAX_GIT_OUTPUT_CHARS)
+      if (r.code !== 0 || r.stdout.length > SOURCE_CONTROL__DISCARD_MAX_GIT_OUTPUT_CHARS_COUNT)
         throw new Error("Cannot verify Git state before discard.");
       result.push(r.stdout);
     }
@@ -70,7 +72,7 @@ export async function assertDiscardUnchanged(
   target: SnapshotTarget | null | undefined,
   paths: string[],
   snapshot: string,
-  exec: SnapshotExec,
+  exec: SnapshotExec = herdrExec,
 ): Promise<void> {
   if ((await discardSnapshot(target, paths, exec)) !== snapshot)
     throw new Error("Files or index changed. Refresh and confirm again.");

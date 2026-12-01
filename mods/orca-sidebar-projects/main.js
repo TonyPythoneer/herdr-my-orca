@@ -1,12 +1,18 @@
-import { avatarFile, avatarUrlFor, ensureAvatar, parseRemote, tint } from "./project.js";
+import { SIDEBAR_PROJECTS__SHARED_ASSET_PATHS } from "./sidebar-projects-assets.js";
+import { HERDR__COMMAND_ID } from "./herdr-commands.js";
+import { MOD__ORCA_CONTEXT_MENU_ID } from "./mod-ids.js";
+import { LAYOUT__MAIN_CONTENT_ID, LAYOUT__TERMINAL_PAGE_ID } from "./layout-ids.js";
+import { SIDEBAR_PROJECTS__MAX_RETAINED_OPERATIONS_COUNT, SIDEBAR_PROJECTS__NEW_CHECK_INTERVAL_MS, SIDEBAR_PROJECTS__SAVED_CHECK_INTERVAL_MS, SIDEBAR_PROJECTS__STALE_CHECK_TTL_MS, SIDEBAR_PROJECTS__WORKSPACE_REFRESH_INTERVAL_MS } from "./sidebar-projects-policy.js";
 import { PULL_REQUEST__LOOKUP_PAGE_SIZE_COUNT, PULL_REQUEST__MAX_INFLIGHT_LOOKUPS_COUNT } from "./git-review-policy.js";
-import { repoMark } from "./project-mark.js";
+import { avatarFile, ensureAvatar, tint } from "./project.js";
+import { repositoryLogoIcon } from "./repository-logo-icon.js";
+import { isFolderMissing, listPullRequests, listRepositoryWorktrees, openUrl, readBranchStatus, readGitInfo, reviewFromPullRequests } from "./git-identity.js";
 import { getProjectGroupHeaderPaddingLeft } from "./indentation.js";
-import { tip, tipMark } from "./tip.js";
-import { enter, focusRoot, onStop, stop, stopsInit, within } from "./focus.js";
-import { activeReviewKeys, agentsByRow, base, foldKey, forgetProject, groupSpaceIds, parseWorktreeList, place, planRenderRows, projectWorktreePlan, pruneGitCache, readPair as readPair$1, where } from "./worktree-plan.js";
+import { tip, tipIcon } from "./tip.js";
+import { enter, focusRoot, focusedStopId, stop, stopsInit, within } from "./focus.js";
+import { activeReviewKeys, agentsByRow, foldKey, forgetProject, groupSpaceIds, parseWorktreeList, place, planRenderRows, projectWorktreePlan, pruneGitCache, readPair as readPair$1, where } from "./worktree-plan.js";
 import { workspaceCard } from "./workspace-card.js";
-import { agentRailOwner, agentSettingsOpen, leftSidebarAgentRail } from "./sidebar-agent-rail.js";
+import { agentListOwner, agentSettingsOpen, leftSidebarAgentList } from "./agent-list-host.js";
 import { stored, workspaceOptions } from "./storage.js";
 import { isReviewFresh, loadReviewCache, saveReviewCache } from "./review-store.js";
 import { themeColor } from "./theme-color.js";
@@ -14,11 +20,9 @@ import { SIDEBAR_PROJECTS__MACHINE_ADD_ID_PREFIX, SIDEBAR_PROJECTS__MACHINE_CONN
 import { SIDEBAR_ANIMATION__CONTENT_TRANSLATE_X_PX } from "./sidebar-animation.js";
 import { View, div, svg } from "gpui-kit";
 import { Scrollbar, h_flex, v_flex } from "gpui-base";
-import { agents, exec, hc, layout, machines, nextCommand, notify, openOverlay, panes, run, setShared, shared, spaces, theme, watchFolder, window } from "herdr";
+import { agents, hc, layout, machines, nextCommand, notify, openOverlay, panes, run, setShared, shared, spaces, theme, watchFolder, window } from "herdr";
 
                                                          
-const FALLBACK = 6e4;
-const MAX_RETAINED_OPERATIONS = 16;
 function readSidebarTheme() {
 	const colors = theme();
 	return {
@@ -56,148 +60,6 @@ function sidebarFrame(inner) {
 	const alpha = Math.round(cover * 255).toString(16).padStart(2, "0");
 	return div().size_full().overflow_hidden().relative().child(div().w(open).h_full().relative().left(-(1 - k) * 28).child(inner)).child(div().absolute().top(0).left(0).right(0).bottom(0).bg(themeColor(/^#[0-9a-f]{6}$/i.test(bg) ? `${bg}${alpha}` : bg)));
 }
-async function readGitIdentity(cwd, on) {
-	const top = await exec("git", ["rev-parse", "--show-toplevel"], {
-		cwd,
-		on
-	});
-	const topDir = top.stdout.trim();
-	const common = await exec("git", [
-		"rev-parse",
-		"--path-format=absolute",
-		"--git-common-dir"
-	], {
-		cwd,
-		on
-	});
-	const commonDir = common.stdout.trim();
-	if (top.code !== 0 || common.code !== 0 || !topDir || !commonDir) throw new Error("Incomplete git identity");
-	return {
-		topDir,
-		commonDir,
-		name: commonDir.endsWith("/.git") ? base(commonDir.slice(0, -5)) : base(commonDir).replace(/\.git$/, "")
-	};
-}
-async function forkParent(origin, cwd) {
-	const q = await exec("gh", [
-		"repo",
-		"view",
-		`${origin.owner}/${origin.repo}`,
-		"--json",
-		"isFork,parent"
-	], { cwd }).catch(() => null);
-	if (q?.code !== 0) return null;
-	const d = JSON.parse(q.stdout);
-	const owner = d?.parent?.owner?.login;
-	const repo = d?.parent?.name;
-	return d?.isFork && owner && repo ? {
-		owner,
-		repo
-	} : null;
-}
-async function fillRemoteIdentity(found, cwd, on) {
-	const origin = await exec("git", [
-		"remote",
-		"get-url",
-		"origin"
-	], {
-		cwd,
-		on
-	});
-	const o = origin.code === 0 ? parseRemote(origin.stdout) : null;
-	if (!o) return;
-	found.head = o.owner;
-	const u = await upstreamRemote(cwd, on);
-	found.baseRepo = `${(u ?? o).owner}/${(u ?? o).repo}`;
-	let slug = u && !(u.owner === o.owner && u.repo === o.repo) ? u : null;
-	const parent = !slug && !on ? await forkParent(o, cwd) : null;
-	if (parent) {
-		slug = {
-			host: o.host,
-			owner: parent.owner,
-			repo: parent.repo
-		};
-		found.baseRepo = `${parent.owner}/${parent.repo}`;
-	}
-	found.owner = avatarOwner(o, slug);
-}
-function avatarOwner(origin, slug) {
-	return avatarUrlFor(slug && slug.repo !== origin.repo ? origin : slug ?? origin);
-}
-async function upstreamRemote(cwd, on) {
-	const up = await exec("git", [
-		"remote",
-		"get-url",
-		"upstream"
-	], {
-		cwd,
-		on
-	}).catch(() => null);
-	return up?.code === 0 ? parseRemote(up.stdout) : null;
-}
-async function readRemoteIdentity(cwd, on) {
-	const found = {
-		baseRepo: null,
-		head: null,
-		owner: null
-	};
-	try {
-		await fillRemoteIdentity(found, cwd, on);
-	} catch {}
-	return found;
-}
-function branchOf(status) {
-	let branch = null;
-	for (const line of status.split("\n")) if (line.startsWith("# branch.head ")) branch = line.slice(14);
-	return branch;
-}
-async function readGitInfo(status, cwd, on) {
-	const { topDir, commonDir, name } = await readGitIdentity(cwd, on);
-	const { baseRepo, head, owner } = await readRemoteIdentity(cwd, on);
-	const info = {
-		name,
-		top: topDir,
-		branch: branchOf(status),
-		owner,
-		base: baseRepo,
-		head,
-		repo: JSON.stringify([on, commonDir]),
-		linked: commonDir !== `${topDir}/.git`
-	};
-	const wt = await exec("git", [
-		"worktree",
-		"list",
-		"--porcelain"
-	], {
-		cwd,
-		on
-	});
-	if (wt.code !== 0) throw new Error("Couldn't list git worktrees");
-	info.worktrees = parseWorktreeList(wt.stdout);
-	return {
-		info,
-		commonDir
-	};
-}
-function pullRequestState(pr) {
-	if (pr.merged_at) return "merged";
-	if (pr.draft) return "draft";
-	return String(pr.state ?? "").toLowerCase();
-}
-function reviewFromPullRequests(list, head) {
-	const mine = list.filter((p) => {
-		return String(p.head?.repo?.owner?.login ?? p.head?.user?.login ?? p.user?.login ?? "").toLowerCase() === String(head).toLowerCase();
-	});
-	const first = mine.find((p) => String(p.state ?? "").toLowerCase() === "open") ?? mine[0];
-	if (!first?.number) return null;
-	const review = {
-		number: first.number,
-		title: first.title,
-		state: pullRequestState(first)
-	};
-	if (first.html_url) review.url = first.html_url;
-	return review;
-}
 function gitFacts(w, g) {
 	return {
 		top: g?.top ?? w.folder ?? null,
@@ -210,13 +72,13 @@ function isBusy(pane) {
 	return pane.status === "working" || !(pane.program?.shell || pane.program?.agent);
 }
 function newSpaceIn(w, g) {
-	run("space.new", {
+	run(HERDR__COMMAND_ID.spaceNew, {
 		folder: g?.top ?? w.folder,
 		machine: w.machine ?? ""
 	});
-	run("layout.select", {
-		stack: "center-stack",
-		child: "terminals"
+	run(HERDR__COMMAND_ID.layoutSelect, {
+		stack: LAYOUT__MAIN_CONTENT_ID,
+		child: LAYOUT__TERMINAL_PAGE_ID
 	});
 }
 const PR_ICONS =                 new Map([
@@ -224,7 +86,7 @@ const PR_ICONS =                 new Map([
 	["closed", "git-pull-request-closed"],
 	["draft", "git-pull-request-draft"]
 ]);
-const PR_TONES =                 new Map([
+const PULL_REQUEST_STATUS_COLORS =                 new Map([
 	["merged", "#c084fcb3"],
 	["open", "#10b981cc"],
 	["draft", "#acacac80"],
@@ -239,7 +101,7 @@ var Spaces = class extends View {
 	retainedPending;
 	retainedSynced;
 	ownerCx;
-	agentRail;
+	agentList;
 	menuKey;
 	foldedRepos;
 	git;
@@ -258,28 +120,33 @@ var Spaces = class extends View {
 	refreshingAll;
 	missingFolders;
 	savedChecked;
-	pressed;
-	over;
+	pressedWorkspaceId;
+	dropTargetWorkspaceId;
 	listHover;
 	machines;
 	reconnecting;
 	folded;
 	expandedAgents;
 	unread;
-	laneHot;
-	hot;
+	statusIndicatorColumnHot;
+	hoveredTipId;
 	hoveredRepo;
 	retainedKeyboardMode;
 	retainedFocus;
 	rowIndex;
 	statusSeen;
 	closed;
+	refreshTimers;
+	refreshTimer;
 	plan;
-	overMachine;
+	hoveredMachineId;
 	activeReviewSignature;
 	renderPlan;
 	renderPlanSignature;
 	init(_props, cx) {
+		this.closed = false;
+		this.refreshTimers = [];
+		this.refreshTimer = null;
 		this.initRetainedRows(cx);
 		this.listenForCommands(cx);
 		this.restoreWorkspaceState();
@@ -290,12 +157,13 @@ var Spaces = class extends View {
 		this.retainedRows =                 new Map();
 		this.retainedPending =                 new Map();
 		this.ownerCx = cx;
-		this.agentRail = agentRailOwner();
+		this.agentList = agentListOwner();
 	}
 	listenForCommands(cx) {
 		cx.spawn(async (taskCx) => {
-			for (;;) {
+			while (!this.closed) {
 				const cmd = await nextCommand();
+				if (this.closed) return;
 				if (cmd === "focus") {
 					this.menuKey = null;
 					const first = this.ordered().find((r) => r.head);
@@ -326,9 +194,9 @@ var Spaces = class extends View {
 		this.loaded = Object.keys(this.git).length > 0;
 		this.missingFolders =                 new Set();
 		this.savedChecked =                 new Set();
-		this.pressed = null;
+		this.pressedWorkspaceId = null;
 		this.menuKey = null;
-		this.over = null;
+		this.dropTargetWorkspaceId = null;
 		this.listHover = false;
 		this.machines = [];
 		this.reconnecting = Object.fromEntries(Object.entries(stored("machines.reconnecting", {})).map(([key, value]) => [key, value && typeof value === "object" ? { ...value } : value]));
@@ -337,15 +205,15 @@ var Spaces = class extends View {
 		this.foldedRepos = new Set(stored("repos.folded", []));
 		this.expandedAgents = new Set(stored("agents.expanded", []));
 		this.unread = new Set(stored("spaces.unread.v1", []));
-		this.laneHot = null;
+		this.statusIndicatorColumnHot = null;
 	}
 	startWorkspaceRefresh(cx) {
 		this.refreshMachines(cx);
-		cx.timer.every(15e3, (timerCx) => this.refreshMachines(timerCx));
-		cx.timer.every(15e3, (timerCx) => {
+		this.refreshTimers.push(cx.timer.every(SIDEBAR_PROJECTS__WORKSPACE_REFRESH_INTERVAL_MS, (timerCx) => this.refreshMachines(timerCx)));
+		this.refreshTimers.push(cx.timer.every(SIDEBAR_PROJECTS__SAVED_CHECK_INTERVAL_MS, (timerCx) => {
 			this.checkSaved(timerCx);
-		});
-		cx.timer.every(250, (timerCx) => this.checkNew(timerCx));
+		}));
+		this.refreshTimer = cx.timer.every(250, (timerCx) => this.checkNew(timerCx));
 	}
 	notify(_cx) {
 		this.refreshRetained();
@@ -357,7 +225,7 @@ var Spaces = class extends View {
 		let operations = 0;
 		let changed = false;
 		for (const [key, held] of this.retainedRows) if (!this.retainedPending.has(key)) {
-			if (++operations > MAX_RETAINED_OPERATIONS) return changed;
+			if (++operations > 16) return changed;
 			held.entity.release();
 			this.retainedRows.delete(key);
 			changed = true;
@@ -365,7 +233,7 @@ var Spaces = class extends View {
 		for (const [key, data] of this.retainedPending) {
 			const held = this.retainedRows.get(key);
 			if (!held) {
-				if (++operations > MAX_RETAINED_OPERATIONS) return changed;
+				if (++operations > 16) return changed;
 				this.retainedRows.set(key, {
 					signature: data.signature,
 					entity: newWorkspaceRow(cx, {
@@ -375,7 +243,7 @@ var Spaces = class extends View {
 				});
 				changed = true;
 			} else if (held.signature !== data.signature) {
-				if (++operations > MAX_RETAINED_OPERATIONS) return changed;
+				if (++operations > 16) return changed;
 				held.entity.set_props({
 					owner: this,
 					key
@@ -391,12 +259,12 @@ var Spaces = class extends View {
 		return groupBy === "repo" ? this.row(r, t, ps, mine) : [this.card(r, t, ps, mine)];
 	}
 	refreshRetained() {
-		const focused = onStop(this);
+		const focused = focusedStopId(this);
 		const keyboardMode = this.retainedKeyboardMode = Boolean(shared("t3-focus"));
 		for (const data of this.retainedPending.values()) data.signature = this.rowSignature(data, focused, keyboardMode);
 		this.retainedSynced = null;
 	}
-	rowSignature({ r, t, mine, groupBy, sortBy }, focused = onStop(this), keyboardMode = Boolean(shared("t3-focus"))) {
+	rowSignature({ r, t, mine, groupBy, sortBy }, focused = focusedStopId(this), keyboardMode = Boolean(shared("t3-focus"))) {
 		const key = r.w.id;
 		const fold = foldKey(r);
 		const git = { ...r.g };
@@ -419,13 +287,13 @@ var Spaces = class extends View {
 			this.foldedRepos.has(fold),
 			this.expandedAgents.has(key),
 			this.unread.has(key),
-			this.hot?.endsWith(key) ? this.hot : null,
+			this.hoveredTipId?.endsWith(key) ? this.hoveredTipId : null,
 			this.hoveredRepo === fold,
 			this.menuKey === fold,
-			this.laneHot === key,
-			this.pressed === key,
-			this.over === key,
-			this.over === key ? [this.pressed, this.pressed ? this.rowIndex?.get(this.pressed) : void 0] : null,
+			this.statusIndicatorColumnHot === key,
+			this.pressedWorkspaceId === key,
+			this.dropTargetWorkspaceId === key,
+			this.dropTargetWorkspaceId === key ? [this.pressedWorkspaceId, this.pressedWorkspaceId ? this.rowIndex?.get(this.pressedWorkspaceId) : void 0] : null,
 			keyboardMode,
 			this.fs.keyboard,
 			focused?.endsWith(key) ? focused : null
@@ -449,6 +317,10 @@ var Spaces = class extends View {
 		return !keyboardMode && held?.signature === signature ? [held.entity] : this.rowElements(data);
 	}
 	close() {
+		for (const timer of this.refreshTimers) timer.cancel();
+		this.refreshTimers = [];
+		this.refreshTimer?.cancel();
+		this.refreshTimer = null;
 		for (const { entity } of this.retainedRows.values()) entity.release();
 		this.retainedRows.clear();
 		this.closed = true;
@@ -456,13 +328,14 @@ var Spaces = class extends View {
 		for (const repo of this.watching?.keys() ?? []) this.stopWatch(repo);
 	}
 	async checkSaved(cx) {
+		if (this.closed) return;
 		const unseen = stored("projects.saved.v1", []).filter((folder) => !this.savedChecked.has(folder));
 		if (!unseen.length) return;
 		let changed = false;
 		for (const folder of unseen) {
 			this.savedChecked.add(folder);
-			const r = await exec("test", ["-d", folder]).catch(() => null);
-			const missing = r ? r.code !== 0 : false;
+			const missing = await isFolderMissing(folder);
+			if (this.closed) return;
 			if (missing !== this.missingFolders.has(folder)) {
 				if (missing) this.missingFolders.add(folder);
 				else this.missingFolders.delete(folder);
@@ -472,6 +345,7 @@ var Spaces = class extends View {
 		if (changed) this.notify(cx);
 	}
 	checkNew(cx) {
+		if (this.closed) return;
 		const now = Date.now();
 		const sp = spaces();
 		const due = this.due(now, sp, panes());
@@ -480,7 +354,7 @@ var Spaces = class extends View {
 			this.loaded = true;
 			this.notify(cx);
 		}
-		this.settleRows(cx);
+		this.stabilizeRows(cx);
 		const now2 = {
 			spaces: sp.map((s) => `${s.id}:${s.status}`).join(","),
 			agents: agents().map((a) => `${a.address}:${a.status}`).join(",")
@@ -504,7 +378,7 @@ var Spaces = class extends View {
 			keys
 		});
 		this.addReturningHosts(due, keys);
-		if (window()?.active) this.addStaleFallbacks(due, keys, now);
+		if (window()?.active) this.addStaleRechecks(due, keys, now);
 		return due;
 	}
 	needsFirstLook(key) {
@@ -531,14 +405,15 @@ var Spaces = class extends View {
 			this.ready[name] = ready;
 		}
 	}
-	addStaleFallbacks(due, keys, now) {
-		for (const k of keys) if ((k in this.git || this.unsure.has(k)) && !this.folded.has(readPair(k)[0]) && now - (this.checked[k] ?? 0) > FALLBACK) due.add(k);
+	addStaleRechecks(due, keys, now) {
+		for (const k of keys) if ((k in this.git || this.unsure.has(k)) && !this.folded.has(readPair(k)[0]) && now - (this.checked[k] ?? 0) > 6e4) due.add(k);
 	}
 	sameRepo(key, keys) {
 		const repo = this.git[key]?.repo;
 		return [...key ? [key] : [], ...repo ? [...keys].filter((k) => this.git[k]?.repo === repo) : []];
 	}
 	refreshMachines(cx) {
+		if (this.closed) return;
 		cx.spawn(async (taskCx) => {
 			try {
 				const r = await hc([
@@ -546,9 +421,10 @@ var Spaces = class extends View {
 					"ls",
 					"--json"
 				]);
+				if (this.closed) return;
 				if (r.code === 0) this.machines = (JSON.parse(r.stdout).machines ?? []).filter((machine) => !machine.temporary);
 			} catch {}
-			this.notify(taskCx);
+			if (!this.closed) this.notify(taskCx);
 		});
 	}
 	rebuilt(machine) {
@@ -607,6 +483,7 @@ var Spaces = class extends View {
 		});
 	}
 	refreshAll(cx) {
+		if (this.closed) return;
 		this.refreshingAll = true;
 		this.refreshGit(                new Set([...spaces().map((s) => where(s, panes())), ...Object.keys(this.git)]), cx);
 		this.notify(cx);
@@ -641,18 +518,7 @@ var Spaces = class extends View {
 		const stillCurrent = () => !this.closed && this.checked[key] === started;
 		this.unsure.delete(key);
 		try {
-			const r = await exec("git", [
-				"--no-optional-locks",
-				"-c",
-				"core.fsmonitor=false",
-				"status",
-				"--porcelain=v2",
-				"--branch",
-				"--untracked-files=no"
-			], {
-				cwd,
-				on
-			});
+			const r = await readBranchStatus(cwd, on);
 			if (!stillCurrent()) return;
 			if (r.code !== 0) return await this.checkFailed(key, cached, on, stillCurrent, r.stderr);
 			if (!cwd) return;
@@ -689,13 +555,7 @@ var Spaces = class extends View {
 		if (!cached?.linked) return;
 		try {
 			const repoDirectory = readPair(cached.repo)[1];
-			const wt = await exec("git", [
-				"--git-dir",
-				repoDirectory ?? "",
-				"worktree",
-				"list",
-				"--porcelain"
-			], { on });
+			const wt = await listRepositoryWorktrees(repoDirectory ?? "", on);
 			if (wt.code === 0 && stillCurrent()) {
 				const worktrees = parseWorktreeList(wt.stdout);
 				for (const entry of Object.values(this.git)) if (entry?.repo === cached.repo) entry.worktrees = worktrees;
@@ -754,8 +614,7 @@ var Spaces = class extends View {
 			try {
 				const [owner, repo] = baseRepo.split("/");
 				const q = `repos/${owner}/${repo}/pulls?head=${encodeURIComponent(`${head}:${branch}`)}&state=all&per_page=${10}`;
-				const r = await exec("gh", ["api", q], { cwd });
-				const list = r.code === 0 ? JSON.parse(r.stdout || "[]") : [];
+				const list = await listPullRequests(q, cwd);
 				this.setPr(key, reviewFromPullRequests(list, head));
 			} catch {
 				this.setPr(key, null);
@@ -776,7 +635,7 @@ var Spaces = class extends View {
 		const s = spaces().find((x) => x.id === w.id);
 		const path = s ? place(s, panes()) : g?.top ?? w.folder ?? null;
 		openOverlay({
-			mod: "orca-context-menu",
+			mod: MOD__ORCA_CONTEXT_MENU_ID,
 			kind: "popup",
 			width: 208,
 			height: 320,
@@ -812,7 +671,7 @@ var Spaces = class extends View {
 		this.rowIndex = plan.rowIndex;
 		return plan.visibleRows;
 	}
-	settleRows(cx) {
+	stabilizeRows(cx) {
 		const out = this.ordered();
 		const keys = activeReviewKeys(out);
 		const signature = JSON.stringify(keys);
@@ -867,8 +726,8 @@ var Spaces = class extends View {
 	}
 	glow(id) {
 		return (on, cx) => {
-			if (on) this.hot = id;
-			else if (this.hot === id) this.hot = null;
+			if (on) this.hoveredTipId = id;
+			else if (this.hoveredTipId === id) this.hoveredTipId = null;
 			this.notify(cx);
 		};
 	}
@@ -928,8 +787,8 @@ var Spaces = class extends View {
 		const folded = this.folded.has(m);
 		const machineId = `${SIDEBAR_PROJECTS__MACHINE_ID_PREFIX}${slug}`;
 		const head = h_flex().id(machineId).pt(8).h(30).flex_none().pl(8).pr(2).gap(4).items_center().text_size(12).font_medium().text_color(t.muted).role("button").accessibility_label(`${folded ? "Expand" : "Collapse"} ${m ?? "This computer"}`).on_hover((on, cx) => {
-			if (on) this.overMachine = machineId;
-			else if (this.overMachine === machineId) this.overMachine = null;
+			if (on) this.hoveredMachineId = machineId;
+			else if (this.hoveredMachineId === machineId) this.hoveredMachineId = null;
 			this.notify(cx);
 		}).on_click((_e, cx) => {
 			folded ? this.folded.delete(m) : this.folded.add(m);
@@ -943,11 +802,11 @@ var Spaces = class extends View {
 	}
 	workspaceHostDetails(m, status, t, slug) {
 		const { machine, connected } = status;
-		return h_flex().flex_1().min_w(0).gap(6).items_center().child(div().min_w(0).truncate().child(m ?? "This computer")).child(tipMark(this, t, {
+		return h_flex().flex_1().min_w(0).gap(6).items_center().child(div().min_w(0).truncate().child(m ?? "This computer")).child(tipIcon(this, t, {
 			id: `machine-state-${slug}`,
 			triggerId: `${SIDEBAR_PROJECTS__MACHINE_STATE_ID_PREFIX}${slug}`,
 			label: connected ? "Connected" : this.workspaceHostState(machine).replace(/^./, (c) => c.toUpperCase()),
-			mark: div().size(6).rounded_full().flex_none().bg(connected ? t.ansi2 : t.dim)
+			statusIcon: div().size(6).rounded_full().flex_none().bg(connected ? t.ansi2 : t.dim)
 		}));
 	}
 	workspaceHostState(machine) {
@@ -959,13 +818,13 @@ var Spaces = class extends View {
 	workspaceHostActions(item, status, t, slug, folded) {
 		const { connected } = status;
 		const machineId = `${SIDEBAR_PROJECTS__MACHINE_ID_PREFIX}${slug}`;
-		return h_flex().flex_none().gap(2).items_center().when(connected, (el) => el.child(this.newWorkspaceOnHostButton(item.machine, t))).when(item.count > 0, (el) => el.child(div().id(`${SIDEBAR_PROJECTS__MACHINE_FOLD_ID_PREFIX}${slug}`).w(26).flex_none().flex().items_center().justify_center().opacity(this.overMachine === machineId ? 1 : 0).child(svg(sharedAsset(`mods/orca-sidebar-projects/chevron-${folded ? "right" : "down"}.svg`)).size(12).flex_none())));
+		return h_flex().flex_none().gap(2).items_center().when(connected, (el) => el.child(this.newWorkspaceOnHostButton(item.machine, t))).when(item.count > 0, (el) => el.child(div().id(`${SIDEBAR_PROJECTS__MACHINE_FOLD_ID_PREFIX}${slug}`).w(26).flex_none().flex().items_center().justify_center().opacity(this.hoveredMachineId === machineId ? 1 : 0).child(svg(sharedAsset(`mods/orca-sidebar-projects/chevron-${folded ? "right" : "down"}.svg`)).size(12).flex_none())));
 	}
 	connectWorkspaceHostButton(m, machine, repair, t) {
 		const id = `machine-connect-${m}`;
 		const triggerId = `${SIDEBAR_PROJECTS__MACHINE_CONNECT_ID_PREFIX}${m}`;
 		return h_flex().flex_none().gap(3).items_center().child(div().max_w(140).truncate().child(repair?.error || "rebuilt ·")).child(tip({
-			hot: this.hot,
+			hoveredTipId: this.hoveredTipId,
 			t,
 			id,
 			label: `Connect ${m}`,
@@ -979,19 +838,19 @@ var Spaces = class extends View {
 		const id = `machine-add-${m ?? "local"}`;
 		const triggerId = `${SIDEBAR_PROJECTS__MACHINE_ADD_ID_PREFIX}${m ?? "local"}`;
 		return tip({
-			hot: this.hot,
+			hoveredTipId: this.hoveredTipId,
 			t,
 			id,
 			label: "New space here",
-			trigger: stop(this, t, triggerId, div().id(triggerId).w(26).h(20).flex_none().flex().items_center().justify_center().rounded(4).text_color(this.hot === id ? t.foreground : t.dim).on_hover(this.glow(id)).role("button").accessibility_label("New space here").on_click((_e, cx) => {
+			trigger: stop(this, t, triggerId, div().id(triggerId).w(26).h(20).flex_none().flex().items_center().justify_center().rounded(4).text_color(this.hoveredTipId === id ? t.foreground : t.dim).on_hover(this.glow(id)).role("button").accessibility_label("New space here").on_click((_e, cx) => {
 				cx.stop_propagation();
-				run("space.new", { machine: m ?? "" });
-				run("layout.select", {
-					stack: "center-stack",
-					child: "terminals"
+				run(HERDR__COMMAND_ID.spaceNew, { machine: m ?? "" });
+				run(HERDR__COMMAND_ID.layoutSelect, {
+					stack: LAYOUT__MAIN_CONTENT_ID,
+					child: LAYOUT__TERMINAL_PAGE_ID
 				});
 			}).child(svg("mods/orca-assets/plus--orca-float-workspace.svg").size(12)), { radius: 4 }),
-			action: (spaces().find((s) => s.active)?.machine ?? null) === m ? "space.new" : null
+			action: (spaces().find((s) => s.active)?.machine ?? null) === m ? HERDR__COMMAND_ID.spaceNew : null
 		});
 	}
 	workspaceStatusGroupHeader(label, count, t) {
@@ -999,9 +858,9 @@ var Spaces = class extends View {
 	}
 	pullRequestStatusBadge(pr, t, id, info) {
 		const icon = PR_ICONS.get(pr.state) ?? "git-pull-request";
-		const tone = PR_TONES.get(pr.state) ?? "#acacacb3";
+		const tone = PULL_REQUEST_STATUS_COLORS.get(pr.state) ?? "#acacacb3";
 		return div().flex_none().flex().items_center().justify_center().pr(6).child(tip({
-			hot: this.hot,
+			hoveredTipId: this.hoveredTipId,
 			t,
 			id: `pr-${id}`,
 			label: `Open PR #${pr.number}`,
@@ -1018,8 +877,7 @@ var Spaces = class extends View {
 	openPR(pr, info) {
 		const url = this.prURL(pr, info);
 		if (!url) return;
-		const opener = window()?.platform === "macos" ? "open" : "xdg-open";
-		exec(opener, [url]).catch((error) => notify({
+		openUrl(url, window()?.platform).catch((error) => notify({
 			title: `Failed to open PR #${pr.number}`,
 			body: String(error?.message ?? error),
 			level: "error"
@@ -1030,7 +888,7 @@ var Spaces = class extends View {
 	}
 	openGroupMenu(w, g, groupSpaces) {
 		openOverlay({
-			mod: "orca-context-menu",
+			mod: MOD__ORCA_CONTEXT_MENU_ID,
 			kind: "popup",
 			width: 176,
 			height: 248,
@@ -1058,7 +916,7 @@ var Spaces = class extends View {
 			if (on) this.hoveredRepo = key;
 			else if (this.hoveredRepo === key) this.hoveredRepo = null;
 			this.notify(cx);
-		}).child(repoMark(16, g?.owner ?? null)).child(div().min_w(0).flex_1().truncate().text_size(13).font_semibold().line_height("16px").text_color(t.foreground).child(g?.name ?? w.name ?? "")).child(this.headerActions(w, g, {
+		}).child(repositoryLogoIcon(16, g?.owner ?? null)).child(div().min_w(0).flex_1().truncate().text_size(13).font_semibold().line_height("16px").text_color(t.foreground).child(g?.name ?? w.name ?? "")).child(this.headerActions(w, g, {
 			id,
 			key,
 			folded,
@@ -1131,10 +989,10 @@ var Spaces = class extends View {
 		const missing = this.missingFolders.has(folder);
 		return div().id(`${SIDEBAR_PROJECTS__SAVED_PROJECT_ID_PREFIX}${folder}`).h(24).w_full().flex().items_center().gap(6).px(8).rounded(4).text_color(missing ? t.dim : t.muted).hover((s) => s.bg(t.hover).text_color(missing ? t.dim : t.foreground)).cursor_pointer().role("button").accessibility_label(missing ? `Saved project ${basename} (folder missing)` : `Open saved project ${basename}`).on_click((_e, clickCx) => {
 			clickCx.spawn(async () => {
-				run("space.new", { folder });
-				run("layout.select", {
-					stack: "center-stack",
-					child: "terminals"
+				run(HERDR__COMMAND_ID.spaceNew, { folder });
+				run(HERDR__COMMAND_ID.layoutSelect, {
+					stack: LAYOUT__MAIN_CONTENT_ID,
+					child: LAYOUT__TERMINAL_PAGE_ID
 				});
 			});
 		}).child(svg("mods/orca-assets/folder--orca-sidebar-projects.svg").size(14).flex_none()).child(div().flex_1().truncate().text_size(13).child(basename)).when(missing, (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child("missing"))).child(div().id(`${SIDEBAR_PROJECTS__SAVED_PROJECT_REMOVE_ID_PREFIX}${folder}`).size(20).flex_none().flex().items_center().justify_center().rounded(4).text_color(t.dim).hover((s) => s.bg("#404040b3").text_color(t.foreground)).cursor_pointer().role("button").accessibility_label(`Remove saved project ${basename}`).on_click((_e, clickCx) => {
@@ -1145,11 +1003,11 @@ var Spaces = class extends View {
 		}).child(svg("mods/orca-assets/trash.svg").size(10)));
 	}
 	render(cx) {
-		return agentSettingsOpen() ? this.agentRailBody() : sidebarFrame(this.renderBody(cx));
+		return agentSettingsOpen() ? this.agentListBody() : sidebarFrame(this.renderBody(cx));
 	}
-	agentRailBody() {
+	agentListBody() {
 		const t = readSidebarTheme();
-		return v_flex().size_full().min_h(0).bg(t.surface).text_size(13).child(leftSidebarAgentRail(this, t));
+		return v_flex().size_full().min_h(0).bg(t.surface).text_size(13).child(leftSidebarAgentList(this, t));
 	}
 	renderBody(cx) {
 		const t = readSidebarTheme();
@@ -1158,7 +1016,7 @@ var Spaces = class extends View {
 		if (Array.isArray(shUnread)) this.unread = new Set(shUnread);
 		const rows = this.ordered();
 		this.retainedPending =                 new Map();
-		this.retainedFocus = onStop(this);
+		this.retainedFocus = focusedStopId(this);
 		this.retainedKeyboardMode = Boolean(shared("t3-focus"));
 		const colors = Object.fromEntries(sp.filter((p) => p.name !== "~").map((p) => [p.id, tint(p.name, false)]));
 		if (JSON.stringify(colors) !== JSON.stringify(shared("space.colors") ?? {})) setShared("space.colors", colors);
@@ -1175,15 +1033,15 @@ var Spaces = class extends View {
 	}
 	workspaceListViewport(t, cx, rows, savedRows) {
 		return div().w_full().flex_1().min_h(0).relative().child(v_flex().id(SIDEBAR_PROJECTS__WORKSPACE_LIST_ID).absolute().inset_0().overflow_y_scroll().on_mouse_up("left", (_e, upCx) => {
-			this.pressed = this.over = null;
+			this.pressedWorkspaceId = this.dropTargetWorkspaceId = null;
 			this.notify(upCx);
 		}).on_hover((on, hoverCx) => {
 			if (this.listHover !== on) {
 				this.listHover = on;
 				this.notify(hoverCx);
 			}
-			if (on || this.pressed === null) return;
-			this.pressed = this.over = null;
+			if (on || this.pressedWorkspaceId === null) return;
+			this.pressedWorkspaceId = this.dropTargetWorkspaceId = null;
 			this.notify(hoverCx);
 		}).child(this.workspaceListContent(t, cx, rows, savedRows))).child(Scrollbar.vertical(SIDEBAR_PROJECTS__WORKSPACE_LIST_ID).mode(this.listHover ? "always" : "hover").absolute().inset_0());
 	}
@@ -1225,19 +1083,8 @@ function newWorkspaceRow(cx, props) {
 	if (!isEntity(entity)) throw new Error("View context returned an invalid entity");
 	return entity;
 }
-const SHARED_ASSET_PATHS = Object.freeze({
-	"mods/orca-sidebar-projects/bell.svg": "mods/orca-assets/bell--orca-context-menu.svg",
-	"mods/orca-sidebar-projects/chevron-down.svg": "mods/orca-assets/chevron-down--orca-files.svg",
-	"mods/orca-sidebar-projects/chevron-right.svg": "mods/orca-assets/chevron-right--orca-agent-settings.svg",
-	"mods/orca-sidebar-projects/ellipsis.svg": "mods/orca-assets/ellipsis--orca-pane-header.svg",
-	"mods/orca-sidebar-projects/folder-plus.svg": "mods/orca-assets/folder-plus--orca-sidebar-projects.svg",
-	"mods/orca-sidebar-projects/folder.svg": "mods/orca-assets/folder--orca-sidebar-projects.svg",
-	"mods/orca-sidebar-projects/git-branch.svg": "mods/orca-assets/git-branch--orca-header.svg",
-	"mods/orca-sidebar-projects/plus.svg": "mods/orca-assets/plus--orca-float-workspace.svg",
-	"mods/orca-sidebar-projects/square-pen.svg": "mods/orca-assets/square-pen--orca-sidebar-projects.svg"
-});
 function sharedAsset(path) {
-	return SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
+	return SIDEBAR_PROJECTS__SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
 }
 
 export { Spaces as default };

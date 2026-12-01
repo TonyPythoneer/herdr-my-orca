@@ -41,26 +41,29 @@ test("Back to app stays centered in both layout modes, including asymmetric rail
   assert.ok((settingsButtonLeft(200, 120, 80) as number) >= 0);
 });
 
-test("return target preserves an existing nonterminal page or chooses active terminal/landing", () => {
-  const pages = [{ id: "model-providers" }, { id: "tasks" }];
-  assert.equal(settingsReturnPage("model-providers", pages, { tabs: [{}] }), "model-providers");
-  assert.equal(settingsReturnPage("terminals", pages, { tabs: [{}] }), "terminals");
-  assert.equal(settingsReturnPage("landing", pages, { tabs: [] }), "landing");
-  assert.equal(settingsReturnPage("missing", pages, { tabs: [] }), "landing");
+test("return target preserves an existing nonterminal page or chooses active terminal or welcome page", () => {
+  const pages = [{ id: "model-providers-page" }, { id: "tasks-page" }];
+  assert.equal(
+    settingsReturnPage("model-providers-page", pages, { tabs: [{}] }),
+    "model-providers-page",
+  );
+  assert.equal(settingsReturnPage("terminal-page", pages, { tabs: [{}] }), "terminal-page");
+  assert.equal(settingsReturnPage("welcome-page", pages, { tabs: [] }), "welcome-page");
+  assert.equal(settingsReturnPage("missing", pages, { tabs: [] }), "welcome-page");
 });
 
-test("settings route cannot be ejected by syncLanding and renders only its Back control", () => {
+test("settings route cannot be ejected by syncWelcomePage and renders only its Back control", () => {
   const calls: [string, ...unknown[]][] = [];
   hostState.run = (name: string, args?: unknown) => {
     calls.push([name, args]);
     return undefined;
   };
   hostState.props = () => ({});
-  hostState.layout = () => ({ id: "center-stack", active: "agent-settings", children: [] });
+  hostState.layout = () => ({ id: "main-content", active: "agent-settings-page", children: [] });
   hostState.spaces = () => [{ active: true, tabs: [{ id: "one" }] }];
   hostState.theme = () => new Proxy({}, { get: (_t, k) => String(k) });
   const view = new Tabs();
-  view.syncLanding(asCx({}));
+  view.syncWelcomePage(asCx({}));
   assert.deepEqual(calls, []);
   const result = JSON.stringify(nodeOf(view.render({} as AsyncContext)));
   assert.ok(result.includes("agent-settings--exit-agent-settings-button"));
@@ -179,10 +182,10 @@ test("settings renders one narrowing motion and restores from the saved width af
     ...SIDEBAR,
     size: { ...SIDEBAR.size },
   };
-  const nav: { id: string; hidden: boolean } = { id: "sidebar-top", hidden: false };
+  const nav: { id: string; hidden: boolean } = { id: "left-sidebar-navigation", hidden: false };
   const tree = (active: string) => ({
     id: "root",
-    children: [sidebar, nav, { id: "center-stack", active }],
+    children: [sidebar, nav, { id: "main-content", active }],
   });
   hostState.run = (name: string, args?: unknown) => {
     log.push([name, args]);
@@ -204,7 +207,7 @@ test("settings renders one narrowing motion and restores from the saved width af
   hostState.spaces = () => [{ active: true, tabs: [{ id: "one" }] }];
   hostState.theme = () => new Proxy({}, { get: (_t, k) => String(k) });
   const view = new Tabs();
-  layoutTree = tree("agent-settings");
+  layoutTree = tree("agent-settings-page");
   view.render(cx);
   view.render(cx);
   assert.deepEqual(log, [
@@ -218,13 +221,13 @@ test("settings renders one narrowing motion and restores from the saved width af
   assert.equal(widths().at(-1), SETTINGS_SIDEBAR_PX);
   assert.ok(widths().some((px) => px > SETTINGS_SIDEBAR_PX && px < 259));
   assert.deepEqual(shared["left-sidebar.settingsPrior"], { px: 259 });
-  assert.deepEqual(log.at(-1), ["layout.hide", { id: "sidebar-top" }]);
+  assert.deepEqual(log.at(-1), ["layout.hide", { id: "left-sidebar-navigation" }]);
 
   log.length = 0;
-  layoutTree = tree("terminals");
+  layoutTree = tree("terminal-page");
   const reloaded = new Tabs();
   reloaded.syncSettingsSidebar(cx, false);
-  assert.deepEqual(log, [["layout.show", { id: "sidebar-top" }]]);
+  assert.deepEqual(log, [["layout.show", { id: "left-sidebar-navigation" }]]);
   await tasks.shift()?.(cx);
   assert.equal(widths().at(-1), 259);
   assert.ok(widths().some((px) => px > SETTINGS_SIDEBAR_PX && px < 259));
@@ -237,7 +240,7 @@ test("settings renders one narrowing motion and restores from the saved width af
   sidebar.hidden = true;
   const restarted = new Tabs();
   restarted.nativeHeaderWidth = 900;
-  layoutTree = tree("agent-settings");
+  layoutTree = tree("agent-settings-page");
   assert.match(
     JSON.stringify(nodeOf(restarted.render(cx))),
     /left-sidebar--width-transition-driver/,
@@ -258,7 +261,7 @@ test("settings renders one narrowing motion and restores from the saved width af
     log.some(
       ([name, args]) =>
         name === "layout.resize" &&
-        (args as { id: string; px: number }).id === "center-stack" &&
+        (args as { id: string; px: number }).id === "main-content" &&
         (args as { px: number }).px === 824,
     ),
   );
@@ -266,13 +269,13 @@ test("settings renders one narrowing motion and restores from the saved width af
     log.some(
       ([name, args]) =>
         name === "layout.resize" &&
-        (args as { id: string; weight: number }).id === "center-stack" &&
+        (args as { id: string; weight: number }).id === "main-content" &&
         (args as { weight: number }).weight === 1,
     ),
   );
 
   log.length = 0;
-  restarted.requestSettingsPage("terminals", cx);
+  restarted.requestSettingsPage("terminal-page", cx);
   restarted.syncSettingsSidebar(cx, false);
   assert.ok(!log.some(([name]) => name === "layout.select"));
   driveClock(40, 1);
@@ -283,13 +286,16 @@ test("settings renders one narrowing motion and restores from the saved width af
   assert.equal(shared["left-sidebar.settingsPrior"], null);
   assert.equal(shared["left-sidebar.openPx"], 259);
   const mainResizes = log.filter(
-    ([name, args]) => name === "layout.resize" && (args as { id: string }).id === "center-stack",
+    ([name, args]) => name === "layout.resize" && (args as { id: string }).id === "main-content",
   );
   assert.deepEqual(mainResizes, [
-    ["layout.resize", { id: "center-stack", px: 900 }],
-    ["layout.resize", { id: "center-stack", weight: 1 }],
+    ["layout.resize", { id: "main-content", px: 900 }],
+    ["layout.resize", { id: "main-content", weight: 1 }],
   ]);
-  assert.deepEqual(log.at(-2), ["layout.select", { stack: "center-stack", child: "terminals" }]);
+  assert.deepEqual(log.at(-2), [
+    "layout.select",
+    { stack: "main-content", child: "terminal-page" },
+  ]);
   assert.deepEqual(log.at(-1), ["setShared", "left-sidebar.settingsAnchor", null]);
   const position = (tree: { c: [string, unknown][] }) =>
     tree.c.findIndex(
@@ -301,7 +307,7 @@ test("settings renders one narrowing motion and restores from the saved width af
         ),
     );
   const settingsTree = nodeOf(restarted.render(cx));
-  layoutTree = tree("terminals");
+  layoutTree = tree("terminal-page");
   Object.assign(restarted, {
     tabBarFrame: () => ({
       leftPad: 0,
@@ -322,16 +328,16 @@ test("settings renders one narrowing motion and restores from the saved width af
 
   log.length = 0;
   sidebar.hidden = false;
-  restarted.requestSettingsPage("agent-settings", cx);
+  restarted.requestSettingsPage("agent-settings-page", cx);
   restarted.syncSettingsSidebar(cx, true);
   driveClock(140, 76);
   while (tasks.length) await tasks.shift()?.(cx);
   const pin = log.findIndex(
-    ([name, args]) => name === "layout.resize" && (args as { id: string }).id === "center-stack",
+    ([name, args]) => name === "layout.resize" && (args as { id: string }).id === "main-content",
   );
   assert.deepEqual(log.slice(pin, pin + 3), [
-    ["layout.resize", { id: "center-stack", px: 824 }],
-    ["layout.select", { stack: "center-stack", child: "agent-settings" }],
+    ["layout.resize", { id: "main-content", px: 824 }],
+    ["layout.select", { stack: "main-content", child: "agent-settings-page" }],
     ["layout.resize", { id: "left-sidebar", px: 140 }],
   ]);
 });
@@ -361,22 +367,22 @@ test("the narrow width follows the window zoom, and keys pressed on the settings
   hostState.props = () => ({});
   hostState.layout = () => ({
     id: "root",
-    children: [{ id: "center-stack", active: "agent-settings" }],
+    children: [{ id: "main-content", active: "agent-settings-page" }],
   });
   hostState.spaces = () => [{ active: true, tabs: [{ id: "one" }] }];
   hostState.theme = () => new Proxy({}, { get: (_t, k) => String(k) });
   const view = new Tabs();
   view.wantToggle = 2;
-  view.wantPanelToggle = 1;
+  view.wantRightSidebarToggle = 1;
   nodeOf(view.render({} as Context));
   assert.equal(view.wantToggle, 0);
-  assert.equal(view.wantPanelToggle, 0);
+  assert.equal(view.wantRightSidebarToggle, 0);
 });
 
 test("settings computes the central width for each sidebar geometry", () => {
   assert.equal(settingsHoldPx({ full: 1393, sidebar: 280 }), 1113);
   assert.equal(settingsHoldPx({ full: 1393, sidebar: 76 }), 1317);
-  assert.equal(settingsHoldPx({ full: 1393, sidebar: 0, panel: 350 }), 1043);
-  assert.equal(settingsHoldPx({ full: 1393, sidebar: 76, panel: 350 }), 967);
+  assert.equal(settingsHoldPx({ full: 1393, sidebar: 0, rightSidebarWidth: 350 }), 1043);
+  assert.equal(settingsHoldPx({ full: 1393, sidebar: 76, rightSidebarWidth: 350 }), 967);
   assert.equal(settingsHoldPx({ full: 0, sidebar: 280 }), null);
 });

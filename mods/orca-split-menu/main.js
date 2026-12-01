@@ -1,3 +1,7 @@
+import { SPLIT_MENU__SHARED_ASSET_PATHS } from "./split-menu-assets.js";
+import { PANE__COMMAND_ID } from "./pane-commands.js";
+import { MOD__ORCA_CHANGES_ID, MOD__ORCA_FILES_ID } from "./mod-ids.js";
+import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "./keyboard.js";
 import { SPLIT_MENU__CLOSE_SPLIT_PANE_ID, SPLIT_MENU__ROOT_ID, SPLIT_MENU__SPLIT_DOWN_WITH_FILE_BROWSER_ID, SPLIT_MENU__SPLIT_DOWN_WITH_GIT_CHANGES_ID, SPLIT_MENU__SPLIT_IN_FOLDER_DOWN_ID, SPLIT_MENU__SPLIT_IN_FOLDER_RIGHT_ID, SPLIT_MENU__SPLIT_RIGHT_WITH_FILE_BROWSER_ID, SPLIT_MENU__SPLIT_RIGHT_WITH_GIT_CHANGES_ID, SPLIT_MENU__SPLIT_TERMINAL_DOWN_ID, SPLIT_MENU__SPLIT_TERMINAL_LEFT_ID, SPLIT_MENU__SPLIT_TERMINAL_RIGHT_ID, SPLIT_MENU__SPLIT_TERMINAL_UP_ID, SPLIT_MENU__TOGGLE_PANE_EXPANSION_ID } from "./split-menu-ids.js";
 import { SPLIT_MENU__HEADER_HINT_TEXT_SIZE_PX, SPLIT_MENU__HEADER_LABEL_TEXT_SIZE_PX, SPLIT_MENU__HEADER_PADDING_BOTTOM_PX, SPLIT_MENU__HEADER_PADDING_TOP_PX, SPLIT_MENU__HEADER_PADDING_X_PX, SPLIT_MENU__ICON_SIZE_PX, SPLIT_MENU__ROOT_PADDING_PX, SPLIT_MENU__ROOT_TEXT_SIZE_PX, SPLIT_MENU__ROW_GAP_PX, SPLIT_MENU__ROW_HEIGHT_PX, SPLIT_MENU__ROW_LINE_HEIGHT_PX, SPLIT_MENU__ROW_PADDING_X_PX, SPLIT_MENU__ROW_RADIUS_PX, SPLIT_MENU__SEPARATOR_HEIGHT_PX, SPLIT_MENU__SEPARATOR_MARGIN_X_PX, SPLIT_MENU__SEPARATOR_MARGIN_Y_PX, SPLIT_MENU__SHORTCUT_PADDING_LEFT_PX, SPLIT_MENU__SHORTCUT_TEXT_SIZE_PX } from "./split-menu-layout.js";
 import { View, div, svg } from "gpui-kit";
@@ -69,7 +73,7 @@ const SPLIT_ROWS = [
 		keys: ["f"],
 		section: "mods",
 		direction: "right",
-		mod: "orca-files"
+		mod: MOD__ORCA_FILES_ID
 	},
 	{
 		id: "split-down-files",
@@ -80,7 +84,7 @@ const SPLIT_ROWS = [
 		keys: ["shift+f"],
 		section: "mods",
 		direction: "down",
-		mod: "orca-files"
+		mod: MOD__ORCA_FILES_ID
 	},
 	{
 		id: "split-right-changes",
@@ -91,7 +95,7 @@ const SPLIT_ROWS = [
 		keys: ["c"],
 		section: "mods",
 		direction: "right",
-		mod: "orca-changes"
+		mod: MOD__ORCA_CHANGES_ID
 	},
 	{
 		id: "split-down-changes",
@@ -102,7 +106,7 @@ const SPLIT_ROWS = [
 		keys: ["shift+c"],
 		section: "mods",
 		direction: "down",
-		mod: "orca-changes"
+		mod: MOD__ORCA_CHANGES_ID
 	}
 ];
 const FOLDER_ROWS = [{
@@ -131,12 +135,12 @@ function splitRow(spec, focusedPane) {
 		action: (_cx, overlay) => {
 			closeOverlay(overlay);
 			if (swap && !focusedPane?.pane) return;
-			run("pane.split", {
+			run(PANE__COMMAND_ID.split, {
 				direction,
 				pane: focusedPane?.pane,
 				...mod ? { mod } : {}
 			});
-			if (swap) run("pane.swap", {
+			if (swap) run(PANE__COMMAND_ID.swap, {
 				pane: focusedPane?.pane,
 				direction
 			});
@@ -152,7 +156,7 @@ function folderRow(spec, focusedPane) {
 			closeOverlay(overlay);
 			cx.spawn(async () => {
 				const picked = await pickFolder({ prompt: `Choose folder for split terminal (${direction})` });
-				if (picked) run("pane.split", {
+				if (picked) run(PANE__COMMAND_ID.split, {
 					direction,
 					pane,
 					folder: picked
@@ -172,7 +176,7 @@ function paneRows(focusedPane, tabPanes) {
 		section: "panes",
 		action: (_cx, overlay) => {
 			closeOverlay(overlay);
-			run("pane.zoom", { pane: focusedPane?.pane });
+			run(PANE__COMMAND_ID.zoom, { pane: focusedPane?.pane });
 		}
 	}, {
 		id: "close-split",
@@ -185,7 +189,7 @@ function paneRows(focusedPane, tabPanes) {
 		destructive: true,
 		action: (_cx, overlay) => {
 			closeOverlay(overlay);
-			for (const p of tabPanes) if (p.pane !== focusedPane?.pane) run("pane.close", { pane: p.pane });
+			for (const p of tabPanes) if (p.pane !== focusedPane?.pane) run(PANE__COMMAND_ID.close, { pane: p.pane });
 		}
 	}];
 }
@@ -267,16 +271,8 @@ var SplitMenu = class extends View {
 		return v_flex().id(SPLIT_MENU__ROOT_ID).track_focus(this.handle).w_full().min_h(0).p(6).bg(t.popover).text_size(13).on_key_down((e, cx) => this.handleKeyDown(e, cx, list)).children([h_flex().px(10).pt(4).pb(6).items_center().justify_between().child(div().text_size(11).font_semibold().text_color(t.muted).child("SPLIT TERMINAL")).child(div().text_size(10).text_color(t.muted).child("↑↓ Navigate • ↵ Select • Esc")), ...list.map((_it, i) => this.row(list, i, look))]);
 	}
 };
-const SHARED_ASSET_PATHS = Object.freeze({
-	"mods/orca-split-menu/file-text.svg": "mods/orca-assets/file-text--orca-split-menu.svg",
-	"mods/orca-split-menu/folder.svg": "mods/orca-assets/folder--orca-files.svg",
-	"mods/orca-split-menu/git-branch.svg": "mods/orca-assets/git-branch--orca-header.svg",
-	"mods/orca-split-menu/minimize-2.svg": "mods/orca-assets/minimize-2--orca-context-menu.svg",
-	"mods/orca-split-menu/panel-right-close.svg": "mods/orca-assets/panel-right-close--orca-context-menu.svg",
-	"mods/orca-split-menu/x.svg": "mods/orca-assets/x--orca-context-menu.svg"
-});
 function sharedAsset(path) {
-	return SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
+	return SPLIT_MENU__SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
 }
 
 export { SplitMenu as default };

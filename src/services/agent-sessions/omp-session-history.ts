@@ -1,3 +1,4 @@
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { exec, run } from "herdr";
 import { AGENT } from "../../config/definitions/agent-catalog.js";
 import {
@@ -38,7 +39,7 @@ export function resumeOmpSession(session: Pick<Session, "path" | "cwd">): void {
   };
 
   if (session.cwd) args.folder = session.cwd;
-  run("terminal.open", args);
+  run(HERDR__COMMAND_ID.terminalOpen, args);
 }
 type SessionRecord = {
   type?: string;
@@ -63,7 +64,7 @@ type ScanState = {
   model: string | null;
   createdAt: number | null;
   updatedAt: number | null;
-  fallback: string | null;
+  firstUserMessageTitle: string | null;
   preview: Preview | null;
 };
 
@@ -149,13 +150,13 @@ function foldSessionRecord(acc: Pick<ScanState, "sessionId" | "cwd">, record: Se
 }
 
 function foldMessage(
-  acc: Pick<ScanState, "fallback" | "model" | "preview">,
+  acc: Pick<ScanState, "firstUserMessageTitle" | "model" | "preview">,
   message: Message,
 ): void {
   const role = message.role;
   if (role !== ROLE.user && role !== ROLE.assistant) return;
   const text = messageText(message.content);
-  if (role === ROLE.user) acc.fallback ??= text;
+  if (role === ROLE.user) acc.firstUserMessageTitle ??= text;
   else acc.model = message.model || acc.model;
   if (text) acc.preview = { role, text };
 }
@@ -188,7 +189,7 @@ function parseOmpSession(path: string, content: string): Session {
     model: null,
     createdAt: null,
     updatedAt: null,
-    fallback: null,
+    firstUserMessageTitle: null,
     preview: null,
   };
   for (const line of content.split("\n")) {
@@ -199,7 +200,8 @@ function parseOmpSession(path: string, content: string): Session {
     id: acc.sessionId,
     path,
     cwd: acc.cwd,
-    title: acc.named?.title || acc.fallback || `${OMP_LABEL} ${acc.sessionId.slice(0, 8)}`,
+    title:
+      acc.named?.title || acc.firstUserMessageTitle || `${OMP_LABEL} ${acc.sessionId.slice(0, 8)}`,
     model: typeof acc.model === "string" ? acc.model : null,
     updatedAt: acc.updatedAt ?? acc.createdAt,
     preview: acc.preview,

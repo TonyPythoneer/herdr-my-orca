@@ -1,5 +1,5 @@
 import { OFFICIAL_AGENT_KEYS } from "../../config/definitions/agent-catalog.js";
-import { FREEBUFF_RUN } from "../../services/agent-launch/freebuff.js";
+import { FREEBUFF__APP_ID, FREEBUFF__RUN } from "../../config/definitions/freebuff.js";
 import type { DiscoveredAgent } from "../../services/agent-discovery/catalog.js";
 
 export type AgentRow = DiscoveredAgent;
@@ -47,11 +47,11 @@ export function freebuffVisible(detected: unknown): boolean {
 }
 
 export function freebuffRun(agents: AgentRow[] | null | undefined): string[] {
-  const configured = (agents ?? []).find((agent) => agent?.key === "freebuff");
+  const configured = (agents ?? []).find((agent) => agent?.key === FREEBUFF__APP_ID);
   const run = configured?.run;
   if (Array.isArray(run) && run.length && run.every((part) => typeof part === "string"))
     return [...run];
-  return [...FREEBUFF_RUN];
+  return [...FREEBUFF__RUN];
 }
 
 export function emptyAgentState(officialCount: number, freebuff: boolean): boolean {

@@ -88,13 +88,13 @@ it("registry problems: a missing, duplicate, extra entry and a dead next link ea
 it("the real repo loads and every managed destination is under its mod", () => {
   const { table, features: loaded, shared, entries } = loadManifests();
   assert.deepEqual([...loaded.keys()], ["orca-ui/features/right-sidebar/header/manifest.json"]);
-  assert.equal(shared.files.length, 136);
+  assert.equal(shared.files.length, 188);
   assert.equal(entries.entries.length, 126);
-  assert.equal(table.size, 380);
+  assert.equal(table.size, 521);
   const feature = [...table].filter(([, row]) => row.kind === "feature").map(([dest]) => dest);
   assert.equal(feature.length, 1);
   for (const dest of feature) assert.match(dest, /^mods\/orca-right-sidebar-header\/[^/]+$/);
-  assert.equal([...table.values()].filter((r) => r.kind === "shared").length, 253);
+  assert.equal([...table.values()].filter((r) => r.kind === "shared").length, 394);
   assert.deepEqual(table.get("mods/orca-files/main.js"), {
     kind: "entry",
     id: "orca-files-main",
@@ -105,15 +105,15 @@ it("the real repo loads and every managed destination is under its mod", () => {
     layoutSlots: {},
     packId: "orca-files-main",
   });
-  assert.deepEqual(table.get("mods/orca-agent-flyout/main.js"), {
+  assert.deepEqual(table.get("mods/orca-agent-launch-options/main.js"), {
     kind: "entry",
-    id: "orca-agent-flyout-main",
+    id: "orca-agent-launch-options-main",
     source: "src/components/agent-launch/native-agent-launch-options.ts",
     mode: 0o644,
-    consumers: ["orca-agent-flyout"],
+    consumers: ["orca-agent-launch-options"],
     tests: [],
     layoutSlots: {},
-    packId: "orca-agent-flyout-main",
+    packId: "orca-agent-launch-options-main",
   });
   assert.deepEqual(table.get("mods/orca-sidebar-projects/main.js"), {
     kind: "entry",
@@ -125,15 +125,15 @@ it("the real repo loads and every managed destination is under its mod", () => {
     layoutSlots: {},
     packId: "orca-sidebar-projects-main",
   });
-  assert.deepEqual(table.get("mods/orca-agent-flyout/pi-provider.js"), {
+  assert.deepEqual(table.get("mods/orca-agent-launch-options/pi-provider.js"), {
     kind: "entry",
-    id: "orca-agent-flyout-pi-provider",
+    id: "orca-agent-launch-options-pi-provider",
     source: "src/services/model-providers/pi-provider.ts",
     mode: 0o644,
-    consumers: ["orca-agent-flyout"],
+    consumers: ["orca-agent-launch-options"],
     tests: [],
     layoutSlots: {},
-    packId: "orca-agent-flyout-pi-provider",
+    packId: "orca-agent-launch-options-pi-provider",
   });
   assert.deepEqual(table.get("mods/orca-right-sidebar-placeholders/main.js"), {
     kind: "entry",
@@ -195,25 +195,25 @@ it("the real repo loads and every managed destination is under its mod", () => {
     layoutSlots: {},
     packId: "orca-confirm-main",
   });
-  assert.deepEqual(table.get("mods/orca-landing/main.js"), {
+  assert.deepEqual(table.get("mods/orca-welcome-page/main.js"), {
     kind: "entry",
-    id: "orca-landing-main",
+    id: "orca-welcome-page-main",
     source: "src/components/welcome-page/native-welcome-page.ts",
     mode: 0o644,
-    consumers: ["orca-landing"],
+    consumers: ["orca-welcome-page"],
     tests: [],
     layoutSlots: {},
-    packId: "orca-landing-main",
+    packId: "orca-welcome-page-main",
   });
-  assert.deepEqual(table.get("mods/orca-float-workspace/main.js"), {
+  assert.deepEqual(table.get("mods/orca-floating-workspace/main.js"), {
     kind: "entry",
-    id: "orca-float-workspace-main",
+    id: "orca-floating-workspace-main",
     source: "src/components/floating-workspace/native-floating-workspace.ts",
     mode: 0o644,
-    consumers: ["orca-float-workspace"],
+    consumers: ["orca-floating-workspace"],
     tests: [],
     layoutSlots: {},
-    packId: "orca-float-workspace-main",
+    packId: "orca-floating-workspace-main",
   });
   assert.deepEqual(table.get("mods/orca-split-menu/main.js"), {
     kind: "entry",
@@ -275,22 +275,22 @@ it("the real repo loads and every managed destination is under its mod", () => {
     layoutSlots: {},
     packId: "status",
   });
-  assert.deepEqual(table.get("mods/orca-status-footer/main.js"), {
+  assert.deepEqual(table.get("mods/orca-bottom-navigation/main.js"), {
     kind: "entry",
-    id: "orca-status-footer-main",
+    id: "orca-bottom-navigation-main",
     source: "src/components/bottom-navigation/native-bottom-navigation.ts",
     mode: 0o644,
-    consumers: ["orca-status-footer"],
+    consumers: ["orca-bottom-navigation"],
     tests: [],
     layoutSlots: {},
-    packId: "orca-status-footer-main",
+    packId: "orca-bottom-navigation-main",
   });
-  assert.deepEqual(table.get("mods/orca-status-footer/scheduler.js"), {
+  assert.deepEqual(table.get("mods/orca-bottom-navigation/scheduler.js"), {
     kind: "entry",
     id: "scheduler",
     source: "src/composables/bottom-navigation/scheduler.ts",
     mode: 0o644,
-    consumers: ["orca-status-footer"],
+    consumers: ["orca-bottom-navigation"],
     tests: [],
     layoutSlots: {},
     packId: "scheduler",

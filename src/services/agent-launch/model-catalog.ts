@@ -1,4 +1,5 @@
 import { exec } from "herdr";
+import { errorMessage } from "./option-json.js";
 import { parseModels, type AgentSpec, type ModelEntry } from "./agent-launch.js";
 import {
   AGENT_CLI__TIMEOUT_MS,
@@ -28,6 +29,9 @@ export const isFresh = (
   typeof cached?.checkedAt === "number" &&
   Date.now() - cached.checkedAt < MODEL_CATALOG__TTL_MS;
 
+export const modelListErrorMessage = (error: unknown): string =>
+  `Could not list models: ${errorMessage(error)}`;
+
 export async function fetchAgentCLIVersion(command: string): Promise<string> {
   const { stdout } = await exec("zsh", ["-lic", `${command} --version`], {
     timeout: AGENT_CLI__TIMEOUT_MS,
@@ -52,11 +56,11 @@ export async function fetchAgentCLIModels(spec: AgentSpec): Promise<CatalogModel
 
 export async function discoverModelCatalog(
   spec: AgentSpec,
-  fallbackVersion: string | null,
+  defaultVersion: string | null,
   listModels: () => Promise<CatalogModel[]>,
 ): Promise<{ version: string | null; models: CatalogModel[] }> {
   const [version, models] = await Promise.all([
-    fetchAgentCLIVersion(spec.command).catch(() => fallbackVersion),
+    fetchAgentCLIVersion(spec.command).catch(() => defaultVersion),
     listModels(),
   ]);
   if (!models.length) throw new Error("no models available");

@@ -1,27 +1,27 @@
 import { CONTEXT_MENU__COMMAND_ID, CONTEXT_MENU__EXTERNAL_KEY, CONTEXT_MENU__TARGET_KIND } from "./constants.js";
-import { LAYOUT__CENTER_STACK_ID, LAYOUT__TERMINALS_PAGE_ID } from "./layout-ids.js";
+import { LAYOUT__MAIN_CONTENT_ID, LAYOUT__TERMINAL_PAGE_ID } from "./layout-ids.js";
 import { home, run, setShared, spaces } from "herdr";
 
                                                             
 const LAYOUT_CHILD = {
-	stack: LAYOUT__CENTER_STACK_ID,
-	child: LAYOUT__TERMINALS_PAGE_ID
+	stack: LAYOUT__MAIN_CONTENT_ID,
+	child: LAYOUT__TERMINAL_PAGE_ID
 };
 const storedCache =                 new Map();
-function stored(key, fallback) {
+function stored(key, defaultValue) {
 	try {
 		const raw = globalThis.localStorage.getItem(key);
 		const cached = storedCache.get(key);
 		if (cached && cached.raw === raw) return cached.value;
 		const parsed = JSON.parse(raw ?? "null");
-		const value = parsed && typeof parsed === "object" ? parsed : fallback;
+		const value = parsed && typeof parsed === "object" ? parsed : defaultValue;
 		storedCache.set(key, {
 			raw,
 			value
 		});
 		return value;
 	} catch {
-		return fallback;
+		return defaultValue;
 	}
 }
 function workspaceArgs(space, folder, machine) {

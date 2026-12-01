@@ -1,11 +1,13 @@
-import { SOURCE_CONTROL__ENTRY_MENU_ITEM_HEIGHT_PX, SOURCE_CONTROL__ICON_SIZE_PX } from "./source-control-layout.js";
+import { HERDR__COMMAND_ID } from "./herdr-commands.js";
+import { MOD__ORCA_FILES_ID } from "./mod-ids.js";
+import { SOURCE_CONTROL__DISABLED_OPACITY, SOURCE_CONTROL__ENTRY_MENU_ITEM_HEIGHT_PX, SOURCE_CONTROL__ENTRY_MENU_TEXT_SIZE_PX, SOURCE_CONTROL__ICON_SIZE_PX } from "./source-control-layout.js";
 import { SOURCE_CONTROL__CONTEXT_MENU_ITEM_ID_PREFIX, SOURCE_CONTROL__ENTRY_MENU_ID } from "./source-control-ids.js";
-import { conflictResolutions } from "./change-status.js";
+import { conflictResolutions, isKeepDeletion } from "./change-status.js";
 import { copyText, reveal } from "./clip.js";
 import { themeColor } from "./theme-color.js";
 import { hostProps, location } from "./workspace-location.js";
 import { getMainChangesView } from "./main-changes-view.js";
-import { RESOLUTION, absolutePath, isKeepDeletion, platformRevealLabel, relPath, sharedAsset } from "./change-presentation.js";
+import { RESOLUTION, absolutePath, platformRevealLabel, relPath, sharedAsset } from "./change-presentation.js";
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { closeOverlay, run } from "herdr";
@@ -27,8 +29,8 @@ function openEntryInExplorer(target, entry, abs) {
 	if (!getMainChangesView()?.matchesTarget(target)) return;
 	const cwd = location().cwd;
 	const file = cwd ? relPath(cwd, abs) : entry.path;
-	run("tab.new", {
-		mod: "orca-files",
+	run(HERDR__COMMAND_ID.tabNew, {
+		mod: MOD__ORCA_FILES_ID,
 		props: { file }
 	});
 }
@@ -38,9 +40,9 @@ function menuSeparator(t) {
 function entryMenuItem(t, close, item) {
 	const enabled = item.enabled ?? true;
 	return h_flex().id(`${SOURCE_CONTROL__CONTEXT_MENU_ITEM_ID_PREFIX}${item.id}`).h(28).flex_none().px(8).gap(8).items_center().rounded(6).when(enabled, (s) => s.cursor_pointer().hover((x) => x.bg(themeColor(t.hover))).on_click((_e, clickCx) => {
-		item.onClick(clickCx);
+		item.onActivate(clickCx);
 		close();
-	})).when(!enabled, (s) => s.opacity(.5)).child(svg(sharedAsset(`mods/orca-changes/${item.icon}.svg`)).size(14).flex_none().text_color(themeColor(t.muted))).child(div().child(item.label));
+	})).when(!enabled, (s) => s.opacity(SOURCE_CONTROL__DISABLED_OPACITY)).child(svg(sharedAsset(`mods/orca-changes/${item.icon}.svg`)).size(14).flex_none().text_color(themeColor(t.muted))).child(div().child(item.label));
 }
 function entryMenuView(host, t, cx) {
 	const { entry, target } = hostProps() ?? {};
@@ -50,32 +52,32 @@ function entryMenuView(host, t, cx) {
 	const item = (spec) => entryMenuItem(t, close, spec);
 	const revealLabel = platformRevealLabel();
 	const resolutions = entry.section === "conflicts" ? conflictResolutions(entry.xy) : [];
-	return v_flex().id(SOURCE_CONTROL__ENTRY_MENU_ID).w_full().min_h(0).p(5).bg(themeColor(t.popover)).text_size(12.8).text_color(themeColor(t.foreground)).child(entryPathCaption(t, entry.path)).child(item({
+	return v_flex().id(SOURCE_CONTROL__ENTRY_MENU_ID).w_full().min_h(0).p(5).bg(themeColor(t.popover)).text_size(SOURCE_CONTROL__ENTRY_MENU_TEXT_SIZE_PX).text_color(themeColor(t.foreground)).child(entryPathCaption(t, entry.path)).child(item({
 		id: 0,
 		label: "View",
 		icon: "eye",
-		onClick: () => viewEntryDiff(target, entry)
+		onActivate: () => viewEntryDiff(target, entry)
 	})).when(resolutions.length > 0, (el) => el.child(menuSeparator(t)).children(resolutionItems(host, item, entry, target, resolutions))).child(menuSeparator(t)).child(item({
 		id: 1,
 		label: "Copy Path",
 		icon: "copy",
-		onClick: (clickCx) => void copyText(abs, clickCx)
+		onActivate: (clickCx) => void copyText(abs, clickCx)
 	})).child(item({
 		id: 2,
 		label: "Copy Relative Path",
 		icon: "copy",
-		onClick: (clickCx) => void copyText(entry.path, clickCx)
+		onActivate: (clickCx) => void copyText(entry.path, clickCx)
 	})).child(menuSeparator(t)).child(item({
 		id: 3,
 		label: revealLabel,
 		icon: "external-link",
-		onClick: () => void reveal(abs, false),
+		onActivate: () => void reveal(abs, false),
 		enabled: entry.status !== "D"
 	})).child(menuSeparator(t)).child(item({
 		id: 4,
 		label: "Open in File Explorer",
 		icon: "folder-open",
-		onClick: () => openEntryInExplorer(target, entry, abs)
+		onActivate: () => openEntryInExplorer(target, entry, abs)
 	}));
 }
 function resolutionItems(host, item, entry, target, resolutions) {
@@ -85,7 +87,7 @@ function resolutionItems(host, item, entry, target, resolutions) {
 			id: `resolution-${r}`,
 			label: title,
 			icon: icon.replace(/\.svg$/, ""),
-			onClick: (clickCx) => {
+			onActivate: (clickCx) => {
 				const main = getMainChangesView();
 				if (main?.matchesTarget(target)) main.resolveConflict(entry, r, clickCx, target);
 			},

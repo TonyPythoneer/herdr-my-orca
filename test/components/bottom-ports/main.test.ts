@@ -1,9 +1,10 @@
 import { afterEach, it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
+import { duplicateRecordedIds } from "../recorded-ids.js";
 import type { AsyncContext, Context } from "gpui-kit";
 import type { OverlaySpec } from "herdr";
 import Ports from "../../../src/components/bottom-ports/native-bottom-ports.js";
-import type { Port } from "../../../src/services/ports/scan.ts";
+import { canStopPort, type Port } from "../../../src/services/ports/scan.ts";
 
 type Call = [string, unknown[]];
 type Node = { name: string; args: unknown[]; calls: Call[] };
@@ -110,7 +111,7 @@ vi.mock("../../../src/primitives/icon-button.ts", () => ({
   IconButton: (
     id: string,
     label: string,
-    glyph: unknown,
+    icon: unknown,
     options: { onActivate: (...args: unknown[]) => void },
   ) => {
     const node = builder("button");
@@ -118,7 +119,7 @@ vi.mock("../../../src/primitives/icon-button.ts", () => ({
       ["id", [id]],
       ["accessibility_label", [label]],
       ["on_click", [options.onActivate]],
-      ["child", [glyph]],
+      ["child", [icon]],
     );
     return node;
   },
@@ -259,6 +260,23 @@ function configureHost(): void {
   host.__herdrRun = (...args) => calls.push(args);
   host.__herdrWindow = () => ({ platform: "linux" });
   host.__herdrSettings = () => ({ font_family: "Mono" });
+}
+
+function clickPortAction(
+  instance: ReturnType<typeof ports>,
+  target: Port,
+  action: "open" | "copy",
+): void {
+  instance.scanned = [target];
+  instance.hoveredPortId = target.id;
+  const panel = instance.renderPanel(emptyContext);
+  assert.deepEqual(duplicateRecordedIds(panel), []);
+  assert.deepEqual(duplicateRecordedIds(panel), []);
+  const prefix = action === "open" ? "open-port-button" : "copy-port-address-button";
+  callback(nodeById(panel, `bottom-ports--${prefix}-${target.id}`)!, "on_click")?.(
+    {},
+    emptyContext,
+  );
 }
 
 it("uses a fresh cache during checking and drops stale or unreadable timestamps", () => {
@@ -631,9 +649,9 @@ it("closes the panel overlay even when none is set, and picks the platform brows
   instance.closePanel();
   assert.deepEqual(closedOverlays, [undefined, "overlay-a"]);
   host.__herdrWindow = () => ({ platform: "macos" });
-  instance.openInBrowser(port());
+  clickPortAction(instance, port(), "open");
   host.__herdrWindow = () => ({ platform: "linux" });
-  instance.openInBrowser(port({ protocol: "https", port: 8443 }));
+  clickPortAction(instance, port({ protocol: "https", port: 8443 }), "open");
   await Promise.resolve();
   assert.deepEqual(commands, [
     ["open", ["http://localhost:5173"]],
@@ -650,8 +668,8 @@ it("reports failed browser launches and copies formatted addresses with a succes
     return { code: 0, stdout: "" };
   };
   const instance = ports();
-  instance.openInBrowser(port());
-  instance.copyAddress(port({ connectHost: "2001:db8::1" }), emptyContext);
+  clickPortAction(instance, port(), "open");
+  clickPortAction(instance, port({ connectHost: "2001:db8::1" }), "copy");
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.deepEqual(elements.copied, ["[2001:db8::1]:5173"]);
   assert.match(JSON.stringify(notices), /Failed to open browser/);
@@ -665,10 +683,10 @@ it("stops only eligible workspace processes and reports success or failure", asy
   const electron = port({ id: "electron", processName: "Electron" });
   const external = port({ id: "external", kind: "external", owner: undefined });
   const noPid = port({ id: "no-pid", pid: null });
-  assert.equal(instance.canStop(workspace), true);
-  assert.equal(instance.canStop(electron), false);
-  assert.equal(instance.canStop(external), false);
-  assert.equal(instance.canStop(noPid), false);
+  assert.equal(canStopPort(workspace), true);
+  assert.equal(canStopPort(electron), false);
+  assert.equal(canStopPort(external), false);
+  assert.equal(canStopPort(noPid), false);
   instance.stop(external, context());
   assert.equal(commands.length, 0);
   instance.stop(workspace, context());
@@ -795,7 +813,7 @@ it("throws when the host window is missing, as the legacy platform read did", ()
   configureHost();
   host.__herdrWindow = () => null;
   const instance = ports();
-  assert.throws(() => instance.openInBrowser(port()), TypeError);
+  assert.throws(() => clickPortAction(instance, port(), "open"), TypeError);
   assert.deepEqual(commands, []);
 });
 
@@ -864,7 +882,7 @@ it("turns rejected browser and stop commands into notices with the legacy messag
   host.__herdrExec = async () => {
     throw { message: "no browser" };
   };
-  instance.openInBrowser(port());
+  clickPortAction(instance, port(), "open");
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.deepEqual(notices.at(-1), {
     title: "Failed to open browser",
@@ -874,7 +892,7 @@ it("turns rejected browser and stop commands into notices with the legacy messag
   host.__herdrExec = async () => {
     throw undefined;
   };
-  instance.openInBrowser(port());
+  clickPortAction(instance, port(), "open");
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.deepEqual(notices.at(-1), {
     title: "Failed to open browser",

@@ -143,6 +143,16 @@ it("cmdWhere reports no match for unknown term", () => {
   assert.ok(logged.length > 0, "expected console.log output");
 });
 
+it("cmdWhere resolves a component to its semantic owner and mirrored tests", () => {
+  captureLog();
+  cmdWhere(index, { _: ["Menu"] });
+  releaseLog();
+  const output = logged.join("\n");
+  assert.match(output, /source:\s+src\/components\/context-menu\/native-context-menu\.ts/);
+  assert.match(output, /owner:\s+orca-context-menu/);
+  assert.match(output, /tests:.*test\/components\/context-menu\/context-menu\.test\.ts/);
+});
+
 it("cmdWhere reports the canonical definition and runtime consumer for a UI ID", () => {
   captureLog();
   cmdWhere(index, { _: ["sidebar-projects--workspace-list"] });
@@ -153,6 +163,25 @@ it("cmdWhere reports the canonical definition and runtime consumer for a UI ID",
   assert.ok(
     logged.some((line) => line.includes("src/config/definitions/ui-ids/sidebar-projects-ids.ts")),
   );
+});
+
+it("cmdWhere resolves a UI ID chosen by a conditional and one passed through a helper argument", () => {
+  const expected: Record<string, string> = {
+    "agent-launch-options--launch-agent-button": "src/components/agent-launch/agent-config-view.ts",
+    "agent-settings--launch-agent-button": "src/components/agent-launch/agent-config-view.ts",
+    "bottom-status-bar--hosts-segment":
+      "src/components/bottom-status-bar/native-bottom-status-bar.ts",
+  };
+  for (const [id, source] of Object.entries(expected)) {
+    logged.length = 0;
+    captureLog();
+    cmdWhere(index, { _: [id] });
+    releaseLog();
+    assert.ok(
+      logged.some((line) => line.includes(`source:  ${source}`)),
+      `${id} resolves to ${source}`,
+    );
+  }
 });
 
 it("cmdMod reports unknown mod", () => {
@@ -178,12 +207,12 @@ it("cmdOutline reports unknown mod", () => {
 
 it("cmdOutline identifies the typed entry when it has no named component declaration", () => {
   captureLog();
-  cmdOutline(index, { _: ["orca-agent-flyout"] });
+  cmdOutline(index, { _: ["orca-agent-launch-options"] });
   releaseLog();
   assert.ok(
     logged.some((line) =>
       line.includes(
-        "src/components/agent-launch/native-agent-launch-options.ts -> mods/orca-agent-flyout/main.js",
+        "src/components/agent-launch/native-agent-launch-options.ts -> mods/orca-agent-launch-options/main.js",
       ),
     ),
   );

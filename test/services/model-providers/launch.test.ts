@@ -10,7 +10,7 @@ import {
 } from "../../../src/services/agent-launch/agent-launch.js";
 import {
   cx,
-  flyoutView,
+  agentLaunchOptionsView,
   input,
   installHost,
   resetHost,
@@ -36,6 +36,7 @@ vi.mock("gpui-base", async (importOriginal) => {
     ...actual,
     v_flex: () => recordedElement("v_flex"),
     h_flex: () => recordedElement("h_flex"),
+    Button: { new: (id: string) => recordedElement("Button").id(id) },
     Scrollbar: { vertical: (...args: unknown[]) => recordedElement("Scrollbar.vertical", ...args) },
     HoverCard: { new: (...args: unknown[]) => recordedElement("HoverCard.new", ...args) },
     Textarea: { new: (...args: unknown[]) => recordedElement("Textarea.new", ...args) },
@@ -77,7 +78,10 @@ const record = (over: Partial<Record_> = {}): Record_ => ({
 });
 const providersFile = (records: Record<string, Record_>) => `${JSON.stringify(records, null, 2)}\n`;
 
-type FlyoutOptions = Pick<HostOptions, "exec" | "machine" | "props" | "shared" | "closeOverlay"> & {
+type AgentLaunchOptionsOptions = Pick<
+  HostOptions,
+  "exec" | "machine" | "props" | "shared" | "closeOverlay"
+> & {
   providerId?: string;
   providers?: Record<string, Record_>;
   model?: string;
@@ -85,7 +89,7 @@ type FlyoutOptions = Pick<HostOptions, "exec" | "machine" | "props" | "shared" |
   files?: Map<string, string>;
 };
 
-function flyout({
+function agentLaunchOptions({
   providerId = "none",
   providers = {},
   model = "gpt-5.6-sol",
@@ -96,9 +100,9 @@ function flyout({
   props = () => ({ key: "codex", space: "s1", name: "Codex", argv: [...CODEX] }),
   shared,
   closeOverlay,
-}: FlyoutOptions = {}) {
+}: AgentLaunchOptionsOptions = {}) {
   const host = installHost({ files, machine, exec, props, shared, closeOverlay });
-  const view = flyoutView("codex", {
+  const view = agentLaunchOptionsView("codex", {
     values: { ...defaultValues(SPECS.codex), model, effort },
     editors: {},
     models: MODELS,
@@ -124,14 +128,14 @@ function argvOf(runs: Run[]): string[] | undefined {
 
 afterEach(() => resetHost());
 
-const providerListOf = (view: ReturnType<typeof flyout>) =>
+const providerListOf = (view: ReturnType<typeof agentLaunchOptions>) =>
   providerList(view.providers, view.providerId, t, view.litellmEnabled, {
     setProvider: () => {},
     openProviders: () => {},
   });
 
 test("None launches Codex with exactly today's argv", async () => {
-  const { view, runs } = flyout();
+  const { view, runs } = agentLaunchOptions();
   await view.launch(cx);
   assert.deepEqual(
     argvOf(runs),
@@ -140,7 +144,7 @@ test("None launches Codex with exactly today's argv", async () => {
 });
 
 test("oMLX launches through the wrapper, without the key in argv and without an effort flag", async () => {
-  const { view, runs } = flyout({
+  const { view, runs } = agentLaunchOptions({
     providerId: "omlx",
     providers: { omlx: record() },
     model: OMLX_MODEL,
@@ -194,7 +198,7 @@ test("oMLX launches through the wrapper, without the key in argv and without an 
 test("a record chosen by its own id gets its own host and its own key", async () => {
   const other = record({ host: "http://127.0.0.1:9000/v1", apiKey: "other-key" });
   const file = providersFile({ omlx: record(), myllm: other });
-  const { view, runs } = flyout({
+  const { view, runs } = agentLaunchOptions({
     providerId: "myllm",
     providers: { omlx: record(), myllm: other },
     model: OMLX_MODEL,
@@ -212,8 +216,8 @@ test("a record chosen by its own id gets its own host and its own key", async ()
   );
 });
 
-test("a provider deleted while the flyout was open blocks the launch", async () => {
-  const { view, runs } = flyout({
+test("a provider deleted while the popup was open blocks the launch", async () => {
+  const { view, runs } = agentLaunchOptions({
     providerId: "omlx",
     providers: { omlx: record() },
     model: OMLX_MODEL,
@@ -242,7 +246,7 @@ test("the launch remembers the provider model in the provider's own record", asy
     }
     return { code: 0, stdout: "", stderr: "" };
   };
-  const { view } = flyout({
+  const { view } = agentLaunchOptions({
     providerId: "omlx",
     providers: { omlx: record() },
     model: OMLX_MODEL,
@@ -262,32 +266,32 @@ const text = textOf;
 const t = THEME;
 
 test("zero providers: the row shows Origin source and still opens, for Add More; on another machine it is greyed out", () => {
-  const { view } = flyout({ providers: {} });
+  const { view } = agentLaunchOptions({ providers: {} });
   const row = text(view.providerRow(t));
   assert.ok(row.includes("Model source: Codex"));
   assert.ok(row.includes('"Codex"'));
   assert.equal(row.includes('["opacity",[0.5]]'), false);
   assert.ok(row.includes("on_click"));
-  const remote = flyout({ providers: {}, machine: "m1" }).view;
+  const remote = agentLaunchOptions({ providers: {}, machine: "m1" }).view;
   const dim = text(remote.providerRow(t));
   assert.ok(dim.includes('["opacity",[0.5]]'), "the row is dimmed");
   assert.equal(dim.includes("on_click"), false, "a remote space has nothing to choose");
 });
 
 test("the provider list ends with Add More, which opens the Model providers page and closes the menu", () => {
-  const { view, runs } = flyout({ providers: { omlx: record() } });
+  const { view, runs } = agentLaunchOptions({ providers: { omlx: record() } });
   const list = text(providerListOf(view));
   assert.ok(list.includes("Add More") && list.includes("plus--orca-agent-flyout.svg"));
   assert.ok(list.indexOf("oMLX") < list.indexOf("Add More"));
   view.openProviders();
   assert.deepEqual(runs.at(-1), [
     "layout.select",
-    { stack: "center-stack", child: "model-providers" },
+    { stack: "main-content", child: "model-providers-page" },
   ]);
 });
 
 test("a saved provider is selectable, and a model without efforts shows no effort variants", () => {
-  const { view } = flyout({
+  const { view } = agentLaunchOptions({
     providers: { omlx: record() },
     providerId: "omlx",
     model: OMLX_MODEL,
@@ -303,8 +307,8 @@ test("a saved provider is selectable, and a model without efforts shows no effor
   assert.ok(picker.includes("Fast:"));
 });
 
-test("the flyout shows model source on the same layer as model and effort", () => {
-  const codex = text(flyout({ providers: {} }).view.render());
+test("the popup shows model source on the same layer as model and effort", () => {
+  const codex = text(agentLaunchOptions({ providers: {} }).view.render());
   for (const head of [
     "Model source: Codex",
     "HARNESS CLI ARGUMENTS",
@@ -313,7 +317,7 @@ test("the flyout shows model source on the same layer as model and effort", () =
     assert.ok(codex.includes(head), head);
   assert.ok(codex.indexOf("HARNESS CLI ARGUMENTS") < codex.indexOf("Model source: Codex"));
   assert.ok(codex.indexOf("Model source: Codex") < codex.indexOf("HARNESS CLI ADVANCED ARGUMENTS"));
-  const view = flyout({ providers: {} }).view;
+  const view = agentLaunchOptions({ providers: {} }).view;
   const field = input();
   Object.assign(view, {
     key: "claude",
@@ -337,7 +341,7 @@ test("the flyout shows model source on the same layer as model and effort", () =
 });
 
 test("settings command preview is the exact existing launch argv and has no launch side effects", async () => {
-  const { view, runs } = flyout({
+  const { view, runs } = agentLaunchOptions({
     providerId: "omlx",
     providers: { omlx: record() },
     model: OMLX_MODEL,
@@ -357,7 +361,7 @@ test("settings command preview is the exact existing launch argv and has no laun
 test("robot opens the selected local settings page even from a remote workspace", () => {
   const shared: [string, unknown][] = [];
   const closed: (string | undefined)[] = [];
-  const { view, runs } = flyout({
+  const { view, runs } = agentLaunchOptions({
     machine: "remote",
     props: () => ({ key: "codex", space: "s1", overlay: "flyout", menu: "menu" }),
     shared: (key, value) => shared.push([key, value]),
@@ -366,15 +370,15 @@ test("robot opens the selected local settings page even from a remote workspace"
   view.openAgentSettings();
   assert.deepEqual(shared, [
     ["agent-manager.open-agent", { key: "codex" }],
-    ["orca-agent-flyout", null],
-    ["orca-tab-dropdown.bounds", null],
+    ["orca-agent-launch-options", null],
+    ["orca-new-tab-menu.bounds", null],
   ]);
   assert.deepEqual(runs, [["orca-header.agent-settings", undefined]]);
   assert.deepEqual(closed, ["flyout", "menu"]);
 });
 
 test("stale asynchronous previews cannot replace a newer draft, even after A-B-A", async () => {
-  const { view } = flyout();
+  const { view } = agentLaunchOptions();
   const pending: ((value: PreviewResult) => void)[] = [];
   const tasks: Promise<unknown>[] = [];
   view.buildLaunchCommandPreview = () => new Promise((resolve) => pending.push(resolve));
@@ -430,7 +434,7 @@ test("managed model provider launches use the hidden gateway; native and failed 
     }
     return { code: 0, stdout: "", stderr: "" };
   };
-  const managed = flyout({
+  const managed = agentLaunchOptions({
     providerId: "omlx",
     providers: { omlx: record() },
     model: OMLX_MODEL,
@@ -446,7 +450,7 @@ test("managed model provider launches use the hidden gateway; native and failed 
   assert.equal(managed.view.model, OMLX_MODEL);
   assert.equal(prepares, 1);
 
-  const native = flyout({ files: files(), exec: gateway });
+  const native = agentLaunchOptions({ files: files(), exec: gateway });
   await native.view.launch(cx);
   assert.deepEqual(
     argvOf(native.runs),
@@ -454,7 +458,7 @@ test("managed model provider launches use the hidden gateway; native and failed 
   );
   assert.equal(prepares, 1);
 
-  const failed = flyout({
+  const failed = agentLaunchOptions({
     providerId: "omlx",
     providers: { omlx: record() },
     model: OMLX_MODEL,

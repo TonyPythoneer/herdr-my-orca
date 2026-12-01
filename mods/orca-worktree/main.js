@@ -1,7 +1,9 @@
+import { HERDR__COMMAND_ID } from "./herdr-commands.js";
+import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "./keyboard.js";
 import { WORKTREE__BRANCH_ID_PREFIX, WORKTREE__BRANCH_LIST_ID, WORKTREE__CHECKOUT_ID_PREFIX, WORKTREE__CHECKOUT_LIST_ID, WORKTREE__ROOT_ID } from "./worktree-ids.js";
 import { themeColor } from "./theme-color.js";
-import { filterBranches, filterCheckouts, isBranchRow, isCheckout, selectedIndex, steppedSelectionKey } from "./composables/worktree-selection/worktree-selection.js";
-import { loadWorktreeRepoState } from "./services/worktrees/repo-state.js";
+import { filterBranches, filterCheckouts, isBranchRow, isCheckout, selectedIndex, steppedSelectionKey } from "./worktree-selection.js";
+import { loadWorktreeRepoState } from "./repo-state.js";
 import { removalBlocker, removeWorktree } from "./remove.js";
 import { ROOT, ago, createCheckout, loadBranchState, remoteHome, spaceOf, switchBlockerFor, switchToBranch, tilde } from "./helpers.js";
 import { WORKTREE_DIALOG__BRANCH_ROW_HEIGHT_PX, WORKTREE_DIALOG__CHECKOUT_ROW_HEIGHT_PX, WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX, WORKTREE_DIALOG__DISABLED_ROW_OPACITY, WORKTREE_DIALOG__EMPTY_LIST_PADDING_PX, WORKTREE_DIALOG__FILTER_INPUT_BORDER_WIDTH_PX, WORKTREE_DIALOG__FILTER_INPUT_HEIGHT_PX, WORKTREE_DIALOG__FILTER_INPUT_PADDING_X_PX, WORKTREE_DIALOG__FILTER_INPUT_RADIUS_PX, WORKTREE_DIALOG__FOOTER_GAP_PX, WORKTREE_DIALOG__FRAME_GAP_PX, WORKTREE_DIALOG__FRAME_PADDING_PX, WORKTREE_DIALOG__PATH_TEXT_SIZE_PX, WORKTREE_DIALOG__ROW_GAP_PX, WORKTREE_DIALOG__ROW_PADDING_X_PX, WORKTREE_DIALOG__ROW_RADIUS_PX, WORKTREE_DIALOG__SPINNER_FRAMES, WORKTREE_DIALOG__SPINNER_FRAME_MS, WORKTREE_DIALOG__TEXT_SIZE_PX } from "./worktree-dialog.js";
@@ -17,14 +19,10 @@ const ACTION = {
 	remove: "remove"
 };
 const KEY = {
-	escape: "escape",
-	enter: "enter",
+	escape: KEYBOARD__ESCAPE_KEY,
+	enter: KEYBOARD__ENTER_KEY,
 	up: "up",
 	down: "down"
-};
-const RUN = {
-	spaceNew: "space.new",
-	spaceSelect: "space.select"
 };
 const NO_FOLDER = "This folder";
 const ELLIPSIS = "…";
@@ -183,7 +181,7 @@ var Worktree = class extends View {
 		const created = await createCheckout(this.repo, this.text.trim(), this.userHome, this.on);
 		if (created.error) return created.error;
 		const p = props();
-		run(RUN.spaceNew, {
+		run(HERDR__COMMAND_ID.spaceNew, {
 			folder: created.path,
 			machine: this.on ?? "",
 			tab: p.tab,
@@ -249,8 +247,8 @@ var Worktree = class extends View {
 		if (!c) return;
 		this.close();
 		const s = spaceOf(c.path, this.list, this.on, spaces(), panes());
-		if (s) run(RUN.spaceSelect, { id: s.id });
-		else run(RUN.spaceNew, {
+		if (s) run(HERDR__COMMAND_ID.spaceSelect, { id: s.id });
+		else run(HERDR__COMMAND_ID.spaceNew, {
 			folder: c.path,
 			machine: this.on ?? ""
 		});

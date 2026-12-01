@@ -1,3 +1,4 @@
+import { duplicateRecordedIds } from "../recorded-ids.js";
 import { it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -311,7 +312,9 @@ async function record(scn: Scenario): Promise<Record<string, unknown>> {
     for (const at of [0, rows.length - 1]) {
       menu.at = at;
       host.handlers.length = 0;
-      render.push(digest(cleanse(menu.render())));
+      const tree = cleanse(menu.render());
+      assert.deepEqual(duplicateRecordedIds(tree), []);
+      render.push(digest(tree));
     }
   out.render = render;
   const hover = host.handlers.filter(([name]) => name === "on_hover").map(([, fn]) => fn);
@@ -421,7 +424,7 @@ it("copy and transcript rows act on their own data", async () => {
   }
 });
 
-it("key hints use glyphs for modifiers and keep a bare key as it is", async () => {
+it("key hints use icons for modifiers and keep a bare key as it is", async () => {
   await started({ props: undefined }, []);
   assert.deepEqual(["cmd-shift-d", "f2", undefined, "ctrl-alt-x", "cmd-w"].map(keyHint), [
     "⇧⌘D",

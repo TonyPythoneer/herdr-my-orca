@@ -47,7 +47,7 @@ function builder(name: string, ...args: unknown[]): Node {
   return proxy;
 }
 
-import PanelGap from "../../../src/components/right-sidebar/native-right-sidebar-placeholders.js";
+import RightSidebarPlaceholders from "../../../src/components/right-sidebar/native-right-sidebar-placeholders.js";
 
 const ASSET_PREFIX = "mods/orca-assets/";
 const SUFFIX = "--orca-right-sidebar-placeholders.svg";
@@ -65,7 +65,7 @@ const cases = [
 ] as const;
 
 function renderTree(): Node {
-  return new PanelGap().renderBody() as unknown as Node;
+  return new RightSidebarPlaceholders().renderBody() as unknown as Node;
 }
 
 function childNodes(node: Node): Node[] {
@@ -88,7 +88,7 @@ beforeEach(() => {
 it("renders the right explanation and mod-local icon for each placeholder tab", () => {
   for (const [tab, title, icon, body] of cases) {
     state.tab = tab;
-    const output = JSON.stringify(new PanelGap().renderBody());
+    const output = JSON.stringify(new RightSidebarPlaceholders().renderBody());
     assert.ok(output.includes(title), tab);
     assert.ok(output.includes(body), tab);
     assert.ok(output.includes(`${ASSET_PREFIX}${icon}`), tab);
@@ -99,7 +99,7 @@ it("renders the right explanation and mod-local icon for each placeholder tab", 
 it("uses the Checks placeholder for an unknown or missing tab", () => {
   for (const tab of ["unknown", undefined]) {
     state.tab = tab;
-    const output = JSON.stringify(new PanelGap().renderBody());
+    const output = JSON.stringify(new RightSidebarPlaceholders().renderBody());
     assert.ok(output.includes("Checks"));
     assert.ok(output.includes(`${ASSET_PREFIX}${LIST_CHECKS_ICON}`));
     assert.ok(
@@ -114,13 +114,13 @@ it("uses the Checks placeholder for an unknown or missing tab", () => {
 
 it("passes the placeholder body through the idle panel frame", () => {
   state.tab = "checks";
-  assert.ok(JSON.stringify(new PanelGap().render()).includes("Checks"));
+  assert.ok(JSON.stringify(new RightSidebarPlaceholders().render()).includes("Checks"));
 });
 
 it("uses the Checks placeholder when props carry no usable tab", () => {
   for (const raw of [null, undefined, "checks", {}]) {
     state.props = () => raw;
-    const output = JSON.stringify(new PanelGap().renderBody());
+    const output = JSON.stringify(new RightSidebarPlaceholders().renderBody());
     assert.ok(output.includes("right-sidebar-placeholders--gap-checks"));
     assert.ok(output.includes("Checks"));
   }

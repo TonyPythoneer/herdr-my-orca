@@ -8,7 +8,8 @@ import {
   BOTTOM_NAVIGATION__SETTINGS_BUTTON_ID,
   BOTTOM_NAVIGATION__TASKS_BUTTON_ID,
 } from "../../../src/config/definitions/ui-ids/bottom-navigation-ids.js";
-import { TASKS_VERSION, parseTasks } from "../../../src/services/tasks/tasks.js";
+import { TASKS_VERSION } from "../../../src/config/definitions/tasks-storage.js";
+import { parseTasks } from "../../../src/services/tasks/tasks.js";
 import BottomNavigation from "../../../src/components/bottom-navigation/native-bottom-navigation.js";
 import { TASK_KEYS } from "../../../src/composables/bottom-navigation/scheduler.js";
 
@@ -57,6 +58,7 @@ vi.mock("gpui-kit", () => ({
 vi.mock("gpui-base", () => ({
   h_flex: () => recorder.builder("h_flex"),
   v_flex: () => recorder.builder("v_flex"),
+  Button: { new: (id: string) => recorder.builder("Button").id(id) },
 }));
 
 type Host = typeof globalThis & {
@@ -94,7 +96,7 @@ beforeEach(() => {
 
 type FakeContext = {
   spawn: (fn: (cx?: AsyncContext) => unknown) => unknown;
-  timer: { every: (ms: number, fn: (cx: AsyncContext) => void) => void };
+  timer: { every: (ms: number, fn: (cx: AsyncContext) => void) => { cancel(): void } };
 };
 
 function asContext(fake: FakeContext): AsyncContext {
@@ -177,12 +179,12 @@ test("the Agents button is inverted only while the agent settings page is showin
   host.__herdrProps = () => ({});
   host.__herdrShared = () => 350;
   const agents = (page: string) => {
-    host.__herdrLayout = () => ({ children: [{ id: "center-stack", active: page }] });
+    host.__herdrLayout = () => ({ children: [{ id: "main-content", active: page }] });
     const button = byId(view.render(), BOTTOM_NAVIGATION__AGENTS_BUTTON_ID);
     assert.ok(button);
     return callsOfNode(button).map(([name]) => name);
   };
-  const [on, off] = [agents("agent-settings"), agents("terminals")];
+  const [on, off] = [agents("agent-settings-page"), agents("terminal-page")];
 
   assert.ok(
     on.includes("bg") && !on.includes("hover"),
@@ -218,6 +220,7 @@ test("bottom navigation seeds the catalog model, then runs a requested task on t
       every(ms, fn) {
         assert.equal(ms, TICK_MS);
         every = fn;
+        return { cancel() {} };
       },
     },
   };
@@ -280,6 +283,7 @@ async function startRunner({
     timer: {
       every: (_ms, fn) => {
         every = fn;
+        return { cancel() {} };
       },
     },
   };
@@ -412,7 +416,7 @@ test("a layout whose children is not iterable throws", () => {
 
 test("each bottom navigation button runs its own command when pressed", () => {
   host.__herdrProps = () => ({});
-  host.__herdrLayout = () => ({ children: [{ id: "center-stack", active: "tasks" }] });
+  host.__herdrLayout = () => ({ children: [{ id: "main-content", active: "tasks-page" }] });
   const ran: unknown[][] = [];
   host.__herdrRun = (...args) => {
     ran.push(args);
@@ -432,7 +436,7 @@ test("each bottom navigation button runs its own command when pressed", () => {
   }
   assert.deepEqual(ran, [
     ["orca-header.agent-settings"],
-    ["layout.select", { stack: "center-stack", child: "tasks" }],
+    ["layout.select", { stack: "main-content", child: "tasks-page" }],
     ["app.settings"],
     ["app.palette"],
   ]);
@@ -448,7 +452,7 @@ test("a page's scan request runs one cycle, and other commands run nothing", asy
   host.__herdrExec = async () => ({ stdout: "", stderr: "", code: 0 });
   const cx: FakeContext = {
     spawn: (fn) => jobs.push(fn),
-    timer: { every: () => {} },
+    timer: { every: () => ({ cancel() {} }) },
   };
   new BottomNavigation().init({}, asContext(cx));
   await jobs[1]!();
@@ -456,4 +460,23 @@ test("a page's scan request runs one cycle, and other commands run nothing", asy
   void jobs[0]!(asContext(cx));
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(jobs.length, before + 1);
+});
+
+test("closing stops the task scan loop and cancels its timer", async () => {
+  const jobs: Array<(cx?: AsyncContext) => unknown> = [];
+  let deliver!: (command: string) => void;
+  let cancelled = false;
+  host.__herdrNextCommand = () => new Promise((resolve) => (deliver = resolve));
+  const cx: FakeContext = {
+    spawn: (fn) => jobs.push(fn),
+    timer: { every: () => ({ cancel: () => (cancelled = true) }) },
+  };
+  const view = new BottomNavigation();
+  view.init({}, asContext(cx));
+  const commandLoop = jobs[0]!(asContext(cx));
+  view.close();
+  deliver(SCAN_COMMAND);
+  await commandLoop;
+  assert.equal(cancelled, true);
+  assert.equal(jobs.length, 2);
 });

@@ -1,2 +1,0 @@
-export const REPO_MARK__BADGE_COLOR = "#737373";
-export const REPO_MARK__FOLDER_ICON_SIZE_PX = 14;

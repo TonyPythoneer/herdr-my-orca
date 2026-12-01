@@ -1,3 +1,4 @@
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { View, div, svg, type AsyncContext, type Color, type NativeElement } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { theme, run, layout } from "herdr";
@@ -12,7 +13,7 @@ import {
 } from "../../config/definitions/ui-ids/bottom-navigation-ids.js";
 import {
   LAYOUT__AGENT_SETTINGS_PAGE_ID,
-  LAYOUT__CENTER_STACK_ID,
+  LAYOUT__MAIN_CONTENT_ID,
   LAYOUT__TASKS_PAGE_ID,
 } from "../../config/definitions/layout-ids.js";
 import {
@@ -42,10 +43,10 @@ type BottomNavigationTheme = {
 
 type SharedAssetPath = `mods/orca-assets/${string}`;
 
-const BOTTOM_NAVIGATION_ICON_DIR = "mods/orca-status-footer";
+const BOTTOM_NAVIGATION_ICON_DIR = "mods/orca-bottom-navigation";
 const SHARED_ASSET_DIR = "mods/orca-assets";
 const COMMAND = {
-  selectLayout: "layout.select",
+  selectLayout: HERDR__COMMAND_ID.layoutSelect,
   agentSettings: "orca-header.agent-settings",
   settings: "app.settings",
   palette: "app.palette",
@@ -74,8 +75,15 @@ function sharedAsset(path: string): SharedAssetPath {
 }
 
 export default class BottomNavigation extends View {
+  private stopTaskRunner: (() => void) | undefined;
+
   init(_props: unknown, cx: AsyncContext): void {
-    startTaskRunner(cx);
+    this.stopTaskRunner = startTaskRunner(cx);
+  }
+
+  close(): void {
+    this.stopTaskRunner?.();
+    this.stopTaskRunner = undefined;
   }
 
   private divider(t: BottomNavigationTheme): NativeElement {
@@ -126,7 +134,7 @@ export default class BottomNavigation extends View {
       .child(
         row(BOTTOM_NAVIGATION__TASKS_BUTTON_ID, "clock", "Tasks", () =>
           run(COMMAND.selectLayout, {
-            stack: LAYOUT__CENTER_STACK_ID,
+            stack: LAYOUT__MAIN_CONTENT_ID,
             child: LAYOUT__TASKS_PAGE_ID,
           }),
         ),
@@ -144,7 +152,7 @@ export default class BottomNavigation extends View {
 
   bottomNavigation(t: BottomNavigationTheme): NativeElement {
     const agentsActive =
-      find(layout() as LayoutNode | undefined, LAYOUT__CENTER_STACK_ID)?.active ===
+      find(layout() as LayoutNode | undefined, LAYOUT__MAIN_CONTENT_ID)?.active ===
       LAYOUT__AGENT_SETTINGS_PAGE_ID;
 
     return h_flex()

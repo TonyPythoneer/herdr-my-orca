@@ -57,7 +57,7 @@ function fireHandler(handler: unknown, event: unknown, context: unknown): void {
 }
 
 describe("selection primitives", () => {
-  it("builds list rows with stable ids, configured inset, and hover styling", () => {
+  it("builds list rows with stable ids, configured horizontal margin, and hover styling", () => {
     const item = SelectionListItem("provider--codex", theme, 4);
     const hover = callsNamed(item, "hover")[0]?.[1][0];
 

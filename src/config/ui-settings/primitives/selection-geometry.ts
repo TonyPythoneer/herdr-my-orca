@@ -1,4 +1,4 @@
-export const SELECTION__CHECK_INSET_PX = 2;
+export const SELECTION__CHECK_OFFSET_PX = 2;
 export const SELECTION__CHECK_SIZE_PX = 14;
-export const SELECTION__CHECK_GLYPH_SIZE_PX = 9;
+export const SELECTION__CHECK_ICON_SIZE_PX = 9;
 export const SELECTION__MARK_WIDTH_PX = 8;

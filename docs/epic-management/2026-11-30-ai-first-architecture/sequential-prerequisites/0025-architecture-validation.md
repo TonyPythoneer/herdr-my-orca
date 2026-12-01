@@ -3,13 +3,14 @@
 ## Status
 
 - [ ] Doing
-- [ ] Done
+  - `<Claude Code | Sonnet 5.5 | Medium | 2026-11-30T23:30+08:00>`
+- [x] Done `<2026-11-30T23:45+08:00 | 43ba1fce>`
 
 ## Metadata
 
-- Worktree:
-- Branch:
-- Base:
+- Worktree: .worktrees/2026-11-30-ai-first-architecture/0025-architecture-validation
+- Branch: epic/2026-11-30-ai-first-architecture/0025-architecture-validation
+- Base: 63993c62
 - Target: refactor/ai-first-ui-architecture
 
 ## Scope
@@ -30,10 +31,11 @@
 
 ## Expected output
 
-- [ ] Complete delivery outcome
+- [x] Complete delivery outcome
   - Given the task's Scope, current Source and existing behavior
   - When the final candidate is implemented and verified against the full task contract
   - Then Executable architecture-contract checker rejects each listed forbidden edge/cycle/folder/rendering/cross-mod case and accepts valid/type-only cases with positive and negative fixtures. Current tree passes the CI check with zero violations; provide exact command/result and fixture evidence.
+  - Evidence 2026-11-30 on Base 63993c62: `vpx src/tooling/architecture-contract.ts` → `architecture: 731 files, 550 runtime edges, 0 errors`; `vp test run test/tooling/architecture-contract.test.ts` → 19 passed (added primitives→services positive/negative fixture); CI step `npm run check:architecture` present in .github/workflows/ci.yml. Native validation: NOT RUN.
 
 - [x] Config importing implementation layers.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation

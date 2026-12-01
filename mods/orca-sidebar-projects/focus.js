@@ -1,12 +1,11 @@
+import { KEYBOARD__ENTER_KEY } from "./keyboard.js";
+import { LEFT_SIDEBAR__TYPE_AHEAD_RESET_MS } from "./left-sidebar-focus.js";
 import { div } from "gpui-kit";
 import { setShared, shared } from "herdr";
 
                                        
 const MODE = "t3-focus";
 const POOL = 64;
-const TICK = 150;
-const LOST_TICKS = 3;
-const TYPE_AHEAD_MS = 750;
 const notify$1 = (view, cx) => {
 	if (view.notify) view.notify(cx);
 	else cx.notify();
@@ -35,21 +34,21 @@ function handleOf(s, id) {
 	}
 	return h;
 }
-function onStop(view) {
+function focusedStopId(view) {
 	const s = view.fs;
 	if (!s?.keyboard) return null;
 	for (const [id, h] of s.handles) if (h.is_focused()) return id;
 	return null;
 }
 function within(view, ids) {
-	return ids.includes(onStop(view));
+	return ids.includes(focusedStopId(view));
 }
 function watch(view, cx) {
 	const s = view.fs;
 	if (s.watch) return;
-	let lost = 0, seen = onStop(view);
-	s.watch = cx.timer.every(TICK, (tickCx) => {
-		const id = onStop(view);
+	let lost = 0, seen = focusedStopId(view);
+	s.watch = cx.timer.every(150, (tickCx) => {
+		const id = focusedStopId(view);
 		if (id !== seen) {
 			seen = id;
 			notify$1(view, tickCx);
@@ -59,7 +58,7 @@ function watch(view, cx) {
 			s.last = id ?? s.last;
 			return;
 		}
-		if (++lost < LOST_TICKS) return;
+		if (++lost < 3) return;
 		s.watch?.cancel();
 		s.watch = null;
 		s.keyboard = false;
@@ -87,7 +86,7 @@ function focusRoot(view, el) {
 	return el.on_key_up((e, cx) => {
 		if (e.key !== "tab") return;
 		s.keyboard = true;
-		const id = onStop(view);
+		const id = focusedStopId(view);
 		if (!id) {
 			s.keyboard = false;
 			return;
@@ -120,7 +119,7 @@ function isTypeable(e) {
 }
 function typedWord(view, char) {
 	const now = Date.now();
-	view.typed = now - (view.typedAt ?? -Infinity) < TYPE_AHEAD_MS ? (view.typed ?? "") + char.toLowerCase() : char.toLowerCase();
+	view.typed = now - (view.typedAt ?? -Infinity) < 750 ? (view.typed ?? "") + char.toLowerCase() : char.toLowerCase();
 	view.typedAt = now;
 	return view.typed;
 }
@@ -137,4 +136,4 @@ function menuJump(view, e, labels, at) {
 	return -1;
 }
 
-export { enter, focusRoot, menuJump, onStop, stop, stopsInit, within };
+export { enter, focusRoot, focusedStopId, menuJump, stop, stopsInit, within };

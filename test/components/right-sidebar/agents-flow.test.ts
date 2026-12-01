@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { test, vi } from "vite-plus/test";
 import { InputState } from "gpui-base";
 import type { Context } from "gpui-kit";
-import type { SpaceInfo } from "herdr";
+import type { AgentInfo, SpaceInfo } from "herdr";
 import { setAgentConfigRuntime } from "../../support/agent-config-runtime.js";
 import Agents from "../../../src/components/right-sidebar/native-right-sidebar-agents.js";
+import { duplicateRecordedIds } from "../recorded-ids.js";
 import type { Session } from "../../../src/services/agent-sessions/omp-session-history.js";
 import { focusLiveAgent } from "../../../src/services/agent-sessions/live-agent-discovery.js";
 import { resolveProjectScope } from "../../../src/services/agent-sessions/session-scope.js";
@@ -55,6 +56,7 @@ function spaceInfo(fields: Pick<SpaceInfo, "id" | "folder"> & Partial<SpaceInfo>
 function nodeText(value: object): string {
   setAgentConfigRuntime({ key: "agents", argv: [] });
   const node: unknown = Reflect.get(value, "__node");
+  assert.deepEqual(duplicateRecordedIds(node), []);
   return JSON.stringify(node);
 }
 
@@ -184,6 +186,72 @@ test("focusing a live agent delegates the host action to its service", () => {
   focusLiveAgent("terminal-1");
 
   assert.deepEqual(runs, [["agent.focus", { terminal: "terminal-1" }]]);
+});
+
+test("live-agent rows in one render focus only their own agent", () => {
+  const runs: unknown[][] = [];
+  Object.assign(globalThis, { __herdrRun: (cmd: string, args: unknown) => runs.push([cmd, args]) });
+  const runtime = setAgentConfigRuntime({ key: "agents", argv: [] });
+  const view = new Agents();
+  const theme: AgentsTheme = {
+    foreground: "#f",
+    muted: "#m",
+    dim: "#d",
+    border: "#b",
+    hover: "#h",
+    working: "#w",
+    blocked: "#x",
+    done: "#c",
+    idle: "#i",
+    raised: "#r",
+    background: "#g",
+    input: "#n",
+  };
+  const agent = (address: string): AgentInfo => ({
+    address,
+    pane: `pane-${address}`,
+    space: "space",
+    space_name: "main",
+    tab: `tab-${address}`,
+    tab_index: 0,
+    tab_name: address,
+    status: "working",
+    app: null,
+    program: { key: "codex", name: "Codex", icon: null, tint: false, tile: null, color: null },
+    title: address,
+    pane_name: null,
+    seq: 1,
+    pinned: false,
+    focused: false,
+  });
+  const firstId = "agent-sessions--live-agent-item-first";
+  const secondId = "agent-sessions--live-agent-item-second";
+  const first = Reflect.get(view.row(agent("first"), theme), "__node");
+  const second = Reflect.get(view.row(agent("second"), theme), "__node");
+  assert.deepEqual(
+    duplicateRecordedIds({
+      c: [
+        ["child", [first]],
+        ["child", [second]],
+      ],
+    }),
+    [],
+  );
+  const activate = (id: string) => {
+    const handler = runtime.handlers.find(
+      ([name, , owner]) => name === "on_click" && owner === id,
+    )?.[1];
+    assert.ok(handler, `click handler for ${id}`);
+    handler();
+  };
+
+  activate(firstId);
+  assert.deepEqual(runs, [["agent.focus", { terminal: "first" }]]);
+  activate(secondId);
+  assert.deepEqual(runs, [
+    ["agent.focus", { terminal: "first" }],
+    ["agent.focus", { terminal: "second" }],
+  ]);
 });
 
 async function scan(path: string, records: unknown[]) {

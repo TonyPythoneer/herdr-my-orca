@@ -20,3 +20,16 @@ export const SOURCE_CONTROL__FORCE_PUSH_CONFIRM_BUTTON_ID =
 export const SOURCE_CONTROL__CREATE_PR_CANCEL_BUTTON_ID = "source-control--create-pr-cancel-button";
 export const SOURCE_CONTROL__CREATE_PR_CONFIRM_BUTTON_ID =
   "source-control--create-pr-confirm-button";
+export const SOURCE_CONTROL__CREATE_PR_DRAFT_TOGGLE_ID = "source-control--create-pr-draft-toggle";
+export const SOURCE_CONTROL__STAGE_ALL_BANNER_BUTTON_ID = "source-control--stage-all-banner-button";
+export const SOURCE_CONTROL__RETRY_BANNER_BUTTON_ID = "source-control--retry-banner-button";
+export const SOURCE_CONTROL__DISCARD_FILE_BUTTON_ID_PREFIX = "source-control--discard-file-button-";
+export const SOURCE_CONTROL__STAGE_FILE_BUTTON_ID_PREFIX = "source-control--stage-file-button-";
+export const SOURCE_CONTROL__UNSTAGE_FILE_BUTTON_ID_PREFIX = "source-control--unstage-file-button-";
+export const SOURCE_CONTROL__RESOLVE_CONFLICT_BUTTON_ID_PREFIX =
+  "source-control--resolve-conflict-button-";
+export const SOURCE_CONTROL__DISCARD_ALL_BUTTON_ID_PREFIX = "source-control--discard-all-button-";
+export const SOURCE_CONTROL__STAGE_ALL_BUTTON_ID_PREFIX = "source-control--stage-all-button-";
+export const SOURCE_CONTROL__UNSTAGE_ALL_BUTTON_ID_PREFIX = "source-control--unstage-all-button-";
+export const SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_ID_PREFIX =
+  "source-control--commit-action-menu-item-";

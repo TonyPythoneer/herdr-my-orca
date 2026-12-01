@@ -1,3 +1,4 @@
+import { TAB_BAR__SIDEBAR_TOGGLE_LEFT_FULLSCREEN_PX, TAB_BAR__SIDEBAR_TOGGLE_LEFT_MACOS_PX, TAB_BAR__SIDEBAR_TOGGLE_LEFT_NON_MACOS_PX } from "./tab-bar.js";
 import { layout, settings } from "herdr";
 
                                            
@@ -12,11 +13,11 @@ function find(node, id) {
 	}
 	return null;
 }
-function scaledWidth(node, fallback, zoom) {
-	return node?.hidden ? 0 : (node?.size?.px ?? fallback) / zoom;
+function scaledWidth(node, defaultPx, zoom) {
+	return node?.hidden ? 0 : (node?.size?.px ?? defaultPx) / zoom;
 }
-function visibleSize(node, fallback) {
-	return node?.hidden ? 0 : node?.size?.px ?? fallback;
+function visibleSize(node, defaultPx) {
+	return node?.hidden ? 0 : node?.size?.px ?? defaultPx;
 }
 function toggleLeft(w, leftPad = 0) {
 	if (w.platform && w.platform !== "macos") return 6;

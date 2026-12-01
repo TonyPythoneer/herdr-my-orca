@@ -1,7 +1,8 @@
-import type { Program } from "herdr";
 import type { InputState, ScrollHandle, TextareaState } from "gpui-base";
 import type { Context, NativeElement } from "gpui-kit";
-import type { InstallMethod } from "../../services/agent-settings/install.js";
+import type { NpmStatus } from "../../services/agent-settings/install-status.js";
+import type { KnownAgent } from "../../services/agent-settings/inventory.js";
+import type { LiteLLMStatus } from "../../services/agent-settings/litellm.js";
 import type {
   Permissions,
   PermissionChoice,
@@ -9,7 +10,6 @@ import type {
 } from "../../services/agent-settings/permissions.js";
 import type { ProviderConfigRecord } from "../../services/model-providers/codex-provider.js";
 
-export type KnownAgent = Program & { run: string[]; installed: boolean };
 export type AgentRowInfo = {
   override: string[] | null;
   customized: boolean;
@@ -75,17 +75,6 @@ export type ProviderCard = {
   link: InputState;
   fetched: { link?: string; path: string };
 };
-export type NpmStatus =
-  | { method: null; managed: false; path?: null; npm?: undefined; root?: null; real?: null }
-  | {
-      method: InstallMethod;
-      managed: false;
-      path?: string | null;
-      npm?: string;
-      root?: string | null;
-      real?: string | null;
-    }
-  | { method: InstallMethod; managed: true; path: string; npm: string; root: string; real: string };
 export type ConfirmUninstallRequest = {
   key: string;
   phase: "confirm";
@@ -112,42 +101,7 @@ export type ProviderHealth = {
   models?: unknown[];
   error?: string;
 };
-export type LiteLLMStatus = {
-  error?: string;
-  enabled?: boolean;
-  hasApiKey?: boolean;
-  remote?: {
-    usable?: boolean;
-    healthy?: boolean;
-    models: unknown[];
-    error?: string;
-    configured?: boolean;
-  };
-  local?: GatewayLocalStatus;
-};
-export type GatewayQuickstartStatus = {
-  usable?: boolean;
-  installed?: boolean;
-  version?: string;
-  cli?: string;
-  error?: string;
-};
-export type GatewayLocalStatus = {
-  healthy?: boolean;
-  usable?: boolean;
-  running?: boolean;
-  installed?: boolean;
-  cli?: string;
-  quickstart?: GatewayQuickstartStatus;
-  error?: string;
-};
 export type ProviderSettings = Record<string, ProviderRecord>;
-export type DiskRead = {
-  known: KnownAgent[] | null;
-  failure: unknown;
-  programs: string | null | undefined;
-  manager: string | null | undefined;
-};
 export type ProviderLinkInfo = Extract<
   ReturnType<typeof import("../../services/model-providers/codex-provider.js").linkInfo>,
   { link: string }
@@ -155,19 +109,6 @@ export type ProviderLinkInfo = Extract<
 export type ProviderInput =
   | { error: string }
   | { host: string; key: string; info: ProviderLinkInfo; name: string };
-export type ProviderSaveInput = {
-  name: string;
-  host: string;
-  key: string;
-  link: string;
-  models: string[];
-  modelInfo: Record<string, import("../../services/model-providers/codex-provider.js").ModelInfo>;
-};
-export type SavedProvider = {
-  id: string;
-  record: ProviderRecord & { models: unknown[]; verifiedAt: string };
-  error: string | null;
-};
 export type HarnessController = InstanceType<
   ReturnType<typeof import("../agent-launch/agent-config-view.js").createAgentConfigClass>
 >;
@@ -191,7 +132,7 @@ export type AgentSettingsState = {
   focusKey: string | null;
   installedScroll: ScrollHandle;
   availableScroll: ScrollHandle;
-  railSelection: string;
+  sidebarSelection: string;
   harnesses: Map<string, HarnessController | { initError: string }>;
   harnessPending: Set<string>;
   typing: boolean;
@@ -249,7 +190,7 @@ export type AgentSettingsViewOwner = AgentSettingsState & {
     id: string,
     label: string,
     t: import("./parts.js").PartsTheme,
-    onClick: (event: unknown, cx: Context) => void,
+    onActivate: (event: unknown, cx: Context) => void,
     options?: {
       disabled?: boolean;
       height?: number;
@@ -303,7 +244,7 @@ export type AgentSettingsViewOwner = AgentSettingsState & {
     t: import("./parts.js").PartsTheme,
     cx: Context,
   ): NativeElement;
-  onKey(event: { key?: string }, cx: Context): boolean;
+  handleKeyDown(event: { key?: string }, cx: Context): boolean;
   onPermissionKey(key: string, cx: Context): boolean;
   permissionsCard(rows: AgentSettingRow[], t: import("./parts.js").PartsTheme): NativeElement;
   refresh(cx: Context): void;

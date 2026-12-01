@@ -95,3 +95,16 @@ export const stageCommands = (paths: string[]): string[][] =>
 
 export const unstageCommands = (paths: string[]): string[][] =>
   chunkPaths(paths).map((chunk) => ["reset", "--quiet", "--", ...chunk]);
+
+export const stageAllCommands = (): string[][] => [["add", "--all", "--", "."]];
+
+export const discardFileCommands = (path: string, untracked: boolean): string[][] => [
+  untracked ? ["clean", "-f", "--", path] : ["restore", "--worktree", "--", path],
+];
+
+export const REMOTE_COMMANDS: Record<"fetch" | "pull" | "sync" | "publish", string[][]> = {
+  fetch: [["fetch", "--prune"]],
+  pull: [["pull"]],
+  sync: [["pull", "--rebase"], ["push"]],
+  publish: [["push", "--set-upstream", "origin", "HEAD"]],
+};

@@ -2,6 +2,30 @@
 // Modified for herdr-orca; see LICENSE and NOTICE.
 
 import {
+  KEYBOARD__ENTER_KEY,
+  KEYBOARD__ESCAPE_KEY,
+} from "../../config/system-settings/keyboard.js";
+import { directory, type FileEntry } from "../../services/files/directory-listing.js";
+import {
+  customizeApps,
+  openInApps,
+  openWithApp,
+  type FileOpenApp,
+} from "../../services/files/open-in-apps.js";
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
+import { MOD__ORCA_CONFIRM_ID, MOD__ORCA_FILES_ID } from "../../config/definitions/mod-ids.js";
+import {
+  FILES__AUTOSAVE_DELAY_MS,
+  FILES__LIST_ENTRIES_PER_FOLDER_COUNT,
+  FILES__LIST_ENTRIES_TOTAL_COUNT,
+  FILES__MAX_LISTED_PATH_COUNT,
+  FILES__MAX_NAME_QUERY_CHARACTER_COUNT,
+  FILES__MAX_PREVIEW_CHARACTER_COUNT,
+  FILES__MAX_TREE_DEPTH_COUNT,
+  FILES__REFRESH_INTERVAL_MS,
+  FILES__SEARCH_DEBOUNCE_MS,
+} from "../../config/system-settings/files-policy.js";
+import {
   View,
   div,
   svg,
@@ -41,7 +65,6 @@ import {
   shared,
   setShared,
   nextCommand,
-  appHome,
 } from "herdr";
 import { copyText, reveal } from "../../services/desktop/clip.js";
 import { deleteTarget, type DeleteTarget } from "../../services/files/delete-target.js";
@@ -51,8 +74,44 @@ import { canEditPath, writeEditorFile } from "../../services/files/editor-path.j
 import type { ShellExec, WorkspaceTarget } from "../../services/files/workspace-path.js";
 import { resolveTreeKey } from "../../composables/file-explorer/tree-nav.js";
 import { splitGlobs, searchResults } from "../../services/files/text-search.js";
-import { parseStatus } from "../../services/source-control/git-status.js";
-import { panelFrame } from "../right-sidebar/panel-motion.js";
+import type { parseStatus } from "../../services/source-control/git-status.js";
+import {
+  copyFileToClipboard,
+  listWorkspacePaths,
+  readGitDecorations,
+  searchWorkspaceText,
+} from "../../services/files/workspace-files.js";
+import { rightSidebarFrame } from "../right-sidebar/right-sidebar-motion.js";
+import {
+  FILE_EXPLORER__CONFIRM_DELETE_DIALOG_HEIGHT_PX,
+  FILE_EXPLORER__CONFIRM_DELETE_DIALOG_WIDTH_PX,
+  FILE_EXPLORER__ENTRY_MENU_POPUP_WIDTH_PX,
+  FILE_EXPLORER__MENU_TEXT_SIZE_PX,
+  FILE_EXPLORER__MORE_POPUP_HEIGHT_WITHOUT_GIT_PX,
+  FILE_EXPLORER__MORE_POPUP_HEIGHT_WITH_GIT_PX,
+  FILE_EXPLORER__MORE_POPUP_WIDTH_PX,
+  FILE_EXPLORER__OPEN_IN_POPUP_GAP_PX,
+  FILE_EXPLORER__OPEN_IN_POPUP_VIEWPORT_MARGIN_PX,
+  FILE_EXPLORER__OPEN_IN_POPUP_WIDTH_PX,
+  FILE_EXPLORER__PREVIEW_FONT_SIZE_PX,
+  FILE_EXPLORER__PROMPT_ACTIONS_GAP_PX,
+  FILE_EXPLORER__PROMPT_BUTTON_HEIGHT_PX,
+  FILE_EXPLORER__PROMPT_BUTTON_HOVER_OPACITY,
+  FILE_EXPLORER__PROMPT_BUTTON_PADDING_X_PX,
+  FILE_EXPLORER__PROMPT_BUTTON_RADIUS_PX,
+  FILE_EXPLORER__PROMPT_BUTTON_TEXT_SIZE_PX,
+  FILE_EXPLORER__PROMPT_DETAIL_TEXT_SIZE_PX,
+  FILE_EXPLORER__PROMPT_ERROR_TEXT_SIZE_PX,
+  FILE_EXPLORER__PROMPT_GAP_PX,
+  FILE_EXPLORER__PROMPT_HINT_TEXT_SIZE_PX,
+  FILE_EXPLORER__PROMPT_INPUT_HEIGHT_PX,
+  FILE_EXPLORER__PROMPT_INPUT_PADDING_X_PX,
+  FILE_EXPLORER__PROMPT_INPUT_RADIUS_PX,
+  FILE_EXPLORER__PROMPT_INPUT_TEXT_SIZE_PX,
+  FILE_EXPLORER__PROMPT_PADDING_PX,
+  FILE_EXPLORER__PROMPT_TEXT_SIZE_PX,
+  FILE_EXPLORER__PROMPT_TITLE_TEXT_SIZE_PX,
+} from "../../config/ui-settings/file-explorer-layout.js";
 import { SPINNER__PERIOD_MS } from "../../config/ui-settings/primitives/ui-settings.js";
 import {
   FILES__BACK_BUTTON_ID,
@@ -88,7 +147,6 @@ import {
 } from "../../config/definitions/ui-ids/files-ids.js";
 import { themeColor } from "../../primitives/theme-color.js";
 
-type FileEntry = { name: string; dir: boolean; link?: boolean };
 type FileLocation = { cwd: string | null; on: string | null; space: string | undefined };
 type FileContext = { cwd: string | null; on: string | null; key: string };
 type FileRow = FileEntry & { path: string; entry: FileEntry; depth: number; open: boolean };
@@ -136,7 +194,6 @@ type FilePreviewRequest = {
   pathSafe: boolean;
 };
 type FilePreviewResult = { text: string | null; draft: FileDraft | null };
-type FileOpenApp = { label: string; app: string };
 type FileRowEdge = { left: number; right: number; y: number };
 type ViewportSize = { width: number; height: number };
 type FileRequestTarget = {
@@ -154,7 +211,7 @@ type FileContextMenuItem = {
   shortcut?: string;
   destructive?: boolean;
   chevron?: boolean;
-  onClick?: () => void;
+  onActivate?: () => void;
   track?: (event: MouseMoveEvent) => void;
 };
 type FileToolbarButton = {
@@ -221,25 +278,14 @@ function isFileFilterMap(value: unknown): value is FileFilterMap {
   );
 }
 
-function isOpenApp(value: unknown): value is FileOpenApp {
-  if (!value || typeof value !== "object") return false;
-  return (
-    "label" in value &&
-    typeof value.label === "string" &&
-    "app" in value &&
-    typeof value.app === "string"
-  );
-}
-
 const plat = (): string | null =>
   typeof window === "function" ? (window()?.platform ?? null) : null;
 
-const byPlatform = <T>(table: Record<string, T>, fallback: T): T => {
+const byPlatform = <T>(table: Record<string, T>, defaultValue: T): T => {
   const platform = String(plat());
-  return Object.hasOwn(table, platform) ? table[platform] : fallback;
+  return Object.hasOwn(table, platform) ? table[platform] : defaultValue;
 };
 
-const openInFile = (): string => `${appHome()}/open-in-apps.json`;
 const fileShellExec: ShellExec = (command, args, options) => {
   const on = options?.on;
   return exec(command, [...args], { on: typeof on === "string" || on === null ? on : undefined });
@@ -254,46 +300,6 @@ function globalViewport(): ViewportSize | null {
   return isRecord(size) && typeof size.width === "number" && typeof size.height === "number"
     ? { width: size.width, height: size.height }
     : null;
-}
-
-const OPEN_WITH =
-  'ObjC.import("AppKit"); function run(argv) { const a = $.NSWorkspace.sharedWorkspace.URLsForApplicationsToOpenURL($.NSURL.fileURLWithPath(argv[0])), out = []; for (let i = 0; i < a.count; i++) out.push(ObjC.unwrap(a.objectAtIndex(i).path)); return out.join("\n"); }';
-async function systemApps(full: string): Promise<FileOpenApp[]> {
-  if (plat() !== "macos") return [];
-  const r = await exec("osascript", ["-l", "JavaScript", "-e", OPEN_WITH, full]).catch(() => null);
-  return (r?.stdout ?? "")
-    .split("\n")
-    .filter(Boolean)
-    .map((app) => ({ label: app.replace(/^.*\//, "").replace(/\.app$/, ""), app }));
-}
-async function openInApps(full: string): Promise<FileOpenApp[]> {
-  try {
-    const list: unknown = JSON.parse((await readTextFile(openInFile())) ?? "");
-    if (Array.isArray(list) && list.length) return list.filter(isOpenApp);
-  } catch {}
-  return systemApps(full);
-}
-
-async function customizeApps(apps: FileOpenApp[], close: () => void): Promise<void> {
-  if (
-    apps.length &&
-    (await readTextFile(openInFile()).then(
-      () => false,
-      () => true,
-    ))
-  ) {
-    await writeTextFile(
-      openInFile(),
-      JSON.stringify(
-        apps.map(({ label, app }) => ({ label, app })),
-        null,
-        2,
-      ) + "\n",
-      null,
-    );
-  }
-  exec("open", ["-t", openInFile()]).catch(() => {});
-  close();
 }
 
 function closeOpenInPopup(menu: string | undefined): void {
@@ -316,14 +322,6 @@ function compareEntries(a: FileEntry, b: FileEntry): number {
   );
 }
 
-const READ = [
-  "--no-optional-locks",
-  "-c",
-  "core.fsmonitor=false",
-  "-c",
-  "diff.autoRefreshIndex=false",
-];
-
 function location(): FileLocation {
   const space = (spaces() ?? []).find((s) => s.active);
   return { cwd: space?.folder ?? null, on: space?.machine ?? null, space: space?.id };
@@ -344,15 +342,6 @@ const LANG: Record<string, string> = {
   svelte: "html",
   vue: "html",
 };
-const PER_FOLDER = 500,
-  TOTAL = 5000;
-const REFRESH_INTERVAL_MS = 10000,
-  SEARCH_DEBOUNCE_MS = 200,
-  AUTOSAVE_DELAY_MS = 800;
-const MAX_LISTED_PATHS = 20001,
-  MAX_NAME_QUERY_LENGTH = 2048,
-  MAX_TREE_DEPTH = 40;
-const MAX_PREVIEW_CHARS = 400000;
 
 function fade(color: Color, factor: number): Color {
   const alpha = color.length === 9 ? parseInt(color.slice(7), 16) : 255;
@@ -417,44 +406,8 @@ function fileIcon(name: string): string {
   return (dot > 0 ? FILE_ICON_EXT[lower.slice(dot + 1)] : undefined) ?? "file";
 }
 
-async function directory(path: string, on: string | null): Promise<FileEntry[]> {
-  const windowsDirectory = async () => {
-    const r = await exec(
-      "powershell",
-      [
-        "-NoProfile",
-        "-Command",
-        "[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); & { param($p) @(Get-ChildItem -LiteralPath $p -Force -ErrorAction Stop | Where-Object Name -ne '.git' | Select-Object -First 501 | ForEach-Object { @{ name=$_.Name; dir=($_.PSIsContainer -and (-not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -or -not $_.LinkType -or ($_.Target -and [IO.Directory]::Exists(([IO.Path]::Combine([IO.Path]::GetDirectoryName($_.FullName), $_.Target[0])))))); link=($_.LinkType -ne $null) } }) | ConvertTo-Json -Compress } '" +
-          path.replace(/['‘’‚‛]/g, "$&$&") +
-          "'",
-      ],
-      { on },
-    );
-    if (r.code !== 0) throw new Error(r.stderr || "Cannot list this folder");
-    const result = JSON.parse(r.stdout || "[]");
-    return Array.isArray(result) ? result : [result];
-  };
-  if (!on && window()?.platform === "windows") return windowsDirectory();
-
-  const script =
-    'n=0; for p in "$1"/* "$1"/.[!.]* "$1"/..?*; do [ -e "$p" ] || [ -L "$p" ] || continue; name=${p##*/}; [ "$name" = .git ] && continue; if [ -d "$p" ]; then kind=d; elif [ -L "$p" ]; then kind=l; else kind=f; fi; printf "%s\\0%s\\0" "$kind" "$name"; n=$((n+1)); [ "$n" -gt 500 ] && break; done; test -d "$1"';
-  let r;
-  try {
-    r = await exec("sh", ["-c", script, "files", path], { on });
-  } catch (e) {
-    if (on && String(e).includes("cannot start sh: program not found")) return windowsDirectory();
-    throw e;
-  }
-  if (r.code !== 0) throw new Error(r.stderr || "Cannot list this folder");
-  const fields = r.stdout.split("\0"),
-    out = [];
-  for (let i = 0; i + 1 < fields.length; i += 2)
-    out.push({ name: fields[i + 1], dir: fields[i] === "d", link: fields[i] === "l" });
-  return out;
-}
-
-function gitStatusColor(mark: string, t: FileTheme): Color {
-  switch (mark) {
+function gitStatusColor(statusCode: string, t: FileTheme): Color {
+  switch (statusCode) {
     case "A":
       return themeColor("#81b88b");
     case "D":
@@ -489,10 +442,10 @@ const NEW_ITEM = { "new-file": ["touch", "New File"], "new-folder": ["mkdir", "N
 function confirmDelete(loc: WorkspaceTarget, full: string): unknown {
   const token = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
   return openOverlay({
-    mod: "orca-confirm",
+    mod: MOD__ORCA_CONFIRM_ID,
     kind: "dialog",
-    width: 420,
-    height: 180,
+    width: FILE_EXPLORER__CONFIRM_DELETE_DIALOG_WIDTH_PX,
+    height: FILE_EXPLORER__CONFIRM_DELETE_DIALOG_HEIGHT_PX,
     props: {
       title: "Delete?",
       detail: `${full}\nHost: ${loc.on ?? "local"}`,
@@ -529,8 +482,8 @@ export default class Files extends View {
   entries!: Map<string, FileEntry[]>;
   folders!: Set<string>;
   pending!: Set<string>;
-  marks!: Record<string, string>;
-  folderMarks!: Record<string, string>;
+  statusCodes!: Record<string, string>;
+  folderStatusCodes!: Record<string, string>;
   folderErrors!: Record<string, string>;
   ignored!: Set<string>;
   git!: boolean;
@@ -561,6 +514,7 @@ export default class Files extends View {
   searchTimer!: Task | null;
   searchGeneration!: number;
   nfTimer!: Task | null;
+  refreshTimer!: Task | null;
   context!: FileContext | null;
   root!: string | null;
   on!: string | null;
@@ -568,6 +522,9 @@ export default class Files extends View {
   limited!: boolean;
   loading!: boolean;
   watched!: string | null;
+  closed!: boolean;
+  folderWatch!: ReturnType<typeof watchFolder> | null;
+  watchGeneration!: number;
   file!: string | null;
   fileError!: string | null;
   code!: ReturnType<typeof EditorState.new> | null;
@@ -586,10 +543,10 @@ export default class Files extends View {
     this.entries = new Map();
     this.folders = new Set();
     this.pending = new Set();
-    this.marks = {};
+    this.statusCodes = {};
     this.ignored = new Set();
     this.git = false;
-    this.folderMarks = {};
+    this.folderStatusCodes = {};
     this.folderErrors = {};
     this.inputHandle = cx.focus_handle();
 
@@ -610,10 +567,16 @@ export default class Files extends View {
     this.nfMap = null;
     this.nfCollapsed = new Set();
     this.nfLoading = false;
+    this.closed = false;
+    this.folderWatch = null;
+    this.watchGeneration = 0;
+    this.refreshTimer = null;
     this.initSearchInputs();
     this.initPromptInput();
     this.refresh(cx);
-    cx.timer.every(REFRESH_INTERVAL_MS, (timerCx) => this.refresh(timerCx));
+    this.refreshTimer = cx.timer.every(FILES__REFRESH_INTERVAL_MS, (timerCx) =>
+      this.refresh(timerCx),
+    );
     this.listenForCommands(cx);
   }
 
@@ -660,8 +623,9 @@ export default class Files extends View {
 
   listenForCommands(cx: AsyncContext): void {
     cx.spawn(async (taskCx) => {
-      for (;;) {
+      while (!this.closed) {
         const c = await nextCommand();
+        if (this.closed) return;
         if (c) {
           try {
             await this.command(c, taskCx);
@@ -674,18 +638,31 @@ export default class Files extends View {
 
   watch(root: string, cx: AsyncContext): void {
     if (this.on || this.watched === root) return;
+    this.stopWatching();
     this.watched = root;
+    const generation = ++this.watchGeneration;
     const context = this.context;
     cx.spawn(async (taskCx) => {
       try {
-        while (this.context === context) {
-          await watchFolder(root);
-          if (this.current(context)) this.refresh(taskCx);
+        while (this.watchGeneration === generation && this.context === context) {
+          const watch = watchFolder(root);
+          this.folderWatch = watch;
+          await watch;
+          if (this.watchGeneration === generation && this.current(context)) this.refresh(taskCx);
         }
       } catch {
-        if (this.context === context) this.watched = null;
+        if (this.watchGeneration === generation) this.watched = null;
+      } finally {
+        if (this.watchGeneration === generation) this.folderWatch = null;
       }
     });
+  }
+
+  stopWatching(): void {
+    this.watchGeneration++;
+    this.watched = null;
+    this.folderWatch?.cancel();
+    this.folderWatch = null;
   }
 
   current(context: FileContext | null): boolean {
@@ -707,9 +684,21 @@ export default class Files extends View {
       .reduce((n, [, e]) => n + e.length, 0);
     this.entries.set(
       path,
-      entries.slice(0, Math.max(0, Math.min(PER_FOLDER, TOTAL - used))).sort(compareEntries),
+      entries
+        .slice(
+          0,
+          Math.max(
+            0,
+            Math.min(FILES__LIST_ENTRIES_PER_FOLDER_COUNT, FILES__LIST_ENTRIES_TOTAL_COUNT - used),
+          ),
+        )
+        .sort(compareEntries),
     );
-    if (entries.length > PER_FOLDER || used + entries.length > TOTAL) this.limited = true;
+    if (
+      entries.length > FILES__LIST_ENTRIES_PER_FOLDER_COUNT ||
+      used + entries.length > FILES__LIST_ENTRIES_TOTAL_COUNT
+    )
+      this.limited = true;
   }
 
   switchWorkspace(
@@ -727,8 +716,8 @@ export default class Files extends View {
     this.entries = new Map();
     this.folders = new Set(saved?.folders);
     this.pending = new Set();
-    this.marks = {};
-    this.folderMarks = {};
+    this.statusCodes = {};
+    this.folderStatusCodes = {};
     this.folderErrors = {};
     this.ignored = new Set();
     this.git = false;
@@ -749,7 +738,7 @@ export default class Files extends View {
     this.selected = null;
     this.visible = [];
     this.show(null);
-    this.watched = null;
+    this.stopWatching();
     this.error = null;
     this.limited = false;
     this.loading = false;
@@ -761,6 +750,7 @@ export default class Files extends View {
   }
 
   refresh(cx: UiContext): void {
+    if (this.closed) return;
     const { cwd, on } = location(),
       next = workspaceKey();
     if (next !== this.context?.key) this.switchWorkspace({ cwd, on, key: next }, cx);
@@ -797,23 +787,7 @@ export default class Files extends View {
     cwd: string,
     on: string | null,
   ): Promise<{ decorations: ReturnType<typeof parseStatus>; git: boolean }> {
-    const top = await exec("git", [...READ, "rev-parse", "--show-toplevel"], { cwd, on }).catch(
-      () => null,
-    );
-
-    const posix = (p: string): string => p.replace(/\\/g, "/").replace(/\/+$/, "");
-    const root = posix(this.root ?? ""),
-      base = top?.stdout.trim() ? posix(top.stdout.trim()) : "";
-    let stdout = "";
-    if (top?.code === 0) {
-      const status = await exec(
-        "git",
-        [...READ, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignored=matching"],
-        { cwd, on },
-      ).catch(() => null);
-      if (status?.code === 0) stdout = status.stdout;
-    }
-    return { decorations: parseStatus(stdout, base, root, TOTAL), git: top?.code === 0 };
+    return readGitDecorations(cwd, on, this.root ?? "", FILES__LIST_ENTRIES_TOTAL_COUNT);
   }
 
   toggle(path: string, cx: UiContext): void {
@@ -873,7 +847,7 @@ export default class Files extends View {
       cx.notify();
       return;
     }
-    this.nfTimer = cx.timer.after(SEARCH_DEBOUNCE_MS, (timerCx) => {
+    this.nfTimer = cx.timer.after(FILES__SEARCH_DEBOUNCE_MS, (timerCx) => {
       timerCx.spawn((taskCx) => this.nameMatches(taskCx));
     });
   }
@@ -883,26 +857,11 @@ export default class Files extends View {
     if (this.names?.key === key) return this.names.paths;
     const root = this.root;
     if (!root) return [];
-    let paths: string[] = [];
-    if (this.git) {
-      const r = await exec("git", [...READ, "ls-files", "-z", "-c", "-o"], {
-        cwd: root,
-        on: this.on,
-      }).catch(() => null);
-      if (r?.code === 0) paths = r.stdout.split("\0");
-    }
-    if (!paths.length) {
-      const r = await exec("rg", ["--files", "--hidden", "--no-ignore", "--null"], {
-        cwd: root,
-        on: this.on,
-      }).catch(() => null);
-
-      if (r?.stdout) paths = r.stdout.split("\0").map((p) => p.replace(/^\.\//, ""));
-    }
+    let paths = await listWorkspacePaths(root, this.on, this.git);
 
     paths = paths
       .filter((p) => p && p !== "." && p !== ".git" && !p.startsWith(".git/"))
-      .slice(0, MAX_LISTED_PATHS);
+      .slice(0, FILES__MAX_LISTED_PATH_COUNT);
     this.names = { key, paths };
     return paths;
   }
@@ -920,7 +879,7 @@ export default class Files extends View {
     const f = filters(this.root);
     this.nfLoading = true;
     cx.notify();
-    if (query.length > MAX_NAME_QUERY_LENGTH) {
+    if (query.length > FILES__MAX_NAME_QUERY_CHARACTER_COUNT) {
       this.nfMap = new Map();
       this.nfLoading = false;
       cx.notify();
@@ -938,7 +897,7 @@ export default class Files extends View {
   matchesName(rel: string, f: FileFilter, tokens: string[]): boolean {
     if (!f.dotfiles && rel.split("/").some((s) => s.length > 1 && s.startsWith("."))) return false;
     if (!f.ignored && this.isGitIgnored(rel)) return false;
-    if (this.marks[rel] === "D") return false;
+    if (this.statusCodes[rel] === "D") return false;
     const hay = rel.toLowerCase();
     return tokens.every((token) => hay.includes(token));
   }
@@ -956,7 +915,7 @@ export default class Files extends View {
       };
     let count = 0;
     for (const rel of paths) {
-      if (count >= TOTAL) break;
+      if (count >= FILES__LIST_ENTRIES_TOTAL_COUNT) break;
       if (!this.matchesName(rel, f, tokens)) continue;
       count++;
       const parts = rel.split("/");
@@ -992,7 +951,7 @@ export default class Files extends View {
     doc.failure = null;
     const v = ++doc.ver;
     doc.status = "editing";
-    cx.timer.after(AUTOSAVE_DELAY_MS, (timerCx) => {
+    cx.timer.after(FILES__AUTOSAVE_DELAY_MS, (timerCx) => {
       if (this.doc === doc && doc.ver === v) this.save(doc, timerCx);
     });
     cx.notify();
@@ -1057,6 +1016,14 @@ export default class Files extends View {
   }
 
   async close(): Promise<void> {
+    this.closed = true;
+    this.stopWatching();
+    this.refreshTimer?.cancel();
+    this.refreshTimer = null;
+    this.searchTimer?.cancel();
+    this.searchTimer = null;
+    this.nfTimer?.cancel();
+    this.nfTimer = null;
     await this.flush();
   }
 
@@ -1141,7 +1108,7 @@ export default class Files extends View {
   }
 
   canCheckPath(on: string | null, draft: FileDraft | null, content: string): boolean {
-    return !on && !draft && content.length <= MAX_PREVIEW_CHARS;
+    return !on && !draft && content.length <= FILES__MAX_PREVIEW_CHARACTER_COUNT;
   }
 
   previewEditor(
@@ -1157,11 +1124,11 @@ export default class Files extends View {
         language: LANG[ext] ?? ext,
         readonly,
         value:
-          !draft && content.length > MAX_PREVIEW_CHARS
-            ? content.slice(0, MAX_PREVIEW_CHARS) + "\n… (file truncated)"
+          !draft && content.length > FILES__MAX_PREVIEW_CHARACTER_COUNT
+            ? content.slice(0, FILES__MAX_PREVIEW_CHARACTER_COUNT) + "\n… (file truncated)"
             : content,
         font_family: String(settings().font_family ?? ""),
-        font_size: 12,
+        font_size: FILE_EXPLORER__PREVIEW_FONT_SIZE_PX,
         syntax: {
           keyword: t.ansi5,
           string: t.ansi2,
@@ -1202,9 +1169,9 @@ export default class Files extends View {
   menu(path: string, entry: FileEntry): void {
     if (!this.context || !this.current(this.context)) return;
     openOverlay({
-      mod: "orca-files",
+      mod: MOD__ORCA_FILES_ID,
       kind: "popup",
-      width: 256,
+      width: FILE_EXPLORER__ENTRY_MENU_POPUP_WIDTH_PX,
       props: { tab: "file", target: { path, dir: entry.dir, location: location() } },
     });
   }
@@ -1265,12 +1232,7 @@ export default class Files extends View {
     const { path, dir } = target;
     switch (name) {
       case "copy-file":
-        if (plat() === "macos")
-          exec("osascript", [
-            "-e",
-            "on run argv\nset the clipboard to (POSIX file (item 1 of argv))\nend run",
-            full,
-          ]).catch(() => {});
+        if (plat() === "macos") void copyFileToClipboard(full);
         else void copyText(full, cx);
         return close();
       case "copy-path":
@@ -1285,7 +1247,7 @@ export default class Files extends View {
         return this.duplicateFile(target, full, cx);
 
       case "terminal":
-        run("terminal.open", { folder: dir ? full : this.root });
+        run(HERDR__COMMAND_ID.terminalOpen, { folder: dir ? full : this.root });
         return close();
 
       case "view-file": {
@@ -1410,7 +1372,7 @@ export default class Files extends View {
     }
     this.searching = true;
     cx.notify();
-    this.searchTimer = cx.timer.after(SEARCH_DEBOUNCE_MS, (timerCx) => {
+    this.searchTimer = cx.timer.after(FILES__SEARCH_DEBOUNCE_MS, (timerCx) => {
       this.searchTimer = null;
       timerCx.spawn(async (taskCx) => {
         const h = await this.search(v);
@@ -1431,19 +1393,16 @@ export default class Files extends View {
     for (const pat of splitGlobs(this.include.value())) args.push("--glob", pat);
     for (const pat of splitGlobs(this.exclude.value())) args.push("--glob", `!${pat}`);
     args.push("--", query);
-    const r = await exec("rg", args, { cwd: this.root ?? undefined, on: this.on }).catch(
-      () => null,
-    );
-
-    return searchResults(r?.stdout || "");
+    return searchResults(await searchWorkspaceText(args, this.root ?? undefined, this.on));
   }
 
   flat(prefix: string, depth: number, out: FileRow[], source: FileTreeFilterSource): FileRow[] {
-    if (out.length >= TOTAL || depth > MAX_TREE_DEPTH) return out;
+    if (out.length >= FILES__LIST_ENTRIES_TOTAL_COUNT || depth > FILES__MAX_TREE_DEPTH_COUNT)
+      return out;
     const named = source === "name",
       f = filters(this.root);
     for (const entry of this.listed(prefix, named)) {
-      if (out.length >= TOTAL) break;
+      if (out.length >= FILES__LIST_ENTRIES_TOTAL_COUNT) break;
       const path = prefix ? `${prefix}/${entry.name}` : entry.name;
 
       if (!named && this.hiddenByFilter(entry, path, f)) continue;
@@ -1489,7 +1448,7 @@ export default class Files extends View {
       cx.notify();
       return;
     }
-    if (key === "enter") {
+    if (key === KEYBOARD__ENTER_KEY) {
       this.startRename(row, cx);
       cx.stop_propagation();
       return;
@@ -1621,21 +1580,21 @@ export default class Files extends View {
     failed: string | null | undefined,
     t: FileTheme,
   ): NativeElement {
-    const glyph = (file: string) =>
+    const treeIcon = (file: string) =>
       svg(sharedAsset(`mods/orca-files/${file}.svg`))
         .size(12)
         .flex_none();
-    if (!dir) return (link ? glyph("link") : glyph(fileIcon(name))).text_color(t.muted);
+    if (!dir) return (link ? treeIcon("link") : treeIcon(fileIcon(name))).text_color(t.muted);
     if (this.pending.has(path))
-      return glyph("loader-circle").text_color(t.muted).spin(SPINNER__PERIOD_MS);
-    if (failed) return glyph("circle-alert").text_color(t.blocked);
-    return glyph(open ? "folder-open" : "folder").text_color(t.muted);
+      return treeIcon("loader-circle").text_color(t.muted).spin(SPINNER__PERIOD_MS);
+    if (failed) return treeIcon("circle-alert").text_color(t.blocked);
+    return treeIcon(open ? "folder-open" : "folder").text_color(t.muted);
   }
 
   row(r: FileRow, t: FileTheme): NativeElement {
     const { path, name, dir, depth, open } = r;
 
-    const mark = this.marks[path] ?? (dir ? this.folderMarks[path] : undefined);
+    const statusCode = this.statusCodes[path] ?? (dir ? this.folderStatusCodes[path] : undefined);
     const failed = dir ? this.folderErrors[path] : null;
     const icon = this.rowIcon(r, failed, t);
     return h_flex()
@@ -1677,19 +1636,23 @@ export default class Files extends View {
           .flex_1()
           .min_w(0)
           .truncate()
-          .when(Boolean(mark), (el) => el.text_color(gitStatusColor(mark, t)))
+          .when(Boolean(statusCode), (el) => el.text_color(gitStatusColor(statusCode, t)))
           .child(name),
       )
-      .children(this.rowStatusIndicators(mark, failed, t));
+      .children(this.rowStatusIndicators(statusCode, failed, t));
   }
 
-  rowStatusIndicators(mark: string | undefined, failed: string | null | undefined, t: FileTheme) {
+  rowStatusIndicators(
+    statusCode: string | undefined,
+    failed: string | null | undefined,
+    t: FileTheme,
+  ) {
     const indicators: NativeElement[] = [];
     if (failed)
       indicators.push(
         div().w(0).flex_1().truncate().text_color(t.blocked).tooltip(failed).child(failed),
       );
-    if (mark === "!")
+    if (statusCode === "!")
       indicators.push(
         div()
           .mr(8)
@@ -1698,18 +1661,18 @@ export default class Files extends View {
             svg("mods/orca-assets/circle-slash.svg")
               .size(12)
               .flex_none()
-              .text_color(gitStatusColor(mark, t)),
+              .text_color(gitStatusColor(statusCode, t)),
           ),
       );
-    if (mark && mark !== "!")
+    if (statusCode && statusCode !== "!")
       indicators.push(
         div()
           .mr(8)
           .flex_none()
           .text_size(10)
           .font_semibold()
-          .text_color(gitStatusColor(mark, t))
-          .child(mark),
+          .text_color(gitStatusColor(statusCode, t))
+          .child(statusCode),
       );
     return indicators;
   }
@@ -1727,85 +1690,100 @@ export default class Files extends View {
       .id(FILES__PROMPT_ID)
       .w_full()
       .min_h(0)
-      .p(14)
-      .gap(10)
+      .p(FILE_EXPLORER__PROMPT_PADDING_PX)
+      .gap(FILE_EXPLORER__PROMPT_GAP_PX)
       .bg(t.popover)
-      .text_size(12.8)
+      .text_size(FILE_EXPLORER__PROMPT_TEXT_SIZE_PX)
       .text_color(t.foreground)
       .child(
         h_flex()
           .items_center()
-          .child(div().flex_1().text_size(14).font_semibold().child(prompt.title))
-          .child(div().text_size(11).text_color(t.dim).child("Esc"))
+          .child(
+            div()
+              .flex_1()
+              .text_size(FILE_EXPLORER__PROMPT_TITLE_TEXT_SIZE_PX)
+              .font_semibold()
+              .child(prompt.title),
+          )
+          .child(
+            div().text_size(FILE_EXPLORER__PROMPT_HINT_TEXT_SIZE_PX).text_color(t.dim).child("Esc"),
+          )
           .on_key_down((e, cx) => {
-            if (e.key === "escape") {
+            if (e.key === KEYBOARD__ESCAPE_KEY) {
               close(cx);
               cx.stop_propagation();
             }
           })
           .track_focus(this.inputHandle),
       )
-      .child(div().text_size(11).text_color(t.dim).child(prompt.full))
+      .child(
+        div()
+          .text_size(FILE_EXPLORER__PROMPT_DETAIL_TEXT_SIZE_PX)
+          .text_color(t.dim)
+          .child(prompt.full),
+      )
       .when(Boolean(prompt.error), (el) =>
         el.child(
           div()
-            .text_size(11)
+            .text_size(FILE_EXPLORER__PROMPT_ERROR_TEXT_SIZE_PX)
             .text_color(t.ansi1)
             .child(prompt.error ?? ""),
         ),
       )
-      .child(
-        Input.new(this.input)
-          .h(34)
-          .px(10)
-          .rounded(8)
-          .border_1()
-          .border_color(t.input)
-          .bg(t.surface)
-          .text_size(12.8)
-          .text_color(t.foreground)
-          .on_key_down((e, cx) => {
-            if (e.key === "enter") {
-              void this.apply(this.input.value(), cx);
-              cx.stop_propagation();
-            }
-          }),
-      )
+      .child(this.promptInput(t))
       .child(this.promptActions(prompt, close, t));
+  }
+
+  promptInput(t: FileTheme): NativeElement {
+    return Input.new(this.input)
+      .h(FILE_EXPLORER__PROMPT_INPUT_HEIGHT_PX)
+      .px(FILE_EXPLORER__PROMPT_INPUT_PADDING_X_PX)
+      .rounded(FILE_EXPLORER__PROMPT_INPUT_RADIUS_PX)
+      .border_1()
+      .border_color(t.input)
+      .bg(t.surface)
+      .text_size(FILE_EXPLORER__PROMPT_INPUT_TEXT_SIZE_PX)
+      .text_color(t.foreground)
+      .on_key_down((e, cx) => {
+        if (e.key === "enter") {
+          void this.apply(this.input.value(), cx);
+          cx.stop_propagation();
+        }
+      });
   }
 
   promptActions(prompt: FilePrompt, close: (cx: UiContext) => void, t: FileTheme): NativeElement {
     return h_flex()
-      .gap(8)
+      .gap(FILE_EXPLORER__PROMPT_ACTIONS_GAP_PX)
       .justify_end()
       .child(
         h_flex()
           .id(FILES__PROMPT_CANCEL_BUTTON_ID)
-          .h(30)
-          .px(12)
+          .h(FILE_EXPLORER__PROMPT_BUTTON_HEIGHT_PX)
+          .px(FILE_EXPLORER__PROMPT_BUTTON_PADDING_X_PX)
           .items_center()
-          .rounded(7)
+          .rounded(FILE_EXPLORER__PROMPT_BUTTON_RADIUS_PX)
           .border_1()
           .border_color(t.input)
-          .text_size(12)
+          .text_size(FILE_EXPLORER__PROMPT_BUTTON_TEXT_SIZE_PX)
           .cursor_pointer()
-          .hover((s) => s.opacity(0.88))
+          .hover((s) => s.opacity(FILE_EXPLORER__PROMPT_BUTTON_HOVER_OPACITY))
           .on_click((_e, cx) => close(cx))
           .child("Cancel"),
       )
       .child(
         h_flex()
           .id(FILES__PROMPT_SAVE_BUTTON_ID)
-          .h(30)
-          .px(12)
+          .h(FILE_EXPLORER__PROMPT_BUTTON_HEIGHT_PX)
+          .px(FILE_EXPLORER__PROMPT_BUTTON_PADDING_X_PX)
           .items_center()
-          .rounded(7)
+          .rounded(FILE_EXPLORER__PROMPT_BUTTON_RADIUS_PX)
           .bg(t.solid)
           .text_color(t.solid_foreground)
-          .text_size(12)
+          .text_size(FILE_EXPLORER__PROMPT_BUTTON_TEXT_SIZE_PX)
           .font_medium()
           .cursor_pointer()
-          .hover((s) => s.opacity(0.88))
+          .hover((s) => s.opacity(FILE_EXPLORER__PROMPT_BUTTON_HOVER_OPACITY))
           .on_click((_e, cx) => {
             void this.apply(this.input.value(), cx);
             cx.notify();
@@ -1823,7 +1801,7 @@ export default class Files extends View {
       shortcut,
       destructive = false,
       chevron = false,
-      onClick,
+      onActivate,
       track,
     } = item;
     return h_flex()
@@ -1836,7 +1814,7 @@ export default class Files extends View {
       .rounded(6)
       .cursor_pointer()
       .hover((s) => s.bg(t.hover))
-      .on_click((_e, cx) => (onClick ? onClick() : this.act(name, cx)))
+      .on_click((_e, cx) => (onActivate ? onActivate() : this.act(name, cx)))
       .on_mouse_move((e: MouseMoveEvent) => {
         if (track) {
           track(e);
@@ -1896,7 +1874,7 @@ export default class Files extends View {
       .min_h(0)
       .p(4)
       .bg(t.popover)
-      .text_size(12.8)
+      .text_size(FILE_EXPLORER__MENU_TEXT_SIZE_PX)
       .text_color(t.foreground)
       .child(item("new-file", "New File", "file-plus", "new-file"))
       .child(item("new-folder", "New Folder", "folder-plus", "new-folder"))
@@ -1926,7 +1904,7 @@ export default class Files extends View {
               };
             }
           },
-          onClick: () => {
+          onActivate: () => {
             if (!shared("orca-files.openIn")) this.openIn();
           },
         }),
@@ -1944,22 +1922,23 @@ export default class Files extends View {
     this.closeOpenIn();
     const r = this.rowEdge,
       vp = globalViewport();
-    const W = 200,
-      GAP = 6,
-      M = 8;
+    const width = FILE_EXPLORER__OPEN_IN_POPUP_WIDTH_PX,
+      gap = FILE_EXPLORER__OPEN_IN_POPUP_GAP_PX,
+      margin = FILE_EXPLORER__OPEN_IN_POPUP_VIEWPORT_MARGIN_PX;
     let at: "pointer" | { x: number; y: number } = "pointer";
     if (r) {
-      const left = r.left - 4 - GAP - W,
-        right = r.right + GAP;
-      at = { x: left >= M ? left : right, y: r.y };
-      if (vp && at.x + W > vp.width - M) at.x = Math.max(M, vp.width - W - M);
+      const left = r.left - 4 - gap - width,
+        right = r.right + gap;
+      at = { x: left >= margin ? left : right, y: r.y };
+      if (vp && at.x + width > vp.width - margin)
+        at.x = Math.max(margin, vp.width - width - margin);
     }
     setShared(
       "orca-files.openIn",
       openOverlay({
-        mod: "orca-files",
+        mod: MOD__ORCA_FILES_ID,
         kind: "popup",
-        width: W,
+        width,
         at,
         props: { tab: "open-in", target, root: this.root, menu: overlay },
       }),
@@ -1986,7 +1965,7 @@ export default class Files extends View {
       });
     }
     const close = () => closeOpenInPopup(menu);
-    const row = (identity: string, label: string, onClick: () => void, icon = "folder-open") =>
+    const row = (identity: string, label: string, onActivate: () => void, icon = "folder-open") =>
       h_flex()
         .id(`${FILES__OPEN_IN_APP_ITEM_ID_PREFIX}${identity}`)
         .h(26)
@@ -1997,7 +1976,7 @@ export default class Files extends View {
         .rounded(6)
         .cursor_pointer()
         .hover((s) => s.bg(t.hover))
-        .on_click(onClick)
+        .on_click(onActivate)
         .child(
           svg(sharedAsset(`mods/orca-files/${icon ?? "folder-open"}.svg`))
             .size(14)
@@ -2012,12 +1991,12 @@ export default class Files extends View {
       .min_h(0)
       .p(4)
       .bg(t.popover)
-      .text_size(12.8)
+      .text_size(FILE_EXPLORER__MENU_TEXT_SIZE_PX)
       .text_color(t.foreground)
       .children(
         this.openApps.map((a) =>
           row(a.app, a.label, () => {
-            exec("open", ["-a", a.app, full]).catch(() => {});
+            void openWithApp(a.app, full);
             close();
           }),
         ),
@@ -2028,7 +2007,7 @@ export default class Files extends View {
           "customize",
           "Customize apps…",
           () => {
-            void customizeApps(this.openApps ?? [], close);
+            void customizeApps(this.openApps ?? []).then(close);
           },
           "square-pen",
         ),
@@ -2086,10 +2065,12 @@ export default class Files extends View {
         svg("mods/orca-assets/ellipsis--orca-files.svg").size(12).flex_none(),
         () =>
           openOverlay({
-            mod: "orca-files",
+            mod: MOD__ORCA_FILES_ID,
             kind: "popup",
-            width: 192,
-            height: this.git ? 140 : 112,
+            width: FILE_EXPLORER__MORE_POPUP_WIDTH_PX,
+            height: this.git
+              ? FILE_EXPLORER__MORE_POPUP_HEIGHT_WITH_GIT_PX
+              : FILE_EXPLORER__MORE_POPUP_HEIGHT_WITHOUT_GIT_PX,
             props: { tab: "more", root: this.root, git: this.git },
           }),
         true,
@@ -2214,7 +2195,7 @@ export default class Files extends View {
         "Open in Terminal",
         "terminal",
         () => {
-          if (root) run("terminal.open", { folder: root });
+          if (root) run(HERDR__COMMAND_ID.terminalOpen, { folder: root });
           close();
         },
         t,
@@ -2248,13 +2229,13 @@ export default class Files extends View {
       .min_h(0)
       .p(5)
       .bg(t.popover)
-      .text_size(12.8)
+      .text_size(FILE_EXPLORER__MENU_TEXT_SIZE_PX)
       .text_color(t.foreground)
 
       .children(this.moreActions({ root, git, currentFilters, fileManager: fm, close, theme: t }));
   }
 
-  queryStrip(t: FileTheme): NativeElement {
+  queryInputRow(t: FileTheme): NativeElement {
     const search = this.view === "search";
     return v_flex()
       .id(FILES__QUERY_PANEL_ID)
@@ -2648,7 +2629,7 @@ export default class Files extends View {
   }
 
   render(cx: UiContext): NativeElement {
-    return panelFrame(this.renderBody(cx));
+    return rightSidebarFrame(this.renderBody(cx));
   }
 
   renderBody(cx: UiContext): NativeElement {
@@ -2676,7 +2657,7 @@ export default class Files extends View {
       .when(Boolean(this.file), (el) => el.child(this.fileHeader(t)))
 
       .when(!this.file, (el) => el.child(this.toolbar(t)))
-      .when(!this.file, (el) => el.child(this.queryStrip(t)))
+      .when(!this.file, (el) => el.child(this.queryInputRow(t)))
 
       .when(
         !this.file &&

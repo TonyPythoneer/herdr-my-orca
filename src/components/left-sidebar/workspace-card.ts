@@ -1,19 +1,33 @@
+import { WORKSPACE_CARD__AGENT_ICON_PATHS } from "../../config/definitions/workspace-card-assets.js";
+import { SIDEBAR_PROJECTS__SHARED_ASSET_PATHS } from "../../config/definitions/sidebar-projects-assets.js";
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
+import { AGENT_STATUS_RANK } from "../../config/definitions/agent-status.js";
+import {
+  LAYOUT__MAIN_CONTENT_ID,
+  LAYOUT__TERMINAL_PAGE_ID,
+} from "../../config/definitions/layout-ids.js";
 import { div, svg, image, type Context, type NativeElement } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { spaces, agents, run, type AgentInfo, type PaneInfo, type Status } from "herdr";
-import { statusMark, agentStateMark } from "./status.js";
+import { statusIcon, agentStateIcon } from "./status.js";
 import {
   getFolderWorkspaceRowGeometry,
-  getFlushWorktreeCardPaddingLeft,
-  WORKTREE_CARD_SURFACE_MARGIN,
-  LEGACY_STATUS_LANE_WIDTH,
+  getEdgeAlignedWorktreeCardPaddingLeft,
 } from "./indentation.js";
+import {
+  WORKTREE_CARD__SURFACE_MARGIN_PX,
+  LEGACY_STATUS_LANE__WIDTH_PX,
+} from "../../config/ui-settings/left-sidebar-indentation.js";
+import {
+  WORKSPACE_CARD__AGENT_ICON_SIZE_PX,
+  WORKSPACE_CARD__MAX_CLUSTER_ICONS_COUNT,
+  WORKSPACE_CARD__MAX_SUMMARY_GROUPS_COUNT,
+} from "../../config/ui-settings/left-sidebar-workspace-card.js";
 import { stop } from "./focus.js";
 import {
   place,
   base,
   otherTabs,
-  STATUS_RANK,
   type GitInfo,
   type PlanRow,
   type Workspace,
@@ -23,27 +37,12 @@ import {
   SIDEBAR_PROJECTS__SPACE_AGENTS_ID_PREFIX,
   SIDEBAR_PROJECTS__SPACE_UNREAD_ID_PREFIX,
   SIDEBAR_PROJECTS__SPACE_ID_PREFIX,
+  SIDEBAR_PROJECTS__WORKSPACE_AGENT_ITEM_ID_PREFIX,
 } from "../../config/definitions/ui-ids/sidebar-projects-ids.js";
 
 const SUMMARY_ORDER: Status[] = ["blocked", "working", "done", "idle"];
-const MAX_SUMMARY_GROUPS = 3;
-const MAX_CLUSTER_ICONS = 3;
-const AGENT_ICON_SIZE = 13;
 
-const OWN_FILLS = new Set(["omp", "droid", "kilo"]);
-const AGENT_ICON_OVERRIDES: Record<string, string> = {
-  codex: "mods/orca-assets/codex--orca-header.svg",
-  omp: "mods/orca-assets/omp.svg",
-  gemini: "mods/orca-assets/gemini.png",
-  cursor: "mods/orca-assets/cursor.png",
-  grok: "mods/orca-assets/grok.png",
-  qoder: "mods/orca-assets/qoder.png",
-  hermes: "mods/orca-assets/hermes.png",
-  "dsh-tui": "mods/orca-assets/dsh.png",
-  droid: "mods/orca-assets/droid.svg",
-  kilo: "mods/orca-assets/kilo.svg",
-  aider: "mods/orca-assets/aider.svg",
-};
+const AGENTS_WITH_ORIGINAL_LOGO_COLORS = new Set(["omp", "droid", "kilo"]);
 
 function workspaceAgentTitle(a: AgentInfo, w: Workspace): string {
   const label = a.title || a.app || a.program?.name || "agent";
@@ -53,12 +52,14 @@ function workspaceAgentTitle(a: AgentInfo, w: Workspace): string {
 function agentIcon(a: AgentInfo, size: number, t: SidebarTheme): NativeElement | null {
   const p = a.program;
   const app = a.app ?? "";
-  const override = Object.hasOwn(AGENT_ICON_OVERRIDES, app) ? AGENT_ICON_OVERRIDES[app] : null;
+  const override = Object.hasOwn(WORKSPACE_CARD__AGENT_ICON_PATHS, app)
+    ? WORKSPACE_CARD__AGENT_ICON_PATHS[app]
+    : null;
 
   if (override === "mono")
     return p?.icon ? svg(p.icon).size(size).flex_none().text_color(t.muted) : null;
   if (override)
-    return OWN_FILLS.has(app) || !override.endsWith(".svg")
+    return AGENTS_WITH_ORIGINAL_LOGO_COLORS.has(app) || !override.endsWith(".svg")
       ? image(override).w(size).h(size).flex_none()
       : svg(override).size(size).flex_none().text_color(t.muted);
   if (!p?.icon) return null;
@@ -68,8 +69,12 @@ function agentIcon(a: AgentInfo, size: number, t: SidebarTheme): NativeElement |
 }
 
 function workspaceAgentListItem(a: AgentInfo, t: SidebarTheme, w: Workspace): NativeElement {
-  const type = agentIcon(a, AGENT_ICON_SIZE, t);
+  const type = agentIcon(a, WORKSPACE_CARD__AGENT_ICON_SIZE_PX, t);
+  const title = workspaceAgentTitle(a, w);
   return h_flex()
+    .id(`${SIDEBAR_PROJECTS__WORKSPACE_AGENT_ITEM_ID_PREFIX}${a.address}`)
+    .role("button")
+    .accessibility_label(title)
     .min_w(0)
     .h(24)
     .px(4)
@@ -84,15 +89,15 @@ function workspaceAgentListItem(a: AgentInfo, t: SidebarTheme, w: Workspace): Na
     .on_click((_e, cx) => {
       cx.stop_propagation();
       if (agents().some((x) => x.address === a.address))
-        run("agent.focus", { terminal: a.address });
+        run(HERDR__COMMAND_ID.agentFocus, { terminal: a.address });
     })
 
     .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
     .on_mouse_up("left", (_e, cx) => cx.stop_propagation())
 
-    .child(agentStateMark(a.status))
+    .child(agentStateIcon(a.status))
     .when(Boolean(type), (el) => (type ? el.child(type) : el))
-    .child(div().min_w(0).flex_1().truncate().child(workspaceAgentTitle(a, w)));
+    .child(div().min_w(0).flex_1().truncate().child(title));
 }
 
 type SummaryGroup = { state: Status; count: number };
@@ -103,8 +108,10 @@ function summaryGroups(mine: AgentInfo[]): { visible: SummaryGroup[]; hiddenCoun
     count: mine.reduce((n, a) => n + (a.status === state ? 1 : 0), 0),
   })).filter((entry) => entry.count > 0);
   return {
-    visible: groups.slice(0, MAX_SUMMARY_GROUPS),
-    hiddenCount: groups.slice(MAX_SUMMARY_GROUPS).reduce((n, entry) => n + entry.count, 0),
+    visible: groups.slice(0, WORKSPACE_CARD__MAX_SUMMARY_GROUPS_COUNT),
+    hiddenCount: groups
+      .slice(WORKSPACE_CARD__MAX_SUMMARY_GROUPS_COUNT)
+      .reduce((n, entry) => n + entry.count, 0),
   };
 }
 
@@ -112,9 +119,9 @@ function agentSummaryGroup(group: SummaryGroup, mine: AgentInfo[], t: SidebarThe
   const icons = [];
   for (const agent of mine) {
     if (agent.status !== group.state) continue;
-    const icon = agentIcon(agent, AGENT_ICON_SIZE, t);
+    const icon = agentIcon(agent, WORKSPACE_CARD__AGENT_ICON_SIZE_PX, t);
     if (icon) icons.push(icon);
-    if (icons.length === MAX_CLUSTER_ICONS) break;
+    if (icons.length === WORKSPACE_CARD__MAX_CLUSTER_ICONS_COUNT) break;
   }
   const hidden = group.count - icons.length;
   return h_flex()
@@ -125,7 +132,7 @@ function agentSummaryGroup(group: SummaryGroup, mine: AgentInfo[], t: SidebarThe
     .px(4)
     .py(2)
     .bg("#2a2a2ab3")
-    .child(agentStateMark(group.state))
+    .child(agentStateIcon(group.state))
     .child(
       h_flex()
         .flex_none()
@@ -246,7 +253,7 @@ function expandedWorkspaceAgentRows(
 
 function rolledUpStatus(group: Workspace[]): Status | null {
   const rank = (status: Status | null | undefined): number =>
-    status ? (STATUS_RANK[status] ?? 0) : 0;
+    status ? (AGENT_STATUS_RANK[status] ?? 0) : 0;
   return group
     .map((s) => s.status)
     .reduce<Status | null>(
@@ -264,7 +271,7 @@ function cardTitle(
 }
 
 function cardGeometry(g: GitInfo | null | undefined): {
-  surfaceInset: number;
+  surfaceOffset: number;
   cardContentIndent: number;
 } {
   return getFolderWorkspaceRowGeometry({
@@ -272,18 +279,24 @@ function cardGeometry(g: GitInfo | null | undefined): {
     isFolderBackedWorkspaceChild: !g,
     isGrouped: Boolean(g),
     groupDepth: g ? 0 : 1,
-    lineageDepth: 0,
+    worktreeHierarchyDepth: 0,
   });
 }
 
 function activateCard(w: Workspace, g: GitInfo | null | undefined, unopened = false): void {
-  if (unopened) run("space.new", { folder: g?.top ?? w.folder, machine: w.machine ?? "" });
-  else run("space.select", { id: w.id });
-  run("layout.select", { stack: "center-stack", child: "terminals" });
+  if (unopened)
+    run(HERDR__COMMAND_ID.spaceNew, { folder: g?.top ?? w.folder, machine: w.machine ?? "" });
+  else run(HERDR__COMMAND_ID.spaceSelect, { id: w.id });
+  run(HERDR__COMMAND_ID.layoutSelect, {
+    stack: LAYOUT__MAIN_CONTENT_ID,
+    child: LAYOUT__TERMINAL_PAGE_ID,
+  });
 }
 
 function dropIndicator(owner: SidebarCardOwner, pos: number): NativeElement {
-  const fromIndex = owner.pressed ? (owner.rowIndex?.get(owner.pressed) ?? -1) : -1;
+  const fromIndex = owner.pressedWorkspaceId
+    ? (owner.rowIndex?.get(owner.pressedWorkspaceId) ?? -1)
+    : -1;
   return div()
     .absolute()
     .left(12)
@@ -304,15 +317,15 @@ function dropIndicator(owner: SidebarCardOwner, pos: number): NativeElement {
 
 function pressCard(owner: SidebarCardOwner, w: Workspace, unopened = false): void {
   if (unopened) return;
-  owner.pressed = w.id;
-  owner.over = w.id;
+  owner.pressedWorkspaceId = w.id;
+  owner.dropTargetWorkspaceId = w.id;
 }
 
 function dragOverCard(owner: SidebarCardOwner, w: Workspace, cx: Context): void {
-  const source = spaces().find((s) => s.id === owner.pressed);
+  const source = spaces().find((s) => s.id === owner.pressedWorkspaceId);
   const over = source && (source.machine ?? null) === (w.machine ?? null) ? w.id : null;
-  if (owner.pressed !== null && owner.over !== over) {
-    owner.over = over;
+  if (owner.pressedWorkspaceId !== null && owner.dropTargetWorkspaceId !== over) {
+    owner.dropTargetWorkspaceId = over;
     owner.notify(cx);
   }
 }
@@ -330,16 +343,16 @@ function releaseCard(
   }
 
   if (e.click_count === 2) {
-    owner.pressed = null;
-    owner.over = null;
+    owner.pressedWorkspaceId = null;
+    owner.dropTargetWorkspaceId = null;
     run("space.rename", { id: w.id });
     owner.notify(cx);
     return;
   }
-  const from = owner.pressed;
-  const over = owner.over;
-  owner.pressed = null;
-  owner.over = null;
+  const from = owner.pressedWorkspaceId;
+  const over = owner.dropTargetWorkspaceId;
+  owner.pressedWorkspaceId = null;
+  owner.dropTargetWorkspaceId = null;
   if (from !== null && over === w.id && from !== w.id) {
     const index = spaces().findIndex((s) => s.id === w.id);
     if (index !== -1) run("space.move", { id: from, index: index + 1 });
@@ -354,10 +367,10 @@ function workspaceStatusIndicatorColumn(
   dot: Status | null,
 ): NativeElement {
   const unread = owner.unread.has(w.id);
-  const hot = owner.laneHot === w.id;
+  const hot = owner.statusIndicatorColumnHot === w.id;
   return div()
     .flex_none()
-    .w(LEGACY_STATUS_LANE_WIDTH)
+    .w(LEGACY_STATUS_LANE__WIDTH_PX)
     .flex()
     .items_start()
     .justify_center()
@@ -379,8 +392,8 @@ function workspaceStatusIndicatorColumn(
         .hover((s) => s.bg(t.hover))
 
         .on_hover((on, cx) => {
-          if (on === (owner.laneHot === w.id)) return;
-          owner.laneHot = on ? w.id : null;
+          if (on === (owner.statusIndicatorColumnHot === w.id)) return;
+          owner.statusIndicatorColumnHot = on ? w.id : null;
           owner.notify(cx);
         })
 
@@ -404,7 +417,7 @@ function workspaceStatusIndicatorColumn(
               .text_color(t.muted),
           ),
         )
-        .when(!unread && !hot, (el) => el.child(statusMark(dot, 12))),
+        .when(!unread && !hot, (el) => el.child(statusIcon(dot, 12))),
     );
 }
 
@@ -538,7 +551,10 @@ export function workspaceCard(
     agentBlockOf: () => workspaceAgentList(owner, { w, also }, mine, t),
   };
 
-  const { surfaceInset, cardContentIndent } = cardGeometry(g);
+  const { surfaceOffset, cardContentIndent } = cardGeometry(g);
+  const pressed = owner.pressedWorkspaceId;
+  const isPressed = pressed === w.id && owner.dropTargetWorkspaceId !== w.id;
+  const isDrop = pressed !== null && owner.dropTargetWorkspaceId === w.id && pressed !== w.id;
 
   return stop(
     owner,
@@ -547,7 +563,7 @@ export function workspaceCard(
     v_flex()
       .relative()
       .id(`${SIDEBAR_PROJECTS__SPACE_ID_PREFIX}${w.id}`)
-      .ml(WORKTREE_CARD_SURFACE_MARGIN + surfaceInset)
+      .ml(WORKTREE_CARD__SURFACE_MARGIN_PX + surfaceOffset)
       .pr(6)
       .pt(5)
       .pb(6)
@@ -561,10 +577,8 @@ export function workspaceCard(
 
       .when(on, (el) => el.bg("#3e3e3e").border_color("#f0f0f02e"))
 
-      .when(owner.pressed === w.id && owner.over !== w.id, (el) => el.opacity(0.5))
-      .when(owner.pressed !== null && owner.over === w.id && owner.pressed !== w.id, (el) =>
-        el.child(dropIndicator(owner, pos ?? 0)),
-      )
+      .when(isPressed, (el) => el.opacity(0.5))
+      .when(isDrop, (el) => el.child(dropIndicator(owner, pos ?? 0)))
       .on_mouse_down("left", () => pressCard(owner, w, unopened))
       .on_mouse_move((_e, cx) => dragOverCard(owner, w, cx))
       .on_mouse_up("left", (e, cx) => releaseCard(owner, row, e, cx))
@@ -576,7 +590,7 @@ export function workspaceCard(
           .min_w(0)
           .items_start()
           .gap(2)
-          .pl(getFlushWorktreeCardPaddingLeft(cardContentIndent, false))
+          .pl(getEdgeAlignedWorktreeCardPaddingLeft(cardContentIndent, false))
           .child(workspaceStatusIndicatorColumn(owner, w, t, rolledUpStatus(group)))
           .child(cardText(owner, row, t, text)),
       ),
@@ -585,20 +599,9 @@ export function workspaceCard(
   );
 }
 
-const SHARED_ASSET_PATHS: Readonly<Record<string, string>> = Object.freeze({
-  "mods/orca-sidebar-projects/bell.svg": "mods/orca-assets/bell--orca-context-menu.svg",
-  "mods/orca-sidebar-projects/chevron-down.svg": "mods/orca-assets/chevron-down--orca-files.svg",
-  "mods/orca-sidebar-projects/chevron-right.svg":
-    "mods/orca-assets/chevron-right--orca-agent-settings.svg",
-  "mods/orca-sidebar-projects/ellipsis.svg": "mods/orca-assets/ellipsis--orca-pane-header.svg",
-  "mods/orca-sidebar-projects/folder-plus.svg":
-    "mods/orca-assets/folder-plus--orca-sidebar-projects.svg",
-  "mods/orca-sidebar-projects/folder.svg": "mods/orca-assets/folder--orca-sidebar-projects.svg",
-  "mods/orca-sidebar-projects/git-branch.svg": "mods/orca-assets/git-branch--orca-header.svg",
-  "mods/orca-sidebar-projects/plus.svg": "mods/orca-assets/plus--orca-float-workspace.svg",
-  "mods/orca-sidebar-projects/square-pen.svg":
-    "mods/orca-assets/square-pen--orca-sidebar-projects.svg",
-});
 function sharedAsset(path: string): string {
-  return SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
+  return (
+    SIDEBAR_PROJECTS__SHARED_ASSET_PATHS[path] ??
+    `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`
+  );
 }

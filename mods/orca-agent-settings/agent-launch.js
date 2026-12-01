@@ -1,3 +1,4 @@
+import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { DEFAULT_AGENTS, DEFAULT_AGENTS_TEXT, DEFAULT_PROMPT, PI_THINKING, SPECS } from "./agent-launch-specs.js";
 import { piModelLimits, supportsCodingModel } from "./codex-provider.js";
 import { run } from "herdr";
@@ -71,6 +72,15 @@ function getAvailableModelsForSource(spec, agentKey, providerId, models, record)
 function getSelectedModel(models, selectedModelId) {
 	return models?.find((model) => model.id === selectedModelId);
 }
+function pickModel(models, wantedId) {
+	return models.find((model) => model.id === wantedId) ?? models[0];
+}
+function filterModelsByGroup(models, group) {
+	return models.filter((model) => group === "all" || (model.group ?? (model.free ? "free" : "paid")) === group);
+}
+function reconcileProviderId(providers, providerId) {
+	return providerId !== "none" && !providers[providerId] ? "none" : providerId;
+}
 function buildCommandPreviewSignature({ argv, values, providerId, hasSelectedModel, herdrEnvEnabled, editorValues }) {
 	return JSON.stringify([
 		argv,
@@ -101,15 +111,15 @@ function readValues(spec, saved = {}) {
 	return values;
 }
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
-const readText = (stored, fallback) => typeof stored === "string" ? stored : fallback;
+const readText = (stored, defaultValue) => typeof stored === "string" ? stored : defaultValue;
 function readChecklist(option, stored) {
 	const known = new Set((option.items ?? []).map((item) => item.id));
 	return Array.isArray(stored) ? stored.filter((item) => typeof item === "string" && known.has(item)) : [];
 }
-function readSelect(id, option, preset, fallback) {
+function readSelect(id, option, preset, defaultValue) {
 	if (id === "advisorModel" && preset.advisor === false) return "none";
 	const stored = preset[id];
-	return typeof stored === "string" && option.choices?.includes(stored) || option.source && typeof stored === "string" ? stored : fallback;
+	return typeof stored === "string" && option.choices?.includes(stored) || option.source && typeof stored === "string" ? stored : defaultValue;
 }
 function presetOf(spec, values) {
 	return Object.fromEntries(Object.entries(spec.options).filter(([id, option]) => !TOP.includes(id) && [
@@ -131,7 +141,7 @@ function catalogGroup(model, free) {
 	if (model.providerID === "omlx") return "omlx";
 	return free ? "free" : "paid";
 }
-const DEFAULT_FALLBACK_EFFORT = "high";
+const DEFAULT_EFFORT = "high";
 const jsonObject = (stdout) => {
 	let parsed;
 	try {
@@ -158,7 +168,7 @@ const PARSERS = {
 				id: String(model.value ?? ""),
 				label: String(model.displayName ?? ""),
 				efforts: Array.isArray(model.supportedEffortLevels) ? model.supportedEffortLevels.filter((effort) => typeof effort === "string") : [],
-				fallbackEffort: DEFAULT_FALLBACK_EFFORT,
+				fallbackEffort: DEFAULT_EFFORT,
 				fast: Boolean(model.supportsFastMode)
 			}));
 		}
@@ -184,7 +194,7 @@ const PARSERS = {
 				label: String(model.name ?? model.modelID ?? model.id ?? ""),
 				group: catalogGroup(model, free),
 				efforts: Array.isArray(model.variants) && model.variants.length ? ["", ...model.variants.filter(isRecord).map((variant) => String(variant.id ?? ""))] : [],
-				fallbackEffort: DEFAULT_FALLBACK_EFFORT,
+				fallbackEffort: DEFAULT_EFFORT,
 				free
 			};
 		});
@@ -233,11 +243,11 @@ function withHerdrEnvArgv(argv, herdrEnv) {
 	] : argv;
 }
 function openAgentTab(space, argv) {
-	run("tab.new", {
+	run(HERDR__COMMAND_ID.tabNew, {
 		space: space?.id,
 		...space?.folder ? { folder: space.folder } : {},
 		argv
 	});
 }
 
-export { DEFAULT_AGENTS, DEFAULT_AGENTS_TEXT, DEFAULT_PROMPT, PARSERS, PI_THINKING, SPECS, agentDisabledMessage, buildArgv, buildCommandPreviewSignature, defaultValues, getAvailableModelsForSource, getSelectedModel, hasAgentLaunchSpec, isFastModeAvailable, openAgentTab, optionArgs, parseModels, presetOf, readGroup, readValues, sectionsOf, withHerdrEnvArgv };
+export { DEFAULT_AGENTS, DEFAULT_AGENTS_TEXT, DEFAULT_PROMPT, PARSERS, PI_THINKING, SPECS, agentDisabledMessage, buildArgv, buildCommandPreviewSignature, defaultValues, filterModelsByGroup, getAvailableModelsForSource, getSelectedModel, hasAgentLaunchSpec, isFastModeAvailable, openAgentTab, optionArgs, parseModels, pickModel, presetOf, readGroup, readValues, reconcileProviderId, sectionsOf, withHerdrEnvArgv };

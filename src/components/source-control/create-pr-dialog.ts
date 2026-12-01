@@ -9,6 +9,7 @@ import { SOURCE_CONTROL__CREATE_PR_DIALOG_WIDTH_PX } from "../../config/ui-setti
 import {
   SOURCE_CONTROL__CREATE_PR_CANCEL_BUTTON_ID,
   SOURCE_CONTROL__CREATE_PR_CONFIRM_BUTTON_ID,
+  SOURCE_CONTROL__CREATE_PR_DRAFT_TOGGLE_ID,
 } from "../../config/definitions/ui-ids/source-control-ids.js";
 import { DialogButton } from "../../primitives/dialog-button.js";
 import { themeColor } from "../../primitives/theme-color.js";
@@ -67,6 +68,9 @@ export function createPrDialog(
 
 function draftToggle(t: Palette, draft: { value: boolean }): NativeElement {
   return h_flex()
+    .id(SOURCE_CONTROL__CREATE_PR_DRAFT_TOGGLE_ID)
+    .role("check_box")
+    .accessibility_label("Create as draft PR")
     .gap(6)
     .cursor_pointer()
     .on_click((_e, eventCx) => {

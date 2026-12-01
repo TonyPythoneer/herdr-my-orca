@@ -1,8 +1,9 @@
 import { appHome, readTextFile } from "herdr";
+import { AGENT_MANAGER_FILE } from "../../config/definitions/agent-launch-storage.js";
 
 export type ManagerSettings = { disabled: Set<string>; herdrEnv: boolean };
 
-const MANAGER_FILE = `${appHome()}/agent-manager.json`;
+const MANAGER_FILE = `${appHome()}/${AGENT_MANAGER_FILE}`;
 
 export function parseManagerSettings(text: string | null | undefined): ManagerSettings {
   try {

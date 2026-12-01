@@ -7,7 +7,6 @@ import {
   OFFICIAL_AGENT_KEYS,
   isAgentKey,
 } from "../../../src/config/definitions/agent-catalog.js";
-import { BUILTIN_DEFAULTS, HOMEPAGES } from "../../../src/services/agent-settings/state.js";
 
 const LEGACY_OFFICIAL_ORDER =
   "claude codex pi opencode cursor copilot amp gemini grok antigravity boldcreate crush dsh-tui empryo goose hermes kimi kiro omp pig qoder swival".split(
@@ -87,13 +86,4 @@ test("homepages keep their legacy URLs", () => {
     AGENT_DEFINITIONS["dsh-tui"].homepage,
     "https://github.com/ccch1mneyyy/dsh-TUI#quick-start",
   );
-});
-
-test("catalog stays identical to the settings default and homepage tables", () => {
-  assert.deepEqual([...Object.keys(BUILTIN_DEFAULTS)].sort(), [...AGENT_KEYS].sort());
-  assert.deepEqual([...Object.keys(HOMEPAGES)].sort(), [...AGENT_KEYS].sort());
-  for (const key of AGENT_KEYS) {
-    assert.deepEqual([...AGENT_DEFINITIONS[key].defaultRun], BUILTIN_DEFAULTS[key], key);
-    assert.equal(AGENT_DEFINITIONS[key].homepage, HOMEPAGES[key], key);
-  }
 });

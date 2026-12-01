@@ -82,8 +82,8 @@ it("opening a terminal selects an existing workspace or creates the selected fol
   assert.deepEqual(plain(effects), [
     ["space.select", { id: "space-a" }],
     ["terminal.open", { folder: "/repo" }],
-    ["layout.select", { stack: "center-stack", child: "terminals" }],
+    ["layout.select", { stack: "main-content", child: "terminal-page" }],
     ["space.new", { folder: "/new", machine: "remote" }],
-    ["layout.select", { stack: "center-stack", child: "terminals" }],
+    ["layout.select", { stack: "main-content", child: "terminal-page" }],
   ]);
 });

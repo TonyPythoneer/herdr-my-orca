@@ -290,7 +290,7 @@
   "render": "ec600b17a0014a15a329cd0ac42ce5cb6f22e285",
   "keys": "a4ed26883bbc6f2e83d5538e1c61d49f33a3011a",
   "hover": "624be8654bcfc8a64ceec1ca6bac37a5c34ce0d1",
-  "choose": "678c9b935c76bd938b1641d03b6509dcfd5407b4",
+  "choose": "75b7000f8f8649a6ce964148e48e29a610eaaa60",
   "click": "b47c26a3d1302186a45867aef0c51000beb20730"
  },
  "space, open, main checkout": {
@@ -304,7 +304,7 @@
   "render": "852cbef86d61a15002aed6b10cc88f5689c2df32",
   "keys": "51b0252928a290e3567365af9db2adffada73e7e",
   "hover": "624be8654bcfc8a64ceec1ca6bac37a5c34ce0d1",
-  "choose": "53580add135cdbd7b845a9eb47a048170a5bd6c8",
+  "choose": "fee61661f8709ea23b624e2b1c2d0a15f7f950ee",
   "click": "32e2331cd7f6273b02aadd28b86bc0fe97ddf4d4"
  },
  "space, open, probe says linked": {
@@ -318,7 +318,7 @@
   "render": "940e54dea1804e7c58989673e634dad3addb3fa2",
   "keys": "a4ed26883bbc6f2e83d5538e1c61d49f33a3011a",
   "hover": "624be8654bcfc8a64ceec1ca6bac37a5c34ce0d1",
-  "choose": "76fcaac6d04d70cce5e91d50b5bf19dba863132c",
+  "choose": "d43f0c6406f9a16c09267eb8b922daf769f1eb8a",
   "click": "b47c26a3d1302186a45867aef0c51000beb20730"
  },
  "space, open, probe says main": {
@@ -332,7 +332,7 @@
   "render": "852cbef86d61a15002aed6b10cc88f5689c2df32",
   "keys": "51b0252928a290e3567365af9db2adffada73e7e",
   "hover": "624be8654bcfc8a64ceec1ca6bac37a5c34ce0d1",
-  "choose": "4033d4739e05306bec741426047510fe1d5a2642",
+  "choose": "b0f6e02e5edf12e319d8f84fb4b9fa9b10d3fc7e",
   "click": "32e2331cd7f6273b02aadd28b86bc0fe97ddf4d4"
  },
  "space, open, probe fails": {
@@ -346,7 +346,7 @@
   "render": "808ed20b5f9a343914c191e5c40a9b171d498b37",
   "keys": "e42aa364bc4301b5963651ea06f892f25308ad3f",
   "hover": "624be8654bcfc8a64ceec1ca6bac37a5c34ce0d1",
-  "choose": "6380bc685c0051610745f68f8cd21cd5ed3307cf",
+  "choose": "48933a33429fd8661bc2e954acab73ea90891f31",
   "click": "32e2331cd7f6273b02aadd28b86bc0fe97ddf4d4"
  },
  "space, open, probe throws": {
@@ -360,7 +360,7 @@
   "render": "808ed20b5f9a343914c191e5c40a9b171d498b37",
   "keys": "e42aa364bc4301b5963651ea06f892f25308ad3f",
   "hover": "624be8654bcfc8a64ceec1ca6bac37a5c34ce0d1",
-  "choose": "6380bc685c0051610745f68f8cd21cd5ed3307cf",
+  "choose": "48933a33429fd8661bc2e954acab73ea90891f31",
   "click": "32e2331cd7f6273b02aadd28b86bc0fe97ddf4d4"
  },
  "space, unopened card with repo": {
@@ -372,9 +372,9 @@
   "closeRow": "2cc65e71e964a495693ca1f24252c717a93ce0e0",
   "shortcuts": "821dc8cba3c79da0d78810378c72e96f53095376",
   "render": "fec40a921cdc56c94a6e8b89006e1f6d32651ad1",
-  "keys": "aeb792cfa8aecc9ec30417c004112e6c1ef314c1",
+  "keys": "b01e8b216272ca9f4ff43f7f05b0de5dfdd18d78",
   "hover": "624be8654bcfc8a64ceec1ca6bac37a5c34ce0d1",
-  "choose": "1118aa5df71891ba83130b3be6c5c0bdf64d02be",
+  "choose": "4842ec9198727a37109517e16419820a4804f3db",
   "click": "7cbd417206b278e81e87cae855c5b676e3b6b053"
  },
  "space, unopened card, folder only": {
@@ -386,9 +386,9 @@
   "closeRow": "72ea282f318c4662714c435f6af311529da7dbba",
   "shortcuts": "fdcc5a44c822df47db211a46960835abaacab866",
   "render": "bbf5f43726a94f41f47fea9742c39fbbfe00c5ff",
-  "keys": "111c2859962a233745f3d7fcb38b5a2bf8299ede",
+  "keys": "bff114fbaf3500568a6987f1297180b3bf478fcc",
   "hover": "624be8654bcfc8a64ceec1ca6bac37a5c34ce0d1",
-  "choose": "614a1e1a06f3c7c73ec78237d7bfaed4f2eeb3a8",
+  "choose": "fa7d3c4d424f7cbc89b28e37077941aff8abe8fa",
   "click": "97d170e1550eee4afc0af065b78cda302a97674c"
  },
  "global": {

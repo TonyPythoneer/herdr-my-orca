@@ -5,7 +5,7 @@
 - [ ] Doing
   - <Claude Code | Sonnet 5.5 | Medium | 2026-11-30T21:20+08:00> handoff: prior owner stalled since 18:21; T0005 skipped by owner directive
   - <Claude Code | Haiku 5.5 | High | 2026-11-30T17:57+08:00>
-- [x] Done `<2026-11-30T21:50+08:00 | d4002969>`
+- [x] Done `<2026-11-30T21:50+08:00 | 2493295d>`
 
 ## Metadata
 
@@ -38,6 +38,7 @@
 - Logic: Progress reconciliation on merged base 6c4b210: 3 scenario checkboxes carry matching recorded acceptance from the source audit/tracker at 0cf68f9 and the reconciliation evidence above or prior Scope evidence. This records incremental delivery progress, not a fresh test pass on the merged base. Reverify affected checks on the final candidate; overall delivery and task completion remain open.
 
 - Logic: 2026-11-30 handoff: selection/filter coordination moved to src/composables/worktree-selection (3 tests); repo/checkout/removal loading moved to services/worktrees/repo-state.ts; component keeps state assignment and rendering. Verified: dialog+service tests 78 pass, lint/type 0, architecture 0 errors, ui-ids 0 errors. Full suite: only the 2 pre-existing failures in test/tooling/{build-orca-ui,sync-shared}. Native NOT RUN.
+
 ## Expected output
 
 - [x] Complete delivery outcome

@@ -1,12 +1,16 @@
+import { KEYBOARD__ESCAPE_KEY } from "./keyboard.js";
 import { AGENT_SETTINGS__CANCEL_AGENT_EDIT_BUTTON_ID_PREFIX, AGENT_SETTINGS__CANCEL_UNINSTALL_BUTTON_ID_PREFIX, AGENT_SETTINGS__CONFIRM_UNINSTALL_BUTTON_ID_PREFIX, AGENT_SETTINGS__INSTALL_AGENT_ID_PREFIX, AGENT_SETTINGS__INSTALL_GUIDE_LINK_ID_PREFIX, AGENT_SETTINGS__LIST_ITEM_HIGHLIGHT_ID_PREFIX, AGENT_SETTINGS__LIST_ITEM_ID_PREFIX, AGENT_SETTINGS__LIST_ITEM_MORE_BUTTON_ID_PREFIX, AGENT_SETTINGS__LIST_ITEM_NAME_ID_PREFIX, AGENT_SETTINGS__OVERWRITE_AGENT_BUTTON_ID_PREFIX, AGENT_SETTINGS__RELOAD_AGENT_BUTTON_ID_PREFIX, AGENT_SETTINGS__RESET_AGENT_BUTTON_ID_PREFIX, AGENT_SETTINGS__SAVE_AGENT_BUTTON_ID_PREFIX, AGENT_SETTINGS__UNINSTALL_AGENT_BUTTON_ID_PREFIX, AGENT_SETTINGS__UNINSTALL_GUIDE_LINK_ID_PREFIX } from "./agent-settings-ids.js";
-import { LIST_ROW_HEIGHT, argsEditable, draftRun, formatArgv } from "./state.js";
+import { argsEditable, draftRun, formatArgv } from "./state.js";
 import { installMethodFor } from "./install.js";
 import { sameRun } from "./util.js";
 import { permissionRow } from "./permission-menu.js";
-import { badge, icon, monoFont, permissionBadge } from "./parts.js";
+import { badge, monoFont, permissionBadge } from "./parts.js";
+import { logoIcon } from "./logo-icon.js";
+import { IconButton } from "./icon-button.js";
 import { themeColor } from "./theme-color.js";
 import { AGENT_SETTINGS__SHARED_ASSET_PATHS } from "./agent-settings-assets.js";
-import { AGENT_SETTINGS__AGENT_ITEM_EDIT_BUTTON_SIZE_PX, AGENT_SETTINGS__AGENT_ITEM_INSTALL_BUTTON_HEIGHT_PX, AGENT_SETTINGS__AGENT_ITEM_LOGO_TILE_SIZE_PX } from "./agent-settings-page-layout.js";
+import { AGENT_SETTINGS__AGENT_ITEM_EDIT_BUTTON_SIZE_PX, AGENT_SETTINGS__AGENT_ITEM_INSTALL_BUTTON_HEIGHT_PX, AGENT_SETTINGS__AGENT_ITEM_LOGO_BUTTON_SIZE_PX, AGENT_SETTINGS__LIST_ITEM_HEIGHT_PX } from "./agent-settings-page-layout.js";
+import { AGENT_SETTINGS__QUIET_ROW_OPACITY, AGENT_SETTINGS__SPINNER_FRAMES, AGENT_SETTINGS__SPINNER_FRAME_MS } from "./agent-settings-parts-layout.js";
 import { div, svg } from "gpui-kit";
 import { Input, Link, Textarea, h_flex, v_flex } from "gpui-base";
 
@@ -18,13 +22,13 @@ function agentSettingsListItem(owner, row, t, last = false) {
 	const open = owner.expanded?.has(row.key) ?? false;
 	const editor = owner.editors?.get(row.key);
 	const quiet = !row.enabled;
-	return v_flex().id(`${AGENT_SETTINGS__LIST_ITEM_ID_PREFIX}${row.key}`).relative().w_full().flex_none().when(!last, (el) => el.border_b(1).border_color(t.border)).child(h_flex().id(`${AGENT_SETTINGS__LIST_ITEM_HIGHLIGHT_ID_PREFIX}${row.key}`).w_full().rounded(8).hover((s) => s.bg(t.hover)).h(56 - 12).my(6).px(8).min_w(0).gap(12).py(0).items_center().overflow_hidden().child(AgentLogoTile(row, t, quiet)).child(agentCommandTitle(owner, row, t, open, quiet)).child(agentSettingsItemActions(owner, row, t, open))).when(open && editor !== void 0, (el) => editor === void 0 ? el : el.child(owner.editor(row, editor, t)));
+	return v_flex().id(`${AGENT_SETTINGS__LIST_ITEM_ID_PREFIX}${row.key}`).relative().w_full().flex_none().when(!last, (el) => el.border_b(1).border_color(t.border)).child(h_flex().id(`${AGENT_SETTINGS__LIST_ITEM_HIGHLIGHT_ID_PREFIX}${row.key}`).w_full().rounded(8).hover((s) => s.bg(t.hover)).h(56 - 12).my(6).px(8).min_w(0).gap(12).py(0).items_center().overflow_hidden().child(AgentLogoButton(row, t, quiet)).child(agentCommandTitle(owner, row, t, open, quiet)).child(agentSettingsItemActions(owner, row, t, open))).when(open && editor !== void 0, (el) => editor === void 0 ? el : el.child(owner.editor(row, editor, t)));
 }
-function AgentLogoTile(row, t, quiet) {
-	return h_flex().w(32).h(32).flex_none().items_center().justify_center().rounded(8).border_1().border_color(t.border).bg(t.surface).when(quiet, (el) => el.opacity(.5)).child(icon(row, 18, t));
+function AgentLogoButton(row, t, quiet) {
+	return h_flex().w(32).h(32).flex_none().items_center().justify_center().rounded(8).border_1().border_color(t.border).bg(t.surface).when(quiet, (el) => el.opacity(.5)).child(logoIcon(row, 18, t));
 }
 function agentCommandTitle(owner, row, t, open, quiet) {
-	return v_flex().flex_1().min_w(100).gap(3).child(h_flex().gap(6).items_center().flex_wrap().child(div().id(`${AGENT_SETTINGS__LIST_ITEM_NAME_ID_PREFIX}${row.key}`).rounded(3).cursor_pointer().text_size(13).font_medium().text_color(t.foreground).when(quiet, (el) => el.opacity(.45)).role("button").accessibility_label(`${row.name}: edit command`).tooltip(open ? "Hide command editor" : "Edit command and arguments").on_click((_event, cx) => owner.toggleExpand(row, cx)).child(row.name)).when(row.customized, (el) => el.child(badge("Customized", t, {
+	return v_flex().flex_1().min_w(100).gap(3).child(h_flex().gap(6).items_center().flex_wrap().child(div().id(`${AGENT_SETTINGS__LIST_ITEM_NAME_ID_PREFIX}${row.key}`).rounded(3).cursor_pointer().text_size(13).font_medium().text_color(t.foreground).when(quiet, (el) => el.opacity(AGENT_SETTINGS__QUIET_ROW_OPACITY)).role("button").accessibility_label(`${row.name}: edit command`).tooltip(open ? "Hide command editor" : "Edit command and arguments").on_click((_event, cx) => owner.toggleExpand(row, cx)).child(row.name)).when(row.customized, (el) => el.child(badge("Customized", t, {
 		color: t.accent,
 		border: true
 	}))).when(row.entryError, (el) => el.child(badge("Invalid command", t, {
@@ -36,10 +40,16 @@ function installLink(row, t) {
 	return Link.new(`${AGENT_SETTINGS__INSTALL_AGENT_ID_PREFIX}${row.key}`).href(row.homepage ?? "").tooltip(`Open ${row.name} installation guide`).child(h_flex().h(24).px(8).flex_none().items_center().justify_center().rounded(6).border_1().border_color(t.border).text_size(12).font_medium().text_color(t.foreground).cursor_pointer().hover((style) => style.bg(t.hover)).child("Install"));
 }
 function agentCommandEditorTrigger(owner, row, t, open) {
-	return div().id(`${AGENT_SETTINGS__LIST_ITEM_MORE_BUTTON_ID_PREFIX}${row.key}`).size(26).flex_none().flex().items_center().justify_center().rounded(6).text_color(t.muted).cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground)).role("button").accessibility_label(open ? `Hide ${row.name} command` : `Edit ${row.name} command`).tooltip(open ? "Hide command editor" : "Edit command and arguments").on_click((_event, cx) => {
-		cx.stop_propagation();
-		owner.toggleExpand(row, cx);
-	}).child(svg(sharedAsset(`mods/orca-agent-settings/${open ? "chevron-down" : "chevron-right"}.svg`)).size(14));
+	const accessibleName = open ? `Hide ${row.name} command` : `Edit ${row.name} command`;
+	return IconButton(`${AGENT_SETTINGS__LIST_ITEM_MORE_BUTTON_ID_PREFIX}${row.key}`, accessibleName, svg(sharedAsset(`mods/orca-agent-settings/${open ? "chevron-down" : "chevron-right"}.svg`)).size(14), {
+		t,
+		size: 26,
+		tooltip: open ? "Hide command editor" : "Edit command and arguments",
+		onActivate: (_event, cx) => {
+			cx.stop_propagation();
+			owner.toggleExpand(row, cx);
+		}
+	}).flex_none();
 }
 function agentSettingsItemActions(owner, row, t, open) {
 	return h_flex().ml_auto().flex_none().items_center().gap(10).child(owner.toggle(row, t)).when(!row.installed && row.homepage, (el) => el.child(installLink(row, t))).when(!row.installed && !row.homepage, (el) => el.child(note(t.dim, "No install guide"))).when(row.installed, (el) => el.child(agentCommandEditorTrigger(owner, row, t, open)));
@@ -74,9 +84,7 @@ function agentCommandEditorForm(owner, row, editor, t) {
 	const mono = monoFont();
 	const unsafeArgs = !argsEditable(editor.originalArgs);
 	const { draft, preview, dirty, saveLabel } = draftSummary(editor, row);
-	return agentCommandEditorActions(v_flex().w_full().pl(52).pr(2).pb(14).gap(8).when(editor.conflict, (el) => el.child(AgentCommandConflictNotice(owner, row, editor, t))).when(!row.installed, (el) => el.child(notInstalledNotice(row, t))).when(row.supports, (el) => el.child(permissionRow(owner.permissions, row, t))).child(label("EXECUTABLE", t)).child(executableField(editor, mono, t)).on_key_down((_event, cx) => {
-		handleEditorEscapeKey(owner, row, cx);
-	}).child(note(t.dim, "A name from PATH or an absolute path. Spaces are allowed; quotes are literal.")).child(label("LAUNCH ARGUMENTS", t)).when(unsafeArgs, (el) => el.child(unsafeArgsBox(editor, mono, t))).when(!unsafeArgs, (el) => el.child(argsField(editor, mono, t))), {
+	return agentCommandEditorActions(v_flex().w_full().pl(52).pr(2).pb(14).gap(8).when(editor.conflict, (el) => el.child(AgentCommandConflictNotice(owner, row, editor, t))).when(!row.installed, (el) => el.child(notInstalledNotice(row, t))).when(row.supports, (el) => el.child(permissionRow(owner.permissions, row, t))).child(label("EXECUTABLE", t)).child(executableField(editor, mono, t)).child(note(t.dim, "A name from PATH or an absolute path. Spaces are allowed; quotes are literal.")).child(label("LAUNCH ARGUMENTS", t)).when(unsafeArgs, (el) => el.child(unsafeArgsBox(editor, mono, t))).when(!unsafeArgs, (el) => el.child(argsField(editor, mono, t))), {
 		owner,
 		row,
 		editor,
@@ -203,12 +211,7 @@ function confirmActions(owner, row, t) {
 	}));
 }
 function uninstallProgressStatus(request, t) {
-	return h_flex().gap(6).items_center().child(div().text_size(11).text_color(t.accent).frames([
-		"◐",
-		"◓",
-		"◑",
-		"◒"
-	], 120)).child(note(t.muted, request.phase === "checking" ? "Checking the installation method…" : "Uninstalling…"));
+	return h_flex().gap(6).items_center().child(div().text_size(11).text_color(t.accent).frames(AGENT_SETTINGS__SPINNER_FRAMES, 120)).child(note(t.muted, request.phase === "checking" ? "Checking the installation method…" : "Uninstalling…"));
 }
 function sharedAsset(path) {
 	return AGENT_SETTINGS__SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;

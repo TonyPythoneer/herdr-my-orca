@@ -7,6 +7,7 @@ import {
   BOTTOM_NAVIGATION__TASKS_BUTTON_ID,
 } from "../../../src/config/definitions/ui-ids/bottom-navigation-ids.js";
 import BottomNavigation from "../../../src/components/bottom-navigation/native-bottom-navigation.js";
+import { duplicateRecordedIds } from "../recorded-ids.js";
 import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
@@ -62,7 +63,10 @@ beforeEach(() => {
     hover: "#666666",
     dim: "#777777",
   });
-  hostState.layout = () => ({ id: "root", children: [{ id: "center-stack", active: "tasks" }] });
+  hostState.layout = () => ({
+    id: "root",
+    children: [{ id: "main-content", active: "tasks-page" }],
+  });
   runs = [];
   hostState.run = (command, args) => runs.push([command, args]);
   runtime = setAgentConfigRuntime({ key: "bottom-navigation", argv: [] });
@@ -75,6 +79,7 @@ afterEach(() => {
 
 test("bottom navigation exposes stable labeled buttons with independent actions", () => {
   const root = nodeOf(new BottomNavigation().render());
+  assert.deepEqual(duplicateRecordedIds(root), []);
   assert.deepEqual(
     BUTTONS.map(([id]) => id),
     [
@@ -93,7 +98,7 @@ test("bottom navigation exposes stable labeled buttons with independent actions"
   }
   assert.deepEqual(runs, [
     ["orca-header.agent-settings", undefined],
-    ["layout.select", { stack: "center-stack", child: "tasks" }],
+    ["layout.select", { stack: "main-content", child: "tasks-page" }],
     ["app.settings", undefined],
     ["app.palette", undefined],
   ]);

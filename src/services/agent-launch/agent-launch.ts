@@ -1,3 +1,4 @@
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { run } from "herdr";
 import {
   SPECS,
@@ -134,6 +135,29 @@ export function getSelectedModel(
   return models?.find((model) => model.id === selectedModelId);
 }
 
+export function pickModel(
+  models: ModelEntry[],
+  wantedId: string | null | undefined,
+): ModelEntry | undefined {
+  return models.find((model) => model.id === wantedId) ?? models[0];
+}
+
+export function filterModelsByGroup(
+  models: ModelEntry[],
+  group: string | null | undefined,
+): ModelEntry[] {
+  return models.filter(
+    (model) => group === "all" || (model.group ?? (model.free ? "free" : "paid")) === group,
+  );
+}
+
+export function reconcileProviderId(
+  providers: Record<string, unknown>,
+  providerId: string,
+): string {
+  return providerId !== "none" && !providers[providerId] ? "none" : providerId;
+}
+
 export function buildCommandPreviewSignature({
   argv,
   values,
@@ -192,8 +216,8 @@ export function readValues(
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === "object" && !Array.isArray(value);
 
-const readText = (stored: unknown, fallback: unknown): unknown =>
-  typeof stored === "string" ? stored : fallback;
+const readText = (stored: unknown, defaultValue: unknown): unknown =>
+  typeof stored === "string" ? stored : defaultValue;
 
 function readChecklist(option: OptionSpec, stored: unknown): string[] {
   const known = new Set((option.items ?? []).map((item) => item.id));
@@ -206,14 +230,14 @@ function readSelect(
   id: string,
   option: OptionSpec,
   preset: Record<string, unknown>,
-  fallback: unknown,
+  defaultValue: unknown,
 ): unknown {
   if (id === "advisorModel" && preset.advisor === false) return "none";
   const stored = preset[id];
   const isKept =
     (typeof stored === "string" && option.choices?.includes(stored)) ||
     (option.source && typeof stored === "string");
-  return isKept ? stored : fallback;
+  return isKept ? stored : defaultValue;
 }
 
 export function presetOf(
@@ -249,7 +273,7 @@ function catalogGroup(model: Record<string, unknown>, free: boolean): string {
   return free ? "free" : "paid";
 }
 
-const DEFAULT_FALLBACK_EFFORT = "high";
+const DEFAULT_EFFORT = "high";
 
 const jsonObject = (stdout: string): Record<string, unknown> => {
   let parsed: unknown;
@@ -283,7 +307,7 @@ export const PARSERS: Record<string, ModelParser> = {
               (effort): effort is string => typeof effort === "string",
             )
           : [],
-        fallbackEffort: DEFAULT_FALLBACK_EFFORT,
+        fallbackEffort: DEFAULT_EFFORT,
         fast: Boolean(model.supportsFastMode),
       }));
     }
@@ -331,7 +355,7 @@ export const PARSERS: Record<string, ModelParser> = {
             Array.isArray(model.variants) && model.variants.length
               ? ["", ...model.variants.filter(isRecord).map((variant) => String(variant.id ?? ""))]
               : [],
-          fallbackEffort: DEFAULT_FALLBACK_EFFORT,
+          fallbackEffort: DEFAULT_EFFORT,
           free,
         };
       });
@@ -390,5 +414,9 @@ export function openAgentTab(
   space: { id: string; folder?: string } | undefined,
   argv: string[],
 ): void {
-  run("tab.new", { space: space?.id, ...(space?.folder ? { folder: space.folder } : {}), argv });
+  run(HERDR__COMMAND_ID.tabNew, {
+    space: space?.id,
+    ...(space?.folder ? { folder: space.folder } : {}),
+    argv,
+  });
 }

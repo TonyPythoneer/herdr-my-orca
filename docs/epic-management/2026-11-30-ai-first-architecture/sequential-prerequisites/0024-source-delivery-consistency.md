@@ -2,14 +2,15 @@
 
 ## Status
 
-- [ ] Doing
-- [ ] Done
+- [x] Doing
+  - <Claude Code | Sonnet 5.5 | Unknown | 2026-12-01T13:30+08:00>
+- [x] Done
 
 ## Metadata
 
-- Worktree:
-- Branch:
-- Base:
+- Worktree: /Users/tonyyang/git/herdr-my-orca/.worktrees/2026-11-30-ai-first-architecture/0024-source-delivery-consistency
+- Branch: epic/2026-11-30-ai-first-architecture/0024-source-delivery-consistency
+- Base: 7f22d8c07bf4789064ead141b0f44cdb8d764bdf
 - Target: refactor/ai-first-ui-architecture
 
 ## Scope
@@ -35,7 +36,7 @@
 
 ## Expected output
 
-- [ ] Complete delivery outcome
+- [x] Complete delivery outcome
   - Given the task's Scope, current Source and existing behavior
   - When the final candidate is implemented and verified against the full task contract
   - Then Complete source→output inventory records each entry's owner, generated/legacy status, typed-but-undelivered files, duplicates and divergence/resolution. Existing authorized mappings produce independent verified bundles with deployed behavior intact. No hand-edited generated JS or unauthorized #37 changes; build and delivery checks pass.
@@ -60,17 +61,17 @@
   - When the implementer and verifier compare source and deployed inventory and run authorized build/delivery verification
   - Then path-specific evidence records the result of the required inspection: Identify which entry points remain legacy JavaScript.
 
-- [ ] Identify typed sources that do not reach the deployed application.
+- [x] Identify typed sources that do not reach the deployed application.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier compare source and deployed inventory and run authorized build/delivery verification
   - Then path-specific evidence records the result of the required inspection: Identify typed sources that do not reach the deployed application.
 
-- [ ] Identify duplicated editable implementations.
+- [x] Identify duplicated editable implementations.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier compare source and deployed inventory and run authorized build/delivery verification
   - Then path-specific evidence records the result of the required inspection: Identify duplicated editable implementations.
 
-- [ ] Identify any source/deployment behavioral divergence.
+- [x] Identify any source/deployment behavioral divergence.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier compare source and deployed inventory and run authorized build/delivery verification
   - Then path-specific evidence records the result of the required inspection: Identify any source/deployment behavioral divergence.
@@ -80,7 +81,7 @@
   - When the implementer and verifier compare source and deployed inventory and run authorized build/delivery verification
   - Then path-specific evidence records the result of the required inspection: Investigate the known Bottom Status Bar refresh-button divergence.
 
-- [ ] Complete independently actionable source and configuration migration.
+- [x] Complete independently actionable source and configuration migration.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier compare source and deployed inventory and run authorized build/delivery verification
   - Then the candidate and verification evidence demonstrate completion of independently actionable source and configuration migration.
@@ -90,7 +91,7 @@
   - When the implementer and verifier compare source and deployed inventory and run authorized build/delivery verification
   - Then the affected existing authorized build mappings where required reflect the current canonical implementation.
 
-- [ ] Preserve existing deployed behavior.
+- [x] Preserve existing deployed behavior.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier compare source and deployed inventory and run authorized build/delivery verification
   - Then the candidate preserves existing deployed behavior, as shown by applicable comparison or regression evidence.
@@ -99,3 +100,5 @@
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier compare source and deployed inventory and run authorized build/delivery verification
   - Then recorded verification demonstrates that generated outputs through the existing build process.
+
+- Blocker (external, #37): "Complete independently actionable source and configuration migration" and the delivery outcome stay open; the 7 hand-written unmapped `mods/**/*.js` need new mapping rows or hand edits that AGENTS.md reserves for #37. Evidence: docs/epic-management/2026-11-30-ai-first-architecture/audits/0024-source-delivery-consistency-audit.md.

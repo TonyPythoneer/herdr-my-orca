@@ -1,15 +1,7 @@
-import type { Status } from "herdr";
+import type { PaneInfo, SpaceInfo } from "herdr";
+import { AGENT_STATUS_ORDER } from "../../config/definitions/agent-status.js";
 
-export const STATUS = {
-  blocked: "blocked",
-  working: "working",
-  done: "done",
-  idle: "idle",
-} as const satisfies Record<Status, Status>;
-
-export const STATUS_ORDER = [STATUS.blocked, STATUS.working, STATUS.done, STATUS.idle] as const;
-
-export type AgentGroupStatus = (typeof STATUS_ORDER)[number];
+export type AgentGroupStatus = (typeof AGENT_STATUS_ORDER)[number];
 
 const LIVE_STATE = "live";
 
@@ -66,7 +58,7 @@ export function agentGroupSections(agentGroup: AgentGroupMembership): AgentGroup
     else byStatus.set(status, [t]);
   }
   const groups: AgentGroupSection[] = [];
-  for (const status of STATUS_ORDER) {
+  for (const status of AGENT_STATUS_ORDER) {
     const ms = byStatus.get(status);
     if (ms && ms.length) groups.push({ status, members: ms });
   }
@@ -77,4 +69,20 @@ export function agentGroupSignature(agentGroup: AgentGroupMembership): string {
   return agentGroupMembers(agentGroup)
     .map((t) => `${t.address}:${t.status}`)
     .join(",");
+}
+
+export const paneAddressOf = (
+  paneList: readonly PaneInfo[],
+  pane: string | undefined,
+): string | null => paneList.find((candidate) => candidate.pane === pane)?.terminal ?? null;
+
+export function paneIsGone(
+  paneList: readonly PaneInfo[],
+  spaceList: readonly SpaceInfo[],
+  pane: string | undefined,
+): boolean {
+  const found = paneList.find((candidate) => candidate.pane === pane);
+  if (!found) return true;
+  const space = spaceList.find((candidate) => candidate.tabs.some((tab) => tab.id === found.tab));
+  return !space?.tabs.find((tab) => tab.id === found.tab)?.active;
 }

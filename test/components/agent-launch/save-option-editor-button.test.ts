@@ -4,7 +4,7 @@ import {
   setAgentConfigRuntime,
 } from "../../support/agent-config-runtime.js";
 import { handler } from "../../support/agent-config-test-host.js";
-import { saveOptionEditorButton } from "../../../src/components/agent-launch/agent-config-view";
+import { saveOptionEditorButton } from "../../../src/components/agent-launch/option-editor.js";
 
 type Rec = { n: string; a: unknown[]; c: [string, unknown[]][] };
 
@@ -61,9 +61,9 @@ describe("save option editor button", () => {
     expect(callOf(node, "accessibility_label")?.[1]).toEqual(["Save"]);
     expect(callOf(node, "on_click")).toBeDefined();
     expect(hoverOf(node)).toEqual([]);
-    const glyph = node.c.find(([call]) => call === "child")?.[1][0] as Rec;
-    expect(glyph.n).toBe("svg");
-    expect(callOf(glyph, "size")?.[1]).toEqual([14]);
+    const icon = node.c.find(([call]) => call === "child")?.[1][0] as Rec;
+    expect(icon.n).toBe("svg");
+    expect(callOf(icon, "size")?.[1]).toEqual([14]);
   });
 
   it("uses the agent-settings id prefix in the settings surface", () => {

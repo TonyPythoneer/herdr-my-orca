@@ -6,3 +6,4 @@ export const DIFF_VIEWER__ROW_PADDING_PX = 12;
 export const DIFF_VIEWER__ROW_GAP_PX = 10;
 export const DIFF_VIEWER__ROW_GUTTER_WIDTH_PX = 34;
 export const DIFF_VIEWER__FONT_SIZE_PX = 11;
+export const DIFF_VIEWER__CLOSE_BUTTON_SIZE_PX = 22;

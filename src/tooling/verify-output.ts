@@ -90,7 +90,7 @@ export function compareViewport(
   label: string,
 ): void {
   compareExports(other, original, label);
-  for (const key of ["ROW", "FULL_ROWS", "VISIBLE_ROWS"])
+  for (const key of ["LIST_ITEM", "FULLY_VISIBLE_ITEM_COUNT", "VISIBLE_ITEM_COUNT"])
     assert.deepEqual(other[key], original[key], label);
   for (const count of [-1, 0, 1, 4, 5, 6, 100]) {
     assert.equal(other.scrolls(count), original.scrolls(count), label);
@@ -113,12 +113,12 @@ export function compareViewport(
 export function assertPlaceholderImports(code: string): void {
   assert.match(
     code,
-    /from ["']\.\/panel-motion\.js["']/,
+    /from ["']\.\/right-sidebar-motion\.js["']/,
     "placeholder import must resolve to its mod-local shared helper",
   );
   assert.doesNotMatch(
     code,
-    /(?:\.\.\/)+shared\/panel-motion/,
+    /(?:\.\.\/)+shared\/right-sidebar-motion/,
     "placeholder output must not import from the source tree",
   );
 }
@@ -281,7 +281,9 @@ async function main(): Promise<void> {
       delivery ? undefined : staged.artifacts,
     );
 
-    const piEntry = buildEntries.entries.find(({ id }) => id === "orca-agent-flyout-pi-provider");
+    const piEntry = buildEntries.entries.find(
+      ({ id }) => id === "orca-agent-launch-options-pi-provider",
+    );
     assert.ok(piEntry, "missing Pi provider build entry");
     const piArtifact = buildArtifact(piEntry, delivery);
     const piProvider = (await import(`${piArtifact.href}?verified=${Date.now()}`)).default as (
@@ -303,7 +305,7 @@ async function main(): Promise<void> {
     const originalPorts = await load(new URL(portsEntry.output, root));
     compareExports(portsModule, originalPorts, "status ports runtime output");
     console.log(
-      "Export shapes and configured runtime probes passed for typed sources, manifest outputs, and build entries.",
+      "Export shapes and configured runtime checks passed for typed sources, manifest outputs, and build entries.",
     );
   } finally {
     await rm(staged.root, { recursive: true, force: true });

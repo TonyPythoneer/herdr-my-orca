@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   formatTokens,
   parseClaudeStatusLine,
-  probeLocal,
+  checkLocalUsage,
 } from "../../../src/services/usage/local-usage.js";
 import {
   parseAntigravityOutput,
@@ -26,7 +26,7 @@ test("local windows retain legacy labels, model names and custom Codex durations
         : { api: { limits } },
     ),
   });
-  const [claude, codex] = await probeLocal(exec, new Set(["claude", "codex"]));
+  const [claude, codex] = await checkLocalUsage(exec, new Set(["claude", "codex"]));
   assert.deepEqual(
     claude.buckets.map((b) => b.label),
     ["5h", "wk", "Fable", "other"],

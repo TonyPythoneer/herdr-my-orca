@@ -1,5 +1,6 @@
 import { it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
+import { duplicateRecordedIds } from "../recorded-ids.js";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { Context, KeyEvent } from "gpui-kit";
@@ -221,6 +222,7 @@ async function record(scenario: Scenario): Promise<Record<string, unknown>> {
     first.menu.at = at;
     first.handlers.length = 0;
     const tree = first.menu.render() as unknown as Node;
+    assert.deepEqual(duplicateRecordedIds(tree.__node), []);
     (output.render as unknown[][]).push([hash(tree.__node), first.menu.at]);
   }
   output.keys = [];
@@ -316,6 +318,28 @@ it("passes absent overlay props through direct choice, keyboard selection and cl
     ["closeOverlay", undefined],
     ["run", "pane.split", { direction: "right", pane: undefined }],
   ]);
+});
+
+it("split choices in one render dispatch only their own direction", async () => {
+  const effects: unknown[][] = [];
+  const { menu, cx, handlers } = start(SCENARIOS["two panes, target given"], effects);
+  handlers.length = 0;
+  const tree = menu.render() as unknown as Node;
+  assert.deepEqual(duplicateRecordedIds(tree.__node), []);
+  const clicks = handlers.filter(([name]) => name === "on_click").map(([, handler]) => handler);
+  assert.ok(clicks.length > 1);
+  for (const [index, direction] of [
+    [0, "right"],
+    [2, "down"],
+  ] as const) {
+    effects.length = 0;
+    clicks[index]({}, cx);
+    await settle([]);
+    assert.deepEqual(
+      effects.filter(([name]) => name === "run"),
+      [["run", "pane.split", { direction, pane: "b" }]],
+    );
+  }
 });
 
 it("passes folder prompts, cancellation and deferred folder selection through the picker", async () => {

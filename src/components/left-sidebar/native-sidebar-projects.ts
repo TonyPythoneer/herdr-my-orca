@@ -1,7 +1,21 @@
-// Derived from Herdr App's defaults/mods/spaces/main.js (Apache-2.0, Copyright Herdr App authors).
 // Modified for herdr-orca; see LICENSE and NOTICE.
 
+import { SIDEBAR_PROJECTS__SHARED_ASSET_PATHS } from "../../config/definitions/sidebar-projects-assets.js";
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
+import { MOD__ORCA_CONTEXT_MENU_ID } from "../../config/definitions/mod-ids.js";
 import {
+  LAYOUT__MAIN_CONTENT_ID,
+  LAYOUT__TERMINAL_PAGE_ID,
+} from "../../config/definitions/layout-ids.js";
+import {
+  SIDEBAR_PROJECTS__MAX_RETAINED_OPERATIONS_COUNT,
+  SIDEBAR_PROJECTS__NEW_CHECK_INTERVAL_MS,
+  SIDEBAR_PROJECTS__SAVED_CHECK_INTERVAL_MS,
+  SIDEBAR_PROJECTS__STALE_CHECK_TTL_MS,
+  SIDEBAR_PROJECTS__WORKSPACE_REFRESH_INTERVAL_MS,
+} from "../../config/system-settings/sidebar-projects-policy.js";
+import {
+  // Derived from Herdr App's defaults/mods/spaces/main.js (Apache-2.0, Copyright Herdr App authors).
   View,
   div,
   svg,
@@ -11,6 +25,7 @@ import {
   type Element,
   type Entity,
   type NativeElement,
+  type Task,
 } from "gpui-kit";
 import { v_flex, h_flex, Scrollbar } from "gpui-base";
 import {
@@ -20,7 +35,6 @@ import {
   agents,
   run,
   openOverlay,
-  exec,
   hc,
   notify,
   theme,
@@ -34,24 +48,33 @@ import {
   type AgentInfo,
   type SpaceInfo,
 } from "herdr";
+import { tint, ensureAvatar, avatarFile } from "../../services/projects/project.js";
+import { repositoryLogoIcon } from "./repository-logo-icon.js";
 import {
-  tint,
-  parseRemote,
-  avatarUrlFor,
-  ensureAvatar,
-  avatarFile,
-  type RemoteRepo,
-} from "../../services/projects/project.js";
-import { repoMark } from "./project-mark.js";
+  isFolderMissing,
+  listPullRequests,
+  listRepositoryWorktrees,
+  openUrl,
+  readBranchStatus,
+  readGitInfo,
+  reviewFromPullRequests,
+} from "../../services/projects/git-identity.js";
 
 import { getProjectGroupHeaderPaddingLeft } from "./indentation.js";
-import { tip, tipMark } from "./tip.js";
-import { stopsInit, stop, focusRoot, enter, within, onStop, type FocusState } from "./focus.js";
+import { tip, tipIcon } from "./tip.js";
+import {
+  stopsInit,
+  stop,
+  focusRoot,
+  enter,
+  within,
+  focusedStopId,
+  type FocusState,
+} from "./focus.js";
 import {
   parseWorktreeList,
   place,
   where,
-  base,
   readPair as readRawPair,
   foldKey,
   projectWorktreePlan,
@@ -67,7 +90,7 @@ import {
   type RowDescriptor,
 } from "../../services/worktrees/worktree-plan.js";
 import { workspaceCard } from "./workspace-card.js";
-import { agentSettingsOpen, agentRailOwner, leftSidebarAgentRail } from "./sidebar-agent-rail.js";
+import { agentSettingsOpen, agentListOwner, leftSidebarAgentList } from "./agent-list-host.js";
 import { stored, workspaceOptions } from "../../services/projects/storage.js";
 import {
   loadReviewCache,
@@ -77,7 +100,7 @@ import {
   BRANCH_PR_LOOKUP_PAGE_SIZE,
   type ReviewCache,
 } from "../../services/source-control/review-store.js";
-import type { AgentListOwner } from "./agent-rail-view.js";
+import type { AgentListOwner } from "./agent-list-view.js";
 import { themeColor } from "../../primitives/theme-color.js";
 import type {
   Review,
@@ -105,22 +128,6 @@ import {
 } from "../../config/definitions/ui-ids/sidebar-projects-ids.js";
 import { SIDEBAR_ANIMATION__CONTENT_TRANSLATE_X_PX } from "../../config/ui-settings/sidebar-animation.js";
 
-const FALLBACK = 60000;
-
-const MAX_RETAINED_OPERATIONS = 16;
-
-type RemoteIdentity = { baseRepo: string | null; head: string | null; owner: string | null };
-type GitIdentity = { topDir: string; commonDir: string; name: string };
-type PullRequest = {
-  number?: number;
-  title?: string | null;
-  state?: string;
-  merged_at?: string | null;
-  draft?: boolean;
-  html_url?: string;
-  head?: { repo?: { owner?: { login?: string } | null } | null; user?: { login?: string } | null };
-  user?: { login?: string } | null;
-};
 type RetainedData = SidebarRowData;
 type RetainedRow = SidebarHeldRow;
 type RemoteMachine = {
@@ -219,134 +226,6 @@ function sidebarFrame(inner: Element): NativeElement {
     );
 }
 
-async function readGitIdentity(cwd: string, on: string | null): Promise<GitIdentity> {
-  const top = await exec("git", ["rev-parse", "--show-toplevel"], { cwd, on });
-  const topDir = top.stdout.trim();
-  const common = await exec("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], {
-    cwd,
-    on,
-  });
-  const commonDir = common.stdout.trim();
-  if (top.code !== 0 || common.code !== 0 || !topDir || !commonDir)
-    throw new Error("Incomplete git identity");
-  const name = commonDir.endsWith("/.git")
-    ? base(commonDir.slice(0, -5))
-    : base(commonDir).replace(/\.git$/, "");
-  return { topDir, commonDir, name };
-}
-
-async function forkParent(
-  origin: RemoteRepo,
-  cwd: string,
-): Promise<{ owner: string; repo: string } | null> {
-  const q = await exec(
-    "gh",
-    ["repo", "view", `${origin.owner}/${origin.repo}`, "--json", "isFork,parent"],
-    { cwd },
-  ).catch(() => null);
-  if (q?.code !== 0) return null;
-  const d = JSON.parse(q.stdout);
-  const owner = d?.parent?.owner?.login;
-  const repo = d?.parent?.name;
-  return d?.isFork && owner && repo ? { owner, repo } : null;
-}
-
-async function fillRemoteIdentity(
-  found: RemoteIdentity,
-  cwd: string,
-  on: string | null,
-): Promise<void> {
-  const origin = await exec("git", ["remote", "get-url", "origin"], { cwd, on });
-  const o = origin.code === 0 ? parseRemote(origin.stdout) : null;
-  if (!o) return;
-  found.head = o.owner;
-  const u = await upstreamRemote(cwd, on);
-  found.baseRepo = `${(u ?? o).owner}/${(u ?? o).repo}`;
-  let slug = u && !(u.owner === o.owner && u.repo === o.repo) ? u : null;
-
-  const parent = !slug && !on ? await forkParent(o, cwd) : null;
-  if (parent) {
-    slug = { host: o.host, owner: parent.owner, repo: parent.repo };
-
-    found.baseRepo = `${parent.owner}/${parent.repo}`;
-  }
-  found.owner = avatarOwner(o, slug);
-}
-
-function avatarOwner(origin: RemoteRepo, slug: RemoteRepo | null): string | null {
-  return avatarUrlFor(slug && slug.repo !== origin.repo ? origin : (slug ?? origin));
-}
-
-async function upstreamRemote(cwd: string, on: string | null): Promise<RemoteRepo | null> {
-  const up = await exec("git", ["remote", "get-url", "upstream"], { cwd, on }).catch(() => null);
-  return up?.code === 0 ? parseRemote(up.stdout) : null;
-}
-
-async function readRemoteIdentity(cwd: string, on: string | null): Promise<RemoteIdentity> {
-  const found: RemoteIdentity = { baseRepo: null, head: null, owner: null };
-  try {
-    await fillRemoteIdentity(found, cwd, on);
-  } catch {}
-  return found;
-}
-
-function branchOf(status: string): string | null {
-  let branch = null;
-  for (const line of status.split("\n")) {
-    if (line.startsWith("# branch.head ")) branch = line.slice(14);
-  }
-  return branch;
-}
-
-async function readGitInfo(
-  status: string,
-  cwd: string,
-  on: string | null,
-): Promise<{ info: GitInfo; commonDir: string }> {
-  const { topDir, commonDir, name } = await readGitIdentity(cwd, on);
-  const { baseRepo, head, owner } = await readRemoteIdentity(cwd, on);
-  const info: GitInfo = {
-    name,
-    top: topDir,
-    branch: branchOf(status),
-    owner,
-    base: baseRepo,
-    head,
-    repo: JSON.stringify([on, commonDir]),
-    linked: commonDir !== `${topDir}/.git`,
-  };
-
-  const wt = await exec("git", ["worktree", "list", "--porcelain"], { cwd, on });
-  if (wt.code !== 0) throw new Error("Couldn't list git worktrees");
-  info.worktrees = parseWorktreeList(wt.stdout);
-  return { info, commonDir };
-}
-
-function pullRequestState(pr: PullRequest): string {
-  if (pr.merged_at) return "merged";
-  if (pr.draft) return "draft";
-  return String(pr.state ?? "").toLowerCase();
-}
-
-function reviewFromPullRequests(list: PullRequest[], head: string): Review | null {
-  const mine = list.filter((p) => {
-    const o = String(
-      p.head?.repo?.owner?.login ?? p.head?.user?.login ?? p.user?.login ?? "",
-    ).toLowerCase();
-    return o === String(head).toLowerCase();
-  });
-  const first = mine.find((p) => String(p.state ?? "").toLowerCase() === "open") ?? mine[0];
-  if (!first?.number) return null;
-  const review: Review = {
-    number: first.number,
-    title: first.title,
-    state: pullRequestState(first),
-  };
-
-  if (first.html_url) review.url = first.html_url;
-  return review;
-}
-
 function gitFacts(
   w: Workspace,
   g: GitInfo | null | undefined,
@@ -364,8 +243,11 @@ function isBusy(pane: PaneInfo): boolean {
 }
 
 function newSpaceIn(w: Workspace, g: GitInfo | null | undefined): void {
-  run("space.new", { folder: g?.top ?? w.folder, machine: w.machine ?? "" });
-  run("layout.select", { stack: "center-stack", child: "terminals" });
+  run(HERDR__COMMAND_ID.spaceNew, { folder: g?.top ?? w.folder, machine: w.machine ?? "" });
+  run(HERDR__COMMAND_ID.layoutSelect, {
+    stack: LAYOUT__MAIN_CONTENT_ID,
+    child: LAYOUT__TERMINAL_PAGE_ID,
+  });
 }
 
 const PR_ICONS = new Map<string, string>([
@@ -373,7 +255,7 @@ const PR_ICONS = new Map<string, string>([
   ["closed", "git-pull-request-closed"],
   ["draft", "git-pull-request-draft"],
 ]);
-const PR_TONES = new Map<string, Color>([
+const PULL_REQUEST_STATUS_COLORS = new Map<string, Color>([
   ["merged", "#c084fcb3"],
   ["open", "#10b981cc"],
   ["draft", "#acacac80"],
@@ -390,7 +272,7 @@ export default class Spaces extends View implements SidebarCardOwner {
   retainedPending!: Map<string, RetainedData>;
   retainedSynced!: Map<string, RetainedData> | null;
   ownerCx!: AsyncContext;
-  agentRail!: AgentListOwner;
+  agentList!: AgentListOwner;
   menuKey!: string | null;
   foldedRepos!: Set<string>;
   git!: Record<string, GitInfo | null>;
@@ -409,29 +291,34 @@ export default class Spaces extends View implements SidebarCardOwner {
   refreshingAll!: boolean;
   missingFolders!: Set<string>;
   savedChecked!: Set<string>;
-  pressed!: string | null;
-  over!: string | null;
+  pressedWorkspaceId!: string | null;
+  dropTargetWorkspaceId!: string | null;
   listHover!: boolean;
   machines!: RemoteMachine[];
   reconnecting!: Record<string, MachineRuntimeState>;
   folded!: Set<string | null>;
   expandedAgents!: Set<string | undefined>;
   unread!: Set<string | undefined>;
-  laneHot!: string | null;
-  hot!: string | null;
+  statusIndicatorColumnHot!: string | null;
+  hoveredTipId!: string | null;
   hoveredRepo!: string | null;
   retainedKeyboardMode!: boolean;
   retainedFocus!: string | null;
   rowIndex!: Map<string, number>;
   statusSeen!: StatusSnapshot | null;
   closed!: boolean;
+  refreshTimers!: Task[];
+  refreshTimer!: Task | null;
   plan!: ReturnType<typeof projectWorktreePlan>;
-  overMachine!: string | null;
+  hoveredMachineId!: string | null;
   activeReviewSignature!: string;
   renderPlan!: RowDescriptor[];
   renderPlanSignature!: string;
 
   init(_props: Record<string, unknown> | undefined, cx: AsyncContext): void {
+    this.closed = false;
+    this.refreshTimers = [];
+    this.refreshTimer = null;
     this.initRetainedRows(cx);
     this.listenForCommands(cx);
     this.restoreWorkspaceState();
@@ -443,13 +330,14 @@ export default class Spaces extends View implements SidebarCardOwner {
     this.retainedRows = new Map();
     this.retainedPending = new Map();
     this.ownerCx = cx;
-    this.agentRail = agentRailOwner();
+    this.agentList = agentListOwner();
   }
 
   listenForCommands(cx: AsyncContext): void {
     cx.spawn(async (taskCx) => {
-      for (;;) {
+      while (!this.closed) {
         const cmd = await nextCommand();
+        if (this.closed) return;
 
         if (cmd === "focus") {
           this.menuKey = null;
@@ -490,10 +378,10 @@ export default class Spaces extends View implements SidebarCardOwner {
 
     this.missingFolders = new Set();
     this.savedChecked = new Set();
-    this.pressed = null;
+    this.pressedWorkspaceId = null;
 
     this.menuKey = null;
-    this.over = null;
+    this.dropTargetWorkspaceId = null;
 
     this.listHover = false;
     this.machines = [];
@@ -510,17 +398,25 @@ export default class Spaces extends View implements SidebarCardOwner {
     this.expandedAgents = new Set(stored("agents.expanded", []));
 
     this.unread = new Set(stored("spaces.unread.v1", []));
-    this.laneHot = null;
+    this.statusIndicatorColumnHot = null;
   }
 
   startWorkspaceRefresh(cx: AsyncContext): void {
     this.refreshMachines(cx);
-    cx.timer.every(15000, (timerCx) => this.refreshMachines(timerCx));
-    cx.timer.every(15000, (timerCx) => {
-      void this.checkSaved(timerCx);
-    });
+    this.refreshTimers.push(
+      cx.timer.every(SIDEBAR_PROJECTS__WORKSPACE_REFRESH_INTERVAL_MS, (timerCx) =>
+        this.refreshMachines(timerCx),
+      ),
+    );
+    this.refreshTimers.push(
+      cx.timer.every(SIDEBAR_PROJECTS__SAVED_CHECK_INTERVAL_MS, (timerCx) => {
+        void this.checkSaved(timerCx);
+      }),
+    );
 
-    cx.timer.every(250, (timerCx) => this.checkNew(timerCx));
+    this.refreshTimer = cx.timer.every(SIDEBAR_PROJECTS__NEW_CHECK_INTERVAL_MS, (timerCx) =>
+      this.checkNew(timerCx),
+    );
   }
 
   notify(_cx: Context | null): void {
@@ -535,7 +431,7 @@ export default class Spaces extends View implements SidebarCardOwner {
     let changed = false;
     for (const [key, held] of this.retainedRows) {
       if (!this.retainedPending.has(key)) {
-        if (++operations > MAX_RETAINED_OPERATIONS) return changed;
+        if (++operations > SIDEBAR_PROJECTS__MAX_RETAINED_OPERATIONS_COUNT) return changed;
         held.entity.release();
         this.retainedRows.delete(key);
         changed = true;
@@ -544,14 +440,14 @@ export default class Spaces extends View implements SidebarCardOwner {
     for (const [key, data] of this.retainedPending) {
       const held = this.retainedRows.get(key);
       if (!held) {
-        if (++operations > MAX_RETAINED_OPERATIONS) return changed;
+        if (++operations > SIDEBAR_PROJECTS__MAX_RETAINED_OPERATIONS_COUNT) return changed;
         this.retainedRows.set(key, {
           signature: data.signature,
           entity: newWorkspaceRow(cx, { owner: this, key }),
         });
         changed = true;
       } else if (held.signature !== data.signature) {
-        if (++operations > MAX_RETAINED_OPERATIONS) return changed;
+        if (++operations > SIDEBAR_PROJECTS__MAX_RETAINED_OPERATIONS_COUNT) return changed;
         held.entity.set_props({ owner: this, key });
         held.signature = data.signature;
         changed = true;
@@ -566,7 +462,7 @@ export default class Spaces extends View implements SidebarCardOwner {
   }
 
   refreshRetained(): void {
-    const focused = onStop(this);
+    const focused = focusedStopId(this);
     const keyboardMode = (this.retainedKeyboardMode = Boolean(shared("t3-focus")));
     for (const data of this.retainedPending.values())
       data.signature = this.rowSignature(data, focused, keyboardMode);
@@ -575,7 +471,7 @@ export default class Spaces extends View implements SidebarCardOwner {
 
   rowSignature(
     { r, t, mine, groupBy, sortBy }: RetainedData,
-    focused = onStop(this),
+    focused = focusedStopId(this),
     keyboardMode = Boolean(shared("t3-focus")),
   ): string {
     const key = r.w.id;
@@ -601,14 +497,17 @@ export default class Spaces extends View implements SidebarCardOwner {
       this.foldedRepos.has(fold),
       this.expandedAgents.has(key),
       this.unread.has(key),
-      this.hot?.endsWith(key) ? this.hot : null,
+      this.hoveredTipId?.endsWith(key) ? this.hoveredTipId : null,
       this.hoveredRepo === fold,
       this.menuKey === fold,
-      this.laneHot === key,
-      this.pressed === key,
-      this.over === key,
-      this.over === key
-        ? [this.pressed, this.pressed ? this.rowIndex?.get(this.pressed) : undefined]
+      this.statusIndicatorColumnHot === key,
+      this.pressedWorkspaceId === key,
+      this.dropTargetWorkspaceId === key,
+      this.dropTargetWorkspaceId === key
+        ? [
+            this.pressedWorkspaceId,
+            this.pressedWorkspaceId ? this.rowIndex?.get(this.pressedWorkspaceId) : undefined,
+          ]
         : null,
       keyboardMode,
       this.fs.keyboard,
@@ -634,6 +533,10 @@ export default class Spaces extends View implements SidebarCardOwner {
   }
 
   close(): void {
+    for (const timer of this.refreshTimers) timer.cancel();
+    this.refreshTimers = [];
+    this.refreshTimer?.cancel();
+    this.refreshTimer = null;
     for (const { entity } of this.retainedRows.values()) entity.release();
     this.retainedRows.clear();
     this.closed = true;
@@ -642,14 +545,15 @@ export default class Spaces extends View implements SidebarCardOwner {
   }
 
   async checkSaved(cx: AsyncContext): Promise<void> {
+    if (this.closed) return;
     const saved = stored("projects.saved.v1", []);
     const unseen = saved.filter((folder) => !this.savedChecked.has(folder));
     if (!unseen.length) return;
     let changed = false;
     for (const folder of unseen) {
       this.savedChecked.add(folder);
-      const r = await exec("test", ["-d", folder]).catch(() => null);
-      const missing = r ? r.code !== 0 : false;
+      const missing = await isFolderMissing(folder);
+      if (this.closed) return;
       if (missing !== this.missingFolders.has(folder)) {
         if (missing) this.missingFolders.add(folder);
         else this.missingFolders.delete(folder);
@@ -660,6 +564,7 @@ export default class Spaces extends View implements SidebarCardOwner {
   }
 
   checkNew(cx: AsyncContext): void {
+    if (this.closed) return;
     const now = Date.now();
     const sp = spaces();
     const due = this.due(now, sp, panes());
@@ -669,7 +574,7 @@ export default class Spaces extends View implements SidebarCardOwner {
       this.notify(cx);
     }
 
-    this.settleRows(cx);
+    this.stabilizeRows(cx);
 
     const now2 = {
       spaces: sp.map((s) => `${s.id}:${s.status}`).join(","),
@@ -700,7 +605,7 @@ export default class Spaces extends View implements SidebarCardOwner {
     this.at = at;
     this.addFinishedCommands(due, { sp, ps, at, keys });
     this.addReturningHosts(due, keys);
-    if (window()?.active) this.addStaleFallbacks(due, keys, now);
+    if (window()?.active) this.addStaleRechecks(due, keys, now);
     return due;
   }
 
@@ -731,10 +636,14 @@ export default class Spaces extends View implements SidebarCardOwner {
     }
   }
 
-  addStaleFallbacks(due: Set<string>, keys: Set<string>, now: number): void {
+  addStaleRechecks(due: Set<string>, keys: Set<string>, now: number): void {
     for (const k of keys) {
       const asks = k in this.git || this.unsure.has(k);
-      if (asks && !this.folded.has(readPair(k)[0]) && now - (this.checked[k] ?? 0) > FALLBACK)
+      if (
+        asks &&
+        !this.folded.has(readPair(k)[0]) &&
+        now - (this.checked[k] ?? 0) > SIDEBAR_PROJECTS__STALE_CHECK_TTL_MS
+      )
         due.add(k);
     }
   }
@@ -748,15 +657,17 @@ export default class Spaces extends View implements SidebarCardOwner {
   }
 
   refreshMachines(cx: AsyncContext): void {
+    if (this.closed) return;
     cx.spawn(async (taskCx) => {
       try {
         const r = await hc(["machine", "ls", "--json"]);
+        if (this.closed) return;
         if (r.code === 0)
           this.machines = (
             (JSON.parse(r.stdout) as { machines?: RemoteMachine[] }).machines ?? []
           ).filter((machine) => !machine.temporary);
       } catch {}
-      this.notify(taskCx);
+      if (!this.closed) this.notify(taskCx);
     });
   }
 
@@ -814,6 +725,7 @@ export default class Spaces extends View implements SidebarCardOwner {
   }
 
   refreshAll(cx: AsyncContext): void {
+    if (this.closed) return;
     this.refreshingAll = true;
     this.refreshGit(
       new Set([...spaces().map((s) => where(s, panes())), ...Object.keys(this.git)]),
@@ -861,19 +773,7 @@ export default class Spaces extends View implements SidebarCardOwner {
     const stillCurrent = () => !this.closed && this.checked[key] === started;
     this.unsure.delete(key);
     try {
-      const r = await exec(
-        "git",
-        [
-          "--no-optional-locks",
-          "-c",
-          "core.fsmonitor=false",
-          "status",
-          "--porcelain=v2",
-          "--branch",
-          "--untracked-files=no",
-        ],
-        { cwd, on },
-      );
+      const r = await readBranchStatus(cwd, on);
       if (!stillCurrent()) return;
       if (r.code !== 0) return await this.checkFailed(key, cached, on, stillCurrent, r.stderr);
       if (!cwd) return;
@@ -923,11 +823,7 @@ export default class Spaces extends View implements SidebarCardOwner {
     if (!cached?.linked) return;
     try {
       const repoDirectory = readPair(cached.repo)[1];
-      const wt = await exec(
-        "git",
-        ["--git-dir", repoDirectory ?? "", "worktree", "list", "--porcelain"],
-        { on },
-      );
+      const wt = await listRepositoryWorktrees(repoDirectory ?? "", on);
       if (wt.code === 0 && stillCurrent()) {
         const worktrees = parseWorktreeList(wt.stdout);
         for (const entry of Object.values(this.git))
@@ -1003,8 +899,7 @@ export default class Spaces extends View implements SidebarCardOwner {
         const q =
           `repos/${owner}/${repo}/pulls?head=${encodeURIComponent(`${head}:${branch}`)}` +
           `&state=all&per_page=${BRANCH_PR_LOOKUP_PAGE_SIZE}`;
-        const r = await exec("gh", ["api", q], { cwd });
-        const list = (r.code === 0 ? JSON.parse(r.stdout || "[]") : []) as PullRequest[];
+        const list = await listPullRequests(q, cwd);
         this.setPr(key, reviewFromPullRequests(list, head));
       } catch {
         this.setPr(key, null);
@@ -1025,7 +920,7 @@ export default class Spaces extends View implements SidebarCardOwner {
     const path = s ? place(s, panes()) : (g?.top ?? w.folder ?? null);
 
     openOverlay({
-      mod: "orca-context-menu",
+      mod: MOD__ORCA_CONTEXT_MENU_ID,
       kind: "popup",
       width: 208,
       height: 320,
@@ -1062,7 +957,7 @@ export default class Spaces extends View implements SidebarCardOwner {
     return plan.visibleRows;
   }
 
-  settleRows(cx: AsyncContext): void {
+  stabilizeRows(cx: AsyncContext): void {
     const out = this.ordered();
     const keys = activeReviewKeys(out);
     const signature = JSON.stringify(keys);
@@ -1126,8 +1021,8 @@ export default class Spaces extends View implements SidebarCardOwner {
 
   glow(id: string): (on: boolean, cx: Context) => void {
     return (on, cx) => {
-      if (on) this.hot = id;
-      else if (this.hot === id) this.hot = null;
+      if (on) this.hoveredTipId = id;
+      else if (this.hoveredTipId === id) this.hoveredTipId = null;
       this.notify(cx);
     };
   }
@@ -1226,8 +1121,8 @@ export default class Spaces extends View implements SidebarCardOwner {
       .role("button")
       .accessibility_label(`${folded ? "Expand" : "Collapse"} ${m ?? "This computer"}`)
       .on_hover((on, cx) => {
-        if (on) this.overMachine = machineId;
-        else if (this.overMachine === machineId) this.overMachine = null;
+        if (on) this.hoveredMachineId = machineId;
+        else if (this.hoveredMachineId === machineId) this.hoveredMachineId = null;
         this.notify(cx);
       })
       .on_click((_e, cx) => {
@@ -1275,13 +1170,13 @@ export default class Spaces extends View implements SidebarCardOwner {
           .child(m ?? "This computer"),
       )
       .child(
-        tipMark(this, t, {
+        tipIcon(this, t, {
           id: `machine-state-${slug}`,
           triggerId: `${SIDEBAR_PROJECTS__MACHINE_STATE_ID_PREFIX}${slug}`,
           label: connected
             ? "Connected"
             : this.workspaceHostState(machine).replace(/^./, (c) => c.toUpperCase()),
-          mark: div()
+          statusIcon: div()
             .size(6)
             .rounded_full()
             .flex_none()
@@ -1335,7 +1230,7 @@ export default class Spaces extends View implements SidebarCardOwner {
             .flex()
             .items_center()
             .justify_center()
-            .opacity(this.overMachine === machineId ? 1 : 0)
+            .opacity(this.hoveredMachineId === machineId ? 1 : 0)
             .child(
               svg(
                 sharedAsset(`mods/orca-sidebar-projects/chevron-${folded ? "right" : "down"}.svg`),
@@ -1367,7 +1262,7 @@ export default class Spaces extends View implements SidebarCardOwner {
       )
       .child(
         tip({
-          hot: this.hot,
+          hoveredTipId: this.hoveredTipId,
           t,
           id,
           label: `Connect ${m}`,
@@ -1397,7 +1292,7 @@ export default class Spaces extends View implements SidebarCardOwner {
     const id = `machine-add-${m ?? "local"}`;
     const triggerId = `${SIDEBAR_PROJECTS__MACHINE_ADD_ID_PREFIX}${m ?? "local"}`;
     return tip({
-      hot: this.hot,
+      hoveredTipId: this.hoveredTipId,
       t,
       id,
       label: "New space here",
@@ -1414,20 +1309,24 @@ export default class Spaces extends View implements SidebarCardOwner {
           .items_center()
           .justify_center()
           .rounded(4)
-          .text_color(this.hot === id ? t.foreground : t.dim)
+          .text_color(this.hoveredTipId === id ? t.foreground : t.dim)
           .on_hover(this.glow(id))
           .role("button")
           .accessibility_label("New space here")
           .on_click((_e, cx) => {
             cx.stop_propagation();
-            run("space.new", { machine: m ?? "" });
-            run("layout.select", { stack: "center-stack", child: "terminals" });
+            run(HERDR__COMMAND_ID.spaceNew, { machine: m ?? "" });
+            run(HERDR__COMMAND_ID.layoutSelect, {
+              stack: LAYOUT__MAIN_CONTENT_ID,
+              child: LAYOUT__TERMINAL_PAGE_ID,
+            });
           })
           .child(svg("mods/orca-assets/plus--orca-float-workspace.svg").size(12)),
         { radius: 4 },
       ),
 
-      action: (spaces().find((s) => s.active)?.machine ?? null) === m ? "space.new" : null,
+      action:
+        (spaces().find((s) => s.active)?.machine ?? null) === m ? HERDR__COMMAND_ID.spaceNew : null,
     });
   }
 
@@ -1467,7 +1366,7 @@ export default class Spaces extends View implements SidebarCardOwner {
   ): NativeElement {
     const icon = PR_ICONS.get(pr.state) ?? "git-pull-request";
 
-    const tone = PR_TONES.get(pr.state) ?? "#acacacb3";
+    const tone = PULL_REQUEST_STATUS_COLORS.get(pr.state) ?? "#acacacb3";
 
     return div()
       .flex_none()
@@ -1477,7 +1376,7 @@ export default class Spaces extends View implements SidebarCardOwner {
       .pr(6)
       .child(
         tip({
-          hot: this.hot,
+          hoveredTipId: this.hoveredTipId,
           t,
           id: `pr-${id}`,
           label: `Open PR #${pr.number}`,
@@ -1520,8 +1419,7 @@ export default class Spaces extends View implements SidebarCardOwner {
   openPR(pr: Review, info: GitInfo | null | undefined): void {
     const url = this.prURL(pr, info);
     if (!url) return;
-    const opener = window()?.platform === "macos" ? "open" : "xdg-open";
-    exec(opener, [url]).catch((error) =>
+    openUrl(url, window()?.platform).catch((error) =>
       notify({
         title: `Failed to open PR #${pr.number}`,
         body: String(error?.message ?? error),
@@ -1536,7 +1434,7 @@ export default class Spaces extends View implements SidebarCardOwner {
 
   openGroupMenu(w: Workspace, g: GitInfo | null | undefined, groupSpaces: string[]): void {
     openOverlay({
-      mod: "orca-context-menu",
+      mod: MOD__ORCA_CONTEXT_MENU_ID,
       kind: "popup",
       width: 176,
       height: 248,
@@ -1587,7 +1485,7 @@ export default class Spaces extends View implements SidebarCardOwner {
           this.notify(cx);
         })
 
-        .child(repoMark(16, g?.owner ?? null))
+        .child(repositoryLogoIcon(16, g?.owner ?? null))
         .child(
           div()
             .min_w(0)
@@ -1799,8 +1697,11 @@ export default class Spaces extends View implements SidebarCardOwner {
       )
       .on_click((_e, clickCx) => {
         clickCx.spawn(async () => {
-          run("space.new", { folder });
-          run("layout.select", { stack: "center-stack", child: "terminals" });
+          run(HERDR__COMMAND_ID.spaceNew, { folder });
+          run(HERDR__COMMAND_ID.layoutSelect, {
+            stack: LAYOUT__MAIN_CONTENT_ID,
+            child: LAYOUT__TERMINAL_PAGE_ID,
+          });
         });
       })
       .child(svg("mods/orca-assets/folder--orca-sidebar-projects.svg").size(14).flex_none())
@@ -1834,17 +1735,17 @@ export default class Spaces extends View implements SidebarCardOwner {
   }
 
   render(cx: Context): Element {
-    return agentSettingsOpen() ? this.agentRailBody() : sidebarFrame(this.renderBody(cx));
+    return agentSettingsOpen() ? this.agentListBody() : sidebarFrame(this.renderBody(cx));
   }
 
-  agentRailBody(): NativeElement {
+  agentListBody(): NativeElement {
     const t = readSidebarTheme();
     return v_flex()
       .size_full()
       .min_h(0)
       .bg(t.surface)
       .text_size(13)
-      .child(leftSidebarAgentRail(this, t));
+      .child(leftSidebarAgentList(this, t));
   }
 
   renderBody(cx: Context): NativeElement {
@@ -1858,7 +1759,7 @@ export default class Spaces extends View implements SidebarCardOwner {
 
     const rows = this.ordered();
     this.retainedPending = new Map();
-    this.retainedFocus = onStop(this);
+    this.retainedFocus = focusedStopId(this);
     this.retainedKeyboardMode = Boolean(shared("t3-focus"));
 
     const colors = Object.fromEntries(
@@ -1919,7 +1820,7 @@ export default class Spaces extends View implements SidebarCardOwner {
           .inset_0()
           .overflow_y_scroll()
           .on_mouse_up("left", (_e, upCx) => {
-            this.pressed = this.over = null;
+            this.pressedWorkspaceId = this.dropTargetWorkspaceId = null;
             this.notify(upCx);
           })
           .on_hover((on, hoverCx) => {
@@ -1927,8 +1828,8 @@ export default class Spaces extends View implements SidebarCardOwner {
               this.listHover = on;
               this.notify(hoverCx);
             }
-            if (on || this.pressed === null) return;
-            this.pressed = this.over = null;
+            if (on || this.pressedWorkspaceId === null) return;
+            this.pressedWorkspaceId = this.dropTargetWorkspaceId = null;
             this.notify(hoverCx);
           })
           .child(this.workspaceListContent(t, cx, rows, savedRows)),
@@ -2035,20 +1936,9 @@ function newWorkspaceRow(cx: AsyncContext, props: WorkspaceRowProps): Entity {
   return entity;
 }
 
-const SHARED_ASSET_PATHS: Readonly<Record<string, string>> = Object.freeze({
-  "mods/orca-sidebar-projects/bell.svg": "mods/orca-assets/bell--orca-context-menu.svg",
-  "mods/orca-sidebar-projects/chevron-down.svg": "mods/orca-assets/chevron-down--orca-files.svg",
-  "mods/orca-sidebar-projects/chevron-right.svg":
-    "mods/orca-assets/chevron-right--orca-agent-settings.svg",
-  "mods/orca-sidebar-projects/ellipsis.svg": "mods/orca-assets/ellipsis--orca-pane-header.svg",
-  "mods/orca-sidebar-projects/folder-plus.svg":
-    "mods/orca-assets/folder-plus--orca-sidebar-projects.svg",
-  "mods/orca-sidebar-projects/folder.svg": "mods/orca-assets/folder--orca-sidebar-projects.svg",
-  "mods/orca-sidebar-projects/git-branch.svg": "mods/orca-assets/git-branch--orca-header.svg",
-  "mods/orca-sidebar-projects/plus.svg": "mods/orca-assets/plus--orca-float-workspace.svg",
-  "mods/orca-sidebar-projects/square-pen.svg":
-    "mods/orca-assets/square-pen--orca-sidebar-projects.svg",
-});
 function sharedAsset(path: string): string {
-  return SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
+  return (
+    SIDEBAR_PROJECTS__SHARED_ASSET_PATHS[path] ??
+    `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`
+  );
 }

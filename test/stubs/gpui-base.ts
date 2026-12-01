@@ -7,6 +7,7 @@ const callsByElement = new WeakMap<object, Call[]>();
 export const callsOf = (value: object): Call[] => callsByElement.get(value) ?? [];
 import { agentConfigRuntime } from "../support/agent-config-runtime.js";
 import { recordedElement } from "./gpui-recording.js";
+import { element } from "./gpui-kit.js";
 
 function builder(name: string, ...args: unknown[]): Builder {
   if (agentConfigRuntime()) return recordedElement(name, ...args) as unknown as Builder;
@@ -75,4 +76,5 @@ export const InputState = TextInputState;
 export const Textarea = { new: (state: TextInputState): Builder => builder("Textarea", state) };
 export const Input = { new: (state: TextInputState): Builder => builder("Input", state) };
 export const Scrollbar = { vertical: (id: string): Builder => builder("Scrollbar.vertical", id) };
+export const Button = { new: (id: string): Builder => element("Button").id(id) as Builder };
 export const HoverCard = { new: (id: string): Builder => builder("HoverCard", id) };

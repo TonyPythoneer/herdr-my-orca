@@ -5,7 +5,7 @@ import {
   currentInventory,
   detectFreebuff,
   fetchAgentCatalog,
-  freebuffProbeArgs,
+  freebuffCheckArgs,
   mergeInventory,
   refreshAgentCatalog,
 } from "../../../../src/services/agent-discovery/catalog.js";
@@ -95,7 +95,7 @@ test("inventory merging preserves catalog order and identity while refreshing in
   assert.equal(mergeInventory(null, inventory), inventory);
 });
 
-test("inventory expires after Herdr refreshes and invalid FreeBuff probes stay unavailable", async () => {
+test("inventory expires after Herdr refreshes and invalid FreeBuff checks stay unavailable", async () => {
   const inventory = { at: 1000, agents: host.agents };
   assert.equal(
     currentInventory(inventory, 1000 + NEW_TAB_MENU__INVENTORY_CACHE_TTL_MS - 1),
@@ -115,7 +115,7 @@ test("inventory expires after Herdr refreshes and invalid FreeBuff probes stay u
   assert.deepEqual(calls, [
     [
       "zsh",
-      freebuffProbeArgs(),
+      freebuffCheckArgs(),
       { timeout: NEW_TAB_MENU__AGENT_DISCOVERY_TIMEOUT_MS, on: "remote" },
     ],
   ]);

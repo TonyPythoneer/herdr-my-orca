@@ -30,6 +30,7 @@ import {
   SOURCE_CONTROL__COMMIT_REASON_TEXT_SIZE_PX,
 } from "../../config/ui-settings/source-control-layout.js";
 import {
+  SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_ID_PREFIX,
   SOURCE_CONTROL__COMMIT_ACTIONS_TRIGGER_ID,
   SOURCE_CONTROL__COMMIT_MESSAGE_INPUT_ID,
   SOURCE_CONTROL__COMMIT_PRIMARY_BUTTON_ID,
@@ -38,6 +39,10 @@ import { div, svg, type Context, type NativeElement } from "gpui-kit";
 import { v_flex, h_flex, Textarea } from "gpui-base";
 import { type CommitAction } from "../../services/source-control/commit-action.js";
 import type { Palette } from "./palette.js";
+import {
+  ORCA_CHANGES__COMMIT_MENU_CHEVRON_ASSET_PATH,
+  ORCA_CHANGES__PULL_REQUEST_ASSET_PATH,
+} from "../../config/definitions/orca-changes-assets.js";
 import { themeColor } from "../../primitives/theme-color.js";
 
 import type { ChangesHost } from "./changes-host.js";
@@ -147,43 +152,47 @@ export function commitActionsMenuTrigger(host: ChangesHost, t: Palette): NativeE
       eventCx.notify();
     })
     .child(
-      svg("mods/orca-assets/chevron-down--orca-agent-settings.svg")
+      svg(ORCA_CHANGES__COMMIT_MENU_CHEVRON_ASSET_PATH)
         .size(SOURCE_CONTROL__COMMIT_ICON_SIZE_PX)
         .text_color(themeColor(t.muted)),
     );
 }
 
-const PULL_REQUEST_ICON = "mods/orca-assets/git-pull-request.svg";
-
 function commitMenuSpecs(
   host: ChangesHost,
   canCommit: boolean,
 ): (ActionMenuItemSpec | "separator")[] {
-  const unavailable = (label: string, icon?: string): ActionMenuItemSpec => ({
+  const unavailable = (id: string, label: string, icon?: string): ActionMenuItemSpec => ({
+    id,
     label,
     enabled: false,
-    onClick: () => {},
+    onActivate: () => {},
     icon,
   });
   const online = Boolean(host.root);
   return [
-    { label: "Commit", enabled: canCommit, onClick: (cx) => host.runPrimary(cx) },
-    unavailable("Commit & Push · destination binding unavailable"),
+    { id: "commit", label: "Commit", enabled: canCommit, onActivate: (cx) => host.runPrimary(cx) },
+    unavailable("commit-and-push", "Commit & Push · destination binding unavailable"),
     "separator",
-    unavailable("Push · destination binding unavailable"),
-    unavailable("Force Push · destination binding unavailable"),
+    unavailable("push", "Push · destination binding unavailable"),
+    unavailable("force-push", "Force Push · destination binding unavailable"),
     {
+      id: "create-pr",
       label: "Create PR…",
       enabled: online,
-      onClick: (cx) => host.openCreatePrDialog(cx),
-      icon: PULL_REQUEST_ICON,
+      onActivate: (cx) => host.openCreatePrDialog(cx),
+      icon: ORCA_CHANGES__PULL_REQUEST_ASSET_PATH,
     },
-    unavailable("Push & Create PR · target unavailable", PULL_REQUEST_ICON),
-    { label: "Pull", enabled: online, onClick: (cx) => host.runPull(cx) },
-    unavailable("Sync · target unavailable"),
-    unavailable("Rebase · base unavailable"),
-    { label: "Fetch", enabled: online, onClick: (cx) => host.runFetch(cx) },
-    unavailable("Publish · target unavailable"),
+    unavailable(
+      "push-and-create-pr",
+      "Push & Create PR · target unavailable",
+      ORCA_CHANGES__PULL_REQUEST_ASSET_PATH,
+    ),
+    { id: "pull", label: "Pull", enabled: online, onActivate: (cx) => host.runPull(cx) },
+    unavailable("sync", "Sync · target unavailable"),
+    unavailable("rebase", "Rebase · base unavailable"),
+    { id: "fetch", label: "Fetch", enabled: online, onActivate: (cx) => host.runFetch(cx) },
+    unavailable("publish", "Publish · target unavailable"),
   ];
 }
 
@@ -217,18 +226,20 @@ export function commitActionMenuList(
 }
 
 export type ActionMenuItemSpec = {
+  id: string;
   label: string;
   enabled: boolean;
-  onClick: (eventCx: Context) => void;
+  onActivate: (eventCx: Context) => void;
   icon?: string;
 };
 
 export function actionMenuItem(
   host: ChangesHost,
   t: Palette,
-  { label, enabled, onClick, icon }: ActionMenuItemSpec,
+  { id, label, enabled, onActivate, icon }: ActionMenuItemSpec,
 ): NativeElement {
   return div()
+    .id(`${SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_ID_PREFIX}${id}`)
     .h(SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_HEIGHT_PX)
     .px(SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_PADDING_X_PX)
     .flex()
@@ -241,7 +252,7 @@ export function actionMenuItem(
     .on_click((_e, eventCx) => {
       if (!enabled) return;
       host.isCommitMenuOpen = false;
-      onClick(eventCx);
+      onActivate(eventCx);
     })
     .when(Boolean(icon), (e) =>
       e.child(

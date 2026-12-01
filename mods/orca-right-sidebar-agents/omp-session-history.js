@@ -1,3 +1,4 @@
+import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { AGENT } from "./agent-catalog.js";
 import { SESSION_HISTORY__HEAD_BYTES, SESSION_HISTORY__SCAN_COUNT, SESSION_HISTORY__SCAN_TIMEOUT_MS, SESSION_HISTORY__TAIL_BYTES } from "./session-history.js";
 import { exec, run } from "herdr";
@@ -23,7 +24,7 @@ const OMP_LABEL = "OMP";
 function resumeOmpSession(session) {
 	const args = { argv: [AGENT.omp, "--resume=" + session.path] };
 	if (session.cwd) args.folder = session.cwd;
-	run("terminal.open", args);
+	run(HERDR__COMMAND_ID.terminalOpen, args);
 }
 const OMP_LIST = `root="\${OMP_CODING_AGENT_DIR:-\${PI_CODING_AGENT_DIR:-\$HOME/.omp/agent}}"; case "\$root" in */sessions) ;; *) root="\$root/sessions" ;; esac; ls -1t "$root"/*/*.jsonl 2>/dev/null | head -n ${12}`;
 const OMP_READ = `head -c ${SESSION_HISTORY__HEAD_BYTES} "$1"; printf "\\n"; tail -c ${SESSION_HISTORY__TAIL_BYTES} "$1" | tail -n 2`;
@@ -89,7 +90,7 @@ function foldMessage(acc, message) {
 	const role = message.role;
 	if (role !== ROLE.user && role !== ROLE.assistant) return;
 	const text = messageText(message.content);
-	if (role === ROLE.user) acc.fallback ??= text;
+	if (role === ROLE.user) acc.firstUserMessageTitle ??= text;
 	else acc.model = message.model || acc.model;
 	if (text) acc.preview = {
 		role,
@@ -120,7 +121,7 @@ function parseOmpSession(path, content) {
 		model: null,
 		createdAt: null,
 		updatedAt: null,
-		fallback: null,
+		firstUserMessageTitle: null,
 		preview: null
 	};
 	for (const line of content.split("\n")) {
@@ -131,7 +132,7 @@ function parseOmpSession(path, content) {
 		id: acc.sessionId,
 		path,
 		cwd: acc.cwd,
-		title: acc.named?.title || acc.fallback || `${OMP_LABEL} ${acc.sessionId.slice(0, 8)}`,
+		title: acc.named?.title || acc.firstUserMessageTitle || `${OMP_LABEL} ${acc.sessionId.slice(0, 8)}`,
 		model: typeof acc.model === "string" ? acc.model : null,
 		updatedAt: acc.updatedAt ?? acc.createdAt,
 		preview: acc.preview

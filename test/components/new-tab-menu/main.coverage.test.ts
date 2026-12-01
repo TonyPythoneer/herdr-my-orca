@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import { InputState } from "gpui-base";
-import NewMenu from "../../../src/components/new-tab-menu/native-new-tab-menu.js";
+import NewTabMenu from "../../../src/components/new-tab-menu/native-new-tab-menu.js";
 import {
   NEW_TAB_MENU__BACK_TO_AGENT_LIST_ID,
   NEW_TAB_MENU__MODEL_PICKER_ID,
@@ -114,7 +114,7 @@ vi.mock("herdr", async (importOriginal) => {
 });
 
 const globals = globalThis as Globals;
-const FLYOUT_KEY = "orca-agent-flyout";
+const AGENT_LAUNCH_OPTIONS_SHARED_KEY = "orca-agent-launch-options";
 const MODELS_KEY = "new-menu.models.v1";
 const T = {} as never;
 
@@ -239,8 +239,8 @@ function context() {
   return { cx, jobs };
 }
 
-function readyMenu(agents: AgentRow[] | null): NewMenu {
-  const menu = new NewMenu();
+function readyMenu(agents: AgentRow[] | null): NewTabMenu {
+  const menu = new NewTabMenu();
   menu.catalog.state.agents = agents;
   menu.disabledReady = true;
   menu.herdrEnvReady = true;
@@ -261,7 +261,7 @@ function tree(value: unknown): Built[] {
   ];
 }
 
-function palette(menu: NewMenu): Built[] {
+function palette(menu: NewTabMenu): Built[] {
   return tree(menu.render());
 }
 
@@ -291,7 +291,7 @@ function opacityOf(node: Built): unknown {
   return node.calls.find(([name]) => name === "opacity")?.[1][0];
 }
 
-function labels(menu: NewMenu): string[] {
+function labels(menu: NewTabMenu): string[] {
   return menu.list().map((row) => row.label);
 }
 
@@ -310,7 +310,7 @@ function iconSources(nodes: Built[]): Array<[string, unknown]> {
     .map((node) => [node.name, node.args[0]]);
 }
 
-function probeAnswers(stdout: string): void {
+function checkAnswers(stdout: string): void {
   globals.__herdrExec = async (command) => {
     if (command !== "omp") throw new Error(`missing ${command}`);
     return { code: 0, stdout };
@@ -320,7 +320,7 @@ function probeAnswers(stdout: string): void {
 function hintFor(keys: string, platform: "linux" | "macos" = "linux"): string {
   host.keys = [{ section: "global", action: "orca-header.new-tab", keys }];
   globals.__herdrWindow = () => ({ platform });
-  return new NewMenu().createRows()[0].hint ?? "";
+  return new NewTabMenu().createRows()[0].hint ?? "";
 }
 
 test("a corrupt manager file keeps every agent enabled, and a remote machine ignores the local disabled list", async () => {
@@ -368,7 +368,7 @@ test("a fresh cached model list skips the probe, a stale one is probed, and an u
 });
 
 test("a successful probe fills the picker and is remembered for later, unless the picker has moved on", async () => {
-  probeAnswers('{"models":[{"selector":"p/m","name":"P M"}]}');
+  checkAnswers('{"models":[{"selector":"p/m","name":"P M"}]}');
   storage.data.set(MODELS_KEY, JSON.stringify({ other: { at: Date.now(), models: [] } }));
   const { cx, jobs } = context();
   const menu = readyMenu([]);
@@ -394,7 +394,7 @@ test("a successful probe fills the picker and is remembered for later, unless th
 });
 
 test("an unreadable or unwritable model cache does not stop a probed list from showing", async () => {
-  probeAnswers('{"models":[{"selector":"p/m","name":"P M"}]}');
+  checkAnswers('{"models":[{"selector":"p/m","name":"P M"}]}');
   storage.failRead = true;
   storage.failWrite = true;
   const { cx, jobs } = context();
@@ -437,7 +437,7 @@ test("local runs come from programs.json only for agents with a valid override",
 });
 
 test("New Terminal opens a tab in the active space, in its folder when it has one", () => {
-  const menu = new NewMenu();
+  const menu = new NewTabMenu();
   menu.createRows()[0].run?.();
   spaceList = [{ id: "t", active: true, folder: "", machine: null }];
   menu.createRows()[0].run?.();
@@ -464,7 +464,7 @@ test("the New Terminal hint spells each shortcut for the host platform", () => {
   assert.equal(hintFor("ctrl-k ctrl-j", "macos"), "⌃K ⌃J");
   assert.equal(hintFor("   "), "");
   host.keys = [];
-  assert.equal(new NewMenu().createRows()[0].hint, "");
+  assert.equal(new NewTabMenu().createRows()[0].hint, "");
 });
 
 test("hovering New Terminal shows its tip with the shortcut as keycaps, and leaving hides it", () => {
@@ -494,7 +494,7 @@ test("FreeBuff appears only when detected and launches its configured command, a
   menu.agentRows()[1].run?.();
   assert.deepEqual(runs, [
     ["tab.new", { space: "s", folder: "/repo", argv: ["env", "HERDR_ENV=1", "/opt/freebuff"] }],
-    ["layout.select", { stack: "center-stack", child: "agent-settings" }],
+    ["layout.select", { stack: "main-content", child: "agent-settings-page" }],
   ]);
   menu.freebuff = false;
   assert.deepEqual(
@@ -552,7 +552,7 @@ test("with more agents than fit, the bar pages with its arrows and the wheel, an
   assert.equal(menu.agentAt, 1);
 });
 
-test("hovering an arrow closes an open agent flyout and forgets the hovered agent", () => {
+test("hovering an arrow closes an open agent popup and forgets the hovered agent", () => {
   const { cx } = context();
   const menu = readyMenu([
     claude,
@@ -561,7 +561,7 @@ test("hovering an arrow closes an open agent flyout and forgets the hovered agen
     { key: "codex", installed: true },
     { key: "pi", installed: true },
   ]);
-  sharedValues.set(FLYOUT_KEY, { id: "ov-3", key: "claude" });
+  sharedValues.set(AGENT_LAUNCH_OPTIONS_SHARED_KEY, { id: "ov-3", key: "claude" });
   menu.hoverAgent = claude;
   const next = byLabel(tree(menu.agentBar(T)), "More agents");
   listener<Listener>(next, "on_hover")(false, cx);
@@ -569,10 +569,10 @@ test("hovering an arrow closes an open agent flyout and forgets the hovered agen
   listener<Listener>(next, "on_hover")(true, cx);
   assert.equal(menu.hoverAgent, null);
   assert.deepEqual(closedOverlays, ["ov-3"]);
-  assert.equal(sharedValues.get(FLYOUT_KEY), null);
+  assert.equal(sharedValues.get(AGENT_LAUNCH_OPTIONS_SHARED_KEY), null);
 });
 
-test("moving onto a configurable agent opens its flyout beside the bar, and moving onto a plain button closes it", () => {
+test("moving onto a configurable agent opens its popup beside the bar, and moving onto a plain button closes it", () => {
   const { cx } = context();
   const menu = readyMenu([claude]);
   const bar = tree(menu.agentBar(T));
@@ -586,7 +586,7 @@ test("moving onto a configurable agent opens its flyout beside the bar, and movi
   assert.equal(menu.hoverAgent, claude);
   assert.deepEqual(overlays, [
     {
-      mod: "orca-agent-flyout",
+      mod: "orca-agent-launch-options",
       kind: "window",
       width: 480,
       at: { x: 8, y: 97 },
@@ -602,7 +602,10 @@ test("moving onto a configurable agent opens its flyout beside the bar, and movi
       },
     },
   ]);
-  assert.deepEqual(sharedValues.get(FLYOUT_KEY), { id: "ov-1", key: "claude" });
+  assert.deepEqual(sharedValues.get(AGENT_LAUNCH_OPTIONS_SHARED_KEY), {
+    id: "ov-1",
+    key: "claude",
+  });
   const settings = listener<Listener>(
     byId(bar, NEW_TAB_MENU__OPEN_AGENT_SETTINGS_ID),
     "on_mouse_move",
@@ -613,7 +616,7 @@ test("moving onto a configurable agent opens its flyout beside the bar, and movi
   settings({ local_position: { x: 1, y: 1 }, bounds: { width: 36, height: 36 } }, cx);
   assert.equal(menu.hoverAgent, null);
   assert.deepEqual(closedOverlays, ["ov-1"]);
-  assert.equal(sharedValues.get(FLYOUT_KEY), null);
+  assert.equal(sharedValues.get(AGENT_LAUNCH_OPTIONS_SHARED_KEY), null);
   assert.equal(menu.at, 2);
 });
 
@@ -631,7 +634,7 @@ test("pointer moves without geometry leave the menu edge unset", () => {
   assert.equal(menu.menuEdge, null);
 });
 
-test("a click on a configurable agent closes the menu and opens its flyout in launch mode, only when it is installed here", () => {
+test("a click on a configurable agent closes the menu and opens its popup in launch mode, only when it is installed here", () => {
   const { cx } = context();
   propsValue = { overlay: "menu-ov" };
   const menu = readyMenu([claude]);
@@ -644,14 +647,14 @@ test("a click on a configurable agent closes the menu and opens its flyout in la
   assert.equal(overlays[0].props.launchNow, true);
   assert.equal(overlays[0].props.key, "claude");
   readyMenu([{ ...claude, installed: false }]).launchConfigured(claude);
-  new NewMenu().launchConfigured(claude);
+  new NewTabMenu().launchConfigured(claude);
   spaceList = [{ id: "s", active: true, machine: "box", folder: "/repo" }];
   readyMenu([claude]).launchConfigured(claude);
   assert.equal(overlays.length, 1);
 });
 
-test("a flyout for the same agent is not reopened on hover, and another agent's flyout replaces it", () => {
-  sharedValues.set(FLYOUT_KEY, { id: "ov-7", key: "claude" });
+test("a popup for the same agent is not reopened on hover, and another agent's popup replaces it", () => {
+  sharedValues.set(AGENT_LAUNCH_OPTIONS_SHARED_KEY, { id: "ov-7", key: "claude" });
   const menu = readyMenu([claude, gemini]);
   menu.hoverConfig(claude, false);
   menu.hoverConfig(claude, true);
@@ -661,28 +664,53 @@ test("a flyout for the same agent is not reopened on hover, and another agent's 
   assert.deepEqual(closedOverlays, ["ov-7"]);
   assert.equal(overlays.length, 1);
   assert.equal(overlays[0].props.launchNow, true);
-  assert.deepEqual(sharedValues.get(FLYOUT_KEY), { id: "ov-1", key: "claude" });
+  assert.deepEqual(sharedValues.get(AGENT_LAUNCH_OPTIONS_SHARED_KEY), {
+    id: "ov-1",
+    key: "claude",
+  });
   menu.hoverConfig(gemini, true);
   assert.deepEqual(closedOverlays, ["ov-7", "ov-1"]);
   assert.equal(overlays.length, 2);
   assert.equal(overlays[1].props.key, "gemini");
-  assert.deepEqual(sharedValues.get(FLYOUT_KEY), { id: "ov-2", key: "gemini" });
+  assert.deepEqual(sharedValues.get(AGENT_LAUNCH_OPTIONS_SHARED_KEY), {
+    id: "ov-2",
+    key: "gemini",
+  });
 });
 
-test("closing the flyout or the menu removes their overlays and clears the flyout record", () => {
+test("closing the popup or the menu removes their overlays and clears the popup record", () => {
   propsValue = { overlay: "menu-ov" };
   const menu = readyMenu([]);
   menu.closeAgentLaunchOptions();
   assert.deepEqual(closedOverlays, []);
-  assert.equal(sharedValues.has(FLYOUT_KEY), false);
-  sharedValues.set(FLYOUT_KEY, { id: "ov-4" });
+  assert.equal(sharedValues.has(AGENT_LAUNCH_OPTIONS_SHARED_KEY), false);
+  sharedValues.set(AGENT_LAUNCH_OPTIONS_SHARED_KEY, { id: "ov-4" });
   menu.closeAgentLaunchOptions();
   assert.deepEqual(closedOverlays, ["ov-4"]);
-  assert.equal(sharedValues.get(FLYOUT_KEY), null);
-  sharedValues.set(FLYOUT_KEY, { key: "codex" });
+  assert.equal(sharedValues.get(AGENT_LAUNCH_OPTIONS_SHARED_KEY), null);
+  sharedValues.set(AGENT_LAUNCH_OPTIONS_SHARED_KEY, { key: "codex" });
   menu.closeMenu();
   assert.deepEqual(closedOverlays, ["ov-4", "menu-ov"]);
-  assert.equal(sharedValues.get(FLYOUT_KEY), null);
+  assert.equal(sharedValues.get(AGENT_LAUNCH_OPTIONS_SHARED_KEY), null);
+});
+
+test("a left mouse down inside the palette stops propagation, and a mouse down outside closes the menu", () => {
+  const { cx } = context();
+  propsValue = { overlay: "menu-ov" };
+  const menu = readyMenu([claude]);
+  const root = palette(menu)[0];
+  let stopped = 0;
+  const down = root.calls.find(([key]) => key === "on_mouse_down");
+  assert.ok(down);
+  assert.equal(down[1][0], "left");
+  (down[1][1] as (event: unknown, cx: unknown) => void)(
+    {},
+    { ...cx, stop_propagation: () => (stopped += 1) },
+  );
+  assert.equal(stopped, 1);
+  assert.deepEqual(closedOverlays, []);
+  listener<Listener>(root, "on_mouse_down_out")({}, cx);
+  assert.deepEqual(closedOverlays, ["menu-ov"]);
 });
 
 test("the palette's keys and wheel move its highlight, other keys do nothing, and Escape closes the menu", () => {
@@ -897,7 +925,7 @@ test("the picker's wheel moves its highlight, hovering a model row highlights it
 
 test("typing in the search box filters the list and resets the highlight, and Enter runs the highlighted row", async () => {
   const { cx, jobs } = context();
-  const menu = new NewMenu();
+  const menu = new NewTabMenu();
   menu.init({}, cx as never);
   for (const job of jobs) await job(cx);
   const change = host.inputHandlers.get("change");

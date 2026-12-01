@@ -14,7 +14,7 @@
   "terminal_menu": "orca-context-menu",
   "children": [
     {
-      "id": "header",
+      "id": "header-tab-bar",
       "type": "block",
       "size": {
         "px": 32
@@ -35,7 +35,7 @@
         {
           "id": "floating-workspace",
           "content": {
-            "mod": "orca-float-workspace"
+            "mod": "orca-floating-workspace"
           },
           "edge": "bottom",
           "align": "end"
@@ -68,7 +68,7 @@
                       "resizable": false,
                       "children": [
                         {
-                          "id": "sidebar-top",
+                          "id": "left-sidebar-navigation",
                           "type": "block",
                           "content": {
                             "mod": "orca-workspace-settings"
@@ -78,7 +78,7 @@
                           }
                         },
                         {
-                          "id": "sidebar-projects",
+                          "id": "left-sidebar-projects",
                           "type": "block",
                           "size": {
                             "weight": 1
@@ -96,12 +96,12 @@
                   "type": "row",
                   "children": [
                     {
-                      "id": "center-stack",
+                      "id": "main-content",
                       "type": "stack",
-                      "active": "terminals",
+                      "active": "terminal-page",
                       "children": [
                         {
-                          "id": "terminals",
+                          "id": "terminal-page",
                           "type": "block",
                           "movable": false,
                           "content": {
@@ -122,21 +122,21 @@
                           }
                         },
                         {
-                          "id": "landing",
+                          "id": "welcome-page",
                           "type": "block",
                           "content": {
-                            "mod": "orca-landing"
+                            "mod": "orca-welcome-page"
                           }
                         },
                         {
-                          "id": "agent-settings",
+                          "id": "agent-settings-page",
                           "type": "block",
                           "content": {
                             "mod": "orca-agent-settings"
                           }
                         },
                         {
-                          "id": "model-providers",
+                          "id": "model-providers-page",
                           "type": "block",
                           "content": {
                             "mod": "orca-agent-settings",
@@ -146,7 +146,7 @@
                           }
                         },
                         {
-                          "id": "tasks",
+                          "id": "tasks-page",
                           "type": "block",
                           "content": {
                             "mod": "orca-tasks"
@@ -180,26 +180,26 @@
               }
             },
             {
-              "id": "right-sidebar-body",
+              "id": "right-sidebar-content",
               "type": "stack",
-              "active": "files",
+              "active": "right-sidebar-explorer",
               "children": [
                 {
-                  "id": "files",
+                  "id": "right-sidebar-explorer",
                   "type": "block",
                   "content": {
                     "mod": "orca-files"
                   }
                 },
                 {
-                  "id": "agents",
+                  "id": "right-sidebar-agent-sessions",
                   "type": "block",
                   "content": {
                     "mod": "orca-right-sidebar-agents"
                   }
                 },
                 {
-                  "id": "workspaces",
+                  "id": "right-sidebar-attached-worktrees",
                   "type": "block",
                   "content": {
                     "mod": "orca-right-sidebar-placeholders",
@@ -209,7 +209,7 @@
                   }
                 },
                 {
-                  "id": "pr-checks-tab",
+                  "id": "right-sidebar-pr-checks",
                   "type": "block",
                   "content": {
                     "mod": "orca-right-sidebar-placeholders",
@@ -219,14 +219,14 @@
                   }
                 },
                 {
-                  "id": "changes",
+                  "id": "right-sidebar-source-control",
                   "type": "block",
                   "content": {
                     "mod": "orca-changes"
                   }
                 },
                 {
-                  "id": "checks",
+                  "id": "right-sidebar-checks",
                   "type": "block",
                   "content": {
                     "mod": "orca-right-sidebar-placeholders",
@@ -236,7 +236,7 @@
                   }
                 },
                 {
-                  "id": "ports",
+                  "id": "right-sidebar-ports",
                   "type": "block",
                   "content": {
                     "mod": "orca-right-sidebar-placeholders",
@@ -272,21 +272,21 @@
           },
           "min": 121,
           "content": {
-            "mod": "orca-status-footer"
+            "mod": "orca-bottom-navigation"
           }
         },
         {
-          "id": "status-indicators",
+          "id": "bottom-status-bar",
           "type": "block",
           "size": {
             "weight": 12
           },
           "content": {
-            "mod": "orca-status-bar"
+            "mod": "orca-bottom-status-bar"
           }
         },
         {
-          "id": "ports-button",
+          "id": "bottom-ports",
           "type": "block",
           "size": {
             "px": 46

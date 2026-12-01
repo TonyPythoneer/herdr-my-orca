@@ -1,12 +1,22 @@
+import { enqueueSettingsWrite } from "../../../src/services/agent-launch/agent-configuration.js";
 import { readManagerSettings } from "../../../src/services/agent-launch/manager-config.js";
-import { prepareGatewayRoute } from "../../../src/services/agent-launch/model-gateway.js";
+import {
+  prepareGatewayRoute,
+  providerLaunchArgv,
+} from "../../../src/services/agent-launch/model-gateway.js";
 import { afterEach, it } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { div, type Context, type Element, type ViewClass } from "gpui-kit";
 import type { spaces } from "herdr";
 import { createAgentConfigClass } from "../../../src/components/agent-launch/agent-config-view.js";
+import { optionEditorElements } from "../../../src/components/agent-launch/option-editor.js";
 import { hoverCardIds } from "../../../src/components/agent-launch/hover-card-popup.js";
+import {
+  AGENT_LAUNCH_OPTIONS__ADD_MORE_PROVIDER_BUTTON_ID,
+  AGENT_LAUNCH_OPTIONS__PROVIDER_ITEM_ID_PREFIX,
+} from "../../../src/config/definitions/ui-ids/agent-launch-options-ids.js";
 import { providerIcon, providerList } from "../../../src/components/agent-launch/provider-list.js";
+import { duplicateRecordedIds } from "../recorded-ids.js";
 import { SPECS } from "../../../src/services/agent-launch/agent-launch.js";
 import {
   AGENT_LAUNCH_OPTIONS__MODEL_GROUP_ITEM_ID_PREFIX,
@@ -21,6 +31,7 @@ import {
 } from "../../../src/config/definitions/ui-ids/agent-launch-options-ids.js";
 import {
   AGENT_SETTINGS__EFFORT_SELECT_TRIGGER_ID,
+  AGENT_SETTINGS__MODEL_SELECTION_ITEM_ID_PREFIX,
   AGENT_SETTINGS__MODEL_SELECT_TRIGGER_ID,
   AGENT_SETTINGS__OPTION_SELECT_ITEM_ID_PREFIX,
   AGENT_SETTINGS__OPTION_SELECT_TRIGGER_ID_PREFIX,
@@ -182,7 +193,7 @@ it("rejects a concurrent settings write when this agent changed on disk", async 
   subject.snapshot = JSON.stringify({ claude: { model: "old-model" } });
   host.__herdrReadTextFile = async () => JSON.stringify({ claude: { model: "new-model" } });
 
-  subject.enqueueConfigurationWrite((all) => {
+  enqueueSettingsWrite(subject, (all) => {
     all.claude = { model: "mine" };
   });
   await subject.saving;
@@ -278,7 +289,7 @@ it("creates a style for a spec without a style option under the legacy undefined
   assert.equal(harness.menu.values["undefined"], "fresh");
 });
 
-it("closes the flyout overlay and menu after the terminal opens, passing missing ids through", async () => {
+it("closes the popup overlay and menu after the terminal opens, passing missing ids through", async () => {
   const subject = subjectFor();
   const log: unknown[][] = [];
   setAgentConfigRuntime({ key: "claude", argv: [] }, log);
@@ -296,7 +307,7 @@ it("closes the flyout overlay and menu after the terminal opens, passing missing
   );
 });
 
-it("keeps the flyout open on an internal mouse-down and closes both overlays on Escape", () => {
+it("keeps the popup open on an internal mouse-down and closes both overlays on Escape", () => {
   const harness = startWorld({ key: "claude", argv: [], checking: true });
   harness.menu.init({}, asContext(harness.cx));
   harness.menu.render();
@@ -319,13 +330,13 @@ it("keeps the flyout open on an internal mouse-down and closes both overlays on 
     harness.runtime.log.some(
       ([kind, key, value]) =>
         kind === "closeOverlay" ||
-        (kind === "setShared" && key === "orca-agent-flyout" && value === null),
+        (kind === "setShared" && key === "orca-agent-launch-options" && value === null),
     ),
     false,
   );
 
   host.__herdrShared = (key) =>
-    key === "orca-tab-dropdown.bounds" ? { left: 100, top: 100, right: 400, bottom: 300 } : null;
+    key === "orca-new-tab-menu.bounds" ? { left: 100, top: 100, right: 400, bottom: 300 } : null;
   outsideDown[1]({ position: { x: 200, y: 200 } }, harness.cx);
   assert.equal(
     harness.runtime.log.some(([kind]) => kind === "closeOverlay"),
@@ -336,8 +347,8 @@ it("keeps the flyout open on an internal mouse-down and closes both overlays on 
   assert.deepEqual(
     harness.runtime.log.filter(([kind]) => kind === "setShared" || kind === "closeOverlay"),
     [
-      ["setShared", "orca-agent-flyout", null],
-      ["setShared", "orca-tab-dropdown.bounds", null],
+      ["setShared", "orca-agent-launch-options", null],
+      ["setShared", "orca-new-tab-menu.bounds", null],
       ["closeOverlay", "ov"],
       ["closeOverlay", "menu"],
     ],
@@ -348,8 +359,8 @@ it("keeps the flyout open on an internal mouse-down and closes both overlays on 
   assert.deepEqual(
     harness.runtime.log.filter(([kind]) => kind === "setShared" || kind === "closeOverlay"),
     [
-      ["setShared", "orca-agent-flyout", null],
-      ["setShared", "orca-tab-dropdown.bounds", null],
+      ["setShared", "orca-agent-launch-options", null],
+      ["setShared", "orca-new-tab-menu.bounds", null],
       ["closeOverlay", "ov"],
       ["closeOverlay", "menu"],
     ],
@@ -463,7 +474,9 @@ const stateOf = (menu: AgentConfigMenu, harness: AgentConfigHarness): unknown =>
 function viewOf(harness: AgentConfigHarness): unknown {
   harness.runtime.handlers.length = 0;
   harness.menu.showSettingsShortcut = () => false;
-  return plain(nodeOf(harness.menu.render()));
+  const tree = nodeOf(harness.menu.render());
+  assert.deepEqual(duplicateRecordedIds(tree), []);
+  return plain(tree);
 }
 
 const KEY_EVENTS = ["escape", "x"];
@@ -694,7 +707,7 @@ async function recordWorld(world: AgentConfigWorld): Promise<Record<string, unkn
   return out;
 }
 
-it("runs every flyout world against the canonical TypeScript source", async () => {
+it("runs every popup world against the canonical TypeScript source", async () => {
   const worlds: Record<string, Record<string, unknown>> = {};
   for (const [name, world] of Object.entries(AGENT_CONFIG_WORLDS))
     worlds[name] = await recordWorld(world);
@@ -871,20 +884,21 @@ it("builds provider commands through direct and aliased gateway routes and rejec
 
   const pi = startWorld({ key: "pi", argv: ["pi"], checking: true });
   pi.menu.init({}, asContext(pi.cx));
-  const piProvider: Parameters<AgentConfigMenu["providerLaunchArgv"]>[0] = {
+  const piProvider: Parameters<typeof providerLaunchArgv>[1] = {
     configPath: "/tmp/providers.json",
     host: provider.host,
     id: "omlx",
     models: ["provider-model"],
     modelInfo: { "provider-model": info },
   };
-  const piLaunch = pi.menu.providerLaunchArgv(piProvider, "provider-model", ["pi"]);
+  const piLaunch = providerLaunchArgv("pi", piProvider, "provider-model", ["pi"]);
   assert.ok("argv" in piLaunch);
   assert.ok(piLaunch.argv);
   if ("argv" in piLaunch)
-    assert.equal(piLaunch.argv.at(-1), "/home/mods/orca-agent-flyout/pi-provider.js");
+    assert.equal(piLaunch.argv.at(-1), "/home/mods/orca-agent-launch-options/pi-provider.js");
   assert.deepEqual(
-    pi.menu.providerLaunchArgv(
+    providerLaunchArgv(
+      "pi",
       {
         ...piProvider,
         modelInfo: { "provider-model": { ...info, supportedFeatures: ["vision"] } },
@@ -895,7 +909,8 @@ it("builds provider commands through direct and aliased gateway routes and rejec
     { error: "Pi needs a text model with tool support." },
   );
   assert.deepEqual(
-    pi.menu.providerLaunchArgv(
+    providerLaunchArgv(
+      "pi",
       { ...piProvider, modelInfo: { "provider-model": { ...info, contextWindow: 12000 } } },
       "provider-model",
       ["pi"],
@@ -927,7 +942,9 @@ it("renders long model lists with scroll handling, hover tips, and provider stat
   };
   harness.menu.litellmEnabled = true;
   harness.menu.hidden = new Set(["model-1"]);
-  viewOf(harness);
+  harness.menu.open = "model";
+  const modelView = viewOf(harness);
+  assert.ok(renderedIds(modelView).has("agent-launch-options--model-selection-item-model-0"));
 
   const wheel = harness.runtime.handlers.find(([name]) => name === "on_scroll_wheel");
   assert.ok(wheel);
@@ -944,17 +961,15 @@ it("renders long model lists with scroll handling, hover tips, and provider stat
   assert.match(withTip, /Model 0/);
 
   harness.menu.open = "provider";
-  viewOf(harness);
-  const providerText = JSON.stringify(
-    plain(
-      nodeOf(
-        providerList(harness.menu.providers, harness.menu.providerId, themeFixture(), true, {
-          setProvider: () => {},
-          openProviders: () => {},
-        }),
-      ),
-    ),
+  const providerTree = nodeOf(
+    providerList(harness.menu.providers, harness.menu.providerId, themeFixture(), true, {
+      setProvider: () => {},
+      openProviders: () => {},
+    }),
   );
+  assert.deepEqual(duplicateRecordedIds(providerTree), []);
+  assert.ok(renderedIds(providerTree).has(`${AGENT_LAUNCH_OPTIONS__PROVIDER_ITEM_ID_PREFIX}local`));
+  const providerText = JSON.stringify(plain(providerTree));
   const providerIconText = JSON.stringify(
     plain(nodeOf(providerIcon(harness.menu.providers.local, themeFixture(), true))),
   );
@@ -1137,8 +1152,8 @@ it("renders selector, checklist, grouped-model, and mixed editor controls", () =
 
   const claude = startWorld({ key: "claude", argv: ["claude"], checking: true });
   claude.menu.init({}, asContext(claude.cx));
-  assert.equal(claude.menu.editorElements("agents", t).length, 2);
-  assert.equal(claude.menu.editorElements("systemPrompt", t).length, 2);
+  assert.equal(optionEditorElements(claude.menu, "agents", t).length, 2);
+  assert.equal(optionEditorElements(claude.menu, "systemPrompt", t).length, 2);
   assert.ok(claude.menu.renderOptionField("advisorModel", t));
   assert.ok(claude.menu.renderOptionField("outputStyle", t));
   assert.ok(claude.menu.renderOptionSelectionList("advisorModel", t));
@@ -1158,12 +1173,16 @@ const clicksSince = (harness: AgentConfigHarness, from: number): Handler[] =>
     .map(([, handler]) => handler);
 const treeText = (nodes: Element[]): string => JSON.stringify(plain(nodes.map(nodeOf)));
 const renderSettingsOf = (harness: AgentConfigHarness, argv: string[]): Element =>
-  harness.menu.renderSettings(themeFixture(), asContext(harness.cx), {
-    argv,
-    format: (parts) => parts.join(" "),
-    copy: () => {},
-    enabled: true,
-  });
+  (() => {
+    const tree = harness.menu.renderSettings(themeFixture(), asContext(harness.cx), {
+      argv,
+      format: (parts) => parts.join(" "),
+      copy: () => {},
+      enabled: true,
+    });
+    assert.deepEqual(duplicateRecordedIds(nodeOf(tree)), []);
+    return tree;
+  })();
 const FAST_MODELS = [
   {
     id: "fast-model",
@@ -1238,7 +1257,7 @@ it("refuses to save when agent-config.json is valid JSON but not an object", asy
   subject.snapshot = "{}";
   for (const text of ["[]", "null"]) {
     host.__herdrReadTextFile = async () => text;
-    subject.enqueueConfigurationWrite(() => {});
+    enqueueSettingsWrite(subject, () => {});
     await subject.saving;
     assert.equal(subject.settingsSaveError, "Invalid agent-config.json");
   }
@@ -1303,18 +1322,24 @@ it("selects a provider from the source list and opens provider settings from Add
     openProviders: () => menu.openProviders(),
   });
 
-  handlerNamed(harness, "provider-omlx")({}, asContext(harness.cx));
+  handlerNamed(harness, `${AGENT_LAUNCH_OPTIONS__PROVIDER_ITEM_ID_PREFIX}omlx`)(
+    {},
+    asContext(harness.cx),
+  );
   await settle(harness);
   assert.equal(menu.providerId, "omlx");
   assert.equal(menu.open, null);
   assert.equal(menu.model, "pm2");
 
   harness.runtime.log.length = 0;
-  handlerNamed(harness, "provider-add")({}, asContext(harness.cx));
+  handlerNamed(harness, AGENT_LAUNCH_OPTIONS__ADD_MORE_PROVIDER_BUTTON_ID)(
+    {},
+    asContext(harness.cx),
+  );
   assert.deepEqual(harness.runtime.log, [
-    ["run", "layout.select", { stack: "center-stack", child: "model-providers" }],
-    ["setShared", "orca-agent-flyout", null],
-    ["setShared", "orca-tab-dropdown.bounds", null],
+    ["run", "layout.select", { stack: "main-content", child: "model-providers-page" }],
+    ["setShared", "orca-agent-launch-options", null],
+    ["setShared", "orca-new-tab-menu.bounds", null],
     ["closeOverlay", "ov"],
     ["closeOverlay", "menu"],
   ]);
@@ -1419,7 +1444,7 @@ it("saves a JSON editor as formatted JSON and records the parse error on a faile
   const harness = await openedWorld(AGENT_CONFIG_WORLDS["claude, styles and editors"]);
   const menu = harness.menu;
   harness.runtime.handlers.length = 0;
-  menu.editorElements("agents", themeFixture());
+  optionEditorElements(menu, "agents", themeFixture());
   const save = handlerNamed(harness, "agent-launch-options--save-option-editor-button-agents");
 
   menu.editors.agents.input.set_value("{bad");
@@ -1437,7 +1462,7 @@ it("saves a JSON editor as formatted JSON and records the parse error on a faile
 it("labels the JSON editor badge as an error, unsaved changes, or valid JSON", async () => {
   const harness = await openedWorld(AGENT_CONFIG_WORLDS["claude, styles and editors"]);
   const menu = harness.menu;
-  const badge = () => treeText(menu.editorElements("agents", themeFixture()));
+  const badge = () => treeText(optionEditorElements(menu, "agents", themeFixture()));
 
   menu.editors.agents.error = { message: "Expected value", line: 3 };
   assert.match(badge(), /Invalid JSON · line 3/);
@@ -1478,7 +1503,7 @@ it("clears a hover tip only when the pointer leaves the tip that is showing", as
   assert.equal(harness.menu.hotTip, null);
 });
 
-it("opens full agent settings from the header and closes the flyout", () => {
+it("opens full agent settings from the header and closes the popup", () => {
   const harness = startWorld({ key: "codex", argv: ["codex"], checking: true });
   harness.menu.init({}, asContext(harness.cx));
   harness.menu.header(themeFixture());
@@ -1487,8 +1512,8 @@ it("opens full agent settings from the header and closes the flyout", () => {
     ["stop"],
     ["setShared", "agent-manager.open-agent", { key: "codex" }],
     ["run", "orca-header.agent-settings"],
-    ["setShared", "orca-agent-flyout", null],
-    ["setShared", "orca-tab-dropdown.bounds", null],
+    ["setShared", "orca-agent-launch-options", null],
+    ["setShared", "orca-new-tab-menu.bounds", null],
     ["closeOverlay", "ov"],
     ["closeOverlay", "menu"],
   ]);
@@ -1544,18 +1569,19 @@ it("reports an unavailable gateway when the LiteLLM route helper cannot run", as
 it("accepts an OpenCode model with tool support and rejects one without", () => {
   const harness = startWorld({ key: "opencode", argv: ["opencode"], checking: true });
   harness.menu.init({}, asContext(harness.cx));
-  const provider: Parameters<AgentConfigMenu["providerLaunchArgv"]>[0] = {
+  const provider: Parameters<typeof providerLaunchArgv>[1] = {
     configPath: "/tmp/providers.json",
     host: "http://127.0.0.1:8000/v1",
     id: "omlx",
     models: ["om1"],
     modelInfo: { om1: { supportedFeatures: ["vision"] } },
   };
-  assert.deepEqual(harness.menu.providerLaunchArgv(provider, "om1", ["opencode"]), {
+  assert.deepEqual(providerLaunchArgv("opencode", provider, "om1", ["opencode"]), {
     error: "OpenCode needs a text model with tool support.",
   });
 
-  const capable = harness.menu.providerLaunchArgv(
+  const capable = providerLaunchArgv(
+    "opencode",
     { ...provider, modelInfo: { om1: { supportedFeatures: ["tools"] } } },
     "om1",
     ["opencode"],
@@ -1619,4 +1645,145 @@ it("toggles Fast only while the current model supports it", async () => {
   harness.menu.fastModeToggle(t);
   assert.equal(clicksSince(harness, from).length, 0);
   assert.equal(harness.menu.values.fast, true);
+});
+
+it("saves the same codex selection and launch arguments from the popup and the settings page", async () => {
+  const outcomes: Array<{ saved: unknown; runs: unknown[][]; navigations: unknown[][] }> = [];
+  for (const settingsPage of [false, true]) {
+    const harness = startWorld(
+      AGENT_CONFIG_WORLDS["codex, fresh cache, providers, saved choices"],
+      [],
+      settingsPage,
+    );
+    harness.menu.init({}, asContext(harness.cx));
+    await settle(harness);
+    harness.menu.choose(
+      harness.menu.models?.find((model) => model.id === "m1"),
+      "high",
+    );
+    harness.menu.toggleCheckboxOption("codexOff", "apps", asContext(harness.cx));
+    harness.menu.persistModelSelectionAndVisibility();
+    await settle(harness);
+    await harness.menu.launch(asContext(harness.cx));
+    await settle(harness);
+    outcomes.push({
+      saved: JSON.parse(harness.runtime.files.get("/home/agent-config.json") ?? "{}").codex,
+      runs: harness.runtime.log.filter(
+        ([kind, command]) => kind === "run" && command === "tab.new",
+      ),
+      navigations: harness.runtime.log.filter(
+        ([kind, command]) => kind === "run" && command === "layout.select",
+      ),
+    });
+  }
+  assert.deepEqual(outcomes[1].saved, outcomes[0].saved);
+  assert.deepEqual(outcomes[1].runs, outcomes[0].runs);
+  assert.equal(outcomes[0].runs.length, 1);
+  assert.equal(outcomes[0].navigations.length, 0);
+  assert.equal(outcomes[1].navigations.length, 1);
+  assert.deepEqual(outcomes[0].saved, {
+    model: "m1",
+    effort: "high",
+    hidden: ["m1"],
+    preset: { codexOff: ["mcp"], fast: false },
+  });
+}, 60_000);
+
+it("keeps unknown saved preset keys when the popup changes a launch option", async () => {
+  const base = AGENT_CONFIG_WORLDS["codex, fresh cache, providers, saved choices"];
+  const settingsFile = JSON.parse(base.files?.["/home/agent-config.json"] ?? "{}");
+  settingsFile.codex.preset = { codexOff: ["apps"], legacyNote: "keep me" };
+  const harness = startWorld(
+    { ...base, files: { ...base.files, "/home/agent-config.json": JSON.stringify(settingsFile) } },
+    [],
+    false,
+  );
+  harness.menu.init({}, asContext(harness.cx));
+  await settle(harness);
+  harness.menu.toggleCheckboxOption("codexOff", "mcp", asContext(harness.cx));
+  await settle(harness);
+  const saved = JSON.parse(harness.runtime.files.get("/home/agent-config.json") ?? "{}");
+  assert.deepEqual(saved.codex.preset.codexOff, ["apps", "mcp"]);
+  assert.equal(saved.codex.preset.legacyNote, "keep me");
+}, 60_000);
+
+type PlainNode = { c?: [string, unknown[]][] };
+
+function findById(tree: unknown, id: string): PlainNode | undefined {
+  if (Array.isArray(tree)) {
+    for (const item of tree) {
+      const found = findById(item, id);
+      if (found) return found;
+    }
+    return undefined;
+  }
+  if (tree === null || typeof tree !== "object") return undefined;
+  const node = tree as PlainNode;
+  if (node.c?.some(([name, args]) => name === "id" && args[0] === id)) return node;
+  return findById(node.c, id);
+}
+
+function callArgs(node: PlainNode | undefined, name: string): unknown[] | undefined {
+  return node?.c?.find(([call]) => call === name)?.[1];
+}
+
+it("the launch action bar exposes a button role and an accessible name", () => {
+  const harness = startWorld({ key: "claude", argv: [], checking: true });
+  harness.menu.init({}, asContext(harness.cx));
+  const bar = findById(viewOf(harness), "agent-launch-options--launch-action-bar");
+  assert.ok(bar);
+  assert.deepEqual(callArgs(bar, "role"), ["button"]);
+  assert.deepEqual(callArgs(bar, "accessibility_label"), ["Launch terminal"]);
+  assert.deepEqual(callArgs(bar, "h"), [34]);
+});
+
+it("output styles loaded after the view closed are ignored", async () => {
+  const harness = startWorld({ key: "claude", argv: [], checking: true });
+  harness.menu.init({}, asContext(harness.cx));
+  const before = harness.menu.styles;
+  harness.runtime.jobs.length = 0;
+  harness.menu.loadOutputStyles(asContext(harness.cx));
+  harness.menu.close();
+  for (const job of harness.runtime.jobs.splice(0)) await job(harness.cx);
+  assert.equal(harness.menu.styles, before);
+  harness.menu.init({}, asContext(harness.cx));
+  assert.equal(harness.menu.closed, false);
+});
+
+function renderedIds(tree: unknown, out = new Set<string>()): Set<string> {
+  if (Array.isArray(tree)) tree.forEach((item) => renderedIds(item, out));
+  else if (tree && typeof tree === "object") {
+    const calls = (tree as { c?: unknown }).c;
+    if (Array.isArray(calls))
+      for (const call of calls)
+        if (Array.isArray(call) && call[0] === "id" && typeof call[1]?.[0] === "string")
+          out.add(call[1][0]);
+    Object.values(tree).forEach((item) => renderedIds(item, out));
+  }
+  return out;
+}
+
+it("the launch options and Agent Settings surfaces never render the same ID", async () => {
+  const world = AGENT_CONFIG_WORLDS["codex, fresh cache, providers, saved choices"];
+  const launch = await openedWorld(world);
+  launch.menu.models = FAST_MODELS;
+  launch.menu.model = "fast-model";
+  launch.menu.open = "model";
+  const launchIds = renderedIds(viewOf(launch));
+  const settings = await openedWorld(world);
+  settings.menu.settingsLoaded = true;
+  settings.menu.settingsContext = { key: "codex", argv: ["codex"] };
+  settings.menu.models = FAST_MODELS;
+  settings.menu.model = "fast-model";
+  settings.menu.open = "model";
+  settings.menu.refresh(asContext(settings.cx));
+  const settingsIds = renderedIds(viewOf(settings));
+  assert.ok(launchIds.size > 0, "launch surface renders IDs");
+  assert.ok(settingsIds.size > 0, "Agent Settings page renders IDs");
+  assert.ok(launchIds.has("agent-launch-options--model-selection-item-fast-model"));
+  assert.ok(settingsIds.has(`${AGENT_SETTINGS__MODEL_SELECTION_ITEM_ID_PREFIX}fast-model`));
+  assert.deepEqual(
+    [...launchIds].filter((id) => settingsIds.has(id)),
+    [],
+  );
 });

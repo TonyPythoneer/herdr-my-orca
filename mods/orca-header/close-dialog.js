@@ -1,4 +1,6 @@
-import { HEADER__CLOSE_DIALOG_ID, HEADER__CLOSE_TAB_CANCEL_BUTTON_ID, HEADER__CLOSE_TAB_CONFIRM_BUTTON_ID } from "./header-ids.js";
+import { PANE__COMMAND_ID } from "./pane-commands.js";
+import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "./keyboard.js";
+import { HEADER__CLOSE_DIALOG_DONT_ASK_AGAIN_CHECKBOX_ID, HEADER__CLOSE_DIALOG_ID, HEADER__CLOSE_TAB_CANCEL_BUTTON_ID, HEADER__CLOSE_TAB_CONFIRM_BUTTON_ID } from "./header-ids.js";
 import { closePlan } from "./close-plan.js";
 import { DialogButton } from "./dialog-button.js";
 import { headerTheme } from "./theme.js";
@@ -51,12 +53,12 @@ function rememberChoice(kind) {
 function closeTabs(view, p, cfg, kind) {
 	if (view.dontAskAgain) rememberChoice(kind);
 	closeOverlay(p.overlay);
-	if (cfg.tabId) run("tab.close", { id: cfg.tabId });
+	if (cfg.tabId) run(PANE__COMMAND_ID.closeTab, { id: cfg.tabId });
 	else if (cfg.tabIds) for (const [command, args] of closePlan(spaces(), cfg.tabIds)) run(command, args);
 }
 function confirmCheckbox(view, t, isPinned) {
 	const checkboxLabel = isPinned ? "Don't ask again for pinned tabs" : "Don't ask again for running terminals";
-	return h_flex().items_center().gap(8).cursor_pointer().on_click((_e, cx) => {
+	return h_flex().id(HEADER__CLOSE_DIALOG_DONT_ASK_AGAIN_CHECKBOX_ID).role("check_box").accessibility_label(checkboxLabel).items_center().gap(8).cursor_pointer().on_click((_e, cx) => {
 		view.dontAskAgain = !view.dontAskAgain;
 		cx.notify();
 	}).child(div().size(16).flex_none().rounded(4).border_1().border_color(view.dontAskAgain ? t.solid : t.input).bg(view.dontAskAgain ? t.solid : "#00000000").flex().items_center().justify_center().when(Boolean(view.dontAskAgain), (checkEl) => checkEl.child(svg("mods/orca-assets/check.svg").size(12).text_color(t.solid_foreground)))).child(div().text_size(12).text_color(t.muted).child(checkboxLabel));
