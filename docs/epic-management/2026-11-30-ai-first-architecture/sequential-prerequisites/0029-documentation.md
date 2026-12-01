@@ -2,9 +2,9 @@
 
 ## Status
 
-- [x] Doing
+- [ ] Doing
   - <Codex | GPT-6 | Unknown | 2026-12-01T14:30+08:00>
-- [ ] Done
+- [x] Done
 
 ## Metadata
 
@@ -32,72 +32,57 @@
 
 ## Expected output
 
-- [ ] Complete delivery outcome
+- [x] Complete delivery outcome
   - Given the task's Scope, current Source and existing behavior
   - When the final candidate is implemented and verified against the full task contract
   - Then AGENTS, README, naming and skills reflect actual source, delivery, discovery and validation policy. One active task file per responsibility, no obsolete trackers or stale setup instructions; links resolve. Keep machine-consumed classification/mapping inputs intact; Gallery install remains usable. Review final docs against current code.
 
-- [ ] Remove obsolete source architecture instructions.
+- [x] Remove obsolete source architecture instructions.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier compare active documentation and links against the current implementation and machine-consumed contracts
   - Then the specified obsolete or redundant items are absent: obsolete source architecture instructions.
 
-- [ ] Remove obsolete active naming instructions.
+- [x] Remove obsolete active naming instructions.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier compare active documentation and links against the current implementation and machine-consumed contracts
   - Then the specified obsolete or redundant items are absent: obsolete active naming instructions.
 
-- [ ] Document actual layer responsibilities.
+- [x] Document actual layer responsibilities.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier compare active documentation and links against the current implementation and machine-consumed contracts
   - Then current documentation accurately describes actual layer responsibilities.
 
-- [ ] Document current source locations.
+- [x] Document current source locations.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier compare active documentation and links against the current implementation and machine-consumed contracts
   - Then current documentation accurately describes current source locations.
 
-- [ ] Document current discovery commands.
+- [x] Document current discovery commands.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier compare active documentation and links against the current implementation and machine-consumed contracts
   - Then current documentation accurately describes current discovery commands.
 
-- [ ] Document current configuration ownership.
+- [x] Document current configuration ownership.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier compare active documentation and links against the current implementation and machine-consumed contracts
   - Then current documentation accurately describes current configuration ownership.
 
-- [ ] Document current UI ID conventions.
+- [x] Document current UI ID conventions.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier compare active documentation and links against the current implementation and machine-consumed contracts
   - Then current documentation accurately describes current UI ID conventions.
 
-- [ ] Document actual native entry ownership.
+- [x] Document actual native entry ownership.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier compare active documentation and links against the current implementation and machine-consumed contracts
   - Then current documentation accurately describes actual native entry ownership.
 
-- [ ] Document test ownership.
+- [x] Document test ownership.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier compare active documentation and links against the current implementation and machine-consumed contracts
   - Then current documentation accurately describes test ownership.
 
-- [ ] Document native validation policy.
+- [x] Document native validation policy.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier compare active documentation and links against the current implementation and machine-consumed contracts
   - Then current documentation accurately describes native validation policy.
-
-- [ ] Ensure active documentation agrees with the implementation.
-  - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
-  - When the implementer and verifier compare active documentation and links against the current implementation and machine-consumed contracts
-  - Then active documentation agrees with the implementation.
-
-- [ ] Clearly mark historical plans as superseded.
-  - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
-  - When the implementer and verifier compare active documentation and links against the current implementation and machine-consumed contracts
-  - Then the candidate and recorded evidence satisfy this requirement: Clearly mark historical plans as superseded.
-
-- [ ] Avoid creating multiple conflicting sources of truth.
-  - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
-  - When the implementer and verifier compare active documentation and links against the current implementation and machine-consumed contracts
-  - Then the candidate and recorded evidence satisfy this requirement: Avoid creating multiple conflicting sources of truth.

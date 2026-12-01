@@ -101,6 +101,9 @@ var NewTabMenu = class extends View {
 	catalog = createNewTabMenuAgentCatalog();
 	modelSelection = createNewTabMenuModelSelection();
 	at = 0;
+	selectedItemId = null;
+	hoveredItemId = null;
+	focusedTarget = null;
 	closed = false;
 	agentAt = 0;
 	tipHot = null;
@@ -115,16 +118,22 @@ var NewTabMenu = class extends View {
 	hoverAgent = null;
 	menuEdge = null;
 	rowEdge = null;
+	get highlightedItemId() {
+		return this.list()[this.at]?.id ?? null;
+	}
 	close() {
 		this.closed = true;
 	}
 	init(_props, cx) {
 		this.closed = false;
 		this.at = 0;
+		this.selectedItemId = null;
+		this.hoveredItemId = null;
 		this.agentAt = 0;
 		this.tipHot = null;
 		this.modelSelection.reset();
 		this.handle = cx.focus_handle();
+		this.focusedTarget = "menu";
 		this.handle.focus();
 		this.closeAgentLaunchOptions();
 		this.input = InputState.new({ placeholder: "Search models…" });
@@ -318,6 +327,7 @@ var NewTabMenu = class extends View {
 		const request = this.modelSelection.select(agent, this.at);
 		this.at = 0;
 		this.input.set_value("");
+		this.focusedTarget = "filter";
 		this.input.focus();
 		cx.timer.after(0, () => this.input.focus());
 		if (request === null) return;
@@ -329,6 +339,7 @@ var NewTabMenu = class extends View {
 	back() {
 		this.at = this.modelSelection.state.backAt;
 		this.modelSelection.back();
+		this.focusedTarget = "menu";
 		this.handle.focus();
 	}
 	launchConfigured(agent) {
@@ -352,6 +363,7 @@ var NewTabMenu = class extends View {
 	choose(i, cx) {
 		const row = this.list()[i];
 		if (!row || row.disabled) return;
+		this.selectedItemId = row.id;
 		if (row.stay) {
 			row.stay(cx);
 			cx.notify();
@@ -473,11 +485,14 @@ var NewTabMenu = class extends View {
 				this.hoverAgent = row.config;
 				this.openHover();
 			}
+			this.hoveredItemId = row.id;
 			if (this.at !== i) {
 				this.at = i;
 				cx.notify();
 			}
 		}).on_hover((hovered, cx) => {
+			if (hovered) this.hoveredItemId = row.id;
+			else if (this.hoveredItemId === row.id) this.hoveredItemId = null;
 			if (row.tip) {
 				const next = hovered ? row.tip : null;
 				if (this.tipHot !== next) {
@@ -546,6 +561,8 @@ var NewTabMenu = class extends View {
 	row(row, i, t, onActivate) {
 		const id = row.id === "back" ? NEW_TAB_MENU__BACK_TO_AGENT_LIST_ID : `${NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX}${row.id}`;
 		return v_flex().when(row.sep, (el) => el.child(div().mx(6).my(5).h(1).bg(t.border))).child(h_flex().id(id).h(32).px(8).gap(8).rounded(7).items_center().whitespace_nowrap().font_medium().text_color(row.disabled ? t.dim : t.foreground).when(i === this.at && !row.disabled, (el) => el.bg(t.selected)).when(!row.disabled, (el) => el.on_hover((hovered, cx) => {
+			if (hovered) this.hoveredItemId = row.id;
+			else if (this.hoveredItemId === row.id) this.hoveredItemId = null;
 			if (!hovered || i < 0 || this.at === i) return;
 			this.at = i;
 			cx.notify();

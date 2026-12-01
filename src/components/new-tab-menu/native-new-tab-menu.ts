@@ -295,6 +295,9 @@ export default class NewTabMenu extends View {
   catalog = createNewTabMenuAgentCatalog();
   modelSelection = createNewTabMenuModelSelection();
   at = 0;
+  selectedItemId: string | null = null;
+  hoveredItemId: string | null = null;
+  focusedTarget: "menu" | "filter" | null = null;
   closed = false;
   agentAt = 0;
   tipHot: string | null = null;
@@ -310,6 +313,10 @@ export default class NewTabMenu extends View {
   menuEdge: MenuEdge | null = null;
   rowEdge: Edge | null = null;
 
+  get highlightedItemId(): string | null {
+    return this.list()[this.at]?.id ?? null;
+  }
+
   close(): void {
     this.closed = true;
   }
@@ -317,10 +324,13 @@ export default class NewTabMenu extends View {
   init(_props: unknown, cx: AsyncContext): void {
     this.closed = false;
     this.at = 0;
+    this.selectedItemId = null;
+    this.hoveredItemId = null;
     this.agentAt = 0;
     this.tipHot = null;
     this.modelSelection.reset();
     this.handle = cx.focus_handle();
+    this.focusedTarget = "menu";
     this.handle.focus();
     this.closeAgentLaunchOptions();
     this.input = InputState.new({ placeholder: "Search models…" });
@@ -545,6 +555,7 @@ export default class NewTabMenu extends View {
     const request = this.modelSelection.select(agent, this.at);
     this.at = 0;
     this.input.set_value("");
+    this.focusedTarget = "filter";
     this.input.focus();
     cx.timer.after(0, () => this.input.focus());
     if (request === null) return;
@@ -557,6 +568,7 @@ export default class NewTabMenu extends View {
   back(): void {
     this.at = this.modelSelection.state.backAt;
     this.modelSelection.back();
+    this.focusedTarget = "menu";
     this.handle.focus();
   }
 
@@ -585,6 +597,7 @@ export default class NewTabMenu extends View {
   choose(i: number, cx: Context): void {
     const row = this.list()[i];
     if (!row || row.disabled) return;
+    this.selectedItemId = row.id;
     if (row.stay) {
       row.stay(cx);
       cx.notify();
@@ -785,12 +798,15 @@ export default class NewTabMenu extends View {
           this.hoverAgent = row.config;
           this.openHover();
         }
+        this.hoveredItemId = row.id;
         if (this.at !== i) {
           this.at = i;
           cx.notify();
         }
       })
       .on_hover((hovered, cx) => {
+        if (hovered) this.hoveredItemId = row.id;
+        else if (this.hoveredItemId === row.id) this.hoveredItemId = null;
         if (row.tip) {
           const next = hovered ? row.tip : null;
           if (this.tipHot !== next) {
@@ -1015,6 +1031,8 @@ export default class NewTabMenu extends View {
           .when(!row.disabled, (el) =>
             el
               .on_hover((hovered, cx) => {
+                if (hovered) this.hoveredItemId = row.id;
+                else if (this.hoveredItemId === row.id) this.hoveredItemId = null;
                 if (!hovered || i < 0 || this.at === i) return;
                 this.at = i;
                 cx.notify();

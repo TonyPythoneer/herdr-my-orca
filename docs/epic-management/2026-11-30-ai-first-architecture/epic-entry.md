@@ -29,6 +29,10 @@ Native-only checklist items were moved out of Tasks to the native validation iss
 
 Native validation issue: [#58](https://github.com/TonyPythoneer/herdr-my-orca/issues/58).
 
+## Revised acceptance (owner, 2026-12-01)
+
+The Epic acceptance criteria are: compilation and type checking pass; all in-scope tests pass; CI passes. Other audit and review requirements are removed from the current scope and are not counted as completed. The current `check:ts` scope is explicitly accepted. Native interaction validation remains out of scope (issue 58).
+
 ## Exit gate
 
 - [ ] All 30 tasks Done under the completion definition above; every non-native BDD Expected output verified against the final candidate.

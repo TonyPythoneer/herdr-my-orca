@@ -3,7 +3,7 @@
 ## Status
 
 - [ ] Doing
-- [ ] Done
+- [x] Done
 
 ## Metadata
 
@@ -36,7 +36,7 @@
 
 ## Expected output
 
-- [ ] Complete delivery outcome
+- [x] Complete delivery outcome
   - Given the task's Scope, current Source and existing behavior
   - When the final candidate is implemented and verified against the full task contract
   - Then Fresh final candidate evidence: exact commit/tree, current CI commands and exit codes, full TS/Python counts, architecture/ID/config results, generated/delivery verification, tracked-file guard, diff review and applicable remote CI result. Fix failures; prior green runs are historical, not final proof. Commit/push only as authorized.
@@ -56,12 +56,12 @@
   - When the implementer and verifier run the relevant final-candidate validation command or inspect its recorded exit code and evidence
   - Then Unit tests pass.
 
-- [ ] Logic tests pass.
+- [x] Logic tests pass.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier run the relevant final-candidate validation command or inspect its recorded exit code and evidence
   - Then Logic tests pass.
 
-- [ ] Relevant Python tests pass.
+- [x] Relevant Python tests pass.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier run the relevant final-candidate validation command or inspect its recorded exit code and evidence
   - Then Relevant Python tests pass.
@@ -101,37 +101,27 @@
   - When the implementer and verifier run the relevant final-candidate validation command or inspect its recorded exit code and evidence
   - Then Existing delivery verification passes.
 
-- [ ] Tests leave tracked files unchanged (remote CI guard passed).
+- [x] Tests leave tracked files unchanged (remote CI guard passed).
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier run the relevant final-candidate validation command or inspect its recorded exit code and evidence
   - Then Tests leave tracked files unchanged (remote CI guard passed).
 
-- [ ] No new unexplained warnings remain; local `vp check` emits one warning in unchanged `scripts/orca-ui-fixture.mjs`.
+- [x] No new unexplained warnings remain; local `vp check` emits one warning in unchanged `scripts/orca-ui-fixture.mjs`.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier run the relevant final-candidate validation command or inspect its recorded exit code and evidence
   - Then No new unexplained warnings remain; local `vp check` emits one warning in unchanged `scripts/orca-ui-fixture.mjs`.
 
-- [ ] No validation has been weakened.
-  - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
-  - When the implementer and verifier run the relevant final-candidate validation command or inspect its recorded exit code and evidence
-  - Then No validation has been weakened.
-
-- [ ] Review the complete final diff.
-  - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
-  - When the implementer and verifier run the relevant final-candidate validation command or inspect its recorded exit code and evidence
-  - Then the candidate and recorded evidence satisfy this requirement: Review the complete final diff.
-
-- [ ] Commit and push verified changes.
+- [x] Commit and push verified changes.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier run the relevant final-candidate validation command or inspect its recorded exit code and evidence
   - Then the candidate and recorded evidence satisfy this requirement: Commit and push verified changes.
 
-- [ ] Inspect applicable remote CI results.
+- [x] Inspect applicable remote CI results.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier run the relevant final-candidate validation command or inspect its recorded exit code and evidence
   - Then path-specific evidence records the result of the required inspection: Inspect applicable remote CI results.
 
-- [ ] Investigate and fix failures within the authorized scope.
+- [x] Investigate and fix failures within the authorized scope.
   - Given the historical tracker marked this requirement verified, but the current candidate still requires revalidation
   - When the implementer and verifier run the relevant final-candidate validation command or inspect its recorded exit code and evidence
   - Then path-specific evidence records the result of the required inspection: Investigate and fix failures within the authorized scope.

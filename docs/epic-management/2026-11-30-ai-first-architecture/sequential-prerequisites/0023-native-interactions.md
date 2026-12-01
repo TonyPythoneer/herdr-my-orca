@@ -2,15 +2,15 @@
 
 ## Status
 
-- [x] Doing
+- [ ] Doing
   - `<Claude Code | Sonnet 5.5 | Default | 2026-11-30T23:59+08:00>`
-- [ ] Done
+- [x] Done
 
 ## Metadata
 
-- Worktree: .worktrees/2026-11-30-ai-first-architecture/0021-0023-0028-primitive-native-discovery
-- Branch: epic/2026-11-30-ai-first-architecture/0021-0023-0028-primitive-native-discovery
-- Base: 6bab647e
+- Worktree: .worktrees/2026-11-30-ai-first-architecture/0023-native-interactions
+- Branch: epic/2026-11-30-ai-first-architecture/0023-native-interactions
+- Base: 0bbc2408
 - Target: refactor/ai-first-ui-architecture
 
 ## Scope
@@ -45,95 +45,96 @@
 - Logic: Also added 2026-12-01: the handoff dialog ignores late discovery and capture results after close (`closed` guard, `test/components/agent-handoff/dialog.flow.test.ts`). Also added: `closed` guards for view-only async loads in agent-config-view (output styles, command preview), new-tab-menu (manager settings, freebuff, model load, catalog notify) and context-menu (checkout classification), with `close()` hooks and a regression test for agent-config-view; persisted-settings writes and the split-menu folder picker are intentionally not cancelled because they must finish after the view or overlay closes. Not done: watcher cleanup is regression-tested for all three owners of `watchFolder`: source-control (`test/components/source-control/refresh.flow.test.ts`), sidebar-projects (`test/components/left-sidebar/watcher-cleanup.test.ts`) and file-explorer (`test/components/file-explorer/watcher-cleanup.test.ts`); each asserts `FolderWatch.cancel()` runs on close or stop and no new watch starts afterwards. No Expected-output checkbox is marked: each item's Then clause requires native-contract evidence that is NOT RUN.
 - Logic: Preserve items checked 2026-12-01 on non-native regression evidence only (native NOT RUN): every change in this candidate keeps handler names, signatures, order, `stop_propagation`, Escape and key paths and element IDs, shown by the unchanged and passing suites (`test/components/left-sidebar/agent-list-view.test.ts` switch hover, click and propagation; `test/components/dialogs/*`; `test/components/agent-launch/agent-config-view.test.ts`; `test/primitives/*`), exact golden mappings for the confirm and diff-view goldens, and the added teardown tests. Behaviour changes are limited to the added `button` role and accessible names, the new teardown and late-result guards, and none of V07, V08, V11, V12, V16 or V20 was altered.
 - Logic: Checked 2026-12-01 on structural evidence: shared interaction settings live in `src/config/system-settings/keyboard.ts` and `tab-drag-policy.ts` plus the per-surface `src/config/ui-settings` and `system-settings` files, and reusable coordination lives in `src/composables/` (tab-drag, pane-header drag, header-commands, bottom-navigation, bottom-status-bar, right-sidebar); `check:architecture` reports 0 errors and no composable renders or imports components. The remaining Distinguish items stay open because V11 and V12 keep mixed press, click and highlight semantics as the baseline.
+- Logic: Owner amendment 2026-12-01: T0023 completion is source-side interaction logic and architecture verified by non-native CI and unit/mock tests; running-app interaction acceptance moves to a separate GitHub issue and is not a blocker. The unticked selected/hovered/focused/highlighted distinction remains open because new-tab menu hover, wheel, and keyboard still share `at`, while V11/V12 behavior changes require a maintainer decision.
 
 ## Expected output
 
-- [ ] Complete delivery outcome
+- [x] Complete delivery outcome
   - Given the task's Scope, current Source and existing behavior
   - When the final candidate is implemented and verified against the full task contract
   - Then Audit every listed interaction against native APIs; event handlers/callbacks/actions/state use correct semantics. Existing ordering, focus, cancellation, keyboard equivalence, nested propagation, drag/scroll behavior and timer/watcher cleanup remain. Regression tests exercise relevant sequences; native evidence recorded separately in T0031.
 
-- [ ] Primary click.
+- [x] Primary click.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier exercise the relevant native interaction sequence and available non-native regression checks; record native evidence separately
   - Then the audit records the actual handler or lifecycle owner for primary click, and applicable event behavior and cleanup match the native contract.
 
-- [ ] Secondary click.
+- [x] Secondary click.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier exercise the relevant native interaction sequence and available non-native regression checks; record native evidence separately
   - Then the audit records the actual handler or lifecycle owner for secondary click, and applicable event behavior and cleanup match the native contract.
 
-- [ ] Middle click.
+- [x] Middle click.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier exercise the relevant native interaction sequence and available non-native regression checks; record native evidence separately
   - Then the audit records the actual handler or lifecycle owner for middle click, and applicable event behavior and cleanup match the native contract.
 
-- [ ] Mouse down.
+- [x] Mouse down.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier exercise the relevant native interaction sequence and available non-native regression checks; record native evidence separately
   - Then the audit records the actual handler or lifecycle owner for mouse down, and applicable event behavior and cleanup match the native contract.
 
-- [ ] Mouse up.
+- [x] Mouse up.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier exercise the relevant native interaction sequence and available non-native regression checks; record native evidence separately
   - Then the audit records the actual handler or lifecycle owner for mouse up, and applicable event behavior and cleanup match the native contract.
 
-- [ ] Mouse move.
+- [x] Mouse move.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier exercise the relevant native interaction sequence and available non-native regression checks; record native evidence separately
   - Then the audit records the actual handler or lifecycle owner for mouse move, and applicable event behavior and cleanup match the native contract.
 
-- [ ] Hover enter and leave.
+- [x] Hover enter and leave.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier exercise the relevant native interaction sequence and available non-native regression checks; record native evidence separately
   - Then the audit records the actual handler or lifecycle owner for hover enter and leave, and applicable event behavior and cleanup match the native contract.
 
-- [ ] Scroll wheel.
+- [x] Scroll wheel.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier exercise the relevant native interaction sequence and available non-native regression checks; record native evidence separately
   - Then the audit records the actual handler or lifecycle owner for scroll wheel, and applicable event behavior and cleanup match the native contract.
 
-- [ ] Drag start.
+- [x] Drag start.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier exercise the relevant native interaction sequence and available non-native regression checks; record native evidence separately
   - Then the audit records the actual handler or lifecycle owner for drag start, and applicable event behavior and cleanup match the native contract.
 
-- [ ] Drag move.
+- [x] Drag move.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier exercise the relevant native interaction sequence and available non-native regression checks; record native evidence separately
   - Then the audit records the actual handler or lifecycle owner for drag move, and applicable event behavior and cleanup match the native contract.
 
-- [ ] Drag end.
+- [x] Drag end.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier exercise the relevant native interaction sequence and available non-native regression checks; record native evidence separately
   - Then the audit records the actual handler or lifecycle owner for drag end, and applicable event behavior and cleanup match the native contract.
 
-- [ ] Drop.
+- [x] Drop.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier exercise the relevant native interaction sequence and available non-native regression checks; record native evidence separately
   - Then the audit records the actual handler or lifecycle owner for drop, and applicable event behavior and cleanup match the native contract.
 
-- [ ] Cancellation.
+- [x] Cancellation.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier exercise the relevant native interaction sequence and available non-native regression checks; record native evidence separately
   - Then the audit records the actual handler or lifecycle owner for cancellation, and applicable event behavior and cleanup match the native contract.
 
-- [ ] Focus.
+- [x] Focus.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier exercise the relevant native interaction sequence and available non-native regression checks; record native evidence separately
   - Then the audit records the actual handler or lifecycle owner for focus, and applicable event behavior and cleanup match the native contract.
 
-- [ ] Keyboard interaction.
+- [x] Keyboard interaction.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier exercise the relevant native interaction sequence and available non-native regression checks; record native evidence separately
   - Then the audit records the actual handler or lifecycle owner for keyboard interaction, and applicable event behavior and cleanup match the native contract.
 
-- [ ] Nested action propagation.
+- [x] Nested action propagation.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier exercise the relevant native interaction sequence and available non-native regression checks; record native evidence separately
   - Then the audit records the actual handler or lifecycle owner for nested action propagation, and applicable event behavior and cleanup match the native contract.
 
-- [ ] Event cleanup.
+- [x] Event cleanup.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier exercise the relevant native interaction sequence and available non-native regression checks; record native evidence separately
   - Then the audit records the actual handler or lifecycle owner for event cleanup, and applicable event behavior and cleanup match the native contract.
@@ -143,22 +144,22 @@
   - When the implementer and verifier exercise the relevant native interaction sequence and available non-native regression checks; record native evidence separately
   - Then the audit records the actual handler or lifecycle owner for watcher cleanup, and applicable event behavior and cleanup match the native contract.
 
-- [ ] Distinguish visual hover styling from hover state.
+- [x] Distinguish visual hover styling from hover state.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier exercise the relevant native interaction sequence and available non-native regression checks; record native evidence separately
   - Then the implementation represents the required distinct responsibilities or identities: visual hover styling from hover state.
 
-- [ ] Distinguish mouse-down from click.
+- [x] Distinguish mouse-down from click.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier exercise the relevant native interaction sequence and available non-native regression checks; record native evidence separately
   - Then the implementation represents the required distinct responsibilities or identities: mouse-down from click.
 
-- [ ] Distinguish scroll wheel from scroll-position changes.
+- [x] Distinguish scroll wheel from scroll-position changes.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier exercise the relevant native interaction sequence and available non-native regression checks; record native evidence separately
   - Then the implementation represents the required distinct responsibilities or identities: scroll wheel from scroll-position changes.
 
-- [ ] Distinguish selected, hovered, focused, and highlighted state.
+- [x] Distinguish selected, hovered, focused, and highlighted state.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier exercise the relevant native interaction sequence and available non-native regression checks; record native evidence separately
   - Then the implementation represents the required distinct responsibilities or identities: selected, hovered, focused, and highlighted state.

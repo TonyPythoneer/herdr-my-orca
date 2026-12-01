@@ -583,6 +583,8 @@ test("moving onto a configurable agent opens its popup beside the bar, and movin
     { local_position: { x: 1, y: 1 }, bounds: { width: 36, height: 36 } },
     cx,
   );
+  assert.equal(menu.hoveredItemId, "claude");
+  assert.equal(menu.highlightedItemId, "claude");
   assert.equal(menu.hoverAgent, claude);
   assert.deepEqual(overlays, [
     {
@@ -642,6 +644,7 @@ test("a click on a configurable agent closes the menu and opens its popup in lau
     byId(tree(menu.agentBar(T)), `${NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX}claude`),
     "on_click",
   )({}, cx);
+  assert.equal(menu.selectedItemId, "claude");
   assert.deepEqual(closedOverlays, ["menu-ov"]);
   assert.equal(overlays.length, 1);
   assert.equal(overlays[0].props.launchNow, true);
@@ -721,6 +724,9 @@ test("the palette's keys and wheel move its highlight, other keys do nothing, an
   const press = (key: string) => listener<Listener>(root, "on_key_down")({ key }, cx);
   press("down");
   assert.equal(menu.at, 1);
+  assert.equal(menu.highlightedItemId, menu.list()[1].id);
+  assert.equal(menu.hoveredItemId, null);
+  assert.equal(menu.selectedItemId, null);
   press("end");
   assert.equal(menu.at, 3);
   press("up");
@@ -749,8 +755,14 @@ test("the palette's keys and wheel move its highlight, other keys do nothing, an
 test("in the model picker, keys move through the models, Enter launches the highlighted one, and Escape goes back", () => {
   const { cx } = context();
   const menu = readyMenu([gemini]);
+  menu.init({}, cx as never);
+  menu.catalog.state.agents = [gemini];
+  menu.disabledReady = true;
+  menu.herdrEnvReady = true;
+  assert.equal(menu.focusedTarget, "menu");
   menu.at = 2;
   menu.pickModel(gemini, cx as never);
+  assert.equal(menu.focusedTarget, "filter");
   const picker = palette(menu)[0];
   const press = (key: string) => listener<Listener>(picker, "on_key_down")({ key }, cx);
   press("end");
@@ -776,6 +788,7 @@ test("in the model picker, keys move through the models, Enter launches the high
   press("escape");
   assert.equal(menu.modelSelection.state.agent, null);
   assert.equal(menu.at, 2);
+  assert.equal(menu.focusedTarget, "menu");
 });
 
 test("the model picker lists Default first, filters by label or id, and says why a list is empty", () => {
