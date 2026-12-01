@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
+const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const run = (...args: string[]) =>
   spawnSync("vpx", ["src/vite-plus/tasks/discovery/ui.ts", "preview", ...args], {
     cwd: ROOT,

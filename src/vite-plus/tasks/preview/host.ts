@@ -193,10 +193,14 @@ const fixture: Fixture = {
   overlays: [],
 };
 
-export function resetFixture(props: unknown, activeChildren: Record<string, string>): void {
+export function resetFixture(
+  props: unknown,
+  activeChildren: Record<string, string>,
+  shared = new Map<string, unknown>(),
+): void {
   fixture.props = props ?? {};
   fixture.activeChildren = activeChildren;
-  fixture.shared = new Map();
+  fixture.shared = shared;
   fixture.effects = [];
   fixture.overlays = [];
 }
@@ -242,6 +246,17 @@ export function acceptHostCalls(open: boolean): void {
 
 const settled = <T>(value: T): Promise<T> =>
   accepting ? new Promise((resolve) => setTimeout(() => resolve(value), 1)) : new Promise(() => {});
+
+function shellAnswer(args: string[]): string {
+  const script = args.findIndex((arg) => typeof arg === "string" && arg.includes("HERDRAM"));
+  if (script >= 0) {
+    const commands = args.slice(script + 1).filter((arg) => arg !== "herdr-agent-manager");
+    return `${commands.map(() => "HERDRAM:1").join("\n")}\n`;
+  }
+  if (args.some((arg) => typeof arg === "string" && arg.includes("command -v")))
+    return `/usr/local/bin/${String(args.at(-1))}\n`;
+  return "";
+}
 
 const HERDR: Record<string, (...args: never[]) => unknown> = {
   theme: () => PREVIEW_THEME,
@@ -294,9 +309,9 @@ const HERDR: Record<string, (...args: never[]) => unknown> = {
     log("notify", message);
     return "notification-preview";
   },
-  exec: (command: string, args?: string[]) => {
+  exec: (command: string, args: string[] = []) => {
     log("exec", { command, args });
-    return settled({ code: 0, stdout: "", stderr: "" });
+    return settled({ code: 0, stdout: shellAnswer(args), stderr: "" });
   },
   hc: () => settled({ code: 0, stdout: "", stderr: "" }),
   readTextFile: () => settled(null),

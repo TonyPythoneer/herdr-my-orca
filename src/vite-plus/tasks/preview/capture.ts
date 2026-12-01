@@ -183,8 +183,13 @@ export class PreviewCapture {
     this.sources = modSources(root);
   }
 
-  async mount(mod: string, props: unknown, active: Record<string, string>): Promise<Mounted> {
-    resetFixture(props, active);
+  async mount(
+    mod: string,
+    props: unknown,
+    active: Record<string, string>,
+    shared?: Map<string, unknown>,
+  ): Promise<Mounted> {
+    resetFixture(props, active, shared);
     const source = this.sources.get(mod);
     if (!source)
       return {
@@ -315,9 +320,15 @@ export class PreviewCapture {
     const appNode = syntheticNode("app", "application", "src/config/layouts/orca.ts");
     const limits: string[] = [];
     const children: Laid[] = [];
-    for (const { def, box } of this.appSlots(active)) {
+    const shared = new Map<string, unknown>();
+    const slots = this.appSlots(active);
+    for (const { def } of slots) {
       const target = this.slotMod(def);
-      const mounted = target ? await this.mount(target.mod, target.props, active) : null;
+      if (target) await this.mount(target.mod, target.props, active, shared);
+    }
+    for (const { def, box } of slots) {
+      const target = this.slotMod(def);
+      const mounted = target ? await this.mount(target.mod, target.props, active, shared) : null;
       for (const limit of mounted?.limits ?? []) limits.push(`${def.id}: ${limit}`);
       const slot = this.wrapSlot(def, mounted, box);
       appNode.children.push(slot.node);
