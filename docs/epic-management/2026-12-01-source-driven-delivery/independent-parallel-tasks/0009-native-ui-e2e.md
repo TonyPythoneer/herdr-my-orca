@@ -12,6 +12,7 @@
 - Branch: epic/2026-12-01-source-driven-delivery/0009-native-ui-e2e
 - Base: 1b9726e6cf759694f84a75161c7fb328e02a40e6
 - Target: refactor/source-driven-delivery
+- Verification: `vp run test:native-ui-observer` 34/34; `vp test run src/test/vite-plus/ui-live.test.ts` 6/6; scoped `vp lint --type-aware --type-check --max-warnings 0` passed; Vite+ task dry-run, YAML/JSON parsing and `git diff --check` passed. Native/live capture NOT RUN by maintainer instruction.
 
 ## Scope
 
@@ -53,17 +54,17 @@
 
 ## Expected output (Points)
 
-- [ ] Native observer source and naming
+- [x] Native observer source and naming
   - Given existing UI snapshot observer and scenarios, tests and path consumers
   - When observer is relocated and non-native tests run through Vite+
   - Then native observer sources are under src/test/native-ui-e2e, old root ui-snapshot is retired, observer logic tests pass and references resolve
 
-- [ ] Native Vite+ task and separate workflow
+- [x] Native Vite+ task and separate workflow
   - Given relocated observer and verified delivery contract
   - When Vite+ task and CI workflow configuration are checked
   - Then real native execution remains explicitly separate and consumes verified delivery without changing capture or acceptance semantics; unavailable native execution is recorded NOT RUN
 
-- [ ] Native evidence compatibility
+- [x] Native evidence compatibility
   - Given existing native evidence format and isolated fixture behavior
   - When non-native observer verification and available designated native checks run
   - Then evidence, coverage, fixture and safety contracts are preserved, and no native success is claimed without actual evidence
