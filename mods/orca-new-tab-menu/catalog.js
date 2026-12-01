@@ -2,7 +2,6 @@ import { NEW_TAB_MENU__AGENT_DISCOVERY_TIMEOUT_MS, NEW_TAB_MENU__INVENTORY_CACHE
 import { withLocalProgramRuns } from "./manager-config.js";
 import { knownAgents } from "herdr";
 
-                                          
 const agentsByMachine =                 new Map();
 const agentsFailedByMachine =                 new Set();
 const catalogRequests =                 new Map();

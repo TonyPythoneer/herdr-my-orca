@@ -1,3 +1,4 @@
+import { PRODUCT_ASSET__ZAP_ORCA_AGENT_FLYOUT_SVG } from "../../config/definitions/product-assets.js";
 import {
   AGENT_LAUNCH_OPTIONS__BOOLEAN_TOGGLE_GAP_PX,
   AGENT_LAUNCH_OPTIONS__BOOLEAN_TOGGLE_HORIZONTAL_PADDING_PX,
@@ -44,7 +45,7 @@ export function fastModeButton(input: OptionToggleInput): Element {
     .when(enabled, (el) => el.cursor_pointer().on_click((_e, cx) => onToggle(cx)))
     .when(!enabled, (el) => el.opacity(AGENT_LAUNCH_OPTIONS__DISABLED_TOGGLE_OPACITY))
     .child(
-      svg("mods/orca-assets/zap--orca-agent-flyout.svg")
+      svg(PRODUCT_ASSET__ZAP_ORCA_AGENT_FLYOUT_SVG)
         .size(AGENT_LAUNCH_OPTIONS__FAST_ICON_SIZE_PX)
         .text_color(fg),
     );

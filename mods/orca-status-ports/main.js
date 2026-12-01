@@ -1,3 +1,4 @@
+import { PRODUCT_ASSET_PREFIX__ASSETS, PRODUCT_ASSET__CHEVRON_RIGHT_ORCA_AGENT_SETTINGS_SVG } from "./config/definitions/product-assets.js";
 import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { MOD__ORCA_STATUS_PORTS_ID } from "./mod-ids.js";
 import { BOTTOM_PORTS__BAR_PADDING_RIGHT_PX, BOTTOM_PORTS__BUTTON_BORDER_RADIUS_PX, BOTTOM_PORTS__BUTTON_COUNT_TEXT_SIZE_PX, BOTTOM_PORTS__BUTTON_GAP_PX, BOTTOM_PORTS__BUTTON_HORIZONTAL_PADDING_PX, BOTTOM_PORTS__BUTTON_ICON_SIZE_PX, BOTTOM_PORTS__BUTTON_SPINNER_INTERVAL_MS, BOTTOM_PORTS__BUTTON_VERTICAL_PADDING_PX, BOTTOM_PORTS__PANEL_BAR_HEIGHT_PX, BOTTOM_PORTS__PANEL_CLOSE_BUTTON_RADIUS_PX, BOTTOM_PORTS__PANEL_CLOSE_BUTTON_SIZE_PX, BOTTOM_PORTS__PANEL_CLOSE_BUTTON_TEXT_SIZE_PX, BOTTOM_PORTS__PANEL_COUNT_TEXT_SIZE_PX, BOTTOM_PORTS__PANEL_DEFAULT_VIEWPORT_HEIGHT_PX, BOTTOM_PORTS__PANEL_DEFAULT_VIEWPORT_WIDTH_PX, BOTTOM_PORTS__PANEL_EMPTY_VERTICAL_PADDING_PX, BOTTOM_PORTS__PANEL_ERROR_VERTICAL_PADDING_PX, BOTTOM_PORTS__PANEL_EXTERNAL_EMPTY_VERTICAL_PADDING_PX, BOTTOM_PORTS__PANEL_EXTERNAL_TRIGGER_COUNT_TEXT_SIZE_PX, BOTTOM_PORTS__PANEL_EXTERNAL_TRIGGER_GAP_PX, BOTTOM_PORTS__PANEL_EXTERNAL_TRIGGER_HORIZONTAL_PADDING_PX, BOTTOM_PORTS__PANEL_EXTERNAL_TRIGGER_ICON_SIZE_PX, BOTTOM_PORTS__PANEL_EXTERNAL_TRIGGER_LABEL_TEXT_SIZE_PX, BOTTOM_PORTS__PANEL_GROUP_ACTIONS_GAP_PX, BOTTOM_PORTS__PANEL_GROUP_COUNT_TEXT_SIZE_PX, BOTTOM_PORTS__PANEL_GROUP_GAP_PX, BOTTOM_PORTS__PANEL_GROUP_HEIGHT_PX, BOTTOM_PORTS__PANEL_GROUP_HORIZONTAL_PADDING_PX, BOTTOM_PORTS__PANEL_GROUP_NAME_TEXT_SIZE_PX, BOTTOM_PORTS__PANEL_HEADER_ACTIONS_GAP_PX, BOTTOM_PORTS__PANEL_HEADER_GAP_PX, BOTTOM_PORTS__PANEL_HEADER_HEIGHT_PX, BOTTOM_PORTS__PANEL_HEADER_HORIZONTAL_PADDING_PX, BOTTOM_PORTS__PANEL_MARGIN_PX, BOTTOM_PORTS__PANEL_MAX_BODY_HEIGHT_PX, BOTTOM_PORTS__PANEL_MESSAGE_HORIZONTAL_PADDING_PX, BOTTOM_PORTS__PANEL_MESSAGE_TEXT_SIZE_PX, BOTTOM_PORTS__PANEL_PORT_NUMBER_TEXT_SIZE_PX, BOTTOM_PORTS__PANEL_PORT_NUMBER_TOP_PADDING_PX, BOTTOM_PORTS__PANEL_PORT_NUMBER_WIDTH_PX, BOTTOM_PORTS__PANEL_ROW_ACTIONS_GAP_PX, BOTTOM_PORTS__PANEL_ROW_ACTIONS_HORIZONTAL_PADDING_PX, BOTTOM_PORTS__PANEL_ROW_ACTIONS_RADIUS_PX, BOTTOM_PORTS__PANEL_ROW_ADDRESS_TEXT_SIZE_PX, BOTTOM_PORTS__PANEL_ROW_DETAIL_GAP_PX, BOTTOM_PORTS__PANEL_ROW_GAP_PX, BOTTOM_PORTS__PANEL_ROW_HEIGHT_PX, BOTTOM_PORTS__PANEL_ROW_HORIZONTAL_PADDING_PX, BOTTOM_PORTS__PANEL_ROW_NAME_HEIGHT_PX, BOTTOM_PORTS__PANEL_ROW_NAME_TEXT_SIZE_PX, BOTTOM_PORTS__PANEL_ROW_RADIUS_PX, BOTTOM_PORTS__PANEL_ROW_VERTICAL_PADDING_PX, BOTTOM_PORTS__PANEL_TITLE_GAP_PX, BOTTOM_PORTS__PANEL_TITLE_ICON_SIZE_PX, BOTTOM_PORTS__PANEL_TITLE_TEXT_SIZE_PX, BOTTOM_PORTS__PANEL_WIDTH_PX, BOTTOM_PORTS__ROW_ACTION_BUTTON_BORDER_RADIUS_PX, BOTTOM_PORTS__ROW_ACTION_BUTTON_SIZE_PX, BOTTOM_PORTS__ROW_ACTION_ICON_SIZE_PX } from "./bottom-ports-layout.js";
@@ -12,10 +13,9 @@ import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { checking, closeOverlay, notify, openOverlay, props, run, settings, theme, window } from "herdr";
 
-                                                     
 const MOD = MOD__ORCA_STATUS_PORTS_ID;
-const ICON = "mods/orca-assets";
-const PLUG_ICON = `${ICON}/plug--orca-right-sidebar-placeholders.svg`;
+const ICON = PRODUCT_ASSET_PREFIX__ASSETS;
+const PLUG_ICON = `${ICON}plug--orca-right-sidebar-placeholders.svg`;
 function panelProps() {
 	return props();
 }
@@ -83,7 +83,7 @@ var Ports = class extends View {
 		const t = portTheme();
 		const view = sections(this.ports);
 		const label = view.externalCount > 0 ? `Ports — ${view.workspaceCount} workspace port${view.workspaceCount === 1 ? "" : "s"} · ${view.externalCount} external` : `Ports — ${view.workspaceCount} workspace port${view.workspaceCount === 1 ? "" : "s"}`;
-		return h_flex().w_full().h_full().items_center().justify_center().pr(10).bg(t.surface).border_t(1).border_color(t.border).child(h_flex().id(BOTTOM_PORTS__PORTS_BUTTON_ID).items_center().gap(5).px(4).py(2).rounded(4).role("button").cursor_pointer().accessibility_label(`Ports, ${view.workspaceCount} workspace port${view.workspaceCount === 1 ? "" : "s"}`).tooltip(label).hover((style) => style.bg(t.hover)).on_click(() => this.openPanel()).child(this.scanning ? svg(`${ICON}/loader-circle.svg`).size(11).flex_none().text_color(t.muted).spin(BOTTOM_PORTS__BUTTON_SPINNER_INTERVAL_MS) : svg(PLUG_ICON).size(11).flex_none().text_color(t.muted)).child(div().text_size(10).text_color(t.muted).child(String(view.workspaceCount))));
+		return h_flex().w_full().h_full().items_center().justify_center().pr(10).bg(t.surface).border_t(1).border_color(t.border).child(h_flex().id(BOTTOM_PORTS__PORTS_BUTTON_ID).items_center().gap(5).px(4).py(2).rounded(4).role("button").cursor_pointer().accessibility_label(`Ports, ${view.workspaceCount} workspace port${view.workspaceCount === 1 ? "" : "s"}`).tooltip(label).hover((style) => style.bg(t.hover)).on_click(() => this.openPanel()).child(this.scanning ? svg(`${ICON}loader-circle.svg`).size(11).flex_none().text_color(t.muted).spin(BOTTOM_PORTS__BUTTON_SPINNER_INTERVAL_MS) : svg(PLUG_ICON).size(11).flex_none().text_color(t.muted)).child(div().text_size(10).text_color(t.muted).child(String(view.workspaceCount))));
 	}
 	openPanel() {
 		const open = savedPortsOverlay();
@@ -147,7 +147,7 @@ var Ports = class extends View {
 		return settings()?.font_family ?? "JetBrains Mono";
 	}
 	iconButton(id, icon, label, onActivate) {
-		return IconButton(id, label, svg(`${ICON}/${icon}.svg`).size(12).flex_none(), {
+		return IconButton(id, label, svg(`${ICON}${icon}.svg`).size(12).flex_none(), {
 			t: portTheme(),
 			size: 20,
 			radius: 4,
@@ -172,7 +172,7 @@ var Ports = class extends View {
 		return h_flex().w_full().h(34).flex_none().items_center().justify_between().gap(8).px(12).border_b(1).border_color(fade(t.border, .4)).when(!first, (element) => element.border_t(1).border_color(fade(t.border, .4))).child(div().min_w(0).truncate().text_size(12).font_medium().text_color(t.foreground).child(group.displayName || "Workspace")).child(h_flex().flex_none().items_center().gap(6).child(this.iconButton(`${BOTTOM_PORTS__GO_TO_WORKTREE_BUTTON_ID_PREFIX}${group.spaceId}`, "folder-open", "Go to Worktree", () => this.goToSpace(group.spaceId))).child(div().font_family(this.mono()).text_size(10).text_color(t.dim).child(String(group.ports.length))));
 	}
 	ExternalPortsCollapsibleTrigger(t, view) {
-		const chevron = this.externalOpen ? `${ICON}/chevron-down--orca-files.svg` : "mods/orca-assets/chevron-right--orca-agent-settings.svg";
+		const chevron = this.externalOpen ? `${ICON}chevron-down--orca-files.svg` : PRODUCT_ASSET__CHEVRON_RIGHT_ORCA_AGENT_SETTINGS_SVG;
 		return h_flex().id(PORTS__EXTERNAL_PORTS_COLLAPSIBLE_TRIGGER_ID).w_full().h(34).flex_none().items_center().gap(6).px(12).border_t(1).border_color(fade(t.border, .6)).role("button").cursor_pointer().hover((style) => style.bg(t.hover)).on_click(() => this.toggleExternal()).child(svg(chevron).size(12).flex_none().text_color(t.muted)).child(div().text_size(11).font_medium().text_color(t.muted).child("EXTERNAL PORTS")).child(div().flex_1()).child(div().flex_none().font_family(this.mono()).text_size(10).text_color(t.dim).child(String(view.externalCount)));
 	}
 	portListItem(t, port, external) {

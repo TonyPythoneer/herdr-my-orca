@@ -1,16 +1,41 @@
 import { defineConfig } from "vite-plus";
 import { fileURLToPath } from "node:url";
+import * as modIds from "./src/config/definitions/mod-ids.ts";
+import * as productAssets from "./src/config/definitions/product-assets.ts";
+import {
+  assertUniqueProductOutputs,
+  deriveProductOutput,
+  productIdentityFromEnvironment,
+} from "./src/config/definitions/product.ts";
+import { prepareProductModules } from "./src/vite-plus/tasks/deploy/product-modules.ts";
 import { loadManifests } from "./src/vite-plus/tasks/deploy/orca-ui-manifests.ts";
 import { packModLocalImportsPlugin } from "./src/vite-plus/plugins/pack-mod-local-imports.js";
 
 type TypedBuildRow = { source: string; packId?: string };
 type ManifestSet = {
   shared: { files: { outputs: string[] }[] };
-  entries: { entries: { output: string }[] };
+  entries: { entries: { id: string; source: string; output: string }[] };
   table: Map<string, TypedBuildRow>;
 };
 
-const manifests = loadManifests() as ManifestSet;
+const productIdentity = productIdentityFromEnvironment(process.env);
+const root = fileURLToPath(new URL(".", import.meta.url));
+const manifests = loadManifests({ identity: productIdentity }) as ManifestSet;
+assertUniqueProductOutputs([
+  ...manifests.table.keys(),
+  ...Object.entries(productAssets)
+    .filter(([name]) => name.startsWith("PRODUCT_ASSET__"))
+    .map(([, path]) => deriveProductOutput(productIdentity, path)),
+]);
+const productModules = prepareProductModules({
+  root,
+  identity: productIdentity,
+  modIds,
+  productAssets: productAssets as Record<string, string>,
+});
+const generatedModuleBySource = new Map(
+  [...productModules.aliasSources].map(([path, source]) => [source, path]),
+);
 const generated = [
   ...manifests.shared.files.flatMap((file) => file.outputs),
   ...manifests.entries.entries.map((entry) => entry.output),
@@ -24,10 +49,11 @@ const entries = Object.fromEntries(
       (row): row is TypedBuildRow & { packId: string } =>
         row.source.endsWith(".ts") && typeof row.packId === "string",
     )
-    .map(({ source, packId }) => [packId, source]),
+    .map(({ source, packId }) => [packId, generatedModuleBySource.get(source) ?? source]),
 );
 
 export default defineConfig({
+  resolve: { alias: productModules.aliases },
   staged: {
     "*.{ts,tsx,js,jsx}": "vp lint --fix",
   },
@@ -178,7 +204,15 @@ export default defineConfig({
     plugins: [
       packModLocalImportsPlugin({
         rows: [...manifests.table],
-        root: fileURLToPath(new URL(".", import.meta.url)),
+        root,
+        entries: manifests.entries.entries.filter(
+          ({ output }) =>
+            output.endsWith("/main.js") ||
+            output === "mods/orca-agent-launch-options/pi-provider.js",
+        ),
+        identityPrefix: productIdentity.prefix,
+        aliasSources: productModules.aliasSources,
+        inventoryPath: productModules.inventoryPath,
       }),
     ],
     fixedExtension: false,

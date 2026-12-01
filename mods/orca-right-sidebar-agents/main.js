@@ -1,3 +1,4 @@
+import { PRODUCT_ASSET__AGENT_WORKING_SPINNER_SVG, PRODUCT_ASSET__ARCHIVE_RESTORE_SVG, PRODUCT_ASSET__CIRCLE_CHECK_SVG, PRODUCT_ASSET__MESSAGE_CIRCLE_QUESTION_SVG, PRODUCT_ASSET__SEARCH_ORCA_RIGHT_SIDEBAR_AGENTS_SVG, PRODUCT_ASSET__X_ORCA_FILES_SVG } from "./config/definitions/product-assets.js";
 import { AGENT_SESSIONS__LIVE_AGENTS_LIST_ID, AGENT_SESSIONS__LIVE_AGENT_ID_PREFIX, AGENT_SESSIONS__ROOT_ID, AGENT_SESSIONS__SCOPE_TOGGLE_ID_PREFIX, AGENT_SESSIONS__SEARCH_CLEAR_BUTTON_ID, AGENT_SESSIONS__SESSION_HISTORY_ID_PREFIX } from "./agent-sessions-ids.js";
 import { rightSidebarFrame } from "./right-sidebar-motion.js";
 import { themeColor } from "./theme-color.js";
@@ -10,7 +11,6 @@ import { View, div, image, svg } from "gpui-kit";
 import { Input, InputState, h_flex, v_flex } from "gpui-base";
 import { theme } from "herdr";
 
-                                                              
 const ROLE = {
 	user: "user",
 	assistant: "assistant"
@@ -22,12 +22,12 @@ const OMP_LABEL = "OMP";
 const UNKNOWN_FOLDER = "unknown folder";
 const PREVIEW_EMPTY = "No conversation preview available";
 const ICON = {
-	spinner: "mods/orca-assets/agent-working-spinner.svg",
-	blocked: "mods/orca-assets/message-circle-question.svg",
-	done: "mods/orca-assets/circle-check.svg",
-	search: "mods/orca-assets/search--orca-right-sidebar-agents.svg",
-	clear: "mods/orca-assets/x--orca-files.svg",
-	empty: "mods/orca-assets/archive-restore.svg"
+	spinner: PRODUCT_ASSET__AGENT_WORKING_SPINNER_SVG,
+	blocked: PRODUCT_ASSET__MESSAGE_CIRCLE_QUESTION_SVG,
+	done: PRODUCT_ASSET__CIRCLE_CHECK_SVG,
+	search: PRODUCT_ASSET__SEARCH_ORCA_RIGHT_SIDEBAR_AGENTS_SVG,
+	clear: PRODUCT_ASSET__X_ORCA_FILES_SVG,
+	empty: PRODUCT_ASSET__ARCHIVE_RESTORE_SVG
 };
 function agentsTheme() {
 	const raw = theme();

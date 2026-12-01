@@ -13,6 +13,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import {
   command,
+  selectInstallFiles,
   writeAndVerifyDelivery,
 } from "../../../src/vite-plus/tasks/deploy/pack-delivery.ts";
 
@@ -32,6 +33,14 @@ function writeFixture(root: string): void {
   chmodSync(join(root, "mods/demo/main.js"), 0o755);
   writeFileSync(join(root, "mods/orca-agent-settings/mod.json"), "{}");
 }
+
+it("excludes unreferenced legacy JavaScript from delivery", () => {
+  const files = new Set(["mods/demo/main.js", "mods/demo/cards.js", "mods/demo/mod.json"]);
+  expect(selectInstallFiles([...files], ["mods/demo/main.js"], (path) => files.has(path))).toEqual([
+    "mods/demo/main.js",
+    "mods/demo/mod.json",
+  ]);
+});
 
 describe("delivery command runner", () => {
   it("runs in the requested directory and returns stdout", () => {
@@ -79,6 +88,37 @@ describe("delivery writer", () => {
       );
       expect(lstatSync(join(outputDir, "mods/demo/main.js")).mode & 0o777).toBe(0o755);
       expect(readFileSync(join(outputDir, "settings.json"), "utf8")).toBe("{}");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+      rmSync(outputDir, { recursive: true, force: true });
+    }
+  });
+
+  it("copies mapped static delivery assets from their canonical src owner", () => {
+    const root = tempDir("static-source");
+    const outputDir = tempDir("static-source-out");
+    try {
+      writeFixture(root);
+      mkdirSync(join(root, "mods/orca-assets"), { recursive: true });
+      mkdirSync(join(root, "src/assets"), { recursive: true });
+      writeFileSync(join(root, "mods/orca-assets/icon.svg"), "legacy mirror");
+      writeFileSync(join(root, "src/assets/icon.svg"), "canonical source");
+      writeAndVerifyDelivery(
+        ["mods/orca-agent-settings/mod.json", "mods/orca-assets/icon.svg"],
+        new Map(),
+        {
+          rootDir: root,
+          outputDir,
+          distDir: join(root, "dist"),
+          compile,
+          staticSources: new Map([
+            ["mods/orca-assets/icon.svg", join(root, "src/assets/icon.svg")],
+          ]),
+        },
+      );
+      expect(readFileSync(join(outputDir, "mods/orca-assets/icon.svg"), "utf8")).toBe(
+        "canonical source",
+      );
     } finally {
       rmSync(root, { recursive: true, force: true });
       rmSync(outputDir, { recursive: true, force: true });

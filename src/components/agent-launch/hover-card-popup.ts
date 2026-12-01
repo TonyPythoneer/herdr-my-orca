@@ -1,3 +1,4 @@
+import { PRODUCT_ASSET__TIP_ARROW_ORCA_TAB_DROPDOWN_SVG } from "../../config/definitions/product-assets.js";
 import {
   AGENT_LAUNCH_OPTIONS__CONTROL_HOVER_CARD_POPUP_ID_PREFIX,
   AGENT_LAUNCH_OPTIONS__CONTROL_HOVER_CARD_TRIGGER_ID_PREFIX,
@@ -69,6 +70,6 @@ export function hoverCardPopup(label: string): Element {
         .right(0)
         .flex()
         .justify_center()
-        .child(svg("mods/orca-assets/tip-arrow--orca-tab-dropdown.svg").w(14).h(8).flex_none()),
+        .child(svg(PRODUCT_ASSET__TIP_ARROW_ORCA_TAB_DROPDOWN_SVG).w(14).h(8).flex_none()),
     );
 }

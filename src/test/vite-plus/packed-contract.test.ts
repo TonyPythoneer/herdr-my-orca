@@ -35,6 +35,17 @@ describe("packed source byte contract", () => {
       expect(compiledSourceBytes("src/components/orca-demo/main.ts", root)).toEqual(
         Buffer.from('const value = "π";                \n'),
       );
+      writeFileSync(
+        join(root, "typed/after-import.js"),
+        'import "gpui-kit";\n\n// src/config/definitions/agent-settings-assets.ts\nexport const value = 1;\n',
+      );
+      expect(
+        compiledSourceBytes(
+          "src/config/definitions/agent-settings-assets.ts",
+          root,
+          "after-import",
+        ),
+      ).toEqual(Buffer.from('import "gpui-kit";\n\nexport const value = 1;\n'));
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

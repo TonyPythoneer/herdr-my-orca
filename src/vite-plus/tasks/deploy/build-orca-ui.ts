@@ -102,7 +102,10 @@ function deliverable(root: string, row: Row): Buffer {
 
 function loadOrExit(root: string): Loaded {
   try {
-    return loadManifests({ root });
+    return loadManifests({
+      root,
+      includePackGraph: existsSync(join(root, ".vite", "product", "module-outputs.json")),
+    });
   } catch (error) {
     console.error(
       `${error instanceof ManifestError ? error.path : "orca-ui"}: ${error instanceof Error ? error.message : String(error)}`,

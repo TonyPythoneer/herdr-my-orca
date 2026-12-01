@@ -1,3 +1,7 @@
+import {
+  PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_PNG,
+  PRODUCT_ASSET__REFRESH_CW_SVG,
+} from "../../config/definitions/product-assets.js";
 import { div, svg, image, type Color, type Context, type NativeElement } from "gpui-kit";
 import { SettingsToggleSwitch } from "../../primitives/settings-toggle-switch.js";
 import { Button, Link, v_flex, h_flex, Input, type InputState } from "gpui-base";
@@ -306,7 +310,7 @@ function gatewayDescription(t: PartsTheme): NativeElement {
       h_flex()
         .items_center()
         .gap(6)
-        .child(image("mods/orca-assets/litellm_favicon_light_32.png").w(16).h(16).rounded_full())
+        .child(image(PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_PNG).w(16).h(16).rounded_full())
         .child(div().text_size(13).font_semibold().text_color(t.foreground).child("LiteLLM")),
     )
     .child(
@@ -773,7 +777,7 @@ function refreshButton(owner: AgentSettingsViewOwner, t: PartsTheme): NativeElem
     .child(
       busy
         ? spinner(t, 12)
-        : svg("mods/orca-assets/refresh-cw.svg").size(13).flex_none().text_color(t.muted),
+        : svg(PRODUCT_ASSET__REFRESH_CW_SVG).size(13).flex_none().text_color(t.muted),
     )
     .child(busy ? "Refreshing…" : "Refresh");
 }

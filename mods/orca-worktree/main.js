@@ -2,17 +2,16 @@ import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "./keyboard.js";
 import { WORKTREE__BRANCH_ID_PREFIX, WORKTREE__BRANCH_LIST_ID, WORKTREE__CHECKOUT_ID_PREFIX, WORKTREE__CHECKOUT_LIST_ID, WORKTREE__ROOT_ID } from "./worktree-ids.js";
 import { themeColor } from "./theme-color.js";
-import { filterBranches, filterCheckouts, isBranchRow, isCheckout, selectedIndex, steppedSelectionKey } from "./worktree-selection.js";
-import { loadWorktreeRepoState } from "./repo-state.js";
-import { removalBlocker, removeWorktree } from "./remove.js";
-import { ROOT, ago, createCheckout, loadBranchState, remoteHome, spaceOf, switchBlockerFor, switchToBranch, tilde } from "./helpers.js";
+import { filterBranches, filterCheckouts, isBranchRow, isCheckout, selectedIndex, steppedSelectionKey } from "./composables/worktree-selection/worktree-selection.js";
+import { loadWorktreeRepoState } from "./services/worktrees/repo-state.js";
+import { removalBlocker, removeWorktree } from "./services/worktrees/remove.js";
+import { ROOT, ago, createCheckout, loadBranchState, remoteHome, spaceOf, switchBlockerFor, switchToBranch, tilde } from "./services/worktrees/helpers.js";
 import { WORKTREE_DIALOG__BRANCH_ROW_HEIGHT_PX, WORKTREE_DIALOG__CHECKOUT_ROW_HEIGHT_PX, WORKTREE_DIALOG__DETAIL_TEXT_SIZE_PX, WORKTREE_DIALOG__DISABLED_ROW_OPACITY, WORKTREE_DIALOG__EMPTY_LIST_PADDING_PX, WORKTREE_DIALOG__FILTER_INPUT_BORDER_WIDTH_PX, WORKTREE_DIALOG__FILTER_INPUT_HEIGHT_PX, WORKTREE_DIALOG__FILTER_INPUT_PADDING_X_PX, WORKTREE_DIALOG__FILTER_INPUT_RADIUS_PX, WORKTREE_DIALOG__FOOTER_GAP_PX, WORKTREE_DIALOG__FRAME_GAP_PX, WORKTREE_DIALOG__FRAME_PADDING_PX, WORKTREE_DIALOG__PATH_TEXT_SIZE_PX, WORKTREE_DIALOG__ROW_GAP_PX, WORKTREE_DIALOG__ROW_PADDING_X_PX, WORKTREE_DIALOG__ROW_RADIUS_PX, WORKTREE_DIALOG__SPINNER_FRAMES, WORKTREE_DIALOG__SPINNER_FRAME_MS, WORKTREE_DIALOG__TEXT_SIZE_PX } from "./worktree-dialog.js";
 import { WORKTREE__INPUT_FOCUS_DELAY_MS, WORKTREE__REMOVAL_LISTED_FILE_LIMIT } from "./worktree-policy.js";
 import { View, div } from "gpui-kit";
 import { Input, InputState, Scrollbar, h_flex, v_flex } from "gpui-base";
 import { agents, closeOverlay, home, panes, props, run, spaces, theme } from "herdr";
 
-                                                           
 const ACTION = {
 	open: "open",
 	switch: "switch",

@@ -89,216 +89,96 @@ it("registry problems: a missing, duplicate, extra entry and a dead next link ea
   );
 });
 
-it("the real repo loads and every managed destination is under its mod", () => {
+it("the real repo loads genuine host entries and every managed destination is under its mod", () => {
   const { table, features: loaded, shared, entries } = loadManifests();
   assert.deepEqual([...loaded.keys()], ["orca-ui/features/right-sidebar/header/manifest.json"]);
   assert.equal(shared.files.length, 188);
-  assert.equal(entries.entries.length, 126);
-  assert.equal(table.size, 521);
-  const feature = [...table].filter(([, row]) => row.kind === "feature").map(([dest]) => dest);
-  assert.equal(feature.length, 1);
-  for (const dest of feature) assert.match(dest, /^mods\/orca-right-sidebar-header\/[^/]+$/);
+  assert.equal(entries.entries.length, 25);
+  assert.equal(table.size, 420);
   assert.equal([...table.values()].filter((r) => r.kind === "shared").length, 394);
-  assert.deepEqual(table.get("mods/orca-files/main.js"), {
-    kind: "entry",
-    id: "orca-files-main",
-    source: "src/components/file-explorer/native-file-explorer.ts",
+  assert.equal(entries.entries.filter(({ output }) => output.endsWith("/main.js")).length, 24);
+  assert.deepEqual(
+    entries.entries
+      .filter(({ output }) => !output.endsWith("/main.js"))
+      .map(({ output }) => output),
+    ["mods/orca-agent-launch-options/pi-provider.js"],
+  );
+  for (const entry of entries.entries) {
+    assert.deepEqual(table.get(entry.output), {
+      kind: "entry",
+      id: entry.id,
+      source: entry.source,
+      mode: 0o644,
+      consumers: [entry.output.split("/")[1]],
+      tests: [],
+      layoutSlots: {},
+      packId: entry.id,
+    });
+  }
+  for (const dest of table.keys()) assert.match(dest, /^mods\/[^/]+\//);
+});
+
+it("loads native transitive outputs for the selected product identity", () => {
+  const root = fixture(fixtureContext);
+  write(root, "src/services/helper.ts", "export const helper = 1;\n");
+  write(
+    root,
+    ".vite/product/module-outputs.json",
+    JSON.stringify({
+      prefix: "orca",
+      rows: [
+        {
+          source: "src/services/helper.ts",
+          output: "mods/orca-files/helper.js",
+          packId: "services/helper",
+        },
+      ],
+    }),
+  );
+  const loaded = loadManifests({ root, includePackGraph: true });
+  assert.deepEqual(loaded.table.get("mods/orca-files/helper.js"), {
+    kind: "native dependency",
+    id: "src/services/helper.ts",
+    source: "src/services/helper.ts",
     mode: 0o644,
     consumers: ["orca-files"],
     tests: [],
     layoutSlots: {},
-    packId: "orca-files-main",
+    packId: "services/helper",
   });
-  assert.deepEqual(table.get("mods/orca-agent-launch-options/main.js"), {
-    kind: "entry",
-    id: "orca-agent-launch-options-main",
-    source: "src/components/agent-launch/native-agent-launch-options.ts",
-    mode: 0o644,
-    consumers: ["orca-agent-launch-options"],
-    tests: [],
-    layoutSlots: {},
-    packId: "orca-agent-launch-options-main",
-  });
-  assert.deepEqual(table.get("mods/orca-sidebar-projects/main.js"), {
-    kind: "entry",
-    id: "orca-sidebar-projects-main",
-    source: "src/components/left-sidebar/native-sidebar-projects.ts",
-    mode: 0o644,
-    consumers: ["orca-sidebar-projects"],
-    tests: [],
-    layoutSlots: {},
-    packId: "orca-sidebar-projects-main",
-  });
-  assert.deepEqual(table.get("mods/orca-agent-launch-options/pi-provider.js"), {
-    kind: "entry",
-    id: "orca-agent-launch-options-pi-provider",
-    source: "src/services/model-providers/pi-provider.ts",
-    mode: 0o644,
-    consumers: ["orca-agent-launch-options"],
-    tests: [],
-    layoutSlots: {},
-    packId: "orca-agent-launch-options-pi-provider",
-  });
-  assert.deepEqual(table.get("mods/orca-right-sidebar-placeholders/main.js"), {
-    kind: "entry",
-    id: "orca-right-sidebar-placeholders-main",
-    source: "src/components/right-sidebar/native-right-sidebar-placeholders.ts",
-    mode: 0o644,
-    consumers: ["orca-right-sidebar-placeholders"],
-    tests: [],
-    layoutSlots: {},
-    packId: "orca-right-sidebar-placeholders-main",
-  });
-  assert.deepEqual(table.get("mods/orca-sidebar-projects/worktree-plan.js"), {
-    kind: "entry",
-    id: "orca-sidebar-projects-worktree-plan",
-    source: "src/services/worktrees/worktree-plan.ts",
-    mode: 0o644,
-    consumers: ["orca-sidebar-projects"],
-    tests: [],
-    layoutSlots: {},
-    packId: "orca-sidebar-projects-worktree-plan",
-  });
-  assert.deepEqual(table.get("mods/orca-agent-settings/main.js"), {
-    kind: "entry",
-    id: "orca-agent-settings-main",
-    source: "src/components/agent-settings/native-agent-settings.ts",
-    mode: 0o644,
-    consumers: ["orca-agent-settings"],
-    tests: [],
-    layoutSlots: {},
-    packId: "orca-agent-settings-main",
-  });
-  assert.deepEqual(table.get("mods/orca-agent-settings/page-view.js"), {
-    kind: "entry",
-    id: "orca-agent-settings-page-view",
-    source: "src/components/agent-settings/page-view.ts",
-    mode: 0o644,
-    consumers: ["orca-agent-settings"],
-    tests: [],
-    layoutSlots: {},
-    packId: "orca-agent-settings-page-view",
-  });
-  assert.deepEqual(table.get("mods/orca-status-ports/main.js"), {
-    kind: "entry",
-    id: "orca-status-ports-main",
-    source: "src/components/bottom-ports/native-bottom-ports.ts",
-    mode: 0o644,
-    consumers: ["orca-status-ports"],
-    tests: [],
-    layoutSlots: {},
-    packId: "orca-status-ports-main",
-  });
-  assert.deepEqual(table.get("mods/orca-confirm/main.js"), {
-    kind: "entry",
-    id: "orca-confirm-main",
-    source: "src/components/dialogs/native-confirm.ts",
-    mode: 0o644,
-    consumers: ["orca-confirm"],
-    tests: [],
-    layoutSlots: {},
-    packId: "orca-confirm-main",
-  });
-  assert.deepEqual(table.get("mods/orca-welcome-page/main.js"), {
-    kind: "entry",
-    id: "orca-welcome-page-main",
-    source: "src/components/welcome-page/native-welcome-page.ts",
-    mode: 0o644,
-    consumers: ["orca-welcome-page"],
-    tests: [],
-    layoutSlots: {},
-    packId: "orca-welcome-page-main",
-  });
-  assert.deepEqual(table.get("mods/orca-floating-workspace/main.js"), {
-    kind: "entry",
-    id: "orca-floating-workspace-main",
-    source: "src/components/floating-workspace/native-floating-workspace.ts",
-    mode: 0o644,
-    consumers: ["orca-floating-workspace"],
-    tests: [],
-    layoutSlots: {},
-    packId: "orca-floating-workspace-main",
-  });
-  assert.deepEqual(table.get("mods/orca-split-menu/main.js"), {
-    kind: "entry",
-    id: "orca-split-menu-main",
-    source: "src/components/split-menu/native-split-menu.ts",
-    mode: 0o644,
-    consumers: ["orca-split-menu"],
-    tests: [],
-    layoutSlots: {},
-    packId: "orca-split-menu-main",
-  });
-  assert.deepEqual(table.get("mods/orca-handoff/main.js"), {
-    kind: "entry",
-    id: "orca-handoff-main",
-    source: "src/components/agent-handoff/native-agent-handoff.ts",
-    mode: 0o644,
-    consumers: ["orca-handoff"],
-    tests: [],
-    layoutSlots: {},
-    packId: "orca-handoff-main",
-  });
-  assert.deepEqual(table.get("mods/orca-tasks/main.js"), {
-    kind: "entry",
-    id: "orca-tasks-main",
-    source: "src/components/tasks/native-tasks.ts",
-    mode: 0o644,
-    consumers: ["orca-tasks"],
-    tests: [],
-    layoutSlots: {},
-    packId: "orca-tasks-main",
-  });
-  assert.deepEqual(table.get("mods/orca-pane-header/main.js"), {
-    kind: "entry",
-    id: "orca-pane-header-main",
-    source: "src/components/pane-header/native-pane-header.ts",
-    mode: 0o644,
-    consumers: ["orca-pane-header"],
-    tests: [],
-    layoutSlots: {},
-    packId: "orca-pane-header-main",
-  });
-  assert.deepEqual(table.get("mods/orca-pane-header/agent-group-membership.js"), {
-    kind: "entry",
-    id: "agent-group-membership",
-    source: "src/composables/agent-group/agent-group-membership.ts",
-    mode: 0o644,
-    consumers: ["orca-pane-header"],
-    tests: [],
-    layoutSlots: {},
-    packId: "agent-group-membership",
-  });
-  assert.deepEqual(table.get("mods/orca-pane-header/status.js"), {
-    kind: "entry",
-    id: "status",
-    source: "src/components/pane-header/status.ts",
-    mode: 0o644,
-    consumers: ["orca-pane-header"],
-    tests: [],
-    layoutSlots: {},
-    packId: "status",
-  });
-  assert.deepEqual(table.get("mods/orca-bottom-navigation/main.js"), {
-    kind: "entry",
-    id: "orca-bottom-navigation-main",
-    source: "src/components/bottom-navigation/native-bottom-navigation.ts",
-    mode: 0o644,
-    consumers: ["orca-bottom-navigation"],
-    tests: [],
-    layoutSlots: {},
-    packId: "orca-bottom-navigation-main",
-  });
-  assert.deepEqual(table.get("mods/orca-bottom-navigation/scheduler.js"), {
-    kind: "entry",
-    id: "scheduler",
-    source: "src/composables/bottom-navigation/scheduler.ts",
-    mode: 0o644,
-    consumers: ["orca-bottom-navigation"],
-    tests: [],
-    layoutSlots: {},
-    packId: "scheduler",
-  });
+  assert.throws(
+    () =>
+      loadManifests({
+        root,
+        identity: { displayName: "OAuth2 GUI", prefix: "oauth2" },
+        includePackGraph: true,
+      }),
+    (error) =>
+      error instanceof ManifestError && /does not match product prefix oauth2/.test(error.message),
+  );
+});
+
+it("rejects native output rows that collide with existing outputs", () => {
+  const root = fixture(fixtureContext);
+  write(root, "src/services/helper.ts", "export const helper = 1;\n");
+  write(
+    root,
+    ".vite/product/module-outputs.json",
+    JSON.stringify({
+      prefix: "orca",
+      rows: [
+        {
+          source: "src/services/helper.ts",
+          output: "mods/orca-files/clip.js",
+          packId: "services/helper",
+        },
+      ],
+    }),
+  );
+  assert.throws(
+    () => loadManifests({ root, includePackGraph: true }),
+    (error) => error instanceof ManifestError && /already declared/.test(error.message),
+  );
 });
 
 it("the table maps each destination to its source, mode, tests and slots", () => {

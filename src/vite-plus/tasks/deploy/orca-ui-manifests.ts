@@ -1,6 +1,15 @@
 import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { dirname, join, posix, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  PRODUCT_IDENTITY_DEFAULT,
+  assertUniqueProductOutputs,
+  deriveProductName,
+  deriveProductOutput,
+  productIdentityFromEnvironment,
+  sourceProductOutput,
+  type ProductIdentity,
+} from "../../../config/definitions/product.js";
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../");
 
@@ -449,46 +458,119 @@ function addBuildEntries(
   }
 }
 
-export function loadManifests({ root = ROOT }: { root?: string } = {}): LoadResult {
-  const features = new Map<string, FeatureManifest>();
-  const table = new Map<string, ManifestRow>();
-  const owners = new Map<string, string>();
+function addNativeOutputRows(
+  root: string,
+  table: Map<string, ManifestRow>,
+  identity: ProductIdentity,
+): void {
+  const path = ".vite/product/module-outputs.json";
+  if (!existsSync(join(root, path)))
+    throw new ManifestError("run `vp pack` before loading the native module inventory", path);
+  const fail = failer(path);
+  const inventory = readJson(root, path, fail);
+  if (!isObject(inventory)) return fail("native module inventory must be an object");
+  if (inventory.prefix !== identity.prefix)
+    return fail(`native module inventory does not match product prefix ${identity.prefix}`);
+  if (!Array.isArray(inventory.rows)) return fail("native module inventory rows must be an array");
+  const outputs = [...table.keys()];
+  const inventoryRows: unknown[] = inventory.rows;
+  for (const graphRow of inventoryRows) {
+    if (!isNativeOutputRow(graphRow))
+      return fail(
+        "native output row must map a src TypeScript module to a delivered JavaScript file",
+      );
+    requireSourceFile(root, "src", graphRow.source.slice("src/".length), fail);
+    const mod = modOf(graphRow.output);
+    if (!existsSync(join(root, sourceProductOutput(identity, `mods/${mod}/mod.json`))))
+      fail(`native output ${graphRow.output}: product mod ${mod} has no source mod.json`);
+    if (table.has(graphRow.output)) fail(`native output ${graphRow.output} is already declared`);
+    outputs.push(graphRow.output);
+    table.set(graphRow.output, {
+      kind: "native dependency",
+      id: graphRow.source,
+      source: graphRow.source,
+      mode: modeOf(root, graphRow.source),
+      consumers: [mod],
+      tests: [],
+      layoutSlots: {},
+      packId: graphRow.packId,
+    });
+  }
+  assertUniqueProductOutputs(outputs);
+}
 
-  const claim = (dest: string, who: string, path: string): void => {
+function isNativeOutputRow(value: unknown): value is {
+  source: string;
+  output: string;
+  packId: string;
+} {
+  return (
+    isObject(value) &&
+    typeof value.source === "string" &&
+    value.source.startsWith("src/") &&
+    value.source.endsWith(".ts") &&
+    relativeInside(value.source) === value.source &&
+    typeof value.output === "string" &&
+    /^mods\/[^/]+\/.+\.js$/.test(value.output) &&
+    Boolean(relativeInside(value.output)) &&
+    typeof value.packId === "string" &&
+    /^(?:\.vite\/product\/)?(?:[\w.-]+\/)*[\w.-]+$/.test(value.packId)
+  );
+}
+
+type ClaimOutput = (dest: string, who: string, path: string) => void;
+
+function createOutputClaim(): ClaimOutput {
+  const owners = new Map<string, string>();
+  return (dest, who, path) => {
     const parts = dest.split("/");
     if (parts.length === 3 && RESERVED.includes(parts[2]))
       failer(path)(`${dest} is a Herdr reserved file (${who})`);
     if (owners.has(dest)) failer(path)(`${dest} is claimed by both ${owners.get(dest)} and ${who}`);
     owners.set(dest, who);
   };
+}
 
+function loadFeatureRows(
+  root: string,
+  features: Map<string, FeatureManifest>,
+  table: Map<string, ManifestRow>,
+  claim: ClaimOutput,
+): void {
   for (const path of discover(root)) {
-    const m = parseFeature(root, path);
-    const twin = [...features].find(([, other]) => other.feature === m.feature);
-    if (twin) failer(path)(`feature "${m.feature}" is already defined in ${twin[0]}`);
-    features.set(path, m);
-    for (const file of m.files) {
-      const dest = inMod(m.output, file);
-      claim(dest, `feature "${m.feature}"`, path);
+    const feature = parseFeature(root, path);
+    const twin = [...features].find(([, other]) => other.feature === feature.feature);
+    if (twin) failer(path)(`feature "${feature.feature}" is already defined in ${twin[0]}`);
+    features.set(path, feature);
+    for (const file of feature.files) {
+      const dest = inMod(feature.output, file);
+      claim(dest, `feature "${feature.feature}"`, path);
       table.set(
         dest,
         row(root, {
           kind: "feature",
-          id: m.feature,
-          source: `${m.source}/${posix.normalize(file)}`,
-          consumers: [m.mod],
-          owner: m,
+          id: feature.feature,
+          source: `${feature.source}/${posix.normalize(file)}`,
+          consumers: [feature.mod],
+          owner: feature,
         }),
       );
     }
   }
+}
 
-  const shared = parseShared(root);
+function loadSharedRows(
+  root: string,
+  features: Map<string, FeatureManifest>,
+  table: Map<string, ManifestRow>,
+  claim: ClaimOutput,
+  shared: SharedManifest,
+): void {
   for (const item of shared.files) {
     const name = posix.basename(item.source);
     for (const dest of item.outputs) {
       claim(dest, `shared ${name}`, `${SHARED}/${MANIFEST_FILE}`);
-      const owner = [...features.values()].find((f) => f.mod === modOf(dest));
+      const owner = [...features.values()].find((feature) => feature.mod === modOf(dest));
       table.set(dest, {
         ...row(root, {
           kind: "shared",
@@ -501,17 +583,109 @@ export function loadManifests({ root = ROOT }: { root?: string } = {}): LoadResu
       });
     }
   }
+}
 
+function loadSourceManifests(root: string): {
+  features: Map<string, FeatureManifest>;
+  table: Map<string, ManifestRow>;
+  shared: SharedManifest;
+  entries: BuildManifest;
+} {
+  const features = new Map<string, FeatureManifest>();
+  const table = new Map<string, ManifestRow>();
+  const claim = createOutputClaim();
+  loadFeatureRows(root, features, table, claim);
+  const shared = parseShared(root);
+  loadSharedRows(root, features, table, claim, shared);
   const entries = parseBuildEntries(root);
   const packIds = new Set(
     [...table.values()].map((item) => item.packId).filter((id): id is string => Boolean(id)),
   );
   addBuildEntries(root, entries, table, packIds, claim);
+  for (const [path, feature] of features)
+    for (const file of feature.handwritten)
+      claim(inMod(feature.output, file), `handwritten in feature "${feature.feature}"`, path);
+  return { features, table, shared, entries };
+}
 
-  for (const [path, m] of features)
-    for (const file of m.handwritten)
-      claim(inMod(m.output, file), `handwritten in feature "${m.feature}"`, path);
-  return { table, features, shared, entries };
+function productManifestTable(
+  table: Map<string, ManifestRow>,
+  identity: ProductIdentity,
+  root: string,
+  includePackGraph: boolean,
+): Map<string, ManifestRow> {
+  const productTable = new Map(
+    [...table].map(([path, item]) => [
+      deriveProductOutput(identity, path),
+      {
+        ...item,
+        id: deriveProductName(identity, item.id),
+        consumers: item.consumers.map((consumer) => deriveProductName(identity, consumer)),
+        ...(item.packId
+          ? {
+              packId:
+                identity.prefix !== PRODUCT_IDENTITY_DEFAULT.prefix &&
+                item.source === "src/config/definitions/mod-ids.ts"
+                  ? ".vite/product/mod-ids"
+                  : deriveProductName(identity, item.packId),
+            }
+          : {}),
+      },
+    ]),
+  );
+  if (includePackGraph) addNativeOutputRows(root, productTable, identity);
+  return productTable;
+}
+
+function productBuildEntries(entries: BuildManifest, identity: ProductIdentity): BuildManifest {
+  const productEntries = {
+    entries: entries.entries.map((entry) => ({
+      ...entry,
+      id: deriveProductName(identity, entry.id),
+      output: deriveProductOutput(identity, entry.output),
+    })),
+  };
+  assertUniqueProductOutputs(productEntries.entries.map(({ output }) => output));
+  return productEntries;
+}
+
+function productFeatures(
+  features: Map<string, FeatureManifest>,
+  identity: ProductIdentity,
+): Map<string, FeatureManifest> {
+  return new Map(
+    [...features].map(([path, feature]) => [
+      path,
+      {
+        ...feature,
+        mod: deriveProductName(identity, feature.mod),
+        output: deriveProductOutput(identity, feature.output),
+      },
+    ]),
+  );
+}
+
+function productShared(shared: SharedManifest, identity: ProductIdentity): SharedManifest {
+  return {
+    files: shared.files.map((file) => ({
+      ...file,
+      outputs: file.outputs.map((output) => deriveProductOutput(identity, output)),
+    })),
+  };
+}
+
+export function loadManifests({
+  root = ROOT,
+  identity = productIdentityFromEnvironment(process.env),
+  includePackGraph = false,
+}: { root?: string; identity?: ProductIdentity; includePackGraph?: boolean } = {}): LoadResult {
+  const { features, table, shared, entries } = loadSourceManifests(root);
+  return {
+    table: productManifestTable(table, identity, root, includePackGraph),
+    features: productFeatures(features, identity),
+    shared: productShared(shared, identity),
+    entries: productBuildEntries(entries, identity),
+  };
 }
 
 export function allowedExtras({ features }: Pick<LoadResult, "features">): Set<string> {

@@ -1,3 +1,7 @@
+import {
+  PRODUCT_ASSET_PREFIX__ASSETS,
+  PRODUCT_ASSET_PREFIX__SPLIT_MENU,
+} from "../../config/definitions/product-assets.js";
 import { SPLIT_MENU__SHARED_ASSET_PATHS } from "../../config/definitions/split-menu-assets.js";
 import { PANE__COMMAND_ID } from "../../config/definitions/pane-commands.js";
 import { MOD__ORCA_CHANGES_ID, MOD__ORCA_FILES_ID } from "../../config/definitions/mod-ids.js";
@@ -376,7 +380,7 @@ export default class SplitMenu extends View {
           })
           .on_click((_e: unknown, cx: Context) => this.choose(i, cx))
           .child(
-            svg(sharedAsset(`mods/orca-split-menu/${it.icon}`))
+            svg(sharedAsset(`${PRODUCT_ASSET_PREFIX__SPLIT_MENU}${it.icon}`))
               .size(SPLIT_MENU__ICON_SIZE_PX)
               .flex_none()
               .text_color((isRed ? bad : t.muted) as Color),
@@ -437,6 +441,6 @@ export default class SplitMenu extends View {
 function sharedAsset(path: string): string {
   return (
     SPLIT_MENU__SHARED_ASSET_PATHS[path] ??
-    `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`
+    `${PRODUCT_ASSET_PREFIX__ASSETS}${path.slice(path.lastIndexOf("/") + 1)}`
   );
 }

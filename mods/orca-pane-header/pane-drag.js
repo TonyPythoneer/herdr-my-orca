@@ -2,7 +2,6 @@ import { PANE_HEADER__ACTION_SHARED_KEY, PANE_HEADER__DRAG_POLL_INTERVAL_MS, PAN
 import { PANE_HEADER__DRAG_START_DISTANCE_PX, PANE_HEADER__DRAG_STILL_TICK_COUNT, PANE_HEADER__TAB_BAR_HEIGHT_PX } from "./pane-header.js";
 import { setShared, settings } from "herdr";
 
-                                           
 const pointerAt = (defaultPoint = null) => typeof window === "undefined" ? defaultPoint : Reflect.apply(Reflect.get(window, "mouse_position"), window, []);
 const tabBarBottom = () => 48 * Number(settings().zoom || 1);
 function cancelQuietly(timer) {

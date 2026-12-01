@@ -3,7 +3,6 @@ import { BOTTOM_PORTS__PANEL_BAR_HEIGHT_PX, BOTTOM_PORTS__PANEL_EMPTY_HEIGHT_PX,
 import { copyText } from "./clip.js";
 import { exec, notify, panes, setShared, shared, spaces } from "herdr";
 
-                             
 const HTTPS_PORTS =                 new Set([443, 8443]);
 const HTTP_PORTS =                 new Set([
 	80,

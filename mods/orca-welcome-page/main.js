@@ -1,4 +1,5 @@
 import { WELCOME_PAGE__SHARED_ASSET_PATHS } from "./welcome-page-assets.js";
+import { PRODUCT_ASSET_PREFIX__ASSETS, PRODUCT_ASSET_PREFIX__WELCOME_PAGE } from "./config/definitions/product-assets.js";
 import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { MOD__ORCA_NEW_TAB_MENU_ID } from "./mod-ids.js";
 import { DialogButton } from "./dialog-button.js";
@@ -9,9 +10,8 @@ import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { keys, openOverlay, run, spaces, theme } from "herdr";
 
-                                                     
-const WELCOME_PAGE_ASSET_DIR = "mods/orca-welcome-page";
-const SHARED_ASSET_DIR = "mods/orca-assets";
+const WELCOME_PAGE_ASSET_DIR = PRODUCT_ASSET_PREFIX__WELCOME_PAGE;
+const SHARED_ASSET_DIR = PRODUCT_ASSET_PREFIX__ASSETS;
 const ACTION = {
 	newSpace: HERDR__COMMAND_ID.spaceNew,
 	previousSpace: "space.prev",
@@ -26,7 +26,7 @@ const KEYCAP_BACKGROUND = "#f0f0f00f";
 const BUTTON_BACKGROUND = "#f0f0f012";
 const BUTTON_HOVER_BACKGROUND = "#f0f0f01f";
 function sharedAsset(path) {
-	return WELCOME_PAGE__SHARED_ASSET_PATHS[path] ?? `${SHARED_ASSET_DIR}/${path.slice(path.lastIndexOf("/") + 1)}`;
+	return WELCOME_PAGE__SHARED_ASSET_PATHS[path] ?? `${SHARED_ASSET_DIR}${path.slice(path.lastIndexOf("/") + 1)}`;
 }
 function welcomePageTheme(raw) {
 	return {
@@ -67,7 +67,7 @@ function actionButton(id, icon, label, onActivate, t) {
 		bg: BUTTON_BACKGROUND,
 		color: t.foreground,
 		hoverBg: BUTTON_HOVER_BACKGROUND,
-		icon: svg(sharedAsset(`${WELCOME_PAGE_ASSET_DIR}/${icon}.svg`)).size(14).flex_none(),
+		icon: svg(sharedAsset(`${WELCOME_PAGE_ASSET_DIR}${icon}.svg`)).size(14).flex_none(),
 		onActivate
 	});
 }

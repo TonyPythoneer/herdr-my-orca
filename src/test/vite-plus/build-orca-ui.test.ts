@@ -85,19 +85,22 @@ it("generated code comments are removed without changing comment-like string tex
 it("the real repo builds every managed file and matches", () => {
   const out = temp(fixtureContext);
   assert.equal(run("--out", out).status, 0);
-  assert.equal(files(out).length, loadManifests().table.size);
+  const manifests = loadManifests({ includePackGraph: true });
+  assert.equal(files(out).length, manifests.table.size);
   assert.equal(run("--check", "--out", out).status, 0);
 }, 60_000);
 
-it("the real repo builds its 4 right-sidebar-header files and matches", () => {
+it("the real repo builds all right-sidebar-header outputs and matches", () => {
   const out = temp(fixtureContext);
   assert.equal(run("--out", out).status, 0);
+  const manifests = loadManifests({ includePackGraph: true });
   assert.equal(
     files(out).filter((file) => file.startsWith("mods/orca-right-sidebar-header/")).length,
-    13,
+    [...manifests.table.keys()].filter((file) => file.startsWith("mods/orca-right-sidebar-header/"))
+      .length,
   );
   for (const file of files(out)) {
-    const expected = packedExpectedBytes(file, readFileSync(join(out, file)), loadManifests());
+    const expected = packedExpectedBytes(file, readFileSync(join(out, file)), manifests);
     assert.ok(expected.equals(readFileSync(join(ROOT, file))), file);
     assert.equal(
       statSync(join(out, file)).mode & 0o777,

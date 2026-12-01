@@ -23,7 +23,10 @@ export function compiledSourceBytes(
 ): Buffer {
   const raw = readFileSync(join(dist, `typed/${packId}.js`), "utf8");
   const banner = `// ${source}\n`;
-  const content = stripCodeComments(raw.startsWith(banner) ? raw.slice(banner.length) : raw);
+  const bannerIndex = raw.indexOf(banner);
+  const code =
+    bannerIndex < 0 ? raw : `${raw.slice(0, bannerIndex)}${raw.slice(bannerIndex + banner.length)}`;
+  const content = stripCodeComments(code);
   return Buffer.from(content + (content.endsWith("\n") ? "" : "\n"));
 }
 

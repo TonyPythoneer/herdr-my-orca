@@ -1,3 +1,4 @@
+import { PRODUCT_ASSET__CHEVRONS_DOWN_UP_SVG, PRODUCT_ASSET__CHEVRONS_UP_DOWN_SVG, PRODUCT_ASSET__FOLDER_PLUS_ORCA_SIDEBAR_TOP_SVG, PRODUCT_ASSET__PLUS_ORCA_SIDEBAR_TOP_SVG, PRODUCT_ASSET__SEARCH_ORCA_RIGHT_SIDEBAR_AGENTS_SVG, PRODUCT_ASSET__SLIDERS_HORIZONTAL_SVG } from "./config/definitions/product-assets.js";
 import { MOD__ORCA_WORKSPACE_SETTINGS_ID } from "./mod-ids.js";
 import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "./keyboard.js";
 import { WORKSPACE_OPTIONS__OPTION_ID_PREFIX, WORKSPACE_SETTINGS__ADD_PROJECT_BUTTON_ID, WORKSPACE_SETTINGS__GROUP_BY_ID_PREFIX, WORKSPACE_SETTINGS__OPEN_OPTIONS_BUTTON_ID, WORKSPACE_SETTINGS__TOGGLE_ALL_PROJECTS_BUTTON_ID } from "./workspace-settings-ids.js";
@@ -6,12 +7,11 @@ import { WORKSPACE_SETTINGS__ADD_PROJECT_ICON_SIZE_PX, WORKSPACE_SETTINGS__BADGE
 import { IconButton } from "./icon-button.js";
 import { themeColor } from "./theme-color.js";
 import { SIDEBAR_ANIMATION__CONTENT_TRANSLATE_X_PX } from "./sidebar-animation.js";
-import { SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY, SIDEBAR_PROJECTS_COUNT_KEY, activeFilterCount, migrateLegacyProjectsShared, pickAndOpenWorkspaceForProjectFolder, readOptions, readProjectChoices, toggledVisibleHosts, workspaceHostChoices, workspaceMachineCount, writeOptions } from "./workspace-options.js";
+import { SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY, SIDEBAR_PROJECTS_COUNT_KEY, activeFilterCount, migrateLegacyProjectsShared, pickAndOpenWorkspaceForProjectFolder, readOptions, readProjectChoices, toggledVisibleHosts, workspaceHostChoices, workspaceMachineCount, writeOptions } from "./services/workspace-settings/workspace-options.js";
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { closeOverlay, layout, openOverlay, props, run, shared, theme, window } from "herdr";
 
-                                                                 
 const SETTINGS_ROW_KIND = {
 	label: "label",
 	heading: "heading",
@@ -49,12 +49,12 @@ const CHECK_MARK = "✓";
 const RADIO_MARK = "●";
 const HEX6 = /^#[0-9a-f]{6}$/i;
 const ICON = {
-	search: "mods/orca-assets/search--orca-right-sidebar-agents.svg",
-	chevronsUpDown: "mods/orca-assets/chevrons-up-down.svg",
-	chevronsDownUp: "mods/orca-assets/chevrons-down-up.svg",
-	slidersHorizontal: "mods/orca-assets/sliders-horizontal.svg",
-	folderPlus: "mods/orca-assets/folder-plus--orca-sidebar-top.svg",
-	plus: "mods/orca-assets/plus--orca-sidebar-top.svg"
+	search: PRODUCT_ASSET__SEARCH_ORCA_RIGHT_SIDEBAR_AGENTS_SVG,
+	chevronsUpDown: PRODUCT_ASSET__CHEVRONS_UP_DOWN_SVG,
+	chevronsDownUp: PRODUCT_ASSET__CHEVRONS_DOWN_UP_SVG,
+	slidersHorizontal: PRODUCT_ASSET__SLIDERS_HORIZONTAL_SVG,
+	folderPlus: PRODUCT_ASSET__FOLDER_PLUS_ORCA_SIDEBAR_TOP_SVG,
+	plus: PRODUCT_ASSET__PLUS_ORCA_SIDEBAR_TOP_SVG
 };
 const COLOR = {
 	searchBg: "#f0f0f00d",

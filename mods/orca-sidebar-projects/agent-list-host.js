@@ -4,7 +4,6 @@ import { agentListView } from "./agent-list-view.js";
 import { ScrollHandle } from "gpui-base";
 import { layout, setShared, shared } from "herdr";
 
-                                                 
 function find(n, id) {
 	if (n?.id === id) return n;
 	for (const child of n?.children ?? []) {

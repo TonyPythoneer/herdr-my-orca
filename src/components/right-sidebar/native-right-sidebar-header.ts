@@ -1,3 +1,7 @@
+import {
+  PRODUCT_ASSET_PREFIX__ASSETS,
+  PRODUCT_ASSET_PREFIX__RIGHT_SIDEBAR_HEADER,
+} from "../../config/definitions/product-assets.js";
 import { isGitWorkTree } from "../../services/source-control/git-repository-check.js";
 import { RIGHT_SIDEBAR_HEADER__SHARED_ASSET_PATHS } from "../../config/definitions/right-sidebar-header-assets.js";
 import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
@@ -175,7 +179,7 @@ function sidebarViewTrigger(
       if (child)
         run(HERDR__COMMAND_ID.layoutSelect, { stack: LAYOUT__RIGHT_SIDEBAR_CONTENT_ID, child });
     })
-    .child(svg(sharedAsset(`mods/orca-right-sidebar-header/${icon}.svg`)).size(16));
+    .child(svg(sharedAsset(`${PRODUCT_ASSET_PREFIX__RIGHT_SIDEBAR_HEADER}${icon}.svg`)).size(16));
 }
 
 function sidebarViewSwitcher(
@@ -240,6 +244,6 @@ export default class RightSidebarHeader extends View {
 function sharedAsset(path: string): string {
   return (
     RIGHT_SIDEBAR_HEADER__SHARED_ASSET_PATHS[path] ??
-    `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`
+    `${PRODUCT_ASSET_PREFIX__ASSETS}${path.slice(path.lastIndexOf("/") + 1)}`
   );
 }

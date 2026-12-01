@@ -1,16 +1,41 @@
+import {
+  PRODUCT_ASSET_SOURCE__SIDEBAR_PROJECTS__BELL_SVG,
+  PRODUCT_ASSET_SOURCE__SIDEBAR_PROJECTS__CHEVRON_DOWN_SVG,
+  PRODUCT_ASSET_SOURCE__SIDEBAR_PROJECTS__CHEVRON_RIGHT_SVG,
+  PRODUCT_ASSET_SOURCE__SIDEBAR_PROJECTS__ELLIPSIS_SVG,
+  PRODUCT_ASSET_SOURCE__SIDEBAR_PROJECTS__FOLDER_PLUS_SVG,
+  PRODUCT_ASSET_SOURCE__SIDEBAR_PROJECTS__FOLDER_SVG,
+  PRODUCT_ASSET_SOURCE__SIDEBAR_PROJECTS__GIT_BRANCH_SVG,
+  PRODUCT_ASSET_SOURCE__SIDEBAR_PROJECTS__PLUS_SVG,
+  PRODUCT_ASSET_SOURCE__SIDEBAR_PROJECTS__SQUARE_PEN_SVG,
+  PRODUCT_ASSET__BELL_ORCA_CONTEXT_MENU_SVG,
+  PRODUCT_ASSET__CHEVRON_DOWN_ORCA_FILES_SVG,
+  PRODUCT_ASSET__CHEVRON_RIGHT_ORCA_AGENT_SETTINGS_SVG,
+  PRODUCT_ASSET__ELLIPSIS_ORCA_PANE_HEADER_SVG,
+  PRODUCT_ASSET__FOLDER_ORCA_SIDEBAR_PROJECTS_SVG,
+  PRODUCT_ASSET__FOLDER_PLUS_ORCA_SIDEBAR_PROJECTS_SVG,
+  PRODUCT_ASSET__GIT_BRANCH_ORCA_HEADER_SVG,
+  PRODUCT_ASSET__PLUS_ORCA_FLOAT_WORKSPACE_SVG,
+  PRODUCT_ASSET__SQUARE_PEN_ORCA_SIDEBAR_PROJECTS_SVG,
+} from "./product-assets.js";
 export const SIDEBAR_PROJECTS__SHARED_ASSET_PATHS: Readonly<Record<string, string>> = Object.freeze(
   {
-    "mods/orca-sidebar-projects/bell.svg": "mods/orca-assets/bell--orca-context-menu.svg",
-    "mods/orca-sidebar-projects/chevron-down.svg": "mods/orca-assets/chevron-down--orca-files.svg",
-    "mods/orca-sidebar-projects/chevron-right.svg":
-      "mods/orca-assets/chevron-right--orca-agent-settings.svg",
-    "mods/orca-sidebar-projects/ellipsis.svg": "mods/orca-assets/ellipsis--orca-pane-header.svg",
-    "mods/orca-sidebar-projects/folder-plus.svg":
-      "mods/orca-assets/folder-plus--orca-sidebar-projects.svg",
-    "mods/orca-sidebar-projects/folder.svg": "mods/orca-assets/folder--orca-sidebar-projects.svg",
-    "mods/orca-sidebar-projects/git-branch.svg": "mods/orca-assets/git-branch--orca-header.svg",
-    "mods/orca-sidebar-projects/plus.svg": "mods/orca-assets/plus--orca-float-workspace.svg",
-    "mods/orca-sidebar-projects/square-pen.svg":
-      "mods/orca-assets/square-pen--orca-sidebar-projects.svg",
+    [PRODUCT_ASSET_SOURCE__SIDEBAR_PROJECTS__BELL_SVG]: PRODUCT_ASSET__BELL_ORCA_CONTEXT_MENU_SVG,
+    [PRODUCT_ASSET_SOURCE__SIDEBAR_PROJECTS__CHEVRON_DOWN_SVG]:
+      PRODUCT_ASSET__CHEVRON_DOWN_ORCA_FILES_SVG,
+    [PRODUCT_ASSET_SOURCE__SIDEBAR_PROJECTS__CHEVRON_RIGHT_SVG]:
+      PRODUCT_ASSET__CHEVRON_RIGHT_ORCA_AGENT_SETTINGS_SVG,
+    [PRODUCT_ASSET_SOURCE__SIDEBAR_PROJECTS__ELLIPSIS_SVG]:
+      PRODUCT_ASSET__ELLIPSIS_ORCA_PANE_HEADER_SVG,
+    [PRODUCT_ASSET_SOURCE__SIDEBAR_PROJECTS__FOLDER_PLUS_SVG]:
+      PRODUCT_ASSET__FOLDER_PLUS_ORCA_SIDEBAR_PROJECTS_SVG,
+    [PRODUCT_ASSET_SOURCE__SIDEBAR_PROJECTS__FOLDER_SVG]:
+      PRODUCT_ASSET__FOLDER_ORCA_SIDEBAR_PROJECTS_SVG,
+    [PRODUCT_ASSET_SOURCE__SIDEBAR_PROJECTS__GIT_BRANCH_SVG]:
+      PRODUCT_ASSET__GIT_BRANCH_ORCA_HEADER_SVG,
+    [PRODUCT_ASSET_SOURCE__SIDEBAR_PROJECTS__PLUS_SVG]:
+      PRODUCT_ASSET__PLUS_ORCA_FLOAT_WORKSPACE_SVG,
+    [PRODUCT_ASSET_SOURCE__SIDEBAR_PROJECTS__SQUARE_PEN_SVG]:
+      PRODUCT_ASSET__SQUARE_PEN_ORCA_SIDEBAR_PROJECTS_SVG,
   },
 );

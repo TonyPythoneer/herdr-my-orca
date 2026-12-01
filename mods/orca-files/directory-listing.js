@@ -1,6 +1,5 @@
 import { exec, window } from "herdr";
 
-                                          
 async function directory(path, on) {
 	const windowsDirectory = async () => {
 		const r = await exec("powershell", [

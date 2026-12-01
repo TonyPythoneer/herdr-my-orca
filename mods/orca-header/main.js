@@ -1,3 +1,4 @@
+import { PRODUCT_ASSET__CHEVRON_LEFT_ORCA_HEADER_SVG, PRODUCT_ASSET__WIN_CLOSE_SVG, PRODUCT_ASSET__WIN_MAX_SVG, PRODUCT_ASSET__WIN_MIN_SVG, PRODUCT_ASSET__WIN_RESTORE_SVG } from "./config/definitions/product-assets.js";
 import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { KEYBOARD__ESCAPE_KEY } from "./keyboard.js";
 import { HEADER__SETTINGS_CLOSE_WINDOW_BUTTON_ID, HEADER__SETTINGS_MAXIMIZE_WINDOW_BUTTON_ID, HEADER__SETTINGS_MINIMIZE_WINDOW_BUTTON_ID, HEADER__TAB_DRAG_DROP_TARGET_ID_PREFIX } from "./header-ids.js";
@@ -5,33 +6,32 @@ import { LEFT_SIDEBAR__WIDTH_TRANSITION_DRIVER_ID } from "./left-sidebar-ids.js"
 import { RIGHT_SIDEBAR__WIDTH_TRANSITION_DRIVER_ID } from "./right-sidebar-ids.js";
 import { AGENT_SETTINGS__EXIT_AGENT_SETTINGS_BUTTON_ID } from "./agent-settings-ids.js";
 import { LAYOUT__AGENT_SETTINGS_PAGE_ID, LAYOUT__HEADER_TAB_BAR_ID, LAYOUT__LEFT_SIDEBAR_NAVIGATION_ID, LAYOUT__MAIN_CONTENT_ID, LAYOUT__RIGHT_SIDEBAR_CONTENT_ID, LAYOUT__RIGHT_SIDEBAR_ID, LAYOUT__TERMINAL_PAGE_ID, LAYOUT__WELCOME_PAGE_ID } from "./layout-ids.js";
-import { selectTabPanes } from "./tab-panes.js";
-import { edgeZone } from "./drop-zone.js";
-import { planRightSidebarRestore, storedRightSidebarTools } from "./right-sidebar-restore.js";
+import { selectTabPanes } from "./services/tabs/tab-panes.js";
+import { edgeZone } from "./composables/tab-drag/drop-zone.js";
+import { planRightSidebarRestore, storedRightSidebarTools } from "./composables/sidebar-visibility/right-sidebar-restore.js";
 import { viewForLayoutChild } from "./right-sidebar-tool-views.js";
-import { paneForLabel, tabLabel, unofficialAppOf } from "./tab-label.js";
-import { insertionSide, reorderedTabPosition } from "./tab-reorder.js";
-import { listenForHeaderCommands } from "./header-commands.js";
-import { SidebarVisibilityController } from "./sidebar-visibility-controller.js";
-import { isCollapsed, settingsButtonLeft, settingsHoldPx, settingsReturnPage, settingsSidebarPlan } from "./agent-settings-route.js";
-import { addEndControls, addSidebarToggle, addTabTrack } from "./header-controls.js";
-import { find, layoutTree, scaledWidth, toggleLeft, visibleSize, zoomOf } from "./header-layout.js";
-import { renderCloseDialog } from "./close-dialog.js";
-import { seedWindowState } from "./window-state.js";
+import { paneForLabel, tabLabel, unofficialAppOf } from "./services/tabs/tab-label.js";
+import { insertionSide, reorderedTabPosition } from "./composables/tab-drag/tab-reorder.js";
+import { listenForHeaderCommands } from "./composables/header-commands/header-commands.js";
+import { SidebarVisibilityController } from "./composables/sidebar-visibility/sidebar-visibility-controller.js";
+import { isCollapsed, settingsButtonLeft, settingsHoldPx, settingsReturnPage, settingsSidebarPlan } from "./composables/agent-settings/agent-settings-route.js";
+import { addEndControls, addSidebarToggle, addTabTrack } from "./components/header/header-controls.js";
+import { find, layoutTree, scaledWidth, toggleLeft, visibleSize, zoomOf } from "./composables/tab-bar/header-layout.js";
+import { renderCloseDialog } from "./components/header/close-dialog.js";
+import { seedWindowState } from "./services/desktop/window-state.js";
 import { migrateLayoutClickState } from "./layout-click-state-migration.js";
-import { requestTabClose } from "./close-request.js";
-import { unofficialByTerminal } from "./unofficial-apps.js";
-import { clampTabBarScroll, revealTabBarSlot, tabBarActiveSlot, tabBarArrowState, tabBarContentWidth, tabBarOffset, tabBarScrollTarget } from "./tab-bar-scroll.js";
+import { requestTabClose } from "./services/tabs/close-request.js";
+import { unofficialByTerminal } from "./config/definitions/unofficial-apps.js";
+import { clampTabBarScroll, revealTabBarSlot, tabBarActiveSlot, tabBarArrowState, tabBarContentWidth, tabBarOffset, tabBarScrollTarget } from "./composables/tab-bar/tab-bar-scroll.js";
 import { headerTheme } from "./theme.js";
 import { DROP_KEY, dragRecord, dropHalf, globalWindow, handOffToDropOverlay, moveTabToSplit, rightSidebarRect, setDragRecord, unsplitPaneToTab } from "./tab-drop.js";
 import { TAB_BAR__DRAG_POLL_MS, TAB_BAR__HEIGHT_PX, TAB_BAR__NEW_SPLIT_LABEL_OFFSET_PX, TAB_BAR__NEW_SPLIT_LABEL_PADDING_X_PX, TAB_BAR__NEW_SPLIT_LABEL_PADDING_Y_PX, TAB_BAR__NEW_SPLIT_LABEL_RADIUS_PX, TAB_BAR__NEW_SPLIT_LABEL_TEXT_SIZE_PX, TAB_BAR__NEW_SPLIT_OVERLAY_RADIUS_PX, TAB_BAR__OVERLAY_CHECK_DELAY_MS, TAB_BAR__RIGHT_SIDEBAR_DEFAULT_OPEN_PX, TAB_BAR__RIGHT_SIDEBAR_RESTORE_TIMEOUT_MS, TAB_BAR__SETTINGS_BACK_GAP_PX, TAB_BAR__SETTINGS_BACK_ICON_SIZE_PX, TAB_BAR__SETTINGS_BACK_TEXT_SIZE_PX, TAB_BAR__SETTINGS_BUTTON_HEIGHT_PX, TAB_BAR__SETTINGS_BUTTON_OFFSET_PX, TAB_BAR__SETTINGS_BUTTON_WIDTH_PX, TAB_BAR__SIDEBAR_DEFAULT_OPEN_PX, TAB_BAR__SIDEBAR_MIN_OPEN_PX, TAB_BAR__SLIDE_GRACE_MS, TAB_BAR__SLIDE_MS, TAB_BAR__TAB_DEFAULT_WIDTH_PX, TAB_BAR__TAB_DRAG_DISTANCE_PX, TAB_BAR__TRAFFIC_LIGHT_RESERVED_WIDTH_PX, TAB_BAR__WINDOW_CONTROL_ICON_SIZE_PX, TAB_BAR__WINDOW_CONTROL_WIDTH_PX } from "./tab-bar.js";
 import { SIDEBAR_ANIMATION__DURATION_MS } from "./sidebar-animation.js";
-import { settingsFrom, settingsStabilized, sidebarPlan } from "./sidebar-plan.js";
+import { settingsFrom, settingsStabilized, sidebarPlan } from "./composables/sidebar-visibility/sidebar-plan.js";
 import { View, div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { closeOverlay, panes, props, run, setShared, shared, spaces, terminals, window, writeTextFile } from "herdr";
 
-                                          
 function takeToggle(view, field) {
 	const count = view[field];
 	if (!count) return false;
@@ -730,7 +730,7 @@ var Tabs = class extends View {
 	settingsBack(t) {
 		return h_flex().id(AGENT_SETTINGS__EXIT_AGENT_SETTINGS_BUTTON_ID).h(24).w(112).flex_none().items_center().justify_center().gap(5).rounded_full().border_1().border_color(t.border).bg(t.raised).text_color(t.foreground).cursor_pointer().hover((s) => s.bg(t.hover)).role("button").accessibility_label("Back to app").on_mouse_down("left", (_e, eventCx) => eventCx.stop_propagation()).on_click((_e, eventCx) => {
 			this.returnToApp(eventCx);
-		}).child(svg("mods/orca-assets/chevron-left--orca-header.svg").size(13)).child(div().text_size(12).child("Back to app"));
+		}).child(svg(PRODUCT_ASSET__CHEVRON_LEFT_ORCA_HEADER_SVG).size(13)).child(div().text_size(12).child("Back to app"));
 	}
 	returnToApp(cx) {
 		const active = (spaces() ?? []).find((s) => s.active);
@@ -742,7 +742,7 @@ var Tabs = class extends View {
 		const winControl = (id, label, icon, action) => div().id(id).w(46).h_full().flex_none().flex().items_center().justify_center().text_color(t.muted).hover((s) => s.bg(t.hover)).role("button").accessibility_label(label).tooltip(label).on_mouse_down("left", (_e, eventCx) => eventCx.stop_propagation()).on_click(() => {
 			action();
 		}).child(svg(icon).size(10));
-		return h_flex().absolute().right(0).top(0).bottom(0).items_center().child(winControl(HEADER__SETTINGS_MINIMIZE_WINDOW_BUTTON_ID, "Minimize", "mods/orca-assets/win-min.svg", () => run(HERDR__COMMAND_ID.windowMinimize))).child(winControl(HEADER__SETTINGS_MAXIMIZE_WINDOW_BUTTON_ID, "Maximize", w.maximized ? "mods/orca-assets/win-restore.svg" : "mods/orca-assets/win-max.svg", () => run(HERDR__COMMAND_ID.windowMaximize))).child(winControl(HEADER__SETTINGS_CLOSE_WINDOW_BUTTON_ID, "Close window", "mods/orca-assets/win-close.svg", () => run(HERDR__COMMAND_ID.windowClose)));
+		return h_flex().absolute().right(0).top(0).bottom(0).items_center().child(winControl(HEADER__SETTINGS_MINIMIZE_WINDOW_BUTTON_ID, "Minimize", PRODUCT_ASSET__WIN_MIN_SVG, () => run(HERDR__COMMAND_ID.windowMinimize))).child(winControl(HEADER__SETTINGS_MAXIMIZE_WINDOW_BUTTON_ID, "Maximize", w.maximized ? PRODUCT_ASSET__WIN_RESTORE_SVG : PRODUCT_ASSET__WIN_MAX_SVG, () => run(HERDR__COMMAND_ID.windowMaximize))).child(winControl(HEADER__SETTINGS_CLOSE_WINDOW_BUTTON_ID, "Close window", PRODUCT_ASSET__WIN_CLOSE_SVG, () => run(HERDR__COMMAND_ID.windowClose)));
 	}
 	currentWindow() {
 		const live = window();

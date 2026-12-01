@@ -1,3 +1,4 @@
+import { PRODUCT_ASSET_PREFIX__CHANGES } from "../../config/definitions/product-assets.js";
 import { MOD__ORCA_CHANGES_ID } from "../../config/definitions/mod-ids.js";
 import { KEYBOARD__ENTER_KEY } from "../../config/system-settings/keyboard.js";
 import {
@@ -201,7 +202,7 @@ export function actionButton(
     )
     .when(!enabled, (s) => s.opacity(SOURCE_CONTROL__DISABLED_OPACITY))
     .child(
-      svg(sharedAsset(`mods/orca-changes/${icon}`))
+      svg(sharedAsset(`${PRODUCT_ASSET_PREFIX__CHANGES}${icon}`))
         .size(SOURCE_CONTROL__ICON_SIZE_PX)
         .text_color(themeColor(t.muted)),
     );
@@ -444,7 +445,11 @@ export function sectionToggle(
       eventCx.notify();
     })
     .child(
-      svg(sharedAsset(`mods/orca-changes/${collapsed ? "chevron-right.svg" : "chevron-down.svg"}`))
+      svg(
+        sharedAsset(
+          `${PRODUCT_ASSET_PREFIX__CHANGES}${collapsed ? "chevron-right.svg" : "chevron-down.svg"}`,
+        ),
+      )
         .size(SOURCE_CONTROL__ICON_SIZE_PX)
         .flex_none()
         .text_color(themeColor(t.muted)),

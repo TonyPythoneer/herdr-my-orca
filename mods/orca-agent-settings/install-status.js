@@ -1,9 +1,8 @@
 import { AGENT_SETTINGS__COMMAND_PATH_TIMEOUT_MS, AGENT_SETTINGS__NPM_ROOT_TIMEOUT_MS, AGENT_SETTINGS__REAL_PATH_TIMEOUT_MS, AGENT_SETTINGS__SHELL_CHECK_TIMEOUT_MS } from "./agent-settings-timeouts.js";
-import { installMethodFor, isPackageName } from "./install.js";
-import { readRunOverride } from "./state.js";
+import { installMethodFor, isPackageName } from "./services/agent-settings/install.js";
+import { readRunOverride } from "./services/agent-settings/state.js";
 import { exec } from "herdr";
 
-                                                
 function isFish(shellPath) {
 	return /(^|[/\\])fish$/.test(String(shellPath ?? ""));
 }

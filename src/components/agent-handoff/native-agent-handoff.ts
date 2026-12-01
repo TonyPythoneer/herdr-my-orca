@@ -1,4 +1,11 @@
 import {
+  PRODUCT_ASSET_PREFIX__ASSETS,
+  PRODUCT_ASSET_PREFIX__HANDOFF,
+  PRODUCT_ASSET_SOURCE__HANDOFF__X_SVG,
+  PRODUCT_ASSET__COPY_SVG,
+  PRODUCT_ASSET__X_ORCA_CONTEXT_MENU_SVG,
+} from "../../config/definitions/product-assets.js";
+import {
   KEYBOARD__ENTER_KEY,
   KEYBOARD__ESCAPE_KEY,
 } from "../../config/system-settings/keyboard.js";
@@ -302,7 +309,7 @@ export default class HandoffDialog extends View {
               .gap(8)
               .items_center()
               .child(
-                svg(sharedAsset(`mods/orca-handoff/${iconName}.svg`))
+                svg(sharedAsset(`${PRODUCT_ASSET_PREFIX__HANDOFF}${iconName}.svg`))
                   .size(16)
                   .text_color(t.foreground),
               )
@@ -321,7 +328,7 @@ export default class HandoffDialog extends View {
           .cursor_pointer()
           .hover((s) => s.bg(t.hover))
           .on_click(() => closeOverlay(overlayId()))
-          .child(svg("mods/orca-assets/x--orca-context-menu.svg").size(12).text_color(t.muted)),
+          .child(svg(PRODUCT_ASSET__X_ORCA_CONTEXT_MENU_SVG).size(12).text_color(t.muted)),
       );
   }
 
@@ -430,7 +437,7 @@ export default class HandoffDialog extends View {
           border: t.border,
           hoverBg: t.hover,
           name: "Copy prompt",
-          icon: svg("mods/orca-assets/copy.svg").size(12).text_color(t.foreground),
+          icon: svg(PRODUCT_ASSET__COPY_SVG).size(12).text_color(t.foreground),
           onActivate: (_e, cx) => void this.copyCurrentPrompt(cx),
         }),
         DialogButton(HANDOFF__START_ACTION_BUTTON_ID, this.startLabel(isFork), {
@@ -448,8 +455,11 @@ export default class HandoffDialog extends View {
 }
 
 const SHARED_ASSET_PATHS: Readonly<Record<string, string>> = Object.freeze({
-  "mods/orca-handoff/x.svg": "mods/orca-assets/x--orca-context-menu.svg",
+  [PRODUCT_ASSET_SOURCE__HANDOFF__X_SVG]: PRODUCT_ASSET__X_ORCA_CONTEXT_MENU_SVG,
 });
 function sharedAsset(path: string): string {
-  return SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
+  return (
+    SHARED_ASSET_PATHS[path] ??
+    `${PRODUCT_ASSET_PREFIX__ASSETS}${path.slice(path.lastIndexOf("/") + 1)}`
+  );
 }

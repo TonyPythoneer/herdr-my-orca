@@ -14,8 +14,17 @@ import {
 } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  PRODUCT_IDENTITY_DEFAULT,
+  assertUniqueProductOutputs,
+  deriveProductOutput,
+  productIdentityFromEnvironment,
+  sourceProductOutput,
+  type ProductIdentity,
+} from "../../../config/definitions/product.js";
 import { loadManifests } from "./orca-ui-manifests";
 import { compiledSourceBytes } from "./packed-contract";
+import { staticAssetSources } from "./static-assets";
 
 const root = fileURLToPath(new URL("../../../../", import.meta.url));
 const dist = join(root, ".vite");
@@ -24,7 +33,7 @@ const paths = ["layouts", "mods", "themes", "keys.json", "programs.json", "setti
 const excluded =
   /\.test\.[^/]+$|\.(?:golden|snap)\.json$|(?:^|\/)(?:flow-harness|golden)\.(?:js|mjs|cjs)$/;
 
-type ManifestRow = { source: string; packId?: string };
+type ManifestRow = { source: string; packId?: string; mode?: number };
 type Exists = (path: string) => boolean;
 
 export function isDeliveredFile(path: string): boolean {
@@ -36,8 +45,12 @@ export function selectInstallFiles(
   manifestPaths: Iterable<string>,
   exists: Exists,
 ): string[] {
-  return [...new Set([...tracked, ...manifestPaths])]
-    .filter((path) => exists(path) && isDeliveredFile(path))
+  const declared = new Set(manifestPaths);
+  return [...new Set([...tracked, ...declared])]
+    .filter(
+      (path) =>
+        (!/\.[cm]?js$/.test(path) || declared.has(path)) && exists(path) && isDeliveredFile(path),
+    )
     .sort();
 }
 
@@ -95,6 +108,8 @@ export interface DeliveryWriteOptions {
   outputDir?: string;
   distDir?: string;
   compile?: (source: string, distDir: string, packId?: string) => Buffer;
+  staticSources?: ReadonlyMap<string, string>;
+  identity?: ProductIdentity;
 }
 
 type Compile = (source: string, distDir: string, packId?: string) => Buffer;
@@ -104,24 +119,29 @@ interface DeliveryContext {
   outputDir: string;
   distDir: string;
   compile: Compile;
+  staticSources: ReadonlyMap<string, string>;
+  identity: ProductIdentity;
 }
 
 function writeInstallFiles(
   installFiles: readonly string[],
   typedByOutput: ReadonlyMap<string, ManifestRow>,
-  { rootDir, outputDir, distDir, compile }: DeliveryContext,
+  { rootDir, outputDir, distDir, compile, staticSources, identity }: DeliveryContext,
 ): void {
   rmSync(outputDir, { recursive: true, force: true });
   mkdirSync(outputDir, { recursive: true });
   for (const path of installFiles) {
-    const original = join(rootDir, path);
-    const mode = lstatSync(original);
+    const original = join(rootDir, sourceProductOutput(identity, path));
+    const source = typedByOutput.get(path);
+    const staticSource = staticSources.get(path);
+    const modePath =
+      staticSource ?? (source && !existsSync(original) ? join(rootDir, source.source) : original);
+    const mode = lstatSync(modePath);
     assert.ok(mode.isFile() && !mode.isSymbolicLink(), `not a regular file: ${path}`);
     const target = join(outputDir, path);
     mkdirSync(dirname(target), { recursive: true });
-    const source = typedByOutput.get(path);
     if (source) writeFileSync(target, compile(source.source, distDir, source.packId));
-    else copyFileSync(original, target);
+    else copyFileSync(staticSource ?? original, target);
     chmodSync(target, mode.mode & 0o777);
   }
 }
@@ -129,7 +149,7 @@ function writeInstallFiles(
 function verifyInstallFiles(
   installFiles: readonly string[],
   typedByOutput: ReadonlyMap<string, ManifestRow>,
-  { rootDir, outputDir, distDir, compile }: DeliveryContext,
+  { rootDir, outputDir, distDir, compile, staticSources, identity }: DeliveryContext,
 ): void {
   assert.deepEqual(
     walk(outputDir)
@@ -139,13 +159,18 @@ function verifyInstallFiles(
     "installation path inventory",
   );
   for (const path of installFiles) {
-    const original = join(rootDir, path);
+    const original = join(rootDir, sourceProductOutput(identity, path));
     const target = join(outputDir, path);
-    assert.equal(lstatSync(target).mode & 0o777, lstatSync(original).mode & 0o777, `mode: ${path}`);
     const source = typedByOutput.get(path);
+    const staticSource = staticSources.get(path);
+    const modePath =
+      staticSource ?? (source && !existsSync(original) ? join(rootDir, source.source) : original);
+    assert.equal(lstatSync(target).mode & 0o777, lstatSync(modePath).mode & 0o777, `mode: ${path}`);
     assert.deepEqual(
       readFileSync(target),
-      source ? compile(source.source, distDir, source.packId) : readFileSync(original),
+      source
+        ? compile(source.source, distDir, source.packId)
+        : readFileSync(staticSource ?? original),
       `bytes: ${path}`,
     );
     if (path.startsWith("mods/") && /\.[cm]?js$/.test(path))
@@ -163,32 +188,40 @@ export function writeAndVerifyDelivery(
     outputDir: options.outputDir ?? output,
     distDir: options.distDir ?? dist,
     compile: options.compile ?? compiledSourceBytes,
+    staticSources: options.staticSources ?? new Map(),
+    identity: options.identity ?? productIdentityFromEnvironment(process.env),
   };
   writeInstallFiles(installFiles, typedByOutput, context);
   verifyInstallFiles(installFiles, typedByOutput, context);
-  assert.ok(existsSync(join(context.outputDir, "mods/orca-agent-settings/mod.json")));
+  assert.ok(
+    existsSync(
+      join(
+        context.outputDir,
+        deriveProductOutput(context.identity, "mods/orca-agent-settings/mod.json"),
+      ),
+    ),
+  );
 }
 
-async function main(): Promise<void> {
-  const manifest = loadManifests({ root });
-  const typedByOutput = selectTypedOutputs(manifest.table);
-  assert.ok(typedByOutput.size, "missing typed manifest rows");
-  console.log(command(join(root, "node_modules", ".bin", "vp"), ["pack"]));
-  console.log(
-    command(join(root, "node_modules", ".bin", "vpx"), [
-      "src/vite-plus/tasks/deploy/build-orca-ui.ts",
-      "--check",
-      "--out",
-      ".",
-    ]),
-  );
-  const tracked = command("git", ["ls-files", "-z", "--", ...paths])
-    .split("\0")
-    .filter(Boolean);
-  const installFiles = selectInstallFiles(tracked, manifest.table.keys(), (path) =>
-    existsSync(join(root, path)),
-  );
-  assert.ok(tracked.length > 0 && manifest.table.size > 0);
+function assertDeliveryInventory({
+  installFiles,
+  tracked,
+  outputs,
+  typedByOutput,
+  assets,
+}: {
+  installFiles: readonly string[];
+  tracked: readonly string[];
+  outputs: ReadonlyMap<string, ManifestRow>;
+  typedByOutput: ReadonlyMap<string, ManifestRow>;
+  assets: ReadonlyMap<string, string>;
+}): void {
+  for (const assetOutput of assets.keys())
+    assert.ok(
+      installFiles.includes(assetOutput),
+      `missing static asset delivery target: ${assetOutput}`,
+    );
+  assert.ok(tracked.length > 0 && outputs.size > 0);
   for (const name of typedByOutput.keys())
     assert.ok(installFiles.includes(name), `missing delivery target: ${name}`);
   assert.ok(
@@ -197,8 +230,54 @@ async function main(): Promise<void> {
     ),
     "test code and snapshots cannot be delivered",
   );
+}
 
-  writeAndVerifyDelivery(installFiles, typedByOutput);
+async function main(): Promise<void> {
+  const identity = productIdentityFromEnvironment(process.env);
+  console.log(command(join(root, "node_modules", ".bin", "vp"), ["pack"]));
+  if (identity.prefix === PRODUCT_IDENTITY_DEFAULT.prefix)
+    console.log(
+      command(join(root, "node_modules", ".bin", "vpx"), [
+        "src/vite-plus/tasks/deploy/build-orca-ui.ts",
+        "--check",
+        "--out",
+        ".",
+      ]),
+    );
+  const manifest = loadManifests({ root, identity, includePackGraph: true });
+  const typedByOutput = selectTypedOutputs(manifest.table);
+  const assetManifestPath = deriveProductOutput(identity, "mods/orca-assets/resources.json");
+  const assets = new Map(
+    [...staticAssetSources(root)].map(([path, source]) => [
+      deriveProductOutput(identity, path),
+      source,
+    ]),
+  );
+  assets.delete(assetManifestPath);
+  assertUniqueProductOutputs([...manifest.table.keys(), ...assets.keys()]);
+  assert.ok(typedByOutput.size, "missing typed manifest rows");
+  const tracked = command("git", ["ls-files", "-z", "--", ...paths])
+    .split("\0")
+    .filter(Boolean);
+  const installFiles = selectInstallFiles(
+    tracked
+      .filter((path) => path !== "mods/orca-assets/resources.json")
+      .map((path) => deriveProductOutput(identity, path)),
+    manifest.table.keys(),
+    (path) =>
+      typedByOutput.has(path) ||
+      assets.has(path) ||
+      existsSync(join(root, sourceProductOutput(identity, path))),
+  );
+  assertDeliveryInventory({
+    installFiles,
+    tracked,
+    outputs: manifest.table,
+    typedByOutput,
+    assets,
+  });
+
+  writeAndVerifyDelivery(installFiles, typedByOutput, { staticSources: assets, identity });
   console.log(
     JSON.stringify(
       deliveryReport({

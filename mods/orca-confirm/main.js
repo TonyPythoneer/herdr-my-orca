@@ -6,7 +6,6 @@ import { View, div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { closeOverlay, props, run, setShared, theme } from "herdr";
 
-                                           
 const ROOT_ID = "confirm";
 const CANCEL_ID = "no";
 const CONFIRM_ID = "yes";

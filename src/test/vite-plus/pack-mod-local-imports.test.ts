@@ -1,5 +1,8 @@
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { packModLocalImportsPlugin } from "../../../src/vite-plus/plugins/pack-mod-local-imports.ts";
 
 const root = "/workspace";
@@ -27,6 +30,38 @@ it("rewrites canonical shared imports to each consumer mod copy", () => {
   assert.equal(
     plugin.renderChunk(code, { fileName: "typed/orca-b-main.js" }),
     'import { rightSidebarFrame } from "./right-sidebar-motion.js";\nexport { rightSidebarFrame };',
+  );
+});
+
+it("resolves generated product modules and nested pack imports by emitted path", () => {
+  const generated = resolve(root, ".vite/product/product-assets.ts");
+  const plugin = packModLocalImportsPlugin({
+    rows: [
+      [
+        "mods/oauth2-new-tab-menu/new-tab-models.js",
+        {
+          source: "src/config/definitions/new-tab-models.ts",
+          packId: "config/definitions/new-tab-models",
+        },
+      ],
+      [
+        "mods/oauth2-new-tab-menu/agent-launch-specs.js",
+        { source: "src/config/definitions/agent-launch-specs.ts", packId: "agent-launch-specs" },
+      ],
+    ],
+    root,
+    aliasSources: new Map([[generated, "src/config/definitions/product-assets.ts"]]),
+  });
+  assert.equal(
+    plugin.resolveId("../config/definitions/product-assets.js", `${root}/src/components/menu.ts`),
+    generated,
+  );
+  assert.equal(
+    plugin.renderChunk('import { SPECS } from "../../agent-launch-specs.js";', {
+      fileName: "config/definitions/new-tab-models.js",
+      modules: { [`${root}/src/config/definitions/new-tab-models.ts`]: {} },
+    }),
+    'import { SPECS } from "./agent-launch-specs.js";',
   );
 });
 
@@ -142,4 +177,56 @@ it("outputSpecifier throws when a source resolves to multiple mod-local paths", 
     () => plugin.renderChunk(code, { fileName: "typed/orca-a-main.js" }),
     /resolves to different mod-local paths/,
   );
+});
+
+it("derives unlisted transitive outputs from the native module graph and avoids collisions", () => {
+  const root = mkdtempSync(join(tmpdir(), "mod-output-graph-"));
+  const entryId = resolve(root, "src/components/orca-a/main.ts");
+  const helperId = resolve(root, "src/services/helper.ts");
+  const inventoryPath = join(root, ".vite/product/module-outputs.json");
+  try {
+    const plugin = packModLocalImportsPlugin({
+      rows: [
+        ["mods/orca-a/main.js", { source: "src/components/orca-a/main.ts", packId: "orca-a-main" }],
+        ["mods/orca-a/helper.js", { source: "src/services/legacy.ts", packId: "helper" }],
+      ],
+      root,
+      entries: [{ source: "src/components/orca-a/main.ts", output: "mods/orca-a/main.js" }],
+      inventoryPath,
+    });
+    const graph = new Map([
+      [entryId, { importedIds: [helperId], dynamicallyImportedIds: [] }],
+      [helperId, { importedIds: [], dynamicallyImportedIds: [] }],
+    ]);
+    plugin.buildEnd.call({ getModuleInfo: (id: string) => graph.get(id) ?? null });
+    plugin.generateBundle.call(
+      {},
+      {},
+      {
+        "services/helper.js": {
+          type: "chunk",
+          fileName: "services/helper.js",
+          modules: { [helperId]: {} },
+        },
+      },
+    );
+    const inventory = JSON.parse(readFileSync(inventoryPath, "utf8"));
+    assert.equal(inventory.prefix, "orca");
+    assert.deepEqual(inventory.rows, [
+      {
+        source: "src/services/helper.ts",
+        output: "mods/orca-a/services/helper.js",
+        packId: "services/helper",
+      },
+    ]);
+    assert.equal(
+      plugin.renderChunk('import { value } from "../../services/helper.js";', {
+        fileName: "typed/orca-a-main.js",
+        modules: { [entryId]: {} },
+      }),
+      'import { value } from "./services/helper.js";',
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

@@ -1,8 +1,7 @@
 import { avatarUrlFor, parseRemote } from "./project.js";
-import { base, parseWorktreeList } from "./worktree-plan.js";
+import { base, parseWorktreeList } from "./services/worktrees/worktree-plan.js";
 import { exec } from "herdr";
 
-                                        
 async function readGitIdentity(cwd, on) {
 	const top = await exec("git", ["rev-parse", "--show-toplevel"], {
 		cwd,

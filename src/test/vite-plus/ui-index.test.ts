@@ -140,6 +140,7 @@ it("a migrated feature mod points at registered TypeScript sources and tests", (
   assert.equal(header.file, "src/components/right-sidebar/native-right-sidebar-header.ts");
   assert.deepEqual(index.mods["orca-right-sidebar-header"].files, [
     "src/components/right-sidebar/native-right-sidebar-header.ts",
+    "src/config/definitions/product-assets.ts",
     "src/composables/right-sidebar/right-sidebar-tool-gating.ts",
   ]);
   assert.deepEqual(index.mods["orca-right-sidebar-header"].tests, [
@@ -148,6 +149,8 @@ it("a migrated feature mod points at registered TypeScript sources and tests", (
     "src/test/composables/right-sidebar/right-sidebar-tool-gating.test.ts",
     "src/test/composables/right-sidebar/right-sidebar-tool-views.test.ts",
     "src/test/config/definitions/layout-ids.test.ts",
+    "src/test/vite-plus/product-assets.test.ts",
+    "src/test/vite-plus/product-modules.test.ts",
   ]);
 });
 

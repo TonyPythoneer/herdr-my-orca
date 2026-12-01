@@ -1,6 +1,5 @@
-import { CONTEXT_MENU__ACTION_LABEL, CONTEXT_MENU__COMMAND_ID, CONTEXT_MENU__TARGET_KIND } from "./constants.js";
+import { CONTEXT_MENU__ACTION_LABEL, CONTEXT_MENU__COMMAND_ID, CONTEXT_MENU__TARGET_KIND } from "./config/ui-settings/context-menu.js";
 
-                                              
 function worktreeRows(args, repo, linked) {
 	return [...repo ? [
 		[

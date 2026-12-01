@@ -1,3 +1,13 @@
+import {
+  PRODUCT_ASSET_PREFIX__ASSETS,
+  PRODUCT_ASSET_PREFIX__HEADER,
+  PRODUCT_ASSET__MINIMIZE_2_ORCA_HEADER_SVG,
+  PRODUCT_ASSET__PANEL_RIGHT_CLOSE_ORCA_RIGHT_SIDEBAR_HEADER_SVG,
+  PRODUCT_ASSET__PANEL_RIGHT_OPEN_SVG,
+  PRODUCT_ASSET__PLUS_ORCA_HEADER_SVG,
+  PRODUCT_ASSET__WIN_CLOSE_SVG,
+  PRODUCT_ASSET__WIN_MIN_SVG,
+} from "../../config/definitions/product-assets.js";
 import { HEADER_CONTROLS__SHARED_ASSET_PATHS } from "../../config/definitions/header-controls-assets.js";
 import { PANE__COMMAND_ID } from "../../config/definitions/pane-commands.js";
 import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
@@ -32,7 +42,7 @@ import type { LayoutNode, WindowState } from "../../services/desktop/layout-type
 function sharedAsset(path: string): string {
   return (
     HEADER_CONTROLS__SHARED_ASSET_PATHS[path] ??
-    `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`
+    `${PRODUCT_ASSET_PREFIX__ASSETS}${path.slice(path.lastIndexOf("/") + 1)}`
   );
 }
 
@@ -50,7 +60,9 @@ export function addSidebarToggle(
 ): NativeElement {
   const label = sidebar?.hidden ? "Expand sidebar" : "Collapse sidebar";
   const icon = svg(
-    sharedAsset(`mods/orca-header/panel-left-${sidebar?.hidden ? "open" : "close"}.svg`),
+    sharedAsset(
+      `${PRODUCT_ASSET_PREFIX__HEADER}panel-left-${sidebar?.hidden ? "open" : "close"}.svg`,
+    ),
   ).size(16);
   const toggle = IconButton(HEADER__LEFT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID, label, icon, {
     t,
@@ -88,7 +100,7 @@ function tabScrollButton(
 ): NativeElement {
   const label = direction === "start" ? "Scroll tabs left" : "Scroll tabs right";
   const icon = sharedAsset(
-    `mods/orca-header/chevron-${direction === "start" ? "left" : "right"}.svg`,
+    `${PRODUCT_ASSET_PREFIX__HEADER}chevron-${direction === "start" ? "left" : "right"}.svg`,
   );
   return IconButton(
     direction === "start" ? HEADER__TAB_SCROLL_START_BUTTON_ID : HEADER__TAB_SCROLL_END_BUTTON_ID,
@@ -243,7 +255,7 @@ export function addEndControls(
     IconButton(
       HEADER__NEW_TAB_MENU_TRIGGER_ID,
       "New tab",
-      svg("mods/orca-assets/plus--orca-header.svg").size(14).flex_none(),
+      svg(PRODUCT_ASSET__PLUS_ORCA_HEADER_SVG).size(14).flex_none(),
       {
         t,
         size: 28,
@@ -296,7 +308,7 @@ function collapseButton(t: HeaderTheme, tab: TabInfo): NativeElement {
   return IconButton(
     `${HEADER__TITLEBAR_COLLAPSE_BUTTON_ID_PREFIX}${tab.id}`,
     "Collapse pane",
-    svg("mods/orca-assets/minimize-2--orca-header.svg").size(14),
+    svg(PRODUCT_ASSET__MINIMIZE_2_ORCA_HEADER_SVG).size(14),
     {
       t,
       size: 22,
@@ -321,8 +333,8 @@ function rightSidebarToggle(view: Tabs, t: HeaderTheme): NativeElement {
     rightSidebarLabel,
     svg(
       rightSidebarHidden
-        ? "mods/orca-assets/panel-right-open.svg"
-        : "mods/orca-assets/panel-right-close--orca-right-sidebar-header.svg",
+        ? PRODUCT_ASSET__PANEL_RIGHT_OPEN_SVG
+        : PRODUCT_ASSET__PANEL_RIGHT_CLOSE_ORCA_RIGHT_SIDEBAR_HEADER_SVG,
     ).size(16),
     {
       t,
@@ -349,7 +361,7 @@ function windowControls(t: HeaderTheme, w: WindowState): NativeElement {
       windowControlButton(t, {
         id: HEADER__MINIMIZE_WINDOW_BUTTON_ID,
         label: "Minimize",
-        icon: svg("mods/orca-assets/win-min.svg").size(10),
+        icon: svg(PRODUCT_ASSET__WIN_MIN_SVG).size(10),
         action: () => run(HERDR__COMMAND_ID.windowMinimize),
         close: false,
       }),
@@ -359,7 +371,9 @@ function windowControls(t: HeaderTheme, w: WindowState): NativeElement {
         id: HEADER__MAXIMIZE_WINDOW_BUTTON_ID,
         label: "Maximize",
         icon: svg(
-          sharedAsset(`mods/orca-header/${w.maximized ? "win-restore" : "win-max"}.svg`),
+          sharedAsset(
+            `${PRODUCT_ASSET_PREFIX__HEADER}${w.maximized ? "win-restore" : "win-max"}.svg`,
+          ),
         ).size(10),
         action: () => run(HERDR__COMMAND_ID.windowMaximize),
         close: false,
@@ -369,7 +383,7 @@ function windowControls(t: HeaderTheme, w: WindowState): NativeElement {
       windowControlButton(t, {
         id: HEADER__CLOSE_WINDOW_BUTTON_ID,
         label: "Close window",
-        icon: svg("mods/orca-assets/win-close.svg").size(10),
+        icon: svg(PRODUCT_ASSET__WIN_CLOSE_SVG).size(10),
         action: () => run(HERDR__COMMAND_ID.windowClose),
         close: true,
       }),

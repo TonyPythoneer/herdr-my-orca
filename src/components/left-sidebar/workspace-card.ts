@@ -1,3 +1,9 @@
+import {
+  PRODUCT_ASSET_PREFIX__ASSETS,
+  PRODUCT_ASSET_PREFIX__SIDEBAR_PROJECTS,
+  PRODUCT_ASSET__BELL_FILLED_SVG,
+  PRODUCT_ASSET__BELL_ORCA_CONTEXT_MENU_SVG,
+} from "../../config/definitions/product-assets.js";
 import { WORKSPACE_CARD__AGENT_ICON_PATHS } from "../../config/definitions/workspace-card-assets.js";
 import { SIDEBAR_PROJECTS__SHARED_ASSET_PATHS } from "../../config/definitions/sidebar-projects-assets.js";
 import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
@@ -187,6 +193,9 @@ function workspaceAgentListTrigger(
   const otherLabel = `${others.length} other tab${others.length === 1 ? "" : "s"}`;
   const listLabel = `${mine.length} agent${mine.length === 1 ? "" : "s"}`;
   const { visible, hiddenCount } = summaryGroups(mine);
+  const chevron = sharedAsset(
+    `${PRODUCT_ASSET_PREFIX__SIDEBAR_PROJECTS}chevron-${expanded ? "down" : "right"}.svg`,
+  );
   return h_flex()
     .id(`${SIDEBAR_PROJECTS__SPACE_AGENTS_ID_PREFIX}${w.id}`)
     .h(24)
@@ -232,11 +241,7 @@ function workspaceAgentListTrigger(
     .when(others.length > 0, (el) =>
       el.child(div().flex_none().text_size(10).text_color(t.dim).child(otherLabel)),
     )
-    .child(
-      svg(sharedAsset(`mods/orca-sidebar-projects/chevron-${expanded ? "down" : "right"}.svg`))
-        .size(12)
-        .flex_none(),
-    );
+    .child(svg(chevron).size(12).flex_none());
 }
 
 function expandedWorkspaceAgentRows(
@@ -405,16 +410,11 @@ function workspaceStatusIndicatorColumn(
         .on_mouse_up("left", (_e, cx) => cx.stop_propagation())
 
         .when(unread, (el) =>
-          el.child(
-            svg("mods/orca-assets/bell-filled.svg").size(13).flex_none().text_color("#f59e0b"),
-          ),
+          el.child(svg(PRODUCT_ASSET__BELL_FILLED_SVG).size(13).flex_none().text_color("#f59e0b")),
         )
         .when(!unread && hot, (el) =>
           el.child(
-            svg("mods/orca-assets/bell--orca-context-menu.svg")
-              .size(12)
-              .flex_none()
-              .text_color(t.muted),
+            svg(PRODUCT_ASSET__BELL_ORCA_CONTEXT_MENU_SVG).size(12).flex_none().text_color(t.muted),
           ),
         )
         .when(!unread && !hot, (el) => el.child(statusIcon(dot, 12))),
@@ -602,6 +602,6 @@ export function workspaceCard(
 function sharedAsset(path: string): string {
   return (
     SIDEBAR_PROJECTS__SHARED_ASSET_PATHS[path] ??
-    `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`
+    `${PRODUCT_ASSET_PREFIX__ASSETS}${path.slice(path.lastIndexOf("/") + 1)}`
   );
 }

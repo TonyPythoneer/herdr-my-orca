@@ -2,7 +2,6 @@ import { GIT_READ_OPTIONS } from "./git-read-options.js";
 import { parseStatus } from "./git-status.js";
 import { exec } from "herdr";
 
-                                        
 const normalizeSlashes = (path) => path.replace(/\\/g, "/").replace(/\/+$/, "");
 async function readGitDecorations(cwd, on, root, limit) {
 	const top = await exec("git", [

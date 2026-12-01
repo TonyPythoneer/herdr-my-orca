@@ -1,3 +1,7 @@
+import {
+  PRODUCT_ASSET_PREFIX__AGENT_SETTINGS,
+  PRODUCT_ASSET_PREFIX__ASSETS,
+} from "../../config/definitions/product-assets.js";
 import { KEYBOARD__ESCAPE_KEY } from "../../config/system-settings/keyboard.js";
 import { div, svg, type Context, type NativeElement } from "gpui-kit";
 import {
@@ -231,7 +235,7 @@ function agentCommandEditorTrigger(
     accessibleName,
     svg(
       sharedAsset(
-        `mods/orca-agent-settings/${open ? "chevron-down" : "chevron-right"}.svg`,
+        `${PRODUCT_ASSET_PREFIX__AGENT_SETTINGS}${open ? "chevron-down" : "chevron-right"}.svg`,
       ) as `#${string}`,
     ).size(14),
     {
@@ -873,6 +877,6 @@ function uninstallProgressStatus(request: unknown, t: PartsTheme): NativeElement
 function sharedAsset(path: string): string {
   return (
     AGENT_SETTINGS__SHARED_ASSET_PATHS[path] ??
-    `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`
+    `${PRODUCT_ASSET_PREFIX__ASSETS}${path.slice(path.lastIndexOf("/") + 1)}`
   );
 }

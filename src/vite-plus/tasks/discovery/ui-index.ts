@@ -463,6 +463,49 @@ interface SourceLocation {
   files: string[];
 }
 
+interface NativeModuleOutput {
+  source: string;
+  output: string;
+}
+
+function isNativeModuleOutput(value: unknown): value is NativeModuleOutput {
+  return (
+    value !== null &&
+    typeof value === "object" &&
+    !Array.isArray(value) &&
+    "source" in value &&
+    typeof value.source === "string" &&
+    "output" in value &&
+    typeof value.output === "string"
+  );
+}
+
+function nativeModuleOutputs(root: string): NativeModuleOutput[] {
+  const file = join(root, ".vite", "product", "module-outputs.json");
+  if (!existsSync(file)) return [];
+  const inventory: unknown = JSON.parse(readFileSync(file, "utf8"));
+  if (
+    inventory === null ||
+    typeof inventory !== "object" ||
+    Array.isArray(inventory) ||
+    !("rows" in inventory) ||
+    !Array.isArray(inventory.rows) ||
+    !inventory.rows.every(isNativeModuleOutput)
+  )
+    throw new TypeError(`invalid native module output inventory: ${file}`);
+  return inventory.rows;
+}
+
+function addNativeGeneratedOutputs(root: string, outputs: Set<string>): void {
+  for (const row of nativeModuleOutputs(root)) {
+    outputs.add(row.output);
+    const modRootEnd = row.output.indexOf("/", "mods/".length);
+    const legacyOutput = `${row.output.slice(0, modRootEnd)}/${basename(row.output)}`;
+    if (legacyOutput !== row.output && existsSync(join(root, legacyOutput)))
+      outputs.add(legacyOutput);
+  }
+}
+
 function generatedOutputs(root: string): Set<string> {
   const outputs = new Set<string>();
   const buildEntries = join(root, "src", "build-entries.json");
@@ -477,13 +520,14 @@ function generatedOutputs(root: string): Set<string> {
     for (const entry of manifest.files ?? [])
       for (const output of entry.outputs ?? []) if (typeof output === "string") outputs.add(output);
   }
+  addNativeGeneratedOutputs(root, outputs);
   return outputs;
 }
 
 function buildEntrySources(root: string, mod: string): string[] {
   const buildEntriesPath = join(root, "src", "build-entries.json");
   if (!existsSync(buildEntriesPath)) return [];
-  return (JSON.parse(readFileSync(buildEntriesPath, "utf8")).entries ?? [])
+  const entries = (JSON.parse(readFileSync(buildEntriesPath, "utf8")).entries ?? [])
     .filter(
       (entry: { source?: unknown; output?: unknown }) =>
         typeof entry.source === "string" &&
@@ -491,6 +535,12 @@ function buildEntrySources(root: string, mod: string): string[] {
         entry.output.startsWith(`mods/${mod}/`),
     )
     .map((entry: { source: string }) => entry.source);
+  return unique([
+    ...entries,
+    ...nativeModuleOutputs(root)
+      .filter((row) => row.output.startsWith(`mods/${mod}/`))
+      .map((row) => row.source),
+  ]);
 }
 
 function sourceLocation(

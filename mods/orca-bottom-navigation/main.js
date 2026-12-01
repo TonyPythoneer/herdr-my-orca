@@ -1,5 +1,6 @@
+import { PRODUCT_ASSET_PREFIX__ASSETS, PRODUCT_ASSET_PREFIX__BOTTOM_NAVIGATION } from "./config/definitions/product-assets.js";
 import { HERDR__COMMAND_ID } from "./herdr-commands.js";
-import { startTaskRunner } from "./scheduler.js";
+import { startTaskRunner } from "./composables/bottom-navigation/scheduler.js";
 import { IconButton } from "./icon-button.js";
 import { themeColor } from "./theme-color.js";
 import { BOTTOM_NAVIGATION__AGENTS_BUTTON_ID, BOTTOM_NAVIGATION__HELP_BUTTON_ID, BOTTOM_NAVIGATION__SETTINGS_BUTTON_ID, BOTTOM_NAVIGATION__TASKS_BUTTON_ID } from "./bottom-navigation-ids.js";
@@ -9,9 +10,8 @@ import { View, div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { layout, run, theme } from "herdr";
 
-                                                               
-const BOTTOM_NAVIGATION_ICON_DIR = "mods/orca-bottom-navigation";
-const SHARED_ASSET_DIR = "mods/orca-assets";
+const BOTTOM_NAVIGATION_ICON_DIR = PRODUCT_ASSET_PREFIX__BOTTOM_NAVIGATION;
+const SHARED_ASSET_DIR = PRODUCT_ASSET_PREFIX__ASSETS;
 const COMMAND = {
 	selectLayout: HERDR__COMMAND_ID.layoutSelect,
 	agentSettings: "orca-header.agent-settings",
@@ -32,7 +32,7 @@ function tint(hex, alpha) {
 	return /^#[0-9a-f]{6}$/i.test(hex) ? `${hex}${a}` : hex;
 }
 function sharedAsset(path) {
-	return SHARED_ASSET_PATHS[path] ?? `${SHARED_ASSET_DIR}/${path.slice(path.lastIndexOf("/") + 1)}`;
+	return SHARED_ASSET_PATHS[path] ?? `${SHARED_ASSET_DIR}${path.slice(path.lastIndexOf("/") + 1)}`;
 }
 var BottomNavigation = class extends View {
 	stopTaskRunner;
@@ -47,7 +47,7 @@ var BottomNavigation = class extends View {
 		return div().w(1).h(12).flex_none().bg(tint(themeColor(t.muted), .5));
 	}
 	navigationButtons(t, agentsActive) {
-		const row = (id, icon, label, action, active = false) => IconButton(id, label, svg(sharedAsset(`${BOTTOM_NAVIGATION_ICON_DIR}/${icon}.svg`)).size(14), {
+		const row = (id, icon, label, action, active = false) => IconButton(id, label, svg(sharedAsset(`${BOTTOM_NAVIGATION_ICON_DIR}${icon}.svg`)).size(14), {
 			t,
 			size: 18,
 			radius: 8,

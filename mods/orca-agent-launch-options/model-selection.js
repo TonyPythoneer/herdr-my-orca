@@ -1,6 +1,5 @@
 import { isFastModeAvailable } from "./agent-launch.js";
 
-                                                  
 function selectModelAndEffort(values, spec, providerId, model, effort) {
 	if (!model) {
 		values.model = null;

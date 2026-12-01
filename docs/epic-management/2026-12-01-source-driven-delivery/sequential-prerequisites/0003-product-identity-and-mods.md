@@ -2,15 +2,17 @@
 
 ## Status
 
-- [ ] Doing
+- [x] Doing
+  - `<Codex | GPT-6 | Default | 2026-12-01 11:22:55 UTC>`
 - [ ] Done — [Check T0003 in Epic entry](../epic-entry.md#tasks)
 
 ## Metadata
 
-- Worktree:
-- Branch:
-- Base:
+- Worktree: .worktrees/2026-12-01-source-driven-delivery/0003-product-identity-and-mods
+- Branch: epic/2026-12-01-source-driven-delivery/0003-product-identity-and-mods
+- Base: 1ca355e71ba6fad8bf4920cd32e74873d7d9c0d5
 - Target: refactor/source-driven-delivery
+- Native pack evidence: the pinned Vite+ pack succeeds with current `unbundle: true` plus `packModLocalImportsPlugin`. A candidate with `unbundle: false` and no plugin emits shared chunks at the pack output root; host entries such as `orca-files-main.js` import those sibling chunks, which do not resolve from independent `mods/<mod>/` output folders. The plugin remains required unless a later clean build proves equivalent mod-local output.
 
 ## Scope
 
@@ -86,22 +88,22 @@
 
 ## Expected output (Points)
 
-- [ ] Complete mod outputs
+- [x] Complete mod outputs
   - Given the verified inventory and pinned toolchain
   - When runtime entries are built through Vite+
   - Then all required mod JS entries and metadata are available with compatible host imports and no cross-mod dependencies
 
-- [ ] Static resource coverage
+- [x] Static resource coverage
   - Given canonical assets and host metadata
   - When delivery resource paths are resolved
   - Then each required asset exists, retains applicable licenses and has a single source owner
 
-- [ ] Configurable mod namespace
+- [x] Configurable mod namespace
   - Given two distinct supported product identities
   - When native entries, metadata and assets are built for each
   - Then every product-owned mod, custom command and asset reference resolves within its selected namespace, default identities remain compatible and no conflicting or dangling references exist
 
-- [ ] Derived native mod registration
+- [x] Derived native mod registration
   - Given canonical host entries and pinned Vite+
   - When the clean build and output graph are verified
   - Then redundant editable mappings are eliminated, compatible mod-local imports resolve, and any required compatibility mechanism is justified

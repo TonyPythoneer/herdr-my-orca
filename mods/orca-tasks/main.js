@@ -1,3 +1,4 @@
+import { PRODUCT_ASSET__CHEVRON_LEFT_ORCA_AGENT_SETTINGS_SVG, PRODUCT_ASSET__CLAUDE_SVG, PRODUCT_ASSET__CLOCK_SVG, PRODUCT_ASSET__CODEX_ORCA_STATUS_BAR_SVG } from "./config/definitions/product-assets.js";
 import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { TASKS__ADD_TASK_BUTTON_ID, TASKS__BACK_BUTTON_ID, TASKS__CANCEL_JSON_EDIT_BUTTON_ID, TASKS__DELETE_TASK_BUTTON_ID_PREFIX, TASKS__FIVE_HOUR_RESET_ROW_ID_PREFIX, TASKS__PAGE_CONTENT_ID, TASKS__PAGE_ROOT_ID, TASKS__RUN_TASK_BUTTON_ID_PREFIX, TASKS__SAVE_JSON_BUTTON_ID, TASKS__TASK_EDITOR_FORM_ID, TASKS__TASK_ITEM_ID_PREFIX, TASKS__TOGGLE_JSON_EDITOR_BUTTON_ID, TASKS__TOGGLE_TASK_ENABLED_SWITCH_ID_PREFIX } from "./tasks-ids.js";
 import { AGENT } from "./agent-catalog.js";
@@ -14,16 +15,15 @@ import { View, div, svg } from "gpui-kit";
 import { Textarea, TextareaState, h_flex, v_flex } from "gpui-base";
 import { layout, run, settings, theme } from "herdr";
 
-                                       
 const PROVIDERS = TASK_PROVIDERS;
 const FIVE_HOUR = "h5";
 const WINDOW_LABEL = TASK_WINDOW_LABELS;
 const PROVIDER_LABEL = TASK_PROVIDER_LABELS;
 const TASK_AGENT_LOGO_ICON_PATHS = {
-	[AGENT.claude]: "mods/orca-assets/claude.svg",
-	[AGENT.codex]: "mods/orca-assets/codex--orca-status-bar.svg"
+	[AGENT.claude]: PRODUCT_ASSET__CLAUDE_SVG,
+	[AGENT.codex]: PRODUCT_ASSET__CODEX_ORCA_STATUS_BAR_SVG
 };
-const CLOCK_ICON_PATH = "mods/orca-assets/clock.svg";
+const CLOCK_ICON_PATH = PRODUCT_ASSET__CLOCK_SVG;
 const DEFAULT_MONO_FONT = "JetBrains Mono";
 const TRANSPARENT = "#00000000";
 const NO_5H_LIMIT = "no 5h limit on this plan";
@@ -225,7 +225,7 @@ var Tasks = class extends View {
 		return v_flex().id(TASKS__PAGE_ROOT_ID).size_full().min_h(0).overflow_hidden().bg(t.background).text_size(12).child(this.pageHeader(t)).child(v_flex().id(TASKS__PAGE_CONTENT_ID).w_full().min_h(0).flex_1().overflow_y_scrollbar().child(v_flex().w_full().max_w(760).mx_auto().px(24).pb(24).gap(16).child(div().text_size(11).text_color(t.dim).child("Schedules run while Herdr is open. Times are local; the last run of each task is kept by Herdr.")).when(!this.editing, (el) => el.child(this.resetCard(t))).child(this.taskSection(t))));
 	}
 	pageHeader(t) {
-		return h_flex().w_full().max_w(760).mx_auto().px(24).pt(20).pb(12).items_center().gap(8).child(IconButton(TASKS__BACK_BUTTON_ID, "Back to terminals", svg("mods/orca-assets/chevron-left--orca-agent-settings.svg").size(16), {
+		return h_flex().w_full().max_w(760).mx_auto().px(24).pt(20).pb(12).items_center().gap(8).child(IconButton(TASKS__BACK_BUTTON_ID, "Back to terminals", svg(PRODUCT_ASSET__CHEVRON_LEFT_ORCA_AGENT_SETTINGS_SVG).size(16), {
 			t,
 			size: 28,
 			radius: 6,

@@ -1,3 +1,8 @@
+import {
+  PRODUCT_ASSET__AGENT_WORKING_SPINNER_SVG,
+  PRODUCT_ASSET__CIRCLE_CHECK_SVG,
+  PRODUCT_ASSET__MESSAGE_CIRCLE_QUESTION_SVG,
+} from "../../config/definitions/product-assets.js";
 import { div, svg, type Color } from "gpui-kit";
 import { AGENT_STATUS } from "../../config/definitions/agent-status.js";
 import { AGENT_STATUS__COLORS } from "../../config/ui-settings/agent-status-colors.js";
@@ -19,7 +24,7 @@ export function statusIcon(
   const c = colors ?? DEFAULT_COLORS;
   if (status === AGENT_STATUS.blocked) {
     return box(size).child(
-      svg("mods/orca-assets/message-circle-question.svg")
+      svg(PRODUCT_ASSET__MESSAGE_CIRCLE_QUESTION_SVG)
         .size(size)
         .flex_none()
         .text_color(c.blocked ?? DEFAULT_COLORS.blocked),
@@ -27,7 +32,7 @@ export function statusIcon(
   }
   if (status === AGENT_STATUS.working) {
     return box(size).child(
-      svg("mods/orca-assets/agent-working-spinner.svg")
+      svg(PRODUCT_ASSET__AGENT_WORKING_SPINNER_SVG)
         .size(12)
         .flex_none()
         .text_color(c.working ?? DEFAULT_COLORS.working)
@@ -44,7 +49,7 @@ export function agentStateIcon(status: string, colors: StatusColors | null = DEF
     inner = 6;
   if (status === AGENT_STATUS.blocked) {
     return box(size).child(
-      svg("mods/orca-assets/message-circle-question.svg")
+      svg(PRODUCT_ASSET__MESSAGE_CIRCLE_QUESTION_SVG)
         .size(size)
         .flex_none()
         .text_color(c.blocked ?? DEFAULT_COLORS.blocked),
@@ -52,7 +57,7 @@ export function agentStateIcon(status: string, colors: StatusColors | null = DEF
   }
   if (status === AGENT_STATUS.working) {
     return box(size).child(
-      svg("mods/orca-assets/agent-working-spinner.svg")
+      svg(PRODUCT_ASSET__AGENT_WORKING_SPINNER_SVG)
         .size(inner)
         .flex_none()
         .text_color(c.working ?? DEFAULT_COLORS.working)
@@ -61,7 +66,7 @@ export function agentStateIcon(status: string, colors: StatusColors | null = DEF
   }
   if (status === AGENT_STATUS.done) {
     return box(size).child(
-      svg("mods/orca-assets/circle-check.svg")
+      svg(PRODUCT_ASSET__CIRCLE_CHECK_SVG)
         .size(size)
         .flex_none()
         .text_color(c.done ?? DEFAULT_COLORS.done),

@@ -1,3 +1,4 @@
+import { PRODUCT_ASSET_PREFIX__ASSETS, PRODUCT_ASSET_PREFIX__SPLIT_MENU } from "./config/definitions/product-assets.js";
 import { SPLIT_MENU__SHARED_ASSET_PATHS } from "./split-menu-assets.js";
 import { PANE__COMMAND_ID } from "./pane-commands.js";
 import { MOD__ORCA_CHANGES_ID, MOD__ORCA_FILES_ID } from "./mod-ids.js";
@@ -8,7 +9,6 @@ import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { closeOverlay, panes, pickFolder, props, run, theme } from "herdr";
 
-                                                 
 function destructiveColor() {
 	return theme().appearance === "dark" ? "#ff6568" : "#e40014";
 }
@@ -258,7 +258,7 @@ var SplitMenu = class extends View {
 				this.at = i;
 				cx.notify();
 			}
-		}).on_click((_e, cx) => this.choose(i, cx)).child(svg(sharedAsset(`mods/orca-split-menu/${it.icon}`)).size(14).flex_none().text_color(isRed ? bad : t.muted)).child(div().flex_1().min_w(0).truncate().child(it.label)).child(div().pl(14).flex_none().whitespace_nowrap().text_color(t.muted).text_size(11).child(it.shortcut)));
+		}).on_click((_e, cx) => this.choose(i, cx)).child(svg(sharedAsset(`${PRODUCT_ASSET_PREFIX__SPLIT_MENU}${it.icon}`)).size(14).flex_none().text_color(isRed ? bad : t.muted)).child(div().flex_1().min_w(0).truncate().child(it.label)).child(div().pl(14).flex_none().whitespace_nowrap().text_color(t.muted).text_size(11).child(it.shortcut)));
 	}
 	render() {
 		const t = theme();
@@ -272,7 +272,7 @@ var SplitMenu = class extends View {
 	}
 };
 function sharedAsset(path) {
-	return SPLIT_MENU__SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
+	return SPLIT_MENU__SHARED_ASSET_PATHS[path] ?? `${"mods/orca-assets/"}${path.slice(path.lastIndexOf("/") + 1)}`;
 }
 
 export { SplitMenu as default };

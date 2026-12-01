@@ -4,6 +4,14 @@ import { copyFile, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { register } from "node:module";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import {
+  PRODUCT_IDENTITY_DEFAULT,
+  deriveProductName,
+  deriveProductOutput,
+  productIdentityFromEnvironment,
+  sourceProductOutput,
+  type ProductIdentity,
+} from "../../../config/definitions/product.js";
 import { loadManifests } from "./orca-ui-manifests.js";
 
 const root = new URL("../../../../", import.meta.url);
@@ -138,6 +146,20 @@ export function assertStatusPortsImports(code: string): void {
   );
 }
 
+function compareProductExports(
+  candidate: ExportMap,
+  original: ExportMap,
+  label: string,
+  source: string,
+  identity: ProductIdentity,
+): void {
+  if (source === "src/primitives/list-viewport.ts")
+    compareViewport(candidate as ViewportModule, original as ViewportModule, label);
+  else if (identity.prefix === PRODUCT_IDENTITY_DEFAULT.prefix)
+    compareExports(candidate, original, label);
+  else assert.deepEqual(Object.keys(candidate).sort(), Object.keys(original).sort(), label);
+}
+
 export function runPiProviderContract(provider: (host: PiHost) => void): unknown[][] {
   const previous = Object.fromEntries(Object.keys(PI_ENV).map((key) => [key, process.env[key]]));
   Object.assign(process.env, PI_ENV);
@@ -163,6 +185,7 @@ export function buildArtifact(entry: BuildEntry, delivery: boolean): URL {
 async function stageBuildEntries(
   entries: readonly BuildEntry[],
   sharedRows: readonly ManifestSource[],
+  identity: ProductIdentity,
 ): Promise<{ root: string; artifacts: Map<string, URL> }> {
   const typed = fileURLToPath(new URL("typed/", dist));
   const stageRoot = await mkdtemp(join(typed, ".mod-local-"));
@@ -184,7 +207,11 @@ async function stageBuildEntries(
   try {
     const mods = new Set(entries.map((entry) => entry.output.split("/")[1]));
     for (const mod of mods) {
-      await copyTree(fileURLToPath(new URL(`mods/${mod}/`, root)), join(stageRoot, "mods", mod));
+      const sourceMod = sourceProductOutput(identity, `mods/${mod}/mod.json`).replace(
+        /\/mod\.json$/,
+        "",
+      );
+      await copyTree(fileURLToPath(new URL(`${sourceMod}/`, root)), join(stageRoot, "mods", mod));
     }
     for (const entry of entries) {
       const artifact = buildArtifact(entry, false);
@@ -210,31 +237,30 @@ export async function verifyManifestOutputs(
   delivery: boolean,
   load: (url: URL) => Promise<ExportMap>,
   artifacts?: ReadonlyMap<string, URL>,
+  identity: ProductIdentity = PRODUCT_IDENTITY_DEFAULT,
 ): Promise<void> {
-  for (const row of rows) {
-    const candidateUrl =
-      artifacts?.get(new URL(row.outputs[0], root).href) ??
-      new URL(`typed/${row.packId ?? basename(row.source, ".ts")}.js`, dist);
-    const candidate = await load(candidateUrl);
-    const original = await load(new URL(row.outputs[0], root));
-    if (row.source === "src/primitives/list-viewport.ts")
-      compareViewport(
-        candidate as ViewportModule,
-        original as ViewportModule,
-        "Vite+ generated JS",
-      );
-    else compareExports(candidate, original, "Vite+ generated JS");
-    for (const path of row.outputs) {
-      const copy = await load(new URL(path, root));
-      compareExports(copy, original, path);
-      if (row.source === "src/primitives/list-viewport.ts")
-        compareViewport(copy as ViewportModule, original as ViewportModule, path);
-      if (delivery) {
-        const packed = await load(new URL(`../dist/${path}`, dist));
-        compareExports(packed, original, `packed ${path}`);
-        if (row.source === "src/primitives/list-viewport.ts")
-          compareViewport(packed as ViewportModule, original as ViewportModule, `packed ${path}`);
-      }
+  for (const row of rows) await verifyManifestRow(row, delivery, load, artifacts, identity);
+}
+
+async function verifyManifestRow(
+  row: ManifestSource,
+  delivery: boolean,
+  load: (url: URL) => Promise<ExportMap>,
+  artifacts: ReadonlyMap<string, URL> | undefined,
+  identity: ProductIdentity,
+): Promise<void> {
+  const candidateUrl =
+    artifacts?.get(new URL(row.outputs[0], root).href) ??
+    new URL(`typed/${row.packId ?? basename(row.source, ".ts")}.js`, dist);
+  const candidate = await load(candidateUrl);
+  const original = await load(new URL(sourceProductOutput(identity, row.outputs[0]), root));
+  compareProductExports(candidate, original, "Vite+ generated JS", row.source, identity);
+  for (const path of row.outputs) {
+    const copy = await load(new URL(sourceProductOutput(identity, path), root));
+    compareProductExports(copy, original, path, row.source, identity);
+    if (delivery) {
+      const packed = await load(new URL(`../dist/${path}`, dist));
+      compareProductExports(packed, original, `packed ${path}`, row.source, identity);
     }
   }
 }
@@ -244,66 +270,100 @@ export async function verifyBuildEntries(
   delivery: boolean,
   load: (url: URL) => Promise<ExportMap>,
   artifacts?: ReadonlyMap<string, URL>,
+  identity: ProductIdentity = PRODUCT_IDENTITY_DEFAULT,
 ): Promise<void> {
   for (const entry of entries) {
     const artifact =
       artifacts?.get(buildArtifact(entry, false).href) ?? buildArtifact(entry, delivery);
     const built = await load(artifact);
-    const original = await load(new URL(entry.output, root));
-    compareExports(built, original, `build entry ${entry.id} exports`);
+    const original = await load(new URL(sourceProductOutput(identity, entry.output), root));
+    if (identity.prefix === PRODUCT_IDENTITY_DEFAULT.prefix)
+      compareExports(built, original, `build entry ${entry.id} exports`);
+    else assert.deepEqual(Object.keys(built).sort(), Object.keys(original).sort());
   }
+}
+
+async function verifySpecialEntries(
+  entries: readonly BuildEntry[],
+  delivery: boolean,
+  identity: ProductIdentity,
+  load: (url: URL) => Promise<ExportMap>,
+  artifacts?: ReadonlyMap<string, URL>,
+): Promise<void> {
+  const artifactFor = (entry: BuildEntry): URL =>
+    artifacts?.get(buildArtifact(entry, false).href) ?? buildArtifact(entry, delivery);
+  const piEntry = entries.find(
+    ({ id }) => id === deriveProductName(identity, "orca-agent-launch-options-pi-provider"),
+  );
+  assert.ok(piEntry, "missing Pi provider build entry");
+  const piProvider = (await import(`${artifactFor(piEntry).href}?verified=${Date.now()}`))
+    .default as (host: PiHost) => void;
+  runPiProviderContract(piProvider);
+
+  const placeholders = entries.find(
+    ({ id }) => id === deriveProductName(identity, "orca-right-sidebar-placeholders-main"),
+  );
+  assert.ok(placeholders, "missing placeholder mod build entry");
+  assertPlaceholderImports(await readFile(artifactFor(placeholders), "utf8"));
+
+  const ports = entries.find(
+    ({ id }) => id === deriveProductName(identity, "orca-status-ports-main"),
+  );
+  assert.ok(ports, "missing status ports build entry");
+  const portsArtifact = artifactFor(ports);
+  assertStatusPortsImports(await readFile(portsArtifact, "utf8"));
+  const portsModule = await load(portsArtifact);
+  const originalPorts = await load(new URL(sourceProductOutput(identity, ports.output), root));
+  compareProductExports(
+    portsModule,
+    originalPorts,
+    "status ports runtime output",
+    ports.source,
+    identity,
+  );
+}
+
+async function loadVerificationInventory(identity: ProductIdentity): Promise<{
+  rows: ManifestSource[];
+  buildEntries: BuildEntry[];
+  graphRows: ManifestSource[];
+}> {
+  const manifest = JSON.parse(
+    await readFile(new URL("orca-ui/shared/manifest.json", root), "utf8"),
+  ) as { files: ManifestSource[] };
+  const loaded = loadManifests({ identity, includePackGraph: true });
+  const rows = typedManifestRows(manifest.files).map((row) => {
+    const outputs = row.outputs.map((output) => deriveProductOutput(identity, output));
+    const packId = loaded.table.get(outputs[0])?.packId;
+    assert.ok(packId, `missing pack ID for ${row.source}`);
+    return { ...row, outputs, packId };
+  });
+  assert.ok(rows.length, "typed sources must be managed");
+  const buildEntries = loaded.entries.entries;
+  const graphRows = [...loaded.table]
+    .filter(([, row]) => row.kind === "native dependency")
+    .map(([output, row]) => ({ source: row.source, outputs: [output], packId: row.packId }));
+  return { rows, buildEntries, graphRows };
 }
 
 async function main(): Promise<void> {
   const delivery = process.argv.includes("--delivery");
-  const manifest = JSON.parse(
-    await readFile(new URL("orca-ui/shared/manifest.json", root), "utf8"),
-  ) as { files: ManifestSource[] };
-  const loaded = loadManifests();
-  const rows = typedManifestRows(manifest.files).map((row) => {
-    const packId = loaded.table.get(row.outputs[0])?.packId;
-    assert.ok(packId, `missing pack ID for ${row.source}`);
-    return { ...row, packId };
-  });
-  assert.ok(rows.length, "typed sources must be managed");
-  const buildEntries = JSON.parse(
-    await readFile(new URL("src/build-entries.json", root), "utf8"),
-  ) as { entries: BuildEntry[] };
-  const staged = await stageBuildEntries(buildEntries.entries, rows);
+  const identity = productIdentityFromEnvironment(process.env);
+  const { rows, buildEntries, graphRows } = await loadVerificationInventory(identity);
+  const staged = await stageBuildEntries(buildEntries, [...rows, ...graphRows], identity);
   try {
     register(new URL("../../../test/support/gpui-stub-loader.mjs", import.meta.url));
     const load = (url: URL): Promise<ExportMap> => import(url.href);
-    await verifyManifestOutputs(rows, delivery, load, staged?.artifacts);
+    await verifyManifestOutputs(rows, delivery, load, staged?.artifacts, identity);
     await verifyBuildEntries(
-      buildEntries.entries,
+      buildEntries,
       delivery,
       load,
       delivery ? undefined : staged.artifacts,
+      identity,
     );
 
-    const piEntry = buildEntries.entries.find(
-      ({ id }) => id === "orca-agent-launch-options-pi-provider",
-    );
-    assert.ok(piEntry, "missing Pi provider build entry");
-    const piArtifact = buildArtifact(piEntry, delivery);
-    const piProvider = (await import(`${piArtifact.href}?verified=${Date.now()}`)).default as (
-      host: PiHost,
-    ) => void;
-    runPiProviderContract(piProvider);
-
-    const placeholderEntry = buildEntries.entries.find(
-      ({ id }) => id === "orca-right-sidebar-placeholders-main",
-    );
-    assert.ok(placeholderEntry, "missing placeholder mod build entry");
-    assertPlaceholderImports(await readFile(buildArtifact(placeholderEntry, delivery), "utf8"));
-
-    const portsEntry = buildEntries.entries.find(({ id }) => id === "orca-status-ports-main");
-    assert.ok(portsEntry, "missing status ports build entry");
-    const portsArtifact = buildArtifact(portsEntry, delivery);
-    assertStatusPortsImports(await readFile(portsArtifact, "utf8"));
-    const portsModule = await load(portsArtifact);
-    const originalPorts = await load(new URL(portsEntry.output, root));
-    compareExports(portsModule, originalPorts, "status ports runtime output");
+    await verifySpecialEntries(buildEntries, delivery, identity, load, staged.artifacts);
     console.log(
       "Export shapes and configured runtime checks passed for typed sources, manifest outputs, and build entries.",
     );
