@@ -9,6 +9,7 @@ import {
   readFileSync,
   readdirSync,
   realpathSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -158,15 +159,25 @@ export function writeAndVerifyDelivery(
   typedByOutput: ReadonlyMap<string, ManifestRow>,
   options: DeliveryWriteOptions = {},
 ): void {
+  const outputDir = options.outputDir ?? output;
+  const stagingDir = `${outputDir}.staging`;
   const context: DeliveryContext = {
     rootDir: options.rootDir ?? root,
-    outputDir: options.outputDir ?? output,
+    outputDir: stagingDir,
     distDir: options.distDir ?? dist,
     compile: options.compile ?? compiledSourceBytes,
   };
-  writeInstallFiles(installFiles, typedByOutput, context);
-  verifyInstallFiles(installFiles, typedByOutput, context);
-  assert.ok(existsSync(join(context.outputDir, "mods/orca-agent-settings/mod.json")));
+  rmSync(stagingDir, { recursive: true, force: true });
+  try {
+    writeInstallFiles(installFiles, typedByOutput, context);
+    verifyInstallFiles(installFiles, typedByOutput, context);
+    assert.ok(existsSync(join(stagingDir, "mods/orca-agent-settings/mod.json")));
+  } catch (error) {
+    rmSync(stagingDir, { recursive: true, force: true });
+    throw error;
+  }
+  rmSync(outputDir, { recursive: true, force: true });
+  renameSync(stagingDir, outputDir);
 }
 
 async function main(): Promise<void> {

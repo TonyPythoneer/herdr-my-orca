@@ -5,39 +5,80 @@ import type { Component, Indexed, Mod, Page, SharedHelper } from "../../types/he
 
 export const SCHEMA_VERSION = 1;
 
+const UI_ID_SOURCE = "src/config/definitions/ui-ids";
 const UI_ID_DIRECTORY = fileURLToPath(new URL("../config/definitions/ui-ids/", import.meta.url));
 const UI_ID_CONSTANT = /export const ([A-Z][A-Z0-9_]*) =\s*"([^"]*)";/g;
 const UI_ID_REFERENCE =
   /\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*__[A-Z0-9]+(?:_[A-Z0-9]+)*_ID(?:_PREFIX)?\b/g;
-let uiIdValues: Map<string, string> | undefined;
 
-function loadUiIdValues(): Map<string, string> {
-  uiIdValues ??= new Map(
+export interface UiIdDeclaration {
+  name: string;
+  value: string;
+  file: string;
+  line: number;
+  prefix: boolean;
+}
+
+let uiIdDeclarations: Map<string, UiIdDeclaration> | undefined;
+
+function loadUiIdDeclarations(): Map<string, UiIdDeclaration> {
+  uiIdDeclarations ??= new Map(
     readdirSync(UI_ID_DIRECTORY)
       .filter((file) => file.endsWith(".ts"))
-      .flatMap((file) =>
-        [...readFileSync(join(UI_ID_DIRECTORY, file), "utf8").matchAll(UI_ID_CONSTANT)].map(
-          ([, constant, value]): [string, string] => [constant, value],
-        ),
-      ),
+      .flatMap((file) => {
+        const source = readFileSync(join(UI_ID_DIRECTORY, file), "utf8");
+        return [...source.matchAll(UI_ID_CONSTANT)].map((match): [string, UiIdDeclaration] => [
+          match[1],
+          {
+            name: match[1],
+            value: match[2],
+            file: `${UI_ID_SOURCE}/${file}`,
+            line: source.slice(0, match.index).split("\n").length,
+            prefix: match[1].endsWith("_ID_PREFIX"),
+          },
+        ]);
+      }),
   );
-  return uiIdValues;
+  return uiIdDeclarations;
+}
+
+function uiIdDeclarationList(): UiIdDeclaration[] {
+  return [...loadUiIdDeclarations().values()];
 }
 
 function declaredUiIds(body: string, file: string): string[] {
   if (file.startsWith("src/config/")) return [];
-  const values = new Set(loadUiIdValues().values());
+  const values = new Set(uiIdDeclarationList().map((declaration) => declaration.value));
   return [...body.matchAll(STRING_LITERAL)]
     .map((m) => m[2])
     .filter((text) => values.has(text) && !text.endsWith("-"));
 }
 
 function uiIdValueOf(name: string): string | undefined {
-  return loadUiIdValues().get(name);
+  return loadUiIdDeclarations().get(name)?.value;
 }
 
 export function uiIdNames(value: string): string[] {
-  return [...loadUiIdValues()].filter(([, candidate]) => candidate === value).map(([name]) => name);
+  return uiIdDeclarationList()
+    .filter((declaration) => declaration.value === value)
+    .map((declaration) => declaration.name);
+}
+
+export function staticUiId(value: string): UiIdDeclaration | undefined {
+  return uiIdDeclarationList().find(
+    (declaration) => !declaration.prefix && declaration.value === value,
+  );
+}
+
+function dynamicUiIdPrefix(term: string): UiIdDeclaration | undefined {
+  return uiIdDeclarationList()
+    .filter(
+      (declaration) =>
+        declaration.prefix &&
+        term.length > declaration.value.length &&
+        term.startsWith(declaration.value),
+    )
+    .sort((a, b) => b.value.length - a.value.length)[0];
 }
 
 function resolveUiIdReferences(body: string): string {
@@ -478,17 +519,33 @@ function generatedOutputs(root: string): Set<string> {
   return outputs;
 }
 
-function buildEntrySources(root: string, mod: string): string[] {
-  const buildEntriesPath = join(root, "src", "build-entries.json");
-  if (!existsSync(buildEntriesPath)) return [];
-  return (JSON.parse(readFileSync(buildEntriesPath, "utf8")).entries ?? [])
+interface BuildEntry {
+  mod: string;
+  source: string;
+  output: string;
+}
+
+function readBuildEntries(root: string): BuildEntry[] {
+  const file = join(root, "src", "build-entries.json");
+  if (!existsSync(file)) return [];
+  return (JSON.parse(readFileSync(file, "utf8")).entries ?? [])
     .filter(
       (entry: { source?: unknown; output?: unknown }) =>
         typeof entry.source === "string" &&
         typeof entry.output === "string" &&
-        entry.output.startsWith(`mods/${mod}/`),
+        entry.output.startsWith("mods/"),
     )
-    .map((entry: { source: string }) => entry.source);
+    .map((entry: { source: string; output: string }) => ({
+      mod: entry.output.split("/")[1],
+      source: entry.source,
+      output: entry.output,
+    }));
+}
+
+function buildEntrySources(root: string, mod: string): string[] {
+  return readBuildEntries(root)
+    .filter((entry) => entry.output.startsWith(`mods/${mod}/`))
+    .map((entry) => entry.source);
 }
 
 function sourceLocation(
@@ -534,16 +591,100 @@ function sourceTreeComponents(root: string, indexed: Set<string>): Component[] {
   return out;
 }
 
-const TEST_IMPORT_SPECIFIER =
+const IMPORT_SPECIFIER =
   /(?:\bfrom\s*|\bimport\s*\(\s*|\bvi\.(?:mock|doMock|importActual|importMock)\(\s*)["'](\.{1,2}\/[^"']+)["']/g;
 
 function importedTests(root: string, files: string[]): string[] {
   const wanted = new Set(files.map((file) => file.replace(/\.(?:js|mjs|ts|mts)$/, "")));
   return readTestFiles(join(root, "test"), "test/").filter((test) =>
-    [...readFileSync(join(root, test), "utf8").matchAll(TEST_IMPORT_SPECIFIER)].some(([, spec]) =>
+    [...readFileSync(join(root, test), "utf8").matchAll(IMPORT_SPECIFIER)].some(([, spec]) =>
       wanted.has(join(dirname(test), spec).replace(/\.(?:js|mjs|ts|mts)$/, "")),
     ),
   );
+}
+
+export function relatedTests(root: string, file: string | undefined, needles: string[]): string[] {
+  const importers = file ? importedTests(root, [file]) : [];
+  const mentions = readTestFiles(join(root, "test"), "test/").filter((test) => {
+    const text = readFileSync(join(root, test), "utf8");
+    return needles.some((needle) => text.includes(needle));
+  });
+  return [...new Set([...importers, ...mentions])];
+}
+
+export interface DeclarationLink {
+  mod: string;
+  output: string;
+  basis: "import" | "manifest";
+  entry?: string;
+  via: string[];
+}
+
+export interface LinkedIndex extends Indexed {
+  consumers: Record<string, DeclarationLink[]>;
+}
+
+function importedSources(root: string, file: string): string[] {
+  return [...readFileSync(join(root, file), "utf8").matchAll(IMPORT_SPECIFIER)]
+    .map(([, specifier]) => join(dirname(file), specifier).replace(/\.js$/, ".ts"))
+    .filter((target) => existsSync(join(root, target)));
+}
+
+function chainTo(parents: Map<string, string | null>, file: string): string[] {
+  const chain = [file];
+  for (let parent = parents.get(file); parent; parent = parents.get(parent)) chain.unshift(parent);
+  return chain;
+}
+
+function declarationLinks(
+  root: string,
+  entries: BuildEntry[],
+  helpers: SharedHelper[],
+): Record<string, DeclarationLink[]> {
+  const cache = new Map<string, string[]>();
+  const importsOf = (file: string): string[] => {
+    const cached = cache.get(file);
+    if (cached) return cached;
+    const imports = importedSources(root, file);
+    cache.set(file, imports);
+    return imports;
+  };
+  const links: Record<string, DeclarationLink[]> = {};
+  const add = (file: string, link: DeclarationLink): void => {
+    (links[file] ??= []).push(link);
+  };
+  for (const entry of entries) {
+    if (!existsSync(join(root, entry.source))) continue;
+    const parents = new Map<string, string | null>([[entry.source, null]]);
+    for (const file of parents.keys()) {
+      for (const next of importsOf(file)) if (!parents.has(next)) parents.set(next, file);
+    }
+    for (const file of parents.keys()) {
+      add(file, {
+        mod: entry.mod,
+        output: entry.output,
+        basis: "import",
+        entry: entry.source,
+        via: chainTo(parents, file),
+      });
+    }
+  }
+  for (const helper of helpers) {
+    for (const output of helper.outputs) {
+      const mod = output.split("/")[1];
+      if (!(links[helper.source] ?? []).some((link) => link.mod === mod))
+        add(helper.source, { mod, output, basis: "manifest", via: [] });
+    }
+  }
+  return links;
+}
+
+export function consumerLink(
+  index: LinkedIndex,
+  file: string,
+  mod: string,
+): DeclarationLink | undefined {
+  return index.consumers[file]?.find((link) => link.mod === mod);
 }
 
 function modTests({
@@ -609,7 +750,7 @@ function sharedComponents(root: string, helpers: SharedHelper[]): Component[] {
   return out;
 }
 
-export async function buildIndex(root: string): Promise<Indexed> {
+export async function buildIndex(root: string): Promise<LinkedIndex> {
   const { features, inPlace } = await readReadingMap(root);
   const featureMods = new Map<string, FeatureMapEntry>();
   for (const feature of features) {
@@ -666,6 +807,7 @@ export async function buildIndex(root: string): Promise<Indexed> {
     ids: collectIds(components),
     pages,
     shared: helpers,
+    consumers: declarationLinks(root, readBuildEntries(root), helpers),
   };
 }
 
@@ -830,6 +972,9 @@ function componentScore(item: Component, query: string): number {
 
 type FoundEntity = {
   type: string;
+  id?: string;
+  label?: string;
+  role?: string;
   mod?: string;
   name?: string;
   file?: string;
@@ -839,6 +984,8 @@ type FoundEntity = {
   roles?: string[];
   description?: string;
   kind?: string;
+  prefix?: UiIdDeclaration;
+  identity?: string;
 };
 
 function componentEntity(item: Component): FoundEntity {
@@ -873,6 +1020,14 @@ export function findEntity(index: Indexed, term: string): FoundEntity | null {
   const id = Object.values(index.ids).find((entry) => normalize(entry.id) === query);
   if (id) return { type: "id", ...id };
   const templated = templatedId(index, query);
+  const dynamic = dynamicUiIdPrefix(term);
+  if (dynamic && (!templated || dynamic.value.length > templated.id.indexOf("${")))
+    return {
+      type: "dynamic-id",
+      id: term,
+      prefix: dynamic,
+      identity: term.slice(dynamic.value.length),
+    };
   if (templated) return { type: "id", ...templated };
   const exact = index.components.find((item) =>
     item.labels.some((label) => normalize(label) === query),
@@ -901,10 +1056,10 @@ export function textMap(index: Indexed): Map<string, Component[]> {
   return map;
 }
 
-export function outline(index: Indexed, mod: string): Record<string, Component[]> {
+export function outline(index: LinkedIndex, mod: string): Record<string, Component[]> {
   const byFile: Record<string, Component[]> = {};
   for (const item of index.components
-    .filter((entry) => entry.mod === mod)
+    .filter((entry) => entry.mod === mod || consumerLink(index, entry.file, mod))
     .sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line)) {
     (byFile[item.file] ??= []).push(item);
   }

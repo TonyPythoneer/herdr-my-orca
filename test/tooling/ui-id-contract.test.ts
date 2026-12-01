@@ -341,3 +341,41 @@ it("selection list and toggle switch builders are checked for hardcoded first-ar
     'src/components/x/main.ts: this.scrollArea("models")',
   ]);
 });
+
+it("rejects one colliding static ID as its only fault and accepts distinct values", () => {
+  const collision = checkContract(
+    new Map([
+      [
+        `${definitions}header-ids.ts`,
+        'export const HEADER__TAB_BAR_LIST_ID = "header--tab-bar-list";\nexport const HEADER__TAB_LIST_ID = "header--tab-bar-list";',
+      ],
+    ]),
+  );
+  assert.equal(collision.errors.length, 1);
+  assert.ok(collision.errors[0].includes('duplicate UI ID value "header--tab-bar-list"'));
+  assert.deepEqual(collision.legacyValues, []);
+  assert.deepEqual(collision.hardcodedSites, []);
+
+  const distinct = checkContract(
+    new Map([
+      [
+        `${definitions}header-ids.ts`,
+        'export const HEADER__TAB_BAR_LIST_ID = "header--tab-bar-list";\nexport const HEADER__TAB_LIST_ID = "header--tab-list";',
+      ],
+    ]),
+  );
+  assert.deepEqual(distinct.errors, []);
+});
+
+it("rejects one index-based dynamic ID as its only fault and accepts a stable domain identity", () => {
+  const indexed = checkContract(
+    new Map([["src/components/x/main.ts", "const row = foo.id(`${ROW__ID_PREFIX}${rowIndex}`);"]]),
+  );
+  assert.equal(indexed.errors.length, 1);
+  assert.ok(indexed.errors[0].includes("index-based runtime UI identity"));
+
+  const stable = checkContract(
+    new Map([["src/components/x/main.ts", "const row = foo.id(`${ROW__ID_PREFIX}${row.id}`);"]]),
+  );
+  assert.deepEqual(stable.errors, []);
+});

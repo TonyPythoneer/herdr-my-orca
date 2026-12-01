@@ -12,6 +12,12 @@ import {
   textMap,
   uiIdNames,
   canonicalModEntry,
+  consumerLink,
+  relatedTests,
+  staticUiId,
+  type DeclarationLink,
+  type LinkedIndex,
+  type UiIdDeclaration,
 } from "./ui-index";
 import * as live from "./ui-live";
 import { readConfigIndex, findConfig, auditConfig } from "./config-index";
@@ -68,8 +74,8 @@ export function parseArgs(argv: string[]): Flags {
   return flags;
 }
 
-let cached: Promise<Indexed> | null = null;
-export async function getIndex(): Promise<Indexed> {
+let cached: Promise<LinkedIndex> | null = null;
+export async function getIndex(): Promise<LinkedIndex> {
   if (!cached) cached = buildIndex(ROOT);
   return cached;
 }
@@ -135,7 +141,12 @@ export function references(indexed: Indexed, needle: string, limit = 12): string
   return hits.slice(0, limit);
 }
 
-export function cmdFind(indexed: Indexed, flags: Flags): void {
+function consumerMods(indexed: LinkedIndex, file: string | undefined): string[] {
+  if (!file) return [];
+  return [...new Set((indexed.consumers[file] ?? []).map((link) => link.mod))];
+}
+
+export function cmdFind(indexed: LinkedIndex, flags: Flags): void {
   const term = (flags._ as string[]).join(" ");
   if (!term) throw new Error("find needs a term, for example: find toggle");
   const hits = searchIndex(indexed, term, Number(flags.limit ?? 25));
@@ -151,68 +162,150 @@ export function cmdFind(indexed: Indexed, flags: Flags): void {
       else if (hit.file?.startsWith("src/")) where = hit.file;
       console.log(`${where}  mod  — ${oneLine(hit.description)}`);
     } else {
-      console.log(componentLine(hit as unknown as Component));
+      const mods = consumerMods(indexed, hit.file);
+      const consumed = mods.length ? `  consumed by ${mods.join(", ")}` : "";
+      console.log(componentLine(hit as unknown as Component) + consumed);
     }
   }
 }
 
-export function cmdWhere(indexed: Indexed, flags: Flags): void {
-  const term = (flags._ as string[]).join(" ");
-  if (!term) throw new Error("where needs an id, label or component name");
-  const hit = findEntity(indexed, term);
-  if (!hit) {
-    const near = searchIndex(indexed, term, 5);
-    if (!near.length) return console.log(`no match for "${term}".`);
-    console.log(`no exact match for "${term}"; closest:`);
-    for (const item of near) {
-      if (item.type === "mod") console.log(`  mods/${item.mod}`);
-      else console.log(`  ${componentLine(item as unknown as Component)}`);
-    }
-    return;
+type Found = NonNullable<ReturnType<typeof findEntity>>;
+
+interface Builder {
+  name?: string;
+  file: string;
+  line: number;
+}
+
+interface WhereReport {
+  owner?: string;
+  declared?: UiIdDeclaration;
+  source?: Builder;
+  consumers: DeclarationLink[];
+  tests: string[];
+}
+
+function enclosingComponent(
+  indexed: LinkedIndex,
+  file: string,
+  line: number,
+): Component | undefined {
+  return indexed.components
+    .filter((item) => item.file === file && item.line <= line && line < item.line + item.lines)
+    .sort((a, b) => b.line - a.line)[0];
+}
+
+function builderOf(indexed: LinkedIndex, hit: Found): Builder | undefined {
+  const prefix = hit.prefix;
+  if (!prefix)
+    return hit.file ? { name: hit.name, file: hit.file, line: hit.line ?? 0 } : undefined;
+  const located = references(indexed, prefix.name, 8)
+    .filter((site) => !site.startsWith(`${prefix.file}:`))
+    .map((site): Builder => {
+      const at = site.lastIndexOf(":");
+      const file = site.slice(0, at);
+      const line = Number(site.slice(at + 1));
+      const enclosing = enclosingComponent(indexed, file, line);
+      return { name: enclosing?.name, file, line: enclosing?.line ?? line };
+    });
+  return located.find((builder) => builder.name) ?? located[0];
+}
+
+function routeOf(link: DeclarationLink): string {
+  return link.basis === "import" ? link.via.join(" > ") : "shared manifest";
+}
+
+function printNearest(indexed: LinkedIndex, term: string): void {
+  const near = searchIndex(indexed, term, 5);
+  if (!near.length) return console.log(`no match for "${term}".`);
+  console.log(`no exact match for "${term}"; closest:`);
+  for (const item of near) {
+    if (item.type === "mod") console.log(`  mods/${item.mod}`);
+    else console.log(`  ${componentLine(item as unknown as Component)}`);
   }
-  const idVal = (hit as { id?: string }).id;
+}
+
+function whereUsedBy(indexed: LinkedIndex, hit: Found): string[] {
+  const idVal = hit.id;
   const componentVal = (hit as { component?: string }).component;
-  const used = [
+  return [
     ...new Set(
       [hit.labels?.[0], ...(idVal ? uiIdNames(idVal) : []), idVal, hit.name, componentVal]
         .filter(Boolean)
         .flatMap((needle) => references(indexed, String(needle), 4)),
     ),
   ].slice(0, 12);
-  const owner = hit.file?.startsWith("src/") ? mirroredTests(indexed, hit) : undefined;
-  if (flags.json) return emit({ ...hit, references: used, ...owner }, true);
-  printWhere(hit, used, owner);
 }
 
-function mirroredTests(indexed: Indexed, hit: { file?: string; mod?: string }) {
+function whereReport(indexed: LinkedIndex, hit: Found): WhereReport {
+  const declared = hit.prefix ?? (hit.id ? staticUiId(hit.id) : undefined);
+  const source = builderOf(indexed, hit);
+  const owner = hit.file?.startsWith("src/") ? mirroredTests(indexed, hit) : undefined;
+  const needles = declared ? [declared.value, declared.name] : [];
+  return {
+    owner: owner?.owner,
+    declared,
+    source,
+    consumers: source ? (indexed.consumers[source.file] ?? []) : [],
+    tests: [
+      ...new Set([...(owner?.tests ?? []), ...relatedTests(indexed.root, source?.file, needles)]),
+    ],
+  };
+}
+
+export function cmdWhere(indexed: LinkedIndex, flags: Flags): void {
+  const term = (flags._ as string[]).join(" ");
+  if (!term) throw new Error("where needs an id, label or component name");
+  const hit = findEntity(indexed, term);
+  if (!hit) return printNearest(indexed, term);
+  const used = whereUsedBy(indexed, hit);
+  const report = whereReport(indexed, hit);
+  if (flags.json) return emit({ ...hit, references: used, ...report }, true);
+  printWhere(hit, used, report);
+}
+
+function mirroredTests(indexed: LinkedIndex, hit: { file?: string; mod?: string }) {
   const directory = `test/${hit.file!.replace(/^src\//, "").replace(/\/[^/]+$/, "")}/`;
   const mod = hit.mod && hit.mod !== "shared" ? indexed.mods[hit.mod] : undefined;
   const tests = (mod?.tests ?? []).filter((test) => test.startsWith(directory));
-  return { owner: hit.mod, tests };
+  return { owner: mod || hit.mod === "shared" ? hit.mod : undefined, tests };
 }
 
-export function printWhere(
-  hit: {
-    type: string;
-    id?: string;
-    name?: string;
-    label?: string;
-    role?: string;
-    file?: string;
-    line?: number;
-    description?: string;
-  },
-  used: string[],
-  owner?: { owner?: string; tests: string[] },
-): void {
-  console.log(`${hit.type}: ${hit.id ?? hit.name}`);
-  if (hit.label) console.log(`  label:   ${hit.label}`);
-  if (hit.role) console.log(`  role:    ${hit.role}`);
-  console.log(`  source:  ${hit.file}:${hit.line}`);
-  if (hit.description) console.log(`  purpose: ${oneLine(hit.description, 160)}`);
-  if (owner?.owner) console.log(`  owner:   ${owner.owner}`);
-  if (owner?.tests.length) console.log(`  tests:   ${owner.tests.join(", ")}`);
-  if (used.length) console.log(`  used by: ${used.join(", ")}`);
+function identityLines(hit: Found, report: WhereReport): string[] {
+  const declared = report.declared;
+  return [
+    hit.label && `  label:   ${hit.label}`,
+    hit.role && `  role:    ${hit.role}`,
+    declared && `  canonical: ${declared.name}  ${declared.file}:${declared.line}`,
+    hit.identity !== undefined && `  identity:  ${hit.identity} (runtime value; not in source)`,
+  ].filter((line): line is string => Boolean(line));
+}
+
+function sourceText(source: Builder | undefined): string {
+  if (!source) return "unresolved (no builder found in src)";
+  return `${source.file}:${source.line}${source.name ? `  in ${source.name}` : ""}`;
+}
+
+function consumerLines(consumers: DeclarationLink[]): string[] {
+  if (!consumers.length)
+    return [
+      "  consumer: unresolved (no build entry imports this source and no shared manifest delivers it)",
+    ];
+  return consumers.map((link) => `  consumer: ${link.mod}  ${link.output}  via ${routeOf(link)}`);
+}
+
+export function printWhere(hit: Found, used: string[], report: WhereReport): void {
+  const lines = [
+    `${hit.type}: ${hit.id ?? hit.name}`,
+    ...identityLines(hit, report),
+    `  source:  ${sourceText(report.source)}`,
+  ];
+  if (hit.description) lines.push(`  purpose: ${oneLine(hit.description, 160)}`);
+  if (report.owner) lines.push(`  owner:   ${report.owner}`);
+  lines.push(...consumerLines(report.consumers));
+  if (report.tests.length) lines.push(`  tests:   ${report.tests.join(", ")}`);
+  if (used.length) lines.push(`  used by: ${used.join(", ")}`);
+  for (const line of lines) console.log(line);
 }
 
 export function cmdMod(indexed: Indexed, flags: Flags): void {
@@ -241,7 +334,7 @@ export function cmdMod(indexed: Indexed, flags: Flags): void {
   console.log(lines.join("\n"));
 }
 
-export function cmdOutline(indexed: Indexed, flags: Flags): void {
+export function cmdOutline(indexed: LinkedIndex, flags: Flags): void {
   const name = (flags._ as string[])[0];
   if (!indexed.mods[name]) return console.log(`unknown mod "${name}".`);
   const grouped = outline(indexed, name);
@@ -250,7 +343,10 @@ export function cmdOutline(indexed: Indexed, flags: Flags): void {
   const entry = canonicalModEntry(indexed.root, mod);
   if (entry) console.log(`entry: ${entry.source} -> ${entry.output}`);
   for (const [file, items] of Object.entries(grouped)) {
-    console.log(`\n${file}`);
+    const link = items.some((item) => item.mod === name)
+      ? undefined
+      : consumerLink(indexed, file, name);
+    console.log(`\n${file}${link ? `  consumed via ${routeOf(link)}` : ""}`);
     for (const item of items) {
       const bits = [`  L${String(item.line).padEnd(5)}`, item.name.padEnd(38), item.kind.padEnd(7)];
       if (item.ids.length) bits.push(`id ${item.ids.join(",")}`);
