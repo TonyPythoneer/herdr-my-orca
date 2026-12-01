@@ -8,6 +8,9 @@ import {
 } from "../../../config/definitions/app.js";
 import * as layoutIds from "../../../config/definitions/layout-ids.js";
 import * as modIds from "../../../config/definitions/mod-ids.js";
+import { assertAgentLaunchSpecs } from "../../../config/definitions/agent-launch-specs.js";
+import { PROGRAMS } from "../../../config/programs.js";
+import { SETTINGS } from "../../../config/settings.js";
 import { ORCA_LAYOUT } from "../../../config/layouts/orca.js";
 import { KEYS } from "../../../config/keys.js";
 import { THEMES } from "../../../config/themes/index.js";
@@ -140,6 +143,7 @@ export function staticConfigFiles(
   app: AppConfig = APP_DEFAULT,
   occupiedOutputs: Iterable<string> = [],
 ): ConfigFiles {
+  assertAgentLaunchSpecs();
   const layout = layoutFor(app);
   const themeEntries = Object.entries(THEMES).map(
     ([name, value]) => [appProductName(app, name), value] as const,
@@ -149,6 +153,8 @@ export function staticConfigFiles(
     ...occupiedOutputs,
     `layouts/${app.app_prefix}.json`,
     "keys.json",
+    "programs.json",
+    "settings.json",
     ...themeEntries.map(([name]) => `themes/${name}.json`),
     previewPath,
   ]);
@@ -170,6 +176,8 @@ export function staticConfigFiles(
   const files = new Map<string, Buffer>([
     [`layouts/${app.app_prefix}.json`, serialize(layout)],
     ["keys.json", serialize(keys)],
+    ["programs.json", serialize(PROGRAMS)],
+    ["settings.json", serialize(SETTINGS)],
     ...[...themes].map(([name, theme]) => [`themes/${name}.json`, serialize(theme)] as const),
   ]);
   const sources = new Map([[previewPath, ORCA_LAYOUT.preview]]);
@@ -182,6 +190,8 @@ export function staticConfigFiles(
       `layouts/${APP_DEFAULT.app_prefix}.json`,
       ORCA_LAYOUT.preview,
       "keys.json",
+      "programs.json",
+      "settings.json",
       ...Object.keys(THEMES).map((name) => `themes/${name}.json`),
     ]),
   };

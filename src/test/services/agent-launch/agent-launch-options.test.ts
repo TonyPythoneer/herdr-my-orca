@@ -4,6 +4,7 @@ import {
   DEFAULT_PROMPT,
   PARSERS,
   SPECS,
+  assertAgentLaunchSpecs,
   buildArgv,
   defaultValues,
   hasAgentLaunchSpec,
@@ -162,6 +163,36 @@ test("spec lookup and generated sections preserve explicit and inferred layouts"
       { title: "HARNESS CLI ARGUMENTS", options: [], gap: 4 },
       { title: "HARNESS CLI ADVANCED ARGUMENTS", options: ["notes"] },
     ],
+  );
+});
+
+test("static spec validation rejects unresolved options and template values", () => {
+  assert.doesNotThrow(() => assertAgentLaunchSpecs());
+  assert.throws(
+    () =>
+      assertAgentLaunchSpecs({
+        custom: {
+          label: "Custom",
+          command: "custom",
+          models: { shell: "custom models", parser: "custom" },
+          launch: ["missing"],
+          options: {},
+        },
+      }),
+    /unknown option launch reference "missing"/,
+  );
+  assert.throws(
+    () =>
+      assertAgentLaunchSpecs({
+        custom: {
+          label: "Custom",
+          command: "custom",
+          models: { shell: "custom models", parser: "custom" },
+          launch: ["model"],
+          options: { model: { type: "model", label: "Model", argv: ["--model", "{unknown}"] } },
+        },
+      }),
+    /unknown template value \{unknown\}/,
   );
 });
 

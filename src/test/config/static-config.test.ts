@@ -10,11 +10,13 @@ import {
   staticConfigFiles,
 } from "../../vite-plus/tasks/deploy/static-config.js";
 
-test("canonical layout, theme, and shortcut definitions preserve the default host files", () => {
+test("canonical static definitions preserve the default host files", () => {
   const { files, sources } = staticConfigFiles();
   for (const path of [
     "layouts/orca.json",
     "keys.json",
+    "programs.json",
+    "settings.json",
     "themes/atom-one-dark.json",
     "themes/orca-dark.json",
     "themes/orca-light.json",

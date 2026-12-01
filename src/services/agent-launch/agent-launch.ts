@@ -15,6 +15,7 @@ import {
 } from "../../services/model-providers/codex-provider.js";
 export {
   SPECS,
+  assertAgentLaunchSpecs,
   PI_THINKING,
   DEFAULT_AGENTS,
   DEFAULT_AGENTS_TEXT,
