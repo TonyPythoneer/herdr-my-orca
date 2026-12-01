@@ -246,7 +246,7 @@ const PR_ICONS = new Map<string, string>([
   ["closed", "git-pull-request-closed"],
   ["draft", "git-pull-request-draft"],
 ]);
-const PR_TONES = new Map<string, Color>([
+const PULL_REQUEST_STATUS_COLORS = new Map<string, Color>([
   ["merged", "#c084fcb3"],
   ["open", "#10b981cc"],
   ["draft", "#acacac80"],
@@ -1332,7 +1332,7 @@ export default class Spaces extends View implements SidebarCardOwner {
   ): NativeElement {
     const icon = PR_ICONS.get(pr.state) ?? "git-pull-request";
 
-    const tone = PR_TONES.get(pr.state) ?? "#acacacb3";
+    const tone = PULL_REQUEST_STATUS_COLORS.get(pr.state) ?? "#acacacb3";
 
     return div()
       .flex_none()

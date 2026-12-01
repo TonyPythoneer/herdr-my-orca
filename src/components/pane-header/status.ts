@@ -3,7 +3,7 @@ import { AGENT } from "../../config/definitions/agent-catalog.js";
 import {
   PANE_HEADER__AGENT_MARK_DEFAULT_SIZE_PX,
   PANE_HEADER__STATUS_MARK_DEFAULT_SIZE_PX,
-  PANE_HEADER__STATUS_MARK_GLYPH_SIZE_PX,
+  PANE_HEADER__STATUS_ICON_SIZE_PX,
   PANE_HEADER__STATUS_MARK_SPINNER_INTERVAL_MS,
 } from "../../config/ui-settings/pane-header.js";
 import { themeColor } from "../../primitives/theme-color.js";
@@ -42,7 +42,7 @@ export function statusMark(
   if (status === AGENT_STATUS.working) {
     return box(size).child(
       svg(WORKING_ICON)
-        .size(PANE_HEADER__STATUS_MARK_GLYPH_SIZE_PX)
+        .size(PANE_HEADER__STATUS_ICON_SIZE_PX)
         .flex_none()
         .text_color(c.working)
         .spin(PANE_HEADER__STATUS_MARK_SPINNER_INTERVAL_MS),
@@ -50,7 +50,7 @@ export function statusMark(
   }
   return dot(
     size,
-    PANE_HEADER__STATUS_MARK_GLYPH_SIZE_PX,
+    PANE_HEADER__STATUS_ICON_SIZE_PX,
     status === AGENT_STATUS.done ? c.done : c.idle,
   );
 }

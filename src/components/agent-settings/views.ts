@@ -41,7 +41,7 @@ import type {
 import {
   AGENT_SETTINGS__AGENT_ITEM_EDIT_BUTTON_SIZE_PX,
   AGENT_SETTINGS__AGENT_ITEM_INSTALL_BUTTON_HEIGHT_PX,
-  AGENT_SETTINGS__AGENT_ITEM_LOGO_TILE_SIZE_PX,
+  AGENT_SETTINGS__AGENT_ITEM_LOGO_BUTTON_SIZE_PX,
   AGENT_SETTINGS__LIST_ROW_HEIGHT_PX,
 } from "../../config/ui-settings/agent-settings/agent-settings-page-layout.js";
 import {
@@ -112,7 +112,7 @@ export function agentSettingsListItem(
         .py(0)
         .items_center()
         .overflow_hidden()
-        .child(AgentLogoTile(row, t, quiet))
+        .child(AgentLogoButton(row, t, quiet))
         .child(agentCommandTitle(owner, row, t, open, quiet))
         .child(agentSettingsItemActions(owner, row, t, open)),
     )
@@ -129,10 +129,10 @@ export function agentSettingsListItem(
     );
 }
 
-function AgentLogoTile(row: ViewRow, t: PartsTheme, quiet: boolean): NativeElement {
+function AgentLogoButton(row: ViewRow, t: PartsTheme, quiet: boolean): NativeElement {
   return h_flex()
-    .w(AGENT_SETTINGS__AGENT_ITEM_LOGO_TILE_SIZE_PX)
-    .h(AGENT_SETTINGS__AGENT_ITEM_LOGO_TILE_SIZE_PX)
+    .w(AGENT_SETTINGS__AGENT_ITEM_LOGO_BUTTON_SIZE_PX)
+    .h(AGENT_SETTINGS__AGENT_ITEM_LOGO_BUTTON_SIZE_PX)
     .flex_none()
     .items_center()
     .justify_center()

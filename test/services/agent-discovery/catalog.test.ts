@@ -5,7 +5,7 @@ import {
   currentInventory,
   detectFreebuff,
   fetchAgentCatalog,
-  freebuffProbeArgs,
+  freebuffCheckArgs,
   mergeInventory,
   refreshAgentCatalog,
 } from "../../../../src/services/agent-discovery/catalog.js";
@@ -115,7 +115,7 @@ test("inventory expires after Herdr refreshes and invalid FreeBuff probes stay u
   assert.deepEqual(calls, [
     [
       "zsh",
-      freebuffProbeArgs(),
+      freebuffCheckArgs(),
       { timeout: NEW_TAB_MENU__AGENT_DISCOVERY_TIMEOUT_MS, on: "remote" },
     ],
   ]);

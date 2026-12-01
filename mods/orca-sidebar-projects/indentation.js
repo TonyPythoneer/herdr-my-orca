@@ -1,7 +1,7 @@
 const PROJECT_WORKTREE_CARD_EXTRA_INDENT = 2;
 const CARD_ROW_GAP = 2;
-const LINEAGE_IMMEDIATE_PARENT_STEP = 18 + PROJECT_WORKTREE_CARD_EXTRA_INDENT;
-const LINEAGE_CHILDREN_INLINE_OFFSET = LINEAGE_IMMEDIATE_PARENT_STEP - 4 - 2;
+const WORKTREE_HIERARCHY_IMMEDIATE_PARENT_STEP = 18 + PROJECT_WORKTREE_CARD_EXTRA_INDENT;
+const WORKTREE_HIERARCHY_CHILDREN_INLINE_OFFSET = WORKTREE_HIERARCHY_IMMEDIATE_PARENT_STEP - 4 - 2;
 const GROUPED_CARD_TITLE_HEADER_LABEL_OFFSET = 22 - (4 + 1 + 16 + CARD_ROW_GAP - 4);
 const PROJECT_GROUP_HEADER_BASE_PADDING = 10;
 const PROJECT_GROUP_HEADER_INDENT = 10;
@@ -17,17 +17,17 @@ function getWorktreeCardContentIndent({ isGrouped, groupDepth, lineageDepth }) {
 function getFolderWorkspaceCardContentIndent({ groupDepth }) {
 	return getProjectGroupHeaderPaddingLeft(Math.max(0, clampDepth(groupDepth) - 1)) + GROUPED_CARD_TITLE_HEADER_LABEL_OFFSET;
 }
-function getFolderWorkspaceCardSurfaceInset({ isGrouped, groupDepth }) {
-	const maxSurfaceInset = getFolderWorkspaceCardContentIndent({ groupDepth }) - 4 - 2;
-	return Math.min(getWorktreeCardSurfaceInset({
+function getFolderWorkspaceCardSurfaceOffset({ isGrouped, groupDepth }) {
+	const maxSurfaceOffset = getFolderWorkspaceCardContentIndent({ groupDepth }) - 4 - 2;
+	return Math.min(getWorktreeCardSurfaceOffset({
 		isGrouped,
 		groupDepth
-	}), Math.max(0, maxSurfaceInset));
+	}), Math.max(0, maxSurfaceOffset));
 }
-function getWorktreeCardSurfaceInset({ isGrouped, groupDepth }) {
+function getWorktreeCardSurfaceOffset({ isGrouped, groupDepth }) {
 	return isGrouped ? getProjectGroupHeaderPaddingLeft(groupDepth) - 10 : 0;
 }
-function getFlushWorktreeCardPaddingLeft(contentIndent, applyNewCardStyleStatusLaneOffset = false) {
+function getEdgeAlignedWorktreeCardPaddingLeft(contentIndent, applyNewCardStyleStatusLaneOffset = false) {
 	const pullback = 4 + (applyNewCardStyleStatusLaneOffset ? 8 : 0);
 	return contentIndent > 0 ? Math.max(2, contentIndent - pullback) : 2;
 }
@@ -39,13 +39,13 @@ function getFolderWorkspaceRowGeometry({ experimentalNewWorktreeCardStyle, isFol
 			groupDepth: parentGroupDepth,
 			lineageDepth: 0
 		});
-		const surfaceInset = getWorktreeCardSurfaceInset({
+		const surfaceOffset = getWorktreeCardSurfaceOffset({
 			isGrouped: true,
 			groupDepth: parentGroupDepth
 		});
 		return {
-			surfaceInset,
-			cardContentIndent: Math.max(0, contentAnchor - surfaceInset)
+			surfaceOffset,
+			cardContentIndent: Math.max(0, contentAnchor - surfaceOffset)
 		};
 	}
 	const contentIndent = isFolderBackedWorkspaceChild ? getFolderWorkspaceCardContentIndent({ groupDepth }) : getWorktreeCardContentIndent({
@@ -53,17 +53,17 @@ function getFolderWorkspaceRowGeometry({ experimentalNewWorktreeCardStyle, isFol
 		groupDepth,
 		lineageDepth
 	});
-	const surfaceInset = isFolderBackedWorkspaceChild ? getFolderWorkspaceCardSurfaceInset({
+	const surfaceOffset = isFolderBackedWorkspaceChild ? getFolderWorkspaceCardSurfaceOffset({
 		isGrouped: true,
 		groupDepth
-	}) : getWorktreeCardSurfaceInset({
+	}) : getWorktreeCardSurfaceOffset({
 		isGrouped,
 		groupDepth
 	});
 	return {
-		surfaceInset,
-		cardContentIndent: Math.max(0, contentIndent - surfaceInset)
+		surfaceOffset,
+		cardContentIndent: Math.max(0, contentIndent - surfaceOffset)
 	};
 }
 
-export { LINEAGE_CHILDREN_INLINE_OFFSET, LINEAGE_IMMEDIATE_PARENT_STEP, PROJECT_GROUP_HEADER_BASE_PADDING, getFlushWorktreeCardPaddingLeft, getFolderWorkspaceCardContentIndent, getFolderWorkspaceCardSurfaceInset, getFolderWorkspaceRowGeometry, getProjectGroupHeaderPaddingLeft, getWorktreeCardContentIndent, getWorktreeCardSurfaceInset };
+export { PROJECT_GROUP_HEADER_BASE_PADDING, WORKTREE_HIERARCHY_CHILDREN_INLINE_OFFSET, WORKTREE_HIERARCHY_IMMEDIATE_PARENT_STEP, getEdgeAlignedWorktreeCardPaddingLeft, getFolderWorkspaceCardContentIndent, getFolderWorkspaceCardSurfaceOffset, getFolderWorkspaceRowGeometry, getProjectGroupHeaderPaddingLeft, getWorktreeCardContentIndent, getWorktreeCardSurfaceOffset };

@@ -42,9 +42,9 @@ function sidebarPlan(controller, node) {
 function settingsFrom(sidebar, restore) {
 	return sidebar?.hidden ? 1 : sidebar?.size?.px ?? restore;
 }
-function settingsSettled(resize, sidebar, from) {
+function settingsStabilized(resize, sidebar, from) {
 	if (resize === 0 && sidebar?.hidden) return true;
 	return !sidebar?.hidden && from === resize;
 }
 
-export { layoutSidebarEase, settingsFrom, settingsSettled, sidebarMotionMs, sidebarPlan };
+export { layoutSidebarEase, settingsFrom, settingsStabilized, sidebarMotionMs, sidebarPlan };

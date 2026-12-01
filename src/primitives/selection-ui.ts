@@ -2,7 +2,7 @@ import { div, svg, type AbsoluteLength, type Color, type NativeElement } from "g
 import type { ColorTokens } from "gpui-base";
 import { themeColor } from "./theme-color.js";
 import {
-  SELECTION__CHECK_GLYPH_SIZE_PX,
+  SELECTION__CHECK_ICON_SIZE_PX,
   SELECTION__CHECK_INSET_PX,
   SELECTION__CHECK_SIZE_PX,
   SELECTION__MARK_WIDTH_PX,
@@ -41,7 +41,7 @@ export function selectedCheck(selected: boolean, t: SelectionColors): NativeElem
       .items_center()
       .justify_center()
       .child(
-        svg(CHECK_ICON).size(SELECTION__CHECK_GLYPH_SIZE_PX).text_color(themeColor(t.surface)),
+        svg(CHECK_ICON).size(SELECTION__CHECK_ICON_SIZE_PX).text_color(themeColor(t.surface)),
       ),
   );
 }

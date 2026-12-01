@@ -146,7 +146,7 @@ import {
 import { SIDEBAR_ANIMATION__DURATION_MS } from "../../config/ui-settings/sidebar-animation.js";
 import {
   settingsFrom,
-  settingsSettled,
+  settingsStabilized,
   sidebarPlan,
 } from "../../composables/sidebar-visibility/sidebar-plan.js";
 
@@ -418,7 +418,7 @@ export default class Tabs extends View {
     return { x: Math.max(8, Math.min(x, vp.width - 288 - 8)), y: b.y + b.height + 4 };
   }
 
-  syncLanding(_cx: AsyncContext): void {
+  syncWelcomePage(_cx: AsyncContext): void {
     if (find(layoutTree(), LAYOUT__CENTER_STACK_ID)?.active === LAYOUT__AGENT_SETTINGS_PAGE_ID)
       return;
     const active = (spaces() ?? []).find((s) => s.active);
@@ -1015,7 +1015,7 @@ export default class Tabs extends View {
     this.visibilityControllers.sidebar.openPx = restore;
     if (shared("left-sidebar.openPx") !== restore) setShared("left-sidebar.openPx", restore);
     const from = settingsFrom(sidebar, restore);
-    if (settingsSettled(resize, sidebar, from)) return this.finishSettings(open);
+    if (settingsStabilized(resize, sidebar, from)) return this.finishSettings(open);
     const target = resize / restore;
     if (props()?.motion === "native") {
       this.moveSettingsNative(cx, open, resize, { sidebar, restore, target, from });
@@ -1100,12 +1100,12 @@ export default class Tabs extends View {
     const vp = globalWindow()?.viewport_size();
     const left = 0;
     const right = panel
-      ? this.settingsRailWidth(panel, TAB_BAR__RIGHT_PANEL_DEFAULT_OPEN_PX, zoom)
+      ? this.rightSidebarWidth(panel, TAB_BAR__RIGHT_PANEL_DEFAULT_OPEN_PX, zoom)
       : 0;
     return settingsButtonLeft(vp?.width, left, right, TAB_BAR__SETTINGS_BUTTON_WIDTH_PX);
   }
 
-  settingsRailWidth(rail: LayoutNode, fallback: number, zoom: number): number {
+  rightSidebarWidth(rail: LayoutNode, fallback: number, zoom: number): number {
     if (rail.hidden) return 0;
     return (rail.size?.px ?? fallback) / zoom;
   }
@@ -1282,7 +1282,7 @@ export default class Tabs extends View {
       ...((shared("workspace.panels") as string[] | undefined) ?? ["files", "changes"]),
     ];
     this.syncPanel(space, panel, body, enabled);
-    this.syncLanding(cx);
+    this.syncWelcomePage(cx);
     if (!this.visibilityControllers.sidebar.busy)
       this.visibilityControllers.sidebar.clockPx =
         (sidebar?.hidden ? 1 : (sidebar?.size?.px ?? TAB_BAR__SIDEBAR_DEFAULT_OPEN_PX)) / zoomK;

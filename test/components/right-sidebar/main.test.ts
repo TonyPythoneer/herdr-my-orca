@@ -414,9 +414,9 @@ test("a known folder answer stays visible while its expired probe refreshes", as
   harness.state.exec.mockResolvedValueOnce(NOT_REPO);
   harness.state.spawned.length = 0;
   render();
-  const initialProbe = harness.state.spawned.shift();
-  assert.ok(initialProbe);
-  await drain(initialProbe!);
+  const initialSpawn = harness.state.spawned.shift();
+  assert.ok(initialSpawn);
+  await drain(initialSpawn!);
   assert.ok(buttonIds(record(render())).includes("workspaces"));
 
   now += PROBE_TTL + 1;
@@ -535,8 +535,8 @@ test("gated active tabs fall back asynchronously, and visible tabs do not", asyn
   harness.state.exec.mockResolvedValue(NOT_REPO);
   harness.state.spawned.length = 0;
   render();
-  const visibleProbe = harness.state.spawned.shift();
-  if (visibleProbe) await drain(visibleProbe);
+  const visibleSpawn = harness.state.spawned.shift();
+  if (visibleSpawn) await drain(visibleSpawn);
   harness.state.spawned.length = 0;
   render();
   assert.equal(

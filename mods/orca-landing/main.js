@@ -9,7 +9,7 @@ import { h_flex, v_flex } from "gpui-base";
 import { keys, openOverlay, run, spaces, theme } from "herdr";
 
                                                      
-const LANDING_ASSET_DIR = "mods/orca-landing";
+const WELCOME_PAGE_ASSET_DIR = "mods/orca-landing";
 const SHARED_ASSET_DIR = "mods/orca-assets";
 const ACTION = {
 	newSpace: HERDR__COMMAND_ID.spaceNew,
@@ -54,7 +54,7 @@ function brandMark() {
 	return div().size(80).flex_none().flex().items_center().justify_center().rounded(16).border_1().border_color(BRAND_BORDER).bg(BRAND_BACKGROUND).child(div().text_size(16).font_bold().text_color(BRAND_FOREGROUND).child("HERDR"));
 }
 function actionButton(id, icon, label, handleClick, t) {
-	return h_flex().id(id).flex_none().h(36).px(16).gap(6).items_center().rounded(6).border_1().border_color(t.border).bg(BUTTON_BACKGROUND).text_size(14).font_medium().text_color(t.foreground).cursor_pointer().role("button").accessibility_label(label).hover((s) => s.bg(BUTTON_HOVER_BACKGROUND)).on_click(handleClick).child(svg(sharedAsset(`${LANDING_ASSET_DIR}/${icon}.svg`)).size(14).flex_none()).child(label);
+	return h_flex().id(id).flex_none().h(36).px(16).gap(6).items_center().rounded(6).border_1().border_color(t.border).bg(BUTTON_BACKGROUND).text_size(14).font_medium().text_color(t.foreground).cursor_pointer().role("button").accessibility_label(label).hover((s) => s.bg(BUTTON_HOVER_BACKGROUND)).on_click(handleClick).child(svg(sharedAsset(`${WELCOME_PAGE_ASSET_DIR}/${icon}.svg`)).size(14).flex_none()).child(label);
 }
 function actionRow(t) {
 	return h_flex().items_center().justify_center().gap(10).child(actionButton(WELCOME_PAGE__ADD_PROJECT_BUTTON_ID, "folder-plus", "Add project", () => run(ACTION.newSpace), t)).child(actionButton(WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID, "git-branch-plus", CREATE_WORKSPACE, () => openOverlay({

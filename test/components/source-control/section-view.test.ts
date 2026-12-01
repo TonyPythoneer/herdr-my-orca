@@ -84,7 +84,7 @@ vi.mock("herdr", () => ({
   exec: async (): Promise<ExecResult> => ({ code: 0, stdout: "", stderr: "" }),
 }));
 
-type Probe = {
+type Check = {
   nodeId?: string;
   nodeRole?: string;
   label?: string;
@@ -120,8 +120,8 @@ function fixture() {
     fileRow: () => dom.make(),
     openDiff: (...args: unknown[]) => actions.push(args),
   });
-  const find = (node: unknown, id: string): Probe | undefined => {
-    const probe = node as Probe | undefined;
+  const find = (node: unknown, id: string): Check | undefined => {
+    const probe = node as Check | undefined;
     return probe?.nodeId === id
       ? probe
       : probe?.nodes?.map((child) => find(child, id)).find(Boolean);
@@ -136,14 +136,14 @@ function fixture() {
   };
 }
 
-function asProbe(value: Probe | undefined): Probe {
-  return value as Probe;
+function asCheck(value: Check | undefined): Check {
+  return value as Check;
 }
 
 test("section View all opens only its own paths with mouse and keyboard", () => {
   const f = fixture(),
     cx = asContext({ notify() {}, stop_propagation() {} });
-  const button = asProbe(
+  const button = asCheck(
     f.find(
       sourceControlChangeGroup(f.view, "changes", "Changes", {}, cx),
       "source-control--view-all-button-changes",
@@ -161,7 +161,7 @@ test("section View all opens only its own paths with mouse and keyboard", () => 
   assert.equal(first[0].section, "changes");
   assert.equal(first[1], "/repo");
   assert.equal(first[2], "host");
-  const staged = asProbe(
+  const staged = asCheck(
     f.find(
       sourceControlChangeGroup(f.view, "staged", "Staged Changes", {}, cx),
       "source-control--view-all-button-staged",

@@ -1623,8 +1623,8 @@ test("the settings page shows the back and window controls off macOS, and both a
   ]);
   (w.layout.children as Layout[])[2].hidden = true;
   nodeOf(w.view.render(w.cx));
-  const hiddenRail = w.render();
-  assert.ok(byId(hiddenRail, "agent-settings--exit-agent-settings-button"));
+  const hiddenAgentSettingsSidebar = w.render();
+  assert.ok(byId(hiddenAgentSettingsSidebar, "agent-settings--exit-agent-settings-button"));
 });
 
 test("a settings page's rail width follows the panel's size, and a hidden panel gives no rail", () => {

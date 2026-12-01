@@ -3,7 +3,7 @@ import { it } from "vite-plus/test";
 import {
   layoutSidebarEase,
   settingsFrom,
-  settingsSettled,
+  settingsStabilized,
   sidebarMotionMs,
   sidebarPlan,
 } from "../../../src/composables/sidebar-visibility/sidebar-plan";
@@ -37,11 +37,11 @@ it("sidebarPlan reverses a running animation from its progress", () => {
   assert.equal(sidebarPlan({ ...busy, goal: 0 }, null).target, 1);
 });
 
-it("settingsFrom and settingsSettled follow hidden state", () => {
+it("settingsFrom and settingsStabilized follow hidden state", () => {
   assert.equal(settingsFrom({ hidden: true } as never, 7), 1);
   assert.equal(settingsFrom({ size: { px: 9 } } as never, 7), 9);
   assert.equal(settingsFrom(null, 7), 7);
-  assert.equal(settingsSettled(0, { hidden: true } as never, 1), true);
-  assert.equal(settingsSettled(5, { size: { px: 5 } } as never, 5), true);
-  assert.equal(settingsSettled(5, { size: { px: 4 } } as never, 4), false);
+  assert.equal(settingsStabilized(0, { hidden: true } as never, 1), true);
+  assert.equal(settingsStabilized(5, { size: { px: 5 } } as never, 5), true);
+  assert.equal(settingsStabilized(5, { size: { px: 4 } } as never, 4), false);
 });

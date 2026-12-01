@@ -75,7 +75,7 @@ Legacy → approved target; context decides.
 - Strip / Crew / Footer / Landing / Float Workspace / Handoff → Tab Bar / Agent Group (verify orchestration semantics) / Bottom Navigation / Welcome Page / Floating Workspace / Agent Context Handoff
 - Fit / Fallback → Visible Item Count where applicable / specify actual fallback purpose
 
-Applied upstream naming: `edgeFillet` → `activeTabBottomCurve`; `Landing`/`LandingTheme`/`landingTheme`/local `canvas` → `WelcomePage`/`WelcomePageTheme`/`welcomePageTheme`/`appBackground` (native canvas unchanged); `WorkspaceChrome`/`FooterTheme`/`footer()`/`footerBar`/`FOOTER_ICON_DIR` → `BottomNavigation`/`BottomNavigationTheme`/`bottomNavigation()`/`bottomNavigationBar`/`BOTTOM_NAVIGATION_ICON_DIR`. [Upstream mapping](https://github.com/TonyPythoneer/herdr-my-orca/blob/bd6e6354785e3089a27ad58dcefcf3b446409d05/docs/naming.md).
+Applied naming (T0016): `syncLanding`→`syncWelcomePage`, `queryStrip`→`queryInputRow`, `PR_TONES`→`PULL_REQUEST_STATUS_COLORS`, `COVER_FADE_*`→`CONTENT_OVERLAY_FADE_*`, `LINEAGE_*`→`WORKTREE_HIERARCHY_*`, `AgentLogoTile`→`AgentLogoButton`, `tabBarCanDock`→`tabBarCanStickActiveTab`, `FLUSH_CARD__*`→`EDGE_ALIGNED_CARD__*`, `*_GLYPH_SIZE_PX`→`*_ICON_SIZE_PX`. Applied upstream naming: `edgeFillet` → `activeTabBottomCurve`; `Landing`/`LandingTheme`/`landingTheme`/local `canvas` → `WelcomePage`/`WelcomePageTheme`/`welcomePageTheme`/`appBackground` (native canvas unchanged); `WorkspaceChrome`/`FooterTheme`/`footer()`/`footerBar`/`FOOTER_ICON_DIR` → `BottomNavigation`/`BottomNavigationTheme`/`bottomNavigation()`/`bottomNavigationBar`/`BOTTOM_NAVIGATION_ICON_DIR`. [Upstream mapping](https://github.com/TonyPythoneer/herdr-my-orca/blob/bd6e6354785e3089a27ad58dcefcf3b446409d05/docs/naming.md).
 
 ## IDs
 

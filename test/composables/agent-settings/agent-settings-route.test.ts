@@ -49,7 +49,7 @@ test("return target preserves an existing nonterminal page or chooses active ter
   assert.equal(settingsReturnPage("missing", pages, { tabs: [] }), "landing");
 });
 
-test("settings route cannot be ejected by syncLanding and renders only its Back control", () => {
+test("settings route cannot be ejected by syncWelcomePage and renders only its Back control", () => {
   const calls: [string, ...unknown[]][] = [];
   hostState.run = (name: string, args?: unknown) => {
     calls.push([name, args]);
@@ -60,7 +60,7 @@ test("settings route cannot be ejected by syncLanding and renders only its Back 
   hostState.spaces = () => [{ active: true, tabs: [{ id: "one" }] }];
   hostState.theme = () => new Proxy({}, { get: (_t, k) => String(k) });
   const view = new Tabs();
-  view.syncLanding(asCx({}));
+  view.syncWelcomePage(asCx({}));
   assert.deepEqual(calls, []);
   const result = JSON.stringify(nodeOf(view.render({} as AsyncContext)));
   assert.ok(result.includes("agent-settings--exit-agent-settings-button"));

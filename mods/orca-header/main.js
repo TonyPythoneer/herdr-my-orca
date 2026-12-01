@@ -23,7 +23,7 @@ import { headerTheme } from "./theme.js";
 import { DROP_KEY, currentDrop, dragRecord, dropHalf, dropTrace, globalWindow, handOffToDropOverlay, moveTabToSplit, panelRect, setDragRecord, unsplitPaneToTab } from "./tab-drop.js";
 import { TAB_BAR__DRAG_POLL_MS, TAB_BAR__HEIGHT_PX, TAB_BAR__NEW_SPLIT_LABEL_INSET_PX, TAB_BAR__NEW_SPLIT_LABEL_PADDING_X_PX, TAB_BAR__NEW_SPLIT_LABEL_PADDING_Y_PX, TAB_BAR__NEW_SPLIT_LABEL_RADIUS_PX, TAB_BAR__NEW_SPLIT_LABEL_TEXT_SIZE_PX, TAB_BAR__NEW_SPLIT_OVERLAY_RADIUS_PX, TAB_BAR__OVERLAY_PROBE_MS, TAB_BAR__PANEL_RESTORE_TIMEOUT_MS, TAB_BAR__RIGHT_PANEL_DEFAULT_OPEN_PX, TAB_BAR__SETTINGS_BACK_GAP_PX, TAB_BAR__SETTINGS_BACK_ICON_SIZE_PX, TAB_BAR__SETTINGS_BACK_TEXT_SIZE_PX, TAB_BAR__SETTINGS_BUTTON_HEIGHT_PX, TAB_BAR__SETTINGS_BUTTON_INSET_PX, TAB_BAR__SETTINGS_BUTTON_WIDTH_PX, TAB_BAR__SIDEBAR_DEFAULT_OPEN_PX, TAB_BAR__SIDEBAR_MIN_OPEN_PX, TAB_BAR__SLIDE_GRACE_MS, TAB_BAR__SLIDE_MS, TAB_BAR__TAB_DEFAULT_WIDTH_PX, TAB_BAR__TAB_DRAG_DISTANCE_PX, TAB_BAR__TRAFFIC_LIGHT_RESERVED_WIDTH_PX, TAB_BAR__WINDOW_CONTROL_ICON_SIZE_PX, TAB_BAR__WINDOW_CONTROL_WIDTH_PX } from "./tab-bar.js";
 import { SIDEBAR_ANIMATION__DURATION_MS } from "./sidebar-animation.js";
-import { settingsFrom, settingsSettled, sidebarPlan } from "./sidebar-plan.js";
+import { settingsFrom, settingsStabilized, sidebarPlan } from "./sidebar-plan.js";
 import { View, div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { closeOverlay, panes, props, run, setShared, shared, spaces, terminals, window, writeTextFile } from "herdr";
@@ -225,7 +225,7 @@ var Tabs = class extends View {
 			y: b.y + b.height + 4
 		};
 	}
-	syncLanding(_cx) {
+	syncWelcomePage(_cx) {
 		if (find(layoutTree(), "center-stack")?.active === "agent-settings") return;
 		const want = ((spaces() ?? []).find((s) => s.active)?.tabs?.length ?? 0) > 0 ? LAYOUT__TERMINALS_PAGE_ID : "landing";
 		if (this.landing === void 0) {
@@ -667,7 +667,7 @@ var Tabs = class extends View {
 		this.visibilityControllers.sidebar.openPx = restore;
 		if (shared("left-sidebar.openPx") !== restore) setShared("left-sidebar.openPx", restore);
 		const from = settingsFrom(sidebar, restore);
-		if (settingsSettled(resize, sidebar, from)) return this.finishSettings(open);
+		if (settingsStabilized(resize, sidebar, from)) return this.finishSettings(open);
 		const target = resize / restore;
 		if (props()?.motion === "native") {
 			this.moveSettingsNative(cx, open, resize, {
@@ -734,10 +734,10 @@ var Tabs = class extends View {
 		const zoom = zoomOf();
 		const vp = globalWindow()?.viewport_size();
 		const left = 0;
-		const right = panel ? this.settingsRailWidth(panel, 350, zoom) : 0;
+		const right = panel ? this.rightSidebarWidth(panel, 350, zoom) : 0;
 		return settingsButtonLeft(vp?.width, left, right, 112);
 	}
-	settingsRailWidth(rail, fallback, zoom) {
+	rightSidebarWidth(rail, fallback, zoom) {
 		if (rail.hidden) return 0;
 		return (rail.size?.px ?? fallback) / zoom;
 	}
@@ -812,7 +812,7 @@ var Tabs = class extends View {
 		this.syncPanelToggle(cx, panel, zoomK);
 		const enabled = [...shared("workspace.panels") ?? ["files", "changes"]];
 		this.syncPanel(space, panel, body, enabled);
-		this.syncLanding(cx);
+		this.syncWelcomePage(cx);
 		if (!this.visibilityControllers.sidebar.busy) this.visibilityControllers.sidebar.clockPx = (sidebar?.hidden ? 1 : sidebar?.size?.px ?? 259) / zoomK;
 	}
 };

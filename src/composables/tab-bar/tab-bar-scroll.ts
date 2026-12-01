@@ -77,16 +77,16 @@ export function tabBarScrollTarget(
   return clampTabBarScroll(target, viewportWidth, contentWidth);
 }
 
-export function tabBarCanDock(viewportWidth: number, activeWidth: number): boolean {
+export function tabBarCanStickActiveTab(viewportWidth: number, activeWidth: number): boolean {
   return viewportWidth > 0 && activeWidth > 0 && viewportWidth >= activeWidth * 2;
 }
 
-export function tabBarDockedLeft(
+export function tabBarStickyActiveTabLeft(
   naturalLeft: number,
   viewportWidth: number,
   activeWidth: number,
 ): number {
-  if (!tabBarCanDock(viewportWidth, activeWidth)) return naturalLeft;
+  if (!tabBarCanStickActiveTab(viewportWidth, activeWidth)) return naturalLeft;
   const maxLeft = Math.max(0, viewportWidth - activeWidth);
   return Math.min(Math.max(naturalLeft, 0), maxLeft);
 }
@@ -112,9 +112,9 @@ export function tabBarActiveSlot({
   activeWidth,
 }: ActiveSlot): TabSlot {
   const naturalLeft = activeOffset - scrollLeft;
-  const visualLeft = tabBarDockedLeft(naturalLeft, viewportWidth, activeWidth);
+  const visualLeft = tabBarStickyActiveTabLeft(naturalLeft, viewportWidth, activeWidth);
   const docked =
-    tabBarCanDock(viewportWidth, activeWidth) && Math.abs(visualLeft - naturalLeft) > 0.5;
+    tabBarCanStickActiveTab(viewportWidth, activeWidth) && Math.abs(visualLeft - naturalLeft) > 0.5;
   return {
     naturalLeft,
     visualLeft,

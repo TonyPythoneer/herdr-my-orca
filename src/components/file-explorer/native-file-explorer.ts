@@ -2194,7 +2194,7 @@ export default class Files extends View {
       .children(this.moreActions({ root, git, currentFilters, fileManager: fm, close, theme: t }));
   }
 
-  queryStrip(t: FileTheme): NativeElement {
+  queryInputRow(t: FileTheme): NativeElement {
     const search = this.view === "search";
     return v_flex()
       .id(FILES__QUERY_PANEL_ID)
@@ -2616,7 +2616,7 @@ export default class Files extends View {
       .when(Boolean(this.file), (el) => el.child(this.fileHeader(t)))
 
       .when(!this.file, (el) => el.child(this.toolbar(t)))
-      .when(!this.file, (el) => el.child(this.queryStrip(t)))
+      .when(!this.file, (el) => el.child(this.queryInputRow(t)))
 
       .when(
         !this.file &&

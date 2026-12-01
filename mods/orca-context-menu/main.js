@@ -106,7 +106,7 @@ function shortcut(name, args) {
 	const k = (keys() ?? []).find((b) => b.action === name || b.action === `${name}:${value}`);
 	return k ? k.keys : "";
 }
-const MODIFIER_GLYPHS = [
+const MODIFIER_KEY_SYMBOLS = [
 	["ctrl", "⌃"],
 	["alt", "⌥"],
 	["shift", "⇧"],
@@ -122,7 +122,7 @@ function keyHint(chord) {
 		m = /^(cmd|ctrl|alt|shift)-/.exec(rest);
 	}
 	if (held.size === 0) return rest;
-	return MODIFIER_GLYPHS.filter(([name]) => held.has(name)).map(([, glyph]) => glyph).join("") + rest.toUpperCase();
+	return MODIFIER_KEY_SYMBOLS.filter(([name]) => held.has(name)).map(([, glyph]) => glyph).join("") + rest.toUpperCase();
 }
 function tabLabel(tab, pane) {
 	return tab.named ? tab.name ?? "Terminal" : pane?.title || pane?.program?.name || tab.name || "Terminal";

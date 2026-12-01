@@ -53,7 +53,7 @@ export function settingsFrom(sidebar: LayoutNode | null | undefined, restore: nu
   return sidebar?.hidden ? 1 : (sidebar?.size?.px ?? restore);
 }
 
-export function settingsSettled(
+export function settingsStabilized(
   resize: number,
   sidebar: LayoutNode | null | undefined,
   from: number,

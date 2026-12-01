@@ -1389,7 +1389,7 @@ var Files = class extends View {
 			theme: t
 		}));
 	}
-	queryStrip(t) {
+	queryInputRow(t) {
 		const search = this.view === "search";
 		return v_flex().id(FILES__QUERY_PANEL_ID).flex_none().p(8).gap(8).border_b(1).border_color(t.border).child(h_flex().w_full().h(28).p(2).gap(4).rounded(6).bg(t.raised).child(this.queryModeButton(FILES__NAME_SEARCH_BUTTON_ID, "Names", "files", t)).child(this.queryModeButton(FILES__CONTENT_SEARCH_BUTTON_ID, "Contents", "search", t))).child(this.queryRow({
 			state: this.name,
@@ -1500,7 +1500,7 @@ var Files = class extends View {
 		const t = fileTheme();
 		const popup = this.popupView(t, cx);
 		if (popup) return popup;
-		return v_flex().id(FILES__EXPLORER_ID).size_full().min_h(0).overflow_hidden().text_color(t.foreground).text_size(13).when(Boolean(this.operationError), (el) => el.child(div().px(12).py(6).text_size(11).text_color(t.ansi1).child(this.operationError ?? ""))).when(Boolean(this.file), (el) => el.child(this.fileHeader(t))).when(!this.file, (el) => el.child(this.toolbar(t))).when(!this.file, (el) => el.child(this.queryStrip(t))).when(!this.file && this.view === "search" && this.hits && (this.hits.files.length > 0 || this.hits.truncated), (el) => el.child(this.searchSummary(t))).when(!this.file, (el) => el.child(this.treePane(t))).when(Boolean(this.file), (el) => el.child(this.fileBody(t)));
+		return v_flex().id(FILES__EXPLORER_ID).size_full().min_h(0).overflow_hidden().text_color(t.foreground).text_size(13).when(Boolean(this.operationError), (el) => el.child(div().px(12).py(6).text_size(11).text_color(t.ansi1).child(this.operationError ?? ""))).when(Boolean(this.file), (el) => el.child(this.fileHeader(t))).when(!this.file, (el) => el.child(this.toolbar(t))).when(!this.file, (el) => el.child(this.queryInputRow(t))).when(!this.file && this.view === "search" && this.hits && (this.hits.files.length > 0 || this.hits.truncated), (el) => el.child(this.searchSummary(t))).when(!this.file, (el) => el.child(this.treePane(t))).when(Boolean(this.file), (el) => el.child(this.fileBody(t)));
 	}
 	popupView(t, cx) {
 		if (this.prompt) return this.promptView(t);

@@ -256,7 +256,7 @@ export function shortcut(name: string, args: RowArgs | undefined): string {
   return k ? k.keys : "";
 }
 
-const MODIFIER_GLYPHS: [string, string][] = [
+const MODIFIER_KEY_SYMBOLS: [string, string][] = [
   ["ctrl", "⌃"],
   ["alt", "⌥"],
   ["shift", "⇧"],
@@ -273,7 +273,7 @@ export function keyHint(chord: string | null | undefined): string {
   }
   if (held.size === 0) return rest;
   return (
-    MODIFIER_GLYPHS.filter(([name]) => held.has(name))
+    MODIFIER_KEY_SYMBOLS.filter(([name]) => held.has(name))
       .map(([, glyph]) => glyph)
       .join("") + rest.toUpperCase()
   );

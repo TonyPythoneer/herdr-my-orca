@@ -2,15 +2,23 @@
 
 ## Status
 
-- [ ] Doing
-- [ ] Done
+- [x] Doing
+  - <Claude Code | Sonnet 5.5 | Unknown | 2026-12-01T00:30+08:00>
+- [x] Done
 
 ## Metadata
 
-- Worktree:
-- Branch:
-- Base:
+- Worktree: /Users/tonyyang/git/herdr-my-orca/.worktrees/2026-11-30-ai-first-architecture/0016-semantic-naming
+- Branch: epic/2026-11-30-ai-first-architecture/0016-semantic-naming
+- Base: f8ee7c5b12b4f59d60f987e35ccf8fbff237caa9
 - Target: refactor/ai-first-ui-architecture
+
+## Evidence
+
+Renamed legacy-vocabulary identifiers (Landing, Strip, Tone, Cover, Lineage, Tile, Dock, Flush/Pullback, Glyph, Inset, Settled, Probe) in src/test; UI IDs, Mod IDs, persisted keys and values unchanged; delivery regenerated (488 managed files match). Left as-is: `syncChrome` (already window chrome), `*Footer*` (actual footers), UI-ID constants containing RAIL/TILE/PILL (T0017).
+
+- `pnpm run test:ts` 1733/1733; `check:ts`, `check:architecture` (0 errors), `check:ui-ids` (0 errors), `check:herdr-types`, `check-config.mjs`, `ui.ts config audit`: pass.
+- Native validation: NOT RUN.
 
 ## Scope
 
@@ -37,27 +45,27 @@
 
 ## Expected output
 
-- [ ] Complete delivery outcome
+- [x] Complete delivery outcome
   - Given the task's Scope, current Source and existing behavior
   - When the final candidate is implemented and verified against the full task contract
   - Then Actual files, directories, components, types, functions, state and constants use the naming vocabulary for their behavior; discovery and documentation resolve the renamed owners. No obsolete alias except documented compatibility. All imports/consumers updated; behavior and persisted/native contracts unchanged.
 
-- [ ] Rename applicable files.
+- [x] Rename applicable files.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect semantic names and consumers and run relevant discovery and behavior checks
   - Then the required semantic naming is reflected in applicable files, with affected consumers updated.
 
-- [ ] Rename applicable directories.
+- [x] Rename applicable directories.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect semantic names and consumers and run relevant discovery and behavior checks
   - Then the required semantic naming is reflected in applicable directories, with affected consumers updated.
 
-- [ ] Rename applicable component names.
+- [x] Rename applicable component names.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect semantic names and consumers and run relevant discovery and behavior checks
   - Then the required semantic naming is reflected in applicable component names, with affected consumers updated.
 
-- [ ] Rename applicable types.
+- [x] Rename applicable types.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect semantic names and consumers and run relevant discovery and behavior checks
   - Then the required semantic naming is reflected in applicable types, with affected consumers updated.
@@ -67,12 +75,12 @@
   - When the implementer and verifier inspect semantic names and consumers and run relevant discovery and behavior checks
   - Then the required semantic naming is reflected in applicable functions in the built new-tab menu, with affected consumers updated.
 
-- [ ] Rename applicable state variables.
+- [x] Rename applicable state variables.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect semantic names and consumers and run relevant discovery and behavior checks
   - Then the required semantic naming is reflected in applicable state variables, with affected consumers updated.
 
-- [ ] Rename applicable configuration constants.
+- [x] Rename applicable configuration constants.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect semantic names and consumers and run relevant discovery and behavior checks
   - Then the required semantic naming is reflected in applicable configuration constants, with affected consumers updated.
@@ -87,12 +95,12 @@
   - When the implementer and verifier inspect semantic names and consumers and run relevant discovery and behavior checks
   - Then Existing new-tab behavior tests exercise the renamed functions through their public behavior.
 
-- [ ] Update discovery mappings.
+- [x] Update discovery mappings.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect semantic names and consumers and run relevant discovery and behavior checks
   - Then the affected discovery mappings reflect the current canonical implementation.
 
-- [ ] Update active documentation.
+- [x] Update active documentation.
   - Given the current Source and this task's mandatory Scope
   - When the implementer and verifier inspect semantic names and consumers and run relevant discovery and behavior checks
   - Then the affected active documentation reflect the current canonical implementation.

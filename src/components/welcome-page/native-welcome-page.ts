@@ -41,7 +41,7 @@ import {
 
 type WelcomePageTheme = { border: Color; muted: Color; foreground: Color; appBackground: Color };
 
-const LANDING_ASSET_DIR = "mods/orca-landing";
+const WELCOME_PAGE_ASSET_DIR = "mods/orca-landing";
 const SHARED_ASSET_DIR = "mods/orca-assets";
 
 const ACTION = {
@@ -163,7 +163,7 @@ export function actionButton(
     .hover((s) => s.bg(BUTTON_HOVER_BACKGROUND))
     .on_click(handleClick)
     .child(
-      svg(sharedAsset(`${LANDING_ASSET_DIR}/${icon}.svg`))
+      svg(sharedAsset(`${WELCOME_PAGE_ASSET_DIR}/${icon}.svg`))
         .size(WELCOME_PAGE__ICON_SIZE_PX)
         .flex_none(),
     )

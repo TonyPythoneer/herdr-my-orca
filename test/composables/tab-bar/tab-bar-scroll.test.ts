@@ -9,9 +9,9 @@ import {
   revealTabBarSlot,
   tabBarActiveSlot,
   tabBarArrowState,
-  tabBarCanDock,
+  tabBarCanStickActiveTab,
   tabBarContentWidth,
-  tabBarDockedLeft,
+  tabBarStickyActiveTabLeft,
   tabBarMaxScroll,
   tabBarOffset,
   tabBarScrollStep,
@@ -180,14 +180,14 @@ test("selecting a tab scrolls the least amount that shows it", () => {
 });
 
 test("docking needs room for a second tab, as in Orca", () => {
-  assert.equal(tabBarCanDock(VIEWPORT, TAB_WIDTH), true);
-  assert.equal(tabBarCanDock(VIEWPORT, 300), true);
-  assert.equal(tabBarCanDock(VIEWPORT, 301), false);
-  assert.equal(tabBarCanDock(0, TAB_WIDTH), false);
-  assert.equal(tabBarCanDock(VIEWPORT, 0), false);
-  assert.equal(tabBarDockedLeft(-400, VIEWPORT, 400), -400);
-  assert.equal(tabBarDockedLeft(-400, VIEWPORT, 200), 0);
-  assert.equal(tabBarDockedLeft(900, VIEWPORT, 200), VIEWPORT - TAB_WIDTH);
+  assert.equal(tabBarCanStickActiveTab(VIEWPORT, TAB_WIDTH), true);
+  assert.equal(tabBarCanStickActiveTab(VIEWPORT, 300), true);
+  assert.equal(tabBarCanStickActiveTab(VIEWPORT, 301), false);
+  assert.equal(tabBarCanStickActiveTab(0, TAB_WIDTH), false);
+  assert.equal(tabBarCanStickActiveTab(VIEWPORT, 0), false);
+  assert.equal(tabBarStickyActiveTabLeft(-400, VIEWPORT, 400), -400);
+  assert.equal(tabBarStickyActiveTabLeft(-400, VIEWPORT, 200), 0);
+  assert.equal(tabBarStickyActiveTabLeft(900, VIEWPORT, 200), VIEWPORT - TAB_WIDTH);
 });
 
 test("a single tab or an empty tabBar has nothing to scroll and nothing to dock", () => {

@@ -7,8 +7,8 @@ import { layout, props, shared, theme } from "herdr";
 const PANEL_ID = "right-sidebar";
 const PANEL_OPEN_KEY = "right-sidebar.openPx";
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
-const COVER_FADE_START = .15;
-const COVER_FADE_SPAN = .85;
+const CONTENT_OVERLAY_FADE_START = .15;
+const CONTENT_OVERLAY_FADE_SPAN = .85;
 const SETTLED_TOLERANCE_PX = .5;
 const MAX_ALPHA = 255;
 const ALPHA_HEX_DIGITS = 2;
@@ -21,7 +21,7 @@ function find(node, id) {
 	return null;
 }
 function coverAlpha(k) {
-	const cover = Math.max(0, Math.min(1, 1 - (k - COVER_FADE_START) / COVER_FADE_SPAN));
+	const cover = Math.max(0, Math.min(1, 1 - (k - CONTENT_OVERLAY_FADE_START) / CONTENT_OVERLAY_FADE_SPAN));
 	return Math.round(cover * MAX_ALPHA).toString(16).padStart(ALPHA_HEX_DIGITS, "0");
 }
 function coverColor(surface, alpha) {

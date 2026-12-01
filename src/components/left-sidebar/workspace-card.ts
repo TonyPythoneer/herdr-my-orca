@@ -12,7 +12,7 @@ import { div, svg, image, type Context, type NativeElement } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { spaces, agents, run, type AgentInfo, type PaneInfo, type Status } from "herdr";
 import { statusMark, agentStateMark } from "./status.js";
-import { getFolderWorkspaceRowGeometry, getFlushWorktreeCardPaddingLeft } from "./indentation.js";
+import { getFolderWorkspaceRowGeometry, getEdgeAlignedWorktreeCardPaddingLeft } from "./indentation.js";
 import {
   WORKTREE_CARD__SURFACE_MARGIN_PX,
   LEGACY_STATUS_LANE__WIDTH_PX,
@@ -265,7 +265,7 @@ function cardTitle(
 }
 
 function cardGeometry(g: GitInfo | null | undefined): {
-  surfaceInset: number;
+  surfaceOffset: number;
   cardContentIndent: number;
 } {
   return getFolderWorkspaceRowGeometry({
@@ -543,7 +543,7 @@ export function workspaceCard(
     agentBlockOf: () => workspaceAgentList(owner, { w, also }, mine, t),
   };
 
-  const { surfaceInset, cardContentIndent } = cardGeometry(g);
+  const { surfaceOffset, cardContentIndent } = cardGeometry(g);
 
   return stop(
     owner,
@@ -552,7 +552,7 @@ export function workspaceCard(
     v_flex()
       .relative()
       .id(`${SIDEBAR_PROJECTS__SPACE_ID_PREFIX}${w.id}`)
-      .ml(WORKTREE_CARD__SURFACE_MARGIN_PX + surfaceInset)
+      .ml(WORKTREE_CARD__SURFACE_MARGIN_PX + surfaceOffset)
       .pr(6)
       .pt(5)
       .pb(6)
@@ -581,7 +581,7 @@ export function workspaceCard(
           .min_w(0)
           .items_start()
           .gap(2)
-          .pl(getFlushWorktreeCardPaddingLeft(cardContentIndent, false))
+          .pl(getEdgeAlignedWorktreeCardPaddingLeft(cardContentIndent, false))
           .child(workspaceStatusIndicatorColumn(owner, w, t, rolledUpStatus(group)))
           .child(cardText(owner, row, t, text)),
       ),

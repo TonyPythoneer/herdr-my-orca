@@ -1,5 +1,5 @@
 import { AGENT } from "./agent-catalog.js";
-import { PANE_HEADER__AGENT_MARK_DEFAULT_SIZE_PX, PANE_HEADER__STATUS_MARK_DEFAULT_SIZE_PX, PANE_HEADER__STATUS_MARK_GLYPH_SIZE_PX, PANE_HEADER__STATUS_MARK_SPINNER_INTERVAL_MS } from "./pane-header.js";
+import { PANE_HEADER__AGENT_MARK_DEFAULT_SIZE_PX, PANE_HEADER__STATUS_ICON_SIZE_PX, PANE_HEADER__STATUS_MARK_DEFAULT_SIZE_PX, PANE_HEADER__STATUS_MARK_SPINNER_INTERVAL_MS } from "./pane-header.js";
 import { themeColor } from "./theme-color.js";
 import { AGENT_STATUS } from "./agent-status.js";
 import { AGENT_STATUS__COLORS } from "./agent-status-colors.js";

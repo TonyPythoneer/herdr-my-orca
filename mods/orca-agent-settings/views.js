@@ -7,7 +7,7 @@ import { badge, monoFont, permissionBadge } from "./parts.js";
 import { logoIcon } from "./logo-icon.js";
 import { themeColor } from "./theme-color.js";
 import { AGENT_SETTINGS__SHARED_ASSET_PATHS } from "./agent-settings-assets.js";
-import { AGENT_SETTINGS__AGENT_ITEM_EDIT_BUTTON_SIZE_PX, AGENT_SETTINGS__AGENT_ITEM_INSTALL_BUTTON_HEIGHT_PX, AGENT_SETTINGS__AGENT_ITEM_LOGO_TILE_SIZE_PX, AGENT_SETTINGS__LIST_ROW_HEIGHT_PX } from "./agent-settings-page-layout.js";
+import { AGENT_SETTINGS__AGENT_ITEM_EDIT_BUTTON_SIZE_PX, AGENT_SETTINGS__AGENT_ITEM_INSTALL_BUTTON_HEIGHT_PX, AGENT_SETTINGS__AGENT_ITEM_LOGO_BUTTON_SIZE_PX, AGENT_SETTINGS__LIST_ROW_HEIGHT_PX } from "./agent-settings-page-layout.js";
 import { AGENT_SETTINGS__QUIET_ROW_OPACITY, AGENT_SETTINGS__SPINNER_FRAMES, AGENT_SETTINGS__SPINNER_FRAME_MS } from "./agent-settings-parts-layout.js";
 import { div, svg } from "gpui-kit";
 import { Input, Link, Textarea, h_flex, v_flex } from "gpui-base";
@@ -20,9 +20,9 @@ function agentSettingsListItem(owner, row, t, last = false) {
 	const open = owner.expanded?.has(row.key) ?? false;
 	const editor = owner.editors?.get(row.key);
 	const quiet = !row.enabled;
-	return v_flex().id(`${AGENT_SETTINGS__LIST_ITEM_ID_PREFIX}${row.key}`).relative().w_full().flex_none().when(!last, (el) => el.border_b(1).border_color(t.border)).child(h_flex().id(`${AGENT_SETTINGS__LIST_ITEM_HIGHLIGHT_ID_PREFIX}${row.key}`).w_full().rounded(8).hover((s) => s.bg(t.hover)).h(56 - 12).my(6).px(8).min_w(0).gap(12).py(0).items_center().overflow_hidden().child(AgentLogoTile(row, t, quiet)).child(agentCommandTitle(owner, row, t, open, quiet)).child(agentSettingsItemActions(owner, row, t, open))).when(open && editor !== void 0, (el) => editor === void 0 ? el : el.child(owner.editor(row, editor, t)));
+	return v_flex().id(`${AGENT_SETTINGS__LIST_ITEM_ID_PREFIX}${row.key}`).relative().w_full().flex_none().when(!last, (el) => el.border_b(1).border_color(t.border)).child(h_flex().id(`${AGENT_SETTINGS__LIST_ITEM_HIGHLIGHT_ID_PREFIX}${row.key}`).w_full().rounded(8).hover((s) => s.bg(t.hover)).h(56 - 12).my(6).px(8).min_w(0).gap(12).py(0).items_center().overflow_hidden().child(AgentLogoButton(row, t, quiet)).child(agentCommandTitle(owner, row, t, open, quiet)).child(agentSettingsItemActions(owner, row, t, open))).when(open && editor !== void 0, (el) => editor === void 0 ? el : el.child(owner.editor(row, editor, t)));
 }
-function AgentLogoTile(row, t, quiet) {
+function AgentLogoButton(row, t, quiet) {
 	return h_flex().w(32).h(32).flex_none().items_center().justify_center().rounded(8).border_1().border_color(t.border).bg(t.surface).when(quiet, (el) => el.opacity(.5)).child(logoIcon(row, 18, t));
 }
 function agentCommandTitle(owner, row, t, open, quiet) {

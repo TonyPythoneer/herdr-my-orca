@@ -3,7 +3,7 @@ import { HERDR__COMMAND_ID } from "./herdr-commands.js";
 import { AGENT_STATUS_RANK } from "./agent-status.js";
 import { LAYOUT__CENTER_STACK_ID, LAYOUT__TERMINALS_PAGE_ID } from "./layout-ids.js";
 import { agentStateMark, statusMark } from "./status.js";
-import { getFlushWorktreeCardPaddingLeft, getFolderWorkspaceRowGeometry } from "./indentation.js";
+import { getEdgeAlignedWorktreeCardPaddingLeft, getFolderWorkspaceRowGeometry } from "./indentation.js";
 import { stop } from "./focus.js";
 import { base, otherTabs, place } from "./worktree-plan.js";
 import { SIDEBAR_PROJECTS__SPACE_AGENTS_ID_PREFIX, SIDEBAR_PROJECTS__SPACE_ID_PREFIX, SIDEBAR_PROJECTS__SPACE_UNREAD_ID_PREFIX } from "./sidebar-projects-ids.js";
@@ -198,8 +198,8 @@ function workspaceCard(owner, row, t, ps, mine) {
 			also
 		}, mine, t)
 	};
-	const { surfaceInset, cardContentIndent } = cardGeometry(g);
-	return stop(owner, t, `${SIDEBAR_PROJECTS__SPACE_ID_PREFIX}${w.id}`, v_flex().relative().id(`${SIDEBAR_PROJECTS__SPACE_ID_PREFIX}${w.id}`).ml(4 + surfaceInset).pr(6).pt(5).pb(6).flex_none().rounded(8).border_1().border_color("#00000000").role("button").accessibility_label(w.name ?? "Workspace").when(on, (el) => el.bg("#3e3e3e").border_color("#f0f0f02e")).when(owner.pressed === w.id && owner.over !== w.id, (el) => el.opacity(.5)).when(owner.pressed !== null && owner.over === w.id && owner.pressed !== w.id, (el) => el.child(dropIndicator(owner, pos ?? 0))).on_mouse_down("left", () => pressCard(owner, w, unopened)).on_mouse_move((_e, cx) => dragOverCard(owner, w, cx)).on_mouse_up("left", (e, cx) => releaseCard(owner, row, e, cx)).on_mouse_down("right", () => owner.menu(w, g)).child(h_flex().w_full().min_w(0).items_start().gap(2).pl(getFlushWorktreeCardPaddingLeft(cardContentIndent, false)).child(workspaceStatusIndicatorColumn(owner, w, t, rolledUpStatus(group))).child(cardText(owner, row, t, text))), {
+	const { surfaceOffset, cardContentIndent } = cardGeometry(g);
+	return stop(owner, t, `${SIDEBAR_PROJECTS__SPACE_ID_PREFIX}${w.id}`, v_flex().relative().id(`${SIDEBAR_PROJECTS__SPACE_ID_PREFIX}${w.id}`).ml(4 + surfaceOffset).pr(6).pt(5).pb(6).flex_none().rounded(8).border_1().border_color("#00000000").role("button").accessibility_label(w.name ?? "Workspace").when(on, (el) => el.bg("#3e3e3e").border_color("#f0f0f02e")).when(owner.pressed === w.id && owner.over !== w.id, (el) => el.opacity(.5)).when(owner.pressed !== null && owner.over === w.id && owner.pressed !== w.id, (el) => el.child(dropIndicator(owner, pos ?? 0))).on_mouse_down("left", () => pressCard(owner, w, unopened)).on_mouse_move((_e, cx) => dragOverCard(owner, w, cx)).on_mouse_up("left", (e, cx) => releaseCard(owner, row, e, cx)).on_mouse_down("right", () => owner.menu(w, g)).child(h_flex().w_full().min_w(0).items_start().gap(2).pl(getEdgeAlignedWorktreeCardPaddingLeft(cardContentIndent, false)).child(workspaceStatusIndicatorColumn(owner, w, t, rolledUpStatus(group))).child(cardText(owner, row, t, text))), {
 		radius: 8,
 		enter: () => activateCard(w, g, unopened)
 	});

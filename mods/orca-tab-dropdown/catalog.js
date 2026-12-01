@@ -58,12 +58,12 @@ function mergeInventory(known, inventory) {
 		};
 	});
 }
-function freebuffProbeArgs() {
+function freebuffCheckArgs() {
 	return ["-lic", "command -v -- freebuff >/dev/null 2>&1"];
 }
 async function detectFreebuff(exec, machine = null) {
 	try {
-		return (await exec("zsh", freebuffProbeArgs(), {
+		return (await exec("zsh", freebuffCheckArgs(), {
 			timeout: NEW_TAB_MENU__AGENT_DISCOVERY_TIMEOUT_MS,
 			...machine ? { on: machine } : {}
 		})).code === 0;
@@ -72,4 +72,4 @@ async function detectFreebuff(exec, machine = null) {
 	}
 }
 
-export { agentCatalogSnapshot, currentInventory, detectFreebuff, fetchAgentCatalog, freebuffProbeArgs, mergeInventory, refreshAgentCatalog };
+export { agentCatalogSnapshot, currentInventory, detectFreebuff, fetchAgentCatalog, freebuffCheckArgs, mergeInventory, refreshAgentCatalog };

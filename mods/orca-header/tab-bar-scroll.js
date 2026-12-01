@@ -35,11 +35,11 @@ function tabBarScrollTarget(scrollLeft, viewportWidth, contentWidth, direction) 
 	const step = tabBarScrollStep(viewportWidth);
 	return clampTabBarScroll(direction === "start" ? scrollLeft - step : scrollLeft + step, viewportWidth, contentWidth);
 }
-function tabBarCanDock(viewportWidth, activeWidth) {
+function tabBarCanStickActiveTab(viewportWidth, activeWidth) {
 	return viewportWidth > 0 && activeWidth > 0 && viewportWidth >= activeWidth * 2;
 }
-function tabBarDockedLeft(naturalLeft, viewportWidth, activeWidth) {
-	if (!tabBarCanDock(viewportWidth, activeWidth)) return naturalLeft;
+function tabBarStickyActiveTabLeft(naturalLeft, viewportWidth, activeWidth) {
+	if (!tabBarCanStickActiveTab(viewportWidth, activeWidth)) return naturalLeft;
 	const maxLeft = Math.max(0, viewportWidth - activeWidth);
 	return Math.min(Math.max(naturalLeft, 0), maxLeft);
 }
@@ -49,8 +49,8 @@ function dockSide(docked, naturalLeft) {
 }
 function tabBarActiveSlot({ scrollLeft, viewportWidth, contentWidth, activeOffset, activeWidth }) {
 	const naturalLeft = activeOffset - scrollLeft;
-	const visualLeft = tabBarDockedLeft(naturalLeft, viewportWidth, activeWidth);
-	const docked = tabBarCanDock(viewportWidth, activeWidth) && Math.abs(visualLeft - naturalLeft) > .5;
+	const visualLeft = tabBarStickyActiveTabLeft(naturalLeft, viewportWidth, activeWidth);
+	const docked = tabBarCanStickActiveTab(viewportWidth, activeWidth) && Math.abs(visualLeft - naturalLeft) > .5;
 	return {
 		naturalLeft,
 		visualLeft,
@@ -68,4 +68,4 @@ function revealTabBarSlot(scrollLeft, viewportWidth, contentWidth, left, width) 
 	return clampTabBarScroll(next, viewportWidth, contentWidth);
 }
 
-export { clampTabBarScroll, revealTabBarSlot, tabBarActiveSlot, tabBarArrowState, tabBarCanDock, tabBarContentWidth, tabBarDockedLeft, tabBarMaxScroll, tabBarOffset, tabBarScrollStep, tabBarScrollTarget };
+export { clampTabBarScroll, revealTabBarSlot, tabBarActiveSlot, tabBarArrowState, tabBarCanStickActiveTab, tabBarContentWidth, tabBarMaxScroll, tabBarOffset, tabBarScrollStep, tabBarScrollTarget, tabBarStickyActiveTabLeft };
