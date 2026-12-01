@@ -70,6 +70,7 @@
 - docs/source-driven-delivery-contract.md
 
 ### Logic
+- Maintainer validation policy (2026-12-01): run only this task's listed test cases and necessary compile checks. Do not run live Herdr or native UI/E2E, screenshots, manual visual or interactive verification; mark those NOT RUN and non-blocking. Do not add whole-repository suites, benchmarks or duplicate clean builds beyond the task acceptance.
 - Resolve #34/#37 scope and inventory every host-consumed entry, metadata, asset and configuration on the implementation base. Define exact canonical ownership, typed schemas, generated paths and compatibility contracts; identify all legacy mapping consumers.
 - Choose output location, generation orchestration, migration sequence and user-owned configuration preservation policy. No separate Scene contract unless demonstrated. Explicit composition rather than inferring layout from filenames. Do not change product behavior or start runtime implementation in this task.
 - Define one build-time Product Identity contract (display name and validated namespace/prefix, default Orca/orca). Specify ownership of product-derived mod IDs, command IDs, layout names, theme names, asset paths, build entry/output paths, labels and shortcut scopes; distinguish host-fixed filenames/commands, stable UI IDs, persisted identities and external contracts. Decide explicit compatibility and upgrade policy; reject invalid prefixes and collisions. No runtime branding lookup, custom compiler or post-build string replacement.

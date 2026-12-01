@@ -67,6 +67,7 @@
 - src/test/components/agent-launch/
 
 ### Logic
+- Maintainer validation policy (2026-12-01): run only this task's listed test cases and necessary compile checks. Do not run live Herdr or native UI/E2E, screenshots, manual visual or interactive verification; mark those NOT RUN and non-blocking. Do not add whole-repository suites, benchmarks or duplicate clean builds beyond the task acceptance.
 - Generate program launch metadata from canonical agent definitions and explicit host defaults; preserve executables, arguments, permission flags, names/icons and current settings. Host defaults are distinct from Orca policies.
 - Preserve user overrides, credentials, personal paths, host-owned files and runtime state through the approved installation/upgrade contract. No unrequested live deployment.
 - Make agent-catalog.ts the single semantic owner for static agent IDs, labels, default commands and shared metadata; derive types, lookup tables and program/handoff defaults, preserving intentional differences in handoff commands and stable external/persisted identities.

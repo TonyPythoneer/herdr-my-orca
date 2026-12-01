@@ -78,6 +78,7 @@
 - src/test/vite-plus/
 
 ### Logic
+- Maintainer validation policy (2026-12-01): run only this task's listed test cases and necessary compile checks. Do not run live Herdr or native UI/E2E, screenshots, manual visual or interactive verification; mark those NOT RUN and non-blocking. Do not add whole-repository suites, benchmarks or duplicate clean builds beyond the task acceptance.
 - Coordinate #37; use native Vite+ compilation, bundling and tree shaking only. Keep genuine host-loaded entries explicit, consolidate redundant mappings and preserve mod-local import boundaries and host module contracts. No custom transforms or generated JS rewrites.
 - Define canonical typed mod metadata and static asset ownership, preserving paths, licenses and bytes when appropriate. Do not remove legacy consumers before replacement.
 - Derive product-owned mod IDs, custom commands, entry names, output folders and asset references from the canonical Product Identity, including callers and metadata. Narrow source/test edits to affected identity references. Preserve host API commands, mod.json/main.js, stable UI and persisted identities unless an explicit compatibility migration is approved. Use native Vite+ compilation; no post-build replacement of branded strings.

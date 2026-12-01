@@ -95,6 +95,7 @@
 - docs/naming.md
 
 ### Logic
+- Maintainer validation policy (2026-12-01): run only this task's listed test cases and necessary compile checks. Do not run live Herdr or native UI/E2E, screenshots, manual visual or interactive verification; mark those NOT RUN and non-blocking. Do not add whole-repository suites, benchmarks or duplicate clean builds beyond the task acceptance.
 - Integrate deterministic JSON generation and static asset copying into existing delivery pipeline, not a second compiler. Derive inventory from source rather than tracked generated files; support paths that do not exist before build. Build once and verify exact bytes.
 - Update discovery, source error mapping, config validation, tests and output verification to canonical definitions. Remove old orca-ui mappings and generated root files only after equivalent consumers are migrated; no generated output hand edits. Preserve native contracts and existing test semantics.
 - Generate the complete distribution from the selected build-time Product Identity and resolve discovery inventory on demand from canonical source, including filenames and reference consistency. Validate namespace syntax/collisions and reject mixed or stale product-owned paths. Preserve Herdr-fixed filenames, external references and protected persisted/user data; do not require runtime source access or rewrite generated JS.
