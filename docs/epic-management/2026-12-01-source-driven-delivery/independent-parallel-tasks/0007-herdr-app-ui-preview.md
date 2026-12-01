@@ -152,3 +152,11 @@
   - Given the source-derived surface inventory and recorded representative element fixtures
   - When the single command and non-native preview tests run
   - Then all discovered pages, panels and surfaces are accounted for, the three overlays work independently, element metadata and visual annotations agree with the recorded and resolved data, placeholder/native-only limitations remain explicit, and applicable tests and compilation pass
+
+## Current verification
+
+- `git diff --check` — PASS
+- `pnpm exec vp lint --type-aware --type-check --max-warnings 0 src/test/stubs/gpui-recording.ts src/vite-plus/tasks/ui-preview/preview.ts src/vite-plus/tasks/ui-preview/herdr-app-ui-preview.ts src/test/vite-plus/herdr-app-ui-preview.test.ts` — PASS
+- `pnpm exec vp run ui:preview` — PASS (1 file, 5 tests)
+- Live/native UI, screenshots and interactive validation — NOT RUN as requested by the task policy.
+- T0007 remains Doing. The current implementation covers deterministic recorded fixtures for selected Agent Settings, Model Providers, Header and toggle elements; source-backed Refresh button and Header action metadata; independent overlay output; changed/removed catalog entries; deterministic regeneration; and stale-output cleanup confined to the ignored gallery. Components without fixtures, host-only assembly, unrecorded runtime states and native-rendered content remain listed with explicit limitations. Broad state/handler-transition inspection and full app composition are not complete; the acceptance points remain unchecked. Native/live validation is NOT RUN and is not a blocker under the task policy.

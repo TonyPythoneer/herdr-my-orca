@@ -30,14 +30,14 @@ export function recordedElement(name: string, ...args: unknown[]): Builder {
         if (key === "when") {
           if (values[0]) {
             const result = (values[1] as (builder: Builder) => unknown)(proxy);
-            if (result !== proxy) node.c.push(["when", clean(result)]);
+            if (result !== proxy) node.c.push(["when", [clean(result)]]);
           }
           return proxy;
         }
         if (key === "hover") {
           const inner = recordedElement("hover");
           (values[0] as (builder: Builder) => unknown)(inner);
-          node.c.push(["hover", inner.__node]);
+          node.c.push(["hover", [inner.__node]]);
           return proxy;
         }
         if (key === "id" && typeof values[0] === "string") id = values[0];
