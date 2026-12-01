@@ -1,9 +1,19 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Component, Indexed, Page, OcrRow } from "../../types/herdr/ui-tooling";
-import { buildIndex, findEntity, searchIndex, audit, outline, textMap } from "./ui-index";
+import {
+  buildIndex,
+  findEntity,
+  searchIndex,
+  audit,
+  outline,
+  textMap,
+  uiIdNames,
+  canonicalModEntry,
+} from "./ui-index";
 import * as live from "./ui-live";
+import { readConfigIndex, findConfig, auditConfig } from "./config-index";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const ARTIFACTS = join(ROOT, "artifacts", "ui");
@@ -20,6 +30,11 @@ const USAGE = `usage: vpx src/tooling/ui.ts <command> [terms] [--json] [--out pa
     pages                  layout blocks and the command that opens each
     audit                  interactive components missing a stable id
     index [--out path]     the whole index as JSON
+    config list            canonical exported config declarations
+    config find <term>     match config name, path or declaration
+    config where <name>    exact config name with source location
+    config audit           report config naming/category violations
+    config validate        fail on detected config naming/category violations
 
   run the app (native Herdr APIs; input needs an unlocked Mac)
     status                 layout, space, tab, overlays, errors
@@ -79,10 +94,26 @@ export function componentLine(item: Component): string {
   return bits.join("  ");
 }
 
+const CANONICAL_SOURCE_DIRS = [
+  "src/components",
+  "src/primitives",
+  "src/composables",
+  "src/services",
+  "src/config",
+];
+
+function canonicalSourceFiles(): string[] {
+  return CANONICAL_SOURCE_DIRS.flatMap((dir) =>
+    readdirSync(join(ROOT, dir), { recursive: true, encoding: "utf8" })
+      .filter((entry) => entry.endsWith(".ts"))
+      .map((entry) => `${dir}/${entry}`),
+  );
+}
+
 export function knownSources(indexed: Indexed): string[] {
   const modFiles = Object.values(indexed.mods).flatMap((mod) => mod.files ?? []);
   const sharedSources = indexed.shared.map((helper: { source: string }) => helper.source);
-  return [...new Set([...modFiles, ...sharedSources])];
+  return [...new Set([...canonicalSourceFiles(), ...modFiles, ...sharedSources])];
 }
 
 export function references(indexed: Indexed, needle: string, limit = 12): string[] {
@@ -114,8 +145,10 @@ export function cmdFind(indexed: Indexed, flags: Flags): void {
     );
   for (const hit of hits) {
     if (hit.type === "mod") {
-      const where = hit.mod === "shared" ? "orca-ui/shared" : `mods/${hit.mod}`;
-      console.log(where.padEnd(36) + `mod  — ${oneLine(hit.description)}`);
+      let where = `mods/${hit.mod}`;
+      if (hit.mod === "shared") where = "orca-ui/shared";
+      else if (hit.file?.startsWith("src/")) where = hit.file;
+      console.log(`${where}  mod  — ${oneLine(hit.description)}`);
     } else {
       console.log(componentLine(hit as unknown as Component));
     }
@@ -140,7 +173,7 @@ export function cmdWhere(indexed: Indexed, flags: Flags): void {
   const componentVal = (hit as { component?: string }).component;
   const used = [
     ...new Set(
-      [hit.labels?.[0], idVal, hit.name, componentVal]
+      [hit.labels?.[0], ...(idVal ? uiIdNames(idVal) : []), idVal, hit.name, componentVal]
         .filter(Boolean)
         .flatMap((needle) => references(indexed, String(needle), 4)),
     ),
@@ -202,6 +235,8 @@ export function cmdOutline(indexed: Indexed, flags: Flags): void {
   const grouped = outline(indexed, name);
   const mod = indexed.mods[name];
   console.log(`${name} — ${oneLine(mod.description, 120)}`);
+  const entry = canonicalModEntry(indexed.root, mod);
+  if (entry) console.log(`entry: ${entry.source} -> ${entry.output}`);
   for (const [file, items] of Object.entries(grouped)) {
     console.log(`\n${file}`);
     for (const item of items) {
@@ -482,10 +517,46 @@ export async function cmdScroll(indexed: Indexed, flags: Flags): Promise<void> {
   console.log(`scrolled ${direction} at ${point[0]},${point[1]}`);
 }
 
+function printConfigAudit(
+  entries: ReturnType<typeof readConfigIndex>,
+  operation: string,
+  flags: Flags,
+): void {
+  const violations = auditConfig(entries);
+  if (flags.json) emit(violations, true);
+  else for (const violation of violations) console.log(violation);
+  if (operation === "validate" && violations.length)
+    throw new Error(`${violations.length} config naming/category violations`);
+}
+
+function printConfigMatches(
+  entries: ReturnType<typeof readConfigIndex>,
+  operation: string,
+  terms: string[],
+  flags: Flags,
+): void {
+  if (!["list", "find", "where"].includes(operation))
+    throw new Error("config needs list, find, where, audit or validate");
+  const term = terms.join(" ");
+  if (operation !== "list" && !term) throw new Error("config find/where needs a term");
+  const matches = operation === "list" ? entries : findConfig(entries, term, operation === "where");
+  if (flags.json) return emit(matches, true);
+  for (const entry of matches) console.log(`${entry.file}:${entry.line}  ${entry.name}`);
+}
+
+export function cmdConfig(root: string, flags: Flags): void {
+  const [operation = "list", ...terms] = flags._ ?? [];
+  const entries = readConfigIndex(root);
+  if (operation === "audit" || operation === "validate")
+    return printConfigAudit(entries, operation, flags);
+  printConfigMatches(entries, operation, terms, flags);
+}
+
 async function main(): Promise<void> {
   const [command, ...rest] = process.argv.slice(2);
   const flags = parseArgs(rest);
   if (!command || command === "help" || command === "--help") return console.log(USAGE);
+  if (command === "config") return cmdConfig(ROOT, flags);
   const indexed = await getIndex();
   const local: Record<string, () => void | Promise<void>> = {
     find: () => cmdFind(indexed, flags),

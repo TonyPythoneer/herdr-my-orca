@@ -28,7 +28,11 @@ const manifestRow = { source: "src/shared/demo.ts", outputs: ["mods/a/demo.js"] 
 
 describe("artifact locations", () => {
   it("points typed builds at typed/<id>.js and delivery builds at delivery/<output>", () => {
-    const entry = { id: "demo", source: "src/mods/demo/main.ts", output: "mods/demo/main.js" };
+    const entry = {
+      id: "demo",
+      source: "src/components/demo/main.ts",
+      output: "mods/demo/main.js",
+    };
     expect(buildArtifact(entry, false).pathname).toMatch(/\/typed\/demo\.js$/);
     expect(buildArtifact(entry, true).pathname).toMatch(/\/delivery\/mods\/demo\/main\.js$/);
   });
@@ -71,7 +75,7 @@ describe("manifest output verification", () => {
   });
 
   it("uses viewport geometry probes for the shared list viewport module", async () => {
-    const row = { source: "src/shared/list-viewport.ts", outputs: ["mods/a/list-viewport.js"] };
+    const row = { source: "src/primitives/list-viewport.ts", outputs: ["mods/a/list-viewport.js"] };
     const modules = {
       "typed/list-viewport.js": viewport,
       "mods/a/list-viewport.js": viewport,
@@ -83,7 +87,7 @@ describe("manifest output verification", () => {
 });
 
 describe("build entry verification", () => {
-  const entry = { id: "demo", source: "src/mods/demo/main.ts", output: "mods/demo/main.js" };
+  const entry = { id: "demo", source: "src/components/demo/main.ts", output: "mods/demo/main.js" };
 
   it("compares typed and delivery artifacts against the managed output", async () => {
     const modules = {

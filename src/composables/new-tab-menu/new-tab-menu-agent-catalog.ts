@@ -1,0 +1,63 @@
+import {
+  agentCatalogSnapshot,
+  currentInventory,
+  mergeInventory,
+  refreshAgentCatalog,
+  type AgentInventory,
+  type DiscoveredAgent,
+} from "../../services/agent-discovery/catalog.js";
+
+export type NewTabMenuInventory = AgentInventory & {
+  disabled?: string[];
+  freebuff?: boolean;
+  herdrEnv?: boolean;
+};
+
+export function createNewTabMenuAgentCatalog() {
+  const state: {
+    agents: DiscoveredAgent[] | null;
+    failed: boolean;
+    loading: boolean;
+  } = { agents: null, failed: false, loading: false };
+  let generation = 0;
+
+  return {
+    state,
+    restore(machine: string | null, value: unknown) {
+      const inventory = currentInventory(value) as NewTabMenuInventory | null;
+      const cached = agentCatalogSnapshot(machine);
+      state.agents = cached.agents?.length
+        ? mergeInventory(cached.agents, inventory?.agents)
+        : (inventory?.agents ?? cached.agents);
+      state.failed = cached.failed;
+      return { inventory, cached: cached.agents ?? undefined };
+    },
+    current(value: unknown): DiscoveredAgent[] | null {
+      const inventory = this.inventory(value);
+      return inventory?.agents
+        ? mergeInventory(state.agents ?? [], inventory.agents)
+        : state.agents;
+    },
+    inventory(value: unknown): NewTabMenuInventory | null {
+      return currentInventory(value) as NewTabMenuInventory | null;
+    },
+    async refresh(
+      machine: string | null,
+      fallback: DiscoveredAgent[] | null,
+      isCurrent: () => boolean,
+    ): Promise<boolean> {
+      const request = ++generation;
+      state.loading = true;
+      const result = await refreshAgentCatalog(machine);
+      if (request !== generation) return false;
+      if (!isCurrent()) {
+        state.loading = false;
+        return false;
+      }
+      state.agents = result.agents ?? state.agents ?? fallback;
+      state.failed = result.failed;
+      state.loading = false;
+      return true;
+    },
+  };
+}

@@ -61,10 +61,9 @@ safe_tasks_fixture={"version":1,"tasks":[
 PERM="Each agent's own settings"
 
 CASES = [
-    case("Workspace options popup","orca-sidebar-top","Workspace options",(204,97),overlay="orca-sidebar-top"),
-    case("New workspace menu","orca-sidebar-top orca-tab-dropdown","New workspace",(260,97),overlay="orca-tab-dropdown"),
-    case("Collapse project groups","orca-sidebar-top orca-sidebar-projects","Collapse all projects",(76,97),group="expand",beforeText=["primary"],afterText=["sample-project"],absentText=["primary"],evidenceRegion=LEFT),
-    case("Expand project groups","orca-sidebar-top orca-sidebar-projects","Expand all projects",(76,97),group="collapse",afterText=["primary"],evidenceRegion=LEFT),
+    case("Workspace options popup","orca-workspace-settings","Workspace options",(204,97),overlay="orca-workspace-settings"),
+    case("Collapse project groups","orca-workspace-settings orca-sidebar-projects","Collapse all projects",(76,97),group="expand",beforeText=["primary"],afterText=["sample-project"],absentText=["primary"],evidenceRegion=LEFT),
+    case("Expand project groups","orca-workspace-settings orca-sidebar-projects","Expand all projects",(76,97),group="collapse",afterText=["primary"],evidenceRegion=LEFT),
     case("Project group disclosure","orca-sidebar-projects","sample-project",visible=True,region=LEFT,group="expand",beforeText=["primary"],afterText=["sample-project"],absentText=["primary"],evidenceRegion=LEFT),
     case("Project group expand","orca-sidebar-projects","sample-project",visible=True,region=LEFT,group="collapse",afterText=["primary"],evidenceRegion=LEFT),
     case("Project group context menu","orca-sidebar-projects orca-context-menu","sample-project",visible=True,region=LEFT,group="expand",right=True,overlay="orca-context-menu",afterText=["Open worktree","Copy Path","Delete all tabs"],closedText=["sample-project"],closedAbsent=["New worktree"]),
@@ -79,21 +78,21 @@ CASES = [
         {"kind":"press","label":"Close diff","xy":(650,82),"evidenceRegion":RIGHT,"afterText":["Changes","Message"],"absentText":["Unstaged"],"absentRegion":MAIN}
     ]),
     case("Agent history tab","orca-right-sidebar-header orca-right-sidebar-agents","Agents",(809,47),mouse_only=True,afterText=["Agent Session History"]),
-    case("Agent manager footer","orca-status-footer orca-agent-settings","Agents",(17,671),mouse_only=True,afterText=["Global Agent Settings"],pageAfter="main-agents",allowTransientRuntimeErrors=["can't render at a zero size"]),
-    case("Agent manager: global permissions dropdown","orca-agent-settings",PERM,visible=True,region=DETAIL,page="main-agents",popover=True,afterText=["Ask for approval","Approve for me"],closedText=[PERM],closedAbsent=["Approve for me"],allowSetupRuntimeErrors=["can't render at a zero size"],allowTransientRuntimeErrors=["can't render at a zero size"]),
-    case("Agent manager: provider editor","orca-agent-settings","Add model provider",(38,625),page="main-agents",prepare=[scroll(40,560),scroll(40,560)],afterText=["Add model provider","Test and save"],allowSetupRuntimeErrors=["can't render at a zero size"]),
-    case("Task management footer","orca-status-footer orca-tasks","Tasks",(43,671),mouse_only=True,afterText=["Task management"],pageAfter="main-tasks",allowSetupRuntimeErrors=["can't render at a zero size"],allowTransientRuntimeErrors=["can't render at a zero size"]),
-    case("Task management: JSON editor","orca-tasks","Edit JSON",visible=True,region=TASK_PAGE,page="main-tasks",afterText=["Close JSON","Save","Cancel"],evidenceRegion=TASK_PAGE,allowSetupRuntimeErrors=["can't render at a zero size"],follow=[
+    case("Agent manager footer","orca-status-footer orca-agent-settings","Agents",(17,671),mouse_only=True,afterText=["Global Agent Settings"],pageAfter="agent-settings",allowTransientRuntimeErrors=["can't render at a zero size"]),
+    case("Agent manager: global permissions dropdown","orca-agent-settings",PERM,visible=True,region=DETAIL,page="agent-settings",popover=True,afterText=["Ask for approval","Approve for me"],closedText=[PERM],closedAbsent=["Approve for me"],allowSetupRuntimeErrors=["can't render at a zero size"],allowTransientRuntimeErrors=["can't render at a zero size"]),
+    case("Agent manager: provider editor","orca-agent-settings","Add model provider",(38,625),page="agent-settings",prepare=[scroll(40,560),scroll(40,560)],afterText=["Add model provider","Test and save"],allowSetupRuntimeErrors=["can't render at a zero size"]),
+    case("Task management footer","orca-status-footer orca-tasks","Tasks",(43,671),mouse_only=True,afterText=["Task management"],pageAfter="tasks",allowSetupRuntimeErrors=["can't render at a zero size"],allowTransientRuntimeErrors=["can't render at a zero size"]),
+    case("Task management: JSON editor","orca-tasks","Edit JSON",visible=True,region=TASK_PAGE,page="tasks",afterText=["Close JSON","Save","Cancel"],evidenceRegion=TASK_PAGE,allowSetupRuntimeErrors=["can't render at a zero size"],follow=[
         {"kind":"paste","label":"version","region":(.30,.29,.64,.76),"occurrence":"bottom","value":cancel_fixture_json,"afterText":["snapshot-cancel"],"evidenceRegion":(.30,.29,.64,.76)},
         text("Cancel",TASK_PAGE,scroll=True,afterText=["Edit JSON"],absentText=["Close JSON"]),
         {**text("Edit JSON",TASK_PAGE,scroll=True,afterText=["Close JSON","Save","Cancel"]),"checks":[{"required":["Claude reset ping"],"absent":["Snapshot cancel draft"],"region":(.30,.29,.64,.76)}]},
         text("Cancel",TASK_PAGE,scroll=True,afterText=["Edit JSON"],absentText=["Close JSON"]),
     ],fileAssert={"file":"tasks.json","path":[],"equals":safe_tasks_fixture}),
-    case("Task management: back to terminals","orca-tasks","Back to terminals",(318,68),page="main-tasks",beforeText=["Task management"],afterText=["Projects"],absentText=["Task management"],pageAfter="main-terminals"),
+    case("Task management: back to terminals","orca-tasks","Back to terminals",(318,68),page="tasks",beforeText=["Task management"],afterText=["Projects"],absentText=["Task management"],pageAfter="terminals"),
     case("Sidebar collapse","orca-header","Collapse sidebar",(91,15),files="names",beforeText=["Projects","Find files"],afterText=["Find files"],absentText=["Projects"]),
     case("Right panel collapse","orca-right-sidebar-header orca-header","Collapse right sidebar",(1000,15),files="names",beforeText=["Find files","Names"],afterText=["Projects"],absentText=["Find files","Names"],allowTransientRuntimeErrors=["can't render at a zero size"]),
     # New native interaction cases.
-    case("Landing: create workspace","orca-landing orca-tab-dropdown","Create workspace",(545,388),mouse_only=True,page="main-landing",overlay="orca-tab-dropdown"),
+    case("Landing: create workspace","orca-landing orca-tab-dropdown","Create workspace",(545,388),mouse_only=True,page="landing",overlay="orca-tab-dropdown"),
     case("Group: open New worktree dialog and cancel","orca-context-menu orca-worktree","New worktree",(146,154),group="expand",prepare=[text("sample-project",LEFT,right=True)],setupOverlay="orca-context-menu",overlay="orca-worktree",afterText=["New worktree"],follow=[mouse(150,530,noOverlay=True,absentText=["New worktree"])]),
     case("File context: delete confirmation and cancel","orca-files orca-confirm","Delete",visible=True,region=(.60,.05,1,.96),files="names",fresh=True,prepare=[text("notes.txt",RIGHT,right=True,scroll=True)],setupOverlay="orca-files",overlay="orca-confirm",afterText=["Delete?","Cancel"],follow=[text("Cancel",scroll=True,noOverlay=True,absentText=["Delete?"])],fixtureExists="notes.txt"),
     case("Panel gap: Checks unavailable state","orca-right-sidebar-header orca-right-sidebar-placeholders","Checks",(978,47),mouse_only=True,prepare=[mouse(894,47)],afterText=["Checks read Orca's hosted-review data","Herdr has no GitHub or GitLab","integration."],evidenceRegion=RIGHT),
@@ -103,10 +102,10 @@ CASES = [
     case("Split menu: file browser action","orca-split-menu orca-files","Split Right with File Browser",visible=True,prepare=[cmd("mod.open",name="orca-split-menu")],setupOverlay="orca-split-menu",paneChange=True,afterText=["Names","Find files"],evidenceRegion=(.37,.10,.66,.97)),
     case("Agent config: dismiss local configuration preview","orca-agent-flyout","Dismiss configuration by outside click",(150,530),mouse_only=True,prepare=[cmd("mod.open",name="orca-agent-flyout")],setupOverlay="orca-agent-flyout",beforeText=["Launch terminal"],afterText=["Projects"],absentText=["Launch terminal"],noOverlay=True),
     case("Handoff: dismiss no-agent preview","orca-handoff","Dismiss by outside click",(150,530),mouse_only=True,prepare=[cmd("mod.open",name="orca-handoff")],setupOverlay="orca-handoff",beforeText=["Hand off to another agent"],absentText=["Hand off to another agent"],noOverlay=True),
-    case("Permissions: select ask for approval and persist fixture","orca-agent-settings",PERM,visible=True,region=DETAIL,page="main-agents",popover=True,afterText=["Ask for approval","Approve for me"],allowSetupRuntimeErrors=["can't render at a zero size"],follow=[
+    case("Permissions: select ask for approval and persist fixture","orca-agent-settings",PERM,visible=True,region=DETAIL,page="agent-settings",popover=True,afterText=["Ask for approval","Approve for me"],allowSetupRuntimeErrors=["can't render at a zero size"],follow=[
         text("Ask for approval",afterText=["Ask for approval"],absentText=["Approve for me"])
     ],fileAssert={"file":"agent-manager.json","path":["permissions","default"],"equals":"ask"}),
-    case("Tasks: edit JSON and save synthetic configuration","orca-tasks","Edit JSON",(963,253),visible=True,region=TASK_PAGE,page="main-tasks",afterText=["Save","Cancel"],allowSetupRuntimeErrors=["can't render at a zero size"],follow=[
+    case("Tasks: edit JSON and save synthetic configuration","orca-tasks","Edit JSON",(963,253),visible=True,region=TASK_PAGE,page="tasks",afterText=["Save","Cancel"],allowSetupRuntimeErrors=["can't render at a zero size"],follow=[
         {"kind":"paste","label":"version","region":(.30,.29,.64,.76),"occurrence":"bottom","value":fixture_json},
         text("Save",TASK_PAGE,scroll=True,afterText=["Saved"])
     ],fileAssert={"file":"tasks.json","path":["tasks",0,"name"],"equals":"Snapshot edited task"}),

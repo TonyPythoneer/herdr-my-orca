@@ -1,3 +1,6 @@
+import { LAYOUT__RIGHT_SIDEBAR_BODY_ID } from "./layout-ids.js";
+
+                                               
 const VIEW_REVEALS = {
 	files: { child: "files" },
 	search: {
@@ -12,11 +15,11 @@ function viewCommands(view) {
 	if (!target) return null;
 	const commands = [{
 		name: "layout.show",
-		args: { id: "panel" }
+		args: { id: "right-sidebar" }
 	}, {
 		name: "layout.select",
 		args: {
-			stack: "panel-body",
+			stack: LAYOUT__RIGHT_SIDEBAR_BODY_ID,
 			child: target.child
 		}
 	}];

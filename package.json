@@ -7,7 +7,9 @@
     "test:ts": "vp test run test",
     "check:herdr-types": "vpx src/tooling/herdr-types.ts --check",
     "pack:ts": "vp pack",
-    "pack:delivery": "vpx src/tooling/pack-delivery.ts"
+    "pack:delivery": "vpx src/tooling/pack-delivery.ts",
+    "check:ui-ids": "vpx src/tooling/ui-id-contract.ts --strict",
+    "check:architecture": "vpx src/tooling/architecture-contract.ts"
   },
   "devDependencies": {
     "@babel/parser": "7.29.15",

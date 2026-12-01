@@ -65,17 +65,9 @@ function relativeSource(
   );
 }
 
-function packedSource(
-  importer: string,
-  specifier: string,
-  bySource: Map<string, SourceRow[]>,
-): string | null {
-  const parts = importer.split("/");
-  const mod = parts[2];
-  const prefix = `./mods/${mod}/`;
-  if (parts[0] !== "src" || parts[1] !== "mods" || !specifier.startsWith(prefix)) return null;
-  const source = `src/mods/${mod}/${specifier.slice(prefix.length).replace(/\.js$/, ".ts")}`;
-  return bySource.has(source) ? source : null;
+function packedSource(specifier: string, bySource: Map<string, SourceRow[]>): string | null {
+  const output = specifier.replace(/^\.\//, "");
+  return [...bySource.values()].flat().find((row) => row.output === output)?.source ?? null;
 }
 
 function pathForConsumer(sourceRows: SourceRow[], consumer: string): string {
@@ -98,7 +90,7 @@ function outputSpecifier(
 ): string | null {
   const target =
     relativeSource(root, importer, specifier, maps.bySource) ??
-    packedSource(importer, specifier, maps.bySource);
+    packedSource(specifier, maps.bySource);
   if (!specifier.startsWith(".")) return null;
   const emittedPath = posix.normalize(posix.join(posix.dirname(maps.chunkFile), specifier));
   const targetRows = (target && maps.bySource.get(target)) ?? maps.byChunkPath.get(emittedPath);

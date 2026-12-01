@@ -8,6 +8,16 @@ const NPM_INSTALLS = {
 	amp: "@sourcegraph/amp"
 };
 const PACKAGE_NAME = /^(@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/;
+function isTerminal(value) {
+	if (value === null || typeof value !== "object") return false;
+	const terminal = value;
+	return [
+		["address", (field) => typeof field === "string"],
+		["state", (field) => typeof field === "string"],
+		["program", (field) => field === null || typeof field === "object"],
+		["argv", (field) => Array.isArray(field) && field.every((argument) => typeof argument === "string")]
+	].every(([name, valid]) => terminal[name] === void 0 || valid(terminal[name]));
+}
 function installMethodFor(key) {
 	const pkg = NPM_INSTALLS[key];
 	if (!pkg || !PACKAGE_NAME.test(pkg)) return null;
@@ -56,8 +66,8 @@ function base(word) {
 }
 function activeSessions(terminals, key, run) {
 	const executable = base(run?.[0] ?? key);
-	return (terminals ?? []).filter((terminal) => {
-		if (!terminal || terminal.state === "closed") return false;
+	return (terminals ?? []).filter((value) => isTerminal(value)).filter((terminal) => {
+		if (terminal.state === "closed") return false;
 		if (terminal.program?.key === key) return true;
 		const argv = Array.isArray(terminal.argv) ? terminal.argv : [];
 		return Boolean(executable && argv.length && base(argv[0]) === executable);

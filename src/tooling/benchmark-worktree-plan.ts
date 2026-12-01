@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { performance } from "node:perf_hooks";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import * as worktreePlan from "../mods/orca-sidebar-projects/worktree-plan";
+import * as worktreePlan from "../services/worktrees/worktree-plan";
 
 type ProjectionInput = NonNullable<Parameters<typeof worktreePlan.projectWorktreePlan>[0]>;
 type Workspace = NonNullable<ProjectionInput["spaces"]>[number];

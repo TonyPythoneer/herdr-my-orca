@@ -13,3 +13,4 @@ artifacts
 
 # Vitest coverage output (CI uploads json-summary as an artifact)
 /coverage/
+.DS_Store

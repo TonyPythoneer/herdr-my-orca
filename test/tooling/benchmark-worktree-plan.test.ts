@@ -1,6 +1,6 @@
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
-import * as worktreePlan from "../../src/mods/orca-sidebar-projects/worktree-plan";
+import * as worktreePlan from "../../src/services/worktrees/worktree-plan";
 import {
   BASELINE_PATH,
   SCOPE,

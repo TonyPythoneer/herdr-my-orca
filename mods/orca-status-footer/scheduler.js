@@ -1,17 +1,15 @@
 import { RESET_SCRIPT, TASKS_FILE, defaultTasks, isDue, nextRunAt, parseResets, parseTasks, recordRun, runTask, serializeTasks } from "./tasks.js";
+import { BOTTOM_NAVIGATION__PROBE_TIMEOUT_MS, BOTTOM_NAVIGATION__REQUEST_FRESH_MS, BOTTOM_NAVIGATION__TICK_INTERVAL_MS } from "./bottom-navigation-policy.js";
 import { appHome, checking, exec, home, nextCommand, notify, readTextFile, setShared, shared, writeTextFile } from "herdr";
 
-                                           
+                                                 
 const FILE = `${appHome()}/${TASKS_FILE}`;
 const SHELL = "sh";
 const SCAN_COMMAND = "tasks-scan";
 const NOT_STARTED_NOTE = "Could not start.";
 const NOT_STARTED_CODE = -1;
 const WARNING_LEVEL = "warning";
-const TICK_MS = 1e4;
 const PROBE_MS = 3e5;
-const PROBE_TIMEOUT_MS = 2e4;
-const REQUEST_FRESH_MS = 6e4;
 const TASK_KEYS = {
 	text: "tasks.text",
 	config: "tasks.config",
@@ -55,7 +53,7 @@ function adopt(state, text, config, error) {
 async function probeResets(state) {
 	state.probedAt = Date.now();
 	try {
-		const { stdout } = await exec(SHELL, ["-c", RESET_SCRIPT], { timeout: PROBE_TIMEOUT_MS });
+		const { stdout } = await exec(SHELL, ["-c", RESET_SCRIPT], { timeout: BOTTOM_NAVIGATION__PROBE_TIMEOUT_MS });
 		state.resets = parseResets(stdout);
 		publish(TASK_KEYS.resets, state.resets);
 	} catch {}
@@ -97,7 +95,7 @@ async function fire(state, task) {
 }
 async function serveRunRequest(state, now) {
 	const request = shared(TASK_KEYS.request);
-	if (!(request && typeof request.id === "string" && now - Number(request.at ?? 0) < REQUEST_FRESH_MS)) return;
+	if (!(request && typeof request.id === "string" && now - Number(request.at ?? 0) < 6e4)) return;
 	setShared(TASK_KEYS.request, null);
 	const asked = state.config?.tasks?.find((task) => task.id === request.id);
 	if (asked && !state.running.has(asked.id)) await fire(state, asked);
@@ -148,7 +146,7 @@ function startTaskRunner(cx) {
 			}
 		});
 	};
-	cx.timer.every(TICK_MS, (timerCx) => tick(timerCx));
+	cx.timer.every(BOTTOM_NAVIGATION__TICK_INTERVAL_MS, (timerCx) => tick(timerCx));
 	cx.spawn(async (jobCx) => {
 		for (;;) if (await nextCommand() === SCAN_COMMAND) tick(jobCx);
 	});

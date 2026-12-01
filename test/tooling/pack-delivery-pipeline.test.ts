@@ -64,7 +64,7 @@ describe("delivery writer", () => {
       writeFixture(root);
       rmSync(outputDir, { recursive: true, force: true });
       const typed = new Map([
-        ["mods/demo/main.js", { source: "src/mods/demo/main.ts", packId: "demo" }],
+        ["mods/demo/main.js", { source: "src/components/demo/main.ts", packId: "demo" }],
       ]);
       writeAndVerifyDelivery(
         ["mods/demo/main.js", "mods/orca-agent-settings/mod.json", "settings.json"],
@@ -72,7 +72,7 @@ describe("delivery writer", () => {
         { rootDir: root, outputDir, distDir: join(root, "dist"), compile },
       );
       expect(readFileSync(join(outputDir, "mods/demo/main.js"), "utf8")).toBe(
-        'const source = "src/mods/demo/main.ts";\n',
+        'const source = "src/components/demo/main.ts";\n',
       );
       expect(lstatSync(join(outputDir, "mods/demo/main.js")).mode & 0o777).toBe(0o755);
       expect(readFileSync(join(outputDir, "settings.json"), "utf8")).toBe("{}");
@@ -108,7 +108,7 @@ describe("delivery writer", () => {
     try {
       writeFixture(root);
       const typed = new Map([
-        ["mods/demo/main.js", { source: "src/mods/demo/main.ts", packId: "demo" }],
+        ["mods/demo/main.js", { source: "src/components/demo/main.ts", packId: "demo" }],
       ]);
       expect(() =>
         writeAndVerifyDelivery(["mods/demo/main.js", "mods/orca-agent-settings/mod.json"], typed, {

@@ -1,20 +1,15 @@
+import { FLOAT_WORKSPACE__AGENT_ID_PREFIX, FLOAT_WORKSPACE__HIDE_BUTTON_ID, FLOAT_WORKSPACE__START_AGENT_BUTTON_ID, FLOAT_WORKSPACE__WORKSPACE_LIST_ID } from "./float-workspace-ids.js";
 import { AGENT } from "./agent-catalog.js";
 import { IconButton } from "./icon-button.js";
 import { themeColor } from "./theme-color.js";
+import { FLOAT_WORKSPACE__AGENT_ICON_SIZE_PX, FLOAT_WORKSPACE__DEFAULT_HEIGHT_PX, FLOAT_WORKSPACE__DEFAULT_WIDTH_PX, FLOAT_WORKSPACE__EMPTY_HEADING_GAP_PX, FLOAT_WORKSPACE__EMPTY_HEADING_HEIGHT_PX, FLOAT_WORKSPACE__EMPTY_HEADING_ICON_SIZE_PX, FLOAT_WORKSPACE__EMPTY_HEADING_LINE_HEIGHT_PX, FLOAT_WORKSPACE__EMPTY_HEADING_PADDING_X_PX, FLOAT_WORKSPACE__EMPTY_HEADING_RADIUS_PX, FLOAT_WORKSPACE__EMPTY_HEADING_TEXT_SIZE_PX, FLOAT_WORKSPACE__EMPTY_ROW_CHORD_LINE_HEIGHT_PX, FLOAT_WORKSPACE__EMPTY_ROW_CHORD_TEXT_SIZE_PX, FLOAT_WORKSPACE__EMPTY_ROW_GAP_PX, FLOAT_WORKSPACE__EMPTY_ROW_HEIGHT_PX, FLOAT_WORKSPACE__EMPTY_ROW_ICON_OPACITY, FLOAT_WORKSPACE__EMPTY_ROW_ICON_SIZE_PX, FLOAT_WORKSPACE__EMPTY_ROW_LINE_HEIGHT_PX, FLOAT_WORKSPACE__EMPTY_ROW_PADDING_X_PX, FLOAT_WORKSPACE__EMPTY_ROW_RADIUS_PX, FLOAT_WORKSPACE__EMPTY_ROW_TEXT_SIZE_PX, FLOAT_WORKSPACE__EMPTY_STATE_GAP_PX, FLOAT_WORKSPACE__EMPTY_WIDTH_PX, FLOAT_WORKSPACE__HEADER_BORDER_WIDTH_PX, FLOAT_WORKSPACE__HEADER_BUTTON_RADIUS_PX, FLOAT_WORKSPACE__HEADER_BUTTON_SIZE_PX, FLOAT_WORKSPACE__HEADER_CLOSE_TEXT_SIZE_PX, FLOAT_WORKSPACE__HEADER_GAP_PX, FLOAT_WORKSPACE__HEADER_HEIGHT_PX, FLOAT_WORKSPACE__HEADER_ICON_SIZE_PX, FLOAT_WORKSPACE__HEADER_PADDING_X_PX, FLOAT_WORKSPACE__HEADER_SUBTITLE_TEXT_SIZE_PX, FLOAT_WORKSPACE__HEADER_TITLE_TEXT_SIZE_PX, FLOAT_WORKSPACE__HEIGHT_MARGIN_PX, FLOAT_WORKSPACE__IDLE_DOT_SIZE_PX, FLOAT_WORKSPACE__LIST_HEADER_BORDER_WIDTH_PX, FLOAT_WORKSPACE__LIST_HEADER_HEIGHT_PX, FLOAT_WORKSPACE__LIST_HEADER_PADDING_LEFT_PX, FLOAT_WORKSPACE__LIST_HEADER_PADDING_RIGHT_PX, FLOAT_WORKSPACE__LIST_HEADER_TEXT_SIZE_PX, FLOAT_WORKSPACE__MIN_HEIGHT_PX, FLOAT_WORKSPACE__MIN_WIDTH_PX, FLOAT_WORKSPACE__NEW_MENU_WIDTH_PX, FLOAT_WORKSPACE__ROW_GAP_PX, FLOAT_WORKSPACE__ROW_HEIGHT_PX, FLOAT_WORKSPACE__ROW_LINE_HEIGHT_PX, FLOAT_WORKSPACE__ROW_PADDING_LEFT_PX, FLOAT_WORKSPACE__ROW_PADDING_RIGHT_PX, FLOAT_WORKSPACE__ROW_TEXT_SIZE_PX, FLOAT_WORKSPACE__SPINNER_SIZE_PX, FLOAT_WORKSPACE__SPIN_INTERVAL_MS, FLOAT_WORKSPACE__STATE_DOT_SIZE_PX, FLOAT_WORKSPACE__STATUS_ICON_SIZE_PX, FLOAT_WORKSPACE__WIDTH_MARGIN_PX } from "./floating-workspace-layout.js";
+import { FLOAT_WORKSPACE__POLL_INTERVAL_MS } from "./floating-workspace.js";
 import { View, div, image, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { agents, keys, nextCommand, openOverlay, run, setShared, spaces, theme } from "herdr";
 
-                                        
+                                                                 
 const MOD = "orca-float-workspace";
-const DEFAULT_WIDTH = 920;
-const DEFAULT_HEIGHT = 560;
-const MIN_WIDTH = 420;
-const MIN_HEIGHT = 280;
-const WIDTH_MARGIN = 48;
-const HEIGHT_MARGIN = 96;
-const EMPTY_WIDTH = 360;
-const POLL_MS = 1e3;
 const IDLE_ALPHA = "66";
 const LIST_BAR_ALPHA = "99";
 const ROW_HOVER = "#4040402e";
@@ -26,7 +21,6 @@ const CHORD_ACTION_NEW_TAB = "orca-header.new-tab";
 const SHARED_OPEN = `${MOD}.open`;
 const SHARED_ATTENTION = `${MOD}.attention`;
 const NEW_MENU_MOD = "orca-tab-dropdown";
-const NEW_MENU_WIDTH = 288;
 const TERMINAL_ICON = "mods/orca-assets/terminal-square.svg";
 const MINIMIZE_ICON = "mods/orca-assets/minus--orca-float-workspace.svg";
 const PLUS_ICON = "mods/orca-assets/plus--orca-float-workspace.svg";
@@ -71,8 +65,8 @@ function floatTheme(raw) {
 }
 function panelSize({ width, height }) {
 	return {
-		width: Math.min(DEFAULT_WIDTH, Math.max(MIN_WIDTH, width - WIDTH_MARGIN)),
-		height: Math.min(DEFAULT_HEIGHT, Math.max(MIN_HEIGHT, height - HEIGHT_MARGIN))
+		width: Math.min(920, Math.max(420, width - 48)),
+		height: Math.min(560, Math.max(280, height - 96))
 	};
 }
 function chordOf(action) {
@@ -80,7 +74,7 @@ function chordOf(action) {
 }
 function stateDot(status, t) {
 	const box = div().size(10).flex_none().flex().items_center().justify_center();
-	if (status === "working") return box.child(svg("mods/orca-assets/agent-working-spinner.svg").size(6).flex_none().text_color(t.working).spin(1e3));
+	if (status === "working") return box.child(svg("mods/orca-assets/agent-working-spinner.svg").size(6).flex_none().text_color(t.working).spin(FLOAT_WORKSPACE__SPIN_INTERVAL_MS));
 	if (status === "blocked") return box.child(svg("mods/orca-assets/message-circle-question.svg").size(10).flex_none().text_color(t.blocked));
 	if (status === "done") return box.child(svg("mods/orca-assets/circle-check.svg").size(10).flex_none().text_color(t.done));
 	return box.child(div().size(6).rounded_full().flex_none().bg(withAlpha(t.idle, IDLE_ALPHA)));
@@ -98,8 +92,8 @@ const title = (a) => a.title?.trim() || a.app || a.program?.name || "Agent";
 function rowLabel(a) {
 	return `${title(a)} — ${a.status} — ${a.app || a.program?.name || "agent"}, ${a.space_name || a.space || "space"}, ${a.tab_name || `tab ${a.tab_index}`}`;
 }
-function emptyRow(t, { id, icon, label, a11y, chord, onClick }) {
-	return h_flex().id(id).h(32).w_full().px(12).gap(10).rounded(6).items_center().cursor_pointer().hover((s) => s.bg(t.hover)).role("button").accessibility_label(a11y).on_click(onClick).child(div().flex_none().opacity(.9).text_color(t.foreground).child(svg(icon).size(14))).child(div().flex_1().min_w(0).truncate().text_size(14).line_height("14px").text_color(t.foreground).child(label)).when(Boolean(chord), (el) => el.child(div().flex_none().text_size(10).line_height("12px").opacity(.9).text_color(t.foreground).child(chord)));
+function emptyStateAction(t, { id, icon, label, a11y, chord, handleClick }) {
+	return h_flex().id(id).h(32).w_full().px(12).gap(10).rounded(6).items_center().cursor_pointer().hover((s) => s.bg(t.hover)).role("button").accessibility_label(a11y).on_click(handleClick).child(div().flex_none().opacity(FLOAT_WORKSPACE__EMPTY_ROW_ICON_OPACITY).text_color(t.foreground).child(svg(icon).size(14))).child(div().flex_1().min_w(0).truncate().text_size(14).line_height(`${14}px`).text_color(t.foreground).child(label)).when(Boolean(chord), (el) => el.child(div().flex_none().text_size(10).line_height(`${12}px`).opacity(FLOAT_WORKSPACE__EMPTY_ROW_ICON_OPACITY).text_color(t.foreground).child(chord)));
 }
 function openNewTerminal(hide, cx) {
 	const space = spaces().find((s) => s.active);
@@ -110,23 +104,23 @@ function openNewTerminal(hide, cx) {
 	hide(cx);
 }
 function emptyHeading(t) {
-	return h_flex().h(32).w_full().px(12).gap(10).rounded(6).items_center().child(div().flex_none().opacity(.9).text_color(t.foreground).child(svg(TERMINAL_ICON).size(14))).child(div().min_w(0).truncate().text_size(14).line_height("14px").text_color(t.foreground).child("No live agent sessions"));
+	return h_flex().h(32).w_full().px(12).gap(10).rounded(6).items_center().child(div().flex_none().opacity(.9).text_color(t.foreground).child(svg(TERMINAL_ICON).size(14))).child(div().min_w(0).truncate().text_size(14).line_height(`${14}px`).text_color(t.foreground).child("No live agent sessions"));
 }
 function emptyState(t, chords, hide) {
-	return v_flex().size_full().items_center().justify_center().child(v_flex().w(EMPTY_WIDTH).items_center().gap(6).child(emptyHeading(t)).child(emptyRow(t, {
+	return v_flex().size_full().items_center().justify_center().child(v_flex().w(360).items_center().gap(6).child(emptyHeading(t)).child(emptyStateAction(t, {
 		id: "orca-float-new",
 		icon: TERMINAL_ICON,
 		label: "New Terminal",
 		a11y: "New terminal",
 		chord: chords.newTab,
-		onClick: (_e, cx) => openNewTerminal(hide, cx)
-	})).child(emptyRow(t, {
+		handleClick: (_e, cx) => openNewTerminal(hide, cx)
+	})).child(emptyStateAction(t, {
 		id: "orca-float-minimize",
 		icon: MINIMIZE_ICON,
 		label: "Minimize",
 		a11y: "Minimize floating workspace",
 		chord: chords.toggle,
-		onClick: (_e, cx) => hide(cx)
+		handleClick: (_e, cx) => hide(cx)
 	})));
 }
 function headerButton(t) {
@@ -140,24 +134,25 @@ function headerButton(t) {
 	};
 }
 function header(t, hide) {
-	return h_flex().h(36).flex_none().px(12).gap(6).items_center().border_b(1).border_color(t.border).child(v_flex().flex_1().min_w(0).child(div().truncate().text_size(12).font_semibold().child("Floating Workspace")).child(div().truncate().text_size(11).text_color(t.muted).child("Live agent sessions"))).child(IconButton("orca-float-start-agent", "Start an agent", svg(PLUS_ICON).size(14).flex_none(), {
+	return h_flex().h(36).flex_none().px(12).gap(6).items_center().border_b(1).border_color(t.border).child(v_flex().flex_1().min_w(0).child(div().truncate().text_size(12).font_semibold().child("Floating Workspace")).child(div().truncate().text_size(11).text_color(t.muted).child("Live agent sessions"))).child(IconButton(FLOAT_WORKSPACE__START_AGENT_BUTTON_ID, "Start an agent", svg(PLUS_ICON).size(14).flex_none(), {
 		...headerButton(t),
-		onClick: () => openOverlay({
+		onActivate: () => openOverlay({
 			mod: NEW_MENU_MOD,
 			kind: "popup",
 			frame: "none",
-			width: NEW_MENU_WIDTH
+			width: 288
 		})
-	})).child(IconButton("orca-float-close", "Hide floating workspace", "×", {
+	})).child(IconButton(FLOAT_WORKSPACE__HIDE_BUTTON_ID, "Hide floating workspace", "×", {
 		...headerButton(t),
 		textSize: 14,
-		onClick: (_e, cx) => hide(cx)
+		onActivate: (_e, cx) => hide(cx)
 	}));
 }
-function listBar(count, t) {
+function agentListHeader(count, t) {
 	return h_flex().h(32).flex_none().items_center().pl(12).pr(6).border_b(1).border_color(t.border).bg(withAlpha(t.raised, LIST_BAR_ALPHA)).child(div().flex_1().min_w(0).truncate().text_size(12).font_semibold().child(`${count} agent${count === 1 ? "" : "s"}`));
 }
 var FloatWorkspace = class extends View {
+	timers = [];
 	open = false;
 	published = {
 		open: null,
@@ -171,13 +166,16 @@ var FloatWorkspace = class extends View {
 				taskCx.notify();
 			}
 		});
-		cx.timer.every(POLL_MS, (tickCx) => {
+		this.timers.push(cx.timer.every(FLOAT_WORKSPACE__POLL_INTERVAL_MS, (tickCx) => {
 			this.publish();
 			const now = agents().map((a) => `${a.address}:${a.status}`).join(",");
 			if (now === this.seen) return;
 			this.seen = now;
 			tickCx.notify();
-		});
+		}));
+	}
+	close() {
+		for (const timer of this.timers) timer.cancel();
 	}
 	setOpen(open, cx) {
 		if (this.open === open) return;
@@ -197,7 +195,7 @@ var FloatWorkspace = class extends View {
 	}
 	row(a, t) {
 		const mark = agentMark(a, t);
-		return h_flex().id(`float-agent-${a.address}`).h(24).w_full().min_w(0).flex_none().pl(12).pr(6).gap(4).items_center().text_size(11).line_height("11px").text_color(t.muted).cursor_pointer().hover((s) => s.bg(ROW_HOVER)).role("button").accessibility_label(rowLabel(a)).on_click(() => run(ACTION_FOCUS_AGENT, { terminal: a.address })).child(stateDot(a.status, t)).when(mark !== null, (el) => mark ? el.child(mark) : el).child(div().min_w(0).flex_1().truncate().child(title(a)));
+		return h_flex().id(`${FLOAT_WORKSPACE__AGENT_ID_PREFIX}${a.address}`).h(24).w_full().min_w(0).flex_none().pl(12).pr(6).gap(4).items_center().text_size(11).line_height(`${11}px`).text_color(t.muted).cursor_pointer().hover((s) => s.bg(ROW_HOVER)).role("button").accessibility_label(rowLabel(a)).on_click(() => run(ACTION_FOCUS_AGENT, { terminal: a.address })).child(stateDot(a.status, t)).when(mark !== null, (el) => mark ? el.child(mark) : el).child(div().min_w(0).flex_1().truncate().child(title(a)));
 	}
 	render() {
 		if (!this.open) return div();
@@ -209,7 +207,7 @@ var FloatWorkspace = class extends View {
 			newTab: chordOf(CHORD_ACTION_NEW_TAB),
 			toggle: chordOf(ACTION_TOGGLE)
 		};
-		return v_flex().id(MOD).w(width).h(height).min_h(0).overflow_hidden().text_color(t.foreground).child(header(t, hide)).child(v_flex().flex_1().min_h(0).when(list.length > 0, (el) => el.child(listBar(list.length, t)).child(v_flex().id("orca-float-list").flex_1().min_h(0).overflow_y_scrollbar().children(list.map((a) => this.row(a, t))))).when(list.length === 0, (el) => el.child(emptyState(t, chords, hide))));
+		return v_flex().id(MOD).w(width).h(height).min_h(0).overflow_hidden().text_color(t.foreground).child(header(t, hide)).child(v_flex().flex_1().min_h(0).when(list.length > 0, (el) => el.child(agentListHeader(list.length, t)).child(v_flex().id(FLOAT_WORKSPACE__WORKSPACE_LIST_ID).flex_1().min_h(0).overflow_y_scrollbar().children(list.map((a) => this.row(a, t))))).when(list.length === 0, (el) => el.child(emptyState(t, chords, hide))));
 	}
 };
 

@@ -99,7 +99,13 @@ if [ "$has_limits" = "1" ] && [ "$due" = "1" ]; then
       # delivers "<mod>.<command>" to that mod's nextCommand() (herdr.d.ts:79). The file above
       # stays as the fallback for when the window is closed.
       if command -v herdr-app >/dev/null 2>&1; then
-        herdr-app do orca-status-bar.refresh >/dev/null 2>&1 || :
+        app_home=${HERDR_APP_HOME:-$HOME/.config/herdr-app}
+        if [ -f "$app_home/mods/orca-bottom-status-bar/mod.json" ] &&
+          herdr-app do orca-bottom-status-bar.refresh >/dev/null 2>&1; then
+          :
+        else
+          herdr-app do orca-status-bar.refresh >/dev/null 2>&1 || :
+        fi
       fi
     fi
   fi

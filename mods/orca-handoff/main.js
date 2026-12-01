@@ -1,11 +1,13 @@
+import { HANDOFF__COPY_PROMPT_BUTTON_ID, HANDOFF__DIALOG_CLOSE_BUTTON_ID, HANDOFF__DIALOG_ID, HANDOFF__START_ACTION_BUTTON_ID, HANDOFF__TARGET_AGENT_SELECTION_ITEM_ID_PREFIX } from "./handoff-ids.js";
 import { copyText } from "./clip.js";
 import { DialogButton } from "./dialog-button.js";
 import { buildAgentSessionContinuationPrompt, buildAgentSessionForkPrompt } from "./transcript.js";
+import { HANDOFF__COPY_CLOSE_DELAY_MS } from "./context-handoff.js";
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { agents, closeOverlay, exec, hc, knownAgents, panes, props, run, spaces, theme } from "herdr";
 
-                                
+                                                       
 const AGENT_CATALOG = [
 	{
 		id: "claude",
@@ -48,7 +50,6 @@ const AGENT_CATALOG = [
 		run: ["aider"]
 	}
 ];
-const COPY_CLOSE_DELAY_MS = 600;
 const FORK_TAB_FALLBACK_NAME = "Session Fork";
 const overlayId = () => props()?.overlay;
 var HandoffDialog = class extends View {
@@ -162,7 +163,7 @@ var HandoffDialog = class extends View {
 		this.copied = true;
 		this.statusMessage = "Prompt copied to clipboard";
 		cx.notify();
-		cx.timer.after(COPY_CLOSE_DELAY_MS, () => {
+		cx.timer.after(600, () => {
 			closeOverlay(overlayId());
 		});
 	}
@@ -205,7 +206,7 @@ var HandoffDialog = class extends View {
 	render(_cx) {
 		const t = theme();
 		const isFork = this.action === "fork";
-		return v_flex().id("orca-handoff-dialog").track_focus(this.handle).w_full().p(16).gap(12).bg(t.popover).border(1).border_color(t.border).rounded(12).text_size(13).on_key_down((e, cx) => {
+		return v_flex().id(HANDOFF__DIALOG_ID).track_focus(this.handle).w_full().p(16).gap(12).bg(t.popover).border(1).border_color(t.border).rounded(12).text_size(13).on_key_down((e, cx) => {
 			if (e.key === "escape") closeOverlay(overlayId());
 			else if (e.key === "enter" && !this.loading && !this.busy) this.startAction(isFork, cx);
 		}).children([
@@ -224,7 +225,7 @@ var HandoffDialog = class extends View {
 		const title = isFork ? "Fork Agent Session" : "Hand off to another agent";
 		const description = isFork ? "Create an independent session fork with captured context from this terminal." : "Start a fresh Agent session from this stopping point. The original session stays unchanged.";
 		const iconName = isFork ? "git-fork" : "message-square-plus";
-		return h_flex().w_full().items_start().justify_between().child(v_flex().gap(3).child(h_flex().gap(8).items_center().child(svg(sharedAsset(`mods/orca-handoff/${iconName}.svg`)).size(16).text_color(t.foreground)).child(div().font_semibold().text_size(14).text_color(t.foreground).child(title))).child(div().text_size(11).text_color(t.muted).child(description))).child(div().id("dialog-close").size(20).rounded(4).flex().items_center().justify_center().cursor_pointer().hover((s) => s.bg(t.hover)).on_click(() => closeOverlay(overlayId())).child(svg("mods/orca-assets/x--orca-context-menu.svg").size(12).text_color(t.muted)));
+		return h_flex().w_full().items_start().justify_between().child(v_flex().gap(3).child(h_flex().gap(8).items_center().child(svg(sharedAsset(`mods/orca-handoff/${iconName}.svg`)).size(16).text_color(t.foreground)).child(div().font_semibold().text_size(14).text_color(t.foreground).child(title))).child(div().text_size(11).text_color(t.muted).child(description))).child(div().id(HANDOFF__DIALOG_CLOSE_BUTTON_ID).size(20).rounded(4).flex().items_center().justify_center().cursor_pointer().hover((s) => s.bg(t.hover)).on_click(() => closeOverlay(overlayId())).child(svg("mods/orca-assets/x--orca-context-menu.svg").size(12).text_color(t.muted)));
 	}
 	metadataCard(t) {
 		return v_flex().w_full().p(10).gap(4).rounded(6).border(1).border_color(t.border).bg(t.background).children([h_flex().w_full().justify_between().items_center().child(h_flex().gap(6).items_center().child(div().font_medium().text_size(12).text_color(t.foreground).child(this.paneTitle || "Active Terminal")).child(div().text_size(11).text_color(t.muted).child(`· ${this.sourceAgent}`))).child(div().text_size(11).text_color(t.muted).child(this.loading ? "Capturing transcript…" : `${this.capturedText.length} chars`)), div().text_size(11).text_color(t.muted).truncate().child(this.cwd || "Working directory: (not set)")]);
@@ -232,7 +233,7 @@ var HandoffDialog = class extends View {
 	agentPicker(t) {
 		return v_flex().gap(6).child(div().text_size(11).font_medium().text_color(t.muted).child("Target Agent")).child(h_flex().w_full().gap(6).flex_wrap().children((this.agentCatalog ?? AGENT_CATALOG).map((agent, i) => {
 			const selected = this.selectedAgentIndex === i;
-			return div().id(`agent-opt-${agent.id}`).px(8).py(4).rounded(5).border(1).border_color(selected ? t.foreground : t.border).bg(selected ? t.selected : t.background).text_color(selected ? t.foreground : t.muted).cursor_pointer().hover((s) => s.bg(t.hover)).on_click((_e, cx) => {
+			return div().id(`${HANDOFF__TARGET_AGENT_SELECTION_ITEM_ID_PREFIX}${agent.id}`).px(8).py(4).rounded(5).border(1).border_color(selected ? t.foreground : t.border).bg(selected ? t.selected : t.background).text_color(selected ? t.foreground : t.muted).cursor_pointer().hover((s) => s.bg(t.hover)).on_click((_e, cx) => {
 				this.selectedAgentIndex = i;
 				cx.notify();
 			}).child(div().text_size(11).font_medium().child(agent.name));
@@ -246,7 +247,7 @@ var HandoffDialog = class extends View {
 		return isFork ? "Start Fork" : "Start Session";
 	}
 	actionFooter(t, isFork) {
-		return h_flex().w_full().mt(8).items_center().justify_end().gap(8).children([DialogButton("btn-copy-prompt", this.copied ? "Copied!" : "Copy Prompt", {
+		return h_flex().w_full().mt(8).items_center().justify_end().gap(8).children([DialogButton(HANDOFF__COPY_PROMPT_BUTTON_ID, this.copied ? "Copied!" : "Copy Prompt", {
 			t,
 			h: 28,
 			px: 10,
@@ -254,8 +255,8 @@ var HandoffDialog = class extends View {
 			hoverBg: t.hover,
 			name: "Copy prompt",
 			icon: svg("mods/orca-assets/copy.svg").size(12).text_color(t.foreground),
-			onClick: (_e, cx) => void this.copyCurrentPrompt(cx)
-		}), DialogButton("btn-start-action", this.startLabel(isFork), {
+			onActivate: (_e, cx) => void this.copyCurrentPrompt(cx)
+		}), DialogButton(HANDOFF__START_ACTION_BUTTON_ID, this.startLabel(isFork), {
 			t,
 			h: 28,
 			px: 12,
@@ -263,7 +264,7 @@ var HandoffDialog = class extends View {
 			color: t.background,
 			medium: true,
 			hoverOpacity: .9,
-			onClick: (_e, cx) => this.startAction(isFork, cx)
+			onActivate: (_e, cx) => this.startAction(isFork, cx)
 		})]);
 	}
 };

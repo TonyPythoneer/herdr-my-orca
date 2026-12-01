@@ -1,165 +1,176 @@
-// Derived from Herdr App's defaults/mods/tabs/main.js (Apache-2.0, Copyright Herdr App authors).
-// Modified for herdr-orca; see LICENSE and NOTICE.
+import { HEADER__ACTIVE_TAB_BOTTOM_CURVE_ID_PREFIX, HEADER__CLOSE_WINDOW_BUTTON_ID, HEADER__LEFT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID, HEADER__MAXIMIZE_WINDOW_BUTTON_ID, HEADER__MINIMIZE_WINDOW_BUTTON_ID, HEADER__NEW_TAB_MENU_TRIGGER_ID, HEADER__PANE_DROP_TAB_BAR_INDICATOR_ID, HEADER__RIGHT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID, HEADER__TAB_BAR_LIST_ID, HEADER__TAB_BAR_VIEWPORT_ID, HEADER__TAB_SCROLL_END_BUTTON_ID, HEADER__TAB_SCROLL_START_BUTTON_ID, HEADER__TITLEBAR_COLLAPSE_BUTTON_ID_PREFIX, HEADER__UNIFIED_GAP_ID } from "./header-ids.js";
+import { IconButton } from "./icon-button.js";
+import { find, layoutTree, toggleLeft, zoomOf } from "./header-layout.js";
+import { TAB_BAR__SLIDE_MS } from "./tab-bar.js";
+import { handleMouseDown, renderTabItem, tint } from "./tab-item.js";
 import { div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { layout, openOverlay, panes, run, settings } from "herdr";
-import { find, toggleLeft } from "./header-layout.js";
-import { renderTabItem, stop, tint, TAB_STRIP_SLIDE_MS } from "./tab-item.js";
-import { IconButton } from "./icon-button.js";
+import { openOverlay, panes, run } from "herdr";
 
-export function addSidebarToggle(row, view, { t, sidebar, w, leftPad }) {
-  // .sidebar-toggle (main.css:1213-1230) — padding 4px 8px around a 16px glyph = 32x24,
-  // radius 4, muted, hover --accent. .window-controls-btn (main.css:1145-1168) — 46x36,
-  // square, muted, hover --accent, close hover #c42b1c.
-  // TitlebarLeftControls.tsx:74-88 — Orca has ONE sidebar toggle, at the LEFT of the titlebar. This
-  // header spans the sidebar too, so it draws that toggle always. Its glyph names what the click does
-  // (`PanelLeftClose` while the column is open, `PanelLeftOpen` while it is hidden), and the label follows it.
-  const sidebarToggle = (glyph, action, ml, label) => IconButton("sidebar-toggle", label, glyph,
-    { t, w: 32, h: 24, radius: 8, tooltip: label, hoverBg: tint(t.foreground, 0.1), onClick: action })
-    .ml(ml).mr(4).on_mouse_down("left", stop);
-  return row
-    // Same x (75, or 8 in full screen) in every state so the button does not jump on collapse.
-    .child(sidebarToggle(svg(sharedAsset(`mods/orca-header/panel-left-${sidebar?.hidden ? "open" : "close"}.svg`)).size(16), (_e, ecx) => {
-      // Same route as the `toggle-sidebar` command: the render consumes the flag with a live render
-      // context. The `cx` captured by this render is dead once the click arrives.
-      view.wantToggle = (view.wantToggle ?? 0) + 1;
-      ecx.notify();
-    }, toggleLeft(w, leftPad), sidebar?.hidden ? "Expand sidebar" : "Collapse sidebar"))
-    // The tab strip starts on the card's left edge, i.e. at the sidebar's right edge
-    // (or right after the toggle while the sidebar is hidden, or narrower than that).
-    .when(!sidebar?.hidden, el => {
-      const zoom = settings()?.zoom || 1;
-      const toggleRight = toggleLeft(w) + 36;
-      return el.child(div().id("unified-gap").w(Math.max(0, (sidebar?.size?.px ?? 0) / zoom - toggleRight)).h(1).flex_none());
-    });
-}
-
-export function addTabTrack(row, view, frame) {
-  const { t, geometry, shown } = frame;
-  // Orca's chevrons (`tab-bar-surface.tsx:124-146`, `:189-211`): a ghost 20x24 button around a
-  // 14px `ChevronLeft/Right`, shown only while the track overflows and disabled only at that end.
-  // The 14px gutter beside each arrow lets an active edge fillet clear the clipped viewport.
-  const tabScrollButton = (direction, disabled) => {
-    const label = direction === "start" ? "Scroll tabs left" : "Scroll tabs right";
-    const glyph = sharedAsset(`mods/orca-header/chevron-${direction === "start" ? "left" : "right"}.svg`);
-    return IconButton(`tab-scroll-${direction}`, label, svg(glyph).size(14).flex_none(),
-      { t, w: 20, h: 24, radius: 8, tooltip: label, disabled, hoverBg: tint(t.foreground, 0.1),
-        onClick: (_e, cx) => { if (!disabled) view.scrollTabStrip(direction, cx); } })
-      .when(direction === "start", el => el.ml(2).mr(16)).when(direction === "end", el => el.ml(16).mr(2))
-      .when(!disabled, el => el.on_mouse_down("left", stop));
-  };
-  const item = (tab, index, mode) => renderTabItem(view, frame, tab, index, mode);
-  const edgeFillet = (side, tab) => div().id(`tab-active-${side}-${tab.id}`).w(14).h_full().flex_none().relative()
-    .when(side === "left", el => el.ml(-14)).when(side === "right", el => el.mr(-14))
-    .child(div().absolute().bottom(0).size(14).overflow_hidden()
-      .child(div().absolute().top(-28).when(side === "left", el => el.left(-28)).when(side === "right", el => el.left(-14))
-        .size(56).rounded_full().border(14).border_color(t.background)));
-  return row
-    // Orca hides the strip's native scrollbar (`tab-bar-surface.tsx:164-175`) and paints only
-    // its 3px hover thumb (`TabStripScrollIndicator.tsx:196-215`), which Herdr has no
-    // primitive for — so no scrollbar is painted and no thumb is faked. The wheel scrolls the
-    // strip (`wheelTabStrip`): Orca does not switch tabs on wheel.
-    // `tab-bar-surface.tsx:164-170` — the strip is `w-max … max-w-full shrink`: content-wide,
-    // never stretched, so the `+` that follows it sits directly after the last tab. It shrinks
-    // (and scrolls) once the tabs outgrow the row, so the `+` and the right-sidebar toggle stay visible.
-    //
-    // The viewport clips; the track inside it holds every tab in order at its measured width,
-    // shifted by the strip's own scroll offset. The active tab is drawn twice only while it is
-    // pinned — its slot in the track (unpainted, but still holding the width) and the overlay at
-    // the clamped left — which is what keeps `contentWidth` and the scroll limits independent of
-    // the dock (§4). The arrows sit outside this box, so the pinned tab can never slide under them.
-    .when(geometry.arrows.hasOverflow, el => el.child(tabScrollButton("start", geometry.arrows.leftDisabled).id("tab-scroll-start").relative()))
-    .when(geometry.arrows.hasOverflow && geometry.activeTab && geometry.slot.visualLeft <= 1, el => el.child(edgeFillet("left", geometry.activeTab)))
-    .child(div().id("tab-viewport").relative().flex_shrink(1).min_w(0).h_full().overflow_hidden()
-      .on_size_change((size, cx) => {
-        if (Math.abs(size.width - view.viewportWidth) < 0.5) return;
-        view.viewportWidth = size.width;
-        cx.notify();
-      })
-      .on_scroll_wheel((e, cx) => view.wheelTabStrip(e, cx))
-      .child(h_flex().id("tab-track").relative().left(-view.scrollX).h_full().items_center().gap(0).flex_none()
-        .when(view.sliding(), el => el.transition("left", { duration: TAB_STRIP_SLIDE_MS, easing: "ease-out" }))
-        .children(shown.map((c, i) => item(c, i, { hidden: geometry.docked && i === geometry.activeIndex }))))
-      .when(geometry.docked, el => el.child(item(geometry.activeTab, geometry.activeIndex, { overlay: { ...geometry.slot, width: geometry.activeWidth }, sliding: view.sliding() }))))
-    .when(geometry.activeTab && geometry.slot.visualLeft + geometry.activeWidth >= geometry.slot.viewportWidth - 1, el =>
-      el.child(edgeFillet("right", geometry.activeTab)))
-    .when(geometry.arrows.hasOverflow, el => el.child(tabScrollButton("end", geometry.arrows.rightDisabled).id("tab-scroll-end").relative()));
-}
-
-export function addEndControls(row, view, { t, paneDrag, shown, w }) {
-  // tab-bar-surface.tsx:221-227 — `ml-2 my-auto flex h-7 w-7 shrink-0 items-center
-  // justify-center rounded-md text-muted-foreground hover:bg-accent/50 hover:text-foreground`,
-  // holding a Lucide `Plus` at `w-3.5 h-3.5` (14px). It is a DropdownMenuTrigger, not a bare
-  // action: it opens the new-tab menu, which `orca-tab-dropdown` provides.
-  // `rounded-md` resolves to 8px, not 6: --radius .625rem x .8 (main.css:175,195).
-  const tabNew = (action) => IconButton("tab-new", "New tab", svg("mods/orca-assets/plus--orca-header.svg").size(14).flex_none(),
-    { t, size: 28, radius: "full", tooltip: "New tab", hoverBg: tint(t.foreground, 0.1), onClick: action })
-    .ml(8).on_mouse_down("left", (e, cx) => { view.plusBounds = e.bounds; stop(e, cx); });
-  const winBtn = (id, label, glyph, action, close) => IconButton(id, label, glyph,
-    { t, w: 46, h: "full", radius: null, tooltip: label, hoverBg: close ? "#c42b1c" : tint(t.foreground, 0.1),
-      hoverFg: close ? "#ffffff" : t.foreground, onClick: action })
-    .on_mouse_down("left", stop);
-  // Keep the right-sidebar toggle in the tab header in both states, like the left-sidebar toggle.
-  // The glyph names the action: open when hidden, close when visible.
-  const panelHidden = Boolean(find(layout(), "panel")?.hidden);
-  const panelLabel = panelHidden ? "Expand right sidebar" : "Collapse right sidebar";
-  const panelToggle = (action) => IconButton("panel-toggle", panelLabel,
-    svg(panelHidden ? "mods/orca-assets/panel-right-open.svg" : "mods/orca-assets/panel-right-close--orca-right-sidebar-header.svg").size(16),
-    { t, w: 32, h: 24, radius: 8, tooltip: panelLabel, hoverBg: tint(t.foreground, 0.1), onClick: action })
-    .mr(8).on_mouse_down("left", stop);
-  return row
-    // Orca terminal-tab-strip-drop-target.ts:39-52 — visual drop indicator when a pane is dragged to the tab strip.
-    .when(Boolean(paneDrag?.inTabStrip), el =>
-      el.child(
-        h_flex()
-          .id("pane-drop-strip-indicator")
-          .h(28)
-          .px(8)
-          .ml(4)
-          .items_center()
-          .justify_center()
-          .rounded(6)
-          .border_2()
-          .border_color("#3b82f6")
-          .bg("#3b82f626")
-          .child(div().text_size(12).font_medium().text_color(t.foreground).child("+ Move to Tab"))
-      )
-    )
-    // tab-bar-surface.tsx:232 — the create menu is `w-72` (288).
-    .child(tabNew(() => openOverlay({ mod: "orca-tab-dropdown", kind: "popup", frame: "none", width: 288, at: view.newMenuAt() })).id("tab-new").relative())
-    .child(div().flex_1())
-    // TitlebarMainStrip.tsx:58-69 — the single-tab case gets a `Minimize2`
-    // (`showTitlebarExpandButton` = `!hasTabBar && effectiveActiveTabExpanded`,
-    // use-app-chrome-layout.ts:129; hasTabBar is `tabCount >= 2`). `.titlebar-icon-button` is
-    // 4px padding around a 14px glyph with `mr-2`, radius 4 (main.css:1288-1313).
-    .when(shown.length === 1 && shown[0].zoomed, el => el.child(IconButton("titlebar-collapse", "Collapse pane",
-      svg("mods/orca-assets/minimize-2--orca-header.svg").size(14),
-      { t, size: 22, radius: "full", tooltip: "Collapse pane", hoverBg: tint(t.foreground, 0.1),
-        onClick: () => {
-          const z = (panes() ?? []).find(p => p.tab === shown[0].id && p.zoomed);
-          if (z) run("pane.zoom", { pane: z.pane });
-        } })
-      .mr(8).on_mouse_down("left", stop)))
-    // Keep one right-sidebar toggle in the tab header for both open and closed states.
-    .child(panelToggle((_e, cx) => { view.wantPanelToggle = (view.wantPanelToggle ?? 0) + 1; cx.notify(); }))
-    // WindowControls.tsx:27-30,42-49,60-67 — Orca replaces native chrome on Linux and Windows
-    // with the same 10x10 SVG paths; only macOS keeps its traffic lights. Herdr reports
-    // `buttons: false` here (the compositor owns decorations) but draws none of its own, so
-    // the strip is the only place these actions exist — draw them on every non-macOS window.
-    .when(w.platform !== "macos", el => el.child(h_flex().h_full().items_center()
-      .child(winBtn("minimize", "Minimize", svg("mods/orca-assets/win-min.svg").size(10), () => run("window.minimize"), false))
-      .child(winBtn("maximize", "Maximize", svg(sharedAsset(`mods/orca-header/${w.maximized ? "win-restore" : "win-max"}.svg`)).size(10), () => run("window.maximize"), false))
-      .child(winBtn("close-window", "Close window", svg("mods/orca-assets/win-close.svg").size(10), () => run("window.close"), true))));
-}
-
-const SHARED_ASSET_PATHS = Object.freeze({
-  "mods/orca-header/chevron-left.svg": "mods/orca-assets/chevron-left--orca-header.svg",
-  "mods/orca-header/chevron-right.svg": "mods/orca-assets/chevron-right--orca-header.svg",
-  "mods/orca-header/close.svg": "mods/orca-assets/close--orca-header.svg",
-  "mods/orca-header/git-branch.svg": "mods/orca-assets/git-branch--orca-header.svg",
-  "mods/orca-header/minimize-2.svg": "mods/orca-assets/minimize-2--orca-header.svg",
-  "mods/orca-header/plus.svg": "mods/orca-assets/plus--orca-header.svg"
-});
+                                           
+const SHARED_ASSET_PATHS = {
+	"mods/orca-header/chevron-left.svg": "mods/orca-assets/chevron-left--orca-header.svg",
+	"mods/orca-header/chevron-right.svg": "mods/orca-assets/chevron-right--orca-header.svg",
+	"mods/orca-header/close.svg": "mods/orca-assets/close--orca-header.svg",
+	"mods/orca-header/git-branch.svg": "mods/orca-assets/git-branch--orca-header.svg",
+	"mods/orca-header/minimize-2.svg": "mods/orca-assets/minimize-2--orca-header.svg",
+	"mods/orca-header/plus.svg": "mods/orca-assets/plus--orca-header.svg"
+};
 function sharedAsset(path) {
-  return SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
+	return SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
 }
+function addSidebarToggle(row, view, { t, sidebar, w, leftPad }) {
+	const label = sidebar?.hidden ? "Expand sidebar" : "Collapse sidebar";
+	const glyph = svg(sharedAsset(`mods/orca-header/panel-left-${sidebar?.hidden ? "open" : "close"}.svg`)).size(16);
+	const toggle = IconButton(HEADER__LEFT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID, label, glyph, {
+		t,
+		w: 32,
+		h: 24,
+		radius: 8,
+		tooltip: label,
+		hoverBg: tint(t.foreground, .1),
+		onActivate: (_e, ecx) => {
+			view.wantToggle = (view.wantToggle ?? 0) + 1;
+			ecx.notify();
+		}
+	}).ml(toggleLeft(w, leftPad)).mr(4).on_mouse_down("left", handleMouseDown);
+	return row.child(toggle).when(!sidebar?.hidden, (el) => {
+		const zoom = zoomOf();
+		const toggleRight = toggleLeft(w) + 36;
+		return el.child(div().id(HEADER__UNIFIED_GAP_ID).w(Math.max(0, (sidebar?.size?.px ?? 0) / zoom - toggleRight)).h(1).flex_none());
+	});
+}
+function tabScrollButton(view, t, direction, disabled) {
+	const label = direction === "start" ? "Scroll tabs left" : "Scroll tabs right";
+	const glyph = sharedAsset(`mods/orca-header/chevron-${direction === "start" ? "left" : "right"}.svg`);
+	return IconButton(direction === "start" ? HEADER__TAB_SCROLL_START_BUTTON_ID : HEADER__TAB_SCROLL_END_BUTTON_ID, label, svg(glyph).size(14).flex_none(), {
+		t,
+		w: 20,
+		h: 24,
+		radius: 8,
+		tooltip: label,
+		disabled,
+		hoverBg: tint(t.foreground, .1),
+		onActivate: (_e, cx) => {
+			if (!disabled) view.scrollTabBar(direction, cx);
+		}
+	}).when(direction === "start", (el) => el.ml(2).mr(16)).when(direction === "end", (el) => el.ml(16).mr(2)).when(!disabled, (el) => el.on_mouse_down("left", handleMouseDown));
+}
+function tabBarList(view, frame) {
+	const { geometry, shown } = frame;
+	return h_flex().id(HEADER__TAB_BAR_LIST_ID).relative().left(-view.scrollX).h_full().items_center().gap(0).flex_none().when(view.sliding(), (el) => el.transition("left", {
+		duration: 150,
+		easing: "ease-out"
+	})).children(shown.map((tab, index) => renderTabItem(view, frame, tab, index, { hidden: geometry.docked && index === geometry.activeIndex })));
+}
+function tabBarViewport(view, frame) {
+	const { geometry } = frame;
+	const item = (tab, index, mode) => renderTabItem(view, frame, tab, index, mode);
+	return div().id(HEADER__TAB_BAR_VIEWPORT_ID).relative().flex_shrink(1).min_w(0).h_full().overflow_hidden().on_size_change((size, cx) => {
+		if (Math.abs(size.width - view.viewportWidth) < .5) return;
+		view.viewportWidth = size.width;
+		cx.notify();
+	}).on_scroll_wheel((e, cx) => view.wheelTabBar(e, cx)).child(tabBarList(view, frame)).when(geometry.docked, (el) => el.child(item(geometry.activeTab, geometry.activeIndex, {
+		overlay: {
+			...geometry.slot,
+			width: geometry.activeWidth
+		},
+		sliding: view.sliding()
+	})));
+}
+function activeTabBottomCurve(side, tab, t) {
+	return div().id(`${HEADER__ACTIVE_TAB_BOTTOM_CURVE_ID_PREFIX}${side}-${tab.id}`).w(14).h_full().flex_none().relative().when(side === "left", (el) => el.ml(-14)).when(side === "right", (el) => el.mr(-14)).child(div().absolute().bottom(0).size(14).overflow_hidden().child(div().absolute().top(-28).when(side === "left", (el) => el.left(-28)).when(side === "right", (el) => el.left(-14)).size(56).rounded_full().border(14).border_color(t.background)));
+}
+function addTabTrack(row, view, frame) {
+	const { t, geometry } = frame;
+	const hasLeftActiveTabBottomCurve = geometry.arrows.hasOverflow && Boolean(geometry.activeTab) && geometry.slot.visualLeft <= 1;
+	const hasRightActiveTabBottomCurve = Boolean(geometry.activeTab) && geometry.slot.visualLeft + geometry.activeWidth >= geometry.slot.viewportWidth - 1;
+	return row.when(geometry.arrows.hasOverflow, (el) => el.child(tabScrollButton(view, t, "start", geometry.arrows.leftDisabled).id(HEADER__TAB_SCROLL_START_BUTTON_ID).relative())).when(hasLeftActiveTabBottomCurve, (el) => el.child(activeTabBottomCurve("left", geometry.activeTab, t))).child(tabBarViewport(view, frame)).when(hasRightActiveTabBottomCurve, (el) => el.child(activeTabBottomCurve("right", geometry.activeTab, t))).when(geometry.arrows.hasOverflow, (el) => el.child(tabScrollButton(view, t, "end", geometry.arrows.rightDisabled).id(HEADER__TAB_SCROLL_END_BUTTON_ID).relative()));
+}
+function addEndControls(row, view, { t, paneDrag, shown, w }) {
+	const tabNew = (action) => IconButton(HEADER__NEW_TAB_MENU_TRIGGER_ID, "New tab", svg("mods/orca-assets/plus--orca-header.svg").size(14).flex_none(), {
+		t,
+		size: 28,
+		radius: "full",
+		tooltip: "New tab",
+		hoverBg: tint(t.foreground, .1),
+		onActivate: action
+	}).ml(8).on_mouse_down("left", (e, cx) => {
+		view.plusBounds = e.bounds;
+		handleMouseDown(e, cx);
+	});
+	return row.when(Boolean(paneDrag?.inTabBar), (el) => el.child(dropIndicator(t))).child(tabNew(() => openOverlay({
+		mod: "orca-tab-dropdown",
+		kind: "popup",
+		frame: "none",
+		width: 288,
+		at: view.newMenuAt()
+	})).id(HEADER__NEW_TAB_MENU_TRIGGER_ID).relative()).child(div().flex_1()).when(shown.length === 1 && shown[0].zoomed, (el) => el.child(collapseButton(t, shown[0]))).child(panelToggle(view, t)).when(w.platform !== "macos", (el) => el.child(windowControls(t, w)));
+}
+function dropIndicator(t) {
+	return h_flex().id(HEADER__PANE_DROP_TAB_BAR_INDICATOR_ID).h(28).px(8).ml(4).items_center().justify_center().rounded(6).border_2().border_color("#3b82f6").bg("#3b82f626").child(div().text_size(12).font_medium().text_color(t.foreground).child("+ Move to Tab"));
+}
+function collapseButton(t, tab) {
+	return IconButton(`${HEADER__TITLEBAR_COLLAPSE_BUTTON_ID_PREFIX}${tab.id}`, "Collapse pane", svg("mods/orca-assets/minimize-2--orca-header.svg").size(14), {
+		t,
+		size: 22,
+		radius: "full",
+		tooltip: "Collapse pane",
+		hoverBg: tint(t.foreground, .1),
+		onActivate: () => {
+			const z = (panes() ?? []).find((p) => p.tab === tab.id && p.zoomed);
+			if (z) run("pane.zoom", { pane: z.pane });
+		}
+	}).mr(8).on_mouse_down("left", handleMouseDown);
+}
+function panelToggle(view, t) {
+	const panelHidden = Boolean(find(layoutTree(), "right-sidebar")?.hidden);
+	const panelLabel = panelHidden ? "Expand right sidebar" : "Collapse right sidebar";
+	return IconButton(HEADER__RIGHT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID, panelLabel, svg(panelHidden ? "mods/orca-assets/panel-right-open.svg" : "mods/orca-assets/panel-right-close--orca-right-sidebar-header.svg").size(16), {
+		t,
+		w: 32,
+		h: 24,
+		radius: 8,
+		tooltip: panelLabel,
+		hoverBg: tint(t.foreground, .1),
+		onActivate: (_e, cx) => {
+			view.wantPanelToggle = (view.wantPanelToggle ?? 0) + 1;
+			cx.notify();
+		}
+	}).mr(8).on_mouse_down("left", handleMouseDown);
+}
+function windowControls(t, w) {
+	return h_flex().h_full().items_center().child(windowControlButton(t, {
+		id: HEADER__MINIMIZE_WINDOW_BUTTON_ID,
+		label: "Minimize",
+		glyph: svg("mods/orca-assets/win-min.svg").size(10),
+		action: () => run("window.minimize"),
+		close: false
+	})).child(windowControlButton(t, {
+		id: HEADER__MAXIMIZE_WINDOW_BUTTON_ID,
+		label: "Maximize",
+		glyph: svg(sharedAsset(`mods/orca-header/${w.maximized ? "win-restore" : "win-max"}.svg`)).size(10),
+		action: () => run("window.maximize"),
+		close: false
+	})).child(windowControlButton(t, {
+		id: HEADER__CLOSE_WINDOW_BUTTON_ID,
+		label: "Close window",
+		glyph: svg("mods/orca-assets/win-close.svg").size(10),
+		action: () => run("window.close"),
+		close: true
+	}));
+}
+function windowControlButton(t, { id, label, glyph, action, close }) {
+	return IconButton(id, label, glyph, {
+		t,
+		w: 46,
+		h: "full",
+		radius: null,
+		tooltip: label,
+		hoverBg: close ? "#c42b1c" : tint(t.foreground, .1),
+		hoverFg: close ? "#ffffff" : t.foreground,
+		onActivate: action
+	}).on_mouse_down("left", handleMouseDown);
+}
+
+export { addEndControls, addSidebarToggle, addTabTrack };

@@ -110,6 +110,8 @@ function validateLayouts(
 export function validateConfig({ trackedPaths, readText }: ConfigSource): ConfigValidation {
   const tracked = new Set(trackedPaths);
   const errors: string[] = [];
+  for (const path of matching(tracked, /^src\/mods\//))
+    errors.push(`${path}: src/mods MUST NOT exist; place sources under their semantic owner`);
   const parsed = parseJson(tracked, readText, errors);
   const manifests = validateManifests(tracked, parsed, errors);
   validateObjects(tracked, parsed, errors);

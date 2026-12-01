@@ -1,34 +1,82 @@
-# Naming: what you see, what the code calls it
+# Naming and UI discovery
 
-Say the words in the first column to a person or an AI and they land on the right mod, layout node and file.
-Mod names follow `orca-<screen area>-<what it draws>`. Layout node ids are older and shorter; the third column maps them.
+[Binding rules](../AGENTS.md) · [Owner vocabulary #38](https://github.com/TonyPythoneer/herdr-my-orca/issues/38) · [Historical mappings](https://github.com/TonyPythoneer/herdr-my-orca/blob/3d7714190d393ed4079f4b0139b07d52f90eb137/docs/naming.md). Target names ≠ completed migration.
 
-| What you see                                                                                       | Mod (`mods/…`)                                                                     | Layout node id                               | Notes                                                                                                                   |
-| -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| The header across the top (tabs, sidebar and right-sidebar toggles, window buttons, "Back to app") | `orca-header`                                                                      | `tabs`                                       | Commands: `orca-header.toggle-sidebar`, `orca-header.toggle-panel`, `orca-header.new-tab`, `orca-header.agent-settings` |
-| Left sidebar: search, Tasks row, Projects header                                                   | `orca-sidebar-top`                                                                 | `nav-top`                                    |                                                                                                                         |
-| Left sidebar: the project / workspace list and the agent rail                                      | `orca-sidebar-projects`                                                            | `projects`                                   | "workspace", "space" and "worktree" are Herdr/Orca words for the rows in it                                             |
-| Terminal pane title bar (split and close buttons)                                                  | `orca-pane-header`                                                                 | pane `header` of `main-terminals`            | A **pane** is one terminal; not the right sidebar                                                                       |
-| Right sidebar (the whole column)                                                                   | `orca-right-sidebar-header` draws the view switcher; `orca-header` owns its toggle | `panel`, `panel-head`, `panel-body`          | The UI says "right sidebar"; the node ids still say `panel`                                                             |
-| Right sidebar › Explorer                                                                           | `orca-files`                                                                       | `files`                                      |                                                                                                                         |
-| Right sidebar › Agents (live agents and session history)                                           | `orca-right-sidebar-agents`                                                        | `agent-sessions`                             | Not the Agent Settings page                                                                                             |
-| Right sidebar › Source Control                                                                     | `orca-changes`                                                                     | `changes`                                    |                                                                                                                         |
-| Right sidebar › Attached worktrees, PR Checks, Checks, Ports                                       | `orca-right-sidebar-placeholders`                                                  | `workspaces`, `pr-checks`, `checks`, `ports` | Placeholders for tabs Herdr lacks; this Ports tab is **not** the bottom-bar Ports button                                |
-| Centre: Agent Settings page ("Global Agent Settings") and Model providers page                     | `orca-agent-settings`                                                              | `main-agents`, `main-providers`              | The footer's **Agents** button opens it. Data: `agent-manager.json`, `agent-config.json`                                |
-| Centre: Tasks page                                                                                 | `orca-tasks`                                                                       | `main-tasks`                                 |                                                                                                                         |
-| Centre: Welcome page, Diff pane                                                                    | `orca-landing`, `orca-diff`                                                        | `main-landing`                               |                                                                                                                         |
-| Bottom bar, leftmost buttons (Agents, Model providers, Tasks, Settings, Help)                      | `orca-status-footer`                                                               | `status-footer`                              | Also runs the task scheduler (`scheduler.js`): only a block that is always on screen starts at launch                   |
-| Bottom bar: usage, updates, float toggle                                                           | `orca-status-bar`                                                                  | `status-bar`                                 |                                                                                                                         |
-| Bottom bar: Ports button and popover                                                               | `orca-status-ports`                                                                | `status-ports`                               |                                                                                                                         |
-| Floating workspace (Ctrl+Alt+A)                                                                    | `orca-float-workspace`                                                             | float `float-workspace`                      |                                                                                                                         |
-| Right-click menu                                                                                   | `orca-context-menu`                                                                | root `terminal_menu`                         |                                                                                                                         |
-| `+` menu, Split Terminal menu                                                                      | `orca-tab-dropdown`, `orca-split-menu`                                                 | popups                                       |                                                                                                                         |
-| Agent options flyout beside an agent row                                                           | `orca-agent-flyout`                                                                | popup                                        |                                                                                                                         |
-| Dialogs: confirm, handoff, worktree                                                                | `orca-confirm`, `orca-handoff`, `orca-worktree`                                    | popups                                       |                                                                                                                         |
+## Anatomy
 
-Three things the UI calls "Agents" or "Ports" are different on purpose; always say which one:
+Classify actual native behavior; no invented anatomy/framework. Execute a command: Button, IconButton, MenuItem; Choose one value: Select, RadioGroup; Choose multiple values: CheckboxGroup; Text input with value selection: Combobox; Anchored complex content: Popover; Grouped actions: Toolbar; Expandable content: CollapsibleRoot, CollapsibleTrigger, CollapsiblePanel; Boolean track/thumb: SwitchRoot, SwitchTrack, SwitchThumb; Pressable state without track/thumb: Toggle, ToggleGroup; Context-dependent commands: ContextMenu; Short hover hint / rich content: Tooltip / HoverCard; Scrollable content: ScrollArea, Viewport, Scrollbar, Thumb.
 
-- **Agents button (bottom bar)** → Agent Settings page. **Agents tab (right sidebar)** → live agents and history. **Agent rail (left sidebar)** → the per-agent shortcuts in the projects list.
-- **Ports button (bottom bar)** → `orca-status-ports`. **Ports tab (right sidebar)** → placeholder.
+## Runtime map
 
-Stored data keeps its original names on purpose, so nothing the person saved is lost: `agent-config.json`, `agent-manager.json`, and the `localStorage` / shared keys such as `projects.saved.v1`.
+UI → deployed Mod → layout ID (legacy runtime names; locate source via AGENTS discovery).
+
+- The header across the top (tabs, sidebar and right-sidebar toggles, window buttons, "Back to app") → `orca-header` → `tabs`; Commands: `orca-header.toggle-sidebar`, `orca-header.toggle-panel`, `orca-header.new-tab`, `orca-header.agent-settings`
+- Left sidebar: search, Tasks row, Projects header → `orca-workspace-settings` → `sidebar-top`
+- Left sidebar: the project / workspace list and the agent rail → `orca-sidebar-projects` → `projects`; "workspace", "space" and "worktree" are Herdr/Orca words for the rows in it
+- Terminal pane title bar (split and close buttons) → `orca-pane-header` → pane `header` of `terminals`; A **pane** is one terminal; not the right sidebar
+- Right sidebar (the whole column) → `orca-right-sidebar-header` draws the view switcher; `orca-header` owns its toggle → `panel`, `right-sidebar-header`, `right-sidebar-body`; The UI says "right sidebar"; the node ids still say `panel`
+- Right sidebar › Explorer → `orca-files` → `files`
+- Right sidebar › Agents (live agents and session history) → `orca-right-sidebar-agents` → `agent-sessions`; Not the Agent Settings page
+- Right sidebar › Source Control → `orca-changes` → `changes`
+- Right sidebar › Attached worktrees, PR Checks, Checks, Ports → `orca-right-sidebar-placeholders` → `workspaces`, `pr-checks`, `checks`, `ports`; Placeholders for tabs Herdr lacks; this Ports tab is **not** the bottom-bar Ports button
+- Centre: Agent Settings page ("Global Agent Settings") and Model providers page → `orca-agent-settings` → `agent-settings`, `model-providers`; The bottom navigation's **Agents** button opens it. Data: `agent-manager.json`, `agent-config.json`
+- Centre: Tasks page → `orca-tasks` → `tasks`
+- Centre: Welcome page, Diff pane → `orca-landing`, `orca-diff` → `landing`
+- Bottom bar, leftmost buttons (Agents, Model providers, Tasks, Settings, Help) → `orca-status-footer` → `status-footer`; Also runs the task scheduler (`scheduler.js`): only a block that is always on screen starts at launch
+- Bottom bar: usage, updates, float toggle → `orca-status-bar` → `status-bar`
+- Bottom bar: Ports button and popover → `orca-status-ports` → `status-ports`
+- Floating workspace (Ctrl+Alt+A) → `orca-float-workspace` → float `float-workspace`
+- Right-click menu → `orca-context-menu` → root `terminal_menu`
+- `+` menu, Split Terminal menu → `orca-tab-dropdown`, `orca-split-menu` → popups
+- Agent options flyout beside an agent row → `orca-agent-flyout` → popup
+- Dialogs: confirm, handoff, worktree → `orca-confirm`, `orca-handoff`, `orca-worktree` → popups
+
+Agent Settings ≠ right-sidebar Agents ≠ left project agent shortcuts. Bottom Ports ≠ right-sidebar Ports placeholder. Preserve agent-config.json, agent-manager.json and persisted keys.
+
+## Vocabulary
+
+Legacy → approved target; context decides.
+
+- Flyout → Agent Launch Options
+- Rail → Agent Settings Sidebar
+- Drawer / DrawerSpec → Sidebar Visibility Controller / Sidebar Visibility Config (both sidebars)
+- Panel → Right Sidebar (when referring to that region)
+- Pane → Pane / Terminal Pane when terminal-specific
+- Avatar → Agent Logo Button for agent-specific outer logo button; later common agent/provider/global selectable container is Selectable Avatar. Internal Agent Logo Icon / Provider Logo Icon, not confused with container.
+- Pill → Selection Indicator
+- Tile → Agent Logo Highlight; shared component Avatar Highlight
+- Mark → Location-specific Logo Icon (Tab Agent Logo Icon, Floating Workspace Agent Logo Icon, Status Bar Provider Logo Icon)
+- Canvas → App Background (native theme key preserved)
+- Fillet → Active Tab Bottom Curve
+- Own Fills → Agents With Original Logo Colors
+- Mono Mark → Theme-Tinted Program Logo
+- Hit Area → Clickable Area
+- Badge → Purpose-specific Badge (LiteLLM Enabled Badge etc.)
+- Glyph → Location-specific Icon
+- Tone → Status Color (Provider Health Status Color / Pull Request Status Color)
+- Inset → Offset / Padding, depending on actual geometry
+- Settle → Layout Stabilization Delay when describing animation waits; do not rename unrelated host tab.settle semantics
+- Probe → Purpose-specific Check (Git Repository Check / Usage Reset Check)
+- Rail Geometry → Agent Settings Sidebar Row Layout; calculateAgentRowLayout
+- New Menu / New Session Menu → New Tab Menu
+- Native Clock → Width Transition Driver, invisible width animation helper, not an icon
+- Collapse / Expand → Collapse Icon / Expand Icon; toggle trigger as applicable
+- Switch knob → Switch Thumb; Switch Track / Root
+- ROW / FULL_ROWS / VISIBLE_ROWS → List Item / Fully Visible Item Count / Visible Item Count; Scroll Area / Viewport
+- IconButton frame/glyph → Button Root / Icon
+- Dock / Slot → Sticky Active Tab / Active Tab Position; stickySide, normalLeft, renderedLeft
+- Cover / Slide Offset → Content Overlay / Translate X
+- Status Lane → Status Indicator Column
+- Lineage → Worktree Hierarchy
+- Flush → Edge Aligned Card
+- Pullback → Indentation Reduction
+- Header Icon Slot → Group Header Icon Container
+- Chrome / Surface / Popover / Overlay → Window Chrome / Component Surface / Anchored Popup / Overlay
+- Strip / Crew / Footer / Landing / Float Workspace / Handoff → Tab Bar / Agent Group (verify orchestration semantics) / Bottom Navigation / Welcome Page / Floating Workspace / Agent Context Handoff
+- Fit / Fallback → Visible Item Count where applicable / specify actual fallback purpose
+
+Applied upstream naming: `edgeFillet` → `activeTabBottomCurve`; `Landing`/`LandingTheme`/`landingTheme`/local `canvas` → `WelcomePage`/`WelcomePageTheme`/`welcomePageTheme`/`appBackground` (native canvas unchanged); `WorkspaceChrome`/`FooterTheme`/`footer()`/`footerBar`/`FOOTER_ICON_DIR` → `BottomNavigation`/`BottomNavigationTheme`/`bottomNavigation()`/`bottomNavigationBar`/`BOTTOM_NAVIGATION_ICON_DIR`. [Upstream mapping](https://github.com/TonyPythoneer/herdr-my-orca/blob/bd6e6354785e3089a27ad58dcefcf3b446409d05/docs/naming.md).
+
+## IDs
+
+`src/config/definitions/ui-ids/`: `COMPONENT__PROPERTY_ID[_PREFIX]` → `scope--semantic-identifier[-stable-identity]`. Separate IDs per surface; inject at boundary; complete prefix + stable identity, never index/translated label/generic scopedId. Preserve external/persisted contracts. Run `pnpm check:ui-ids`.

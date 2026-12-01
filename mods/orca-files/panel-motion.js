@@ -2,9 +2,9 @@ import { themeColor } from "./theme-color.js";
 import { div } from "gpui-kit";
 import { layout, props, shared, theme } from "herdr";
 
-                             
-const PANEL_ID = "panel";
-const PANEL_OPEN_KEY = "panel.openPx";
+                                               
+const PANEL_ID = "right-sidebar";
+const PANEL_OPEN_KEY = "right-sidebar.openPx";
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 const COVER_FADE_START = .15;
 const COVER_FADE_SPAN = .85;

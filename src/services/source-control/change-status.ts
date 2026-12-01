@@ -1,0 +1,66 @@
+import type { Run } from "./create-pr.js";
+
+export type Section = "conflicts" | "changes" | "staged";
+export type Resolution = "mark_resolved" | "keep_file" | "keep_deletion";
+export type Stats = { add: number; del: number; binary?: boolean };
+
+export type Entry = {
+  path: string;
+  section: Section;
+  status: string;
+  fresh: boolean;
+  add: number;
+  del: number;
+  binary?: boolean;
+  xy?: string;
+};
+
+export function conflictResolutions(xy: string | undefined): Resolution[] {
+  if (xy === "DD") return ["keep_deletion"];
+  if (xy === "DU" || xy === "UD") return ["keep_file", "keep_deletion"];
+  return ["mark_resolved"];
+}
+
+export async function readNumstat(git: Run, args: string[]): Promise<Record<string, Stats>> {
+  const r = await git(args);
+  if (r.code !== 0) throw new Error(r.stderr);
+  const stats: Record<string, Stats> = {};
+  for (const entry of r.stdout.split("\0")) {
+    const [a, d, ...parts] = entry.split("\t");
+    if (!parts.length) continue;
+    stats[parts.join("\t")] = { add: Number(a) || 0, del: Number(d) || 0, binary: a === "-" };
+  }
+  return stats;
+}
+
+const rowStatus = (letter: string): string => (letter === "A" || letter === "D" ? letter : "M");
+
+export function statusRows(
+  entry: string,
+  stagedStats: Record<string, Stats>,
+  unstagedStats: Record<string, Stats>,
+): Entry[] {
+  const xy = entry.slice(0, 2),
+    path = entry.slice(3);
+  if (xy === "??") return [{ path, section: "changes", status: "U", fresh: true, add: 0, del: 0 }];
+  if (xy.includes("U") || xy === "AA" || xy === "DD")
+    return [{ path, section: "conflicts", status: "!", xy, fresh: false, add: 0, del: 0 }];
+  const rows: Entry[] = [];
+  if (xy[0] !== " " && xy[0] !== "?")
+    rows.push({
+      path,
+      section: "staged",
+      status: rowStatus(xy[0]),
+      fresh: false,
+      ...(stagedStats[path] ?? { add: 0, del: 0 }),
+    });
+  if (xy[1] !== " " && xy[1] !== "?")
+    rows.push({
+      path,
+      section: "changes",
+      status: rowStatus(xy[1]),
+      fresh: false,
+      ...(unstagedStats[path] ?? { add: 0, del: 0 }),
+    });
+  return rows;
+}

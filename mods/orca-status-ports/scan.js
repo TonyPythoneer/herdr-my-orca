@@ -1,4 +1,7 @@
-const MAX_PORTS = 200;
+import { PORTS__MAX_COUNT } from "./ports.js";
+import { exec } from "herdr";
+
+                             
 const HTTPS_PORTS =                 new Set([443, 8443]);
 const HTTP_PORTS =                 new Set([
 	80,
@@ -116,6 +119,34 @@ function addressForPort(port) {
 function browserUrlForPort(port) {
 	return `${port.protocol === PROTOCOL.https ? PROTOCOL.https : PROTOCOL.http}://${addressForPort(port)}`;
 }
+async function scanListeningProcesses() {
+	const listeners = parseListeners((await exec("lsof", [
+		"-O",
+		"-nP",
+		"-iTCP",
+		"-sTCP:LISTEN",
+		"-Fpcn"
+	])).stdout);
+	const pids = [...new Set(listeners.map((listener) => listener.pid).filter((pid) => pid !== null))];
+	return {
+		listeners,
+		cwds: pids.length ? parseCwds((await exec("lsof", [
+			"-O",
+			"-a",
+			"-p",
+			pids.join(","),
+			"-d",
+			"cwd",
+			"-Fn"
+		])).stdout) :                 new Map()
+	};
+}
+function openPortUrlInBrowser(url, platform) {
+	return exec(platform === "macos" ? "open" : "xdg-open", [url]);
+}
+function terminatePortProcess(pid) {
+	return exec("/bin/kill", ["-TERM", String(pid)]);
+}
 const stripTrailingSlash = (path) => String(path ?? "").replace(/\/+$/, "");
 const stripTrailingSlashAll = (path) => path === "/" ? path : stripTrailingSlash(path);
 function knownSpaces(spaceList, paneList) {
@@ -164,7 +195,7 @@ function buildPorts(listeners, cwds, known) {
 			} : void 0
 		});
 	}
-	return dedupePorts(ports).slice(0, MAX_PORTS);
+	return dedupePorts(ports).slice(0, 200);
 }
 const comparePorts = (a, b) => a.port - b.port || String(a.processName ?? "").localeCompare(String(b.processName ?? ""));
 function sections(ports) {
@@ -218,4 +249,4 @@ function panelAt(viewportWidth, viewportHeight, height) {
 	};
 }
 
-export { PANEL, addressForPort, attributeSpace, browserUrlForPort, buildPorts, connectHostForBindHost, dedupePorts, inferProtocol, knownSpaces, panelAt, panelHeight, parseAddressWithPort, parseCwds, parseListeners, sections };
+export { PANEL, addressForPort, attributeSpace, browserUrlForPort, buildPorts, connectHostForBindHost, dedupePorts, inferProtocol, knownSpaces, openPortUrlInBrowser, panelAt, panelHeight, parseAddressWithPort, parseCwds, parseListeners, scanListeningProcesses, sections, terminatePortProcess };

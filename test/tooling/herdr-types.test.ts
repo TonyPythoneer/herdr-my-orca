@@ -60,6 +60,7 @@ describe("Herdr host declaration extraction", () => {
     expect(output).not.toContain("discarded");
     expect(output).not.toContain('declare module "process"');
     expect(output).not.toContain("declare global");
+    expect(output.split("\n").every((line) => !/[ \t]+$/.test(line))).toBe(true);
     expect(output.match(/declare module/g)).toHaveLength(moduleNames.length);
     expect(
       parse(output, { sourceType: "module", plugins: [["typescript", { dts: true }]] }).comments,

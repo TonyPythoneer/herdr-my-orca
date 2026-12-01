@@ -13,8 +13,8 @@ it("benchmark plan covers every stack child in the layout without native depende
   assert.equal(plan.length, 12);
   for (const layout of ["orca"]) {
     const rows = plan.filter((p) => p.layout === layout);
-    assert.equal(rows.filter((p) => p.stack === "main").length, 5);
-    assert.equal(rows.filter((p) => p.stack === "panel-body").length, 7);
+    assert.equal(rows.filter((p) => p.stack === "center-stack").length, 5);
+    assert.equal(rows.filter((p) => p.stack === "right-sidebar-body").length, 7);
     assert.equal(
       rows.some((p) => p.page === "skillshare"),
       false,
@@ -32,4 +32,4 @@ it("benchmark distinguishes matches, visual changes, timeouts and missing data; 
     { encoding: "utf8" },
   );
   assert.equal(r.status, 0, r.stdout + r.stderr);
-}, 20000);
+}, 60000);

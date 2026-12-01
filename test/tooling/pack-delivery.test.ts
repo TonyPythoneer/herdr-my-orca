@@ -33,7 +33,7 @@ describe("delivery inventory", () => {
   });
 
   it("selects typed outputs from the manifest table and drops legacy sources", () => {
-    const typed = { source: "src/mods/demo/main.ts", packId: "demo" };
+    const typed = { source: "src/components/demo/main.ts", packId: "demo" };
     const table = new Map([
       ["mods/demo/main.js", typed],
       ["mods/demo/helper.js", typed],
@@ -46,9 +46,9 @@ describe("delivery inventory", () => {
 
   it("reports delivery counts from the selected inventory", () => {
     const typedByOutput = new Map([
-      ["mods/demo/main.js", { source: "src/mods/demo/main.ts" }],
-      ["mods/demo/helper.js", { source: "src/mods/demo/main.ts" }],
-      ["mods/demo/other.js", { source: "src/mods/demo/other.ts" }],
+      ["mods/demo/main.js", { source: "src/components/demo/main.ts" }],
+      ["mods/demo/helper.js", { source: "src/components/demo/main.ts" }],
+      ["mods/demo/other.js", { source: "src/components/demo/other.ts" }],
     ]);
     const report = deliveryReport({
       installFiles: ["mods/a.js", "mods/b.js", "mods/c.js", "settings.json"],

@@ -1,9 +1,9 @@
 import { AGENT } from "./agent-catalog.js";
 import { themeColor } from "./theme-color.js";
-import { STATUS } from "./crew.js";
+import { STATUS } from "./agent-group-membership.js";
 import { div, image, svg } from "gpui-kit";
 
-                                      
+                                       
 const ASSET_DIR = "mods/orca-assets";
 const STATUS_COLORS = {
 	blocked: "#ea580c",

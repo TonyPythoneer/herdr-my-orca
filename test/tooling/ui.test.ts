@@ -99,6 +99,12 @@ it("references returns empty for empty needle", () => {
   assert.deepEqual(references(index, ""), []);
 });
 
+it("references lists canonical src consumers before delivered mod copies", () => {
+  const hits = references(index, "HEADER__CLOSE_TAB_ID_PREFIX", 4);
+  assert.ok(hits.some((hit) => hit.startsWith("src/components/header/tab-item.ts:")));
+  assert.ok(hits[0].startsWith("src/"));
+});
+
 it("cmdFind throws when no term is given", () => {
   assert.throws(() => cmdFind(index, { _: [] }), /find needs a term/);
 });
@@ -108,6 +114,14 @@ it("cmdFind logs mod results", () => {
   cmdFind(index, { _: ["orca-agent-settings"], json: false });
   releaseLog();
   assert.ok(logged.length > 0, "expected console.log output");
+});
+
+it("cmdFind prints the canonical entry for a display-name match", () => {
+  captureLog();
+  cmdFind(index, { _: ["Agent Launch Options"], json: false });
+  releaseLog();
+  assert.ok(logged[0].startsWith("src/components/agent-launch/native-agent-launch-options.ts"));
+  assert.ok(logged[0].includes("  mod  — "));
 });
 
 it("cmdFind outputs JSON when requested", () => {
@@ -129,6 +143,18 @@ it("cmdWhere reports no match for unknown term", () => {
   assert.ok(logged.length > 0, "expected console.log output");
 });
 
+it("cmdWhere reports the canonical definition and runtime consumer for a UI ID", () => {
+  captureLog();
+  cmdWhere(index, { _: ["sidebar-projects--workspace-list"] });
+  releaseLog();
+  assert.ok(
+    logged.some((line) => line.includes("src/components/left-sidebar/native-sidebar-projects.ts")),
+  );
+  assert.ok(
+    logged.some((line) => line.includes("src/config/definitions/ui-ids/sidebar-projects-ids.ts")),
+  );
+});
+
 it("cmdMod reports unknown mod", () => {
   captureLog();
   cmdMod(index, { _: ["nonexistent-mod"] });
@@ -148,6 +174,19 @@ it("cmdOutline reports unknown mod", () => {
   cmdOutline(index, { _: ["nonexistent-mod"] });
   releaseLog();
   assert.ok(logged.length > 0, "expected console.log output");
+});
+
+it("cmdOutline identifies the typed entry when it has no named component declaration", () => {
+  captureLog();
+  cmdOutline(index, { _: ["orca-agent-flyout"] });
+  releaseLog();
+  assert.ok(
+    logged.some((line) =>
+      line.includes(
+        "src/components/agent-launch/native-agent-launch-options.ts -> mods/orca-agent-flyout/main.js",
+      ),
+    ),
+  );
 });
 
 it("cmdPages lists pages", () => {

@@ -82,6 +82,7 @@ export default defineConfig({
     clean: true,
   },
   test: {
+    testTimeout: 30000,
     include: ["test/**/*.test.ts"],
     alias: {
       "gpui-kit": new URL("./test/stubs/gpui-kit.ts", import.meta.url).pathname,

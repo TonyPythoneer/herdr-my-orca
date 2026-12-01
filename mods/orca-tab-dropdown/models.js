@@ -1,53 +1,8 @@
-import { SPECS } from "./agent-flyout.js";
-import { exec, home } from "herdr";
+import { SPECS } from "./agent-launch-specs.js";
 
-                                       
-const INSTALL_DIRS = [
-	".bun/bin",
-	".local/bin",
-	".volta/bin",
-	".asdf/shims",
-	".local/share/mise/shims",
-	".local/share/pnpm",
-	".yarn/bin",
-	"Library/pnpm"
-];
-async function agentExec(command, args) {
-	let first;
-	for (const program of [command, ...INSTALL_DIRS.map((dir) => `${home()}/${dir}/${command}`)]) try {
-		return await exec(program, args, { timeout: 6e4 });
-	} catch (error) {
-		first ??= error;
-	}
-	throw first;
-}
-async function ompModels() {
-	const { stdout } = await agentExec("omp", ["models", "--json"]);
-	const start = stdout.indexOf("{");
-	const end = stdout.lastIndexOf("}");
-	if (start === -1 || end <= start) return [];
-	const rows = JSON.parse(stdout.slice(start, end + 1)).models;
-	if (!Array.isArray(rows)) return [];
-	return rows.flatMap((m) => {
-		const id = m?.selector || (m?.provider && m?.id ? `${m.provider}/${m.id}` : "");
-		return !id || id === "default" ? [] : [{
-			id,
-			label: m.name || m.id || id
-		}];
-	});
-}
-async function agyModels() {
-	const { stdout } = await agentExec("agy", ["models"]);
-	return stdout.split("\n").flatMap((line) => {
-		const [id, label] = line.split("	");
-		return id && label?.trim() ? [{
-			id: id.trim(),
-			label: label.trim()
-		}] : [];
-	});
-}
-const MODELS = {
-	...Object.fromEntries(Object.keys(SPECS).map((key) => [key, { flyout: true }])),
+                                           
+const NEW_TAB_MENU__MODEL_SPECS = {
+	...Object.fromEntries(Object.keys(SPECS).map((key) => [key, { launchOptions: true }])),
 	gemini: {
 		flag: "-m",
 		models: [
@@ -88,12 +43,12 @@ const MODELS = {
 	},
 	antigravity: {
 		flag: "--model",
-		probe: agyModels
+		probe: "agy"
 	},
 	omp: {
 		flag: "--model",
-		probe: ompModels
+		probe: "omp"
 	}
 };
 
-export { MODELS };
+export { NEW_TAB_MENU__MODEL_SPECS };

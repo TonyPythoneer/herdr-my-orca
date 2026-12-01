@@ -6,7 +6,7 @@
   "files": ["mod.json"],
   "tests": [],
   "layoutSlots": {
-    "orca": ["panel-head"]
+    "orca": ["right-sidebar-header"]
   },
   "keys": ["layout:orca"]
 }

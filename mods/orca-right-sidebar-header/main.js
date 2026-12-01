@@ -1,10 +1,15 @@
+import { RIGHT_SIDEBAR__VIEW_SWITCHER_ID } from "./right-sidebar-ids.js";
+import { RIGHT_SIDEBAR_HEADER__PANEL_TOGGLE_BUTTON_ID_PREFIX } from "./right-sidebar-header-ids.js";
+import { LAYOUT__RIGHT_SIDEBAR_BODY_ID } from "./layout-ids.js";
 import { fallbackChild, visibleTools } from "./panel-gating.js";
 import { viewCommands } from "./panel-views.js";
+import { RIGHT_SIDEBAR_HEADER__PROBE_TTL_MS } from "./right-sidebar-header-policy.js";
+import { RIGHT_SIDEBAR_HEADER__ACTIVE_TINT_OPACITY, RIGHT_SIDEBAR_HEADER__HOVER_TINT_OPACITY } from "./right-sidebar-header-layout.js";
 import { View, div, svg } from "gpui-kit";
 import { Button, h_flex } from "gpui-base";
 import { exec, focused, layout, nextCommand, panes, run, spaces, theme } from "herdr";
 
-                                             
+                                                              
 function findNode(node, id) {
 	if (!node) return null;
 	if (node.id === id) return node;
@@ -14,8 +19,6 @@ function findNode(node, id) {
 	}
 	return null;
 }
-const TINT_ACTIVE = .1;
-const TINT_HOVER = .06;
 const INACTIVE_ICON = "#acacac99";
 function tint(hex, alpha) {
 	const alphaHex = Math.round(Math.max(0, Math.min(1, alpha)) * 255).toString(16).padStart(2, "0");
@@ -47,7 +50,6 @@ function location() {
 		on: hostOf(focus, space)
 	};
 }
-const PROBE_TTL_MS = 5e3;
 const emptyGitCache = (resolved) => ({
 	cwd: null,
 	on: null,
@@ -63,7 +65,7 @@ function refreshRepoState(cx, { cwd, on }) {
 		return;
 	}
 	const isSameTarget = gitCache.cwd === cwd && gitCache.on === on;
-	const isExpired = Date.now() - gitCache.at > PROBE_TTL_MS;
+	const isExpired = Date.now() - gitCache.at > RIGHT_SIDEBAR_HEADER__PROBE_TTL_MS;
 	if (isSameTarget && !(isExpired && !gitCache.pending)) return;
 	gitCache = {
 		cwd,
@@ -98,7 +100,7 @@ const ITEMS = [
 		title: "Explorer"
 	},
 	{
-		id: "agent-sessions",
+		id: "agents",
 		icon: "agent-session-history",
 		title: "Agents"
 	},
@@ -109,7 +111,7 @@ const ITEMS = [
 		gating: "folderOnly"
 	},
 	{
-		id: "pr-checks",
+		id: "pr-checks-tab",
 		icon: "list-checks",
 		title: "PR Checks",
 		gating: "folderOnly"
@@ -137,19 +139,19 @@ function selectFallback(cx, tools, active) {
 	const fallback = fallbackChild(tools, active);
 	if (fallback && fallback !== active) cx.spawn(() => {
 		run("layout.select", {
-			stack: "panel-body",
+			stack: LAYOUT__RIGHT_SIDEBAR_BODY_ID,
 			child: fallback
 		});
 	});
 }
-function toolButton(t, { id, icon, title }, isActive) {
-	return Button.new(`panel-${id}`).selected(isActive).h(24).flex_1().min_w(0).flex().items_center().justify_center().relative().rounded(6).text_color(isActive ? t.foreground : INACTIVE_ICON).when(isActive, (element) => element.bg(tint(t.foreground, TINT_ACTIVE))).when(!isActive, (element) => element.hover((style) => style.bg(tint(t.foreground, TINT_HOVER)).text_color(t.muted))).role("button").accessibility_label(title).tooltip(title).on_mouse_down("left", (_event, eventCx) => eventCx.stop_propagation()).on_click(() => run("layout.select", {
-		stack: "panel-body",
+function sidebarViewTrigger(t, { id, icon, title }, isActive) {
+	return Button.new(`${RIGHT_SIDEBAR_HEADER__PANEL_TOGGLE_BUTTON_ID_PREFIX}${id}`).selected(isActive).h(24).flex_1().min_w(0).flex().items_center().justify_center().relative().rounded(6).text_color(isActive ? t.foreground : INACTIVE_ICON).when(isActive, (element) => element.bg(tint(t.foreground, RIGHT_SIDEBAR_HEADER__ACTIVE_TINT_OPACITY))).when(!isActive, (element) => element.hover((style) => style.bg(tint(t.foreground, RIGHT_SIDEBAR_HEADER__HOVER_TINT_OPACITY)).text_color(t.muted))).role("button").accessibility_label(title).tooltip(title).on_mouse_down("left", (_event, eventCx) => eventCx.stop_propagation()).on_click(() => run("layout.select", {
+		stack: LAYOUT__RIGHT_SIDEBAR_BODY_ID,
 		child: id
 	})).child(svg(sharedAsset(`mods/orca-right-sidebar-header/${icon}.svg`)).size(16));
 }
-function toolGroup(t, tools, active) {
-	return div().id("panel-tools").flex_1().min_w(0).flex().items_center().gap(1).p(1).rounded(8).bg(tint(t.foreground, .05)).children(tools.map((tool) => toolButton(t, tool, active === tool.id)));
+function sidebarViewSwitcher(t, tools, active) {
+	return div().id(RIGHT_SIDEBAR__VIEW_SWITCHER_ID).flex_1().min_w(0).flex().items_center().gap(1).p(1).rounded(8).bg(tint(t.foreground, .05)).children(tools.map((tool) => sidebarViewTrigger(t, tool, active === tool.id)));
 }
 var PanelHead = class extends View {
 	init(_props, cx) {
@@ -165,7 +167,7 @@ var PanelHead = class extends View {
 	}
 	render(cx) {
 		const t = theme();
-		const active = findNode(layout(), "panel-body")?.active ?? "files";
+		const active = findNode(layout(), "right-sidebar-body")?.active ?? "files";
 		const currentLocation = location();
 		refreshRepoState(cx, currentLocation);
 		const isFolder = gitCache.resolved && !gitCache.ok;
@@ -175,7 +177,7 @@ var PanelHead = class extends View {
 			onSshHost
 		});
 		selectFallback(cx, tools, active);
-		return h_flex().w_full().h_full().items_center().pl(8).pr(4).child(toolGroup(t, tools, active));
+		return h_flex().w_full().h_full().items_center().pl(8).pr(4).child(sidebarViewSwitcher(t, tools, active));
 	}
 };
 const SHARED_ASSET_PATHS = Object.freeze({

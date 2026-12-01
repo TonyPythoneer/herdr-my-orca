@@ -1,4 +1,6 @@
-import { MIN_WIDTH, ROW, diffRows, diffWidth } from "./diff-rows.js";
+import { DIFF__CLOSE_BUTTON_ID } from "./diff-ids.js";
+import { ROW, diffRows } from "./diff-rows.js";
+import { DIFF_VIEWER__RELOAD_INTERVAL_MS } from "./diff-viewer.js";
 import { diffBody } from "./diff.js";
 import { themeColor } from "./theme-color.js";
 import { SECTION, UNTRACKED_STATUS, loadDiff } from "./diff-data.js";
@@ -6,10 +8,12 @@ import { View, div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { exec, focused, nextCommand, panes, props, run, settings, shared, theme } from "herdr";
 
-                             
+                                     
 const MOD = "orca-diff";
+function diffWidth(rows) {
+	return Math.max(300, ...rows.map((row) => (row.text.length + 1) * 7 + 50));
+}
 const TARGET_SHARED_KEY = `${MOD}.target`;
-const RELOAD_INTERVAL_MS = 1e4;
 const DEFAULT_FONT = "JetBrains Mono";
 const CLOSE_LABEL = "Close diff";
 const STAGED_LABEL = "Staged";
@@ -43,6 +47,7 @@ function title(target) {
 	return target.section === SECTION.staged ? "Staged Changes" : "Changes";
 }
 var Diff = class extends View {
+	timers = [];
 	target = null;
 	rows = [];
 	width = 300;
@@ -54,7 +59,7 @@ var Diff = class extends View {
 		this.width = 300;
 		this.loadGeneration = 0;
 		this.load(cx);
-		cx.timer.every(RELOAD_INTERVAL_MS, (timerCx) => this.load(timerCx));
+		this.timers.push(cx.timer.every(DIFF_VIEWER__RELOAD_INTERVAL_MS, (timerCx) => this.load(timerCx)));
 		cx.spawn(async (taskCx) => {
 			for (;;) {
 				if (await nextCommand() === "show") {
@@ -91,12 +96,15 @@ var Diff = class extends View {
 		return div().size_full().p(16).text_size(12).text_color(t.muted).child("Pick a file in Changes");
 	}
 	closeButton(t) {
-		return div().id(`${MOD}-close`).w(22).h(22).flex().items_center().justify_center().rounded(6).cursor_pointer().role("button").accessibility_label(CLOSE_LABEL).tooltip(CLOSE_LABEL).text_color(t.muted).hover((s) => s.bg(t.hover)).on_click(() => this.dismiss()).child("×");
+		return div().id(DIFF__CLOSE_BUTTON_ID).w(22).h(22).flex().items_center().justify_center().rounded(6).cursor_pointer().role("button").accessibility_label(CLOSE_LABEL).tooltip(CLOSE_LABEL).text_color(t.muted).hover((s) => s.bg(t.hover)).on_click(() => this.dismiss()).child("×");
 	}
 	header(t, target) {
 		const parts = title(target).split("/"), name = parts.pop();
 		const add = this.rows.filter((r) => r.kind === ROW.added).length, del = this.rows.filter((r) => r.kind === ROW.removed).length;
 		return h_flex().h(36).flex_none().px(12).gap(8).items_center().border_b(1).border_color(t.border).child(h_flex().flex_1().min_w(0).items_center().child(div().flex_none().max_w(320).truncate().font_semibold().child(name)).child(div().ml(6).flex_1().min_w(0).truncate().text_size(11).text_color(t.muted).child(parts.join("/")))).when(add > 0, (e) => e.child(div().text_size(11).text_color(t.ansi2).child(`+${add}`))).when(del > 0, (e) => e.child(div().text_size(11).text_color(t.ansi1).child(`−${del}`))).child(div().px(6).py(1).rounded(4).border_1().border_color(t.border).text_size(10).text_color(t.muted).child(label(target))).child(this.closeButton(t));
+	}
+	close() {
+		for (const timer of this.timers) timer.cancel();
 	}
 	render(_cx) {
 		const t = diffTheme(theme()), target = this.target;
@@ -105,4 +113,4 @@ var Diff = class extends View {
 	}
 };
 
-export { Diff as default };
+export { Diff as default, diffWidth };

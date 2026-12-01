@@ -1,10 +1,15 @@
+import { WORKSPACE_OPTIONS__OPTION_ID_PREFIX, WORKSPACE_SETTINGS__ADD_PROJECT_BUTTON_ID, WORKSPACE_SETTINGS__GROUP_BY_ID_PREFIX, WORKSPACE_SETTINGS__OPEN_OPTIONS_BUTTON_ID, WORKSPACE_SETTINGS__TOGGLE_ALL_PROJECTS_BUTTON_ID } from "./workspace-settings-ids.js";
+import { LEFT_SIDEBAR__SEARCH_WORKTREES_TRIGGER_ID } from "./left-sidebar-ids.js";
+import { WORKSPACE_SETTINGS__ADD_PROJECT_ICON_SIZE_PX, WORKSPACE_SETTINGS__BADGE_HORIZONTAL_PADDING_PX, WORKSPACE_SETTINGS__BADGE_LINE_HEIGHT_PX, WORKSPACE_SETTINGS__BADGE_MAX_COUNT, WORKSPACE_SETTINGS__BADGE_RIGHT_PX, WORKSPACE_SETTINGS__BADGE_SIZE_PX, WORKSPACE_SETTINGS__BADGE_TEXT_SIZE_PX, WORKSPACE_SETTINGS__BADGE_TOP_PX, WORKSPACE_SETTINGS__COLLAPSE_ALL_ICON_SIZE_PX, WORKSPACE_SETTINGS__GROUP_TOGGLE_BORDER_RADIUS_PX, WORKSPACE_SETTINGS__GROUP_TOGGLE_BOTTOM_MARGIN_PX, WORKSPACE_SETTINGS__GROUP_TOGGLE_HEIGHT_PX, WORKSPACE_SETTINGS__GROUP_TOGGLE_HORIZONTAL_MARGIN_PX, WORKSPACE_SETTINGS__GROUP_TOGGLE_ITEM_HEIGHT_PX, WORKSPACE_SETTINGS__GROUP_TOGGLE_ITEM_HORIZONTAL_PADDING_PX, WORKSPACE_SETTINGS__GROUP_TOGGLE_ITEM_TEXT_SIZE_PX, WORKSPACE_SETTINGS__GROUP_TOGGLE_TOP_MARGIN_PX, WORKSPACE_SETTINGS__HEADER_ACTIONS_GAP_PX, WORKSPACE_SETTINGS__HEADER_GAP_PX, WORKSPACE_SETTINGS__HEADER_HEIGHT_PX, WORKSPACE_SETTINGS__HEADER_TOP_MARGIN_PX, WORKSPACE_SETTINGS__HEADING_BOTTOM_PADDING_PX, WORKSPACE_SETTINGS__HEADING_HORIZONTAL_PADDING_PX, WORKSPACE_SETTINGS__HEADING_TEXT_SIZE_PX, WORKSPACE_SETTINGS__HEADING_TOP_PADDING_PX, WORKSPACE_SETTINGS__LABEL_HORIZONTAL_PADDING_PX, WORKSPACE_SETTINGS__LABEL_TEXT_SIZE_PX, WORKSPACE_SETTINGS__LABEL_TOP_PADDING_PX, WORKSPACE_SETTINGS__OPTIONS_ICON_SIZE_PX, WORKSPACE_SETTINGS__OPTIONS_POPUP_HEIGHT_PX, WORKSPACE_SETTINGS__OPTIONS_POPUP_WIDTH_PX, WORKSPACE_SETTINGS__OPTIONS_VIEW_PADDING_PX, WORKSPACE_SETTINGS__OPTIONS_VIEW_TEXT_SIZE_PX, WORKSPACE_SETTINGS__OPTION_DISABLED_OPACITY, WORKSPACE_SETTINGS__OPTION_MARK_TEXT_SIZE_PX, WORKSPACE_SETTINGS__OPTION_MARK_WIDTH_PX, WORKSPACE_SETTINGS__OPTION_ROW_BORDER_RADIUS_PX, WORKSPACE_SETTINGS__OPTION_ROW_GAP_PX, WORKSPACE_SETTINGS__OPTION_ROW_HEIGHT_PX, WORKSPACE_SETTINGS__OPTION_ROW_HORIZONTAL_PADDING_PX, WORKSPACE_SETTINGS__OPTION_ROW_LINE_HEIGHT_PX, WORKSPACE_SETTINGS__OPTION_ROW_TEXT_SIZE_PX, WORKSPACE_SETTINGS__OPTION_VALUE_MAX_WIDTH_PX, WORKSPACE_SETTINGS__OPTION_VALUE_TEXT_SIZE_PX, WORKSPACE_SETTINGS__ROOT_BOTTOM_PADDING_PX, WORKSPACE_SETTINGS__ROOT_GAP_PX, WORKSPACE_SETTINGS__ROOT_HORIZONTAL_PADDING_PX, WORKSPACE_SETTINGS__ROOT_TOP_PADDING_PX, WORKSPACE_SETTINGS__SEARCH_TRIGGER_BORDER_RADIUS_PX, WORKSPACE_SETTINGS__SEARCH_TRIGGER_GAP_PX, WORKSPACE_SETTINGS__SEARCH_TRIGGER_HEIGHT_PX, WORKSPACE_SETTINGS__SEARCH_TRIGGER_HORIZONTAL_PADDING_PX, WORKSPACE_SETTINGS__SEARCH_TRIGGER_ICON_SIZE_PX, WORKSPACE_SETTINGS__SEARCH_TRIGGER_TEXT_SIZE_PX, WORKSPACE_SETTINGS__SEPARATOR_HEIGHT_PX, WORKSPACE_SETTINGS__SEPARATOR_HORIZONTAL_MARGIN_PX, WORKSPACE_SETTINGS__SEPARATOR_VERTICAL_MARGIN_PX, WORKSPACE_SETTINGS__TITLE_LEFT_PADDING_PX, WORKSPACE_SETTINGS__TITLE_RIGHT_PADDING_PX, WORKSPACE_SETTINGS__TITLE_TEXT_SIZE_PX } from "./workspace-settings-layout.js";
 import { IconButton } from "./icon-button.js";
 import { themeColor } from "./theme-color.js";
+import { SIDEBAR_ANIMATION__CONTENT_TRANSLATE_X_PX } from "./sidebar-animation.js";
+import { SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY, SIDEBAR_PROJECTS_COUNT_KEY, activeFilterCount, migrateLegacyProjectsShared, pickAndOpenWorkspaceForProjectFolder, readOptions, readProjectChoices, toggledVisibleHosts, workspaceHostChoices, workspaceMachineCount, writeOptions } from "./workspace-options.js";
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { closeOverlay, layout, machines, openOverlay, pickFolder, props, run, setShared, shared, spaces, theme, window } from "herdr";
+import { closeOverlay, layout, openOverlay, props, run, shared, theme, window } from "herdr";
 
-                                           
+                                                                 
 const ROW = {
 	label: "label",
 	heading: "heading",
@@ -32,20 +37,11 @@ const SELF_MOD = "orca-workspace-settings";
 const PICKER_MOD = "picker";
 const LEFT_SIDEBAR_ID = "left-sidebar";
 const LEFT_SIDEBAR_OPEN_PX_KEY = "left-sidebar.openPx";
-const PROJECTS_ALL_COLLAPSED_KEY = "projects.allCollapsed";
-const PROJECTS_COUNT_KEY = "projects.count";
-const PROJECTS_SAVED_KEY = "projects.saved.v1";
-const GIT_CACHE_KEY = "git.cache.v2";
-const OPTIONS_KEY = "workspace.options.v1";
-const OPTIONS_DEFAULT_GROUP = "repo";
-const OPTIONS_DEFAULT_SORT = "manual";
 const WORKSPACE_OPTIONS_LABEL = "Workspace options";
 const ALL_PROJECTS_LABEL = "All projects";
-const THIS_COMPUTER_LABEL = "This computer";
 const PROJECTS_LABEL = "Projects";
 const BACK_LABEL = "Back";
 const UNAVAILABLE_LABEL = "Unavailable";
-const BADGE_MAX = 9;
 const BADGE_OVERFLOW_TEXT = "9+";
 const CHECK_MARK = "✓";
 const RADIO_MARK = "●";
@@ -65,20 +61,6 @@ const COLOR = {
 	searchIcon: "#f0f0f04d",
 	groupSelectedBg: "#f0f0f01a",
 	projectsTitle: "#8a8a8a"
-};
-const OPTIONS_DEFAULTS = {
-	groupBy: OPTIONS_DEFAULT_GROUP,
-	sortBy: OPTIONS_DEFAULT_SORT,
-	projectOrderBy: OPTIONS_DEFAULT_SORT,
-	filterRepoIds: [],
-	visibleWorkspaceHostIds: null,
-	hideSleepingWorkspaces: false,
-	alwaysShowDefaultBranchWorkspace: true,
-	hideDefaultBranchWorkspace: false,
-	hideAutomationGeneratedWorkspaces: false,
-	hideCliCreatedWorkspaces: false,
-	hideWorkspacesFromOtherDevices: false,
-	hideDetachedHeadWorkspaces: false
 };
 const SORT_CHOICES = [
 	["name", "Name"],
@@ -135,68 +117,6 @@ function find(node, id) {
 	}
 	return null;
 }
-function isOptions(value) {
-	return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
-function storedOptions() {
-	try {
-		return JSON.parse(localStorage.getItem(OPTIONS_KEY) ?? "null");
-	} catch {
-		return null;
-	}
-}
-function readOptions() {
-	let saved = shared(OPTIONS_KEY);
-	if (!isOptions(saved)) saved = storedOptions();
-	return isOptions(saved) ? {
-		...OPTIONS_DEFAULTS,
-		...saved
-	} : { ...OPTIONS_DEFAULTS };
-}
-function writeOptions(patch) {
-	const next = {
-		...readOptions(),
-		...patch
-	};
-	localStorage.setItem(OPTIONS_KEY, JSON.stringify(next));
-	setShared(OPTIONS_KEY, next);
-	return next;
-}
-function activeFilterCount(o) {
-	let n = 0;
-	if (o.hideSleepingWorkspaces) n++;
-	if (o.hideSleepingWorkspaces && o.alwaysShowDefaultBranchWorkspace === false) n++;
-	if (o.hideDefaultBranchWorkspace) n++;
-	if (o.hideAutomationGeneratedWorkspaces) n++;
-	if (o.hideCliCreatedWorkspaces) n++;
-	if (o.hideWorkspacesFromOtherDevices) n++;
-	if (o.hideDetachedHeadWorkspaces) n++;
-	if (o.visibleWorkspaceHostIds !== null) n++;
-	n += o.filterRepoIds.length;
-	return n;
-}
-function hostChoices() {
-	const seen =                 new Map();
-	for (const s of spaces()) seen.set(s.machine ?? null, s.machine ?? THIS_COMPUTER_LABEL);
-	for (const m of machines()) if (!seen.has(m.name)) seen.set(m.name, m.name ?? THIS_COMPUTER_LABEL);
-	return [...seen].map(([id, label]) => ({
-		id,
-		label
-	}));
-}
-function projectChoices() {
-	try {
-		const cache = JSON.parse(localStorage.getItem(GIT_CACHE_KEY) ?? "{}") ?? {};
-		const seen =                 new Map();
-		for (const g of Object.values(cache)) if (g?.repo) seen.set(g.repo, g.name ?? g.repo);
-		return [...seen].map(([id, label]) => ({
-			id,
-			label
-		}));
-	} catch {
-		return [];
-	}
-}
 function labelOf(choices, value) {
 	return choices.find(([id]) => id === value)?.[1] ?? choices[0][1];
 }
@@ -216,25 +136,25 @@ function sidebarFrame(inner) {
 	const alpha = Math.round(cover * 255).toString(16).padStart(2, "0");
 	return div().size_full().overflow_hidden().relative().child(div().w(open).h_full().relative().left(-(1 - k) * 28).child(inner)).child(div().absolute().top(0).left(0).right(0).bottom(0).bg(HEX6.test(surface) ? withAlpha(surface, alpha) : surface));
 }
-function searchButton() {
-	return h_flex().id("nav-search").w_full().h(31.5).px(8).gap(8).items_center().rounded(6).bg(COLOR.searchBg).text_size(13).font_medium().text_color(COLOR.searchText).cursor_pointer().role("button").accessibility_label("Search worktrees").hover((s) => s.bg(COLOR.searchHoverBg)).on_click(() => run("mod.open", { name: PICKER_MOD })).child(svg(ICON.search).size(16).flex_none().text_color(COLOR.searchIcon)).child(div().flex_1().child("Search"));
+function SearchWorktreesTrigger() {
+	return h_flex().id(LEFT_SIDEBAR__SEARCH_WORKTREES_TRIGGER_ID).w_full().h(WORKSPACE_SETTINGS__SEARCH_TRIGGER_HEIGHT_PX).px(8).gap(8).items_center().rounded(6).bg(COLOR.searchBg).text_size(13).font_medium().text_color(COLOR.searchText).cursor_pointer().role("button").accessibility_label("Search worktrees").hover((s) => s.bg(COLOR.searchHoverBg)).on_click(() => run("mod.open", { name: PICKER_MOD })).child(svg(ICON.search).size(16).flex_none().text_color(COLOR.searchIcon)).child(div().flex_1().child("Search"));
 }
 function collapseAllButton(t, allCollapsed) {
-	return IconButton("proj-collapse-all", allCollapsed ? "Expand all projects" : "Collapse all projects", svg(allCollapsed ? ICON.chevronsUpDown : ICON.chevronsDownUp).size(12), {
+	return IconButton(WORKSPACE_SETTINGS__TOGGLE_ALL_PROJECTS_BUTTON_ID, allCollapsed ? "Expand all projects" : "Collapse all projects", svg(allCollapsed ? ICON.chevronsUpDown : ICON.chevronsDownUp).size(12), {
 		t,
-		onClick: () => run(allCollapsed ? "orca-sidebar-projects.expand-all" : "orca-sidebar-projects.collapse-all")
+		onActivate: () => run(allCollapsed ? "orca-sidebar-projects.expand-all" : "orca-sidebar-projects.collapse-all")
 	});
 }
 function badge(t, filters) {
-	return div().absolute().top(-2).right(-2).h(12).min_w(12).px(2).rounded_full().bg(t.accent).flex().items_center().justify_center().text_size(9).line_height("9px").text_color(t.accent_foreground).child(filters > BADGE_MAX ? BADGE_OVERFLOW_TEXT : String(filters));
+	return div().absolute().top(-2).right(-2).h(12).min_w(12).px(2).rounded_full().bg(t.accent).flex().items_center().justify_center().text_size(9).line_height(`${9}px`).text_color(t.accent_foreground).child(filters > 9 ? BADGE_OVERFLOW_TEXT : String(filters));
 }
 function optionsButton(t) {
 	const filters = activeFilterCount(readOptions());
 	const summary = filters ? `${WORKSPACE_OPTIONS_LABEL} (${filterCount(filters)})` : WORKSPACE_OPTIONS_LABEL;
-	return IconButton("proj-options", filters ? `${WORKSPACE_OPTIONS_LABEL} (${filterCount(filters)} active)` : WORKSPACE_OPTIONS_LABEL, svg(ICON.slidersHorizontal).size(14).flex_none(), {
+	return IconButton(WORKSPACE_SETTINGS__OPEN_OPTIONS_BUTTON_ID, filters ? `${WORKSPACE_OPTIONS_LABEL} (${filterCount(filters)} active)` : WORKSPACE_OPTIONS_LABEL, svg(ICON.slidersHorizontal).size(14).flex_none(), {
 		t,
 		tooltip: summary,
-		onClick: () => openOverlay({
+		onActivate: () => openOverlay({
 			mod: SELF_MOD,
 			kind: "popup",
 			width: 288,
@@ -243,34 +163,14 @@ function optionsButton(t) {
 		})
 	}).relative().when(filters > 0, (el) => el.child(badge(t, filters)));
 }
-function addProject(folder) {
-	if (!folder) return;
-	let existing = [];
-	try {
-		const value = JSON.parse(localStorage.getItem(PROJECTS_SAVED_KEY) || "[]");
-		if (Array.isArray(value)) existing = value;
-	} catch {}
-	if (!existing.includes(folder)) {
-		existing.push(folder);
-		localStorage.setItem(PROJECTS_SAVED_KEY, JSON.stringify(existing));
-	}
-	run("space.new", { folder });
-}
 function addProjectButton(t) {
-	return IconButton("proj-add-repo", "Add project", svg(ICON.folderPlus).size(14), {
+	return IconButton(WORKSPACE_SETTINGS__ADD_PROJECT_BUTTON_ID, "Add project", svg(ICON.folderPlus).size(14), {
 		t,
-		onClick: () => {
-			pickFolder().then(addProject);
-		}
+		onActivate: () => void pickAndOpenWorkspaceForProjectFolder()
 	});
 }
 function hostPatch(row, o) {
-	const all = hostChoices().map((h) => h.id);
-	const host = row.host;
-	const current = o.visibleWorkspaceHostIds === null ? all : o.visibleWorkspaceHostIds;
-	const next = current.includes(host) ? current.filter((id) => id !== host) : [...current, host];
-	if (next.length === 0) return null;
-	return { visibleWorkspaceHostIds: next.length === all.length ? null : next };
+	return toggledVisibleHosts(row.host, workspaceHostChoices().map((h) => h.id), o.visibleWorkspaceHostIds);
 }
 const OPTION_PATCH = {
 	[ROW.toggle]: (row, o) => {
@@ -298,6 +198,20 @@ function staticRow(row, t) {
 function checkMark(row) {
 	if (!row.checked) return "";
 	return row.kind === ROW.radio ? RADIO_MARK : CHECK_MARK;
+}
+function optionIdentity(row) {
+	const parts = [];
+	const push = (name, value) => {
+		if (value !== void 0 && value !== null) parts.push([name, value]);
+	};
+	push("kind", row.kind);
+	push("key", row.key);
+	push("value", row.value);
+	push("host", row.host);
+	push("project", row.project);
+	push("command", row.command);
+	push("page", row.page);
+	return encodeURIComponent(JSON.stringify(parts));
 }
 const VALUE_TEXT = {
 	[ROW.page]: (row) => `${row.value} ›`,
@@ -382,7 +296,7 @@ function filterRows() {
 		gap("Hide automation-created", "Herdr records no automation provenance for a space."),
 		gap("Hide CLI-created", "Herdr records no CLI provenance for a space.")
 	];
-	if (machines().length > 1) rows.push(gap("Hide other-client workspaces", "Herdr records no other-client provenance for a space."));
+	if (workspaceMachineCount() > 1) rows.push(gap("Hide other-client workspaces", "Herdr records no other-client provenance for a space."));
 	rows.push(toggle("hideDetachedHeadWorkspaces", "Hide detached HEAD"));
 	return rows;
 }
@@ -393,7 +307,7 @@ function hostsPageRows(o) {
 		label: "All hosts",
 		checked: all
 	}];
-	for (const h of hostChoices()) rows.push({
+	for (const h of workspaceHostChoices()) rows.push({
 		kind: ROW.host,
 		host: h.id,
 		label: h.label,
@@ -407,7 +321,7 @@ function projectsPageRows(o) {
 		label: "Clear",
 		disabled: o.filterRepoIds.length === 0
 	}];
-	for (const p of projectChoices()) rows.push({
+	for (const p of readProjectChoices()) rows.push({
 		kind: ROW.project,
 		project: p.id,
 		label: p.label,
@@ -427,7 +341,7 @@ function choicePageRows(o, page) {
 	}));
 }
 function groupToggleItem(value, label, o, t) {
-	return div().id(`opt-group-${value}`).flex_1().h(24).flex().items_center().justify_center().px(4).text_size(10).cursor_pointer().when(o.groupBy === value, (el) => el.bg(COLOR.groupSelectedBg).font_semibold().text_color(t.foreground)).when(o.groupBy !== value, (el) => el.text_color(t.muted).hover((s) => s.text_color(t.foreground))).on_click((_e, clickCx) => {
+	return div().id(`${WORKSPACE_SETTINGS__GROUP_BY_ID_PREFIX}${value}`).flex_1().h(24).flex().items_center().justify_center().px(4).text_size(10).cursor_pointer().when(o.groupBy === value, (el) => el.bg(COLOR.groupSelectedBg).font_semibold().text_color(t.foreground)).when(o.groupBy !== value, (el) => el.text_color(t.muted).hover((s) => s.text_color(t.foreground))).on_click((_e, clickCx) => {
 		writeOptions({ groupBy: value });
 		clickCx.notify();
 	}).child(label);
@@ -443,6 +357,7 @@ var Nav = class extends View {
 		this.page = null;
 		this.handle = cx.focus_handle();
 		this.handle.focus();
+		migrateLegacyProjectsShared();
 	}
 	render(cx) {
 		return props()?.navMenu ? this.renderBody(cx) : sidebarFrame(this.renderBody(cx));
@@ -450,11 +365,11 @@ var Nav = class extends View {
 	renderBody(cx) {
 		if (props()?.navMenu === WORKSPACE_OPTIONS_MENU) return this.optionsView(cx);
 		const t = readTheme();
-		return v_flex().w_full().flex_none().px(8).pt(8).pb(4).gap(2).bg(t.surface).child(searchButton()).child(this.projectsHeader(t));
+		return v_flex().w_full().flex_none().px(8).pt(8).pb(4).gap(2).bg(t.surface).child(SearchWorktreesTrigger()).child(this.projectsHeader(t));
 	}
 	projectsHeader(t) {
-		return h_flex().w_full().h(32).mt(8).gap(6).items_center().justify_between().on_hover((on, eventCx) => {
-			const live = on && window().active;
+		return h_flex().w_full().h(32).mt(8).gap(6).items_center().justify_between().on_hover((isHovered, eventCx) => {
+			const live = isHovered && window().active;
 			if (live !== this.headerHover) {
 				this.headerHover = live;
 				eventCx.notify();
@@ -462,8 +377,8 @@ var Nav = class extends View {
 		}).child(this.projectsTitle(t)).child(h_flex().flex_none().items_center().gap(4).child(optionsButton(t)).child(addProjectButton(t)));
 	}
 	projectsTitle(t) {
-		const allCollapsed = Boolean(shared(PROJECTS_ALL_COLLAPSED_KEY));
-		const projectCount = Number(shared(PROJECTS_COUNT_KEY) ?? 0);
+		const allCollapsed = Boolean(shared(SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY));
+		const projectCount = Number(shared("sidebar-projects.count") ?? 0);
 		return h_flex().min_w(0).items_center().child(div().pl(8).pr(2).text_size(12).font_semibold().text_color(COLOR.projectsTitle).child(PROJECTS_LABEL)).when(projectCount > 0 && this.headerHover, (el) => el.child(collapseAllButton(t, allCollapsed)));
 	}
 	optionsView(cx) {
@@ -499,7 +414,7 @@ var Nav = class extends View {
 				label: "Refresh branches",
 				value: ALL_PROJECTS_LABEL
 			},
-			...showRows(o, hostChoices().length, projectChoices().length),
+			...showRows(o, workspaceHostChoices().length, readProjectChoices().length),
 			...groupRows(),
 			...sortRows(o),
 			...filterRows()
@@ -539,8 +454,8 @@ var Nav = class extends View {
 	optionRow(row, i, t) {
 		const current = this.at === i;
 		const disabled = row.kind === ROW.gap || Boolean(row.disabled);
-		return h_flex().id(`opt-${i}`).h(24).px(10).gap(8).items_center().justify_between().rounded(6).text_size(13).line_height("16px").text_color(disabled ? t.muted : t.foreground).when(disabled, (el) => el.opacity(.4).tooltip(row.note)).when(current && !disabled, (el) => el.bg(t.selected)).when(!disabled, (el) => el.cursor_pointer().hover((s) => s.bg(t.hover)).on_hover((on, hoverCx) => {
-			if (on && this.at !== i) {
+		return h_flex().when(row.kind !== ROW.gap, (el) => el.id(`${WORKSPACE_OPTIONS__OPTION_ID_PREFIX}${optionIdentity(row)}`)).h(24).px(10).gap(8).items_center().justify_between().rounded(6).text_size(13).line_height(`${16}px`).text_color(disabled ? t.muted : t.foreground).when(disabled, (el) => el.opacity(WORKSPACE_SETTINGS__OPTION_DISABLED_OPACITY).tooltip(row.note)).when(current && !disabled, (el) => el.bg(t.selected)).when(!disabled, (el) => el.cursor_pointer().hover((s) => s.bg(t.hover)).on_hover((isHovered, hoverCx) => {
+			if (isHovered && this.at !== i) {
 				this.at = i;
 				hoverCx.notify();
 			}

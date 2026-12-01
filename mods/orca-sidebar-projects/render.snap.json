@@ -10,7 +10,7 @@
    [
     "id",
     [
-     "space-w"
+     "sidebar-projects--space-w"
     ]
    ],
    [
@@ -174,7 +174,7 @@
                [
                 "id",
                 [
-                 "space-unread-w"
+                 "sidebar-projects--space-unread-w"
                 ]
                ],
                [
@@ -487,7 +487,7 @@
    [
     "id",
     [
-     "space-w"
+     "sidebar-projects--space-w"
     ]
    ],
    [
@@ -651,7 +651,7 @@
                [
                 "id",
                 [
-                 "space-unread-w"
+                 "sidebar-projects--space-unread-w"
                 ]
                ],
                [
@@ -1049,7 +1049,7 @@
    [
     "id",
     [
-     "space-w"
+     "sidebar-projects--space-w"
     ]
    ],
    [
@@ -1225,7 +1225,7 @@
                [
                 "id",
                 [
-                 "space-unread-w"
+                 "sidebar-projects--space-unread-w"
                 ]
                ],
                [
@@ -1556,7 +1556,7 @@
                    [
                     "id",
                     [
-                     "space-agents-w"
+                     "sidebar-projects--space-agents-w"
                     ]
                    ],
                    [
@@ -1951,7 +1951,7 @@
                      {
                       "n": "svg",
                       "a": [
-                       "mods/orca-assets/chevron-right--orca-files.svg"
+                       "mods/orca-assets/chevron-right--orca-agent-settings.svg"
                       ],
                       "c": [
                        [
@@ -1997,7 +1997,7 @@
    [
     "id",
     [
-     "space-w"
+     "sidebar-projects--space-w"
     ]
    ],
    [
@@ -2161,7 +2161,7 @@
                [
                 "id",
                 [
-                 "space-unread-w"
+                 "sidebar-projects--space-unread-w"
                 ]
                ],
                [
@@ -2468,7 +2468,7 @@
    [
     "id",
     [
-     "space-w"
+     "sidebar-projects--space-w"
     ]
    ],
    [
@@ -2632,7 +2632,7 @@
                [
                 "id",
                 [
-                 "space-unread-w"
+                 "sidebar-projects--space-unread-w"
                 ]
                ],
                [
@@ -2989,7 +2989,7 @@
                      {
                       "n": "HoverCard.new",
                       "a": [
-                       "tip-pr-w"
+                       "sidebar-projects--tip-pr-w"
                       ],
                       "c": [
                        [
@@ -3020,7 +3020,7 @@
                            [
                             "id",
                             [
-                             "pr-w"
+                             "sidebar-projects--pull-request-w"
                             ]
                            ],
                            [
@@ -3152,7 +3152,7 @@
    [
     "id",
     [
-     "space-w"
+     "sidebar-projects--space-w"
     ]
    ],
    [
@@ -3316,7 +3316,7 @@
                [
                 "id",
                 [
-                 "space-unread-w"
+                 "sidebar-projects--space-unread-w"
                 ]
                ],
                [
@@ -3594,7 +3594,7 @@
    [
     "id",
     [
-     "space-w"
+     "sidebar-projects--space-w"
     ]
    ],
    [
@@ -3758,7 +3758,7 @@
                [
                 "id",
                 [
-                 "space-unread-w"
+                 "sidebar-projects--space-unread-w"
                 ]
                ],
                [
@@ -4050,7 +4050,7 @@
                    [
                     "id",
                     [
-                     "space-agents-w"
+                     "sidebar-projects--space-agents-w"
                     ]
                    ],
                    [
@@ -4445,7 +4445,7 @@
                      {
                       "n": "svg",
                       "a": [
-                       "mods/orca-assets/chevron-right--orca-files.svg"
+                       "mods/orca-assets/chevron-right--orca-agent-settings.svg"
                       ],
                       "c": [
                        [
@@ -4491,7 +4491,7 @@
    [
     "id",
     [
-     "space-w"
+     "sidebar-projects--space-w"
     ]
    ],
    [
@@ -4655,7 +4655,7 @@
                [
                 "id",
                 [
-                 "space-unread-w"
+                 "sidebar-projects--space-unread-w"
                 ]
                ],
                [
@@ -4968,7 +4968,7 @@
    [
     "id",
     [
-     "space-w"
+     "sidebar-projects--space-w"
     ]
    ],
    [
@@ -5144,7 +5144,7 @@
                [
                 "id",
                 [
-                 "space-unread-w"
+                 "sidebar-projects--space-unread-w"
                 ]
                ],
                [
@@ -5455,7 +5455,7 @@
    [
     "id",
     [
-     "space-w"
+     "sidebar-projects--space-w"
     ]
    ],
    [
@@ -5619,7 +5619,7 @@
                [
                 "id",
                 [
-                 "space-unread-w"
+                 "sidebar-projects--space-unread-w"
                 ]
                ],
                [
@@ -5932,7 +5932,7 @@
    [
     "id",
     [
-     "space-w"
+     "sidebar-projects--space-w"
     ]
    ],
    [
@@ -6096,7 +6096,7 @@
                [
                 "id",
                 [
-                 "space-unread-w"
+                 "sidebar-projects--space-unread-w"
                 ]
                ],
                [
@@ -6423,7 +6423,7 @@
                    [
                     "id",
                     [
-                     "space-agents-w"
+                     "sidebar-projects--space-agents-w"
                     ]
                    ],
                    [
@@ -6851,7 +6851,7 @@
                      {
                       "n": "svg",
                       "a": [
-                       "mods/orca-assets/chevron-right--orca-files.svg"
+                       "mods/orca-assets/chevron-right--orca-agent-settings.svg"
                       ],
                       "c": [
                        [
@@ -6897,7 +6897,7 @@
    [
     "id",
     [
-     "space-w"
+     "sidebar-projects--space-w"
     ]
    ],
    [
@@ -7061,7 +7061,7 @@
                [
                 "id",
                 [
-                 "space-unread-w"
+                 "sidebar-projects--space-unread-w"
                 ]
                ],
                [
@@ -7388,7 +7388,7 @@
                    [
                     "id",
                     [
-                     "space-agents-w"
+                     "sidebar-projects--space-agents-w"
                     ]
                    ],
                    [
@@ -8279,7 +8279,7 @@
                      {
                       "n": "svg",
                       "a": [
-                       "mods/orca-assets/chevron-right--orca-files.svg"
+                       "mods/orca-assets/chevron-right--orca-agent-settings.svg"
                       ],
                       "c": [
                        [
@@ -8325,7 +8325,7 @@
    [
     "id",
     [
-     "space-w"
+     "sidebar-projects--space-w"
     ]
    ],
    [
@@ -8489,7 +8489,7 @@
                [
                 "id",
                 [
-                 "space-unread-w"
+                 "sidebar-projects--space-unread-w"
                 ]
                ],
                [
@@ -8816,7 +8816,7 @@
                    [
                     "id",
                     [
-                     "space-agents-w"
+                     "sidebar-projects--space-agents-w"
                     ]
                    ],
                    [
@@ -9520,7 +9520,7 @@
    [
     "id",
     [
-     "space-w"
+     "sidebar-projects--space-w"
     ]
    ],
    [
@@ -9684,7 +9684,7 @@
                [
                 "id",
                 [
-                 "space-unread-w"
+                 "sidebar-projects--space-unread-w"
                 ]
                ],
                [
@@ -10011,7 +10011,7 @@
                    [
                     "id",
                     [
-                     "space-agents-w"
+                     "sidebar-projects--space-agents-w"
                     ]
                    ],
                    [

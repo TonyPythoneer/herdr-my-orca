@@ -1,0 +1,5 @@
+export const TAB_DRAG__STATUS_BAR_HEIGHT_PX = 24;
+export const TAB_DRAG__DROP_STILL_TICK_COUNT = 20;
+export const TAB_DRAG__POLL_INTERVAL_MS = 16;
+export const TAB_DRAG__MOUNT_POLL_LIMIT = 60;
+export const TAB_DRAG__INITIAL_TRACE_TICK_COUNT = 8;

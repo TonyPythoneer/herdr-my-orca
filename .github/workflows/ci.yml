@@ -3,7 +3,6 @@ name: CI
 # Native UI jobs are separate workflows that wait for this run's artifact (see native-ui-e2e.yml).
 on:
   pull_request:
-    branches: [main, develop, ci/main]
     types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
@@ -40,6 +39,10 @@ jobs:
         run: npm run check:ts
       - name: Validate configuration and mod manifests
         run: node scripts/check-config.mjs
+      - name: Strict UI ID validation
+        run: npm run check:ui-ids
+      - name: Architecture boundary validation
+        run: npm run check:architecture
 
   test:
     name: Test
