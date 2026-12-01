@@ -2,14 +2,15 @@
 
 ## Status
 
-- [ ] Doing
+- [x] Doing
+  - `<Codex | GPT-6 | Default | 2026-12-01 14:23 UTC>`
 - [ ] Done — [Check T0004 in Epic entry](../epic-entry.md#tasks)
 
 ## Metadata
 
-- Worktree:
-- Branch:
-- Base:
+- Worktree: .worktrees/2026-12-01-source-driven-delivery/0004-layout-theme-key-generation
+- Branch: epic/2026-12-01-source-driven-delivery/0004-layout-theme-key-generation
+- Base: 3fc2739690ac86b0f444eab0d4c3ac8bd68121e8
 - Target: refactor/source-driven-delivery
 
 ## Scope
@@ -51,27 +52,27 @@
 
 ## Expected output (Points)
 
-- [ ] Layout equivalence
+- [x] Layout equivalence
   - Given the current layout inventory
   - When typed layout definitions are serialized
   - Then all layout trees and references preserve the existing Herdr contract
 
-- [ ] Theme and key equivalence
+- [x] Theme and key equivalence
   - Given the current themes and key bindings
   - When the typed definitions are serialized
   - Then all theme values and scoped shortcuts preserve their semantics and reference valid definitions
 
-- [ ] Configurable layout, theme and key identity
+- [x] Configurable layout, theme and key identity
   - Given the default identity and a distinct valid prefix
   - When typed layout, theme and key definitions are generated for each identity
   - Then filenames, references and scoped bindings agree with the chosen identity, host-fixed names remain unchanged and default behavior is equivalent
 
-- [ ] Canonical HERDR App UI Preview inputs
+- [x] Canonical HERDR App UI Preview inputs
   - Given typed layout, theme and product definitions
   - When the layout is serialized for a selected identity
   - Then the preview path references the corresponding generated SVG and the generator can reuse the same hierarchy, geometry and theme values without duplicated definitions
 
-- [ ] Static reference validation
+- [x] Static reference validation
   - Given canonical typed definitions and invalid-reference fixtures
   - When build-time validation and serialization run
   - Then invalid references fail before delivery, valid outputs preserve host schema and dynamic state remains runtime-bound
