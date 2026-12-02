@@ -237,13 +237,12 @@ it("omits effort when switching to a model that has no supported effort values",
 
 it("returns a clear gateway error when the route command returns invalid data", async () => {
   const subject = subjectFor();
-  host.__herdrExec = async () => ({ code: 0, stdout: "not-json" });
-
   assert.deepEqual(
-    await prepareGatewayRoute(subject.key, "local", "model-a", { host: "http://localhost:8000" }),
-    {
-      error: "LiteLLM is unavailable or the selected model is not configured.",
-    },
+    await prepareGatewayRoute(subject.key, "model-a", {
+      host: "http://localhost:8000",
+      models: [],
+    }),
+    { error: "Selected model is not in the saved provider catalog." },
   );
 });
 
@@ -856,37 +855,6 @@ it("builds provider commands through direct and aliased gateway routes and rejec
   assert.ok("argv" in directLaunch);
   assert.ok(directLaunch.argv);
   if ("argv" in directLaunch) assert.ok(directLaunch.argv.includes("provider-model"));
-
-  directWorld.exec = {
-    gateway: JSON.stringify({
-      host: "https://gateway.example/v1",
-      model: "alias-model",
-      aliases: { "provider-model": "alias-model" },
-      configPath: "/tmp/gateway.json",
-      id: "gateway",
-    }),
-  };
-  const mapped = startWorld(directWorld);
-  mapped.menu.init({}, asContext(mapped.cx));
-  mapped.menu.providerId = "omlx";
-  mapped.menu.providers = { omlx: provider };
-  mapped.menu.model = "provider-model";
-  const mappedLaunch = await mapped.menu.buildAgentLaunchCommand({ argv: ["codex"] });
-  assert.ok("argv" in mappedLaunch);
-  assert.ok(mappedLaunch.argv);
-  if ("argv" in mappedLaunch) {
-    assert.ok(mappedLaunch.argv.includes("alias-model"));
-    assert.ok(mappedLaunch.argv.some((argument) => argument.includes("gateway.example")));
-  }
-
-  const invalidRoute = startWorld({ ...directWorld, exec: { gateway: "{" } });
-  invalidRoute.menu.init({}, asContext(invalidRoute.cx));
-  invalidRoute.menu.providerId = "omlx";
-  invalidRoute.menu.providers = { omlx: provider };
-  invalidRoute.menu.model = "provider-model";
-  assert.deepEqual(await invalidRoute.menu.buildAgentLaunchCommand({ argv: ["codex"] }), {
-    error: "LiteLLM is unavailable or the selected model is not configured.",
-  });
 
   const pi = startWorld({ key: "pi", argv: ["pi"], checking: true });
   pi.menu.init({}, asContext(pi.cx));
@@ -1555,24 +1523,6 @@ it("notes that OpenCode effort is stored as a model variant in the settings prev
   const tree = treeText([renderSettingsOf(harness, ["opencode"])]);
   assert.match(tree, /OpenCode effort is stored separately as its model variant/);
   assert.match(tree, /HERDR_ENV=1/);
-});
-
-it("reports an unavailable gateway when the LiteLLM route helper cannot run", async () => {
-  const harness = startWorld({
-    key: "codex",
-    argv: ["codex"],
-    checking: true,
-    files: { "/home/model-providers.json": JSON.stringify({ omlx: omlxProvider() }) },
-    exec: { gateway: new Error("spawn python3 ENOENT") },
-  });
-  harness.menu.init({}, asContext(harness.cx));
-  harness.menu.providerId = "omlx";
-  harness.menu.providers = { omlx: omlxProvider() };
-  harness.menu.model = "provider-model";
-
-  assert.deepEqual(await harness.menu.buildAgentLaunchCommand({ argv: ["codex"] }), {
-    error: "LiteLLM is unavailable or the selected model is not configured.",
-  });
 });
 
 it("accepts an OpenCode model with tool support and rejects one without", () => {

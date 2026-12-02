@@ -1,5 +1,6 @@
 import { APP_PREFIX } from "../../config/definitions/app.js";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { it } from "vite-plus/test";
 import { checkArchitecture } from "../../../src/vite-plus/tasks/check/architecture-contract.ts";
 
@@ -249,6 +250,51 @@ it("rejects an import cycle among runtime modules and accepts a one-way chain", 
       ["src/services/a.ts", 'import { b } from "./b.js";\nexport const a = b;'],
       ["src/services/b.ts", "export const b = 1;"],
     ]),
+    [],
+  );
+});
+
+it("rejects Python source under src", () => {
+  assert.deepEqual(errorsFor([["src/services/x.py", "print(1)"]]), [
+    "python-source-forbidden: src/services/x.py",
+  ]);
+  assert.deepEqual(errorsFor([[".github/scripts/x.py", "print(1)"]]), []);
+});
+
+it("rejects a Python command literal in runtime sources", () => {
+  assert.deepEqual(
+    errorsFor([["src/services/runner.ts", 'exec("python3", ["-c", "print(1)"]);']]),
+    ["python-runtime-dependency: src/services/runner.ts:1"],
+  );
+});
+
+it("rejects a Python shell invocation in runtime shell assets and strings", () => {
+  assert.deepEqual(errorsFor([["src/services/install.sh", "python3 -c 'print(1)'"]]), [
+    "python-runtime-dependency: src/services/install.sh:1",
+  ]);
+  assert.deepEqual(
+    errorsFor([["src/services/launch.ts", "const snippet = `python3 -I script.py`;"]]),
+    ["python-runtime-dependency: src/services/launch.ts:1"],
+  );
+});
+
+it("allows Python in test fixtures and in the checker's own messages", () => {
+  assert.deepEqual(
+    errorsFor([["src/test/services/runner.test.ts", 'exec("python3", ["-c", "print(1)"]);']]),
+    [],
+  );
+  const checker = readFileSync(
+    new URL("../../vite-plus/tasks/check/architecture-contract.ts", import.meta.url),
+    "utf8",
+  );
+  assert.deepEqual(
+    errorsFor([["src/vite-plus/tasks/check/architecture-contract.ts", checker]]).filter((error) =>
+      error.startsWith("python-"),
+    ),
+    [],
+  );
+  assert.deepEqual(
+    errorsFor([["src/services/messages.ts", 'const message = "python-source-forbidden";']]),
     [],
   );
 });

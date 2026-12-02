@@ -3,15 +3,10 @@ export const AGENT_SETTINGS__AGENT_AVAILABILITY_SWITCH_ID_PREFIX =
 export const AGENT_SETTINGS__LITELLM_API_KEY_FIELD_ID = "agent-settings--litellm-api-key-field";
 export const AGENT_SETTINGS__LITELLM_REPLACE_API_KEY_BUTTON_ID =
   "agent-settings--litellm-replace-api-key-button";
-export const AGENT_SETTINGS__LITELLM_MANAGED_MODE_BUTTON_ID =
-  "agent-settings--litellm-managed-mode-button";
 export const AGENT_SETTINGS__LITELLM_QUICKSTART_MODE_BUTTON_ID =
   "agent-settings--litellm-quickstart-mode-button";
 export const AGENT_SETTINGS__LITELLM_EXISTING_MODE_BUTTON_ID =
   "agent-settings--litellm-existing-mode-button";
-export const AGENT_SETTINGS__LITELLM_REPOSITORY_LINK_ID = "agent-settings--litellm-repository-link";
-export const AGENT_SETTINGS__LITELLM_REFRESH_STATUS_BUTTON_ID =
-  "agent-settings--litellm-refresh-status-button";
 export const AGENT_SETTINGS__LITELLM_API_HOST_FIELD_ID = "agent-settings--litellm-api-host-field";
 export const AGENT_SETTINGS__LITELLM_SAVE_REMOTE_SETTINGS_BUTTON_ID =
   "agent-settings--litellm-save-remote-settings-button";

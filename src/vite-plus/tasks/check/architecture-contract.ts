@@ -10,6 +10,8 @@ const runtimeLayers = ["primitives", "components", "composables", "services", "c
 const sourceLayers = [...runtimeLayers, "types", "test", "vite-plus"];
 const uiLibraries = ["gpui-kit", "gpui-base"];
 const nonUiLayers = ["config", "services", "composables"];
+const PYTHON_COMMAND_LITERAL = /(["'`])python3?\1/;
+const PYTHON_SHELL_INVOCATION = /\bpython3?\s+-[cI]\b/;
 const genericDirectories = [
   "shared",
   "common",
@@ -294,6 +296,16 @@ function checkIndirectNonUiImports(
   }
 }
 
+function checkPythonRuntimeDependency(path: string, text: string, errors: string[]): void {
+  if (!path.startsWith("src/") || path.startsWith("src/test/")) return;
+  const line = text
+    .split("\n")
+    .findIndex(
+      (content) => PYTHON_COMMAND_LITERAL.test(content) || PYTHON_SHELL_INVOCATION.test(content),
+    );
+  if (line !== -1) errors.push(`python-runtime-dependency: ${path}:${line + 1}`);
+}
+
 export function checkArchitecture(files: Map<string, string>): ArchitectureReport {
   const errors: string[] = [];
   const dependencies: ArchitectureDependencies = {
@@ -313,6 +325,9 @@ export function checkArchitecture(files: Map<string, string>): ArchitectureRepor
         .some((segment) => genericDirectories.includes(segment))
     )
       errors.push(`generic-architecture-directory: ${path}`);
+    if (path.startsWith("src/") && path.endsWith(".py"))
+      errors.push(`python-source-forbidden: ${path}`);
+    checkPythonRuntimeDependency(path, text, errors);
     if (path.startsWith("src/") && path.endsWith(".ts"))
       runtimeEdgeCount += checkSourceFile(path, text, files, errors, dependencies);
   }
@@ -328,7 +343,7 @@ function loadFiles(): Map<string, string> {
     encoding: "utf8",
   })
     .split("\0")
-    .filter((path) => path.endsWith(".ts") || path.endsWith(".js"));
+    .filter((path) => [".ts", ".js", ".py", ".sh"].some((extension) => path.endsWith(extension)));
   return new Map(tracked.map((path) => [path, readFileSync(resolve(root, path), "utf8")]));
 }
 

@@ -314,7 +314,7 @@ export default class BottomStatusBar extends View {
   render(): NativeElement {
     const t = statusTheme();
     const readings = this.usage.readings;
-    const drawn = visibleUsageReadings(readings, this.usage.gatewayUsage);
+    const drawn = visibleUsageReadings(readings);
 
     return h_flex()
       .w_full()

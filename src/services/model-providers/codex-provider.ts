@@ -3,6 +3,7 @@ import {
   MODEL_PROVIDER_KEY_HINT__DOT_COUNT,
   MODEL_PROVIDER_KEY_HINT__MIN_KEY_LENGTH,
   MODEL_PROVIDER_KEY_HINT__TAIL_LENGTH,
+  MODEL_PROVIDER_LAUNCH_KEY__TTL_MINUTES,
   PI__COMPACTION_RESERVE_COUNT,
 } from "../../config/system-settings/model-provider-policy.js";
 export type ModelInfo = {
@@ -58,12 +59,13 @@ export const TEST_ERRORS = {
   empty: "No models",
 };
 
-const KEY_FROM_PROVIDER = `key="$(python3 -c 'import json,sys; r=json.load(open(sys.argv[1]))[sys.argv[2]]; sys.exit(1) if r.get("host") != sys.argv[3] else None; print(r.get("apiKey", ""))' "$1" "$2" "$3")" || exit 1; [ -n "$key" ] || exit 1;`;
-export const WRAPPER = `${KEY_FROM_PROVIDER} export OMLX_API_KEY="$key"; unset key; shift 3; exec "$@"`;
-export const PROVIDER_KEY_WRAPPER = `${KEY_FROM_PROVIDER} export HERDR_PROVIDER_API_KEY="$key"; unset key; shift 3; exec "$@"`;
-export const CLAUDE_PROVIDER_WRAPPER = `${KEY_FROM_PROVIDER} export ANTHROPIC_AUTH_TOKEN="$key"; unset key; shift 3; exec "$@"`;
+export const LAUNCH_KEY_DIR = "launch-keys";
+const LAUNCH_KEY_ERROR = "Provider key is not available for this launch.";
 
-const KEY_FROM_ENV = `key="$(python3 -c 'import re,sys; t=open(sys.argv[1]).read(); k=re.findall(r"^\\s*LITELLM_MASTER_KEY=(.*)$", t, re.M); p=re.findall(r"^\\s*LITELLM_PORT=(.*)$", t, re.M); base="http://127.0.0.1:"+((p[-1].strip() if p else "") or "4000"); sys.exit(1) if not k or sys.argv[2].rstrip("/") not in (base, base+"/v1") else print(k[-1].strip())' "$1" "$3")" || exit 1; [ -n "$key" ] || exit 1;`;
+const KEY_FROM_LAUNCH_FILE = `key="$(cat -- "$1" 2>/dev/null)"; rm -f -- "$1"; [ -n "$key" ] || exit 1;`;
+export const WRAPPER = `${KEY_FROM_LAUNCH_FILE} export OMLX_API_KEY="$key"; unset key; shift 3; exec "$@"`;
+
+const KEY_FROM_ENV = `port="$(sed -n -e 's/^[[:space:]]*LITELLM_PORT=//p' "$1" | tail -n 1 | tr -d '\\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"; [ -n "$port" ] || port=4000; case "$port" in ''|*[!0-9]*) exit 1;; esac; host="$(printf %s "$3" | sed -e 's:/*$::')"; [ "$host" = "http://127.0.0.1:$port" ] || [ "$host" = "http://127.0.0.1:$port/v1" ] || exit 1; key="$(sed -n -e 's/^[[:space:]]*LITELLM_MASTER_KEY=//p' "$1" | tail -n 1 | tr -d '\\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"; [ -n "$key" ] || exit 1;`;
 
 export function wrapperFor(
   provider: Pick<Provider, "configPath"> | null | undefined,
@@ -71,7 +73,7 @@ export function wrapperFor(
 ): string {
   const source = String(provider?.configPath ?? "").endsWith(".env")
     ? KEY_FROM_ENV
-    : KEY_FROM_PROVIDER;
+    : KEY_FROM_LAUNCH_FILE;
   return `${source} export ${name}="$key"; unset key; shift 3; exec "$@"`;
 }
 
@@ -571,41 +573,6 @@ export function serializeProviderFile(providers: ProviderFile | null | undefined
   return `${JSON.stringify(providers ?? {}, null, 2)}\n`;
 }
 
-async function replaceProviderFile(
-  exec: ProviderExec,
-  paths: { lock: string; file: string; staged: string; expectedFile: string },
-  expected: string | null | undefined,
-): Promise<void> {
-  const { lock, file, staged, expectedFile } = paths;
-  const python = [
-    "import fcntl, os, sys",
-    "lock_path, target, staged, expected_path, absent = sys.argv[1:]",
-    "fd = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o600)",
-    "os.fchmod(fd, 0o600)",
-    "with os.fdopen(fd, 'r+b') as lock_file:",
-    "    fcntl.flock(lock_file, fcntl.LOCK_EX)",
-    "    if absent == '1':",
-    "        try: os.stat(target)",
-    "        except FileNotFoundError: pass",
-    "        else: raise SystemExit('provider file already exists')",
-    "    else:",
-    "        with open(target, 'rb') as current_file: current = current_file.read()",
-    "        with open(expected_path, 'rb') as expected_file: previous = expected_file.read()",
-    "        if current != previous: raise SystemExit('provider file changed')",
-    "    os.replace(staged, target)",
-  ].join("\n");
-  const replaced = await exec("python3", [
-    "-c",
-    python,
-    lock,
-    file,
-    staged,
-    expected == null ? "" : expectedFile,
-    expected == null ? "1" : "0",
-  ]);
-  if (replaced?.code !== 0) throw new Error("Provider file changed or could not be installed.");
-}
-
 async function requireProviderMode(
   exec: ProviderExec,
   mode: string,
@@ -616,6 +583,8 @@ async function requireProviderMode(
   if (result?.code !== 0) throw new Error(message);
 }
 
+const PROVIDER_CHANGED_ERROR = "Provider file changed or could not be installed.";
+
 export async function writeProviderFile(
   { appHome, exec, writeTextFile }: ProviderWriteServices,
   text: string,
@@ -623,23 +592,59 @@ export async function writeProviderFile(
 ): Promise<void> {
   const home = typeof appHome === "function" ? appHome() : appHome;
   const file = `${home}/${PROVIDER_FILE}`;
-  const lock = `${file}.lock`;
-  const made = await exec("mktemp", ["-d", `${home}/.provider-write.XXXXXX`]);
-  const dir = String(made?.stdout ?? "").trim();
-  if (made?.code !== 0 || !dir.startsWith(`${home}/.provider-write.`))
-    throw new Error("Could not create private provider staging directory.");
-  const staged = `${dir}/${PROVIDER_FILE}`;
-  const expectedFile = `${dir}/expected`;
+  if (expected != null) await requireProviderMode(exec, "600", file, PROVIDER_CHANGED_ERROR);
   try {
-    await requireProviderMode(exec, "700", dir, "Could not secure provider staging directory.");
-    await writeTextFile(staged, text, null);
-    await requireProviderMode(exec, "600", staged, "Could not secure staged provider file.");
-    if (expected != null) {
-      await writeTextFile(expectedFile, expected, null);
-      await requireProviderMode(exec, "600", expectedFile, "Could not secure provider snapshot.");
-    }
-    await replaceProviderFile(exec, { lock, file, staged, expectedFile }, expected);
-  } finally {
-    await exec("rm", ["-rf", dir]).catch(() => {});
+    await writeTextFile(file, text, expected ?? null);
+  } catch {
+    throw new Error(PROVIDER_CHANGED_ERROR);
   }
+  await requireProviderMode(exec, "600", file, PROVIDER_CHANGED_ERROR);
+}
+
+export type LaunchKeyServices = {
+  appHome: string | (() => string);
+  exec: ProviderExec;
+  readTextFile: (path: string) => Promise<string | null>;
+  writeTextFile: ProviderWriteServices["writeTextFile"];
+};
+
+export async function stageLaunchKey(
+  { appHome, exec, readTextFile, writeTextFile }: LaunchKeyServices,
+  provider: Provider,
+): Promise<string> {
+  const parsed = parseProviderFile(await readTextFile(provider.configPath));
+  const records = "providers" in parsed ? parsed.providers : {};
+  const id = provider.id ?? OMLX;
+  const record = Object.hasOwn(records, id) ? records[id] : undefined;
+  if (
+    !record ||
+    record.host !== provider.host ||
+    typeof record.apiKey !== "string" ||
+    record.apiKey === ""
+  )
+    throw new Error(LAUNCH_KEY_ERROR);
+
+  const home = typeof appHome === "function" ? appHome() : appHome;
+  const dir = `${home}/${LAUNCH_KEY_DIR}`;
+  const made = await exec("mkdir", ["-p", dir]);
+  if (made?.code !== 0) throw new Error(LAUNCH_KEY_ERROR);
+  await requireProviderMode(exec, "700", dir, LAUNCH_KEY_ERROR);
+  await exec("find", [
+    dir,
+    "-type",
+    "f",
+    "-mmin",
+    `+${MODEL_PROVIDER_LAUNCH_KEY__TTL_MINUTES}`,
+    "-delete",
+  ]).catch(() => {});
+
+  const path = `${dir}/${Date.now()}-${Math.random().toString(36).slice(2)}.key`;
+  try {
+    await writeTextFile(path, record.apiKey, null);
+    await requireProviderMode(exec, "600", path, LAUNCH_KEY_ERROR);
+  } catch (error) {
+    await exec("rm", ["-f", "--", path]).catch(() => {});
+    throw error;
+  }
+  return path;
 }

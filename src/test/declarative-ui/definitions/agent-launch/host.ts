@@ -33,7 +33,6 @@ export type HostOptions = {
   closeOverlay?: (id?: string) => void;
 };
 
-export const DIRECT_GATEWAY = '{"direct":true}';
 const DEFAULT_PROPS = () => ({ key: "codex", space: "s1", name: "Codex", argv: ["codex"] });
 
 export function installHost(options: HostOptions = {}): {
@@ -56,14 +55,8 @@ export function installHost(options: HostOptions = {}): {
   };
   host.__herdrSetShared = options.shared;
   host.__herdrCloseOverlay = options.closeOverlay;
-  host.__herdrExec = async (command, args) => {
-    const prepare =
-      command === "python3" && args[0]?.endsWith("/litellm_gateway.py") && args[2] === "prepare";
-    const result = (await custom?.(command, args)) ?? { code: 0, stdout: "", stderr: "" };
-    return prepare && result.code === 0 && !(result.stdout ?? "").trim()
-      ? { code: 0, stdout: DIRECT_GATEWAY, stderr: "" }
-      : result;
-  };
+  host.__herdrExec = async (command, args) =>
+    (await custom?.(command, args)) ?? { code: 0, stdout: "", stderr: "" };
   return { files, runs };
 }
 

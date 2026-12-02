@@ -80,7 +80,7 @@ test("a saved record still uses the record lookup, not the .env path", () => {
     { configPath: "/home/litellm-gateway/credentials.json" },
     "OMLX_API_KEY",
   );
-  assert.match(record, /json\.load/);
+  assert.match(record, /cat -- "\$1"/);
   assert.doesNotMatch(record, /LITELLM_MASTER_KEY/);
   const quick = wrapperFor({ configPath: "/x/.env" }, "OMLX_API_KEY");
   assert.match(quick, /LITELLM_MASTER_KEY/);

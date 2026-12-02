@@ -1,83 +1,245 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "vite-plus/test";
 import {
+  prepareLiteLLMRoute,
   readLiteLLMGatewayStatus,
   saveRemoteLiteLLMSettings,
+  setLiteLLMGatewayMode,
   toggleLiteLLMGateway,
 } from "../../../../src/services/agent-settings/litellm.ts";
 
-type Exec = (command: string, args: string[]) => Promise<{ code: number; stdout?: string }>;
+type Exec = (
+  command: string,
+  args: string[],
+) => Promise<{ code: number; stdout: string; stderr: string }>;
 type Globals = typeof globalThis & {
   __herdrExec?: Exec;
+  __herdrReadTextFile?: (path: string) => Promise<string | null>;
   __herdrWriteTextFile?: (path: string, text: string) => Promise<null>;
 };
 const globals = globalThis as Globals;
+const SETTINGS = "/home/model-gateway.json";
 const calls: Array<{ command: string; args: string[] }> = [];
+let files = new Map<string, string>();
 
-function fakeHost(handler: Exec): void {
+const ok = (stdout = "") => ({ code: 0, stdout, stderr: "" });
+
+function fakeHost(curl: (args: string[]) => { code: number; stdout: string }): void {
   globals.__herdrExec = async (command, args) => {
     calls.push({ command, args });
-    return handler(command, args);
+    if (command === "mktemp") return ok("/home/.litellm-check.1\n");
+    if (command === "curl") return { ...curl(args), stderr: "" };
+    if (command === "sh") return ok("");
+    if (command === "mv") {
+      files.set(args[1], files.get(args[0]) ?? "");
+      files.delete(args[0]);
+      return ok();
+    }
+    return ok();
   };
+  globals.__herdrReadTextFile = async (path) => files.get(path) ?? null;
+  globals.__herdrWriteTextFile = async (path, text) => {
+    files.set(path, text);
+    return null;
+  };
+}
+
+function savedSettings(value: unknown): void {
+  files = new Map([[SETTINGS, JSON.stringify(value)]]);
+}
+
+function models(...ids: string[]) {
+  return { code: 0, stdout: `${JSON.stringify({ data: ids.map((id) => ({ id })) })}\n200` };
 }
 
 afterEach(() => {
   calls.length = 0;
+  files = new Map();
   delete globals.__herdrExec;
+  delete globals.__herdrReadTextFile;
   delete globals.__herdrWriteTextFile;
 });
 
-test("the gateway status is parsed from the script output", async () => {
-  fakeHost(async () => ({ code: 0, stdout: JSON.stringify({ enabled: true, mode: "remote" }) }));
-  assert.deepEqual(await readLiteLLMGatewayStatus(), { enabled: true, mode: "remote" });
-  assert.equal(calls[0].command, "python3");
-  assert.deepEqual(calls[0].args.slice(1), ["/home", "status"]);
-});
-
-test("a failed status read is reported as an error", async () => {
-  fakeHost(async () => ({ code: 1, stdout: "" }));
-  await assert.rejects(readLiteLLMGatewayStatus(), /status/);
-});
-
-test("a toggle failure surfaces the gateway's own error text", async () => {
-  fakeHost(async () => ({
-    code: 1,
-    stdout: JSON.stringify({ error: "Quickstart is not running." }),
-  }));
-  await assert.rejects(toggleLiteLLMGateway(true), /Quickstart is not running\./);
-  assert.equal(calls[0].args.at(-1), "enable");
-});
-
-test("saving remote settings stages the key privately, checks it, and removes the staging directory", async () => {
-  const dir = "/home/.litellm-settings.abc";
-  const written: Array<[string, string]> = [];
-  globals.__herdrWriteTextFile = async (path, text) => {
-    written.push([path, text]);
-    return null;
-  };
-  fakeHost(async (command, args) => {
-    if (command === "mktemp") return { code: 0, stdout: `${dir}\n` };
-    if (command === "python3")
-      return { code: 0, stdout: JSON.stringify({ enabled: false, hasApiKey: true }) };
-    return { code: 0, stdout: "" };
+test("a remote status lists sorted models and sends the key only through a header file", async () => {
+  savedSettings({
+    enabled: true,
+    mode: "remote",
+    host: "https://litellm.test",
+    apiKey: "sk-secret",
   });
-  const status = await saveRemoteLiteLLMSettings("http://litellm.test", "sk-test");
-  assert.deepEqual(status, { enabled: false, hasApiKey: true });
-  assert.deepEqual(written, [
-    [`${dir}/remote.json`, JSON.stringify({ host: "http://litellm.test", apiKey: "sk-test" })],
+  fakeHost(() => models("zeta", "alpha"));
+  const status = await readLiteLLMGatewayStatus();
+  assert.equal(status.mode, "remote");
+  assert.equal(status.hasApiKey, true);
+  assert.deepEqual(status.remote, { healthy: true, models: ["alpha", "zeta"] });
+  const curl = calls.find((call) => call.command === "curl");
+  assert.ok(curl?.args.includes("https://litellm.test/v1/models"));
+  assert.equal(
+    calls.some((call) =>
+      call.args.some((arg) => arg.includes("sk-secret") && !arg.startsWith("/")),
+    ),
+    false,
+  );
+});
+
+test("a stored local mode is read as quickstart", async () => {
+  savedSettings({ enabled: false, mode: "local" });
+  fakeHost(() => ({ code: 7 }));
+  const status = await readLiteLLMGatewayStatus();
+  assert.equal(status.mode, "quickstart");
+});
+
+test("a catalog that echoes the key back is rejected", async () => {
+  savedSettings({
+    enabled: true,
+    mode: "remote",
+    host: "https://litellm.test",
+    apiKey: "sk-secret",
+  });
+  fakeHost(() => models("leak-sk-secret"));
+  const status = await readLiteLLMGatewayStatus();
+  assert.equal(status.remote?.healthy, false);
+  assert.equal(status.remote?.error, "LiteLLM returned an invalid model list.");
+});
+
+test("a failed connection reports the standard connection error", async () => {
+  savedSettings({
+    enabled: true,
+    mode: "remote",
+    host: "https://litellm.test",
+    apiKey: "sk-secret",
+  });
+  fakeHost(() => ({ code: 28, stdout: "" }));
+  const status = await readLiteLLMGatewayStatus();
+  assert.equal(status.remote?.error, "Could not connect to LiteLLM. Check the host and network.");
+});
+
+test("enabling with an empty catalog is refused before the setting is saved", async () => {
+  savedSettings({
+    enabled: false,
+    mode: "remote",
+    host: "https://litellm.test",
+    apiKey: "sk-secret",
+  });
+  fakeHost(() => models());
+  await assert.rejects(toggleLiteLLMGateway(true), /advertises no models/);
+  assert.equal(JSON.parse(files.get(SETTINGS) ?? "{}").enabled, false);
+});
+
+test("the mode cannot change while LiteLLM is on", async () => {
+  savedSettings({ enabled: true, mode: "quickstart" });
+  fakeHost(() => models());
+  await assert.rejects(setLiteLLMGatewayMode("remote"), /Turn LiteLLM off/);
+});
+
+test("saving remote settings reuses the saved key only for the same host", async () => {
+  savedSettings({
+    enabled: false,
+    mode: "remote",
+    host: "https://litellm.test",
+    apiKey: "sk-saved",
+  });
+  fakeHost(() => models("gpt"));
+  const status = await saveRemoteLiteLLMSettings("https://litellm.test/v1", "");
+  assert.equal(status.hasApiKey, true);
+  assert.equal(JSON.parse(files.get(SETTINGS) ?? "{}").apiKey, "sk-saved");
+
+  await assert.rejects(
+    saveRemoteLiteLLMSettings("https://other.test", ""),
+    /Enter a LiteLLM API key/,
+  );
+});
+
+test("saving remote settings refuses a plain HTTP host that is not local", async () => {
+  savedSettings({ enabled: false, mode: "quickstart" });
+  fakeHost(() => models("gpt"));
+  await assert.rejects(
+    saveRemoteLiteLLMSettings("http://litellm.test", "sk-new"),
+    /must use HTTPS/,
+  );
+});
+
+test("a disabled gateway prepares a direct route", async () => {
+  savedSettings({ enabled: false, mode: "quickstart" });
+  fakeHost(() => models());
+  assert.deepEqual(await prepareLiteLLMRoute("codex"), { direct: true });
+});
+
+test("an enabled remote gateway writes a private credentials file and returns the route", async () => {
+  savedSettings({
+    enabled: true,
+    mode: "remote",
+    host: "https://litellm.test",
+    apiKey: "sk-secret",
+  });
+  fakeHost(() => models("gpt"));
+  const route = await prepareLiteLLMRoute("codex");
+  assert.deepEqual(route, {
+    host: "https://litellm.test/v1",
+    configPath: "/home/litellm-gateway/credentials.json",
+    id: "openai",
+    models: ["gpt"],
+  });
+  const credentials = JSON.parse(files.get("/home/litellm-gateway/credentials.json") ?? "{}");
+  assert.equal(credentials.openai.apiKey, "sk-secret");
+  assert.equal(credentials.claude.host, "https://litellm.test");
+});
+
+test("a retired local setting is read as off in quickstart with an explicit message", async () => {
+  savedSettings({ enabled: true, mode: "local" });
+  fakeHost(() => ({ code: 7 }));
+  const status = await readLiteLLMGatewayStatus();
+  assert.equal(status.enabled, false);
+  assert.equal(status.mode, "quickstart");
+  assert.match(status.error ?? "", /managed mode was retired/);
+});
+
+test("the curl check disables user config files as its first argument", async () => {
+  savedSettings({
+    enabled: false,
+    mode: "remote",
+    host: "https://litellm.test",
+    apiKey: "sk-secret",
+  });
+  fakeHost(() => models("gpt"));
+  await readLiteLLMGatewayStatus();
+  const curl = calls.find((call) => call.command === "curl");
+  assert.equal(curl?.args[0], "-q");
+});
+
+test("quickstart status and address come from the CLI and its folder, never from settings", async () => {
+  files = new Map([
+    [SETTINGS, JSON.stringify({ enabled: true, mode: "quickstart" })],
+    ["/usr/local/bin/litellm-gateway", "export LITELLM_DIR='/qs'\n"],
+    ["/qs/.env", "LITELLM_PORT=4010\nLITELLM_MASTER_KEY=sk-quick\n"],
   ]);
-  assert.deepEqual(calls.at(-1), { command: "rm", args: ["-rf", dir] });
-});
-
-test("a failed remote check still removes the staging directory", async () => {
-  const dir = "/home/.litellm-settings.def";
+  globals.__herdrExec = async (command, args) => {
+    calls.push({ command, args });
+    if (command === "sh") return ok("/usr/local/bin/litellm-gateway\n");
+    if (command === "mktemp") return ok("/home/.litellm-check.9\n");
+    if (command === "test") return ok();
+    if (command === "/usr/local/bin/litellm-gateway")
+      return {
+        code: 0,
+        stdout: "LiteLLM is running\nVersion: 1.2.3\nAdmin UI: http://127.0.0.1:4010\n",
+        stderr: "",
+      };
+    if (command === "curl") return { ...models("quick-model"), stderr: "" };
+    return ok();
+  };
+  globals.__herdrReadTextFile = async (path) => files.get(path) ?? null;
   globals.__herdrWriteTextFile = async () => null;
-  fakeHost(async (command) => {
-    if (command === "mktemp") return { code: 0, stdout: dir };
-    if (command === "python3")
-      return { code: 1, stdout: JSON.stringify({ error: "Host refused." }) };
-    return { code: 0, stdout: "" };
-  });
-  await assert.rejects(saveRemoteLiteLLMSettings("http://litellm.test", "bad"), /Host refused\./);
-  assert.deepEqual(calls.at(-1), { command: "rm", args: ["-rf", dir] });
+  const status = await readLiteLLMGatewayStatus();
+  assert.equal(status.quickstart?.running, true);
+  assert.equal(status.quickstart?.version, "1.2.3");
+  assert.equal(status.quickstart?.port, 4010);
+  assert.equal(status.host, "http://127.0.0.1:4010");
+  assert.equal(status.hasApiKey, true);
+  assert.deepEqual(status.remote, { healthy: true, models: ["quick-model"] });
+  const curl = calls.find((call) => call.command === "curl");
+  assert.ok(curl?.args.includes("--noproxy"));
+  assert.equal(
+    calls.some((call) => call.args.some((arg) => arg.includes("sk-quick") && !arg.startsWith("/"))),
+    false,
+  );
 });
