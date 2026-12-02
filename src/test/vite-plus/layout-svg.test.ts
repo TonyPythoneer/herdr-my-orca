@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
 import { APP_PREFIX } from "../../config/definitions/app.js";
-import { ORCA_LAYOUT } from "../../config/layouts/orca.js";
+import { MAIN_LAYOUT } from "../../config/layouts/main.js";
 import { THEMES } from "../../config/themes/index.js";
 import {
   generateLayoutSvg,
@@ -12,7 +12,7 @@ import {
 const theme = THEMES[`${APP_PREFIX}-dark`];
 
 test("layout SVG generation is deterministic, identity-aware and uses active stacks", () => {
-  const layout = structuredClone(ORCA_LAYOUT) as LayoutNode;
+  const layout = structuredClone(MAIN_LAYOUT) as LayoutNode;
   const initial = generateLayoutSvg(layout, theme, 'Brain "&" <App>');
   const next = generateLayoutSvg(layout, theme, 'Brain "&" <App>');
   const svg = initial.toString("utf8");
@@ -30,13 +30,13 @@ test("layout SVG generation is deterministic, identity-aware and uses active sta
 });
 
 test("layout SVG generation rejects invalid geometry, stack references and colors", () => {
-  const invalidSize = structuredClone(ORCA_LAYOUT) as LayoutNode;
+  const invalidSize = structuredClone(MAIN_LAYOUT) as LayoutNode;
   const sidebar = invalidSize.children?.[1].children?.[0].children?.[0].children?.[0];
   assert.ok(sidebar);
   sidebar.size = { px: Number.NaN };
   assert.throws(() => generateLayoutSvg(invalidSize, theme, "Orca"), /size must be positive/);
 
-  const invalidStack = structuredClone(ORCA_LAYOUT) as LayoutNode;
+  const invalidStack = structuredClone(MAIN_LAYOUT) as LayoutNode;
   const stack = invalidStack.children?.[1].children?.[0].children?.[0].children?.[1].children?.[0];
   assert.ok(stack);
   stack.active = "missing";
@@ -48,7 +48,7 @@ test("layout SVG generation rejects invalid geometry, stack references and color
   assert.throws(
     () =>
       generateLayoutSvg(
-        ORCA_LAYOUT,
+        MAIN_LAYOUT,
         { ...theme, colors: { canvas: 'red"><script>' } } as LayoutTheme,
         "Orca",
       ),
@@ -57,7 +57,7 @@ test("layout SVG generation rejects invalid geometry, stack references and color
   assert.throws(
     () =>
       generateLayoutSvg(
-        ORCA_LAYOUT,
+        MAIN_LAYOUT,
         { ...theme, colors: { canvas: "#12345" } } as LayoutTheme,
         "Orca",
       ),

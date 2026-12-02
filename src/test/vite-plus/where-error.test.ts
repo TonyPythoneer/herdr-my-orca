@@ -23,7 +23,7 @@ function fixture(): string {
   writeFileSync(join(root, SOURCE), "export {};\n");
   writeFileSync(
     join(root, "src/build-entries.json"),
-    JSON.stringify({ entries: [{ mod: "MOD__ORCA_HEADER_ID", file: "main.js", source: SOURCE }] }),
+    JSON.stringify({ entries: [{ mod: "MOD__HEADER_ID", file: "main.js", source: SOURCE }] }),
   );
   return root;
 }
@@ -35,7 +35,7 @@ function outputTable(root: string): Map<string, { source: string }> {
 it("CLI reads frames from stdin and reports missing frames", async () => {
   const root = fixture();
   const { spawnSync } = await import("node:child_process");
-  const env = { ...process.env, ORCA_UI_ROOT: root };
+  const env = { ...process.env, UI_ROOT: root };
   const result = spawnSync(VPX, [SCRIPT], {
     cwd: ROOT,
     input: "at render (/tmp/mods/orca-header/main.js:4:2)",
@@ -56,7 +56,7 @@ it("CLI reports invalid build entries", async () => {
   const result = spawnSync(VPX, [SCRIPT, "mods/orca-header/main.js:1"], {
     cwd: ROOT,
     encoding: "utf8",
-    env: { ...process.env, ORCA_UI_ROOT: root },
+    env: { ...process.env, UI_ROOT: root },
   });
   assert.equal(result.status, 2);
   assert.match(result.stderr, /^src\/build-entries\.json:/);

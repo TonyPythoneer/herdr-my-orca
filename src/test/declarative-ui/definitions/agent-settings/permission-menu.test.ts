@@ -224,10 +224,10 @@ test("the trigger icon follows the choice, and custom shares the own-settings as
     "mods/orca-assets/shield-alert.svg",
   ]);
   assert.deepEqual(Reflect.get(iconFor("own"), "args"), [
-    "mods/orca-assets/square-terminal--orca-agent-settings.svg",
+    "mods/orca-assets/square-terminal--agent-settings.svg",
   ]);
   assert.deepEqual(Reflect.get(iconFor("custom"), "args"), [
-    "mods/orca-assets/square-terminal--orca-agent-settings.svg",
+    "mods/orca-assets/square-terminal--agent-settings.svg",
   ]);
 });
 

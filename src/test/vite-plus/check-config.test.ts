@@ -2,7 +2,10 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { expect, it } from "vite-plus/test";
-import { validateConfig } from "../../../src/vite-plus/tasks/check/check-config-core.ts";
+import {
+  assertAppNaming,
+  validateConfig,
+} from "../../../src/vite-plus/tasks/check/check-config-core.ts";
 
 function fixture(mod: string): string {
   const root = mkdtempSync(join(tmpdir(), "source-config-validation-"));
@@ -52,4 +55,29 @@ it("runs the source CLI against the checkout and retains its reporting behavior"
   updateExitCode({ errors: ["invalid config"], parsedCount: 1, modCount: 0, layoutCount: 0 }, exit);
   updateExitCode(result, exit);
   expect(exit.exitCode).toBe(1);
+});
+
+it("accepts the default app naming", () => {
+  expect(() => assertAppNaming({ app_name: "Orca", app_prefix: "orca" })).not.toThrow();
+  expect(() => assertAppNaming({ app_name: "Brain", app_prefix: "brain-2" })).not.toThrow();
+});
+
+it("rejects a prefix that is not lower-case ASCII words separated by single hyphens", () => {
+  for (const app_prefix of ["Orca", "1orca", "orca_x", "orca--x", "orca-", "-orca", "orca x"])
+    expect(() => assertAppNaming({ app_name: "Orca", app_prefix }), app_prefix).toThrow(
+      /app_prefix must be lower-case/,
+    );
+});
+
+it("rejects reserved host and command namespace prefixes", () => {
+  for (const app_prefix of ["herdr", "gpui", "app", "mod", "layout", "tab", "pane"])
+    expect(() => assertAppNaming({ app_name: "Orca", app_prefix }), app_prefix).toThrow(
+      `app_prefix is reserved: ${app_prefix}`,
+    );
+});
+
+it("rejects an empty app name", () => {
+  expect(() => assertAppNaming({ app_name: "  ", app_prefix: "orca" })).toThrow(
+    /app_name must be a non-empty string/,
+  );
 });

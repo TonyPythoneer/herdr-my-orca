@@ -508,7 +508,7 @@ SCENARIOS.push([
   },
 ]);
 
-const GOLDEN = "12dae57a06a7cf81696db3b4a3619760ac37d46fce57ad215a5dee4db95da096";
+const GOLDEN = "70be2291acfc57fc063e921b8b1ccc76a07ea194d2525a053676d1e139bb0a8a";
 const HISTORICAL_ID_PREFIXES = new Map([
   [HEADER__ACTIVE_TAB_BOTTOM_CURVE_ID_PREFIX, "header--edge-fillet-"],
 ]);

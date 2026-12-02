@@ -4,7 +4,13 @@ import {
   PRODUCT_ASSET__PIN_SVG,
 } from "../../../config/definitions/product-assets.js";
 import { CONTEXT_MENU__SHARED_ASSET_PATHS } from "../../../config/definitions/context-menu-assets.js";
-import { MOD__ORCA_HANDOFF_ID, MOD__ORCA_HEADER_ID, MOD__ORCA_SPLIT_MENU_ID, MOD__ORCA_WORKTREE_ID, MOD__ORCA_CONTEXT_MENU_ID } from "../../../config/definitions/mod-ids.js";
+import {
+  MOD__HANDOFF_ID,
+  MOD__HEADER_ID,
+  MOD__SPLIT_MENU_ID,
+  MOD__WORKTREE_ID,
+  MOD__CONTEXT_MENU_ID,
+} from "../../../config/definitions/mod-ids.js";
 import {
   KEYBOARD__ENTER_KEY,
   KEYBOARD__ESCAPE_KEY,
@@ -165,7 +171,7 @@ const ICON_BY_COMMAND = new Map<string, IconResolver>([
   [CONTEXT_MENU__COMMAND_ID.forgetProject, () => "trash"],
   [
     CONTEXT_MENU__COMMAND_ID.modOpen,
-    (_label, args) => (args?.name === MOD__ORCA_SPLIT_MENU_ID ? "panel-right-close" : undefined),
+    (_label, args) => (args?.name === MOD__SPLIT_MENU_ID ? "panel-right-close" : undefined),
   ],
   [
     CONTEXT_MENU__COMMAND_ID.paneSplit,
@@ -367,14 +373,14 @@ const INDENTED_COMMANDS: readonly string[] = [
   CONTEXT_MENU__COMMAND_ID.closeLeft,
 ];
 
-const ORCA_PREFIX = `${MOD__ORCA_CONTEXT_MENU_ID}.`;
+const MOD_COMMAND_PREFIX = `${MOD__CONTEXT_MENU_ID}.`;
 
 function openConfirmClose(
   confirmClose: Record<string, unknown>,
   size = CONTEXT_MENU__CONFIRM_DIALOG_SIZE_PX,
 ): void {
   openOverlay({
-    mod: MOD__ORCA_HEADER_ID,
+    mod: MOD__HEADER_ID,
     kind: CONTEXT_MENU__OVERLAY_KIND.dialog,
     modal: true,
     ...size,
@@ -447,7 +453,7 @@ function terminalDialog(size: { width: number; height: number }, action: string)
   return (args) => {
     focusPane(args?.pane);
     openOverlay({
-      mod: MOD__ORCA_HANDOFF_ID,
+      mod: MOD__HANDOFF_ID,
       kind: CONTEXT_MENU__OVERLAY_KIND.dialog,
       ...size,
       props: { action, terminal: args!.terminal, pane: args!.pane },
@@ -459,7 +465,7 @@ function copyId(args: RowArgs | undefined, { cx }: ActionContext): void {
   copyText(args!.id, cx);
 }
 
-const ORCA_ACTIONS = new Map<string, Action>([
+const MOD_ACTIONS = new Map<string, Action>([
   [CONTEXT_MENU__COMMAND_ID.copyTabId, (args, { cx }) => copyText(`orcaTabId: ${args!.id}`, cx)],
   [CONTEXT_MENU__COMMAND_ID.copyPath, copyPath],
   [CONTEXT_MENU__COMMAND_ID.copyName, copyName],
@@ -503,7 +509,7 @@ function splitPane(args: RowArgs | undefined, { p }: ActionContext): void {
 function openWorktreeDialog(args: RowArgs | undefined): void {
   const picker = args!.action === "open" || args!.action === "switch";
   openOverlay({
-    mod: MOD__ORCA_WORKTREE_ID,
+    mod: MOD__WORKTREE_ID,
     kind: CONTEXT_MENU__OVERLAY_KIND.dialog,
     ...(picker
       ? CONTEXT_MENU__WORKTREE_PICKER_DIALOG_SIZE_PX
@@ -594,10 +600,10 @@ export default class Menu extends View {
     const p = menuProps();
     if (!it || it[2]?.disabled) return;
     const [, command, args] = it;
-    const isOrca = command.startsWith(ORCA_PREFIX);
-    const action = (isOrca ? ORCA_ACTIONS : HOST_ACTIONS).get(command);
+    const isModCommand = command.startsWith(MOD_COMMAND_PREFIX);
+    const action = (isModCommand ? MOD_ACTIONS : HOST_ACTIONS).get(command);
     if (action) action(args, { p, cx, command });
-    else if (!isOrca) run(command, args);
+    else if (!isModCommand) run(command, args);
     dismiss(p);
   }
 

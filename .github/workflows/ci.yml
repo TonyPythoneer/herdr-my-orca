@@ -73,8 +73,8 @@ jobs:
           chmod +x "$RUNNER_TEMP/bin/herdr-app"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       # Some tests read the compiled typed modules; build them from source in this job first.
-      - name: Pack TypeScript to JavaScript (vp pack)
-        run: vp pack
+      - name: Build and verify the delivery the tests read (vp run deploy)
+        run: vp run deploy
       - name: Deliver built output for tests that read dist
         run: vp run deploy
       - name: Vitest suite with coverage (from source)

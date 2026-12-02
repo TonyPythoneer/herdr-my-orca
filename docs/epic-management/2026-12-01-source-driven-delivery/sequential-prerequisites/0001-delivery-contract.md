@@ -2,7 +2,7 @@
 
 ## Status
 
-- [x] Doing
+- [ ] Doing
   - `<Codex | GPT-6 | Default | 2026-12-01 10:35:44 UTC>`
 - [x] Done — [Check T0001 in Epic entry](../epic-entry.md#tasks)
   - Integrated: `4c9a7a93fa2293b9f9dc15234a9263716e00560c` at `2026-12-01 10:48:22 UTC`
@@ -100,7 +100,8 @@
   - When the proposed source-only design is reviewed
   - Then the documented generation, output, install/upgrade and compatibility decisions are approved; unresolved dependencies are explicit
 
-- [x] Product Identity contract
+- [ ] Product Identity contract
+  - Maintainer decision 2026-12-02: superseded by static naming configuration. Replacement acceptance: Changing the canonical static application name and prefix produces consistently named delivery outputs through the same build pipeline.
   - Given default Orca/orca and a distinct valid identity such as OAuth2 GUI/oauth2
   - When the source-driven naming and compatibility contract is specified
   - Then one canonical definition controls all product-owned names and references while host-fixed names and persisted identities are explicitly protected and invalid or colliding prefixes are rejected

@@ -1,4 +1,4 @@
-import { MOD__ORCA_RIGHT_SIDEBAR_PLACEHOLDERS_ID } from "../../../config/definitions/mod-ids.js";
+import { APP_NAME } from "../../../config/definitions/app.js";
 import { PRODUCT_ASSET_PREFIX__ASSETS } from "../../../config/definitions/product-assets.js";
 import { View, div, svg } from "gpui-kit";
 import { v_flex } from "gpui-base";
@@ -8,7 +8,6 @@ import { rightSidebarFrame } from "./right-sidebar-motion.js";
 import { themeColor } from "../../extensions/theme-color.js";
 import { RIGHT_SIDEBAR_PLACEHOLDERS__TEXT_SIZE_PX } from "../../../config/ui-settings/right-sidebar-placeholders-layout.js";
 
-const MOD_NAME = MOD__ORCA_RIGHT_SIDEBAR_PLACEHOLDERS_ID;
 const ASSET_DIR = PRODUCT_ASSET_PREFIX__ASSETS;
 const DEFAULT_TAB = "checks";
 
@@ -23,24 +22,24 @@ const GAPS: Record<string, Gap> = {
   "pr-checks-tab": {
     icon: "list-checks",
     title: "PR Checks",
-    body: "PR Checks read Orca's hosted-review cache. Herdr has no GitHub or GitLab integration.",
+    body: `PR Checks read ${APP_NAME}'s hosted-review cache. Herdr has no GitHub or GitLab integration.`,
   },
   checks: {
     icon: "list-checks",
     title: "Checks",
-    body: "Checks read Orca's hosted-review data. Herdr has no GitHub or GitLab integration.",
+    body: `Checks read ${APP_NAME}'s hosted-review data. Herdr has no GitHub or GitLab integration.`,
   },
   ports: {
     icon: "plug",
     title: "Ports",
-    body: "Ports need Orca's port detection and SSH forwarding. Herdr exposes no port API.",
+    body: `Ports need ${APP_NAME}'s port detection and SSH forwarding. Herdr exposes no port API.`,
   },
 };
 
 const ICON_ASSETS: Record<string, string> = {
-  workflow: `${ASSET_DIR}workflow--${MOD_NAME}.svg`,
-  "list-checks": `${ASSET_DIR}list-checks--${MOD_NAME}.svg`,
-  plug: `${ASSET_DIR}plug--${MOD_NAME}.svg`,
+  workflow: `${ASSET_DIR}workflow--right-sidebar-placeholders.svg`,
+  "list-checks": `${ASSET_DIR}list-checks--right-sidebar-placeholders.svg`,
+  plug: `${ASSET_DIR}plug--right-sidebar-placeholders.svg`,
 };
 
 function gapFor(tab: unknown): Gap {

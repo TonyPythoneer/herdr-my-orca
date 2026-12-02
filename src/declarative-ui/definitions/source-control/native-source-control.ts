@@ -1,6 +1,10 @@
 import { PANE__COMMAND_ID } from "../../../config/definitions/pane-commands.js";
 import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands.js";
-import { MOD__ORCA_DIFF_ID, MOD__ORCA_FILES_ID, MOD__ORCA_CHANGES_ID } from "../../../config/definitions/mod-ids.js";
+import {
+  MOD__DIFF_ID,
+  MOD__FILES_ID,
+  MOD__CHANGES_ID,
+} from "../../../config/definitions/mod-ids.js";
 import {
   KEYBOARD__ENTER_KEY,
   KEYBOARD__ESCAPE_KEY,
@@ -726,11 +730,11 @@ export default class Changes extends View {
       section: f.section,
       status: f.status,
     };
-    setShared(`${MOD__ORCA_DIFF_ID}.target`, target);
+    setShared(`${MOD__DIFF_ID}.target`, target);
     const tab = focused()?.tab,
       inTab = panes().filter((p) => p.tab === tab);
-    if (inTab.some((p) => p.mod === MOD__ORCA_DIFF_ID)) {
-      run(`${MOD__ORCA_DIFF_ID}.show`);
+    if (inTab.some((p) => p.mod === MOD__DIFF_ID)) {
+      run(`${MOD__DIFF_ID}.show`);
       return;
     }
     const host = inTab.find((p) => p.focused && !p.mod) ?? inTab.find((p) => !p.mod);
@@ -738,17 +742,17 @@ export default class Changes extends View {
       run(PANE__COMMAND_ID.split, {
         direction: "right",
         pane: host.pane,
-        mod: MOD__ORCA_DIFF_ID,
+        mod: MOD__DIFF_ID,
         props: target,
       });
-    else run(HERDR__COMMAND_ID.tabNew, { mod: MOD__ORCA_DIFF_ID, props: target });
+    else run(HERDR__COMMAND_ID.tabNew, { mod: MOD__DIFF_ID, props: target });
   }
 
   openEntry(f: EntryLike, root: string | null | undefined = this.root): void {
     const cwd = location().cwd;
     if (!root || !cwd) return;
     const file = relPath(cwd, `${root.replace(/\/+$/, "")}/${f.path}`);
-    run(HERDR__COMMAND_ID.tabNew, { mod: MOD__ORCA_FILES_ID, props: { file } });
+    run(HERDR__COMMAND_ID.tabNew, { mod: MOD__FILES_ID, props: { file } });
   }
 
   resolveConflict(
@@ -767,7 +771,7 @@ export default class Changes extends View {
           this.matchesTarget(target),
         );
         getMainChangesView()?.refresh(taskCx);
-        run(`${MOD__ORCA_CHANGES_ID}.refresh`);
+        run(`${MOD__CHANGES_ID}.refresh`);
       } catch (e) {
         if (key() === context) this.note = String(e).trim();
       } finally {
@@ -903,7 +907,7 @@ export default class Changes extends View {
 
   renderBody(cx: Context): NativeElement {
     if (key() !== this.context) cx.timer.after(0, (timerCx) => this.refresh(timerCx));
-    this.openTarget = shared(`${MOD__ORCA_DIFF_ID}.target`) as OpenTarget | undefined;
+    this.openTarget = shared(`${MOD__DIFF_ID}.target`) as OpenTarget | undefined;
     const t = theme(),
       action = this.primaryAction();
     if (hostProps()?.tab === "entry-menu") return entryMenuView(this, t, cx);

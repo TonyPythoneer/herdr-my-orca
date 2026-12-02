@@ -6,12 +6,17 @@ import {
   readFileSync,
   readdirSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, expect, it, vi } from "vite-plus/test";
+import {
+  PRODUCT_ASSET__CHECK_SVG,
+  PRODUCT_ASSET__CHEVRON_LEFT_HEADER_SVG,
+} from "../../config/definitions/product-assets.js";
 import type { BuildEntry } from "../../vite-plus/tasks/deploy/build-manifests.ts";
 import {
   deliverVerified,
@@ -44,18 +49,17 @@ function listFiles(dir: string): string[] {
 function entry(output: string): BuildEntry {
   return {
     source: "src/demo.ts",
-    mod: "MOD__ORCA_HEADER_ID",
+    mod: "MOD__HEADER_ID",
     file: output.slice(output.indexOf("/", "mods/".length) + 1),
     output,
     packName: output.replace(/\.js$/, ""),
   };
 }
 
-it("maps the source assets to the default product prefix and delivers every product asset", async () => {
+it("maps the source assets to the configured product prefix and delivers every product asset", async () => {
   const outputs = [...productStaticAssets(staticAssetSources(ROOT)).keys()];
-  expect(outputs).toContain("mods/orca-assets/check.svg");
-  expect(outputs).toContain("mods/orca-assets/chevron-left--orca-header.svg");
-  expect(outputs).not.toContain("mods/orca-assets/resources.json");
+  expect(outputs).toContain(PRODUCT_ASSET__CHECK_SVG);
+  expect(outputs).toContain(PRODUCT_ASSET__CHEVRON_LEFT_HEADER_SVG);
 });
 
 it("maps the same source assets to a different static prefix", async () => {
@@ -65,7 +69,7 @@ it("maps the same source assets to a different static prefix", async () => {
   const { staticAssetSources } = await import("../../vite-plus/tasks/deploy/static-assets.ts");
   const outputs = [...productStaticAssets(staticAssetSources(ROOT)).keys()];
   expect(outputs).toContain("mods/brain-assets/check.svg");
-  expect(outputs).toContain("mods/brain-assets/chevron-left--brain-header.svg");
+  expect(outputs).toContain("mods/brain-assets/chevron-left--header.svg");
   expect(outputs.filter((path) => path.includes("orca"))).toEqual([]);
 });
 
@@ -119,5 +123,29 @@ it("rejects output paths that collide case-insensitively before writing anything
       async () => {},
     ),
   ).rejects.toThrow(/delivery output collision/);
+  expect(existsSync(paths.candidateDir)).toBe(false);
+});
+
+it("rejects a symlinked static asset instead of delivering its target", async () => {
+  const root = tempRoot();
+  const paths = {
+    typedDir: join(root, "typed"),
+    candidateDir: join(root, "candidate"),
+    outputDir: join(root, "dist"),
+  };
+  writeFileSync(join(root, "target.svg"), "<svg></svg>\n");
+  symlinkSync(join(root, "target.svg"), join(root, "link.svg"));
+  await expect(
+    deliverVerified(
+      {
+        entries: [],
+        assets: new Map([["mods/demo/link.svg", join(root, "link.svg")]]),
+        generated: new Map(),
+      },
+      paths,
+      async () => {},
+    ),
+  ).rejects.toThrow("not a regular file: mods/demo/link.svg");
+  expect(existsSync(paths.outputDir)).toBe(false);
   expect(existsSync(paths.candidateDir)).toBe(false);
 });

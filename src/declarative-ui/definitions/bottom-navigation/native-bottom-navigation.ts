@@ -28,7 +28,7 @@ import {
   BOTTOM_NAVIGATION__SPACE_PX,
   BOTTOM_NAVIGATION__TEXT_PX,
 } from "../../../config/ui-settings/bottom-navigation-layout.js";
-import { MOD__ORCA_HEADER_ID } from "../../../config/definitions/mod-ids.js";
+import { MOD__HEADER_ID } from "../../../config/definitions/mod-ids.js";
 
 type LayoutNode = {
   id?: unknown;
@@ -52,7 +52,7 @@ const BOTTOM_NAVIGATION_ICON_DIR = PRODUCT_ASSET_PREFIX__BOTTOM_NAVIGATION;
 const SHARED_ASSET_DIR = PRODUCT_ASSET_PREFIX__ASSETS;
 const COMMAND = {
   selectLayout: HERDR__COMMAND_ID.layoutSelect,
-  agentSettings: `${MOD__ORCA_HEADER_ID}.agent-settings`,
+  agentSettings: `${MOD__HEADER_ID}.agent-settings`,
   settings: "app.settings",
   palette: "app.palette",
 } as const;

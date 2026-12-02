@@ -1,6 +1,6 @@
 import {
   PRODUCT_ASSET__EYE_OFF_SVG,
-  PRODUCT_ASSET__EYE_ORCA_AGENT_FLYOUT_SVG,
+  PRODUCT_ASSET__EYE_AGENT_FLYOUT_SVG,
 } from "../../../config/definitions/product-assets.js";
 import { div, svg, type Color, type Context, type Element } from "gpui-kit";
 import { SelectionListItem } from "../../native/select.js";
@@ -53,7 +53,7 @@ export function ModelSelectionItem({
           onToggleVisibility(cx);
         })
         .child(
-          svg(isHidden ? PRODUCT_ASSET__EYE_OFF_SVG : PRODUCT_ASSET__EYE_ORCA_AGENT_FLYOUT_SVG)
+          svg(isHidden ? PRODUCT_ASSET__EYE_OFF_SVG : PRODUCT_ASSET__EYE_AGENT_FLYOUT_SVG)
             .size(14)
             .text_color(theme.muted),
         ),

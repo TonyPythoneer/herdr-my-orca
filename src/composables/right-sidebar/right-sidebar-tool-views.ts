@@ -10,7 +10,7 @@ import {
   LAYOUT__RIGHT_SIDEBAR_PR_CHECKS_ID,
   LAYOUT__RIGHT_SIDEBAR_SOURCE_CONTROL_ID,
 } from "../../config/definitions/layout-ids.js";
-import { MOD__ORCA_FILES_ID } from "../../config/definitions/mod-ids.js";
+import { MOD__FILES_ID } from "../../config/definitions/mod-ids.js";
 
 type ViewTarget = { mod?: string };
 type ViewCommand = { name: string; args?: Record<string, string> };
@@ -27,7 +27,7 @@ const LAYOUT_CHILD_BY_VIEW: Record<string, string> = {
 
 export const VIEW_REVEALS: Record<string, ViewTarget> = {
   files: {},
-  search: { mod: `${MOD__ORCA_FILES_ID}.search` },
+  search: { mod: `${MOD__FILES_ID}.search` },
   changes: {},
   ports: {},
 };

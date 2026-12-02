@@ -1,3 +1,4 @@
+import { APP_NAME } from "../../config/definitions/app.js";
 import {
   CONTEXT_HANDOFF__CAPTURE_SANITIZE_MULTIPLIER_COUNT,
   CONTEXT_HANDOFF__FORK_CONTEXT_LENGTH,
@@ -184,7 +185,7 @@ export function buildAgentSessionForkPrompt({
   const fence = getMarkdownFence(transcript);
 
   const header = [
-    "This is a fork of an existing Orca agent session.",
+    `This is a fork of an existing ${APP_NAME} agent session.`,
     "",
     "Use the captured transcript as background context for this new, independent session. Keep file edits and decisions independent from the original terminal unless I explicitly ask you to coordinate with it.",
     "",
@@ -225,7 +226,7 @@ export function buildAgentSessionContinuationPrompt({
   ].filter(Boolean);
 
   return [
-    "Continue work from the prior Orca session using the context below.",
+    `Continue work from the prior ${APP_NAME} session using the context below.`,
     "The prior provider session is read-only context; do not resume or modify it.",
     "",
     ...sourceLines,

@@ -3,7 +3,7 @@ import {
   PRODUCT_ASSET_PREFIX__HANDOFF,
   PRODUCT_ASSET_SOURCE__HANDOFF__X_SVG,
   PRODUCT_ASSET__COPY_SVG,
-  PRODUCT_ASSET__X_ORCA_CONTEXT_MENU_SVG,
+  PRODUCT_ASSET__X_CONTEXT_MENU_SVG,
 } from "../../../config/definitions/product-assets.js";
 import {
   KEYBOARD__ENTER_KEY,
@@ -328,7 +328,7 @@ export default class HandoffDialog extends View {
           .cursor_pointer()
           .hover((s) => s.bg(t.hover))
           .on_click(() => closeOverlay(overlayId()))
-          .child(svg(PRODUCT_ASSET__X_ORCA_CONTEXT_MENU_SVG).size(12).text_color(t.muted)),
+          .child(svg(PRODUCT_ASSET__X_CONTEXT_MENU_SVG).size(12).text_color(t.muted)),
       );
   }
 
@@ -455,7 +455,7 @@ export default class HandoffDialog extends View {
 }
 
 const SHARED_ASSET_PATHS: Readonly<Record<string, string>> = Object.freeze({
-  [PRODUCT_ASSET_SOURCE__HANDOFF__X_SVG]: PRODUCT_ASSET__X_ORCA_CONTEXT_MENU_SVG,
+  [PRODUCT_ASSET_SOURCE__HANDOFF__X_SVG]: PRODUCT_ASSET__X_CONTEXT_MENU_SVG,
 });
 function sharedAsset(path: string): string {
   return (

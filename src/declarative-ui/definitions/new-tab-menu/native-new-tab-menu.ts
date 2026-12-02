@@ -1,13 +1,17 @@
 import {
   PRODUCT_ASSET_PREFIX__ASSETS,
   PRODUCT_ASSET_PREFIX__NEW_TAB_MENU,
-  PRODUCT_ASSET__CHEVRON_LEFT_ORCA_HEADER_SVG,
-  PRODUCT_ASSET__CHEVRON_RIGHT_ORCA_HEADER_SVG,
-  PRODUCT_ASSET__SEARCH_ORCA_TAB_DROPDOWN_SVG,
-  PRODUCT_ASSET__TIP_ARROW_ORCA_TAB_DROPDOWN_SVG,
+  PRODUCT_ASSET__CHEVRON_LEFT_HEADER_SVG,
+  PRODUCT_ASSET__CHEVRON_RIGHT_HEADER_SVG,
+  PRODUCT_ASSET__SEARCH_TAB_DROPDOWN_SVG,
+  PRODUCT_ASSET__TIP_ARROW_TAB_DROPDOWN_SVG,
 } from "../../../config/definitions/product-assets.js";
 import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands.js";
-import { MOD__ORCA_AGENT_LAUNCH_OPTIONS_ID, MOD__ORCA_HEADER_ID, MOD__ORCA_NEW_TAB_MENU_ID } from "../../../config/definitions/mod-ids.js";
+import {
+  MOD__AGENT_LAUNCH_OPTIONS_ID,
+  MOD__HEADER_ID,
+  MOD__NEW_TAB_MENU_ID,
+} from "../../../config/definitions/mod-ids.js";
 import {
   KEYBOARD__ENTER_KEY,
   KEYBOARD__ESCAPE_KEY,
@@ -198,7 +202,7 @@ const INVENTORY_KEY = "agent-manager.inventory";
 
 let disabledAgents = new Set<string>();
 
-const MENU_BOUNDS_KEY = `${MOD__ORCA_NEW_TAB_MENU_ID}.bounds`;
+const MENU_BOUNDS_KEY = `${MOD__NEW_TAB_MENU_ID}.bounds`;
 const AGENT_VIEW =
   NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT * NEW_TAB_MENU__AGENT_CELL_WIDTH_PX +
   NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT * NEW_TAB_MENU__AGENT_GAP_PX +
@@ -424,7 +428,7 @@ export default class NewTabMenu extends View {
       {
         label: "New Terminal",
         icon: "square-terminal",
-        hint: shortcut(`${MOD__ORCA_HEADER_ID}.new-tab`),
+        hint: shortcut(`${MOD__HEADER_ID}.new-tab`),
         tip: "new-terminal",
         id: "new-terminal",
         run: () =>
@@ -658,7 +662,7 @@ export default class NewTabMenu extends View {
       .border_color(t.ring)
       .bg(t.input)
       .child(
-        svg(PRODUCT_ASSET__SEARCH_ORCA_TAB_DROPDOWN_SVG)
+        svg(PRODUCT_ASSET__SEARCH_TAB_DROPDOWN_SVG)
           .size(NEW_TAB_MENU__SEARCH_ICON_SIZE_PX)
           .flex_none()
           .text_color(t.muted),
@@ -675,11 +679,11 @@ export default class NewTabMenu extends View {
 
   hoverConfig(agent: AgentRow, hovered: boolean, launchNow = false): void {
     if (!hovered) return;
-    const open = shared(MOD__ORCA_AGENT_LAUNCH_OPTIONS_ID) as { id?: string; key?: string } | null;
+    const open = shared(MOD__AGENT_LAUNCH_OPTIONS_ID) as { id?: string; key?: string } | null;
     if (open?.key === agent.key && !launchNow) return;
     if (open?.id) closeOverlay(open.id);
     const id = openOverlay({
-      mod: MOD__ORCA_AGENT_LAUNCH_OPTIONS_ID,
+      mod: MOD__AGENT_LAUNCH_OPTIONS_ID,
       kind: "window",
       width: NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_WIDTH_PX,
       at: this.agentLaunchOptionsAt(agent),
@@ -694,14 +698,14 @@ export default class NewTabMenu extends View {
         launchNow,
       },
     });
-    setShared(MOD__ORCA_AGENT_LAUNCH_OPTIONS_ID, { id, key: agent.key });
+    setShared(MOD__AGENT_LAUNCH_OPTIONS_ID, { id, key: agent.key });
   }
 
   closeAgentLaunchOptions(): void {
-    const open = shared(MOD__ORCA_AGENT_LAUNCH_OPTIONS_ID) as { id?: string } | null;
+    const open = shared(MOD__AGENT_LAUNCH_OPTIONS_ID) as { id?: string } | null;
     if (!open) return;
     if (open.id) closeOverlay(open.id);
-    setShared(MOD__ORCA_AGENT_LAUNCH_OPTIONS_ID, null);
+    setShared(MOD__AGENT_LAUNCH_OPTIONS_ID, null);
   }
 
   closeMenu(): void {
@@ -900,7 +904,7 @@ export default class NewTabMenu extends View {
           .flex()
           .justify_center()
           .child(
-            svg(PRODUCT_ASSET__TIP_ARROW_ORCA_TAB_DROPDOWN_SVG)
+            svg(PRODUCT_ASSET__TIP_ARROW_TAB_DROPDOWN_SVG)
               .w(NEW_TAB_MENU__TIP_ARROW_WIDTH_PX)
               .h(NEW_TAB_MENU__TIP_ARROW_HEIGHT_PX)
               .flex_none(),
@@ -1000,8 +1004,8 @@ export default class NewTabMenu extends View {
       .child(
         svg(
           dir < 0
-            ? PRODUCT_ASSET__CHEVRON_LEFT_ORCA_HEADER_SVG
-            : PRODUCT_ASSET__CHEVRON_RIGHT_ORCA_HEADER_SVG,
+            ? PRODUCT_ASSET__CHEVRON_LEFT_HEADER_SVG
+            : PRODUCT_ASSET__CHEVRON_RIGHT_HEADER_SVG,
         )
           .size(NEW_TAB_MENU__AGENT_ARROW_ICON_SIZE_PX)
           .flex_none()
@@ -1096,7 +1100,7 @@ export default class NewTabMenu extends View {
       .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
       .on_mouse_move((e) => this.trackBounds(e))
       .on_mouse_down_out(() => {
-        if (!shared(MOD__ORCA_AGENT_LAUNCH_OPTIONS_ID)) this.closeMenu();
+        if (!shared(MOD__AGENT_LAUNCH_OPTIONS_ID)) this.closeMenu();
       })
       .text_size(NEW_TAB_MENU__PANEL_TEXT_SIZE_PX)
       .on_key_down((e, cx) => this.handleKeyDown(e, cx, null))
@@ -1127,7 +1131,7 @@ export default class NewTabMenu extends View {
       .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
       .on_mouse_move((e) => this.trackBounds(e))
       .on_mouse_down_out(() => {
-        if (!shared(MOD__ORCA_AGENT_LAUNCH_OPTIONS_ID)) this.closeMenu();
+        if (!shared(MOD__AGENT_LAUNCH_OPTIONS_ID)) this.closeMenu();
       })
       .text_size(NEW_TAB_MENU__PANEL_TEXT_SIZE_PX)
       .on_key_down((e, cx) => this.handleKeyDown(e, cx, picking))

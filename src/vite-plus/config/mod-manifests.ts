@@ -2,33 +2,33 @@ import assert from "node:assert/strict";
 import * as MOD_IDS from "../../config/definitions/mod-ids.js";
 
 const MOD_DEFAULTS: Record<string, Record<string, unknown>> = {
-  [MOD_IDS.MOD__ORCA_AGENT_SETTINGS_ID]: { place: "none", focusable: true },
-  [MOD_IDS.MOD__ORCA_CONTEXT_MENU_ID]: { place: "none", overlay: { width: 240 } },
-  [MOD_IDS.MOD__ORCA_DIFF_ID]: { place: "none", title: "Diff" },
-  [MOD_IDS.MOD__ORCA_FLOATING_WORKSPACE_ID]: { place: "none", title: "Floating Workspace" },
-  [MOD_IDS.MOD__ORCA_HEADER_ID]: { place: "none", title: "Tabs" },
-  [MOD_IDS.MOD__ORCA_NEW_TAB_MENU_ID]: {
+  [MOD_IDS.MOD__AGENT_SETTINGS_ID]: { place: "none", focusable: true },
+  [MOD_IDS.MOD__CONTEXT_MENU_ID]: { place: "none", overlay: { width: 240 } },
+  [MOD_IDS.MOD__DIFF_ID]: { place: "none", title: "Diff" },
+  [MOD_IDS.MOD__FLOATING_WORKSPACE_ID]: { place: "none", title: "Floating Workspace" },
+  [MOD_IDS.MOD__HEADER_ID]: { place: "none", title: "Tabs" },
+  [MOD_IDS.MOD__NEW_TAB_MENU_ID]: {
     place: "none",
     overlay: { kind: "popup", at: "center", width: 288 },
   },
-  [MOD_IDS.MOD__ORCA_PANE_HEADER_ID]: {
+  [MOD_IDS.MOD__PANE_HEADER_ID]: {
     place: "none",
     title: "Pane header",
     overlay: { kind: "popup", width: 300 },
   },
-  [MOD_IDS.MOD__ORCA_SIDEBAR_PROJECTS_ID]: {
+  [MOD_IDS.MOD__SIDEBAR_PROJECTS_ID]: {
     place: "none",
     title: "Spaces",
     focusable: true,
     cloned_from: { name: "t3-spaces", version: "0.1.10" },
   },
-  [MOD_IDS.MOD__ORCA_SPLIT_MENU_ID]: {
+  [MOD_IDS.MOD__SPLIT_MENU_ID]: {
     place: "none",
     title: "Split Terminal",
     overlay: { kind: "popup", at: "center", width: 380, height: 420 },
   },
-  [MOD_IDS.MOD__ORCA_WELCOME_PAGE_ID]: { place: "none", title: "Landing", focusable: false },
-  [MOD_IDS.MOD__ORCA_WORKSPACE_SETTINGS_ID]: { place: "none", title: "Nav" },
+  [MOD_IDS.MOD__WELCOME_PAGE_ID]: { place: "none", title: "Landing", focusable: false },
+  [MOD_IDS.MOD__WORKSPACE_SETTINGS_ID]: { place: "none", title: "Nav" },
 };
 
 export function modManifestFiles(): Map<string, Buffer> {

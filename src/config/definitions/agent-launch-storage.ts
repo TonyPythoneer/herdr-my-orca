@@ -2,7 +2,6 @@ import {
   PRODUCT_OUTPUT__LITELLM_GATEWAY_SCRIPT,
   PRODUCT_OUTPUT__PI_PROVIDER_SCRIPT,
 } from "./product-assets.js";
-import { MOD__ORCA_HEADER_ID } from "./mod-ids.js";
 
 export const EFFORT_LABEL: Record<string, string> = {
   "": "Default",
@@ -25,6 +24,6 @@ export const LITELLM_GATEWAY_SCRIPT = PRODUCT_OUTPUT__LITELLM_GATEWAY_SCRIPT;
 export const PI_PROVIDER_SCRIPT = PRODUCT_OUTPUT__PI_PROVIDER_SCRIPT;
 export const AGENT_LOGO_ICON_FILES: Record<string, string> = {
   claude: "claude.svg",
-  codex: `codex--${MOD__ORCA_HEADER_ID}.svg`,
+  codex: "codex--header.svg",
   opencode: "opencode.svg",
 };

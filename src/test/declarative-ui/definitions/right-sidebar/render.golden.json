@@ -161,7 +161,7 @@
                             [
                               {
                                 "n": "svg",
-                                "a": ["mods/orca-assets/files--orca-right-sidebar-header.svg"],
+                                "a": ["mods/orca-assets/files--right-sidebar-header.svg"],
                                 "c": [["size", [16]]]
                               }
                             ]
@@ -245,7 +245,7 @@
                             [
                               {
                                 "n": "svg",
-                                "a": ["mods/orca-assets/workflow--orca-right-sidebar-header.svg"],
+                                "a": ["mods/orca-assets/workflow--right-sidebar-header.svg"],
                                 "c": [["size", [16]]]
                               }
                             ]
@@ -287,9 +287,7 @@
                             [
                               {
                                 "n": "svg",
-                                "a": [
-                                  "mods/orca-assets/list-checks--orca-right-sidebar-header.svg"
-                                ],
+                                "a": ["mods/orca-assets/list-checks--right-sidebar-header.svg"],
                                 "c": [["size", [16]]]
                               }
                             ]
@@ -331,7 +329,7 @@
                             [
                               {
                                 "n": "svg",
-                                "a": ["mods/orca-assets/plug--orca-right-sidebar-header.svg"],
+                                "a": ["mods/orca-assets/plug--right-sidebar-header.svg"],
                                 "c": [["size", [16]]]
                               }
                             ]
@@ -411,7 +409,7 @@
                             [
                               {
                                 "n": "svg",
-                                "a": ["mods/orca-assets/files--orca-right-sidebar-header.svg"],
+                                "a": ["mods/orca-assets/files--right-sidebar-header.svg"],
                                 "c": [["size", [16]]]
                               }
                             ]
@@ -485,7 +483,7 @@
                             [
                               {
                                 "n": "svg",
-                                "a": ["mods/orca-assets/workflow--orca-right-sidebar-header.svg"],
+                                "a": ["mods/orca-assets/workflow--right-sidebar-header.svg"],
                                 "c": [["size", [16]]]
                               }
                             ]
@@ -527,9 +525,7 @@
                             [
                               {
                                 "n": "svg",
-                                "a": [
-                                  "mods/orca-assets/list-checks--orca-right-sidebar-header.svg"
-                                ],
+                                "a": ["mods/orca-assets/list-checks--right-sidebar-header.svg"],
                                 "c": [["size", [16]]]
                               }
                             ]
@@ -571,7 +567,7 @@
                             [
                               {
                                 "n": "svg",
-                                "a": ["mods/orca-assets/plug--orca-right-sidebar-header.svg"],
+                                "a": ["mods/orca-assets/plug--right-sidebar-header.svg"],
                                 "c": [["size", [16]]]
                               }
                             ]
@@ -651,7 +647,7 @@
                             [
                               {
                                 "n": "svg",
-                                "a": ["mods/orca-assets/files--orca-right-sidebar-header.svg"],
+                                "a": ["mods/orca-assets/files--right-sidebar-header.svg"],
                                 "c": [["size", [16]]]
                               }
                             ]
@@ -725,7 +721,7 @@
                             [
                               {
                                 "n": "svg",
-                                "a": ["mods/orca-assets/git-branch--orca-right-sidebar-header.svg"],
+                                "a": ["mods/orca-assets/git-branch--right-sidebar-header.svg"],
                                 "c": [["size", [16]]]
                               }
                             ]
@@ -767,9 +763,7 @@
                             [
                               {
                                 "n": "svg",
-                                "a": [
-                                  "mods/orca-assets/list-checks--orca-right-sidebar-header.svg"
-                                ],
+                                "a": ["mods/orca-assets/list-checks--right-sidebar-header.svg"],
                                 "c": [["size", [16]]]
                               }
                             ]
@@ -811,7 +805,7 @@
                             [
                               {
                                 "n": "svg",
-                                "a": ["mods/orca-assets/plug--orca-right-sidebar-header.svg"],
+                                "a": ["mods/orca-assets/plug--right-sidebar-header.svg"],
                                 "c": [["size", [16]]]
                               }
                             ]

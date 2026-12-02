@@ -2,9 +2,10 @@
 
 ## Status
 
-- [ ] Doing
+- [x] Doing
   - `<Codex | GPT-6 | Default | 2026-12-01 15:02 UTC>`
-- [x] Done <2026-12-01T23:49:18+08:00 | 490737e7f6889489247be864418d353e6c9000c3> — [Check T0006 in Epic entry](../epic-entry.md#tasks)
+- [ ] Done — [Check T0006 in Epic entry](../epic-entry.md#tasks)
+  - Reopened 2026-12-02 (maintainer decision): prior Done record `2026-12-01T23:49:18+08:00 | 490737e7f6889489247be864418d353e6c9000c3` is kept as history; Done requires all Points checked.
 
 ## Metadata
 
@@ -148,6 +149,7 @@ The maintainer approved completing T0006 without retiring the pre-existing root 
   - Then no active dependency on orca-ui or manually maintained duplicate delivery files remains
 
 - [ ] Identity-driven complete delivery
+  - Maintainer decision 2026-12-02: superseded by static naming configuration. Replacement acceptance: Changing the canonical static application name and prefix produces consistently named delivery outputs through the same build pipeline.
   - Given a clean source checkout and a distinct valid Product Identity
   - When the existing delivery pipeline runs
   - Then the generated mod folders, layouts, themes, commands, assets and discovery references use that identity consistently and all required fixed host files remain present; invalid or colliding identity inputs fail validation
@@ -168,6 +170,7 @@ The maintainer approved completing T0006 without retiring the pre-existing root 
   - Then no obsolete source instructions or competing pipeline remain; build-once provenance and separate native validation are preserved
 
 - [ ] Multi-identity acceptance
+  - Maintainer decision 2026-12-02: superseded by static naming configuration. Replacement acceptance: Changing the canonical static application name and prefix produces consistently named delivery outputs through the same build pipeline.
   - Given the same canonical source with two distinct supported Product Identities
   - When applicable type checks, tests, compilation and delivery verification run for both identities
   - Then both complete builds pass, every product-owned reference resolves, default compatibility is preserved and host-fixed names and user data remain protected

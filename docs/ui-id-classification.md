@@ -2,6 +2,8 @@
 
 本表列出 `src/config/definitions/ui-ids/*.ts` 中全部 `export const` 的 UI ID 分類，依契約第 9 點每一個 project-owned UI ID 都需先分類。
 
+> 歷史說明：表中與註記中的 `mods/`、`layouts/`、`orca-ui/` 路徑為 2026-12-02 刪除前的 legacy 位置，僅作分類證據；現行來源位於 `src/`，產出為 ignored `dist/`。
+
 ## 分類說明
 
 - **UI element ID**：出現在 `.id(` / `.new(` / `IconButton(` 等建構器，或測試用 `byId` 查找。

@@ -2,7 +2,7 @@ import {
   PRODUCT_ASSET__CIRCLE_SVG,
   PRODUCT_ASSET__HARD_DRIVE_SVG,
   PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_PNG,
-  PRODUCT_ASSET__PLUS_ORCA_AGENT_FLYOUT_SVG,
+  PRODUCT_ASSET__PLUS_AGENT_FLYOUT_SVG,
 } from "../../../config/definitions/product-assets.js";
 import { div, image, svg, type Color, type Context, type Element } from "gpui-kit";
 import { appHome } from "herdr";
@@ -108,7 +108,7 @@ export function providerList(
               .justify_center()
               .rounded(6)
               .bg(t.raised)
-              .child(svg(PRODUCT_ASSET__PLUS_ORCA_AGENT_FLYOUT_SVG).size(13).text_color(t.muted)),
+              .child(svg(PRODUCT_ASSET__PLUS_AGENT_FLYOUT_SVG).size(13).text_color(t.muted)),
           )
           .child(div().flex_1().min_w(0).truncate().child("Add More")),
       ),

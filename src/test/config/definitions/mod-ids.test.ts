@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync } from "node:fs";
 import { test } from "vite-plus/test";
 import * as modIds from "../../../../src/config/definitions/mod-ids.js";
-import { ORCA_LAYOUT } from "../../../../src/config/layouts/orca.js";
+import { MAIN_LAYOUT } from "../../../../src/config/layouts/main.js";
 
 const deliveredMods = new URL("../../../../dist/mods/", import.meta.url);
 
@@ -19,7 +19,7 @@ test("every mod id constant names a deployed mod manifest and every deployed mod
 });
 
 test("every mod referenced by layouts/orca.json has a constant", () => {
-  const referenced = [...JSON.stringify(ORCA_LAYOUT).matchAll(/"mod":"([^"]+)"/g)];
+  const referenced = [...JSON.stringify(MAIN_LAYOUT).matchAll(/"mod":"([^"]+)"/g)];
   const known = new Set<string>(Object.values(modIds));
   for (const [, id] of referenced) assert.ok(known.has(id), id);
 });

@@ -5,7 +5,7 @@ import * as modIds from "../../../config/definitions/mod-ids.js";
 import { assertAgentLaunchSpecs } from "../../../config/definitions/agent-launch-specs.js";
 import { PROGRAMS } from "../../../config/programs.js";
 import { SETTINGS } from "../../../config/settings.js";
-import { ORCA_LAYOUT } from "../../../config/layouts/orca.js";
+import { MAIN_LAYOUT } from "../../../config/layouts/main.js";
 import { KEYS } from "../../../config/keys.js";
 import { THEMES } from "../../../config/themes/index.js";
 import { generateLayoutSvg, type LayoutTheme } from "./layout-svg.js";
@@ -99,7 +99,7 @@ function themeForLayout(name: string): LayoutTheme {
 
 export function staticConfigFiles(): Map<string, Buffer> {
   assertAgentLaunchSpecs();
-  const layout = ORCA_LAYOUT as LayoutNode;
+  const layout = MAIN_LAYOUT as LayoutNode;
   const previewPath = `layouts/${APP_PREFIX}.svg`;
   const themes = new Map(Object.entries(THEMES));
   assertLayoutReferences(layout, new Set(themes.keys()));

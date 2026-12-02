@@ -67,7 +67,8 @@
   - When the typed definitions are serialized
   - Then all theme values and scoped shortcuts preserve their semantics and reference valid definitions
 
-- [x] Configurable layout, theme and key identity
+- [ ] Configurable layout, theme and key identity
+  - Maintainer decision 2026-12-02: superseded by static naming configuration. Replacement acceptance: Changing the canonical static application name and prefix produces consistently named delivery outputs through the same build pipeline.
   - Given the default identity and a distinct valid prefix
   - When typed layout, theme and key definitions are generated for each identity
   - Then filenames, references and scoped bindings agree with the chosen identity, host-fixed names remain unchanged and default behavior is equivalent

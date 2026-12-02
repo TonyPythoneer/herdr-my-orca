@@ -29,12 +29,10 @@ export type CandidateVerifier = (
 export function productStaticAssets(
   sourceAssets: ReadonlyMap<string, string>,
 ): Map<string, string> {
-  const assets = new Map(sourceAssets);
-  assets.delete(productAssets.PRODUCT_ASSET__RESOURCES_JSON);
   for (const [name, path] of Object.entries(productAssets))
-    if (name.startsWith("PRODUCT_ASSET__") && path !== productAssets.PRODUCT_ASSET__RESOURCES_JSON)
-      assert.ok(assets.has(path), `product asset is not delivered: ${path}`);
-  return assets;
+    if (name.startsWith("PRODUCT_ASSET__"))
+      assert.ok(sourceAssets.has(path), `product asset is not delivered: ${path}`);
+  return new Map(sourceAssets);
 }
 
 function installInventory({ entries, assets, generated }: DeliveryInputs): string[] {
@@ -64,8 +62,10 @@ function writeCandidate(
     });
   for (const [output, source] of assets)
     place(output, (target) => {
+      const stat = lstatSync(source);
+      assert.ok(stat.isFile(), `not a regular file: ${output}`);
       copyFileSync(source, target);
-      chmodSync(target, lstatSync(source).mode & 0o777);
+      chmodSync(target, stat.mode & 0o777);
     });
   for (const [output, content] of generated)
     place(output, (target) => {

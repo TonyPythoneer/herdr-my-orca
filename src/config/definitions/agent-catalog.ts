@@ -123,9 +123,9 @@ export const AGENT_DEFINITIONS = {
     defaultRun: ["omp"],
     homepage: "https://omp.sh",
     hostProgram: {
-      run: ["omp"],
       icon: "icons/omp.svg",
       tint: false,
+      run: ["omp"],
       tile: "#1c1d21",
       color: "#ffffff",
     },

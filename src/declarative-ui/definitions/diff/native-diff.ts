@@ -1,5 +1,5 @@
 import { PANE__COMMAND_ID } from "../../../config/definitions/pane-commands.js";
-import { MOD__ORCA_DIFF_ID } from "../../../config/definitions/mod-ids.js";
+import { MOD__DIFF_ID } from "../../../config/definitions/mod-ids.js";
 import {
   View,
   div,
@@ -34,7 +34,7 @@ import {
   type DiffTarget,
 } from "../../../services/source-control/diff-data.js";
 
-const MOD = MOD__ORCA_DIFF_ID;
+const MOD = MOD__DIFF_ID;
 
 export function diffWidth(rows: DiffRow[]): number {
   return Math.max(

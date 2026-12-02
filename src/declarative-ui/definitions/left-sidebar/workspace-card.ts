@@ -2,7 +2,7 @@ import {
   PRODUCT_ASSET_PREFIX__ASSETS,
   PRODUCT_ASSET_PREFIX__SIDEBAR_PROJECTS,
   PRODUCT_ASSET__BELL_FILLED_SVG,
-  PRODUCT_ASSET__BELL_ORCA_CONTEXT_MENU_SVG,
+  PRODUCT_ASSET__BELL_CONTEXT_MENU_SVG,
 } from "../../../config/definitions/product-assets.js";
 import { WORKSPACE_CARD__AGENT_ICON_PATHS } from "../../../config/definitions/workspace-card-assets.js";
 import { SIDEBAR_PROJECTS__SHARED_ASSET_PATHS } from "../../../config/definitions/sidebar-projects-assets.js";
@@ -414,7 +414,7 @@ function workspaceStatusIndicatorColumn(
         )
         .when(!unread && hot, (el) =>
           el.child(
-            svg(PRODUCT_ASSET__BELL_ORCA_CONTEXT_MENU_SVG).size(12).flex_none().text_color(t.muted),
+            svg(PRODUCT_ASSET__BELL_CONTEXT_MENU_SVG).size(12).flex_none().text_color(t.muted),
           ),
         )
         .when(!unread && !hot, (el) => el.child(statusIcon(dot, 12))),

@@ -3,7 +3,7 @@ import { basename, dirname, extname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "@babel/parser";
 import { APP_PREFIX } from "../../../config/definitions/app.js";
-import { ORCA_LAYOUT } from "../../../config/layouts/orca.js";
+import { MAIN_LAYOUT } from "../../../config/layouts/main.js";
 import { loadBuildEntries } from "../deploy/build-manifests.js";
 import type { Component, Indexed, Mod, Page, SharedHelper } from "../../../types/herdr/ui-tooling";
 
@@ -516,7 +516,7 @@ function addPage(node: LayoutNode, stack: string | null, layout: string, pages: 
 
 function readPages(): Page[] {
   const pages: Page[] = [];
-  addPage(ORCA_LAYOUT as LayoutNode, null, `${APP_PREFIX}.json`, pages);
+  addPage(MAIN_LAYOUT as LayoutNode, null, `${APP_PREFIX}.json`, pages);
   return pages;
 }
 

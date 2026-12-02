@@ -18,7 +18,7 @@ Read ~/.config/herdr-app/AGENTS.md, then add this layout:
 https://github.com/TonyPythoneer/herdr-my-orca/tree/main
 ```
 
-Review the installation plan, local command permissions and approval/sandbox-bypass flags in `programs.json`. Back up existing configuration and preserve personal settings, host mods and runtime data. Select the Orca layout; open **Agents** to configure CLIs.
+Review the installation plan, local command permissions and approval/sandbox-bypass flags in the installed `programs.json`. Back up existing configuration and preserve personal settings, host mods and runtime data. Select the Orca layout; open **Agents** to configure CLIs.
 
 Claude live quota is optional; Herdr does not read or change Claude Code's `statusLine` configuration.
 

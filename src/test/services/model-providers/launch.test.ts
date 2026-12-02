@@ -281,7 +281,7 @@ test("zero providers: the row shows Origin source and still opens, for Add More;
 test("the provider list ends with Add More, which opens the Model providers page and closes the menu", () => {
   const { view, runs } = agentLaunchOptions({ providers: { omlx: record() } });
   const list = text(providerListOf(view));
-  assert.ok(list.includes("Add More") && list.includes("plus--orca-agent-flyout.svg"));
+  assert.ok(list.includes("Add More") && list.includes("plus--agent-flyout.svg"));
   assert.ok(list.indexOf("oMLX") < list.indexOf("Add More"));
   view.openProviders();
   assert.deepEqual(runs.at(-1), [

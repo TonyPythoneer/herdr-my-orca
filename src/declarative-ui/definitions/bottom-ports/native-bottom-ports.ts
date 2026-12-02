@@ -1,9 +1,9 @@
 import {
   PRODUCT_ASSET_PREFIX__ASSETS,
-  PRODUCT_ASSET__CHEVRON_RIGHT_ORCA_AGENT_SETTINGS_SVG,
+  PRODUCT_ASSET__CHEVRON_RIGHT_AGENT_SETTINGS_SVG,
 } from "../../../config/definitions/product-assets.js";
 import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands.js";
-import { MOD__ORCA_STATUS_PORTS_ID, MOD__ORCA_FILES_ID, MOD__ORCA_RIGHT_SIDEBAR_PLACEHOLDERS_ID } from "../../../config/definitions/mod-ids.js";
+import { MOD__STATUS_PORTS_ID } from "../../../config/definitions/mod-ids.js";
 import {
   BOTTOM_PORTS__BAR_PADDING_RIGHT_PX,
   BOTTOM_PORTS__BUTTON_BORDER_RADIUS_PX,
@@ -121,9 +121,9 @@ import { startPortRefresh } from "../../../composables/bottom-ports/port-refresh
 import { IconButton } from "../../extensions/icon-button.js";
 import { themeColor } from "../../extensions/theme-color.js";
 
-const MOD = MOD__ORCA_STATUS_PORTS_ID;
+const MOD = MOD__STATUS_PORTS_ID;
 const ICON = PRODUCT_ASSET_PREFIX__ASSETS;
-const PLUG_ICON = `${ICON}plug--${MOD__ORCA_RIGHT_SIDEBAR_PLACEHOLDERS_ID}.svg`;
+const PLUG_ICON = `${ICON}plug--right-sidebar-placeholders.svg`;
 
 type Anchor = { x: number; bottom: number };
 type PanelProps = { panel?: boolean; externalOpen?: boolean; overlay?: string; anchor?: Anchor };
@@ -472,8 +472,8 @@ export default class Ports extends View {
 
   ExternalPortsCollapsibleTrigger(t: PortTheme, view: PortSections) {
     const chevron = this.externalOpen
-      ? `${ICON}chevron-down--${MOD__ORCA_FILES_ID}.svg`
-      : PRODUCT_ASSET__CHEVRON_RIGHT_ORCA_AGENT_SETTINGS_SVG;
+      ? `${ICON}chevron-down--files.svg`
+      : PRODUCT_ASSET__CHEVRON_RIGHT_AGENT_SETTINGS_SVG;
     return h_flex()
       .id(PORTS__EXTERNAL_PORTS_COLLAPSIBLE_TRIGGER_ID)
       .w_full()

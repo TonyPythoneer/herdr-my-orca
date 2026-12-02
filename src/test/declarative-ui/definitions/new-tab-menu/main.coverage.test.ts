@@ -510,10 +510,10 @@ test("agent icons: tinted program icons are svg, plain ones images, and each pal
   ]);
   menu.freebuff = true;
   assert.deepEqual(iconSources(palette(menu)), [
-    ["svg", "mods/orca-assets/square-terminal--orca-agent-flyout.svg"],
+    ["svg", "mods/orca-assets/square-terminal--agent-flyout.svg"],
     ["svg", "claude.svg"],
     ["image", "gemini.png"],
-    ["image", "mods/orca-assets/freebuff--orca-tab-dropdown.png"],
+    ["image", "mods/orca-assets/freebuff--tab-dropdown.png"],
     ["svg", "mods/orca-assets/bot.svg"],
   ]);
 });

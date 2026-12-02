@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
 import * as layoutIds from "../../../../src/config/definitions/layout-ids.js";
-import { ORCA_LAYOUT } from "../../../../src/config/layouts/orca.js";
+import { MAIN_LAYOUT } from "../../../../src/config/layouts/main.js";
 
 function collectIds(node: unknown, ids: string[] = []): string[] {
   if (!node || typeof node !== "object") return ids;
@@ -16,7 +16,7 @@ function collectIds(node: unknown, ids: string[] = []): string[] {
 }
 
 test("layout definitions match the complete canonical Orca layout inventory", () => {
-  const layout = ORCA_LAYOUT;
+  const layout = MAIN_LAYOUT;
   const actual = Object.values(layoutIds);
   const expected = [
     "header-tab-bar",
@@ -50,7 +50,7 @@ test("layout definitions match the complete canonical Orca layout inventory", ()
 });
 
 test("structural and Herdr workspace panel identities remain unchanged", () => {
-  const layout = ORCA_LAYOUT;
+  const layout = MAIN_LAYOUT;
   const ids = collectIds(layout);
   for (const id of [
     "root",

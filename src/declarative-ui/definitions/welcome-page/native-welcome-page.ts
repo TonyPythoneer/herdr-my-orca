@@ -1,10 +1,11 @@
+import { APP_NAME } from "../../../config/definitions/app.js";
 import { WELCOME_PAGE__SHARED_ASSET_PATHS } from "../../../config/definitions/welcome-page-assets.js";
 import {
   PRODUCT_ASSET_PREFIX__ASSETS,
   PRODUCT_ASSET_PREFIX__WELCOME_PAGE,
 } from "../../../config/definitions/product-assets.js";
 import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands.js";
-import { MOD__ORCA_NEW_TAB_MENU_ID } from "../../../config/definitions/mod-ids.js";
+import { MOD__NEW_TAB_MENU_ID } from "../../../config/definitions/mod-ids.js";
 import { View, div, svg, type Color } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { theme, run, openOverlay, spaces, keys } from "herdr";
@@ -195,7 +196,7 @@ function actionRow(t: WelcomePageTheme) {
           label: CREATE_WORKSPACE,
           onActivate: () =>
             openOverlay({
-              mod: MOD__ORCA_NEW_TAB_MENU_ID,
+              mod: MOD__NEW_TAB_MENU_ID,
               kind: "popup",
               frame: "none",
               width: WELCOME_PAGE__CREATE_MENU_WIDTH_PX,
@@ -238,7 +239,7 @@ function column(t: WelcomePageTheme, hasProjects: boolean) {
         .text_size(WELCOME_PAGE__HEADING_TEXT_SIZE_PX)
         .font_bold()
         .text_color(t.foreground)
-        .child("Herdr Orca"),
+        .child(`Herdr ${APP_NAME}`),
     )
     .child(
       div()
