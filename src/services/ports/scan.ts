@@ -1,4 +1,5 @@
-import { exec, notify, panes, setShared, shared, spaces } from "herdr";
+import { exec, notify, panes, setShared, shared, spaces, type ExecResult } from "herdr";
+import type { Context } from "gpui-kit";
 import {
   PORTS__CACHE_TTL_MS,
   PORTS__MAX_COUNT,
@@ -27,6 +28,7 @@ const PROTOCOL = { http: "http", https: "https", unknown: "unknown" } as const;
 const KIND = { workspace: "workspace", external: "external" } as const;
 const ANY_HOST_BINDS = new Set(["*", "0.0.0.0", "::"]);
 const LOCALHOST = "localhost";
+const LISTENING_PROCESS_ARGS = ["-O", "-nP", "-iTCP", "-sTCP:LISTEN", "-Fpcn"];
 
 type Protocol = (typeof PROTOCOL)[keyof typeof PROTOCOL];
 type PortKind = (typeof KIND)[keyof typeof KIND];
@@ -171,13 +173,17 @@ export function browserUrlForPort(port: Pick<Port, "connectHost" | "port" | "pro
   return `${scheme}://${addressForPort(port)}`;
 }
 
+function parseListeningResult(result: ExecResult): PortListener[] {
+  if (result.code !== 0 && (result.code !== 1 || result.stderr?.trim()))
+    throw new Error(result.stderr?.trim() || "Could not list listening ports.");
+  return parseListeners(result.stdout);
+}
+
 export async function scanListeningProcesses(): Promise<{
   listeners: PortListener[];
   cwds: Map<number, string | null>;
 }> {
-  const listeners = parseListeners(
-    (await exec("lsof", ["-O", "-nP", "-iTCP", "-sTCP:LISTEN", "-Fpcn"])).stdout,
-  );
+  const listeners = parseListeningResult(await exec("lsof", LISTENING_PROCESS_ARGS));
   const pids = [
     ...new Set(
       listeners.map((listener) => listener.pid).filter((pid): pid is number => pid !== null),
@@ -187,14 +193,6 @@ export async function scanListeningProcesses(): Promise<{
     ? parseCwds((await exec("lsof", ["-O", "-a", "-p", pids.join(","), "-d", "cwd", "-Fn"])).stdout)
     : new Map<number, string | null>();
   return { listeners, cwds };
-}
-
-export function openPortUrlInBrowser(url: string, platform: string): Promise<unknown> {
-  return exec(platform === "macos" ? "open" : "xdg-open", [url]);
-}
-
-export function terminatePortProcess(pid: number): Promise<unknown> {
-  return exec("/bin/kill", ["-TERM", String(pid)]);
 }
 
 const stripTrailingSlash = (path: unknown): string => String(path ?? "").replace(/\/+$/, "");
@@ -370,9 +368,15 @@ export function savePortsOverlay(id: string): void {
   setShared(PORTS__OVERLAY_SHARED_KEY, id);
 }
 
-export async function openPortInBrowser(port: Port, platform: string): Promise<void> {
+export async function openPortInBrowser(
+  port: Port,
+  platform: string | undefined,
+  cx?: Partial<Pick<Context, "open_url">>,
+): Promise<void> {
+  const url = browserUrlForPort(port);
   try {
-    await openPortUrlInBrowser(browserUrlForPort(port), platform);
+    if (typeof cx?.open_url === "function") cx.open_url(url);
+    else await exec(platform === "macos" ? "open" : "xdg-open", [url]);
   } catch (error: unknown) {
     notify({
       title: "Failed to open browser",
@@ -383,16 +387,17 @@ export async function openPortInBrowser(port: Port, platform: string): Promise<v
 }
 
 export function copyPortAddress(port: Port, cx: ClipboardContext): void {
-  copyText(addressForPort(port), cx);
-  notify({ title: `Copied ${addressForPort(port)}`, level: "success" });
+  const address = addressForPort(port);
+  copyText(address, cx);
+  notify({ title: `Copied ${address}`, level: "success" });
 }
 
 export async function stopPortProcess(port: Port): Promise<boolean> {
   if (!canStopPort(port)) return false;
   try {
-    await terminatePortProcess(port.pid!);
-    notify({ title: `Stopped process on :${port.port}`, level: "success" });
-    return true;
+    const result = await exec("/bin/kill", ["-TERM", String(port.pid)]);
+    if (result.code !== 0)
+      throw new Error(result.stderr?.trim() || `kill exited with code ${result.code}.`);
   } catch (error: unknown) {
     notify({
       title: `Could not stop :${port.port}`,
@@ -401,4 +406,20 @@ export async function stopPortProcess(port: Port): Promise<boolean> {
     });
     return false;
   }
+  const listeners = await exec("lsof", LISTENING_PROCESS_ARGS)
+    .then(parseListeningResult)
+    .catch(() => null);
+  if (
+    !listeners ||
+    listeners.some((listener) => listener.pid === port.pid && listener.port === port.port)
+  )
+    notify({
+      title: `Stop signal sent to :${port.port}`,
+      body: listeners
+        ? "The process is still listening."
+        : "Could not verify that the listener stopped.",
+      level: "warning",
+    });
+  else notify({ title: `Listener stopped on :${port.port}`, level: "success" });
+  return true;
 }

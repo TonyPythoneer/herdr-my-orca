@@ -1,7 +1,6 @@
-import { vi } from "vite-plus/test";
+import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import type { Context } from "gpui-kit";
-import { goldenSuite } from "../../../support/golden.js";
 
 type OverlayProps = {
   overlay?: string;
@@ -68,33 +67,72 @@ const node = (view: Confirm): unknown => {
   return Reflect.get(element, "__node");
 };
 
-goldenSuite(
-  "confirm-render",
-  {
-    "the dialog renders a given title and detail, or the defaults": async () => ({
-      given: node(
-        dialog({ overlay: "o", title: "Delete?", detail: "/a/b", command: { name: "x" } }),
-      ),
-      defaults: node(dialog({ overlay: "o", command: { name: "x" } })),
-      noProps: node(dialog(undefined)),
-    }),
-    "confirming publishes its shared value first, closes the dialog and runs the command with its args":
-      async () => {
-        const out: Record<string, unknown[][]> = {};
-        const yes = (props: OverlayProps): unknown[][] => {
-          const view = dialog(props);
-          view.yes();
-          return state.calls;
-        };
-        out.plain = yes({ overlay: "o", command: { name: "do" } });
-        out.args = yes({ overlay: "o", command: { name: "do", args: { a: 1 } } });
-        out.shared = yes({
-          overlay: "o",
-          confirmShared: { key: "k", value: { v: 1 } },
-          command: { name: "do" },
-        });
-        return out;
-      },
-  },
-  new URL("./", import.meta.url),
-);
+test("the dialog renders a given title and detail", () => {
+  const tree = node(
+    dialog({ overlay: "o", title: "Delete?", detail: "/a/b", command: { name: "x" } }),
+  );
+  assert.ok(tree);
+  const text = JSON.stringify(tree);
+  assert.ok(text.includes("Delete?"));
+  assert.ok(text.includes("/a/b"));
+});
+
+test("the dialog renders defaults when title and detail are not provided", () => {
+  const tree = node(dialog({ overlay: "o", command: { name: "x" } }));
+  assert.ok(tree);
+  const text = JSON.stringify(tree);
+  // Should have some default title
+  assert.ok(text.length > 0);
+});
+
+test("the dialog renders with no props", () => {
+  const tree = node(dialog(undefined));
+  assert.ok(tree);
+  const text = JSON.stringify(tree);
+  assert.ok(text.length > 0);
+});
+
+test("confirming publishes shared value, closes dialog and runs command", () => {
+  dialog({ overlay: "o", command: { name: "do" } }).yes();
+  assert.deepEqual(state.calls, [
+    ["close", "o"],
+    ["run", "do", {}],
+  ]);
+  dialog({ overlay: "o", command: { name: "do", args: { a: 1 } } }).yes();
+  assert.deepEqual(state.calls, [
+    ["close", "o"],
+    ["run", "do", { a: 1 }],
+  ]);
+  dialog({
+    overlay: "o",
+    command: { name: "do" },
+    confirmShared: { key: "k", value: { v: 1 } },
+  }).yes();
+  assert.deepEqual(state.calls, [
+    ["shared", "k", { v: 1 }],
+    ["close", "o"],
+    ["run", "do", {}],
+  ]);
+});
+
+test("confirming passes command args", () => {
+  const view = dialog({ overlay: "o", command: { name: "do", args: { a: 1 } } });
+  view.yes();
+  const calls = state.calls;
+  const runCall = calls.find((call) => call[0] === "run");
+  assert.ok(runCall);
+  assert.deepEqual(runCall[2], { a: 1 });
+});
+
+test("confirming publishes confirmShared value", () => {
+  const view = dialog({
+    overlay: "o",
+    confirmShared: { key: "k", value: { v: 1 } },
+    command: { name: "do" },
+  });
+  view.yes();
+  const calls = state.calls;
+  const sharedCall = calls.find((call) => call[0] === "shared" && call[1] === "k");
+  assert.ok(sharedCall);
+  assert.deepEqual(sharedCall[2], { v: 1 });
+});

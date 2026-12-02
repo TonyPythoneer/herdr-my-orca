@@ -3,6 +3,10 @@ import { afterEach, test, vi } from "vite-plus/test";
 import type { Context, Element } from "gpui-kit";
 import Files from "../../../../declarative-ui/definitions/file-explorer/native-file-explorer.js";
 import {
+  FILES__LIST_ENTRIES_PER_FOLDER_COUNT,
+  FILES__LIST_ENTRIES_TOTAL_COUNT,
+} from "../../../../config/system-settings/files-policy.js";
+import {
   agentConfigRuntime,
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
@@ -178,13 +182,13 @@ const theme = new Proxy({}, { get: () => "#112233" }) as never;
 const noopCx = { notify() {}, spawn() {} } as never;
 
 function explorerAt(listing: { name: string; dir: boolean }[]): Files {
-  return Object.assign(new Files(), {
+  const view = Object.assign(new Files(), {
     context: { key: WORKSPACE_KEY, cwd: "/repo", on: null },
     root: "/repo",
     on: null,
     git: false,
     ignored: new Set<string>(),
-    entries: new Map([["", listing]]),
+    entries: new Map(),
     folders: new Set<string>(),
     nfMap: null,
     nfCollapsed: new Set<string>(),
@@ -197,6 +201,8 @@ function explorerAt(listing: { name: string; dir: boolean }[]): Files {
     name: { value: () => "" },
     treeFocus: { focus: () => undefined, is_focused: () => true },
   });
+  view.updateFolderEntries("", listing);
+  return view;
 }
 
 function renderTree(view: Files): { keys: string[]; rows: RecordedNode[] } {
@@ -207,6 +213,29 @@ function renderTree(view: Files): { keys: string[]; rows: RecordedNode[] } {
   const rows = list.rows({ start: 0, end: list.count }).map((row) => record(row as Element));
   return { keys, rows };
 }
+
+test("reloading and collapsing folders reuses the capacity freed from the file tree", () => {
+  const view = explorerAt([]);
+  const files = Array.from({ length: FILES__LIST_ENTRIES_PER_FOLDER_COUNT }, (_, index) => ({
+    name: `${index}.txt`,
+    dir: false,
+  }));
+  for (let offset = 0; offset < FILES__LIST_ENTRIES_TOTAL_COUNT; offset += files.length) {
+    const folder = `open-${offset}`;
+    view.folders.add(folder);
+    view.updateFolderEntries(folder, files);
+  }
+  view.updateFolderEntries("other", files);
+  assert.deepEqual(view.entries.get("other"), []);
+
+  view.updateFolderEntries("open-0", []);
+  view.updateFolderEntries("other", files);
+  assert.equal(view.entries.get("other")?.length, files.length);
+
+  view.toggle(`open-${files.length}`, noopCx);
+  view.updateFolderEntries("open-0", files);
+  assert.equal(view.entries.get("open-0")?.length, files.length);
+});
 
 function treeHandler(name: string): (...args: unknown[]) => unknown {
   const handler = agentConfigRuntime()
@@ -234,7 +263,7 @@ test("file rows keep path identities and selection when a new file reorders the 
   treeHandler("on_item_click")("c.ts", noopCx);
   assert.equal(view.selected, "c.ts");
 
-  view.entries.set("", [
+  view.updateFolderEntries("", [
     { name: "src", dir: true },
     { name: "a.ts", dir: false },
     { name: "b.ts", dir: false },
@@ -316,7 +345,7 @@ test("a nested context action copies the path of the row its menu opened for aft
     { name: "c.ts", dir: false },
   ]);
   view.menu("c.ts", { name: "c.ts", dir: false });
-  view.entries.set("", [
+  view.updateFolderEntries("", [
     { name: "src", dir: true },
     { name: "a.ts", dir: false },
     { name: "b.ts", dir: false },

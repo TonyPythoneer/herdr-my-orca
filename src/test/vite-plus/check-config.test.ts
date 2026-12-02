@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { assertAgentLaunchSpecs } from "../../vite-plus/tasks/check/agent-launch-specs.js";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -85,4 +87,34 @@ it("rejects an invalid, reserved or empty app naming configuration", async () =>
   await expect(assertNamingWith("Fixture", "mod")).rejects.toThrow(/app_prefix is reserved: mod/);
   await expect(assertNamingWith("  ", "fixture")).rejects.toThrow(/app_name must be/);
   await expect(assertNamingWith("Fixture", "fixture")).resolves.toBeUndefined();
+});
+
+it("static spec validation rejects unresolved options and template values", () => {
+  assert.doesNotThrow(() => assertAgentLaunchSpecs());
+  assert.throws(
+    () =>
+      assertAgentLaunchSpecs({
+        custom: {
+          label: "Custom",
+          command: "custom",
+          models: { shell: "custom models", parser: "custom" },
+          launch: ["missing"],
+          options: {},
+        },
+      }),
+    /unknown option launch reference "missing"/,
+  );
+  assert.throws(
+    () =>
+      assertAgentLaunchSpecs({
+        custom: {
+          label: "Custom",
+          command: "custom",
+          models: { shell: "custom models", parser: "custom" },
+          launch: ["model"],
+          options: { model: { type: "model", label: "Model", argv: ["--model", "{unknown}"] } },
+        },
+      }),
+    /unknown template value \{unknown\}/,
+  );
 });

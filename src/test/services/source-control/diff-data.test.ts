@@ -4,7 +4,7 @@ import { test } from "vite-plus/test";
 import { mkdirSync, mkdtempSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { spawnSync } from "node:child_process";
+import { execFile, spawnSync } from "node:child_process";
 import {
   loadDiff,
   type Exec,
@@ -12,12 +12,18 @@ import {
 } from "../../../../src/services/source-control/diff-data.js";
 import { diffRows } from "../../../../src/services/source-control/diff-rows.js";
 
-const gitExec: Exec = async (cmd, args, opts: ExecOptions) => {
-  const r = spawnSync(cmd, args, { cwd: opts.cwd, encoding: "utf8" });
-  return { code: r.status ?? -1, stdout: r.stdout, stderr: r.stderr };
-};
+const gitExec: Exec = (cmd, args, opts: ExecOptions) =>
+  new Promise((resolve) =>
+    execFile(cmd, args, { cwd: opts.cwd, encoding: "utf8" }, (error, stdout, stderr) =>
+      resolve({
+        code: error ? (typeof error.code === "number" ? error.code : -1) : 0,
+        stdout,
+        stderr,
+      }),
+    ),
+  );
 
-test("unborn and committed repositories show the requested staged, unstaged and untracked data", async () => {
+test.concurrent("unborn and committed repositories show the requested staged, unstaged and untracked data", async () => {
   const root = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-diff-`));
   const git = (...args: string[]) => {
     const r = spawnSync("git", args, { cwd: root, encoding: "utf8" });
@@ -68,7 +74,7 @@ test("unborn and committed repositories show the requested staged, unstaged and 
   }
 });
 
-test("all-changes preview explicitly reports omitted untracked files", async () => {
+test.concurrent("all-changes preview explicitly reports omitted untracked files", async () => {
   const root = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-diff-limit-`));
   try {
     assert.equal(spawnSync("git", ["init", "-q", root]).status, 0);
@@ -81,7 +87,7 @@ test("all-changes preview explicitly reports omitted untracked files", async () 
   }
 });
 
-test("empty untracked files and vanished files do not look like no changes", async () => {
+test.concurrent("empty untracked files and vanished files do not look like no changes", async () => {
   const root = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-diff-empty-`));
   try {
     assert.equal(spawnSync("git", ["init", "-q", root]).status, 0);
@@ -102,7 +108,7 @@ test("empty untracked files and vanished files do not look like no changes", asy
   }
 });
 
-test("binary and long untracked diffs show their limitations", async () => {
+test.concurrent("binary and long untracked diffs show their limitations", async () => {
   const root = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-diff-binary-`));
   try {
     assert.equal(spawnSync("git", ["init", "-q", root]).status, 0);
@@ -124,7 +130,7 @@ test("binary and long untracked diffs show their limitations", async () => {
   }
 });
 
-test("all-changes labels preserve ambiguous and Git-quoted real file names", async () => {
+test.concurrent("all-changes labels preserve ambiguous and Git-quoted real file names", async () => {
   const root = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-diff-names-`));
   const git = (...args: string[]) => {
     const r = spawnSync("git", args, { cwd: root, encoding: "utf8" });
@@ -150,7 +156,7 @@ test("all-changes labels preserve ambiguous and Git-quoted real file names", asy
   }
 });
 
-test("section previews contain only selected staged or unstaged plus untracked changes", async () => {
+test.concurrent("section previews contain only selected staged or unstaged plus untracked changes", async () => {
   const root = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-section-`));
   const git = (...args: string[]) => {
     const r = spawnSync("git", args, { cwd: root, encoding: "utf8" });
@@ -208,7 +214,7 @@ test("section previews contain only selected staged or unstaged plus untracked c
   }
 });
 
-test("section preview shows untracked file limits in an unborn repository", async () => {
+test.concurrent("section preview shows untracked file limits in an unborn repository", async () => {
   const root = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-section-limit-`));
   try {
     assert.equal(spawnSync("git", ["init", "-q", root]).status, 0);

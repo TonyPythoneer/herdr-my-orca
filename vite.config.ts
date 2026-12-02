@@ -109,6 +109,7 @@ export default defineConfig({
   })),
   test: {
     testTimeout: 30000,
+    pool: "threads",
     include: ["src/test/**/*.test.ts", ".github/scripts/**/*.test.ts"],
     alias: {
       "gpui-kit": new URL("./src/test/stubs/gpui-kit.ts", import.meta.url).pathname,

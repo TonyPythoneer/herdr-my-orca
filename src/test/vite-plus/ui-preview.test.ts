@@ -8,9 +8,18 @@ import {
   AGENT_SETTINGS__SELECT_AGENT_ID_PREFIX,
   AGENT_SETTINGS__SIDEBAR_ID,
 } from "../../config/definitions/ui-ids/agent-settings-ids.js";
-import { AGENT_SETTINGS__AGENT_LIST_REFRESH_BUTTON_ID } from "../../config/definitions/ui-ids/agent-settings-page-ids.js";
+import {
+  AGENT_SETTINGS__AGENT_LIST_REFRESH_BUTTON_ID,
+  AGENT_SETTINGS__HERDR_ENVIRONMENT_TOGGLE_ID,
+} from "../../config/definitions/ui-ids/agent-settings-page-ids.js";
 import { replayEvents, withoutFixtureIdentity } from "../../vite-plus/tasks/preview/capture.js";
 import type { GalleryEntry } from "../../vite-plus/tasks/preview/gallery.js";
+import {
+  herdrExport,
+  previewContext,
+  resetFixture,
+  runHostCalls,
+} from "../../vite-plus/tasks/preview/host.js";
 import { layoutTree } from "../../vite-plus/tasks/preview/layout.js";
 import type { RecordedNode } from "../../vite-plus/tasks/preview/record.js";
 import { SvgRenderer } from "../../vite-plus/tasks/preview/svg.js";
@@ -94,6 +103,23 @@ test("preview renders panels and surfaces from source with component layout, siz
     (component) => component.id === AGENT_SETTINGS__AGENT_LIST_REFRESH_BUTTON_ID,
   );
   assert.equal(panelRefresh?.events.find((event) => event.name === "on_click")?.replay, "executed");
+  assert.deepEqual(panelRefresh.events.find((event) => event.name === "on_click")?.observed, [
+    "setShared(agent-manager.inventory)",
+  ]);
+  const environmentToggle = panelSettings.components.find(
+    (component) => component.id === AGENT_SETTINGS__HERDR_ENVIRONMENT_TOGGLE_ID,
+  );
+  assert.deepEqual(environmentToggle?.events.find((event) => event.name === "on_click")?.observed, [
+    "writeTextFile",
+    "setShared(agent-manager.inventory)",
+  ]);
+  assert.match(
+    readFileSync(
+      `${ROOT}artifacts/ui-preview/surfaces/orca-status-ports--Ports-renderButton--on-click.svg`,
+      "utf8",
+    ),
+    /No workspace ports detected/,
+  );
   assert.ok(
     panelSettings.components.some((component) =>
       component.events.some(
@@ -234,4 +260,97 @@ test("preview surface keys ignore fixture identity but keep confirm kind and sco
     key({ confirmClose: { kind: "bulk", scope: "right", tabIds: ["tab-codex"] } }),
   );
   assert.notEqual(key({ tabIds: [] }), key({ tabIds: ["tab-codex"] }));
+});
+
+type PreviewCx = {
+  sleep(ms: number): Promise<void>;
+  spawn(job: () => unknown): void;
+  after(ms: number, job: () => unknown): void;
+};
+
+test("host calls finish finite work while a parked listener and an endless poller stay queued", async () => {
+  resetFixture({}, {}, new Map());
+  const cx = previewContext(() => ({})) as PreviewCx;
+  const nextCommand = herdrExport("nextCommand") as () => Promise<unknown>;
+  const exec = herdrExport("exec") as (command: string) => Promise<{ code: number }>;
+  const steps: string[] = [];
+  let polls = 0;
+  await runHostCalls(() => {
+    cx.spawn(async () => {
+      await nextCommand();
+      steps.push("command");
+    });
+    cx.spawn(async () => {
+      for (;;) {
+        polls += 1;
+        await cx.sleep(1000);
+      }
+    });
+    cx.after(0, () => steps.push("after"));
+    return (async () => {
+      await cx.sleep(1);
+      steps.push(`exec ${(await exec("git")).code}`);
+      await cx.sleep(5000);
+      steps.push("ready");
+    })();
+  });
+  assert.deepEqual(steps, ["after", "exec 0", "ready"]);
+  assert.ok(polls > 3);
+  const frozen = polls;
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(polls, frozen);
+});
+
+const replayOnce = async (handler: (event: unknown, cx: unknown) => unknown) => {
+  resetFixture({}, {}, new Map());
+  const tree = (): RecordedNode => ({
+    kind: "div",
+    args: [],
+    styles: [],
+    states: {},
+    children: [],
+    events: [{ name: "on_click", detail: [], target: "open()", handler }],
+    owner: null,
+  });
+  const root = tree();
+  const replay = await replayEvents(root, async () => ({
+    root: tree(),
+    cx: previewContext(() => ({})),
+    shared: new Map(),
+  }));
+  return { ...replay, event: root.events[0] };
+};
+
+test("event replay records an overlay opened by detached work after a sleep", async () => {
+  const openOverlay = herdrExport("openOverlay") as (spec: { mod: string }) => string;
+  const { opened, failures, event } = await replayOnce((_event, cx) => {
+    (cx as PreviewCx).spawn(async () => {
+      await (cx as PreviewCx).sleep(250);
+      openOverlay({ mod: "menu" });
+    });
+  });
+  assert.deepEqual(failures, []);
+  assert.deepEqual(
+    opened.map(({ request }) => request.mod),
+    ["menu"],
+  );
+  assert.deepEqual(event.observed, ["openOverlay(menu)"]);
+});
+
+test("event replay fails a handler that rejects after a host call", async () => {
+  const { failures, event } = await replayOnce(async (_event, cx) => {
+    await (cx as PreviewCx).sleep(1);
+    throw new Error("save failed");
+  });
+  assert.equal(event.replay, "failed");
+  assert.match(failures[0] ?? "", /throws: save failed/);
+});
+
+test("event replay fails a handler still pending at the host step limit", async () => {
+  const nextCommand = herdrExport("nextCommand") as () => Promise<unknown>;
+  const { failures, event } = await replayOnce(async () => {
+    await nextCommand();
+  });
+  assert.equal(event.replay, "failed");
+  assert.match(failures[0] ?? "", /still pending at the host step limit/);
 });

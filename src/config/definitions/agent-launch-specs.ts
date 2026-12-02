@@ -1,3 +1,5 @@
+import type { AgentLaunchOptionsKey } from "./agent-catalog.js";
+
 export type TemplateValue =
   | string
   | number
@@ -35,10 +37,11 @@ export type AgentSpec<Options extends Record<string, OptionSpec> = Record<string
   };
 };
 
-function defineAgentSpecs<const Specs extends Record<string, AgentSpec>>(
-  specs: Specs & {
-    [Key in keyof Specs]: AgentSpec<Specs[Key]["options"]>;
-  },
+function defineAgentSpecs<const Specs extends Record<AgentLaunchOptionsKey, AgentSpec>>(
+  specs: Specs &
+    Record<Exclude<keyof Specs, AgentLaunchOptionsKey>, never> & {
+      [Key in AgentLaunchOptionsKey]: AgentSpec<Specs[Key]["options"]>;
+    },
 ): Specs {
   return specs;
 }
@@ -69,20 +72,18 @@ export const DEFAULT_AGENTS = {
 
 export const DEFAULT_AGENTS_TEXT = JSON.stringify(DEFAULT_AGENTS, null, 2);
 
-export const DEFAULT_PROMPT = [
-  "You are the primary implementation agent.",
-  "",
-  "Delegate research to scout.",
-  "Write and test code yourself.",
-  "Ask checker to review significant changes.",
-  "",
-  "Consult the advisor:",
-  "1. Before finalizing complex plans.",
-  "2. When the same error occurs twice.",
-  "3. Before declaring complex work complete.",
-  "",
-  "Before finishing, verify the change by running checks on the edge cases that matter for it. Then reply with only: your answer, the one or two checks that best prove it, anything that failed or remains risky, and decisions only a human can make. Leave out the rest of your process.",
-].join("\n");
+export const DEFAULT_PROMPT = `You are the primary implementation agent.
+
+Delegate research to scout.
+Write and test code yourself.
+Ask checker to review significant changes.
+
+Consult the advisor:
+1. Before finalizing complex plans.
+2. When the same error occurs twice.
+3. Before declaring complex work complete.
+
+Before finishing, verify the change by running checks on the edge cases that matter for it. Then reply with only: your answer, the one or two checks that best prove it, anything that failed or remains risky, and decisions only a human can make. Leave out the rest of your process.`;
 
 const CODEX_ITEMS = [
   "plugins",
@@ -280,53 +281,3 @@ export const SPECS = defineAgentSpecs({
     },
   },
 });
-
-function assertTemplate(template: TemplateValue, allowed: readonly string[], path: string): void {
-  if (typeof template === "string") {
-    for (const [, name] of template.matchAll(/\{([^{}]+)\}/g)) {
-      if (!allowed.includes(name)) throw new Error(`${path}: unknown template value {${name}}`);
-    }
-    return;
-  }
-  if (Array.isArray(template)) {
-    template.forEach((value, index) => assertTemplate(value, allowed, `${path}[${index}]`));
-    return;
-  }
-  if (template && typeof template === "object") {
-    for (const [key, value] of Object.entries(template))
-      assertTemplate(value, allowed, `${path}.${key}`);
-  }
-}
-
-export function assertAgentLaunchSpecs(specs: Readonly<Record<string, AgentSpec>> = SPECS): void {
-  for (const [agent, spec] of Object.entries(specs)) assertSpec(agent, spec);
-}
-
-function assertSpec(agent: string, spec: AgentSpec): void {
-  const options = new Set(Object.keys(spec.options));
-  const references = [
-    ...spec.launch.map((id) => ["launch reference", id] as const),
-    ...(spec.ui?.sections ?? []).flatMap((section, index) =>
-      section.options.map((id) => [`section ${index}`, id] as const),
-    ),
-    ...(spec.ui?.rows ?? []).flatMap((row, index) =>
-      row.map((id) => [`row ${index}`, id] as const),
-    ),
-  ];
-  for (const [path, id] of references)
-    if (!options.has(id)) throw new Error(`${agent}: unknown option ${path} "${id}"`);
-  for (const [id, option] of Object.entries(spec.options)) assertOption(agent, id, option);
-  for (const [name, value] of Object.entries(spec.wrap?.env ?? {}))
-    assertTemplate(value, ["model"], `${agent}.wrap.env.${name}`);
-}
-
-function assertOption(agent: string, id: string, option: OptionSpec): void {
-  for (const [itemIndex, item] of (option.items ?? []).entries()) {
-    if (item.expand && item.argv)
-      throw new Error(`${agent}.${id}.items[${itemIndex}]: cannot expand and define argv`);
-    for (const [argIndex, arg] of (item.argv ?? []).entries())
-      assertTemplate(arg, ["id"], `${agent}.${id}.items[${itemIndex}].argv[${argIndex}]`);
-  }
-  for (const [argIndex, arg] of (option.argv ?? []).entries())
-    assertTemplate(arg, ["v"], `${agent}.${id}.argv[${argIndex}]`);
-}

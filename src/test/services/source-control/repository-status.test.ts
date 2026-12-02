@@ -22,6 +22,7 @@ test("loads Git status and numstat into staged, unstaged, untracked and conflict
   assert.deepEqual(status, {
     root: "/repo",
     limited: false,
+    hiddenSections: new Set(),
     files: [
       {
         path: "work.txt",
@@ -70,6 +71,7 @@ test("caps displayed Git entries and reports failed queries", async () => {
     root: "/repo",
     files: [{ path: "one", section: "changes", status: "U", fresh: true, add: 0, del: 0 }],
     limited: true,
+    hiddenSections: new Set(["changes"]),
   });
 
   await assert.rejects(
@@ -99,4 +101,26 @@ test("caps displayed Git entries and reports failed queries", async () => {
     { root: null, files: [], limited: false, stale: true },
   );
   assert.equal(calls.length, 1);
+});
+
+test("switching workspace during status skips the remaining Git calls", async () => {
+  const calls: string[] = [];
+  let current = true;
+  const snapshot = await loadRepositoryStatus(
+    "/repo",
+    null,
+    1,
+    async (args) => {
+      calls.push(args[0]);
+      if (args[0] === "status") {
+        current = false;
+        return result("?? old-host-file\0");
+      }
+      return result("/repo\n");
+    },
+    () => current,
+  );
+  assert.equal(snapshot.stale, true);
+  assert.deepEqual(snapshot.files, []);
+  assert.deepEqual(calls, ["rev-parse", "status"]);
 });

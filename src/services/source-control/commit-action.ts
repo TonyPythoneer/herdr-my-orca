@@ -1,4 +1,4 @@
-import type { Entry } from "./change-status.js";
+import type { Entry, Section } from "./change-status.js";
 
 export type CommitAction = {
   kind: "commit" | "stage";
@@ -9,6 +9,7 @@ export type CommitAction = {
 
 type CommitActionInput = {
   files: Entry[];
+  hiddenSections?: ReadonlySet<Section>;
   message: string;
   busy: boolean;
   busyReason: string | null;
@@ -23,18 +24,20 @@ const disabledCommit = (reason: string | null): CommitAction => ({
 
 export function commitActionFor({
   files,
+  hiddenSections,
   message,
   busy,
   busyReason,
 }: CommitActionInput): CommitAction {
-  const staged = files.some((f) => f.section === "staged");
-  const changes = files.some((f) => f.section === "changes");
-  const conflicts = files.some((f) => f.section === "conflicts");
+  const hasSection = (section: Section) =>
+    hiddenSections?.has(section) || files.some((file) => file.section === section);
   if (busy) return disabledCommit(busyReason);
-  if (conflicts) return disabledCommit("Resolve conflicts before committing");
-  if (staged && message.trim())
-    return { kind: "commit", label: "Commit", disabled: false, reason: null };
-  if (staged) return disabledCommit("Enter a commit message to commit");
-  if (changes) return { kind: "stage", label: "Stage All", disabled: false, reason: null };
+  if (hasSection("conflicts")) return disabledCommit("Resolve conflicts before committing");
+  if (hasSection("staged"))
+    return message.trim()
+      ? { kind: "commit", label: "Commit", disabled: false, reason: null }
+      : disabledCommit("Enter a commit message to commit");
+  if (hasSection("changes"))
+    return { kind: "stage", label: "Stage All", disabled: false, reason: null };
   return disabledCommit("Stage at least one file to commit");
 }

@@ -1,5 +1,5 @@
 import { NEW_TAB_MENU__MODEL_SPECS } from "../../config/definitions/new-tab-models.js";
-import { withHerdrEnvArgv } from "../agent-launch/agent-launch.js";
+import { withHerdrEnvArgv } from "../agent-launch/manager-config.js";
 
 export function buildLaunchArgv(
   target: { key?: string; run?: string[] },

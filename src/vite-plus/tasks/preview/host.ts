@@ -254,14 +254,35 @@ const log = (kind: string, detail: unknown): null => {
   return null;
 };
 
-let accepting = false;
+const HOST_STEP_LIMIT = 50;
+let hostQueue: (() => void)[] | null = null;
 
-export function acceptHostCalls(open: boolean): void {
-  accepting = open;
+const nextTurn = () => new Promise<void>((resolve) => setImmediate(resolve));
+
+const detach = (work: () => unknown): void =>
+  void Promise.resolve()
+    .then(work)
+    .catch(() => undefined);
+
+export async function runHostCalls<T>(start: () => T): Promise<{ started: T }> {
+  if (hostQueue) throw new Error("preview host calls are already running");
+  hostQueue = [];
+  try {
+    const started = start();
+    if (started instanceof Promise) started.catch(() => undefined);
+    await nextTurn();
+    for (let step = 0; step < HOST_STEP_LIMIT && hostQueue.length; step++) {
+      for (const run of hostQueue.splice(0)) run();
+      await nextTurn();
+    }
+    return { started };
+  } finally {
+    hostQueue = null;
+  }
 }
 
 const settled = <T>(value: T): Promise<T> =>
-  accepting ? new Promise((resolve) => setTimeout(() => resolve(value), 1)) : new Promise(() => {});
+  new Promise((resolve) => hostQueue?.push(() => resolve(value)));
 
 function shellAnswer(args: string[]): string {
   const script = args.findIndex((arg) => typeof arg === "string" && arg.includes("HERDRAM"));
@@ -493,7 +514,6 @@ const inertValue: unknown = new Proxy(function () {}, {
 });
 
 export function previewContext(
-  pending: Promise<unknown>[],
   instantiate: (Class: new () => object, props: unknown) => object,
 ): unknown {
   const task = { cancel() {}, detach() {}, then: undefined };
@@ -504,7 +524,7 @@ export function previewContext(
     prevent_default() {},
     refresh() {},
     spawn(body: Job) {
-      pending.push(Promise.resolve().then(() => body(cx)));
+      detach(() => body(cx));
       return task;
     },
     after: (_ms: number, handler: Job) => schedule(handler),
@@ -517,10 +537,7 @@ export function previewContext(
     is_window_active: () => true,
   };
   function schedule(handler: Job) {
-    if (accepting && typeof handler === "function")
-      pending.push(
-        new Promise((resolve) => setTimeout(() => resolve(accepting ? handler(cx) : undefined), 1)),
-      );
+    if (typeof handler === "function") hostQueue?.push(() => detach(() => handler(cx)));
     return task;
   }
   base.timer = { after: base.after, every: base.every, sleep: base.sleep };

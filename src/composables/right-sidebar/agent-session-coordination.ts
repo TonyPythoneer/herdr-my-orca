@@ -6,6 +6,7 @@ import {
 import { discoverLiveAgents } from "../../services/agent-sessions/live-agent-discovery.js";
 import {
   scanSessionHistory,
+  type SessionHistoryCache,
   type Session,
 } from "../../services/agent-sessions/omp-session-history.js";
 
@@ -17,6 +18,7 @@ export class AgentSessionCoordination {
   historyError: string | null = null;
   private generation = 0;
   private closed = true;
+  private historyCache: SessionHistoryCache = new Map();
 
   start(cx: Context): void {
     this.closed = false;
@@ -25,6 +27,7 @@ export class AgentSessionCoordination {
     this.history = [];
     this.historyLoading = false;
     this.historyError = null;
+    this.historyCache = new Map();
     this.timers = [
       cx.timer.every(SESSION_HISTORY__REPAINT_INTERVAL_MS, (tickCx: Context) => {
         if (this.closed) return;
@@ -47,10 +50,11 @@ export class AgentSessionCoordination {
   refreshHistory(cx: Context): void {
     if (this.closed || this.historyLoading) return;
     const generation = this.generation;
+    const cache = this.historyCache;
     this.historyLoading = true;
     cx.spawn(async (jobCx: Context) => {
       try {
-        const history = await scanSessionHistory();
+        const history = await scanSessionHistory(cache);
         if (generation === this.generation) {
           this.history = history;
           this.historyError = null;

@@ -397,8 +397,12 @@ export default class Worktree extends View {
   }
 
   async remove(): Promise<string> {
-    if (!this.removalReady()) return "Wait until the checkout's files are checked.";
-    return removeWorktree(this.repo!, this.on);
+    if (typeof this.removal !== "object" || !this.removalReady())
+      return "Wait until the checkout's files are checked.";
+    const result = await removeWorktree(this.repo!, this.on, this.removal.ignored);
+    if (typeof result === "string") return result;
+    this.removal = result;
+    return "Ignored files changed. Review the current list and confirm again.";
   }
 
   handleKeyDown(e: { key: string }, cx: Context): void {

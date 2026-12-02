@@ -1,15 +1,11 @@
-import { SPECS } from "./agent-launch-specs.js";
-
 export type NewTabModelRow = { id: string; label: string };
 export type NewTabModelSpec = {
   flag?: string;
   check?: "agy" | "omp";
   models?: NewTabModelRow[];
-  launchOptions?: boolean;
 };
 
 export const NEW_TAB_MENU__MODEL_SPECS: Record<string, NewTabModelSpec> = {
-  ...Object.fromEntries(Object.keys(SPECS).map((key) => [key, { launchOptions: true }])),
   gemini: {
     flag: "-m",
     models: [

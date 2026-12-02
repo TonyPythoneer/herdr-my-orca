@@ -68,10 +68,27 @@ type ScanState = {
   preview: Preview | null;
 };
 
-const OMP_LIST =
-  'root="${OMP_CODING_AGENT_DIR:-${PI_CODING_AGENT_DIR:-$HOME/.omp/agent}}"; ' +
-  'case "$root" in */sessions) ;; *) root="$root/sessions" ;; esac; ' +
-  `ls -1t "$root"/*/*.jsonl 2>/dev/null | head -n ${SESSION_HISTORY__SCAN_COUNT}`;
+const OMP_LIST = `
+root="\${OMP_CODING_AGENT_DIR:-\${PI_CODING_AGENT_DIR:-$HOME/.omp/agent}}"
+case "$root" in */sessions) ;; *) root="$root/sessions" ;; esac
+if stat -L -c '%y' "$root" >/dev/null 2>&1; then
+  stat_option=-c; format='%d:%i:%s:%y:%z'
+else
+  stat_option=-f; format='%d:%i:%z:%.9Fm:%.9Fc'
+fi
+paths=$(ls -1t "$root"/*/*.jsonl 2>/dev/null | head -n ${SESSION_HISTORY__SCAN_COUNT})
+[ -n "$paths" ] || exit 0
+while IFS= read -r path; do set -- "$@" "$path"; done <<EOF
+$paths
+EOF
+versions=$(stat -L "$stat_option" "$format" "$@" 2>/dev/null) || versions=
+for path do
+  IFS= read -r version || version=
+  printf '%s\\0%s\\0' "$path" "$version"
+done <<EOF
+$versions
+EOF
+`;
 
 const OMP_READ = `head -c ${SESSION_HISTORY__HEAD_BYTES} "$1"; printf "\\n"; tail -c ${SESSION_HISTORY__TAIL_BYTES} "$1" | tail -n 2`;
 
@@ -208,24 +225,35 @@ function parseOmpSession(path: string, content: string): Session {
   };
 }
 
-export async function scanSessionHistory(): Promise<Session[]> {
+export type SessionHistoryCache = Map<string, { version: string; session: Session }>;
+
+export async function scanSessionHistory(cache: SessionHistoryCache): Promise<Session[]> {
   const listing = await exec("sh", ["-c", OMP_LIST], {
     timeout: SESSION_HISTORY__SCAN_TIMEOUT_MS,
   });
-  const paths = listing.stdout.split("\n").filter(Boolean).slice(0, SESSION_HISTORY__SCAN_COUNT);
+  if (listing.code !== 0) throw new Error("Failed to list OMP session history");
+  const entries = listing.stdout.split("\0");
+  const listed = new Map<string, string>();
+  for (let index = 0; index + 2 < entries.length; index += 2) {
+    if (entries[index]) listed.set(entries[index], entries[index + 1]);
+  }
+  for (const path of cache.keys()) if (!listed.has(path)) cache.delete(path);
   const contents = await Promise.all(
-    paths.map(async (path): Promise<[string, string]> => {
+    [...listed].map(async ([path, version]) => {
+      const cached = version ? cache.get(path) : undefined;
+      if (cached?.version === version) return cached.session;
       try {
         const read = await exec("sh", ["-c", OMP_READ, "read", path], {
           timeout: SESSION_HISTORY__SCAN_TIMEOUT_MS,
         });
-        return [path, read.stdout];
-      } catch {
-        return [path, ""];
-      }
+        if (read.code === 0) {
+          const session = parseOmpSession(path, read.stdout);
+          if (version) cache.set(path, { version, session });
+          return session;
+        }
+      } catch {}
+      return parseOmpSession(path, "");
     }),
   );
-  return contents
-    .map(([path, content]) => parseOmpSession(path, content))
-    .sort((left, right) => (right.updatedAt ?? 0) - (left.updatedAt ?? 0));
+  return contents.sort((left, right) => (right.updatedAt ?? 0) - (left.updatedAt ?? 0));
 }

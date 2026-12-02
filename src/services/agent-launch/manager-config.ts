@@ -26,6 +26,10 @@ export async function readManagerSettings(): Promise<ManagerSettings> {
   return parseManagerSettings(text);
 }
 
+export function withHerdrEnvArgv(argv: string[], herdrEnv: boolean): string[] {
+  return herdrEnv ? ["env", "HERDR_ENV=1", ...argv] : argv;
+}
+
 export async function withLocalProgramRuns<T extends { key?: string; run?: string[] }>(
   agents: T[] | null | undefined,
 ): Promise<T[]> {
