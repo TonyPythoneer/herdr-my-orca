@@ -27,7 +27,11 @@ it("audits the candidate directory, not the promoted dist", () => {
   expect(candidateCheckSteps("/candidate").map(commandLine)).toEqual([
     "python3 src/vite-plus/tasks/check/audit-shared-assets.py --root /candidate",
     "python3 src/vite-plus/tasks/diagnostics/titlebar-height.py --root /candidate --check",
+    "pnpm exec vp test run src/test/vite-plus/delivery-bundles.test.ts",
   ]);
+  expect(candidateCheckSteps("/candidate")[2]?.env).toEqual({
+    HERDR_DELIVERY_CANDIDATE: "/candidate",
+  });
 });
 
 it("keeps the prior dist when a candidate check fails before promotion", async () => {
