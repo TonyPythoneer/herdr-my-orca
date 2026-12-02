@@ -1,156 +1,142 @@
-import { createHash } from "node:crypto";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { dirname, join } from "node:path";
+import { expect, test } from "vite-plus/test";
 import {
-  CiFailure,
-  type CiRun,
-  DEADLINE_SECONDS,
-  POLL_SECONDS,
-  fetchDelivery,
-  verify,
+  CHECKSUM_NAME,
+  RELEASE_METADATA,
+  checkRuntimePaths,
+  unpackDelivery,
 } from "./ci-delivery.ts";
-import { buildManifest } from "./write-manifest.ts";
+import { prepareRelease } from "./ci-prepare-distribution.ts";
+import { MANIFEST_NAME, ZIP_NAME, buildManifest } from "./write-manifest.ts";
 
-const HEAD = "a".repeat(40);
-const REPO = "owner/repo";
-
-const writeArtifact = (
-  directory: string,
-  options: { zipBytes?: string; schema?: number; head?: string } = {},
-): void => {
-  const digest = createHash("sha256").update("zip").digest("hex");
-  const head = options.head ?? HEAD;
-  writeFileSync(join(directory, "herdr-my-orca.zip"), options.zipBytes ?? "zip");
-  writeFileSync(join(directory, "herdr-my-orca.zip.sha256"), `${digest}  herdr-my-orca.zip\n`);
-  writeFileSync(
-    join(directory, "manifest.json"),
-    JSON.stringify({
-      schema: options.schema ?? 1,
-      pr_head_sha: head,
-      commit: head,
-      zip_sha256: digest,
-    }),
-  );
+const SOURCE = "a".repeat(40);
+const bundledEntry = "mods/orca-example/main.js";
+const runtime = {
+  "README.md": "install",
+  "keys.json": "{}",
+  "programs.json": "{}",
+  "settings.json": "{}",
+  "layouts/orca.json": "{}",
+  "themes/orca-dark.json": "{}",
+  "mods/orca-example/mod.json": "{}",
+  [bundledEntry]: "export {};",
+  "mods/orca-example/helper.sh": "#!/bin/sh\n",
 };
 
-const run = (runId: number, status: string, conclusion: string | null = null): CiRun => ({
-  databaseId: runId,
-  headSha: HEAD,
-  status,
-  conclusion,
-});
-
-class FakeClock {
-  now = 0;
-  sleeps: number[] = [];
-
-  nowSeconds = (): number => this.now;
-
-  sleepSeconds = async (seconds: number): Promise<void> => {
-    this.sleeps.push(seconds);
-    this.now += seconds;
-  };
+function git(directory: string, ...args: string[]): string {
+  return execFileSync("git", args, { cwd: directory, encoding: "utf8" }).trimEnd();
 }
 
-describe("verify", () => {
-  let dir: string;
-
-  beforeEach(() => {
-    dir = mkdtempSync(join(tmpdir(), "ci-delivery-"));
+function artifact(root: string, source = SOURCE, filesToShip = runtime): string {
+  const files = join(root, "dist");
+  for (const [name, content] of Object.entries(filesToShip)) {
+    const file = join(files, name);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, content);
+  }
+  chmodSync(join(files, "mods/orca-example/helper.sh"), 0o755);
+  const zipPath = join(root, ZIP_NAME);
+  execFileSync("zip", ["-q", "-X", "-D", "-r", zipPath, "."], { cwd: files });
+  const manifest = buildManifest({
+    zipPath,
+    commit: source,
+    versions: { node: "v24.23.0", vite_plus: "1.8.0", pnpm: "pnpm@12.25.1", herdr_app: "0.1.18" },
   });
+  writeFileSync(join(root, MANIFEST_NAME), JSON.stringify(manifest));
+  writeFileSync(join(root, CHECKSUM_NAME), `${manifest.zip_sha256}  ${ZIP_NAME}\n`);
+  return root;
+}
 
-  afterEach(() => {
-    rmSync(dir, { recursive: true, force: true });
-    vi.restoreAllMocks();
-  });
-
-  it("accepts a matching artifact", () => {
-    writeArtifact(dir);
-    vi.spyOn(console, "log").mockImplementation(() => {});
-    expect(() => verify(dir, HEAD)).not.toThrow();
-  });
-
-  it("rejects a tampered zip", () => {
-    writeArtifact(dir, { zipBytes: "tampered" });
-    expect(() => verify(dir, HEAD)).toThrow(CiFailure);
-  });
-
-  it("rejects another head", () => {
-    writeArtifact(dir);
-    expect(() => verify(dir, "b".repeat(40))).toThrow(/pr_head_sha/);
-  });
-
-  it("rejects an unknown schema", () => {
-    writeArtifact(dir, { schema: 2 });
-    expect(() => verify(dir, HEAD)).toThrow(/unsupported manifest schema/);
-  });
-
-  it("accepts the manifest written by write-manifest", () => {
-    writeArtifact(dir);
-    writeFileSync(
-      join(dir, "manifest.json"),
-      JSON.stringify(
-        buildManifest({
-          zipPath: join(dir, "herdr-my-orca.zip"),
-          commit: HEAD,
-          prHeadSha: HEAD,
-          baseRef: "main",
-        }),
-        null,
-        2,
-      ),
-    );
-    vi.spyOn(console, "log").mockImplementation(() => {});
-    expect(() => verify(dir, HEAD)).not.toThrow();
-  });
+test.for([
+  "src/main.ts",
+  ".github/workflows/ci.yml",
+  "mods/orca-example/main.test.js",
+  "node_modules/x",
+])("rejects development path %s", (path) => {
+  expect(() => checkRuntimePaths([...Object.keys(runtime), path])).toThrow(/distribution/);
 });
 
-describe("fetchDelivery", () => {
-  let dir: string;
-  let clock: FakeClock;
-  let downloads: number[];
+test("checks the actual archive checksum and the source SHA before extraction", () => {
+  const root = mkdtempSync(join(tmpdir(), "ci-delivery-"));
+  try {
+    artifact(root);
+    const unpacked = join(root, "unpacked");
+    expect(() => unpackDelivery(root, unpacked, "b".repeat(40))).toThrow(/source SHA mismatch/);
+    unpackDelivery(root, unpacked, SOURCE);
+    expect(readFileSync(join(unpacked, bundledEntry), "utf8")).toBe(runtime[bundledEntry]);
+    writeFileSync(join(root, ZIP_NAME), "another delivery");
+    expect(() => unpackDelivery(root, join(root, "tampered"), SOURCE)).toThrow(
+      /ZIP checksum mismatch/,
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
 
-  beforeEach(() => {
-    dir = mkdtempSync(join(tmpdir(), "ci-delivery-"));
-    clock = new FakeClock();
-    downloads = [];
-    vi.spyOn(console, "log").mockImplementation(() => {});
-  });
+test("publishes an installable tree, keeps main history and restores the exact previous tree", () => {
+  const root = mkdtempSync(join(tmpdir(), "ci-publish-"));
+  try {
+    const repository = join(root, "main");
+    mkdirSync(repository);
+    git(repository, "init", "--quiet", "--initial-branch=main");
+    writeFileSync(join(repository, "legacy.ts"), "old source");
+    git(repository, "add", "legacy.ts");
+    git(
+      repository,
+      "-c",
+      "user.name=Test",
+      "-c",
+      "user.email=test@example.org",
+      "commit",
+      "-qm",
+      "Legacy",
+    );
+    const legacy = git(repository, "rev-parse", "HEAD");
+    const first = prepareRelease(
+      repository,
+      {
+        artifact: artifact(join(root, "first")),
+        destination: join(root, "first-extracted"),
+        source: SOURCE,
+      },
+      1,
+    );
+    expect(git(repository, "rev-parse", `${first}^`)).toBe(legacy);
+    expect(git(repository, "ls-tree", "-r", "--name-only", first).split("\n").sort()).toEqual(
+      [...Object.keys(runtime), RELEASE_METADATA].sort(),
+    );
+    for (const [name, bytes] of Object.entries(runtime))
+      expect(
+        execFileSync("git", ["show", `${first}:${name}`], { cwd: repository, encoding: "utf8" }),
+      ).toBe(bytes);
+    expect(git(repository, "ls-tree", first, "mods/orca-example/helper.sh")).toMatch(/^100755 /);
+    git(repository, "update-ref", "refs/heads/main", first, legacy);
 
-  afterEach(() => {
-    rmSync(dir, { recursive: true, force: true });
-    vi.restoreAllMocks();
-  });
-
-  const download = (_repo: string, runId: number, _head: string, directory: string): void => {
-    downloads.push(runId);
-    writeArtifact(directory);
-  };
-
-  const fetch = (runs: Array<CiRun | null>) => {
-    const remaining = [...runs];
-    const listRuns = (): CiRun | null => (remaining.length > 1 ? remaining.shift()! : remaining[0]);
-    return fetchDelivery(dir, HEAD, REPO, { listRuns, download, clock });
-  };
-
-  it("waits through in-progress runs then downloads the successful one", async () => {
-    await fetch([null, run(7, "in_progress"), run(7, "completed", "success")]);
-    expect(downloads).toEqual([7]);
-    expect(clock.sleeps).toEqual([POLL_SECONDS, POLL_SECONDS]);
-  });
-
-  it("fails without download when the run concluded unsuccessfully", async () => {
-    await expect(fetch([run(9, "completed", "failure")])).rejects.toThrow(/concluded 'failure'/);
-    expect(downloads).toEqual([]);
-    expect(clock.sleeps).toEqual([]);
-  });
-
-  it("times out after the deadline without a completed run", async () => {
-    await expect(fetch([null])).rejects.toThrow(/within 60 minutes/);
-    expect(downloads).toEqual([]);
-    expect(clock.sleeps.length).toBe(DEADLINE_SECONDS / POLL_SECONDS);
-    expect(clock.now).toBe(DEADLINE_SECONDS);
-  });
+    const nextSource = "b".repeat(40);
+    const upgraded = { ...runtime, [bundledEntry]: "export const version = 2;" };
+    const second = prepareRelease(
+      repository,
+      {
+        artifact: artifact(join(root, "second"), nextSource, upgraded),
+        destination: join(root, "second-extracted"),
+        source: nextSource,
+      },
+      2,
+    );
+    git(repository, "update-ref", "refs/heads/main", second, first);
+    expect(git(repository, "show", `HEAD:${bundledEntry}`)).toBe(upgraded[bundledEntry]);
+    const restored = prepareRelease(repository, { rollback: first }, 3);
+    expect(git(repository, "rev-parse", `${restored}^`)).toBe(second);
+    expect(git(repository, "rev-parse", `${restored}^{tree}`)).toBe(
+      git(repository, "rev-parse", `${first}^{tree}`),
+    );
+    git(repository, "update-ref", "refs/heads/main", restored, second);
+    expect(git(repository, "show", `HEAD:${bundledEntry}`)).toBe(runtime[bundledEntry]);
+    expect(() => prepareRelease(repository, { rollback: second }, 2)).toThrow(/newer distribution/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

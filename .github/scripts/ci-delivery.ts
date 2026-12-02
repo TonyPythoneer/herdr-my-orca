@@ -1,178 +1,97 @@
+import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { MANIFEST_NAME, ZIP_NAME } from "./write-manifest.ts";
 
-export const ARTIFACT_ZIP = "herdr-my-orca.zip";
-export const CHECKSUM_FILE = "herdr-my-orca.zip.sha256";
-export const DEADLINE_SECONDS = 3600;
-export const POLL_SECONDS = 30;
+export const CHECKSUM_NAME = `${ZIP_NAME}.sha256`;
+export const RELEASE_METADATA = "release-manifest.json";
+export const SHA = /^[a-f0-9]{40}$/;
+const DIGEST = /^[a-f0-9]{64}$/;
 
-export class CiFailure extends Error {
-  readonly annotate: boolean;
+const runtimePath =
+  /^(?:README\.md|(?:keys|programs|settings)\.json|layouts\/[\w-]+\.(?:json|svg)|themes\/[\w-]+\.json|mods\/[\w-]+\/(?:[\w-]+\/)*(?:[\w.-]+\.(?:js|sh|svg|png|jpe?g|webp|gif|ico|avif|txt)|mod\.json|LICENSE-[\w-]+))$/;
 
-  constructor(message: string, annotate: boolean) {
-    super(message);
-    this.annotate = annotate;
+export function checkRuntimePaths(paths: string[], published = false): void {
+  const required = ["README.md", "keys.json", "programs.json", "settings.json"];
+  if (published) required.push(RELEASE_METADATA);
+  assert.equal(new Set(paths.map((path) => path.toLowerCase())).size, paths.length);
+  for (const path of paths) {
+    assert.ok(
+      runtimePath.test(path) || (published && path === RELEASE_METADATA),
+      `unexpected distribution path: ${path}`,
+    );
+    assert.ok(
+      !/(?:^|\/)(?:node_modules|src|tests?)(?:\/|$)|\.(?:test|spec|config)\.js$/i.test(path),
+      `development path in distribution: ${path}`,
+    );
   }
+  for (const path of required) assert.ok(paths.includes(path), `missing ${path}`);
+  for (const root of ["layouts/", "themes/", "mods/"])
+    assert.ok(
+      paths.some((path) => path.startsWith(root)),
+      `missing ${root}`,
+    );
 }
 
-const failure = (message: string): CiFailure => new CiFailure(message, false);
-const annotatedFailure = (message: string): CiFailure => new CiFailure(message, true);
-
-export type CiRun = {
-  databaseId: number;
-  headSha: string;
-  status: string;
-  conclusion?: string | null;
-};
-export type ListRuns = (repo: string, head: string) => CiRun | null;
-export type DownloadRun = (repo: string, runId: number, head: string, directory: string) => void;
-
-export const requireEnv = (...names: string[]): Record<string, string> => {
-  const values: Record<string, string> = {};
-  for (const name of names) {
-    const value = process.env[name];
-    if (!value) throw failure(`${name} is required`);
-    values[name] = value;
-  }
-  return values;
-};
-
-export const verify = (directory: string, head: string): void => {
-  const [expectedDigest, expectedName] = readFileSync(join(directory, CHECKSUM_FILE), "utf8")
-    .trim()
-    .split(/\s+/);
-  if (expectedName !== ARTIFACT_ZIP) {
-    throw failure(`checksum file names '${expectedName}', expected '${ARTIFACT_ZIP}'`);
-  }
-  const digest = createHash("sha256")
-    .update(readFileSync(join(directory, ARTIFACT_ZIP)))
-    .digest("hex");
-  if (digest !== expectedDigest) throw failure(`${ARTIFACT_ZIP}: checksum mismatch`);
-
-  const manifest = JSON.parse(readFileSync(join(directory, "manifest.json"), "utf8"));
-  if (manifest.schema !== 1)
-    throw failure(`unsupported manifest schema: ${JSON.stringify(manifest)}`);
-  if (manifest.pr_head_sha !== head) {
-    throw failure(`manifest pr_head_sha ${manifest.pr_head_sha} != ${head}`);
-  }
-  if (manifest.commit !== head) throw failure(`manifest commit ${manifest.commit} != ${head}`);
-  if (manifest.zip_sha256 !== digest) throw failure("zip digest does not match manifest");
-  console.log(`verified commit ${head}, zip sha256 ${digest}`);
-};
-
-export const latestRun: ListRuns = (repo, head) => {
-  const listing = execFileSync(
-    "gh",
-    [
-      "run",
-      "list",
-      "--repo",
-      repo,
-      "--workflow",
-      "ci.yml",
-      "--event",
-      "pull_request",
-      "--limit",
-      "100",
-      "--json",
-      "databaseId,headSha,status,conclusion",
-    ],
-    { encoding: "utf8" },
+export function checkSourceBranch(): void {
+  const files = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" }).split("\0");
+  const generated = files.filter((file) =>
+    /\.(?:[cm]?js|jsx)(?:\.map)?$|^(?:mods|dist|node_modules|\.vite)\//i.test(file),
   );
-  return (JSON.parse(listing) as CiRun[]).find((run) => run.headSha === head) ?? null;
-};
+  assert.deepEqual(generated, [], "tracked JavaScript or runtime output in the source tree");
+}
 
-export const downloadArtifact: DownloadRun = (repo, runId, head, directory) => {
-  execFileSync(
-    "gh",
-    [
-      "run",
-      "download",
-      String(runId),
-      "--repo",
-      repo,
-      "-n",
-      `herdr-delivery-${head}`,
-      "-D",
-      directory,
-    ],
-    { stdio: "inherit" },
+export function checkReleaseManifest(value: unknown): void {
+  assert.ok(value && typeof value === "object", "missing release metadata");
+  const manifest = value as Record<string, unknown>;
+  assert.equal(manifest.schema, 2, "unsupported delivery manifest schema");
+  assert.ok(typeof manifest.commit === "string" && SHA.test(manifest.commit), "invalid source SHA");
+  assert.ok(
+    typeof manifest.zip_sha256 === "string" && DIGEST.test(manifest.zip_sha256),
+    "invalid ZIP checksum",
   );
-};
+  assert.equal(manifest.zip, ZIP_NAME);
+  for (const name of ["node", "vite_plus", "pnpm", "herdr_app"])
+    assert.ok(typeof manifest[name] === "string" && manifest[name], `missing ${name} version`);
+}
 
-export type Clock = { nowSeconds: () => number; sleepSeconds: (seconds: number) => Promise<void> };
+function unpackedPaths(directory: string, prefix = ""): string[] {
+  return readdirSync(directory).flatMap((name) => {
+    const file = join(directory, name);
+    const path = prefix + name;
+    const stat = lstatSync(file);
+    if (stat.isDirectory()) return unpackedPaths(file, `${path}/`);
+    assert.ok(stat.isFile(), `non-regular distribution entry: ${path}`);
+    return [path];
+  });
+}
 
-const systemClock: Clock = {
-  nowSeconds: () => Date.now() / 1000,
-  sleepSeconds: (seconds) => new Promise((resolve) => setTimeout(resolve, seconds * 1000)),
-};
+export function unpackDelivery(directory: string, destination: string, head: string): void {
+  assert.ok(SHA.test(head), "expected a full source SHA");
+  assert.ok(!existsSync(destination), `delivery destination already exists: ${destination}`);
+  const zip = join(directory, ZIP_NAME);
+  const checksum = createHash("sha256").update(readFileSync(zip)).digest("hex");
+  const checksumFile = readFileSync(join(directory, CHECKSUM_NAME), "utf8").trim();
+  assert.equal(checksumFile, `${checksum}  ${ZIP_NAME}`, "ZIP checksum mismatch");
+  const manifest = JSON.parse(readFileSync(join(directory, MANIFEST_NAME), "utf8"));
+  checkReleaseManifest(manifest);
+  assert.equal(manifest.commit, head, "delivery source SHA mismatch");
+  assert.equal(manifest.zip_sha256, checksum, "manifest ZIP checksum mismatch");
 
-export const waitForSuccessfulRun = async (
-  repo: string,
-  head: string,
-  listRuns: ListRuns,
-  clock: Clock,
-): Promise<number> => {
-  const deadline = clock.nowSeconds() + DEADLINE_SECONDS;
-  for (;;) {
-    const run = listRuns(repo, head);
-    if (run?.status === "completed") {
-      if (run.conclusion !== "success") {
-        throw annotatedFailure(
-          `CI run ${run.databaseId} concluded '${run.conclusion ?? ""}' for ${head}`,
-        );
-      }
-      return run.databaseId;
-    }
-    if (clock.nowSeconds() >= deadline) {
-      throw annotatedFailure(`no completed CI run for ${head} within 60 minutes`);
-    }
-    console.log(
-      `waiting for CI on ${head} (run=${run?.databaseId ?? "none"}, status=${run?.status ?? "none"})`,
-    );
-    await clock.sleepSeconds(POLL_SECONDS);
-  }
-};
-
-export const fetchDelivery = async (
-  directory: string,
-  head: string,
-  repo: string,
-  options: { listRuns?: ListRuns; download?: DownloadRun; clock?: Clock } = {},
-): Promise<void> => {
-  const runId = await waitForSuccessfulRun(
-    repo,
-    head,
-    options.listRuns ?? latestRun,
-    options.clock ?? systemClock,
-  );
-  (options.download ?? downloadArtifact)(repo, runId, head, directory);
-  verify(directory, head);
-};
-
-export const main = async (argv: string[]): Promise<void> => {
-  const [mode, directory] = argv;
-  if (argv.length !== 2 || (mode !== "fetch" && mode !== "verify")) {
-    throw failure("usage: ci-delivery.ts fetch|verify <dir>");
-  }
-  const head = requireEnv("HEAD_SHA").HEAD_SHA;
-  if (mode === "verify") {
-    verify(directory, head);
-    return;
-  }
-  await fetchDelivery(directory, head, requireEnv("GH_TOKEN", "REPO").REPO);
-};
+  const paths = execFileSync("unzip", ["-Z1", zip], { encoding: "utf8" }).trimEnd().split("\n");
+  checkRuntimePaths(paths);
+  mkdirSync(destination);
+  execFileSync("unzip", ["-q", zip, "-d", destination]);
+  assert.deepEqual(unpackedPaths(destination).sort(), paths.sort(), "extracted archive inventory");
+}
 
 if (import.meta.main) {
-  main(process.argv.slice(2)).catch((error: unknown) => {
-    if (error instanceof CiFailure) {
-      if (error.annotate) console.log(`::error::${error.message}`);
-      else console.error(error.message);
-      process.exitCode = 1;
-      return;
-    }
-    throw error;
-  });
+  const [mode, directory, destination, head] = process.argv.slice(2);
+  if (mode === "source" && !directory) checkSourceBranch();
+  else if (mode === "unpack" && directory && destination && head)
+    unpackDelivery(directory, destination, head);
+  else
+    throw new Error("usage: ci-delivery.ts source | unpack <artifact> <destination> <source SHA>");
 }

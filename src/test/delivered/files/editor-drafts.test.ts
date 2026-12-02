@@ -6,8 +6,6 @@ import { test } from "vite-plus/test";
 test("file explorer editor module compiles", () => {
   execFileSync(process.execPath, [
     "--check",
-    fileURLToPath(
-      new URL(`../../../../.vite/typed/mods/${APP_PREFIX}-files/main.js`, import.meta.url),
-    ),
+    fileURLToPath(new URL(`../../../../dist/mods/${APP_PREFIX}-files/main.js`, import.meta.url)),
   ]);
 });

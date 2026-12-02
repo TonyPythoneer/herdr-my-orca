@@ -11,16 +11,7 @@ An Orca-inspired native AI coding workspace for [Herdr](https://herdr.dev). Mana
 
 ## Install
 
-Install [Herdr App](https://herdr.dev/download/) and ask an agent:
-
-```text
-Read ~/.config/herdr-app/AGENTS.md, then add this layout:
-https://github.com/TonyPythoneer/herdr-my-orca/tree/main
-```
-
-Review the installation plan, local command permissions and approval/sandbox-bypass flags in the installed `programs.json`. Back up existing configuration and preserve personal settings, host mods and runtime data. Select the Orca layout; open **Agents** to configure CLIs.
-
-Claude live quota is optional; Herdr does not read or change Claude Code's `statusLine` configuration.
+Use the [installation instructions](docs/install.md) and the generated distribution on `main`.
 
 ## Development
 
@@ -38,3 +29,5 @@ Use `vp run discovery find <term>` and related discovery commands to inspect sou
 Run `vp run ui-preview` to generate an offline gallery from source at `artifacts/ui-preview/index.html`. The gallery shows component names, declared sizes, layout, and events.
 
 For a preview handoff, copy the component's **交接連結** or give the next agent the view and UI ID from `artifacts/ui-preview/catalog.json`. Run `vp run discovery where '<UI ID>'` to find the current source and tests. After a source symbol rename, regenerate the gallery. The link resolves in the same view as long as the UI ID stays unique there. For a component without a unique UI ID, use its parent or view link and include the source path, current symbol, and parent chain.
+
+See [Distribution](docs/distribution.md) for verification, publishing, rollback and source maps.

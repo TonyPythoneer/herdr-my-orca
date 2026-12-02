@@ -8,7 +8,7 @@ const generatedOutputs = buildEntries.map(({ output }) => output);
 
 export default defineConfig({
   staged: {
-    "*.{ts,tsx,js,jsx}": "vp lint --fix",
+    "*.{ts,tsx}": "vp lint --fix",
   },
   run: {
     tasks: {
@@ -104,6 +104,7 @@ export default defineConfig({
     fixedExtension: false,
     dts: false,
     minify: false,
+    sourcemap: "hidden",
     outDir: ".vite/typed",
     clean: false,
   })),

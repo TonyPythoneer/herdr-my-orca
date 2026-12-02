@@ -2,20 +2,26 @@ name: CI
 
 on:
   pull_request:
+    branches: [develop]
     types: [opened, synchronize, reopened, edited]
   push:
-    branches: [main]
+    branches: [develop, ci/main-with-full-process]
   workflow_dispatch:
+    inputs:
+      rollback_commit:
+        description: "Published main commit to restore (leave blank for validation only)"
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
+    if: inputs.rollback_commit == ''
     name: Check
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -32,11 +38,12 @@ jobs:
           run-install: false
       - name: Install frozen toolchain
         run: vp install --frozen-lockfile
-      # Formatting is not enforced: 14 src/test files are not formatted yet.
+      - name: Verify TypeScript-only source branch
+        run: vpx .github/scripts/ci-delivery.ts source
       - name: Format, lint and type checks (vp check)
         run: vp check
-      - name: Type-aware lint and type check (src, test)
-        run: vp lint src test --type-aware --type-check --max-warnings 0
+      - name: Type-aware lint and type check
+        run: node_modules/.bin/vp lint src .github/scripts --type-aware --type-check --max-warnings 0
       - name: Validate configuration and mod manifests
         run: vp run check:config
       - name: Strict UI ID validation
@@ -45,6 +52,9 @@ jobs:
         run: vp run check:architecture
 
   test:
+    needs: build
+    outputs:
+      verified-artifact-id: ${{ needs.build.outputs.artifact-id }}
     name: Test
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -71,15 +81,18 @@ jobs:
           printf '#!/bin/sh\nif [ "$#" -eq 2 ] && [ "$1" = do ] && [ "$2" = orca-bottom-status-bar.refresh ]; then echo "$@" >> "$RUNNER_TEMP/stub.log"; exit 0; fi\nexit 1\n' > "$RUNNER_TEMP/bin/herdr-app"
           chmod +x "$RUNNER_TEMP/bin/herdr-app"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-      # Some tests read the compiled typed modules; build them from source in this job first.
-      - name: Build and verify the delivery the tests read (vp run deploy)
-        run: vp run deploy
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact-id }}
+          path: ${{ runner.temp }}/delivery
+      - name: Verify and unpack the built artifact
+        run: vpx .github/scripts/ci-delivery.ts unpack "$RUNNER_TEMP/delivery" dist "$(git rev-parse HEAD)"
       - name: Vitest suite with coverage (from source)
         run: |
           export HOME="$(mktemp -d)" HERDR_APP_HOME="$(mktemp -d)"
-          vp test run src/test --coverage
+          node_modules/.bin/vp test run src/test --coverage
       - name: CI script tests (no GUI, no network)
-        run: vp test run .github/scripts
+        run: node_modules/.bin/vp test run .github/scripts
       - name: Ensure tests did not modify tracked files
         run: git diff --exit-code
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -116,7 +129,7 @@ jobs:
           vp install --frozen-lockfile
           vp run deploy
           export HOME="$(mktemp -d)" HERDR_APP_HOME="$(mktemp -d)"
-          vp test run src/test --coverage
+          node_modules/.bin/vp test run src/test --coverage
           mkdir -p "$RUNNER_TEMP/baseline"
           cp coverage/coverage-summary.json "$RUNNER_TEMP/baseline/coverage-summary.json"
       - name: Render coverage table
@@ -142,6 +155,9 @@ jobs:
             else await github.rest.issues.createComment({owner, repo, issue_number, body});
 
   build:
+    if: inputs.rollback_commit == ''
+    outputs:
+      artifact-id: ${{ steps.delivery.outputs.artifact-id }}
     name: Build verified delivery
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -164,25 +180,33 @@ jobs:
           start=$SECONDS
           vp run deploy
           echo "- deploy: $((SECONDS-start))s" >> "$GITHUB_STEP_SUMMARY"
-      - name: Package one artifact with a manifest
+      - name: Package and verify the installable archive
         env:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           BASE_REF: ${{ github.base_ref }}
         run: |
-          cd dist
-          zip -qr "$GITHUB_WORKSPACE/herdr-my-orca.zip" .
-          cd "$GITHUB_WORKSPACE"
-          sha256sum herdr-my-orca.zip > herdr-my-orca.zip.sha256
-          vpx .github/scripts/write-manifest.ts
+          artifact="$RUNNER_TEMP/delivery"
+          mkdir "$artifact"
+          cp docs/install.md dist/README.md
+          (cd dist && zip -q -X -D -r "$artifact/herdr-my-orca.zip" .)
+          (cd "$artifact" && sha256sum herdr-my-orca.zip > herdr-my-orca.zip.sha256)
+          vpx .github/scripts/write-manifest.ts "$artifact"
+          vpx .github/scripts/ci-delivery.ts unpack "$artifact" "$RUNNER_TEMP/unpacked" "$(git rev-parse HEAD)"
+          diff -r dist "$RUNNER_TEMP/unpacked"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: delivery
+        with:
+          name: herdr-delivery-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/delivery/
+          if-no-files-found: error
+          retention-days: 90
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: herdr-delivery-${{ github.event.pull_request.head.sha || github.sha }}
-          path: |
-            herdr-my-orca.zip
-            herdr-my-orca.zip.sha256
-            manifest.json
+          name: herdr-debug-maps-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
+          path: .vite/typed/mods/**/*.js.map
+          include-hidden-files: true
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 90
 
   epic-progress:
     name: Epic Progress
@@ -251,7 +275,7 @@ jobs:
   gate:
     name: CI
     needs: [check, test, build]
-    if: always()
+    if: always() && inputs.rollback_commit == ''
     runs-on: ubuntu-latest
     steps:
       - name: Require every job to succeed (no fail-fast)
@@ -263,3 +287,89 @@ jobs:
           test "$CHECK" = success
           test "$TEST" = success
           test "$BUILD" = success
+
+  publish:
+    name: Publish verified distribution
+    needs: [gate, test]
+    if: >-
+      always() && !cancelled() && github.ref == 'refs/heads/develop' &&
+      ((github.event_name == 'push' && needs.gate.result == 'success') ||
+       (github.event_name == 'workflow_dispatch' && inputs.rollback_commit != ''))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: distribution-main
+    concurrency:
+      group: distribution-main
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      - name: Check repository cutover prerequisites
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          default_branch=$(gh api "repos/$GITHUB_REPOSITORY" --jq .default_branch)
+          if [[ "$default_branch" != develop ]]; then
+            echo "::error::Set develop as the default branch before publishing"
+            exit 1
+          fi
+
+          main_protected=$(gh api "repos/$GITHUB_REPOSITORY/rules/branches/main" --jq '
+            map(.type) as $types | ["update", "deletion", "non_fast_forward"] - $types == []')
+          develop_protected=$(gh api "repos/$GITHUB_REPOSITORY/rules/branches/develop" --jq '
+            (map(.type) as $types | ["deletion", "non_fast_forward"] - $types == []) and
+            any(.[]; .type == "pull_request" and .parameters.required_approving_review_count > 0) and
+            any(.[]; .type == "required_status_checks" and .parameters.strict_required_status_checks_policy
+              and any(.parameters.required_status_checks[]; .context == "CI"))')
+          if [[ "$main_protected" != true || "$develop_protected" != true ]]; then
+            echo "::error::Activate the required main and develop branch rulesets before publishing"
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          path: production
+          persist-credentials: false
+      - uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
+        with:
+          node-version: "24.23.0"
+          run-install: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: github.event_name == 'push'
+        with:
+          artifact-ids: ${{ needs.test.outputs.verified-artifact-id }}
+          path: ${{ runner.temp }}/delivery
+      - name: Prepare a fast-forward release commit
+        id: release
+        env:
+          ROLLBACK_COMMIT: ${{ inputs.rollback_commit }}
+        run: |
+          if [[ -n "$ROLLBACK_COMMIT" ]]; then
+            release=$(vpx .github/scripts/ci-prepare-distribution.ts rollback production "$ROLLBACK_COMMIT")
+          else
+            release=$(vpx .github/scripts/ci-prepare-distribution.ts publish production "$RUNNER_TEMP/delivery" "$RUNNER_TEMP/runtime" "$GITHUB_SHA")
+          fi
+          echo "commit=$release" >> "$GITHUB_OUTPUT"
+      - uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        id: publisher
+        with:
+          client-id: ${{ vars.DISTRIBUTION_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DISTRIBUTION_APP_PRIVATE_KEY }}
+          permission-contents: write
+      - name: Publish to main
+        env:
+          GH_TOKEN: ${{ steps.publisher.outputs.token }}
+          RELEASE_COMMIT: ${{ steps.release.outputs.commit }}
+        run: |
+          current_source=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/develop" --jq .object.sha)
+          if [[ "$current_source" != "$GITHUB_SHA" ]]; then
+            echo "::error::develop has advanced since this run began"
+            exit 1
+          fi
+          gh auth setup-git
+          git -C production push origin "$RELEASE_COMMIT:refs/heads/main"
