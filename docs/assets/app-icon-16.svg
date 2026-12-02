@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title description">
+  <title id="title">Asura</title>
+  <desc id="description">An ember letter A on a dark rounded tile, tuned for 16 pixels.</desc>
+  <defs>
+    <linearGradient id="ember" x1="50" y1="14" x2="78" y2="114" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFD385"/>
+      <stop offset=".48" stop-color="#FF9C5E"/>
+      <stop offset="1" stop-color="#F65B55"/>
+    </linearGradient>
+  </defs>
+  <!-- At 16px one pixel is 8 units: full-bleed tile, no border, legs and crossbar 2px or wider, counter at least 2px. -->
+  <rect width="128" height="128" rx="28" fill="#171321"/>
+  <path fill="url(#ember)" fill-rule="evenodd" d="M64 14 108 114H88L80.1 96H47.9L40 114H20Z M64 59.5 55 80H73Z"/>
+</svg>

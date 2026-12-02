@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title description">
+  <title id="title">Asura</title>
+  <desc id="description">An ember letter A, fading from gold at the top to red at the base, on a dark rounded tile.</desc>
+  <defs>
+    <linearGradient id="ember" x1="50" y1="22" x2="78" y2="106" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFD385"/>
+      <stop offset=".48" stop-color="#FF9C5E"/>
+      <stop offset="1" stop-color="#F65B55"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="29" fill="#171321"/>
+  <rect x="4.5" y="4.5" width="119" height="119" rx="28.5" fill="none" stroke="#352638"/>
+  <path fill="url(#ember)" fill-rule="evenodd" d="M64 22 102 106H86L78.8 90H49.2L42 106H26Z M64 57.3 55.6 76H72.4Z"/>
+</svg>
