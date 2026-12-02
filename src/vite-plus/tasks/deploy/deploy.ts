@@ -12,7 +12,11 @@ import { modManifestFiles } from "../../config/mod-manifests.js";
 
 const root = fileURLToPath(new URL("../../../../", import.meta.url));
 
-export type DeployStep = { bin: string; args: readonly string[] };
+export type DeployStep = {
+  bin: string;
+  args: readonly string[];
+  env?: Readonly<Record<string, string>>;
+};
 
 const deployTests = [
   "src/test/config/programs.test.ts",
@@ -73,6 +77,11 @@ export function candidateCheckSteps(candidate: string): readonly DeployStep[] {
       bin: "python3",
       args: ["src/vite-plus/tasks/diagnostics/titlebar-height.py", "--root", candidate, "--check"],
     },
+    {
+      bin: "pnpm",
+      args: ["exec", "vp", "test", "run", "src/test/vite-plus/delivery-bundles.test.ts"],
+      env: { HERDR_DELIVERY_CANDIDATE: candidate },
+    },
   ];
 }
 
@@ -80,8 +89,12 @@ export function runCandidateChecks(candidate: string): void {
   candidateCheckSteps(candidate).forEach(runStep);
 }
 
-function runStep({ bin, args }: DeployStep): void {
-  const result = spawnSync(bin, [...args], { cwd: root, stdio: "inherit" });
+function runStep({ bin, args, env }: DeployStep): void {
+  const result = spawnSync(bin, [...args], {
+    cwd: root,
+    stdio: "inherit",
+    env: { ...process.env, ...env },
+  });
   if (result.error) throw result.error;
   assert.equal(result.status, 0, `${bin} ${args.join(" ")} failed`);
 }

@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { register } from "node:module";
 import { dirname, join, relative, resolve, sep } from "node:path";
-import { pathToFileURL } from "node:url";
 import { parse } from "@babel/parser";
 import { type BuildEntry, HOST_MODULES } from "./build-manifests.js";
 
@@ -126,11 +124,4 @@ export async function verifyCandidate(
     "candidate host inventory",
   );
   for (const entry of entries) assertModLocalImports(candidate, entry);
-
-  register(new URL("../../../test/support/gpui-stub-loader.mjs", import.meta.url));
-  for (const entry of entries) await import(pathToFileURL(join(candidate, entry.output)).href);
-  const pi = entries.find(({ file }) => file === "pi-provider.js");
-  assert.ok(pi, "missing Pi provider entry");
-  const provider = (await import(pathToFileURL(join(candidate, pi.output)).href)).default;
-  runPiProviderContract(provider);
 }
