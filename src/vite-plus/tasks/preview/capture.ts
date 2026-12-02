@@ -1,7 +1,7 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { ORCA_LAYOUT } from "../../../config/layouts/orca.js";
+import { MAIN_LAYOUT } from "../../../config/layouts/main.js";
+import { loadBuildEntries } from "../deploy/build-manifests.js";
 import {
   acceptHostCalls,
   hiddenBlocks,
@@ -73,7 +73,7 @@ export type Opened = {
 };
 export type Replay = { opened: Opened[]; failures: string[] };
 
-const ROOT_LAYOUT = ORCA_LAYOUT as unknown as LayoutDef;
+const ROOT_LAYOUT = MAIN_LAYOUT as unknown as LayoutDef;
 const MAIN_STACK = "main-content";
 const NATIVE_TERMINAL_LIMIT = "host terminal content is native-only";
 export const REPLAYED_EVENTS = new Set(["on_click", "on_mouse_down", "on_mouse_move"]);
@@ -98,15 +98,12 @@ const syntheticNode = (
   children,
   events: [],
   text,
-  owner: { file: file ?? "src/config/layouts/orca.ts", symbol, chain: [symbol] },
+  owner: { file: file ?? "src/config/layouts/main.ts", symbol, chain: [symbol] },
 });
 
 export function modSources(root: string): Map<string, string> {
-  const { entries } = JSON.parse(readFileSync(join(root, "src/build-entries.json"), "utf8")) as {
-    entries: { source: string; output: string }[];
-  };
   return new Map(
-    entries
+    loadBuildEntries(root)
       .filter((entry) => /^mods\/[^/]+\/main\.js$/.test(entry.output))
       .map((entry) => [entry.output.split("/")[1], entry.source]),
   );
@@ -299,7 +296,7 @@ export class PreviewCapture {
     const terminal = syntheticNode(
       "native",
       "host terminal",
-      "src/config/layouts/orca.ts",
+      "src/config/layouts/main.ts",
       [],
       "Host terminal · native-only, not captured",
     );
@@ -332,7 +329,7 @@ export class PreviewCapture {
 
   async appEntry(page: LayoutDef): Promise<PreviewEntry> {
     const active = { [MAIN_STACK]: page.id };
-    const appNode = syntheticNode("app", "application", "src/config/layouts/orca.ts");
+    const appNode = syntheticNode("app", "application", "src/config/layouts/main.ts");
     const limits: string[] = [];
     const children: Laid[] = [];
     const shared = new Map<string, unknown>();
@@ -362,7 +359,7 @@ export class PreviewCapture {
       group: "app",
       title: `App · ${page.id}`,
       mod: null,
-      source: "src/config/layouts/orca.ts",
+      source: "src/config/layouts/main.ts",
       parent: null,
       opener: null,
       frame,

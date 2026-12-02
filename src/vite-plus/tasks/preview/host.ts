@@ -1,9 +1,9 @@
 import { registerHooks } from "node:module";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { APP_DEFAULT } from "../../../config/definitions/app.js";
+import { APP_PREFIX } from "../../../config/definitions/app.js";
 import { THEMES } from "../../../config/themes/index.js";
-import { ORCA_LAYOUT } from "../../../config/layouts/orca.js";
+import { MAIN_LAYOUT } from "../../../config/layouts/main.js";
 import { cleanValue, entityMarker } from "./record.js";
 
 export const PREVIEW_VIEWPORT = { width: 1440, height: 900 } as const;
@@ -175,7 +175,7 @@ const KNOWN_AGENTS = [PROGRAMS.claude, PROGRAMS.codex, PROGRAMS.gemini].map((ite
 }));
 
 function themeTokens(): Record<string, string> {
-  const theme = THEMES[`${APP_DEFAULT.app_prefix}-dark` as keyof typeof THEMES] as {
+  const theme = THEMES[`${APP_PREFIX}-dark` as keyof typeof THEMES] as {
     background: string;
     foreground: string;
     selection: string;
@@ -276,10 +276,10 @@ function shellAnswer(args: string[]): string {
 
 const HERDR: Record<string, (...args: never[]) => unknown> = {
   theme: () => PREVIEW_THEME,
-  themes: () => [{ name: `${APP_DEFAULT.app_prefix}-dark`, light: false, colors: PREVIEW_THEME }],
+  themes: () => [{ name: `${APP_PREFIX}-dark`, light: false, colors: PREVIEW_THEME }],
   settings: () => ({
     dark: true,
-    theme: `${APP_DEFAULT.app_prefix}-dark`,
+    theme: `${APP_PREFIX}-dark`,
     font_family: "JetBrains Mono",
     font_size: 13,
   }),
@@ -306,8 +306,8 @@ const HERDR: Record<string, (...args: never[]) => unknown> = {
     ...PREVIEW_VIEWPORT,
   }),
   placement: () => ({ x: 0, y: 0, ...PREVIEW_VIEWPORT }),
-  layout: () => liveLayout(ORCA_LAYOUT as unknown as Record<string, unknown>),
-  layouts: () => [APP_DEFAULT.app_prefix],
+  layout: () => liveLayout(MAIN_LAYOUT as unknown as Record<string, unknown>),
+  layouts: () => [APP_PREFIX],
   props: () => fixture.props,
   shared: (key: string) => fixture.shared.get(key),
   setShared: (key: string, value: unknown) => {
