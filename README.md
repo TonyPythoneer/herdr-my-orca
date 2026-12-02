@@ -1,3 +1,5 @@
+<img src="docs/assets/app-icon.svg" width="128" alt="Asura">
+
 # herdr-my-orca
 
 An Orca-inspired native AI coding workspace for [Herdr](https://herdr.dev). Manage projects, Git worktrees, terminal sessions and multiple coding agents in one window.
