@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import type { Context } from "gpui-kit";
 import type { ExecResult } from "herdr";
 import Changes from "../../../../declarative-ui/definitions/source-control/native-source-control.js";
+import { SOURCE_CONTROL__MAX_STATUS_ENTRIES_COUNT } from "../../../../config/system-settings/source-control.js";
 
 type Space = { active: boolean; folder: string; machine: string; id: string };
 type Exec = (command: string, args: string[], options?: unknown) => Promise<ExecResult>;
@@ -106,4 +107,79 @@ test("closing the view cancels the folder watch and stops the watch loop", async
   await cx.task;
   assert.equal(watches[0].cancelled, true);
   assert.equal(watches.length, 1);
+});
+
+test("commit actions include staged files and conflicts beyond the display limit", async () => {
+  host.spaces = () => [{ active: true, folder: "/repo", machine: "remote", id: "s" }];
+  let status = " M visible\0".repeat(SOURCE_CONTROL__MAX_STATUS_ENTRIES_COUNT) + "A  staged\0";
+  host.exec = async (_bin, args) => ({
+    code: 0,
+    stdout: args.includes("status") ? status : args.includes("rev-parse") ? "/repo\n" : "",
+    stderr: "",
+  });
+  const view = Object.assign(new Changes(), { input: { set_value() {} } });
+  const cx = {
+    task: Promise.resolve() as Promise<unknown>,
+    spawn(fn: (value: Context) => unknown) {
+      cx.task = Promise.resolve(fn(asContext(cx)));
+    },
+    notify() {},
+  };
+  view.refresh(asContext(cx));
+  await cx.task;
+  view.message = "Commit only the staged file";
+  assert.equal(
+    view.files.some((file) => file.section === "staged"),
+    false,
+  );
+  assert.equal(view.primaryAction().label, "Commit");
+  assert.equal(view.primaryAction().disabled, false);
+
+  status += "UU conflict\0";
+  view.refresh(asContext(cx));
+  await cx.task;
+  assert.equal(view.primaryAction().reason, "Resolve conflicts before committing");
+});
+
+test("switching during a load starts the new workspace refresh as soon as the old one ends", async () => {
+  let folder = "/old";
+  host.spaces = () => [{ active: true, folder, machine: "remote", id: folder }];
+  let finishStatus = () => {};
+  const oldStatus = new Promise<void>((resolve) => {
+    finishStatus = () => resolve();
+  });
+  let markStarted = () => {};
+  const statusStarted = new Promise<void>((resolve) => {
+    markStarted = () => resolve();
+  });
+  host.exec = async (_bin, args) => {
+    if (args.includes("rev-parse")) return { code: 0, stdout: `${folder}\n`, stderr: "" };
+    if (!args.includes("status")) return { code: 0, stdout: "", stderr: "" };
+    if (folder !== "/old") return { code: 0, stdout: "?? new.txt\0", stderr: "" };
+    markStarted();
+    await oldStatus;
+    return { code: 0, stdout: "?? old.txt\0", stderr: "" };
+  };
+  const view = Object.assign(new Changes(), { input: { set_value() {} } });
+  const cx = {
+    task: Promise.resolve() as Promise<unknown>,
+    spawn(fn: (value: Context) => unknown) {
+      cx.task = Promise.resolve(fn(asContext(cx)));
+    },
+    notify() {},
+  };
+  view.refresh(asContext(cx));
+  await statusStarted;
+  const first = cx.task;
+  folder = "/new";
+  view.refresh(asContext(cx));
+  assert.deepEqual(view.files, []);
+  finishStatus();
+  await first;
+  await cx.task;
+  assert.equal(view.root, "/new");
+  assert.deepEqual(
+    view.files.map((file) => file.path),
+    ["new.txt"],
+  );
 });

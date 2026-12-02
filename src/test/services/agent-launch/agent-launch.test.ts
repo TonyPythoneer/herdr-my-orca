@@ -9,7 +9,6 @@ import {
   SPECS,
   buildArgv,
   defaultValues,
-  hasAgentLaunchSpec,
   optionArgs,
   parseModels,
   presetOf,
@@ -17,9 +16,9 @@ import {
   readValues,
   sectionsOf,
   agentDisabledMessage,
-  withHerdrEnvArgv,
   openAgentTab,
 } from "../../../../src/services/agent-launch/agent-launch.js";
+import { hasAgentLaunchOptions } from "../../../config/definitions/agent-catalog.js";
 describe("agent launch options specs", () => {
   const SOURCES = new Set(["claudeOutputStyles"]);
   const EXPANSIONS = new Set(["codexMcp"]);
@@ -297,11 +296,11 @@ describe("agent launch options specs", () => {
     }
   });
 
-  test("hasAgentLaunchSpec is true for the agents with a spec only", () => {
+  test("hasAgentLaunchOptions is true for the agents with a spec only", () => {
     for (const key of ["claude", "codex", "opencode", "pi"])
-      assert.equal(hasAgentLaunchSpec(key), true, key);
+      assert.equal(hasAgentLaunchOptions(key), true, key);
     for (const key of ["gemini", "grok", "constructor", "__proto__", ""])
-      assert.equal(hasAgentLaunchSpec(key), false, key);
+      assert.equal(hasAgentLaunchOptions(key), false, key);
   });
 
   test("sections: Codex has its own, the others get ARGUMENTS and ADVANCED from their option types", () => {
@@ -611,19 +610,6 @@ describe("agentDisabledMessage", () => {
       }),
       null,
     );
-  });
-});
-
-describe("withHerdrEnvArgv", () => {
-  test("adds env prefix when herdrEnv is true", () => {
-    const argv = ["opencode", "--standalone"];
-    const result = withHerdrEnvArgv(argv, true);
-    assert.deepEqual(result, ["env", "HERDR_ENV=1", "opencode", "--standalone"]);
-  });
-
-  test("returns the same argv when herdrEnv is false", () => {
-    const argv = ["opencode", "--standalone"];
-    assert.equal(withHerdrEnvArgv(argv, false), argv);
   });
 });
 

@@ -10,7 +10,7 @@ import type { Session } from "../../../../services/agent-sessions/omp-session-hi
 import { focusLiveAgent } from "../../../../services/agent-sessions/live-agent-discovery.js";
 import { resolveProjectScope } from "../../../../services/agent-sessions/session-scope.js";
 
-type Exec = (_cmd: string, args: string[]) => { stdout: string };
+type Exec = (_cmd: string, args: string[]) => { code: number; stdout: string };
 const host = vi.hoisted((): { exec: Exec | null; agents: () => unknown[] } => ({
   exec: null,
   agents: () => [],
@@ -19,7 +19,8 @@ vi.mock("herdr", async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   return {
     ...actual,
-    exec: (command: string, args: string[]) => host.exec?.(command, args) ?? { stdout: "" },
+    exec: (command: string, args: string[]) =>
+      host.exec?.(command, args) ?? { code: 0, stdout: "" },
     agents: () => host.agents(),
   };
 });
@@ -87,10 +88,13 @@ test("scan keeps the user title, earliest cwd and latest assistant preview", asy
     },
   ];
   const exec: Exec = (_cmd, args) => ({
+    code: 0,
     stdout:
-      args.at(-1) === path
-        ? ["{invalid", ...records.map((r) => JSON.stringify(r))].join("\n")
-        : path,
+      args.length === 2
+        ? `${path}\0fixture-version\0`
+        : args.at(-1) === path
+          ? ["{invalid", ...records.map((r) => JSON.stringify(r))].join("\n")
+          : path,
   });
   host.exec = exec;
   let notified = 0;
@@ -150,6 +154,7 @@ test("closing the view cancels polling and ignores an in-flight history scan", a
   let notified = 0;
   const path = "/sessions/late.jsonl";
   host.exec = (_cmd, args) => ({
+    code: 0,
     stdout: args.at(-1) === path ? JSON.stringify({ type: "session", cwd: "/repo" }) : path,
   });
   const cx = {
@@ -258,7 +263,11 @@ async function scan(path: string, records: unknown[]) {
   const view = new Agents();
   const jobs: Array<(cx: unknown) => Promise<void>> = [];
   host.exec = (_cmd, args) => ({
-    stdout: args.length === 2 ? path : records.map((r) => JSON.stringify(r)).join("\n"),
+    code: 0,
+    stdout:
+      args.length === 2
+        ? `${path}\0fixture-version\0`
+        : records.map((r) => JSON.stringify(r)).join("\n"),
   });
   initView(view, {
     spawn: (fn: (cx: unknown) => Promise<void>) => {

@@ -35,7 +35,11 @@ export function layoutTargets(root: string, writeLive: boolean): string[] {
     throw new Error(
       `titlebar-height: expected exactly one layout in ${root}/layouts, found ${layouts.length}`,
     );
-  const live = join(homedir(), ".config/herdr-app/layouts", basename(layouts[0]));
+  const live = join(
+    process.env.HOME ?? homedir(),
+    ".config/herdr-app/layouts",
+    basename(layouts[0]),
+  );
   return writeLive ? [layouts[0], live] : [layouts[0]];
 }
 

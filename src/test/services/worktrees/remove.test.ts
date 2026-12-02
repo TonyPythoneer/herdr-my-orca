@@ -1,7 +1,8 @@
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { execFile } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { promisify } from "node:util";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -28,22 +29,24 @@ vi.mock("herdr", () => ({
   },
 }));
 
-const git = (cwd: string, ...args: string[]) =>
-  execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
+const run = promisify(execFile);
+const git = async (cwd: string, ...args: string[]) =>
+  (await run("git", args, { cwd, encoding: "utf8" })).stdout.trim();
 
-async function linkedWorktree() {
+async function linkedWorktree(onTestFinished: (cleanup: () => void) => void) {
   const root = mkdtempSync(join(tmpdir(), "wt-remove-"));
+  onTestFinished(() => rmSync(root, { recursive: true, force: true }));
   const main = join(root, "main");
   mkdirSync(main);
-  git(main, "init", "-b", "main");
-  git(main, "config", "user.email", "test@example.com");
-  git(main, "config", "user.name", "Test");
-  writeFileSync(join(main, ".gitignore"), ".env\n");
+  await git(main, "init", "-b", "main");
+  await git(main, "config", "user.email", "test@example.com");
+  await git(main, "config", "user.name", "Test");
+  writeFileSync(join(main, ".gitignore"), ".env\ncache/\n");
   writeFileSync(join(main, "a.txt"), "one\n");
-  git(main, "add", "-A");
-  git(main, "commit", "-m", "one");
+  await git(main, "add", "-A");
+  await git(main, "commit", "-m", "one");
   const path = join(root, "linked");
-  git(main, "worktree", "add", "-b", "linked", path);
+  await git(main, "worktree", "add", "-b", "linked", path);
   const repo = await repoOf(path, null);
   return { main, path, repo: repo! };
 }
@@ -62,40 +65,62 @@ test("the blocker counts changed files and is empty for a clean checkout", () =>
   assert.match(removalBlocker({ changed: ["a", "b"], ignored: [] }), /2 changed files before/);
 });
 
-test("a clean linked worktree is removed without force and its branch is kept", async () => {
-  const { main, path, repo } = await linkedWorktree();
+test.concurrent("a clean linked worktree is removed without force and its branch is kept", async ({
+  onTestFinished,
+}) => {
+  const { main, path, repo } = await linkedWorktree(onTestFinished);
   assert.deepEqual(await inspectRemoval(repo, null), { changed: [], ignored: [] });
-  assert.equal(await removeWorktree(repo, null), "");
+  assert.equal(await removeWorktree(repo, null, []), "");
   assert.equal(existsSync(path), false);
-  assert.match(git(main, "branch", "--list", "linked"), /linked/);
+  assert.match(await git(main, "branch", "--list", "linked"), /linked/);
 });
 
-test("ignored files are listed before removal and deleted with the checkout", async () => {
-  const { path, repo } = await linkedWorktree();
+test.concurrent("ignored files are listed before removal and deleted with the checkout", async ({
+  onTestFinished,
+}) => {
+  const { path, repo } = await linkedWorktree(onTestFinished);
   writeFileSync(join(path, ".env"), "secret\n");
   assert.deepEqual(await inspectRemoval(repo, null), { changed: [], ignored: [".env"] });
-  assert.equal(await removeWorktree(repo, null), "");
+  assert.equal(await removeWorktree(repo, null, [".env"]), "");
   assert.equal(existsSync(path), false);
 });
 
-test("modified and untracked files block removal and nothing is deleted", async () => {
-  const { path, repo } = await linkedWorktree();
+test.concurrent("ignored files created after inspection require fresh confirmation", async ({
+  onTestFinished,
+}) => {
+  const { path, repo } = await linkedWorktree(onTestFinished);
+  const cache = join(path, "cache");
+  mkdirSync(cache);
+  writeFileSync(join(cache, "before"), "confirmed\n");
+  const inspected = await inspectRemoval(repo, null);
+  assert.deepEqual(inspected, { changed: [], ignored: ["cache/before"] });
+  writeFileSync(join(cache, "after"), "not confirmed\n");
+  const refreshed = await removeWorktree(repo, null, ["cache/before"]);
+  assert.deepEqual(refreshed, { changed: [], ignored: ["cache/after", "cache/before"] });
+  assert.equal(existsSync(join(cache, "after")), true);
+  assert.equal(await removeWorktree(repo, null, refreshed.ignored), "");
+});
+
+test.concurrent("modified and untracked files block removal and nothing is deleted", async ({
+  onTestFinished,
+}) => {
+  const { path, repo } = await linkedWorktree(onTestFinished);
   writeFileSync(join(path, "new.txt"), "x\n");
   writeFileSync(join(path, "a.txt"), "changed\n");
-  const failure = await removeWorktree(repo, null);
+  const failure = await removeWorktree(repo, null, []);
   assert.match(failure, /2 changed files/);
   assert.equal(existsSync(join(path, "new.txt")), true);
 });
 
-test("the main checkout is never removed", async () => {
-  const { main } = await linkedWorktree();
+test.concurrent("the main checkout is never removed", async ({ onTestFinished }) => {
+  const { main } = await linkedWorktree(onTestFinished);
   const repo = (await repoOf(main, null))!;
-  assert.equal(await removeWorktree(repo, null), "Only linked worktrees can be removed.");
+  assert.equal(await removeWorktree(repo, null, []), "Only linked worktrees can be removed.");
   assert.equal(existsSync(main), true);
 });
 
-test("an unreadable status refuses to remove", async () => {
-  const { path, repo } = await linkedWorktree();
+test.concurrent("an unreadable status refuses to remove", async ({ onTestFinished }) => {
+  const { path, repo } = await linkedWorktree(onTestFinished);
   const missing = { ...repo, top: join(path, "gone") };
-  assert.match(String(await removeWorktree(missing, null)), /safe removal/);
+  assert.match(String(await removeWorktree(missing, null, [])), /safe removal/);
 });

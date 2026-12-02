@@ -17,7 +17,7 @@ function removeHooks(...names: Array<keyof TestHooks>): void {
   for (const name of names) Reflect.deleteProperty(globalThis, name);
 }
 
-it("copyText sends stringified text to both host clipboard APIs and shell arguments", async () => {
+it("copyText uses the event context once and only starts a shell without a clipboard API", () => {
   const calls: ExecCall[] = [];
   const copied: string[] = [];
   const contextCopied: string[] = [];
@@ -31,14 +31,19 @@ it("copyText sends stringified text to both host clipboard APIs and shell argume
 
   try {
     copyText(7, { write_to_clipboard: (text) => contextCopied.push(text) });
-    assert.deepEqual(copied, ["7"]);
+    assert.deepEqual(copied, []);
     assert.deepEqual(contextCopied, ["7"]);
-    assert.equal(calls[0]?.command, "sh");
-    assert.equal(calls[0]?.args.at(-1), "7");
+    assert.equal(calls.length, 0);
 
+    copyText("legacy context");
+    assert.deepEqual(copied, ["legacy context"]);
+    assert.equal(calls.length, 0);
+
+    removeHooks("__clipboard_write_text");
     const hostile = "$(touch /tmp/should-not-run)";
     copyText(hostile);
-    assert.equal(calls[1]?.args.at(-1), hostile);
+    assert.equal(calls[0]?.command, "sh");
+    assert.equal(calls[0]?.args.at(-1), hostile);
   } finally {
     removeHooks("__herdrExec", "__clipboard_write_text");
   }

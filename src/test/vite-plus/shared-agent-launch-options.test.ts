@@ -1,5 +1,6 @@
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
+import { hasAgentLaunchOptions } from "../../config/definitions/agent-catalog.js";
 
 type AgentApi = typeof import("../../../src/services/agent-launch/agent-launch.ts");
 
@@ -12,7 +13,6 @@ it("canonical agent settings preserve saved values, launch arguments and model c
     SPECS,
     buildArgv,
     defaultValues,
-    hasAgentLaunchSpec,
     optionArgs,
     parseModels,
     presetOf,
@@ -20,8 +20,8 @@ it("canonical agent settings preserve saved values, launch arguments and model c
     readValues,
     sectionsOf,
   } = api;
-  assert.equal(hasAgentLaunchSpec("codex"), true);
-  assert.equal(hasAgentLaunchSpec("typo"), false);
+  assert.equal(hasAgentLaunchOptions("codex"), true);
+  assert.equal(hasAgentLaunchOptions("typo"), false);
   assert.deepEqual(sectionsOf(SPECS.codex), SPECS.codex.ui.sections);
   assert.deepEqual(
     sectionsOf({

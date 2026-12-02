@@ -47,37 +47,43 @@ test("parseTasks: missing text seeds the defaults, damaged text is an error with
   assert.equal(parseTasks('{"tasks":{}}').error, "tasks.json needs a `tasks` list.");
 });
 
-test("parseTasks: every task problem has its own message, numbered from 1", () => {
-  assert.equal(problem(null), "Task 1 must be an object.");
-  assert.equal(problem("x"), "Task 1 must be an object.");
-  assert.equal(problem({ ...good, id: "" }), "Task 1 needs an id.");
-  assert.equal(problem({ ...good, id: 5 }), "Task 1 needs an id.");
-  assert.equal(problem({ ...good, name: "" }), "Task 1 needs a name.");
-  for (const argv of [undefined, "x", [], [1], ["a", 2]]) {
-    assert.equal(problem({ ...good, argv }), "Task 1 needs a non-empty argv list of strings.");
-  }
-  assert.equal(problem({ ...good, trigger: undefined }), "Task 1 needs a trigger.");
-  assert.equal(problem({ ...good, trigger: "daily" }), "Task 1 needs a trigger.");
-  assert.equal(
-    problem({ ...good, trigger: { type: "weekly" } }),
-    'Task 1 needs trigger.type "reset" or "daily".',
-  );
-  assert.equal(problem({ ...good, trigger: {} }), 'Task 1 needs trigger.type "reset" or "daily".');
-  for (const time of [undefined, "9:00", "24:00", "12:60", "ab:cd"]) {
-    assert.equal(
-      problem({ ...good, trigger: { type: "daily", time } }),
-      "Task 1 needs a trigger time as HH:MM.",
-    );
-  }
-  assert.equal(
-    problem({ ...good, trigger: { type: "reset", provider: "gemini", window: "h5" } }),
+const ARGV_PROBLEM = "Task 1 needs a non-empty argv list of strings.";
+const TIME_PROBLEM = "Task 1 needs a trigger time as HH:MM.";
+const TYPE_PROBLEM = 'Task 1 needs trigger.type "reset" or "daily".';
+
+test.each<[string, unknown[], string]>([
+  ["a null task", [null], "Task 1 must be an object."],
+  ["a string task", ["x"], "Task 1 must be an object."],
+  ["an empty id", [{ ...good, id: "" }], "Task 1 needs an id."],
+  ["a numeric id", [{ ...good, id: 5 }], "Task 1 needs an id."],
+  ["an empty name", [{ ...good, name: "" }], "Task 1 needs a name."],
+  ["a missing argv", [{ ...good, argv: undefined }], ARGV_PROBLEM],
+  ["a string argv", [{ ...good, argv: "x" }], ARGV_PROBLEM],
+  ["an empty argv", [{ ...good, argv: [] }], ARGV_PROBLEM],
+  ["a numeric argv entry", [{ ...good, argv: [1] }], ARGV_PROBLEM],
+  ["a mixed argv", [{ ...good, argv: ["a", 2] }], ARGV_PROBLEM],
+  ["a missing trigger", [{ ...good, trigger: undefined }], "Task 1 needs a trigger."],
+  ["a string trigger", [{ ...good, trigger: "daily" }], "Task 1 needs a trigger."],
+  ["an unknown trigger type", [{ ...good, trigger: { type: "weekly" } }], TYPE_PROBLEM],
+  ["a trigger without a type", [{ ...good, trigger: {} }], TYPE_PROBLEM],
+  ["a daily trigger without time", [{ ...good, trigger: { type: "daily" } }], TIME_PROBLEM],
+  ["a single-digit hour", [{ ...good, trigger: { type: "daily", time: "9:00" } }], TIME_PROBLEM],
+  ["hour 24", [{ ...good, trigger: { type: "daily", time: "24:00" } }], TIME_PROBLEM],
+  ["minute 60", [{ ...good, trigger: { type: "daily", time: "12:60" } }], TIME_PROBLEM],
+  ["a non-numeric time", [{ ...good, trigger: { type: "daily", time: "ab:cd" } }], TIME_PROBLEM],
+  [
+    "an unknown reset provider",
+    [{ ...good, trigger: { type: "reset", provider: "gemini", window: "h5" } }],
     'Task 1 needs trigger.provider "claude" or "codex".',
-  );
-  assert.equal(
-    problem({ ...good, trigger: { type: "reset", provider: "codex", window: "d1" } }),
+  ],
+  [
+    "an unknown reset window",
+    [{ ...good, trigger: { type: "reset", provider: "codex", window: "d1" } }],
     'Task 1 needs trigger.window "h5" or "wk".',
-  );
-  assert.equal(problem(good, { ...good, name: "" }), "Task 2 needs a name.");
+  ],
+  ["a problem in the second task", [good, { ...good, name: "" }], "Task 2 needs a name."],
+])("parseTasks reports %s", (_case, tasks, message) => {
+  assert.equal(problem(...tasks), message);
 });
 
 test("parseTasks: valid tasks are kept, enabled defaults to on, version defaults to 1", () => {
@@ -211,14 +217,15 @@ test("nextRunAt: a reset task runs at the reported reset plus its delay, or now 
   );
   assert.equal(
     nextRunAt(reset(), { now: NOW, resets: resets({ h5: NOW - 1 }) }),
-    NOW,
-    "a reset already past means idle",
+    NOW + 4_999,
+    "a reset one millisecond ago still has almost all of its delay left",
   );
   assert.equal(
     nextRunAt(reset(), { now: NOW, resets: resets({ h5: NOW }) }),
-    NOW,
-    "a reset exactly now means idle",
+    NOW + 5_000,
+    "a reset exactly now still has its full delay left",
   );
+  assert.equal(isDue(reset(), { now: NOW + 5_000, resets: resets({ h5: NOW }) }), true);
   assert.equal(nextRunAt(reset(), { now: NOW }), NOW, "no report means idle");
   assert.equal(
     nextRunAt(reset(), { now: NOW, resets: resets({ h5: "soon" }) }),
@@ -294,15 +301,22 @@ test("tail keeps the last non-empty line, clipped to max with an ellipsis", () =
   assert.equal(tail("y".repeat(400)).length, 300);
 });
 
-test("resetMs reads epoch seconds, milliseconds, numeric strings and ISO dates", () => {
-  assert.equal(resetMs(1_700_000_000), 1_700_000_000_000);
-  assert.equal(resetMs(1_700_000_000_000), 1_700_000_000_000);
-  assert.equal(resetMs("1700000000"), 1_700_000_000_000);
-  assert.equal(resetMs("1700000000000"), 1_700_000_000_000);
-  assert.equal(resetMs("2026-01-02T03:04:05Z"), Date.UTC(2026, 0, 2, 3, 4, 5));
-  for (const bad of ["", "  ", "soon", 0, -1, NaN, Infinity, null, undefined, {}])
-    assert.equal(resetMs(bad), null, String(bad));
+test.each<[string, unknown, number]>([
+  ["epoch seconds", 1_700_000_000, 1_700_000_000_000],
+  ["epoch milliseconds", 1_700_000_000_000, 1_700_000_000_000],
+  ["numeric seconds string", "1700000000", 1_700_000_000_000],
+  ["numeric milliseconds string", "1700000000000", 1_700_000_000_000],
+  ["ISO date", "2026-01-02T03:04:05Z", Date.UTC(2026, 0, 2, 3, 4, 5)],
+])("resetMs reads %s", (_case, input, ms) => {
+  assert.equal(resetMs(input), ms);
 });
+
+test.each(["", "  ", "soon", 0, -1, NaN, Infinity, null, undefined, {}])(
+  "resetMs rejects %s",
+  (input) => {
+    assert.equal(resetMs(input), null);
+  },
+);
 
 test("runTask: an empty argv is reported without running anything", async () => {
   vi.spyOn(Date, "now").mockReturnValue(42);

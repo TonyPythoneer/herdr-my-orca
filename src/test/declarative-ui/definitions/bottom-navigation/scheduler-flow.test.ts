@@ -10,9 +10,12 @@ import {
   BOTTOM_NAVIGATION__TASKS_BUTTON_ID,
 } from "../../../../config/definitions/ui-ids/bottom-navigation-ids.js";
 import { TASKS_VERSION } from "../../../../config/definitions/tasks-storage.js";
-import { parseTasks } from "../../../../services/tasks/tasks.js";
+import {
+  parseTasks,
+  requestTaskRun,
+  SHARED as TASK_KEYS,
+} from "../../../../services/tasks/tasks.js";
 import BottomNavigation from "../../../../declarative-ui/definitions/bottom-navigation/native-bottom-navigation.js";
-import { TASK_KEYS } from "../../../../composables/bottom-navigation/scheduler.js";
 
 type Call = [string, unknown[]];
 
@@ -396,17 +399,55 @@ test("a missing file is seeded, with the catalog model unless the cache is unrea
   assert.equal(run.published[TASK_KEYS.error], "");
 });
 
-test("a Run now request is served once while fresh and ignored when stale, malformed or for an unknown task", async () => {
+test("Run now serves pending requests and ignores malformed or unknown requests", async () => {
   const text = configText([daily("a", { enabled: false })]);
   const exec = () => ({ code: 0 });
   const ran = async (request: unknown) =>
     (await startRunner({ text, exec, request })).execs.filter((cmd) => cmd === TASK_COMMAND).length;
   assert.equal(await ran({ id: "a", at: Date.now() }), 1);
-  assert.equal(await ran({ id: "a", at: Date.now() - 120_000 }), 0);
+  assert.equal(await ran({ id: "a", at: Date.now() - 120_000 }), 1);
   assert.equal(await ran({ id: "a", at: "x" }), 0);
   assert.equal(await ran({ id: 5, at: Date.now() }), 0);
   assert.equal(await ran({ id: "zzz", at: Date.now() }), 0);
   assert.equal(await ran(undefined), 0);
+});
+
+test("a queued Run now survives a busy runner and a third request cannot replace it", async () => {
+  const runs: string[] = [];
+  const clock = vi.spyOn(Date, "now").mockReturnValue(1_900_000_000_000);
+  let finish = () => {};
+  const longTask = new Promise<ExecResultLike>((resolve) => {
+    finish = () => resolve({ code: 0 });
+  });
+  let markStarted = () => {};
+  const started = new Promise<void>((resolve) => {
+    markStarted = () => resolve();
+  });
+  try {
+    const runner = await startRunner({
+      text: configText(["a", "b", "c"].map((id) => daily(id, { enabled: false }))),
+      exec: (_cmd, [id]) => {
+        runs.push(id);
+        if (id !== "a") return { code: 0 };
+        markStarted();
+        return longTask;
+      },
+    });
+    requestTaskRun("a", Date.now());
+    const firstTick = runner.tick();
+    await started;
+    assert.equal(requestTaskRun("b", Date.now()), true);
+    assert.equal(requestTaskRun("c", Date.now()), false);
+    clock.mockReturnValue(Date.now() + 120_000);
+    finish();
+    await firstTick;
+    await runner.tick();
+    await runner.tick();
+    assert.deepEqual(runs, ["a", "b"]);
+  } finally {
+    finish();
+    clock.mockRestore();
+  }
 });
 
 test("a layout whose children is not iterable throws", () => {

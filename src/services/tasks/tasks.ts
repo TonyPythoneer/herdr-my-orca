@@ -292,7 +292,10 @@ function nextResetRun(
   if (isUnmetered(trigger, reported)) return null;
   const window = prop(trigger, "window");
   const reset = prop(reported, window as string);
-  if (typeof reset === "number" && reset > now) return reset + pingDelayMs(trigger);
+  if (typeof reset === "number") {
+    const deadline = reset + pingDelayMs(trigger);
+    if (deadline > now) return deadline;
+  }
   const heldUntil = lastAt === null ? 0 : lastAt + windowMinutes(window) * MS_PER_MINUTE;
   return Math.max(now, heldUntil);
 }
@@ -595,9 +598,20 @@ export async function saveTasksText(value: string): Promise<TaskTextSaveOutcome>
   return { status: "saved" };
 }
 
-export function requestTaskRun(id: string, at: number): void {
+export function queuedTaskId(): string | null {
+  const request = objectOrNull(shared(SHARED.request));
+  return typeof request?.id === "string" &&
+    typeof request.at === "number" &&
+    Number.isFinite(request.at)
+    ? request.id
+    : null;
+}
+
+export function requestTaskRun(id: string, at: number): boolean {
+  if (queuedTaskId() !== null) return false;
   setShared(SHARED.request, { id, at });
-  runHostCommand(TASK__SCAN_COMMAND);
+  scanTasks();
+  return true;
 }
 
 export function rewriteTask(

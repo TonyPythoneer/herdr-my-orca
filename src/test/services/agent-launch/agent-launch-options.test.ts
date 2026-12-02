@@ -1,13 +1,12 @@
 import { it as test } from "vite-plus/test";
 import assert from "node:assert/strict";
+import { hasAgentLaunchOptions } from "../../../config/definitions/agent-catalog.js";
 import {
   DEFAULT_PROMPT,
   PARSERS,
   SPECS,
-  assertAgentLaunchSpecs,
   buildArgv,
   defaultValues,
-  hasAgentLaunchSpec,
   optionArgs,
   parseModels,
   presetOf,
@@ -131,8 +130,8 @@ test("opencodeCatalog: omlx models, free models (every tier costs nothing) and p
 });
 
 test("spec lookup and generated sections preserve explicit and inferred layouts", () => {
-  assert.equal(hasAgentLaunchSpec("claude"), true);
-  assert.equal(hasAgentLaunchSpec("unknown"), false);
+  assert.equal(hasAgentLaunchOptions("claude"), true);
+  assert.equal(hasAgentLaunchOptions("unknown"), false);
   assert.deepEqual(sectionsOf(SPECS.pi), SPECS.pi.ui.sections);
   assert.deepEqual(
     sectionsOf({
@@ -163,36 +162,6 @@ test("spec lookup and generated sections preserve explicit and inferred layouts"
       { title: "HARNESS CLI ARGUMENTS", options: [], gap: 4 },
       { title: "HARNESS CLI ADVANCED ARGUMENTS", options: ["notes"] },
     ],
-  );
-});
-
-test("static spec validation rejects unresolved options and template values", () => {
-  assert.doesNotThrow(() => assertAgentLaunchSpecs());
-  assert.throws(
-    () =>
-      assertAgentLaunchSpecs({
-        custom: {
-          label: "Custom",
-          command: "custom",
-          models: { shell: "custom models", parser: "custom" },
-          launch: ["missing"],
-          options: {},
-        },
-      }),
-    /unknown option launch reference "missing"/,
-  );
-  assert.throws(
-    () =>
-      assertAgentLaunchSpecs({
-        custom: {
-          label: "Custom",
-          command: "custom",
-          models: { shell: "custom models", parser: "custom" },
-          launch: ["model"],
-          options: { model: { type: "model", label: "Model", argv: ["--model", "{unknown}"] } },
-        },
-      }),
-    /unknown template value \{unknown\}/,
   );
 });
 

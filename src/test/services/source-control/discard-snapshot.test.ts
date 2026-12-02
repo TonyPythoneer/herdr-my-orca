@@ -13,19 +13,25 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { spawnSync } from "node:child_process";
+import { execFile, spawnSync } from "node:child_process";
 import {
   assertDiscardUnchanged,
   discardSnapshot,
   type SnapshotExec,
 } from "../../../../src/services/source-control/discard-snapshot.js";
 
-const runExec: SnapshotExec = async (cmd, args, opts) => {
-  const r = spawnSync(cmd, args, { cwd: opts.cwd, encoding: "utf8" });
-  return { code: r.status as number, stdout: r.stdout, stderr: r.stderr };
-};
+const runExec: SnapshotExec = (cmd, args, opts) =>
+  new Promise((resolve) =>
+    execFile(cmd, args, { cwd: opts.cwd, encoding: "utf8" }, (error, stdout, stderr) =>
+      resolve({
+        code: error ? (typeof error.code === "number" ? error.code : -1) : 0,
+        stdout,
+        stderr,
+      }),
+    ),
+  );
 
-test("snapshot detects working content and index changes even when status stays modified", async () => {
+test.concurrent("snapshot detects working content and index changes even when status stays modified", async () => {
   const root = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-snapshot-`));
   const git = (...args: string[]) => {
     const r = spawnSync("git", args, { cwd: root, encoding: "utf8" });
@@ -89,7 +95,7 @@ test("cleaning a selected untracked file preserves ignored and unrelated files",
   }
 });
 
-test("discard snapshot rejects a symlink repository root", async () => {
+test.concurrent("discard snapshot rejects a symlink repository root", async () => {
   const temp = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-repo-link-`));
   const root = join(temp, "repo"),
     link = join(temp, "link");
@@ -106,7 +112,7 @@ test("discard snapshot rejects a symlink repository root", async () => {
   }
 });
 
-test("a changed index aborts a staged batch before reset", async () => {
+test.concurrent("a changed index aborts a staged batch before reset", async () => {
   const root = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-stage-`));
   const git = (...args: string[]) => {
     const r = spawnSync("git", args, { cwd: root, encoding: "utf8" });

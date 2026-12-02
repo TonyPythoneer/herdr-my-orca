@@ -13,11 +13,13 @@ import {
 } from "herdr";
 import {
   RESET_SCRIPT,
+  SHARED as TASK_KEYS,
   defaultTasks,
   isDue,
   nextRunAt,
   parseResets,
   parseTasks,
+  queuedTaskId,
   recordRun,
   runTask,
   serializeTasks,
@@ -27,7 +29,6 @@ import {
 } from "../../services/tasks/tasks.js";
 import {
   BOTTOM_NAVIGATION__USAGE_CHECK_TIMEOUT_MS,
-  BOTTOM_NAVIGATION__REQUEST_FRESH_MS,
   BOTTOM_NAVIGATION__TICK_INTERVAL_MS,
 } from "../../config/system-settings/bottom-navigation-policy.js";
 import { TASKS_FILE } from "../../config/definitions/tasks-storage.js";
@@ -39,15 +40,6 @@ const SCAN_COMMAND = "tasks-scan";
 const NOT_STARTED_NOTE = "Could not start.";
 const NOT_STARTED_CODE = -1;
 const WARNING_LEVEL = "warning";
-
-export const TASK_KEYS = {
-  text: "tasks.text",
-  config: "tasks.config",
-  error: "tasks.error",
-  state: "tasks.state",
-  resets: "tasks.resets",
-  request: "tasks.request",
-} as const;
 
 type RunRecord = ReturnType<typeof recordRun>;
 type TaskSnapshot = { last: RunRecord | null; running: boolean; nextAt: number | null };
@@ -64,7 +56,6 @@ type RunnerState = {
 type AgentConfigFile = {
   catalog?: { codex?: { models?: ArrayLike<{ id?: unknown }> | null } | null } | null;
 } | null;
-type RunRequest = { id?: unknown; at?: unknown } | null | undefined;
 type Thrown = { message?: unknown } | null | undefined;
 
 function publish(key: string, value: unknown): void {
@@ -159,16 +150,13 @@ async function fire(state: RunnerState, task: Task): Promise<void> {
   }
 }
 
-async function serveRunRequest(state: RunnerState, now: number): Promise<void> {
-  const request = shared(TASK_KEYS.request) as RunRequest;
-  const fresh =
-    request &&
-    typeof request.id === "string" &&
-    now - Number(request.at ?? 0) < BOTTOM_NAVIGATION__REQUEST_FRESH_MS;
-  if (!fresh) return;
+async function serveRunRequest(state: RunnerState): Promise<void> {
+  const id = queuedTaskId();
+  if (id === null || !state.config) return;
   setShared(TASK_KEYS.request, null);
-  const asked = state.config?.tasks?.find((task) => task.id === request.id);
-  if (asked && !state.running.has(asked.id)) await fire(state, asked);
+  const asked = state.config.tasks.find((task) => task.id === id);
+  if (asked) await fire(state, asked);
+  else notify({ title: "Queued task no longer exists", body: id, level: WARNING_LEVEL });
 }
 
 async function runDueTasks(state: RunnerState, now: number): Promise<void> {
@@ -190,7 +178,7 @@ async function runCycle(state: RunnerState): Promise<void> {
     await checkUsageResets(state);
   publish(TASK_KEYS.error, state.error || "");
   const now = Date.now();
-  await serveRunRequest(state, now);
+  await serveRunRequest(state);
   await runDueTasks(state, now);
   publishState(state);
 }

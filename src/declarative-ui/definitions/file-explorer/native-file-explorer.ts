@@ -40,7 +40,7 @@ import {
   KEYBOARD__ENTER_KEY,
   KEYBOARD__ESCAPE_KEY,
 } from "../../../config/system-settings/keyboard.js";
-import { directory, type FileEntry } from "../../../services/files/directory-listing.js";
+import { listDirectories, type FileEntry } from "../../../services/files/directory-listing.js";
 import {
   customizeApps,
   openInApps,
@@ -109,7 +109,6 @@ import { canEditPath, writeEditorFile } from "../../../services/files/editor-pat
 import type { ShellExec, WorkspaceTarget } from "../../../services/files/workspace-path.js";
 import { resolveTreeKey } from "../../../composables/file-explorer/tree-nav.js";
 import { splitGlobs, searchResults } from "../../../services/files/text-search.js";
-import type { parseStatus } from "../../../services/source-control/git-status.js";
 import {
   copyFileToClipboard,
   listWorkspacePaths,
@@ -560,6 +559,7 @@ export default class Files extends View {
   drafts!: Map<string, FileDraft>;
   doc!: FileDocument | null;
   entries!: Map<string, FileEntry[]>;
+  private entryCount = 0;
   folders!: Set<string>;
   pending!: Set<string>;
   statusCodes!: Record<string, string>;
@@ -573,6 +573,7 @@ export default class Files extends View {
   selected!: string | null;
   visible!: FileRow[];
   hits!: ReturnType<typeof searchResults> | null;
+  searchError!: string | null;
   searching!: boolean;
   qFocused!: boolean;
   view!: FileView;
@@ -621,6 +622,7 @@ export default class Files extends View {
     this.drafts = new Map();
     this.doc = null;
     this.entries = new Map();
+    this.entryCount = 0;
     this.folders = new Set();
     this.pending = new Set();
     this.statusCodes = {};
@@ -635,6 +637,7 @@ export default class Files extends View {
     this.selected = null;
     this.visible = [];
     this.hits = null;
+    this.searchError = null;
     this.searching = false;
     this.qFocused = false;
     this.view = "files";
@@ -747,38 +750,39 @@ export default class Files extends View {
 
   current(context: FileContext | null): boolean {
     return (
-      context !== null &&
-      context !== null &&
-      this.context === context &&
-      workspaceKey() === context.key
+      !this.closed && context !== null && this.context === context && workspaceKey() === context.key
     );
   }
 
-  async loadFolder(path: string, context: FileContext): Promise<void> {
+  async loadFolders(paths: string[], context: FileContext): Promise<void> {
     const { on, cwd: root } = context;
     if (!root) return;
-    const entries = await directory(path ? `${root}/${path}` : root, on);
-    if (!this.current(context) || (path && !this.folders.has(path))) return;
-    const used = [...this.entries.entries()]
-      .filter(([p]) => p !== path)
-      .reduce((n, [, e]) => n + e.length, 0);
-    this.entries.set(
-      path,
-      entries
-        .slice(
-          0,
-          Math.max(
-            0,
-            Math.min(FILES__LIST_ENTRIES_PER_FOLDER_COUNT, FILES__LIST_ENTRIES_TOTAL_COUNT - used),
-          ),
-        )
-        .sort(compareEntries),
+    const fullPaths = paths.map((path) => (path ? `${root}/${path}` : root));
+    let index = 0;
+    for await (const entries of listDirectories(fullPaths, on)) {
+      const path = paths[index++];
+      if (!this.current(context)) return;
+      if (path && !this.folders.has(path)) continue;
+      if (entries instanceof Error) throw entries;
+      this.updateFolderEntries(path, entries);
+    }
+  }
+
+  updateFolderEntries(path: string, entries: FileEntry[]): void {
+    const used = this.entryCount - (this.entries.get(path)?.length ?? 0);
+    const capacity = Math.min(
+      FILES__LIST_ENTRIES_PER_FOLDER_COUNT,
+      FILES__LIST_ENTRIES_TOTAL_COUNT - used,
     );
-    if (
-      entries.length > FILES__LIST_ENTRIES_PER_FOLDER_COUNT ||
-      used + entries.length > FILES__LIST_ENTRIES_TOTAL_COUNT
-    )
-      this.limited = true;
+    const visible = entries.slice(0, Math.max(0, capacity)).sort(compareEntries);
+    this.entries.set(path, visible);
+    this.entryCount = used + visible.length;
+    if (visible.length < entries.length) this.limited = true;
+  }
+
+  removeFolderEntries(path: string): void {
+    this.entryCount -= this.entries.get(path)?.length ?? 0;
+    this.entries.delete(path);
   }
 
   switchWorkspace(
@@ -794,6 +798,7 @@ export default class Files extends View {
     this.root = cwd;
     this.on = on;
     this.entries = new Map();
+    this.entryCount = 0;
     this.folders = new Set(saved?.folders);
     this.pending = new Set();
     this.statusCodes = {};
@@ -813,6 +818,7 @@ export default class Files extends View {
     this.exclude.set_value("");
     this.filtersOpen = false;
     this.hits = null;
+    this.searchError = null;
     this.searching = false;
     this.collapsedSearch = new Set();
     this.selected = null;
@@ -843,11 +849,14 @@ export default class Files extends View {
     cx.notify();
     cx.spawn(async (taskCx) => {
       try {
-        for (const path of ["", ...this.folders]) {
-          if (!this.current(context)) return;
-          await this.loadFolder(path, context);
-        }
-        const { decorations, git } = await this.gitDecorations(cwd, on);
+        await this.loadFolders(["", ...this.folders], context);
+        if (!this.current(context)) return;
+        const { decorations, git } = await readGitDecorations(
+          cwd,
+          on,
+          this.root ?? "",
+          FILES__LIST_ENTRIES_TOTAL_COUNT,
+        );
         if (!this.current(context)) return;
         Object.assign(this, decorations);
         this.git = git;
@@ -863,19 +872,12 @@ export default class Files extends View {
     });
   }
 
-  async gitDecorations(
-    cwd: string,
-    on: string | null,
-  ): Promise<{ decorations: ReturnType<typeof parseStatus>; git: boolean }> {
-    return readGitDecorations(cwd, on, this.root ?? "", FILES__LIST_ENTRIES_TOTAL_COUNT);
-  }
-
   toggle(path: string, cx: UiContext): void {
     if (this.folders.has(path)) {
       for (const folder of [...this.folders])
         if (folder === path || folder.startsWith(path + "/")) {
           this.folders.delete(folder);
-          this.entries.delete(folder);
+          this.removeFolderEntries(folder);
           delete this.folderErrors[folder];
         }
     } else {
@@ -886,7 +888,7 @@ export default class Files extends View {
         this.pending.add(path);
         cx.spawn(async (taskCx) => {
           try {
-            await this.loadFolder(path, context);
+            await this.loadFolders([path], context);
             delete this.folderErrors[path];
           } catch (e) {
             if (this.current(context)) this.folderErrors[path] = String(e);
@@ -902,7 +904,7 @@ export default class Files extends View {
 
   collapseAll(cx: UiContext): void {
     if (this.view !== "files" || this.name.value().trim() || !this.folders.size) return;
-    for (const folder of this.folders) this.entries.delete(folder);
+    for (const folder of this.folders) this.removeFolderEntries(folder);
     this.folders.clear();
     cx.notify();
   }
@@ -1442,6 +1444,7 @@ export default class Files extends View {
     const generation = ++this.searchGeneration,
       context = this.context;
     this.searchTimer?.cancel();
+    this.searchError = null;
     if (!v) {
       this.searchTimer = null;
       this.hits = null;
@@ -1455,9 +1458,16 @@ export default class Files extends View {
     this.searchTimer = cx.timer.after(FILES__SEARCH_DEBOUNCE_MS, (timerCx) => {
       this.searchTimer = null;
       timerCx.spawn(async (taskCx) => {
-        const h = await this.search(v);
+        const result = await this.search(v).then(
+          (hits) => ({ hits, error: null }),
+          (error: unknown) => ({
+            hits: null,
+            error: error instanceof Error ? error.message : String(error),
+          }),
+        );
         if (generation !== this.searchGeneration || !this.current(context)) return;
-        this.hits = h;
+        this.hits = result.hits;
+        this.searchError = result.error;
         this.searching = false;
         taskCx.notify();
       });
@@ -1466,14 +1476,15 @@ export default class Files extends View {
 
   async search(query: string): Promise<ReturnType<typeof searchResults>> {
     if (!query) return searchResults("");
-    const args = ["--vimgrep"];
+    if (!this.root) throw new Error("Select a workspace to search its files.");
+    const args: string[] = [];
     if (!this.caseSensitive) args.push("--ignore-case");
     if (this.wholeWord) args.push("--word-regexp");
     if (!this.useRegex) args.push("--fixed-strings");
     for (const pat of splitGlobs(this.include.value())) args.push("--glob", pat);
     for (const pat of splitGlobs(this.exclude.value())) args.push("--glob", `!${pat}`);
-    args.push("--", query);
-    return searchResults(await searchWorkspaceText(args, this.root ?? undefined, this.on));
+    args.push("--", query, ".");
+    return searchResults(await searchWorkspaceText(args, this.root, this.on));
   }
 
   flat(prefix: string, depth: number, out: FileRow[], source: FileTreeFilterSource): FileRow[] {
@@ -2412,9 +2423,7 @@ export default class Files extends View {
       .on_click((_e, cx) => {
         state.set_value("");
         if (state === this.q) {
-          this.hits = null;
-          this.searching = false;
-          this.collapsedSearch = new Set();
+          this.rerun(cx);
         } else {
           this.nfMap = null;
           this.nfCollapsed = new Set();
@@ -2817,6 +2826,7 @@ export default class Files extends View {
   }
 
   searchStatus(t: FileTheme): NativeElement | null {
+    if (this.searchError) return statusMessage(t, this.searchError);
     if (this.hits && this.hits.totalMatches === 0 && !this.searching)
       return statusMessage(t, "No results. Try another search or adjust your filters.");
     return null;

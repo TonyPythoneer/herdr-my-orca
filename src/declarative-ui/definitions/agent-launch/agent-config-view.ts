@@ -98,7 +98,10 @@ import {
   listCustomOutputStyles,
   ensureOutputStyleFile,
 } from "../../../services/agent-launch/output-style.js";
-import { readManagerSettings } from "../../../services/agent-launch/manager-config.js";
+import {
+  readManagerSettings,
+  withHerdrEnvArgv,
+} from "../../../services/agent-launch/manager-config.js";
 import {
   errorMessage,
   formatJson,
@@ -178,7 +181,6 @@ import {
   getAvailableModelsForSource,
   getSelectedModel,
   agentDisabledMessage,
-  withHerdrEnvArgv,
   openAgentTab,
   type AgentSpec,
   type OptionSpec,

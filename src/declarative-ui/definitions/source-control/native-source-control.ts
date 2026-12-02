@@ -60,6 +60,7 @@ import {
   isKeepDeletion,
   type Entry,
   type Resolution,
+  type Section,
 } from "../../../services/source-control/change-status.js";
 import {
   assertDiscardUnchanged,
@@ -171,6 +172,7 @@ function rootKeyDown(view: Changes) {
 
 export default class Changes extends View {
   declare files: Entry[];
+  declare hiddenSections: ReadonlySet<Section> | undefined;
   declare message: string;
   declare handle: FocusHandle;
   declare sectionViewFocus: Record<string, FocusHandle>;
@@ -275,19 +277,20 @@ export default class Changes extends View {
   }
 
   refresh(cx: Context): void {
-    if (this.closed || this.loading || this.busy) return;
+    if (this.closed || this.busy) return;
     const { cwd, on } = location(),
       context = key();
     if (context !== this.context) this.resetForContext(context);
-    if (!cwd) return;
+    if (!cwd || this.loading) return;
     this.loading = true;
     cx.spawn(async (taskCx) => {
       try {
         await this.readChanges(cwd, on, context, taskCx);
       } catch (e) {
-        if (key() === context) this.error = String(e);
+        if (!this.closed && this.context === context && key() === context) this.error = String(e);
       } finally {
         this.loading = false;
+        if (!this.closed && (this.context !== context || key() !== context)) this.refresh(taskCx);
         taskCx.notify();
       }
     });
@@ -298,6 +301,7 @@ export default class Changes extends View {
     this.context = context;
     this.root = null;
     this.files = [];
+    this.hiddenSections = undefined;
     this.message = "";
     this.input.set_value("");
     this.error = null;
@@ -312,15 +316,19 @@ export default class Changes extends View {
     context: string,
     taskCx: Context,
   ): Promise<void> {
+    const isCurrent = () => !this.closed && this.context === context && key() === context;
     const result = await loadRepositoryStatus(
       cwd,
       on,
       SOURCE_CONTROL__MAX_STATUS_ENTRIES_COUNT,
       runGit,
-      () => key() === context,
+      isCurrent,
     );
-    if (result.stale) return;
+    if (result.stale || !isCurrent()) return;
+    this.hiddenSections = result.hiddenSections;
+    this.limited = result.limited;
     if (!result.root) {
+      this.stopWatching();
       this.root = null;
       this.files = [];
       this.error = "Source Control is only available for Git repositories";
@@ -329,7 +337,6 @@ export default class Changes extends View {
     this.root = result.root;
     this.on = on;
     this.files = result.files;
-    this.limited = result.limited;
     this.error = null;
     this.watch(result.root, taskCx);
   }
@@ -337,6 +344,7 @@ export default class Changes extends View {
   primaryAction(): CommitAction {
     return commitActionFor({
       files: this.files,
+      hiddenSections: this.hiddenSections,
       message: this.message,
       busy: this.busy,
       busyReason: this.busyReason,

@@ -1,4 +1,4 @@
-import { GIT_READ_OPTIONS } from "../source-control/git-read-options.js";
+import { GIT_READ_OPTIONS } from "../source-control/git-options.js";
 import { exec } from "herdr";
 import { parseStatus } from "../source-control/git-status.js";
 
@@ -62,11 +62,13 @@ export async function listWorkspacePaths(
 
 export async function searchWorkspaceText(
   args: string[],
-  cwd: string | undefined,
+  cwd: string,
   on: string | null,
 ): Promise<string> {
-  const result = await exec("rg", args, { cwd, on }).catch(() => null);
-  return result?.stdout || "";
+  const result = await exec("rg", ["--vimgrep", "--null", ...args], { cwd, on });
+  if (result.code === 1) return "";
+  if (result.code !== 0) throw new Error(result.stderr.trim() || "Could not search the workspace.");
+  return result.stdout || "";
 }
 
 export const copyFileToClipboard = (path: string): Promise<unknown> =>

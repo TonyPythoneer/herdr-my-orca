@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "vite-plus/test";
 import { NEW_TAB_MENU__MODEL_SPECS } from "../../../../src/config/definitions/new-tab-models.js";
 import { checkModels } from "../../../../src/services/new-tab-menu/model-cache.js";
+import { hasAgentLaunchOptions } from "../../../config/definitions/agent-catalog.js";
 
 type Exec = (command: string, args?: string[]) => Promise<{ code: number; stdout?: string }>;
 const globals = globalThis as typeof globalThis & { __herdrExec?: Exec };
@@ -78,7 +79,8 @@ test("agy models are tab-separated id and label pairs, trimmed, with incomplete 
 });
 
 test("the built-in specs mark the popup agents, the static model lists and the checked lists", () => {
-  assert.equal(NEW_TAB_MENU__MODEL_SPECS.claude.launchOptions, true);
+  assert.equal(hasAgentLaunchOptions("claude"), true);
+  assert.equal(hasAgentLaunchOptions("gemini"), false);
   assert.equal(NEW_TAB_MENU__MODEL_SPECS.gemini.flag, "-m");
   assert.equal(NEW_TAB_MENU__MODEL_SPECS.gemini.check, undefined);
   assert.deepEqual(

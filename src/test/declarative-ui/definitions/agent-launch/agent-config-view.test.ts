@@ -83,8 +83,6 @@ const setMockValue = (state: object, value: string): void => {
 const nodeOf = (element: Element): unknown => Reflect.get(element, "__node");
 const errorMessage = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
-const errorName = (error: unknown): string =>
-  error instanceof Error ? error.constructor.name : String(error);
 
 type ThemeFixture = Parameters<AgentConfigMenu["modelList"]>[0];
 const themeFixture = (): ThemeFixture =>
@@ -391,7 +389,6 @@ type AgentConfigHarness = {
   cx: AgentConfigContext;
   runtime: AgentConfigRuntime;
 };
-const stamp = (text: string): string => text.replace(/"(checkedAt|at)": \d{10,}/g, '"$1": "<now>"');
 const plain = (value: unknown): unknown =>
   value === undefined
     ? null
@@ -427,7 +424,7 @@ function startWorld(
   return { menu, cx, runtime };
 }
 
-const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+const flush = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 
 async function settle(harness: AgentConfigHarness): Promise<void> {
   for (let round = 0; round < 6; round++) {
@@ -446,35 +443,6 @@ async function openedWorld(world: AgentConfigWorld): Promise<AgentConfigHarness>
   harness.runtime.log.length = 0;
   return harness;
 }
-
-const stateOf = (menu: AgentConfigMenu, harness: AgentConfigHarness): unknown =>
-  plain({
-    key: menu.key,
-    values: menu.values,
-    models: menu.models,
-    error: menu.error,
-    hidden: [...menu.hidden],
-    modelGroup: menu.modelGroup,
-    groupOpen: menu.groupOpen,
-    showHidden: menu.showHidden,
-    open: menu.open,
-    providers: Object.keys(menu.providers ?? {}),
-    providerId: menu.providerId,
-    cliModel: menu.cliModel,
-    styles: menu.styles,
-    naming: menu.naming,
-    nameError: menu.nameError,
-    editors: Object.fromEntries(
-      Object.entries(menu.editors).map(([id, editor]) => [
-        id,
-        { v: editor.input.value(), dirty: editor.dirty, error: editor.error },
-      ]),
-    ),
-    launching: menu.launching,
-    launched: menu.launched,
-    refreshing: menu.refreshing,
-    files: [...harness.runtime.files].map(([path, text]) => [path, stamp(text)]),
-  });
 
 function viewOf(harness: AgentConfigHarness): unknown {
   harness.runtime.handlers.length = 0;
@@ -583,7 +551,7 @@ const OPERATIONS: Record<string, (menu: AgentConfigMenu, harness: AgentConfigHar
     "editor change": (menu, harness) => {
       for (const editor of Object.values(menu.editors)) {
         setMockValue(editor.input, "changed");
-        handlersOf(editor).change?.({}, asContext(harness.cx));
+        handlersOf(editor.input).change?.({}, asContext(harness.cx));
       }
     },
     "reset preset": (menu, harness) => menu.resetLaunchDefaults(asContext(harness.cx)),
@@ -636,123 +604,102 @@ const OPERATIONS: Record<string, (menu: AgentConfigMenu, harness: AgentConfigHar
     },
   };
 
-async function recordWorld(world: AgentConfigWorld): Promise<Record<string, unknown>> {
-  const out: Record<string, unknown> = {};
-  const initLog: unknown[][] = [];
-  const initial = startWorld(world, initLog);
-  initial.menu.init({}, asContext(initial.cx));
-  await settle(initial);
-  out.init = {
-    log: plain(initLog),
-    state: stateOf(initial.menu, initial),
-    render: viewOf(initial),
-  };
-  const renders: unknown[][] = [];
-  out.render = renders;
-  for (const open of [null, "model", "effort", "provider", "outputStyle", "advisorModel"]) {
-    const harness = await openedWorld(world);
+const WORLD_NAMES = Object.keys(AGENT_CONFIG_WORLDS);
+const OPEN_STATES = [null, "model", "effort", "provider", "outputStyle", "advisorModel"] as const;
+const OPEN_EXTRAS = [
+  {},
+  { groupOpen: true },
+  { showHidden: true },
+  { naming: true },
+  { naming: true, nameError: true },
+];
+const STYLE_OPERATIONS = Object.keys(OPERATIONS).filter((name) => name.startsWith("create style"));
+const WORLD_OPERATIONS = WORLD_NAMES.flatMap((world) =>
+  Object.keys(OPERATIONS).map((operation) => [world, operation] as const),
+);
+
+async function operated(world: string, operation: string) {
+  const harness = await openedWorld(AGENT_CONFIG_WORLDS[world]);
+  harness.runtime.log.length = 0;
+  const result = await OPERATIONS[operation](harness.menu, harness);
+  await settle(harness);
+  return { harness, result, runs: harness.runtime.log.filter(([kind]) => kind === "run") };
+}
+
+it.each(WORLD_NAMES)("%s renders every open state without duplicate IDs", async (world) => {
+  for (const open of OPEN_STATES) {
+    const harness = await openedWorld(AGENT_CONFIG_WORLDS[world]);
     harness.menu.open = open;
-    for (const extra of [
-      {},
-      { groupOpen: true },
-      { showHidden: true },
-      { naming: true },
-      { naming: true, nameError: true },
-    ]) {
+    for (const extra of OPEN_EXTRAS) {
       Object.assign(harness.menu, extra);
-      renders.push([open, Object.keys(extra).join(), viewOf(harness)]);
+      viewOf(harness);
     }
   }
-  const handlersWorld = await openedWorld(world);
-  viewOf(handlersWorld);
-  out.handlers = handlersWorld.runtime.handlers.map(([name]) => name);
-  const clicks: unknown[][] = [];
-  out.clicks = clicks;
-  for (let index = 0; index < handlersWorld.runtime.handlers.length; index++) {
-    const name = handlersWorld.runtime.handlers[index][0];
+});
+
+it.each(WORLD_NAMES)("%s runs every rendered handler and key", async (world) => {
+  const rendered = await openedWorld(AGENT_CONFIG_WORLDS[world]);
+  viewOf(rendered);
+  const names = rendered.runtime.handlers.map(([name]) => name);
+  assert.ok(names.length > 0);
+  for (const [index, name] of names.entries()) {
     const events: Array<{ key?: string }> =
       name === "on_key_down" ? KEY_EVENTS.map((key) => ({ key })) : [{}];
     for (const event of events) {
-      const harness = await openedWorld(world);
+      const harness = await openedWorld(AGENT_CONFIG_WORLDS[world]);
       viewOf(harness);
       const handler = harness.runtime.handlers[index][1];
-      harness.runtime.log.length = 0;
       await handler(...(name === "on_hover" ? [true, harness.cx] : [event, harness.cx]));
       await settle(harness);
-      clicks.push([
-        index,
-        name,
-        event.key ?? null,
-        plain(harness.runtime.log),
-        stateOf(harness.menu, harness),
-      ]);
     }
   }
-  const ops: Record<string, unknown> = {};
-  out.ops = ops;
-  for (const [name, operation] of Object.entries(OPERATIONS)) {
-    const harness = await openedWorld(world);
-    if (name.startsWith("create style") && !harness.menu.hasSource("claudeOutputStyles")) continue;
-    harness.runtime.log.length = 0;
-    let result: unknown = null;
-    let failure: string | null = null;
-    try {
-      result = await operation(harness.menu, harness);
-      await settle(harness);
-    } catch (error) {
-      failure = errorName(error);
-    }
-    ops[name] = {
-      result: plain(result),
-      failure,
-      log: plain(harness.runtime.log),
-      state: stateOf(harness.menu, harness),
-    };
-  }
-  return out;
-}
+});
 
-it("runs every popup world against the canonical TypeScript source", async () => {
-  const worlds: Record<string, Record<string, unknown>> = {};
-  for (const [name, world] of Object.entries(AGENT_CONFIG_WORLDS))
-    worlds[name] = await recordWorld(world);
-  const codex = worlds["codex, fresh cache, providers, saved choices"] as {
-    init: {
-      state: { models: Array<{ id: string }>; values: Record<string, unknown>; hidden: string[] };
-    };
-    ops: Record<string, { log: unknown[][] }>;
-  };
+it.each(WORLD_OPERATIONS)("%s completes the %s operation", async (world, operation) => {
+  const harness = await openedWorld(AGENT_CONFIG_WORLDS[world]);
+  if (STYLE_OPERATIONS.includes(operation) && !harness.menu.hasSource("claudeOutputStyles")) return;
+  await OPERATIONS[operation](harness.menu, harness);
+  await settle(harness);
+});
+
+it.each(WORLD_NAMES)("%s marks every changed editor dirty", async (world) => {
+  const { harness } = await operated(world, "editor change");
+  for (const editor of Object.values(harness.menu.editors)) assert.equal(editor.dirty, true);
+});
+
+it("a fresh codex cache with saved choices loads models, choices and hidden models", async () => {
+  const harness = await openedWorld(
+    AGENT_CONFIG_WORLDS["codex, fresh cache, providers, saved choices"],
+  );
   assert.deepEqual(
-    codex.init.state.models.map((model) => model.id),
+    harness.menu.models?.map((model) => model.id),
     ["m1", "m2", "m3"],
   );
-  assert.equal(codex.init.state.values.model, "m3");
-  assert.equal(codex.init.state.values.effort, "low");
-  assert.deepEqual(codex.init.state.hidden, ["m1"]);
-  assert.ok(codex.ops.launch.log.some(([kind]) => kind === "run"));
+  assert.equal(harness.menu.values.model, "m3");
+  assert.equal(harness.menu.values.effort, "low");
+  assert.deepEqual([...harness.menu.hidden], ["m1"]);
+  const { runs } = await operated("codex, fresh cache, providers, saved choices", "launch");
+  assert.ok(runs.length > 0);
+});
 
-  const offline = worlds["codex, old schema, cli fails"] as {
-    init: { state: { models: unknown; error: string } };
-  };
-  assert.equal(offline.init.state.models, null);
-  assert.equal(offline.init.state.error, "Could not list models: offline");
+it("an offline codex with an old cache schema reports the CLI failure", async () => {
+  const harness = await openedWorld(AGENT_CONFIG_WORLDS["codex, old schema, cli fails"]);
+  assert.equal(harness.menu.models, null);
+  assert.equal(harness.menu.error, "Could not list models: offline");
+});
 
-  const claude = worlds["claude, styles and editors"] as {
-    init: { state: { styles: string[] } };
-    ops: Record<string, { log: unknown[][]; state: { nameError: boolean } }>;
-  };
-  assert.deepEqual(claude.init.state.styles, ["default", "Explanatory", "Learning", "mine"]);
-  assert.equal(
-    claude.ops["launch blocked json"].log.some(([kind]) => kind === "run"),
-    false,
-  );
-  assert.ok(claude.ops["launch valid json"].log.some(([kind]) => kind === "run"));
-  assert.equal(claude.ops["create style: bad name"].state.nameError, true);
+it("claude lists its output styles and launches only with valid JSON", async () => {
+  const world = "claude, styles and editors";
+  const harness = await openedWorld(AGENT_CONFIG_WORLDS[world]);
+  assert.deepEqual(harness.menu.styles, ["default", "Explanatory", "Learning", "mine"]);
+  assert.deepEqual((await operated(world, "launch blocked json")).runs, []);
+  assert.ok((await operated(world, "launch valid json")).runs.length > 0);
+  assert.equal((await operated(world, "create style: bad name")).harness.menu.nameError, true);
+});
 
-  const remote = worlds["codex, remote machine"] as { ops: Record<string, { log: unknown[][] }> };
-  assert.ok(remote.ops.launch.log.some(([kind]) => kind === "run"));
-  assert.equal(Object.keys(worlds).length, Object.keys(AGENT_CONFIG_WORLDS).length);
-}, 60_000);
+it("a remote codex machine launches", async () => {
+  assert.ok((await operated("codex, remote machine", "launch")).runs.length > 0);
+});
 
 it("renders settings previews for valid commands and reports malformed JSON and save conflicts", async () => {
   const harness = startWorld(

@@ -91,7 +91,6 @@ import { v_flex, h_flex } from "gpui-base";
 import {
   checking,
   closeOverlay,
-  notify,
   openOverlay,
   props,
   run,
@@ -104,6 +103,7 @@ import {
   cachedPorts,
   addressForPort,
   canStopPort,
+  copyPortAddress,
   messageOf,
   openPortInBrowser,
   panelAt,
@@ -116,7 +116,6 @@ import {
   stopPortProcess,
   type Port,
 } from "../../../services/ports/scan.js";
-import { copyText } from "../../../services/desktop/clip.js";
 import { startPortRefresh } from "../../../composables/bottom-ports/port-refresh.js";
 import { IconButton } from "../../extensions/icon-button.js";
 import { themeColor } from "../../extensions/theme-color.js";
@@ -586,19 +585,20 @@ export default class Ports extends View {
         `${BOTTOM_PORTS__OPEN_PORT_BUTTON_ID_PREFIX}${port.id}`,
         "external-link",
         "Open in Browser",
-        () => openPortInBrowser(port, (appWindow() as { platform: string }).platform),
+        (_event, cx) =>
+          openPortInBrowser(
+            port,
+            typeof cx?.open_url === "function"
+              ? undefined
+              : (appWindow() as { platform: string }).platform,
+            cx,
+          ),
       ),
       this.iconButton(
         `${BOTTOM_PORTS__COPY_PORT_ADDRESS_BUTTON_ID_PREFIX}${port.id}`,
         "copy",
         `Copy ${addressForPort(port)}`,
-        (event, cx) => {
-          copyText(addressForPort(port), cx);
-          notify({
-            title: `Copied ${addressForPort(port)}`,
-            level: "success",
-          });
-        },
+        (_event, cx) => copyPortAddress(port, cx),
       ),
     ];
     if (canStopPort(port)) {
