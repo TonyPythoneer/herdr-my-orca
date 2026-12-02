@@ -6,6 +6,12 @@ import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { buildManifest } from "./write-manifest.ts";
 
 const COMMIT = "c".repeat(40);
+const versions = {
+  node: "v24.23.0",
+  vite_plus: "1.8.0",
+  pnpm: "pnpm@12.25.1",
+  herdr_app: "0.1.18",
+};
 
 describe("buildManifest", () => {
   let dir: string;
@@ -25,29 +31,33 @@ describe("buildManifest", () => {
     const manifest = buildManifest({
       zipPath,
       commit: COMMIT,
+      versions,
       prHeadSha: "d".repeat(40),
-      baseRef: "main",
+      baseRef: "develop",
+      runId: "12345",
+      runAttempt: "2",
     });
-    expect(Object.keys(manifest)).toEqual([
-      "schema",
-      "commit",
-      "pr_head_sha",
-      "base_ref",
-      "zip",
-      "zip_sha256",
-    ]);
     expect(manifest).toEqual({
-      schema: 1,
+      schema: 2,
       commit: COMMIT,
       pr_head_sha: "d".repeat(40),
-      base_ref: "main",
+      base_ref: "develop",
+      github_run_id: "12345",
+      github_run_attempt: "2",
       zip: "herdr-my-orca.zip",
       zip_sha256: createHash("sha256").update("zip-bytes").digest("hex"),
+      ...versions,
     });
   });
 
   it("maps empty environment values to null", () => {
-    const manifest = buildManifest({ zipPath, commit: COMMIT, prHeadSha: "", baseRef: undefined });
+    const manifest = buildManifest({
+      zipPath,
+      commit: COMMIT,
+      prHeadSha: "",
+      baseRef: undefined,
+      versions,
+    });
     expect(manifest.pr_head_sha).toBeNull();
     expect(manifest.base_ref).toBeNull();
   });

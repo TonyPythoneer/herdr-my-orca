@@ -5,9 +5,9 @@ import { it } from "vite-plus/test";
 
 it("asset consumer modules compile", () => {
   for (const path of [
-    `../../../../.vite/typed/mods/${APP_PREFIX}-files/main.js`,
-    `../../../../.vite/typed/mods/${APP_PREFIX}-bottom-status-bar/main.js`,
-    `../../../../.vite/typed/mods/${APP_PREFIX}-agent-settings/main.js`,
+    `../../../../dist/mods/${APP_PREFIX}-files/main.js`,
+    `../../../../dist/mods/${APP_PREFIX}-bottom-status-bar/main.js`,
+    `../../../../dist/mods/${APP_PREFIX}-agent-settings/main.js`,
   ])
     execFileSync(process.execPath, ["--check", fileURLToPath(new URL(path, import.meta.url))]);
 });

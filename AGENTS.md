@@ -2,6 +2,9 @@
 
 ## Change the source
 
+- `develop` owns the editable TypeScript application, tooling and tests. Base development branches and PRs on `develop`. Keep tracked JavaScript and generated runtime files out of source branches.
+- `main` is an installable Herdr distribution. Only the authorized CI publisher may update it with a verified artifact. Keep Git history and publish by fast-forward. Keep source and distribution commits on their respective branches.
+
 - Use `vp run discovery` to locate affected UI, IDs or settings. Follow [project vocabulary](docs/naming.md). Update consumers, tests and discovery inventories together.
 - Keep primitives business-independent, product UI in `declarative-ui/definitions`, reusable coordination in composables, and business logic and I/O in services. Keep config static and runtime independent of tooling. Give each reusable setting one owner and explicit units. Preserve defaults unless the change calls for new ones.
 - Keep CI-only scripts in `.github/scripts` as standalone TypeScript using Node’s standard library. Workflows call them with `vpx`. Epic utilities stay in Python.
