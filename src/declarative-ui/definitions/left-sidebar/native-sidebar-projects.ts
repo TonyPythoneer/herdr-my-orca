@@ -1,17 +1,20 @@
 import {
   PRODUCT_ASSET_PREFIX__ASSETS,
   PRODUCT_ASSET_PREFIX__SIDEBAR_PROJECTS,
-  PRODUCT_ASSET__ELLIPSIS_ORCA_PANE_HEADER_SVG,
-  PRODUCT_ASSET__FOLDER_ORCA_SIDEBAR_PROJECTS_SVG,
+  PRODUCT_ASSET__ELLIPSIS_PANE_HEADER_SVG,
+  PRODUCT_ASSET__FOLDER_SIDEBAR_PROJECTS_SVG,
   PRODUCT_ASSET__LOADER_CIRCLE_SVG,
-  PRODUCT_ASSET__PLUS_ORCA_FLOAT_WORKSPACE_SVG,
+  PRODUCT_ASSET__PLUS_FLOAT_WORKSPACE_SVG,
   PRODUCT_ASSET__TRASH_SVG,
 } from "../../../config/definitions/product-assets.js";
 // Modified for herdr-orca; see LICENSE and NOTICE.
 
 import { SIDEBAR_PROJECTS__SHARED_ASSET_PATHS } from "../../../config/definitions/sidebar-projects-assets.js";
 import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands.js";
-import { MOD__ORCA_CONTEXT_MENU_ID, MOD__ORCA_SIDEBAR_PROJECTS_ID } from "../../../config/definitions/mod-ids.js";
+import {
+  MOD__CONTEXT_MENU_ID,
+  MOD__SIDEBAR_PROJECTS_ID,
+} from "../../../config/definitions/mod-ids.js";
 import {
   LAYOUT__MAIN_CONTENT_ID,
   LAYOUT__TERMINAL_PAGE_ID,
@@ -929,7 +932,7 @@ export default class Spaces extends View implements SidebarCardOwner {
     const path = s ? place(s, panes()) : (g?.top ?? w.folder ?? null);
 
     openOverlay({
-      mod: MOD__ORCA_CONTEXT_MENU_ID,
+      mod: MOD__CONTEXT_MENU_ID,
       kind: "popup",
       width: 208,
       height: 320,
@@ -1008,8 +1011,8 @@ export default class Spaces extends View implements SidebarCardOwner {
   }
 
   forgetProject(cx: Context): void {
-    const ask = shared(`${MOD__ORCA_SIDEBAR_PROJECTS_ID}.forget`);
-    setShared(`${MOD__ORCA_SIDEBAR_PROJECTS_ID}.forget`, null);
+    const ask = shared(`${MOD__SIDEBAR_PROJECTS_ID}.forget`);
+    setShared(`${MOD__SIDEBAR_PROJECTS_ID}.forget`, null);
     const repo = (ask as { repo?: string } | null)?.repo;
     if (!repo) return;
     const live = spaces().map((s) => where(s));
@@ -1334,7 +1337,7 @@ export default class Spaces extends View implements SidebarCardOwner {
               child: LAYOUT__TERMINAL_PAGE_ID,
             });
           })
-          .child(svg(PRODUCT_ASSET__PLUS_ORCA_FLOAT_WORKSPACE_SVG).size(12)),
+          .child(svg(PRODUCT_ASSET__PLUS_FLOAT_WORKSPACE_SVG).size(12)),
         { radius: 4 },
       ),
 
@@ -1447,7 +1450,7 @@ export default class Spaces extends View implements SidebarCardOwner {
 
   openGroupMenu(w: Workspace, g: GitInfo | null | undefined, groupSpaces: string[]): void {
     openOverlay({
-      mod: MOD__ORCA_CONTEXT_MENU_ID,
+      mod: MOD__CONTEXT_MENU_ID,
       kind: "popup",
       width: 176,
       height: 248,
@@ -1619,7 +1622,7 @@ export default class Spaces extends View implements SidebarCardOwner {
           this.openGroupMenu(w, g, groupSpaces);
           this.notify(cx);
         })
-        .child(svg(PRODUCT_ASSET__ELLIPSIS_ORCA_PANE_HEADER_SVG).size(14).flex_none()),
+        .child(svg(PRODUCT_ASSET__ELLIPSIS_PANE_HEADER_SVG).size(14).flex_none()),
       {
         radius: 6,
         enter: () => {
@@ -1650,7 +1653,7 @@ export default class Spaces extends View implements SidebarCardOwner {
           cx.stop_propagation();
           newSpaceIn(w, g);
         })
-        .child(svg(PRODUCT_ASSET__PLUS_ORCA_FLOAT_WORKSPACE_SVG).size(12).flex_none()),
+        .child(svg(PRODUCT_ASSET__PLUS_FLOAT_WORKSPACE_SVG).size(12).flex_none()),
       {
         radius: 6,
         enter: () => {
@@ -1721,7 +1724,7 @@ export default class Spaces extends View implements SidebarCardOwner {
           });
         });
       })
-      .child(svg(PRODUCT_ASSET__FOLDER_ORCA_SIDEBAR_PROJECTS_SVG).size(14).flex_none())
+      .child(svg(PRODUCT_ASSET__FOLDER_SIDEBAR_PROJECTS_SVG).size(14).flex_none())
       .child(div().flex_1().truncate().text_size(13).child(basename))
       .when(missing, (el) =>
         el.child(div().flex_none().text_size(11).text_color(t.dim).child("missing")),

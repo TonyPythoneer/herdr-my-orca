@@ -813,11 +813,11 @@ test("New Terminal and FreeBuff use the light pointer tooltip and release it on 
     w.menu.tipHot = tip;
     const lit = JSON.stringify(treeOf(w.menu.render()));
     assert.match(lit, new RegExp(label));
-    assert.match(lit, /tip-arrow--orca-tab-dropdown\.svg/);
+    assert.match(lit, /tip-arrow--tab-dropdown\.svg/);
     assert.match(lit, /#f4f4f5/);
   }
   w.menu.tipHot = null;
-  assert.doesNotMatch(JSON.stringify(treeOf(w.menu.render())), /tip-arrow--orca-tab-dropdown\.svg/);
+  assert.doesNotMatch(JSON.stringify(treeOf(w.menu.render())), /tip-arrow--tab-dropdown\.svg/);
 });
 
 test("crossing onto a non-agent action drops the open agent popup", async () => {

@@ -8,14 +8,17 @@ This contract resolves the design work in [#34](https://github.com/TonyPythoneer
 
 ## Decisions
 
-- `src/` is the only maintained application, test, type, and project-tooling source tree. Root `mods/` and `dist/` are generated delivery locations; `artifacts/` is disposable developer output.
+- `src/` is the only maintained application, test, type, and project-tooling source tree. Root `dist/` is the only generated delivery location; `artifacts/` is disposable developer output.
+- Each registered entry is one self-contained native Vite+ pack output under its mod directory, with only host-supported external imports (`herdr`, `gpui-kit`, `gpui-base`). No import-rewrite plugin is used.
 - Keep the pinned Vite+ 1.8.0 pipeline. TypeScript and static JSON/SVG/source assets are canonical inputs. Vite+ packs independent host entries; small typed generators prepare validated static output where the native packer does not own that format.
 - Use explicit canonical registration and typed schemas. Do not derive layout composition from filenames, rewrite emitted JavaScript, add another compiler, or persist a generated discovery index.
 - A deploy validates a clean source build candidate and promotes only the bytes it verified. It does not install, publish, run a native GUI, or benchmark.
-- Default product identity is display name `Orca`, prefix `orca`. Product-derived names are generated at build time. Host-fixed names, external APIs, stable UI IDs, and persisted user data are compatibility contracts and are not mechanically renamed.
+- Naming is one static configuration in `src/config/definitions/app.ts` (`app_name` `Orca`, `app_prefix` `orca`). Changing both values produces consistently prefixed delivery through the same build pipeline. Host-fixed names, external APIs, stable UI IDs, and persisted user data are compatibility contracts and are not mechanically renamed.
 - User-owned settings and data are never build outputs. Delivery and upgrade validation must prove that existing user files are preserved and that a failed build leaves the last verified `dist/` intact.
 
 ## Current host and source inventory
+
+The tables in this section describe the inventory base (`01e4d6f9`). The legacy trees they name (`mods/`, `layouts/`, `themes/`, `orca-ui/`, root `keys.json`, `programs.json`, `settings.json`) were deleted after that base and are historical evidence only.
 
 ### Host-facing distribution
 
@@ -113,24 +116,24 @@ Root `package.json`, `pnpm-lock.yaml`, `tsconfig.json`, `vite.config.ts`, `.giti
 ### Migration order and preservation
 
 1. Establish this contract and inventory on the source branch.
-2. Relocate maintained source, tests, types and tool scripts; update module aliases, Vite+ discovery, TypeScript includes, CI and test paths.
-3. Define build-time Product Identity and derive mod registration, native entries and asset outputs.
+2. Relocate maintained source, tests, types and tool scripts; update path references, Vite+ discovery, TypeScript includes, CI and test paths.
+3. Define the static naming configuration (`app_name`, `app_prefix`) and derive mod registration, native entries and asset outputs.
 4. Normalize layout, theme and key definitions and generate their host formats.
 5. Normalize program/settings defaults and static launch specifications without moving live/user state into config.
 6. Replace legacy delivery/index manifests with verified source-only deploy and on-demand discovery; retire old paths only after actual native bundle output and all call sites pass.
 7. Only then run the independent dependency and native UI E2E tasks.
 
-All steps preserve public host APIs, existing default Orca identity, install paths and persisted IDs. A migration may add a versioned, idempotent read/upgrade path only when required by a demonstrated format change; it must preserve unknown user fields, write to a temporary file before atomic replacement, keep a recoverable prior value, and never run as a side effect of build. Build does not read secrets or mutate user data. A failed validation must not replace the last good `dist/`.
+All steps preserve public host APIs, the default `Orca`/`orca` names, install paths and persisted IDs. A migration may add a versioned, idempotent read/upgrade path only when required by a demonstrated format change; it must preserve unknown user fields, write to a temporary file before atomic replacement, keep a recoverable prior value, and never run as a side effect of build. Build does not read secrets or mutate user data. A failed validation must not replace the last good `dist/`.
 
-## Product Identity contract
+## Static naming contract
 
-The single build-time value is `{ displayName, prefix }`, defaulting to `{ displayName: "Orca", prefix: "orca" }`. `displayName` is a non-empty human-readable string. `prefix` is lower-case ASCII, begins with a letter, contains only letters, digits and single hyphen-separated words, and has no leading/trailing or repeated hyphen. Validate it before generation. The product identity definition owns an explicit reserved-name set derived from host-fixed command/module/import namespaces and fixed output paths; a candidate is rejected if it equals a reserved value or any derived identifier/path collides with a host-fixed value. Reject duplicate normalized IDs, duplicate output paths, and case-insensitive path collisions before writing any artifact. Do not invent a free-standing reserved list in build logic: the reserved values are named in the identity schema and tested with collision fixtures.
+The single build-time naming configuration is `src/config/definitions/app.ts`: `app_name` (non-empty display name, default `Orca`) and `app_prefix` (default `orca`). The prefix is lower-case ASCII, begins with a letter, and contains letters and digits separated by single hyphens. Validation rejects a prefix that equals a reserved host namespace; the reserved values are named in `app.ts`. Duplicate or case-insensitively colliding output paths fail before any artifact is written.
 
-Definitions mark each emitted name as either **product-derived** or **host-fixed/persisted**. Product-derived values include mod IDs, command namespace where contract permits, layout/theme names, asset namespaces, output directory/build paths, human-facing labels and product-owned shortcut scopes. A derived asset filename/path is emitted once and referenced by generated source/metadata; runtime code contains no branding lookup. `Orca/orca` output retains current paths and bytes wherever the current contract is already canonical. A valid alternate identity such as `OAuth2 GUI/oauth2` changes only product-owned names and references coherently.
+Changing `app_name` and `app_prefix` to another valid value produces consistently named delivery outputs through the same build pipeline. Invalid prefixes, reserved names and output collisions fail before `dist/` is promoted.
 
-The following are not renamed by prefix substitution: Herdr-required filenames and import specifiers, host command/API names, `layouts/orca.svg` if the loader requires that fixed path, stable UI IDs, current persisted layout/command/settings keys, and any external/user-owned identifier. A host-fixed value remains literal in the schema. A persisted identity may change only through an explicitly versioned compatibility mapping that reads the old identity, writes without data loss, and is tested for both fresh and existing user state. Unknown persisted keys and custom programs/settings are preserved. No silent fallback, automatic key deletion, global `define`, runtime brand lookup, generated-JS replacement, or prefix-based rewrite of user files is allowed.
+Each emitted name is either **product-derived** or **host-fixed/persisted**. Product-derived names include mod directories and IDs, command namespace where the host contract permits, layout and theme names, asset namespaces, labels and product-owned shortcut scopes. Generated source and metadata reference them; runtime code contains no brand lookup.
 
-Two clean builds (default and one distinct valid prefix) must verify the same schema and source behavior. Invalid prefix, reserved-name, and output collision cases fail before any distribution promotion.
+Host-fixed and persisted values stay literal: Herdr-required filenames and import specifiers, host command/API names, stable UI IDs, persisted layout/command/settings keys, and external or user-owned identifiers. Changing the prefix does not rewrite persisted user state; no forward or reverse prefix mapping exists. Build does not use global `define`, post-build substitution, generated-JS replacement, or prefix-based rewrites of user files.
 
 ## Compile-time ownership and dependency audit
 
@@ -148,12 +151,12 @@ Keep Vite+ 1.8.0's native compiler, parser, bundler and tree shaking where their
 
 Current direct development dependencies and consumers are:
 
-| Dependency                  | Verified consumer at inventory base                                                                 | Decision                                                                                                                                                                                           |
-| --------------------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `vite-plus@1.8.0`           | Root `vite.config.ts`, Vite+ check/lint/pack/test/run tasks                                         | Retain as the unified toolchain                                                                                                                                                                    |
-| `@types/node@24.19.4`       | `tsconfig.json` and Node-backed tooling/tests                                                       | Retain while Node APIs are used in source tooling/tests                                                                                                                                            |
-| `@vitest/coverage-v8@5.1.1` | Vite+ test coverage and CI coverage artifact/reporting                                              | Retain while coverage is a required gate                                                                                                                                                           |
-| `@babel/parser@7.29.15`     | `architecture-contract.ts`, `herdr-types.ts`, `pack-mod-local-imports.ts`, and `packed-contract.ts` | Retain unless each read-only AST/type use is replaced by a pinned, documented API with equivalent import/export/type-only diagnostics and tests; removal of the pack rewrite alone is insufficient |
+| Dependency                  | Verified consumer at inventory base                         | Decision                                                                                                                                                                                           |
+| --------------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `vite-plus@1.8.0`           | Root `vite.config.ts`, Vite+ check/lint/pack/test/run tasks | Retain as the unified toolchain                                                                                                                                                                    |
+| `@types/node@24.19.4`       | `tsconfig.json` and Node-backed tooling/tests               | Retain while Node APIs are used in source tooling/tests                                                                                                                                            |
+| `@vitest/coverage-v8@5.1.1` | Vite+ test coverage and CI coverage artifact/reporting      | Retain while coverage is a required gate                                                                                                                                                           |
+| `@babel/parser@7.29.15`     | `architecture-contract.ts` and `herdr-types.ts`             | Retain unless each read-only AST/type use is replaced by a pinned, documented API with equivalent import/export/type-only diagnostics and tests; removal of the pack rewrite alone is insufficient |
 
 `package.json` has no project `scripts`; Vite+ config owns lint, formatting, pack, tests, checks, deployment, diagnostics, synchronization and benchmark tasks. No separate ESLint/Prettier/Vitest/Jest config file was found at the base. Never use an undeclared transitive dependency or regex downgrade to reduce the dependency list.
 
@@ -197,7 +200,7 @@ When feasible, record one reproducible before/after sample for maintained source
 ## Acceptance evidence
 
 - Reconcile this baseline with `#34`/`#37`, live host-loading behavior and the exact implementation base. Every output has one canonical source, one generation path, and known consumers; unknown host consumption remains explicit.
-- Validate generated JSON and path references before delivery. Preserve default `Orca/orca`, external host contracts, stable UI IDs, persisted identities and user-owned files.
+- Validate generated JSON and path references before delivery. Preserve the default `Orca`/`orca` names, external host contracts, stable UI IDs, persisted identities and user-owned files.
 - Compare source and generated behavior through existing exact golden mappings/reverse equivalence. Do not regenerate or rewrite goldens blindly.
 - Verify native Vite+ bundle output before retiring compatibility paths. Verify `dist/` inventory, hashes/bytes, file modes, host module imports, independent mod boundaries and absence of development output.
 - Run non-native type, lint, test, architecture/config/ID, pack and deploy checks on the final integrated candidate. Run designated native UI acceptance when available; otherwise record it as `NOT RUN`.

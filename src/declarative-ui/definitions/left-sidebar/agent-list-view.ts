@@ -1,7 +1,7 @@
 import {
   PRODUCT_ASSET__BOT_SVG,
   PRODUCT_ASSET__DOWNLOAD_SVG,
-  PRODUCT_ASSET__FOLDER_ORCA_SIDEBAR_PROJECTS_SVG,
+  PRODUCT_ASSET__FOLDER_SIDEBAR_PROJECTS_SVG,
   PRODUCT_ASSET__HARD_DRIVE_SVG,
   PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_PNG,
   PRODUCT_ASSET__SETTINGS_SVG,
@@ -602,7 +602,7 @@ function agentGroupCollapsibleTrigger(
         .flex()
         .items_center()
         .justify_center()
-        .child(svg(PRODUCT_ASSET__FOLDER_ORCA_SIDEBAR_PROJECTS_SVG).size(25).text_color(t.accent))
+        .child(svg(PRODUCT_ASSET__FOLDER_SIDEBAR_PROJECTS_SVG).size(25).text_color(t.accent))
         .child(badge),
     );
 }

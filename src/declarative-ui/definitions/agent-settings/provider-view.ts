@@ -1,6 +1,6 @@
 import {
   PRODUCT_ASSET__EYE_OFF_SVG,
-  PRODUCT_ASSET__EYE_ORCA_AGENT_FLYOUT_SVG,
+  PRODUCT_ASSET__EYE_AGENT_FLYOUT_SVG,
   PRODUCT_ASSET__HARD_DRIVE_SVG,
 } from "../../../config/definitions/product-assets.js";
 import {
@@ -488,7 +488,7 @@ function toggleApiKeyVisibilityButton(card: ProviderEditorState, t: PartsTheme):
       cx.notify();
     })
     .child(
-      svg(card.reveal ? PRODUCT_ASSET__EYE_OFF_SVG : PRODUCT_ASSET__EYE_ORCA_AGENT_FLYOUT_SVG)
+      svg(card.reveal ? PRODUCT_ASSET__EYE_OFF_SVG : PRODUCT_ASSET__EYE_AGENT_FLYOUT_SVG)
         .size(14)
         .text_color(t.muted),
     );

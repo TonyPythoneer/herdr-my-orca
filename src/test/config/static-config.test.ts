@@ -1,7 +1,7 @@
 import { expect, it } from "vite-plus/test";
 import { APP_PREFIX } from "../../config/definitions/app.js";
 import { KEYS } from "../../config/keys.js";
-import { ORCA_LAYOUT } from "../../config/layouts/orca.js";
+import { MAIN_LAYOUT } from "../../config/layouts/main.js";
 import { THEMES } from "../../config/themes/index.js";
 import {
   assertKeyReferences,
@@ -26,8 +26,8 @@ it("static host files keep the default Orca layout, theme and key names", () => 
     ].sort(),
   );
   expect(Object.keys(KEYS)).toContain(`layout:${APP_PREFIX}`);
-  expect(ORCA_LAYOUT.preview).toBe(`layouts/${APP_PREFIX}.svg`);
-  expect(ORCA_LAYOUT.theme).toBe(`${APP_PREFIX}-dark`);
+  expect(MAIN_LAYOUT.preview).toBe(`layouts/${APP_PREFIX}.svg`);
+  expect(MAIN_LAYOUT.theme).toBe(`${APP_PREFIX}-dark`);
 });
 
 it("generated layout, theme and key references resolve to delivered definitions", () => {

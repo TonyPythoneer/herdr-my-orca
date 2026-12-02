@@ -2,6 +2,17 @@
 
 Source branch: refactor/source-driven-delivery
 
+## Decision record 2026-12-02
+
+- Decision (maintainer, 2026-12-02): the product-identity and multi-identity architecture is discarded. The only requirement is a static naming configuration: `app_name` `Orca` and `app_prefix` `orca` in `src/config/definitions/app.ts`. Identity registry, identity discovery, runtime identity switching, environment-driven identity, identity-specific build pipelines and aliases, identity compatibility layers, forward and reverse prefix mappings, generated identity modules and speculative future product support are removed.
+- Rationale: one static naming source with the same build pipeline keeps the default `Orca`/`orca` delivery and gives a single, testable naming rule without parallel identity machinery.
+- Replacement acceptance: changing the canonical static application name and prefix produces consistently named delivery outputs through the same build pipeline.
+- Superseded Points (original text kept, each marked in its Task file or below): T0001 "Product Identity contract"; T0003 "Configurable mod namespace"; T0004 "Configurable layout, theme and key identity"; T0006 "Identity-driven complete delivery" and "Multi-identity acceptance"; Exit gate items "Two clean builds using distinct product prefixes" and "Final documentation/CI and multi-identity verification".
+- Checkbox state: superseded Points are unchecked because the current branch does not verify them. Done records of T0001, T0003 and T0004 are unchanged, so those Tasks keep unchecked superseded Points.
+- Status: T0006 is Doing (its earlier Done record is kept as history in its Task file). T0001 Doing mark is unchecked so that Doing and Done stay mutually exclusive.
+
+The Expected outcome and Exit gate text below is the original requirement record. Where it names Product Identity or multi-identity, this decision record supersedes it.
+
 ## Expected outcome
 
 A clean checkout builds the complete Herdr distribution from canonical source: independent native mods, layouts, themes, keys, programs, settings, metadata and assets. A single build-time Product Identity (display name and validated prefix, default Orca/orca) controls all product-owned names and references across the delivery. All maintained product and development source (runtime, tests, types, tooling and native verification source) lives under semantic owners in `src/`; Vite+ is the unified project entry point, only the final host-consumed Herdr payload is isolated in ignored `dist/`, and dependencies are justified by actual consumers. No duplicate editable delivery files or legacy `orca-ui/` dependency. Use the existing Vite+ pipeline; preserve behavior, native contracts and user configuration.
@@ -29,12 +40,14 @@ Draft for discussion. [PR #60](https://github.com/TonyPythoneer/herdr-my-orca/pu
 - [ ] Semantic ownership and responsibility-based native component decomposition pass type, test, architecture and build checks; representative maintainability/context evidence or explicit measurement limitations are recorded outside routine CI.
 - [ ] Type checking, relevant tests, compilation and delivery build pass in CI on the final candidate.
 - [ ] Two clean builds using distinct product prefixes pass compilation, tests and delivery verification; default identity stays compatible, alternate identity is coherent, and host-fixed names and persisted data remain protected.
+  - Maintainer decision 2026-12-02: superseded by static naming configuration. Replacement acceptance: Changing the canonical static application name and prefix produces consistently named delivery outputs through the same build pipeline.
 - [ ] Root `test/`, `types/`, `scripts/`, `tools/vite-plus-pilot/` and `ui-snapshot/` are retired after source, path consumers, test discovery, Vite+ tasks and CI migrate; no development/test code enters runtime bundles. All retained direct dependencies have verified consumers and unused or redundant dependencies are removed with lockfile and CI verification.
 - [ ] Clean source-only delivery preserves host contracts and user settings; native validation is tracked separately, without weakening release gates.
 
 - [ ] Source relocation and dependency acceptance: on the integrated candidate, frozen install and Vite+ check/test/pack/delivery/discovery/architecture verification pass, test discovery and coverage are correct, root legacy paths and forbidden runtime dependencies are absent, retained dependencies are justified, and native UI E2E configuration is intact and separately gated.
 - [ ] Final unified source and Vite+ entry-point acceptance: every maintained source file has one semantic owner, all historical root directories are retired, dist and artifacts are ignored/isolated, all supported operations have canonical Vite+ entry points, and native acceptance stays separate.
 - [ ] Final documentation/CI and multi-identity verification: run existing non-native gates on the integrated candidate, verify both identities and deterministic delivery, complete page/overlay/event/property coverage, ignored artifact isolation and build-once provenance; no native pixel/interaction success without native evidence.
+  - Maintainer decision 2026-12-02: superseded by static naming configuration. Replacement acceptance: Changing the canonical static application name and prefix produces consistently named delivery outputs through the same build pipeline.
 
 ## Tasks
 
@@ -45,7 +58,7 @@ Draft for discussion. [PR #60](https://github.com/TonyPythoneer/herdr-my-orca/pu
 - [x] [T0003 Product Identity, mod registration, assets and native component ownership](sequential-prerequisites/0003-product-identity-and-mods.md)
 - [x] [T0004 Layout, theme and key definitions](sequential-prerequisites/0004-layout-theme-key-generation.md)
 - [x] [T0005 Program/settings and static specification normalization](sequential-prerequisites/0005-program-settings-generation.md)
-- [x] [T0006 Source-only delivery and on-demand semantic discovery](sequential-prerequisites/0006-source-only-delivery.md)
+- [ ] [T0006 Source-only delivery and on-demand semantic discovery](sequential-prerequisites/0006-source-only-delivery.md)
 
 ### Independent parallel tasks
 

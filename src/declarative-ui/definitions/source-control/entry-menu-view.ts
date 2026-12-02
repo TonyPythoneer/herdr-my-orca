@@ -1,6 +1,6 @@
 import { PRODUCT_ASSET_PREFIX__CHANGES } from "../../../config/definitions/product-assets.js";
 import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands.js";
-import { MOD__ORCA_FILES_ID } from "../../../config/definitions/mod-ids.js";
+import { MOD__FILES_ID } from "../../../config/definitions/mod-ids.js";
 import {
   SOURCE_CONTROL__DISABLED_OPACITY,
   SOURCE_CONTROL__ENTRY_MENU_ITEM_HEIGHT_PX,
@@ -63,7 +63,7 @@ function openEntryInExplorer(target: OperationTarget, entry: Entry, abs: string)
   if (!getMainChangesView()?.matchesTarget(target)) return;
   const cwd = location().cwd;
   const file = cwd ? relPath(cwd, abs) : entry.path;
-  run(HERDR__COMMAND_ID.tabNew, { mod: MOD__ORCA_FILES_ID, props: { file } });
+  run(HERDR__COMMAND_ID.tabNew, { mod: MOD__FILES_ID, props: { file } });
 }
 
 function menuSeparator(t: Palette): NativeElement {

@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, expect, it } from "vite-plus/test";
+import { MOD__HEADER_ID } from "../../config/definitions/mod-ids.js";
 import { loadBuildEntries } from "../../vite-plus/tasks/deploy/build-manifests.ts";
 
 const cleanups: (() => void)[] = [];
@@ -22,7 +23,7 @@ function fixture(entries: unknown[], sources: string[] = ["src/declarative-ui/de
 }
 
 const row = {
-  mod: "MOD__ORCA_HEADER_ID",
+  mod: "MOD__HEADER_ID",
   file: "main.js",
   source: "src/declarative-ui/demo.ts",
 };
@@ -31,10 +32,10 @@ it("derives each entry output from its mod constant", () => {
   expect(loadBuildEntries(fixture([row]))).toEqual([
     {
       source: "src/declarative-ui/demo.ts",
-      mod: "MOD__ORCA_HEADER_ID",
+      mod: "MOD__HEADER_ID",
       file: "main.js",
-      output: "mods/orca-header/main.js",
-      packName: "mods/orca-header/main",
+      output: `mods/${MOD__HEADER_ID}/main.js`,
+      packName: `mods/${MOD__HEADER_ID}/main`,
     },
   ]);
 });

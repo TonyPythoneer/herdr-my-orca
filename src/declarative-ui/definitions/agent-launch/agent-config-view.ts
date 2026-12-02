@@ -1,11 +1,16 @@
 import {
   PRODUCT_ASSET_PREFIX__ASSETS,
   PRODUCT_ASSET__BOT_SVG,
-  PRODUCT_ASSET__ROTATE_CCW_ORCA_AGENT_FLYOUT_SVG,
-  PRODUCT_ASSET__SQUARE_TERMINAL_ORCA_AGENT_FLYOUT_SVG,
+  PRODUCT_ASSET__ROTATE_CCW_AGENT_FLYOUT_SVG,
+  PRODUCT_ASSET__SQUARE_TERMINAL_AGENT_FLYOUT_SVG,
 } from "../../../config/definitions/product-assets.js";
 import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands.js";
-import { MOD__ORCA_FILES_ID, MOD__ORCA_AGENT_LAUNCH_OPTIONS_ID, MOD__ORCA_HEADER_ID, MOD__ORCA_NEW_TAB_MENU_ID } from "../../../config/definitions/mod-ids.js";
+import {
+  MOD__FILES_ID,
+  MOD__AGENT_LAUNCH_OPTIONS_ID,
+  MOD__HEADER_ID,
+  MOD__NEW_TAB_MENU_ID,
+} from "../../../config/definitions/mod-ids.js";
 import { KEYBOARD__ESCAPE_KEY } from "../../../config/system-settings/keyboard.js";
 import {
   AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_POPUP_ID,
@@ -241,7 +246,7 @@ export function resetDefaultsButton(
     .hover((s) => s.bg(t.hover))
     .on_click(onReset)
     .child(div().text_size(10).text_color(t.muted).child("Reset defaults"))
-    .child(svg(PRODUCT_ASSET__ROTATE_CCW_ORCA_AGENT_FLYOUT_SVG).size(14).text_color(t.muted));
+    .child(svg(PRODUCT_ASSET__ROTATE_CCW_AGENT_FLYOUT_SVG).size(14).text_color(t.muted));
 }
 
 class AgentConfigCore {
@@ -612,7 +617,7 @@ class AgentConfigCore {
 
   openOutputStyleFile(name: string): void {
     run(HERDR__COMMAND_ID.tabNew, {
-      mod: MOD__ORCA_FILES_ID,
+      mod: MOD__FILES_ID,
       props: { file: `${styleDir()}/${name}.md` },
     });
   }
@@ -794,8 +799,8 @@ class AgentConfigCore {
       });
       cx?.notify();
     } else {
-      setShared(MOD__ORCA_AGENT_LAUNCH_OPTIONS_ID, null);
-      setShared(`${MOD__ORCA_NEW_TAB_MENU_ID}.bounds`, null);
+      setShared(MOD__AGENT_LAUNCH_OPTIONS_ID, null);
+      setShared(`${MOD__NEW_TAB_MENU_ID}.bounds`, null);
       closeOverlay(p.overlay as string);
       closeOverlay(p.menu as string);
     }
@@ -1123,8 +1128,8 @@ class AgentConfigCore {
       stack: LAYOUT__MAIN_CONTENT_ID,
       child: LAYOUT__MODEL_PROVIDERS_PAGE_ID,
     });
-    setShared(MOD__ORCA_AGENT_LAUNCH_OPTIONS_ID, null);
-    setShared(`${MOD__ORCA_NEW_TAB_MENU_ID}.bounds`, null);
+    setShared(MOD__AGENT_LAUNCH_OPTIONS_ID, null);
+    setShared(`${MOD__NEW_TAB_MENU_ID}.bounds`, null);
     if (!this.settingsContext) {
       closeOverlay(p.overlay as string);
       closeOverlay(p.menu as string);
@@ -1502,9 +1507,9 @@ class AgentConfigCore {
   openAgentSettings(): void {
     const p = this.context();
     setShared("agent-manager.open-agent", { key: this.key });
-    run(`${MOD__ORCA_HEADER_ID}.agent-settings`);
-    setShared(MOD__ORCA_AGENT_LAUNCH_OPTIONS_ID, null);
-    setShared(`${MOD__ORCA_NEW_TAB_MENU_ID}.bounds`, null);
+    run(`${MOD__HEADER_ID}.agent-settings`);
+    setShared(MOD__AGENT_LAUNCH_OPTIONS_ID, null);
+    setShared(`${MOD__NEW_TAB_MENU_ID}.bounds`, null);
     closeOverlay(p.overlay as string);
     closeOverlay(p.menu as string);
   }
@@ -1719,14 +1724,14 @@ class AgentConfigCore {
 
   closeAgentLaunchOptionsOverlays(): void {
     const p = props() as { overlay?: string; menu?: string } | null;
-    setShared(MOD__ORCA_AGENT_LAUNCH_OPTIONS_ID, null);
-    setShared(`${MOD__ORCA_NEW_TAB_MENU_ID}.bounds`, null);
+    setShared(MOD__AGENT_LAUNCH_OPTIONS_ID, null);
+    setShared(`${MOD__NEW_TAB_MENU_ID}.bounds`, null);
     if (p?.overlay) closeOverlay(p.overlay);
     if (p?.menu) closeOverlay(p.menu);
   }
 
   handleMouseDownOut(e: MouseButtonEvent, cx: Context): void {
-    const bounds = shared(`${MOD__ORCA_NEW_TAB_MENU_ID}.bounds`) as {
+    const bounds = shared(`${MOD__NEW_TAB_MENU_ID}.bounds`) as {
       left: number;
       top: number;
       right: number;
@@ -1807,7 +1812,7 @@ class AgentConfigCore {
           .bg(t.accent)
           .text_color(t.background)
           .on_click((_e, cx) => this.launch(cx))
-          .child(svg(PRODUCT_ASSET__SQUARE_TERMINAL_ORCA_AGENT_FLYOUT_SVG).size(16).flex_none())
+          .child(svg(PRODUCT_ASSET__SQUARE_TERMINAL_AGENT_FLYOUT_SVG).size(16).flex_none())
           .child(div().flex_1().child("Launch terminal"))
           .child(div().flex_none().text_size(13).child("↵")),
       );

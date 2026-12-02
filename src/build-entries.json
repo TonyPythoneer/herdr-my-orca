@@ -1,127 +1,127 @@
 {
   "entries": [
     {
-      "mod": "MOD__ORCA_AGENT_LAUNCH_OPTIONS_ID",
+      "mod": "MOD__AGENT_LAUNCH_OPTIONS_ID",
       "file": "main.js",
       "source": "src/declarative-ui/definitions/agent-launch/native-agent-launch-options.ts"
     },
     {
-      "mod": "MOD__ORCA_AGENT_LAUNCH_OPTIONS_ID",
+      "mod": "MOD__AGENT_LAUNCH_OPTIONS_ID",
       "file": "pi-provider.js",
       "source": "src/services/model-providers/pi-provider.ts"
     },
     {
-      "mod": "MOD__ORCA_RIGHT_SIDEBAR_PLACEHOLDERS_ID",
+      "mod": "MOD__RIGHT_SIDEBAR_PLACEHOLDERS_ID",
       "file": "main.js",
       "source": "src/declarative-ui/definitions/right-sidebar/native-right-sidebar-placeholders.ts"
     },
     {
-      "mod": "MOD__ORCA_SIDEBAR_PROJECTS_ID",
+      "mod": "MOD__SIDEBAR_PROJECTS_ID",
       "file": "main.js",
       "source": "src/declarative-ui/definitions/left-sidebar/native-sidebar-projects.ts"
     },
     {
-      "mod": "MOD__ORCA_STATUS_PORTS_ID",
+      "mod": "MOD__STATUS_PORTS_ID",
       "file": "main.js",
       "source": "src/declarative-ui/definitions/bottom-ports/native-bottom-ports.ts"
     },
     {
-      "mod": "MOD__ORCA_CONFIRM_ID",
+      "mod": "MOD__CONFIRM_ID",
       "file": "main.js",
       "source": "src/declarative-ui/definitions/dialogs/native-confirm.ts"
     },
     {
-      "mod": "MOD__ORCA_WELCOME_PAGE_ID",
+      "mod": "MOD__WELCOME_PAGE_ID",
       "file": "main.js",
       "source": "src/declarative-ui/definitions/welcome-page/native-welcome-page.ts"
     },
     {
-      "mod": "MOD__ORCA_FLOATING_WORKSPACE_ID",
+      "mod": "MOD__FLOATING_WORKSPACE_ID",
       "file": "main.js",
       "source": "src/declarative-ui/definitions/floating-workspace/native-floating-workspace.ts"
     },
     {
-      "mod": "MOD__ORCA_SPLIT_MENU_ID",
+      "mod": "MOD__SPLIT_MENU_ID",
       "file": "main.js",
       "source": "src/declarative-ui/definitions/split-menu/native-split-menu.ts"
     },
     {
-      "mod": "MOD__ORCA_TASKS_ID",
+      "mod": "MOD__TASKS_ID",
       "file": "main.js",
       "source": "src/declarative-ui/definitions/tasks/native-tasks.ts"
     },
     {
-      "mod": "MOD__ORCA_WORKSPACE_SETTINGS_ID",
+      "mod": "MOD__WORKSPACE_SETTINGS_ID",
       "file": "main.js",
       "source": "src/declarative-ui/definitions/workspace-settings/native-workspace-settings.ts"
     },
     {
-      "mod": "MOD__ORCA_RIGHT_SIDEBAR_AGENTS_ID",
+      "mod": "MOD__RIGHT_SIDEBAR_AGENTS_ID",
       "file": "main.js",
       "source": "src/declarative-ui/definitions/right-sidebar/native-right-sidebar-agents.ts"
     },
     {
-      "mod": "MOD__ORCA_RIGHT_SIDEBAR_HEADER_ID",
+      "mod": "MOD__RIGHT_SIDEBAR_HEADER_ID",
       "file": "main.js",
       "source": "src/declarative-ui/definitions/right-sidebar/native-right-sidebar-header.ts"
     },
     {
-      "mod": "MOD__ORCA_DIFF_ID",
+      "mod": "MOD__DIFF_ID",
       "file": "main.js",
       "source": "src/declarative-ui/definitions/diff/native-diff.ts"
     },
     {
-      "mod": "MOD__ORCA_WORKTREE_ID",
+      "mod": "MOD__WORKTREE_ID",
       "file": "main.js",
       "source": "src/declarative-ui/definitions/worktree-dialog/native-worktree-dialog.ts"
     },
     {
-      "mod": "MOD__ORCA_CONTEXT_MENU_ID",
+      "mod": "MOD__CONTEXT_MENU_ID",
       "file": "main.js",
       "source": "src/declarative-ui/definitions/context-menu/native-context-menu.ts"
     },
     {
-      "mod": "MOD__ORCA_NEW_TAB_MENU_ID",
+      "mod": "MOD__NEW_TAB_MENU_ID",
       "file": "main.js",
       "source": "src/declarative-ui/definitions/new-tab-menu/native-new-tab-menu.ts"
     },
     {
-      "mod": "MOD__ORCA_HANDOFF_ID",
+      "mod": "MOD__HANDOFF_ID",
       "file": "main.js",
       "source": "src/declarative-ui/definitions/agent-handoff/native-agent-handoff.ts"
     },
     {
-      "mod": "MOD__ORCA_PANE_HEADER_ID",
+      "mod": "MOD__PANE_HEADER_ID",
       "file": "main.js",
       "source": "src/declarative-ui/definitions/pane-header/native-pane-header.ts"
     },
     {
-      "mod": "MOD__ORCA_BOTTOM_NAVIGATION_ID",
+      "mod": "MOD__BOTTOM_NAVIGATION_ID",
       "file": "main.js",
       "source": "src/declarative-ui/definitions/bottom-navigation/native-bottom-navigation.ts"
     },
     {
-      "mod": "MOD__ORCA_AGENT_SETTINGS_ID",
+      "mod": "MOD__AGENT_SETTINGS_ID",
       "file": "main.js",
       "source": "src/declarative-ui/definitions/agent-settings/native-agent-settings.ts"
     },
     {
-      "mod": "MOD__ORCA_FILES_ID",
+      "mod": "MOD__FILES_ID",
       "file": "main.js",
       "source": "src/declarative-ui/definitions/file-explorer/native-file-explorer.ts"
     },
     {
-      "mod": "MOD__ORCA_BOTTOM_STATUS_BAR_ID",
+      "mod": "MOD__BOTTOM_STATUS_BAR_ID",
       "file": "main.js",
       "source": "src/declarative-ui/definitions/bottom-status-bar/native-bottom-status-bar.ts"
     },
     {
-      "mod": "MOD__ORCA_CHANGES_ID",
+      "mod": "MOD__CHANGES_ID",
       "file": "main.js",
       "source": "src/declarative-ui/definitions/source-control/native-source-control.ts"
     },
     {
-      "mod": "MOD__ORCA_HEADER_ID",
+      "mod": "MOD__HEADER_ID",
       "file": "main.js",
       "source": "src/declarative-ui/definitions/header/native-tab-bar.ts"
     }

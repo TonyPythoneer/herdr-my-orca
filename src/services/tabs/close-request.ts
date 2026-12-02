@@ -1,5 +1,5 @@
 import { PANE__COMMAND_ID } from "../../config/definitions/pane-commands.js";
-import { MOD__ORCA_HEADER_ID } from "../../config/definitions/mod-ids.js";
+import { MOD__HEADER_ID } from "../../config/definitions/mod-ids.js";
 import { openOverlay, run } from "herdr";
 import {
   TAB_BAR__CLOSE_DIALOG_HEIGHT_PX,
@@ -22,7 +22,7 @@ export function requestTabClose(tab: { id: string; settled?: boolean }, label: s
     return;
   }
   openOverlay({
-    mod: MOD__ORCA_HEADER_ID,
+    mod: MOD__HEADER_ID,
     kind: "dialog",
     modal: true,
     width: TAB_BAR__CLOSE_DIALOG_WIDTH_PX,

@@ -26,7 +26,7 @@ function candidate(files: Record<string, string>): string {
 
 const demo: BuildEntry = {
   source: "src/demo.ts",
-  mod: "MOD__ORCA_HEADER_ID",
+  mod: "MOD__HEADER_ID",
   file: "main.js",
   output: "mods/orca-header/main.js",
   packName: "mods/orca-header/main",

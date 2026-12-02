@@ -50,7 +50,7 @@ function builder(name: string, ...args: unknown[]): Node {
 import RightSidebarPlaceholders from "../../../../declarative-ui/definitions/right-sidebar/native-right-sidebar-placeholders.js";
 
 const ASSET_PREFIX = "mods/orca-assets/";
-const SUFFIX = "--orca-right-sidebar-placeholders.svg";
+const SUFFIX = "--right-sidebar-placeholders.svg";
 const WORKFLOW_ICON = `workflow${SUFFIX}`;
 const LIST_CHECKS_ICON = `list-checks${SUFFIX}`;
 const PLUG_ICON = `plug${SUFFIX}`;

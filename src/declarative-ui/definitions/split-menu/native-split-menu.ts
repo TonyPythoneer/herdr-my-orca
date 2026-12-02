@@ -4,7 +4,7 @@ import {
 } from "../../../config/definitions/product-assets.js";
 import { SPLIT_MENU__SHARED_ASSET_PATHS } from "../../../config/definitions/split-menu-assets.js";
 import { PANE__COMMAND_ID } from "../../../config/definitions/pane-commands.js";
-import { MOD__ORCA_CHANGES_ID, MOD__ORCA_FILES_ID } from "../../../config/definitions/mod-ids.js";
+import { MOD__CHANGES_ID, MOD__FILES_ID } from "../../../config/definitions/mod-ids.js";
 import {
   KEYBOARD__ENTER_KEY,
   KEYBOARD__ESCAPE_KEY,
@@ -153,7 +153,7 @@ const SPLIT_ROWS: SplitSpec[] = [
     keys: ["f"],
     section: "mods",
     direction: "right",
-    mod: MOD__ORCA_FILES_ID,
+    mod: MOD__FILES_ID,
   },
   {
     id: "split-down-files",
@@ -164,7 +164,7 @@ const SPLIT_ROWS: SplitSpec[] = [
     keys: ["shift+f"],
     section: "mods",
     direction: "down",
-    mod: MOD__ORCA_FILES_ID,
+    mod: MOD__FILES_ID,
   },
   {
     id: "split-right-changes",
@@ -175,7 +175,7 @@ const SPLIT_ROWS: SplitSpec[] = [
     keys: ["c"],
     section: "mods",
     direction: "right",
-    mod: MOD__ORCA_CHANGES_ID,
+    mod: MOD__CHANGES_ID,
   },
   {
     id: "split-down-changes",
@@ -186,7 +186,7 @@ const SPLIT_ROWS: SplitSpec[] = [
     keys: ["shift+c"],
     section: "mods",
     direction: "down",
-    mod: MOD__ORCA_CHANGES_ID,
+    mod: MOD__CHANGES_ID,
   },
 ];
 

@@ -40,8 +40,8 @@ import { v_flex, h_flex, Textarea } from "gpui-base";
 import { type CommitAction } from "../../../services/source-control/commit-action.js";
 import type { Palette } from "./palette.js";
 import {
-  ORCA_CHANGES__COMMIT_MENU_CHEVRON_ASSET_PATH,
-  ORCA_CHANGES__PULL_REQUEST_ASSET_PATH,
+  CHANGES__COMMIT_MENU_CHEVRON_ASSET_PATH,
+  CHANGES__PULL_REQUEST_ASSET_PATH,
 } from "../../../config/definitions/changes-assets.js";
 import { themeColor } from "../../extensions/theme-color.js";
 
@@ -152,7 +152,7 @@ export function commitActionsMenuTrigger(host: ChangesHost, t: Palette): NativeE
       eventCx.notify();
     })
     .child(
-      svg(ORCA_CHANGES__COMMIT_MENU_CHEVRON_ASSET_PATH)
+      svg(CHANGES__COMMIT_MENU_CHEVRON_ASSET_PATH)
         .size(SOURCE_CONTROL__COMMIT_ICON_SIZE_PX)
         .text_color(themeColor(t.muted)),
     );
@@ -181,12 +181,12 @@ function commitMenuSpecs(
       label: "Create PR…",
       enabled: online,
       onActivate: (cx) => host.openCreatePrDialog(cx),
-      icon: ORCA_CHANGES__PULL_REQUEST_ASSET_PATH,
+      icon: CHANGES__PULL_REQUEST_ASSET_PATH,
     },
     unavailable(
       "push-and-create-pr",
       "Push & Create PR · target unavailable",
-      ORCA_CHANGES__PULL_REQUEST_ASSET_PATH,
+      CHANGES__PULL_REQUEST_ASSET_PATH,
     ),
     { id: "pull", label: "Pull", enabled: online, onActivate: (cx) => host.runPull(cx) },
     unavailable("sync", "Sync · target unavailable"),

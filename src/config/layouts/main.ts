@@ -1,7 +1,7 @@
 import { APP_PREFIX } from "../definitions/app.js";
 import * as MOD_IDS from "../definitions/mod-ids.js";
 
-export const ORCA_LAYOUT = {
+export const MAIN_LAYOUT = {
   id: "root",
   cloned_from: {
     name: "main",
@@ -14,7 +14,7 @@ export const ORCA_LAYOUT = {
   terminal_padding: [14, 12],
   preview: `layouts/${APP_PREFIX}.svg`,
   theme: `${APP_PREFIX}-dark`,
-  terminal_menu: MOD_IDS.MOD__ORCA_CONTEXT_MENU_ID,
+  terminal_menu: MOD_IDS.MOD__CONTEXT_MENU_ID,
   children: [
     {
       id: "header-tab-bar",
@@ -24,7 +24,7 @@ export const ORCA_LAYOUT = {
       },
       window_drag: true,
       content: {
-        mod: MOD_IDS.MOD__ORCA_HEADER_ID,
+        mod: MOD_IDS.MOD__HEADER_ID,
         props: {
           motion: "native",
           pinSidebarTerminal: true,
@@ -38,7 +38,7 @@ export const ORCA_LAYOUT = {
         {
           id: "floating-workspace",
           content: {
-            mod: MOD_IDS.MOD__ORCA_FLOATING_WORKSPACE_ID,
+            mod: MOD_IDS.MOD__FLOATING_WORKSPACE_ID,
           },
           edge: "bottom",
           align: "end",
@@ -74,7 +74,7 @@ export const ORCA_LAYOUT = {
                           id: "left-sidebar-navigation",
                           type: "block",
                           content: {
-                            mod: MOD_IDS.MOD__ORCA_WORKSPACE_SETTINGS_ID,
+                            mod: MOD_IDS.MOD__WORKSPACE_SETTINGS_ID,
                           },
                           size: {
                             px: 86,
@@ -87,7 +87,7 @@ export const ORCA_LAYOUT = {
                             weight: 1,
                           },
                           content: {
-                            mod: MOD_IDS.MOD__ORCA_SIDEBAR_PROJECTS_ID,
+                            mod: MOD_IDS.MOD__SIDEBAR_PROJECTS_ID,
                           },
                         },
                       ],
@@ -116,7 +116,7 @@ export const ORCA_LAYOUT = {
                               lone: false,
                               header: {
                                 content: {
-                                  mod: MOD_IDS.MOD__ORCA_PANE_HEADER_ID,
+                                  mod: MOD_IDS.MOD__PANE_HEADER_ID,
                                 },
                                 height: 32,
                                 position: "top",
@@ -128,21 +128,21 @@ export const ORCA_LAYOUT = {
                           id: "welcome-page",
                           type: "block",
                           content: {
-                            mod: MOD_IDS.MOD__ORCA_WELCOME_PAGE_ID,
+                            mod: MOD_IDS.MOD__WELCOME_PAGE_ID,
                           },
                         },
                         {
                           id: "agent-settings-page",
                           type: "block",
                           content: {
-                            mod: MOD_IDS.MOD__ORCA_AGENT_SETTINGS_ID,
+                            mod: MOD_IDS.MOD__AGENT_SETTINGS_ID,
                           },
                         },
                         {
                           id: "model-providers-page",
                           type: "block",
                           content: {
-                            mod: MOD_IDS.MOD__ORCA_AGENT_SETTINGS_ID,
+                            mod: MOD_IDS.MOD__AGENT_SETTINGS_ID,
                             props: {
                               page: "providers",
                             },
@@ -152,7 +152,7 @@ export const ORCA_LAYOUT = {
                           id: "tasks-page",
                           type: "block",
                           content: {
-                            mod: MOD_IDS.MOD__ORCA_TASKS_ID,
+                            mod: MOD_IDS.MOD__TASKS_ID,
                           },
                         },
                       ],
@@ -179,7 +179,7 @@ export const ORCA_LAYOUT = {
                 px: 31,
               },
               content: {
-                mod: MOD_IDS.MOD__ORCA_RIGHT_SIDEBAR_HEADER_ID,
+                mod: MOD_IDS.MOD__RIGHT_SIDEBAR_HEADER_ID,
               },
             },
             {
@@ -191,21 +191,21 @@ export const ORCA_LAYOUT = {
                   id: "right-sidebar-explorer",
                   type: "block",
                   content: {
-                    mod: MOD_IDS.MOD__ORCA_FILES_ID,
+                    mod: MOD_IDS.MOD__FILES_ID,
                   },
                 },
                 {
                   id: "right-sidebar-agent-sessions",
                   type: "block",
                   content: {
-                    mod: MOD_IDS.MOD__ORCA_RIGHT_SIDEBAR_AGENTS_ID,
+                    mod: MOD_IDS.MOD__RIGHT_SIDEBAR_AGENTS_ID,
                   },
                 },
                 {
                   id: "right-sidebar-attached-worktrees",
                   type: "block",
                   content: {
-                    mod: MOD_IDS.MOD__ORCA_RIGHT_SIDEBAR_PLACEHOLDERS_ID,
+                    mod: MOD_IDS.MOD__RIGHT_SIDEBAR_PLACEHOLDERS_ID,
                     props: {
                       tab: "workspaces",
                     },
@@ -215,7 +215,7 @@ export const ORCA_LAYOUT = {
                   id: "right-sidebar-pr-checks",
                   type: "block",
                   content: {
-                    mod: MOD_IDS.MOD__ORCA_RIGHT_SIDEBAR_PLACEHOLDERS_ID,
+                    mod: MOD_IDS.MOD__RIGHT_SIDEBAR_PLACEHOLDERS_ID,
                     props: {
                       tab: "pr-checks-tab",
                     },
@@ -225,14 +225,14 @@ export const ORCA_LAYOUT = {
                   id: "right-sidebar-source-control",
                   type: "block",
                   content: {
-                    mod: MOD_IDS.MOD__ORCA_CHANGES_ID,
+                    mod: MOD_IDS.MOD__CHANGES_ID,
                   },
                 },
                 {
                   id: "right-sidebar-checks",
                   type: "block",
                   content: {
-                    mod: MOD_IDS.MOD__ORCA_RIGHT_SIDEBAR_PLACEHOLDERS_ID,
+                    mod: MOD_IDS.MOD__RIGHT_SIDEBAR_PLACEHOLDERS_ID,
                     props: {
                       tab: "checks",
                     },
@@ -242,7 +242,7 @@ export const ORCA_LAYOUT = {
                   id: "right-sidebar-ports",
                   type: "block",
                   content: {
-                    mod: MOD_IDS.MOD__ORCA_RIGHT_SIDEBAR_PLACEHOLDERS_ID,
+                    mod: MOD_IDS.MOD__RIGHT_SIDEBAR_PLACEHOLDERS_ID,
                     props: {
                       tab: "ports",
                     },
@@ -275,7 +275,7 @@ export const ORCA_LAYOUT = {
           },
           min: 121,
           content: {
-            mod: MOD_IDS.MOD__ORCA_BOTTOM_NAVIGATION_ID,
+            mod: MOD_IDS.MOD__BOTTOM_NAVIGATION_ID,
           },
         },
         {
@@ -285,7 +285,7 @@ export const ORCA_LAYOUT = {
             weight: 12,
           },
           content: {
-            mod: MOD_IDS.MOD__ORCA_BOTTOM_STATUS_BAR_ID,
+            mod: MOD_IDS.MOD__BOTTOM_STATUS_BAR_ID,
           },
         },
         {
@@ -295,7 +295,7 @@ export const ORCA_LAYOUT = {
             px: 46,
           },
           content: {
-            mod: MOD_IDS.MOD__ORCA_STATUS_PORTS_ID,
+            mod: MOD_IDS.MOD__STATUS_PORTS_ID,
           },
         },
       ],

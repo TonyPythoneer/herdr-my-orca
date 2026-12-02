@@ -1,4 +1,4 @@
-import { PRODUCT_ASSET__ZAP_ORCA_AGENT_FLYOUT_SVG } from "../../../config/definitions/product-assets.js";
+import { PRODUCT_ASSET__ZAP_AGENT_FLYOUT_SVG } from "../../../config/definitions/product-assets.js";
 import {
   AGENT_LAUNCH_OPTIONS__BOOLEAN_TOGGLE_GAP_PX,
   AGENT_LAUNCH_OPTIONS__BOOLEAN_TOGGLE_HORIZONTAL_PADDING_PX,
@@ -53,7 +53,7 @@ export function fastModeButton(input: OptionToggleInput): Element {
       .accessibility_label(`Fast: ${on ? "on" : "off"}`),
     input,
   ).child(
-    svg(PRODUCT_ASSET__ZAP_ORCA_AGENT_FLYOUT_SVG)
+    svg(PRODUCT_ASSET__ZAP_AGENT_FLYOUT_SVG)
       .size(AGENT_LAUNCH_OPTIONS__FAST_ICON_SIZE_PX)
       .text_color(fg),
   );

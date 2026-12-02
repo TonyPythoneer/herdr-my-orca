@@ -1,7 +1,4 @@
-import {
-  MOD__ORCA_CONTEXT_MENU_ID,
-  MOD__ORCA_PANE_HEADER_ID,
-} from "../../../config/definitions/mod-ids.js";
+import { MOD__CONTEXT_MENU_ID, MOD__PANE_HEADER_ID } from "../../../config/definitions/mod-ids.js";
 import {
   PANE_HEADER__CLOSE_PANE_ID_PREFIX,
   PANE_HEADER__CLOSE_PANE_TITLE_ID_PREFIX,
@@ -105,8 +102,8 @@ const POPUP = "popup";
 const BUTTON_ROLE = "button";
 const SPLIT_RIGHT_LABEL = "Split terminal right";
 const MOUSE = { left: "left", right: "right" } as const;
-const PANE_HEADER_MOD = MOD__ORCA_PANE_HEADER_ID;
-const CONTEXT_MENU_MOD = MOD__ORCA_CONTEXT_MENU_ID;
+const PANE_HEADER_MOD = MOD__PANE_HEADER_ID;
+const CONTEXT_MENU_MOD = MOD__CONTEXT_MENU_ID;
 const PALETTE = {
   header: "#141416",
   focusedBorder: "#ffffff24",
@@ -132,7 +129,7 @@ const AGENT_GROUP_PALETTE = {
   white: PALETTE.white,
   rowHover: PALETTE.agentGroupRowHover,
 } as const;
-const paneHeaderIcon = (name: string): string => `${ASSET_DIR}${name}--${MOD__ORCA_PANE_HEADER_ID}.svg`;
+const paneHeaderIcon = (name: string): string => `${ASSET_DIR}${name}--pane-header.svg`;
 const ICON = {
   workflow: paneHeaderIcon("workflow"),
   close: paneHeaderIcon("x"),

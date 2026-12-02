@@ -6,15 +6,7 @@ import * as MOD_IDS from "../../../config/definitions/mod-ids.js";
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../");
 const BUILD_ENTRIES = "src/build-entries.json";
-export const HOST_MODULES = [
-  "herdr",
-  "gpui-kit",
-  "gpui-base",
-  "gpui-shell",
-  "gpui-component",
-  "gpui",
-  "gpui-fps",
-];
+export const HOST_MODULES = ["herdr", "gpui-kit", "gpui-base"];
 
 export type BuildEntry = {
   source: string;

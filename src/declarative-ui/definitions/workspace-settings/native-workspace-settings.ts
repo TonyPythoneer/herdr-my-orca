@@ -1,12 +1,15 @@
 import {
   PRODUCT_ASSET__CHEVRONS_DOWN_UP_SVG,
   PRODUCT_ASSET__CHEVRONS_UP_DOWN_SVG,
-  PRODUCT_ASSET__FOLDER_PLUS_ORCA_SIDEBAR_TOP_SVG,
-  PRODUCT_ASSET__PLUS_ORCA_SIDEBAR_TOP_SVG,
-  PRODUCT_ASSET__SEARCH_ORCA_RIGHT_SIDEBAR_AGENTS_SVG,
+  PRODUCT_ASSET__FOLDER_PLUS_SIDEBAR_TOP_SVG,
+  PRODUCT_ASSET__PLUS_SIDEBAR_TOP_SVG,
+  PRODUCT_ASSET__SEARCH_RIGHT_SIDEBAR_AGENTS_SVG,
   PRODUCT_ASSET__SLIDERS_HORIZONTAL_SVG,
 } from "../../../config/definitions/product-assets.js";
-import { MOD__ORCA_WORKSPACE_SETTINGS_ID, MOD__ORCA_SIDEBAR_PROJECTS_ID } from "../../../config/definitions/mod-ids.js";
+import {
+  MOD__WORKSPACE_SETTINGS_ID,
+  MOD__SIDEBAR_PROJECTS_ID,
+} from "../../../config/definitions/mod-ids.js";
 import {
   KEYBOARD__ENTER_KEY,
   KEYBOARD__ESCAPE_KEY,
@@ -175,7 +178,7 @@ const PAGE = {
   projectOrder: "projectOrder",
 } as const;
 const WORKSPACE_OPTIONS_MENU = "workspace-options";
-const SELF_MOD = MOD__ORCA_WORKSPACE_SETTINGS_ID;
+const SELF_MOD = MOD__WORKSPACE_SETTINGS_ID;
 const PICKER_MOD = "picker";
 const LEFT_SIDEBAR_ID = "left-sidebar";
 const LEFT_SIDEBAR_OPEN_PX_KEY = "left-sidebar.openPx";
@@ -190,12 +193,12 @@ const RADIO_MARK = "●";
 const HEX6 = /^#[0-9a-f]{6}$/i;
 
 const ICON = {
-  search: PRODUCT_ASSET__SEARCH_ORCA_RIGHT_SIDEBAR_AGENTS_SVG,
+  search: PRODUCT_ASSET__SEARCH_RIGHT_SIDEBAR_AGENTS_SVG,
   chevronsUpDown: PRODUCT_ASSET__CHEVRONS_UP_DOWN_SVG,
   chevronsDownUp: PRODUCT_ASSET__CHEVRONS_DOWN_UP_SVG,
   slidersHorizontal: PRODUCT_ASSET__SLIDERS_HORIZONTAL_SVG,
-  folderPlus: PRODUCT_ASSET__FOLDER_PLUS_ORCA_SIDEBAR_TOP_SVG,
-  plus: PRODUCT_ASSET__PLUS_ORCA_SIDEBAR_TOP_SVG,
+  folderPlus: PRODUCT_ASSET__FOLDER_PLUS_SIDEBAR_TOP_SVG,
+  plus: PRODUCT_ASSET__PLUS_SIDEBAR_TOP_SVG,
 } as const;
 
 const COLOR = {
@@ -349,7 +352,9 @@ function collapseAllButton(t: NavTheme, allCollapsed: boolean): NativeElement {
       t,
       onActivate: () =>
         run(
-          allCollapsed ? `${MOD__ORCA_SIDEBAR_PROJECTS_ID}.expand-all` : `${MOD__ORCA_SIDEBAR_PROJECTS_ID}.collapse-all`,
+          allCollapsed
+            ? `${MOD__SIDEBAR_PROJECTS_ID}.expand-all`
+            : `${MOD__SIDEBAR_PROJECTS_ID}.collapse-all`,
         ),
     },
   );
@@ -799,7 +804,7 @@ export default class Nav extends View {
 
   act(row: Row, cx: Context): void {
     if (row.kind === SETTINGS_ROW_KIND.action) {
-      run(`${MOD__ORCA_SIDEBAR_PROJECTS_ID}.${row.command}`);
+      run(`${MOD__SIDEBAR_PROJECTS_ID}.${row.command}`);
       closeOverlay(props()?.overlay);
       return;
     }

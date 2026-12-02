@@ -14,24 +14,24 @@ import {
   PRODUCT_ASSET_SOURCE__FILES__PLUS_SVG,
   PRODUCT_ASSET_SOURCE__FILES__SQUARE_PEN_SVG,
   PRODUCT_ASSET_SOURCE__FILES__X_SVG,
-  PRODUCT_ASSET__CHEVRON_DOWN_ORCA_FILES_SVG,
-  PRODUCT_ASSET__CHEVRON_RIGHT_ORCA_AGENT_SETTINGS_SVG,
+  PRODUCT_ASSET__CHEVRON_DOWN_FILES_SVG,
+  PRODUCT_ASSET__CHEVRON_RIGHT_AGENT_SETTINGS_SVG,
   PRODUCT_ASSET__CIRCLE_SLASH_SVG,
-  PRODUCT_ASSET__ELLIPSIS_ORCA_FILES_SVG,
-  PRODUCT_ASSET__EYE_ORCA_CHANGES_SVG,
-  PRODUCT_ASSET__FILES_ORCA_FILES_SVG,
+  PRODUCT_ASSET__ELLIPSIS_FILES_SVG,
+  PRODUCT_ASSET__EYE_CHANGES_SVG,
+  PRODUCT_ASSET__FILES_FILES_SVG,
   PRODUCT_ASSET__FILE_BRACES_SVG,
-  PRODUCT_ASSET__FILE_TEXT_ORCA_FILES_SVG,
-  PRODUCT_ASSET__FOLDER_ORCA_FILES_SVG,
-  PRODUCT_ASSET__FOLDER_PLUS_ORCA_FILES_SVG,
+  PRODUCT_ASSET__FILE_TEXT_FILES_SVG,
+  PRODUCT_ASSET__FOLDER_FILES_SVG,
+  PRODUCT_ASSET__FOLDER_PLUS_FILES_SVG,
   PRODUCT_ASSET__LIST_COLLAPSE_SVG,
   PRODUCT_ASSET__LIST_FILTER_SVG,
   PRODUCT_ASSET__LOADER_CIRCLE_SVG,
-  PRODUCT_ASSET__PENCIL_ORCA_FILES_SVG,
-  PRODUCT_ASSET__PLUS_ORCA_CHANGES_SVG,
+  PRODUCT_ASSET__PENCIL_FILES_SVG,
+  PRODUCT_ASSET__PLUS_CHANGES_SVG,
   PRODUCT_ASSET__REFRESH_CW_SVG,
-  PRODUCT_ASSET__SQUARE_PEN_ORCA_FILES_SVG,
-  PRODUCT_ASSET__X_ORCA_FILES_SVG,
+  PRODUCT_ASSET__SQUARE_PEN_FILES_SVG,
+  PRODUCT_ASSET__X_FILES_SVG,
 } from "../../../config/definitions/product-assets.js";
 // Derived from Herdr App's defaults/mods/files/main.js (Apache-2.0, Copyright Herdr App authors).
 // Modified for herdr-orca; see LICENSE and NOTICE.
@@ -48,7 +48,7 @@ import {
   type FileOpenApp,
 } from "../../../services/files/open-in-apps.js";
 import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands.js";
-import { MOD__ORCA_CONFIRM_ID, MOD__ORCA_FILES_ID } from "../../../config/definitions/mod-ids.js";
+import { MOD__CONFIRM_ID, MOD__FILES_ID } from "../../../config/definitions/mod-ids.js";
 import {
   FILES__AUTOSAVE_DELAY_MS,
   FILES__LIST_ENTRIES_PER_FOLDER_COUNT,
@@ -348,7 +348,7 @@ function closeOpenInPopup(menu: string | undefined): void {
   const overlay: unknown = props()?.overlay;
   if (typeof overlay === "string") closeOverlay(overlay);
   if (menu) closeOverlay(menu);
-  setShared(`${MOD__ORCA_FILES_ID}.openIn`, null);
+  setShared(`${MOD__FILES_ID}.openIn`, null);
 }
 
 function compareNames(a: string, b: string): number {
@@ -468,15 +468,18 @@ function gitStatusColor(statusCode: string, t: FileTheme): Color {
 }
 
 function filters(root: string | null): FileFilter {
-  const all: unknown = shared(`${MOD__ORCA_FILES_ID}.filters`);
+  const all: unknown = shared(`${MOD__FILES_ID}.filters`);
   const filter = isFileFilterMap(all) ? all[String(root)] : undefined;
   return { dotfiles: filter?.dotfiles ?? true, ignored: filter?.ignored ?? true };
 }
 function setFilter(root: string | null, name: keyof FileFilter, value: boolean): void {
-  const valueFromHost: unknown = shared(`${MOD__ORCA_FILES_ID}.filters`);
+  const valueFromHost: unknown = shared(`${MOD__FILES_ID}.filters`);
   const all = isFileFilterMap(valueFromHost) ? valueFromHost : {};
   const key = String(root);
-  setShared(`${MOD__ORCA_FILES_ID}.filters`, { ...all, [key]: { ...(all[key] ?? {}), [name]: value } });
+  setShared(`${MOD__FILES_ID}.filters`, {
+    ...all,
+    [key]: { ...(all[key] ?? {}), [name]: value },
+  });
 }
 
 const NEW_ITEM = { "new-file": ["touch", "New File"], "new-folder": ["mkdir", "New Folder"] };
@@ -484,15 +487,18 @@ const NEW_ITEM = { "new-file": ["touch", "New File"], "new-folder": ["mkdir", "N
 function confirmDelete(loc: WorkspaceTarget, full: string): unknown {
   const token = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
   return openOverlay({
-    mod: MOD__ORCA_CONFIRM_ID,
+    mod: MOD__CONFIRM_ID,
     kind: "dialog",
     width: FILE_EXPLORER__CONFIRM_DELETE_DIALOG_WIDTH_PX,
     height: FILE_EXPLORER__CONFIRM_DELETE_DIALOG_HEIGHT_PX,
     props: {
       title: "Delete?",
       detail: `${full}\nHost: ${loc.on ?? "local"}`,
-      confirmShared: { key: `${MOD__ORCA_FILES_ID}.target.${token}`, value: { ...loc, path: full } },
-      command: { name: `${MOD__ORCA_FILES_ID}.remove-${token}` },
+      confirmShared: {
+        key: `${MOD__FILES_ID}.target.${token}`,
+        value: { ...loc, path: full },
+      },
+      command: { name: `${MOD__FILES_ID}.remove-${token}` },
     },
   });
 }
@@ -1077,14 +1083,14 @@ export default class Files extends View {
           this.drafts.delete(doc.full);
           if (this.viewDraft?.draft === draft) {
             this.reloadDraft = this.viewDraft;
-            run(`${MOD__ORCA_FILES_ID}.refresh`);
+            run(`${MOD__FILES_ID}.refresh`);
           }
         }
       })
       .catch((e) => {
         draft.error = String(e);
         this.operationError = "An unsaved draft is retained in memory. Reopen its file to copy it.";
-        run(`${MOD__ORCA_FILES_ID}.refresh`);
+        run(`${MOD__FILES_ID}.refresh`);
         throw e;
       });
   }
@@ -1243,7 +1249,7 @@ export default class Files extends View {
   menu(path: string, entry: FileEntry): void {
     if (!this.context || !this.current(this.context)) return;
     openOverlay({
-      mod: MOD__ORCA_FILES_ID,
+      mod: MOD__FILES_ID,
       kind: "popup",
       width: FILE_EXPLORER__ENTRY_MENU_POPUP_WIDTH_PX,
       props: { tab: "file", target: { path, dir: entry.dir, location: location() } },
@@ -1325,8 +1331,8 @@ export default class Files extends View {
         return close();
 
       case "view-file": {
-        setShared(`${MOD__ORCA_FILES_ID}.viewFile`, path);
-        run(`${MOD__ORCA_FILES_ID}.view`);
+        setShared(`${MOD__FILES_ID}.viewFile`, path);
+        run(`${MOD__FILES_ID}.view`);
         if (mainFilesView) mainFilesView.show(path, cx);
         return close();
       }
@@ -1350,11 +1356,11 @@ export default class Files extends View {
           mainFilesView.operationError = null;
           mainFilesView.refresh(taskCx);
         }
-        run(`${MOD__ORCA_FILES_ID}.refresh`);
+        run(`${MOD__FILES_ID}.refresh`);
       } catch (e) {
         if (mainFilesView && workspaceKey() === JSON.stringify(target.location))
           mainFilesView.operationError = `Duplicate failed: ${e instanceof Error ? e.message : String(e)}`;
-        run(`${MOD__ORCA_FILES_ID}.refresh`);
+        run(`${MOD__FILES_ID}.refresh`);
         taskCx.notify();
       }
     });
@@ -1374,7 +1380,7 @@ export default class Files extends View {
           if (p.overlay) closeOverlay(p.overlay);
         }
         if (mainFilesView) mainFilesView.refresh(taskCx);
-        run(`${MOD__ORCA_FILES_ID}.refresh`);
+        run(`${MOD__FILES_ID}.refresh`);
       } catch (e) {
         if (this.prompt === p) p.error = e instanceof Error ? e.message : String(e);
       } finally {
@@ -1385,7 +1391,7 @@ export default class Files extends View {
   }
 
   async remove(token: string, cx: AsyncContext): Promise<void> {
-    const targetKey = `${MOD__ORCA_FILES_ID}.target.${token}`;
+    const targetKey = `${MOD__FILES_ID}.target.${token}`;
     const value: unknown = shared(targetKey);
     const target = isDeleteTarget(value) ? value : undefined;
     if (!target) return;
@@ -1425,8 +1431,8 @@ export default class Files extends View {
 
     if (c === "filters") return this.scheduleName(cx);
     if (c === "view") {
-      const file: unknown = shared(`${MOD__ORCA_FILES_ID}.viewFile`);
-      setShared(`${MOD__ORCA_FILES_ID}.viewFile`, null);
+      const file: unknown = shared(`${MOD__FILES_ID}.viewFile`);
+      setShared(`${MOD__FILES_ID}.viewFile`, null);
       if (typeof file === "string") this.show(file, cx);
     }
   }
@@ -1892,7 +1898,7 @@ export default class Files extends View {
       .on_mouse_move((e: MouseMoveEvent) => {
         if (track) {
           track(e);
-          if (!shared(`${MOD__ORCA_FILES_ID}.openIn`)) this.openIn();
+          if (!shared(`${MOD__FILES_ID}.openIn`)) this.openIn();
         } else this.closeOpenIn();
       })
       .child(
@@ -1918,7 +1924,7 @@ export default class Files extends View {
       )
       .when(chevron, (el) =>
         el.child(
-          svg(PRODUCT_ASSET__CHEVRON_RIGHT_ORCA_AGENT_SETTINGS_SVG)
+          svg(PRODUCT_ASSET__CHEVRON_RIGHT_AGENT_SETTINGS_SVG)
             .size(14)
             .flex_none()
             .text_color(t.muted),
@@ -1979,7 +1985,7 @@ export default class Files extends View {
             }
           },
           onActivate: () => {
-            if (!shared(`${MOD__ORCA_FILES_ID}.openIn`)) this.openIn();
+            if (!shared(`${MOD__FILES_ID}.openIn`)) this.openIn();
           },
         }),
       )
@@ -2008,9 +2014,9 @@ export default class Files extends View {
         at.x = Math.max(margin, vp.width - width - margin);
     }
     setShared(
-      `${MOD__ORCA_FILES_ID}.openIn`,
+      `${MOD__FILES_ID}.openIn`,
       openOverlay({
-        mod: MOD__ORCA_FILES_ID,
+        mod: MOD__FILES_ID,
         kind: "popup",
         width,
         at,
@@ -2020,10 +2026,10 @@ export default class Files extends View {
   }
 
   closeOpenIn(): void {
-    const open = shared(`${MOD__ORCA_FILES_ID}.openIn`);
+    const open = shared(`${MOD__FILES_ID}.openIn`);
     if (typeof open !== "string") return;
     closeOverlay(open);
-    setShared(`${MOD__ORCA_FILES_ID}.openIn`, null);
+    setShared(`${MOD__FILES_ID}.openIn`, null);
   }
 
   openInView(t: FileTheme, cx: UiContext): NativeElement {
@@ -2124,10 +2130,10 @@ export default class Files extends View {
       button(
         FILES__MORE_BUTTON_ID,
         "More Explorer Actions",
-        svg(PRODUCT_ASSET__ELLIPSIS_ORCA_FILES_SVG).size(12).flex_none(),
+        svg(PRODUCT_ASSET__ELLIPSIS_FILES_SVG).size(12).flex_none(),
         () =>
           openOverlay({
-            mod: MOD__ORCA_FILES_ID,
+            mod: MOD__FILES_ID,
             kind: "popup",
             width: FILE_EXPLORER__MORE_POPUP_WIDTH_PX,
             height: this.git
@@ -2212,7 +2218,7 @@ export default class Files extends View {
         currentFilters.dotfiles,
         () => {
           setFilter(root, "dotfiles", !currentFilters.dotfiles);
-          run(`${MOD__ORCA_FILES_ID}.filters`);
+          run(`${MOD__FILES_ID}.filters`);
         },
         t,
       ),
@@ -2224,7 +2230,7 @@ export default class Files extends View {
               currentFilters.ignored,
               () => {
                 setFilter(root, "ignored", !currentFilters.ignored);
-                run(`${MOD__ORCA_FILES_ID}.filters`);
+                run(`${MOD__FILES_ID}.filters`);
               },
               t,
             ),
@@ -2416,7 +2422,7 @@ export default class Files extends View {
         }
         cx.notify();
       })
-      .child(svg(PRODUCT_ASSET__X_ORCA_FILES_SVG).size(12));
+      .child(svg(PRODUCT_ASSET__X_FILES_SVG).size(12));
   }
 
   searchToggles(t: FileTheme): NativeElement[] {
@@ -2516,7 +2522,7 @@ export default class Files extends View {
             this.filtersOpen = !this.filtersOpen;
             cx.notify();
           })
-          .child(svg(PRODUCT_ASSET__ELLIPSIS_ORCA_FILES_SVG).size(14)),
+          .child(svg(PRODUCT_ASSET__ELLIPSIS_FILES_SVG).size(14)),
       );
   }
 
@@ -2839,20 +2845,19 @@ export default class Files extends View {
 }
 
 const SHARED_ASSET_PATHS: Record<string, string> = Object.freeze({
-  [PRODUCT_ASSET_SOURCE__FILES__CHEVRON_DOWN_SVG]: PRODUCT_ASSET__CHEVRON_DOWN_ORCA_FILES_SVG,
-  [PRODUCT_ASSET_SOURCE__FILES__CHEVRON_RIGHT_SVG]:
-    PRODUCT_ASSET__CHEVRON_RIGHT_ORCA_AGENT_SETTINGS_SVG,
-  [PRODUCT_ASSET_SOURCE__FILES__ELLIPSIS_SVG]: PRODUCT_ASSET__ELLIPSIS_ORCA_FILES_SVG,
-  [PRODUCT_ASSET_SOURCE__FILES__EYE_SVG]: PRODUCT_ASSET__EYE_ORCA_CHANGES_SVG,
+  [PRODUCT_ASSET_SOURCE__FILES__CHEVRON_DOWN_SVG]: PRODUCT_ASSET__CHEVRON_DOWN_FILES_SVG,
+  [PRODUCT_ASSET_SOURCE__FILES__CHEVRON_RIGHT_SVG]: PRODUCT_ASSET__CHEVRON_RIGHT_AGENT_SETTINGS_SVG,
+  [PRODUCT_ASSET_SOURCE__FILES__ELLIPSIS_SVG]: PRODUCT_ASSET__ELLIPSIS_FILES_SVG,
+  [PRODUCT_ASSET_SOURCE__FILES__EYE_SVG]: PRODUCT_ASSET__EYE_CHANGES_SVG,
   [PRODUCT_ASSET_SOURCE__FILES__FILE_JSON_SVG]: PRODUCT_ASSET__FILE_BRACES_SVG,
-  [PRODUCT_ASSET_SOURCE__FILES__FILE_TEXT_SVG]: PRODUCT_ASSET__FILE_TEXT_ORCA_FILES_SVG,
-  [PRODUCT_ASSET_SOURCE__FILES__FILES_SVG]: PRODUCT_ASSET__FILES_ORCA_FILES_SVG,
-  [PRODUCT_ASSET_SOURCE__FILES__FOLDER_PLUS_SVG]: PRODUCT_ASSET__FOLDER_PLUS_ORCA_FILES_SVG,
-  [PRODUCT_ASSET_SOURCE__FILES__FOLDER_SVG]: PRODUCT_ASSET__FOLDER_ORCA_FILES_SVG,
-  [PRODUCT_ASSET_SOURCE__FILES__PENCIL_SVG]: PRODUCT_ASSET__PENCIL_ORCA_FILES_SVG,
-  [PRODUCT_ASSET_SOURCE__FILES__PLUS_SVG]: PRODUCT_ASSET__PLUS_ORCA_CHANGES_SVG,
-  [PRODUCT_ASSET_SOURCE__FILES__SQUARE_PEN_SVG]: PRODUCT_ASSET__SQUARE_PEN_ORCA_FILES_SVG,
-  [PRODUCT_ASSET_SOURCE__FILES__X_SVG]: PRODUCT_ASSET__X_ORCA_FILES_SVG,
+  [PRODUCT_ASSET_SOURCE__FILES__FILE_TEXT_SVG]: PRODUCT_ASSET__FILE_TEXT_FILES_SVG,
+  [PRODUCT_ASSET_SOURCE__FILES__FILES_SVG]: PRODUCT_ASSET__FILES_FILES_SVG,
+  [PRODUCT_ASSET_SOURCE__FILES__FOLDER_PLUS_SVG]: PRODUCT_ASSET__FOLDER_PLUS_FILES_SVG,
+  [PRODUCT_ASSET_SOURCE__FILES__FOLDER_SVG]: PRODUCT_ASSET__FOLDER_FILES_SVG,
+  [PRODUCT_ASSET_SOURCE__FILES__PENCIL_SVG]: PRODUCT_ASSET__PENCIL_FILES_SVG,
+  [PRODUCT_ASSET_SOURCE__FILES__PLUS_SVG]: PRODUCT_ASSET__PLUS_CHANGES_SVG,
+  [PRODUCT_ASSET_SOURCE__FILES__SQUARE_PEN_SVG]: PRODUCT_ASSET__SQUARE_PEN_FILES_SVG,
+  [PRODUCT_ASSET_SOURCE__FILES__X_SVG]: PRODUCT_ASSET__X_FILES_SVG,
 });
 function sharedAsset(path: string): string {
   return (

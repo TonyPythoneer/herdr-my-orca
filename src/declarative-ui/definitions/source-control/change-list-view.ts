@@ -1,5 +1,5 @@
 import { PRODUCT_ASSET_PREFIX__CHANGES } from "../../../config/definitions/product-assets.js";
-import { MOD__ORCA_CHANGES_ID } from "../../../config/definitions/mod-ids.js";
+import { MOD__CHANGES_ID } from "../../../config/definitions/mod-ids.js";
 import { KEYBOARD__ENTER_KEY } from "../../../config/system-settings/keyboard.js";
 import {
   SOURCE_CONTROL__ACTION_BUTTON_SIZE_PX,
@@ -14,8 +14,8 @@ import {
   SOURCE_CONTROL__ENTRY_MENU_WIDTH_PX,
 } from "../../../config/ui-settings/source-control-layout.js";
 import {
-  ORCA_CHANGES__FILE_ASSET_PATH,
-  ORCA_CHANGES__TRIANGLE_ALERT_ASSET_PATH,
+  CHANGES__FILE_ASSET_PATH,
+  CHANGES__TRIANGLE_ALERT_ASSET_PATH,
 } from "../../../config/definitions/changes-assets.js";
 import { openOverlay } from "herdr";
 import {
@@ -291,14 +291,14 @@ export function fileRow(host: ChangesHost, f: Entry, t: Palette, cx: Context): N
     .on_mouse_down("right", (_e, eventCx) => {
       eventCx.stop_propagation();
       openOverlay({
-        mod: MOD__ORCA_CHANGES_ID,
+        mod: MOD__CHANGES_ID,
         kind: "popup",
         width: SOURCE_CONTROL__ENTRY_MENU_WIDTH_PX,
         props: { tab: "entry-menu", entry: f, target: host.operationTarget() },
       });
     })
     .child(
-      svg(ORCA_CHANGES__FILE_ASSET_PATH)
+      svg(CHANGES__FILE_ASSET_PATH)
         .size(SOURCE_CONTROL__ICON_SIZE_PX)
         .flex_none()
         .text_color(themeColor(changeStatusColor(f.status, t))),
@@ -542,7 +542,7 @@ export function tooManyBanner(host: ChangesHost, t: Palette, cx: Context): Nativ
       h_flex()
         .items_start()
         .gap(8)
-        .child(svg(ORCA_CHANGES__TRIANGLE_ALERT_ASSET_PATH).size(16).flex_none().text_color(accent))
+        .child(svg(CHANGES__TRIANGLE_ALERT_ASSET_PATH).size(16).flex_none().text_color(accent))
         .child(
           div()
             .flex_1()

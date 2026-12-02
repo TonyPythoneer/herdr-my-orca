@@ -1,18 +1,18 @@
 import {
   PRODUCT_ASSET__AIDER_SVG,
   PRODUCT_ASSET__CIRCLE_CHECK_SVG,
-  PRODUCT_ASSET__CLOSE_ORCA_HEADER_SVG,
-  PRODUCT_ASSET__CODEX_ORCA_HEADER_SVG,
+  PRODUCT_ASSET__CLOSE_HEADER_SVG,
+  PRODUCT_ASSET__CODEX_HEADER_SVG,
   PRODUCT_ASSET__CURSOR_PNG,
   PRODUCT_ASSET__DROID_SVG,
   PRODUCT_ASSET__DSH_PNG,
-  PRODUCT_ASSET__FREEBUFF_ORCA_HEADER_PNG,
+  PRODUCT_ASSET__FREEBUFF_HEADER_PNG,
   PRODUCT_ASSET__GEMINI_PNG,
   PRODUCT_ASSET__GROK_PNG,
   PRODUCT_ASSET__HERMES_PNG,
   PRODUCT_ASSET__KILO_SVG,
   PRODUCT_ASSET__MESSAGE_CIRCLE_QUESTION_SVG,
-  PRODUCT_ASSET__MINIMIZE_2_ORCA_HEADER_SVG,
+  PRODUCT_ASSET__MINIMIZE_2_HEADER_SVG,
   PRODUCT_ASSET__OMP_SVG,
   PRODUCT_ASSET__PIN_SVG,
   PRODUCT_ASSET__QODER_PNG,
@@ -20,7 +20,7 @@ import {
 } from "../../../config/definitions/product-assets.js";
 import { PANE__COMMAND_ID } from "../../../config/definitions/pane-commands.js";
 import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands.js";
-import { MOD__ORCA_CONTEXT_MENU_ID } from "../../../config/definitions/mod-ids.js";
+import { MOD__CONTEXT_MENU_ID } from "../../../config/definitions/mod-ids.js";
 import {
   HEADER__CLOSE_TAB_ID_PREFIX,
   HEADER__TAB_ACTIVE_ID_PREFIX,
@@ -93,7 +93,7 @@ export const handleMouseDown = (_e: ClickEvent, cx: Context): void => cx.stop_pr
 
 const AGENTS_WITH_ORIGINAL_LOGO_COLORS = new Set<string>(["omp", "droid", "kilo"]);
 const TAB_AGENT_LOGO_ICON_PATHS: Record<string, string> = {
-  [AGENT.codex]: PRODUCT_ASSET__CODEX_ORCA_HEADER_SVG,
+  [AGENT.codex]: PRODUCT_ASSET__CODEX_HEADER_SVG,
   [AGENT.omp]: PRODUCT_ASSET__OMP_SVG,
   [AGENT.gemini]: PRODUCT_ASSET__GEMINI_PNG,
   [AGENT.cursor]: PRODUCT_ASSET__CURSOR_PNG,
@@ -104,7 +104,7 @@ const TAB_AGENT_LOGO_ICON_PATHS: Record<string, string> = {
   droid: PRODUCT_ASSET__DROID_SVG,
   kilo: PRODUCT_ASSET__KILO_SVG,
   aider: PRODUCT_ASSET__AIDER_SVG,
-  freebuff: PRODUCT_ASSET__FREEBUFF_ORCA_HEADER_PNG,
+  freebuff: PRODUCT_ASSET__FREEBUFF_HEADER_PNG,
 };
 
 export type TabGeometry = {
@@ -259,7 +259,7 @@ function tabPressEvents(
     .on_mouse_down("right", (_e, cx) => {
       cx.stop_propagation();
       openOverlay({
-        mod: MOD__ORCA_CONTEXT_MENU_ID,
+        mod: MOD__CONTEXT_MENU_ID,
         kind: "popup",
         width: 272,
         props: { tab: "tab", target: { id: tab.id, space: space.id } },
@@ -374,7 +374,7 @@ function collapseButton(view: Tabs, t: HeaderTheme, tab: TabInfo, sticky: boolea
   return IconButton(
     `${sticky ? HEADER__STICKY_ACTIVE_TAB_COLLAPSE_PANE_ID_PREFIX : HEADER__TAB_COLLAPSE_BUTTON_ID_PREFIX}${tab.id}`,
     "Collapse pane",
-    svg(PRODUCT_ASSET__MINIMIZE_2_ORCA_HEADER_SVG).size(TAB_BAR__TAB_ICON_SIZE_PX),
+    svg(PRODUCT_ASSET__MINIMIZE_2_HEADER_SVG).size(TAB_BAR__TAB_ICON_SIZE_PX),
     {
       t,
       size: TAB_BAR__TAB_BUTTON_SIZE_PX,
@@ -411,7 +411,7 @@ function closeButton(view: Tabs, t: HeaderTheme, tab: TabInfo, sticky: boolean):
       cx.stop_propagation();
       view.requestCloseTab(tab);
     })
-    .child(svg(PRODUCT_ASSET__CLOSE_ORCA_HEADER_SVG).size(TAB_BAR__TAB_ICON_SIZE_PX));
+    .child(svg(PRODUCT_ASSET__CLOSE_HEADER_SVG).size(TAB_BAR__TAB_ICON_SIZE_PX));
 }
 
 function showsDivider(

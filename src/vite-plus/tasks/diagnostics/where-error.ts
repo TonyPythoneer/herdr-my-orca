@@ -33,7 +33,7 @@ export function locate(text: string, table: OutputTable): Hit[] {
 }
 
 async function main(): Promise<void> {
-  const root = process.env.ORCA_UI_ROOT ?? ROOT;
+  const root = process.env.UI_ROOT ?? ROOT;
   let table: OutputTable;
   try {
     table = new Map(loadBuildEntries(root).map(({ output, source }) => [output, { source }]));

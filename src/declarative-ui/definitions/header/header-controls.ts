@@ -1,17 +1,17 @@
 import {
   PRODUCT_ASSET_PREFIX__ASSETS,
   PRODUCT_ASSET_PREFIX__HEADER,
-  PRODUCT_ASSET__MINIMIZE_2_ORCA_HEADER_SVG,
-  PRODUCT_ASSET__PANEL_RIGHT_CLOSE_ORCA_RIGHT_SIDEBAR_HEADER_SVG,
+  PRODUCT_ASSET__MINIMIZE_2_HEADER_SVG,
+  PRODUCT_ASSET__PANEL_RIGHT_CLOSE_RIGHT_SIDEBAR_HEADER_SVG,
   PRODUCT_ASSET__PANEL_RIGHT_OPEN_SVG,
-  PRODUCT_ASSET__PLUS_ORCA_HEADER_SVG,
+  PRODUCT_ASSET__PLUS_HEADER_SVG,
   PRODUCT_ASSET__WIN_CLOSE_SVG,
   PRODUCT_ASSET__WIN_MIN_SVG,
 } from "../../../config/definitions/product-assets.js";
 import { HEADER_CONTROLS__SHARED_ASSET_PATHS } from "../../../config/definitions/header-controls-assets.js";
 import { PANE__COMMAND_ID } from "../../../config/definitions/pane-commands.js";
 import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands.js";
-import { MOD__ORCA_NEW_TAB_MENU_ID } from "../../../config/definitions/mod-ids.js";
+import { MOD__NEW_TAB_MENU_ID } from "../../../config/definitions/mod-ids.js";
 import { LAYOUT__RIGHT_SIDEBAR_ID } from "../../../config/definitions/layout-ids.js";
 import {
   HEADER__CLOSE_WINDOW_BUTTON_ID,
@@ -260,7 +260,7 @@ export function addEndControls(
     IconButton(
       HEADER__NEW_TAB_MENU_TRIGGER_ID,
       "New tab",
-      svg(PRODUCT_ASSET__PLUS_ORCA_HEADER_SVG).size(14).flex_none(),
+      svg(PRODUCT_ASSET__PLUS_HEADER_SVG).size(14).flex_none(),
       {
         t,
         size: 28,
@@ -280,7 +280,7 @@ export function addEndControls(
     .child(
       tabNew(() =>
         openOverlay({
-          mod: MOD__ORCA_NEW_TAB_MENU_ID,
+          mod: MOD__NEW_TAB_MENU_ID,
           kind: "popup",
           frame: "none",
           width: 288,
@@ -313,7 +313,7 @@ function collapseButton(t: HeaderTheme, tab: TabInfo): NativeElement {
   return IconButton(
     `${HEADER__TITLEBAR_COLLAPSE_BUTTON_ID_PREFIX}${tab.id}`,
     "Collapse pane",
-    svg(PRODUCT_ASSET__MINIMIZE_2_ORCA_HEADER_SVG).size(14),
+    svg(PRODUCT_ASSET__MINIMIZE_2_HEADER_SVG).size(14),
     {
       t,
       size: 22,
@@ -339,7 +339,7 @@ function rightSidebarToggle(view: Tabs, t: HeaderTheme): NativeElement {
     svg(
       rightSidebarHidden
         ? PRODUCT_ASSET__PANEL_RIGHT_OPEN_SVG
-        : PRODUCT_ASSET__PANEL_RIGHT_CLOSE_ORCA_RIGHT_SIDEBAR_HEADER_SVG,
+        : PRODUCT_ASSET__PANEL_RIGHT_CLOSE_RIGHT_SIDEBAR_HEADER_SVG,
     ).size(16),
     {
       t,

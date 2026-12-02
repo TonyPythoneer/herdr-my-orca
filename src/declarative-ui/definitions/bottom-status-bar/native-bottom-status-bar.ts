@@ -36,7 +36,7 @@ import {
 } from "../../../services/usage/usage-sources.js";
 
 export type { Cx } from "../../../services/worktrees/follow-terminal.js";
-import { MOD__ORCA_FLOATING_WORKSPACE_ID } from "../../../config/definitions/mod-ids.js";
+import { MOD__FLOATING_WORKSPACE_ID } from "../../../config/definitions/mod-ids.js";
 
 const letterFor = (provider: string): string => (provider.trim()[0] ?? "?").toUpperCase();
 
@@ -130,11 +130,11 @@ function hostsSegment(t: StatusTheme, hosts: { connected: number }): NativeEleme
 }
 
 function floatingWorkspaceTrigger(t: StatusTheme): NativeElement {
-  const floatOpen = shared(`${MOD__ORCA_FLOATING_WORKSPACE_ID}.open`) === true;
-  const floatAttention = !floatOpen && shared(`${MOD__ORCA_FLOATING_WORKSPACE_ID}.attention`) === true;
+  const floatOpen = shared(`${MOD__FLOATING_WORKSPACE_ID}.open`) === true;
+  const floatAttention = !floatOpen && shared(`${MOD__FLOATING_WORKSPACE_ID}.attention`) === true;
   const floatLabel = floatOpen ? "Minimize Floating Workspace" : "Show Floating Workspace";
   const floatChord =
-    (keys() ?? []).find((k) => k.action === `${MOD__ORCA_FLOATING_WORKSPACE_ID}.toggle`)?.keys ?? "";
+    (keys() ?? []).find((k) => k.action === `${MOD__FLOATING_WORKSPACE_ID}.toggle`)?.keys ?? "";
   return div()
     .id(BOTTOM_STATUS_BAR__FLOATING_WORKSPACE_TRIGGER_ID)
     .relative()
@@ -153,7 +153,7 @@ function floatingWorkspaceTrigger(t: StatusTheme): NativeElement {
     .role("button")
     .accessibility_label(floatAttention ? `${floatLabel}, new activity` : floatLabel)
     .tooltip(floatChord ? `${floatLabel} (${floatChord})` : floatLabel)
-    .on_click(() => run(`${MOD__ORCA_FLOATING_WORKSPACE_ID}.toggle`))
+    .on_click(() => run(`${MOD__FLOATING_WORKSPACE_ID}.toggle`))
     .child(
       svg(PRODUCT_ASSET__PANELS_TOP_LEFT_SVG)
         .size(BottomStatusBarUI.FLOATING_WORKSPACE_TRIGGER__ICON_SIZE_PX)

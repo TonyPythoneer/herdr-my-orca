@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Report exact SVG duplicates in the built delivery (dist/mods); never mutate source or live config."""
+import argparse
 import hashlib
 import json
 import sys
@@ -28,9 +29,12 @@ def audit(root):
 
 
 if __name__ == "__main__":
-    if not (DELIVERY / "mods").is_dir():
-        sys.exit(f"check:shared-assets: missing {DELIVERY / 'mods'}; run vp run deploy first")
-    report = audit(DELIVERY)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--root", type=Path, default=DELIVERY, help="delivery directory to audit")
+    root = parser.parse_args().root.resolve()
+    if not (root / "mods").is_dir():
+        sys.exit(f"check:shared-assets: missing {root / 'mods'}; run vp run deploy first")
+    report = audit(root)
     if not report["svg_files"]:
-        sys.exit(f"check:shared-assets: no SVG files under {DELIVERY / 'mods'}")
+        sys.exit(f"check:shared-assets: no SVG files under {root / 'mods'}")
     print(json.dumps(report, indent=2))

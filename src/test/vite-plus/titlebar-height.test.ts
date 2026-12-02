@@ -75,9 +75,23 @@ it("titlebar check fails when the delivered layouts are absent", () => {
   }
 });
 
+it("titlebar check fails unless exactly one layout is delivered", () => {
+  const dir = mkdtempSync(join(tmpdir(), "orca-titlebar-count-"));
+  try {
+    mkdirSync(join(dir, "layouts"));
+    writeFileSync(join(dir, "layouts", "a.json"), "{}");
+    writeFileSync(join(dir, "layouts", "b.json"), "{}");
+    const result = spawnSync("python3", [script, "--root", dir, "--check"], { encoding: "utf8" });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /expected exactly one layout in .* found 2/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 it("tab padding only covers traffic lights that overlap the tab bar", () => {
   const source = readFileSync(
-    new URL("../../../dist/mods/orca-header/main.js", import.meta.url),
+    new URL("../../../.vite/typed/mods/orca-header/main.js", import.meta.url),
     "utf8",
   );
   const expression = source.match(

@@ -1,7 +1,7 @@
 {
   "two panes, target given": {
     "rows": "cbfa3646d9ea08b6033bf198883d27bbe8edc083",
-    "render": "d81f544220d618552edc9dc6cf617fc3afc49d73",
+    "render": "a599f03670a44d603a16662537687076c7dc98ac",
     "keys": "6035d99899e1d5de1a7654f107de34389f16b63c",
     "choose": "ce55eca5b7df41d2c6b08e497401843c5ea72330",
     "hover": "f765463c60e72ccc2207774316a9e42a358566af",
@@ -9,7 +9,7 @@
   },
   "two panes, zoomed focus": {
     "rows": "d50693ac575bdd885ce1d1265698660536597653",
-    "render": "3bf169249b408ee3c052f0e4d66d224f7f991a8b",
+    "render": "47ca9c2ec24a11585a368e0a5e288067b110762b",
     "keys": "f0db1e7fea3377f8a7a3da85167fc8e4b9de2eb9",
     "choose": "6f9b25612ebf85bd37f06f73e34658a2bf90b6ad",
     "hover": "f765463c60e72ccc2207774316a9e42a358566af",
@@ -17,7 +17,7 @@
   },
   "one pane": {
     "rows": "0995c227f2f255198e6af061d00340339d0d6170",
-    "render": "714c1219f216841e6885fd3c4d3c936ba2b154b2",
+    "render": "b3f41215e0c58936024593bc47ac5b26c8ae5609",
     "keys": "9706c9dda8316ffd9ecd10aec24050cfea171183",
     "choose": "ba1171940004642a69eb59fc975e27a63038f28f",
     "hover": "e83537b1a1f15130ccb6fa15bc7aa858e96d14bb",
@@ -25,7 +25,7 @@
   },
   "unknown target falls back to focus": {
     "rows": "cbfa3646d9ea08b6033bf198883d27bbe8edc083",
-    "render": "113aaa5444ab42e545a58ae7162bbabd9f2e41e9",
+    "render": "88a58b1237096dee8cad60f782a822a867d750dc",
     "keys": "6035d99899e1d5de1a7654f107de34389f16b63c",
     "choose": "ce55eca5b7df41d2c6b08e497401843c5ea72330",
     "hover": "f765463c60e72ccc2207774316a9e42a358566af",
@@ -33,7 +33,7 @@
   },
   "no focus, no target": {
     "rows": "cbfa3646d9ea08b6033bf198883d27bbe8edc083",
-    "render": "d81f544220d618552edc9dc6cf617fc3afc49d73",
+    "render": "a599f03670a44d603a16662537687076c7dc98ac",
     "keys": "f235f1efcb1edbfc86dd58198aebccfec2281321",
     "choose": "4f9124b5551db1457557358145a9d09fcc313638",
     "hover": "f765463c60e72ccc2207774316a9e42a358566af",
@@ -41,7 +41,7 @@
   },
   "no panes": {
     "rows": "0995c227f2f255198e6af061d00340339d0d6170",
-    "render": "714c1219f216841e6885fd3c4d3c936ba2b154b2",
+    "render": "b3f41215e0c58936024593bc47ac5b26c8ae5609",
     "keys": "7868ce3e19b2fe05178263627ba997de9a80dbe0",
     "choose": "35437f475f110a839c26e6c87d303ed9b3d94b85",
     "hover": "e83537b1a1f15130ccb6fa15bc7aa858e96d14bb",
@@ -49,7 +49,7 @@
   },
   "panes unavailable": {
     "rows": "0995c227f2f255198e6af061d00340339d0d6170",
-    "render": "714c1219f216841e6885fd3c4d3c936ba2b154b2",
+    "render": "b3f41215e0c58936024593bc47ac5b26c8ae5609",
     "keys": "99975820acf5c9369b63df0a5559ff759fa8352b",
     "choose": "3b21301b4fd5372b839a3946eff551dbd01d87bd",
     "hover": "e83537b1a1f15130ccb6fa15bc7aa858e96d14bb",

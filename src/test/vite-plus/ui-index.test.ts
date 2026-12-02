@@ -178,7 +178,7 @@ it("discovers imports and test paths without generated output or legacy maps", a
       JSON.stringify({
         entries: [
           {
-            mod: "MOD__ORCA_HEADER_ID",
+            mod: "MOD__HEADER_ID",
             file: "main.js",
             source: "src/declarative-ui/definitions/demo/main.ts",
           },
@@ -327,7 +327,7 @@ it("a source-only fixture excludes generated output and reports unresolved dynam
       JSON.stringify({
         entries: [
           {
-            mod: "MOD__ORCA_HEADER_ID",
+            mod: "MOD__HEADER_ID",
             file: "main.js",
             source: "src/declarative-ui/definitions/demo/main.ts",
           },
@@ -614,7 +614,7 @@ it("a source no build entry imports has no consumer, and an imported one names i
       JSON.stringify({
         entries: [
           {
-            mod: "MOD__ORCA_HEADER_ID",
+            mod: "MOD__HEADER_ID",
             file: "main.js",
             source: "src/declarative-ui/definitions/demo/main.ts",
           },

@@ -54,7 +54,7 @@ const inventory: { agents: AgentListRow[]; unofficial: AgentListRow[] } = {
     {
       key: "freebuff",
       name: "FreeBuff CLI",
-      icon: "mods/orca-assets/freebuff--orca-tab-dropdown.png",
+      icon: "mods/orca-assets/freebuff--tab-dropdown.png",
       installed: true,
       enabled: false,
     },

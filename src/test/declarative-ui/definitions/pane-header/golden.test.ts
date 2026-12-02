@@ -175,7 +175,7 @@ const SCENARIOS: Array<[string, ScenarioOptions]> = [
   ],
 ];
 
-const GOLDEN: string = "118092474bbaa209c4c400ae4364cfc90871094df89c0af8f1cf79cb8f04a003";
+const GOLDEN: string = "6d277166d95bb1f03e121d2c082858ebf7545ff6a847431d55bde783c9030fec";
 
 it("golden render over the pane header and popup states", () => {
   const text = SCENARIOS.map(([name, options]) =>

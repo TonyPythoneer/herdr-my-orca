@@ -1,8 +1,8 @@
 import {
-  PRODUCT_ASSET__CHEVRON_LEFT_ORCA_AGENT_SETTINGS_SVG,
+  PRODUCT_ASSET__CHEVRON_LEFT_AGENT_SETTINGS_SVG,
   PRODUCT_ASSET__CLAUDE_SVG,
   PRODUCT_ASSET__CLOCK_SVG,
-  PRODUCT_ASSET__CODEX_ORCA_STATUS_BAR_SVG,
+  PRODUCT_ASSET__CODEX_STATUS_BAR_SVG,
 } from "../../../config/definitions/product-assets.js";
 import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands.js";
 import {
@@ -178,7 +178,7 @@ const PROVIDER_LABEL = TASK_PROVIDER_LABELS;
 
 const TASK_AGENT_LOGO_ICON_PATHS = {
   [AGENT.claude]: PRODUCT_ASSET__CLAUDE_SVG,
-  [AGENT.codex]: PRODUCT_ASSET__CODEX_ORCA_STATUS_BAR_SVG,
+  [AGENT.codex]: PRODUCT_ASSET__CODEX_STATUS_BAR_SVG,
 } as const;
 const CLOCK_ICON_PATH = PRODUCT_ASSET__CLOCK_SVG;
 
@@ -544,7 +544,7 @@ export default class Tasks extends View {
         IconButton(
           TASKS__BACK_BUTTON_ID,
           "Back to terminals",
-          svg(PRODUCT_ASSET__CHEVRON_LEFT_ORCA_AGENT_SETTINGS_SVG).size(TASKS__BACK_ICON_SIZE_PX),
+          svg(PRODUCT_ASSET__CHEVRON_LEFT_AGENT_SETTINGS_SVG).size(TASKS__BACK_ICON_SIZE_PX),
           {
             t,
             size: TASKS__BACK_BUTTON_SIZE_PX,

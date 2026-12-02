@@ -104,7 +104,8 @@
   - When delivery resource paths are resolved
   - Then each required asset exists, retains applicable licenses and has a single source owner
 
-- [x] Configurable mod namespace
+- [ ] Configurable mod namespace
+  - Maintainer decision 2026-12-02: superseded by static naming configuration. Replacement acceptance: Changing the canonical static application name and prefix produces consistently named delivery outputs through the same build pipeline.
   - Given two distinct supported product identities
   - When native entries, metadata and assets are built for each
   - Then every product-owned mod, custom command and asset reference resolves within its selected namespace, default identities remain compatible and no conflicting or dangling references exist

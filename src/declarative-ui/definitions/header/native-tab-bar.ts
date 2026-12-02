@@ -1,5 +1,5 @@
 import {
-  PRODUCT_ASSET__CHEVRON_LEFT_ORCA_HEADER_SVG,
+  PRODUCT_ASSET__CHEVRON_LEFT_HEADER_SVG,
   PRODUCT_ASSET__WIN_CLOSE_SVG,
   PRODUCT_ASSET__WIN_MAX_SVG,
   PRODUCT_ASSET__WIN_MIN_SVG,
@@ -162,7 +162,7 @@ import {
   settingsStabilized,
   sidebarPlan,
 } from "../../../composables/sidebar-visibility/sidebar-plan.js";
-import { MOD__ORCA_HEADER_ID } from "../../../config/definitions/mod-ids.js";
+import { MOD__HEADER_ID } from "../../../config/definitions/mod-ids.js";
 
 type SidebarVisibilityControllers = {
   sidebar: SidebarVisibilityController;
@@ -747,7 +747,7 @@ export default class Tabs extends View {
   }
 
   applyTabAction(cx: AsyncContext): void {
-    const action = shared(`${MOD__ORCA_HEADER_ID}.action`) as
+    const action = shared(`${MOD__HEADER_ID}.action`) as
       | {
           kind?: string;
           tab?: string;
@@ -758,7 +758,7 @@ export default class Tabs extends View {
       | null
       | undefined;
     if (action && typeof action === "object") {
-      setShared(`${MOD__ORCA_HEADER_ID}.action`, null);
+      setShared(`${MOD__HEADER_ID}.action`, null);
       if (action.kind === "move-tab-split" && action.tab && action.direction) {
         moveTabToSplit(action.tab, action.direction, cx, undefined);
       } else if (action.kind === "unsplit-to-tab" && (action.terminal || action.pane)) {
@@ -829,11 +829,11 @@ export default class Tabs extends View {
   }
 
   releaseTabBar(cx: AsyncContext): void {
-    const paneDrag = shared(`${MOD__ORCA_HEADER_ID}.pane-drag`) as
+    const paneDrag = shared(`${MOD__HEADER_ID}.pane-drag`) as
       | { active?: boolean; terminal?: string | null; pane?: string | null }
       | undefined;
     if (paneDrag?.active) {
-      setShared(`${MOD__ORCA_HEADER_ID}.pane-drag`, null);
+      setShared(`${MOD__HEADER_ID}.pane-drag`, null);
       unsplitPaneToTab(paneDrag.terminal, cx, paneDrag.pane);
       cx.notify();
       return;
@@ -1155,9 +1155,7 @@ export default class Tabs extends View {
       .on_click((_e, eventCx) => {
         this.returnToApp(eventCx);
       })
-      .child(
-        svg(PRODUCT_ASSET__CHEVRON_LEFT_ORCA_HEADER_SVG).size(TAB_BAR__SETTINGS_BACK_ICON_SIZE_PX),
-      )
+      .child(svg(PRODUCT_ASSET__CHEVRON_LEFT_HEADER_SVG).size(TAB_BAR__SETTINGS_BACK_ICON_SIZE_PX))
       .child(div().text_size(TAB_BAR__SETTINGS_BACK_TEXT_SIZE_PX).child("Back to app"));
   }
 
@@ -1270,7 +1268,7 @@ export default class Tabs extends View {
       rightSidebar,
       zoomK,
       w,
-      paneDrag: shared(`${MOD__ORCA_HEADER_ID}.pane-drag`) as Frame["paneDrag"],
+      paneDrag: shared(`${MOD__HEADER_ID}.pane-drag`) as Frame["paneDrag"],
       shown,
       space: space as SpaceInfo,
       geometry,

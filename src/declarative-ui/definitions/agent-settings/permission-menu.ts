@@ -1,7 +1,7 @@
 import {
   PRODUCT_ASSET_PREFIX__AGENT_SETTINGS,
   PRODUCT_ASSET_PREFIX__ASSETS,
-  PRODUCT_ASSET__CHEVRON_DOWN_ORCA_AGENT_SETTINGS_SVG,
+  PRODUCT_ASSET__CHEVRON_DOWN_AGENT_SETTINGS_SVG,
 } from "../../../config/definitions/product-assets.js";
 import { div, svg, type Color, type Context, type NativeElement } from "gpui-kit";
 import {
@@ -346,10 +346,7 @@ export function permissionSelect(spec: PermissionSelectSpec, t: PartsTheme): Nat
     )
     .child(div().text_size(12).font_medium().text_color(textColor).child(spec.label))
     .child(
-      svg(PRODUCT_ASSET__CHEVRON_DOWN_ORCA_AGENT_SETTINGS_SVG)
-        .size(12)
-        .flex_none()
-        .text_color(t.muted),
+      svg(PRODUCT_ASSET__CHEVRON_DOWN_AGENT_SETTINGS_SVG).size(12).flex_none().text_color(t.muted),
     );
   return Popover.new(`${AGENT_SETTINGS__PERMISSION_POPOVER_ID_PREFIX}${spec.id}`)
     .open(spec.open)
