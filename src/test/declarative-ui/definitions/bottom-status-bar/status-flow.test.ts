@@ -494,70 +494,6 @@ test("a detail bucket without a label renders the legacy undefined child", () =>
   assert.ok(treeOf(view.render()).includes('["child",[null]]'));
 });
 
-test("the gateway usage reads the event log and draws its request counts", async () => {
-  resetHost({
-    readText: async (path) =>
-      path.endsWith("events.jsonl")
-        ? JSON.stringify({
-            version: 1,
-            kind: "attempt",
-            provider: "openai",
-            model: "m",
-            id: "1",
-            timestamp: Date.now(),
-          })
-        : null,
-  });
-  const view = new Status();
-  const jobs: Array<(cx: Cx) => unknown> = [];
-  view.usage.refreshGatewayUsage(fakeCx({ spawn: (job) => jobs.push(job) }));
-  const [job] = jobs;
-  assert.ok(job);
-  await job(fakeCx());
-  assert.equal(view.usage.gatewayRefreshing, false);
-  assert.ok(treeOf(view.render()).includes("1 req 1h"));
-});
-
-test("the gateway job keeps the previous observation when no log exists", async () => {
-  resetHost();
-  const view = new Status();
-  view.usage.gatewayUsage = [reading({ provider: "kept" })];
-  const jobs: Array<(cx: Cx) => unknown> = [];
-  view.usage.refreshGatewayUsage(fakeCx({ spawn: (job) => jobs.push(job) }));
-  const [job] = jobs;
-  assert.ok(job);
-  await job(fakeCx());
-  assert.deepEqual(
-    view.usage.gatewayUsage.map((r) => r.provider),
-    ["kept"],
-  );
-});
-
-test("the gateway job swallows a failed read and still clears its in-flight flag", async () => {
-  resetHost({
-    readText: () => {
-      throw Error("disk gone");
-    },
-  });
-  const view = new Status();
-  const jobs: Array<(cx: Cx) => unknown> = [];
-  view.usage.refreshGatewayUsage(fakeCx({ spawn: (job) => jobs.push(job) }));
-  const [job] = jobs;
-  assert.ok(job);
-  await job(fakeCx());
-  assert.equal(view.usage.gatewayRefreshing, false);
-});
-
-test("a second gateway refresh while one is in flight does nothing", () => {
-  resetHost();
-  const view = new Status();
-  const jobs: Array<(cx: Cx) => unknown> = [];
-  const cx = fakeCx({ spawn: (job) => jobs.push(job) });
-  view.usage.refreshGatewayUsage(cx);
-  view.usage.refreshGatewayUsage(cx);
-  assert.equal(jobs.length, 1);
-});
-
 test("follow ticks do nothing without an agent pane or while a poll is in flight", () => {
   resetHost();
   const view = new Status();
@@ -576,10 +512,13 @@ test("a folder watch that closes or has no folder leaves the timer to refresh", 
   resetHost();
   const jobs: Array<(cx: Cx) => unknown> = [];
   const refreshed: number[] = [];
-  watchUsageFolders(fakeCx({ spawn: (job) => jobs.push(job) }), () => refreshed.push(1));
+  const stop = watchUsageFolders(fakeCx({ spawn: (job) => jobs.push(job) }), () =>
+    refreshed.push(1),
+  );
   assert.equal(jobs.length, 3);
   await jobs[0](fakeCx());
   assert.deepEqual(refreshed, []);
+  stop();
 });
 
 test("the Antigravity error chip is hidden and a plain provider gets its letter", () => {
@@ -685,35 +624,16 @@ test("closing status polling cancels pending watches and suppresses late refresh
     refreshed.push(args);
   };
   view.init({}, cx);
-  const watches = jobs.slice(1, 4).map((job) => job(cx));
+  const watches = jobs.slice(0, 3).map((job) => job(cx));
   assert.equal(releases.length, 3);
   view.close();
   view.close();
   assert.equal(cancelled, 3);
-  assert.equal(timersCancelled, 3);
+  assert.equal(timersCancelled, 2);
   for (const release of releases) release();
   await Promise.all(watches);
   for (const tick of timers) tick(cx);
   assert.deepEqual(refreshed, [[cx, undefined]]);
-});
-
-test("closing status polling discards an old gateway result without notifying the view", async () => {
-  resetHost();
-  const view = new Status();
-  const jobs: Array<(cx: Cx) => unknown> = [];
-  let notifications = 0;
-  const cx = fakeCx({
-    spawn: (job) => jobs.push(job),
-    notify: () => {
-      notifications++;
-    },
-  });
-  view.usage.refreshGatewayUsage(cx);
-  view.close();
-  await jobs[0](cx);
-  assert.equal(notifications, 0);
-  assert.deepEqual(view.usage.gatewayUsage, []);
-  assert.equal(view.usage.gatewayRefreshing, false);
 });
 
 test("closing worktree follow prevents stale polling from moving a terminal", async () => {
@@ -748,6 +668,5 @@ test("closed usage coordinator cannot start another refresh from a stale control
   const cx = fakeCx({ spawn: (job) => jobs.push(job) });
   view.close();
   view.usage.refreshUsage(cx, true);
-  view.usage.refreshGatewayUsage(cx);
   assert.equal(jobs.length, 0);
 });

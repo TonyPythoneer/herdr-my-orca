@@ -77,11 +77,8 @@ function providerRank(provider: string): number {
   return index === -1 ? PROVIDER_ORDER.length : index;
 }
 
-export function visibleUsageReadings(
-  readings: UsageReading[] | null,
-  gateway: UsageReading[],
-): UsageReading[] {
-  return [...(readings ?? []), ...gateway]
+export function visibleUsageReadings(readings: UsageReading[] | null): UsageReading[] {
+  return [...(readings ?? [])]
     .filter(
       (reading) =>
         reading.text ||

@@ -144,13 +144,8 @@ test("launchArgv wraps Codex for oMLX and keeps the flag order from the design",
     'model_providers.omlx.env_key="OMLX_API_KEY"',
   ]);
   assert.equal(argv.filter((part) => part.includes("apiKey=") || part.startsWith("sk-")).length, 0);
-  assert.ok(
-    WRAPPER.includes("$1") &&
-      WRAPPER.includes("$2") &&
-      WRAPPER.includes("$3") &&
-      WRAPPER.includes('"$@"') &&
-      WRAPPER.includes("shift 3"),
-  );
+  assert.ok(WRAPPER.includes("$1") && WRAPPER.includes('"$@"') && WRAPPER.includes("shift 3"));
+  assert.equal(WRAPPER.includes("python"), false);
   assert.equal(OMLX, "omlx");
 });
 

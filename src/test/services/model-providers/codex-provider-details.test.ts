@@ -332,43 +332,34 @@ test("provider files reject malformed shapes and writes always clean private sta
 
   const calls = [];
   const writes = [];
-  const home = "/app";
   const exec = async (command, args) => {
     calls.push([command, args]);
-    if (command === "mktemp") return { code: 0, stdout: `${home}/.provider-write.test\n` };
-    if (command === "chmod" || command === "rm" || command === "python3")
-      return { code: 0, stdout: "", stderr: "" };
-    throw new Error(`unexpected command: ${command}`);
+    return { code: 0, stdout: "", stderr: "" };
   };
   await writeProviderFile(
-    { appHome: home, exec, writeTextFile: async (...args) => writes.push(args) },
+    { appHome: "/app", exec, writeTextFile: async (...args) => writes.push(args) },
     '{"local":{}}\n',
     '{"old":{}}\n',
   );
-  assert.deepEqual(
-    writes.map(([path]) => path),
-    [`${home}/.provider-write.test/model-providers.json`, `${home}/.provider-write.test/expected`],
-  );
-  assert.equal(calls.filter(([command]) => command === "chmod").length, 3);
-  assert.deepEqual(calls.at(-1), ["rm", ["-rf", `${home}/.provider-write.test`]]);
+  assert.deepEqual(writes, [["/app/model-providers.json", '{"local":{}}\n', '{"old":{}}\n']]);
+  assert.deepEqual(calls, [
+    ["chmod", ["600", "/app/model-providers.json"]],
+    ["chmod", ["600", "/app/model-providers.json"]],
+  ]);
 
-  const failed = async (command, args) =>
-    command === "mktemp"
-      ? { code: 0, stdout: `${home}/.provider-write.failed` }
-      : command === "chmod"
-        ? { code: 1, stdout: "" }
-        : { code: 0, stdout: "" };
   await assert.rejects(
     writeProviderFile(
       {
-        appHome: home,
-        exec: failed,
-        writeTextFile: async () => assert.fail("should fail before writing"),
+        appHome: "/app",
+        exec: async () => ({ code: 0, stdout: "" }),
+        writeTextFile: async () => {
+          throw new Error("stale snapshot");
+        },
       },
       "{}",
-      null,
+      "old",
     ),
-    /secure provider staging directory/,
+    /changed or could not be installed/,
   );
 });
 
@@ -489,16 +480,4 @@ test("judgeModels: empty models list returns empty error", () => {
 test("judgeModels: models with no modelInfo returns ok without modelInfo", () => {
   const result = judgeModels(200, JSON.stringify({ data: [{ id: "m1" }] }));
   assert.deepEqual(result, { ok: true, models: ["m1"] });
-});
-
-test("writeProviderFile rejects invalid mktemp directory", async () => {
-  const home = "/app";
-  const exec = async (command, args) => {
-    if (command === "mktemp") return { code: 1, stdout: "", stderr: "failed" };
-    return { code: 0, stdout: "", stderr: "" };
-  };
-  await assert.rejects(
-    writeProviderFile({ appHome: home, exec, writeTextFile: async () => null }, "{}"),
-    /Could not create private provider staging directory/,
-  );
 });

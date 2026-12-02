@@ -79,9 +79,7 @@ it("canonical providers launch local models safely and clean up provider writes"
   const home = "/app";
   const exec = async (command: string, args: string[]) => {
     calls.push([command, args]);
-    return command === "mktemp"
-      ? { code: 0, stdout: `${home}/.provider-write.copy\n` }
-      : { code: 0, stdout: "", stderr: "" };
+    return { code: 0, stdout: "", stderr: "" };
   };
   await api.writeProviderFile(
     {
@@ -94,28 +92,19 @@ it("canonical providers launch local models safely and clean up provider writes"
     '{"m":{}}\n',
     null,
   );
-  assert.deepEqual(
-    writes.map(([file]) => file),
-    [`${home}/.provider-write.copy/model-providers.json`],
-  );
-  assert.deepEqual(calls.at(-1), ["rm", ["-rf", `${home}/.provider-write.copy`]]);
-
-  const conflictCalls: unknown[][] = [];
-  const conflict = async (command: string, args: string[]) => {
-    conflictCalls.push([command, args]);
-    return command === "mktemp"
-      ? { code: 0, stdout: `${home}/.provider-write.conflict` }
-      : command === "python3"
-        ? { code: 1, stdout: "provider file changed" }
-        : { code: 0, stdout: "" };
-  };
+  assert.deepEqual(writes, [[`${home}/model-providers.json`, '{"m":{}}\n', null]]);
   await assert.rejects(
     api.writeProviderFile(
-      { appHome: () => home, exec: conflict, writeTextFile: async () => {} },
+      {
+        appHome: home,
+        exec,
+        writeTextFile: async () => {
+          throw new Error("stale snapshot");
+        },
+      },
       "{}",
       "old",
     ),
     /changed or could not be installed/,
   );
-  assert.deepEqual(conflictCalls.at(-1), ["rm", ["-rf", `${home}/.provider-write.conflict`]]);
 });

@@ -78,11 +78,8 @@ jobs:
         run: |
           export HOME="$(mktemp -d)" HERDR_APP_HOME="$(mktemp -d)"
           vp test run src/test --coverage
-      - name: Python tests (no GUI, no LiteLLM install, no network)
-        run: |
-          python3 -m unittest discover -s .github/scripts -p 'test_*.py'
-          vp run test:litellm-remote-health
-          vp run test:litellm-quickstart
+      - name: CI script tests (no GUI, no network)
+        run: vp test run .github/scripts
       - name: Ensure tests did not modify tracked files
         run: git diff --exit-code
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -127,7 +124,7 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: python3 .github/scripts/coverage_comment.py coverage/coverage-summary.json "$RUNNER_TEMP/baseline/coverage-summary.json" --base-sha "$BASE_SHA" --head-sha "$HEAD_SHA" > "$RUNNER_TEMP/coverage-comment.md"
+        run: vpx .github/scripts/coverage-comment.ts coverage/coverage-summary.json "$RUNNER_TEMP/baseline/coverage-summary.json" --base-sha "$BASE_SHA" --head-sha "$HEAD_SHA" > "$RUNNER_TEMP/coverage-comment.md"
       - name: Upsert one coverage comment on the PR
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && hashFiles('coverage/coverage-summary.json') != ''
         continue-on-error: true
@@ -176,14 +173,7 @@ jobs:
           zip -qr "$GITHUB_WORKSPACE/herdr-my-orca.zip" .
           cd "$GITHUB_WORKSPACE"
           sha256sum herdr-my-orca.zip > herdr-my-orca.zip.sha256
-          python3 -I - <<'PY'
-          import hashlib, json, os, subprocess
-          zip_sha = hashlib.sha256(open("herdr-my-orca.zip", "rb").read()).hexdigest()
-          commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-          manifest = {"schema": 1, "commit": commit, "pr_head_sha": os.environ["PR_HEAD_SHA"] or None,
-                      "base_ref": os.environ["BASE_REF"] or None, "zip": "herdr-my-orca.zip", "zip_sha256": zip_sha}
-          json.dump(manifest, open("manifest.json", "w"), indent=2)
-          PY
+          vpx .github/scripts/write-manifest.ts
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: herdr-delivery-${{ github.event.pull_request.head.sha || github.sha }}

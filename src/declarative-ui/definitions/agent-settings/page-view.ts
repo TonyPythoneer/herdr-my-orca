@@ -4,18 +4,14 @@ import {
 } from "../../../config/definitions/product-assets.js";
 import { div, svg, image, type Color, type Context, type NativeElement } from "gpui-kit";
 import { SettingsToggleSwitch } from "../../extensions/settings-toggle-switch.js";
-import { Button, Link, v_flex, h_flex, Input, type InputState } from "gpui-base";
+import { Button, v_flex, h_flex, Input, type InputState } from "gpui-base";
 import { layout, settings, shared } from "herdr";
 import {
   PERMISSION_LABELS,
   type Permissions,
 } from "../../../services/agent-settings/permissions.js";
 import { defaultPermissionItems, permissionSelect } from "./permission-menu.js";
-import type {
-  GatewayLocalStatus,
-  GatewayQuickstartStatus,
-  LiteLLMStatus,
-} from "../../../services/agent-settings/litellm.js";
+import type { LiteLLMStatus } from "../../../services/agent-settings/litellm.js";
 import { permissionSummary } from "../../../services/agent-settings/permission-plan.js";
 import { timeLabel } from "../../../services/agent-settings/run-summary.js";
 import { badge, banner, empty, group, type PartsTheme } from "./parts.js";
@@ -32,13 +28,10 @@ import {
   AGENT_SETTINGS__LITELLM_API_HOST_FIELD_ID,
   AGENT_SETTINGS__LITELLM_API_KEY_FIELD_ID,
   AGENT_SETTINGS__LITELLM_EXISTING_MODE_BUTTON_ID,
-  AGENT_SETTINGS__LITELLM_MANAGED_MODE_BUTTON_ID,
   AGENT_SETTINGS__LITELLM_QUICKSTART_MODE_BUTTON_ID,
-  AGENT_SETTINGS__LITELLM_REFRESH_STATUS_BUTTON_ID,
   AGENT_SETTINGS__LITELLM_QUICKSTART_REFRESH_STATUS_BUTTON_ID,
   AGENT_SETTINGS__LITELLM_EXISTING_REFRESH_STATUS_BUTTON_ID,
   AGENT_SETTINGS__LITELLM_REPLACE_API_KEY_BUTTON_ID,
-  AGENT_SETTINGS__LITELLM_REPOSITORY_LINK_ID,
   AGENT_SETTINGS__LITELLM_SAVE_REMOTE_SETTINGS_BUTTON_ID,
   AGENT_SETTINGS__HERDR_ENVIRONMENT_CARD_ID,
   AGENT_SETTINGS__HERDR_ENVIRONMENT_TOGGLE_ID,
@@ -204,59 +197,8 @@ function gatewayKeyField(owner: AgentSettingsViewOwner, t: PartsTheme): NativeEl
     );
 }
 
-function runningGatewayHealth(
-  local: GatewayLocalStatus,
-  t: PartsTheme,
-): { text: string; color: Color } {
-  if (!local.healthy)
-    return { text: "Gateway process is running but its health check failed", color: t.blocked };
-  if (local.usable) return { text: "Healthy · Managed LiteLLM gateway", color: t.done };
-  return { text: "Managed LiteLLM gateway is running", color: t.blocked };
-}
-
-function installedGatewayHealth(
-  local: GatewayLocalStatus | undefined,
-  quickstart: GatewayQuickstartStatus | undefined,
-  t: PartsTheme,
-): { text: string; color: Color } {
-  if (quickstart?.usable)
-    return {
-      text: `Local LiteLLM Gateway is ready · ${quickstart.version ?? "version unknown"}; switch to Quickstart to use it`,
-      color: t.done,
-    };
-  if (quickstart?.installed)
-    return {
-      text: `litellm-gateway found at ${quickstart.cli}; the local service is not running`,
-      color: t.blocked,
-    };
-  if (local?.installed)
-    return { text: "Managed LiteLLM installation found but not ready", color: t.blocked };
-  if (local?.cli)
-    return {
-      text: `CLI found at ${local.cli}; managed installation is not usable`,
-      color: t.blocked,
-    };
-  return { text: "No managed LiteLLM CLI found", color: t.blocked };
-}
-
-function localGatewayHealth(
-  local: GatewayLocalStatus | undefined,
-  quickstart: GatewayQuickstartStatus | undefined,
-  t: PartsTheme,
-): { text: string; color: Color } {
-  if (local?.running) return runningGatewayHealth(local, t);
-  if (local?.usable)
-    return {
-      text: "Ready · Managed LiteLLM installation found; gateway starts on first launch",
-      color: t.muted,
-    };
-  return installedGatewayHealth(local, quickstart, t);
-}
 function gatewayHealth(owner: AgentSettingsViewOwner, t: PartsTheme) {
-  const local = owner.litellmStatus?.local;
-  const quickstart = local?.quickstart;
   const remote = owner.litellmStatus?.remote;
-  if (owner.litellmMode === "local") return localGatewayHealth(local, quickstart, t);
   if (remote?.healthy)
     return remote.models.length
       ? { text: `Reachable · ${remote.models.length} models available`, color: t.done }
@@ -341,18 +283,6 @@ function gatewayModeButtons(owner: AgentSettingsViewOwner, t: PartsTheme): Nativ
     .gap(6)
     .child(
       owner.button(
-        AGENT_SETTINGS__LITELLM_MANAGED_MODE_BUTTON_ID,
-        "Managed",
-        t,
-        (_event, cx) => owner.setLiteLLMMode("local", cx),
-        {
-          primary: owner.litellmMode === "local",
-          disabled: owner.litellmBusy || owner.litellmEnabled,
-        },
-      ),
-    )
-    .child(
-      owner.button(
         AGENT_SETTINGS__LITELLM_QUICKSTART_MODE_BUTTON_ID,
         "Quickstart",
         t,
@@ -374,62 +304,6 @@ function gatewayModeButtons(owner: AgentSettingsViewOwner, t: PartsTheme): Nativ
           disabled: owner.litellmBusy || owner.litellmEnabled,
         },
       ),
-    );
-}
-
-function gatewayLocalSection(
-  owner: AgentSettingsViewOwner,
-  t: PartsTheme,
-  local: GatewayLocalStatus | undefined,
-  health: { text: string; color: Color },
-): NativeElement {
-  return v_flex()
-    .gap(6)
-    .child(div().text_size(11).text_color(health.color).child(health.text))
-    .when(Boolean(local?.cli), (inner) =>
-      inner.child(
-        div()
-          .min_w(0)
-          .truncate()
-          .text_size(10)
-          .text_color(t.dim)
-          .child(local?.cli ?? ""),
-      ),
-    )
-    .when(Boolean(local) && !local?.cli, (inner) =>
-      inner.child(
-        div()
-          .text_size(10)
-          .line_height("15px")
-          .text_color(t.dim)
-          .child(
-            "Managed mode uses Herdr's managed CLI, not Docker. Choose Quickstart for a running local server, or Existing for another one.",
-          ),
-      ),
-    )
-    .child(
-      Link.new(AGENT_SETTINGS__LITELLM_REPOSITORY_LINK_ID)
-        .href("https://github.com/BerriAI/litellm")
-        .text_size(11)
-        .text_color(t.accent)
-        .underline()
-        .tooltip("Open the LiteLLM repository on GitHub")
-        .child("LiteLLM on GitHub ↗"),
-    )
-    .child(
-      h_flex()
-        .items_center()
-        .gap(8)
-        .child(
-          owner.button(
-            AGENT_SETTINGS__LITELLM_REFRESH_STATUS_BUTTON_ID,
-            owner.litellmBusy ? "Checking…" : "Check local LiteLLM",
-            t,
-            (_event, cx) => owner.refreshLiteLLMStatus(cx),
-            { height: 24, px: 8, color: t.muted, disabled: owner.litellmBusy },
-          ),
-        )
-        .child(div().text_size(10).text_color(t.dim).child(timeLabel(owner.litellmCheckedAt))),
     );
 }
 
@@ -582,7 +456,6 @@ function gatewayRemoteSection(
 
 export function gatewayCardView(owner: AgentSettingsViewOwner, t: PartsTheme): NativeElement {
   const on = owner.litellmEnabled;
-  const local = owner.litellmStatus?.local;
   const remote = owner.litellmStatus?.remote;
   const health = gatewayHealth(owner, t);
   return v_flex()
@@ -598,20 +471,6 @@ export function gatewayCardView(owner: AgentSettingsViewOwner, t: PartsTheme): N
     .child(gatewayModeButtons(owner, t))
     .when(on, (el) =>
       el.child(div().text_size(11).text_color(t.muted).child("Turn off LiteLLM to change mode.")),
-    )
-    .when(on && owner.litellmMode === "local" && Boolean(local) && !local?.usable, (el) =>
-      el.child(
-        div()
-          .text_size(11)
-          .line_height("16px")
-          .text_color(t.blocked)
-          .child(
-            "LiteLLM is on, but the managed gateway is not ready. New Model Provider launches will fail. If you use litellm-gateway, switch to Quickstart.",
-          ),
-      ),
-    )
-    .when(owner.litellmMode === "local", (el) =>
-      el.child(gatewayLocalSection(owner, t, local, health)),
     )
     .when(owner.litellmMode === "quickstart", (el) =>
       remote ? el.child(gatewayQuickstartSection(owner, t, remote, health, on)) : el,

@@ -328,7 +328,7 @@ export default class AgentManager extends View {
     this.providers = {};
     this.providersError = null;
     this.litellmEnabled = false;
-    this.litellmMode = "local";
+    this.litellmMode = "quickstart";
     this.litellmBusy = false;
     this.litellmError = null;
     this.litellmStatus = null;
@@ -1897,7 +1897,7 @@ export default class AgentManager extends View {
       this.litellmStatus = status;
       this.litellmEnabled = status.enabled === true;
       this.litellmMode =
-        status.mode === "remote" || status.mode === "quickstart" ? status.mode : "local";
+        status.mode === "remote" || status.mode === "quickstart" ? status.mode : "quickstart";
 
       this.litellmHasApiKey = status.mode === "remote" && status.hasApiKey === true;
       if (!this.litellmRemoteDirty && status.mode === "remote") {
@@ -2000,7 +2000,7 @@ export default class AgentManager extends View {
       const saved = await toggleLiteLLMGateway(!this.litellmEnabled);
       this.litellmEnabled = saved.enabled === true;
       this.litellmMode =
-        saved.mode === "remote" || saved.mode === "quickstart" ? saved.mode : "local";
+        saved.mode === "remote" || saved.mode === "quickstart" ? saved.mode : "quickstart";
     } catch (error) {
       this.litellmError = errorText(error) || "Could not save LiteLLM setting.";
     } finally {
@@ -2012,7 +2012,6 @@ export default class AgentManager extends View {
   litellmEnableError(): string | null {
     if (this.litellmEnabled) return null;
     if (this.litellmMode === "remote") return this.remoteEnableError();
-    if (this.litellmMode === "local") return this.localEnableError();
     if (this.litellmMode === "quickstart") return this.quickstartEnableError();
     return null;
   }
@@ -2025,13 +2024,6 @@ export default class AgentManager extends View {
     if (remote.models.length === 0)
       return "The existing server advertises no models. Add one before enabling it.";
     return null;
-  }
-
-  localEnableError(): string | null {
-    if (this.litellmStatus?.local?.usable) return null;
-    return this.litellmStatus?.local?.quickstart?.usable
-      ? "A local LiteLLM Gateway is running. Switch to Quickstart before enabling it."
-      : "Install or repair the pinned local LiteLLM version before enabling it.";
   }
 
   quickstartEnableError(): string | null {

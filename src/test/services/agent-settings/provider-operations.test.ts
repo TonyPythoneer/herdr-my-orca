@@ -12,7 +12,7 @@ type Globals = typeof globalThis & {
   __herdrExec?: () => Promise<never>;
 };
 const globals = globalThis as Globals;
-const PROVIDERS = "/home/app/model-providers.json";
+const PROVIDERS = "/home/model-providers.json";
 const files = new Map<string, string>();
 
 beforeEach(() => {
