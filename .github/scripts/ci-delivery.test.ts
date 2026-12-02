@@ -76,12 +76,12 @@ test("checks the actual archive checksum and the source SHA before extraction", 
   }
 });
 
-test("publishes an installable tree, keeps main history and restores the exact previous tree", () => {
+test("publishes an installable tree, keeps distribution history and restores the exact previous tree", () => {
   const root = mkdtempSync(join(tmpdir(), "ci-publish-"));
   try {
-    const repository = join(root, "main");
+    const repository = join(root, "distribution");
     mkdirSync(repository);
-    git(repository, "init", "--quiet", "--initial-branch=main");
+    git(repository, "init", "--quiet", "--initial-branch=distribution");
     writeFileSync(join(repository, "legacy.ts"), "old source");
     git(repository, "add", "legacy.ts");
     git(
@@ -113,7 +113,7 @@ test("publishes an installable tree, keeps main history and restores the exact p
         execFileSync("git", ["show", `${first}:${name}`], { cwd: repository, encoding: "utf8" }),
       ).toBe(bytes);
     expect(git(repository, "ls-tree", first, "mods/orca-example/helper.sh")).toMatch(/^100755 /);
-    git(repository, "update-ref", "refs/heads/main", first, legacy);
+    git(repository, "update-ref", "refs/heads/distribution", first, legacy);
 
     const nextSource = "b".repeat(40);
     const upgraded = { ...runtime, [bundledEntry]: "export const version = 2;" };
@@ -126,14 +126,14 @@ test("publishes an installable tree, keeps main history and restores the exact p
       },
       2,
     );
-    git(repository, "update-ref", "refs/heads/main", second, first);
+    git(repository, "update-ref", "refs/heads/distribution", second, first);
     expect(git(repository, "show", `HEAD:${bundledEntry}`)).toBe(upgraded[bundledEntry]);
     const restored = prepareRelease(repository, { rollback: first }, 3);
     expect(git(repository, "rev-parse", `${restored}^`)).toBe(second);
     expect(git(repository, "rev-parse", `${restored}^{tree}`)).toBe(
       git(repository, "rev-parse", `${first}^{tree}`),
     );
-    git(repository, "update-ref", "refs/heads/main", restored, second);
+    git(repository, "update-ref", "refs/heads/distribution", restored, second);
     expect(git(repository, "show", `HEAD:${bundledEntry}`)).toBe(runtime[bundledEntry]);
     expect(() => prepareRelease(repository, { rollback: second }, 2)).toThrow(/newer distribution/);
   } finally {

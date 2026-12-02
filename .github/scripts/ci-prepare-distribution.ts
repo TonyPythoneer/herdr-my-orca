@@ -42,7 +42,10 @@ export function prepareRelease(repository: string, release: Release, runNumber: 
     const { rollback } = release;
     assert.ok(SHA.test(rollback), "expected a full published commit SHA");
     const history = git(repository, "rev-list", "--first-parent", parent).split("\n");
-    assert.ok(history.includes(rollback), "rollback must name a commit on main's release history");
+    assert.ok(
+      history.includes(rollback),
+      "rollback must name a commit on the distribution release history",
+    );
     checkReleaseManifest(JSON.parse(git(repository, "show", `${rollback}:${RELEASE_METADATA}`)));
     tree = git(repository, "rev-parse", `${rollback}^{tree}`);
     message = `Restore verified Herdr distribution ${rollback}`;
@@ -89,7 +92,7 @@ export function prepareRelease(repository: string, release: Release, runNumber: 
 
 if (import.meta.main) {
   const [mode, repository, artifactOrCommit, destination, source] = process.argv.slice(2);
-  assert.ok(repository && artifactOrCommit, "expected a main checkout and a delivery");
+  assert.ok(repository && artifactOrCommit, "expected a distribution checkout and a delivery");
   const runNumber = Number(process.env.GITHUB_RUN_NUMBER);
   if (mode === "rollback" && !destination)
     console.log(prepareRelease(repository, { rollback: artifactOrCommit }, runNumber));
@@ -99,6 +102,6 @@ if (import.meta.main) {
     );
   else
     throw new Error(
-      "usage: ci-prepare-distribution.ts publish <main repo> <artifact> <new directory> <source SHA> | rollback <main repo> <published SHA>",
+      "usage: ci-prepare-distribution.ts publish <distribution repo> <artifact> <new directory> <source SHA> | rollback <distribution repo> <published SHA>",
     );
 }
