@@ -33,12 +33,15 @@ items. Times are from one machine, so compare medians, not single runs.
 | Wall time with coverage, median of 3    | 15.30s               | 13.45s               |
 | Line / branch coverage                  | 89.37% / 80.33%      | 89.37% / 80.33%      |
 | Shuffle failures, seeds 11/2026/90210   | 2 / 0 / 2            | 0 / 0 / 0            |
-| Slowest JSON file (includes queue time) | source-control 8.80s | source-control 2.93s |
+| Slowest JSON file (includes queue time) | source-control 8.80s | source-control 1.98s |
 
-The wall-time drop is larger than anything in the diff. An A/B run that
-reverted the only timing candidate (async `push-target` tests) was 7.00s,
-slightly faster than the 7.25s with it, so the drop is machine/cache variance,
-not a measured code win. Do not claim it as an optimization.
+The suite times above come from a host under load average ~26; earlier runs
+of the same tree ranged from 6.88s to 8.30s without coverage and 13.45s to
+17.01s with it, a spread larger than the diff. An A/B run that reverted the
+only timing candidate (async `push-target` tests) was 7.00s, slightly faster
+than the 7.25s with it, so suite-level deltas are machine variance, not a
+measured win. The per-file numbers in remaining-work items 3 and 4 are the
+evidence for those two changes.
 
 ## How the expectation tables were made
 
@@ -57,8 +60,8 @@ Status after the 2026-12-02 follow-up:
 
 1. **Done: order-dependent tests.** `resetHost()` did not reset `world.hc`, so a test that changed the foreground-cwd stub leaked into the next. `agents-flow` leaked `host.agents` and the `globalThis` mocks between cases. `host.ts` now resets `hc`; `agents-flow.test.ts` clears its hoisted host and globals in `beforeEach`. All three shuffle seeds pass.
 2. **Measured, no change: coverage overhead.** Per file with `--coverage`: agent-config-view 2.33s, git-matrix 1.07s. Reusing one world per open state (30 -> 6 worlds per world name) left the targeted test at 1.45s, so it was reverted. The extra ~1.5s is coverage instrumentation, not per-case fixture setup.
-3. **Attempted, reverted: `source-control/behavior.test.ts`.** Caching the mocked module after the first import cut the file from 1.43s to about 0.72s but failed 19 tests on shared `TextareaState` and dialog state; reverted. A render/flow split still needs the harness moved to a non-test module and the lint issues above fixed. Per-file time is 1.43s, so the measured upside was too small for that risk.
-4. **Attempted, reverted: real-git async.** `push-target` and `push-target-lease` were converted to async `execFile` and `test.concurrent`. Full-suite A/B: sync 7.00s median, async 7.25s, so it was reverted. `worktrees/create` and `worktree-dialog/switch` cannot be made concurrent safely because both use one hoisted `host.runs`/`host.exec`; each case would need its own host.
+3. **Done: `source-control/behavior.test.ts`.** The mocked module is imported once; every host and state binding forwards through `currentScope()` to the running case. This keeps fresh per-test scope without `vi.resetModules()`. 155/155 pass under seeds 11, 2026 and 90210. Per file: 1.43s -> 1.01s without coverage, 2.73s -> 1.94s with coverage. A future `test.concurrent` in this file would race `activeScope`; keep it sequential.
+4. **Partial: `worktrees/create` converted, `switch` not.** `create.test.ts` now uses async `execFile` and `test.concurrent`; the hoisted run log is append-only and each case filters by its unique checkout folder. 4/4 pass under all three seeds; 0.74s -> 0.28s. `worktree-dialog/switch.test.ts` still shares mutable `host.props`/`spaces`/`agents`, so it stays sequential. `push-target`/`lease` async conversion was measured and reverted (sync 7.00s vs async 7.25s).
 5. **Reviewed, no change.** `agent-launch-options` is already grouped by behavior and `repository-status` has three focused cases. Neither has repeated assertions that a table would make clearer, and no conversion had a measurable effect. `argv`, `new-tab-menu/models` and `ui-preview` keep their existing constraints.
 6. **Not changed.** No reviewer objected to the table sizes. Trimming rows without dropping assertions remains optional.
 
@@ -69,12 +72,13 @@ Status after the 2026-12-02 follow-up:
 3. **Exact render coverage was lost with the goldens.** Besides the 80 assertions fixed here, several migrated tests still check only structure (`typeof`, length or "has rows"). Examples: the new-tab-menu render tests, `header/render.test.ts`, `pane-header/render.test.ts`, and `services/agent-launch/render.test.ts` and `argv.test.ts`. A wrong label or layout in those surfaces would not fail a test.
 4. **The threads pool behaves differently from forks.** In a worker thread, `os.homedir()` ignores a test's `process.env.HOME`, and `process.chdir` throws. `titlebar-height.ts` now reads `process.env.HOME` first. Any new code or test that relies on `homedir()` or `chdir` can silently touch the real home directory. Before that fix, a threads run rewrote three fields of the live layout `~/.config/herdr-app/layouts/orca.json` (titlebar row heights, `titlebar`, `traffic_lights`). The file now equals the repo layout, but the original values of those fields could not be recovered.
 5. **Concurrent real-git tests compete for CPU.** `remove`, `diff-data` and `discard-snapshot` now start several git processes at once. On a loaded CI runner they could approach the 30s test timeout. Each case owns and removes its own temporary directory.
-6. **Coverage runs remain slower and noisy.** The follow-up median was 13.45s against a 6.88s no-coverage baseline, and repeated runs swing by more than 1s. The measured cause is instrumentation, not fixture setup (remaining-work item 2).
+6. **Coverage runs remain slower and noisy.** The final medians were 15.66s against 7.25s, and repeats swing by more than 1.5s. The measured cause is instrumentation, not fixture setup (remaining-work item 2).
 7. **The ui-preview step limit is a bound, not a proof.** Preview capture stops after 50 host steps. Output was identical with a limit of 1,000 for the current catalog only. A future surface with a longer finite chain would be captured half-loaded without a failure. Raise the limit or report exhaustion if that happens.
 8. **Local tooling was repaired by hand.** In the main checkout `/Users/tonyyang/git/herdr-my-orca`, four `node_modules` symlinks pointed into the deleted worktree `.worktrees/remove-native-ui-validation`: `vite-plus`, `@types/node`, `@babel/parser` and `@vitest/coverage-v8`. They were relinked to that checkout's own `.pnpm` copies so lint and type checks can run. A clean `vp install` there is the proper fix.
 9. **GitHub CI for PR #77 has not been checked.** Every gate passed locally only.
-10. **Wall-clock deltas on this machine are not attributable to small diffs.** The follow-up suite got ~1.4s faster without a change that measured that well in A/B; the async real-git conversion was 0.25s slower in the A/B. Treat suite-level timings as noise unless a per-file A/B agrees.
+10. **Wall-clock deltas on this machine are not attributable to small diffs.** The suite got ~1.1s faster without coverage while coverage stayed flat; the async real-git conversion was 0.25s slower in A/B. Treat suite-level timings as noise unless a per-file A/B agrees.
 11. **The live layout fingerprint is the only live-state proof.** This follow-up never wrote `~/.config/herdr-app/layouts/orca.json`; its mtime and SHA-1 matched before and after. Live Herdr, Windows and SSH behavior remain NOT RUN.
+12. **The source-control module cache assumes sequential tests.** `activeScope` is module-global; adding `test.concurrent` to `source-control/behavior.test.ts` would route two cases to one scope. Keep that file sequential.
 
 ## Open owner decisions
 
