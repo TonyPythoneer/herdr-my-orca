@@ -2,14 +2,14 @@ name: CI
 
 on:
   pull_request:
-    branches: [develop]
+    branches: [develop, main]
     types: [opened, synchronize, reopened, edited]
   push:
-    branches: [develop, ci/main-with-full-process]
+    branches: [develop, main, ci/main-with-full-process]
   workflow_dispatch:
     inputs:
       rollback_commit:
-        description: "Published main commit to restore (leave blank for validation only)"
+        description: "Published distribution commit to restore (leave blank for validation only)"
         type: string
 
 permissions:
@@ -292,37 +292,25 @@ jobs:
     name: Publish verified distribution
     needs: [gate, test]
     if: >-
-      always() && !cancelled() && github.ref == 'refs/heads/develop' &&
+      always() && !cancelled() && github.ref == 'refs/heads/main' &&
       ((github.event_name == 'push' && needs.gate.result == 'success') ||
        (github.event_name == 'workflow_dispatch' && inputs.rollback_commit != ''))
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    environment: distribution-main
     concurrency:
-      group: distribution-main
+      group: distribution
       cancel-in-progress: false
     permissions:
-      contents: read
+      contents: write
     steps:
-      - name: Check repository cutover prerequisites
+      - name: Require a protected distribution branch
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          default_branch=$(gh api "repos/$GITHUB_REPOSITORY" --jq .default_branch)
-          if [[ "$default_branch" != develop ]]; then
-            echo "::error::Set develop as the default branch before publishing"
-            exit 1
-          fi
-
-          main_protected=$(gh api "repos/$GITHUB_REPOSITORY/rules/branches/main" --jq '
-            map(.type) as $types | ["update", "deletion", "non_fast_forward"] - $types == []')
-          develop_protected=$(gh api "repos/$GITHUB_REPOSITORY/rules/branches/develop" --jq '
-            (map(.type) as $types | ["deletion", "non_fast_forward"] - $types == []) and
-            any(.[]; .type == "pull_request" and .parameters.required_approving_review_count > 0) and
-            any(.[]; .type == "required_status_checks" and .parameters.strict_required_status_checks_policy
-              and any(.parameters.required_status_checks[]; .context == "CI"))')
-          if [[ "$main_protected" != true || "$develop_protected" != true ]]; then
-            echo "::error::Activate the required main and develop branch rulesets before publishing"
+          protected=$(gh api "repos/$GITHUB_REPOSITORY/rules/branches/distribution" --jq '
+            map(.type) as $types | ["deletion", "non_fast_forward"] - $types == []')
+          if [[ "$protected" != true ]]; then
+            echo "::error::Block deletion and force pushes on the distribution branch before publishing"
             exit 1
           fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -331,7 +319,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
+          ref: distribution
           fetch-depth: 0
           path: production
           persist-credentials: false
@@ -355,21 +343,15 @@ jobs:
             release=$(vpx .github/scripts/ci-prepare-distribution.ts publish production "$RUNNER_TEMP/delivery" "$RUNNER_TEMP/runtime" "$GITHUB_SHA")
           fi
           echo "commit=$release" >> "$GITHUB_OUTPUT"
-      - uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
-        id: publisher
-        with:
-          client-id: ${{ vars.DISTRIBUTION_APP_CLIENT_ID }}
-          private-key: ${{ secrets.DISTRIBUTION_APP_PRIVATE_KEY }}
-          permission-contents: write
-      - name: Publish to main
+      - name: Publish to distribution
         env:
-          GH_TOKEN: ${{ steps.publisher.outputs.token }}
+          GH_TOKEN: ${{ github.token }}
           RELEASE_COMMIT: ${{ steps.release.outputs.commit }}
         run: |
-          current_source=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/develop" --jq .object.sha)
+          current_source=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
           if [[ "$current_source" != "$GITHUB_SHA" ]]; then
-            echo "::error::develop has advanced since this run began"
+            echo "::error::main has advanced since this run began"
             exit 1
           fi
           gh auth setup-git
-          git -C production push origin "$RELEASE_COMMIT:refs/heads/main"
+          git -C production push origin "$RELEASE_COMMIT:refs/heads/distribution"

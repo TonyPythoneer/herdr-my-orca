@@ -2,10 +2,10 @@
 
 Install [Herdr App](https://herdr.dev/download/). Ask an agent to read
 `~/.config/herdr-app/AGENTS.md` and add the layout from the
-[`main` branch](https://github.com/TonyPythoneer/herdr-my-orca/tree/main).
+[`distribution` branch](https://github.com/TonyPythoneer/herdr-my-orca/tree/distribution).
 Herdr loads the JavaScript in `mods/` directly. Installation requires no Node.js or Vite+.
 
-Check `release-manifest.json` on `main` or the ZIP’s accompanying `manifest.json`
+Check `release-manifest.json` on `distribution` or the ZIP’s accompanying `manifest.json`
 for the target Herdr App version.
 Back up the existing Herdr configuration before installing or upgrading. Use the host
 installation instructions to update Orca-owned files. Preserve personal settings, other

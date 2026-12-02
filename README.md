@@ -13,7 +13,13 @@ An Orca-inspired native AI coding workspace for [Herdr](https://herdr.dev). Mana
 
 ## Install
 
-Use the [installation instructions](docs/install.md) and the generated distribution on `main`.
+Install [Herdr App](https://herdr.dev/download/), then tell your agent:
+
+```text
+Read ~/.config/herdr-app/AGENTS.md, then add this layout: https://github.com/TonyPythoneer/herdr-my-orca/tree/distribution
+```
+
+Back up your Herdr configuration first. Review the command permissions and any approval or sandbox bypass flags in `programs.json`.
 
 ## Development
 
