@@ -1,15 +1,13 @@
-import { KEYBOARD__ESCAPE_KEY } from "../../../config/system-settings/keyboard.js";
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Component, Indexed, Page, OcrRow } from "../../../types/herdr/ui-tooling";
+import type { Component, Indexed } from "../../../types/herdr/ui-tooling";
 import {
   buildIndex,
   findEntity,
   searchIndex,
   audit,
   outline,
-  textMap,
   uiIdNames,
   canonicalModEntry,
   consumerLink,
@@ -19,11 +17,9 @@ import {
   type LinkedIndex,
   type UiIdDeclaration,
 } from "./ui-index";
-import * as live from "./ui-live";
 import { readConfigIndex, findConfig, auditConfig } from "./config-index";
 
 const ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
-const ARTIFACTS = join(ROOT, "artifacts", "ui");
 
 type Flags = { _?: string[]; [key: string]: string | boolean | string[] | undefined };
 
@@ -43,17 +39,7 @@ const USAGE = `usage: vp run discovery <command> [terms] [--json] [--out path]
     config where <name>    exact config name with source location
     config audit           report config naming/category violations
     config validate        fail on detected config naming/category violations
-
-  run the app (native Herdr APIs; input needs an unlocked Mac)
-    status                 layout, space, tab, overlays, errors
-    open <page|mod>        select a layout page, or open a mod
-    shot [--out path]      screenshot the window
-    tree [--map]           screenshot + OCR; --map names the builder of each text
-    find-text <text>       visible positions of a text, as --point x,y
-    click (--id|--text|--point)   click, then report what changed
-    type <text> [--enter]  paste text into the focused field
-    key <name>             escape, return, tab, up, down, ...
-    scroll <up|down>       scroll at a target or the window center`;
+`;
 
 export function parseArgs(argv: string[]): Flags {
   const flags: Flags = { _: [] };
@@ -472,238 +458,6 @@ export function cmdAudit(indexed: Indexed, flags: Flags): void {
   );
 }
 
-function cmdStatus(flags: Flags): void {
-  const status = live.appStatus();
-  if (flags.json) return emit(status, true);
-  console.log(
-    `layout=${status.layout} space=${status.space} tab=${status.tab} agent=${status.agent ?? "-"}`,
-  );
-  console.log(`overlays=${(status.overlays ?? []).length} errors=${(status.errors ?? []).length}`);
-  for (const error of status.errors ?? []) console.log(`  ! ${error}`);
-}
-
-export function resolvePage(indexed: Indexed, term: string): Page | undefined {
-  const query = String(term).toLowerCase();
-  return (
-    indexed.pages.find((page) => page.node?.toLowerCase() === query) ??
-    indexed.pages.find((page) => page.mod?.toLowerCase() === query) ??
-    indexed.pages.find(
-      (page) => page.node?.toLowerCase().includes(query) || page.mod?.toLowerCase().includes(query),
-    )
-  );
-}
-
-export function openResult(page: Page | undefined, term: string) {
-  if (!page) return live.appDo(["mod.open", "--name", term]);
-  if (page.stack) return live.appDo(["layout.select", "--stack", page.stack, "--child", page.node]);
-  if (!page.mod) throw new Error(`${page.node} is not inside a stack and has no mod`);
-  return live.appDo(["mod.open", "--name", page.mod]);
-}
-
-export function cmdOpen(indexed: Indexed, flags: Flags): void {
-  const term = (flags._ as string[])[0];
-  if (!term) throw new Error("open needs a page node or mod name; see: vp run discovery pages");
-  const page = resolvePage(indexed, term);
-  const result = openResult(page, term);
-  if (flags.json) return emit({ page: page ?? null, result }, true);
-  console.log(page ? `opened ${page.node} (${page.mod ?? "native"})` : `opened mod ${term}`);
-  emit(result, false);
-}
-
-export function shotPath(flags: Flags): string {
-  const out = flags.out ? resolve(String(flags.out)) : join(ARTIFACTS, "latest.png");
-  mkdirSync(join(out, ".."), { recursive: true });
-  return out;
-}
-
-export function cmdShot(flags: Flags): void {
-  const path = shotPath(flags);
-  live.capture(path);
-  live.assertShotMatchesWindow(live.appPid(), path);
-  const [width, height] = live.imageSize(path);
-  if (flags.json) return emit({ shot: path, width, height }, true);
-  console.log(`${path}  ${width}x${height}`);
-}
-
-export function currentRows(flags: Flags) {
-  const path = shotPath(flags);
-  live.capture(path);
-  live.assertShotMatchesWindow(live.appPid(), path);
-  return { path, rows: live.ocr(path) };
-}
-
-export function formatTag(row: { components: { id: string | null; name: string }[] }): string {
-  if (!row.components.length) return "";
-  return `  <- ${row.components.map((item) => item.id ?? item.name).join(", ")}`;
-}
-
-export function cmdTree(indexed: Indexed, flags: Flags): void {
-  const { path, rows } = currentRows(flags);
-  const map = flags.map ? textMap(indexed) : null;
-  const annotate = (row: OcrRow) =>
-    (map?.get(live.normalize(row.text)) ?? []).map((item: Component) => ({
-      id: item.ids[0] ?? null,
-      name: item.name,
-      file: item.file,
-      line: item.line,
-    }));
-  const ordered = live
-    .readingOrder(rows)
-    .map((row: OcrRow) => ({ ...row, components: annotate(row) }));
-  let status: { layout?: string; space?: string; tab?: string; overlays?: unknown[] } | null = null;
-  try {
-    status = live.appStatus();
-  } catch {}
-  if (flags.json) return emit({ shot: path, layout: status?.layout ?? null, rows: ordered }, true);
-  if (status)
-    console.log(
-      `# ${status.layout ?? "?"} space=${status.space ?? "?"} tab=${status.tab ?? "?"} overlays=${(status.overlays ?? []).length}`,
-    );
-  for (const row of ordered) {
-    console.log(`${row.y.toFixed(3)}  x=${row.x.toFixed(3)}  ${row.text}${formatTag(row)}`);
-  }
-}
-
-export async function rowsWithText(text: string, flags: Flags) {
-  const path = shotPath(flags);
-  let rows: OcrRow[] = [];
-  for (let attempt = 0; attempt < 2; attempt++) {
-    live.capture(path);
-    live.assertShotMatchesWindow(live.appPid(), path);
-    rows = live.ocr(path);
-    if (live.matchWords(rows, text).length) break;
-    await live.waitForChange(180);
-  }
-  return { path, rows, matches: live.matchWords(rows, text) };
-}
-
-export async function cmdFindText(flags: Flags): Promise<void> {
-  const text = (flags._ as string[]).join(" ");
-  if (!text) throw new Error("find-text needs text");
-  const found = await rowsWithText(text, flags);
-  const matches = found.matches.map(
-    (row: { text: string; x: number; y: number; confidence: number }) => ({
-      text: row.text,
-      point: live.pointOf(row),
-      confidence: row.confidence,
-    }),
-  );
-  if (flags.json) return emit({ shot: found.path, matches }, true);
-  if (!matches.length) return console.log(`"${text}" is not visible. Run: vp run discovery tree`);
-  for (const match of matches)
-    console.log(
-      `${match.point[0].toFixed(3)},${match.point[1].toFixed(3)}  "${match.text}"  (${String(match.confidence).padEnd(4)})`,
-    );
-}
-
-export function targetText(indexed: Indexed, flags: Flags): string | null {
-  if (flags.text) return String(flags.text);
-  if (!flags.id) return null;
-  const entry = (indexed as Indexed & { ids: Record<string, { id: string; label: string }> }).ids[
-    flags.id as string
-  ];
-  if (!entry) throw new Error(`unknown id "${flags.id}"; run: vp run discovery find ${flags.id}`);
-  if (!entry.label || entry.label.includes("${"))
-    throw new Error(`id ${flags.id} has no fixed accessible label; use --text`);
-  return entry.label;
-}
-
-export async function driveClick(indexed: Indexed, flags: Flags): Promise<unknown> {
-  const pid = live.appPid();
-  const bounds = live.windowBounds(pid);
-  const before = join(ARTIFACTS, "before.png");
-  const after = join(ARTIFACTS, "after.png");
-  let point: [number, number] | null = flags.point
-    ? (String(flags.point).split(",").map(Number) as [number, number])
-    : null;
-  const label = point ? String(flags.point) : targetText(indexed, flags);
-  if (!point && !label) throw new Error("click needs --id, --text or --point x,y");
-  let rowsBefore: OcrRow[] = [];
-  if (point) {
-    live.capture(before);
-    rowsBefore = live.ocr(before);
-  } else {
-    const found = await rowsWithText(String(label), { out: before });
-    const word = live.pickWord(found.matches, flags.occurrence as string | undefined);
-    if (!word) throw new Error(`"${label}" is not visible. Run: vp run discovery tree`);
-    point = live.pointOf(word);
-    rowsBefore = found.rows;
-  }
-  if (!point) throw new Error("unexpected: click point is null");
-  if (flags["dry-run"]) return console.log(`would click ${point[0]},${point[1]} (${label})`);
-  const pixels = live.clickPoint(pid, point, bounds);
-  await live.waitForChange();
-  live.capture(after);
-  const rowsAfter = live.ocr(after);
-  return { before, after, point, pixels, label, ...live.textDiff(rowsBefore, rowsAfter) };
-}
-
-export async function cmdClick(indexed: Indexed, flags: Flags): Promise<void> {
-  const result = await driveClick(indexed, flags);
-  if (!result) return;
-  if (flags.json) return emit(result, true);
-  const r = result as {
-    label: string;
-    point: [number, number];
-    before: string;
-    after: string;
-    added: string[];
-    removed: string[];
-  };
-  console.log(`clicked ${r.label} at ${r.point[0].toFixed(3)},${r.point[1].toFixed(3)}`);
-  console.log(`  before: ${r.before}`);
-  console.log(`  after:  ${r.after}`);
-  console.log(`  changed text: +${r.added.length} -${r.removed.length}`);
-  for (const text of r.added) console.log(`    + ${text}`);
-  for (const text of r.removed) console.log(`    - ${text}`);
-}
-
-export function cmdType(flags: Flags): void {
-  const text = (flags._ as string[]).join(" ");
-  if (!text) throw new Error("type needs text");
-  live.paste(live.appPid(), text);
-  if (flags.enter) live.pressKey(live.appPid(), "return");
-  console.log(`typed ${text.length} characters${flags.enter ? " and pressed return" : ""}`);
-}
-
-export function cmdKey(flags: Flags): void {
-  const key = (flags._ as string[])[0];
-  if (!key) throw new Error("key needs a name, for example: key escape");
-  if (key === KEYBOARD__ESCAPE_KEY) {
-    let overlays = 0;
-    try {
-      overlays = (live.appStatus().overlays ?? []).length;
-    } catch {}
-    if (overlays) {
-      live.appDo(["overlay.close"]);
-      console.log(`closed ${overlays} overlay with herdr-app do overlay.close`);
-      return;
-    }
-  }
-  console.log(live.pressKey(live.appPid(), key));
-}
-
-export async function cmdScroll(indexed: Indexed, flags: Flags): Promise<void> {
-  const direction = ((flags._ as string[])[0] ?? "down") as "up" | "down";
-  if (!["up", "down"].includes(direction)) throw new Error("scroll needs up or down");
-  const pid = live.appPid();
-  const bounds = live.windowBounds(pid);
-  let point: [number, number] = flags.point
-    ? (String(flags.point).split(",").map(Number) as [number, number])
-    : [0.5, 0.5];
-  if (flags.text) {
-    const word = live.pickWord(
-      (await rowsWithText(String(flags.text), { out: join(ARTIFACTS, "scroll.png") })).matches,
-      flags.occurrence as string | undefined,
-    );
-    if (!word) throw new Error(`"${flags.text}" is not visible`);
-    point = live.pointOf(word as { x: number; y: number });
-  }
-  const amount = Number(flags.amount ?? 400) * (direction === "down" ? -1 : 1);
-  live.scrollPoint(pid, point, bounds, amount);
-  console.log(`scrolled ${direction} at ${point[0]},${point[1]}`);
-}
-
 function printConfigAudit(
   entries: ReturnType<typeof readConfigIndex>,
   operation: string,
@@ -753,15 +507,6 @@ async function main(): Promise<void> {
     mod: () => cmdMod(indexed, flags),
     pages: () => cmdPages(indexed, flags),
     audit: () => cmdAudit(indexed, flags),
-    status: () => cmdStatus(flags),
-    open: () => cmdOpen(indexed, flags),
-    shot: () => cmdShot(flags),
-    tree: () => cmdTree(indexed, flags),
-    "find-text": () => cmdFindText(flags),
-    click: () => cmdClick(indexed, flags),
-    type: () => cmdType(flags),
-    key: () => cmdKey(flags),
-    scroll: () => cmdScroll(indexed, flags),
     index: () =>
       flags.out
         ? writeFileSync(String(flags.out), JSON.stringify(indexed, null, 2))

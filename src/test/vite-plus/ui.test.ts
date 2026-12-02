@@ -16,9 +16,6 @@ import {
   cmdOutline,
   cmdPages,
   cmdAudit,
-  formatTag,
-  shotPath,
-  targetText,
   sourceImpact,
 } from "../../../src/vite-plus/tasks/discovery/ui";
 import { buildIndex } from "../../../src/vite-plus/tasks/discovery/ui-index";
@@ -276,35 +273,4 @@ it("cmdAudit outputs JSON", () => {
   cmdAudit(index, { json: true });
   releaseLog();
   assert.ok(logged.length > 0, "expected console.log output");
-});
-
-it("formatTag returns empty string for no components", () => {
-  assert.equal(formatTag({ components: [] }), "");
-});
-
-it("formatTag formats component references", () => {
-  const tag = formatTag({
-    components: [
-      { id: "x-foo", name: "foo" },
-      { id: null, name: "bar" },
-    ],
-  });
-  assert.match(tag, /<- x-foo, bar/);
-});
-
-it("shotPath resolves output path", () => {
-  const path = shotPath({ out: "/tmp/test-shot.png" });
-  assert.equal(path, "/tmp/test-shot.png");
-});
-
-it("targetText returns the text flag when provided", () => {
-  assert.equal(targetText(index, { text: "custom text" }), "custom text");
-});
-
-it("targetText returns null when no id or text", () => {
-  assert.equal(targetText(index, {}), null);
-});
-
-it("targetText throws for unknown id", () => {
-  assert.throws(() => targetText(index, { id: "nonexistent-id" }), /unknown id/);
 });
