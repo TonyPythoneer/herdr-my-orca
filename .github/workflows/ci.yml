@@ -48,7 +48,7 @@ jobs:
   test:
     name: Test
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     permissions:
       contents: read
       actions: read
@@ -93,18 +93,43 @@ jobs:
           path: coverage/coverage-summary.json
           if-no-files-found: error
           retention-days: 90
-      # Baseline = latest successful push to main. Missing baseline is reported, never fatal.
-      - name: Fetch main coverage baseline
+      # Baseline = coverage of the PR base commit (not main). Reuse its artifact when one exists, otherwise
+      # measure that commit here. If neither works the table shows N/A; a baseline is never borrowed from another commit.
+      - name: Reuse the coverage artifact of the PR base commit
+        id: base-artifact
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          run_id="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --event push --status success --limit 1 --json databaseId --jq '.[0].databaseId')"
+          run_id="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --status success --limit 300 --json databaseId,headSha --jq ".[] | select(.headSha == \"$BASE_SHA\") | .databaseId" | head -n 1)"
+          test -n "$run_id"
           gh run download "$run_id" --repo "$GITHUB_REPOSITORY" -n coverage-summary -D "$RUNNER_TEMP/baseline"
+      - name: Measure the PR base commit when no artifact exists
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && steps.base-artifact.outcome != 'success'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          base_dir="$RUNNER_TEMP/base-src"
+          mkdir -p "$base_dir"
+          gh api "repos/$GITHUB_REPOSITORY/tarball/$BASE_SHA" > "$RUNNER_TEMP/base.tar.gz"
+          tar -xzf "$RUNNER_TEMP/base.tar.gz" -C "$base_dir" --strip-components=1
+          cd "$base_dir"
+          vp install --frozen-lockfile
+          vp run deploy
+          export HOME="$(mktemp -d)" HERDR_APP_HOME="$(mktemp -d)"
+          vp test run src/test --coverage
+          mkdir -p "$RUNNER_TEMP/baseline"
+          cp coverage/coverage-summary.json "$RUNNER_TEMP/baseline/coverage-summary.json"
       - name: Render coverage table
         if: github.event_name == 'pull_request' && hashFiles('coverage/coverage-summary.json') != ''
-        run: python3 .github/scripts/coverage_comment.py coverage/coverage-summary.json "$RUNNER_TEMP/baseline/coverage-summary.json" > "$RUNNER_TEMP/coverage-comment.md"
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 .github/scripts/coverage_comment.py coverage/coverage-summary.json "$RUNNER_TEMP/baseline/coverage-summary.json" --base-sha "$BASE_SHA" --head-sha "$HEAD_SHA" > "$RUNNER_TEMP/coverage-comment.md"
       - name: Upsert one coverage comment on the PR
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && hashFiles('coverage/coverage-summary.json') != ''
         continue-on-error: true
