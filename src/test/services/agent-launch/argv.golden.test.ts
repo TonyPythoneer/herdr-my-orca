@@ -9,7 +9,7 @@ import {
   resetHost,
   type AgentLaunchOptionsKey,
   type HostExec,
-} from "../../components/agent-launch/host.js";
+} from "../../declarative-ui/definitions/agent-launch/host.js";
 
 type AgentLaunchOptionsState = {
   model?: string;

@@ -8,7 +8,7 @@ over the sidebar and the work column) and right-sidebar-header (right panel head
 
 Usage: vpx src/vite-plus/tasks/diagnostics/titlebar-height.py [--check] [--root DIR] [--write-live]
   --check       exits nonzero on a mismatch, writes nothing
-  --root DIR    reads and writes DIR/layouts/<name>.json (default: this repo)
+  --root DIR    reads and writes DIR/layouts/<name>.json (default: this repo's dist, from vp run deploy)
   --write-live  also writes ~/.config/herdr-app/layouts/<name>.json (off by default: syncing a
                 running app is a separate, per-file step; see the dev-sync skill)
 """
@@ -54,11 +54,13 @@ def check(f, row):
 
 
 def main():
-    root = str(Path(__file__).resolve().parents[4])
+    root = str(Path(__file__).resolve().parents[4] / "dist")
     if "--root" in sys.argv:
         if sys.argv.index("--root") + 1 >= len(sys.argv):
             sys.exit(__doc__)
         root = os.path.abspath(sys.argv[sys.argv.index("--root") + 1])
+    if not os.path.isdir(os.path.join(root, "layouts")):
+        sys.exit(f"titlebar-height: missing {root}/layouts; run vp run deploy first")
     bad = False
     for f in targets(root):
         row = ROWS[os.path.basename(f)[: -len(".json")]]

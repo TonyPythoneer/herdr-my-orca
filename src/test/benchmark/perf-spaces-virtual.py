@@ -27,7 +27,7 @@ def build(destination):
         source = source[:match.start()] + new + source[match.end():]
 
     source = 'import { v_virtual_list, VirtualListScrollHandle } from "gpui-base";\n' + source
-    retained_rows = re.search(r'this\.retainedRows =\s*new Map\(\);', source)
+    retained_rows = re.search(r'this\.retainedRows =\s*(?:/\* @__PURE__ \*/\s*)?new Map\(\);', source)
     assert retained_rows, 'Virtual probe needs updating: retained row initialization'
     source = source[:retained_rows.start()] + retained_rows.group(0) + '\n        this.virtualSizes = new Map();\n        this.virtualScroll = VirtualListScrollHandle.new();' + source[retained_rows.end():]
     replace_once('close() {\n        for (const timer of this.refreshTimers) timer.cancel();\n        this.refreshTimers = [];\n        this.refreshTimer?.cancel();\n        this.refreshTimer = null;\n        for (const { entity }', 'close() {\n        for (const timer of this.refreshTimers) timer.cancel();\n        this.refreshTimers = [];\n        this.refreshTimer?.cancel();\n        this.refreshTimer = null;\n        this.virtualScroll.release();\n        for (const { entity }')
@@ -159,7 +159,7 @@ def build(destination):
 
   rowElements({ r, t, ps, mine, groupBy }) {""")
     replace_once('this.virtualSizes = new Map();', 'this.virtualSizes = new Map();\n        this.virtualQueue = new Map();\n        this.virtualCurrent = new Map();')
-    retained_pending = re.search(r'this\.retainedPending =\s*new Map\(\);(?=\s+this\.retainedFocus = focusedStopId\(this\);)', source)
+    retained_pending = re.search(r'this\.retainedPending =\s*(?:/\* @__PURE__ \*/\s*)?new Map\(\);(?=\s+this\.retainedFocus = focusedStopId\(this\);)', source)
     assert retained_pending, 'Virtual probe needs updating: retained pending rows'
     source = source[:retained_pending.start()] + 'this.virtualCurrent = new Map();' + source[retained_pending.end():]
     retained_row = re.search(

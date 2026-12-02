@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { APP_DEFAULT } from "../../config/definitions/app.js";
+import { APP_PREFIX } from "../../config/definitions/app.js";
 import { ORCA_LAYOUT } from "../../config/layouts/orca.js";
 import { THEMES } from "../../config/themes/index.js";
 import {
@@ -9,7 +9,7 @@ import {
   type LayoutTheme,
 } from "../../vite-plus/tasks/deploy/layout-svg.js";
 
-const theme = THEMES[`${APP_DEFAULT.app_prefix}-dark`];
+const theme = THEMES[`${APP_PREFIX}-dark`];
 
 test("layout SVG generation is deterministic, identity-aware and uses active stacks", () => {
   const layout = structuredClone(ORCA_LAYOUT) as LayoutNode;

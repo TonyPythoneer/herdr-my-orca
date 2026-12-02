@@ -1,8 +1,0 @@
-{
-  "place": "none",
-  "overlay": {
-    "kind": "popup",
-    "at": "center",
-    "width": 288
-  }
-}

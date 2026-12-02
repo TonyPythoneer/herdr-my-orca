@@ -2,7 +2,8 @@ import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
 import * as worktreePlan from "../../../src/services/worktrees/worktree-plan";
 import {
-  BASELINE_PATH,
+  BASELINE_DEPENDENCIES,
+  BASELINE_ENTRY,
   SCOPE,
   baselineModule,
   buildReport,
@@ -16,6 +17,7 @@ import {
   reduction,
   resolveBaseRef,
   stats,
+  type BaselineSources,
   type Clock,
   type Implementation,
   type ModuleLoader,
@@ -251,18 +253,24 @@ it("baselineModule rejects an invalid sha before running git", async () => {
 
 it("baselineModule loads the deployed module from the requested commit", async () => {
   const calls: string[][] = [];
-  const loads: [string, string][] = [];
+  const loads: [BaselineSources, string][] = [];
   const git = (args: string[]) => {
     calls.push(args);
-    return "module source";
+    return `source of ${args[1]}`;
   };
-  const load: ModuleLoader = async (source, sha) => {
-    loads.push([source, sha]);
+  const load: ModuleLoader = async (sources, sha) => {
+    loads.push([sources, sha]);
     return worktreePlan;
   };
   assert.equal(await baselineModule(SHA, git, load), worktreePlan);
-  assert.deepEqual(calls, [["show", `${SHA}:${BASELINE_PATH}`]]);
-  assert.deepEqual(loads, [["module source", SHA]]);
+  const paths = [BASELINE_ENTRY, ...BASELINE_DEPENDENCIES];
+  assert.deepEqual(
+    calls,
+    paths.map((path) => ["show", `${SHA}:${path}`]),
+  );
+  assert.deepEqual(loads, [
+    [new Map(paths.map((path) => [path, `source of ${SHA}:${path}`])), SHA],
+  ]);
 });
 
 it("baselineModule fetches the missing object once and rereads it", async () => {
@@ -274,18 +282,20 @@ it("baselineModule fetches the missing object once and rereads it", async () => 
     if (args[0] === "fetch") return "";
     return "fetched source";
   };
-  const loads: string[] = [];
-  const result = await baselineModule(SHA, git, async (source) => {
-    loads.push(source);
+  const loads: BaselineSources[] = [];
+  const result = await baselineModule(SHA, git, async (sources) => {
+    loads.push(sources);
     return worktreePlan;
   });
   assert.equal(result, worktreePlan);
   assert.deepEqual(calls, [
-    ["show", `${SHA}:${BASELINE_PATH}`],
+    ["show", `${SHA}:${BASELINE_ENTRY}`],
     ["fetch", "--no-tags", "--depth=1", "origin", SHA],
-    ["show", `${SHA}:${BASELINE_PATH}`],
+    ["show", `${SHA}:${BASELINE_ENTRY}`],
+    ...BASELINE_DEPENDENCIES.map((path) => ["show", `${SHA}:${path}`]),
   ]);
-  assert.deepEqual(loads, ["fetched source"]);
+  assert.equal(loads.length, 1);
+  assert.equal(loads[0].get(BASELINE_ENTRY), "fetched source");
 });
 
 it("baselineModule propagates a failed fetch or a failed reread", async () => {
@@ -301,22 +311,31 @@ it("baselineModule propagates a failed fetch or a failed reread", async () => {
     if (args[0] === "fetch") return "";
     throw new Error("still missing");
   };
-  const loads: string[] = [];
+  const loads: BaselineSources[] = [];
   await assert.rejects(
-    baselineModule(SHA, rereadFails, async (source) => {
-      loads.push(source);
+    baselineModule(SHA, rereadFails, async (sources) => {
+      loads.push(sources);
       return worktreePlan;
     }),
-    /still missing/,
+    new RegExp(`baseline ${SHA} has no ${BASELINE_ENTRY}`),
   );
   assert.deepEqual(loads, []);
 });
 
-it("loadModule evaluates baseline source through a data URL", async () => {
-  const source =
-    "export function projectWorktreePlan(){return {visibleRows:[]}};export function planRenderRows(){return []};export function groupSpaceIds(){return ['loaded']}";
-  const module = await loadModule(source);
-  assert.deepEqual(module.groupSpaceIds(null, ["loaded"]), ["loaded"]);
+it("loadModule strips base TypeScript and resolves its runtime dependency", async () => {
+  const module = await loadModule(
+    new Map([
+      [
+        BASELINE_ENTRY,
+        'import { AGENT_STATUS_RANK } from "../../config/definitions/agent-status.js";\nexport function projectWorktreePlan(): { visibleRows: never[] } { return { visibleRows: [] }; }\nexport function planRenderRows(): never[] { return []; }\nexport function groupSpaceIds(_group: unknown, live: string[]): string[] { return [...live, AGENT_STATUS_RANK.blocked]; }',
+      ],
+      [
+        "src/config/definitions/agent-status.ts",
+        "export const AGENT_STATUS_RANK: Record<string, number> = { blocked: 7 };",
+      ],
+    ]),
+  );
+  assert.deepEqual(module.groupSpaceIds(null, ["loaded"]), ["loaded", 7]);
 });
 
 it("buildReport records the candidate-only schema without a baseline", () => {
@@ -421,7 +440,7 @@ it("cliMain writes the same artifact it prints when a path is given", async () =
     env: { GITHUB_EVENT_PATH: "/event.json" },
     read: () => event,
     git: (args) => {
-      assert.deepEqual(args, ["show", `${SHA}:${BASELINE_PATH}`]);
+      assert.match(args[1] ?? "", new RegExp(`^${SHA}:`));
       return "source";
     },
     load: async () => worktreePlan,

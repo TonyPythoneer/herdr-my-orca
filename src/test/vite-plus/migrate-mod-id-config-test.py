@@ -11,7 +11,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "src/vite-plus/tasks/diagnostics/migrate-mod-id-config.py"
-STATUSLINE = ROOT / "mods/orca-bottom-status-bar/claude-statusline.sh"
+STATUSLINE = ROOT / "src/services/usage/claude-statusline.sh"
 LIVE_SYNC = ROOT / "src/vite-plus/tasks/deploy/sync-refactor-live.py"
 RENAMES = {
     "orca-agent-flyout": "orca-agent-launch-options",

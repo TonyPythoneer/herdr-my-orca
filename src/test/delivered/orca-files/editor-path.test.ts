@@ -13,7 +13,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { canEditPath, writeEditorFile } from "../../../../mods/orca-files/editor-path.js";
+import { canEditPath, writeEditorFile } from "../../../services/files/editor-path.js";
 
 test("only regular files reached without symlinks under the workspace are editable", async () => {
   const temp = mkdtempSync(join(tmpdir(), "orca-editor-"));

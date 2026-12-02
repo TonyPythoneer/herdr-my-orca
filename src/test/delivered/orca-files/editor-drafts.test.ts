@@ -5,6 +5,6 @@ import { test } from "vite-plus/test";
 test("file explorer editor module compiles", () => {
   execFileSync(process.execPath, [
     "--check",
-    fileURLToPath(new URL("../../../../.vite/typed/orca-files-main.js", import.meta.url)),
+    fileURLToPath(new URL("../../../../.vite/typed/mods/orca-files/main.js", import.meta.url)),
   ]);
 });

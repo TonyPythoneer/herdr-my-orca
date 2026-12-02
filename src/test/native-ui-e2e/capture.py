@@ -96,10 +96,11 @@ def seed_startup(config, version):
 DELIVERY = ("layouts", "mods", "themes", "keys.json", "programs.json", "settings.json")
 
 def verify_delivery(target, config):
-    paths = run(["git", "-C", target, "ls-files", "-z", "--", *DELIVERY]).split("\0")
+    delivered = target/"dist"
+    paths = sorted(str(p.relative_to(delivered)) for p in delivered.rglob("*") if p.is_file())
     records = []
-    for path in filter(None, paths):
-        src, dst = target/path, config/path
+    for path in paths:
+        src, dst = delivered/path, config/path
         if not src.is_file() or not dst.is_file():
             raise RuntimeError("Missing delivery file: "+path)
         expected = hashlib.sha256(src.read_bytes()).hexdigest()
@@ -361,9 +362,9 @@ def main():
                 run(["git","-C",fixture,*args], env=env)
             (fixture / "src" / "example.js").write_text("export const sample = 2;\n")
             (fixture / "notes.txt").write_text("Untracked local fixture\n")
-            # Overlay only the tracked delivery files; the app supplies built-ins.
+            # Overlay only the delivered files; the app supplies built-ins.
             for name in DELIVERY:
-                src = target / name
+                src = target / "dist" / name
                 if src.is_dir():
                     shutil.copytree(src, config/name, dirs_exist_ok=True)
                 else:
@@ -412,9 +413,9 @@ def main():
                     shutdown_errors,log_offset=settled_click_errors(out/"app.log",log_offset)
                     if outgoing_errors or shutdown_errors:
                         raise RuntimeError("Native startup relaunch log check failed: "+(outgoing_errors+shutdown_errors)[0])
-                    # Reinstall exact tracked files after the first launch seeds built-ins.
+                    # Reinstall exact delivered files after the first launch seeds built-ins.
                     for name in DELIVERY:
-                        src = target/name
+                        src = target/"dist"/name
                         if src.is_dir():
                             shutil.copytree(src, config/name, dirs_exist_ok=True)
                         else:
@@ -772,7 +773,7 @@ def main():
                 startup_errors,log_offset=settled_click_errors(out/"app.log",log_offset)
                 if startup_errors:
                     raise RuntimeError("Native startup/setup log check failed: "+startup_errors[0])
-                info["coverage"] = {"repositoryMods":sorted(p.parent.name for p in (target/"mods").glob("*/mod.json")),
+                info["coverage"] = {"repositoryMods":sorted(p.parent.name for p in (target/"dist"/"mods").glob("*/mod.json")),
                                     "plannedMods":sorted({m for c in cases for m in c["mods"]}),
                                     "scope":"Only selected real mod interactions; no stock UI or native command screenshots." if a.case else "Only real interactions with repository mods; no stock UI or native command screenshots.",
                                     "modScope":MOD_SCOPE}

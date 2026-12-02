@@ -95,7 +95,7 @@ for (const __method of ["init", "render"]) {{
 
 def install(mods):
     coverage = []
-    for path in sorted(mods.glob("*/*.js")):
+    for path in sorted(mods.rglob("*.js")):
         if path.name.endswith(".test.js"):
             continue
         label = path.relative_to(mods).as_posix()

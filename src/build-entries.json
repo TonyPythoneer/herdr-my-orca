@@ -1,129 +1,129 @@
 {
   "entries": [
     {
-      "id": "orca-agent-launch-options-main",
-      "source": "src/components/agent-launch/native-agent-launch-options.ts",
-      "output": "mods/orca-agent-launch-options/main.js"
+      "mod": "MOD__ORCA_AGENT_LAUNCH_OPTIONS_ID",
+      "file": "main.js",
+      "source": "src/declarative-ui/definitions/agent-launch/native-agent-launch-options.ts"
     },
     {
-      "id": "orca-agent-launch-options-pi-provider",
-      "source": "src/services/model-providers/pi-provider.ts",
-      "output": "mods/orca-agent-launch-options/pi-provider.js"
+      "mod": "MOD__ORCA_AGENT_LAUNCH_OPTIONS_ID",
+      "file": "pi-provider.js",
+      "source": "src/services/model-providers/pi-provider.ts"
     },
     {
-      "id": "orca-right-sidebar-placeholders-main",
-      "source": "src/components/right-sidebar/native-right-sidebar-placeholders.ts",
-      "output": "mods/orca-right-sidebar-placeholders/main.js"
+      "mod": "MOD__ORCA_RIGHT_SIDEBAR_PLACEHOLDERS_ID",
+      "file": "main.js",
+      "source": "src/declarative-ui/definitions/right-sidebar/native-right-sidebar-placeholders.ts"
     },
     {
-      "id": "orca-sidebar-projects-main",
-      "source": "src/components/left-sidebar/native-sidebar-projects.ts",
-      "output": "mods/orca-sidebar-projects/main.js"
+      "mod": "MOD__ORCA_SIDEBAR_PROJECTS_ID",
+      "file": "main.js",
+      "source": "src/declarative-ui/definitions/left-sidebar/native-sidebar-projects.ts"
     },
     {
-      "id": "orca-status-ports-main",
-      "source": "src/components/bottom-ports/native-bottom-ports.ts",
-      "output": "mods/orca-status-ports/main.js"
+      "mod": "MOD__ORCA_STATUS_PORTS_ID",
+      "file": "main.js",
+      "source": "src/declarative-ui/definitions/bottom-ports/native-bottom-ports.ts"
     },
     {
-      "id": "orca-confirm-main",
-      "source": "src/components/dialogs/native-confirm.ts",
-      "output": "mods/orca-confirm/main.js"
+      "mod": "MOD__ORCA_CONFIRM_ID",
+      "file": "main.js",
+      "source": "src/declarative-ui/definitions/dialogs/native-confirm.ts"
     },
     {
-      "id": "orca-welcome-page-main",
-      "source": "src/components/welcome-page/native-welcome-page.ts",
-      "output": "mods/orca-welcome-page/main.js"
+      "mod": "MOD__ORCA_WELCOME_PAGE_ID",
+      "file": "main.js",
+      "source": "src/declarative-ui/definitions/welcome-page/native-welcome-page.ts"
     },
     {
-      "id": "orca-floating-workspace-main",
-      "source": "src/components/floating-workspace/native-floating-workspace.ts",
-      "output": "mods/orca-floating-workspace/main.js"
+      "mod": "MOD__ORCA_FLOATING_WORKSPACE_ID",
+      "file": "main.js",
+      "source": "src/declarative-ui/definitions/floating-workspace/native-floating-workspace.ts"
     },
     {
-      "id": "orca-split-menu-main",
-      "source": "src/components/split-menu/native-split-menu.ts",
-      "output": "mods/orca-split-menu/main.js"
+      "mod": "MOD__ORCA_SPLIT_MENU_ID",
+      "file": "main.js",
+      "source": "src/declarative-ui/definitions/split-menu/native-split-menu.ts"
     },
     {
-      "id": "orca-tasks-main",
-      "source": "src/components/tasks/native-tasks.ts",
-      "output": "mods/orca-tasks/main.js"
+      "mod": "MOD__ORCA_TASKS_ID",
+      "file": "main.js",
+      "source": "src/declarative-ui/definitions/tasks/native-tasks.ts"
     },
     {
-      "id": "sidebar-top-main",
-      "source": "src/components/workspace-settings/native-workspace-settings.ts",
-      "output": "mods/orca-workspace-settings/main.js"
+      "mod": "MOD__ORCA_WORKSPACE_SETTINGS_ID",
+      "file": "main.js",
+      "source": "src/declarative-ui/definitions/workspace-settings/native-workspace-settings.ts"
     },
     {
-      "id": "right-sidebar-agents-main",
-      "source": "src/components/right-sidebar/native-right-sidebar-agents.ts",
-      "output": "mods/orca-right-sidebar-agents/main.js"
+      "mod": "MOD__ORCA_RIGHT_SIDEBAR_AGENTS_ID",
+      "file": "main.js",
+      "source": "src/declarative-ui/definitions/right-sidebar/native-right-sidebar-agents.ts"
     },
     {
-      "id": "orca-right-sidebar-header-main",
-      "source": "src/components/right-sidebar/native-right-sidebar-header.ts",
-      "output": "mods/orca-right-sidebar-header/main.js"
+      "mod": "MOD__ORCA_RIGHT_SIDEBAR_HEADER_ID",
+      "file": "main.js",
+      "source": "src/declarative-ui/definitions/right-sidebar/native-right-sidebar-header.ts"
     },
     {
-      "id": "orca-diff-main",
-      "source": "src/components/diff/native-diff.ts",
-      "output": "mods/orca-diff/main.js"
+      "mod": "MOD__ORCA_DIFF_ID",
+      "file": "main.js",
+      "source": "src/declarative-ui/definitions/diff/native-diff.ts"
     },
     {
-      "id": "orca-worktree-main",
-      "source": "src/components/worktree-dialog/native-worktree-dialog.ts",
-      "output": "mods/orca-worktree/main.js"
+      "mod": "MOD__ORCA_WORKTREE_ID",
+      "file": "main.js",
+      "source": "src/declarative-ui/definitions/worktree-dialog/native-worktree-dialog.ts"
     },
     {
-      "id": "orca-context-menu-main",
-      "source": "src/components/context-menu/native-context-menu.ts",
-      "output": "mods/orca-context-menu/main.js"
+      "mod": "MOD__ORCA_CONTEXT_MENU_ID",
+      "file": "main.js",
+      "source": "src/declarative-ui/definitions/context-menu/native-context-menu.ts"
     },
     {
-      "id": "orca-new-tab-menu-main",
-      "source": "src/components/new-tab-menu/native-new-tab-menu.ts",
-      "output": "mods/orca-new-tab-menu/main.js"
+      "mod": "MOD__ORCA_NEW_TAB_MENU_ID",
+      "file": "main.js",
+      "source": "src/declarative-ui/definitions/new-tab-menu/native-new-tab-menu.ts"
     },
     {
-      "id": "orca-handoff-main",
-      "source": "src/components/agent-handoff/native-agent-handoff.ts",
-      "output": "mods/orca-handoff/main.js"
+      "mod": "MOD__ORCA_HANDOFF_ID",
+      "file": "main.js",
+      "source": "src/declarative-ui/definitions/agent-handoff/native-agent-handoff.ts"
     },
     {
-      "id": "orca-pane-header-main",
-      "source": "src/components/pane-header/native-pane-header.ts",
-      "output": "mods/orca-pane-header/main.js"
+      "mod": "MOD__ORCA_PANE_HEADER_ID",
+      "file": "main.js",
+      "source": "src/declarative-ui/definitions/pane-header/native-pane-header.ts"
     },
     {
-      "id": "orca-bottom-navigation-main",
-      "source": "src/components/bottom-navigation/native-bottom-navigation.ts",
-      "output": "mods/orca-bottom-navigation/main.js"
+      "mod": "MOD__ORCA_BOTTOM_NAVIGATION_ID",
+      "file": "main.js",
+      "source": "src/declarative-ui/definitions/bottom-navigation/native-bottom-navigation.ts"
     },
     {
-      "id": "orca-agent-settings-main",
-      "source": "src/components/agent-settings/native-agent-settings.ts",
-      "output": "mods/orca-agent-settings/main.js"
+      "mod": "MOD__ORCA_AGENT_SETTINGS_ID",
+      "file": "main.js",
+      "source": "src/declarative-ui/definitions/agent-settings/native-agent-settings.ts"
     },
     {
-      "id": "orca-files-main",
-      "source": "src/components/file-explorer/native-file-explorer.ts",
-      "output": "mods/orca-files/main.js"
+      "mod": "MOD__ORCA_FILES_ID",
+      "file": "main.js",
+      "source": "src/declarative-ui/definitions/file-explorer/native-file-explorer.ts"
     },
     {
-      "id": "orca-bottom-status-bar-main",
-      "source": "src/components/bottom-status-bar/native-bottom-status-bar.ts",
-      "output": "mods/orca-bottom-status-bar/main.js"
+      "mod": "MOD__ORCA_BOTTOM_STATUS_BAR_ID",
+      "file": "main.js",
+      "source": "src/declarative-ui/definitions/bottom-status-bar/native-bottom-status-bar.ts"
     },
     {
-      "id": "orca-changes-main",
-      "source": "src/components/source-control/native-source-control.ts",
-      "output": "mods/orca-changes/main.js"
+      "mod": "MOD__ORCA_CHANGES_ID",
+      "file": "main.js",
+      "source": "src/declarative-ui/definitions/source-control/native-source-control.ts"
     },
     {
-      "id": "orca-header-main",
-      "source": "src/components/header/native-tab-bar.ts",
-      "output": "mods/orca-header/main.js"
+      "mod": "MOD__ORCA_HEADER_ID",
+      "file": "main.js",
+      "source": "src/declarative-ui/definitions/header/native-tab-bar.ts"
     }
   ]
 }

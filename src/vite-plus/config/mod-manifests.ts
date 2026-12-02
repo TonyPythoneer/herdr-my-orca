@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { deriveAppModuleOutput, type AppConfig } from "../../config/definitions/app.js";
 import * as MOD_IDS from "../../config/definitions/mod-ids.js";
 
 const MOD_DEFAULTS: Record<string, Record<string, unknown>> = {
@@ -32,7 +31,7 @@ const MOD_DEFAULTS: Record<string, Record<string, unknown>> = {
   [MOD_IDS.MOD__ORCA_WORKSPACE_SETTINGS_ID]: { place: "none", title: "Nav" },
 };
 
-export function modManifestFiles(appConfig: AppConfig): Map<string, Buffer> {
+export function modManifestFiles(): Map<string, Buffer> {
   const ids: string[] = Object.values(MOD_IDS);
   assert.equal(new Set(ids).size, ids.length, "mod IDs must be unique");
   const idSet = new Set(ids);
@@ -40,7 +39,7 @@ export function modManifestFiles(appConfig: AppConfig): Map<string, Buffer> {
     assert.ok(idSet.has(id), `unknown mod metadata: ${id}`);
   return new Map(
     ids.map((id) => [
-      `${deriveAppModuleOutput(appConfig, `mods/${id}/`)}mod.json`,
+      `mods/${id}/mod.json`,
       Buffer.from(`${JSON.stringify(MOD_DEFAULTS[id] ?? { place: "none" }, null, 2)}\n`),
     ]),
   );

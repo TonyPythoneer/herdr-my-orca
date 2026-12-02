@@ -1,4 +1,4 @@
-import { APP_DEFAULT } from "../definitions/app.js";
+import { APP_PREFIX } from "../definitions/app.js";
 
 export const THEMES = {
   "atom-one-dark": {
@@ -25,7 +25,7 @@ export const THEMES = {
       "#abb2bf",
     ],
   },
-  [`${APP_DEFAULT.app_prefix}-dark`]: {
+  [`${APP_PREFIX}-dark`]: {
     background: "#282c34",
     foreground: "#f0f0f0",
     selection: "#5a7898",
@@ -72,7 +72,7 @@ export const THEMES = {
       unknown: "#acacac",
     },
   },
-  [`${APP_DEFAULT.app_prefix}-light`]: {
+  [`${APP_PREFIX}-light`]: {
     background: "#ffffff",
     foreground: "#2e3434",
     selection: "#accef7",

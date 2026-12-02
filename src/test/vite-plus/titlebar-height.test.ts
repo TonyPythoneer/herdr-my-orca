@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { staticConfigFiles } from "../../vite-plus/tasks/deploy/static-config.js";
 
 const script = fileURLToPath(
   new URL("../../../src/vite-plus/tasks/diagnostics/titlebar-height.py", import.meta.url),
@@ -18,7 +19,7 @@ it("titlebar check repairs the repo layout and leaves live alone unless asked", 
     mkdirSync(join(home, ".config/herdr-app/layouts"), { recursive: true });
     const liveBefore: Record<string, string> = {};
     for (const name of ["orca"]) {
-      const source = readFileSync(`layouts/${name}.json`, "utf8");
+      const source = String(staticConfigFiles().get(`layouts/${name}.json`));
       const wrapped = JSON.stringify({
         id: "wrapper",
         type: "row",
@@ -63,8 +64,22 @@ it("titlebar check repairs the repo layout and leaves live alone unless asked", 
   }
 });
 
+it("titlebar check fails when the delivered layouts are absent", () => {
+  const dir = mkdtempSync(join(tmpdir(), "orca-titlebar-missing-"));
+  try {
+    const result = spawnSync("python3", [script, "--root", dir, "--check"], { encoding: "utf8" });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /missing .*layouts/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 it("tab padding only covers traffic lights that overlap the tab bar", () => {
-  const source = readFileSync("mods/orca-header/main.js", "utf8");
+  const source = readFileSync(
+    new URL("../../../dist/mods/orca-header/main.js", import.meta.url),
+    "utf8",
+  );
   const expression = source.match(
     /&& lights \? (Math\.max\(0, \(lights\[0\] \+ 64\).*?) : 0;/,
   )?.[1];

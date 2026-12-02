@@ -1,9 +1,8 @@
 import { fileURLToPath } from "node:url";
-import { appConfigFromEnvironment } from "../../../config/definitions/app.js";
 import { validateConfig } from "./check-config-core.js";
 
 const root = fileURLToPath(new URL("../../../../", import.meta.url));
-export const result = validateConfig({ root, appConfig: appConfigFromEnvironment(process.env) });
+export const result = validateConfig(root);
 
 export function reportResult(
   validation: typeof result,

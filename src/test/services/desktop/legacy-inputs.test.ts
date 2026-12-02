@@ -16,8 +16,8 @@ vi.mock("../../../../src/services/agent-handoff/transcript.ts", () => ({
   buildBoundedSessionTranscript: () => null,
 }));
 
-import Menu from "../../../../src/components/context-menu/native-context-menu.js";
-import { items } from "../../../../src/components/context-menu/context-menu-items.js";
+import Menu from "../../../declarative-ui/definitions/context-menu/native-context-menu.js";
+import { items } from "../../../declarative-ui/definitions/context-menu/context-menu-items.js";
 
 Object.assign(globalThis, { window: { appearance: () => "dark" } });
 

@@ -25,7 +25,7 @@ import {
 } from "../../config/system-settings/tab-drag-policy.js";
 import { TAB_BAR__RIGHT_SIDEBAR_DEFAULT_OPEN_PX } from "../../config/ui-settings/header/tab-bar.js";
 
-export const DROP_KEY = "orca-header.drop";
+export const DROP_KEY = `${MOD__ORCA_HEADER_ID}.drop`;
 
 export type DropTabBar = {
   x: number;

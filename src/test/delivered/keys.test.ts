@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "vite-plus/test";
+import { staticConfigFiles } from "../../vite-plus/tasks/deploy/static-config.js";
 
-const keys = JSON.parse(
-  readFileSync(new URL("../../../keys.json", import.meta.url), "utf8"),
-) as Record<string, Record<string, string>>;
+const keys = JSON.parse(String(staticConfigFiles().get("keys.json"))) as Record<
+  string,
+  Record<string, string>
+>;
 const orca = keys["layout:orca"];
 
 test("orca layout maps indexes the way Orca does", () => {

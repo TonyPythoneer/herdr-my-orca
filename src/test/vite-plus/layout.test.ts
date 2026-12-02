@@ -1,6 +1,7 @@
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { loadBuildEntries } from "../../vite-plus/tasks/deploy/build-manifests.js";
+import { staticConfigFiles } from "../../vite-plus/tasks/deploy/static-config.js";
 
 type LayoutNode = {
   id?: string;
@@ -16,10 +17,9 @@ type LayoutNode = {
 };
 
 const read = (name: string): LayoutNode =>
-  JSON.parse(
-    readFileSync(new URL(`../../../layouts/${name}.json`, import.meta.url), "utf8"),
-  ) as LayoutNode;
+  JSON.parse(String(staticConfigFiles().get(`layouts/${name}.json`))) as LayoutNode;
 const orca = read("orca");
+const delivered = new Set(loadBuildEntries().map((entry) => entry.output));
 
 const walk = (node: LayoutNode | undefined, visit: (node: LayoutNode) => void): void => {
   if (!node) return;
@@ -49,7 +49,7 @@ it("every mod the layout names exists in this repo", () => {
   for (const [name, layout] of Object.entries({ orca })) {
     walk(layout, (node) => {
       if (!node.content?.mod) return;
-      if (!existsSync(new URL(`../../../mods/${node.content.mod}/main.js`, import.meta.url)))
+      if (!delivered.has(`mods/${node.content.mod}/main.js`))
         missing.push(`${name}: ${node.content.mod}`);
     });
   }
@@ -78,5 +78,5 @@ it("orca is the single unified-header layout", () => {
 it("retired Skillshare panel is not mounted or packaged", () => {
   assert.ok(!ids(orca).includes("skillshare"));
   walk(orca, (node) => assert.notEqual(node.content?.mod, "skillshare"));
-  assert.ok(!existsSync(new URL("../../../mods/skillshare/mod.json", import.meta.url)));
+  assert.ok(!delivered.has("mods/skillshare/main.js"));
 });

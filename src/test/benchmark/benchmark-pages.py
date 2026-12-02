@@ -61,7 +61,7 @@ def stable_reference(driver, row, roi, settle, tolerance):
 def plan(root=ROOT):
     result = []
     for name in LAYOUTS:
-        tree = json.loads((root / "layouts" / (name + ".json")).read_text())
+        tree = json.loads((root / "dist" / "layouts" / (name + ".json")).read_text())
         def walk(node):
             if node.get("type") == "stack":
                 for child in node.get("children", []):
@@ -214,11 +214,12 @@ class Native:
         return state
 
     def setup(self):
+        delivered = self.root / "dist"
         for name in ("layouts", "mods", "themes"):
-            shutil.copytree(self.root / name, self.home / name)
+            shutil.copytree(delivered / name, self.home / name)
         self.instrumentation = self.diagnostics["install"](self.home / "mods") if self.diagnostics else []
         for name in ("keys.json", "programs.json", "settings.json"):
-            shutil.copy2(self.root / name, self.home / name)
+            shutil.copy2(delivered / name, self.home / name)
         settings = json.loads((self.home / "settings.json").read_text())
         settings["zoom"] = 1
         settings["sounds"] = {"enabled": False}

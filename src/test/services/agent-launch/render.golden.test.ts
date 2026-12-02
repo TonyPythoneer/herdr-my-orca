@@ -8,7 +8,7 @@ import {
   resetHost,
   textOf,
   type AgentLaunchOptionsKey,
-} from "../../components/agent-launch/host.js";
+} from "../../declarative-ui/definitions/agent-launch/host.js";
 
 vi.mock("gpui-kit", async () => {
   const { recordedElement } = await import("../../stubs/gpui-recording.js");

@@ -71,8 +71,8 @@ it("rejects primitives that import product components and accepts primitives imp
   assert.equal(
     ruleErrors(
       [
-        ["src/primitives/p.ts", 'import { c } from "../components/c.js";'],
-        ["src/components/c.ts", "export const c = 1;"],
+        ["src/declarative-ui/native/p.ts", 'import { c } from "../definitions/c.js";'],
+        ["src/declarative-ui/definitions/c.ts", "export const c = 1;"],
       ],
       rule,
     ).length,
@@ -80,7 +80,7 @@ it("rejects primitives that import product components and accepts primitives imp
   );
   assert.deepEqual(
     errorsFor([
-      ["src/primitives/p.ts", 'import { k } from "../config/k.js";'],
+      ["src/declarative-ui/native/p.ts", 'import { k } from "../../config/k.js";'],
       ["src/config/k.ts", "export const k = 1;"],
     ]),
     [],
@@ -92,7 +92,7 @@ it("rejects primitives that import business services and accepts type-only refer
   assert.equal(
     ruleErrors(
       [
-        ["src/primitives/p.ts", 'import { s } from "../services/s.js";'],
+        ["src/declarative-ui/native/p.ts", 'import { s } from "../../services/s.js";'],
         ["src/services/s.ts", "export const s = 1;"],
       ],
       rule,
@@ -101,7 +101,7 @@ it("rejects primitives that import business services and accepts type-only refer
   );
   assert.deepEqual(
     errorsFor([
-      ["src/primitives/p.ts", 'import type { S } from "../services/s.js";'],
+      ["src/declarative-ui/native/p.ts", 'import type { S } from "../../services/s.js";'],
       ["src/services/s.ts", "export type S = number;"],
     ]),
     [],
@@ -113,8 +113,8 @@ it("rejects composables that value-import components and accepts their type-only
   assert.equal(
     ruleErrors(
       [
-        ["src/composables/x/c.ts", 'import { v } from "../../components/v.js";'],
-        ["src/components/v.ts", "export const v = 1;"],
+        ["src/composables/x/c.ts", 'import { v } from "../../declarative-ui/definitions/v.js";'],
+        ["src/declarative-ui/definitions/v.ts", "export const v = 1;"],
       ],
       rule,
     ).length,
@@ -122,8 +122,8 @@ it("rejects composables that value-import components and accepts their type-only
   );
   assert.deepEqual(
     errorsFor([
-      ["src/composables/x/c.ts", 'import type { V } from "../../components/v.js";'],
-      ["src/components/v.ts", "export type V = 1;"],
+      ["src/composables/x/c.ts", 'import type { V } from "../../declarative-ui/definitions/v.js";'],
+      ["src/declarative-ui/definitions/v.ts", "export type V = 1;"],
     ]),
     [],
   );
@@ -134,8 +134,8 @@ it("rejects services that value-import components and accepts service-to-service
   assert.equal(
     ruleErrors(
       [
-        ["src/services/s/a.ts", 'import { d } from "../../components/d/d.js";'],
-        ["src/components/d/d.ts", "export const d = 1;"],
+        ["src/services/s/a.ts", 'import { d } from "../../declarative-ui/definitions/d/d.js";'],
+        ["src/declarative-ui/definitions/d/d.ts", "export const d = 1;"],
       ],
       rule,
     ).length,
@@ -154,8 +154,11 @@ it("rejects a dynamic import that reaches a forbidden layer", () => {
   assert.equal(
     ruleErrors(
       [
-        ["src/services/s.ts", 'export const load = () => import("../components/c.js");'],
-        ["src/components/c.ts", "export const c = 1;"],
+        [
+          "src/services/s.ts",
+          'export const load = () => import("../declarative-ui/definitions/c.js");',
+        ],
+        ["src/declarative-ui/definitions/c.ts", "export const c = 1;"],
       ],
       "services-import-components",
     ).length,
@@ -189,9 +192,9 @@ it("rejects services and composables that reach UI libraries through re-export c
     assert.equal(
       ruleErrors(
         [
-          [`src/${layer}/render.ts`, 'import { row } from "../primitives/exports.js";'],
-          ["src/primitives/exports.ts", 'export * from "./elements.js";'],
-          ["src/primitives/elements.ts", 'export { h_flex as row } from "gpui-base";'],
+          [`src/${layer}/render.ts`, 'import { row } from "../declarative-ui/native/exports.js";'],
+          ["src/declarative-ui/native/exports.ts", 'export * from "./elements.js";'],
+          ["src/declarative-ui/native/elements.ts", 'export { h_flex as row } from "gpui-base";'],
         ],
         "non-ui-layer-renders",
       ).length,
@@ -201,14 +204,14 @@ it("rejects services and composables that reach UI libraries through re-export c
 
 it("rejects services that launder component imports through named and star re-exports", () => {
   for (const reExport of [
-    'export * from "../components/widget/widget.js";',
-    'export { Widget } from "../components/widget/widget.js";',
+    'export * from "../declarative-ui/definitions/widget/widget.js";',
+    'export { Widget } from "../declarative-ui/definitions/widget/widget.js";',
   ])
     assert.equal(
       ruleErrors(
         [
           ["src/services/exports.ts", reExport],
-          ["src/components/widget/widget.ts", "export const Widget = {};"],
+          ["src/declarative-ui/definitions/widget/widget.ts", "export const Widget = {};"],
         ],
         "services-import-components",
       ).length,
@@ -218,8 +221,11 @@ it("rejects services that launder component imports through named and star re-ex
     ruleErrors(
       [
         ["src/services/api.ts", 'export { Widget } from "./exports.js";'],
-        ["src/services/exports.ts", 'export * from "../components/widget/widget.js";'],
-        ["src/components/widget/widget.ts", "export const Widget = {};"],
+        [
+          "src/services/exports.ts",
+          'export * from "../declarative-ui/definitions/widget/widget.js";',
+        ],
+        ["src/declarative-ui/definitions/widget/widget.ts", "export const Widget = {};"],
       ],
       "services-import-components",
     ).some((error) =>
@@ -261,23 +267,6 @@ it("rejects generic architecture directories under src and accepts semantic owne
   assert.deepEqual(errorsFor([["src/services/tabs/x.ts", "export {};"]]), []);
 });
 
-it("rejects a delivered mod that imports another mod and accepts its own shared copies", () => {
-  assert.deepEqual(
-    errorsFor([
-      ["mods/orca-a/main.js", 'import { x } from "../orca-b/clip.js";'],
-      ["mods/orca-b/clip.js", "export const x = 1;"],
-    ]),
-    ["cross-mod-import: mods/orca-a/main.js: imports ../orca-b/clip.js outside mods/orca-a"],
-  );
-  assert.deepEqual(
-    errorsFor([
-      ["mods/orca-a/main.js", 'import { x } from "./clip.js";'],
-      ["mods/orca-a/clip.js", "export const x = 1;"],
-    ]),
-    [],
-  );
-});
-
 it("fails closed on source that cannot be parsed", () => {
   const errors = errorsFor([["src/services/broken.ts", "export const = ;"]]);
   assert.equal(errors.length, 1);
@@ -305,16 +294,16 @@ it("rejects composables that reach components through a multi-hop chain and acce
       [
         ["src/composables/x/c.ts", 'import { a } from "../../services/a.js";'],
         ["src/services/a.ts", 'export { b } from "./b.js";'],
-        ["src/services/b.ts", 'export * from "../components/w/w.js";'],
-        ["src/components/w/w.ts", "export const b = 1;"],
+        ["src/services/b.ts", 'export * from "../declarative-ui/definitions/w/w.js";'],
+        ["src/declarative-ui/definitions/w/w.ts", "export const b = 1;"],
       ],
       rule,
     ).some((error) => error.startsWith(`${rule}: src/composables/x/c.ts: indirectly imports`)),
   );
   assert.deepEqual(
     errorsFor([
-      ["src/composables/x/c.ts", 'export type * from "../../components/w/w.js";'],
-      ["src/components/w/w.ts", "export type B = 1;"],
+      ["src/composables/x/c.ts", 'export type * from "../../declarative-ui/definitions/w/w.js";'],
+      ["src/declarative-ui/definitions/w/w.ts", "export type B = 1;"],
     ]),
     [],
   );
@@ -324,8 +313,8 @@ it("rejects a dynamic import that reaches a UI library through another module", 
   assert.equal(
     ruleErrors(
       [
-        ["src/services/s.ts", 'export const load = () => import("../primitives/p.js");'],
-        ["src/primitives/p.ts", 'export { div } from "gpui-kit";'],
+        ["src/services/s.ts", 'export const load = () => import("../declarative-ui/native/p.js");'],
+        ["src/declarative-ui/native/p.ts", 'export { div } from "gpui-kit";'],
       ],
       "non-ui-layer-renders",
     ).length,
@@ -334,8 +323,8 @@ it("rejects a dynamic import that reaches a UI library through another module", 
 });
 
 it("rejects generic directories at any depth and the src/mods directory itself", () => {
-  assert.deepEqual(errorsFor([["src/components/panel/utils/x.ts", "export {};"]]), [
-    "generic-architecture-directory: src/components/panel/utils/x.ts",
+  assert.deepEqual(errorsFor([["src/declarative-ui/definitions/panel/utils/x.ts", "export {};"]]), [
+    "generic-architecture-directory: src/declarative-ui/definitions/panel/utils/x.ts",
   ]);
   assert.deepEqual(errorsFor([["src/shared/x.ts", "export {};"]]), [
     "generic-architecture-directory: src/shared/x.ts",
@@ -343,5 +332,5 @@ it("rejects generic directories at any depth and the src/mods directory itself",
   assert.deepEqual(errorsFor([["src/mods", "export {};"]]), [
     "mods-directory-reintroduced: src/mods",
   ]);
-  assert.deepEqual(errorsFor([["src/components/utilsx/x.ts", "export {};"]]), []);
+  assert.deepEqual(errorsFor([["src/declarative-ui/definitions/utilsx/x.ts", "export {};"]]), []);
 });

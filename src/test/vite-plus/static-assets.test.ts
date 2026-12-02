@@ -1,14 +1,28 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "vite-plus/test";
 import { staticAssetSources } from "../../vite-plus/tasks/deploy/static-assets.js";
 
-test("static delivery assets have one src owner and preserve default output bytes", () => {
+test("static delivery assets have one src owner per delivered path", () => {
   const root = fileURLToPath(new URL("../../../", import.meta.url));
   const sources = staticAssetSources(root);
-  assert.equal(sources.size, 190);
-  for (const [output, source] of sources)
-    if (output !== "mods/orca-assets/resources.json")
-      assert.deepEqual(readFileSync(source), readFileSync(`${root}/${output}`), output);
+  assert.equal(sources.size, 194);
+  for (const [output, source] of sources) assert.ok(source.startsWith(join(root, "src/")), output);
+  assert.equal(
+    sources.get("mods/orca-agent-launch-options/litellm_gateway.py"),
+    join(root, "src/services/agent-launch/litellm_gateway.py"),
+  );
+  assert.equal(
+    sources.get("mods/orca-agent-launch-options/gateway_auth.py"),
+    join(root, "src/services/agent-launch/gateway_auth.py"),
+  );
+  assert.equal(
+    sources.get("mods/orca-agent-launch-options/gateway_logger.py"),
+    join(root, "src/services/agent-launch/gateway_logger.py"),
+  );
+  assert.equal(
+    sources.get("mods/orca-bottom-status-bar/claude-statusline.sh"),
+    join(root, "src/services/usage/claude-statusline.sh"),
+  );
 });

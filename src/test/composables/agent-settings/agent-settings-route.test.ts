@@ -8,7 +8,7 @@ import {
   settingsHoldPx,
   SETTINGS_SIDEBAR_PX,
 } from "../../../../src/composables/agent-settings/agent-settings-route.js";
-import Tabs from "../../../../src/components/header/native-tab-bar.js";
+import Tabs from "../../../declarative-ui/definitions/header/native-tab-bar.js";
 import { hostState, nodeOf, resetHostState, type TaskFn } from "../../support/header-test-host.js";
 
 vi.mock("gpui-kit", async () => (await import("../../support/header-test-host.js")).gpuiKit());
