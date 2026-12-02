@@ -2,10 +2,9 @@
 
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { ManifestError, ROOT, loadManifests } from "../deploy/build-manifests";
+import { ROOT, loadBuildEntries } from "../deploy/build-manifests";
 
-type ManifestTable = ReturnType<typeof loadManifests>["table"];
-type ManifestRow = ManifestTable extends Map<string, infer Row> ? Row : never;
+type OutputTable = Map<string, { source: string }>;
 export type Hit = { frame: string; edit: string; kind: string; note: string };
 
 const FRAME =
@@ -13,23 +12,18 @@ const FRAME =
 const escapes = (mod: string, file: string): boolean =>
   `${mod}/${file}`.split("/").some((part) => part === ".." || part === "." || part === "");
 
-function tableNote(row: ManifestRow): string {
-  if (row.kind === "entry") return `generated entry from ${row.source}`;
-  return `compiled dependency from ${row.source}; consumers ${row.consumers.join(", ")}`;
-}
-
-function hitFor(frame: string, mod: string, file: string, table: ManifestTable): Hit {
+function hitFor(frame: string, mod: string, file: string, table: OutputTable): Hit {
   const row = escapes(mod, file) ? undefined : table.get(`mods/${mod}/${file}`);
   if (!row) return { frame, edit: frame, kind: "unknown", note: "unmapped build output" };
   return {
     frame,
     edit: row.source,
-    kind: row.kind,
-    note: `${tableNote(row)}; source line is unavailable for bundled code`,
+    kind: "entry",
+    note: `generated entry from ${row.source}; source line is unavailable for bundled code`,
   };
 }
 
-export function locate(text: string, table: ManifestTable): Hit[] {
+export function locate(text: string, table: OutputTable): Hit[] {
   return [...text.matchAll(FRAME)].flatMap((match) => {
     const [, mod, file, line, column] = match;
     if (!mod || !file || !line) return [];
@@ -40,12 +34,13 @@ export function locate(text: string, table: ManifestTable): Hit[] {
 
 async function main(): Promise<void> {
   const root = process.env.ORCA_UI_ROOT ?? ROOT;
-  let table: ManifestTable;
+  let table: OutputTable;
   try {
-    table = loadManifests({ root, includePackGraph: true }).table;
+    table = new Map(loadBuildEntries(root).map(({ output, source }) => [output, { source }]));
   } catch (error) {
-    const owner = error instanceof ManifestError ? error.path : "src/build-entries.json";
-    console.error(`${owner}: ${error instanceof Error ? error.message : String(error)}`);
+    console.error(
+      `src/build-entries.json: ${error instanceof Error ? error.message : String(error)}`,
+    );
     process.exit(2);
   }
   let text: string;

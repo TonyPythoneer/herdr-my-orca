@@ -4,9 +4,14 @@ import { test } from "vite-plus/test";
 import * as modIds from "../../../../src/config/definitions/mod-ids.js";
 import { ORCA_LAYOUT } from "../../../../src/config/layouts/orca.js";
 
+const deliveredMods = new URL("../../../../dist/mods/", import.meta.url);
+
 const deployedMods = (): string[] =>
-  readdirSync("mods", { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && existsSync(`mods/${entry.name}/mod.json`))
+  readdirSync(deliveredMods, { withFileTypes: true })
+    .filter(
+      (entry) =>
+        entry.isDirectory() && existsSync(new URL(`${entry.name}/mod.json`, deliveredMods)),
+    )
     .map((entry) => entry.name);
 
 test("every mod id constant names a deployed mod manifest and every deployed mod has one", () => {

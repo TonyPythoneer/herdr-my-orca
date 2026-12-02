@@ -1,4 +1,4 @@
-import { APP_DEFAULT } from "./definitions/app.js";
+import { APP_PREFIX } from "./definitions/app.js";
 import { HERDR__COMMAND_ID } from "./definitions/herdr-commands.js";
 import { PANE__COMMAND_ID } from "./definitions/pane-commands.js";
 import * as MOD_IDS from "./definitions/mod-ids.js";
@@ -75,7 +75,7 @@ export const KEYS = {
     "cmd-right": "send:\u0005",
     "cmd-backspace": "send:\u0015",
   },
-  [`layout:${APP_DEFAULT.app_prefix}`]: {
+  [`layout:${APP_PREFIX}`]: {
     "cmd-1": `${HERDR__COMMAND_ID.spaceSelect}:1`,
     "cmd-2": `${HERDR__COMMAND_ID.spaceSelect}:2`,
     "cmd-3": `${HERDR__COMMAND_ID.spaceSelect}:3`,

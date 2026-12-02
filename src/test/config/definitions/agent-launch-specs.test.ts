@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { it } from "vite-plus/test";
 import type { Context } from "gpui-kit";
-import type { SelectTriggerOptions } from "../../../primitives/select.ts";
+import type { SelectTriggerOptions } from "../../../declarative-ui/native/select.ts";
 import { SPECS } from "../../../config/definitions/agent-launch-specs.ts";
 
 const CLAUDE_DEFAULT_PROMPT = [

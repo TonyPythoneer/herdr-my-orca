@@ -1,4 +1,4 @@
-import { APP_DEFAULT } from "../definitions/app.js";
+import { APP_PREFIX } from "../definitions/app.js";
 import * as MOD_IDS from "../definitions/mod-ids.js";
 
 export const ORCA_LAYOUT = {
@@ -12,8 +12,8 @@ export const ORCA_LAYOUT = {
   traffic_lights: [12, 8],
   background: "canvas",
   terminal_padding: [14, 12],
-  preview: `layouts/${APP_DEFAULT.app_prefix}.svg`,
-  theme: `${APP_DEFAULT.app_prefix}-dark`,
+  preview: `layouts/${APP_PREFIX}.svg`,
+  theme: `${APP_PREFIX}-dark`,
   terminal_menu: MOD_IDS.MOD__ORCA_CONTEXT_MENU_ID,
   children: [
     {

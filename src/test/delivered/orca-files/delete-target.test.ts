@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync, existsSync, symlinkSync 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { deleteTarget } from "../../../../mods/orca-files/delete-target.js";
+import { deleteTarget } from "../../../services/files/delete-target.js";
 
 test("delete keeps the captured workspace and host, and rejects changed targets", async () => {
   const temp = mkdtempSync(join(tmpdir(), "orca-delete-"));

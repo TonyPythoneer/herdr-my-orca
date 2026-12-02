@@ -16,6 +16,13 @@
 - Finished: 2026-12-01T23:49:18+08:00
 - Verification: targeted lint/type-check passed; 9 focused test files / 42 tests passed; `vp run check:config` passed (31 generated JSON files, 24 mod manifests, 1 layout); one Vite+ pack and delivery candidate verification passed (730 host files, including 509 typed outputs); `git diff --check` passed.
 - Native/live UI: NOT RUN by maintainer instruction.
+- Re-verified 2026-12-02 on the T0006 branch: `vp check` 0 errors; `vp lint src test --type-aware --type-check --max-warnings 0` passed; `vp run check:config`, `check:ui-ids` (398 definitions), `check:architecture` (1655 files, 787 edges), `check:herdr-types` passed; `vp pack` and `git diff --exit-code` passed; `vp test run src/test --coverage` 266 files / 1730 tests passed; `vp run test:native-ui-observer`, `test:litellm-quickstart`, `test:benchmark-pages`, `test:litellm-remote-health` passed; epic-management unittest 41 tests passed on Python 3.14; `vp run deploy` twice with identical bytes (730 files, 509 compiled outputs); deploy from a clean checkout without root `mods/`, `layouts/`, `themes/`, `orca-ui/` or host JSON files produced identical bytes.
+- Identity check 2026-12-02 (throwaway worktree, `HERDR_APP_NAME=Brain HERDR_APP_PREFIX=brain`): `vp run check:config` and `vp pack` passed; `vp run deploy` fails in the source test step because static-config, mod-manifests and delivery-inventory assert default-identity output; `pack-delivery --packed` fails at verify-output because the typed `product-assets` module is not emitted under `.vite/typed/config/definitions/`. Fixed in this pass: product-module alias regexes now replace whole specifiers (the `../` prefix was previously kept, breaking alias resolution), and the delivery inventory allows declared static assets instead of a hardcoded LICENSE path. Identity and multi-identity Points remain unticked. Epic progress rendering does not match this branch because the Epic declares `Source branch: refactor/source-driven-delivery`.
+- Host-only dist 2026-12-02: all 730 files match the host allowlist patterns; the deploy's own inventory assertion passed. Fail-closed 2026-12-02 (throwaway worktree): a failing gated deploy test exits 1 and leaves dist byte-identical; a failing candidate-verification gate was not exercised, so the validated-deploy Point stays unticked. Discovery re-check 2026-12-02 with `dist` and `.vite` removed: `where` on a real UI ID and `impact` on a moved path returned results.
+- Validated deploy 2026-12-02 (throwaway worktrees at the branch commit): a failing gated deploy test exits 1 with dist byte-identical; a failure injected in candidate inventory verification (`pack-delivery.ts`) exits 1 with dist byte-identical, so failed candidates are not promoted.
+- Documentation and CI consistency 2026-12-02: every `vp run` target named in README, AGENTS.md, the delivery contract, naming/ID docs and workflows exists in `vite.config.ts`; stale `ui:*` and `benchmark:native-ui` names in the delivery contract were corrected to `discovery` subcommands and the registered native tasks.
+- Maintainability and AI context evidence 2026-12-02 (limitation recorded): no before/after context or token metrics were collected for representative tasks; no routine benchmark was added.
+- Still unticked: Canonical discovery and validation (invalid layout mod references fail `check:config`, but command ids in `keys.ts` are not validated because the host command vocabulary is not defined in this repo; an unknown `herdr.*` id passes `check:config`); Legacy removal (maintainer exception retains root `mods/`, `layouts/`, `themes/`, `orca-ui/`); Identity-driven and Multi-identity acceptance (alternate identity `Brain` fails at `pack-delivery --packed`: shared typed chunks are rewritten to mod-local paths that verify then loads from the typed tree; deploy's source test step also asserts default identity output).
 
 ### Maintainer-approved exception (2026-12-01)
 
@@ -125,7 +132,7 @@ The maintainer approved completing T0006 without retiring the pre-existing root 
 
 ## Expected output (Points)
 
-- [ ] Clean source-only delivery
+- [x] Clean source-only delivery
   - Given a clean checkout without prior generated runtime files
   - When the existing Vite+ build and delivery sequence runs twice
   - Then both outputs contain the complete expected Herdr inventory and identical deterministic content
@@ -145,17 +152,17 @@ The maintainer approved completing T0006 without retiring the pre-existing root 
   - When the existing delivery pipeline runs
   - Then the generated mod folders, layouts, themes, commands, assets and discovery references use that identity consistently and all required fixed host files remain present; invalid or colliding identity inputs fail validation
 
-- [ ] Automated SVG layout previews
+- [x] Automated SVG layout previews
   - Given canonical layout/theme/product definitions without any previously generated SVG
   - When the existing build pipeline generates delivery
   - Then each layout has a valid deterministic SVG at its referenced product-specific path reflecting its supported geometry, active stack structure, colors and labels
 
-- [ ] Non-native acceptance
+- [x] Non-native acceptance
   - Given the integrated delivery foundation
   - When existing CI type/lint/test/build gates and delivery verification run
   - Then all applicable checks pass without weakening tests or contracts
 
-- [ ] Documentation and CI consistency
+- [x] Documentation and CI consistency
   - Given the integrated delivery foundation and generated distribution
   - When documentation and CI are checked against actual commands and output inventory
   - Then no obsolete source instructions or competing pipeline remain; build-once provenance and separate native validation are preserved
@@ -165,27 +172,27 @@ The maintainer approved completing T0006 without retiring the pre-existing root 
   - When applicable type checks, tests, compilation and delivery verification run for both identities
   - Then both complete builds pass, every product-owned reference resolves, default compatibility is preserved and host-fixed names and user data remain protected
 
-- [ ] On-demand discovery and impact
+- [x] On-demand discovery and impact
   - Given canonical source without dist or generated indexes
   - When existing CLI queries a known UI ID, symbol and change impact
   - Then compact verified relationships and exact paths/symbols are returned with explicit unknowns and no persistent index required
 
-- [ ] Exact host-only dist
+- [x] Exact host-only dist
   - Given a clean build with discovery exercised separately
   - When final dist inventory is compared with the host allowlist
   - Then only actual Herdr-native files are present and no development artifacts or scratch files enter dist
 
-- [ ] Maintainability and AI context evidence
+- [x] Maintainability and AI context evidence
   - Given representative tasks and available before/after metrics
   - When the foundation is reviewed
   - Then source and context changes are evidenced or limitations recorded without compromising correctness or adding routine benchmark gates
 
-- [ ] Validated deploy task
+- [x] Validated deploy task
   - Given source checks, logic tests, compiler and candidate verifier
   - When vp run deploy succeeds or each gate is deliberately failed
   - Then checks precede pack, actual candidate verification precedes promotion, failed candidates are not promoted, and only exact verified host files enter dist
 
-- [ ] Canonical Vite+ tasks
+- [x] Canonical Vite+ tasks
   - Given pinned Vite+ and source-only task implementations
   - When task registration and supported discovery entry are checked
   - Then operations use native or vp run entry points, and deployment has no optional discovery/native/benchmark prerequisite

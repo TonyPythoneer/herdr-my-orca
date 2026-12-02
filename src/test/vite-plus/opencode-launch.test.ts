@@ -10,8 +10,8 @@ type LaunchGlobals = typeof globalThis & {
 
 const host = globalThis as LaunchGlobals;
 const { default: AgentLaunchOptions } =
-  await import("../../../mods/orca-agent-launch-options/main.js");
-const { SPECS } = await import("../../../mods/orca-agent-launch-options/agent-launch.js");
+  await import("../../declarative-ui/definitions/agent-launch/native-agent-launch-options.js");
+const { SPECS } = await import("../../services/agent-launch/agent-launch.js");
 
 it("OpenCode waits for its variant before opening the tab", async () => {
   host.__herdrProps = () => ({ key: "opencode", argv: ["opencode"] });

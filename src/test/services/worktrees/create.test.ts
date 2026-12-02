@@ -50,7 +50,7 @@ vi.mock("herdr", () => ({
   },
 }));
 
-import Worktree from "../../../../src/components/worktree-dialog/native-worktree-dialog.js";
+import Worktree from "../../../declarative-ui/definitions/worktree-dialog/native-worktree-dialog.js";
 
 const failureCode = (error: { code?: string | number | null }): number =>
   typeof error.code === "number" ? error.code : 1;

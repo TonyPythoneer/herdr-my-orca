@@ -25,17 +25,19 @@ def build(destination, revision=None):
         files = subprocess.check_output(
             ['git', 'ls-tree', '-r', '--name-only', revision, 'mods/orca-sidebar-projects'], cwd=ROOT, text=True
         ).splitlines()
+        if not files:
+            raise SystemExit(f'{revision} has no tracked mods/orca-sidebar-projects tree')
         for file in files:
             target = destination / Path(file).relative_to('mods/orca-sidebar-projects')
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(subprocess.check_output(['git', 'show', f'{revision}:{file}'], cwd=ROOT))
     else:
-        shutil.copytree(ROOT / 'mods/orca-sidebar-projects', destination, dirs_exist_ok=True)
+        shutil.copytree(ROOT / 'dist/mods/orca-sidebar-projects', destination, dirs_exist_ok=True)
     metrics = 'perf-metrics.js'
     (destination / metrics).write_text('export const metrics = { created: 0 };\n')
     # Count explicit factories in ALL imported local helpers, not just main.js.
     # Native internals (text, tooltips, scrollbars, etc.) are still not counted.
-    for file in destination.glob('*.js'):
+    for file in destination.rglob('*.js'):
         if file.name == metrics or file.name.endswith('.test.js'):
             continue
         source = file.read_text()
@@ -102,10 +104,11 @@ const machines = () => [];
         focus_root = 'return focusRoot(this, this.workspaceList('
     replace_once(focus_root, focus_root.replace('return ', 'const result = '))
     label = json.dumps(revision or 'working-tree')
-    close = source.find('\n\t}\n};\nvar WorkspaceRow', render_entry.start())
+    result_start = source.index('const result = ', render_entry.start())
+    close = source.find('\n\t}\n', result_start)
     close_indent = '\t\t'
     if close < 0:
-        close = source.find('\n  }\n}\nclass WorkspaceRow', render_entry.start())
+        close = source.find('\n  }\n', result_start)
         close_indent = '    '
     assert close >= 0, 'Probe needs updating: render close'
     source = source[:close] + f'\n{close_indent}console.log("PERF", {label}, Date.now()-start, "ms", metrics.created-countBefore, "explicit-factories");\n{close_indent}return result;' + source[close:]

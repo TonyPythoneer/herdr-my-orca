@@ -60,8 +60,14 @@ const stringLiteral = (value: unknown): string | undefined =>
   isNode(value) && typeof value.value === "string" ? value.value : undefined;
 
 const layerOf = (path: string): string | undefined => {
-  const [top, layer] = path.split("/");
-  return top === "src" && sourceLayers.includes(layer ?? "") ? layer : undefined;
+  const [top, layer, group] = path.split("/");
+  if (top !== "src") return undefined;
+  if (layer === "declarative-ui") {
+    if (group === "definitions") return "components";
+    if (group === "native" || group === "extensions") return "primitives";
+    return undefined;
+  }
+  return sourceLayers.includes(layer ?? "") ? layer : undefined;
 };
 
 const errorText = (error: unknown): string =>
@@ -178,23 +184,6 @@ function stronglyConnectedCycles(graph: Map<string, string[]>): string[][] {
 
   for (const node of graph.keys()) if (!visits.has(node)) visit(node);
   return cycles;
-}
-
-function checkDeliveredMod(path: string, text: string, errors: string[]): void {
-  const mod = path.split("/")[1];
-  let modules: Module[];
-  try {
-    modules = modulesOf(text, false);
-  } catch (error) {
-    errors.push(`unparseable: ${path}: ${errorText(error)}`);
-    return;
-  }
-  for (const { specifier } of modules) {
-    if (!specifier.startsWith(".")) continue;
-    const target = posix.normalize(posix.join(posix.dirname(path), specifier));
-    if (target !== `mods/${mod}` && !target.startsWith(`mods/${mod}/`))
-      errors.push(`cross-mod-import: ${path}: imports ${specifier} outside mods/${mod}`);
-  }
 }
 
 function checkExternalImport(
@@ -326,7 +315,6 @@ export function checkArchitecture(files: Map<string, string>): ArchitectureRepor
       errors.push(`generic-architecture-directory: ${path}`);
     if (path.startsWith("src/") && path.endsWith(".ts"))
       runtimeEdgeCount += checkSourceFile(path, text, files, errors, dependencies);
-    if (path.startsWith("mods/") && path.endsWith(".js")) checkDeliveredMod(path, text, errors);
   }
   checkIndirectNonUiImports(files, dependencies, errors);
   for (const cycle of stronglyConnectedCycles(dependencies.runtimeGraph))
@@ -335,7 +323,7 @@ export function checkArchitecture(files: Map<string, string>): ArchitectureRepor
 }
 
 function loadFiles(): Map<string, string> {
-  const tracked = execFileSync("git", ["ls-files", "-z", "src", "mods"], {
+  const tracked = execFileSync("git", ["ls-files", "-z", "src"], {
     cwd: root,
     encoding: "utf8",
   })

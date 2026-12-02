@@ -9,7 +9,7 @@ import Tasks, {
   formatCountdown,
   providerLabel,
   windowLabel,
-} from "../../../../src/components/tasks/native-tasks.js";
+} from "../../../declarative-ui/definitions/tasks/native-tasks.js";
 import { parseTasks, serializeTasks, type Task } from "../../../../src/services/tasks/tasks.js";
 
 type Call = [string, unknown[]];

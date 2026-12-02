@@ -27,11 +27,11 @@ EXEMPT = {}
 
 
 def mod_dirs():
-    return {p.name for p in (ROOT / "mods").iterdir() if p.is_dir()}
+    return {p.name for p in (ROOT / "dist" / "mods").iterdir() if p.is_dir()}
 
 
 def manifest_mods():
-    return {p.parent.name for p in (ROOT / "mods").glob("*/mod.json")}
+    return {p.parent.name for p in (ROOT / "dist" / "mods").glob("*/mod.json")}
 
 
 class CoverageGate(unittest.TestCase):

@@ -105,8 +105,7 @@ export function componentLine(item: Component): string {
 }
 
 const CANONICAL_SOURCE_DIRS = [
-  "src/components",
-  "src/primitives",
+  "src/declarative-ui",
   "src/composables",
   "src/services",
   "src/config",

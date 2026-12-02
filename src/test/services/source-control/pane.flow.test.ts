@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
 import type { AsyncContext, Context } from "gpui-kit";
 import type { DiffTarget, Exec } from "../../../../src/services/source-control/diff-data.js";
-import Diff from "../../../../src/components/diff/native-diff.js";
+import Diff from "../../../declarative-ui/definitions/diff/native-diff.js";
 import { loadDiff } from "../../../../src/services/source-control/diff-data.js";
 import {
   fake,

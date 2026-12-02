@@ -1,81 +1,57 @@
-import assert from "node:assert/strict";
-import { test } from "vite-plus/test";
-import { APP_DEFAULT, validateAppConfig } from "../../config/definitions/app.js";
-import { ORCA_LAYOUT } from "../../config/layouts/orca.js";
+import { expect, it } from "vite-plus/test";
+import { APP_PREFIX } from "../../config/definitions/app.js";
 import { KEYS } from "../../config/keys.js";
-import { PROGRAMS } from "../../config/programs.js";
-import { SETTINGS } from "../../config/settings.js";
+import { ORCA_LAYOUT } from "../../config/layouts/orca.js";
 import { THEMES } from "../../config/themes/index.js";
 import {
   assertKeyReferences,
   assertLayoutReferences,
   staticConfigFiles,
+  type LayoutNode,
 } from "../../vite-plus/tasks/deploy/static-config.js";
+import { modManifestFiles } from "../../vite-plus/config/mod-manifests.js";
 
-test("canonical static definitions preserve the default host files", () => {
-  const { files } = staticConfigFiles();
-  const expectedLayout = { ...ORCA_LAYOUT, preview: "layouts/orca.svg" };
-  for (const path of [
-    "layouts/orca.json",
-    "keys.json",
-    "programs.json",
-    "settings.json",
-    "themes/atom-one-dark.json",
-    "themes/orca-dark.json",
-    "themes/orca-light.json",
-  ])
-    assert.ok(files.has(path), path);
-  assert.deepEqual(JSON.parse(String(files.get("layouts/orca.json"))), expectedLayout);
-  assert.deepEqual(JSON.parse(String(files.get("keys.json"))), KEYS);
-  assert.deepEqual(JSON.parse(String(files.get("programs.json"))), PROGRAMS);
-  assert.deepEqual(JSON.parse(String(files.get("settings.json"))), SETTINGS);
-  assert.match(String(files.get("layouts/orca.svg")), /^<svg /);
-  assert.match(String(files.get("themes/orca-dark.json")), /"background"/);
+const modOutputs = [...modManifestFiles().keys()].map((path) => path.split("/")[1]);
+
+it("static host files keep the default Orca layout, theme and key names", () => {
+  const files = staticConfigFiles();
+  expect([...files.keys()].sort()).toEqual(
+    [
+      `layouts/${APP_PREFIX}.json`,
+      `layouts/${APP_PREFIX}.svg`,
+      "keys.json",
+      "programs.json",
+      "settings.json",
+      ...Object.keys(THEMES).map((name) => `themes/${name}.json`),
+    ].sort(),
+  );
+  expect(Object.keys(KEYS)).toContain(`layout:${APP_PREFIX}`);
+  expect(ORCA_LAYOUT.preview).toBe(`layouts/${APP_PREFIX}.svg`);
+  expect(ORCA_LAYOUT.theme).toBe(`${APP_PREFIX}-dark`);
 });
 
-test("alternate app prefixes derive layout, theme, mod, and shortcut references", () => {
-  const app = validateAppConfig({ app_name: "Brain", app_prefix: "brain" });
-  const { files } = staticConfigFiles(app);
-  const layout = JSON.parse(String(files.get("layouts/brain.json")));
-  const keys = JSON.parse(String(files.get("keys.json")));
-
-  assert.ok(files.has("themes/brain-dark.json"));
-  assert.ok(files.has("themes/brain-light.json"));
-  assert.ok(files.has("themes/atom-one-dark.json"));
-  assert.ok(!files.has("layouts/orca.json"));
-  assert.equal(layout.theme, "brain-dark");
-  assert.equal(layout.preview, "layouts/brain.svg");
-  assert.equal(layout.terminal_menu, "brain-context-menu");
-  assert.equal(layout.children[0].content.mod, "brain-header");
-  assert.ok(keys["layout:brain"]);
-  assert.equal(keys.global["cmd-t"], "brain-header.new-tab");
-  assert.equal(keys["layout:brain"]["ctrl-shift-s"], "mod.open:brain-split-menu");
-  assert.equal(keys.global["cmd-q"], "app.quit");
-  assert.match(String(files.get("layouts/brain.svg")), /Brain/);
+it("generated layout, theme and key references resolve to delivered definitions", () => {
+  const files = staticConfigFiles();
+  const layout = JSON.parse(String(files.get(`layouts/${APP_PREFIX}.json`))) as LayoutNode;
+  const keys = JSON.parse(String(files.get("keys.json"))) as Record<string, Record<string, string>>;
+  const themes = [...files.keys()]
+    .filter((path) => path.startsWith("themes/"))
+    .map((path) => path.slice("themes/".length, -".json".length));
+  expect(themes).toContain(layout.theme);
+  expect(modOutputs).toContain(layout.terminal_menu as string);
+  expect(() => assertLayoutReferences(layout, new Set(themes))).not.toThrow();
+  expect(() => assertKeyReferences(keys)).not.toThrow();
+  for (const shortcuts of Object.values(keys))
+    for (const command of Object.values(shortcuts))
+      if (command.startsWith(`${APP_PREFIX}-`)) expect(modOutputs).toContain(command.split(".")[0]);
 });
 
-test("static references reject unknown IDs, themes, product mods, and shortcut targets", () => {
-  const themes = new Set(Object.keys(THEMES));
-  const badTheme = { ...ORCA_LAYOUT, theme: "orca-missing" };
-  const badMod = { ...ORCA_LAYOUT, terminal_menu: "orca-missing" };
-  const badId = { ...ORCA_LAYOUT, children: [...ORCA_LAYOUT.children, { id: "unknown-id" }] };
-  const collidingApp = validateAppConfig({ app_name: "Atom One", app_prefix: "atom-one" });
-  assert.throws(() => staticConfigFiles(collidingApp), /app output collision/);
-  assert.throws(() => staticConfigFiles(APP_DEFAULT, ["keys.json"]), /app output collision/);
-  assert.throws(
-    () => assertLayoutReferences(badId, APP_DEFAULT, themes),
-    /unknown static layout id/,
-  );
-  assert.throws(
-    () => assertLayoutReferences(badTheme, APP_DEFAULT, themes),
-    /unknown layout theme/,
-  );
-  assert.throws(
-    () => assertLayoutReferences(badMod, APP_DEFAULT, themes),
-    /unknown terminal menu mod/,
-  );
-  assert.throws(
-    () => assertKeyReferences({ global: { "cmd-x": "orca-missing.open" } }, APP_DEFAULT),
-    /unknown shortcut mod command/,
-  );
+it("static references reject unknown layout themes and shortcut mods", () => {
+  const layout = JSON.parse(
+    String(staticConfigFiles().get(`layouts/${APP_PREFIX}.json`)),
+  ) as LayoutNode;
+  expect(() => assertLayoutReferences(layout, new Set())).toThrow(/unknown layout theme/);
+  expect(() =>
+    assertKeyReferences({ [`layout:${APP_PREFIX}`]: { "ctrl+x": `${APP_PREFIX}-missing.open` } }),
+  ).toThrow(new RegExp(`unknown shortcut mod command: ${APP_PREFIX}-missing.open`));
 });

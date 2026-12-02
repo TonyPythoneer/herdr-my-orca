@@ -5,8 +5,6 @@ import { test } from "vite-plus/test";
 test("file explorer tree navigation module compiles", () => {
   execFileSync(process.execPath, [
     "--check",
-    fileURLToPath(
-      new URL("../../../../.vite/typed/composables/file-explorer/tree-nav.js", import.meta.url),
-    ),
+    fileURLToPath(new URL("../../../../.vite/typed/mods/orca-files/main.js", import.meta.url)),
   ]);
 });

@@ -106,7 +106,9 @@ jobs:
           exit "$failed"
       - name: Observer unit tests (no GUI)
         run: vp run test:native-ui-observer
-      # The observer installs its config from this checkout, whose tree the manifest verified above.
+      - name: Deliver built output for the observer
+        run: vp run deploy
+      # The observer installs its config from this checkout's dist, built from the commit the manifest verified above.
       - name: Observe native UI and capture screenshots
         run: vp run test:native-ui-e2e --target "$GITHUB_WORKSPACE" --out "$RUNNER_TEMP/ui-snapshot"
       - name: Build browser-ready gallery

@@ -1,5 +1,5 @@
 import { afterEach, test, vi } from "vite-plus/test";
-import { providerList } from "../../../../src/components/agent-launch/provider-list.js";
+import { providerList } from "../../../declarative-ui/definitions/agent-launch/provider-list.js";
 import assert from "node:assert/strict";
 import type { Context } from "gpui-kit";
 import { WRAPPER } from "../../../../src/services/model-providers/codex-provider.js";
@@ -18,7 +18,7 @@ import {
   THEME,
   type HostOptions,
   type PreviewResult,
-} from "../../components/agent-launch/host.js";
+} from "../../declarative-ui/definitions/agent-launch/host.js";
 
 vi.mock("gpui-kit", async () => {
   const { recordedElement } = await import("../../stubs/gpui-recording.js");

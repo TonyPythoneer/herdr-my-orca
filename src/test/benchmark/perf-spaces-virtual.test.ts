@@ -6,14 +6,6 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 import vm from "node:vm";
-import {
-  planRenderRows,
-  agentsByRow,
-  foldKey,
-} from "../../../mods/orca-sidebar-projects/worktree-plan.js";
-
-const { stored, workspaceOptions } = await import("../../../mods/orca-sidebar-projects/storage.js");
-
 const cleanups: (() => void)[] = [];
 afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup();
@@ -74,18 +66,8 @@ function candidate(extras: Record<string, unknown> = {}) {
     .replace("var Spaces = class extends View", "class Spaces extends View");
   const scope = {
     View: class {},
-    SIDEBAR_PROJECTS__WORKSPACE_LIST_ID: "sidebar-projects--workspace-list",
-    SIDEBAR_PROJECTS__WORKSPACE_CONTENT_ID: "sidebar-projects--workspace-content",
-    focusedStopId: () => null,
     shared: () => null,
-    planRenderRows,
-    agentsByRow,
-    foldKey,
-    agentSettingsOpen: () => false,
     theme: () => ({}),
-    themeColor: (value: unknown) => value,
-    stored,
-    workspaceOptions,
     ...extras,
   };
   vm.runInNewContext(source + "\nglobalThis.Spaces = Spaces;", scope);
@@ -481,7 +463,6 @@ it("render consumes prepared rows and sizes without traversing the catalog", () 
     layout: () => null,
     shared: () => undefined,
     setShared() {},
-    focusRoot: (_owner: unknown, el: unknown) => el,
     Scrollbar: { vertical: () => element },
     native_div: () => element,
     native_v_flex: () => element,
@@ -492,6 +473,7 @@ it("render consumes prepared rows and sizes without traversing the catalog", () 
   });
   Object.assign(owner, {
     loaded: true,
+    fs: { free: [], handles: new Map(), keyboard: false },
     foldedRepos: new Set(),
     projectKeys: () => [],
     git: new Proxy(
@@ -527,11 +509,7 @@ function projectedOwner(rows: unknown[], groupBy: string, extras: Record<string,
     theme: () => ({}),
     panes: () => [],
     agents: () => [],
-    foldKey,
-    agentsByRow: (sourceRows: unknown[]) => agentsByRow(sourceRows, []),
-    workspaceOptions: () => ({ ...workspaceOptions(), groupBy: currentGroupBy }),
-    tint: (name: string) => name,
-    avatarFile: () => null,
+    shared: (key: string) => (key === "workspace.options.v1" ? { groupBy: currentGroupBy } : null),
     setShared() {},
     ...extras,
   });
@@ -768,7 +746,17 @@ it("keyboard movement skips status descriptors and host focus controls invalidat
   const rows = [worktree("fixture-a", null, "blocked"), worktree("fixture-b", null, "working")];
   let focused = "sidebar-projects--space-fixture-a";
   const requests: unknown[][] = [];
-  const { owner } = projectedOwner(rows, "workspace-status", { focusedStopId: () => focused });
+  const { owner } = projectedOwner(rows, "workspace-status");
+  owner.fs = {
+    keyboard: true,
+    free: [],
+    handles: new Map(
+      ["sidebar-projects--space-fixture-a", "sidebar-projects--space-fixture-b"].map((id) => [
+        id,
+        { is_focused: () => focused === id, focus() {} },
+      ]),
+    ),
+  };
   owner.virtualRequest = (key: string, direction: number) => requests.push([key, direction]);
   (owner.projectVirtualRows as (cx: unknown) => void)({});
   (owner.virtualMove as (direction: number, cx: unknown) => void)(1, {});
