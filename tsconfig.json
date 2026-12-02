@@ -5,8 +5,6 @@
     "moduleResolution": "Bundler",
     "strict": true,
     "noEmit": true,
-    "allowJs": true,
-    "checkJs": false,
     "skipLibCheck": false,
     "allowImportingTsExtensions": true,
     "types": ["node"]

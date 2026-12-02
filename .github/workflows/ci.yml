@@ -104,7 +104,7 @@ jobs:
           gh run download "$run_id" --repo "$GITHUB_REPOSITORY" -n coverage-summary -D "$RUNNER_TEMP/baseline"
       - name: Render coverage table
         if: github.event_name == 'pull_request' && hashFiles('coverage/coverage-summary.json') != ''
-        run: node src/vite-plus/tasks/check/coverage-comment.mjs coverage/coverage-summary.json "$RUNNER_TEMP/baseline/coverage-summary.json" > "$RUNNER_TEMP/coverage-comment.md"
+        run: python3 .github/scripts/coverage_comment.py coverage/coverage-summary.json "$RUNNER_TEMP/baseline/coverage-summary.json" > "$RUNNER_TEMP/coverage-comment.md"
       - name: Upsert one coverage comment on the PR
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && hashFiles('coverage/coverage-summary.json') != ''
         continue-on-error: true

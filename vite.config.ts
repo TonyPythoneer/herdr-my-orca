@@ -40,10 +40,6 @@ export default defineConfig({
         command: "vpx src/vite-plus/tasks/deploy/deploy.ts",
         cache: false,
       },
-      "deploy:ci-delivery": {
-        command: "bash src/vite-plus/tasks/deploy/ci-delivery.sh",
-        cache: false,
-      },
       "check:shared-assets": {
         command: "python3 src/vite-plus/tasks/check/audit-shared-assets.py",
         cache: false,
