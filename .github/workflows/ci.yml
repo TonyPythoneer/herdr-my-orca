@@ -1,6 +1,5 @@
 name: CI
 
-# Native UI jobs are separate workflows that wait for this run's artifact (see native-ui-e2e.yml).
 on:
   pull_request:
     types: [opened, synchronize, reopened, edited]
@@ -81,10 +80,9 @@ jobs:
           vp test run src/test --coverage
       - name: Python tests (no GUI, no LiteLLM install, no network)
         run: |
-          vp run test:native-ui-observer
+          python3 -m unittest discover -s .github/scripts -p 'test_*.py'
           vp run test:litellm-remote-health
           vp run test:litellm-quickstart
-          vp run test:benchmark-pages
       - name: Ensure tests did not modify tracked files
         run: git diff --exit-code
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
