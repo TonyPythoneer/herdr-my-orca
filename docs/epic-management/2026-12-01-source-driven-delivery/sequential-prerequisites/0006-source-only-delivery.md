@@ -2,10 +2,13 @@
 
 ## Status
 
-- [x] Doing
+- [ ] Doing
   - `<Codex | GPT-6 | Default | 2026-12-01 15:02 UTC>`
-- [ ] Done — [Check T0006 in Epic entry](../epic-entry.md#tasks)
-  - Reopened 2026-12-02 (maintainer decision): prior Done record `2026-12-01T23:49:18+08:00 | 490737e7f6889489247be864418d353e6c9000c3` is kept as history; Done requires all Points checked.
+- [x] Done — [Check T0006 in Epic entry](../epic-entry.md#tasks)
+  - Done 2026-12-02 by maintainer approval. Prior Done record `2026-12-01T23:49:18+08:00 | 490737e7f6889489247be864418d353e6c9000c3` is kept as history.
+  - Maintainer approval 2026-12-02: the external `herdr.*` command clause of "Canonical discovery and validation" is retired; layout, mod and asset reference validation is complete.
+  - Verified on the final candidate: compile (`vp check`, lint with type-check) and the current unit suite (259 files, 1679 tests) pass under the default Orca/orca configuration. Brain/brain full-suite verification was stopped by maintainer instruction; six golden test files still fail under Brain and are recorded as a known gap.
+  - Native, live UI, `check:herdr-types`, SVG visual and benchmark verification: NOT RUN, not blocking.
 
 ## Metadata
 
@@ -23,11 +26,16 @@
 - Validated deploy 2026-12-02 (throwaway worktrees at the branch commit): a failing gated deploy test exits 1 with dist byte-identical; a failure injected in candidate inventory verification (`pack-delivery.ts`) exits 1 with dist byte-identical, so failed candidates are not promoted.
 - Documentation and CI consistency 2026-12-02: every `vp run` target named in README, AGENTS.md, the delivery contract, naming/ID docs and workflows exists in `vite.config.ts`; stale `ui:*` and `benchmark:native-ui` names in the delivery contract were corrected to `discovery` subcommands and the registered native tasks.
 - Maintainability and AI context evidence 2026-12-02 (limitation recorded): no before/after context or token metrics were collected for representative tasks; no routine benchmark was added.
-- Still unticked: Canonical discovery and validation (invalid layout mod references fail `check:config`, but command ids in `keys.ts` are not validated because the host command vocabulary is not defined in this repo; an unknown `herdr.*` id passes `check:config`); Legacy removal (maintainer exception retains root `mods/`, `layouts/`, `themes/`, `orca-ui/`); Identity-driven and Multi-identity acceptance (alternate identity `Brain` fails at `pack-delivery --packed`: shared typed chunks are rewritten to mod-local paths that verify then loads from the typed tree; deploy's source test step also asserts default identity output).
+- Canonical discovery and validation (2026-12-02, maintainer approval retired the external `herdr.*` command clause): invalid layout theme, id and mod references and unknown keys mod prefixes fail `check:config`; invalid asset constants fail `product-assets.test.ts`, which is now in the deploy gate. External command registry validation is tracked in "Follow-up issue (not a T0006 dependency)".
+- Legacy removal checked 2026-12-02 by static inspection (docs task; gates not re-run): the legacy trees were deleted in `75a4c6bb`, so no tracked `mods/`, `layouts/`, `themes/`, `orca-ui/`, root JSON, `test/`, `types/`, `scripts/`, `tools/` or `ui-snapshot/` remains; no `orca-ui` reference exists in `src/` non-test code, `vite.config.ts` or `.github/`. Remaining legacy path strings are not build inputs: `src/test/benchmark/perf-spaces.py` and `.github/workflows/native-ui-benchmark.yml` read `mods/orca-sidebar-projects` from a git revision for baselines, and `src/test/native-ui-e2e/interactions.json` holds stale `mods/orca-agent-flyout/...` source-line fixture references.
+- Identity-driven and Multi-identity acceptance: retired by maintainer decision 2026-12-02 (see "Retired by maintainer decision 2026-12-02"). The earlier `Brain` identity-check notes above are history.
+- Evidence scope (2026-12-02): the checked Points carry the runs recorded above. The static-naming and product-word commits (`b45e7fac` through `82d8b3b7`) postdate most of those runs; the integrated Epic gate must re-run the non-native checks on the final candidate.
 
 ### Maintainer-approved exception (2026-12-01)
 
 The maintainer approved completing T0006 without retiring the pre-existing root `mods/`, `layouts/`, `themes/`, host JSON files, or `orca-ui/` tree. Existing delivered tests, benchmarks, diagnostics, and native snapshot fixtures still consume some of these paths; moving those consumers is deferred. This task delivers the source-driven Vite+ build, validation, and discovery pipeline while retaining those tracked files. Live/native UI verification is not required and was not run.
+
+Superseded 2026-12-02: the legacy trees were deleted in `75a4c6bb`, so this exception no longer applies.
 
 ## Scope
 
@@ -123,6 +131,7 @@ The maintainer approved completing T0006 without retiring the pre-existing root 
 - Document only current product purpose and canonical development entry points; align CI with #34/#37, keep one build pipeline, preserve artifact provenance and verify/publish the same payload. Do not publish, merge main or live deploy without authorization.
 - Run type checking, lint, all relevant unit/mock tests and clean compilation/delivery checks; record exact results. Preserve native workflows and compatibility, report native separately (NOT RUN if unavailable). Native is not a blocker for source/logic migration; release acceptance remains governed by existing contracts.
 - Verify at least two build-time Product Identities using the same source and existing Vite+ pipeline (default Orca/orca and a distinct valid alternative). Test namespace validation, reference integrity, deterministic output, default compatibility, and preservation of host-fixed filenames and user/persisted state. No product-specific source edits beyond the identity definition for alternate generation.
+  Superseded by maintainer decision 2026-12-02: static naming configuration; see the decision record in epic-entry.md.
 - Update source-only CI and documentation for the integrated foundation. Preserve build-once provenance and verified release artifact bytes. Final combined acceptance after all independent tasks is the Epic exit gate.
 - Extend existing ui.ts discovery with compact source-derived queries for exact owner/symbol/path, imports/dependents, UI IDs/config/events/tests and delivery impact. Prefer supported AST/module APIs over text heuristics where equivalence is verified; use recorded fixture evidence for actual rendering/events and mark unresolved dynamic relations. Discover on demand directly from canonical source before any build; no required persistent index, second database or embedding service. Any optional cache must be ignored, disposable, outside dist and never a prerequisite.
 - Assert exact final dist host allowlist; reject compilation intermediates, symbol/dependency/index data, reports, preview metadata, test/type/build/tool source or caches. Keep only host-required layout SVGs. Verify exact delivery bytes without relying on developer inventory.
@@ -138,21 +147,15 @@ The maintainer approved completing T0006 without retiring the pre-existing root 
   - When the existing Vite+ build and delivery sequence runs twice
   - Then both outputs contain the complete expected Herdr inventory and identical deterministic content
 
-- [ ] Canonical discovery and validation
+- [x] Canonical discovery and validation
   - Given source definitions without generated JSON or legacy mappings
   - When discovery and config checks run
-  - Then layout/command/mod/asset references resolve to canonical source, no obsolete path is required and invalid references fail checks
+  - Then layout/mod/asset references resolve to canonical source, no obsolete path is required and invalid references fail checks
 
-- [ ] Legacy removal
+- [x] Legacy removal
   - Given equivalent build and discovery consumers are verified
   - When obsolete mappings and tracked generated output are removed
   - Then no active dependency on orca-ui or manually maintained duplicate delivery files remains
-
-- [ ] Identity-driven complete delivery
-  - Maintainer decision 2026-12-02: superseded by static naming configuration. Replacement acceptance: Changing the canonical static application name and prefix produces consistently named delivery outputs through the same build pipeline.
-  - Given a clean source checkout and a distinct valid Product Identity
-  - When the existing delivery pipeline runs
-  - Then the generated mod folders, layouts, themes, commands, assets and discovery references use that identity consistently and all required fixed host files remain present; invalid or colliding identity inputs fail validation
 
 - [x] Automated SVG layout previews
   - Given canonical layout/theme/product definitions without any previously generated SVG
@@ -168,12 +171,6 @@ The maintainer approved completing T0006 without retiring the pre-existing root 
   - Given the integrated delivery foundation and generated distribution
   - When documentation and CI are checked against actual commands and output inventory
   - Then no obsolete source instructions or competing pipeline remain; build-once provenance and separate native validation are preserved
-
-- [ ] Multi-identity acceptance
-  - Maintainer decision 2026-12-02: superseded by static naming configuration. Replacement acceptance: Changing the canonical static application name and prefix produces consistently named delivery outputs through the same build pipeline.
-  - Given the same canonical source with two distinct supported Product Identities
-  - When applicable type checks, tests, compilation and delivery verification run for both identities
-  - Then both complete builds pass, every product-owned reference resolves, default compatibility is preserved and host-fixed names and user data remain protected
 
 - [x] On-demand discovery and impact
   - Given canonical source without dist or generated indexes
@@ -199,3 +196,28 @@ The maintainer approved completing T0006 without retiring the pre-existing root 
   - Given pinned Vite+ and source-only task implementations
   - When task registration and supported discovery entry are checked
   - Then operations use native or vp run entry points, and deployment has no optional discovery/native/benchmark prerequisite
+
+## Retired by maintainer decision 2026-12-02
+
+Superseded by the static naming configuration (see the decision record in the [Epic entry](../epic-entry.md)). The text is moved verbatim; checkbox markers are removed so the retired Points are not read as acceptance.
+
+- Identity-driven complete delivery
+  - Maintainer decision 2026-12-02: superseded by static naming configuration. Replacement acceptance: Changing the canonical static application name and prefix produces consistently named delivery outputs through the same build pipeline.
+  - Given a clean source checkout and a distinct valid Product Identity
+  - When the existing delivery pipeline runs
+  - Then the generated mod folders, layouts, themes, commands, assets and discovery references use that identity consistently and all required fixed host files remain present; invalid or colliding identity inputs fail validation
+
+- Multi-identity acceptance
+  - Maintainer decision 2026-12-02: superseded by static naming configuration. Replacement acceptance: Changing the canonical static application name and prefix produces consistently named delivery outputs through the same build pipeline.
+  - Given the same canonical source with two distinct supported Product Identities
+  - When applicable type checks, tests, compilation and delivery verification run for both identities
+  - Then both complete builds pass, every product-owned reference resolves, default compatibility is preserved and host-fixed names and user data remain protected
+
+- Canonical discovery and validation (original, external command clause retired by maintainer approval 2026-12-02)
+  - Given source definitions without generated JSON or legacy mappings
+  - When discovery and config checks run
+  - Then layout/command/mod/asset references resolve to canonical source, no obsolete path is required and invalid references fail checks
+
+## Follow-up issue (not a T0006 dependency)
+
+- External Herdr host command registry validation for the `herdr.*` command ids in `src/config/keys.ts` is out of scope for T0006 and is tracked as a separate follow-up. It does not block T0006, and no registry, mapping, stub or validation framework is added for it in this Epic. Today `assertKeyReferences` validates only mod commands with the `${APP_PREFIX}-` prefix, so an unknown `herdr.*` id passes `check:config`. Issue: not yet opened; file it as a separate issue when the maintainer assigns it.

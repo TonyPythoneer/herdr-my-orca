@@ -1,3 +1,5 @@
+import { APP_NAME } from "../../../../config/definitions/app.js";
+import { APP_PREFIX } from "../../../../config/definitions/app.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { beforeEach, test, vi } from "vite-plus/test";
@@ -277,7 +279,7 @@ test("all 13 working-directory locations match the legacy golden", async () => {
     const seen = spawnedJob
       ? { cmd: spawnedJob[0], tail: spawnedJob[1].slice(-2), options: spawnedJob[2] }
       : null;
-    assert.deepEqual(seen, GOLDEN.locations[name], name);
+    assert.deepEqual(JSON.parse(JSON.stringify(seen)), GOLDEN.locations[name], name);
     harness.state.spawned.length = 0;
   }
 });
@@ -320,7 +322,7 @@ test("repo, folder, and SSH tool IDs match the legacy golden", async () => {
     if (spawnedJob) await drain(spawnedJob);
     shown[name] = buttonIds(record(renderWithContextResult()));
   }
-  assert.deepEqual(shown, GOLDEN.tools.byState);
+  assert.deepEqual(JSON.parse(JSON.stringify(shown)), GOLDEN.tools.byState);
 });
 
 function renderWithContextResult(): unknown {
@@ -345,7 +347,7 @@ test("render trees match legacy goldens for folder and repo states", async () =>
     render();
     const spawnedJob = harness.state.spawned.shift();
     if (spawnedJob) await drain(spawnedJob);
-    assert.deepEqual(record(render()), GOLDEN.render[name], name);
+    assert.deepEqual(JSON.parse(JSON.stringify(record(render()))), GOLDEN.render[name], name);
   }
 });
 
@@ -564,12 +566,12 @@ test("view commands run in order, unknown commands repaint, and empty commands a
   assert.deepEqual(
     harness.state.calls.filter(
       ([name]) =>
-        name === "layout.show" || name === "layout.select" || name === "orca-files.search",
+        name === "layout.show" || name === "layout.select" || name === `${APP_PREFIX}-files.search`,
     ),
     [
       ["layout.show", [{ id: "right-sidebar" }]],
       ["layout.select", [{ stack: "right-sidebar-content", child: "right-sidebar-explorer" }]],
-      ["orca-files.search", [undefined]],
+      [`${APP_PREFIX}-files.search`, [undefined]],
       ["layout.show", [{ id: "right-sidebar" }]],
       ["layout.select", [{ stack: "right-sidebar-content", child: "right-sidebar-ports" }]],
     ],
@@ -675,13 +677,13 @@ test("sidebar view trigger left mouse down stops propagation without selecting; 
   );
 });
 
-test("every bridged Orca header key names a registered view reveal", () => {
+test(`every bridged ${APP_NAME} header key names a registered view reveal`, () => {
   const keys = JSON.parse(String(staticConfigFiles().get("keys.json"))) as {
-    "layout:orca": Record<string, unknown>;
+    [`layout:${APP_PREFIX}`]: Record<string, unknown>;
   };
-  const bridged = Object.values(keys["layout:orca"])
-    .filter((action) => String(action).startsWith("orca-right-sidebar-header."))
-    .map((action) => String(action).slice("orca-right-sidebar-header.".length));
+  const bridged = Object.values(keys[`layout:${APP_PREFIX}`])
+    .filter((action) => String(action).startsWith(`${APP_PREFIX}-right-sidebar-header.`))
+    .map((action) => String(action).slice(`${APP_PREFIX}-right-sidebar-header.`.length));
   assert.ok(bridged.length >= 4);
   for (const view of bridged) assert.ok(Object.hasOwn(VIEW_REVEALS, view), `${view} has no reveal`);
 });

@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../../config/definitions/app.js";
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
 import { callsOf } from "gpui-kit";
@@ -6,12 +7,16 @@ import { logoIcon } from "../../../declarative-ui/definitions/logo-icon.ts";
 const theme = { muted: "muted", raised: "raised" } as never;
 
 test("an image logo is sized and rounded to the shared logo radius", () => {
-  const element = logoIcon({ icon: "mods/orca-assets/codex.png" }, 20, theme) as unknown as {
+  const element = logoIcon(
+    { icon: `mods/${APP_PREFIX}-assets/codex.png` },
+    20,
+    theme,
+  ) as unknown as {
     name: string;
     args: unknown[];
   };
   assert.equal(element.name, "image");
-  assert.deepEqual(element.args, ["mods/orca-assets/codex.png"]);
+  assert.deepEqual(element.args, [`mods/${APP_PREFIX}-assets/codex.png`]);
   const calls = callsOf(element as unknown as object);
   assert.deepEqual(
     calls.find(([name]) => name === "w"),
@@ -25,7 +30,7 @@ test("an image logo is sized and rounded to the shared logo radius", () => {
 
 test("a tinted icon renders as a muted svg", () => {
   const element = logoIcon(
-    { icon: "mods/orca-assets/hard-drive.svg", tint: true },
+    { icon: `mods/${APP_PREFIX}-assets/hard-drive.svg`, tint: true },
     14,
     theme,
   ) as unknown as {
@@ -33,7 +38,7 @@ test("a tinted icon renders as a muted svg", () => {
     args: unknown[];
   };
   assert.equal(element.name, "svg");
-  assert.deepEqual(element.args, ["mods/orca-assets/hard-drive.svg"]);
+  assert.deepEqual(element.args, [`mods/${APP_PREFIX}-assets/hard-drive.svg`]);
 });
 
 test("a logo without an icon falls back to the first letter of the name", () => {

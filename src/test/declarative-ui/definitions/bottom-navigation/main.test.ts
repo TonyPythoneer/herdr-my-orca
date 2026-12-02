@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../../../config/definitions/app.js";
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
@@ -97,7 +98,7 @@ test("bottom navigation exposes stable labeled buttons with independent actions"
     agentHandler(id)({}, {});
   }
   assert.deepEqual(runs, [
-    ["orca-header.agent-settings", undefined],
+    [`${APP_PREFIX}-header.agent-settings`, undefined],
     ["layout.select", { stack: "main-content", child: "tasks-page" }],
     ["app.settings", undefined],
     ["app.palette", undefined],

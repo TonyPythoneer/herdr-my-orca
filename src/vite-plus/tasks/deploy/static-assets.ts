@@ -41,5 +41,7 @@ export function staticAssetSources(root: string): Map<string, string> {
     assert.ok(!sources.has(output), `duplicate asset output: ${output}`);
     sources.set(output, source);
   }
+  for (const output of productAssetOutputs)
+    assert.ok(sources.has(output), `product asset is not delivered: ${output}`);
   return sources;
 }

@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../../../config/definitions/app.js";
 import {
   changeStatusColor,
   relPath,
@@ -220,7 +221,7 @@ async function setup(options: SetupOptions = {}): Promise<Env> {
     pending: [],
   };
   const sharedValues: Record<string, unknown> = {
-    "orca-diff.target": { path: "src/a.js", section: "changes" },
+    [`${APP_PREFIX}-diff.target`]: { path: "src/a.js", section: "changes" },
   };
   const state: State = {
     spaces: options.spaceState ?? [{ active: true, folder: "/repo", machine: "host", id: "s" }],
@@ -1030,7 +1031,7 @@ test(
       env.view.openDiff(files[0]);
     });
     await flow("open-diff-existing-pane", (env) => {
-      env.scope.panes = () => [{ pane: "p9", tab: "t1", mod: "orca-diff" }];
+      env.scope.panes = () => [{ pane: "p9", tab: "t1", mod: `${APP_PREFIX}-diff` }];
       env.view.openDiff(files[0]);
     });
     await flow("open-diff-hostless", (env) => {

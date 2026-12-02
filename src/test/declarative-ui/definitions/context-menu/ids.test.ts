@@ -1,14 +1,15 @@
 import assert from "node:assert/strict";
 import { it } from "vite-plus/test";
+import { APP_PREFIX } from "../../../../config/definitions/app.js";
 import { CONTEXT_MENU__COMMAND_ID_PREFIX } from "../../../../config/definitions/ui-ids/context-menu-ids.js";
 import { CONTEXT_MENU__COMMAND_ID } from "../../../../config/ui-settings/context-menu.js";
 import { itemIdentity } from "../../../../declarative-ui/definitions/context-menu/context-menu.js";
 
 it("context menu command ID migration has a unique reverse mapping", () => {
   const identities = [
-    "orca.terminal.copy[]",
-    'orca.pane.split[["direction","right"],["pane","p1"]]',
-    'orca.pane.split[["direction","down"],["pane","p1"]]',
+    `${APP_PREFIX}.terminal.copy[]`,
+    `${APP_PREFIX}.pane.split[["direction","right"],["pane","p1"]]`,
+    `${APP_PREFIX}.pane.split[["direction","down"],["pane","p1"]]`,
   ];
   const migration = identities.map(
     (identity) =>

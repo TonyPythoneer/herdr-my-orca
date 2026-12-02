@@ -1,5 +1,7 @@
 # Compliant declarative UI: test coverage record
 
+> Historical evidence recorded 2026-12-01. Legacy paths named below (`mods/`, `layouts/`, `themes/`, `orca-ui/`, `src/tooling/`, `tools/vite-plus-pilot/`) were removed or relocated later; current delivery is described in [source-driven delivery contract](source-driven-delivery-contract.md).
+
 Scope: T0035, `test/services/agent-launch/render.golden.test.ts` (one test, title "each popup renders its model controls and settings shortcut", 11 popup cases).
 
 ## 1. Assertion groups and named coverage

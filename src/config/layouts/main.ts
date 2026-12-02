@@ -1,6 +1,8 @@
 import { APP_PREFIX } from "../definitions/app.js";
 import * as MOD_IDS from "../definitions/mod-ids.js";
 
+export const MAIN_LAYOUT_FILE_NAME = APP_PREFIX;
+
 export const MAIN_LAYOUT = {
   id: "root",
   cloned_from: {
@@ -12,7 +14,7 @@ export const MAIN_LAYOUT = {
   traffic_lights: [12, 8],
   background: "canvas",
   terminal_padding: [14, 12],
-  preview: `layouts/${APP_PREFIX}.svg`,
+  preview: `layouts/${MAIN_LAYOUT_FILE_NAME}.svg`,
   theme: `${APP_PREFIX}-dark`,
   terminal_menu: MOD_IDS.MOD__CONTEXT_MENU_ID,
   children: [

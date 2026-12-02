@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../../../config/definitions/app.js";
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
 import Nav from "../../../../declarative-ui/definitions/workspace-settings/native-workspace-settings";
@@ -115,7 +116,7 @@ test("the options popup refreshes projects through the sidebar and closes itself
   assert.equal(row?.label, "Refresh branches");
   assert.ok(row);
   nav.act(row, recorder());
-  assert.deepEqual(ran, [["orca-sidebar-projects.refresh"]]);
+  assert.deepEqual(ran, [[`${APP_PREFIX}-sidebar-projects.refresh`]]);
   assert.deepEqual(closed, ["overlay-1"]);
 });
 

@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../../../config/definitions/app.js";
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
@@ -31,7 +32,7 @@ test("repositoryLogoIcon draws the repo's avatar when it exists, else a grey fol
   const missing = logoIconOf(16, "https://avatars.test/unseen.png");
   const folder = missing.c.find(([call]) => call === "child")?.[1][0] as Rec;
   assert.equal(folder.n, "svg");
-  assert.deepEqual(folder.a, ["mods/orca-assets/folder--sidebar-projects.svg"]);
+  assert.deepEqual(folder.a, [`mods/${APP_PREFIX}-assets/folder--sidebar-projects.svg`]);
   assert.deepEqual(folder.c.find(([call]) => call === "text_color")?.[1], ["#737373"]);
   assert.deepEqual(folder.c.find(([call]) => call === "size")?.[1], [14]);
 

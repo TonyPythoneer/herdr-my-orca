@@ -1,3 +1,4 @@
+import { APP_NAME } from "../../../config/definitions/app.js";
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
 import {
@@ -45,7 +46,7 @@ test("each choice writes its recipe and reads back as itself", () => {
   }
 });
 
-test("each recipe lands where Orca's flags expect it", () => {
+test(`each recipe lands where ${APP_NAME}'s flags expect it`, () => {
   assert.deepEqual(withPermission("claude", ["claude"], "ask"), [
     "claude",
     "--permission-mode",

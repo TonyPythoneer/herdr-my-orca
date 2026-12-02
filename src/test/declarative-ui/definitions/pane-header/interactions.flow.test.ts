@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../../../config/definitions/app.js";
 import { it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import type { AsyncContext } from "gpui-kit";
@@ -139,7 +140,7 @@ it("header buttons focus, open the pane menu, split and close the correct target
     const menu = [
       "open",
       {
-        mod: "orca-context-menu",
+        mod: `${APP_PREFIX}-context-menu`,
         kind: "popup",
         width: 240,
         props: { tab: "pane", target: { pane: "p", terminal: "tty" } },
@@ -199,7 +200,7 @@ it("drag starts at eight pixels and releases after fifteen stationary ticks", ()
   at = { x: 8, y: 48 };
   timer.tick(cx);
   assert.deepEqual(calls[0], [
-    "orca-header.pane-drag",
+    `${APP_PREFIX}-header.pane-drag`,
     { active: true, pane: "p", terminal: "tty", ...at, inTabBar: true },
   ]);
   for (let i = 0; i < 14; i++) timer.tick(cx);
@@ -207,14 +208,17 @@ it("drag starts at eight pixels and releases after fifteen stationary ticks", ()
   timer.tick(cx);
   assert.equal(timer.cancelled, true);
   assert.deepEqual(calls.slice(-2), [
-    ["orca-header.pane-drag", null],
-    ["orca-header.action", { kind: "unsplit-to-tab", pane: "p", terminal: "tty", dropX: 8 }],
+    [`${APP_PREFIX}-header.pane-drag`, null],
+    [
+      `${APP_PREFIX}-header.action`,
+      { kind: "unsplit-to-tab", pane: "p", terminal: "tty", dropX: 8 },
+    ],
   ]);
   press();
   at = { x: 17, y: 49 };
   nth(ticks).tick(cx);
   event(handle, "on_mouse_up", "left")({ position: at }, cx);
-  assert.deepEqual(calls.at(-1), ["orca-header.pane-drag", null]);
+  assert.deepEqual(calls.at(-1), [`${APP_PREFIX}-header.pane-drag`, null]);
 });
 
 it("agent group polling updates only on signature change and an abandoned popup closes", () => {
@@ -242,9 +246,9 @@ it("agent logo icons preserve source, size, tint and full-color rendering", asyn
     [null, null],
     [{ report: { app: "codex" } }, null],
     [{ report: { app: "codex" }, program }, "svg", "mine.svg"],
-    [{ report: { app: "omp" } }, "image", "mods/orca-assets/omp.svg"],
-    [{ report: { app: "gemini" } }, "image", "mods/orca-assets/gemini.png"],
-    [{ report: { app: "aider" } }, "svg", "mods/orca-assets/aider.svg"],
+    [{ report: { app: "omp" } }, "image", `mods/${APP_PREFIX}-assets/omp.svg`],
+    [{ report: { app: "gemini" } }, "image", `mods/${APP_PREFIX}-assets/gemini.png`],
+    [{ report: { app: "aider" } }, "svg", `mods/${APP_PREFIX}-assets/aider.svg`],
     [{ program }, "svg", "mine.svg"],
     [{ program: { ...program, tint: false } }, "image", "mine.svg"],
   ];
@@ -288,7 +292,7 @@ it("the agent group chip opens its popup and a agent group row focuses that agen
   );
   event(chip, "on_click")({}, cx);
   assert.deepEqual(calls.splice(0), [
-    ["open", { mod: "orca-pane-header", kind: "popup", width: 300, props: { pane: "p" } }],
+    ["open", { mod: `${APP_PREFIX}-pane-header`, kind: "popup", width: 300, props: { pane: "p" } }],
   ]);
   assert.ok(chip && has(chip, "tooltip", "Orchestration: 1 need you, 1 working"));
   host.props = { pane: "p", overlay: "ov" };
@@ -359,23 +363,31 @@ it("a drag released below the tabBar clears the broadcast without unsplitting, a
   at = { x: 20, y: 120 };
   nth(ticks).tick(cx);
   assert.deepEqual(calls[0], [
-    "orca-header.pane-drag",
+    `${APP_PREFIX}-header.pane-drag`,
     { active: true, pane: "p", terminal: "tty", x: 20, y: 120, inTabBar: false },
   ]);
   at = { x: 20, y: 96 };
   nth(ticks).tick(cx);
   assert.equal(inTabBarOf(calls[1][1]), true, "48 times the zoom is still inside the tabBar");
   for (let i = 0; i < 15; i++) nth(ticks).tick(cx);
-  assert.deepEqual(calls.at(-2), ["orca-header.pane-drag", null]);
+  assert.deepEqual(calls.at(-2), [`${APP_PREFIX}-header.pane-drag`, null]);
   assert.deepEqual(calls.at(-1), [
-    "orca-header.action",
+    `${APP_PREFIX}-header.action`,
     { kind: "unsplit-to-tab", terminal: "tty", pane: "p", dropX: 20 },
   ]);
   view.drag.start({ x: 0, y: 200 }, "p", "tty", cx);
   view.drag.finish({ x: 0, y: 200 }, cx);
-  assert.deepEqual(calls.at(-1), ["orca-header.pane-drag", null], "released below the tabBar");
+  assert.deepEqual(
+    calls.at(-1),
+    [`${APP_PREFIX}-header.pane-drag`, null],
+    "released below the tabBar",
+  );
   view.drag.finish({ x: 0, y: 0 }, cx);
-  assert.deepEqual(calls.at(-1), ["orca-header.pane-drag", null], "nothing was being dragged");
+  assert.deepEqual(
+    calls.at(-1),
+    [`${APP_PREFIX}-header.pane-drag`, null],
+    "nothing was being dragged",
+  );
 });
 
 it("ending a drag that never started does nothing and one that did not travel opens the menu", () => {
@@ -386,11 +398,11 @@ it("ending a drag that never started does nothing and one that did not travel op
   view.drag.start({ x: 1, y: 200 }, "p", "tty", cx);
   view.endPaneDrag({ x: 1, y: 200 }, "p", "tty", cx);
   assert.deepEqual(calls, [
-    ["orca-header.pane-drag", null],
+    [`${APP_PREFIX}-header.pane-drag`, null],
     [
       "open",
       {
-        mod: "orca-context-menu",
+        mod: `${APP_PREFIX}-context-menu`,
         kind: "popup",
         width: 240,
         props: { tab: "pane", target: { pane: "p", terminal: "tty" } },
@@ -456,7 +468,7 @@ it("zoom is coerced in the tabBar height, as before", () => {
   at = { x: 20, y: 96 };
   nth(ticks).tick(cx);
   assert.deepEqual(calls[0], [
-    "orca-header.pane-drag",
+    `${APP_PREFIX}-header.pane-drag`,
     { active: true, pane: "p", terminal: "tty", x: 20, y: 96, inTabBar: true },
   ]);
   clearPointer();

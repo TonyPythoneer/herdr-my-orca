@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../config/definitions/app.js";
 import { strict as assert } from "node:assert";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -326,7 +327,7 @@ export async function baselineModule(
 }
 
 export async function loadModule(sources: BaselineSources): Promise<Implementation> {
-  const root = mkdtempSync(join(tmpdir(), "orca-baseline-"));
+  const root = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-baseline-`));
   try {
     writeFileSync(join(root, "package.json"), '{"type":"module"}\n');
     for (const [path, text] of sources) {

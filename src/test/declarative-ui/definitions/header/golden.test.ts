@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../../../config/definitions/app.js";
 import { test, vi } from "vite-plus/test";
 import { duplicateRecordedIds } from "../recorded-ids.js";
 import assert from "node:assert/strict";
@@ -375,13 +376,21 @@ const SCENARIOS: Scenario[] = [
     {
       window: MAC,
       shared: {
-        "orca-header.pane-drag": { active: true, inTabBar: true, pane: "p1", terminal: "tty-p1" },
+        [`${APP_PREFIX}-header.pane-drag`]: {
+          active: true,
+          inTabBar: true,
+          pane: "p1",
+          terminal: "tty-p1",
+        },
       },
     },
   ],
   [
     "pane drag below the tab bar",
-    { window: MAC, shared: { "orca-header.pane-drag": { active: true, inTabBar: false } } },
+    {
+      window: MAC,
+      shared: { [`${APP_PREFIX}-header.pane-drag`]: { active: true, inTabBar: false } },
+    },
   ],
   [
     "mixed apps",
@@ -440,7 +449,7 @@ const SCENARIOS: Scenario[] = [
     {
       props: { drop: true, overlay: "ov" },
       shared: {
-        "orca-header.drop": {
+        [`${APP_PREFIX}-header.drop`]: {
           tab: "a",
           zone: "left",
           tabBar: { x: 0, y: 0, width: 900, height: 600, tabBarHeight: 36 },
@@ -480,7 +489,7 @@ for (const zone of [null, "up", "down", "left", "right"]) {
     {
       props: { drop: true, overlay: "ov" },
       initProps: { drop: true },
-      shared: { "orca-header.drop": { tab: "a", zone, tabBar: TAB_BAR } },
+      shared: { [`${APP_PREFIX}-header.drop`]: { tab: "a", zone, tabBar: TAB_BAR } },
     },
   ]);
 }
@@ -495,7 +504,11 @@ SCENARIOS.push([
     initProps: { drop: true },
     state: { zone: "down" },
     shared: {
-      "orca-header.drop": { tab: "a", zone: "down", tabBar: { ...TAB_BAR, tabBarHeight: 0 } },
+      [`${APP_PREFIX}-header.drop`]: {
+        tab: "a",
+        zone: "down",
+        tabBar: { ...TAB_BAR, tabBarHeight: 0 },
+      },
     },
   },
 ]);
@@ -503,7 +516,7 @@ SCENARIOS.push([
   "actions are consumed",
   {
     window: MAC,
-    shared: { "orca-header.action": { kind: "unsplit-to-tab", pane: "p1" } },
+    shared: { [`${APP_PREFIX}-header.action`]: { kind: "unsplit-to-tab", pane: "p1" } },
     panes: AGENTS,
   },
 ]);
@@ -553,7 +566,7 @@ test("golden render and commands over the state matrix", () => {
   }
   if (process.env.GOLDEN_DUMP) {
     mkdirSync(process.env.GOLDEN_DUMP, { recursive: true });
-    writeFileSync(`${process.env.GOLDEN_DUMP}/orca-header-golden.json`, text);
+    writeFileSync(`${process.env.GOLDEN_DUMP}/${APP_PREFIX}-header-golden.json`, text);
   }
   const previousIds = [...HISTORICAL_ID_PREFIXES.values(), ...HISTORICAL_ID_VALUES.values()];
   assert.equal(new Set(previousIds).size, previousIds.length);

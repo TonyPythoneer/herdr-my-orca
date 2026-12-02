@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../config/definitions/app.js";
 import assert from "node:assert/strict";
 import { it } from "vite-plus/test";
 import { checkArchitecture } from "../../../src/vite-plus/tasks/check/architecture-contract.ts";
@@ -253,10 +254,10 @@ it("rejects an import cycle among runtime modules and accepts a one-way chain", 
 });
 
 it("rejects a reintroduced src/mods directory", () => {
-  assert.deepEqual(errorsFor([["src/mods/orca-x/main.ts", "export {};"]]), [
-    "mods-directory-reintroduced: src/mods/orca-x/main.ts",
+  assert.deepEqual(errorsFor([[`src/mods/${APP_PREFIX}-x/main.ts`, "export {};"]]), [
+    `mods-directory-reintroduced: src/mods/${APP_PREFIX}-x/main.ts`,
   ]);
-  assert.deepEqual(errorsFor([["mods/orca-x/main.js", "export {};"]]), []);
+  assert.deepEqual(errorsFor([[`mods/${APP_PREFIX}-x/main.js`, "export {};"]]), []);
 });
 
 it("rejects generic architecture directories under src and accepts semantic owners", () => {

@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../config/definitions/app.js";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -28,38 +29,42 @@ const demo: BuildEntry = {
   source: "src/demo.ts",
   mod: "MOD__HEADER_ID",
   file: "main.js",
-  output: "mods/orca-header/main.js",
-  packName: "mods/orca-header/main",
+  output: `mods/${APP_PREFIX}-header/main.js`,
+  packName: `mods/${APP_PREFIX}-header/main`,
 };
 
 it("accepts mod-local relative imports and declared host externals", () => {
   const root = candidate({
-    "mods/orca-header/main.js":
+    [`mods/${APP_PREFIX}-header/main.js`]:
       'import { helper } from "./helper.js";\nimport { View } from "gpui-kit";\nexport const value = helper;\n',
-    "mods/orca-header/helper.js": "export const helper = 1;\n",
+    [`mods/${APP_PREFIX}-header/helper.js`]: "export const helper = 1;\n",
   });
   expect(() => assertModLocalImports(root, demo)).not.toThrow();
 });
 
 it("rejects relative imports that leave the mod folder", () => {
   const root = candidate({
-    "mods/orca-header/main.js": 'import "../orca-changes/main.js";\n',
-    "mods/orca-changes/main.js": "export {};\n",
+    [`mods/${APP_PREFIX}-header/main.js`]: `import "../${APP_PREFIX}-changes/main.js";\n`,
+    [`mods/${APP_PREFIX}-changes/main.js`]: "export {};\n",
   });
   expect(() => assertModLocalImports(root, demo)).toThrow(/imports outside its mod/);
 });
 
 it("rejects imports of missing mod-local files and undeclared host modules", () => {
-  const missing = candidate({ "mods/orca-header/main.js": 'import "./missing.js";\n' });
+  const missing = candidate({ [`mods/${APP_PREFIX}-header/main.js`]: 'import "./missing.js";\n' });
   expect(() => assertModLocalImports(missing, demo)).toThrow(/imports a missing file/);
-  const external = candidate({ "mods/orca-header/main.js": 'import "left-pad";\n' });
+  const external = candidate({ [`mods/${APP_PREFIX}-header/main.js`]: 'import "left-pad";\n' });
   expect(() => assertModLocalImports(external, demo)).toThrow(/unsupported module/);
 });
 
 it("rejects a candidate whose files differ from the verified inventory", async () => {
-  const root = candidate({ "mods/orca-header/main.js": "export {};\n" });
+  const root = candidate({ [`mods/${APP_PREFIX}-header/main.js`]: "export {};\n" });
   await expect(
-    verifyCandidate(root, [demo], ["mods/orca-header/main.js", "mods/orca-header/extra.js"]),
+    verifyCandidate(
+      root,
+      [demo],
+      [`mods/${APP_PREFIX}-header/main.js`, `mods/${APP_PREFIX}-header/extra.js`],
+    ),
   ).rejects.toThrow(/candidate host inventory/);
 });
 

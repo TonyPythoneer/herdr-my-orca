@@ -1,3 +1,4 @@
+import { APP_NAME } from "../../config/definitions/app.js";
 import { expect, it } from "vite-plus/test";
 import { APP_PREFIX } from "../../config/definitions/app.js";
 import { KEYS } from "../../config/keys.js";
@@ -13,7 +14,7 @@ import { modManifestFiles } from "../../vite-plus/config/mod-manifests.js";
 
 const modOutputs = [...modManifestFiles().keys()].map((path) => path.split("/")[1]);
 
-it("static host files keep the default Orca layout, theme and key names", () => {
+it(`static host files keep the default ${APP_NAME} layout, theme and key names`, () => {
   const files = staticConfigFiles();
   expect([...files.keys()].sort()).toEqual(
     [

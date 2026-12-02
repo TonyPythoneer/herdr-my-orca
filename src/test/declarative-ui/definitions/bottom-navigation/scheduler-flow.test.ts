@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../../../config/definitions/app.js";
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
 import type { AsyncContext } from "gpui-kit";
@@ -435,7 +436,7 @@ test("each bottom navigation button runs its own command when pressed", () => {
     (press as () => void)();
   }
   assert.deepEqual(ran, [
-    ["orca-header.agent-settings"],
+    [`${APP_PREFIX}-header.agent-settings`],
     ["layout.select", { stack: "main-content", child: "tasks-page" }],
     ["app.settings"],
     ["app.palette"],

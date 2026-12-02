@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../../config/definitions/app.js";
 import { afterEach, test, vi } from "vite-plus/test";
 import { providerList } from "../../../declarative-ui/definitions/agent-launch/provider-list.js";
 import assert from "node:assert/strict";
@@ -370,10 +371,10 @@ test("robot opens the selected local settings page even from a remote workspace"
   view.openAgentSettings();
   assert.deepEqual(shared, [
     ["agent-manager.open-agent", { key: "codex" }],
-    ["orca-agent-launch-options", null],
-    ["orca-new-tab-menu.bounds", null],
+    [`${APP_PREFIX}-agent-launch-options`, null],
+    [`${APP_PREFIX}-new-tab-menu.bounds`, null],
   ]);
-  assert.deepEqual(runs, [["orca-header.agent-settings", undefined]]);
+  assert.deepEqual(runs, [[`${APP_PREFIX}-header.agent-settings`, undefined]]);
   assert.deepEqual(closed, ["flyout", "menu"]);
 });
 

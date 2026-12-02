@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../../config/definitions/app.js";
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -8,7 +9,7 @@ import type { ExecResult } from "herdr";
 import { commitAndPush } from "../../../../src/services/source-control/commit-push.js";
 
 test("failed push reports the successful commit and allows push-only retry", async () => {
-  const temp = mkdtempSync(join(tmpdir(), "orca-commit-"));
+  const temp = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-commit-`));
   const root = join(temp, "work"),
     remote = join(temp, "remote.git");
   mkdirSync(root);

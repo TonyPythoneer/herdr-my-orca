@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../../config/definitions/app.js";
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, existsSync, symlinkSync } from "node:fs";
@@ -7,7 +8,7 @@ import { spawnSync } from "node:child_process";
 import { deleteTarget } from "../../../services/files/delete-target.js";
 
 test("delete keeps the captured workspace and host, and rejects changed targets", async () => {
-  const temp = mkdtempSync(join(tmpdir(), "orca-delete-"));
+  const temp = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-delete-`));
   try {
     const a = join(temp, "one"),
       b = join(temp, "two");

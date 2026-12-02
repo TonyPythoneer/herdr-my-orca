@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../../../config/definitions/app.js";
 import { afterEach, it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { duplicateRecordedIds } from "../recorded-ids.js";
@@ -554,7 +555,8 @@ it("renders scan errors, active scans and a settled empty result", () => {
 
 it("opens the measured panel, replaces an existing overlay, and stores its new id", () => {
   configureHost();
-  host.__herdrShared = (key) => (key === "orca-status-ports.overlay" ? "overlay-old" : undefined);
+  host.__herdrShared = (key) =>
+    key === `${APP_PREFIX}-status-ports.overlay` ? "overlay-old" : undefined;
   Object.defineProperty(globalThis, "window", {
     configurable: true,
     value: { viewport_size: () => ({ width: 1280, height: 800 }) },
@@ -572,7 +574,7 @@ it("opens the measured panel, replaces an existing overlay, and stores its new i
   assert.equal(spec.width, 384);
   assert.equal(spec.at.x, 888);
   assert.equal(spec.props.anchor.bottom, 772);
-  assert.deepEqual(sharedWrites.at(-1), ["orca-status-ports.overlay", "overlay-next"]);
+  assert.deepEqual(sharedWrites.at(-1), [`${APP_PREFIX}-status-ports.overlay`, "overlay-next"]);
 });
 
 it("falls back only for a missing window or dimension and coerces numeric strings", () => {

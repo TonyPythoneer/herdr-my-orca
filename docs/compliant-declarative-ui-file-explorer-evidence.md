@@ -1,5 +1,7 @@
 # Compliant declarative UI file explorer evidence
 
+> Historical evidence recorded 2026-12-01. Legacy paths named below (`mods/`, `layouts/`, `themes/`, `orca-ui/`, `src/tooling/`, `tools/vite-plus-pilot/`) were removed or relocated later; current delivery is described in [source-driven delivery contract](source-driven-delivery-contract.md).
+
 Task: [T0038 Use declarations where file-explorer behavior stays independently testable](epic-management/2026-12-01-compliant-declarative-ui-architecture/independent-parallel-tasks/0038-file-explorer-native-boundaries.md). Native and live verification are not acceptance requirements (owner decision, 2026-12-01). Acceptance is the test and check suite.
 
 ## Converted composition

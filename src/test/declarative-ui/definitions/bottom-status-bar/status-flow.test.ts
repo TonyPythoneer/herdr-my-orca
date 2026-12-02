@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../../../config/definitions/app.js";
 import { watchUsageFolders } from "../../../../services/usage/usage-sources.js";
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
@@ -293,8 +294,8 @@ test("the bar draws update, host and floating-workspace segments from the app mo
     { name: "b", layout: "ready" },
   ];
   world.updates = { core: { updating: true }, app: { ready: true } };
-  world.shared = { "orca-floating-workspace.attention": true };
-  world.keys = [{ section: "", action: "orca-floating-workspace.toggle", keys: "cmd-f" }];
+  world.shared = { [`${APP_PREFIX}-floating-workspace.attention`]: true };
+  world.keys = [{ section: "", action: `${APP_PREFIX}-floating-workspace.toggle`, keys: "cmd-f" }];
   const bar = treeOf(view.render());
   for (const part of [
     "bottom-status-bar--core-updating-segment",
@@ -307,7 +308,7 @@ test("the bar draws update, host and floating-workspace segments from the app mo
     assert.ok(bar.includes(part), part);
   world.updates = { core: { error: "x" }, app: {} };
   world.machines = [{ name: "a", layout: "loading" }];
-  world.shared = { "orca-floating-workspace.open": true };
+  world.shared = { [`${APP_PREFIX}-floating-workspace.open`]: true };
   world.keys = [];
   const second = treeOf(view.render());
   for (const part of ["1 server update failed", "Minimize Floating Workspace"])
@@ -457,7 +458,7 @@ test("the refresh button and the segments run their commands when clicked", () =
   const float = handler("on_click", "bottom-status-bar--floating-workspace-trigger");
   assert.ok(float);
   float();
-  assert.deepEqual(world.runs.at(-1), ["orca-floating-workspace.toggle", undefined]);
+  assert.deepEqual(world.runs.at(-1), [`${APP_PREFIX}-floating-workspace.toggle`, undefined]);
 });
 
 test("a theme token is passed through unchanged, and a missing token stays undefined", () => {

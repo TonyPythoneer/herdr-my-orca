@@ -1,3 +1,4 @@
+import { APP_NAME } from "../../../config/definitions/app.js";
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
 import * as layoutIds from "../../../../src/config/definitions/layout-ids.js";
@@ -15,7 +16,7 @@ function collectIds(node: unknown, ids: string[] = []): string[] {
   return ids;
 }
 
-test("layout definitions match the complete canonical Orca layout inventory", () => {
+test(`layout definitions match the complete canonical ${APP_NAME} layout inventory`, () => {
   const layout = MAIN_LAYOUT;
   const actual = Object.values(layoutIds);
   const expected = [

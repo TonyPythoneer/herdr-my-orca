@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../../../config/definitions/app.js";
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import NewTabMenu from "../../../../declarative-ui/definitions/new-tab-menu/native-new-tab-menu.js";
@@ -45,7 +46,7 @@ function context() {
   return { cx, jobs };
 }
 
-test("orca-new-tab-menu falls back to Herdr after the manager inventory expires", async () => {
+test(`${APP_PREFIX}-new-tab-menu falls back to Herdr after the manager inventory expires`, async () => {
   const known: AgentRow = { key: "codex", installed: false, run: ["codex"] };
   const fresh: AgentRow = { key: "codex", installed: true, run: ["/custom/codex"] };
   const shared = new Map<string, unknown>([

@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../../../config/definitions/app.js";
 import { it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { plain, resetHost } from "../../../support/context-menu-test-host.js";
@@ -64,7 +65,7 @@ it("a group closes every space its plan names, linked worktrees included", () =>
     rows({ tab: "group", target: { id: "w1", path: "/repo", spaces: ["w1", "w2"] } }, null),
     "Close workspace",
   );
-  assert.equal(row?.[1], "orca-context-menu.close-group");
+  assert.equal(row?.[1], `${APP_PREFIX}-context-menu.close-group`);
   assert.deepEqual(row?.[2], { ids: ["w1", "w2"] });
 });
 
@@ -125,7 +126,7 @@ it("a project with no open space offers Remove Project from Sidebar", () => {
   );
   assert.deepEqual(plain(closeRow(menu, "Remove Project from Sidebar")), [
     "Remove Project from Sidebar",
-    "orca-context-menu.forget-project",
+    `${APP_PREFIX}-context-menu.forget-project`,
     { repo: 'repo:[null,"/repo/.git"]' },
   ]);
 
@@ -161,7 +162,7 @@ it("an unopened worktree card can remove its project too", () => {
   );
   assert.deepEqual(plain(closeRow(menu, "Remove Project from Sidebar")), [
     "Remove Project from Sidebar",
-    "orca-context-menu.forget-project",
+    `${APP_PREFIX}-context-menu.forget-project`,
     { repo: 'repo:[null,"/repo/.git"]' },
   ]);
 });

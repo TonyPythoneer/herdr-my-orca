@@ -12,24 +12,19 @@ import {
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterEach, expect, it, vi } from "vite-plus/test";
+import { afterEach, expect, it } from "vite-plus/test";
 import {
   PRODUCT_ASSET__CHECK_SVG,
   PRODUCT_ASSET__CHEVRON_LEFT_HEADER_SVG,
 } from "../../config/definitions/product-assets.js";
 import type { BuildEntry } from "../../vite-plus/tasks/deploy/build-manifests.ts";
-import {
-  deliverVerified,
-  productStaticAssets,
-} from "../../vite-plus/tasks/deploy/pack-delivery.ts";
+import { deliverVerified } from "../../vite-plus/tasks/deploy/pack-delivery.ts";
 import { staticAssetSources } from "../../vite-plus/tasks/deploy/static-assets.ts";
 
 const ROOT = fileURLToPath(new URL("../../..", import.meta.url));
 const cleanups: (() => void)[] = [];
 
 afterEach(() => {
-  vi.doUnmock("../../config/definitions/app.js");
-  vi.resetModules();
   for (const cleanup of cleanups.splice(0)) cleanup();
 });
 
@@ -57,20 +52,9 @@ function entry(output: string): BuildEntry {
 }
 
 it("maps the source assets to the configured product prefix and delivers every product asset", async () => {
-  const outputs = [...productStaticAssets(staticAssetSources(ROOT)).keys()];
+  const outputs = [...staticAssetSources(ROOT).keys()];
   expect(outputs).toContain(PRODUCT_ASSET__CHECK_SVG);
   expect(outputs).toContain(PRODUCT_ASSET__CHEVRON_LEFT_HEADER_SVG);
-});
-
-it("maps the same source assets to a different static prefix", async () => {
-  vi.resetModules();
-  vi.doMock("../../config/definitions/app.js", () => ({ APP_NAME: "Brain", APP_PREFIX: "brain" }));
-  const { productStaticAssets } = await import("../../vite-plus/tasks/deploy/pack-delivery.ts");
-  const { staticAssetSources } = await import("../../vite-plus/tasks/deploy/static-assets.ts");
-  const outputs = [...productStaticAssets(staticAssetSources(ROOT)).keys()];
-  expect(outputs).toContain("mods/brain-assets/check.svg");
-  expect(outputs).toContain("mods/brain-assets/chevron-left--header.svg");
-  expect(outputs.filter((path) => path.includes("orca"))).toEqual([]);
 });
 
 it("delivers exactly the verified inventory and keeps the prior delivery when verification fails", async () => {

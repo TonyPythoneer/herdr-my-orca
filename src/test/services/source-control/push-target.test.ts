@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../../config/definitions/app.js";
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
@@ -34,7 +35,7 @@ test("force-push confirmation hides URL credentials and query strings", () => {
 });
 
 test("push targets only one configured branch and never follows tags", async () => {
-  const temp = mkdtempSync(join(tmpdir(), "orca-push-"));
+  const temp = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-push-`));
   const root = join(temp, "work"),
     remote = join(temp, "remote.git");
   mkdirSync(root);
@@ -197,7 +198,7 @@ test("push failures do not expose the configured URL credentials", async () => {
 });
 
 test("confirmed force push uses an exact lease and cannot overwrite an advanced remote", async () => {
-  const temp = mkdtempSync(join(tmpdir(), "orca-force-"));
+  const temp = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-force-`));
   const root = join(temp, "work"),
     remote = join(temp, "remote.git");
   mkdirSync(root);

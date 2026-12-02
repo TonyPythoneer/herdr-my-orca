@@ -1,3 +1,4 @@
+import { APP_NAME } from "../../../config/definitions/app.js";
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
@@ -179,7 +180,7 @@ test("selecting a tab scrolls the least amount that shows it", () => {
   assert.equal(revealTabBarSlot(800, VIEWPORT, contentWidth, 1000, 700), 1000);
 });
 
-test("sticking needs room for a second tab, as in Orca", () => {
+test(`sticking needs room for a second tab, as in ${APP_NAME}`, () => {
   assert.equal(tabBarCanStickActiveTab(VIEWPORT, TAB_WIDTH), true);
   assert.equal(tabBarCanStickActiveTab(VIEWPORT, 300), true);
   assert.equal(tabBarCanStickActiveTab(VIEWPORT, 301), false);

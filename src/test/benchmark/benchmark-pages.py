@@ -24,7 +24,8 @@ import time
 import uuid
 
 ROOT = Path(__file__).resolve().parents[3]
-LAYOUTS = ("orca",)
+APP_PREFIX = re.search(r'APP_PREFIX = "([^"]+)"', (ROOT / "src/config/definitions/app.ts").read_text()).group(1)
+LAYOUTS = (APP_PREFIX,)
 BUDGETS = {"feedback_ms": 100, "warm_match_ms": 200, "local_ready_ms": 500}
 # The right panel deliberately hides routes which are not relevant to the workspace.
 FIXTURES = {
@@ -224,7 +225,7 @@ class Native:
         settings["zoom"] = 1
         settings["sounds"] = {"enabled": False}
         (self.home / "settings.json").write_text(json.dumps(settings))
-        (self.home / "shared.json").write_text(json.dumps({"frame.welcomed": True, "layout": "orca"}))
+        (self.home / "shared.json").write_text(json.dumps({"frame.welcomed": True, "layout": APP_PREFIX}))
         # An isolated benchmark must never fire paid agents or show a release-note
         # modal. Seed real, disabled task rows, not fake CLI success responses.
         tasks = [{"id": f"{agent}-reset-ping", "name": f"{name} reset ping",
@@ -275,7 +276,7 @@ class Native:
                 break
             self.do("overlay.close")
             time.sleep(.3)
-        self.check("orca")
+        self.check(APP_PREFIX)
 
     def use_fixture(self, kind):
         if kind == "ssh":

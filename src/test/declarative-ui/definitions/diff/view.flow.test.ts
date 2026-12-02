@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../../../config/definitions/app.js";
 import assert from "node:assert/strict";
 import { beforeEach, vi } from "vite-plus/test";
 import type { AsyncContext, Context } from "gpui-kit";
@@ -114,21 +115,21 @@ goldenSuite(
       };
       out.one = close(
         [
-          { mod: "orca-diff", tab: 1, pane: "p1" },
+          { mod: `${APP_PREFIX}-diff`, tab: 1, pane: "p1" },
           { mod: "term", tab: 1, pane: "p2" },
-          { mod: "orca-diff", tab: 2, pane: "p3" },
+          { mod: `${APP_PREFIX}-diff`, tab: 2, pane: "p3" },
         ],
         { tab: 1 },
       );
       out.two = close(
         [
-          { mod: "orca-diff", tab: 1, pane: "p1" },
-          { mod: "orca-diff", tab: 1, pane: "p4" },
+          { mod: `${APP_PREFIX}-diff`, tab: 1, pane: "p1" },
+          { mod: `${APP_PREFIX}-diff`, tab: 1, pane: "p4" },
         ],
         { tab: 1 },
       );
       out.none = close([{ mod: "term", tab: 1, pane: "p2" }], { tab: 1 });
-      out.noFocus = close([{ mod: "orca-diff", tab: undefined, pane: "p1" }], null);
+      out.noFocus = close([{ mod: `${APP_PREFIX}-diff`, tab: undefined, pane: "p1" }], null);
       return out;
     },
     "the pane loads its target on init, ignores a stale result and keeps the newest rows":

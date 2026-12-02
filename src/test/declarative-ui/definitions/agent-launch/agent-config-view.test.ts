@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../../../config/definitions/app.js";
 import { enqueueSettingsWrite } from "../../../../services/agent-launch/agent-configuration.js";
 import { readManagerSettings } from "../../../../services/agent-launch/manager-config.js";
 import {
@@ -333,13 +334,15 @@ it("keeps the popup open on an internal mouse-down and closes both overlays on E
     harness.runtime.log.some(
       ([kind, key, value]) =>
         kind === "closeOverlay" ||
-        (kind === "setShared" && key === "orca-agent-launch-options" && value === null),
+        (kind === "setShared" && key === `${APP_PREFIX}-agent-launch-options` && value === null),
     ),
     false,
   );
 
   host.__herdrShared = (key) =>
-    key === "orca-new-tab-menu.bounds" ? { left: 100, top: 100, right: 400, bottom: 300 } : null;
+    key === `${APP_PREFIX}-new-tab-menu.bounds`
+      ? { left: 100, top: 100, right: 400, bottom: 300 }
+      : null;
   outsideDown[1]({ position: { x: 200, y: 200 } }, harness.cx);
   assert.equal(
     harness.runtime.log.some(([kind]) => kind === "closeOverlay"),
@@ -350,8 +353,8 @@ it("keeps the popup open on an internal mouse-down and closes both overlays on E
   assert.deepEqual(
     harness.runtime.log.filter(([kind]) => kind === "setShared" || kind === "closeOverlay"),
     [
-      ["setShared", "orca-agent-launch-options", null],
-      ["setShared", "orca-new-tab-menu.bounds", null],
+      ["setShared", `${APP_PREFIX}-agent-launch-options`, null],
+      ["setShared", `${APP_PREFIX}-new-tab-menu.bounds`, null],
       ["closeOverlay", "ov"],
       ["closeOverlay", "menu"],
     ],
@@ -362,8 +365,8 @@ it("keeps the popup open on an internal mouse-down and closes both overlays on E
   assert.deepEqual(
     harness.runtime.log.filter(([kind]) => kind === "setShared" || kind === "closeOverlay"),
     [
-      ["setShared", "orca-agent-launch-options", null],
-      ["setShared", "orca-new-tab-menu.bounds", null],
+      ["setShared", `${APP_PREFIX}-agent-launch-options`, null],
+      ["setShared", `${APP_PREFIX}-new-tab-menu.bounds`, null],
       ["closeOverlay", "ov"],
       ["closeOverlay", "menu"],
     ],
@@ -898,7 +901,10 @@ it("builds provider commands through direct and aliased gateway routes and rejec
   assert.ok("argv" in piLaunch);
   assert.ok(piLaunch.argv);
   if ("argv" in piLaunch)
-    assert.equal(piLaunch.argv.at(-1), "/home/mods/orca-agent-launch-options/pi-provider.js");
+    assert.equal(
+      piLaunch.argv.at(-1),
+      `/home/mods/${APP_PREFIX}-agent-launch-options/pi-provider.js`,
+    );
   assert.deepEqual(
     providerLaunchArgv(
       "pi",
@@ -1341,8 +1347,8 @@ it("selects a provider from the source list and opens provider settings from Add
   );
   assert.deepEqual(harness.runtime.log, [
     ["run", "layout.select", { stack: "main-content", child: "model-providers-page" }],
-    ["setShared", "orca-agent-launch-options", null],
-    ["setShared", "orca-new-tab-menu.bounds", null],
+    ["setShared", `${APP_PREFIX}-agent-launch-options`, null],
+    ["setShared", `${APP_PREFIX}-new-tab-menu.bounds`, null],
     ["closeOverlay", "ov"],
     ["closeOverlay", "menu"],
   ]);
@@ -1514,9 +1520,9 @@ it("opens full agent settings from the header and closes the popup", () => {
   assert.deepEqual(harness.runtime.log, [
     ["stop"],
     ["setShared", "agent-manager.open-agent", { key: "codex" }],
-    ["run", "orca-header.agent-settings"],
-    ["setShared", "orca-agent-launch-options", null],
-    ["setShared", "orca-new-tab-menu.bounds", null],
+    ["run", `${APP_PREFIX}-header.agent-settings`],
+    ["setShared", `${APP_PREFIX}-agent-launch-options`, null],
+    ["setShared", `${APP_PREFIX}-new-tab-menu.bounds`, null],
     ["closeOverlay", "ov"],
     ["closeOverlay", "menu"],
   ]);
