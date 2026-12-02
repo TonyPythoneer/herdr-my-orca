@@ -70,12 +70,19 @@ const PACK_STEP: DeployStep = { bin: "pnpm", args: ["exec", "vp", "pack"] };
 export function candidateCheckSteps(candidate: string): readonly DeployStep[] {
   return [
     {
-      bin: "python3",
-      args: ["src/vite-plus/tasks/check/audit-shared-assets.py", "--root", candidate],
+      bin: "pnpm",
+      args: ["exec", "vpx", "src/vite-plus/tasks/check/shared-assets.ts", "--root", candidate],
     },
     {
-      bin: "python3",
-      args: ["src/vite-plus/tasks/diagnostics/titlebar-height.py", "--root", candidate, "--check"],
+      bin: "pnpm",
+      args: [
+        "exec",
+        "vpx",
+        "src/vite-plus/tasks/diagnostics/titlebar-height.ts",
+        "--root",
+        candidate,
+        "--check",
+      ],
     },
     {
       bin: "pnpm",

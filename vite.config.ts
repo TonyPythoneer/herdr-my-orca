@@ -36,32 +36,20 @@ export default defineConfig({
         command: "vpx src/vite-plus/tasks/check/architecture-contract.ts",
         cache: false,
       },
+      "check:shared-assets": {
+        command: "vpx src/vite-plus/tasks/check/shared-assets.ts",
+        cache: false,
+      },
+      "check:titlebar-height": {
+        command: "vpx src/vite-plus/tasks/diagnostics/titlebar-height.ts --check",
+        cache: false,
+      },
       deploy: {
         command: "vpx src/vite-plus/tasks/deploy/deploy.ts",
         cache: false,
       },
-      "check:shared-assets": {
-        command: "python3 src/vite-plus/tasks/check/audit-shared-assets.py",
-        cache: false,
-      },
-      "check:titlebar-height": {
-        command: "python3 src/vite-plus/tasks/diagnostics/titlebar-height.py --check",
-        cache: false,
-      },
-      "diagnostics:migrate-mod-id-config": {
-        command: "python3 src/vite-plus/tasks/diagnostics/migrate-mod-id-config.py",
-        cache: false,
-      },
-      "test:litellm-quickstart": {
-        command: "python3 -I src/test/vite-plus/litellm-quickstart-test.py",
-        cache: false,
-      },
-      "test:litellm-remote-health": {
-        command: "python3 -I src/test/vite-plus/litellm-remote-health-test.py",
-        cache: false,
-      },
       "benchmark:git-status": {
-        command: "python3 src/test/benchmark/benchmark-git-status.py",
+        command: "vpx src/test/benchmark/benchmark-git-status.ts",
         cache: false,
       },
     },
@@ -121,7 +109,7 @@ export default defineConfig({
   })),
   test: {
     testTimeout: 30000,
-    include: ["src/test/**/*.test.ts"],
+    include: ["src/test/**/*.test.ts", ".github/scripts/**/*.test.ts"],
     alias: {
       "gpui-kit": new URL("./src/test/stubs/gpui-kit.ts", import.meta.url).pathname,
       "gpui-base": new URL("./src/test/stubs/gpui-base.ts", import.meta.url).pathname,

@@ -151,7 +151,7 @@ export type AgentSettingsState = {
   providers: ProviderSettings;
   providersError: string | null;
   litellmEnabled: boolean;
-  litellmMode: "local" | "remote" | "quickstart";
+  litellmMode: "remote" | "quickstart";
   litellmBusy: boolean;
   litellmError: string | null;
   litellmStatus: LiteLLMStatus | null;

@@ -154,6 +154,7 @@ test("oMLX launches through the wrapper, without the key in argv and without an 
   });
   await view.launch(cx);
   const argv = argvOf(runs);
+  assert.match(argv?.[6] ?? "", /^\/home\/launch-keys\/.+\.key$/);
   assert.deepEqual(
     argv,
     withManagerEnvironment([
@@ -161,7 +162,7 @@ test("oMLX launches through the wrapper, without the key in argv and without an 
       "-c",
       WRAPPER,
       "--",
-      PROVIDERS,
+      argv?.[6],
       "omlx",
       "http://127.0.0.1:8000/v1",
       "codex",
@@ -234,19 +235,7 @@ test("a provider deleted while the popup was open blocks the launch", async () =
 test("the launch remembers the provider model in the provider's own record", async () => {
   const file = providersFile({ omlx: record({ selectedModel: {} }) });
   const files = new Map([[PROVIDERS, file]]);
-  const gateway = async (command: string, args: string[]) => {
-    if (command === "mktemp")
-      return { code: 0, stdout: `${args.at(-1)?.replace(/XXXXXX$/, "fixture")}\n` };
-    if (command === "python3" && args[0] === "-c") {
-      const [, , , target, staged, expectedFile, absent] = args;
-      if (absent === "1" ? files.has(target) : files.get(target) !== files.get(expectedFile))
-        return { code: 1, stdout: "provider file changed" };
-      files.set(target, files.get(staged) ?? "");
-    } else if (command === "rm") {
-      for (const path of files.keys()) if (path.startsWith(`${args.at(-1)}/`)) files.delete(path);
-    }
-    return { code: 0, stdout: "", stderr: "" };
-  };
+  const gateway = async () => ({ code: 0, stdout: "", stderr: "" });
   const { view } = agentLaunchOptions({
     providerId: "omlx",
     providers: { omlx: record() },
@@ -354,7 +343,10 @@ test("settings command preview is the exact existing launch argv and has no laun
   assert.ok("argv" in preview);
   const built = await view.buildAgentLaunchCommand({ argv: CODEX });
   assert.ok("argv" in built);
-  assert.deepEqual(preview.argv, withManagerEnvironment(built.argv));
+  assert.deepEqual(
+    preview.argv.toSpliced(6, 1, "<launch-key>"),
+    withManagerEnvironment(built.argv).toSpliced(6, 1, "<launch-key>"),
+  );
   assert.ok(!preview.argv.some((part) => part.includes("test-key-value")));
   assert.equal(runs.length, 0);
 });
@@ -402,34 +394,30 @@ test("stale asynchronous previews cannot replace a newer draft, even after A-B-A
   assert.deepEqual(view.previewResult, { argv: ["latest"] });
 });
 
-test("managed model provider launches use the hidden gateway; native and failed launches never bypass policy", async () => {
+test("managed model provider launches use the gateway route; native and failed launches never bypass policy", async () => {
   const file = providersFile({ omlx: record() });
+  const settings =
+    '{"enabled":true,"mode":"remote","host":"http://127.0.0.1:12345","apiKey":"sk-test"}';
   const files = () =>
     new Map([
       [PROVIDERS, file],
-      ["/home/model-gateway.json", '{"enabled":true}'],
+      ["/home/model-gateway.json", settings],
+      [
+        "/home/litellm-gateway/credentials.json",
+        JSON.stringify({
+          openai: { host: "http://127.0.0.1:12345/v1", apiKey: "sk-test" },
+          claude: { host: "http://127.0.0.1:12345", apiKey: "sk-test" },
+        }),
+      ],
     ]);
-  let prepares = 0;
-  const gateway = async (command: string, args: string[]) => {
-    if (command === "python3" && args[0]?.endsWith("/litellm_gateway.py")) {
-      prepares++;
-      assert.deepEqual(args.slice(1), [
-        "/home",
-        "prepare",
-        "omlx",
-        OMLX_MODEL,
-        record().host,
-        "codex",
-      ]);
+  let checks = 0;
+  const gateway = async (command: string) => {
+    if (command === "mktemp") return { code: 0, stdout: "/home/.litellm-check.1\n", stderr: "" };
+    if (command === "curl") {
+      checks++;
       return {
         code: 0,
-        stdout: JSON.stringify({
-          host: "http://127.0.0.1:12345/v1",
-          configPath: "/home/litellm-gateway/credentials.json",
-          id: "openai",
-          aliases: { [OMLX_MODEL]: "herdr-fixture" },
-          model: "herdr-fixture",
-        }),
+        stdout: `${JSON.stringify({ data: [{ id: OMLX_MODEL }] })}\n200`,
         stderr: "",
       };
     }
@@ -445,11 +433,15 @@ test("managed model provider launches use the hidden gateway; native and failed 
   await managed.view.launch(cx);
   const argv = argvOf(managed.runs) ?? [];
   assert.ok(argv.includes('model_providers.omlx.base_url="http://127.0.0.1:12345/v1"'));
-  assert.ok(argv.includes("herdr-fixture"));
-  assert.ok(argv.includes("/home/litellm-gateway/credentials.json"));
+  assert.ok(argv.includes(OMLX_MODEL));
+  assert.match(argv[6] ?? "", /^\/home\/launch-keys\/.+\.key$/);
+  assert.equal(
+    argv.some((part) => part.includes("sk-test")),
+    false,
+  );
   assert.equal(managed.view.providerId, "omlx");
   assert.equal(managed.view.model, OMLX_MODEL);
-  assert.equal(prepares, 1);
+  assert.equal(checks, 1);
 
   const native = agentLaunchOptions({ files: files(), exec: gateway });
   await native.view.launch(cx);
@@ -457,16 +449,21 @@ test("managed model provider launches use the hidden gateway; native and failed 
     argvOf(native.runs),
     withManagerEnvironment([...CODEX, "-m", "gpt-5.6-sol", "-c", "model_reasoning_effort=high"]),
   );
-  assert.equal(prepares, 1);
+  assert.equal(checks, 1);
 
   const failed = agentLaunchOptions({
     providerId: "omlx",
     providers: { omlx: record() },
     model: OMLX_MODEL,
     files: files(),
-    exec: async () => ({ code: 1, stdout: '{"error":"Gateway unavailable"}', stderr: "" }),
+    exec: async (command) =>
+      command === "curl"
+        ? { code: 7, stdout: "", stderr: "" }
+        : command === "mktemp"
+          ? { code: 0, stdout: "/home/.litellm-check.2\n", stderr: "" }
+          : { code: 0, stdout: "", stderr: "" },
   });
   await failed.view.launch(cx);
   assert.equal(argvOf(failed.runs), undefined);
-  assert.equal(failed.view.error, "Gateway unavailable");
+  assert.equal(failed.view.error, "Could not connect to LiteLLM. Check the host and network.");
 });

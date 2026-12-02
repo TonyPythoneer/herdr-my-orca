@@ -25,8 +25,8 @@ it("runs lint, logic tests and config validation in that order before pack", () 
 
 it("audits the candidate directory, not the promoted dist", () => {
   expect(candidateCheckSteps("/candidate").map(commandLine)).toEqual([
-    "python3 src/vite-plus/tasks/check/audit-shared-assets.py --root /candidate",
-    "python3 src/vite-plus/tasks/diagnostics/titlebar-height.py --root /candidate --check",
+    "pnpm exec vpx src/vite-plus/tasks/check/shared-assets.ts --root /candidate",
+    "pnpm exec vpx src/vite-plus/tasks/diagnostics/titlebar-height.ts --root /candidate --check",
     "pnpm exec vp test run src/test/vite-plus/delivery-bundles.test.ts",
   ]);
   expect(candidateCheckSteps("/candidate")[2]?.env).toEqual({
@@ -51,7 +51,7 @@ it("keeps the prior dist when a candidate check fails before promotion", async (
     };
     await expect(
       deliverVerified(inputs, paths, async (candidate) => runCandidateChecks(candidate)),
-    ).rejects.toThrow(/audit-shared-assets\.py/);
+    ).rejects.toThrow(/shared-assets\.ts/);
     expect(readFileSync(join(paths.outputDir, "mods/demo/main.js"), "utf8")).toBe(
       "prior delivery\n",
     );

@@ -35,7 +35,6 @@ function execResult(
   if (command === "zsh")
     return args[1]?.includes("--version") ? state.world.exec?.version : state.world.exec?.models;
   if (command === "ls") return state.world.exec?.ls;
-  if (command === "python3") return state.world.exec?.gateway;
   return undefined;
 }
 

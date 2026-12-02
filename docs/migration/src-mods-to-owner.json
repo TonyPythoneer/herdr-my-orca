@@ -77,7 +77,6 @@
   "src/mods/orca-split-menu/main.ts": "src/declarative-ui/definitions/split-menu/native-split-menu.ts",
   "src/mods/orca-status-bar/main.ts": "src/declarative-ui/definitions/bottom-status-bar/native-bottom-status-bar.ts",
   "src/mods/orca-status-bar/usage.ts": "src/services/usage/usage.ts",
-  "src/mods/orca-status-bar/gateway-usage.ts": "src/services/usage/gateway-usage.ts",
   "src/mods/orca-status-bar/local-usage.ts": "src/services/usage/local-usage.ts",
   "src/mods/orca-status-bar/wt-follow.ts": "src/services/worktrees/wt-follow.ts",
   "src/mods/orca-status-footer/main.ts": "src/declarative-ui/definitions/bottom-navigation/native-bottom-navigation.ts",

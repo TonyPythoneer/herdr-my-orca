@@ -1,21 +1,21 @@
-import { appHome, exec } from "herdr";
+import { appHome, exec, readTextFile, writeTextFile } from "herdr";
 import { buildArgv, type AgentSpec } from "./agent-launch.js";
 import { resolveLaunchProvider } from "./agent-configuration.js";
 import { resolveSelectedExpansions } from "./option-expansions.js";
 import {
+  LAUNCH_KEY_DIR,
   launchArgv,
   launchClaudeArgv,
   launchOpenCodeArgv,
   launchPiArgv,
   piModelLimits,
+  stageLaunchKey,
   supportsCodingModel,
+  type LaunchKeyServices,
   type Provider,
 } from "../../services/model-providers/codex-provider.js";
-import { MODEL_GATEWAY__PREPARE_TIMEOUT_MS } from "../../config/system-settings/agent-launch-policy.js";
-import {
-  LITELLM_GATEWAY_SCRIPT,
-  PI_PROVIDER_SCRIPT,
-} from "../../config/definitions/agent-launch-storage.js";
+import { prepareLiteLLMRoute, type PreparedLiteLLMRoute } from "../agent-settings/litellm.js";
+import { PI_PROVIDER_SCRIPT } from "../../config/definitions/agent-launch-storage.js";
 
 export type GatewayRoute = {
   direct?: boolean;
@@ -31,42 +31,32 @@ export type LaunchResult = { blocked?: true; argv?: string[]; error?: string };
 
 export async function prepareGatewayRoute(
   agentKey: string,
-  providerId: string,
   model: string,
-  record: { host: string },
+  record: { host: string; models?: string[] },
 ): Promise<GatewayRouteResult> {
-  const result = await exec(
-    "python3",
-    [
-      `${appHome()}/${LITELLM_GATEWAY_SCRIPT}`,
-      appHome(),
-      "prepare",
-      providerId,
-      model,
-      record.host,
-      agentKey,
-    ],
-    { timeout: MODEL_GATEWAY__PREPARE_TIMEOUT_MS },
-  ).catch(() => null);
-  const route = parseGatewayRoute(result?.stdout);
-  if (result?.code !== 0 || !validGatewayRoute(route)) {
-    return {
-      error: route?.error ?? "LiteLLM is unavailable or the selected model is not configured.",
-    };
-  }
-  return { route: route as GatewayRoute };
-}
-
-export function parseGatewayRoute(stdout: string | null | undefined): GatewayRoute | null {
+  if (!record.models?.includes(model))
+    return { error: "Selected model is not in the saved provider catalog." };
+  let prepared: PreparedLiteLLMRoute;
   try {
-    return JSON.parse(stdout ?? "") as GatewayRoute;
-  } catch {
-    return null;
+    prepared = await prepareLiteLLMRoute(agentKey);
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "LiteLLM is unavailable." };
   }
-}
-
-export function validGatewayRoute(route: GatewayRoute | null): boolean {
-  return Boolean(route && (route.direct || Boolean(route.host && route.model && route.aliases)));
+  if ("direct" in prepared) return { route: { direct: true } };
+  if (!prepared.models.includes(model))
+    return { error: "Selected model is not available on the existing LiteLLM server." };
+  const aliases = Object.fromEntries(
+    record.models.filter((id) => prepared.models.includes(id)).map((id) => [id, id]),
+  );
+  return {
+    route: {
+      host: prepared.host,
+      configPath: prepared.configPath,
+      id: prepared.id,
+      model,
+      aliases,
+    },
+  };
 }
 
 export function providerLaunchArgv(
@@ -130,6 +120,14 @@ export type LaunchCommandInput = {
 
 export type LaunchCommandBuild = LaunchResult & { providerMissing?: true };
 
+const LAUNCH_KEY_SERVICES: LaunchKeyServices = { appHome, exec, readTextFile, writeTextFile };
+
+async function withLaunchKeyFile(provider: Provider, preview: boolean): Promise<Provider> {
+  if (provider.configPath.endsWith(".env")) return provider;
+  if (preview) return { ...provider, configPath: `${appHome()}/${LAUNCH_KEY_DIR}/preview.key` };
+  return { ...provider, configPath: await stageLaunchKey(LAUNCH_KEY_SERVICES, provider) };
+}
+
 export async function buildLaunchCommand(input: LaunchCommandInput): Promise<LaunchCommandBuild> {
   const { agentKey, spec, values, baseArgv, providerId, preview } = input;
   const expansions = await resolveSelectedExpansions(spec.options, values);
@@ -140,12 +138,7 @@ export async function buildLaunchCommand(input: LaunchCommandInput): Promise<Lau
   let provider = launch.provider;
   let model = values.model as string | null;
   if (!preview) {
-    const prepared = await prepareGatewayRoute(
-      agentKey,
-      providerId,
-      model as string,
-      launch.record,
-    );
+    const prepared = await prepareGatewayRoute(agentKey, model as string, launch.record);
     if (prepared.error) return { error: prepared.error };
     ({ provider, model } = applyGatewayRoute(
       provider,
@@ -158,5 +151,9 @@ export async function buildLaunchCommand(input: LaunchCommandInput): Promise<Lau
     expansions,
     skip: ["model", "effort"],
   });
-  return providerLaunchArgv(agentKey, provider, model as string, argv);
+  const launchProvider = await withLaunchKeyFile(provider, preview);
+  const result = providerLaunchArgv(agentKey, launchProvider, model as string, argv);
+  if (result.error && !preview && launchProvider.configPath !== provider.configPath)
+    await exec("rm", ["-f", "--", launchProvider.configPath]).catch(() => {});
+  return result;
 }
