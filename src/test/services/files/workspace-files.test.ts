@@ -6,7 +6,7 @@ import {
   searchWorkspaceText,
 } from "../../../../src/services/files/workspace-files";
 
-type Result = { code: number; stdout?: string };
+type Result = { code: number; stdout?: string; stderr?: string };
 type Host = typeof globalThis & {
   __herdrExec?: (command: string, args?: string[]) => Promise<Result>;
 };
@@ -45,11 +45,16 @@ it("reads decorations only inside a git work tree", async () => {
   assert.deepEqual([outside.git, outside.decorations.statusCodes], [false, {}]);
 });
 
-it("returns the rg output, or an empty string when rg fails to start", async () => {
-  exec(() => ({ code: 0, stdout: "a:1:1:x\n" }));
-  assert.equal(await searchWorkspaceText(["--vimgrep"], "/r", null), "a:1:1:x\n");
+it("distinguishes search results, no matches, and command errors", async () => {
+  const match = "a\0" + "1:1:x\n";
+  exec(() => ({ code: 0, stdout: match }));
+  assert.equal(await searchWorkspaceText(["--", "x", "."], "/r", null), match);
+  exec(() => ({ code: 1, stdout: "" }));
+  assert.equal(await searchWorkspaceText([], "/r", null), "");
+  exec(() => ({ code: 2, stderr: "regex parse error" }));
+  await assert.rejects(searchWorkspaceText([], "/r", null), /regex parse error/);
   host.__herdrExec = async () => {
     throw new Error("no rg");
   };
-  assert.equal(await searchWorkspaceText([], "/r", null), "");
+  await assert.rejects(searchWorkspaceText([], "/r", null), /no rg/);
 });

@@ -3,13 +3,13 @@ import { pathToFileURL } from "node:url";
 import { MAIN_LAYOUT } from "../../../config/layouts/main.js";
 import { loadBuildEntries } from "../deploy/build-manifests.js";
 import {
-  acceptHostCalls,
   hiddenBlocks,
   isFixtureIdentity,
   PREVIEW_THEME,
   PREVIEW_VIEWPORT,
   previewContext,
   resetFixture,
+  runHostCalls,
   storageCheckpoint,
   takeEffects,
   type HostEffect,
@@ -77,12 +77,6 @@ const ROOT_LAYOUT = MAIN_LAYOUT as unknown as LayoutDef;
 const MAIN_STACK = "main-content";
 const NATIVE_TERMINAL_LIMIT = "host terminal content is native-only";
 export const REPLAYED_EVENTS = new Set(["on_click", "on_mouse_down", "on_mouse_move"]);
-const SETTLE_MS = 120;
-
-const delay = (ms: number) =>
-  new Promise<void>((resolve) => {
-    setTimeout(resolve, ms);
-  });
 
 const syntheticNode = (
   kind: string,
@@ -178,13 +172,6 @@ function activeFor(slotId: string): Record<string, string> {
   return active;
 }
 
-async function settle(pending: Promise<unknown>[]): Promise<void> {
-  for (let round = 0; round < 4 && pending.length; round++) {
-    const batch = pending.splice(0).map((job) => job.catch(() => undefined));
-    await Promise.race([Promise.all(batch), delay(SETTLE_MS)]);
-  }
-}
-
 function errorText(error: unknown): string {
   const message = (error instanceof Error ? error.message : String(error))
     .split("\n")[0]
@@ -227,19 +214,19 @@ export class PreviewCapture {
         limits: [`${mod} has no source entry in src/build-entries.json`],
       };
     const limits: string[] = [];
-    const pending: Promise<unknown>[] = [];
     let cx: unknown = null;
     const instantiate = (Class: new () => object, viewProps: unknown): object => {
       const view = new Class() as { init?: (p: unknown, c: unknown) => unknown };
       try {
         const started = view.init?.(viewProps ?? {}, cx);
-        if (started instanceof Promise) pending.push(started);
+        if (started instanceof Promise)
+          started.catch((error: unknown) => limits.push(`init: ${errorText(error)}`));
       } catch (error) {
         limits.push(`init: ${errorText(error)}`);
       }
       return view;
     };
-    cx = previewContext(pending, instantiate);
+    cx = previewContext(instantiate);
     setEntityRenderer((instance) =>
       (instance as { render?: (c: unknown) => unknown }).render?.(cx),
     );
@@ -247,10 +234,9 @@ export class PreviewCapture {
       const module = (await import(pathToFileURL(join(this.root, source)).href)) as {
         default: new () => object;
       };
-      acceptHostCalls(true);
-      const view = instantiate(module.default, props) as { render(c: unknown): unknown };
-      await settle(pending);
-      acceptHostCalls(false);
+      const { started: view } = await runHostCalls(
+        () => instantiate(module.default, props) as { render(c: unknown): unknown },
+      );
       const nodes = toNode(view.render(cx));
       const root = nodes.length === 1 ? nodes[0] : syntheticNode("div", mod, source, nodes);
       return { ...mounted, root, cx, limits };
@@ -570,16 +556,21 @@ async function runHandler(
   cx: unknown,
 ): Promise<string | null> {
   takeEffects();
+  let failure: string | null = "not replayed: the handler was still pending at the host step limit";
   try {
-    acceptHostCalls(true);
-    const result = event.handler(...args, cx);
-    if (result instanceof Promise) await Promise.race([result.catch(() => undefined), delay(40)]);
-    return null;
+    await runHostCalls(() => {
+      const result = event.handler(...args, cx);
+      if (!(result instanceof Promise)) failure = null;
+      else
+        result.then(
+          () => (failure = null),
+          (error: unknown) => (failure = `throws: ${errorText(error)}`),
+        );
+    });
   } catch (error) {
     return `throws: ${errorText(error)}`;
-  } finally {
-    acceptHostCalls(false);
   }
+  return failure;
 }
 
 function mouseEvent(button: unknown) {

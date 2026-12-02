@@ -3,6 +3,7 @@ import { beforeEach, test, vi } from "vite-plus/test";
 import {
   parseManagerSettings,
   readManagerSettings,
+  withHerdrEnvArgv,
   withLocalProgramRuns,
 } from "../../../../src/services/agent-launch/manager-config.js";
 
@@ -82,4 +83,10 @@ test("invalid programs.json leaves the agents untouched", async () => {
   env.files.set("/home/programs.json", "{");
   const agents = [{ key: "claude", run: ["claude"] }];
   assert.deepEqual(await withLocalProgramRuns(agents), agents);
+});
+
+test("agent arguments use the manager environment setting and retain the original array when disabled", () => {
+  const argv = ["opencode", "--standalone"];
+  assert.deepEqual(withHerdrEnvArgv(argv, true), ["env", "HERDR_ENV=1", ...argv]);
+  assert.equal(withHerdrEnvArgv(argv, false), argv);
 });

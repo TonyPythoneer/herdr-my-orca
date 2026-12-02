@@ -1,7 +1,7 @@
 import { exec } from "herdr";
+import type { Context } from "gpui-kit";
 
-type ClipboardContext = { write_to_clipboard?: (value: string) => void };
-type ClipboardWriter = (value: string) => void;
+type ClipboardContext = Partial<Pick<Context, "write_to_clipboard">>;
 
 const SHELL = "sh";
 const SHELL_SCRIPT_FLAG = "-c";
@@ -22,32 +22,22 @@ const REVEAL_SCRIPT =
   'elif command -v xdg-open >/dev/null 2>&1; then xdg-open "$3"; ' +
   'elif command -v explorer.exe >/dev/null 2>&1; then explorer.exe "$3"; fi >/dev/null 2>&1 &';
 
-function isClipboardWriter(value: unknown): value is ClipboardWriter {
-  return typeof value === "function";
-}
-
-function writeHostClipboard(text: string): void {
-  const writer: unknown = Reflect.get(globalThis, "__clipboard_write_text");
-  if (!isClipboardWriter(writer)) return;
-  try {
-    writer.call(globalThis, text);
-  } catch {}
-}
-
-function writeContextClipboard(text: string, cx: ClipboardContext | undefined): void {
-  if (!cx || typeof cx.write_to_clipboard !== "function") return;
-  try {
-    cx.write_to_clipboard(text);
-  } catch {}
-}
-
 export function copyText(value: unknown, cx?: ClipboardContext): void {
   const text = typeof value === "string" ? value : String(value ?? "");
   if (!text) return;
-
-  writeHostClipboard(text);
-  writeContextClipboard(text, cx);
-
+  try {
+    if (typeof cx?.write_to_clipboard === "function") {
+      cx.write_to_clipboard(text);
+      return;
+    }
+  } catch {}
+  try {
+    const writer: unknown = Reflect.get(globalThis, "__clipboard_write_text");
+    if (typeof writer === "function") {
+      writer.call(globalThis, text);
+      return;
+    }
+  } catch {}
   exec(SHELL, [SHELL_SCRIPT_FLAG, COPY_SCRIPT, COPY_LABEL, text]).catch(() => {});
 }
 

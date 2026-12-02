@@ -360,7 +360,7 @@ export default class Tasks extends View {
   }
 
   runNow(cx: Context, task: Task): void {
-    requestTaskRun(task.id, Date.now());
+    this.error = requestTaskRun(task.id, Date.now()) ? "" : "A task run is already queued.";
     cx.notify();
   }
 

@@ -267,6 +267,7 @@ function clickPortAction(
   instance: ReturnType<typeof ports>,
   target: Port,
   action: "open" | "copy",
+  cx = emptyContext,
 ): void {
   instance.scanned = [target];
   instance.hoveredPortId = target.id;
@@ -274,10 +275,7 @@ function clickPortAction(
   assert.deepEqual(duplicateRecordedIds(panel), []);
   assert.deepEqual(duplicateRecordedIds(panel), []);
   const prefix = action === "open" ? "open-port-button" : "copy-port-address-button";
-  callback(nodeById(panel, `bottom-ports--${prefix}-${target.id}`)!, "on_click")?.(
-    {},
-    emptyContext,
-  );
+  callback(nodeById(panel, `bottom-ports--${prefix}-${target.id}`)!, "on_click")?.({}, cx);
 }
 
 it("uses a fresh cache during checking and drops stale or unreadable timestamps", () => {
@@ -661,6 +659,15 @@ it("closes the panel overlay even when none is set, and picks the platform brows
   ]);
 });
 
+it("opens a port through the native event context without launching a shell command", () => {
+  configureHost();
+  const opened: string[] = [];
+  const cx = Object.assign(context(), { open_url: (url: string) => opened.push(url) });
+  clickPortAction(ports(), port({ protocol: "https", port: 8443 }), "open", cx);
+  assert.deepEqual(opened, ["https://localhost:8443"]);
+  assert.deepEqual(commands, []);
+});
+
 it("reports failed browser launches and copies formatted addresses with a success notice", async () => {
   configureHost();
   host.__herdrWindow = () => ({ platform: "macos" });
@@ -694,7 +701,7 @@ it("stops only eligible workspace processes and reports success or failure", asy
   instance.stop(workspace, context());
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.ok(commands.some(([command, args]) => command === "/bin/kill" && args[1] === "42"));
-  assert.match(JSON.stringify(notices), /Stopped process on :5173/);
+  assert.match(JSON.stringify(notices), /Listener stopped on :5173/);
 
   host.__herdrExec = async (command, args = []) => {
     commands.push([command, args]);
@@ -704,6 +711,32 @@ it("stops only eligible workspace processes and reports success or failure", asy
   instance.stop(workspace, context());
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.match(JSON.stringify(notices), /Could not stop :5173/);
+});
+
+it("distinguishes a refused stop signal from a listener still present after signaling", async () => {
+  configureHost();
+  const instance = ports();
+  host.__herdrExec = async (command) =>
+    command === "/bin/kill" ? { code: 1, stderr: "permission denied" } : { code: 0, stdout: "" };
+  instance.stop(port(), context());
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.deepEqual(notices.at(-1), {
+    title: "Could not stop :5173",
+    body: "permission denied",
+    level: "error",
+  });
+
+  host.__herdrExec = async (command) => ({
+    code: 0,
+    stdout: command === "lsof" ? "p42\ncnode\nn127.0.0.1:5173\n" : "",
+  });
+  instance.stop(port(), context());
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.deepEqual(notices.at(-1), {
+    title: "Stop signal sent to :5173",
+    body: "The process is still listening.",
+    level: "warning",
+  });
 });
 
 it("renders a never-initialized instance as an unset list, not as a scan in progress", () => {

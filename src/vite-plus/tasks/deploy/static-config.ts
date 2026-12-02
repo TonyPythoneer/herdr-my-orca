@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { APP_NAME, APP_PREFIX } from "../../../config/definitions/app.js";
 import * as layoutIds from "../../../config/definitions/layout-ids.js";
 import * as modIds from "../../../config/definitions/mod-ids.js";
-import { assertAgentLaunchSpecs } from "../../../config/definitions/agent-launch-specs.js";
+import { assertAgentLaunchSpecs } from "../check/agent-launch-specs.js";
 import { PROGRAMS } from "../../../config/programs.js";
 import { SETTINGS } from "../../../config/settings.js";
 import { MAIN_LAYOUT, MAIN_LAYOUT_FILE_NAME } from "../../../config/layouts/main.js";

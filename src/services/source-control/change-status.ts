@@ -41,6 +41,15 @@ export async function readNumstat(git: Run, args: string[]): Promise<Record<stri
 
 const rowStatus = (letter: string): string => (letter === "A" || letter === "D" ? letter : "M");
 
+export function statusSections(xy: string): Section[] {
+  if (xy === "??") return ["changes"];
+  if (xy.includes("U") || xy === "AA" || xy === "DD") return ["conflicts"];
+  const sections: Section[] = [];
+  if (xy[0] !== " " && xy[0] !== "?") sections.push("staged");
+  if (xy[1] !== " " && xy[1] !== "?") sections.push("changes");
+  return sections;
+}
+
 export function statusRows(
   entry: string,
   stagedStats: Record<string, Stats>,
@@ -49,24 +58,16 @@ export function statusRows(
   const xy = entry.slice(0, 2),
     path = entry.slice(3);
   if (xy === "??") return [{ path, section: "changes", status: "U", fresh: true, add: 0, del: 0 }];
-  if (xy.includes("U") || xy === "AA" || xy === "DD")
-    return [{ path, section: "conflicts", status: "!", xy, fresh: false, add: 0, del: 0 }];
-  const rows: Entry[] = [];
-  if (xy[0] !== " " && xy[0] !== "?")
-    rows.push({
+  return statusSections(xy).map((section) => {
+    if (section === "conflicts")
+      return { path, section, status: "!", xy, fresh: false, add: 0, del: 0 };
+    const staged = section === "staged";
+    return {
       path,
-      section: "staged",
-      status: rowStatus(xy[0]),
+      section,
+      status: rowStatus(xy[staged ? 0 : 1]),
       fresh: false,
-      ...(stagedStats[path] ?? { add: 0, del: 0 }),
-    });
-  if (xy[1] !== " " && xy[1] !== "?")
-    rows.push({
-      path,
-      section: "changes",
-      status: rowStatus(xy[1]),
-      fresh: false,
-      ...(unstagedStats[path] ?? { add: 0, del: 0 }),
-    });
-  return rows;
+      ...((staged ? stagedStats : unstagedStats)[path] ?? { add: 0, del: 0 }),
+    };
+  });
 }

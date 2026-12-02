@@ -1,7 +1,6 @@
 import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { run } from "herdr";
 import {
-  SPECS,
   PI_THINKING,
   type TemplateValue,
   type OptionSpec,
@@ -15,7 +14,6 @@ import {
 } from "../../services/model-providers/codex-provider.js";
 export {
   SPECS,
-  assertAgentLaunchSpecs,
   PI_THINKING,
   DEFAULT_AGENTS,
   DEFAULT_AGENTS_TEXT,
@@ -26,8 +24,6 @@ export {
 } from "../../config/definitions/agent-launch-specs.js";
 
 type ModelParser = (stdout: string) => ModelEntry[];
-
-export const hasAgentLaunchSpec = (key: string): boolean => Object.hasOwn(SPECS, key);
 
 export function sectionsOf(spec: AgentSpec) {
   if (spec.ui?.sections) return spec.ui.sections;
@@ -405,10 +401,6 @@ export function agentDisabledMessage(input: {
   if (!input.remote && input.disabled.has(input.key))
     return `${input.name} is disabled in Agent Settings.`;
   return null;
-}
-
-export function withHerdrEnvArgv(argv: string[], herdrEnv: boolean): string[] {
-  return herdrEnv ? ["env", "HERDR_ENV=1", ...argv] : argv;
 }
 
 export function openAgentTab(

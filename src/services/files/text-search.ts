@@ -40,9 +40,15 @@ export function splitGlobs(text: string): string[] {
 export function searchResults(stdout: string): SearchResults {
   const groups = new Map<string, SearchFile>();
   let totalMatches = 0;
-  for (const l of stdout.split("\n")) {
-    const [file, lineS, colS, ...rest] = l.split(":");
-    if (!file || !lineS) continue;
+  for (let start = 0; start < stdout.length;) {
+    const separator = stdout.indexOf("\0", start);
+    if (separator < 0) break;
+    const file = stdout.slice(start, separator).replace(/^\.[\\/]/, "");
+    const newline = stdout.indexOf("\n", separator + 1);
+    const end = newline < 0 ? stdout.length : newline;
+    const match = /^(\d+):(\d+):(.*)$/s.exec(stdout.slice(separator + 1, end));
+    start = end + 1;
+    if (!file || !match) continue;
     totalMatches += 1;
     if (totalMatches > FILES__MAX_SEARCH_HIT_COUNT) continue;
     let group = groups.get(file);
@@ -51,9 +57,9 @@ export function searchResults(stdout: string): SearchResults {
       groups.set(file, group);
     }
     group.matches.push({
-      line: Number(lineS),
-      column: Number(colS) || 1,
-      text: rest.join(":").trim(),
+      line: Number(match[1]),
+      column: Number(match[2]),
+      text: match[3].trim(),
     });
   }
   const files = [...groups.values()];

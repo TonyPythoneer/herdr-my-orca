@@ -67,6 +67,7 @@ import {
   exec,
 } from "herdr";
 import { NEW_TAB_MENU__MODEL_SPECS } from "../../../config/definitions/new-tab-models.js";
+import { hasAgentLaunchOptions } from "../../../config/definitions/agent-catalog.js";
 import {
   createNewTabMenuAgentCatalog,
   type NewTabMenuInventory,
@@ -485,9 +486,10 @@ export default class NewTabMenu extends View {
   }
 
   agentAction(agent: AgentRow): Pick<MenuRow, "run" | "stay" | "config"> {
-    const seed = NEW_TAB_MENU__MODEL_SPECS[agent.key ?? ""];
-    if (seed?.launchOptions) return { run: () => this.launchConfigured(agent), config: agent };
-    if (seed) return { stay: (cx) => this.pickModel(agent, cx) };
+    if (hasAgentLaunchOptions(agent.key))
+      return { run: () => this.launchConfigured(agent), config: agent };
+    if (Object.hasOwn(NEW_TAB_MENU__MODEL_SPECS, agent.key ?? ""))
+      return { stay: (cx) => this.pickModel(agent, cx) };
     return { run: () => this.launch(agent) };
   }
 

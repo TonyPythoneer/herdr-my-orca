@@ -1,41 +1,34 @@
 # AGENTS.md
 
-All rules binding (BCP 14): MUST NOT bypass, weaken or reinterpret to finish/pass CI. Exceptions require maintainer approval + documented scope/reason. Report actual blockers. Minimize context, never correctness/security/reliability/native compatibility.
+## Change the source
 
-## Architecture
+- Use `vp run discovery` to locate affected UI, IDs or settings. Follow [project vocabulary](docs/naming.md). Update consumers, tests and discovery inventories together.
+- Keep primitives business-independent, product UI in `declarative-ui/definitions`, reusable coordination in composables, and business logic and I/O in services. Keep config static and runtime independent of tooling. Give each reusable setting one owner and explicit units. Preserve defaults unless the change calls for new ones.
+- Keep CI-only scripts in `.github/scripts` as standalone TypeScript using Node’s standard library. Workflows call them with `vpx`. Epic utilities stay in Python.
+- For Epic tasks follow [.agents/skills/epic-management/SKILL.md](.agents/skills/epic-management/SKILL.md). Before Herdr UI or config edits read [.agents/skills/herdr-app-always-goes-live/SKILL.md](.agents/skills/herdr-app-always-goes-live/SKILL.md). The repo is authoritative. Live sync, publication and merge require authorization.
 
-- Self-explanatory code: precise names/types/cohesive boundaries. No explanatory source comments (retain legal notices/tooling directives/generated metadata), redundant wrappers, speculative abstractions, arbitrary splitting or layers.
-- `src/` owners: `src/declarative-ui/native` and `extensions` = primitives (business-agnostic UI/intrinsic interaction); `src/declarative-ui/definitions` = components (product UI); composables = reusable stateful coordination; services = business/I/O; config = static settings/definitions; tooling = development/validation. Stores only for actual shared runtime state. No `src/mods/`, deployment-shaped source, or new generic shared/features/containers/common/helpers/misc/utils directories.
-- Primitives cannot depend on product/business services; composables cannot render/import product components; services cannot render/own view state; config cannot import implementation; runtime cannot depend on tooling. No cycles, duplicated implementation, global event bus/dispatcher or gratuitous shared mutable state.
-- Native entries colocated with semantic owner: `native-<role>.ts`, registered explicitly in `src/build-entries.json`. Generated delivery exists only in ignored `dist/` (`vp run deploy`); there is no tracked root `mods/`. Each registered entry compiles to one self-contained bundle in its mod directory named `${APP_PREFIX}-<name>` (`APP_PREFIX` in `src/config/definitions/app.ts`). Naming changes go only through `APP_NAME`/`APP_PREFIX`. Tests mirror source under `src/test/`; delivered-only tests/fixtures under `src/test/delivered/<mod>/`.
-- CI-only tooling lives in `.github/scripts/` as TypeScript scripts (Node standard library only) that workflows call directly with `vpx`, never through Vite+ tasks, and that are tested with Vitest (`vp test run .github/scripts`). Epic Management scripts under `.agents/` are separate and stay Python. Application and development tooling stay under `src/`; CI scripts neither import from nor run inside them.
+## Preserve contracts
 
-## Naming, IDs, config
+- Preserve persisted data and keys, host commands, layout and mod identities. Make any required migration explicit. Use pinned Herdr/GPUI APIs and existing controls. Preserve event order, propagation, keyboard access, independent actions, cancellation and cleanup.
+- Give each interactive control an accessible label and stable surface-specific ID. Export complete ID literals and dynamic prefixes from `src/config/definitions/ui-ids`. Append stable domain identity for dynamic targets. Renames must reach native interaction definitions and discovery.
+- Register colocated `native-<role>.ts` entries in `src/build-entries.json`. Use `APP_NAME` and `APP_PREFIX` for product naming. Vite+ builds one self-contained bundle per mod into ignored `dist/`. Change the source and verify the delivered bundle before removing a legacy runtime path.
 
-- Name by actual behavior (Base UI/Radix anatomy, Tailwind-inspired properties/states), not appearance. Components/types PascalCase; functions/state camelCase; files kebab-case; useX only for genuine composables. [Vocabulary](docs/naming.md).
-- Classify identifiers before changing: UI element, Layout, Mod, Command, external native contract, persisted identity, test-only key. Preserve external contracts/user data; explicitly report unresolved compatibility. Migrate all affected source/tests/discovery/native interaction definitions/snapshots together. Goldens require exact expectations compared under the active static configuration; no blind regeneration/hash replacement.
-- Interactive controls require stable IDs/accessibility labels via supported native APIs; independent actions remain independent. Every static project UI ID is an individually exported complete string literal in `src/config/definitions/ui-ids/`, grouped by surface: `COMPONENT__PROPERTY_ID` or `COMPONENT__PROPERTY_ID_PREFIX` → `scope--semantic-identifier[-stable-target-identity]`.
-- Distinct surfaces = distinct IDs even with identical suffixes. Shared UI receives surface-specific IDs at boundary; preserve lifecycle. Dynamic IDs = complete canonical semantic prefix (e.g. agent-launch-options--model-hover-card-trigger-) + stable runtime identity; never array index/translated label. Numeric domain identity allowed; stable across sort/filter/insert/remove. Builders only for genuine composition/encoding/collision prevention; no trivial builders or scopedId equivalents. Static identities static; only dynamic identities resolved at runtime. No global ID registry/duplicate dictionaries.
-- Single semantic owner for reusable static settings in `src/config/{ui-settings,system-settings,definitions}/`; primitives in ui-settings/primitives/. Use `COMPONENT__PROPERTY_UNIT` and explicit units; preserve values unless approved. No indiscriminate derived/protocol/algorithm-local extraction, unrelated equal-value merges, duplicate native JSON, secrets/live state/user overrides in config.
+## Test architecture and performance
 
-## Native & delivery
+- Prefer table-driven tests for repetitive input/output scenarios, using Vitest's native `test.each` or `test.for`.
+- Colocate test datasets with their tests, and give every row explicit expected results.
+- Use `test.concurrent.each` or `test.concurrent.for` for independent asynchronous cases.
+- Concurrent cases must own their mutable state, mocks, fixtures, temporary resources and cleanup.
+- Replace synchronous subprocess and filesystem calls with asynchronous ones where that gives a measurable speedup.
+- Synchronous CPU-bound tests rely on file-level parallelism, not case-level concurrency.
+- Shared-state tests stay sequential until their state is isolated.
+- Avoid aggregate result collection without meaningful per-case assertions.
+- Do not introduce additional testing frameworks, custom test runners, external datasets, golden files or snapshot files.
+- Verify performance improvements with repeatable benchmarks, without weakening behavioral assertions.
 
-- Inspect pinned Herdr/GPUI/gpui-kit/gpui-base and existing code before UI/icons/events/integration. Priority: equivalent native → existing implementation → native composition → custom only with documented missing capability. No duplicate hand-drawn generic icons, redundant bridges or rename-only native wrappers. Preserve logos/licenses.
-- Preserve native event names/signatures/order/propagation/nested actions/keyboard equivalents/cancellation/cleanup. Raw handlers handleClick/handleMouseDown/handleHoverChange; public callbacks onSelect/onValueChange/onOpenChange; domain actions selectAgent/closeTab. Distinguish visual hover/state, click/press/release, wheel/scroll position, selected/hovered/focused/highlighted. Share only genuinely common behavior.
-- Independent mod bundles: Vite+ native bundling/tree shaking/inlining only (literal preferred; bundle-local constants allowed). No generated JS edits, custom compiler rewrites, global defines, post-build substitutions, runtime cross-mod/config/source UI-ID imports. Verify actual build before removing legacy runtime paths/claiming distribution or native build success.
-- Repo is authoritative; live never blocks development. Read `.agents/skills/herdr-app-always-goes-live/SKILL.md` before Herdr UI/config edits. Sync only authorized and available.
+## Verify the change
 
-## Scope & progress
-
-- #38 architecture/config/naming/discovery; #37 build readiness; #34 branch distribution; #35 toolchain. Legacy manifests/paths/JS are debt, not precedent. No alternate build pipeline or unrelated scope expansion.
-- For Epic/task work, read `.agents/skills/epic-management/SKILL.md`; active Epics live in `docs/epic-management/`. Own assigned tasks through verified output and acceptance. Keep reference contracts and machine-consumed inventories current.
-
-## Discovery
-
-Before edits, use `vp run discovery` subcommands such as `find button`, `where <id>`, `outline <mod>`, `pages`, and `config find <term>`. Read cohesive relevant source/dependencies. Source-derived index: update maps/tests/skills/docs with renames. Discovery reads canonical source on demand and does not require a generated index or a build. Do not use live UI queries as a development gate. Never invent native capabilities/commands.
-
-## Verification
-
-- Native (`native-*`, UI E2E, screenshots, benchmarks) acceptance was retired by owner decision (2026-12-02); record native checks as NOT RUN, never PASSED.
-- Epic source-migration tasks run only their listed tests and necessary compile checks. Do not run live Herdr/native UI, screenshots, manual visual or interactive verification as a development gate; record them as NOT RUN.
-- Complete all available non-native checks: relevant dependency/naming/config/ID/native-reuse, types, lint, unit/logic tests, architecture/config, build. Use existing narrow checks; no unrelated compiler/heavy routine benchmark. Run available native behavior checks. Report exact commands/results, unverified behavior and remaining work; no completion without required non-native verification. Preserve approved before/after AI readability benchmark outside routine CI. No unauthorized publication/merge.
+- Run the applicable non-native contract, type, lint, unit and build checks. Epic source migrations run their listed tests and necessary compile checks. Inspect exact golden changes under the active configuration before accepting them.
+- Never weaken a check or test to make CI pass.
+- Report commands, results and remaining gaps. Live native acceptance, screenshots and native benchmarks are retired. Record them as `NOT RUN`. Keep the approved readability benchmark outside routine CI.
+- Report blockers. Document maintainer-approved exceptions. Preserve user data, permissions and asset licenses.
