@@ -1,4 +1,0 @@
-{
-  "test/delivered/orca-diff/diff-data.golden.json": "test/services/source-control/diff-data.golden.json",
-  "test/delivered/orca-diff/diff-view.golden.json": "test/components/diff/diff-view.golden.json"
-}
