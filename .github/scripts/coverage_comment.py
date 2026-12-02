@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Usage: coverage_comment.py <current-summary.json> [baseline-summary.json]"""
+"""Usage: coverage_comment.py <current-summary.json> <baseline-summary.json> --base-sha SHA --head-sha SHA"""
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -20,46 +21,50 @@ def pct(value: float) -> str:
 
 
 def signed(value: float) -> str:
-    return f"{'+' if value >= 0 else ''}{value:.2f} pts"
+    if round(value, 2) == 0:
+        return "0.00 pts"
+    return f"{'+' if value > 0 else ''}{value:.2f} pts"
 
 
 def load_total(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))["total"]
 
 
-def render(current: dict, baseline: dict | None) -> str:
+def render(current: dict, baseline: dict | None, base_sha: str, head_sha: str) -> str:
     out = [
         "<!-- herdr-coverage-report -->",
         "## Coverage (informational, never fails CI)",
         "",
-        "| Metric | Previous | Current | Delta |",
+        "| Metric | Base | Head | Delta |",
         "|---|---:|---:|---:|",
     ]
     for label, key in METRICS:
         now = current[key]["pct"]
         before = (baseline or {}).get(key, {}).get("pct")
         if before is None:
-            out.append(f"| {label} | no baseline | {pct(now)} | — |")
+            out.append(f"| {label} | N/A | {pct(now)} | N/A |")
         else:
             out.append(f"| {label} | {pct(before)} | {pct(now)} | {signed(now - before)} |")
-    out += [
-        "",
-        "Previous: latest successful `main` run (`coverage-summary` artifact)."
-        if baseline
-        else "No baseline: no successful `main` run with a `coverage-summary` artifact was found.",
-    ]
+    out += ["", f"Base commit: `{base_sha}`. Head commit: `{head_sha}`."]
+    if baseline is None:
+        out.append(
+            "No baseline: the base commit has no coverage artifact and could not be measured. "
+            "Deltas are N/A."
+        )
     return "\n".join(out) + "\n"
 
 
 def main(argv: list[str]) -> None:
-    current_path = Path(argv[0])
-    baseline_path = Path(argv[1]) if len(argv) > 1 and argv[1] else None
-    baseline = (
-        load_total(baseline_path)
-        if baseline_path is not None and baseline_path.exists()
-        else None
+    parser = argparse.ArgumentParser()
+    parser.add_argument("current", type=Path)
+    parser.add_argument("baseline", type=Path)
+    parser.add_argument("--base-sha", required=True)
+    parser.add_argument("--head-sha", required=True)
+    args = parser.parse_args(argv)
+    baseline = load_total(args.baseline) if args.baseline.exists() else None
+    sys.stdout.write(
+        render(load_total(args.current), baseline, args.base_sha, args.head_sha)
     )
-    sys.stdout.write(render(load_total(current_path), baseline))
 
 
 if __name__ == "__main__":
