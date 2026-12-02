@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test, vi } from "vite-plus/test";
+import { beforeEach, test, vi } from "vite-plus/test";
 import { InputState } from "gpui-base";
 import type { Context } from "gpui-kit";
 import type { AgentInfo, SpaceInfo } from "herdr";
@@ -15,6 +15,16 @@ const host = vi.hoisted((): { exec: Exec | null; agents: () => unknown[] } => ({
   exec: null,
   agents: () => [],
 }));
+beforeEach(() => {
+  host.exec = null;
+  host.agents = () => [];
+  const globals = globalThis as Record<string, unknown>;
+  delete globals.__herdrSpaces;
+  delete globals.__herdrTheme;
+  delete globals.__herdrRun;
+  delete globals.localStorage;
+});
+
 vi.mock("herdr", async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   return {

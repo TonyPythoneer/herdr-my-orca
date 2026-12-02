@@ -64,6 +64,11 @@ const neverSettles = (): Promise<string> => new Promise<string>(() => {});
 
 const emptyResult = async (): Promise<ExecResult> => ({ code: 0, stdout: "", stderr: "" });
 
+const fallbackCwd = async (): Promise<ExecResult> => {
+  world.hcCalls++;
+  return { code: 0, stdout: JSON.stringify({ foreground: { cwd: "/wt" } }), stderr: "" };
+};
+
 export const world: HostWorld = {
   checking: false,
   theme: THEME,
@@ -79,10 +84,7 @@ export const world: HostWorld = {
   updates: { core: {}, app: {} },
   knownAgents: async () => [],
   exec: emptyResult,
-  hc: async () => {
-    world.hcCalls++;
-    return { code: 0, stdout: JSON.stringify({ foreground: { cwd: "/wt" } }), stderr: "" };
-  },
+  hc: fallbackCwd,
   hcCalls: 0,
   readText: async () => null,
   watch: async () => {
@@ -107,6 +109,7 @@ export function resetHost(next: Partial<HostWorld> = {}): HostWorld {
     updates: { core: {}, app: {} },
     knownAgents: async () => [],
     exec: emptyResult,
+    hc: fallbackCwd,
     hcCalls: 0,
     readText: async () => null,
     watch: async () => {
