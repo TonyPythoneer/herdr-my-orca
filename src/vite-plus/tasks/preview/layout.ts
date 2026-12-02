@@ -353,11 +353,15 @@ class Resolver {
       style.flow === "row"
         ? this.rowBoxes(flow, inner, style, textSize)
         : this.columnBoxes(flow, inner, style, textSize);
-    const children = flow.map((child, i) => this.place(child, boxes[i], textSize, textColor));
+    const children: Laid[] = [];
+    let flowIndex = 0;
     for (const child of node.children) {
       const childStyle = this.style(child);
-      if (!childStyle.absolute || childStyle.hidden) continue;
-      children.push(this.place(child, this.absoluteBox(child, box, textSize), textSize, textColor));
+      if (childStyle.hidden) continue;
+      const childBox = childStyle.absolute
+        ? this.absoluteBox(child, box, textSize)
+        : boxes[flowIndex++];
+      children.push(this.place(child, childBox, textSize, textColor));
     }
     const approximate = style.w === undefined || style.h === undefined;
     return { node, style, box, children, textSize, textColor, approximate };

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { textWidth, type Box, type Laid } from "./layout.js";
-import type { RecordedEvent } from "./record.js";
+import type { RecordedEvent, RecordedNode } from "./record.js";
 
 export type ComponentInfo = {
   key: string;
@@ -13,6 +13,7 @@ export type ComponentInfo = {
   id: string | null;
   label: string | null;
   box: Box;
+  layout: string[];
   declared: string[];
   events: { name: string; detail: unknown[]; target: string; observed: string[] }[];
   children: string[];
@@ -25,11 +26,10 @@ export type RenderedEntry = {
   height: number;
 };
 
-const NAME_COLOR = "#60a5fa";
-const SIZE_COLOR = "#facc15";
-const EVENT_COLOR = "#34d399";
 const DECLARED =
   /^(?:w|h|size|min_w|max_w|min_h|max_h|p|px|py|pt|pr|pb|pl|m|mx|my|mt|mr|mb|ml|gap|gap_x|gap_y|rounded|border(?:_[trblxy])?(?:_\d)?|top|left|right|bottom)$/;
+const LAYOUT_CALL =
+  /^(?:absolute|relative|inset_0|(?:size|w|h)_full|flex(?:_[a-z_]+)?|(?:items|justify|overflow)_[a-z_]+)$/;
 const SHORT: Record<string, string> = { rounded: "r", border: "b", size: "size" };
 
 const escapeXml = (text: string) =>
@@ -89,6 +89,14 @@ class AssetLibrary {
   }
 }
 
+function layoutCalls(node: RecordedNode): string[] {
+  const calls = node.styles
+    .filter(([name]) => LAYOUT_CALL.test(name))
+    .map(([name, args]) => `${name}(${args.map((arg) => JSON.stringify(arg)).join(", ")})`);
+  if (node.kind === "h_flex" || node.kind === "v_flex") calls.unshift(`${node.kind}()`);
+  return calls;
+}
+
 function declaredValues(laid: Laid): string[] {
   const values: string[] = [];
   for (const [key, args] of laid.node.styles) {
@@ -124,11 +132,9 @@ function wrapLines(text: string, size: number, width: number, truncate: boolean)
 export class SvgRenderer {
   private readonly assets: AssetLibrary;
   private parts: string[] = [];
-  private annotations: string[] = [];
   private components: ComponentInfo[] = [];
   private clipCount = 0;
   private nextKey = 0;
-  private labelled = new Set<string>();
 
   constructor(root: string) {
     this.assets = new AssetLibrary(root);
@@ -136,20 +142,16 @@ export class SvgRenderer {
 
   render(frame: Laid, background: string): RenderedEntry {
     this.parts = [];
-    this.annotations = [];
     this.components = [];
     this.clipCount = 0;
     this.nextKey = 0;
-    this.labelled = new Set();
     const width = Math.ceil(frame.box.x + frame.box.w);
     const height = Math.ceil(frame.box.y + frame.box.h);
     this.draw(frame, [], null);
     const svg = [
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" font-family="Inter, -apple-system, 'SF Pro Text', 'Segoe UI', sans-serif">`,
-      `<style>.ann{display:none}.ann text{font-family:'JetBrains Mono',Menlo,monospace}</style>`,
       `<rect width="${width}" height="${height}" fill="${background}"/>`,
       `<g class="design">${this.parts.join("")}</g>`,
-      `<g class="annotations">${this.annotations.join("")}</g>`,
       `</svg>`,
     ].join("\n");
     return { svg, components: this.components, width, height };
@@ -187,11 +189,6 @@ export class SvgRenderer {
     for (const child of laid.children)
       this.draw(child, componentPath, boundary ? symbol : parentSymbol);
     this.parts.push("</g></g>");
-
-    const data = `data-path="${componentPath.join(" ")}" data-boundary="${boundary ? 1 : 0}"`;
-    if (boundary) this.annotateName(laid, key, data, `${path.join(" ")}|${symbol}`);
-    this.annotateSizes(laid, data);
-    if (node.events.length) this.annotateEvents(laid, data);
   }
 
   private registerComponent(laid: Laid, key: string, parent: string | null): void {
@@ -206,6 +203,7 @@ export class SvgRenderer {
       id: node.id ?? null,
       label: node.label ?? null,
       box: { x: fixed(box.x), y: fixed(box.y), w: fixed(box.w), h: fixed(box.h) },
+      layout: layoutCalls(node),
       declared: declaredValues(laid),
       events: [],
       children: [],
@@ -278,74 +276,6 @@ export class SvgRenderer {
         `<text x="${fixed(x)}" y="${fixed(y)}" font-size="${textSize}" fill="${fill}"${anchor}${weight}${family}>${escapeXml(line)}</text>`,
       );
     });
-  }
-
-  private label(
-    x: number,
-    y: number,
-    text: string,
-    color: string,
-    anchorEnd = false,
-    size = 10,
-  ): string {
-    const width = textWidth(text, size) + 10;
-    const left = anchorEnd ? x - width : x;
-    return `<rect x="${fixed(left)}" y="${fixed(y - size - 1)}" width="${width}" height="${size + 5}" rx="4" fill="#0b1220" fill-opacity="0.9" stroke="${color}" stroke-opacity="0.45"/><text x="${fixed(left + 5)}" y="${fixed(y)}" font-size="${size}" fill="${color}">${escapeXml(text)}</text>`;
-  }
-
-  private annotateName(laid: Laid, key: string, data: string, sibling: string): void {
-    const { box, node } = laid;
-    if (box.w < 8 || box.h < 6) return;
-    const outline = `<rect x="${fixed(box.x + 0.5)}" y="${fixed(box.y + 0.5)}" width="${fixed(Math.max(0, box.w - 1))}" height="${fixed(Math.max(0, box.h - 1))}" fill="none" stroke="${NAME_COLOR}" stroke-opacity="0.8" stroke-dasharray="4 3"/>`;
-    const repeated = this.labelled.has(sibling);
-    this.labelled.add(sibling);
-    const full = node.owner?.symbol ?? node.kind;
-    const room = Math.max(6, Math.floor((box.w - 12) / 5.1));
-    const name = full.length > room ? `${full.slice(0, Math.max(3, room - 1))}…` : full;
-    const label = repeated
-      ? ""
-      : this.label(
-          box.x + box.w - 2,
-          box.h >= 20 ? box.y + 12 : box.y - 3,
-          name,
-          NAME_COLOR,
-          true,
-          9,
-        );
-    this.annotations.push(
-      `<g class="ann ann-name" data-key="${key}" ${data}>${outline}${label}</g>`,
-    );
-  }
-
-  private annotateSizes(laid: Laid, data: string): void {
-    const values = declaredValues(laid);
-    if (!values.length) return;
-    const { box } = laid;
-    const marks: string[] = [];
-    const height = values.find((value) => value.startsWith("h ") || value.startsWith("size "));
-    const width = values.find((value) => value.startsWith("w ") || value.startsWith("size "));
-    if (height)
-      marks.push(
-        `<path d="M${fixed(box.x + box.w + 3)} ${fixed(box.y)}h4V${fixed(box.y + box.h)}h-4" fill="none" stroke="${SIZE_COLOR}"/>`,
-      );
-    if (width)
-      marks.push(
-        `<path d="M${fixed(box.x)} ${fixed(box.y - 3)}v-4H${fixed(box.x + box.w)}v4" fill="none" stroke="${SIZE_COLOR}"/>`,
-      );
-    marks.push(this.label(box.x + box.w, box.y + box.h + 13, values.join(" · "), SIZE_COLOR, true));
-    this.annotations.push(`<g class="ann ann-size" ${data}>${marks.join("")}</g>`);
-  }
-
-  private annotateEvents(laid: Laid, data: string): void {
-    const { box, node } = laid;
-    const first = node.events[0];
-    const effect = first.observed?.length ? `  ⇒ ${first.observed[0]}` : "";
-    const more = node.events.length > 1 ? `  +${node.events.length - 1}` : "";
-    const text = `${first.name} → ${first.target}${effect}${more}`;
-    const clipped = text.length > 84 ? `${text.slice(0, 83)}…` : text;
-    this.annotations.push(
-      `<g class="ann ann-event" ${data}><circle cx="${fixed(box.x + box.w - 4)}" cy="${fixed(box.y + 4)}" r="4" fill="${EVENT_COLOR}"/>${this.label(box.x, box.y + box.h + 13, clipped, EVENT_COLOR)}</g>`,
-    );
   }
 }
 
