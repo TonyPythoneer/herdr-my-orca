@@ -1,11 +1,12 @@
 import { existsSync, mkdirSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { installPreviewHost, PREVIEW_THEME } from "./host.js";
 import { PreviewCapture, type PreviewEntry } from "./capture.js";
 import { SvgRenderer } from "./svg.js";
 import { galleryHtml, type GalleryEntry } from "./gallery.js";
 
-export const PREVIEW_OUTPUT_DIR = "artifacts/ui-preview";
+const PREVIEW_OUTPUT_DIR = "artifacts/ui-preview";
 
 function assertOutputRoot(root: string): void {
   const parent = resolve(root, dirname(PREVIEW_OUTPUT_DIR));
@@ -52,7 +53,7 @@ function writeGallery(root: string, entries: GalleryEntry[]): void {
   renameSync(staging, resolve(root, PREVIEW_OUTPUT_DIR));
 }
 
-export async function generatePreview(root: string): Promise<GalleryEntry[]> {
+async function generatePreview(root: string): Promise<GalleryEntry[]> {
   installPreviewHost();
   const ignore = () => undefined;
   process.on("unhandledRejection", ignore);
@@ -86,11 +87,23 @@ export async function generatePreview(root: string): Promise<GalleryEntry[]> {
   return entries;
 }
 
-export function previewSummary(entries: GalleryEntry[]): string {
+function previewSummary(entries: GalleryEntry[]): string {
   const count = (group: string) => entries.filter((entry) => entry.group === group).length;
   const partial = entries.filter((entry) => entry.status === "partial").length;
   return [
     `${PREVIEW_OUTPUT_DIR}/index.html`,
     `${count("app")} app views, ${count("panel")} panels, ${count("surface")} surfaces${partial ? `, ${partial} partial` : ""}`,
   ].join("\n");
+}
+
+if (import.meta.main) {
+  try {
+    if (process.argv.length > 2) throw new Error("vp run ui-preview takes no arguments");
+    const root = fileURLToPath(new URL("../../../../", import.meta.url));
+    console.log(previewSummary(await generatePreview(root)));
+    process.exit(0);
+  } catch (error) {
+    console.error(`ui-preview: ${error instanceof Error ? error.message : String(error)}`);
+    process.exit(1);
+  }
 }

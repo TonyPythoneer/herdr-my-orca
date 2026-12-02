@@ -16,7 +16,7 @@ import { SvgRenderer } from "../../vite-plus/tasks/preview/svg.js";
 
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const run = (...args: string[]) =>
-  spawnSync("vpx", ["src/vite-plus/tasks/discovery/ui.ts", "preview", ...args], {
+  spawnSync("vp", ["run", "ui-preview", ...args], {
     cwd: ROOT,
     encoding: "utf8",
     timeout: 120_000,
@@ -119,7 +119,7 @@ test("preview paints a positioned background behind later in-flow labels", () =>
 test("preview rejects selectors", () => {
   const result = run("--all");
   assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /preview takes no arguments/);
+  assert.match(result.stderr, /vp run ui-preview takes no arguments/);
 });
 
 test("preview keeps annotation text in component data and the artboard free of labels", () => {
