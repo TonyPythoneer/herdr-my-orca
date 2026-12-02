@@ -67,8 +67,8 @@ async function generatePreview(root: string): Promise<GalleryEntry[]> {
   }
   const renderer = new SvgRenderer(root);
   const entries: GalleryEntry[] = captured.map((entry) => {
-    const rendered = renderer.render(entry.frame, PREVIEW_THEME.canvas ?? PREVIEW_THEME.background);
-    const { frame: _frame, ...rest } = entry;
+    const { frame, ...rest } = entry;
+    const rendered = renderer.render(frame, PREVIEW_THEME.canvas ?? PREVIEW_THEME.background);
     return {
       ...rest,
       file: `${entry.id}.svg`,

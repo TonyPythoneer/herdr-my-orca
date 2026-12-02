@@ -12,7 +12,7 @@ export type GalleryEntry = {
   mod: string | null;
   source: string | null;
   parent: string | null;
-  opener: { symbol: string; event: string; target: string } | null;
+  opener: { symbol: string; id: string | null; event: string; target: string } | null;
   status: "complete" | "partial" | "failed";
   limits: string[];
   svg: string;
@@ -320,7 +320,7 @@ function annotationFields(component, enabled) {
   if (enabled.has("event")) {
     for (const event of component.events) {
       fields.push('<span class="annotation-event">' + esc(event.name) +
-        (event.detail.length ? '(' + esc(event.detail.join(", ")) + ')' : '') + '<small>' + esc(event.target) +
+        (event.detail.length ? '(' + esc(event.detail.join(", ")) + ')' : '') + '<small>' + REPLAY_LABELS[event.replay] + ' · ' + esc(event.target) +
         (event.observed.length ? '<br>↳ ' + esc(event.observed.join(" · ")) : '') + '</small></span>');
     }
   }
@@ -443,8 +443,9 @@ function row(attribute, key, title, subtitle) {
 function section(title, body) {
   return body ? '<section class="inspection"><h3>' + title + '</h3>' + body + '</section>' : "";
 }
-function eventCard(name, target, observed) {
-  return '<div class="ev"><code><b>' + esc(name) + '</b><br>' + esc(target) +
+const REPLAY_LABELS = { registered: "僅註冊，未執行", executed: "已執行", failed: "執行失敗" };
+function eventCard(name, target, observed, replay) {
+  return '<div class="ev"><code><b>' + esc(name) + '</b> <small>' + REPLAY_LABELS[replay] + '</small><br>' + esc(target) +
     (observed.length ? '<span class="obs">↳ ' + esc(observed.join(" · ")) + '</span>' : '') + '</code></div>';
 }
 function renderInspector() {
@@ -456,7 +457,7 @@ function renderInspector() {
     other.opener?.symbol ?? groups.get(other.group))).join("");
   const details = component ? renderComponent(component) : '<p class="empty">沒有擷取到元件。</p>';
   $("#details").innerHTML =
-    (entry.opener ? section("觸發來源", eventCard(entry.opener.event + " · " + entry.opener.symbol, entry.opener.target, [])) : "") +
+    (entry.opener ? section("觸發來源", eventCard(entry.opener.event + " · " + entry.opener.symbol, entry.opener.target, [], "executed")) : "") +
     (relations ? section("相關畫面", '<div class="children">' + relations + '</div>') : "") + details +
     (entry.limits.length ? section("擷取限制", '<ul class="limits">' + entry.limits.map((limit) => '<li>' + esc(limit) + '</li>').join("") + '</ul>') : "");
 }
@@ -467,7 +468,7 @@ function renderComponent(component) {
   const linkLabel = anchor === component ? "交接連結" : anchor ? "交接連結（上層元件）" : "交接連結（畫面）";
   const link = '<a class="component-link" href="' + esc(entryFragment(state.entry, anchor?.id)) + '">' + linkLabel + '</a>';
   const events = component.events.map((event) =>
-    eventCard(event.name + (event.detail.length ? "(" + event.detail.join(", ") + ")" : ""), event.target, event.observed)
+    eventCard(event.name + (event.detail.length ? "(" + event.detail.join(", ") + ")" : ""), event.target, event.observed, event.replay)
   ).join("");
   const children = component.children.map((key) => {
     const child = state.components.get(key);

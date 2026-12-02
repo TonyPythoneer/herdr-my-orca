@@ -152,6 +152,22 @@ const AGENTS = PANES.filter((item) => item.program.agent).map((item, seq) => ({
   focused: item.focused,
 }));
 
+const FIXTURE_IDENTITIES = new Set<string>([
+  ...SPACES.flatMap((space) => [
+    space.id,
+    space.name,
+    space.folder,
+    space.branch,
+    ...space.tabs.flatMap((item) => [item.id, item.name]),
+  ]),
+  ...PANES.flatMap((item) => [item.pane, item.terminal, item.branch]),
+  ...AGENTS.map((item) => item.address),
+]);
+
+export function isFixtureIdentity(value: string): boolean {
+  return FIXTURE_IDENTITIES.has(value);
+}
+
 const KNOWN_AGENTS = [PROGRAMS.claude, PROGRAMS.codex, PROGRAMS.gemini].map((item) => ({
   ...item,
   run: [item.key],
@@ -401,12 +417,20 @@ function stubSource(specifier: string, names: string[]): string {
 export class PreviewView {}
 
 let installed = false;
+const storage = new Map<string, string>();
+
+export function storageCheckpoint(): () => void {
+  const saved = new Map(storage);
+  return () => {
+    storage.clear();
+    for (const [key, value] of saved) storage.set(key, value);
+  };
+}
 
 export function installPreviewHost(): void {
   if (installed) return;
   installed = true;
   installFrozenClock();
-  const storage = new Map<string, string>();
   globalThis.localStorage = {
     getItem: (key: string) => storage.get(key) ?? null,
     setItem: (key: string, value: string) => void storage.set(key, String(value)),
@@ -432,8 +456,10 @@ export function installPreviewHost(): void {
   Object.defineProperty(globalThis, "window", {
     configurable: true,
     value: new Proxy(hostWindow, {
-      get: (target, key) =>
-        typeof key === "symbol" ? undefined : key in target ? target[key] : inertValue,
+      get: (target, key) => {
+        if (typeof key === "symbol") return undefined;
+        return key in target ? target[key] : inertValue;
+      },
     }),
   });
   globalThis.fetch = (() =>
@@ -458,8 +484,10 @@ type Job = (cx: unknown) => unknown;
 
 const never = () => undefined;
 const inertValue: unknown = new Proxy(function () {}, {
-  get: (_target, key) =>
-    typeof key === "symbol" ? undefined : key === "then" ? never : inertValue,
+  get: (_target, key) => {
+    if (typeof key === "symbol") return undefined;
+    return key === "then" ? never : inertValue;
+  },
   apply: () => inertValue,
   construct: () => inertValue as object,
 });

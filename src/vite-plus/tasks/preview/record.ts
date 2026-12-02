@@ -7,6 +7,7 @@ export type RecordedEvent = {
   detail: unknown[];
   target: string;
   handler: (...args: unknown[]) => unknown;
+  replay?: "executed" | "failed";
   observed?: string[];
 };
 
@@ -150,51 +151,54 @@ function styleCollector(): { proxy: unknown; styles: StyleCall[] } {
   return { proxy, styles };
 }
 
-function applyCall(node: RecordedNode, proxy: unknown, key: string, values: unknown[]): unknown {
+function applyWhen(proxy: unknown, values: unknown[]): void {
+  if (values[0]) (values[1] as (el: unknown) => unknown)?.(proxy);
+  else if (typeof values[2] === "function") (values[2] as (el: unknown) => unknown)(proxy);
+}
+
+function applyConditional(proxy: unknown, key: string, values: unknown[]): boolean {
   if (key === "when") {
-    if (values[0]) (values[1] as (el: unknown) => unknown)?.(proxy);
-    else if (typeof values[2] === "function") (values[2] as (el: unknown) => unknown)(proxy);
-    return proxy;
+    applyWhen(proxy, values);
+    return true;
   }
   if (key === "when_some") {
     if (values[0] !== null && values[0] !== undefined)
       (values[1] as (el: unknown, v: unknown) => unknown)?.(proxy, values[0]);
-    return proxy;
+    return true;
   }
   if (key === "when_none") {
     if (values[0] === null || values[0] === undefined)
       (values[1] as (el: unknown) => unknown)?.(proxy);
-    return proxy;
+    return true;
   }
-  if (key === "map") return (values[0] as (el: unknown) => unknown)(proxy);
-  if (STATE_CALLS.has(key)) {
-    const handler = values.find((value) => typeof value === "function") as
-      | ((el: unknown) => unknown)
-      | undefined;
-    const collector = styleCollector();
-    handler?.(collector.proxy);
-    node.states[key] = collector.styles;
-    return proxy;
-  }
-  if (CHILD_CALLS.has(key)) {
-    node.children.push(...values.flatMap(toNode));
-    return proxy;
-  }
-  if (key === "on" || key.startsWith("on_")) {
-    const handler = [...values].reverse().find((value) => typeof value === "function") as
-      | ((...args: unknown[]) => unknown)
-      | undefined;
-    if (handler)
-      node.events.push({
-        name: key === "on" ? `on(${String(values[0])})` : key,
-        detail: values
-          .filter((value) => typeof value !== "function")
-          .map((value) => cleanValue(value)),
-        target: eventTarget(handler),
-        handler,
-      });
-    return proxy;
-  }
+  return false;
+}
+
+function applyStateCall(node: RecordedNode, key: string, values: unknown[]): void {
+  const handler = values.find((value) => typeof value === "function") as
+    | ((el: unknown) => unknown)
+    | undefined;
+  const collector = styleCollector();
+  handler?.(collector.proxy);
+  node.states[key] = collector.styles;
+}
+
+function recordEvent(node: RecordedNode, key: string, values: unknown[]): void {
+  const handler = [...values].reverse().find((value) => typeof value === "function") as
+    | ((...args: unknown[]) => unknown)
+    | undefined;
+  if (handler)
+    node.events.push({
+      name: key === "on" ? `on(${String(values[0])})` : key,
+      detail: values
+        .filter((value) => typeof value !== "function")
+        .map((value) => cleanValue(value)),
+      target: eventTarget(handler),
+      handler,
+    });
+}
+
+function applyProperty(node: RecordedNode, key: string, values: unknown[]): void {
   if (key === "id" && typeof values[0] === "string") node.id = values[0];
   else if (key === "accessibility_label" && typeof values[0] === "string") node.label = values[0];
   else if (key === "role") node.role = String(values[0]);
@@ -202,6 +206,24 @@ function applyCall(node: RecordedNode, proxy: unknown, key: string, values: unkn
   else if (key === "placeholder" && typeof values[0] === "string") node.text = values[0];
   else if (TEXT_CALLS.has(key) && typeof values[0] === "string")
     node.children.push(...toNode(values[0]));
+}
+
+function applyCall(node: RecordedNode, proxy: unknown, key: string, values: unknown[]): unknown {
+  if (key === "map") return (values[0] as (el: unknown) => unknown)(proxy);
+  if (applyConditional(proxy, key, values)) return proxy;
+  if (STATE_CALLS.has(key)) {
+    applyStateCall(node, key, values);
+    return proxy;
+  }
+  if (CHILD_CALLS.has(key)) {
+    node.children.push(...values.flatMap(toNode));
+    return proxy;
+  }
+  if (key === "on" || key.startsWith("on_")) {
+    recordEvent(node, key, values);
+    return proxy;
+  }
+  applyProperty(node, key, values);
   node.styles.push([key, values.map((value) => cleanValue(value))]);
   return proxy;
 }
@@ -230,12 +252,10 @@ class PreviewInputState {
   }
   static new(options: { value?: string } = {}): PreviewInputState {
     return new Proxy(new PreviewInputState(options.value ?? ""), {
-      get: (target, key) =>
-        key in target
-          ? target[key as keyof PreviewInputState]
-          : typeof key === "string"
-            ? () => undefined
-            : undefined,
+      get: (target, key) => {
+        if (key in target) return target[key as keyof PreviewInputState];
+        return typeof key === "string" ? () => undefined : undefined;
+      },
     });
   }
   value(): string {

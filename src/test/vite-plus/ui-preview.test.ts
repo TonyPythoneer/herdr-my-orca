@@ -9,6 +9,7 @@ import {
   AGENT_SETTINGS__SIDEBAR_ID,
 } from "../../config/definitions/ui-ids/agent-settings-ids.js";
 import { AGENT_SETTINGS__AGENT_LIST_REFRESH_BUTTON_ID } from "../../config/definitions/ui-ids/agent-settings-page-ids.js";
+import { replayEvents, withoutFixtureIdentity } from "../../vite-plus/tasks/preview/capture.js";
 import type { GalleryEntry } from "../../vite-plus/tasks/preview/gallery.js";
 import { layoutTree } from "../../vite-plus/tasks/preview/layout.js";
 import type { RecordedNode } from "../../vite-plus/tasks/preview/record.js";
@@ -52,6 +53,30 @@ test("preview renders panels and surfaces from source with component layout, siz
       terminal.limits.some((limit) => limit.includes("host terminal content is native-only")),
     );
   }
+  const projects = catalog.entries.find((entry) => entry.id === "panels/left-sidebar-projects");
+  assert.equal(projects?.status, "partial");
+  assert.ok(projects.limits.some((limit) => /^event replay failed for \d+ handler/.test(limit)));
+  const tabMenu = catalog.entries.find((entry) =>
+    entry.id.startsWith("surfaces/orca-context-menu--tabSurface--"),
+  );
+  assert.ok(tabMenu);
+  const closeDialogOpeners = catalog.entries
+    .filter((entry) => entry.parent === tabMenu.id && entry.mod === "orca-header")
+    .map((entry) => decodeURIComponent(entry.opener?.id ?? ""));
+  for (const command of ["tab.close", "close-others", "close-right"])
+    assert.equal(
+      closeDialogOpeners.filter((id) => id.includes(`.${command}"`) || id.includes(`"${command}"`))
+        .length,
+      1,
+      command,
+    );
+  assert.equal(
+    catalog.entries.filter((entry) =>
+      entry.id.startsWith("surfaces/orca-context-menu--workspaceCard--"),
+    ).length,
+    1,
+    "workspace cards that differ only in fixture identity share one context menu",
+  );
   const settings = catalog.entries.find((entry) => entry.id === "app/agent-settings-page");
   assert.ok(settings);
   const componentsById = new Map(settings.components.map((component) => [component.id, component]));
@@ -62,6 +87,18 @@ test("preview renders panels and surfaces from source with component layout, siz
   assert.ok(
     refresh.events.some(
       (event) => event.name === "on_click" && event.target === "owner.refresh(cx)",
+    ),
+  );
+  const panelSettings = catalog.entries.find((entry) => entry.id === "panels/agent-settings-page");
+  const panelRefresh = panelSettings?.components.find(
+    (component) => component.id === AGENT_SETTINGS__AGENT_LIST_REFRESH_BUTTON_ID,
+  );
+  assert.equal(panelRefresh?.events.find((event) => event.name === "on_click")?.replay, "executed");
+  assert.ok(
+    panelSettings.components.some((component) =>
+      component.events.some(
+        (event) => event.name === "on_key_down" && event.replay === "registered",
+      ),
     ),
   );
   assert.match(
@@ -140,4 +177,61 @@ test("preview keeps annotation text in component data and the artboard free of l
   assert.equal(components[0].events[0].target, "openSettings()");
   assert.match(svg, />Visible caption<\/text>/);
   assert.doesNotMatch(svg, /SettingsButton|h 30|on_click|openSettings/);
+});
+
+test("preview replays only allowed events, each on a fresh mount, and reports failures", async () => {
+  const calls: string[] = [];
+  const tree = (): RecordedNode => ({
+    kind: "div",
+    args: [],
+    styles: [],
+    states: {},
+    children: [],
+    events: [
+      { name: "on_click", detail: [], target: "select()", handler: () => void calls.push("click") },
+      { name: "on_hover", detail: [], target: "hover()", handler: () => void calls.push("hover") },
+      {
+        name: "on_mouse_down",
+        detail: ["right"],
+        target: "menu()",
+        handler: () => {
+          throw new Error("menu failed");
+        },
+      },
+    ],
+    owner: null,
+  });
+  const root = tree();
+  let mounts = 0;
+  const { failures } = await replayEvents(root, async () => {
+    mounts += 1;
+    return { root: tree(), cx: {}, shared: new Map() };
+  });
+  assert.deepEqual(calls, ["click"]);
+  assert.equal(mounts, 2);
+  assert.deepEqual(
+    root.events.map((event) => [event.name, event.replay ?? "registered"]),
+    [
+      ["on_click", "executed"],
+      ["on_hover", "registered"],
+      ["on_mouse_down", "failed"],
+    ],
+  );
+  assert.equal(root.events[1].observed, undefined);
+  assert.match(root.events[2].observed?.[0] ?? "", /^throws: menu failed/);
+  assert.equal(failures.length, 1);
+  assert.match(failures[0], /^event replay failed for 1 handler\(s\): throws: menu failed/);
+});
+
+test("preview surface keys ignore fixture identity but keep confirm kind and scope", () => {
+  const key = (props: unknown) => JSON.stringify(withoutFixtureIdentity(props));
+  assert.equal(
+    key({ confirmClose: { kind: "bulk", scope: "others", tabIds: ["tab-codex", "tab-shell"] } }),
+    key({ confirmClose: { kind: "bulk", scope: "others", tabIds: ["tab-claude"] } }),
+  );
+  assert.notEqual(
+    key({ confirmClose: { kind: "bulk", scope: "others", tabIds: ["tab-codex"] } }),
+    key({ confirmClose: { kind: "bulk", scope: "right", tabIds: ["tab-codex"] } }),
+  );
+  assert.notEqual(key({ tabIds: [] }), key({ tabIds: ["tab-codex"] }));
 });
