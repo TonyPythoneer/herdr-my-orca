@@ -9,6 +9,11 @@ import re
 import runpy
 import sys
 
+ROOT = Path(__file__).resolve().parents[3]
+APP_CONFIG = (ROOT / 'src/config/definitions/app.ts').read_text()
+APP_NAME = re.search(r'APP_NAME = "([^"]+)"', APP_CONFIG).group(1)
+APP_PREFIX = re.search(r'APP_PREFIX = "([^"]+)"', APP_CONFIG).group(1)
+
 
 def build(destination):
     runpy.run_path(str(Path(__file__).with_name('perf-spaces.py')))['build'](destination)
@@ -24,10 +29,11 @@ def build(destination):
             matches = list(re.finditer(pattern, source))
         assert len(matches) == 1, f'Virtual probe needs updating: {old!r}; candidates={[line.strip() for line in source.splitlines() if "const rows" in line]}'
         match = matches[0]
+        new = new.replace("__APP_PREFIX__", APP_PREFIX).replace("__APP_NAME__", APP_NAME)
         source = source[:match.start()] + new + source[match.end():]
 
     source = 'import { v_virtual_list, VirtualListScrollHandle } from "gpui-base";\n' + source
-    retained_rows = re.search(r'this\.retainedRows =\s*new Map\(\);', source)
+    retained_rows = re.search(r'this\.retainedRows =\s*(?:/\* @__PURE__ \*/\s*)?new Map\(\);', source)
     assert retained_rows, 'Virtual probe needs updating: retained row initialization'
     source = source[:retained_rows.start()] + retained_rows.group(0) + '\n        this.virtualSizes = new Map();\n        this.virtualScroll = VirtualListScrollHandle.new();' + source[retained_rows.end():]
     replace_once('close() {\n        for (const timer of this.refreshTimers) timer.cancel();\n        this.refreshTimers = [];\n        this.refreshTimer?.cancel();\n        this.refreshTimer = null;\n        for (const { entity }', 'close() {\n        for (const timer of this.refreshTimers) timer.cancel();\n        this.refreshTimers = [];\n        this.refreshTimer?.cancel();\n        this.refreshTimer = null;\n        this.virtualScroll.release();\n        for (const { entity }')
@@ -80,17 +86,17 @@ def build(destination):
     this.virtualRendered = new Map();
     this.fs.hold = () => Boolean(this.virtualFocusPending);
     cx.bind_keys([
-      { keystroke: "tab", action: "orca.virtual.next", context: "OrcaSpacesVirtual" },
-      { keystroke: "shift-tab", action: "orca.virtual.previous", context: "OrcaSpacesVirtual" },
+      { keystroke: "tab", action: "__APP_PREFIX__.virtual.next", context: "__APP_NAME__SpacesVirtual" },
+      { keystroke: "shift-tab", action: "__APP_PREFIX__.virtual.previous", context: "__APP_NAME__SpacesVirtual" },
     ]);
     cx.timer.every(100, cx => {
       this.virtualFocusTick(cx);
     });""")
     replace_once('    this.grouped(t, cx, rows);', '    this.grouped(t, cx, rows);\n    this.virtualRows = [...this.retainedPending.values()];')
     replace_once('const data = this.owner.retainedPending.get(this.key);', 'const data = this.owner.retainedPending.get(this.key);\n        if (data) this.owner.virtualRendered.set(this.key, data.signature);')
-    replace_once('      .on_size_change((size, cx) => {', """      .key_context("OrcaSpacesVirtual")
-      .on_action("orca.virtual.next", (_e, cx) => { cx.stop_propagation(); this.virtualMove(1, cx); })
-      .on_action("orca.virtual.previous", (_e, cx) => { cx.stop_propagation(); this.virtualMove(-1, cx); })
+    replace_once('      .on_size_change((size, cx) => {', """      .key_context("__APP_NAME__SpacesVirtual")
+      .on_action("__APP_PREFIX__.virtual.next", (_e, cx) => { cx.stop_propagation(); this.virtualMove(1, cx); })
+      .on_action("__APP_PREFIX__.virtual.previous", (_e, cx) => { cx.stop_propagation(); this.virtualMove(-1, cx); })
       .on_size_change((size, cx) => {""")
     replace_once('rowElements({ r, t, ps, mine, groupBy }) {', """  virtualIds({ r, groupBy }) {
     const key = r.w.id, ids = [];
@@ -159,7 +165,7 @@ def build(destination):
 
   rowElements({ r, t, ps, mine, groupBy }) {""")
     replace_once('this.virtualSizes = new Map();', 'this.virtualSizes = new Map();\n        this.virtualQueue = new Map();\n        this.virtualCurrent = new Map();')
-    retained_pending = re.search(r'this\.retainedPending =\s*new Map\(\);(?=\s+this\.retainedFocus = focusedStopId\(this\);)', source)
+    retained_pending = re.search(r'this\.retainedPending =\s*(?:/\* @__PURE__ \*/\s*)?new Map\(\);(?=\s+this\.retainedFocus = focusedStopId\(this\);)', source)
     assert retained_pending, 'Virtual probe needs updating: retained pending rows'
     source = source[:retained_pending.start()] + 'this.virtualCurrent = new Map();' + source[retained_pending.end():]
     retained_row = re.search(

@@ -33,7 +33,7 @@ jobs:
           run-install: false
       - name: Install frozen toolchain
         run: vp install --frozen-lockfile
-      # Formatting is not enforced: 14 src/test files and most mods/ copies are not formatted yet.
+      # Formatting is not enforced: 14 src/test files are not formatted yet.
       - name: Format, lint and type checks (vp check)
         run: vp check
       - name: Type-aware lint and type check (src, test)
@@ -73,8 +73,8 @@ jobs:
           chmod +x "$RUNNER_TEMP/bin/herdr-app"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       # Some tests read the compiled typed modules; build them from source in this job first.
-      - name: Pack TypeScript to JavaScript (vp pack)
-        run: vp pack
+      - name: Build and verify the delivery the tests read (vp run deploy)
+        run: vp run deploy
       - name: Vitest suite with coverage (from source)
         run: |
           export HOME="$(mktemp -d)" HERDR_APP_HOME="$(mktemp -d)"

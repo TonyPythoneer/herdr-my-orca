@@ -1,5 +1,5 @@
 import { afterEach, test, vi } from "vite-plus/test";
-import { providerList } from "../../../../src/components/agent-launch/provider-list.js";
+import { providerList } from "../../../declarative-ui/definitions/agent-launch/provider-list.js";
 import assert from "node:assert/strict";
 import {
   SPECS,
@@ -12,7 +12,7 @@ import {
   VISIBLE_ITEM_COUNT,
   scrolls,
   viewportHeight,
-} from "../../../../src/primitives/list-viewport.js";
+} from "../../../declarative-ui/extensions/list-viewport.js";
 import {
   agentLaunchOptionsView,
   installHost,
@@ -20,7 +20,7 @@ import {
   textOf,
   THEME,
   type AgentLaunchOptionsKey,
-} from "../../components/agent-launch/host.js";
+} from "../../declarative-ui/definitions/agent-launch/host.js";
 
 vi.mock("gpui-kit", async () => {
   const { recordedElement } = await import("../../stubs/gpui-recording.js");

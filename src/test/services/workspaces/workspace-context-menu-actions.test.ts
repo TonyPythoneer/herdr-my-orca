@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../../config/definitions/app.js";
 import { it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { host, plain, resetHost } from "../../support/context-menu-test-host.js";
@@ -52,13 +53,13 @@ it("workspace context actions preserve selection, persistence, and clipboard val
   closeGroup(["space-a", "space-b"]);
   assert.deepEqual(values.get("spaces.unread.v1"), JSON.stringify(["space-b"]));
   assert.deepEqual(plain(effects), [
-    ["orca-sidebar-projects.forget-project"],
+    [`${APP_PREFIX}-sidebar-projects.forget-project`],
     ["localStorage.setItem", "spaces.unread.v1", '["space-b"]'],
     ["space.close", { id: "space-a", confirmed: true }],
     ["space.close", { id: "space-b", confirmed: true }],
   ]);
   assert.deepEqual(plain(host.effects), [
-    ["setShared", "orca-sidebar-projects.forget", { repo: "repo-id", at: "<now>" }],
+    ["setShared", `${APP_PREFIX}-sidebar-projects.forget`, { repo: "repo-id", at: "<now>" }],
     ["setShared", "spaces.unread.v1", ["space-b"]],
   ]);
 });

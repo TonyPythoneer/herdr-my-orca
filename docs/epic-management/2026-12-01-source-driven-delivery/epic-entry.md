@@ -2,9 +2,27 @@
 
 Source branch: refactor/source-driven-delivery
 
+## Decision record 2026-12-02
+
+- Date: 2026-12-02.
+- Decision (maintainer): the product-identity and multi-identity architecture is discarded. The only naming requirement is one static configuration: `APP_NAME` `Orca` and `APP_PREFIX` `orca` in `src/config/definitions/app.ts`. The identity registry, identity discovery, runtime identity switching, environment-driven identity, identity-specific build pipelines, aliases, compatibility layers, forward and reverse prefix mappings, generated identity modules and future product support are removed. They are not current behavior.
+- Rationale: one static naming source with the same build pipeline keeps the default `Orca`/`orca` delivery and gives a single, testable naming rule without parallel identity machinery.
+- Retired Points: removed from the valid acceptance checklists. Their text is moved verbatim into a "Retired by maintainer decision 2026-12-02" section at the end of each file.
+  - T0001 "Product Identity contract".
+  - T0003 "Configurable mod namespace".
+  - T0004 "Configurable layout, theme and key identity".
+  - T0006 "Identity-driven complete delivery" and "Multi-identity acceptance".
+  - Exit gate "Two clean builds using distinct product prefixes ..." and "Final documentation/CI and multi-identity verification ...".
+- Replacement acceptance: Changing the canonical static application name and prefix produces consistently named delivery outputs through the same build pipeline.
+- Status: T0001, T0003, T0004 and T0006 are Done. T0006 was completed by maintainer approval on 2026-12-02 after retiring the external `herdr.*` command clause; see its Status block.
+
+The Expected outcome and Exit gate text above the Tasks list is the original requirement record. Where it names Product Identity or multi-identity, this decision record supersedes it.
+
 ## Expected outcome
 
 A clean checkout builds the complete Herdr distribution from canonical source: independent native mods, layouts, themes, keys, programs, settings, metadata and assets. A single build-time Product Identity (display name and validated prefix, default Orca/orca) controls all product-owned names and references across the delivery. All maintained product and development source (runtime, tests, types, tooling and native verification source) lives under semantic owners in `src/`; Vite+ is the unified project entry point, only the final host-consumed Herdr payload is isolated in ignored `dist/`, and dependencies are justified by actual consumers. No duplicate editable delivery files or legacy `orca-ui/` dependency. Use the existing Vite+ pipeline; preserve behavior, native contracts and user configuration.
+
+Superseded by maintainer decision 2026-12-02: static naming configuration; see the decision record in epic-entry.md.
 
 ### Compile-time-first and AI-first design
 
@@ -28,13 +46,11 @@ Draft for discussion. [PR #60](https://github.com/TonyPythoneer/herdr-my-orca/pu
 - [ ] dist matches the exact host allowlist and contains no compiler scratch, developer indexes/caches, report/benchmark output or test/type source; compact semantic discovery works directly from source before builds, without a required persistent index.
 - [ ] Semantic ownership and responsibility-based native component decomposition pass type, test, architecture and build checks; representative maintainability/context evidence or explicit measurement limitations are recorded outside routine CI.
 - [ ] Type checking, relevant tests, compilation and delivery build pass in CI on the final candidate.
-- [ ] Two clean builds using distinct product prefixes pass compilation, tests and delivery verification; default identity stays compatible, alternate identity is coherent, and host-fixed names and persisted data remain protected.
 - [ ] Root `test/`, `types/`, `scripts/`, `tools/vite-plus-pilot/` and `ui-snapshot/` are retired after source, path consumers, test discovery, Vite+ tasks and CI migrate; no development/test code enters runtime bundles. All retained direct dependencies have verified consumers and unused or redundant dependencies are removed with lockfile and CI verification.
 - [ ] Clean source-only delivery preserves host contracts and user settings; native validation is tracked separately, without weakening release gates.
 
 - [ ] Source relocation and dependency acceptance: on the integrated candidate, frozen install and Vite+ check/test/pack/delivery/discovery/architecture verification pass, test discovery and coverage are correct, root legacy paths and forbidden runtime dependencies are absent, retained dependencies are justified, and native UI E2E configuration is intact and separately gated.
 - [ ] Final unified source and Vite+ entry-point acceptance: every maintained source file has one semantic owner, all historical root directories are retired, dist and artifacts are ignored/isolated, all supported operations have canonical Vite+ entry points, and native acceptance stays separate.
-- [ ] Final documentation/CI and multi-identity verification: run existing non-native gates on the integrated candidate, verify both identities and deterministic delivery, complete page/overlay/event/property coverage, ignored artifact isolation and build-once provenance; no native pixel/interaction success without native evidence.
 
 ## Tasks
 
@@ -60,3 +76,12 @@ Each Task checkbox mirrors verified Done on the Source branch. Follow the link o
 - Once all six prerequisites are Done, T0008 and T0009 can execute concurrently on separate task branches/worktrees. Their write scopes are disjoint; shared interfaces are established by prerequisites. Read access does not grant write ownership. If a conflict or dependency is discovered, resolve scheduling before conflicting edits.
 - After all nine tasks are integrated and cleaned up, verify Epic exit gate on combined candidate; integration is serialized. Native-only acceptance remains separate.
 - Task IDs start at T0001 for this new Epic. Full Epic path plus task ID is the identity; no historical Epic is renumbered. All tasks remain Todo; no execution is authorized by this planning update.
+
+## Retired by maintainer decision 2026-12-02
+
+Exit gate items superseded by the static naming configuration (see the decision record above). The text is moved verbatim; checkbox markers are removed so the retired text is not read as acceptance.
+
+- Two clean builds using distinct product prefixes pass compilation, tests and delivery verification; default identity stays compatible, alternate identity is coherent, and host-fixed names and persisted data remain protected.
+  - Maintainer decision 2026-12-02: superseded by static naming configuration. Replacement acceptance: Changing the canonical static application name and prefix produces consistently named delivery outputs through the same build pipeline.
+- Final documentation/CI and multi-identity verification: run existing non-native gates on the integrated candidate, verify both identities and deterministic delivery, complete page/overlay/event/property coverage, ignored artifact isolation and build-once provenance; no native pixel/interaction success without native evidence.
+  - Maintainer decision 2026-12-02: superseded by static naming configuration. Replacement acceptance: Changing the canonical static application name and prefix produces consistently named delivery outputs through the same build pipeline.

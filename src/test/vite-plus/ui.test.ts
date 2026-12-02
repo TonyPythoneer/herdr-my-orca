@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../config/definitions/app.js";
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -102,17 +103,22 @@ it("references returns empty for empty needle", () => {
 
 it("references lists canonical src consumers before delivered mod copies", () => {
   const hits = references(index, "HEADER__CLOSE_TAB_ID_PREFIX", 4);
-  assert.ok(hits.some((hit) => hit.startsWith("src/components/header/tab-item.ts:")));
+  assert.ok(
+    hits.some((hit) => hit.startsWith("src/declarative-ui/definitions/header/tab-item.ts:")),
+  );
   assert.ok(hits[0].startsWith("src/"));
 });
 
 it("sourceImpact reports canonical owners, tests, and delivery outputs", () => {
-  const result = sourceImpact(index, "src/components/agent-launch/agent-config-view.ts");
+  const result = sourceImpact(
+    index,
+    "src/declarative-ui/definitions/agent-launch/agent-config-view.ts",
+  );
   assert.ok(result);
-  assert.equal(result.file, "src/components/agent-launch/agent-config-view.ts");
-  assert.ok(result.owners.includes("orca-agent-launch-options"));
+  assert.equal(result.file, "src/declarative-ui/definitions/agent-launch/agent-config-view.ts");
+  assert.ok(result.owners.includes(`${APP_PREFIX}-agent-launch-options`));
   assert.ok(result.tests.some((test) => test.includes("agent-launch")));
-  assert.ok(result.delivery.includes("mods/orca-agent-launch-options/main.js"));
+  assert.ok(result.delivery.includes(`mods/${APP_PREFIX}-agent-launch-options/main.js`));
   assert.ok(Array.isArray(result.imports));
   assert.ok(Array.isArray(result.unresolved));
 });
@@ -123,7 +129,7 @@ it("cmdFind throws when no term is given", () => {
 
 it("cmdFind logs mod results", () => {
   captureLog();
-  cmdFind(index, { _: ["orca-agent-settings"], json: false });
+  cmdFind(index, { _: [`${APP_PREFIX}-agent-settings`], json: false });
   releaseLog();
   assert.ok(logged.length > 0, "expected console.log output");
 });
@@ -132,13 +138,17 @@ it("cmdFind prints the canonical entry for a display-name match", () => {
   captureLog();
   cmdFind(index, { _: ["Agent Launch Options"], json: false });
   releaseLog();
-  assert.ok(logged[0].startsWith("src/components/agent-launch/native-agent-launch-options.ts"));
+  assert.ok(
+    logged[0].startsWith(
+      "src/declarative-ui/definitions/agent-launch/native-agent-launch-options.ts",
+    ),
+  );
   assert.ok(logged[0].includes("  mod  — "));
 });
 
 it("cmdFind outputs JSON when requested", () => {
   captureLog();
-  cmdFind(index, { _: ["orca"], json: true });
+  cmdFind(index, { _: [APP_PREFIX], json: true });
   releaseLog();
   assert.ok(logged.length > 0, "expected console.log output");
   assert.ok(typeof logged[0] === "string");
@@ -160,9 +170,15 @@ it("cmdWhere resolves a component to its semantic owner and mirrored tests", () 
   cmdWhere(index, { _: ["Menu"] });
   releaseLog();
   const output = logged.join("\n");
-  assert.match(output, /source:\s+src\/components\/context-menu\/native-context-menu\.ts/);
-  assert.match(output, /owner:\s+orca-context-menu/);
-  assert.match(output, /tests:.*test\/components\/context-menu\/context-menu\.test\.ts/);
+  assert.match(
+    output,
+    /source:\s+src\/declarative-ui\/definitions\/context-menu\/native-context-menu\.ts/,
+  );
+  assert.match(output, new RegExp(`owner:\\s+${APP_PREFIX}-context-menu`));
+  assert.match(
+    output,
+    /tests:.*test\/declarative-ui\/definitions\/context-menu\/context-menu\.test\.ts/,
+  );
 });
 
 it("cmdWhere reports the canonical definition and runtime consumer for a UI ID", () => {
@@ -170,7 +186,9 @@ it("cmdWhere reports the canonical definition and runtime consumer for a UI ID",
   cmdWhere(index, { _: ["sidebar-projects--workspace-list"] });
   releaseLog();
   assert.ok(
-    logged.some((line) => line.includes("src/components/left-sidebar/native-sidebar-projects.ts")),
+    logged.some((line) =>
+      line.includes("src/declarative-ui/definitions/left-sidebar/native-sidebar-projects.ts"),
+    ),
   );
   assert.ok(
     logged.some((line) => line.includes("src/config/definitions/ui-ids/sidebar-projects-ids.ts")),
@@ -179,10 +197,12 @@ it("cmdWhere reports the canonical definition and runtime consumer for a UI ID",
 
 it("cmdWhere resolves a UI ID chosen by a conditional and one passed through a helper argument", () => {
   const expected: Record<string, string> = {
-    "agent-launch-options--launch-agent-button": "src/components/agent-launch/agent-config-view.ts",
-    "agent-settings--launch-agent-button": "src/components/agent-launch/agent-config-view.ts",
+    "agent-launch-options--launch-agent-button":
+      "src/declarative-ui/definitions/agent-launch/agent-config-view.ts",
+    "agent-settings--launch-agent-button":
+      "src/declarative-ui/definitions/agent-launch/agent-config-view.ts",
     "bottom-status-bar--hosts-segment":
-      "src/components/bottom-status-bar/native-bottom-status-bar.ts",
+      "src/declarative-ui/definitions/bottom-status-bar/native-bottom-status-bar.ts",
   };
   for (const [id, source] of Object.entries(expected)) {
     logged.length = 0;
@@ -205,7 +225,7 @@ it("cmdMod reports unknown mod", () => {
 
 it("cmdMod outputs mod details as JSON", () => {
   captureLog();
-  cmdMod(index, { _: ["orca-header"], json: true });
+  cmdMod(index, { _: [`${APP_PREFIX}-header`], json: true });
   releaseLog();
   assert.ok(logged.length > 0, "expected console.log output");
 });
@@ -219,12 +239,12 @@ it("cmdOutline reports unknown mod", () => {
 
 it("cmdOutline identifies the typed entry when it has no named component declaration", () => {
   captureLog();
-  cmdOutline(index, { _: ["orca-agent-launch-options"] });
+  cmdOutline(index, { _: [`${APP_PREFIX}-agent-launch-options`] });
   releaseLog();
   assert.ok(
     logged.some((line) =>
       line.includes(
-        "src/components/agent-launch/native-agent-launch-options.ts -> mods/orca-agent-launch-options/main.js",
+        `src/declarative-ui/definitions/agent-launch/native-agent-launch-options.ts -> mods/${APP_PREFIX}-agent-launch-options/main.js`,
       ),
     ),
   );

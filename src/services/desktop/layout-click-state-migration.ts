@@ -1,3 +1,4 @@
+import { APP_NAME } from "../../config/definitions/app.js";
 import { appHome, layout, readTextFile, run } from "herdr";
 import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 
@@ -126,7 +127,7 @@ export async function migrateLayoutClickState(): Promise<void> {
   try {
     text = await readTextFile(`${appHome()}${STATE_PATH}`);
   } catch (error) {
-    console.error("Could not read saved Orca layout click state for ID migration", error);
+    console.error(`Could not read saved ${APP_NAME} layout click state for ID migration`, error);
     return;
   }
   if (!text) return;
@@ -134,7 +135,7 @@ export async function migrateLayoutClickState(): Promise<void> {
   try {
     state = JSON.parse(text);
   } catch (error) {
-    console.error("Could not parse saved Orca layout click state for ID migration", error);
+    console.error(`Could not parse saved ${APP_NAME} layout click state for ID migration`, error);
     return;
   }
   for (const command of layoutClickStateMigrationCommands(state, layout()))

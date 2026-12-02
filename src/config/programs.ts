@@ -1,11 +1,29 @@
-import { AGENT_DEFINITIONS } from "./definitions/agent-catalog.js";
+import { AGENT_DEFINITIONS, type AgentKey } from "./definitions/agent-catalog.js";
+
+const PROGRAM_ORDER: readonly AgentKey[] = [
+  "omp",
+  "codex",
+  "claude",
+  "cursor",
+  "copilot",
+  "amp",
+  "gemini",
+  "grok",
+  "antigravity",
+  "crush",
+  "hermes",
+  "kimi",
+  "kiro",
+  "qoder",
+];
 
 export const PROGRAMS = {
   programs: Object.fromEntries(
-    Object.entries(AGENT_DEFINITIONS).flatMap(([key, agent]) =>
-      "hostProgram" in agent && agent.hostProgram
+    PROGRAM_ORDER.flatMap((key) => {
+      const agent = AGENT_DEFINITIONS[key];
+      return "hostProgram" in agent && agent.hostProgram
         ? [[key, { ...(key === "omp" ? { name: agent.label } : {}), ...agent.hostProgram }]]
-        : [],
-    ),
+        : [];
+    }),
   ),
 };

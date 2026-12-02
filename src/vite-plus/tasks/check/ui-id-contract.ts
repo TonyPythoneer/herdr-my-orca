@@ -14,7 +14,12 @@ const genericSemanticNames =
 const idArgument =
   /(?<callee>\.id|\b(?:Button|Link|Popover|HoverCard)\.new|\bIconButton|\bDialogButton|\bowner\.button|\bgatewayField|\bSelection(?:ListItem|ScrollArea)|\b(?:this\.)?(?:selectionListItem|scrollArea)|\b(?:Settings)?ToggleSwitch)\(\s*(?<argument>"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`[^`]*`)/g;
 const importedIds = /import\s*\{([^}]*)\}\s*from\s*"([^"]*ui-ids\/[^"]*)"/g;
-const scannedDirs = ["src/components/", "src/primitives/", "src/composables/"];
+const scannedDirs = [
+  "src/declarative-ui/definitions/",
+  "src/declarative-ui/native/",
+  "src/declarative-ui/extensions/",
+  "src/composables/",
+];
 
 export type ContractReport = {
   errors: string[];

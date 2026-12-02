@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../../config/definitions/app.js";
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
 import { mkdirSync, mkdtempSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
@@ -17,7 +18,7 @@ const gitExec: Exec = async (cmd, args, opts: ExecOptions) => {
 };
 
 test("unborn and committed repositories show the requested staged, unstaged and untracked data", async () => {
-  const root = mkdtempSync(join(tmpdir(), "orca-diff-"));
+  const root = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-diff-`));
   const git = (...args: string[]) => {
     const r = spawnSync("git", args, { cwd: root, encoding: "utf8" });
     assert.equal(r.status, 0, r.stderr);
@@ -68,7 +69,7 @@ test("unborn and committed repositories show the requested staged, unstaged and 
 });
 
 test("all-changes preview explicitly reports omitted untracked files", async () => {
-  const root = mkdtempSync(join(tmpdir(), "orca-diff-limit-"));
+  const root = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-diff-limit-`));
   try {
     assert.equal(spawnSync("git", ["init", "-q", root]).status, 0);
     for (let i = 0; i < 22; i++) writeFileSync(join(root, `file-${i}`), `${i}\n`);
@@ -81,7 +82,7 @@ test("all-changes preview explicitly reports omitted untracked files", async () 
 });
 
 test("empty untracked files and vanished files do not look like no changes", async () => {
-  const root = mkdtempSync(join(tmpdir(), "orca-diff-empty-"));
+  const root = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-diff-empty-`));
   try {
     assert.equal(spawnSync("git", ["init", "-q", root]).status, 0);
     const all = { root, on: null, all: true };
@@ -102,7 +103,7 @@ test("empty untracked files and vanished files do not look like no changes", asy
 });
 
 test("binary and long untracked diffs show their limitations", async () => {
-  const root = mkdtempSync(join(tmpdir(), "orca-diff-binary-"));
+  const root = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-diff-binary-`));
   try {
     assert.equal(spawnSync("git", ["init", "-q", root]).status, 0);
     writeFileSync(join(root, "binary"), Buffer.from([0, 1, 2]));
@@ -124,7 +125,7 @@ test("binary and long untracked diffs show their limitations", async () => {
 });
 
 test("all-changes labels preserve ambiguous and Git-quoted real file names", async () => {
-  const root = mkdtempSync(join(tmpdir(), "orca-diff-names-"));
+  const root = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-diff-names-`));
   const git = (...args: string[]) => {
     const r = spawnSync("git", args, { cwd: root, encoding: "utf8" });
     assert.equal(r.status, 0, r.stderr);
@@ -150,7 +151,7 @@ test("all-changes labels preserve ambiguous and Git-quoted real file names", asy
 });
 
 test("section previews contain only selected staged or unstaged plus untracked changes", async () => {
-  const root = mkdtempSync(join(tmpdir(), "orca-section-"));
+  const root = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-section-`));
   const git = (...args: string[]) => {
     const r = spawnSync("git", args, { cwd: root, encoding: "utf8" });
     assert.equal(r.status, 0, r.stderr);
@@ -208,7 +209,7 @@ test("section previews contain only selected staged or unstaged plus untracked c
 });
 
 test("section preview shows untracked file limits in an unborn repository", async () => {
-  const root = mkdtempSync(join(tmpdir(), "orca-section-limit-"));
+  const root = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-section-limit-`));
   try {
     assert.equal(spawnSync("git", ["init", "-q", root]).status, 0);
     const paths = Array.from({ length: 22 }, (_, i) => `file-${i}`);

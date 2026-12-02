@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import { APP_NAME } from "../../../config/definitions/app.js";
 import {
   buildAgentSessionContinuationPrompt,
   buildAgentSessionForkPrompt,
@@ -72,7 +73,7 @@ describe("agent session transcripts", () => {
   it("builds fork prompts with optional labels and a fence longer than transcript fences", () => {
     expect(buildAgentSessionForkPrompt({ capturedText: "" })).toBeNull();
     const plain = buildAgentSessionForkPrompt({ capturedText: "hi" })?.split("\n") ?? [];
-    expect(plain[0]).toBe("This is a fork of an existing Orca agent session.");
+    expect(plain[0]).toBe(`This is a fork of an existing ${APP_NAME} agent session.`);
     expect(
       plain.some((line) => line.startsWith("Source:") || line.startsWith("Original agent:")),
     ).toBe(false);
@@ -95,7 +96,7 @@ describe("agent session transcripts", () => {
     expect(buildAgentSessionContinuationPrompt({ capturedText: " " })).toBeNull();
     expect(buildAgentSessionContinuationPrompt({ capturedText: "hi" })).toBe(
       [
-        "Continue work from the prior Orca session using the context below.",
+        `Continue work from the prior ${APP_NAME} session using the context below.`,
         "The prior provider session is read-only context; do not resume or modify it.",
         "",
         "Captured transcript:",

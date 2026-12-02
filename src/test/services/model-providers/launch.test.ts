@@ -1,5 +1,6 @@
+import { APP_PREFIX } from "../../../config/definitions/app.js";
 import { afterEach, test, vi } from "vite-plus/test";
-import { providerList } from "../../../../src/components/agent-launch/provider-list.js";
+import { providerList } from "../../../declarative-ui/definitions/agent-launch/provider-list.js";
 import assert from "node:assert/strict";
 import type { Context } from "gpui-kit";
 import { WRAPPER } from "../../../../src/services/model-providers/codex-provider.js";
@@ -18,7 +19,7 @@ import {
   THEME,
   type HostOptions,
   type PreviewResult,
-} from "../../components/agent-launch/host.js";
+} from "../../declarative-ui/definitions/agent-launch/host.js";
 
 vi.mock("gpui-kit", async () => {
   const { recordedElement } = await import("../../stubs/gpui-recording.js");
@@ -281,7 +282,7 @@ test("zero providers: the row shows Origin source and still opens, for Add More;
 test("the provider list ends with Add More, which opens the Model providers page and closes the menu", () => {
   const { view, runs } = agentLaunchOptions({ providers: { omlx: record() } });
   const list = text(providerListOf(view));
-  assert.ok(list.includes("Add More") && list.includes("plus--orca-agent-flyout.svg"));
+  assert.ok(list.includes("Add More") && list.includes("plus--agent-flyout.svg"));
   assert.ok(list.indexOf("oMLX") < list.indexOf("Add More"));
   view.openProviders();
   assert.deepEqual(runs.at(-1), [
@@ -370,10 +371,10 @@ test("robot opens the selected local settings page even from a remote workspace"
   view.openAgentSettings();
   assert.deepEqual(shared, [
     ["agent-manager.open-agent", { key: "codex" }],
-    ["orca-agent-launch-options", null],
-    ["orca-new-tab-menu.bounds", null],
+    [`${APP_PREFIX}-agent-launch-options`, null],
+    [`${APP_PREFIX}-new-tab-menu.bounds`, null],
   ]);
-  assert.deepEqual(runs, [["orca-header.agent-settings", undefined]]);
+  assert.deepEqual(runs, [[`${APP_PREFIX}-header.agent-settings`, undefined]]);
   assert.deepEqual(closed, ["flyout", "menu"]);
 });
 

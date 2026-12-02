@@ -1,5 +1,6 @@
 import { AGENT } from "../definitions/agent-catalog.js";
 import { USAGE__SESSION_WINDOW_MINUTES, USAGE__WEEKLY_WINDOW_MINUTES } from "./usage-policy.js";
+import { MOD__BOTTOM_NAVIGATION_ID } from "../definitions/mod-ids.js";
 
 export const TASK__RETRY_INTERVAL_MS = 2 * 60_000;
 export const TASK__SLOW_RETRY_INTERVAL_MS = 30 * 60_000;
@@ -10,7 +11,7 @@ export const TASK__DEFAULT_DELAY_SECONDS = 5;
 export const TASK__WRITE_ATTEMPT_COUNT = 2;
 export const TASK__REFRESH_INTERVAL_MS = 30_000;
 export const TASK__USAGE_RESET_CHECK_MAX_AGE_MS = 5 * 60_000;
-export const TASK__SCAN_COMMAND = "orca-bottom-navigation.tasks-scan";
+export const TASK__SCAN_COMMAND = `${MOD__BOTTOM_NAVIGATION_ID}.tasks-scan`;
 export const TASK__PING_PROMPT = "ping";
 export const TASK__NEW_TASK_ID_PREFIX = "task-";
 export const TASK__NEW_TASK_NAME = "New task";

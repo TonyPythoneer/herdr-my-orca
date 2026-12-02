@@ -2,15 +2,9 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { basename, dirname, extname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "@babel/parser";
-import {
-  APP_DEFAULT,
-  appConfigFromEnvironment,
-  deriveAppModuleName,
-  deriveAppModuleOutput,
-  type AppConfig,
-} from "../../../config/definitions/app.js";
-import { ORCA_LAYOUT } from "../../../config/layouts/orca.js";
-import { loadManifests } from "../deploy/build-manifests.js";
+import { APP_PREFIX } from "../../../config/definitions/app.js";
+import { MAIN_LAYOUT, MAIN_LAYOUT_FILE_NAME } from "../../../config/layouts/main.js";
+import { loadBuildEntries } from "../deploy/build-manifests.js";
 import type { Component, Indexed, Mod, Page, SharedHelper } from "../../../types/herdr/ui-tooling";
 
 export const SCHEMA_VERSION = 1;
@@ -121,10 +115,10 @@ export const SHARED_CONTROLS = [
 ];
 
 export const SHARED_CONTROL_FILES = new Set([
-  "src/primitives/icon-button.ts",
-  "src/primitives/dialog-button.ts",
-  "src/primitives/toggle-switch.ts",
-  "src/primitives/settings-toggle-switch.ts",
+  "src/declarative-ui/extensions/icon-button.ts",
+  "src/declarative-ui/native/dialog-button.ts",
+  "src/declarative-ui/native/toggle-switch.ts",
+  "src/declarative-ui/extensions/settings-toggle-switch.ts",
 ]);
 function sharedControlRoles(body: string): string[] {
   if (!CONTROL_CALL.test(body)) return [];
@@ -501,18 +495,6 @@ function sourceFiles(root: string): string[] {
   return readDirFiles(join(root, "src"), "src/").filter((file) => /\.(?:ts|tsx|mts)$/.test(file));
 }
 
-function productLayout(appConfig: AppConfig): LayoutNode {
-  const rename = (node: LayoutNode): LayoutNode => ({
-    ...node,
-    ...(node.content?.mod
-      ? { content: { ...node.content, mod: deriveAppModuleName(appConfig, node.content.mod) } }
-      : {}),
-    ...(node.children ? { children: node.children.map(rename) } : {}),
-    ...(node.floating ? { floating: node.floating.map(rename) } : {}),
-  });
-  return rename(ORCA_LAYOUT as LayoutNode);
-}
-
 function pageOf(node: LayoutNode, stack: string | null, layout: string): Page | null {
   if (!node.content?.mod && node.type !== "block") return null;
   return {
@@ -532,10 +514,9 @@ function addPage(node: LayoutNode, stack: string | null, layout: string, pages: 
     addPage(child, currentStack, layout, pages);
 }
 
-function readPages(appConfig: AppConfig): Page[] {
-  const layout = productLayout(appConfig);
+function readPages(): Page[] {
   const pages: Page[] = [];
-  addPage(layout, null, `${appConfig.app_prefix}.json`, pages);
+  addPage(MAIN_LAYOUT as LayoutNode, null, `${MAIN_LAYOUT_FILE_NAME}.json`, pages);
   return pages;
 }
 
@@ -592,9 +573,9 @@ function testPaths(files: Iterable<string>, tests: Map<string, Set<string>>): st
   return unique([...files].flatMap((file) => [...(tests.get(file) ?? [])])).sort();
 }
 
-function modTitle(name: string, appPrefix: string): string {
+function modTitle(name: string): string {
   return name
-    .replace(new RegExp(`^${appPrefix}-`), "")
+    .replace(new RegExp(`^${APP_PREFIX}-`), "")
     .split("-")
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(" ");
@@ -603,7 +584,6 @@ function modTitle(name: string, appPrefix: string): string {
 function modsFromSources(
   modFiles: Map<string, Set<string>>,
   tests: Map<string, Set<string>>,
-  appPrefix: string,
 ): Record<string, Mod> {
   return Object.fromEntries(
     [...modFiles].map(([name, files]) => {
@@ -613,7 +593,7 @@ function modsFromSources(
         {
           name,
           description: "",
-          searchTerms: [modTitle(name, appPrefix)],
+          searchTerms: [modTitle(name)],
           files: owned,
           tests: testPaths(owned, tests),
           pageNodes: [],
@@ -630,7 +610,7 @@ function componentsFromSources(
   owners: Map<string, Set<string>>,
 ): Component[] {
   return files
-    .filter((file) => /^src\/(?:components|primitives|composables)\//.test(file))
+    .filter((file) => /^src\/(?:declarative-ui|composables)\//.test(file))
     .flatMap((file) => {
       const consumers = [...(owners.get(file) ?? [])].sort();
       const mod = consumers.length === 1 ? consumers[0] : "shared";
@@ -726,19 +706,16 @@ export function relatedTests(root: string, file: string | undefined, needles: st
   return unique([...importers.map(([test]) => test), ...mentions]);
 }
 
-export async function buildIndex(
-  root: string,
-  appConfig: AppConfig = root === fileURLToPath(new URL("../../../../", import.meta.url))
-    ? appConfigFromEnvironment(process.env)
-    : APP_DEFAULT,
-): Promise<LinkedIndex> {
-  const manifest = loadManifests({ root, appConfig });
+export async function buildIndex(root: string): Promise<LinkedIndex> {
+  const entries = loadBuildEntries(root);
   const files = sourceFiles(root);
   const graph = sourceGraph(root, files);
-  const { owners, modFiles } = sourcesByOwner(manifest.entries.entries, graph.imports);
+  const { owners, modFiles } = sourcesByOwner(entries, graph.imports);
   const tests = testsBySource(root, graph.imports);
-  const delivery = outputsBySource(manifest.table);
-  for (const entry of manifest.entries.entries) {
+  const delivery = outputsBySource(
+    new Map(entries.map(({ output, source }) => [output, { source }])),
+  );
+  for (const entry of entries) {
     for (const file of reachableSources(graph.imports, entry.source)) {
       const outputs = delivery.get(file) ?? new Set<string>();
       outputs.add(entry.output);
@@ -747,7 +724,7 @@ export async function buildIndex(
   }
   const components = componentsFromSources(root, files, owners);
   const sharedFiles = files.filter((file) => (owners.get(file)?.size ?? 0) > 1);
-  const mods = modsFromSources(modFiles, tests, appConfig.app_prefix);
+  const mods = modsFromSources(modFiles, tests);
   mods.shared = {
     name: "shared",
     area: "shared",
@@ -757,7 +734,7 @@ export async function buildIndex(
     pageNodes: [],
     componentCount: components.filter((item) => item.mod === "shared").length,
   };
-  const pages = readPages(appConfig);
+  const pages = readPages();
   for (const [name, mod] of Object.entries(mods))
     mod.pageNodes = pages.filter((page) => page.mod === name).map((page) => page.node);
   const shared: SharedHelper[] = sharedFiles.map((source) => ({
@@ -773,7 +750,7 @@ export async function buildIndex(
     pages,
     shared,
     sourceRelations: sourceRelations(graph, owners, delivery, tests),
-    consumers: declarationLinks(manifest.entries.entries, graph.imports, shared),
+    consumers: declarationLinks(entries, graph.imports, shared),
   };
 }
 
@@ -884,23 +861,13 @@ function canonicalModSource(mod: Mod): string | undefined {
 export function canonicalModEntry(
   root: string,
   mod: Mod,
-  appConfig: AppConfig = root === fileURLToPath(new URL("../../../../", import.meta.url))
-    ? appConfigFromEnvironment(process.env)
-    : APP_DEFAULT,
 ): { source: string; output: string } | undefined {
   const source = canonicalModSource(mod);
   if (!source) return undefined;
-  const file = join(root, "src", "build-entries.json");
-  if (!existsSync(file)) return undefined;
-  const entries = JSON.parse(readFileSync(file, "utf8")).entries ?? [];
-  const entry = entries.find(
-    (candidate: { source?: unknown; output?: unknown }) =>
-      candidate.source === source &&
-      typeof candidate.output === "string" &&
-      deriveAppModuleOutput(appConfig, candidate.output).startsWith(`mods/${mod.name}/`),
+  const entry = loadBuildEntries(root).find(
+    (candidate) => candidate.source === source && candidate.output.startsWith(`mods/${mod.name}/`),
   );
-  if (!entry || typeof entry.output !== "string") return undefined;
-  return { source, output: deriveAppModuleOutput(appConfig, entry.output) };
+  return entry ? { source, output: entry.output } : undefined;
 }
 
 function modSearchScore(mod: Mod, query: string): number | null {

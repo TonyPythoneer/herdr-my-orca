@@ -1,34 +1,30 @@
-import assert from "node:assert/strict";
-import { test } from "vite-plus/test";
-import { APP_DEFAULT, validateAppConfig } from "../../config/definitions/app.js";
+import { expect, test } from "vite-plus/test";
+import { APP_PREFIX } from "../../config/definitions/app.js";
+import {
+  MOD__AGENT_SETTINGS_ID,
+  MOD__CONTEXT_MENU_ID,
+  MOD__WELCOME_PAGE_ID,
+} from "../../config/definitions/mod-ids.js";
 import { modManifestFiles } from "../../vite-plus/config/mod-manifests.js";
 
 test("typed mod metadata generates the host manifest inventory", () => {
-  const files = modManifestFiles(APP_DEFAULT);
-  assert.equal(files.size, 24);
-  assert.deepEqual(JSON.parse(String(files.get("mods/orca-agent-settings/mod.json"))), {
+  const files = modManifestFiles();
+  expect(files.size).toBe(24);
+  expect(JSON.parse(String(files.get(`mods/${MOD__AGENT_SETTINGS_ID}/mod.json`)))).toEqual({
     place: "none",
     focusable: true,
   });
-  assert.deepEqual(JSON.parse(String(files.get("mods/orca-context-menu/mod.json"))), {
+  expect(JSON.parse(String(files.get(`mods/${MOD__CONTEXT_MENU_ID}/mod.json`)))).toEqual({
     place: "none",
     overlay: { width: 240 },
   });
-  assert.deepEqual(JSON.parse(String(files.get("mods/orca-welcome-page/mod.json"))), {
+  expect(JSON.parse(String(files.get(`mods/${MOD__WELCOME_PAGE_ID}/mod.json`)))).toEqual({
     place: "none",
     title: "Landing",
     focusable: false,
   });
   for (const [path, bytes] of files) {
-    assert.match(path, /^mods\/orca-[^/]+\/mod\.json$/);
-    assert.ok(JSON.parse(String(bytes)).place === "none");
+    expect(path).toMatch(new RegExp(`^mods/${APP_PREFIX}-[^/]+/mod\\.json$`));
+    expect(JSON.parse(String(bytes)).place).toBe("none");
   }
-});
-
-test("typed mod metadata derives product mod paths without changing host-fixed files", () => {
-  const app = validateAppConfig({ app_name: "Brain", app_prefix: "brain" });
-  const files = modManifestFiles(app);
-  assert.equal(files.size, 24);
-  assert.ok(files.has("mods/brain-agent-settings/mod.json"));
-  assert.ok(!files.has("mods/orca-agent-settings/mod.json"));
 });

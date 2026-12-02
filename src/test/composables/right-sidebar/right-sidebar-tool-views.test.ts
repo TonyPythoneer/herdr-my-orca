@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../../config/definitions/app.js";
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
 import {
@@ -53,7 +54,7 @@ test("search reveals Explorer and forwards its search command", () => {
       name: "layout.select",
       args: { stack: "right-sidebar-content", child: "right-sidebar-explorer" },
     },
-    { name: "orca-files.search" },
+    { name: `${APP_PREFIX}-files.search` },
   ]);
 });
 

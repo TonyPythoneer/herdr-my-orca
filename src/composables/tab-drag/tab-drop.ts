@@ -1,6 +1,6 @@
 import { PANE__COMMAND_ID } from "../../config/definitions/pane-commands.js";
 import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
-import { MOD__ORCA_HEADER_ID } from "../../config/definitions/mod-ids.js";
+import { MOD__HEADER_ID } from "../../config/definitions/mod-ids.js";
 import { LAYOUT__RIGHT_SIDEBAR_ID } from "../../config/definitions/layout-ids.js";
 import type { AsyncContext, Task } from "gpui-kit";
 import {
@@ -25,7 +25,7 @@ import {
 } from "../../config/system-settings/tab-drag-policy.js";
 import { TAB_BAR__RIGHT_SIDEBAR_DEFAULT_OPEN_PX } from "../../config/ui-settings/header/tab-bar.js";
 
-export const DROP_KEY = "orca-header.drop";
+export const DROP_KEY = `${MOD__HEADER_ID}.drop`;
 
 export type DropTabBar = {
   x: number;
@@ -313,7 +313,7 @@ export function handOffToDropOverlay(
   const bodyTop = rect.top + rect.tabBarHeight;
   const bodyHeight = Math.max(1, rect.height - rect.tabBarHeight);
   record.overlay = openOverlay({
-    mod: MOD__ORCA_HEADER_ID,
+    mod: MOD__HEADER_ID,
     kind: "popup",
     frame: "none",
     at: { x: rect.left, y: bodyTop },

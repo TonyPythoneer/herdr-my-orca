@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[3]
-SPEC = importlib.util.spec_from_file_location("litellm_gateway", ROOT / "mods/orca-agent-launch-options/litellm_gateway.py")
+SPEC = importlib.util.spec_from_file_location("litellm_gateway", ROOT / "src/services/agent-launch/litellm_gateway.py")
 gateway = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(gateway)
 CONFIG = {"host": "https://gateway.test:4000", "apiKey": "sk-test"}

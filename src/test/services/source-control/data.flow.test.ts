@@ -10,7 +10,7 @@ import {
   diffLines,
   untrackedPreview,
 } from "../../../../src/services/source-control/diff-rows.js";
-import { diffWidth } from "../../../../src/components/diff/native-diff.js";
+import { diffWidth } from "../../../declarative-ui/definitions/diff/native-diff.js";
 import { goldenSuite } from "../../support/golden.js";
 
 const READ_LENGTH = 8;

@@ -69,8 +69,9 @@ export function canon(value: unknown): unknown {
 }
 
 export function sha(value: unknown): string {
+  const shipped = JSON.parse(JSON.stringify(value));
   return createHash("sha1")
-    .update(JSON.stringify(canon(value)))
+    .update(JSON.stringify(canon(shipped)))
     .digest("hex");
 }
 

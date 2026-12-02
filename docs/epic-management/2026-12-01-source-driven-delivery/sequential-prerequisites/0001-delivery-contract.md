@@ -2,7 +2,7 @@
 
 ## Status
 
-- [x] Doing
+- [ ] Doing
   - `<Codex | GPT-6 | Default | 2026-12-01 10:35:44 UTC>`
 - [x] Done — [Check T0001 in Epic entry](../epic-entry.md#tasks)
   - Integrated: `4c9a7a93fa2293b9f9dc15234a9263716e00560c` at `2026-12-01 10:48:22 UTC`
@@ -77,6 +77,7 @@
 - Resolve #34/#37 scope and inventory every host-consumed entry, metadata, asset and configuration on the implementation base. Define exact canonical ownership, typed schemas, generated paths and compatibility contracts; identify all legacy mapping consumers.
 - Choose output location, generation orchestration, migration sequence and user-owned configuration preservation policy. No separate Scene contract unless demonstrated. Explicit composition rather than inferring layout from filenames. Do not change product behavior or start runtime implementation in this task.
 - Define one build-time Product Identity contract (display name and validated namespace/prefix, default Orca/orca). Specify ownership of product-derived mod IDs, command IDs, layout names, theme names, asset paths, build entry/output paths, labels and shortcut scopes; distinguish host-fixed filenames/commands, stable UI IDs, persisted identities and external contracts. Decide explicit compatibility and upgrade policy; reject invalid prefixes and collisions. No runtime branding lookup, custom compiler or post-build string replacement.
+  Superseded by maintainer decision 2026-12-02: static naming configuration; see the decision record in epic-entry.md.
 - Inventory all maintained project code and path consumers before relocation. Define `src/test/` (mirror existing semantic test categories, including test stubs/support, delivered-contract tests and `native-ui-e2e/`), `src/types/` (Herdr host declarations, release metadata and tooling types), and `src/vite-plus/` (purpose-based project-specific toolchain integrations) as canonical owners. Classify every root `scripts/`, `test/`, `types/`, `tools/` and `ui-snapshot/` entry; keep root project/bootstrap configuration, lockfile, Git/GitHub metadata, docs and standalone `.agents/skills/` infrastructure where required. Retire `tools/vite-plus-pilot/` and put only final host-consumed output in ignored root `dist/`, with compiler scratch outside dist and developer output in ignored `artifacts/`. Define the Vite+ task entry points for maintained development/test/build/verification/benchmark operations, including wrappers for existing Python/Swift/shell implementations where appropriate; keep native validation gated and opt-in/separate from routine tests, with no language rewrite solely for relocation. Preserve tool isolation and runtime boundaries.
 - Inventory all direct dependencies and their actual source, configuration, test, CI and toolchain consumers. `@babel/parser` is directly used by `architecture-contract.ts`, `pack-mod-local-imports.ts` and `herdr-types.ts` on the current base; removing the historical import rewrite alone does not prove it is unused. Evaluate supported Vite+ or existing toolchain AST APIs only if they preserve required semantics, diagnostics and type-only/import/export checks; no speculative parser replacement, regex downgrade or reliance on undeclared transitive imports. Review `@types/node`, `@vitest/coverage-v8`, `vite-plus`, lockfile and legacy ESLint/formatter config for actual necessity; retain required dependencies and document concrete consumers. Do not delete required dependencies or weaken verification for dependency count.
 - Fix migration boundaries and public interfaces before downstream work. Source relocation precedes product and delivery changes; the isolated native observer relocation is deferred to T0009. Specify a shared host-layout SVG generator interface and source/discovery inventory. Independent tasks own disjoint paths: dependency audit/parser/type tooling, and native observer/Vite+ task/CI paths. All integrated cross-task checks are required at the Epic exit gate; native-only execution is tracked separately.
@@ -99,11 +100,6 @@
   - Given the inventory and #34/#37
   - When the proposed source-only design is reviewed
   - Then the documented generation, output, install/upgrade and compatibility decisions are approved; unresolved dependencies are explicit
-
-- [x] Product Identity contract
-  - Given default Orca/orca and a distinct valid identity such as OAuth2 GUI/oauth2
-  - When the source-driven naming and compatibility contract is specified
-  - Then one canonical definition controls all product-owned names and references while host-fixed names and persisted identities are explicitly protected and invalid or colliding prefixes are rejected
 
 - [x] Source ownership and Vite+ entry-point contract
   - Given the root source/test/type/tooling/native observer inventory and current path consumers
@@ -129,3 +125,13 @@
   - Given existing pinned config, consumers and host requirements
   - When the ownership and task graph are specified
   - Then every operation has a purpose-based owner and native or vp run entry, source checks precede pack, candidate verification precedes dist, benchmark/native code is test-owned and delivery validation is deploy-owned
+
+## Retired by maintainer decision 2026-12-02
+
+Superseded by the static naming configuration (see the decision record in the [Epic entry](../epic-entry.md)). The text is moved verbatim; checkbox markers are removed so the retired Point is not read as acceptance. The Scope bullet that names a Product Identity contract is the original requirement record.
+
+- Product Identity contract
+  - Maintainer decision 2026-12-02: superseded by static naming configuration. Replacement acceptance: Changing the canonical static application name and prefix produces consistently named delivery outputs through the same build pipeline.
+  - Given default Orca/orca and a distinct valid identity such as OAuth2 GUI/oauth2
+  - When the source-driven naming and compatibility contract is specified
+  - Then one canonical definition controls all product-owned names and references while host-fixed names and persisted identities are explicitly protected and invalid or colliding prefixes are rejected

@@ -1,5 +1,7 @@
 # Compliant declarative UI: header and welcome adoption evidence
 
+> Historical evidence recorded 2026-12-01. Legacy paths named below (`mods/`, `layouts/`, `themes/`, `orca-ui/`, `src/tooling/`, `tools/vite-plus-pilot/`) were removed or relocated later; current delivery is described in [source-driven delivery contract](source-driven-delivery-contract.md).
+
 Task: [T0037 Adopt typed composition for repeated header and welcome controls](epic-management/2026-12-01-compliant-declarative-ui-architecture/independent-parallel-tasks/0037-header-and-welcome-adoption.md). Target: `refactor/compliant-declarative-ui-architecture`.
 
 Native acceptance: **NOT RUN** (no native or live testing was performed for this audit).

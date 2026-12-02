@@ -20,8 +20,8 @@ import {
   unofficialByTerminal,
 } from "../../../../src/config/definitions/unofficial-apps.js";
 import { stripLeadingAgentTitleDecoration } from "../../../../src/services/tabs/tab-title.js";
-import { tint } from "../../../../src/components/header/tab-item.js";
-import { headerTheme } from "../../../../src/components/header/theme.js";
+import { tint } from "../../../declarative-ui/definitions/header/tab-item.js";
+import { headerTheme } from "../../../declarative-ui/definitions/header/theme.js";
 import { hostState, resetHostState } from "../../support/header-test-host.js";
 
 vi.mock("gpui-kit", async () => (await import("../../support/header-test-host.js")).gpuiKit());

@@ -18,7 +18,7 @@ Read ~/.config/herdr-app/AGENTS.md, then add this layout:
 https://github.com/TonyPythoneer/herdr-my-orca/tree/main
 ```
 
-Review the installation plan, local command permissions and approval/sandbox-bypass flags in `programs.json`. Back up existing configuration and preserve personal settings, host mods and runtime data. Select the Orca layout; open **Agents** to configure CLIs.
+Review the installation plan, local command permissions and approval/sandbox-bypass flags in the installed `programs.json`. Back up existing configuration and preserve personal settings, host mods and runtime data. Select the Orca layout; open **Agents** to configure CLIs.
 
 Claude live quota is optional; Herdr does not read or change Claude Code's `statusLine` configuration.
 
@@ -30,8 +30,10 @@ Claude live quota is optional; Herdr does not read or change Claude Code's `stat
 - [UI snapshot guide](src/test/native-ui-e2e/README.md): separate native validation.
 
 Install the pinned toolchain with `vp install --frozen-lockfile`. Edit canonical TypeScript in
-`src/`; generated delivery files are created by `vp run deploy` in `dist/`. That command verifies
-and promotes the built candidate; it does not install or publish it.
+`src/`; generated delivery files are created by `vp run deploy` in `dist/`. That command runs the
+source checks, builds a candidate, verifies it and promotes it; it does not install or publish it.
+The display name and identifier prefix (`APP_NAME`, `APP_PREFIX`) are the only naming configuration,
+in `src/config/definitions/app.ts`.
 
 Use `vp run discovery find <term>` and related discovery commands to inspect source on demand.
 Native UI validation remains a separate CI workflow.

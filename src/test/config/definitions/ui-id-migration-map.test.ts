@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../../config/definitions/app.js";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "vite-plus/test";
@@ -22,8 +23,8 @@ const MIGRATED_IDS: ReadonlyArray<readonly [previous: string, current: string]> 
   ["header--sidebar-native-clock", "left-sidebar--width-transition-driver"],
   ["agent-settings--select-provider-add", "agent-settings--add-more-selection-provider"],
   ["source-control--change-list", "source-control--change-list-viewport"],
-  ["orca-diff-rows", "diff--rows-list"],
-  ["orca-diff-x", "diff--horizontal-scroll-area"],
+  [`${APP_PREFIX}-diff-rows`, "diff--rows-list"],
+  [`${APP_PREFIX}-diff-x`, "diff--horizontal-scroll-area"],
   ["tm-add", "tasks--add-task-button"],
   ["tm-json", "tasks--toggle-json-editor-button"],
   ["tm-save", "tasks--save-json-button"],
@@ -34,8 +35,8 @@ const MIGRATED_IDS: ReadonlyArray<readonly [previous: string, current: string]> 
   ["proj-options", "workspace-settings--open-options-button"],
   ["proj-add-repo", "workspace-settings--add-project-button"],
   ["ports-close", "bottom-ports--close-button"],
-  ["orca-float-close", "float-workspace--hide-button"],
-  ["orca-float-start-agent", "float-workspace--start-agent-button"],
+  [`${APP_PREFIX}-float-close`, "float-workspace--hide-button"],
+  [`${APP_PREFIX}-float-start-agent`, "float-workspace--start-agent-button"],
   ["sidebar-toggle", "header--left-sidebar-visibility-toggle-button"],
   ["panel-toggle", "header--right-sidebar-visibility-toggle-button"],
   ["titlebar-collapse", "header--titlebar-collapse-button-"],

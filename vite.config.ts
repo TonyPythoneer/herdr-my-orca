@@ -1,44 +1,12 @@
 import { defineConfig } from "vite-plus";
 import { fileURLToPath } from "node:url";
-import * as modIds from "./src/config/definitions/mod-ids.ts";
-import * as productAssets from "./src/config/definitions/product-assets.ts";
-import {
-  assertUniqueAppOutputs,
-  deriveAppModuleOutput,
-  appConfigFromEnvironment,
-} from "./src/config/definitions/app.ts";
-import { prepareProductModules } from "./src/vite-plus/tasks/deploy/product-modules.ts";
-import { loadManifests } from "./src/vite-plus/tasks/deploy/build-manifests.ts";
-import { packModLocalImportsPlugin } from "./src/vite-plus/plugins/pack-mod-local-imports.js";
+import { HOST_MODULES, loadBuildEntries } from "./src/vite-plus/tasks/deploy/build-manifests.ts";
 
-const appConfig = appConfigFromEnvironment(process.env);
 const root = fileURLToPath(new URL(".", import.meta.url));
-const manifests = loadManifests({ appConfig });
-assertUniqueAppOutputs([
-  ...manifests.table.keys(),
-  ...Object.entries(productAssets)
-    .filter(([name]) => name.startsWith("PRODUCT_ASSET__"))
-    .map(([, path]) => deriveAppModuleOutput(appConfig, path)),
-]);
-const productModules = prepareProductModules({
-  root,
-  appConfig: appConfig,
-  modIds,
-  productAssets: productAssets as Record<string, string>,
-});
-const generatedModuleBySource = new Map(
-  [...productModules.aliasSources].map(([path, source]) => [source, path]),
-);
-const generated = [...manifests.table.keys()];
-const generatedRuntime = generated.filter((path) => /\.(?:js|mjs|cjs)$/.test(path));
-const entries = Object.fromEntries(
-  [...manifests.table.values()]
-    .filter(({ source }) => source.endsWith(".ts"))
-    .map(({ source, packId }) => [packId, generatedModuleBySource.get(source) ?? source]),
-);
+const buildEntries = loadBuildEntries(root);
+const generatedOutputs = buildEntries.map(({ output }) => output);
 
 export default defineConfig({
-  resolve: { alias: productModules.aliases },
   staged: {
     "*.{ts,tsx,js,jsx}": "vp lint --fix",
   },
@@ -140,7 +108,6 @@ export default defineConfig({
   },
   fmt: {
     ignorePatterns: [
-      "mods/**",
       "src/types/herdr/host.d.ts",
       ".agents/skills/epic-management/scripts/templates/report.html",
     ],
@@ -176,36 +143,22 @@ export default defineConfig({
       "**/*.test.mts",
       "artifacts/**",
       "egm/**",
-      "mods/orca-right-sidebar-header/**",
       "**/dist/**",
       "**/node_modules/**",
-      ...generated,
+      ...generatedOutputs,
     ],
   },
-  pack: {
-    entry: entries,
+  pack: buildEntries.map(({ source, packName }) => ({
+    entry: { [packName]: source },
     format: "esm",
-    unbundle: true,
-    plugins: [
-      packModLocalImportsPlugin({
-        rows: [...manifests.table],
-        root,
-        entries: manifests.entries.entries.filter(
-          ({ output }) =>
-            output.endsWith("/main.js") ||
-            output === "mods/orca-agent-launch-options/pi-provider.js",
-        ),
-        appPrefix: appConfig.app_prefix,
-        aliasSources: productModules.aliasSources,
-        inventoryPath: productModules.inventoryPath,
-      }),
-    ],
+    unbundle: false,
+    deps: { neverBundle: HOST_MODULES },
     fixedExtension: false,
     dts: false,
     minify: false,
     outDir: ".vite/typed",
-    clean: true,
-  },
+    clean: false,
+  })),
   test: {
     testTimeout: 30000,
     include: ["src/test/**/*.test.ts"],
@@ -226,7 +179,7 @@ export default defineConfig({
         "**/node_modules/**",
         "src/test/**",
         "src/types/**",
-        ...generatedRuntime,
+        ...generatedOutputs.filter((path) => path.endsWith(".js")),
       ],
     },
   },

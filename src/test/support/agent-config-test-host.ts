@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../config/definitions/app.js";
 import {
   agentConfigRuntime,
   setAgentConfigRuntime,
@@ -143,7 +144,7 @@ export function herdr() {
   return {
     theme: () => world.theme,
     props: () => world.props,
-    shared: (key: string) => (key === "orca-diff.target" ? world.sharedValue : undefined),
+    shared: (key: string) => (key === `${APP_PREFIX}-diff.target` ? world.sharedValue : undefined),
     exec: async (command: string, args: string[], options?: TestExecOptions) =>
       world.exec(command, args, options),
     nextCommand: () => {

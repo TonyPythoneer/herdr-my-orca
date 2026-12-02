@@ -1,3 +1,4 @@
+import { APP_NAME } from "../../../config/definitions/app.js";
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
@@ -124,7 +125,7 @@ it("dedupePorts keeps one row per address, port and pid", () => {
   );
 });
 
-it("inferProtocol follows Orca's port numbers", () => {
+it(`inferProtocol follows ${APP_NAME}'s port numbers`, () => {
   assert.equal(inferProtocol(443), "https");
   assert.equal(inferProtocol(8443), "https");
   assert.equal(inferProtocol(3000), "http");

@@ -24,7 +24,8 @@ import time
 import uuid
 
 ROOT = Path(__file__).resolve().parents[3]
-LAYOUTS = ("orca",)
+APP_PREFIX = re.search(r'APP_PREFIX = "([^"]+)"', (ROOT / "src/config/definitions/app.ts").read_text()).group(1)
+LAYOUTS = (APP_PREFIX,)
 BUDGETS = {"feedback_ms": 100, "warm_match_ms": 200, "local_ready_ms": 500}
 # The right panel deliberately hides routes which are not relevant to the workspace.
 FIXTURES = {
@@ -61,7 +62,7 @@ def stable_reference(driver, row, roi, settle, tolerance):
 def plan(root=ROOT):
     result = []
     for name in LAYOUTS:
-        tree = json.loads((root / "layouts" / (name + ".json")).read_text())
+        tree = json.loads((root / "dist" / "layouts" / (name + ".json")).read_text())
         def walk(node):
             if node.get("type") == "stack":
                 for child in node.get("children", []):
@@ -214,16 +215,17 @@ class Native:
         return state
 
     def setup(self):
+        delivered = self.root / "dist"
         for name in ("layouts", "mods", "themes"):
-            shutil.copytree(self.root / name, self.home / name)
+            shutil.copytree(delivered / name, self.home / name)
         self.instrumentation = self.diagnostics["install"](self.home / "mods") if self.diagnostics else []
         for name in ("keys.json", "programs.json", "settings.json"):
-            shutil.copy2(self.root / name, self.home / name)
+            shutil.copy2(delivered / name, self.home / name)
         settings = json.loads((self.home / "settings.json").read_text())
         settings["zoom"] = 1
         settings["sounds"] = {"enabled": False}
         (self.home / "settings.json").write_text(json.dumps(settings))
-        (self.home / "shared.json").write_text(json.dumps({"frame.welcomed": True, "layout": "orca"}))
+        (self.home / "shared.json").write_text(json.dumps({"frame.welcomed": True, "layout": APP_PREFIX}))
         # An isolated benchmark must never fire paid agents or show a release-note
         # modal. Seed real, disabled task rows, not fake CLI success responses.
         tasks = [{"id": f"{agent}-reset-ping", "name": f"{name} reset ping",
@@ -274,7 +276,7 @@ class Native:
                 break
             self.do("overlay.close")
             time.sleep(.3)
-        self.check("orca")
+        self.check(APP_PREFIX)
 
     def use_fixture(self, kind):
         if kind == "ssh":

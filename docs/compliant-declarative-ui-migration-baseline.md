@@ -2,6 +2,8 @@
 
 Task: [T0031 Lock the migration baseline and release criteria](epic-management/2026-12-01-compliant-declarative-ui-architecture/sequential-prerequisites/0031-migration-baseline.md). Recorded 2026-12-01. Native acceptance: **NOT RUN** (see Native items).
 
+Historical record: the legacy paths cited below (`mods/`, `layouts/`, `themes/`, `orca-ui/`, `tools/vite-plus-pilot/`, `src/tooling/`) were removed or relocated after this record; current delivery is described in [source-driven delivery contract](source-driven-delivery-contract.md).
+
 ## Pinned baseline
 
 - Source: `refactor/compliant-declarative-ui-architecture` at `d77a394d654d20e9156a35ed635ffc343d31dbaf`.

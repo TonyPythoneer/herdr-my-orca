@@ -1,9 +1,12 @@
+import { APP_PREFIX } from "../../config/definitions/app.js";
 import { strict as assert } from "node:assert";
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { stripTypeScriptTypes } from "node:module";
 import { performance } from "node:perf_hooks";
-import { resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import * as worktreePlan from "../../../src/services/worktrees/worktree-plan";
 
 type ProjectionInput = NonNullable<Parameters<typeof worktreePlan.projectWorktreePlan>[0]>;
@@ -17,7 +20,8 @@ export type Implementation = Pick<
   "projectWorktreePlan" | "planRenderRows" | "groupSpaceIds"
 >;
 export type GitRunner = (args: string[]) => string;
-export type ModuleLoader = (source: string, sha: string) => Promise<Implementation>;
+export type BaselineSources = ReadonlyMap<string, string>;
+export type ModuleLoader = (sources: BaselineSources, sha: string) => Promise<Implementation>;
 export type Clock = () => number;
 export type ProjectionOutput = {
   projection: ReturnType<Implementation["projectWorktreePlan"]>;
@@ -47,7 +51,8 @@ export type BenchmarkReport = {
   group_cases: Measurement[];
 };
 
-export const BASELINE_PATH = "mods/orca-sidebar-projects/worktree-plan.js";
+export const BASELINE_ENTRY = "src/services/worktrees/worktree-plan.ts";
+export const BASELINE_DEPENDENCIES = ["src/config/definitions/agent-status.ts"];
 export const SCOPE = "CPU-only workspace projection; not native UI latency";
 
 export function fixture(count: number): ProjectionInput {
@@ -284,6 +289,23 @@ export function resolveBaseRef(
   return event.pull_request?.base?.sha ?? event.before ?? null;
 }
 
+function readBaselineFile(sha: string, path: string, git: GitRunner): string {
+  const object = `${sha}:${path}`;
+  try {
+    return git(["show", object]);
+  } catch {
+    git(["fetch", "--no-tags", "--depth=1", "origin", sha]);
+    try {
+      return git(["show", object]);
+    } catch (error) {
+      throw new Error(
+        `baseline ${sha} has no ${path}; the PR base must contain the canonical worktree projection source`,
+        { cause: error },
+      );
+    }
+  }
+}
+
 export async function baselineModule(
   sha: string | null,
   git: GitRunner,
@@ -295,21 +317,30 @@ export async function baselineModule(
     /^[0-9a-f]{40}$/,
     `baseline sha must be 40 lowercase hex characters, received ${sha}`,
   );
-  const object = `${sha}:${BASELINE_PATH}`;
-  let source: string;
-  try {
-    source = git(["show", object]);
-  } catch {
-    git(["fetch", "--no-tags", "--depth=1", "origin", sha]);
-    source = git(["show", object]);
-  }
-  return load(source, sha);
+  const sources = new Map(
+    [BASELINE_ENTRY, ...BASELINE_DEPENDENCIES].map((path) => [
+      path,
+      readBaselineFile(sha, path, git),
+    ]),
+  );
+  return load(sources, sha);
 }
 
-export async function loadModule(source: string): Promise<Implementation> {
-  return (await import(
-    "data:text/javascript;base64," + Buffer.from(source).toString("base64")
-  )) as Implementation;
+export async function loadModule(sources: BaselineSources): Promise<Implementation> {
+  const root = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-baseline-`));
+  try {
+    writeFileSync(join(root, "package.json"), '{"type":"module"}\n');
+    for (const [path, text] of sources) {
+      const target = join(root, path.replace(/\.ts$/, ".js"));
+      mkdirSync(dirname(target), { recursive: true });
+      writeFileSync(target, stripTypeScriptTypes(text));
+    }
+    return (await import(
+      pathToFileURL(join(root, BASELINE_ENTRY.replace(/\.ts$/, ".js"))).href
+    )) as Implementation;
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 }
 
 const runGit: GitRunner = (args) => execFileSync("git", args, { encoding: "utf8" });
