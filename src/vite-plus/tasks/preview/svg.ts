@@ -15,7 +15,13 @@ export type ComponentInfo = {
   box: Box;
   layout: string[];
   declared: string[];
-  events: { name: string; detail: unknown[]; target: string; observed: string[] }[];
+  events: {
+    name: string;
+    detail: unknown[];
+    target: string;
+    replay: "registered" | "executed" | "failed";
+    observed: string[];
+  }[];
   children: string[];
 };
 
@@ -67,26 +73,39 @@ class AssetLibrary {
     if (typeof path !== "string") return null;
     const name = path.slice(path.lastIndexOf("/") + 1);
     if (this.cache.has(name)) return this.cache.get(name) ?? null;
-    const file = this.files.get(name);
-    let parsed: Asset | null = null;
-    if (file?.endsWith(".png"))
-      parsed = { png: `data:image/png;base64,${readFileSync(file).toString("base64")}` };
-    else if (file) {
-      const source = readFileSync(file, "utf8");
-      const open = source.match(/<svg\b[^>]*>/);
-      const viewBox = open?.[0].match(/viewBox="([^"]+)"/)?.[1] ?? "0 0 24 24";
-      const attrs =
-        open?.[0]
-          .match(/\s(fill|stroke|stroke-width|stroke-linecap|stroke-linejoin)="[^"]*"/g)
-          ?.join("") ?? "";
-      const body = source
-        .slice((open?.index ?? 0) + (open?.[0].length ?? 0))
-        .replace(/<\/svg>\s*$/, "");
-      parsed = { viewBox, body: `<g${attrs}>${body}</g>` };
-    }
+    const parsed = loadAsset(this.files.get(name));
     this.cache.set(name, parsed);
     return parsed;
   }
+}
+
+function loadAsset(file: string | undefined): Asset | null {
+  if (!file) return null;
+  if (file.endsWith(".png"))
+    return { png: `data:image/png;base64,${readFileSync(file).toString("base64")}` };
+  return parseSvgAsset(readFileSync(file, "utf8"));
+}
+
+function parseSvgAsset(source: string): Asset {
+  const open = source.match(/<svg\b[^>]*>/);
+  const viewBox = open?.[0].match(/viewBox="([^"]+)"/)?.[1] ?? "0 0 24 24";
+  const attrs =
+    open?.[0]
+      .match(/\s(fill|stroke|stroke-width|stroke-linecap|stroke-linejoin)="[^"]*"/g)
+      ?.join("") ?? "";
+  const body = source
+    .slice((open?.index ?? 0) + (open?.[0].length ?? 0))
+    .replace(/<\/svg>\s*$/, "");
+  return { viewBox, body: `<g${attrs}>${body}</g>` };
+}
+
+function opacityAttribute(opacity: number | undefined): string {
+  return opacity !== undefined && opacity < 1 ? ` opacity="${opacity}"` : "";
+}
+
+function textContent(node: RecordedNode): string | undefined {
+  if (node.kind === "text" || node.kind === "native") return node.text;
+  return node.children.length ? undefined : node.text;
 }
 
 function layoutCalls(node: RecordedNode): string[] {
@@ -158,37 +177,40 @@ export class SvgRenderer {
   }
 
   private draw(laid: Laid, path: string[], parentSymbol: string | null): void {
-    const { node, style, box } = laid;
+    const { node } = laid;
     const key = `n${this.nextKey++}`;
     const symbol = node.owner ? node.owner.symbol : null;
     const boundary =
       Boolean(symbol) && (path.length === 0 || symbol !== parentSymbol || node.kind === "slot");
     const componentPath = boundary ? [...path, key] : path;
     if (boundary) this.registerComponent(laid, key, path.at(-1) ?? null);
+    this.recordOwnerDetails(laid, componentPath, boundary);
+    this.parts.push(`<g${opacityAttribute(laid.style.opacity)}>`);
+    this.drawSurface(laid);
+    this.drawContent(laid);
+    const clip = this.clipAttribute(laid);
+    this.parts.push(`<g${clip}>`);
+    for (const child of laid.children)
+      this.draw(child, componentPath, boundary ? symbol : parentSymbol);
+    this.parts.push("</g></g>");
+  }
+
+  private recordOwnerDetails(laid: Laid, componentPath: string[], boundary: boolean): void {
     const owner = this.components.find((item) => item.key === componentPath.at(-1));
     if (owner && !boundary)
       owner.declared.push(
         ...declaredValues(laid).filter((value) => !owner.declared.includes(value)),
       );
-    if (owner) owner.events.push(...node.events.map(eventInfo));
+    if (owner) owner.events.push(...laid.node.events.map(eventInfo));
+  }
 
-    const opacity =
-      style.opacity !== undefined && style.opacity < 1 ? ` opacity="${style.opacity}"` : "";
-    this.parts.push(`<g${opacity}>`);
-    this.drawSurface(laid);
-    this.drawContent(laid);
-    let clip = "";
-    if (style.clip && laid.children.length) {
-      const id = `clip${this.clipCount++}`;
-      this.parts.push(
-        `<clipPath id="${id}"><rect x="${fixed(box.x)}" y="${fixed(box.y)}" width="${fixed(box.w)}" height="${fixed(box.h)}" rx="${Math.min(style.radius, box.h / 2)}"/></clipPath>`,
-      );
-      clip = ` clip-path="url(#${id})"`;
-    }
-    this.parts.push(`<g${clip}>`);
-    for (const child of laid.children)
-      this.draw(child, componentPath, boundary ? symbol : parentSymbol);
-    this.parts.push("</g></g>");
+  private clipAttribute({ style, box, children }: Laid): string {
+    if (!style.clip || !children.length) return "";
+    const id = `clip${this.clipCount++}`;
+    this.parts.push(
+      `<clipPath id="${id}"><rect x="${fixed(box.x)}" y="${fixed(box.y)}" width="${fixed(box.w)}" height="${fixed(box.h)}" rx="${Math.min(style.radius, box.h / 2)}"/></clipPath>`,
+    );
+    return ` clip-path="url(#${id})"`;
   }
 
   private registerComponent(laid: Laid, key: string, parent: string | null): void {
@@ -235,30 +257,31 @@ export class SvgRenderer {
   }
 
   private drawContent(laid: Laid): void {
-    const { node, style, box, textSize, textColor } = laid;
-    if (node.kind === "svg" || node.kind === "image") {
-      const icon = this.assets.icon(node.args[0]);
-      const tint = escapeXml(paint(textColor) ?? "#f0f0f0");
-      const area = `x="${fixed(box.x)}" y="${fixed(box.y)}" width="${fixed(box.w)}" height="${fixed(box.h)}"`;
-      if (icon && "png" in icon)
-        this.parts.push(`<image ${area} href="${icon.png}" preserveAspectRatio="xMidYMid meet"/>`);
-      else if (icon)
-        this.parts.push(
-          `<svg ${area} viewBox="${icon.viewBox}" color="${tint}" style="color:${tint}">${icon.body}</svg>`,
-        );
-      else
-        this.parts.push(
-          `<rect x="${fixed(box.x + 1)}" y="${fixed(box.y + 1)}" width="${fixed(Math.max(0, box.w - 2))}" height="${fixed(Math.max(0, box.h - 2))}" rx="3" fill="none" stroke="${tint}" stroke-opacity="0.5"/>`,
-        );
+    if (laid.node.kind === "svg" || laid.node.kind === "image") {
+      this.drawAsset(laid);
       return;
     }
-    const text =
-      node.kind === "text" || node.kind === "native"
-        ? node.text
-        : node.children.length
-          ? undefined
-          : node.text;
-    if (!text) return;
+    const text = textContent(laid.node);
+    if (text) this.drawText(laid, text);
+  }
+
+  private drawAsset({ node, box, textColor }: Laid): void {
+    const icon = this.assets.icon(node.args[0]);
+    const tint = escapeXml(paint(textColor) ?? "#f0f0f0");
+    const area = `x="${fixed(box.x)}" y="${fixed(box.y)}" width="${fixed(box.w)}" height="${fixed(box.h)}"`;
+    if (icon && "png" in icon)
+      this.parts.push(`<image ${area} href="${icon.png}" preserveAspectRatio="xMidYMid meet"/>`);
+    else if (icon)
+      this.parts.push(
+        `<svg ${area} viewBox="${icon.viewBox}" color="${tint}" style="color:${tint}">${icon.body}</svg>`,
+      );
+    else
+      this.parts.push(
+        `<rect x="${fixed(box.x + 1)}" y="${fixed(box.y + 1)}" width="${fixed(Math.max(0, box.w - 2))}" height="${fixed(Math.max(0, box.h - 2))}" rx="3" fill="none" stroke="${tint}" stroke-opacity="0.5"/>`,
+      );
+  }
+
+  private drawText({ node, style, box, textSize, textColor }: Laid, text: string): void {
     const fill = escapeXml(paint(textColor) ?? "#f0f0f0");
     const lines = wrapLines(text, textSize, box.w, style.truncate || node.kind !== "text");
     const lineHeight = Math.round(textSize * 1.4);
@@ -279,11 +302,12 @@ export class SvgRenderer {
   }
 }
 
-function eventInfo(event: RecordedEvent) {
+function eventInfo(event: RecordedEvent): ComponentInfo["events"][number] {
   return {
     name: event.name,
     detail: event.detail,
     target: event.target,
+    replay: event.replay ?? "registered",
     observed: event.observed ?? [],
   };
 }

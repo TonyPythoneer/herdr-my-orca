@@ -5,16 +5,24 @@ import { ORCA_LAYOUT } from "../../../config/layouts/orca.js";
 import {
   acceptHostCalls,
   hiddenBlocks,
+  isFixtureIdentity,
   PREVIEW_THEME,
   PREVIEW_VIEWPORT,
   previewContext,
   resetFixture,
+  storageCheckpoint,
   takeEffects,
   type HostEffect,
   type OverlayRequest,
 } from "./host.js";
 import { layoutTree, measureWidth, type Box, type Laid } from "./layout.js";
-import { setEntityRenderer, toNode, type RecordedEvent, type RecordedNode } from "./record.js";
+import {
+  cleanValue,
+  setEntityRenderer,
+  toNode,
+  type RecordedEvent,
+  type RecordedNode,
+} from "./record.js";
 
 type LayoutDef = {
   id: string;
@@ -41,25 +49,34 @@ export type PreviewEntry = {
   mod: string | null;
   source: string | null;
   parent: string | null;
-  opener: { symbol: string; event: string; target: string } | null;
+  opener: { symbol: string; id: string | null; event: string; target: string } | null;
   frame: Laid;
   status: "complete" | "partial" | "failed";
   limits: string[];
 };
 
-type Mounted = { mod: string; root: RecordedNode | null; cx: unknown; limits: string[] };
-type Opened = { request: OverlayRequest; opener: RecordedNode; event: RecordedEvent };
+type Mounted = {
+  mod: string;
+  props: unknown;
+  active: Record<string, string>;
+  shared: Map<string, unknown>;
+  root: RecordedNode | null;
+  cx: unknown;
+  limits: string[];
+};
+type FreshMount = Pick<Mounted, "root" | "cx" | "shared">;
+export type Opened = {
+  request: OverlayRequest;
+  opener: RecordedNode;
+  event: RecordedEvent;
+  shared: Map<string, unknown>;
+};
+export type Replay = { opened: Opened[]; failures: string[] };
 
 const ROOT_LAYOUT = ORCA_LAYOUT as unknown as LayoutDef;
 const MAIN_STACK = "main-content";
 const NATIVE_TERMINAL_LIMIT = "host terminal content is native-only";
-const DISPATCHED = new Set([
-  "on_click",
-  "on_mouse_down",
-  "on_mouse_up",
-  "on_mouse_move",
-  "on_hover",
-]);
+export const REPLAYED_EVENTS = new Set(["on_click", "on_mouse_down", "on_mouse_move"]);
 const SETTLE_MS = 120;
 
 const delay = (ms: number) =>
@@ -95,6 +112,23 @@ export function modSources(root: string): Map<string, string> {
   );
 }
 
+function stackChild(def: LayoutDef, active: Record<string, string>): LayoutDef | undefined {
+  return (
+    def.children?.find((child) => child.id === (active[def.id] ?? def.active)) ?? def.children?.[0]
+  );
+}
+
+function flexWeight(child: LayoutDef): number {
+  return child.size?.px ? 0 : (child.size?.weight ?? 1);
+}
+
+function childShare(child: LayoutDef, total: number, fixed: number, weights: number): number {
+  return (
+    child.size?.px ??
+    Math.max(child.min ?? 0, ((total - fixed) * (child.size?.weight ?? 1)) / (weights || 1))
+  );
+}
+
 function resolveSlots(
   def: LayoutDef,
   box: Box,
@@ -102,9 +136,7 @@ function resolveSlots(
   slots: Slot[],
 ): void {
   if (def.type === "stack") {
-    const chosen =
-      def.children?.find((child) => child.id === (active[def.id] ?? def.active)) ??
-      def.children?.[0];
+    const chosen = stackChild(def, active);
     if (chosen) resolveSlots(chosen, box, active, slots);
     return;
   }
@@ -117,15 +149,10 @@ function resolveSlots(
   const horizontal = def.type === "row";
   const total = horizontal ? box.w : box.h;
   const fixed = children.reduce((sum, child) => sum + (child.size?.px ?? 0), 0);
-  const weights = children.reduce(
-    (sum, child) => sum + (child.size?.px ? 0 : (child.size?.weight ?? 1)),
-    0,
-  );
+  const weights = children.reduce((sum, child) => sum + flexWeight(child), 0);
   let offset = 0;
   for (const child of children) {
-    const share =
-      child.size?.px ??
-      Math.max(child.min ?? 0, ((total - fixed) * (child.size?.weight ?? 1)) / (weights || 1));
+    const share = childShare(child, total, fixed, weights);
     const childBox = horizontal
       ? { x: box.x + offset, y: box.y, w: share, h: box.h }
       : { x: box.x, y: box.y + offset, w: box.w, h: share };
@@ -178,6 +205,8 @@ function errorText(error: unknown): string {
 export class PreviewCapture {
   readonly sources: Map<string, string>;
   private readonly root: string;
+  private readonly surfaceKeys = new Set<string>();
+  private readonly surfaceIds = new Set<string>();
 
   constructor(root: string) {
     this.root = root;
@@ -188,13 +217,14 @@ export class PreviewCapture {
     mod: string,
     props: unknown,
     active: Record<string, string>,
-    shared?: Map<string, unknown>,
+    shared = new Map<string, unknown>(),
   ): Promise<Mounted> {
     resetFixture(props, active, shared);
+    const mounted = { mod, props, active, shared };
     const source = this.sources.get(mod);
     if (!source)
       return {
-        mod,
+        ...mounted,
         root: null,
         cx: null,
         limits: [`${mod} has no source entry in src/build-entries.json`],
@@ -226,39 +256,23 @@ export class PreviewCapture {
       acceptHostCalls(false);
       const nodes = toNode(view.render(cx));
       const root = nodes.length === 1 ? nodes[0] : syntheticNode("div", mod, source, nodes);
-      return { mod, root, cx, limits };
+      return { ...mounted, root, cx, limits };
     } catch (error) {
-      return { mod, root: null, cx, limits: [...limits, `render: ${errorText(error)}`] };
+      return { ...mounted, root: null, cx, limits: [...limits, `render: ${errorText(error)}`] };
     }
   }
 
-  async dispatch(root: RecordedNode, cx: unknown): Promise<Opened[]> {
-    const opened: Opened[] = [];
-    const stack = [root];
-    while (stack.length) {
-      const node = stack.shift() as RecordedNode;
-      stack.push(...node.children);
-      for (const event of node.events) {
-        if (!DISPATCHED.has(event.name)) continue;
-        takeEffects();
-        try {
-          acceptHostCalls(true);
-          const result = event.handler(...eventArgs(event), cx);
-          if (result instanceof Promise)
-            await Promise.race([result.catch(() => undefined), delay(40)]);
-          acceptHostCalls(false);
-        } catch (error) {
-          acceptHostCalls(false);
-          event.observed = [`throws: ${errorText(error)}`];
-          continue;
-        }
-        const { effects, overlays } = takeEffects();
-        event.observed = summarizeEffects(effects);
-        for (const request of overlays)
-          if (request?.mod) opened.push({ request, opener: node, event });
-      }
+  private async replay(mounted: Mounted): Promise<Replay> {
+    if (!mounted.root) return { opened: [], failures: [] };
+    const restoreStorage = storageCheckpoint();
+    try {
+      return await replayEvents(mounted.root, () => {
+        restoreStorage();
+        return this.mount(mounted.mod, mounted.props, mounted.active);
+      });
+    } finally {
+      restoreStorage();
     }
-    return opened;
   }
 
   wrapSlot(def: LayoutDef, mounted: Mounted | null, box: Box): Laid {
@@ -360,7 +374,6 @@ export class PreviewCapture {
   async panelEntries(): Promise<{ entries: PreviewEntry[]; surfaces: PreviewEntry[] }> {
     const entries: PreviewEntry[] = [];
     const surfaces: PreviewEntry[] = [];
-    const seen = new Set<string>();
     for (const def of panelDefs(ROOT_LAYOUT)) {
       const active = activeFor(def.id);
       const slot = this.appSlots(active).find((item) => item.def.id === def.id);
@@ -370,6 +383,12 @@ export class PreviewCapture {
       const box = slot ? { x: 0, y: 0, w: slot.box.w, h: slot.box.h } : this.floatingBox(mounted);
       const frame = this.wrapSlot(def, mounted, box);
       const id = `panels/${def.id}`;
+      const { opened, failures } = await this.replay(mounted);
+      const limits = [
+        ...mounted.limits,
+        ...failures,
+        ...(def.content?.pane ? [NATIVE_TERMINAL_LIMIT] : []),
+      ];
       entries.push({
         id,
         group: "panel",
@@ -379,14 +398,10 @@ export class PreviewCapture {
         parent: null,
         opener: null,
         frame,
-        status: !mounted.root
-          ? "failed"
-          : mounted.limits.length || def.content?.pane
-            ? "partial"
-            : "complete",
-        limits: [...mounted.limits, ...(def.content?.pane ? [NATIVE_TERMINAL_LIMIT] : [])],
+        status: captureStatus(mounted.root, limits),
+        limits,
       });
-      if (mounted.root) surfaces.push(...(await this.surfacesFrom(mounted, id, active, seen, 0)));
+      surfaces.push(...(await this.surfacesFrom(opened, mounted.mod, id, active, 1)));
     }
     return { entries, surfaces };
   }
@@ -401,36 +416,40 @@ export class PreviewCapture {
     return { x: 0, y: 0, w, h: Math.max(40, Math.min(height, PREVIEW_VIEWPORT.height)) };
   }
 
+  private claimSurfaceId(opening: string, request: OverlayRequest): string | null {
+    const key = `${opening}--${JSON.stringify(
+      withoutFixtureIdentity(cleanValue([request.kind, request.width, request.props])),
+    )}`;
+    if (this.surfaceKeys.has(key)) return null;
+    this.surfaceKeys.add(key);
+    const base = `surfaces/${opening.replace(/[^a-zA-Z0-9-]+/g, "-")}`;
+    let id = base;
+    for (let ordinal = 2; this.surfaceIds.has(id); ordinal++) id = `${base}-${ordinal}`;
+    this.surfaceIds.add(id);
+    return id;
+  }
+
   private async surfacesFrom(
-    mounted: Mounted,
+    opened: Opened[],
+    ownerMod: string,
     parent: string,
     active: Record<string, string>,
-    seen: Set<string>,
     depth: number,
   ): Promise<PreviewEntry[]> {
-    if (!mounted.root || depth > 1) return [];
-    const opened = await this.dispatch(mounted.root, mounted.cx);
     const result: PreviewEntry[] = [];
-    for (const { request, opener, event } of opened) {
-      const symbol = opener.owner?.symbol ?? mounted.mod;
-      const key = `${request.mod}--${symbol}--${event.name}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      const surface = await this.mount(request.mod, request.props ?? {}, active);
-      const width =
-        typeof request.width === "number"
-          ? request.width
-          : surface.root
-            ? Math.min(720, measureWidth(surface.root))
-            : 320;
-      const frame = surface.root
-        ? layoutTree(surface.root, { x: 0, y: 0, w: width, h: 0 }, PREVIEW_THEME.foreground, true)
-        : layoutTree(
-            syntheticNode("native", request.mod, null, [], `${request.mod} did not render`),
-            { x: 0, y: 0, w: width, h: 60 },
-            PREVIEW_THEME.muted,
-          );
-      const id = `surfaces/${key.replace(/[^a-zA-Z0-9-]+/g, "-")}`;
+    for (const { request, opener, event, shared } of opened) {
+      const symbol = opener.owner?.symbol ?? ownerMod;
+      const id = this.claimSurfaceId(`${request.mod}--${symbol}--${event.name}`, request);
+      if (!id) continue;
+      const surface = await this.mount(request.mod, request.props ?? {}, active, shared);
+      const replay = depth > 1 ? { opened: [], failures: [] } : await this.replay(surface);
+      const width = surfaceWidth(request.width, surface.root);
+      const frame = surfaceFrame(surface.root, request.mod, width);
+      const limits = [
+        `opened as ${request.kind ?? "overlay"}; anchor position is not captured`,
+        ...surface.limits,
+        ...replay.failures,
+      ];
       result.push({
         id,
         group: "surface",
@@ -440,17 +459,15 @@ export class PreviewCapture {
         parent,
         opener: {
           symbol,
+          id: opener.id ?? null,
           event: event.name + (event.detail.length ? `(${event.detail.join(", ")})` : ""),
           target: event.target,
         },
         frame,
-        status: !surface.root ? "failed" : surface.limits.length ? "partial" : "complete",
-        limits: [
-          `opened as ${request.kind ?? "overlay"}; anchor position is not captured`,
-          ...surface.limits,
-        ],
+        status: captureStatus(surface.root, [...surface.limits, ...replay.failures]),
+        limits,
       });
-      result.push(...(await this.surfacesFrom(surface, id, active, seen, depth + 1)));
+      result.push(...(await this.surfacesFrom(replay.opened, request.mod, id, active, depth + 1)));
     }
     return result;
   }
@@ -462,11 +479,110 @@ export class PreviewCapture {
   }
 }
 
+function surfaceWidth(requested: OverlayRequest["width"], root: RecordedNode | null): number {
+  if (typeof requested === "number") return requested;
+  return root ? Math.min(720, measureWidth(root)) : 320;
+}
+
+function surfaceFrame(root: RecordedNode | null, mod: string, width: number): Laid {
+  if (root) return layoutTree(root, { x: 0, y: 0, w: width, h: 0 }, PREVIEW_THEME.foreground, true);
+  return layoutTree(
+    syntheticNode("native", mod, null, [], `${mod} did not render`),
+    { x: 0, y: 0, w: width, h: 60 },
+    PREVIEW_THEME.muted,
+  );
+}
+
 function panelDefs(def: LayoutDef, result: LayoutDef[] = []): LayoutDef[] {
   if (def.content) result.push(def);
   for (const child of def.children ?? []) panelDefs(child, result);
   for (const floating of def.floating ?? []) panelDefs(floating, result);
   return result;
+}
+
+function captureStatus(root: RecordedNode | null, gaps: string[]): PreviewEntry["status"] {
+  if (!root) return "failed";
+  return gaps.length ? "partial" : "complete";
+}
+
+export function withoutFixtureIdentity(value: unknown): unknown {
+  if (typeof value === "string") return isFixtureIdentity(value) ? "<fixture>" : value;
+  if (Array.isArray(value)) {
+    const items = value.map(withoutFixtureIdentity);
+    return items.length && items.every((item) => item === "<fixture>") ? "<fixture>" : items;
+  }
+  if (value === null || typeof value !== "object") return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([key, item]) => [key, withoutFixtureIdentity(item)]),
+  );
+}
+
+export async function replayEvents(
+  root: RecordedNode,
+  mountFresh: () => Promise<FreshMount>,
+): Promise<Replay> {
+  const opened: Opened[] = [];
+  const failures = new Map<string, number>();
+  const fail = (event: RecordedEvent, reason: string) => {
+    event.replay = "failed";
+    event.observed = [reason];
+    failures.set(reason, (failures.get(reason) ?? 0) + 1);
+  };
+  const queue: [RecordedNode, number[]][] = [[root, []]];
+  for (const [node, path] of queue) {
+    node.children.forEach((child, index) => queue.push([child, [...path, index]]));
+    for (const [index, event] of node.events.entries()) {
+      if (!REPLAYED_EVENTS.has(event.name)) continue;
+      const fresh = await mountFresh();
+      const twin = path.reduce<RecordedNode | undefined>(
+        (current, step) => current?.children[step],
+        fresh.root ?? undefined,
+      )?.events[index];
+      const failure =
+        twin?.name === event.name && twin.target === event.target
+          ? await runHandler(twin, eventArgs(event), fresh.cx)
+          : "not replayed: the event is missing from a fresh mount";
+      if (failure) fail(event, failure);
+      else opened.push(...recordExecuted(node, event, fresh.shared));
+    }
+  }
+  return {
+    opened,
+    failures: [...failures].map(
+      ([reason, count]) => `event replay failed for ${count} handler(s): ${reason}`,
+    ),
+  };
+}
+
+function recordExecuted(
+  opener: RecordedNode,
+  event: RecordedEvent,
+  shared: Map<string, unknown>,
+): Opened[] {
+  const { effects, overlays } = takeEffects();
+  event.replay = "executed";
+  event.observed = summarizeEffects(effects);
+  return overlays
+    .filter((request) => request?.mod)
+    .map((request) => ({ request, opener, event, shared }));
+}
+
+async function runHandler(
+  event: RecordedEvent,
+  args: unknown[],
+  cx: unknown,
+): Promise<string | null> {
+  takeEffects();
+  try {
+    acceptHostCalls(true);
+    const result = event.handler(...args, cx);
+    if (result instanceof Promise) await Promise.race([result.catch(() => undefined), delay(40)]);
+    return null;
+  } catch (error) {
+    return `throws: ${errorText(error)}`;
+  } finally {
+    acceptHostCalls(false);
+  }
 }
 
 function mouseEvent(button: unknown) {

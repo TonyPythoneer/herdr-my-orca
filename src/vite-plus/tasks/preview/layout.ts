@@ -121,6 +121,12 @@ function baseStyle(kind: string): Style {
 }
 
 function applySizing(style: Style, key: string, value: number | undefined): boolean {
+  return (
+    applyDimension(style, key, value) || applyLimit(style, key, value) || applyFlex(style, key)
+  );
+}
+
+function applyDimension(style: Style, key: string, value: number | undefined): boolean {
   switch (key) {
     case "w":
       style.w = value ?? style.w;
@@ -142,6 +148,13 @@ function applySizing(style: Style, key: string, value: number | undefined): bool
       style.w = "full";
       style.h = "full";
       return true;
+    default:
+      return false;
+  }
+}
+
+function applyLimit(style: Style, key: string, value: number | undefined): boolean {
+  switch (key) {
     case "min_w":
       style.minW = value;
       return true;
@@ -154,6 +167,13 @@ function applySizing(style: Style, key: string, value: number | undefined): bool
     case "max_h":
       style.maxH = value;
       return true;
+    default:
+      return false;
+  }
+}
+
+function applyFlex(style: Style, key: string): boolean {
+  switch (key) {
     case "flex_1":
     case "flex_grow":
       style.grow = 1;
@@ -168,6 +188,10 @@ function applySizing(style: Style, key: string, value: number | undefined): bool
 }
 
 function applyFlow(style: Style, key: string): boolean {
+  return applyAxis(style, key) || applyClip(style, key) || applyVisibility(style, key);
+}
+
+function applyAxis(style: Style, key: string): boolean {
   switch (key) {
     case "flex":
     case "flex_row":
@@ -198,6 +222,13 @@ function applyFlow(style: Style, key: string): boolean {
     case "absolute":
       style.absolute = true;
       return true;
+    default:
+      return false;
+  }
+}
+
+function applyClip(style: Style, key: string): boolean {
+  switch (key) {
     case "truncate":
     case "text_ellipsis":
       style.truncate = true;
@@ -210,6 +241,13 @@ function applyFlow(style: Style, key: string): boolean {
     case "overflow_scroll":
       style.clip = true;
       return true;
+    default:
+      return false;
+  }
+}
+
+function applyVisibility(style: Style, key: string): boolean {
+  switch (key) {
     case "invisible":
     case "hidden":
       style.hidden = true;
@@ -224,31 +262,92 @@ function applyFlow(style: Style, key: string): boolean {
   }
 }
 
+function applyEdges(style: Style, key: string, value: number | undefined): boolean {
+  if (key in PADDING) {
+    edges(style.padding, PADDING[key], value);
+    return true;
+  }
+  if (key in MARGIN) {
+    edges(style.margin, MARGIN[key], value);
+    return true;
+  }
+  const borderKey = key.replace(/_\d$/, "");
+  if (borderKey in BORDER) {
+    edges(style.border, BORDER[borderKey], value ?? (Number(key.slice(-1)) || 1));
+    return true;
+  }
+  return false;
+}
+
+function applySpacing(style: Style, key: string, value: number | undefined): boolean {
+  switch (key) {
+    case "gap":
+      style.gapX = style.gapY = value ?? 0;
+      return true;
+    case "gap_x":
+      style.gapX = value ?? 0;
+      return true;
+    case "gap_y":
+      style.gapY = value ?? 0;
+      return true;
+    default:
+      return false;
+  }
+}
+
+function applyRadius(style: Style, key: string, value: number | undefined): boolean {
+  if (key === "rounded") {
+    style.radius = value ?? 4;
+    return true;
+  }
+  if (key in RADIUS) {
+    style.radius = RADIUS[key];
+    return true;
+  }
+  return false;
+}
+
+function applyInset(style: Style, key: string, value: number | undefined): boolean {
+  switch (key) {
+    case "top":
+    case "left":
+    case "right":
+    case "bottom":
+      style.inset[key] = value;
+      return true;
+    case "inset_0":
+      style.inset = { top: 0, right: 0, bottom: 0, left: 0 };
+      return true;
+    default:
+      return false;
+  }
+}
+
+function applyPaint(style: Style, key: string, args: unknown[], value: number | undefined): void {
+  if (key === "text_size") style.textSize = value;
+  else if (key === "text_color") style.textColor = color(args[0]);
+  else if (key === "bg") style.bg = color(args[0]);
+  else if (key === "border_color") style.borderColor = color(args[0]);
+  else if (key === "opacity") style.opacity = value;
+  else if (key === "font_family") style.mono = /mono/i.test(String(args[0]));
+}
+
+function applyDeclaration(style: Style, key: string, args: unknown[]): void {
+  const value = num(args[0]);
+  if (applySizing(style, key, value) || applyFlow(style, key)) return;
+  if (applyEdges(style, key, value) || applySpacing(style, key, value)) return;
+  if (applyRadius(style, key, value) || applyInset(style, key, value)) return;
+  applyPaint(style, key, args, value);
+}
+
+function isAsset(node: RecordedNode): boolean {
+  return node.kind === "svg" || node.kind === "image";
+}
+
 export function computeStyle(node: RecordedNode): Style {
   const style = baseStyle(node.kind);
-  for (const [key, args] of node.styles) {
-    const value = num(args[0]);
-    if (applySizing(style, key, value) || applyFlow(style, key)) continue;
-    if (key in PADDING) edges(style.padding, PADDING[key], value);
-    else if (key in MARGIN) edges(style.margin, MARGIN[key], value);
-    else if (key.replace(/_\d$/, "") in BORDER)
-      edges(style.border, BORDER[key.replace(/_\d$/, "")], value ?? (Number(key.slice(-1)) || 1));
-    else if (key === "gap") style.gapX = style.gapY = value ?? 0;
-    else if (key === "gap_x") style.gapX = value ?? 0;
-    else if (key === "gap_y") style.gapY = value ?? 0;
-    else if (key === "rounded") style.radius = value ?? 4;
-    else if (key in RADIUS) style.radius = RADIUS[key];
-    else if (key === "top" || key === "left" || key === "right" || key === "bottom")
-      style.inset[key] = value;
-    else if (key === "inset_0") style.inset = { top: 0, right: 0, bottom: 0, left: 0 };
-    else if (key === "text_size") style.textSize = value;
-    else if (key === "text_color") style.textColor = color(args[0]);
-    else if (key === "bg") style.bg = color(args[0]);
-    else if (key === "border_color") style.borderColor = color(args[0]);
-    else if (key === "opacity") style.opacity = value;
-    else if (key === "font_family") style.mono = /mono/i.test(String(args[0]));
-  }
-  if (node.kind === "svg" || node.kind === "image") {
+  for (const [key, args] of node.styles) applyDeclaration(style, key, args);
+  if (isAsset(node)) {
     style.w ??= ASSET_SIZE;
     style.h ??= ASSET_SIZE;
   }
@@ -262,6 +361,95 @@ export function textWidth(text: string, size: number): number {
 }
 
 type Size = { w: number; h: number };
+
+function measureText(text: string, style: Style, inner: number, textSize: number): Size {
+  const full = textWidth(text, textSize);
+  const lines = style.truncate || full <= inner || inner <= 0 ? 1 : Math.ceil(full / inner);
+  return { w: Math.min(full, inner || full), h: Math.round(textSize * 1.4) * lines };
+}
+
+function clamp(value: number, min?: number, max?: number): number {
+  return Math.min(max ?? Infinity, Math.max(min ?? 0, value));
+}
+
+function fixedWidth(style: Style, avail: number): number | undefined {
+  if (typeof style.w === "number") return style.w;
+  return style.w === "full" ? avail : undefined;
+}
+
+function insetStart(
+  origin: number,
+  extent: number,
+  size: number,
+  start?: number,
+  end?: number,
+): number {
+  if (start !== undefined) return origin + start;
+  if (end !== undefined) return origin + extent - end - size;
+  return origin;
+}
+
+type RowItem = {
+  child: RecordedNode;
+  childStyle: Style;
+  w: number;
+  canShrink: boolean;
+  marginX: number;
+};
+
+function rowItemWidth(childStyle: Style, measuredW: number, innerW: number): number {
+  if (childStyle.w === "full") return innerW;
+  if (childStyle.grow) return Math.min(measuredW, childStyle.minW ?? 0);
+  return measuredW;
+}
+
+function rowItemHeight(
+  child: RecordedNode,
+  childStyle: Style,
+  align: Align,
+  innerH: number,
+  measuredH: number,
+): number {
+  if (typeof childStyle.h === "number") return childStyle.h;
+  if (childStyle.h === "full" || (align === "stretch" && !isAsset(child))) return innerH;
+  return measuredH;
+}
+
+function rowItemY(align: Align, inner: Box, h: number): number {
+  if (align === "center") return inner.y + (inner.h - h) / 2;
+  if (align === "end") return inner.y + inner.h - h;
+  return inner.y;
+}
+
+function resizeRowItems(items: RowItem[], free: number): number {
+  const growth = items.reduce((sum, item) => sum + item.childStyle.grow, 0);
+  if (free > 0 && growth > 0) {
+    for (const item of items) item.w += (free * item.childStyle.grow) / growth;
+    return 0;
+  }
+  if (free < 0) {
+    const shrinkable = items
+      .filter((item) => item.canShrink)
+      .reduce((sum, item) => sum + item.w, 0);
+    for (const item of items)
+      if (item.canShrink && shrinkable > 0)
+        item.w = Math.max(0, item.w + (free * item.w) / shrinkable);
+    return 0;
+  }
+  return free;
+}
+
+function justifyOffset(justify: Justify, free: number): number {
+  if (justify === "center") return free / 2;
+  if (justify === "end") return free;
+  return 0;
+}
+
+function columnItemX(align: Align, inner: Box, itemW: number, marginLeft: number): number {
+  if (align === "center") return inner.x + (inner.w - itemW) / 2;
+  if (align === "end") return inner.x + inner.w - itemW;
+  return inner.x + marginLeft;
+}
 
 class Resolver {
   private styles = new Map<RecordedNode, Style>();
@@ -294,41 +482,40 @@ class Resolver {
     const textSize = style.textSize ?? inherited;
     const padX = style.padding[1] + style.padding[3] + style.border[1] + style.border[3];
     const padY = style.padding[0] + style.padding[2] + style.border[0] + style.border[2];
-    const fixedW = typeof style.w === "number" ? style.w : style.w === "full" ? avail : undefined;
+    const fixedW = fixedWidth(style, avail);
     const inner = Math.max(0, (fixedW ?? avail) - padX);
-    let contentW = 0;
-    let contentH = 0;
-    if (node.kind === "text" || (node.text && !node.children.length)) {
-      const full = textWidth(node.text ?? "", textSize);
-      const lines = style.truncate || full <= inner || inner <= 0 ? 1 : Math.ceil(full / inner);
-      contentW = Math.min(full, inner || full);
-      contentH = Math.round(textSize * 1.4) * lines;
-    } else {
-      const children = this.flowChildren(node).map((child) => {
-        const childStyle = this.style(child);
-        const size = this.measure(child, inner, textSize);
-        return {
-          w: size.w + childStyle.margin[1] + childStyle.margin[3],
-          h: size.h + childStyle.margin[0] + childStyle.margin[2],
-        };
-      });
-      if (style.flow === "row") {
-        contentW =
-          children.reduce((sum, child) => sum + child.w, 0) +
-          style.gapX * Math.max(0, children.length - 1);
-        contentH = Math.max(0, ...children.map((child) => child.h));
-      } else {
-        contentW = Math.max(0, ...children.map((child) => child.w));
-        contentH =
-          children.reduce((sum, child) => sum + child.h, 0) +
-          style.gapY * Math.max(0, children.length - 1);
-      }
-    }
-    const clamp = (value: number, min?: number, max?: number) =>
-      Math.min(max ?? Infinity, Math.max(min ?? 0, value));
+    const content =
+      node.kind === "text" || (node.text && !node.children.length)
+        ? measureText(node.text ?? "", style, inner, textSize)
+        : this.measureChildren(node, style, inner, textSize);
     return {
-      w: clamp(fixedW ?? contentW + padX, style.minW, style.maxW),
-      h: clamp(typeof style.h === "number" ? style.h : contentH + padY, style.minH, style.maxH),
+      w: clamp(fixedW ?? content.w + padX, style.minW, style.maxW),
+      h: clamp(typeof style.h === "number" ? style.h : content.h + padY, style.minH, style.maxH),
+    };
+  }
+
+  private measureChildren(node: RecordedNode, style: Style, inner: number, textSize: number): Size {
+    const children = this.flowChildren(node).map((child) => {
+      const childStyle = this.style(child);
+      const size = this.measure(child, inner, textSize);
+      return {
+        w: size.w + childStyle.margin[1] + childStyle.margin[3],
+        h: size.h + childStyle.margin[0] + childStyle.margin[2],
+      };
+    });
+    if (style.flow === "row") {
+      return {
+        w:
+          children.reduce((sum, child) => sum + child.w, 0) +
+          style.gapX * Math.max(0, children.length - 1),
+        h: Math.max(0, ...children.map((child) => child.h)),
+      };
+    }
+    return {
+      w: Math.max(0, ...children.map((child) => child.w)),
+      h:
+        children.reduce((sum, child) => sum + child.h, 0) +
+        style.gapY * Math.max(0, children.length - 1),
     };
   }
 
@@ -379,77 +566,38 @@ class Resolver {
       style.h === "full" || (top !== undefined && bottom !== undefined)
         ? parent.h - (top ?? 0) - (bottom ?? 0)
         : size.h;
-    const x =
-      left !== undefined
-        ? parent.x + left
-        : right !== undefined
-          ? parent.x + parent.w - right - w
-          : parent.x;
-    const y =
-      top !== undefined
-        ? parent.y + top
-        : bottom !== undefined
-          ? parent.y + parent.h - bottom - h
-          : parent.y;
+    const x = insetStart(parent.x, parent.w, w, left, right);
+    const y = insetStart(parent.y, parent.h, h, top, bottom);
     return { x, y, w, h };
   }
 
+  private rowItem(child: RecordedNode, innerW: number, textSize: number): RowItem {
+    const childStyle = this.style(child);
+    const measured = this.measure(child, innerW, textSize);
+    const fixed = typeof childStyle.w === "number";
+    return {
+      child,
+      childStyle,
+      w: rowItemWidth(childStyle, measured.w, innerW),
+      canShrink: !fixed && !childStyle.fixedFlex,
+      marginX: childStyle.margin[1] + childStyle.margin[3],
+    };
+  }
+
   private rowBoxes(children: RecordedNode[], inner: Box, style: Style, textSize: number): Box[] {
-    const items = children.map((child) => {
-      const childStyle = this.style(child);
-      const measured = this.measure(child, inner.w, textSize);
-      const fixed = typeof childStyle.w === "number";
-      return {
-        child,
-        childStyle,
-        w:
-          childStyle.w === "full"
-            ? inner.w
-            : childStyle.grow
-              ? Math.min(measured.w, childStyle.minW ?? 0)
-              : measured.w,
-        canShrink: !fixed && !childStyle.fixedFlex,
-        marginX: childStyle.margin[1] + childStyle.margin[3],
-      };
-    });
+    const items = children.map((child) => this.rowItem(child, inner.w, textSize));
     const gaps = style.gapX * Math.max(0, items.length - 1);
     const used = items.reduce((sum, item) => sum + item.w + item.marginX, 0) + gaps;
-    let free = inner.w - used;
-    const growth = items.reduce((sum, item) => sum + item.childStyle.grow, 0);
-    if (free > 0 && growth > 0) {
-      for (const item of items) item.w += (free * item.childStyle.grow) / growth;
-      free = 0;
-    } else if (free < 0) {
-      const shrinkable = items
-        .filter((item) => item.canShrink)
-        .reduce((sum, item) => sum + item.w, 0);
-      for (const item of items)
-        if (item.canShrink && shrinkable > 0)
-          item.w = Math.max(0, item.w + (free * item.w) / shrinkable);
-      free = 0;
-    }
+    const free = resizeRowItems(items, inner.w - used);
     const spacing = style.justify === "between" && items.length > 1 ? free / (items.length - 1) : 0;
-    let x = inner.x + (style.justify === "center" ? free / 2 : style.justify === "end" ? free : 0);
+    let x = inner.x + justifyOffset(style.justify, free);
     return items.map((item) => {
       const childStyle = item.childStyle;
       const measuredH = this.measure(item.child, item.w, textSize).h;
-      const h =
-        typeof childStyle.h === "number"
-          ? childStyle.h
-          : childStyle.h === "full" ||
-              (style.align === "stretch" &&
-                !(item.child.kind === "svg" || item.child.kind === "image"))
-            ? inner.h
-            : measuredH;
-      const y =
-        style.align === "center"
-          ? inner.y + (inner.h - h) / 2
-          : style.align === "end"
-            ? inner.y + inner.h - h
-            : inner.y;
+      const h = rowItemHeight(item.child, childStyle, style.align, inner.h, measuredH);
       const box = {
         x: x + childStyle.margin[3],
-        y: y + childStyle.margin[0],
+        y: rowItemY(style.align, inner, h) + childStyle.margin[0],
         w: item.w,
         h: Math.max(h, 0),
       };
@@ -458,21 +606,25 @@ class Resolver {
     });
   }
 
+  private columnItemWidth(
+    child: RecordedNode,
+    stretch: boolean,
+    inner: Box,
+    textSize: number,
+  ): number {
+    const childStyle = this.style(child);
+    if (typeof childStyle.w === "number") return childStyle.w;
+    if (stretch) return inner.w - childStyle.margin[1] - childStyle.margin[3];
+    return Math.min(this.measure(child, inner.w, textSize).w, inner.w);
+  }
+
   private columnBoxes(children: RecordedNode[], inner: Box, style: Style, textSize: number): Box[] {
     const items = children.map((child) => {
       const childStyle = this.style(child);
       const stretch =
         childStyle.w === "full" ||
-        (childStyle.w === undefined &&
-          style.align === "stretch" &&
-          child.kind !== "svg" &&
-          child.kind !== "image");
-      const w =
-        typeof childStyle.w === "number"
-          ? childStyle.w
-          : stretch
-            ? inner.w - childStyle.margin[1] - childStyle.margin[3]
-            : Math.min(this.measure(child, inner.w, textSize).w, inner.w);
+        (childStyle.w === undefined && style.align === "stretch" && !isAsset(child));
+      const w = this.columnItemWidth(child, stretch, inner, textSize);
       const measured = this.measure(child, w, textSize).h;
       return { child, childStyle, w, h: childStyle.h === "full" ? inner.h : measured };
     });
@@ -490,14 +642,9 @@ class Resolver {
     }
     free = Math.max(0, free);
     const spacing = style.justify === "between" && items.length > 1 ? free / (items.length - 1) : 0;
-    let y = inner.y + (style.justify === "center" ? free / 2 : style.justify === "end" ? free : 0);
+    let y = inner.y + justifyOffset(style.justify, free);
     return items.map((item) => {
-      const x =
-        style.align === "center"
-          ? inner.x + (inner.w - item.w) / 2
-          : style.align === "end"
-            ? inner.x + inner.w - item.w
-            : inner.x + item.childStyle.margin[3];
+      const x = columnItemX(style.align, inner, item.w, item.childStyle.margin[3]);
       const box = { x, y: y + item.childStyle.margin[0], w: Math.max(0, item.w), h: item.h };
       y += item.h + item.childStyle.margin[0] + item.childStyle.margin[2] + style.gapY + spacing;
       return box;
