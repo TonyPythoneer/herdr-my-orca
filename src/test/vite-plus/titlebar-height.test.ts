@@ -73,7 +73,7 @@ it("titlebar check fails unless exactly one layout is delivered", () => {
 
 it("tab padding only covers traffic lights that overlap the tab bar", () => {
   const source = readFileSync(
-    new URL(`../../../.vite/typed/mods/${APP_PREFIX}-header/main.js`, import.meta.url),
+    new URL(`../../../dist/mods/${APP_PREFIX}-header/main.js`, import.meta.url),
     "utf8",
   );
   const expression = source.match(
