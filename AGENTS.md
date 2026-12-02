@@ -29,6 +29,7 @@
 ## Verify the change
 
 - Run the applicable non-native contract, type, lint, unit and build checks. Epic source migrations run their listed tests and necessary compile checks. Inspect exact golden changes under the active configuration before accepting them.
+- Run tests and coverage with `node_modules/.bin/vp`. A global npm or Homebrew `vp` runs its bundled Vitest and cannot load `@vitest/coverage-v8`.
 - Never weaken a check or test to make CI pass.
 - Report commands, results and remaining gaps. Live native acceptance, screenshots and native benchmarks are retired. Record them as `NOT RUN`. Keep the approved readability benchmark outside routine CI.
 - Report blockers. Document maintainer-approved exceptions. Preserve user data, permissions and asset licenses.
