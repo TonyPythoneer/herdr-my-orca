@@ -24,6 +24,10 @@ export default defineConfig({
         command: "vpx src/vite-plus/tasks/discovery/ui.ts",
         cache: false,
       },
+      "ui-preview": {
+        command: "vpx src/vite-plus/tasks/preview/ui-preview.ts",
+        cache: false,
+      },
       "check:ui-ids": {
         command: "vpx src/vite-plus/tasks/check/ui-id-contract.ts --strict",
         cache: false,
