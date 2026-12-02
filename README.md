@@ -38,4 +38,6 @@ in `src/config/definitions/app.ts`.
 Use `vp run discovery find <term>` and related discovery commands to inspect source on demand. `vp run discovery preview` renders every panel and the menus, popups and dialogs they open into an offline SVG gallery at `artifacts/ui-preview/index.html`, with switchable component names, declared sizes and events; it is a sketch from source, not a native rendering.
 Native UI validation remains a separate CI workflow.
 
+For a preview handoff, copy the component's **交接連結** or give the next agent the view and UI ID from `artifacts/ui-preview/catalog.json`. Run `vp run discovery where '<UI ID>'` to find the current source and tests. After a source symbol rename, regenerate the gallery. The link resolves in the same view as long as the UI ID stays unique there. For a component without a unique UI ID, use its parent or view link and include the source path, current symbol, and parent chain.
+
 Run observer-only tests with `vp run test:native-ui-observer`. The opt-in native capture task is `vp run test:native-ui-e2e --target . --out /tmp/herdr-ui-snapshot --local`.

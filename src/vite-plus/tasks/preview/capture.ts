@@ -52,6 +52,7 @@ type Opened = { request: OverlayRequest; opener: RecordedNode; event: RecordedEv
 
 const ROOT_LAYOUT = ORCA_LAYOUT as unknown as LayoutDef;
 const MAIN_STACK = "main-content";
+const NATIVE_TERMINAL_LIMIT = "host terminal content is native-only";
 const DISPATCHED = new Set([
   "on_click",
   "on_mouse_down",
@@ -330,6 +331,7 @@ export class PreviewCapture {
       const target = this.slotMod(def);
       const mounted = target ? await this.mount(target.mod, target.props, active, shared) : null;
       for (const limit of mounted?.limits ?? []) limits.push(`${def.id}: ${limit}`);
+      if (def.content?.pane) limits.push(`${def.id}: ${NATIVE_TERMINAL_LIMIT}`);
       const slot = this.wrapSlot(def, mounted, box);
       appNode.children.push(slot.node);
       children.push(slot);
@@ -382,10 +384,7 @@ export class PreviewCapture {
           : mounted.limits.length || def.content?.pane
             ? "partial"
             : "complete",
-        limits: [
-          ...mounted.limits,
-          ...(def.content?.pane ? ["host terminal content is native-only"] : []),
-        ],
+        limits: [...mounted.limits, ...(def.content?.pane ? [NATIVE_TERMINAL_LIMIT] : [])],
       });
       if (mounted.root) surfaces.push(...(await this.surfacesFrom(mounted, id, active, seen, 0)));
     }
