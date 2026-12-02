@@ -36,7 +36,6 @@ Before edits, use `vp run discovery` subcommands such as `find button`, `where <
 
 ## Verification
 
-- Native (`native-*`, UI E2E, screenshots, benchmarks) is separate acceptance, not development prerequisite. Missing native infrastructure MUST NOT stop/defer/reduce work or trigger human intervention alone. Continue independent work; only actual dependencies/demonstrated failures block affected tasks. Record native unavailable as NOT RUN, never PASSED. Use designated native CI when available; fix evidenced failures. Never weaken/remove/bypass native checks or compatibility.
-- Native UI observer source lives in `src/test/native-ui-e2e/`; use `vp run test:native-ui-observer` for its non-native logic tests and `vp run test:native-ui-e2e` only for opt-in real-app capture.
+- Native (`native-*`, UI E2E, screenshots, benchmarks) acceptance was retired by owner decision (2026-12-02); record native checks as NOT RUN, never PASSED.
 - Epic source-migration tasks run only their listed tests and necessary compile checks. Do not run live Herdr/native UI, screenshots, manual visual or interactive verification as a development gate; record them as NOT RUN.
 - Complete all available non-native checks: relevant dependency/naming/config/ID/native-reuse, types, lint, unit/logic tests, architecture/config, build. Use existing narrow checks; no unrelated compiler/heavy routine benchmark. Run available native behavior checks. Report exact commands/results, unverified behavior and remaining work; no completion without required non-native verification. Preserve approved before/after AI readability benchmark outside routine CI. No unauthorized publication/merge.

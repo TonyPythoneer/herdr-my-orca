@@ -56,52 +56,12 @@ export default defineConfig({
         command: "python3 -I src/test/vite-plus/litellm-quickstart-test.py",
         cache: false,
       },
-      "test:native-ui-e2e": {
-        command: "python3 src/test/native-ui-e2e/capture.py",
-        cache: false,
-      },
-      "test:native-ui-observer": {
-        command: "python3 -m unittest discover -s src/test/native-ui-e2e -p 'test_*.py'",
-        cache: false,
-      },
       "test:litellm-remote-health": {
         command: "python3 -I src/test/vite-plus/litellm-remote-health-test.py",
         cache: false,
       },
-      "test:benchmark-pages": {
-        command: "python3 -I src/test/benchmark/benchmark-pages-test.py",
-        cache: false,
-      },
-      "benchmark:compare": {
-        command: "python3 src/test/benchmark/benchmark-compare.py",
-        cache: false,
-      },
-      "benchmark:diagnostics": {
-        command: "python3 src/test/benchmark/benchmark-diagnostics.py",
-        cache: false,
-      },
       "benchmark:git-status": {
         command: "python3 src/test/benchmark/benchmark-git-status.py",
-        cache: false,
-      },
-      "benchmark:pages": {
-        command: "python3 src/test/benchmark/benchmark-pages.py",
-        cache: false,
-      },
-      "benchmark:report": {
-        command: "python3 src/test/benchmark/benchmark-report.py",
-        cache: false,
-      },
-      "benchmark:resources": {
-        command: "python3 src/test/benchmark/benchmark-resources.py",
-        cache: false,
-      },
-      "benchmark:perf-spaces": {
-        command: "python3 src/test/benchmark/perf-spaces.py",
-        cache: false,
-      },
-      "benchmark:perf-spaces-virtual": {
-        command: "python3 src/test/benchmark/perf-spaces-virtual.py",
         cache: false,
       },
     },
