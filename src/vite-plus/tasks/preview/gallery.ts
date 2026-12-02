@@ -1,4 +1,4 @@
-import { APP_DEFAULT } from "../../../config/definitions/app.js";
+import { APP_PREFIX } from "../../../config/definitions/app.js";
 import {
   LAYOUT__AGENT_SETTINGS_PAGE_ID,
   LAYOUT__LEFT_SIDEBAR_PROJECTS_ID,
@@ -549,7 +549,7 @@ export function galleryHtml(entries: GalleryEntry[]): string {
 <title>Herdr UI Preview</title>
 <style>${STYLE}</style>
 </head>
-<body data-default-entry="app/${LAYOUT__AGENT_SETTINGS_PAGE_ID}" data-default-slot="${LAYOUT__LEFT_SIDEBAR_PROJECTS_ID}" data-product-prefix="${APP_DEFAULT.app_prefix}-">
+<body data-default-entry="app/${LAYOUT__AGENT_SETTINGS_PAGE_ID}" data-default-slot="${LAYOUT__LEFT_SIDEBAR_PROJECTS_ID}" data-product-prefix="${APP_PREFIX}-">
 <nav aria-label="預覽畫面">
   <div class="brand"><p>Herdr</p><h1>UI Preview</h1></div>
   <div class="groups" id="groups" role="group" aria-label="畫面分類"></div>
