@@ -86,7 +86,16 @@ function asContext(value: unknown): Context {
   return value as Context;
 }
 
+let activeScope: Scope | undefined;
+let modulePromise: Promise<MainModule> | undefined;
+
+const currentScope = (): Scope => {
+  if (!activeScope) throw new Error("source-control scope not set");
+  return activeScope;
+};
+
 async function loadChanges(scope: Scope): Promise<MainModule> {
+  activeScope = scope;
   vi.doMock("gpui-kit", () => ({
     View: class {},
     div: factory("div"),
@@ -96,36 +105,44 @@ async function loadChanges(scope: Scope): Promise<MainModule> {
     v_flex: factory("v_flex"),
     h_flex: factory("h_flex"),
     Button: { new: (id: string) => factory("Button")().id(id) },
-    TextareaState: scope.TextareaState,
+    TextareaState: { new: (...args: unknown[]) => currentScope().TextareaState.new(...args) },
     Textarea: builder("Textarea"),
     Input: builder("Input"),
-    InputState: scope.InputState,
+    InputState: { new: (...args: unknown[]) => currentScope().InputState.new(...args) },
   }));
   vi.doMock("herdr", () => ({
-    spaces: () => scope.spaces(),
-    theme: () => scope.theme(),
-    focused: () => scope.focused(),
-    panes: () => scope.panes(),
-    shared: (key: string) => scope.shared(key),
-    setShared: (key: string, value: unknown) => scope.setShared(key, value),
-    window: scope.window,
-    run: (name: string, args?: unknown) => scope.run(name, args),
-    props: () => scope.props(),
-    openOverlay: (spec: unknown) => scope.openOverlay(spec),
-    closeOverlay: (id: unknown) => scope.closeOverlay(id),
-    nextCommand: () => scope.nextCommand(),
-    watchFolder: (root: string) => scope.watchFolder(root),
-    exec: (cmd: string, args: string[], options?: unknown) => scope.exec(cmd, args, options),
+    spaces: () => currentScope().spaces(),
+    theme: () => currentScope().theme(),
+    focused: () => currentScope().focused(),
+    panes: () => currentScope().panes(),
+    shared: (key: string) => currentScope().shared(key),
+    setShared: (key: string, value: unknown) => currentScope().setShared(key, value),
+    window: {
+      open_dialog: (fn: () => unknown) => currentScope().window.open_dialog(fn),
+      close_dialog: () => currentScope().window.close_dialog(),
+    },
+    run: (name: string, args?: unknown) => currentScope().run(name, args),
+    props: () => currentScope().props(),
+    openOverlay: (spec: unknown) => currentScope().openOverlay(spec),
+    closeOverlay: (id: unknown) => currentScope().closeOverlay(id),
+    nextCommand: () => currentScope().nextCommand(),
+    watchFolder: (root: string) => currentScope().watchFolder(root),
+    exec: (cmd: string, args: string[], options?: unknown) =>
+      currentScope().exec(cmd, args, options),
   }));
   vi.doMock("../../../../services/desktop/clip.js", () => ({
-    copyText: (text: unknown, cx?: unknown) => scope.copyText(text, cx),
-    reveal: (path: string, flag: boolean) => scope.reveal(path, flag),
+    copyText: (text: unknown, cx?: unknown) => currentScope().copyText(text, cx),
+    reveal: (path: string, flag: boolean) => currentScope().reveal(path, flag),
   }));
   vi.doMock("../../../../declarative-ui/definitions/right-sidebar/right-sidebar-motion.js", () => ({
-    rightSidebarFrame: (inner: unknown) => scope.rightSidebarFrame(inner),
+    rightSidebarFrame: (inner: unknown) => currentScope().rightSidebarFrame(inner),
   }));
-  vi.resetModules();
-  return import("../../../../declarative-ui/definitions/source-control/native-source-control.js");
+  if (!modulePromise) {
+    vi.resetModules();
+    modulePromise =
+      import("../../../../declarative-ui/definitions/source-control/native-source-control.js");
+  }
+  return modulePromise;
 }
 
 const FILES: Entry[] = [
