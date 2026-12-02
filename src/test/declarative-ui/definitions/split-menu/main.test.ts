@@ -190,7 +190,7 @@ function canonical(value: unknown): unknown {
 
 function hash(value: unknown): string {
   return createHash("sha1")
-    .update(JSON.stringify(canonical(plain(value))))
+    .update(JSON.stringify(canonical(JSON.parse(JSON.stringify(plain(value))))))
     .digest("hex");
 }
 

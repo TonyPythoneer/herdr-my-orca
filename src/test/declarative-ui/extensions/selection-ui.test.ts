@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../../config/definitions/app.js";
 import { describe, expect, it } from "vite-plus/test";
 import { callsOf } from "../../stubs/gpui-kit";
 import {
@@ -45,7 +46,7 @@ describe("selection UI builders", () => {
     expect(calls.find(([name]) => name === "bg")?.[1]).toEqual([theme.accent]);
     expect(calls.find(([name]) => name === "child")?.[1][0]).toMatchObject({
       name: "svg",
-      args: ["mods/orca-assets/check.svg"],
+      args: [`mods/${APP_PREFIX}-assets/check.svg`],
     });
   });
 

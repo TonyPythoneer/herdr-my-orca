@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../../config/definitions/app.js";
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
@@ -17,7 +18,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { mutateFile } from "../../../services/files/file-mutation.js";
 
 test("file actions reject escapes and collisions without modifying files", async () => {
-  const temp = mkdtempSync(join(tmpdir(), "orca-mutate-"));
+  const temp = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-mutate-`));
   try {
     const root = join(temp, "workspace"),
       outside = join(temp, "outside");
@@ -136,7 +137,7 @@ test("file actions reject escapes and collisions without modifying files", async
 });
 
 test("concurrent duplicates never overwrite existing copies", async () => {
-  const root = mkdtempSync(join(tmpdir(), "orca-copy-"));
+  const root = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-copy-`));
   try {
     writeFileSync(join(root, "file.txt"), "source");
     writeFileSync(join(root, "file copy.txt"), "existing");
@@ -167,7 +168,7 @@ test("concurrent duplicates never overwrite existing copies", async () => {
 });
 
 test("a competing file created immediately before exclusive open is not removed", async () => {
-  const root = mkdtempSync(join(tmpdir(), "orca-copy-race-"));
+  const root = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-copy-race-`));
   try {
     writeFileSync(join(root, "file.txt"), "source");
     const loc = { cwd: root, on: null, space: "space" };

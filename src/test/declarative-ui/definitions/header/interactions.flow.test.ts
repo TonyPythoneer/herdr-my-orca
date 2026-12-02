@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../../../config/definitions/app.js";
 import { afterEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import type { AsyncContext } from "gpui-kit";
@@ -492,7 +493,7 @@ test("a pinned tab asks before closing, an unpinned one closes at once", () => {
     [
       "openOverlay",
       {
-        mod: "orca-header",
+        mod: `${APP_PREFIX}-header`,
         kind: "dialog",
         modal: true,
         width: 384,
@@ -698,7 +699,7 @@ test("a tab's hover, middle click, right click, close and collapse buttons act o
     [
       "openOverlay",
       {
-        mod: "orca-context-menu",
+        mod: `${APP_PREFIX}-context-menu`,
         kind: "popup",
         width: 272,
         props: { tab: "tab", target: { id: "a", space: "s1" } },
@@ -824,11 +825,11 @@ test("pressing a tab and dragging down hands over to a drop overlay and the poll
     tabBar: { x: 259, y: 0, width: 591, height: 776, tabBarHeight: 36 },
   };
   assert.deepEqual(w.log.slice(0, 2), [
-    ["setShared", "orca-header.drop", record],
+    ["setShared", `${APP_PREFIX}-header.drop`, record],
     [
       "openOverlay",
       {
-        mod: "orca-header",
+        mod: `${APP_PREFIX}-header`,
         kind: "popup",
         frame: "none",
         at: { x: 259, y: 36 },
@@ -840,19 +841,19 @@ test("pressing a tab and dragging down hands over to a drop overlay and the poll
   ]);
   assert.deepEqual(w.log[2], [
     "setShared",
-    "orca-header.drop",
+    `${APP_PREFIX}-header.drop`,
     { ...record, overlay: "overlay-1" },
   ]);
   assert.equal(notified(w, "handler"), 1);
   const poll = w.timers.find((timer) => timer.ms === 16) as Timer;
   pointer.at = { x: 300, y: 400 };
   poll.fn(w.hcx);
-  assert.equal((w.shared["orca-header.drop"] as { zone: string }).zone, "left");
+  assert.equal((w.shared[`${APP_PREFIX}-header.drop`] as { zone: string }).zone, "left");
   w.log.length = 0;
   for (let tick = 0; tick < 20; tick++) poll.fn(w.hcx);
   assert.equal(poll.cancelled, true);
   assert.deepEqual(w.log, [
-    ["setShared", "orca-header.drop", null],
+    ["setShared", `${APP_PREFIX}-header.drop`, null],
     ["closeOverlay", "overlay-1"],
     ["run", "terminal.park", { terminal: "tty-p2" }],
   ]);
@@ -891,7 +892,10 @@ test("the poll waits for a pointer outside the right sidebar, stops without a re
     w.log.some((entry) => entry[0] === "closeOverlay"),
     false,
   );
-  w.shared["orca-header.drop"] = { ...(w.shared["orca-header.drop"] as object), released: "up" };
+  w.shared[`${APP_PREFIX}-header.drop`] = {
+    ...(w.shared[`${APP_PREFIX}-header.drop`] as object),
+    released: "up",
+  };
   w.log.length = 0;
   poll.fn(w.hcx);
   assert.deepEqual(w.runLog(), [["terminal.park", { terminal: "tty-p1" }]]);
@@ -930,11 +934,11 @@ test("a split drop parks the terminal, keeps it beside the active tab and swaps 
     keepResult: { pane: "new" },
   });
   const every = () => w.timers.filter((timer) => timer.ms === 16 && !timer.cancelled);
-  w.shared["orca-header.action"] = { kind: "move-tab-split", tab: "b", direction: "left" };
+  w.shared[`${APP_PREFIX}-header.action`] = { kind: "move-tab-split", tab: "b", direction: "left" };
   w.log.length = 0;
   w.render();
   assert.deepEqual(w.log.slice(0, 2), [
-    ["setShared", "orca-header.action", null],
+    ["setShared", `${APP_PREFIX}-header.action`, null],
     ["run", "terminal.park", { terminal: "tty-p2" }],
   ]);
   const keep = every()[0];
@@ -958,28 +962,36 @@ test("dropping a group's only tab on its own right sidebar does nothing", () => 
     panes: [pane("p1", "a", { focused: true })],
     spaces: [{ id: "s1", active: true, tabs: [tab("a", { active: true })] }],
   });
-  w.shared["orca-header.action"] = { kind: "move-tab-split", tab: "a", direction: "left" };
+  w.shared[`${APP_PREFIX}-header.action`] = { kind: "move-tab-split", tab: "a", direction: "left" };
   w.render();
   assert.deepEqual(w.calls("terminal.park"), []);
 });
 
 test("a split drop gives up when the park never finishes and skips the swap for right and down", () => {
   const w = setup({ panes: [pane("p1", "a", { focused: true }), pane("p2", "b")] });
-  w.shared["orca-header.action"] = { kind: "move-tab-split", tab: "b", direction: "up" };
+  w.shared[`${APP_PREFIX}-header.action`] = { kind: "move-tab-split", tab: "b", direction: "up" };
   w.render();
   const keep = w.timers.find((timer) => timer.ms === 16) as Timer;
   for (let tick = 0; tick < 60; tick++) keep.fn(w.hcx);
   assert.equal(keep.cancelled, true);
   assert.deepEqual(w.calls("terminal.keep"), []);
   const down = setup({ panes: [pane("p1", "a", { focused: true }), pane("p2", "b")] });
-  down.shared["orca-header.action"] = { kind: "move-tab-split", tab: "b", direction: "down" };
+  down.shared[`${APP_PREFIX}-header.action`] = {
+    kind: "move-tab-split",
+    tab: "b",
+    direction: "down",
+  };
   down.render();
   down.panes.splice(1, 1);
   (down.timers.find((timer) => timer.ms === 16) as Timer).fn(down.hcx);
   assert.deepEqual(down.calls("terminal.keep"), [{ terminal: "tty-p2", place: "down" }]);
   assert.equal(down.timers.filter((timer) => timer.ms === 16).length, 1, "no swap timer");
   const unknown = setup({ panes: [] });
-  unknown.shared["orca-header.action"] = { kind: "move-tab-split", tab: "zzz", direction: "left" };
+  unknown.shared[`${APP_PREFIX}-header.action`] = {
+    kind: "move-tab-split",
+    tab: "zzz",
+    direction: "left",
+  };
   unknown.render();
   assert.deepEqual(
     unknown.runLog().filter(([command]) => command === "terminal.park"),
@@ -989,7 +1001,7 @@ test("a split drop gives up when the park never finishes and skips the swap for 
 
 test("swap without a named pane finds the terminal's pane and gives up when it never mounts", () => {
   const w = setup({ panes: [pane("p1", "a", { focused: true }), pane("p2", "b")] });
-  w.shared["orca-header.action"] = { kind: "move-tab-split", tab: "b", direction: "up" };
+  w.shared[`${APP_PREFIX}-header.action`] = { kind: "move-tab-split", tab: "b", direction: "up" };
   w.render();
   w.panes.splice(1, 1);
   (w.timers.find((timer) => timer.ms === 16) as Timer).fn(w.hcx);
@@ -1000,7 +1012,11 @@ test("swap without a named pane finds the terminal's pane and gives up when it n
   assert.equal(swap.cancelled, true);
   assert.deepEqual(w.calls("pane.swap"), []);
   const found = setup({ panes: [pane("p1", "a", { focused: true }), pane("p2", "b")] });
-  found.shared["orca-header.action"] = { kind: "move-tab-split", tab: "b", direction: "up" };
+  found.shared[`${APP_PREFIX}-header.action`] = {
+    kind: "move-tab-split",
+    tab: "b",
+    direction: "up",
+  };
   found.render();
   found.panes.splice(1, 1);
   (found.timers.find((timer) => timer.ms === 16) as Timer).fn(found.hcx);
@@ -1011,11 +1027,11 @@ test("swap without a named pane finds the terminal's pane and gives up when it n
 
 test("a pane dragged out of a split becomes its own tab once it has been parked", () => {
   const w = setup({ panes: [pane("p1", "a", { focused: true }), pane("p2", "a")] });
-  w.shared["orca-header.action"] = { kind: "unsplit-to-tab", pane: "p2" };
+  w.shared[`${APP_PREFIX}-header.action`] = { kind: "unsplit-to-tab", pane: "p2" };
   w.log.length = 0;
   w.render();
   assert.deepEqual(w.log.slice(0, 2), [
-    ["setShared", "orca-header.action", null],
+    ["setShared", `${APP_PREFIX}-header.action`, null],
     ["run", "terminal.park", { terminal: "tty-p2" }],
   ]);
   const keep = w.timers.find((timer) => timer.ms === 16) as Timer;
@@ -1025,20 +1041,20 @@ test("a pane dragged out of a split becomes its own tab once it has been parked"
   keep.fn(w.hcx);
   assert.deepEqual(w.calls("terminal.keep"), [{ terminal: "tty-p2", place: "tab" }]);
   const stuck = setup({ panes: [pane("p1", "a"), pane("p2", "a")] });
-  stuck.shared["orca-header.action"] = { kind: "unsplit-to-tab", terminal: "tty-p1" };
+  stuck.shared[`${APP_PREFIX}-header.action`] = { kind: "unsplit-to-tab", terminal: "tty-p1" };
   stuck.render();
   const retry = stuck.timers.find((timer) => timer.ms === 16) as Timer;
   for (let tick = 0; tick < 60; tick++) retry.fn(stuck.hcx);
   assert.equal(retry.cancelled, true);
   const nothing = setup({ panes: [] });
-  nothing.shared["orca-header.action"] = { kind: "unsplit-to-tab", pane: "ghost" };
+  nothing.shared[`${APP_PREFIX}-header.action`] = { kind: "unsplit-to-tab", pane: "ghost" };
   nothing.render();
   assert.deepEqual(
     nothing.runLog().filter(([command]) => command === "terminal.park"),
     [],
   );
   const other = setup();
-  other.shared["orca-header.action"] = { kind: "unknown" };
+  other.shared[`${APP_PREFIX}-header.action`] = { kind: "unknown" };
   other.render();
   assert.deepEqual(
     other.runLog().filter(([command]) => command === "terminal.park"),
@@ -1048,23 +1064,23 @@ test("a pane dragged out of a split becomes its own tab once it has been parked"
 
 test("a pane drag released over the tabBar unsplits it; any other release clears the press", () => {
   const w = setup({ panes: [pane("p1", "a"), pane("p2", "a")] });
-  w.shared["orca-header.pane-drag"] = { active: true, terminal: "tty-p2", pane: "p2" };
+  w.shared[`${APP_PREFIX}-header.pane-drag`] = { active: true, terminal: "tty-p2", pane: "p2" };
   const tabBar = w.render();
   w.log.length = 0;
   handler(tabBar, "on_mouse_up", "left")({}, w.hcx);
   assert.deepEqual(w.log.slice(0, 2), [
-    ["setShared", "orca-header.pane-drag", null],
+    ["setShared", `${APP_PREFIX}-header.pane-drag`, null],
     ["run", "terminal.park", { terminal: "tty-p2" }],
   ]);
   assert.equal(notified(w, "handler"), 1);
   Object.assign(w.view, { pressedTabIndex: 1, dropTargetTabId: "b", dropTargetSide: "left" });
-  w.shared["orca-header.drop"] = { tab: "a", overlay: "ov" };
+  w.shared[`${APP_PREFIX}-header.drop`] = { tab: "a", overlay: "ov" };
   const again = w.render();
   w.log.length = 0;
   handler(again, "on_mouse_up", "left")({}, w.hcx);
   assert.deepEqual(w.log, [
     ["closeOverlay", "ov"],
-    ["setShared", "orca-header.drop", null],
+    ["setShared", `${APP_PREFIX}-header.drop`, null],
     ["notify", "handler"],
   ]);
   assert.deepEqual(
@@ -1091,14 +1107,14 @@ test("the drop overlay follows the pointer, takes the release and closes on esca
   const w = setup({
     props: { drop: true, overlay: "ov" },
     initProps: { drop: true },
-    shared: { "orca-header.drop": record },
+    shared: { [`${APP_PREFIX}-header.drop`]: record },
   });
   assert.equal(w.view.isDropOverlay, true);
   const [alive, follow] = w.timers as [Timer, Timer];
   assert.deepEqual([alive.ms, alive.after, follow.ms], [300, true, 16]);
   alive.fn(w.hcx);
   assert.equal(notified(w, "handler"), 1);
-  w.shared["orca-header.drop"] = { ...record, zone: "up" };
+  w.shared[`${APP_PREFIX}-header.drop`] = { ...record, zone: "up" };
   follow.fn(w.hcx);
   follow.fn(w.hcx);
   assert.equal(w.view.zone, "up");
@@ -1108,7 +1124,7 @@ test("the drop overlay follows the pointer, takes the release and closes on esca
   assert.equal(w.view.zone, null);
   follow.fn(w.hcx);
   assert.equal(notified(w, "handler"), 3);
-  w.shared["orca-header.drop"] = { ...record, zone: "left" };
+  w.shared[`${APP_PREFIX}-header.drop`] = { ...record, zone: "left" };
   const overlay = byId(w.render(), "header--tab-drag-drop-target-a");
   w.log.length = 0;
   handler(overlay, "on_mouse_down", "left")({}, w.hcx);
@@ -1123,13 +1139,13 @@ test("the drop overlay follows the pointer, takes the release and closes on esca
   w.view.zone = "left";
   handler(overlay, "on_mouse_up", "left")({ position: { x: 150, y: 300 } }, w.hcx);
   assert.deepEqual(w.log, [
-    ["setShared", "orca-header.drop", { ...record, zone: "left", released: "left" }],
+    ["setShared", `${APP_PREFIX}-header.drop`, { ...record, zone: "left", released: "left" }],
   ]);
   w.log.length = 0;
   w.view.zone = null;
   handler(overlay, "on_mouse_up", "left")({ position: { x: 150, y: 300 } }, w.hcx);
   assert.deepEqual(w.log, [
-    ["setShared", "orca-header.drop", null],
+    ["setShared", `${APP_PREFIX}-header.drop`, null],
     ["closeOverlay", "ov"],
   ]);
   w.log.length = 0;
@@ -1137,7 +1153,7 @@ test("the drop overlay follows the pointer, takes the release and closes on esca
   assert.deepEqual(w.log, []);
   handler(overlay, "on_key_down")({ key: "escape" }, w.hcx);
   assert.deepEqual(w.log, [
-    ["setShared", "orca-header.drop", null],
+    ["setShared", `${APP_PREFIX}-header.drop`, null],
     ["closeOverlay", "ov"],
     ["notify", "handler"],
   ]);
@@ -1152,7 +1168,7 @@ test("the drop overlay measures the tabBar from the layout when the record has n
   const w = setup({
     props: { drop: true, overlay: "ov" },
     initProps: { drop: true },
-    shared: { "orca-header.drop": record },
+    shared: { [`${APP_PREFIX}-header.drop`]: record },
     layout: { children: [{ id: "header-tab-bar", size: { px: 40 } }] },
   });
   handler(byId(w.render(), "header--tab-drag-drop-target-a"), "on_mouse_move")(
@@ -1168,7 +1184,7 @@ test("the drop overlay measures the tabBar from the layout when the record has n
   const fallback = setup({
     props: { drop: true, overlay: "ov" },
     initProps: { drop: true },
-    shared: { "orca-header.drop": record },
+    shared: { [`${APP_PREFIX}-header.drop`]: record },
     layout: { children: [] },
   });
   handler(byId(fallback.render(), "header--tab-drag-drop-target-a"), "on_mouse_move")(
@@ -1238,7 +1254,13 @@ test("the header's buttons act on the sidebar, the right sidebar, the new-tab me
   assert.deepEqual(w.log, [
     [
       "openOverlay",
-      { mod: "orca-new-tab-menu", kind: "popup", frame: "none", width: 288, at: "pointer" },
+      {
+        mod: `${APP_PREFIX}-new-tab-menu`,
+        kind: "popup",
+        frame: "none",
+        width: 288,
+        at: "pointer",
+      },
     ],
   ]);
   const pointer = viewport();

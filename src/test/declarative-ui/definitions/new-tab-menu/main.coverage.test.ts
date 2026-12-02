@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../../../config/definitions/app.js";
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import { InputState } from "gpui-base";
@@ -114,7 +115,7 @@ vi.mock("herdr", async (importOriginal) => {
 });
 
 const globals = globalThis as Globals;
-const AGENT_LAUNCH_OPTIONS_SHARED_KEY = "orca-agent-launch-options";
+const AGENT_LAUNCH_OPTIONS_SHARED_KEY = `${APP_PREFIX}-agent-launch-options`;
 const MODELS_KEY = "new-menu.models.v1";
 const T = {} as never;
 
@@ -318,7 +319,7 @@ function checkAnswers(stdout: string): void {
 }
 
 function hintFor(keys: string, platform: "linux" | "macos" = "linux"): string {
-  host.keys = [{ section: "global", action: "orca-header.new-tab", keys }];
+  host.keys = [{ section: "global", action: `${APP_PREFIX}-header.new-tab`, keys }];
   globals.__herdrWindow = () => ({ platform });
   return new NewTabMenu().createRows()[0].hint ?? "";
 }
@@ -469,7 +470,7 @@ test("the New Terminal hint spells each shortcut for the host platform", () => {
 
 test("hovering New Terminal shows its tip with the shortcut as keycaps, and leaving hides it", () => {
   const { cx } = context();
-  host.keys = [{ section: "global", action: "orca-header.new-tab", keys: "ctrl-shift-t" }];
+  host.keys = [{ section: "global", action: `${APP_PREFIX}-header.new-tab`, keys: "ctrl-shift-t" }];
   const menu = readyMenu([]);
   listener<Listener>(byId(palette(menu), NEW_TAB_MENU__NEW_TERMINAL_TAB_ID), "on_hover")(true, cx);
   assert.equal(menu.tipHot, "new-terminal");
@@ -510,11 +511,11 @@ test("agent icons: tinted program icons are svg, plain ones images, and each pal
   ]);
   menu.freebuff = true;
   assert.deepEqual(iconSources(palette(menu)), [
-    ["svg", "mods/orca-assets/square-terminal--agent-flyout.svg"],
+    ["svg", `mods/${APP_PREFIX}-assets/square-terminal--agent-flyout.svg`],
     ["svg", "claude.svg"],
     ["image", "gemini.png"],
-    ["image", "mods/orca-assets/freebuff--tab-dropdown.png"],
-    ["svg", "mods/orca-assets/bot.svg"],
+    ["image", `mods/${APP_PREFIX}-assets/freebuff--tab-dropdown.png`],
+    ["svg", `mods/${APP_PREFIX}-assets/bot.svg`],
   ]);
 });
 
@@ -588,7 +589,7 @@ test("moving onto a configurable agent opens its popup beside the bar, and movin
   assert.equal(menu.hoverAgent, claude);
   assert.deepEqual(overlays, [
     {
-      mod: "orca-agent-launch-options",
+      mod: `${APP_PREFIX}-agent-launch-options`,
       kind: "window",
       width: 480,
       at: { x: 8, y: 97 },

@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../../../config/definitions/app.js";
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
 import { callsOf } from "../../../stubs/gpui-kit";
@@ -240,7 +241,10 @@ test("the overlay prop reaches closeOverlay as given, including when it is absen
   nav.act({ kind: "action", command: "refresh" }, asContext(cx));
 
   assert.deepEqual(closed, [5, undefined, 7, undefined]);
-  assert.deepEqual(ran, [["orca-sidebar-projects.refresh"], ["orca-sidebar-projects.refresh"]]);
+  assert.deepEqual(ran, [
+    [`${APP_PREFIX}-sidebar-projects.refresh`],
+    [`${APP_PREFIX}-sidebar-projects.refresh`],
+  ]);
 });
 
 test("git cache entries with a non-string repo or name reach the projects page as given", () => {

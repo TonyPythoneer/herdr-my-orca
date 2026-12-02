@@ -1,5 +1,7 @@
 # Compliant Declarative UI Architecture walkthrough
 
+> Historical evidence recorded 2026-12-01. Legacy paths named below (`mods/`, `layouts/`, `themes/`, `orca-ui/`, `src/tooling/`, `tools/vite-plus-pilot/`) were removed or relocated later; current delivery is described in [source-driven delivery contract](source-driven-delivery-contract.md).
+
 The Agent Launch Options pilot supports typed TypeScript composition with the existing native renderers. It does not justify converting this row or introducing a generator. The direct candidate added 17 implementation lines and 287 bytes per delivered copy of the shared view. AOT reproduced the baseline payload exactly and required two additional maintained source files. Use the pilot as the verification model for a more repetitive candidate. [Architecture decision](compliant-declarative-ui-architecture.md) · [Implementation Epic](epic-management/2026-12-01-compliant-declarative-ui-architecture/epic-entry.md)
 
 ## Baseline and source inventory

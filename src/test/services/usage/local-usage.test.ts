@@ -1,3 +1,4 @@
+import { APP_NAME } from "../../../config/definitions/app.js";
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { execFile, execFileSync } from "node:child_process";
@@ -87,7 +88,7 @@ test("parseClaudeStatusLine reads the 5h and weekly windows", () => {
   assert.equal(reading.buckets[0].resetTime, new Date(resets * 1000).toISOString());
 });
 
-test("parseClaudeStatusLine accepts utilization, like Orca tolerates schema drift", () => {
+test(`parseClaudeStatusLine accepts utilization, like ${APP_NAME} tolerates schema drift`, () => {
   const reading = parseClaudeStatusLine({ five_hour: { utilization: 88 } });
   assert.ok(reading);
   assert.deepEqual(

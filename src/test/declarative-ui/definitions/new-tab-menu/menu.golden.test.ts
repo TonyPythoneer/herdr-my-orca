@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../../../config/definitions/app.js";
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -166,7 +167,9 @@ vi.mock("herdr", () => {
     input: "in",
     hover: "hv",
   };
-  const keys = [{ section: "global", action: "orca-header.new-tab", keys: "ctrl-shift-t" }];
+  const keys = [
+    { section: "global", action: `${APP_PREFIX}-header.new-tab`, keys: "ctrl-shift-t" },
+  ];
   const runExec = async (command: string, args?: string[]) => {
     const w = rig.current();
     rig.log("exec", command, args);
@@ -239,16 +242,16 @@ const withoutAddedIds = (x: unknown): unknown => {
 };
 const sha = (x: unknown): string =>
   createHash("sha1")
-    .update(JSON.stringify(canon(withoutAddedIds(x))))
+    .update(JSON.stringify(canon(JSON.parse(JSON.stringify(withoutAddedIds(x))))))
     .digest("hex");
 const digest = (x: unknown): string => sha(plain(x));
 const LEGACY_MOD_IDS = new Map([
-  ["orca-agent-launch-options", "orca-agent-flyout"],
-  ["orca-new-tab-menu", "orca-tab-dropdown"],
-  ["orca-bottom-navigation", "orca-status-footer"],
-  ["orca-bottom-status-bar", "orca-status-bar"],
-  ["orca-floating-workspace", "orca-float-workspace"],
-  ["orca-welcome-page", "orca-landing"],
+  [`${APP_PREFIX}-agent-launch-options`, "orca-agent-flyout"],
+  [`${APP_PREFIX}-new-tab-menu`, `${APP_PREFIX}-tab-dropdown`],
+  [`${APP_PREFIX}-bottom-navigation`, `${APP_PREFIX}-status-footer`],
+  [`${APP_PREFIX}-bottom-status-bar`, `${APP_PREFIX}-status-bar`],
+  [`${APP_PREFIX}-floating-workspace`, `${APP_PREFIX}-float-workspace`],
+  [`${APP_PREFIX}-welcome-page`, `${APP_PREFIX}-landing`],
 ]);
 const legacyModIds = (value: unknown): unknown => {
   if (typeof value === "string") {
@@ -830,7 +833,7 @@ test("crossing onto a non-agent action drops the open agent popup", async () => 
   assert.ok(move);
   move({ local_position: { x: 1, y: 1 }, bounds: {} }, w.cx);
   assert.equal(w.menu.hoverAgent, null);
-  assert.deepEqual(plain(log.at(-1)), ["setShared", "orca-agent-launch-options", null]);
+  assert.deepEqual(plain(log.at(-1)), ["setShared", `${APP_PREFIX}-agent-launch-options`, null]);
 });
 
 test("the parent outside capture handler preserves the popup while it is active", async () => {
@@ -847,10 +850,13 @@ test("the parent outside capture handler preserves the popup while it is active"
     log.some(([kind]) => kind === "closeOverlay"),
     false,
   );
-  assert.deepEqual(w.shared.get("orca-agent-launch-options"), { id: "pop1", key: "claude" });
+  assert.deepEqual(w.shared.get(`${APP_PREFIX}-agent-launch-options`), {
+    id: "pop1",
+    key: "claude",
+  });
 });
 
-test("the flyout opens through the orca-agent-launch-options popup and swaps for another agent", async () => {
+test(`the flyout opens through the ${APP_PREFIX}-agent-launch-options popup and swaps for another agent`, async () => {
   const log: Effects = [];
   const w = await opened(HOSTS["local, fresh inventory, freebuff on"], log);
   const claude = w.menu.catalog.state.agents?.find((a) => a.key === "claude") as AgentRow;
@@ -861,10 +867,10 @@ test("the flyout opens through the orca-agent-launch-options popup and swaps for
   w.menu.hoverConfig(codex, false, false);
   w.menu.closeAgentLaunchOptions();
   assert.deepEqual(plain(log.filter((e) => e[0] === "closeOverlay" || e[0] === "setShared")), [
-    ["setShared", "orca-agent-launch-options", { id: "pop1", key: "claude" }],
+    ["setShared", `${APP_PREFIX}-agent-launch-options`, { id: "pop1", key: "claude" }],
     ["closeOverlay", "pop1"],
-    ["setShared", "orca-agent-launch-options", { id: "pop2", key: "codex" }],
+    ["setShared", `${APP_PREFIX}-agent-launch-options`, { id: "pop2", key: "codex" }],
     ["closeOverlay", "pop2"],
-    ["setShared", "orca-agent-launch-options", null],
+    ["setShared", `${APP_PREFIX}-agent-launch-options`, null],
   ]);
 });

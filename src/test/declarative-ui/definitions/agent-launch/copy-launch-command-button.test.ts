@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../../../config/definitions/app.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   clearAgentConfigRuntime,
@@ -32,7 +33,7 @@ const t = {
 
 function buildInput(over: Partial<LaunchCommandPreviewInput> = {}): LaunchCommandPreviewInput {
   return {
-    command: "orca agent run --verbose",
+    command: `${APP_PREFIX} agent run --verbose`,
     argv: ["--verbose"],
     copy: vi.fn(),
     isSettingsSurface: false,
@@ -81,7 +82,7 @@ describe("copy launch command button", () => {
     expect(typeof press).toBe("function");
 
     press({}, { notify: () => undefined });
-    expect(copy).toHaveBeenCalledWith("orca agent run --verbose", expect.anything());
+    expect(copy).toHaveBeenCalledWith(`${APP_PREFIX} agent run --verbose`, expect.anything());
 
     (isPreviewCurrent as ReturnType<typeof vi.fn>).mockReturnValueOnce(false);
     press({}, { notify: () => undefined });

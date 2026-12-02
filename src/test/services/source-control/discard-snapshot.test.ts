@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../../config/definitions/app.js";
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
@@ -25,7 +26,7 @@ const runExec: SnapshotExec = async (cmd, args, opts) => {
 };
 
 test("snapshot detects working content and index changes even when status stays modified", async () => {
-  const root = mkdtempSync(join(tmpdir(), "orca-snapshot-"));
+  const root = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-snapshot-`));
   const git = (...args: string[]) => {
     const r = spawnSync("git", args, { cwd: root, encoding: "utf8" });
     assert.equal(r.status, 0, r.stderr);
@@ -68,7 +69,7 @@ test("snapshot detects working content and index changes even when status stays 
 });
 
 test("cleaning a selected untracked file preserves ignored and unrelated files", () => {
-  const root = mkdtempSync(join(tmpdir(), "orca-clean-"));
+  const root = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-clean-`));
   try {
     assert.equal(spawnSync("git", ["init", "-q", root]).status, 0);
     writeFileSync(join(root, ".gitignore"), "ignored\n");
@@ -89,7 +90,7 @@ test("cleaning a selected untracked file preserves ignored and unrelated files",
 });
 
 test("discard snapshot rejects a symlink repository root", async () => {
-  const temp = mkdtempSync(join(tmpdir(), "orca-repo-link-"));
+  const temp = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-repo-link-`));
   const root = join(temp, "repo"),
     link = join(temp, "link");
   try {
@@ -106,7 +107,7 @@ test("discard snapshot rejects a symlink repository root", async () => {
 });
 
 test("a changed index aborts a staged batch before reset", async () => {
-  const root = mkdtempSync(join(tmpdir(), "orca-stage-"));
+  const root = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-stage-`));
   const git = (...args: string[]) => {
     const r = spawnSync("git", args, { cwd: root, encoding: "utf8" });
     assert.equal(r.status, 0, r.stderr);

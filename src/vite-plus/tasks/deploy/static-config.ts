@@ -5,7 +5,7 @@ import * as modIds from "../../../config/definitions/mod-ids.js";
 import { assertAgentLaunchSpecs } from "../../../config/definitions/agent-launch-specs.js";
 import { PROGRAMS } from "../../../config/programs.js";
 import { SETTINGS } from "../../../config/settings.js";
-import { MAIN_LAYOUT } from "../../../config/layouts/main.js";
+import { MAIN_LAYOUT, MAIN_LAYOUT_FILE_NAME } from "../../../config/layouts/main.js";
 import { KEYS } from "../../../config/keys.js";
 import { THEMES } from "../../../config/themes/index.js";
 import { generateLayoutSvg, type LayoutTheme } from "./layout-svg.js";
@@ -59,7 +59,7 @@ export function assertLayoutReferences(layout: LayoutNode, themes: Set<string>):
     assert.ok(mods.has(mod), `unknown layout mod: ${mod}`);
   for (const id of ids) assert.ok(seenIds.has(id), `missing static layout id: ${id}`);
   assert.ok(themes.has(String(layout.theme)), `unknown layout theme: ${String(layout.theme)}`);
-  assert.equal(layout.preview, `layouts/${APP_PREFIX}.svg`);
+  assert.equal(layout.preview, `layouts/${MAIN_LAYOUT_FILE_NAME}.svg`);
   assert.ok(
     mods.has(String(layout.terminal_menu)),
     `unknown terminal menu mod: ${String(layout.terminal_menu)}`,
@@ -100,13 +100,13 @@ function themeForLayout(name: string): LayoutTheme {
 export function staticConfigFiles(): Map<string, Buffer> {
   assertAgentLaunchSpecs();
   const layout = MAIN_LAYOUT as LayoutNode;
-  const previewPath = `layouts/${APP_PREFIX}.svg`;
+  const previewPath = `layouts/${MAIN_LAYOUT_FILE_NAME}.svg`;
   const themes = new Map(Object.entries(THEMES));
   assertLayoutReferences(layout, new Set(themes.keys()));
   assertKeyReferences(KEYS);
 
   const files = new Map<string, Buffer>([
-    [`layouts/${APP_PREFIX}.json`, serialize(layout)],
+    [`layouts/${MAIN_LAYOUT_FILE_NAME}.json`, serialize(layout)],
     [previewPath, generateLayoutSvg(layout, themeForLayout(String(layout.theme)), APP_NAME)],
     ["keys.json", serialize(KEYS)],
     ["programs.json", serialize(PROGRAMS)],

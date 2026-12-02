@@ -75,8 +75,6 @@ jobs:
       # Some tests read the compiled typed modules; build them from source in this job first.
       - name: Build and verify the delivery the tests read (vp run deploy)
         run: vp run deploy
-      - name: Deliver built output for tests that read dist
-        run: vp run deploy
       - name: Vitest suite with coverage (from source)
         run: |
           export HOME="$(mktemp -d)" HERDR_APP_HOME="$(mktemp -d)"

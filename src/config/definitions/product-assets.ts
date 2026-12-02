@@ -273,7 +273,6 @@ export const PRODUCT_ASSET_PREFIX__SIDEBAR_PROJECTS = `mods/${APP_PREFIX}-sideba
 export const PRODUCT_ASSET_PREFIX__SPLIT_MENU = `mods/${APP_PREFIX}-split-menu/`;
 export const PRODUCT_ASSET_PREFIX__BOTTOM_NAVIGATION = `mods/${APP_PREFIX}-bottom-navigation/`;
 export const PRODUCT_ASSET_PREFIX__PANE_HEADER = `mods/${APP_PREFIX}-pane-header/`;
-export const PRODUCT_ASSET_PREFIX__RIGHT_SIDEBAR_PLACEHOLDERS = `mods/${APP_PREFIX}-right-sidebar-placeholders/`;
 export const PRODUCT_ASSET_PREFIX__WELCOME_PAGE = `mods/${APP_PREFIX}-welcome-page/`;
 export const PRODUCT_OUTPUT__LITELLM_GATEWAY_SCRIPT = `mods/${APP_PREFIX}-agent-launch-options/litellm_gateway.py`;
 export const PRODUCT_OUTPUT__PI_PROVIDER_SCRIPT = `mods/${APP_PREFIX}-agent-launch-options/pi-provider.js`;

@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../../config/definitions/app.js";
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
 import type { Context } from "gpui-kit";
@@ -146,7 +147,7 @@ const KEY = {
   resets: "tasks.resets",
   request: "tasks.request",
 } as const;
-const SCAN_COMMAND = "orca-bottom-navigation.tasks-scan";
+const SCAN_COMMAND = `${APP_PREFIX}-bottom-navigation.tasks-scan`;
 
 let shared: Record<string, unknown>;
 let published: Record<string, unknown>;

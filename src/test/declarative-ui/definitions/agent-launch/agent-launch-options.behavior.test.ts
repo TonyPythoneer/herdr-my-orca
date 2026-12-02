@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../../../config/definitions/app.js";
 import { afterEach, describe, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import type { Context } from "gpui-kit";
@@ -214,8 +215,8 @@ describe("codex with saved choices and providers", () => {
       "closeOverlay",
       "write",
     ]);
-    assert.deepEqual(w.log[1], ["setShared", "orca-agent-launch-options", null]);
-    assert.deepEqual(w.log[2], ["setShared", "orca-new-tab-menu.bounds", null]);
+    assert.deepEqual(w.log[1], ["setShared", `${APP_PREFIX}-agent-launch-options`, null]);
+    assert.deepEqual(w.log[2], ["setShared", `${APP_PREFIX}-new-tab-menu.bounds`, null]);
     assert.deepEqual(w.log[3], ["closeOverlay", "ov"]);
     assert.deepEqual(w.log[4], ["closeOverlay", "menu"]);
     assert.equal(w.menu.launching, true);
@@ -281,7 +282,11 @@ describe("codex with saved choices and providers", () => {
     assert.equal(fieldOf(w.menu.styleInput).__v, "");
     assert.deepEqual(kinds(w.log), ["set_value", "notify", "run", "write", "exec", "notify"]);
     assert.deepEqual(runs(w.log), [
-      ["run", "tab.new", { mod: "orca-files", props: { file: `${GOLDEN_STYLE_DIR}/fresh.md` } }],
+      [
+        "run",
+        "tab.new",
+        { mod: `${APP_PREFIX}-files`, props: { file: `${GOLDEN_STYLE_DIR}/fresh.md` } },
+      ],
     ]);
     const saved = parsed(writesTo(w.log, SETTINGS).at(-1)?.[2] as string | undefined);
     assert.deepEqual(saved.codex?.preset, { fast: false, codexOff: ["apps", "mcp"] });
@@ -390,7 +395,11 @@ describe("codex with saved choices and providers", () => {
     const w = await opened(world("codex, fresh cache, providers, saved choices"));
     w.menu.openOutputStyleFile("mine");
     assert.deepEqual(runs(w.log), [
-      ["run", "tab.new", { mod: "orca-files", props: { file: `${GOLDEN_STYLE_DIR}/mine.md` } }],
+      [
+        "run",
+        "tab.new",
+        { mod: `${APP_PREFIX}-files`, props: { file: `${GOLDEN_STYLE_DIR}/mine.md` } },
+      ],
     ]);
   });
 
@@ -486,7 +495,11 @@ describe("claude with styles and editors", () => {
     assert.equal(w.menu.naming, false);
     assert.deepEqual(kinds(w.log), ["set_value", "notify", "run", "write", "exec", "notify"]);
     assert.deepEqual(runs(w.log), [
-      ["run", "tab.new", { mod: "orca-files", props: { file: `${GOLDEN_STYLE_DIR}/fresh.md` } }],
+      [
+        "run",
+        "tab.new",
+        { mod: `${APP_PREFIX}-files`, props: { file: `${GOLDEN_STYLE_DIR}/fresh.md` } },
+      ],
     ]);
   });
 

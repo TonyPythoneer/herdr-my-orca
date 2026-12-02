@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../../config/definitions/app.js";
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -8,7 +9,7 @@ import { sameOperationTarget } from "../../../../src/services/source-control/ope
 import { chunkPaths, GIT_OPTIONS } from "../../../../src/services/source-control/git-options.js";
 
 test("discard only acts on the captured repository and host", () => {
-  const temp = mkdtempSync(join(tmpdir(), "orca-target-"));
+  const temp = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-target-`));
   try {
     const root = join(temp, "first"),
       other = join(temp, "second");
@@ -38,7 +39,7 @@ test("discard only acts on the captured repository and host", () => {
 });
 
 test("literal Git pathspec does not expand a file name into other targets", () => {
-  const root = mkdtempSync(join(tmpdir(), "orca-pathspec-"));
+  const root = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-pathspec-`));
   try {
     assert.equal(spawnSync("git", ["init", "-q", root]).status, 0);
     const magic = ":(glob)*";

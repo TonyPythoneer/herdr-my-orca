@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../../config/definitions/app.js";
 import { afterEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { SPECS, defaultValues } from "../../../../src/services/agent-launch/agent-launch.js";
@@ -158,7 +159,7 @@ test("each popup renders its model controls and settings shortcut", () => {
     const found = { count: 0, icons: [] as string[] };
     stripRobot(recorded, found);
     assert.equal(found.count, 1, name + " has exactly one robot shortcut");
-    assert.ok(found.icons[0]?.includes("mods/orca-assets/bot.svg"), name + " robot icon");
+    assert.ok(found.icons[0]?.includes(`mods/${APP_PREFIX}-assets/bot.svg`), name + " robot icon");
     const text = JSON.stringify(recorded);
     assert.ok(text.includes('"Model"'), name + " renders its model control");
     if (name === "codex, model list open") {

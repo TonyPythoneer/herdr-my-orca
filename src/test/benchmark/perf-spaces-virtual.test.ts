@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../config/definitions/app.js";
 import { afterEach, it } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -12,7 +13,7 @@ afterEach(() => {
 });
 
 function scratch(): string {
-  const root = mkdtempSync(join(tmpdir(), "orca-virtual-test-"));
+  const root = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-virtual-test-`));
   cleanups.push(() => rmSync(root, { recursive: true, force: true }));
   return root;
 }

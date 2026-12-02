@@ -33,6 +33,14 @@ Canonical source owner → generated Mod → stable layout ID. Locate owners wit
 
 Agent Settings ≠ right-sidebar Agents ≠ left project agent shortcuts. Bottom Ports ≠ right-sidebar Ports placeholder. Preserve agent-config.json, agent-manager.json and persisted keys.
 
+## Product-owned names
+
+- Identifiers carry no product word. Product-owned names come from `APP_PREFIX` in `src/config/definitions/app.ts` (currently `orca`); display text uses `APP_NAME` (currently `Orca`). Do not add a second naming source.
+- Mod IDs: `MOD__<NAME>_ID` in `src/config/definitions/mod-ids.ts` = `` `${APP_PREFIX}-<name>` `` (for example `MOD__AGENT_LAUNCH_OPTIONS_ID` = `orca-agent-launch-options`).
+- Assets: `PRODUCT_ASSET__<ICON>_<SURFACE>_<EXT>` in `src/config/definitions/product-assets.ts` points into `mods/${APP_PREFIX}-assets/`. Source files in `src/assets/` are named `<icon>--<surface>.<ext>`.
+- Layout and theme names: `${APP_PREFIX}` and `${APP_PREFIX}-dark` / `${APP_PREFIX}-light`.
+- Host-fixed and persisted names (Herdr filenames, host command IDs, stable UI IDs, persisted keys) are not derived from the prefix; see [the delivery contract](source-driven-delivery-contract.md#static-naming-contract).
+
 ## Vocabulary
 
 Legacy → approved target; context decides.

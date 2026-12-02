@@ -20,25 +20,19 @@ const reservedPrefixes = new Set([
   ),
 ]);
 
-export function assertAppNaming({
-  app_name,
-  app_prefix,
-}: {
-  app_name: string;
-  app_prefix: string;
-}): void {
-  assert.ok(app_name.trim(), "app_name must be a non-empty string");
+export function assertAppNaming(): void {
+  assert.ok(APP_NAME.trim(), "app_name must be a non-empty string");
   assert.match(
-    app_prefix,
+    APP_PREFIX,
     /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/,
     "app_prefix must be lower-case ASCII words separated by single hyphens",
   );
-  assert.ok(!reservedPrefixes.has(app_prefix), `app_prefix is reserved: ${app_prefix}`);
+  assert.ok(!reservedPrefixes.has(APP_PREFIX), `app_prefix is reserved: ${APP_PREFIX}`);
 }
 
 export function validateConfig(root?: string): ConfigValidation {
   try {
-    assertAppNaming({ app_name: APP_NAME, app_prefix: APP_PREFIX });
+    assertAppNaming();
     loadBuildEntries(root);
     const modules = modManifestFiles();
     const configuration = [...staticConfigFiles().keys()];

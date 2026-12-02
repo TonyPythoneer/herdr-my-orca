@@ -12,6 +12,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[3]
+APP_PREFIX = re.search(r'APP_PREFIX = "([^"]+)"', (ROOT / "src/config/definitions/app.ts").read_text()).group(1)
 
 
 def build(destination, revision=None):
@@ -23,16 +24,16 @@ def build(destination, revision=None):
     destination.mkdir(parents=True, exist_ok=False)
     if revision:
         files = subprocess.check_output(
-            ['git', 'ls-tree', '-r', '--name-only', revision, 'mods/orca-sidebar-projects'], cwd=ROOT, text=True
+            ['git', 'ls-tree', '-r', '--name-only', revision, f'mods/{APP_PREFIX}-sidebar-projects'], cwd=ROOT, text=True
         ).splitlines()
         if not files:
-            raise SystemExit(f'{revision} has no tracked mods/orca-sidebar-projects tree')
+            raise SystemExit(f'{revision} has no tracked mods/{APP_PREFIX}-sidebar-projects tree')
         for file in files:
-            target = destination / Path(file).relative_to('mods/orca-sidebar-projects')
+            target = destination / Path(file).relative_to(f'mods/{APP_PREFIX}-sidebar-projects')
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(subprocess.check_output(['git', 'show', f'{revision}:{file}'], cwd=ROOT))
     else:
-        shutil.copytree(ROOT / 'dist/mods/orca-sidebar-projects', destination, dirs_exist_ok=True)
+        shutil.copytree(ROOT / f'dist/mods/{APP_PREFIX}-sidebar-projects', destination, dirs_exist_ok=True)
     metrics = 'perf-metrics.js'
     (destination / metrics).write_text('export const metrics = { created: 0 };\n')
     # Count explicit factories in ALL imported local helpers, not just main.js.

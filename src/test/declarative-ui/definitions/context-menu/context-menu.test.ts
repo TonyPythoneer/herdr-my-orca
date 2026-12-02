@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../../../config/definitions/app.js";
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
@@ -215,7 +216,7 @@ it("section applies the break rule of the active menu", () => {
 
   // deleteAllTabs always breaks; a close row breaks only after it
   const del = row("Delete all tabs", CONTEXT_MENU__COMMAND_ID.deleteAllTabs);
-  const closeGroup = row("Close workspace", "orca-context-menu.close-group");
+  const closeGroup = row("Close workspace", `${APP_PREFIX}-context-menu.close-group`);
   assert.ok(!section(p(CONTEXT_MENU__TARGET_KIND.group), [del, closeGroup], 0));
   assert.ok(!section(p(CONTEXT_MENU__TARGET_KIND.group), [del, closeGroup], 1));
   assert.ok(

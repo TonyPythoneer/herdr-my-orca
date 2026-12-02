@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../../../config/definitions/app.js";
 import { afterEach, beforeEach, it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { ScrollHandle } from "gpui-base";
@@ -54,7 +55,7 @@ const inventory: { agents: AgentListRow[]; unofficial: AgentListRow[] } = {
     {
       key: "freebuff",
       name: "FreeBuff CLI",
-      icon: "mods/orca-assets/freebuff--tab-dropdown.png",
+      icon: `mods/${APP_PREFIX}-assets/freebuff--tab-dropdown.png`,
       installed: true,
       enabled: false,
     },
@@ -162,8 +163,8 @@ it("Global uses robot and gear, and FreeBuff keeps its brand icon", () => {
   const render = (row: AgentListRow, selected = row.key) =>
     JSON.stringify(nodeOf(agentListItem(agentList({ agentListSelection: selected }), row, t)));
   const global = render({ key: "global" });
-  assert.ok(global.includes("mods/orca-assets/bot.svg"));
-  assert.ok(global.includes("mods/orca-assets/settings.svg"));
+  assert.ok(global.includes(`mods/${APP_PREFIX}-assets/bot.svg`));
+  assert.ok(global.includes(`mods/${APP_PREFIX}-assets/settings.svg`));
   assert.ok(global.includes("Global Agent Settings"));
   const [freebuff] = inventory.unofficial;
   assert.ok(render(freebuff).includes(freebuff.icon ?? ""));

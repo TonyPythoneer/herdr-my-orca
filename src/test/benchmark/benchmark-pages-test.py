@@ -93,7 +93,7 @@ class BenchmarkTests(unittest.TestCase):
     def test_csv_preserves_unmeasured(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)
-            bench.write_summary(out, {"pages":[{"layout":"orca","stack":"right-sidebar-content","page":"right-sidebar-ports","fixture":"ssh","status":"not_measured","reason":"requires SSH"}]})
+            bench.write_summary(out, {"pages":[{"layout":bench.APP_PREFIX,"stack":"right-sidebar-content","page":"right-sidebar-ports","fixture":"ssh","status":"not_measured","reason":"requires SSH"}]})
             with (out/"summary.csv").open() as f:
                 row = next(csv.DictReader(f))
             self.assertEqual(row["status"],"not_measured")
@@ -139,14 +139,14 @@ export default class Demo extends View {
             mods = Path(tmp) / "mods"
             shutil.copytree(bench.ROOT / "dist" / "mods", mods)
             coverage = self.diag["install"](mods)
-            self.assertTrue(any(x["module"] == "orca-sidebar-projects/main.js" and "render" in x["operations"] for x in coverage))
-            self.assertTrue(any(x["module"] == "orca-agent-settings/main.js" and "knownAgents" in x["operations"] for x in coverage))
+            self.assertTrue(any(x["module"] == f"{bench.APP_PREFIX}-sidebar-projects/main.js" and "render" in x["operations"] for x in coverage))
+            self.assertTrue(any(x["module"] == f"{bench.APP_PREFIX}-agent-settings/main.js" and "knownAgents" in x["operations"] for x in coverage))
             for item in coverage:
                 target = mods / item["module"]
                 r = subprocess.run(["node", "--input-type=module", "--check"],
                                    input=target.read_text(), capture_output=True, text=True)
                 self.assertEqual(r.returncode, 0, item["module"] + ": " + r.stderr)
-            self.assertNotIn("HERDR_PAGE_DIAG ", (bench.ROOT / "dist/mods/orca-sidebar-projects/main.js").read_text())
+            self.assertNotIn("HERDR_PAGE_DIAG ", (bench.ROOT / f"dist/mods/{bench.APP_PREFIX}-sidebar-projects/main.js").read_text())
 
     def test_scope_and_overlapping_spans(self):
         event = lambda module, start, end: {"module":module,"op":"exec","family":"git","start_ms":start,"end_ms":end,"duration_ms":end-start,"outcome":"ok"}
@@ -170,7 +170,7 @@ class ComparisonTests(unittest.TestCase):
         self.before = {k: "same" for k in self.comparator["ENV_KEYS"]}
         self.before.update(mode="measure", diagnostic=False, samples=30, commit="base")
         metric = {"count":30,"p50":90,"p95":100,"max":130}
-        self.before["pages"] = [{"layout":"orca","stack":"main-content","page":"agent-settings-page","fixture":"git",
+        self.before["pages"] = [{"layout":bench.APP_PREFIX,"stack":"main-content","page":"agent-settings-page","fixture":"git",
             "status":"measured","from_page":"terminal-page","reference":{"sha256":"abc","roi":[0,0,1,1],"viewport":[100,100]},
             "warm":{"attempts":30,"matched":30,"failures":0,"failure_rate":0,
                     "metrics":{k:dict(metric) for k in self.comparator["METRICS"]}}}]
@@ -258,10 +258,10 @@ class ReportTests(unittest.TestCase):
                         row["warm"].update(matched=29,failures=1)
                     approvals[key] = {"approved":False}
                     for suffix in (".png","--before.png","--after.png"):
-                        if not (no_image and key == "orca--agent-settings-page" and suffix == "--after.png"):
+                        if not (no_image and key == f"{bench.APP_PREFIX}--agent-settings-page" and suffix == "--after.png"):
                             (folder / (key + suffix)).touch()
                 rows.append(row)
-            if group == "orca-main-content":
+            if group == f"{bench.APP_PREFIX}-main-content":
                 next(r for r in rows if r["page"] == "tasks-page")["warm"]["metrics"]["reference_match_ms"]["p95"] = 220
             (folder / "report.json").write_text(json.dumps({"schema":1,"commit":"b"*40 if mismatch else self.sha,
                 "mode":"candidate_baseline","diagnostic":False,"samples":30,"pages":rows}))
@@ -278,30 +278,30 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(result["coverage"]["provisional"],11)
         self.assertEqual(result["coverage"]["excluded"],1)
         self.assertEqual(result["coverage"]["approved"],0)
-        self.assertEqual(result["routes"][0]["route_id"],"orca--tasks-page")
+        self.assertEqual(result["routes"][0]["route_id"],f"{bench.APP_PREFIX}--tasks-page")
         self.assertEqual(result["routes"][0]["priority"],1)
         self.assertIn("<!-- herdr-native-benchmark-report:v1 -->",self.report["markdown"](result))
         self.assertEqual(self.aggregate("failure")["status"],"needs_investigation")
 
     def test_scoped_aggregation_does_not_treat_unselected_routes_as_missing(self):
-        self.generate(missing="orca-right-sidebar-content")
-        selection = {"include": [{"layout":"orca","stack":"main-content","pages":["agent-settings-page"]}]}
+        self.generate(missing=f"{bench.APP_PREFIX}-right-sidebar-content")
+        selection = {"include": [{"layout":bench.APP_PREFIX,"stack":"main-content","pages":["agent-settings-page"]}]}
         result = self.report["aggregate"](self.root,self.sha,self.sha,"https://example.invalid/run","success",30,selection)
         self.assertEqual(result["status"],"complete_provisional")
         self.assertEqual(result["coverage"]["required"],1)
         self.assertEqual(result["coverage"]["not_selected"],11)
-        self.assertEqual([r["route_id"] for r in result["routes"]],["orca--agent-settings-page"])
+        self.assertEqual([r["route_id"] for r in result["routes"]],[f"{bench.APP_PREFIX}--agent-settings-page"])
 
     def test_incomplete_and_missing_groups_are_not_passes(self):
-        self.generate(missing="orca-right-sidebar-content", incomplete="orca--model-providers-page")
+        self.generate(missing=f"{bench.APP_PREFIX}-right-sidebar-content", incomplete=f"{bench.APP_PREFIX}--model-providers-page")
         result = self.aggregate("failure")
         self.assertEqual(result["coverage"]["by_status"]["missing"],7)
         self.assertEqual(result["coverage"]["by_status"]["incomplete"],1)
         self.assertEqual(result["status"],"needs_investigation")
-        row = next(r for r in result["routes"] if r["route_id"] == "orca--model-providers-page")
+        row = next(r for r in result["routes"] if r["route_id"] == f"{bench.APP_PREFIX}--model-providers-page")
         self.assertIn("indistinguishable",row["sample_status_counts"])
         self.assertIn("ROI",row["next_action"])
-        self.assertEqual(self.report["select_diagnostic"](self.root / ("native-benchmark-orca-main-content-" + self.sha) / "report.json"),"model-providers-page")
+        self.assertEqual(self.report["select_diagnostic"](self.root / (f"native-benchmark-{bench.APP_PREFIX}-main-content-" + self.sha) / "report.json"),"model-providers-page")
 
     def test_wrong_sha_rejected(self):
         self.generate(mismatch=True)
@@ -310,7 +310,7 @@ class ReportTests(unittest.TestCase):
     def test_missing_image_rejected(self):
         self.generate(no_image=True)
         result = self.aggregate()
-        row = next(r for r in result["routes"] if r["route_id"] == "orca--agent-settings-page")
+        row = next(r for r in result["routes"] if r["route_id"] == f"{bench.APP_PREFIX}--agent-settings-page")
         self.assertEqual(row["status"],"invalid")
         self.assertEqual(result["status"],"needs_investigation")
 

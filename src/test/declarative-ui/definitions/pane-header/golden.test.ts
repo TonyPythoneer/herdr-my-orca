@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../../../config/definitions/app.js";
 import { duplicateRecordedIds } from "../recorded-ids.js";
 import { it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
@@ -183,7 +184,7 @@ it("golden render over the pane header and popup states", () => {
   ).join("\n");
   if (process.env.GOLDEN_DUMP) {
     mkdirSync(process.env.GOLDEN_DUMP, { recursive: true });
-    writeFileSync(`${process.env.GOLDEN_DUMP}/orca-pane-golden.json`, text);
+    writeFileSync(`${process.env.GOLDEN_DUMP}/${APP_PREFIX}-pane-golden.json`, text);
   }
   const hash = createHash("sha256").update(text).digest("hex");
   if (GOLDEN === "unset") console.log("GOLDEN", hash, text.length);

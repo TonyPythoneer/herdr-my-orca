@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../../../config/definitions/app.js";
 import { it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 
@@ -122,7 +123,7 @@ it("add project runs space.new and create workspace opens the new menu", () => {
   callback(byId(tree, WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID), "on_click")();
   assert.deepEqual(state.calls, [
     ["run", "space.new"],
-    ["open", { mod: "orca-new-tab-menu", kind: "popup", frame: "none", width: 288 }],
+    ["open", { mod: `${APP_PREFIX}-new-tab-menu`, kind: "popup", frame: "none", width: 288 }],
   ]);
 });
 

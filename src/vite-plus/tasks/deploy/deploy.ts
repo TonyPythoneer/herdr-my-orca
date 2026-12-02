@@ -4,7 +4,7 @@ import { realpathSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadBuildEntries } from "./build-manifests.js";
-import { deliverVerified, productStaticAssets } from "./pack-delivery.js";
+import { deliverVerified } from "./pack-delivery.js";
 import { verifyCandidate } from "./verify-output.js";
 import { staticAssetSources } from "./static-assets.js";
 import { staticConfigFiles } from "./static-config.js";
@@ -23,6 +23,7 @@ const deployTests = [
   "src/test/vite-plus/layout-svg.test.ts",
   "src/test/vite-plus/mod-manifests.test.ts",
   "src/test/vite-plus/pack-delivery.test.ts",
+  "src/test/vite-plus/product-assets.test.ts",
   "src/test/vite-plus/static-assets.test.ts",
   "src/test/vite-plus/verify-output.test.ts",
 ];
@@ -94,7 +95,7 @@ export async function deploy(): Promise<void> {
   const installed = await deliverVerified(
     {
       entries,
-      assets: productStaticAssets(staticAssetSources(root)),
+      assets: staticAssetSources(root),
       generated: new Map([...staticConfigFiles(), ...modManifestFiles()]),
     },
     {

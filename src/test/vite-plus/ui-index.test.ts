@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../config/definitions/app.js";
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -24,7 +25,11 @@ const ROOT = fileURLToPath(new URL("../../..", import.meta.url));
 const index = await buildIndex(ROOT);
 
 it("every build entry mod is indexed with its canonical source files", () => {
-  for (const name of ["orca-agent-settings", "orca-sidebar-projects", "orca-files"]) {
+  for (const name of [
+    `${APP_PREFIX}-agent-settings`,
+    `${APP_PREFIX}-sidebar-projects`,
+    `${APP_PREFIX}-files`,
+  ]) {
     assert.ok(index.mods[name], `${name} missing`);
     assert.ok(index.mods[name].files.length > 0, `${name} has no files`);
   }
@@ -41,15 +46,15 @@ it("a control label resolves to its real source line", () => {
 
 it("display names resolve to the canonical mod entry", () => {
   const examples = [
-    ["Header", "orca-header", "src/declarative-ui/definitions/header/native-tab-bar.ts"],
+    ["Header", `${APP_PREFIX}-header`, "src/declarative-ui/definitions/header/native-tab-bar.ts"],
     [
       "Agent Launch Options",
-      "orca-agent-launch-options",
+      `${APP_PREFIX}-agent-launch-options`,
       "src/declarative-ui/definitions/agent-launch/native-agent-launch-options.ts",
     ],
     [
       "Agent Settings",
-      "orca-agent-settings",
+      `${APP_PREFIX}-agent-settings`,
       "src/declarative-ui/definitions/agent-settings/native-agent-settings.ts",
     ],
   ];
@@ -62,14 +67,14 @@ it("display names resolve to the canonical mod entry", () => {
 });
 
 it("mod test discovery includes tests for shared manifest sources", () => {
-  const tests = index.mods["orca-agent-launch-options"].tests;
+  const tests = index.mods[`${APP_PREFIX}-agent-launch-options`].tests;
   for (const test of [
     "src/test/declarative-ui/definitions/agent-launch/agent-config-view.test.ts",
     "src/test/declarative-ui/definitions/agent-launch/agent-launch-options.behavior.test.ts",
   ]) {
     assert.ok(
       tests.includes(test),
-      `${test} should be discoverable from orca-agent-launch-options`,
+      `${test} should be discoverable from ${APP_PREFIX}-agent-launch-options`,
     );
   }
 });
@@ -139,15 +144,15 @@ it("each component points at a declaration with its name", () => {
 
 it("a mod records source-derived files and test imports", () => {
   const header = index.components.find(
-    (item) => item.mod === "orca-right-sidebar-header" && item.kind === "control",
+    (item) => item.mod === `${APP_PREFIX}-right-sidebar-header` && item.kind === "control",
   );
   assert.equal(
     header.file,
     "src/declarative-ui/definitions/right-sidebar/native-right-sidebar-header.ts",
   );
-  assert.ok(index.mods["orca-right-sidebar-header"].files.includes(header.file));
+  assert.ok(index.mods[`${APP_PREFIX}-right-sidebar-header`].files.includes(header.file));
   assert.ok(
-    index.mods["orca-right-sidebar-header"].tests.includes(
+    index.mods[`${APP_PREFIX}-right-sidebar-header`].tests.includes(
       "src/test/declarative-ui/definitions/right-sidebar/main.test.ts",
     ),
   );
@@ -207,7 +212,7 @@ it("layout pages name the mod they mount", () => {
   const agents = index.pages.find((page) => page.node === "agent-settings-page");
   assert.deepEqual(
     { mod: agents.mod, stack: agents.stack },
-    { mod: "orca-agent-settings", stack: "main-content" },
+    { mod: `${APP_PREFIX}-agent-settings`, stack: "main-content" },
   );
   const terminals = index.pages.find((page) => page.node === "terminal-page");
   assert.deepEqual(
@@ -292,10 +297,12 @@ it("class methods are indexed as components under the class", () => {
 
 it("the canonical TypeScript mod source is indexed instead of its generated copy", () => {
   assert.ok(
-    index.mods["orca-sidebar-projects"].files.includes("src/services/worktrees/worktree-plan.ts"),
+    index.mods[`${APP_PREFIX}-sidebar-projects`].files.includes(
+      "src/services/worktrees/worktree-plan.ts",
+    ),
   );
   assert.equal(
-    index.mods["orca-sidebar-projects"].files.some((file) => file.startsWith("mods/")),
+    index.mods[`${APP_PREFIX}-sidebar-projects`].files.some((file) => file.startsWith("mods/")),
     false,
   );
 });
@@ -303,7 +310,7 @@ it("the canonical TypeScript mod source is indexed instead of its generated copy
 it("a source-only mod indexes its delivered source instead of stale output copies", () => {
   const hit = findEntity(index, "No workspaces found");
   assert.equal(hit.file, "src/declarative-ui/definitions/left-sidebar/native-sidebar-projects.ts");
-  assert.ok(index.mods["orca-sidebar-projects"].files.includes(hit.file));
+  assert.ok(index.mods[`${APP_PREFIX}-sidebar-projects`].files.includes(hit.file));
 });
 
 it("a source-only fixture excludes generated output and reports unresolved dynamic imports", async () => {
@@ -345,9 +352,11 @@ it("a source-only fixture excludes generated output and reports unresolved dynam
       "src/declarative-ui/definitions/demo/helper.ts",
     );
     assert.ok(
-      built.mods["orca-header"].files.includes("src/declarative-ui/definitions/demo/main.ts"),
+      built.mods[`${APP_PREFIX}-header`].files.includes(
+        "src/declarative-ui/definitions/demo/main.ts",
+      ),
     );
-    assert.ok(!built.mods["orca-header"].files.some((file) => file.startsWith("mods/")));
+    assert.ok(!built.mods[`${APP_PREFIX}-header`].files.some((file) => file.startsWith("mods/")));
     assert.match(
       built.sourceRelations.unresolved["src/declarative-ui/definitions/demo/main.ts"].join(" "),
       /dynamic import/,
@@ -411,10 +420,10 @@ it("find returns canonical src sources before delivered copies for migrated ids"
 });
 
 it("the agent launch popup's canonical entry is the native TypeScript source built into its main.js", () => {
-  const mod = index.mods["orca-agent-launch-options"];
+  const mod = index.mods[`${APP_PREFIX}-agent-launch-options`];
   assert.deepEqual(canonicalModEntry(ROOT, mod), {
     source: "src/declarative-ui/definitions/agent-launch/native-agent-launch-options.ts",
-    output: "mods/orca-agent-launch-options/main.js",
+    output: `mods/${APP_PREFIX}-agent-launch-options/main.js`,
   });
 });
 
@@ -462,7 +471,7 @@ function captureOutput(run: () => void): string {
 }
 
 const LAUNCH_ENTRY = "src/declarative-ui/definitions/agent-launch/native-agent-launch-options.ts";
-const LAUNCH_OUTPUT = "mods/orca-agent-launch-options/main.js";
+const LAUNCH_OUTPUT = `mods/${APP_PREFIX}-agent-launch-options/main.js`;
 const POPUP_BUILDER = "src/declarative-ui/definitions/agent-launch/agent-config-view.ts";
 const UI_IDS = "src/config/definitions/ui-ids/agent-launch-options-ids.ts";
 
@@ -471,10 +480,10 @@ it("a shared launch-popup helper links to its native entry through the import ch
     consumerLink(
       index,
       "src/declarative-ui/definitions/agent-launch/option-toggles.ts",
-      "orca-agent-launch-options",
+      `${APP_PREFIX}-agent-launch-options`,
     ),
     {
-      mod: "orca-agent-launch-options",
+      mod: `${APP_PREFIX}-agent-launch-options`,
       output: LAUNCH_OUTPUT,
       basis: "import",
       entry: LAUNCH_ENTRY,
@@ -499,7 +508,7 @@ it("a static launch-popup ID names its canonical constant, builder and consuming
     assert.ok(line.includes(name), `${name} line ${declared.line} is not its declaration`);
     assert.equal(findEntity(index, id).file, POPUP_BUILDER);
     assert.equal(
-      consumerLink(index, POPUP_BUILDER, "orca-agent-launch-options").entry,
+      consumerLink(index, POPUP_BUILDER, `${APP_PREFIX}-agent-launch-options`).entry,
       LAUNCH_ENTRY,
     );
   }
@@ -531,7 +540,7 @@ it("where names the canonical constant, runtime identity, builder and consumer o
   assert.match(
     output,
     new RegExp(
-      `consumer: orca-agent-launch-options {2}${LAUNCH_OUTPUT.replace(/[./]/g, "\\$&")} {2}via ${LAUNCH_ENTRY.replace(/[./]/g, "\\$&")} > ${POPUP_BUILDER.replace(/[./]/g, "\\$&")} > src/declarative-ui/definitions/agent-launch/hover-card-popup\\.ts`,
+      `consumer: ${APP_PREFIX}-agent-launch-options {2}${LAUNCH_OUTPUT.replace(/[./]/g, "\\$&")} {2}via ${LAUNCH_ENTRY.replace(/[./]/g, "\\$&")} > ${POPUP_BUILDER.replace(/[./]/g, "\\$&")} > src/declarative-ui/definitions/agent-launch/hover-card-popup\\.ts`,
     ),
   );
   assert.match(
@@ -550,9 +559,16 @@ it("where names the consuming entries and tests of a static surface ID", () => {
   );
   assert.match(
     output,
-    new RegExp(`consumer: orca-agent-launch-options {2}${LAUNCH_OUTPUT.replace(/[./]/g, "\\$&")}`),
+    new RegExp(
+      `consumer: ${APP_PREFIX}-agent-launch-options {2}${LAUNCH_OUTPUT.replace(/[./]/g, "\\$&")}`,
+    ),
   );
-  assert.match(output, /consumer: orca-agent-settings {2}mods\/orca-agent-settings\/main\.js/);
+  assert.match(
+    output,
+    new RegExp(
+      `consumer: ${APP_PREFIX}-agent-settings {2}mods/${APP_PREFIX}-agent-settings/main\\.js`,
+    ),
+  );
   assert.match(
     output,
     /tests: .*test\/declarative-ui\/definitions\/agent-launch\/option-toggles\.test\.ts/,
@@ -564,13 +580,17 @@ it("where resolves a typed-extension method to the native entry that mounts it",
   assert.match(output, new RegExp(`source: {2}${POPUP_BUILDER.replace(/[./]/g, "\\$&")}:\\d+`));
   assert.match(
     output,
-    new RegExp(`consumer: orca-agent-launch-options {2}${LAUNCH_OUTPUT.replace(/[./]/g, "\\$&")}`),
+    new RegExp(
+      `consumer: ${APP_PREFIX}-agent-launch-options {2}${LAUNCH_OUTPUT.replace(/[./]/g, "\\$&")}`,
+    ),
   );
   assert.doesNotMatch(output, /consumer: unresolved/);
 });
 
 it("outline lists a consumed launch-popup helper under its mod with its import route", () => {
-  const output = captureOutput(() => cmdOutline(index, { _: ["orca-agent-launch-options"] }));
+  const output = captureOutput(() =>
+    cmdOutline(index, { _: [`${APP_PREFIX}-agent-launch-options`] }),
+  );
   assert.match(
     output,
     new RegExp(
@@ -583,7 +603,9 @@ it("find names the mods that consume a shared launch-popup component", () => {
   const output = captureOutput(() => cmdFind(index, { _: ["fastModeButton"] }));
   assert.match(
     output,
-    /fastModeButton .*consumed by orca-agent-launch-options, orca-agent-settings/,
+    new RegExp(
+      `fastModeButton .*consumed by ${APP_PREFIX}-agent-launch-options, ${APP_PREFIX}-agent-settings`,
+    ),
   );
 });
 

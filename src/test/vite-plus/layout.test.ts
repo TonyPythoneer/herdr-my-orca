@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../config/definitions/app.js";
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { loadBuildEntries } from "../../vite-plus/tasks/deploy/build-manifests.js";
@@ -18,7 +19,7 @@ type LayoutNode = {
 
 const read = (name: string): LayoutNode =>
   JSON.parse(String(staticConfigFiles().get(`layouts/${name}.json`))) as LayoutNode;
-const orca = read("orca");
+const productLayout = read(APP_PREFIX);
 const delivered = new Set(loadBuildEntries().map((entry) => entry.output));
 
 const walk = (node: LayoutNode | undefined, visit: (node: LayoutNode) => void): void => {
@@ -35,7 +36,7 @@ const ids = (layout: LayoutNode): string[] => {
 };
 
 it("the layout has the column that carries the window chrome on the root", () => {
-  for (const [name, layout] of Object.entries({ orca })) {
+  for (const [name, layout] of Object.entries({ [APP_PREFIX]: productLayout })) {
     assert.equal(layout.id, "root", name);
     assert.equal(layout.type, "column", name);
     assert.equal(layout.titlebar, "none", name);
@@ -46,7 +47,7 @@ it("the layout has the column that carries the window chrome on the root", () =>
 
 it("every mod the layout names exists in this repo", () => {
   const missing: string[] = [];
-  for (const [name, layout] of Object.entries({ orca })) {
+  for (const [name, layout] of Object.entries({ [APP_PREFIX]: productLayout })) {
     walk(layout, (node) => {
       if (!node.content?.mod) return;
       if (!delivered.has(`mods/${node.content.mod}/main.js`))
@@ -56,17 +57,17 @@ it("every mod the layout names exists in this repo", () => {
   assert.deepEqual([...new Set(missing)], []);
 });
 
-it("orca is the single unified-header layout", () => {
-  assert.equal(orca.cloned_from?.name, "main");
-  const found = ids(orca);
+it(`${APP_PREFIX} is the single unified-header layout`, () => {
+  assert.equal(productLayout.cloned_from?.name, "main");
+  const found = ids(productLayout);
   assert.ok(!found.includes("brand"), "no brand row");
   assert.ok(found.includes("under"), "the sidebars and work body sit in under");
 
   const sidebars: Array<{ min?: number; background?: string }> = [];
   const tabs: Array<Record<string, unknown>> = [];
-  walk(orca, (node) => {
+  walk(productLayout, (node) => {
     if (node.id === "left-sidebar") sidebars.push({ min: node.min, background: node.background });
-    if (node.content?.mod === "orca-header") tabs.push(node.content.props ?? {});
+    if (node.content?.mod === `${APP_PREFIX}-header`) tabs.push(node.content.props ?? {});
   });
   assert.ok(
     sidebars.every((s) => s.min === 0 && s.background === "surface"),
@@ -76,7 +77,7 @@ it("orca is the single unified-header layout", () => {
 });
 
 it("retired Skillshare panel is not mounted or packaged", () => {
-  assert.ok(!ids(orca).includes("skillshare"));
-  walk(orca, (node) => assert.notEqual(node.content?.mod, "skillshare"));
+  assert.ok(!ids(productLayout).includes("skillshare"));
+  walk(productLayout, (node) => assert.notEqual(node.content?.mod, "skillshare"));
   assert.ok(!delivered.has("mods/skillshare/main.js"));
 });

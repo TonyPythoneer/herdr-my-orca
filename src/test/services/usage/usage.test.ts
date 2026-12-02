@@ -1,3 +1,4 @@
+import { APP_NAME } from "../../../config/definitions/app.js";
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
@@ -27,7 +28,7 @@ test('shortenGroup strips "models" and replaces "and" with "/"', () => {
   assert.equal(shortenGroup("Custom Pool"), "Custom Pool");
 });
 
-test("formatWindowLabel maps standard minutes to Orca labels", () => {
+test(`formatWindowLabel maps standard minutes to ${APP_NAME} labels`, () => {
   assert.equal(formatWindowLabel(10080), "wk");
   assert.equal(formatWindowLabel(300), "5h");
   assert.equal(formatWindowLabel(60), "1h");

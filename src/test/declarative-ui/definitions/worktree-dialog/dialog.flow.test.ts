@@ -63,7 +63,7 @@ test("remote open falls back to PowerShell and schedules input focus after the r
     calls.push(cmd);
     assert.equal(opts?.on, "host");
     if (cmd === "sh") throw Error("unavailable");
-    if (cmd === "powershell.exe") return { code: 0, stdout: "C:\\Users\\orca" };
+    if (cmd === "powershell.exe") return { code: 0, stdout: "C:\\Users\\tester" };
     if (args.includes("--show-toplevel")) return { code: 0, stdout: "/repo" };
     if (args.includes("--git-common-dir")) return { code: 0, stdout: "/repo/.git" };
     return { code: 0, stdout: "" };
@@ -86,7 +86,7 @@ test("remote open falls back to PowerShell and schedules input focus after the r
   await cx.task;
   assert.deepEqual(calls, ["sh", "powershell.exe", "git", "git", "git", "git"]);
   assert.deepEqual(events, ["focus", "notify", "focus", 100]);
-  assert.equal(view.userHome, "C:/Users/orca");
+  assert.equal(view.userHome, "C:/Users/tester");
   assert.equal(view.repo!.name, "repo");
   assert.deepEqual(view.initialIdentity, {
     spaceId: "s",

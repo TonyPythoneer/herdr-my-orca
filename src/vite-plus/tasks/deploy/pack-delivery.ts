@@ -10,7 +10,6 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
-import * as productAssets from "../../../config/definitions/product-assets.js";
 import type { BuildEntry } from "./build-manifests.js";
 
 export type DeliveryInputs = {
@@ -25,15 +24,6 @@ export type CandidateVerifier = (
   entries: readonly BuildEntry[],
   installFiles: readonly string[],
 ) => Promise<void>;
-
-export function productStaticAssets(
-  sourceAssets: ReadonlyMap<string, string>,
-): Map<string, string> {
-  for (const [name, path] of Object.entries(productAssets))
-    if (name.startsWith("PRODUCT_ASSET__"))
-      assert.ok(sourceAssets.has(path), `product asset is not delivered: ${path}`);
-  return new Map(sourceAssets);
-}
 
 function installInventory({ entries, assets, generated }: DeliveryInputs): string[] {
   const files = [...entries.map(({ output }) => output), ...assets.keys(), ...generated.keys()];

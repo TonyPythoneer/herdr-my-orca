@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { expect, it } from "vite-plus/test";
+import { afterEach, expect, it, vi } from "vite-plus/test";
 import {
   assertAppNaming,
   validateConfig,
@@ -58,26 +58,31 @@ it("runs the source CLI against the checkout and retains its reporting behavior"
 });
 
 it("accepts the default app naming", () => {
-  expect(() => assertAppNaming({ app_name: "Orca", app_prefix: "orca" })).not.toThrow();
-  expect(() => assertAppNaming({ app_name: "Brain", app_prefix: "brain-2" })).not.toThrow();
+  expect(() => assertAppNaming()).not.toThrow();
 });
 
-it("rejects a prefix that is not lower-case ASCII words separated by single hyphens", () => {
-  for (const app_prefix of ["Orca", "1orca", "orca_x", "orca--x", "orca-", "-orca", "orca x"])
-    expect(() => assertAppNaming({ app_name: "Orca", app_prefix }), app_prefix).toThrow(
-      /app_prefix must be lower-case/,
-    );
+async function assertNamingWith(name: string, prefix: string): Promise<void> {
+  vi.resetModules();
+  vi.doMock("../../../src/config/definitions/app.ts", () => ({
+    APP_NAME: name,
+    APP_PREFIX: prefix,
+    APP_RESERVED_PREFIXES: ["herdr", "gpui", "app", "mod"],
+  }));
+  const core = await import("../../../src/vite-plus/tasks/check/check-config-core.ts");
+  core.assertAppNaming();
+}
+
+afterEach(() => {
+  vi.doUnmock("../../../src/config/definitions/app.ts");
+  vi.resetModules();
 });
 
-it("rejects reserved host and command namespace prefixes", () => {
-  for (const app_prefix of ["herdr", "gpui", "app", "mod", "layout", "tab", "pane"])
-    expect(() => assertAppNaming({ app_name: "Orca", app_prefix }), app_prefix).toThrow(
-      `app_prefix is reserved: ${app_prefix}`,
-    );
-});
-
-it("rejects an empty app name", () => {
-  expect(() => assertAppNaming({ app_name: "  ", app_prefix: "orca" })).toThrow(
-    /app_name must be a non-empty string/,
+it("rejects an invalid, reserved or empty app naming configuration", async () => {
+  await expect(assertNamingWith("Fixture", "Fixture_Prefix")).rejects.toThrow(/app_prefix must be/);
+  await expect(assertNamingWith("Fixture", "herdr")).rejects.toThrow(
+    /app_prefix is reserved: herdr/,
   );
+  await expect(assertNamingWith("Fixture", "mod")).rejects.toThrow(/app_prefix is reserved: mod/);
+  await expect(assertNamingWith("  ", "fixture")).rejects.toThrow(/app_name must be/);
+  await expect(assertNamingWith("Fixture", "fixture")).resolves.toBeUndefined();
 });

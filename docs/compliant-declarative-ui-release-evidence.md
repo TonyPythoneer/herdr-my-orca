@@ -1,5 +1,7 @@
 # Compliant declarative UI release evidence
 
+> Historical evidence recorded 2026-12-01. Legacy paths named below (`mods/`, `layouts/`, `themes/`, `orca-ui/`, `src/tooling/`, `tools/vite-plus-pilot/`) were removed or relocated later; current delivery is described in [source-driven delivery contract](source-driven-delivery-contract.md).
+
 Task: [T0034 Verify the candidate payload and rehearse rollback](epic-management/2026-12-01-compliant-declarative-ui-architecture/sequential-prerequisites/0034-delivery-and-native-equivalence.md). Status: **Doing**. Native acceptance: **NOT RUN**.
 
 ## Candidate

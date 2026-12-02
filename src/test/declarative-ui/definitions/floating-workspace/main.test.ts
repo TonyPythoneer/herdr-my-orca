@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../../../config/definitions/app.js";
 import { it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { duplicateRecordedIds } from "../recorded-ids.js";
@@ -157,8 +158,8 @@ it("every control of an open panel does its one job and hides the panel where it
   click(byId(controls, "orca-float-new"), cx);
   assert.deepEqual(log.splice(0), [
     ["run", "tab.new", { space: "s1", folder: "/proj" }],
-    ["setShared", "orca-floating-workspace.open", false],
-    ["setShared", "orca-floating-workspace.attention", false],
+    ["setShared", `${APP_PREFIX}-floating-workspace.open`, false],
+    ["setShared", `${APP_PREFIX}-floating-workspace.attention`, false],
     ["notify"],
   ]);
   view.open = true;
@@ -171,7 +172,7 @@ it("every control of an open panel does its one job and hides the panel where it
   log.length = 0;
   click(byId(controls, FLOAT_WORKSPACE__START_AGENT_BUTTON_ID), cx);
   assert.deepEqual(log, [
-    ["open", { mod: "orca-new-tab-menu", kind: "popup", frame: "none", width: 288 }],
+    ["open", { mod: `${APP_PREFIX}-new-tab-menu`, kind: "popup", frame: "none", width: 288 }],
   ]);
   assert.equal(view.open, true);
 });
@@ -216,16 +217,16 @@ it("publishing writes only a change in visibility or attention", () => {
   const { view, log } = setup();
   view.publish();
   assert.deepEqual(log.splice(0), [
-    ["setShared", "orca-floating-workspace.open", false],
-    ["setShared", "orca-floating-workspace.attention", false],
+    ["setShared", `${APP_PREFIX}-floating-workspace.open`, false],
+    ["setShared", `${APP_PREFIX}-floating-workspace.attention`, false],
   ]);
   view.publish();
   assert.deepEqual(log, []);
   state.agents = [{ address: "a", status: "blocked" }];
   view.publish();
   assert.deepEqual(log, [
-    ["setShared", "orca-floating-workspace.open", false],
-    ["setShared", "orca-floating-workspace.attention", true],
+    ["setShared", `${APP_PREFIX}-floating-workspace.open`, false],
+    ["setShared", `${APP_PREFIX}-floating-workspace.attention`, true],
   ]);
 });
 
@@ -240,8 +241,8 @@ it("the poll timer publishes and repaints only when the agent list changes", () 
   assert.ok(tick);
   tick(cx);
   assert.deepEqual(log.splice(0), [
-    ["setShared", "orca-floating-workspace.open", false],
-    ["setShared", "orca-floating-workspace.attention", false],
+    ["setShared", `${APP_PREFIX}-floating-workspace.open`, false],
+    ["setShared", `${APP_PREFIX}-floating-workspace.attention`, false],
   ]);
   tick(cx);
   assert.deepEqual(log, []);
@@ -251,8 +252,8 @@ it("the poll timer publishes and repaints only when the agent list changes", () 
   state.agents = [{ address: "a", status: "blocked" }];
   tick(cx);
   assert.deepEqual(log, [
-    ["setShared", "orca-floating-workspace.open", false],
-    ["setShared", "orca-floating-workspace.attention", true],
+    ["setShared", `${APP_PREFIX}-floating-workspace.open`, false],
+    ["setShared", `${APP_PREFIX}-floating-workspace.attention`, true],
     ["notify"],
   ]);
 });

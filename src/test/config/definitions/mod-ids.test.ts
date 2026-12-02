@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { APP_PREFIX } from "../../../config/definitions/app.js";
 import { existsSync, readdirSync } from "node:fs";
 import { test } from "vite-plus/test";
 import * as modIds from "../../../../src/config/definitions/mod-ids.js";
@@ -18,7 +19,7 @@ test("every mod id constant names a deployed mod manifest and every deployed mod
   assert.deepEqual(Object.values(modIds).sort(), deployedMods().sort());
 });
 
-test("every mod referenced by layouts/orca.json has a constant", () => {
+test(`every mod referenced by layouts/${APP_PREFIX}.json has a constant`, () => {
   const referenced = [...JSON.stringify(MAIN_LAYOUT).matchAll(/"mod":"([^"]+)"/g)];
   const known = new Set<string>(Object.values(modIds));
   for (const [, id] of referenced) assert.ok(known.has(id), id);

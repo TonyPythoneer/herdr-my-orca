@@ -1,5 +1,7 @@
 # Compliant declarative UI exit gate record
 
+> Historical evidence recorded 2026-12-01. Legacy paths named below (`mods/`, `layouts/`, `themes/`, `orca-ui/`, `src/tooling/`, `tools/vite-plus-pilot/`) were removed or relocated later; current delivery is described in [source-driven delivery contract](source-driven-delivery-contract.md).
+
 Epic: `2026-12-01-compliant-declarative-ui-architecture`. Source: `refactor/compliant-declarative-ui-architecture` (local, not pushed). Recorded 2026-12-01 after T0031 to T0038 were integrated locally.
 
 ## Task state

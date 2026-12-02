@@ -1,5 +1,7 @@
 # Compliant declarative UI pilot evidence
 
+> Historical evidence recorded 2026-12-01. Legacy paths named below (`mods/`, `layouts/`, `themes/`, `orca-ui/`, `src/tooling/`, `tools/vite-plus-pilot/`) were removed or relocated later; current delivery is described in [source-driven delivery contract](source-driven-delivery-contract.md).
+
 Task: [T0033 Migrate a bounded launch-options composition](epic-management/2026-12-01-compliant-declarative-ui-architecture/sequential-prerequisites/0033-agent-launch-pilot.md). Scope: the Fast toggle and launch-arguments row on the launch popup and the settings page. Native acceptance: **NOT RUN** (macOS runner unavailable here).
 
 ## Method

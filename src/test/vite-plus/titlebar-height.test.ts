@@ -1,3 +1,4 @@
+import { APP_PREFIX } from "../../config/definitions/app.js";
 import { it } from "vite-plus/test";
 import { strict as assert } from "node:assert";
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
@@ -12,23 +13,20 @@ const script = fileURLToPath(
 );
 
 it("titlebar check repairs the repo layout and leaves live alone unless asked", () => {
-  const dir = mkdtempSync(join(tmpdir(), "orca-titlebar-"));
+  const dir = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-titlebar-`));
   try {
     const home = join(dir, "home");
     mkdirSync(join(dir, "layouts"));
     mkdirSync(join(home, ".config/herdr-app/layouts"), { recursive: true });
-    const liveBefore: Record<string, string> = {};
-    for (const name of ["orca"]) {
-      const source = String(staticConfigFiles().get(`layouts/${name}.json`));
-      const wrapped = JSON.stringify({
-        id: "wrapper",
-        type: "row",
-        children: [JSON.parse(source)],
-      });
-      writeFileSync(join(dir, "layouts", `${name}.json`), wrapped);
-      writeFileSync(join(home, ".config/herdr-app/layouts", `${name}.json`), wrapped);
-      liveBefore[name] = wrapped;
-    }
+    const source = String(staticConfigFiles().get(`layouts/${APP_PREFIX}.json`));
+    const wrapped = JSON.stringify({
+      id: "wrapper",
+      type: "row",
+      children: [JSON.parse(source)],
+    });
+    writeFileSync(join(dir, "layouts", `${APP_PREFIX}.json`), wrapped);
+    writeFileSync(join(home, ".config/herdr-app/layouts", `${APP_PREFIX}.json`), wrapped);
+    const liveBefore = wrapped;
     const run = (...args: string[]) =>
       spawnSync("python3", [script, "--root", dir, ...args], {
         env: { ...process.env, HOME: home },
@@ -37,7 +35,7 @@ it("titlebar check repairs the repo layout and leaves live alone unless asked", 
     assert.equal(run().status, 0);
     assert.equal(run("--check").status, 0);
 
-    const fixed = JSON.parse(readFileSync(join(dir, "layouts/orca.json"), "utf8")) as {
+    const fixed = JSON.parse(readFileSync(join(dir, `layouts/${APP_PREFIX}.json`), "utf8")) as {
       titlebar?: string;
       traffic_lights?: number[];
       children?: Array<{ id?: string }>;
@@ -47,13 +45,15 @@ it("titlebar check repairs the repo layout and leaves live alone unless asked", 
     assert.equal(fixed.children?.[0]?.id, "root");
 
     assert.equal(
-      readFileSync(join(home, ".config/herdr-app/layouts/orca.json"), "utf8"),
-      liveBefore.orca,
+      readFileSync(join(home, `.config/herdr-app/layouts/${APP_PREFIX}.json`), "utf8"),
+      liveBefore,
     );
     assert.equal(run("--write-live").status, 0);
     assert.equal(
       (
-        JSON.parse(readFileSync(join(home, ".config/herdr-app/layouts/orca.json"), "utf8")) as {
+        JSON.parse(
+          readFileSync(join(home, `.config/herdr-app/layouts/${APP_PREFIX}.json`), "utf8"),
+        ) as {
           titlebar?: string;
         }
       ).titlebar,
@@ -65,7 +65,7 @@ it("titlebar check repairs the repo layout and leaves live alone unless asked", 
 });
 
 it("titlebar check fails when the delivered layouts are absent", () => {
-  const dir = mkdtempSync(join(tmpdir(), "orca-titlebar-missing-"));
+  const dir = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-titlebar-missing-`));
   try {
     const result = spawnSync("python3", [script, "--root", dir, "--check"], { encoding: "utf8" });
     assert.equal(result.status, 1);
@@ -76,7 +76,7 @@ it("titlebar check fails when the delivered layouts are absent", () => {
 });
 
 it("titlebar check fails unless exactly one layout is delivered", () => {
-  const dir = mkdtempSync(join(tmpdir(), "orca-titlebar-count-"));
+  const dir = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-titlebar-count-`));
   try {
     mkdirSync(join(dir, "layouts"));
     writeFileSync(join(dir, "layouts", "a.json"), "{}");
@@ -91,7 +91,7 @@ it("titlebar check fails unless exactly one layout is delivered", () => {
 
 it("tab padding only covers traffic lights that overlap the tab bar", () => {
   const source = readFileSync(
-    new URL("../../../.vite/typed/mods/orca-header/main.js", import.meta.url),
+    new URL(`../../../.vite/typed/mods/${APP_PREFIX}-header/main.js`, import.meta.url),
     "utf8",
   );
   const expression = source.match(

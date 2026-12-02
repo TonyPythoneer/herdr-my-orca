@@ -30,8 +30,10 @@ Claude live quota is optional; Herdr does not read or change Claude Code's `stat
 - [UI snapshot guide](src/test/native-ui-e2e/README.md): separate native validation.
 
 Install the pinned toolchain with `vp install --frozen-lockfile`. Edit canonical TypeScript in
-`src/`; generated delivery files are created by `vp run deploy` in `dist/`. That command verifies
-and promotes the built candidate; it does not install or publish it.
+`src/`; generated delivery files are created by `vp run deploy` in `dist/`. That command runs the
+source checks, builds a candidate, verifies it and promotes it; it does not install or publish it.
+The display name and identifier prefix (`APP_NAME`, `APP_PREFIX`) are the only naming configuration,
+in `src/config/definitions/app.ts`.
 
 Use `vp run discovery find <term>` and related discovery commands to inspect source on demand.
 Native UI validation remains a separate CI workflow.
