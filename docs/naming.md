@@ -33,6 +33,8 @@ Canonical source owner → generated Mod → stable layout ID. Locate owners wit
 
 Agent Settings ≠ right-sidebar Agents ≠ left project agent shortcuts. Bottom Ports ≠ right-sidebar Ports placeholder. Preserve agent-config.json, agent-manager.json and persisted keys.
 
+- UI Picker (Ctrl+F12) → `orca-ui-picker` → window overlay; estimates layout block bounds and copies a locator plus an optional marked screenshot.
+
 ## Product-owned names
 
 - Identifiers carry no product word. Product-owned names come from `APP_PREFIX` in `src/config/definitions/app.ts` (currently `orca`); display text uses `APP_NAME` (currently `Orca`). Do not add a second naming source.

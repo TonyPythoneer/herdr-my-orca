@@ -24,3 +24,4 @@ export const MOD__NEW_TAB_MENU_ID = `${APP_PREFIX}-new-tab-menu`;
 export const MOD__TASKS_ID = `${APP_PREFIX}-tasks`;
 export const MOD__WORKSPACE_SETTINGS_ID = `${APP_PREFIX}-workspace-settings`;
 export const MOD__WORKTREE_ID = `${APP_PREFIX}-worktree`;
+export const MOD__UI_PICKER_ID = `${APP_PREFIX}-ui-picker`;

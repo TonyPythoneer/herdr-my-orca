@@ -110,6 +110,7 @@ export const KEYS = {
     "ctrl-shift-b": `${MOD_IDS.MOD__HEADER_ID}.toggle-sidebar`,
     "ctrl-shift-e": `${MOD_IDS.MOD__HEADER_ID}.toggle-panel`,
     "ctrl-alt-a": `${MOD_IDS.MOD__FLOATING_WORKSPACE_ID}.toggle`,
+    "ctrl-f12": `mod.open:${MOD_IDS.MOD__UI_PICKER_ID}`,
     "ctrl-shift-s": `mod.open:${MOD_IDS.MOD__SPLIT_MENU_ID}`,
   },
 } as const;

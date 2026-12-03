@@ -1,0 +1,4 @@
+export const UI_PICKER__FOCUS_DELAY_MS = 50;
+export const UI_PICKER__SCREENSHOT_DELAY_MS = 150;
+export const UI_PICKER__NOTICE_TIMEOUT_MS = 6000;
+export const UI_PICKER__SCREENSHOT_DIRECTORY = ".ui-picker";

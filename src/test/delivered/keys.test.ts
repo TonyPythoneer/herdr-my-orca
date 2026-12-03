@@ -56,3 +56,8 @@ test("aligned chords do not take shell or text-editing keys", () => {
     assert.equal(layoutKeys[chord], undefined, `${chord} must reach the program`);
   }
 });
+
+test("UI Picker is available only in the product layout", () => {
+  assert.equal(layoutKeys["ctrl-f12"], `mod.open:${APP_PREFIX}-ui-picker`);
+  assert.equal(keys.global["ctrl-f12"], undefined);
+});

@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import * as MOD_IDS from "../../config/definitions/mod-ids.js";
 
+import { UI_PICKER_OVERLAY } from "../../config/ui-settings/ui-picker-layout.js";
+
 const MOD_DEFAULTS: Record<string, Record<string, unknown>> = {
+  [MOD_IDS.MOD__UI_PICKER_ID]: { place: "none", title: "UI Picker", overlay: UI_PICKER_OVERLAY },
   [MOD_IDS.MOD__AGENT_SETTINGS_ID]: { place: "none", focusable: true },
   [MOD_IDS.MOD__CONTEXT_MENU_ID]: { place: "none", overlay: { width: 240 } },
   [MOD_IDS.MOD__DIFF_ID]: { place: "none", title: "Diff" },

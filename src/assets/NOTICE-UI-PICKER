@@ -1,0 +1,4 @@
+UI Picker adapted from kirinchen/herdr-essentials, k-pick, commit c8b9ac649ddaf1bc75e52faa1033e60d3fbe8bf8.
+https://github.com/kirinchen/herdr-essentials/tree/c8b9ac649ddaf1bc75e52faa1033e60d3fbe8bf8/k-pick
+Licensed under Apache License, Version 2.0 (see LICENSE).
+Changes: TypeScript adaptation, Orca build and settings integration, separated geometry and host I/O, and removal of k-float integration.
