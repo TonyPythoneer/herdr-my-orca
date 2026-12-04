@@ -12,6 +12,7 @@ import {
   supportsCodingModel,
   type ModelInfo,
 } from "../../apis/agents/codex-provider.js";
+import { focusedNewTabArgs } from "../tabs/new-tab.js";
 export {
   SPECS,
   PI_THINKING,
@@ -407,9 +408,10 @@ export function openAgentTab(
   space: { id: string; folder?: string } | undefined,
   argv: string[],
 ): void {
+  const target = focusedNewTabArgs(space);
   run(HERDR__COMMAND_ID.tabNew, {
-    space: space?.id,
-    ...(space?.folder ? { folder: space.folder } : {}),
+    space: target.space,
+    ...(target.folder ? { folder: target.folder } : {}),
     argv,
   });
 }

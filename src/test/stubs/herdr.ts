@@ -14,6 +14,7 @@ type TestGlobal = typeof globalThis & {
   __herdrReadTextFile?: (path: string) => Promise<string | null>;
   __herdrWriteTextFile?: (path: string, text: string, expected?: string | null) => Promise<null>;
   __herdrSpaces?: () => unknown[];
+  __herdrFocused?: () => { space: string; cwd: string | null } | null;
   __herdrSettings?: () => Record<string, unknown>;
   __herdrPanes?: () => Array<{ tab?: string | null; cwd?: string | null }>;
   __herdrOpenOverlay?: (spec: unknown) => string;
@@ -188,4 +189,8 @@ export function spaces(): Array<{
     : (((globalThis as TestGlobal).__herdrSpaces?.() ?? []) as unknown as ReturnType<
         typeof spaces
       >);
+}
+
+export function focused(): { space: string; cwd: string | null } | null {
+  return (globalThis as TestGlobal).__herdrFocused?.() ?? null;
 }

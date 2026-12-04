@@ -484,6 +484,12 @@ test("the worktree title stays clear of PR state", () => {
     named: false,
     review: REVIEW_WITH_TITLE,
   });
+  const titleNode = nodesOf(rendered.root).find((node) =>
+    node.c.some(([call, args]) => call === "line_height" && args[0] === "20px"),
+  );
+  assert.ok(titleNode, "the workspace title has a dedicated row");
+  assert.ok(textIn(titleNode).includes(BRANCH), "the title row shows the branch name");
+  assert.equal(textIn(titleNode).includes("Develop"), false, "PR title isn't the branch label");
   const title = childTextNode(rendered.root, BRANCH);
   assert.ok(title, "the row renders the branch name");
   const row = parentOf(rendered.root, title);

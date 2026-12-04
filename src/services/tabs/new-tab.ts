@@ -1,18 +1,38 @@
 import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
-import { spaces } from "herdr";
+import { focused, spaces } from "herdr";
 import { run } from "../../apis/native/herdr/core-routing.js";
 
-export function newTabArgs(space: { id?: string; folder?: string } | null | undefined): {
+type TabSpace = { id?: string; folder?: string };
+
+export function newTabArgs(
+  space: TabSpace | null | undefined,
+  cwd?: string | null,
+): {
   space?: string;
   folder?: string;
 } {
   if (!space?.id) return {};
-  return { space: space.id, ...(space.folder ? { folder: space.folder } : {}) };
+  const folder = cwd?.trim() || space.folder;
+  return { space: space.id, ...(folder ? { folder } : {}) };
+}
+
+export function focusedNewTabArgs(fallbackSpace?: TabSpace | null): {
+  space?: string;
+  folder?: string;
+} {
+  const focus = focused();
+  const allSpaces = spaces();
+  const space =
+    allSpaces.find((candidate) => candidate.id === focus?.space) ??
+    fallbackSpace ??
+    allSpaces.find((candidate) => candidate.active);
+  return newTabArgs(space, focus?.cwd);
 }
 
 export function openNewTabInActiveSpace(): void {
-  const space = spaces().find((item) => item.active);
-  run(HERDR__COMMAND_ID.tabNew, newTabArgs(space));
+  const target = focusedNewTabArgs();
+  const space = spaces().find((item) => item.id === target.space);
+  run(HERDR__COMMAND_ID.tabNew, target);
 
   if (space?.id) run(HERDR__COMMAND_ID.tabMove, { index: (space.tabs?.length ?? 0) + 1 });
 }

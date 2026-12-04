@@ -2,10 +2,15 @@ import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { newTabArgs, openNewTabInActiveSpace } from "../../../services/tabs/new-tab.js";
 
-const herdr = vi.hoisted(() => ({ calls: [] as unknown[][], spaces: [] as unknown[] }));
+const herdr = vi.hoisted(() => ({
+  calls: [] as unknown[][],
+  spaces: [] as unknown[],
+  focus: null as unknown,
+}));
 vi.mock("../../stubs/herdr.ts", () => ({
   run: (...call: unknown[]) => herdr.calls.push(call),
   spaces: () => herdr.spaces,
+  focused: () => herdr.focus,
 }));
 
 test("a space with a folder pins the tab to it", () => {
@@ -39,6 +44,21 @@ test.each([
 ])("a new terminal goes last in %s", (_name, spaces, expected) => {
   herdr.calls = [];
   herdr.spaces = spaces;
+  herdr.focus = null;
   openNewTabInActiveSpace();
   assert.deepEqual(herdr.calls, expected);
+});
+
+test("a new terminal uses the focused pane's space and current directory", () => {
+  herdr.calls = [];
+  herdr.spaces = [
+    { id: "s1", active: true, folder: "/deleted-worktree", tabs: [{}, {}] },
+    { id: "s2", active: false, folder: "/other", tabs: [{}] },
+  ];
+  herdr.focus = { space: "s2", cwd: "/repo/worktree/src" };
+  openNewTabInActiveSpace();
+  assert.deepEqual(herdr.calls, [
+    ["tab.new", { space: "s2", folder: "/repo/worktree/src" }],
+    ["tab.move", { index: 2 }],
+  ]);
 });
