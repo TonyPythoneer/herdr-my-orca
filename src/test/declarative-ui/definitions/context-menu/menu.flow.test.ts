@@ -291,34 +291,37 @@ it.each([
   {
     replyTerminal: undefined,
     label: "Copy HC Send Command",
-    metadata: {
+    terminal: {
       status: { app: "pi" },
       foreground: { argv: ["pi", "--provider", "herdr", "--model", "kilo-auto/free"] },
     },
-    expected: 'Send: herdr-core send term "<message>"',
-    usesMetadata: false,
+    expected: 'Send: herdr-core send term "<message>"\n󰆍pi•󰚩 herdr/kilo-auto/free',
   },
   {
     replyTerminal: "t1y9",
     label: "Copy HC Send + Reply Commands",
-    metadata: {
+    terminal: {
       status: { app: "codex" },
       foreground: { argv: ["codex", "-m", "gpt-6.2-sol", "-c", "model_reasoning_effort=high"] },
     },
     expected:
       'Send: herdr-core send term "<message>"\nReply: herdr-core send t1y9 "<reply>"\n󰆍codex•󰚩 gpt-6.2-sol•󰉿high',
-    usesMetadata: true,
   },
   {
     replyTerminal: "term",
     label: "Copy HC Send Command",
-    metadata: null,
+    terminal: null,
     expected: 'Send: herdr-core send term "<message>"',
-    usesMetadata: false,
+  },
+  {
+    replyTerminal: undefined,
+    label: "Copy HC Send Command",
+    terminal: { argv: ["claude", "--model", "sonnet", "--effort", "high"] },
+    expected: 'Send: herdr-core send term "<message>"\n󰆍claude•󰚩 sonnet•󰉿high',
   },
 ])(
-  "copies $label with the available HC metadata (reply $replyTerminal)",
-  async ({ replyTerminal, label, metadata, expected, usesMetadata }) => {
+  "copies $label immediately (reply $replyTerminal)",
+  ({ replyTerminal, label, terminal, expected }) => {
     const { menu } = fixture("tab");
     const props = { tab: "tab", target: { id: "a", replyTerminal } };
     host.props = props;
@@ -331,31 +334,22 @@ it.each([
       replyTerminal === "t1y9",
     );
     const copied: unknown[] = [];
-    const hcCalls: unknown[][] = [];
+    host.terminals = terminal ? [{ address: "term", ...terminal }] : [];
     host.onCopy = (text, cx) => copied.push({ text, cx });
-    host.onHc = async (args) => {
-      hcCalls.push(args);
-      assert.deepEqual(args, ["get", "term", "--json"]);
-      return { code: metadata ? 0 : 1, stdout: JSON.stringify(metadata) };
-    };
     menu.choose(
       rows.find((row) => row[0] === label),
       contextOf({}),
     );
-    if (!usesMetadata) {
-      assert.equal(copied.length, 1);
-      assert.equal((copied[0] as { text: string }).text, expected);
-      assert.ok((copied[0] as { cx: unknown }).cx);
-    }
-    await flush();
+    assert.equal(copied.length, 1);
+    assert.equal((copied[0] as { text: string }).text, expected);
+    assert.ok((copied[0] as { cx: unknown }).cx);
     assert.deepEqual(
       copied.map((copy) => ({
         text: (copy as { text: string }).text,
         hasContext: Boolean((copy as { cx: unknown }).cx),
       })),
-      [{ text: expected, hasContext: !usesMetadata }],
+      [{ text: expected, hasContext: true }],
     );
-    assert.equal(hcCalls.length, Number(usesMetadata));
   },
 );
 

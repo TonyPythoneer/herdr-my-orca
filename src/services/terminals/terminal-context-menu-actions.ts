@@ -177,6 +177,12 @@ export function hcSendCommand(terminal: string): string {
   return `Send: herdr-core send ${shellAddress(terminal)} "<message>"`;
 }
 
+function field(value: unknown, key: string): unknown {
+  return value && typeof value === "object" && Object.hasOwn(value, key)
+    ? Reflect.get(value, key)
+    : undefined;
+}
+
 function option(tokens: unknown[], flags: string[]): unknown {
   for (let index = tokens.length - 1; index >= 0; index--) {
     const token = tokens[index];
@@ -188,17 +194,14 @@ function option(tokens: unknown[], flags: string[]): unknown {
   }
 }
 
-function field(value: unknown, key: string): unknown {
-  return value && typeof value === "object" && Object.hasOwn(value, key)
-    ? Reflect.get(value, key)
-    : undefined;
-}
-
-function readMetadata(stdout: string): string {
-  const terminal: unknown = JSON.parse(stdout);
-  const cli = field(field(terminal, "status"), "app");
-  const argv = field(field(terminal, "foreground"), "argv");
+function terminalMetadata(address: string): string {
+  const terminal = terminals().find((item) => item.address === address);
+  const argv = field(field(terminal, "foreground"), "argv") ?? field(terminal, "argv");
   const tokens: unknown[] = Array.isArray(argv) ? argv : [];
+  const cli =
+    field(field(terminal, "status"), "app") ??
+    field(terminal, "app") ??
+    (typeof tokens[0] === "string" ? tokens[0] : undefined);
   const model = option(tokens, cli === "codex" ? ["--model", "-m"] : ["--model"]);
   const effort = option(tokens, ["--effort", "--thinking", "model_reasoning_effort"]);
   const provider = option(tokens, ["--provider"]);
@@ -213,15 +216,12 @@ function readMetadata(stdout: string): string {
     .join("•");
 }
 
-export async function hcCommands(terminal: string, replyTerminal?: string): Promise<string> {
+export function hcSendCommands(terminal: string, replyTerminal?: string): string {
   const lines = [hcSendCommand(terminal)];
   if (replyTerminal && replyTerminal !== terminal) {
     lines.push(`Reply: herdr-core send ${shellAddress(replyTerminal)} "<reply>"`);
   }
-  try {
-    const result = await hc(["get", terminal, "--json"]);
-    const metadata = result?.code === 0 ? readMetadata(result.stdout) : "";
-    if (metadata) lines.push(metadata);
-  } catch {}
+  const metadata = terminalMetadata(terminal);
+  if (metadata) lines.push(metadata);
   return lines.join("\n");
 }
