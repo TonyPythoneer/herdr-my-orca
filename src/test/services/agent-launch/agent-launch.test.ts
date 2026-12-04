@@ -614,7 +614,13 @@ describe("agentDisabledMessage", () => {
 });
 
 const calls: string[] = [];
+const target = vi.hoisted(() => ({
+  spaces: [] as { id: string; folder: string; active: boolean }[],
+  focus: null as { space: string; cwd: string | null } | null,
+}));
 vi.mock("../../stubs/herdr.ts", () => ({
+  focused: () => target.focus,
+  spaces: () => target.spaces,
   run: vi.fn((req: string, props: Record<string, unknown>) => {
     calls.push(JSON.stringify([req, props]));
     return undefined;
@@ -624,6 +630,8 @@ vi.mock("../../stubs/herdr.ts", () => ({
 describe("openAgentTab", () => {
   beforeEach(() => {
     calls.length = 0;
+    target.spaces = [];
+    target.focus = null;
   });
 
   test("with a space that has id and folder", () => {
@@ -640,6 +648,21 @@ describe("openAgentTab", () => {
     openAgentTab(undefined, ["opencode", "--standalone"]);
     assert.deepEqual(calls, [
       JSON.stringify(["tab.new", { space: undefined, argv: ["opencode", "--standalone"] }]),
+    ]);
+  });
+
+  test("uses the focused pane's space and current directory", () => {
+    target.spaces = [
+      { id: "space-1", folder: "/deleted-worktree", active: true },
+      { id: "space-2", folder: "/other", active: false },
+    ];
+    target.focus = { space: "space-2", cwd: "/repo/worktree/src" };
+    openAgentTab({ id: "space-1", folder: "/deleted-worktree" }, ["opencode"]);
+    assert.deepEqual(calls, [
+      JSON.stringify([
+        "tab.new",
+        { space: "space-2", folder: "/repo/worktree/src", argv: ["opencode"] },
+      ]),
     ]);
   });
 });
