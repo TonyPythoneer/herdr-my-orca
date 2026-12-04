@@ -130,8 +130,7 @@ import {
   swapPane,
   writeTerminalInput,
   zoomPane,
-  hcCommands,
-  hcSendCommand,
+  hcSendCommands,
 } from "../../../services/terminals/terminal-context-menu-actions.js";
 
 type MenuTheme = {
@@ -488,11 +487,15 @@ function copyId(args: RowArgs | undefined, { cx }: ActionContext): void {
 
 function copyHcCommands(args: RowArgs | undefined, { cx, command }: ActionContext): void {
   if (!args?.terminal) return;
-  if (command === CONTEXT_MENU__COMMAND_ID.copyHcSend) {
-    copyText(hcSendCommand(args.terminal), cx);
-    return;
+  switch (command) {
+    case CONTEXT_MENU__COMMAND_ID.copyHcSend:
+      copyText(hcSendCommands(args.terminal), cx);
+      break;
+    case CONTEXT_MENU__COMMAND_ID.copyHcSendReply:
+      if (args.replyTerminal)
+        copyText(hcSendCommands(args.terminal, args.replyTerminal), cx);
+      break;
   }
-  void hcCommands(args.terminal, args.replyTerminal).then((text) => copyText(text));
 }
 
 const MOD_ACTIONS = new Map<string, Action>([
