@@ -86,6 +86,7 @@ import {
   type Context,
   type FocusHandle,
   type MouseButtonEvent,
+  type NativeElement,
 } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import {
@@ -693,6 +694,20 @@ export default class Ports extends View {
       .child(this.scanning || this.scanned === null ? COPY.scanning : COPY.noWorkspacePorts);
   }
 
+  externalRows(t: PortTheme, view: PortSections): NativeElement[] {
+    if (!this.externalOpen) return [];
+    if (view.external.length === 0)
+      return [
+        div()
+          .px(BOTTOM_PORTS__PANEL_MESSAGE_HORIZONTAL_PADDING_PX)
+          .py(BOTTOM_PORTS__PANEL_EXTERNAL_EMPTY_VERTICAL_PADDING_PX)
+          .text_size(BOTTOM_PORTS__PANEL_MESSAGE_TEXT_SIZE_PX)
+          .text_color(t.muted)
+          .child(COPY.noExternalPorts),
+      ];
+    return view.external.map((port) => this.portListItem(t, port, true));
+  }
+
   renderPanel() {
     const t = portTheme();
     const view = sections(this.ports);
@@ -702,19 +717,6 @@ export default class Ports extends View {
       rows.push(this.groupHeader(t, group, index === 0));
       for (const port of group.ports) rows.push(this.portListItem(t, port, false));
     }
-    const externalRows = () => {
-      if (!this.externalOpen) return [];
-      if (view.external.length === 0)
-        return [
-          div()
-            .px(BOTTOM_PORTS__PANEL_MESSAGE_HORIZONTAL_PADDING_PX)
-            .py(BOTTOM_PORTS__PANEL_EXTERNAL_EMPTY_VERTICAL_PADDING_PX)
-            .text_size(BOTTOM_PORTS__PANEL_MESSAGE_TEXT_SIZE_PX)
-            .text_color(t.muted)
-            .child(COPY.noExternalPorts),
-        ];
-      return view.external.map((port) => this.portListItem(t, port, true));
-    };
     const workspacePorts = view.groups.reduce((count, group) => count + group.ports.length, 0);
     const externalRowsCount = this.externalOpen ? Math.max(1, view.external.length) : 0;
     const bodyHeight = empty
@@ -730,7 +732,7 @@ export default class Ports extends View {
       ...(empty ? [empty] : []),
       ...rows,
       this.ExternalPortsCollapsibleTrigger(t, view),
-      ...externalRows(),
+      ...this.externalRows(t, view),
     ];
 
     const panel = v_flex()

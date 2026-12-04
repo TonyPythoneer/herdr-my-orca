@@ -44,6 +44,19 @@ export type StatusPollingHandlers = {
   consumeRefreshRequest?(cx: Cx): void;
 };
 
+function changedProviders(previous: ReadonlySet<string>, next: ReadonlySet<string>): string[] {
+  return PROVIDER_ORDER.filter(
+    (provider) => providerEnabled(provider, previous) !== providerEnabled(provider, next),
+  );
+}
+
+function agentSwitchStateChanged(previous: AgentSwitchState, next: AgentSwitchState): boolean {
+  if (previous.disabled.size !== next.disabled.size) return true;
+  if ([...next.disabled].some((key) => !previous.disabled.has(key))) return true;
+  if (previous.installed?.size !== next.installed?.size) return true;
+  return [...(next.installed ?? [])].some((key) => !previous.installed?.has(key));
+}
+
 export function startStatusPolling(cx: Cx, handlers: StatusPollingHandlers): () => void {
   let active = true;
   const timers: Array<ReturnType<typeof cx.timer.every>> = [];
@@ -185,24 +198,15 @@ export class StatusUsageCoordinator {
       if (!this.active) return;
       const previousEnabled = enabledAgents(this.switchState);
       const nextEnabled = enabledAgents(next);
-      const changedProviders = PROVIDER_ORDER.filter(
-        (provider) =>
-          providerEnabled(provider, previousEnabled) !== providerEnabled(provider, nextEnabled),
-      );
-      const changed =
-        changedProviders.length > 0 ||
-        this.switchState.disabled.size !== next.disabled.size ||
-        [...next.disabled].some((key) => !this.switchState.disabled.has(key)) ||
-        this.switchState.installed?.size !== next.installed?.size ||
-        [...(next.installed ?? [])].some((key) => !this.switchState.installed?.has(key));
-      if (!changed) return;
+      const changed = changedProviders(previousEnabled, nextEnabled);
+      if (changed.length === 0 && !agentSwitchStateChanged(this.switchState, next)) return;
       this.switchState = next;
       setAgentSwitches(next.disabled);
-      for (const provider of changedProviders)
+      for (const provider of changed)
         this.providerEpoch.set(provider, (this.providerEpoch.get(provider) ?? 0) + 1);
       this.publish();
       cx.notify();
-      if (changedProviders.some((provider) => providerEnabled(provider, nextEnabled))) {
+      if (changed.some((provider) => providerEnabled(provider, nextEnabled))) {
         if (nextEnabled?.has("codex") || next.installed === null) {
           reconcilePendingCodexReset();
           this.codexResetReconciled = true;

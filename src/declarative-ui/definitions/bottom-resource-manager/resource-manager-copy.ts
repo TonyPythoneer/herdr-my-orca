@@ -100,22 +100,21 @@ export const RESOURCE_MANAGER_COPY = {
   dash: "—",
 } as const;
 
-export const terminalCountLabel = (count: number | null): string =>
-  count === null
-    ? RESOURCE_MANAGER_COPY.countUnavailable
-    : (count === 1 ? RESOURCE_MANAGER_COPY.terminalOne : RESOURCE_MANAGER_COPY.terminals).replace(
-        "{{count}}",
-        String(count),
-      );
+export function terminalCountLabel(count: number | null): string {
+  if (count === null) return RESOURCE_MANAGER_COPY.countUnavailable;
+  const label = count === 1 ? RESOURCE_MANAGER_COPY.terminalOne : RESOURCE_MANAGER_COPY.terminals;
+  return label.replace("{{count}}", String(count));
+}
+
+function terminalActivity(count: number | null): string {
+  if (count === null) return RESOURCE_MANAGER_COPY.openToObserve;
+  return count > 0 ? RESOURCE_MANAGER_COPY.groupedSessions : RESOURCE_MANAGER_COPY.noSessions;
+}
 
 export function triggerTooltip(count: number | null, spaceScanReady: boolean): string[] {
   return [
     `${RESOURCE_MANAGER_COPY.trigger}, ${terminalCountLabel(count)}`,
     ...(spaceScanReady ? [RESOURCE_MANAGER_COPY.spaceScanReady] : []),
-    count === null
-      ? RESOURCE_MANAGER_COPY.openToObserve
-      : count > 0
-        ? RESOURCE_MANAGER_COPY.groupedSessions
-        : RESOURCE_MANAGER_COPY.noSessions,
+    terminalActivity(count),
   ];
 }

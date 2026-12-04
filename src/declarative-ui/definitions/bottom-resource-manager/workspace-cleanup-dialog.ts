@@ -20,6 +20,7 @@ import {
   workspaceSpaceScan,
   type SpaceMeasurement,
   type WorkspaceReviewGroup,
+  type WorkspaceSpaceSnapshot,
 } from "../../../services/workspace-space/workspace-space.js";
 import { themeColor } from "../../extensions/theme-color.js";
 import { destructiveColor } from "./resource-manager-actions-menu.js";
@@ -196,81 +197,202 @@ export class WorkspaceCleanupDialog {
   }
 
   private review(): NativeElement {
-    const t = theme();
-    const { workspaces, state, error } = workspaceSpaceScan.snapshot;
-    const matches = workspaces.filter((row) => this.matches(row));
+    const snapshot = workspaceSpaceScan.snapshot;
+    const groups = this.reviewGroups(snapshot.workspaces);
+    const rows = groups.get(this.group) ?? [];
+    this.sortRows(rows);
+    const selected = this.selectedRows(groups);
+    return v_flex()
+      .flex_1()
+      .min_h(0)
+      .child(this.toolbar())
+      .when(Boolean(snapshot.error), (el) => el.child(this.reviewError(snapshot.error)))
+      .child(this.groupCards(groups))
+      .when(this.group !== "cannot-delete", (el) => el.child(this.selectAll(rows)))
+      .child(this.reviewList(rows, snapshot.state))
+      .child(this.reviewFooter(selected, snapshot.state));
+  }
+
+  private reviewGroups(
+    workspaces: readonly SpaceMeasurement[],
+  ): Map<WorkspaceReviewGroup, SpaceMeasurement[]> {
     const groups = new Map<WorkspaceReviewGroup, SpaceMeasurement[]>([
       ["nothing-local", []],
       ["local-files", []],
       ["cannot-delete", []],
     ]);
-    for (const row of matches) groups.get(workspaceReviewGroup(row))?.push(row);
-    const rows = groups.get(this.group) ?? [];
+    for (const row of workspaces) {
+      if (this.matches(row)) groups.get(workspaceReviewGroup(row))?.push(row);
+    }
+    return groups;
+  }
+
+  private sortRows(rows: SpaceMeasurement[]): void {
     if (this.sort === "size") rows.sort((a, b) => (b.sizeBytes ?? -1) - (a.sizeBytes ?? -1));
     if (this.sort === "activity")
       rows.sort((a, b) => (a.lastActivityAt ?? 0) - (b.lastActivityAt ?? 0));
-    const selected = [
-      ...(groups.get("nothing-local") ?? []),
-      ...(groups.get("local-files") ?? []),
-    ].filter((row) => this.selected.has(workspaceIdentity(row)));
+  }
+
+  private selectedRows(
+    groups: ReadonlyMap<WorkspaceReviewGroup, SpaceMeasurement[]>,
+  ): SpaceMeasurement[] {
+    return [...(groups.get("nothing-local") ?? []), ...(groups.get("local-files") ?? [])].filter(
+      (row) => this.selected.has(workspaceIdentity(row)),
+    );
+  }
+
+  private reviewError(error: string | null): NativeElement {
+    return div()
+      .role("alert")
+      .px(16)
+      .py(8)
+      .text_color(themeColor(theme().blocked))
+      .child(error ?? "");
+  }
+
+  private reviewList(
+    rows: SpaceMeasurement[],
+    state: WorkspaceSpaceSnapshot["state"],
+  ): NativeElement {
+    const t = theme();
     return v_flex()
+      .id(ids.WORKSPACE_SPACE__REVIEW_LIST_ID)
+      .role("tab_panel")
       .flex_1()
       .min_h(0)
-      .child(this.toolbar())
-      .when(Boolean(error), (el) =>
-        el.child(
+      .overflow_y_scrollbar()
+      .when(rows.length === 0, (list) =>
+        list.child(
           div()
-            .role("alert")
-            .px(16)
-            .py(8)
-            .text_color(themeColor(t.blocked))
-            .child(error ?? ""),
+            .h(192)
+            .flex()
+            .items_center()
+            .justify_center()
+            .rounded(10)
+            .border_1()
+            .border_color(themeColor(t.border))
+            .child(this.emptyMessage(state === "scanning")),
         ),
       )
-      .child(this.groupCards(groups))
-      .when(this.group !== "cannot-delete", (el) => el.child(this.selectAll(rows)))
+      .children(rows.map((row) => this.row(row)));
+  }
+
+  private reviewFooter(
+    selected: SpaceMeasurement[],
+    state: WorkspaceSpaceSnapshot["state"],
+  ): NativeElement {
+    const t = theme();
+    return h_flex()
+      .h(60)
+      .px(16)
+      .gap(8)
+      .items_center()
+      .justify_between()
+      .flex_none()
+      .border_t(1)
+      .border_color(themeColor(t.border))
+      .child(div().text_color(themeColor(t.muted)).child(`${selected.length} selected`))
       .child(
-        v_flex()
-          .id(ids.WORKSPACE_SPACE__REVIEW_LIST_ID)
-          .role("tab_panel")
-          .flex_1()
-          .min_h(0)
-          .overflow_y_scrollbar()
-          .when(rows.length === 0, (list) =>
-            list.child(
-              div()
-                .h(192)
-                .flex()
-                .items_center()
-                .justify_center()
-                .rounded(10)
-                .border_1()
-                .border_color(themeColor(t.border))
-                .child(this.emptyMessage(state === "scanning")),
-            ),
-          )
-          .children(rows.map((row) => this.row(row))),
-      )
+        this.deleteButton(
+          ids.WORKSPACE_SPACE__REVIEW_DELETE_SELECTED_ID,
+          `Delete ${workspaceCount(selected.length)}`,
+          () => {
+            this.step = { kind: "confirm", rows: selected };
+          },
+        ).disabled(!selected.length || state === "scanning" || workspaceRemovalInProgress()),
+      );
+  }
+
+  private groupCards(groups: ReadonlyMap<WorkspaceReviewGroup, SpaceMeasurement[]>): NativeElement {
+    const t = theme();
+    return h_flex()
+      .role("tab_list")
+      .accessibility_label("Workspace groups")
+      .px(16)
+      .py(12)
+      .gap(8)
+      .border_b(1)
+      .border_color(themeColor(t.border))
+      .children(
+        WORKSPACE_REVIEW_GROUPS.map((group) => this.groupCard(group, groups.get(group) ?? [], t)),
+      );
+  }
+
+  private groupCard(
+    group: WorkspaceReviewGroup,
+    rows: SpaceMeasurement[],
+    t: ReturnType<typeof theme>,
+  ): NativeElement {
+    const selectedCount = rows.filter((row) => this.selected.has(workspaceIdentity(row))).length;
+    const active = this.group === group;
+    const accent = group === "local-files" ? t.working : t.foreground;
+    return this.button(
+      `${ids.WORKSPACE_SPACE__REVIEW_GROUP_ID_PREFIX}${group}`,
+      `${GROUP_LABELS[group]}, ${rows.length}`,
+      () => {
+        this.group = group;
+      },
+    )
+      .role("tab")
+      .aria_selected(active)
+      .flex_1()
+      .min_w(0)
+      .h(56)
+      .px(12)
+      .rounded(10)
+      .border(active ? 2 : 1)
+      .border_color(themeColor(active ? accent : t.border))
+      .on_key_down((event, cx) => this.moveGroupFocus(event.key, cx))
+      .child(this.groupCardContent(group, rows.length, selectedCount, accent));
+  }
+
+  private moveGroupFocus(key: string, cx: Context): void {
+    const total = WORKSPACE_REVIEW_GROUPS.length;
+    const index = WORKSPACE_REVIEW_GROUPS.indexOf(this.group);
+    let next: number;
+    switch (key) {
+      case "left":
+        next = (index + total - 1) % total;
+        break;
+      case "right":
+        next = (index + 1) % total;
+        break;
+      case "home":
+        next = 0;
+        break;
+      case "end":
+        next = total - 1;
+        break;
+      default:
+        return;
+    }
+    this.group = WORKSPACE_REVIEW_GROUPS[next];
+    cx.stop_propagation();
+    cx.notify();
+  }
+
+  private groupCardContent(
+    group: WorkspaceReviewGroup,
+    total: number,
+    selected: number,
+    accent: string,
+  ): NativeElement {
+    return v_flex()
+      .w_full()
+      .min_w(0)
       .child(
         h_flex()
-          .h(60)
-          .px(16)
-          .gap(8)
-          .items_center()
           .justify_between()
-          .flex_none()
-          .border_t(1)
-          .border_color(themeColor(t.border))
-          .child(div().text_color(themeColor(t.muted)).child(`${selected.length} selected`))
+          .gap(4)
           .child(
-            this.deleteButton(
-              ids.WORKSPACE_SPACE__REVIEW_DELETE_SELECTED_ID,
-              `Delete ${workspaceCount(selected.length)}`,
-              () => {
-                this.step = { kind: "confirm", rows: selected };
-              },
-            ).disabled(!selected.length || state === "scanning" || workspaceRemovalInProgress()),
-          ),
+            div().min_w(0).truncate().text_color(themeColor(accent)).child(GROUP_LABELS[group]),
+          )
+          .child(div().font_semibold().child(String(total))),
+      )
+      .when(selected > 0, (card) =>
+        card.child(
+          div().text_size(11).text_color(themeColor(theme().muted)).child(`${selected} selected`),
+        ),
       );
   }
 
@@ -373,89 +495,6 @@ export class WorkspaceCleanupDialog {
       );
   }
 
-  private groupCards(groups: ReadonlyMap<WorkspaceReviewGroup, SpaceMeasurement[]>): NativeElement {
-    const t = theme();
-    return h_flex()
-      .role("tab_list")
-      .accessibility_label("Workspace groups")
-      .px(16)
-      .py(12)
-      .gap(8)
-      .border_b(1)
-      .border_color(themeColor(t.border))
-      .children(
-        WORKSPACE_REVIEW_GROUPS.map((group) => {
-          const grouped = groups.get(group) ?? [];
-          const count = grouped.filter((row) => this.selected.has(workspaceIdentity(row))).length;
-          const active = this.group === group;
-          const accent = group === "local-files" ? t.working : t.foreground;
-          return this.button(
-            `${ids.WORKSPACE_SPACE__REVIEW_GROUP_ID_PREFIX}${group}`,
-            `${GROUP_LABELS[group]}, ${grouped.length}`,
-            () => {
-              this.group = group;
-            },
-          )
-            .role("tab")
-            .aria_selected(active)
-            .flex_1()
-            .min_w(0)
-            .h(56)
-            .px(12)
-            .rounded(10)
-            .border(active ? 2 : 1)
-            .border_color(themeColor(active ? accent : t.border))
-            .on_key_down((event, cx) => {
-              const count = WORKSPACE_REVIEW_GROUPS.length;
-              const index = WORKSPACE_REVIEW_GROUPS.indexOf(this.group);
-              let next: number;
-              switch (event.key) {
-                case "left":
-                  next = (index + count - 1) % count;
-                  break;
-                case "right":
-                  next = (index + 1) % count;
-                  break;
-                case "home":
-                  next = 0;
-                  break;
-                case "end":
-                  next = count - 1;
-                  break;
-                default:
-                  return;
-              }
-              this.group = WORKSPACE_REVIEW_GROUPS[next];
-              cx.stop_propagation();
-              cx.notify();
-            })
-            .child(
-              v_flex()
-                .w_full()
-                .min_w(0)
-                .child(
-                  h_flex()
-                    .justify_between()
-                    .gap(4)
-                    .child(
-                      div()
-                        .min_w(0)
-                        .truncate()
-                        .text_color(themeColor(accent))
-                        .child(GROUP_LABELS[group]),
-                    )
-                    .child(div().font_semibold().child(String(grouped.length))),
-                )
-                .when(count > 0, (card) =>
-                  card.child(
-                    div().text_size(12).text_color(themeColor(t.muted)).child(`${count} selected`),
-                  ),
-                ),
-            );
-        }),
-      );
-  }
-
   private selectAll(rows: readonly SpaceMeasurement[]): NativeElement {
     const selected = rows.filter((row) => this.selected.has(workspaceIdentity(row))).length;
     const allSelected = rows.length > 0 && selected === rows.length;
@@ -500,105 +539,115 @@ export class WorkspaceCleanupDialog {
     return v_flex()
       .border_b(1)
       .border_color(themeColor(t.border))
-      .child(
-        h_flex()
-          .min_h(52)
-          .px(16)
-          .gap(10)
-          .items_center()
-          .when(group !== "cannot-delete", (el) =>
-            el.child(
-              Checkbox.new(`${ids.WORKSPACE_SPACE__REVIEW_SELECT_ID_PREFIX}${id}`)
-                .role("check_box")
-                .tab_index(0)
-                .accessibility_label(`Select ${row.name}`)
-                .checked(this.selected.has(id))
-                .on_click((_event, cx) => {
-                  if (!this.selected.delete(id)) this.selected.add(id);
-                  cx.notify();
-                }),
-            ),
-          )
-          .child(
-            this.button(
-              `${ids.WORKSPACE_SPACE__WORKSPACE_ROW_ID_PREFIX}${id}`,
-              `${open ? "Collapse" : "Expand"} ${row.name}`,
-              () => {
-                if (!this.expanded.delete(id)) this.expanded.add(id);
-              },
-            )
-              .flex_1()
-              .min_w(0)
-              .px(6)
-              .py(6)
-              .child(
-                v_flex()
-                  .min_w(0)
-                  .child(div().truncate().font_medium().child(row.name))
-                  .child(
-                    div()
-                      .truncate()
-                      .text_size(12)
-                      .text_color(themeColor(t.muted))
-                      .child([row.repo.name, row.branch, row.on].filter(Boolean).join(" · ")),
-                  ),
-              ),
-          )
-          .when(row.sizeBytes !== null, (el) =>
-            el.child(
-              div()
-                .text_color(themeColor(t.muted))
-                .child(formatSpaceSize(row.sizeBytes ?? 0)),
-            ),
-          )
-          .when(group !== "cannot-delete", (el) =>
-            el.child(
-              this.iconButton(
-                `${ids.WORKSPACE_SPACE__DELETE_BUTTON_ID_PREFIX}${id}`,
-                `Delete ${row.name}`,
-                PRODUCT_ASSET__TRASH_SVG,
-                () => {
-                  this.selected = new Set([id]);
-                  this.step = { kind: "confirm", rows: [row] };
-                },
-              ).disabled(
-                workspaceRemovalInProgress() || workspaceSpaceScan.snapshot.state === "scanning",
-              ),
-            ),
-          ),
-      )
-      .when(open, (el) =>
+      .child(this.rowHeader(row, id, group, open, t))
+      .when(open, (el) => el.child(this.rowDetails(row, id, location, t.muted)));
+  }
+
+  private rowHeader(
+    row: SpaceMeasurement,
+    id: string,
+    group: WorkspaceReviewGroup,
+    open: boolean,
+    t: ReturnType<typeof theme>,
+  ): NativeElement {
+    return h_flex()
+      .min_h(52)
+      .px(16)
+      .gap(10)
+      .items_center()
+      .when(group !== "cannot-delete", (el) => el.child(this.rowSelection(row, id)))
+      .child(this.rowName(row, id, open, t.muted))
+      .when(row.sizeBytes !== null, (el) =>
         el.child(
-          v_flex()
-            .px(16)
-            .pb(10)
-            .gap(4)
-            .text_size(12)
-            .child(div().child(row.path))
-            .children(
-              this.evidence(row).map((line) => div().text_color(themeColor(t.muted)).child(line)),
-            )
-            .when(Boolean(location), (detail) =>
-              detail.child(
-                this.button(
-                  `${ids.WORKSPACE_SPACE__GO_TO_BUTTON_ID_PREFIX}${id}`,
-                  "Go to workspace",
-                  () => {
-                    if (!location) return;
-                    this.close();
-                    run(HERDR__COMMAND_ID.spaceSelect, { id: location.id });
-                  },
-                )
-                  .px(6)
-                  .py(4)
-                  .child("Go to workspace"),
-              ),
-            ),
+          div()
+            .text_color(themeColor(t.muted))
+            .child(formatSpaceSize(row.sizeBytes ?? 0)),
+        ),
+      )
+      .when(group !== "cannot-delete", (el) => el.child(this.rowDelete(row, id)));
+  }
+
+  private rowSelection(row: SpaceMeasurement, id: string): NativeElement {
+    return Checkbox.new(`${ids.WORKSPACE_SPACE__REVIEW_SELECT_ID_PREFIX}${id}`)
+      .role("check_box")
+      .tab_index(0)
+      .accessibility_label(`Select ${row.name}`)
+      .checked(this.selected.has(id))
+      .on_click((_event, cx) => {
+        if (!this.selected.delete(id)) this.selected.add(id);
+        cx.notify();
+      });
+  }
+
+  private rowName(row: SpaceMeasurement, id: string, open: boolean, muted: string): NativeElement {
+    const metadata = [row.repo.name, row.branch, row.on].filter(Boolean).join(" · ");
+    return this.button(
+      `${ids.WORKSPACE_SPACE__WORKSPACE_ROW_ID_PREFIX}${id}`,
+      `${open ? "Collapse" : "Expand"} ${row.name}`,
+      () => {
+        if (!this.expanded.delete(id)) this.expanded.add(id);
+      },
+    )
+      .flex_1()
+      .min_w(0)
+      .px(6)
+      .py(6)
+      .child(
+        v_flex()
+          .min_w(0)
+          .child(div().truncate().font_medium().child(row.name))
+          .child(div().truncate().text_size(12).text_color(themeColor(muted)).child(metadata)),
+      );
+  }
+
+  private rowDelete(row: SpaceMeasurement, id: string): NativeElement {
+    return this.iconButton(
+      `${ids.WORKSPACE_SPACE__DELETE_BUTTON_ID_PREFIX}${id}`,
+      `Delete ${row.name}`,
+      PRODUCT_ASSET__TRASH_SVG,
+      () => {
+        this.selected = new Set([id]);
+        this.step = { kind: "confirm", rows: [row] };
+      },
+    ).disabled(workspaceRemovalInProgress() || workspaceSpaceScan.snapshot.state === "scanning");
+  }
+
+  private rowDetails(
+    row: SpaceMeasurement,
+    id: string,
+    location: ReturnType<typeof spaces>[number] | undefined,
+    muted: string,
+  ): NativeElement {
+    return v_flex()
+      .px(16)
+      .pb(10)
+      .gap(4)
+      .text_size(12)
+      .child(div().child(row.path))
+      .children(this.evidence(row).map((line) => div().text_color(themeColor(muted)).child(line)))
+      .when(Boolean(location), (detail) =>
+        detail.child(
+          this.button(
+            `${ids.WORKSPACE_SPACE__GO_TO_BUTTON_ID_PREFIX}${id}`,
+            "Go to workspace",
+            () => {
+              if (!location) return;
+              this.close();
+              run(HERDR__COMMAND_ID.spaceSelect, { id: location.id });
+            },
+          )
+            .px(6)
+            .py(4)
+            .child("Go to workspace"),
         ),
       );
   }
 
   private evidence(row: SpaceMeasurement): string[] {
+    return [...this.workspaceEvidence(row), ...this.fileEvidence(row), ...this.commitEvidence(row)];
+  }
+
+  private workspaceEvidence(row: SpaceMeasurement): string[] {
     const messages: string[] = [];
     if (row.main) messages.push("Main worktree is protected.");
     if (row.unavailable) messages.push("Git workspace unavailable.");
@@ -606,10 +655,22 @@ export class WorkspaceCleanupDialog {
       messages.push("This workspace is in use.");
     if (!row.main && !row.unavailable && row.changedFiles === null)
       messages.push("Git status could not be verified.");
-    if (row.changedFiles?.length)
-      messages.push(`${row.changedFiles.length} changed files`, ...row.changedFiles);
-    if (row.ignoredPaths.length)
-      messages.push(`${row.ignoredPaths.length} ignored paths`, ...row.ignoredPaths);
+    return messages;
+  }
+
+  private fileEvidence(row: SpaceMeasurement): string[] {
+    return [
+      ...(row.changedFiles?.length
+        ? [`${row.changedFiles.length} changed files`, ...row.changedFiles]
+        : []),
+      ...(row.ignoredPaths.length
+        ? [`${row.ignoredPaths.length} ignored paths`, ...row.ignoredPaths]
+        : []),
+    ];
+  }
+
+  private commitEvidence(row: SpaceMeasurement): string[] {
+    const messages: string[] = [];
     if (row.unpublishedCommits === null && !row.main && !row.unavailable)
       messages.push("Commit publication could not be verified.");
     if (row.unpublishedCommits) messages.push(`${row.unpublishedCommits} unpublished commits`);
@@ -621,22 +682,35 @@ export class WorkspaceCleanupDialog {
   }
 
   private removal(step: Exclude<Step, { kind: "review" }>): NativeElement {
-    const content = v_flex().flex_1().min_h(0).p(16).gap(12);
-    if (step.kind === "run") {
-      return content
-        .child(div().child(step.result ?? "Deleting workspaces…"))
-        .when(step.result !== null, (el) =>
-          el.child(
-            this.button(ids.WORKSPACE_SPACE__CANCEL_DELETE_BUTTON_ID, "Done", () => {
-              this.step = { kind: "review" };
-            })
-              .px(10)
-              .py(6)
-              .child("Done"),
-          ),
-        );
-    }
-    return content
+    if (step.kind === "run") return this.removalResult(step);
+    return this.removalConfirmation(step);
+  }
+
+  private removalResult(step: Extract<Step, { kind: "run" }>): NativeElement {
+    return v_flex()
+      .flex_1()
+      .min_h(0)
+      .p(16)
+      .gap(12)
+      .child(div().child(step.result ?? "Deleting workspaces…"))
+      .when(step.result !== null, (el) =>
+        el.child(
+          this.button(ids.WORKSPACE_SPACE__CANCEL_DELETE_BUTTON_ID, "Done", () => {
+            this.step = { kind: "review" };
+          })
+            .px(10)
+            .py(6)
+            .child("Done"),
+        ),
+      );
+  }
+
+  private removalConfirmation(step: Extract<Step, { kind: "confirm" }>): NativeElement {
+    return v_flex()
+      .flex_1()
+      .min_h(0)
+      .p(16)
+      .gap(12)
       .child(
         div().child(
           `Review ${workspaceCount(step.rows.length)} before deleting. Local files in these folders will be lost if deletion succeeds.`,
@@ -674,42 +748,45 @@ export class WorkspaceCleanupDialog {
             this.deleteButton(
               ids.WORKSPACE_SPACE__CONFIRM_DELETE_BUTTON_ID,
               `Delete ${workspaceCount(step.rows.length)}`,
-              (cx) => {
-                this.step = { kind: "run", result: null };
-                cx.spawn(
-                  async (jobCx) => {
-                    const approvals = Object.fromEntries(
-                      step.rows.map((row) => [
-                        workspaceIdentity(row),
-                        { ignored: row.ignoredPaths, changed: row.changedFiles ?? [] },
-                      ]),
-                    );
-                    const { removed, blocked } = await removeSelectedWorktrees(
-                      step.rows,
-                      approvals,
-                    );
-                    for (const id of removed) this.selected.delete(id);
-                    const failures = step.rows.flatMap((row) => {
-                      const reason = blocked[workspaceIdentity(row)];
-                      return reason === undefined
-                        ? []
-                        : [
-                            `${row.name} · ${typeof reason === "string" ? reason : "Local files changed. Review the workspace again."}`,
-                          ];
-                    });
-                    this.step = {
-                      kind: "run",
-                      result: [`Deleted ${workspaceCount(removed.length)}.`, ...failures].join(
-                        "\n",
-                      ),
-                    };
-                    if (!this.disposed) await this.refresh(jobCx);
-                  },
-                  { owner: null },
-                );
-              },
+              (cx) => this.startRemoval(step, cx),
             ),
           ),
       );
+  }
+
+  private startRemoval(step: Extract<Step, { kind: "confirm" }>, cx: Context): void {
+    this.step = { kind: "run", result: null };
+    cx.spawn((jobCx) => this.removeWorkspaces(step, jobCx), { owner: null });
+  }
+
+  private async removeWorkspaces(
+    step: Extract<Step, { kind: "confirm" }>,
+    cx: Context,
+  ): Promise<void> {
+    const approvals = Object.fromEntries(
+      step.rows.map((row) => [
+        workspaceIdentity(row),
+        { ignored: row.ignoredPaths, changed: row.changedFiles ?? [] },
+      ]),
+    );
+    const { removed, blocked } = await removeSelectedWorktrees(step.rows, approvals);
+    for (const id of removed) this.selected.delete(id);
+    this.step = { kind: "run", result: this.removalSummary(step.rows, removed, blocked) };
+    if (!this.disposed) await this.refresh(cx);
+  }
+
+  private removalSummary(
+    rows: SpaceMeasurement[],
+    removed: string[],
+    blocked: Record<string, string | { changed: string[] }>,
+  ): string {
+    const failures = rows.flatMap((row) => {
+      const reason = blocked[workspaceIdentity(row)];
+      if (reason === undefined) return [];
+      const message =
+        typeof reason === "string" ? reason : "Local files changed. Review the workspace again.";
+      return [`${row.name} · ${message}`];
+    });
+    return [`Deleted ${workspaceCount(removed.length)}.`, ...failures].join("\n");
   }
 }

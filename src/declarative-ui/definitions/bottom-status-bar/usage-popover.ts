@@ -64,6 +64,19 @@ type RosterBounds = WindowSize & { x: number; y: number };
 type DetailPosition = { x: number; bottom: number; width: number; maxHeight: number };
 type DetailOverlay = { id: string; provider: string };
 type RefreshAction = { active: boolean; request(cx: Cx): void };
+type UsageRowModel = {
+  reading: UsageReading;
+  name: string;
+  remaining: boolean;
+  compact: boolean;
+  headline?: UsageBucket;
+  topScoped?: UsageBucket;
+  urgentScoped?: UsageBucket;
+  state: { label: string; signIn: boolean } | null;
+  plan: string;
+  reset: { text: string; at: string | number | null | undefined };
+  narrow: boolean;
+};
 
 function viewportSize(): WindowSize {
   return (
@@ -82,6 +95,78 @@ function rosterWidth(viewportWidth: number): number {
     ? Math.max(Math.floor(available / 2), available - reserved)
     : available;
   return Math.min(RosterUI.USAGE_ROSTER__WIDTH_PX, rosterSpace);
+}
+
+function detailRightEdge(
+  bounds: RosterBounds | null,
+  trigger: RosterBounds | undefined,
+  margin: number,
+  defaultWidth: number,
+): number {
+  if (bounds) return bounds.x + bounds.width;
+  if (trigger) return trigger.x + trigger.width + RosterUI.USAGE_ROSTER__INSET_X_PX;
+  return margin + defaultWidth;
+}
+
+function detailAvailableWidth({
+  fitsRight,
+  fitsLeft,
+  rightSpace,
+  leftSpace,
+  viewportWidth,
+  margin,
+}: {
+  fitsRight: boolean;
+  fitsLeft: boolean;
+  rightSpace: number;
+  leftSpace: number;
+  viewportWidth: number;
+  margin: number;
+}): number {
+  if (fitsRight) return rightSpace;
+  if (fitsLeft) return leftSpace;
+  return viewportWidth - 2 * margin;
+}
+
+function detailBottom({
+  above,
+  bounds,
+  trigger,
+  bottom,
+  margin,
+  rosterBottom,
+}: {
+  above: boolean;
+  bounds: RosterBounds | null;
+  trigger: RosterBounds | undefined;
+  bottom: number;
+  margin: number;
+  rosterBottom: number;
+}): number {
+  if (!above) return rosterBottom;
+  return Math.max(margin + 1, bounds?.y ?? trigger?.y ?? bottom);
+}
+
+function detailX({
+  fitsRight,
+  fitsLeft,
+  right,
+  left,
+  width,
+  margin,
+  viewportWidth,
+}: {
+  fitsRight: boolean;
+  fitsLeft: boolean;
+  right: number;
+  left: number;
+  width: number;
+  margin: number;
+  viewportWidth: number;
+}): number {
+  if (fitsRight) return right;
+  if (fitsLeft) return left - width;
+  return Math.max(margin, Math.min(left, viewportWidth - margin - width));
 }
 
 export class UsagePopover {
@@ -265,20 +350,11 @@ export class UsagePopover {
       .tooltip(usageBucketDetail(bucket));
   }
 
-  private row(reading: UsageReading, width: number): NativeElement {
-    const raw = theme();
-    const name =
-      reading.provider === "claude" ? USAGE_LINE_COPY.claude : usageProviderLabel(reading.provider);
-    const remaining = shared(BOTTOM_STATUS_BAR__USAGE_DISPLAY_KEY) === "left";
-    const compact = shared(BOTTOM_STATUS_BAR__USAGE_DENSITY_KEY) === "compact";
+  private rowModel(reading: UsageReading, width: number): UsageRowModel {
     const primary = reading.buckets.filter((bucket) => this.primary(bucket));
     const scoped = reading.buckets.filter((bucket) => !this.primary(bucket));
     const headline = [...primary].sort((a, b) => b.usedPercent - a.usedPercent)[0];
-    const state = this.rowState(reading);
-    const plan = reading.planLabel ? ` · ${reading.planLabel}` : "";
-    const reset = this.resetCaption(compact && headline ? [headline] : reading.buckets);
     const topScoped = [...scoped].sort((a, b) => b.usedPercent - a.usedPercent)[0];
-
     const urgentScoped =
       headline &&
       headline.usedPercent < RosterUI.USAGE_ROSTER__URGENT_PERCENT &&
@@ -286,50 +362,145 @@ export class UsagePopover {
       topScoped.usedPercent >= RosterUI.USAGE_ROSTER__URGENT_PERCENT
         ? topScoped
         : undefined;
-    const shown = (used: number): number => Math.round(remaining ? 100 - used : used);
-    const scopedLabel = (bucket: UsageBucket): string => bucket.label || bucket.name || copy.usage;
-    const caption = (text: string): NativeElement =>
-      div()
-        .flex_none()
-        .font_normal()
-        .text_size(RosterUI.USAGE_ROSTER__CAPTION_SIZE_PX)
-        .text_color(themeColor(raw.muted))
-        .child(text);
+    const compact = shared(BOTTOM_STATUS_BAR__USAGE_DENSITY_KEY) === "compact";
+    return {
+      reading,
+      name:
+        reading.provider === "claude"
+          ? USAGE_LINE_COPY.claude
+          : usageProviderLabel(reading.provider),
+      remaining: shared(BOTTOM_STATUS_BAR__USAGE_DISPLAY_KEY) === "left",
+      compact,
+      headline,
+      topScoped,
+      urgentScoped,
+      state: this.rowState(reading),
+      plan: reading.planLabel ? " · " + reading.planLabel : "",
+      reset: this.resetCaption(compact && headline ? [headline] : reading.buckets),
+      narrow: width < RosterUI.USAGE_ROSTER__COMPACT_RESET_MIN_WIDTH_PX,
+    };
+  }
 
-    const compactSummary: NativeElement[] = state
-      ? []
-      : headline
-        ? [
-            ...(urgentScoped
-              ? [caption(`${scopedLabel(urgentScoped)} ${shown(urgentScoped.usedPercent)}%`)]
-              : []),
-            usageBar(
-              { muted: themeColor(raw.muted), raised: themeColor(raw.raised) },
-              shown(headline.usedPercent),
-              RosterUI.USAGE_ROSTER__COMPACT_METRIC_WIDTH_PX,
-              RosterUI.USAGE_ROSTER__METRIC_HEIGHT_PX,
-            ),
-            div()
-              .w(RosterUI.USAGE_ROSTER__COMPACT_VALUE_WIDTH_PX)
-              .text_right()
-              .font_medium()
-              .text_size(12)
-              .child(`${shown(headline.usedPercent)}%`),
-          ]
-        : topScoped
-          ? [
-              h_flex()
-                .flex_none()
-                .items_center()
-                .gap(4)
-                .font_medium()
-                .text_size(12)
-                .child(caption(scopedLabel(topScoped)))
-                .child(`${shown(topScoped.usedPercent)}%`),
-            ]
-          : [caption(copy.notChecked)];
-    const narrow = width < RosterUI.USAGE_ROSTER__COMPACT_RESET_MIN_WIDTH_PX;
-    const frame = div()
+  private rowCaption(text: string, raw: ReturnType<typeof theme>): NativeElement {
+    return div()
+      .flex_none()
+      .font_normal()
+      .text_size(RosterUI.USAGE_ROSTER__CAPTION_SIZE_PX)
+      .text_color(themeColor(raw.muted))
+      .child(text);
+  }
+
+  private compactSummary(model: UsageRowModel, raw: ReturnType<typeof theme>): NativeElement[] {
+    if (model.state) return [];
+    const shown = (used: number): number => Math.round(model.remaining ? 100 - used : used);
+    const label = (bucket: UsageBucket): string => bucket.label || bucket.name || copy.usage;
+    if (model.headline) {
+      const content: NativeElement[] = [];
+      if (model.urgentScoped)
+        content.push(
+          this.rowCaption(
+            label(model.urgentScoped) + " " + shown(model.urgentScoped.usedPercent) + "%",
+            raw,
+          ),
+        );
+      content.push(
+        usageBar(
+          { muted: themeColor(raw.muted), raised: themeColor(raw.raised) },
+          shown(model.headline.usedPercent),
+          RosterUI.USAGE_ROSTER__COMPACT_METRIC_WIDTH_PX,
+          RosterUI.USAGE_ROSTER__METRIC_HEIGHT_PX,
+        ),
+        div()
+          .w(RosterUI.USAGE_ROSTER__COMPACT_VALUE_WIDTH_PX)
+          .text_right()
+          .font_medium()
+          .text_size(12)
+          .child(shown(model.headline.usedPercent) + "%"),
+      );
+      return content;
+    }
+    if (model.topScoped)
+      return [
+        h_flex()
+          .flex_none()
+          .items_center()
+          .gap(4)
+          .font_medium()
+          .text_size(12)
+          .child(this.rowCaption(label(model.topScoped), raw))
+          .child(shown(model.topScoped.usedPercent) + "%"),
+      ];
+    return [this.rowCaption(copy.notChecked, raw)];
+  }
+
+  private rowTitle(model: UsageRowModel, raw: ReturnType<typeof theme>): NativeElement {
+    return h_flex()
+      .items_center()
+      .min_w(0)
+      .gap(RosterUI.USAGE_ROSTER__METRIC_GAP_PX)
+      .child(div().font_medium().text_size(RosterUI.USAGE_ROSTER__TITLE_SIZE_PX).child(model.name))
+      .when(model.plan !== "", (element) =>
+        element.child(
+          div()
+            .text_size(RosterUI.USAGE_ROSTER__TITLE_SIZE_PX)
+            .text_color(themeColor(raw.muted))
+            .child(model.plan),
+        ),
+      )
+      .when(!model.compact && !model.narrow && model.reset.text !== "", (element) =>
+        element.child(
+          div()
+            .text_size(RosterUI.USAGE_ROSTER__CAPTION_SIZE_PX)
+            .text_color(themeColor(raw.muted))
+            .child(model.reset.text),
+        ),
+      );
+  }
+
+  private rowSummary(model: UsageRowModel, raw: ReturnType<typeof theme>): NativeElement {
+    if (!model.compact) return div();
+    return h_flex()
+      .flex_1()
+      .justify_end()
+      .items_center()
+      .gap(RosterUI.USAGE_ROSTER__METRIC_GAP_PX)
+      .when(!model.narrow && model.reset.text !== "" && !model.urgentScoped, (element) =>
+        element.child(
+          div()
+            .accessibility_label(
+              copy.resetAccessible + " " + formatResetDuration(model.reset.at, Date.now(), true),
+            )
+            .text_size(RosterUI.USAGE_ROSTER__CAPTION_SIZE_PX)
+            .text_color(themeColor(raw.muted))
+            .child(formatResetDuration(model.reset.at, Date.now(), true)),
+        ),
+      )
+      .children(this.compactSummary(model, raw));
+  }
+
+  private rowDetails(model: UsageRowModel, raw: ReturnType<typeof theme>): NativeElement {
+    if (model.state)
+      return h_flex()
+        .pl(RosterUI.USAGE_ROSTER__DETAILS_INSET_PX)
+        .gap(RosterUI.USAGE_ROSTER__METRIC_GAP_PX)
+        .child(
+          div()
+            .flex_1()
+            .text_size(RosterUI.USAGE_ROSTER__CAPTION_SIZE_PX)
+            .text_color(themeColor(raw.muted))
+            .child(model.state.label),
+        );
+    if (model.compact) return div();
+    return h_flex()
+      .flex_wrap()
+      .pl(RosterUI.USAGE_ROSTER__DETAILS_INSET_PX)
+      .gap_x(RosterUI.USAGE_ROSTER__PROVIDER_GAP_PX)
+      .gap_y(RosterUI.USAGE_ROSTER__DETAILS_ROW_GAP_PX)
+      .children(model.reading.buckets.map((bucket) => this.metric(bucket, model.remaining)));
+  }
+
+  private rowProviderFrame(model: UsageRowModel, raw: ReturnType<typeof theme>): NativeElement {
+    return div()
       .size(RosterUI.USAGE_ROSTER__PROVIDER_ICON_FRAME_PX)
       .flex_none()
       .flex()
@@ -342,32 +513,14 @@ export class UsagePopover {
       .child(
         providerLogoIcon(
           { muted: themeColor(raw.muted) },
-          reading.provider,
+          model.reading.provider,
           PROVIDER_LOGO_ICON__SIZE_PX,
         ),
       );
-    const title = h_flex()
-      .items_center()
-      .min_w(0)
-      .gap(RosterUI.USAGE_ROSTER__METRIC_GAP_PX)
-      .child(div().font_medium().text_size(RosterUI.USAGE_ROSTER__TITLE_SIZE_PX).child(name))
-      .when(plan !== "", (el) =>
-        el.child(
-          div()
-            .text_size(RosterUI.USAGE_ROSTER__TITLE_SIZE_PX)
-            .text_color(themeColor(raw.muted))
-            .child(plan),
-        ),
-      )
-      .when(!compact && !narrow && reset.text !== "", (el) =>
-        el.child(
-          div()
-            .text_size(RosterUI.USAGE_ROSTER__CAPTION_SIZE_PX)
-            .text_color(themeColor(raw.muted))
-            .child(reset.text),
-        ),
-      );
-    const signIn = state?.signIn
+  }
+
+  private rowHeading(model: UsageRowModel, raw: ReturnType<typeof theme>): NativeElement {
+    const signIn = model.state?.signIn
       ? div()
           .px(10)
           .py(2)
@@ -378,56 +531,53 @@ export class UsagePopover {
           .text_size(12)
           .child(copy.signIn)
       : div();
-    const summary = compact
-      ? h_flex()
-          .flex_1()
-          .justify_end()
-          .items_center()
-          .gap(RosterUI.USAGE_ROSTER__METRIC_GAP_PX)
-          .when(!narrow && reset.text !== "" && !urgentScoped, (el) =>
-            el.child(
-              div()
-                .accessibility_label(
-                  `${copy.resetAccessible} ${formatResetDuration(reset.at, Date.now(), true)}`,
-                )
-                .text_size(RosterUI.USAGE_ROSTER__CAPTION_SIZE_PX)
-                .text_color(themeColor(raw.muted))
-                .child(formatResetDuration(reset.at, Date.now(), true)),
-            ),
-          )
-          .children(compactSummary)
-      : div();
-    const details = state
-      ? h_flex()
-          .pl(RosterUI.USAGE_ROSTER__DETAILS_INSET_PX)
-          .gap(RosterUI.USAGE_ROSTER__METRIC_GAP_PX)
-          .child(
-            div()
-              .flex_1()
-              .text_size(RosterUI.USAGE_ROSTER__CAPTION_SIZE_PX)
-              .text_color(themeColor(raw.muted))
-              .child(state.label),
-          )
-      : compact
-        ? div()
-        : h_flex()
-            .flex_wrap()
-            .pl(RosterUI.USAGE_ROSTER__DETAILS_INSET_PX)
-            .gap_x(RosterUI.USAGE_ROSTER__PROVIDER_GAP_PX)
-            .gap_y(RosterUI.USAGE_ROSTER__DETAILS_ROW_GAP_PX)
-            .children(reading.buckets.map((bucket) => this.metric(bucket, remaining)));
-    const rowId = `${USAGE_ROSTER__PROVIDER_ROW_ID_PREFIX}${reading.provider}`;
-    const activate = (cx: Cx) => {
-      if (state?.signIn) {
-        this.dismiss(cx);
-        openAgentSettings(this.settingsAgent(reading.provider));
-      } else {
-        this.showProvider(reading.provider, cx);
-      }
-    };
-    return Button.new(rowId)
+    return h_flex()
+      .items_center()
+      .gap(RosterUI.USAGE_ROSTER__PROVIDER_GAP_PX)
+      .child(this.rowProviderFrame(model, raw))
+      .child(this.rowTitle(model, raw))
+      .when(model.state?.signIn === true, (element) => element.child(signIn))
+      .when(model.compact, (element) => element.child(this.rowSummary(model, raw)))
+      .when(!model.compact, (element) => element.child(div().flex_1()))
+      .when(!model.state?.signIn, (element) =>
+        element.child(this.providerDetailTrigger(model, raw)),
+      );
+  }
+
+  private providerDetailTrigger(
+    model: UsageRowModel,
+    raw: ReturnType<typeof theme>,
+  ): NativeElement {
+    return div()
+      .id(USAGE_ROSTER__PROVIDER_DETAIL_TRIGGER_ID_PREFIX + model.reading.provider)
+      .accessibility_label(model.name + " " + copy.detail)
+      .flex_none()
+      .on_mouse_move(({ bounds }, cx) => this.showProvider(model.reading.provider, cx, bounds))
+      .on_hover((hovered) => {
+        if (!hovered && this.pendingDetail?.provider === model.reading.provider)
+          this.pendingDetail = null;
+      })
+      .child(
+        svg(PRODUCT_ASSET__BOTTOM_BAR_CHEVRON_RIGHT_SVG).size(14).text_color(themeColor(raw.muted)),
+      );
+  }
+
+  private activateRow(model: UsageRowModel, cx: Cx): void {
+    if (model.state?.signIn) {
+      this.dismiss(cx);
+      openAgentSettings(this.settingsAgent(model.reading.provider));
+      return;
+    }
+    this.showProvider(model.reading.provider, cx);
+  }
+
+  private row(reading: UsageReading, width: number): NativeElement {
+    const model = this.rowModel(reading, width);
+    const raw = theme();
+    const id = USAGE_ROSTER__PROVIDER_ROW_ID_PREFIX + reading.provider;
+    return Button.new(id)
       .role("menu_item")
-      .accessibility_label(`${name}${plan}`)
+      .accessibility_label(model.name + model.plan)
       .w_full()
       .flex_none()
       .flex()
@@ -437,47 +587,22 @@ export class UsagePopover {
       .cursor_pointer()
       .rounded(RosterUI.USAGE_ROSTER__SEGMENT_RADIUS_PX)
       .hover((style) => style.bg(themeColor(raw.hover)))
-      .when(state?.signIn === true, (el) => el.on_click((_event, cx) => activate(cx)))
+      .when(model.state?.signIn === true, (element) =>
+        element.on_click((_event, cx) => this.activateRow(model, cx)),
+      )
       .on_key_down((event, cx) => {
-        if (event.key === "enter" || (event.key === "arrowright" && !state?.signIn)) activate(cx);
+        if (event.key === "enter" || (event.key === "arrowright" && !model.state?.signIn))
+          this.activateRow(model, cx);
       })
       .child(
         v_flex()
           .w_full()
           .relative()
           .gap(RosterUI.USAGE_ROSTER__DETAILS_MARGIN_PX)
-          .child(
-            h_flex()
-              .items_center()
-              .gap(RosterUI.USAGE_ROSTER__PROVIDER_GAP_PX)
-              .child(frame)
-              .child(title)
-              .when(state?.signIn === true, (el) => el.child(signIn))
-              .when(compact, (el) => el.child(summary))
-              .when(!compact, (el) => el.child(div().flex_1()))
-              .when(!state?.signIn, (el) =>
-                el.child(
-                  div()
-                    .id(`${USAGE_ROSTER__PROVIDER_DETAIL_TRIGGER_ID_PREFIX}${reading.provider}`)
-                    .accessibility_label(`${name} ${copy.detail}`)
-                    .flex_none()
-                    .on_mouse_move(({ bounds }, cx) =>
-                      this.showProvider(reading.provider, cx, bounds),
-                    )
-                    .on_hover((hovered) => {
-                      if (!hovered && this.pendingDetail?.provider === reading.provider)
-                        this.pendingDetail = null;
-                    })
-                    .child(
-                      svg(PRODUCT_ASSET__BOTTOM_BAR_CHEVRON_RIGHT_SVG)
-                        .size(14)
-                        .text_color(themeColor(raw.muted)),
-                    ),
-                ),
-              ),
-          )
-          .when(state !== null, (el) => el.child(details))
-          .when(!state && !compact, (el) => el.child(details)),
+          .child(this.rowHeading(model, raw))
+          .when(model.state !== null || !model.compact, (element) =>
+            element.child(this.rowDetails(model, raw)),
+          ),
       );
   }
 
@@ -502,36 +627,37 @@ export class UsagePopover {
     const bottom = viewport.height - BOTTOM_STATUS_BAR__HEIGHT_PX - margin;
     const defaultWidth = rosterWidth(viewport.width);
     const bounds = this.rosterBounds;
-    const right = bounds
-      ? bounds.x + bounds.width
-      : trigger
-        ? trigger.x + trigger.width + RosterUI.USAGE_ROSTER__INSET_X_PX
-        : margin + defaultWidth;
+    const right = detailRightEdge(bounds, trigger, margin, defaultWidth);
     const left = bounds?.x ?? right - defaultWidth;
     const rightSpace = viewport.width - margin - right;
     const leftSpace = left - margin;
     const fitsRight = rightSpace >= RosterUI.USAGE_ROSTER__MIN_SIDE_PANEL_WIDTH_PX;
     const fitsLeft = leftSpace >= RosterUI.USAGE_ROSTER__MIN_SIDE_PANEL_WIDTH_PX;
     const above = !fitsRight && !fitsLeft;
-    const availableWidth = fitsRight
-      ? rightSpace
-      : fitsLeft
-        ? leftSpace
-        : viewport.width - 2 * margin;
+    const availableWidth = detailAvailableWidth({
+      fitsRight,
+      fitsLeft,
+      rightSpace,
+      leftSpace,
+      viewportWidth: viewport.width,
+      margin,
+    });
     const width = Math.max(1, Math.min(PROVIDER_USAGE_DETAIL__WIDTH_PX, availableWidth));
     const rosterBottom = bounds ? bounds.y + bounds.height : bottom;
-    const maxBottom = above
-      ? Math.max(margin + 1, bounds?.y ?? trigger?.y ?? bottom)
-      : rosterBottom;
+    const maxBottom = detailBottom({ above, bounds, trigger, bottom, margin, rosterBottom });
     const maxHeight = Math.max(
       1,
       Math.min(RosterUI.USAGE_ROSTER__SUBMENU_HEIGHT_PX, maxBottom - margin),
     );
-    const x = fitsRight
-      ? right
-      : fitsLeft
-        ? left - width
-        : Math.max(margin, Math.min(left, viewport.width - margin - width));
+    const x = detailX({
+      fitsRight,
+      fitsLeft,
+      right,
+      left,
+      width,
+      margin,
+      viewportWidth: viewport.width,
+    });
     return { x, bottom: maxBottom, width, maxHeight };
   }
 
@@ -626,47 +752,144 @@ export class UsagePopover {
       .child(div().child(label));
   }
 
-  render(refresh?: RefreshAction): NativeElement {
-    if (this.route !== "usage-roster") {
-      const input = props() as { provider?: string; height?: number } | null;
-      const height = input?.height ?? RosterUI.USAGE_ROSTER__SUBMENU_HEIGHT_PX;
-      const panel = providerUsageDetail(input?.provider ?? "")
-        .when(this.route === "provider-detail", (panel) =>
-          panel
-            .w_full()
-            .max_h(height)
-            .border_1()
-            .border_color(themeColor(theme().border))
-            .rounded_md(),
-        )
-        .on_key_down((event, cx) => {
-          if (event.key === "arrowleft" || event.key === "escape") {
-            closeOverlay(this.overlay);
-            cx.stop_propagation();
-          }
-        });
-      return this.route === "provider-detail"
-        ? v_flex().w_full().h(height).justify_end().child(panel)
-        : panel;
-    }
-    const t = theme();
-    const foreground = themeColor(t.foreground);
-    const readings = this.visibleReadings().sort((a, b) => {
-      const usage = (reading: UsageReading) =>
+  private renderDetailRoute(): NativeElement {
+    const input = props() as { provider?: string; height?: number } | null;
+    const height = input?.height ?? RosterUI.USAGE_ROSTER__SUBMENU_HEIGHT_PX;
+    const detail = providerUsageDetail(input?.provider ?? "")
+      .when(this.route === "provider-detail", (element) =>
+        element
+          .w_full()
+          .max_h(height)
+          .border_1()
+          .border_color(themeColor(theme().border))
+          .rounded_md(),
+      )
+      .on_key_down((event, cx) => {
+        if (event.key === "arrowleft" || event.key === "escape") {
+          closeOverlay(this.overlay);
+          cx.stop_propagation();
+        }
+      });
+    if (this.route === "provider-detail")
+      return v_flex().w_full().h(height).justify_end().child(detail);
+    return detail;
+  }
+
+  private orderedReadings(): UsageReading[] {
+    return this.visibleReadings().sort((left, right) => {
+      const usage = (reading: UsageReading): number =>
         Math.max(
           -1,
           ...reading.buckets
             .filter((bucket) => this.primary(bucket))
             .map((bucket) => bucket.usedPercent),
         );
-      return usage(b) - usage(a);
+      return usage(right) - usage(left);
     });
-    const viewport = viewportSize();
-    const margin = USAGE_POPOVER__MARGIN_PX;
-    const height = Math.max(1, viewport.height - BOTTOM_STATUS_BAR__HEIGHT_PX - 2 * margin);
+  }
 
-    const width = rosterWidth(viewport.width);
-    const roster = v_flex()
+  private rosterHeader(t: ReturnType<typeof theme>, refresh?: RefreshAction): NativeElement {
+    return h_flex()
+      .flex_none()
+      .items_center()
+      .gap(RosterUI.USAGE_ROSTER__METRIC_GAP_PX)
+      .pl(RosterUI.USAGE_ROSTER__INSET_X_PX)
+      .pr(RosterUI.USAGE_ROSTER__HEADER_END_PX)
+      .pt(RosterUI.USAGE_ROSTER__HEADER_TOP_PX)
+      .pb(USAGE_POPOVER__GAP_PX)
+      .child(
+        div().font_semibold().text_size(RosterUI.USAGE_ROSTER__TITLE_SIZE_PX).child(copy.title),
+      )
+      .child(
+        div()
+          .min_w(0)
+          .text_color(themeColor(t.muted))
+          .text_size(RosterUI.USAGE_ROSTER__CAPTION_SIZE_PX)
+          .child(copy.allAgents),
+      )
+      .when(refresh !== undefined, (header) => header.child(this.refreshButton(t, refresh)))
+      .child(div().flex_1())
+      .child(this.displayToggle());
+  }
+
+  private refreshButton(t: ReturnType<typeof theme>, refresh?: RefreshAction): NativeElement {
+    return Button.new(USAGE_ROSTER__REFRESH_BUTTON_ID)
+      .tooltip(copy.refreshTooltip)
+      .role("menu_item")
+      .accessibility_label(copy.refresh)
+      .size(20)
+      .flex_none()
+      .flex()
+      .items_center()
+      .justify_center()
+      .cursor_pointer()
+      .on_click((_event, cx) => {
+        if (refresh && !refresh.active) refresh.request(cx);
+      })
+      .child(
+        svg(PRODUCT_ASSET__REFRESH_CW_SVG)
+          .size(12)
+          .text_color(themeColor(t.muted))
+          .when(refresh?.active === true, (element) => element.spin(1000)),
+      );
+  }
+
+  private densityControl(t: ReturnType<typeof theme>): NativeElement {
+    const selected =
+      shared(BOTTOM_STATUS_BAR__USAGE_DENSITY_KEY) === "compact" ? "compact" : "detailed";
+    return v_flex()
+      .flex_none()
+      .w_full()
+      .px(RosterUI.USAGE_ROSTER__INSET_X_PX)
+      .pb(RosterUI.USAGE_ROSTER__ROW_INSET_Y_PX)
+      .child(
+        h_flex()
+          .role("radio_group")
+          .accessibility_label(copy.detail)
+          .w_full()
+          .p(2)
+          .rounded(RosterUI.USAGE_ROSTER__SEGMENT_RADIUS_PX)
+          .border_1()
+          .border_color(themeColor(t.border))
+          .bg(themeColor(t.canvas ?? t.popover))
+          .child(
+            this.segments(
+              selected,
+              [
+                [
+                  USAGE_ROSTER__DENSITY_DETAILED_ID,
+                  copy.detailed,
+                  copy.detailedTooltip,
+                  "detailed",
+                ],
+                [USAGE_ROSTER__DENSITY_COMPACT_ID, copy.compact, copy.compactTooltip, "compact"],
+              ],
+              BOTTOM_STATUS_BAR__USAGE_DENSITY_KEY,
+            ),
+          ),
+      );
+  }
+
+  private providerRows(
+    readings: UsageReading[],
+    width: number,
+    t: ReturnType<typeof theme>,
+  ): NativeElement {
+    return v_flex()
+      .flex_none()
+      .border_t(1)
+      .border_color(themeColor(t.border))
+      .children(readings.map((reading) => this.row(reading, width)));
+  }
+
+  private roster(
+    readings: UsageReading[],
+    refresh: RefreshAction | undefined,
+    width: number,
+    height: number,
+    t: ReturnType<typeof theme>,
+  ): NativeElement {
+    return v_flex()
       .id(USAGE_ROSTER__LIST_ID)
       .on_window_mouse_move(({ bounds }) => {
         this.rosterBounds = bounds;
@@ -679,99 +902,22 @@ export class UsagePopover {
       .border_1()
       .border_color(themeColor(t.border))
       .rounded_md()
-      .text_color(foreground)
-      .child(
-        h_flex()
-          .flex_none()
-          .items_center()
-          .gap(RosterUI.USAGE_ROSTER__METRIC_GAP_PX)
-          .pl(RosterUI.USAGE_ROSTER__INSET_X_PX)
-          .pr(RosterUI.USAGE_ROSTER__HEADER_END_PX)
-          .pt(RosterUI.USAGE_ROSTER__HEADER_TOP_PX)
-          .pb(USAGE_POPOVER__GAP_PX)
-          .child(
-            div().font_semibold().text_size(RosterUI.USAGE_ROSTER__TITLE_SIZE_PX).child(copy.title),
-          )
-          .child(
-            div()
-              .min_w(0)
-              .text_color(themeColor(t.muted))
-              .text_size(RosterUI.USAGE_ROSTER__CAPTION_SIZE_PX)
-              .child(copy.allAgents),
-          )
-          .when(refresh !== undefined, (header) =>
-            header.child(
-              Button.new(USAGE_ROSTER__REFRESH_BUTTON_ID)
-                .tooltip(copy.refreshTooltip)
-                .role("menu_item")
-                .accessibility_label(copy.refresh)
-                .size(20)
-                .flex_none()
-                .flex()
-                .items_center()
-                .justify_center()
-                .cursor_pointer()
-                .on_click((_event, cx) => {
-                  if (refresh && !refresh.active) refresh.request(cx);
-                })
-                .child(
-                  svg(PRODUCT_ASSET__REFRESH_CW_SVG)
-                    .size(12)
-                    .text_color(themeColor(t.muted))
-                    .when(refresh?.active === true, (el) => el.spin(1000)),
-                ),
-            ),
-          )
-          .child(div().flex_1())
-          .child(this.displayToggle()),
-      )
-      .child(
-        v_flex()
-          .flex_none()
-          .w_full()
-          .px(RosterUI.USAGE_ROSTER__INSET_X_PX)
-          .pb(RosterUI.USAGE_ROSTER__ROW_INSET_Y_PX)
-          .child(
-            h_flex()
-              .role("radio_group")
-              .accessibility_label(copy.detail)
-              .w_full()
-              .p(2)
-              .rounded(RosterUI.USAGE_ROSTER__SEGMENT_RADIUS_PX)
-              .border_1()
-              .border_color(themeColor(t.border))
-              .bg(themeColor(t.canvas ?? t.popover))
-              .child(
-                this.segments(
-                  shared(BOTTOM_STATUS_BAR__USAGE_DENSITY_KEY) === "compact"
-                    ? "compact"
-                    : "detailed",
-                  [
-                    [
-                      USAGE_ROSTER__DENSITY_DETAILED_ID,
-                      copy.detailed,
-                      copy.detailedTooltip,
-                      "detailed",
-                    ],
-                    [
-                      USAGE_ROSTER__DENSITY_COMPACT_ID,
-                      copy.compact,
-                      copy.compactTooltip,
-                      "compact",
-                    ],
-                  ],
-                  BOTTOM_STATUS_BAR__USAGE_DENSITY_KEY,
-                ),
-              ),
-          ),
-      )
-      .child(
-        v_flex()
-          .flex_none()
-          .border_t(1)
-          .border_color(themeColor(t.border))
-          .children(readings.map((reading) => this.row(reading, width))),
-      );
+      .text_color(themeColor(t.foreground))
+      .child(this.rosterHeader(t, refresh))
+      .child(this.densityControl(t))
+      .child(this.providerRows(readings, width, t));
+  }
+
+  private renderRoster(refresh?: RefreshAction): NativeElement {
+    const readings = this.orderedReadings();
+    const viewport = viewportSize();
+    const height = Math.max(
+      1,
+      viewport.height - BOTTOM_STATUS_BAR__HEIGHT_PX - 2 * USAGE_POPOVER__MARGIN_PX,
+    );
+    const width = rosterWidth(viewport.width);
+    const t = theme();
+    const roster = this.roster(readings, refresh, width, height, t);
     const measurementWidth = this.measurementWidth ?? this.detailPosition().width;
     return h_flex()
       .id(USAGE_ROSTER__POPOVER_ID)
@@ -783,5 +929,10 @@ export class UsagePopover {
       })
       .children(readings.map((reading) => this.measureDetail(reading, measurementWidth)))
       .child(roster);
+  }
+
+  render(refresh?: RefreshAction): NativeElement {
+    if (this.route !== "usage-roster") return this.renderDetailRoute();
+    return this.renderRoster(refresh);
   }
 }

@@ -71,6 +71,15 @@ type StatusTheme = Record<
   "surface" | "border" | "raised" | "hover" | "foreground" | "muted" | "blocked" | "done",
   Color
 >;
+type UsageChipOptions = {
+  t: StatusTheme;
+  reading: UsageReading;
+  compactForm: boolean;
+  compactDensity: boolean;
+  remaining: boolean;
+  tightestOnly?: boolean;
+};
+type UsageChipRowOptions = Omit<UsageChipOptions, "reading">;
 
 type SegmentOptions = { muted?: boolean; on?: () => void; iconColor?: Color; spin?: boolean };
 
@@ -147,19 +156,7 @@ function detailPart(
   return h_flex()
     .gap(BottomStatusBarUI.USAGE_DETAIL_PART__GAP_PX)
     .items_center()
-    .children(
-      pct === null
-        ? []
-        : compactDensity && pct.endsWith("%")
-          ? [
-              div().child(pct.slice(0, -1)),
-              div()
-                .text_size(BottomStatusBarUI.USAGE_PERCENT__UNIT_SIZE_PX)
-                .opacity(0.7)
-                .child("%"),
-            ]
-          : [div().child(pct)],
-    )
+    .children(detailPercentParts(pct, compactDensity))
     .child(
       div()
         .text_color(compactDensity ? t.muted : t.foreground)
@@ -167,14 +164,23 @@ function detailPart(
     );
 }
 
-function usageDetailChip(
-  t: StatusTheme,
-  reading: UsageReading,
-  remaining: boolean,
-  compactForm: boolean,
-  compactDensity: boolean,
+function detailPercentParts(pct: string | null, compactDensity: boolean): NativeElement[] {
+  if (pct === null) return [];
+  if (!compactDensity || !pct.endsWith("%")) return [div().child(pct)];
+  return [
+    div().child(pct.slice(0, -1)),
+    div().text_size(BottomStatusBarUI.USAGE_PERCENT__UNIT_SIZE_PX).opacity(0.7).child("%"),
+  ];
+}
+
+function usageDetailChip({
+  t,
+  reading,
+  remaining,
+  compactForm,
+  compactDensity,
   tightestOnly = false,
-): NativeElement {
+}: UsageChipOptions): NativeElement {
   const first = getTightestUsageBucket(reading.buckets);
   const allParts = formatUsageDetailParts(reading, remaining);
   const parts = tightestOnly ? allParts.slice(0, 1) : allParts;
@@ -301,20 +307,18 @@ function usageErrorChip(t: StatusTheme, reading: UsageReading): NativeElement {
     .child(div().text_size(BottomStatusBarUI.USAGE_ERROR_CHIP__TEXT_SIZE_PX).child(reading.label));
 }
 
-function usageRichContent(
-  t: StatusTheme,
-  reading: UsageReading,
-  compactForm: boolean,
-  compactDensity: boolean,
-  remaining: boolean,
-  tightestOnly: boolean,
-): NativeElement | null {
+function usageChipRows(readings: UsageReading[], options: UsageChipRowOptions): NativeElement[] {
+  return readings.map((reading) => usageChipContent({ ...options, reading }).flex_none());
+}
+
+function usageRichContent(options: UsageChipOptions): NativeElement | null {
+  const { t, reading, compactForm, compactDensity, remaining, tightestOnly = false } = options;
   const state = usageStateContent(t, reading, remaining, compactForm, tightestOnly);
   if (state) return withStaleMarker(reading, state, t, compactForm);
   if (reading.detail && (!tightestOnly || reading.buckets.length === 0))
     return withStaleMarker(
       reading,
-      usageDetailChip(t, reading, remaining, compactForm, compactDensity),
+      usageDetailChip({ ...options, compactForm, compactDensity, tightestOnly: false }),
       t,
       compactForm,
     );
@@ -325,72 +329,65 @@ function usageRichContent(
   )
     return withStaleMarker(
       reading,
-      usageDetailChip(t, reading, remaining, compactForm, compactDensity),
+      usageDetailChip({ ...options, compactForm, compactDensity, tightestOnly: false }),
       t,
       compactForm,
     );
   return null;
 }
 
-function usageChipContent(
-  t: StatusTheme,
-  reading: UsageReading,
-  compactForm: boolean,
-  compactDensity: boolean,
-  remaining: boolean,
-  tightestOnly = false,
-): NativeElement {
+function usageChipContent(options: UsageChipOptions): NativeElement {
+  const { t, reading, compactForm, compactDensity, tightestOnly = false } = options;
   const headlineOnly = tightestOnly || compactDensity;
-  const rich = usageRichContent(
-    t,
-    reading,
-    compactForm || compactDensity,
-    compactDensity,
-    remaining,
-    headlineOnly,
-  );
+  const rich = usageRichContent({
+    ...options,
+    compactForm: compactForm || compactDensity,
+    tightestOnly: headlineOnly,
+  });
   if (rich) return rich;
   const tightest =
     reading.status === "ok" || reading.stale ? getTightestUsageBucket(reading.buckets) : null;
-  if (tightest) {
-    const logo = providerLogoIcon(
-      t,
-      reading.provider,
-      BottomStatusBarUI.PROVIDER_LOGO_ICON__SIZE_PX,
-    );
-    const label =
-      tightest.group ||
-      tightest.name ||
-      (tightest.label && !/^(?:\d+[hmd]|wk|mo)$/i.test(tightest.label) ? tightest.label : "");
-    const content = h_flex()
-      .gap(BottomStatusBarUI.USAGE_CHIP__GAP_PX)
-      .items_center()
-      .child(logo)
-      .when(headlineOnly && Boolean(label), (el) => el.child(div().child(label)))
-      .child(
-        headlineOnly || compactForm
-          ? h_flex()
-              .items_center()
-              .text_color(t.foreground)
-              .child(div().child(remaining ? 100 - tightest.usedPercent : tightest.usedPercent))
-              .child(
-                div()
-                  .text_size(BottomStatusBarUI.USAGE_PERCENT__UNIT_SIZE_PX)
-                  .opacity(0.7)
-                  .child("%"),
-              )
-          : div()
-              .text_color(t.foreground)
-              .child(
-                `${remaining ? 100 - tightest.usedPercent : tightest.usedPercent}% ${formatBucketChipLabel(tightest)}`,
-              ),
-      )
-      .accessibility_label(
-        `${usageProviderLabel(reading.provider)} ${remaining ? 100 - tightest.usedPercent : tightest.usedPercent}%`,
-      );
-    return withStaleMarker(reading, content, t, compactForm);
-  }
-  return usageErrorChip(t, reading);
+  if (!tightest) return usageErrorChip(t, reading);
+  return withStaleMarker(
+    reading,
+    tightestUsageContent(options, tightest, headlineOnly),
+    t,
+    compactForm,
+  );
+}
+
+function tightestUsageContent(
+  options: UsageChipOptions,
+  tightest: NonNullable<ReturnType<typeof getTightestUsageBucket>>,
+  headlineOnly: boolean,
+): NativeElement {
+  const { t, reading, compactForm, remaining } = options;
+  const usedPercent = remaining ? 100 - tightest.usedPercent : tightest.usedPercent;
+  const label = tightest.group || tightest.name || usefulBucketLabel(tightest.label);
+  const percent =
+    headlineOnly || compactForm
+      ? h_flex()
+          .items_center()
+          .text_color(t.foreground)
+          .child(div().child(usedPercent))
+          .child(
+            div().text_size(BottomStatusBarUI.USAGE_PERCENT__UNIT_SIZE_PX).opacity(0.7).child("%"),
+          )
+      : div()
+          .text_color(t.foreground)
+          .child(`${usedPercent}% ${formatBucketChipLabel(tightest)}`);
+  return h_flex()
+    .gap(BottomStatusBarUI.USAGE_CHIP__GAP_PX)
+    .items_center()
+    .child(providerLogoIcon(t, reading.provider, BottomStatusBarUI.PROVIDER_LOGO_ICON__SIZE_PX))
+    .when(headlineOnly && Boolean(label), (el) => el.child(div().child(label)))
+    .child(percent)
+    .accessibility_label(`${usageProviderLabel(reading.provider)} ${usedPercent}%`);
+}
+
+function usefulBucketLabel(label: string | undefined): string {
+  if (!label || /^(?:\d+[hmd]|wk|mo)$/i.test(label)) return "";
+  return label;
 }
 
 export default class BottomStatusBar extends View {
@@ -545,7 +542,16 @@ export default class BottomStatusBar extends View {
           ([0, 1, 2] as const).map((level) =>
             h_flex()
               .flex_none()
-              .child(usageChipContent(t, reading, level > 0, compact, remaining, level === 2))
+              .child(
+                usageChipContent({
+                  t,
+                  reading,
+                  compactForm: level > 0,
+                  compactDensity: compact,
+                  remaining,
+                  tightestOnly: level === 2,
+                }),
+              )
               .on_size_change(({ width }, cx) =>
                 this.measureUsagePart(`${reading.provider}:${level}`, width, cx),
               ),
@@ -653,16 +659,13 @@ export default class BottomStatusBar extends View {
       .overflow_hidden()
       .on_mouse_down("right", (_event, cx) => cx.stop_propagation())
       .children(
-        visible.map((reading) =>
-          usageChipContent(
-            t,
-            reading,
-            compact,
-            compactDensity,
-            remaining,
-            layout.level === 2,
-          ).flex_none(),
-        ),
+        usageChipRows(visible, {
+          t,
+          compactForm: compact,
+          compactDensity,
+          remaining,
+          tightestOnly: layout.level === 2,
+        }),
       )
       .when(layout.collapsed.length > 0, (el) =>
         el.child(usageOverflowChip(drawn.filter((reading) => collapsed.has(reading.provider)))),

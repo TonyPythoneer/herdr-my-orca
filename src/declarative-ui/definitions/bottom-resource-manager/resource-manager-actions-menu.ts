@@ -165,14 +165,21 @@ export function resourceManagerActionsMenu(
     );
 }
 
-export function resourceManagerConfirmation(
-  title: string,
-  body: string,
-  confirmLabel: string,
-  onConfirm: () => void,
-  onCancel: () => void,
+export function resourceManagerConfirmation({
+  title,
+  body,
+  confirmLabel,
+  onConfirm,
+  onCancel,
   destructive = false,
-): NativeElement {
+}: {
+  title: string;
+  body: string;
+  confirmLabel: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+  destructive?: boolean;
+}): NativeElement {
   const t = theme();
   return v_flex()
     .role("alert_dialog")

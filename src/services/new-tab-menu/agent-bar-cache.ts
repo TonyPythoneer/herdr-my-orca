@@ -32,20 +32,29 @@ function isDiscoveredAgent(value: unknown): value is DiscoveredAgent {
 }
 
 function isAgentBarCache(value: unknown): value is AgentBarCache {
+  if (!isRecord(value)) return false;
+  if (!hasValidCacheTime(value)) return false;
+  if (!hasValidAgentList(value)) return false;
+  if (!hasValidDisabledList(value)) return false;
   return (
-    isRecord(value) &&
-    "at" in value &&
-    typeof value.at === "number" &&
-    Number.isFinite(value.at) &&
-    "agents" in value &&
-    Array.isArray(value.agents) &&
-    value.agents.every(isDiscoveredAgent) &&
-    "disabled" in value &&
-    Array.isArray(value.disabled) &&
-    value.disabled.every((agent) => typeof agent === "string") &&
-    "herdrEnv" in value &&
     typeof value.herdrEnv === "boolean" &&
     (!("freebuff" in value) || value.freebuff === undefined || typeof value.freebuff === "boolean")
+  );
+}
+
+function hasValidCacheTime(value: Record<string, unknown>): boolean {
+  return "at" in value && typeof value.at === "number" && Number.isFinite(value.at);
+}
+
+function hasValidAgentList(value: Record<string, unknown>): boolean {
+  return "agents" in value && Array.isArray(value.agents) && value.agents.every(isDiscoveredAgent);
+}
+
+function hasValidDisabledList(value: Record<string, unknown>): boolean {
+  return (
+    "disabled" in value &&
+    Array.isArray(value.disabled) &&
+    value.disabled.every((agent) => typeof agent === "string")
   );
 }
 

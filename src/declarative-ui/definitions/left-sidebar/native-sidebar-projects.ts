@@ -517,17 +517,25 @@ export default class Spaces extends View implements SidebarCardOwner {
   }
 
   rowSignature(
-    { r, t, mine, groupBy, sortBy }: RetainedData,
+    data: RetainedData,
     focused = focusedStopId(this),
     keyboardMode = Boolean(shared("t3-focus")),
   ): string {
-    const key = r.w.id;
-    const fold = foldKey(r);
-    const groupIds = [key, ...(r.also ?? []).map(({ w }) => w.id)];
+    return JSON.stringify([
+      ...this.rowSignatureBase(data),
+      ...this.rowSignatureRepository(data),
+      ...this.rowSignatureActivity(data),
+      ...this.rowSignatureInteraction(data),
+      keyboardMode,
+      this.fs.keyboard,
+      focused?.endsWith(data.r.w.id) ? focused : null,
+    ]);
+  }
 
+  private rowSignatureBase({ r, t, mine, groupBy, sortBy }: RetainedData): unknown[] {
     const git = { ...r.g };
     delete git.worktrees;
-    return JSON.stringify([
+    return [
       r.w,
       Boolean(r.g),
       git,
@@ -540,14 +548,34 @@ export default class Spaces extends View implements SidebarCardOwner {
       mine,
       groupBy,
       sortBy,
+    ];
+  }
+
+  private rowSignatureRepository({ r }: RetainedData): unknown[] {
+    const fold = foldKey(r);
+    return [
       this.reviewOf(r.g),
       avatarFile(r.g?.owner),
       this.foldedRepos.has(fold),
       r.g && discoveredVisibility(r.g.repo),
       r.head && this.expandedDiscovered.has(fold),
       r.head && r.g?.worktrees,
+    ];
+  }
+
+  private rowSignatureActivity({ r }: RetainedData): unknown[] {
+    const groupIds = [r.w.id, ...(r.also ?? []).map(({ w }) => w.id)];
+    return [
       workspaceActivityAge([r.w, ...(r.also ?? []).map((row) => row.w)], Date.now()),
       lastScannedPorts().filter((port) => groupIds.includes(port.owner?.spaceId ?? "")),
+    ];
+  }
+
+  private rowSignatureInteraction({ r }: RetainedData): unknown[] {
+    const key = r.w.id;
+    const fold = foldKey(r);
+    const dropped = this.dropTargetWorkspaceId === key;
+    return [
       this.expandedAgents.has(key),
       this.unread.has(key),
       this.hoveredTipId?.endsWith(key) ? this.hoveredTipId : null,
@@ -555,17 +583,14 @@ export default class Spaces extends View implements SidebarCardOwner {
       this.menuKey === fold,
       this.statusIndicatorColumnHot === key,
       this.pressedWorkspaceId === key,
-      this.dropTargetWorkspaceId === key,
-      this.dropTargetWorkspaceId === key
+      dropped,
+      dropped
         ? [
             this.pressedWorkspaceId,
             this.pressedWorkspaceId ? this.rowIndex?.get(this.pressedWorkspaceId) : undefined,
           ]
         : null,
-      keyboardMode,
-      this.fs.keyboard,
-      focused?.endsWith(key) ? focused : null,
-    ]);
+    ];
   }
 
   retainedRow(
@@ -631,17 +656,20 @@ export default class Spaces extends View implements SidebarCardOwner {
 
     this.stabilizeRows(cx);
 
-    const now2 = {
-      spaces: runtime.spaces.map((s) => `${s.id}:${s.status}`).join(","),
-      agents: runtime.agents.map((a) => `${a.address}:${a.status}`).join(","),
-    };
-    const changed =
-      now2.spaces !== this.statusSeen?.spaces || now2.agents !== this.statusSeen?.agents;
-    this.statusSeen = now2;
-
-    if (changed && !this.refreshing) this.notify(cx);
+    if (this.runtimeStatusChanged(runtime) && !this.refreshing) this.notify(cx);
 
     if (this.syncRetained(cx)) cx.notify();
+  }
+
+  private runtimeStatusChanged(runtime: ProjectRuntimeSnapshot): boolean {
+    const current = {
+      spaces: runtime.spaces.map((space) => `${space.id}:${space.status}`).join(","),
+      agents: runtime.agents.map((agent) => `${agent.address}:${agent.status}`).join(","),
+    };
+    const changed =
+      current.spaces !== this.statusSeen?.spaces || current.agents !== this.statusSeen?.agents;
+    this.statusSeen = current;
+    return changed;
   }
 
   projectRuntime(): ProjectRuntimeSnapshot {
@@ -1833,31 +1861,39 @@ export default class Spaces extends View implements SidebarCardOwner {
       .when(missing, (el) =>
         el.child(div().flex_none().text_size(11).text_color(t.dim).child("missing")),
       )
-      .child(
-        div()
-          .id(`${SIDEBAR_PROJECTS__SAVED_PROJECT_REMOVE_ID_PREFIX}${id}`)
-          .size(20)
-          .flex_none()
-          .flex()
-          .items_center()
-          .justify_center()
-          .rounded(4)
-          .text_color(t.dim)
-          .hover((s) =>
-            s
-              .bg(fadeColor(t.hover, SIDEBAR_PROJECTS__CONTROL_HOVER_ALPHA))
-              .text_color(t.foreground),
-          )
-          .cursor_pointer()
-          .role("button")
-          .accessibility_label(`Remove saved project ${label}`)
-          .on_click((_e, clickCx) => {
-            clickCx.stop_propagation();
-            removeUserProject(folder, machine);
-            this.notify(clickCx);
-          })
-          .child(svg(PRODUCT_ASSET__TRASH_SVG).size(10)),
-      );
+      .child(this.savedProjectRemoveControl(folder, machine, label, id, t));
+  }
+
+  private savedProjectRemoveControl(
+    folder: string,
+    machine: string | null,
+    label: string,
+    id: string,
+    t: SidebarTheme,
+  ): NativeElement {
+    return div()
+      .id(`${SIDEBAR_PROJECTS__SAVED_PROJECT_REMOVE_ID_PREFIX}${id}`)
+      .size(20)
+      .flex_none()
+      .flex()
+      .items_center()
+      .justify_center()
+      .rounded(4)
+      .text_color(t.dim)
+      .hover((style) =>
+        style
+          .bg(fadeColor(t.hover, SIDEBAR_PROJECTS__CONTROL_HOVER_ALPHA))
+          .text_color(t.foreground),
+      )
+      .cursor_pointer()
+      .role("button")
+      .accessibility_label(`Remove saved project ${label}`)
+      .on_click((_event, clickCx) => {
+        clickCx.stop_propagation();
+        removeUserProject(folder, machine);
+        this.notify(clickCx);
+      })
+      .child(svg(PRODUCT_ASSET__TRASH_SVG).size(10));
   }
 
   render(cx: Context): Element {

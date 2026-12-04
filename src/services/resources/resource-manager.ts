@@ -45,6 +45,7 @@ export type ResourceSnapshot = {
   terminals: ResourceTerminal[];
 };
 type ProcessSample = { pid: number; ppid: number; memory: number; cpu: number; name: string };
+type ProcessRoot = { pid: number; kind: "app" | "agent" | "other" };
 type Dependencies = {
   panes: () => PaneInfo[];
   spaces: () => ReturnType<typeof spaces>;
@@ -107,7 +108,7 @@ const metric = (samples: ProcessSample[]): ResourceMetric => ({
 
 function treeMetrics(
   processes: ProcessSample[],
-  roots: { pid: number; kind: "app" | "agent" | "other" }[],
+  roots: ProcessRoot[],
 ): Record<"app" | "agent" | "other", ResourceMetric> {
   const byPid = new Map(processes.map((p) => [p.pid, p]));
   const owned = {
@@ -142,6 +143,162 @@ function treeMetrics(
 function workspaceFor(pane: PaneInfo, spacesNow: ReturnType<typeof spaces>): string {
   const found = spacesNow.find((space) => space.tabs.some((tab) => tab.id === pane.tab));
   return found?.name || found?.folder.split(/[\\/]/).filter(Boolean).at(-1) || "";
+}
+
+type RuntimeProjection = ReturnType<typeof projectRuntimeSnapshot>;
+
+function readRuntime(deps: Dependencies): RuntimeProjection | null {
+  try {
+    return projectRuntimeSnapshot(deps.projects(), deps.spaces(), deps.panes(), deps.agents());
+  } catch {
+    return null;
+  }
+}
+
+async function readPaneProcessId(deps: Dependencies, pane: PaneInfo): Promise<number | null> {
+  try {
+    return await deps.panePid(pane);
+  } catch {
+    return null;
+  }
+}
+
+async function terminalEndError(
+  deps: Dependencies,
+  pane: PaneInfo,
+  expectedPid: number,
+  actualPid: number,
+  protectAgents: boolean,
+): Promise<ResourceEndError | null> {
+  if (actualPid === expectedPid && !protectAgents) return null;
+  const currentAgentOwner = await agentOwnsPane(deps, pane);
+  if (currentAgentOwner === null) return "unverifiable";
+  if (actualPid !== expectedPid) return currentAgentOwner ? "agent-owns" : "client-attached";
+  return currentAgentOwner ? "agent-owns" : null;
+}
+
+async function readTerminalRows(
+  deps: Dependencies,
+  runtime: RuntimeProjection,
+): Promise<ResourceTerminal[]> {
+  const agentPanes = new Set(runtime.agents.map((agent) => agent.pane));
+  return Promise.all(
+    runtime.panes
+      .filter((pane) => Boolean(pane.terminal))
+      .map(async (pane) => ({
+        id: pane.terminal!,
+        pane: pane.pane,
+        address: pane.terminal!,
+        tab: pane.tab,
+        space:
+          runtime.spaces.find((space) => space.tabs.some((tab) => tab.id === pane.tab))?.id ?? "",
+        workspace: workspaceFor(pane, runtime.spaces),
+        name: pane.name || pane.title || "",
+        processId: await deps.panePid(pane),
+        agent: agentPanes.has(pane.pane),
+        app: pane.app ?? null,
+        program: pane.program ?? null,
+      })),
+  );
+}
+
+async function readProcessSamples(
+  deps: Dependencies,
+): Promise<{ appPid: number | null; processes: ProcessSample[] }> {
+  let appPid: number | null = null;
+  let processes: ProcessSample[] = [];
+  try {
+    appPid = await deps.appPid();
+  } catch {}
+  try {
+    const result = await deps.exec("ps", ["-A", "-o", "pid=,ppid=,rss=,%cpu=,ucomm="]);
+    if (result.code === 0) processes = parseProcesses(result.stdout);
+  } catch {}
+  return { appPid, processes };
+}
+
+function processMetricReader(processes: ProcessSample[]): (pid: number | null) => ResourceMetric {
+  const byPid = new Map(processes.map((process) => [process.pid, process]));
+  const children = new Map<number, ProcessSample[]>();
+  for (const process of processes)
+    children.set(process.ppid, [...(children.get(process.ppid) ?? []), process]);
+  return (root) => {
+    if (root === null || !byPid.has(root)) return { cpu: null, memory: null };
+    const found: ProcessSample[] = [];
+    const queue = [root];
+    while (queue.length) {
+      const pid = queue.pop()!;
+      const process = byPid.get(pid);
+      if (process) found.push(process);
+      queue.push(...(children.get(pid) ?? []).map((child) => child.pid));
+    }
+    return metric(found);
+  };
+}
+
+function resourceRows(
+  terminals: ResourceTerminal[],
+  totals: ReturnType<typeof treeMetrics>,
+  metricFor: (pid: number | null) => ResourceMetric,
+): ResourceRow[] {
+  const rows: ResourceRow[] = [
+    { id: "app", name: APP_RESOURCE_NAME, kind: "app", metric: totals.app, children: [] },
+  ];
+  const grouped = new Map<string, ResourceTerminal[]>();
+  for (const terminal of terminals)
+    grouped.set(terminal.workspace, [...(grouped.get(terminal.workspace) ?? []), terminal]);
+  for (const [workspace, group] of grouped) {
+    rows.push({
+      id: `space:${group[0]?.space ?? workspace}`,
+      name: workspace,
+      kind: "workspace",
+      metric: addMetrics(group.map((row) => metricFor(row.processId))),
+      children: group.map((terminal) => ({
+        id: `terminal:${terminal.id}`,
+        name: terminal.name,
+        kind: terminal.agent ? "agent" : "workspace",
+        metric: metricFor(terminal.processId),
+        children: [],
+      })),
+    });
+  }
+  return rows;
+}
+
+function resourceTotals(
+  processes: ProcessSample[],
+  terminals: ResourceTerminal[],
+  appPid: number | null,
+) {
+  const runtimePids = processes
+    .filter((process) => process.name === "Herdr" || process.name === "herdr-core")
+    .map((process) => process.pid);
+  const appPids = runtimePids;
+  if (appPids.length === 0 && appPid !== null) appPids.push(appPid);
+  const roots = [
+    ...appPids.map((pid) => ({ pid, kind: "app" as const })),
+    ...terminals.flatMap((terminal) => {
+      if (terminal.processId === null) return [];
+      return [
+        { pid: terminal.processId, kind: terminal.agent ? ("agent" as const) : ("other" as const) },
+      ];
+    }),
+  ];
+  const totals = treeMetrics(processes, roots);
+  if (!appPids.length) totals.app = { cpu: null, memory: null };
+  if (terminals.some((terminal) => terminal.agent && terminal.processId === null))
+    totals.agent = { cpu: null, memory: null };
+  if (terminals.some((terminal) => !terminal.agent && terminal.processId === null))
+    totals.other = { cpu: null, memory: null };
+  return totals;
+}
+
+async function agentOwnsPane(deps: Dependencies, pane: PaneInfo): Promise<boolean | null> {
+  try {
+    return deps.agents().some((agent) => agent.pane === pane.pane);
+  } catch {
+    return null;
+  }
 }
 
 export class ResourceManagerController {
@@ -180,110 +337,19 @@ export class ResourceManagerController {
 
   async refresh(): Promise<ResourceSnapshot> {
     const generation = this.generation;
-    let paneList: PaneInfo[];
-    let runtime: ReturnType<typeof projectRuntimeSnapshot>;
-    try {
-      paneList = this.deps.panes();
-      runtime = projectRuntimeSnapshot(
-        this.deps.projects(),
-        this.deps.spaces(),
-        paneList,
-        this.deps.agents(),
-      );
-      paneList = runtime.panes;
-    } catch {
+    const runtime = readRuntime(this.deps);
+    if (!runtime) {
       const stale = this.last
         ? { ...this.last, stale: true, terminalCount: null }
         : emptySnapshot(this.deps.now());
       if (generation === this.generation) this.last = stale;
       return stale;
     }
-    const spacesNow = runtime.spaces;
-    const agentPanes = new Set(runtime.agents.map((a) => a.pane));
-    const paneRows = paneList.filter((pane) => Boolean(pane.terminal));
-    const terminals: ResourceTerminal[] = await Promise.all(
-      paneRows.map(async (pane) => ({
-        id: pane.terminal!,
-        pane: pane.pane,
-        address: pane.terminal!,
-        tab: pane.tab,
-        space: spacesNow.find((space) => space.tabs.some((tab) => tab.id === pane.tab))?.id ?? "",
-        workspace: workspaceFor(pane, spacesNow),
-        name: pane.name || pane.title || "",
-        processId: await this.deps.panePid(pane),
-        agent: agentPanes.has(pane.pane),
-        app: pane.app ?? null,
-        program: pane.program ?? null,
-      })),
-    );
-    let appPid: number | null = null;
-    let processes: ProcessSample[] = [];
-    try {
-      appPid = await this.deps.appPid();
-    } catch {}
-    try {
-      const result = await this.deps.exec("ps", ["-A", "-o", "pid=,ppid=,rss=,%cpu=,ucomm="]);
-      if (result.code === 0) processes = parseProcesses(result.stdout);
-    } catch {}
-    const runtimePids = processes
-      .filter((process) => process.name === "Herdr" || process.name === "herdr-core")
-      .map((process) => process.pid);
-    const appPids = runtimePids.length ? runtimePids : appPid ? [appPid] : [];
-    const roots = [
-      ...appPids.map((pid) => ({ pid, kind: "app" as const })),
-      ...terminals.flatMap((terminal) =>
-        terminal.processId === null
-          ? []
-          : [
-              {
-                pid: terminal.processId,
-                kind: terminal.agent ? ("agent" as const) : ("other" as const),
-              },
-            ],
-      ),
-    ];
-    const totals = treeMetrics(processes, roots);
-    if (!appPids.length) totals.app = { cpu: null, memory: null };
-    if (terminals.some((terminal) => terminal.agent && terminal.processId === null))
-      totals.agent = { cpu: null, memory: null };
-    if (terminals.some((terminal) => !terminal.agent && terminal.processId === null))
-      totals.other = { cpu: null, memory: null };
-    const byPid = new Map(processes.map((p) => [p.pid, p]));
-    const children = new Map<number, ProcessSample[]>();
-    for (const p of processes) children.set(p.ppid, [...(children.get(p.ppid) ?? []), p]);
-    const metricFor = (root: number | null): ResourceMetric => {
-      if (root === null || !byPid.has(root)) return { cpu: null, memory: null };
-      const found: ProcessSample[] = [];
-      const queue = [root];
-      while (queue.length) {
-        const pid = queue.pop()!;
-        const item = byPid.get(pid);
-        if (item) found.push(item);
-        queue.push(...(children.get(pid) ?? []).map((child) => child.pid));
-      }
-      return metric(found);
-    };
-    const rows: ResourceRow[] = [
-      { id: "app", name: APP_RESOURCE_NAME, kind: "app", metric: totals.app, children: [] },
-    ];
-    const grouped = new Map<string, ResourceTerminal[]>();
-    for (const terminal of terminals)
-      grouped.set(terminal.workspace, [...(grouped.get(terminal.workspace) ?? []), terminal]);
-    for (const [workspace, group] of grouped) {
-      rows.push({
-        id: `space:${group[0]?.space ?? workspace}`,
-        name: workspace,
-        kind: "workspace",
-        metric: addMetrics(group.map((row) => metricFor(row.processId))),
-        children: group.map((terminal) => ({
-          id: `terminal:${terminal.id}`,
-          name: terminal.name,
-          kind: terminal.agent ? "agent" : "workspace",
-          metric: metricFor(terminal.processId),
-          children: [],
-        })),
-      });
-    }
+    const paneRows = runtime.panes.filter((pane) => Boolean(pane.terminal));
+    const terminals = await readTerminalRows(this.deps, runtime);
+    const { appPid, processes } = await readProcessSamples(this.deps);
+    const totals = resourceTotals(processes, terminals, appPid);
+    const rows = resourceRows(terminals, totals, processMetricReader(processes));
     const tracked = [totals.app, totals.agent, totals.other].reduce(
       (sum, item) => sum + (item.memory ?? 0),
       0,
@@ -309,38 +375,18 @@ export class ResourceManagerController {
   }
 
   async end(terminal: ResourceTerminal, protectAgents = false): Promise<ResourceEndError | null> {
-    let runtime: ReturnType<typeof projectRuntimeSnapshot>;
-    try {
-      runtime = projectRuntimeSnapshot(
-        this.deps.projects(),
-        this.deps.spaces(),
-        this.deps.panes(),
-        this.deps.agents(),
-      );
-    } catch {
-      return "unverifiable";
-    }
+    const runtime = readRuntime(this.deps);
+    if (!runtime) return "unverifiable";
     const pane = runtime.panes.find((item) => item.pane === terminal.pane);
     if (!pane || pane.terminal !== terminal.address || pane.tab !== terminal.tab)
       return "unverifiable";
     const currentSpace =
       runtime.spaces.find((space) => space.tabs.some((tab) => tab.id === pane.tab))?.id ?? "";
     if (currentSpace !== terminal.space) return "client-attached";
-    let pid: number | null = null;
-    try {
-      pid = await this.deps.panePid(pane);
-    } catch {}
+    const pid = await readPaneProcessId(this.deps, pane);
     if (terminal.processId === null || pid === null) return "unverifiable";
-    if (pid !== terminal.processId || protectAgents) {
-      let nowAgent: boolean;
-      try {
-        nowAgent = this.deps.agents().some((agent) => agent.pane === pane.pane);
-      } catch {
-        return "unverifiable";
-      }
-      if (pid !== terminal.processId) return nowAgent ? "agent-owns" : "client-attached";
-      if (nowAgent) return "agent-owns";
-    }
+    const error = await terminalEndError(this.deps, pane, terminal.processId, pid, protectAgents);
+    if (error) return error;
     this.deps.close(pane.pane);
     return null;
   }

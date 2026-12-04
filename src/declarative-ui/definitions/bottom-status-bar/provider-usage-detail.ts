@@ -227,7 +227,9 @@ function windowMetric(
 
 function currency(value: number, code: string): string {
   if (!globalThis.Intl?.NumberFormat || !/^[A-Z]{3}$/i.test(code)) {
-    const prefix = code === "AUD" ? "A$" : code === "USD" ? "$" : `${code} `;
+    let prefix = `${code} `;
+    if (code === "AUD") prefix = "A$";
+    if (code === "USD") prefix = "$";
     return `${value < 0 ? "-" : ""}${prefix}${Math.abs(value).toFixed(2)}`;
   }
   const formatted = new Intl.NumberFormat("en-AU", { style: "currency", currency: code }).format(
@@ -309,7 +311,7 @@ function extraUsageBalance(extra: ExtraUsage, label: string, foreground: Color):
     );
 }
 
-function extraUsageTone(used: number, dark: boolean): string {
+function extraUsageTone(used: number, dark: boolean): Color {
   if (used >= 90) return "#ef4444";
   if (used >= 80) return dark ? "#eab308" : "#ca8a04";
   return themeColor(theme().muted);
