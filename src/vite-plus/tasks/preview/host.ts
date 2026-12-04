@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { APP_PREFIX } from "../../../config/definitions/app.js";
 import { THEMES } from "../../../config/themes/index.js";
 import { MAIN_LAYOUT } from "../../../config/layouts/main.js";
+import { PROJECTS__CATALOG_SHARED_KEY } from "../../../config/system-settings/projects-policy.js";
 import { cleanValue, entityMarker } from "./record.js";
 
 export const PREVIEW_VIEWPORT = { width: 1440, height: 900 } as const;
@@ -216,6 +217,11 @@ export function resetFixture(
 ): void {
   fixture.props = props ?? {};
   fixture.activeChildren = activeChildren;
+  if (!shared.has(PROJECTS__CATALOG_SHARED_KEY))
+    shared.set(
+      PROJECTS__CATALOG_SHARED_KEY,
+      SPACES.map(({ folder, machine }) => ({ folder, machine })),
+    );
   fixture.shared = shared;
   fixture.effects = [];
   fixture.overlays = [];

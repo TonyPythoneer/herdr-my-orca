@@ -10,7 +10,17 @@ export type ConfigEntry = {
 };
 
 const CONFIG_ROOT = "src/config";
-const CATEGORIES = new Set(["ui-settings", "system-settings", "definitions"]);
+const CATEGORIES = new Set([
+  "definitions",
+  "keys",
+  "layouts",
+  "programs",
+  "settings",
+  "system-settings",
+  "themes",
+  "ui-settings",
+]);
+const SETTING_CATEGORIES = new Set(["ui-settings", "system-settings"]);
 const SETTING_NAME = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*__[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$/;
 
 function configFiles(directory: string): string[] {
@@ -28,7 +38,8 @@ export function readConfigIndex(root: string): ConfigEntry[] {
   if (!existsSync(configRoot)) return [];
   return configFiles(configRoot).flatMap((path) => {
     const file = relative(root, path).split(sep).join("/");
-    const category = file.slice(CONFIG_ROOT.length + 1).split("/")[0] ?? "";
+    const firstSegment = file.slice(CONFIG_ROOT.length + 1).split("/")[0] ?? "";
+    const category = firstSegment.endsWith(".ts") ? firstSegment.slice(0, -3) : firstSegment;
     return readFileSync(path, "utf8")
       .split(/\r?\n/)
       .flatMap((declaration, index) => {
@@ -54,7 +65,7 @@ export function auditConfig(entries: ConfigEntry[]): string[] {
   return entries.flatMap((entry) => {
     const location = `${entry.file}:${entry.line}`;
     if (!CATEGORIES.has(entry.category)) return [`${location}: unknown config category`];
-    if (entry.category !== "definitions" && !SETTING_NAME.test(entry.name))
+    if (SETTING_CATEGORIES.has(entry.category) && !SETTING_NAME.test(entry.name))
       return [`${location}: ${entry.name} must use COMPONENT__PROPERTY[_UNIT]`];
     return [];
   });

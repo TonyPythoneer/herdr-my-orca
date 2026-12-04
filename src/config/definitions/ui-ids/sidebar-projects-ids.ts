@@ -22,7 +22,6 @@ export const SIDEBAR_PROJECTS__MACHINE_STATE_ID_PREFIX = "sidebar-projects--mach
 export const SIDEBAR_PROJECTS__MACHINE_CONNECT_ID_PREFIX = "sidebar-projects--machine-connect-";
 export const SIDEBAR_PROJECTS__MACHINE_ADD_ID_PREFIX = "sidebar-projects--machine-add-";
 export const SIDEBAR_PROJECTS__MACHINE_FOLD_ID_PREFIX = "sidebar-projects--machine-fold-";
-export const SIDEBAR_PROJECTS__PULL_REQUEST_ID_PREFIX = "sidebar-projects--pull-request-";
 export const SIDEBAR_PROJECTS__SAVED_PROJECT_ID_PREFIX = "sidebar-projects--saved-project-";
 export const SIDEBAR_PROJECTS__SAVED_PROJECT_REMOVE_ID_PREFIX =
   "sidebar-projects--saved-project-remove-";
@@ -39,3 +38,18 @@ export const SIDEBAR_PROJECTS__WORKSPACE_LIST_ID = "sidebar-projects--workspace-
 export const SIDEBAR_PROJECTS__WORKSPACE_CONTENT_ID = "sidebar-projects--workspace-content";
 export const SIDEBAR_PROJECTS__WORKSPACE_AGENT_ITEM_ID_PREFIX =
   "sidebar-projects--workspace-agent-item-";
+
+export const SIDEBAR_PROJECTS__WORKSPACE_PORTS_ID_PREFIX = "sidebar-projects--workspace-ports-";
+export const SIDEBAR_PROJECTS__DISCOVERED_TOGGLE_ID_PREFIX = "sidebar-projects--discovered-toggle-";
+export const SIDEBAR_PROJECTS__DISCOVERED_DISMISS_ID_PREFIX =
+  "sidebar-projects--discovered-dismiss-";
+export const SIDEBAR_PROJECTS__DISCOVERED_SHOW_ID_PREFIX = "sidebar-projects--discovered-show-";
+export const SIDEBAR_PROJECTS__DISCOVERED_KEEP_HIDDEN_ID_PREFIX =
+  "sidebar-projects--discovered-keep-hidden-";
+export const SIDEBAR_PROJECTS__WORKSPACE_DETAILS_ID_PREFIX = "sidebar-projects--workspace-details-";
+export const SIDEBAR_PROJECTS__WORKSPACE_DETAILS_REVIEW_ID_PREFIX =
+  "sidebar-projects--workspace-details-review-";
+export const SIDEBAR_PROJECTS__WORKSPACE_DETAILS_PORT_OPEN_ID_PREFIX =
+  "sidebar-projects--workspace-details-port-open-";
+export const SIDEBAR_PROJECTS__WORKSPACE_DETAILS_PORT_COPY_ID_PREFIX =
+  "sidebar-projects--workspace-details-port-copy-";

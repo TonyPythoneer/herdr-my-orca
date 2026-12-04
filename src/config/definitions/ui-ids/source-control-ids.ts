@@ -33,3 +33,4 @@ export const SOURCE_CONTROL__STAGE_ALL_BUTTON_ID_PREFIX = "source-control--stage
 export const SOURCE_CONTROL__UNSTAGE_ALL_BUTTON_ID_PREFIX = "source-control--unstage-all-button-";
 export const SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_ID_PREFIX =
   "source-control--commit-action-menu-item-";
+export const SOURCE_CONTROL__DISCARD_ALL_DETAIL_ID = "source-control--discard-all-detail";

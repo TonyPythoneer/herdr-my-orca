@@ -2,6 +2,7 @@ import {
   USAGE__ANTIGRAVITY_CHECK_TIMEOUT_MS,
   USAGE__OMP_CHECK_TIMEOUT_MS,
   USAGE__SESSION_WINDOW_MINUTES,
+  USAGE__PROVIDER_AGENT_KEYS,
   USAGE__WEEKLY_WINDOW_MINUTES,
 } from "../../config/system-settings/usage-policy.js";
 
@@ -12,6 +13,8 @@ export type ExecFn = (
   options?: { timeout?: number },
 ) => Promise<ExecResult>;
 export type UsageStatus = "ok" | "error" | "unavailable";
+export type UsageRowState = "usage" | "loading" | "sign-in" | "unavailable" | "error" | "empty";
+export type UsageWindowKind = "session" | "weekly" | "monthly";
 export type UsageBucket = {
   id?: string;
   name?: string;
@@ -23,6 +26,15 @@ export type UsageBucket = {
   remainingFraction?: number;
   resetTime?: string | null;
   idleText?: string;
+  kind?: UsageWindowKind;
+};
+export type ExtraUsage = {
+  unit: "currency";
+  spent: number | null;
+  spendLimit: number | null;
+  spentPercent: number | null;
+  balance: number | null;
+  currencyCode: string;
 };
 export type UsageReading = {
   provider: string;
@@ -34,7 +46,34 @@ export type UsageReading = {
   resetTime?: string | null;
   tooltip?: string;
   gatewayKey?: string;
+  rowState?: UsageRowState;
+  statusLabel?: string;
+  recovery?: string;
+  updatedAt?: string | null;
+  source?: "cli" | "credential" | "http" | "cache";
+  credentialSource?: string;
+  cliHome?: string;
+  stale?: boolean;
+  retryAt?: string | null;
+  planType?: string | null;
+  planLabel?: string | null;
+  extraUsage?: ExtraUsage | null;
+  resetCreditCount?: number | null;
+  resetCreditNextExpiry?: string | null;
 };
+
+export function usagePlanLabel(planType: string | null | undefined): string | null {
+  const plan = planType?.trim().toLowerCase();
+  if (!plan || plan === "unknown") return null;
+  if (plan === "max_5x") return "Max";
+  if (plan === "max_20x") return "Ultra";
+  return plan
+    .split(/[_\s-]+/)
+    .map((part) =>
+      part === "chatgpt" ? "ChatGPT" : `${part[0]?.toUpperCase() ?? ""}${part.slice(1)}`,
+    )
+    .join(" ");
+}
 
 const MINUTE_MS = 60000;
 
@@ -266,13 +305,26 @@ export async function checkOmpUsage(
 export async function checkAllProviderUsage(deps?: {
   exec?: ExecFn;
   home?: string | null;
+  enabledAgents?: ReadonlySet<string> | null;
 }): Promise<{ providers: UsageReading[] }> {
   const execFn: ExecFn = deps?.exec ?? (async () => ({ code: 1, stdout: "" }));
   const homeDir = deps?.home ?? null;
 
-  const [antigravity, omp] = await Promise.all([
-    checkAntigravityUsage(execFn, homeDir),
-    checkOmpUsage(execFn, homeDir),
-  ]);
-  return { providers: [antigravity, ...omp] };
+  const enabled = deps?.enabledAgents;
+  const antigravity =
+    enabled && !USAGE__PROVIDER_AGENT_KEYS.antigravity.some((key) => enabled.has(key))
+      ? null
+      : checkAntigravityUsage(execFn, homeDir);
+  const omp = enabled && !enabled.has("omp") ? null : checkOmpUsage(execFn, homeDir);
+  const [gravityReading, ompReadings] = await Promise.all([antigravity, omp]);
+  return {
+    providers: [
+      ...(gravityReading ? [gravityReading] : []),
+      ...(ompReadings ?? []).filter(
+        (reading) =>
+          !enabled ||
+          (USAGE__PROVIDER_AGENT_KEYS[reading.provider] ?? ["omp"]).some((key) => enabled.has(key)),
+      ),
+    ],
+  };
 }

@@ -22,8 +22,15 @@ Canonical source owner → generated Mod → stable layout ID. Locate owners wit
 - Centre: Agent Settings page ("Global Agent Settings") and Model providers page → `orca-agent-settings` → `agent-settings`, `model-providers`; The bottom navigation's **Agents** button opens it. Data: `agent-manager.json`, `agent-config.json`
 - Centre: Tasks page → `orca-tasks` → `tasks`
 - Centre: Welcome page, Diff pane → `orca-welcome-page`, `orca-diff` → `landing`
-- Bottom bar, leftmost buttons (Agents, Model providers, Tasks, Settings, Help) → `orca-bottom-navigation` → `status-footer`; Also runs the task scheduler (`scheduler.js`): only a block that is always on screen starts at launch
-- Bottom bar: usage, updates, float toggle → `orca-bottom-status-bar` → `status-bar`
+- Bottom bar, leftmost buttons (Agents, Model providers, Stats, Tasks, Settings, Help) → `orca-bottom-navigation` → `status-footer`; Also runs the task scheduler (`scheduler.js`): only a block that is always on screen starts at launch
+- Usage dialog (token stats of the enabled agents, opened by the bottom navigation's **Stats** button) → `orca-bottom-navigation` with `props.route` `usage-stats` → dialog overlay; Data: `usage-stats.json` and `usage-stats-claude-keys.tsv` in the app home, read from the agents' local logs
+- Bottom bar: usage and core maintenance → `orca-bottom-status-bar` → `bottom-status-bar`
+- Bottom bar: updates and app notice → `orca-bottom-attention` → `bottom-attention`
+- Bottom bar: keep awake → `orca-bottom-keep-awake` → `bottom-keep-awake`
+- Bottom bar: Resource Manager → `orca-bottom-resource-manager` → `bottom-resource-manager`
+- Bottom bar: ports → `orca-status-ports` → `bottom-ports`
+- Bottom bar: floating workspace toggle → `orca-bottom-floating-workspace` → `bottom-floating-workspace`
+- Bottom bar: workspace cleanup progress → `orca-bottom-workspace-cleanup` → `bottom-workspace-cleanup`
 - Bottom bar: Ports button and popover → `orca-status-ports` → `status-ports`
 - Floating workspace (Ctrl+Alt+A) → `orca-floating-workspace` → float `float-workspace`
 - Right-click menu → `orca-context-menu` → root `terminal_menu`

@@ -120,6 +120,7 @@ async function mount(
 
 test("theme tokens reach the dialog exactly as the host sent them", async () => {
   host.theme = {
+    surface: "s0",
     popover: "p0",
     background: "b0",
     foreground: "f0",
@@ -133,7 +134,7 @@ test("theme tokens reach the dialog exactly as the host sent them", async () => 
   };
   const { view, cx } = await mount({ action: "new" });
   const rec = recOf(view.render(cx));
-  assert.deepEqual(calls(rec, "bg"), [["p0"], ["b0"]]);
+  assert.deepEqual(calls(rec, "bg"), [["s0"], ["b0"]]);
   assert.deepEqual(calls(rec, "text_color"), [["f0"], ["m0"], ["f0"], ["d0"]]);
 });
 

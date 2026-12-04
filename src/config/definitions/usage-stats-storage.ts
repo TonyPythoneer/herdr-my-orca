@@ -1,0 +1,20 @@
+import { MOD__BOTTOM_NAVIGATION_ID } from "./mod-ids.js";
+
+export const USAGE_STATS__CACHE_FILE = "usage-stats.json";
+export const USAGE_STATS__CACHE_VERSION = 1;
+
+export const USAGE_STATS__OVERLAY_KEY = `${MOD__BOTTOM_NAVIGATION_ID}.usage-stats-overlay`;
+
+export const USAGE_STATS__ROUTE = "usage-stats";
+
+export const USAGE_STATS__AGENTS = ["claude", "codex", "opencode", "pi", "omp"] as const;
+export type UsageStatsAgent = (typeof USAGE_STATS__AGENTS)[number];
+export const USAGE_STATS__RANGES = ["24h", "7d", "30d", "90d"] as const;
+export type UsageStatsRange = (typeof USAGE_STATS__RANGES)[number];
+export const USAGE_STATS__RANGE_LABELS: Readonly<Record<UsageStatsRange, string>> = {
+  "24h": "Past 24h",
+  "7d": "7 days",
+  "30d": "30 days",
+  "90d": "90 days",
+};
+export const USAGE_STATS__DEFAULT_RANGE: UsageStatsRange = "30d";

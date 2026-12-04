@@ -20,6 +20,7 @@ import {
   LAYOUT__TERMINAL_PAGE_ID,
 } from "../../../config/definitions/layout-ids.js";
 import {
+  SIDEBAR_PROJECTS__ACTIVITY_AGE_REFRESH_INTERVAL_MS,
   SIDEBAR_PROJECTS__MAX_RETAINED_OPERATIONS_COUNT,
   SIDEBAR_PROJECTS__NEW_CHECK_INTERVAL_MS,
   SIDEBAR_PROJECTS__SAVED_CHECK_INTERVAL_MS,
@@ -32,7 +33,6 @@ import {
   div,
   svg,
   type AsyncContext,
-  type Color,
   type Context,
   type Element,
   type Entity,
@@ -70,6 +70,7 @@ import {
   readBranchStatus,
   readGitInfo,
   reviewFromPullRequests,
+  readPullRequestChecks,
 } from "../../../services/projects/git-identity.js";
 
 import { getProjectGroupHeaderPaddingLeft } from "./indentation.js";
@@ -96,16 +97,47 @@ import {
   activeReviewKeys,
   planRenderRows,
   groupSpaceIds,
+  workspaceActivityAge,
+  isDiscoveredWorktree,
   type GitInfo,
   type PlanRow,
   type Workspace,
   type RowDescriptor,
 } from "../../../services/worktrees/worktree-plan.js";
+import { discoveredWorktreesNotice } from "./discovered-worktrees-notice.js";
+import {
+  discoveredVisibility,
+  setDiscoveredVisibility,
+} from "../../../services/worktrees/discovered-visibility.js";
+import { lastScannedPorts } from "../../../services/ports/scan.js";
+import {
+  WORKSPACE_CARD__LIST_HORIZONTAL_PADDING_PX,
+  WORKSPACE_CARD__PROJECT_HEADER_HEIGHT_PX,
+  WORKSPACE_CARD__PROJECT_HEADER_GAP_PX,
+  WORKSPACE_CARD__PROJECT_HEADER_LOGO_SIZE_PX,
+} from "../../../config/ui-settings/left-sidebar-workspace-card.js";
 import { workspaceCard } from "./workspace-card.js";
 import { agentSettingsOpen, agentListOwner, leftSidebarAgentList } from "./agent-list-host.js";
+import { AGENT_STATUS, AGENT_STATUS_RANK } from "../../../config/definitions/agent-status.js";
+import {
+  SIDEBAR_PROJECTS_ACTIVITY_KEY,
+  SIDEBAR_PROJECTS_SECTION_COLLAPSED_KEY,
+  readSavedProjectFolders,
+} from "../../../services/workspace-settings/workspace-options.js";
+import {
+  initializeSharedProjectCatalog,
+  projectRuntimeSnapshot,
+  readUserProjects,
+  removeUserProject,
+  sameProjectFolder,
+  type ProjectRuntimeSnapshot,
+  type UserProject,
+} from "../../../services/projects/project-catalog.js";
+import { PROJECTS__GIT_SCOPE_KEY } from "../../../config/system-settings/projects-policy.js";
 import { stored, workspaceOptions } from "../../../services/projects/storage.js";
 import {
   loadReviewCache,
+  reviewKey,
   saveReviewCache,
   isReviewFresh,
   MAX_INFLIGHT_PR_LOOKUPS,
@@ -113,7 +145,8 @@ import {
   type ReviewCache,
 } from "../../../services/source-control/review-store.js";
 import type { AgentListOwner } from "./agent-list-view.js";
-import { themeColor } from "../../extensions/theme-color.js";
+import { fadeColor, themeColor } from "../../extensions/theme-color.js";
+import { SIDEBAR_PROJECTS__CONTROL_HOVER_ALPHA } from "../../../config/ui-settings/sidebar-projects-layout.js";
 import type {
   Review,
   SidebarCardOwner,
@@ -129,7 +162,6 @@ import {
   SIDEBAR_PROJECTS__MACHINE_ID_PREFIX,
   SIDEBAR_PROJECTS__MACHINE_STATE_ID_PREFIX,
   SIDEBAR_PROJECTS__NEW_WORKSPACE_ID_PREFIX,
-  SIDEBAR_PROJECTS__PULL_REQUEST_ID_PREFIX,
   SIDEBAR_PROJECTS__SAVED_PROJECT_ID_PREFIX,
   SIDEBAR_PROJECTS__SAVED_PROJECT_REMOVE_ID_PREFIX,
   SIDEBAR_PROJECTS__SPACE_HEAD_ID_PREFIX,
@@ -262,18 +294,6 @@ function newSpaceIn(w: Workspace, g: GitInfo | null | undefined): void {
   });
 }
 
-const PR_ICONS = new Map<string, string>([
-  ["merged", "git-merge"],
-  ["closed", "git-pull-request-closed"],
-  ["draft", "git-pull-request-draft"],
-]);
-const PULL_REQUEST_STATUS_COLORS = new Map<string, Color>([
-  ["merged", "#c084fcb3"],
-  ["open", "#10b981cc"],
-  ["draft", "#acacac80"],
-  ["closed", "#acacac99"],
-]);
-
 function readPair(value: string): [string | null, string | undefined] {
   return readRawPair(value) as [string | null, string | undefined];
 }
@@ -287,6 +307,7 @@ export default class Spaces extends View implements SidebarCardOwner {
   agentList!: AgentListOwner;
   menuKey!: string | null;
   foldedRepos!: Set<string>;
+  expandedDiscovered = new Set<string>();
   git!: Record<string, GitInfo | null>;
   prCache!: ReviewCache;
   lastSharedPrCache!: unknown;
@@ -335,6 +356,13 @@ export default class Spaces extends View implements SidebarCardOwner {
     this.listenForCommands(cx);
     this.restoreWorkspaceState();
     this.startWorkspaceRefresh(cx);
+    cx.spawn(async () => {
+      try {
+        await initializeSharedProjectCatalog();
+      } catch (error) {
+        notify({ title: "Could not load saved projects", body: String(error), level: "error" });
+      }
+    });
   }
 
   initRetainedRows(cx: AsyncContext): void {
@@ -426,6 +454,12 @@ export default class Spaces extends View implements SidebarCardOwner {
       }),
     );
 
+    this.refreshTimers.push(
+      cx.timer.every(SIDEBAR_PROJECTS__ACTIVITY_AGE_REFRESH_INTERVAL_MS, (timerCx) => {
+        this.notify(timerCx);
+      }),
+    );
+
     this.refreshTimer = cx.timer.every(SIDEBAR_PROJECTS__NEW_CHECK_INTERVAL_MS, (timerCx) =>
       this.checkNew(timerCx),
     );
@@ -470,7 +504,8 @@ export default class Spaces extends View implements SidebarCardOwner {
   }
 
   rowElements({ r, t, ps, mine, groupBy }: RetainedData): Array<NativeElement | Entity> {
-    return groupBy === "repo" ? this.row(r, t, ps, mine) : [this.card(r, t, ps, mine)];
+    if (groupBy === "repo") return this.row(r, t, ps, mine);
+    return this.workspaceRowVisible(r) ? [this.card(r, t, ps, mine)] : [];
   }
 
   refreshRetained(): void {
@@ -488,6 +523,7 @@ export default class Spaces extends View implements SidebarCardOwner {
   ): string {
     const key = r.w.id;
     const fold = foldKey(r);
+    const groupIds = [key, ...(r.also ?? []).map(({ w }) => w.id)];
 
     const git = { ...r.g };
     delete git.worktrees;
@@ -507,6 +543,11 @@ export default class Spaces extends View implements SidebarCardOwner {
       this.reviewOf(r.g),
       avatarFile(r.g?.owner),
       this.foldedRepos.has(fold),
+      r.g && discoveredVisibility(r.g.repo),
+      r.head && this.expandedDiscovered.has(fold),
+      r.head && r.g?.worktrees,
+      workspaceActivityAge([r.w, ...(r.also ?? []).map((row) => row.w)], Date.now()),
+      lastScannedPorts().filter((port) => groupIds.includes(port.owner?.spaceId ?? "")),
       this.expandedAgents.has(key),
       this.unread.has(key),
       this.hoveredTipId?.endsWith(key) ? this.hoveredTipId : null,
@@ -558,7 +599,7 @@ export default class Spaces extends View implements SidebarCardOwner {
 
   async checkSaved(cx: AsyncContext): Promise<void> {
     if (this.closed) return;
-    const saved = stored("projects.saved.v1", []);
+    const saved = readSavedProjectFolders();
     const unseen = saved.filter((folder) => !this.savedChecked.has(folder));
     if (!unseen.length) return;
     let changed = false;
@@ -578,8 +619,10 @@ export default class Spaces extends View implements SidebarCardOwner {
   checkNew(cx: AsyncContext): void {
     if (this.closed) return;
     const now = Date.now();
-    const sp = spaces();
-    const due = this.due(now, sp, panes());
+    const runtime = this.projectRuntime();
+    for (const repo of this.watching.keys())
+      if (!runtime.repoIds.has(JSON.stringify([null, repo]))) this.stopWatch(repo);
+    const due = this.due(now, runtime.spaces, runtime.panes);
     if (due.size) this.refreshGit(due, cx);
     else if (!this.loaded && !this.refreshing) {
       this.loaded = true;
@@ -589,10 +632,8 @@ export default class Spaces extends View implements SidebarCardOwner {
     this.stabilizeRows(cx);
 
     const now2 = {
-      spaces: sp.map((s) => `${s.id}:${s.status}`).join(","),
-      agents: agents()
-        .map((a) => `${a.address}:${a.status}`)
-        .join(","),
+      spaces: runtime.spaces.map((s) => `${s.id}:${s.status}`).join(","),
+      agents: runtime.agents.map((a) => `${a.address}:${a.status}`).join(","),
     };
     const changed =
       now2.spaces !== this.statusSeen?.spaces || now2.agents !== this.statusSeen?.agents;
@@ -603,6 +644,33 @@ export default class Spaces extends View implements SidebarCardOwner {
     if (this.syncRetained(cx)) cx.notify();
   }
 
+  projectRuntime(): ProjectRuntimeSnapshot {
+    return projectRuntimeSnapshot(readUserProjects(), spaces(), panes(), agents(), this.git ?? {});
+  }
+
+  trackedGitState(runtime = this.projectRuntime()): Record<string, GitInfo | null> {
+    const liveKeys = new Set(runtime.spaces.map((space) => where(space)));
+    return Object.fromEntries(
+      Object.entries(this.git ?? {}).filter(
+        ([key, info]) => liveKeys.has(key) || Boolean(info?.repo && runtime.repoIds.has(info.repo)),
+      ),
+    );
+  }
+
+  projectRootKeys(): string[] {
+    return readUserProjects().map((project) => where(project));
+  }
+
+  isTrackedGitKey(key: string): boolean {
+    const runtime = this.projectRuntime();
+    const repo = this.git?.[key]?.repo;
+    return (
+      this.projectRootKeys().includes(key) ||
+      runtime.spaces.some((space) => where(space) === key) ||
+      Boolean(repo && runtime.repoIds.has(repo))
+    );
+  }
+
   due(now: number, sp: SpaceInfo[], ps: PaneInfo[]): Set<string> {
     const at: Record<string, string> = {};
     for (const s of sp) at[s.id] = where(s, ps);
@@ -611,6 +679,7 @@ export default class Spaces extends View implements SidebarCardOwner {
         (key): key is string => typeof key === "string" && Boolean(readPair(key)[1]),
       ),
     );
+    for (const key of this.projectRootKeys()) keys.add(key);
     const due = new Set([...keys].filter((k) => this.needsFirstLook(k)));
     for (const [id, k] of Object.entries(at))
       if (this.at[id] && this.at[id] !== k && keys.has(k)) due.add(k);
@@ -739,8 +808,13 @@ export default class Spaces extends View implements SidebarCardOwner {
   refreshAll(cx: AsyncContext): void {
     if (this.closed) return;
     this.refreshingAll = true;
+    const runtime = this.projectRuntime();
     this.refreshGit(
-      new Set([...spaces().map((s) => where(s, panes())), ...Object.keys(this.git)]),
+      new Set([
+        ...runtime.spaces.map((space) => where(space, runtime.panes)),
+        ...this.projectRootKeys(),
+        ...Object.keys(this.trackedGitState(runtime)),
+      ]),
       cx,
     );
     this.notify(cx);
@@ -758,15 +832,8 @@ export default class Spaces extends View implements SidebarCardOwner {
         await Promise.all(batch.map((key) => this.check(key, taskCx)));
       }
       if (this.closed) return;
-      pruneGitCache(this.git, spaces(), this.checked);
-      const used = new Set(
-        Object.values(this.git)
-          .filter((g): g is GitInfo => Boolean(g))
-          .map((g) => readPair(g.repo))
-          .filter(([on, repo]) => !on && typeof repo === "string")
-          .map(([, repo]) => repo),
-      );
-      for (const repo of this.watching.keys()) if (!used.has(repo)) this.stopWatch(repo);
+      const runtime = this.projectRuntime();
+      pruneGitCache(this.git, [...runtime.spaces, ...readUserProjects()], this.checked);
       this.refreshing = false;
       this.refreshingAll = false;
       this.loaded = true;
@@ -782,7 +849,9 @@ export default class Spaces extends View implements SidebarCardOwner {
     if (this.closed) return;
     const started = (this.checked[key] = Date.now());
 
-    const stillCurrent = () => !this.closed && this.checked[key] === started;
+    const stillCurrent = () =>
+      !this.closed && this.checked[key] === started && this.isTrackedGitKey(key);
+    if (!this.isTrackedGitKey(key)) return;
     this.unsure.delete(key);
     try {
       const r = await readBranchStatus(cwd, on);
@@ -861,7 +930,11 @@ export default class Spaces extends View implements SidebarCardOwner {
           await current;
           if (this.watching.get(repo) !== current) return;
           const mine = JSON.stringify([null, repo]);
-          const keys = new Set(Object.keys(this.git).filter((k) => this.git[k]?.repo === mine));
+          const keys = new Set(
+            Object.entries(this.trackedGitState()).flatMap(([key, info]) =>
+              info?.repo === mine ? [key] : [],
+            ),
+          );
           if (keys.size === 0) break;
           this.refreshGit(keys, taskCx);
           if (this.watching.get(repo) !== current) return;
@@ -912,7 +985,9 @@ export default class Spaces extends View implements SidebarCardOwner {
           `repos/${owner}/${repo}/pulls?head=${encodeURIComponent(`${head}:${branch}`)}` +
           `&state=all&per_page=${BRANCH_PR_LOOKUP_PAGE_SIZE}`;
         const list = await listPullRequests(q, cwd);
-        this.setPr(key, reviewFromPullRequests(list, head));
+        const review = reviewFromPullRequests(list, head);
+        if (review) review.checksStatus = await readPullRequestChecks(baseRepo, review.number, cwd);
+        this.setPr(key, review);
       } catch {
         this.setPr(key, null);
       } finally {
@@ -928,8 +1003,9 @@ export default class Spaces extends View implements SidebarCardOwner {
   }
 
   menu(w: Workspace, g: GitInfo | null | undefined): void {
-    const s = spaces().find((x) => x.id === w.id);
-    const path = s ? place(s, panes()) : (g?.top ?? w.folder ?? null);
+    const runtime = this.projectRuntime();
+    const s = runtime.spaces.find((x) => x.id === w.id);
+    const path = s ? place(s, runtime.panes) : (g?.top ?? w.folder ?? null);
 
     openOverlay({
       mod: MOD__CONTEXT_MENU_ID,
@@ -955,10 +1031,17 @@ export default class Spaces extends View implements SidebarCardOwner {
   }
 
   ordered(): PlanRow[] {
+    const cache = this.reviewCache();
+    const runtime = this.projectRuntime();
     const plan = projectWorktreePlan({
-      spaces: spaces(),
-      panes: panes(),
-      gitState: this.git,
+      spaces: runtime.spaces,
+      panes: runtime.panes,
+      gitState: Object.fromEntries(
+        Object.entries(this.trackedGitState(runtime)).map(([key, info]) => [
+          key,
+          info?.branch ? { ...info, pr: cache[reviewKey(info.repo, info.branch)]?.data } : info,
+        ]),
+      ),
       foldedRepos: this.foldedRepos,
       loaded: this.loaded,
       whereFn: where,
@@ -1015,7 +1098,7 @@ export default class Spaces extends View implements SidebarCardOwner {
     setShared(`${MOD__SIDEBAR_PROJECTS_ID}.forget`, null);
     const repo = (ask as { repo?: string } | null)?.repo;
     if (!repo) return;
-    const live = spaces().map((s) => where(s));
+    const live = this.projectRuntime().spaces.map((s) => where(s));
     const candidates = Object.keys(this.git).filter((key) => this.git[key]?.repo === repo);
     if (!forgetProjectCache(this.git, repo, live)) return;
     const [on, commonDir] = readPair(repo);
@@ -1044,8 +1127,9 @@ export default class Spaces extends View implements SidebarCardOwner {
     cx: Context,
     rows: PlanRow[] = this.ordered(),
   ): Array<NativeElement | Entity> {
-    const ps = panes();
-    const rowAgents = agentsByRow(rows, agents());
+    const runtime = this.projectRuntime();
+    const ps = runtime.panes;
+    const rowAgents = agentsByRow(rows, runtime.agents);
 
     const counts = new Map((this.plan?.groups ?? []).map((g) => [g.key, g.rows.length]));
 
@@ -1374,59 +1458,6 @@ export default class Spaces extends View implements SidebarCardOwner {
       );
   }
 
-  pullRequestStatusBadge(
-    pr: Review,
-    t: SidebarTheme,
-    id: string | undefined,
-    info: GitInfo | null | undefined,
-  ): NativeElement {
-    const icon = PR_ICONS.get(pr.state) ?? "git-pull-request";
-
-    const tone = PULL_REQUEST_STATUS_COLORS.get(pr.state) ?? "#acacacb3";
-
-    return div()
-      .flex_none()
-      .flex()
-      .items_center()
-      .justify_center()
-      .pr(6)
-      .child(
-        tip({
-          hoveredTipId: this.hoveredTipId,
-          t,
-          id: `pr-${id}`,
-          label: `Open PR #${pr.number}`,
-          trigger: stop(
-            this,
-            t,
-            `${SIDEBAR_PROJECTS__PULL_REQUEST_ID_PREFIX}${id}`,
-            div()
-              .id(`${SIDEBAR_PROJECTS__PULL_REQUEST_ID_PREFIX}${id}`)
-              .size(20)
-              .flex_none()
-              .flex()
-              .items_center()
-              .justify_center()
-              .rounded(6)
-              .cursor_pointer()
-              .hover((s) => s.bg("#404040b3"))
-
-              .on_click((_e, cx) => {
-                cx.stop_propagation();
-                this.openPR(pr, info);
-              })
-              .child(
-                svg(sharedAsset(`${PRODUCT_ASSET_PREFIX__SIDEBAR_PROJECTS}${icon}.svg`))
-                  .size(14)
-                  .flex_none()
-                  .text_color(tone),
-              ),
-            { enter: () => this.openPR(pr, info) },
-          ),
-        }),
-      );
-  }
-
   prURL(pr: Review | null, info: GitInfo | null | undefined): string | null {
     if (pr?.url) return pr.url;
     return pr?.number && info?.base ? `https://github.com/${info.base}/pull/${pr.number}` : null;
@@ -1462,6 +1493,8 @@ export default class Spaces extends View implements SidebarCardOwner {
           machine: w.machine ?? null,
           spaces: groupSpaces,
           repo: g?.repo ?? null,
+          discoveredWorktrees: g ? this.discoveredFor(g.repo).length : 0,
+          discoveredWorktreesShown: g ? discoveredVisibility(g.repo) === "shown" : false,
         },
       },
     });
@@ -1474,7 +1507,7 @@ export default class Spaces extends View implements SidebarCardOwner {
 
     const groupSpaces = groupSpaceIds(
       (this.plan?.groups ?? []).find((x) => x.key === key),
-      spaces().flatMap((s) => (typeof s.id === "string" ? [s.id] : [])),
+      this.projectRuntime().spaces.flatMap((s) => (typeof s.id === "string" ? [s.id] : [])),
     );
     return stop(
       this,
@@ -1482,12 +1515,12 @@ export default class Spaces extends View implements SidebarCardOwner {
       id,
       h_flex()
         .id(id)
-        .h(28)
+        .h(WORKSPACE_CARD__PROJECT_HEADER_HEIGHT_PX)
         .flex_none()
         .w_full()
         .pl(getProjectGroupHeaderPaddingLeft(0))
         .pr(8)
-        .gap(6)
+        .gap(WORKSPACE_CARD__PROJECT_HEADER_GAP_PX)
         .items_center()
         .mt(4)
         .role("button")
@@ -1501,7 +1534,7 @@ export default class Spaces extends View implements SidebarCardOwner {
           this.notify(cx);
         })
 
-        .child(repositoryLogoIcon(16, g?.owner ?? null))
+        .child(repositoryLogoIcon(WORKSPACE_CARD__PROJECT_HEADER_LOGO_SIZE_PX, g?.owner, g?.name))
         .child(
           div()
             .min_w(0)
@@ -1576,7 +1609,9 @@ export default class Spaces extends View implements SidebarCardOwner {
         .role("button")
         .accessibility_label(folded ? "Expand group" : "Collapse group")
         .text_color(t.muted)
-        .hover((s) => s.bg("#404040b3").text_color(t.foreground))
+        .hover((s) =>
+          s.bg(fadeColor(t.hover, SIDEBAR_PROJECTS__CONTROL_HOVER_ALPHA)).text_color(t.foreground),
+        )
         .on_click((_e, cx) => {
           cx.stop_propagation();
           this.toggleRepo(key, cx);
@@ -1615,7 +1650,9 @@ export default class Spaces extends View implements SidebarCardOwner {
         .role("button")
         .accessibility_label("Group menu")
         .text_color(t.muted)
-        .hover((s) => s.bg("#404040b3").text_color(t.foreground))
+        .hover((s) =>
+          s.bg(fadeColor(t.hover, SIDEBAR_PROJECTS__CONTROL_HOVER_ALPHA)).text_color(t.foreground),
+        )
         .on_click((_e, cx) => {
           cx.stop_propagation();
           this.menuKey = key;
@@ -1648,7 +1685,9 @@ export default class Spaces extends View implements SidebarCardOwner {
         .role("button")
         .accessibility_label("New space")
         .text_color(t.muted)
-        .hover((s) => s.bg("#404040b3").text_color(t.foreground))
+        .hover((s) =>
+          s.bg(fadeColor(t.hover, SIDEBAR_PROJECTS__CONTROL_HOVER_ALPHA)).text_color(t.foreground),
+        )
         .on_click((_e, cx) => {
           cx.stop_propagation();
           newSpaceIn(w, g);
@@ -1664,12 +1703,51 @@ export default class Spaces extends View implements SidebarCardOwner {
   }
 
   card(
-    row: PlanRow & { pos: number; count: number },
+    row: PlanRow & { pos: number; count: number; activity?: boolean },
     t: SidebarTheme,
     ps: PaneInfo[],
     mine: AgentInfo[],
   ): NativeElement {
     return workspaceCard(this, row, t, ps, mine);
+  }
+
+  workspaceRowVisible(row: PlanRow): boolean {
+    return !isDiscoveredWorktree(row) || discoveredVisibility(foldKey(row)) === "shown";
+  }
+
+  discoveredFor(key: string): PlanRow[] {
+    return (
+      this.plan?.groups.find((group) => group.key === key)?.rows.filter(isDiscoveredWorktree) ?? []
+    );
+  }
+
+  discoveredNotice(key: string, t: SidebarTheme): NativeElement[] {
+    if (discoveredVisibility(key)) return [];
+    const rows = this.discoveredFor(key);
+    if (!rows.length) return [];
+    return [
+      discoveredWorktreesNotice(
+        {
+          repo: key,
+          rows,
+          expanded: this.expandedDiscovered.has(key),
+          toggle: (cx) => {
+            if (this.expandedDiscovered.has(key)) this.expandedDiscovered.delete(key);
+            else this.expandedDiscovered.add(key);
+            this.notify(cx);
+          },
+          keepHidden: (cx) => this.changeDiscoveredVisibility(key, "dismissed", cx),
+          show: (cx) => this.changeDiscoveredVisibility(key, "shown", cx),
+        },
+        t,
+      ),
+    ];
+  }
+
+  changeDiscoveredVisibility(key: string, visibility: "dismissed" | "shown", cx: Context): void {
+    setDiscoveredVisibility(key, visibility);
+    this.expandedDiscovered.delete(key);
+    this.notify(cx);
   }
 
   row(
@@ -1679,28 +1757,54 @@ export default class Spaces extends View implements SidebarCardOwner {
     mine: AgentInfo[],
   ): NativeElement[] {
     const key = foldKey(r);
-    const folded = this.foldedRepos.has(key);
-    if (folded) return r.head ? [this.header(r, t, ps)] : [];
-    return r.head
-      ? [this.header(r, t, ps), this.card(r, t, ps, mine)]
-      : [this.card(r, t, ps, mine)];
+    const result = r.head ? [this.header(r, t, ps)] : [];
+    if (this.foldedRepos.has(key)) return result;
+    if (r.head && r.g) result.push(...this.discoveredNotice(key, t));
+    if (this.workspaceRowVisible(r)) result.push(this.card(r, t, ps, mine));
+    return result;
   }
 
-  publishProjectState(cx: Context): void {
+  publishProjectState(cx: Context, savedCount: number): void {
     const keys = this.projectKeys(cx);
     const allCollapsed = keys.length > 0 && keys.every((k) => this.foldedRepos.has(k));
     if (allCollapsed !== Boolean(shared("projects.allCollapsed")))
       setShared("projects.allCollapsed", allCollapsed);
 
-    if (keys.length !== shared("projects.count")) setShared("projects.count", keys.length);
+    const count = keys.length + savedCount;
+    if (count !== shared("projects.count")) setShared("projects.count", count);
   }
 
-  savedProjectRow(folder: string, t: SidebarTheme): NativeElement {
-    const basename = folder.split("/").pop() || folder;
-    const missing = this.missingFolders.has(folder);
+  publishProjectGitScope(runtime: ProjectRuntimeSnapshot): void {
+    const scope = Object.fromEntries(
+      Object.entries(this.trackedGitState(runtime)).flatMap(([key, info]) =>
+        info
+          ? [
+              [
+                key,
+                {
+                  repo: info.repo,
+                  name: info.name ?? info.repo,
+                  top: info.top ?? null,
+                  worktrees: (info.worktrees ?? []).map(({ path }) => ({ path })),
+                },
+              ],
+            ]
+          : [],
+      ),
+    );
+    const json = JSON.stringify(scope);
+    if (json !== (shared(PROJECTS__GIT_SCOPE_KEY) ?? "{}"))
+      setShared(PROJECTS__GIT_SCOPE_KEY, json);
+  }
+
+  savedProjectRow({ folder, machine }: UserProject, t: SidebarTheme): NativeElement {
+    const basename = folder.split(/[\\/]/).filter(Boolean).at(-1) || folder;
+    const label = machine ? `${basename} (${machine})` : basename;
+    const id = machine ? encodeURIComponent(JSON.stringify([machine, folder])) : folder;
+    const missing = machine === null && this.missingFolders.has(folder);
 
     return div()
-      .id(`${SIDEBAR_PROJECTS__SAVED_PROJECT_ID_PREFIX}${folder}`)
+      .id(`${SIDEBAR_PROJECTS__SAVED_PROJECT_ID_PREFIX}${id}`)
       .h(24)
       .w_full()
       .flex()
@@ -1713,11 +1817,11 @@ export default class Spaces extends View implements SidebarCardOwner {
       .cursor_pointer()
       .role("button")
       .accessibility_label(
-        missing ? `Saved project ${basename} (folder missing)` : `Open saved project ${basename}`,
+        missing ? `Saved project ${label} (folder missing)` : `Open saved project ${label}`,
       )
       .on_click((_e, clickCx) => {
         clickCx.spawn(async () => {
-          run(HERDR__COMMAND_ID.spaceNew, { folder });
+          run(HERDR__COMMAND_ID.spaceNew, machine ? { folder, machine } : { folder });
           run(HERDR__COMMAND_ID.layoutSelect, {
             stack: LAYOUT__MAIN_CONTENT_ID,
             child: LAYOUT__TERMINAL_PAGE_ID,
@@ -1725,13 +1829,13 @@ export default class Spaces extends View implements SidebarCardOwner {
         });
       })
       .child(svg(PRODUCT_ASSET__FOLDER_SIDEBAR_PROJECTS_SVG).size(14).flex_none())
-      .child(div().flex_1().truncate().text_size(13).child(basename))
+      .child(div().flex_1().truncate().text_size(13).child(label))
       .when(missing, (el) =>
         el.child(div().flex_none().text_size(11).text_color(t.dim).child("missing")),
       )
       .child(
         div()
-          .id(`${SIDEBAR_PROJECTS__SAVED_PROJECT_REMOVE_ID_PREFIX}${folder}`)
+          .id(`${SIDEBAR_PROJECTS__SAVED_PROJECT_REMOVE_ID_PREFIX}${id}`)
           .size(20)
           .flex_none()
           .flex()
@@ -1739,15 +1843,17 @@ export default class Spaces extends View implements SidebarCardOwner {
           .justify_center()
           .rounded(4)
           .text_color(t.dim)
-          .hover((s) => s.bg("#404040b3").text_color(t.foreground))
+          .hover((s) =>
+            s
+              .bg(fadeColor(t.hover, SIDEBAR_PROJECTS__CONTROL_HOVER_ALPHA))
+              .text_color(t.foreground),
+          )
           .cursor_pointer()
           .role("button")
-          .accessibility_label(`Remove saved project ${basename}`)
+          .accessibility_label(`Remove saved project ${label}`)
           .on_click((_e, clickCx) => {
             clickCx.stop_propagation();
-            const existing = stored("projects.saved.v1", []);
-            const filtered = existing.filter((f) => f !== folder);
-            localStorage.setItem("projects.saved.v1", JSON.stringify(filtered));
+            removeUserProject(folder, machine);
             this.notify(clickCx);
           })
           .child(svg(PRODUCT_ASSET__TRASH_SVG).size(10)),
@@ -1770,7 +1876,8 @@ export default class Spaces extends View implements SidebarCardOwner {
 
   renderBody(cx: Context): NativeElement {
     const t = readSidebarTheme();
-    const sp = spaces();
+    const runtime = this.projectRuntime();
+    const sp = runtime.spaces;
 
     const shUnread = shared("spaces.unread.v1");
     if (Array.isArray(shUnread)) {
@@ -1787,25 +1894,58 @@ export default class Spaces extends View implements SidebarCardOwner {
     );
     if (JSON.stringify(colors) !== JSON.stringify(shared("space.colors") ?? {}))
       setShared("space.colors", colors);
-    this.publishProjectState(cx);
+    const savedRows = this.savedProjectRows(rows, t);
+    this.publishProjectState(cx, savedRows.length);
+    this.publishProjectGitScope(runtime);
 
-    for (const g of Object.values(this.git)) if (g?.owner) ensureAvatar(g.owner, cx);
+    for (const g of Object.values(this.trackedGitState(runtime)))
+      if (g?.owner) ensureAvatar(g.owner, cx);
 
-    const savedRows = this.savedProjectRows(sp, t);
+    if (shared(SIDEBAR_PROJECTS_ACTIVITY_KEY))
+      return focusRoot(this, this.activityList(t, rows, runtime));
+    if (shared(SIDEBAR_PROJECTS_SECTION_COLLAPSED_KEY)) return v_flex().size_full().bg(t.surface);
     return focusRoot(this, this.workspaceList(t, cx, rows, savedRows));
   }
 
-  savedProjectRows(sp: ReturnType<typeof spaces>, t: SidebarTheme): NativeElement[] {
-    return stored("projects.saved.v1", [])
-      .filter(
-        (folder) =>
-          !sp.some(
-            (s) =>
-              typeof s.folder === "string" &&
-              (s.folder === folder || s.folder.startsWith(folder + "/")),
-          ),
+  activityList(t: SidebarTheme, rows: PlanRow[], runtime = this.projectRuntime()): NativeElement {
+    const isActive = ({ w }: PlanRow) =>
+      this.unread.has(w.id) || Boolean(w.status && w.status !== AGENT_STATUS.idle);
+    const active = rows
+      .filter((row) => !row.unopened && [row, ...(row.also ?? [])].some(isActive))
+      .sort(
+        (a, b) =>
+          (AGENT_STATUS_RANK[b.w.status ?? ""] ?? 0) - (AGENT_STATUS_RANK[a.w.status ?? ""] ?? 0),
+      );
+    const rowAgents = agentsByRow(active, runtime.agents);
+    const ps = runtime.panes;
+    return v_flex()
+      .size_full()
+      .min_h(0)
+      .overflow_y_scroll()
+      .bg(t.surface)
+      .pr(12)
+      .children(
+        active.map((row, pos) =>
+          this.card({ ...row, pos, count: 0, activity: true }, t, ps, rowAgents.get(row) ?? []),
+        ),
       )
-      .map((folder) => this.savedProjectRow(folder, t));
+      .when(active.length === 0, (el) =>
+        el.child(div().p(12).text_size(11).text_color(t.muted).child("No workspace activity")),
+      );
+  }
+
+  savedProjectRows(rows: PlanRow[], t: SidebarTheme): NativeElement[] {
+    return readUserProjects()
+      .filter((project) => {
+        const repo = this.git?.[where(project)]?.repo;
+        return !rows.some(
+          ({ w, g }) =>
+            (w.machine ?? null) === project.machine &&
+            ((typeof w.folder === "string" && sameProjectFolder(project.folder, w.folder)) ||
+              (repo && g?.repo === repo)),
+        );
+      })
+      .map((project) => this.savedProjectRow(project, t));
   }
 
   workspaceList(
@@ -1872,10 +2012,17 @@ export default class Spaces extends View implements SidebarCardOwner {
       .id(SIDEBAR_PROJECTS__WORKSPACE_CONTENT_ID)
       .w_full()
       .flex_none()
-      .pr(12)
+      .px(WORKSPACE_CARD__LIST_HORIZONTAL_PADDING_PX)
       .pb(8)
       .when(!this.loaded || this.refreshingAll, (el) => el.child(this.workspaceLoadingRow(t)))
-      .when(this.loaded && rows.length === 0, (el) => el.child(this.workspaceEmptyState(t)))
+      .when(this.loaded && rows.length === 0 && savedRows.length === 0, (el) =>
+        el.child(this.workspaceEmptyState(t)),
+      )
+      .when(workspaceOptions().groupBy !== "repo", (el) =>
+        el.children(
+          (this.plan?.groups ?? []).flatMap((group) => this.discoveredNotice(group.key, t)),
+        ),
+      )
       .children(rows.length ? this.grouped(t, cx, rows) : [])
       .when(savedRows.length > 0, (el) => el.child(this.savedProjectsSection(savedRows)));
   }

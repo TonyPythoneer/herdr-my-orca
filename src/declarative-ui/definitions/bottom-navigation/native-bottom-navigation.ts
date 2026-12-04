@@ -5,19 +5,51 @@ import {
 import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands.js";
 import { View, div, svg, type AsyncContext, type Color, type NativeElement } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { theme, run, layout } from "herdr";
+import {
+  theme,
+  run,
+  layout,
+  spaces,
+  closeOverlay,
+  openOverlay,
+  props,
+  setShared,
+  shared,
+  checking,
+} from "herdr";
+import {
+  USAGE_STATS__OVERLAY_KEY,
+  USAGE_STATS__ROUTE,
+} from "../../../config/definitions/usage-stats-storage.js";
+import {
+  USAGE_STATS__DIALOG_HEIGHT_SHARE,
+  USAGE_STATS__DIALOG_WIDTH_SHARE,
+} from "../../../config/ui-settings/usage-stats-layout.js";
+import { UsageStatsDialog } from "./usage-stats-dialog.js";
+import { refreshUsage } from "../../../composables/bottom-navigation/usage-stats-refresh.js";
 import { startTaskRunner } from "../../../composables/bottom-navigation/scheduler.js";
+import { settingsReturnPage } from "../../../composables/agent-settings/agent-settings-route.js";
+import { HoverTooltipArrow, hoverTooltip } from "../../extensions/hover-tooltip.js";
 import { IconButton } from "../../extensions/icon-button.js";
 import { themeColor } from "../../extensions/theme-color.js";
+import { FooterSegmentFit } from "../bottom-status-bar/footer-segment-fit.js";
 import {
   BOTTOM_NAVIGATION__AGENTS_BUTTON_ID,
+  BOTTOM_NAVIGATION__AGENTS_TOOLTIP_ID,
   BOTTOM_NAVIGATION__HELP_BUTTON_ID,
+  BOTTOM_NAVIGATION__HELP_TOOLTIP_ID,
   BOTTOM_NAVIGATION__SETTINGS_BUTTON_ID,
+  BOTTOM_NAVIGATION__SETTINGS_TOOLTIP_ID,
+  BOTTOM_NAVIGATION__STATS_BUTTON_ID,
+  BOTTOM_NAVIGATION__STATS_TOOLTIP_ID,
   BOTTOM_NAVIGATION__TASKS_BUTTON_ID,
+  BOTTOM_NAVIGATION__TASKS_TOOLTIP_ID,
 } from "../../../config/definitions/ui-ids/bottom-navigation-ids.js";
 import {
+  LAYOUT__BOTTOM_NAVIGATION_ID,
   LAYOUT__AGENT_SETTINGS_PAGE_ID,
   LAYOUT__MAIN_CONTENT_ID,
+  LAYOUT__MODEL_PROVIDERS_PAGE_ID,
   LAYOUT__TASKS_PAGE_ID,
 } from "../../../config/definitions/layout-ids.js";
 import {
@@ -28,13 +60,8 @@ import {
   BOTTOM_NAVIGATION__SPACE_PX,
   BOTTOM_NAVIGATION__TEXT_PX,
 } from "../../../config/ui-settings/bottom-navigation-layout.js";
-import { MOD__HEADER_ID } from "../../../config/definitions/mod-ids.js";
-
-type LayoutNode = {
-  id?: unknown;
-  active?: unknown;
-  children?: readonly (LayoutNode | null | undefined)[] | null;
-};
+import { MOD__BOTTOM_NAVIGATION_ID, MOD__HEADER_ID } from "../../../config/definitions/mod-ids.js";
+import type { LayoutNode } from "../../../services/desktop/layout-types.js";
 
 type BottomNavigationTheme = {
   surface: Color;
@@ -68,6 +95,57 @@ function find(node: LayoutNode | null | undefined, id: string): LayoutNode | nul
   return null;
 }
 
+function activePage(): string | null {
+  const page = find(layout() as LayoutNode | undefined, LAYOUT__MAIN_CONTENT_ID)?.active;
+  return typeof page === "string" ? page : null;
+}
+
+function appPage(): string {
+  const activeSpace = (spaces() ?? []).find((space) => space.active);
+  return settingsReturnPage(
+    null,
+    find(layout() as LayoutNode | undefined, LAYOUT__MAIN_CONTENT_ID)?.children,
+    activeSpace,
+  );
+}
+
+function toggleAgentsPage(): void {
+  const page = activePage();
+  if (page === LAYOUT__AGENT_SETTINGS_PAGE_ID || page === LAYOUT__MODEL_PROVIDERS_PAGE_ID)
+    run(COMMAND.selectLayout, { stack: LAYOUT__MAIN_CONTENT_ID, child: appPage() });
+  else run(COMMAND.agentSettings);
+}
+
+function toggleTasksPage(): void {
+  run(COMMAND.selectLayout, {
+    stack: LAYOUT__MAIN_CONTENT_ID,
+    child: activePage() === LAYOUT__TASKS_PAGE_ID ? appPage() : LAYOUT__TASKS_PAGE_ID,
+  });
+}
+
+const overlayRoute = (): string | undefined => (props() as { route?: string } | null)?.route;
+
+const openStatsDialog = (): string | null => {
+  const id = shared(USAGE_STATS__OVERLAY_KEY);
+  return typeof id === "string" && id ? id : null;
+};
+
+function toggleStatsDialog(): void {
+  const open = openStatsDialog();
+  if (open) {
+    closeOverlay(open);
+    setShared(USAGE_STATS__OVERLAY_KEY, null);
+    return;
+  }
+  openOverlay({
+    mod: MOD__BOTTOM_NAVIGATION_ID,
+    kind: "dialog",
+    width: USAGE_STATS__DIALOG_WIDTH_SHARE,
+    height: USAGE_STATS__DIALOG_HEIGHT_SHARE,
+    props: { route: USAGE_STATS__ROUTE },
+  });
+}
+
 function tint(hex: Color, alpha: number): Color {
   const a = Math.round(Math.max(0, Math.min(1, alpha)) * 255)
     .toString(16)
@@ -79,14 +157,105 @@ function sharedAsset(path: string): SharedAssetPath {
   return SHARED_ASSET_PATHS[path] ?? `${SHARED_ASSET_DIR}${path.slice(path.lastIndexOf("/") + 1)}`;
 }
 
+type NavButton = {
+  id: string;
+  tooltipId: string;
+  icon: string;
+  label: string;
+  onActivate: () => void;
+  active?: (page: string | null) => boolean;
+};
+
+const NAV_BUTTONS: readonly NavButton[] = [
+  {
+    id: BOTTOM_NAVIGATION__AGENTS_BUTTON_ID,
+    tooltipId: BOTTOM_NAVIGATION__AGENTS_TOOLTIP_ID,
+    icon: "bot",
+    label: "Agents",
+    onActivate: toggleAgentsPage,
+    active: (page) =>
+      page === LAYOUT__AGENT_SETTINGS_PAGE_ID || page === LAYOUT__MODEL_PROVIDERS_PAGE_ID,
+  },
+  {
+    id: BOTTOM_NAVIGATION__STATS_BUTTON_ID,
+    tooltipId: BOTTOM_NAVIGATION__STATS_TOOLTIP_ID,
+    icon: "chart-column",
+    label: "Stats",
+    onActivate: toggleStatsDialog,
+    active: () => openStatsDialog() !== null,
+  },
+  {
+    id: BOTTOM_NAVIGATION__TASKS_BUTTON_ID,
+    tooltipId: BOTTOM_NAVIGATION__TASKS_TOOLTIP_ID,
+    icon: "clock",
+    label: "Tasks",
+    onActivate: toggleTasksPage,
+    active: (page) => page === LAYOUT__TASKS_PAGE_ID,
+  },
+  {
+    id: BOTTOM_NAVIGATION__SETTINGS_BUTTON_ID,
+    tooltipId: BOTTOM_NAVIGATION__SETTINGS_TOOLTIP_ID,
+    icon: "settings",
+    label: "Settings",
+    onActivate: () => run(COMMAND.settings),
+  },
+  {
+    id: BOTTOM_NAVIGATION__HELP_BUTTON_ID,
+    tooltipId: BOTTOM_NAVIGATION__HELP_TOOLTIP_ID,
+    icon: "circle-help",
+    label: "Help",
+    onActivate: () => run(COMMAND.palette),
+  },
+];
+
+function navButton(
+  t: BottomNavigationTheme,
+  { id, tooltipId, icon, label, onActivate, active: isActive }: NavButton,
+  arrow: HoverTooltipArrow,
+  page: string | null,
+): NativeElement {
+  const active = isActive?.(page) ?? false;
+  return hoverTooltip(
+    IconButton(
+      id,
+      label,
+      svg(sharedAsset(`${BOTTOM_NAVIGATION_ICON_DIR}${icon}.svg`)).size(BOTTOM_NAVIGATION__ICON_PX),
+      {
+        t,
+        size: BOTTOM_NAVIGATION__BUTTON_PX,
+        radius: BOTTOM_NAVIGATION__RADIUS_PX,
+        active,
+        onActivate,
+      },
+    ),
+    label,
+    { id: tooltipId, arrow },
+  );
+}
+
 export default class BottomNavigation extends View {
   private stopTaskRunner: (() => void) | undefined;
 
+  private fit = new FooterSegmentFit(LAYOUT__BOTTOM_NAVIGATION_ID);
+  private readonly arrows = new Map(NAV_BUTTONS.map(({ id }) => [id, new HoverTooltipArrow()]));
+
+  private stats: UsageStatsDialog | undefined;
+
   init(_props: unknown, cx: AsyncContext): void {
+    if (overlayRoute() === USAGE_STATS__ROUTE) {
+      this.stats = new UsageStatsDialog();
+      this.stats.init(cx);
+      return;
+    }
+
+    setShared(USAGE_STATS__OVERLAY_KEY, null);
+
+    if (!checking()) void refreshUsage().catch(() => null);
     this.stopTaskRunner = startTaskRunner(cx);
   }
 
   close(): void {
+    this.stats?.close();
     this.stopTaskRunner?.();
     this.stopTaskRunner = undefined;
   }
@@ -99,80 +268,33 @@ export default class BottomNavigation extends View {
       .bg(tint(themeColor(t.muted), 0.5));
   }
 
-  private navigationButtons(t: BottomNavigationTheme, agentsActive: boolean): NativeElement {
-    const row = (
-      id: string,
-      icon: string,
-      label: string,
-      action: () => void,
-      active = false,
-    ): NativeElement =>
-      IconButton(
-        id,
-        label,
-        svg(sharedAsset(`${BOTTOM_NAVIGATION_ICON_DIR}${icon}.svg`)).size(
-          BOTTOM_NAVIGATION__ICON_PX,
-        ),
-        {
-          t,
-          size: BOTTOM_NAVIGATION__BUTTON_PX,
-          radius: BOTTOM_NAVIGATION__RADIUS_PX,
-          tooltip: label,
-          active,
-          onActivate: action,
-        },
-      );
+  private navigationButtons(t: BottomNavigationTheme, page: string | null): NativeElement {
     return h_flex()
       .flex_1()
       .items_center()
       .justify_end()
       .gap(BOTTOM_NAVIGATION__SPACE_PX)
-      .child(
-        row(
-          BOTTOM_NAVIGATION__AGENTS_BUTTON_ID,
-          "bot",
-          "Agents",
-          () => run(COMMAND.agentSettings),
-          agentsActive,
+      .children(
+        NAV_BUTTONS.map((button) =>
+          navButton(t, button, this.arrows.get(button.id) ?? new HoverTooltipArrow(), page),
         ),
-      )
-      .child(
-        row(BOTTOM_NAVIGATION__TASKS_BUTTON_ID, "clock", "Tasks", () =>
-          run(COMMAND.selectLayout, {
-            stack: LAYOUT__MAIN_CONTENT_ID,
-            child: LAYOUT__TASKS_PAGE_ID,
-          }),
-        ),
-      )
-      .child(
-        row(BOTTOM_NAVIGATION__SETTINGS_BUTTON_ID, "settings", "Settings", () =>
-          run(COMMAND.settings),
-        ),
-      )
-      .child(
-        row(BOTTOM_NAVIGATION__HELP_BUTTON_ID, "circle-help", "Help", () => run(COMMAND.palette)),
       )
       .child(this.divider(t));
   }
 
   bottomNavigation(t: BottomNavigationTheme): NativeElement {
-    const agentsActive =
-      find(layout() as LayoutNode | undefined, LAYOUT__MAIN_CONTENT_ID)?.active ===
-      LAYOUT__AGENT_SETTINGS_PAGE_ID;
-
-    return h_flex()
-      .size_full()
-      .items_center()
-      .bg(themeColor(t.surface))
-      .border_t(1)
-      .border_color(themeColor(t.border))
-      .pl(BOTTOM_NAVIGATION__SPACE_PX)
-      .pr(BOTTOM_NAVIGATION__SPACE_PX)
-      .text_size(BOTTOM_NAVIGATION__TEXT_PX)
-      .child(this.navigationButtons(t, agentsActive));
+    return this.fit.render(
+      h_flex()
+        .items_center()
+        .pl(BOTTOM_NAVIGATION__SPACE_PX)
+        .pr(BOTTOM_NAVIGATION__SPACE_PX)
+        .text_size(BOTTOM_NAVIGATION__TEXT_PX)
+        .child(this.navigationButtons(t, activePage())),
+    );
   }
 
   render(): NativeElement {
+    if (this.stats) return this.stats.render();
     return this.bottomNavigation(theme() as BottomNavigationTheme);
   }
 }

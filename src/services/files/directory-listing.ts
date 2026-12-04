@@ -6,14 +6,29 @@ import {
 } from "../../config/system-settings/files-policy.js";
 
 export type FileEntry = { name: string; dir: boolean; link?: boolean };
+export type DirectoryListingError = Error & { code?: "ENOENT" };
 
 const FOLDER_ERROR = "Cannot list this folder";
 const ENTRY_LIMIT = FILES__LIST_ENTRIES_PER_FOLDER_COUNT + 1;
+const LISTING_MARKERS = new Set(["end", "error", "missing"]);
+
+function folderError(missing = false): DirectoryListingError {
+  const error = new Error(FOLDER_ERROR) as DirectoryListingError;
+  if (missing) error.code = "ENOENT";
+  return error;
+}
 
 const SHELL_LIST = `
 size=0
 for folder do
-  if [ ! -d "$folder" ]; then
+  if [ ! -e "$folder" ]; then
+    parent=\${folder%/*}
+    [ "$parent" = "$folder" ] && parent=.
+    [ -n "$parent" ] || parent=/
+    if [ -r "$parent" ] && [ -x "$parent" ]; then printf 'missing\\0'; else printf 'error\\0'; fi
+    continue
+  fi
+  if [ ! -d "$folder" ] || [ ! -r "$folder" ] || [ ! -x "$folder" ]; then
     printf 'error\\0'
     continue
   fi
@@ -22,7 +37,7 @@ for folder do
     [ -e "$p" ] || [ -L "$p" ] || continue
     name=\${p##*/}
     [ "$name" = .git ] && continue
-    if [ -d "$p" ]; then kind=d; elif [ -L "$p" ]; then kind=l; else kind=f; fi
+    if [ -L "$p" ]; then if [ -d "$p" ]; then kind=L; else kind=l; fi; elif [ -d "$p" ]; then kind=d; else kind=f; fi
     printf '%s\\0%s\\0' "$kind" "$name"
     size=$((size + 4 * \${#name} + 3))
     n=$((n + 1))
@@ -47,7 +62,7 @@ const POWERSHELL_LIST = `
       $results.Add($entries)
       foreach ($entry in $entries) { $size += 6 * $entry.name.Length + 50 }
     } catch {
-      $results.Add($_.Exception.Message)
+      if ($_.CategoryInfo.Category -eq 'ObjectNotFound') { $results.Add(@{ missing=$true }) } else { $results.Add($_.Exception.Message) }
       $size += 6 * $_.Exception.Message.Length
     }
     if ($size -ge ${FILES__DIRECTORY_BATCH_RESPONSE_TARGET_BYTES}) { break }
@@ -55,17 +70,24 @@ const POWERSHELL_LIST = `
   ConvertTo-Json -InputObject $results.ToArray() -Depth 4 -Compress
 }`;
 
-function parseShellListings(stdout: string): (FileEntry[] | Error)[] {
-  const results: (FileEntry[] | Error)[] = [];
+function parseShellListings(stdout: string): (FileEntry[] | DirectoryListingError)[] {
+  const results: (FileEntry[] | DirectoryListingError)[] = [];
   let entries: FileEntry[] = [];
   const fields = stdout.split("\0");
   for (let i = 0; i < fields.length - 1; i++) {
     const kind = fields[i];
-    if (kind === "end" || kind === "error") {
-      results.push(kind === "end" ? entries : new Error(FOLDER_ERROR));
+    if (LISTING_MARKERS.has(kind)) {
+      results.push(kind === "end" ? entries : folderError(kind === "missing"));
       entries = [];
-    } else if ((kind === "d" || kind === "l" || kind === "f") && i + 1 < fields.length - 1) {
-      entries.push({ name: fields[++i], dir: kind === "d", link: kind === "l" });
+    } else if (
+      (kind === "d" || kind === "L" || kind === "l" || kind === "f") &&
+      i + 1 < fields.length - 1
+    ) {
+      entries.push({
+        name: fields[++i],
+        dir: kind === "d" || kind === "L",
+        link: kind === "L" || kind === "l",
+      });
     } else {
       throw new Error(FOLDER_ERROR);
     }
@@ -76,18 +98,26 @@ function parseShellListings(stdout: string): (FileEntry[] | Error)[] {
 async function windowsListings(
   paths: string[],
   on: string | null,
-): Promise<(FileEntry[] | Error)[]> {
+  timeout?: number,
+): Promise<(FileEntry[] | DirectoryListingError)[]> {
   const folders = paths.map((path) => `'${path.replace(/['‘’‚‛]/g, "$&$&")}'`).join(" ");
   const result = await exec(
     "powershell",
     ["-NoProfile", "-Command", `${POWERSHELL_LIST} ${folders}`],
-    { on },
+    listingExecOptions(on, timeout),
   );
   if (result.code !== 0) throw new Error(result.stderr || FOLDER_ERROR);
   const listings: unknown = JSON.parse(result.stdout);
   if (!Array.isArray(listings)) throw new Error(FOLDER_ERROR);
   return listings.map((listing: unknown) => {
     if (typeof listing === "string") return new Error(listing);
+    if (
+      typeof listing === "object" &&
+      listing !== null &&
+      "missing" in listing &&
+      listing.missing === true
+    )
+      return folderError(true);
     if (!Array.isArray(listing) || !listing.every(isWindowsFileEntry))
       throw new Error(FOLDER_ERROR);
     return listing;
@@ -117,19 +147,28 @@ function directoryBatch(paths: readonly string[], offset: number): string[] {
   return paths.slice(offset, end);
 }
 
+function listingExecOptions(on: string | null, timeout?: number) {
+  return timeout === undefined ? { on } : { on, timeout };
+}
+
 export async function* listDirectories(
   paths: readonly string[],
   on: string | null,
-): AsyncGenerator<FileEntry[] | Error> {
+  timeout?: number,
+): AsyncGenerator<FileEntry[] | DirectoryListingError> {
   let windows = !on && window()?.platform === "windows";
   for (let offset = 0; offset < paths.length;) {
     const batch = directoryBatch(paths, offset);
-    let listings: (FileEntry[] | Error)[];
+    let listings: (FileEntry[] | DirectoryListingError)[];
     if (windows) {
-      listings = await windowsListings(batch, on);
+      listings = await windowsListings(batch, on, timeout);
     } else {
       try {
-        const result = await exec("sh", ["-c", SHELL_LIST, "files", ...batch], { on });
+        const result = await exec(
+          "sh",
+          ["-c", SHELL_LIST, "files", ...batch],
+          listingExecOptions(on, timeout),
+        );
         if (result.code !== 0) throw new Error(result.stderr || FOLDER_ERROR);
         listings = parseShellListings(result.stdout);
       } catch (error) {

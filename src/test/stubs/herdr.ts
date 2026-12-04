@@ -1,4 +1,8 @@
-type HostExec = (command: string, args?: string[]) => Promise<{ code: number }>;
+type HostExec = (
+  command: string,
+  args?: string[],
+  options?: { cwd?: string; on?: string | null; timeout?: number },
+) => Promise<{ code: number; stdout?: string; stderr?: string }>;
 type TestGlobal = typeof globalThis & {
   __herdrChecking?: () => boolean;
   __herdrExec?: HostExec;
@@ -53,9 +57,11 @@ export function checking(): boolean {
 export async function exec(
   command: string,
   args: string[] = [],
+  options?: { cwd?: string; on?: string | null; timeout?: number },
 ): Promise<{ code: number; stdout?: string }> {
   const state = runtime();
-  if (!state) return (globalThis as TestGlobal).__herdrExec?.(command, args) ?? { code: 0 };
+  if (!state)
+    return (globalThis as TestGlobal).__herdrExec?.(command, args, options) ?? { code: 0 };
   state.log.push([
     "exec",
     command,

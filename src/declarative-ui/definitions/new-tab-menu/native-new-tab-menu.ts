@@ -28,6 +28,7 @@ import {
   NEW_TAB_MENU__PREVIOUS_AGENTS_BUTTON_ID,
   NEW_TAB_MENU__MORE_AGENTS_BUTTON_ID,
 } from "../../../config/definitions/ui-ids/new-tab-menu-ids.js";
+import { formatShortcut, shortcutCaps } from "../../extensions/shortcut-caps.js";
 import { NEW_TAB_MENU__ASSET_PATHS } from "../../../config/definitions/new-tab-menu-assets.js";
 import {
   FREEBUFF__AGENT_NAME,
@@ -83,7 +84,12 @@ import {
 } from "./rows.js";
 import { readManagerSettings } from "../../../services/agent-launch/manager-config.js";
 import type { ModelRow } from "../../../services/new-tab-menu/model-cache.js";
+import {
+  cachedAgentBar,
+  rememberAgentBar,
+} from "../../../services/new-tab-menu/agent-bar-cache.js";
 import { buildLaunchArgv } from "../../../services/new-tab-menu/launch-args.js";
+import { openNewTabInActiveSpace } from "../../../services/tabs/new-tab.js";
 import {
   NEW_TAB_MENU__AGENT_MENU_WIDTH_PX,
   NEW_TAB_MENU__AGENT_ARROW_ICON_SIZE_PX,
@@ -186,11 +192,6 @@ function uniqueModelRows(models: ModelRow[]): ModelRow[] {
   });
 }
 
-function hintCaps(hint: string | undefined): string[] {
-  if (!hint) return [];
-  return hint.includes("+") ? hint.split("+") : [...hint];
-}
-
 type MenuState = {
   agents: AgentRow[] | null;
   disabled: Set<string>;
@@ -250,38 +251,7 @@ function unofficialAgentGroupOrder(rows: MenuRow[]): MenuRow[] {
 
 function shortcut(name: string): string {
   const k = keys().find((b) => b.section === "global" && b.action === name);
-  if (!k?.keys.trim()) return "";
-  const mac = appWindow()?.platform === "macos";
-  const names: Record<string, string> = mac
-    ? { ctrl: "⌃", alt: "⌥", shift: "⇧", cmd: "⌘", fn: "fn" }
-    : { ctrl: "Ctrl", alt: "Alt", shift: "Shift", cmd: "Super", fn: "Fn" };
-  const alias: Record<string, string> = {
-    secondary: mac ? "cmd" : "ctrl",
-    super: "cmd",
-    win: "cmd",
-  };
-  return k.keys
-    .trim()
-    .split(/\s+/)
-    .map((stroke) => {
-      const parts = stroke.split("-");
-      let key = parts.pop() ?? "";
-      if (key === "") {
-        key = "-";
-        parts.pop();
-      }
-      const held = new Set(parts.map((m) => alias[m.toLowerCase()] ?? m.toLowerCase()));
-      if (/^[A-Z]$/.test(key)) held.add("shift");
-      const label =
-        key.length === 1 ? key.toUpperCase() : key[0].toUpperCase() + key.slice(1).toLowerCase();
-      return [
-        ...Object.keys(names)
-          .filter((m) => held.has(m))
-          .map((m) => names[m]),
-        label,
-      ].join(mac ? "" : "+");
-    })
-    .join(" ");
+  return formatShortcut(k?.keys ?? "", appWindow()?.platform === "macos");
 }
 
 function resolveFreebuff(
@@ -356,9 +326,15 @@ export default class NewTabMenu extends View {
 
     const machine = spaces().find((s) => s.active)?.machine ?? null;
     this.machine = machine;
-    const restored = this.catalog.restore(machine, machine ? null : shared(INVENTORY_KEY));
+    const remembered = cachedAgentBar(machine);
+    const restored = this.catalog.restore(
+      machine,
+      machine ? null : shared(INVENTORY_KEY),
+      remembered,
+    );
     const inventory = restored.inventory;
     this.restoreFirstPaint(machine, inventory);
+    if (this.freebuff === undefined) this.freebuff = remembered?.freebuff;
 
     cx.spawn((taskCx) => this.loadManager(taskCx));
     if (!checking()) {
@@ -366,6 +342,7 @@ export default class NewTabMenu extends View {
         const freebuff = await detectFreebuff(exec, machine);
         if (this.closed) return;
         this.freebuff = freebuff;
+        this.cacheAgentBar();
         taskCx.notify();
       });
     }
@@ -375,6 +352,7 @@ export default class NewTabMenu extends View {
         inventory?.agents ?? restored.cached ?? null,
         () => this.machine === machine,
       );
+      this.cacheAgentBar();
       if (changed && !this.closed) taskCx.notify();
     });
   }
@@ -391,6 +369,17 @@ export default class NewTabMenu extends View {
     this.freebuff = typeof inventory?.freebuff === "boolean" ? inventory.freebuff : undefined;
   }
 
+  cacheAgentBar(): void {
+    const state = this.currentState();
+    if (!state.ready || !state.agents) return;
+    rememberAgentBar(this.machine, {
+      agents: state.agents,
+      disabled: [...state.disabled],
+      herdrEnv: state.herdrEnv,
+      freebuff: this.freebuff,
+    });
+  }
+
   async loadManager(taskCx: Context): Promise<void> {
     const manager = await readManagerSettings();
     if (this.closed) return;
@@ -399,6 +388,7 @@ export default class NewTabMenu extends View {
     if (!this.machine) disabledAgents = new Set(this.disabled);
     this.disabledReady = true;
     this.herdrEnvReady = true;
+    this.cacheAgentBar();
     taskCx.notify();
   }
 
@@ -424,7 +414,6 @@ export default class NewTabMenu extends View {
   }
 
   createRows(): MenuRow[] {
-    const space = spaces().find((s) => s.active);
     return [
       {
         label: "New Terminal",
@@ -432,11 +421,7 @@ export default class NewTabMenu extends View {
         hint: shortcut(`${MOD__HEADER_ID}.new-tab`),
         tip: "new-terminal",
         id: "new-terminal",
-        run: () =>
-          run(
-            HERDR__COMMAND_ID.tabNew,
-            space ? { space: space.id, ...(space.folder ? { folder: space.folder } : {}) } : {},
-          ),
+        run: openNewTabInActiveSpace,
       },
     ];
   }
@@ -854,7 +839,7 @@ export default class NewTabMenu extends View {
   }
 
   terminalTip(row: MenuRow): NativeElement {
-    const caps = hintCaps(row.hint);
+    const caps = shortcutCaps(row.hint);
     const card = h_flex()
       .h(NEW_TAB_MENU__TIP_HEIGHT_PX)
       .px(NEW_TAB_MENU__TIP_PADDING_X_PX)

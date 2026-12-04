@@ -43,6 +43,14 @@ type IconButtonOptions = {
   onActivate: ClickHandler;
 };
 
+export function activeIconButtonStyle(
+  button: NativeElement,
+  foreground: string,
+  background: string,
+): NativeElement {
+  return button.bg(themeColor(foreground)).text_color(themeColor(background));
+}
+
 export function IconButton(
   id: string,
   label: string,
@@ -59,7 +67,7 @@ export function IconButton(
     hoverFg = themeColor(t.foreground),
   } = options;
   const base = frame(id, label, icon, options);
-  if (active) return base.bg(themeColor(t.foreground)).text_color(themeColor(t.background));
+  if (active) return activeIconButtonStyle(base, t.foreground, t.background);
   if (disabled) return base.text_color(themeColor(t.dim));
   const colored = base.text_color(color);
   if (!hover) return colored;

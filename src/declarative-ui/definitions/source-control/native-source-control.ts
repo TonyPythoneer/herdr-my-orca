@@ -13,6 +13,7 @@ import {
   SOURCE_CONTROL__CHANGES_SECTION_ID,
   SOURCE_CONTROL__CHANGE_LIST_VIEWPORT_ID,
   SOURCE_CONTROL__DISCARD_ALL_CONFIRM_BUTTON_ID,
+  SOURCE_CONTROL__DISCARD_ALL_DETAIL_ID,
   SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID,
   SOURCE_CONTROL__DISCARD_CONFIRM_BUTTON_ID,
   SOURCE_CONTROL__FORCE_PUSH_CANCEL_BUTTON_ID,
@@ -843,6 +844,7 @@ export default class Changes extends View {
         dialogShell(t, SOURCE_CONTROL__DISCARD_DIALOG_WIDTH_PX, "Discard all changes?")
           .child(
             div()
+              .id(SOURCE_CONTROL__DISCARD_ALL_DETAIL_ID)
               .max_h(SOURCE_CONTROL__DISCARD_LIST_MAX_HEIGHT_PX)
               .overflow_y_scrollbar()
               .text_size(12)

@@ -20,15 +20,18 @@ export const CONTEXT_MENU__COMMAND_ID = {
   copyName: `${MOD__CONTEXT_MENU_ID}.copy-name`,
   copyPaneId: `${MOD__CONTEXT_MENU_ID}.copy-pane-id`,
   copyPath: `${MOD__CONTEXT_MENU_ID}.copy-path`,
-  copyTabId: `${MOD__CONTEXT_MENU_ID}.copy-tab-id`,
+  copyHcSend: "orca-context-menu.copy-hc-send",
+  copyHcSendReply: "orca-context-menu.copy-hc-send-reply",
   copyTerminal: `${MOD__CONTEXT_MENU_ID}.copy-terminal`,
   deleteAllTabs: `${MOD__CONTEXT_MENU_ID}.delete-all-tabs`,
+  setDiscoveredWorktrees: `${MOD__CONTEXT_MENU_ID}.set-discovered-worktrees`,
   forgetProject: `${MOD__CONTEXT_MENU_ID}.forget-project`,
   fork: `${MOD__CONTEXT_MENU_ID}.fork`,
   handoff: `${MOD__CONTEXT_MENU_ID}.handoff`,
   layoutSelect: "layout.select",
   modOpen: "mod.open",
   moveTabSplit: `${MOD__CONTEXT_MENU_ID}.move-tab-split`,
+  moveTabSplitMenu: `${MOD__CONTEXT_MENU_ID}.move-tab-split-menu`,
   paneClose: PANE__COMMAND_ID.close,
   paneFocus: PANE__COMMAND_ID.focus,
   paneSplit: PANE__COMMAND_ID.split,
@@ -42,6 +45,7 @@ export const CONTEXT_MENU__COMMAND_ID = {
   spaceRename: "space.rename",
   spaceSelect: "space.select",
   splitLeft: `${MOD__CONTEXT_MENU_ID}.split-left`,
+  splitTerminalMenu: `${MOD__CONTEXT_MENU_ID}.split-terminal-menu`,
   splitUp: `${MOD__CONTEXT_MENU_ID}.split-up`,
   tabClose: PANE__COMMAND_ID.closeTab,
   tabMove: "tab.move",
@@ -64,6 +68,7 @@ export const CONTEXT_MENU__EXTERNAL_KEY = {
   headerAction: `${MOD__HEADER_ID}.action`,
   projectsForget: `${MOD__SIDEBAR_PROJECTS_ID}.forget`,
   rightClickLabel: "herdr.right-click",
+  submenuOverlay: `${MOD__CONTEXT_MENU_ID}.submenu`,
   skipCloseRunningProcess: "orca.skipCloseTerminalWithRunningProcessConfirm",
   unreadStorage: "spaces.unread.v1",
 } as const;
@@ -82,7 +87,6 @@ export const CONTEXT_MENU__AGENT_STATUS = {
 } as const;
 
 export const CONTEXT_MENU__ACTION_LABEL = {
-  changeTitle: "Change Title",
   clearPaneTitle: "Clear Pane Title",
   markRead: "Mark Read",
   moveLeft: "Move Left",
@@ -107,6 +111,13 @@ export const CONTEXT_MENU__WORKTREE_PICKER_DIALOG_SIZE_PX = { width: 560, height
 export const CONTEXT_MENU__WORKTREE_CONFIRM_DIALOG_SIZE_PX = { width: 440, height: 260 };
 export const CONTEXT_MENU__HANDOFF_DIALOG_SIZE_PX = { width: 480, height: 380 };
 export const CONTEXT_MENU__FORK_DIALOG_SIZE_PX = { width: 480, height: 320 };
+export const CONTEXT_MENU__SUBMENU_KIND = {
+  move: "move",
+  split: "split",
+} as const;
+export const CONTEXT_MENU__SUBMENU_WIDTH_PX = 224;
+export const CONTEXT_MENU__SUBMENU_GAP_PX = 4;
+export const CONTEXT_MENU__SUBMENU_VIEWPORT_MARGIN_PX = 8;
 export const CONTEXT_MENU__ROW_HEIGHT_PX = 24;
 export const CONTEXT_MENU__TAB_ROW_HEIGHT_PX = 30;
 export const CONTEXT_MENU__ROW_HORIZONTAL_PADDING_PX = 10;

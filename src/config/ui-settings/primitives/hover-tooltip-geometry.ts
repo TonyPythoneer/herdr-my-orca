@@ -1,0 +1,20 @@
+export const HOVER_TOOLTIP__OPEN_DELAY_MS = 600;
+export const HOVER_TOOLTIP__OFFSET_PX = 6;
+export const HOVER_TOOLTIP__FONT_SIZE_PX = 12;
+export const HOVER_TOOLTIP__PADDING_X_PX = 12;
+export const HOVER_TOOLTIP__PADDING_Y_PX = 6;
+export const HOVER_TOOLTIP__RADIUS_PX = 8;
+export const HOVER_TOOLTIP__ARROW_HEIGHT_PX = 5;
+export const HOVER_TOOLTIP__ARROW_WIDTH_PX = 10;
+export const HOVER_TOOLTIP__POPUP_WINDOW_MARGIN_PX = 8;
+export const HOVER_TOOLTIP__DARK_BACKGROUND = "#f0f0f0";
+export const HOVER_TOOLTIP__DARK_FOREGROUND = "#0a0a0a";
+export const HOVER_TOOLTIP__LIGHT_BACKGROUND = "#0a0a0a";
+export const HOVER_TOOLTIP__LIGHT_FOREGROUND = "#ffffff";
+
+export const HOVER_TOOLTIP__KEY_ROW_GAP_PX = 10;
+export const HOVER_TOOLTIP__KEY_GAP_PX = 4;
+export const HOVER_TOOLTIP__KEY_SIZE_PX = 20;
+export const HOVER_TOOLTIP__KEY_RADIUS_PX = 4;
+export const HOVER_TOOLTIP__KEY_BACKGROUND = "#a1a1aa";
+export const HOVER_TOOLTIP__KEY_FOREGROUND = "#18181b";

@@ -1,10 +1,7 @@
-import {
-  PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_PNG,
-  PRODUCT_ASSET__REFRESH_CW_SVG,
-} from "../../../config/definitions/product-assets.js";
-import { div, svg, image, type Color, type Context, type NativeElement } from "gpui-kit";
+import { PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_PNG } from "../../../config/definitions/product-assets.js";
+import { div, image, type Color, type Context, type NativeElement } from "gpui-kit";
 import { SettingsToggleSwitch } from "../../extensions/settings-toggle-switch.js";
-import { Button, v_flex, h_flex, Input, type InputState } from "gpui-base";
+import { v_flex, h_flex, Input, type InputState } from "gpui-base";
 import { layout, settings, shared } from "herdr";
 import {
   PERMISSION_LABELS,
@@ -23,7 +20,6 @@ import {
 } from "./agent-settings-types.js";
 import { AGENT_SETTINGS__PAGE_ROOT_ID } from "../../../config/definitions/ui-ids/agent-settings-ids.js";
 import {
-  AGENT_SETTINGS__AGENT_LIST_REFRESH_BUTTON_ID,
   AGENT_SETTINGS__DISMISS_EXTERNAL_CONFLICT_BUTTON_ID,
   AGENT_SETTINGS__LITELLM_API_HOST_FIELD_ID,
   AGENT_SETTINGS__LITELLM_API_KEY_FIELD_ID,
@@ -611,39 +607,6 @@ function permissionNoticeRow(owner: AgentSettingsViewOwner, t: PartsTheme): Nati
     );
 }
 
-function refreshButton(owner: AgentSettingsViewOwner, t: PartsTheme): NativeElement {
-  const busy = owner.refreshing;
-  return Button.new(AGENT_SETTINGS__AGENT_LIST_REFRESH_BUTTON_ID)
-    .disabled(Boolean(busy))
-    .h(30)
-    .px(10)
-    .gap(6)
-    .flex_none()
-    .items_center()
-    .rounded(6)
-    .border_1()
-    .border_color(t.border)
-    .bg("#00000000")
-    .text_size(12)
-    .font_medium()
-    .text_color(busy ? t.dim : t.foreground)
-    .when(!busy, (el) =>
-      el
-        .cursor_pointer()
-        .hover((s) => s.bg(t.hover))
-        .on_click((_event, cx) => owner.refresh(cx)),
-    )
-    .role("button")
-    .accessibility_label(busy ? "Refreshing agents" : "Refresh installed agents")
-    .tooltip("Re-check every agent on this computer")
-    .child(
-      busy
-        ? spinner(t, 12)
-        : svg(PRODUCT_ASSET__REFRESH_CW_SVG).size(13).flex_none().text_color(t.muted),
-    )
-    .child(busy ? "Refreshing…" : "Refresh");
-}
-
 function conflictActions(
   owner: AgentSettingsViewOwner,
   rows: AgentSettingRow[],
@@ -906,7 +869,6 @@ function settingsHeader(
   pad: number,
   t: PartsTheme,
 ): NativeElement {
-  const providersSelected = owner.sidebarSelection === "providers";
   return addBanners(
     v_flex()
       .w_full()
@@ -921,8 +883,7 @@ function settingsHeader(
           .items_center()
           .gap(8)
           .child(div().flex_1())
-          .child(badge("This computer", t, { border: true }))
-          .when(!providersSelected, (el) => el.child(refreshButton(owner, t))),
+          .child(badge("This computer", t, { border: true })),
       ),
     owner,
     rows,

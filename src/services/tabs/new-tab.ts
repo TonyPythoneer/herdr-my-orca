@@ -10,5 +10,8 @@ export function newTabArgs(space: { id?: string; folder?: string } | null | unde
 }
 
 export function openNewTabInActiveSpace(): void {
-  run(HERDR__COMMAND_ID.tabNew, newTabArgs(spaces().find((space) => space.active)));
+  const space = spaces().find((item) => item.active);
+  run(HERDR__COMMAND_ID.tabNew, newTabArgs(space));
+
+  if (space?.id) run(HERDR__COMMAND_ID.tabMove, { index: (space.tabs?.length ?? 0) + 1 });
 }

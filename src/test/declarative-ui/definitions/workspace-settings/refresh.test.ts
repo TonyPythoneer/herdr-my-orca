@@ -1,4 +1,3 @@
-import { APP_PREFIX } from "../../../../config/definitions/app.js";
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
 import Nav from "../../../../declarative-ui/definitions/workspace-settings/native-workspace-settings";
@@ -101,23 +100,14 @@ beforeEach(() => {
   host.pick = null;
 });
 
-test("the options popup refreshes projects through the sidebar and closes itself", () => {
+test("the options menu starts with Selection and has no refresh row", () => {
   const { nav } = fixture();
-  const ran: unknown[] = [];
-  const closed: unknown[] = [];
-  globalThis.__herdrRun = (...args) => {
-    ran.push(args);
-  };
-  globalThis.__herdrCloseOverlay = (id) => {
-    closed.push(id);
-  };
-  globalThis.__herdrProps = () => ({ navMenu: "workspace-options", overlay: "overlay-1" });
-  const row = nav.rootRows().find((item) => item.kind === "action");
-  assert.equal(row?.label, "Refresh branches");
-  assert.ok(row);
-  nav.act(row, recorder());
-  assert.deepEqual(ran, [[`${APP_PREFIX}-sidebar-projects.refresh`]]);
-  assert.deepEqual(closed, ["overlay-1"]);
+  const rows = nav.rootRows();
+  assert.equal(rows.find((row) => row.kind === "heading")?.text, "Selection");
+  assert.equal(
+    rows.some((row) => row.kind === "action"),
+    false,
+  );
 });
 
 test("actions persist options, preserve the final host and notify only on change", () => {
@@ -129,19 +119,34 @@ test("actions persist options, preserve the final host and notify only on change
     [{ kind: "project", project: "r" }, "filterRepoIds", ["r"]],
     [{ kind: "project", project: "r" }, "filterRepoIds", []],
     [{ kind: "projectClear" }, "filterRepoIds", []],
-    [{ kind: "host", host: "remote" }, "visibleWorkspaceHostIds", [null]],
+    [{ kind: "host", host: "remote" }, "visibleWorkspaceHostIds", ["remote"]],
   ];
   for (const [row, key, value] of actions) {
     nav.act(row, cx);
     assert.deepEqual(saved()[key], value);
   }
-  const ignored: Row[] = [{ kind: "host", host: null }, { kind: "gap" }, asRow({ kind: "other" })];
+  const ignored: Row[] = [
+    { kind: "host", host: "remote" },
+    { kind: "gap" },
+    asRow({ kind: "other" }),
+  ];
   for (const row of ignored) nav.act(row, cx);
   assert.equal(cx.calls, 7);
-  nav.act({ kind: "host", host: "remote" }, cx);
+  nav.act({ kind: "host", host: null }, cx);
   assert.equal(saved().visibleWorkspaceHostIds, null);
   nav.act({ kind: "hostAll" }, cx);
+  assert.deepEqual(saved().visibleWorkspaceHostIds, [null]);
   assert.equal(cx.calls, 9);
+});
+
+test("filter rows toggle only when Herdr can honor them", () => {
+  const { nav, cx, saved } = fixture();
+  nav.act({ kind: "filter", key: "hideDefaultBranchWorkspace" }, cx);
+  assert.equal(saved().hideDefaultBranchWorkspace, true);
+  const calls = cx.calls;
+  nav.act({ kind: "filter", key: "hideSleepingWorkspaces", disabled: true }, cx);
+  assert.equal(saved().hideSleepingWorkspaces, false);
+  assert.equal(cx.calls, calls);
 });
 
 test("workspace options publish across popup props and update shared state", () => {
@@ -167,14 +172,14 @@ test("every page lists its rows with stored choices marked", () => {
   globalThis.localStorage = memoryStorage(store, globalThis.localStorage);
   nav.act({ kind: "host", host: "remote" }, recorder());
   nav.act({ kind: "project", project: "r2" }, recorder());
-  assert.deepEqual(saved().visibleWorkspaceHostIds, [null]);
+  assert.deepEqual(saved().visibleWorkspaceHostIds, ["remote"]);
   const pick = (page: string) =>
     nav.pageRows(page).map((row) => [row.kind, row.label, row.checked, row.disabled]);
   assert.deepEqual(pick("hosts"), [
     ["back", "Back", undefined, undefined],
     ["hostAll", "All hosts", false, undefined],
-    ["host", "This computer", true, undefined],
-    ["host", "remote", false, undefined],
+    ["host", "This computer", false, false],
+    ["host", "remote", true, true],
   ]);
   assert.deepEqual(pick("projects"), [
     ["back", "Back", undefined, undefined],
@@ -192,10 +197,10 @@ test("every page lists its rows with stored choices marked", () => {
       .filter((row) => row.kind === "page")
       .map((row) => [row.page, row.label, row.value]),
     [
-      ["hosts", "Hosts", "1 hosts"],
-      ["projects", "Projects", "1 projects"],
-      ["sort", "Worktree sort", "Manual"],
-      ["projectOrder", "Project sort", "Manual"],
+      ["hosts", "Hosts", "remote"],
+      ["projects", "Projects", "r2"],
+      ["sort", "Sort by", "Manual"],
+      ["projectOrder", "Project order", "Manual"],
     ],
   );
   assert.deepEqual(
@@ -220,7 +225,7 @@ test("the popup keyboard wraps, jumps to the ends and closes on escape", () => {
     rows.filter((row) => !["separator", "label", "heading", "gap", "groupby"].includes(row.kind)),
     stops,
   );
-  assert.equal(stops[0].label, "Refresh branches");
+  assert.equal(stops[0].label, "Hosts");
   const rendered = nav.render(cx);
   assert.ok(rendered);
   assert.ok(nav.renderBody(cx));

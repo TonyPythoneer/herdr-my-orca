@@ -3,6 +3,7 @@ import type { MenuProps, MenuTarget, Row } from "../../../services/tabs/context-
 import {
   CONTEXT_MENU__COMMAND_ID,
   CONTEXT_MENU__ACTION_LABEL,
+  CONTEXT_MENU__SUBMENU_KIND,
   CONTEXT_MENU__TARGET_KIND,
 } from "../../../config/ui-settings/context-menu.js";
 import type { GitKind } from "../../../services/source-control/checkout-kind.js";
@@ -212,18 +213,17 @@ function closeSideRows(owner: SpaceInfo | undefined, tg: MenuTarget): Row[] {
 }
 
 function tabItems(tg: MenuTarget): Row[] {
-  const { owner, tabs, selected: tab, panes: mine, pane } = tabMenuFacts(tg.id);
+  const { owner, tabs, selected: tab, panes: mine, pane, hcId } = tabMenuFacts(tg.id);
   const several = tabs.length > 1;
   return [
-    ...(several ? moveTabRows(tg) : []),
+    ...(several
+      ? ([
+          ["Move Tab to Split", CONTEXT_MENU__COMMAND_ID.moveTabSplitMenu, { id: tg.id }],
+        ] satisfies Row[])
+      : []),
     ...(pane
       ? ([
-          [
-            "Split terminal right",
-            CONTEXT_MENU__COMMAND_ID.paneSplit,
-            { direction: "right", pane },
-          ],
-          ["Split terminal down", CONTEXT_MENU__COMMAND_ID.paneSplit, { direction: "down", pane }],
+          ["Split terminal", CONTEXT_MENU__COMMAND_ID.splitTerminalMenu, { id: tg.id }],
         ] satisfies Row[])
       : []),
 
@@ -231,7 +231,29 @@ function tabItems(tg: MenuTarget): Row[] {
       ? ["Unpin Tab", CONTEXT_MENU__COMMAND_ID.tabUnsettle, { id: tg.id }]
       : ["Pin Tab", CONTEXT_MENU__COMMAND_ID.tabSettle, { id: tg.id }],
 
-    ["Copy Tab ID", CONTEXT_MENU__COMMAND_ID.copyTabId, { id: tg.id }],
+    ...(hcId
+      ? ([
+          [
+            "Copy HC Send Command",
+            CONTEXT_MENU__COMMAND_ID.copyHcSend,
+            { id: tg.id, terminal: hcId },
+          ],
+        ] satisfies Row[])
+      : []),
+
+    ...(hcId && tg.replyTerminal && hcId !== tg.replyTerminal
+      ? ([
+          [
+            "Copy HC Send + Reply Commands",
+            CONTEXT_MENU__COMMAND_ID.copyHcSendReply,
+            {
+              id: tg.id,
+              terminal: hcId,
+              replyTerminal: tg.replyTerminal,
+            },
+          ],
+        ] satisfies Row[])
+      : []),
 
     ["Close", CONTEXT_MENU__COMMAND_ID.tabClose, { id: tg.id }],
 
@@ -245,8 +267,16 @@ function tabItems(tg: MenuTarget): Row[] {
           ["Close split pane", CONTEXT_MENU__COMMAND_ID.closeSplitPanes, { id: tg.id }],
         ] satisfies Row[])
       : []),
+  ];
+}
 
-    [CONTEXT_MENU__ACTION_LABEL.changeTitle, CONTEXT_MENU__COMMAND_ID.tabRename, { id: tg.id }],
+function tabSubmenuItems(kind: string | undefined, tg: MenuTarget): Row[] {
+  if (kind === CONTEXT_MENU__SUBMENU_KIND.move) return moveTabRows(tg);
+  const { pane } = tabMenuFacts(tg.id);
+  if (kind !== CONTEXT_MENU__SUBMENU_KIND.split || !pane) return [];
+  return [
+    ["Split terminal right", CONTEXT_MENU__COMMAND_ID.paneSplit, { direction: "right", pane }],
+    ["Split terminal down", CONTEXT_MENU__COMMAND_ID.paneSplit, { direction: "down", pane }],
   ];
 }
 
@@ -255,6 +285,15 @@ function groupItems(tg: MenuTarget): Row[] {
   return [
     ["New worktree", CONTEXT_MENU__COMMAND_ID.worktree, { ...args, action: "new" }],
     ["Open worktree", CONTEXT_MENU__COMMAND_ID.worktree, { ...args, action: "open" }],
+    ...(tg.repo && (tg.discoveredWorktrees ?? 0) > 0
+      ? ([
+          [
+            tg.discoveredWorktreesShown ? "Hide discovered worktrees" : "Show discovered worktrees",
+            CONTEXT_MENU__COMMAND_ID.setDiscoveredWorktrees,
+            { repo: tg.repo, action: tg.discoveredWorktreesShown ? "hide" : "show" },
+          ],
+        ] satisfies Row[])
+      : []),
     ["Copy Path", CONTEXT_MENU__COMMAND_ID.copyPath, { path: folder, id: tg.id }],
     ...(openSpace
       ? ([
@@ -341,6 +380,7 @@ function globalItems(): Row[] {
 export function items(p: MenuProps | undefined, git: GitKind | null): Row[] {
   const menu = p ?? {};
   const tg = menu.target ?? {};
+  if (menu.sub) return tabSubmenuItems(menu.sub, tg);
   switch (menu.tab) {
     case CONTEXT_MENU__TARGET_KIND.pane:
       return paneItems(tg);

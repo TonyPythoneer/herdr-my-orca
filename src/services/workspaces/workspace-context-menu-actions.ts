@@ -8,6 +8,8 @@ import {
   LAYOUT__MAIN_CONTENT_ID,
   LAYOUT__TERMINAL_PAGE_ID,
 } from "../../config/definitions/layout-ids.js";
+import { MOD__SIDEBAR_PROJECTS_ID } from "../../config/definitions/mod-ids.js";
+import { setDiscoveredVisibility } from "../worktrees/discovered-visibility.js";
 import type { MenuProps, RowArgs } from "../tabs/context-menu-types.js";
 
 const LAYOUT_CHILD = { stack: LAYOUT__MAIN_CONTENT_ID, child: LAYOUT__TERMINAL_PAGE_ID };
@@ -132,6 +134,15 @@ export function forgetProject(repo: string | undefined): void {
   if (!repo) return;
   setShared(CONTEXT_MENU__EXTERNAL_KEY.projectsForget, { repo, at: Date.now() });
   run(CONTEXT_MENU__COMMAND_ID.projectsForgetProject);
+}
+
+export function changeDiscoveredWorktrees(
+  repo: string | undefined,
+  action: string | undefined,
+): void {
+  if (!repo || (action !== "show" && action !== "hide")) return;
+  setDiscoveredVisibility(repo, action === "show" ? "shown" : "dismissed");
+  run(`${MOD__SIDEBAR_PROJECTS_ID}.options-changed`);
 }
 
 export function toggleUnread(id: string | undefined): void {

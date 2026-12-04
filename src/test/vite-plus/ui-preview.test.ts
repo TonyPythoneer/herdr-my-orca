@@ -8,10 +8,7 @@ import {
   AGENT_SETTINGS__SELECT_AGENT_ID_PREFIX,
   AGENT_SETTINGS__SIDEBAR_ID,
 } from "../../config/definitions/ui-ids/agent-settings-ids.js";
-import {
-  AGENT_SETTINGS__AGENT_LIST_REFRESH_BUTTON_ID,
-  AGENT_SETTINGS__HERDR_ENVIRONMENT_TOGGLE_ID,
-} from "../../config/definitions/ui-ids/agent-settings-page-ids.js";
+import { AGENT_SETTINGS__HERDR_ENVIRONMENT_TOGGLE_ID } from "../../config/definitions/ui-ids/agent-settings-page-ids.js";
 import { replayEvents, withoutFixtureIdentity } from "../../vite-plus/tasks/preview/capture.js";
 import type { GalleryEntry } from "../../vite-plus/tasks/preview/gallery.js";
 import {
@@ -89,29 +86,20 @@ test("preview renders panels and surfaces from source with component layout, siz
   const settings = catalog.entries.find((entry) => entry.id === "app/agent-settings-page");
   assert.ok(settings);
   const componentsById = new Map(settings.components.map((component) => [component.id, component]));
-  const refresh = componentsById.get(AGENT_SETTINGS__AGENT_LIST_REFRESH_BUTTON_ID);
-  assert.ok(refresh?.symbol && refresh.file, "refresh control has a source name and file");
-  for (const value of ["h 30", "px 10", "gap 6", "r 6", "b 1"])
-    assert.ok(refresh.declared.includes(value), value);
-  assert.ok(
-    refresh.events.some(
-      (event) => event.name === "on_click" && event.target === "owner.refresh(cx)",
-    ),
-  );
   const panelSettings = catalog.entries.find((entry) => entry.id === "panels/agent-settings-page");
-  const panelRefresh = panelSettings?.components.find(
-    (component) => component.id === AGENT_SETTINGS__AGENT_LIST_REFRESH_BUTTON_ID,
+  assert.ok(
+    !settings.components.some(
+      (component) => component.id === "agent-settings--agent-list-refresh-button",
+    ),
+    "agent settings has no installed-agent refresh button",
   );
-  assert.equal(panelRefresh?.events.find((event) => event.name === "on_click")?.replay, "executed");
-  assert.deepEqual(panelRefresh.events.find((event) => event.name === "on_click")?.observed, [
-    "setShared(agent-manager.inventory)",
-  ]);
   const environmentToggle = panelSettings.components.find(
     (component) => component.id === AGENT_SETTINGS__HERDR_ENVIRONMENT_TOGGLE_ID,
   );
   assert.deepEqual(environmentToggle?.events.find((event) => event.name === "on_click")?.observed, [
     "writeTextFile",
     "setShared(agent-manager.inventory)",
+    "setShared(orca-new-tab-menu.agent-bar.v1)",
   ]);
   assert.match(
     readFileSync(

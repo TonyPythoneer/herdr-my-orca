@@ -90,7 +90,7 @@ jobs:
       - name: Vitest suite with coverage (from source)
         run: |
           export HOME="$(mktemp -d)" HERDR_APP_HOME="$(mktemp -d)"
-          node_modules/.bin/vp test run src/test --coverage
+          node_modules/.bin/vp test run src --coverage
       - name: CI script tests (no GUI, no network)
         run: node_modules/.bin/vp test run .github/scripts
       - name: Ensure tests did not modify tracked files
@@ -129,7 +129,7 @@ jobs:
           vp install --frozen-lockfile
           vp run deploy
           export HOME="$(mktemp -d)" HERDR_APP_HOME="$(mktemp -d)"
-          node_modules/.bin/vp test run src/test --coverage
+          node_modules/.bin/vp test run src --coverage
           mkdir -p "$RUNNER_TEMP/baseline"
           cp coverage/coverage-summary.json "$RUNNER_TEMP/baseline/coverage-summary.json"
       - name: Render coverage table
@@ -174,12 +174,34 @@ jobs:
           run-install: false
       - name: Install frozen toolchain
         run: vp install --frozen-lockfile
-      # Deploy packs once, verifies the staged host inventory and promotes those exact bytes.
+      - name: Restore Vite task cache
+        id: vite-task-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.vite/task-cache
+          key: vite-task-build-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            vite-task-build-v1-${{ runner.os }}-${{ runner.arch }}-
+      - name: Record Vite task plans
+        env:
+          VITE_TASK_CACHE_KEY: ${{ steps.vite-task-cache.outputs.cache-matched-key || 'none' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/vite-task-plans"
+          node_modules/.bin/vp run --dry-run --json bundle > "$RUNNER_TEMP/vite-task-plans/bundle.json"
+          node_modules/.bin/vp run --dry-run --json deploy > "$RUNNER_TEMP/vite-task-plans/deploy.json"
+          echo "- Vite Task cache archive: $VITE_TASK_CACHE_KEY" >> "$GITHUB_STEP_SUMMARY"
       - name: Build and verify delivery
         run: |
           start=$SECONDS
           vp run deploy
           echo "- deploy: $((SECONDS-start))s" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload Vite task plans
+        if: success() || failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vite-task-plans
+          path: ${{ runner.temp }}/vite-task-plans/
+          retention-days: 14
       - name: Package and verify the installable archive
         env:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -207,6 +229,11 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 90
+      - name: Save Vite task cache
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.vite/task-cache
+          key: ${{ steps.vite-task-cache.outputs.cache-primary-key }}
 
   epic-progress:
     name: Epic Progress

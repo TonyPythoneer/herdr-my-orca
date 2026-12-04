@@ -5,16 +5,24 @@ import {
   PRODUCT_ASSET_PREFIX__WELCOME_PAGE,
 } from "../../../config/definitions/product-assets.js";
 import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands.js";
-import { MOD__NEW_TAB_MENU_ID } from "../../../config/definitions/mod-ids.js";
+import {
+  MOD__NEW_TAB_MENU_ID,
+  MOD__WORKSPACE_SETTINGS_ID,
+} from "../../../config/definitions/mod-ids.js";
 import { View, div, svg, type Color } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { theme, run, openOverlay, spaces, keys } from "herdr";
+import { theme, openOverlay, keys } from "herdr";
 import { DialogButton } from "../../native/dialog-button.js";
 import { themeColor } from "../../extensions/theme-color.js";
 import {
   WELCOME_PAGE__ADD_PROJECT_BUTTON_ID,
   WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID,
 } from "../../../config/definitions/ui-ids/welcome-page-ids.js";
+import { readUserProjects } from "../../../services/projects/project-catalog.js";
+import {
+  WORKSPACE_SETTINGS__ADD_PROJECT_MENU_HEIGHT_PX,
+  WORKSPACE_SETTINGS__ADD_PROJECT_MENU_WIDTH_PX,
+} from "../../../config/ui-settings/workspace-settings-layout.js";
 import {
   WELCOME_PAGE__TEXT_SMALL_PX,
   WELCOME_PAGE__TEXT_BODY_PX,
@@ -183,7 +191,15 @@ function actionRow(t: WelcomePageTheme) {
           id: WELCOME_PAGE__ADD_PROJECT_BUTTON_ID,
           icon: "folder-plus",
           label: "Add project",
-          onActivate: () => run(ACTION.newSpace),
+          onActivate: () =>
+            openOverlay({
+              mod: MOD__WORKSPACE_SETTINGS_ID,
+              kind: "popup",
+              width: WORKSPACE_SETTINGS__ADD_PROJECT_MENU_WIDTH_PX,
+              height: WORKSPACE_SETTINGS__ADD_PROJECT_MENU_HEIGHT_PX,
+              at: "pointer",
+              props: { addProjectMenu: true },
+            }),
         },
         t,
       ),
@@ -259,7 +275,7 @@ function column(t: WelcomePageTheme, hasProjects: boolean) {
 export default class WelcomePage extends View {
   render() {
     const t = welcomePageTheme(theme());
-    const hasProjects = (spaces() ?? []).length > 0;
+    const hasProjects = readUserProjects().length > 0;
 
     return v_flex()
       .size_full()

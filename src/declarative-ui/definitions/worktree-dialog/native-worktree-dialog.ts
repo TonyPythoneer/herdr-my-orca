@@ -106,6 +106,7 @@ type WorktreeProps = {
 };
 
 type WorktreeTheme = {
+  surface: Color;
   popover: Color;
   accent: Color;
   input: Color;
@@ -144,6 +145,7 @@ const PLACEHOLDER = new Map<Action | undefined, string>([
 const dialogProps = (): WorktreeProps | null | undefined => props();
 
 const worktreeTheme = (colors: Record<string, string>): WorktreeTheme => ({
+  surface: themeColor(colors.surface),
   popover: themeColor(colors.popover),
   accent: themeColor(colors.accent),
   input: themeColor(colors.input),
@@ -426,7 +428,7 @@ export default class Worktree extends View {
       .size_full()
       .p(WORKTREE_DIALOG__FRAME_PADDING_PX)
       .gap(WORKTREE_DIALOG__FRAME_GAP_PX)
-      .bg(t.popover)
+      .bg(t.surface)
       .text_size(WORKTREE_DIALOG__TEXT_SIZE_PX);
   }
 

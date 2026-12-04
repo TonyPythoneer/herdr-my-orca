@@ -1,0 +1,240 @@
+import {
+  div,
+  PathBuilder,
+  type Anchor,
+  type Color,
+  type NativeElement,
+  type Window as GpuiWindow,
+} from "gpui-kit";
+import { HoverCard, h_flex, v_flex } from "gpui-base";
+import { settings, theme, window as appWindow } from "herdr";
+import {
+  HOVER_TOOLTIP__ARROW_HEIGHT_PX,
+  HOVER_TOOLTIP__ARROW_WIDTH_PX,
+  HOVER_TOOLTIP__DARK_BACKGROUND,
+  HOVER_TOOLTIP__DARK_FOREGROUND,
+  HOVER_TOOLTIP__FONT_SIZE_PX,
+  HOVER_TOOLTIP__KEY_BACKGROUND,
+  HOVER_TOOLTIP__KEY_FOREGROUND,
+  HOVER_TOOLTIP__KEY_GAP_PX,
+  HOVER_TOOLTIP__KEY_RADIUS_PX,
+  HOVER_TOOLTIP__KEY_ROW_GAP_PX,
+  HOVER_TOOLTIP__KEY_SIZE_PX,
+  HOVER_TOOLTIP__LIGHT_BACKGROUND,
+  HOVER_TOOLTIP__LIGHT_FOREGROUND,
+  HOVER_TOOLTIP__OFFSET_PX,
+  HOVER_TOOLTIP__OPEN_DELAY_MS,
+  HOVER_TOOLTIP__PADDING_X_PX,
+  HOVER_TOOLTIP__PADDING_Y_PX,
+  HOVER_TOOLTIP__POPUP_WINDOW_MARGIN_PX,
+  HOVER_TOOLTIP__RADIUS_PX,
+} from "../../config/ui-settings/primitives/hover-tooltip-geometry.js";
+import { formatShortcut, shortcutCaps } from "./shortcut-caps.js";
+import { themeColor } from "./theme-color.js";
+import {
+  BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX,
+  HOVER_TOOLTIP__MEASUREMENT_ID_PREFIX,
+} from "../../config/definitions/ui-ids/bottom-status-bar-ids.js";
+
+export type HoverTooltipLine = { text: string; emphasis?: boolean };
+export class HoverTooltipArrow {
+  trigger?: { x: number; width: number };
+  popupWidth = 0;
+
+  targetCenterX?: number;
+
+  anchorTarget(element: NativeElement): NativeElement {
+    return div()
+      .flex_none()
+      .on_window_mouse_move(({ bounds: { x, width } }, cx) => {
+        const center = x + width / 2;
+        if (this.targetCenterX === center) return;
+        this.targetCenterX = center;
+        cx.notify();
+      })
+      .child(element);
+  }
+
+  tipX(align: NonNullable<HoverTooltipOptions["align"]>, viewportWidth: number) {
+    const trigger = this.trigger;
+    if (!trigger || this.popupWidth <= 0) return undefined;
+    const { x, width } = trigger;
+    const popupLeft =
+      x + (align === "start" ? 0 : (width - this.popupWidth) * (align === "end" ? 1 : 0.5));
+
+    const margin = HOVER_TOOLTIP__POPUP_WINDOW_MARGIN_PX;
+    const clampedLeft = Math.max(
+      margin,
+      Math.min(popupLeft, viewportWidth - margin - this.popupWidth),
+    );
+    return (this.targetCenterX ?? x + width / 2) - clampedLeft;
+  }
+}
+
+export type HoverTooltipOptions = {
+  id?: string;
+  arrow?: boolean | HoverTooltipArrow;
+  side?: "top" | "bottom";
+  offset?: number;
+  maxWidth?: number;
+
+  surface?: boolean;
+  align?: "start" | "center" | "end";
+  open?: boolean;
+
+  shortcut?: string;
+};
+
+let tooltipId = 0;
+
+function anchor(side: "top" | "bottom", align: "start" | "center" | "end"): Anchor {
+  const vertical = side === "top" ? "bottom" : "top";
+  const horizontal = { start: "left", center: "center", end: "right" } as const;
+  return `${vertical}_${horizontal[align]}`;
+}
+
+function arrowRow(
+  background: Color,
+  side: NonNullable<HoverTooltipOptions["side"]>,
+  align: NonNullable<HoverTooltipOptions["align"]>,
+  state: HoverTooltipArrow | undefined,
+): NativeElement {
+  const width = HOVER_TOOLTIP__ARROW_WIDTH_PX;
+  const height = HOVER_TOOLTIP__ARROW_HEIGHT_PX;
+  const base = side === "top" ? "0%" : "100%";
+  const tip = side === "top" ? "100%" : "0%";
+  const hostWindow = globalThis.window as unknown as GpuiWindow;
+  if (state?.trigger && state.popupWidth > 0) {
+    const zoom = Number(settings()?.zoom) || 1;
+    const tipX = state.tipX(align, hostWindow.viewport_size().width) ?? 0;
+    const half = (width / 2) * zoom;
+    const edge = half + HOVER_TOOLTIP__RADIUS_PX * zoom;
+    const center = Math.max(edge, Math.min(tipX, state.popupWidth - edge));
+    const percent = (px: number): `${number}%` => `${(px * 100) / state.popupWidth}%`;
+    const path = PathBuilder.fill()
+      .add_polygon([
+        [percent(center - half), base],
+        [percent(center + half), base],
+        [percent(tipX), tip],
+      ])
+      .build();
+    return div().child(hostWindow.paint_path(path, background).w_full().h(height));
+  }
+  const path = PathBuilder.fill()
+    .add_polygon([
+      ["0%", base],
+      ["100%", base],
+      ["50%", tip],
+    ])
+    .build();
+  return div()
+    .flex()
+    .px(HOVER_TOOLTIP__RADIUS_PX)
+    .when(align === "center", (el) => el.justify_center())
+    .when(align === "end", (el) => el.justify_end())
+    .child(hostWindow.paint_path(path, background).w(width).h(height));
+}
+
+function popupContent(
+  box: NativeElement,
+  background: Color,
+  id: string,
+  { arrow, side = "top", offset = HOVER_TOOLTIP__OFFSET_PX, align = "center" }: HoverTooltipOptions,
+): NativeElement {
+  if (!arrow) return side === "top" ? box.mb(offset) : box.mt(offset);
+
+  const state = arrow instanceof HoverTooltipArrow ? arrow : undefined;
+  if (state) {
+    box.id(`${HOVER_TOOLTIP__MEASUREMENT_ID_PREFIX}${id}`).on_size_change(({ width }, cx) => {
+      if (state.popupWidth === width) return;
+      state.popupWidth = width;
+      cx.notify();
+    });
+  }
+  const row = arrowRow(background, side, align, state);
+  return side === "top"
+    ? v_flex().mb(offset).child(box).child(row)
+    : v_flex().mt(offset).child(row).child(box);
+}
+
+export function hoverTooltip(
+  trigger: NativeElement,
+  content: string | readonly HoverTooltipLine[],
+  options: HoverTooltipOptions = {},
+): NativeElement {
+  const side = options.side ?? "top";
+  const align = options.align ?? "center";
+  const t = theme();
+  const isDark: unknown = t.is_dark;
+  const dark = isDark !== false;
+  const tooltipBackground = dark ? HOVER_TOOLTIP__DARK_BACKGROUND : HOVER_TOOLTIP__LIGHT_BACKGROUND;
+  const tooltipForeground = dark ? HOVER_TOOLTIP__DARK_FOREGROUND : HOVER_TOOLTIP__LIGHT_FOREGROUND;
+  const background = themeColor(options.surface ? t.surface : tooltipBackground);
+  const foreground = themeColor(options.surface ? t.foreground : tooltipForeground);
+  const lines = typeof content === "string" ? [{ text: content }] : content;
+  const caps = options.shortcut
+    ? shortcutCaps(formatShortcut(options.shortcut, appWindow()?.platform === "macos"))
+    : [];
+  const rows = lines.map((line) =>
+    div()
+      .when(Boolean(line.emphasis), (el) => el.font_semibold())
+      .child(line.text),
+  );
+  const keyCaps = h_flex()
+    .flex_none()
+    .gap(HOVER_TOOLTIP__KEY_GAP_PX)
+    .children(
+      caps.map((key) =>
+        div()
+          .size(HOVER_TOOLTIP__KEY_SIZE_PX)
+          .flex_none()
+          .flex()
+          .items_center()
+          .justify_center()
+          .rounded(HOVER_TOOLTIP__KEY_RADIUS_PX)
+          .bg(HOVER_TOOLTIP__KEY_BACKGROUND)
+          .text_color(HOVER_TOOLTIP__KEY_FOREGROUND)
+          .child(key),
+      ),
+    );
+  const box = v_flex()
+    .px(HOVER_TOOLTIP__PADDING_X_PX)
+    .py(HOVER_TOOLTIP__PADDING_Y_PX)
+    .rounded(HOVER_TOOLTIP__RADIUS_PX)
+    .bg(background)
+    .when(options.surface === true, (el) => el.border_1().border_color(themeColor(t.border)))
+    .text_color(foreground)
+    .text_size(HOVER_TOOLTIP__FONT_SIZE_PX)
+    .whitespace_normal()
+    .when(options.maxWidth !== undefined, (el) => el.max_w(options.maxWidth!))
+    .children(
+      caps.length
+        ? [
+            h_flex()
+              .gap(HOVER_TOOLTIP__KEY_ROW_GAP_PX)
+              .items_center()
+              .child(v_flex().children(rows))
+              .child(keyCaps),
+          ]
+        : rows,
+    );
+
+  const id = options.id ?? `${BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX}${tooltipId++}`;
+  const state = options.arrow;
+  const measuredTrigger =
+    state instanceof HoverTooltipArrow && options.open !== false
+      ? div()
+          .on_mouse_move(({ bounds: { x, width } }, cx) => {
+            if (state.trigger?.x === x && state.trigger.width === width) return;
+            state.trigger = { x, width };
+            cx.notify();
+          })
+          .child(trigger)
+      : trigger;
+  return HoverCard.new(id)
+    .anchor(anchor(side, align))
+    .open_delay(HOVER_TOOLTIP__OPEN_DELAY_MS)
+    .close_delay(0)
+    .trigger(measuredTrigger)
+    .content(options.open === false ? div() : popupContent(box, background, id, options));
+}

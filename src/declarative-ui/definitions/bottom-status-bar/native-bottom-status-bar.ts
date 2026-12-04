@@ -1,28 +1,36 @@
 import {
-  PRODUCT_ASSET_PREFIX__ASSETS,
+  BOTTOM_STATUS_BAR__USAGE_DENSITY_KEY,
+  BOTTOM_STATUS_BAR__USAGE_DISPLAY_KEY,
+  BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY,
+  BOTTOM_STATUS_BAR__REFRESH_REQUEST_KEY,
+  BOTTOM_STATUS_BAR__USAGE_VISIBILITY_KEY,
+} from "../../../config/definitions/bottom-status-bar-state.js";
+import { providerLogoIcon, sharedAsset, usageBar } from "./usage-meter.js";
+import {
   PRODUCT_ASSET_PREFIX__BOTTOM_STATUS_BAR,
-  PRODUCT_ASSET__PANELS_TOP_LEFT_SVG,
   PRODUCT_ASSET__REFRESH_CW_SVG,
   PRODUCT_ASSET__TRIANGLE_ALERT_SVG,
 } from "../../../config/definitions/product-assets.js";
-import { BOTTOM_STATUS_BAR__SHARED_ASSET_PATHS } from "../../../config/definitions/bottom-status-bar-assets.js";
 import {
-  BOTTOM_STATUS_BAR__APP_UPDATE_READY_SEGMENT_ID,
   BOTTOM_STATUS_BAR__CORE_UPDATE_FAILED_SEGMENT_ID,
   BOTTOM_STATUS_BAR__CORE_UPDATING_SEGMENT_ID,
-  BOTTOM_STATUS_BAR__FLOATING_WORKSPACE_TRIGGER_ID,
   BOTTOM_STATUS_BAR__HOSTS_SEGMENT_ID,
   BOTTOM_STATUS_BAR__REFRESH_USAGE_BUTTON_ID,
+  BOTTOM_STATUS_BAR__REFRESH_USAGE_TOOLTIP_ID,
+  BOTTOM_STATUS_BAR__USAGE_CLUSTER_ID,
 } from "../../../config/definitions/ui-ids/bottom-status-bar-ids.js";
-import { View, div, image, svg, type Color, type NativeElement } from "gpui-kit";
-import { h_flex } from "gpui-base";
-import { keys, machines, run, shared, theme, updates } from "herdr";
+import { View, div, svg, type Color, type NativeElement } from "gpui-kit";
+import { Button, Popover, h_flex } from "gpui-base";
+import { machines, props, run, setShared, shared, theme, updates } from "herdr";
 import { themeColor } from "../../extensions/theme-color.js";
+import { USAGE_ROSTER_COPY } from "./usage-roster-copy.js";
+import { HoverTooltipArrow, hoverTooltip } from "../../extensions/hover-tooltip.js";
+import { footerVisibilityMenu, openVisibilityMenu } from "./footer-visibility-menu.js";
 import * as BottomStatusBarUI from "../../../config/ui-settings/bottom-status-bar-layout.js";
 import { SPINNER__PERIOD_MS } from "../../../config/ui-settings/primitives/ui-settings.js";
-import { STATUS_BAR_PROVIDER_LOGO_ICONS } from "../../../config/definitions/status-bar-provider-logo-icons.js";
 import { StatusUsageCoordinator } from "../../../composables/bottom-status-bar/status-polling.js";
 import { WorktreeFollow } from "../../../composables/bottom-status-bar/worktree-follow.js";
+import { ResetCountdownClock } from "../../../composables/bottom-status-bar/reset-countdown-clock.js";
 import type { Cx } from "../../../services/worktrees/follow-terminal.js";
 import {
   formatBucketChipLabel,
@@ -32,20 +40,24 @@ import {
 import {
   formatUsageDetailParts,
   visibleUsageReadings,
+  usageProviderLabel,
   type UsageDetailPart,
 } from "../../../services/usage/usage-sources.js";
 
+import { USAGE_ROSTER__ANCHOR_ID } from "../../../config/definitions/ui-ids/usage-roster-ids.js";
+
 export type { Cx } from "../../../services/worktrees/follow-terminal.js";
-import { MOD__FLOATING_WORKSPACE_ID } from "../../../config/definitions/mod-ids.js";
-
-const letterFor = (provider: string): string => (provider.trim()[0] ?? "?").toUpperCase();
-
-function sharedAsset(path: string): string {
-  return (
-    BOTTOM_STATUS_BAR__SHARED_ASSET_PATHS[path] ??
-    `${PRODUCT_ASSET_PREFIX__ASSETS}${path.slice(path.lastIndexOf("/") + 1)}`
-  );
-}
+import { UsagePopover } from "./usage-popover.js";
+import { footerControlHover } from "./footer-segment-fit.js";
+import {
+  chooseUsageRowLayout,
+  usageEmptyStateCard,
+  usageErrorAlert,
+  usageGroupedPools,
+  usageOverflowChip,
+  USAGE_LINE_COPY,
+  type UsageRowWidths,
+} from "./usage-line-states.js";
 
 function hostSummary(): { connected: number; known: boolean } {
   const hosts = (machines() ?? []).filter((machine) => machine.name !== null);
@@ -83,7 +95,7 @@ function maintenanceSegment(
   label: string,
   opts: SegmentOptions = {},
 ): NativeElement {
-  return h_flex()
+  const segment = h_flex()
     .id(id)
     .gap(BottomStatusBarUI.MAINTENANCE_SEGMENT__GAP_PX)
     .px(BottomStatusBarUI.MAINTENANCE_SEGMENT__PADDING_X_PX)
@@ -96,11 +108,8 @@ function maintenanceSegment(
       el
         .role("button")
         .accessibility_label(label)
-        .tooltip(label)
         .cursor_pointer()
-        .hover((s) =>
-          s.bg(BottomStatusBarUI.INTERACTIVE_CONTROL__HOVER_COLOR).text_color(t.foreground),
-        )
+        .hover((s) => footerControlHover(s))
         .on_click(() => opts.on?.()),
     )
     .child(
@@ -115,6 +124,7 @@ function maintenanceSegment(
         .when(Boolean(opts.spin), (el) => el.spin(SPINNER__PERIOD_MS)),
     )
     .child(label);
+  return opts.on ? hoverTooltip(segment, label) : segment;
 }
 
 const openSettings = (section: string) => () => run("app.settings", { section });
@@ -129,131 +139,54 @@ function hostsSegment(t: StatusTheme, hosts: { connected: number }): NativeEleme
   );
 }
 
-function floatingWorkspaceTrigger(t: StatusTheme): NativeElement {
-  const floatOpen = shared(`${MOD__FLOATING_WORKSPACE_ID}.open`) === true;
-  const floatAttention = !floatOpen && shared(`${MOD__FLOATING_WORKSPACE_ID}.attention`) === true;
-  const floatLabel = floatOpen ? "Minimize Floating Workspace" : "Show Floating Workspace";
-  const floatChord =
-    (keys() ?? []).find((k) => k.action === `${MOD__FLOATING_WORKSPACE_ID}.toggle`)?.keys ?? "";
-  return div()
-    .id(BOTTOM_STATUS_BAR__FLOATING_WORKSPACE_TRIGGER_ID)
-    .relative()
-    .size(BottomStatusBarUI.FLOATING_WORKSPACE_TRIGGER__SIZE_PX)
-    .flex_none()
-    .flex()
-    .items_center()
-    .justify_center()
-    .rounded(BottomStatusBarUI.FLOATING_WORKSPACE_TRIGGER__RADIUS_PX)
-    .border_1()
-    .border_color(t.border)
-    .bg(t.raised)
-    .text_color(t.foreground)
-    .cursor_pointer()
-    .hover((s) => s.bg(t.hover).text_color(t.foreground))
-    .role("button")
-    .accessibility_label(floatAttention ? `${floatLabel}, new activity` : floatLabel)
-    .tooltip(floatChord ? `${floatLabel} (${floatChord})` : floatLabel)
-    .on_click(() => run(`${MOD__FLOATING_WORKSPACE_ID}.toggle`))
-    .child(
-      svg(PRODUCT_ASSET__PANELS_TOP_LEFT_SVG)
-        .size(BottomStatusBarUI.FLOATING_WORKSPACE_TRIGGER__ICON_SIZE_PX)
-        .flex_none(),
-    )
-    .when(floatAttention, (el) =>
-      el.child(
-        div()
-          .absolute()
-          .top(BottomStatusBarUI.FLOATING_WORKSPACE_ATTENTION_BADGE__TOP_PX)
-          .right(BottomStatusBarUI.FLOATING_WORKSPACE_ATTENTION_BADGE__RIGHT_PX)
-          .size(BottomStatusBarUI.FLOATING_WORKSPACE_ATTENTION_BADGE__SIZE_PX)
-          .rounded_full()
-          .flex_none()
-          .bg(BottomStatusBarUI.FLOATING_WORKSPACE_ATTENTION_BADGE__COLOR)
-          .border_1()
-          .border_color(t.raised),
-      ),
-    );
-}
-
-function providerLogoIcon(t: StatusTheme, provider: string, size: number): NativeElement {
-  const m = STATUS_BAR_PROVIDER_LOGO_ICONS[provider];
-  if (m?.image)
-    return image(sharedAsset(`${PRODUCT_ASSET_PREFIX__BOTTOM_STATUS_BAR}${m.path}`))
-      .w(size)
-      .h(size)
-      .flex_none()
-      .rounded(BottomStatusBarUI.PROVIDER_LOGO_ICON__IMAGE_RADIUS_PX);
-  if (m)
-    return svg(sharedAsset(`${PRODUCT_ASSET_PREFIX__BOTTOM_STATUS_BAR}${m.path}`))
-      .size(size)
-      .flex_none();
-  return div()
-    .size(size)
-    .flex_none()
-    .flex()
-    .items_center()
-    .justify_center()
-    .text_size(BottomStatusBarUI.PROVIDER_LOGO_ICON__INITIAL_TEXT_SIZE_PX)
-    .text_color(t.muted)
-    .child(letterFor(provider));
-}
-
-const usageBar = (t: StatusTheme, usedPercent: number): NativeElement => {
-  const segmentPercent = 100 / BottomStatusBarUI.USAGE_BAR__SEGMENT_COUNT;
-  return h_flex()
-    .w(BottomStatusBarUI.USAGE_BAR__WIDTH_PX)
-    .h(BottomStatusBarUI.USAGE_BAR__HEIGHT_PX)
-    .flex_none()
-    .gap(BottomStatusBarUI.USAGE_BAR__SEGMENT_GAP_PX)
-    .children(
-      Array.from({ length: BottomStatusBarUI.USAGE_BAR__SEGMENT_COUNT }, (_, i) =>
-        div()
-          .flex_1()
-          .h(BottomStatusBarUI.USAGE_BAR__HEIGHT_PX)
-          .rounded(BottomStatusBarUI.USAGE_BAR__SEGMENT_RADIUS_PX)
-          .bg(t.raised)
-          .child(
-            div()
-              .h(BottomStatusBarUI.USAGE_BAR__HEIGHT_PX)
-              .rounded(BottomStatusBarUI.USAGE_BAR__SEGMENT_RADIUS_PX)
-              .bg(t.foreground)
-              .w(
-                `${Math.min(100, Math.max(0, (usedPercent - i * segmentPercent) * (100 / segmentPercent)))}%`,
-              ),
-          ),
-      ),
-    );
-};
-
-function detailPart([pct, rest]: UsageDetailPart): NativeElement {
-  const badge: NativeElement[] =
-    pct === null
-      ? []
-      : [
-          div()
-            .px(BottomStatusBarUI.USAGE_PERCENT_BADGE__PADDING_X_PX)
-            .py(BottomStatusBarUI.USAGE_PERCENT_BADGE__PADDING_Y_PX)
-            .line_height(BottomStatusBarUI.USAGE_PERCENT_BADGE__LINE_HEIGHT_RATIO)
-            .rounded_full()
-            .bg(BottomStatusBarUI.USAGE_PERCENT_BADGE__BACKGROUND_COLOR)
-            .text_color(BottomStatusBarUI.USAGE_PERCENT_BADGE__TEXT_COLOR)
-            .child(pct),
-        ];
+function detailPart(
+  t: StatusTheme,
+  [pct, rest]: UsageDetailPart,
+  compactDensity: boolean,
+): NativeElement {
   return h_flex()
     .gap(BottomStatusBarUI.USAGE_DETAIL_PART__GAP_PX)
     .items_center()
-    .children(badge)
-    .child(div().child(rest));
+    .children(
+      pct === null
+        ? []
+        : compactDensity && pct.endsWith("%")
+          ? [
+              div().child(pct.slice(0, -1)),
+              div()
+                .text_size(BottomStatusBarUI.USAGE_PERCENT__UNIT_SIZE_PX)
+                .opacity(0.7)
+                .child("%"),
+            ]
+          : [div().child(pct)],
+    )
+    .child(
+      div()
+        .text_color(compactDensity ? t.muted : t.foreground)
+        .child(rest),
+    );
 }
 
-function usageDetailChip(t: StatusTheme, reading: UsageReading): NativeElement {
-  const first = reading.buckets[0];
-  const parts = formatUsageDetailParts(reading);
+function usageDetailChip(
+  t: StatusTheme,
+  reading: UsageReading,
+  remaining: boolean,
+  compactForm: boolean,
+  compactDensity: boolean,
+  tightestOnly = false,
+): NativeElement {
+  const first = getTightestUsageBucket(reading.buckets);
+  const allParts = formatUsageDetailParts(reading, remaining);
+  const parts = tightestOnly ? allParts.slice(0, 1) : allParts;
   return h_flex()
     .gap(BottomStatusBarUI.USAGE_DETAIL_CHIP__GAP_PX)
     .items_center()
     .child(providerLogoIcon(t, reading.provider, BottomStatusBarUI.PROVIDER_LOGO_ICON__SIZE_PX))
-    .children(first ? [usageBar(t, first.usedPercent)] : [])
+    .children(
+      first && !compactForm
+        ? [usageBar(t, remaining ? 100 - first.usedPercent : first.usedPercent)]
+        : [],
+    )
     .child(
       h_flex()
         .gap(BottomStatusBarUI.USAGE_DETAIL_CHIP__PART_GAP_PX)
@@ -261,67 +194,267 @@ function usageDetailChip(t: StatusTheme, reading: UsageReading): NativeElement {
         .text_color(t.foreground)
         .children(
           parts.flatMap((x, i) =>
-            i ? [div().text_color(t.muted).child("·"), detailPart(x)] : [detailPart(x)],
+            i
+              ? [div().text_color(t.muted).child("·"), detailPart(t, x, compactDensity)]
+              : [detailPart(t, x, compactDensity)],
           ),
         ),
     );
 }
 
-function usageChip(t: StatusTheme, reading: UsageReading): NativeElement {
-  if (reading.detail) {
-    const view = usageDetailChip(t, reading);
-    return reading.tooltip ? view.tooltip(reading.tooltip) : view;
-  }
-  const tightest = reading.status === "ok" ? getTightestUsageBucket(reading.buckets) : null;
-  if (tightest) {
-    return h_flex()
-      .gap(BottomStatusBarUI.USAGE_CHIP__GAP_PX)
+function shownUsageReadings(readings: UsageReading[] | null): UsageReading[] {
+  const visibility = (shared(BOTTOM_STATUS_BAR__USAGE_VISIBILITY_KEY) ?? {}) as Record<
+    string,
+    boolean
+  >;
+  return visibleUsageReadings(readings).filter((reading) => visibility[reading.provider] !== false);
+}
+
+function pendingUsageChips(t: StatusTheme): NativeElement[] {
+  return ["antigravity", "omp"].map((provider) =>
+    h_flex()
+      .gap(BottomStatusBarUI.USAGE_PENDING_CHIP__GAP_PX)
       .items_center()
-      .child(providerLogoIcon(t, reading.provider, BottomStatusBarUI.PROVIDER_LOGO_ICON__SIZE_PX))
-      .child(
-        div()
-          .text_color(t.foreground)
-          .child(`${tightest.usedPercent}% ${formatBucketChipLabel(tightest)}`),
-      );
-  }
+      .text_color(t.muted)
+      .child(providerLogoIcon(t, provider, BottomStatusBarUI.PROVIDER_LOGO_ICON__SIZE_PX))
+      .child(div().child(USAGE_LINE_COPY.pending)),
+  );
+}
+
+function usageUnitLabel(t: StatusTheme, remaining: boolean, compact: boolean): NativeElement {
+  const label = remaining ? USAGE_LINE_COPY.remaining : USAGE_LINE_COPY.used;
+  return h_flex()
+    .items_center()
+    .text_size(BottomStatusBarUI.USAGE_ROW__UNIT_SIZE_PX)
+    .text_color(t.muted)
+    .when(compact, (el) =>
+      el.gap(14).child(div().child(label)).child(div().w(1).h(12).bg(t.muted).opacity(0.6)),
+    )
+    .when(!compact, (el) => el.child(div().child(label)));
+}
+
+function withStaleMarker(
+  reading: UsageReading,
+  content: NativeElement,
+  t: StatusTheme,
+  compact: boolean,
+): NativeElement {
+  if (!reading.stale) return content;
+
+  return h_flex()
+    .items_center()
+    .gap(
+      compact
+        ? BottomStatusBarUI.USAGE_ROW__COMPACT_GAP_PX
+        : BottomStatusBarUI.USAGE_CLUSTER__ITEM_GAP_PX,
+    )
+    .child(content)
+    .child(
+      svg(PRODUCT_ASSET__TRIANGLE_ALERT_SVG)
+        .size(BottomStatusBarUI.USAGE_STALE_WARNING__ICON_SIZE_PX)
+        .flex_none()
+        .text_color(t.muted)
+        .opacity(0.8),
+    );
+}
+
+function usageStateContent(
+  t: StatusTheme,
+  reading: UsageReading,
+  remaining: boolean,
+  compactForm: boolean,
+  tightestOnly: boolean,
+): NativeElement | null {
+  const logo = providerLogoIcon(t, reading.provider, BottomStatusBarUI.PROVIDER_LOGO_ICON__SIZE_PX);
+  if (reading.rowState === "loading")
+    return h_flex().items_center().child(logo).child(USAGE_LINE_COPY.pending);
+  if (
+    reading.status === "unavailable" ||
+    reading.rowState === "unavailable" ||
+    reading.rowState === "sign-in"
+  )
+    return h_flex()
+      .items_center()
+      .text_color(t.muted)
+      .child(logo)
+      .child(div().opacity(0.5).child(USAGE_LINE_COPY.unavailable));
+  if (
+    !compactForm &&
+    reading.provider === "antigravity" &&
+    reading.buckets.some((bucket) => bucket.group)
+  )
+    return h_flex()
+      .items_center()
+      .gap(5)
+      .child(logo)
+      .child(usageGroupedPools(reading, remaining, tightestOnly));
+  return null;
+}
+
+function usageErrorChip(t: StatusTheme, reading: UsageReading): NativeElement {
   return h_flex()
     .gap(BottomStatusBarUI.USAGE_ERROR_CHIP__GAP_PX)
     .items_center()
     .text_color(t.muted)
+    .child(usageErrorAlert(reading))
     .child(providerLogoIcon(t, reading.provider, BottomStatusBarUI.PROVIDER_LOGO_ICON__SIZE_PX))
-    .child(
-      svg(PRODUCT_ASSET__TRIANGLE_ALERT_SVG)
-        .size(BottomStatusBarUI.USAGE_ERROR_CHIP__ICON_SIZE_PX)
-        .flex_none()
-        .text_color(t.muted),
-    )
     .child(div().text_size(BottomStatusBarUI.USAGE_ERROR_CHIP__TEXT_SIZE_PX).child(reading.label));
 }
 
+function usageRichContent(
+  t: StatusTheme,
+  reading: UsageReading,
+  compactForm: boolean,
+  compactDensity: boolean,
+  remaining: boolean,
+  tightestOnly: boolean,
+): NativeElement | null {
+  const state = usageStateContent(t, reading, remaining, compactForm, tightestOnly);
+  if (state) return withStaleMarker(reading, state, t, compactForm);
+  if (reading.detail && (!tightestOnly || reading.buckets.length === 0))
+    return withStaleMarker(
+      reading,
+      usageDetailChip(t, reading, remaining, compactForm, compactDensity),
+      t,
+      compactForm,
+    );
+  if (
+    (reading.status === "ok" || reading.stale === true) &&
+    reading.buckets.length > 0 &&
+    !tightestOnly
+  )
+    return withStaleMarker(
+      reading,
+      usageDetailChip(t, reading, remaining, compactForm, compactDensity),
+      t,
+      compactForm,
+    );
+  return null;
+}
+
+function usageChipContent(
+  t: StatusTheme,
+  reading: UsageReading,
+  compactForm: boolean,
+  compactDensity: boolean,
+  remaining: boolean,
+  tightestOnly = false,
+): NativeElement {
+  const headlineOnly = tightestOnly || compactDensity;
+  const rich = usageRichContent(
+    t,
+    reading,
+    compactForm || compactDensity,
+    compactDensity,
+    remaining,
+    headlineOnly,
+  );
+  if (rich) return rich;
+  const tightest =
+    reading.status === "ok" || reading.stale ? getTightestUsageBucket(reading.buckets) : null;
+  if (tightest) {
+    const logo = providerLogoIcon(
+      t,
+      reading.provider,
+      BottomStatusBarUI.PROVIDER_LOGO_ICON__SIZE_PX,
+    );
+    const label =
+      tightest.group ||
+      tightest.name ||
+      (tightest.label && !/^(?:\d+[hmd]|wk|mo)$/i.test(tightest.label) ? tightest.label : "");
+    const content = h_flex()
+      .gap(BottomStatusBarUI.USAGE_CHIP__GAP_PX)
+      .items_center()
+      .child(logo)
+      .when(headlineOnly && Boolean(label), (el) => el.child(div().child(label)))
+      .child(
+        headlineOnly || compactForm
+          ? h_flex()
+              .items_center()
+              .text_color(t.foreground)
+              .child(div().child(remaining ? 100 - tightest.usedPercent : tightest.usedPercent))
+              .child(
+                div()
+                  .text_size(BottomStatusBarUI.USAGE_PERCENT__UNIT_SIZE_PX)
+                  .opacity(0.7)
+                  .child("%"),
+              )
+          : div()
+              .text_color(t.foreground)
+              .child(
+                `${remaining ? 100 - tightest.usedPercent : tightest.usedPercent}% ${formatBucketChipLabel(tightest)}`,
+              ),
+      )
+      .accessibility_label(
+        `${usageProviderLabel(reading.provider)} ${remaining ? 100 - tightest.usedPercent : tightest.usedPercent}%`,
+      );
+    return withStaleMarker(reading, content, t, compactForm);
+  }
+  return usageErrorChip(t, reading);
+}
+
 export default class BottomStatusBar extends View {
+  private readonly refreshTooltipArrow = new HoverTooltipArrow();
   usage = new StatusUsageCoordinator();
   worktreeFollow = new WorktreeFollow();
+  private resetCountdown = new ResetCountdownClock();
+  private resetTimesKey = "";
+  private context?: Cx;
+  private usageWidth = Infinity;
+  private usageMeasurements = new Map<string, number>();
+  private usageLayoutUpdateQueued = false;
+  private roster: UsagePopover | null = null;
+  private popover: UsagePopover | null = null;
+  private visibilityMenu: NativeElement | null = null;
 
   init(_props: unknown, cx: Cx): void {
+    this.context = cx;
+    const input = props() as { overlay?: string; route?: string } | null;
+    if (
+      input?.overlay &&
+      (input.route === "usage-roster" ||
+        input.route === "provider-detail" ||
+        input.route === "codex-reset-confirm")
+    ) {
+      this.popover = new UsagePopover(input.overlay, input.route);
+      this.popover.loadCredits(cx);
+      return;
+    }
+    if (input?.overlay && input.route === "visibility-menu") {
+      this.visibilityMenu = footerVisibilityMenu(input.overlay);
+      return;
+    }
     this.usage.start(cx, (jobCx) => this.worktreeFollow.start(jobCx));
   }
 
   close(): void {
+    this.resetCountdown.stop();
+    this.resetTimesKey = "";
+    this.context = undefined;
+    this.popover?.close();
+    this.roster?.close();
+    this.roster = null;
     this.usage.stop();
     this.worktreeFollow.stop();
   }
 
   render(): NativeElement {
+    if (this.popover) return this.popover.render();
+    if (this.visibilityMenu) return this.visibilityMenu;
+    if (shared(BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY) === undefined && this.usage.readings !== null)
+      setShared(BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY, this.usage.readings);
     const t = statusTheme();
-    const readings = this.usage.readings;
-    const drawn = visibleUsageReadings(readings);
+    const readings = shared(BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY) as UsageReading[] | null;
+    const drawn = shownUsageReadings(readings);
+    this.updateResetClock(drawn);
 
     return h_flex()
       .w_full()
+      .font_normal()
       .h(BottomStatusBarUI.BOTTOM_STATUS_BAR__HEIGHT_PX)
       .min_h(BottomStatusBarUI.BOTTOM_STATUS_BAR__HEIGHT_PX)
       .flex_none()
-      .pl(0)
+      .pl(BottomStatusBarUI.BOTTOM_STATUS_BAR__PADDING_LEFT_PX)
       .pr(BottomStatusBarUI.BOTTOM_STATUS_BAR__PADDING_RIGHT_PX)
       .gap(BottomStatusBarUI.BOTTOM_STATUS_BAR__GAP_PX)
       .items_center()
@@ -330,8 +463,210 @@ export default class BottomStatusBar extends View {
       .border_color(t.border)
       .text_size(BottomStatusBarUI.BOTTOM_STATUS_BAR__TEXT_SIZE_PX)
       .text_color(t.foreground)
+      .overflow_hidden()
+      .on_mouse_down("right", (event) => openVisibilityMenu(event.position))
       .child(this.usageCluster(t, readings, drawn))
+      .child(this.measurementRow(t, readings, drawn))
       .child(this.maintenanceGroup(t));
+  }
+
+  private measureUsageWidth(width: number, cx: Cx): void {
+    if (width === this.usageWidth) return;
+    this.usageWidth = width;
+    this.scheduleUsageLayout(cx);
+  }
+
+  private updateResetClock(readings: UsageReading[]): void {
+    if (!this.context) return;
+    const resetTimes = readings.flatMap((reading) => [
+      reading.resetTime,
+      ...reading.buckets.map((bucket) => bucket.resetTime),
+    ]);
+    const key = resetTimes.map((time) => time ?? "").join("|");
+    if (key === this.resetTimesKey) return;
+    this.resetTimesKey = key;
+    if (resetTimes.some(Boolean)) {
+      const cx = this.context;
+      void Promise.resolve().then(() => {
+        if (this.context !== cx || this.resetTimesKey !== key) return;
+        this.resetCountdown.start(
+          cx,
+          () =>
+            (shared(BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY) as UsageReading[] | null)?.flatMap(
+              (reading) => [
+                reading.resetTime,
+                ...reading.buckets.map((bucket) => bucket.resetTime),
+              ],
+            ) ?? [],
+          () => cx.notify(),
+        );
+      });
+    } else {
+      this.resetCountdown.stop();
+    }
+  }
+
+  private measureUsagePart(key: string, width: number, cx: Cx): void {
+    if (Math.abs((this.usageMeasurements.get(key) ?? -1) - width) < 0.5) return;
+    this.usageMeasurements.set(key, width);
+    this.scheduleUsageLayout(cx);
+  }
+
+  private scheduleUsageLayout(cx: Cx): void {
+    if (this.usageLayoutUpdateQueued) return;
+    this.usageLayoutUpdateQueued = true;
+    const context = this.context;
+    void Promise.resolve().then(() => {
+      this.usageLayoutUpdateQueued = false;
+      if (context === this.context) cx.notify();
+    });
+  }
+
+  private measurementRow(
+    t: StatusTheme,
+    readings: UsageReading[] | null,
+    drawn: UsageReading[],
+  ): NativeElement {
+    if (drawn.length === 0) return div();
+    const remaining = shared(BOTTOM_STATUS_BAR__USAGE_DISPLAY_KEY) === "left";
+    const compact = shared(BOTTOM_STATUS_BAR__USAGE_DENSITY_KEY) === "compact";
+    const unit = usageUnitLabel(t, remaining, compact).on_size_change(({ width }, cx) =>
+      this.measureUsagePart("unit", width, cx),
+    );
+    return h_flex()
+      .absolute()
+      .top(0)
+      .left(-10_000)
+      .opacity(0)
+      .flex_none()
+      .children([
+        unit,
+        ...drawn.flatMap((reading) =>
+          ([0, 1, 2] as const).map((level) =>
+            h_flex()
+              .flex_none()
+              .child(usageChipContent(t, reading, level > 0, compact, remaining, level === 2))
+              .on_size_change(({ width }, cx) =>
+                this.measureUsagePart(`${reading.provider}:${level}`, width, cx),
+              ),
+          ),
+        ),
+        h_flex()
+          .h(BottomStatusBarUI.USAGE_OVERFLOW__HEIGHT_PX)
+          .w(BottomStatusBarUI.USAGE_OVERFLOW__WIDTH_PX)
+          .px(BottomStatusBarUI.USAGE_OVERFLOW__PADDING_X_PX)
+          .rounded_full()
+          .border_1()
+          .text_size(BottomStatusBarUI.USAGE_OVERFLOW__TEXT_SIZE_PX)
+          .child(`+${Math.max(1, drawn.length)}`)
+          .on_size_change(({ width }, cx) => this.measureUsagePart("more", width, cx)),
+      ])
+      .when(readings === null, (el) => el.opacity(0));
+  }
+
+  private usageRowWidths(drawn: UsageReading[], compact: boolean): UsageRowWidths {
+    const chips: UsageRowWidths["chips"] = {};
+    for (const reading of drawn) {
+      chips[reading.provider] = [0, 1, 2].map(
+        (level) => this.usageMeasurements.get(`${reading.provider}:${level}`) ?? 0,
+      ) as [number, number, number];
+    }
+    return {
+      available: Math.max(
+        0,
+        this.usageWidth -
+          (this.usageMeasurements.get("refresh") ?? 0) -
+          BottomStatusBarUI.USAGE_CLUSTER__GAP_PX -
+          BottomStatusBarUI.USAGE_CLUSTER__PADDING_X_PX * 2,
+      ),
+      chipGap: compact
+        ? BottomStatusBarUI.USAGE_ROW__COMPACT_GAP_PX
+        : BottomStatusBarUI.USAGE_CLUSTER__ITEM_GAP_PX,
+      unitLabelWidth: this.usageMeasurements.get("unit") ?? 0,
+      moreChipWidth: this.usageMeasurements.get("more") ?? 0,
+      chips,
+    };
+  }
+
+  private usageLayout(drawn: UsageReading[], compact: boolean) {
+    return chooseUsageRowLayout(
+      this.usageRowWidths(drawn, compact),
+      drawn.map((reading) => {
+        const tightest = getTightestUsageBucket(reading.buckets);
+        const percentage =
+          (reading.status === "ok" || reading.stale === true) &&
+          reading.buckets.length > 0 &&
+          !(reading.detail && reading.text && !reading.stale);
+        return {
+          provider: reading.provider,
+          urgent: Boolean(tightest && tightest.usedPercent >= 80),
+          percentage: [percentage, percentage, percentage] as const,
+        };
+      }),
+    );
+  }
+
+  private usageControl(
+    t: StatusTheme,
+    readings: UsageReading[] | null,
+    drawn: UsageReading[],
+    remaining: boolean,
+    compactDensity: boolean,
+  ): NativeElement {
+    const layout = this.usageLayout(drawn, compactDensity);
+    const collapsed = new Set(layout.collapsed);
+    const visible = drawn.filter((reading) => !collapsed.has(reading.provider));
+    const compact = compactDensity || layout.level > 0;
+    return (
+      drawn.length
+        ? Button.new(BOTTOM_STATUS_BAR__USAGE_CLUSTER_ID)
+            .role("button")
+            .accessibility_label(USAGE_LINE_COPY.usage)
+            .cursor_pointer()
+            .hover(footerControlHover)
+        : h_flex()
+    )
+      .flex()
+      .gap(
+        compact
+          ? BottomStatusBarUI.USAGE_ROW__COMPACT_GAP_PX
+          : BottomStatusBarUI.USAGE_CLUSTER__ITEM_GAP_PX,
+      )
+      .items_center()
+      .px(BottomStatusBarUI.USAGE_CLUSTER__PADDING_X_PX)
+      .py(BottomStatusBarUI.USAGE_CLUSTER__PADDING_Y_PX)
+      .rounded(BottomStatusBarUI.USAGE_CLUSTER__RADIUS_PX)
+      .text_size(BottomStatusBarUI.USAGE_CLUSTER__TEXT_SIZE_PX)
+      .font_normal()
+      .when(
+        visible.some(
+          (reading) =>
+            (reading.status === "ok" || reading.stale === true) && reading.buckets.length > 0,
+        ),
+        (el) => el.child(usageUnitLabel(t, remaining, compactDensity)),
+      )
+      .when(
+        drawn.length === 0 && readings !== null && visibleUsageReadings(readings).length === 0,
+        (el) => el.child(usageEmptyStateCard()),
+      )
+      .when(readings === null, (el) => el.children(pendingUsageChips(t)))
+      .overflow_hidden()
+      .on_mouse_down("right", (_event, cx) => cx.stop_propagation())
+      .children(
+        visible.map((reading) =>
+          usageChipContent(
+            t,
+            reading,
+            compact,
+            compactDensity,
+            remaining,
+            layout.level === 2,
+          ).flex_none(),
+        ),
+      )
+      .when(layout.collapsed.length > 0, (el) =>
+        el.child(usageOverflowChip(drawn.filter((reading) => collapsed.has(reading.provider)))),
+      );
   }
 
   usageCluster(
@@ -339,65 +674,82 @@ export default class BottomStatusBar extends View {
     readings: UsageReading[] | null,
     drawn: UsageReading[],
   ): NativeElement {
+    const remaining = shared(BOTTOM_STATUS_BAR__USAGE_DISPLAY_KEY) === "left";
+    const compactDensity = shared(BOTTOM_STATUS_BAR__USAGE_DENSITY_KEY) === "compact";
+    const trigger = this.usageControl(t, readings, drawn, remaining, compactDensity);
+    const control = drawn.length
+      ? Popover.new(USAGE_ROSTER__ANCHOR_ID)
+          .anchor("bottom_left")
+          .open(this.roster !== null)
+          .on_open_change((open, cx) => this.setUsageOpen(open, cx))
+          .trigger(trigger)
+          .content(
+            this.roster
+              ? div()
+                  .mb(BottomStatusBarUI.USAGE_POPOVER__MARGIN_PX)
+                  .child(
+                    this.roster.render({
+                      active: this.usage.isUsageRefreshPending,
+                      request: (cx) => this.usage.refreshUsage(cx, true),
+                    }),
+                  )
+              : div(),
+          )
+      : trigger;
     return h_flex()
       .flex_1()
       .min_w(0)
+      .on_size_change(({ width }, cx) => this.measureUsageWidth(width, cx))
       .items_center()
       .gap(BottomStatusBarUI.USAGE_CLUSTER__GAP_PX)
-      .child(
-        h_flex()
-          .gap(BottomStatusBarUI.USAGE_CLUSTER__ITEM_GAP_PX)
-          .items_center()
-          .px(BottomStatusBarUI.USAGE_CLUSTER__PADDING_X_PX)
-          .py(BottomStatusBarUI.USAGE_CLUSTER__PADDING_Y_PX)
-          .rounded(BottomStatusBarUI.USAGE_CLUSTER__RADIUS_PX)
-          .text_size(BottomStatusBarUI.USAGE_CLUSTER__TEXT_SIZE_PX)
-          .role("button")
-          .cursor_pointer()
-          .hover((s) => s.bg(BottomStatusBarUI.INTERACTIVE_CONTROL__HOVER_COLOR))
-          .when(drawn.length > 0 || readings === null, (el) =>
-            el.child(div().text_color(t.muted).child("Used")),
-          )
-          .when(readings === null, (el) =>
-            el.children(
-              ["antigravity", "omp"].map((p) =>
-                h_flex()
-                  .gap(BottomStatusBarUI.USAGE_PENDING_CHIP__GAP_PX)
-                  .items_center()
-                  .text_color(t.muted)
-                  .child(providerLogoIcon(t, p, BottomStatusBarUI.PROVIDER_LOGO_ICON__SIZE_PX))
-                  .child(div().child("···")),
-              ),
-            ),
-          )
-          .children(drawn.map((reading) => usageChip(t, reading))),
-      )
-      .child(this.refreshUsageButton(t));
+      .child(control)
+      .child(this.refreshUsageButton(t, drawn.length > 0));
   }
 
-  refreshUsageButton(t: StatusTheme): NativeElement {
-    return h_flex()
-      .id(BOTTOM_STATUS_BAR__REFRESH_USAGE_BUTTON_ID)
+  private setUsageOpen(open: boolean, cx: Cx): void {
+    if (open === (this.roster !== null)) return;
+    this.roster?.close();
+    this.roster = open
+      ? new UsagePopover("", "usage-roster", (eventCx) => this.setUsageOpen(false, eventCx))
+      : null;
+    cx.notify();
+  }
+
+  refreshUsageButton(t: StatusTheme, visible: boolean): NativeElement {
+    if (!visible) return div();
+    const button = Button.new(BOTTOM_STATUS_BAR__REFRESH_USAGE_BUTTON_ID)
+      .on_size_change(({ width }, cx) => this.measureUsagePart("refresh", width, cx))
+      .flex_none()
+      .flex()
       .px(BottomStatusBarUI.REFRESH_USAGE_BUTTON__PADDING_X_PX)
       .py(BottomStatusBarUI.REFRESH_USAGE_BUTTON__PADDING_Y_PX)
       .rounded(BottomStatusBarUI.REFRESH_USAGE_BUTTON__RADIUS_PX)
       .items_center()
       .justify_center()
       .role("button")
-      .accessibility_label("Refresh rate limits")
-      .tooltip("Refresh usage data")
+      .accessibility_label(USAGE_LINE_COPY.refresh)
       .cursor_pointer()
-      .hover((s) => s.bg(BottomStatusBarUI.INTERACTIVE_CONTROL__HOVER_COLOR))
-      .on_click((_event, clickCx) => this.usage.refreshUsage(clickCx, true))
+      .hover(footerControlHover)
+      .on_click((_event, clickCx) => {
+        setShared(
+          BOTTOM_STATUS_BAR__REFRESH_REQUEST_KEY,
+          Number(shared(BOTTOM_STATUS_BAR__REFRESH_REQUEST_KEY) ?? 0) + 1,
+        );
+        this.usage.consumeRefreshRequest(clickCx);
+      })
       .child(
         svg(PRODUCT_ASSET__REFRESH_CW_SVG)
           .size(BottomStatusBarUI.REFRESH_USAGE_BUTTON__ICON_SIZE_PX)
           .flex_none()
           .text_color(t.muted)
-          .when(this.usage.isRefreshing, (el) =>
+          .when(this.usage.isUsageRefreshPending, (el) =>
             el.spin(SPINNER__PERIOD_MS).text_color(t.foreground),
           ),
       );
+    return hoverTooltip(button, USAGE_ROSTER_COPY.refreshTooltip, {
+      id: BOTTOM_STATUS_BAR__REFRESH_USAGE_TOOLTIP_ID,
+      arrow: this.refreshTooltipArrow,
+    });
   }
 
   maintenanceGroup(t: StatusTheme): NativeElement {
@@ -435,21 +787,6 @@ export default class BottomStatusBar extends View {
           ),
         ),
       )
-      .when(Boolean(up.app.ready), (el) =>
-        el.child(
-          maintenanceSegment(
-            t,
-            BOTTOM_STATUS_BAR__APP_UPDATE_READY_SEGMENT_ID,
-            "circle-check",
-            "Update ready",
-            {
-              iconColor: t.done,
-              on: openSettings("updates"),
-            },
-          ),
-        ),
-      )
-      .when(hosts.known, (el) => el.child(hostsSegment(t, hosts)))
-      .child(floatingWorkspaceTrigger(t));
+      .when(hosts.known, (el) => el.child(hostsSegment(t, hosts)));
   }
 }

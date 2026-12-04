@@ -2,7 +2,20 @@ import { exec } from "herdr";
 import { avatarUrlFor, parseRemote, type RemoteRepo } from "./project.js";
 import { base, parseWorktreeList, type GitInfo } from "../worktrees/worktree-plan.js";
 
-export type Review = { number: number; title?: string | null; state: string; url?: string };
+export type ReviewChecksStatus =
+  | "success"
+  | "failure"
+  | "pending"
+  | "neutral"
+  | "none"
+  | "unavailable";
+export type Review = {
+  number: number;
+  title?: string | null;
+  state: string;
+  url?: string;
+  checksStatus?: ReviewChecksStatus;
+};
 
 export type RemoteIdentity = { baseRepo: string | null; head: string | null; owner: string | null };
 export type GitIdentity = { topDir: string; commonDir: string; name: string };
@@ -143,6 +156,72 @@ export function reviewFromPullRequests(list: PullRequest[], head: string): Revie
 
   if (first.html_url) review.url = first.html_url;
   return review;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function checkRollupFromResponse(response: unknown): { value: unknown } | null {
+  if (!isRecord(response) || !isRecord(response.data)) return null;
+  if (!isRecord(response.data.repository)) return null;
+  if (!isRecord(response.data.repository.pullRequest)) return null;
+  const pullRequest = response.data.repository.pullRequest;
+  return "statusCheckRollup" in pullRequest ? { value: pullRequest.statusCheckRollup } : null;
+}
+
+const CHECK_STATUS_BY_GITHUB_STATE: Record<string, ReviewChecksStatus> = {
+  success: "success",
+  failure: "failure",
+  error: "failure",
+  pending: "pending",
+  expected: "pending",
+};
+
+export function reviewChecksStatusFromResponse(response: unknown): ReviewChecksStatus {
+  const rollup = checkRollupFromResponse(response);
+  if (!rollup) return "unavailable";
+  if (rollup.value === null) return "none";
+  const value = isRecord(rollup.value) ? rollup.value.state : null;
+  return typeof value === "string"
+    ? (CHECK_STATUS_BY_GITHUB_STATE[value.toLowerCase()] ?? "unavailable")
+    : "unavailable";
+}
+
+export async function readPullRequestChecks(
+  repository: string,
+  number: number,
+  cwd: string | undefined,
+): Promise<ReviewChecksStatus> {
+  const [owner, name, ...extra] = repository.split("/");
+  if (!owner || !name || extra.length > 0) return "unavailable";
+
+  const query =
+    "query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){statusCheckRollup{state}}}}";
+  const result = await exec(
+    "gh",
+    [
+      "api",
+      "graphql",
+      "-f",
+      `query=${query}`,
+      "-F",
+      `owner=${owner}`,
+      "-F",
+      `name=${name}`,
+      "-F",
+      `number=${number}`,
+    ],
+    { cwd },
+  ).catch(() => null);
+  if (!result || result.code !== 0) return "unavailable";
+
+  try {
+    const response: unknown = JSON.parse(result.stdout || "null");
+    return reviewChecksStatusFromResponse(response);
+  } catch {
+    return "unavailable";
+  }
 }
 
 export async function isFolderMissing(folder: string): Promise<boolean> {

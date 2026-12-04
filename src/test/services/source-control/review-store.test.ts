@@ -58,14 +58,10 @@ describe("review cache source behavior", () => {
   });
 
   it("expires found and missing reviews at their distinct TTL boundaries", () => {
-    assert.equal(
-      isReviewFresh({ at: 100, data: { title: "PR" } }, 100 + FOUND_REVIEW_TTL_MS - 1),
-      true,
-    );
-    assert.equal(
-      isReviewFresh({ at: 100, data: { title: "PR" } }, 100 + FOUND_REVIEW_TTL_MS),
-      false,
-    );
+    const review = { title: "PR", checksStatus: "success" };
+    assert.equal(isReviewFresh({ at: 100, data: review }, 100 + FOUND_REVIEW_TTL_MS - 1), true);
+    assert.equal(isReviewFresh({ at: 100, data: review }, 100 + FOUND_REVIEW_TTL_MS), false);
+    assert.equal(isReviewFresh({ at: 100, data: { title: "PR" } }, 101), false);
     assert.equal(
       isReviewFresh({ at: 100, data: null }, 100 + NO_REVIEW_REFRESH_INTERVAL_MS - 1),
       true,

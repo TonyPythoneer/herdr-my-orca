@@ -1,7 +1,21 @@
-import { APP_PREFIX } from "../../../../config/definitions/app.js";
+import {
+  BOTTOM_STATUS_BAR__CODEX_RESET_SYNC_KEY,
+  BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY,
+} from "../../../../config/definitions/bottom-status-bar-state.js";
+import { UsagePopover } from "../../../../declarative-ui/definitions/bottom-status-bar/usage-popover.js";
 import { watchUsageFolders } from "../../../../services/usage/usage-sources.js";
-import { test, vi } from "vite-plus/test";
+import {
+  usageGroupedPools,
+  usageOverflowChip,
+} from "../../../../declarative-ui/definitions/bottom-status-bar/usage-line-states.js";
+import { HERDR__COMMAND_ID } from "../../../../config/definitions/herdr-commands.js";
+import {
+  BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX,
+  BOTTOM_STATUS_BAR__REFRESH_USAGE_TOOLTIP_ID,
+} from "../../../../config/definitions/ui-ids/bottom-status-bar-ids.js";
+import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
+import { recordedElement } from "../../../stubs/gpui-recording.js";
 import Status, {
   type Cx,
 } from "../../../../declarative-ui/definitions/bottom-status-bar/native-bottom-status-bar.js";
@@ -25,6 +39,11 @@ vi.mock("gpui-kit", async () => (await import("./host.js")).gpuiKit());
 vi.mock("gpui-base", async () => (await import("./host.js")).gpuiBase());
 vi.mock("herdr", async () => (await import("./host.js")).herdr());
 
+beforeEach(() => {
+  vi.stubGlobal("window", { paint_path: () => recordedElement("tooltip-arrow") });
+});
+afterEach(() => vi.unstubAllGlobals());
+
 const checkout = (top: string, linked = false): Checkout => ({
   top,
   gitdir: linked ? "/repo/.git/worktrees/wt" : "/repo/.git",
@@ -36,6 +55,11 @@ const gitOutput = (path: string) =>
   [path, path === "/wt" ? "/repo/.git/worktrees/wt" : "/repo/.git", "/repo/.git", "feat"].join(
     "\n",
   );
+
+const renderStatus = (view: Status): string => {
+  world.shared[BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY] = view.usage.readings;
+  return treeOf(view.render());
+};
 
 test("refresh command, folder watch and timers use the callback context", async () => {
   resetHost();
@@ -52,20 +76,23 @@ test("refresh command, folder watch and timers use the callback context", async 
     refresh.push(args);
   };
   view.init({}, cx);
+  await jobs[0](cx);
   let watches = 0;
   world.watch = async () => {
     if (watches++) throw Error("closed");
     return [];
   };
-  await jobs[1](event);
+  await jobs[3](event);
   const commands = ["unrelated", "refresh"];
   world.nextCommand = async () => {
     const next = commands.shift();
     if (next === undefined) throw Error("closed");
     return next;
   };
-  await assert.rejects(Promise.resolve(jobs[jobs.length - 1](event)), /closed/);
-  const fallbackRefreshTimer = timers.find(([ms]) => ms === 300000);
+  const commandLoop = jobs.find((job) => job.toString().includes("nextCommand"));
+  assert.ok(commandLoop);
+  await assert.rejects(Promise.resolve(commandLoop(event)), /closed/);
+  const fallbackRefreshTimer = timers.find(([ms]) => ms === 30_000);
   assert.ok(fallbackRefreshTimer);
   fallbackRefreshTimer[1](event);
   assert.deepEqual(refresh, [
@@ -111,7 +138,7 @@ test("status bar formats pending, detail, error and tightest quota chips", () =>
   resetHost();
   const view = new Status();
   view.usage.readings = null;
-  assert.match(treeOf(view.render()), /···/);
+  assert.match(renderStatus(view), /···/);
   view.usage.readings = [
     reading({
       detail: true,
@@ -122,9 +149,10 @@ test("status bar formats pending, detail, error and tightest quota chips", () =>
     reading({ provider: "unknown", buckets: [bucket({ usedPercent: 92, windowMinutes: 300 })] }),
     reading({ provider: "omp", status: "error", label: "unavailable" }),
   ];
-  const bar = treeOf(view.render());
-  for (const label of ["4%", "12k tokens", "92% 5h", "unavailable"])
+  const bar = renderStatus(view);
+  for (const label of ["4%", "12k tokens", "92%", "unavailable"])
     assert.ok(bar.includes(label), label);
+  assert.match(bar, /"role",\["image"\]/);
 });
 
 type MoveFixture = ReturnType<typeof moveFixture>;
@@ -239,53 +267,47 @@ test("followMove gives up quietly when the space never appears and warns when th
   assert.equal(world.notices[0].level, "error");
 });
 
-test("a usage refresh is throttled, honours force, filters by installed agents and keeps old readings on failure", async () => {
+test("local usage publishes before extended providers and a forced refresh queues once", async () => {
   resetHost();
   const view = new Status();
   const jobs: Array<(cx: Cx) => unknown> = [];
   const scripts: string[] = [];
-  let notified = 0;
-  const cx = fakeCx({
-    notify: () => {
-      notified++;
-    },
-    spawn: (job) => jobs.push(job),
-  });
+  const cx = fakeCx({ spawn: (job) => jobs.push(job) });
   world.knownAgents = async () => [
     { installed: true, run: ["claude"] },
     { installed: false, run: ["codex"] },
   ];
   world.exec = async (command, args) => {
     if (command === "sh") scripts.push(args[1]);
-    return { code: 1, stdout: "", stderr: "" };
+    return {
+      code: 0,
+      stdout: command === "sh" ? '{"live":{"five_hour":{"used_percentage":42}}}' : "",
+      stderr: "",
+    };
   };
-  view.usage.isRefreshing = false;
-  view.usage.lastRefresh = 0;
   view.usage.refreshUsage(cx);
-  assert.equal(view.usage.isRefreshing, true);
   view.usage.refreshUsage(cx, true);
-  assert.equal(jobs.length, 1, "a refresh in flight is not doubled");
-  await jobs[0](cx);
-  assert.equal(view.usage.isRefreshing, false);
+  view.usage.refreshUsage(cx, true);
+  assert.equal(jobs.length, 2);
+  await jobs[1](cx);
   assert.deepEqual(
     view.usage.readings?.map((r) => r.provider),
-    ["antigravity"],
+    ["claude"],
   );
-  assert.equal(scripts.length, 1, "only the installed agent is probed");
-  const before = view.usage.readings;
-  view.usage.refreshUsage(cx);
-  assert.equal(jobs.length, 1, "events inside the two-second floor are skipped");
-  world.knownAgents = () => {
-    throw Error("no agent list");
-  };
-  view.usage.refreshUsage(cx, true);
-  await jobs[1](cx);
-  assert.equal(view.usage.readings, before);
+  assert.equal(view.usage.readings?.[0].buckets[0].usedPercent, 42);
+  assert.equal(jobs.length, 2);
   assert.equal(view.usage.isRefreshing, false);
-  assert.equal(notified, 4);
+  assert.equal(scripts.length, 1);
+  view.usage.refreshUsage(cx);
+  assert.equal(jobs.length, 2, "events inside the two-second floor are skipped");
+  await jobs[0](cx);
+  assert.deepEqual(
+    view.usage.readings?.map((r) => r.provider),
+    ["claude", "antigravity"],
+  );
 });
 
-test("the bar draws update, host and floating-workspace segments from the app model", () => {
+test("the bar draws core-update and host segments from the app model", () => {
   resetHost();
   const view = new Status();
   view.usage.readings = [];
@@ -294,25 +316,13 @@ test("the bar draws update, host and floating-workspace segments from the app mo
     { name: "b", layout: "ready" },
   ];
   world.updates = { core: { updating: true }, app: { ready: true } };
-  world.shared = { [`${APP_PREFIX}-floating-workspace.attention`]: true };
-  world.keys = [{ section: "", action: `${APP_PREFIX}-floating-workspace.toggle`, keys: "cmd-f" }];
-  const bar = treeOf(view.render());
-  for (const part of [
-    "bottom-status-bar--core-updating-segment",
-    "Update ready",
-    "2 hosts",
-    "Show Floating Workspace, new activity",
-    "Show Floating Workspace (cmd-f)",
-    "#f59e0b",
-  ])
+  const bar = renderStatus(view);
+  for (const part of ["bottom-status-bar--core-updating-segment", "2 hosts"])
     assert.ok(bar.includes(part), part);
   world.updates = { core: { error: "x" }, app: {} };
   world.machines = [{ name: "a", layout: "loading" }];
-  world.shared = { [`${APP_PREFIX}-floating-workspace.open`]: true };
-  world.keys = [];
-  const second = treeOf(view.render());
-  for (const part of ["1 server update failed", "Minimize Floating Workspace"])
-    assert.ok(second.includes(part), part);
+  const second = renderStatus(view);
+  for (const part of ["1 server update failed"]) assert.ok(second.includes(part), part);
   assert.ok(!second.includes("host"));
 });
 
@@ -332,7 +342,7 @@ test("reset times read as minutes, hours with minutes, or days with hours", () =
       ],
     }),
   ];
-  const bar = treeOf(view.render());
+  const bar = renderStatus(view);
   for (const text of ["30m", "2h 0m", "1d 1h", "0m"]) assert.ok(bar.includes(`["${text}"]`), text);
 });
 
@@ -346,7 +356,7 @@ test("an invalid usage reset time does not render NaN", () => {
       buckets: [bucket({ usedPercent: 42, label: "5h", resetTime: "not a date" })],
     }),
   ];
-  const bar = treeOf(view.render());
+  const bar = renderStatus(view);
   assert.match(bar, /42%/);
   assert.doesNotMatch(bar, /NaN/);
 });
@@ -437,28 +447,36 @@ test("performance contract: native CWD, subprocess budget and worktree cache hit
   );
 });
 
-test("the refresh button and the segments run their commands when clicked", () => {
+test("the refresh button and core segment run their commands when clicked", () => {
   resetHost();
   const view = new Status();
-  view.usage.readings = [];
+  view.usage.readings = [
+    reading({ provider: "claude", buckets: [bucket({ usedPercent: 40, windowMinutes: 300 })] }),
+  ];
   world.updates = { core: { updating: true }, app: { ready: true } };
-  view.render();
+  const idle = treeOf(view.render());
+  assert.ok(idle.includes(BOTTOM_STATUS_BAR__REFRESH_USAGE_TOOLTIP_ID));
+  assert.ok(idle.includes("Refresh usage data"));
+  assert.ok(idle.includes("tooltip-arrow"));
+
   const spawned: Array<(cx: Cx) => unknown> = [];
   const refresh = handler("on_click", "bottom-status-bar--refresh-usage-button");
   assert.ok(refresh);
   refresh({}, fakeCx({ spawn: (job) => spawned.push(job) }));
   assert.equal(view.usage.isRefreshing, true);
-  assert.equal(spawned.length, 1);
+  assert.equal(spawned.length, 2);
+  const pending = treeOf(view.render());
+  const refreshStart = pending.indexOf('"bottom-status-bar--refresh-usage-button"');
+  const refreshEnd = pending.indexOf('["content",', refreshStart);
+  assert.ok(refreshStart >= 0 && refreshEnd > refreshStart);
+  const refreshButton = pending.slice(refreshStart, refreshEnd);
+  assert.match(refreshButton, /"spin"/);
+  assert.doesNotMatch(refreshButton, /\["bg",\["#f0f0f0"\]\]/);
 
   const updates = handler("on_click", "bottom-status-bar--core-updating-segment");
   assert.ok(updates);
   updates();
   assert.deepEqual(world.runs.at(-1), ["app.settings", { section: "updates" }]);
-
-  const float = handler("on_click", "bottom-status-bar--floating-workspace-trigger");
-  assert.ok(float);
-  float();
-  assert.deepEqual(world.runs.at(-1), [`${APP_PREFIX}-floating-workspace.toggle`, undefined]);
 });
 
 test("a theme token is passed through unchanged, and a missing token stays undefined", () => {
@@ -476,7 +494,7 @@ test("a theme token is passed through unchanged, and a missing token stays undef
   });
   const view = new Status();
   view.usage.readings = [];
-  const bar = treeOf(view.render());
+  const bar = renderStatus(view);
   assert.ok(bar.includes('["bg",["red"]]'));
   assert.ok(bar.includes('["#040404"]'));
 
@@ -485,14 +503,32 @@ test("a theme token is passed through unchanged, and a missing token stays undef
   assert.ok(missing.includes('["bg",[null]]'));
 });
 
-test("a detail bucket without a label renders the legacy undefined child", () => {
-  resetHost();
-  const view = new Status();
-  view.usage.readings = [
-    reading({ provider: "claude", detail: true, buckets: [bucket({ usedPercent: 5 })] }),
-  ];
-  assert.ok(treeOf(view.render()).includes('["child",[null]]'));
-});
+test.for([
+  {
+    fields: { label: "Session label", name: "Bucket name", window: "Daily" },
+    expected: "Session label",
+  },
+  { fields: { name: "Bucket name", window: "Daily" }, expected: "Bucket name" },
+  { fields: { window: "Daily" }, expected: "Daily" },
+  { fields: {}, expected: "" },
+])(
+  "renders a usage percentage with a valid string for bucket text ($expected)",
+  ({ fields, expected }) => {
+    resetHost();
+    const view = new Status();
+    view.usage.readings = [
+      reading({
+        provider: "claude",
+        detail: true,
+        buckets: [bucket({ usedPercent: 5, ...fields })],
+      }),
+    ];
+    const bar = renderStatus(view);
+    assert.ok(bar.includes('["child",["5%"]]'));
+    assert.ok(bar.includes(`["child",[${JSON.stringify(expected)}]]`));
+    assert.ok(!bar.includes('["child",[null]]'));
+  },
+);
 
 test("follow ticks do nothing without an agent pane or while a poll is in flight", () => {
   resetHost();
@@ -528,46 +564,113 @@ test("the Antigravity error chip is hidden and a plain provider gets its letter"
     reading({ provider: "antigravity", status: "error", label: "Refresh failed" }),
     reading({ provider: "zeta", status: "error", label: "boom" }),
   ];
-  const bar = treeOf(view.render());
+  const bar = renderStatus(view);
   assert.ok(!bar.includes("Refresh failed"));
   assert.ok(bar.includes('["Z"]'));
   assert.ok(bar.includes("boom"));
+});
+
+test.each([
+  ["loading", { rowState: "loading", label: "" }, "···"],
+  ["unavailable", { status: "unavailable", label: "" }, "--"],
+  ["error", { status: "error", label: "Refresh failed" }, "Refresh failed"],
+] as const)("usage row renders %s state", (_state, value, expected) => {
+  resetHost();
+  const view = new Status();
+  view.usage.readings = [reading({ provider: "claude", ...value })];
+  assert.ok(renderStatus(view).includes(expected));
+});
+
+test("Antigravity groups and collapsed providers retain accessible names without hover text", () => {
+  resetHost();
+  const pools = reading({
+    provider: "antigravity",
+    buckets: [
+      bucket({ group: "Gemini models", label: "5h", windowMinutes: 300, usedPercent: 20 }),
+      bucket({ group: "Flash models", label: "wk", windowMinutes: 10_080, usedPercent: 60 }),
+    ],
+  });
+  const groupTree = treeOf(usageGroupedPools(pools, false));
+  assert.ok(groupTree.includes("Gemini"));
+  assert.ok(groupTree.includes("Flash"));
+  const overflowTree = treeOf(
+    usageOverflowChip([
+      reading({ provider: "claude", buckets: [bucket({ windowMinutes: 300, usedPercent: 88 })] }),
+    ]),
+  );
+  assert.ok(overflowTree.includes("+1"));
+  assert.match(overflowTree, /\["accessibility_label",\["Claude Code"\]\]/);
+  assert.doesNotMatch(overflowTree, /HoverCard|tooltip/);
 });
 
 test("the usage cluster reads Used only when a chip shows a number", () => {
   resetHost();
   const view = new Status();
   view.usage.readings = [];
-  assert.ok(!treeOf(view.render()).includes("Used"));
+  assert.ok(!renderStatus(view).includes("Used"));
   view.usage.readings = [
     reading({ provider: "claude", buckets: [bucket({ usedPercent: 9, windowMinutes: 300 })] }),
   ];
-  assert.ok(treeOf(view.render()).includes("Used"));
+  assert.ok(renderStatus(view).includes("Used"));
 });
 
-test("a chip with a tooltip keeps it and a tightest chip without a label has no suffix", () => {
+test("empty usage offers setup with Orca copy, keyboard labels, and hover-card timing", () => {
+  resetHost();
+  const view = new Status();
+  view.usage.readings = [];
+  const tree = renderStatus(view);
+  for (const copy of [
+    "Configure usage tracking",
+    "Agent usage limits",
+    "Connect your AI provider accounts to see their usage in real time.",
+    "Supports:",
+    "Claude",
+    "OpenAI",
+    "OpenCode",
+    "Connect an account",
+    "Hide from status bar",
+  ])
+    assert.ok(tree.includes(copy), copy);
+  assert.ok(tree.includes("150"));
+  assert.ok(tree.includes("80"));
+  assert.ok(tree.includes("260"));
+
+  const connect = handler(
+    "on_click",
+    `${BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX}usage-empty-connect`,
+  );
+  assert.ok(connect);
+  connect();
+  assert.deepEqual(world.runs.at(-1), [
+    HERDR__COMMAND_ID.layoutShow,
+    { id: "agent-settings-page" },
+  ]);
+});
+
+test("a chip omits hover text and an unlabeled quota has no empty suffix", () => {
   resetHost();
   const view = new Status();
   view.usage.readings = [
     reading({ provider: "cursor", detail: true, text: "1 req", tooltip: "tip" }),
     reading({ provider: "claude", buckets: [bucket({ usedPercent: 7 })] }),
   ];
-  const bar = treeOf(view.render());
-  assert.ok(bar.includes('["tooltip",["tip"]]'));
-  assert.ok(bar.includes('["7% "]'));
+  const bar = renderStatus(view);
+  assert.equal(bar.match(/"n":"HoverCard"/g)?.length, 1);
+  assert.ok(bar.includes(BOTTOM_STATUS_BAR__REFRESH_USAGE_TOOLTIP_ID));
+  assert.doesNotMatch(bar, /\["tooltip",/);
+  assert.ok(bar.includes('["7%"]'));
+  assert.ok(!bar.includes('["7% "]'));
 });
 
-test("the chips sort by roster rank and the float toggle shows its plain label when idle", () => {
+test("the usage chips sort by roster rank", () => {
   resetHost();
   const view = new Status();
   view.usage.readings = [
     reading({ provider: "cursor", buckets: [bucket({ usedPercent: 1, windowMinutes: 300 })] }),
     reading({ provider: "claude", buckets: [bucket({ usedPercent: 2, windowMinutes: 300 })] }),
   ];
-  const bar = treeOf(view.render());
-  assert.ok(bar.indexOf("2% 5h") < bar.indexOf("1% 5h"));
-  assert.ok(bar.includes("Show Floating Workspace"));
-  assert.ok(!bar.includes("(cmd"));
+  const bar = renderStatus(view);
+  assert.ok(bar.indexOf("2%") < bar.indexOf("1%"));
 });
 
 test("a failed agent list probes every CLI, and the refresh icon spins while a refresh runs", async () => {
@@ -586,12 +689,15 @@ test("a failed agent list probes every CLI, and the refresh icon spins while a r
     return { code: 1, stdout: "", stderr: "" };
   };
   view.usage.refreshUsage(fakeCx({ spawn: (job) => jobs.push(job) }), true);
-  await jobs[0](fakeCx());
+  await jobs[1](fakeCx());
   assert.deepEqual(probed, ["claude", "codex", "opencode"]);
   assert.equal(view.usage.isRefreshing, false);
 
   view.usage.isRefreshing = true;
-  assert.ok(treeOf(view.render()).includes('["spin",[1000]]'));
+  view.usage.readings = [
+    reading({ provider: "claude", buckets: [bucket({ usedPercent: 40, windowMinutes: 300 })] }),
+  ];
+  assert.ok(renderStatus(view).includes('["spin",[1000]]'));
 });
 
 test("closing status polling cancels pending watches and suppresses late refresh callbacks", async () => {
@@ -624,12 +730,13 @@ test("closing status polling cancels pending watches and suppresses late refresh
     refreshed.push(args);
   };
   view.init({}, cx);
-  const watches = jobs.slice(0, 3).map((job) => job(cx));
-  assert.equal(releases.length, 3);
+  await jobs[0](cx);
+  const watches = jobs.slice(3, 6).map((job) => job(cx));
+  assert.ok(releases.length > 0);
   view.close();
   view.close();
-  assert.equal(cancelled, 3);
-  assert.equal(timersCancelled, 2);
+  assert.equal(cancelled, releases.length);
+  assert.equal(timersCancelled, 3);
   for (const release of releases) release();
   await Promise.all(watches);
   for (const tick of timers) tick(cx);
@@ -669,4 +776,39 @@ test("closed usage coordinator cannot start another refresh from a stale control
   view.close();
   view.usage.refreshUsage(cx, true);
   assert.equal(jobs.length, 0);
+});
+
+test("a read started before reset synchronization cannot overwrite the new weekly percentage", async () => {
+  resetHost();
+  const status = new Status();
+  const jobs: Array<(cx: Cx) => unknown> = [];
+  const cx = fakeCx({ spawn: (job) => jobs.push(job) });
+  world.knownAgents = async () => [{ installed: true, run: ["codex"] }];
+  world.exec = async () => ({
+    code: 0,
+    stdout: '{"secondary":{"window_minutes":10080,"used_percent":85}}',
+    stderr: "",
+  });
+  status.init(undefined, cx);
+  await jobs[0](cx);
+  const localRead = jobs.find((job) => job.toString().includes("readLocalUsage"));
+  const commandLoop = jobs.find((job) => job.toString().includes("nextCommand"));
+  assert.ok(localRead);
+  assert.ok(commandLoop);
+  world.shared[BOTTOM_STATUS_BAR__CODEX_RESET_SYNC_KEY] = reading({
+    provider: "codex",
+    detail: true,
+    buckets: [bucket({ windowMinutes: 10080, usedPercent: 0 })],
+  });
+  const commands = ["sync-codex-reset"];
+  world.nextCommand = async () => {
+    const command = commands.shift();
+    if (command) return command;
+    throw new Error("completed command test");
+  };
+  await assert.rejects(Promise.resolve(commandLoop(cx)), /completed command test/);
+  assert.equal(status.usage.readings?.[0].buckets[0].usedPercent, 0);
+  await localRead(cx);
+  assert.equal(status.usage.readings?.[0].buckets[0].usedPercent, 0);
+  assert.equal(world.shared[BOTTOM_STATUS_BAR__CODEX_RESET_SYNC_KEY], null);
 });

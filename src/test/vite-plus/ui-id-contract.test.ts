@@ -71,6 +71,27 @@ it("accepts complete prefix constants that end with a separator", () => {
   assert.deepEqual(report.errors, []);
 });
 
+it("checks feature owners for canonical UI IDs", () => {
+  const report = checkContract(
+    new Map([
+      [`${definitions}search-ids.ts`, 'export const SEARCH__INPUT_ID = "search--input";'],
+      [
+        "src/features/search/search-view.ts",
+        [
+          'import { SEARCH__INPUT_ID } from "../../config/definitions/ui-ids/search-ids.js";',
+          'div().id("search--input");',
+          "Input.new(state).accessibility_label(SEARCH__INPUT_ID);",
+        ].join("\n"),
+      ],
+    ]),
+  );
+
+  assert.deepEqual(report.errors, []);
+  assert.deepEqual(report.hardcodedSites, [
+    'src/features/search/search-view.ts: .id("search--input")',
+  ]);
+});
+
 it("accepts a TypeScript alias to a defined UI ID export", () => {
   const report = checkContract(
     new Map([

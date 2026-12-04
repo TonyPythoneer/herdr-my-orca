@@ -23,11 +23,13 @@ export function createNewTabMenuAgentCatalog() {
 
   return {
     state,
-    restore(machine: string | null, value: unknown) {
-      const inventory = currentInventory(value) as NewTabMenuInventory | null;
+    restore(machine: string | null, value: unknown, fallback: NewTabMenuInventory | null = null) {
+      const fresh = currentInventory(value) as NewTabMenuInventory | null;
+      const inventory = fresh ?? fallback;
       const cached = agentCatalogSnapshot(machine);
+
       state.agents = cached.agents?.length
-        ? mergeInventory(cached.agents, inventory?.agents)
+        ? mergeInventory(cached.agents, fresh?.agents)
         : (inventory?.agents ?? cached.agents);
       state.failed = cached.failed;
       return { inventory, cached: cached.agents ?? undefined };

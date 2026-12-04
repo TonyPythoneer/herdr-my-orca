@@ -1,6 +1,9 @@
+import { CODEX_USAGE_REQUEST } from "./codex-usage.js";
 import {
   USAGE__CLAUDE_OAUTH_CACHE_FRESH_MINUTES,
+  USAGE__CLAUDE_OAUTH_BACKOFF_SECONDS,
   USAGE__CLAUDE_OAUTH_FETCH_MAX_SECONDS,
+  USAGE__CLAUDE_OAUTH_MAX_BACKOFF_SECONDS,
   USAGE__CLAUDE_STATUSLINE_FRESH_MINUTES,
   USAGE__CHECK_SCRIPT_TIMEOUT_MS,
   USAGE__SESSION_WINDOW_MINUTES,
@@ -12,28 +15,113 @@ import {
   type ExecFn,
   type UsageBucket,
   type UsageReading,
+  usagePlanLabel,
 } from "./usage.js";
 
 const EPOCH_MS_FLOOR = 1e10;
 
-const CLAUDE = `{ security find-generic-password -s "Claude Code-credentials" >/dev/null 2>&1 || [ -s "$HOME/.claude/.credentials.json" ]; } || exit 0
+const claudeScript = (force: boolean) => `
+claude_home="\${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
+credential_source=credentials-file
+credentials=$(security find-generic-password -s "Claude Code-credentials" -w 2>/dev/null)
+if [ -n "$credentials" ]; then credential_source=keychain
+else credentials=$(cat "$claude_home/.credentials.json" 2>/dev/null); fi
+[ -n "$credentials" ] || {
+  if [ -n "\${ANTHROPIC_API_KEY:-}" ] || [ -n "$(jq -r '.apiKeyHelper // empty' "$claude_home/settings.json" 2>/dev/null)" ]; then
+    printf '{"code":"api_key","source":"credential","credentialSource":"api-key","cliHome":"%s"}' "$claude_home"
+  else
+    printf '{"code":"sign_in","source":"credential","cliHome":"%s"}' "$claude_home"
+  fi
+  exit
+}
 d="$HOME/.cache/herdr-usage"; mkdir -p "$d"
-s="$d/claude-statusline.json"; c="$d/claude-oauth.json"
+s="$d/claude-statusline.json"; c="$d/claude-oauth.json"; backoff="$d/claude-oauth-backoff.json"
 live=null
 if [ -n "$(find "$s" -mmin -${USAGE__CLAUDE_STATUSLINE_FRESH_MINUTES} 2>/dev/null)" ]; then
   v=$(cat "$s" 2>/dev/null); [ -n "$v" ] && live=$v
 fi
-if [ "$live" = "null" ] && [ -z "$(find "$c" -mmin -${USAGE__CLAUDE_OAUTH_CACHE_FRESH_MINUTES} 2>/dev/null)" ]; then
-  tok=$(security find-generic-password -s "Claude Code-credentials" -w 2>/dev/null | jq -r '.claudeAiOauth.accessToken // empty' 2>/dev/null)
-  [ -n "$tok" ] && printf 'Authorization: Bearer %s\\n' "$tok" | curl -q -sSf -m ${USAGE__CLAUDE_OAUTH_FETCH_MAX_SECONDS} https://api.anthropic.com/api/oauth/usage -H @- -H "anthropic-beta: oauth-2025-04-20" > "$c.tmp" 2>/dev/null && mv "$c.tmp" "$c" || rm -f "$c.tmp" "$c"
+tok=$(printf '%s' "$credentials" | jq -r '.claudeAiOauth.accessToken | strings | select(test("^[A-Za-z0-9._~-]+$"))' 2>/dev/null)
+[ -n "$tok" ] || { printf '{"code":"sign_in"}'; exit; }
+key=$(printf '%s' "$tok" | shasum -a 256 | cut -d ' ' -f 1)
+status=ok
+retry_at=
+api=null
+if [ -n "$key" ]; then
+  api=$(jq -c --arg key "$key" 'select(.tokenHash == $key) | .usage' "$c" 2>/dev/null)
 fi
-api=$(cat "$c" 2>/dev/null)
-printf '{"live":%s,"api":%s}' "$live" "\${api:-null}"`;
-const CODEX = `[ -s "$HOME/.codex/auth.json" ] || exit 0
-ls -t "$HOME"/.codex/sessions/*/*/*/*.jsonl 2>/dev/null | while IFS= read -r f; do
-  v=$(grep '"primary":{' "$f" | tail -n 1 | jq -c '.. | objects | select(has("rate_limits")) | .rate_limits | select(.primary) | {primary, secondary}' 2>/dev/null)
-  if [ -n "$v" ]; then printf '%s\n' "$v"; break; fi
-done`;
+now=$(date +%s)
+if [ -n "$key" ]; then
+  retry_at=$(jq -r --arg key "$key" 'select(.tokenHash == $key) | .retryAt | numbers' "$backoff" 2>/dev/null)
+  if [ -n "$retry_at" ] && [ "$now" -lt "$retry_at" ]; then status=limited; fi
+fi
+expires=$(printf '%s' "$credentials" | jq -r '.claudeAiOauth.expiresAt | numbers | floor / 1000 | floor' 2>/dev/null)
+plan=$(printf '%s' "$credentials" | jq -r '.claudeAiOauth.subscriptionType | strings | select(test("^[A-Za-z0-9_-]+$"))' 2>/dev/null)
+plan_tier=$(printf '%s' "$credentials" | jq -r '.claudeAiOauth.rateLimitTier // empty' 2>/dev/null)
+case "$plan:$plan_tier" in max:*_max_20x*) plan=max_20x ;; max:*_max_5x*) plan=max_5x ;; esac
+if [ -n "$expires" ] && [ "$expires" -le "$now" ]; then status=expired; fi
+if [ "$status" = ok ] && { ${force ? "true" : `[ "$live" = "null" ] && { [ -z "$api" ] || [ -z "$(find "$c" -mmin -${USAGE__CLAUDE_OAUTH_CACHE_FRESH_MINUTES} 2>/dev/null)" ]; }`}; }; then
+  tmp=$(mktemp "$d/claude-oauth.XXXXXX") || exit 1
+  headers=$(mktemp "$d/claude-headers.XXXXXX") || { rm -f "$tmp"; exit 1; }
+  trap 'rm -f "$tmp" "$headers"' EXIT HUP INT TERM
+  http=$(printf 'Authorization: Bearer %s\\n' "$tok" | curl -q -sS -m ${USAGE__CLAUDE_OAUTH_FETCH_MAX_SECONDS} https://api.anthropic.com/api/oauth/usage -H @- -H "anthropic-beta: oauth-2025-04-20" -A "claude-code/2.1.0" -D "$headers" -o "$tmp" -w '%{http_code}' 2>/dev/null)
+  case "$http" in
+    200) next=$(jq -ce 'objects' "$tmp" 2>/dev/null) && api=$next && live=null
+         [ -n "$key" ] && [ -n "$next" ] && jq -nc --arg key "$key" --argjson usage "$next" '{tokenHash:$key,usage:$usage}' > "$tmp" && mv "$tmp" "$c" ;;
+    401) status=expired; grep -qi revoked "$tmp" && status=sign_in ;;
+    403) status=scope ;;
+    429) status=limited
+         retry_after=$(awk 'tolower($1) == "retry-after:" {sub(/^[^:]+:[[:space:]]*/, ""); sub(/[[:space:]]+$/, ""); print}' "$headers" | tail -n 1)
+         retry_at=$(jq -nr --arg value "$retry_after" --argjson now "$now" '
+           (if $value | test("^[0-9]+$") then $now + ($value | tonumber)
+            else try ($value | strptime("%a, %d %b %Y %H:%M:%S GMT") | mktime) catch empty end)
+           | [., $now + ${USAGE__CLAUDE_OAUTH_MAX_BACKOFF_SECONDS}] | min')
+         [ -n "$retry_at" ] || retry_at=$((now + ${USAGE__CLAUDE_OAUTH_BACKOFF_SECONDS}))
+         if [ -n "$key" ]; then
+           jq -nc --arg key "$key" --argjson retry "$retry_at" '{tokenHash:$key,retryAt:$retry}' > "$tmp" && mv "$tmp" "$backoff"
+         fi ;;
+
+    *) status=unavailable ;;
+  esac
+  rm -f "$tmp" "$headers"
+fi
+if [ "$status" = expired ]; then
+  refresh=$(printf '%s' "$credentials" | jq -r --argjson now "$now" '.claudeAiOauth | ((.refreshToken // "") != "") and ((.refreshTokenExpiresAt // 9e15) > ($now * 1000))' 2>/dev/null)
+  [ "$refresh" = true ] || status=sign_in
+fi
+source=credential
+[ "$live" = null ] || source=cli
+[ "$api" = null ] || { [ "$live" != null ] || source=http; }
+jq -nc --argjson live "$live" --argjson api "\${api:-null}" --arg code "$status" --arg source "$source" \
+  --arg credentialSource "$credential_source" --arg home "$claude_home" --arg plan "$plan" \
+  --arg retry "$retry_at" --arg now "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+  '{live:$live,api:$api,code:$code,source:$source,credentialSource:$credentialSource,cliHome:$home,
+    planType:($plan|if . == "" then null else . end),retryAt:($retry|if . == "" then null else (tonumber|todateiso8601) end),updatedAt:$now}'`;
+const CODEX = `codex_home="\${CODEX_HOME:-$HOME/.codex}"
+updated=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+limited=$(${CODEX_USAGE_REQUEST} 2>/dev/null)
+if [ -n "$limited" ] && [ "$(printf '%s' "$limited" | jq -r '.code // empty')" != rate_limited ]; then
+  printf '%s' "$limited"
+  exit 0
+fi
+[ -s "$codex_home/auth.json" ] || {
+  if [ -n "\${OPENAI_API_KEY:-}" ]; then
+    printf '{"code":"api_key","source":"credential","cliHome":"%s","updatedAt":"%s"}' "$codex_home" "$updated"
+  else
+    printf '{"code":"sign_in","source":"credential","cliHome":"%s","updatedAt":"%s"}' "$codex_home" "$updated"
+  fi
+  exit 0
+}
+ls -t "$codex_home"/sessions/*/*/*/*.jsonl 2>/dev/null | while IFS= read -r f; do
+  v=$(grep '"rate_limits"[[:space:]]*:' "$f" | jq -c '.. | objects | select(has("rate_limits")) | .rate_limits | select(.primary or .secondary) | {primary, secondary}' 2>/dev/null | tail -n 1)
+  if [ -n "$v" ]; then
+    printf '%s' "$v" | jq -c --arg home "$codex_home" --arg updated "$updated" --argjson limited "\${limited:-null}" '
+      . + {source:"cli",cliHome:$home,updatedAt:$updated} + (if $limited.code == "rate_limited" then {code:"rate_limited",retryAfterSeconds:$limited.retryAfterSeconds} else {} end)'
+    break
+  fi
+done
+[ -n "$limited" ] || exit 0
+[ -s "$codex_home/auth.json" ] || exit 0
+printf '%s' "$limited"`;
 const OPENCODE_RESET_HOUR = 9;
 const OPENCODE = `sqlite3 -readonly "$HOME/.local/share/opencode/opencode.db" "
 with x(r) as (select time_created+json_extract(data,'$.error.retryAfterMs') from session_message
@@ -65,10 +153,32 @@ type ApiSnapshot = {
   limits?: unknown;
   five_hour?: RawWindow | null;
   seven_day?: RawWindow | null;
+  extra_usage?: unknown;
+  spend?: unknown;
 };
-type ClaudeSnapshot = { live?: RateLimits | null; api?: ApiSnapshot | null };
+type ClaudeSnapshot = {
+  code?: string;
+  live?: RateLimits | null;
+  api?: ApiSnapshot | null;
+  source?: UsageReading["source"];
+  credentialSource?: string;
+  cliHome?: string;
+  planType?: string | null;
+  retryAt?: string | null;
+  updatedAt?: string | null;
+};
 type CodexWindow = { window_minutes: number; used_percent?: unknown; resets_at?: unknown };
-type CodexSnapshot = { primary?: CodexWindow | null; secondary?: CodexWindow | null };
+type CodexSnapshot = {
+  code?: string;
+  primary?: CodexWindow | null;
+  secondary?: CodexWindow | null;
+  source?: UsageReading["source"];
+  cliHome?: string;
+  retryAt?: string | null;
+  retryAfterSeconds?: number;
+  updatedAt?: string | null;
+  planType?: string | null;
+};
 
 const present = <T>(value: T | null | undefined | false): value is T => Boolean(value);
 
@@ -124,6 +234,12 @@ const bucket = (
     name: "",
     label,
     windowMinutes,
+    kind:
+      windowMinutes === USAGE__SESSION_WINDOW_MINUTES
+        ? "session"
+        : windowMinutes >= 43_200
+          ? "monthly"
+          : "weekly",
     usedPercent: over ? 0 : clampUsedPercent(usedPercent),
     resetTime: at === null || over ? null : new Date(at * 1000).toISOString(),
     ...(over
@@ -192,7 +308,7 @@ const fromApiSnapshot = (api: ApiSnapshot | null | undefined): UsageReading | nu
         bucket(
           "5h",
           USAGE__SESSION_WINDOW_MINUTES,
-          api.five_hour.used_percentage,
+          api.five_hour.used_percentage ?? api.five_hour.utilization,
           api.five_hour.resets_at,
           "5h",
         ),
@@ -200,7 +316,7 @@ const fromApiSnapshot = (api: ApiSnapshot | null | undefined): UsageReading | nu
         bucket(
           "7d",
           USAGE__WEEKLY_WINDOW_MINUTES,
-          api.seven_day.used_percentage,
+          api.seven_day.used_percentage ?? api.seven_day.utilization,
           api.seven_day.resets_at,
           "wk",
         ),
@@ -216,6 +332,44 @@ const apiExtras = (api: ApiSnapshot | null | undefined): UsageBucket[] => {
   }
   return extraClaude(api.limits);
 };
+
+function money(value: unknown, places = 2): number | null {
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  if (!isRecord(value) || typeof value.amount_minor !== "number") return null;
+  const exponent = typeof value.exponent === "number" ? value.exponent : places;
+  return Number.isFinite(value.amount_minor) ? value.amount_minor / 10 ** exponent : null;
+}
+
+function extraUsage(api: ApiSnapshot | null | undefined): UsageReading["extraUsage"] {
+  const value = field(api, "spend") ?? field(api, "extra_usage");
+  if (!isRecord(value)) return null;
+  const used = field(value, "used");
+  const limit = field(value, "limit") ?? field(value, "cap");
+  const legacy = typeof field(value, "used_credits") === "number";
+  const places = field(value, "decimal_places");
+  const spent = legacy
+    ? money(field(value, "used_credits"), typeof places === "number" ? places : 2)
+    : money(used);
+  const spendLimit = legacy
+    ? money(field(value, "monthly_limit"), typeof places === "number" ? places : 2)
+    : money(isRecord(limit) && "money" in limit ? limit.money : limit);
+  const spentPercentValue = field(value, "percent") ?? field(value, "utilization");
+  if (spent === null && spendLimit === null) return null;
+  const spentPercent =
+    typeof spentPercentValue === "number"
+      ? clampUsedPercent(spentPercentValue)
+      : spent !== null && spendLimit !== null && spendLimit > 0
+        ? clampUsedPercent((spent / spendLimit) * 100)
+        : null;
+  const balance =
+    money(field(value, "balance")) ??
+    (spent !== null && spendLimit !== null ? spendLimit - spent : null);
+  const currencyCode =
+    (isRecord(used) && typeof used.currency === "string" ? used.currency : undefined) ??
+    (isRecord(limit) && typeof limit.currency === "string" ? limit.currency : undefined) ??
+    (typeof field(value, "currency") === "string" ? (field(value, "currency") as string) : "USD");
+  return { unit: "currency", spent, spendLimit, spentPercent, balance, currencyCode };
+}
 
 export function parseClaudeStatusLine(rateLimits: unknown): UsageReading | null {
   if (!rateLimits || typeof rateLimits !== "object") return null;
@@ -244,23 +398,224 @@ const codexWindowLabel = (minutes: number): string => {
   return `${minutes}m`;
 };
 
+export function parseCodexUsage(text: string): UsageReading | null {
+  const codex = json<CodexSnapshot>(text);
+  if (codex?.code === "token_expired") {
+    return {
+      provider: "codex",
+      status: "error",
+      label: "Run Codex to refresh its expired access token.",
+      buckets: [],
+      rowState: "error",
+      statusLabel: "Updates when Codex runs",
+      recovery: "Run Codex to refresh its expired access token.",
+      source: codex.source ?? "credential",
+      cliHome: codex.cliHome,
+      updatedAt: codex.updatedAt ?? new Date().toISOString(),
+    };
+  }
+  if (codex?.code === "sign_in" || codex?.code === "no_credential") {
+    return {
+      provider: "codex",
+      status: "unavailable",
+      label: "not signed in",
+      buckets: [],
+      rowState: "sign-in",
+      statusLabel: "not signed in",
+      source: codex.source ?? "credential",
+      cliHome: codex.cliHome,
+      updatedAt: codex.updatedAt ?? new Date().toISOString(),
+    };
+  }
+  if (codex?.code === "api_key") {
+    return {
+      provider: "codex",
+      status: "unavailable",
+      label: "Usage unavailable",
+      buckets: [],
+      rowState: "unavailable",
+      statusLabel: "Usage unavailable",
+      source: "credential",
+      cliHome: codex.cliHome,
+      updatedAt: codex.updatedAt ?? new Date().toISOString(),
+    };
+  }
+  if (codex?.code === "rate_limited" && !codex.primary && !codex.secondary) {
+    return {
+      provider: "codex",
+      status: "error",
+      label: "Refresh failed",
+      buckets: [],
+      rowState: "error",
+      statusLabel: "Refresh failed",
+      stale: false,
+      retryAt:
+        typeof codex.retryAfterSeconds === "number"
+          ? new Date(Date.now() + codex.retryAfterSeconds * 1000).toISOString()
+          : null,
+      source: "http",
+      cliHome: codex.cliHome,
+      updatedAt: codex.updatedAt ?? new Date().toISOString(),
+    };
+  }
+  if (!codex) return null;
+  const result = reading(
+    "codex",
+    [codex.primary, codex.secondary]
+      .filter(present)
+      .filter(
+        (window) => Number.isFinite(window.window_minutes) && Number.isFinite(window.used_percent),
+      )
+      .map((window) =>
+        bucket(
+          String(window.window_minutes),
+          window.window_minutes,
+          window.used_percent,
+          window.resets_at,
+          codexWindowLabel(window.window_minutes),
+        ),
+      ),
+  );
+  return result
+    ? {
+        ...result,
+        status: codex.code === "rate_limited" ? "error" : result.status,
+        label:
+          codex.code === "rate_limited" ? "Refresh failed — showing cached data" : result.label,
+        rowState:
+          codex.code === "rate_limited" ? "error" : result.buckets.length ? "usage" : "empty",
+        statusLabel:
+          codex.code === "rate_limited" ? "Refresh failed — showing cached data" : undefined,
+        stale: codex.code === "rate_limited",
+        retryAt:
+          codex.retryAt ??
+          (typeof codex.retryAfterSeconds === "number"
+            ? new Date(Date.now() + codex.retryAfterSeconds * 1000).toISOString()
+            : null),
+        source: codex.code === "rate_limited" ? "cache" : (codex.source ?? "credential"),
+        cliHome: codex.cliHome,
+        updatedAt: codex.updatedAt ?? new Date().toISOString(),
+        planType: codex.planType,
+        planLabel: usagePlanLabel(codex.planType),
+      }
+    : null;
+}
+
+export async function readCodexUsageForAccount(
+  execFn: ExecFn,
+  accountId: string,
+): Promise<UsageReading | null> {
+  try {
+    const result = await execFn("sh", ["-c", CODEX_USAGE_REQUEST, "codex-usage", accountId], {
+      timeout: USAGE__CHECK_SCRIPT_TIMEOUT_MS,
+    });
+    return result.code === 0 ? parseCodexUsage(result.stdout) : null;
+  } catch {
+    return null;
+  }
+}
+
+function claudeUsageNotice(
+  code: string | undefined,
+  hasCachedWindows: boolean,
+): string | undefined {
+  switch (code) {
+    case "expired":
+      return "Run Claude Code to renew its expired access token.";
+    case "sign_in":
+      return "not signed in";
+    case "scope":
+      return "This Claude login does not allow reading usage.";
+    case "limited":
+      return hasCachedWindows
+        ? "Refresh failed — showing cached data"
+        : "Claude usage is rate limited right now.";
+    case "api_key":
+      return "Usage unavailable";
+    case "unavailable":
+      return hasCachedWindows
+        ? "Refresh failed — showing cached data"
+        : "Claude usage could not be checked.";
+    default:
+      return undefined;
+  }
+}
+
+function parseClaudeUsage(text: string): UsageReading | null {
+  const claude = json<ClaudeSnapshot>(text);
+  if (!claude) return null;
+  const live = parseClaudeStatusLine(claude.live);
+  const readingFromClaude = live
+    ? { ...live, buckets: [...live.buckets, ...apiExtras(claude.api)] }
+    : fromApiSnapshot(claude.api);
+  const hasCachedWindows = Boolean(readingFromClaude?.buckets.length);
+
+  const temporaryFailure = claude.code === "limited" || claude.code === "unavailable";
+  const useLive = hasCachedWindows && live && temporaryFailure;
+  const notice = useLive ? undefined : claudeUsageNotice(claude.code, hasCachedWindows);
+  return notice
+    ? {
+        provider: "claude",
+        status: claude.code === "api_key" || claude.code === "sign_in" ? "unavailable" : "error",
+        label: notice,
+        buckets:
+          claude.code === "expired" || claude.code === "sign_in"
+            ? []
+            : (readingFromClaude?.buckets ?? []),
+        rowState:
+          claude.code === "sign_in"
+            ? "sign-in"
+            : claude.code === "api_key"
+              ? "unavailable"
+              : "error",
+        statusLabel:
+          claude.code === "expired"
+            ? "Updates when Claude runs"
+            : claude.code === "scope"
+              ? "Missing required scope"
+              : notice,
+        recovery:
+          claude.code === "expired"
+            ? "Run Claude Code to renew its expired access token."
+            : undefined,
+        stale: temporaryFailure && hasCachedWindows,
+        retryAt: claude.retryAt,
+        source: claude.source ?? "credential",
+        credentialSource: claude.credentialSource,
+        cliHome: claude.cliHome,
+        updatedAt: claude.updatedAt ?? new Date().toISOString(),
+        planType: claude.planType,
+        planLabel: usagePlanLabel(claude.planType),
+        extraUsage: extraUsage(claude.api),
+      }
+    : readingFromClaude
+      ? {
+          ...readingFromClaude,
+          rowState: readingFromClaude.buckets.length ? "usage" : "empty",
+          retryAt: claude.retryAt,
+          source: claude.source ?? "credential",
+          credentialSource: claude.credentialSource,
+          cliHome: claude.cliHome,
+          updatedAt: claude.updatedAt ?? new Date().toISOString(),
+          planType: claude.planType,
+          planLabel: usagePlanLabel(claude.planType),
+          extraUsage: extraUsage(claude.api),
+        }
+      : null;
+}
+
 export async function checkLocalUsage(
   execFn: ExecFn,
   installed: Set<string> | null = null,
+  force = false,
 ): Promise<UsageReading[]> {
   const [c, x, o] = await Promise.all(
     [
-      ["claude", CLAUDE],
+      ["claude", claudeScript(force)],
       ["codex", CODEX],
       ["opencode", OPENCODE],
     ].map(([name, script]) => (!installed || installed.has(name) ? sh(execFn, script) : "")),
   );
-  const claude = json<ClaudeSnapshot>(c);
-  const codex = json<CodexSnapshot>(x);
-  const live = parseClaudeStatusLine(claude?.live);
-  const claudeReading = live
-    ? { ...live, buckets: [...live.buckets, ...apiExtras(claude?.api)] }
-    : fromApiSnapshot(claude?.api);
   const [tokens, resetAt, fresh] = o.split("|").map(Number);
   const opencode: UsageReading | null =
     Number.isFinite(tokens) && Number.isFinite(resetAt)
@@ -273,24 +628,6 @@ export async function checkLocalUsage(
           resetTime: new Date(resetAt * 1000).toISOString(),
         }
       : null;
-  const out = [
-    claudeReading,
-    codex &&
-      reading(
-        "codex",
-        [codex.primary, codex.secondary]
-          .filter(present)
-          .map((w) =>
-            bucket(
-              String(w.window_minutes),
-              w.window_minutes,
-              w.used_percent,
-              w.resets_at,
-              codexWindowLabel(w.window_minutes),
-            ),
-          ),
-      ),
-    opencode,
-  ];
-  return out.filter(present).map((r) => ({ ...r, detail: true }));
+  const out = [parseClaudeUsage(c), parseCodexUsage(x), opencode];
+  return out.filter(present).map((r) => ({ ...r, detail: r.status === "ok" }));
 }

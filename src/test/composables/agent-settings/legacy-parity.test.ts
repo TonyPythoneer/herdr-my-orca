@@ -6,6 +6,7 @@ import {
   settingsReturnPage,
   settingsSidebarPlan,
 } from "../../../../src/composables/agent-settings/agent-settings-route.js";
+import { SIDEBAR__WIDTH_PX } from "../../../../src/config/ui-settings/agent-settings/sidebar.js";
 import { closePlan } from "../../../../src/services/tabs/close-plan.js";
 import { SidebarVisibilityController } from "../../../../src/composables/sidebar-visibility/sidebar-visibility-controller.js";
 import {
@@ -67,7 +68,7 @@ test("a sidebar with a null width counts as collapsed, and a null remembered wid
       busy: false,
       wide: 259,
     }),
-    { flag: { px: 259, hidden: true }, show: false, resize: 76 },
+    { flag: { px: 259, hidden: true }, show: false, resize: SIDEBAR__WIDTH_PX },
   );
   assert.equal(
     settingsSidebarPlan({
@@ -117,7 +118,7 @@ test("a sidebar with a null width counts as collapsed, and a null remembered wid
       wide: 259,
       zoom: 0,
     }),
-    { flag: { px: 259, hidden: true }, show: false, resize: 0 },
+    { flag: { px: 259, hidden: true }, show: false, resize: 1 },
   );
   assert.deepEqual(
     settingsSidebarPlan({
@@ -153,7 +154,7 @@ test("a sidebar with a null width counts as collapsed, and a null remembered wid
       busy: false,
       wide: 259,
     }),
-    { flag: { px: 259 }, show: false, resize: 76 },
+    { flag: { px: 259 }, show: false, resize: SIDEBAR__WIDTH_PX },
   );
   assert.deepEqual(
     settingsSidebarPlan({
@@ -163,7 +164,7 @@ test("a sidebar with a null width counts as collapsed, and a null remembered wid
       busy: false,
       wide: 259,
     }),
-    { flag: { px: 259, hidden: true }, show: false, resize: 76 },
+    { flag: { px: 259, hidden: true }, show: false, resize: SIDEBAR__WIDTH_PX },
   );
 });
 

@@ -14,6 +14,7 @@ export type Workspace = {
   named?: boolean;
   active?: boolean;
 };
+type WorkspaceLocation = Pick<Workspace, "folder" | "machine">;
 export type Worktree = { path: string; branch?: string | null };
 type Checkout = { path: unknown; branch?: string | null };
 export type GitInfo = {
@@ -82,11 +83,11 @@ export function parseWorktreeList(output: string): Worktree[] {
   return out;
 }
 
-export function place(s: Workspace | null | undefined, _ps: unknown[] = []): unknown {
+export function place(s: WorkspaceLocation | null | undefined, _ps: unknown[] = []): unknown {
   return s?.folder ?? null;
 }
 
-export const where = (s: Workspace | null | undefined, ps: unknown[] = []): string =>
+export const where = (s: WorkspaceLocation | null | undefined, ps: unknown[] = []): string =>
   JSON.stringify([s?.machine ?? null, place(s, ps)]);
 
 export function groupSpaceIds(
@@ -130,7 +131,7 @@ export function forgetProject(
 
 export function pruneGitCache(
   cache: Record<string, GitInfo | null | undefined>,
-  spaces: Workspace[],
+  spaces: WorkspaceLocation[],
   checked: Record<string, unknown> = {},
 ): void {
   const active = new Set(spaces.map((s) => where(s)));
@@ -169,6 +170,28 @@ export function foldKey({ w, g }: PlanRow): string {
   return g?.repo ?? `space:${w.id}`;
 }
 
+type GroupSection = readonly [label: string, match: (row: PlanRow) => boolean];
+const prStateOf = (row: PlanRow): string => {
+  const pr = row.g?.pr as { state?: unknown } | null | undefined;
+  return String(pr?.state ?? "").toLowerCase();
+};
+
+const GROUP_SECTIONS: Record<string, readonly GroupSection[]> = {
+  "workspace-status": [
+    ["Blocked", (row) => row.w.status === "blocked"],
+    ["Working", (row) => row.w.status === "working"],
+    ["Done", (row) => row.w.status === "done"],
+    ["Idle", (row) => row.w.status === "idle"],
+  ],
+  "pr-status": [
+    ["Open", (row) => prStateOf(row) === "open"],
+    ["Draft", (row) => prStateOf(row) === "draft"],
+    ["Merged", (row) => prStateOf(row) === "merged"],
+    ["Closed", (row) => prStateOf(row) === "closed"],
+    ["No pull request", (row) => !prStateOf(row)],
+  ],
+};
+
 export function planRenderRows(
   rows: PlanRow[],
   groupBy: string,
@@ -191,18 +214,11 @@ export function planRenderRows(
   ].filter((m) => hosts.has(m) || repairing.has(m));
   const result: RowDescriptor[] = [];
   const addRows = (indices: number[]): void => {
-    if (groupBy !== "workspace-status") {
-      indices.forEach((index, position) => result.push({ kind: "row", index, position }));
-      return;
-    }
-    for (const [status, label] of [
-      ["blocked", "Blocked"],
-      ["working", "Working"],
-      ["done", "Done"],
-      ["idle", "Idle"],
-    ] as const) {
-      const group = indices.filter((index) => rows[index].w.status === status);
-      if (group.length) result.push({ kind: "status", label, count: group.length });
+    const sections = GROUP_SECTIONS[groupBy] ?? ([["", () => true]] as ReadonlyArray<GroupSection>);
+    for (const [label, match] of sections) {
+      const group = indices.filter((index) => match(rows[index]));
+      if (!group.length) continue;
+      if (label) result.push({ kind: "status", label, count: group.length });
       group.forEach((index, position) => result.push({ kind: "row", index, position }));
     }
   };
@@ -245,6 +261,20 @@ export const otherTabCount = (row: PlanRow, agents: AgentInfo[]): number =>
 
 export function recentOf(r: PlanRow): number {
   return Math.max(0, ...(r.w.tabs ?? []).map((tab) => tab.changed_at ?? 0));
+}
+
+export function workspaceActivityAge(group: readonly Workspace[], now: number): string {
+  const stamp = Math.max(0, ...group.map((w) => recentOf({ w })));
+  if (stamp === 0) return "";
+  const minutes = Math.floor((now - stamp) / 60_000);
+  if (minutes < 1) return "now";
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  return hours < 24 ? `${hours}h` : `${Math.floor(hours / 24)}d`;
+}
+
+export function isDiscoveredWorktree(row: PlanRow): boolean {
+  return row.unopened === true && row.g?.linked === true;
 }
 
 export function optionTitle(r: PlanRow): string | undefined {

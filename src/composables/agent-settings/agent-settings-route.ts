@@ -8,8 +8,7 @@ import {
   TAB_BAR__SETTINGS_BUTTON_WIDTH_PX,
   TAB_BAR__SIDEBAR_MIN_OPEN_PX,
 } from "../../config/ui-settings/header/tab-bar.js";
-
-export const SETTINGS_SIDEBAR_PX = 76;
+import { SIDEBAR__WIDTH_PX } from "../../config/ui-settings/agent-settings/sidebar.js";
 
 export type SettingsSpace = { tabs?: unknown[] } | null | undefined;
 
@@ -105,7 +104,7 @@ export function settingsSidebarPlan({
 }: SidebarPlanInput): SidebarPlan | null {
   if (busy) return null;
   if (!open) return prior == null ? null : collapsedPlan(prior);
-  const narrow = Math.round(SETTINGS_SIDEBAR_PX * zoom);
+  const narrow = Math.max(1, Math.round(SIDEBAR__WIDTH_PX * zoom));
   const collapsed = isCollapsed(sidebar);
   const flag = openedFlag(prior, sidebar, collapsed, wide);
   const resize = resizeTo(sidebar, flag, collapsed, narrow);

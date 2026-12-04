@@ -26,7 +26,13 @@ type OverlaySpec = {
   at: unknown;
   props: Record<string, unknown>;
 };
-type SpaceRow = { id: string; active: boolean; folder?: string; machine: string | null };
+type SpaceRow = {
+  id: string;
+  active: boolean;
+  folder?: string;
+  machine: string | null;
+  tabs?: unknown[];
+};
 type Globals = typeof globalThis & {
   __herdrShared?: (key: string) => unknown;
   __herdrSetShared?: (key: string, value: unknown) => void;
@@ -437,16 +443,18 @@ test("local runs come from programs.json only for agents with a valid override",
   assert.deepEqual(await withLocalProgramRuns(null), []);
 });
 
-test("New Terminal opens a tab in the active space, in its folder when it has one", () => {
+test("New Terminal opens a tab in the active space, in its folder when it has one, and moves it last", () => {
   const menu = new NewTabMenu();
   menu.createRows()[0].run?.();
-  spaceList = [{ id: "t", active: true, folder: "", machine: null }];
+  spaceList = [{ id: "t", active: true, folder: "", machine: null, tabs: [{}, {}, {}] }];
   menu.createRows()[0].run?.();
   spaceList = [];
   menu.createRows()[0].run?.();
   assert.deepEqual(runs, [
     ["tab.new", { space: "s", folder: "/repo" }],
+    ["tab.move", { index: 1 }],
     ["tab.new", { space: "t" }],
+    ["tab.move", { index: 4 }],
     ["tab.new", {}],
   ]);
 });
@@ -951,7 +959,10 @@ test("typing in the search box filters the list and resets the highlight, and En
   assert.equal(menu.modelSelection.state.filter, "Gem");
   assert.equal(menu.at, 0);
   submit({}, cx);
-  assert.deepEqual(runs, [["tab.new", { space: "s", folder: "/repo" }]]);
+  assert.deepEqual(runs, [
+    ["tab.new", { space: "s", folder: "/repo" }],
+    ["tab.move", { index: 1 }],
+  ]);
 });
 
 test("a configured FreeBuff agent is listed without an installed flag, and an unconfigured one still appears", () => {

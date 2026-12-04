@@ -4,6 +4,7 @@ export const HERDR__COMMAND_ID = {
   layoutHide: "layout.hide",
   layoutResize: "layout.resize",
   tabNew: "tab.new",
+  tabMove: "tab.move",
   tabRename: "tab.rename",
   spaceNew: "space.new",
   spaceSelect: "space.select",

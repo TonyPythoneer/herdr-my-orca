@@ -101,6 +101,31 @@
       "source": "src/declarative-ui/definitions/bottom-navigation/native-bottom-navigation.ts"
     },
     {
+      "mod": "MOD__BOTTOM_ATTENTION_ID",
+      "file": "main.js",
+      "source": "src/declarative-ui/definitions/bottom-attention/native-bottom-attention.ts"
+    },
+    {
+      "mod": "MOD__BOTTOM_KEEP_AWAKE_ID",
+      "file": "main.js",
+      "source": "src/declarative-ui/definitions/bottom-keep-awake/native-bottom-keep-awake.ts"
+    },
+    {
+      "mod": "MOD__BOTTOM_RESOURCE_MANAGER_ID",
+      "file": "main.js",
+      "source": "src/declarative-ui/definitions/bottom-resource-manager/native-bottom-resource-manager.ts"
+    },
+    {
+      "mod": "MOD__BOTTOM_FLOATING_WORKSPACE_ID",
+      "file": "main.js",
+      "source": "src/declarative-ui/definitions/bottom-floating-workspace/native-bottom-floating-workspace.ts"
+    },
+    {
+      "mod": "MOD__BOTTOM_WORKSPACE_CLEANUP_ID",
+      "file": "main.js",
+      "source": "src/declarative-ui/definitions/bottom-workspace-cleanup/native-bottom-workspace-cleanup.ts"
+    },
+    {
       "mod": "MOD__AGENT_SETTINGS_ID",
       "file": "main.js",
       "source": "src/declarative-ui/definitions/agent-settings/native-agent-settings.ts"

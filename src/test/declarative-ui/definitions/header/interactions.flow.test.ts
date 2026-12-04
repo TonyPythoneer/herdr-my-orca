@@ -420,7 +420,10 @@ test("commands open a tab in the active space and the toggles are counted for th
     commands: ["new-tab", "toggle-sidebar", "toggle-panel", "toggle-sidebar", "other"],
   });
   await assert.rejects(w.loop?.fn(w.hcx) as Promise<unknown>, (error) => error === END);
-  assert.deepEqual(w.runLog(), [["tab.new", { space: "s1", folder: "/proj" }]]);
+  assert.deepEqual(w.runLog(), [
+    ["tab.new", { space: "s1", folder: "/proj" }],
+    ["tab.move", { index: 4 }],
+  ]);
   assert.equal(w.view.wantToggle, 2);
   assert.equal(w.view.wantRightSidebarToggle, 1);
   assert.equal(notified(w, "handler"), 3);
@@ -675,7 +678,7 @@ test("a tab's hover, middle click, right click, close and collapse buttons act o
         tabs: [tab("a", { active: true, zoomed: true }), tab("b", { settled: true })],
       },
     ],
-    panes: [pane("p1", "a", { zoomed: true }), pane("p2", "b")],
+    panes: [pane("p1", "a", { zoomed: true, focused: true, terminal: "t1y9" }), pane("p2", "b")],
   });
   const slot = (id: string) => tabItemOf(w.render(), `header--tab-${id}`);
   handler(slot("b"), "on_hover")(true, w.hcx);
@@ -693,7 +696,7 @@ test("a tab's hover, middle click, right click, close and collapse buttons act o
     ["run", "tab.close", { id: "a" }],
   ]);
   w.log.length = 0;
-  mouse(w, slot("a"), "on_mouse_down", "right");
+  mouse(w, slot("b"), "on_mouse_down", "right");
   assert.deepEqual(w.log, [
     ["stop", "handler"],
     [
@@ -702,7 +705,7 @@ test("a tab's hover, middle click, right click, close and collapse buttons act o
         mod: `${APP_PREFIX}-context-menu`,
         kind: "popup",
         width: 272,
-        props: { tab: "tab", target: { id: "a", space: "s1" } },
+        props: { tab: "tab", target: { id: "b", space: "s1", replyTerminal: "t1y9" } },
       },
     ],
   ]);

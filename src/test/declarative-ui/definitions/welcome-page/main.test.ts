@@ -65,6 +65,7 @@ vi.mock("herdr", () => ({
   },
   spaces: () => state.spaces,
   keys: () => state.keys,
+  shared: () => undefined,
 }));
 
 import WelcomePage from "../../../../declarative-ui/definitions/welcome-page/native-welcome-page";
@@ -112,7 +113,7 @@ function callback(node: Node, name: string): Handler {
   return state.handlers[index];
 }
 
-it("add project runs space.new and create workspace opens the new menu", () => {
+it("Add project opens the project admission menu and Create workspace opens the new menu", () => {
   assert.deepEqual(
     [WELCOME_PAGE__ADD_PROJECT_BUTTON_ID, WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID],
     ["welcome-page--add-project-button", "welcome-page--create-workspace-button"],
@@ -122,7 +123,17 @@ it("add project runs space.new and create workspace opens the new menu", () => {
   callback(byId(tree, WELCOME_PAGE__ADD_PROJECT_BUTTON_ID), "on_click")();
   callback(byId(tree, WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID), "on_click")();
   assert.deepEqual(state.calls, [
-    ["run", "space.new"],
+    [
+      "open",
+      {
+        mod: `${APP_PREFIX}-workspace-settings`,
+        kind: "popup",
+        width: 240,
+        height: 120,
+        at: "pointer",
+        props: { addProjectMenu: true },
+      },
+    ],
     ["open", { mod: `${APP_PREFIX}-new-tab-menu`, kind: "popup", frame: "none", width: 288 }],
   ]);
 });

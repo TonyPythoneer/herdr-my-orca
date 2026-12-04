@@ -16,6 +16,7 @@ import { v_flex, h_flex } from "gpui-base";
 import { run, props, closeOverlay, theme, setShared } from "herdr";
 import { DialogButton } from "../../native/dialog-button.js";
 import { themeColor } from "../../extensions/theme-color.js";
+import { CONFIRM_DIALOG__DESCRIPTION_ID } from "../../../config/definitions/ui-ids/confirm-dialog-ids.js";
 import {
   CONFIRM_DIALOG__RADIUS_PX,
   CONFIRM_DIALOG__HEADER_TITLE_TEXT_SIZE_PX,
@@ -94,7 +95,13 @@ function dialogHeader(t: ConfirmTheme, title: string): Element {
 }
 
 function dialogDescription(t: ConfirmTheme, detail: string): Element {
-  return div().flex_1().min_h(0).overflow_y_scrollbar().text_color(t.muted).child(detail);
+  return div()
+    .id(CONFIRM_DIALOG__DESCRIPTION_ID)
+    .flex_1()
+    .min_h(0)
+    .overflow_y_scrollbar()
+    .text_color(t.muted)
+    .child(detail);
 }
 
 export function confirmButton(

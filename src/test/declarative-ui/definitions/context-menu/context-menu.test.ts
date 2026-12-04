@@ -48,22 +48,10 @@ it("worktreeRows builds the repo and linked rows in order", () => {
 
 it("moveTabRows builds one row per direction in fixed order", () => {
   assert.deepEqual(moveTabRows(tg("t1")), [
-    [
-      "Move Tab to Split Right",
-      CONTEXT_MENU__COMMAND_ID.moveTabSplit,
-      { id: "t1", direction: "right" },
-    ],
-    [
-      "Move Tab to Split Left",
-      CONTEXT_MENU__COMMAND_ID.moveTabSplit,
-      { id: "t1", direction: "left" },
-    ],
-    [
-      "Move Tab to Split Down",
-      CONTEXT_MENU__COMMAND_ID.moveTabSplit,
-      { id: "t1", direction: "down" },
-    ],
-    ["Move Tab to Split Up", CONTEXT_MENU__COMMAND_ID.moveTabSplit, { id: "t1", direction: "up" }],
+    ["Right", CONTEXT_MENU__COMMAND_ID.moveTabSplit, { id: "t1", direction: "right" }],
+    ["Left", CONTEXT_MENU__COMMAND_ID.moveTabSplit, { id: "t1", direction: "left" }],
+    ["Down", CONTEXT_MENU__COMMAND_ID.moveTabSplit, { id: "t1", direction: "down" }],
+    ["Up", CONTEXT_MENU__COMMAND_ID.moveTabSplit, { id: "t1", direction: "up" }],
   ]);
   assert.deepEqual(moveTabRows(tg("nope"))[0][2], { id: "nope", direction: "right" });
 });
@@ -89,12 +77,14 @@ it("paneBreak splits between split, swap, zoom, title and clear groups", () => {
   assert.ok(!paneBreak(plain, split));
 });
 
-it("tabBreak breaks on settle, unpin, close split and title change", () => {
+it("tabBreak breaks on settle, unpin and close split", () => {
   assert.ok(tabBreak(row("Pin Tab", CONTEXT_MENU__COMMAND_ID.tabSettle)));
   assert.ok(tabBreak(row("Unpin Tab", CONTEXT_MENU__COMMAND_ID.tabUnsettle)));
   assert.ok(tabBreak(row("Close split pane", CONTEXT_MENU__COMMAND_ID.closeSplitPanes)));
-  assert.ok(tabBreak([CONTEXT_MENU__ACTION_LABEL.changeTitle, "something", {}] as Row));
-  assert.ok(!tabBreak(row("Copy Tab ID", CONTEXT_MENU__COMMAND_ID.copyTabId)));
+  assert.ok(!tabBreak(row("Copy HC Send Command", CONTEXT_MENU__COMMAND_ID.copyHcSend)));
+  assert.ok(
+    !tabBreak(row("Copy HC Send + Reply Commands", CONTEXT_MENU__COMMAND_ID.copyHcSendReply)),
+  );
 });
 
 it("spaceBreak breaks around worktree runs and on terminal, unread and forget rows", () => {

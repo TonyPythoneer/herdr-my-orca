@@ -307,7 +307,7 @@ it("rejects a reintroduced src/mods directory", () => {
 });
 
 it("rejects generic architecture directories under src and accepts semantic owners", () => {
-  for (const generic of ["shared", "common", "helpers", "utils", "features", "containers", "misc"])
+  for (const generic of ["shared", "common", "helpers", "utils", "containers", "misc"])
     assert.deepEqual(errorsFor([[`src/services/${generic}/x.ts`, "export {};"]]), [
       `generic-architecture-directory: src/services/${generic}/x.ts`,
     ]);
@@ -380,4 +380,62 @@ it("rejects generic directories at any depth and the src/mods directory itself",
     "mods-directory-reintroduced: src/mods",
   ]);
   assert.deepEqual(errorsFor([["src/declarative-ui/definitions/utilsx/x.ts", "export {};"]]), []);
+});
+
+it("treats feature ownership as a source layer with one-way dependencies", () => {
+  assert.deepEqual(errorsFor([["src/features/search/search.ts", "export {}; "]]), []);
+  for (const path of [
+    "src/services/features/search.ts",
+    "src/features/search/features/worker.ts",
+    "src/declarative-ui/definitions/search/features/view.ts",
+  ])
+    assert.deepEqual(errorsFor([[path, "export {}; "]]), [
+      `generic-architecture-directory: ${path}`,
+    ]);
+
+  assert.deepEqual(
+    errorsFor([
+      [
+        "src/declarative-ui/definitions/file-explorer.ts",
+        'import { Search } from "../../features/file-explorer/search.js";',
+      ],
+      [
+        "src/features/file-explorer/search.ts",
+        'import { parse } from "../../services/search-parser.js"; import { div } from "gpui-kit"; export const Search = parse(div);',
+      ],
+      ["src/services/search-parser.ts", "export const parse = (value: unknown) => value;"],
+    ]),
+    [],
+  );
+
+  assert.ok(
+    ruleErrors(
+      [
+        ["src/services/search.ts", 'import { Search } from "../features/search/search.js";'],
+        ["src/features/search/search.ts", "export const Search = 1;"],
+      ],
+      "services-import-features",
+    ).length,
+  );
+  assert.ok(
+    ruleErrors(
+      [
+        [
+          "src/features/search/view.ts",
+          'import { view } from "../../declarative-ui/definitions/view.js";',
+        ],
+        ["src/declarative-ui/definitions/view.ts", "export const view = 1;"],
+      ],
+      "features-import-components",
+    ).length,
+  );
+  assert.ok(
+    ruleErrors(
+      [
+        ["src/features/search/view.ts", 'import { state } from "../workspace/state.js";'],
+        ["src/features/workspace/state.ts", "export const state = 1;"],
+      ],
+      "features-import-features",
+    ).length,
+  );
 });

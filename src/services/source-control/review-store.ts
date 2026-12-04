@@ -25,7 +25,8 @@ export function reviewKey(repo: string, branch: string): string {
 
 export function isReviewFresh(entry: ReviewEntry | null | undefined, now = Date.now()): boolean {
   if (!entry || typeof entry.at !== "number") return false;
-  if (entry.data && entry.data.title === undefined) return false;
+  if (entry.data && (entry.data.title === undefined || entry.data.checksStatus === undefined))
+    return false;
   const ttl = entry.data
     ? PULL_REQUEST__FOUND_CACHE_TTL_MS
     : PULL_REQUEST__NO_REVIEW_REFRESH_INTERVAL_MS;

@@ -85,6 +85,7 @@ it("knownSources returns mod files and shared helper sources", () => {
   const sources = knownSources(index);
   assert.ok(Array.isArray(sources));
   assert.ok(sources.length > 0);
+  assert.ok(sources.includes("src/features/file-explorer/search/search.ts"));
 });
 
 it("references finds lines containing a needle in indexed sources", () => {
@@ -118,6 +119,17 @@ it("sourceImpact reports canonical owners, tests, and delivery outputs", () => {
   assert.ok(result.delivery.includes(`mods/${APP_PREFIX}-agent-launch-options/main.js`));
   assert.ok(Array.isArray(result.imports));
   assert.ok(Array.isArray(result.unresolved));
+});
+
+it("sourceImpact resolves feature owners with their focused tests and direct config", () => {
+  const result = sourceImpact(index, "src/features/file-explorer/search/search.ts");
+  assert.ok(result);
+  assert.equal(result.file, "src/features/file-explorer/search/search.ts");
+  assert.ok(result.owners.includes(`${APP_PREFIX}-files`));
+  assert.ok(result.tests.includes("src/features/file-explorer/search/search.test.ts"));
+  assert.deepEqual(result.config, [
+    "FILES__SEARCH_DEBOUNCE_MS (src/config/system-settings/files-policy.ts:7)",
+  ]);
 });
 
 it("cmdFind throws when no term is given", () => {
@@ -162,7 +174,7 @@ it("cmdWhere reports no match for unknown term", () => {
   assert.ok(logged.length > 0, "expected console.log output");
 });
 
-it("cmdWhere resolves a component to its semantic owner and mirrored tests", () => {
+it("cmdWhere resolves a component to its semantic owner and related tests", () => {
   captureLog();
   cmdWhere(index, { _: ["Menu"] });
   releaseLog();
@@ -174,7 +186,7 @@ it("cmdWhere resolves a component to its semantic owner and mirrored tests", () 
   assert.match(output, new RegExp(`owner:\\s+${APP_PREFIX}-context-menu`));
   assert.match(
     output,
-    /tests:.*test\/declarative-ui\/definitions\/context-menu\/context-menu\.test\.ts/,
+    /tests:.*test\/declarative-ui\/definitions\/context-menu\/behavior\.test\.ts/,
   );
 });
 

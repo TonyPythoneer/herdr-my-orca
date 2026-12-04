@@ -6,17 +6,8 @@ import {
   PORTS__OVERLAY_SHARED_KEY,
   PORTS__SCAN_SHARED_KEY,
 } from "../../config/system-settings/ports.js";
-import {
-  BOTTOM_PORTS__PANEL_BAR_HEIGHT_PX,
-  BOTTOM_PORTS__PANEL_EMPTY_HEIGHT_PX,
-  BOTTOM_PORTS__PANEL_GROUP_HEIGHT_PX,
-  BOTTOM_PORTS__PANEL_HEADER_HEIGHT_PX,
-  BOTTOM_PORTS__PANEL_MARGIN_PX,
-  BOTTOM_PORTS__PANEL_MAX_BODY_HEIGHT_PX,
-  BOTTOM_PORTS__PANEL_ROW_HEIGHT_PX,
-  BOTTOM_PORTS__PANEL_WIDTH_PX,
-} from "../../config/ui-settings/bottom-ports-layout.js";
 import { copyText } from "../desktop/clip.js";
+import { projectRuntimeSnapshot, readUserProjects } from "../projects/project-catalog.js";
 
 const HTTPS_PORTS = new Set([443, 8443]);
 const HTTP_PORTS = new Set([80, 3000, 3001, 4200, 5000, 5173, 5174, 8000, 8080, 8888]);
@@ -297,44 +288,6 @@ export function sections(ports: readonly Port[] | null | undefined): PortSection
   };
 }
 
-export function panelHeight(view: PortSections | null | undefined, externalOpen: boolean): number {
-  const groups = view?.groups ?? [];
-  const external = view?.external ?? [];
-  const body =
-    groups.reduce(
-      (height, group) =>
-        height +
-        BOTTOM_PORTS__PANEL_GROUP_HEIGHT_PX +
-        group.ports.length * BOTTOM_PORTS__PANEL_ROW_HEIGHT_PX,
-      0,
-    ) +
-    (groups.length === 0 ? BOTTOM_PORTS__PANEL_EMPTY_HEIGHT_PX : 0) +
-    BOTTOM_PORTS__PANEL_GROUP_HEIGHT_PX +
-    (externalOpen ? external.length * BOTTOM_PORTS__PANEL_ROW_HEIGHT_PX : 0);
-  return (
-    BOTTOM_PORTS__PANEL_HEADER_HEIGHT_PX + Math.min(body, BOTTOM_PORTS__PANEL_MAX_BODY_HEIGHT_PX)
-  );
-}
-
-export function panelAt(
-  viewportWidth: number,
-  viewportHeight: number,
-  height: number,
-): { x: number; y: number } {
-  return {
-    x: Math.max(
-      BOTTOM_PORTS__PANEL_MARGIN_PX,
-      Math.round(viewportWidth - BOTTOM_PORTS__PANEL_WIDTH_PX - BOTTOM_PORTS__PANEL_MARGIN_PX),
-    ),
-    y: Math.max(
-      BOTTOM_PORTS__PANEL_MARGIN_PX,
-      Math.round(
-        viewportHeight - BOTTOM_PORTS__PANEL_BAR_HEIGHT_PX - BOTTOM_PORTS__PANEL_MARGIN_PX - height,
-      ),
-    ),
-  };
-}
-
 type ScanCache = { at: number; ports: Port[] };
 type ClipboardContext = Parameters<typeof copyText>[1];
 
@@ -342,14 +295,35 @@ export const messageOf = (error: unknown): unknown =>
   (error as { message?: unknown } | null)?.message;
 
 export const canStopPort = (port: Port): boolean =>
-  port.kind === KIND.workspace && Boolean(port.pid) && port.processName !== "Electron";
+  port.kind === KIND.workspace &&
+  Boolean(port.owner?.spaceId) &&
+  Boolean(port.pid) &&
+  port.processName !== "Electron";
+
+function stillOwnsWorkspacePort(port: Port, current: readonly Port[]): boolean {
+  return current.some(
+    (listener) =>
+      listener.id === port.id &&
+      listener.pid === port.pid &&
+      listener.port === port.port &&
+      listener.processName === port.processName &&
+      listener.kind === KIND.workspace &&
+      listener.owner?.spaceId === port.owner?.spaceId,
+  );
+}
 
 export const portsSignature = (ports: readonly Port[]): string =>
   ports.map((port) => `${port.id}:${port.kind}`).join("|");
 
 export async function scanPorts(): Promise<Port[]> {
   const { listeners, cwds } = await scanListeningProcesses();
-  return buildPorts(listeners, cwds, knownSpaces(spaces(), panes()));
+  const runtime = projectRuntimeSnapshot(readUserProjects(), spaces(), panes());
+  return buildPorts(listeners, cwds, knownSpaces(runtime.spaces, runtime.panes));
+}
+
+export function lastScannedPorts(): Port[] {
+  const saved = shared(PORTS__SCAN_SHARED_KEY) as ScanCache | null | undefined;
+  return saved?.ports ?? [];
 }
 
 export function cachedPorts(now: number): Port[] | null {
@@ -394,6 +368,25 @@ export function copyPortAddress(port: Port, cx: ClipboardContext): void {
 
 export async function stopPortProcess(port: Port): Promise<boolean> {
   if (!canStopPort(port)) return false;
+  try {
+    const current = await scanPorts();
+    const stillOwned = stillOwnsWorkspacePort(port, current);
+    if (!stillOwned) {
+      notify({
+        title: `Could not stop :${port.port}`,
+        body: "The process no longer owns this workspace port.",
+        level: "warning",
+      });
+      return false;
+    }
+  } catch (error: unknown) {
+    notify({
+      title: `Could not stop :${port.port}`,
+      body: String(messageOf(error) ?? error ?? "Could not verify the port owner."),
+      level: "warning",
+    });
+    return false;
+  }
   try {
     const result = await exec("/bin/kill", ["-TERM", String(port.pid)]);
     if (result.code !== 0)

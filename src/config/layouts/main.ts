@@ -1,5 +1,17 @@
+import { BOTTOM_STATUS_BAR__HEIGHT_PX } from "../ui-settings/bottom-status-bar-layout.js";
+import {
+  LEFT_SIDEBAR__DEFAULT_WIDTH_PX,
+  LEFT_SIDEBAR__MAX_WIDTH_PX,
+} from "../ui-settings/sidebar-projects-layout.js";
+import { SIDEBAR__WIDTH_PX } from "../ui-settings/agent-settings/sidebar.js";
 import { APP_PREFIX } from "../definitions/app.js";
 import * as MOD_IDS from "../definitions/mod-ids.js";
+import {
+  BOTTOM_BAR__FILL,
+  BOTTOM_BAR__LEFT_REGION,
+  BOTTOM_BAR__RIGHT_REGION,
+  type BottomBarSlot,
+} from "./bottom-bar-regions.js";
 
 export const MAIN_LAYOUT_FILE_NAME = APP_PREFIX;
 
@@ -60,10 +72,11 @@ export const MAIN_LAYOUT = {
                   id: "left-sidebar",
                   type: "column",
                   size: {
-                    px: 280,
+                    px: LEFT_SIDEBAR__DEFAULT_WIDTH_PX,
                   },
-                  min: 0,
-                  max: 500,
+
+                  min: SIDEBAR__WIDTH_PX,
+                  max: LEFT_SIDEBAR__MAX_WIDTH_PX,
                   background: "surface",
                   resizable: false,
                   children: [
@@ -173,6 +186,7 @@ export const MAIN_LAYOUT = {
           },
           min: 0,
           max: 900,
+          background: "surface",
           children: [
             {
               id: "right-sidebar-header",
@@ -264,43 +278,30 @@ export const MAIN_LAYOUT = {
       id: "bottom-bar",
       type: "row",
       size: {
-        px: 20,
+        px: BOTTOM_STATUS_BAR__HEIGHT_PX,
       },
       gap: 0,
       resizable: false,
+
       children: [
+        ...BOTTOM_BAR__LEFT_REGION.map(fittedSlot),
         {
-          id: "bottom-navigation",
+          id: BOTTOM_BAR__FILL.id,
           type: "block",
-          size: {
-            weight: 1,
-          },
-          min: 121,
-          content: {
-            mod: MOD_IDS.MOD__BOTTOM_NAVIGATION_ID,
-          },
+          size: { weight: 1 },
+          content: { mod: BOTTOM_BAR__FILL.mod },
         },
-        {
-          id: "bottom-status-bar",
-          type: "block",
-          size: {
-            weight: 12,
-          },
-          content: {
-            mod: MOD_IDS.MOD__BOTTOM_STATUS_BAR_ID,
-          },
-        },
-        {
-          id: "bottom-ports",
-          type: "block",
-          size: {
-            px: 46,
-          },
-          content: {
-            mod: MOD_IDS.MOD__STATUS_PORTS_ID,
-          },
-        },
+        ...[...BOTTOM_BAR__RIGHT_REGION].reverse().map(fittedSlot),
       ],
     },
   ],
 } as const;
+
+function fittedSlot(slot: BottomBarSlot) {
+  return {
+    id: slot.id,
+    type: "block",
+    size: { px: slot.px },
+    content: { mod: slot.mod },
+  } as const;
+}

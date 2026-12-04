@@ -1,1 +1,7 @@
 export const PROJECT__AVATAR_FETCH_MAX_SECONDS = 10;
+export const PROJECTS__NESTED_REPO_SCAN_MAX_DEPTH_COUNT = 3;
+export const PROJECTS__NESTED_REPO_SCAN_MAX_REPOS_COUNT = 100;
+export const PROJECTS__NESTED_REPO_SCAN_TIMEOUT_MS = 15_000;
+export const PROJECTS__NESTED_REPO_GIT_PROBE_TIMEOUT_MS = 1_000;
+export const PROJECTS__CATALOG_SHARED_KEY = "projects.catalog.v1";
+export const PROJECTS__GIT_SCOPE_KEY = "projects.git-scope.v1";

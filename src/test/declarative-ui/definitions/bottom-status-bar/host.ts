@@ -29,8 +29,10 @@ export type TestPane = {
 export type TestKey = { section: string; keys: string; action: string };
 export type HostWorld = {
   checking: boolean;
+  windowActive: boolean;
   theme: Record<string, string>;
   settings: Record<string, unknown>;
+  props: Record<string, unknown> | null;
   keys: TestKey[];
   panes: TestPane[];
   spaces: TestSpace[];
@@ -39,6 +41,7 @@ export type HostWorld = {
   onRun: ((command: string, args: Record<string, unknown> | undefined) => void) | null;
   notices: Record<string, unknown>[];
   machines: { name: string | null; layout: string }[];
+  layout: unknown;
   updates: unknown;
   knownAgents: () => Promise<{ installed: boolean; run: string[] }[]>;
   exec: (command: string, args: string[], options?: unknown) => Promise<ExecResult>;
@@ -50,6 +53,7 @@ export type HostWorld = {
 };
 
 const THEME: Record<string, string> = {
+  background: "#121212",
   surface: "#171717",
   border: "#222222",
   raised: "#333333",
@@ -71,8 +75,11 @@ const fallbackCwd = async (): Promise<ExecResult> => {
 
 export const world: HostWorld = {
   checking: false,
+  windowActive: true,
   theme: THEME,
   settings: {},
+  props: null,
+  layout: null,
   keys: [],
   panes: [],
   spaces: [],
@@ -96,8 +103,11 @@ export const world: HostWorld = {
 export function resetHost(next: Partial<HostWorld> = {}): HostWorld {
   Object.assign(world, {
     checking: false,
+    windowActive: true,
     theme: THEME,
     settings: {},
+    props: null,
+    layout: null,
     keys: [],
     panes: [],
     spaces: [],
@@ -139,23 +149,29 @@ export function treeOf(value: unknown): string {
   return JSON.stringify(tree);
 }
 
-export function gpuiKit() {
+export function gpuiKit(extensions: Record<string, unknown> = {}) {
   return {
     View: class View {},
+    PathBuilder: { fill: () => recordedElement("path-builder") },
     div: () => recordedElement("div"),
     svg: (path: string) => recordedElement("svg", path),
     image: (path: string) => recordedElement("image", path),
+    ...extensions,
   };
 }
 
-export function gpuiBase() {
+export function gpuiBase(extensions: Record<string, unknown> = {}) {
   return {
+    Button: { new: (id: string) => recordedElement("button").id(id) },
+    Popover: { new: (id: string) => recordedElement("Popover").id(id) },
+    HoverCard: { new: (id: string) => recordedElement("HoverCard").id(id) },
     h_flex: () => recordedElement("h_flex"),
     v_flex: () => recordedElement("v_flex"),
+    ...extensions,
   };
 }
 
-export function herdr() {
+export function herdr(extensions: Record<string, unknown> = {}) {
   return {
     appHome: () => "/app",
     checking: () => world.checking,
@@ -172,6 +188,15 @@ export function herdr() {
       return "notification-test";
     },
     panes: () => world.panes,
+    props: () => world.props,
+    closeOverlay: (id: string) => {
+      world.runs.push(["closeOverlay", { id }]);
+      return null;
+    },
+    openOverlay: (spec: Record<string, unknown>) => {
+      world.runs.push(["openOverlay", spec]);
+      return "usage-overlay";
+    },
     readTextFile: (path: string) => world.readText(path),
     run: (command: string, args?: Record<string, unknown>) => {
       world.runs.push([command, args]);
@@ -182,15 +207,19 @@ export function herdr() {
       world.shared[key] = value;
       return null;
     },
+
+    layout: () => world.layout,
     settings: () => world.settings,
     shared: (key: string) => world.shared[key],
     spaces: () => world.spaces,
     theme: () => world.theme,
     updates: () => world.updates,
+    window: () => ({ platform: "macos", active: world.windowActive }),
     watchFolder: (path: string) => {
       const watch = world.watch(path);
       return "cancel" in watch ? watch : Object.assign(watch, { cancel: () => undefined });
     },
+    ...extensions,
   };
 }
 
