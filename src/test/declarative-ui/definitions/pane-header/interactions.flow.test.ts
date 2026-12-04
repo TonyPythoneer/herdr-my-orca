@@ -246,9 +246,9 @@ it("agent logo icons preserve source, size, tint and full-color rendering", asyn
     [null, null],
     [{ report: { app: "codex" } }, null],
     [{ report: { app: "codex" }, program }, "svg", "mine.svg"],
-    [{ report: { app: "omp" } }, "image", `mods/${APP_PREFIX}-assets/omp.svg`],
-    [{ report: { app: "gemini" } }, "image", `mods/${APP_PREFIX}-assets/gemini.png`],
-    [{ report: { app: "aider" } }, "svg", `mods/${APP_PREFIX}-assets/aider.svg`],
+    [{ report: { app: "omp" } }, "image", `mods/${APP_PREFIX}/assets/omp.svg`],
+    [{ report: { app: "gemini" } }, "image", `mods/${APP_PREFIX}/assets/gemini.png`],
+    [{ report: { app: "aider" } }, "svg", `mods/${APP_PREFIX}/assets/aider.svg`],
     [{ program }, "svg", "mine.svg"],
     [{ program: { ...program, tint: false } }, "image", "mine.svg"],
   ];

@@ -46,7 +46,7 @@ describe("selection UI builders", () => {
     expect(calls.find(([name]) => name === "bg")?.[1]).toEqual([theme.accent]);
     expect(calls.find(([name]) => name === "child")?.[1][0]).toMatchObject({
       name: "svg",
-      args: [`mods/${APP_PREFIX}-assets/check.svg`],
+      args: [`mods/${APP_PREFIX}/assets/check.svg`],
     });
   });
 

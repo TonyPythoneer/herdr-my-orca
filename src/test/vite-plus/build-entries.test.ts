@@ -57,7 +57,7 @@ it("rejects unknown mods, traversal file paths and non-TypeScript sources", () =
 
 it("groups every registered UI role in one core output and keeps the helper", () => {
   expect(loadBuildEntries().map(({ mod, file }) => [mod, file])).toEqual([
-    ["MOD__AGENT_LAUNCH_OPTIONS_ID", "pi-provider.js"],
+    ["MOD__CORE_ID", "pi-provider.js"],
     ["MOD__CORE_ID", "main.js"],
   ]);
   expect(() => loadBuildEntries(fixture([row]))).toThrow(

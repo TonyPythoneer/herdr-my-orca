@@ -710,7 +710,9 @@ export function relatedTests(root: string, file: string | undefined, needles: st
 
 export async function buildIndex(root: string): Promise<LinkedIndex> {
   const entries = loadSourceEntries(root);
-  const core = entries.find((candidate) => candidate.mod === "MOD__CORE_ID");
+  const core = entries.find(
+    (candidate) => candidate.mod === "MOD__CORE_ID" && candidate.file === "main.js",
+  );
   const logical = entries.filter((entry) => entry !== core);
   const files = sourceFiles(root);
   const graph = sourceGraph(root, files);
@@ -874,7 +876,9 @@ export function canonicalModEntry(
     (candidate) => candidate.source === source && candidate.output.startsWith(`mods/${mod.name}/`),
   );
   if (!entry) return;
-  const core = entries.find((candidate) => candidate.mod === "MOD__CORE_ID");
+  const core = entries.find(
+    (candidate) => candidate.mod === "MOD__CORE_ID" && candidate.file === "main.js",
+  );
   return { source, output: deliveredOutput(entry, core?.output) };
 }
 

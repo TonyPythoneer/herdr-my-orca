@@ -6,7 +6,7 @@
       "source": "src/declarative-ui/definitions/agent-launch/native-agent-launch-options.ts"
     },
     {
-      "mod": "MOD__AGENT_LAUNCH_OPTIONS_ID",
+      "mod": "MOD__CORE_ID",
       "file": "pi-provider.js",
       "source": "src/services/model-providers/pi-provider.ts"
     },

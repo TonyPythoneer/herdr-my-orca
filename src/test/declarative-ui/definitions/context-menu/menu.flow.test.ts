@@ -117,7 +117,7 @@ it("context rows keep command-specific icons and separators", () => {
     for (const [label, icon, separator] of descriptions) {
       assert.equal(
         icons[rows.findIndex((row) => row[0] === label)],
-        `mods/${APP_PREFIX}-assets/` + icon,
+        `mods/${APP_PREFIX}/assets/` + icon,
         label,
       );
       if (separator) assert.ok(breaks.includes(label), label);
