@@ -328,7 +328,7 @@ it.each([
       replyTerminal === "t1y9",
     );
     const copied: unknown[] = [];
-    host.onCopy = (text) => copied.push(text);
+    host.onCopy = (text, cx) => copied.push({ text, cx });
     host.onHc = async (args) => {
       assert.deepEqual(args, ["get", "term", "--json"]);
       return { code: metadata ? 0 : 1, stdout: JSON.stringify(metadata) };
@@ -338,7 +338,7 @@ it.each([
       contextOf({}),
     );
     await flush();
-    assert.deepEqual(copied, [expected]);
+    assert.deepEqual(copied, [{ text: expected, cx: undefined }]);
   },
 );
 
