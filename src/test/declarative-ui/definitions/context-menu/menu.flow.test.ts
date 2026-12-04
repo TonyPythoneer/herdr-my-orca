@@ -295,7 +295,8 @@ it.each([
       status: { app: "pi" },
       foreground: { argv: ["pi", "--provider", "herdr", "--model", "kilo-auto/free"] },
     },
-    expected: 'Send: herdr-core send term "<message>"\n󰆍pi•󰚩 herdr/kilo-auto/free',
+    expected: 'Send: herdr-core send term "<message>"',
+    usesMetadata: false,
   },
   {
     replyTerminal: "t1y9",
@@ -306,16 +307,18 @@ it.each([
     },
     expected:
       'Send: herdr-core send term "<message>"\nReply: herdr-core send t1y9 "<reply>"\n󰆍codex•󰚩 gpt-6.2-sol•󰉿high',
+    usesMetadata: true,
   },
   {
     replyTerminal: "term",
     label: "Copy HC Send Command",
     metadata: null,
     expected: 'Send: herdr-core send term "<message>"',
+    usesMetadata: false,
   },
 ])(
   "copies $label with the available HC metadata (reply $replyTerminal)",
-  async ({ replyTerminal, label, metadata, expected }) => {
+  async ({ replyTerminal, label, metadata, expected, usesMetadata }) => {
     const { menu } = fixture("tab");
     const props = { tab: "tab", target: { id: "a", replyTerminal } };
     host.props = props;
@@ -328,8 +331,10 @@ it.each([
       replyTerminal === "t1y9",
     );
     const copied: unknown[] = [];
+    const hcCalls: unknown[][] = [];
     host.onCopy = (text, cx) => copied.push({ text, cx });
     host.onHc = async (args) => {
+      hcCalls.push(args);
       assert.deepEqual(args, ["get", "term", "--json"]);
       return { code: metadata ? 0 : 1, stdout: JSON.stringify(metadata) };
     };
@@ -337,8 +342,20 @@ it.each([
       rows.find((row) => row[0] === label),
       contextOf({}),
     );
+    if (!usesMetadata) {
+      assert.equal(copied.length, 1);
+      assert.equal((copied[0] as { text: string }).text, expected);
+      assert.ok((copied[0] as { cx: unknown }).cx);
+    }
     await flush();
-    assert.deepEqual(copied, [{ text: expected, cx: undefined }]);
+    assert.deepEqual(
+      copied.map((copy) => ({
+        text: (copy as { text: string }).text,
+        hasContext: Boolean((copy as { cx: unknown }).cx),
+      })),
+      [{ text: expected, hasContext: !usesMetadata }],
+    );
+    assert.equal(hcCalls.length, Number(usesMetadata));
   },
 );
 

@@ -131,6 +131,7 @@ import {
   writeTerminalInput,
   zoomPane,
   hcCommands,
+  hcSendCommand,
 } from "../../../services/terminals/terminal-context-menu-actions.js";
 
 type MenuTheme = {
@@ -485,8 +486,12 @@ function copyId(args: RowArgs | undefined, { cx }: ActionContext): void {
   copyText(args!.id, cx);
 }
 
-function copyHcCommands(args: RowArgs | undefined): void {
+function copyHcCommands(args: RowArgs | undefined, { cx, command }: ActionContext): void {
   if (!args?.terminal) return;
+  if (command === CONTEXT_MENU__COMMAND_ID.copyHcSend) {
+    copyText(hcSendCommand(args.terminal), cx);
+    return;
+  }
   void hcCommands(args.terminal, args.replyTerminal).then((text) => copyText(text));
 }
 
