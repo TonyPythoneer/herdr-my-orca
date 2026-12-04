@@ -432,7 +432,7 @@ export default class AgentManager extends View {
   }
 
   cache(): void {
-    writeAgentInventoryCache(this.agents);
+    if (this.agents) writeAgentInventoryCache(this.agents);
   }
 
   applyPrograms(text: string | null | undefined): boolean {

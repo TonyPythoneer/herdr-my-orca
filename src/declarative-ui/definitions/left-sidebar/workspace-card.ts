@@ -570,101 +570,106 @@ function cardText(
     );
 }
 
-export function workspaceCard(
+function workspaceCardData(
   owner: SidebarCardOwner,
   row: PlanRow & { pos: number; activity?: boolean },
   t: SidebarTheme,
   ps: PaneInfo[],
   mine: AgentInfo[],
-): NativeElement {
-  const { w, g, also, unopened, pos } = row;
-  const group = [w, ...(also ?? []).map((a) => a.w)];
-  const on = group.some((s) => s.active);
+) {
+  const { w, g, also, unopened } = row;
+  const group = [w, ...(also ?? []).map((item) => item.w)];
   const branch = g?.branch ?? w.branch ?? null;
-  const status = rolledUpStatus(group);
-  const tabs = new Set(group.flatMap((s) => (s.tabs ?? []).map((tab) => tab.id)));
+  const tabs = new Set(group.flatMap((space) => (space.tabs ?? []).map((tab) => tab.id)));
   const sleeping =
     Boolean(unopened) ||
     (tabs.size > 0 &&
       mine.length === 0 &&
       !ps.some((pane) => tabs.has(pane.tab) && pane.terminal !== null));
-
   const text = {
     title: cardTitle(w, branch, owner.reviewOf(g)),
     age: workspaceActivityAge(group, Date.now()),
     sleeping,
-    ports: lastScannedPorts().filter((port) => group.some((s) => s.id === port.owner?.spaceId)),
+    ports: lastScannedPorts().filter((port) =>
+      group.some((space) => space.id === port.owner?.spaceId),
+    ),
     metaText: g ? null : base(place(w, ps)),
     metaMono: !g,
-
     others: otherTabs({ w, also }, mine),
     mine,
     agentBlockOf: () => workspaceAgentList(owner, { w, also }, mine, t),
   };
-
-  const { surfaceOffset, cardContentIndent } = cardGeometry(g);
   const pressed = owner.pressedWorkspaceId;
-  const isPressed = pressed === w.id && owner.dropTargetWorkspaceId !== w.id;
-  const isDrop = pressed !== null && owner.dropTargetWorkspaceId === w.id && pressed !== w.id;
+  const geometry = cardGeometry(g);
+  return {
+    w,
+    g,
+    unopened,
+    group,
+    branch,
+    status: rolledUpStatus(group),
+    sleeping,
+    text,
+    surfaceOffset: geometry.surfaceOffset,
+    cardContentIndent: geometry.cardContentIndent,
+    isActive: group.some((space) => space.active),
+    isPressed: pressed === w.id && owner.dropTargetWorkspaceId !== w.id,
+    isDrop: pressed !== null && owner.dropTargetWorkspaceId === w.id && pressed !== w.id,
+  };
+}
 
-  const trigger = stop(
-    owner,
-    t,
-    `${SIDEBAR_PROJECTS__SPACE_ID_PREFIX}${w.id}`,
-    v_flex()
-      .relative()
-      .id(`${SIDEBAR_PROJECTS__SPACE_ID_PREFIX}${w.id}`)
-      .ml(WORKTREE_CARD__SURFACE_MARGIN_PX + surfaceOffset)
-      .mr(WORKTREE_CARD__SURFACE_MARGIN_PX)
-      .pr(WORKSPACE_CARD__TRAILING_PADDING_PX)
-      .min_h(WORKSPACE_CARD__QUIET_ROW_HEIGHT_PX)
-      .py(5)
-      .mb(WORKSPACE_CARD__ROW_GAP_PX)
-      .justify_center()
-      .flex_none()
-      .rounded(WORKSPACE_CARD__CORNER_RADIUS_PX)
-      .border_1()
-      .border_color("#00000000")
-      .role("button")
-      .accessibility_label(w.name ?? "Workspace")
+type WorkspaceCardData = ReturnType<typeof workspaceCardData>;
 
-      .when(on, (el) =>
-        el.bg(fadeColor(t.foreground, 0.11)).border_color(fadeColor(t.foreground, 0.28)),
-      )
-      .when(!on, (el) => el.hover((style) => style.bg(t.hover)))
+function workspaceCardContent(
+  owner: SidebarCardOwner,
+  row: PlanRow & { pos: number; activity?: boolean },
+  t: SidebarTheme,
+  data: WorkspaceCardData,
+): NativeElement {
+  const icon = data.sleeping ? PRODUCT_ASSET__MOON_SVG : PRODUCT_ASSET__GIT_BRANCH_HEADER_SVG;
+  return h_flex()
+    .w_full()
+    .min_w(0)
+    .items_start()
+    .gap(2)
+    .pl(getEdgeAlignedWorktreeCardPaddingLeft(data.cardContentIndent, false))
+    .child(
+      workspaceStatusIndicatorColumn(owner, data.w, t, data.sleeping ? null : data.status, icon),
+    )
+    .child(cardText(owner, row, t, data.text));
+}
 
-      .when(isPressed, (el) => el.opacity(0.5))
-      .when(isDrop, (el) => el.child(dropIndicator(owner, pos ?? 0)))
-      .when(row.activity === true, (el) => el.on_click(() => activateCard(w, g, unopened)))
-      .when(row.activity !== true, (el) =>
-        el
-          .on_mouse_down("left", () => pressCard(owner, w, unopened))
-          .on_mouse_move((_e, cx) => dragOverCard(owner, w, cx))
-          .on_mouse_up("left", (e, cx) => releaseCard(owner, row, e, cx)),
-      )
-      .on_mouse_down("right", () => owner.menu(w, g))
+function workspaceCardInteractions(
+  owner: SidebarCardOwner,
+  row: PlanRow & { pos: number; activity?: boolean },
+  t: SidebarTheme,
+  data: WorkspaceCardData,
+  trigger: NativeElement,
+): NativeElement {
+  const { w, g, unopened } = data;
+  return trigger
+    .when(data.isActive, (element) =>
+      element.bg(fadeColor(t.foreground, 0.11)).border_color(fadeColor(t.foreground, 0.28)),
+    )
+    .when(!data.isActive, (element) => element.hover((style) => style.bg(t.hover)))
+    .when(data.isPressed, (element) => element.opacity(0.5))
+    .when(data.isDrop, (element) => element.child(dropIndicator(owner, row.pos ?? 0)))
+    .when(row.activity === true, (element) => element.on_click(() => activateCard(w, g, unopened)))
+    .when(row.activity !== true, (element) =>
+      element
+        .on_mouse_down("left", () => pressCard(owner, w, unopened))
+        .on_mouse_move((_event, cx) => dragOverCard(owner, w, cx))
+        .on_mouse_up("left", (event, cx) => releaseCard(owner, row, event, cx)),
+    );
+}
 
-      .child(
-        h_flex()
-          .w_full()
-          .min_w(0)
-          .items_start()
-          .gap(2)
-          .pl(getEdgeAlignedWorktreeCardPaddingLeft(cardContentIndent, false))
-          .child(
-            workspaceStatusIndicatorColumn(
-              owner,
-              w,
-              t,
-              sleeping ? null : status,
-              sleeping ? PRODUCT_ASSET__MOON_SVG : PRODUCT_ASSET__GIT_BRANCH_HEADER_SVG,
-            ),
-          )
-          .child(cardText(owner, row, t, text)),
-      ),
-
-    { radius: WORKSPACE_CARD__CORNER_RADIUS_PX, enter: () => activateCard(w, g, unopened) },
-  );
+function workspaceCardDetails(
+  owner: SidebarCardOwner,
+  t: SidebarTheme,
+  data: WorkspaceCardData,
+  trigger: NativeElement,
+): NativeElement {
+  const { w, g, branch, text } = data;
   return workspaceDetailsHoverCard(
     trigger,
     {
@@ -677,6 +682,44 @@ export function workspaceCard(
       ports: text.ports,
     },
     t,
+  );
+}
+
+export function workspaceCard(
+  owner: SidebarCardOwner,
+  row: PlanRow & { pos: number; activity?: boolean },
+  t: SidebarTheme,
+  ps: PaneInfo[],
+  mine: AgentInfo[],
+): NativeElement {
+  const data = workspaceCardData(owner, row, t, ps, mine);
+  const trigger = v_flex()
+    .relative()
+    .id(SIDEBAR_PROJECTS__SPACE_ID_PREFIX + data.w.id)
+    .ml(WORKTREE_CARD__SURFACE_MARGIN_PX + data.surfaceOffset)
+    .mr(WORKTREE_CARD__SURFACE_MARGIN_PX)
+    .pr(WORKSPACE_CARD__TRAILING_PADDING_PX)
+    .min_h(WORKSPACE_CARD__QUIET_ROW_HEIGHT_PX)
+    .py(5)
+    .mb(WORKSPACE_CARD__ROW_GAP_PX)
+    .justify_center()
+    .flex_none()
+    .rounded(WORKSPACE_CARD__CORNER_RADIUS_PX)
+    .border_1()
+    .border_color("#00000000")
+    .role("button")
+    .accessibility_label(data.w.name ?? "Workspace")
+    .child(workspaceCardContent(owner, row, t, data));
+  const interactive = workspaceCardInteractions(owner, row, t, data, trigger);
+  const stopped = stop(owner, t, SIDEBAR_PROJECTS__SPACE_ID_PREFIX + data.w.id, interactive, {
+    radius: WORKSPACE_CARD__CORNER_RADIUS_PX,
+    enter: () => activateCard(data.w, data.g, data.unopened),
+  });
+  return workspaceCardDetails(
+    owner,
+    t,
+    data,
+    stopped.on_mouse_down("right", () => owner.menu(data.w, data.g)),
   );
 }
 

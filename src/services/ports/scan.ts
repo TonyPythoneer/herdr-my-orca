@@ -366,31 +366,30 @@ export function copyPortAddress(port: Port, cx: ClipboardContext): void {
   notify({ title: `Copied ${address}`, level: "success" });
 }
 
-export async function stopPortProcess(port: Port): Promise<boolean> {
-  if (!canStopPort(port)) return false;
+async function verifyPortOwnership(port: Port): Promise<boolean> {
   try {
     const current = await scanPorts();
-    const stillOwned = stillOwnsWorkspacePort(port, current);
-    if (!stillOwned) {
-      notify({
-        title: `Could not stop :${port.port}`,
-        body: "The process no longer owns this workspace port.",
-        level: "warning",
-      });
-      return false;
-    }
+    if (stillOwnsWorkspacePort(port, current)) return true;
+    notify({
+      title: `Could not stop :${port.port}`,
+      body: "The process no longer owns this workspace port.",
+      level: "warning",
+    });
   } catch (error: unknown) {
     notify({
       title: `Could not stop :${port.port}`,
       body: String(messageOf(error) ?? error ?? "Could not verify the port owner."),
       level: "warning",
     });
-    return false;
   }
+  return false;
+}
+
+async function sendPortStopSignal(port: Port): Promise<boolean> {
   try {
     const result = await exec("/bin/kill", ["-TERM", String(port.pid)]);
-    if (result.code !== 0)
-      throw new Error(result.stderr?.trim() || `kill exited with code ${result.code}.`);
+    if (result.code === 0) return true;
+    throw new Error(result.stderr?.trim() || `kill exited with code ${result.code}.`);
   } catch (error: unknown) {
     notify({
       title: `Could not stop :${port.port}`,
@@ -399,6 +398,9 @@ export async function stopPortProcess(port: Port): Promise<boolean> {
     });
     return false;
   }
+}
+
+async function reportPortStop(port: Port): Promise<void> {
   const listeners = await exec("lsof", LISTENING_PROCESS_ARGS)
     .then(parseListeningResult)
     .catch(() => null);
@@ -414,5 +416,12 @@ export async function stopPortProcess(port: Port): Promise<boolean> {
       level: "warning",
     });
   else notify({ title: `Listener stopped on :${port.port}`, level: "success" });
+}
+
+export async function stopPortProcess(port: Port): Promise<boolean> {
+  if (!canStopPort(port)) return false;
+  if (!(await verifyPortOwnership(port))) return false;
+  if (!(await sendPortStopSignal(port))) return false;
+  await reportPortStop(port);
   return true;
 }

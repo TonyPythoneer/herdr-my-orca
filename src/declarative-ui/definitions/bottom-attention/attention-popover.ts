@@ -62,6 +62,22 @@ const COPY = ATTENTION_COPY;
 export const FAILED_KEY = `${MOD__BOTTOM_ATTENTION_ID}.failed-cli-updates`;
 const isManualCommand = (value: string) =>
   /^(?:brew |npm |winget |https?:\/\/|[a-z][\w-]* update)/i.test(value);
+type CliUpdateState = "queued" | "updating" | "failed" | "manual";
+type CliUpdateRowOptions = {
+  offer: CliUpdate;
+  state: CliUpdateState | undefined;
+  name: string;
+  command: string | undefined;
+  action: NativeElement;
+  theme: ReturnType<typeof theme>;
+};
+type ClipboardContext = { write_to_clipboard(text: string): void; notify(): void };
+
+function updateButtonLabel(state: CliUpdateState | undefined): string {
+  if (state === "updating") return COPY.updating;
+  if (state === "failed") return COPY.tryAgain;
+  return COPY.update;
+}
 
 function outlineButton(t: ReturnType<typeof theme>) {
   return {
@@ -83,22 +99,24 @@ export function attentionLabel(count: number, attention: number): string {
       String(count),
     );
   }
-  const updates = (count === 1 ? COPY.updatesOne : COPY.updatesMany).replace(
+  const updateText = (count === 1 ? COPY.updatesOne : COPY.updatesMany).replace(
     "{{count}}",
     String(count),
   );
-  if (!attention) return updates;
+  if (!attention) return updateText;
   const suffix = (attention === 1 ? COPY.needsAttentionOne : COPY.needsAttentionMany).replace(
     "{{count}}",
     String(attention),
   );
-  return COPY.updatesWithAttention.replace("{{updates}}", updates).replace("{{attention}}", suffix);
+  return COPY.updatesWithAttention
+    .replace("{{updates}}", updateText)
+    .replace("{{attention}}", suffix);
 }
 
 export class CliUpdatesPopover {
   private active = true;
   private errors = new Map<CliUpdate["agent"], string>();
-  private states = new Map<CliUpdate["agent"], "queued" | "updating" | "failed" | "manual">();
+  private states = new Map<CliUpdate["agent"], CliUpdateState>();
   private commands = new Map<CliUpdate["agent"], string>();
   private copyStatus = "";
   private running: CliUpdate["agent"] | null = null;
@@ -215,25 +233,33 @@ export class CliUpdatesPopover {
       );
   }
 
-  private renderOffer(offer: CliUpdate): NativeElement {
-    const t = theme();
-    const state = this.states.get(offer.agent);
-    const name = usageProviderLabel(offer.agent);
-    const command = this.commands.get(offer.agent);
-    const actionLabel =
-      state === "updating" ? COPY.updating : state === "failed" ? COPY.tryAgain : COPY.update;
-    const action = DialogButton(
-      `${ATTENTION__CLI_UPDATE_BUTTON_ID_PREFIX}${offer.agent}`,
-      actionLabel,
-      {
-        ...outlineButton(t),
-        name: `${actionLabel} ${name}`,
-        disabled: state === "updating" || state === "queued",
-        onActivate: (_event, cx) => this.start(offer, cx as unknown as Cx),
-      },
-    );
+  private updateAction(
+    offer: CliUpdate,
+    state: ReturnType<typeof this.states.get>,
+    name: string,
+    t: ReturnType<typeof theme>,
+  ): NativeElement {
+    const label = updateButtonLabel(state);
+    return DialogButton(ATTENTION__CLI_UPDATE_BUTTON_ID_PREFIX + offer.agent, label, {
+      ...outlineButton(t),
+      name: label + " " + name,
+      disabled: state === "updating" || state === "queued",
+      onActivate: (_event, cx) => this.start(offer, cx as unknown as Cx),
+    });
+  }
+
+  private updateOfferRow({
+    offer,
+    state,
+    name,
+    command,
+    action,
+    theme: t,
+  }: CliUpdateRowOptions): NativeElement {
     const row = h_flex()
-      .when(state !== "failed", (el) => el.id(`${ATTENTION__UPDATE_ROW_ID_PREFIX}${offer.agent}`))
+      .when(state !== "failed", (element) =>
+        element.id(ATTENTION__UPDATE_ROW_ID_PREFIX + offer.agent),
+      )
       .h(AttentionUI.CLI_UPDATES_POPOVER__ROW_HEIGHT_PX)
       .pl(AttentionUI.CLI_UPDATES_POPOVER__ROW_START_PX)
       .pr(AttentionUI.CLI_UPDATES_POPOVER__ROW_END_PX)
@@ -254,78 +280,95 @@ export class CliUpdatesPopover {
           .text_size(RosterUI.USAGE_ROSTER__TITLE_SIZE_PX)
           .child(name),
       )
-      .child(
-        div()
-          .ml_auto()
-          .flex_none()
-          .max_w(AttentionUI.CLI_UPDATES_POPOVER__STATUS_MAX_WIDTH)
-          .truncate()
-          .text_size(RosterUI.USAGE_ROSTER__CAPTION_SIZE_PX)
-          .text_color(themeColor(t.muted))
-          .child(
-            COPY.versions
-              .replace("{{installed}}", offer.installed)
-              .replace("{{latest}}", offer.latest),
-          ),
+      .child(this.offerVersions(offer, t))
+      .when(state === "failed", (element) => element.child(this.failedOfferControl(offer)))
+      .when(state === "queued", (element) =>
+        element.child(div().text_size(11).text_color(themeColor(t.muted)).child(COPY.queued)),
       )
-      .when(state === "failed", (el) =>
-        el.child(
-          hoverTooltip(
-            div()
-              .id(`${ATTENTION__UPDATE_ROW_ID_PREFIX}${offer.agent}`)
-              .role("button")
-              .accessibility_label(COPY.failed)
-              .cursor_pointer()
-              .on_click(() => this.openFailure(offer))
-              .child(COPY.failed),
-            COPY.failedTooltip,
-          ),
-        ),
-      )
-      .when(state === "queued", (el) =>
-        el.child(div().text_size(11).text_color(themeColor(t.muted)).child(COPY.queued)),
-      )
-      .when(!command, (el) =>
-        el.child(state === "failed" ? hoverTooltip(action, COPY.failedTooltip) : action),
+      .when(!command, (element) =>
+        element.child(state === "failed" ? hoverTooltip(action, COPY.failedTooltip) : action),
       );
     if (!command) return row;
     return v_flex()
       .child(row)
+      .child(this.manualCommand(offer, command, t));
+  }
+
+  private offerVersions(offer: CliUpdate, t: ReturnType<typeof theme>): NativeElement {
+    return div()
+      .ml_auto()
+      .flex_none()
+      .max_w(AttentionUI.CLI_UPDATES_POPOVER__STATUS_MAX_WIDTH)
+      .truncate()
+      .text_size(RosterUI.USAGE_ROSTER__CAPTION_SIZE_PX)
+      .text_color(themeColor(t.muted))
       .child(
-        h_flex()
-          .pl(AttentionUI.CLI_UPDATES_POPOVER__ROW_START_PX)
-          .pr(AttentionUI.CLI_UPDATES_POPOVER__ROW_END_PX)
-          .pb(AttentionUI.CLI_UPDATES_POPOVER__BUTTON_PADDING_X_PX)
-          .items_center()
-          .gap(8)
-          .child(
-            div()
-              .flex_1()
-              .min_w(0)
-              .whitespace_normal()
-              .text_size(RosterUI.USAGE_ROSTER__CAPTION_SIZE_PX)
-              .text_color(themeColor(t.muted))
-              .child(`${COPY.manual} ${command}`),
-          )
-          .child(
-            DialogButton(
-              `${ATTENTION__CLI_UPDATE_BUTTON_ID_PREFIX}${offer.agent}`,
-              this.copyStatus || COPY.copy,
-              {
-                ...outlineButton(t),
-                onActivate: (_event, cx) => {
-                  try {
-                    cx.write_to_clipboard(command);
-                    this.copyStatus = COPY.copied;
-                  } catch {
-                    this.copyStatus = COPY.copyFailed;
-                  }
-                  cx.notify();
-                },
-              },
-            ),
-          ),
+        COPY.versions.replace("{{installed}}", offer.installed).replace("{{latest}}", offer.latest),
       );
+  }
+
+  private failedOfferControl(offer: CliUpdate): NativeElement {
+    return hoverTooltip(
+      div()
+        .id(ATTENTION__UPDATE_ROW_ID_PREFIX + offer.agent)
+        .role("button")
+        .accessibility_label(COPY.failed)
+        .cursor_pointer()
+        .on_click(() => this.openFailure(offer))
+        .child(COPY.failed),
+      COPY.failedTooltip,
+    );
+  }
+
+  private manualCommand(
+    offer: CliUpdate,
+    command: string,
+    t: ReturnType<typeof theme>,
+  ): NativeElement {
+    return h_flex()
+      .pl(AttentionUI.CLI_UPDATES_POPOVER__ROW_START_PX)
+      .pr(AttentionUI.CLI_UPDATES_POPOVER__ROW_END_PX)
+      .pb(AttentionUI.CLI_UPDATES_POPOVER__BUTTON_PADDING_X_PX)
+      .items_center()
+      .gap(8)
+      .child(
+        div()
+          .flex_1()
+          .min_w(0)
+          .whitespace_normal()
+          .text_size(RosterUI.USAGE_ROSTER__CAPTION_SIZE_PX)
+          .text_color(themeColor(t.muted))
+          .child(COPY.manual + " " + command),
+      )
+      .child(
+        DialogButton(
+          ATTENTION__CLI_UPDATE_BUTTON_ID_PREFIX + offer.agent,
+          this.copyStatus || COPY.copy,
+          {
+            ...outlineButton(t),
+            onActivate: (_event, cx) => this.copyManualCommand(command, cx),
+          },
+        ),
+      );
+  }
+
+  private copyManualCommand(command: string, cx: ClipboardContext): void {
+    try {
+      cx.write_to_clipboard(command);
+      this.copyStatus = COPY.copied;
+    } catch {
+      this.copyStatus = COPY.copyFailed;
+    }
+    cx.notify();
+  }
+
+  private renderOffer(offer: CliUpdate): NativeElement {
+    const t = theme();
+    const state = this.states.get(offer.agent);
+    const name = usageProviderLabel(offer.agent);
+    const command = this.commands.get(offer.agent);
+    const action = this.updateAction(offer, state, name, t);
+    return this.updateOfferRow({ offer, state, name, command, action, theme: t });
   }
 
   private sectionHeading(label: string, t: ReturnType<typeof theme>): NativeElement {
@@ -388,14 +431,70 @@ export class CliUpdatesPopover {
     return div();
   }
 
+  private offerSection(
+    offers: CliUpdate[],
+    appReady: string,
+    startable: CliUpdate[],
+    t: ReturnType<typeof theme>,
+  ): NativeElement {
+    return v_flex()
+      .p(AttentionUI.CLI_UPDATES_POPOVER__PADDING_PX)
+      .when(Boolean(appReady), (section) => section.border_t(1).border_color(themeColor(t.border)))
+      .child(
+        this.sectionHeading(COPY.clis, t).when(startable.length > 1, (heading) =>
+          heading.child(
+            DialogButton(ATTENTION__UPDATE_ALL_BUTTON_ID, COPY.updateAll, {
+              ...outlineButton(t),
+              onActivate: (_event, cx) =>
+                startable.forEach((offer) => this.start(offer, cx as unknown as Cx)),
+            }),
+          ),
+        ),
+      )
+      .children(offers.map((offer) => this.renderOffer(offer)));
+  }
+
+  private attentionPanel(
+    offers: CliUpdate[],
+    appReady: string,
+    startable: CliUpdate[],
+    height: number,
+    t: ReturnType<typeof theme>,
+  ): NativeElement {
+    const foreground = themeColor(t.foreground);
+    const empty = offers.length === 0 && !appReady;
+    const surface =
+      t.popover === "#171717" ? AttentionUI.CLI_UPDATES_POPOVER__DARK_BACKGROUND_COLOR : t.popover;
+    return v_flex()
+      .id(ATTENTION__LIST_ID)
+      .h(height)
+      .w_full()
+      .overflow_y_scrollbar()
+      .p(AttentionUI.CLI_UPDATES_POPOVER__PADDING_PX)
+      .bg(themeColor(surface))
+      .border_1()
+      .border_color(themeColor(t.border))
+      .rounded_md()
+      .text_color(foreground)
+      .font_normal()
+      .text_size(RosterUI.USAGE_ROSTER__TITLE_SIZE_PX)
+      .role("list")
+      .accessibility_label(COPY.popoverLabel)
+      .on_key_down((event) => {
+        if (event.key === "escape") closeOverlay(this.overlay);
+      })
+      .when(empty, (element) => element.child(this.sectionHeading(COPY.updating, t)))
+      .when(Boolean(appReady), (element) => element.child(this.renderAppUpdate(appReady, t)))
+      .when(offers.length > 0, (element) =>
+        element.child(this.offerSection(offers, appReady, startable, t)),
+      );
+  }
+
   render(): NativeElement {
     const offers = this.offers;
     const appReady = updates().app.ready;
     const empty = offers.length === 0 && !appReady;
     if (empty && !this.running) return this.dismissWhenEmpty();
-
-    const t = theme();
-    const foreground = themeColor(t.foreground);
     const startable = offers.filter((offer) => !this.states.has(offer.agent));
     const contentHeight =
       AttentionUI.CLI_UPDATES_POPOVER__PADDING_PX * 2 +
@@ -405,56 +504,10 @@ export class CliUpdatesPopover {
           AttentionUI.CLI_UPDATES_POPOVER__HEADER_HEIGHT_PX +
           offers.length * AttentionUI.CLI_UPDATES_POPOVER__ROW_HEIGHT_PX
         : 0);
-    const listHeight = Math.min(480, Math.max(64, contentHeight));
+    const height = Math.min(480, Math.max(64, contentHeight));
     return footerPanelFrame(
       this.overlay,
-      v_flex()
-        .id(ATTENTION__LIST_ID)
-        .h(listHeight)
-        .w_full()
-        .overflow_y_scrollbar()
-        .p(AttentionUI.CLI_UPDATES_POPOVER__PADDING_PX)
-        .bg(
-          themeColor(
-            t.popover === "#171717"
-              ? AttentionUI.CLI_UPDATES_POPOVER__DARK_BACKGROUND_COLOR
-              : t.popover,
-          ),
-        )
-        .border_1()
-        .border_color(themeColor(t.border))
-        .rounded_md()
-        .text_color(foreground)
-        .font_normal()
-        .text_size(RosterUI.USAGE_ROSTER__TITLE_SIZE_PX)
-        .role("list")
-        .accessibility_label(COPY.popoverLabel)
-        .on_key_down((event) => {
-          if (event.key === "escape") closeOverlay(this.overlay);
-        })
-        .when(empty, (el) => el.child(this.sectionHeading(COPY.updating, t)))
-        .when(Boolean(appReady), (el) => el.child(this.renderAppUpdate(appReady ?? "", t)))
-        .when(offers.length > 0, (el) =>
-          el.child(
-            v_flex()
-              .p(AttentionUI.CLI_UPDATES_POPOVER__PADDING_PX)
-              .when(Boolean(appReady), (section) =>
-                section.border_t(1).border_color(themeColor(t.border)),
-              )
-              .child(
-                this.sectionHeading(COPY.clis, t).when(startable.length > 1, (heading) =>
-                  heading.child(
-                    DialogButton(ATTENTION__UPDATE_ALL_BUTTON_ID, COPY.updateAll, {
-                      ...outlineButton(t),
-                      onActivate: (_event, cx) =>
-                        startable.forEach((offer) => this.start(offer, cx as unknown as Cx)),
-                    }),
-                  ),
-                ),
-              )
-              .children(offers.map((offer) => this.renderOffer(offer))),
-          ),
-        ),
+      this.attentionPanel(offers, appReady ?? "", startable, height, theme()),
     );
   }
 }

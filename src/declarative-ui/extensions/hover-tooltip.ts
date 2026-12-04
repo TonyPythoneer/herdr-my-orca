@@ -164,17 +164,50 @@ export function hoverTooltip(
 ): NativeElement {
   const side = options.side ?? "top";
   const align = options.align ?? "center";
-  const t = theme();
-  const isDark: unknown = t.is_dark;
-  const dark = isDark !== false;
-  const tooltipBackground = dark ? HOVER_TOOLTIP__DARK_BACKGROUND : HOVER_TOOLTIP__LIGHT_BACKGROUND;
-  const tooltipForeground = dark ? HOVER_TOOLTIP__DARK_FOREGROUND : HOVER_TOOLTIP__LIGHT_FOREGROUND;
-  const background = themeColor(options.surface ? t.surface : tooltipBackground);
-  const foreground = themeColor(options.surface ? t.foreground : tooltipForeground);
   const lines = typeof content === "string" ? [{ text: content }] : content;
   const caps = options.shortcut
     ? shortcutCaps(formatShortcut(options.shortcut, appWindow()?.platform === "macos"))
     : [];
+  const id = options.id ?? `${BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX}${tooltipId++}`;
+  const colors = tooltipColors(options);
+  return HoverCard.new(id)
+    .anchor(anchor(side, align))
+    .open_delay(HOVER_TOOLTIP__OPEN_DELAY_MS)
+    .close_delay(0)
+    .trigger(measuredTrigger(trigger, options))
+    .content(
+      options.open === false
+        ? div()
+        : popupContent(tooltipBox(lines, caps, options, colors), colors.background, id, options),
+    );
+}
+
+function tooltipColors(options: HoverTooltipOptions): {
+  theme: ReturnType<typeof theme>;
+  background: Color;
+  foreground: Color;
+} {
+  const t = theme();
+  const dark = (t.is_dark as unknown) !== false;
+  let backgroundValue: string | undefined = dark
+    ? HOVER_TOOLTIP__DARK_BACKGROUND
+    : HOVER_TOOLTIP__LIGHT_BACKGROUND;
+  let foregroundValue = dark ? HOVER_TOOLTIP__DARK_FOREGROUND : HOVER_TOOLTIP__LIGHT_FOREGROUND;
+  if (options.surface) {
+    backgroundValue = t.surface;
+    foregroundValue = t.foreground;
+  }
+  const background = themeColor(backgroundValue);
+  const foreground = themeColor(foregroundValue);
+  return { theme: t, background, foreground };
+}
+
+function tooltipBox(
+  lines: readonly HoverTooltipLine[],
+  caps: string[],
+  options: HoverTooltipOptions,
+  colors: ReturnType<typeof tooltipColors>,
+): NativeElement {
   const rows = lines.map((line) =>
     div()
       .when(Boolean(line.emphasis), (el) => el.font_semibold())
@@ -197,13 +230,15 @@ export function hoverTooltip(
           .child(key),
       ),
     );
-  const box = v_flex()
+  return v_flex()
     .px(HOVER_TOOLTIP__PADDING_X_PX)
     .py(HOVER_TOOLTIP__PADDING_Y_PX)
     .rounded(HOVER_TOOLTIP__RADIUS_PX)
-    .bg(background)
-    .when(options.surface === true, (el) => el.border_1().border_color(themeColor(t.border)))
-    .text_color(foreground)
+    .bg(colors.background)
+    .when(options.surface === true, (el) =>
+      el.border_1().border_color(themeColor(colors.theme.border)),
+    )
+    .text_color(colors.foreground)
     .text_size(HOVER_TOOLTIP__FONT_SIZE_PX)
     .whitespace_normal()
     .when(options.maxWidth !== undefined, (el) => el.max_w(options.maxWidth!))
@@ -218,23 +253,16 @@ export function hoverTooltip(
           ]
         : rows,
     );
+}
 
-  const id = options.id ?? `${BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX}${tooltipId++}`;
+function measuredTrigger(trigger: NativeElement, options: HoverTooltipOptions): NativeElement {
   const state = options.arrow;
-  const measuredTrigger =
-    state instanceof HoverTooltipArrow && options.open !== false
-      ? div()
-          .on_mouse_move(({ bounds: { x, width } }, cx) => {
-            if (state.trigger?.x === x && state.trigger.width === width) return;
-            state.trigger = { x, width };
-            cx.notify();
-          })
-          .child(trigger)
-      : trigger;
-  return HoverCard.new(id)
-    .anchor(anchor(side, align))
-    .open_delay(HOVER_TOOLTIP__OPEN_DELAY_MS)
-    .close_delay(0)
-    .trigger(measuredTrigger)
-    .content(options.open === false ? div() : popupContent(box, background, id, options));
+  if (!(state instanceof HoverTooltipArrow) || options.open === false) return trigger;
+  return div()
+    .on_mouse_move(({ bounds: { x, width } }, cx) => {
+      if (state.trigger?.x === x && state.trigger.width === width) return;
+      state.trigger = { x, width };
+      cx.notify();
+    })
+    .child(trigger);
 }

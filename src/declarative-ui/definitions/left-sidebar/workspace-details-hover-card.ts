@@ -136,7 +136,13 @@ function sectionHeading(label: string, icon: string, t: SidebarTheme): NativeEle
 }
 
 function reviewSection(
-  { id, title, repository, review, openReview }: Details,
+  {
+    id,
+    title,
+    repository,
+    review,
+    openReview,
+  }: Pick<Details, "id" | "title" | "repository" | "review" | "openReview">,
   t: SidebarTheme,
 ): NativeElement {
   if (!review) return div();
@@ -155,7 +161,13 @@ function reviewSection(
 }
 
 function reviewButton(
-  { id, title, repository, review, openReview }: Details & { review: Review },
+  {
+    id,
+    title,
+    repository,
+    review,
+    openReview,
+  }: Pick<Details, "id" | "title" | "repository" | "review" | "openReview"> & { review: Review },
   state: ReturnType<typeof reviewState>,
   checks: ReturnType<typeof checksStatus>,
   t: SidebarTheme,

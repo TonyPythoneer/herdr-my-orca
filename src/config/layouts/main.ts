@@ -270,7 +270,6 @@ export const MAIN_LAYOUT = {
               },
             },
           ],
-          background: "surface",
         },
       ],
     },

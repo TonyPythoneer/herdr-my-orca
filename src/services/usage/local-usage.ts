@@ -20,7 +20,7 @@ import {
 
 const EPOCH_MS_FLOOR = 1e10;
 
-const claudeScript = (force: boolean) => `
+const CLAUDE_SCRIPT = `
 claude_home="\${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 credential_source=credentials-file
 credentials=$(security find-generic-password -s "Claude Code-credentials" -w 2>/dev/null)
@@ -59,7 +59,7 @@ plan=$(printf '%s' "$credentials" | jq -r '.claudeAiOauth.subscriptionType | str
 plan_tier=$(printf '%s' "$credentials" | jq -r '.claudeAiOauth.rateLimitTier // empty' 2>/dev/null)
 case "$plan:$plan_tier" in max:*_max_20x*) plan=max_20x ;; max:*_max_5x*) plan=max_5x ;; esac
 if [ -n "$expires" ] && [ "$expires" -le "$now" ]; then status=expired; fi
-if [ "$status" = ok ] && { ${force ? "true" : `[ "$live" = "null" ] && { [ -z "$api" ] || [ -z "$(find "$c" -mmin -${USAGE__CLAUDE_OAUTH_CACHE_FRESH_MINUTES} 2>/dev/null)" ]; }`}; }; then
+if [ "$status" = ok ] && { __HERDR_FORCE_REFRESH__; }; then
   tmp=$(mktemp "$d/claude-oauth.XXXXXX") || exit 1
   headers=$(mktemp "$d/claude-headers.XXXXXX") || { rm -f "$tmp"; exit 1; }
   trap 'rm -f "$tmp" "$headers"' EXIT HUP INT TERM
@@ -96,6 +96,13 @@ jq -nc --argjson live "$live" --argjson api "\${api:-null}" --arg code "$status"
   --arg retry "$retry_at" --arg now "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
   '{live:$live,api:$api,code:$code,source:$source,credentialSource:$credentialSource,cliHome:$home,
     planType:($plan|if . == "" then null else . end),retryAt:($retry|if . == "" then null else (tonumber|todateiso8601) end),updatedAt:$now}'`;
+const claudeScript = (force: boolean): string =>
+  CLAUDE_SCRIPT.replace(
+    "__HERDR_FORCE_REFRESH__",
+    force
+      ? "true"
+      : `[ "$live" = "null" ] && { [ -z "$api" ] || [ -z "$(find "$c" -mmin -${USAGE__CLAUDE_OAUTH_CACHE_FRESH_MINUTES} 2>/dev/null)" ]; }`,
+  );
 const CODEX = `codex_home="\${CODEX_HOME:-$HOME/.codex}"
 updated=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 limited=$(${CODEX_USAGE_REQUEST} 2>/dev/null)
@@ -234,24 +241,25 @@ const bucket = (
     name: "",
     label,
     windowMinutes,
-    kind:
-      windowMinutes === USAGE__SESSION_WINDOW_MINUTES
-        ? "session"
-        : windowMinutes >= 43_200
-          ? "monthly"
-          : "weekly",
+    kind: usageWindowKind(windowMinutes),
     usedPercent: over ? 0 : clampUsedPercent(usedPercent),
     resetTime: at === null || over ? null : new Date(at * 1000).toISOString(),
     ...(over
       ? {
-          idleText:
-            windowMinutes >= USAGE__WEEKLY_WINDOW_MINUTES
-              ? `${windowMinutes / 1440}d`
-              : `${windowMinutes / 60}h`,
+          idleText: usageIdleLabel(windowMinutes),
         }
       : {}),
   };
 };
+
+const usageWindowKind = (minutes: number): UsageBucket["kind"] => {
+  if (minutes === USAGE__SESSION_WINDOW_MINUTES) return "session";
+  if (minutes >= 43_200) return "monthly";
+  return "weekly";
+};
+
+const usageIdleLabel = (minutes: number): string =>
+  minutes >= USAGE__WEEKLY_WINDOW_MINUTES ? `${minutes / 1440}d` : `${minutes / 60}h`;
 
 const reading = (provider: string, buckets: UsageBucket[]): UsageReading | null =>
   buckets.length ? { provider, status: "ok", label: "", buckets } : null;
@@ -340,35 +348,61 @@ function money(value: unknown, places = 2): number | null {
   return Number.isFinite(value.amount_minor) ? value.amount_minor / 10 ** exponent : null;
 }
 
+const usageAmount = (value: Record<string, unknown>, used: unknown): number | null => {
+  const legacy = typeof value.used_credits === "number";
+  if (!legacy) return money(used);
+  const places = value.decimal_places;
+  return money(value.used_credits, typeof places === "number" ? places : 2);
+};
+
+const usageLimit = (value: Record<string, unknown>, limit: unknown): number | null => {
+  const legacy = typeof value.used_credits === "number";
+  if (legacy) {
+    const places = value.decimal_places;
+    return money(value.monthly_limit, typeof places === "number" ? places : 2);
+  }
+  return money(isRecord(limit) && "money" in limit ? limit.money : limit);
+};
+
+const usagePercent = (
+  value: unknown,
+  spent: number | null,
+  limit: number | null,
+): number | null => {
+  if (typeof value === "number") return clampUsedPercent(value);
+  if (spent === null || limit === null || limit <= 0) return null;
+  return clampUsedPercent((spent / limit) * 100);
+};
+
+const usageCurrencyCode = (
+  used: unknown,
+  limit: unknown,
+  value: Record<string, unknown>,
+): string => {
+  if (isRecord(used) && typeof used.currency === "string") return used.currency;
+  if (isRecord(limit) && typeof limit.currency === "string") return limit.currency;
+  return typeof value.currency === "string" ? value.currency : "USD";
+};
+
 function extraUsage(api: ApiSnapshot | null | undefined): UsageReading["extraUsage"] {
   const value = field(api, "spend") ?? field(api, "extra_usage");
   if (!isRecord(value)) return null;
-  const used = field(value, "used");
-  const limit = field(value, "limit") ?? field(value, "cap");
-  const legacy = typeof field(value, "used_credits") === "number";
-  const places = field(value, "decimal_places");
-  const spent = legacy
-    ? money(field(value, "used_credits"), typeof places === "number" ? places : 2)
-    : money(used);
-  const spendLimit = legacy
-    ? money(field(value, "monthly_limit"), typeof places === "number" ? places : 2)
-    : money(isRecord(limit) && "money" in limit ? limit.money : limit);
-  const spentPercentValue = field(value, "percent") ?? field(value, "utilization");
+  const used = value.used;
+  const limit = value.limit ?? value.cap;
+  const spent = usageAmount(value, used);
+  const spendLimit = usageLimit(value, limit);
   if (spent === null && spendLimit === null) return null;
-  const spentPercent =
-    typeof spentPercentValue === "number"
-      ? clampUsedPercent(spentPercentValue)
-      : spent !== null && spendLimit !== null && spendLimit > 0
-        ? clampUsedPercent((spent / spendLimit) * 100)
-        : null;
+  const spentPercent = usagePercent(value.percent ?? value.utilization, spent, spendLimit);
   const balance =
-    money(field(value, "balance")) ??
-    (spent !== null && spendLimit !== null ? spendLimit - spent : null);
-  const currencyCode =
-    (isRecord(used) && typeof used.currency === "string" ? used.currency : undefined) ??
-    (isRecord(limit) && typeof limit.currency === "string" ? limit.currency : undefined) ??
-    (typeof field(value, "currency") === "string" ? (field(value, "currency") as string) : "USD");
-  return { unit: "currency", spent, spendLimit, spentPercent, balance, currencyCode };
+    money(value.balance) ?? (spent !== null && spendLimit !== null ? spendLimit - spent : null);
+  return {
+    unit: "currency",
+    spent,
+    spendLimit,
+    spentPercent,
+    balance,
+    currencyCode: usageCurrencyCode(used, limit, value),
+  };
 }
 
 export function parseClaudeStatusLine(rateLimits: unknown): UsageReading | null {
@@ -398,67 +432,77 @@ const codexWindowLabel = (minutes: number): string => {
   return `${minutes}m`;
 };
 
-export function parseCodexUsage(text: string): UsageReading | null {
-  const codex = json<CodexSnapshot>(text);
-  if (codex?.code === "token_expired") {
-    return {
-      provider: "codex",
-      status: "error",
-      label: "Run Codex to refresh its expired access token.",
-      buckets: [],
-      rowState: "error",
-      statusLabel: "Updates when Codex runs",
-      recovery: "Run Codex to refresh its expired access token.",
-      source: codex.source ?? "credential",
-      cliHome: codex.cliHome,
-      updatedAt: codex.updatedAt ?? new Date().toISOString(),
-    };
+const codexRowState = (rateLimited: boolean, bucketCount: number): UsageReading["rowState"] => {
+  if (rateLimited) return "error";
+  return bucketCount ? "usage" : "empty";
+};
+
+const codexMetadata = (codex: CodexSnapshot): Pick<UsageReading, "cliHome" | "updatedAt"> => ({
+  cliHome: codex.cliHome,
+  updatedAt: codex.updatedAt ?? new Date().toISOString(),
+});
+
+function codexFailureReading(codex: CodexSnapshot): UsageReading | null {
+  const metadata = codexMetadata(codex);
+  switch (codex.code) {
+    case "token_expired":
+      return {
+        provider: "codex",
+        status: "error",
+        label: "Run Codex to refresh its expired access token.",
+        buckets: [],
+        rowState: "error",
+        statusLabel: "Updates when Codex runs",
+        recovery: "Run Codex to refresh its expired access token.",
+        source: codex.source ?? "credential",
+        ...metadata,
+      };
+    case "sign_in":
+    case "no_credential":
+      return {
+        provider: "codex",
+        status: "unavailable",
+        label: "not signed in",
+        buckets: [],
+        rowState: "sign-in",
+        statusLabel: "not signed in",
+        source: codex.source ?? "credential",
+        ...metadata,
+      };
+    case "api_key":
+      return {
+        provider: "codex",
+        status: "unavailable",
+        label: "Usage unavailable",
+        buckets: [],
+        rowState: "unavailable",
+        statusLabel: "Usage unavailable",
+        source: "credential",
+        ...metadata,
+      };
+    case "rate_limited":
+      if (codex.primary || codex.secondary) return null;
+      return {
+        provider: "codex",
+        status: "error",
+        label: "Refresh failed",
+        buckets: [],
+        rowState: "error",
+        statusLabel: "Refresh failed",
+        stale: false,
+        retryAt:
+          typeof codex.retryAfterSeconds === "number"
+            ? new Date(Date.now() + codex.retryAfterSeconds * 1000).toISOString()
+            : null,
+        source: "http",
+        ...metadata,
+      };
+    default:
+      return null;
   }
-  if (codex?.code === "sign_in" || codex?.code === "no_credential") {
-    return {
-      provider: "codex",
-      status: "unavailable",
-      label: "not signed in",
-      buckets: [],
-      rowState: "sign-in",
-      statusLabel: "not signed in",
-      source: codex.source ?? "credential",
-      cliHome: codex.cliHome,
-      updatedAt: codex.updatedAt ?? new Date().toISOString(),
-    };
-  }
-  if (codex?.code === "api_key") {
-    return {
-      provider: "codex",
-      status: "unavailable",
-      label: "Usage unavailable",
-      buckets: [],
-      rowState: "unavailable",
-      statusLabel: "Usage unavailable",
-      source: "credential",
-      cliHome: codex.cliHome,
-      updatedAt: codex.updatedAt ?? new Date().toISOString(),
-    };
-  }
-  if (codex?.code === "rate_limited" && !codex.primary && !codex.secondary) {
-    return {
-      provider: "codex",
-      status: "error",
-      label: "Refresh failed",
-      buckets: [],
-      rowState: "error",
-      statusLabel: "Refresh failed",
-      stale: false,
-      retryAt:
-        typeof codex.retryAfterSeconds === "number"
-          ? new Date(Date.now() + codex.retryAfterSeconds * 1000).toISOString()
-          : null,
-      source: "http",
-      cliHome: codex.cliHome,
-      updatedAt: codex.updatedAt ?? new Date().toISOString(),
-    };
-  }
-  if (!codex) return null;
+}
+
+function codexUsageReading(codex: CodexSnapshot): UsageReading | null {
   const result = reading(
     "codex",
     [codex.primary, codex.secondary]
@@ -476,29 +520,32 @@ export function parseCodexUsage(text: string): UsageReading | null {
         ),
       ),
   );
-  return result
-    ? {
-        ...result,
-        status: codex.code === "rate_limited" ? "error" : result.status,
-        label:
-          codex.code === "rate_limited" ? "Refresh failed — showing cached data" : result.label,
-        rowState:
-          codex.code === "rate_limited" ? "error" : result.buckets.length ? "usage" : "empty",
-        statusLabel:
-          codex.code === "rate_limited" ? "Refresh failed — showing cached data" : undefined,
-        stale: codex.code === "rate_limited",
-        retryAt:
-          codex.retryAt ??
-          (typeof codex.retryAfterSeconds === "number"
-            ? new Date(Date.now() + codex.retryAfterSeconds * 1000).toISOString()
-            : null),
-        source: codex.code === "rate_limited" ? "cache" : (codex.source ?? "credential"),
-        cliHome: codex.cliHome,
-        updatedAt: codex.updatedAt ?? new Date().toISOString(),
-        planType: codex.planType,
-        planLabel: usagePlanLabel(codex.planType),
-      }
-    : null;
+  if (!result) return null;
+  const rateLimited = codex.code === "rate_limited";
+  const statusLabel = rateLimited ? "Refresh failed — showing cached data" : undefined;
+  const retryAfter =
+    typeof codex.retryAfterSeconds === "number"
+      ? new Date(Date.now() + codex.retryAfterSeconds * 1000).toISOString()
+      : null;
+  return {
+    ...result,
+    status: rateLimited ? "error" : result.status,
+    label: statusLabel ?? result.label,
+    rowState: codexRowState(rateLimited, result.buckets.length),
+    statusLabel,
+    stale: rateLimited,
+    retryAt: codex.retryAt ?? retryAfter,
+    source: rateLimited ? "cache" : (codex.source ?? "credential"),
+    ...codexMetadata(codex),
+    planType: codex.planType,
+    planLabel: usagePlanLabel(codex.planType),
+  };
+}
+
+export function parseCodexUsage(text: string): UsageReading | null {
+  const codex = json<CodexSnapshot>(text);
+  if (!codex) return null;
+  return codexFailureReading(codex) ?? codexUsageReading(codex);
 }
 
 export async function readCodexUsageForAccount(
@@ -541,6 +588,67 @@ function claudeUsageNotice(
   }
 }
 
+const claudeMetadata = (claude: ClaudeSnapshot) => ({
+  retryAt: claude.retryAt,
+  source: claude.source ?? "credential",
+  credentialSource: claude.credentialSource,
+  cliHome: claude.cliHome,
+  updatedAt: claude.updatedAt ?? new Date().toISOString(),
+  planType: claude.planType,
+  planLabel: usagePlanLabel(claude.planType),
+  extraUsage: extraUsage(claude.api),
+});
+
+function claudeNoticeReading(
+  claude: ClaudeSnapshot,
+  notice: string,
+  readingFromClaude: UsageReading | null,
+  temporaryFailure: boolean,
+): UsageReading {
+  const noUsage = claude.code === "expired" || claude.code === "sign_in";
+  const unavailable = claude.code === "api_key" || claude.code === "sign_in";
+  const rowState = claudeRowState(claude.code, unavailable);
+  let statusLabel = notice;
+  if (claude.code === "expired") statusLabel = "Updates when Claude runs";
+  if (claude.code === "scope") statusLabel = "Missing required scope";
+  return {
+    provider: "claude",
+    status: unavailable ? "unavailable" : "error",
+    label: notice,
+    buckets: noUsage ? [] : (readingFromClaude?.buckets ?? []),
+    rowState,
+    statusLabel,
+    recovery: claudeRecovery(claude.code),
+    stale: temporaryFailure && Boolean(readingFromClaude?.buckets.length),
+    ...claudeMetadata(claude),
+  };
+}
+
+const claudeRowState = (
+  code: string | undefined,
+  unavailable: boolean,
+): UsageReading["rowState"] => {
+  if (code === "sign_in") return "sign-in";
+  if (unavailable) return "unavailable";
+  return "error";
+};
+
+const claudeRecovery = (code: string | undefined): string | undefined => {
+  if (code === "expired") return "Run Claude Code to renew its expired access token.";
+  return undefined;
+};
+
+function claudeAvailableReading(
+  claude: ClaudeSnapshot,
+  readingFromClaude: UsageReading,
+): UsageReading {
+  return {
+    ...readingFromClaude,
+    rowState: readingFromClaude.buckets.length ? "usage" : "empty",
+    ...claudeMetadata(claude),
+  };
+}
+
 function parseClaudeUsage(text: string): UsageReading | null {
   const claude = json<ClaudeSnapshot>(text);
   if (!claude) return null;
@@ -549,59 +657,12 @@ function parseClaudeUsage(text: string): UsageReading | null {
     ? { ...live, buckets: [...live.buckets, ...apiExtras(claude.api)] }
     : fromApiSnapshot(claude.api);
   const hasCachedWindows = Boolean(readingFromClaude?.buckets.length);
-
   const temporaryFailure = claude.code === "limited" || claude.code === "unavailable";
-  const useLive = hasCachedWindows && live && temporaryFailure;
-  const notice = useLive ? undefined : claudeUsageNotice(claude.code, hasCachedWindows);
-  return notice
-    ? {
-        provider: "claude",
-        status: claude.code === "api_key" || claude.code === "sign_in" ? "unavailable" : "error",
-        label: notice,
-        buckets:
-          claude.code === "expired" || claude.code === "sign_in"
-            ? []
-            : (readingFromClaude?.buckets ?? []),
-        rowState:
-          claude.code === "sign_in"
-            ? "sign-in"
-            : claude.code === "api_key"
-              ? "unavailable"
-              : "error",
-        statusLabel:
-          claude.code === "expired"
-            ? "Updates when Claude runs"
-            : claude.code === "scope"
-              ? "Missing required scope"
-              : notice,
-        recovery:
-          claude.code === "expired"
-            ? "Run Claude Code to renew its expired access token."
-            : undefined,
-        stale: temporaryFailure && hasCachedWindows,
-        retryAt: claude.retryAt,
-        source: claude.source ?? "credential",
-        credentialSource: claude.credentialSource,
-        cliHome: claude.cliHome,
-        updatedAt: claude.updatedAt ?? new Date().toISOString(),
-        planType: claude.planType,
-        planLabel: usagePlanLabel(claude.planType),
-        extraUsage: extraUsage(claude.api),
-      }
-    : readingFromClaude
-      ? {
-          ...readingFromClaude,
-          rowState: readingFromClaude.buckets.length ? "usage" : "empty",
-          retryAt: claude.retryAt,
-          source: claude.source ?? "credential",
-          credentialSource: claude.credentialSource,
-          cliHome: claude.cliHome,
-          updatedAt: claude.updatedAt ?? new Date().toISOString(),
-          planType: claude.planType,
-          planLabel: usagePlanLabel(claude.planType),
-          extraUsage: extraUsage(claude.api),
-        }
-      : null;
+  const liveDataIsUsable = Boolean(hasCachedWindows && live && temporaryFailure);
+  const notice = liveDataIsUsable ? undefined : claudeUsageNotice(claude.code, hasCachedWindows);
+  if (notice) return claudeNoticeReading(claude, notice, readingFromClaude, temporaryFailure);
+  if (!readingFromClaude) return null;
+  return claudeAvailableReading(claude, readingFromClaude);
 }
 
 export async function checkLocalUsage(

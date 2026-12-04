@@ -71,45 +71,68 @@ export class KeepAwakeController {
   }
 
   private async reconcile(): Promise<void> {
-    const needed =
-      this.deps.platform === "macos" &&
-      (this.mode === "on" || (this.mode === "agent" && this.deps.working()));
-    if (!needed) {
+    if (!this.isNeeded()) {
       await this.stopRecorded();
       this.failures = 0;
       this.retryAt = 0;
       this.publish(false);
       return;
     }
-    if (this.caffeinatePid !== null) {
-      if (this.lease && this.deps.now() - this.startedAt >= KEEP_AWAKE__LEASE_RENEW_MS) {
-        await this.stopRecorded();
-        this.publish(false);
-      } else if (await this.isCaffeinate(this.caffeinatePid)) {
-        if (!this.lease && this.deps.now() - this.startedAt >= KEEP_AWAKE__RETRY_MS) {
-          this.failures = 0;
-          this.retryAt = 0;
-        }
-        this.publish(true);
-        return;
-      } else {
-        this.caffeinatePid = null;
-        this.active = false;
-        this.failures++;
-        this.retryAt =
-          this.deps.now() +
-          Math.min(
-            KEEP_AWAKE__RETRY_MS * 2 ** (this.failures - 1),
-            KEEP_AWAKE__RETRY_MS * KEEP_AWAKE__MAX_RETRY_FACTOR,
-          );
-        this.publish(false);
-        return;
-      }
-    }
+    if (await this.reconcileRecordedProcess()) return;
     if (this.deps.now() < this.retryAt) {
       this.publish(false);
       return;
     }
+    await this.startCaffeinate();
+  }
+
+  private isNeeded(): boolean {
+    return (
+      this.deps.platform === "macos" &&
+      (this.mode === "on" || (this.mode === "agent" && this.deps.working()))
+    );
+  }
+
+  private async reconcileRecordedProcess(): Promise<boolean> {
+    const pid = this.caffeinatePid;
+    if (pid === null) return false;
+    const leaseExpired =
+      this.lease && this.deps.now() - this.startedAt >= KEEP_AWAKE__LEASE_RENEW_MS;
+    if (leaseExpired) {
+      await this.stopRecorded();
+      this.publish(false);
+      return false;
+    }
+    if (await this.isCaffeinate(pid)) {
+      this.resetRecoveredRetry();
+      this.publish(true);
+      return true;
+    }
+    this.caffeinatePid = null;
+    this.active = false;
+    this.scheduleRetry();
+    this.publish(false);
+    return true;
+  }
+
+  private resetRecoveredRetry(): void {
+    if (!this.lease && this.deps.now() - this.startedAt >= KEEP_AWAKE__RETRY_MS) {
+      this.failures = 0;
+      this.retryAt = 0;
+    }
+  }
+
+  private scheduleRetry(): void {
+    this.failures++;
+    this.retryAt =
+      this.deps.now() +
+      Math.min(
+        KEEP_AWAKE__RETRY_MS * 2 ** (this.failures - 1),
+        KEEP_AWAKE__RETRY_MS * KEEP_AWAKE__MAX_RETRY_FACTOR,
+      );
+  }
+
+  private async startCaffeinate(): Promise<void> {
     this.appPid ??= await this.deps.appPid();
     this.lease = this.appPid === null;
     const command = this.lease
@@ -124,13 +147,7 @@ export class KeepAwakeController {
       this.startedAt = this.deps.now();
       this.publish(true);
     } catch {
-      this.failures++;
-      this.retryAt =
-        this.deps.now() +
-        Math.min(
-          KEEP_AWAKE__RETRY_MS * 2 ** (this.failures - 1),
-          KEEP_AWAKE__RETRY_MS * KEEP_AWAKE__MAX_RETRY_FACTOR,
-        );
+      this.scheduleRetry();
       this.publish(false);
     }
   }

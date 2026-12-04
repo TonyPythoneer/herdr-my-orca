@@ -16,19 +16,11 @@ export const FLOATING_WORKSPACE_TOGGLE_COPY = {
   newActivity: ", new activity",
 } as const;
 
-export function floatingWorkspaceToggle(
+function floatingWorkspaceButton(
   open: boolean,
   attention: boolean,
-  chord: string,
-  {
-    onClick,
-    onContextMenu,
-    arrow,
-  }: {
-    onClick: () => void;
-    onContextMenu: (event: import("gpui-kit").MouseButtonEvent) => void;
-    arrow: HoverTooltipArrow;
-  },
+  onClick: () => void,
+  onContextMenu: (event: import("gpui-kit").MouseButtonEvent) => void,
 ): NativeElement {
   const t = theme();
   const label = open
@@ -77,7 +69,27 @@ export function floatingWorkspaceToggle(
           .border_color(themeColor(t.raised)),
       ),
     );
-  return hoverTooltip(trigger, label, {
+  return trigger;
+}
+
+export function floatingWorkspaceToggle(
+  open: boolean,
+  attention: boolean,
+  chord: string,
+  {
+    onClick,
+    onContextMenu,
+    arrow,
+  }: {
+    onClick: () => void;
+    onContextMenu: (event: import("gpui-kit").MouseButtonEvent) => void;
+    arrow: HoverTooltipArrow;
+  },
+): NativeElement {
+  const label = open
+    ? FLOATING_WORKSPACE_TOGGLE_COPY.minimize
+    : FLOATING_WORKSPACE_TOGGLE_COPY.show;
+  return hoverTooltip(floatingWorkspaceButton(open, attention, onClick, onContextMenu), label, {
     id: FLOATING_WORKSPACE_TOGGLE__TOOLTIP_ID,
     arrow,
     shortcut: chord,

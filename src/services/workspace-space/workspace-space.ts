@@ -111,7 +111,11 @@ type ScanContext = {
   checkoutsByRepo: Map<string, WorktreeCheckout[]>;
 };
 
-async function diskUsageBytes({ path, on, unavailable }: ScanTarget): Promise<number | null> {
+async function diskUsageBytes({
+  checkout: { path },
+  on,
+  unavailable,
+}: ScanTarget): Promise<number | null> {
   if (unavailable) return null;
   const result = await exec("du", ["-sk", path], {
     on,

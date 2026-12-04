@@ -36,6 +36,7 @@ import {
   terminalCount,
   type ResourceTerminal,
   type ResourceSnapshot,
+  type ResourceEndError,
 } from "../../../services/resources/resource-manager.js";
 import { RESOURCE_MANAGER_COPY as COPY, triggerTooltip } from "./resource-manager-copy.js";
 import {
@@ -95,6 +96,42 @@ function actionCopy(action: ResourceManagerAction): {
       };
   }
 }
+
+function endErrorCopy(error: ResourceEndError): string {
+  switch (error) {
+    case "agent-owns":
+      return COPY.agentOwns;
+    case "client-attached":
+      return COPY.clientAttached;
+    case "unverifiable":
+      return COPY.unverifiable;
+  }
+}
+
+function nextSortDirection(sort: ResourceSort, column: "name" | "cpu" | "memory") {
+  if (sort.column === column) return sort.direction === "asc" ? "desc" : "asc";
+  return column === "name" ? "asc" : "desc";
+}
+
+function resourceTriggerContent(count: number | null): NativeElement {
+  return h_flex()
+    .items_center()
+    .gap(6)
+    .child(
+      svg(PRODUCT_ASSET__BOTTOM_BAR_MEMORY_STICK_SVG)
+        .size(RESOURCE_MANAGER__TRIGGER_ICON_SIZE_PX)
+        .flex_none(),
+    )
+    .child(
+      svg(PRODUCT_ASSET__TERMINAL_SVG).size(RESOURCE_MANAGER__TRIGGER_ICON_SIZE_PX).flex_none(),
+    )
+    .child(
+      div()
+        .text_size(11)
+        .child(count === null ? "–" : String(count)),
+    );
+}
+
 export default class BottomResourceManager extends View {
   private readonly workspaceCleanup = new WorkspaceCleanupDialog();
   private timer?: { cancel(): void };
@@ -159,43 +196,46 @@ export default class BottomResourceManager extends View {
     if (route === "space-manager") return this.workspaceCleanup.render();
     if (route === "actions-menu")
       return resourceManagerActionsMenu((action) => this.chooseAction(action));
-    if (route === "action-confirm")
-      return resourceManagerConfirmation(
-        pendingAction ? actionCopy(pendingAction).question : COPY.endAllQuestion,
-        pendingAction ? actionCopy(pendingAction).warning : COPY.endAllWarning,
-        pendingAction ? actionCopy(pendingAction).confirm : COPY.endAll,
-        () => {
-          void this.confirmAction();
-        },
-        () => {
-          closeOverlay(overlayId());
-          pendingAction = null;
-        },
+    if (route === "action-confirm") return this.renderActionConfirmation();
+    if (route === "end-terminals-confirm") return this.renderEndConfirmation();
+    if (route === "resource-manager") return this.renderResourcePanel();
+    return this.renderTrigger();
+  }
 
-        pendingAction === "restart-daemon" || pendingAction === "kill-all",
-      );
-    if (route === "end-terminals-confirm")
-      return endTerminalsConfirmation(
-        pendingEndAll,
-        () => {
-          void this.confirmEndAll();
-        },
-        () => {
-          closeOverlay(overlayId());
-          pendingEndAll = [];
-        },
-      );
-    if (route === "resource-manager") {
-      const config = props() as { panelWidth?: number; panelHeight?: number } | null;
-      this.width = config?.panelWidth ?? this.width;
+  private renderActionConfirmation(): NativeElement {
+    const copy = pendingAction ? actionCopy(pendingAction) : null;
+    return resourceManagerConfirmation({
+      title: copy?.question ?? COPY.endAllQuestion,
+      body: copy?.warning ?? COPY.endAllWarning,
+      confirmLabel: copy?.confirm ?? COPY.endAll,
+      onConfirm: () => void this.confirmAction(),
+      onCancel: () => {
+        closeOverlay(overlayId());
+        pendingAction = null;
+      },
+      destructive: pendingAction === "restart-daemon" || pendingAction === "kill-all",
+    });
+  }
 
-      this.height = Math.min(
-        RESOURCE_MANAGER__POPOVER_HEIGHT_PX,
-        config?.panelHeight ?? this.height,
-      );
-      return footerPanelFrame(overlayId(), this.renderPopover());
-    }
+  private renderEndConfirmation(): NativeElement {
+    return endTerminalsConfirmation(
+      pendingEndAll,
+      () => void this.confirmEndAll(),
+      () => {
+        closeOverlay(overlayId());
+        pendingEndAll = [];
+      },
+    );
+  }
 
+  private renderResourcePanel(): NativeElement {
+    const config = props() as { panelWidth?: number; panelHeight?: number } | null;
+    this.width = config?.panelWidth ?? this.width;
+    this.height = Math.min(RESOURCE_MANAGER__POPOVER_HEIGHT_PX, config?.panelHeight ?? this.height);
+    return footerPanelFrame(overlayId(), this.renderPopover());
+  }
+
+  private renderTrigger(): NativeElement {
     const visible =
       (
         shared(
@@ -208,7 +248,28 @@ export default class BottomResourceManager extends View {
     const lines = triggerTooltip(count, scanReady);
     const t = theme();
     const expanded = footerPanelIsOpen(MOD__BOTTOM_RESOURCE_MANAGER_ID);
-    const trigger = Button.new(RESOURCE_MANAGER__TRIGGER_ID)
+    const trigger = this.triggerButton(lines, count, expanded, t);
+    return this.fit.render(
+      h_flex()
+        .items_center()
+        .on_mouse_down("right", (event) => openVisibilityMenu(event.position))
+        .child(
+          hoverTooltip(
+            trigger,
+            lines.map((text, i) => ({ text, emphasis: i === 1 && scanReady })),
+            { id: RESOURCE_MANAGER__TRIGGER_TOOLTIP_ID, arrow: this.arrow },
+          ),
+        ),
+    );
+  }
+
+  private triggerButton(
+    lines: string[],
+    count: number | null,
+    expanded: boolean,
+    t: ReturnType<typeof theme>,
+  ): NativeElement {
+    return Button.new(RESOURCE_MANAGER__TRIGGER_ID)
       .h_full()
       .px(4)
       .py(2)
@@ -223,38 +284,7 @@ export default class BottomResourceManager extends View {
       })
       .on_click(() => this.openPopover(this.pointer?.bounds))
       .on_mouse_down("right", (_event, cx) => cx.stop_propagation())
-      .child(
-        h_flex()
-          .items_center()
-          .gap(6)
-          .child(
-            svg(PRODUCT_ASSET__BOTTOM_BAR_MEMORY_STICK_SVG)
-              .size(RESOURCE_MANAGER__TRIGGER_ICON_SIZE_PX)
-              .flex_none(),
-          )
-          .child(
-            svg(PRODUCT_ASSET__TERMINAL_SVG)
-              .size(RESOURCE_MANAGER__TRIGGER_ICON_SIZE_PX)
-              .flex_none(),
-          )
-          .child(
-            div()
-              .text_size(11)
-              .child(count === null ? "–" : String(count)),
-          ),
-      );
-    return this.fit.render(
-      h_flex()
-        .items_center()
-        .on_mouse_down("right", (event) => openVisibilityMenu(event.position))
-        .child(
-          hoverTooltip(
-            trigger,
-            lines.map((text, i) => ({ text, emphasis: i === 1 && scanReady })),
-            { id: RESOURCE_MANAGER__TRIGGER_TOOLTIP_ID, arrow: this.arrow },
-          ),
-        ),
-    );
+      .child(resourceTriggerContent(count));
   }
 
   private openPopover(trigger?: PopupEvent["bounds"]): void {
@@ -277,14 +307,7 @@ export default class BottomResourceManager extends View {
       onSort: (column: "name" | "cpu" | "memory") => {
         this.sort = {
           column,
-          direction:
-            this.sort.column === column
-              ? this.sort.direction === "asc"
-                ? "desc"
-                : "asc"
-              : column === "name"
-                ? "asc"
-                : "desc",
+          direction: nextSortDirection(this.sort, column),
         };
       },
       onRefresh: () => {
@@ -385,13 +408,7 @@ export default class BottomResourceManager extends View {
     this.ending = new Set(terminals.map((terminal) => terminal.id));
     for (const terminal of terminals) {
       const error = await resourceManager.end(terminal, protectAgents);
-      if (error)
-        this.error =
-          error === "agent-owns"
-            ? COPY.agentOwns
-            : error === "client-attached"
-              ? COPY.clientAttached
-              : COPY.unverifiable;
+      if (error) this.error = endErrorCopy(error);
     }
     actionError = this.error;
     this.ending = new Set();
@@ -408,14 +425,7 @@ export default class BottomResourceManager extends View {
   private async endTerminal(terminal: ResourceTerminal): Promise<void> {
     this.ending = new Set([...this.ending, terminal.id]);
     const error = await resourceManager.end(terminal);
-    this.error =
-      error === "agent-owns"
-        ? COPY.agentOwns
-        : error === "client-attached"
-          ? COPY.clientAttached
-          : error === "unverifiable"
-            ? COPY.unverifiable
-            : null;
+    this.error = error ? endErrorCopy(error) : null;
     await this.refresh();
   }
 

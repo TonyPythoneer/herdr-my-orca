@@ -46,27 +46,33 @@ function inventoryState(value: unknown): { disabled?: string[]; installed?: stri
   return { disabled, installed };
 }
 
+async function detectInstalledAgents(): Promise<Set<string> | null> {
+  try {
+    const detected = await knownAgents();
+    if (!Array.isArray(detected)) return null;
+    const installed = new Set<string>();
+    for (const agent of detected) {
+      if (!agent.installed) continue;
+      const key = AGENT_KEYS.find(
+        (candidate) => AGENT_DEFINITIONS[candidate].defaultRun[0] === agent.run[0],
+      );
+      if (key) installed.add(key);
+    }
+    return installed;
+  } catch {
+    return null;
+  }
+}
+
 export async function readAgentSwitchState(readPersisted = false): Promise<AgentSwitchState> {
   const inventory = inventoryState(shared(AGENT_INVENTORY_KEY));
   const text = readPersisted || !inventory ? await readSettingsText(MANAGER_PATH, null) : null;
   const parsed = parseManagerConfig(text);
   const disabled = new Set(inventory?.disabled ?? ("disabled" in parsed ? parsed.disabled : []));
-  if (inventory?.installed) return { disabled, installed: new Set(inventory.installed) };
-  try {
-    const detected = await knownAgents();
-    if (Array.isArray(detected)) {
-      const installed = new Set<string>();
-      for (const agent of detected) {
-        if (!agent.installed) continue;
-        const key = AGENT_KEYS.find(
-          (candidate) => AGENT_DEFINITIONS[candidate].defaultRun[0] === agent.run[0],
-        );
-        if (key) installed.add(key);
-      }
-      return { disabled, installed };
-    }
-  } catch {}
-  return { disabled, installed: null };
+  const installed = inventory?.installed
+    ? new Set(inventory.installed)
+    : await detectInstalledAgents();
+  return { disabled, installed };
 }
 
 export function sharedEnabledAgents(): Set<string> | null {

@@ -124,8 +124,14 @@ export function chooseUsageRowLayout(
   }));
   const needed = rowWidth(widths, chips, 2) - room + widths.moreChipWidth + widths.chipGap;
   const dropOrder = [
-    ...candidates.filter((chip) => !chip.urgent).toReversed(),
-    ...candidates.filter((chip) => chip.urgent).toReversed(),
+    ...candidates
+      .filter((chip) => !chip.urgent)
+      .slice()
+      .reverse(),
+    ...candidates
+      .filter((chip) => chip.urgent)
+      .slice()
+      .reverse(),
   ];
   const collapsed: string[] = [];
   let freed = 0;
@@ -173,7 +179,7 @@ export function usageGroupedPools(
 ): NativeElement {
   const groups = new Map<string, typeof reading.buckets>();
   const selectedBuckets = tightestOnly
-    ? [reading.buckets.toSorted((a, b) => a.windowMinutes - b.windowMinutes)[0]].filter(Boolean)
+    ? [...reading.buckets].sort((a, b) => a.windowMinutes - b.windowMinutes).slice(0, 1)
     : reading.buckets;
   for (const bucket of selectedBuckets) {
     const group = bucket.group ?? "";
