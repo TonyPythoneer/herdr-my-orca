@@ -194,14 +194,22 @@ function option(tokens: unknown[], flags: string[]): unknown {
   }
 }
 
+function cliName(tokens: unknown[]): string | undefined {
+  const executable = tokens[0];
+  if (typeof executable !== "string") return;
+  if (executable !== "bun") return executable.split("/").at(-1);
+  const script = tokens.find(
+    (token, index) => index > 0 && typeof token === "string" && token.includes("/"),
+  );
+  return typeof script === "string" ? script.split("/").at(-1) : executable;
+}
+
 function terminalMetadata(address: string): string {
   const terminal = terminals().find((item) => item.address === address);
   const argv = field(field(terminal, "foreground"), "argv") ?? field(terminal, "argv");
   const tokens: unknown[] = Array.isArray(argv) ? argv : [];
-  const cli =
-    field(field(terminal, "status"), "app") ??
-    field(terminal, "app") ??
-    (typeof tokens[0] === "string" ? tokens[0] : undefined);
+  const reportedCli = field(field(terminal, "status"), "app") ?? field(terminal, "app");
+  const cli = reportedCli === "bun" ? cliName(tokens) : reportedCli ?? cliName(tokens);
   const model = option(tokens, cli === "codex" ? ["--model", "-m"] : ["--model"]);
   const effort = option(tokens, ["--effort", "--thinking", "model_reasoning_effort"]);
   const provider = option(tokens, ["--provider"]);
@@ -222,6 +230,6 @@ export function hcSendCommands(terminal: string, replyTerminal?: string): string
     lines.push(`Reply: herdr-core send ${shellAddress(replyTerminal)} "<reply>"`);
   }
   const metadata = terminalMetadata(terminal);
-  if (metadata) lines.push(metadata);
+  if (metadata) lines.push(`Receiver: ${metadata}`);
   return lines.join("\n");
 }
