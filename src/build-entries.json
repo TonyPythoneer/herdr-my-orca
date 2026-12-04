@@ -149,6 +149,11 @@
       "mod": "MOD__HEADER_ID",
       "file": "main.js",
       "source": "src/declarative-ui/definitions/header/native-tab-bar.ts"
+    },
+    {
+      "mod": "MOD__CORE_ID",
+      "file": "main.js",
+      "source": "src/declarative-ui/definitions/orca/native-orca.ts"
     }
   ]
 }

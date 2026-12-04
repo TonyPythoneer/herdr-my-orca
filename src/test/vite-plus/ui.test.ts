@@ -116,7 +116,7 @@ it("sourceImpact reports canonical owners, tests, and delivery outputs", () => {
   assert.equal(result.file, "src/declarative-ui/definitions/agent-launch/agent-config-view.ts");
   assert.ok(result.owners.includes(`${APP_PREFIX}-agent-launch-options`));
   assert.ok(result.tests.some((test) => test.includes("agent-launch")));
-  assert.ok(result.delivery.includes(`mods/${APP_PREFIX}-agent-launch-options/main.js`));
+  assert.ok(result.delivery.includes(`mods/${APP_PREFIX}/main.js`));
   assert.ok(Array.isArray(result.imports));
   assert.ok(Array.isArray(result.unresolved));
 });
@@ -253,7 +253,7 @@ it("cmdOutline identifies the typed entry when it has no named component declara
   assert.ok(
     logged.some((line) =>
       line.includes(
-        `src/declarative-ui/definitions/agent-launch/native-agent-launch-options.ts -> mods/${APP_PREFIX}-agent-launch-options/main.js`,
+        `src/declarative-ui/definitions/agent-launch/native-agent-launch-options.ts -> mods/${APP_PREFIX}/main.js`,
       ),
     ),
   );

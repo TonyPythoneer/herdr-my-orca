@@ -23,7 +23,7 @@ import {
   GLOBAL_SELECTION_KEY,
   PROVIDER_SELECTION_KEY_PREFIX,
 } from "../../../config/definitions/agent-settings-selection.js";
-import { View, div, type Context, type NativeElement, type Task } from "gpui-kit";
+import { div, type Context, type NativeElement, type Task } from "gpui-kit";
 import {} from "../../../config/definitions/agent-launch-storage.js";
 import {
   Button,
@@ -35,7 +35,8 @@ import {
   Scrollbar,
   type ColorTokens,
 } from "gpui-base";
-import { checking, props, run, shared, setShared, terminals, theme } from "herdr";
+import { checking, props, shared, setShared, terminals, theme } from "herdr";
+import { run } from "../../../services/host-roles/core-routing.js";
 import {
   AGENT_SETTINGS__AGENT_AVAILABILITY_SWITCH_ID_PREFIX,
   AGENT_SETTINGS__AGENT_CATALOG_LIST_ID_PREFIX,
@@ -208,7 +209,7 @@ function hasStringKey(value: unknown): value is { key: string } {
   );
 }
 
-export default class AgentManager extends View {
+export default class AgentManager {
   private timers: Task[] = [];
   private closed = false;
   declare handle: AgentSettingsState["handle"];

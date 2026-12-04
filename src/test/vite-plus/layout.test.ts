@@ -69,7 +69,7 @@ it(`${APP_PREFIX} is the single unified-header layout`, () => {
   walk(productLayout, (node) => {
     if (node.id === "left-sidebar" || node.id === "right-sidebar")
       sidebars.push({ id: node.id, min: node.min, background: node.background });
-    if (node.content?.mod === `${APP_PREFIX}-header`) tabs.push(node.content.props ?? {});
+    if (node.content?.props?.role === `${APP_PREFIX}-header`) tabs.push(node.content.props ?? {});
   });
   assert.deepEqual(
     sidebars,
@@ -79,7 +79,9 @@ it(`${APP_PREFIX} is the single unified-header layout`, () => {
     ],
     "sidebars keep their Orca width limits over surface",
   );
-  assert.deepEqual(tabs, [{ motion: "native", pinSidebarTerminal: true }]);
+  assert.deepEqual(tabs, [
+    { role: `${APP_PREFIX}-header`, motion: "native", pinSidebarTerminal: true },
+  ]);
 });
 
 it("retired Skillshare panel is not mounted or packaged", () => {

@@ -6,6 +6,6 @@ import { test } from "vite-plus/test";
 test("file explorer tree navigation module compiles", () => {
   execFileSync(process.execPath, [
     "--check",
-    fileURLToPath(new URL(`../../../../dist/mods/${APP_PREFIX}-files/main.js`, import.meta.url)),
+    fileURLToPath(new URL(`../../../../dist/mods/${APP_PREFIX}/main.js`, import.meta.url)),
   ]);
 });

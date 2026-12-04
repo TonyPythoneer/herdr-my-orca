@@ -3,20 +3,10 @@ import {
   PRODUCT_ASSET_PREFIX__BOTTOM_NAVIGATION,
 } from "../../../config/definitions/product-assets.js";
 import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands.js";
-import { View, div, svg, type AsyncContext, type Color, type NativeElement } from "gpui-kit";
+import { div, svg, type AsyncContext, type Color, type NativeElement } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import {
-  theme,
-  run,
-  layout,
-  spaces,
-  closeOverlay,
-  openOverlay,
-  props,
-  setShared,
-  shared,
-  checking,
-} from "herdr";
+import { theme, layout, spaces, closeOverlay, props, setShared, shared, checking } from "herdr";
+import { run, openOverlay } from "../../../services/host-roles/core-routing.js";
 import {
   USAGE_STATS__OVERLAY_KEY,
   USAGE_STATS__ROUTE,
@@ -233,7 +223,7 @@ function navButton(
   );
 }
 
-export default class BottomNavigation extends View {
+export default class BottomNavigation {
   private stopTaskRunner: (() => void) | undefined;
 
   private fit = new FooterSegmentFit(LAYOUT__BOTTOM_NAVIGATION_ID);

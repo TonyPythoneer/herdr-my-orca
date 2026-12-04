@@ -1,4 +1,4 @@
-import { run } from "herdr";
+import { run } from "../host-roles/core-routing.js";
 import { PANE__COMMAND_ID } from "../../config/definitions/pane-commands.js";
 
 export type SplitDirection = "right" | "down";

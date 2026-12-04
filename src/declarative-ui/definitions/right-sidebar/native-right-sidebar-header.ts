@@ -8,9 +8,10 @@ import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands.js
 import { RIGHT_SIDEBAR__VIEW_SWITCHER_ID } from "../../../config/definitions/ui-ids/right-sidebar-ids.js";
 import { RIGHT_SIDEBAR_HEADER__PANEL_TOGGLE_BUTTON_ID_PREFIX } from "../../../config/definitions/ui-ids/right-sidebar-header-ids.js";
 import { LAYOUT__RIGHT_SIDEBAR_CONTENT_ID } from "../../../config/definitions/layout-ids.js";
-import { View, div, svg, type AsyncContext, type Color, type NativeElement } from "gpui-kit";
+import { div, svg, type AsyncContext, type Color, type NativeElement } from "gpui-kit";
 import { Button, h_flex } from "gpui-base";
-import { theme, run, layout, panes, spaces, focused, nextCommand, type SpaceInfo } from "herdr";
+import { theme, layout, panes, spaces, focused, type SpaceInfo } from "herdr";
+import { run, nextCommand } from "../../../services/host-roles/core-routing.js";
 import {
   visibleTools,
   defaultVisibleTool,
@@ -200,7 +201,7 @@ function sidebarViewSwitcher(
     .children(tools.map((tool) => sidebarViewTrigger(t, tool, active === tool.id)));
 }
 
-export default class RightSidebarHeader extends View {
+export default class RightSidebarHeader {
   closed = false;
 
   init(_props: unknown, cx: AsyncContext): void {

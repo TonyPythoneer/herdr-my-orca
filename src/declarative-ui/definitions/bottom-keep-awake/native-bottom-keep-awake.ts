@@ -1,6 +1,7 @@
 import { Button, h_flex, v_flex } from "gpui-base";
-import { View, div, svg, type Context, type MouseButtonEvent, type NativeElement } from "gpui-kit";
-import { closeOverlay, nextCommand, props, setShared, shared, theme } from "herdr";
+import { div, svg, type Context, type MouseButtonEvent, type NativeElement } from "gpui-kit";
+import { closeOverlay, props, setShared, shared, theme } from "herdr";
+import { nextCommand } from "../../../services/host-roles/core-routing.js";
 import { LAYOUT__BOTTOM_KEEP_AWAKE_ID } from "../../../config/definitions/layout-ids.js";
 import { MOD__BOTTOM_KEEP_AWAKE_ID } from "../../../config/definitions/mod-ids.js";
 import { PRODUCT_ASSET__BOTTOM_BAR_COFFEE_SVG } from "../../../config/definitions/product-assets.js";
@@ -33,7 +34,7 @@ import {
 } from "../../../services/keep-awake/keep-awake.js";
 import { KEEP_AWAKE_COPY as COPY, modeLabel, tooltipLabel } from "./keep-awake-copy.js";
 
-export default class BottomKeepAwake extends View {
+export default class BottomKeepAwake {
   private menu: string | undefined;
   private pointer?: Pick<MouseButtonEvent, "bounds" | "position">;
   private timer?: { cancel(): void };

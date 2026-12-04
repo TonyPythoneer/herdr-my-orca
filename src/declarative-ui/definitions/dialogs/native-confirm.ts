@@ -3,7 +3,6 @@ import {
   KEYBOARD__ESCAPE_KEY,
 } from "../../../config/system-settings/keyboard.js";
 import {
-  View,
   div,
   type AsyncContext,
   type Color,
@@ -13,7 +12,8 @@ import {
   type KeyEvent,
 } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { run, props, closeOverlay, theme, setShared } from "herdr";
+import { props, closeOverlay, theme, setShared } from "herdr";
+import { run } from "../../../services/host-roles/core-routing.js";
 import { DialogButton } from "../../native/dialog-button.js";
 import { themeColor } from "../../extensions/theme-color.js";
 import { CONFIRM_DIALOG__DESCRIPTION_ID } from "../../../config/definitions/ui-ids/confirm-dialog-ids.js";
@@ -147,7 +147,7 @@ function dialogActions(t: ConfirmTheme, onCancel: () => void, onConfirm: () => v
     );
 }
 
-export default class Confirm extends View {
+export default class Confirm {
   handle!: FocusHandle;
 
   init(_props: unknown, cx: AsyncContext): void {

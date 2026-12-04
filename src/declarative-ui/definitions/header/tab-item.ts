@@ -44,15 +44,14 @@ import {
 } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import {
-  openOverlay,
   panes,
-  run,
   type PaneInfo,
   type Program,
   type SpaceInfo,
   type Status,
   type TabInfo,
 } from "herdr";
+import { openOverlay, run } from "../../../services/host-roles/core-routing.js";
 import { IconButton } from "../../extensions/icon-button.js";
 import { AGENT } from "../../../config/definitions/agent-catalog.js";
 import type { UnofficialApp } from "../../../config/definitions/unofficial-apps.js";

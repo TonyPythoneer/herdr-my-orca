@@ -1,3 +1,4 @@
+import { coreCommand } from "./definitions/core-mod-command.js";
 import { APP_PREFIX } from "./definitions/app.js";
 import { HERDR__COMMAND_ID } from "./definitions/herdr-commands.js";
 import { PANE__COMMAND_ID } from "./definitions/pane-commands.js";
@@ -8,7 +9,7 @@ export const KEYS = {
     "cmd-q": "app.quit",
     "cmd-h": "app.hide",
     "cmd-alt-h": "app.hide_others",
-    "cmd-t": `${MOD_IDS.MOD__HEADER_ID}.new-tab`,
+    "cmd-t": coreCommand(`${MOD_IDS.MOD__HEADER_ID}.new-tab`),
     "cmd-w": PANE__COMMAND_ID.closeTab,
     "ctrl-tab": "tab.next",
     "ctrl-shift-tab": "tab.prev",
@@ -39,7 +40,7 @@ export const KEYS = {
     "shift-f2": "space.rename",
     "cmd-/": "app.help",
     "cmd-shift-/": "app.help",
-    "cmd-b": `${MOD_IDS.MOD__HEADER_ID}.toggle-sidebar`,
+    "cmd-b": coreCommand(`${MOD_IDS.MOD__HEADER_ID}.toggle-sidebar`),
     "cmd-=": "app.zoom_in",
     "cmd-+": "app.zoom_in",
     "cmd--": "app.zoom_out",
@@ -102,14 +103,14 @@ export const KEYS = {
     "cmd-alt-shift-[": "agent.prev",
     "cmd-r": HERDR__COMMAND_ID.tabRename,
     "cmd-alt-r": "space.rename",
-    "cmd-l": `${MOD_IDS.MOD__HEADER_ID}.toggle-panel`,
-    "cmd-shift-e": `${MOD_IDS.MOD__RIGHT_SIDEBAR_HEADER_ID}.files`,
-    "cmd-shift-f": `${MOD_IDS.MOD__RIGHT_SIDEBAR_HEADER_ID}.search`,
-    "cmd-shift-g": `${MOD_IDS.MOD__RIGHT_SIDEBAR_HEADER_ID}.changes`,
-    "cmd-shift-i": `${MOD_IDS.MOD__RIGHT_SIDEBAR_HEADER_ID}.ports`,
-    "ctrl-shift-b": `${MOD_IDS.MOD__HEADER_ID}.toggle-sidebar`,
-    "ctrl-shift-e": `${MOD_IDS.MOD__HEADER_ID}.toggle-panel`,
-    "ctrl-alt-a": `${MOD_IDS.MOD__FLOATING_WORKSPACE_ID}.toggle`,
-    "ctrl-shift-s": `mod.open:${MOD_IDS.MOD__SPLIT_MENU_ID}`,
+    "cmd-l": coreCommand(`${MOD_IDS.MOD__HEADER_ID}.toggle-panel`),
+    "cmd-shift-e": coreCommand(`${MOD_IDS.MOD__RIGHT_SIDEBAR_HEADER_ID}.files`),
+    "cmd-shift-f": coreCommand(`${MOD_IDS.MOD__RIGHT_SIDEBAR_HEADER_ID}.search`),
+    "cmd-shift-g": coreCommand(`${MOD_IDS.MOD__RIGHT_SIDEBAR_HEADER_ID}.changes`),
+    "cmd-shift-i": coreCommand(`${MOD_IDS.MOD__RIGHT_SIDEBAR_HEADER_ID}.ports`),
+    "ctrl-shift-b": coreCommand(`${MOD_IDS.MOD__HEADER_ID}.toggle-sidebar`),
+    "ctrl-shift-e": coreCommand(`${MOD_IDS.MOD__HEADER_ID}.toggle-panel`),
+    "ctrl-alt-a": coreCommand(`${MOD_IDS.MOD__FLOATING_WORKSPACE_ID}.toggle`),
+    "ctrl-shift-s": coreCommand(`${MOD_IDS.MOD__HEADER_ID}.split-menu`),
   },
 } as const;

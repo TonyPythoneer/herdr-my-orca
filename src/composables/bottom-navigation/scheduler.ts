@@ -4,13 +4,13 @@ import {
   checking,
   exec,
   home,
-  nextCommand,
   notify,
   readTextFile,
   setShared,
   shared,
   writeTextFile,
 } from "herdr";
+import { nextCommand } from "../../services/host-roles/core-routing.js";
 import {
   RESET_SCRIPT,
   SHARED as TASK_KEYS,

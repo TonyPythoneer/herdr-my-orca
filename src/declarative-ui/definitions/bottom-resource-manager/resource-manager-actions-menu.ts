@@ -8,7 +8,8 @@ import {
   type Point,
   type Size,
 } from "gpui-kit";
-import { closeOverlay, openOverlay, theme } from "herdr";
+import { closeOverlay, theme } from "herdr";
+import { openOverlay } from "../../../services/host-roles/core-routing.js";
 import { MOD__BOTTOM_RESOURCE_MANAGER_ID } from "../../../config/definitions/mod-ids.js";
 import {
   PRODUCT_ASSET__BOTTOM_BAR_ROTATE_CW_SVG,

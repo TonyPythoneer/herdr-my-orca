@@ -1,6 +1,8 @@
-import { View, div, type NativeElement } from "gpui-kit";
+import { shortcutMatchesAction } from "../../../config/definitions/core-mod-command.js";
+import { div, type NativeElement } from "gpui-kit";
 import { Button, v_flex } from "gpui-base";
-import { closeOverlay, keys, props, run, setShared, shared, theme } from "herdr";
+import { closeOverlay, keys, props, setShared, shared, theme } from "herdr";
+import { run } from "../../../services/host-roles/core-routing.js";
 import { MOD__FLOATING_WORKSPACE_ID } from "../../../config/definitions/mod-ids.js";
 import { LAYOUT__BOTTOM_FLOATING_WORKSPACE_SEGMENT_ID } from "../../../config/definitions/layout-ids.js";
 import {
@@ -92,7 +94,7 @@ function menuView(overlay: string): NativeElement {
     ]);
 }
 
-export default class BottomFloatingWorkspace extends View {
+export default class BottomFloatingWorkspace {
   private overlay: string | undefined;
   private tooltipArrow = new HoverTooltipArrow();
   private fit = new FooterSegmentFit(LAYOUT__BOTTOM_FLOATING_WORKSPACE_SEGMENT_ID);
@@ -118,8 +120,9 @@ export default class BottomFloatingWorkspace extends View {
     const labelOpen = shared(`${MOD__FLOATING_WORKSPACE_ID}.open`) === true;
     const attention = !labelOpen && shared(`${MOD__FLOATING_WORKSPACE_ID}.attention`) === true;
     const chord =
-      (keys() ?? []).find((key) => key.action === `${MOD__FLOATING_WORKSPACE_ID}.toggle`)?.keys ??
-      "";
+      (keys() ?? []).find((key) =>
+        shortcutMatchesAction(key.action, `${MOD__FLOATING_WORKSPACE_ID}.toggle`),
+      )?.keys ?? "";
     return this.fit.render(
       floatingWorkspaceToggle(labelOpen, attention, chord, {
         onClick: () => {

@@ -1,6 +1,7 @@
 import { Button, h_flex } from "gpui-base";
 import { div, svg, type NativeElement } from "gpui-kit";
-import { openOverlay, setShared, shared, theme } from "herdr";
+import { setShared, shared, theme } from "herdr";
+import { openOverlay } from "../../../services/host-roles/core-routing.js";
 import { PRODUCT_ASSET__HARD_DRIVE_SVG } from "../../../config/definitions/product-assets.js";
 import { MOD__BOTTOM_RESOURCE_MANAGER_ID } from "../../../config/definitions/mod-ids.js";
 import { WORKSPACE_CLEANUP__SCAN_READY_KEY } from "../../../config/definitions/workspace-cleanup-state.js";

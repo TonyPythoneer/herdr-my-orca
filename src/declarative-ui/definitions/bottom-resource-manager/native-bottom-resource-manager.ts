@@ -1,6 +1,7 @@
 import { Button, h_flex } from "gpui-base";
-import { View, div, svg, type Context, type MouseButtonEvent, type NativeElement } from "gpui-kit";
-import { closeOverlay, hc, nextCommand, openOverlay, props, shared, theme } from "herdr";
+import { div, svg, type Context, type MouseButtonEvent, type NativeElement } from "gpui-kit";
+import { closeOverlay, hc, props, shared, theme } from "herdr";
+import { nextCommand, openOverlay } from "../../../services/host-roles/core-routing.js";
 import { LAYOUT__BOTTOM_RESOURCE_MANAGER_ID } from "../../../config/definitions/layout-ids.js";
 import { MOD__BOTTOM_RESOURCE_MANAGER_ID } from "../../../config/definitions/mod-ids.js";
 import {
@@ -132,7 +133,7 @@ function resourceTriggerContent(count: number | null): NativeElement {
     );
 }
 
-export default class BottomResourceManager extends View {
+export default class BottomResourceManager {
   private readonly workspaceCleanup = new WorkspaceCleanupDialog();
   private timer?: { cancel(): void };
   private releasePanelState?: () => void;

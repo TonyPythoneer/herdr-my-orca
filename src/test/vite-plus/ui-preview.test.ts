@@ -67,7 +67,7 @@ test("preview renders panels and surfaces from source with component layout, siz
   );
   assert.ok(tabMenu);
   const closeDialogOpeners = catalog.entries
-    .filter((entry) => entry.parent === tabMenu.id && entry.mod === "orca-header")
+    .filter((entry) => entry.parent === tabMenu.id && entry.source?.endsWith("/native-tab-bar.ts"))
     .map((entry) => decodeURIComponent(entry.opener?.id ?? ""));
   for (const command of ["tab.close", "close-others", "close-right"])
     assert.equal(

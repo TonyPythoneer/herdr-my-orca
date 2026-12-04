@@ -1,10 +1,11 @@
+import { readCoreRole } from "../../../config/definitions/core-mod-roles.js";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { basename, dirname, extname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "@babel/parser";
 import { APP_PREFIX } from "../../../config/definitions/app.js";
 import { MAIN_LAYOUT, MAIN_LAYOUT_FILE_NAME } from "../../../config/layouts/main.js";
-import { loadBuildEntries } from "../deploy/build-manifests.js";
+import { isGroupedEntry, loadSourceEntries, type BuildEntry } from "../deploy/build-manifests.js";
 import type { Component, Indexed, Mod, Page, SharedHelper } from "../../../types/herdr/ui-tooling";
 
 export const SCHEMA_VERSION = 1;
@@ -565,16 +566,6 @@ function testsBySource(
   return bySource;
 }
 
-function outputsBySource(table: Map<string, { source: string }>): Map<string, Set<string>> {
-  const bySource = new Map<string, Set<string>>();
-  for (const [output, row] of table) {
-    const outputs = bySource.get(row.source) ?? new Set<string>();
-    outputs.add(output);
-    bySource.set(row.source, outputs);
-  }
-  return bySource;
-}
-
 function testPaths(files: Iterable<string>, tests: Map<string, Set<string>>): string[] {
   return unique([...files].flatMap((file) => [...(tests.get(file) ?? [])])).sort();
 }
@@ -658,8 +649,13 @@ function chainTo(parents: Map<string, string | null>, file: string): string[] {
   return chain;
 }
 
+function deliveredOutput(entry: BuildEntry, coreOutput: string | undefined): string {
+  return isGroupedEntry(entry) && coreOutput ? coreOutput : entry.output;
+}
+
 function declarationLinks(
-  entries: readonly { output: string; source: string }[],
+  entries: readonly BuildEntry[],
+  coreOutput: string | undefined,
   imports: Map<string, string[]>,
   helpers: SharedHelper[],
 ): Record<string, DeclarationLink[]> {
@@ -676,7 +672,7 @@ function declarationLinks(
     for (const file of parents.keys())
       add(file, {
         mod,
-        output: entry.output,
+        output: deliveredOutput(entry, coreOutput),
         basis: "import",
         entry: entry.source,
         via: chainTo(parents, file),
@@ -685,7 +681,7 @@ function declarationLinks(
   for (const helper of helpers) {
     for (const output of helper.outputs) {
       const mod = output.split("/")[1];
-      if (!(links[helper.source] ?? []).some((link) => link.mod === mod))
+      if (!(links[helper.source] ?? []).some((link) => link.output === output))
         add(helper.source, { mod, output, basis: "manifest", via: [] });
     }
   }
@@ -713,18 +709,19 @@ export function relatedTests(root: string, file: string | undefined, needles: st
 }
 
 export async function buildIndex(root: string): Promise<LinkedIndex> {
-  const entries = loadBuildEntries(root);
+  const entries = loadSourceEntries(root);
+  const core = entries.find((candidate) => candidate.mod === "MOD__CORE_ID");
+  const logical = entries.filter((entry) => entry !== core);
   const files = sourceFiles(root);
   const graph = sourceGraph(root, files);
-  const { owners, modFiles } = sourcesByOwner(entries, graph.imports);
+  const { owners, modFiles } = sourcesByOwner(logical, graph.imports);
   const tests = testsBySource(root, graph.imports);
-  const delivery = outputsBySource(
-    new Map(entries.map(({ output, source }) => [output, { source }])),
-  );
+  const delivery = new Map<string, Set<string>>();
   for (const entry of entries) {
+    const output = deliveredOutput(entry, core?.output);
     for (const file of reachableSources(graph.imports, entry.source)) {
       const outputs = delivery.get(file) ?? new Set<string>();
-      outputs.add(entry.output);
+      outputs.add(output);
       delivery.set(file, outputs);
     }
   }
@@ -742,7 +739,9 @@ export async function buildIndex(root: string): Promise<LinkedIndex> {
   };
   const pages = readPages();
   for (const [name, mod] of Object.entries(mods))
-    mod.pageNodes = pages.filter((page) => page.mod === name).map((page) => page.node);
+    mod.pageNodes = pages
+      .filter((page) => (readCoreRole(page.props) ?? page.mod) === name)
+      .map((page) => page.node);
   const shared: SharedHelper[] = sharedFiles.map((source) => ({
     source,
     outputs: [...(delivery.get(source) ?? [])].sort(),
@@ -756,7 +755,7 @@ export async function buildIndex(root: string): Promise<LinkedIndex> {
     pages,
     shared,
     sourceRelations: sourceRelations(graph, owners, delivery, tests),
-    consumers: declarationLinks(entries, graph.imports, shared),
+    consumers: declarationLinks(logical, core?.output, graph.imports, shared),
   };
 }
 
@@ -870,10 +869,13 @@ export function canonicalModEntry(
 ): { source: string; output: string } | undefined {
   const source = canonicalModSource(mod);
   if (!source) return undefined;
-  const entry = loadBuildEntries(root).find(
+  const entries = loadSourceEntries(root);
+  const entry = entries.find(
     (candidate) => candidate.source === source && candidate.output.startsWith(`mods/${mod.name}/`),
   );
-  return entry ? { source, output: entry.output } : undefined;
+  if (!entry) return;
+  const core = entries.find((candidate) => candidate.mod === "MOD__CORE_ID");
+  return { source, output: deliveredOutput(entry, core?.output) };
 }
 
 function modSearchScore(mod: Mod, query: string): number | null {

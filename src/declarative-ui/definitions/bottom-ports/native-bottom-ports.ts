@@ -77,7 +77,6 @@ import {
   PORTS__LIST_ITEM_ID_PREFIX,
 } from "../../../config/definitions/ui-ids/ports-ids.js";
 import {
-  View,
   div,
   svg,
   type AsyncContext,
@@ -89,16 +88,8 @@ import {
   type NativeElement,
 } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import {
-  checking,
-  closeOverlay,
-  props,
-  run,
-  settings,
-  shared,
-  theme,
-  window as appWindow,
-} from "herdr";
+import { checking, closeOverlay, props, settings, shared, theme, window as appWindow } from "herdr";
+import { run } from "../../../services/host-roles/core-routing.js";
 import {
   cachePorts,
   cachedPorts,
@@ -177,7 +168,7 @@ function portTheme(): PortTheme {
 
 const fade = fadeColor;
 
-export default class Ports extends View {
+export default class Ports {
   stopRefresh: (() => void) | undefined;
   private readonly arrow = new HoverTooltipArrow();
   private pointer?: Pick<MouseButtonEvent, "bounds" | "position">;

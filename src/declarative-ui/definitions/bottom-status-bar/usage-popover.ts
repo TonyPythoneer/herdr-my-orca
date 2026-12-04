@@ -12,7 +12,8 @@ import {
 } from "../../../config/definitions/product-assets.js";
 import { Button, h_flex, v_flex } from "gpui-base";
 import { div, svg, type NativeElement } from "gpui-kit";
-import { closeOverlay, openOverlay, props, setShared, settings, shared, theme } from "herdr";
+import { closeOverlay, props, setShared, settings, shared, theme } from "herdr";
+import { openOverlay } from "../../../services/host-roles/core-routing.js";
 import {
   USAGE_ROSTER__POPOVER_ID,
   USAGE_ROSTER__LIST_ID,

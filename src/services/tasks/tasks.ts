@@ -21,14 +21,8 @@ import {
 } from "../../config/system-settings/task-policy.js";
 import { AGENT } from "../../config/definitions/agent-catalog.js";
 import { TASKS_FILE, TASKS_VERSION } from "../../config/definitions/tasks-storage.js";
-import {
-  appHome,
-  readTextFile,
-  run as runHostCommand,
-  setShared,
-  shared,
-  writeTextFile,
-} from "herdr";
+import { appHome, readTextFile, setShared, shared, writeTextFile } from "herdr";
+import { run as runHostCommand } from "../host-roles/core-routing.js";
 type JsonRecord = Record<string, unknown>;
 type Loose = JsonRecord | null | undefined;
 export type TaskProvider = "claude" | "codex";

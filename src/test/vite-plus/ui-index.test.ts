@@ -1,3 +1,5 @@
+import { readCoreRole } from "../../config/definitions/core-mod-roles.js";
+import { MOD__CORE_ID } from "../../config/definitions/mod-ids.js";
 import { APP_PREFIX } from "../../config/definitions/app.js";
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
@@ -41,7 +43,7 @@ it("indexes feature UI, owner, runtime delivery and colocated behavior tests", (
   const view = "src/features/file-explorer/search/search-view.ts";
   assert.equal(findEntity(index, "contentSearchInputRow").file, view);
   assert.ok(index.sourceRelations.owners[search].includes(`${APP_PREFIX}-files`));
-  assert.ok(index.sourceRelations.delivery[search].includes(`mods/${APP_PREFIX}-files/main.js`));
+  assert.ok(index.sourceRelations.delivery[search].includes(`mods/${APP_PREFIX}/main.js`));
   assert.ok(
     index.sourceRelations.tests[search].includes(
       "src/features/file-explorer/search/search.test.ts",
@@ -224,8 +226,8 @@ it("discovers imports and test paths without generated output or legacy maps", a
 it("layout pages name the mod they mount", () => {
   const agents = index.pages.find((page) => page.node === "agent-settings-page");
   assert.deepEqual(
-    { mod: agents.mod, stack: agents.stack },
-    { mod: `${APP_PREFIX}-agent-settings`, stack: "main-content" },
+    { mod: agents.mod, role: readCoreRole(agents.props), stack: agents.stack },
+    { mod: APP_PREFIX, role: `${APP_PREFIX}-agent-settings`, stack: "main-content" },
   );
   const terminals = index.pages.find((page) => page.node === "terminal-page");
   assert.deepEqual(
@@ -417,7 +419,8 @@ it("every layout page maps to a real mod or native", () => {
   const modNames = new Set(Object.keys(index.mods));
   for (const page of index.pages) {
     if (page.mod && page.mod !== "(native)") {
-      assert.ok(modNames.has(page.mod), `page ${page.node}: unknown mod ${page.mod}`);
+      const owner = page.mod === MOD__CORE_ID ? readCoreRole(page.props) : page.mod;
+      assert.ok(owner && modNames.has(owner), `page ${page.node}: unknown mod or role ${owner}`);
     }
   }
 });
@@ -443,7 +446,7 @@ it("the agent launch popup's canonical entry is the native TypeScript source bui
   const mod = index.mods[`${APP_PREFIX}-agent-launch-options`];
   assert.deepEqual(canonicalModEntry(ROOT, mod), {
     source: "src/declarative-ui/definitions/agent-launch/native-agent-launch-options.ts",
-    output: `mods/${APP_PREFIX}-agent-launch-options/main.js`,
+    output: `mods/${APP_PREFIX}/main.js`,
   });
 });
 
@@ -494,7 +497,7 @@ function captureOutput(run: () => void): string {
 }
 
 const LAUNCH_ENTRY = "src/declarative-ui/definitions/agent-launch/native-agent-launch-options.ts";
-const LAUNCH_OUTPUT = `mods/${APP_PREFIX}-agent-launch-options/main.js`;
+const LAUNCH_OUTPUT = `mods/${APP_PREFIX}/main.js`;
 const POPUP_BUILDER = "src/declarative-ui/definitions/agent-launch/agent-config-view.ts";
 const UI_IDS = "src/config/definitions/ui-ids/agent-launch-options-ids.ts";
 
@@ -588,9 +591,7 @@ it("where names the consuming entries and tests of a static surface ID", () => {
   );
   assert.match(
     output,
-    new RegExp(
-      `consumer: ${APP_PREFIX}-agent-settings {2}mods/${APP_PREFIX}-agent-settings/main\\.js`,
-    ),
+    new RegExp(`consumer: ${APP_PREFIX}-agent-settings {2}mods/${APP_PREFIX}/main\\.js`),
   );
   assert.match(
     output,

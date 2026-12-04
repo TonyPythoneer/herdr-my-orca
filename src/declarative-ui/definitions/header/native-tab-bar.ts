@@ -27,7 +27,6 @@ import {
   LAYOUT__WELCOME_PAGE_ID,
 } from "../../../config/definitions/layout-ids.js";
 import {
-  View,
   div,
   svg,
   type AsyncContext,
@@ -43,7 +42,6 @@ import {
   closeOverlay,
   panes,
   props,
-  run,
   setShared,
   shared,
   spaces,
@@ -54,6 +52,7 @@ import {
   type SpaceInfo,
   type TabInfo,
 } from "herdr";
+import { run } from "../../../services/host-roles/core-routing.js";
 import { selectTabPanes } from "../../../services/tabs/tab-panes.js";
 import { edgeZone, type Box, type Zone } from "../../../composables/tab-drag/drop-zone.js";
 import {
@@ -230,7 +229,7 @@ function newSplitOverlay(
     );
 }
 
-export default class Tabs extends View {
+export default class Tabs {
   private closed = false;
   private timers: Task[] = [];
   private stopHeaderCommands: (() => void) | undefined;
@@ -272,8 +271,7 @@ export default class Tabs extends View {
   dragTerminal?: string | null;
   dragPane?: string | null;
 
-  constructor(...args: ConstructorParameters<typeof View>) {
-    super(...args);
+  constructor() {
     this.initSidebarVisibilityControllers();
   }
 

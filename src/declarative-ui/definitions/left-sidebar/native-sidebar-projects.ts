@@ -45,8 +45,6 @@ import {
   machines,
   panes,
   agents,
-  run,
-  openOverlay,
   hc,
   notify,
   theme,
@@ -54,12 +52,12 @@ import {
   setShared,
   watchFolder,
   window,
-  nextCommand,
   layout,
   type PaneInfo,
   type AgentInfo,
   type SpaceInfo,
 } from "herdr";
+import { run, openOverlay, nextCommand } from "../../../services/host-roles/core-routing.js";
 import { tint, ensureAvatar, avatarFile } from "../../../services/projects/project.js";
 import { repositoryLogoIcon } from "./repository-logo-icon.js";
 import {
@@ -298,7 +296,7 @@ function readPair(value: string): [string | null, string | undefined] {
   return readRawPair(value) as [string | null, string | undefined];
 }
 
-export default class Spaces extends View implements SidebarCardOwner {
+export default class Spaces implements SidebarCardOwner {
   fs!: FocusState;
   retainedRows!: Map<string, RetainedRow>;
   retainedPending!: Map<string, RetainedData>;

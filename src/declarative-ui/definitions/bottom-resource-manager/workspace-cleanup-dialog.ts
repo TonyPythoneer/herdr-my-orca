@@ -1,6 +1,7 @@
 import { Button, Checkbox, Input, InputState, h_flex, v_flex } from "gpui-base";
 import { div, svg, type Context, type NativeElement } from "gpui-kit";
-import { closeOverlay, run, spaces, theme } from "herdr";
+import { closeOverlay, spaces, theme } from "herdr";
+import { run } from "../../../services/host-roles/core-routing.js";
 import {
   PRODUCT_ASSET__CLOSE_HEADER_SVG,
   PRODUCT_ASSET__REFRESH_CW_SVG,

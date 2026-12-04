@@ -1,4 +1,5 @@
-import { agents, exec, panes, run, setShared, shared, spaces } from "herdr";
+import { agents, exec, panes, setShared, shared, spaces } from "herdr";
+import { run } from "../host-roles/core-routing.js";
 import {
   WORKSPACE_SPACE__DISK_TIMEOUT_MS,
   WORKSPACE_SPACE__SCAN_CONCURRENCY,

@@ -14,7 +14,7 @@ import {
   AGENT_SESSIONS__SEARCH_CLEAR_BUTTON_ID,
   AGENT_SESSIONS__SESSION_HISTORY_ID_PREFIX,
 } from "../../../config/definitions/ui-ids/agent-sessions-ids.js";
-import { View, div, svg, image, type Color, type Context, type NativeElement } from "gpui-kit";
+import { div, svg, image, type Color, type Context, type NativeElement } from "gpui-kit";
 import { v_flex, h_flex, Input, InputState } from "gpui-base";
 import { theme, type AgentInfo, type Program, type Status } from "herdr";
 import { rightSidebarFrame } from "./right-sidebar-motion.js";
@@ -331,7 +331,7 @@ function loadingLine(t: AgentsTheme): NativeElement {
     .child("Scanning sessions");
 }
 
-export default class RightSidebarAgents extends View {
+export default class RightSidebarAgents {
   coordination = new AgentSessionCoordination();
   scope: string = SCOPE.workspace;
   search!: InputState;

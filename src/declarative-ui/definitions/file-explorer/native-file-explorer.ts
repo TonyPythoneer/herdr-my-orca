@@ -1,3 +1,4 @@
+import { coreModRef } from "../../../config/definitions/core-mod-roles.js";
 import {
   PRODUCT_ASSET_PREFIX__ASSETS,
   PRODUCT_ASSET_PREFIX__FILES,
@@ -61,7 +62,6 @@ import {
   FILES__REFRESH_INTERVAL_MS,
 } from "../../../config/system-settings/files-policy.js";
 import {
-  View,
   div,
   svg,
   type AsyncContext,
@@ -94,13 +94,11 @@ import {
   settings,
   window,
   props,
-  run,
-  openOverlay,
   closeOverlay,
   shared,
   setShared,
-  nextCommand,
 } from "herdr";
+import { run, openOverlay, nextCommand } from "../../../services/host-roles/core-routing.js";
 import { copyText, reveal } from "../../../services/desktop/clip.js";
 import { deleteTarget, type DeleteTarget } from "../../../services/files/delete-target.js";
 import { mutateFile } from "../../../services/files/file-mutation.js";
@@ -427,11 +425,7 @@ const NEW_ITEM = { "new-file": ["touch", "New File"], "new-folder": ["mkdir", "N
 function confirmDelete(loc: WorkspaceTarget, full: string): unknown {
   const token = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
   return openOverlay({
-    mod: MOD__CONFIRM_ID,
-    kind: "dialog",
-    width: FILE_EXPLORER__CONFIRM_DELETE_DIALOG_WIDTH_PX,
-    height: FILE_EXPLORER__CONFIRM_DELETE_DIALOG_HEIGHT_PX,
-    props: {
+    ...coreModRef(MOD__CONFIRM_ID, {
       title: "Delete?",
       detail: `${full}\nHost: ${loc.on ?? "local"}`,
       confirmShared: {
@@ -439,7 +433,10 @@ function confirmDelete(loc: WorkspaceTarget, full: string): unknown {
         value: { ...loc, path: full },
       },
       command: { name: `${MOD__FILES_ID}.remove-${token}` },
-    },
+    }),
+    kind: "dialog",
+    width: FILE_EXPLORER__CONFIRM_DELETE_DIALOG_WIDTH_PX,
+    height: FILE_EXPLORER__CONFIRM_DELETE_DIALOG_HEIGHT_PX,
   });
 }
 
@@ -485,7 +482,7 @@ function previewPath(path: string, root: string | null): string | null {
   return root ? `${root.replace(/\/+$/, "")}/${path}` : null;
 }
 
-export default class Files extends View {
+export default class Files {
   saved!: Map<string, { folders: Set<string>; file: string | null }>;
   drafts!: Map<string, FileDraft>;
   doc!: FileDocument | null;

@@ -1,5 +1,6 @@
+import { coreModRef } from "../../../config/definitions/core-mod-roles.js";
 import { Button, h_flex, v_flex } from "gpui-base";
-import { View, div, svg, type Context, type MouseButtonEvent, type NativeElement } from "gpui-kit";
+import { div, svg, type Context, type MouseButtonEvent, type NativeElement } from "gpui-kit";
 import { closeOverlay, props, setShared, shared, theme } from "herdr";
 import { LAYOUT__BOTTOM_WORKSPACE_CLEANUP_ID } from "../../../config/definitions/layout-ids.js";
 import { MOD__BOTTOM_WORKSPACE_CLEANUP_ID } from "../../../config/definitions/mod-ids.js";
@@ -69,12 +70,13 @@ function triggerCleanupProgress(snapshot: WorkspaceCleanupSnapshot, event: Popup
 
 function openCleanupCard(snapshot: WorkspaceCleanupSnapshot, event: PopupEvent): void {
   openCardOverlay = openFooterPanel({
-    mod: MOD__BOTTOM_WORKSPACE_CLEANUP_ID,
+    ...coreModRef(MOD__BOTTOM_WORKSPACE_CLEANUP_ID, {
+      route: "cleanup-progress",
+      runId: snapshot.runId,
+    }),
     key: "cleanup-progress",
     width: UI.WORKSPACE_CLEANUP__CARD_WIDTH_PX,
     trigger: event.bounds,
-
-    props: { route: "cleanup-progress", runId: snapshot.runId },
   });
   openCardRunId = snapshot.runId;
 }
@@ -144,7 +146,7 @@ function cleanupChipButton(
     );
 }
 
-export default class BottomWorkspaceCleanup extends View {
+export default class BottomWorkspaceCleanup {
   private overlay = false;
   private fading = false;
   private finishRunId: string | null = null;

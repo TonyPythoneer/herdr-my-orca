@@ -45,7 +45,6 @@ import {
   SPLIT_MENU__HEADER_HINT_TEXT_SIZE_PX,
 } from "../../../config/ui-settings/split-menu-layout.js";
 import {
-  View,
   div,
   svg,
   type Color,
@@ -55,7 +54,8 @@ import {
   type NativeElement,
 } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { panes, run, closeOverlay, theme, props, pickFolder, type PaneInfo } from "herdr";
+import { panes, closeOverlay, theme, props, pickFolder, type PaneInfo } from "herdr";
+import { run } from "../../../services/host-roles/core-routing.js";
 
 type SplitTheme = {
   appearance: string;
@@ -295,7 +295,7 @@ function matchesShortcut(shortcut: string, e: KeyEvent): boolean {
   return !isShift && key === shortcut;
 }
 
-export default class SplitMenu extends View {
+export default class SplitMenu {
   at = 0;
   handle = { focus: () => {} } as unknown as FocusHandle;
 

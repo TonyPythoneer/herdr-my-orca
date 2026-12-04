@@ -19,9 +19,10 @@ import {
   BOTTOM_STATUS_BAR__REFRESH_USAGE_TOOLTIP_ID,
   BOTTOM_STATUS_BAR__USAGE_CLUSTER_ID,
 } from "../../../config/definitions/ui-ids/bottom-status-bar-ids.js";
-import { View, div, svg, type Color, type NativeElement } from "gpui-kit";
+import { div, svg, type Color, type NativeElement } from "gpui-kit";
 import { Button, Popover, h_flex } from "gpui-base";
-import { machines, props, run, setShared, shared, theme, updates } from "herdr";
+import { machines, props, setShared, shared, theme, updates } from "herdr";
+import { run } from "../../../services/host-roles/core-routing.js";
 import { themeColor } from "../../extensions/theme-color.js";
 import { USAGE_ROSTER_COPY } from "./usage-roster-copy.js";
 import { HoverTooltipArrow, hoverTooltip } from "../../extensions/hover-tooltip.js";
@@ -390,7 +391,7 @@ function usefulBucketLabel(label: string | undefined): string {
   return label;
 }
 
-export default class BottomStatusBar extends View {
+export default class BottomStatusBar {
   private readonly refreshTooltipArrow = new HoverTooltipArrow();
   usage = new StatusUsageCoordinator();
   worktreeFollow = new WorktreeFollow();

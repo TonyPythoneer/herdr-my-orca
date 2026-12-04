@@ -1,3 +1,4 @@
+import { shortcutMatchesAction } from "../../../config/definitions/core-mod-command.js";
 import { APP_NAME } from "../../../config/definitions/app.js";
 import { WELCOME_PAGE__SHARED_ASSET_PATHS } from "../../../config/definitions/welcome-page-assets.js";
 import {
@@ -9,9 +10,10 @@ import {
   MOD__NEW_TAB_MENU_ID,
   MOD__WORKSPACE_SETTINGS_ID,
 } from "../../../config/definitions/mod-ids.js";
-import { View, div, svg, type Color } from "gpui-kit";
+import { div, svg, type Color } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { theme, openOverlay, keys } from "herdr";
+import { theme, keys } from "herdr";
+import { openOverlay } from "../../../services/host-roles/core-routing.js";
 import { DialogButton } from "../../native/dialog-button.js";
 import { themeColor } from "../../extensions/theme-color.js";
 import {
@@ -122,7 +124,7 @@ function combo(caps: string[], t: WelcomePageTheme) {
 }
 
 function keysFor(action: string): string[] {
-  const found = (keys() ?? []).find((b) => b.action === action);
+  const found = (keys() ?? []).find((b) => shortcutMatchesAction(b.action, action));
   return found
     ? String(found.keys)
         .replace(/\s*\+\s*/g, KEY_SEPARATOR)
@@ -272,7 +274,7 @@ function column(t: WelcomePageTheme, hasProjects: boolean) {
     .child(shortcutList(t));
 }
 
-export default class WelcomePage extends View {
+export default class WelcomePage {
   render() {
     const t = welcomePageTheme(theme());
     const hasProjects = readUserProjects().length > 0;

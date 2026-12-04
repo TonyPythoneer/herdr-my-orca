@@ -18,6 +18,9 @@ export type LayoutNode = {
   [key: string]: unknown;
 };
 
+import { isCoreCommand } from "../../../config/definitions/core-mod-command.js";
+import { isCoreRole, readCoreRole } from "../../../config/definitions/core-mod-roles.js";
+
 const structuralLayoutIds = new Set([
   "root",
   "body",
@@ -33,8 +36,12 @@ function collectLayoutMods(value: unknown, mods: string[] = []): string[] {
   if (Array.isArray(value)) value.forEach((item) => collectLayoutMods(item, mods));
   else if (value && typeof value === "object")
     for (const [key, item] of Object.entries(value)) {
-      if (key === "mod" && typeof item === "string") mods.push(item);
-      else collectLayoutMods(item, mods);
+      if (key === "mod" && typeof item === "string") {
+        assert.ok(!isCoreRole(item), `undelivered layout mod: ${item}`);
+        if (item === modIds.MOD__CORE_ID)
+          assert.ok("props" in value && readCoreRole(value.props), "unknown core layout role");
+        mods.push(item);
+      } else collectLayoutMods(item, mods);
     }
   return mods;
 }
@@ -61,7 +68,7 @@ export function assertLayoutReferences(layout: LayoutNode, themes: Set<string>):
   assert.ok(themes.has(String(layout.theme)), `unknown layout theme: ${String(layout.theme)}`);
   assert.equal(layout.preview, `layouts/${MAIN_LAYOUT_FILE_NAME}.svg`);
   assert.ok(
-    mods.has(String(layout.terminal_menu)),
+    mods.has(String(layout.terminal_menu)) && !isCoreRole(layout.terminal_menu),
     `unknown terminal menu mod: ${String(layout.terminal_menu)}`,
   );
 }
@@ -75,6 +82,9 @@ export function assertKeyReferences(keys: Record<string, Record<string, string>>
       const moduleCommand = command.startsWith("mod.open:")
         ? command.slice("mod.open:".length)
         : /^([a-z][a-z0-9-]*)\./.exec(command)?.[1];
+      assert.ok(!isCoreRole(moduleCommand), `undelivered shortcut mod command: ${command}`);
+      if (moduleCommand === modIds.MOD__CORE_ID)
+        assert.ok(isCoreCommand(command), `unknown core shortcut command: ${command}`);
       if (moduleCommand?.startsWith(`${APP_PREFIX}-`))
         assert.ok(mods.has(moduleCommand), `unknown shortcut mod command: ${command}`);
     }

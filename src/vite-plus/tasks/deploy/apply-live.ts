@@ -65,7 +65,11 @@ async function sameFile(a: string, b: string): Promise<boolean> {
 async function ownedModNames(dir: string): Promise<string[]> {
   const entries = await readdir(join(dir, "mods"), { withFileTypes: true }).catch(emptyIfMissing);
   return entries
-    .filter((entry) => entry.isDirectory() && entry.name.startsWith(`${APP_PREFIX}-`))
+    .filter(
+      (entry) =>
+        entry.isDirectory() &&
+        (entry.name === APP_PREFIX || entry.name.startsWith(`${APP_PREFIX}-`)),
+    )
     .map((entry) => entry.name);
 }
 
@@ -174,7 +178,11 @@ async function ownedEntries(home: string, dir: string, owns: (name: string) => b
 }
 
 export async function planDelete(home: string): Promise<ApplyPlan> {
-  const mods = await ownedEntries(home, "mods", (name) => name.startsWith(`${APP_PREFIX}-`));
+  const mods = await ownedEntries(
+    home,
+    "mods",
+    (name) => name === APP_PREFIX || name.startsWith(`${APP_PREFIX}-`),
+  );
   const layouts = await ownedEntries(home, "layouts", (name) => name.startsWith(`${APP_PREFIX}.`));
   const themes = await ownedEntries(
     home,

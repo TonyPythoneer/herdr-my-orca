@@ -1,3 +1,4 @@
+import { shortcutMatchesAction } from "../../../config/definitions/core-mod-command.js";
 import {
   PRODUCT_ASSET_PREFIX__ASSETS,
   PRODUCT_ASSET_PREFIX__NEW_TAB_MENU,
@@ -40,7 +41,6 @@ import {
   LAYOUT__MAIN_CONTENT_ID,
 } from "../../../config/definitions/layout-ids.js";
 import {
-  View,
   div,
   svg,
   image,
@@ -57,16 +57,15 @@ import {
   checking,
   theme,
   spaces,
-  run,
   props,
   closeOverlay,
-  openOverlay,
   keys,
   window as appWindow,
   shared,
   setShared,
   exec,
 } from "herdr";
+import { run, openOverlay } from "../../../services/host-roles/core-routing.js";
 import { NEW_TAB_MENU__MODEL_SPECS } from "../../../config/definitions/new-tab-models.js";
 import { hasAgentLaunchOptions } from "../../../config/definitions/agent-catalog.js";
 import {
@@ -250,7 +249,7 @@ function unofficialAgentGroupOrder(rows: MenuRow[]): MenuRow[] {
 }
 
 function shortcut(name: string): string {
-  const k = keys().find((b) => b.section === "global" && b.action === name);
+  const k = keys().find((b) => b.section === "global" && shortcutMatchesAction(b.action, name));
   return formatShortcut(k?.keys ?? "", appWindow()?.platform === "macos");
 }
 
@@ -274,7 +273,7 @@ function firstPaintDisabled(
   return new Set(Array.isArray(inventory?.disabled) ? inventory.disabled : disabledAgents);
 }
 
-export default class NewTabMenu extends View {
+export default class NewTabMenu {
   catalog = createNewTabMenuAgentCatalog();
   modelSelection = createNewTabMenuModelSelection();
   at = 0;

@@ -140,7 +140,6 @@ import {
   WORKSPACE_SETTINGS__ADD_PROJECT_TEXT_SIZE_PX,
 } from "../../../config/ui-settings/workspace-settings-layout.js";
 import {
-  View,
   div,
   svg,
   type Color,
@@ -153,8 +152,6 @@ import {
 import { v_flex, h_flex, Button, Input, InputState } from "gpui-base";
 import {
   theme,
-  run,
-  openOverlay,
   closeOverlay,
   shared,
   window as appWindow,
@@ -165,6 +162,7 @@ import {
   pickFolder,
   setShared,
 } from "herdr";
+import { run, openOverlay } from "../../../services/host-roles/core-routing.js";
 import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands.js";
 import { IconButton } from "../../extensions/icon-button.js";
 import { themeColor } from "../../extensions/theme-color.js";
@@ -915,7 +913,7 @@ function hostChoices(): Array<{ id: string | null; label: string }> {
   return rows;
 }
 
-export default class Nav extends View {
+export default class Nav {
   at = -1;
   page: string | null | undefined = null;
   handle!: FocusHandle;

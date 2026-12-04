@@ -20,7 +20,6 @@ import {
   SOURCE_CONTROL__FORCE_PUSH_CONFIRM_BUTTON_ID,
 } from "../../../config/definitions/ui-ids/source-control-ids.js";
 import {
-  View,
   div,
   type Context,
   type FocusHandle,
@@ -29,7 +28,8 @@ import {
   type Task,
 } from "gpui-kit";
 import { v_flex, h_flex, InputState, TextareaState } from "gpui-base";
-import { focused, nextCommand, panes, run, setShared, shared, theme, watchFolder } from "herdr";
+import { focused, panes, setShared, shared, theme, watchFolder } from "herdr";
+import { nextCommand, run } from "../../../services/host-roles/core-routing.js";
 import { commitAndPush, commitArgs } from "../../../services/source-control/commit-push.js";
 import {
   prepareCreatePr,
@@ -171,7 +171,7 @@ function rootKeyDown(view: Changes) {
   };
 }
 
-export default class Changes extends View {
+export default class Changes {
   declare files: Entry[];
   declare hiddenSections: ReadonlySet<Section> | undefined;
   declare message: string;
