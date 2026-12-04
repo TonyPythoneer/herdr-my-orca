@@ -1,6 +1,7 @@
 import { div, type NativeElement } from "gpui-kit";
 import { v_flex } from "gpui-base";
-import { closeOverlay, openOverlay, props } from "herdr";
+import { closeOverlay, props } from "herdr";
+import { openOverlay } from "../../../services/host-roles/core-routing.js";
 import { footerPanelPlacement } from "../../../composables/bottom-status-bar/footer-panel-placement.js";
 
 type TriggerBounds = { x: number; width: number } | null | undefined;

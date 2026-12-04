@@ -31,7 +31,8 @@ import {
 } from "../../../config/definitions/ui-ids/header-ids.js";
 import { div, svg, type ClickEvent, type Context, type NativeElement } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { openOverlay, panes, run, type TabInfo } from "herdr";
+import { panes, type TabInfo } from "herdr";
+import { openOverlay, run } from "../../../services/host-roles/core-routing.js";
 import { IconButton } from "../../extensions/icon-button.js";
 import {
   find,

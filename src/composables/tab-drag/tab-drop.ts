@@ -4,16 +4,8 @@ import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { MOD__HEADER_ID } from "../../config/definitions/mod-ids.js";
 import { LAYOUT__RIGHT_SIDEBAR_ID } from "../../config/definitions/layout-ids.js";
 import type { AsyncContext, Task } from "gpui-kit";
-import {
-  closeOverlay,
-  openOverlay,
-  panes,
-  run,
-  shared,
-  setShared,
-  spaces,
-  type PaneInfo,
-} from "herdr";
+import { closeOverlay, panes, shared, setShared, spaces, type PaneInfo } from "herdr";
+import { openOverlay, run } from "../../services/host-roles/core-routing.js";
 import { edgeZone, type Box, type Zone } from "./drop-zone.js";
 import { find, layoutTree, scaledWidth, visibleSize, zoomOf } from "../tab-bar/header-layout.js";
 import type { Point } from "../../services/desktop/layout-types.js";

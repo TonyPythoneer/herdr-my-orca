@@ -1,4 +1,5 @@
-import { agents, exec, panes, readTextFile, run, spaces, type PaneInfo, type Program } from "herdr";
+import { agents, exec, panes, readTextFile, spaces, type PaneInfo, type Program } from "herdr";
+import { run } from "../host-roles/core-routing.js";
 import { PANE__COMMAND_ID } from "../../config/definitions/pane-commands.js";
 import { paneProcessId } from "../process-identity/pane-process-id.js";
 import { appProcessId } from "../process-identity/app-process-id.js";

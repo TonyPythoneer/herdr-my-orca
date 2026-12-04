@@ -1,6 +1,7 @@
 import { h_flex, v_flex } from "gpui-base";
 import { div, svg, type NativeElement } from "gpui-kit";
-import { closeOverlay, openOverlay, run, setShared, shared, theme, updates } from "herdr";
+import { closeOverlay, setShared, shared, theme, updates } from "herdr";
+import { openOverlay, run } from "../../../services/host-roles/core-routing.js";
 import { APP_NAME } from "../../../config/definitions/app.js";
 import { PRODUCT_ASSET__CIRCLE_CHECK_SVG } from "../../../config/definitions/product-assets.js";
 import {

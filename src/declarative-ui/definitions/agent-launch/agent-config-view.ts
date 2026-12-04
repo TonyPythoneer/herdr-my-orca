@@ -155,7 +155,8 @@ import {
   type ViewClass,
 } from "gpui-kit";
 import { v_flex, h_flex, TextareaState, InputState, Input, HoverCard } from "gpui-base";
-import { checking, run, props, closeOverlay, shared, setShared, spaces } from "herdr";
+import { checking, props, closeOverlay, shared, setShared, spaces } from "herdr";
+import { run } from "../../../services/host-roles/core-routing.js";
 import { type ModelInfo } from "../../../services/model-providers/codex-provider.js";
 import { IconButton } from "../../extensions/icon-button.js";
 import { LIST_ITEM } from "../../extensions/list-viewport.js";

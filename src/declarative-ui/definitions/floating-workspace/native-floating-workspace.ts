@@ -1,3 +1,4 @@
+import { shortcutMatchesAction } from "../../../config/definitions/core-mod-command.js";
 import {
   PRODUCT_ASSET__AGENT_WORKING_SPINNER_SVG,
   PRODUCT_ASSET__AIDER_SVG,
@@ -29,7 +30,6 @@ import {
   FLOAT_WORKSPACE__WORKSPACE_LIST_ID,
 } from "../../../config/definitions/ui-ids/float-workspace-ids.js";
 import {
-  View,
   div,
   svg,
   image,
@@ -40,19 +40,8 @@ import {
   type Task,
 } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import {
-  agents,
-  run,
-  theme,
-  nextCommand,
-  keys,
-  openOverlay,
-  spaces,
-  shared,
-  setShared,
-  type AgentInfo,
-  type Status,
-} from "herdr";
+import { agents, theme, keys, spaces, shared, setShared, type AgentInfo, type Status } from "herdr";
+import { run, nextCommand, openOverlay } from "../../../services/host-roles/core-routing.js";
 import { AGENT } from "../../../config/definitions/agent-catalog.js";
 import { IconButton } from "../../extensions/icon-button.js";
 import { themeColor } from "../../extensions/theme-color.js";
@@ -233,7 +222,7 @@ function panelSize({ width, height }: ViewportSize): ViewportSize {
 }
 
 function chordOf(action: string): string {
-  return (keys() ?? []).find((k) => k.action === action)?.keys ?? "";
+  return (keys() ?? []).find((k) => shortcutMatchesAction(k.action, action))?.keys ?? "";
 }
 
 function stateDot(status: Status, t: FloatTheme): NativeElement {
@@ -518,7 +507,7 @@ function agentListHeader(count: number, t: FloatTheme): NativeElement {
     );
 }
 
-export default class FloatingWorkspace extends View {
+export default class FloatingWorkspace {
   private tooltipArrow = new HoverTooltipArrow();
   timers: Task[] = [];
   closed = false;

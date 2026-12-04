@@ -182,6 +182,7 @@ test.concurrent("--delete removes only the app's mods, layouts and themes", asyn
   await withDirs(async (_dist, home) => {
     await seed(home, {
       ...LIVE,
+      "mods/orca/mod.json": '{"place":"none"}',
       "themes/orca-dark.json": "theme",
       "themes/atom-one-dark.json": "shared theme",
       "themes/win98.json": "other theme",
@@ -191,7 +192,7 @@ test.concurrent("--delete removes only the app's mods, layouts and themes", asyn
     expect(plan).toEqual({
       copies: [],
       deletes: ["layouts/orca.svg", "themes/orca-dark.json"],
-      retiredMods: ["orca-a", "orca-empty", "orca-gone"],
+      retiredMods: ["orca", "orca-a", "orca-empty", "orca-gone"],
       preserved: [],
     });
     await executeApply("", home, plan);

@@ -1,7 +1,9 @@
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { MAIN_LAYOUT } from "../../../config/layouts/main.js";
-import { loadBuildEntries } from "../deploy/build-manifests.js";
+import { readCoreRole, type CoreRole } from "../../../config/definitions/core-mod-roles.js";
+import { MOD__CORE_ID } from "../../../config/definitions/mod-ids.js";
+import { isGroupedEntry, loadBuildEntries, loadSourceEntries } from "../deploy/build-manifests.js";
 import {
   hiddenBlocks,
   isFixtureIdentity,
@@ -36,7 +38,7 @@ type LayoutDef = {
     mod?: string;
     props?: unknown;
     tab?: string;
-    pane?: { header?: { content?: { mod?: string }; height?: number } };
+    pane?: { header?: { content?: { mod?: string; props?: unknown }; height?: number } };
   };
 };
 
@@ -189,12 +191,23 @@ function errorText(error: unknown): string {
 export class PreviewCapture {
   readonly sources: Map<string, string>;
   private readonly root: string;
+  private readonly roleSources: Map<string, string>;
   private readonly surfaceKeys = new Set<string>();
   private readonly surfaceIds = new Set<string>();
 
   constructor(root: string) {
     this.root = root;
     this.sources = modSources(root);
+    this.roleSources = new Map(
+      loadSourceEntries(root)
+        .filter(isGroupedEntry)
+        .map(({ output, source }) => [output.split("/")[1], source]),
+    );
+  }
+
+  private sourceOf(mod: string, props: unknown): string | null {
+    const role: CoreRole | undefined = mod === MOD__CORE_ID ? readCoreRole(props) : undefined;
+    return (role ? this.roleSources.get(role) : this.sources.get(mod)) ?? null;
   }
 
   async mount(
@@ -260,7 +273,7 @@ export class PreviewCapture {
 
   wrapSlot(def: LayoutDef, mounted: Mounted | null, box: Box): Laid {
     const mod = def.content?.mod ?? null;
-    const file = mod ? (this.sources.get(mod) ?? null) : null;
+    const file = mod ? this.sourceOf(mod, def.content?.props) : null;
     const slotNode = syntheticNode("slot", mod ? `${def.id} · ${mod}` : def.id, file);
     const slot = layoutTree(slotNode, box, PREVIEW_THEME.foreground);
     if (def.content?.pane) return this.terminalSlot(def, slot, mounted, box);
@@ -298,8 +311,8 @@ export class PreviewCapture {
   }
 
   slotMod(def: LayoutDef): { mod: string; props: unknown } | null {
-    const mod = def.content?.mod ?? def.content?.pane?.header?.content?.mod;
-    return mod ? { mod, props: def.content?.props ?? {} } : null;
+    const content = def.content?.pane?.header?.content ?? def.content;
+    return content?.mod ? { mod: content.mod, props: content.props ?? {} } : null;
   }
 
   appSlots(active: Record<string, string>): Slot[] {
@@ -377,7 +390,7 @@ export class PreviewCapture {
         group: "panel",
         title: def.id,
         mod: target.mod,
-        source: this.sources.get(target.mod) ?? null,
+        source: this.sourceOf(target.mod, target.props),
         parent: null,
         opener: null,
         frame,
@@ -422,7 +435,9 @@ export class PreviewCapture {
     const result: PreviewEntry[] = [];
     for (const { request, opener, event, shared } of opened) {
       const symbol = opener.owner?.symbol ?? ownerMod;
-      const id = this.claimSurfaceId(`${request.mod}--${symbol}--${event.name}`, request);
+      const role = request.mod === MOD__CORE_ID ? readCoreRole(request.props) : undefined;
+      const surfaceName = role ?? request.mod;
+      const id = this.claimSurfaceId(`${surfaceName}--${symbol}--${event.name}`, request);
       if (!id) continue;
       const surface = await this.mount(request.mod, request.props ?? {}, active, shared);
       const replay = depth > 1 ? { opened: [], failures: [] } : await this.replay(surface);
@@ -436,9 +451,9 @@ export class PreviewCapture {
       result.push({
         id,
         group: "surface",
-        title: `${request.mod} ← ${symbol}`,
+        title: `${surfaceName} ← ${symbol}`,
         mod: request.mod,
-        source: this.sources.get(request.mod) ?? null,
+        source: this.sourceOf(request.mod, request.props),
         parent,
         opener: {
           symbol,

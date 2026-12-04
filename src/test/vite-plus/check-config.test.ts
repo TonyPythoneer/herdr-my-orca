@@ -26,7 +26,7 @@ it("validates the checkout's generated configuration and reports its counts", ()
   const result = validateConfig();
   expect(result.errors).toEqual([]);
   expect(result.parsedCount).toBeGreaterThan(0);
-  expect(result.modCount).toBe(29);
+  expect(result.modCount).toBe(1);
   expect(result.layoutCount).toBe(1);
 });
 

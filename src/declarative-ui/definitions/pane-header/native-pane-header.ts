@@ -12,7 +12,6 @@ import {
   PANE_HEADER__SPLIT_PANE_RIGHT_ID_PREFIX,
 } from "../../../config/definitions/ui-ids/pane-header-ids.js";
 import {
-  View,
   div,
   svg,
   type AbsoluteLength,
@@ -29,7 +28,6 @@ import { h_flex } from "gpui-base";
 import {
   panes,
   props,
-  openOverlay,
   closeOverlay,
   spaces,
   terminals,
@@ -37,6 +35,7 @@ import {
   type OverlaySpec,
   type PaneInfo,
 } from "herdr";
+import { openOverlay } from "../../../services/host-roles/core-routing.js";
 import { IconButton } from "../../extensions/icon-button.js";
 import {
   agentGroupMembershipOf,
@@ -174,7 +173,7 @@ const paneMenu = (pane: string, terminal: string | null): OverlaySpec => ({
 
 const terminalList = (): TerminalInfo[] => terminals() as unknown as TerminalInfo[];
 
-export default class Pane extends View {
+export default class Pane {
   timers: Task[] = [];
   isHovered = false;
   drag = new PaneDrag();

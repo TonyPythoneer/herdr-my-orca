@@ -20,7 +20,6 @@ import {
   HANDOFF__TARGET_AGENT_SELECTION_ITEM_ID_PREFIX,
 } from "../../../config/definitions/ui-ids/handoff-ids.js";
 import {
-  View,
   div,
   svg,
   type AsyncContext,
@@ -31,7 +30,8 @@ import {
   type Task,
 } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { run, props, closeOverlay, theme, panes, agents, knownAgents, spaces, hc } from "herdr";
+import { props, closeOverlay, theme, panes, agents, knownAgents, spaces, hc } from "herdr";
+import { run } from "../../../services/host-roles/core-routing.js";
 import { copyText } from "../../../services/desktop/clip.js";
 import { DialogButton } from "../../native/dialog-button.js";
 import {
@@ -69,7 +69,7 @@ const AGENT_CATALOG: AgentSpec[] = AGENT_HANDOFF_SPECS.map((spec) => ({
 
 const overlayId = (): string => (props() as HandoffProps | undefined)?.overlay as string;
 
-export default class HandoffDialog extends View {
+export default class HandoffDialog {
   handle!: FocusHandle;
   action: HandoffAction = "handoff";
   terminal = "";

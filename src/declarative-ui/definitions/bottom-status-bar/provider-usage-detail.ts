@@ -1,6 +1,7 @@
 import { Button, Checkbox, h_flex, v_flex } from "gpui-base";
 import { div, svg, type Color, type NativeElement } from "gpui-kit";
-import { closeOverlay, openOverlay, props, run, setShared, shared, theme } from "herdr";
+import { closeOverlay, props, setShared, shared, theme } from "herdr";
+import { openOverlay, run } from "../../../services/host-roles/core-routing.js";
 import {
   BOTTOM_STATUS_BAR__CODEX_RESET_SYNC_KEY,
   BOTTOM_STATUS_BAR__SKIP_CODEX_RESET_CONFIRM_KEY,

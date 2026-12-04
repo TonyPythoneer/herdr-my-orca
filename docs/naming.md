@@ -8,9 +8,9 @@ Classify actual native behavior; no invented anatomy/framework. Execute a comman
 
 ## Runtime map
 
-Canonical source owner → generated Mod → stable layout ID. Locate owners with `vp run discovery`.
+Canonical source owner → View role → stable layout ID. The roles below share the `orca` Mod. Layout references select them with `props.role`. The root terminal menu and pane header can also use their host-injected props. Locate sources and the shared output with `vp run discovery`.
 
-- The header across the top (tabs, sidebar and right-sidebar toggles, window buttons, "Back to app") → `orca-header` → `tabs`; Commands: `orca-header.toggle-sidebar`, `orca-header.toggle-panel`, `orca-header.new-tab`, `orca-header.agent-settings`
+- The header across the top (tabs, sidebar and right-sidebar toggles, window buttons, "Back to app") → `orca-header` → `tabs`; Commands: `orca.header--toggle-sidebar`, `orca.header--toggle-panel`, `orca.header--new-tab`, `orca.header--agent-settings`
 - Left sidebar: search, Tasks row, Projects header → `orca-workspace-settings` → `sidebar-top`
 - Left sidebar: the project / workspace list and the agent rail → `orca-sidebar-projects` → `projects`; "workspace", "space" and "worktree" are Herdr/Orca words for the rows in it
 - Terminal pane title bar (split and close buttons) → `orca-pane-header` → pane `header` of `terminals`; A **pane** is one terminal; not the right sidebar
@@ -43,7 +43,7 @@ Agent Settings ≠ right-sidebar Agents ≠ left project agent shortcuts. Bottom
 ## Product-owned names
 
 - Identifiers carry no product word. Product-owned names come from `APP_PREFIX` in `src/config/definitions/app.ts` (currently `orca`); display text uses `APP_NAME` (currently `Orca`). Do not add a second naming source.
-- Mod IDs: `MOD__<NAME>_ID` in `src/config/definitions/mod-ids.ts` = `` `${APP_PREFIX}-<name>` `` (for example `MOD__AGENT_LAUNCH_OPTIONS_ID` = `orca-agent-launch-options`).
+- Physical Mod: `MOD__CORE_ID` derives from `APP_PREFIX`. Logical role IDs: `MOD__<NAME>_ID` in `src/config/definitions/mod-ids.ts` = `` `${APP_PREFIX}-<name>` `` (for example `MOD__AGENT_LAUNCH_OPTIONS_ID` = `orca-agent-launch-options`).
 - Assets: `PRODUCT_ASSET__<ICON>_<SURFACE>_<EXT>` in `src/config/definitions/product-assets.ts` points into `mods/${APP_PREFIX}-assets/`. Source files in `src/assets/` are named `<icon>--<surface>.<ext>`.
 - Layout and theme names: `${APP_PREFIX}` and `${APP_PREFIX}-dark` / `${APP_PREFIX}-light`.
 - Host-fixed and persisted names (Herdr filenames, host command IDs, stable UI IDs, persisted keys) are not derived from the prefix; see [the delivery contract](source-driven-delivery-contract.md#static-naming-contract).

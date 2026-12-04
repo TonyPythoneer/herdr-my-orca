@@ -18,7 +18,8 @@ import {
 } from "../../../config/definitions/layout-ids.js";
 import { div, svg, image, type Context, type NativeElement } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { spaces, agents, run, type AgentInfo, type PaneInfo, type Status } from "herdr";
+import { spaces, agents, type AgentInfo, type PaneInfo, type Status } from "herdr";
+import { run } from "../../../services/host-roles/core-routing.js";
 import { statusIcon, agentStateIcon } from "./status.js";
 import {
   getFolderWorkspaceRowGeometry,

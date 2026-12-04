@@ -1,4 +1,5 @@
-import { hc, panes, run, spaces, terminals, type PaneInfo, type TabInfo } from "herdr";
+import { hc, panes, spaces, terminals, type PaneInfo, type TabInfo } from "herdr";
+import { run } from "../host-roles/core-routing.js";
 import {
   CONTEXT_MENU__COMMAND_ID,
   CONTEXT_MENU__EXTERNAL_KEY,

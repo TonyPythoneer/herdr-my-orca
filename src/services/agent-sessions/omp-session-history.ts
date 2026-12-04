@@ -1,5 +1,6 @@
 import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
-import { exec, run } from "herdr";
+import { exec } from "herdr";
+import { run } from "../host-roles/core-routing.js";
 import { AGENT } from "../../config/definitions/agent-catalog.js";
 import {
   SESSION_HISTORY__HEAD_BYTES,

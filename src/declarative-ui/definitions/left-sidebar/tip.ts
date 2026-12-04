@@ -1,3 +1,4 @@
+import { shortcutMatchesAction } from "../../../config/definitions/core-mod-command.js";
 // Derived from Herdr App's defaults/mods/new-menu/main.js (Apache-2.0, Copyright Herdr App authors).
 // Modified for herdr-orca; see LICENSE and NOTICE.
 // A hover label as T3's (its ui/tooltip.tsx): small and dark, the label with its key, and under it a dim hint if there is one.
@@ -10,7 +11,7 @@ import { SIDEBAR_PROJECTS__TIP_OPEN_DELAY_MS } from "../../../config/ui-settings
 
 // An action's key as the new menu writes it: ⇧⌘O. Read from the bindings, so a rebound key says so.
 function keyOf(action: string): string {
-  const k = keys().find((b) => b.action === action);
+  const k = keys().find((b) => shortcutMatchesAction(b.action, action));
   if (!k?.keys.trim()) return "";
   const mac = window()?.platform === "macos";
   const names = mac

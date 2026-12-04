@@ -1,4 +1,4 @@
-import { nextCommand } from "herdr";
+import { nextCommand } from "../../services/host-roles/core-routing.js";
 import type { AsyncContext } from "gpui-kit";
 import { PORTS__SCAN_INTERVAL_MS } from "../../config/system-settings/ports.js";
 

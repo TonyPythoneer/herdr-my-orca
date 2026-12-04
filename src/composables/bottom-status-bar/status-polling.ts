@@ -4,7 +4,8 @@ import {
   CLI_UPDATE_AGENTS,
   type CliUpdate,
 } from "../../services/cli-updates/status-cli-updates.js";
-import { nextCommand, shared, setShared, window as appWindow } from "herdr";
+import { shared, setShared, window as appWindow } from "herdr";
+import { nextCommand } from "../../services/host-roles/core-routing.js";
 import {
   BOTTOM_STATUS_BAR__CODEX_RESET_SYNC_KEY,
   BOTTOM_STATUS_BAR__CLI_UPDATES_KEY,

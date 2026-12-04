@@ -11,7 +11,6 @@ import {
   WORKTREE__ROOT_ID,
 } from "../../../config/definitions/ui-ids/worktree-ids.js";
 import {
-  View,
   div,
   type AsyncContext,
   type Color,
@@ -20,7 +19,8 @@ import {
   type NativeElement,
 } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, Scrollbar } from "gpui-base";
-import { run, props, closeOverlay, theme, spaces, panes, agents, home } from "herdr";
+import { props, closeOverlay, theme, spaces, panes, agents, home } from "herdr";
+import { run } from "../../../services/host-roles/core-routing.js";
 import { themeColor } from "../../extensions/theme-color.js";
 import {
   filterBranches,
@@ -161,7 +161,7 @@ const worktreeTheme = (colors: Record<string, string>): WorktreeTheme => ({
 const notARepo = (folder: string, userHome: string): string =>
   `${folder ? tilde(folder, userHome) : NO_FOLDER} is not in a git repository.`;
 
-export default class Worktree extends View {
+export default class Worktree {
   initialIdentity!: Identity;
   on!: string | null;
   userHome!: string | null;

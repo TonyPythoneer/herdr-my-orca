@@ -100,7 +100,10 @@ if [ "$has_limits" = "1" ] && [ "$due" = "1" ]; then
       # stays as the fallback for when the window is closed.
       if command -v herdr-app >/dev/null 2>&1; then
         app_home=${HERDR_APP_HOME:-$HOME/.config/herdr-app}
-        if [ -f "$app_home/mods/orca-bottom-status-bar/mod.json" ] &&
+        if [ -f "$app_home/mods/orca/mod.json" ] &&
+          herdr-app do orca.bottom-status-bar--refresh >/dev/null 2>&1; then
+          :
+        elif [ -f "$app_home/mods/orca-bottom-status-bar/mod.json" ] &&
           herdr-app do orca-bottom-status-bar.refresh >/dev/null 2>&1; then
           :
         else

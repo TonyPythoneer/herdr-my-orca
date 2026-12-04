@@ -17,7 +17,7 @@ import {
   CHANGES__FILE_ASSET_PATH,
   CHANGES__TRIANGLE_ALERT_ASSET_PATH,
 } from "../../../config/definitions/changes-assets.js";
-import { openOverlay } from "herdr";
+import { openOverlay } from "../../../services/host-roles/core-routing.js";
 import {
   SOURCE_CONTROL__FILE_LIST_ITEM_ID_PREFIX,
   SOURCE_CONTROL__DISCARD_ALL_BUTTON_ID_PREFIX,

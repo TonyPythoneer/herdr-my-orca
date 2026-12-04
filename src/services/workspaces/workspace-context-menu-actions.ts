@@ -1,4 +1,5 @@
-import { home, run, setShared, spaces, type SpaceInfo } from "herdr";
+import { home, setShared, spaces, type SpaceInfo } from "herdr";
+import { run } from "../host-roles/core-routing.js";
 import {
   CONTEXT_MENU__COMMAND_ID,
   CONTEXT_MENU__EXTERNAL_KEY,

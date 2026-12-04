@@ -3,7 +3,10 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, expect, it } from "vite-plus/test";
 import { MOD__HEADER_ID } from "../../config/definitions/mod-ids.js";
-import { loadBuildEntries } from "../../vite-plus/tasks/deploy/build-manifests.ts";
+import {
+  loadBuildEntries,
+  loadSourceEntries,
+} from "../../vite-plus/tasks/deploy/build-manifests.ts";
 
 const cleanups: (() => void)[] = [];
 afterEach(() => {
@@ -29,7 +32,7 @@ const row = {
 };
 
 it("derives each entry output from its mod constant", () => {
-  expect(loadBuildEntries(fixture([row]))).toEqual([
+  expect(loadSourceEntries(fixture([row]))).toEqual([
     {
       source: "src/declarative-ui/demo.ts",
       mod: "MOD__HEADER_ID",
@@ -50,4 +53,14 @@ it("rejects unknown mods, traversal file paths and non-TypeScript sources", () =
   expect(() =>
     loadBuildEntries(fixture([{ ...row, source: "src/declarative-ui/demo.js" }], [])),
   ).toThrow(/non-test src TypeScript file/);
+});
+
+it("groups every registered UI role in one core output and keeps the helper", () => {
+  expect(loadBuildEntries().map(({ mod, file }) => [mod, file])).toEqual([
+    ["MOD__AGENT_LAUNCH_OPTIONS_ID", "pi-provider.js"],
+    ["MOD__CORE_ID", "main.js"],
+  ]);
+  expect(() => loadBuildEntries(fixture([row]))).toThrow(
+    /grouped roles require a core build entry/,
+  );
 });

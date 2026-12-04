@@ -1,4 +1,5 @@
-import { exec, run, setShared, shared } from "herdr";
+import { exec, setShared, shared } from "herdr";
+import { run } from "../../services/host-roles/core-routing.js";
 import {
   BOTTOM_STATUS_BAR__CODEX_RESET_SYNC_KEY,
   BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY,

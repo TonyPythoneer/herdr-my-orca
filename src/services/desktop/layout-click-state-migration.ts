@@ -1,5 +1,6 @@
 import { APP_NAME } from "../../config/definitions/app.js";
-import { appHome, layout, readTextFile, run } from "herdr";
+import { appHome, layout, readTextFile } from "herdr";
+import { run } from "../host-roles/core-routing.js";
 import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 
 const LEGACY_LAYOUT_ID = {

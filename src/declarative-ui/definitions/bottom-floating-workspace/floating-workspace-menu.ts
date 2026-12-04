@@ -1,5 +1,6 @@
+import { coreModRef } from "../../../config/definitions/core-mod-roles.js";
 import type { MouseButtonEvent } from "gpui-kit";
-import { openOverlay } from "herdr";
+import { openOverlay } from "../../../services/host-roles/core-routing.js";
 import { MOD__BOTTOM_FLOATING_WORKSPACE_ID } from "../../../config/definitions/mod-ids.js";
 import * as UI from "../../../config/ui-settings/bottom-floating-workspace-layout.js";
 import { footerPopoverPosition } from "../../../composables/bottom-status-bar/footer-popover-placement.js";
@@ -23,11 +24,10 @@ export function openFloatingWorkspaceMenu(event: MouseButtonEvent): string {
     window.viewport_size(),
   );
   return openOverlay({
-    mod: MOD__BOTTOM_FLOATING_WORKSPACE_ID,
+    ...coreModRef(MOD__BOTTOM_FLOATING_WORKSPACE_ID, { route: "floating-workspace-menu" }),
     kind: "popup",
     key: "floating-workspace-menu",
     ...size,
     at,
-    props: { route: "floating-workspace-menu" },
   });
 }

@@ -1,7 +1,6 @@
 import { PANE__COMMAND_ID } from "../../../config/definitions/pane-commands.js";
 import { MOD__DIFF_ID } from "../../../config/definitions/mod-ids.js";
 import {
-  View,
   div,
   type AsyncContext,
   type Color,
@@ -10,7 +9,8 @@ import {
   type Task,
 } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { exec, focused, panes, nextCommand, props, run, settings, shared, theme } from "herdr";
+import { exec, focused, panes, props, settings, shared, theme } from "herdr";
+import { nextCommand, run } from "../../../services/host-roles/core-routing.js";
 import { DIFF__CLOSE_BUTTON_ID } from "../../../config/definitions/ui-ids/diff-ids.js";
 import {
   diffRows,
@@ -93,7 +93,7 @@ function title(target: DiffTarget): string {
   return target.section === SECTION.staged ? "Staged Changes" : "Changes";
 }
 
-export default class Diff extends View {
+export default class Diff {
   timers: Task[] = [];
   closed = false;
   target: DiffTarget | null = null;

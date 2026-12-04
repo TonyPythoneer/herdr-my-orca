@@ -1,3 +1,4 @@
+import { readCoreRole } from "../../../config/definitions/core-mod-roles.js";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -405,10 +406,12 @@ export function cmdOutline(indexed: LinkedIndex, flags: Flags): void {
 export function cmdPages(indexed: Indexed, flags: Flags): void {
   if (flags.json) return emit(indexed.pages, true);
   for (const page of indexed.pages) {
-    const open = page.stack ? `vp run discovery open ${page.node}` : `mod ${page.mod}`;
-    console.log(
-      `${page.layout}  ${String(page.node).padEnd(16)} ${(page.mod ?? "(native)").padEnd(30)} ${open}`,
-    );
+    const role = readCoreRole(page.props);
+    const owner = role ? `${page.mod} / ${role}` : (page.mod ?? "(native)");
+    const open = page.stack
+      ? `vp run discovery open ${page.node}`
+      : `vp run discovery mod ${role ?? page.mod}`;
+    console.log(`${page.layout}  ${String(page.node).padEnd(16)} ${owner.padEnd(42)} ${open}`);
   }
 }
 

@@ -21,7 +21,6 @@ import {
   TASKS__TOGGLE_TASK_ENABLED_SWITCH_ID_PREFIX,
 } from "../../../config/definitions/ui-ids/tasks-ids.js";
 import {
-  View,
   div,
   svg,
   type ClickEvent,
@@ -31,7 +30,8 @@ import {
   type Task as HostTask,
 } from "gpui-kit";
 import { v_flex, h_flex, TextareaState, Textarea } from "gpui-base";
-import { layout, run, theme, settings } from "herdr";
+import { layout, theme, settings } from "herdr";
+import { run } from "../../../services/host-roles/core-routing.js";
 import { AGENT } from "../../../config/definitions/agent-catalog.js";
 import {
   LAYOUT__MAIN_CONTENT_ID,
@@ -305,7 +305,7 @@ function monoFamily(): string {
   return (settings()?.font_family ?? DEFAULT_MONO_FONT) as string;
 }
 
-export default class Tasks extends View {
+export default class Tasks {
   timers: HostTask[] = [];
   editing = false;
   editor: TextareaState | null = null;

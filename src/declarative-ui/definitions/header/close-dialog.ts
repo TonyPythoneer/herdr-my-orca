@@ -19,7 +19,8 @@ import {
   type ClickEvent,
 } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { closeOverlay, props, run, spaces } from "herdr";
+import { closeOverlay, props, spaces } from "herdr";
+import { run } from "../../../services/host-roles/core-routing.js";
 import { closePlan } from "../../../services/tabs/close-plan.js";
 import { DialogButton } from "../../native/dialog-button.js";
 import type { HeaderTheme } from "./types.js";

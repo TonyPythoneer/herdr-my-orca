@@ -7,7 +7,7 @@ import {
   TOGGLE_SWITCH__WIDTH_PX,
 } from "../../../config/ui-settings/primitives/toggle-switch-geometry.js";
 
-const mod = new URL(`../../../../dist/mods/${APP_PREFIX}-sidebar-projects/`, import.meta.url);
+const mod = new URL(`../../../../dist/mods/${APP_PREFIX}/`, import.meta.url);
 const delivered = readFileSync(new URL("main.js", mod), "utf8");
 
 it("the delivered enable switch clickable area is exactly the visible 27 x 17 track", () => {

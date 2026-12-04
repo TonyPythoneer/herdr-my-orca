@@ -7,7 +7,8 @@ import {
   SOURCE_CONTROL__ENTRY_MENU_TEXT_SIZE_PX,
   SOURCE_CONTROL__ICON_SIZE_PX,
 } from "../../../config/ui-settings/source-control-layout.js";
-import { run, closeOverlay } from "herdr";
+import { closeOverlay } from "herdr";
+import { run } from "../../../services/host-roles/core-routing.js";
 import {
   SOURCE_CONTROL__CONTEXT_MENU_ITEM_ID_PREFIX,
   SOURCE_CONTROL__ENTRY_MENU_ID,

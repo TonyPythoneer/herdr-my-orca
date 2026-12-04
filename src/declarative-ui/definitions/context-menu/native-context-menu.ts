@@ -1,3 +1,5 @@
+import { shortcutMatchesAction } from "../../../config/definitions/core-mod-command.js";
+import { coreModRef } from "../../../config/definitions/core-mod-roles.js";
 import {
   PRODUCT_ASSET_PREFIX__ASSETS,
   PRODUCT_ASSET_PREFIX__CONTEXT_MENU,
@@ -22,7 +24,6 @@ import {
   CONTEXT_MENU__LABEL_HOVER_CARD_ID_PREFIX,
 } from "../../../config/definitions/ui-ids/context-menu-ids.js";
 import {
-  View,
   div,
   svg,
   type AsyncContext,
@@ -36,10 +37,8 @@ import {
 } from "gpui-kit";
 import { v_flex, h_flex, HoverCard } from "gpui-base";
 import {
-  run,
   props,
   closeOverlay,
-  openOverlay,
   setShared,
   shared,
   theme,
@@ -49,6 +48,7 @@ import {
   type PaneInfo,
   type TabInfo,
 } from "herdr";
+import { run, openOverlay } from "../../../services/host-roles/core-routing.js";
 import { copyText } from "../../../services/desktop/clip.js";
 import { classifyCheckout, type GitKind } from "../../../services/source-control/checkout-kind.js";
 import { closeSideTabs, type CloseSide } from "../../../services/tabs/close-sides.js";
@@ -282,7 +282,10 @@ export function isDestructive(p: MenuProps | undefined, it: Row): boolean {
 
 export function shortcut(name: string, args: RowArgs | undefined): string {
   const value = args && Object.values(args)[0];
-  const k = (keys() ?? []).find((b) => b.action === name || b.action === `${name}:${value}`);
+  const k = (keys() ?? []).find(
+    (b) =>
+      shortcutMatchesAction(b.action, name) || shortcutMatchesAction(b.action, `${name}:${value}`),
+  );
   return k ? k.keys : "";
 }
 
@@ -473,10 +476,9 @@ function terminalDialog(size: { width: number; height: number }, action: string)
   return (args) => {
     focusPane(args?.pane);
     openOverlay({
-      mod: MOD__HANDOFF_ID,
+      ...coreModRef(MOD__HANDOFF_ID, { action, terminal: args!.terminal, pane: args!.pane }),
       kind: CONTEXT_MENU__OVERLAY_KIND.dialog,
       ...size,
-      props: { action, terminal: args!.terminal, pane: args!.pane },
     });
   };
 }
@@ -547,12 +549,11 @@ function splitPane(args: RowArgs | undefined, { p }: ActionContext): void {
 function openWorktreeDialog(args: RowArgs | undefined): void {
   const picker = args!.action === "open" || args!.action === "switch";
   openOverlay({
-    mod: MOD__WORKTREE_ID,
+    ...coreModRef(MOD__WORKTREE_ID, args),
     kind: CONTEXT_MENU__OVERLAY_KIND.dialog,
     ...(picker
       ? CONTEXT_MENU__WORKTREE_PICKER_DIALOG_SIZE_PX
       : CONTEXT_MENU__WORKTREE_CONFIRM_DIALOG_SIZE_PX),
-    props: args,
   });
 }
 
@@ -701,7 +702,7 @@ function labelClips({ available, intrinsic }: { available: number; intrinsic: nu
   return available > 0 && intrinsic > available;
 }
 
-export default class Menu extends View {
+export default class Menu {
   private labelWidths = new Map<string, { available: number; intrinsic: number }>();
   at = 0;
   git: GitKind | null = null;

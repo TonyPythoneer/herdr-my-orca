@@ -1,5 +1,6 @@
 import type { AsyncContext } from "gpui-kit";
-import { nextCommand } from "herdr";
+import { MOD__SPLIT_MENU_ID } from "../../config/definitions/mod-ids.js";
+import { nextCommand, openOverlay } from "../../services/host-roles/core-routing.js";
 import { openNewTabInActiveSpace } from "../../services/tabs/new-tab.js";
 
 export type HeaderCommandHandlers = {
@@ -17,6 +18,10 @@ export function listenForHeaderCommands(
     while (active) {
       const command = await nextCommand();
       if (!active) return;
+      if (command === "split-menu") {
+        openOverlay({ mod: MOD__SPLIT_MENU_ID });
+        continue;
+      }
       if (command === "new-tab") {
         openNewTabInActiveSpace();
         continue;

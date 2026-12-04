@@ -1,6 +1,7 @@
 import { PANE__COMMAND_ID } from "../../config/definitions/pane-commands.js";
 import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
-import { notify, panes, run, setShared, shared, spaces } from "herdr";
+import { notify, panes, setShared, shared, spaces } from "herdr";
+import { run } from "../host-roles/core-routing.js";
 import {
   BOTTOM_STATUS_BAR__WORKTREE_FOLLOW_POLL_INTERVAL_MS,
   BOTTOM_STATUS_BAR__WORKTREE_FOLLOW_WAIT_MS,

@@ -1,5 +1,5 @@
 import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
-import { run } from "herdr";
+import { run } from "../host-roles/core-routing.js";
 import {
   PI_THINKING,
   type TemplateValue,

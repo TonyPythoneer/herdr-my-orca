@@ -116,9 +116,12 @@ test("right-click opens the dedicated floating-workspace menu route", () => {
     | Record<string, unknown>
     | undefined;
   assert.equal(stopped, true);
-  assert.equal(open?.mod, `${APP_PREFIX}-bottom-floating-workspace`);
+  assert.equal(open?.mod, APP_PREFIX);
   assert.equal(open?.key, "floating-workspace-menu");
-  assert.deepEqual(open?.props, { route: "floating-workspace-menu" });
+  assert.deepEqual(open?.props, {
+    role: `${APP_PREFIX}-bottom-floating-workspace`,
+    route: "floating-workspace-menu",
+  });
   assert.deepEqual(open?.at, { x: 568, y: 448 });
 });
 

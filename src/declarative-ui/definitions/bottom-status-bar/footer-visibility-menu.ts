@@ -1,6 +1,7 @@
 import { div, svg, type Color, type NativeElement, type Point } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { closeOverlay, openOverlay, setShared, shared, theme } from "herdr";
+import { closeOverlay, setShared, shared, theme } from "herdr";
+import { openOverlay } from "../../../services/host-roles/core-routing.js";
 import { PROVIDER_ORDER } from "../../../config/definitions/status-bar-provider-logo-icons.js";
 import {
   BOTTOM_STATUS_BAR__SEGMENT_VISIBILITY_KEY,

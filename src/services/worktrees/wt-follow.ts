@@ -1,6 +1,7 @@
 import { PANE__COMMAND_ID } from "../../config/definitions/pane-commands.js";
 import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
-import { notify, panes, run, setShared, shared, spaces } from "herdr";
+import { notify, panes, setShared, shared, spaces } from "herdr";
+import { run } from "../host-roles/core-routing.js";
 
 export { BOTTOM_STATUS_BAR__WORKTREE_FOLLOW_INTERVAL_MS as FOLLOW_EVERY_MS } from "../../config/system-settings/bottom-status-bar-policy.js";
 export const FOLLOW_STATE_KEY = "wt-follow.moved";

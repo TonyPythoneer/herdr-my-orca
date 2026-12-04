@@ -1,6 +1,6 @@
 import { APP_NAME } from "../../../config/definitions/app.js";
 import { PRODUCT_ASSET_PREFIX__ASSETS } from "../../../config/definitions/product-assets.js";
-import { View, div, svg } from "gpui-kit";
+import { div, svg } from "gpui-kit";
 import { v_flex } from "gpui-base";
 import { theme, props } from "herdr";
 import { RIGHT_SIDEBAR_PLACEHOLDERS__GAP_ID_PREFIX } from "../../../config/definitions/ui-ids/right-sidebar-placeholders-ids.js";
@@ -50,7 +50,7 @@ function iconAsset(icon: string): string {
   return ICON_ASSETS[icon] ?? `${ASSET_DIR}${icon}.svg`;
 }
 
-export default class RightSidebarPlaceholders extends View {
+export default class RightSidebarPlaceholders {
   render(): ReturnType<typeof div> {
     return rightSidebarFrame(this.renderBody());
   }

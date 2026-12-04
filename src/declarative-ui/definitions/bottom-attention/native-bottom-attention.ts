@@ -1,6 +1,7 @@
 import { Button, h_flex } from "gpui-base";
-import { View, div, svg, type Context, type MouseButtonEvent, type NativeElement } from "gpui-kit";
-import { nextCommand, props, run, setShared, shared, theme, updates } from "herdr";
+import { div, svg, type Context, type MouseButtonEvent, type NativeElement } from "gpui-kit";
+import { props, setShared, shared, theme, updates } from "herdr";
+import { nextCommand, run } from "../../../services/host-roles/core-routing.js";
 import {
   MOD__BOTTOM_ATTENTION_ID,
   MOD__BOTTOM_STATUS_BAR_ID,
@@ -31,7 +32,7 @@ import {
 } from "./attention-popover.js";
 import type { CliUpdate } from "../../../services/cli-updates/status-cli-updates.js";
 
-export default class BottomAttention extends View {
+export default class BottomAttention {
   private popover: CliUpdatesPopover | null = null;
   private failure: { agent: string; error: string; overlay: string } | null = null;
   private lastPointer?: Pick<MouseButtonEvent, "bounds" | "position">;

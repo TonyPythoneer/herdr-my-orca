@@ -1,3 +1,4 @@
+import { coreModRef, isCoreRole } from "../definitions/core-mod-roles.js";
 import { BOTTOM_STATUS_BAR__HEIGHT_PX } from "../ui-settings/bottom-status-bar-layout.js";
 import {
   LEFT_SIDEBAR__DEFAULT_WIDTH_PX,
@@ -28,7 +29,7 @@ export const MAIN_LAYOUT = {
   terminal_padding: [14, 12],
   preview: `layouts/${MAIN_LAYOUT_FILE_NAME}.svg`,
   theme: `${APP_PREFIX}-dark`,
-  terminal_menu: MOD_IDS.MOD__CONTEXT_MENU_ID,
+  terminal_menu: MOD_IDS.MOD__CORE_ID,
   children: [
     {
       id: "header-tab-bar",
@@ -37,13 +38,10 @@ export const MAIN_LAYOUT = {
         px: 32,
       },
       window_drag: true,
-      content: {
-        mod: MOD_IDS.MOD__HEADER_ID,
-        props: {
-          motion: "native",
-          pinSidebarTerminal: true,
-        },
-      },
+      content: coreModRef(MOD_IDS.MOD__HEADER_ID, {
+        motion: "native",
+        pinSidebarTerminal: true,
+      }),
     },
     {
       id: "body",
@@ -51,9 +49,7 @@ export const MAIN_LAYOUT = {
       floating: [
         {
           id: "floating-workspace",
-          content: {
-            mod: MOD_IDS.MOD__FLOATING_WORKSPACE_ID,
-          },
+          content: coreModRef(MOD_IDS.MOD__FLOATING_WORKSPACE_ID),
           edge: "bottom",
           align: "end",
         },
@@ -88,9 +84,7 @@ export const MAIN_LAYOUT = {
                         {
                           id: "left-sidebar-navigation",
                           type: "block",
-                          content: {
-                            mod: MOD_IDS.MOD__WORKSPACE_SETTINGS_ID,
-                          },
+                          content: coreModRef(MOD_IDS.MOD__WORKSPACE_SETTINGS_ID),
                           size: {
                             px: 86,
                           },
@@ -101,9 +95,7 @@ export const MAIN_LAYOUT = {
                           size: {
                             weight: 1,
                           },
-                          content: {
-                            mod: MOD_IDS.MOD__SIDEBAR_PROJECTS_ID,
-                          },
+                          content: coreModRef(MOD_IDS.MOD__SIDEBAR_PROJECTS_ID),
                         },
                       ],
                     },
@@ -130,9 +122,7 @@ export const MAIN_LAYOUT = {
                               background: "background",
                               lone: false,
                               header: {
-                                content: {
-                                  mod: MOD_IDS.MOD__PANE_HEADER_ID,
-                                },
+                                content: coreModRef(MOD_IDS.MOD__PANE_HEADER_ID),
                                 height: 32,
                                 position: "top",
                               },
@@ -142,33 +132,24 @@ export const MAIN_LAYOUT = {
                         {
                           id: "welcome-page",
                           type: "block",
-                          content: {
-                            mod: MOD_IDS.MOD__WELCOME_PAGE_ID,
-                          },
+                          content: coreModRef(MOD_IDS.MOD__WELCOME_PAGE_ID),
                         },
                         {
                           id: "agent-settings-page",
                           type: "block",
-                          content: {
-                            mod: MOD_IDS.MOD__AGENT_SETTINGS_ID,
-                          },
+                          content: coreModRef(MOD_IDS.MOD__AGENT_SETTINGS_ID),
                         },
                         {
                           id: "model-providers-page",
                           type: "block",
-                          content: {
-                            mod: MOD_IDS.MOD__AGENT_SETTINGS_ID,
-                            props: {
-                              page: "providers",
-                            },
-                          },
+                          content: coreModRef(MOD_IDS.MOD__AGENT_SETTINGS_ID, {
+                            page: "providers",
+                          }),
                         },
                         {
                           id: "tasks-page",
                           type: "block",
-                          content: {
-                            mod: MOD_IDS.MOD__TASKS_ID,
-                          },
+                          content: coreModRef(MOD_IDS.MOD__TASKS_ID),
                         },
                       ],
                     },
@@ -194,9 +175,7 @@ export const MAIN_LAYOUT = {
               size: {
                 px: 31,
               },
-              content: {
-                mod: MOD_IDS.MOD__RIGHT_SIDEBAR_HEADER_ID,
-              },
+              content: coreModRef(MOD_IDS.MOD__RIGHT_SIDEBAR_HEADER_ID),
             },
             {
               id: "right-sidebar-content",
@@ -206,63 +185,43 @@ export const MAIN_LAYOUT = {
                 {
                   id: "right-sidebar-explorer",
                   type: "block",
-                  content: {
-                    mod: MOD_IDS.MOD__FILES_ID,
-                  },
+                  content: coreModRef(MOD_IDS.MOD__FILES_ID),
                 },
                 {
                   id: "right-sidebar-agent-sessions",
                   type: "block",
-                  content: {
-                    mod: MOD_IDS.MOD__RIGHT_SIDEBAR_AGENTS_ID,
-                  },
+                  content: coreModRef(MOD_IDS.MOD__RIGHT_SIDEBAR_AGENTS_ID),
                 },
                 {
                   id: "right-sidebar-attached-worktrees",
                   type: "block",
-                  content: {
-                    mod: MOD_IDS.MOD__RIGHT_SIDEBAR_PLACEHOLDERS_ID,
-                    props: {
-                      tab: "workspaces",
-                    },
-                  },
+                  content: coreModRef(MOD_IDS.MOD__RIGHT_SIDEBAR_PLACEHOLDERS_ID, {
+                    tab: "workspaces",
+                  }),
                 },
                 {
                   id: "right-sidebar-pr-checks",
                   type: "block",
-                  content: {
-                    mod: MOD_IDS.MOD__RIGHT_SIDEBAR_PLACEHOLDERS_ID,
-                    props: {
-                      tab: "pr-checks-tab",
-                    },
-                  },
+                  content: coreModRef(MOD_IDS.MOD__RIGHT_SIDEBAR_PLACEHOLDERS_ID, {
+                    tab: "pr-checks-tab",
+                  }),
                 },
                 {
                   id: "right-sidebar-source-control",
                   type: "block",
-                  content: {
-                    mod: MOD_IDS.MOD__CHANGES_ID,
-                  },
+                  content: coreModRef(MOD_IDS.MOD__CHANGES_ID),
                 },
                 {
                   id: "right-sidebar-checks",
                   type: "block",
-                  content: {
-                    mod: MOD_IDS.MOD__RIGHT_SIDEBAR_PLACEHOLDERS_ID,
-                    props: {
-                      tab: "checks",
-                    },
-                  },
+                  content: coreModRef(MOD_IDS.MOD__RIGHT_SIDEBAR_PLACEHOLDERS_ID, {
+                    tab: "checks",
+                  }),
                 },
                 {
                   id: "right-sidebar-ports",
                   type: "block",
-                  content: {
-                    mod: MOD_IDS.MOD__RIGHT_SIDEBAR_PLACEHOLDERS_ID,
-                    props: {
-                      tab: "ports",
-                    },
-                  },
+                  content: coreModRef(MOD_IDS.MOD__RIGHT_SIDEBAR_PLACEHOLDERS_ID, { tab: "ports" }),
                 },
               ],
               size: {
@@ -288,7 +247,9 @@ export const MAIN_LAYOUT = {
           id: BOTTOM_BAR__FILL.id,
           type: "block",
           size: { weight: 1 },
-          content: { mod: BOTTOM_BAR__FILL.mod },
+          content: isCoreRole(BOTTOM_BAR__FILL.mod)
+            ? coreModRef(BOTTOM_BAR__FILL.mod)
+            : { mod: BOTTOM_BAR__FILL.mod },
         },
         ...[...BOTTOM_BAR__RIGHT_REGION].reverse().map(fittedSlot),
       ],
@@ -301,6 +262,6 @@ function fittedSlot(slot: BottomBarSlot) {
     id: slot.id,
     type: "block",
     size: { px: slot.px },
-    content: { mod: slot.mod },
+    content: isCoreRole(slot.mod) ? coreModRef(slot.mod) : { mod: slot.mod },
   } as const;
 }

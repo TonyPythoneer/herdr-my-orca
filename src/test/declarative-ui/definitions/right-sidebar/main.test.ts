@@ -748,8 +748,8 @@ test(`every bridged ${APP_NAME} header key names a registered view reveal`, () =
     [`layout:${APP_PREFIX}`]: Record<string, unknown>;
   };
   const bridged = Object.values(keys[`layout:${APP_PREFIX}`])
-    .filter((action) => String(action).startsWith(`${APP_PREFIX}-right-sidebar-header.`))
-    .map((action) => String(action).slice(`${APP_PREFIX}-right-sidebar-header.`.length));
+    .filter((action) => String(action).startsWith(`${APP_PREFIX}.right-sidebar-header--`))
+    .map((action) => String(action).slice(`${APP_PREFIX}.right-sidebar-header--`.length));
   assert.ok(bridged.length >= 4);
   for (const view of bridged) assert.ok(Object.hasOwn(VIEW_REVEALS, view), `${view} has no reveal`);
 });
