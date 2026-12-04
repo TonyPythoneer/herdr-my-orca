@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, expect, it } from "vite-plus/test";
+import viteConfig from "../../../vite.config.ts";
 import { MOD__HEADER_ID } from "../../config/definitions/mod-ids.js";
 import {
   loadBuildEntries,
@@ -63,4 +64,16 @@ it("groups every registered UI role in one core output and keeps the helper", ()
   expect(() => loadBuildEntries(fixture([row]))).toThrow(
     /grouped roles require a core build entry/,
   );
+});
+
+it("caches bundle source maps with their JavaScript outputs", () => {
+  const bundleTask = viteConfig.run?.tasks.bundle;
+  expect(bundleTask).toMatchObject({
+    cache: {
+      output: loadBuildEntries().flatMap(({ output }) => [
+        `.vite/typed/${output}`,
+        `.vite/typed/${output}.map`,
+      ]),
+    },
+  });
 });

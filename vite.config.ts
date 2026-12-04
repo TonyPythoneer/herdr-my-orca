@@ -5,6 +5,10 @@ import { HOST_MODULES, loadBuildEntries } from "./src/vite-plus/tasks/deploy/bui
 const root = fileURLToPath(new URL(".", import.meta.url));
 const buildEntries = loadBuildEntries(root);
 const generatedOutputs = buildEntries.map(({ output }) => output);
+const bundleCacheOutputs = generatedOutputs.flatMap((output) => [
+  `.vite/typed/${output}`,
+  `.vite/typed/${output}.map`,
+]);
 
 export default defineConfig({
   staged: {
@@ -48,7 +52,7 @@ export default defineConfig({
         command: "pnpm exec vp pack",
         cache: {
           input: ["src/**", "vite.config.ts", "tsconfig.json", "package.json", "pnpm-lock.yaml"],
-          output: generatedOutputs.map((path) => `.vite/typed/${path}`),
+          output: bundleCacheOutputs,
         },
       },
       deploy: {
