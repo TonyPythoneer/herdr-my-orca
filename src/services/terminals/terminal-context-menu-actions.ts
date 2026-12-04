@@ -173,6 +173,10 @@ function shellAddress(address: string): string {
   return "'" + address.replaceAll("'", "'\\''") + "'";
 }
 
+export function hcSendCommand(terminal: string): string {
+  return `Send: herdr-core send ${shellAddress(terminal)} "<message>"`;
+}
+
 function option(tokens: unknown[], flags: string[]): unknown {
   for (let index = tokens.length - 1; index >= 0; index--) {
     const token = tokens[index];
@@ -210,7 +214,7 @@ function readMetadata(stdout: string): string {
 }
 
 export async function hcCommands(terminal: string, replyTerminal?: string): Promise<string> {
-  const lines = [`Send: herdr-core send ${shellAddress(terminal)} "<message>"`];
+  const lines = [hcSendCommand(terminal)];
   if (replyTerminal && replyTerminal !== terminal) {
     lines.push(`Reply: herdr-core send ${shellAddress(replyTerminal)} "<reply>"`);
   }
