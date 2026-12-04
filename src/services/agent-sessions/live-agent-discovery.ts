@@ -1,16 +1,17 @@
 import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { agents, run, spaces, type AgentInfo, type SpaceInfo } from "herdr";
+import { projectRuntimeSnapshot, readUserProjects } from "../projects/project-catalog.js";
 
 export function focusLiveAgent(address: string): void {
   run(HERDR__COMMAND_ID.agentFocus, { terminal: address });
 }
 
 export function discoverLiveAgents(): AgentInfo[] {
-  return agents() ?? [];
+  return projectRuntimeSnapshot(readUserProjects(), spaces(), [], agents() ?? []).agents;
 }
 
 export function discoverSpaces(): SpaceInfo[] {
-  return spaces() ?? [];
+  return projectRuntimeSnapshot(readUserProjects(), spaces()).spaces;
 }
 
 export function liveAgents(

@@ -3,6 +3,8 @@ import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import NewTabMenu from "../../../../declarative-ui/definitions/new-tab-menu/native-new-tab-menu.js";
 import type { AgentRow } from "../../../../declarative-ui/definitions/new-tab-menu/rows.js";
+import { AGENT_KEYS } from "../../../../config/definitions/agent-catalog.js";
+import { NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT } from "../../../../config/ui-settings/new-tab-menu.js";
 
 type Job = (cx: unknown) => unknown;
 type TestHost = typeof globalThis & {
@@ -78,3 +80,34 @@ test(`${APP_PREFIX}-new-tab-menu falls back to Herdr after the manager inventory
   for (const job of reopenedContext.jobs) await job(reopenedContext.cx);
   assert.deepEqual(reopened.currentState().agents, [known]);
 });
+
+test.for([
+  { label: "local", machine: undefined, count: 6, overflow: true },
+  { label: "remote", machine: "box", count: 3, overflow: false },
+])(
+  `${APP_PREFIX}-new-tab-menu paints the remembered $label agent bar before any refresh`,
+  async ({ machine, count, overflow }) => {
+    const shared = new Map<string, unknown>();
+    globals.__herdrShared = (key) => shared.get(key);
+    globals.__herdrSetShared = (key, value) => {
+      shared.set(key, value);
+    };
+    globals.__herdrSpaces = () => [{ active: true, machine }];
+    host.known = AGENT_KEYS.slice(0, count).map((key) => ({ key, installed: true, run: [key] }));
+
+    const first = new NewTabMenu();
+    const firstContext = context();
+    first.init({}, firstContext.cx as never);
+    for (const job of firstContext.jobs) await job(firstContext.cx);
+    const rows = first.agentRows().map((row) => row.id);
+
+    const reopened = new NewTabMenu();
+    reopened.init({}, context().cx as never);
+    assert.equal(reopened.currentState().ready, true);
+    assert.deepEqual(
+      reopened.agentRows().map((row) => row.id),
+      rows,
+    );
+    assert.equal(rows.length > NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT, overflow);
+  },
+);

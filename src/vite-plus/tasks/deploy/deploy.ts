@@ -65,7 +65,7 @@ export const SOURCE_GATE_STEPS: readonly DeployStep[] = [
   { bin: "pnpm", args: ["exec", "vp", "run", "check:config"] },
 ];
 
-const PACK_STEP: DeployStep = { bin: "pnpm", args: ["exec", "vp", "pack"] };
+const PACK_STEP: DeployStep = { bin: "pnpm", args: ["exec", "vp", "run", "bundle"] };
 
 export function candidateCheckSteps(candidate: string): readonly DeployStep[] {
   return [

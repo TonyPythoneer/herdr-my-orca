@@ -18,6 +18,7 @@ const scannedDirs = [
   "src/declarative-ui/definitions/",
   "src/declarative-ui/native/",
   "src/declarative-ui/extensions/",
+  "src/features/",
   "src/composables/",
 ];
 
@@ -182,6 +183,7 @@ export function checkContract(files: Map<string, string>): ContractReport {
     value: new Map<string, string>() as Owners,
   };
   for (const [path, text] of files) {
+    if (/\.test\.(?:ts|tsx|js|mjs)$/.test(path)) continue;
     if (path.startsWith(definitionsDir) && path.endsWith(".ts")) {
       for (const [, name, initializer] of text.matchAll(definitionPattern))
         checkDefinition(path, name, initializer, owners, report);

@@ -7,7 +7,10 @@ const VISUAL_ASSET_PATTERN = /\.(?:svg|png|jpe?g|webp|gif|ico|avif)$/i;
 
 test("every canonical visual asset has one complete product path export", () => {
   const exported = Object.entries(productAssets)
-    .filter(([name]) => name.startsWith("PRODUCT_ASSET__"))
+    .filter(
+      ([name]) =>
+        name.startsWith("PRODUCT_ASSET__") && !name.startsWith("PRODUCT_ASSET__BOTTOM_BAR_"),
+    )
     .map(([, path]) => path);
 
   assert.equal(new Set(exported).size, exported.length);

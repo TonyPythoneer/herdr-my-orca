@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { duplicateRecordedIds } from "../recorded-ids.js";
 import type MenuClass from "../../../../declarative-ui/definitions/new-tab-menu/native-new-tab-menu.js";
 import type { AgentRow } from "../../../../declarative-ui/definitions/new-tab-menu/rows.js";
+import { AGENT_BAR_CACHE_KEY } from "../../../../services/new-tab-menu/agent-bar-cache.js";
 
 type Fn = (...args: unknown[]) => unknown;
 type Rec = { n: string; a: unknown[]; c: unknown[] };
@@ -188,7 +189,8 @@ vi.mock("herdr", () => {
     shared: (key: string) => rig.current().shared.get(key),
     setShared: (key: string, value: unknown) => {
       rig.current().shared.set(key, value);
-      rig.log("setShared", key, value);
+
+      if (key !== AGENT_BAR_CACHE_KEY) rig.log("setShared", key, value);
     },
     readTextFile: async (path: string) => rig.fail(rig.current().host.files?.[path]),
     exec: async (command: string, args?: string[]) => runExec(command, args),
@@ -750,6 +752,32 @@ test("the agent bar scrolls its icon window with the wheel", async () => {
   assert.equal(w.menu.agentAt, 0);
 });
 
+test("the agent bar paints from its last known inventory before the probes answer", async () => {
+  const remembered = {
+    at: NOW,
+    agents: ALL.map((a) => ({ ...a, installed: a.key !== "grok" })),
+    disabled: ["pi"],
+    herdrEnv: true,
+    freebuff: true,
+  };
+  const host: Host = {
+    ...HOSTS["local, fresh inventory, freebuff on"],
+    shared: { [AGENT_BAR_CACHE_KEY]: { "": remembered } },
+    files: { "/home/app/agent-manager.json": '{"disabled":["pi"]}' },
+  };
+  const w = await start(host, []);
+  w.menu.init({}, w.cx as never);
+  const first = w.menu.list().map((r) => r.label);
+  const tree = renderedTree(w);
+  assert.ok(handlerOf(elementLabelled(tree, "More agents"), "on_click"));
+  assert.equal(handlerOf(elementLabelled(tree, "Previous agents"), "on_click"), undefined);
+  await settle(w);
+  assert.deepEqual(
+    w.menu.list().map((r) => r.label),
+    first,
+  );
+});
+
 test("New Terminal and FreeBuff use the light pointer tooltip and release it on leave", async () => {
   const w = await opened(HOSTS["local, fresh inventory, freebuff on"], []);
   for (const [tip, label, startAt] of [
@@ -825,6 +853,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
       ["run", "tab.new", { space: "s1", folder: "/repo" }],
+      ["run", "tab.move", { index: 1 }],
     ],
     11,
   ],
@@ -984,6 +1013,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
       ["run", "tab.new", { space: "s1" }],
+      ["run", "tab.move", { index: 1 }],
     ],
     8,
   ],
@@ -1076,6 +1106,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
       ["run", "tab.new", { space: "s1", folder: "/repo" }],
+      ["run", "tab.move", { index: 1 }],
     ],
     5,
   ],
@@ -1149,6 +1180,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
       ["run", "tab.new", { space: "s1", folder: "/repo" }],
+      ["run", "tab.move", { index: 1 }],
     ],
     2,
   ],
@@ -1166,6 +1198,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
       ["run", "tab.new", { space: "s1", folder: "/repo" }],
+      ["run", "tab.move", { index: 1 }],
     ],
     1,
   ],
@@ -1175,6 +1208,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
       ["run", "tab.new", { space: "s1", folder: "/repo" }],
+      ["run", "tab.move", { index: 1 }],
     ],
     3,
   ],
@@ -1218,6 +1252,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
       ["run", "tab.new", { space: "s1", folder: "/repo" }],
+      ["run", "tab.move", { index: 1 }],
     ],
     7,
   ],
@@ -1378,6 +1413,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
       ["run", "tab.new", { space: "s1", folder: "/repo" }],
+      ["run", "tab.move", { index: 1 }],
     ],
     3,
   ],
@@ -1429,6 +1465,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
       ["run", "tab.new", { space: "s1", folder: "/repo" }],
+      ["run", "tab.move", { index: 1 }],
       ["notify"],
     ],
     0,
@@ -1447,6 +1484,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
       ["run", "tab.new", { space: "s1", folder: "/repo" }],
+      ["run", "tab.move", { index: 1 }],
       ["notify"],
     ],
     0,
@@ -1489,6 +1527,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
       ["run", "tab.new", { space: "s1" }],
+      ["run", "tab.move", { index: 1 }],
       ["notify"],
     ],
     0,
@@ -1507,6 +1546,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
       ["run", "tab.new", { space: "s1" }],
+      ["run", "tab.move", { index: 1 }],
       ["notify"],
     ],
     0,
@@ -1549,6 +1589,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
       ["run", "tab.new", { space: "s1", folder: "/repo" }],
+      ["run", "tab.move", { index: 1 }],
       ["notify"],
     ],
     0,
@@ -1567,6 +1608,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
       ["run", "tab.new", { space: "s1", folder: "/repo" }],
+      ["run", "tab.move", { index: 1 }],
       ["notify"],
     ],
     0,
@@ -1609,6 +1651,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
       ["run", "tab.new", { space: "s1", folder: "/repo" }],
+      ["run", "tab.move", { index: 1 }],
       ["notify"],
     ],
     0,
@@ -1627,6 +1670,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
       ["run", "tab.new", { space: "s1", folder: "/repo" }],
+      ["run", "tab.move", { index: 1 }],
       ["notify"],
     ],
     0,
@@ -1665,6 +1709,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
       ["run", "tab.new", { space: "s1", folder: "/repo" }],
+      ["run", "tab.move", { index: 1 }],
       ["notify"],
     ],
     0,
@@ -1674,6 +1719,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
       ["run", "tab.new", { space: "s1", folder: "/repo" }],
+      ["run", "tab.move", { index: 1 }],
       ["notify"],
     ],
     0,
@@ -1699,6 +1745,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
       ["run", "tab.new", { space: "s1", folder: "/repo" }],
+      ["run", "tab.move", { index: 1 }],
       ["notify"],
     ],
     0,
@@ -1717,6 +1764,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
       ["run", "tab.new", { space: "s1", folder: "/repo" }],
+      ["run", "tab.move", { index: 1 }],
       ["notify"],
     ],
     0,
@@ -1759,6 +1807,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
       ["run", "tab.new", { space: "s1", folder: "/repo" }],
+      ["run", "tab.move", { index: 1 }],
       ["notify"],
     ],
     0,
@@ -1777,6 +1826,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
       ["run", "tab.new", { space: "s1", folder: "/repo" }],
+      ["run", "tab.move", { index: 1 }],
       ["notify"],
     ],
     0,
@@ -1879,6 +1929,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
       ["run", "tab.new", { space: "s1", folder: "/repo" }],
+      ["run", "tab.move", { index: 1 }],
       ["notify"],
     ],
     0,
@@ -1897,6 +1948,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
       ["closeOverlay", "menu"],
       ["setShared", "orca-new-tab-menu.bounds", null],
       ["run", "tab.new", { space: "s1", folder: "/repo" }],
+      ["run", "tab.move", { index: 1 }],
       ["notify"],
     ],
     0,
@@ -2274,6 +2326,7 @@ const STEP_EXPECTED: Record<string, unknown> = {
     ["closeOverlay", "menu"],
     ["setShared", "orca-new-tab-menu.bounds", null],
     ["run", "tab.new", { space: "s1", folder: "/repo" }],
+    ["run", "tab.move", { index: 1 }],
   ],
   "local, catalog fails after an inventory click": [
     ["closeOverlay", "menu"],

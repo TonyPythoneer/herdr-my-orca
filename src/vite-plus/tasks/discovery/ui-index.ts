@@ -134,6 +134,7 @@ const CONTROL_LITERALS = new RegExp(
 const ICON_TOOLTIP = /\btooltip:\s*(["'`])([^"'`]+)\1/g;
 const QUOTED = (name: string) => new RegExp(`\\.${name}\\(\\s*["'\`]([^"'\`]+)["'\`]`, "g");
 const CALL_START = (name: string) => new RegExp(`\\.${name}\\(`, "g");
+const NATIVE_BUTTON_ID = /\bButton\.new\(\s*`([^`]+)`/g;
 const STRING_LITERAL = /(["'`])([^"'`\n]+)\1/g;
 function callArguments(body: string, name: string): string[] {
   return [...body.matchAll(CALL_START(name))].map((start) => {
@@ -262,7 +263,12 @@ function component(parts: ComponentParts): Component {
     exported: parts.exported,
     kind: kindOf(body),
     description: "",
-    ids: unique([...attr(body, "id"), ...declaredUiIds(body, parts.file), ...iconButtonIds(body)]),
+    ids: unique([
+      ...attr(body, "id"),
+      ...declaredUiIds(body, parts.file),
+      ...iconButtonIds(body),
+      ...[...body.matchAll(NATIVE_BUTTON_ID)].map((match) => match[1]),
+    ]),
     roles: unique([...attr(body, "role"), ...sharedControlRoles(body)]),
     labels: unique([...attr(body, "accessibility_label"), ...iconButtonLabels(body)]),
     labelFor: controlLabelFor(body),
@@ -545,7 +551,7 @@ function testsBySource(
   root: string,
   sourceImports: Map<string, string[]>,
 ): Map<string, Set<string>> {
-  const testImports = sourceGraph(root, readTestFiles(join(root, "src/test"), "src/test/"));
+  const testImports = sourceGraph(root, readTestFiles(join(root, "src"), "src/"));
   const imports = new Map([...sourceImports, ...testImports.imports]);
   const bySource = new Map<string, Set<string>>();
   for (const test of testImports.imports.keys()) {
@@ -610,7 +616,7 @@ function componentsFromSources(
   owners: Map<string, Set<string>>,
 ): Component[] {
   return files
-    .filter((file) => /^src\/(?:declarative-ui|composables)\//.test(file))
+    .filter((file) => /^src\/(?:declarative-ui|composables|features)\//.test(file))
     .flatMap((file) => {
       const consumers = [...(owners.get(file) ?? [])].sort();
       const mod = consumers.length === 1 ? consumers[0] : "shared";
@@ -695,7 +701,7 @@ export function consumerLink(
 }
 
 export function relatedTests(root: string, file: string | undefined, needles: string[]): string[] {
-  const tests = readTestFiles(join(root, "src/test"), "src/test/");
+  const tests = readTestFiles(join(root, "src"), "src/");
   const importers = file
     ? [...sourceGraph(root, tests).imports].filter(([, imported]) => imported.includes(file))
     : [];

@@ -1,6 +1,7 @@
 import { APP_PREFIX } from "../../../../config/definitions/app.js";
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
+import { recordedElement } from "../../../stubs/gpui-recording.js";
 import {
   BOTTOM_NAVIGATION__AGENTS_BUTTON_ID,
   BOTTOM_NAVIGATION__HELP_BUTTON_ID,
@@ -16,8 +17,14 @@ import {
 } from "../../../support/agent-config-runtime.js";
 import { hostState, nodeOf, resetHostState } from "../../../support/header-test-host.js";
 
-vi.mock("gpui-kit", async () => (await import("../../../support/header-test-host.js")).gpuiKit());
-vi.mock("gpui-base", async () => (await import("../../../support/header-test-host.js")).gpuiBase());
+vi.mock("gpui-kit", async () => ({
+  ...(await import("../../../support/header-test-host.js")).gpuiKit(),
+  PathBuilder: { fill: () => recordedElement("path-builder") },
+}));
+vi.mock("gpui-base", async () => ({
+  ...(await import("../../../support/header-test-host.js")).gpuiBase(),
+  HoverCard: { new: (id: string) => recordedElement("HoverCard").id(id) },
+}));
 vi.mock("herdr", async () => (await import("../../../support/header-test-host.js")).herdr());
 
 type Node = ReturnType<typeof nodeOf>;
@@ -54,6 +61,7 @@ function buttonNode(root: Node, id: string): Node {
 }
 
 beforeEach(() => {
+  vi.stubGlobal("window", { paint_path: () => recordedElement("tooltip-arrow") });
   resetHostState();
   hostState.theme = () => ({
     surface: "#111111",
@@ -74,6 +82,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   clearAgentConfigRuntime();
   resetHostState();
 });
@@ -95,14 +104,65 @@ test("bottom navigation exposes stable labeled buttons with independent actions"
     const node = buttonNode(root, id);
     const accessibilityLabel = node.c.find(([method]) => method === "accessibility_label")?.[1][0];
     assert.equal(accessibilityLabel, label);
+    assert.ok(!node.c.some(([method]) => method === "tooltip"));
+    const tooltip = buttonNode(root, id.replace(/-button$/, "-tooltip"));
+    assert.equal(tooltip.n, "HoverCard");
+    assert.deepEqual(
+      tooltip.c.find(([method]) => method === "anchor"),
+      ["anchor", ["bottom_center"]],
+    );
+    const content = JSON.stringify(tooltip.c.find(([method]) => method === "content"));
+    assert.ok(content.includes(label));
+    assert.ok(content.includes("tooltip-arrow"));
     agentHandler(id)({}, {});
   }
   assert.deepEqual(runs, [
     [`${APP_PREFIX}-header.agent-settings`, undefined],
-    ["layout.select", { stack: "main-content", child: "tasks-page" }],
+    ["layout.select", { stack: "main-content", child: "welcome-page" }],
     ["app.settings", undefined],
     ["app.palette", undefined],
   ]);
+});
+
+test.each([
+  ["agent-settings-page", BOTTOM_NAVIGATION__AGENTS_BUTTON_ID],
+  ["model-providers-page", BOTTOM_NAVIGATION__AGENTS_BUTTON_ID],
+  ["tasks-page", BOTTOM_NAVIGATION__TASKS_BUTTON_ID],
+] as const)("clicking the highlighted button closes %s", (page, id) => {
+  hostState.layout = () => ({ id: "root", children: [{ id: "main-content", active: page }] });
+  nodeOf(new BottomNavigation().render());
+  agentHandler(id)({}, {});
+  assert.deepEqual(runs, [["layout.select", { stack: "main-content", child: "welcome-page" }]]);
+});
+
+test.each([BOTTOM_NAVIGATION__SETTINGS_BUTTON_ID, BOTTOM_NAVIGATION__HELP_BUTTON_ID])(
+  "native window launcher %s has no pressed or selected highlight",
+  (id) => {
+    const button = buttonNode(nodeOf(new BottomNavigation().render()), id);
+    assert.ok(!button.c.some(([style]) => style === "active" || style === "bg"));
+  },
+);
+
+test("closing a page returns to the terminal page when a tab exists", () => {
+  hostState.spaces = () => [{ active: true, tabs: [{ id: "tab" }] }];
+  nodeOf(new BottomNavigation().render());
+  agentHandler(BOTTOM_NAVIGATION__TASKS_BUTTON_ID)({}, {});
+  assert.deepEqual(runs, [["layout.select", { stack: "main-content", child: "terminal-page" }]]);
+});
+
+test.each([
+  ["agent-settings-page", BOTTOM_NAVIGATION__AGENTS_BUTTON_ID],
+  ["model-providers-page", BOTTOM_NAVIGATION__AGENTS_BUTTON_ID],
+  ["tasks-page", BOTTOM_NAVIGATION__TASKS_BUTTON_ID],
+  ["terminal-page", null],
+] as const)("the open page lights up %s", (page, activeId) => {
+  hostState.layout = () => ({ id: "root", children: [{ id: "main-content", active: page }] });
+  const root = nodeOf(new BottomNavigation().render());
+  for (const [id] of BUTTONS) {
+    const node = buttonNode(root, id);
+    const bg = node.c.find(([method]) => method === "bg")?.[1][0];
+    assert.equal(bg, id === activeId ? "#444444" : undefined, id);
+  }
 });
 
 function agentHandler(id: string): (event: unknown, cx: unknown) => unknown {

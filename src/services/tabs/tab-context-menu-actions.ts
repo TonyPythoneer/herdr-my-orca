@@ -54,23 +54,32 @@ export function unpinnedTabs(ids: unknown): string[] {
   return out;
 }
 
+export function leadPane(tabId: string | undefined): PaneInfo | undefined {
+  const mine = panesOfTab(tabId);
+  return mine.find((pane) => pane.program?.agent) ?? mine[0];
+}
+
 export function tabMenuFacts(id: string | undefined): {
   owner: SpaceInfo | undefined;
   tabs: readonly TabInfo[];
   selected: TabInfo | undefined;
   panes: PaneInfo[];
   pane: string | undefined;
+  hcId: string | undefined;
 } {
   const owner = owningSpace(id);
   const tabs = tabsOf(owner);
   const selected = tabs.find((tab) => tab.id === id);
   const ownPanes = panesOfTab(id);
+  const focused = ownPanes.find((pane) => pane.focused) ?? ownPanes[0];
   return {
     owner,
     tabs,
     selected,
     panes: ownPanes,
-    pane: (ownPanes.find((pane) => pane.focused) ?? ownPanes[0])?.pane,
+
+    pane: focused?.terminal ? focused.pane : undefined,
+    hcId: leadPane(id)?.terminal ?? undefined,
   };
 }
 

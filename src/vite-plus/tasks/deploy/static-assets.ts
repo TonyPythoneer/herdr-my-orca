@@ -32,6 +32,16 @@ export function staticAssetSources(root: string): Map<string, string> {
     assert.ok(!sources.has(output), `duplicate asset output: ${output}`);
     sources.set(output, source);
   }
+  const lucideDirectory = join(root, "node_modules/lucide-static/icons");
+  const lucideIcons = new Set(readdirSync(lucideDirectory));
+  for (const output of productAssetOutputs) {
+    if (sources.has(output)) continue;
+    const icon = output.slice(output.lastIndexOf("/") + 1);
+    if (!lucideIcons.has(icon)) continue;
+    const source = join(lucideDirectory, icon);
+    assert.ok(statSync(source).isFile(), `Lucide icon source is not a file: ${source}`);
+    sources.set(output, source);
+  }
   for (const output of productAssetOutputs)
     assert.ok(sources.has(output), `product asset is not delivered: ${output}`);
   return sources;

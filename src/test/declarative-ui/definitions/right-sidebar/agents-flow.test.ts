@@ -22,6 +22,7 @@ beforeEach(() => {
   delete globals.__herdrSpaces;
   delete globals.__herdrTheme;
   delete globals.__herdrRun;
+  delete globals.__herdrShared;
   delete globals.localStorage;
 });
 
@@ -78,6 +79,13 @@ function renderText(view: Agents): string {
 
 function initView(view: Agents, cx: object): void {
   view.init({}, cx as Context);
+}
+
+function registerProjectForLiveAgentTests(): void {
+  Object.assign(globalThis, {
+    __herdrShared: (key: string) =>
+      key === "projects.catalog.v1" ? [{ folder: "/repo", machine: null }] : undefined,
+  });
 }
 
 test("scan keeps the user title, earliest cwd and latest assistant preview", async () => {
@@ -415,6 +423,7 @@ test("project scope lists agents and sessions from the repo other checkouts, not
 
 test("live agents render with their state, program icon and location", () => {
   setAgentConfigRuntime({ key: "agents", argv: [] });
+  registerProjectForLiveAgentTests();
   Object.assign(globalThis, {
     __herdrSpaces: () => [spaceInfo({ id: "s1", folder: "/repo", active: true })],
   });
@@ -463,6 +472,17 @@ test("live agents render with their state, program icon and location", () => {
       tab_name: "idle",
       tab_index: 4,
     },
+    {
+      address: "untracked",
+      status: "working",
+      title: "Other project",
+      app: null,
+      program: { key: "other", name: "other", icon: null, tint: false },
+      space: "other-space",
+      space_name: "other",
+      tab_name: "other",
+      tab_index: 5,
+    },
   ];
   const view = new Agents();
   view.search = InputState.new({ value: "" });
@@ -478,12 +498,15 @@ test("live agents render with their state, program icon and location", () => {
     assert.ok(text.includes(expected), expected);
   }
   assert.ok(!text.includes("No live agents"));
+  assert.ok(!text.includes("untracked"));
 });
 
 test("theme tokens reach the panel exactly as the host supplies them, malformed ones included", () => {
   setAgentConfigRuntime({ key: "agents", argv: [] });
+  registerProjectForLiveAgentTests();
   Object.assign(globalThis, {
     __herdrTheme: () => ({ foreground: "#112233cc", muted: "red" }),
+    __herdrSpaces: () => [spaceInfo({ id: "s1", folder: "/repo" })],
   });
   host.agents = () => [
     {

@@ -94,6 +94,7 @@ import {
   uninstallCommand,
 } from "../../../services/agent-settings/install.js";
 import { errorText, sameRun, tail } from "../../../services/agent-settings/run-summary.js";
+import { rememberAgentBar } from "../../../services/new-tab-menu/agent-bar-cache.js";
 import { monoFont, empty, type PartsTheme } from "./parts.js";
 import { logoIcon } from "../logo-icon.js";
 import { settingsPageView, permissionsCardView } from "./page-view.js";
@@ -136,6 +137,10 @@ import {
   type KnownAgent,
 } from "../../../services/agent-settings/inventory.js";
 import {
+  readAgentInventoryCache,
+  writeAgentInventoryCache,
+} from "../../../services/agent-settings/inventory-cache.js";
+import {
   LITELLM_MODES,
   readLiteLLMGatewayStatus,
   saveRemoteLiteLLMSettings,
@@ -175,8 +180,6 @@ function loadedRunError(
 }
 
 const Harness = createAgentConfigClass();
-
-const CACHE_KEY = "agent-manager.inventory.v1";
 
 const INSTALL_IDENTITY = ["path", "real", "npm", "root"] as const;
 const SESSION_STARTED_MESSAGE =
@@ -416,24 +419,20 @@ export default class AgentManager extends View {
   }
 
   restoreCache(): void {
-    try {
-      const rows = JSON.parse(localStorage.getItem(CACHE_KEY) ?? "null");
-      if (!Array.isArray(rows)) return;
-      const usable = rows.filter(
-        (row) => row && typeof row.key === "string" && Array.isArray(row.run),
-      );
-      if (usable.length) {
-        this.agents = usable;
-        this.loading = false;
-        this.fromCache = true;
-      }
-    } catch {}
+    const rows = readAgentInventoryCache();
+    if (!Array.isArray(rows)) return;
+    const usable = rows.filter(
+      (row) => row && typeof row.key === "string" && Array.isArray(row.run),
+    );
+    if (usable.length) {
+      this.agents = usable;
+      this.loading = false;
+      this.fromCache = true;
+    }
   }
 
   cache(): void {
-    try {
-      localStorage.setItem(CACHE_KEY, JSON.stringify(this.agents ?? []));
-    } catch {}
+    writeAgentInventoryCache(this.agents);
   }
 
   applyPrograms(text: string | null | undefined): boolean {
@@ -634,6 +633,12 @@ export default class AgentManager extends View {
         herdrEnv: this.herdrEnv,
 
         unofficial: this.unofficialRows(),
+      });
+      rememberAgentBar(null, {
+        agents: this.allRows().all,
+        disabled: [...this.disabled],
+        herdrEnv: this.herdrEnv,
+        freebuff: undefined,
       });
     } catch {}
   }

@@ -9,6 +9,8 @@ import {
   projectWorktreePlan,
   readPair,
   recentOf,
+  workspaceActivityAge,
+  isDiscoveredWorktree,
   sortRows,
   where,
   groupSpaceIds,
@@ -155,6 +157,29 @@ it("render row planning preserves host, status, fold and repair order", async ()
     ),
     ["host", "status", 0, "host", "status", 2, "status", 1],
   );
+});
+
+it("pull-request grouping orders rows by review state", async () => {
+  const { planRenderRows } = await import("../../../../src/services/worktrees/worktree-plan.ts");
+  const rows = [
+    { w: {}, g: { pr: { state: "merged" } } },
+    { w: {}, g: { pr: { state: "open" } } },
+    { w: {} },
+    { w: {}, g: { pr: { state: "draft" } } },
+    { w: {}, g: { pr: { state: "closed" } } },
+  ];
+  assert.deepEqual(planRenderRows(rows, "pr-status", new Set(), new Set()), [
+    { kind: "status", label: "Open", count: 1 },
+    { kind: "row", index: 1, position: 0 },
+    { kind: "status", label: "Draft", count: 1 },
+    { kind: "row", index: 3, position: 0 },
+    { kind: "status", label: "Merged", count: 1 },
+    { kind: "row", index: 0, position: 0 },
+    { kind: "status", label: "Closed", count: 1 },
+    { kind: "row", index: 4, position: 0 },
+    { kind: "status", label: "No pull request", count: 1 },
+    { kind: "row", index: 2, position: 0 },
+  ]);
 });
 
 it("a listed repair entry without a usable repair state does not hide its rows", async () => {
@@ -622,4 +647,29 @@ it("group action promotes deduplication without losing order across the threshol
     ],
   };
   assert.deepEqual(groupSpaceIds(group, ids), ids);
+});
+
+it.each([
+  { elapsed: 0, expected: "now" },
+  { elapsed: 46 * 60_000, expected: "46m" },
+  { elapsed: 3 * 3_600_000, expected: "3h" },
+  { elapsed: 20 * 86_400_000, expected: "20d" },
+])(
+  "shows the age of the latest grouped workspace activity as $expected",
+  ({ elapsed, expected }) => {
+    const latest = 2_000_000_000_000;
+    const rows = [
+      { id: "root", tabs: [{ id: "first", changed_at: latest - 86_400_000 }] },
+      { id: "linked", tabs: [{ id: "second", changed_at: latest }] },
+    ];
+    assert.equal(workspaceActivityAge(rows, latest + elapsed), expected);
+    assert.equal(workspaceActivityAge([{ id: "new" }], latest), "");
+  },
+);
+
+it("counts only unopened linked checkouts as discovered worktrees", () => {
+  const w = { id: "a" };
+  assert.equal(isDiscoveredWorktree({ w, g: { repo: "r", linked: true }, unopened: true }), true);
+  assert.equal(isDiscoveredWorktree({ w, g: { repo: "r", linked: false }, unopened: true }), false);
+  assert.equal(isDiscoveredWorktree({ w, g: { repo: "r", linked: true } }), false);
 });

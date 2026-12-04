@@ -6,8 +6,8 @@ import {
   settingsReturnPage,
   settingsSidebarPlan,
   settingsHoldPx,
-  SETTINGS_SIDEBAR_PX,
 } from "../../../../src/composables/agent-settings/agent-settings-route.js";
+import { SIDEBAR__WIDTH_PX } from "../../../../src/config/ui-settings/agent-settings/sidebar.js";
 import Tabs from "../../../declarative-ui/definitions/header/native-tab-bar.js";
 import { hostState, nodeOf, resetHostState, type TaskFn } from "../../support/header-test-host.js";
 
@@ -77,20 +77,20 @@ test("settings narrows the sidebar once, and leaving restores it once", () => {
   assert.deepEqual(settingsSidebarPlan(enter), {
     flag: { px: 259 },
     show: false,
-    resize: SETTINGS_SIDEBAR_PX,
+    resize: SIDEBAR__WIDTH_PX,
   });
   assert.equal(
     settingsSidebarPlan({
       ...enter,
       prior: { px: 259 },
-      sidebar: { size: { px: SETTINGS_SIDEBAR_PX } },
+      sidebar: { size: { px: SIDEBAR__WIDTH_PX } },
     }),
     null,
     "no second pass once narrow",
   );
   assert.deepEqual(
     settingsSidebarPlan({ ...enter, prior: { px: 259 }, sidebar: { size: { px: 160 } } }),
-    { flag: { px: 259 }, show: false, resize: SETTINGS_SIDEBAR_PX },
+    { flag: { px: 259 }, show: false, resize: SIDEBAR__WIDTH_PX },
     "a reload resumes from the current width",
   );
   assert.deepEqual(settingsSidebarPlan({ ...enter, open: false, prior: { px: 259 } }), {
@@ -121,16 +121,20 @@ test("hidden and toggle-collapsed sidebars open to the rail and restore their hi
     { ...SIDEBAR, size: { px: 1 } },
   ]) {
     const enter = { open: true, sidebar, wide: 259 };
-    assert.deepEqual(settingsSidebarPlan(enter), { flag, show: false, resize: 76 });
+    assert.deepEqual(settingsSidebarPlan(enter), {
+      flag,
+      show: false,
+      resize: SIDEBAR__WIDTH_PX,
+    });
     assert.deepEqual(settingsSidebarPlan({ ...enter, prior: { px: null } }), {
       flag,
       show: false,
-      resize: 76,
+      resize: SIDEBAR__WIDTH_PX,
     });
     assert.deepEqual(settingsSidebarPlan({ ...enter, prior: flag }), {
       flag,
       show: false,
-      resize: 76,
+      resize: SIDEBAR__WIDTH_PX,
     });
     assert.deepEqual(settingsSidebarPlan({ ...enter, open: false, prior: flag }), {
       flag: null,
@@ -151,7 +155,7 @@ test("a sidebar that is moving blocks both directions until it settles", () => {
     {
       flag: { px: 259 },
       show: false,
-      resize: 76,
+      resize: SIDEBAR__WIDTH_PX,
     },
   );
   assert.equal(
@@ -218,8 +222,8 @@ test("settings renders one narrowing motion and restores from the saved width af
   await tasks.shift()?.(cx);
   const widths = () =>
     log.filter(([name]) => name === "layout.resize").map(([, args]) => (args as { px: number }).px);
-  assert.equal(widths().at(-1), SETTINGS_SIDEBAR_PX);
-  assert.ok(widths().some((px) => px > SETTINGS_SIDEBAR_PX && px < 259));
+  assert.equal(widths().at(-1), SIDEBAR__WIDTH_PX);
+  assert.ok(widths().some((px) => px > SIDEBAR__WIDTH_PX && px < 259));
   assert.deepEqual(shared["left-sidebar.settingsPrior"], { px: 259 });
   assert.deepEqual(log.at(-1), ["layout.hide", { id: "left-sidebar-navigation" }]);
 
@@ -230,7 +234,7 @@ test("settings renders one narrowing motion and restores from the saved width af
   assert.deepEqual(log, [["layout.show", { id: "left-sidebar-navigation" }]]);
   await tasks.shift()?.(cx);
   assert.equal(widths().at(-1), 259);
-  assert.ok(widths().some((px) => px > SETTINGS_SIDEBAR_PX && px < 259));
+  assert.ok(widths().some((px) => px > SIDEBAR__WIDTH_PX && px < 259));
   assert.deepEqual(log.at(-1), ["setShared", "left-sidebar.settingsPrior", null]);
   assert.equal(shared["left-sidebar.openPx"], 259);
 
@@ -255,14 +259,14 @@ test("settings renders one narrowing motion and restores from the saved width af
   driveClock(40, 76);
   while (tasks.length) await tasks.shift()?.(cx);
   assert.equal(sidebar.hidden, false);
-  assert.equal(sidebar.size.px, SETTINGS_SIDEBAR_PX);
+  assert.equal(sidebar.size.px, SIDEBAR__WIDTH_PX);
   assert.equal(shared["left-sidebar.collapsed"], false);
   assert.ok(
     log.some(
       ([name, args]) =>
         name === "layout.resize" &&
         (args as { id: string; px: number }).id === "main-content" &&
-        (args as { px: number }).px === 824,
+        (args as { px: number }).px === 900 - SIDEBAR__WIDTH_PX,
     ),
   );
   assert.ok(
@@ -336,7 +340,7 @@ test("settings renders one narrowing motion and restores from the saved width af
     ([name, args]) => name === "layout.resize" && (args as { id: string }).id === "main-content",
   );
   assert.deepEqual(log.slice(pin, pin + 3), [
-    ["layout.resize", { id: "main-content", px: 824 }],
+    ["layout.resize", { id: "main-content", px: 900 - SIDEBAR__WIDTH_PX }],
     ["layout.select", { stack: "main-content", child: "agent-settings-page" }],
     ["layout.resize", { id: "left-sidebar", px: 140 }],
   ]);
@@ -350,12 +354,12 @@ test("the narrow width follows the window zoom, and keys pressed on the settings
     busy: false,
     zoom: 1.25,
   });
-  assert.equal(plan?.resize, Math.round(SETTINGS_SIDEBAR_PX * 1.25));
+  assert.equal(plan?.resize, Math.round(SIDEBAR__WIDTH_PX * 1.25));
   assert.equal(
     settingsSidebarPlan({
       open: true,
       prior: { px: 259 },
-      sidebar: { id: "left-sidebar", size: { px: 95 } },
+      sidebar: { id: "left-sidebar", size: { px: Math.round(SIDEBAR__WIDTH_PX * 1.25) } },
       busy: false,
       zoom: 1.25,
     }),

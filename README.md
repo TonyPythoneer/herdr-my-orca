@@ -33,6 +33,11 @@ source checks, builds a candidate, verifies it and promotes it; it does not inst
 The display name and identifier prefix (`APP_NAME`, `APP_PREFIX`) are the only naming configuration,
 in `src/config/definitions/app.ts`.
 
+Run `vp run --dry-run --json bundle` to inspect the bundle task and its predicted cache status.
+Use `vp run -vv bundle` to see the files Vite Task tracks. The Build job restores the Vite Task
+cache through GitHub Actions and uploads its pre-build plans as the `vite-task-plans` artifact.
+`vp run deploy` verifies the candidate before promoting it on every run, including cache hits.
+
 Use `vp run discovery find <term>` and related discovery commands to inspect source on demand.
 Run `vp run ui-preview` to generate an offline gallery from source at `artifacts/ui-preview/index.html`. The gallery shows component names, declared sizes, layout, and events.
 

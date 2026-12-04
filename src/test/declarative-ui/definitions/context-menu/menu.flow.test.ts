@@ -7,6 +7,7 @@ import {
   host,
   resetHost,
   plain,
+  cleanse,
 } from "../../../support/context-menu-test-host.js";
 import type { MenuProps, Row } from "../../../../services/tabs/context-menu-types.js";
 import {
@@ -22,7 +23,11 @@ vi.mock("gpui-kit", async () => {
 });
 vi.mock("gpui-base", async () => {
   const { element } = await import("../../../support/context-menu-test-host.js");
-  return { h_flex: element("h_flex"), v_flex: element("v_flex") };
+  return {
+    h_flex: element("h_flex"),
+    v_flex: element("v_flex"),
+    HoverCard: { new: element("HoverCard") },
+  };
 });
 vi.mock("herdr", async () =>
   (await import("../../../support/context-menu-test-host.js")).herdrMock(),
@@ -55,7 +60,7 @@ function fixture(tab: string): {
   resetHost({
     props: state,
     spaces: [{ id: "a", folder: "/repo", tabs: [{ id: "a", named: true }, { id: "b" }] }],
-    panes: [{ pane: "p", tab: "a", focused: true }],
+    panes: [{ pane: "p", tab: "a", focused: true, terminal: "term" }],
     terminals: [{ address: "term", agent: true }],
     keys: [],
     theme: {},
@@ -87,9 +92,9 @@ it("context rows keep command-specific icons and separators", () => {
       ["Expand Pane", "maximize-2.svg", true],
     ],
     tab: [
-      ["Move Tab to Split Left", "arrow-left.svg"],
+      ["Move Tab to Split", "columns-2.svg"],
+      ["Split terminal", "terminal-square.svg"],
       ["Pin Tab", "pin.svg", true],
-      ["Change Title", "pencil--context-menu.svg", true],
     ],
     group: [
       ["New worktree", "git-branch-plus--context-menu.svg"],
@@ -230,4 +235,206 @@ it("running tab close opens confirmation without closing the tab", () => {
     false,
   );
   assert.equal(events[1], "popup");
+});
+
+it.each([
+  {
+    name: "terminal tab among several",
+    tabs: [{ id: "a" }, { id: "b" }],
+    pane: { pane: "p", tab: "a", focused: true, terminal: "t1wb" },
+    labels: [
+      "Move Tab to Split",
+      "Split terminal",
+      "Pin Tab",
+      "Copy HC Send Command",
+      "Close",
+      "Close Others",
+      "Close Tabs to the Right",
+    ],
+  },
+  {
+    name: "only tab",
+    tabs: [{ id: "a" }],
+    pane: { pane: "p", tab: "a", focused: true, terminal: "t1wb" },
+    labels: ["Split terminal", "Pin Tab", "Copy HC Send Command", "Close"],
+  },
+  {
+    name: "mod pane without a terminal",
+    tabs: [{ id: "a" }, { id: "b" }],
+    pane: { pane: "p", tab: "a", focused: true, terminal: null },
+    labels: ["Move Tab to Split", "Pin Tab", "Close", "Close Others", "Close Tabs to the Right"],
+  },
+])("tab menu rows follow Orca: $name", ({ tabs, pane, labels }) => {
+  resetHost({ spaces: [{ id: "s", tabs }], panes: [pane] });
+  const rows = items({ tab: "tab", target: { id: "a", space: "s" } }, null);
+  assert.deepEqual(
+    rows.map((row) => row[0]),
+    labels,
+  );
+});
+
+it.each([
+  { sub: "move", labels: ["Right", "Left", "Down", "Up"] },
+  { sub: "split", labels: ["Split terminal right", "Split terminal down"] },
+])("the $sub submenu lists its own rows without the tab header", ({ sub, labels }) => {
+  const { menu } = fixture("tab");
+  host.props = { tab: "tab", overlay: "child", parent: "popup", sub, target: { id: "a" } };
+  assert.deepEqual(
+    items(host.props as MenuProps, null).map((row) => row[0]),
+    labels,
+  );
+  Object.assign(globalThis, { window: { appearance: () => "dark" } });
+  assert.equal(JSON.stringify(cleanse(menu.render())).includes("hc id:"), false);
+});
+
+it.each([
+  {
+    replyTerminal: undefined,
+    label: "Copy HC Send Command",
+    metadata: {
+      status: { app: "pi" },
+      foreground: { argv: ["pi", "--provider", "herdr", "--model", "kilo-auto/free"] },
+    },
+    expected: 'Send: herdr-core send term "<message>"\n󰆍pi•󰚩 herdr/kilo-auto/free',
+  },
+  {
+    replyTerminal: "t1y9",
+    label: "Copy HC Send + Reply Commands",
+    metadata: {
+      status: { app: "codex" },
+      foreground: { argv: ["codex", "-m", "gpt-6.2-sol", "-c", "model_reasoning_effort=high"] },
+    },
+    expected:
+      'Send: herdr-core send term "<message>"\nReply: herdr-core send t1y9 "<reply>"\n󰆍codex•󰚩 gpt-6.2-sol•󰉿high',
+  },
+  {
+    replyTerminal: "term",
+    label: "Copy HC Send Command",
+    metadata: null,
+    expected: 'Send: herdr-core send term "<message>"',
+  },
+])(
+  "copies $label with the available HC metadata (reply $replyTerminal)",
+  async ({ replyTerminal, label, metadata, expected }) => {
+    const { menu } = fixture("tab");
+    const props = { tab: "tab", target: { id: "a", replyTerminal } };
+    host.props = props;
+    Object.assign(globalThis, { window: { appearance: () => "dark" } });
+    const rendered = JSON.stringify(cleanse(menu.render()));
+    assert.ok(rendered.includes('"hc id: term"'));
+    const rows = items(props, null);
+    assert.equal(
+      rows.some((row) => row[1] === CONTEXT_MENU__COMMAND_ID.copyHcSendReply),
+      replyTerminal === "t1y9",
+    );
+    const copied: unknown[] = [];
+    host.onCopy = (text) => copied.push(text);
+    host.onHc = async (args) => {
+      assert.deepEqual(args, ["get", "term", "--json"]);
+      return { code: metadata ? 0 : 1, stdout: JSON.stringify(metadata) };
+    };
+    menu.choose(
+      rows.find((row) => row[0] === label),
+      contextOf({}),
+    );
+    await flush();
+    assert.deepEqual(copied, [expected]);
+  },
+);
+
+it("shows the speech bubble only while the measured label is clipped", () => {
+  const { menu, rows } = fixture("tab");
+  const selected = rows.find((row) => row[1] === CONTEXT_MENU__COMMAND_ID.copyHcSend);
+  assert.ok(selected);
+  const cx = contextOf({ notify: () => {} });
+  const draw = () =>
+    JSON.stringify(
+      cleanse(
+        menu.row({ tab: "tab" }, [selected], 0, {
+          t: { foreground: "", popover: "", selected: "", muted: "", border: "" },
+          bad: "",
+          zoomed: false,
+        }),
+      ),
+    );
+  assert.equal(draw().includes("HoverCard"), false);
+  const [available, intrinsic] = host.handlers.filter(([name]) => name === "on_size_change");
+  available[1]({ width: 200 }, cx);
+  intrinsic[1]({ width: 200 }, cx);
+  assert.equal(draw().includes("HoverCard"), false);
+  intrinsic[1]({ width: 201 }, cx);
+  const clipped = draw();
+  assert.ok(clipped.includes("HoverCard"));
+  assert.ok(clipped.includes(selected[0]));
+  available[1]({ width: 215 }, cx);
+  assert.equal(draw().includes("HoverCard"), false);
+});
+
+it("a submenu trigger opens a child popup and keeps the parent open", () => {
+  const { menu, rows, events } = fixture("tab");
+  Object.assign(globalThis, { window: { appearance: () => "dark" } });
+  menu.choose(
+    rows.find((row) => row[0] === "Split terminal"),
+    contextOf({}),
+  );
+  const opened = plain<{ props: MenuProps }>(events[0]);
+  assert.deepEqual(opened.props, {
+    tab: "tab",
+    target: { id: "a", pane: "p", terminal: "term", linked: true, path: "/repo" },
+    sub: "split",
+    parent: "popup",
+    focus: true,
+  });
+  assert.equal(events.includes("popup"), false);
+});
+
+it("choosing a submenu row closes the child and its parent", () => {
+  const { menu } = fixture("tab");
+  host.props = { tab: "tab", overlay: "child", parent: "popup", sub: "move", target: { id: "a" } };
+  menu.choose(items(host.props as MenuProps, null)[0], contextOf({}));
+  assert.deepEqual(host.effects.slice(-2), ["popup", "child"]);
+});
+
+it("hovering a trigger opens one child beside the row, even after the child starts", () => {
+  const { menu, events } = fixture("tab");
+  Object.assign(globalThis, {
+    window: { appearance: () => "dark", viewport_size: () => ({ width: 1200, height: 800 }) },
+  });
+  const parent = host.props;
+  host.handlers.length = 0;
+  menu.render();
+  const moves = host.handlers.filter(([name]) => name === "on_mouse_move").map(([, fn]) => fn);
+  const hover = moves[1];
+  const move = {
+    position: { x: 120, y: 60 },
+    local_position: { x: 20, y: 10 },
+    bounds: { width: 264 },
+  };
+  hover(move);
+  const opened = plain<{ at: unknown; props: MenuProps }>(events[0]);
+  assert.deepEqual(opened.at, { x: 368, y: 46 });
+  assert.equal(opened.props.focus, false);
+  host.props = { ...opened.props, overlay: "child" };
+  host.shared[Object.keys(host.shared)[0]] = { id: "child", kind: "split" };
+  new Menu().init({}, contextOf({ focus_handle: () => ({ focus: () => {} }) }));
+  host.props = parent;
+  hover(move);
+  assert.equal(events.filter((e) => typeof e === "object" && !Array.isArray(e)).length, 1);
+});
+
+it.each([
+  { key: "escape", closed: ["popup", "child"] },
+  { key: "left", closed: ["child"] },
+])("$key inside a submenu closes $closed", ({ key, closed }) => {
+  const { menu } = fixture("tab");
+  host.props = { tab: "tab", overlay: "child", parent: "popup", sub: "move", target: { id: "a" } };
+  Object.assign(globalThis, { window: { appearance: () => "dark" } });
+  host.handlers.length = 0;
+  host.effects.length = 0;
+  menu.render();
+  host.handlers.find(([name]) => name === "on_key_down")![1](
+    { key },
+    contextOf({ notify: () => {} }),
+  );
+  assert.deepEqual(host.effects, closed);
 });

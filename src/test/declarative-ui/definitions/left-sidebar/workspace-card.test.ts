@@ -7,23 +7,33 @@ import {
   setAgentConfigRuntime,
   type AgentConfigRuntime,
 } from "../../../support/agent-config-runtime.js";
-import { recordedElement } from "../../../stubs/gpui-recording.js";
 import { duplicateRecordedIds } from "../recorded-ids.js";
 import { workspaceCard } from "../../../../declarative-ui/definitions/left-sidebar/workspace-card.js";
+import Spaces from "../../../../declarative-ui/definitions/left-sidebar/native-sidebar-projects.js";
 import type {
   SidebarCardOwner,
   SidebarTheme,
 } from "../../../../declarative-ui/definitions/left-sidebar/sidebar-projects-types.js";
 import type { PlanRow, Workspace } from "../../../../services/worktrees/worktree-plan.js";
+import type { Review } from "../../../../services/projects/git-identity.js";
 import {
   SIDEBAR_PROJECTS__SPACE_AGENTS_ID_PREFIX,
   SIDEBAR_PROJECTS__SPACE_ID_PREFIX,
   SIDEBAR_PROJECTS__SPACE_UNREAD_ID_PREFIX,
   SIDEBAR_PROJECTS__WORKSPACE_AGENT_ITEM_ID_PREFIX,
+  SIDEBAR_PROJECTS__WORKSPACE_DETAILS_ID_PREFIX,
+  SIDEBAR_PROJECTS__WORKSPACE_DETAILS_REVIEW_ID_PREFIX,
+  SIDEBAR_PROJECTS__WORKSPACE_DETAILS_PORT_OPEN_ID_PREFIX,
+  SIDEBAR_PROJECTS__WORKSPACE_PORTS_ID_PREFIX,
 } from "../../../../config/definitions/ui-ids/sidebar-projects-ids.js";
+
+import type { Port } from "../../../../services/ports/scan.js";
+import { PORTS__SCAN_SHARED_KEY } from "../../../../config/system-settings/ports.js";
 
 const herdr = vi.hoisted(() => ({
   agents: [] as AgentInfo[],
+  ports: [] as Port[],
+  openUrl: vi.fn(),
   spaces: [] as Workspace[],
   run: vi.fn((..._args: unknown[]) => null),
 }));
@@ -32,7 +42,8 @@ vi.mock("herdr", () => ({
   agents: () => herdr.agents,
   spaces: () => herdr.spaces,
   run: (...args: unknown[]) => herdr.run(...args),
-  shared: () => null,
+  shared: (key: string) => (key === PORTS__SCAN_SHARED_KEY ? { ports: herdr.ports } : null),
+  window: () => ({ platform: "macos" }),
 }));
 
 type Rec = { n: string; a: unknown[]; c: [string, unknown[]][] };
@@ -44,7 +55,12 @@ type Rendered = {
   owner: SidebarCardOwner;
   position: number;
 };
-type FakeCx = { stopped: boolean; stop_propagation(): void; notify(): void };
+type FakeCx = {
+  stopped: boolean;
+  stop_propagation(): void;
+  notify(): void;
+  open_url(url: string): void;
+};
 
 const THEME: SidebarTheme = {
   accent: "#010101",
@@ -145,13 +161,14 @@ function ownerFor(order: string[]): SidebarCardOwner {
     toggleUnread: vi.fn(),
     notify: vi.fn(),
     menu: vi.fn(),
+    openPR: vi.fn(),
     reviewOf: () => null,
-    pullRequestStatusBadge: () =>
-      recordedElement("pull-request-badge") as unknown as ReturnType<
-        SidebarCardOwner["pullRequestStatusBadge"]
-      >,
   };
 }
+
+const REVIEW: Review = { number: 79, title: null, state: "open", checksStatus: "success" };
+const BRANCH = "feat/singapore-job-finance-very-long-branch-name";
+const GIT = { repo: "owner/repo", name: "repo", branch: BRANCH, linked: false };
 
 function cardFor(
   order: string[],
@@ -160,16 +177,25 @@ function cardFor(
     agents?: boolean;
     expanded?: boolean;
     dragging?: { pressed: string; over: string };
+    git?: boolean;
+    named?: boolean;
+    review?: Review | null;
   } = {},
 ): Rendered {
-  const w = workspaces[key];
+  const w =
+    options.named === undefined ? workspaces[key] : { ...workspaces[key], named: options.named };
   const owner = ownerFor(order);
+  owner.reviewOf = () => options.review ?? null;
   if (options.expanded) owner.expandedAgents.add(w.id);
   if (options.dragging) {
     owner.pressedWorkspaceId = workspaces[options.dragging.pressed]?.id ?? null;
     owner.dropTargetWorkspaceId = workspaces[options.dragging.over]?.id ?? null;
   }
-  const row: PlanRow & { pos: number } = { w, g: null, pos: order.indexOf(key) };
+  const row: PlanRow & { pos: number } = {
+    w,
+    g: options.git ? GIT : null,
+    pos: order.indexOf(key),
+  };
   const mine = options.agents ? [agentIn(w)] : [];
   const runtime = setAgentConfigRuntime({ key: "workspace-card", argv: [] });
   const element = workspaceCard(owner, row, THEME, [], mine);
@@ -198,6 +224,7 @@ function fakeCx(): FakeCx {
       cx.stopped = true;
     },
     notify: () => undefined,
+    open_url: herdr.openUrl,
   };
   return cx;
 }
@@ -248,6 +275,8 @@ function assertRenderedWithin(rendered: Rendered, childId: string): void {
 
 beforeEach(() => {
   herdr.agents = [];
+  herdr.ports = [];
+  herdr.openUrl.mockClear();
   herdr.run.mockClear();
 });
 
@@ -423,4 +452,179 @@ test("an expanded agent row keeps its domain ID and focuses only that agent", ()
   assert.deepEqual(herdr.run.mock.calls, [["agent.focus", { terminal: agent.address }]]);
   assert.equal(vi.mocked(rendered.owner.toggleAgents).mock.calls.length, 0);
   assert.equal(vi.mocked(rendered.owner.toggleUnread).mock.calls.length, 0);
+});
+
+function childTextNode(root: Rec, text: string): Rec | undefined {
+  return nodesOf(root).find((node) =>
+    node.c.some(([call, args]) => call === "child" && (args as unknown[])[0] === text),
+  );
+}
+
+function parentOf(root: Rec, target: Rec): Rec | undefined {
+  return nodesOf(root).find((node) =>
+    node.c.some(([, args]) => {
+      const values = Array.isArray(args) ? args : [args];
+      return values.some((arg) => arg === target || (Array.isArray(arg) && arg.includes(target)));
+    }),
+  );
+}
+
+function textIn(root: Rec): string[] {
+  return nodesOf(root).flatMap((node) =>
+    node.c.flatMap(([method, args]) =>
+      method === "child" ? args.filter((arg): arg is string => typeof arg === "string") : [],
+    ),
+  );
+}
+
+test("the worktree title stays clear of PR state", () => {
+  const rendered = cardFor(["alpha", "beta"], "beta", { git: true, named: false, review: REVIEW });
+  const title = childTextNode(rendered.root, BRANCH);
+  assert.ok(title, "the row renders the branch name");
+  const row = parentOf(rendered.root, title);
+  assert.ok(row, "the branch name is in the worktree title row");
+  for (const label of ["PR #79", "Open", "Checks passing"])
+    assert.equal(textIn(row).includes(label), false, `${label} stays in the details panel`);
+});
+
+test("the branch name is sized by the sidebar, not capped at a fixed width", () => {
+  const rendered = cardFor(["alpha", "beta"], "beta", { git: true, named: false, review: REVIEW });
+  const title = childTextNode(rendered.root, BRANCH);
+  assert.ok(title, "the row renders the branch name");
+
+  assert.equal(
+    title.c.some(([call]) => call === "max_w"),
+    false,
+    "no fixed maximum leaves room for a wider sidebar",
+  );
+  assert.equal(
+    title.c.some(([call]) => call === "flex_shrink_1"),
+    true,
+    "the name shrinks into an ellipsis when the sidebar is narrow",
+  );
+});
+
+test("the whole workspace row previews its review and own live port without changing selection", () => {
+  const port: Port = {
+    id: "localhost:53016:12",
+    port: 53016,
+    bindHost: "*",
+    connectHost: "localhost",
+    pid: 12,
+    processName: "claude",
+    kind: "workspace",
+    protocol: "http",
+    owner: { spaceId: "ws-beta", displayName: "beta" },
+  };
+  herdr.ports = [
+    port,
+    { ...port, id: "other-port", port: 9000, owner: { spaceId: "ws-alpha", displayName: "alpha" } },
+  ];
+  const rendered = cardFor(["alpha", "beta"], "beta", { git: true, review: REVIEW });
+  const contentId = `${SIDEBAR_PROJECTS__WORKSPACE_DETAILS_ID_PREFIX}ws-beta`;
+  const reviewId = `${SIDEBAR_PROJECTS__WORKSPACE_DETAILS_REVIEW_ID_PREFIX}ws-beta`;
+  const portId = `${SIDEBAR_PROJECTS__WORKSPACE_DETAILS_PORT_OPEN_ID_PREFIX}ws-beta-${encodeURIComponent(port.id)}`;
+  const nodes = nodesOf(rendered.root);
+  const card = nodes.find(
+    (node) =>
+      node.c.some(([method]) => method === "trigger") &&
+      node.c.some(([method]) => method === "content"),
+  );
+  assert.ok(card?.c.some(([method, args]) => method === "anchor" && args[0] === "left_center"));
+  for (const id of [contentId, reviewId, portId]) assertRenderedWithin(rendered, id);
+  const text = textIn(rendered.root);
+  for (const label of [
+    BRANCH,
+    "REVIEWS · 1",
+    "PR #79",
+    "Open",
+    "Checks passing",
+    "LIVE PORTS (1)",
+    "53016",
+    "claude",
+  ])
+    assert.ok(text.includes(label), label);
+  assert.ok(!text.includes("9000"));
+  assert.equal(bubble(rendered, [reviewId, contentId, CARD_ID], "on_click", PRESS).stopped, true);
+  assert.deepEqual(vi.mocked(rendered.owner.openPR).mock.calls, [[REVIEW, GIT]]);
+  assert.equal(bubble(rendered, [portId, contentId, CARD_ID], "on_click", PRESS).stopped, true);
+  assert.deepEqual(herdr.openUrl.mock.calls, [["http://localhost:53016"]]);
+  assert.deepEqual(herdr.run.mock.calls, []);
+});
+
+test("grouped secondary workspace ports invalidate the retained row", () => {
+  const sidebar = Object.assign(Object.create(Spaces.prototype) as Spaces, {
+    foldedRepos: new Set(),
+    expandedDiscovered: new Set(),
+    expandedAgents: new Set(),
+    unread: new Set(),
+    hoveredTipId: null,
+    hoveredRepo: null,
+    menuKey: null,
+    statusIndicatorColumnHot: null,
+    pressedWorkspaceId: null,
+    dropTargetWorkspaceId: null,
+    rowIndex: new Map(),
+    fs: { keyboard: false },
+  });
+  const row = {
+    w: workspaces.alpha,
+    also: [{ w: workspaces.beta }],
+    pos: 0,
+    count: 2,
+  };
+  const data = {
+    r: row,
+    t: THEME,
+    ps: [],
+    mine: [],
+    groupBy: undefined,
+    sortBy: undefined,
+    signature: "",
+  };
+  const before = sidebar.rowSignature(data, null, false);
+  herdr.ports = [
+    {
+      id: "secondary-port",
+      port: 9000,
+      bindHost: "127.0.0.1",
+      connectHost: "localhost",
+      pid: 1,
+      processName: "server",
+      kind: "workspace",
+      protocol: "http",
+      owner: { spaceId: workspaces.beta.id, displayName: workspaces.beta.name },
+    },
+  ];
+  assert.notEqual(sidebar.rowSignature(data, null, false), before);
+});
+
+test("workspace live ports are labeled status inside the workspace button", () => {
+  herdr.ports = [
+    {
+      id: "workspace-port",
+      port: 9000,
+      bindHost: "127.0.0.1",
+      connectHost: "localhost",
+      pid: 1,
+      processName: "server",
+      kind: "workspace",
+      protocol: "http",
+      owner: { spaceId: workspaces.beta.id, displayName: workspaces.beta.name },
+    },
+  ];
+  const rendered = cardFor(["alpha", "beta"], "beta");
+  const status = nodesOf(rendered.root).find((node) =>
+    node.c.some(
+      ([method, args]) =>
+        method === "id" && args[0] === `${SIDEBAR_PROJECTS__WORKSPACE_PORTS_ID_PREFIX}ws-beta`,
+    ),
+  );
+  assert.ok(status);
+  assert.ok(status.c.some(([method, args]) => method === "role" && args[0] === "image"));
+  assert.ok(
+    status.c.some(
+      ([method, args]) => method === "accessibility_label" && args[0] === "1 live port",
+    ),
+  );
 });

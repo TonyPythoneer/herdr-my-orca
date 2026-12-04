@@ -13,8 +13,6 @@ export const AGENT_SETTINGS__LITELLM_SAVE_REMOTE_SETTINGS_BUTTON_ID =
 export const AGENT_SETTINGS__PERMISSION_APPLY_DEFAULT_BUTTON_ID =
   "agent-settings--permission-apply-default-button";
 export const AGENT_SETTINGS__PERMISSION_RETRY_BUTTON_ID = "agent-settings--permission-retry-button";
-export const AGENT_SETTINGS__AGENT_LIST_REFRESH_BUTTON_ID =
-  "agent-settings--agent-list-refresh-button";
 export const AGENT_SETTINGS__RELOAD_AGENT_SETTINGS_BUTTON_ID =
   "agent-settings--reload-agent-settings-button";
 export const AGENT_SETTINGS__DISMISS_EXTERNAL_CONFLICT_BUTTON_ID =

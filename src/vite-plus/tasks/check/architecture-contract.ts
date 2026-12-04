@@ -1,12 +1,12 @@
 import { parse } from "@babel/parser";
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../../../../", import.meta.url));
 
-const runtimeLayers = ["primitives", "components", "composables", "services", "config"];
+const runtimeLayers = ["primitives", "components", "features", "composables", "services", "config"];
 const sourceLayers = [...runtimeLayers, "types", "test", "vite-plus"];
 const uiLibraries = ["gpui-kit", "gpui-base"];
 const nonUiLayers = ["config", "services", "composables"];
@@ -26,16 +26,19 @@ const valueImportRules = [
   {
     rule: "config-imports-implementation",
     from: ["config"],
-    to: ["primitives", "components", "composables", "services"],
+    to: ["primitives", "components", "features", "composables", "services"],
   },
   { rule: "runtime-imports-tooling", from: runtimeLayers, to: ["types", "test", "vite-plus"] },
   {
     rule: "primitives-import-product",
     from: ["primitives"],
-    to: ["components", "composables", "services"],
+    to: ["components", "features", "composables", "services"],
   },
   { rule: "composables-import-components", from: ["composables"], to: ["components"] },
+  { rule: "composables-import-features", from: ["composables"], to: ["features"] },
   { rule: "services-import-components", from: ["services"], to: ["components"] },
+  { rule: "services-import-features", from: ["services"], to: ["features"] },
+  { rule: "features-import-components", from: ["features"], to: ["components"] },
 ];
 
 type Module = { specifier: string; typeOnly: boolean };
@@ -210,6 +213,10 @@ function checkResolvedImport(
   for (const { rule, from, to } of valueImportRules)
     if (from.includes(layer) && to.includes(targetLayer))
       errors.push(`${rule}: ${path}: imports ${target}`);
+  const sourceFeature = featureOf(path);
+  const targetFeature = featureOf(target);
+  if (sourceFeature && targetFeature && sourceFeature !== targetFeature)
+    errors.push(`features-import-features: ${path}: imports ${target}`);
   if (!runtimeLayers.includes(layer) || !runtimeLayers.includes(targetLayer)) return 0;
   runtimeGraph.set(path, [...(runtimeGraph.get(path) ?? []), target]);
   return 1;
@@ -222,7 +229,7 @@ function checkSourceFile(
   errors: string[],
   dependencies: ArchitectureDependencies,
 ): number {
-  if (path.startsWith("src/test/")) return 0;
+  if (isTestFile(path)) return 0;
   let modules: Module[];
   try {
     modules = modulesOf(text, true);
@@ -268,6 +275,8 @@ function checkIndirectImport(
 ): void {
   if (firstHop !== target && layerOf(target) === "components")
     errors.push(`${layer}-import-components: ${path}: indirectly imports ${target}`);
+  if (firstHop !== target && layerOf(target) === "features")
+    errors.push(`${layer}-import-features: ${path}: indirectly imports ${target}`);
   for (const library of dependencies.uiImports.get(target) ?? [])
     errors.push(`non-ui-layer-renders: ${path}: indirectly imports ${library} via ${target}`);
 }
@@ -297,13 +306,21 @@ function checkIndirectNonUiImports(
 }
 
 function checkPythonRuntimeDependency(path: string, text: string, errors: string[]): void {
-  if (!path.startsWith("src/") || path.startsWith("src/test/")) return;
+  if (!path.startsWith("src/") || isTestFile(path)) return;
   const line = text
     .split("\n")
     .findIndex(
       (content) => PYTHON_COMMAND_LITERAL.test(content) || PYTHON_SHELL_INVOCATION.test(content),
     );
   if (line !== -1) errors.push(`python-runtime-dependency: ${path}:${line + 1}`);
+}
+
+function isTestFile(path: string): boolean {
+  return path.startsWith("src/test/") || /\.test\.(?:ts|tsx|js|mjs)$/.test(path);
+}
+
+function featureOf(path: string): string | undefined {
+  return /^src\/features\/([^/]+)\//.exec(path)?.[1];
 }
 
 export function checkArchitecture(files: Map<string, string>): ArchitectureReport {
@@ -322,7 +339,10 @@ export function checkArchitecture(files: Map<string, string>): ArchitectureRepor
       path
         .split("/")
         .slice(1, -1)
-        .some((segment) => genericDirectories.includes(segment))
+        .some(
+          (segment, index) =>
+            genericDirectories.includes(segment) && !(segment === "features" && index === 0),
+        )
     )
       errors.push(`generic-architecture-directory: ${path}`);
     if (path.startsWith("src/") && path.endsWith(".py"))
@@ -338,13 +358,21 @@ export function checkArchitecture(files: Map<string, string>): ArchitectureRepor
 }
 
 function loadFiles(): Map<string, string> {
-  const tracked = execFileSync("git", ["ls-files", "-z", "src"], {
-    cwd: root,
-    encoding: "utf8",
-  })
+  const sourceFiles = execFileSync(
+    "git",
+    ["ls-files", "-co", "--exclude-standard", "-z", "--", "src"],
+    {
+      cwd: root,
+      encoding: "utf8",
+    },
+  )
     .split("\0")
-    .filter((path) => [".ts", ".js", ".py", ".sh"].some((extension) => path.endsWith(extension)));
-  return new Map(tracked.map((path) => [path, readFileSync(resolve(root, path), "utf8")]));
+    .filter(
+      (path) =>
+        existsSync(resolve(root, path)) &&
+        [".ts", ".js", ".py", ".sh"].some((extension) => path.endsWith(extension)),
+    );
+  return new Map(sourceFiles.map((path) => [path, readFileSync(resolve(root, path), "utf8")]));
 }
 
 export function main(): number {

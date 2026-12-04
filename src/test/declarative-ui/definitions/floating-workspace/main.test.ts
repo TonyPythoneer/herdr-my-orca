@@ -24,6 +24,8 @@ type TestState = {
   agents: Array<Record<string, unknown>>;
   keys: Array<{ action: string; keys: string }>;
   spaces: Array<{ id: string; active?: boolean; folder?: string }>;
+  layout: { id: string; children: Array<{ id: string; hidden?: boolean }> };
+  shared: Record<string, unknown>;
   viewport: { width: number; height: number };
   theme: Record<string, string>;
 };
@@ -33,6 +35,8 @@ const state = vi.hoisted((): TestState => ({
   agents: [],
   keys: [],
   spaces: [],
+  layout: { id: "root", children: [{ id: "bottom-floating-workspace" }] },
+  shared: {},
   viewport: { width: 1400, height: 900 },
   theme: {},
 }));
@@ -74,6 +78,8 @@ vi.mock("gpui-base", () => ({
 vi.mock("herdr", () => ({
   agents: () => state.agents,
   keys: () => state.keys,
+  props: () => null,
+  shared: (key: string) => state.shared[key],
   run: (...args: unknown[]) => {
     state.log.push(["run", ...args]);
   },
@@ -81,11 +87,13 @@ vi.mock("herdr", () => ({
   nextCommand: () => new Promise(() => {}),
   setShared: (...args: unknown[]) => {
     state.log.push(["setShared", ...args]);
+    if (typeof args[0] === "string") state.shared[args[0]] = args[1];
   },
   openOverlay: (...args: unknown[]) => {
     state.log.push(["open", ...args]);
   },
   spaces: () => state.spaces,
+  layout: () => state.layout,
 }));
 vi.stubGlobal("window", { viewport_size: () => state.viewport });
 
@@ -136,6 +144,8 @@ function setup(spaces: typeof state.spaces = []): {
   state.agents = [];
   state.keys = [];
   state.spaces = spaces;
+  state.layout = { id: "root", children: [{ id: "bottom-floating-workspace" }] };
+  state.shared = { "projects.catalog.v1": [{ folder: "/proj", machine: null }] };
   state.theme = {};
   const cx = {
     notify: () => state.log.push(["notify"]),
@@ -149,6 +159,11 @@ function setup(spaces: typeof state.spaces = []): {
   const view = new Workspace();
   view.init({}, cx);
   return { view, cx, log: state.log };
+}
+
+function setTrackedAgents(agents: Array<Record<string, unknown>>): void {
+  state.spaces = [{ id: "project", folder: "/proj" }];
+  state.agents = agents.map((agent) => ({ ...agent, space: "project" }));
 }
 
 it("every control of an open panel does its one job and hides the panel where it should", () => {
@@ -192,7 +207,7 @@ it("an agent row focuses that agent and a closed panel draws nothing", () => {
   const { view, cx, log } = setup();
   assert.deepEqual(asNode(view.render()).calls, []);
   view.open = true;
-  state.agents = [
+  setTrackedAgents([
     {
       address: "t1",
       status: "idle",
@@ -204,7 +219,7 @@ it("an agent row focuses that agent and a closed panel draws nothing", () => {
       tab_name: "",
       tab_index: 0,
     },
-  ];
+  ]);
   click(byId(asNode(view.render()), "float-workspace--agent-t1"), cx);
   assert.deepEqual(log.at(-1), ["run", "agent.focus", { terminal: "t1" }]);
   view.setOpen(true, cx);
@@ -222,7 +237,7 @@ it("publishing writes only a change in visibility or attention", () => {
   ]);
   view.publish();
   assert.deepEqual(log, []);
-  state.agents = [{ address: "a", status: "blocked" }];
+  setTrackedAgents([{ address: "a", status: "blocked" }]);
   view.publish();
   assert.deepEqual(log, [
     ["setShared", `${APP_PREFIX}-floating-workspace.open`, false],
@@ -246,10 +261,10 @@ it("the poll timer publishes and repaints only when the agent list changes", () 
   ]);
   tick(cx);
   assert.deepEqual(log, []);
-  state.agents = [{ address: "a", status: "working" }];
+  setTrackedAgents([{ address: "a", status: "working" }]);
   tick(cx);
   assert.deepEqual(log.splice(0), [["notify"]]);
-  state.agents = [{ address: "a", status: "blocked" }];
+  setTrackedAgents([{ address: "a", status: "blocked" }]);
   tick(cx);
   assert.deepEqual(log, [
     ["setShared", `${APP_PREFIX}-floating-workspace.open`, false],
@@ -261,14 +276,14 @@ it("the poll timer publishes and repaints only when the agent list changes", () 
 it("each agent state draws its dot and each mark path draws its own mark", () => {
   const { view } = setup();
   view.open = true;
-  state.agents = [
+  setTrackedAgents([
     { address: "w", status: "working", app: "claude", program: {}, title: "w" },
     { address: "b", status: "blocked", app: "aider", program: {}, title: "b" },
     { address: "d", status: "done", app: "omp", program: {}, title: "d" },
     { address: "p", status: "idle", app: "", program: { icon: "x.svg", tint: true }, title: "p" },
     { address: "n", status: "idle", app: "", program: { icon: "y.png", tint: false }, title: "n" },
     { address: "q", status: "idle", app: "", program: {}, title: "q" },
-  ];
+  ]);
   const root = asNode(view.render());
   const kinds = (address: string): string[] =>
     nodes(byId(root, `float-workspace--agent-${address}`)).map((n) => n.name);
@@ -285,7 +300,8 @@ it("a theme token reaches the panel unchanged, even when missing or not #-prefix
   const { view } = setup();
   state.theme = { foreground: "red", idle: "oklch(0.5 0 0)" };
   view.open = true;
-  state.agents = [
+  state.spaces = [{ id: "project", folder: "/proj" }];
+  setTrackedAgents([
     {
       address: "t1",
       status: "idle",
@@ -297,7 +313,7 @@ it("a theme token reaches the panel unchanged, even when missing or not #-prefix
       tab_name: "",
       tab_index: 0,
     },
-  ];
+  ]);
   const root = asNode(view.render());
   assert.ok(colorArgs(root, "text_color").includes("red"));
   assert.ok(colorArgs(root, "border_color").includes(undefined));

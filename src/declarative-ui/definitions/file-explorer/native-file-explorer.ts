@@ -50,6 +50,7 @@ import {
 import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands.js";
 import { MOD__CONFIRM_ID, MOD__FILES_ID } from "../../../config/definitions/mod-ids.js";
 import {
+  FILES__SEARCH_DEBOUNCE_MS,
   FILES__AUTOSAVE_DELAY_MS,
   FILES__LIST_ENTRIES_PER_FOLDER_COUNT,
   FILES__LIST_ENTRIES_TOTAL_COUNT,
@@ -58,7 +59,6 @@ import {
   FILES__MAX_PREVIEW_CHARACTER_COUNT,
   FILES__MAX_TREE_DEPTH_COUNT,
   FILES__REFRESH_INTERVAL_MS,
-  FILES__SEARCH_DEBOUNCE_MS,
 } from "../../../config/system-settings/files-policy.js";
 import {
   View,
@@ -108,13 +108,23 @@ import { queueSave } from "../../../services/files/save-queue.js";
 import { canEditPath, writeEditorFile } from "../../../services/files/editor-path.js";
 import type { ShellExec, WorkspaceTarget } from "../../../services/files/workspace-path.js";
 import { resolveTreeKey } from "../../../composables/file-explorer/tree-nav.js";
-import { splitGlobs, searchResults } from "../../../services/files/text-search.js";
+import { fade } from "./file-explorer-theme.js";
+import { fileIcon } from "./file-icons.js";
 import {
   copyFileToClipboard,
   listWorkspacePaths,
   readGitDecorations,
-  searchWorkspaceText,
 } from "../../../services/files/workspace-files.js";
+import { ContentSearch } from "../../../features/file-explorer/search/search.js";
+import {
+  contentSearchFiltersRow,
+  contentSearchInputRow,
+  contentSearchStatus,
+} from "../../../features/file-explorer/search/search-view.js";
+import {
+  contentSearchResultRows,
+  contentSearchSummary,
+} from "../../../features/file-explorer/search/search-results.js";
 import { rightSidebarFrame } from "../right-sidebar/right-sidebar-motion.js";
 import {
   FILE_EXPLORER__CONFIRM_DELETE_DIALOG_HEIGHT_PX,
@@ -152,9 +162,8 @@ import {
   FILES__COLLAPSE_ALL_BUTTON_ID,
   FILES__CONTENT_SEARCH_BUTTON_ID,
   FILES__CONTEXT_MENU_ITEM_ID_PREFIX,
+  FILES__EDITOR_VIEWPORT_ID,
   FILES__EXPLORER_ID,
-  FILES__FILTERS_PANEL_ID,
-  FILES__FILTERS_TOGGLE_BUTTON_ID,
   FILES__MENU_ID,
   FILES__MORE_ACTION_ID_PREFIX,
   FILES__MORE_BUTTON_ID,
@@ -169,11 +178,6 @@ import {
   FILES__QUERY_PANEL_ID,
   FILES__REFRESH_BUTTON_ID,
   FILES__SEARCH_CLEAR_BUTTON_ID_PREFIX,
-  FILES__SEARCH_EXCLUDE_FIELD_ID,
-  FILES__SEARCH_FILE_RESULT_ID_PREFIX,
-  FILES__SEARCH_INCLUDE_FIELD_ID,
-  FILES__SEARCH_MATCH_RESULT_ID_PREFIX,
-  FILES__SEARCH_SUMMARY_ID,
   FILES__TOOLBAR_ID,
   FILES__TREE_LIST_ID,
   FILES__TREE_PANEL_ID,
@@ -384,69 +388,6 @@ const LANG: Record<string, string> = {
   vue: "html",
 };
 
-function fade(color: Color, factor: number): Color {
-  const alpha = color.length === 9 ? parseInt(color.slice(7), 16) : 255;
-  return themeColor(
-    color.slice(0, 7) +
-      Math.round(alpha * factor)
-        .toString(16)
-        .padStart(2, "0"),
-  );
-}
-
-const FILE_ICONS: Record<string, string> = Object.assign(Object.create(null), {
-  "file-code":
-    "astro c cc clj cjs cpp cs cts cxx dart erl ex exs fs fsx go h hpp hrl hs htm html java js jsx kt kts lua mjs mts nim php pl pm py r rb rs scala sol svelte swift ts tsx vb vue xhtml xml zig",
-  "file-archive": "7z br bz2 dmg gz iso rar tar tbz2 tgz txz xz zip",
-  "file-image": "ai avif bmp eps gif heic ico jpeg jpg png psd svg tif tiff webp",
-  "file-text": "adoc doc docx log md mdx pdf qmd rmarkdown rmd rst rtf tex txt",
-  "file-sliders": "cfg conf hcl ini properties tf tfvars toml yaml yml",
-  "file-type": "css eot less otf sass scss ttf woff woff2",
-  "file-video": "avi m4v mkv mov mp4 mpeg mpg webm",
-  "file-music": "aac flac m4a mp3 ogg opus wav",
-  "file-key": "asc cer crt gpg key pem pub",
-  database: "db duckdb prisma sql sqlite sqlite3",
-  "file-spreadsheet": "csv ods tsv xls xlsx",
-  "file-chart-column": "ipynb mmd ppt pptx",
-  "file-json": "json json5 jsonc",
-  "file-braces": "gql graphql proto",
-  "file-diff": "diff patch",
-  "file-terminal": "bash bat cmd fish nu ps1 sh zsh",
-  "file-cog": "gradle",
-  "file-axis-3d": "blend fbx glb gltf obj stl",
-  "file-lock": "lock p12 pfx",
-});
-const FILE_ICON_EXT = Object.create(null),
-  FILE_ICON_NAME = Object.create(null);
-for (const [icon, list] of Object.entries(FILE_ICONS))
-  for (const ext of list.split(" ")) FILE_ICON_EXT[ext] = icon;
-for (const [icon, list] of Object.entries({
-  "file-sliders":
-    ".babelrc .dockerignore .editorconfig .eslintrc .eslintrc.cjs .eslintrc.js .eslintrc.yaml .eslintrc.yml .gitattributes .gitignore .npmrc .prettierrc .prettierrc.yaml .prettierrc.yml components.json postcss.config.cjs postcss.config.js postcss.config.mjs postcss.config.ts tailwind.config.cjs tailwind.config.js tailwind.config.mjs tailwind.config.ts tsconfig.json vite.config.js vite.config.mjs vite.config.ts vitest.config.js vitest.config.mjs vitest.config.ts",
-  "file-json": ".eslintrc.json .prettierrc.json",
-  "file-text":
-    "agents.md authors changelog changelog.md contributing contributing.md readme readme.md todo",
-  "file-box":
-    "bun.lock bun.lockb cargo.lock cargo.toml composer.json composer.lock gemfile go.mod go.sum package-lock.json package.json pipfile pnpm-lock.yaml pnpm-workspace.yaml poetry.lock pom.xml pyproject.toml requirements-dev.txt requirements.txt yarn.lock",
-  "file-key": "codeowners copying license notice",
-  "file-lock": "security security.md",
-  "file-cog": "cmakelists.txt dockerfile meson.build settings.gradle settings.gradle.kts",
-  "file-terminal": "makefile",
-}))
-  for (const name of list.split(" ")) if (name) FILE_ICON_NAME[name] = icon;
-
-function fileIcon(name: string): string {
-  const lower = name.toLowerCase(),
-    dot = lower.lastIndexOf(".");
-  if (FILE_ICON_NAME[lower]) return FILE_ICON_NAME[lower];
-  if (lower === ".env" || lower.startsWith(".env.")) return "file-lock";
-  if (lower === "dockerfile" || lower.startsWith("dockerfile.")) return "file-cog";
-  if (lower === "makefile" || lower.startsWith("makefile.")) return "file-terminal";
-  for (const compound of ["tar.bz2", "tar.gz", "tar.xz"])
-    if (lower.endsWith(`.${compound}`)) return "file-archive";
-  return (dot > 0 ? FILE_ICON_EXT[lower.slice(dot + 1)] : undefined) ?? "file";
-}
-
 function gitStatusColor(statusCode: string, t: FileTheme): Color {
   switch (statusCode) {
     case "A":
@@ -539,16 +480,6 @@ function fileActionRow(
     )
     .child(div().flex_1().text_color(t.foreground).child(label));
 }
-const searchResultMatchCount = (count: number, t: FileTheme): NativeElement =>
-  div()
-    .flex_none()
-    .text_size(10)
-    .text_color(t.muted)
-    .rounded(999)
-    .px(6)
-    .bg(fade(t.raised, 0.8))
-    .child(String(count));
-
 function previewPath(path: string, root: string | null): string | null {
   if (path.startsWith("/")) return path;
   return root ? `${root.replace(/\/+$/, "")}/${path}` : null;
@@ -572,28 +503,16 @@ export default class Files extends View {
   treeScroll!: VirtualListScrollHandle;
   selected!: string | null;
   visible!: FileRow[];
-  hits!: ReturnType<typeof searchResults> | null;
-  searchError!: string | null;
-  searching!: boolean;
-  qFocused!: boolean;
+  contentSearch!: ContentSearch;
   view!: FileView;
   propFile!: string | null;
-  collapsedSearch!: Set<string>;
   names!: FileNameCache | null;
   nfMap!: Map<string, FileEntry[]> | null;
   nfCollapsed!: Set<string>;
   nfLoading!: boolean;
   name!: ReturnType<typeof InputState.new>;
-  q!: ReturnType<typeof InputState.new>;
-  include!: ReturnType<typeof InputState.new>;
-  exclude!: ReturnType<typeof InputState.new>;
+  nameFocused = false;
   input!: ReturnType<typeof InputState.new>;
-  caseSensitive!: boolean;
-  wholeWord!: boolean;
-  useRegex!: boolean;
-  filtersOpen!: boolean;
-  searchTimer!: Task | null;
-  searchGeneration!: number;
   nfTimer!: Task | null;
   refreshTimer!: Task | null;
   context!: FileContext | null;
@@ -636,15 +555,9 @@ export default class Files extends View {
     this.treeScroll = VirtualListScrollHandle.new();
     this.selected = null;
     this.visible = [];
-    this.hits = null;
-    this.searchError = null;
-    this.searching = false;
-    this.qFocused = false;
     this.view = "files";
 
     this.propFile = props()?.file ?? null;
-
-    this.collapsedSearch = new Set();
 
     this.names = null;
     this.nfMap = null;
@@ -665,6 +578,14 @@ export default class Files extends View {
 
   initSearchInputs(): void {
     this.name = InputState.new({ placeholder: "Find files" });
+    this.name.on("focus", (_event, cx) => {
+      this.nameFocused = true;
+      cx.notify();
+    });
+    this.name.on("blur", (_event, cx) => {
+      this.nameFocused = false;
+      cx.notify();
+    });
     this.name.on("change", (_e, eventCx) => {
       if (this.name.value().trim()) {
         this.nfMap = null;
@@ -673,26 +594,8 @@ export default class Files extends View {
       eventCx.notify();
       this.scheduleName(eventCx);
     });
-    this.q = InputState.new({ placeholder: "Search" });
-    this.caseSensitive = false;
-    this.wholeWord = false;
-    this.useRegex = false;
-    this.include = InputState.new({ placeholder: "e.g. *.ts, src/**" });
-    this.exclude = InputState.new({ placeholder: "e.g. *.min.js, dist/**" });
-    this.filtersOpen = false;
-    for (const state of [this.include, this.exclude])
-      state.on("change", (_e, eventCx) => this.rerun(eventCx));
-    this.searchTimer = null;
-    this.searchGeneration = 0;
-    this.q.on("change", (_e, eventCx) => this.rerun(eventCx));
-    this.q.on("focus", (_e, eventCx) => {
-      this.qFocused = true;
-      eventCx.notify();
-    });
-    this.q.on("blur", (_e, eventCx) => {
-      this.qFocused = false;
-      eventCx.notify();
-    });
+    this.contentSearch = new ContentSearch();
+    this.contentSearch.init((eventCx) => this.rerun(eventCx));
   }
 
   initPromptInput(): void {
@@ -789,9 +692,6 @@ export default class Files extends View {
     { cwd, on, key: next }: Pick<FileLocation, "cwd" | "on"> & { key: string },
     cx: UiContext,
   ): void {
-    this.searchGeneration++;
-    this.searchTimer?.cancel();
-    this.searchTimer = null;
     if (this.context) this.saved.set(this.context.key, { folders: this.folders, file: this.file });
     const saved = this.saved.get(next);
     this.context = { key: next, cwd, on };
@@ -811,16 +711,7 @@ export default class Files extends View {
     this.nfCollapsed = new Set();
     this.nfLoading = false;
 
-    this.caseSensitive = false;
-    this.wholeWord = false;
-    this.useRegex = false;
-    this.include.set_value("");
-    this.exclude.set_value("");
-    this.filtersOpen = false;
-    this.hits = null;
-    this.searchError = null;
-    this.searching = false;
-    this.collapsedSearch = new Set();
+    this.contentSearch?.resetForWorkspace();
     this.selected = null;
     this.visible = [];
     this.show(null);
@@ -1102,8 +993,7 @@ export default class Files extends View {
     this.stopWatching();
     this.refreshTimer?.cancel();
     this.refreshTimer = null;
-    this.searchTimer?.cancel();
-    this.searchTimer = null;
+    this.contentSearch?.close();
     this.nfTimer?.cancel();
     this.nfTimer = null;
     await this.flush();
@@ -1413,8 +1303,8 @@ export default class Files extends View {
 
     if (c === "search") {
       this.view = "search";
-      this.q.focus();
-      if (this.q.value().trim()) this.rerun(cx);
+      this.contentSearch.query.focus();
+      if (this.contentSearch.query.value().trim()) this.rerun(cx);
       cx.notify();
       return;
     }
@@ -1440,51 +1330,12 @@ export default class Files extends View {
   }
 
   rerun(cx: UiContext): void {
-    const v = this.q.value().trim();
-    const generation = ++this.searchGeneration,
-      context = this.context;
-    this.searchTimer?.cancel();
-    this.searchError = null;
-    if (!v) {
-      this.searchTimer = null;
-      this.hits = null;
-      this.searching = false;
-      this.collapsedSearch = new Set();
-      cx.notify();
-      return;
-    }
-    this.searching = true;
-    cx.notify();
-    this.searchTimer = cx.timer.after(FILES__SEARCH_DEBOUNCE_MS, (timerCx) => {
-      this.searchTimer = null;
-      timerCx.spawn(async (taskCx) => {
-        const result = await this.search(v).then(
-          (hits) => ({ hits, error: null }),
-          (error: unknown) => ({
-            hits: null,
-            error: error instanceof Error ? error.message : String(error),
-          }),
-        );
-        if (generation !== this.searchGeneration || !this.current(context)) return;
-        this.hits = result.hits;
-        this.searchError = result.error;
-        this.searching = false;
-        taskCx.notify();
-      });
+    const context = this.context;
+    this.contentSearch.rerun(cx, {
+      root: this.root,
+      on: this.on,
+      isCurrent: () => this.current(context),
     });
-  }
-
-  async search(query: string): Promise<ReturnType<typeof searchResults>> {
-    if (!query) return searchResults("");
-    if (!this.root) throw new Error("Select a workspace to search its files.");
-    const args: string[] = [];
-    if (!this.caseSensitive) args.push("--ignore-case");
-    if (this.wholeWord) args.push("--word-regexp");
-    if (!this.useRegex) args.push("--fixed-strings");
-    for (const pat of splitGlobs(this.include.value())) args.push("--glob", pat);
-    for (const pat of splitGlobs(this.exclude.value())) args.push("--glob", `!${pat}`);
-    args.push("--", query, ".");
-    return searchResults(await searchWorkspaceText(args, this.root, this.on));
   }
 
   flat(prefix: string, depth: number, out: FileRow[], source: FileTreeFilterSource): FileRow[] {
@@ -2320,19 +2171,15 @@ export default class Files extends View {
         ),
       )
       .child(
-        this.queryRow(
-          {
-            state: this.q,
-            id: "contents",
-            active: search,
-            busy: search && this.searching,
-            controls: this.searchToggles(t),
-          },
+        contentSearchInputRow(
+          this.contentSearch,
           t,
+          (icon) => sharedAsset(`${PRODUCT_ASSET_PREFIX__FILES}${icon}.svg`),
+          search,
+          "contents",
         ),
       )
-
-      .child(this.filtersRow(t));
+      .child(contentSearchFiltersRow(this.contentSearch, t, search));
   }
 
   queryModeButton(id: string, label: string, view: FileView, t: FileTheme): NativeElement {
@@ -2346,6 +2193,7 @@ export default class Files extends View {
       .rounded(6)
       .text_size(12)
       .cursor_pointer()
+      .tab_index(0)
       .role("button")
       .accessibility_label(label)
       .tooltip(label)
@@ -2354,6 +2202,12 @@ export default class Files extends View {
         s.text_color(t.muted).hover((x) => x.text_color(t.foreground)),
       )
       .on_click((_e, cx) => {
+        this.view = view;
+        cx.notify();
+      })
+      .on_key_down((event, cx) => {
+        if (event.key !== KEYBOARD__ENTER_KEY && event.key !== "space") return;
+        cx.stop_propagation();
         this.view = view;
         cx.notify();
       })
@@ -2366,13 +2220,11 @@ export default class Files extends View {
       id,
       active,
       busy,
-      controls,
     }: {
       state: ReturnType<typeof InputState.new>;
       id: string;
       active: boolean;
       busy: boolean;
-      controls?: NativeElement[];
     },
     t: FileTheme,
   ): NativeElement {
@@ -2386,7 +2238,7 @@ export default class Files extends View {
       .rounded(8)
       .overflow_hidden()
       .border_1()
-      .border_color(this.qFocused ? t.ring : t.border)
+      .border_color(this.nameFocused ? t.ring : t.border)
       .bg(fade(t.input, 0.5))
       .when(!active, (el) => el.hidden())
       .child(svg(PRODUCT_ASSET__LIST_FILTER_SVG).size(14).flex_none().text_color(t.muted))
@@ -2396,7 +2248,8 @@ export default class Files extends View {
           .min_w(0)
           .text_size(12)
           .text_color(t.foreground)
-          .bg(themeColor("#00000000")),
+          .bg(themeColor("#00000000"))
+          .accessibility_label("Search file names"),
       )
       .when(busy, (el) =>
         el.child(
@@ -2407,274 +2260,40 @@ export default class Files extends View {
             .spin(SPINNER__PERIOD_MS),
         ),
       )
-      .when(Boolean(state.value().trim()), (el) => el.child(this.searchClearButton(id, state, t)))
-      .children(controls ?? []);
+      .when(Boolean(state.value().trim()), (el) =>
+        el.child(this.nameSearchClearButton(id, state, t)),
+      );
   }
 
-  searchClearButton(id: string, state: ReturnType<typeof InputState.new>, t: FileTheme) {
+  nameSearchClearButton(id: string, state: ReturnType<typeof InputState.new>, t: FileTheme) {
     return div()
       .id(`${FILES__SEARCH_CLEAR_BUTTON_ID_PREFIX}${id}`)
       .p(2)
       .flex_none()
       .rounded(6)
       .cursor_pointer()
+      .tab_index(0)
+      .role("button")
+      .accessibility_label("Clear file name search")
       .text_color(t.muted)
       .hover((s) => s.text_color(t.foreground))
       .on_click((_e, cx) => {
         state.set_value("");
-        if (state === this.q) {
-          this.rerun(cx);
-        } else {
-          this.nfMap = null;
-          this.nfCollapsed = new Set();
-          this.nfLoading = false;
-        }
+        this.nfMap = null;
+        this.nfCollapsed = new Set();
+        this.nfLoading = false;
+        cx.notify();
+      })
+      .on_key_down((event, cx) => {
+        if (event.key !== KEYBOARD__ENTER_KEY && event.key !== "space") return;
+        cx.stop_propagation();
+        state.set_value("");
+        this.nfMap = null;
+        this.nfCollapsed = new Set();
+        this.nfLoading = false;
         cx.notify();
       })
       .child(svg(PRODUCT_ASSET__X_FILES_SVG).size(12));
-  }
-
-  searchToggles(t: FileTheme): NativeElement[] {
-    const toggle = (id: string, active: boolean, flip: () => void, label: string, icon: string) =>
-      div()
-        .id(id)
-        .flex_none()
-        .p(2)
-        .rounded(4)
-        .cursor_pointer()
-        .role("button")
-        .accessibility_label(label)
-        .tooltip(label)
-        .when(active, (s) => s.bg(t.accent).text_color(t.accent_foreground))
-        .when(!active, (s) =>
-          s.text_color(t.muted).hover((h) => h.bg(t.hover).text_color(t.foreground)),
-        )
-        .on_click((_e, cx) => {
-          flip();
-          this.rerun(cx);
-        })
-        .child(
-          svg(sharedAsset(`${PRODUCT_ASSET_PREFIX__FILES}${icon}.svg`))
-            .size(14)
-            .flex_none(),
-        );
-    return [
-      toggle(
-        "files-case",
-        this.caseSensitive,
-        () => {
-          this.caseSensitive = !this.caseSensitive;
-        },
-        "Match Case",
-        "case-sensitive",
-      ),
-      toggle(
-        "files-word",
-        this.wholeWord,
-        () => {
-          this.wholeWord = !this.wholeWord;
-        },
-        "Match Whole Word",
-        "whole-word",
-      ),
-      toggle(
-        "files-regex",
-        this.useRegex,
-        () => {
-          this.useRegex = !this.useRegex;
-        },
-        "Use Regular Expression",
-        "regex",
-      ),
-    ];
-  }
-
-  filtersRow(t: FileTheme): NativeElement {
-    const include = this.include.value(),
-      exclude = this.exclude.value();
-    const activeCount = Number(Boolean(include.trim())) + Number(Boolean(exclude.trim()));
-    return v_flex()
-      .id(FILES__FILTERS_PANEL_ID)
-      .w_full()
-      .gap(4)
-      .when(this.view !== "search", (el) => el.hidden())
-      .child(this.filterToggleRow(activeCount, t))
-      .when(this.filtersOpen, (el) => el.child(this.filterFields(t)));
-  }
-
-  filterToggleRow(activeCount: number, t: FileTheme): NativeElement {
-    return h_flex()
-      .w_full()
-      .h(24)
-      .items_center()
-      .justify_end()
-      .gap(6)
-      .when(activeCount > 0, (el) =>
-        el.child(div().text_size(10).text_color(t.muted).child(`${activeCount} active`)),
-      )
-      .child(
-        div()
-          .id(FILES__FILTERS_TOGGLE_BUTTON_ID)
-          .p(2)
-          .flex_none()
-          .flex()
-          .items_center()
-          .justify_center()
-          .rounded(4)
-          .cursor_pointer()
-          .role("button")
-          .accessibility_label("Toggle search details")
-          .tooltip("Toggle search details")
-          .text_color(t.muted)
-          .hover((s) => s.bg(t.hover).text_color(t.foreground))
-          .on_click((_e, cx) => {
-            this.filtersOpen = !this.filtersOpen;
-            cx.notify();
-          })
-          .child(svg(PRODUCT_ASSET__ELLIPSIS_FILES_SVG).size(14)),
-      );
-  }
-
-  filterField(id: string, label: string, state: ReturnType<typeof InputState.new>, t: FileTheme) {
-    return v_flex()
-      .id(id)
-      .gap(2)
-      .accessibility_label(label)
-      .tooltip(label)
-      .child(div().text_size(10).text_color(t.muted).child(label))
-      .child(
-        Input.new(state)
-          .h(26)
-          .px(6)
-          .rounded(6)
-          .border_1()
-          .border_color(t.input)
-          .bg(t.surface)
-          .text_size(12)
-          .text_color(t.foreground),
-      );
-  }
-
-  filterFields(t: FileTheme): NativeElement {
-    return v_flex()
-      .gap(6)
-      .pb(2)
-      .child(this.filterField(FILES__SEARCH_INCLUDE_FIELD_ID, "files to include", this.include, t))
-      .child(this.filterField(FILES__SEARCH_EXCLUDE_FIELD_ID, "files to exclude", this.exclude, t));
-  }
-
-  searchSummary(t: FileTheme): NativeElement {
-    const hits = this.hits;
-    if (!hits) return centeredBox();
-    const results = `${hits.totalMatches} ${hits.totalMatches === 1 ? "result" : "results"}`;
-    const files = `${hits.fileCount} ${hits.fileCount === 1 ? "file" : "files"}`;
-    return h_flex()
-      .id(FILES__SEARCH_SUMMARY_ID)
-      .flex_none()
-      .px(8)
-      .py(4)
-      .border_b(1)
-      .border_color(t.border)
-      .text_size(11)
-      .text_color(t.muted)
-      .child(`${results} in ${files}${hits.truncated ? " (results truncated)" : ""}`);
-  }
-
-  searchResults(t: FileTheme): NativeElement[] {
-    const hits = this.hits;
-    if (!hits || !hits.files.length) return [];
-    return hits.files.flatMap((file) => this.searchGroup(file, t));
-  }
-
-  searchGroup(
-    file: ReturnType<typeof searchResults>["files"][number],
-    t: FileTheme,
-  ): NativeElement[] {
-    const collapsed = this.collapsedSearch.has(file.path);
-    const slash = file.path.lastIndexOf("/");
-    const name = slash === -1 ? file.path : file.path.slice(slash + 1);
-    const dir = slash === -1 ? "" : file.path.slice(0, slash);
-    const row = this.searchResultRow(file, collapsed, name, dir, t);
-    return collapsed
-      ? [row]
-      : [row, ...file.matches.map((match) => this.searchMatch(file.path, match, t))];
-  }
-
-  searchResultRow(
-    file: ReturnType<typeof searchResults>["files"][number],
-    collapsed: boolean,
-    name: string,
-    dir: string,
-    t: FileTheme,
-  ): NativeElement {
-    return h_flex()
-      .id(`${FILES__SEARCH_FILE_RESULT_ID_PREFIX}${file.path}`)
-      .w_full()
-      .h(28)
-      .flex_none()
-      .pt(6)
-      .pr(8)
-      .pl(8)
-      .gap(4)
-      .items_center()
-      .rounded(2)
-      .cursor_pointer()
-      .hover((s) => s.bg(t.hover))
-      .tooltip(file.path)
-      .on_click((_e, cx) => {
-        if (collapsed) this.collapsedSearch.delete(file.path);
-        else this.collapsedSearch.add(file.path);
-        cx.notify();
-      })
-      .child(
-        svg(
-          sharedAsset(`${PRODUCT_ASSET_PREFIX__FILES}chevron-${collapsed ? "right" : "down"}.svg`),
-        )
-          .size(12)
-          .flex_none()
-          .text_color(t.muted),
-      )
-      .child(
-        svg(sharedAsset(`${PRODUCT_ASSET_PREFIX__FILES}${fileIcon(name)}.svg`))
-          .size(14)
-          .flex_none()
-          .text_color(t.muted),
-      )
-      .child(
-        h_flex()
-          .flex_1()
-          .min_w(0)
-          .items_center()
-          .gap(6)
-          .child(div().min_w(0).truncate().text_size(12).text_color(t.foreground).child(name))
-          .when(Boolean(dir), (el) =>
-            el.child(div().min_w(0).truncate().text_size(11).text_color(t.muted).child(dir)),
-          ),
-      )
-      .child(searchResultMatchCount(file.matches.length, t));
-  }
-
-  searchMatch(
-    path: string,
-    match: ReturnType<typeof searchResults>["files"][number]["matches"][number],
-    t: FileTheme,
-  ): NativeElement {
-    return h_flex()
-      .id(`${FILES__SEARCH_MATCH_RESULT_ID_PREFIX}${path}-${match.line}-${match.column}`)
-      .w_full()
-      .h(20)
-      .flex_none()
-      .pl(28)
-      .pr(8)
-      .gap(4)
-      .items_center()
-      .cursor_pointer()
-      .hover((s) => s.bg(t.hover))
-      .on_click((_e, cx) => this.show(path, cx))
-      .child(div().flex_none().text_size(10).text_color(t.muted).child(String(match.line)))
-      .child(
-        div().flex_1().min_w(0).truncate().text_size(12).text_color(t.muted).child(match.text),
-      );
   }
 
   render(cx: UiContext): NativeElement {
@@ -2711,9 +2330,9 @@ export default class Files extends View {
       .when(
         !this.file &&
           this.view === "search" &&
-          this.hits &&
-          (this.hits.files.length > 0 || this.hits.truncated),
-        (el) => el.child(this.searchSummary(t)),
+          this.contentSearch.hits &&
+          (this.contentSearch.hits.files.length > 0 || this.contentSearch.hits.truncated),
+        (el) => el.child(contentSearchSummary(this.contentSearch.hits, t)),
       )
       .when(!this.file, (el) => el.child(this.treePane(t)))
       .when(Boolean(this.file), (el) => el.child(this.fileBody(t)));
@@ -2778,6 +2397,7 @@ export default class Files extends View {
   fileBody(t: FileTheme): NativeElement {
     if (this.code)
       return div()
+        .id(FILES__EDITOR_VIEWPORT_ID)
         .flex_1()
         .min_h(0)
         .overflow_y_scrollbar()
@@ -2802,7 +2422,24 @@ export default class Files extends View {
 
       .when(search, (pane) => pane.overflow_y_scrollbar().mode("always"))
 
-      .when(search, (pane) => pane.children(this.searchResults(t)))
+      .when(search, (pane) =>
+        pane.children(
+          contentSearchResultRows({
+            hits: this.contentSearch.hits,
+            collapsed: this.contentSearch.collapsed,
+            theme: t,
+            fade,
+            fileIcon,
+            assetPath: (icon) => sharedAsset(`${PRODUCT_ASSET_PREFIX__FILES}${icon}.svg`),
+            onCollapseChange: (path, collapsed, eventCx) => {
+              if (collapsed) this.contentSearch.collapsed.add(path);
+              else this.contentSearch.collapsed.delete(path);
+              eventCx.notify();
+            },
+            onOpenMatch: (path, eventCx) => this.show(path, eventCx),
+          }),
+        ),
+      )
       .when(!search, (pane) => pane.child(this.treeList(t)))
       .when(!search, (pane) =>
         pane.child(Scrollbar.vertical("files-rows").viewport_from_layout().absolute().inset_0()),
@@ -2820,16 +2457,9 @@ export default class Files extends View {
   }
 
   treeStatus(t: FileTheme): NativeElement | null {
-    if (this.view === "search") return this.searchStatus(t);
+    if (this.view === "search") return contentSearchStatus(this.contentSearch, t);
     if (this.view !== "files") return null;
     return this.name.value().trim() ? this.filterStatus(t) : this.folderStatus(t);
-  }
-
-  searchStatus(t: FileTheme): NativeElement | null {
-    if (this.searchError) return statusMessage(t, this.searchError);
-    if (this.hits && this.hits.totalMatches === 0 && !this.searching)
-      return statusMessage(t, "No results. Try another search or adjust your filters.");
-    return null;
   }
 
   filterStatus(t: FileTheme): NativeElement | null {

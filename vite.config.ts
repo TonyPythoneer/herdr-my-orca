@@ -18,7 +18,7 @@ export default defineConfig({
       },
       "check:config": {
         command: "vpx src/vite-plus/tasks/check/check-config.ts",
-        cache: false,
+        cache: { input: ["src/**", "vite.config.ts", "package.json", "pnpm-lock.yaml"] },
       },
       discovery: {
         command: "vpx src/vite-plus/tasks/discovery/ui.ts",
@@ -44,8 +44,19 @@ export default defineConfig({
         command: "vpx src/vite-plus/tasks/diagnostics/titlebar-height.ts --check",
         cache: false,
       },
+      bundle: {
+        command: "pnpm exec vp pack",
+        cache: {
+          input: ["src/**", "vite.config.ts", "tsconfig.json", "package.json", "pnpm-lock.yaml"],
+          output: generatedOutputs.map((path) => `.vite/typed/${path}`),
+        },
+      },
       deploy: {
         command: "vpx src/vite-plus/tasks/deploy/deploy.ts",
+        cache: false,
+      },
+      "apply-live": {
+        command: "vpx src/vite-plus/tasks/deploy/apply-live.ts",
         cache: false,
       },
       "benchmark:git-status": {
@@ -111,7 +122,7 @@ export default defineConfig({
   test: {
     testTimeout: 30000,
     pool: "threads",
-    include: ["src/test/**/*.test.ts", ".github/scripts/**/*.test.ts"],
+    include: ["src/**/*.test.ts", ".github/scripts/**/*.test.ts"],
     alias: {
       "gpui-kit": new URL("./src/test/stubs/gpui-kit.ts", import.meta.url).pathname,
       "gpui-base": new URL("./src/test/stubs/gpui-base.ts", import.meta.url).pathname,

@@ -1,10 +1,11 @@
-import { type SpaceInfo } from "herdr";
+import type { SpaceInfo } from "herdr";
 import { AGENT } from "../../config/definitions/agent-catalog.js";
 import { SESSION_HISTORY__PROJECT_SCOPE_CACHE_STORAGE_KEY } from "../../config/system-settings/session-history.js";
 import type { Session } from "./omp-session-history.js";
+import { readProjectGitScope } from "../projects/project-catalog.js";
 
 export const SCOPE = { workspace: "workspace", project: "project", all: "all" } as const;
-type GitEntry = { repo?: string; top?: string; worktrees?: Array<{ path?: string }> };
+type GitEntry = { repo?: string; top?: string | null; worktrees?: Array<{ path?: string }> };
 type GitCache = Record<string, GitEntry | null>;
 
 function inFolder(root: string | null, path: string | null): boolean {
@@ -15,9 +16,9 @@ function inFolder(root: string | null, path: string | null): boolean {
 
 function gitCache(): GitCache {
   try {
-    const cache: GitCache | null = JSON.parse(
-      localStorage.getItem(SESSION_HISTORY__PROJECT_SCOPE_CACHE_STORAGE_KEY) ?? "{}",
-    );
+    const cache: GitCache | null =
+      readProjectGitScope() ??
+      JSON.parse(localStorage.getItem(SESSION_HISTORY__PROJECT_SCOPE_CACHE_STORAGE_KEY) ?? "{}");
     return cache ?? {};
   } catch {
     return {};

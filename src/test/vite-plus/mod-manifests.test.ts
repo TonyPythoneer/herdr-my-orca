@@ -9,7 +9,7 @@ import { modManifestFiles } from "../../vite-plus/config/mod-manifests.js";
 
 test("typed mod metadata generates the host manifest inventory", () => {
   const files = modManifestFiles();
-  expect(files.size).toBe(24);
+  expect(files.size).toBe(29);
   expect(JSON.parse(String(files.get(`mods/${MOD__AGENT_SETTINGS_ID}/mod.json`)))).toEqual({
     place: "none",
     focusable: true,

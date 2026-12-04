@@ -3,6 +3,7 @@ import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { loadBuildEntries } from "../../vite-plus/tasks/deploy/build-manifests.js";
 import { staticConfigFiles } from "../../vite-plus/tasks/deploy/static-config.js";
+import { SIDEBAR__WIDTH_PX } from "../../config/ui-settings/agent-settings/sidebar.js";
 
 type LayoutNode = {
   id?: string;
@@ -63,15 +64,20 @@ it(`${APP_PREFIX} is the single unified-header layout`, () => {
   assert.ok(!found.includes("brand"), "no brand row");
   assert.ok(found.includes("under"), "the sidebars and work body sit in under");
 
-  const sidebars: Array<{ min?: number; background?: string }> = [];
+  const sidebars: Array<{ id?: string; min?: number; background?: string }> = [];
   const tabs: Array<Record<string, unknown>> = [];
   walk(productLayout, (node) => {
-    if (node.id === "left-sidebar") sidebars.push({ min: node.min, background: node.background });
+    if (node.id === "left-sidebar" || node.id === "right-sidebar")
+      sidebars.push({ id: node.id, min: node.min, background: node.background });
     if (node.content?.mod === `${APP_PREFIX}-header`) tabs.push(node.content.props ?? {});
   });
-  assert.ok(
-    sidebars.every((s) => s.min === 0 && s.background === "surface"),
-    "sidebar collapses to 0 over surface",
+  assert.deepEqual(
+    sidebars,
+    [
+      { id: "left-sidebar", min: SIDEBAR__WIDTH_PX, background: "surface" },
+      { id: "right-sidebar", min: 0, background: "surface" },
+    ],
+    "sidebars keep their Orca width limits over surface",
   );
   assert.deepEqual(tabs, [{ motion: "native", pinSidebarTerminal: true }]);
 });

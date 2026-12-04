@@ -1,3 +1,4 @@
+import { BOTTOM_STATUS_BAR__HEIGHT_PX } from "../../config/ui-settings/bottom-status-bar-layout.js";
 import { PANE__COMMAND_ID } from "../../config/definitions/pane-commands.js";
 import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { MOD__HEADER_ID } from "../../config/definitions/mod-ids.js";
@@ -21,7 +22,6 @@ import {
   TAB_DRAG__LEFT_SIDEBAR_DEFAULT_WIDTH_PX,
   TAB_DRAG__MOUNT_POLL_LIMIT,
   TAB_DRAG__POLL_INTERVAL_MS,
-  TAB_DRAG__STATUS_BAR_HEIGHT_PX,
 } from "../../config/system-settings/tab-drag-policy.js";
 import { TAB_BAR__RIGHT_SIDEBAR_DEFAULT_OPEN_PX } from "../../config/ui-settings/header/tab-bar.js";
 
@@ -277,7 +277,7 @@ export function rightSidebarRect(
   const left = scaledWidth(sidebar, TAB_DRAG__LEFT_SIDEBAR_DEFAULT_WIDTH_PX, zoom);
   const right = scaledWidth(rightSidebar, TAB_BAR__RIGHT_SIDEBAR_DEFAULT_OPEN_PX, zoom);
   const status = find(root, "bottom-bar");
-  const bottom = visibleSize(status, TAB_DRAG__STATUS_BAR_HEIGHT_PX) / zoom;
+  const bottom = visibleSize(status, BOTTOM_STATUS_BAR__HEIGHT_PX) / zoom;
   return {
     left,
     top,

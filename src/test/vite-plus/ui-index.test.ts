@@ -36,6 +36,19 @@ it("every build entry mod is indexed with its canonical source files", () => {
   assert.ok(index.mods.shared, "shared helpers are a mod-like entry");
 });
 
+it("indexes feature UI, owner, runtime delivery and colocated behavior tests", () => {
+  const search = "src/features/file-explorer/search/search.ts";
+  const view = "src/features/file-explorer/search/search-view.ts";
+  assert.equal(findEntity(index, "contentSearchInputRow").file, view);
+  assert.ok(index.sourceRelations.owners[search].includes(`${APP_PREFIX}-files`));
+  assert.ok(index.sourceRelations.delivery[search].includes(`mods/${APP_PREFIX}-files/main.js`));
+  assert.ok(
+    index.sourceRelations.tests[search].includes(
+      "src/features/file-explorer/search/search.test.ts",
+    ),
+  );
+});
+
 it("a control label resolves to its real source line", () => {
   const hit = findEntity(index, "backButton");
   assert.equal(hit.file, "src/declarative-ui/definitions/agent-settings/parts.ts");
@@ -243,6 +256,13 @@ it("a builder's ids, labels and control kind come from its body", () => {
   assert.equal(found.find((item) => item.name === "helper").kind, "logic");
 });
 
+it("indexes discovered worktree actions with project-specific native button IDs", () => {
+  const ids = searchIndex(index, "sidebar-projects--discovered", 10).flatMap((item) => item.ids);
+  for (const action of ["toggle", "dismiss", "keep-hidden", "show"]) {
+    assert.ok(ids.includes(`sidebar-projects--discovered-${action}-${"${key}"}`), action);
+  }
+});
+
 it("audit reports a literal id reused by two builders but not a template id", () => {
   const item = (file, line, ids) => ({
     kind: "control",
@@ -435,12 +455,15 @@ it("a delivered-only New Tab Menu ID has no canonical definition, so exact looku
   );
 });
 
-it("the historical mod-owner map points only to surviving canonical owners", () => {
-  const owners = JSON.parse(
-    readFileSync(join(ROOT, "docs/migration/src-mods-to-owner.json"), "utf8"),
-  ) as Record<string, string>;
-  for (const [legacy, owner] of Object.entries(owners))
-    assert.ok(existsSync(join(ROOT, owner)), `${legacy} points to missing owner ${owner}`);
+it("runtime build entries point to existing canonical source owners", () => {
+  const { entries } = JSON.parse(readFileSync(join(ROOT, "src/build-entries.json"), "utf8")) as {
+    entries: { mod: string; file: string; source: string }[];
+  };
+  for (const entry of entries)
+    assert.ok(
+      existsSync(join(ROOT, entry.source)),
+      `${entry.mod}/${entry.file} points to missing owner ${entry.source}`,
+    );
 });
 
 it("a fully expanded runtime id resolves to the control that builds its template", () => {

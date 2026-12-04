@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, it } from "vite-plus/test";
@@ -10,13 +10,14 @@ type Host = typeof globalThis & {
   __herdrExec?: (
     command: string,
     args?: string[],
+    options?: { cwd?: string; on?: string | null; timeout?: number },
   ) => Promise<{ code: number; stdout?: string; stderr?: string }>;
   __herdrWindow?: () => { platform: string } | null;
 };
 const host: Host = globalThis;
-async function list(paths: string[], on: string | null = null) {
+async function list(paths: string[], on: string | null = null, timeout?: number) {
   const result = [];
-  for await (const entry of listDirectories(paths, on)) result.push(entry);
+  for await (const entry of listDirectories(paths, on, timeout)) result.push(entry);
   return result;
 }
 afterEach(() => {
@@ -35,11 +36,62 @@ it("parses the shell listing into directories, links and files", async () => {
   ]);
 });
 
+it("keeps directory symlinks marked and forwards the listing timeout", async () => {
+  let timeout: number | undefined;
+  host.__herdrExec = async (_command, _args, options) => {
+    timeout = options?.timeout;
+    return { code: 0, stdout: "L\0linked-dir\0d\0src\0end\0" };
+  };
+  assert.deepEqual(await list(["/repo"], null, 1200), [
+    [
+      { name: "linked-dir", dir: true, link: true },
+      { name: "src", dir: true, link: false },
+    ],
+  ]);
+  assert.equal(timeout, 1200);
+});
+
+it("marks real directory symlinks so nested scans can skip them", async () => {
+  const root = mkdtempSync(join(tmpdir(), "orca-linked-folders-"));
+  try {
+    const target = join(root, "target");
+    mkdirSync(target);
+    symlinkSync(target, join(root, "linked"), "dir");
+    host.__herdrExec = async (command, args = []) => ({
+      code: 0,
+      stdout: execFileSync(command, args, { encoding: "utf8" }),
+    });
+    assert.deepEqual(await list([root], "remote"), [
+      [
+        { name: "linked", dir: true, link: true },
+        { name: "target", dir: true, link: false },
+      ],
+    ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 it("reports the shell error when the folder cannot be listed", async () => {
   host.__herdrExec = async () => ({ code: 1, stdout: "", stderr: "denied" });
   await assert.rejects(list(["/repo"]), /denied/);
   host.__herdrExec = async () => ({ code: 1, stdout: "" });
   await assert.rejects(list(["/repo"]), /Cannot list/);
+});
+
+it("distinguishes an absent path from an unreadable listing", async () => {
+  const root = mkdtempSync(join(tmpdir(), "orca-missing-folder-"));
+  try {
+    host.__herdrExec = async (command, args = []) => ({
+      code: 0,
+      stdout: execFileSync(command, args, { encoding: "utf8" }),
+    });
+    const [missing] = await list([join(root, "missing")], "remote");
+    assert.ok(missing instanceof Error);
+    assert.equal(missing.code, "ENOENT");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 it("lists through powershell on a local windows host", async () => {
@@ -51,6 +103,14 @@ it("lists through powershell on a local windows host", async () => {
   };
   assert.deepEqual(await list(["C:\\repo"]), [[{ name: "x", dir: true, link: false }]]);
   assert.equal(command, "powershell");
+});
+
+it("identifies an absent path returned by powershell", async () => {
+  host.__herdrWindow = () => ({ platform: "windows" });
+  host.__herdrExec = async () => ({ code: 0, stdout: '[{"missing":true}]' });
+  const [missing] = await list(["C:\\missing"]);
+  assert.ok(missing instanceof Error);
+  assert.equal(missing.code, "ENOENT");
 });
 
 it("lists the root and 100 folders in one host call and identifies a missing folder", async () => {

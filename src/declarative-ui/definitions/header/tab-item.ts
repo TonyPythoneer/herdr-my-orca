@@ -142,10 +142,10 @@ type TabItem = {
   label: string;
 };
 
-function agentIcon(
+export function tabAgentIcon(
   app: string | null | undefined,
   program: Program | undefined,
-  t: HeaderTheme,
+  t: Pick<HeaderTheme, "muted">,
 ): NativeElement | null {
   const logoIcon = app ? TAB_AGENT_LOGO_ICON_PATHS[app] : undefined;
   if (logoIcon)
@@ -258,11 +258,19 @@ function tabPressEvents(
     .on_mouse_up("left", (_e, cx) => view.releaseTab(tab, index, shown, cx))
     .on_mouse_down("right", (_e, cx) => {
       cx.stop_propagation();
+      const replyTerminal = panes().find((candidate) => candidate.focused)?.terminal;
       openOverlay({
         mod: MOD__CONTEXT_MENU_ID,
         kind: "popup",
         width: 272,
-        props: { tab: "tab", target: { id: tab.id, space: space.id } },
+        props: {
+          tab: "tab",
+          target: {
+            id: tab.id,
+            space: space.id,
+            ...(replyTerminal ? { replyTerminal } : {}),
+          },
+        },
       });
     });
 }
@@ -452,7 +460,7 @@ export function renderTabItem(
   const unofficial = view.unofficialApp(pane, unofficialPanes);
   const label = view.getTabLabel(tab, pane, unofficial);
   const sticky = Boolean(mode.overlay);
-  const identity = agentIcon(unofficial?.key ?? pane?.app, program, t);
+  const identity = tabAgentIcon(unofficial?.key ?? pane?.app, program, t);
   const item: TabItem = { tab, index, pane, sticky, identity, label };
   const surface = tabSurface(view, tabBar, item);
   const interactive = tabEvents(surface, view, tabBar, item);

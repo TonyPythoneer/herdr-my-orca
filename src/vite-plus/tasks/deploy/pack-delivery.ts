@@ -25,7 +25,7 @@ export type CandidateVerifier = (
   installFiles: readonly string[],
 ) => Promise<void>;
 
-function installInventory({ entries, assets, generated }: DeliveryInputs): string[] {
+export function installInventory({ entries, assets, generated }: DeliveryInputs): string[] {
   const files = [...entries.map(({ output }) => output), ...assets.keys(), ...generated.keys()];
   const seen = new Set<string>();
   for (const file of files) {

@@ -46,15 +46,25 @@ import {
   theme,
   nextCommand,
   keys,
-  setShared,
   openOverlay,
   spaces,
+  shared,
+  setShared,
   type AgentInfo,
   type Status,
 } from "herdr";
 import { AGENT } from "../../../config/definitions/agent-catalog.js";
 import { IconButton } from "../../extensions/icon-button.js";
 import { themeColor } from "../../extensions/theme-color.js";
+import { layoutTree, find } from "../../../composables/tab-bar/header-layout.js";
+import { LAYOUT__BOTTOM_FLOATING_WORKSPACE_SEGMENT_ID } from "../../../config/definitions/layout-ids.js";
+import { HoverTooltipArrow } from "../../extensions/hover-tooltip.js";
+import { floatingWorkspaceToggle } from "../bottom-floating-workspace/floating-workspace-toggle.js";
+import { openFloatingWorkspaceMenu } from "../bottom-floating-workspace/floating-workspace-menu.js";
+import {
+  projectRuntimeSnapshot,
+  readUserProjects,
+} from "../../../services/projects/project-catalog.js";
 import {
   FLOATING_WORKSPACE__DEFAULT_WIDTH_PX,
   FLOATING_WORKSPACE__DEFAULT_HEIGHT_PX,
@@ -119,10 +129,16 @@ const IDLE_ALPHA = "66";
 const LIST_BAR_ALPHA = "99";
 const ROW_HOVER: Color = "#4040402e";
 const COMMAND_TOGGLE = "toggle";
+
+function trackedAgents(): AgentInfo[] {
+  return projectRuntimeSnapshot(readUserProjects(), spaces(), [], agents()).agents;
+}
 const ACTION_TOGGLE = `${MOD}.toggle`;
 const CHORD_ACTION_NEW_TAB = `${MOD__HEADER_ID}.new-tab`;
 const SHARED_OPEN = `${MOD}.open`;
 const SHARED_ATTENTION = `${MOD}.attention`;
+const SHARED_HIDDEN = `${MOD}.hidden`;
+const LOCATION_CHANGED_KEY = `${MOD}.trigger-location-changed`;
 const NEW_TAB_MENU_MOD = MOD__NEW_TAB_MENU_ID;
 const TERMINAL_ICON = PRODUCT_ASSET__TERMINAL_SQUARE_SVG;
 const MINIMIZE_ICON = PRODUCT_ASSET__MINUS_FLOAT_WORKSPACE_SVG;
@@ -187,13 +203,30 @@ function floatTheme(raw: Readonly<Record<string, unknown>>): FloatTheme {
 }
 
 function panelSize({ width, height }: ViewportSize): ViewportSize {
+  const saved = shared(`${MOD}.layout`);
+  const preferredWidth =
+    typeof saved === "object" &&
+    saved !== null &&
+    "width" in saved &&
+    typeof saved.width === "number" &&
+    Number.isFinite(saved.width)
+      ? saved.width
+      : FLOATING_WORKSPACE__DEFAULT_WIDTH_PX;
+  const preferredHeight =
+    typeof saved === "object" &&
+    saved !== null &&
+    "height" in saved &&
+    typeof saved.height === "number" &&
+    Number.isFinite(saved.height)
+      ? saved.height
+      : FLOATING_WORKSPACE__DEFAULT_HEIGHT_PX;
   return {
     width: Math.min(
-      FLOATING_WORKSPACE__DEFAULT_WIDTH_PX,
+      preferredWidth,
       Math.max(FLOATING_WORKSPACE__MIN_WIDTH_PX, width - FLOATING_WORKSPACE__WIDTH_MARGIN_PX),
     ),
     height: Math.min(
-      FLOATING_WORKSPACE__DEFAULT_HEIGHT_PX,
+      preferredHeight,
       Math.max(FLOATING_WORKSPACE__MIN_HEIGHT_PX, height - FLOATING_WORKSPACE__HEIGHT_MARGIN_PX),
     ),
   };
@@ -486,6 +519,7 @@ function agentListHeader(count: number, t: FloatTheme): NativeElement {
 }
 
 export default class FloatingWorkspace extends View {
+  private tooltipArrow = new HoverTooltipArrow();
   timers: Task[] = [];
   closed = false;
   open = false;
@@ -498,7 +532,10 @@ export default class FloatingWorkspace extends View {
       while (!this.closed) {
         const cmd = await nextCommand();
         if (this.closed) return;
-        if (cmd === COMMAND_TOGGLE) this.setOpen(!this.open, taskCx);
+        if (cmd === COMMAND_TOGGLE) {
+          setShared(SHARED_HIDDEN, false);
+          this.setOpen(!this.open, taskCx);
+        }
         taskCx.notify();
       }
     });
@@ -506,7 +543,7 @@ export default class FloatingWorkspace extends View {
       cx.timer.every(FLOATING_WORKSPACE__POLL_INTERVAL_MS, (tickCx: Context) => {
         if (this.closed) return;
         this.publish();
-        const now = agents()
+        const now = trackedAgents()
           .map((a) => `${a.address}:${a.status}`)
           .join(",");
         if (now === this.seen) return;
@@ -530,7 +567,7 @@ export default class FloatingWorkspace extends View {
   }
 
   publish(): void {
-    const attention = agents().some((a) => a.status === "blocked");
+    const attention = trackedAgents().some((a) => a.status === "blocked");
     if (this.published.open === this.open && this.published.attention === attention) return;
     this.published = { open: this.open, attention };
     setShared(SHARED_OPEN, this.open);
@@ -563,16 +600,37 @@ export default class FloatingWorkspace extends View {
   }
 
   render() {
-    if (!this.open) return div();
-    const t = floatTheme(theme());
-    const list = agents();
-    const { width, height } = panelSize(window.viewport_size());
-    const hide: Hide = (cx) => this.setOpen(false, cx);
+    const triggerInFloatingButton =
+      find(layoutTree(), LAYOUT__BOTTOM_FLOATING_WORKSPACE_SEGMENT_ID)?.hidden === true;
+    const hidden = shared(SHARED_HIDDEN) === true;
+    const locationVersion = shared(LOCATION_CHANGED_KEY);
+    void locationVersion;
     const chords: Chords = {
       newTab: chordOf(CHORD_ACTION_NEW_TAB),
       toggle: chordOf(ACTION_TOGGLE),
     };
+    const list = trackedAgents();
+    const attention = !this.open && list.some((agent) => agent.status === "blocked");
+    const trigger =
+      triggerInFloatingButton && !hidden
+        ? floatingWorkspaceToggle(this.open, attention, chords.toggle, {
+            onClick: () => {
+              setShared(SHARED_HIDDEN, false);
+              run(ACTION_TOGGLE);
+            },
+            onContextMenu: openFloatingWorkspaceMenu,
+            arrow: this.tooltipArrow,
+          })
+            .absolute()
+            .bottom(12)
+            .right(12)
+        : div();
+    if (!this.open) return trigger;
+    const t = floatTheme(theme());
+    const { width, height } = panelSize(window.viewport_size());
+    const hide: Hide = (cx) => this.setOpen(false, cx);
     return v_flex()
+      .relative()
       .id(MOD)
       .w(width)
       .h(height)
@@ -595,6 +653,7 @@ export default class FloatingWorkspace extends View {
             ),
           )
           .when(list.length === 0, (el: NativeElement) => el.child(emptyState(t, chords, hide))),
-      );
+      )
+      .child(trigger);
   }
 }

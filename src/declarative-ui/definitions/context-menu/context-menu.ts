@@ -29,7 +29,7 @@ export function worktreeRows(args: RowArgs, repo: boolean, linked: boolean): Row
 
 export function moveTabRows(tg: MenuTarget): Row[] {
   return (["right", "left", "down", "up"] as const).map((direction): Row => [
-    `Move Tab to Split ${direction[0].toUpperCase()}${direction.slice(1)}`,
+    `${direction[0].toUpperCase()}${direction.slice(1)}`,
     CONTEXT_MENU__COMMAND_ID.moveTabSplit,
     { id: tg.id, direction },
   ]);
@@ -118,7 +118,7 @@ const TAB_BREAK_COMMANDS: readonly string[] = [
   CONTEXT_MENU__COMMAND_ID.closeSplitPanes,
 ];
 export function tabBreak(it: Row): boolean {
-  return TAB_BREAK_COMMANDS.includes(it[1]) || it[0] === CONTEXT_MENU__ACTION_LABEL.changeTitle;
+  return TAB_BREAK_COMMANDS.includes(it[1]);
 }
 
 const SPACE_BREAK_COMMANDS: readonly string[] = [

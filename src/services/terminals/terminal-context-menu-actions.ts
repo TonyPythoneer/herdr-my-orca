@@ -167,3 +167,57 @@ export function zoomPane(args: RowArgs | undefined, pane?: string): void {
   focusPane(pane);
   run(CONTEXT_MENU__COMMAND_ID.paneZoom, args);
 }
+
+function shellAddress(address: string): string {
+  if (/^[a-zA-Z0-9_][a-zA-Z0-9_.:/-]*$/.test(address)) return address;
+  return "'" + address.replaceAll("'", "'\\''") + "'";
+}
+
+function option(tokens: unknown[], flags: string[]): unknown {
+  for (let index = tokens.length - 1; index >= 0; index--) {
+    const token = tokens[index];
+    if (typeof token !== "string") continue;
+    for (const flag of flags) {
+      if (token === flag) return tokens[index + 1];
+      if (token.startsWith(flag + "=")) return token.slice(flag.length + 1);
+    }
+  }
+}
+
+function field(value: unknown, key: string): unknown {
+  return value && typeof value === "object" && Object.hasOwn(value, key)
+    ? Reflect.get(value, key)
+    : undefined;
+}
+
+function readMetadata(stdout: string): string {
+  const terminal: unknown = JSON.parse(stdout);
+  const cli = field(field(terminal, "status"), "app");
+  const argv = field(field(terminal, "foreground"), "argv");
+  const tokens: unknown[] = Array.isArray(argv) ? argv : [];
+  const model = option(tokens, cli === "codex" ? ["--model", "-m"] : ["--model"]);
+  const effort = option(tokens, ["--effort", "--thinking", "model_reasoning_effort"]);
+  const provider = option(tokens, ["--provider"]);
+  const modelName =
+    typeof provider === "string" && typeof model === "string" && !model.startsWith(provider + "/")
+      ? `${provider}/${model}`
+      : model;
+  return Object.entries({ "󰆍": cli, "󰚩 ": modelName, "󰉿": effort })
+    .flatMap(([icon, value]) =>
+      typeof value === "string" && /^[\w][\w./:+@-]*$/.test(value) ? [icon + value] : [],
+    )
+    .join("•");
+}
+
+export async function hcCommands(terminal: string, replyTerminal?: string): Promise<string> {
+  const lines = [`Send: herdr-core send ${shellAddress(terminal)} "<message>"`];
+  if (replyTerminal && replyTerminal !== terminal) {
+    lines.push(`Reply: herdr-core send ${shellAddress(replyTerminal)} "<reply>"`);
+  }
+  try {
+    const result = await hc(["get", terminal, "--json"]);
+    const metadata = result?.code === 0 ? readMetadata(result.stdout) : "";
+    if (metadata) lines.push(metadata);
+  } catch {}
+  return lines.join("\n");
+}

@@ -17,6 +17,7 @@ type Hooks = {
   __herdrTheme?: () => Record<string, string>;
   __herdrRun?: (...args: unknown[]) => void;
   __herdrCloseOverlay?: (id?: string) => void;
+  __herdrOpenOverlay?: (spec: unknown) => string;
 };
 
 const host = vi.hoisted(() => ({ machines: [] as Array<{ name: string | null }> }));
@@ -72,6 +73,7 @@ let store: Map<string, string>;
 let sharedValues: Map<string, unknown>;
 let ran: unknown[][];
 let closed: unknown[];
+let opened: unknown[];
 
 function storageOf(values: Map<string, string>): Storage {
   return {
@@ -171,6 +173,7 @@ beforeEach(() => {
   sharedValues = new Map([["left-sidebar.openPx", 200]]);
   ran = [];
   closed = [];
+  opened = [];
   host.machines = [];
   globalThis.localStorage = storageOf(store);
   hooks.__herdrProps = () => ({});
@@ -185,6 +188,10 @@ beforeEach(() => {
   };
   hooks.__herdrCloseOverlay = (id) => {
     closed.push(id);
+  };
+  hooks.__herdrOpenOverlay = (spec) => {
+    opened.push(spec);
+    return "overlay-test";
   };
 });
 
@@ -263,8 +270,7 @@ test("git cache entries with a non-string repo or name reach the projects page a
   ]);
 });
 
-test("the folder picker keeps non-string saved projects as given", async () => {
-  store.set("projects.saved.v1", '[1,"a"]');
+test("the add-project button opens the menu instead of picking a folder", () => {
   const nav = new Nav();
   const cx = contextOf();
   const onClick = first(
@@ -272,9 +278,9 @@ test("the folder picker keeps non-string saved projects as given", async () => {
     "on_click",
   ) as ClickHandler;
   onClick({}, asContext(cx));
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  assert.deepEqual(JSON.parse(store.get("projects.saved.v1") ?? "null"), [1, "a", "/new"]);
-  assert.deepEqual(ran, [["space.new", { folder: "/new" }]]);
+  const spec = opened[0] as { props?: { addProjectMenu?: boolean } };
+  assert.equal(spec.props?.addProjectMenu, true);
+  assert.deepEqual(ran, []);
 });
 
 test("option rows without a key or project write what legacy wrote", () => {
@@ -306,7 +312,7 @@ test("a disabled Clear row passes an undefined tooltip and gap rows keep Herdr's
     [[undefined]],
   );
   assert.equal(
-    nav.rootRows().find((row) => row.label === "Show properties")?.note,
+    nav.rootRows().find((row) => row.label === "Card display")?.note,
     "Herdr's card has no per-property model; branch and review badge are fixed.",
   );
 });

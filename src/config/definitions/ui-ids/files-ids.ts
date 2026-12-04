@@ -28,3 +28,4 @@ export const FILES__SEARCH_SUMMARY_ID = "files--search-summary";
 export const FILES__BACK_BUTTON_ID = "files--back-button";
 export const FILES__TREE_PANEL_ID = "files--tree-panel";
 export const FILES__TREE_LIST_ID = "files--tree-list";
+export const FILES__EDITOR_VIEWPORT_ID = "files--editor-viewport";

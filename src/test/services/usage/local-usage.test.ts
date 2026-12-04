@@ -291,18 +291,24 @@ test("checkLocalUsage skips providers whose CLI is not installed", async () => {
   assert.deepEqual(ran, ["opencode"]);
 });
 
-test("the claude and codex probes print nothing when signed out", async () => {
+test("the claude and codex probes publish sign-in rows when signed out", async () => {
   const home = mkdtempSync(join(tmpdir(), "herdr-login-"));
   const exec: ExecFn = (_c, args) =>
     new Promise<ExecResult>((resolve) =>
-      execFile("sh", args, { env: { HOME: home, PATH: "/usr/bin:/bin" } }, (e, stdout) =>
-        resolve({ code: e ? 1 : 0, stdout }),
+      execFile(
+        "sh",
+        args,
+        { env: { ...process.env, HOME: home, PATH: `/usr/bin:/bin:${process.env.PATH}` } },
+        (e, stdout) => resolve({ code: e ? 1 : 0, stdout }),
       ),
     );
   const rows = await checkLocalUsage(exec, new Set(["claude", "codex"]));
   assert.deepEqual(
-    rows.map((r) => r.provider),
-    [],
+    rows.map((r) => [r.provider, r.rowState, r.statusLabel]),
+    [
+      ["claude", "sign-in", "not signed in"],
+      ["codex", "sign-in", "not signed in"],
+    ],
   );
 });
 
@@ -408,3 +414,123 @@ test("a check that throws or prints broken JSON reads as nothing signed in", asy
   );
   assert.deepEqual(broken, []);
 });
+
+test("Codex uses account usage and verifies the account again before redeeming a reset", async () => {
+  const { readCodexResetOffer, redeemCodexResetCredit } =
+    await import("../../../services/usage/codex-usage.js");
+  const root = mkdtempSync(join(tmpdir(), "herdr-codex-"));
+  try {
+    mkdirSync(join(root, "codex"));
+    const auth = join(root, "codex", "auth.json");
+    const setAccount = (account_id: string) =>
+      writeFileSync(auth, JSON.stringify({ tokens: { access_token: "test-token", account_id } }));
+    setAccount("account-a");
+    writeFileSync(
+      join(root, "curl"),
+      `#!/bin/sh
+request="$*"
+headers=$(cat)
+printf '%s' "$headers" | grep -q 'Authorization: Bearer test-token' || exit 1
+header_file=
+while [ "$#" -gt 0 ]; do
+  if [ "$1" = "-D" ]; then header_file=$2; shift 2; else shift; fi
+done
+[ -n "$header_file" ] && [ -f "$header_file" ] || exit 1
+printf 'Retry-After: 1\n' > "$header_file"
+case "$request" in
+  */rate-limit-reset-credits/consume*)
+    printf '%s' "$headers" | grep -q 'ChatGPT-Account-Id: account-a' || exit 1
+    echo '{"code":"reset"}' ;;
+  */rate-limit-reset-credits)
+    echo '{"available_count":1}' ;;
+  */usage)
+    echo '{"plan_type":"plus","rate_limit":{"secondary_window":{"used_percent":23,"limit_window_seconds":604800}}}' ;;
+esac
+printf '200'
+`,
+      { mode: 0o700 },
+    );
+    const execute: ExecFn = (command, args) =>
+      new Promise((resolve) => {
+        execFile(
+          command,
+          args,
+          {
+            env: {
+              ...process.env,
+              CODEX_HOME: join(root, "codex"),
+              HOME: root,
+              PATH: `${root}:${process.env.PATH}`,
+            },
+          },
+          (error, stdout) => resolve({ code: error ? 1 : 0, stdout }),
+        );
+      });
+    const [reading] = await checkLocalUsage(execute, new Set(["codex"]));
+    assert.equal(reading.buckets[0].usedPercent, 23);
+    assert.equal(reading.buckets[0].windowMinutes, 10080);
+    assert.equal(reading.planLabel, "Plus");
+    const offer = await readCodexResetOffer(execute);
+    assert.deepEqual(offer, {
+      accountId: "account-a",
+      count: 1,
+      nextExpiresAt: null,
+      cliHome: join(root, "codex"),
+    });
+    assert.ok(offer);
+    assert.deepEqual(await redeemCodexResetCredit(offer, execute), {
+      message: "Codex usage limits reset.",
+      redeemed: true,
+    });
+    setAccount("account-b");
+    assert.deepEqual(await redeemCodexResetCredit(offer, execute), {
+      message: "The active Codex account changed. Open Usage again.",
+      redeemed: false,
+    });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test.each([
+  {
+    provider: "claude",
+    code: "expired",
+    label: "Run Claude Code to renew its expired access token.",
+    status: "error",
+    rowState: "error",
+  },
+  {
+    provider: "claude",
+    code: "sign_in",
+    label: "not signed in",
+    status: "unavailable",
+    rowState: "sign-in",
+  },
+  {
+    provider: "codex",
+    code: "token_expired",
+    label: "Run Codex to refresh its expired access token.",
+    status: "error",
+    rowState: "error",
+  },
+])(
+  "shows the $provider $code login state without carrying stale percentages",
+  async ({ provider, code, label, status = "error", rowState = "error" }) => {
+    const [reading] = await checkLocalUsage(
+      async () => ({
+        code: 0,
+        stdout: JSON.stringify({
+          code,
+          live: { five_hour: { used_percentage: 50 } },
+          primary: { window_minutes: 300, used_percent: 50 },
+        }),
+      }),
+      new Set([provider]),
+    );
+    assert.equal(reading.label, label);
+    assert.equal(reading.status, status);
+    assert.equal(reading.rowState, rowState);
+    assert.deepEqual(reading.buckets, []);
+  },
+);

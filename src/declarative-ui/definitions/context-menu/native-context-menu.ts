@@ -1,6 +1,7 @@
 import {
   PRODUCT_ASSET_PREFIX__ASSETS,
   PRODUCT_ASSET_PREFIX__CONTEXT_MENU,
+  PRODUCT_ASSET__CHEVRON_RIGHT_HEADER_SVG,
   PRODUCT_ASSET__PIN_SVG,
 } from "../../../config/definitions/product-assets.js";
 import { CONTEXT_MENU__SHARED_ASSET_PATHS } from "../../../config/definitions/context-menu-assets.js";
@@ -18,6 +19,7 @@ import {
 import {
   CONTEXT_MENU__COMMAND_ID_PREFIX,
   CONTEXT_MENU__ROOT_ID,
+  CONTEXT_MENU__LABEL_HOVER_CARD_ID_PREFIX,
 } from "../../../config/definitions/ui-ids/context-menu-ids.js";
 import {
   View,
@@ -29,14 +31,17 @@ import {
   type Context,
   type FocusHandle,
   type KeyEvent,
+  type MouseMoveEvent,
   type NativeElement,
 } from "gpui-kit";
-import { v_flex, h_flex } from "gpui-base";
+import { v_flex, h_flex, HoverCard } from "gpui-base";
 import {
   run,
   props,
   closeOverlay,
   openOverlay,
+  setShared,
+  shared,
   theme,
   keys,
   spaces,
@@ -53,6 +58,7 @@ import {
   closeOthersTabIds,
   closeTab as closeTabService,
   deleteTabsConfirmation,
+  leadPane,
   moveTabToSplit,
   owningSpace,
   panesOfTab,
@@ -60,6 +66,7 @@ import {
   unpinnedTabs,
   unsplitToTab,
 } from "../../../services/tabs/tab-context-menu-actions.js";
+import { hoverCardPopup } from "../agent-launch/hover-card-popup.js";
 import { items } from "./context-menu-items.js";
 
 import { themeColor } from "../../extensions/theme-color.js";
@@ -96,12 +103,18 @@ import {
   CONTEXT_MENU__SEPARATOR_MARGIN_Y_PX,
   CONTEXT_MENU__SHORTCUT_PADDING_LEFT_PX,
   CONTEXT_MENU__TAB_ROW_HEIGHT_PX,
+  CONTEXT_MENU__EXTERNAL_KEY,
+  CONTEXT_MENU__SUBMENU_GAP_PX,
+  CONTEXT_MENU__SUBMENU_KIND,
+  CONTEXT_MENU__SUBMENU_VIEWPORT_MARGIN_PX,
+  CONTEXT_MENU__SUBMENU_WIDTH_PX,
 } from "../../../config/ui-settings/context-menu.js";
 import {
   closeGroup as closeWorkspaceGroup,
   copyName as workspaceCopyName,
   copyPath as workspaceCopyPath,
   forgetProject,
+  changeDiscoveredWorktrees,
   openTerminalInSpace as openWorkspaceTerminal,
   toggleUnread,
   workspaceFolder,
@@ -117,6 +130,7 @@ import {
   swapPane,
   writeTerminalInput,
   zoomPane,
+  hcCommands,
 } from "../../../services/terminals/terminal-context-menu-actions.js";
 
 type MenuTheme = {
@@ -138,6 +152,7 @@ type IconResolver = (
 declare global {
   interface Window {
     appearance(): string;
+    viewport_size?(): { width: number; height: number };
   }
 }
 
@@ -169,6 +184,7 @@ const WORKTREE_ICONS: Record<string, string> = {
 };
 const ICON_BY_COMMAND = new Map<string, IconResolver>([
   [CONTEXT_MENU__COMMAND_ID.forgetProject, () => "trash"],
+  [CONTEXT_MENU__COMMAND_ID.setDiscoveredWorktrees, () => "git-branch-plus"],
   [
     CONTEXT_MENU__COMMAND_ID.modOpen,
     (_label, args) => (args?.name === MOD__SPLIT_MENU_ID ? "panel-right-close" : undefined),
@@ -180,6 +196,8 @@ const ICON_BY_COMMAND = new Map<string, IconResolver>([
   [CONTEXT_MENU__COMMAND_ID.splitLeft, () => "arrow-left"],
   [CONTEXT_MENU__COMMAND_ID.splitUp, () => "arrow-up"],
   [CONTEXT_MENU__COMMAND_ID.moveTabSplit, (_label, args) => arrowIcon(args)],
+  [CONTEXT_MENU__COMMAND_ID.moveTabSplitMenu, () => "columns-2"],
+  [CONTEXT_MENU__COMMAND_ID.splitTerminalMenu, () => "terminal-square"],
   [CONTEXT_MENU__COMMAND_ID.unsplitToTab, () => "plus"],
   [CONTEXT_MENU__COMMAND_ID.paneSwap, (_label, args) => arrowIcon(args)],
   [
@@ -216,6 +234,8 @@ const ICON_BY_COMMAND = new Map<string, IconResolver>([
     CONTEXT_MENU__COMMAND_ID.copyName,
     CONTEXT_MENU__COMMAND_ID.copyTerminal,
     CONTEXT_MENU__COMMAND_ID.copyPaneId,
+    CONTEXT_MENU__COMMAND_ID.copyHcSend,
+    CONTEXT_MENU__COMMAND_ID.copyHcSendReply,
     CONTEXT_MENU__COMMAND_ID.terminalCopy,
   ].map((command): [string, IconResolver] => [command, () => "copy"]),
   [CONTEXT_MENU__COMMAND_ID.terminalPaste, () => "clipboard"],
@@ -295,17 +315,13 @@ function tabLabel(tab: TabInfo, pane: PaneInfo | undefined): string {
     : pane?.title || pane?.program?.name || tab.name || "Terminal";
 }
 
-function leadPane(tabId: string): PaneInfo | undefined {
-  const mine = panesOfTab(tabId);
-  return mine.find((x) => x.program?.agent) ?? mine[0];
-}
-
 function contextHeader(p: MenuProps, t: MenuTheme): NativeElement {
   const tg = p?.target ?? {};
   const space = spaces().find((s) => s.id === tg.space) ?? owningSpace(tg.id);
   const tab = tabsOf(space).find((x) => x.id === tg.id);
   if (!tab) return div();
-  const label = tabLabel(tab, leadPane(tab.id));
+  const lead = leadPane(tab.id);
+  const label = tabLabel(tab, lead);
   const where = [space?.name, space?.branch].filter(Boolean).join(" · ");
   return v_flex()
     .px(CONTEXT_MENU__TAB_HEADER_PADDING_PX.x)
@@ -345,15 +361,18 @@ function contextHeader(p: MenuProps, t: MenuTheme): NativeElement {
           ),
         ),
     )
-    .when(Boolean(where), (el: NativeElement) =>
-      el.child(
-        div()
-          .truncate()
-          .text_size(CONTEXT_MENU__TAB_HEADER_WHERE_TEXT_SIZE_PX)
-          .text_color(t.muted)
-          .child(where),
-      ),
+    .when(Boolean(where), (el: NativeElement) => el.child(headerNote(where, t)))
+    .when(Boolean(lead?.terminal), (el: NativeElement) =>
+      el.child(headerNote(`hc id: ${lead?.terminal}`, t)),
     );
+}
+
+function headerNote(text: string, t: MenuTheme): NativeElement {
+  return div()
+    .truncate()
+    .text_size(CONTEXT_MENU__TAB_HEADER_WHERE_TEXT_SIZE_PX)
+    .text_color(t.muted)
+    .child(text);
 }
 
 const CLOSE_ROW_COMMANDS: readonly string[] = [
@@ -367,7 +386,8 @@ export function closeRow(p: MenuProps | undefined, it: Row): boolean {
 }
 
 const INDENTED_COMMANDS: readonly string[] = [
-  CONTEXT_MENU__COMMAND_ID.copyTabId,
+  CONTEXT_MENU__COMMAND_ID.copyHcSend,
+  CONTEXT_MENU__COMMAND_ID.copyHcSendReply,
   CONTEXT_MENU__COMMAND_ID.closeOthers,
   CONTEXT_MENU__COMMAND_ID.closeRight,
   CONTEXT_MENU__COMMAND_ID.closeLeft,
@@ -465,12 +485,22 @@ function copyId(args: RowArgs | undefined, { cx }: ActionContext): void {
   copyText(args!.id, cx);
 }
 
+function copyHcCommands(args: RowArgs | undefined, { cx }: ActionContext): void {
+  if (!args?.terminal) return;
+  void hcCommands(args.terminal, args.replyTerminal).then((text) => copyText(text, cx));
+}
+
 const MOD_ACTIONS = new Map<string, Action>([
-  [CONTEXT_MENU__COMMAND_ID.copyTabId, (args, { cx }) => copyText(`orcaTabId: ${args!.id}`, cx)],
+  [CONTEXT_MENU__COMMAND_ID.copyHcSend, copyHcCommands],
+  [CONTEXT_MENU__COMMAND_ID.copyHcSendReply, copyHcCommands],
   [CONTEXT_MENU__COMMAND_ID.copyPath, copyPath],
   [CONTEXT_MENU__COMMAND_ID.copyName, copyName],
   [CONTEXT_MENU__COMMAND_ID.closeGroup, (args) => closeWorkspaceGroup(args?.ids)],
   [CONTEXT_MENU__COMMAND_ID.forgetProject, (args) => forgetProject(args?.repo)],
+  [
+    CONTEXT_MENU__COMMAND_ID.setDiscoveredWorktrees,
+    (args) => changeDiscoveredWorktrees(args?.repo, args?.action),
+  ],
   [CONTEXT_MENU__COMMAND_ID.toggleUnread, (args) => toggleUnread(args?.id)],
   [CONTEXT_MENU__COMMAND_ID.closeOthers, closeOthers],
   [CONTEXT_MENU__COMMAND_ID.closeRight, closeSide("right")],
@@ -563,7 +593,108 @@ function dismiss(p: MenuProps | undefined): void {
   closeOverlay(p?.overlay as string);
 }
 
+const SUBMENU_BY_COMMAND = new Map<string, string>([
+  [CONTEXT_MENU__COMMAND_ID.moveTabSplitMenu, CONTEXT_MENU__SUBMENU_KIND.move],
+  [CONTEXT_MENU__COMMAND_ID.splitTerminalMenu, CONTEXT_MENU__SUBMENU_KIND.split],
+]);
+type OpenSubmenu = { id: string; kind: string };
+type RowEdge = { left: number; right: number; y: number };
+
+function openSubmenu(): OpenSubmenu | null {
+  const open = shared(CONTEXT_MENU__EXTERNAL_KEY.submenuOverlay) as OpenSubmenu | null;
+  return open && typeof open.id === "string" ? open : null;
+}
+
+function startSubmenu(p: MenuProps | undefined, handle: FocusHandle): void {
+  if (!p?.sub || p.focus) handle.focus();
+  if (!p?.sub) closeSubmenu();
+}
+
+function releaseSubmenu(p: MenuProps | undefined): void {
+  if (!p?.sub) closeSubmenu();
+  else if (openSubmenu()?.id === p.overlay)
+    setShared(CONTEXT_MENU__EXTERNAL_KEY.submenuOverlay, null);
+}
+
+function submenuKey(key: string, p: MenuProps | undefined, row: Row | undefined): boolean {
+  return (
+    key === (p?.sub ? "left" : "right") &&
+    (Boolean(p?.sub) || SUBMENU_BY_COMMAND.has(row?.[1] ?? ""))
+  );
+}
+
+function trailing(
+  p: MenuProps | undefined,
+  it: Row,
+  submenu: string | undefined,
+  muted: Color,
+): NativeElement {
+  return submenu
+    ? svg(PRODUCT_ASSET__CHEVRON_RIGHT_HEADER_SVG)
+        .size(CONTEXT_MENU__ICON_SIZE_PX)
+        .flex_none()
+        .text_color(muted)
+    : shortcutElement(p, it, muted);
+}
+
+function trackSubmenu(
+  p: MenuProps | undefined,
+  submenu: string | undefined,
+): (e: MouseMoveEvent) => void {
+  return (e) => {
+    if (p?.sub) return;
+    if (!submenu) return closeSubmenu();
+    const left = e.position.x - e.local_position.x;
+    const edge = { left, right: left + e.bounds.width, y: e.position.y - e.local_position.y };
+    showSubmenu(p, submenu, edge, false);
+  };
+}
+
+export function closeSubmenu(): void {
+  const open = openSubmenu();
+  if (!open) return;
+  closeOverlay(open.id);
+  setShared(CONTEXT_MENU__EXTERNAL_KEY.submenuOverlay, null);
+}
+
+export function submenuAt(edge: RowEdge | null): "pointer" | { x: number; y: number } {
+  if (!edge) return "pointer";
+  const width = CONTEXT_MENU__SUBMENU_WIDTH_PX,
+    gap = CONTEXT_MENU__SUBMENU_GAP_PX,
+    margin = CONTEXT_MENU__SUBMENU_VIEWPORT_MARGIN_PX;
+  const vp = globalThis.window.viewport_size?.();
+  const right = edge.right + gap;
+  const fits = !vp || right + width <= vp.width - margin;
+  return {
+    x: fits ? right : Math.max(margin, edge.left - gap - width),
+    y: edge.y - CONTEXT_MENU__ROOT_PADDING_PX,
+  };
+}
+
+function showSubmenu(
+  p: MenuProps | undefined,
+  kind: string,
+  edge: RowEdge | null,
+  focus: boolean,
+): void {
+  if (openSubmenu()?.kind === kind) return;
+  closeSubmenu();
+  const id = openOverlay({
+    mod: MOD__CONTEXT_MENU_ID,
+    kind: "popup",
+    width: CONTEXT_MENU__SUBMENU_WIDTH_PX,
+    at: submenuAt(edge),
+    props: { tab: p?.tab, target: p?.target, sub: kind, parent: p?.overlay, focus },
+  });
+  setShared(CONTEXT_MENU__EXTERNAL_KEY.submenuOverlay, { id, kind });
+}
+
+function labelClips({ available, intrinsic }: { available: number; intrinsic: number }): boolean {
+  return available > 0 && intrinsic > available;
+}
+
 export default class Menu extends View {
+  private labelWidths = new Map<string, { available: number; intrinsic: number }>();
   at = 0;
   git: GitKind | null = null;
   closed = false;
@@ -571,15 +702,18 @@ export default class Menu extends View {
 
   close(): void {
     this.closed = true;
+    const p = menuProps();
+    if (p?.sub) releaseSubmenu(p);
   }
 
   init(_props: unknown, cx: AsyncContext): void {
     this.closed = false;
+    this.labelWidths.clear();
     this.at = 0;
     this.git = null;
     this.handle = cx.focus_handle();
-    this.handle.focus();
     const p = menuProps();
+    startSubmenu(p, this.handle);
     const tg = p?.target ?? {};
     const space =
       p?.tab === CONTEXT_MENU__TARGET_KIND.space ? spaces().find((s) => s.id === tg.id) : undefined;
@@ -600,10 +734,17 @@ export default class Menu extends View {
     const p = menuProps();
     if (!it || it[2]?.disabled) return;
     const [, command, args] = it;
+    const submenu = SUBMENU_BY_COMMAND.get(command);
+    if (submenu) {
+      showSubmenu(p, submenu, null, true);
+      return;
+    }
     const isModCommand = command.startsWith(MOD_COMMAND_PREFIX);
     const action = (isModCommand ? MOD_ACTIONS : HOST_ACTIONS).get(command);
     if (action) action(args, { p, cx, command });
     else if (!isModCommand) run(command, args);
+    releaseSubmenu(p);
+    if (p?.sub && p.parent) closeOverlay(p.parent);
     dismiss(p);
   }
 
@@ -613,9 +754,70 @@ export default class Menu extends View {
     else if (e.key === "home") this.at = 0;
     else if (e.key === "end") this.at = list.length - 1;
     else if (e.key === KEYBOARD__ENTER_KEY || e.key === "space") this.choose(list[this.at], cx);
-    else if (e.key === KEYBOARD__ESCAPE_KEY) dismiss(menuProps());
+    else if (e.key === KEYBOARD__ESCAPE_KEY) this.escape();
+    else if (submenuKey(e.key, menuProps(), list[this.at])) this.submenuKey(list[this.at], cx);
     else return;
     cx.notify();
+  }
+
+  dismissMenu(): void {
+    const p = menuProps();
+    releaseSubmenu(p);
+    dismiss(p);
+  }
+
+  escape(): void {
+    const p = menuProps();
+    if (p?.sub && p.parent) closeOverlay(p.parent);
+    this.dismissMenu();
+  }
+
+  submenuKey(it: Row | undefined, cx: Context): void {
+    if (menuProps()?.sub) this.dismissMenu();
+    else this.choose(it, cx);
+  }
+
+  private measureLabel(
+    id: string,
+    part: "available" | "intrinsic",
+    width: number,
+    cx: Context,
+  ): void {
+    if (this.closed) return;
+    const previous = this.labelWidths.get(id) ?? { available: 0, intrinsic: 0 };
+    if (previous[part] === width) return;
+    const next = { ...previous, [part]: width };
+    this.labelWidths.set(id, next);
+    if (labelClips(previous) !== labelClips(next)) cx.notify();
+  }
+
+  private rowLabel(id: string, label: string): NativeElement {
+    const text = div().w_full().min_w(0).truncate().child(label);
+    const widths = this.labelWidths.get(id);
+    const display =
+      widths && labelClips(widths)
+        ? HoverCard.new(`${CONTEXT_MENU__LABEL_HOVER_CARD_ID_PREFIX}${id}`)
+            .w_full()
+            .anchor("top_center")
+            .trigger(text)
+            .content(hoverCardPopup(label))
+        : text;
+    return div()
+      .relative()
+      .flex_1()
+      .min_w(0)
+      .on_size_change(({ width }, cx) => this.measureLabel(id, "available", width, cx))
+      .child(
+        div()
+          .absolute()
+          .top(0)
+          .left(-10_000)
+          .opacity(0)
+          .whitespace_nowrap()
+          .child(label)
+          .on_size_change(({ width }, cx) => this.measureLabel(id, "intrinsic", width, cx)),
+      )
+      .child(display);
   }
 
   row(p: MenuProps | undefined, list: Row[], i: number, look: Look): NativeElement {
@@ -626,7 +828,9 @@ export default class Menu extends View {
     const current = i === this.at && !off;
     const warn = closeRow(p, it) && current;
     const indented = INDENTED_COMMANDS.includes(it[1]);
+    const submenu = SUBMENU_BY_COMMAND.get(it[1]);
     const accent = red || warn;
+    const identity = itemIdentity(it[1], it[2], p?.target);
     return v_flex()
       .when(section(p, list, i), (el: NativeElement) =>
         el.child(
@@ -639,7 +843,7 @@ export default class Menu extends View {
       )
       .child(
         h_flex()
-          .id(`${CONTEXT_MENU__COMMAND_ID_PREFIX}${itemIdentity(it[1], it[2], p?.target)}`)
+          .id(`${CONTEXT_MENU__COMMAND_ID_PREFIX}${identity}`)
 
           .h(
             p?.tab === CONTEXT_MENU__TARGET_KIND.tab
@@ -664,6 +868,7 @@ export default class Menu extends View {
               cx.notify();
             }
           })
+          .on_mouse_move(trackSubmenu(p, submenu))
           .on_click((_e: ClickEvent, cx: Context) => this.choose(it, cx))
           .when(!indented, (el: NativeElement) =>
             el.child(
@@ -673,9 +878,9 @@ export default class Menu extends View {
                 .text_color(accent ? bad : t.muted),
             ),
           )
-          .child(div().flex_1().min_w(0).truncate().child(it[0]))
+          .child(this.rowLabel(identity, it[0]))
 
-          .child(shortcutElement(p, it, t.muted)),
+          .child(trailing(p, it, submenu, t.muted)),
       );
   }
 
@@ -711,7 +916,7 @@ export default class Menu extends View {
                 .child("Workspace"),
             ]
           : []),
-        ...(p?.tab === CONTEXT_MENU__TARGET_KIND.tab ? [contextHeader(p, t)] : []),
+        ...(p?.tab === CONTEXT_MENU__TARGET_KIND.tab && !p.sub ? [contextHeader(p, t)] : []),
         ...list.map((_it, i) => this.row(p, list, i, look)),
       ]);
   }

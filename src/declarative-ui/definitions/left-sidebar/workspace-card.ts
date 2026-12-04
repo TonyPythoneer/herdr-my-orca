@@ -3,6 +3,10 @@ import {
   PRODUCT_ASSET_PREFIX__SIDEBAR_PROJECTS,
   PRODUCT_ASSET__BELL_FILLED_SVG,
   PRODUCT_ASSET__BELL_CONTEXT_MENU_SVG,
+  PRODUCT_ASSET__HOUSE_SIDEBAR_PROJECTS_SVG,
+  PRODUCT_ASSET__GIT_BRANCH_HEADER_SVG,
+  PRODUCT_ASSET__MOON_SVG,
+  PRODUCT_ASSET__PLUG_RIGHT_SIDEBAR_HEADER_SVG,
 } from "../../../config/definitions/product-assets.js";
 import { WORKSPACE_CARD__AGENT_ICON_PATHS } from "../../../config/definitions/workspace-card-assets.js";
 import { SIDEBAR_PROJECTS__SHARED_ASSET_PATHS } from "../../../config/definitions/sidebar-projects-assets.js";
@@ -26,6 +30,13 @@ import {
 } from "../../../config/ui-settings/left-sidebar-indentation.js";
 import {
   WORKSPACE_CARD__AGENT_ICON_SIZE_PX,
+  WORKSPACE_CARD__TITLE_LINE_HEIGHT_PX,
+  WORKSPACE_CARD__QUIET_ROW_HEIGHT_PX,
+  WORKSPACE_CARD__ROW_GAP_PX,
+  WORKSPACE_CARD__TRAILING_PADDING_PX,
+  WORKSPACE_CARD__TIMESTAMP_TEXT_SIZE_PX,
+  WORKSPACE_CARD__CORNER_RADIUS_PX,
+  WORKSPACE_CARD__IDENTITY_ICON_SIZE_PX,
   WORKSPACE_CARD__MAX_CLUSTER_ICONS_COUNT,
   WORKSPACE_CARD__MAX_SUMMARY_GROUPS_COUNT,
 } from "../../../config/ui-settings/left-sidebar-workspace-card.js";
@@ -34,13 +45,18 @@ import {
   place,
   base,
   otherTabs,
+  workspaceActivityAge,
   type GitInfo,
   type PlanRow,
   type Workspace,
 } from "../../../services/worktrees/worktree-plan.js";
+import { lastScannedPorts } from "../../../services/ports/scan.js";
+import { fadeColor } from "../../extensions/theme-color.js";
+import { workspaceDetailsHoverCard } from "./workspace-details-hover-card.js";
 import type { Review, SidebarCardOwner, SidebarTheme } from "./sidebar-projects-types.js";
 import {
   SIDEBAR_PROJECTS__SPACE_AGENTS_ID_PREFIX,
+  SIDEBAR_PROJECTS__WORKSPACE_PORTS_ID_PREFIX,
   SIDEBAR_PROJECTS__SPACE_UNREAD_ID_PREFIX,
   SIDEBAR_PROJECTS__SPACE_ID_PREFIX,
   SIDEBAR_PROJECTS__WORKSPACE_AGENT_ITEM_ID_PREFIX,
@@ -370,6 +386,7 @@ function workspaceStatusIndicatorColumn(
   w: Workspace,
   t: SidebarTheme,
   dot: Status | null,
+  fallbackIcon: string,
 ): NativeElement {
   const unread = owner.unread.has(w.id);
   const hot = owner.statusIndicatorColumnHot === w.id;
@@ -417,7 +434,13 @@ function workspaceStatusIndicatorColumn(
             svg(PRODUCT_ASSET__BELL_CONTEXT_MENU_SVG).size(12).flex_none().text_color(t.muted),
           ),
         )
-        .when(!unread && !hot, (el) => el.child(statusIcon(dot, 12))),
+        .when(!unread && !hot, (el) =>
+          el.child(
+            dot
+              ? statusIcon(dot, WORKSPACE_CARD__IDENTITY_ICON_SIZE_PX)
+              : svg(fallbackIcon).size(WORKSPACE_CARD__IDENTITY_ICON_SIZE_PX).text_color(t.muted),
+          ),
+        ),
     );
 }
 
@@ -428,11 +451,14 @@ type CardTextData = {
   others: OtherTab[];
   mine: AgentInfo[];
   agentBlockOf: () => NativeElement;
+  age: string;
+  sleeping: boolean;
+  ports: ReturnType<typeof lastScannedPorts>;
 };
 
 function cardTitleRow(
   { w, g }: PlanRow,
-  title: string | undefined,
+  { title, age, ports, sleeping }: CardTextData,
   t: SidebarTheme,
 ): NativeElement {
   const isPrimary = Boolean(g && !g.linked);
@@ -444,38 +470,60 @@ function cardTitleRow(
     .child(
       div()
         .min_w(0)
-        .max_w(150)
+        .flex_shrink_1()
         .truncate()
         .text_size(13)
-        .line_height("20px")
-        .text_color(t.foreground)
+        .line_height(`${WORKSPACE_CARD__TITLE_LINE_HEIGHT_PX}px`)
+        .text_color(sleeping ? t.dim : t.foreground)
         .when(title === (g?.branch ?? w.branch), (el) => el.tooltip(title ?? ""))
         .child(title ?? ""),
     )
     .when(isPrimary, (el) =>
       el.child(
-        div()
+        svg(PRODUCT_ASSET__HOUSE_SIDEBAR_PROJECTS_SVG)
+          .size(WORKSPACE_CARD__IDENTITY_ICON_SIZE_PX)
           .flex_none()
-          .h(16)
-          .px(6)
-          .rounded(4)
-          .border_1()
-          .border_color("#f0f0f033")
-          .bg("#f0f0f00f")
-          .text_size(10)
-          .font_medium()
-          .line_height("14px")
-          .text_color("#f0f0f0b3")
-          .child("primary"),
+          .text_color(t.muted)
+          .role("image")
+          .accessibility_label("Primary worktree")
+          .tooltip("Primary worktree"),
       ),
     )
+    .child(div().flex_1())
+    .when(ports.length > 0, (el) => el.child(workspacePorts(w.id, ports, t)))
+    .when(age !== "", (el) =>
+      el.child(
+        div()
+          .flex_none()
+          .text_size(WORKSPACE_CARD__TIMESTAMP_TEXT_SIZE_PX)
+          .text_color(t.muted)
+          .child(age),
+      ),
+    );
+}
 
-    .child(div().flex_1());
+function workspacePorts(
+  id: string,
+  ports: ReturnType<typeof lastScannedPorts>,
+  t: SidebarTheme,
+): NativeElement {
+  const label = `${ports.length} live port${ports.length === 1 ? "" : "s"}`;
+  return div()
+    .id(`${SIDEBAR_PROJECTS__WORKSPACE_PORTS_ID_PREFIX}${id}`)
+    .size(16)
+    .flex_none()
+    .flex()
+    .items_center()
+    .justify_center()
+    .role("image")
+    .accessibility_label(label)
+    .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+    .on_mouse_up("left", (_e, cx) => cx.stop_propagation())
+    .on_click((_e, cx) => cx.stop_propagation())
+    .child(svg(PRODUCT_ASSET__PLUG_RIGHT_SIDEBAR_HEADER_SVG).size(12).text_color(t.muted));
 }
 
 function cardMetadataRow(
-  owner: SidebarCardOwner,
-  { w, g }: PlanRow,
   t: SidebarTheme,
   { metaText, metaMono }: Pick<CardTextData, "metaText" | "metaMono">,
 ): NativeElement {
@@ -483,22 +531,18 @@ function cardMetadataRow(
     .w_full()
     .min_w(0)
     .items_center()
-    .when(Boolean(metaText), (row) =>
-      row.child(
-        div()
-          .min_w(0)
-          .truncate()
-          .text_size(11)
-          .line_height("11px")
-          .text_color(t.muted)
-          .when(metaMono, (m) => m.font_family("JetBrains Mono"))
-          .child(metaText ?? ""),
-      ),
+    .child(
+      div()
+        .min_w(0)
+        .flex_shrink_1()
+        .truncate()
+        .text_size(11)
+        .line_height("11px")
+        .text_color(t.muted)
+        .when(metaMono, (m) => m.font_family("JetBrains Mono"))
+        .child(metaText ?? ""),
     )
-    .child(div().flex_1())
-    .when(Boolean(owner.reviewOf(g)), (row) =>
-      row.child(owner.pullRequestStatusBadge(owner.reviewOf(g) ?? null, t, w.id, g)),
-    );
+    .child(div().flex_1());
 }
 
 function cardText(
@@ -507,18 +551,15 @@ function cardText(
   t: SidebarTheme,
   data: CardTextData,
 ): NativeElement {
-  const { g } = row;
-  const { title, metaText, others, mine, agentBlockOf } = data;
+  const { metaText, others, mine, agentBlockOf } = data;
   const otherLabel = `${others.length} other tab${others.length === 1 ? "" : "s"}`;
 
   return v_flex()
     .flex_1()
     .min_w(0)
     .gap(6)
-    .child(cardTitleRow(row, title, t))
-    .when(Boolean(metaText) || Boolean(owner.reviewOf(g)), (el) =>
-      el.child(cardMetadataRow(owner, row, t, data)),
-    )
+    .child(cardTitleRow(row, data, t))
+    .when(Boolean(metaText), (el) => el.child(cardMetadataRow(t, data)))
 
     .when(mine.length > 0, (el) => el.child(agentBlockOf()))
 
@@ -531,7 +572,7 @@ function cardText(
 
 export function workspaceCard(
   owner: SidebarCardOwner,
-  row: PlanRow & { pos: number },
+  row: PlanRow & { pos: number; activity?: boolean },
   t: SidebarTheme,
   ps: PaneInfo[],
   mine: AgentInfo[],
@@ -540,9 +581,19 @@ export function workspaceCard(
   const group = [w, ...(also ?? []).map((a) => a.w)];
   const on = group.some((s) => s.active);
   const branch = g?.branch ?? w.branch ?? null;
+  const status = rolledUpStatus(group);
+  const tabs = new Set(group.flatMap((s) => (s.tabs ?? []).map((tab) => tab.id)));
+  const sleeping =
+    Boolean(unopened) ||
+    (tabs.size > 0 &&
+      mine.length === 0 &&
+      !ps.some((pane) => tabs.has(pane.tab) && pane.terminal !== null));
 
   const text = {
     title: cardTitle(w, branch, owner.reviewOf(g)),
+    age: workspaceActivityAge(group, Date.now()),
+    sleeping,
+    ports: lastScannedPorts().filter((port) => group.some((s) => s.id === port.owner?.spaceId)),
     metaText: g ? null : base(place(w, ps)),
     metaMono: !g,
 
@@ -556,7 +607,7 @@ export function workspaceCard(
   const isPressed = pressed === w.id && owner.dropTargetWorkspaceId !== w.id;
   const isDrop = pressed !== null && owner.dropTargetWorkspaceId === w.id && pressed !== w.id;
 
-  return stop(
+  const trigger = stop(
     owner,
     t,
     `${SIDEBAR_PROJECTS__SPACE_ID_PREFIX}${w.id}`,
@@ -564,24 +615,33 @@ export function workspaceCard(
       .relative()
       .id(`${SIDEBAR_PROJECTS__SPACE_ID_PREFIX}${w.id}`)
       .ml(WORKTREE_CARD__SURFACE_MARGIN_PX + surfaceOffset)
-      .pr(6)
-      .pt(5)
-      .pb(6)
+      .mr(WORKTREE_CARD__SURFACE_MARGIN_PX)
+      .pr(WORKSPACE_CARD__TRAILING_PADDING_PX)
+      .min_h(WORKSPACE_CARD__QUIET_ROW_HEIGHT_PX)
+      .py(5)
+      .mb(WORKSPACE_CARD__ROW_GAP_PX)
+      .justify_center()
       .flex_none()
-      .rounded(8)
-
+      .rounded(WORKSPACE_CARD__CORNER_RADIUS_PX)
       .border_1()
       .border_color("#00000000")
       .role("button")
       .accessibility_label(w.name ?? "Workspace")
 
-      .when(on, (el) => el.bg("#3e3e3e").border_color("#f0f0f02e"))
+      .when(on, (el) =>
+        el.bg(fadeColor(t.foreground, 0.11)).border_color(fadeColor(t.foreground, 0.28)),
+      )
+      .when(!on, (el) => el.hover((style) => style.bg(t.hover)))
 
       .when(isPressed, (el) => el.opacity(0.5))
       .when(isDrop, (el) => el.child(dropIndicator(owner, pos ?? 0)))
-      .on_mouse_down("left", () => pressCard(owner, w, unopened))
-      .on_mouse_move((_e, cx) => dragOverCard(owner, w, cx))
-      .on_mouse_up("left", (e, cx) => releaseCard(owner, row, e, cx))
+      .when(row.activity === true, (el) => el.on_click(() => activateCard(w, g, unopened)))
+      .when(row.activity !== true, (el) =>
+        el
+          .on_mouse_down("left", () => pressCard(owner, w, unopened))
+          .on_mouse_move((_e, cx) => dragOverCard(owner, w, cx))
+          .on_mouse_up("left", (e, cx) => releaseCard(owner, row, e, cx)),
+      )
       .on_mouse_down("right", () => owner.menu(w, g))
 
       .child(
@@ -591,11 +651,32 @@ export function workspaceCard(
           .items_start()
           .gap(2)
           .pl(getEdgeAlignedWorktreeCardPaddingLeft(cardContentIndent, false))
-          .child(workspaceStatusIndicatorColumn(owner, w, t, rolledUpStatus(group)))
+          .child(
+            workspaceStatusIndicatorColumn(
+              owner,
+              w,
+              t,
+              sleeping ? null : status,
+              sleeping ? PRODUCT_ASSET__MOON_SVG : PRODUCT_ASSET__GIT_BRANCH_HEADER_SVG,
+            ),
+          )
           .child(cardText(owner, row, t, text)),
       ),
 
-    { radius: 8, enter: () => activateCard(w, g, unopened) },
+    { radius: WORKSPACE_CARD__CORNER_RADIUS_PX, enter: () => activateCard(w, g, unopened) },
+  );
+  return workspaceDetailsHoverCard(
+    trigger,
+    {
+      id: w.id,
+      title: text.title ?? w.name ?? "Workspace",
+      branch,
+      repository: g?.base,
+      review: owner.reviewOf(g),
+      openReview: (review) => owner.openPR(review, g),
+      ports: text.ports,
+    },
+    t,
   );
 }
 

@@ -23,6 +23,7 @@ chevrons-up-down.svg | chevrons-up-down
 circle-alert.svg | circle-exclamation-point
 circle-check.svg | circle-check
 clock.svg | clock
+columns-2.svg | columns-2
 database.svg | database
 ellipsis--files.svg | ellipsis
 ellipsis--pane-header.svg | ellipsis
@@ -112,3 +113,5 @@ message-circle-question.svg | message-circle-question | 14c7ea8e13544a087be0c19a
 message-square-plus.svg | message-square-plus | f35f45c7b3709bb66b234ab6393a2d5958d4b1b7
 plug--right-sidebar-placeholders.svg | plug | 9e996ef63c7549d7db562727c4c4a740eefb89e4
 smartphone.svg | smartphone | f620c85e3b8ecb7c9089de19df7e7b7ff3863efd
+
+house--sidebar-projects.svg | house

@@ -1,6 +1,6 @@
 import { APP_PREFIX } from "../../../../config/definitions/app.js";
 import assert from "node:assert/strict";
-import { beforeEach, test, vi } from "vite-plus/test";
+import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import type { AsyncContext } from "gpui-kit";
 import { AGENT } from "../../../../config/definitions/agent-catalog.js";
 import {
@@ -56,12 +56,14 @@ const recorder = vi.hoisted(() => {
 
 vi.mock("gpui-kit", () => ({
   View: class {},
+  PathBuilder: { fill: () => recorder.builder("path-builder") },
   div: () => recorder.builder("div"),
   svg: (path: string) => recorder.builder("svg", path),
 }));
 vi.mock("gpui-base", () => ({
   h_flex: () => recorder.builder("h_flex"),
   v_flex: () => recorder.builder("v_flex"),
+  HoverCard: { new: (id: string) => recorder.builder("HoverCard").id(id) },
   Button: { new: (id: string) => recorder.builder("Button").id(id) },
 }));
 
@@ -85,6 +87,7 @@ type Host = typeof globalThis & {
 const host: Host = globalThis;
 
 beforeEach(() => {
+  vi.stubGlobal("window", { paint_path: () => recorder.builder("tooltip-arrow") });
   host.__herdrChecking = () => false;
   host.__herdrExec = undefined;
   host.__herdrShared = undefined;
@@ -97,6 +100,8 @@ beforeEach(() => {
   host.__herdrRun = undefined;
   host.__herdrNextCommand = undefined;
 });
+
+afterEach(() => vi.unstubAllGlobals());
 
 type FakeContext = {
   spawn: (fn: (cx?: AsyncContext) => unknown) => unknown;
@@ -478,7 +483,7 @@ test("each bottom navigation button runs its own command when pressed", () => {
   }
   assert.deepEqual(ran, [
     [`${APP_PREFIX}-header.agent-settings`],
-    ["layout.select", { stack: "main-content", child: "tasks-page" }],
+    ["layout.select", { stack: "main-content", child: "welcome-page" }],
     ["app.settings"],
     ["app.palette"],
   ]);
