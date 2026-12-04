@@ -485,9 +485,9 @@ function copyId(args: RowArgs | undefined, { cx }: ActionContext): void {
   copyText(args!.id, cx);
 }
 
-function copyHcCommands(args: RowArgs | undefined, { cx }: ActionContext): void {
+function copyHcCommands(args: RowArgs | undefined): void {
   if (!args?.terminal) return;
-  void hcCommands(args.terminal, args.replyTerminal).then((text) => copyText(text, cx));
+  void hcCommands(args.terminal, args.replyTerminal).then((text) => copyText(text));
 }
 
 const MOD_ACTIONS = new Map<string, Action>([
