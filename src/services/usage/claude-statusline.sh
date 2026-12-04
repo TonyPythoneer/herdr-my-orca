@@ -11,7 +11,7 @@
 #   a cache file that `local-usage.js` reads, then draws the real status line unchanged.
 #
 # Install: set `statusLine.command` in ~/.claude/settings.json to
-#   sh ~/.config/herdr-app/mods/orca-status-bar/claude-statusline.sh
+#   sh ~/.config/herdr-app/mods/orca/claude-statusline.sh
 # The old command keeps rendering through $HERDR_STATUSLINE, `ccstatusline`, or npx.
 
 payload=

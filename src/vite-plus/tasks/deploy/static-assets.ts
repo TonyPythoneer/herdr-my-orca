@@ -1,14 +1,13 @@
 import assert from "node:assert/strict";
 import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { MOD__BOTTOM_STATUS_BAR_ID } from "../../../config/definitions/mod-ids.js";
+import { MOD__CORE_ID } from "../../../config/definitions/mod-ids.js";
 import * as productAssets from "../../../config/definitions/product-assets.js";
 
 const VISUAL_ASSET_PATTERN = /\.(?:svg|png|jpe?g|webp|gif|ico|avif)$/i;
 
 const MOD_FILE_SOURCES: Record<string, string> = {
-  [`mods/${MOD__BOTTOM_STATUS_BAR_ID}/claude-statusline.sh`]:
-    "src/services/usage/claude-statusline.sh",
+  [`mods/${MOD__CORE_ID}/claude-statusline.sh`]: "src/services/usage/claude-statusline.sh",
 };
 
 const productAssetOutputs = new Set<string>(

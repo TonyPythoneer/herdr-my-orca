@@ -816,10 +816,7 @@ it("builds provider commands through direct and aliased gateway routes and rejec
   assert.ok("argv" in piLaunch);
   assert.ok(piLaunch.argv);
   if ("argv" in piLaunch)
-    assert.equal(
-      piLaunch.argv.at(-1),
-      `/home/mods/${APP_PREFIX}-agent-launch-options/pi-provider.js`,
-    );
+    assert.equal(piLaunch.argv.at(-1), `/home/mods/${APP_PREFIX}/pi-provider.js`);
   assert.deepEqual(
     providerLaunchArgv(
       "pi",

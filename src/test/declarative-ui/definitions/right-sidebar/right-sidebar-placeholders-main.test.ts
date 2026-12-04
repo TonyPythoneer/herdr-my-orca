@@ -50,13 +50,13 @@ function builder(name: string, ...args: unknown[]): Node {
 
 import RightSidebarPlaceholders from "../../../../declarative-ui/definitions/right-sidebar/native-right-sidebar-placeholders.js";
 
-const ASSET_PREFIX = `mods/${APP_PREFIX}-assets/`;
+const ASSET_PREFIX = `mods/${APP_PREFIX}/assets/`;
 const SUFFIX = "--right-sidebar-placeholders.svg";
 const WORKFLOW_ICON = `workflow${SUFFIX}`;
 const LIST_CHECKS_ICON = `list-checks${SUFFIX}`;
 const PLUG_ICON = `plug${SUFFIX}`;
 const NO_INTEGRATION = "Herdr has no GitHub or GitLab integration";
-const LEGACY_UNDEFINED_ICON = `mods/${APP_PREFIX}-assets/undefined.svg`;
+const LEGACY_UNDEFINED_ICON = `mods/${APP_PREFIX}/assets/undefined.svg`;
 
 const cases = [
   ["workspaces", "Attached worktrees", WORKFLOW_ICON, "Herdr has no folder-workspace model"],

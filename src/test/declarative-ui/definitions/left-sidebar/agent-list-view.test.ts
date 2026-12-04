@@ -114,7 +114,7 @@ const unofficial: AgentListRow[] = [
   {
     key: "freebuff",
     name: "FreeBuff CLI",
-    icon: `mods/${APP_PREFIX}-assets/freebuff--tab-dropdown.png`,
+    icon: `mods/${APP_PREFIX}/assets/freebuff--tab-dropdown.png`,
     installed: false,
     enabled: false,
   },
@@ -174,7 +174,7 @@ it("clicking a folder flips its open state and asks for a redraw", () => {
 it("a provider group lists each provider with its health, icon and an add button", () => {
   const providers: ProviderRow[] = [
     { id: "p1", name: "Acme", health: "healthy", iconPath: "/home/icons/acme.png" },
-    { id: "p2", name: "", health: "checking", iconPath: `mods/${APP_PREFIX}-assets/p2.png` },
+    { id: "p2", name: "", health: "checking", iconPath: `mods/${APP_PREFIX}/assets/p2.png` },
     { id: "p3", health: "unhealthy" },
     { id: "p4", health: "surprising" },
     { id: "p5", health: null },
@@ -190,11 +190,11 @@ it("a provider group lists each provider with its health, icon and an add button
   assert.ok(hasCall(view, "bg", "#blocked"));
   assert.ok(nodesIn(view).some((n) => n.n === "image" && n.a[0] === "icons/acme.png"));
   assert.ok(
-    nodesIn(view).some((n) => n.n === "image" && n.a[0] === `mods/${APP_PREFIX}-assets/p2.png`),
+    nodesIn(view).some((n) => n.n === "image" && n.a[0] === `mods/${APP_PREFIX}/assets/p2.png`),
   );
   assert.ok(
     nodesIn(view).some(
-      (n) => n.n === "svg" && n.a[0] === `mods/${APP_PREFIX}-assets/hard-drive.svg`,
+      (n) => n.n === "svg" && n.a[0] === `mods/${APP_PREFIX}/assets/hard-drive.svg`,
     ),
   );
   assert.ok(hasCall(view, "right", 2));
@@ -292,13 +292,13 @@ it("an installed row with a tint draws its icon as an svg and an uninstalled one
       key: "tinted",
       name: "Tinted",
       installed: true,
-      icon: `mods/${APP_PREFIX}-assets/t.svg`,
+      icon: `mods/${APP_PREFIX}/assets/t.svg`,
       tint: true,
     },
     t,
   );
   assert.ok(
-    nodesIn(tinted).some((n) => n.n === "svg" && n.a[0] === `mods/${APP_PREFIX}-assets/t.svg`),
+    nodesIn(tinted).some((n) => n.n === "svg" && n.a[0] === `mods/${APP_PREFIX}/assets/t.svg`),
   );
   const dim = agentListItem(owner(), { key: "dim", name: "Dim", installed: false }, t);
   assert.ok(hasCall(dim, "opacity", 0.45));

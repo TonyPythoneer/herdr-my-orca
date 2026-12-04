@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { it, vi } from "vite-plus/test";
@@ -11,6 +12,13 @@ import { runPiProviderContract } from "../../vite-plus/tasks/deploy/verify-outpu
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const candidate = process.env.HERDR_DELIVERY_CANDIDATE ?? join(root, "dist");
 const entries = loadBuildEntries(root);
+
+it("delivers every mod file under one mods directory", () => {
+  const directories = readdirSync(join(candidate, "mods"), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
+  assert.deepEqual(directories, [APP_PREFIX]);
+});
 
 for (const entry of entries) {
   it(`loads ${entry.output} against the TypeScript host stubs`, async () => {

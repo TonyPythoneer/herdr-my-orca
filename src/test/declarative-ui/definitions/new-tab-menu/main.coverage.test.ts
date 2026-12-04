@@ -519,11 +519,11 @@ test("agent icons: tinted program icons are svg, plain ones images, and each pal
   ]);
   menu.freebuff = true;
   assert.deepEqual(iconSources(palette(menu)), [
-    ["svg", `mods/${APP_PREFIX}-assets/square-terminal--agent-flyout.svg`],
+    ["svg", `mods/${APP_PREFIX}/assets/square-terminal--agent-flyout.svg`],
     ["svg", "claude.svg"],
     ["image", "gemini.png"],
-    ["image", `mods/${APP_PREFIX}-assets/freebuff--tab-dropdown.png`],
-    ["svg", `mods/${APP_PREFIX}-assets/bot.svg`],
+    ["image", `mods/${APP_PREFIX}/assets/freebuff--tab-dropdown.png`],
+    ["svg", `mods/${APP_PREFIX}/assets/bot.svg`],
   ]);
 });
 

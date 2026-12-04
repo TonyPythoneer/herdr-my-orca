@@ -220,15 +220,15 @@ test("the trigger is labelled for its agent and explains the choice in a tooltip
 test("the trigger icon follows the choice, and custom shares the own-settings asset", () => {
   const iconFor = (choice: string) =>
     childElements(elementArg(permissionSelect(selectSpec({ choice }), theme), "trigger"))[0];
-  assert.deepEqual(Reflect.get(iconFor("ask"), "args"), [`mods/${APP_PREFIX}-assets/hand.svg`]);
+  assert.deepEqual(Reflect.get(iconFor("ask"), "args"), [`mods/${APP_PREFIX}/assets/hand.svg`]);
   assert.deepEqual(Reflect.get(iconFor("full-access"), "args"), [
-    `mods/${APP_PREFIX}-assets/shield-alert.svg`,
+    `mods/${APP_PREFIX}/assets/shield-alert.svg`,
   ]);
   assert.deepEqual(Reflect.get(iconFor("own"), "args"), [
-    `mods/${APP_PREFIX}-assets/square-terminal--agent-settings.svg`,
+    `mods/${APP_PREFIX}/assets/square-terminal--agent-settings.svg`,
   ]);
   assert.deepEqual(Reflect.get(iconFor("custom"), "args"), [
-    `mods/${APP_PREFIX}-assets/square-terminal--agent-settings.svg`,
+    `mods/${APP_PREFIX}/assets/square-terminal--agent-settings.svg`,
   ]);
 });
 
