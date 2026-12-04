@@ -295,7 +295,8 @@ it.each([
       status: { app: "pi" },
       foreground: { argv: ["pi", "--provider", "herdr", "--model", "kilo-auto/free"] },
     },
-    expected: 'Send: herdr-core send term "<message>"\n󰆍pi•󰚩 herdr/kilo-auto/free',
+    expected:
+      'Send: herdr-core send term "<message>"\nReceiver: 󰆍pi•󰚩 herdr/kilo-auto/free',
   },
   {
     replyTerminal: "t1y9",
@@ -305,7 +306,7 @@ it.each([
       foreground: { argv: ["codex", "-m", "gpt-6.2-sol", "-c", "model_reasoning_effort=high"] },
     },
     expected:
-      'Send: herdr-core send term "<message>"\nReply: herdr-core send t1y9 "<reply>"\n󰆍codex•󰚩 gpt-6.2-sol•󰉿high',
+      'Send: herdr-core send term "<message>"\nReply: herdr-core send t1y9 "<reply>"\nReceiver: 󰆍codex•󰚩 gpt-6.2-sol•󰉿high',
   },
   {
     replyTerminal: "term",
@@ -317,7 +318,20 @@ it.each([
     replyTerminal: undefined,
     label: "Copy HC Send Command",
     terminal: { argv: ["claude", "--model", "sonnet", "--effort", "high"] },
-    expected: 'Send: herdr-core send term "<message>"\n󰆍claude•󰚩 sonnet•󰉿high',
+    expected:
+      'Send: herdr-core send term "<message>"\nReceiver: 󰆍claude•󰚩 sonnet•󰉿high',
+  },
+  {
+    replyTerminal: undefined,
+    label: "Copy HC Send Command",
+    terminal: {
+      status: { app: "bun" },
+      foreground: {
+        argv: ["bun", "--bun", "/home/pi/node_modules/.bin/pi", "--provider", "herdr", "--model", "kilo-auto/free"],
+      },
+    },
+    expected:
+      'Send: herdr-core send term "<message>"\nReceiver: 󰆍pi•󰚩 herdr/kilo-auto/free',
   },
 ])(
   "copies $label immediately (reply $replyTerminal)",
