@@ -295,8 +295,7 @@ it.each([
       status: { app: "pi" },
       foreground: { argv: ["pi", "--provider", "herdr", "--model", "kilo-auto/free"] },
     },
-    expected:
-      'Send: herdr-core send term "<message>"\nReceiver: 󰆍pi•󰚩 herdr/kilo-auto/free',
+    expected: 'Send: herdr-core send term "<message>"\nReceiver: 󰆍pi•󰚩 herdr/kilo-auto/free',
   },
   {
     replyTerminal: "t1y9",
@@ -318,8 +317,7 @@ it.each([
     replyTerminal: undefined,
     label: "Copy HC Send Command",
     terminal: { argv: ["claude", "--model", "sonnet", "--effort", "high"] },
-    expected:
-      'Send: herdr-core send term "<message>"\nReceiver: 󰆍claude•󰚩 sonnet•󰉿high',
+    expected: 'Send: herdr-core send term "<message>"\nReceiver: 󰆍claude•󰚩 sonnet•󰉿high',
   },
   {
     replyTerminal: undefined,
@@ -327,11 +325,18 @@ it.each([
     terminal: {
       status: { app: "bun" },
       foreground: {
-        argv: ["bun", "--bun", "/home/pi/node_modules/.bin/pi", "--provider", "herdr", "--model", "kilo-auto/free"],
+        argv: [
+          "bun",
+          "--bun",
+          "/home/pi/node_modules/.bin/pi",
+          "--provider",
+          "herdr",
+          "--model",
+          "kilo-auto/free",
+        ],
       },
     },
-    expected:
-      'Send: herdr-core send term "<message>"\nReceiver: 󰆍pi•󰚩 herdr/kilo-auto/free',
+    expected: 'Send: herdr-core send term "<message>"\nReceiver: 󰆍pi•󰚩 herdr/kilo-auto/free',
   },
 ])(
   "copies $label immediately (reply $replyTerminal)",

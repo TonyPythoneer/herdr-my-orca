@@ -210,7 +210,7 @@ function terminalMetadata(address: string): string {
   const argv = field(field(terminal, "foreground"), "argv") ?? field(terminal, "argv");
   const tokens: unknown[] = Array.isArray(argv) ? argv : [];
   const reportedCli = field(field(terminal, "status"), "app") ?? field(terminal, "app");
-  const cli = reportedCli === "bun" ? cliName(tokens) : reportedCli ?? cliName(tokens);
+  const cli = reportedCli === "bun" ? cliName(tokens) : (reportedCli ?? cliName(tokens));
   const model = option(tokens, cli === "codex" ? ["--model", "-m"] : ["--model"]);
   const effort = option(tokens, ["--effort", "--thinking", "model_reasoning_effort"]);
   const provider = option(tokens, ["--provider"]);

@@ -494,8 +494,7 @@ function copyHcCommands(args: RowArgs | undefined, { cx, command }: ActionContex
       copyText(hcSendCommands(args.terminal), cx);
       break;
     case CONTEXT_MENU__COMMAND_ID.copyHcSendReply:
-      if (args.replyTerminal)
-        copyText(hcSendCommands(args.terminal, args.replyTerminal), cx);
+      if (args.replyTerminal) copyText(hcSendCommands(args.terminal, args.replyTerminal), cx);
       break;
   }
 }
