@@ -1,17 +1,232 @@
-import { MOD__ORCA_WORKSPACE_SETTINGS_ID } from "./mod-ids.js";
-import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "./keyboard.js";
-import { WORKSPACE_OPTIONS__OPTION_ID_PREFIX, WORKSPACE_SETTINGS__ADD_PROJECT_BUTTON_ID, WORKSPACE_SETTINGS__GROUP_BY_ID_PREFIX, WORKSPACE_SETTINGS__OPEN_OPTIONS_BUTTON_ID, WORKSPACE_SETTINGS__TOGGLE_ALL_PROJECTS_BUTTON_ID } from "./workspace-settings-ids.js";
-import { LEFT_SIDEBAR__SEARCH_WORKTREES_TRIGGER_ID } from "./left-sidebar-ids.js";
-import { WORKSPACE_SETTINGS__ADD_PROJECT_ICON_SIZE_PX, WORKSPACE_SETTINGS__BADGE_HORIZONTAL_PADDING_PX, WORKSPACE_SETTINGS__BADGE_LINE_HEIGHT_PX, WORKSPACE_SETTINGS__BADGE_MAX_COUNT, WORKSPACE_SETTINGS__BADGE_RIGHT_PX, WORKSPACE_SETTINGS__BADGE_SIZE_PX, WORKSPACE_SETTINGS__BADGE_TEXT_SIZE_PX, WORKSPACE_SETTINGS__BADGE_TOP_PX, WORKSPACE_SETTINGS__COLLAPSE_ALL_ICON_SIZE_PX, WORKSPACE_SETTINGS__GROUP_TOGGLE_BORDER_RADIUS_PX, WORKSPACE_SETTINGS__GROUP_TOGGLE_BOTTOM_MARGIN_PX, WORKSPACE_SETTINGS__GROUP_TOGGLE_HEIGHT_PX, WORKSPACE_SETTINGS__GROUP_TOGGLE_HORIZONTAL_MARGIN_PX, WORKSPACE_SETTINGS__GROUP_TOGGLE_ITEM_HEIGHT_PX, WORKSPACE_SETTINGS__GROUP_TOGGLE_ITEM_HORIZONTAL_PADDING_PX, WORKSPACE_SETTINGS__GROUP_TOGGLE_ITEM_TEXT_SIZE_PX, WORKSPACE_SETTINGS__GROUP_TOGGLE_TOP_MARGIN_PX, WORKSPACE_SETTINGS__HEADER_ACTIONS_GAP_PX, WORKSPACE_SETTINGS__HEADER_GAP_PX, WORKSPACE_SETTINGS__HEADER_HEIGHT_PX, WORKSPACE_SETTINGS__HEADER_TOP_MARGIN_PX, WORKSPACE_SETTINGS__HEADING_BOTTOM_PADDING_PX, WORKSPACE_SETTINGS__HEADING_HORIZONTAL_PADDING_PX, WORKSPACE_SETTINGS__HEADING_TEXT_SIZE_PX, WORKSPACE_SETTINGS__HEADING_TOP_PADDING_PX, WORKSPACE_SETTINGS__LABEL_HORIZONTAL_PADDING_PX, WORKSPACE_SETTINGS__LABEL_TEXT_SIZE_PX, WORKSPACE_SETTINGS__LABEL_TOP_PADDING_PX, WORKSPACE_SETTINGS__OPTIONS_ICON_SIZE_PX, WORKSPACE_SETTINGS__OPTIONS_POPUP_HEIGHT_PX, WORKSPACE_SETTINGS__OPTIONS_POPUP_WIDTH_PX, WORKSPACE_SETTINGS__OPTIONS_VIEW_PADDING_PX, WORKSPACE_SETTINGS__OPTIONS_VIEW_TEXT_SIZE_PX, WORKSPACE_SETTINGS__OPTION_DISABLED_OPACITY, WORKSPACE_SETTINGS__OPTION_MARK_TEXT_SIZE_PX, WORKSPACE_SETTINGS__OPTION_MARK_WIDTH_PX, WORKSPACE_SETTINGS__OPTION_ROW_BORDER_RADIUS_PX, WORKSPACE_SETTINGS__OPTION_ROW_GAP_PX, WORKSPACE_SETTINGS__OPTION_ROW_HEIGHT_PX, WORKSPACE_SETTINGS__OPTION_ROW_HORIZONTAL_PADDING_PX, WORKSPACE_SETTINGS__OPTION_ROW_LINE_HEIGHT_PX, WORKSPACE_SETTINGS__OPTION_ROW_TEXT_SIZE_PX, WORKSPACE_SETTINGS__OPTION_VALUE_MAX_WIDTH_PX, WORKSPACE_SETTINGS__OPTION_VALUE_TEXT_SIZE_PX, WORKSPACE_SETTINGS__ROOT_BOTTOM_PADDING_PX, WORKSPACE_SETTINGS__ROOT_GAP_PX, WORKSPACE_SETTINGS__ROOT_HORIZONTAL_PADDING_PX, WORKSPACE_SETTINGS__ROOT_TOP_PADDING_PX, WORKSPACE_SETTINGS__SEARCH_TRIGGER_BORDER_RADIUS_PX, WORKSPACE_SETTINGS__SEARCH_TRIGGER_GAP_PX, WORKSPACE_SETTINGS__SEARCH_TRIGGER_HEIGHT_PX, WORKSPACE_SETTINGS__SEARCH_TRIGGER_HORIZONTAL_PADDING_PX, WORKSPACE_SETTINGS__SEARCH_TRIGGER_ICON_SIZE_PX, WORKSPACE_SETTINGS__SEARCH_TRIGGER_TEXT_SIZE_PX, WORKSPACE_SETTINGS__SEPARATOR_HEIGHT_PX, WORKSPACE_SETTINGS__SEPARATOR_HORIZONTAL_MARGIN_PX, WORKSPACE_SETTINGS__SEPARATOR_VERTICAL_MARGIN_PX, WORKSPACE_SETTINGS__TITLE_LEFT_PADDING_PX, WORKSPACE_SETTINGS__TITLE_RIGHT_PADDING_PX, WORKSPACE_SETTINGS__TITLE_TEXT_SIZE_PX } from "./workspace-settings-layout.js";
-import { IconButton } from "./icon-button.js";
-import { themeColor } from "./theme-color.js";
-import { SIDEBAR_ANIMATION__CONTENT_TRANSLATE_X_PX } from "./sidebar-animation.js";
-import { SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY, SIDEBAR_PROJECTS_COUNT_KEY, activeFilterCount, migrateLegacyProjectsShared, pickAndOpenWorkspaceForProjectFolder, readOptions, readProjectChoices, toggledVisibleHosts, workspaceHostChoices, workspaceMachineCount, writeOptions } from "./workspace-options.js";
 import { View, div, svg } from "gpui-kit";
-import { h_flex, v_flex } from "gpui-base";
-import { closeOverlay, layout, openOverlay, props, run, shared, theme, window } from "herdr";
+import { Button, h_flex, v_flex } from "gpui-base";
+import { closeOverlay, layout, machines, openOverlay, pickFolder, props, run, setShared, shared, spaces, theme, window } from "herdr";
 
-                                                                 
+// src/config/definitions/app.ts
+const APP_PREFIX = "orca";
+
+// src/config/definitions/product-assets.ts
+const PRODUCT_ASSET__CHEVRONS_DOWN_UP_SVG = `mods/${APP_PREFIX}-assets/chevrons-down-up.svg`;
+const PRODUCT_ASSET__CHEVRONS_UP_DOWN_SVG = `mods/${APP_PREFIX}-assets/chevrons-up-down.svg`;
+const PRODUCT_ASSET__FOLDER_PLUS_SIDEBAR_TOP_SVG = `mods/${APP_PREFIX}-assets/folder-plus--sidebar-top.svg`;
+const PRODUCT_ASSET__PLUS_SIDEBAR_TOP_SVG = `mods/${APP_PREFIX}-assets/plus--sidebar-top.svg`;
+const PRODUCT_ASSET__SEARCH_RIGHT_SIDEBAR_AGENTS_SVG = `mods/${APP_PREFIX}-assets/search--right-sidebar-agents.svg`;
+const PRODUCT_ASSET__SLIDERS_HORIZONTAL_SVG = `mods/${APP_PREFIX}-assets/sliders-horizontal.svg`;
+
+// src/config/definitions/mod-ids.ts
+const MOD__SIDEBAR_PROJECTS_ID = `${APP_PREFIX}-sidebar-projects`;
+const MOD__WORKSPACE_SETTINGS_ID = `${APP_PREFIX}-workspace-settings`;
+
+// src/config/system-settings/keyboard.ts
+const KEYBOARD__ENTER_KEY = "enter";
+const KEYBOARD__ESCAPE_KEY = "escape";
+
+// src/config/definitions/ui-ids/workspace-settings-ids.ts
+const WORKSPACE_SETTINGS__GROUP_BY_ID_PREFIX = "workspace-settings--group-by-";
+const WORKSPACE_OPTIONS__OPTION_ID_PREFIX = "workspace-options--option-";
+const WORKSPACE_SETTINGS__TOGGLE_ALL_PROJECTS_BUTTON_ID = "workspace-settings--toggle-all-projects-button";
+const WORKSPACE_SETTINGS__OPEN_OPTIONS_BUTTON_ID = "workspace-settings--open-options-button";
+const WORKSPACE_SETTINGS__ADD_PROJECT_BUTTON_ID = "workspace-settings--add-project-button";
+
+// src/config/definitions/ui-ids/left-sidebar-ids.ts
+const LEFT_SIDEBAR__SEARCH_WORKTREES_TRIGGER_ID = "left-sidebar--search-worktrees-trigger";
+
+// src/config/ui-settings/workspace-settings-layout.ts
+const WORKSPACE_SETTINGS__SEARCH_TRIGGER_HEIGHT_PX = 31.5;
+const WORKSPACE_SETTINGS__OPTION_DISABLED_OPACITY = .4;
+
+// src/declarative-ui/extensions/theme-color.ts
+function themeColor(token) {
+	return token;
+}
+
+// src/declarative-ui/extensions/icon-button.ts
+const FULL_EXTENT = "full";
+function IconButton(id, label, icon, options) {
+	const { t, active = false, disabled = false, color = themeColor(t.muted), hover = true, hoverBg = themeColor(t.hover), hoverFg = themeColor(t.foreground) } = options;
+	const base = frame(id, label, icon, options);
+	if (active) return base.bg(themeColor(t.foreground)).text_color(themeColor(t.background));
+	if (disabled) return base.text_color(themeColor(t.dim));
+	const colored = base.text_color(color);
+	if (!hover) return colored;
+	return applyHover(colored, hoverBg, hoverFg);
+}
+function frame(id, label, icon, { size = 24, w = null, h = null, radius = 6, border = null, bg = null, textSize = null, tooltip = null, disabled = false, onActivate }) {
+	const named = outline(corners(box(id, {
+		size,
+		w,
+		h
+	}).flex_none().flex().items_center().justify_center(), radius), {
+		border,
+		bg,
+		textSize
+	}).when(!disabled, (element) => element.cursor_pointer()).role("button").accessibility_label(label);
+	return (tooltip ? named.tooltip(tooltip) : named).on_click(onActivate).child(icon);
+}
+function outline(element, { border, bg, textSize }) {
+	let out = element;
+	if (border !== null) out = out.border_1().border_color(border);
+	if (bg !== null) out = out.bg(bg);
+	if (textSize !== null) out = out.text_size(textSize);
+	return out;
+}
+function box(id, { size, w, h }) {
+	const element = Button.new(id);
+	if (w === null) return element.size(size);
+	return h === FULL_EXTENT ? element.w(w).h_full() : element.w(w).h(h);
+}
+function corners(element, radius) {
+	if (radius === FULL_EXTENT) return element.rounded_full();
+	return radius === null ? element : element.rounded(radius);
+}
+function applyHover(element, bg, fg) {
+	return element.hover((style) => (bg === null ? style : style.bg(bg)).text_color(fg));
+}
+
+// src/config/definitions/herdr-commands.ts
+const HERDR__COMMAND_ID = {
+	layoutSelect: "layout.select",
+	layoutShow: "layout.show",
+	layoutHide: "layout.hide",
+	layoutResize: "layout.resize",
+	tabNew: "tab.new",
+	tabRename: "tab.rename",
+	spaceNew: "space.new",
+	spaceSelect: "space.select",
+	terminalPark: "terminal.park",
+	terminalOpen: "terminal.open",
+	terminalKeep: "terminal.keep",
+	windowMinimize: "window.minimize",
+	windowMaximize: "window.maximize",
+	windowClose: "window.close",
+	agentFocus: "agent.focus"
+};
+
+// src/services/workspace-settings/workspace-options.ts
+const SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY = "sidebar-projects.allCollapsed";
+const SIDEBAR_PROJECTS_COUNT_KEY = "sidebar-projects.count";
+const OPTIONS_KEY = "workspace.options.v1";
+const OPTIONS_DEFAULT_GROUP = "repo";
+const OPTIONS_DEFAULT_SORT = "manual";
+const OPTIONS_DEFAULTS = {
+	groupBy: OPTIONS_DEFAULT_GROUP,
+	sortBy: OPTIONS_DEFAULT_SORT,
+	projectOrderBy: OPTIONS_DEFAULT_SORT,
+	filterRepoIds: [],
+	visibleWorkspaceHostIds: null,
+	hideSleepingWorkspaces: false,
+	alwaysShowDefaultBranchWorkspace: true,
+	hideDefaultBranchWorkspace: false,
+	hideAutomationGeneratedWorkspaces: false,
+	hideCliCreatedWorkspaces: false,
+	hideWorkspacesFromOtherDevices: false,
+	hideDetachedHeadWorkspaces: false
+};
+function isOptions(value) {
+	return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+function storedOptions() {
+	try {
+		return JSON.parse(localStorage.getItem(OPTIONS_KEY) ?? "null");
+	} catch {
+		return null;
+	}
+}
+function readOptions() {
+	let saved = shared(OPTIONS_KEY);
+	if (!isOptions(saved)) saved = storedOptions();
+	return isOptions(saved) ? {
+		...OPTIONS_DEFAULTS,
+		...saved
+	} : { ...OPTIONS_DEFAULTS };
+}
+function writeOptions(patch) {
+	const next = {
+		...readOptions(),
+		...patch
+	};
+	localStorage.setItem(OPTIONS_KEY, JSON.stringify(next));
+	setShared(OPTIONS_KEY, next);
+	return next;
+}
+function migrateLegacyProjectsShared() {
+	if (shared("sidebar-projects.allCollapsed") === void 0 && shared("projects.allCollapsed") !== void 0) setShared(SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY, shared("projects.allCollapsed"));
+	if (shared("sidebar-projects.count") === void 0 && shared("projects.count") !== void 0) setShared(SIDEBAR_PROJECTS_COUNT_KEY, shared("projects.count"));
+}
+function activeFilterCount(o) {
+	let n = 0;
+	if (o.hideSleepingWorkspaces) n++;
+	if (o.hideSleepingWorkspaces && o.alwaysShowDefaultBranchWorkspace === false) n++;
+	if (o.hideDefaultBranchWorkspace) n++;
+	if (o.hideAutomationGeneratedWorkspaces) n++;
+	if (o.hideCliCreatedWorkspaces) n++;
+	if (o.hideWorkspacesFromOtherDevices) n++;
+	if (o.hideDetachedHeadWorkspaces) n++;
+	if (o.visibleWorkspaceHostIds !== null) n++;
+	n += o.filterRepoIds.length;
+	return n;
+}
+const PROJECTS_SAVED_KEY = "projects.saved.v1";
+const GIT_CACHE_KEY = "git.cache.v2";
+function readProjectChoices() {
+	try {
+		const cache = JSON.parse(localStorage.getItem(GIT_CACHE_KEY) ?? "{}") ?? {};
+		const seen = /* @__PURE__ */ new Map();
+		for (const g of Object.values(cache)) if (g?.repo) seen.set(g.repo, g.name ?? g.repo);
+		return [...seen].map(([id, label]) => ({
+			id,
+			label
+		}));
+	} catch {
+		return [];
+	}
+}
+function rememberProjectFolder(folder) {
+	let existing = [];
+	try {
+		const value = JSON.parse(localStorage.getItem(PROJECTS_SAVED_KEY) || "[]");
+		if (Array.isArray(value)) existing = value;
+	} catch {}
+	if (!existing.includes(folder)) {
+		existing.push(folder);
+		localStorage.setItem(PROJECTS_SAVED_KEY, JSON.stringify(existing));
+	}
+}
+function openWorkspaceForProjectFolder(folder) {
+	rememberProjectFolder(folder);
+	run(HERDR__COMMAND_ID.spaceNew, { folder });
+}
+async function pickAndOpenWorkspaceForProjectFolder() {
+	const folder = await pickFolder();
+	if (folder) openWorkspaceForProjectFolder(folder);
+}
+const THIS_COMPUTER_LABEL = "This computer";
+function hostChoicesOf(spaceList, machineList) {
+	const seen = /* @__PURE__ */ new Map();
+	for (const space of spaceList) seen.set(space.machine ?? null, space.machine ?? THIS_COMPUTER_LABEL);
+	for (const machine of machineList) {
+		const name = machine.name ?? null;
+		if (!seen.has(name)) seen.set(name, name ?? THIS_COMPUTER_LABEL);
+	}
+	return [...seen].map(([id, label]) => ({
+		id,
+		label
+	}));
+}
+function workspaceHostChoices() {
+	return hostChoicesOf(spaces(), machines());
+}
+function workspaceMachineCount() {
+	return machines().length;
+}
+function toggledVisibleHosts(host, allHostIds, visible) {
+	const current = visible === null ? allHostIds : visible;
+	const next = current.includes(host) ? current.filter((id) => id !== host) : [...current, host];
+	if (next.length === 0) return null;
+	return { visibleWorkspaceHostIds: next.length === allHostIds.length ? null : next };
+}
+
+// src/declarative-ui/definitions/workspace-settings/native-workspace-settings.ts
 const SETTINGS_ROW_KIND = {
 	label: "label",
 	heading: "heading",
@@ -35,7 +250,7 @@ const PAGE = {
 	projectOrder: "projectOrder"
 };
 const WORKSPACE_OPTIONS_MENU = "workspace-options";
-const SELF_MOD = MOD__ORCA_WORKSPACE_SETTINGS_ID;
+const SELF_MOD = MOD__WORKSPACE_SETTINGS_ID;
 const PICKER_MOD = "picker";
 const LEFT_SIDEBAR_ID = "left-sidebar";
 const LEFT_SIDEBAR_OPEN_PX_KEY = "left-sidebar.openPx";
@@ -49,12 +264,12 @@ const CHECK_MARK = "✓";
 const RADIO_MARK = "●";
 const HEX6 = /^#[0-9a-f]{6}$/i;
 const ICON = {
-	search: "mods/orca-assets/search--orca-right-sidebar-agents.svg",
-	chevronsUpDown: "mods/orca-assets/chevrons-up-down.svg",
-	chevronsDownUp: "mods/orca-assets/chevrons-down-up.svg",
-	slidersHorizontal: "mods/orca-assets/sliders-horizontal.svg",
-	folderPlus: "mods/orca-assets/folder-plus--orca-sidebar-top.svg",
-	plus: "mods/orca-assets/plus--orca-sidebar-top.svg"
+	search: PRODUCT_ASSET__SEARCH_RIGHT_SIDEBAR_AGENTS_SVG,
+	chevronsUpDown: PRODUCT_ASSET__CHEVRONS_UP_DOWN_SVG,
+	chevronsDownUp: PRODUCT_ASSET__CHEVRONS_DOWN_UP_SVG,
+	slidersHorizontal: PRODUCT_ASSET__SLIDERS_HORIZONTAL_SVG,
+	folderPlus: PRODUCT_ASSET__FOLDER_PLUS_SIDEBAR_TOP_SVG,
+	plus: PRODUCT_ASSET__PLUS_SIDEBAR_TOP_SVG
 };
 const COLOR = {
 	searchBg: "#f0f0f00d",
@@ -81,14 +296,14 @@ const GROUP_BY_CHOICES = [
 	["workspace-status", "Status"],
 	["repo", "Project"]
 ];
-const NON_NAV_KINDS =                 new Set([
+const NON_NAV_KINDS = /* @__PURE__ */ new Set([
 	SETTINGS_ROW_KIND.separator,
 	SETTINGS_ROW_KIND.label,
 	SETTINGS_ROW_KIND.heading,
 	SETTINGS_ROW_KIND.gap,
 	SETTINGS_ROW_KIND.groupby
 ]);
-const CHECK_KINDS =                 new Set([
+const CHECK_KINDS = /* @__PURE__ */ new Set([
 	SETTINGS_ROW_KIND.radio,
 	SETTINGS_ROW_KIND.host,
 	SETTINGS_ROW_KIND.hostAll,
@@ -144,7 +359,7 @@ function SearchWorktreesTrigger() {
 function collapseAllButton(t, allCollapsed) {
 	return IconButton(WORKSPACE_SETTINGS__TOGGLE_ALL_PROJECTS_BUTTON_ID, allCollapsed ? "Expand all projects" : "Collapse all projects", svg(allCollapsed ? ICON.chevronsUpDown : ICON.chevronsDownUp).size(12), {
 		t,
-		onActivate: () => run(allCollapsed ? "orca-sidebar-projects.expand-all" : "orca-sidebar-projects.collapse-all")
+		onActivate: () => run(allCollapsed ? `${MOD__SIDEBAR_PROJECTS_ID}.expand-all` : `${MOD__SIDEBAR_PROJECTS_ID}.collapse-all`)
 	});
 }
 function badge(t, filters) {
@@ -434,7 +649,7 @@ var Nav = class extends View {
 	}
 	act(row, cx) {
 		if (row.kind === SETTINGS_ROW_KIND.action) {
-			run(`orca-sidebar-projects.${row.command}`);
+			run(`${MOD__SIDEBAR_PROJECTS_ID}.${row.command}`);
 			closeOverlay(props()?.overlay);
 			return;
 		}

@@ -1,27 +1,834 @@
-import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "./keyboard.js";
-import { directory } from "./directory-listing.js";
-import { customizeApps, openInApps, openWithApp } from "./open-in-apps.js";
-import { HERDR__COMMAND_ID } from "./herdr-commands.js";
-import { MOD__ORCA_CONFIRM_ID, MOD__ORCA_FILES_ID } from "./mod-ids.js";
-import { FILES__AUTOSAVE_DELAY_MS, FILES__LIST_ENTRIES_PER_FOLDER_COUNT, FILES__LIST_ENTRIES_TOTAL_COUNT, FILES__MAX_LISTED_PATH_COUNT, FILES__MAX_NAME_QUERY_CHARACTER_COUNT, FILES__MAX_PREVIEW_CHARACTER_COUNT, FILES__MAX_TREE_DEPTH_COUNT, FILES__REFRESH_INTERVAL_MS, FILES__SEARCH_DEBOUNCE_MS } from "./files-policy.js";
-import { copyText, reveal } from "./clip.js";
-import { deleteTarget } from "./delete-target.js";
-import { mutateFile } from "./file-mutation.js";
-import { queueSave } from "./save-queue.js";
-import { canEditPath, writeEditorFile } from "./editor-path.js";
-import { resolveTreeKey } from "./tree-nav.js";
-import { searchResults, splitGlobs } from "./text-search.js";
-import { copyFileToClipboard, listWorkspacePaths, readGitDecorations, searchWorkspaceText } from "./workspace-files.js";
-import { rightSidebarFrame } from "./right-sidebar-motion.js";
-import { FILE_EXPLORER__CONFIRM_DELETE_DIALOG_HEIGHT_PX, FILE_EXPLORER__CONFIRM_DELETE_DIALOG_WIDTH_PX, FILE_EXPLORER__ENTRY_MENU_POPUP_WIDTH_PX, FILE_EXPLORER__MENU_TEXT_SIZE_PX, FILE_EXPLORER__MORE_POPUP_HEIGHT_WITHOUT_GIT_PX, FILE_EXPLORER__MORE_POPUP_HEIGHT_WITH_GIT_PX, FILE_EXPLORER__MORE_POPUP_WIDTH_PX, FILE_EXPLORER__OPEN_IN_POPUP_GAP_PX, FILE_EXPLORER__OPEN_IN_POPUP_VIEWPORT_MARGIN_PX, FILE_EXPLORER__OPEN_IN_POPUP_WIDTH_PX, FILE_EXPLORER__PREVIEW_FONT_SIZE_PX, FILE_EXPLORER__PROMPT_ACTIONS_GAP_PX, FILE_EXPLORER__PROMPT_BUTTON_HEIGHT_PX, FILE_EXPLORER__PROMPT_BUTTON_HOVER_OPACITY, FILE_EXPLORER__PROMPT_BUTTON_PADDING_X_PX, FILE_EXPLORER__PROMPT_BUTTON_RADIUS_PX, FILE_EXPLORER__PROMPT_BUTTON_TEXT_SIZE_PX, FILE_EXPLORER__PROMPT_DETAIL_TEXT_SIZE_PX, FILE_EXPLORER__PROMPT_ERROR_TEXT_SIZE_PX, FILE_EXPLORER__PROMPT_GAP_PX, FILE_EXPLORER__PROMPT_HINT_TEXT_SIZE_PX, FILE_EXPLORER__PROMPT_INPUT_HEIGHT_PX, FILE_EXPLORER__PROMPT_INPUT_PADDING_X_PX, FILE_EXPLORER__PROMPT_INPUT_RADIUS_PX, FILE_EXPLORER__PROMPT_INPUT_TEXT_SIZE_PX, FILE_EXPLORER__PROMPT_PADDING_PX, FILE_EXPLORER__PROMPT_TEXT_SIZE_PX, FILE_EXPLORER__PROMPT_TITLE_TEXT_SIZE_PX } from "./file-explorer-layout.js";
-import { SPINNER__PERIOD_MS } from "./ui-settings.js";
-import { FILES__BACK_BUTTON_ID, FILES__COLLAPSE_ALL_BUTTON_ID, FILES__CONTENT_SEARCH_BUTTON_ID, FILES__CONTEXT_MENU_ITEM_ID_PREFIX, FILES__EXPLORER_ID, FILES__FILTERS_PANEL_ID, FILES__FILTERS_TOGGLE_BUTTON_ID, FILES__MENU_ID, FILES__MORE_ACTION_ID_PREFIX, FILES__MORE_BUTTON_ID, FILES__MORE_FILTER_TOGGLE_ID_PREFIX, FILES__MORE_MENU_ID, FILES__NAME_SEARCH_BUTTON_ID, FILES__OPEN_IN_APP_ITEM_ID_PREFIX, FILES__OPEN_IN_MENU_ID, FILES__PROMPT_CANCEL_BUTTON_ID, FILES__PROMPT_ID, FILES__PROMPT_SAVE_BUTTON_ID, FILES__QUERY_PANEL_ID, FILES__REFRESH_BUTTON_ID, FILES__SEARCH_CLEAR_BUTTON_ID_PREFIX, FILES__SEARCH_EXCLUDE_FIELD_ID, FILES__SEARCH_FILE_RESULT_ID_PREFIX, FILES__SEARCH_INCLUDE_FIELD_ID, FILES__SEARCH_MATCH_RESULT_ID_PREFIX, FILES__SEARCH_SUMMARY_ID, FILES__TOOLBAR_ID, FILES__TREE_LIST_ID, FILES__TREE_PANEL_ID, FILES__TREE_ROW_ID_PREFIX } from "./files-ids.js";
-import { themeColor } from "./theme-color.js";
+import { appHome, closeOverlay, exec, layout, nextCommand, openOverlay, props, readTextFile, run, setShared, settings, shared, spaces, theme, watchFolder, window, writeTextFile } from "herdr";
 import { View, div, svg } from "gpui-kit";
 import { Editor, EditorState, Input, InputState, Scrollbar, VirtualListScrollHandle, h_flex, v_flex, v_virtual_list } from "gpui-base";
-import { closeOverlay, exec, nextCommand, openOverlay, props, readTextFile, run, setShared, settings, shared, spaces, theme, watchFolder, window, writeTextFile } from "herdr";
 
-                                                       
+// src/config/definitions/app.ts
+const APP_PREFIX = "orca";
+
+// src/config/definitions/product-assets.ts
+const PRODUCT_ASSET__CHEVRON_DOWN_FILES_SVG = `mods/${APP_PREFIX}-assets/chevron-down--files.svg`;
+const PRODUCT_ASSET__CHEVRON_RIGHT_AGENT_SETTINGS_SVG = `mods/${APP_PREFIX}-assets/chevron-right--agent-settings.svg`;
+const PRODUCT_ASSET__CIRCLE_SLASH_SVG = `mods/${APP_PREFIX}-assets/circle-slash.svg`;
+const PRODUCT_ASSET__ELLIPSIS_FILES_SVG = `mods/${APP_PREFIX}-assets/ellipsis--files.svg`;
+const PRODUCT_ASSET__EYE_CHANGES_SVG = `mods/${APP_PREFIX}-assets/eye--changes.svg`;
+const PRODUCT_ASSET__FILE_BRACES_SVG = `mods/${APP_PREFIX}-assets/file-braces.svg`;
+const PRODUCT_ASSET__FILE_TEXT_FILES_SVG = `mods/${APP_PREFIX}-assets/file-text--files.svg`;
+const PRODUCT_ASSET__FILES_FILES_SVG = `mods/${APP_PREFIX}-assets/files--files.svg`;
+const PRODUCT_ASSET__FOLDER_FILES_SVG = `mods/${APP_PREFIX}-assets/folder--files.svg`;
+const PRODUCT_ASSET__FOLDER_PLUS_FILES_SVG = `mods/${APP_PREFIX}-assets/folder-plus--files.svg`;
+const PRODUCT_ASSET__LIST_COLLAPSE_SVG = `mods/${APP_PREFIX}-assets/list-collapse.svg`;
+const PRODUCT_ASSET__LIST_FILTER_SVG = `mods/${APP_PREFIX}-assets/list-filter.svg`;
+const PRODUCT_ASSET__LOADER_CIRCLE_SVG = `mods/${APP_PREFIX}-assets/loader-circle.svg`;
+const PRODUCT_ASSET__PENCIL_FILES_SVG = `mods/${APP_PREFIX}-assets/pencil--files.svg`;
+const PRODUCT_ASSET__PLUS_CHANGES_SVG = `mods/${APP_PREFIX}-assets/plus--changes.svg`;
+const PRODUCT_ASSET__REFRESH_CW_SVG = `mods/${APP_PREFIX}-assets/refresh-cw.svg`;
+const PRODUCT_ASSET__SQUARE_PEN_FILES_SVG = `mods/${APP_PREFIX}-assets/square-pen--files.svg`;
+const PRODUCT_ASSET__X_FILES_SVG = `mods/${APP_PREFIX}-assets/x--files.svg`;
+const PRODUCT_ASSET_SOURCE__FILES__CHEVRON_DOWN_SVG = `mods/${APP_PREFIX}-files/chevron-down.svg`;
+const PRODUCT_ASSET_SOURCE__FILES__CHEVRON_RIGHT_SVG = `mods/${APP_PREFIX}-files/chevron-right.svg`;
+const PRODUCT_ASSET_SOURCE__FILES__ELLIPSIS_SVG = `mods/${APP_PREFIX}-files/ellipsis.svg`;
+const PRODUCT_ASSET_SOURCE__FILES__EYE_SVG = `mods/${APP_PREFIX}-files/eye.svg`;
+const PRODUCT_ASSET_SOURCE__FILES__FILE_JSON_SVG = `mods/${APP_PREFIX}-files/file-json.svg`;
+const PRODUCT_ASSET_SOURCE__FILES__FILE_TEXT_SVG = `mods/${APP_PREFIX}-files/file-text.svg`;
+const PRODUCT_ASSET_SOURCE__FILES__FILES_SVG = `mods/${APP_PREFIX}-files/files.svg`;
+const PRODUCT_ASSET_SOURCE__FILES__FOLDER_PLUS_SVG = `mods/${APP_PREFIX}-files/folder-plus.svg`;
+const PRODUCT_ASSET_SOURCE__FILES__FOLDER_SVG = `mods/${APP_PREFIX}-files/folder.svg`;
+const PRODUCT_ASSET_SOURCE__FILES__PENCIL_SVG = `mods/${APP_PREFIX}-files/pencil.svg`;
+const PRODUCT_ASSET_SOURCE__FILES__PLUS_SVG = `mods/${APP_PREFIX}-files/plus.svg`;
+const PRODUCT_ASSET_SOURCE__FILES__SQUARE_PEN_SVG = `mods/${APP_PREFIX}-files/square-pen.svg`;
+const PRODUCT_ASSET_SOURCE__FILES__X_SVG = `mods/${APP_PREFIX}-files/x.svg`;
+const PRODUCT_ASSET_PREFIX__ASSETS = `mods/${APP_PREFIX}-assets/`;
+const PRODUCT_ASSET_PREFIX__FILES = `mods/${APP_PREFIX}-files/`;
+
+// src/config/system-settings/keyboard.ts
+const KEYBOARD__ENTER_KEY = "enter";
+const KEYBOARD__ESCAPE_KEY = "escape";
+
+// src/config/system-settings/files-policy.ts
+const FILES__LIST_ENTRIES_TOTAL_COUNT = 5e3;
+const FILES__DIRECTORY_BATCH_ARGUMENT_MAX_CHARACTERS = 12e3;
+const FILES__DIRECTORY_BATCH_RESPONSE_TARGET_BYTES = 512e3;
+const FILES__REFRESH_INTERVAL_MS = 1e4;
+const FILES__MAX_LISTED_PATH_COUNT = 20001;
+const FILES__MAX_NAME_QUERY_CHARACTER_COUNT = 2048;
+const FILES__MAX_PREVIEW_CHARACTER_COUNT = 4e5;
+
+// src/services/files/directory-listing.ts
+const FOLDER_ERROR = "Cannot list this folder";
+const ENTRY_LIMIT = 500 + 1;
+const SHELL_LIST = `
+size=0
+for folder do
+  if [ ! -d "$folder" ]; then
+    printf 'error\\0'
+    continue
+  fi
+  n=0
+  for p in "$folder"/* "$folder"/.[!.]* "$folder"/..?*; do
+    [ -e "$p" ] || [ -L "$p" ] || continue
+    name=\${p##*/}
+    [ "$name" = .git ] && continue
+    if [ -d "$p" ]; then kind=d; elif [ -L "$p" ]; then kind=l; else kind=f; fi
+    printf '%s\\0%s\\0' "$kind" "$name"
+    size=$((size + 4 * \${#name} + 3))
+    n=$((n + 1))
+    [ "$n" -lt ${ENTRY_LIMIT} ] || break
+  done
+  printf 'end\\0'
+  [ "$size" -lt ${FILES__DIRECTORY_BATCH_RESPONSE_TARGET_BYTES} ] || break
+done
+`;
+const POWERSHELL_LIST = `
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+& {
+  $results = [Collections.Generic.List[object]]::new()
+  $size = 0
+  foreach ($folder in $args) {
+    try {
+      $entries = @(Get-ChildItem -LiteralPath $folder -Force -ErrorAction Stop |
+        Where-Object Name -ne '.git' | Select-Object -First ${ENTRY_LIMIT} | ForEach-Object {
+          @{ name=$_.Name; dir=($_.PSIsContainer -and (-not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -or -not $_.LinkType -or ($_.Target -and [IO.Directory]::Exists(([IO.Path]::Combine([IO.Path]::GetDirectoryName($_.FullName), $_.Target[0])))))); link=($_.LinkType -ne $null) }
+        })
+      $results.Add($entries)
+      foreach ($entry in $entries) { $size += 6 * $entry.name.Length + 50 }
+    } catch {
+      $results.Add($_.Exception.Message)
+      $size += 6 * $_.Exception.Message.Length
+    }
+    if ($size -ge ${FILES__DIRECTORY_BATCH_RESPONSE_TARGET_BYTES}) { break }
+  }
+  ConvertTo-Json -InputObject $results.ToArray() -Depth 4 -Compress
+}`;
+function parseShellListings(stdout) {
+	const results = [];
+	let entries = [];
+	const fields = stdout.split("\0");
+	for (let i = 0; i < fields.length - 1; i++) {
+		const kind = fields[i];
+		if (kind === "end" || kind === "error") {
+			results.push(kind === "end" ? entries : /* @__PURE__ */ new Error(FOLDER_ERROR));
+			entries = [];
+		} else if ((kind === "d" || kind === "l" || kind === "f") && i + 1 < fields.length - 1) entries.push({
+			name: fields[++i],
+			dir: kind === "d",
+			link: kind === "l"
+		});
+		else throw new Error(FOLDER_ERROR);
+	}
+	return results;
+}
+async function windowsListings(paths, on) {
+	const folders = paths.map((path) => `'${path.replace(/['‘’‚‛]/g, "$&$&")}'`).join(" ");
+	const result = await exec("powershell", [
+		"-NoProfile",
+		"-Command",
+		`${POWERSHELL_LIST} ${folders}`
+	], { on });
+	if (result.code !== 0) throw new Error(result.stderr || FOLDER_ERROR);
+	const listings = JSON.parse(result.stdout);
+	if (!Array.isArray(listings)) throw new Error(FOLDER_ERROR);
+	return listings.map((listing) => {
+		if (typeof listing === "string") return new Error(listing);
+		if (!Array.isArray(listing) || !listing.every(isWindowsFileEntry)) throw new Error(FOLDER_ERROR);
+		return listing;
+	});
+}
+function isWindowsFileEntry(entry) {
+	return typeof entry === "object" && entry !== null && "name" in entry && typeof entry.name === "string" && "dir" in entry && typeof entry.dir === "boolean" && "link" in entry && typeof entry.link === "boolean";
+}
+function directoryBatch(paths, offset) {
+	let length = 0;
+	let end = offset;
+	for (; end < paths.length; end++) {
+		length += paths[end].length + 3;
+		if (end > offset && length > 12e3) break;
+	}
+	return paths.slice(offset, end);
+}
+async function* listDirectories(paths, on) {
+	let windows = !on && window()?.platform === "windows";
+	for (let offset = 0; offset < paths.length;) {
+		const batch = directoryBatch(paths, offset);
+		let listings;
+		if (windows) listings = await windowsListings(batch, on);
+		else try {
+			const result = await exec("sh", [
+				"-c",
+				SHELL_LIST,
+				"files",
+				...batch
+			], { on });
+			if (result.code !== 0) throw new Error(result.stderr || FOLDER_ERROR);
+			listings = parseShellListings(result.stdout);
+		} catch (error) {
+			if (!on || !String(error).includes("cannot start sh: program not found")) throw error;
+			windows = true;
+			continue;
+		}
+		if (!listings.length || listings.length > batch.length) throw new Error(FOLDER_ERROR);
+		yield* listings;
+		offset += listings.length;
+	}
+}
+
+// src/services/files/open-in-apps.ts
+function isOpenApp(value) {
+	if (!value || typeof value !== "object") return false;
+	return "label" in value && typeof value.label === "string" && "app" in value && typeof value.app === "string";
+}
+const platform = () => typeof window === "function" ? window()?.platform ?? null : null;
+const openInFile = () => `${appHome()}/open-in-apps.json`;
+const OPEN_WITH = "ObjC.import(\"AppKit\"); function run(argv) { const a = $.NSWorkspace.sharedWorkspace.URLsForApplicationsToOpenURL($.NSURL.fileURLWithPath(argv[0])), out = []; for (let i = 0; i < a.count; i++) out.push(ObjC.unwrap(a.objectAtIndex(i).path)); return out.join(\"\n\"); }";
+async function systemApps(full) {
+	if (platform() !== "macos") return [];
+	return ((await exec("osascript", [
+		"-l",
+		"JavaScript",
+		"-e",
+		OPEN_WITH,
+		full
+	]).catch(() => null))?.stdout ?? "").split("\n").filter(Boolean).map((app) => ({
+		label: app.replace(/^.*\//, "").replace(/\.app$/, ""),
+		app
+	}));
+}
+async function openInApps(full) {
+	try {
+		const list = JSON.parse(await readTextFile(openInFile()) ?? "");
+		if (Array.isArray(list) && list.length) return list.filter(isOpenApp);
+	} catch {}
+	return systemApps(full);
+}
+async function customizeApps(apps) {
+	if (apps.length && await readTextFile(openInFile()).then(() => false, () => true)) await writeTextFile(openInFile(), JSON.stringify(apps.map(({ label, app }) => ({
+		label,
+		app
+	})), null, 2) + "\n", null);
+	exec("open", ["-t", openInFile()]).catch(() => {});
+}
+const openWithApp = (app, path) => exec("open", [
+	"-a",
+	app,
+	path
+]).catch(() => {});
+
+// src/config/definitions/herdr-commands.ts
+const HERDR__COMMAND_ID = {
+	layoutSelect: "layout.select",
+	layoutShow: "layout.show",
+	layoutHide: "layout.hide",
+	layoutResize: "layout.resize",
+	tabNew: "tab.new",
+	tabRename: "tab.rename",
+	spaceNew: "space.new",
+	spaceSelect: "space.select",
+	terminalPark: "terminal.park",
+	terminalOpen: "terminal.open",
+	terminalKeep: "terminal.keep",
+	windowMinimize: "window.minimize",
+	windowMaximize: "window.maximize",
+	windowClose: "window.close",
+	agentFocus: "agent.focus"
+};
+
+// src/config/definitions/mod-ids.ts
+const MOD__CONFIRM_ID = `${APP_PREFIX}-confirm`;
+const MOD__FILES_ID = `${APP_PREFIX}-files`;
+
+// src/services/desktop/clip.ts
+const SHELL = "sh";
+const SHELL_SCRIPT_FLAG = "-c";
+const COPY_LABEL = "copy";
+const REVEAL_LABEL = "reveal";
+const REVEAL_DIRECTORY_FLAG = "1";
+const REVEAL_FILE_FLAG = "0";
+const PARENT_DIRECTORY = /\/[^/]*$/;
+const COPY_SCRIPT = "if command -v wl-copy >/dev/null 2>&1; then printf %s \"$1\" | wl-copy -n >/dev/null 2>&1; elif command -v xclip >/dev/null 2>&1; then printf %s \"$1\" | xclip -selection clipboard >/dev/null 2>&1; elif command -v pbcopy >/dev/null 2>&1; then printf %s \"$1\" | pbcopy >/dev/null 2>&1; elif command -v powershell.exe >/dev/null 2>&1; then printf %s \"$1\" | powershell.exe -NoProfile -Command \"$input | Set-Clipboard\" >/dev/null 2>&1; fi";
+const REVEAL_SCRIPT = "if [ \"$(uname)\" = Darwin ]; then if [ \"$2\" = 1 ]; then open \"$1\"; else open -R \"$1\"; fi; elif command -v xdg-open >/dev/null 2>&1; then xdg-open \"$3\"; elif command -v explorer.exe >/dev/null 2>&1; then explorer.exe \"$3\"; fi >/dev/null 2>&1 &";
+function copyText(value, cx) {
+	const text = typeof value === "string" ? value : String(value ?? "");
+	if (!text) return;
+	try {
+		if (typeof cx?.write_to_clipboard === "function") {
+			cx.write_to_clipboard(text);
+			return;
+		}
+	} catch {}
+	try {
+		const writer = Reflect.get(globalThis, "__clipboard_write_text");
+		if (typeof writer === "function") {
+			writer.call(globalThis, text);
+			return;
+		}
+	} catch {}
+	exec(SHELL, [
+		SHELL_SCRIPT_FLAG,
+		COPY_SCRIPT,
+		COPY_LABEL,
+		text
+	]).catch(() => {});
+}
+function reveal(path, isDir = false) {
+	const dir = isDir ? path : path.replace(PARENT_DIRECTORY, "") || path;
+	exec(SHELL, [
+		SHELL_SCRIPT_FLAG,
+		REVEAL_SCRIPT,
+		REVEAL_LABEL,
+		path,
+		isDir ? REVEAL_DIRECTORY_FLAG : REVEAL_FILE_FLAG,
+		dir
+	]).catch(() => {});
+}
+
+// src/services/files/workspace-path.ts
+const sameWorkspace = (target, current) => JSON.stringify({
+	cwd: target.cwd,
+	on: target.on,
+	space: target.space
+}) === JSON.stringify(current);
+const hasUnsafePart = (relative) => relative.split("/").some((part) => !part || part === "." || part === "..");
+
+// src/services/files/delete-target.ts
+function relativeTarget(target, current) {
+	if (!target?.cwd || !target.space || !target.path || !sameWorkspace(target, current)) throw new Error("Workspace or host changed; deletion was cancelled.");
+	const root = target.cwd.replace(/\/+$/, ""), prefix = root ? `${root}/` : "/";
+	const relative = target.path.startsWith(prefix) ? target.path.slice(prefix.length) : "";
+	if (!relative || hasUnsafePart(relative)) throw new Error("Invalid deletion target.");
+	return {
+		root,
+		relative
+	};
+}
+async function deleteTarget(target, current, exec) {
+	const { root, relative } = relativeTarget(target, current);
+	const result = await exec("sh", [
+		"-c",
+		`
+dir=$1; rest=$2
+if [ -L "$dir" ] || [ ! -d "$dir" ]; then echo 'Unsafe or missing workspace root' >&2; exit 1; fi
+while case "$rest" in */*) true;; *) false;; esac; do
+  part=\${rest%%/*}; rest=\${rest#*/}; dir="$dir/$part"
+  if [ -L "$dir" ] || [ ! -d "$dir" ]; then echo 'Unsafe or missing parent directory' >&2; exit 1; fi
+done
+if [ ! -e "$dir/$rest" ] && [ ! -L "$dir/$rest" ]; then echo 'Target no longer exists' >&2; exit 1; fi
+rm -r -- "$dir/$rest"
+`,
+		"delete",
+		root || "/",
+		relative
+	], { on: target?.on });
+	if (result.code !== 0) throw new Error((result.stderr || result.stdout || "Delete failed").trim());
+}
+
+// src/services/files/file-mutation.ts
+const MODES = [
+	"touch",
+	"mkdir",
+	"mv",
+	"duplicate"
+];
+const FILE_ACTION_SCRIPT = `
+dir=$1; rest=$2; mode=$3; name=$4; source=$5; stem=$6; ext=$7
+if [ -L "$dir" ] || [ ! -d "$dir" ]; then echo 'Unsafe or missing workspace root' >&2; exit 1; fi
+while [ -n "$rest" ]; do
+  case "$rest" in */*) part=\${rest%%/*}; rest=\${rest#*/};; *) part=$rest; rest=;; esac
+  dir="$dir/$part"
+  if [ -L "$dir" ] || [ ! -d "$dir" ]; then echo 'Unsafe or missing parent directory' >&2; exit 1; fi
+done
+if [ "$mode" = duplicate ]; then
+  if [ -L "$source" ] || [ ! -f "$source" ]; then echo 'Source is missing or is not a regular file' >&2; exit 1; fi
+  dest="$dir/$stem copy$ext"; n=2
+  while [ -e "$dest" ] || [ -L "$dest" ]; do dest="$dir/$stem copy $n$ext"; n=$((n + 1)); done
+  (
+    umask 077; set -C; set -e
+    exec 3> "$dest"
+    cat "$source" >&3
+    permissions=$(stat -f '%Lp' "$source" 2>/dev/null) || permissions=$(stat -c '%a' "$source")
+    case "$permissions" in ''|*[!0-7]*) echo 'Cannot read source permissions' >&2; exit 1;; esac
+    while [ \${#permissions} -gt 3 ]; do permissions=\${permissions#?}; done
+    chmod "$permissions" /dev/fd/3
+  ) || { echo "Copy failed; an incomplete file may remain at $dest" >&2; exit 1; }
+  exit 0
+fi
+dest="$dir/$name"
+if [ -e "$dest" ] || [ -L "$dest" ]; then echo 'Destination already exists' >&2; exit 1; fi
+case "$mode" in
+  touch) (set -C; : > "$dest") ;;
+  mkdir) mkdir -- "$dest" ;;
+  mv)
+    if [ -L "$source" ] || [ ! -e "$source" ]; then echo 'Source is missing or is a symbolic link' >&2; exit 1; fi
+    mv -n -- "$source" "$dest" || exit 1
+    if [ -e "$source" ] || [ -L "$source" ]; then echo 'Destination already exists or rename failed' >&2; exit 1; fi ;;
+esac
+`;
+const isSingleName = (name) => Boolean(name) && Boolean(name.trim()) && name !== "." && name !== ".." && !/[/\\\0]/.test(name);
+function validateRequest(target, current, name) {
+	if (!target?.cwd || !target.space || !sameWorkspace(target, current)) throw new Error("Workspace or host changed; action was cancelled.");
+	if (!isSingleName(name)) throw new Error("Enter a single valid file name.");
+	if (!MODES.includes(target.mode)) throw new Error("Invalid action.");
+}
+function relativeFolder(parent, root, prefix, cwd) {
+	if (parent === root || cwd === "/" && parent === "/") return "";
+	return parent.startsWith(prefix) ? parent.slice(prefix.length) : null;
+}
+function assertSource(target, prefix, name) {
+	const { full } = target;
+	if (!full.startsWith(prefix) || !full.slice(prefix.length) || full.endsWith("/")) throw new Error("Invalid source.");
+	if (target.mode === "duplicate" && full.slice(full.lastIndexOf("/") + 1) !== name) throw new Error("Invalid source name.");
+}
+function resolvePaths(target, name) {
+	const root = target.cwd.replace(/\/+$/, ""), prefix = root ? `${root}/` : "/";
+	const hasSource = target.mode === "mv" || target.mode === "duplicate";
+	const relative = relativeFolder(hasSource ? target.full.replace(/\/[^/]*$/, "") : target.full, root, prefix, target.cwd);
+	if (relative === null || relative && hasUnsafePart(relative)) throw new Error("Invalid target folder.");
+	if (hasSource) assertSource(target, prefix, name);
+	return {
+		root,
+		relative
+	};
+}
+async function mutateFile(target, current, name, exec) {
+	validateRequest(target, current, name);
+	const { root, relative } = resolvePaths(target, name);
+	const dot = name.lastIndexOf("."), stem = dot > 0 ? name.slice(0, dot) : name, ext = dot > 0 ? name.slice(dot) : "";
+	const result = await exec("sh", [
+		"-c",
+		FILE_ACTION_SCRIPT,
+		"file-action",
+		root || "/",
+		relative,
+		target.mode,
+		name,
+		target.full,
+		stem,
+		ext
+	], { on: target.on });
+	if (result.code !== 0) throw new Error((result.stderr || result.stdout || "File operation failed").trim());
+}
+
+// src/services/files/save-queue.ts
+function queueSave(doc, text, write) {
+	const task = (doc.queue ?? Promise.resolve()).then(async () => {
+		if (doc.failure) throw doc.failure;
+		if (text === doc.disk) return;
+		try {
+			await write(doc.full, text, doc.disk);
+			doc.disk = text;
+		} catch (e) {
+			doc.failure = e;
+			throw e;
+		}
+	});
+	doc.queue = task.catch(() => void 0);
+	return task;
+}
+
+// src/services/files/editor-path.ts
+async function canEditPath(root, full, exec) {
+	if (typeof root !== "string" || typeof full !== "string" || !root.startsWith("/") || !full.startsWith("/")) return false;
+	const base = root.replace(/\/+$/, "") || "/", prefix = base === "/" ? "/" : `${base}/`;
+	if (!full.startsWith(prefix)) return false;
+	const relative = full.slice(prefix.length);
+	if (!relative || relative.split("/").some((part) => !part || part === "." || part === "..")) return false;
+	const script = `
+dir=$1; rest=$2
+if [ -L "$dir" ] || [ ! -d "$dir" ]; then exit 1; fi
+while case "$rest" in */*) true;; *) false;; esac; do
+  part=\${rest%%/*}; rest=\${rest#*/}; dir="$dir/$part"
+  if [ -L "$dir" ] || [ ! -d "$dir" ]; then exit 1; fi
+done
+file="$dir/$rest"
+[ ! -L "$file" ] && [ -f "$file" ]
+`;
+	try {
+		return (await exec("sh", [
+			"-c",
+			script,
+			"editor-path",
+			base,
+			relative
+		])).code === 0;
+	} catch {
+		return false;
+	}
+}
+async function writeEditorFile(doc, text, expected, exec, write) {
+	if (!await canEditPath(doc.root, doc.full, exec)) throw new Error("File path is outside the workspace, changed, or contains a symbolic link.");
+	return write(doc.full, text, expected);
+}
+
+// src/composables/file-explorer/tree-nav.ts
+const PAGE_DIVISOR = 10;
+const move = (index) => ({
+	type: "move",
+	index
+});
+const MOVES = {
+	arrowdown: (current, total) => Math.min(total - 1, current + 1),
+	arrowup: (current) => Math.max(0, current - 1),
+	home: () => 0,
+	end: (_current, total) => total - 1,
+	pagedown: (current, total, page) => Math.min(total - 1, current + page),
+	pageup: (current, _total, page) => Math.max(0, current - page)
+};
+const FIRST_ROW_KEYS = [
+	"arrowdown",
+	"end",
+	"pagedown"
+];
+const LAST_ROW_KEYS = [
+	"arrowup",
+	"home",
+	"pageup"
+];
+function fromNoSelection(key, total) {
+	if (FIRST_ROW_KEYS.includes(key)) return move(0);
+	if (LAST_ROW_KEYS.includes(key)) return move(total - 1);
+	return { type: "unhandled" };
+}
+function arrowRight(rows, current, row) {
+	if (!row.dir) return move(current);
+	if (!row.open) return {
+		type: "expand",
+		index: current,
+		path: row.path
+	};
+	const child = rows[current + 1];
+	const deeper = child !== void 0 && child.depth !== void 0 && row.depth !== void 0 && child.depth > row.depth;
+	return move(deeper ? current + 1 : current);
+}
+function arrowLeft(rows, current, row) {
+	if (row.dir && row.open) return {
+		type: "collapse",
+		index: current,
+		path: row.path
+	};
+	return move(parentIndex(rows, current) ?? current);
+}
+function resolveTreeKey(key, current, rows) {
+	const total = rows.length;
+	if (!total) return { type: "none" };
+	if (current === null || current === void 0) return fromNoSelection(key, total);
+	const row = rows[current];
+	if (!row) return { type: "none" };
+	if (Object.hasOwn(MOVES, key)) return move(MOVES[key](current, total, Math.max(1, Math.floor(total / PAGE_DIVISOR))));
+	if (key === "arrowright") return arrowRight(rows, current, row);
+	if (key === "arrowleft") return arrowLeft(rows, current, row);
+	return { type: "unhandled" };
+}
+function parentIndex(rows, index) {
+	const row = rows[index];
+	if (!row) return null;
+	const depth = row.depth;
+	for (let i = index - 1; i >= 0; i--) {
+		const candidate = rows[i].depth;
+		if (candidate !== void 0 && depth !== void 0 && candidate < depth) return i;
+	}
+	return null;
+}
+
+// src/services/files/text-search.ts
+function splitGlobs(text) {
+	const globs = [];
+	let pattern = "", braces = 0;
+	for (let i = 0; i < text.length; i++) {
+		const ch = text[i];
+		if (ch === "\\") {
+			pattern += text.slice(i, i + 2);
+			i++;
+		} else if (ch === "[") {
+			const start = i;
+			const first = i + ("!^".includes(text[i + 1]) ? 2 : 1);
+			const end = text.indexOf("]", first + 1);
+			i = end < 0 ? text.length - 1 : end;
+			pattern += text.slice(start, i + 1);
+		} else if (ch === "," && !braces) {
+			if (pattern.trim()) globs.push(pattern.trim());
+			pattern = "";
+		} else {
+			if (ch === "{") braces++;
+			if (ch === "}") braces = Math.max(0, braces - 1);
+			pattern += ch;
+		}
+	}
+	if (pattern.trim()) globs.push(pattern.trim());
+	return globs;
+}
+function searchResults(stdout) {
+	const groups = /* @__PURE__ */ new Map();
+	let totalMatches = 0;
+	for (let start = 0; start < stdout.length;) {
+		const separator = stdout.indexOf("\0", start);
+		if (separator < 0) break;
+		const file = stdout.slice(start, separator).replace(/^\.[\\/]/, "");
+		const newline = stdout.indexOf("\n", separator + 1);
+		const end = newline < 0 ? stdout.length : newline;
+		const match = /^(\d+):(\d+):(.*)$/s.exec(stdout.slice(separator + 1, end));
+		start = end + 1;
+		if (!file || !match) continue;
+		totalMatches += 1;
+		if (totalMatches > 200) continue;
+		let group = groups.get(file);
+		if (!group) {
+			group = {
+				path: file,
+				matches: []
+			};
+			groups.set(file, group);
+		}
+		group.matches.push({
+			line: Number(match[1]),
+			column: Number(match[2]),
+			text: match[3].trim()
+		});
+	}
+	const files = [...groups.values()];
+	return {
+		totalMatches,
+		fileCount: files.length,
+		files,
+		truncated: totalMatches > 200
+	};
+}
+
+// src/services/source-control/git-options.ts
+const NO_OPTIONAL_LOCKS = "--no-optional-locks";
+const GIT_READ_CONFIG = [
+	"-c",
+	"core.fsmonitor=false",
+	"-c",
+	"diff.autoRefreshIndex=false"
+];
+const GIT_READ_OPTIONS = [NO_OPTIONAL_LOCKS, ...GIT_READ_CONFIG];
+const GIT_OPTIONS = [
+	NO_OPTIONAL_LOCKS,
+	"--literal-pathspecs",
+	...GIT_READ_CONFIG
+];
+
+// src/services/source-control/git-status.ts
+const RANK = {
+	D: 5,
+	M: 4,
+	A: 3,
+	U: 3,
+	R: 2,
+	C: 1
+};
+function trackedStatusCode(xy) {
+	let best = "M", rank = 0;
+	for (const char of xy) {
+		if (char === " " || char === ".") continue;
+		const letter = "DMARC".includes(char) ? char : "M";
+		if (RANK[letter] > rank) {
+			best = letter;
+			rank = RANK[letter];
+		}
+	}
+	return best;
+}
+function folderStatuses(statusCodes) {
+	const folders = {};
+	for (const [path, letter] of Object.entries(statusCodes)) {
+		if (letter === "!" || letter === "D") continue;
+		let folder = "";
+		for (const name of path.split("/").slice(0, -1)) {
+			folder = folder ? `${folder}/${name}` : name;
+			const current = folders[folder];
+			if (!current || RANK[letter] > (RANK[current] ?? 1)) folders[folder] = letter;
+		}
+	}
+	return folders;
+}
+function parseStatus(stdout, base, root, limit) {
+	const statusCodes = {}, ignored = /* @__PURE__ */ new Set();
+	const fields = stdout.split("\0").filter(Boolean);
+	for (let i = 0; i < fields.length && i < limit; i++) {
+		const entry = fields[i], xy = entry.slice(0, 2);
+		const absolute = `${base}/${entry.slice(3).replace(/\/$/, "")}`;
+		if (!absolute.startsWith(root + "/")) continue;
+		const path = absolute.slice(root.length + 1);
+		if (xy === "!!") {
+			statusCodes[path] = "!";
+			ignored.add(path);
+			continue;
+		}
+		if (xy === "??") {
+			statusCodes[path] = "U";
+			continue;
+		}
+		statusCodes[path] = trackedStatusCode(xy);
+		if (xy[0] === "R" || xy[0] === "C") i++;
+	}
+	return {
+		statusCodes,
+		folderStatusCodes: folderStatuses(statusCodes),
+		ignored
+	};
+}
+
+// src/services/files/workspace-files.ts
+const normalizeSlashes = (path) => path.replace(/\\/g, "/").replace(/\/+$/, "");
+async function readGitDecorations(cwd, on, root, limit) {
+	const top = await exec("git", [
+		...GIT_READ_OPTIONS,
+		"rev-parse",
+		"--show-toplevel"
+	], {
+		cwd,
+		on
+	}).catch(() => null);
+	const base = top?.stdout.trim() ? normalizeSlashes(top.stdout.trim()) : "";
+	let stdout = "";
+	if (top?.code === 0) {
+		const status = await exec("git", [
+			...GIT_READ_OPTIONS,
+			"status",
+			"--porcelain=v1",
+			"-z",
+			"--untracked-files=all",
+			"--ignored=matching"
+		], {
+			cwd,
+			on
+		}).catch(() => null);
+		if (status?.code === 0) stdout = status.stdout;
+	}
+	return {
+		decorations: parseStatus(stdout, base, normalizeSlashes(root), limit),
+		git: top?.code === 0
+	};
+}
+async function listWorkspacePaths(root, on, git) {
+	let paths = [];
+	if (git) {
+		const tracked = await exec("git", [
+			...GIT_READ_OPTIONS,
+			"ls-files",
+			"-z",
+			"-c",
+			"-o"
+		], {
+			cwd: root,
+			on
+		}).catch(() => null);
+		if (tracked?.code === 0) paths = tracked.stdout.split("\0");
+	}
+	if (!paths.length) {
+		const listed = await exec("rg", [
+			"--files",
+			"--hidden",
+			"--no-ignore",
+			"--null"
+		], {
+			cwd: root,
+			on
+		}).catch(() => null);
+		if (listed?.stdout) paths = listed.stdout.split("\0").map((p) => p.replace(/^\.\//, ""));
+	}
+	return paths;
+}
+async function searchWorkspaceText(args, cwd, on) {
+	const result = await exec("rg", [
+		"--vimgrep",
+		"--null",
+		...args
+	], {
+		cwd,
+		on
+	});
+	if (result.code === 1) return "";
+	if (result.code !== 0) throw new Error(result.stderr.trim() || "Could not search the workspace.");
+	return result.stdout || "";
+}
+const copyFileToClipboard = (path) => exec("osascript", [
+	"-e",
+	"on run argv\nset the clipboard to (POSIX file (item 1 of argv))\nend run",
+	path
+]).catch(() => {});
+
+// src/declarative-ui/extensions/theme-color.ts
+function themeColor(token) {
+	return token;
+}
+
+// src/config/definitions/layout-ids.ts
+const LAYOUT__RIGHT_SIDEBAR_ID = "right-sidebar";
+
+// src/declarative-ui/definitions/right-sidebar/right-sidebar-motion.ts
+const RIGHT_SIDEBAR_OPEN_KEY = "right-sidebar.openPx";
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+const CONTENT_OVERLAY_FADE_START = .15;
+const CONTENT_OVERLAY_FADE_SPAN = .85;
+const STABILIZED_TOLERANCE_PX = .5;
+const MAX_ALPHA = 255;
+const ALPHA_HEX_DIGITS = 2;
+function find(node, id) {
+	if (node?.id === id) return node;
+	for (const child of node?.children ?? []) {
+		const result = find(child, id);
+		if (result) return result;
+	}
+	return null;
+}
+function contentOverlayAlpha(k) {
+	const cover = Math.max(0, Math.min(1, 1 - (k - CONTENT_OVERLAY_FADE_START) / CONTENT_OVERLAY_FADE_SPAN));
+	return Math.round(cover * MAX_ALPHA).toString(16).padStart(ALPHA_HEX_DIGITS, "0");
+}
+function contentOverlayColor(surface, alpha) {
+	return HEX_COLOR.test(surface) ? `${surface}${alpha}` : surface;
+}
+function rightSidebarFrame(inner) {
+	if (props()?.overlay) return inner;
+	const open = shared(RIGHT_SIDEBAR_OPEN_KEY);
+	const px = find(layout(), LAYOUT__RIGHT_SIDEBAR_ID)?.size?.px;
+	if (!(open > 0) || !(px > 0) || px >= open - STABILIZED_TOLERANCE_PX) return inner;
+	const k = px / open;
+	return div().size_full().overflow_hidden().relative().child(div().w(open).h_full().relative().left(px - open + (1 - k) * 28).child(inner)).child(div().absolute().top(0).left(0).right(0).bottom(0).bg(contentOverlayColor(themeColor(theme().surface), contentOverlayAlpha(k))));
+}
+
+// src/config/ui-settings/file-explorer-layout.ts
+const FILE_EXPLORER__MENU_TEXT_SIZE_PX = 12.8;
+const FILE_EXPLORER__PROMPT_TEXT_SIZE_PX = 12.8;
+const FILE_EXPLORER__PROMPT_INPUT_TEXT_SIZE_PX = 12.8;
+const FILE_EXPLORER__PROMPT_BUTTON_HOVER_OPACITY = .88;
+
+// src/config/ui-settings/primitives/ui-settings.ts
+const SPINNER__PERIOD_MS = 1e3;
+
+// src/config/definitions/ui-ids/files-ids.ts
+const FILES__TREE_ROW_ID_PREFIX = "files--tree-row-";
+const FILES__CONTEXT_MENU_ITEM_ID_PREFIX = "files--context-menu-item-";
+const FILES__OPEN_IN_APP_ITEM_ID_PREFIX = "files--open-in-app-item-";
+const FILES__MORE_FILTER_TOGGLE_ID_PREFIX = "files--more-filter-toggle-";
+const FILES__MORE_ACTION_ID_PREFIX = "files--more-action-";
+const FILES__SEARCH_CLEAR_BUTTON_ID_PREFIX = "files--search-clear-button-";
+const FILES__SEARCH_FILE_RESULT_ID_PREFIX = "files--search-file-result-";
+const FILES__SEARCH_MATCH_RESULT_ID_PREFIX = "files--search-match-result-";
+const FILES__EXPLORER_ID = "files--explorer";
+const FILES__PROMPT_ID = "files--name-prompt";
+const FILES__PROMPT_CANCEL_BUTTON_ID = "files--prompt-cancel-button";
+const FILES__PROMPT_SAVE_BUTTON_ID = "files--prompt-save-button";
+const FILES__MENU_ID = "files--context-menu";
+const FILES__OPEN_IN_MENU_ID = "files--open-in-menu";
+const FILES__TOOLBAR_ID = "files--toolbar";
+const FILES__COLLAPSE_ALL_BUTTON_ID = "files--collapse-all-button";
+const FILES__REFRESH_BUTTON_ID = "files--refresh-button";
+const FILES__MORE_BUTTON_ID = "files--more-button";
+const FILES__MORE_MENU_ID = "files--more-menu";
+const FILES__QUERY_PANEL_ID = "files--query-panel";
+const FILES__NAME_SEARCH_BUTTON_ID = "files--name-search-button";
+const FILES__CONTENT_SEARCH_BUTTON_ID = "files--content-search-button";
+const FILES__SEARCH_INCLUDE_FIELD_ID = "files--search-include-field";
+const FILES__SEARCH_EXCLUDE_FIELD_ID = "files--search-exclude-field";
+const FILES__FILTERS_PANEL_ID = "files--filters-panel";
+const FILES__FILTERS_TOGGLE_BUTTON_ID = "files--filters-toggle-button";
+const FILES__SEARCH_SUMMARY_ID = "files--search-summary";
+const FILES__BACK_BUTTON_ID = "files--back-button";
+const FILES__TREE_PANEL_ID = "files--tree-panel";
+const FILES__TREE_LIST_ID = "files--tree-list";
+
+// src/declarative-ui/definitions/file-explorer/native-file-explorer.ts
 function fileTheme() {
 	return Object.fromEntries(Object.entries(theme()).map(([name, token]) => [name, themeColor(token)]));
 }
@@ -67,7 +874,7 @@ function closeOpenInPopup(menu) {
 	const overlay = props()?.overlay;
 	if (typeof overlay === "string") closeOverlay(overlay);
 	if (menu) closeOverlay(menu);
-	setShared("orca-files.openIn", null);
+	setShared(`${MOD__FILES_ID}.openIn`, null);
 }
 function compareNames(a, b) {
 	if (a < b) return -1;
@@ -163,7 +970,7 @@ function gitStatusColor(statusCode, t) {
 	}
 }
 function filters(root) {
-	const all = shared("orca-files.filters");
+	const all = shared(`${MOD__FILES_ID}.filters`);
 	const filter = isFileFilterMap(all) ? all[String(root)] : void 0;
 	return {
 		dotfiles: filter?.dotfiles ?? true,
@@ -171,10 +978,10 @@ function filters(root) {
 	};
 }
 function setFilter(root, name, value) {
-	const valueFromHost = shared("orca-files.filters");
+	const valueFromHost = shared(`${MOD__FILES_ID}.filters`);
 	const all = isFileFilterMap(valueFromHost) ? valueFromHost : {};
 	const key = String(root);
-	setShared("orca-files.filters", {
+	setShared(`${MOD__FILES_ID}.filters`, {
 		...all,
 		[key]: {
 			...all[key] ?? {},
@@ -189,7 +996,7 @@ const NEW_ITEM = {
 function confirmDelete(loc, full) {
 	const token = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 	return openOverlay({
-		mod: MOD__ORCA_CONFIRM_ID,
+		mod: MOD__CONFIRM_ID,
 		kind: "dialog",
 		width: 420,
 		height: 180,
@@ -197,13 +1004,13 @@ function confirmDelete(loc, full) {
 			title: "Delete?",
 			detail: `${full}\nHost: ${loc.on ?? "local"}`,
 			confirmShared: {
-				key: `orca-files.target.${token}`,
+				key: `${MOD__FILES_ID}.target.${token}`,
 				value: {
 					...loc,
 					path: full
 				}
 			},
-			command: { name: `orca-files.remove-${token}` }
+			command: { name: `${MOD__FILES_ID}.remove-${token}` }
 		}
 	});
 }
@@ -211,7 +1018,11 @@ const isCopyPathKey = (e, mods) => mods.platform && mods.alt && e.key === "c";
 const isDeleteKey = (e, mods) => mods.platform && e.key === "backspace" && !mods.control && !mods.alt && !mods.shift;
 const centeredBox = () => div().flex_1().flex().items_center().justify_center();
 const statusMessage = (t, text) => centeredBox().px(16).text_center().text_size(11).text_color(t.muted).child(text);
-const spinner = (t) => svg("mods/orca-assets/loader-circle.svg").size(16).flex_none().text_color(t.muted).spin(SPINNER__PERIOD_MS);
+const spinner = (t) => svg(PRODUCT_ASSET__LOADER_CIRCLE_SVG).size(16).flex_none().text_color(t.muted).spin(SPINNER__PERIOD_MS);
+function fileActionRow(t, { id, label, icon, height, onActivate }) {
+	return h_flex().id(id).h(height).flex_none().px(8).gap(8).items_center().rounded(6).cursor_pointer().hover((s) => s.bg(t.hover)).on_click(onActivate).child(svg(sharedAsset(`${PRODUCT_ASSET_PREFIX__FILES}${icon}.svg`)).size(14).flex_none().text_color(t.muted)).child(div().flex_1().text_color(t.foreground).child(label));
+}
+const searchResultMatchCount = (count, t) => div().flex_none().text_size(10).text_color(t.muted).rounded(999).px(6).bg(fade(t.raised, .8)).child(String(count));
 function previewPath(path, root) {
 	if (path.startsWith("/")) return path;
 	return root ? `${root.replace(/\/+$/, "")}/${path}` : null;
@@ -221,6 +1032,7 @@ var Files = class extends View {
 	drafts;
 	doc;
 	entries;
+	entryCount = 0;
 	folders;
 	pending;
 	statusCodes;
@@ -234,6 +1046,7 @@ var Files = class extends View {
 	selected;
 	visible;
 	hits;
+	searchError;
 	searching;
 	qFocused;
 	view;
@@ -277,14 +1090,15 @@ var Files = class extends View {
 	reloadDraft;
 	init(_props, cx) {
 		if (!props()?.tab) mainFilesView = this;
-		this.saved =                 new Map();
-		this.drafts =                 new Map();
+		this.saved = /* @__PURE__ */ new Map();
+		this.drafts = /* @__PURE__ */ new Map();
 		this.doc = null;
-		this.entries =                 new Map();
-		this.folders =                 new Set();
-		this.pending =                 new Set();
+		this.entries = /* @__PURE__ */ new Map();
+		this.entryCount = 0;
+		this.folders = /* @__PURE__ */ new Set();
+		this.pending = /* @__PURE__ */ new Set();
 		this.statusCodes = {};
-		this.ignored =                 new Set();
+		this.ignored = /* @__PURE__ */ new Set();
 		this.git = false;
 		this.folderStatusCodes = {};
 		this.folderErrors = {};
@@ -294,14 +1108,15 @@ var Files = class extends View {
 		this.selected = null;
 		this.visible = [];
 		this.hits = null;
+		this.searchError = null;
 		this.searching = false;
 		this.qFocused = false;
 		this.view = "files";
 		this.propFile = props()?.file ?? null;
-		this.collapsedSearch =                 new Set();
+		this.collapsedSearch = /* @__PURE__ */ new Set();
 		this.names = null;
 		this.nfMap = null;
-		this.nfCollapsed =                 new Set();
+		this.nfCollapsed = /* @__PURE__ */ new Set();
 		this.nfLoading = false;
 		this.closed = false;
 		this.folderWatch = null;
@@ -391,16 +1206,32 @@ var Files = class extends View {
 		this.folderWatch = null;
 	}
 	current(context) {
-		return context !== null && context !== null && this.context === context && workspaceKey() === context.key;
+		return !this.closed && context !== null && this.context === context && workspaceKey() === context.key;
 	}
-	async loadFolder(path, context) {
+	async loadFolders(paths, context) {
 		const { on, cwd: root } = context;
 		if (!root) return;
-		const entries = await directory(path ? `${root}/${path}` : root, on);
-		if (!this.current(context) || path && !this.folders.has(path)) return;
-		const used = [...this.entries.entries()].filter(([p]) => p !== path).reduce((n, [, e]) => n + e.length, 0);
-		this.entries.set(path, entries.slice(0, Math.max(0, Math.min(500, FILES__LIST_ENTRIES_TOTAL_COUNT - used))).sort(compareEntries));
-		if (entries.length > 500 || used + entries.length > 5e3) this.limited = true;
+		const fullPaths = paths.map((path) => path ? `${root}/${path}` : root);
+		let index = 0;
+		for await (const entries of listDirectories(fullPaths, on)) {
+			const path = paths[index++];
+			if (!this.current(context)) return;
+			if (path && !this.folders.has(path)) continue;
+			if (entries instanceof Error) throw entries;
+			this.updateFolderEntries(path, entries);
+		}
+	}
+	updateFolderEntries(path, entries) {
+		const used = this.entryCount - (this.entries.get(path)?.length ?? 0);
+		const capacity = Math.min(500, FILES__LIST_ENTRIES_TOTAL_COUNT - used);
+		const visible = entries.slice(0, Math.max(0, capacity)).sort(compareEntries);
+		this.entries.set(path, visible);
+		this.entryCount = used + visible.length;
+		if (visible.length < entries.length) this.limited = true;
+	}
+	removeFolderEntries(path) {
+		this.entryCount -= this.entries.get(path)?.length ?? 0;
+		this.entries.delete(path);
 	}
 	switchWorkspace({ cwd, on, key: next }, cx) {
 		this.searchGeneration++;
@@ -418,17 +1249,18 @@ var Files = class extends View {
 		};
 		this.root = cwd;
 		this.on = on;
-		this.entries =                 new Map();
+		this.entries = /* @__PURE__ */ new Map();
+		this.entryCount = 0;
 		this.folders = new Set(saved?.folders);
-		this.pending =                 new Set();
+		this.pending = /* @__PURE__ */ new Set();
 		this.statusCodes = {};
 		this.folderStatusCodes = {};
 		this.folderErrors = {};
-		this.ignored =                 new Set();
+		this.ignored = /* @__PURE__ */ new Set();
 		this.git = false;
 		this.names = null;
 		this.nfMap = null;
-		this.nfCollapsed =                 new Set();
+		this.nfCollapsed = /* @__PURE__ */ new Set();
 		this.nfLoading = false;
 		this.caseSensitive = false;
 		this.wholeWord = false;
@@ -437,8 +1269,9 @@ var Files = class extends View {
 		this.exclude.set_value("");
 		this.filtersOpen = false;
 		this.hits = null;
+		this.searchError = null;
 		this.searching = false;
-		this.collapsedSearch =                 new Set();
+		this.collapsedSearch = /* @__PURE__ */ new Set();
 		this.selected = null;
 		this.visible = [];
 		this.show(null);
@@ -469,11 +1302,9 @@ var Files = class extends View {
 		cx.notify();
 		cx.spawn(async (taskCx) => {
 			try {
-				for (const path of ["", ...this.folders]) {
-					if (!this.current(context)) return;
-					await this.loadFolder(path, context);
-				}
-				const { decorations, git } = await this.gitDecorations(cwd, on);
+				await this.loadFolders(["", ...this.folders], context);
+				if (!this.current(context)) return;
+				const { decorations, git } = await readGitDecorations(cwd, on, this.root ?? "", FILES__LIST_ENTRIES_TOTAL_COUNT);
 				if (!this.current(context)) return;
 				Object.assign(this, decorations);
 				this.git = git;
@@ -488,14 +1319,11 @@ var Files = class extends View {
 			}
 		});
 	}
-	async gitDecorations(cwd, on) {
-		return readGitDecorations(cwd, on, this.root ?? "", FILES__LIST_ENTRIES_TOTAL_COUNT);
-	}
 	toggle(path, cx) {
 		if (this.folders.has(path)) {
 			for (const folder of [...this.folders]) if (folder === path || folder.startsWith(path + "/")) {
 				this.folders.delete(folder);
-				this.entries.delete(folder);
+				this.removeFolderEntries(folder);
 				delete this.folderErrors[folder];
 			}
 		} else {
@@ -506,7 +1334,7 @@ var Files = class extends View {
 				this.pending.add(path);
 				cx.spawn(async (taskCx) => {
 					try {
-						await this.loadFolder(path, context);
+						await this.loadFolders([path], context);
 						delete this.folderErrors[path];
 					} catch (e) {
 						if (this.current(context)) this.folderErrors[path] = String(e);
@@ -521,7 +1349,7 @@ var Files = class extends View {
 	}
 	collapseAll(cx) {
 		if (this.view !== "files" || this.name.value().trim() || !this.folders.size) return;
-		for (const folder of this.folders) this.entries.delete(folder);
+		for (const folder of this.folders) this.removeFolderEntries(folder);
 		this.folders.clear();
 		cx.notify();
 	}
@@ -538,7 +1366,7 @@ var Files = class extends View {
 		this.nfTimer?.cancel();
 		if (!this.name.value().trim()) {
 			this.nfMap = null;
-			this.nfCollapsed =                 new Set();
+			this.nfCollapsed = /* @__PURE__ */ new Set();
 			this.nfLoading = false;
 			cx.notify();
 			return;
@@ -564,7 +1392,7 @@ var Files = class extends View {
 		const query = this.name.value().trim(), context = this.context;
 		if (!query) {
 			this.nfMap = null;
-			this.nfCollapsed =                 new Set();
+			this.nfCollapsed = /* @__PURE__ */ new Set();
 			this.nfLoading = false;
 			cx.notify();
 			return;
@@ -573,7 +1401,7 @@ var Files = class extends View {
 		this.nfLoading = true;
 		cx.notify();
 		if (query.length > 2048) {
-			this.nfMap =                 new Map();
+			this.nfMap = /* @__PURE__ */ new Map();
 			this.nfLoading = false;
 			cx.notify();
 			return;
@@ -592,7 +1420,7 @@ var Files = class extends View {
 		return tokens.every((token) => hay.includes(token));
 	}
 	nameProjection(paths, f, tokens) {
-		const map =                 new Map(), seen =                 new Set(), add = (prefix, name, dir) => {
+		const map = /* @__PURE__ */ new Map(), seen = /* @__PURE__ */ new Set(), add = (prefix, name, dir) => {
 			const id = `${prefix}\0${name}`;
 			if (seen.has(id)) return;
 			seen.add(id);
@@ -667,13 +1495,13 @@ var Files = class extends View {
 				this.drafts.delete(doc.full);
 				if (this.viewDraft?.draft === draft) {
 					this.reloadDraft = this.viewDraft;
-					run("orca-files.refresh");
+					run(`${MOD__FILES_ID}.refresh`);
 				}
 			}
 		}).catch((e) => {
 			draft.error = String(e);
 			this.operationError = "An unsaved draft is retained in memory. Reopen its file to copy it.";
-			run("orca-files.refresh");
+			run(`${MOD__FILES_ID}.refresh`);
 			throw e;
 		});
 	}
@@ -770,7 +1598,7 @@ var Files = class extends View {
 		};
 	}
 	previewCurrent(path, context) {
-		return this.file === path && this.current(context);
+		return !this.closed && this.file === path && this.current(context);
 	}
 	canCheckPath(on, draft, content) {
 		return !on && !draft && content.length <= 4e5;
@@ -825,7 +1653,7 @@ var Files = class extends View {
 	menu(path, entry) {
 		if (!this.context || !this.current(this.context)) return;
 		openOverlay({
-			mod: MOD__ORCA_FILES_ID,
+			mod: MOD__FILES_ID,
 			kind: "popup",
 			width: 256,
 			props: {
@@ -911,8 +1739,8 @@ var Files = class extends View {
 				run(HERDR__COMMAND_ID.terminalOpen, { folder: dir ? full : this.root });
 				return close();
 			case "view-file":
-				setShared("orca-files.viewFile", path);
-				run("orca-files.view");
+				setShared(`${MOD__FILES_ID}.viewFile`, path);
+				run(`${MOD__FILES_ID}.view`);
 				if (mainFilesView) mainFilesView.show(path, cx);
 				return close();
 			case "reveal":
@@ -937,10 +1765,10 @@ var Files = class extends View {
 					mainFilesView.operationError = null;
 					mainFilesView.refresh(taskCx);
 				}
-				run("orca-files.refresh");
+				run(`${MOD__FILES_ID}.refresh`);
 			} catch (e) {
 				if (mainFilesView && workspaceKey() === JSON.stringify(target.location)) mainFilesView.operationError = `Duplicate failed: ${e instanceof Error ? e.message : String(e)}`;
-				run("orca-files.refresh");
+				run(`${MOD__FILES_ID}.refresh`);
 				taskCx.notify();
 			}
 		});
@@ -959,7 +1787,7 @@ var Files = class extends View {
 					if (p.overlay) closeOverlay(p.overlay);
 				}
 				if (mainFilesView) mainFilesView.refresh(taskCx);
-				run("orca-files.refresh");
+				run(`${MOD__FILES_ID}.refresh`);
 			} catch (e) {
 				if (this.prompt === p) p.error = e instanceof Error ? e.message : String(e);
 			} finally {
@@ -969,7 +1797,7 @@ var Files = class extends View {
 		});
 	}
 	async remove(token, cx) {
-		const targetKey = `orca-files.target.${token}`;
+		const targetKey = `${MOD__FILES_ID}.target.${token}`;
 		const value = shared(targetKey);
 		const target = isDeleteTarget(value) ? value : void 0;
 		if (!target) return;
@@ -1002,8 +1830,8 @@ var Files = class extends View {
 		}
 		if (c === "filters") return this.scheduleName(cx);
 		if (c === "view") {
-			const file = shared("orca-files.viewFile");
-			setShared("orca-files.viewFile", null);
+			const file = shared(`${MOD__FILES_ID}.viewFile`);
+			setShared(`${MOD__FILES_ID}.viewFile`, null);
 			if (typeof file === "string") this.show(file, cx);
 		}
 	}
@@ -1011,11 +1839,12 @@ var Files = class extends View {
 		const v = this.q.value().trim();
 		const generation = ++this.searchGeneration, context = this.context;
 		this.searchTimer?.cancel();
+		this.searchError = null;
 		if (!v) {
 			this.searchTimer = null;
 			this.hits = null;
 			this.searching = false;
-			this.collapsedSearch =                 new Set();
+			this.collapsedSearch = /* @__PURE__ */ new Set();
 			cx.notify();
 			return;
 		}
@@ -1024,9 +1853,16 @@ var Files = class extends View {
 		this.searchTimer = cx.timer.after(200, (timerCx) => {
 			this.searchTimer = null;
 			timerCx.spawn(async (taskCx) => {
-				const h = await this.search(v);
+				const result = await this.search(v).then((hits) => ({
+					hits,
+					error: null
+				}), (error) => ({
+					hits: null,
+					error: error instanceof Error ? error.message : String(error)
+				}));
 				if (generation !== this.searchGeneration || !this.current(context)) return;
-				this.hits = h;
+				this.hits = result.hits;
+				this.searchError = result.error;
 				this.searching = false;
 				taskCx.notify();
 			});
@@ -1034,14 +1870,15 @@ var Files = class extends View {
 	}
 	async search(query) {
 		if (!query) return searchResults("");
-		const args = ["--vimgrep"];
+		if (!this.root) throw new Error("Select a workspace to search its files.");
+		const args = [];
 		if (!this.caseSensitive) args.push("--ignore-case");
 		if (this.wholeWord) args.push("--word-regexp");
 		if (!this.useRegex) args.push("--fixed-strings");
 		for (const pat of splitGlobs(this.include.value())) args.push("--glob", pat);
 		for (const pat of splitGlobs(this.exclude.value())) args.push("--glob", `!${pat}`);
-		args.push("--", query);
-		return searchResults(await searchWorkspaceText(args, this.root ?? void 0, this.on));
+		args.push("--", query, ".");
+		return searchResults(await searchWorkspaceText(args, this.root, this.on));
 	}
 	flat(prefix, depth, out, source) {
 		if (out.length >= 5e3 || depth > 40) return out;
@@ -1194,7 +2031,7 @@ var Files = class extends View {
 		}).size_full());
 	}
 	rowIcon({ path, name, dir, link, open }, failed, t) {
-		const treeIcon = (file) => svg(sharedAsset(`mods/orca-files/${file}.svg`)).size(12).flex_none();
+		const treeIcon = (file) => svg(sharedAsset(`${PRODUCT_ASSET_PREFIX__FILES}${file}.svg`)).size(12).flex_none();
 		if (!dir) return (link ? treeIcon("link") : treeIcon(fileIcon(name))).text_color(t.muted);
 		if (this.pending.has(path)) return treeIcon("loader-circle").text_color(t.muted).spin(SPINNER__PERIOD_MS);
 		if (failed) return treeIcon("circle-alert").text_color(t.blocked);
@@ -1205,12 +2042,12 @@ var Files = class extends View {
 		const statusCode = this.statusCodes[path] ?? (dir ? this.folderStatusCodes[path] : void 0);
 		const failed = dir ? this.folderErrors[path] : null;
 		const icon = this.rowIcon(r, failed, t);
-		return h_flex().id(`${FILES__TREE_ROW_ID_PREFIX}${path}`).w_full().h(24).flex_none().pl(8 + depth * 16).pr(8).gap(4).items_center().rounded(2).text_size(12).cursor_pointer().role("button").accessibility_label(name).when(this.file === path, (el) => el.bg(fade(t.accent, .7)).border_1().border_color(t.border).text_color(t.accent_foreground).hover((s) => s.bg(fade(t.accent, .8)))).when(this.file !== path, (el) => el.hover((s) => s.bg(t.accent))).when(this.selected === path && this.file !== path, (el) => el.bg(fade(t.accent, .55))).child(dir ? svg(sharedAsset(`mods/orca-files/chevron-${open ? "down" : "right"}.svg`)).size(12).flex_none().text_color(t.dim) : div().w(12).flex_none()).child(icon).child(div().flex_1().min_w(0).truncate().when(Boolean(statusCode), (el) => el.text_color(gitStatusColor(statusCode, t))).child(name)).children(this.rowStatusIndicators(statusCode, failed, t));
+		return h_flex().id(`${FILES__TREE_ROW_ID_PREFIX}${path}`).w_full().h(24).flex_none().pl(8 + depth * 16).pr(8).gap(4).items_center().rounded(2).text_size(12).cursor_pointer().role("button").accessibility_label(name).when(this.file === path, (el) => el.bg(fade(t.accent, .7)).border_1().border_color(t.border).text_color(t.accent_foreground).hover((s) => s.bg(fade(t.accent, .8)))).when(this.file !== path, (el) => el.hover((s) => s.bg(t.accent))).when(this.selected === path && this.file !== path, (el) => el.bg(fade(t.accent, .55))).child(dir ? svg(sharedAsset(`${PRODUCT_ASSET_PREFIX__FILES}chevron-${open ? "down" : "right"}.svg`)).size(12).flex_none().text_color(t.dim) : div().w(12).flex_none()).child(icon).child(div().flex_1().min_w(0).truncate().when(Boolean(statusCode), (el) => el.text_color(gitStatusColor(statusCode, t))).child(name)).children(this.rowStatusIndicators(statusCode, failed, t));
 	}
 	rowStatusIndicators(statusCode, failed, t) {
 		const indicators = [];
 		if (failed) indicators.push(div().w(0).flex_1().truncate().text_color(t.blocked).tooltip(failed).child(failed));
-		if (statusCode === "!") indicators.push(div().mr(8).flex_none().child(svg("mods/orca-assets/circle-slash.svg").size(12).flex_none().text_color(gitStatusColor(statusCode, t))));
+		if (statusCode === "!") indicators.push(div().mr(8).flex_none().child(svg(PRODUCT_ASSET__CIRCLE_SLASH_SVG).size(12).flex_none().text_color(gitStatusColor(statusCode, t))));
 		if (statusCode && statusCode !== "!") indicators.push(div().mr(8).flex_none().text_size(10).font_semibold().text_color(gitStatusColor(statusCode, t)).child(statusCode));
 		return indicators;
 	}
@@ -1249,9 +2086,9 @@ var Files = class extends View {
 		return h_flex().id(`${FILES__CONTEXT_MENU_ITEM_ID_PREFIX}${identity}`).h(26).flex_none().px(8).gap(8).items_center().rounded(6).cursor_pointer().hover((s) => s.bg(t.hover)).on_click((_e, cx) => onActivate ? onActivate() : this.act(name, cx)).on_mouse_move((e) => {
 			if (track) {
 				track(e);
-				if (!shared("orca-files.openIn")) this.openIn();
+				if (!shared(`${MOD__FILES_ID}.openIn`)) this.openIn();
 			} else this.closeOpenIn();
-		}).child(svg(sharedAsset(`mods/orca-files/${icon}.svg`)).size(14).flex_none().text_color(destructive ? "#ff6568" : t.muted)).child(div().flex_1().text_color(destructive ? "#ff6568" : t.foreground).child(label)).when(Boolean(shortcut), (el) => el.child(div().flex_none().text_size(12).text_color(t.muted).child(shortcut ?? ""))).when(chevron, (el) => el.child(svg("mods/orca-assets/chevron-right--orca-agent-settings.svg").size(14).flex_none().text_color(t.muted)));
+		}).child(svg(sharedAsset(`${PRODUCT_ASSET_PREFIX__FILES}${icon}.svg`)).size(14).flex_none().text_color(destructive ? "#ff6568" : t.muted)).child(div().flex_1().text_color(destructive ? "#ff6568" : t.foreground).child(label)).when(Boolean(shortcut), (el) => el.child(div().flex_none().text_size(12).text_color(t.muted).child(shortcut ?? ""))).when(chevron, (el) => el.child(svg(PRODUCT_ASSET__CHEVRON_RIGHT_AGENT_SETTINGS_SVG).size(14).flex_none().text_color(t.muted)));
 	}
 	menuView(t) {
 		const value = props()?.target;
@@ -1281,7 +2118,7 @@ var Files = class extends View {
 				}
 			},
 			onActivate: () => {
-				if (!shared("orca-files.openIn")) this.openIn();
+				if (!shared(`${MOD__FILES_ID}.openIn`)) this.openIn();
 			}
 		})).child(item("reveal", revealLabel, "external-link", "reveal")).child(sep()).child(item("rename", "Rename", "pencil", "rename")).child(item("delete", "Delete", "trash", "delete", { destructive: true }));
 	}
@@ -1299,8 +2136,8 @@ var Files = class extends View {
 			};
 			if (vp && at.x + width > vp.width - margin) at.x = Math.max(margin, vp.width - width - margin);
 		}
-		setShared("orca-files.openIn", openOverlay({
-			mod: MOD__ORCA_FILES_ID,
+		setShared(`${MOD__FILES_ID}.openIn`, openOverlay({
+			mod: MOD__FILES_ID,
 			kind: "popup",
 			width,
 			at,
@@ -1313,10 +2150,10 @@ var Files = class extends View {
 		}));
 	}
 	closeOpenIn() {
-		const open = shared("orca-files.openIn");
+		const open = shared(`${MOD__FILES_ID}.openIn`);
 		if (typeof open !== "string") return;
 		closeOverlay(open);
-		setShared("orca-files.openIn", null);
+		setShared(`${MOD__FILES_ID}.openIn`, null);
 	}
 	openInView(t, cx) {
 		const { target, menu, root: propRoot } = filePopupProps(props());
@@ -1330,13 +2167,24 @@ var Files = class extends View {
 			});
 		}
 		const close = () => closeOpenInPopup(menu);
-		const row = (identity, label, onActivate, icon = "folder-open") => h_flex().id(`${FILES__OPEN_IN_APP_ITEM_ID_PREFIX}${identity}`).h(26).flex_none().px(8).gap(8).items_center().rounded(6).cursor_pointer().hover((s) => s.bg(t.hover)).on_click(onActivate).child(svg(sharedAsset(`mods/orca-files/${icon ?? "folder-open"}.svg`)).size(14).flex_none().text_color(t.muted)).child(div().flex_1().text_color(t.foreground).child(label));
-		return v_flex().id(FILES__OPEN_IN_MENU_ID).w_full().min_h(0).p(4).bg(t.popover).text_size(FILE_EXPLORER__MENU_TEXT_SIZE_PX).text_color(t.foreground).children(this.openApps.map((a) => row(a.app, a.label, () => {
-			openWithApp(a.app, full);
-			close();
-		}))).child(div().h(1).my(3).mx(4).bg(t.border)).child(row("customize", "Customize apps…", () => {
-			customizeApps(this.openApps ?? []).then(close);
-		}, "square-pen"));
+		return v_flex().id(FILES__OPEN_IN_MENU_ID).w_full().min_h(0).p(4).bg(t.popover).text_size(FILE_EXPLORER__MENU_TEXT_SIZE_PX).text_color(t.foreground).children(this.openApps.map((a) => fileActionRow(t, {
+			id: `${FILES__OPEN_IN_APP_ITEM_ID_PREFIX}${a.app}`,
+			label: a.label,
+			icon: "folder-open",
+			height: 26,
+			onActivate: () => {
+				openWithApp(a.app, full);
+				close();
+			}
+		}))).child(div().h(1).my(3).mx(4).bg(t.border)).child(fileActionRow(t, {
+			id: `${FILES__OPEN_IN_APP_ITEM_ID_PREFIX}customize`,
+			label: "Customize apps…",
+			icon: "square-pen",
+			height: 26,
+			onActivate: () => {
+				customizeApps(this.openApps ?? []).then(close);
+			}
+		}));
 	}
 	toolbarButton({ id, label, icon, action, enabled, theme: t }) {
 		return div().id(id).size(24).flex_none().flex().items_center().justify_center().rounded(6).text_color(t.muted).tooltip(label).disabled(!enabled).when(enabled, (s) => s.cursor_pointer().hover((x) => x.bg(t.hover).text_color(t.foreground))).when(!enabled, (s) => s.opacity(.5)).role("button").accessibility_label(label).when(enabled, (s) => s.on_click(action)).child(icon);
@@ -1351,10 +2199,10 @@ var Files = class extends View {
 			theme: t
 		});
 		return [
-			button(FILES__COLLAPSE_ALL_BUTTON_ID, "Collapse All", svg("mods/orca-assets/list-collapse.svg").size(12).flex_none(), (_e, cx) => this.collapseAll(cx), collapse),
-			button(FILES__REFRESH_BUTTON_ID, "Refresh Explorer", this.loading ? svg("mods/orca-assets/refresh-cw.svg").size(12).flex_none().spin(SPINNER__PERIOD_MS) : svg("mods/orca-assets/refresh-cw.svg").size(12).flex_none(), (_e, cx) => this.refresh(cx), files && !this.loading),
-			button(FILES__MORE_BUTTON_ID, "More Explorer Actions", svg("mods/orca-assets/ellipsis--orca-files.svg").size(12).flex_none(), () => openOverlay({
-				mod: MOD__ORCA_FILES_ID,
+			button(FILES__COLLAPSE_ALL_BUTTON_ID, "Collapse All", svg(PRODUCT_ASSET__LIST_COLLAPSE_SVG).size(12).flex_none(), (_e, cx) => this.collapseAll(cx), collapse),
+			button(FILES__REFRESH_BUTTON_ID, "Refresh Explorer", this.loading ? svg(PRODUCT_ASSET__REFRESH_CW_SVG).size(12).flex_none().spin(SPINNER__PERIOD_MS) : svg(PRODUCT_ASSET__REFRESH_CW_SVG).size(12).flex_none(), (_e, cx) => this.refresh(cx), files && !this.loading),
+			button(FILES__MORE_BUTTON_ID, "More Explorer Actions", svg(PRODUCT_ASSET__ELLIPSIS_FILES_SVG).size(12).flex_none(), () => openOverlay({
+				mod: MOD__FILES_ID,
 				kind: "popup",
 				width: 192,
 				height: this.git ? 140 : 112,
@@ -1374,28 +2222,37 @@ var Files = class extends View {
 	moreFilterToggle(identity, label, on, action, t) {
 		return h_flex().id(`${FILES__MORE_FILTER_TOGGLE_ID_PREFIX}${identity}`).h(28).flex_none().px(8).gap(8).items_center().rounded(6).cursor_pointer().hover((s) => s.bg(t.hover)).on_click(action).child(div().w(14).flex_none().text_size(12).child(on ? "✓" : "")).child(div().child(label));
 	}
-	moreActionItem(identity, label, icon, action, t) {
-		return h_flex().id(`${FILES__MORE_ACTION_ID_PREFIX}${identity}`).h(30).flex_none().px(8).gap(8).items_center().rounded(6).cursor_pointer().hover((s) => s.bg(t.hover)).on_click(action).child(svg(sharedAsset(`mods/orca-files/${icon}.svg`)).size(14).flex_none().text_color(t.muted)).child(div().child(label));
-	}
 	moreActions({ root, git, currentFilters, fileManager, close, theme: t }) {
 		return [
 			this.moreFilterToggle("show-dotfiles", "Show Dotfiles", currentFilters.dotfiles, () => {
 				setFilter(root, "dotfiles", !currentFilters.dotfiles);
-				run("orca-files.filters");
+				run(`${MOD__FILES_ID}.filters`);
 			}, t),
 			...git ? [this.moreFilterToggle("show-git-ignored", "Show Git Ignored Files", currentFilters.ignored, () => {
 				setFilter(root, "ignored", !currentFilters.ignored);
-				run("orca-files.filters");
+				run(`${MOD__FILES_ID}.filters`);
 			}, t)] : [],
 			div().h(1).mt(4).mb(4).bg(t.border),
-			this.moreActionItem("open-in-terminal", "Open in Terminal", "terminal", () => {
-				if (root) run(HERDR__COMMAND_ID.terminalOpen, { folder: root });
-				close();
-			}, t),
-			this.moreActionItem("reveal-root", `Open in ${fileManager}`, "folder-open", () => {
-				if (root) reveal(root);
-				close();
-			}, t)
+			fileActionRow(t, {
+				id: `${FILES__MORE_ACTION_ID_PREFIX}open-in-terminal`,
+				label: "Open in Terminal",
+				icon: "terminal",
+				height: 30,
+				onActivate: () => {
+					if (root) run(HERDR__COMMAND_ID.terminalOpen, { folder: root });
+					close();
+				}
+			}),
+			fileActionRow(t, {
+				id: `${FILES__MORE_ACTION_ID_PREFIX}reveal-root`,
+				label: `Open in ${fileManager}`,
+				icon: "folder-open",
+				height: 30,
+				onActivate: () => {
+					if (root) reveal(root);
+					close();
+				}
+			})
 		];
 	}
 	moreView(t) {
@@ -1442,28 +2299,25 @@ var Files = class extends View {
 		}).child(label);
 	}
 	queryRow({ state, id, active, busy, controls }, t) {
-		return h_flex().w_full().h(32).min_h(0).px(8).gap(4).items_center().rounded(8).overflow_hidden().border_1().border_color(this.qFocused ? t.ring : t.border).bg(fade(t.input, .5)).when(!active, (el) => el.hidden()).child(svg("mods/orca-assets/list-filter.svg").size(14).flex_none().text_color(t.muted)).child(Input.new(state).flex_1().min_w(0).text_size(12).text_color(t.foreground).bg(themeColor("#00000000"))).when(busy, (el) => el.child(svg("mods/orca-assets/loader-circle.svg").size(12).flex_none().text_color(t.muted).spin(SPINNER__PERIOD_MS))).when(Boolean(state.value().trim()), (el) => el.child(this.searchClearButton(id, state, t))).children(controls ?? []);
+		return h_flex().w_full().h(32).min_h(0).px(8).gap(4).items_center().rounded(8).overflow_hidden().border_1().border_color(this.qFocused ? t.ring : t.border).bg(fade(t.input, .5)).when(!active, (el) => el.hidden()).child(svg(PRODUCT_ASSET__LIST_FILTER_SVG).size(14).flex_none().text_color(t.muted)).child(Input.new(state).flex_1().min_w(0).text_size(12).text_color(t.foreground).bg(themeColor("#00000000"))).when(busy, (el) => el.child(svg(PRODUCT_ASSET__LOADER_CIRCLE_SVG).size(12).flex_none().text_color(t.muted).spin(SPINNER__PERIOD_MS))).when(Boolean(state.value().trim()), (el) => el.child(this.searchClearButton(id, state, t))).children(controls ?? []);
 	}
 	searchClearButton(id, state, t) {
 		return div().id(`${FILES__SEARCH_CLEAR_BUTTON_ID_PREFIX}${id}`).p(2).flex_none().rounded(6).cursor_pointer().text_color(t.muted).hover((s) => s.text_color(t.foreground)).on_click((_e, cx) => {
 			state.set_value("");
-			if (state === this.q) {
-				this.hits = null;
-				this.searching = false;
-				this.collapsedSearch =                 new Set();
-			} else {
+			if (state === this.q) this.rerun(cx);
+			else {
 				this.nfMap = null;
-				this.nfCollapsed =                 new Set();
+				this.nfCollapsed = /* @__PURE__ */ new Set();
 				this.nfLoading = false;
 			}
 			cx.notify();
-		}).child(svg("mods/orca-assets/x--orca-files.svg").size(12));
+		}).child(svg(PRODUCT_ASSET__X_FILES_SVG).size(12));
 	}
 	searchToggles(t) {
 		const toggle = (id, active, flip, label, icon) => div().id(id).flex_none().p(2).rounded(4).cursor_pointer().role("button").accessibility_label(label).tooltip(label).when(active, (s) => s.bg(t.accent).text_color(t.accent_foreground)).when(!active, (s) => s.text_color(t.muted).hover((h) => h.bg(t.hover).text_color(t.foreground))).on_click((_e, cx) => {
 			flip();
 			this.rerun(cx);
-		}).child(svg(sharedAsset(`mods/orca-files/${icon}.svg`)).size(14).flex_none());
+		}).child(svg(sharedAsset(`${PRODUCT_ASSET_PREFIX__FILES}${icon}.svg`)).size(14).flex_none());
 		return [
 			toggle("files-case", this.caseSensitive, () => {
 				this.caseSensitive = !this.caseSensitive;
@@ -1485,7 +2339,7 @@ var Files = class extends View {
 		return h_flex().w_full().h(24).items_center().justify_end().gap(6).when(activeCount > 0, (el) => el.child(div().text_size(10).text_color(t.muted).child(`${activeCount} active`))).child(div().id(FILES__FILTERS_TOGGLE_BUTTON_ID).p(2).flex_none().flex().items_center().justify_center().rounded(4).cursor_pointer().role("button").accessibility_label("Toggle search details").tooltip("Toggle search details").text_color(t.muted).hover((s) => s.bg(t.hover).text_color(t.foreground)).on_click((_e, cx) => {
 			this.filtersOpen = !this.filtersOpen;
 			cx.notify();
-		}).child(svg("mods/orca-assets/ellipsis--orca-files.svg").size(14)));
+		}).child(svg(PRODUCT_ASSET__ELLIPSIS_FILES_SVG).size(14)));
 	}
 	filterField(id, label, state, t) {
 		return v_flex().id(id).gap(2).accessibility_label(label).tooltip(label).child(div().text_size(10).text_color(t.muted).child(label)).child(Input.new(state).h(26).px(6).rounded(6).border_1().border_color(t.input).bg(t.surface).text_size(12).text_color(t.foreground));
@@ -1518,7 +2372,7 @@ var Files = class extends View {
 			if (collapsed) this.collapsedSearch.delete(file.path);
 			else this.collapsedSearch.add(file.path);
 			cx.notify();
-		}).child(svg(sharedAsset(`mods/orca-files/chevron-${collapsed ? "right" : "down"}.svg`)).size(12).flex_none().text_color(t.muted)).child(svg(sharedAsset(`mods/orca-files/${fileIcon(name)}.svg`)).size(14).flex_none().text_color(t.muted)).child(h_flex().flex_1().min_w(0).items_center().gap(6).child(div().min_w(0).truncate().text_size(12).text_color(t.foreground).child(name)).when(Boolean(dir), (el) => el.child(div().min_w(0).truncate().text_size(11).text_color(t.muted).child(dir)))).child(div().flex_none().text_size(10).text_color(t.muted).rounded(999).px(6).bg(fade(t.raised, .8)).child(String(file.matches.length)));
+		}).child(svg(sharedAsset(`${PRODUCT_ASSET_PREFIX__FILES}chevron-${collapsed ? "right" : "down"}.svg`)).size(12).flex_none().text_color(t.muted)).child(svg(sharedAsset(`${PRODUCT_ASSET_PREFIX__FILES}${fileIcon(name)}.svg`)).size(14).flex_none().text_color(t.muted)).child(h_flex().flex_1().min_w(0).items_center().gap(6).child(div().min_w(0).truncate().text_size(12).text_color(t.foreground).child(name)).when(Boolean(dir), (el) => el.child(div().min_w(0).truncate().text_size(11).text_color(t.muted).child(dir)))).child(searchResultMatchCount(file.matches.length, t));
 	}
 	searchMatch(path, match, t) {
 		return h_flex().id(`${FILES__SEARCH_MATCH_RESULT_ID_PREFIX}${path}-${match.line}-${match.column}`).w_full().h(20).flex_none().pl(28).pr(8).gap(4).items_center().cursor_pointer().hover((s) => s.bg(t.hover)).on_click((_e, cx) => this.show(path, cx)).child(div().flex_none().text_size(10).text_color(t.muted).child(String(match.line))).child(div().flex_1().min_w(0).truncate().text_size(12).text_color(t.muted).child(match.text));
@@ -1570,6 +2424,7 @@ var Files = class extends View {
 		return this.name.value().trim() ? this.filterStatus(t) : this.folderStatus(t);
 	}
 	searchStatus(t) {
+		if (this.searchError) return statusMessage(t, this.searchError);
 		if (this.hits && this.hits.totalMatches === 0 && !this.searching) return statusMessage(t, "No results. Try another search or adjust your filters.");
 		return null;
 	}
@@ -1589,22 +2444,22 @@ var Files = class extends View {
 	}
 };
 const SHARED_ASSET_PATHS = Object.freeze({
-	"mods/orca-files/chevron-down.svg": "mods/orca-assets/chevron-down--orca-files.svg",
-	"mods/orca-files/chevron-right.svg": "mods/orca-assets/chevron-right--orca-agent-settings.svg",
-	"mods/orca-files/ellipsis.svg": "mods/orca-assets/ellipsis--orca-files.svg",
-	"mods/orca-files/eye.svg": "mods/orca-assets/eye--orca-changes.svg",
-	"mods/orca-files/file-json.svg": "mods/orca-assets/file-braces.svg",
-	"mods/orca-files/file-text.svg": "mods/orca-assets/file-text--orca-files.svg",
-	"mods/orca-files/files.svg": "mods/orca-assets/files--orca-files.svg",
-	"mods/orca-files/folder-plus.svg": "mods/orca-assets/folder-plus--orca-files.svg",
-	"mods/orca-files/folder.svg": "mods/orca-assets/folder--orca-files.svg",
-	"mods/orca-files/pencil.svg": "mods/orca-assets/pencil--orca-files.svg",
-	"mods/orca-files/plus.svg": "mods/orca-assets/plus--orca-changes.svg",
-	"mods/orca-files/square-pen.svg": "mods/orca-assets/square-pen--orca-files.svg",
-	"mods/orca-files/x.svg": "mods/orca-assets/x--orca-files.svg"
+	[PRODUCT_ASSET_SOURCE__FILES__CHEVRON_DOWN_SVG]: PRODUCT_ASSET__CHEVRON_DOWN_FILES_SVG,
+	[PRODUCT_ASSET_SOURCE__FILES__CHEVRON_RIGHT_SVG]: PRODUCT_ASSET__CHEVRON_RIGHT_AGENT_SETTINGS_SVG,
+	[PRODUCT_ASSET_SOURCE__FILES__ELLIPSIS_SVG]: PRODUCT_ASSET__ELLIPSIS_FILES_SVG,
+	[PRODUCT_ASSET_SOURCE__FILES__EYE_SVG]: PRODUCT_ASSET__EYE_CHANGES_SVG,
+	[PRODUCT_ASSET_SOURCE__FILES__FILE_JSON_SVG]: PRODUCT_ASSET__FILE_BRACES_SVG,
+	[PRODUCT_ASSET_SOURCE__FILES__FILE_TEXT_SVG]: PRODUCT_ASSET__FILE_TEXT_FILES_SVG,
+	[PRODUCT_ASSET_SOURCE__FILES__FILES_SVG]: PRODUCT_ASSET__FILES_FILES_SVG,
+	[PRODUCT_ASSET_SOURCE__FILES__FOLDER_PLUS_SVG]: PRODUCT_ASSET__FOLDER_PLUS_FILES_SVG,
+	[PRODUCT_ASSET_SOURCE__FILES__FOLDER_SVG]: PRODUCT_ASSET__FOLDER_FILES_SVG,
+	[PRODUCT_ASSET_SOURCE__FILES__PENCIL_SVG]: PRODUCT_ASSET__PENCIL_FILES_SVG,
+	[PRODUCT_ASSET_SOURCE__FILES__PLUS_SVG]: PRODUCT_ASSET__PLUS_CHANGES_SVG,
+	[PRODUCT_ASSET_SOURCE__FILES__SQUARE_PEN_SVG]: PRODUCT_ASSET__SQUARE_PEN_FILES_SVG,
+	[PRODUCT_ASSET_SOURCE__FILES__X_SVG]: PRODUCT_ASSET__X_FILES_SVG
 });
 function sharedAsset(path) {
-	return SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
+	return SHARED_ASSET_PATHS[path] ?? `${PRODUCT_ASSET_PREFIX__ASSETS}${path.slice(path.lastIndexOf("/") + 1)}`;
 }
 
 export { Files as default };

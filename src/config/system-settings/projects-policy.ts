@@ -1,1 +1,0 @@
-export const PROJECT__AVATAR_FETCH_MAX_SECONDS = 10;

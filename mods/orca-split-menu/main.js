@@ -1,14 +1,70 @@
-import { SPLIT_MENU__SHARED_ASSET_PATHS } from "./split-menu-assets.js";
-import { PANE__COMMAND_ID } from "./pane-commands.js";
-import { MOD__ORCA_CHANGES_ID, MOD__ORCA_FILES_ID } from "./mod-ids.js";
-import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "./keyboard.js";
-import { SPLIT_MENU__CLOSE_SPLIT_PANE_ID, SPLIT_MENU__ROOT_ID, SPLIT_MENU__SPLIT_DOWN_WITH_FILE_BROWSER_ID, SPLIT_MENU__SPLIT_DOWN_WITH_GIT_CHANGES_ID, SPLIT_MENU__SPLIT_IN_FOLDER_DOWN_ID, SPLIT_MENU__SPLIT_IN_FOLDER_RIGHT_ID, SPLIT_MENU__SPLIT_RIGHT_WITH_FILE_BROWSER_ID, SPLIT_MENU__SPLIT_RIGHT_WITH_GIT_CHANGES_ID, SPLIT_MENU__SPLIT_TERMINAL_DOWN_ID, SPLIT_MENU__SPLIT_TERMINAL_LEFT_ID, SPLIT_MENU__SPLIT_TERMINAL_RIGHT_ID, SPLIT_MENU__SPLIT_TERMINAL_UP_ID, SPLIT_MENU__TOGGLE_PANE_EXPANSION_ID } from "./split-menu-ids.js";
-import { SPLIT_MENU__HEADER_HINT_TEXT_SIZE_PX, SPLIT_MENU__HEADER_LABEL_TEXT_SIZE_PX, SPLIT_MENU__HEADER_PADDING_BOTTOM_PX, SPLIT_MENU__HEADER_PADDING_TOP_PX, SPLIT_MENU__HEADER_PADDING_X_PX, SPLIT_MENU__ICON_SIZE_PX, SPLIT_MENU__ROOT_PADDING_PX, SPLIT_MENU__ROOT_TEXT_SIZE_PX, SPLIT_MENU__ROW_GAP_PX, SPLIT_MENU__ROW_HEIGHT_PX, SPLIT_MENU__ROW_LINE_HEIGHT_PX, SPLIT_MENU__ROW_PADDING_X_PX, SPLIT_MENU__ROW_RADIUS_PX, SPLIT_MENU__SEPARATOR_HEIGHT_PX, SPLIT_MENU__SEPARATOR_MARGIN_X_PX, SPLIT_MENU__SEPARATOR_MARGIN_Y_PX, SPLIT_MENU__SHORTCUT_PADDING_LEFT_PX, SPLIT_MENU__SHORTCUT_TEXT_SIZE_PX } from "./split-menu-layout.js";
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { closeOverlay, panes, pickFolder, props, run, theme } from "herdr";
 
-                                                 
+// src/config/definitions/app.ts
+const APP_PREFIX = "orca";
+
+// src/config/definitions/product-assets.ts
+const PRODUCT_ASSET__FILE_TEXT_SPLIT_MENU_SVG = `mods/${APP_PREFIX}-assets/file-text--split-menu.svg`;
+const PRODUCT_ASSET__FOLDER_FILES_SVG = `mods/${APP_PREFIX}-assets/folder--files.svg`;
+const PRODUCT_ASSET__GIT_BRANCH_HEADER_SVG = `mods/${APP_PREFIX}-assets/git-branch--header.svg`;
+const PRODUCT_ASSET__MINIMIZE_2_CONTEXT_MENU_SVG = `mods/${APP_PREFIX}-assets/minimize-2--context-menu.svg`;
+const PRODUCT_ASSET__PANEL_RIGHT_CLOSE_CONTEXT_MENU_SVG = `mods/${APP_PREFIX}-assets/panel-right-close--context-menu.svg`;
+const PRODUCT_ASSET__X_CONTEXT_MENU_SVG = `mods/${APP_PREFIX}-assets/x--context-menu.svg`;
+const PRODUCT_ASSET_SOURCE__SPLIT_MENU__FILE_TEXT_SVG = `mods/${APP_PREFIX}-split-menu/file-text.svg`;
+const PRODUCT_ASSET_SOURCE__SPLIT_MENU__FOLDER_SVG = `mods/${APP_PREFIX}-split-menu/folder.svg`;
+const PRODUCT_ASSET_SOURCE__SPLIT_MENU__GIT_BRANCH_SVG = `mods/${APP_PREFIX}-split-menu/git-branch.svg`;
+const PRODUCT_ASSET_SOURCE__SPLIT_MENU__MINIMIZE_2_SVG = `mods/${APP_PREFIX}-split-menu/minimize-2.svg`;
+const PRODUCT_ASSET_SOURCE__SPLIT_MENU__PANEL_RIGHT_CLOSE_SVG = `mods/${APP_PREFIX}-split-menu/panel-right-close.svg`;
+const PRODUCT_ASSET_SOURCE__SPLIT_MENU__X_SVG = `mods/${APP_PREFIX}-split-menu/x.svg`;
+const PRODUCT_ASSET_PREFIX__ASSETS = `mods/${APP_PREFIX}-assets/`;
+const PRODUCT_ASSET_PREFIX__SPLIT_MENU = `mods/${APP_PREFIX}-split-menu/`;
+
+// src/config/definitions/split-menu-assets.ts
+const SPLIT_MENU__SHARED_ASSET_PATHS = Object.freeze({
+	[PRODUCT_ASSET_SOURCE__SPLIT_MENU__FILE_TEXT_SVG]: PRODUCT_ASSET__FILE_TEXT_SPLIT_MENU_SVG,
+	[PRODUCT_ASSET_SOURCE__SPLIT_MENU__FOLDER_SVG]: PRODUCT_ASSET__FOLDER_FILES_SVG,
+	[PRODUCT_ASSET_SOURCE__SPLIT_MENU__GIT_BRANCH_SVG]: PRODUCT_ASSET__GIT_BRANCH_HEADER_SVG,
+	[PRODUCT_ASSET_SOURCE__SPLIT_MENU__MINIMIZE_2_SVG]: PRODUCT_ASSET__MINIMIZE_2_CONTEXT_MENU_SVG,
+	[PRODUCT_ASSET_SOURCE__SPLIT_MENU__PANEL_RIGHT_CLOSE_SVG]: PRODUCT_ASSET__PANEL_RIGHT_CLOSE_CONTEXT_MENU_SVG,
+	[PRODUCT_ASSET_SOURCE__SPLIT_MENU__X_SVG]: PRODUCT_ASSET__X_CONTEXT_MENU_SVG
+});
+
+// src/config/definitions/pane-commands.ts
+const PANE__COMMAND_ID = {
+	focus: "pane.focus",
+	split: "pane.split",
+	close: "pane.close",
+	closeTab: "tab.close",
+	zoom: "pane.zoom",
+	swap: "pane.swap"
+};
+
+// src/config/definitions/mod-ids.ts
+const MOD__CHANGES_ID = `${APP_PREFIX}-changes`;
+const MOD__FILES_ID = `${APP_PREFIX}-files`;
+
+// src/config/system-settings/keyboard.ts
+const KEYBOARD__ENTER_KEY = "enter";
+const KEYBOARD__ESCAPE_KEY = "escape";
+
+// src/config/definitions/ui-ids/split-menu-ids.ts
+const SPLIT_MENU__ROOT_ID = "split-menu--root";
+const SPLIT_MENU__SPLIT_TERMINAL_RIGHT_ID = "split-menu--split-terminal-right";
+const SPLIT_MENU__SPLIT_TERMINAL_LEFT_ID = "split-menu--split-terminal-left";
+const SPLIT_MENU__SPLIT_TERMINAL_DOWN_ID = "split-menu--split-terminal-down";
+const SPLIT_MENU__SPLIT_TERMINAL_UP_ID = "split-menu--split-terminal-up";
+const SPLIT_MENU__SPLIT_RIGHT_WITH_FILE_BROWSER_ID = "split-menu--split-right-with-file-browser";
+const SPLIT_MENU__SPLIT_DOWN_WITH_FILE_BROWSER_ID = "split-menu--split-down-with-file-browser";
+const SPLIT_MENU__SPLIT_RIGHT_WITH_GIT_CHANGES_ID = "split-menu--split-right-with-git-changes";
+const SPLIT_MENU__SPLIT_DOWN_WITH_GIT_CHANGES_ID = "split-menu--split-down-with-git-changes";
+const SPLIT_MENU__SPLIT_IN_FOLDER_RIGHT_ID = "split-menu--split-in-folder-right";
+const SPLIT_MENU__SPLIT_IN_FOLDER_DOWN_ID = "split-menu--split-in-folder-down";
+const SPLIT_MENU__TOGGLE_PANE_EXPANSION_ID = "split-menu--toggle-pane-expansion";
+const SPLIT_MENU__CLOSE_SPLIT_PANE_ID = "split-menu--close-split-pane";
+
+// src/declarative-ui/definitions/split-menu/native-split-menu.ts
 function destructiveColor() {
 	return theme().appearance === "dark" ? "#ff6568" : "#e40014";
 }
@@ -73,7 +129,7 @@ const SPLIT_ROWS = [
 		keys: ["f"],
 		section: "mods",
 		direction: "right",
-		mod: MOD__ORCA_FILES_ID
+		mod: MOD__FILES_ID
 	},
 	{
 		id: "split-down-files",
@@ -84,7 +140,7 @@ const SPLIT_ROWS = [
 		keys: ["shift+f"],
 		section: "mods",
 		direction: "down",
-		mod: MOD__ORCA_FILES_ID
+		mod: MOD__FILES_ID
 	},
 	{
 		id: "split-right-changes",
@@ -95,7 +151,7 @@ const SPLIT_ROWS = [
 		keys: ["c"],
 		section: "mods",
 		direction: "right",
-		mod: MOD__ORCA_CHANGES_ID
+		mod: MOD__CHANGES_ID
 	},
 	{
 		id: "split-down-changes",
@@ -106,7 +162,7 @@ const SPLIT_ROWS = [
 		keys: ["shift+c"],
 		section: "mods",
 		direction: "down",
-		mod: MOD__ORCA_CHANGES_ID
+		mod: MOD__CHANGES_ID
 	}
 ];
 const FOLDER_ROWS = [{
@@ -258,7 +314,7 @@ var SplitMenu = class extends View {
 				this.at = i;
 				cx.notify();
 			}
-		}).on_click((_e, cx) => this.choose(i, cx)).child(svg(sharedAsset(`mods/orca-split-menu/${it.icon}`)).size(14).flex_none().text_color(isRed ? bad : t.muted)).child(div().flex_1().min_w(0).truncate().child(it.label)).child(div().pl(14).flex_none().whitespace_nowrap().text_color(t.muted).text_size(11).child(it.shortcut)));
+		}).on_click((_e, cx) => this.choose(i, cx)).child(svg(sharedAsset(`${PRODUCT_ASSET_PREFIX__SPLIT_MENU}${it.icon}`)).size(14).flex_none().text_color(isRed ? bad : t.muted)).child(div().flex_1().min_w(0).truncate().child(it.label)).child(div().pl(14).flex_none().whitespace_nowrap().text_color(t.muted).text_size(11).child(it.shortcut)));
 	}
 	render() {
 		const t = theme();
@@ -272,7 +328,7 @@ var SplitMenu = class extends View {
 	}
 };
 function sharedAsset(path) {
-	return SPLIT_MENU__SHARED_ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
+	return SPLIT_MENU__SHARED_ASSET_PATHS[path] ?? `${PRODUCT_ASSET_PREFIX__ASSETS}${path.slice(path.lastIndexOf("/") + 1)}`;
 }
 
 export { SplitMenu as default };

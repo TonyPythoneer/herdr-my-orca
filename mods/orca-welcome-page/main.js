@@ -1,17 +1,105 @@
-import { WELCOME_PAGE__SHARED_ASSET_PATHS } from "./welcome-page-assets.js";
-import { HERDR__COMMAND_ID } from "./herdr-commands.js";
-import { MOD__ORCA_NEW_TAB_MENU_ID } from "./mod-ids.js";
-import { DialogButton } from "./dialog-button.js";
-import { themeColor } from "./theme-color.js";
-import { WELCOME_PAGE__ADD_PROJECT_BUTTON_ID, WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID } from "./welcome-page-ids.js";
-import { WELCOME_PAGE__ACTION_BUTTON_GAP_PX, WELCOME_PAGE__ACTION_BUTTON_HEIGHT_PX, WELCOME_PAGE__ACTION_BUTTON_PADDING_X_PX, WELCOME_PAGE__ACTION_BUTTON_RADIUS_PX, WELCOME_PAGE__ACTION_ROW_GAP_PX, WELCOME_PAGE__BRAND_LOGO_ICON_RADIUS_PX, WELCOME_PAGE__BRAND_LOGO_ICON_SIZE_PX, WELCOME_PAGE__BRAND_LOGO_ICON_TEXT_SIZE_PX, WELCOME_PAGE__COLUMN_GAP_PX, WELCOME_PAGE__COLUMN_PADDING_X_PX, WELCOME_PAGE__COLUMN_PADDING_Y_PX, WELCOME_PAGE__COLUMN_WIDTH_PX, WELCOME_PAGE__CREATE_MENU_WIDTH_PX, WELCOME_PAGE__HEADING_TEXT_SIZE_PX, WELCOME_PAGE__ICON_SIZE_PX, WELCOME_PAGE__KEYCAP_HEIGHT_PX, WELCOME_PAGE__KEYCAP_MIN_WIDTH_PX, WELCOME_PAGE__KEYCAP_PADDING_X_PX, WELCOME_PAGE__KEYCAP_PADDING_Y_PX, WELCOME_PAGE__KEYCAP_RADIUS_PX, WELCOME_PAGE__KEYCAP_ROW_GAP_PX, WELCOME_PAGE__SHORTCUT_LIST_GAP_PX, WELCOME_PAGE__SHORTCUT_LIST_MARGIN_TOP_PX, WELCOME_PAGE__SHORTCUT_ROW_GAP_PX, WELCOME_PAGE__SHORTCUT_ROW_WIDTH_PX, WELCOME_PAGE__TEXT_BODY_PX, WELCOME_PAGE__TEXT_SMALL_PX } from "./welcome-page-layout.js";
 import { View, div, svg } from "gpui-kit";
-import { h_flex, v_flex } from "gpui-base";
+import { Button, h_flex, v_flex } from "gpui-base";
 import { keys, openOverlay, run, spaces, theme } from "herdr";
 
-                                                     
-const WELCOME_PAGE_ASSET_DIR = "mods/orca-welcome-page";
-const SHARED_ASSET_DIR = "mods/orca-assets";
+// src/config/definitions/app.ts
+const APP_NAME = "Orca";
+const APP_PREFIX = "orca";
+
+// src/config/definitions/product-assets.ts
+const PRODUCT_ASSET__FOLDER_PLUS_FILES_SVG = `mods/${APP_PREFIX}-assets/folder-plus--files.svg`;
+const PRODUCT_ASSET__GIT_BRANCH_PLUS_LANDING_SVG = `mods/${APP_PREFIX}-assets/git-branch-plus--landing.svg`;
+const PRODUCT_ASSET_SOURCE__WELCOME_PAGE__FOLDER_PLUS_SVG = `mods/${APP_PREFIX}-welcome-page/folder-plus.svg`;
+const PRODUCT_ASSET_SOURCE__WELCOME_PAGE__GIT_BRANCH_PLUS_SVG = `mods/${APP_PREFIX}-welcome-page/git-branch-plus.svg`;
+const PRODUCT_ASSET_PREFIX__ASSETS = `mods/${APP_PREFIX}-assets/`;
+const PRODUCT_ASSET_PREFIX__WELCOME_PAGE = `mods/${APP_PREFIX}-welcome-page/`;
+
+// src/config/definitions/welcome-page-assets.ts
+const WELCOME_PAGE__SHARED_ASSET_PATHS = Object.freeze({
+	[PRODUCT_ASSET_SOURCE__WELCOME_PAGE__FOLDER_PLUS_SVG]: PRODUCT_ASSET__FOLDER_PLUS_FILES_SVG,
+	[PRODUCT_ASSET_SOURCE__WELCOME_PAGE__GIT_BRANCH_PLUS_SVG]: PRODUCT_ASSET__GIT_BRANCH_PLUS_LANDING_SVG
+});
+
+// src/config/definitions/herdr-commands.ts
+const HERDR__COMMAND_ID = {
+	layoutSelect: "layout.select",
+	layoutShow: "layout.show",
+	layoutHide: "layout.hide",
+	layoutResize: "layout.resize",
+	tabNew: "tab.new",
+	tabRename: "tab.rename",
+	spaceNew: "space.new",
+	spaceSelect: "space.select",
+	terminalPark: "terminal.park",
+	terminalOpen: "terminal.open",
+	terminalKeep: "terminal.keep",
+	windowMinimize: "window.minimize",
+	windowMaximize: "window.maximize",
+	windowClose: "window.close",
+	agentFocus: "agent.focus"
+};
+
+// src/config/definitions/mod-ids.ts
+const MOD__NEW_TAB_MENU_ID = `${APP_PREFIX}-new-tab-menu`;
+
+// src/declarative-ui/extensions/theme-color.ts
+function themeColor(token) {
+	return token;
+}
+
+// src/config/ui-settings/primitives/dialog-button-geometry.ts
+const DIALOG_BUTTON__DISABLED_OPACITY = .4;
+
+// src/declarative-ui/native/dialog-button.ts
+function DialogButton(id, label, options) {
+	const { name = label, tooltip = null, disabled = false, onActivate, icon = null } = options;
+	const named = box(id, options).role("button").accessibility_label(name);
+	const tipped = tooltip === null ? named : named.tooltip(tooltip);
+	const content = icon === null ? label : div().flex().items_center().gap(options.gap ?? 6).child(icon).child(label);
+	if (disabled) return tipped.opacity(DIALOG_BUTTON__DISABLED_OPACITY).child(content);
+	return hoverable(tipped.cursor_pointer().on_click(onActivate), options).child(content);
+}
+function box(id, { t, h = 32, py = 0, px = 12, rounded = 6, size = 12, medium = false, bg = null, color = themeColor(t.foreground), border = null }) {
+	return boxColor(boxShape(Button.new(id), h, py, px, rounded), {
+		size,
+		medium,
+		bg,
+		color,
+		border
+	});
+}
+function boxShape(element, h, py, px, rounded) {
+	let out = element;
+	if (h !== null) out = out.h(h);
+	if (py > 0) out = out.py(py);
+	out = out.px(px).flex_none().flex().items_center().justify_center();
+	return rounded === null ? out : out.rounded(rounded);
+}
+function boxColor(element, { size, medium, bg, color, border }) {
+	let out = element.text_size(size).text_color(color);
+	if (medium) out = out.font_medium();
+	if (bg !== null) out = out.bg(bg);
+	return border === null ? out : out.border_1().border_color(border);
+}
+function hoverable(element, { hoverBg = null, hoverFg = null, hoverOpacity = null }) {
+	if (hoverBg === null && hoverFg === null && hoverOpacity === null) return element;
+	return element.hover((style) => hoverStyle(style, hoverBg, hoverFg, hoverOpacity));
+}
+function hoverStyle(element, bg, fg, opacity) {
+	let out = element;
+	if (bg !== null) out = out.bg(bg);
+	if (fg !== null) out = out.text_color(fg);
+	if (opacity !== null) out = out.opacity(opacity);
+	return out;
+}
+
+// src/config/definitions/ui-ids/welcome-page-ids.ts
+const WELCOME_PAGE__ADD_PROJECT_BUTTON_ID = "welcome-page--add-project-button";
+const WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID = "welcome-page--create-workspace-button";
+
+// src/declarative-ui/definitions/welcome-page/native-welcome-page.ts
+const WELCOME_PAGE_ASSET_DIR = PRODUCT_ASSET_PREFIX__WELCOME_PAGE;
+const SHARED_ASSET_DIR = PRODUCT_ASSET_PREFIX__ASSETS;
 const ACTION = {
 	newSpace: HERDR__COMMAND_ID.spaceNew,
 	previousSpace: "space.prev",
@@ -26,7 +114,7 @@ const KEYCAP_BACKGROUND = "#f0f0f00f";
 const BUTTON_BACKGROUND = "#f0f0f012";
 const BUTTON_HOVER_BACKGROUND = "#f0f0f01f";
 function sharedAsset(path) {
-	return WELCOME_PAGE__SHARED_ASSET_PATHS[path] ?? `${SHARED_ASSET_DIR}/${path.slice(path.lastIndexOf("/") + 1)}`;
+	return WELCOME_PAGE__SHARED_ASSET_PATHS[path] ?? `${SHARED_ASSET_DIR}${path.slice(path.lastIndexOf("/") + 1)}`;
 }
 function welcomePageTheme(raw) {
 	return {
@@ -54,7 +142,7 @@ function keysFor(action) {
 function welcomePageLogoIcon() {
 	return div().size(80).flex_none().flex().items_center().justify_center().rounded(16).border_1().border_color(BRAND_BORDER).bg(BRAND_BACKGROUND).child(div().text_size(16).font_bold().text_color(BRAND_FOREGROUND).child("HERDR"));
 }
-function actionButton(id, icon, label, onActivate, t) {
+function actionButton({ id, icon, label, onActivate }, t) {
 	return DialogButton(id, label, {
 		t,
 		h: 36,
@@ -67,17 +155,27 @@ function actionButton(id, icon, label, onActivate, t) {
 		bg: BUTTON_BACKGROUND,
 		color: t.foreground,
 		hoverBg: BUTTON_HOVER_BACKGROUND,
-		icon: svg(sharedAsset(`${WELCOME_PAGE_ASSET_DIR}/${icon}.svg`)).size(14).flex_none(),
+		icon: svg(sharedAsset(`${WELCOME_PAGE_ASSET_DIR}${icon}.svg`)).size(14).flex_none(),
 		onActivate
 	});
 }
 function actionRow(t) {
-	return h_flex().items_center().justify_center().gap(10).child(actionButton(WELCOME_PAGE__ADD_PROJECT_BUTTON_ID, "folder-plus", "Add project", () => run(ACTION.newSpace), t)).child(actionButton(WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID, "git-branch-plus", CREATE_WORKSPACE, () => openOverlay({
-		mod: MOD__ORCA_NEW_TAB_MENU_ID,
-		kind: "popup",
-		frame: "none",
-		width: 288
-	}), t));
+	return h_flex().items_center().justify_center().gap(10).child(actionButton({
+		id: WELCOME_PAGE__ADD_PROJECT_BUTTON_ID,
+		icon: "folder-plus",
+		label: "Add project",
+		onActivate: () => run(ACTION.newSpace)
+	}, t)).child(actionButton({
+		id: WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID,
+		icon: "git-branch-plus",
+		label: CREATE_WORKSPACE,
+		onActivate: () => openOverlay({
+			mod: MOD__NEW_TAB_MENU_ID,
+			kind: "popup",
+			frame: "none",
+			width: 288
+		})
+	}, t));
 }
 function shortcutRow(label, action, t) {
 	const ks = keysFor(action);
@@ -87,7 +185,7 @@ function shortcutList(t) {
 	return v_flex().mt(24).gap(8).items_center().child(shortcutRow(CREATE_WORKSPACE, ACTION.newSpace, t)).child(shortcutRow("Move up workspace", ACTION.previousSpace, t)).child(shortcutRow("Move down workspace", ACTION.nextSpace, t));
 }
 function column(t, hasProjects) {
-	return v_flex().items_center().gap(16).py(32).child(welcomePageLogoIcon()).child(div().text_size(36).font_bold().text_color(t.foreground).child("Herdr Orca")).child(div().text_size(14).text_center().text_color(t.muted).child(hasProjects ? "Select a project from the sidebar to begin." : "Add a project to get started.")).child(actionRow(t)).child(shortcutList(t));
+	return v_flex().items_center().gap(16).py(32).child(welcomePageLogoIcon()).child(div().text_size(36).font_bold().text_color(t.foreground).child(`Herdr ${APP_NAME}`)).child(div().text_size(14).text_center().text_color(t.muted).child(hasProjects ? "Select a project from the sidebar to begin." : "Add a project to get started.")).child(actionRow(t)).child(shortcutList(t));
 }
 var WelcomePage = class extends View {
 	render() {

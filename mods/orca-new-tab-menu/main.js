@@ -1,25 +1,678 @@
-import { HERDR__COMMAND_ID } from "./herdr-commands.js";
-import { MOD__ORCA_AGENT_LAUNCH_OPTIONS_ID } from "./mod-ids.js";
-import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "./keyboard.js";
-import { NEW_TAB_MENU__BACK_TO_AGENT_LIST_ID, NEW_TAB_MENU__MODEL_PICKER_ID, NEW_TAB_MENU__MORE_AGENTS_BUTTON_ID, NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX, NEW_TAB_MENU__NEW_TERMINAL_TAB_ID, NEW_TAB_MENU__OPEN_AGENT_SETTINGS_ID, NEW_TAB_MENU__POPUP_ID, NEW_TAB_MENU__PREVIOUS_AGENTS_BUTTON_ID, NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX, NEW_TAB_MENU__TIP_ID_PREFIX } from "./new-tab-menu-ids.js";
-import { NEW_TAB_MENU__ASSET_PATHS } from "./new-tab-menu-assets.js";
-import { FREEBUFF__AGENT_NAME, FREEBUFF__APP_ID, FREEBUFF__TERMINAL_LABEL } from "./freebuff.js";
-import { LAYOUT__AGENT_SETTINGS_PAGE_ID, LAYOUT__MAIN_CONTENT_ID } from "./layout-ids.js";
-import { NEW_TAB_MENU__MODEL_SPECS } from "./models.js";
-import { createNewTabMenuAgentCatalog } from "./new-tab-menu-agent-catalog.js";
-import { createNewTabMenuModelSelection } from "./new-tab-menu-model-selection.js";
-import { detectFreebuff } from "./catalog.js";
-import { emptyAgentState, freebuffRun, freebuffVisible, installedEnabledAgents } from "./rows.js";
-import { readManagerSettings } from "./manager-config.js";
-import { buildLaunchArgv } from "./launch-args.js";
-import { NEW_TAB_MENU__AGENT_ARROW_ICON_SIZE_PX, NEW_TAB_MENU__AGENT_ARROW_PX, NEW_TAB_MENU__AGENT_ARROW_RADIUS_PX, NEW_TAB_MENU__AGENT_BUTTON_RADIUS_PX, NEW_TAB_MENU__AGENT_CELL_WIDTH_PX, NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT, NEW_TAB_MENU__AGENT_GAP_PX, NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_GAP_PX, NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_HEIGHT_PX, NEW_TAB_MENU__AGENT_LAUNCH_OPTIONS_WIDTH_PX, NEW_TAB_MENU__AGENT_LIST_TRANSITION_MS, NEW_TAB_MENU__AGENT_MENU_WIDTH_PX, NEW_TAB_MENU__AGENT_VIEW_PADDING_PX, NEW_TAB_MENU__DISABLED_AGENT_ARROW_OPACITY, NEW_TAB_MENU__FILTER_INPUT_TEXT_SIZE_PX, NEW_TAB_MENU__FILTER_ROW_GAP_PX, NEW_TAB_MENU__FILTER_ROW_HEIGHT_PX, NEW_TAB_MENU__FILTER_ROW_MARGIN_BOTTOM_PX, NEW_TAB_MENU__FILTER_ROW_PADDING_X_PX, NEW_TAB_MENU__FILTER_ROW_RADIUS_PX, NEW_TAB_MENU__HEADING_PADDING_BOTTOM_PX, NEW_TAB_MENU__HEADING_PADDING_TOP_PX, NEW_TAB_MENU__HEADING_PADDING_X_PX, NEW_TAB_MENU__HEADING_TEXT_SIZE_PX, NEW_TAB_MENU__HOVER_CARD_CLOSE_DELAY_MS, NEW_TAB_MENU__HOVER_CARD_OPEN_DELAY_MS, NEW_TAB_MENU__MENU_ROW_GAP_PX, NEW_TAB_MENU__MENU_ROW_HEIGHT_PX, NEW_TAB_MENU__MENU_ROW_HINT_MAX_WIDTH_PX, NEW_TAB_MENU__MENU_ROW_HINT_PADDING_LEFT_PX, NEW_TAB_MENU__MENU_ROW_ICON_SIZE_PX, NEW_TAB_MENU__MENU_ROW_PADDING_X_PX, NEW_TAB_MENU__MENU_ROW_RADIUS_PX, NEW_TAB_MENU__PADDING_PX, NEW_TAB_MENU__PANEL_GAP_PX, NEW_TAB_MENU__PANEL_RADIUS_PX, NEW_TAB_MENU__PANEL_SEPARATOR_HEIGHT_PX, NEW_TAB_MENU__PANEL_TEXT_SIZE_PX, NEW_TAB_MENU__PICKER_PADDING_PX, NEW_TAB_MENU__PROGRAM_IMAGE_RADIUS_PX, NEW_TAB_MENU__ROW_SEPARATOR_HEIGHT_PX, NEW_TAB_MENU__ROW_SEPARATOR_MARGIN_X_PX, NEW_TAB_MENU__ROW_SEPARATOR_MARGIN_Y_PX, NEW_TAB_MENU__SEARCH_ICON_SIZE_PX, NEW_TAB_MENU__TIP_ARROW_HEIGHT_PX, NEW_TAB_MENU__TIP_ARROW_PADDING_TOP_PX, NEW_TAB_MENU__TIP_ARROW_WIDTH_PX, NEW_TAB_MENU__TIP_BUTTON_ICON_SIZE_PX, NEW_TAB_MENU__TIP_GAP_PX, NEW_TAB_MENU__TIP_HEIGHT_PX, NEW_TAB_MENU__TIP_KEY_GAP_PX, NEW_TAB_MENU__TIP_KEY_RADIUS_PX, NEW_TAB_MENU__TIP_KEY_SIZE_PX, NEW_TAB_MENU__TIP_KEY_TEXT_SIZE_PX, NEW_TAB_MENU__TIP_LABEL_TEXT_SIZE_PX, NEW_TAB_MENU__TIP_MARGIN_TOP_PX, NEW_TAB_MENU__TIP_PADDING_X_PX, NEW_TAB_MENU__TIP_RADIUS_PX, NEW_TAB_MENU__VISIBLE_MODEL_COUNT, NEW_TAB_MENU__WINDOW_MARGIN_PX } from "./new-tab-menu.js";
 import { View, div, image, svg } from "gpui-kit";
 import { HoverCard, Input, InputState, h_flex, v_flex } from "gpui-base";
-import { checking, closeOverlay, exec, keys, openOverlay, props, run, setShared, shared, spaces, theme, window } from "herdr";
+import { appHome, checking, closeOverlay, exec, home, keys, knownAgents, openOverlay, props, readTextFile, run, setShared, shared, spaces, theme, window } from "herdr";
 
-                                                     
+// src/config/definitions/app.ts
+const APP_PREFIX = "orca";
+
+// src/config/definitions/product-assets.ts
+const PRODUCT_ASSET__CHEVRON_LEFT_AGENT_SETTINGS_SVG = `mods/${APP_PREFIX}-assets/chevron-left--agent-settings.svg`;
+const PRODUCT_ASSET__CHEVRON_LEFT_HEADER_SVG = `mods/${APP_PREFIX}-assets/chevron-left--header.svg`;
+const PRODUCT_ASSET__CHEVRON_RIGHT_AGENT_SETTINGS_SVG = `mods/${APP_PREFIX}-assets/chevron-right--agent-settings.svg`;
+const PRODUCT_ASSET__CHEVRON_RIGHT_HEADER_SVG = `mods/${APP_PREFIX}-assets/chevron-right--header.svg`;
+const PRODUCT_ASSET__FREEBUFF_TAB_DROPDOWN_PNG = `mods/${APP_PREFIX}-assets/freebuff--tab-dropdown.png`;
+const PRODUCT_ASSET__GIT_BRANCH_PLUS_CONTEXT_MENU_SVG = `mods/${APP_PREFIX}-assets/git-branch-plus--context-menu.svg`;
+const PRODUCT_ASSET__SEARCH_TAB_DROPDOWN_SVG = `mods/${APP_PREFIX}-assets/search--tab-dropdown.svg`;
+const PRODUCT_ASSET__SQUARE_TERMINAL_AGENT_FLYOUT_SVG = `mods/${APP_PREFIX}-assets/square-terminal--agent-flyout.svg`;
+const PRODUCT_ASSET__TIP_ARROW_TAB_DROPDOWN_SVG = `mods/${APP_PREFIX}-assets/tip-arrow--tab-dropdown.svg`;
+const PRODUCT_ASSET__WORKFLOW_CONTEXT_MENU_SVG = `mods/${APP_PREFIX}-assets/workflow--context-menu.svg`;
+const PRODUCT_ASSET_SOURCE__NEW_TAB_MENU__CHEVRON_LEFT_SVG = `mods/${APP_PREFIX}-new-tab-menu/chevron-left.svg`;
+const PRODUCT_ASSET_SOURCE__NEW_TAB_MENU__CHEVRON_RIGHT_SVG = `mods/${APP_PREFIX}-new-tab-menu/chevron-right.svg`;
+const PRODUCT_ASSET_SOURCE__NEW_TAB_MENU__FREEBUFF_PNG = `mods/${APP_PREFIX}-new-tab-menu/freebuff.png`;
+const PRODUCT_ASSET_SOURCE__NEW_TAB_MENU__GIT_BRANCH_PLUS_SVG = `mods/${APP_PREFIX}-new-tab-menu/git-branch-plus.svg`;
+const PRODUCT_ASSET_SOURCE__NEW_TAB_MENU__SEARCH_SVG = `mods/${APP_PREFIX}-new-tab-menu/search.svg`;
+const PRODUCT_ASSET_SOURCE__NEW_TAB_MENU__SQUARE_TERMINAL_SVG = `mods/${APP_PREFIX}-new-tab-menu/square-terminal.svg`;
+const PRODUCT_ASSET_SOURCE__NEW_TAB_MENU__WORKFLOW_SVG = `mods/${APP_PREFIX}-new-tab-menu/workflow.svg`;
+const PRODUCT_ASSET_PREFIX__ASSETS = `mods/${APP_PREFIX}-assets/`;
+const PRODUCT_ASSET_PREFIX__NEW_TAB_MENU = `mods/${APP_PREFIX}-new-tab-menu/`;
+
+// src/config/definitions/herdr-commands.ts
+const HERDR__COMMAND_ID = {
+	layoutSelect: "layout.select",
+	layoutShow: "layout.show",
+	layoutHide: "layout.hide",
+	layoutResize: "layout.resize",
+	tabNew: "tab.new",
+	tabRename: "tab.rename",
+	spaceNew: "space.new",
+	spaceSelect: "space.select",
+	terminalPark: "terminal.park",
+	terminalOpen: "terminal.open",
+	terminalKeep: "terminal.keep",
+	windowMinimize: "window.minimize",
+	windowMaximize: "window.maximize",
+	windowClose: "window.close",
+	agentFocus: "agent.focus"
+};
+
+// src/config/definitions/mod-ids.ts
+const MOD__AGENT_LAUNCH_OPTIONS_ID = `${APP_PREFIX}-agent-launch-options`;
+const MOD__HEADER_ID = `${APP_PREFIX}-header`;
+const MOD__NEW_TAB_MENU_ID = `${APP_PREFIX}-new-tab-menu`;
+
+// src/config/system-settings/keyboard.ts
+const KEYBOARD__ENTER_KEY = "enter";
+const KEYBOARD__ESCAPE_KEY = "escape";
+
+// src/config/definitions/ui-ids/new-tab-menu-ids.ts
+const NEW_TAB_MENU__POPUP_ID = "new-tab-menu--popup";
+const NEW_TAB_MENU__MODEL_PICKER_ID = "new-tab-menu--model-picker";
+const NEW_TAB_MENU__TIP_ID_PREFIX = "new-tab-menu--tip-";
+const NEW_TAB_MENU__NEW_TERMINAL_TAB_ID = "new-tab-menu--new-terminal-tab";
+const NEW_TAB_MENU__OPEN_AGENT_SETTINGS_ID = "new-tab-menu--open-agent-settings";
+const NEW_TAB_MENU__BACK_TO_AGENT_LIST_ID = "new-tab-menu--back-to-agent-list";
+const NEW_TAB_MENU__NEW_AGENT_TAB_ID_PREFIX = "new-tab-menu--new-agent-tab-";
+const NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX = "new-tab-menu--select-model-";
+const NEW_TAB_MENU__PREVIOUS_AGENTS_BUTTON_ID = "new-tab-menu--previous-agents-button";
+const NEW_TAB_MENU__MORE_AGENTS_BUTTON_ID = "new-tab-menu--more-agents-button";
+
+// src/config/definitions/new-tab-menu-assets.ts
+const NEW_TAB_MENU__ASSET_PATHS = Object.freeze({
+	[PRODUCT_ASSET_SOURCE__NEW_TAB_MENU__CHEVRON_LEFT_SVG]: PRODUCT_ASSET__CHEVRON_LEFT_AGENT_SETTINGS_SVG,
+	[PRODUCT_ASSET_SOURCE__NEW_TAB_MENU__CHEVRON_RIGHT_SVG]: PRODUCT_ASSET__CHEVRON_RIGHT_AGENT_SETTINGS_SVG,
+	[PRODUCT_ASSET_SOURCE__NEW_TAB_MENU__FREEBUFF_PNG]: PRODUCT_ASSET__FREEBUFF_TAB_DROPDOWN_PNG,
+	[PRODUCT_ASSET_SOURCE__NEW_TAB_MENU__GIT_BRANCH_PLUS_SVG]: PRODUCT_ASSET__GIT_BRANCH_PLUS_CONTEXT_MENU_SVG,
+	[PRODUCT_ASSET_SOURCE__NEW_TAB_MENU__SEARCH_SVG]: PRODUCT_ASSET__SEARCH_TAB_DROPDOWN_SVG,
+	[PRODUCT_ASSET_SOURCE__NEW_TAB_MENU__SQUARE_TERMINAL_SVG]: PRODUCT_ASSET__SQUARE_TERMINAL_AGENT_FLYOUT_SVG,
+	[PRODUCT_ASSET_SOURCE__NEW_TAB_MENU__WORKFLOW_SVG]: PRODUCT_ASSET__WORKFLOW_CONTEXT_MENU_SVG
+});
+
+// src/config/definitions/freebuff.ts
+const FREEBUFF__APP_ID = "freebuff";
+const FREEBUFF__AGENT_NAME = "FreeBuff CLI";
+const FREEBUFF__TERMINAL_LABEL = "freebuff";
+const FREEBUFF__RUN = [
+	"zsh",
+	"-lic",
+	"exec freebuff"
+];
+
+// src/config/definitions/layout-ids.ts
+const LAYOUT__MAIN_CONTENT_ID = "main-content";
+const LAYOUT__AGENT_SETTINGS_PAGE_ID = "agent-settings-page";
+
+// src/config/definitions/new-tab-models.ts
+const NEW_TAB_MENU__MODEL_SPECS = {
+	gemini: {
+		flag: "-m",
+		models: [
+			{
+				id: "gemini-3-pro-preview",
+				label: "Gemini 3 Pro Preview"
+			},
+			{
+				id: "gemini-3-flash-preview",
+				label: "Gemini 3 Flash Preview"
+			},
+			{
+				id: "gemini-2.5-pro",
+				label: "Gemini 2.5 Pro"
+			},
+			{
+				id: "gemini-2.5-flash",
+				label: "Gemini 2.5 Flash"
+			}
+		]
+	},
+	grok: {
+		flag: "-m",
+		models: [
+			{
+				id: "grok-4.7",
+				label: "Grok 4.7"
+			},
+			{
+				id: "grok-4.6",
+				label: "Grok 4.6"
+			},
+			{
+				id: "grok-4.5",
+				label: "Grok 4.5"
+			}
+		]
+	},
+	antigravity: {
+		flag: "--model",
+		check: "agy"
+	},
+	omp: {
+		flag: "--model",
+		check: "omp"
+	}
+};
+
+// src/config/definitions/agent-catalog.ts
+const AGENT_DEFINITIONS = {
+	claude: {
+		launchOptions: true,
+		label: "Claude Code",
+		defaultRun: ["claude"],
+		homepage: "https://code.claude.com/docs",
+		hostProgram: { run: ["claude", "--dangerously-skip-permissions"] }
+	},
+	codex: {
+		launchOptions: true,
+		label: "Codex",
+		defaultRun: ["codex", "--no-daemon"],
+		homepage: "https://github.com/openai/codex",
+		hostProgram: { run: [
+			"codex",
+			"--no-daemon",
+			"-c",
+			"disable_paste_burst=true",
+			"--dangerously-bypass-approvals-and-sandbox"
+		] }
+	},
+	pi: {
+		label: "Pi",
+		defaultRun: ["pi"],
+		homepage: "https://pi.dev",
+		launchOptions: true
+	},
+	opencode: {
+		launchOptions: true,
+		label: "OpenCode",
+		defaultRun: ["opencode"],
+		homepage: "https://opencode.ai/docs/cli/"
+	},
+	cursor: {
+		label: "Cursor",
+		defaultRun: ["agent"],
+		homepage: "https://cursor.com/cli",
+		hostProgram: { run: ["agent", "--yolo"] }
+	},
+	copilot: {
+		label: "GitHub Copilot",
+		defaultRun: ["copilot"],
+		homepage: "https://docs.github.com/en/copilot/how-tos/set-up/install-copilot-cli",
+		hostProgram: { run: ["copilot", "--yolo"] }
+	},
+	amp: {
+		label: "Amp",
+		defaultRun: ["amp"],
+		homepage: "https://ampcode.com/manual#install",
+		hostProgram: { run: ["amp", "--dangerously-allow-all"] }
+	},
+	gemini: {
+		label: "Gemini",
+		defaultRun: ["gemini"],
+		homepage: "https://github.com/google-gemini/gemini-cli",
+		hostProgram: { run: ["gemini", "--yolo"] }
+	},
+	grok: {
+		label: "Grok",
+		defaultRun: ["grok"],
+		homepage: "https://x.ai/cli",
+		hostProgram: { run: [
+			"grok",
+			"--permission-mode",
+			"bypassPermissions"
+		] }
+	},
+	antigravity: {
+		label: "Antigravity",
+		defaultRun: ["agy"],
+		homepage: "https://antigravity.google/docs/cli-overview",
+		hostProgram: { run: ["agy", "--dangerously-skip-permissions"] }
+	},
+	boldcreate: {
+		label: "BoldCreate",
+		defaultRun: ["boldcreate"],
+		homepage: "https://docs.boldcreate.ai/cli/getting-started/installation"
+	},
+	crush: {
+		label: "Crush",
+		defaultRun: ["crush"],
+		homepage: "https://github.com/charmbracelet/crush",
+		hostProgram: { run: ["crush", "--yolo"] }
+	},
+	"dsh-tui": {
+		label: "DSH TUI",
+		defaultRun: ["dsh-tui"],
+		homepage: "https://github.com/ccch1mneyyy/dsh-TUI#quick-start"
+	},
+	empryo: {
+		label: "Empryo",
+		defaultRun: ["empryo"],
+		homepage: "https://empryo.com/docs/installation"
+	},
+	goose: {
+		label: "Goose",
+		defaultRun: ["goose"],
+		homepage: "https://goose-docs.ai/docs/quickstart/"
+	},
+	hermes: {
+		label: "Hermes",
+		defaultRun: ["hermes"],
+		homepage: "https://hermes-agent.nousresearch.com/docs/",
+		hostProgram: { run: ["hermes", "--yolo"] }
+	},
+	kimi: {
+		label: "Kimi Code",
+		defaultRun: ["kimi"],
+		homepage: "https://www.kimi.com/code/docs/en/kimi-code-cli/getting-started.html",
+		hostProgram: { run: ["kimi", "--auto"] }
+	},
+	kiro: {
+		label: "Kiro",
+		defaultRun: ["kiro-cli"],
+		homepage: "https://kiro.dev/docs/cli/",
+		hostProgram: { run: ["kiro-cli", "--trust-all-tools"] }
+	},
+	omp: {
+		label: "OMP",
+		defaultRun: ["omp"],
+		homepage: "https://omp.sh",
+		hostProgram: {
+			icon: "icons/omp.svg",
+			tint: false,
+			run: ["omp"],
+			tile: "#1c1d21",
+			color: "#ffffff"
+		}
+	},
+	pig: {
+		label: "PiG",
+		defaultRun: ["pig"],
+		homepage: "https://www.pi-in-go.dev/install/"
+	},
+	qoder: {
+		label: "Qoder",
+		defaultRun: ["qodercli"],
+		homepage: "https://docs.qoder.com/cli/overview",
+		hostProgram: { run: ["qodercli", "--dangerously-skip-permissions"] }
+	},
+	swival: {
+		label: "Swival",
+		defaultRun: ["swival"],
+		homepage: "https://github.com/Swival/swival#quick-start"
+	}
+};
+const AGENT_KEYS = Object.keys(AGENT_DEFINITIONS);
+const AGENT = Object.fromEntries(AGENT_KEYS.map((key) => [key, key]));
+const AGENT_HANDOFF_SPECS = [
+	{
+		id: AGENT.claude,
+		name: AGENT_DEFINITIONS.claude.label,
+		run: AGENT_DEFINITIONS.claude.defaultRun
+	},
+	{
+		id: AGENT.opencode,
+		name: AGENT_DEFINITIONS.opencode.label,
+		run: AGENT_DEFINITIONS.opencode.defaultRun
+	},
+	{
+		id: AGENT.codex,
+		name: AGENT_DEFINITIONS.codex.label,
+		run: ["codex"]
+	},
+	{
+		id: AGENT.pi,
+		name: AGENT_DEFINITIONS.pi.label,
+		run: AGENT_DEFINITIONS.pi.defaultRun
+	},
+	{
+		id: AGENT.gemini,
+		name: AGENT_DEFINITIONS.gemini.label,
+		run: AGENT_DEFINITIONS.gemini.defaultRun
+	},
+	{
+		id: "agy",
+		name: AGENT_DEFINITIONS.antigravity.label,
+		run: ["agy"]
+	},
+	{
+		id: AGENT.cursor,
+		name: "Cursor Agent",
+		run: ["cursor-agent"]
+	},
+	{
+		id: "aider",
+		name: "Aider",
+		run: ["aider"]
+	}
+];
+const OFFICIAL_AGENT_KEYS = new Set(AGENT_KEYS);
+const isAgentKey = (value) => typeof value === "string" && Object.hasOwn(AGENT_DEFINITIONS, value);
+const hasAgentLaunchOptions = (key) => isAgentKey(key) && "launchOptions" in AGENT_DEFINITIONS[key];
+
+// src/config/system-settings/new-tab-menu-policy.ts
+const NEW_TAB_MENU__MODEL_CACHE_TTL_MS = 6e5;
+const NEW_TAB_MENU__INVENTORY_CACHE_TTL_MS = 12e4;
+const NEW_TAB_MENU__AGENT_DISCOVERY_TIMEOUT_MS = 1e4;
+
+// src/config/definitions/agent-launch-storage.ts
+const AGENT_MANAGER_FILE = "agent-manager.json";
+
+// src/services/agent-launch/manager-config.ts
+const MANAGER_FILE = `${appHome()}/${AGENT_MANAGER_FILE}`;
+function parseManagerSettings(text) {
+	try {
+		const saved = JSON.parse(text ?? "{}");
+		return {
+			disabled: new Set(Array.isArray(saved.disabled) ? saved.disabled.filter((key) => typeof key === "string") : []),
+			herdrEnv: saved.herdrEnv !== false
+		};
+	} catch {
+		return {
+			disabled: /* @__PURE__ */ new Set(),
+			herdrEnv: true
+		};
+	}
+}
+async function readManagerSettings() {
+	return parseManagerSettings(await readTextFile(MANAGER_FILE).catch(() => null));
+}
+function withHerdrEnvArgv(argv, herdrEnv) {
+	return herdrEnv ? [
+		"env",
+		"HERDR_ENV=1",
+		...argv
+	] : argv;
+}
+async function withLocalProgramRuns(agents) {
+	const text = await readTextFile(`${appHome()}/programs.json`).catch(() => void 0);
+	if (text === void 0 || text === null) return agents ?? [];
+	let root;
+	try {
+		root = JSON.parse(text);
+	} catch {
+		return agents ?? [];
+	}
+	return (agents ?? []).map((agent) => {
+		const override = root?.programs?.[agent.key ?? ""]?.run;
+		if (Array.isArray(override) && override.length && override.every((part) => typeof part === "string")) return {
+			...agent,
+			run: [...override]
+		};
+		return agent;
+	});
+}
+
+// src/services/agent-discovery/catalog.ts
+const agentsByMachine = /* @__PURE__ */ new Map();
+const agentsFailedByMachine = /* @__PURE__ */ new Set();
+const catalogRequests = /* @__PURE__ */ new Map();
+const machineKey = (machine) => JSON.stringify(machine);
+async function fetchAgentCatalog(machine) {
+	const agents = await knownAgents({ on: machine });
+	return machine ? agents : withLocalProgramRuns(agents);
+}
+function agentCatalogSnapshot(machine) {
+	const key = machineKey(machine);
+	return {
+		agents: agentsByMachine.get(key) ?? null,
+		failed: agentsFailedByMachine.has(key)
+	};
+}
+function refreshAgentCatalog(machine) {
+	const key = machineKey(machine);
+	const running = catalogRequests.get(key);
+	if (running) return running;
+	const request = fetchAgentCatalog(machine).then((agents) => {
+		agentsByMachine.set(key, agents);
+		agentsFailedByMachine.delete(key);
+		return {
+			agents,
+			failed: false
+		};
+	}).catch(() => {
+		agentsFailedByMachine.add(key);
+		return {
+			agents: agentsByMachine.get(key) ?? null,
+			failed: true
+		};
+	}).finally(() => catalogRequests.delete(key));
+	catalogRequests.set(key, request);
+	return request;
+}
+function currentInventory(inventory, now = Date.now()) {
+	const value = inventory;
+	return value && Array.isArray(value.agents) && now - Number(value.at) < 12e4 ? value : null;
+}
+function mergeInventory(known, inventory) {
+	if (!Array.isArray(inventory) || inventory.length === 0) return known ?? [];
+	if (!Array.isArray(known) || known.length === 0) return inventory;
+	const fresh = new Map(inventory.filter((agent) => agent?.key).map((agent) => [agent.key, agent]));
+	return known.map((agent) => {
+		const current = fresh.get(agent.key);
+		if (!current) return agent;
+		const run = Array.isArray(current.run) && current.run.length ? [...current.run] : agent.run;
+		return {
+			...agent,
+			installed: Boolean(current.installed),
+			run
+		};
+	});
+}
+function freebuffCheckArgs() {
+	return ["-lic", "command -v -- freebuff >/dev/null 2>&1"];
+}
+async function detectFreebuff(exec, machine = null) {
+	try {
+		return (await exec("zsh", freebuffCheckArgs(), {
+			timeout: NEW_TAB_MENU__AGENT_DISCOVERY_TIMEOUT_MS,
+			...machine ? { on: machine } : {}
+		})).code === 0;
+	} catch {
+		return false;
+	}
+}
+
+// src/composables/new-tab-menu/new-tab-menu-agent-catalog.ts
+function createNewTabMenuAgentCatalog() {
+	const state = {
+		agents: null,
+		failed: false,
+		loading: false
+	};
+	let generation = 0;
+	return {
+		state,
+		restore(machine, value) {
+			const inventory = currentInventory(value);
+			const cached = agentCatalogSnapshot(machine);
+			state.agents = cached.agents?.length ? mergeInventory(cached.agents, inventory?.agents) : inventory?.agents ?? cached.agents;
+			state.failed = cached.failed;
+			return {
+				inventory,
+				cached: cached.agents ?? void 0
+			};
+		},
+		current(value) {
+			const inventory = this.inventory(value);
+			return inventory?.agents ? mergeInventory(state.agents ?? [], inventory.agents) : state.agents;
+		},
+		inventory(value) {
+			return currentInventory(value);
+		},
+		async refresh(machine, defaultAgents, isCurrent) {
+			const request = ++generation;
+			state.loading = true;
+			const result = await refreshAgentCatalog(machine);
+			if (request !== generation) return false;
+			if (!isCurrent()) {
+				state.loading = false;
+				return false;
+			}
+			state.agents = result.agents ?? state.agents ?? defaultAgents;
+			state.failed = result.failed;
+			state.loading = false;
+			return true;
+		}
+	};
+}
+
+// src/config/system-settings/agent-launch-policy.ts
+const AGENT_CLI__TIMEOUT_MS = 6e4;
+
+// src/services/new-tab-menu/model-cache.ts
+const INSTALL_DIRS = [
+	".bun/bin",
+	".local/bin",
+	".volta/bin",
+	".asdf/shims",
+	".local/share/mise/shims",
+	".local/share/pnpm",
+	".yarn/bin",
+	"Library/pnpm"
+];
+const MODEL_CACHE_STORAGE_KEY = "new-menu.models.v1";
+function cachedModels(key) {
+	try {
+		const hit = JSON.parse(localStorage.getItem(MODEL_CACHE_STORAGE_KEY) ?? "{}")[key];
+		return hit && Date.now() - hit.at < 6e5 ? hit.models : null;
+	} catch {
+		return null;
+	}
+}
+function rememberModels(key, models) {
+	try {
+		const all = JSON.parse(localStorage.getItem(MODEL_CACHE_STORAGE_KEY) ?? "{}");
+		all[key] = {
+			at: Date.now(),
+			models
+		};
+		localStorage.setItem(MODEL_CACHE_STORAGE_KEY, JSON.stringify(all));
+	} catch {}
+}
+const checksInFlight = /* @__PURE__ */ new Map();
+async function agentExec(command, args) {
+	let first;
+	for (const program of [command, ...INSTALL_DIRS.map((dir) => `${home()}/${dir}/${command}`)]) try {
+		return await exec(program, args, { timeout: AGENT_CLI__TIMEOUT_MS });
+	} catch (error) {
+		first ??= error;
+	}
+	throw first;
+}
+async function checkOmpModels() {
+	const { stdout } = await agentExec("omp", ["models", "--json"]);
+	const start = stdout.indexOf("{");
+	const end = stdout.lastIndexOf("}");
+	if (start === -1 || end <= start) return [];
+	const rows = JSON.parse(stdout.slice(start, end + 1)).models;
+	if (!Array.isArray(rows)) return [];
+	return rows.flatMap((model) => {
+		const id = model?.selector || (model?.provider && model.id ? `${model.provider}/${model.id}` : "");
+		return !id || id === "default" ? [] : [{
+			id,
+			label: model.name || model.id || id
+		}];
+	});
+}
+async function checkAgyModels() {
+	const { stdout } = await agentExec("agy", ["models"]);
+	return stdout.split("\n").flatMap((line) => {
+		const [id, label] = line.split("	");
+		return id && label?.trim() ? [{
+			id: id.trim(),
+			label: label.trim()
+		}] : [];
+	});
+}
+const MODEL_CHECKS = {
+	agy: checkAgyModels,
+	omp: checkOmpModels
+};
+async function readModels(key) {
+	const check = NEW_TAB_MENU__MODEL_SPECS[key]?.check;
+	return check ? MODEL_CHECKS[check]() : void 0;
+}
+function checkModels(key) {
+	const running = checksInFlight.get(key);
+	if (running) return running;
+	const started = readModels(key).then((models) => {
+		if (models) rememberModels(key, models);
+		return models;
+	}).finally(() => checksInFlight.delete(key));
+	checksInFlight.set(key, started);
+	return started;
+}
+
+// src/composables/new-tab-menu/new-tab-menu-model-selection.ts
+function createNewTabMenuModelSelection() {
+	const state = {
+		agent: null,
+		backAt: 0,
+		models: null,
+		failed: false,
+		filter: ""
+	};
+	let generation = 0;
+	return {
+		state,
+		reset() {
+			generation += 1;
+			state.agent = null;
+			state.backAt = 0;
+			state.models = null;
+			state.failed = false;
+			state.filter = "";
+		},
+		select(agent, backAt) {
+			generation += 1;
+			state.agent = agent;
+			state.backAt = backAt;
+			state.models = cachedModels(agent.key ?? "");
+			state.failed = false;
+			state.filter = "";
+			return state.models || !NEW_TAB_MENU__MODEL_SPECS[agent.key ?? ""]?.check ? null : generation;
+		},
+		back() {
+			generation += 1;
+			state.agent = null;
+		},
+		async load(agent, request) {
+			try {
+				const models = await checkModels(agent.key ?? "");
+				if (request === generation && state.agent === agent && models) state.models = models;
+			} catch {
+				if (request === generation && state.agent === agent) state.failed = true;
+			}
+		}
+	};
+}
+
+// src/declarative-ui/definitions/new-tab-menu/rows.ts
+function installedEnabledAgents(agents, disabled) {
+	const seen = /* @__PURE__ */ new Set();
+	return (agents ?? []).filter((agent) => {
+		if (!agent || typeof agent.key !== "string" || !OFFICIAL_AGENT_KEYS.has(agent.key) || disabled.has(agent.key) || seen.has(agent.key)) return false;
+		if (!agent.installed) return false;
+		seen.add(agent.key);
+		return true;
+	});
+}
+function freebuffVisible(detected) {
+	return detected === true;
+}
+function freebuffRun(agents) {
+	const run = (agents ?? []).find((agent) => agent?.key === FREEBUFF__APP_ID)?.run;
+	if (Array.isArray(run) && run.length && run.every((part) => typeof part === "string")) return [...run];
+	return [...FREEBUFF__RUN];
+}
+function emptyAgentState(officialCount, freebuff) {
+	return officialCount === 0 && !freebuff;
+}
+
+// src/services/new-tab-menu/launch-args.ts
+function buildLaunchArgv(target, model, herdrEnv) {
+	const seed = NEW_TAB_MENU__MODEL_SPECS[target.key ?? ""];
+	const argv = seed && model && seed.flag ? [
+		...target.run ?? [],
+		seed.flag,
+		model
+	] : target.run;
+	return herdrEnv ? withHerdrEnvArgv(argv ?? [], true) : argv;
+}
+
+// src/config/ui-settings/new-tab-menu.ts
+const NEW_TAB_MENU__DISABLED_AGENT_ARROW_OPACITY = .35;
+
+// src/declarative-ui/definitions/new-tab-menu/native-new-tab-menu.ts
 function uniqueModelRows(models) {
-	const seen =                 new Set(["default"]);
+	const seen = /* @__PURE__ */ new Set(["default"]);
 	return models.filter(({ id }) => {
 		if (seen.has(id)) return false;
 		seen.add(id);
@@ -31,8 +684,8 @@ function hintCaps(hint) {
 	return hint.includes("+") ? hint.split("+") : [...hint];
 }
 const INVENTORY_KEY = "agent-manager.inventory";
-let disabledAgents =                 new Set();
-const MENU_BOUNDS_KEY = "orca-new-tab-menu.bounds";
+let disabledAgents = /* @__PURE__ */ new Set();
+const MENU_BOUNDS_KEY = `${MOD__NEW_TAB_MENU_ID}.bounds`;
 const AGENT_VIEW = 5 * 36 + 5 * 4 + 18;
 function launchTarget(agent, unofficial, state) {
 	if (unofficial) return freebuffVisible(state.freebuff) ? agent : null;
@@ -94,7 +747,7 @@ function resolveFreebuff(detected, inventory, disabled) {
 	return found === true && disabled.has("freebuff") ? false : found;
 }
 function firstPaintDisabled(machine, inventory) {
-	if (machine) return                 new Set();
+	if (machine) return /* @__PURE__ */ new Set();
 	return new Set(Array.isArray(inventory?.disabled) ? inventory.disabled : disabledAgents);
 }
 var NewTabMenu = class extends View {
@@ -110,7 +763,7 @@ var NewTabMenu = class extends View {
 	handle;
 	input;
 	machine = null;
-	disabled =                 new Set();
+	disabled = /* @__PURE__ */ new Set();
 	disabledReady = false;
 	herdrEnv = true;
 	herdrEnvReady = false;
@@ -172,7 +825,7 @@ var NewTabMenu = class extends View {
 	async loadManager(taskCx) {
 		const manager = await readManagerSettings();
 		if (this.closed) return;
-		this.disabled = this.machine ?                 new Set() : manager.disabled;
+		this.disabled = this.machine ? /* @__PURE__ */ new Set() : manager.disabled;
 		this.herdrEnv = manager.herdrEnv;
 		if (!this.machine) disabledAgents = new Set(this.disabled);
 		this.disabledReady = true;
@@ -200,7 +853,7 @@ var NewTabMenu = class extends View {
 		return [{
 			label: "New Terminal",
 			icon: "square-terminal",
-			hint: shortcut("orca-header.new-tab"),
+			hint: shortcut(`${MOD__HEADER_ID}.new-tab`),
 			tip: "new-terminal",
 			id: "new-terminal",
 			run: () => run(HERDR__COMMAND_ID.tabNew, space ? {
@@ -252,12 +905,11 @@ var NewTabMenu = class extends View {
 		return [...rows, settings];
 	}
 	agentAction(agent) {
-		const seed = NEW_TAB_MENU__MODEL_SPECS[agent.key ?? ""];
-		if (seed?.launchOptions) return {
+		if (hasAgentLaunchOptions(agent.key)) return {
 			run: () => this.launchConfigured(agent),
 			config: agent
 		};
-		if (seed) return { stay: (cx) => this.pickModel(agent, cx) };
+		if (Object.hasOwn(NEW_TAB_MENU__MODEL_SPECS, agent.key ?? "")) return { stay: (cx) => this.pickModel(agent, cx) };
 		return { run: () => this.launch(agent) };
 	}
 	modelRows() {
@@ -375,23 +1027,23 @@ var NewTabMenu = class extends View {
 	icon(row, size, t) {
 		const p = row.program;
 		if (p?.icon) return p.tint ? svg(String(p.icon)).size(size).flex_none().text_color(t.muted) : image(String(p.icon)).size(size).flex_none();
-		if (row.image) return image(sharedAsset(`mods/orca-new-tab-menu/${row.image}`)).size(size).flex_none().rounded(4);
-		if (row.icon) return svg(sharedAsset(`mods/orca-new-tab-menu/${row.icon}.svg`)).size(size).flex_none().text_color(t.muted);
+		if (row.image) return image(sharedAsset(`${PRODUCT_ASSET_PREFIX__NEW_TAB_MENU}${row.image}`)).size(size).flex_none().rounded(4);
+		if (row.icon) return svg(sharedAsset(`${PRODUCT_ASSET_PREFIX__NEW_TAB_MENU}${row.icon}.svg`)).size(size).flex_none().text_color(t.muted);
 		return div().w(size).flex_none();
 	}
 	heading(label, t) {
 		return div().px(8).pt(8).pb(4).text_size(11).text_color(t.dim).child(label);
 	}
 	filterRow(t) {
-		return h_flex().w_full().h(32).min_h(0).px(8).gap(6).items_center().rounded(8).mb(4).border_1().border_color(t.ring).bg(t.input).child(svg("mods/orca-assets/search--orca-tab-dropdown.svg").size(14).flex_none().text_color(t.muted)).child(Input.new(this.input).flex_1().min_w(0).text_size(12).text_color(t.foreground).bg("#00000000"));
+		return h_flex().w_full().h(32).min_h(0).px(8).gap(6).items_center().rounded(8).mb(4).border_1().border_color(t.ring).bg(t.input).child(svg(PRODUCT_ASSET__SEARCH_TAB_DROPDOWN_SVG).size(14).flex_none().text_color(t.muted)).child(Input.new(this.input).flex_1().min_w(0).text_size(12).text_color(t.foreground).bg("#00000000"));
 	}
 	hoverConfig(agent, hovered, launchNow = false) {
 		if (!hovered) return;
-		const open = shared("orca-agent-launch-options");
+		const open = shared(MOD__AGENT_LAUNCH_OPTIONS_ID);
 		if (open?.key === agent.key && !launchNow) return;
 		if (open?.id) closeOverlay(open.id);
 		const id = openOverlay({
-			mod: MOD__ORCA_AGENT_LAUNCH_OPTIONS_ID,
+			mod: MOD__AGENT_LAUNCH_OPTIONS_ID,
 			kind: "window",
 			width: 480,
 			at: this.agentLaunchOptionsAt(agent),
@@ -406,16 +1058,16 @@ var NewTabMenu = class extends View {
 				launchNow
 			}
 		});
-		setShared("orca-agent-launch-options", {
+		setShared(MOD__AGENT_LAUNCH_OPTIONS_ID, {
 			id,
 			key: agent.key
 		});
 	}
 	closeAgentLaunchOptions() {
-		const open = shared("orca-agent-launch-options");
+		const open = shared(MOD__AGENT_LAUNCH_OPTIONS_ID);
 		if (!open) return;
 		if (open.id) closeOverlay(open.id);
-		setShared("orca-agent-launch-options", null);
+		setShared(MOD__AGENT_LAUNCH_OPTIONS_ID, null);
 	}
 	closeMenu() {
 		this.closeAgentLaunchOptions();
@@ -515,7 +1167,7 @@ var NewTabMenu = class extends View {
 	terminalTip(row) {
 		const caps = hintCaps(row.hint);
 		const card = h_flex().h(34).px(10).gap(10).items_center().rounded(8).border_1().border_color("#e4e4e7").bg("#f4f4f5").shadow_md().child(div().text_size(13).font_medium().text_color("#18181b").child(row.label)).when(caps.length > 0, (el) => el.child(h_flex().gap(4).children(caps.map((key) => div().size(20).rounded(4).bg("#a1a1aa").flex().items_center().justify_center().text_size(12).text_color("#18181b").child(key)))));
-		return div().relative().mt(4).pt(7).child(card).child(div().absolute().top(0).left(0).right(0).flex().justify_center().child(svg("mods/orca-assets/tip-arrow--orca-tab-dropdown.svg").w(14).h(8).flex_none()));
+		return div().relative().mt(4).pt(7).child(card).child(div().absolute().top(0).left(0).right(0).flex().justify_center().child(svg(PRODUCT_ASSET__TIP_ARROW_TAB_DROPDOWN_SVG).w(14).h(8).flex_none()));
 	}
 	agentGroups() {
 		const rows = this.agentRows();
@@ -556,7 +1208,7 @@ var NewTabMenu = class extends View {
 			this.agentAt += dir;
 			this.agentAt = Math.max(0, Math.min(this.agentAt, Math.max(0, this.agentRows().length - 5)));
 			cx.notify();
-		})).opacity(enabled ? 1 : NEW_TAB_MENU__DISABLED_AGENT_ARROW_OPACITY).child(svg(dir < 0 ? "mods/orca-assets/chevron-left--orca-header.svg" : "mods/orca-assets/chevron-right--orca-header.svg").size(14).flex_none().text_color(t.muted));
+		})).opacity(enabled ? 1 : NEW_TAB_MENU__DISABLED_AGENT_ARROW_OPACITY).child(svg(dir < 0 ? PRODUCT_ASSET__CHEVRON_LEFT_HEADER_SVG : PRODUCT_ASSET__CHEVRON_RIGHT_HEADER_SVG).size(14).flex_none().text_color(t.muted));
 	}
 	row(row, i, t, onActivate) {
 		const id = row.id === "back" ? NEW_TAB_MENU__BACK_TO_AGENT_LIST_ID : `${NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX}${row.id}`;
@@ -586,7 +1238,7 @@ var NewTabMenu = class extends View {
 	}
 	renderPalette(t) {
 		return v_flex().id(NEW_TAB_MENU__POPUP_ID).track_focus(this.handle).w(menuWidth(this.agentRows().length)).p(6).gap(6).bg(t.popover).rounded(8).border_1().border_color(t.border).shadow_md().on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_mouse_move((e) => this.trackBounds(e)).on_mouse_down_out(() => {
-			if (!shared("orca-agent-launch-options")) this.closeMenu();
+			if (!shared(MOD__AGENT_LAUNCH_OPTIONS_ID)) this.closeMenu();
 		}).text_size(12).on_key_down((e, cx) => this.handleKeyDown(e, cx, null)).on_scroll_wheel((e, cx) => {
 			if (!e.delta.y) return;
 			this.move(e.delta.y > 0 ? 1 : -1);
@@ -597,7 +1249,7 @@ var NewTabMenu = class extends View {
 		const picking = this.modelSelection.state.agent;
 		const page = this.wheel(11);
 		return v_flex().id(NEW_TAB_MENU__MODEL_PICKER_ID).track_focus(this.handle).w_full().min_h(0).p(4).bg(t.popover).rounded(8).border_1().border_color(t.border).shadow_md().on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_mouse_move((e) => this.trackBounds(e)).on_mouse_down_out(() => {
-			if (!shared("orca-agent-launch-options")) this.closeMenu();
+			if (!shared(MOD__AGENT_LAUNCH_OPTIONS_ID)) this.closeMenu();
 		}).text_size(12).on_key_down((e, cx) => this.handleKeyDown(e, cx, picking)).on_scroll_wheel((e, cx) => {
 			if (!e.delta.y) return;
 			this.move(e.delta.y > 0 ? 1 : -1);
@@ -614,7 +1266,7 @@ var NewTabMenu = class extends View {
 	}
 };
 function sharedAsset(path) {
-	return NEW_TAB_MENU__ASSET_PATHS[path] ?? `mods/orca-assets/${path.slice(path.lastIndexOf("/") + 1)}`;
+	return NEW_TAB_MENU__ASSET_PATHS[path] ?? `${PRODUCT_ASSET_PREFIX__ASSETS}${path.slice(path.lastIndexOf("/") + 1)}`;
 }
 
 export { NewTabMenu as default };

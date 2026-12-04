@@ -1,51 +1,342 @@
-import { HERDR__COMMAND_ID } from "./herdr-commands.js";
-import { MOD__ORCA_FLOATING_WORKSPACE_ID, MOD__ORCA_NEW_TAB_MENU_ID } from "./mod-ids.js";
-import { FLOAT_WORKSPACE__AGENT_ID_PREFIX, FLOAT_WORKSPACE__HIDE_BUTTON_ID, FLOAT_WORKSPACE__START_AGENT_BUTTON_ID, FLOAT_WORKSPACE__WORKSPACE_LIST_ID } from "./float-workspace-ids.js";
-import { AGENT } from "./agent-catalog.js";
-import { IconButton } from "./icon-button.js";
-import { themeColor } from "./theme-color.js";
-import { FLOATING_WORKSPACE__AGENT_ICON_SIZE_PX, FLOATING_WORKSPACE__DEFAULT_HEIGHT_PX, FLOATING_WORKSPACE__DEFAULT_WIDTH_PX, FLOATING_WORKSPACE__EMPTY_HEADING_GAP_PX, FLOATING_WORKSPACE__EMPTY_HEADING_HEIGHT_PX, FLOATING_WORKSPACE__EMPTY_HEADING_ICON_SIZE_PX, FLOATING_WORKSPACE__EMPTY_HEADING_LINE_HEIGHT_PX, FLOATING_WORKSPACE__EMPTY_HEADING_PADDING_X_PX, FLOATING_WORKSPACE__EMPTY_HEADING_RADIUS_PX, FLOATING_WORKSPACE__EMPTY_HEADING_TEXT_SIZE_PX, FLOATING_WORKSPACE__EMPTY_ROW_CHORD_LINE_HEIGHT_PX, FLOATING_WORKSPACE__EMPTY_ROW_CHORD_TEXT_SIZE_PX, FLOATING_WORKSPACE__EMPTY_ROW_GAP_PX, FLOATING_WORKSPACE__EMPTY_ROW_HEIGHT_PX, FLOATING_WORKSPACE__EMPTY_ROW_ICON_OPACITY, FLOATING_WORKSPACE__EMPTY_ROW_ICON_SIZE_PX, FLOATING_WORKSPACE__EMPTY_ROW_LINE_HEIGHT_PX, FLOATING_WORKSPACE__EMPTY_ROW_PADDING_X_PX, FLOATING_WORKSPACE__EMPTY_ROW_RADIUS_PX, FLOATING_WORKSPACE__EMPTY_ROW_TEXT_SIZE_PX, FLOATING_WORKSPACE__EMPTY_STATE_GAP_PX, FLOATING_WORKSPACE__EMPTY_WIDTH_PX, FLOATING_WORKSPACE__HEADER_BORDER_WIDTH_PX, FLOATING_WORKSPACE__HEADER_BUTTON_RADIUS_PX, FLOATING_WORKSPACE__HEADER_BUTTON_SIZE_PX, FLOATING_WORKSPACE__HEADER_CLOSE_TEXT_SIZE_PX, FLOATING_WORKSPACE__HEADER_GAP_PX, FLOATING_WORKSPACE__HEADER_HEIGHT_PX, FLOATING_WORKSPACE__HEADER_ICON_SIZE_PX, FLOATING_WORKSPACE__HEADER_PADDING_X_PX, FLOATING_WORKSPACE__HEADER_SUBTITLE_TEXT_SIZE_PX, FLOATING_WORKSPACE__HEADER_TITLE_TEXT_SIZE_PX, FLOATING_WORKSPACE__HEIGHT_MARGIN_PX, FLOATING_WORKSPACE__IDLE_DOT_SIZE_PX, FLOATING_WORKSPACE__LIST_HEADER_BORDER_WIDTH_PX, FLOATING_WORKSPACE__LIST_HEADER_HEIGHT_PX, FLOATING_WORKSPACE__LIST_HEADER_PADDING_LEFT_PX, FLOATING_WORKSPACE__LIST_HEADER_PADDING_RIGHT_PX, FLOATING_WORKSPACE__LIST_HEADER_TEXT_SIZE_PX, FLOATING_WORKSPACE__MIN_HEIGHT_PX, FLOATING_WORKSPACE__MIN_WIDTH_PX, FLOATING_WORKSPACE__NEW_TAB_MENU_WIDTH_PX, FLOATING_WORKSPACE__ROW_GAP_PX, FLOATING_WORKSPACE__ROW_HEIGHT_PX, FLOATING_WORKSPACE__ROW_LINE_HEIGHT_PX, FLOATING_WORKSPACE__ROW_PADDING_LEFT_PX, FLOATING_WORKSPACE__ROW_PADDING_RIGHT_PX, FLOATING_WORKSPACE__ROW_TEXT_SIZE_PX, FLOATING_WORKSPACE__SPINNER_SIZE_PX, FLOATING_WORKSPACE__SPIN_INTERVAL_MS, FLOATING_WORKSPACE__STATE_DOT_SIZE_PX, FLOATING_WORKSPACE__STATUS_ICON_SIZE_PX, FLOATING_WORKSPACE__WIDTH_MARGIN_PX } from "./floating-workspace-layout.js";
-import { FLOATING_WORKSPACE__POLL_INTERVAL_MS } from "./floating-workspace.js";
 import { View, div, image, svg } from "gpui-kit";
-import { h_flex, v_flex } from "gpui-base";
+import { Button, h_flex, v_flex } from "gpui-base";
 import { agents, keys, nextCommand, openOverlay, run, setShared, spaces, theme } from "herdr";
 
-                                                                 
-const MOD = MOD__ORCA_FLOATING_WORKSPACE_ID;
+// src/config/definitions/app.ts
+const APP_PREFIX = "orca";
+
+// src/config/definitions/product-assets.ts
+const PRODUCT_ASSET__AGENT_WORKING_SPINNER_SVG = `mods/${APP_PREFIX}-assets/agent-working-spinner.svg`;
+const PRODUCT_ASSET__AIDER_SVG = `mods/${APP_PREFIX}-assets/aider.svg`;
+const PRODUCT_ASSET__CIRCLE_CHECK_SVG = `mods/${APP_PREFIX}-assets/circle-check.svg`;
+const PRODUCT_ASSET__CURSOR_PNG = `mods/${APP_PREFIX}-assets/cursor.png`;
+const PRODUCT_ASSET__DROID_SVG = `mods/${APP_PREFIX}-assets/droid.svg`;
+const PRODUCT_ASSET__DSH_PNG = `mods/${APP_PREFIX}-assets/dsh.png`;
+const PRODUCT_ASSET__GEMINI_PNG = `mods/${APP_PREFIX}-assets/gemini.png`;
+const PRODUCT_ASSET__GROK_PNG = `mods/${APP_PREFIX}-assets/grok.png`;
+const PRODUCT_ASSET__HERMES_PNG = `mods/${APP_PREFIX}-assets/hermes.png`;
+const PRODUCT_ASSET__KILO_SVG = `mods/${APP_PREFIX}-assets/kilo.svg`;
+const PRODUCT_ASSET__MESSAGE_CIRCLE_QUESTION_SVG = `mods/${APP_PREFIX}-assets/message-circle-question.svg`;
+const PRODUCT_ASSET__MINUS_FLOAT_WORKSPACE_SVG = `mods/${APP_PREFIX}-assets/minus--float-workspace.svg`;
+const PRODUCT_ASSET__OMP_SVG = `mods/${APP_PREFIX}-assets/omp.svg`;
+const PRODUCT_ASSET__PLUS_FLOAT_WORKSPACE_SVG = `mods/${APP_PREFIX}-assets/plus--float-workspace.svg`;
+const PRODUCT_ASSET__QODER_PNG = `mods/${APP_PREFIX}-assets/qoder.png`;
+const PRODUCT_ASSET__TERMINAL_SQUARE_SVG = `mods/${APP_PREFIX}-assets/terminal-square.svg`;
+
+// src/config/definitions/herdr-commands.ts
+const HERDR__COMMAND_ID = {
+	layoutSelect: "layout.select",
+	layoutShow: "layout.show",
+	layoutHide: "layout.hide",
+	layoutResize: "layout.resize",
+	tabNew: "tab.new",
+	tabRename: "tab.rename",
+	spaceNew: "space.new",
+	spaceSelect: "space.select",
+	terminalPark: "terminal.park",
+	terminalOpen: "terminal.open",
+	terminalKeep: "terminal.keep",
+	windowMinimize: "window.minimize",
+	windowMaximize: "window.maximize",
+	windowClose: "window.close",
+	agentFocus: "agent.focus"
+};
+
+// src/config/definitions/mod-ids.ts
+const MOD__FLOATING_WORKSPACE_ID = `${APP_PREFIX}-floating-workspace`;
+const MOD__HEADER_ID = `${APP_PREFIX}-header`;
+const MOD__NEW_TAB_MENU_ID = `${APP_PREFIX}-new-tab-menu`;
+
+// src/config/definitions/ui-ids/float-workspace-ids.ts
+const FLOAT_WORKSPACE__WORKSPACE_LIST_ID = "float-workspace--workspace-list";
+const FLOAT_WORKSPACE__AGENT_ID_PREFIX = "float-workspace--agent-";
+const FLOAT_WORKSPACE__HIDE_BUTTON_ID = "float-workspace--hide-button";
+const FLOAT_WORKSPACE__START_AGENT_BUTTON_ID = "float-workspace--start-agent-button";
+
+// src/config/definitions/agent-catalog.ts
+const AGENT_DEFINITIONS = {
+	claude: {
+		launchOptions: true,
+		label: "Claude Code",
+		defaultRun: ["claude"],
+		homepage: "https://code.claude.com/docs",
+		hostProgram: { run: ["claude", "--dangerously-skip-permissions"] }
+	},
+	codex: {
+		launchOptions: true,
+		label: "Codex",
+		defaultRun: ["codex", "--no-daemon"],
+		homepage: "https://github.com/openai/codex",
+		hostProgram: { run: [
+			"codex",
+			"--no-daemon",
+			"-c",
+			"disable_paste_burst=true",
+			"--dangerously-bypass-approvals-and-sandbox"
+		] }
+	},
+	pi: {
+		label: "Pi",
+		defaultRun: ["pi"],
+		homepage: "https://pi.dev",
+		launchOptions: true
+	},
+	opencode: {
+		launchOptions: true,
+		label: "OpenCode",
+		defaultRun: ["opencode"],
+		homepage: "https://opencode.ai/docs/cli/"
+	},
+	cursor: {
+		label: "Cursor",
+		defaultRun: ["agent"],
+		homepage: "https://cursor.com/cli",
+		hostProgram: { run: ["agent", "--yolo"] }
+	},
+	copilot: {
+		label: "GitHub Copilot",
+		defaultRun: ["copilot"],
+		homepage: "https://docs.github.com/en/copilot/how-tos/set-up/install-copilot-cli",
+		hostProgram: { run: ["copilot", "--yolo"] }
+	},
+	amp: {
+		label: "Amp",
+		defaultRun: ["amp"],
+		homepage: "https://ampcode.com/manual#install",
+		hostProgram: { run: ["amp", "--dangerously-allow-all"] }
+	},
+	gemini: {
+		label: "Gemini",
+		defaultRun: ["gemini"],
+		homepage: "https://github.com/google-gemini/gemini-cli",
+		hostProgram: { run: ["gemini", "--yolo"] }
+	},
+	grok: {
+		label: "Grok",
+		defaultRun: ["grok"],
+		homepage: "https://x.ai/cli",
+		hostProgram: { run: [
+			"grok",
+			"--permission-mode",
+			"bypassPermissions"
+		] }
+	},
+	antigravity: {
+		label: "Antigravity",
+		defaultRun: ["agy"],
+		homepage: "https://antigravity.google/docs/cli-overview",
+		hostProgram: { run: ["agy", "--dangerously-skip-permissions"] }
+	},
+	boldcreate: {
+		label: "BoldCreate",
+		defaultRun: ["boldcreate"],
+		homepage: "https://docs.boldcreate.ai/cli/getting-started/installation"
+	},
+	crush: {
+		label: "Crush",
+		defaultRun: ["crush"],
+		homepage: "https://github.com/charmbracelet/crush",
+		hostProgram: { run: ["crush", "--yolo"] }
+	},
+	"dsh-tui": {
+		label: "DSH TUI",
+		defaultRun: ["dsh-tui"],
+		homepage: "https://github.com/ccch1mneyyy/dsh-TUI#quick-start"
+	},
+	empryo: {
+		label: "Empryo",
+		defaultRun: ["empryo"],
+		homepage: "https://empryo.com/docs/installation"
+	},
+	goose: {
+		label: "Goose",
+		defaultRun: ["goose"],
+		homepage: "https://goose-docs.ai/docs/quickstart/"
+	},
+	hermes: {
+		label: "Hermes",
+		defaultRun: ["hermes"],
+		homepage: "https://hermes-agent.nousresearch.com/docs/",
+		hostProgram: { run: ["hermes", "--yolo"] }
+	},
+	kimi: {
+		label: "Kimi Code",
+		defaultRun: ["kimi"],
+		homepage: "https://www.kimi.com/code/docs/en/kimi-code-cli/getting-started.html",
+		hostProgram: { run: ["kimi", "--auto"] }
+	},
+	kiro: {
+		label: "Kiro",
+		defaultRun: ["kiro-cli"],
+		homepage: "https://kiro.dev/docs/cli/",
+		hostProgram: { run: ["kiro-cli", "--trust-all-tools"] }
+	},
+	omp: {
+		label: "OMP",
+		defaultRun: ["omp"],
+		homepage: "https://omp.sh",
+		hostProgram: {
+			icon: "icons/omp.svg",
+			tint: false,
+			run: ["omp"],
+			tile: "#1c1d21",
+			color: "#ffffff"
+		}
+	},
+	pig: {
+		label: "PiG",
+		defaultRun: ["pig"],
+		homepage: "https://www.pi-in-go.dev/install/"
+	},
+	qoder: {
+		label: "Qoder",
+		defaultRun: ["qodercli"],
+		homepage: "https://docs.qoder.com/cli/overview",
+		hostProgram: { run: ["qodercli", "--dangerously-skip-permissions"] }
+	},
+	swival: {
+		label: "Swival",
+		defaultRun: ["swival"],
+		homepage: "https://github.com/Swival/swival#quick-start"
+	}
+};
+const AGENT_KEYS = Object.keys(AGENT_DEFINITIONS);
+const AGENT = Object.fromEntries(AGENT_KEYS.map((key) => [key, key]));
+const AGENT_HANDOFF_SPECS = [
+	{
+		id: AGENT.claude,
+		name: AGENT_DEFINITIONS.claude.label,
+		run: AGENT_DEFINITIONS.claude.defaultRun
+	},
+	{
+		id: AGENT.opencode,
+		name: AGENT_DEFINITIONS.opencode.label,
+		run: AGENT_DEFINITIONS.opencode.defaultRun
+	},
+	{
+		id: AGENT.codex,
+		name: AGENT_DEFINITIONS.codex.label,
+		run: ["codex"]
+	},
+	{
+		id: AGENT.pi,
+		name: AGENT_DEFINITIONS.pi.label,
+		run: AGENT_DEFINITIONS.pi.defaultRun
+	},
+	{
+		id: AGENT.gemini,
+		name: AGENT_DEFINITIONS.gemini.label,
+		run: AGENT_DEFINITIONS.gemini.defaultRun
+	},
+	{
+		id: "agy",
+		name: AGENT_DEFINITIONS.antigravity.label,
+		run: ["agy"]
+	},
+	{
+		id: AGENT.cursor,
+		name: "Cursor Agent",
+		run: ["cursor-agent"]
+	},
+	{
+		id: "aider",
+		name: "Aider",
+		run: ["aider"]
+	}
+];
+const OFFICIAL_AGENT_KEYS = new Set(AGENT_KEYS);
+
+// src/declarative-ui/extensions/theme-color.ts
+function themeColor(token) {
+	return token;
+}
+
+// src/declarative-ui/extensions/icon-button.ts
+const FULL_EXTENT = "full";
+function IconButton(id, label, icon, options) {
+	const { t, active = false, disabled = false, color = themeColor(t.muted), hover = true, hoverBg = themeColor(t.hover), hoverFg = themeColor(t.foreground) } = options;
+	const base = frame(id, label, icon, options);
+	if (active) return base.bg(themeColor(t.foreground)).text_color(themeColor(t.background));
+	if (disabled) return base.text_color(themeColor(t.dim));
+	const colored = base.text_color(color);
+	if (!hover) return colored;
+	return applyHover(colored, hoverBg, hoverFg);
+}
+function frame(id, label, icon, { size = 24, w = null, h = null, radius = 6, border = null, bg = null, textSize = null, tooltip = null, disabled = false, onActivate }) {
+	const named = outline(corners(box(id, {
+		size,
+		w,
+		h
+	}).flex_none().flex().items_center().justify_center(), radius), {
+		border,
+		bg,
+		textSize
+	}).when(!disabled, (element) => element.cursor_pointer()).role("button").accessibility_label(label);
+	return (tooltip ? named.tooltip(tooltip) : named).on_click(onActivate).child(icon);
+}
+function outline(element, { border, bg, textSize }) {
+	let out = element;
+	if (border !== null) out = out.border_1().border_color(border);
+	if (bg !== null) out = out.bg(bg);
+	if (textSize !== null) out = out.text_size(textSize);
+	return out;
+}
+function box(id, { size, w, h }) {
+	const element = Button.new(id);
+	if (w === null) return element.size(size);
+	return h === FULL_EXTENT ? element.w(w).h_full() : element.w(w).h(h);
+}
+function corners(element, radius) {
+	if (radius === FULL_EXTENT) return element.rounded_full();
+	return radius === null ? element : element.rounded(radius);
+}
+function applyHover(element, bg, fg) {
+	return element.hover((style) => (bg === null ? style : style.bg(bg)).text_color(fg));
+}
+
+// src/config/ui-settings/floating-workspace-layout.ts
+const FLOATING_WORKSPACE__SPIN_INTERVAL_MS = 1e3;
+const FLOATING_WORKSPACE__EMPTY_ROW_ICON_OPACITY = .9;
+
+// src/config/system-settings/floating-workspace.ts
+const FLOATING_WORKSPACE__POLL_INTERVAL_MS = 1e3;
+
+// src/declarative-ui/definitions/floating-workspace/native-floating-workspace.ts
+const MOD = MOD__FLOATING_WORKSPACE_ID;
 const IDLE_ALPHA = "66";
 const LIST_BAR_ALPHA = "99";
 const ROW_HOVER = "#4040402e";
 const COMMAND_TOGGLE = "toggle";
 const ACTION_TOGGLE = `${MOD}.toggle`;
-const CHORD_ACTION_NEW_TAB = "orca-header.new-tab";
+const CHORD_ACTION_NEW_TAB = `${MOD__HEADER_ID}.new-tab`;
 const SHARED_OPEN = `${MOD}.open`;
 const SHARED_ATTENTION = `${MOD}.attention`;
-const NEW_TAB_MENU_MOD = MOD__ORCA_NEW_TAB_MENU_ID;
-const TERMINAL_ICON = "mods/orca-assets/terminal-square.svg";
-const MINIMIZE_ICON = "mods/orca-assets/minus--orca-float-workspace.svg";
-const PLUS_ICON = "mods/orca-assets/plus--orca-float-workspace.svg";
+const NEW_TAB_MENU_MOD = MOD__NEW_TAB_MENU_ID;
+const TERMINAL_ICON = PRODUCT_ASSET__TERMINAL_SQUARE_SVG;
+const MINIMIZE_ICON = PRODUCT_ASSET__MINUS_FLOAT_WORKSPACE_SVG;
+const PLUS_ICON = PRODUCT_ASSET__PLUS_FLOAT_WORKSPACE_SVG;
 const THEME_TINTED_PROGRAM_LOGO = "mono";
 const SVG_EXTENSION = ".svg";
 const DROID = "droid";
 const KILO = "kilo";
 const AIDER = "aider";
-const OWN_FILL_APPS =                 new Set([
+const OWN_FILL_APPS = /* @__PURE__ */ new Set([
 	AGENT.omp,
 	DROID,
 	KILO
 ]);
 const FLOATING_WORKSPACE_AGENT_LOGO_ICON_PATHS = {
 	[AGENT.codex]: THEME_TINTED_PROGRAM_LOGO,
-	[AGENT.omp]: "mods/orca-assets/omp.svg",
-	[AGENT.gemini]: "mods/orca-assets/gemini.png",
-	[AGENT.cursor]: "mods/orca-assets/cursor.png",
-	[AGENT.grok]: "mods/orca-assets/grok.png",
-	[AGENT.qoder]: "mods/orca-assets/qoder.png",
-	[AGENT.hermes]: "mods/orca-assets/hermes.png",
-	[AGENT["dsh-tui"]]: "mods/orca-assets/dsh.png",
-	[DROID]: "mods/orca-assets/droid.svg",
-	[KILO]: "mods/orca-assets/kilo.svg",
-	[AIDER]: "mods/orca-assets/aider.svg"
+	[AGENT.omp]: PRODUCT_ASSET__OMP_SVG,
+	[AGENT.gemini]: PRODUCT_ASSET__GEMINI_PNG,
+	[AGENT.cursor]: PRODUCT_ASSET__CURSOR_PNG,
+	[AGENT.grok]: PRODUCT_ASSET__GROK_PNG,
+	[AGENT.qoder]: PRODUCT_ASSET__QODER_PNG,
+	[AGENT.hermes]: PRODUCT_ASSET__HERMES_PNG,
+	[AGENT["dsh-tui"]]: PRODUCT_ASSET__DSH_PNG,
+	[DROID]: PRODUCT_ASSET__DROID_SVG,
+	[KILO]: PRODUCT_ASSET__KILO_SVG,
+	[AIDER]: PRODUCT_ASSET__AIDER_SVG
 };
 const withAlpha = (color, alpha) => `${color}${alpha}`;
 function floatTheme(raw) {
@@ -74,9 +365,9 @@ function chordOf(action) {
 }
 function stateDot(status, t) {
 	const box = div().size(10).flex_none().flex().items_center().justify_center();
-	if (status === "working") return box.child(svg("mods/orca-assets/agent-working-spinner.svg").size(6).flex_none().text_color(t.working).spin(FLOATING_WORKSPACE__SPIN_INTERVAL_MS));
-	if (status === "blocked") return box.child(svg("mods/orca-assets/message-circle-question.svg").size(10).flex_none().text_color(t.blocked));
-	if (status === "done") return box.child(svg("mods/orca-assets/circle-check.svg").size(10).flex_none().text_color(t.done));
+	if (status === "working") return box.child(svg(PRODUCT_ASSET__AGENT_WORKING_SPINNER_SVG).size(6).flex_none().text_color(t.working).spin(FLOATING_WORKSPACE__SPIN_INTERVAL_MS));
+	if (status === "blocked") return box.child(svg(PRODUCT_ASSET__MESSAGE_CIRCLE_QUESTION_SVG).size(10).flex_none().text_color(t.blocked));
+	if (status === "done") return box.child(svg(PRODUCT_ASSET__CIRCLE_CHECK_SVG).size(10).flex_none().text_color(t.done));
 	return box.child(div().size(6).rounded_full().flex_none().bg(withAlpha(t.idle, IDLE_ALPHA)));
 }
 function agentLogoIcon(a, t) {

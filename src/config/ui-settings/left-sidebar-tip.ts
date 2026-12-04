@@ -1,1 +1,0 @@
-export const SIDEBAR_PROJECTS__TIP_OPEN_DELAY_MS = 150;
