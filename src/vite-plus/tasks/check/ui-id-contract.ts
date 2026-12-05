@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -14,13 +14,7 @@ const genericSemanticNames =
 const idArgument =
   /(?<callee>\.id|\b(?:Button|Link|Popover|HoverCard)\.new|\bIconButton|\bDialogButton|\bowner\.button|\bgatewayField|\bSelection(?:ListItem|ScrollArea)|\b(?:this\.)?(?:selectionListItem|scrollArea)|\b(?:Settings)?ToggleSwitch)\(\s*(?<argument>"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`[^`]*`)/g;
 const importedIds = /import\s*\{([^}]*)\}\s*from\s*"([^"]*ui-ids\/[^"]*)"/g;
-const scannedDirs = [
-  "src/declarative-ui/definitions/",
-  "src/declarative-ui/native/",
-  "src/declarative-ui/extensions/",
-  "src/features/",
-  "src/composables/",
-];
+const scannedDirs = ["src/ui/"];
 
 export type ContractReport = {
   errors: string[];
@@ -201,9 +195,13 @@ export function checkContract(files: Map<string, string>): ContractReport {
 }
 
 function loadFiles(): Map<string, string> {
-  const tracked = execFileSync("git", ["ls-files", "-z", "src"], { cwd: root, encoding: "utf8" })
+  const tracked = execFileSync(
+    "git",
+    ["ls-files", "-co", "--exclude-standard", "-z", "--", "src"],
+    { cwd: root, encoding: "utf8" },
+  )
     .split("\0")
-    .filter(Boolean);
+    .filter((path) => path && existsSync(resolve(root, path)));
   return new Map(tracked.map((path) => [path, readFileSync(resolve(root, path), "utf8")]));
 }
 

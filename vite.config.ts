@@ -11,6 +11,17 @@ const bundleCacheOutputs = generatedOutputs.flatMap((output) => [
 ]);
 
 export default defineConfig({
+  oxc: {
+    jsx: {
+      runtime: "automatic",
+      importSource: "orca-native",
+    },
+  },
+  resolve: {
+    alias: {
+      "orca-native": `${root}/src/ui/runtime`,
+    },
+  },
   staged: {
     "*.{ts,tsx}": "vp lint --fix",
   },
@@ -135,7 +146,7 @@ export default defineConfig({
     coverage: {
       reporter: ["json-summary"],
       autoAttachSubprocess: true,
-      include: ["src/**/*.ts"],
+      include: ["src/**/*.ts", "src/**/*.tsx"],
       exclude: [
         "**/*.test.*",
         "**/flow-harness.mjs",

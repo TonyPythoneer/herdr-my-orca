@@ -1,6 +1,6 @@
 import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
 import { spaces } from "herdr";
-import { run } from "../host-roles/core-routing.js";
+import { run } from "../../apis/native/herdr/core-routing.js";
 
 export function newTabArgs(space: { id?: string; folder?: string } | null | undefined): {
   space?: string;

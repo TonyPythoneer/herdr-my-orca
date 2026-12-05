@@ -5,10 +5,10 @@ import {
 import { exec, home, knownAgents, watchFolder } from "herdr";
 import { PROVIDER_ORDER } from "../../config/definitions/status-bar-provider-logo-icons.js";
 import { BOTTOM_STATUS_BAR__WATCHED_USAGE_FOLDERS } from "../../config/system-settings/bottom-status-bar-policy.js";
-import type { Cx } from "../worktrees/follow-terminal.js";
-import { checkLocalUsage } from "./local-usage.js";
-import { checkAllProviderUsage, type UsageReading } from "./usage.js";
-import { readCodexResetOffer } from "./codex-usage.js";
+import type { Cx } from "../../apis/native/herdr/follow-terminal.js";
+import { checkLocalUsage } from "../../apis/agents/local-usage.js";
+import { checkAllProviderUsage, type UsageReading } from "../../stores/usage/usage.js";
+import { readCodexResetOffer } from "../../apis/agents/codex-usage.js";
 
 export function readExtendedUsage(
   enabledAgents?: ReadonlySet<string> | null,

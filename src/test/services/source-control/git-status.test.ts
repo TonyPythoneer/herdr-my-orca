@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { it } from "vite-plus/test";
-import { parseStatus } from "../../../../src/services/source-control/git-status";
+import { parseStatus } from "../../../apis/system/git/status.ts";
 
 it("parseStatus maps entries to statusCodes, skips rename sources and honours the limit", () => {
   const out =

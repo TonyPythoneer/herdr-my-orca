@@ -7,7 +7,7 @@ import { performance } from "node:perf_hooks";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import * as worktreePlan from "../../../src/services/worktrees/worktree-plan";
+import * as worktreePlan from "../../services/worktrees/worktree-plan.ts";
 
 type ProjectionInput = NonNullable<Parameters<typeof worktreePlan.projectWorktreePlan>[0]>;
 type Workspace = NonNullable<ProjectionInput["spaces"]>[number];

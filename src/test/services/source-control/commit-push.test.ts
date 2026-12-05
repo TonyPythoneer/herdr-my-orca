@@ -5,8 +5,8 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { ExecResult } from "herdr";
-import { commitAndPush } from "../../../../src/services/source-control/commit-push.js";
+import type { ExecResult } from "../../stubs/herdr.ts";
+import { commitAndPush } from "../../../services/source-control/commit-push.js";
 
 test("failed push reports the successful commit and allows push-only retry", async () => {
   const temp = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-commit-`));

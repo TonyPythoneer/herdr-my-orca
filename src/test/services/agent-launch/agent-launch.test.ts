@@ -1,6 +1,6 @@
 import { describe, test, vi, beforeEach } from "vite-plus/test";
 import assert from "node:assert/strict";
-import type { AgentSpec } from "../../../../src/services/agent-launch/agent-launch.js";
+import type { AgentSpec } from "../../../services/agent/agent-launch.js";
 import {
   DEFAULT_AGENTS_TEXT,
   DEFAULT_PROMPT,
@@ -17,7 +17,7 @@ import {
   sectionsOf,
   agentDisabledMessage,
   openAgentTab,
-} from "../../../../src/services/agent-launch/agent-launch.js";
+} from "../../../services/agent/agent-launch.js";
 import { hasAgentLaunchOptions } from "../../../config/definitions/agent-catalog.js";
 describe("agent launch options specs", () => {
   const SOURCES = new Set(["claudeOutputStyles"]);
@@ -614,7 +614,7 @@ describe("agentDisabledMessage", () => {
 });
 
 const calls: string[] = [];
-vi.mock("herdr", () => ({
+vi.mock("../../stubs/herdr.ts", () => ({
   run: vi.fn((req: string, props: Record<string, unknown>) => {
     calls.push(JSON.stringify([req, props]));
     return undefined;

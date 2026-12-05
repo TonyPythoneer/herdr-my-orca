@@ -7,7 +7,7 @@ import * as productAssets from "../../../config/definitions/product-assets.js";
 const VISUAL_ASSET_PATTERN = /\.(?:svg|png|jpe?g|webp|gif|ico|avif)$/i;
 
 const MOD_FILE_SOURCES: Record<string, string> = {
-  [`mods/${MOD__CORE_ID}/claude-statusline.sh`]: "src/services/usage/claude-statusline.sh",
+  [`mods/${MOD__CORE_ID}/claude-statusline.sh`]: "src/apis/agents/claude-statusline.sh",
 };
 
 const productAssetOutputs = new Set<string>(

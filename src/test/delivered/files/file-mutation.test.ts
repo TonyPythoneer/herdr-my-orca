@@ -15,7 +15,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawn, spawnSync } from "node:child_process";
-import { mutateFile } from "../../../services/files/file-mutation.js";
+import { mutateFile } from "../../../apis/system/files/file-mutation.js";
 
 test("file actions reject escapes and collisions without modifying files", async () => {
   const temp = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-mutate-`));

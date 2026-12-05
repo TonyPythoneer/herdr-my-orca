@@ -10,7 +10,7 @@ type Window = { used_percentage: number; resets_at: number };
 type Cache = { five_hour: Window; seven_day: Window };
 
 const script = fileURLToPath(
-  new URL("../../../../src/services/usage/claude-statusline.sh", import.meta.url),
+  new URL("../../../../src/apis/agents/claude-statusline.sh", import.meta.url),
 );
 
 const run = (cache: string, session: string, rateLimits: unknown) =>

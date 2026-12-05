@@ -5,14 +5,14 @@ const host = vi.hoisted(() => ({
   calls: [] as { command: string; args: string[] }[],
   run: (_command: string, _args: string[]) => ({ code: 0, stdout: "", stderr: "" }),
 }));
-vi.mock("herdr", () => ({
+vi.mock("../../stubs/herdr.ts", () => ({
   exec: (command: string, args: string[]) => {
     host.calls.push({ command, args });
     return Promise.resolve(host.run(command, args));
   },
 }));
 
-import { appProcessId } from "../../../../src/services/process-identity/app-process-id.js";
+import { appProcessId } from "../../../apis/system/app-process-id.js";
 
 test.for([
   ["the Orca app", "/Applications/Orca.app/Contents/MacOS/Orca", 123],

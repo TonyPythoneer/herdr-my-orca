@@ -1,6 +1,6 @@
 import { MOD__BOTTOM_STATUS_BAR_ID } from "./mod-ids.js";
-import type { UsageReading } from "../../services/usage/usage.js";
-import type { CliUpdate } from "../../services/cli-updates/status-cli-updates.js";
+import type { UsageReading } from "../../stores/usage/usage.js";
+import type { CliUpdate } from "../../services/system/cli-updates.js";
 
 export const BOTTOM_STATUS_BAR__CODEX_RESET_SYNC_KEY = `${MOD__BOTTOM_STATUS_BAR_ID}.codex-reset-sync`;
 export const BOTTOM_STATUS_BAR__USAGE_DISPLAY_KEY = `${MOD__BOTTOM_STATUS_BAR_ID}.usage-display`;

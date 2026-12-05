@@ -3,7 +3,7 @@ import {
   conflictResolutions,
   readNumstat,
   statusRows,
-} from "../../../../src/services/source-control/change-status.js";
+} from "../../../models/source-control/change-status.js";
 
 it("a deleted-by-both conflict can only keep the deletion", () => {
   expect(conflictResolutions("DD")).toEqual(["keep_deletion"]);

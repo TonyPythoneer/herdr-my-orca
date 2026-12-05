@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
-import type { AsyncContext, Context } from "gpui-kit";
-import type { DiffTarget, Exec } from "../../../../src/services/source-control/diff-data.js";
-import Diff from "../../../declarative-ui/definitions/diff/native-diff.js";
-import { loadDiff } from "../../../../src/services/source-control/diff-data.js";
+import type { AsyncContext, Context } from "../../stubs/gpui-kit.ts";
+import type { DiffTarget, Exec } from "../../../apis/system/git/diff-data.js";
+import Diff from "../../../ui/pages/diff/native-diff.js";
+import { loadDiff } from "../../../apis/system/git/diff-data.js";
 import {
   fake,
   nodeOf,
@@ -12,13 +12,15 @@ import {
   type RecordedNode,
 } from "../../support/agent-config-test-host.js";
 
-vi.mock("gpui-kit", async () =>
+vi.mock("../../stubs/gpui-kit.ts", async () =>
   (await import("../../support/agent-config-test-host.js")).gpuiKit(),
 );
-vi.mock("gpui-base", async () =>
+vi.mock("../../stubs/gpui-base.ts", async () =>
   (await import("../../support/agent-config-test-host.js")).gpuiBase(),
 );
-vi.mock("herdr", async () => (await import("../../support/agent-config-test-host.js")).herdr());
+vi.mock("../../stubs/herdr.ts", async () =>
+  (await import("../../support/agent-config-test-host.js")).herdr(),
+);
 
 beforeEach(() => {
   resetHost();

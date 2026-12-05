@@ -5,12 +5,8 @@ import { mkdirSync, mkdtempSync, rmSync, unlinkSync, writeFileSync } from "node:
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFile, spawnSync } from "node:child_process";
-import {
-  loadDiff,
-  type Exec,
-  type ExecOptions,
-} from "../../../../src/services/source-control/diff-data.js";
-import { diffRows } from "../../../../src/services/source-control/diff-rows.js";
+import { loadDiff, type Exec, type ExecOptions } from "../../../apis/system/git/diff-data.js";
+import { diffRows } from "../../../models/source-control/diff-rows.js";
 
 const gitExec: Exec = (cmd, args, opts: ExecOptions) =>
   new Promise((resolve) =>

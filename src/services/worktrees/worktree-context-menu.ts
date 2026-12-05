@@ -1,4 +1,4 @@
-import type { GitKind } from "../source-control/checkout-kind.js";
+import type { GitKind } from "../../models/source-control/checkout-kind.js";
 import type { MenuTarget } from "../tabs/context-menu-types.js";
 
 export function worktreeFacts(

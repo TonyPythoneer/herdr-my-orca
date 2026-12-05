@@ -28,6 +28,6 @@ test("static delivery assets have one src owner per delivered path", () => {
   }
   assert.equal(
     sources.get(`mods/${MOD__CORE_ID}/claude-statusline.sh`),
-    join(root, "src/services/usage/claude-statusline.sh"),
+    join(root, "src/apis/agents/claude-statusline.sh"),
   );
 });

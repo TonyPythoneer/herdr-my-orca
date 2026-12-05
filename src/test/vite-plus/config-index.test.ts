@@ -5,7 +5,7 @@ import {
   auditConfig,
   findConfig,
   readConfigIndex,
-} from "../../../src/vite-plus/tasks/discovery/config-index";
+} from "../../vite-plus/tasks/discovery/config-index.ts";
 
 const root = fileURLToPath(new URL("../../..", import.meta.url));
 

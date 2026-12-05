@@ -11,7 +11,7 @@ const dirs = vi.hoisted(() => ({
     | ((path: string, text: string, expected: string | null) => Promise<void>),
 }));
 
-vi.mock("herdr", async () => {
+vi.mock("../../stubs/herdr.ts", async () => {
   const { mkdtempSync } = await import("node:fs");
   const { tmpdir: tmp } = await import("node:os");
   dirs.root = mkdtempSync(`${tmp()}/usage-stats-scan-`);
@@ -54,8 +54,8 @@ import {
   readUsageCache,
   scanUsage,
   USAGE_STATS_PATH,
-} from "../../../services/usage/usage-stats-scan.js";
-import { summarizeUsage } from "../../../services/usage/usage-stats.js";
+} from "../../../apis/system/usage-stats-scan.js";
+import { summarizeUsage } from "../../../models/usage-stats.js";
 
 const at = new Date(Date.now() - 2 * 3_600_000).toISOString();
 const record = (session: string, id: string, output: number): string =>

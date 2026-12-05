@@ -10,7 +10,7 @@ import {
   parseCommandCheck,
   parseCommandPath,
   resolveLinkTarget,
-} from "../../../../src/services/agent-settings/install-status.ts";
+} from "../../../stores/agent/install-status.ts";
 
 type FakeExec = (
   command: string,

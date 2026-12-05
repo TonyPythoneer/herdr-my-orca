@@ -3,7 +3,7 @@ import { afterEach, it } from "vite-plus/test";
 import {
   applyGatewayRoute,
   prepareGatewayRoute,
-} from "../../../../src/services/agent-launch/model-gateway.ts";
+} from "../../../services/provider/model-gateway.ts";
 
 type Exec = (
   command: string,

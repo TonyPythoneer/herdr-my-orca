@@ -1,7 +1,7 @@
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
 
-const api = await import("../../services/model-providers/codex-provider.js");
+const api = await import("../../apis/agents/codex-provider.js");
 
 it("codex provider launches local providers safely and cleans up provider writes", async () => {
   const provider = {

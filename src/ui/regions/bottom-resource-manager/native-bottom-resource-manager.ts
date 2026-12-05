@@ -1,0 +1,447 @@
+import { Button, h_flex } from "gpui-base";
+import { div, svg, type Context, type MouseButtonEvent, type NativeElement } from "gpui-kit";
+import { closeOverlay, hc, props, shared, theme } from "herdr";
+import { nextCommand, openOverlay } from "../../../apis/native/herdr/core-routing.js";
+import { LAYOUT__BOTTOM_RESOURCE_MANAGER_ID } from "../../../config/definitions/layout-ids.js";
+import { MOD__BOTTOM_RESOURCE_MANAGER_ID } from "../../../config/definitions/mod-ids.js";
+import {
+  BOTTOM_STATUS_BAR__SEGMENT_VISIBILITY_KEY,
+  type BottomStatusBarSegmentVisibility,
+} from "../../../config/definitions/bottom-status-bar-state.js";
+import {
+  RESOURCE_MANAGER__POPOVER_HEIGHT_PX,
+  RESOURCE_MANAGER__POPOVER_WIDTH_PX,
+  RESOURCE_MANAGER__POLL_INTERVAL_MS,
+  RESOURCE_MANAGER__TRIGGER_ICON_SIZE_PX,
+} from "../../../config/ui-settings/bottom-resource-manager-layout.js";
+import {
+  RESOURCE_MANAGER__TRIGGER_ID,
+  RESOURCE_MANAGER__TRIGGER_TOOLTIP_ID,
+} from "../../../config/definitions/ui-ids/resource-manager-ids.js";
+import {
+  PRODUCT_ASSET__BOTTOM_BAR_MEMORY_STICK_SVG,
+  PRODUCT_ASSET__TERMINAL_SVG,
+} from "../../../config/definitions/product-assets.js";
+import { footerPanelIsOpen, trackFooterPanel } from "../bottom-status-bar/footer-panel-state.js";
+import { activeIconButtonStyle } from "../../components/icon-button.js";
+import { HoverTooltipArrow, hoverTooltip } from "../../components/hover-tooltip.js";
+import { themeColor } from "../../runtime/theme-color.js";
+import { FooterSegmentFit, footerControlHover } from "../bottom-status-bar/footer-segment-fit.js";
+import { footerPanelFrame, openFooterPanel } from "../bottom-status-bar/footer-panel.js";
+import { openVisibilityMenu } from "../bottom-status-bar/footer-visibility-menu.js";
+import {
+  resourceManager,
+  terminalCount,
+  type ResourceTerminal,
+  type ResourceSnapshot,
+  type ResourceEndError,
+} from "../../../services/workspace/resource-manager.js";
+import { RESOURCE_MANAGER_COPY as COPY, triggerTooltip } from "./resource-manager-copy.js";
+import {
+  endTerminalsConfirmation,
+  resourceManagerPopover,
+  type ResourcePopoverActions,
+  type ResourceSort,
+  type ResourceTab,
+} from "./resource-manager-popover.js";
+import { WorkspaceCleanupDialog } from "./workspace-cleanup-dialog.js";
+import {
+  closeActionsMenu,
+  resourceManagerActionsMenu,
+  resourceManagerConfirmation,
+  type ResourceManagerAction,
+} from "./resource-manager-actions-menu.js";
+import { workspaceSpaceScanReady } from "./workspace-space-row.js";
+
+let pendingEndAll: ResourceTerminal[] = [];
+let pendingAction: ResourceManagerAction | null = null;
+let actionError: string | null = null;
+
+export const overlayRoute = (): string | undefined => (props() as { route?: string } | null)?.route;
+const overlayId = (): string => String((props() as { overlay?: string } | null)?.overlay ?? "");
+type PopupEvent = Pick<MouseButtonEvent, "position"> & Partial<Pick<MouseButtonEvent, "bounds">>;
+
+function actionCopy(action: ResourceManagerAction): {
+  question: string;
+  warning: string;
+  confirm: string;
+  failed: string;
+} {
+  switch (action) {
+    case "restart-daemon":
+      return {
+        question: "Restart the terminal service?",
+        warning:
+          "Open terminals and agents will restart. Terminals on remote hosts are not affected.",
+        confirm: "Restart",
+        failed: "Could not restart the local daemon.",
+      };
+    case "kill-all":
+      return {
+        question: "Kill all terminal sessions?",
+        warning:
+          "Ends every terminal session and its agents, including ones with no open tab. Unsaved work is lost.",
+        confirm: "Kill all sessions",
+        failed: COPY.unverifiable,
+      };
+    case "kill-non-agents":
+      return {
+        question: "Kill all terminals except agents?",
+        warning:
+          "Agent sessions keep running. Other terminal processes stop and can lose unsaved work.",
+        confirm: "Kill terminals",
+        failed: COPY.unverifiable,
+      };
+  }
+}
+
+function endErrorCopy(error: ResourceEndError): string {
+  switch (error) {
+    case "agent-owns":
+      return COPY.agentOwns;
+    case "client-attached":
+      return COPY.clientAttached;
+    case "unverifiable":
+      return COPY.unverifiable;
+  }
+}
+
+function nextSortDirection(sort: ResourceSort, column: "name" | "cpu" | "memory") {
+  if (sort.column === column) return sort.direction === "asc" ? "desc" : "asc";
+  return column === "name" ? "asc" : "desc";
+}
+
+function resourceTriggerContent(count: number | null): NativeElement {
+  return h_flex()
+    .items_center()
+    .gap(6)
+    .child(
+      svg(PRODUCT_ASSET__BOTTOM_BAR_MEMORY_STICK_SVG)
+        .size(RESOURCE_MANAGER__TRIGGER_ICON_SIZE_PX)
+        .flex_none(),
+    )
+    .child(
+      svg(PRODUCT_ASSET__TERMINAL_SVG).size(RESOURCE_MANAGER__TRIGGER_ICON_SIZE_PX).flex_none(),
+    )
+    .child(
+      div()
+        .text_size(11)
+        .child(count === null ? "–" : String(count)),
+    );
+}
+
+export default class BottomResourceManager {
+  private readonly workspaceCleanup = new WorkspaceCleanupDialog();
+  private timer?: { cancel(): void };
+  private releasePanelState?: () => void;
+  private arrow = new HoverTooltipArrow();
+  private fit = new FooterSegmentFit(LAYOUT__BOTTOM_RESOURCE_MANAGER_ID);
+  private pointer?: PopupEvent;
+  private snapshot: ResourceSnapshot | null = null;
+  private tab: ResourceTab = "resources";
+  private sort: ResourceSort = { column: "memory", direction: "desc" };
+  private ending = new Set<string>();
+  private collapsed = new Set<string>();
+  private hoveredTerminalId: string | null = null;
+  private focusedTerminalRowId: string | null = null;
+  private hoveredPtyGroupId: string | null = null;
+  private focusedPtyGroupRowId: string | null = null;
+  private closed = false;
+  private error: string | null = null;
+  private width = RESOURCE_MANAGER__POPOVER_WIDTH_PX;
+  private height = RESOURCE_MANAGER__POPOVER_HEIGHT_PX;
+
+  init(_props: unknown, cx: Context): void {
+    const route = overlayRoute();
+    if (route === "space-manager") {
+      this.workspaceCleanup.init(overlayId(), cx);
+      return;
+    }
+
+    if (route !== "resource-manager") {
+      this.timer = cx.timer.every(RESOURCE_MANAGER__POLL_INTERVAL_MS, (tickCx: Context) =>
+        tickCx.notify(),
+      );
+
+      cx.spawn(async () => {
+        while (!this.closed) {
+          if ((await nextCommand()) === "open" && !this.closed) this.openPopover();
+        }
+      });
+      return;
+    }
+    this.closed = false;
+    const overlay = overlayId();
+    if (overlay)
+      this.releasePanelState = trackFooterPanel(MOD__BOTTOM_RESOURCE_MANAGER_ID, overlay);
+    cx.spawn(async (jobCx: Context) => this.refresh(jobCx));
+    this.timer = cx.timer.every(RESOURCE_MANAGER__POLL_INTERVAL_MS, (tickCx: Context) => {
+      void this.refresh(tickCx);
+    });
+  }
+
+  close(): void {
+    this.closed = true;
+    this.workspaceCleanup.dispose();
+    this.releasePanelState?.();
+    this.timer?.cancel();
+    this.timer = undefined;
+    if (overlayRoute() === "resource-manager") resourceManager.cancel();
+  }
+
+  render(): NativeElement {
+    const route = overlayRoute();
+    if (route === "space-manager") return this.workspaceCleanup.render();
+    if (route === "actions-menu")
+      return resourceManagerActionsMenu((action) => this.chooseAction(action));
+    if (route === "action-confirm") return this.renderActionConfirmation();
+    if (route === "end-terminals-confirm") return this.renderEndConfirmation();
+    if (route === "resource-manager") return this.renderResourcePanel();
+    return this.renderTrigger();
+  }
+
+  private renderActionConfirmation(): NativeElement {
+    const copy = pendingAction ? actionCopy(pendingAction) : null;
+    return resourceManagerConfirmation({
+      title: copy?.question ?? COPY.endAllQuestion,
+      body: copy?.warning ?? COPY.endAllWarning,
+      confirmLabel: copy?.confirm ?? COPY.endAll,
+      onConfirm: () => void this.confirmAction(),
+      onCancel: () => {
+        closeOverlay(overlayId());
+        pendingAction = null;
+      },
+      destructive: pendingAction === "restart-daemon" || pendingAction === "kill-all",
+    });
+  }
+
+  private renderEndConfirmation(): NativeElement {
+    return endTerminalsConfirmation(
+      pendingEndAll,
+      () => void this.confirmEndAll(),
+      () => {
+        closeOverlay(overlayId());
+        pendingEndAll = [];
+      },
+    );
+  }
+
+  private renderResourcePanel(): NativeElement {
+    const config = props() as { panelWidth?: number; panelHeight?: number } | null;
+    this.width = config?.panelWidth ?? this.width;
+    this.height = Math.min(RESOURCE_MANAGER__POPOVER_HEIGHT_PX, config?.panelHeight ?? this.height);
+    return footerPanelFrame(overlayId(), this.renderPopover());
+  }
+
+  private renderTrigger(): NativeElement {
+    const visible =
+      (
+        shared(
+          BOTTOM_STATUS_BAR__SEGMENT_VISIBILITY_KEY,
+        ) as Partial<BottomStatusBarSegmentVisibility> | null
+      )?.resourceManager !== false;
+    if (!visible) return this.fit.render(null);
+    const count = terminalCount();
+    const scanReady = workspaceSpaceScanReady();
+    const lines = triggerTooltip(count, scanReady);
+    const t = theme();
+    const expanded = footerPanelIsOpen(MOD__BOTTOM_RESOURCE_MANAGER_ID);
+    const trigger = this.triggerButton(lines, count, expanded, t);
+    return this.fit.render(
+      h_flex()
+        .items_center()
+        .on_mouse_down("right", (event) => openVisibilityMenu(event.position))
+        .child(
+          hoverTooltip(
+            trigger,
+            lines.map((text, i) => ({ text, emphasis: i === 1 && scanReady })),
+            { id: RESOURCE_MANAGER__TRIGGER_TOOLTIP_ID, arrow: this.arrow },
+          ),
+        ),
+    );
+  }
+
+  private triggerButton(
+    lines: string[],
+    count: number | null,
+    expanded: boolean,
+    t: ReturnType<typeof theme>,
+  ): NativeElement {
+    return Button.new(RESOURCE_MANAGER__TRIGGER_ID)
+      .h_full()
+      .px(4)
+      .py(2)
+      .rounded(4)
+      .role("button")
+      .accessibility_label(lines.join(", "))
+      .cursor_pointer()
+      .when(expanded, (el) => activeIconButtonStyle(el, t.foreground, t.background))
+      .when(!expanded, (el) => el.text_color(themeColor(t.muted)).hover(footerControlHover))
+      .on_mouse_down("left", (event) => {
+        this.pointer = { position: event.position, bounds: event.bounds };
+      })
+      .on_click(() => this.openPopover(this.pointer?.bounds))
+      .on_mouse_down("right", (_event, cx) => cx.stop_propagation())
+      .child(resourceTriggerContent(count));
+  }
+
+  private openPopover(trigger?: PopupEvent["bounds"]): void {
+    openFooterPanel({
+      mod: MOD__BOTTOM_RESOURCE_MANAGER_ID,
+      key: "resource-manager",
+      width: RESOURCE_MANAGER__POPOVER_WIDTH_PX,
+      trigger,
+      props: { route: "resource-manager" },
+    });
+  }
+
+  private renderPopover(): NativeElement {
+    const actions: ResourcePopoverActions = {
+      tab: this.tab,
+      sort: this.sort,
+      onTab: (tab: ResourceTab) => {
+        this.tab = tab;
+      },
+      onSort: (column: "name" | "cpu" | "memory") => {
+        this.sort = {
+          column,
+          direction: nextSortDirection(this.sort, column),
+        };
+      },
+      onRefresh: () => {
+        void this.refresh();
+      },
+      onEndAll: () => this.askEndAll(),
+      onEndGroup: (terminals) => this.askEndAll(terminals),
+      onFocus: (terminal: ResourceTerminal) => resourceManager.focus(terminal),
+      onEnd: (terminal: ResourceTerminal) => {
+        void this.endTerminal(terminal);
+      },
+      ending: this.ending,
+
+      error: this.error ?? actionError,
+      collapsed: this.collapsed,
+      onToggleRow: (id: string) => {
+        if (this.collapsed.has(id)) this.collapsed.delete(id);
+        else this.collapsed.add(id);
+      },
+      hoveredTerminalId: this.hoveredTerminalId,
+      focusedTerminalRowId: this.focusedTerminalRowId,
+      hoveredPtyGroupId: this.hoveredPtyGroupId,
+      focusedPtyGroupRowId: this.focusedPtyGroupRowId,
+      onHoverTerminal: (id: string | null) => {
+        this.hoveredTerminalId = id;
+      },
+      onFocusTerminalRow: (id: string | null) => {
+        this.focusedTerminalRowId = id;
+      },
+      onHoverPtyGroup: (id: string | null) => {
+        this.hoveredPtyGroupId = id;
+      },
+      onFocusPtyGroupRow: (id: string | null) => {
+        this.focusedPtyGroupRowId = id;
+      },
+    };
+    return resourceManagerPopover(this.snapshot ?? resourceManager.current(), actions, {
+      width: this.width,
+      height: this.height,
+    });
+  }
+
+  private askEndAll(terminals: readonly ResourceTerminal[] = this.snapshot?.terminals ?? []): void {
+    pendingEndAll = [...terminals];
+    if (!pendingEndAll.length) return;
+    openOverlay({
+      mod: MOD__BOTTOM_RESOURCE_MANAGER_ID,
+      kind: "dialog",
+
+      key: "end-terminals-confirm",
+      modal: true,
+      props: {
+        route: "end-terminals-confirm",
+        terminalIds: pendingEndAll.map((item) => item.id),
+      },
+    });
+  }
+
+  private chooseAction(action: ResourceManagerAction): void {
+    pendingAction = action;
+    actionError = null;
+    closeActionsMenu();
+    openOverlay({
+      mod: MOD__BOTTOM_RESOURCE_MANAGER_ID,
+      kind: "dialog",
+      key: "resource-manager-action-confirm",
+      width: 420,
+      height: 180,
+      modal: true,
+      props: { route: "action-confirm" },
+    });
+  }
+
+  private async confirmAction(): Promise<void> {
+    const action = pendingAction;
+    pendingAction = null;
+    closeOverlay(overlayId());
+    if (!action) return;
+    if (action === "restart-daemon") {
+      const result = await hc(["server", "restart"]).catch(() => null);
+      this.error =
+        result && result.code === 0 ? null : result?.stderr.trim() || actionCopy(action).failed;
+      actionError = this.error;
+      await this.refresh();
+      return;
+    }
+    const snapshot = await resourceManager.refresh();
+    const targets = snapshot.terminals.filter(
+      (terminal) => action === "kill-all" || !terminal.agent,
+    );
+    await this.endMany(targets, action === "kill-non-agents");
+  }
+
+  private async endMany(
+    terminals: readonly ResourceTerminal[],
+    protectAgents = false,
+  ): Promise<void> {
+    this.ending = new Set(terminals.map((terminal) => terminal.id));
+    for (const terminal of terminals) {
+      const error = await resourceManager.end(terminal, protectAgents);
+      if (error) this.error = endErrorCopy(error);
+    }
+    actionError = this.error;
+    this.ending = new Set();
+    await this.refresh();
+  }
+
+  private async confirmEndAll(): Promise<void> {
+    const terminals = pendingEndAll;
+    pendingEndAll = [];
+    closeOverlay(overlayId());
+    await this.endMany(terminals);
+  }
+
+  private async endTerminal(terminal: ResourceTerminal): Promise<void> {
+    this.ending = new Set([...this.ending, terminal.id]);
+    const error = await resourceManager.end(terminal);
+    this.error = error ? endErrorCopy(error) : null;
+    await this.refresh();
+  }
+
+  private async refresh(cx?: Context): Promise<void> {
+    if (this.closed) return;
+    const visibility = shared(
+      BOTTOM_STATUS_BAR__SEGMENT_VISIBILITY_KEY,
+    ) as Partial<BottomStatusBarSegmentVisibility> | null;
+    if (visibility?.resourceManager === false) {
+      this.closed = true;
+      this.timer?.cancel();
+      resourceManager.cancel();
+      closeOverlay(overlayId());
+      return;
+    }
+    this.snapshot = await resourceManager.refresh();
+    for (const id of this.ending)
+      if (!this.snapshot.terminals.some((terminal) => terminal.id === id)) this.ending.delete(id);
+    cx?.notify();
+  }
+}

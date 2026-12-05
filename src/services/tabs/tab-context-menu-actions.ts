@@ -1,5 +1,5 @@
 import { panes, setShared, spaces, type PaneInfo, type SpaceInfo, type TabInfo } from "herdr";
-import { run } from "../host-roles/core-routing.js";
+import { run } from "../../apis/native/herdr/core-routing.js";
 import {
   CONTEXT_MENU__AGENT_CLOSE_DIALOG_SIZE_PX,
   CONTEXT_MENU__AGENT_STATUS,

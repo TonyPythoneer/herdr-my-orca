@@ -4,14 +4,11 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, expect, it, vi } from "vite-plus/test";
-import {
-  assertAppNaming,
-  validateConfig,
-} from "../../../src/vite-plus/tasks/check/check-config-core.ts";
+import { assertAppNaming, validateConfig } from "../../vite-plus/tasks/check/check-config-core.ts";
 
 function fixture(mod: string): string {
   const root = mkdtempSync(join(tmpdir(), "source-config-validation-"));
-  const source = "src/declarative-ui/definitions/header/native-tab-bar.ts";
+  const source = "src/ui/regions/header/native-tab-bar.ts";
   mkdirSync(join(root, dirname(source)), { recursive: true });
   writeFileSync(join(root, source), "export const entry = true;\n");
   mkdirSync(join(root, "src"), { recursive: true });
@@ -45,7 +42,7 @@ it("reports build entries that name no defined mod", () => {
 
 it("runs the source CLI against the checkout and retains its reporting behavior", async () => {
   const { result, reportResult, updateExitCode } =
-    await import("../../../src/vite-plus/tasks/check/check-config.ts");
+    await import("../../vite-plus/tasks/check/check-config.ts");
   expect(result.errors).toEqual([]);
   const errors: string[] = [];
   reportResult(
@@ -70,7 +67,7 @@ async function assertNamingWith(name: string, prefix: string): Promise<void> {
     APP_PREFIX: prefix,
     APP_RESERVED_PREFIXES: ["herdr", "gpui", "app", "mod"],
   }));
-  const core = await import("../../../src/vite-plus/tasks/check/check-config-core.ts");
+  const core = await import("../../vite-plus/tasks/check/check-config-core.ts");
   core.assertAppNaming();
 }
 

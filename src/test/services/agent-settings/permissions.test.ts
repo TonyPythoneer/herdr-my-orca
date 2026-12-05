@@ -13,7 +13,7 @@ import {
   supportsPermissions,
   withPermission,
   type PermissionsResult,
-} from "../../../../src/services/agent-settings/permissions.ts";
+} from "../../../services/agent/permissions.ts";
 
 function errorOf(result: PermissionsResult): string {
   assert.ok("error" in result);

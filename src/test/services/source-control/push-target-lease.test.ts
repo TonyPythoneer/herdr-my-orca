@@ -9,7 +9,7 @@ import {
   forcePushConfirmed,
   forcePushTarget,
   type PushGit,
-} from "../../../../src/services/source-control/push-target.js";
+} from "../../../models/source-control/push-target.js";
 
 test("confirmed force push uses an exact lease and cannot overwrite an advanced remote", async () => {
   const temp = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-force-`));

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { it } from "vite-plus/test";
-import { checkContract } from "../../../src/vite-plus/tasks/check/ui-id-contract.ts";
+import { checkContract } from "../../vite-plus/tasks/check/ui-id-contract.ts";
 
 const definitions = "src/config/definitions/ui-ids/";
 
@@ -16,13 +16,10 @@ it("reports duplicate names, duplicate values, unresolved imports and non-confor
         'export const HEADER__TAB_BAR_LIST_ID = "header--other";\nexport const OTHER__SAME_ID = "header--tab-bar-list";',
       ],
       [
-        "src/declarative-ui/definitions/x.ts",
-        'import { HEADER__TAB_BAR_LIST_ID, MISSING_ID } from "../../config/definitions/ui-ids/header-ids.js";\nconst y = foo.id("header--literal");',
+        "src/ui/x.ts",
+        'import { HEADER__TAB_BAR_LIST_ID, MISSING_ID } from "../config/definitions/ui-ids/header-ids.js";\nconst y = foo.id("header--literal");',
       ],
-      [
-        "src/declarative-ui/definitions/z.ts",
-        'import { A_ID } from "../../config/definitions/ui-ids/absent-ids.js";',
-      ],
+      ["src/ui/z.ts", 'import { A_ID } from "../../config/definitions/ui-ids/absent-ids.js";'],
     ]),
   );
   assert.ok(
@@ -34,9 +31,7 @@ it("reports duplicate names, duplicate values, unresolved imports and non-confor
   assert.deepEqual(report.legacyValues, [
     `${definitions}header-ids.ts: HEADER__BAD_ID = "bad value"`,
   ]);
-  assert.deepEqual(report.hardcodedSites, [
-    'src/declarative-ui/definitions/x.ts: .id("header--literal")',
-  ]);
+  assert.deepEqual(report.hardcodedSites, ['src/ui/x.ts: .id("header--literal")']);
 });
 
 it("accepts resolved, unique and conforming definitions with no hardcoded sites", () => {
@@ -47,8 +42,8 @@ it("accepts resolved, unique and conforming definitions with no hardcoded sites"
         'export const HEADER__TAB_BAR_LIST_ID = "header--tab-bar-list";',
       ],
       [
-        "src/declarative-ui/definitions/x.ts",
-        'import { HEADER__TAB_BAR_LIST_ID } from "../../config/definitions/ui-ids/header-ids.js";\nconst y = foo.id(HEADER__TAB_BAR_LIST_ID);',
+        "src/ui/x.ts",
+        'import { HEADER__TAB_BAR_LIST_ID } from "../config/definitions/ui-ids/header-ids.js";\nconst y = foo.id(HEADER__TAB_BAR_LIST_ID);',
       ],
     ]),
   );
@@ -76,9 +71,9 @@ it("checks feature owners for canonical UI IDs", () => {
     new Map([
       [`${definitions}search-ids.ts`, 'export const SEARCH__INPUT_ID = "search--input";'],
       [
-        "src/features/search/search-view.ts",
+        "src/ui/regions/right-sidebar/file-explorer/search-view.ts",
         [
-          'import { SEARCH__INPUT_ID } from "../../config/definitions/ui-ids/search-ids.js";',
+          'import { SEARCH__INPUT_ID } from "../../../../config/definitions/ui-ids/search-ids.js";',
           'div().id("search--input");',
           "Input.new(state).accessibility_label(SEARCH__INPUT_ID);",
         ].join("\n"),
@@ -88,7 +83,7 @@ it("checks feature owners for canonical UI IDs", () => {
 
   assert.deepEqual(report.errors, []);
   assert.deepEqual(report.hardcodedSites, [
-    'src/features/search/search-view.ts: .id("search--input")',
+    'src/ui/regions/right-sidebar/file-explorer/search-view.ts: .id("search--input")',
   ]);
 });
 
@@ -100,8 +95,8 @@ it("accepts a TypeScript alias to a defined UI ID export", () => {
         'export const HEADER__TAB_BAR_LIST_ID = "header--tab-bar-list";',
       ],
       [
-        "src/declarative-ui/definitions/x.ts",
-        'import { HEADER__TAB_BAR_LIST_ID as LOCAL_ID } from "../../config/definitions/ui-ids/header-ids.js";\nconst y = foo.id(LOCAL_ID);',
+        "src/ui/x.ts",
+        'import { HEADER__TAB_BAR_LIST_ID as LOCAL_ID } from "../config/definitions/ui-ids/header-ids.js";\nconst y = foo.id(LOCAL_ID);',
       ],
     ]),
   );
@@ -118,8 +113,8 @@ it("rejects a TypeScript alias whose imported export is missing", () => {
         'export const HEADER__TAB_BAR_LIST_ID = "header--tab-bar-list";',
       ],
       [
-        "src/declarative-ui/definitions/x.ts",
-        'import { MISSING_ID as LOCAL_ID } from "../../config/definitions/ui-ids/header-ids.js";',
+        "src/ui/x.ts",
+        'import { MISSING_ID as LOCAL_ID } from "../config/definitions/ui-ids/header-ids.js";',
       ],
     ]),
   );
@@ -134,8 +129,8 @@ it("rejects malformed exported definitions instead of silently omitting them", (
         'export const bad_name = "header--bad-name";\nexport const HEADER__DYNAMIC_ID = makeId();',
       ],
       [
-        "src/declarative-ui/definitions/x.ts",
-        'import { HEADER__DYNAMIC_ID } from "../../config/definitions/ui-ids/header-ids.js";',
+        "src/ui/x.ts",
+        'import { HEADER__DYNAMIC_ID } from "../config/definitions/ui-ids/header-ids.js";',
       ],
     ]),
   );
@@ -189,14 +184,14 @@ it("a template that starts with a constant prefix is not a hardcoded id", () => 
   const report = checkContract(
     new Map([
       [
-        "src/declarative-ui/definitions/x/main.ts",
+        "src/ui/x/main.ts",
         "const a = foo.id(`${HEADER__CLOSE_TAB_ID_PREFIX}${tab.id}`);\nconst b = foo.id(`tab-${tab.id}`);\nconst c = foo.id(`${MOD}-close`);",
       ],
     ]),
   );
   assert.deepEqual(report.hardcodedSites, [
-    "src/declarative-ui/definitions/x/main.ts: .id(`tab-${tab.id}`)",
-    "src/declarative-ui/definitions/x/main.ts: .id(`${MOD}-close`)",
+    "src/ui/x/main.ts: .id(`tab-${tab.id}`)",
+    "src/ui/x/main.ts: .id(`${MOD}-close`)",
   ]);
 });
 
@@ -204,14 +199,14 @@ it("builder ids passed as the first argument of a popover, hover card or icon bu
   const report = checkContract(
     new Map([
       [
-        "src/declarative-ui/definitions/x/main.ts",
+        "src/ui/x/main.ts",
         "const p = Popover.new(`am-perm-pop-${spec.id}`);\nconst q = IconButton(`tab-scroll-${direction}`, label);\nconst r = Popover.new(`${PREFIX}${spec.id}`);",
       ],
     ]),
   );
   assert.deepEqual(report.hardcodedSites, [
-    "src/declarative-ui/definitions/x/main.ts: Popover.new(`am-perm-pop-${spec.id}`)",
-    "src/declarative-ui/definitions/x/main.ts: IconButton(`tab-scroll-${direction}`",
+    "src/ui/x/main.ts: Popover.new(`am-perm-pop-${spec.id}`)",
+    "src/ui/x/main.ts: IconButton(`tab-scroll-${direction}`",
   ]);
 });
 
@@ -231,9 +226,9 @@ it("checks first-argument ids for the repository's native builders and UI helper
         ].join("\n"),
       ],
       [
-        "src/declarative-ui/definitions/x/main.ts",
+        "src/ui/x/main.ts",
         [
-          'import { CONTROL__BUTTON_ID, CONTROL__LINK_ID, CONTROL__ICON_ID, CONTROL__DIALOG_ID, CONTROL__OWNER_ID, CONTROL__FIELD_ID, CONTROL__ROW_ID_PREFIX } from "../../../config/definitions/ui-ids/controls.js";',
+          'import { CONTROL__BUTTON_ID, CONTROL__LINK_ID, CONTROL__ICON_ID, CONTROL__DIALOG_ID, CONTROL__OWNER_ID, CONTROL__FIELD_ID, CONTROL__ROW_ID_PREFIX } from "../../config/definitions/ui-ids/controls.js";',
           "Button.new(CONTROL__BUTTON_ID);",
           "Link.new(CONTROL__LINK_ID);",
           'IconButton(CONTROL__ICON_ID, "Delete", "×");',
@@ -251,7 +246,7 @@ it("checks first-argument ids for the repository's native builders and UI helper
   const invalid = checkContract(
     new Map([
       [
-        "src/declarative-ui/definitions/x/main.ts",
+        "src/ui/x/main.ts",
         [
           'Button.new("header--refresh");',
           'Link.new("settings--repository");',
@@ -265,12 +260,12 @@ it("checks first-argument ids for the repository's native builders and UI helper
     ]),
   );
   assert.deepEqual(invalid.hardcodedSites, [
-    'src/declarative-ui/definitions/x/main.ts: Button.new("header--refresh")',
-    'src/declarative-ui/definitions/x/main.ts: Link.new("settings--repository")',
-    'src/declarative-ui/definitions/x/main.ts: IconButton("header--close")',
-    'src/declarative-ui/definitions/x/main.ts: DialogButton("dialog--cancel")',
-    'src/declarative-ui/definitions/x/main.ts: owner.button("settings--retry")',
-    'src/declarative-ui/definitions/x/main.ts: gatewayField("provider--api-key")',
+    'src/ui/x/main.ts: Button.new("header--refresh")',
+    'src/ui/x/main.ts: Link.new("settings--repository")',
+    'src/ui/x/main.ts: IconButton("header--close")',
+    'src/ui/x/main.ts: DialogButton("dialog--cancel")',
+    'src/ui/x/main.ts: owner.button("settings--retry")',
+    'src/ui/x/main.ts: gatewayField("provider--api-key")',
   ]);
 });
 
@@ -278,7 +273,7 @@ it("rejects generic scope helpers, index-based runtime ids and non-canonical dyn
   const report = checkContract(
     new Map([
       [
-        "src/declarative-ui/definitions/x/main.ts",
+        "src/ui/x/main.ts",
         [
           "const a = scopedId(ROW__ID);",
           "const b = foo.id(`${ROW__ITEM_ID_PREFIX}${rowIndex}`);",
@@ -299,12 +294,7 @@ it("rejects generic scope helpers, index-based runtime ids and non-canonical dyn
 
 it("accepts a stable domain identity that contains a number", () => {
   const report = checkContract(
-    new Map([
-      [
-        "src/declarative-ui/definitions/x/main.ts",
-        "const id = foo.id(`${TASK__ID_PREFIX}${taskId}`);",
-      ],
-    ]),
+    new Map([["src/ui/x/main.ts", "const id = foo.id(`${TASK__ID_PREFIX}${taskId}`);"]]),
   );
   assert.deepEqual(report.errors, []);
 });
@@ -313,7 +303,7 @@ it("accepts stable identities behind a canonical prefix, a surface-selected pref
   const report = checkContract(
     new Map([
       [
-        "src/declarative-ui/definitions/x/main.ts",
+        "src/ui/x/main.ts",
         [
           "const a = foo.id(`${AGENT_ROW__ID_PREFIX}${agent.id}`);",
           "const b = foo.id(`${AGENT_ROW__ID_PREFIX}${stableKey(row)}`);",
@@ -331,7 +321,7 @@ it("accepts injected prefixes bound to canonical values and rejects other bindin
   const valid = checkContract(
     new Map([
       [
-        "src/declarative-ui/definitions/x/main.ts",
+        "src/ui/x/main.ts",
         "const v = ModelSelectionItem({\n  itemIdPrefix: settings ? A_SETTINGS__ITEM_ID_PREFIX : A_LAUNCH__ITEM_ID_PREFIX,\n});\nconst id = SelectionListItem(`${itemIdPrefix}${model.id}`);",
       ],
     ]),
@@ -340,7 +330,7 @@ it("accepts injected prefixes bound to canonical values and rejects other bindin
   const invalid = checkContract(
     new Map([
       [
-        "src/declarative-ui/definitions/x/main.ts",
+        "src/ui/x/main.ts",
         "const v = ModelSelectionItem({\n  itemIdPrefix: rowKey,\n});\nconst id = foo.id(`${visibilityIdPrefix}${model.id}`);",
       ],
     ]),
@@ -361,15 +351,15 @@ it("selection list and toggle switch builders are checked for hardcoded first-ar
   const report = checkContract(
     new Map([
       [
-        "src/declarative-ui/definitions/x/main.ts",
+        "src/ui/x/main.ts",
         'const a = SelectionScrollArea("provider-list", rows);\nconst b = SelectionListItem(`provider-${id}`, t);\nconst c = this.scrollArea("models", rows);\nconst d = SelectionListItem(`${PREFIX}${id}`, t);',
       ],
     ]),
   );
   assert.deepEqual(report.hardcodedSites, [
-    'src/declarative-ui/definitions/x/main.ts: SelectionScrollArea("provider-list")',
-    "src/declarative-ui/definitions/x/main.ts: SelectionListItem(`provider-${id}`",
-    'src/declarative-ui/definitions/x/main.ts: this.scrollArea("models")',
+    'src/ui/x/main.ts: SelectionScrollArea("provider-list")',
+    "src/ui/x/main.ts: SelectionListItem(`provider-${id}`",
+    'src/ui/x/main.ts: this.scrollArea("models")',
   ]);
 });
 
@@ -400,23 +390,13 @@ it("rejects one colliding static ID as its only fault and accepts distinct value
 
 it("rejects one index-based dynamic ID as its only fault and accepts a stable domain identity", () => {
   const indexed = checkContract(
-    new Map([
-      [
-        "src/declarative-ui/definitions/x/main.ts",
-        "const row = foo.id(`${ROW__ID_PREFIX}${rowIndex}`);",
-      ],
-    ]),
+    new Map([["src/ui/x/main.ts", "const row = foo.id(`${ROW__ID_PREFIX}${rowIndex}`);"]]),
   );
   assert.equal(indexed.errors.length, 1);
   assert.ok(indexed.errors[0].includes("index-based runtime UI identity"));
 
   const stable = checkContract(
-    new Map([
-      [
-        "src/declarative-ui/definitions/x/main.ts",
-        "const row = foo.id(`${ROW__ID_PREFIX}${row.id}`);",
-      ],
-    ]),
+    new Map([["src/ui/x/main.ts", "const row = foo.id(`${ROW__ID_PREFIX}${row.id}`);"]]),
   );
   assert.deepEqual(stable.errors, []);
 });

@@ -4,12 +4,12 @@ import {
   KeepAwakeController,
   type KeepAwakeDependencies,
   type KeepAwakeStatus,
-} from "../../../services/keep-awake/keep-awake.js";
+} from "../../../services/workspace/keep-awake.js";
 import {
   KEEP_AWAKE_COPY,
   modeLabel,
   tooltipLabel,
-} from "../../../declarative-ui/definitions/bottom-keep-awake/keep-awake-copy.js";
+} from "../../../ui/regions/bottom-keep-awake/keep-awake-copy.js";
 
 function fake(platform = "macos") {
   let now = 0;

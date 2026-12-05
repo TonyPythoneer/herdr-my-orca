@@ -3,7 +3,7 @@ import { test, vi } from "vite-plus/test";
 import {
   EXPANSIONS,
   resolveSelectedExpansions,
-} from "../../../../src/services/agent-launch/option-expansions.js";
+} from "../../../services/agent/option-expansions.js";
 
 const options = {
   tools: { items: [{ id: "codex-mcp", expand: "codexMcp" }, { id: "plain" }] },

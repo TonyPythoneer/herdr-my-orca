@@ -1,7 +1,7 @@
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
-import * as UI from "../../../../src/config/ui-settings/pane-header.js";
-import * as System from "../../../../src/config/system-settings/pane-header-policy.js";
+import * as UI from "../../../config/ui-settings/pane-header.js";
+import * as System from "../../../config/system-settings/pane-header-policy.js";
 
 it("pane header geometry and interaction settings preserve their existing values", () => {
   assert.equal(UI.PANE_HEADER__HEIGHT_PX, 32);
