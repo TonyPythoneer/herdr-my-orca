@@ -5,8 +5,8 @@ import type { GitInfo, PlanRow, Workspace } from "../../../services/worktrees/wo
 
 export type SidebarTheme = {
   accent: Color;
-  ansi: Color;
   ansi2: Color;
+  ansi3: Color;
   blocked: Color;
   border: Color;
   chrome: Color;
