@@ -180,6 +180,7 @@ vi.mock("../../../stubs/herdr.ts", () => {
     checking: () => Boolean(rig.current().host.checking),
     theme: () => theme,
     spaces: () => rig.current().host.spaces,
+    focused: () => null,
     panes: () => rig.current().host.panes,
     props: () => ({ overlay: "menu" }),
     keys: () => keys,
