@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { formatResetDuration } from "../../../../src/services/usage/reset-duration.js";
+import { formatResetDuration } from "../../../models/usage.js";
 
 const now = Date.UTC(2026, 0, 1);
 

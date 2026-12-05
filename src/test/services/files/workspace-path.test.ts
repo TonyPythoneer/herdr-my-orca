@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { it } from "vite-plus/test";
-import { hasUnsafePart, sameWorkspace } from "../../../../src/services/files/workspace-path";
+import { hasUnsafePart, sameWorkspace } from "../../../apis/system/files/workspace-path.ts";
 
 it("hasUnsafePart rejects empty, dot and parent segments", () => {
   assert.equal(hasUnsafePart("a/b/c.ts"), false);

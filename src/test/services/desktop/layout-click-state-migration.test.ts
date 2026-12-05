@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { layoutClickStateMigrationCommands } from "../../../../src/services/desktop/layout-click-state-migration.js";
+import { layoutClickStateMigrationCommands } from "../../../services/workspace/layout-click-state-migration.js";
 
 const currentLayout = {
   id: "root",

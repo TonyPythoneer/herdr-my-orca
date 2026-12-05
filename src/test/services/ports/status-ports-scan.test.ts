@@ -14,7 +14,7 @@ import {
   parseCwds,
   parseListeners,
   sections,
-} from "../../../../src/services/ports/scan";
+} from "../../../services/workspace/ports.ts";
 
 const LSOF = [
   "p1097",

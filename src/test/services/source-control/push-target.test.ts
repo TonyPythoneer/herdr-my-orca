@@ -5,14 +5,14 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
-import type { ExecResult } from "herdr";
+import type { ExecResult } from "../../stubs/herdr.ts";
 import {
   displayPushDestination,
   pushConfigured,
   redactPushOutput,
   resolvePushTarget,
   type PushGit,
-} from "../../../../src/services/source-control/push-target.js";
+} from "../../../models/source-control/push-target.js";
 
 const ok = (stdout: string, stderr = ""): ExecResult => ({ code: 0, stdout, stderr });
 const fail = (code: number, stdout = "", stderr = ""): ExecResult => ({ code, stdout, stderr });

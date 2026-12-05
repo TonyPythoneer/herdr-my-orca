@@ -116,10 +116,10 @@ export const SHARED_CONTROLS = [
 ];
 
 export const SHARED_CONTROL_FILES = new Set([
-  "src/declarative-ui/extensions/icon-button.ts",
-  "src/declarative-ui/native/dialog-button.ts",
-  "src/declarative-ui/native/toggle-switch.ts",
-  "src/declarative-ui/extensions/settings-toggle-switch.ts",
+  "src/ui/components/icon-button.ts",
+  "src/ui/components/dialog-button.ts",
+  "src/ui/components/switch/toggle-switch.ts",
+  "src/ui/components/switch/settings-toggle-switch.ts",
 ]);
 function sharedControlRoles(body: string): string[] {
   if (!CONTROL_CALL.test(body)) return [];
@@ -607,7 +607,7 @@ function componentsFromSources(
   owners: Map<string, Set<string>>,
 ): Component[] {
   return files
-    .filter((file) => /^src\/(?:declarative-ui|composables|features)\//.test(file))
+    .filter((file) => /^src\/ui\//.test(file))
     .flatMap((file) => {
       const consumers = [...(owners.get(file) ?? [])].sort();
       const mod = consumers.length === 1 ? consumers[0] : "shared";

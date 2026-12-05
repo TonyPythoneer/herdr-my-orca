@@ -5,7 +5,7 @@ import {
   buildAgentSessionForkPrompt,
   buildBoundedSessionTranscript,
   cleanAgentSessionForkTranscript,
-} from "../../../../src/services/agent-handoff/transcript";
+} from "../../../apis/agents/transcript.ts";
 
 const ESC = "\x1b";
 

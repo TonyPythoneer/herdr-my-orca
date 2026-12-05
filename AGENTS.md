@@ -5,11 +5,8 @@
 - `develop` owns the editable TypeScript application, tooling and tests. Base development branches and PRs on `develop`. Keep tracked JavaScript and generated runtime files out of source branches.
 - `main` holds released source. Merging `develop` into `main` with a merge commit publishes a release.
 - `distribution` is the installable Herdr tree. Only the CI publisher may update it with a verified artifact. Keep Git history and publish by fast-forward. Keep source and distribution commits on their respective branches.
-
-- Use `vp run discovery` to locate affected UI, IDs or settings. Follow [project vocabulary](docs/naming.md). Update consumers, tests and discovery inventories together.
-- Keep feature-private state, behavior and product UI in `src/features/<feature>`. Keep business-independent controls and engine extensions in `src/declarative-ui/native` and `src/declarative-ui/extensions`, shared I/O and domain capabilities in services, and reused cross-feature reactive coordination in composables. Keep config static and runtime independent of tooling. Give each reusable setting one owner and explicit units. Preserve defaults unless the change calls for new ones.
+- Keep product UI in `src/ui` by surface and reuse business-independent controls from `src/ui/primitives` and `src/ui/components`. Put authoritative product state in domain-specific stores, persistence mechanics in storage, native and external integrations in APIs, and substantive internal workflows in services. Keep config static and runtime independent of tooling. Give each reusable setting one owner and explicit units. Preserve defaults unless the change calls for new ones.
 - Keep CI-only scripts in `.github/scripts` as standalone TypeScript using Node’s standard library. Workflows call them with `vpx`. Epic utilities stay in Python.
-- For Epic tasks follow [.agents/skills/epic-management/SKILL.md](.agents/skills/epic-management/SKILL.md). Apply `dist/` to live with `vp run apply-live` after `vp run deploy`; `--dry-run` prints the plan, and `--force` (only on the owner's explicit request) also deletes Orca-owned live mod and layout files that `dist/` lacks. `--delete` removes every Orca mod, layout and theme from live and refuses while the Orca layout is selected or running. Never copy live back into the repo. The repo is authoritative. Live sync, publication and merge require authorization.
 
 ## Preserve contracts
 

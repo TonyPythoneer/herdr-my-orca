@@ -1,13 +1,13 @@
 import { APP_PREFIX } from "../../../config/definitions/app.js";
 import assert from "node:assert/strict";
-import { TASKS_FILE } from "../../../../src/config/definitions/tasks-storage.js";
+import { TASKS_FILE } from "../../../config/definitions/tasks-storage.js";
 import { beforeEach, test, vi } from "vite-plus/test";
 import {
   TASK__CLAUDE_PING_ARGV,
   TASK__NEW_TASK_NAME,
   TASK__NEW_TASK_TIME_OF_DAY,
   TASK__WRITE_ATTEMPT_COUNT,
-} from "../../../../src/config/system-settings/task-policy.js";
+} from "../../../config/system-settings/task-policy.js";
 import {
   CHANGED_WHILE_EDITING,
   CHANGED_WHILE_SAVING,
@@ -23,7 +23,7 @@ import {
   serializeTasks,
   toggleTask,
   type TaskConfig,
-} from "../../../../src/services/tasks/tasks.js";
+} from "../../../services/tasks/tasks.js";
 
 const env = vi.hoisted(() => ({
   shared: new Map<string, unknown>(),
@@ -34,7 +34,7 @@ const env = vi.hoisted(() => ({
   beforeWrite: undefined as undefined | ((path: string) => void),
 }));
 
-vi.mock("herdr", () => ({
+vi.mock("../../stubs/herdr.ts", () => ({
   appHome: () => "/home",
   readTextFile: async (path: string) => {
     const text = env.files.get(path);

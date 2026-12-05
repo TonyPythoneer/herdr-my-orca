@@ -4,7 +4,7 @@ import {
   addProviderRecord,
   deleteProviderRecord,
   type ProviderSaveInput,
-} from "../../../../src/services/agent-settings/provider-operations.ts";
+} from "../../../services/provider/operations.ts";
 
 type Globals = typeof globalThis & {
   __herdrReadTextFile?: (path: string) => Promise<string | null>;

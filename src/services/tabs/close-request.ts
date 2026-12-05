@@ -1,6 +1,6 @@
 import { PANE__COMMAND_ID } from "../../config/definitions/pane-commands.js";
 import { MOD__HEADER_ID } from "../../config/definitions/mod-ids.js";
-import { openOverlay, run } from "../host-roles/core-routing.js";
+import { openOverlay, run } from "../../apis/native/herdr/core-routing.js";
 import {
   TAB_BAR__CLOSE_DIALOG_HEIGHT_PX,
   TAB_BAR__CLOSE_DIALOG_WIDTH_PX,

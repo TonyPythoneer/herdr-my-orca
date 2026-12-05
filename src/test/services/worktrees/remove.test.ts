@@ -10,10 +10,10 @@ import {
   parseRemovalStatus,
   removalBlocker,
   removeWorktree,
-} from "../../../../src/services/worktrees/remove.js";
-import { repoOf } from "../../../../src/services/worktrees/helpers.js";
+} from "../../../services/worktrees/remove.js";
+import { repoOf } from "../../../services/worktrees/helpers.js";
 
-vi.mock("herdr", () => ({
+vi.mock("../../stubs/herdr.ts", () => ({
   agents: () => [
     { space: "agent-space", status: "blocked" },
     { space: "windows-agent-space", status: "working" },

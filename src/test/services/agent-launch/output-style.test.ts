@@ -1,9 +1,6 @@
 import assert from "node:assert/strict";
 import { it } from "vite-plus/test";
-import {
-  isValidOutputStyleName,
-  styleTemplate,
-} from "../../../../src/services/agent-launch/output-style";
+import { isValidOutputStyleName, styleTemplate } from "../../../services/agent/output-style.ts";
 
 it("isValidOutputStyleName allows word characters and dashes only", () => {
   for (const ok of ["eli5", "my-style", "A_b"]) assert.equal(isValidOutputStyleName(ok), true, ok);

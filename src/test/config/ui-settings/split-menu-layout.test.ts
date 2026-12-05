@@ -1,6 +1,6 @@
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
-import * as UI from "../../../../src/config/ui-settings/split-menu-layout.js";
+import * as UI from "../../../config/ui-settings/split-menu-layout.js";
 
 it("split menu geometry and spacing settings preserve their existing values", () => {
   assert.equal(UI.SPLIT_MENU__ROW_HEIGHT_PX, 28);

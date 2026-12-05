@@ -14,7 +14,7 @@ import {
   checkOmpUsage,
   checkAllProviderUsage,
   type ExecFn,
-} from "../../../../src/services/usage/usage.js";
+} from "../../../stores/usage/usage.js";
 
 test("clampUsedPercent clamps within 0 to 100 and rounds", () => {
   assert.equal(clampUsedPercent(-5), 0);

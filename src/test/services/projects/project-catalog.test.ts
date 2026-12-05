@@ -7,7 +7,7 @@ import {
   readUserProjects,
   registerUserProjects,
   removeUserProject,
-} from "../../../services/projects/project-catalog.js";
+} from "../../../stores/workspace/project-catalog.js";
 
 import {
   PROJECTS__CATALOG_SHARED_KEY,
@@ -19,7 +19,7 @@ const host = vi.hoisted(() => ({
   files: new Map<string, string>(),
   unreadableDirectories: new Set<string>(),
 }));
-vi.mock("herdr", () => {
+vi.mock("../../stubs/herdr.ts", () => {
   return {
     appHome: () => "/app",
     window: () => ({ platform: "macos" }),

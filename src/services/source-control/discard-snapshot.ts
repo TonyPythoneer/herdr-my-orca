@@ -1,5 +1,5 @@
 import { exec as herdrExec, type ExecResult } from "herdr";
-import { chunkPaths, GIT_OPTIONS } from "./git-options.js";
+import { chunkPaths, GIT_OPTIONS } from "../../apis/system/git/options.js";
 import { SOURCE_CONTROL__DISCARD_MAX_GIT_OUTPUT_CHARS_COUNT } from "../../config/system-settings/source-control.js";
 
 export type SnapshotTarget = { root?: string | null; on?: string | null };

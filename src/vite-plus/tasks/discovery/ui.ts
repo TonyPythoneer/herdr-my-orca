@@ -17,8 +17,8 @@ import {
   type DeclarationLink,
   type LinkedIndex,
   type UiIdDeclaration,
-} from "./ui-index";
-import { readConfigIndex, findConfig, auditConfig } from "./config-index";
+} from "./ui-index.ts";
+import { readConfigIndex, findConfig, auditConfig } from "./config-index.ts";
 
 const ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
 

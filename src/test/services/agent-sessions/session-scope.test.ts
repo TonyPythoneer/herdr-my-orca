@@ -6,8 +6,8 @@ import {
   effectiveScopeOf,
   scopedHistory,
   searchedHistory,
-} from "../../../../src/services/agent-sessions/session-scope.js";
-import { liveAgents } from "../../../../src/services/agent-sessions/live-agent-discovery.js";
+} from "../../../services/agent/session-scope.js";
+import { liveAgents } from "../../../services/agent/live-agent-discovery.js";
 
 const session = (path: string, cwd: string | null, title = "t") =>
   ({ id: path, path, cwd, title, model: null }) as never;

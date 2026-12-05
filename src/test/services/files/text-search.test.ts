@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { it } from "vite-plus/test";
-import { searchResults, splitGlobs } from "../../../../src/services/files/text-search";
+import { searchResults, splitGlobs } from "../../../apis/system/files/text-search.ts";
 
 it.each<[string, string, string[]]>([
   ["top-level commas", "*.ts, *.js", ["*.ts", "*.js"]],

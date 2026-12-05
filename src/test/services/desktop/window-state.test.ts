@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { expect, test, vi } from "vite-plus/test";
-import type { AsyncContext } from "gpui-kit";
-import { seedWindowState } from "../../../../src/services/desktop/window-state";
+import type { AsyncContext } from "../../stubs/gpui-kit.ts";
+import { seedWindowState } from "../../../stores/workspace/window-state.ts";
 
 const host = vi.hoisted(() => ({ window: (): unknown => null }));
 
-vi.mock("herdr", () => ({ window: () => host.window() }));
+vi.mock("../../stubs/herdr.ts", () => ({ window: () => host.window() }));
 
 function fakeTimers() {
   const pending: { ms: number; fn: (cx: AsyncContext) => void; cancelled: boolean }[] = [];

@@ -5,13 +5,8 @@ import {
   setAgentConfigRuntime,
 } from "../../support/agent-config-runtime.js";
 import { fakeCx } from "../../support/fake-async-context.js";
-import {
-  avatarFile,
-  avatarUrlFor,
-  ensureAvatar,
-  parseRemote,
-  tint,
-} from "../../../../src/services/projects/project.js";
+import { avatarFile, ensureAvatar } from "../../../services/workspace/project-avatar.js";
+import { avatarUrlFor, parseRemote, tint } from "../../../models/project.js";
 
 type Rec = { n: string; a: unknown[]; c: [string, unknown[]][] };
 const host = vi.hoisted(() => ({
@@ -20,7 +15,7 @@ const host = vi.hoisted(() => ({
   calls: [] as [string, string[]][],
 }));
 
-vi.mock("herdr", () => ({
+vi.mock("../../stubs/herdr.ts", () => ({
   appHome: () => "/home/app",
   exec: async (command: string, args: string[] = []) => {
     host.calls.push([command, args]);

@@ -18,7 +18,7 @@ import {
   assertDiscardUnchanged,
   discardSnapshot,
   type SnapshotExec,
-} from "../../../../src/services/source-control/discard-snapshot.js";
+} from "../../../services/source-control/discard-snapshot.js";
 
 const runExec: SnapshotExec = (cmd, args, opts) =>
   new Promise((resolve) =>

@@ -3,7 +3,7 @@ import { afterEach, test } from "vite-plus/test";
 import {
   downloadProviderIcon,
   resolveProviderIconUrl,
-} from "../../../../src/services/agent-settings/provider-icon.ts";
+} from "../../../ui/components/provider-icon.ts";
 
 type Exec = (command: string, args: string[]) => Promise<{ code: number; stdout?: string }>;
 const globals = globalThis as typeof globalThis & { __herdrExec?: Exec };

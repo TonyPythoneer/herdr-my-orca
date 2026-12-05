@@ -1,14 +1,10 @@
 import { APP_PREFIX } from "../../../config/definitions/app.js";
 import { afterEach, test, vi } from "vite-plus/test";
-import { providerList } from "../../../declarative-ui/definitions/agent-launch/provider-list.js";
+import { providerList } from "../../../ui/overlays/agent-launch-options/provider-list.js";
 import assert from "node:assert/strict";
-import type { Context } from "gpui-kit";
-import { WRAPPER } from "../../../../src/services/model-providers/codex-provider.js";
-import {
-  SPECS,
-  defaultValues,
-  sectionsOf,
-} from "../../../../src/services/agent-launch/agent-launch.js";
+import type { Context } from "../../stubs/gpui-kit.ts";
+import { WRAPPER } from "../../../apis/agents/codex-provider.js";
+import { SPECS, defaultValues, sectionsOf } from "../../../services/agent/agent-launch.js";
 import {
   cx,
   agentLaunchOptionsView,
@@ -19,9 +15,9 @@ import {
   THEME,
   type HostOptions,
   type PreviewResult,
-} from "../../declarative-ui/definitions/agent-launch/host.js";
+} from "../../ui/overlays/agent-launch-options/host.js";
 
-vi.mock("gpui-kit", async () => {
+vi.mock("../../stubs/gpui-kit.ts", async () => {
   const { recordedElement } = await import("../../stubs/gpui-recording.js");
   return {
     View: class {},
@@ -30,8 +26,8 @@ vi.mock("gpui-kit", async () => {
     image: (path: string) => recordedElement("image", path),
   };
 });
-vi.mock("gpui-base", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("gpui-base")>();
+vi.mock("../../stubs/gpui-base.ts", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../stubs/gpui-base.ts")>();
   const { recordedElement } = await import("../../stubs/gpui-recording.js");
   return {
     ...actual,

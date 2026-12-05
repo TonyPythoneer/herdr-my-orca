@@ -17,15 +17,15 @@ import {
   switchBlockerFor,
   switchToBranch,
   worktreeAddArgs,
-} from "../../../../src/services/worktrees/helpers.js";
-import { WORKTREE__ADD_TIMEOUT_MS } from "../../../../src/config/system-settings/worktree-policy.js";
+} from "../../../services/worktrees/helpers.js";
+import { WORKTREE__ADD_TIMEOUT_MS } from "../../../config/system-settings/worktree-policy.js";
 
 const git = vi.hoisted(() => ({
   replies: new Map<string, { code: number; stdout?: string; stderr?: string }>(),
   calls: [] as { cwd: string; args: string[]; timeout: number | undefined }[],
 }));
 
-vi.mock("herdr", () => ({
+vi.mock("../../stubs/herdr.ts", () => ({
   exec: async (_command: string, args: string[], options: { cwd: string; timeout?: number }) => {
     git.calls.push({ cwd: options.cwd, args, timeout: options.timeout });
     const reply = git.replies.get(args.join(" ")) ?? { code: 0 };

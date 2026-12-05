@@ -20,8 +20,8 @@ import {
   staticUiId,
   textMap,
   SHARED_CONTROLS,
-} from "../../../src/vite-plus/tasks/discovery/ui-index.ts";
-import { cmdFind, cmdOutline, cmdWhere } from "../../../src/vite-plus/tasks/discovery/ui.ts";
+} from "../../vite-plus/tasks/discovery/ui-index.ts";
+import { cmdFind, cmdOutline, cmdWhere } from "../../vite-plus/tasks/discovery/ui.ts";
 
 const ROOT = fileURLToPath(new URL("../../..", import.meta.url));
 const index = await buildIndex(ROOT);
@@ -39,21 +39,21 @@ it("every build entry mod is indexed with its canonical source files", () => {
 });
 
 it("indexes feature UI, owner, runtime delivery and colocated behavior tests", () => {
-  const search = "src/features/file-explorer/search/search.ts";
-  const view = "src/features/file-explorer/search/search-view.ts";
+  const search = "src/apis/system/files/search.ts";
+  const view = "src/ui/regions/right-sidebar/file-explorer/search-view.ts";
   assert.equal(findEntity(index, "contentSearchInputRow").file, view);
   assert.ok(index.sourceRelations.owners[search].includes(`${APP_PREFIX}-files`));
   assert.ok(index.sourceRelations.delivery[search].includes(`mods/${APP_PREFIX}/main.js`));
   assert.ok(
     index.sourceRelations.tests[search].includes(
-      "src/features/file-explorer/search/search.test.ts",
+      "src/test/ui/regions/right-sidebar/file-explorer/search/search.test.ts",
     ),
   );
 });
 
 it("a control label resolves to its real source line", () => {
   const hit = findEntity(index, "backButton");
-  assert.equal(hit.file, "src/declarative-ui/definitions/agent-settings/parts.ts");
+  assert.equal(hit.file, "src/ui/pages/agent-settings/parts.ts");
   assert.ok(hit.labels.includes("Back to terminals"));
   const line = readFileSync(`${ROOT}/${hit.file}`, "utf8").split(/\r?\n/)[hit.line - 1];
   assert.match(line, /export function backButton/, "index line is not the declaration");
@@ -61,16 +61,16 @@ it("a control label resolves to its real source line", () => {
 
 it("display names resolve to the canonical mod entry", () => {
   const examples = [
-    ["Header", `${APP_PREFIX}-header`, "src/declarative-ui/definitions/header/native-tab-bar.ts"],
+    ["Header", `${APP_PREFIX}-header`, "src/ui/regions/header/native-tab-bar.ts"],
     [
       "Agent Launch Options",
       `${APP_PREFIX}-agent-launch-options`,
-      "src/declarative-ui/definitions/agent-launch/native-agent-launch-options.ts",
+      "src/ui/overlays/agent-launch-options/native-agent-launch-options.ts",
     ],
     [
       "Agent Settings",
       `${APP_PREFIX}-agent-settings`,
-      "src/declarative-ui/definitions/agent-settings/native-agent-settings.ts",
+      "src/ui/pages/agent-settings/native-agent-settings.ts",
     ],
   ];
   for (const [term, mod, file] of examples) {
@@ -84,8 +84,8 @@ it("display names resolve to the canonical mod entry", () => {
 it("mod test discovery includes tests for shared manifest sources", () => {
   const tests = index.mods[`${APP_PREFIX}-agent-launch-options`].tests;
   for (const test of [
-    "src/test/declarative-ui/definitions/agent-launch/agent-config-view.test.ts",
-    "src/test/declarative-ui/definitions/agent-launch/agent-launch-options.behavior.test.ts",
+    "src/test/ui/overlays/agent-launch-options/agent-config-view.test.ts",
+    "src/test/ui/overlays/agent-launch-options/agent-launch-options.behavior.test.ts",
   ]) {
     assert.ok(
       tests.includes(test),
@@ -110,8 +110,8 @@ it("audit skips the IconButton helper but still counts other shared controls", (
   assert.ok(
     report.missingIds.every(
       (item) =>
-        !item.file.startsWith("src/declarative-ui/extensions/icon-button.ts") &&
-        !item.file.startsWith("src/declarative-ui/native/dialog-button.ts"),
+        !item.file.startsWith("src/ui/components/icon-button.ts") &&
+        !item.file.startsWith("src/ui/components/dialog-button.ts"),
     ),
     "helper internals are not screen controls",
   );
@@ -161,14 +161,11 @@ it("a mod records source-derived files and test imports", () => {
   const header = index.components.find(
     (item) => item.mod === `${APP_PREFIX}-right-sidebar-header` && item.kind === "control",
   );
-  assert.equal(
-    header.file,
-    "src/declarative-ui/definitions/right-sidebar/native-right-sidebar-header.ts",
-  );
+  assert.equal(header.file, "src/ui/regions/right-sidebar/native-right-sidebar-header.ts");
   assert.ok(index.mods[`${APP_PREFIX}-right-sidebar-header`].files.includes(header.file));
   assert.ok(
     index.mods[`${APP_PREFIX}-right-sidebar-header`].tests.includes(
-      "src/test/declarative-ui/definitions/right-sidebar/main.test.ts",
+      "src/test/ui/regions/right-sidebar/main.test.ts",
     ),
   );
 });
@@ -182,16 +179,13 @@ it("discovers imports and test paths without generated output or legacy maps", a
   };
   try {
     write(
-      "src/declarative-ui/definitions/demo/main.ts",
+      "src/ui/demo/main.ts",
       'import { helper } from "./helper.js";\nexport function typedMain() { return div().child(helper()); }',
     );
+    write("src/ui/demo/helper.ts", 'export function helper() { return "demo-helper"; }');
     write(
-      "src/declarative-ui/definitions/demo/helper.ts",
-      'export function helper() { return "demo-helper"; }',
-    );
-    write(
-      "src/test/declarative-ui/definitions/demo/main.test.ts",
-      'import { typedMain } from "../../../../declarative-ui/definitions/demo/main.js"; void typedMain;',
+      "src/test/ui/demo/main.test.ts",
+      'import { typedMain } from "../../../ui/demo/main.js"; void typedMain;',
     );
     write(
       "src/build-entries.json",
@@ -200,23 +194,18 @@ it("discovers imports and test paths without generated output or legacy maps", a
           {
             mod: "MOD__HEADER_ID",
             file: "main.js",
-            source: "src/declarative-ui/definitions/demo/main.ts",
+            source: "src/ui/demo/main.ts",
           },
         ],
       }),
     );
     const built = await buildIndex(root);
-    assert.equal(
-      findEntity(built, "typedMain").file,
-      "src/declarative-ui/definitions/demo/main.ts",
-    );
-    assert.deepEqual(built.sourceRelations.imports["src/declarative-ui/definitions/demo/main.ts"], [
-      "src/declarative-ui/definitions/demo/helper.ts",
+    assert.equal(findEntity(built, "typedMain").file, "src/ui/demo/main.ts");
+    assert.deepEqual(built.sourceRelations.imports["src/ui/demo/main.ts"], [
+      "src/ui/demo/helper.ts",
     ]);
     assert.ok(
-      built.sourceRelations.tests["src/declarative-ui/definitions/demo/main.ts"].includes(
-        "src/test/declarative-ui/definitions/demo/main.test.ts",
-      ),
+      built.sourceRelations.tests["src/ui/demo/main.ts"].includes("src/test/ui/demo/main.test.ts"),
     );
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -331,7 +320,7 @@ it("the canonical TypeScript mod source is indexed instead of its generated copy
 
 it("a source-only mod indexes its delivered source instead of stale output copies", () => {
   const hit = findEntity(index, "No workspaces found");
-  assert.equal(hit.file, "src/declarative-ui/definitions/left-sidebar/native-sidebar-projects.ts");
+  assert.equal(hit.file, "src/ui/regions/left-sidebar/native-sidebar-projects.ts");
   assert.ok(index.mods[`${APP_PREFIX}-sidebar-projects`].files.includes(hit.file));
 });
 
@@ -344,11 +333,11 @@ it("a source-only fixture excludes generated output and reports unresolved dynam
   };
   try {
     write(
-      "src/declarative-ui/definitions/demo/main.ts",
+      "src/ui/demo/main.ts",
       'import { helper } from "./helper.js";\nimport(`./dynamic-${name}.js`);\nexport function canonicalMain() { return div().child(helper()); }',
     );
     write(
-      "src/declarative-ui/definitions/demo/helper.ts",
+      "src/ui/demo/helper.ts",
       'export function helper() { return div().id("canonical-page"); }',
     );
     write(
@@ -358,29 +347,19 @@ it("a source-only fixture excludes generated output and reports unresolved dynam
           {
             mod: "MOD__HEADER_ID",
             file: "main.js",
-            source: "src/declarative-ui/definitions/demo/main.ts",
+            source: "src/ui/demo/main.ts",
           },
         ],
       }),
     );
 
     const built = await buildIndex(root);
-    assert.equal(
-      findEntity(built, "canonicalMain").file,
-      "src/declarative-ui/definitions/demo/main.ts",
-    );
-    assert.equal(
-      findEntity(built, "canonical-page").file,
-      "src/declarative-ui/definitions/demo/helper.ts",
-    );
-    assert.ok(
-      built.mods[`${APP_PREFIX}-header`].files.includes(
-        "src/declarative-ui/definitions/demo/main.ts",
-      ),
-    );
+    assert.equal(findEntity(built, "canonicalMain").file, "src/ui/demo/main.ts");
+    assert.equal(findEntity(built, "canonical-page").file, "src/ui/demo/helper.ts");
+    assert.ok(built.mods[`${APP_PREFIX}-header`].files.includes("src/ui/demo/main.ts"));
     assert.ok(!built.mods[`${APP_PREFIX}-header`].files.some((file) => file.startsWith("mods/")));
     assert.match(
-      built.sourceRelations.unresolved["src/declarative-ui/definitions/demo/main.ts"].join(" "),
+      built.sourceRelations.unresolved["src/ui/demo/main.ts"].join(" "),
       /dynamic import/,
     );
   } finally {
@@ -445,7 +424,7 @@ it("find returns canonical src sources before delivered copies for migrated ids"
 it("the agent launch popup's canonical entry is the native TypeScript source built into its main.js", () => {
   const mod = index.mods[`${APP_PREFIX}-agent-launch-options`];
   assert.deepEqual(canonicalModEntry(ROOT, mod), {
-    source: "src/declarative-ui/definitions/agent-launch/native-agent-launch-options.ts",
+    source: "src/ui/overlays/agent-launch-options/native-agent-launch-options.ts",
     output: `mods/${APP_PREFIX}/main.js`,
   });
 });
@@ -471,7 +450,7 @@ it("runtime build entries point to existing canonical source owners", () => {
 
 it("a fully expanded runtime id resolves to the control that builds its template", () => {
   const hit = findEntity(index, "agent-settings--agent-enable-switch-claude");
-  assert.equal(hit?.file, "src/declarative-ui/definitions/left-sidebar/agent-list-view.ts");
+  assert.equal(hit?.file, "src/ui/regions/left-sidebar/agent-list-view.ts");
   assert.equal(findEntity(index, "agent-settings--no-such-control-claude"), null);
 });
 
@@ -496,16 +475,16 @@ function captureOutput(run: () => void): string {
   return lines.join("\n");
 }
 
-const LAUNCH_ENTRY = "src/declarative-ui/definitions/agent-launch/native-agent-launch-options.ts";
+const LAUNCH_ENTRY = "src/ui/overlays/agent-launch-options/native-agent-launch-options.ts";
 const LAUNCH_OUTPUT = `mods/${APP_PREFIX}/main.js`;
-const POPUP_BUILDER = "src/declarative-ui/definitions/agent-launch/agent-config-view.ts";
+const POPUP_BUILDER = "src/ui/overlays/agent-launch-options/agent-config-view.ts";
 const UI_IDS = "src/config/definitions/ui-ids/agent-launch-options-ids.ts";
 
 it("a shared launch-popup helper links to its native entry through the import chain", () => {
   assert.deepEqual(
     consumerLink(
       index,
-      "src/declarative-ui/definitions/agent-launch/option-toggles.ts",
+      "src/ui/overlays/agent-launch-options/option-toggles.ts",
       `${APP_PREFIX}-agent-launch-options`,
     ),
     {
@@ -513,11 +492,7 @@ it("a shared launch-popup helper links to its native entry through the import ch
       output: LAUNCH_OUTPUT,
       basis: "import",
       entry: LAUNCH_ENTRY,
-      via: [
-        LAUNCH_ENTRY,
-        POPUP_BUILDER,
-        "src/declarative-ui/definitions/agent-launch/option-toggles.ts",
-      ],
+      via: [LAUNCH_ENTRY, POPUP_BUILDER, "src/ui/overlays/agent-launch-options/option-toggles.ts"],
     },
   );
 });
@@ -561,17 +536,17 @@ it("where names the canonical constant, runtime identity, builder and consumer o
   assert.match(output, /identity: {2}gpt-5\.5 \(runtime value; not in source\)/);
   assert.match(
     output,
-    /source: {2}src\/declarative-ui\/definitions\/agent-launch\/hover-card-popup\.ts:\d+ {2}in hoverCardIds/,
+    /source: {2}src\/ui\/overlays\/agent-launch-options\/hover-card-popup\.ts:\d+ {2}in hoverCardIds/,
   );
   assert.match(
     output,
     new RegExp(
-      `consumer: ${APP_PREFIX}-agent-launch-options {2}${LAUNCH_OUTPUT.replace(/[./]/g, "\\$&")} {2}via ${LAUNCH_ENTRY.replace(/[./]/g, "\\$&")} > ${POPUP_BUILDER.replace(/[./]/g, "\\$&")} > src/declarative-ui/definitions/agent-launch/hover-card-popup\\.ts`,
+      `consumer: ${APP_PREFIX}-agent-launch-options {2}${LAUNCH_OUTPUT.replace(/[./]/g, "\\$&")} {2}via ${LAUNCH_ENTRY.replace(/[./]/g, "\\$&")} > ${POPUP_BUILDER.replace(/[./]/g, "\\$&")} > src/ui/overlays/agent-launch-options/hover-card-popup\\.ts`,
     ),
   );
   assert.match(
     output,
-    /tests: .*test\/declarative-ui\/definitions\/agent-launch\/agent-config-view\.test\.ts/,
+    /tests: .*test\/ui\/overlays\/agent-launch-options\/agent-config-view\.test\.ts/,
   );
 });
 
@@ -595,7 +570,7 @@ it("where names the consuming entries and tests of a static surface ID", () => {
   );
   assert.match(
     output,
-    /tests: .*test\/declarative-ui\/definitions\/agent-launch\/option-toggles\.test\.ts/,
+    /tests: .*test\/ui\/overlays\/agent-launch-options\/option-toggles\.test\.ts/,
   );
 });
 
@@ -618,7 +593,7 @@ it("outline lists a consumed launch-popup helper under its mod with its import r
   assert.match(
     output,
     new RegExp(
-      `src/declarative-ui/definitions/agent-launch/option-toggles\\.ts {2}consumed via ${LAUNCH_ENTRY.replace(/[./]/g, "\\$&")} > ${POPUP_BUILDER.replace(/[./]/g, "\\$&")} > src/declarative-ui/definitions/agent-launch/option-toggles\\.ts`,
+      `src/ui/overlays/agent-launch-options/option-toggles\\.ts {2}consumed via ${LAUNCH_ENTRY.replace(/[./]/g, "\\$&")} > ${POPUP_BUILDER.replace(/[./]/g, "\\$&")} > src/ui/overlays/agent-launch-options/option-toggles\\.ts`,
     ),
   );
 });
@@ -635,12 +610,10 @@ it("find names the mods that consume a shared launch-popup component", () => {
 
 it("related tests include the importers of a builder and tests that name its ID", () => {
   const tests = relatedTests(ROOT, POPUP_BUILDER, ["agent-launch-options--fast-mode-toggle"]);
-  assert.ok(
-    tests.includes("src/test/declarative-ui/definitions/agent-launch/agent-config-view.test.ts"),
-  );
+  assert.ok(tests.includes("src/test/ui/overlays/agent-launch-options/agent-config-view.test.ts"));
   assert.ok(
     tests.includes(
-      "src/test/declarative-ui/definitions/agent-launch/agent-launch-options.behavior.test.ts",
+      "src/test/ui/overlays/agent-launch-options/agent-launch-options.behavior.test.ts",
     ),
   );
 });
@@ -653,7 +626,7 @@ it("a source no build entry imports has no consumer, and an imported one names i
     writeFileSync(file, text);
   };
   try {
-    for (const dir of ["primitives", "composables", "services", "config"])
+    for (const dir of ["models", "stores", "storage", "services"])
       mkdirSync(join(root, "src", dir), { recursive: true });
     write(
       "src/build-entries.json",
@@ -662,34 +635,23 @@ it("a source no build entry imports has no consumer, and an imported one names i
           {
             mod: "MOD__HEADER_ID",
             file: "main.js",
-            source: "src/declarative-ui/definitions/demo/main.ts",
+            source: "src/ui/demo/main.ts",
           },
         ],
       }),
     );
     write(
-      "src/declarative-ui/definitions/demo/main.ts",
+      "src/ui/demo/main.ts",
       'import { child } from "./child.js";\nexport function main() { return div().id("demo-main"); }\n',
     );
-    write(
-      "src/declarative-ui/definitions/demo/child.ts",
-      "export function child() { return div(); }\n",
-    );
-    write(
-      "src/declarative-ui/definitions/demo/orphan.ts",
-      "export function orphan() { return div(); }\n",
-    );
+    write("src/ui/demo/child.ts", "export function child() { return div(); }\n");
+    write("src/ui/demo/orphan.ts", "export function orphan() { return div(); }\n");
     const built = await buildIndex(root);
     assert.deepEqual(
-      built.consumers["src/declarative-ui/definitions/demo/child.ts"].map((link) => link.via),
-      [
-        [
-          "src/declarative-ui/definitions/demo/main.ts",
-          "src/declarative-ui/definitions/demo/child.ts",
-        ],
-      ],
+      built.consumers["src/ui/demo/child.ts"].map((link) => link.via),
+      [["src/ui/demo/main.ts", "src/ui/demo/child.ts"]],
     );
-    assert.equal(built.consumers["src/declarative-ui/definitions/demo/orphan.ts"], undefined);
+    assert.equal(built.consumers["src/ui/demo/orphan.ts"], undefined);
     const output = captureOutput(() => cmdWhere(built, { _: ["orphan"] }));
     assert.match(output, /consumer: unresolved/);
   } finally {

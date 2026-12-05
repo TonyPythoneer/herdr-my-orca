@@ -3,8 +3,8 @@ import { isCoreRole } from "../../../config/definitions/core-mod-roles.js";
 import { APP_PREFIX } from "../../../config/definitions/app.js";
 import { existsSync, readdirSync } from "node:fs";
 import { test } from "vite-plus/test";
-import * as modIds from "../../../../src/config/definitions/mod-ids.js";
-import { MAIN_LAYOUT } from "../../../../src/config/layouts/main.js";
+import * as modIds from "../../../config/definitions/mod-ids.js";
+import { MAIN_LAYOUT } from "../../../config/layouts/main.js";
 
 const deliveredMods = new URL("../../../../dist/mods/", import.meta.url);
 

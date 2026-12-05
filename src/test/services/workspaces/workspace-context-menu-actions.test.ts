@@ -3,7 +3,9 @@ import { it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { host, plain, resetHost } from "../../support/context-menu-test-host.js";
 
-vi.mock("herdr", async () => (await import("../../support/context-menu-test-host.js")).herdrMock());
+vi.mock("../../stubs/herdr.ts", async () =>
+  (await import("../../support/context-menu-test-host.js")).herdrMock(),
+);
 
 import {
   closeGroup,
@@ -13,7 +15,7 @@ import {
   openTerminalInSpace,
   toggleUnread,
   workspaceArgs,
-} from "../../../../src/services/workspaces/workspace-context-menu-actions.js";
+} from "../../../ui/regions/left-sidebar/workspace-context-menu-actions.js";
 
 it("workspace context actions preserve selection, persistence, and clipboard values", () => {
   const effects: unknown[] = [];

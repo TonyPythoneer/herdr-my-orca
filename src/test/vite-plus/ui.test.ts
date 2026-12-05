@@ -17,8 +17,8 @@ import {
   cmdPages,
   cmdAudit,
   sourceImpact,
-} from "../../../src/vite-plus/tasks/discovery/ui";
-import { buildIndex } from "../../../src/vite-plus/tasks/discovery/ui-index";
+} from "../../vite-plus/tasks/discovery/ui.ts";
+import { buildIndex } from "../../vite-plus/tasks/discovery/ui-index.ts";
 
 const ROOT = fileURLToPath(new URL("../../..", import.meta.url));
 const index = await buildIndex(ROOT);
@@ -85,7 +85,7 @@ it("knownSources returns mod files and shared helper sources", () => {
   const sources = knownSources(index);
   assert.ok(Array.isArray(sources));
   assert.ok(sources.length > 0);
-  assert.ok(sources.includes("src/features/file-explorer/search/search.ts"));
+  assert.ok(sources.includes("src/apis/system/files/search.ts"));
 });
 
 it("references finds lines containing a needle in indexed sources", () => {
@@ -101,19 +101,14 @@ it("references returns empty for empty needle", () => {
 
 it("references lists canonical src consumers before delivered mod copies", () => {
   const hits = references(index, "HEADER__CLOSE_TAB_ID_PREFIX", 4);
-  assert.ok(
-    hits.some((hit) => hit.startsWith("src/declarative-ui/definitions/header/tab-item.ts:")),
-  );
+  assert.ok(hits.some((hit) => hit.startsWith("src/ui/regions/header/tab-item.ts:")));
   assert.ok(hits[0].startsWith("src/"));
 });
 
 it("sourceImpact reports canonical owners, tests, and delivery outputs", () => {
-  const result = sourceImpact(
-    index,
-    "src/declarative-ui/definitions/agent-launch/agent-config-view.ts",
-  );
+  const result = sourceImpact(index, "src/ui/overlays/agent-launch-options/agent-config-view.ts");
   assert.ok(result);
-  assert.equal(result.file, "src/declarative-ui/definitions/agent-launch/agent-config-view.ts");
+  assert.equal(result.file, "src/ui/overlays/agent-launch-options/agent-config-view.ts");
   assert.ok(result.owners.includes(`${APP_PREFIX}-agent-launch-options`));
   assert.ok(result.tests.some((test) => test.includes("agent-launch")));
   assert.ok(result.delivery.includes(`mods/${APP_PREFIX}/main.js`));
@@ -122,11 +117,13 @@ it("sourceImpact reports canonical owners, tests, and delivery outputs", () => {
 });
 
 it("sourceImpact resolves feature owners with their focused tests and direct config", () => {
-  const result = sourceImpact(index, "src/features/file-explorer/search/search.ts");
+  const result = sourceImpact(index, "src/apis/system/files/search.ts");
   assert.ok(result);
-  assert.equal(result.file, "src/features/file-explorer/search/search.ts");
+  assert.equal(result.file, "src/apis/system/files/search.ts");
   assert.ok(result.owners.includes(`${APP_PREFIX}-files`));
-  assert.ok(result.tests.includes("src/features/file-explorer/search/search.test.ts"));
+  assert.ok(
+    result.tests.includes("src/test/ui/regions/right-sidebar/file-explorer/search/search.test.ts"),
+  );
   assert.deepEqual(result.config, [
     "FILES__SEARCH_DEBOUNCE_MS (src/config/system-settings/files-policy.ts:7)",
   ]);
@@ -148,9 +145,7 @@ it("cmdFind prints the canonical entry for a display-name match", () => {
   cmdFind(index, { _: ["Agent Launch Options"], json: false });
   releaseLog();
   assert.ok(
-    logged[0].startsWith(
-      "src/declarative-ui/definitions/agent-launch/native-agent-launch-options.ts",
-    ),
+    logged[0].startsWith("src/ui/overlays/agent-launch-options/native-agent-launch-options.ts"),
   );
   assert.ok(logged[0].includes("  mod  — "));
 });
@@ -179,15 +174,9 @@ it("cmdWhere resolves a component to its semantic owner and related tests", () =
   cmdWhere(index, { _: ["Menu"] });
   releaseLog();
   const output = logged.join("\n");
-  assert.match(
-    output,
-    /source:\s+src\/declarative-ui\/definitions\/context-menu\/native-context-menu\.ts/,
-  );
+  assert.match(output, /source:\s+src\/ui\/overlays\/context-menu\/native-context-menu\.ts/);
   assert.match(output, new RegExp(`owner:\\s+${APP_PREFIX}-context-menu`));
-  assert.match(
-    output,
-    /tests:.*test\/declarative-ui\/definitions\/context-menu\/behavior\.test\.ts/,
-  );
+  assert.match(output, /tests:.*test\/ui\/overlays\/context-menu\/behavior\.test\.ts/);
 });
 
 it("cmdWhere reports the canonical definition and runtime consumer for a UI ID", () => {
@@ -195,9 +184,7 @@ it("cmdWhere reports the canonical definition and runtime consumer for a UI ID",
   cmdWhere(index, { _: ["sidebar-projects--workspace-list"] });
   releaseLog();
   assert.ok(
-    logged.some((line) =>
-      line.includes("src/declarative-ui/definitions/left-sidebar/native-sidebar-projects.ts"),
-    ),
+    logged.some((line) => line.includes("src/ui/regions/left-sidebar/native-sidebar-projects.ts")),
   );
   assert.ok(
     logged.some((line) => line.includes("src/config/definitions/ui-ids/sidebar-projects-ids.ts")),
@@ -207,11 +194,11 @@ it("cmdWhere reports the canonical definition and runtime consumer for a UI ID",
 it("cmdWhere resolves a UI ID chosen by a conditional and one passed through a helper argument", () => {
   const expected: Record<string, string> = {
     "agent-launch-options--launch-agent-button":
-      "src/declarative-ui/definitions/agent-launch/agent-config-view.ts",
+      "src/ui/overlays/agent-launch-options/agent-config-view.ts",
     "agent-settings--launch-agent-button":
-      "src/declarative-ui/definitions/agent-launch/agent-config-view.ts",
+      "src/ui/overlays/agent-launch-options/agent-config-view.ts",
     "bottom-status-bar--hosts-segment":
-      "src/declarative-ui/definitions/bottom-status-bar/native-bottom-status-bar.ts",
+      "src/ui/regions/bottom-status-bar/native-bottom-status-bar.ts",
   };
   for (const [id, source] of Object.entries(expected)) {
     logged.length = 0;
@@ -253,7 +240,7 @@ it("cmdOutline identifies the typed entry when it has no named component declara
   assert.ok(
     logged.some((line) =>
       line.includes(
-        `src/declarative-ui/definitions/agent-launch/native-agent-launch-options.ts -> mods/${APP_PREFIX}/main.js`,
+        `src/ui/overlays/agent-launch-options/native-agent-launch-options.ts -> mods/${APP_PREFIX}/main.js`,
       ),
     ),
   );

@@ -1,17 +1,17 @@
 import { APP_PREFIX } from "../../../config/definitions/app.js";
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
-import type { Context } from "gpui-kit";
-import { TextareaState } from "gpui-base";
-import { AGENT } from "../../../../src/config/definitions/agent-catalog.js";
+import type { Context } from "../../stubs/gpui-kit.ts";
+import { TextareaState } from "../../stubs/gpui-base.ts";
+import { AGENT } from "../../../config/definitions/agent-catalog.js";
 import Tasks, {
   describeTrigger,
   formatClock,
   formatCountdown,
   providerLabel,
   windowLabel,
-} from "../../../declarative-ui/definitions/tasks/native-tasks.js";
-import { parseTasks, serializeTasks, type Task } from "../../../../src/services/tasks/tasks.js";
+} from "../../../ui/pages/tasks/native-tasks.js";
+import { parseTasks, serializeTasks, type Task } from "../../../services/tasks/tasks.js";
 
 type Call = [string, unknown[]];
 const recorder = vi.hoisted(() => {
@@ -44,13 +44,13 @@ const recorder = vi.hoisted(() => {
   return { calls, builder, changeHandlers };
 });
 
-vi.mock("gpui-kit", () => ({
+vi.mock("../../stubs/gpui-kit.ts", () => ({
   View: class {},
   div: () => recorder.builder("div"),
   svg: (path: string) => recorder.builder("svg", path),
 }));
 
-vi.mock("gpui-base", () => {
+vi.mock("../../stubs/gpui-base.ts", () => {
   class TextareaState {
     private text: string;
     constructor(value = "") {

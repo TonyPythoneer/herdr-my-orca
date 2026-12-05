@@ -9,8 +9,8 @@ import {
   formatTokens,
   parseClaudeStatusLine,
   checkLocalUsage,
-} from "../../../../src/services/usage/local-usage.js";
-import type { ExecFn, ExecResult, UsageReading } from "../../../../src/services/usage/usage.js";
+} from "../../../apis/agents/local-usage.js";
+import type { ExecFn, ExecResult, UsageReading } from "../../../stores/usage/usage.js";
 
 const future = () => Math.floor(Date.now() / 1000) + 3600;
 
@@ -417,7 +417,7 @@ test("a check that throws or prints broken JSON reads as nothing signed in", asy
 
 test("Codex uses account usage and verifies the account again before redeeming a reset", async () => {
   const { readCodexResetOffer, redeemCodexResetCredit } =
-    await import("../../../services/usage/codex-usage.js");
+    await import("../../../apis/agents/codex-usage.js");
   const root = mkdtempSync(join(tmpdir(), "herdr-codex-"));
   try {
     mkdirSync(join(root, "codex"));

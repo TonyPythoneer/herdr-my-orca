@@ -14,7 +14,7 @@ import {
   usageBuckets,
   type UsageCache,
   type UsageRow,
-} from "../../../services/usage/usage-stats.js";
+} from "../../../models/usage-stats.js";
 
 const HOUR = 3_600_000;
 const T0 = "2026-12-03T07:41:30.861Z";

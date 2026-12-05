@@ -4,7 +4,7 @@ import { execFile } from "node:child_process";
 import { mkdtemp, mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, basename } from "node:path";
-import { ROOT } from "../../../../src/services/worktrees/helpers.js";
+import { ROOT } from "../../../services/worktrees/helpers.js";
 
 type ExecResult = { code: number; stdout: string; stderr: string };
 type Run = { name: string; args?: Record<string, unknown> };
@@ -29,20 +29,20 @@ const exec = (cmd: string, args: string[], cwd?: string, timeout?: number): Prom
     });
   });
 
-vi.mock("gpui-kit", () => ({
+vi.mock("../../stubs/gpui-kit.ts", () => ({
   View: class View {},
   div: () => ({}),
   v_flex: () => ({}),
   h_flex: () => ({}),
 }));
-vi.mock("gpui-base", () => ({
+vi.mock("../../stubs/gpui-base.ts", () => ({
   InputState: {},
   Input: {},
   Scrollbar: {},
   v_flex: () => ({}),
   h_flex: () => ({}),
 }));
-vi.mock("herdr", () => ({
+vi.mock("../../stubs/herdr.ts", () => ({
   run: (name: string, args?: Record<string, unknown>) => host.runs.push({ name, args }),
   props: () => ({ action: "new" }),
   home: () => host.home,
@@ -55,7 +55,7 @@ vi.mock("herdr", () => ({
     exec(cmd, args, opts?.cwd, opts?.timeout),
 }));
 
-import Worktree from "../../../declarative-ui/definitions/worktree-dialog/native-worktree-dialog.js";
+import Worktree from "../../../ui/overlays/worktree-dialog/native-worktree-dialog.js";
 
 const git = async (cwd: string, ...args: string[]): Promise<string> => {
   const result = await exec("git", args, cwd);

@@ -2,8 +2,10 @@ import { it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { plain, resetHost } from "../../support/context-menu-test-host.js";
 
-vi.mock("herdr", async () => (await import("../../support/context-menu-test-host.js")).herdrMock());
-vi.mock("../../../../src/services/agent-handoff/transcript.ts", () => ({
+vi.mock("../../stubs/herdr.ts", async () =>
+  (await import("../../support/context-menu-test-host.js")).herdrMock(),
+);
+vi.mock("../../../apis/agents/transcript.ts", () => ({
   buildBoundedSessionTranscript: (text: string) => `clean:${text.trim()}`,
 }));
 
@@ -18,7 +20,7 @@ import {
   swapPane,
   writeTerminalInput,
   zoomPane,
-} from "../../../../src/services/terminals/terminal-context-menu-actions.js";
+} from "../../../apis/native/herdr/terminal-context-menu-actions.js";
 
 it("terminal actions focus and mutate the requested pane in order", () => {
   const effects: unknown[] = [];
