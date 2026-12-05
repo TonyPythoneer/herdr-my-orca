@@ -8,13 +8,18 @@ import {
   type AgentConfigRuntime,
 } from "../../../support/agent-config-runtime.js";
 import { duplicateRecordedIds } from "../../components/recorded-ids.js";
+import { stopsInit } from "../../../../ui/regions/left-sidebar/focus.js";
 import { workspaceCard } from "../../../../ui/regions/left-sidebar/workspace-card.js";
 import Spaces from "../../../../ui/regions/left-sidebar/native-sidebar-projects.js";
 import type {
   SidebarCardOwner,
   SidebarTheme,
 } from "../../../../ui/regions/left-sidebar/sidebar-projects-types.js";
-import type { PlanRow, Workspace } from "../../../../services/worktrees/worktree-plan.js";
+import {
+  where,
+  type PlanRow,
+  type Workspace,
+} from "../../../../services/worktrees/worktree-plan.js";
 import type { Review } from "../../../../services/workspace/git-identity.js";
 import {
   SIDEBAR_PROJECTS__SPACE_AGENTS_ID_PREFIX,
@@ -28,6 +33,7 @@ import {
 } from "../../../../config/definitions/ui-ids/sidebar-projects-ids.js";
 
 import type { Port } from "../../../../services/workspace/ports.js";
+import { PROJECTS__CATALOG_SHARED_KEY } from "../../../../config/system-settings/projects-policy.js";
 import { PORTS__SCAN_SHARED_KEY } from "../../../../config/system-settings/ports.js";
 
 const herdr = vi.hoisted(() => ({
@@ -38,13 +44,18 @@ const herdr = vi.hoisted(() => ({
   run: vi.fn((..._args: unknown[]) => null),
 }));
 
-vi.mock("../../../stubs/herdr.ts", () => ({
-  agents: () => herdr.agents,
-  spaces: () => herdr.spaces,
-  run: (...args: unknown[]) => herdr.run(...args),
-  shared: (key: string) => (key === PORTS__SCAN_SHARED_KEY ? { ports: herdr.ports } : null),
-  window: () => ({ platform: "macos" }),
-}));
+vi.mock("../../../stubs/herdr.ts", async (importOriginal) => {
+  const host = await importOriginal<typeof import("../../../stubs/herdr.ts")>();
+  return {
+    ...host,
+    agents: () => herdr.agents,
+    spaces: () => herdr.spaces,
+    run: (...args: unknown[]) => herdr.run(...args),
+    shared: (key: string) =>
+      key === PORTS__SCAN_SHARED_KEY ? { ports: herdr.ports } : host.shared(key),
+    window: () => ({ platform: "macos" }),
+  };
+});
 
 type Rec = { n: string; a: unknown[]; c: [string, unknown[]][] };
 type Button = "left" | "right";
@@ -64,8 +75,8 @@ type FakeCx = {
 
 const THEME: SidebarTheme = {
   accent: "#010101",
-  ansi: "#020202",
   ansi2: "#030303",
+  ansi3: "#f0c674",
   blocked: "#040404",
   border: "#050505",
   chrome: "#060606",
@@ -277,12 +288,14 @@ function assertRenderedWithin(rendered: Rendered, childId: string): void {
 beforeEach(() => {
   herdr.agents = [];
   herdr.ports = [];
+  herdr.spaces = [];
   herdr.openUrl.mockClear();
   herdr.run.mockClear();
 });
 
 afterEach(() => {
   clearAgentConfigRuntime();
+  vi.unstubAllGlobals();
 });
 
 test("a workspace keeps its card and child ids when sibling workspaces are reordered", () => {
@@ -556,6 +569,44 @@ test("the whole workspace row previews its review and own live port without chan
   assert.equal(bubble(rendered, [portId, contentId, CARD_ID], "on_click", PRESS).stopped, true);
   assert.deepEqual(herdr.openUrl.mock.calls, [["http://localhost:53016"]]);
   assert.deepEqual(herdr.run.mock.calls, []);
+});
+
+test("the sidebar renders cached pending PR checks with the host's ANSI yellow", () => {
+  const space = workspaces.beta;
+  const folder = space.folder;
+  assert.ok(folder);
+  const gitDir = `${folder}/.git`;
+  const repo = JSON.stringify([null, gitDir]);
+  herdr.spaces = [space];
+  vi.stubGlobal("__herdrTheme", () => THEME);
+  vi.stubGlobal("__herdrShared", (key: string) =>
+    key === PROJECTS__CATALOG_SHARED_KEY ? [{ folder, machine: null }] : null,
+  );
+  const cache = new Map([
+    ["git.cache.v2", JSON.stringify({ [where(space)]: { ...GIT, repo, top: folder } })],
+    [
+      "pr.cache.v2",
+      JSON.stringify({
+        [`${gitDir}::${BRANCH}`]: { data: { ...REVIEW, checksStatus: "pending" } },
+      }),
+    ],
+  ]);
+  vi.stubGlobal("localStorage", { getItem: (key: string) => cache.get(key) ?? null });
+  setAgentConfigRuntime({ key: "workspace-card", argv: [] });
+  const sidebar = new Spaces();
+  const cx = { focus_handle: () => ({}) } as unknown as Context;
+  stopsInit(sidebar, cx, "entry");
+  sidebar.retainedRows = new Map();
+  sidebar.restoreWorkspaceState();
+  const root = (sidebar.render(cx) as unknown as { __node: Rec }).__node;
+  const checksIcon = nodesOf(root).find((node) =>
+    node.c.some(([call, args]) => call === "accessibility_label" && args[0] === "Checks pending"),
+  );
+  assert.ok(checksIcon);
+  assert.deepEqual(
+    checksIcon.c.find(([call]) => call === "text_color"),
+    ["text_color", [THEME.ansi3]],
+  );
 });
 
 test("grouped secondary workspace ports invalidate the retained row", () => {

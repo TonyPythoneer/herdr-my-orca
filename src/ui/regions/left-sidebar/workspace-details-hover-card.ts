@@ -112,7 +112,7 @@ function checksStatus(status: Review["checksStatus"], t: SidebarTheme) {
     case "failure":
       return { label: "Checks failing", icon: PRODUCT_ASSET__CIRCLE_ALERT_SVG, tone: t.blocked };
     case "pending":
-      return { label: "Checks pending", icon: PRODUCT_ASSET__CLOCK_SVG, tone: t.ansi };
+      return { label: "Checks pending", icon: PRODUCT_ASSET__CLOCK_SVG, tone: t.ansi3 };
     case "neutral":
       return { label: "Checks neutral", icon: PRODUCT_ASSET__CIRCLE_SLASH_SVG, tone: t.muted };
     case "none":

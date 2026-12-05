@@ -75,8 +75,8 @@ test("discovered worktree previews toggle independently of persistent project vi
     const theme = Object.fromEntries(
       [
         "accent",
-        "ansi",
         "ansi2",
+        "ansi3",
         "blocked",
         "border",
         "chrome",

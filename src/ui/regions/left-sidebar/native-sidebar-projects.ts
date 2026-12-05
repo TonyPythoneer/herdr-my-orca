@@ -209,8 +209,8 @@ function readSidebarTheme(): SidebarTheme {
   const colors = theme();
   return {
     accent: themeColor(colors.accent),
-    ansi: themeColor(colors.ansi),
     ansi2: themeColor(colors.ansi2),
+    ansi3: themeColor(colors.ansi3),
     blocked: themeColor(colors.blocked),
     border: themeColor(colors.border),
     chrome: themeColor(colors.chrome),
