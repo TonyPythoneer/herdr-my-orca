@@ -3,9 +3,12 @@ import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { appendFile, mkdir, readFile, rm, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { USAGE_STATS__PARSE_BATCH_FILES } from "@/config/system-settings/usage-stats-policy";
 
 const dirs = vi.hoisted(() => ({
   root: "",
+  bin: "",
+  exitCodes: [] as number[],
   writeTextFile: null as
     | null
     | ((path: string, text: string, expected: string | null) => Promise<void>),
@@ -26,16 +29,16 @@ vi.mock("@/test/stubs/herdr.ts", async () => {
             timeout: options?.timeout,
             env: {
               ...process.env,
+              PATH: dirs.bin ? `${dirs.bin}:${process.env.PATH}` : process.env.PATH,
               CLAUDE_CONFIG_DIR: `${dirs.root}/claude`,
               OMP_CODING_AGENT_DIR: `${dirs.root}/omp`,
             },
           },
-          (error, stdout, stderr) =>
-            resolve({
-              code: error ? Number((error as { code?: unknown }).code) || 1 : 0,
-              stdout,
-              stderr,
-            }),
+          (error, stdout, stderr) => {
+            const code = error ? Number(error.code) || 1 : 0;
+            dirs.exitCodes.push(code);
+            resolve({ code, stdout, stderr });
+          },
         ),
       ),
     readTextFile: async (path: string) => readFile(path, "utf8").catch(() => null),
@@ -245,6 +248,97 @@ test("a missing log folder leaves the cache empty", async () => {
   const stored = await scanUsage(["omp"], { cache: { version: 1, files: {} }, text: null });
   assert.deepEqual(stored.cache.files, {});
 });
+
+test.each([
+  {
+    failure: "listing",
+    emptyFiles: 0,
+    alreadyPending: true,
+    expectedShellCode: 7,
+    expectedTotal: 42,
+  },
+  {
+    failure: "transcript",
+    emptyFiles: 0,
+    alreadyPending: false,
+    expectedShellCode: 1,
+    expectedTotal: 42,
+  },
+  {
+    failure: "later transcript",
+    emptyFiles: USAGE_STATS__PARSE_BATCH_FILES,
+    alreadyPending: true,
+    expectedShellCode: 1,
+    expectedTotal: 42,
+  },
+] as const)(
+  "an incomplete Claude $failure preserves the cache and index for retry",
+  async ({ failure, emptyFiles, alreadyPending, expectedShellCode, expectedTotal }) => {
+    await rm(join(dirs.root, "claude"), { recursive: true, force: true });
+    await rm(USAGE_STATS_PATH, { force: true });
+    const indexPath = join(dirs.root, "usage-stats-claude-keys.tsv");
+    await rm(indexPath, { force: true });
+    const project = join(dirs.root, "claude/projects/interrupted");
+    await mkdir(project, { recursive: true });
+    const transcript = join(project, "blocked.jsonl");
+    await writeFile(transcript, record("session", "1", 10));
+    const previous = await scanUsage(["claude"], await readUsageCache());
+    const index = await readFile(indexPath, "utf8");
+    const pending = `__REBUILD_PENDING__\t__REBUILD_PENDING__\t${at}\n`;
+    if (alreadyPending) await appendFile(indexPath, pending);
+
+    await writeFile(transcript, record("session", "1", 10) + record("session", "2", 30));
+    const earlier = new Date(Date.now() - 3_600_000);
+    await Promise.all(
+      Array.from({ length: emptyFiles }, async (_, i) => {
+        const path = join(project, `${i}.jsonl`);
+        await writeFile(path, "");
+        await utimes(path, earlier, earlier);
+      }),
+    );
+    const bin = join(dirs.root, "bin", failure);
+    await mkdir(bin, { recursive: true });
+    if (failure === "listing") {
+      await writeFile(join(project, "visible.jsonl"), "");
+      await writeFile(
+        join(bin, "find"),
+        `#!/bin/sh\n/usr/bin/find "$@" | awk '!/blocked[.]jsonl$/'\nexit 7\n`,
+        { mode: 0o755 },
+      );
+    } else {
+      await writeFile(
+        join(bin, "grep"),
+        '#!/bin/sh\nfor arg do\n  case "$arg" in */blocked.jsonl) exit 2;; esac\ndone\nexec /usr/bin/grep "$@"\n',
+        { mode: 0o755 },
+      );
+    }
+
+    dirs.bin = bin;
+    dirs.exitCodes = [];
+    try {
+      const result = await scanUsage(["claude"], previous);
+      assert.deepEqual(
+        dirs.exitCodes.filter((code) => code !== 0),
+        [expectedShellCode],
+      );
+      assert.deepEqual(result, previous);
+      assert.equal((await readUsageCache()).text, previous.text);
+      const interruptedIndex = await readFile(indexPath, "utf8");
+      const pendingLines = interruptedIndex
+        .split("\n")
+        .filter((line) => line.startsWith("__REBUILD_PENDING__\t"));
+      assert.equal(pendingLines.length, 1);
+      assert.equal(interruptedIndex.replace(`${pendingLines[0]}\n`, ""), index);
+      if (alreadyPending) assert.equal(interruptedIndex, index + pending);
+    } finally {
+      dirs.bin = "";
+    }
+
+    const retried = await scanUsage(["claude"], await readUsageCache());
+    assert.equal(summarizeUsage(retried.cache, ["claude"], "24h", Date.now()).total, expectedTotal);
+    assert.equal((await readFile(indexPath, "utf8")).includes("__REBUILD_PENDING__"), false);
+  },
+);
 
 test("a newer cache written after the scan snapshot remains intact", async () => {
   const previous = await seedCacheAndSession();

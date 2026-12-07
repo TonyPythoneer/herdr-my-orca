@@ -156,23 +156,47 @@ test("crashed caffeinate retries after 30 then 60 seconds with confirmed pid bin
   state.alive.delete(firstPid);
   state.setNow(1000);
   await state.controller.tick();
+  assert.equal(state.controller.active, true);
+  state.setNow(5_000);
+  await state.controller.tick();
   assert.equal(state.controller.active, false);
-  state.setNow(30_999);
+  state.setNow(34_999);
   await state.controller.tick();
   assert.equal(state.commands.filter(([command]) => command === "sh").length, 1);
-  state.setNow(31_000);
+  state.setNow(35_000);
   await state.controller.tick();
   const secondPid = 901;
   state.alive.delete(secondPid);
-  state.setNow(32_000);
+  state.setNow(39_999);
   await state.controller.tick();
-  state.setNow(91_999);
+  assert.equal(state.controller.active, true);
+  state.setNow(40_000);
+  await state.controller.tick();
+  assert.equal(state.controller.active, false);
+  state.setNow(99_999);
   await state.controller.tick();
   assert.equal(state.commands.filter(([command]) => command === "sh").length, 2);
-  state.setNow(92_000);
+  state.setNow(100_000);
   await state.controller.tick();
   assert.equal(state.commands.filter(([command]) => command === "sh").length, 3);
 });
+
+test.concurrent.each([
+  { at: 4_999, expectedProbes: 0, expectedActive: true },
+  { at: 5_000, expectedProbes: 1, expectedActive: true },
+])(
+  "verifies caffeinate $expectedProbes times after $at ms",
+  async ({ at, expectedProbes, expectedActive }) => {
+    const state = fake();
+    await state.controller.setMode("on");
+    const probes = () => state.commands.filter(([command]) => command === "ps").length;
+    const started = probes();
+    state.setNow(at);
+    await state.controller.tick();
+    assert.equal(probes() - started, expectedProbes);
+    assert.equal(state.controller.active, expectedActive);
+  },
+);
 
 test("unconfirmed Herdr identity uses renewable 120-second leases; unsupported platforms hold nothing", async () => {
   const state = fake();

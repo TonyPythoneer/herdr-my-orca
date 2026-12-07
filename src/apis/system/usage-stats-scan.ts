@@ -44,10 +44,20 @@ for agent; do
     continue
   fi
   roots "$agent" | while IFS= read -r dir; do
-    [ -d "$dir" ] && find "$dir" -type f -name '*.jsonl' -mtime -"$days" -exec stat $fmt "$agent	$spec" {} + 2>/dev/null
-  done
+    [ -d "$dir" ] || continue
+    find "$dir" -type f -name '*.jsonl' -mtime -"$days" -exec stat $fmt "$agent	$spec" {} + || exit "$?"
+  done || exit "$?"
 done
 exit 0`;
+
+const STAGE_CLAUDE_INDEX_SCRIPT = `
+keys=$1
+stage=$(mktemp "$keys.scan.XXXXXX") || exit 1
+if [ -e "$keys" ] && ! cat "$keys" > "$stage"; then
+  rm -f "$stage"
+  exit 1
+fi
+printf '%s\\n' "$stage"`;
 
 const PARSE_SCRIPT = `
 agent=$1; keys=$2; since=$3; reset_keys=$4; shift 4
@@ -55,12 +65,18 @@ extract() {
   for f; do
     printf '\\036%s\\n' "$f"
     case "$agent" in
-      claude) LC_ALL=C grep -F '"output_tokens"' "$f" ;;
+      claude) LC_ALL=C grep -F '"output_tokens"' "$f" || {
+        if [ "$?" -ne 1 ]; then
+          printf '\\n\\036\\n'
+          break
+        fi
+      } ;;
       codex) LC_ALL=C grep -F -e '"turn_context"' -e '"token_count"' "$f" ;;
       *) LC_ALL=C grep -F '"usage"' "$f" ;;
     esac
   done | jq -rR --arg agent "$agent" '
-    if startswith("\\u001e") then "F\\t" + .[1:]
+    if . == "\\u001e" then "Claude transcript read failed\\n" | halt_error(1)
+    elif startswith("\\u001e") then "F\\t" + .[1:]
     else (fromjson? // {}) as $j
     | if $agent == "claude" then
         $j | select(.type == "assistant" and (.message.usage | type) == "object")
@@ -114,9 +130,16 @@ mv "$next" "$keys"`;
 
 const FINALIZE_CLAUDE_INDEX_SCRIPT = `
 keys=$1
+shift
+keep=$(mktemp "$keys.keep.XXXXXX") || exit 1
 next=$(mktemp "$keys.next.XXXXXX") || exit 1
-trap 'rm -f "$next"' EXIT HUP INT TERM
-awk -F'\\t' '$1 != "${CLAUDE_REBUILD_PENDING}" { print }' "$keys" > "$next" || exit 1
+trap 'rm -f "$keep" "$next"' EXIT HUP INT TERM
+[ "$#" -gt 0 ] && { printf '%s\\n' "$@" > "$keep" || exit 1; }
+count=$(wc -l < "$keep" | tr -d ' ')
+awk -F'\\t' -v keep="$keep" -v count="$count" '
+  BEGIN { while ((getline line < keep) > 0) alive[line] = 1 }
+  $1 == "F" { if (count == 0 || ($2 in alive)) print; next }
+  $1 != "${CLAUDE_REBUILD_PENDING}" { print }' "$keys" > "$next" || exit 1
 mv "$next" "$keys"`;
 
 const OPENCODE_SCRIPT = `sqlite3 -readonly -separator '	' "$1" "select time_created / 3600000,
@@ -146,10 +169,11 @@ async function parseBatch(
   batch: readonly string[],
   since: number,
   resetKeys: boolean,
+  keys: string,
 ): Promise<Map<string, UsageRow[]> | null> {
   const stdout = await run(
     PARSE_SCRIPT,
-    [agent, CLAUDE_KEYS_PATH, new Date(since).toISOString(), resetKeys ? "1" : "0", ...batch],
+    [agent, keys, new Date(since).toISOString(), resetKeys ? "1" : "0", ...batch],
     USAGE_STATS__PARSE_TIMEOUT_MS,
   );
   return stdout === null ? null : parseExtract(stdout, Math.floor(since / HOUR_MS));
@@ -159,6 +183,7 @@ async function parseAgent(
   agent: string,
   files: readonly ListedFile[],
   since: number,
+  keys = CLAUDE_KEYS_PATH,
   rebuildClaudeIndex = false,
 ): Promise<Map<string, UsageRow[]> | null> {
   const parsed = new Map<string, UsageRow[]>();
@@ -178,14 +203,40 @@ async function parseAgent(
 
   for (let i = 0; i < files.length; i += USAGE_STATS__PARSE_BATCH_FILES) {
     const batch = files.slice(i, i + USAGE_STATS__PARSE_BATCH_FILES).map((file) => file.path);
-    const rows = await parseBatch(agent, batch, since, rebuildClaudeIndex && i === 0);
+    const rows = await parseBatch(agent, batch, since, rebuildClaudeIndex && i === 0, keys);
     if (!rows) {
-      if (rebuildClaudeIndex) return null;
+      if (agent === "claude") return null;
       continue;
     }
     for (const entry of rows) parsed.set(...entry);
   }
   return parsed;
+}
+
+async function parseClaude(
+  files: readonly ListedFile[],
+  since: number,
+  rebuildIndex: boolean,
+): Promise<Map<string, UsageRow[]> | null> {
+  if (files.length === 0) return new Map();
+  const stdout = await run(
+    STAGE_CLAUDE_INDEX_SCRIPT,
+    [CLAUDE_KEYS_PATH],
+    USAGE_STATS__PARSE_TIMEOUT_MS,
+  );
+  const stage = stdout?.trimEnd();
+  if (!stage) return null;
+  let committed = false;
+  try {
+    const rows = await parseAgent("claude", files, since, stage, rebuildIndex);
+    if (!rows) return null;
+    committed =
+      (await run('mv "$1" "$2"', [stage, CLAUDE_KEYS_PATH], USAGE_STATS__PARSE_TIMEOUT_MS)) !==
+      null;
+    return committed ? rows : null;
+  } finally {
+    if (!committed) await run('rm -f "$1"', [stage], USAGE_STATS__PARSE_TIMEOUT_MS);
+  }
 }
 
 type ClaudeIndexRepairMode = "current" | "repair" | "rebuild";
@@ -267,6 +318,28 @@ async function saveUsageCache(text: string, previous: string | null): Promise<bo
   }
 }
 
+async function finalizeClaudeIndex(
+  mode: ClaudeIndexRepairMode,
+  claudeFiles: readonly { path: string }[],
+): Promise<void> {
+  if (mode === "current") return;
+  const keep = mode === "rebuild" ? claudeFiles.map((file) => file.path) : [];
+  await run(
+    FINALIZE_CLAUDE_INDEX_SCRIPT,
+    [CLAUDE_KEYS_PATH, ...keep],
+    USAGE_STATS__PARSE_TIMEOUT_MS,
+  );
+}
+
+async function keepClaudeRebuildPending(since: number): Promise<void> {
+  const index = await readTextFile(CLAUDE_KEYS_PATH).catch(() => null);
+  if (index?.includes(`\n${CLAUDE_REBUILD_PENDING}\t`)) return;
+  const current = index || "key\tfile\ttime\n";
+  const separator = current.endsWith("\n") ? "" : "\n";
+  const marker = `${CLAUDE_REBUILD_PENDING}\t${CLAUDE_REBUILD_PENDING}\t${new Date(since).toISOString()}\n`;
+  await writeTextFile(CLAUDE_KEYS_PATH, current + separator + marker, index).catch(() => null);
+}
+
 export async function scanUsage(
   agents: readonly string[],
   previous: StoredUsage,
@@ -278,7 +351,10 @@ export async function scanUsage(
     [String(USAGE_STATS__RETENTION_DAYS + 1), ...agents],
     USAGE_STATS__LIST_TIMEOUT_MS,
   );
-  if (listing === null) return previous;
+  if (listing === null) {
+    if (agents.includes("claude")) await keepClaudeRebuildPending(since);
+    return previous;
+  }
   const listed = parseListing(listing);
   const changed = changedFiles(previous.cache, listed);
   const claudeFiles = listed.filter((file) => file.agent === "claude");
@@ -291,16 +367,17 @@ export async function scanUsage(
       ? await claudeIndexRepairMode(claudeFiles, changedClaudePaths, cachedClaudePaths)
       : "current";
   const results = await Promise.all(
-    agents.map((agent) =>
-      parseAgent(
-        agent,
-        filesToParse(agent, changed, claudeFiles, changedClaudePaths, indexRepairMode),
-        since,
-        agent === "claude" && indexRepairMode !== "current",
-      ),
-    ),
+    agents.map((agent) => {
+      const files = filesToParse(agent, changed, claudeFiles, changedClaudePaths, indexRepairMode);
+      return agent === "claude"
+        ? parseClaude(files, since, indexRepairMode !== "current")
+        : parseAgent(agent, files, since);
+    }),
   );
-  if (results.some((result) => result === null)) return previous;
+  if (results.some((result) => result === null)) {
+    await keepClaudeRebuildPending(since);
+    return previous;
+  }
   const parsed = new Map(results.flatMap((result) => (result === null ? [] : [...result])));
   if (indexRepairMode === "repair")
     for (const file of claudeFiles)
@@ -314,7 +391,6 @@ export async function scanUsage(
   );
   const text = JSON.stringify(next);
   if (text !== previous.text && !(await saveUsageCache(text, previous.text))) return previous;
-  if (indexRepairMode !== "current")
-    await run(FINALIZE_CLAUDE_INDEX_SCRIPT, [CLAUDE_KEYS_PATH], USAGE_STATS__PARSE_TIMEOUT_MS);
+  await finalizeClaudeIndex(indexRepairMode, claudeFiles);
   return { cache: next, text };
 }

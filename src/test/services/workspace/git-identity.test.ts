@@ -29,22 +29,27 @@ vi.mock("@/test/stubs/herdr.ts", () => ({
 
 const ok = (stdout: string): ExecResult => ({ code: 0, stdout, stderr: "" });
 const fail = (stdout = ""): ExecResult => ({ code: 1, stdout, stderr: "boom" });
+const remotesOf = (urls: Record<string, string>): ExecResult =>
+  ok(
+    Object.entries(urls)
+      .map(([name, url]) => `${name}\t${url} (fetch)\n${name}\t${url} (push)`)
+      .join("\n"),
+  );
 const identity = {
-  top: ok("/repo\n"),
-  common: ok("/repo/.git\n"),
-  origin: ok("git@github.com:me/repo.git\n"),
-  upstream: fail(),
+  paths: ok("/repo\n/repo/.git\n"),
+  remotes: remotesOf({ origin: "git@github.com:me/repo.git" }),
   worktrees: ok("worktree /repo\nHEAD abc\nbranch refs/heads/main\n"),
 };
 
-const routeGit = (overrides: Partial<Record<keyof typeof identity, ExecResult>> = {}) => {
+const routeGit = (
+  overrides: Partial<Record<keyof typeof identity, ExecResult>> = {},
+  gh: ExecResult = fail(),
+) => {
   host.exec = async (command, args) => {
-    if (command === "gh") return fail();
+    if (command === "gh") return gh;
     const key = args.join(" ");
-    if (key.includes("--show-toplevel")) return overrides.top ?? identity.top;
-    if (key.includes("--git-common-dir")) return overrides.common ?? identity.common;
-    if (key === "remote get-url origin") return overrides.origin ?? identity.origin;
-    if (key === "remote get-url upstream") return overrides.upstream ?? identity.upstream;
+    if (key.startsWith("rev-parse")) return overrides.paths ?? identity.paths;
+    if (key === "remote -v") return overrides.remotes ?? identity.remotes;
     if (key.startsWith("worktree list")) return overrides.worktrees ?? identity.worktrees;
     throw new Error(`unexpected git ${key}`);
   };
@@ -70,7 +75,7 @@ test("readGitInfo derives the branch, remote identity and worktrees", async () =
 });
 
 test("readGitInfo marks linked worktrees and honours a remote host", async () => {
-  routeGit({ top: ok("/repo/wt\n") });
+  routeGit({ paths: ok("/repo/wt\n/repo/.git\n") });
   const { info } = await readGitInfo("", "/repo/wt", "build");
   assert.equal(info.linked, true);
   assert.equal(info.repo, JSON.stringify(["build", "/repo/.git"]));
@@ -78,44 +83,47 @@ test("readGitInfo marks linked worktrees and honours a remote host", async () =>
 });
 
 test("readGitInfo rejects incomplete identities and unreadable worktrees", async () => {
-  routeGit({ common: fail() });
-  await assert.rejects(() => readGitInfo("", "/repo", null), /Incomplete git identity/);
+  routeGit({ paths: fail() });
+  await assert.rejects(() => readGitInfo("", "/not-a-repo", null), /Incomplete git identity/);
   routeGit({ worktrees: fail() });
   await assert.rejects(() => readGitInfo("", "/repo", null), /list git worktrees/);
 });
 
+test.each([
+  { on: null, cwd: "/new-local-repo", expectedCommonDir: "/repo/.git" },
+  { on: "build", cwd: "/new-remote-repo", expectedCommonDir: "/repo/.git" },
+])(
+  "readGitInfo immediately retries a failed identity for $cwd",
+  async ({ on, cwd, expectedCommonDir }) => {
+    routeGit({ paths: fail() });
+    await assert.rejects(() => readGitInfo("", cwd, on), /Incomplete git identity/);
+    routeGit();
+    const { commonDir } = await readGitInfo("", cwd, on);
+    assert.equal(commonDir, expectedCommonDir);
+  },
+);
+
 test("readGitInfo falls back to the fork parent when upstream is missing", async () => {
-  routeGit();
-  host.exec = async (command, args) => {
-    if (command === "gh")
-      return ok(JSON.stringify({ isFork: true, parent: { owner: { login: "up" }, name: "repo" } }));
-    const key = args.join(" ");
-    if (key.includes("--show-toplevel")) return identity.top;
-    if (key.includes("--git-common-dir")) return identity.common;
-    if (key === "remote get-url origin") return identity.origin;
-    if (key === "remote get-url upstream") return identity.upstream;
-    return identity.worktrees;
-  };
+  routeGit(
+    {},
+    ok(JSON.stringify({ isFork: true, parent: { owner: { login: "up" }, name: "repo" } })),
+  );
   const { info } = await readGitInfo("", "/repo", null);
   assert.equal(info.base, "up/repo");
   assert.match(String(info.owner), /github\.com/);
 });
 
 test("readGitInfo prefers an upstream remote and ignores non-fork repos", async () => {
-  routeGit({ upstream: ok("https://github.com/up/repo.git\n") });
+  routeGit({
+    remotes: remotesOf({
+      origin: "git@github.com:me/repo.git",
+      upstream: "https://github.com/up/repo.git",
+    }),
+  });
   const { info } = await readGitInfo("", "/repo", null);
   assert.equal(info.base, "up/repo");
   assert.equal(info.head, "me");
-  routeGit();
-  host.exec = async (command, args) => {
-    if (command === "gh") return ok(JSON.stringify({ isFork: false }));
-    const key = args.join(" ");
-    if (key.includes("--show-toplevel")) return identity.top;
-    if (key.includes("--git-common-dir")) return identity.common;
-    if (key === "remote get-url origin") return identity.origin;
-    if (key === "remote get-url upstream") return identity.upstream;
-    return identity.worktrees;
-  };
+  routeGit({}, ok(JSON.stringify({ isFork: false })));
   const { info: plain } = await readGitInfo("", "/repo", null);
   assert.equal(plain.base, "me/repo");
   assert.equal(plain.owner, "https://github.com/me.png?size=64");

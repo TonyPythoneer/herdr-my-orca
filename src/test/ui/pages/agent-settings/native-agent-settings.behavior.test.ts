@@ -89,6 +89,7 @@ const store = vi.hoisted(() => ({
 const un = vi.hoisted(() => ({
   sessions: [] as unknown[],
   statuses: [] as unknown[],
+  probeOptions: [] as unknown[],
   runResult: { code: 0, stdout: "", stderr: "" },
   command: { executable: "npm", args: ["uninstall", "-g", "pkg"] } as {
     executable: string;
@@ -106,7 +107,15 @@ vi.mock("@/stores/agent/install-status.js", async (importOriginal) => {
   return {
     ...actual,
     loginShellPath: async () => "/bin/zsh",
-    npmInstallStatus: async () => un.statuses.shift(),
+    npmInstallStatus: async (
+      _row: unknown,
+      _shell: string,
+      _programs: unknown,
+      options?: unknown,
+    ) => {
+      un.probeOptions.push(options);
+      return un.statuses.shift();
+    },
   };
 });
 vi.mock("@/ui/pages/agent-settings/permission-menu.tsx", () => ({
@@ -855,6 +864,40 @@ const managedStatus = (extra: Record<string, unknown> = {}) => ({
 
 const settingsRow = (extra: Record<string, unknown> = {}) =>
   ({ key: "claude", name: "Claude", run: ["claude"], installed: true, ...extra }) as never;
+
+test.each([
+  {
+    probe: "requestUninstall",
+    expectedOptions: { npmRootCache: "bypass" },
+    expectedPhase: "confirm",
+  },
+  {
+    probe: "confirmUninstall",
+    expectedOptions: { npmRootCache: "bypass" },
+    expectedPhase: "error",
+  },
+] as const)(
+  "$probe bypasses the npm root cache",
+  async ({ probe, expectedOptions, expectedPhase }) => {
+    const { manager: m, cx, pending } = manager();
+    const row = settingsRow();
+    un.probeOptions = [];
+    un.sessions = [];
+    un.statuses = [managedStatus()];
+    if (probe === "confirmUninstall") {
+      m.uninstall = {
+        key: "claude",
+        phase: "confirm",
+        message: "",
+        status: managedStatus({ root: "/old" }),
+      } as never;
+    }
+    m[probe](row, cx);
+    await Promise.all(pending);
+    assert.deepEqual(un.probeOptions, [expectedOptions]);
+    assert.equal(m.uninstall?.phase, expectedPhase);
+  },
+);
 
 test("requestUninstall stops on active sessions, missing method, path or management", async () => {
   const { manager: m, cx, pending } = manager();

@@ -3,11 +3,13 @@ import { test } from "vite-plus/test";
 import {
   checkArgs,
   commandCheckScript,
+  commandPathsScript,
   commandPathScript,
   loginShellPath,
   npmInstallStatus,
   npmManaged,
   parseCommandCheck,
+  parseCommandPaths,
   parseCommandPath,
   resolveLinkTarget,
 } from "@/stores/agent/install-status";
@@ -33,6 +35,17 @@ test("command path probing keeps the command out of the script and survives shel
   assert.deepEqual(commandPathScript("/opt/fish"), "command -v -- $argv[1]");
   assert.equal(parseCommandPath("banner\n/opt/homebrew/bin/claude\n"), "/opt/homebrew/bin/claude");
   assert.equal(parseCommandPath("not found"), null);
+});
+
+test("one shell answers several command paths in call order", () => {
+  assert.deepEqual(parseCommandPaths("HERDRAM:/opt/a\nHERDRAM:\nHERDRAM:/opt/b\n", 3), [
+    "/opt/a",
+    null,
+    "/opt/b",
+  ]);
+  assert.throws(() => parseCommandPaths("HERDRAM:/opt/a\n", 2), /answered 1 of 2/);
+  assert.match(commandPathsScript("/bin/zsh"), /"\$@"/);
+  assert.match(commandPathsScript("/opt/fish/bin/fish"), /\$argv/);
 });
 
 test("the fresh check script passes commands as arguments, never as code", () => {
@@ -146,10 +159,11 @@ test("npm install status is managed only when the executable resolves under npm'
   const realCodex = "/opt/homebrew/lib/node_modules/@openai/codex/bin/codex.js";
   await withExec(
     async (command, args) => {
-      if (command === "/bin/zsh" && args.at(-1) === "codex")
-        return { code: 0, stdout: "/opt/homebrew/bin/codex\n" };
-      if (command === "/bin/zsh" && args.at(-1) === "npm")
-        return { code: 0, stdout: "/opt/homebrew/bin/npm\n" };
+      if (command === "/bin/zsh" && args.includes("codex") && args.includes("npm"))
+        return {
+          code: 0,
+          stdout: "HERDRAM:/opt/homebrew/bin/codex\nHERDRAM:/opt/homebrew/bin/npm\n",
+        };
       if (command === "/opt/homebrew/bin/npm")
         return { code: 0, stdout: "/opt/homebrew/lib/node_modules\n" };
       if (command === "realpath" && args[0] === "/opt/homebrew/bin/codex")
@@ -171,6 +185,40 @@ test("npm install status is managed only when the executable resolves under npm'
     },
   );
 });
+
+test.for([
+  { cache: "default", checks: 3, expectedProbes: 1, expectedRoot: "/initial" },
+  { cache: "bypass", checks: 3, expectedProbes: 3, expectedRoot: "/updated" },
+] as const)(
+  "npm global root status uses the $cache cache policy",
+  async ({ cache, checks, expectedProbes, expectedRoot }) => {
+    const npm = `/opt/homebrew/bin/npm-${cache}`;
+    let probes = 0;
+    await withExec(
+      async (command, args) => {
+        if (command === "/bin/zsh" && args.includes("codex") && args.includes("npm"))
+          return { code: 0, stdout: `HERDRAM:/opt/homebrew/bin/codex\nHERDRAM:${npm}\n` };
+        if (command === npm) {
+          probes += 1;
+          return { code: 0, stdout: probes === 1 ? "/initial\n" : "/updated\n" };
+        }
+        if (command === "realpath") return { code: 0, stdout: `${args[0]}\n` };
+        return { code: 1 };
+      },
+      async () => {
+        const row = { key: "codex", run: ["codex"] };
+        assert.equal((await npmInstallStatus(row, "/bin/zsh", null)).root, "/initial");
+        for (let index = 1; index < checks; index++) {
+          const status = await npmInstallStatus(row, "/bin/zsh", null, {
+            npmRootCache: cache,
+          });
+          assert.equal(status.root, expectedRoot);
+        }
+      },
+    );
+    assert.equal(probes, expectedProbes);
+  },
+);
 
 test("an agent with no npm method never probes the shell", async () => {
   let calls = 0;
