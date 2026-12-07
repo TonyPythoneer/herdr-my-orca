@@ -6,6 +6,7 @@ export const MOD__CHANGES_ID = `${APP_PREFIX}-changes`;
 export const MOD__CONFIRM_ID = `${APP_PREFIX}-confirm`;
 export const MOD__CONTEXT_MENU_ID = `${APP_PREFIX}-context-menu`;
 export const MOD__DIFF_ID = `${APP_PREFIX}-diff`;
+export const MOD__DEVTOOLS_ID = `${APP_PREFIX}-devtools`;
 export const MOD__FILES_ID = `${APP_PREFIX}-files`;
 export const MOD__FLOATING_WORKSPACE_ID = `${APP_PREFIX}-floating-workspace`;
 export const MOD__HANDOFF_ID = `${APP_PREFIX}-handoff`;

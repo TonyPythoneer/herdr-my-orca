@@ -12,3 +12,20 @@ test("the merged delivery has exactly one native UI manifest", () => {
     overlay: { width: 240 },
   });
 });
+
+test("exposes the DevTools launcher only in the debug profile", () => {
+  const production = JSON.parse(String(modManifestFiles("production").values().next().value));
+  const profiling = JSON.parse(String(modManifestFiles("profiling").values().next().value));
+  const debug = JSON.parse(String(modManifestFiles("debug").values().next().value));
+
+  expect(production.palette).toBeUndefined();
+  expect(profiling.palette).toBeUndefined();
+  expect(debug.palette).toEqual([
+    {
+      title: "Orca DevTools",
+      command: `${APP_PREFIX}.header--devtools`,
+      group: "Developer",
+      words: "debug inspect ui components builders",
+    },
+  ]);
+});

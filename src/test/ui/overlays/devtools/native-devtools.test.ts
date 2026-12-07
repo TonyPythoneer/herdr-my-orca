@@ -1,0 +1,867 @@
+import { expect, test, vi } from "vite-plus/test";
+import { callsOf, element, type AsyncContext, type FocusHandle } from "gpui-kit";
+import { MAIN_LAYOUT } from "@/app";
+import {
+  MOD__BOTTOM_STATUS_BAR_ID,
+  MOD__DEVTOOLS_ID,
+  MOD__HEADER_ID,
+  MOD__PANE_HEADER_ID,
+} from "@/config/definitions/mod-ids";
+import { createComponentTreeCollector } from "@/observability/component-tree";
+import {
+  getObservationRecording,
+  observeInvalidationRequest,
+  observeLifecycle,
+  observeStoreAction,
+} from "@/observability/recorder";
+import NativeDevtools, { createDevtoolsModel } from "@/ui/overlays/devtools/native-devtools";
+
+const source = "src/ui/Component.tsx#L10:C3";
+const snapshot = {
+  revision: 5,
+  droppedViews: 1,
+  picker: {
+    enabled: true,
+    candidates: [{ reference: { runtimeInstanceId: 11, renderId: 3, nodeId: 2 }, pinned: false }],
+    droppedCandidates: 0,
+  },
+  views: [
+    {
+      roleId: "orca-header",
+      runtimeInstanceId: 11,
+      renderId: 3,
+      rootId: 1,
+      nodes: [
+        {
+          nodeId: 1,
+          kind: "v_flex",
+          sourceId: "src/ui/tree.ts#L1:C1",
+          semanticId: "header--tabs",
+          childIds: [2, 3],
+          coverage: "opaque",
+          bounds: { x: 1, y: 2, width: 300, height: 40 },
+        },
+        {
+          nodeId: 2,
+          kind: "div",
+          sourceId: source,
+          childIds: [],
+          coverage: "observed",
+        },
+        { nodeId: 3, kind: "unobserved", childIds: [], coverage: "unobserved" },
+      ],
+      jsxCallsites: [
+        { instanceId: 1, nodeId: 2, kind: "component", sourceId: source },
+        { instanceId: 2, nodeId: 2, kind: "div", sourceId: source },
+      ],
+      droppedNodes: 1,
+      droppedAttachments: 2,
+      droppedJsxCallsites: 0,
+    },
+  ],
+};
+
+const recording = {
+  schemaVersion: 4,
+  buildId: "test-build",
+  profile: "debug",
+  runtimeId: "test-runtime",
+  clock: "wall-clock-epoch-ms",
+  startedAtMs: 100,
+  droppedEvents: 1,
+  events: [
+    {
+      sequence: 1,
+      timestampMs: 110,
+      kind: "component.render",
+      target: {
+        kind: "component",
+        symbolId: source,
+        callId: 20,
+        ownerView: { roleId: "orca-header", runtimeInstanceId: 11 },
+      },
+      durationMs: 4,
+      outcome: "success",
+    },
+    {
+      sequence: 2,
+      timestampMs: 120,
+      kind: "view.render",
+      target: { kind: "view", roleId: "orca-header", runtimeInstanceId: 11 },
+      durationMs: 8,
+      outcome: "success",
+    },
+    {
+      sequence: 3,
+      timestampMs: 130,
+      kind: "component.render",
+      target: {
+        kind: "component",
+        symbolId: source,
+        callId: 21,
+        ownerView: { roleId: "orca-header", runtimeInstanceId: 12 },
+      },
+      durationMs: 3,
+      outcome: "success",
+    },
+    {
+      sequence: 4,
+      timestampMs: 140,
+      kind: "storage.read",
+      target: { kind: "storage-operation", operationId: "/private/home/settings.json" },
+      durationMs: 1,
+      outcome: "success",
+    },
+    {
+      sequence: 5,
+      timestampMs: 150,
+      kind: "component.render",
+      target: {
+        kind: "component",
+        symbolId: source,
+        callId: 22,
+        ownerView: { roleId: "orca-header", runtimeInstanceId: 11 },
+      },
+      durationMs: 2,
+      outcome: "success",
+    },
+    {
+      sequence: 6,
+      timestampMs: 160,
+      kind: "view.render",
+      target: { kind: "view", roleId: MOD__DEVTOOLS_ID, runtimeInstanceId: 99 },
+      durationMs: 1,
+      outcome: "success",
+    },
+  ],
+};
+
+test("the Components tab reveals the active terminal under Body by default", () => {
+  const collector = createComponentTreeCollector({ sourceFiles: [] });
+  const model = createDevtoolsModel({
+    snapshot: collector.snapshot(),
+    recording: getObservationRecording(),
+    mode: "components",
+    query: "",
+  });
+  expect(model.rows.map(({ label, depth }) => [label, depth])).toEqual([
+    ["App", 0],
+    ["Body", 1],
+    ["LeftArea", 2],
+    ["Under", 3],
+    ["WorkBody", 4],
+    ["MainContent", 5],
+    ["TerminalPage", 6],
+  ]);
+  const collapsed = createDevtoolsModel({
+    snapshot: collector.snapshot(),
+    recording: getObservationRecording(),
+    mode: "components",
+    query: "",
+    expanded: new Set(["App@0/Body@0"]),
+  });
+  expect(collapsed.rows.map(({ label }) => label)).toEqual(["App", "Body"]);
+});
+
+async function buildModel(input: unknown): Promise<unknown> {
+  const module = await import("@/ui/overlays/devtools/native-devtools").catch(() => undefined);
+  expect(module).toBeDefined();
+  if (!module) return undefined;
+  const create = Reflect.get(module, "createDevtoolsModel");
+  expect(typeof create).toBe("function");
+  if (typeof create !== "function") return undefined;
+  return Reflect.apply(create, module, [input]);
+}
+
+test("component and builder selections follow explicit links without inventing parents", async () => {
+  const model = await buildModel({
+    snapshot: { ...snapshot, picker: { enabled: false, candidates: [], droppedCandidates: 0 } },
+    recording,
+    mode: "components",
+    query: "Component.tsx",
+    selection: { kind: "jsx", runtimeInstanceId: 11, renderId: 3, instanceId: 1, nodeId: 2 },
+  });
+  expect(model).toBeDefined();
+  if (model === undefined) return;
+
+  expect(Reflect.get(model, "rows")).toMatchObject([
+    {
+      group: "",
+      label: "Component #1",
+      description: `${source} → div #2`,
+      depth: 2,
+    },
+    {
+      group: "",
+      label: "<div> #2",
+      description: `${source} → div #2`,
+      depth: 2,
+    },
+  ]);
+  expect(Reflect.get(model, "details")).toMatchObject({
+    sourceId: source,
+    nodeId: 2,
+    coverage: "observed",
+    linkedRows: [{ label: "Component #1" }, { label: "<div> #2" }],
+  });
+  expect(Reflect.get(Reflect.get(model, "details"), "bounds")).toBeUndefined();
+  expect(Reflect.get(model, "events")).toMatchObject([
+    { sequence: 1, title: "component.render", durationMs: 4 },
+    { sequence: 2, title: "view.render", durationMs: 8 },
+    { sequence: 5, title: "component.render", durationMs: 2 },
+  ]);
+  expect(Reflect.get(model, "picker")).toMatchObject({
+    enabled: false,
+    candidates: [],
+  });
+});
+
+test("builder mode follows observed edges and filters recorder events to the owning view", async () => {
+  const model = await buildModel({
+    snapshot: { ...snapshot, picker: { enabled: false, candidates: [], droppedCandidates: 0 } },
+    recording,
+    mode: "builders",
+    query: "",
+    selection: { kind: "builder", runtimeInstanceId: 11, renderId: 3, nodeId: 1 },
+  });
+  expect(model).toBeDefined();
+  if (model === undefined) return;
+
+  expect(Reflect.get(model, "rows")).toMatchObject([
+    { label: "v_flex #1", depth: 0, coverage: "opaque" },
+    { label: "div #2", depth: 1, coverage: "observed" },
+    { label: "Unobserved node #3", depth: 1, coverage: "unobserved" },
+  ]);
+  expect(Reflect.get(model, "details")).toMatchObject({
+    nodeId: 1,
+    childIds: [2, 3],
+    linkedRows: [],
+  });
+  expect(Reflect.get(model, "events")).toMatchObject([
+    { sequence: 1, title: "component.render" },
+    { sequence: 2, title: "view.render" },
+    { sequence: 5, title: "component.render" },
+  ]);
+  expect(JSON.stringify(model)).not.toContain("/private/home");
+});
+
+test("search finds approved semantic UI IDs in the builder view", async () => {
+  const model = await buildModel({
+    snapshot: { ...snapshot, picker: { enabled: false, candidates: [], droppedCandidates: 0 } },
+    recording,
+    mode: "builders",
+    query: "header--tabs",
+  });
+  expect(model).toBeDefined();
+  if (model === undefined) return;
+
+  expect(Reflect.get(model, "rows")).toMatchObject([
+    { label: "v_flex #1", semanticId: "header--tabs" },
+  ]);
+});
+
+test("unscoped recorder rows omit private storage arguments and inspector renders", async () => {
+  const model = await buildModel({ snapshot, recording, mode: "components", query: "" });
+  expect(model).toBeDefined();
+  if (model === undefined) return;
+
+  expect(Reflect.get(model, "events")).toMatchObject([
+    { sequence: 1, detail: source },
+    { sequence: 2, detail: "orca-header" },
+    { sequence: 3, detail: source },
+    { sequence: 4, detail: "storage operation" },
+    { sequence: 5, detail: source },
+  ]);
+  expect(JSON.stringify(model)).not.toContain("/private/home/settings.json");
+  expect(JSON.stringify(model)).not.toContain(MOD__DEVTOOLS_ID);
+});
+
+test("builder details preserve every JSX occurrence and event history keeps only recent rows", async () => {
+  const module = await import("@/ui/overlays/devtools/native-devtools").catch(() => undefined);
+  expect(module).toBeDefined();
+  if (!module) return;
+  const create = Reflect.get(module, "createDevtoolsModel");
+  expect(typeof create).toBe("function");
+  if (typeof create !== "function") return;
+
+  const repeatedEvents = Array.from({ length: 50 }, (_, index) => ({
+    ...recording.events[0],
+    sequence: index + 1,
+    target: {
+      kind: "component",
+      symbolId: source,
+      callId: index + 1,
+      ownerView: { roleId: "orca-header", runtimeInstanceId: 11 },
+    },
+  }));
+  const model = Reflect.apply(create, module, [
+    {
+      snapshot,
+      recording: { ...recording, events: repeatedEvents, droppedEvents: 3 },
+      mode: "builders",
+      query: "",
+      selection: { kind: "builder", runtimeInstanceId: 11, renderId: 3, nodeId: 2 },
+    },
+  ]);
+
+  expect(Reflect.get(Reflect.get(model, "details"), "linkedRows")).toMatchObject([
+    { label: "Component #1" },
+    { label: "<div> #2" },
+  ]);
+  const events = Reflect.get(model, "events") as Array<{ sequence: number }>;
+  expect(events).toHaveLength(40);
+  expect(events[0]?.sequence).toBe(11);
+  expect(events.at(-1)?.sequence).toBe(50);
+  expect(Reflect.get(Reflect.get(model, "dropped"), "events")).toBe(3);
+});
+
+test("one hovered candidate previews its builder while ambiguous candidates stay unselected", async () => {
+  const singleCandidate = {
+    ...snapshot,
+    picker: {
+      enabled: true,
+      candidates: [{ reference: { runtimeInstanceId: 11, renderId: 3, nodeId: 2 }, pinned: false }],
+      droppedCandidates: 0,
+    },
+  };
+  const preview = await buildModel({
+    snapshot: singleCandidate,
+    recording,
+    mode: "builders",
+    query: "",
+  });
+  expect(preview).toBeDefined();
+  if (preview === undefined) return;
+  expect(Reflect.get(preview, "details")).toMatchObject({
+    title: "div #2",
+    builderSourceId: source,
+    linkedRows: [{ label: "Component #1" }, { label: "<div> #2" }],
+  });
+
+  const ambiguous = await buildModel({
+    snapshot: {
+      ...snapshot,
+      picker: {
+        enabled: true,
+        candidates: [
+          { reference: { runtimeInstanceId: 11, renderId: 3, nodeId: 2 }, pinned: false },
+          { reference: { runtimeInstanceId: 11, renderId: 3, nodeId: 1 }, pinned: false },
+        ],
+        droppedCandidates: 0,
+      },
+    },
+    recording,
+    mode: "builders",
+    query: "",
+  });
+  expect(ambiguous).toBeDefined();
+  if (ambiguous === undefined) return;
+  expect(Reflect.get(ambiguous, "details")).toBeUndefined();
+  expect(Reflect.get(Reflect.get(ambiguous, "picker"), "candidates")).toHaveLength(2);
+});
+
+test("Pick confirms only a Shift-click pinned candidate", () => {
+  const collector = createComponentTreeCollector({ sourceFiles: ["src/ui/Component.tsx"] });
+  const builder = {
+    child() {
+      return this;
+    },
+  };
+  const view = { roleId: MOD__HEADER_ID, runtimeInstanceId: 111 };
+  collector.captureView(view, () =>
+    collector.markBuilder(builder, { kind: "div", sourceId: source, opaque: true }),
+  );
+  const renderId = collector.snapshot().views[0]?.renderId;
+  expect(renderId).toBeDefined();
+  if (renderId === undefined) return;
+  const reference = { runtimeInstanceId: view.runtimeInstanceId, renderId, nodeId: 1 };
+  const inspector = new NativeDevtools(collector);
+  const confirm = Reflect.get(inspector, "confirmPick");
+  expect(typeof confirm).toBe("function");
+  if (typeof confirm !== "function") return;
+  const cx = { notify: vi.fn() };
+
+  collector.setPicking(true);
+  collector.recordHover(reference, true);
+  Reflect.apply(confirm, inspector, [reference, cx]);
+  expect(Reflect.get(inspector, "selection")).toBeUndefined();
+
+  collector.pinHover(reference);
+  Reflect.apply(confirm, inspector, [reference, cx]);
+  expect(Reflect.get(inspector, "selection")).toEqual({
+    builderSourceId: source,
+    kind: "builder",
+    runtimeInstanceId: view.runtimeInstanceId,
+    renderId,
+    nodeId: 1,
+  });
+  expect(collector.snapshot().picker.enabled).toBe(false);
+  expect(cx.notify).toHaveBeenCalledTimes(1);
+  collector.closeView(view.runtimeInstanceId);
+});
+
+test("Pick confirmation keeps the pinned builder visible when the search does not match it", () => {
+  const collector = createComponentTreeCollector({ sourceFiles: ["src/ui/Component.tsx"] });
+  const builder = {
+    child() {
+      return this;
+    },
+  };
+  const view = { roleId: MOD__HEADER_ID, runtimeInstanceId: 112 };
+  collector.captureView(view, () =>
+    collector.markBuilder(builder, { kind: "div", sourceId: source, opaque: true }),
+  );
+  const renderId = collector.snapshot().views[0]?.renderId;
+  expect(renderId).toBeDefined();
+  if (renderId === undefined) return;
+  const reference = { runtimeInstanceId: view.runtimeInstanceId, renderId, nodeId: 1 };
+  const inspector = new NativeDevtools(collector);
+  let query = "no-such-builder";
+  const search = { value: () => query, set_value: vi.fn((value: string) => (query = value)) };
+  Reflect.set(inspector, "search", search);
+  const confirm = Reflect.get(inspector, "confirmPick");
+  const model = Reflect.get(inspector, "model");
+  expect(typeof confirm).toBe("function");
+  expect(typeof model).toBe("function");
+  if (typeof confirm !== "function" || typeof model !== "function") return;
+
+  collector.setPicking(true);
+  collector.recordHover(reference, true);
+  collector.pinHover(reference);
+  Reflect.apply(confirm, inspector, [reference, { notify: vi.fn() }]);
+
+  expect(search.set_value).toHaveBeenCalledWith("");
+  expect(Reflect.get(inspector, "selection")).toEqual({
+    builderSourceId: source,
+    kind: "builder",
+    runtimeInstanceId: view.runtimeInstanceId,
+    renderId,
+    nodeId: 1,
+  });
+  expect(Reflect.get(Reflect.apply(model, inspector, []), "selectedRow")).toBeDefined();
+  collector.closeView(view.runtimeInstanceId);
+});
+
+test("cross-view navigation clears a search only when it hides the explicit target", () => {
+  const navigationSnapshot = {
+    ...snapshot,
+    picker: { enabled: false, candidates: [], droppedCandidates: 0 },
+    views: [
+      {
+        ...snapshot.views[0],
+        nodes: [
+          snapshot.views[0]!.nodes[0]!,
+          { ...snapshot.views[0]!.nodes[1]!, sourceId: "src/ui/tree.ts#L1:C1" },
+          snapshot.views[0]!.nodes[2]!,
+        ],
+      },
+    ],
+  };
+  const createInspector = (query: string) => {
+    const inspector = new NativeDevtools({ snapshot: () => navigationSnapshot } as never);
+    const search = { value: () => query, set_value: vi.fn((value: string) => (query = value)) };
+    Reflect.set(inspector, "search", search);
+    return { inspector, search };
+  };
+  const cx = { notify: vi.fn() };
+
+  const switching = createInspector("Component.tsx");
+  Reflect.set(switching.inspector, "mode", "components");
+  Reflect.set(switching.inspector, "selection", {
+    kind: "jsx",
+    runtimeInstanceId: 11,
+    renderId: 3,
+    instanceId: 1,
+    nodeId: 2,
+  });
+  const setMode = Reflect.get(switching.inspector, "setMode");
+  expect(typeof setMode).toBe("function");
+  if (typeof setMode !== "function") return;
+  Reflect.apply(setMode, switching.inspector, ["builders", cx]);
+  expect(Reflect.get(switching.inspector, "selection")).toEqual({
+    kind: "builder",
+    runtimeInstanceId: 11,
+    renderId: 3,
+    nodeId: 2,
+  });
+  expect(switching.search.set_value).toHaveBeenCalledWith("");
+
+  const followingLink = createInspector("tree.ts");
+  Reflect.set(followingLink.inspector, "mode", "builders");
+  const select = Reflect.get(followingLink.inspector, "select");
+  expect(typeof select).toBe("function");
+  if (typeof select !== "function") return;
+  const linkedComponent = {
+    kind: "jsx",
+    runtimeInstanceId: 11,
+    renderId: 3,
+    instanceId: 1,
+    nodeId: 2,
+  } as const;
+  Reflect.apply(select, followingLink.inspector, [linkedComponent, cx]);
+  expect(Reflect.get(followingLink.inspector, "selection")).toMatchObject(linkedComponent);
+  expect(Reflect.get(followingLink.inspector, "mode")).toBe("components");
+  expect(followingLink.search.set_value).toHaveBeenCalledWith("");
+  expect(cx.notify).toHaveBeenCalledTimes(2);
+});
+
+test.each([
+  { layoutId: "body", viewIds: [2] },
+  { layoutId: "bottom-bar", viewIds: [1] },
+  { layoutId: "terminal-page", viewIds: [2] },
+])(
+  "selecting $layoutId clears the previous outline without highlighting descendant views",
+  ({ layoutId, viewIds }) => {
+    const collector = createComponentTreeCollector({ sourceFiles: ["src/ui/Component.tsx"] });
+    for (const [index, roleId] of [MOD__BOTTOM_STATUS_BAR_ID, MOD__PANE_HEADER_ID].entries()) {
+      collector.captureView({ roleId, runtimeInstanceId: index + 1 }, () =>
+        collector.markBuilder({}, { kind: "div", sourceId: source, opaque: true }),
+      );
+    }
+    const actions = {
+      setOverride: vi.fn(),
+      clearOverrides: vi.fn(),
+      highlight: vi.fn(),
+      clearHighlights: vi.fn(),
+      refreshTargets: vi.fn(),
+    };
+    const inspector = new NativeDevtools(collector, actions);
+    const cx = { notify: vi.fn() };
+    const selection = { kind: "layout", layoutId, runtimeInstanceId: 0, renderId: 0, nodeId: 0 };
+    Reflect.apply(Reflect.get(inspector, "select"), inspector, [selection, cx]);
+
+    expect(Reflect.apply(Reflect.get(inspector, "model"), inspector, [])).toMatchObject({
+      selectedRow: { selection, viewIds },
+    });
+    expect(actions.clearHighlights).toHaveBeenCalledOnce();
+    expect(actions.highlight).not.toHaveBeenCalled();
+    expect(cx.notify).toHaveBeenCalledOnce();
+  },
+);
+
+test("selects a native container while its child views are still being collected", () => {
+  const collector = createComponentTreeCollector({ sourceFiles: [] });
+  const inspector = new NativeDevtools(collector);
+  Reflect.set(inspector, "collectingUntil", Date.now() + 10_000);
+  const selection = {
+    kind: "layout",
+    layoutId: "terminal-page",
+    runtimeInstanceId: 0,
+    renderId: 0,
+    nodeId: 0,
+  };
+  Reflect.apply(Reflect.get(inspector, "select"), inspector, [selection, { notify: vi.fn() }]);
+  expect(Reflect.apply(Reflect.get(inspector, "model"), inspector, [])).toMatchObject({
+    collecting: true,
+    selectedRow: { selection },
+  });
+});
+
+test.each([
+  { active: "other-page", sidebarPx: 240, hidden: false },
+  { active: "sidebar", sidebarPx: 0, hidden: false },
+  { active: "sidebar", sidebarPx: 240, hidden: true },
+])("a layout change removes an inactive or collapsed view from cached rows", (changed) => {
+  const collector = createComponentTreeCollector({ sourceFiles: ["src/ui/Component.tsx"] });
+  collector.captureView({ roleId: MOD__HEADER_ID, runtimeInstanceId: 11 }, () =>
+    collector.markBuilder({}, { kind: "div", sourceId: source, opaque: true }),
+  );
+  const inspector = new NativeDevtools(collector);
+  const model = Reflect.get(inspector, "model");
+  let layout = { active: "sidebar", sidebarPx: 240, hidden: false };
+  vi.stubGlobal("__herdrLayout", () => ({
+    type: "stack",
+    id: "root",
+    active: layout.active,
+    children: [
+      {
+        id: "sidebar",
+        type: "block",
+        size: { px: layout.sidebarPx },
+        hidden: layout.hidden,
+        content: { props: { role: MOD__HEADER_ID } },
+      },
+      { id: "other-page", type: "block" },
+    ],
+  }));
+  try {
+    expect(Reflect.apply(model, inspector, [])).toMatchObject({
+      rows: [{ label: "App" }, { label: "Header" }],
+    });
+    layout = changed;
+    expect(Reflect.apply(model, inspector, [])).toMatchObject({ rows: [] });
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+test("a stale selection is cleared after a render replacement", async () => {
+  const model = await buildModel({
+    snapshot: { ...snapshot, picker: { enabled: false, candidates: [], droppedCandidates: 0 } },
+    recording,
+    mode: "components",
+    query: "missing",
+    selection: { kind: "jsx", runtimeInstanceId: 11, renderId: 2, instanceId: 1, nodeId: 2 },
+  });
+  expect(model).toBeDefined();
+  if (model === undefined) return;
+
+  expect(Reflect.get(model, "rows")).toEqual([]);
+  expect(Reflect.get(model, "selectedRow")).toBeUndefined();
+  expect(Reflect.get(model, "details")).toBeUndefined();
+});
+
+test.each([
+  { sourceId: source, semanticId: "same-control", keepsSelection: true },
+  { sourceId: source, semanticId: "different-control", keepsSelection: false },
+  { sourceId: "src/ui/Component.tsx#L20:C3", semanticId: "same-control", keepsSelection: false },
+])(
+  "matches a selected control after a rerender with $sourceId and $semanticId",
+  ({ sourceId, semanticId, keepsSelection }) => {
+    const collector = createComponentTreeCollector({
+      sourceFiles: ["src/ui/Component.tsx"],
+      staticIds: ["same-control", "different-control"],
+    });
+    const identity = { roleId: MOD__HEADER_ID, runtimeInstanceId: 11 };
+    const capture = (sourceId: string, semanticId: string) =>
+      collector.captureView(identity, () => {
+        const builder = collector.markBuilder({}, { kind: "div", sourceId, opaque: true });
+        collector.markSemanticId(builder, semanticId);
+        return builder;
+      });
+    capture(source, "same-control");
+
+    const actions = {
+      setOverride: vi.fn(),
+      clearOverrides: vi.fn(),
+      highlight: vi.fn(),
+      clearHighlights: vi.fn(),
+      refreshTargets: vi.fn(),
+    };
+    const inspector = new NativeDevtools(collector, actions);
+    Reflect.set(inspector, "mode", "builders");
+    const model = () => Reflect.apply(Reflect.get(inspector, "model"), inspector, []);
+    const selection = model().rows[0].selection;
+    const cx = { notify: vi.fn() };
+    Reflect.apply(Reflect.get(inspector, "select"), inspector, [selection, cx]);
+    expect(model().selectedRow?.semanticId).toBe("same-control");
+    capture(sourceId, semanticId);
+    expect(model().selectedRow?.semanticId).toBe(keepsSelection ? "same-control" : undefined);
+
+    actions.highlight.mockClear();
+    Reflect.apply(Reflect.get(inspector, "select"), inspector, [selection, cx]);
+    expect(actions.highlight).toHaveBeenCalledTimes(keepsSelection ? 1 : 0);
+  },
+);
+
+function immediateTimer(notify: () => unknown) {
+  return {
+    after(_ms: number, run: (cx: unknown) => void) {
+      run({ notify });
+      return { cancel: () => undefined, is_done: () => true };
+    },
+  };
+}
+
+test.each(["hidden by search", "builder mode closed"])(
+  "clears the app outline when a selection is %s",
+  (reason) => {
+    const collector = createComponentTreeCollector({ sourceFiles: ["src/ui/Component.tsx"] });
+    collector.captureView({ roleId: MOD__HEADER_ID, runtimeInstanceId: 111 }, () =>
+      collector.markBuilder({}, { kind: "div", sourceId: source, opaque: true }),
+    );
+    const actions = {
+      setOverride: vi.fn(),
+      clearOverrides: vi.fn(),
+      highlight: vi.fn(),
+      clearHighlights: vi.fn(),
+      refreshTargets: vi.fn(),
+    };
+    const inspector = new NativeDevtools(collector, actions);
+    const notify = vi.fn();
+    const cx = {
+      timer: immediateTimer(notify),
+      focus_handle: () => ({ focus: vi.fn(), release: vi.fn() }),
+      notify,
+      spawn: (run: (owner: unknown) => void) => run(cx),
+    } as unknown as AsyncContext;
+    inspector.init({}, cx);
+    try {
+      const builder = { kind: "builder", runtimeInstanceId: 111, renderId: 1, nodeId: 1 };
+      Reflect.apply(Reflect.get(inspector, "select"), inspector, [builder, cx]);
+      expect(actions.highlight).toHaveBeenCalledOnce();
+      if (reason === "hidden by search") {
+        Reflect.get(inspector, "search").set_value("missing");
+        inspector.render(cx);
+      } else {
+        Reflect.apply(Reflect.get(inspector, "setMode"), inspector, ["components", cx]);
+      }
+      expect(Reflect.get(inspector, "selection")).toBeUndefined();
+      expect(actions.clearHighlights).toHaveBeenCalledOnce();
+    } finally {
+      inspector.close(cx);
+    }
+  },
+);
+
+test("tree changes coalesce into one delayed inspector refresh", () => {
+  const collector = createComponentTreeCollector({ sourceFiles: [] });
+  const focus = { focus: vi.fn(), release: vi.fn() } as unknown as FocusHandle;
+  const pending: Array<(cx: unknown) => void> = [];
+  const targetNotify = vi.fn();
+  const inspectorNotify = vi.fn();
+  const ambientNotify = vi.fn();
+  const timer = {
+    after: vi.fn((_ms: number, run: (cx: unknown) => void) => {
+      pending.push(run);
+      return { cancel: () => undefined, is_done: () => false };
+    }),
+  };
+  const cx = {
+    focus_handle: () => focus,
+    notify: ambientNotify,
+    timer,
+    spawn: (run: (owner: unknown) => void) => run({ notify: inspectorNotify, timer }),
+  } as unknown as AsyncContext;
+  const inspector = new NativeDevtools(collector);
+  inspector.init({}, cx);
+  collector.setPicking(true);
+  collector.setPicking(false);
+  collector.setPicking(true);
+  expect(timer.after).toHaveBeenCalledOnce();
+  expect(timer.after).toHaveBeenCalledWith(expect.any(Number), expect.any(Function), {
+    owner: null,
+  });
+  pending.shift()?.({ notify: targetNotify });
+  expect(inspectorNotify).toHaveBeenCalledOnce();
+  expect(targetNotify).not.toHaveBeenCalled();
+  expect(ambientNotify).not.toHaveBeenCalled();
+  collector.setPicking(false);
+  expect(timer.after).toHaveBeenCalledTimes(2);
+  inspector.close(cx);
+});
+
+test("closing the inspector disables picking and releases both subscriptions", () => {
+  const collector = createComponentTreeCollector({ sourceFiles: [] });
+  const focus = { focus: vi.fn(), release: vi.fn() } as unknown as FocusHandle;
+  const notify = vi.fn();
+  const cx = {
+    focus_handle: () => focus,
+    notify,
+    timer: immediateTimer(notify),
+    spawn: (run: (owner: unknown) => void) => run(cx),
+  } as unknown as AsyncContext;
+  const inspector = new NativeDevtools(collector);
+
+  inspector.init({}, cx);
+  observeLifecycle("view.init", MOD__HEADER_ID, 100, () => undefined);
+  expect(notify).not.toHaveBeenCalled();
+  Reflect.set(inspector, "mode", "events");
+  collector.setPicking(true);
+  observeLifecycle("view.init", MOD__HEADER_ID, 101, () => undefined);
+  expect(notify).toHaveBeenCalledTimes(2);
+
+  inspector.close(cx);
+  expect(collector.snapshot().picker.enabled).toBe(false);
+  const closedNotifications = notify.mock.calls.length;
+  collector.setPicking(true);
+  observeLifecycle("view.init", MOD__HEADER_ID, 102, () => undefined);
+
+  expect(notify).toHaveBeenCalledTimes(closedNotifications);
+  expect(focus.focus).toHaveBeenCalledOnce();
+  expect(focus.release).toHaveBeenCalledOnce();
+});
+
+test("inspector refresh does not recursively record its instrumented notify", () => {
+  const collector = createComponentTreeCollector({ sourceFiles: [] });
+  const focus = { focus: vi.fn(), release: vi.fn() } as unknown as FocusHandle;
+  const notify = vi.fn(() =>
+    observeInvalidationRequest(
+      "src/ui/overlays/devtools/native-devtools.ts#L1:C1",
+      {},
+      () => undefined,
+    ),
+  );
+  const inspector = new NativeDevtools(collector);
+  const cx = {
+    focus_handle: () => focus,
+    notify,
+    timer: immediateTimer(notify),
+    spawn: (run: (owner: unknown) => void) => run(cx),
+  } as unknown as AsyncContext;
+  inspector.init({}, cx);
+  Reflect.set(inspector, "mode", "events");
+  const before = getObservationRecording().events.at(-1)?.sequence ?? 0;
+
+  observeStoreAction("test.action", () => undefined);
+
+  expect(notify).toHaveBeenCalledOnce();
+  expect(getObservationRecording().events.at(-1)?.sequence).toBe(before + 1);
+
+  const togglePicking = Reflect.get(inspector, "togglePicking");
+  expect(typeof togglePicking).toBe("function");
+  if (typeof togglePicking === "function") Reflect.apply(togglePicking, inspector, [cx]);
+  expect(notify).toHaveBeenCalledTimes(3);
+  expect(getObservationRecording().events.at(-1)?.sequence).toBe(before + 1);
+  inspector.close(cx);
+});
+
+test.each([
+  {
+    picking: false,
+    paths: [
+      [
+        [-1431, -859],
+        [7, -859],
+        [7, -17],
+        [-1431, -17],
+      ],
+    ],
+  },
+  { picking: true, paths: [] },
+])(
+  "outlines a selected layout region in window space while picking is $picking",
+  ({ picking, paths }) => {
+    const collector = createComponentTreeCollector({ sourceFiles: [] });
+    const outlineTask = { cancel: vi.fn(), is_done: () => false };
+    const notify = vi.fn();
+    const cx = {
+      focus_handle: () => ({ focus: vi.fn(), release: vi.fn() }),
+      notify,
+      timer: { ...immediateTimer(notify), every: vi.fn(() => outlineTask) },
+      spawn: (run: (owner: unknown) => void) => run(cx),
+    } as unknown as AsyncContext;
+    const paintPath = vi.fn((path: object) => element("path", path));
+    vi.stubGlobal("__herdrWindow", () => ({ platform: "macos", titlebar: "none" }));
+    vi.stubGlobal("__herdrSettings", () => ({ zoom: 1 }));
+    vi.stubGlobal("__herdrLayout", () => MAIN_LAYOUT);
+    vi.stubGlobal("window", {
+      viewport_size: () => ({ width: 1440, height: 900 }),
+      paint_path: paintPath,
+    });
+    const inspector = new NativeDevtools(collector);
+    try {
+      inspector.init({}, cx);
+      const selection = {
+        kind: "layout",
+        layoutId: "body",
+        runtimeInstanceId: 0,
+        renderId: 0,
+        nodeId: 0,
+      };
+      Reflect.apply(Reflect.get(inspector, "select"), inspector, [selection, cx]);
+      collector.setPicking(picking);
+      inspector.render(cx);
+      const drawn = paintPath.mock.calls.map(([path]) =>
+        callsOf(path)
+          .filter(([name]) => name === "move_to" || name === "line_to")
+          .map(([, point]) => point),
+      );
+      expect(drawn).toEqual(paths);
+      inspector.close(cx);
+      expect(outlineTask.cancel).toHaveBeenCalledTimes(paths.length);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  },
+);

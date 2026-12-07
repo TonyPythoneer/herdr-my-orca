@@ -55,6 +55,9 @@ class TextInputState {
   focus(): void {
     this.emit("focus");
   }
+  release(): boolean {
+    return true;
+  }
   on(event: InputEventName, handler: InputHandler): boolean {
     this.handlers.set(event, [...(this.handlers.get(event) ?? []), handler]);
     this.fns[event] = handler;
@@ -78,3 +81,10 @@ export const Input = { new: (state: TextInputState): Builder => builder("Input",
 export const Scrollbar = { vertical: (id: string): Builder => builder("Scrollbar.vertical", id) };
 export const Button = { new: (id: string): Builder => element("Button").id(id) as Builder };
 export const HoverCard = { new: (id: string): Builder => builder("HoverCard", id) };
+export const Popup = {
+  new: (id: string, trigger: unknown): Builder => builder("Popup", id, trigger),
+};
+export const TextView = {
+  html: (id: string, html: string): Builder => builder("TextView.html", id, html),
+  markdown: (id: string, markdown: string): Builder => builder("TextView.markdown", id, markdown),
+};

@@ -9,6 +9,7 @@ export type NativeStyle = {
   flex?: 1;
   flexGrow?: number;
   minHeight?: number;
+  maxHeight?: number;
   overflowY?: "auto" | "scroll";
   padding?: number;
   fontSize?: number;
@@ -97,6 +98,7 @@ function applySpacingStyle(element: NativeElement, style: NativeStyle): NativeEl
   if (style.flex === 1) element = element.flex_1();
   if (style.flexGrow !== undefined) element = element.flex_grow(style.flexGrow);
   if (style.minHeight !== undefined) element = element.min_h(style.minHeight);
+  if (style.maxHeight !== undefined) element = element.max_h(style.maxHeight);
   if (style.overflowY !== undefined) element = element.overflow_y_scroll();
   if (style.padding !== undefined) element = element.p(style.padding);
   return element;

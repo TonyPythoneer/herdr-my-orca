@@ -32,6 +32,7 @@ import {
   MOD__BOTTOM_STATUS_BAR_ID,
   MOD__CHANGES_ID,
   MOD__HEADER_ID,
+  MOD__DEVTOOLS_ID,
 } from "@/config/definitions/mod-ids";
 import AgentLaunchOptions from "@/ui/overlays/agent-launch-options/native-agent-launch-options";
 import RightSidebarPlaceholders from "@/ui/regions/right-sidebar/native-right-sidebar-placeholders";
@@ -63,9 +64,9 @@ import BottomStatusBar from "@/ui/regions/bottom-status-bar/native-bottom-status
 import Changes from "@/ui/regions/source-control/native-source-control";
 import Tabs from "@/ui/regions/header/native-tab-bar";
 
-type RoleView = Pick<View, "init" | "render" | "close">;
+export type CoreRoleView = Pick<View, "init" | "render" | "close">;
 
-const roles: Record<CoreRole, new () => RoleView> = {
+const roles: Record<Exclude<CoreRole, typeof MOD__DEVTOOLS_ID>, new () => CoreRoleView> = {
   [MOD__AGENT_LAUNCH_OPTIONS_ID]: AgentLaunchOptions,
   [MOD__RIGHT_SIDEBAR_PLACEHOLDERS_ID]: RightSidebarPlaceholders,
   [MOD__SIDEBAR_PROJECTS_ID]: Spaces,
@@ -105,7 +106,12 @@ function mountRole(input: unknown): CoreRole | undefined {
 }
 
 export default class Orca extends View {
-  protected role?: RoleView;
+  protected role?: CoreRoleView;
+
+  protected createRole(role: CoreRole): CoreRoleView | undefined {
+    if (role === MOD__DEVTOOLS_ID) return;
+    return new roles[role]();
+  }
 
   protected resolveRole(input: unknown): CoreRole | undefined {
     return mountRole(input ?? props());
@@ -117,8 +123,8 @@ export default class Orca extends View {
     cx: AsyncContext,
   ): void {
     enableCoreRouting();
-    this.role = new roles[role]();
-    this.role.init?.(input, cx);
+    this.role = this.createRole(role);
+    this.role?.init?.(input, cx);
   }
 
   init(input: Parameters<NonNullable<View["init"]>>[0], cx: AsyncContext): void {

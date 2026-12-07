@@ -31,17 +31,37 @@ export default class ObservedOrca extends Orca {
     observeLifecycle("view.update", role, this.instanceId, () => undefined);
   }
 
+  protected captureRender(
+    _roleId: CoreRole,
+    _instanceId: number,
+    render: () => ReturnType<View["render"]>,
+  ): ReturnType<View["render"]> {
+    return render();
+  }
+
+  protected shouldRecordRender(_roleId: CoreRole): boolean {
+    return true;
+  }
+
+  protected closeCapture(_instanceId: number): void {}
+
   render(cx: Context): ReturnType<View["render"]> {
     const role = this.role;
     const roleId = this.roleId;
     if (!role || !roleId) return super.render(cx);
-    return observeViewRender(roleId, this.instanceId, () => role.render(cx));
+    const instanceId = this.instanceId;
+    if (!this.shouldRecordRender(roleId))
+      return this.captureRender(roleId, instanceId, () => role.render(cx));
+    return observeViewRender(roleId, instanceId, () =>
+      this.captureRender(roleId, instanceId, () => role.render(cx)),
+    );
   }
 
   close(cx: AsyncContext): void | Promise<void> {
     const roleId = this.roleId;
     this.roleId = undefined;
     if (!roleId) return super.close(cx);
+    this.closeCapture(this.instanceId);
     unregisterViewOwner(this.role);
     return observeClose(roleId, this.instanceId, () => this.closeRole(cx));
   }

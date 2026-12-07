@@ -11,6 +11,7 @@ import { loadBuildEntries } from "@/vite-plus/tasks/deploy/build-manifests";
 import { installInventory } from "@/vite-plus/tasks/deploy/pack-delivery";
 import { staticAssetSources } from "@/vite-plus/tasks/deploy/static-assets";
 import { staticConfigFiles } from "@/vite-plus/tasks/deploy/static-config";
+import { verifyProfileArtifact } from "@/vite-plus/tasks/deploy/verify-profile";
 
 const root = fileURLToPath(new URL("../../../../", import.meta.url));
 
@@ -274,14 +275,16 @@ async function main(argv: string[]): Promise<number> {
   if (!(await stat(join(home, "mods")).catch(() => undefined))) {
     throw new Error(`${home} has no mods/; set HERDR_APP_HOME to an installed Herdr home`);
   }
+  const entries = loadBuildEntries(root);
   await assertDistInventory(
     dist,
     installInventory({
-      entries: loadBuildEntries(root),
+      entries,
       assets: staticAssetSources(root),
-      generated: new Map([...staticConfigFiles(), ...modManifestFiles()]),
+      generated: new Map([...staticConfigFiles(), ...modManifestFiles(profile)]),
     }),
   );
+  verifyProfileArtifact(dist, profile, entries);
   const plan = await planApply(dist, home);
 
   console.log(`apply ${dist} → ${home}`);

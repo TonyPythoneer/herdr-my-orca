@@ -1,0 +1,734 @@
+import type { AsyncContext, Context, MouseButtonEvent, MouseMoveEvent, View } from "gpui-kit";
+import { props as hostProps } from "herdr";
+import type { CoreRole } from "@/config/definitions/core-mod-roles";
+import { MOD__DEVTOOLS_ID } from "@/config/definitions/mod-ids";
+import {
+  createComponentTreeCollector,
+  type ComponentTreeNodeReference,
+  type NodeBounds,
+} from "@/observability/component-tree";
+import {
+  installConsoleCapture,
+  recordConsoleEntry,
+  recordConsoleError,
+} from "@/observability/console-capture";
+import { withoutObservation } from "@/observability/recorder";
+import { pickHighlight, selectionOutline } from "@/ui/overlays/devtools/pick-highlight";
+import { openOverlay } from "@/apis/native/herdr/core-routing";
+import type { CoreRoleView } from "@/ui/runtime/native-orca";
+import { registerHeaderCommand } from "@/ui/regions/header/header-commands";
+import NativeDevtools from "@/ui/overlays/devtools/native-devtools";
+import { installJsxBuilderObserver, installJsxPropsOverride } from "@/ui/runtime/jsx-dev-runtime";
+import ObservedOrca from "@/ui/runtime/native-orca-observed";
+
+declare const __ORCA_COMPONENT_TREE_OPTIONS__: Parameters<typeof createComponentTreeCollector>[0];
+
+export const debugComponentTree = createComponentTreeCollector(
+  typeof __ORCA_COMPONENT_TREE_OPTIONS__ === "undefined"
+    ? { sourceFiles: [] }
+    : __ORCA_COMPONENT_TREE_OPTIONS__,
+);
+
+export type DevtoolsOverrideTarget = Readonly<{ kind: "jsx" | "builder"; sourceId: string }>;
+
+const propOverrides = new Map<string, Map<string, unknown>>();
+const styleOverrides = new Map<string, Map<string, unknown>>();
+
+function recording(): boolean {
+  try {
+    return debugComponentTree.isRecording();
+  } catch {
+    return false;
+  }
+}
+
+function observing(): boolean {
+  return recording() || propOverrides.size > 0 || styleOverrides.size > 0;
+}
+
+function capturing(): boolean {
+  try {
+    return debugComponentTree.capturing();
+  } catch {
+    return false;
+  }
+}
+
+function attachmentsObserved(): boolean {
+  return capturing() || propOverrides.size > 0 || styleOverrides.size > 0;
+}
+const viewsToRefresh = new Set<number>();
+let pickPointer:
+  | {
+      runtimeInstanceId: number;
+      renderId: number;
+      x: number;
+      y: number;
+      root?: NodeBounds;
+      target?: NodeBounds;
+    }
+  | undefined;
+
+function relativeBounds(target: NodeBounds, root: NodeBounds): NodeBounds {
+  return {
+    x: target.x - root.x,
+    y: target.y - root.y,
+    width: target.width,
+    height: target.height,
+  };
+}
+
+function sameRect(left: NodeBounds | undefined, right: NodeBounds): boolean {
+  return (
+    left !== undefined &&
+    left.x === right.x &&
+    left.y === right.y &&
+    left.width === right.width &&
+    left.height === right.height
+  );
+}
+
+function refreshView(runtimeInstanceId: number, cx: Context): void {
+  if (!viewsToRefresh.delete(runtimeInstanceId)) return;
+  withoutObservation(() => cx.notify());
+}
+
+function area(bounds: NodeBounds): number {
+  return bounds.width * bounds.height;
+}
+
+function pointerAt(
+  { runtimeInstanceId, renderId }: ComponentTreeNodeReference,
+  event: MouseMoveEvent,
+) {
+  const { x, y } = event.position;
+  if (
+    pickPointer?.runtimeInstanceId !== runtimeInstanceId ||
+    pickPointer.renderId !== renderId ||
+    pickPointer.x !== x ||
+    pickPointer.y !== y
+  )
+    pickPointer = { runtimeInstanceId, renderId, x, y };
+  return pickPointer;
+}
+
+function containsPointer(bounds: NodeBounds, event: MouseMoveEvent): boolean {
+  const { x, y } = event.position;
+  return (
+    x >= bounds.x && y >= bounds.y && x < bounds.x + bounds.width && y < bounds.y + bounds.height
+  );
+}
+
+let highlightedView: number | undefined;
+
+function setOnlyHighlight(runtimeInstanceId: number, rect: NodeBounds | undefined): void {
+  const previous = highlightedView;
+  if (previous !== undefined && previous !== runtimeInstanceId) {
+    debugComponentTree.setHighlight(previous, undefined);
+    renderInstance(previous, !debugComponentTree.isPicking());
+  }
+  highlightedView = rect ? runtimeInstanceId : undefined;
+  debugComponentTree.setHighlight(runtimeInstanceId, rect);
+}
+
+function trackPickPointer(reference: ComponentTreeNodeReference, event: MouseMoveEvent): void {
+  if (!debugComponentTree.isPicking()) return;
+  const rootId = debugComponentTree.rootIdFor(reference.runtimeInstanceId, reference.renderId);
+  if (rootId === undefined) return;
+  const pointer = pointerAt(reference, event);
+  if (reference.nodeId === rootId) pointer.root = event.bounds;
+  else if (
+    containsPointer(event.bounds, event) &&
+    (!pointer.target || area(event.bounds) < area(pointer.target))
+  )
+    pointer.target = event.bounds;
+  const { root, target } = pointer;
+  if (!root || !target) return;
+  const rect = relativeBounds(target, root);
+  if (sameRect(debugComponentTree.highlightFor(reference.runtimeInstanceId), rect)) return;
+  setOnlyHighlight(reference.runtimeInstanceId, rect);
+  viewsToRefresh.add(reference.runtimeInstanceId);
+}
+
+function refreshHostWindow(): void {
+  const hostWindow = globalThis.window as { refresh?(): void } | undefined;
+  hostWindow?.refresh?.();
+}
+
+function showHighlight(runtimeInstanceId: number, target: NodeBounds, root: NodeBounds): void {
+  setOnlyHighlight(runtimeInstanceId, relativeBounds(target, root));
+  renderInstance(runtimeInstanceId, true);
+}
+
+type TrackedSelection = {
+  runtimeInstanceId: number;
+  sourceId: string;
+  occurrence: number;
+  target?: NodeBounds;
+  root?: NodeBounds;
+};
+
+let trackedSelection: TrackedSelection | undefined;
+let renderOccurrences = new Map<string, number>();
+let selectedNeedsBounds = false;
+let currentRender: number | undefined;
+let seenBuilders = new WeakMap<object, string>();
+let selectedTriggerOwner: object | undefined;
+
+function trackSelectionBounds(part: "target" | "root", tracked: TrackedSelection) {
+  return (event: MouseMoveEvent): void => {
+    if (tracked !== trackedSelection || debugComponentTree.isPicking()) return;
+    tracked[part] = event.bounds;
+    if (!tracked.target || !tracked.root) return;
+    const rect = relativeBounds(tracked.target, tracked.root);
+    if (sameRect(debugComponentTree.highlightFor(tracked.runtimeInstanceId), rect)) return;
+    showHighlight(tracked.runtimeInstanceId, tracked.target, tracked.root);
+  };
+}
+
+function listenWindowMoves(builder: object, part: "target" | "root"): void {
+  const tracked = trackedSelection;
+  const listen = Reflect.get(builder, "on_window_mouse_move");
+  if (tracked && typeof listen === "function")
+    Reflect.apply(listen, builder, [trackSelectionBounds(part, tracked)]);
+}
+
+function trackSelectedBuilder(
+  builder: unknown,
+  kind: string,
+  sourceId: string,
+): number | undefined {
+  if (typeof builder !== "object" || builder === null || seenBuilders.has(builder)) return;
+  seenBuilders.set(builder, kind);
+  const occurrence = renderOccurrences.get(sourceId) ?? 0;
+  renderOccurrences.set(sourceId, occurrence + 1);
+  const tracked = trackedSelection;
+  if (
+    !tracked ||
+    tracked.runtimeInstanceId !== currentRender ||
+    tracked.sourceId !== sourceId ||
+    tracked.occurrence !== occurrence
+  )
+    return occurrence;
+  if (!debugComponentTree.isPicking())
+    outlineSelectedBuilder(builder, kind, tracked.runtimeInstanceId);
+  return occurrence;
+}
+
+function outlineSelectedBuilder(builder: object, kind: string, runtimeInstanceId: number): void {
+  if (kind === "HoverCard" || kind === "Popover") {
+    selectedTriggerOwner = builder;
+    return;
+  }
+  const attach: unknown = Reflect.get(builder, "child");
+  if (typeof attach === "function" && kind !== "svg" && kind !== "image" && kind !== "path") {
+    if (highlightedView === runtimeInstanceId) setOnlyHighlight(runtimeInstanceId, undefined);
+    Reflect.apply(attach, builder, [selectionOutline()]);
+    return;
+  }
+  selectedNeedsBounds = true;
+  listenWindowMoves(builder, "target");
+}
+
+const capturedOccurrences = new Map<number, Map<number, number>>();
+let renderNodeOccurrences = new Map<number, number>();
+
+function beginRender(runtimeInstanceId: number): void {
+  currentRender = runtimeInstanceId;
+  renderOccurrences = new Map();
+  renderNodeOccurrences = new Map();
+  seenBuilders = new WeakMap();
+  selectedTriggerOwner = undefined;
+  selectedNeedsBounds = false;
+}
+
+function endRender(runtimeInstanceId: number): void {
+  pendingRenders.delete(runtimeInstanceId);
+  capturingRenders.delete(runtimeInstanceId);
+  currentRender = undefined;
+  selectedTriggerOwner = undefined;
+}
+
+function retryInterruptedViews(runtimeInstanceId: number): void {
+  for (const interrupted of [...pendingRenders]) {
+    if (interrupted === runtimeInstanceId) continue;
+    pendingRenders.delete(interrupted);
+    if (capturingRenders.delete(interrupted)) slowViews.add(interrupted);
+    renderInstance(interrupted, true);
+  }
+}
+
+function renderPlainly<T>(runtimeInstanceId: number, render: () => T): T {
+  pendingRenders.add(runtimeInstanceId);
+  let output: T;
+  try {
+    output = debugComponentTree.withoutCapture(render);
+  } catch (error) {
+    pendingRenders.delete(runtimeInstanceId);
+    throw error;
+  }
+  pendingRenders.delete(runtimeInstanceId);
+  return output;
+}
+
+function markSelectionBounds(runtimeInstanceId: number, root: unknown): void {
+  const tracked = trackedSelection;
+  if (!selectedNeedsBounds || tracked?.runtimeInstanceId !== runtimeInstanceId) return;
+  if (tracked.target && tracked.root && !debugComponentTree.highlightFor(runtimeInstanceId))
+    setOnlyHighlight(runtimeInstanceId, relativeBounds(tracked.target, tracked.root));
+  if (typeof root === "object" && root !== null) listenWindowMoves(root, "root");
+}
+
+function recordMouseBounds(reference: ComponentTreeNodeReference) {
+  return (event: MouseMoveEvent, cx: Context): void => {
+    try {
+      debugComponentTree.recordBounds(reference, event.bounds);
+      trackPickPointer(reference, event);
+      refreshView(reference.runtimeInstanceId, cx);
+    } catch {}
+  };
+}
+
+function overrideValues(table: Map<string, Map<string, unknown>>, sourceId: string | undefined) {
+  return sourceId === undefined ? undefined : table.get(sourceId);
+}
+
+function applyStyleOverrides(builder: unknown): void {
+  if (styleOverrides.size === 0) return;
+  try {
+    const overrides = overrideValues(styleOverrides, debugComponentTree.nativeSourceId(builder));
+    if (!overrides || typeof builder !== "object" || builder === null) return;
+    for (const [method, value] of overrides) {
+      const apply: unknown = Reflect.get(builder, method);
+      if (typeof apply === "function")
+        Reflect.apply(apply, builder, value === undefined ? [] : [value]);
+    }
+  } catch {}
+}
+
+const liveViewContexts = new Map<object, AsyncContext>();
+const instanceContexts = new Map<number, AsyncContext>();
+const RENDER_REQUEST_DELAY_MS = 1;
+const RENDER_STAGGER_MS = 40;
+
+function requestRender(cx: AsyncContext, delayMs = 0): void {
+  const notify = () => withoutObservation(() => cx.notify());
+  try {
+    const phase = cx.phase();
+    if (delayMs === 0 && (phase === "event" || phase === "task")) notify();
+    else cx.timer.after(delayMs || RENDER_REQUEST_DELAY_MS, notify);
+  } catch {
+    return;
+  }
+}
+
+const plainRenders = new Set<number>();
+
+function renderInstance(runtimeInstanceId: number | undefined, plain = false): void {
+  if (runtimeInstanceId === undefined) return;
+  const cx = instanceContexts.get(runtimeInstanceId);
+  if (!cx) return;
+  if (plain) plainRenders.add(runtimeInstanceId);
+  requestRender(cx);
+}
+
+const slowViews = new Set<number>();
+const capturingRenders = new Set<number>();
+const RUNTIME_LOADED_AT = Date.now();
+const WARMUP_MS = 2000;
+const pendingRenders = new Set<number>();
+
+export function rescueStuckViews(): number {
+  const stuck = [...capturingRenders];
+  capturingRenders.clear();
+  for (const runtimeInstanceId of stuck) pendingRenders.delete(runtimeInstanceId);
+  for (const runtimeInstanceId of stuck) {
+    slowViews.add(runtimeInstanceId);
+    recordConsoleEntry("warn", [
+      `View ${runtimeInstanceId} hit the render time limit; DevTools stopped capturing it`,
+    ]);
+    renderInstance(runtimeInstanceId);
+  }
+  return stuck.length;
+}
+
+function refreshAllViews(): number {
+  slowViews.clear();
+  for (const view of debugComponentTree.snapshot().views)
+    viewsToRefresh.add(view.runtimeInstanceId);
+  let delayMs = RENDER_REQUEST_DELAY_MS;
+  for (const cx of liveViewContexts.values()) {
+    requestRender(cx, delayMs);
+    delayMs += RENDER_STAGGER_MS;
+  }
+  return delayMs;
+}
+
+export function setDevtoolsOverride(
+  target: DevtoolsOverrideTarget,
+  key: string,
+  value: unknown,
+): void {
+  const table = target.kind === "jsx" ? propOverrides : styleOverrides;
+  const values = table.get(target.sourceId) ?? new Map<string, unknown>();
+  values.set(key, value);
+  table.set(target.sourceId, values);
+  refreshAllViews();
+}
+
+export function clearDevtoolsOverrides(): void {
+  propOverrides.clear();
+  styleOverrides.clear();
+  refreshAllViews();
+}
+
+export function highlightDevtoolsSelection(reference: ComponentTreeNodeReference): void {
+  const { runtimeInstanceId, renderId, nodeId } = reference;
+  const view = debugComponentTree
+    .snapshot()
+    .views.find(
+      (candidate) =>
+        candidate.runtimeInstanceId === runtimeInstanceId && candidate.renderId === renderId,
+    );
+  const affected = clearSelectionHighlights();
+  const node = view?.nodes.find((candidate) => candidate.nodeId === nodeId);
+  if (view && node && node.kind !== "unobserved") {
+    const occurrence =
+      capturedOccurrences.get(runtimeInstanceId)?.get(nodeId) ??
+      view.nodes.filter(
+        (candidate) =>
+          candidate.kind !== "unobserved" &&
+          candidate.sourceId === node.sourceId &&
+          candidate.nodeId < node.nodeId,
+      ).length;
+    const root = view.nodes.find((candidate) => candidate.nodeId === view.rootId)?.bounds;
+    trackedSelection = {
+      runtimeInstanceId,
+      sourceId: node.sourceId,
+      occurrence,
+      target: node.bounds,
+      root,
+    };
+    affected.add(runtimeInstanceId);
+  }
+  for (const id of affected) renderInstance(id, true);
+}
+
+function clearSelectionHighlights(): Set<number> {
+  pickPointer = undefined;
+  const affected = new Set<number>();
+  if (trackedSelection) affected.add(trackedSelection.runtimeInstanceId);
+  trackedSelection = undefined;
+  if (highlightedView !== undefined) {
+    affected.add(highlightedView);
+    debugComponentTree.setHighlight(highlightedView, undefined);
+    highlightedView = undefined;
+  }
+  return affected;
+}
+
+export function clearPickHighlight(): void {
+  pickPointer = undefined;
+  const highlighted = highlightedView;
+  if (highlighted !== undefined) {
+    setOnlyHighlight(highlighted, undefined);
+    renderInstance(highlighted, true);
+  }
+  const selected = trackedSelection?.runtimeInstanceId;
+  if (selected !== highlighted) renderInstance(selected, true);
+}
+
+export function clearDevtoolsHighlights(): void {
+  for (const id of clearSelectionHighlights()) renderInstance(id, true);
+}
+
+export function refreshDevtoolsTargets(): number {
+  const collectMs = refreshAllViews();
+  refreshHostWindow();
+  return collectMs;
+}
+
+export const devtoolsActions = Object.freeze({
+  refreshTargets: refreshDevtoolsTargets,
+  rescueStuckViews,
+  clearPickHighlight,
+  warmupMs: () => Math.max(0, RUNTIME_LOADED_AT + WARMUP_MS - Date.now()),
+  setOverride: setDevtoolsOverride,
+  clearOverrides: clearDevtoolsOverrides,
+  highlight: highlightDevtoolsSelection,
+  clearHighlights: clearDevtoolsHighlights,
+});
+
+export function observeComponent<T>(name: string, sourceId: string, value: T): T {
+  if (!capturing()) return value;
+  try {
+    debugComponentTree.markComponent(value, name, sourceId);
+  } catch {}
+  return value;
+}
+
+export function observeLogpoint(id: string, read: () => unknown): void {
+  try {
+    recordConsoleEntry("log", [id, read()]);
+  } catch (error) {
+    recordConsoleError(id, error);
+  }
+}
+
+function observeBounds(builder: object, reference: ComponentTreeNodeReference): void {
+  const listen = Reflect.get(builder, "on_mouse_move");
+  if (typeof listen === "function") Reflect.apply(listen, builder, [recordMouseBounds(reference)]);
+}
+
+function observeHover(reference: ComponentTreeNodeReference) {
+  return (hovered: boolean): void => {
+    try {
+      debugComponentTree.recordHover(reference, hovered);
+    } catch {}
+  };
+}
+
+function observePicking(builder: object, reference: ComponentTreeNodeReference): void {
+  const listenHover = Reflect.get(builder, "on_hover");
+  if (typeof listenHover === "function")
+    Reflect.apply(listenHover, builder, [observeHover(reference)]);
+  const listenMouseDown = Reflect.get(builder, "on_mouse_down");
+  if (typeof listenMouseDown === "function")
+    Reflect.apply(listenMouseDown, builder, ["left", pinOnShiftClick(reference)]);
+}
+
+function pinOnShiftClick(reference: ComponentTreeNodeReference) {
+  return (event: MouseButtonEvent): void => {
+    if (event.modifiers?.shift) debugComponentTree.pinHover(reference);
+  };
+}
+
+export function observeNativeBuilder<T>(
+  builder: T,
+  kind: string,
+  sourceId: string,
+  style?: string,
+): T {
+  if (!recording()) return builder;
+  const occurrence = trackSelectedBuilder(builder, kind, sourceId);
+  if (!capturing()) return builder;
+  try {
+    const known = debugComponentTree.hasNativeNode(builder);
+    debugComponentTree.markBuilder(builder, { kind, sourceId, style, opaque: true });
+    if (!known && typeof builder === "object" && builder !== null) {
+      const reference = debugComponentTree.nodeReference(builder);
+      if (reference) {
+        if (occurrence !== undefined) renderNodeOccurrences.set(reference.nodeId, occurrence);
+        observeBounds(builder, reference);
+        if (debugComponentTree.snapshot().picker.enabled) observePicking(builder, reference);
+      }
+    }
+  } catch {}
+  return builder;
+}
+
+type AttachmentMethod = "child" | "children" | "trigger";
+
+function nativeMethod(builder: object, method: AttachmentMethod | "id") {
+  return Reflect.get(builder, method);
+}
+
+function recordAttachment(builder: object, method: AttachmentMethod, argument: unknown): void {
+  try {
+    if (!debugComponentTree.hasNativeNode(builder)) return;
+    if (method === "child") debugComponentTree.attachChild(builder, argument);
+    else if (Array.isArray(argument))
+      for (let index = 0; index < argument.length; index++)
+        debugComponentTree.attachChild(builder, argument[index]);
+  } catch {}
+}
+
+function isReceiverObject(value: unknown): value is object {
+  return (typeof value === "object" && value !== null) || typeof value === "function";
+}
+
+class ObservedAttachment {
+  private readonly receiver: object;
+  private readonly method: AttachmentMethod;
+  private readonly attach: ReturnType<typeof nativeMethod>;
+
+  constructor(receiver: object, method: AttachmentMethod) {
+    this.receiver = receiver;
+    this.method = method;
+    this.attach = nativeMethod(receiver, method);
+  }
+
+  child(argument: unknown): unknown {
+    return this.invoke(argument);
+  }
+
+  children(argument: unknown): unknown {
+    return this.invoke(argument);
+  }
+
+  trigger(argument: unknown): unknown {
+    const selection = trackedSelection;
+    if (selection && this.receiver === selectedTriggerOwner && isReceiverObject(argument)) {
+      selectedTriggerOwner = undefined;
+      outlineSelectedBuilder(
+        argument,
+        seenBuilders.get(argument) ?? "",
+        selection.runtimeInstanceId,
+      );
+    }
+    return Reflect.apply(this.attach, this.receiver, [argument]);
+  }
+
+  private invoke(argument: unknown): unknown {
+    if (this.method === "child") applyStyleOverrides(argument);
+    else if (Array.isArray(argument)) for (const child of argument) applyStyleOverrides(child);
+    const result: unknown = Reflect.apply(this.attach, this.receiver, [argument]);
+    if (result === this.receiver) recordAttachment(this.receiver, this.method, argument);
+    return result;
+  }
+}
+
+export function observeNativeBuilderMethod<T extends object>(
+  builder: T,
+  method: AttachmentMethod,
+): Record<AttachmentMethod, (argument: unknown) => T>;
+export function observeNativeBuilderMethod(builder: unknown, method: AttachmentMethod): unknown;
+export function observeNativeBuilderMethod(builder: unknown, method: AttachmentMethod): unknown {
+  if (!isReceiverObject(builder)) return builder;
+  if (method === "trigger" ? builder !== selectedTriggerOwner : !attachmentsObserved())
+    return builder;
+  return new ObservedAttachment(builder, method);
+}
+
+export function observeNativeBuilderId<T extends object>(
+  builder: T,
+): { id(semanticId: unknown): T };
+export function observeNativeBuilderId(builder: unknown): unknown;
+export function observeNativeBuilderId(builder: unknown): unknown {
+  if (!capturing() || !isReceiverObject(builder)) return builder;
+  const receiver = builder;
+  const identify = nativeMethod(receiver, "id");
+  return {
+    id(semanticId: unknown): unknown {
+      const result: unknown = Reflect.apply(identify, receiver, [semanticId]);
+      try {
+        if (result === receiver) debugComponentTree.markSemanticId(receiver, semanticId);
+      } catch {}
+      return result;
+    },
+  };
+}
+
+installJsxBuilderObserver((builder, kind, sourceId, props) => {
+  try {
+    debugComponentTree.markJsx(builder, kind, sourceId, props);
+  } catch {}
+});
+
+installJsxPropsOverride((sourceId, props) => {
+  const overrides = propOverrides.get(sourceId);
+  if (!overrides || typeof props !== "object" || props === null) return props;
+  return { ...props, ...Object.fromEntries(overrides) };
+});
+
+installConsoleCapture();
+debugComponentTree.setRecording(false);
+
+export function openNativeDevtools(): void {
+  openOverlay({
+    mod: MOD__DEVTOOLS_ID,
+    kind: "window",
+    modal: false,
+    key: "orca-devtools",
+    width: 1024,
+    height: 680,
+  });
+}
+
+registerHeaderCommand("devtools", openNativeDevtools);
+
+function withPickHighlight<T>(runtimeInstanceId: number, root: T): T {
+  const highlight = debugComponentTree.highlightFor(runtimeInstanceId);
+  if (!highlight || typeof root !== "object" || root === null) return root;
+  const attach: unknown = Reflect.get(root, "child");
+  return typeof attach === "function"
+    ? (Reflect.apply(attach, root, [pickHighlight(highlight)]) as T)
+    : root;
+}
+
+export default class DebugOrca extends ObservedOrca {
+  init(input: Parameters<NonNullable<View["init"]>>[0], cx: AsyncContext): void {
+    super.init(input, cx);
+    cx.spawn((owner) => {
+      liveViewContexts.set(this, owner);
+    });
+  }
+
+  close(cx: AsyncContext): void | Promise<void> {
+    const viewContext = liveViewContexts.get(this);
+    liveViewContexts.delete(this);
+    for (const [instanceId, context] of instanceContexts) {
+      if (context !== viewContext) continue;
+      instanceContexts.delete(instanceId);
+      plainRenders.delete(instanceId);
+    }
+    return super.close(cx);
+  }
+
+  protected createRole(role: CoreRole): CoreRoleView | undefined {
+    if (role === MOD__DEVTOOLS_ID) return new NativeDevtools(debugComponentTree, devtoolsActions);
+    return super.createRole(role);
+  }
+
+  protected shouldRecordRender(roleId: CoreRole): boolean {
+    return roleId !== MOD__DEVTOOLS_ID;
+  }
+
+  protected captureRender(
+    roleId: CoreRole,
+    runtimeInstanceId: number,
+    render: () => ReturnType<View["render"]>,
+  ): ReturnType<View["render"]> {
+    if (roleId === MOD__DEVTOOLS_ID) return debugComponentTree.withoutCapture(render);
+    const viewContext = liveViewContexts.get(this);
+    if (viewContext) instanceContexts.set(runtimeInstanceId, viewContext);
+    debugComponentTree.resetScope();
+    retryInterruptedViews(runtimeInstanceId);
+    const plainRequested = plainRenders.delete(runtimeInstanceId);
+    if (!observing()) return renderPlainly(runtimeInstanceId, render);
+    beginRender(runtimeInstanceId);
+    const decorated = () => {
+      const output = render();
+      applyStyleOverrides(output);
+      markSelectionBounds(runtimeInstanceId, output);
+      return output;
+    };
+    const plain = plainRequested || slowViews.has(runtimeInstanceId) || !recording();
+    let root: ReturnType<View["render"]>;
+    pendingRenders.add(runtimeInstanceId);
+    try {
+      if (plain) root = debugComponentTree.withoutCapture(decorated);
+      else {
+        capturingRenders.add(runtimeInstanceId);
+        root = debugComponentTree.captureView(
+          { roleId, runtimeInstanceId },
+          decorated,
+          () => this.role,
+          () => hostProps(),
+        );
+      }
+    } catch (error) {
+      endRender(runtimeInstanceId);
+      recordConsoleError(`${roleId} render`, error);
+      throw error;
+    }
+    endRender(runtimeInstanceId);
+    if (!plain) capturedOccurrences.set(runtimeInstanceId, renderNodeOccurrences);
+    return withPickHighlight(runtimeInstanceId, root);
+  }
+
+  protected closeCapture(instanceId: number): void {
+    capturedOccurrences.delete(instanceId);
+    debugComponentTree.closeView(instanceId);
+  }
+}

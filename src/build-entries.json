@@ -154,6 +154,11 @@
       "mod": "MOD__CORE_ID",
       "file": "main.js",
       "source": "src/ui/runtime/native-orca.ts"
+    },
+    {
+      "mod": "MOD__DEVTOOLS_ID",
+      "file": "main.js",
+      "source": "src/ui/overlays/devtools/native-devtools.ts"
     }
   ]
 }
