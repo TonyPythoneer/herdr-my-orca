@@ -1,57 +1,57 @@
 import { Button, h_flex } from "gpui-base";
 import { div, svg, type Context, type MouseButtonEvent, type NativeElement } from "gpui-kit";
 import { closeOverlay, hc, props, shared, theme } from "herdr";
-import { nextCommand, openOverlay } from "../../../apis/native/herdr/core-routing.js";
-import { LAYOUT__BOTTOM_RESOURCE_MANAGER_ID } from "../../../config/definitions/layout-ids.js";
-import { MOD__BOTTOM_RESOURCE_MANAGER_ID } from "../../../config/definitions/mod-ids.js";
+import { nextCommand, openOverlay } from "../../../apis/native/herdr/core-routing";
+import { LAYOUT__BOTTOM_RESOURCE_MANAGER_ID } from "../../../config/definitions/layout-ids";
+import { MOD__BOTTOM_RESOURCE_MANAGER_ID } from "../../../config/definitions/mod-ids";
 import {
   BOTTOM_STATUS_BAR__SEGMENT_VISIBILITY_KEY,
   type BottomStatusBarSegmentVisibility,
-} from "../../../config/definitions/bottom-status-bar-state.js";
+} from "../../../config/definitions/bottom-status-bar-state";
 import {
   RESOURCE_MANAGER__POPOVER_HEIGHT_PX,
   RESOURCE_MANAGER__POPOVER_WIDTH_PX,
   RESOURCE_MANAGER__POLL_INTERVAL_MS,
   RESOURCE_MANAGER__TRIGGER_ICON_SIZE_PX,
-} from "../../../config/ui-settings/bottom-resource-manager-layout.js";
+} from "../../../config/ui-settings/bottom-resource-manager-layout";
 import {
   RESOURCE_MANAGER__TRIGGER_ID,
   RESOURCE_MANAGER__TRIGGER_TOOLTIP_ID,
-} from "../../../config/definitions/ui-ids/resource-manager-ids.js";
+} from "../../../config/definitions/ui-ids/resource-manager-ids";
 import {
   PRODUCT_ASSET__BOTTOM_BAR_MEMORY_STICK_SVG,
   PRODUCT_ASSET__TERMINAL_SVG,
-} from "../../../config/definitions/product-assets.js";
-import { footerPanelIsOpen, trackFooterPanel } from "../bottom-status-bar/footer-panel-state.js";
-import { activeIconButtonStyle } from "../../components/icon-button.js";
-import { HoverTooltipArrow, hoverTooltip } from "../../components/hover-tooltip.js";
-import { themeColor } from "../../runtime/theme-color.js";
-import { FooterSegmentFit, footerControlHover } from "../bottom-status-bar/footer-segment-fit.js";
-import { footerPanelFrame, openFooterPanel } from "../bottom-status-bar/footer-panel.js";
-import { openVisibilityMenu } from "../bottom-status-bar/footer-visibility-menu.js";
+} from "../../../config/definitions/product-assets";
+import { footerPanelIsOpen, trackFooterPanel } from "../bottom-status-bar/footer-panel-state";
+import { activeIconButtonStyle } from "../../components/icon-button";
+import { HoverTooltipArrow, hoverTooltip } from "../../components/hover-tooltip";
+import { themeColor } from "../../runtime/theme-color";
+import { FooterSegmentFit, footerControlHover } from "../bottom-status-bar/footer-segment-fit";
+import { footerPanelFrame, openFooterPanel } from "../bottom-status-bar/footer-panel";
+import { openVisibilityMenu } from "../bottom-status-bar/footer-visibility-menu";
 import {
   resourceManager,
   terminalCount,
   type ResourceTerminal,
   type ResourceSnapshot,
   type ResourceEndError,
-} from "../../../services/workspace/resource-manager.js";
-import { RESOURCE_MANAGER_COPY as COPY, triggerTooltip } from "./resource-manager-copy.js";
+} from "../../../services/workspace/resource-manager";
+import { RESOURCE_MANAGER_COPY as COPY, triggerTooltip } from "./resource-manager-copy";
 import {
   endTerminalsConfirmation,
   resourceManagerPopover,
   type ResourcePopoverActions,
   type ResourceSort,
   type ResourceTab,
-} from "./resource-manager-popover.js";
-import { WorkspaceCleanupDialog } from "./workspace-cleanup-dialog.js";
+} from "./resource-manager-popover";
+import { WorkspaceCleanupDialog } from "./workspace-cleanup-dialog";
 import {
   closeActionsMenu,
   resourceManagerActionsMenu,
   resourceManagerConfirmation,
   type ResourceManagerAction,
-} from "./resource-manager-actions-menu.js";
-import { workspaceSpaceScanReady } from "./workspace-space-row.js";
+} from "./resource-manager-actions-menu";
+import { workspaceSpaceScanReady } from "./workspace-space-row";
 
 let pendingEndAll: ResourceTerminal[] = [];
 let pendingAction: ResourceManagerAction | null = null;

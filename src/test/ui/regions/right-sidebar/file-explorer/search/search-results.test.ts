@@ -1,27 +1,27 @@
 import assert from "node:assert/strict";
 import { afterEach, test, vi } from "vite-plus/test";
-import type { Element } from "../../../../../stubs/gpui-kit.ts";
+import type { Element } from "../../../../../stubs/gpui-kit";
 import {
   contentSearchResultRows,
   contentSearchSummary,
-} from "../../../../../../ui/regions/right-sidebar/file-explorer/search-results.js";
-import type { SearchResults } from "../../../../../../apis/system/files/text-search.js";
-import { recordedElement } from "../../../../../stubs/gpui-recording.js";
+} from "../../../../../../ui/regions/right-sidebar/file-explorer/search-results";
+import type { SearchResults } from "../../../../../../apis/system/files/text-search";
+import { recordedElement } from "../../../../../stubs/gpui-recording";
 import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
-} from "../../../../../support/agent-config-runtime.js";
+} from "../../../../../support/agent-config-runtime";
 
 type RecordedNode = { n: string; a: unknown[]; c: [string, unknown[]][] };
 
 vi.mock("../../../../../stubs/gpui-kit.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../../../../stubs/gpui-kit.ts")>()),
+  ...(await importOriginal<typeof import("../../../../../stubs/gpui-kit")>()),
   div: () => recordedElement("div"),
   h_flex: () => recordedElement("h_flex"),
   svg: (path: string) => recordedElement("svg", path),
 }));
 vi.mock("../../../../../stubs/gpui-base.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../../../../stubs/gpui-base.ts")>()),
+  ...(await importOriginal<typeof import("../../../../../stubs/gpui-base")>()),
   h_flex: () => recordedElement("h_flex"),
 }));
 

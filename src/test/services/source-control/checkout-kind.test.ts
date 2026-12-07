@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
-import { classifyCheckout } from "../../../models/source-control/checkout-kind.js";
+import { classifyCheckout } from "../../../models/source-control/checkout-kind";
 
 const env = vi.hoisted(() => ({
   top: { code: 0, stdout: "/r\n" },

@@ -10,7 +10,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
-import type { BuildEntry } from "./build-manifests.js";
+import type { BuildEntry } from "@/vite-plus/tasks/deploy/build-manifests";
 
 export type DeliveryInputs = {
   entries: readonly BuildEntry[];

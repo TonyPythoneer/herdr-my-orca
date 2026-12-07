@@ -12,7 +12,7 @@ vi.mock("../../stubs/herdr.ts", () => ({
   },
 }));
 
-import { appProcessId } from "../../../apis/system/app-process-id.js";
+import { appProcessId } from "../../../apis/system/app-process-id";
 
 test.for([
   ["the Orca app", "/Applications/Orca.app/Contents/MacOS/Orca", 123],

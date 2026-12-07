@@ -1,4 +1,4 @@
-import { FILES__MAX_SEARCH_HIT_COUNT } from "../../../config/system-settings/files-policy.js";
+import { FILES__MAX_SEARCH_HIT_COUNT } from "../../../config/system-settings/files-policy";
 
 export type SearchMatch = { line: number; column: number; text: string };
 export type SearchFile = { path: string; matches: SearchMatch[] };

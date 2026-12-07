@@ -1,9 +1,9 @@
-import { APP_PREFIX } from "../../../../config/definitions/app.js";
+import { APP_PREFIX } from "../../../../config/definitions/app";
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { callsOf } from "../../../stubs/gpui-kit.js";
-import { AGENT_STATUS__COLORS } from "../../../../config/ui-settings/agent-status-colors.js";
-import { agentStateIcon, statusIcon } from "../../../../ui/regions/left-sidebar/status.js";
+import { callsOf } from "../../../stubs/gpui-kit";
+import { AGENT_STATUS__COLORS } from "../../../../config/ui-settings/agent-status-colors";
+import { agentStateIcon, statusIcon } from "../../../../ui/regions/left-sidebar/status";
 
 type Element = object;
 

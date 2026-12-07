@@ -1,5 +1,5 @@
 import { exec, type ExecResult } from "herdr";
-import { GIT_OPTIONS } from "./options.js";
+import { GIT_OPTIONS } from "./options";
 
 export type CommandRoot = { root?: string | null; on?: string | null };
 export type GitLocation = { cwd: string; on?: string | null };

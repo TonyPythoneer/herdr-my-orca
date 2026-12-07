@@ -13,7 +13,7 @@ import {
   SPLIT_MENU__SPLIT_IN_FOLDER_DOWN_ID,
   SPLIT_MENU__TOGGLE_PANE_EXPANSION_ID,
   SPLIT_MENU__CLOSE_SPLIT_PANE_ID,
-} from "../../../../config/definitions/ui-ids/split-menu-ids.js";
+} from "../../../../config/definitions/ui-ids/split-menu-ids";
 
 const migration = [
   ["split-menu--item-split-right", SPLIT_MENU__SPLIT_TERMINAL_RIGHT_ID],

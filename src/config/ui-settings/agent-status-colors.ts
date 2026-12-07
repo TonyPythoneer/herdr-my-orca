@@ -1,4 +1,4 @@
-import { AGENT_STATUS } from "../definitions/agent-status.js";
+import { AGENT_STATUS } from "../definitions/agent-status";
 
 export const AGENT_STATUS__COLORS = {
   [AGENT_STATUS.blocked]: "#ea580c",

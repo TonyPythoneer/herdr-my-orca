@@ -1,25 +1,25 @@
-import { shortcutMatchesAction } from "../../../config/definitions/core-mod-command.js";
+import { shortcutMatchesAction } from "../../../config/definitions/core-mod-command";
 import { div, type NativeElement } from "gpui-kit";
 import { Button, v_flex } from "gpui-base";
 import { closeOverlay, keys, props, setShared, shared, theme } from "herdr";
-import { run } from "../../../apis/native/herdr/core-routing.js";
-import { MOD__FLOATING_WORKSPACE_ID } from "../../../config/definitions/mod-ids.js";
-import { LAYOUT__BOTTOM_FLOATING_WORKSPACE_SEGMENT_ID } from "../../../config/definitions/layout-ids.js";
+import { run } from "../../../apis/native/herdr/core-routing";
+import { MOD__FLOATING_WORKSPACE_ID } from "../../../config/definitions/mod-ids";
+import { LAYOUT__BOTTOM_FLOATING_WORKSPACE_SEGMENT_ID } from "../../../config/definitions/layout-ids";
 import {
   FLOATING_WORKSPACE_TOGGLE__MENU_HIDE_ID,
   FLOATING_WORKSPACE_TOGGLE__MENU_LOCATION_ID,
   FLOATING_WORKSPACE_TOGGLE__MENU_RESET_ID,
   FLOATING_WORKSPACE_TOGGLE__MENU_ID,
-} from "../../../config/definitions/ui-ids/floating-workspace-toggle-ids.js";
-import * as UI from "../../../config/ui-settings/bottom-floating-workspace-layout.js";
-import { find, layoutTree } from "../header/header-layout.js";
-import { hideFooterSegment, showFooterSegment } from "../bottom-status-bar/footer-segment-slots.js";
-import { HoverTooltipArrow } from "../../components/hover-tooltip.js";
-import { FooterSegmentFit } from "../bottom-status-bar/footer-segment-fit.js";
+} from "../../../config/definitions/ui-ids/floating-workspace-toggle-ids";
+import * as UI from "../../../config/ui-settings/bottom-floating-workspace-layout";
+import { find, layoutTree } from "../header/header-layout";
+import { hideFooterSegment, showFooterSegment } from "../bottom-status-bar/footer-segment-slots";
+import { HoverTooltipArrow } from "../../components/hover-tooltip";
+import { FooterSegmentFit } from "../bottom-status-bar/footer-segment-fit";
 
-import { themeColor } from "../../runtime/theme-color.js";
-import { floatingWorkspaceToggle } from "./floating-workspace-toggle.js";
-import { openFloatingWorkspaceMenu } from "./floating-workspace-menu.js";
+import { themeColor } from "../../runtime/theme-color";
+import { floatingWorkspaceToggle } from "./floating-workspace-toggle";
+import { openFloatingWorkspaceMenu } from "./floating-workspace-menu";
 
 const LOCATION_CHANGED_KEY = `${MOD__FLOATING_WORKSPACE_ID}.trigger-location-changed`;
 const HIDDEN_KEY = `${MOD__FLOATING_WORKSPACE_ID}.hidden`;

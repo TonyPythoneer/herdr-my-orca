@@ -1,8 +1,8 @@
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
 
-type ProviderApi = typeof import("../../apis/agents/codex-provider.ts");
-const api: ProviderApi = await import("../../apis/agents/codex-provider.ts");
+type ProviderApi = typeof import("../../apis/agents/codex-provider");
+const api: ProviderApi = await import("../../apis/agents/codex-provider");
 
 it("canonical providers launch local models safely and clean up provider writes", async () => {
   const provider = {

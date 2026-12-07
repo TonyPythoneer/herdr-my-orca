@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test, vi } from "vite-plus/test";
-import type { Context } from "../../../stubs/gpui-kit.ts";
-import { asRecorder, theme, type Rec } from "./recording.js";
-import { duplicateRecordedIds } from "../../components/recorded-ids.js";
-import HandoffDialog from "../../../../ui/overlays/agent-handoff/native-agent-handoff.ts";
+import type { Context } from "../../../stubs/gpui-kit";
+import { asRecorder, theme, type Rec } from "./recording";
+import { duplicateRecordedIds } from "../../components/recorded-ids";
+import HandoffDialog from "../../../../ui/overlays/agent-handoff/native-agent-handoff";
 
 type ExecOptions = { cwd?: string };
 type RunArgs = Record<string, unknown> | undefined;
@@ -21,11 +21,11 @@ const host = vi.hoisted(() => ({
 }));
 
 vi.mock("../../../stubs/gpui-kit.ts", async () => {
-  const { element } = await import("./recording.js");
+  const { element } = await import("./recording");
   return { View: class View {}, div: element("div"), svg: element("svg") };
 });
 vi.mock("../../../stubs/gpui-base.ts", async () => {
-  const { element } = await import("./recording.js");
+  const { element } = await import("./recording");
   return {
     v_flex: element("v_flex"),
     h_flex: element("h_flex"),
@@ -33,7 +33,7 @@ vi.mock("../../../stubs/gpui-base.ts", async () => {
   };
 });
 vi.mock("../../../stubs/herdr.ts", async () => {
-  const { theme } = await import("./recording.js");
+  const { theme } = await import("./recording");
   return {
     run: (cmd: string, args?: RunArgs) => host.run(cmd, args),
     props: () => host.props(),

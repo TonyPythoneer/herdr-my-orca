@@ -3,21 +3,21 @@ import { afterEach, test, vi } from "vite-plus/test";
 import type {
   AgentSettingRow,
   AgentSettingsViewOwner,
-} from "../../../../ui/pages/agent-settings/agent-settings-types.js";
+} from "../../../../ui/pages/agent-settings/agent-settings-types";
 import {
   agentCommandEditorForm,
   agentSettingsListItem,
-} from "../../../../ui/pages/agent-settings/views.js";
+} from "../../../../ui/pages/agent-settings/views";
 import {
   AGENT_SETTINGS__AGENT_AVAILABILITY_SWITCH_ID_PREFIX,
   AGENT_SETTINGS__LIST_ITEM_NAME_ID_PREFIX,
-} from "../../../../config/definitions/ui-ids/agent-settings-ids.js";
+} from "../../../../config/definitions/ui-ids/agent-settings-ids";
 import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
-} from "../../../support/agent-config-runtime.js";
-import { recordedElement } from "../../../stubs/gpui-recording.js";
-import { duplicateRecordedIds } from "../../components/recorded-ids.js";
+} from "../../../support/agent-config-runtime";
+import { recordedElement } from "../../../stubs/gpui-recording";
+import { duplicateRecordedIds } from "../../components/recorded-ids";
 
 vi.mock("../../../stubs/gpui-kit.ts", () => ({
   div: () => recordedElement("div"),

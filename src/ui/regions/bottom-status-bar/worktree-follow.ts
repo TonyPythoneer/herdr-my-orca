@@ -3,7 +3,7 @@ import {
   BOTTOM_STATUS_BAR__WORKTREE_FOLLOW_INTERVAL_MS,
   BOTTOM_STATUS_BAR__WORKTREE_FOLLOW_POLL_INTERVAL_MS,
   BOTTOM_STATUS_BAR__WORKTREE_FOLLOW_WAIT_MS,
-} from "../../../config/system-settings/bottom-status-bar-policy.js";
+} from "../../../config/system-settings/bottom-status-bar-policy";
 import {
   isAgentPane,
   readAgentCwds,
@@ -11,19 +11,15 @@ import {
   withCheckouts,
   type AgentPane,
   type CheckoutCache,
-} from "../../../apis/system/git/checkout-query.js";
-import {
-  movedState,
-  type Cx,
-  type KnownSpace,
-} from "../../../apis/native/herdr/follow-terminal.js";
+} from "../../../apis/system/git/checkout-query";
+import { movedState, type Cx, type KnownSpace } from "../../../apis/native/herdr/follow-terminal";
 import {
   moveIntoWorktree,
   planFollow,
   type Checkout,
   type Move,
   type SpaceRef,
-} from "../../../apis/system/git/wt-follow.js";
+} from "../../../apis/system/git/wt-follow";
 
 const isPresent = (value: string | null): value is string => Boolean(value);
 

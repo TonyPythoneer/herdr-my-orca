@@ -4,7 +4,7 @@ import { execFile } from "node:child_process";
 import { mkdtemp, mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, basename } from "node:path";
-import { ROOT } from "../../../services/worktrees/helpers.js";
+import { ROOT } from "../../../services/worktrees/helpers";
 
 type ExecResult = { code: number; stdout: string; stderr: string };
 type Run = { name: string; args?: Record<string, unknown> };
@@ -55,7 +55,7 @@ vi.mock("../../stubs/herdr.ts", () => ({
     exec(cmd, args, opts?.cwd, opts?.timeout),
 }));
 
-import Worktree from "../../../ui/overlays/worktree-dialog/native-worktree-dialog.js";
+import Worktree from "../../../ui/overlays/worktree-dialog/native-worktree-dialog";
 
 const git = async (cwd: string, ...args: string[]): Promise<string> => {
   const result = await exec("git", args, cwd);

@@ -1,4 +1,4 @@
-import type { Run } from "../../services/source-control/create-pr.js";
+import type { Run } from "../../services/source-control/create-pr";
 
 export type Section = "conflicts" | "changes" | "staged";
 export type Resolution = "mark_resolved" | "keep_file" | "keep_deletion";

@@ -1,12 +1,9 @@
 import { afterEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import type { NativeElement } from "../../stubs/gpui-kit.ts";
-import {
-  clearAgentConfigRuntime,
-  setAgentConfigRuntime,
-} from "../../support/agent-config-runtime.js";
-import { recordedElement } from "../../stubs/gpui-recording.js";
-import { HoverTooltipArrow, hoverTooltip } from "../../../ui/components/hover-tooltip.js";
+import type { NativeElement } from "../../stubs/gpui-kit";
+import { clearAgentConfigRuntime, setAgentConfigRuntime } from "../../support/agent-config-runtime";
+import { recordedElement } from "../../stubs/gpui-recording";
+import { HoverTooltipArrow, hoverTooltip } from "../../../ui/components/hover-tooltip";
 
 const host = vi.hoisted(() => ({ dark: true, zoom: 1, platform: "macos" }));
 vi.mock("../../stubs/herdr.ts", () => ({
@@ -20,7 +17,7 @@ vi.mock("../../stubs/herdr.ts", () => ({
   window: () => ({ platform: host.platform }),
 }));
 vi.mock("../../stubs/gpui-kit.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../stubs/gpui-kit.ts")>()),
+  ...(await importOriginal<typeof import("../../stubs/gpui-kit")>()),
   PathBuilder: { fill: () => ({ add_polygon: (points: unknown) => ({ build: () => points }) }) },
 }));
 

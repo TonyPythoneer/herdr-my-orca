@@ -1,18 +1,18 @@
-import { PRODUCT_ASSET_PREFIX__ASSETS } from "../../../config/definitions/product-assets.js";
+import { PRODUCT_ASSET_PREFIX__ASSETS } from "../../../config/definitions/product-assets";
 import type { Color } from "gpui-kit";
 import { window as herdrWindow } from "herdr";
-import { CHANGES__SHARED_ASSET_PATHS } from "../../../config/definitions/changes-assets.js";
+import { CHANGES__SHARED_ASSET_PATHS } from "../../../config/definitions/changes-assets";
 import {
   SOURCE_CONTROL__ADDED_COLOR,
   SOURCE_CONTROL__CONFLICT_COLOR,
   SOURCE_CONTROL__DELETED_COLOR,
   SOURCE_CONTROL__MODIFIED_COLOR,
   SOURCE_CONTROL__RENAMED_COLOR,
-} from "../../../config/ui-settings/source-control-status-colors.js";
-import { themeColor } from "../../runtime/theme-color.js";
-import type { Resolution } from "../../../models/source-control/change-status.js";
-import { windowValue } from "./dialog-shell.js";
-import type { Palette } from "./palette.js";
+} from "../../../config/ui-settings/source-control-status-colors";
+import { themeColor } from "../../runtime/theme-color";
+import type { Resolution } from "../../../models/source-control/change-status";
+import { windowValue } from "./dialog-shell";
+import type { Palette } from "./palette";
 
 export function relPath(from: string, to: string): string {
   const a = from.replace(/\/+$/, "").split("/"),

@@ -1,8 +1,8 @@
-import { readCoreRole } from "../../../config/definitions/core-mod-roles.js";
+import { readCoreRole } from "@/config/definitions/core-mod-roles";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Component, Indexed } from "../../../types/herdr/ui-tooling";
+import type { Component, Indexed } from "@/types/herdr/ui-tooling";
 import {
   buildIndex,
   findEntity,
@@ -17,8 +17,13 @@ import {
   type DeclarationLink,
   type LinkedIndex,
   type UiIdDeclaration,
-} from "./ui-index.ts";
-import { readConfigIndex, findConfig, auditConfig } from "./config-index.ts";
+} from "@/vite-plus/tasks/discovery/ui-index";
+import { readConfigIndex, findConfig, auditConfig } from "@/vite-plus/tasks/discovery/config-index";
+import {
+  formatRecordingReport,
+  linkRecordingSources,
+  recordingReport,
+} from "@/vite-plus/tasks/discovery/recording-report";
 
 const ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
 
@@ -40,6 +45,9 @@ const USAGE = `usage: vp run discovery <command> [terms] [--json] [--out path]
     config where <name>    exact config name with source location
     config audit           report config naming/category violations
     config validate        fail on detected config naming/category violations
+    recording <path>       report a matching local debug/profiling recording
+      [--kind view.render] [--role <mod-id>] [--symbol <src/file.tsx#Lx:Cy>]
+      [--action <src/file.ts#function>] [--trace <trace-id>] [--json]
 `;
 
 export function parseArgs(argv: string[]): Flags {
@@ -474,12 +482,27 @@ export function cmdConfig(root: string, flags: Flags): void {
   printConfigMatches(entries, operation, terms, flags);
 }
 
+export function cmdRecording(indexed: LinkedIndex, flags: Flags): void {
+  const [path] = flags._ ?? [];
+  if (!path) throw new Error("recording needs a JSON file path");
+  const report = recordingReport(path, indexed.root, {
+    kind: typeof flags.kind === "string" ? flags.kind : undefined,
+    role: typeof flags.role === "string" ? flags.role : undefined,
+    symbol: typeof flags.symbol === "string" ? flags.symbol : undefined,
+    action: typeof flags.action === "string" ? flags.action : undefined,
+    trace: typeof flags.trace === "string" ? flags.trace : undefined,
+  });
+  const linkedReport = linkRecordingSources(indexed, report);
+  emit(flags.json ? linkedReport : formatRecordingReport(linkedReport), Boolean(flags.json));
+}
+
 async function main(): Promise<void> {
   const [command, ...rest] = process.argv.slice(2);
   const flags = parseArgs(rest);
   if (!command || command === "help" || command === "--help") return console.log(USAGE);
   if (command === "config") return cmdConfig(ROOT, flags);
   const indexed = await getIndex();
+  if (command === "recording") return cmdRecording(indexed, flags);
   const local: Record<string, () => void | Promise<void>> = {
     find: () => cmdFind(indexed, flags),
     where: () => cmdWhere(indexed, flags),

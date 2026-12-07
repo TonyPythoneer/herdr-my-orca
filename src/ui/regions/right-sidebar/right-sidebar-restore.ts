@@ -1,5 +1,5 @@
-import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands.js";
-import { layoutChildForView } from "./right-sidebar-tool-views.js";
+import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands";
+import { layoutChildForView } from "./right-sidebar-tool-views";
 
 export type RightSidebarRestoreCommand = [name: string, args: Record<string, unknown>];
 

@@ -1,11 +1,11 @@
 import {
   PRODUCT_ASSET__EYE_OFF_SVG,
   PRODUCT_ASSET__EYE_AGENT_FLYOUT_SVG,
-} from "../../../config/definitions/product-assets.js";
+} from "../../../config/definitions/product-assets";
 import { div, svg, type Color, type Context, type Element } from "gpui-kit";
-import { SelectionListItem } from "../../components/select.js";
-import { selectionMark } from "../../components/selection-ui.js";
-import type { CatalogModel } from "../../../stores/provider/model-catalog.js";
+import { SelectionListItem } from "../../components/select";
+import { selectionMark } from "../../components/selection-ui";
+import type { CatalogModel } from "../../../stores/provider/model-catalog";
 
 type ModelSelectionItemProps = {
   model: CatalogModel;

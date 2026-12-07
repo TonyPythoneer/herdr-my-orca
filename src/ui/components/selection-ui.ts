@@ -1,13 +1,13 @@
-import { PRODUCT_ASSET__CHECK_SVG } from "../../config/definitions/product-assets.js";
+import { PRODUCT_ASSET__CHECK_SVG } from "../../config/definitions/product-assets";
 import { div, svg, type AbsoluteLength, type Color, type NativeElement } from "gpui-kit";
 import type { ColorTokens } from "gpui-base";
-import { themeColor } from "../runtime/theme-color.js";
+import { themeColor } from "../runtime/theme-color";
 import {
   SELECTION__CHECK_ICON_SIZE_PX,
   SELECTION__CHECK_OFFSET_PX,
   SELECTION__CHECK_SIZE_PX,
   SELECTION__MARK_WIDTH_PX,
-} from "../../config/ui-settings/primitives/selection-geometry.js";
+} from "../../config/ui-settings/primitives/selection-geometry";
 
 type SelectionColors = Pick<ColorTokens, "accent" | "surface"> & { hover: Color };
 

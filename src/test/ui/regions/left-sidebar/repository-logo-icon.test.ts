@@ -1,13 +1,13 @@
-import { APP_PREFIX } from "../../../../config/definitions/app.js";
+import { APP_PREFIX } from "../../../../config/definitions/app";
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
-} from "../../../support/agent-config-runtime.js";
-import { fakeCx } from "../../../support/fake-async-context.js";
-import { repositoryLogoIcon } from "../../../../ui/regions/left-sidebar/repository-logo-icon.js";
-import { avatarFile, ensureAvatar } from "../../../../services/workspace/project-avatar.js";
+} from "../../../support/agent-config-runtime";
+import { fakeCx } from "../../../support/fake-async-context";
+import { repositoryLogoIcon } from "../../../../ui/regions/left-sidebar/repository-logo-icon";
+import { avatarFile, ensureAvatar } from "../../../../services/workspace/project-avatar";
 
 vi.mock("../../../stubs/herdr.ts", () => ({
   appHome: () => "/home/app",

@@ -1,5 +1,5 @@
-import { run } from "./core-routing.js";
-import { PANE__COMMAND_ID } from "../../../config/definitions/pane-commands.js";
+import { run } from "./core-routing";
+import { PANE__COMMAND_ID } from "../../../config/definitions/pane-commands";
 
 export type SplitDirection = "right" | "down";
 

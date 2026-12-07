@@ -1,16 +1,16 @@
 import type { NativeElement } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { settings, theme } from "herdr";
-import { resizeFooterSegment } from "./footer-segment-slots.js";
-import { FOOTER_CONTROL__HOVER_ALPHA } from "../../../config/ui-settings/bottom-footer-segments-layout.js";
+import { resizeFooterSegment } from "./footer-segment-slots";
+import { FOOTER_CONTROL__HOVER_ALPHA } from "../../../config/ui-settings/bottom-footer-segments-layout";
 import {
   BOTTOM_BAR__LEFT_REGION,
   BOTTOM_BAR__RIGHT_EDGE_PADDING_PX,
   BOTTOM_BAR__RIGHT_REGION,
-} from "../../../config/layouts/bottom-bar-regions.js";
-import { find, layoutTree } from "../header/header-layout.js";
-import { BOTTOM_STATUS_BAR__SEGMENT_FIT_ID_PREFIX } from "../../../config/definitions/ui-ids/bottom-status-bar-ids.js";
-import { fadeColor, themeColor } from "../../runtime/theme-color.js";
+} from "../../../config/layouts/bottom-bar-regions";
+import { find, layoutTree } from "../header/header-layout";
+import { BOTTOM_STATUS_BAR__SEGMENT_FIT_ID_PREFIX } from "../../../config/definitions/ui-ids/bottom-status-bar-ids";
+import { fadeColor, themeColor } from "../../runtime/theme-color";
 
 export class FooterSegmentFit {
   private width: number | undefined;

@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../../../../", import.meta.url));
@@ -67,8 +67,23 @@ function checkImports(
   report: ContractReport,
 ): void {
   for (const [, specifiers, source] of text.matchAll(importedIds)) {
-    const targetRel = resolve(root, path, "..", source.replace(/\.js$/, ".ts")).slice(root.length);
-    const targetText = files.get(targetRel);
+    const base = source.startsWith("@/")
+      ? resolve(root, "src", source.slice(2))
+      : resolve(root, path, "..", source);
+    const moduleBase = base.replace(/\.js$/, "");
+    const targetPaths = /\.tsx?$/.test(moduleBase)
+      ? [moduleBase]
+      : [`${moduleBase}.ts`, `${moduleBase}.tsx`];
+    const targetRel = targetPaths
+      .map((target) =>
+        target
+          .slice(root.length)
+          .replace(/^[/\\]/, "")
+          .split(sep)
+          .join("/"),
+      )
+      .find((target) => files.has(target));
+    const targetText = targetRel === undefined ? undefined : files.get(targetRel);
     if (targetText === undefined) {
       report.errors.push(`${path}: unresolved UI ID module ${source}`);
       continue;

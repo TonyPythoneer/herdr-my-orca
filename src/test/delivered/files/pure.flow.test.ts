@@ -1,12 +1,12 @@
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { mutateFile } from "../../../apis/system/files/file-mutation.js";
-import { deleteTarget } from "../../../apis/system/files/delete-target.js";
+import { mutateFile } from "../../../apis/system/files/file-mutation";
+import { deleteTarget } from "../../../apis/system/files/delete-target";
 import {
   resolveTreeKey,
   parentIndex,
-} from "../../../ui/regions/right-sidebar/file-explorer/tree-nav.js";
-import { canEditPath, writeEditorFile } from "../../../apis/system/files/editor-path.js";
+} from "../../../ui/regions/right-sidebar/file-explorer/tree-nav";
+import { canEditPath, writeEditorFile } from "../../../apis/system/files/editor-path";
 
 const SCRIPT = "<script>";
 

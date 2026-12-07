@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import extension from "../../../apis/agents/pi-provider.js";
+import extension from "../../../apis/agents/pi-provider";
 
 const baseEnvironment = {
   HERDR_PI_BASE_URL: "https://models.example/v1",

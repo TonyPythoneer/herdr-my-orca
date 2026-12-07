@@ -1,20 +1,22 @@
-import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
+import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
 import { exec, machines, setShared, shared, spaces } from "herdr";
-import { run } from "../../apis/native/herdr/core-routing.js";
-import { FILES__LIST_ENTRIES_PER_FOLDER_COUNT } from "../../config/system-settings/files-policy.js";
+import { run } from "@/apis/native/herdr/core-routing";
+import { FILES__LIST_ENTRIES_PER_FOLDER_COUNT } from "@/config/system-settings/files-policy";
 import {
   PROJECTS__NESTED_REPO_GIT_PROBE_TIMEOUT_MS,
   PROJECTS__NESTED_REPO_SCAN_MAX_DEPTH_COUNT,
   PROJECTS__NESTED_REPO_SCAN_MAX_REPOS_COUNT,
   PROJECTS__NESTED_REPO_SCAN_TIMEOUT_MS,
-} from "../../config/system-settings/projects-policy.js";
-import { listDirectories, type FileEntry } from "../../apis/system/files/directory-listing.js";
+} from "@/config/system-settings/projects-policy";
+import { listDirectories, type FileEntry } from "@/apis/system/files/directory-listing";
 import {
   initializeSharedProjectCatalog,
   readProjectGitScope,
   readUserProjects,
   registerUserProjects,
-} from "../../stores/workspace/project-catalog.js";
+} from "@/stores/workspace/project-catalog";
+import { BUILD_PROFILE } from "@/observability/profile";
+import { observeStoreAction } from "@/observability/recorder";
 
 export type Options = {
   groupBy: string;
@@ -72,10 +74,15 @@ export function readOptions(): Options {
 }
 
 export function writeOptions(patch: Partial<Options>): Options {
-  const next = { ...readOptions(), ...patch };
-  localStorage.setItem(OPTIONS_KEY, JSON.stringify(next));
-  setShared(OPTIONS_KEY, next);
-  return next;
+  const write = () => {
+    const next = { ...readOptions(), ...patch };
+    localStorage.setItem(OPTIONS_KEY, JSON.stringify(next));
+    setShared(OPTIONS_KEY, next);
+    return next;
+  };
+  return BUILD_PROFILE === "production"
+    ? write()
+    : observeStoreAction("src/stores/workspace/options.ts#writeOptions", write);
 }
 
 export function migrateLegacyProjectsShared(): void {

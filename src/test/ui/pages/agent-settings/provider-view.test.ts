@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { afterEach, test, vi } from "vite-plus/test";
-import type { AgentSettingsViewOwner } from "../../../../ui/pages/agent-settings/agent-settings-types.js";
-import { providersPageView } from "../../../../ui/pages/agent-settings/provider-view.js";
-import { AGENT_SETTINGS__BACK_TO_TERMINALS_BUTTON_ID } from "../../../../config/definitions/ui-ids/agent-settings-ids.js";
+import type { AgentSettingsViewOwner } from "../../../../ui/pages/agent-settings/agent-settings-types";
+import { providersPageView } from "../../../../ui/pages/agent-settings/provider-view";
+import { AGENT_SETTINGS__BACK_TO_TERMINALS_BUTTON_ID } from "../../../../config/definitions/ui-ids/agent-settings-ids";
 import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
-} from "../../../support/agent-config-runtime.js";
-import { recordedElement } from "../../../stubs/gpui-recording.js";
-import { duplicateRecordedIds } from "../../components/recorded-ids.js";
+} from "../../../support/agent-config-runtime";
+import { recordedElement } from "../../../stubs/gpui-recording";
+import { duplicateRecordedIds } from "../../components/recorded-ids";
 
 vi.mock("../../../stubs/gpui-kit.ts", () => ({
   div: () => recordedElement("div"),

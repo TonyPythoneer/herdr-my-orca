@@ -3,14 +3,14 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { buildManifest } from "./write-manifest.ts";
+import { buildManifest } from "./write-manifest";
 
 const COMMIT = "c".repeat(40);
 const versions = {
   node: "v24.23.0",
   vite_plus: "1.8.0",
   pnpm: "pnpm@12.25.1",
-  herdr_app: "0.1.18",
+  herdr_app: "0.1.20",
 };
 
 describe("buildManifest", () => {

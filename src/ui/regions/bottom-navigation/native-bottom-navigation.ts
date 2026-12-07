@@ -1,28 +1,28 @@
 import {
   PRODUCT_ASSET_PREFIX__ASSETS,
   PRODUCT_ASSET_PREFIX__BOTTOM_NAVIGATION,
-} from "../../../config/definitions/product-assets.js";
-import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands.js";
+} from "../../../config/definitions/product-assets";
+import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands";
 import { div, svg, type AsyncContext, type Color, type NativeElement } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { theme, layout, spaces, closeOverlay, props, setShared, shared, checking } from "herdr";
-import { run, openOverlay } from "../../../apis/native/herdr/core-routing.js";
+import { run, openOverlay } from "../../../apis/native/herdr/core-routing";
 import {
   USAGE_STATS__OVERLAY_KEY,
   USAGE_STATS__ROUTE,
-} from "../../../config/definitions/usage-stats-storage.js";
+} from "../../../config/definitions/usage-stats-storage";
 import {
   USAGE_STATS__DIALOG_HEIGHT_SHARE,
   USAGE_STATS__DIALOG_WIDTH_SHARE,
-} from "../../../config/ui-settings/usage-stats-layout.js";
-import { UsageStatsDialog } from "./usage-stats-dialog.js";
-import { refreshUsage } from "./usage-stats-refresh.js";
-import { startTaskRunner } from "./scheduler.js";
-import { settingsReturnPage } from "../../pages/agent-settings/agent-settings-route.js";
-import { HoverTooltipArrow, hoverTooltip } from "../../components/hover-tooltip.js";
-import { IconButton } from "../../components/icon-button.js";
-import { themeColor } from "../../runtime/theme-color.js";
-import { FooterSegmentFit } from "../bottom-status-bar/footer-segment-fit.js";
+} from "../../../config/ui-settings/usage-stats-layout";
+import { UsageStatsDialog } from "./usage-stats-dialog";
+import { refreshUsage } from "./usage-stats-refresh";
+import { startTaskRunner } from "./scheduler";
+import { settingsReturnPage } from "../../pages/agent-settings/agent-settings-route";
+import { HoverTooltipArrow, hoverTooltip } from "../../components/hover-tooltip";
+import { IconButton } from "../../components/icon-button";
+import { themeColor } from "../../runtime/theme-color";
+import { FooterSegmentFit } from "../bottom-status-bar/footer-segment-fit";
 import {
   BOTTOM_NAVIGATION__AGENTS_BUTTON_ID,
   BOTTOM_NAVIGATION__AGENTS_TOOLTIP_ID,
@@ -34,14 +34,14 @@ import {
   BOTTOM_NAVIGATION__STATS_TOOLTIP_ID,
   BOTTOM_NAVIGATION__TASKS_BUTTON_ID,
   BOTTOM_NAVIGATION__TASKS_TOOLTIP_ID,
-} from "../../../config/definitions/ui-ids/bottom-navigation-ids.js";
+} from "../../../config/definitions/ui-ids/bottom-navigation-ids";
 import {
   LAYOUT__BOTTOM_NAVIGATION_ID,
   LAYOUT__AGENT_SETTINGS_PAGE_ID,
   LAYOUT__MAIN_CONTENT_ID,
   LAYOUT__MODEL_PROVIDERS_PAGE_ID,
   LAYOUT__TASKS_PAGE_ID,
-} from "../../../config/definitions/layout-ids.js";
+} from "../../../config/definitions/layout-ids";
 import {
   BOTTOM_NAVIGATION__BUTTON_PX,
   BOTTOM_NAVIGATION__DIVIDER_PX,
@@ -49,9 +49,9 @@ import {
   BOTTOM_NAVIGATION__RADIUS_PX,
   BOTTOM_NAVIGATION__SPACE_PX,
   BOTTOM_NAVIGATION__TEXT_PX,
-} from "../../../config/ui-settings/bottom-navigation-layout.js";
-import { MOD__BOTTOM_NAVIGATION_ID, MOD__HEADER_ID } from "../../../config/definitions/mod-ids.js";
-import type { LayoutNode } from "../../../models/layout.js";
+} from "../../../config/ui-settings/bottom-navigation-layout";
+import { MOD__BOTTOM_NAVIGATION_ID, MOD__HEADER_ID } from "../../../config/definitions/mod-ids";
+import type { LayoutNode } from "../../../models/layout";
 
 type BottomNavigationTheme = {
   surface: Color;

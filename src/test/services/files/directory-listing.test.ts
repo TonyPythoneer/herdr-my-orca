@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, it } from "vite-plus/test";
-import { listDirectories } from "../../../apis/system/files/directory-listing.ts";
+import { listDirectories } from "../../../apis/system/files/directory-listing";
 
 type Host = typeof globalThis & {
   __herdrExec?: (

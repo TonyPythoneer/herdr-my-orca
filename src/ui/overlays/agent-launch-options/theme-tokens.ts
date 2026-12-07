@@ -3,8 +3,8 @@ import { settings, theme } from "herdr";
 import {
   AGENT_LAUNCH_OPTIONS__DANGER_COLOR_DARK,
   AGENT_LAUNCH_OPTIONS__DANGER_COLOR_LIGHT,
-} from "../../../config/ui-settings/agent-launch-options.js";
-import { themeColor } from "../../runtime/theme-color.js";
+} from "../../../config/ui-settings/agent-launch-options";
+import { themeColor } from "../../runtime/theme-color";
 
 export type ThemeTokens = Record<string, Color> & { accent: Color; surface: Color; hover: Color };
 

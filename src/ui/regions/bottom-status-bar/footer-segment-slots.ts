@@ -1,5 +1,5 @@
-import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands.js";
-import { run } from "../../../apis/native/herdr/core-routing.js";
+import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands";
+import { run } from "../../../apis/native/herdr/core-routing";
 
 export function hideFooterSegment(slotId: string): void {
   run(HERDR__COMMAND_ID.layoutHide, { id: slotId });

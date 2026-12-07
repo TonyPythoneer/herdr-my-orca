@@ -1,5 +1,5 @@
-import { PRODUCT_ASSET__CHEVRON_LEFT_AGENT_SETTINGS_SVG } from "../../../config/definitions/product-assets.js";
-import { AGENT_SETTINGS__BACK_TO_TERMINALS_BUTTON_ID } from "../../../config/definitions/ui-ids/agent-settings-ids.js";
+import { PRODUCT_ASSET__CHEVRON_LEFT_AGENT_SETTINGS_SVG } from "../../../config/definitions/product-assets";
+import { AGENT_SETTINGS__BACK_TO_TERMINALS_BUTTON_ID } from "../../../config/definitions/ui-ids/agent-settings-ids";
 import { div, svg, type Color, type NativeElement } from "gpui-kit";
 import { h_flex, v_flex, type ColorTokens } from "gpui-base";
 import { settings } from "herdr";
@@ -26,14 +26,14 @@ import {
   AGENT_SETTINGS__SECTION_GAP_PX,
   AGENT_SETTINGS__SECTION_NOTE_TEXT_SIZE_PX,
   AGENT_SETTINGS__SECTION_TITLE_TEXT_SIZE_PX,
-} from "../../../config/ui-settings/agent-settings/agent-settings-parts-layout.js";
-import { themeColor } from "../../runtime/theme-color.js";
-import { AGENT_SETTINGS__LIST_HEADER_HEIGHT_PX } from "../../../config/ui-settings/agent-settings/agent-settings-page-layout.js";
+} from "../../../config/ui-settings/agent-settings/agent-settings-parts-layout";
+import { themeColor } from "../../runtime/theme-color";
+import { AGENT_SETTINGS__LIST_HEADER_HEIGHT_PX } from "../../../config/ui-settings/agent-settings/agent-settings-page-layout";
 import {
   PERMISSION_SHORT_LABELS,
   type StoredPermission,
-} from "../../../services/agent/permissions.js";
-import { IconButton } from "../../components/icon-button.js";
+} from "../../../services/agent/permissions";
+import { IconButton } from "../../components/icon-button";
 
 export type PartsTheme = Pick<
   ColorTokens,

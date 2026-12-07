@@ -1,12 +1,12 @@
-import { APP_NAME } from "../../../config/definitions/app.js";
-import { PRODUCT_ASSET_PREFIX__ASSETS } from "../../../config/definitions/product-assets.js";
+import { APP_NAME } from "../../../config/definitions/app";
+import { PRODUCT_ASSET_PREFIX__ASSETS } from "../../../config/definitions/product-assets";
 import { div, svg } from "gpui-kit";
 import { v_flex } from "gpui-base";
 import { theme, props } from "herdr";
-import { RIGHT_SIDEBAR_PLACEHOLDERS__GAP_ID_PREFIX } from "../../../config/definitions/ui-ids/right-sidebar-placeholders-ids.js";
-import { rightSidebarFrame } from "./right-sidebar-motion.js";
-import { themeColor } from "../../runtime/theme-color.js";
-import { RIGHT_SIDEBAR_PLACEHOLDERS__TEXT_SIZE_PX } from "../../../config/ui-settings/right-sidebar-placeholders-layout.js";
+import { RIGHT_SIDEBAR_PLACEHOLDERS__GAP_ID_PREFIX } from "../../../config/definitions/ui-ids/right-sidebar-placeholders-ids";
+import { rightSidebarFrame } from "./right-sidebar-motion";
+import { themeColor } from "../../runtime/theme-color";
+import { RIGHT_SIDEBAR_PLACEHOLDERS__TEXT_SIZE_PX } from "../../../config/ui-settings/right-sidebar-placeholders-layout";
 
 const ASSET_DIR = PRODUCT_ASSET_PREFIX__ASSETS;
 const DEFAULT_TAB = "checks";

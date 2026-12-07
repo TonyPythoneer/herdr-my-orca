@@ -1,12 +1,12 @@
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import type { AsyncContext, Context } from "../../../stubs/gpui-kit.ts";
-import { asRecorder, cleanse, handlers, plain, type HandlerRecord, type Rec } from "./recording.js";
+import type { AsyncContext, Context } from "../../../stubs/gpui-kit";
+import { asRecorder, cleanse, handlers, plain, type HandlerRecord, type Rec } from "./recording";
 import {
   buildAgentSessionForkPrompt,
   buildAgentSessionContinuationPrompt,
-} from "../../../../apis/agents/transcript.js";
-import HandoffDialog from "../../../../ui/overlays/agent-handoff/native-agent-handoff.ts";
+} from "../../../../apis/agents/transcript";
+import HandoffDialog from "../../../../ui/overlays/agent-handoff/native-agent-handoff";
 
 type InventoryAgent = { key: string; name: string; run: string[]; installed: boolean };
 type Options = {
@@ -63,11 +63,11 @@ function harness(): Harness {
 }
 
 vi.mock("../../../stubs/gpui-kit.ts", async () => {
-  const { element } = await import("./recording.js");
+  const { element } = await import("./recording");
   return { View: class View {}, div: element("div"), svg: element("svg") };
 });
 vi.mock("../../../stubs/gpui-base.ts", async () => {
-  const { element } = await import("./recording.js");
+  const { element } = await import("./recording");
   return {
     v_flex: element("v_flex"),
     h_flex: element("h_flex"),
@@ -75,7 +75,7 @@ vi.mock("../../../stubs/gpui-base.ts", async () => {
   };
 });
 vi.mock("../../../stubs/herdr.ts", async () => {
-  const { theme } = await import("./recording.js");
+  const { theme } = await import("./recording");
   return {
     run: (name: string, args?: Record<string, unknown>) => harness().run(name, args),
     props: () => harness().props(),

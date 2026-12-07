@@ -1,7 +1,7 @@
 import { appHome, exec, readTextFile, writeTextFile } from "herdr";
-import { buildArgv, type AgentSpec } from "../../services/agent/agent-launch.js";
-import { resolveLaunchProvider } from "../../services/agent/agent-configuration.js";
-import { resolveSelectedExpansions } from "../../services/agent/option-expansions.js";
+import { buildArgv, type AgentSpec } from "../../services/agent/agent-launch";
+import { resolveLaunchProvider } from "../../services/agent/agent-configuration";
+import { resolveSelectedExpansions } from "../../services/agent/option-expansions";
 import {
   LAUNCH_KEY_DIR,
   launchArgv,
@@ -13,9 +13,9 @@ import {
   supportsCodingModel,
   type LaunchKeyServices,
   type Provider,
-} from "../../apis/agents/codex-provider.js";
-import { prepareLiteLLMRoute, type PreparedLiteLLMRoute } from "../../apis/providers/litellm.js";
-import { PI_PROVIDER_SCRIPT } from "../../config/definitions/agent-launch-storage.js";
+} from "../../apis/agents/codex-provider";
+import { prepareLiteLLMRoute, type PreparedLiteLLMRoute } from "../../apis/providers/litellm";
+import { PI_PROVIDER_SCRIPT } from "../../config/definitions/agent-launch-storage";
 
 export type GatewayRoute = {
   direct?: boolean;

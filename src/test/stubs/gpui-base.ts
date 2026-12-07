@@ -5,9 +5,9 @@ type InputEventName = "change" | "submit" | "focus" | "blur" | "paste_other";
 const callsByElement = new WeakMap<object, Call[]>();
 
 export const callsOf = (value: object): Call[] => callsByElement.get(value) ?? [];
-import { agentConfigRuntime } from "../support/agent-config-runtime.js";
-import { recordedElement } from "./gpui-recording.js";
-import { element } from "./gpui-kit.js";
+import { agentConfigRuntime } from "../support/agent-config-runtime";
+import { recordedElement } from "./gpui-recording";
+import { element } from "./gpui-kit";
 
 function builder(name: string, ...args: unknown[]): Builder {
   if (agentConfigRuntime()) return recordedElement(name, ...args) as unknown as Builder;

@@ -1,7 +1,7 @@
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
-import type { PaneInfo } from "../../stubs/herdr.ts";
-import { selectTabPanes } from "../../../services/tabs/tab-panes.js";
+import type { PaneInfo } from "../../stubs/herdr";
+import { selectTabPanes } from "../../../services/tabs/tab-panes";
 
 const PROGRAM = {
   key: "",

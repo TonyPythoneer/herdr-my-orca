@@ -1,29 +1,29 @@
 import { div, svg, type Color, type NativeElement, type Point } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { closeOverlay, setShared, shared, theme } from "herdr";
-import { openOverlay } from "../../../apis/native/herdr/core-routing.js";
-import { PROVIDER_ORDER } from "../../../config/definitions/status-bar-provider-logo-icons.js";
+import { openOverlay } from "../../../apis/native/herdr/core-routing";
+import { PROVIDER_ORDER } from "../../../config/definitions/status-bar-provider-logo-icons";
 import {
   BOTTOM_STATUS_BAR__SEGMENT_VISIBILITY_KEY,
   BOTTOM_STATUS_BAR__USAGE_VISIBILITY_KEY,
   type BottomStatusBarSegmentVisibility,
   type BottomStatusBarUsageVisibility,
-} from "../../../config/definitions/bottom-status-bar-state.js";
-import { MOD__BOTTOM_STATUS_BAR_ID } from "../../../config/definitions/mod-ids.js";
+} from "../../../config/definitions/bottom-status-bar-state";
+import { MOD__BOTTOM_STATUS_BAR_ID } from "../../../config/definitions/mod-ids";
 import {
   BOTTOM_STATUS_BAR__SEGMENT_VISIBILITY_TOGGLE_ID_PREFIX,
   BOTTOM_STATUS_BAR__USAGE_VISIBILITY_TOGGLE_ID_PREFIX,
   BOTTOM_STATUS_BAR__VISIBILITY_MENU_ID,
-} from "../../../config/definitions/ui-ids/bottom-status-bar-ids.js";
-import { footerPopoverPosition } from "./footer-popover-placement.js";
+} from "../../../config/definitions/ui-ids/bottom-status-bar-ids";
+import { footerPopoverPosition } from "./footer-popover-placement";
 import {
   PRODUCT_ASSET__BOTTOM_BAR_ACTIVITY_SVG,
   PRODUCT_ASSET__BOTTOM_BAR_PLUG_SVG,
-} from "../../../config/definitions/product-assets.js";
-import * as UI from "../../../config/ui-settings/bottom-status-bar-layout.js";
-import { usageProviderLabel } from "../../../services/usage/usage-sources.js";
-import { providerLogoIcon } from "./usage-meter.js";
-import { themeColor } from "../../runtime/theme-color.js";
+} from "../../../config/definitions/product-assets";
+import * as UI from "../../../config/ui-settings/bottom-status-bar-layout";
+import { usageProviderLabel } from "../../../services/usage/usage-sources";
+import { providerLogoIcon } from "./usage-meter";
+import { themeColor } from "../../runtime/theme-color";
 
 declare const window: { viewport_size(): { width: number; height: number } };
 

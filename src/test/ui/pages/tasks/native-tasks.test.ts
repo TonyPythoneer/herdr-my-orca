@@ -4,16 +4,16 @@ import {
   agentConfigRuntime,
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
-} from "../../../support/agent-config-runtime.js";
-import Tasks from "../../../../ui/pages/tasks/native-tasks.js";
-import { duplicateRecordedIds } from "../../components/recorded-ids.js";
-import { SHARED, type Task } from "../../../../services/tasks/tasks.js";
+} from "../../../support/agent-config-runtime";
+import Tasks from "../../../../ui/pages/tasks/native-tasks";
+import { duplicateRecordedIds } from "../../components/recorded-ids";
+import { SHARED, type Task } from "../../../../services/tasks/tasks";
 import {
   TASKS__DELETE_TASK_BUTTON_ID_PREFIX,
   TASKS__RUN_TASK_BUTTON_ID_PREFIX,
   TASKS__TASK_ITEM_ID_PREFIX,
   TASKS__TOGGLE_TASK_ENABLED_SWITCH_ID_PREFIX,
-} from "../../../../config/definitions/ui-ids/tasks-ids.js";
+} from "../../../../config/definitions/ui-ids/tasks-ids";
 
 const herdr = vi.hoisted(() => ({
   store: new Map<string, unknown>(),

@@ -6,19 +6,19 @@ import {
   PRODUCT_ASSET__LOADER_CIRCLE_SVG,
   PRODUCT_ASSET__PLUS_FLOAT_WORKSPACE_SVG,
   PRODUCT_ASSET__TRASH_SVG,
-} from "../../../config/definitions/product-assets.js";
+} from "../../../config/definitions/product-assets";
 // Modified for herdr-orca; see LICENSE and NOTICE.
 
-import { SIDEBAR_PROJECTS__SHARED_ASSET_PATHS } from "../../../config/definitions/sidebar-projects-assets.js";
-import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands.js";
+import { SIDEBAR_PROJECTS__SHARED_ASSET_PATHS } from "../../../config/definitions/sidebar-projects-assets";
+import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands";
 import {
   MOD__CONTEXT_MENU_ID,
   MOD__SIDEBAR_PROJECTS_ID,
-} from "../../../config/definitions/mod-ids.js";
+} from "../../../config/definitions/mod-ids";
 import {
   LAYOUT__MAIN_CONTENT_ID,
   LAYOUT__TERMINAL_PAGE_ID,
-} from "../../../config/definitions/layout-ids.js";
+} from "../../../config/definitions/layout-ids";
 import {
   SIDEBAR_PROJECTS__ACTIVITY_AGE_REFRESH_INTERVAL_MS,
   SIDEBAR_PROJECTS__MAX_RETAINED_OPERATIONS_COUNT,
@@ -26,7 +26,7 @@ import {
   SIDEBAR_PROJECTS__SAVED_CHECK_INTERVAL_MS,
   SIDEBAR_PROJECTS__STALE_CHECK_TTL_MS,
   SIDEBAR_PROJECTS__WORKSPACE_REFRESH_INTERVAL_MS,
-} from "../../../config/system-settings/sidebar-projects-policy.js";
+} from "../../../config/system-settings/sidebar-projects-policy";
 import {
   // Derived from Herdr App's defaults/mods/spaces/main.js (Apache-2.0, Copyright Herdr App authors).
   View,
@@ -57,10 +57,10 @@ import {
   type AgentInfo,
   type SpaceInfo,
 } from "herdr";
-import { run, openOverlay, nextCommand } from "../../../apis/native/herdr/core-routing.js";
-import { tint } from "../../../models/project.js";
-import { ensureAvatar, avatarFile } from "../../../services/workspace/project-avatar.js";
-import { repositoryLogoIcon } from "./repository-logo-icon.js";
+import { run, openOverlay, nextCommand } from "../../../apis/native/herdr/core-routing";
+import { tint } from "../../../models/project";
+import { ensureAvatar, avatarFile } from "../../../services/workspace/project-avatar";
+import { repositoryLogoIcon } from "./repository-logo-icon";
 import {
   isFolderMissing,
   listPullRequests,
@@ -70,19 +70,11 @@ import {
   readGitInfo,
   reviewFromPullRequests,
   readPullRequestChecks,
-} from "../../../services/workspace/git-identity.js";
+} from "../../../services/workspace/git-identity";
 
-import { getProjectGroupHeaderPaddingLeft } from "./indentation.js";
-import { tip, tipIcon } from "./tip.js";
-import {
-  stopsInit,
-  stop,
-  focusRoot,
-  enter,
-  within,
-  focusedStopId,
-  type FocusState,
-} from "./focus.js";
+import { getProjectGroupHeaderPaddingLeft } from "./indentation";
+import { tip, tipIcon } from "./tip";
+import { stopsInit, stop, focusRoot, enter, within, focusedStopId, type FocusState } from "./focus";
 import {
   parseWorktreeList,
   place,
@@ -102,27 +94,27 @@ import {
   type PlanRow,
   type Workspace,
   type RowDescriptor,
-} from "../../../services/worktrees/worktree-plan.js";
-import { discoveredWorktreesNotice } from "./discovered-worktrees-notice.js";
+} from "../../../services/worktrees/worktree-plan";
+import { discoveredWorktreesNotice } from "./discovered-worktrees-notice";
 import {
   discoveredVisibility,
   setDiscoveredVisibility,
-} from "../../../stores/workspace/discovered-visibility.js";
-import { lastScannedPorts } from "../../../services/workspace/ports.js";
+} from "../../../stores/workspace/discovered-visibility";
+import { lastScannedPorts } from "../../../services/workspace/ports";
 import {
   WORKSPACE_CARD__LIST_HORIZONTAL_PADDING_PX,
   WORKSPACE_CARD__PROJECT_HEADER_HEIGHT_PX,
   WORKSPACE_CARD__PROJECT_HEADER_GAP_PX,
   WORKSPACE_CARD__PROJECT_HEADER_LOGO_SIZE_PX,
-} from "../../../config/ui-settings/left-sidebar-workspace-card.js";
-import { workspaceCard } from "./workspace-card.js";
-import { agentSettingsOpen, agentListOwner, leftSidebarAgentList } from "./agent-list-host.js";
-import { AGENT_STATUS, AGENT_STATUS_RANK } from "../../../config/definitions/agent-status.js";
+} from "../../../config/ui-settings/left-sidebar-workspace-card";
+import { workspaceCard } from "./workspace-card";
+import { agentSettingsOpen, agentListOwner, leftSidebarAgentList } from "./agent-list-host";
+import { AGENT_STATUS, AGENT_STATUS_RANK } from "../../../config/definitions/agent-status";
 import {
   SIDEBAR_PROJECTS_ACTIVITY_KEY,
   SIDEBAR_PROJECTS_SECTION_COLLAPSED_KEY,
   readSavedProjectFolders,
-} from "../../../stores/workspace/options.js";
+} from "../../../stores/workspace/options";
 import {
   initializeSharedProjectCatalog,
   projectRuntimeSnapshot,
@@ -131,9 +123,9 @@ import {
   sameProjectFolder,
   type ProjectRuntimeSnapshot,
   type UserProject,
-} from "../../../stores/workspace/project-catalog.js";
-import { PROJECTS__GIT_SCOPE_KEY } from "../../../config/system-settings/projects-policy.js";
-import { stored, workspaceOptions } from "../../../stores/workspace/persistence.js";
+} from "../../../stores/workspace/project-catalog";
+import { PROJECTS__GIT_SCOPE_KEY } from "../../../config/system-settings/projects-policy";
+import { stored, workspaceOptions } from "../../../stores/workspace/persistence";
 import {
   loadReviewCache,
   reviewKey,
@@ -142,10 +134,10 @@ import {
   MAX_INFLIGHT_PR_LOOKUPS,
   BRANCH_PR_LOOKUP_PAGE_SIZE,
   type ReviewCache,
-} from "../../../stores/workspace/review-store.js";
-import type { AgentListOwner } from "./agent-list-view.js";
-import { fadeColor, themeColor } from "../../runtime/theme-color.js";
-import { SIDEBAR_PROJECTS__CONTROL_HOVER_ALPHA } from "../../../config/ui-settings/sidebar-projects-layout.js";
+} from "../../../stores/workspace/review-store";
+import type { AgentListOwner } from "./agent-list-view";
+import { fadeColor, themeColor } from "../../runtime/theme-color";
+import { SIDEBAR_PROJECTS__CONTROL_HOVER_ALPHA } from "../../../config/ui-settings/sidebar-projects-layout";
 import type {
   Review,
   SidebarCardOwner,
@@ -153,7 +145,7 @@ import type {
   SidebarRowData,
   SidebarStatusSnapshot,
   SidebarTheme,
-} from "./sidebar-projects-types.js";
+} from "./sidebar-projects-types";
 import {
   SIDEBAR_PROJECTS__MACHINE_ADD_ID_PREFIX,
   SIDEBAR_PROJECTS__MACHINE_CONNECT_ID_PREFIX,
@@ -168,8 +160,8 @@ import {
   SIDEBAR_PROJECTS__WORKSPACE_GROUP_COLLAPSE_ID_PREFIX,
   SIDEBAR_PROJECTS__WORKSPACE_GROUP_MENU_ID_PREFIX,
   SIDEBAR_PROJECTS__WORKSPACE_LIST_ID,
-} from "../../../config/definitions/ui-ids/sidebar-projects-ids.js";
-import { SIDEBAR_ANIMATION__CONTENT_TRANSLATE_X_PX } from "../../../config/ui-settings/sidebar-animation.js";
+} from "../../../config/definitions/ui-ids/sidebar-projects-ids";
+import { SIDEBAR_ANIMATION__CONTENT_TRANSLATE_X_PX } from "../../../config/ui-settings/sidebar-animation";
 
 type RetainedData = SidebarRowData;
 type RetainedRow = SidebarHeldRow;

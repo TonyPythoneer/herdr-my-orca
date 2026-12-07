@@ -50,12 +50,8 @@ vi.mock("../../stubs/herdr.ts", async () => {
   };
 });
 
-import {
-  readUsageCache,
-  scanUsage,
-  USAGE_STATS_PATH,
-} from "../../../apis/system/usage-stats-scan.js";
-import { summarizeUsage } from "../../../models/usage-stats.js";
+import { readUsageCache, scanUsage, USAGE_STATS_PATH } from "../../../apis/system/usage-stats-scan";
+import { summarizeUsage } from "../../../models/usage-stats";
 
 const at = new Date(Date.now() - 2 * 3_600_000).toISOString();
 const record = (session: string, id: string, output: number): string =>

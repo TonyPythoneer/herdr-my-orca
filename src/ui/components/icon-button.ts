@@ -7,12 +7,12 @@ import {
   type NativeElement,
 } from "gpui-kit";
 import { Button, type ColorTokens } from "gpui-base";
-import { themeColor } from "../runtime/theme-color.js";
+import { themeColor } from "../runtime/theme-color";
 import {
   ICON_BUTTON__HOVER_ENABLED,
   ICON_BUTTON__RADIUS_PX,
   ICON_BUTTON__SIZE_PX,
-} from "../../config/ui-settings/primitives/icon-button-geometry.js";
+} from "../../config/ui-settings/primitives/icon-button-geometry";
 
 export type IconButtonTheme = Pick<ColorTokens, "muted" | "foreground" | "background"> & {
   hover: Color;

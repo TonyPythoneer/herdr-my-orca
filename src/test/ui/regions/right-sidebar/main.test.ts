@@ -1,11 +1,11 @@
-import { APP_NAME } from "../../../../config/definitions/app.js";
-import { APP_PREFIX } from "../../../../config/definitions/app.js";
+import { APP_NAME } from "../../../../config/definitions/app";
+import { APP_PREFIX } from "../../../../config/definitions/app";
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
-import RightSidebarHeader from "../../../../ui/regions/right-sidebar/native-right-sidebar-header.ts";
-import { duplicateRecordedIds } from "../../components/recorded-ids.js";
-import { VIEW_REVEALS } from "../../../../ui/regions/right-sidebar/right-sidebar-tool-views.ts";
-import { staticConfigFiles } from "../../../../vite-plus/tasks/deploy/static-config.js";
+import RightSidebarHeader from "../../../../ui/regions/right-sidebar/native-right-sidebar-header";
+import { duplicateRecordedIds } from "../../components/recorded-ids";
+import { VIEW_REVEALS } from "../../../../ui/regions/right-sidebar/right-sidebar-tool-views";
+import { staticConfigFiles } from "../../../../vite-plus/tasks/deploy/static-config";
 
 type RecordedNode = { n: string; a: unknown[]; c: [string, unknown][] };
 type Spawn = (cx: { notify: () => void }) => unknown;

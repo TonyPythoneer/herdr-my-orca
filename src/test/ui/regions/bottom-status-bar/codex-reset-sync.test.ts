@@ -1,20 +1,20 @@
 import {
   BOTTOM_STATUS_BAR__CODEX_RESET_SYNC_KEY,
   BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY,
-} from "../../../../config/definitions/bottom-status-bar-state.js";
+} from "../../../../config/definitions/bottom-status-bar-state";
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { isAgentEnabled, setAgentSwitches } from "../../../../stores/agent/switches.js";
+import { isAgentEnabled, setAgentSwitches } from "../../../../stores/agent/switches";
 import {
   reconcilePendingCodexReset,
   redeemAndSyncCodexUsage,
-} from "../../../../ui/regions/bottom-status-bar/codex-reset-sync.js";
+} from "../../../../ui/regions/bottom-status-bar/codex-reset-sync";
 import {
   readCodexResetJournal,
   updateCodexResetJournal,
-} from "../../../../stores/usage/codex-reset-journal.js";
-import type { CodexResetOffer } from "../../../../apis/agents/codex-usage.js";
-import type { UsageReading } from "../../../stores/usage/usage.js";
+} from "../../../../stores/usage/codex-reset-journal";
+import type { CodexResetOffer } from "../../../../apis/agents/codex-usage";
+import type { UsageReading } from "@/stores/usage/usage";
 
 const state = vi.hoisted(() => ({
   files: new Map<string, string>(),
@@ -82,7 +82,7 @@ vi.mock("../../../../apis/agents/local-usage.js", () => ({
   },
 }));
 
-import { CODEX_RESET_JOURNAL_PATH } from "../../../../stores/usage/codex-reset-journal.js";
+import { CODEX_RESET_JOURNAL_PATH } from "../../../../stores/usage/codex-reset-journal";
 
 const baseline = (): UsageReading => ({
   provider: "codex",
@@ -264,7 +264,7 @@ test("independent sync instances reuse one attempt for the same offer", async ()
   });
   state.journalReadGateRelease = releaseReads;
   await vi.resetModules();
-  const secondSync = await import("../../../../ui/regions/bottom-status-bar/codex-reset-sync.js");
+  const secondSync = await import("../../../../ui/regions/bottom-status-bar/codex-reset-sync");
   const offer: CodexResetOffer = { ...state.offer };
 
   await Promise.all([

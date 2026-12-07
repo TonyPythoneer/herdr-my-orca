@@ -1,6 +1,5 @@
-import { h_flex } from "gpui-base";
 import type { NativeElement } from "gpui-kit";
-import { nativeChildren, type NativeChild } from "../runtime/jsx.js";
+import type { NativeChild } from "../runtime/jsx";
 
 type RowProps = {
   gap?: number;
@@ -10,9 +9,17 @@ type RowProps = {
 };
 
 export function Row({ gap = 0, justify, align, children }: RowProps): NativeElement {
-  return h_flex()
-    .gap(gap)
-    .when(justify === "end", (element) => element.justify_end())
-    .when(align === "center", (element) => element.items_center())
-    .children(nativeChildren(children));
+  return (
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "row",
+        gap,
+        justifyContent: justify === "end" ? "flex-end" : undefined,
+        alignItems: align === "center" ? "center" : undefined,
+      }}
+    >
+      {children}
+    </div>
+  );
 }

@@ -1,8 +1,8 @@
 import { div, type Color, type NativeElement } from "gpui-kit";
 import { theme, layout, props, shared } from "herdr";
-import { themeColor } from "../../runtime/theme-color.js";
-import { SIDEBAR_ANIMATION__CONTENT_TRANSLATE_X_PX } from "../../../config/ui-settings/sidebar-animation.js";
-import { LAYOUT__RIGHT_SIDEBAR_ID } from "../../../config/definitions/layout-ids.js";
+import { themeColor } from "../../runtime/theme-color";
+import { SIDEBAR_ANIMATION__CONTENT_TRANSLATE_X_PX } from "../../../config/ui-settings/sidebar-animation";
+import { LAYOUT__RIGHT_SIDEBAR_ID } from "../../../config/definitions/layout-ids";
 
 type LayoutNode = {
   id?: string;

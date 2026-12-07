@@ -2,7 +2,7 @@ import { appHome, exec, home, readTextFile, writeTextFile } from "herdr";
 import {
   AGENT_CONFIGURATION_FILE,
   MODEL_GATEWAY_FILE,
-} from "../../config/definitions/agent-launch-storage.js";
+} from "../../config/definitions/agent-launch-storage";
 import {
   PROVIDER_FILE,
   parseProviderFile,
@@ -10,15 +10,15 @@ import {
   validateHost,
   writeProviderFile,
   type Provider,
-} from "../../apis/agents/codex-provider.js";
-import { errorMessage } from "./option-json.js";
+} from "../../apis/agents/codex-provider";
+import { errorMessage } from "./option-json";
 import {
   catalogEntry,
   currentCatalogModels,
   type CatalogEntry,
   type CatalogModel,
   type SettingsFile,
-} from "../../stores/provider/model-catalog.js";
+} from "../../stores/provider/model-catalog";
 
 export type SavedAgentState = Record<string, unknown> & {
   model?: string | null;

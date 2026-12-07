@@ -1,4 +1,4 @@
-import { agentConfigRuntime, type AgentConfigHandler } from "../support/agent-config-runtime.js";
+import { agentConfigRuntime, type AgentConfigHandler } from "../support/agent-config-runtime";
 
 type RecordedNode = { n: string; a: unknown[]; c: unknown[] };
 export type Builder = { __node: RecordedNode; name: string; args: unknown[] } & Record<

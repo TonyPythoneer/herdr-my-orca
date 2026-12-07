@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "vite-plus/test";
-import { NEW_TAB_MENU__MODEL_SPECS } from "../../../config/definitions/new-tab-models.js";
-import { checkModels } from "../../../stores/provider/model-cache.js";
-import { hasAgentLaunchOptions } from "../../../config/definitions/agent-catalog.js";
+import { NEW_TAB_MENU__MODEL_SPECS } from "../../../config/definitions/new-tab-models";
+import { checkModels } from "../../../stores/provider/model-cache";
+import { hasAgentLaunchOptions } from "../../../config/definitions/agent-catalog";
 
 type Exec = (command: string, args?: string[]) => Promise<{ code: number; stdout?: string }>;
 const globals = globalThis as typeof globalThis & { __herdrExec?: Exec };

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
-import { createNewTabMenuAgentCatalog } from "../../../../ui/overlays/new-tab-menu/new-tab-menu-agent-catalog.js";
+import { createNewTabMenuAgentCatalog } from "../../../../ui/overlays/new-tab-menu/new-tab-menu-agent-catalog";
 
 const host = vi.hoisted(() => ({
   requests: [] as Array<(result: { agents: { key: string }[]; failed: boolean }) => void>,

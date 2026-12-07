@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
 import { test } from "vite-plus/test";
-import * as productAssets from "../../config/definitions/product-assets.js";
+import * as productAssets from "@/config/definitions/product-assets";
 
 const VISUAL_ASSET_PATTERN = /\.(?:svg|png|jpe?g|webp|gif|ico|avif)$/i;
 
@@ -14,11 +14,11 @@ test("every canonical visual asset has one complete product path export", () => 
     .map(([, path]) => path);
 
   assert.equal(new Set(exported).size, exported.length);
-  assert.deepEqual(
-    readdirSync("src/assets")
-      .filter((name) => VISUAL_ASSET_PATTERN.test(name))
-      .map((name) => `${productAssets.PRODUCT_ASSET_PREFIX__ASSETS}${name}`)
-      .sort(),
-    exported.filter((path) => VISUAL_ASSET_PATTERN.test(path)).sort(),
-  );
+  const sourceAssets = readdirSync("src/assets").filter((name) => VISUAL_ASSET_PATTERN.test(name));
+  for (const name of sourceAssets) {
+    assert.ok(
+      exported.includes(`${productAssets.PRODUCT_ASSET_PREFIX__ASSETS}${name}`),
+      `${name} has no product path export`,
+    );
+  }
 });

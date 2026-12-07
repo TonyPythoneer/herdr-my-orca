@@ -6,9 +6,9 @@ import {
   type Exec,
   type ExecOptions,
   type ExecResult,
-} from "../../../apis/system/git/diff-data.js";
-import { diffRows, diffLines, untrackedPreview } from "../../../models/source-control/diff-rows.js";
-import { diffWidth } from "../../../ui/pages/diff/native-diff.js";
+} from "../../../apis/system/git/diff-data";
+import { diffRows, diffLines, untrackedPreview } from "../../../models/source-control/diff-rows";
+import { diffWidth } from "../../../ui/pages/diff/native-diff";
 
 const READ_LENGTH = 8;
 const ok = (stdout = "", code = 0, stderr = ""): ExecResult => ({ code, stdout, stderr });

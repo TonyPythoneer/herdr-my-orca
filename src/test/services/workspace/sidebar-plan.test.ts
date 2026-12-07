@@ -6,7 +6,7 @@ import {
   settingsStabilized,
   sidebarMotionMs,
   sidebarPlan,
-} from "../../../services/workspace/sidebar-plan.ts";
+} from "../../../services/workspace/sidebar-plan";
 
 const idle = { openPx: 200, busy: false, goal: undefined, p: 0 };
 

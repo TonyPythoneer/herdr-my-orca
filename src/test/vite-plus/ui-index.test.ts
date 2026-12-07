@@ -1,6 +1,6 @@
-import { readCoreRole } from "../../config/definitions/core-mod-roles.js";
-import { MOD__CORE_ID } from "../../config/definitions/mod-ids.js";
-import { APP_PREFIX } from "../../config/definitions/app.js";
+import { readCoreRole } from "../../config/definitions/core-mod-roles";
+import { MOD__CORE_ID } from "../../config/definitions/mod-ids";
+import { APP_PREFIX } from "../../config/definitions/app";
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -20,8 +20,8 @@ import {
   staticUiId,
   textMap,
   SHARED_CONTROLS,
-} from "../../vite-plus/tasks/discovery/ui-index.ts";
-import { cmdFind, cmdOutline, cmdWhere } from "../../vite-plus/tasks/discovery/ui.ts";
+} from "../../vite-plus/tasks/discovery/ui-index";
+import { cmdFind, cmdOutline, cmdWhere } from "../../vite-plus/tasks/discovery/ui";
 
 const ROOT = fileURLToPath(new URL("../../..", import.meta.url));
 const index = await buildIndex(ROOT);

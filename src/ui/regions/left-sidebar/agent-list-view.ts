@@ -5,11 +5,11 @@ import {
   PRODUCT_ASSET__HARD_DRIVE_SVG,
   PRODUCT_ASSET__LITELLM_FAVICON_LIGHT_32_PNG,
   PRODUCT_ASSET__SETTINGS_SVG,
-} from "../../../config/definitions/product-assets.js";
+} from "../../../config/definitions/product-assets";
 import {
   ADD_PROVIDER_SELECTION_KEY,
   PROVIDER_SELECTION_KEY_PREFIX,
-} from "../../../config/definitions/agent-settings-selection.js";
+} from "../../../config/definitions/agent-settings-selection";
 import {
   AGENT_SETTINGS__ADD_MORE_SELECTION_PROVIDER_ID,
   AGENT_SETTINGS__ADD_PROVIDER_ROW_ID,
@@ -31,7 +31,7 @@ import {
   AGENT_SETTINGS__SELECT_PROVIDER_ID_PREFIX,
   AGENT_SETTINGS__SIDEBAR_ID,
   AGENT_SETTINGS__SIDEBAR_INSTALL_AGENT_ID_PREFIX,
-} from "../../../config/definitions/ui-ids/agent-settings-ids.js";
+} from "../../../config/definitions/ui-ids/agent-settings-ids";
 import {
   div,
   svg,
@@ -43,7 +43,7 @@ import {
 } from "gpui-kit";
 import { h_flex, v_flex, Link, type ScrollHandle } from "gpui-base";
 import { appHome } from "herdr";
-import { logoIcon } from "../../components/logo-icon.js";
+import { logoIcon } from "../../components/logo-icon";
 import {
   agentListGeometry,
   agentListViewport,
@@ -52,18 +52,18 @@ import {
   type AgentListControl,
   type AgentListGeometry,
   type AgentListRow,
-} from "./agent-list.js";
-import * as SidebarUI from "../../../config/ui-settings/agent-settings/sidebar.js";
-import { hoverHighlight } from "../../components/selection-ui.js";
-import { ToggleSwitch } from "../../components/switch/toggle-switch.js";
-import { TOGGLE_SWITCH__WIDTH_PX } from "../../../config/ui-settings/primitives/toggle-switch-geometry.js";
+} from "./agent-list";
+import * as SidebarUI from "../../../config/ui-settings/agent-settings/sidebar";
+import { hoverHighlight } from "../../components/selection-ui";
+import { ToggleSwitch } from "../../components/switch/toggle-switch";
+import { TOGGLE_SWITCH__WIDTH_PX } from "../../../config/ui-settings/primitives/toggle-switch-geometry";
 import {
   applyAgentListOrder,
   dragSlot,
   moveInOrder,
   persistAgentListOrder,
   readAgentListOrder,
-} from "../../../stores/agent/sidebar-order.js";
+} from "../../../stores/agent/sidebar-order";
 
 export type AgentListTheme = {
   accent: Color;

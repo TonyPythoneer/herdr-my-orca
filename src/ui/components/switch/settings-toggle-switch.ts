@@ -6,7 +6,7 @@ import {
   SETTINGS_TOGGLE_SWITCH__PADDING_PX,
   SETTINGS_TOGGLE_SWITCH__WIDTH_PX,
   SETTINGS_TOGGLE_SWITCH_THUMB__SIZE_PX,
-} from "../../../config/ui-settings/primitives/settings-toggle-switch-geometry.js";
+} from "../../../config/ui-settings/primitives/settings-toggle-switch-geometry";
 
 export type SettingsToggleSwitchTheme = {
   foreground: Color;

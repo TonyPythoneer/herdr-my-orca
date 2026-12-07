@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import type { Context, Element } from "../../../stubs/gpui-kit.ts";
+import type { Context, Element } from "../../../stubs/gpui-kit";
 import {
   clearAgentConfigRuntime,
   agentConfigRuntime,
   setAgentConfigRuntime,
-} from "../../../support/agent-config-runtime.js";
-import { recordedElement } from "../../../stubs/gpui-recording.js";
-import { tip, tipIcon, type TipTheme } from "../../../../ui/regions/left-sidebar/tip.js";
+} from "../../../support/agent-config-runtime";
+import { recordedElement } from "../../../stubs/gpui-recording";
+import { tip, tipIcon, type TipTheme } from "../../../../ui/regions/left-sidebar/tip";
 
 type Rec = { n: string; a: unknown[]; c: [string, unknown[]][] };
 const host = vi.hoisted(() => ({

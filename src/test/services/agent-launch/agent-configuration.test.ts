@@ -7,8 +7,8 @@ import {
   resolveLaunchProvider,
   saveSettingsMutation,
   settingsFilePath,
-} from "../../../services/agent/agent-configuration.js";
-import { PROVIDER_FILE } from "../../../apis/agents/codex-provider.js";
+} from "../../../services/agent/agent-configuration";
+import { PROVIDER_FILE } from "../../../apis/agents/codex-provider";
 
 const env = vi.hoisted(() => ({
   files: new Map<string, string>(),

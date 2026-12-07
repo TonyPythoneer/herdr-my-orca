@@ -1,24 +1,24 @@
 import assert from "node:assert/strict";
 import { afterEach, test, vi } from "vite-plus/test";
-import type { Context, Element } from "../../../../stubs/gpui-kit.ts";
-import Files from "../../../../../ui/regions/right-sidebar/file-explorer/native-file-explorer.js";
+import type { Context, Element } from "../../../../stubs/gpui-kit";
+import Files from "../../../../../ui/regions/right-sidebar/file-explorer/native-file-explorer";
 import {
   FILES__LIST_ENTRIES_PER_FOLDER_COUNT,
   FILES__LIST_ENTRIES_TOTAL_COUNT,
-} from "../../../../../config/system-settings/files-policy.js";
+} from "../../../../../config/system-settings/files-policy";
 import {
   agentConfigRuntime,
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
-} from "../../../../support/agent-config-runtime.js";
-import { recordedElement } from "../../../../stubs/gpui-recording.js";
-import { duplicateRecordedIds } from "../../../components/recorded-ids.js";
+} from "../../../../support/agent-config-runtime";
+import { recordedElement } from "../../../../stubs/gpui-recording";
+import { duplicateRecordedIds } from "../../../components/recorded-ids";
 
 type RecordedNode = { n: string; a: unknown[]; c: [string, unknown[]][] };
 type ToolbarButton = Parameters<Files["toolbarButton"]>[0];
 
 vi.mock("../../../../stubs/gpui-kit.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../../../stubs/gpui-kit.ts")>()),
+  ...(await importOriginal<typeof import("../../../../stubs/gpui-kit")>()),
   div: () => recordedElement("div"),
 }));
 const virtualList = vi.hoisted(() => ({
@@ -30,7 +30,7 @@ const virtualList = vi.hoisted(() => ({
 }));
 
 vi.mock("../../../../stubs/gpui-base.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../../../stubs/gpui-base.ts")>()),
+  ...(await importOriginal<typeof import("../../../../stubs/gpui-base")>()),
   Button: { new: () => recordedElement("Button") },
   Input: { new: () => recordedElement("Input") },
   h_flex: () => recordedElement("h_flex"),

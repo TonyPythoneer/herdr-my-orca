@@ -1,5 +1,5 @@
 import { exec } from "herdr";
-import { AGENT_SETTINGS__UNINSTALL_TIMEOUT_MS } from "../../config/system-settings/agent-settings-timeouts.js";
+import { AGENT_SETTINGS__UNINSTALL_TIMEOUT_MS } from "../../config/system-settings/agent-settings-timeouts";
 
 export const NPM_INSTALLS: Record<string, string> = {
   claude: "@anthropic-ai/claude-code",

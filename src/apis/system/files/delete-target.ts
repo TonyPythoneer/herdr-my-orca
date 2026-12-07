@@ -3,7 +3,7 @@ import {
   sameWorkspace,
   type ShellExec,
   type WorkspaceTarget,
-} from "./workspace-path.js";
+} from "./workspace-path";
 
 export type DeleteTarget = WorkspaceTarget & { path?: string };
 

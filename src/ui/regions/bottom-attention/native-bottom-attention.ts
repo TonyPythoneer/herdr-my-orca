@@ -1,33 +1,28 @@
 import { Button, h_flex } from "gpui-base";
 import { div, svg, type Context, type MouseButtonEvent, type NativeElement } from "gpui-kit";
 import { props, setShared, shared, theme, updates } from "herdr";
-import { nextCommand, run } from "../../../apis/native/herdr/core-routing.js";
+import { nextCommand, run } from "../../../apis/native/herdr/core-routing";
 import {
   MOD__BOTTOM_ATTENTION_ID,
   MOD__BOTTOM_STATUS_BAR_ID,
-} from "../../../config/definitions/mod-ids.js";
-import { BOTTOM_STATUS_BAR__CLI_UPDATES_KEY } from "../../../config/definitions/bottom-status-bar-state.js";
+} from "../../../config/definitions/mod-ids";
+import { BOTTOM_STATUS_BAR__CLI_UPDATES_KEY } from "../../../config/definitions/bottom-status-bar-state";
 import {
   ATTENTION__PILL_ID,
   ATTENTION__PILL_TOOLTIP_ID,
-} from "../../../config/definitions/ui-ids/attention-ids.js";
-import { PRODUCT_ASSET__DOWNLOAD_SVG } from "../../../config/definitions/product-assets.js";
-import * as AttentionUI from "../../../config/ui-settings/bottom-attention-layout.js";
-import { LAYOUT__BOTTOM_ATTENTION_ID } from "../../../config/definitions/layout-ids.js";
-import { footerPanelIsOpen, trackFooterPanel } from "../bottom-status-bar/footer-panel-state.js";
-import { activeIconButtonStyle } from "../../components/icon-button.js";
-import { HoverTooltipArrow, hoverTooltip } from "../../components/hover-tooltip.js";
-import { fadeColor, themeColor } from "../../runtime/theme-color.js";
-import { FooterSegmentFit } from "../bottom-status-bar/footer-segment-fit.js";
-import { openFooterPanel } from "../bottom-status-bar/footer-panel.js";
-import { openVisibilityMenu } from "../bottom-status-bar/footer-visibility-menu.js";
-import {
-  attentionLabel,
-  ATTENTION_COPY,
-  CliUpdatesPopover,
-  FAILED_KEY,
-} from "./attention-popover.js";
-import type { CliUpdate } from "../../../services/system/cli-updates.js";
+} from "../../../config/definitions/ui-ids/attention-ids";
+import { PRODUCT_ASSET__DOWNLOAD_SVG } from "../../../config/definitions/product-assets";
+import * as AttentionUI from "../../../config/ui-settings/bottom-attention-layout";
+import { LAYOUT__BOTTOM_ATTENTION_ID } from "../../../config/definitions/layout-ids";
+import { footerPanelIsOpen, trackFooterPanel } from "../bottom-status-bar/footer-panel-state";
+import { activeIconButtonStyle } from "../../components/icon-button";
+import { HoverTooltipArrow, hoverTooltip } from "../../components/hover-tooltip";
+import { fadeColor, themeColor } from "../../runtime/theme-color";
+import { FooterSegmentFit } from "../bottom-status-bar/footer-segment-fit";
+import { openFooterPanel } from "../bottom-status-bar/footer-panel";
+import { openVisibilityMenu } from "../bottom-status-bar/footer-visibility-menu";
+import { attentionLabel, ATTENTION_COPY, CliUpdatesPopover, FAILED_KEY } from "./attention-popover";
+import type { CliUpdate } from "../../../services/system/cli-updates";
 
 export default class BottomAttention {
   private popover: CliUpdatesPopover | null = null;

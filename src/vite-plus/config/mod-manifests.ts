@@ -1,4 +1,4 @@
-import { MOD__CORE_ID } from "../../config/definitions/mod-ids.js";
+import { MOD__CORE_ID } from "@/config/definitions/mod-ids";
 
 export function modManifestFiles(): Map<string, Buffer> {
   return new Map([

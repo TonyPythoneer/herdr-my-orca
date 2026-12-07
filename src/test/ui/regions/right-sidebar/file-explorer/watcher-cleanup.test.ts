@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
-import type { AsyncContext } from "../../../../stubs/gpui-kit.ts";
+import type { AsyncContext } from "../../../../stubs/gpui-kit";
 
 const host = vi.hoisted(() => ({ watches: [] as { cancelled: boolean; fire(): void }[] }));
 
@@ -38,7 +38,7 @@ vi.mock("../../../../stubs/gpui-base.ts", async (importOriginal) => ({
 }));
 
 const { default: Files } =
-  await import("../../../../../ui/regions/right-sidebar/file-explorer/native-file-explorer.ts");
+  await import("../../../../../ui/regions/right-sidebar/file-explorer/native-file-explorer");
 
 const WORKSPACE_KEY = '{"cwd":"/repo","on":null,"space":"s1"}';
 

@@ -3,7 +3,7 @@ import {
   sameWorkspace,
   type ShellExec,
   type WorkspaceTarget,
-} from "./workspace-path.js";
+} from "./workspace-path";
 
 const MODES = ["touch", "mkdir", "mv", "duplicate"];
 

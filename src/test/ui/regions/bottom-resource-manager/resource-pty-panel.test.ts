@@ -3,34 +3,34 @@ import { test, vi } from "vite-plus/test";
 import type {
   ResourceSnapshot,
   ResourceTerminal,
-} from "../../../../services/workspace/resource-manager.js";
+} from "../../../../services/workspace/resource-manager";
 import {
   RESOURCE_MANAGER__END_TERMINAL_GROUP_BUTTON_ID_PREFIX,
   RESOURCE_MANAGER__PTY_GROUP_ROW_ID_PREFIX,
   RESOURCE_MANAGER__TERMINAL_ROW_ID_PREFIX,
-} from "../../../../config/definitions/ui-ids/resource-manager-ids.js";
+} from "../../../../config/definitions/ui-ids/resource-manager-ids";
 import {
   RESOURCE_MANAGER__LIST_INSET_PX,
   RESOURCE_MANAGER__ROW_HEIGHT_PX,
-} from "../../../../config/ui-settings/bottom-resource-manager-layout.js";
+} from "../../../../config/ui-settings/bottom-resource-manager-layout";
 import {
   resourceManagerPopover,
   type ResourcePopoverActions,
-} from "../../../../ui/regions/bottom-resource-manager/resource-manager-popover.js";
-import { fakeCx, handler, resetHost, treeOf } from "../bottom-status-bar/host.js";
+} from "../../../../ui/regions/bottom-resource-manager/resource-manager-popover";
+import { fakeCx, handler, resetHost, treeOf } from "../bottom-status-bar/host";
 
 vi.mock("../../../stubs/gpui-kit.ts", async () =>
-  (await import("../bottom-status-bar/host.js")).gpuiKit(),
+  (await import("../bottom-status-bar/host")).gpuiKit(),
 );
 vi.mock("../../../stubs/gpui-base.ts", async () => {
-  const host = await import("../bottom-status-bar/host.js");
+  const host = await import("../bottom-status-bar/host");
   return host.gpuiBase({
     Tab: { new: (id: string) => host.gpuiKit().div().id(id) },
     Tabs: { new: (id: string) => host.gpuiKit().div().id(id) },
   });
 });
 vi.mock("../../../stubs/herdr.ts", async () =>
-  (await import("../bottom-status-bar/host.js")).herdr({ agents: () => [], terminals: () => [] }),
+  (await import("../bottom-status-bar/host")).herdr({ agents: () => [], terminals: () => [] }),
 );
 
 const terminal = (id: string, space: string, workspace = "Shared"): ResourceTerminal => ({

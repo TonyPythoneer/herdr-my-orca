@@ -1,5 +1,5 @@
-import { PANE__COMMAND_ID } from "../../../config/definitions/pane-commands.js";
-import { MOD__DIFF_ID } from "../../../config/definitions/mod-ids.js";
+import { PANE__COMMAND_ID } from "../../../config/definitions/pane-commands";
+import { MOD__DIFF_ID } from "../../../config/definitions/mod-ids";
 import {
   div,
   type AsyncContext,
@@ -10,25 +10,25 @@ import {
 } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { exec, focused, panes, props, settings, shared, theme } from "herdr";
-import { nextCommand, run } from "../../../apis/native/herdr/core-routing.js";
-import { DIFF__CLOSE_BUTTON_ID } from "../../../config/definitions/ui-ids/diff-ids.js";
-import { diffRows, DIFF_ROW_KIND, type DiffRow } from "../../../models/source-control/diff-rows.js";
+import { nextCommand, run } from "../../../apis/native/herdr/core-routing";
+import { DIFF__CLOSE_BUTTON_ID } from "../../../config/definitions/ui-ids/diff-ids";
+import { diffRows, DIFF_ROW_KIND, type DiffRow } from "../../../models/source-control/diff-rows";
 import {
   DIFF_VIEWER__CHARACTER_WIDTH_PX,
   DIFF_VIEWER__GUTTER_WIDTH_PX,
   DIFF_VIEWER__MIN_WIDTH_PX,
   DIFF_VIEWER__CLOSE_BUTTON_SIZE_PX,
-} from "../../../config/ui-settings/diff-viewer.js";
-import { DIFF_VIEWER__RELOAD_INTERVAL_MS } from "../../../config/system-settings/diff-viewer.js";
-import { diffBody, type DiffBodyTheme } from "./diff-body.js";
-import { IconButton } from "../../components/icon-button.js";
-import { themeColor } from "../../runtime/theme-color.js";
+} from "../../../config/ui-settings/diff-viewer";
+import { DIFF_VIEWER__RELOAD_INTERVAL_MS } from "../../../config/system-settings/diff-viewer";
+import { diffBody, type DiffBodyTheme } from "./diff-body";
+import { IconButton } from "../../components/icon-button";
+import { themeColor } from "../../runtime/theme-color";
 import {
   loadDiff,
   SECTION,
   UNTRACKED_STATUS,
   type DiffTarget,
-} from "../../../apis/system/git/diff-data.js";
+} from "../../../apis/system/git/diff-data";
 
 const MOD = MOD__DIFF_ID;
 

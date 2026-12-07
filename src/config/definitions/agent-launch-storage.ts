@@ -1,4 +1,4 @@
-import { PRODUCT_OUTPUT__PI_PROVIDER_SCRIPT } from "./product-assets.js";
+import { PRODUCT_OUTPUT__PI_PROVIDER_SCRIPT } from "./product-assets";
 
 export const EFFORT_LABEL: Record<string, string> = {
   "": "Default",

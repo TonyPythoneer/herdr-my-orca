@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, basename } from "node:path";
-import { asContext } from "./recording.js";
+import { asContext } from "./recording";
 
 type ExecOptions = { cwd?: string; timeout?: number; on?: string | null };
 type ExecResult = { code: number; stdout: string; stderr: string };
@@ -47,8 +47,8 @@ vi.mock("../../../stubs/herdr.ts", () => ({
   exec: (cmd: string, args: string[], opts?: ExecOptions) => host.exec(cmd, args, opts),
 }));
 
-import Worktree from "../../../../ui/overlays/worktree-dialog/native-worktree-dialog.js";
-import { checkouts } from "../../../../services/worktrees/helpers.js";
+import Worktree from "../../../../ui/overlays/worktree-dialog/native-worktree-dialog";
+import { checkouts } from "../../../../services/worktrees/helpers";
 
 const failureCode = (error: { code?: string | number | null }): number =>
   typeof error.code === "number" ? error.code : 1;

@@ -3,8 +3,8 @@ import type {
   LoadedAgentConfiguration,
   SavedAgentState,
   StoredAgentConfiguration,
-} from "./agent-configuration.js";
-import { isFresh, type CatalogModel } from "../../stores/provider/model-catalog.js";
+} from "./agent-configuration";
+import { isFresh, type CatalogModel } from "../../stores/provider/model-catalog";
 
 export type ConfigurationLoadSteps = {
   read(): Promise<StoredAgentConfiguration>;

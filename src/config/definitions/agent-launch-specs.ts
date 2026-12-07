@@ -1,4 +1,4 @@
-import type { AgentLaunchOptionsKey } from "./agent-catalog.js";
+import type { AgentLaunchOptionsKey } from "./agent-catalog";
 
 export type TemplateValue =
   | string

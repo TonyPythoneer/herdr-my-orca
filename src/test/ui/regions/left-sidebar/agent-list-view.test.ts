@@ -1,22 +1,22 @@
-import { APP_PREFIX } from "../../../../config/definitions/app.js";
+import { APP_PREFIX } from "../../../../config/definitions/app";
 import { beforeEach, it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { ScrollHandle } from "../../../stubs/gpui-base.ts";
-import { handler, resetHost, type RecordedNode } from "../../../support/agent-config-test-host.js";
-import { duplicateRecordedIds } from "../../components/recorded-ids.js";
+import { ScrollHandle } from "../../../stubs/gpui-base";
+import { handler, resetHost, type RecordedNode } from "../../../support/agent-config-test-host";
+import { duplicateRecordedIds } from "../../components/recorded-ids";
 import {
   agentListItem,
   agentListView,
   type ProviderRow,
   type AgentListOwner,
   type AgentListTheme,
-} from "../../../../ui/regions/left-sidebar/agent-list-view.js";
-import type { AgentListRow } from "../../../../ui/regions/left-sidebar/agent-list.js";
+} from "../../../../ui/regions/left-sidebar/agent-list-view";
+import type { AgentListRow } from "../../../../ui/regions/left-sidebar/agent-list";
 
 vi.mock("../../../stubs/gpui-base.ts", async (importOriginal) => {
-  const { recordedElement } = await import("../../../stubs/gpui-recording.js");
+  const { recordedElement } = await import("../../../stubs/gpui-recording");
   return {
-    ...(await importOriginal<typeof import("../../../stubs/gpui-base.ts")>()),
+    ...(await importOriginal<typeof import("../../../stubs/gpui-base")>()),
     ScrollHandle: { new: () => ({}) },
     Link: { new: (id: string) => recordedElement("Link", id) },
   };

@@ -1,4 +1,4 @@
-import { APP_PREFIX } from "./app.js";
+import { APP_PREFIX } from "./app";
 
 export const PRODUCT_ASSET__LICENSE_LUCIDE = `mods/${APP_PREFIX}/assets/LICENSE-LUCIDE`;
 export const PRODUCT_ASSET__LUCIDE_ASSETS_TXT = `mods/${APP_PREFIX}/assets/LUCIDE-ASSETS.txt`;

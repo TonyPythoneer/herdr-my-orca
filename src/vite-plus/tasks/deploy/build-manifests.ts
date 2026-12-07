@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { lstatSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import * as MOD_IDS from "../../../config/definitions/mod-ids.js";
+import * as MOD_IDS from "../../../config/definitions/mod-ids";
 
-import { isCoreRole } from "../../../config/definitions/core-mod-roles.js";
+import { isCoreRole } from "../../../config/definitions/core-mod-roles";
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../");
 const BUILD_ENTRIES = "src/build-entries.json";

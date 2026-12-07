@@ -1,6 +1,6 @@
-import { AGENT } from "../definitions/agent-catalog.js";
-import { USAGE__SESSION_WINDOW_MINUTES, USAGE__WEEKLY_WINDOW_MINUTES } from "./usage-policy.js";
-import { MOD__BOTTOM_NAVIGATION_ID } from "../definitions/mod-ids.js";
+import { AGENT } from "../definitions/agent-catalog";
+import { USAGE__SESSION_WINDOW_MINUTES, USAGE__WEEKLY_WINDOW_MINUTES } from "./usage-policy";
+import { MOD__BOTTOM_NAVIGATION_ID } from "../definitions/mod-ids";
 
 export const TASK__RETRY_INTERVAL_MS = 2 * 60_000;
 export const TASK__SLOW_RETRY_INTERVAL_MS = 30 * 60_000;

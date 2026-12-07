@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { it } from "vite-plus/test";
-import { checkContract } from "../../vite-plus/tasks/check/ui-id-contract.ts";
+import { checkContract } from "../../vite-plus/tasks/check/ui-id-contract";
 
 const definitions = "src/config/definitions/ui-ids/";
 
@@ -51,6 +51,24 @@ it("accepts resolved, unique and conforming definitions with no hardcoded sites"
   assert.deepEqual(report.legacyValues, []);
   assert.deepEqual(report.hardcodedSites, []);
   assert.equal(report.definitionCount, 1);
+});
+
+it("resolves extensionless UI ID imports from the src alias", () => {
+  const report = checkContract(
+    new Map([
+      [
+        `${definitions}header-ids.ts`,
+        'export const HEADER__TAB_BAR_LIST_ID = "header--tab-bar-list";',
+      ],
+      [
+        "src/ui/x.ts",
+        'import { HEADER__TAB_BAR_LIST_ID } from "@/config/definitions/ui-ids/header-ids";\nconst y = foo.id(HEADER__TAB_BAR_LIST_ID);',
+      ],
+    ]),
+  );
+  assert.deepEqual(report.errors, []);
+  assert.deepEqual(report.legacyValues, []);
+  assert.deepEqual(report.hardcodedSites, []);
 });
 
 it("accepts complete prefix constants that end with a separator", () => {

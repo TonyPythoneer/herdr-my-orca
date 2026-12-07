@@ -1,11 +1,11 @@
-import { APP_PREFIX } from "../../../../config/definitions/app.js";
+import { APP_PREFIX } from "../../../../config/definitions/app";
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
   CONTEXT_MENU__COMMAND_ID,
   CONTEXT_MENU__ACTION_LABEL,
   CONTEXT_MENU__TARGET_KIND,
-} from "../../../../config/ui-settings/context-menu.js";
+} from "../../../../config/ui-settings/context-menu";
 import {
   moveTabRows,
   section,
@@ -15,13 +15,13 @@ import {
   groupBreak,
   globalBreak,
   worktreeRows,
-} from "../../../../ui/overlays/context-menu/context-menu.js";
+} from "../../../../ui/overlays/context-menu/context-menu";
 import type {
   MenuProps,
   MenuTarget,
   Row,
   RowArgs,
-} from "../../../../services/tabs/context-menu-types.js";
+} from "../../../../services/tabs/context-menu-types";
 
 const row = (label: string, command: string): Row => [label, command, {}];
 

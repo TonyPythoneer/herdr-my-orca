@@ -1,11 +1,11 @@
 import type { Context, FocusHandle } from "gpui-kit";
 import type { TextareaState } from "gpui-base";
-import type { Entry, Resolution, Section } from "../../../models/source-control/change-status.js";
-import type { CommitAction } from "../../../services/source-control/commit-action.js";
+import type { Entry, Resolution, Section } from "../../../models/source-control/change-status";
+import type { CommitAction } from "../../../services/source-control/commit-action";
 import type {
   CapturedTarget,
   OperationTarget,
-} from "../../../models/source-control/operation-target.js";
+} from "../../../models/source-control/operation-target";
 
 export type OpenTarget = { path: string; section: Section };
 

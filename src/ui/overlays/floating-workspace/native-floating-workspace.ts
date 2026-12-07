@@ -1,4 +1,4 @@
-import { shortcutMatchesAction } from "../../../config/definitions/core-mod-command.js";
+import { shortcutMatchesAction } from "../../../config/definitions/core-mod-command";
 import {
   PRODUCT_ASSET__AGENT_WORKING_SPINNER_SVG,
   PRODUCT_ASSET__AIDER_SVG,
@@ -16,19 +16,19 @@ import {
   PRODUCT_ASSET__PLUS_FLOAT_WORKSPACE_SVG,
   PRODUCT_ASSET__QODER_PNG,
   PRODUCT_ASSET__TERMINAL_SQUARE_SVG,
-} from "../../../config/definitions/product-assets.js";
-import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands.js";
+} from "../../../config/definitions/product-assets";
+import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands";
 import {
   MOD__FLOATING_WORKSPACE_ID,
   MOD__NEW_TAB_MENU_ID,
   MOD__HEADER_ID,
-} from "../../../config/definitions/mod-ids.js";
+} from "../../../config/definitions/mod-ids";
 import {
   FLOAT_WORKSPACE__AGENT_ID_PREFIX,
   FLOAT_WORKSPACE__HIDE_BUTTON_ID,
   FLOAT_WORKSPACE__START_AGENT_BUTTON_ID,
   FLOAT_WORKSPACE__WORKSPACE_LIST_ID,
-} from "../../../config/definitions/ui-ids/float-workspace-ids.js";
+} from "../../../config/definitions/ui-ids/float-workspace-ids";
 import {
   div,
   svg,
@@ -41,19 +41,19 @@ import {
 } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { agents, theme, keys, spaces, shared, setShared, type AgentInfo, type Status } from "herdr";
-import { run, nextCommand, openOverlay } from "../../../apis/native/herdr/core-routing.js";
-import { AGENT } from "../../../config/definitions/agent-catalog.js";
-import { IconButton } from "../../components/icon-button.js";
-import { themeColor } from "../../runtime/theme-color.js";
-import { layoutTree, find } from "../../regions/header/header-layout.js";
-import { LAYOUT__BOTTOM_FLOATING_WORKSPACE_SEGMENT_ID } from "../../../config/definitions/layout-ids.js";
-import { HoverTooltipArrow } from "../../components/hover-tooltip.js";
-import { floatingWorkspaceToggle } from "../../regions/bottom-floating-workspace/floating-workspace-toggle.js";
-import { openFloatingWorkspaceMenu } from "../../regions/bottom-floating-workspace/floating-workspace-menu.js";
+import { run, nextCommand, openOverlay } from "../../../apis/native/herdr/core-routing";
+import { AGENT } from "../../../config/definitions/agent-catalog";
+import { IconButton } from "../../components/icon-button";
+import { themeColor } from "../../runtime/theme-color";
+import { layoutTree, find } from "../../regions/header/header-layout";
+import { LAYOUT__BOTTOM_FLOATING_WORKSPACE_SEGMENT_ID } from "../../../config/definitions/layout-ids";
+import { HoverTooltipArrow } from "../../components/hover-tooltip";
+import { floatingWorkspaceToggle } from "../../regions/bottom-floating-workspace/floating-workspace-toggle";
+import { openFloatingWorkspaceMenu } from "../../regions/bottom-floating-workspace/floating-workspace-menu";
 import {
   projectRuntimeSnapshot,
   readUserProjects,
-} from "../../../stores/workspace/project-catalog.js";
+} from "../../../stores/workspace/project-catalog";
 import {
   FLOATING_WORKSPACE__DEFAULT_WIDTH_PX,
   FLOATING_WORKSPACE__DEFAULT_HEIGHT_PX,
@@ -108,8 +108,8 @@ import {
   FLOATING_WORKSPACE__ROW_GAP_PX,
   FLOATING_WORKSPACE__ROW_TEXT_SIZE_PX,
   FLOATING_WORKSPACE__ROW_LINE_HEIGHT_PX,
-} from "../../../config/ui-settings/floating-workspace-layout.js";
-import { FLOATING_WORKSPACE__POLL_INTERVAL_MS } from "../../../config/system-settings/floating-workspace.js";
+} from "../../../config/ui-settings/floating-workspace-layout";
+import { FLOATING_WORKSPACE__POLL_INTERVAL_MS } from "../../../config/system-settings/floating-workspace";
 
 declare const window: { viewport_size(): ViewportSize };
 

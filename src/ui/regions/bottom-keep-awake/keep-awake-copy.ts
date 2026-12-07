@@ -1,4 +1,4 @@
-import type { KeepAwakeMode, KeepAwakeStatus } from "../../../services/workspace/keep-awake.js";
+import type { KeepAwakeMode, KeepAwakeStatus } from "../../../services/workspace/keep-awake";
 
 export const KEEP_AWAKE_COPY = {
   title: "Keep computer awake",

@@ -1,4 +1,4 @@
-import type { ShellExec } from "./workspace-path.js";
+import type { ShellExec } from "./workspace-path";
 
 export async function canEditPath(root: unknown, full: unknown, exec: ShellExec): Promise<boolean> {
   if (

@@ -1,28 +1,28 @@
-import { shortcutMatchesAction } from "../../../config/definitions/core-mod-command.js";
-import { coreModRef } from "../../../config/definitions/core-mod-roles.js";
+import { shortcutMatchesAction } from "../../../config/definitions/core-mod-command";
+import { coreModRef } from "../../../config/definitions/core-mod-roles";
 import {
   PRODUCT_ASSET_PREFIX__ASSETS,
   PRODUCT_ASSET_PREFIX__CONTEXT_MENU,
   PRODUCT_ASSET__CHEVRON_RIGHT_HEADER_SVG,
   PRODUCT_ASSET__PIN_SVG,
-} from "../../../config/definitions/product-assets.js";
-import { CONTEXT_MENU__SHARED_ASSET_PATHS } from "../../../config/definitions/context-menu-assets.js";
+} from "../../../config/definitions/product-assets";
+import { CONTEXT_MENU__SHARED_ASSET_PATHS } from "../../../config/definitions/context-menu-assets";
 import {
   MOD__HANDOFF_ID,
   MOD__HEADER_ID,
   MOD__SPLIT_MENU_ID,
   MOD__WORKTREE_ID,
   MOD__CONTEXT_MENU_ID,
-} from "../../../config/definitions/mod-ids.js";
+} from "../../../config/definitions/mod-ids";
 import {
   KEYBOARD__ENTER_KEY,
   KEYBOARD__ESCAPE_KEY,
-} from "../../../config/system-settings/keyboard.js";
+} from "../../../config/system-settings/keyboard";
 import {
   CONTEXT_MENU__COMMAND_ID_PREFIX,
   CONTEXT_MENU__ROOT_ID,
   CONTEXT_MENU__LABEL_HOVER_CARD_ID_PREFIX,
-} from "../../../config/definitions/ui-ids/context-menu-ids.js";
+} from "../../../config/definitions/ui-ids/context-menu-ids";
 import {
   div,
   svg,
@@ -48,12 +48,12 @@ import {
   type PaneInfo,
   type TabInfo,
 } from "herdr";
-import { run, openOverlay } from "../../../apis/native/herdr/core-routing.js";
-import { copyText } from "../../../apis/system/clipboard.js";
-import { classifyCheckout, type GitKind } from "../../../models/source-control/checkout-kind.js";
-import { closeSideTabs, type CloseSide } from "../../../services/tabs/close-sides.js";
-import type { MenuProps, Row, RowArgs } from "../../../services/tabs/context-menu-types.js";
-import { itemIdentity, section } from "./context-menu.js";
+import { run, openOverlay } from "../../../apis/native/herdr/core-routing";
+import { copyText } from "../../../apis/system/clipboard";
+import { classifyCheckout, type GitKind } from "../../../models/source-control/checkout-kind";
+import { closeSideTabs, type CloseSide } from "../../../services/tabs/close-sides";
+import type { MenuProps, Row, RowArgs } from "../../../services/tabs/context-menu-types";
+import { itemIdentity, section } from "./context-menu";
 import {
   closeOthersTabIds,
   closeTab as closeTabService,
@@ -65,11 +65,11 @@ import {
   tabsOf,
   unpinnedTabs,
   unsplitToTab,
-} from "../../../services/tabs/tab-context-menu-actions.js";
-import { hoverCardPopup } from "../agent-launch-options/hover-card-popup.js";
-import { items } from "./context-menu-items.js";
+} from "../../../services/tabs/tab-context-menu-actions";
+import { hoverCardPopup } from "../agent-launch-options/hover-card-popup";
+import { items } from "./context-menu-items";
 
-import { themeColor } from "../../runtime/theme-color.js";
+import { themeColor } from "../../runtime/theme-color";
 import {
   CONTEXT_MENU__CONFIRM_DIALOG_SIZE_PX,
   CONTEXT_MENU__FORK_DIALOG_SIZE_PX,
@@ -108,7 +108,7 @@ import {
   CONTEXT_MENU__SUBMENU_KIND,
   CONTEXT_MENU__SUBMENU_VIEWPORT_MARGIN_PX,
   CONTEXT_MENU__SUBMENU_WIDTH_PX,
-} from "../../../config/ui-settings/context-menu.js";
+} from "../../../config/ui-settings/context-menu";
 import {
   closeGroup as closeWorkspaceGroup,
   copyName as workspaceCopyName,
@@ -118,7 +118,7 @@ import {
   openTerminalInSpace as openWorkspaceTerminal,
   toggleUnread,
   workspaceFolder,
-} from "../../regions/left-sidebar/workspace-context-menu-actions.js";
+} from "../../regions/left-sidebar/workspace-context-menu-actions";
 import {
   closeSplitPanes as closeTerminalSplitPanes,
   copyContext as readTerminalContext,
@@ -131,7 +131,7 @@ import {
   writeTerminalInput,
   zoomPane,
   hcSendCommands,
-} from "../../../apis/native/herdr/terminal-context-menu-actions.js";
+} from "../../../apis/native/herdr/terminal-context-menu-actions";
 
 type MenuTheme = {
   foreground: Color;

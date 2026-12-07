@@ -1,21 +1,17 @@
-import { APP_PREFIX } from "../../../../config/definitions/app.js";
+import { APP_PREFIX } from "../../../../config/definitions/app";
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";
-import type { AsyncContext } from "../../../stubs/gpui-kit.ts";
-import { AGENT } from "../../../../config/definitions/agent-catalog.js";
+import type { AsyncContext } from "../../../stubs/gpui-kit";
+import { AGENT } from "../../../../config/definitions/agent-catalog";
 import {
   BOTTOM_NAVIGATION__AGENTS_BUTTON_ID,
   BOTTOM_NAVIGATION__HELP_BUTTON_ID,
   BOTTOM_NAVIGATION__SETTINGS_BUTTON_ID,
   BOTTOM_NAVIGATION__TASKS_BUTTON_ID,
-} from "../../../../config/definitions/ui-ids/bottom-navigation-ids.js";
-import { TASKS_VERSION } from "../../../../config/definitions/tasks-storage.js";
-import {
-  parseTasks,
-  requestTaskRun,
-  SHARED as TASK_KEYS,
-} from "../../../../services/tasks/tasks.js";
-import BottomNavigation from "../../../../ui/regions/bottom-navigation/native-bottom-navigation.js";
+} from "../../../../config/definitions/ui-ids/bottom-navigation-ids";
+import { TASKS_VERSION } from "../../../../config/definitions/tasks-storage";
+import { parseTasks, requestTaskRun, SHARED as TASK_KEYS } from "../../../../services/tasks/tasks";
+import BottomNavigation from "../../../../ui/regions/bottom-navigation/native-bottom-navigation";
 
 type Call = [string, unknown[]];
 

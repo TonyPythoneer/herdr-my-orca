@@ -1,4 +1,4 @@
-import { isFastModeAvailable, type AgentSpec, type ModelEntry } from "./agent-launch.js";
+import { isFastModeAvailable, type AgentSpec, type ModelEntry } from "./agent-launch";
 
 export type ValueState = Record<string, unknown> & { model: string | null; effort?: string | null };
 

@@ -22297,6 +22297,9 @@ declare module "herdr" {
 
 
 
+
+
+
   export function run(name: string, args?: Record<string, unknown>): null;
 
   export type Status = "working" | "blocked" | "done" | "idle";
@@ -22387,6 +22390,10 @@ declare module "herdr" {
 
     status: Status;
 
+
+
+    since: number | null;
+
     app: string | null;
     program: Program;
 
@@ -22439,6 +22446,9 @@ declare module "herdr" {
     movable: boolean;
 
     scroll?: PaneScroll | null;
+
+
+    program_background: string | null;
   }
 
 
@@ -22459,6 +22469,16 @@ declare module "herdr" {
 
 
   export function terminals(): (Record<string, any> & TerminalSelectionState)[];
+
+
+
+
+
+
+  export function terminalRows(terminal: string, from: number, count: number): {
+    total: number;
+    rows: { cells: { text: string; wide: boolean }[]; wrapped: boolean }[];
+  } | null;
 
 
 
@@ -22487,7 +22507,16 @@ declare module "herdr" {
 
 
 
+
+
+
+
   export function layout(): unknown;
+
+
+
+
+  export function layoutOptions(): Record<string, boolean | string>;
 
 
   export function layouts(): string[];
@@ -22598,6 +22627,7 @@ declare module "herdr" {
 
   export function feedbackClearImages(): null;
   export function sendFeedback(body: import("gpui-kit").HostValue, images?: string[]): Promise<string | null>;
+
 
 
 

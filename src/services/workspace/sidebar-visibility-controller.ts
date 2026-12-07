@@ -1,8 +1,8 @@
-import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands.js";
+import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands";
 import type { AsyncContext } from "gpui-kit";
-import type { HeaderProps, LayoutNode } from "../../models/layout.js";
-import { SIDEBAR_ANIMATION__DURATION_MS } from "../../config/ui-settings/sidebar-animation.js";
-import { TAB_BAR__SIDEBAR_MIN_OPEN_PX } from "../../config/ui-settings/header/tab-bar.js";
+import type { HeaderProps, LayoutNode } from "../../models/layout";
+import { SIDEBAR_ANIMATION__DURATION_MS } from "../../config/ui-settings/sidebar-animation";
+import { TAB_BAR__SIDEBAR_MIN_OPEN_PX } from "../../config/ui-settings/header/tab-bar";
 import {
   SIDEBAR_VISIBILITY__CLOCK_GUARD_MS,
   SIDEBAR_VISIBILITY__HIDE_STABILIZATION_DELAY_MS,
@@ -12,9 +12,9 @@ import {
   SIDEBAR_VISIBILITY__RESIZE_STABILIZATION_DELAY_MS,
   SIDEBAR_VISIBILITY__SHOW_STABILIZATION_DELAY_MS,
   SIDEBAR_VISIBILITY__STEP_MS,
-} from "../../config/ui-settings/sidebar-visibility.js";
-import { sidebarEase } from "./sidebar-motion.js";
-import { layoutSidebarEase, sidebarMotionMs } from "./sidebar-plan.js";
+} from "../../config/ui-settings/sidebar-visibility";
+import { sidebarEase } from "./sidebar-motion";
+import { layoutSidebarEase, sidebarMotionMs } from "./sidebar-plan";
 
 export type SidebarVisibilityConfig = {
   id: string;

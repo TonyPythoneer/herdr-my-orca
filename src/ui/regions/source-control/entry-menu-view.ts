@@ -1,18 +1,18 @@
-import { PRODUCT_ASSET_PREFIX__CHANGES } from "../../../config/definitions/product-assets.js";
-import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands.js";
-import { MOD__FILES_ID } from "../../../config/definitions/mod-ids.js";
+import { PRODUCT_ASSET_PREFIX__CHANGES } from "../../../config/definitions/product-assets";
+import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands";
+import { MOD__FILES_ID } from "../../../config/definitions/mod-ids";
 import {
   SOURCE_CONTROL__DISABLED_OPACITY,
   SOURCE_CONTROL__ENTRY_MENU_ITEM_HEIGHT_PX,
   SOURCE_CONTROL__ENTRY_MENU_TEXT_SIZE_PX,
   SOURCE_CONTROL__ICON_SIZE_PX,
-} from "../../../config/ui-settings/source-control-layout.js";
+} from "../../../config/ui-settings/source-control-layout";
 import { closeOverlay } from "herdr";
-import { run } from "../../../apis/native/herdr/core-routing.js";
+import { run } from "../../../apis/native/herdr/core-routing";
 import {
   SOURCE_CONTROL__CONTEXT_MENU_ITEM_ID_PREFIX,
   SOURCE_CONTROL__ENTRY_MENU_ID,
-} from "../../../config/definitions/ui-ids/source-control-ids.js";
+} from "../../../config/definitions/ui-ids/source-control-ids";
 import { div, svg, type Context, type NativeElement } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import {
@@ -20,22 +20,22 @@ import {
   type Entry,
   type Resolution,
   isKeepDeletion,
-} from "../../../models/source-control/change-status.js";
-import type { Palette } from "./palette.js";
-import { copyText, reveal } from "../../../apis/system/clipboard.js";
-import { type OperationTarget } from "../../../models/source-control/operation-target.js";
-import { themeColor } from "../../runtime/theme-color.js";
+} from "../../../models/source-control/change-status";
+import type { Palette } from "./palette";
+import { copyText, reveal } from "../../../apis/system/clipboard";
+import { type OperationTarget } from "../../../models/source-control/operation-target";
+import { themeColor } from "../../runtime/theme-color";
 
-import { hostProps, location } from "./workspace-location.js";
-import { getMainChangesView } from "./main-changes-view.js";
+import { hostProps, location } from "./workspace-location";
+import { getMainChangesView } from "./main-changes-view";
 import {
   absolutePath,
   platformRevealLabel,
   relPath,
   RESOLUTION,
   sharedAsset,
-} from "./change-presentation.js";
-import type { ChangesHost } from "./changes-host.js";
+} from "./change-presentation";
+import type { ChangesHost } from "./changes-host";
 
 type EntryItem = {
   id: string | number;

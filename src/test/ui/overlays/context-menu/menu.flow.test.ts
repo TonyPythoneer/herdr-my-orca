@@ -1,4 +1,4 @@
-import { APP_PREFIX } from "../../../../config/definitions/app.js";
+import { APP_PREFIX } from "../../../../config/definitions/app";
 import { it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
@@ -8,18 +8,18 @@ import {
   resetHost,
   plain,
   cleanse,
-} from "../../../support/context-menu-test-host.js";
-import type { MenuProps, Row } from "../../../../services/tabs/context-menu-types.js";
-import { itemIdentity, section } from "../../../../ui/overlays/context-menu/context-menu.js";
-import { CONTEXT_MENU__COMMAND_ID_PREFIX } from "../../../../config/definitions/ui-ids/context-menu-ids.js";
-import { CONTEXT_MENU__COMMAND_ID } from "../../../../config/ui-settings/context-menu.js";
+} from "../../../support/context-menu-test-host";
+import type { MenuProps, Row } from "../../../../services/tabs/context-menu-types";
+import { itemIdentity, section } from "../../../../ui/overlays/context-menu/context-menu";
+import { CONTEXT_MENU__COMMAND_ID_PREFIX } from "../../../../config/definitions/ui-ids/context-menu-ids";
+import { CONTEXT_MENU__COMMAND_ID } from "../../../../config/ui-settings/context-menu";
 
 vi.mock("../../../stubs/gpui-kit.ts", async () => {
-  const { element } = await import("../../../support/context-menu-test-host.js");
+  const { element } = await import("../../../support/context-menu-test-host");
   return { View: class {}, div: element("div"), svg: element("svg") };
 });
 vi.mock("../../../stubs/gpui-base.ts", async () => {
-  const { element } = await import("../../../support/context-menu-test-host.js");
+  const { element } = await import("../../../support/context-menu-test-host");
   return {
     h_flex: element("h_flex"),
     v_flex: element("v_flex"),
@@ -27,18 +27,18 @@ vi.mock("../../../stubs/gpui-base.ts", async () => {
   };
 });
 vi.mock("../../../stubs/herdr.ts", async () =>
-  (await import("../../../support/context-menu-test-host.js")).herdrMock(),
+  (await import("../../../support/context-menu-test-host")).herdrMock(),
 );
 vi.mock("../../../../apis/system/clipboard.ts", async () => {
-  const { host } = await import("../../../support/context-menu-test-host.js");
+  const { host } = await import("../../../support/context-menu-test-host");
   return { copyText: (text: unknown, cx: unknown) => host.onCopy?.(text, cx) };
 });
 vi.mock("../../../../apis/agents/transcript.ts", () => ({
   buildBoundedSessionTranscript: () => null,
 }));
 
-import Menu, { menuIcon } from "../../../../ui/overlays/context-menu/native-context-menu.js";
-import { items } from "../../../../ui/overlays/context-menu/context-menu-items.js";
+import Menu, { menuIcon } from "../../../../ui/overlays/context-menu/native-context-menu";
+import { items } from "../../../../ui/overlays/context-menu/context-menu-items";
 
 function fixture(tab: string): {
   menu: Menu;

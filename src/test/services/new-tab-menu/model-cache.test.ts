@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
-import { cachedModels, checkModels, rememberModels } from "../../../stores/provider/model-cache.js";
+import { cachedModels, checkModels, rememberModels } from "../../../stores/provider/model-cache";
 
 type Exec = (command: string, args?: string[]) => Promise<{ code: number; stdout?: string }>;
 const host = vi.hoisted(() => ({ exec: undefined as Exec | undefined }));

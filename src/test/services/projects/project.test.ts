@@ -1,12 +1,9 @@
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import {
-  clearAgentConfigRuntime,
-  setAgentConfigRuntime,
-} from "../../support/agent-config-runtime.js";
-import { fakeCx } from "../../support/fake-async-context.js";
-import { avatarFile, ensureAvatar } from "../../../services/workspace/project-avatar.js";
-import { avatarUrlFor, parseRemote, tint } from "../../../models/project.js";
+import { clearAgentConfigRuntime, setAgentConfigRuntime } from "../../support/agent-config-runtime";
+import { fakeCx } from "../../support/fake-async-context";
+import { avatarFile, ensureAvatar } from "../../../services/workspace/project-avatar";
+import { avatarUrlFor, parseRemote, tint } from "../../../models/project";
 
 type Rec = { n: string; a: unknown[]; c: [string, unknown[]][] };
 const host = vi.hoisted(() => ({

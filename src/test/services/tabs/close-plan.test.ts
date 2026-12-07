@@ -1,6 +1,6 @@
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { closePlan } from "../../../services/tabs/close-plan.js";
+import { closePlan } from "../../../services/tabs/close-plan";
 
 const space = (
   id: string,

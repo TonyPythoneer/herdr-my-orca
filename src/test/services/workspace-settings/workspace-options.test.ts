@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
-import { PROJECTS__NESTED_REPO_SCAN_MAX_REPOS_COUNT } from "../../../config/system-settings/projects-policy.js";
+import { PROJECTS__NESTED_REPO_SCAN_MAX_REPOS_COUNT } from "../../../config/system-settings/projects-policy";
 import {
   addProjectOnHost,
   hostChoicesOf,
@@ -14,8 +14,8 @@ import {
   toggledVisibleHosts,
   workspaceHostChoices,
   workspaceMachineCount,
-} from "../../../stores/workspace/options.js";
-import { PROJECTS__CATALOG_SHARED_KEY } from "../../../config/system-settings/projects-policy.js";
+} from "../../../stores/workspace/options";
+import { PROJECTS__CATALOG_SHARED_KEY } from "../../../config/system-settings/projects-policy";
 
 const store = vi.hoisted(() => new Map<string, string>());
 const sharedValues = vi.hoisted(() => new Map<string, unknown>());

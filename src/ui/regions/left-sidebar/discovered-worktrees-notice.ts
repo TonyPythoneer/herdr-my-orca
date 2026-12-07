@@ -4,19 +4,19 @@ import {
   PRODUCT_ASSET__CHEVRON_DOWN_FILES_SVG,
   PRODUCT_ASSET__CHEVRON_RIGHT_HEADER_SVG,
   PRODUCT_ASSET__X_CONTEXT_MENU_SVG,
-} from "../../../config/definitions/product-assets.js";
+} from "../../../config/definitions/product-assets";
 import {
   SIDEBAR_PROJECTS__DISCOVERED_DISMISS_ID_PREFIX,
   SIDEBAR_PROJECTS__DISCOVERED_KEEP_HIDDEN_ID_PREFIX,
   SIDEBAR_PROJECTS__DISCOVERED_SHOW_ID_PREFIX,
   SIDEBAR_PROJECTS__DISCOVERED_TOGGLE_ID_PREFIX,
-} from "../../../config/definitions/ui-ids/sidebar-projects-ids.js";
+} from "../../../config/definitions/ui-ids/sidebar-projects-ids";
 import {
   WORKSPACE_CARD__DISCOVERED_NOTICE_HEIGHT_PX,
   WORKSPACE_CARD__DISCOVERED_NOTICE_OFFSET_PX,
-} from "../../../config/ui-settings/left-sidebar-workspace-card.js";
-import type { PlanRow } from "../../../services/worktrees/worktree-plan.js";
-import type { SidebarTheme } from "./sidebar-projects-types.js";
+} from "../../../config/ui-settings/left-sidebar-workspace-card";
+import type { PlanRow } from "../../../services/worktrees/worktree-plan";
+import type { SidebarTheme } from "./sidebar-projects-types";
 
 type Notice = {
   repo: string;

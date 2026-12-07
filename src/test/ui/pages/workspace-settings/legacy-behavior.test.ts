@@ -1,8 +1,8 @@
-import { APP_PREFIX } from "../../../../config/definitions/app.js";
+import { APP_PREFIX } from "../../../../config/definitions/app";
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
-import { callsOf } from "../../../stubs/gpui-kit.ts";
-import Nav from "../../../../ui/pages/workspace-settings/native-workspace-settings.ts";
+import { callsOf } from "../../../stubs/gpui-kit";
+import Nav from "../../../../ui/pages/workspace-settings/native-workspace-settings";
 
 type Ctx = Parameters<Nav["render"]>[0];
 type Theme = Parameters<Nav["menuRow"]>[2];
@@ -32,7 +32,7 @@ vi.mock("../../../stubs/herdr.ts", async (importOriginal) => {
 });
 
 vi.mock("../../../stubs/gpui-base.ts", async () => {
-  const kit = await import("../../../stubs/gpui-kit.ts");
+  const kit = await import("../../../stubs/gpui-kit");
   return {
     v_flex: () => kit.div(),
     h_flex: () => kit.div(),

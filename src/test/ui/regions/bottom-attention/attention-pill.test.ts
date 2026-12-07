@@ -2,15 +2,15 @@ import {
   CliUpdatesPopover,
   ATTENTION_COPY,
   FAILED_KEY,
-} from "../../../../ui/regions/bottom-attention/attention-popover.js";
-import BottomAttention from "../../../../ui/regions/bottom-attention/native-bottom-attention.js";
+} from "../../../../ui/regions/bottom-attention/attention-popover";
+import BottomAttention from "../../../../ui/regions/bottom-attention/native-bottom-attention";
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { recordedElement } from "../../../stubs/gpui-recording.js";
-import { agentConfigRuntime } from "../../../support/agent-config-runtime.js";
-import { setAgentSwitches } from "../../../../stores/agent/switches.js";
-import { BOTTOM_STATUS_BAR__CLI_UPDATES_KEY } from "../../../../config/definitions/bottom-status-bar-state.js";
-import { CLI_UPDATE_AGENTS } from "../../../../services/system/cli-updates.js";
+import { recordedElement } from "../../../stubs/gpui-recording";
+import { agentConfigRuntime } from "../../../support/agent-config-runtime";
+import { setAgentSwitches } from "../../../../stores/agent/switches";
+import { BOTTOM_STATUS_BAR__CLI_UPDATES_KEY } from "../../../../config/definitions/bottom-status-bar-state";
+import { CLI_UPDATE_AGENTS } from "../../../../services/system/cli-updates";
 import {
   ATTENTION__APP_UPDATE_ID,
   ATTENTION__CLI_UPDATE_BUTTON_ID_PREFIX,
@@ -19,19 +19,17 @@ import {
   ATTENTION__PILL_TOOLTIP_ID,
   ATTENTION__UPDATE_ALL_BUTTON_ID,
   ATTENTION__UPDATE_ROW_ID_PREFIX,
-} from "../../../../config/definitions/ui-ids/attention-ids.js";
-import type { Cx } from "../../../../apis/native/herdr/follow-terminal.js";
-import { fakeCx, handler, resetHost, treeOf, world } from "../bottom-status-bar/host.js";
+} from "../../../../config/definitions/ui-ids/attention-ids";
+import type { Cx } from "../../../../apis/native/herdr/follow-terminal";
+import { fakeCx, handler, resetHost, treeOf, world } from "../bottom-status-bar/host";
 
 vi.mock("../../../stubs/gpui-kit.ts", async () =>
-  (await import("../bottom-status-bar/host.js")).gpuiKit(),
+  (await import("../bottom-status-bar/host")).gpuiKit(),
 );
 vi.mock("../../../stubs/gpui-base.ts", async () =>
-  (await import("../bottom-status-bar/host.js")).gpuiBase(),
+  (await import("../bottom-status-bar/host")).gpuiBase(),
 );
-vi.mock("../../../stubs/herdr.ts", async () =>
-  (await import("../bottom-status-bar/host.js")).herdr(),
-);
+vi.mock("../../../stubs/herdr.ts", async () => (await import("../bottom-status-bar/host")).herdr());
 
 beforeEach(() => {
   vi.stubGlobal("window", { paint_path: () => recordedElement("tooltip-arrow") });

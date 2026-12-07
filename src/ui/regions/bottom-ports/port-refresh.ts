@@ -1,6 +1,6 @@
-import { nextCommand } from "../../../apis/native/herdr/core-routing.js";
+import { nextCommand } from "../../../apis/native/herdr/core-routing";
 import type { AsyncContext } from "gpui-kit";
-import { PORTS__SCAN_INTERVAL_MS } from "../../../config/system-settings/ports.js";
+import { PORTS__SCAN_INTERVAL_MS } from "../../../config/system-settings/ports";
 
 export type PortRefreshHandlers = {
   refresh(cx: AsyncContext): void;

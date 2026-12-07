@@ -1,10 +1,10 @@
-import { APP_PREFIX } from "../../../../config/definitions/app.js";
+import { APP_PREFIX } from "../../../../config/definitions/app";
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import NewTabMenu from "../../../../ui/overlays/new-tab-menu/native-new-tab-menu.js";
-import type { AgentRow } from "../../../../ui/overlays/new-tab-menu/rows.js";
-import { AGENT_KEYS } from "../../../../config/definitions/agent-catalog.js";
-import { NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT } from "../../../../config/ui-settings/new-tab-menu.js";
+import NewTabMenu from "../../../../ui/overlays/new-tab-menu/native-new-tab-menu";
+import type { AgentRow } from "../../../../ui/overlays/new-tab-menu/rows";
+import { AGENT_KEYS } from "../../../../config/definitions/agent-catalog";
+import { NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT } from "../../../../config/ui-settings/new-tab-menu";
 
 type Job = (cx: unknown) => unknown;
 type TestHost = typeof globalThis & {

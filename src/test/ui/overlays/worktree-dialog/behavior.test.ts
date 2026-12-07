@@ -1,8 +1,8 @@
-import { duplicateRecordedIds } from "../../components/recorded-ids.js";
+import { duplicateRecordedIds } from "../../components/recorded-ids";
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import type { Context } from "../../../stubs/gpui-kit.ts";
-import { asContext, asRecorder, cleanse, handlers, plain, type Rec } from "./recording.js";
+import type { Context } from "../../../stubs/gpui-kit";
+import { asContext, asRecorder, cleanse, handlers, plain, type Rec } from "./recording";
 
 type ExecOptions = { cwd?: string; on?: string | null; timeout?: number };
 type ExecResult = { code: number; stdout?: string; stderr?: string };
@@ -57,11 +57,11 @@ const current = vi.hoisted(() => ({
 }));
 
 vi.mock("../../../stubs/gpui-kit.ts", async () => {
-  const { element } = await import("./recording.js");
+  const { element } = await import("./recording");
   return { View: class View {}, div: element("div") };
 });
 vi.mock("../../../stubs/gpui-base.ts", async () => {
-  const { element } = await import("./recording.js");
+  const { element } = await import("./recording");
   return {
     v_flex: element("v_flex"),
     h_flex: element("h_flex"),
@@ -71,7 +71,7 @@ vi.mock("../../../stubs/gpui-base.ts", async () => {
   };
 });
 vi.mock("../../../stubs/herdr.ts", async () => {
-  const { theme } = await import("./recording.js");
+  const { theme } = await import("./recording");
   return {
     run: (name: string, args?: unknown) => current.run(name, args),
     props: () => current.props(),
@@ -85,7 +85,7 @@ vi.mock("../../../stubs/herdr.ts", async () => {
   };
 });
 
-import Worktree from "../../../../ui/overlays/worktree-dialog/native-worktree-dialog.js";
+import Worktree from "../../../../ui/overlays/worktree-dialog/native-worktree-dialog";
 
 const settle = async () => {
   for (let i = 0; i < 40; i++) await new Promise((resolve) => setImmediate(resolve));

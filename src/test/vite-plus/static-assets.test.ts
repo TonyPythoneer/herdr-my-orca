@@ -5,9 +5,9 @@ import { test } from "vite-plus/test";
 import {
   PRODUCT_ASSET__HOUSE_SIDEBAR_PROJECTS_SVG,
   PRODUCT_ASSET_PREFIX__ASSETS,
-} from "../../config/definitions/product-assets.js";
-import { MOD__CORE_ID } from "../../config/definitions/mod-ids.js";
-import { staticAssetSources } from "../../vite-plus/tasks/deploy/static-assets.js";
+} from "@/config/definitions/product-assets";
+import { MOD__CORE_ID } from "@/config/definitions/mod-ids";
+import { staticAssetSources } from "@/vite-plus/tasks/deploy/static-assets";
 
 test("static delivery assets have one src owner per delivered path", () => {
   const root = fileURLToPath(new URL("../../../", import.meta.url));
@@ -15,7 +15,7 @@ test("static delivery assets have one src owner per delivered path", () => {
   assert.equal(sources.size, 216);
   assert.equal(
     sources.get(PRODUCT_ASSET__HOUSE_SIDEBAR_PROJECTS_SVG),
-    join(root, "src/assets/house--sidebar-projects.svg"),
+    join(root, "node_modules/lucide-static/icons/house.svg"),
   );
   for (const [output, source] of sources) {
     if (

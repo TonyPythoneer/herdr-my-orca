@@ -1,4 +1,4 @@
-import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands.js";
+import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands";
 import {
   FREEBUFF__AGENT_NAME,
   FREEBUFF__APP_ID,
@@ -6,25 +6,25 @@ import {
   FREEBUFF__ICON_PATH,
   FREEBUFF__RUN,
   FREEBUFF__TERMINAL_LABEL,
-} from "../../../config/definitions/freebuff.js";
+} from "../../../config/definitions/freebuff";
 import {
   LAYOUT__AGENT_SETTINGS_PAGE_ID,
   LAYOUT__MAIN_CONTENT_ID,
   LAYOUT__TERMINAL_PAGE_ID,
-} from "../../../config/definitions/layout-ids.js";
-import { AGENT_SETTINGS__STATUS_POLL_INTERVAL_MS } from "../../../config/system-settings/agent-settings-timeouts.js";
+} from "../../../config/definitions/layout-ids";
+import { AGENT_SETTINGS__STATUS_POLL_INTERVAL_MS } from "../../../config/system-settings/agent-settings-timeouts";
 import {
   KEYBOARD__ENTER_KEY,
   KEYBOARD__ESCAPE_KEY,
-} from "../../../config/system-settings/keyboard.js";
-import { SettingsToggleSwitch } from "../../components/switch/settings-toggle-switch.js";
+} from "../../../config/system-settings/keyboard";
+import { SettingsToggleSwitch } from "../../components/switch/settings-toggle-switch";
 import {
   ADD_PROVIDER_SELECTION_KEY,
   GLOBAL_SELECTION_KEY,
   PROVIDER_SELECTION_KEY_PREFIX,
-} from "../../../config/definitions/agent-settings-selection.js";
+} from "../../../config/definitions/agent-settings-selection";
 import { div, type Context, type NativeElement, type Task } from "gpui-kit";
-import {} from "../../../config/definitions/agent-launch-storage.js";
+import {} from "../../../config/definitions/agent-launch-storage";
 import {
   Button,
   v_flex,
@@ -36,16 +36,19 @@ import {
   type ColorTokens,
 } from "gpui-base";
 import { checking, props, shared, setShared, terminals, theme } from "herdr";
-import { run } from "../../../apis/native/herdr/core-routing.js";
+import { run } from "../../../apis/native/herdr/core-routing";
+import type { ObservationTraceId } from "@/observability/contracts";
+import { BUILD_PROFILE } from "@/observability/profile";
+import { startUserAction, withObservationTrace } from "@/observability/recorder";
 import {
   AGENT_SETTINGS__AGENT_AVAILABILITY_SWITCH_ID_PREFIX,
   AGENT_SETTINGS__AGENT_CATALOG_LIST_ID_PREFIX,
-} from "../../../config/definitions/ui-ids/agent-settings-page-ids.js";
+} from "../../../config/definitions/ui-ids/agent-settings-page-ids";
 import {
   AGENT_SETTINGS__LIST_ITEM_HEIGHT_PX,
   AGENT_SETTINGS__PERMISSION_NOTICE_DURATION_MS,
   AGENT_SETTINGS__SAVED_NOTICE_DURATION_MS,
-} from "../../../config/ui-settings/agent-settings/agent-settings-page-layout.js";
+} from "../../../config/ui-settings/agent-settings/agent-settings-page-layout";
 import {
   argsToText,
   createRunOverrideReader,
@@ -62,9 +65,9 @@ import {
   writeRunOverride,
   writeRunOverrides,
   type ProgramsUpdate,
-} from "../../../stores/agent/state.js";
+} from "../../../stores/agent/state";
 
-import { listViewportHeight } from "./list-viewport-height.js";
+import { listViewportHeight } from "./list-viewport-height";
 import {
   PERMISSION_LABELS,
   permissionChoices,
@@ -74,12 +77,12 @@ import {
   withPermission,
   type Permissions,
   type PermissionChoice,
-} from "../../../services/agent/permissions.js";
+} from "../../../services/agent/permissions";
 import {
   defaultPermissionNotice,
   planDefaultPermission,
-} from "../../../services/agent/permission-plan.js";
-import {} from "../../../config/system-settings/agent-settings-timeouts.js";
+} from "../../../services/agent/permission-plan";
+import {} from "../../../config/system-settings/agent-settings-timeouts";
 import {
   addProviderRecord,
   deleteProviderRecord,
@@ -88,31 +91,27 @@ import {
   type ProviderMutation,
   type ProviderSaveInput,
   type SavedProvider,
-} from "../../../services/provider/operations.js";
-import {
-  activeSessions,
-  runNpmUninstall,
-  uninstallCommand,
-} from "../../../services/agent/install.js";
-import { errorText, sameRun, tail } from "../../../models/agent-settings.js";
-import { rememberAgentBar } from "../../../stores/agent/agent-bar-cache.js";
-import { monoFont, empty, type PartsTheme } from "./parts.js";
-import { logoIcon } from "../../components/logo-icon.js";
-import { settingsPageView, permissionsCardView } from "./page-view.js";
-import { agentDetailView } from "./agent-detail-view.js";
-import { modelProvidersView, providerCardView, providersPageView } from "./provider-view.js";
-import { agentSettingsListItem, agentCommandEditorForm, agentUninstallSection } from "./views.js";
-import { agentPermissionItems, defaultPermissionItems } from "./permission-menu.js";
+} from "../../../services/provider/operations";
+import { activeSessions, runNpmUninstall, uninstallCommand } from "../../../services/agent/install";
+import { errorText, sameRun, tail } from "../../../models/agent-settings";
+import { rememberAgentBar } from "../../../stores/agent/agent-bar-cache";
+import { monoFont, empty, type PartsTheme } from "./parts";
+import { logoIcon } from "../../components/logo-icon";
+import { settingsPageView, permissionsCardView } from "./page-view";
+import { agentDetailView } from "./agent-detail-view";
+import { modelProvidersView, providerCardView, providersPageView } from "./provider-view";
+import { agentSettingsListItem, agentCommandEditorForm, agentUninstallSection } from "./views";
+import { agentPermissionItems, defaultPermissionItems } from "./permission-menu";
 import {
   linkInfo,
   parseProviderFile,
   recordLink,
   validateHost,
-} from "../../../apis/agents/codex-provider.js";
+} from "../../../apis/agents/codex-provider";
 
-import { agentListRows } from "./agent-settings-sidebar.js";
-import { createAgentConfigClass } from "../../overlays/agent-launch-options/agent-config-view.js";
-import { copyText } from "../../../apis/system/clipboard.js";
+import { agentListRows } from "./agent-settings-sidebar";
+import { createAgentConfigClass } from "../../overlays/agent-launch-options/agent-config-view";
+import { copyText } from "../../../apis/system/clipboard";
 import {
   AgentToggleRow,
   AgentEditor,
@@ -128,7 +127,7 @@ import {
   ProviderRecord,
   ConfirmUninstallRequest,
   UnofficialAgentRow,
-} from "./agent-settings-types.js";
+} from "./agent-settings-types";
 import {
   applyFreshInstalled,
   checkFreshlyInstalled,
@@ -136,11 +135,11 @@ import {
   splitInventory,
   type DiskRead,
   type KnownAgent,
-} from "../../../stores/agent/inventory.js";
+} from "../../../stores/agent/inventory";
 import {
   readAgentInventoryCache,
   writeAgentInventoryCache,
-} from "../../../stores/agent/inventory-cache.js";
+} from "../../../stores/agent/inventory-cache";
 import {
   LITELLM_MODES,
   readLiteLLMGatewayStatus,
@@ -149,13 +148,13 @@ import {
   toggleLiteLLMGateway,
   type LiteLLMMode,
   type LiteLLMStatus,
-} from "../../../apis/providers/litellm.js";
-import { downloadProviderIcon, resolveProviderIconUrl } from "../../components/provider-icon.js";
+} from "../../../apis/providers/litellm";
+import { downloadProviderIcon, resolveProviderIconUrl } from "../../components/provider-icon";
 import {
   loginShellPath,
   npmInstallStatus,
   type NpmStatus,
-} from "../../../stores/agent/install-status.js";
+} from "../../../stores/agent/install-status";
 import {
   MANAGER_PATH,
   PROGRAMS_PATH,
@@ -166,7 +165,7 @@ import {
   readSettingsText,
   readProgramsText,
   writeSettingsText,
-} from "../../../stores/agent/settings.js";
+} from "../../../stores/agent/settings";
 
 function loadedRunError(
   programsError: string | null,
@@ -1034,35 +1033,45 @@ export default class AgentManager {
   toggleEnabled(row: Pick<AgentToggleRow, "key"> & { installed?: boolean }, cx: Context): void {
     if (!row.installed || this.herdrEnvSaving) return;
     if (this.managerError) return;
-    cx.spawn(async (taskCx) => {
-      const latest = await readSettingsText(MANAGER_PATH, this.managerText);
-      const base = latest === undefined ? this.managerText : latest;
-      const parsed = parseManagerConfig(base);
-      if ("error" in parsed) {
-        this.managerError = parsed.error;
+    const saveEnabledToggle = (traceId?: ObservationTraceId) =>
+      cx.spawn(async (taskCx) => {
+        const latest = await readSettingsText(MANAGER_PATH, this.managerText, traceId);
+        const base = latest === undefined ? this.managerText : latest;
+        const parsed = parseManagerConfig(base);
+        if ("error" in parsed) {
+          this.managerError = parsed.error;
+          taskCx.notify();
+          return;
+        }
+        const next = new Set(parsed.disabled);
+        if (next.has(row.key)) next.delete(row.key);
+        else next.add(row.key);
+        const text = serializeManagerConfig(next, parsed.permissions, parsed.herdrEnv);
+        try {
+          await writeSettingsText(MANAGER_PATH, text, base ?? null, traceId);
+        } catch (error) {
+          this.writeError = `Could not save agent-manager.json: ${errorText(error)}`;
+          taskCx.notify();
+          return;
+        }
+        this.managerText = text;
+        this.managerError = null;
+        this.disabled = next;
+        this.permissions = parsed.permissions;
+        this.herdrEnv = parsed.herdrEnv;
+        this.writeError = null;
+        this.shareInventory();
         taskCx.notify();
-        return;
-      }
-      const next = new Set(parsed.disabled);
-      if (next.has(row.key)) next.delete(row.key);
-      else next.add(row.key);
-      const text = serializeManagerConfig(next, parsed.permissions, parsed.herdrEnv);
-      try {
-        await writeSettingsText(MANAGER_PATH, text, base ?? null);
-      } catch (error) {
-        this.writeError = `Could not save agent-manager.json: ${errorText(error)}`;
-        taskCx.notify();
-        return;
-      }
-      this.managerText = text;
-      this.managerError = null;
-      this.disabled = next;
-      this.permissions = parsed.permissions;
-      this.herdrEnv = parsed.herdrEnv;
-      this.writeError = null;
-      this.shareInventory();
-      taskCx.notify();
-    });
+      });
+    if (BUILD_PROFILE === "production") {
+      saveEnabledToggle();
+    } else {
+      const traceId = startUserAction(
+        "src/ui/pages/agent-settings/native-agent-settings.ts#toggleEnabled",
+        this,
+      );
+      withObservationTrace(traceId, () => saveEnabledToggle(traceId));
+    }
   }
 
   setHerdrEnv(enabled: boolean, cx: Context): void {

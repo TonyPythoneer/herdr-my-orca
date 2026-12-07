@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { expect, test, vi } from "vite-plus/test";
-import type { AsyncContext } from "../../stubs/gpui-kit.ts";
-import { seedWindowState } from "../../../stores/workspace/window-state.ts";
+import type { AsyncContext } from "../../stubs/gpui-kit";
+import { seedWindowState } from "../../../stores/workspace/window-state";
 
 const host = vi.hoisted(() => ({ window: (): unknown => null }));
 

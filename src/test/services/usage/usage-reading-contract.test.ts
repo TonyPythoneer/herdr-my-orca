@@ -1,7 +1,7 @@
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { checkLocalUsage, parseCodexUsage } from "../../../apis/agents/local-usage.js";
-import { usagePlanLabel } from "../../../stores/usage/usage.js";
+import { checkLocalUsage, parseCodexUsage } from "../../../apis/agents/local-usage";
+import { usagePlanLabel } from "../../../stores/usage/usage";
 
 test.each([
   ["pro", "Pro"],

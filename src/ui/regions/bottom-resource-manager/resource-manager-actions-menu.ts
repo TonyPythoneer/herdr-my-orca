@@ -9,13 +9,13 @@ import {
   type Size,
 } from "gpui-kit";
 import { closeOverlay, theme } from "herdr";
-import { openOverlay } from "../../../apis/native/herdr/core-routing.js";
-import { MOD__BOTTOM_RESOURCE_MANAGER_ID } from "../../../config/definitions/mod-ids.js";
+import { openOverlay } from "../../../apis/native/herdr/core-routing";
+import { MOD__BOTTOM_RESOURCE_MANAGER_ID } from "../../../config/definitions/mod-ids";
 import {
   PRODUCT_ASSET__BOTTOM_BAR_ROTATE_CW_SVG,
   PRODUCT_ASSET__BOTTOM_BAR_TRASH_2_SVG,
-} from "../../../config/definitions/product-assets.js";
-import { CONTEXT_MENU__DESTRUCTIVE_COLOR } from "../../../config/ui-settings/context-menu.js";
+} from "../../../config/definitions/product-assets";
+import { CONTEXT_MENU__DESTRUCTIVE_COLOR } from "../../../config/ui-settings/context-menu";
 import {
   RESOURCE_MANAGER__ACTIONS_MENU_ID,
   RESOURCE_MANAGER__CANCEL_END_BUTTON_ID,
@@ -23,9 +23,9 @@ import {
   RESOURCE_MANAGER__KILL_ALL_ITEM_ID,
   RESOURCE_MANAGER__KILL_NON_AGENTS_ITEM_ID,
   RESOURCE_MANAGER__RESTART_DAEMON_ITEM_ID,
-} from "../../../config/definitions/ui-ids/resource-manager-ids.js";
-import { themeColor } from "../../runtime/theme-color.js";
-import { DialogButton } from "../../components/dialog-button.js";
+} from "../../../config/definitions/ui-ids/resource-manager-ids";
+import { themeColor } from "../../runtime/theme-color";
+import { DialogButton } from "../../components/dialog-button";
 
 export type ResourceManagerAction = "restart-daemon" | "kill-all" | "kill-non-agents";
 

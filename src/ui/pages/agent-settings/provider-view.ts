@@ -2,7 +2,7 @@ import {
   PRODUCT_ASSET__EYE_OFF_SVG,
   PRODUCT_ASSET__EYE_AGENT_FLYOUT_SVG,
   PRODUCT_ASSET__HARD_DRIVE_SVG,
-} from "../../../config/definitions/product-assets.js";
+} from "../../../config/definitions/product-assets";
 import {
   AGENT_SETTINGS__API_KEY_FIELD_ID_PREFIX,
   AGENT_SETTINGS__CANCEL_NEW_PROVIDER_BUTTON_ID,
@@ -20,14 +20,14 @@ import {
   AGENT_SETTINGS__REPLACE_API_KEY_BUTTON_ID_PREFIX,
   AGENT_SETTINGS__SAVE_PROVIDER_BUTTON_ID_PREFIX,
   AGENT_SETTINGS__TOGGLE_API_KEY_VISIBILITY_BUTTON_ID_PREFIX,
-} from "../../../config/definitions/ui-ids/agent-settings-ids.js";
+} from "../../../config/definitions/ui-ids/agent-settings-ids";
 import { div, svg, type Color, type Context, type NativeElement } from "gpui-kit";
 import { Button, type InputState, v_flex, h_flex, Input } from "gpui-base";
 import { appHome, theme } from "herdr";
-import { keyHint, linkInfo, presetFor } from "../../../apis/agents/codex-provider.js";
-import { backButton, type PartsTheme } from "./parts.js";
-import { logoIcon } from "../../components/logo-icon.js";
-import { providerModelItemId, providerModelNames } from "./provider-model-ids.js";
+import { keyHint, linkInfo, presetFor } from "../../../apis/agents/codex-provider";
+import { backButton, type PartsTheme } from "./parts";
+import { logoIcon } from "../../components/logo-icon";
+import { providerModelItemId, providerModelNames } from "./provider-model-ids";
 import {
   AGENT_SETTINGS__PROVIDER_EDITOR_MIN_INPUT_WIDTH_PX,
   AGENT_SETTINGS__PROVIDERS_EMPTY_STATE_MAX_WIDTH_PX,
@@ -37,13 +37,13 @@ import {
   AGENT_SETTINGS__PROVIDERS_PAGE_HEADER_BOTTOM_PADDING_PX,
   AGENT_SETTINGS__PROVIDERS_PAGE_HEADER_TOP_PADDING_PX,
   AGENT_SETTINGS__PROVIDERS_PAGE_HORIZONTAL_PADDING_PX,
-} from "../../../config/ui-settings/agent-settings/agent-settings-page-layout.js";
+} from "../../../config/ui-settings/agent-settings/agent-settings-page-layout";
 import type {
   AgentSettingsViewOwner,
   ProviderCard,
   ProviderHealth,
   ProviderRecord,
-} from "./agent-settings-types.js";
+} from "./agent-settings-types";
 
 const HARD_DRIVE = PRODUCT_ASSET__HARD_DRIVE_SVG;
 

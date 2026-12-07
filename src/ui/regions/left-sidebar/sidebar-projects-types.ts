@@ -1,7 +1,7 @@
-import type { Review } from "../../../services/workspace/git-identity.js";
+import type { Review } from "../../../services/workspace/git-identity";
 import type { Color, Context, Entity } from "gpui-kit";
 import type { AgentInfo, PaneInfo, SpaceInfo } from "herdr";
-import type { GitInfo, PlanRow, Workspace } from "../../../services/worktrees/worktree-plan.js";
+import type { GitInfo, PlanRow, Workspace } from "../../../services/worktrees/worktree-plan";
 
 export type SidebarTheme = {
   accent: Color;
@@ -33,7 +33,7 @@ export type SidebarRowData = {
 export type SidebarHeldRow = { signature: string; entity: Entity };
 export type SidebarStatusSnapshot = { spaces: string; agents: string };
 export type SidebarCardOwner = {
-  fs: import("./focus.js").FocusState;
+  fs: import("./focus").FocusState;
   expandedAgents: Set<string | undefined>;
   statusIndicatorColumnHot: string | null;
   unread: Set<string | undefined>;

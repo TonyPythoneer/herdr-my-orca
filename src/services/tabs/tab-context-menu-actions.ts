@@ -1,5 +1,5 @@
 import { panes, setShared, spaces, type PaneInfo, type SpaceInfo, type TabInfo } from "herdr";
-import { run } from "../../apis/native/herdr/core-routing.js";
+import { run } from "../../apis/native/herdr/core-routing";
 import {
   CONTEXT_MENU__AGENT_CLOSE_DIALOG_SIZE_PX,
   CONTEXT_MENU__AGENT_STATUS,
@@ -8,7 +8,7 @@ import {
   CONTEXT_MENU__CONFIRM_KIND,
   CONTEXT_MENU__EXTERNAL_KEY,
   CONTEXT_MENU__PINNED_CLOSE_DIALOG_SIZE_PX,
-} from "../../config/ui-settings/context-menu.js";
+} from "../../config/ui-settings/context-menu";
 
 export type TabCloseConfirmation = {
   kind: string;

@@ -1,32 +1,32 @@
-import { APP_PREFIX } from "../../../../config/definitions/app.js";
+import { APP_PREFIX } from "../../../../config/definitions/app";
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { recordedElement } from "../../../stubs/gpui-recording.js";
+import { recordedElement } from "../../../stubs/gpui-recording";
 import {
   BOTTOM_NAVIGATION__AGENTS_BUTTON_ID,
   BOTTOM_NAVIGATION__HELP_BUTTON_ID,
   BOTTOM_NAVIGATION__SETTINGS_BUTTON_ID,
   BOTTOM_NAVIGATION__TASKS_BUTTON_ID,
-} from "../../../../config/definitions/ui-ids/bottom-navigation-ids.js";
-import BottomNavigation from "../../../../ui/regions/bottom-navigation/native-bottom-navigation.js";
-import { duplicateRecordedIds } from "../../components/recorded-ids.js";
+} from "../../../../config/definitions/ui-ids/bottom-navigation-ids";
+import BottomNavigation from "../../../../ui/regions/bottom-navigation/native-bottom-navigation";
+import { duplicateRecordedIds } from "../../components/recorded-ids";
 import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
   type AgentConfigRuntime,
-} from "../../../support/agent-config-runtime.js";
-import { hostState, nodeOf, resetHostState } from "../../../support/header-test-host.js";
+} from "../../../support/agent-config-runtime";
+import { hostState, nodeOf, resetHostState } from "../../../support/header-test-host";
 
 vi.mock("../../../stubs/gpui-kit.ts", async () => ({
-  ...(await import("../../../support/header-test-host.js")).gpuiKit(),
+  ...(await import("../../../support/header-test-host")).gpuiKit(),
   PathBuilder: { fill: () => recordedElement("path-builder") },
 }));
 vi.mock("../../../stubs/gpui-base.ts", async () => ({
-  ...(await import("../../../support/header-test-host.js")).gpuiBase(),
+  ...(await import("../../../support/header-test-host")).gpuiBase(),
   HoverCard: { new: (id: string) => recordedElement("HoverCard").id(id) },
 }));
 vi.mock("../../../stubs/herdr.ts", async () =>
-  (await import("../../../support/header-test-host.js")).herdr(),
+  (await import("../../../support/header-test-host")).herdr(),
 );
 
 type Node = ReturnType<typeof nodeOf>;

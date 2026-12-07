@@ -1,8 +1,8 @@
 import type { SpaceInfo } from "herdr";
-import { AGENT } from "../../config/definitions/agent-catalog.js";
-import { SESSION_HISTORY__PROJECT_SCOPE_CACHE_STORAGE_KEY } from "../../config/system-settings/session-history.js";
-import type { Session } from "../../apis/agents/omp-session-history.js";
-import { readProjectGitScope } from "../../stores/workspace/project-catalog.js";
+import { AGENT } from "../../config/definitions/agent-catalog";
+import { SESSION_HISTORY__PROJECT_SCOPE_CACHE_STORAGE_KEY } from "../../config/system-settings/session-history";
+import type { Session } from "../../apis/agents/omp-session-history";
+import { readProjectGitScope } from "../../stores/workspace/project-catalog";
 
 export const SCOPE = { workspace: "workspace", project: "project", all: "all" } as const;
 type GitEntry = { repo?: string; top?: string | null; worktrees?: Array<{ path?: string }> };

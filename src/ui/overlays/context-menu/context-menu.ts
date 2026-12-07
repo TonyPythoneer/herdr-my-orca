@@ -3,12 +3,12 @@ import type {
   MenuTarget,
   Row,
   RowArgs,
-} from "../../../services/tabs/context-menu-types.js";
+} from "../../../services/tabs/context-menu-types";
 import {
   CONTEXT_MENU__COMMAND_ID,
   CONTEXT_MENU__ACTION_LABEL,
   CONTEXT_MENU__TARGET_KIND,
-} from "../../../config/ui-settings/context-menu.js";
+} from "../../../config/ui-settings/context-menu";
 
 export function worktreeRows(args: RowArgs, repo: boolean, linked: boolean): Row[] {
   return [

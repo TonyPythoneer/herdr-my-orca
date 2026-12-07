@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
-import NewTabMenu from "../../../../ui/overlays/new-tab-menu/native-new-tab-menu.ts";
-import { withLocalProgramRuns } from "../../../../services/agent/manager-config.js";
-import type { AgentRow } from "../../../../ui/overlays/new-tab-menu/rows.ts";
+import NewTabMenu from "../../../../ui/overlays/new-tab-menu/native-new-tab-menu";
+import { withLocalProgramRuns } from "../../../../services/agent/manager-config";
+import type { AgentRow } from "../../../../ui/overlays/new-tab-menu/rows";
 
 type Call = [string, unknown[]];
 const builder = vi.hoisted(() => {

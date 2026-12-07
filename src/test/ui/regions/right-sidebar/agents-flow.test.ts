@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
-import { InputState } from "../../../stubs/gpui-base.ts";
-import type { Context } from "../../../stubs/gpui-kit.ts";
-import type { AgentInfo, SpaceInfo } from "../../../stubs/herdr.ts";
-import { setAgentConfigRuntime } from "../../../support/agent-config-runtime.js";
-import Agents from "../../../../ui/regions/right-sidebar/native-right-sidebar-agents.js";
-import { duplicateRecordedIds } from "../../components/recorded-ids.js";
-import type { Session } from "../../../../apis/agents/omp-session-history.js";
-import { focusLiveAgent } from "../../../../services/agent/live-agent-discovery.js";
-import { resolveProjectScope } from "../../../../services/agent/session-scope.js";
+import { InputState } from "../../../stubs/gpui-base";
+import type { Context } from "../../../stubs/gpui-kit";
+import type { AgentInfo, SpaceInfo } from "../../../stubs/herdr";
+import { setAgentConfigRuntime } from "../../../support/agent-config-runtime";
+import Agents from "../../../../ui/regions/right-sidebar/native-right-sidebar-agents";
+import { duplicateRecordedIds } from "../../components/recorded-ids";
+import type { Session } from "../../../../apis/agents/omp-session-history";
+import { focusLiveAgent } from "../../../../services/agent/live-agent-discovery";
+import { resolveProjectScope } from "../../../../services/agent/session-scope";
 
 type Exec = (_cmd: string, args: string[]) => { code: number; stdout: string };
 const host = vi.hoisted((): { exec: Exec | null; agents: () => unknown[] } => ({

@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { afterEach, test, vi } from "vite-plus/test";
-import type { AgentSettingsViewOwner } from "../../../../ui/pages/agent-settings/agent-settings-types.js";
-import { settingsPageView } from "../../../../ui/pages/agent-settings/page-view.js";
-import { AGENT_SETTINGS__PAGE_ROOT_ID } from "../../../../config/definitions/ui-ids/agent-settings-ids.js";
-import { AGENT_SETTINGS__KEYBOARD_FOCUS_TARGET_ID } from "../../../../config/definitions/ui-ids/agent-settings-page-ids.js";
-import { recordedElement } from "../../../stubs/gpui-recording.js";
+import type { AgentSettingsViewOwner } from "../../../../ui/pages/agent-settings/agent-settings-types";
+import { settingsPageView } from "../../../../ui/pages/agent-settings/page-view";
+import { AGENT_SETTINGS__PAGE_ROOT_ID } from "../../../../config/definitions/ui-ids/agent-settings-ids";
+import { AGENT_SETTINGS__KEYBOARD_FOCUS_TARGET_ID } from "../../../../config/definitions/ui-ids/agent-settings-page-ids";
+import { recordedElement } from "../../../stubs/gpui-recording";
 import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
-} from "../../../support/agent-config-runtime.js";
+} from "../../../support/agent-config-runtime";
 
 vi.mock("../../../stubs/gpui-kit.ts", () => ({
   div: () => recordedElement("div"),

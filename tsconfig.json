@@ -6,13 +6,12 @@
     "jsx": "react-jsx",
     "jsxImportSource": "orca-native",
     "paths": {
-      "orca-native/jsx-runtime": ["./src/ui/runtime/jsx-runtime.ts"],
-      "orca-native/jsx-dev-runtime": ["./src/ui/runtime/jsx-dev-runtime.ts"]
+      "@/*": ["./src/*"],
+      "orca-native/jsx-runtime": ["./src/ui/runtime/jsx-runtime.ts"]
     },
     "strict": true,
     "noEmit": true,
     "skipLibCheck": false,
-    "allowImportingTsExtensions": true,
     "types": ["node"]
   },
   "include": ["src/**/*.ts", "src/**/*.tsx", ".github/scripts/**/*.ts", "vite.config.ts"]

@@ -1,8 +1,8 @@
-import { APP_PREFIX } from "../../../../config/definitions/app.js";
+import { APP_PREFIX } from "../../../../config/definitions/app";
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";
-import { InputState } from "../../../stubs/gpui-base.ts";
-import NewTabMenu from "../../../../ui/overlays/new-tab-menu/native-new-tab-menu.js";
+import { InputState } from "../../../stubs/gpui-base";
+import NewTabMenu from "../../../../ui/overlays/new-tab-menu/native-new-tab-menu";
 import {
   NEW_TAB_MENU__BACK_TO_AGENT_LIST_ID,
   NEW_TAB_MENU__MODEL_PICKER_ID,
@@ -12,9 +12,9 @@ import {
   NEW_TAB_MENU__POPUP_ID,
   NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX,
   NEW_TAB_MENU__TIP_ID_PREFIX,
-} from "../../../../config/definitions/ui-ids/new-tab-menu-ids.js";
-import { withLocalProgramRuns } from "../../../../services/agent/manager-config.js";
-import type { AgentRow } from "../../../../ui/overlays/new-tab-menu/rows.js";
+} from "../../../../config/definitions/ui-ids/new-tab-menu-ids";
+import { withLocalProgramRuns } from "../../../../services/agent/manager-config";
+import type { AgentRow } from "../../../../ui/overlays/new-tab-menu/rows";
 
 type Calls = [string, unknown[]][];
 type Built = { name: string; args: unknown[]; calls: Calls };

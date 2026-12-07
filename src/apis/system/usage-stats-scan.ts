@@ -1,11 +1,11 @@
 import { appHome, exec, readTextFile, writeTextFile } from "herdr";
-import { USAGE_STATS__CACHE_FILE } from "../../config/definitions/usage-stats-storage.js";
+import { USAGE_STATS__CACHE_FILE } from "../../config/definitions/usage-stats-storage";
 import {
   USAGE_STATS__LIST_TIMEOUT_MS,
   USAGE_STATS__PARSE_BATCH_FILES,
   USAGE_STATS__PARSE_TIMEOUT_MS,
   USAGE_STATS__RETENTION_DAYS,
-} from "../../config/system-settings/usage-stats-policy.js";
+} from "../../config/system-settings/usage-stats-policy";
 import {
   changedFiles,
   mergeUsage,
@@ -16,7 +16,7 @@ import {
   type ListedFile,
   type UsageCache,
   type UsageRow,
-} from "../../models/usage-stats.js";
+} from "../../models/usage-stats";
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 86_400_000;

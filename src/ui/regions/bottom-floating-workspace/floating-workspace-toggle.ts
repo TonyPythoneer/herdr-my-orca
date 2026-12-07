@@ -1,14 +1,14 @@
 import { div, svg, type NativeElement } from "gpui-kit";
 import { Button } from "gpui-base";
 import { theme } from "herdr";
-import { PRODUCT_ASSET__PANELS_TOP_LEFT_SVG } from "../../../config/definitions/product-assets.js";
+import { PRODUCT_ASSET__PANELS_TOP_LEFT_SVG } from "../../../config/definitions/product-assets";
 import {
   FLOATING_WORKSPACE_TOGGLE__BUTTON_ID,
   FLOATING_WORKSPACE_TOGGLE__TOOLTIP_ID,
-} from "../../../config/definitions/ui-ids/floating-workspace-toggle-ids.js";
-import * as UI from "../../../config/ui-settings/bottom-floating-workspace-layout.js";
-import { type HoverTooltipArrow, hoverTooltip } from "../../components/hover-tooltip.js";
-import { themeColor } from "../../runtime/theme-color.js";
+} from "../../../config/definitions/ui-ids/floating-workspace-toggle-ids";
+import * as UI from "../../../config/ui-settings/bottom-floating-workspace-layout";
+import { type HoverTooltipArrow, hoverTooltip } from "../../components/hover-tooltip";
+import { themeColor } from "../../runtime/theme-color";
 
 export const FLOATING_WORKSPACE_TOGGLE_COPY = {
   show: "Show Floating Workspace",

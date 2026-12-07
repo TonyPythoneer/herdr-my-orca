@@ -1,6 +1,6 @@
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { newTabArgs, openNewTabInActiveSpace } from "../../../services/tabs/new-tab.js";
+import { newTabArgs, openNewTabInActiveSpace } from "../../../services/tabs/new-tab";
 
 const herdr = vi.hoisted(() => ({
   calls: [] as unknown[][],

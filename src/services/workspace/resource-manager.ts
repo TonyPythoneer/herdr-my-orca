@@ -1,13 +1,13 @@
 import { agents, exec, panes, readTextFile, spaces, type PaneInfo, type Program } from "herdr";
-import { run } from "../../apis/native/herdr/core-routing.js";
-import { PANE__COMMAND_ID } from "../../config/definitions/pane-commands.js";
-import { paneProcessId } from "../../apis/system/pane-process-id.js";
-import { appProcessId } from "../../apis/system/app-process-id.js";
+import { run } from "../../apis/native/herdr/core-routing";
+import { PANE__COMMAND_ID } from "../../config/definitions/pane-commands";
+import { paneProcessId } from "../../apis/system/pane-process-id";
+import { appProcessId } from "../../apis/system/app-process-id";
 import {
   projectRuntimeSnapshot,
   readUserProjects,
   type UserProject,
-} from "../../stores/workspace/project-catalog.js";
+} from "../../stores/workspace/project-catalog";
 
 export const APP_RESOURCE_NAME = "Herdr";
 

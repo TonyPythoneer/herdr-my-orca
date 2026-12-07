@@ -1,6 +1,6 @@
-import type { DiscoveredAgent } from "../../../models/agent.js";
-import { NEW_TAB_MENU__MODEL_SPECS } from "../../../config/definitions/new-tab-models.js";
-import { cachedModels, checkModels, type ModelRow } from "../../../stores/provider/model-cache.js";
+import type { DiscoveredAgent } from "../../../models/agent";
+import { NEW_TAB_MENU__MODEL_SPECS } from "../../../config/definitions/new-tab-models";
+import { cachedModels, checkModels, type ModelRow } from "../../../stores/provider/model-cache";
 
 export type NewTabMenuModelSelectionState = {
   agent: DiscoveredAgent | null;

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import {
   readAgentInventoryCache,
   writeAgentInventoryCache,
-} from "../../../stores/agent/inventory-cache.js";
+} from "../../../stores/agent/inventory-cache";
 
 const CACHE_KEY = "agent-manager.inventory.v1";
 const values = new Map<string, string>();

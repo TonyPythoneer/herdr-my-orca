@@ -1,14 +1,14 @@
 import { afterEach, test, vi } from "vite-plus/test";
-import { providerList } from "../../../ui/overlays/agent-launch-options/provider-list.js";
+import { providerList } from "../../../ui/overlays/agent-launch-options/provider-list";
 import assert from "node:assert/strict";
-import { SPECS, defaultValues, sectionsOf } from "../../../services/agent/agent-launch.js";
+import { SPECS, defaultValues, sectionsOf } from "../../../services/agent/agent-launch";
 import {
   FULLY_VISIBLE_ITEM_COUNT,
   LIST_ITEM,
   VISIBLE_ITEM_COUNT,
   scrolls,
   viewportHeight,
-} from "../../../ui/components/list-viewport.js";
+} from "../../../ui/components/list-viewport";
 import {
   agentLaunchOptionsView,
   installHost,
@@ -16,10 +16,10 @@ import {
   textOf,
   THEME,
   type AgentLaunchOptionsKey,
-} from "../../ui/overlays/agent-launch-options/host.js";
+} from "../../ui/overlays/agent-launch-options/host";
 
 vi.mock("../../stubs/gpui-kit.ts", async () => {
-  const { recordedElement } = await import("../../stubs/gpui-recording.js");
+  const { recordedElement } = await import("../../stubs/gpui-recording");
   return {
     View: class {},
     div: () => recordedElement("div"),
@@ -28,8 +28,8 @@ vi.mock("../../stubs/gpui-kit.ts", async () => {
   };
 });
 vi.mock("../../stubs/gpui-base.ts", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../stubs/gpui-base.ts")>();
-  const { recordedElement } = await import("../../stubs/gpui-recording.js");
+  const actual = await importOriginal<typeof import("../../stubs/gpui-base")>();
+  const { recordedElement } = await import("../../stubs/gpui-recording");
   return {
     ...actual,
     v_flex: () => recordedElement("v_flex"),

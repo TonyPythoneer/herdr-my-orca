@@ -1,16 +1,16 @@
-import { APP_NAME } from "../../config/definitions/app.js";
+import { APP_NAME } from "../../config/definitions/app";
 import { expect, it } from "vite-plus/test";
-import { APP_PREFIX } from "../../config/definitions/app.js";
-import { KEYS } from "../../config/keys.js";
-import { MAIN_LAYOUT } from "../../config/layouts/main.js";
-import { THEMES } from "../../config/themes/index.js";
+import { APP_PREFIX } from "../../config/definitions/app";
+import { KEYS } from "../../config/keys";
+import { MAIN_LAYOUT } from "../../config/layouts/main";
+import { THEMES } from "../../config/themes/index";
 import {
   assertKeyReferences,
   assertLayoutReferences,
   staticConfigFiles,
   type LayoutNode,
-} from "../../vite-plus/tasks/deploy/static-config.js";
-import { modManifestFiles } from "../../vite-plus/config/mod-manifests.js";
+} from "../../vite-plus/tasks/deploy/static-config";
+import { modManifestFiles } from "../../vite-plus/config/mod-manifests";
 
 const modOutputs = [...modManifestFiles().keys()].map((path) => path.split("/")[1]);
 

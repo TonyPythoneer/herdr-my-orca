@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   matchUnofficialApp,
   unofficialByTerminal,
-} from "../../../config/definitions/unofficial-apps.js";
+} from "../../../config/definitions/unofficial-apps";
 
 test("matches an executable, a shell command and an exec command", () => {
   assert.equal(matchUnofficialApp(["freebuff"])?.key, "freebuff");

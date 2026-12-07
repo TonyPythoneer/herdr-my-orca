@@ -1,5 +1,5 @@
-import type { GitKind } from "../../models/source-control/checkout-kind.js";
-import type { MenuTarget } from "../tabs/context-menu-types.js";
+import type { GitKind } from "../../models/source-control/checkout-kind";
+import type { MenuTarget } from "../tabs/context-menu-types";
 
 export function worktreeFacts(
   target: MenuTarget,

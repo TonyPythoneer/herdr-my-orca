@@ -1,4 +1,4 @@
-import { TAB_DRAG__EDGE_ZONE_RATIO } from "../../../config/system-settings/tab-drag-policy.js";
+import { TAB_DRAG__EDGE_ZONE_RATIO } from "../../../config/system-settings/tab-drag-policy";
 
 export type Zone = "left" | "right" | "up" | "down";
 export type Box = { left: number; top: number; width: number; height: number };

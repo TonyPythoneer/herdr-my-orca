@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test, vi } from "vite-plus/test";
-import { callsOf } from "../../../stubs/gpui-kit.ts";
-import Nav from "../../../../ui/pages/workspace-settings/native-workspace-settings.ts";
-import { WORKSPACE_OPTIONS__OPTION_ID_PREFIX } from "../../../../config/definitions/ui-ids/workspace-settings-ids.ts";
-import { duplicateRecordedIds } from "../../components/recorded-ids.js";
+import { callsOf } from "../../../stubs/gpui-kit";
+import Nav from "../../../../ui/pages/workspace-settings/native-workspace-settings";
+import { WORKSPACE_OPTIONS__OPTION_ID_PREFIX } from "../../../../config/definitions/ui-ids/workspace-settings-ids";
+import { duplicateRecordedIds } from "../../components/recorded-ids";
 
 type Theme = Parameters<Nav["menuRow"]>[2];
 
@@ -19,7 +19,7 @@ vi.mock("../../../stubs/herdr.ts", async (importOriginal) => {
 });
 
 vi.mock("../../../stubs/gpui-base.ts", async () => {
-  const kit = await import("../../../stubs/gpui-kit.ts");
+  const kit = await import("../../../stubs/gpui-kit");
   return { h_flex: () => kit.div(), v_flex: () => kit.div() };
 });
 

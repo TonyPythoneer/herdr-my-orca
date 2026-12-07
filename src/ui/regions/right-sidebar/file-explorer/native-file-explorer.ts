@@ -1,4 +1,4 @@
-import { coreModRef } from "../../../../config/definitions/core-mod-roles.js";
+import { coreModRef } from "../../../../config/definitions/core-mod-roles";
 import {
   PRODUCT_ASSET_PREFIX__ASSETS,
   PRODUCT_ASSET_PREFIX__FILES,
@@ -33,26 +33,23 @@ import {
   PRODUCT_ASSET__REFRESH_CW_SVG,
   PRODUCT_ASSET__SQUARE_PEN_FILES_SVG,
   PRODUCT_ASSET__X_FILES_SVG,
-} from "../../../../config/definitions/product-assets.js";
+} from "../../../../config/definitions/product-assets";
 // Derived from Herdr App's defaults/mods/files/main.js (Apache-2.0, Copyright Herdr App authors).
 // Modified for herdr-orca; see LICENSE and NOTICE.
 
 import {
   KEYBOARD__ENTER_KEY,
   KEYBOARD__ESCAPE_KEY,
-} from "../../../../config/system-settings/keyboard.js";
-import {
-  listDirectories,
-  type FileEntry,
-} from "../../../../apis/system/files/directory-listing.js";
+} from "../../../../config/system-settings/keyboard";
+import { listDirectories, type FileEntry } from "../../../../apis/system/files/directory-listing";
 import {
   customizeApps,
   openInApps,
   openWithApp,
   type FileOpenApp,
-} from "../../../../apis/system/files/open-in-apps.js";
-import { HERDR__COMMAND_ID } from "../../../../config/definitions/herdr-commands.js";
-import { MOD__CONFIRM_ID, MOD__FILES_ID } from "../../../../config/definitions/mod-ids.js";
+} from "../../../../apis/system/files/open-in-apps";
+import { HERDR__COMMAND_ID } from "../../../../config/definitions/herdr-commands";
+import { MOD__CONFIRM_ID, MOD__FILES_ID } from "../../../../config/definitions/mod-ids";
 import {
   FILES__SEARCH_DEBOUNCE_MS,
   FILES__AUTOSAVE_DELAY_MS,
@@ -63,7 +60,7 @@ import {
   FILES__MAX_PREVIEW_CHARACTER_COUNT,
   FILES__MAX_TREE_DEPTH_COUNT,
   FILES__REFRESH_INTERVAL_MS,
-} from "../../../../config/system-settings/files-policy.js";
+} from "../../../../config/system-settings/files-policy";
 import {
   div,
   svg,
@@ -101,29 +98,25 @@ import {
   shared,
   setShared,
 } from "herdr";
-import { run, openOverlay, nextCommand } from "../../../../apis/native/herdr/core-routing.js";
-import { copyText, reveal } from "../../../../apis/system/clipboard.js";
-import { deleteTarget, type DeleteTarget } from "../../../../apis/system/files/delete-target.js";
-import { mutateFile } from "../../../../apis/system/files/file-mutation.js";
-import { queueSave } from "../../../../stores/files/save-queue.js";
-import { canEditPath, writeEditorFile } from "../../../../apis/system/files/editor-path.js";
-import type { ShellExec, WorkspaceTarget } from "../../../../apis/system/files/workspace-path.js";
-import { resolveTreeKey } from "./tree-nav.js";
-import { fade } from "./file-explorer-theme.js";
-import { fileIcon } from "./file-icons.js";
+import { run, openOverlay, nextCommand } from "../../../../apis/native/herdr/core-routing";
+import { copyText, reveal } from "../../../../apis/system/clipboard";
+import { deleteTarget, type DeleteTarget } from "../../../../apis/system/files/delete-target";
+import { mutateFile } from "../../../../apis/system/files/file-mutation";
+import { queueSave } from "../../../../stores/files/save-queue";
+import { canEditPath, writeEditorFile } from "../../../../apis/system/files/editor-path";
+import type { ShellExec, WorkspaceTarget } from "../../../../apis/system/files/workspace-path";
+import { resolveTreeKey } from "./tree-nav";
+import { fade } from "./file-explorer-theme";
+import { fileIcon } from "./file-icons";
 import {
   copyFileToClipboard,
   listWorkspacePaths,
   readGitDecorations,
-} from "../../../../apis/system/files/workspace-files.js";
-import { ContentSearch } from "../../../../apis/system/files/search.js";
-import {
-  contentSearchFiltersRow,
-  contentSearchInputRow,
-  contentSearchStatus,
-} from "./search-view.js";
-import { contentSearchResultRows, contentSearchSummary } from "./search-results.js";
-import { rightSidebarFrame } from "../right-sidebar-motion.js";
+} from "../../../../apis/system/files/workspace-files";
+import { ContentSearch } from "../../../../apis/system/files/search";
+import { contentSearchFiltersRow, contentSearchInputRow, contentSearchStatus } from "./search-view";
+import { contentSearchResultRows, contentSearchSummary } from "./search-results";
+import { rightSidebarFrame } from "../right-sidebar-motion";
 import {
   FILE_EXPLORER__CONFIRM_DELETE_DIALOG_HEIGHT_PX,
   FILE_EXPLORER__CONFIRM_DELETE_DIALOG_WIDTH_PX,
@@ -153,8 +146,8 @@ import {
   FILE_EXPLORER__PROMPT_PADDING_PX,
   FILE_EXPLORER__PROMPT_TEXT_SIZE_PX,
   FILE_EXPLORER__PROMPT_TITLE_TEXT_SIZE_PX,
-} from "../../../../config/ui-settings/file-explorer-layout.js";
-import { SPINNER__PERIOD_MS } from "../../../../config/ui-settings/primitives/ui-settings.js";
+} from "../../../../config/ui-settings/file-explorer-layout";
+import { SPINNER__PERIOD_MS } from "../../../../config/ui-settings/primitives/ui-settings";
 import {
   FILES__BACK_BUTTON_ID,
   FILES__COLLAPSE_ALL_BUTTON_ID,
@@ -180,8 +173,8 @@ import {
   FILES__TREE_LIST_ID,
   FILES__TREE_PANEL_ID,
   FILES__TREE_ROW_ID_PREFIX,
-} from "../../../../config/definitions/ui-ids/files-ids.js";
-import { themeColor } from "../../../runtime/theme-color.js";
+} from "../../../../config/definitions/ui-ids/files-ids";
+import { themeColor } from "../../../runtime/theme-color";
 
 type FileLocation = { cwd: string | null; on: string | null; space: string | undefined };
 type FileContext = { cwd: string | null; on: string | null; key: string };

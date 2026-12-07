@@ -1,7 +1,7 @@
 import { div, type Color, type Context, type Element } from "gpui-kit";
 import { h_flex, v_flex, Scrollbar } from "gpui-base";
-import { viewportHeight, scrolls, LIST_ITEM, VISIBLE_ITEM_COUNT } from "./list-viewport.js";
-import * as SelectUI from "../../config/ui-settings/primitives/select-geometry.js";
+import { viewportHeight, scrolls, LIST_ITEM, VISIBLE_ITEM_COUNT } from "./list-viewport";
+import * as SelectUI from "../../config/ui-settings/primitives/select-geometry";
 
 type ThemeTokens = Record<string, Color> & { accent: Color; surface: Color; hover: Color };
 export type SelectTriggerOptions = {

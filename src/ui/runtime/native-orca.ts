@@ -1,7 +1,7 @@
 import { View, type AsyncContext, type Context } from "gpui-kit";
 import { props } from "herdr";
-import { enableCoreRouting } from "../../apis/native/herdr/core-routing.js";
-import { readCoreRole, type CoreRole } from "../../config/definitions/core-mod-roles.js";
+import { enableCoreRouting } from "@/apis/native/herdr/core-routing";
+import { readCoreRole, type CoreRole } from "@/config/definitions/core-mod-roles";
 import {
   MOD__AGENT_LAUNCH_OPTIONS_ID,
   MOD__RIGHT_SIDEBAR_PLACEHOLDERS_ID,
@@ -32,36 +32,36 @@ import {
   MOD__BOTTOM_STATUS_BAR_ID,
   MOD__CHANGES_ID,
   MOD__HEADER_ID,
-} from "../../config/definitions/mod-ids.js";
-import AgentLaunchOptions from "../overlays/agent-launch-options/native-agent-launch-options.js";
-import RightSidebarPlaceholders from "../regions/right-sidebar/native-right-sidebar-placeholders.js";
-import Spaces from "../regions/left-sidebar/native-sidebar-projects.js";
-import Ports from "../regions/bottom-ports/native-bottom-ports.js";
-import Confirm from "../overlays/dialogs/native-confirm.js";
-import WelcomePage from "../pages/welcome/native-welcome-page.js";
-import FloatingWorkspace from "../overlays/floating-workspace/native-floating-workspace.js";
-import SplitMenu from "../overlays/split-menu/native-split-menu.js";
-import Tasks from "../pages/tasks/native-tasks.js";
-import Nav from "../pages/workspace-settings/native-workspace-settings.js";
-import RightSidebarAgents from "../regions/right-sidebar/native-right-sidebar-agents.js";
-import RightSidebarHeader from "../regions/right-sidebar/native-right-sidebar-header.js";
-import Diff from "../pages/diff/native-diff.js";
-import Worktree from "../overlays/worktree-dialog/native-worktree-dialog.js";
-import Menu from "../overlays/context-menu/native-context-menu.js";
-import NewTabMenu from "../overlays/new-tab-menu/native-new-tab-menu.js";
-import HandoffDialog from "../overlays/agent-handoff/native-agent-handoff.js";
-import Pane from "../regions/pane-header/native-pane-header.js";
-import BottomNavigation from "../regions/bottom-navigation/native-bottom-navigation.js";
-import BottomAttention from "../regions/bottom-attention/native-bottom-attention.js";
-import BottomKeepAwake from "../regions/bottom-keep-awake/native-bottom-keep-awake.js";
-import BottomResourceManager from "../regions/bottom-resource-manager/native-bottom-resource-manager.js";
-import BottomFloatingWorkspace from "../regions/bottom-floating-workspace/native-bottom-floating-workspace.js";
-import BottomWorkspaceCleanup from "../regions/bottom-workspace-cleanup/native-bottom-workspace-cleanup.js";
-import AgentManager from "../pages/agent-settings/native-agent-settings.js";
-import Files from "../regions/right-sidebar/file-explorer/native-file-explorer.js";
-import BottomStatusBar from "../regions/bottom-status-bar/native-bottom-status-bar.js";
-import Changes from "../regions/source-control/native-source-control.js";
-import Tabs from "../regions/header/native-tab-bar.js";
+} from "@/config/definitions/mod-ids";
+import AgentLaunchOptions from "@/ui/overlays/agent-launch-options/native-agent-launch-options";
+import RightSidebarPlaceholders from "@/ui/regions/right-sidebar/native-right-sidebar-placeholders";
+import Spaces from "@/ui/regions/left-sidebar/native-sidebar-projects";
+import Ports from "@/ui/regions/bottom-ports/native-bottom-ports";
+import Confirm from "@/ui/overlays/dialogs/native-confirm";
+import WelcomePage from "@/ui/pages/welcome/native-welcome-page";
+import FloatingWorkspace from "@/ui/overlays/floating-workspace/native-floating-workspace";
+import SplitMenu from "@/ui/overlays/split-menu/native-split-menu";
+import Tasks from "@/ui/pages/tasks/native-tasks";
+import Nav from "@/ui/pages/workspace-settings/native-workspace-settings";
+import RightSidebarAgents from "@/ui/regions/right-sidebar/native-right-sidebar-agents";
+import RightSidebarHeader from "@/ui/regions/right-sidebar/native-right-sidebar-header";
+import Diff from "@/ui/pages/diff/native-diff";
+import Worktree from "@/ui/overlays/worktree-dialog/native-worktree-dialog";
+import Menu from "@/ui/overlays/context-menu/native-context-menu";
+import NewTabMenu from "@/ui/overlays/new-tab-menu/native-new-tab-menu";
+import HandoffDialog from "@/ui/overlays/agent-handoff/native-agent-handoff";
+import Pane from "@/ui/regions/pane-header/native-pane-header";
+import BottomNavigation from "@/ui/regions/bottom-navigation/native-bottom-navigation";
+import BottomAttention from "@/ui/regions/bottom-attention/native-bottom-attention";
+import BottomKeepAwake from "@/ui/regions/bottom-keep-awake/native-bottom-keep-awake";
+import BottomResourceManager from "@/ui/regions/bottom-resource-manager/native-bottom-resource-manager";
+import BottomFloatingWorkspace from "@/ui/regions/bottom-floating-workspace/native-bottom-floating-workspace";
+import BottomWorkspaceCleanup from "@/ui/regions/bottom-workspace-cleanup/native-bottom-workspace-cleanup";
+import AgentManager from "@/ui/pages/agent-settings/native-agent-settings";
+import Files from "@/ui/regions/right-sidebar/file-explorer/native-file-explorer";
+import BottomStatusBar from "@/ui/regions/bottom-status-bar/native-bottom-status-bar";
+import Changes from "@/ui/regions/source-control/native-source-control";
+import Tabs from "@/ui/regions/header/native-tab-bar";
 
 type RoleView = Pick<View, "init" | "render" | "close">;
 
@@ -105,23 +105,38 @@ function mountRole(input: unknown): CoreRole | undefined {
 }
 
 export default class Orca extends View {
-  private role?: RoleView;
+  protected role?: RoleView;
 
-  init(input: Parameters<NonNullable<View["init"]>>[0], cx: AsyncContext): void {
-    const role = mountRole(input ?? props());
-    if (!role) return;
+  protected resolveRole(input: unknown): CoreRole | undefined {
+    return mountRole(input ?? props());
+  }
+
+  protected initRole(
+    role: CoreRole,
+    input: Parameters<NonNullable<View["init"]>>[0],
+    cx: AsyncContext,
+  ): void {
     enableCoreRouting();
     this.role = new roles[role]();
     this.role.init?.(input, cx);
+  }
+
+  init(input: Parameters<NonNullable<View["init"]>>[0], cx: AsyncContext): void {
+    const role = this.resolveRole(input);
+    if (role) this.initRole(role, input, cx);
   }
 
   render(cx: Context): ReturnType<View["render"]> {
     return this.role?.render(cx) ?? "Orca: missing or unknown View role";
   }
 
-  close(cx: AsyncContext): void | Promise<void> {
+  protected closeRole(cx: AsyncContext): void | Promise<void> {
     const role = this.role;
     this.role = undefined;
     return role?.close?.(cx);
+  }
+
+  close(cx: AsyncContext): void | Promise<void> {
+    return this.closeRole(cx);
   }
 }

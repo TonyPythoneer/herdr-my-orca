@@ -10,8 +10,8 @@ import {
   parseRemovalStatus,
   removalBlocker,
   removeWorktree,
-} from "../../../services/worktrees/remove.js";
-import { repoOf } from "../../../services/worktrees/helpers.js";
+} from "../../../services/worktrees/remove";
+import { repoOf } from "../../../services/worktrees/helpers";
 
 vi.mock("../../stubs/herdr.ts", () => ({
   agents: () => [

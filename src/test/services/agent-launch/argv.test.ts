@@ -1,6 +1,6 @@
 import { afterEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { SPECS, defaultValues } from "../../../services/agent/agent-launch.js";
+import { SPECS, defaultValues } from "../../../services/agent/agent-launch";
 import {
   cx,
   agentLaunchOptionsView,
@@ -9,7 +9,7 @@ import {
   resetHost,
   type AgentLaunchOptionsKey,
   type HostExec,
-} from "../../ui/overlays/agent-launch-options/host.js";
+} from "../../ui/overlays/agent-launch-options/host";
 
 type AgentLaunchOptionsState = {
   model?: string;
@@ -24,7 +24,7 @@ type AgentLaunchOptionsState = {
 };
 
 vi.mock("../../stubs/gpui-kit.ts", async () => {
-  const { recordedElement } = await import("../../stubs/gpui-recording.js");
+  const { recordedElement } = await import("../../stubs/gpui-recording");
   return {
     View: class {},
     div: () => recordedElement("div"),
@@ -33,8 +33,8 @@ vi.mock("../../stubs/gpui-kit.ts", async () => {
   };
 });
 vi.mock("../../stubs/gpui-base.ts", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../stubs/gpui-base.ts")>();
-  const { recordedElement } = await import("../../stubs/gpui-recording.js");
+  const actual = await importOriginal<typeof import("../../stubs/gpui-base")>();
+  const { recordedElement } = await import("../../stubs/gpui-recording");
   return {
     ...actual,
     v_flex: () => recordedElement("v_flex"),

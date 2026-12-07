@@ -17,8 +17,8 @@ import {
   switchBlockerFor,
   switchToBranch,
   worktreeAddArgs,
-} from "../../../services/worktrees/helpers.js";
-import { WORKTREE__ADD_TIMEOUT_MS } from "../../../config/system-settings/worktree-policy.js";
+} from "../../../services/worktrees/helpers";
+import { WORKTREE__ADD_TIMEOUT_MS } from "../../../config/system-settings/worktree-policy";
 
 const git = vi.hoisted(() => ({
   replies: new Map<string, { code: number; stdout?: string; stderr?: string }>(),

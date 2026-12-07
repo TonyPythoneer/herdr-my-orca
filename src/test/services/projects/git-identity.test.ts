@@ -3,7 +3,7 @@ import { it, test } from "vite-plus/test";
 import {
   reviewChecksStatusFromResponse,
   reviewFromPullRequests,
-} from "../../../services/workspace/git-identity.ts";
+} from "../../../services/workspace/git-identity";
 
 const pr = (over: Record<string, unknown>) => ({
   number: 1,
