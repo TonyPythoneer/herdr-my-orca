@@ -286,6 +286,7 @@ test("action confirmation reads its action through a fresh overlay view", () => 
 test.each([
   {
     action: "kill-all",
+    opensDialog: false,
     expected: [
       ["agent", false],
       ["shell", false],
@@ -294,10 +295,11 @@ test.each([
   },
   {
     action: "kill-non-agents",
+    opensDialog: true,
     expected: [["shell", true]],
     error: RESOURCE_MANAGER_COPY.agentOwns,
   },
-] as const)("confirmed $action passes the ownership policy to each close", async (row) => {
+] as const)("$action passes the ownership policy to each close", async (row) => {
   resetHost();
   const terminals = [
     {
@@ -338,16 +340,20 @@ test.each([
     });
   const panel = new BottomResourceManager();
   const internals = panel as unknown as {
-    chooseAction(action: string): void;
+    chooseAction(action: string): Promise<void>;
     confirmAction(): Promise<void>;
     error: string | null;
   };
 
   try {
-    internals.chooseAction(row.action);
-    await internals.confirmAction();
+    await internals.chooseAction(row.action);
+    if (row.opensDialog) await internals.confirmAction();
     assert.deepEqual(calls, row.expected);
     assert.equal(internals.error, row.error);
+    assert.equal(
+      world.runs.some(([command]) => command === "openOverlay"),
+      row.opensDialog,
+    );
   } finally {
     end.mockRestore();
     refresh.mockRestore();
@@ -742,7 +748,7 @@ test("actions menu offers daemon restart and both kill scopes", () => {
   const tree = treeOf(resourceManagerActionsMenu((action) => selected.push(action)));
   for (const label of [
     "Restart local daemon…",
-    "Kill all sessions…",
+    "Kill all sessions",
     "Kill all terminals (except agents)…",
   ])
     assert.ok(tree.includes(label), label);
