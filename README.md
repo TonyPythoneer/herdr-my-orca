@@ -24,7 +24,6 @@ Back up your Herdr configuration first. Review the command permissions and any a
 ## Development
 
 - [AGENTS.md](AGENTS.md): source ownership, development rules and verification.
-- [Epic management](.agents/skills/epic-management/README.md): organize work and review progress.
 - [CI](.github/workflows/ci.yml): current pinned toolchain, checks and delivery build.
 
 Install the pinned toolchain with `vp install --frozen-lockfile`. Edit canonical TypeScript in

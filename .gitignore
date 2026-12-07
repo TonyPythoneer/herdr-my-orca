@@ -10,6 +10,10 @@ artifacts
 /dist/
 /.vite/
 
+# Skill-generated working files; never track them
+/.superpowers/
+/docs/superpowers/
+
 # Unified Vite+ toolchain and isolated build candidates
 /node_modules/
 
