@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseSync } from "vite-plus";
@@ -133,26 +133,38 @@ test.for([
   assert.deepEqual(componentNames(output), expected);
 });
 
-test("keeps runtime and DevTools files free of component markers", () => {
-  for (const file of [
-    "src/ui/runtime/native-orca.ts",
-    "src/vite-plus/inject/devtools/pick-highlight.tsx",
-  ]) {
-    const id = join("/repo", file);
-    const source = 'import { div } from "gpui-kit";\nexport function box() { return div(); }';
-    const { program } = parseSync(id, source);
-    const magicString = new Rolldown.RolldownMagicString(source);
-    createDevtoolsInstrumentationPlugin("/repo", "debug").transform.handler.call(
-      {
-        parse: () => program,
-        error: (message) => {
-          throw new Error(message);
-        },
+test.each([
+  { file: "src/ui/runtime/native-orca.ts", expected: [] },
+  { file: "src/vite-plus/inject/devtools/pick-highlight.tsx", expected: ["box"] },
+])("component markers for $file", ({ file, expected }) => {
+  const id = join("/repo", file);
+  const source = 'import { div } from "gpui-kit";\nexport function box() { return div(); }';
+  const { program } = parseSync(id, source);
+  const magicString = new Rolldown.RolldownMagicString(source);
+  createDevtoolsInstrumentationPlugin("/repo", "debug").transform.handler.call(
+    {
+      parse: () => program,
+      error: (message) => {
+        throw new Error(message);
       },
-      source,
-      id,
-      { ast: program, magicString },
-    );
-    assert.deepEqual(componentNames(magicString.toString()), []);
-  }
+    },
+    source,
+    id,
+    { ast: program, magicString },
+  );
+  assert.deepEqual(componentNames(magicString.toString()), expected);
+});
+
+test("debug builds of a real DevTools file import the recorder and builder hooks", async () => {
+  const file = "src/vite-plus/inject/devtools/native-devtools.tsx";
+  const source = await readFile(file, "utf8");
+  const { code } = compileNativeJsx(source, file, {
+    profile: "debug",
+    layout: false,
+    arity: new Map(),
+  });
+  assert.ok(code.includes('from "@/vite-plus/inject/observability/recorder";'));
+  assert.ok(code.includes('from "@/vite-plus/inject/entries/debug";'));
+  assert.ok(code.includes(`observeComponentRender("${file}#L`));
+  assert.ok(code.includes(`observeNativeBuilder(`));
 });
