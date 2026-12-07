@@ -243,3 +243,39 @@ test("quickstart status and address come from the CLI and its folder, never from
     false,
   );
 });
+
+test("a missing private directory fails closed before any request", async () => {
+  savedSettings({ enabled: true, mode: "remote", host: "https://litellm.test", apiKey: "k" });
+  globals.__herdrExec = async (command, args) => {
+    calls.push({ command, args });
+    if (command === "mktemp") return { code: 1, stdout: "", stderr: "nope" };
+    return ok();
+  };
+  globals.__herdrReadTextFile = async (path) => files.get(path) ?? null;
+  const status = await readLiteLLMGatewayStatus();
+  assert.equal(status.remote?.error, "Could not prepare a private LiteLLM directory.");
+  assert.equal(
+    calls.some((call) => call.command === "curl"),
+    false,
+  );
+});
+
+test("a thrown curl is reported as a connection error and the directory is removed", async () => {
+  savedSettings({ enabled: true, mode: "remote", host: "https://litellm.test", apiKey: "k" });
+  globals.__herdrExec = async (command, args) => {
+    calls.push({ command, args });
+    if (command === "mktemp") return ok("/home/.litellm-check.1\n");
+    if (command === "curl") throw new Error("offline");
+    return ok();
+  };
+  globals.__herdrReadTextFile = async (path) => files.get(path) ?? null;
+  globals.__herdrWriteTextFile = async (path, text) => {
+    files.set(path, text);
+    return null;
+  };
+  const status = await readLiteLLMGatewayStatus();
+  assert.equal(status.remote?.error, "Could not connect to LiteLLM. Check the host and network.");
+  assert.ok(
+    calls.some((call) => call.command === "rm" && call.args[1] === "/home/.litellm-check.1"),
+  );
+});
