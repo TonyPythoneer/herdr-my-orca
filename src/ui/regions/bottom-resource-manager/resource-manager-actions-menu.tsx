@@ -52,7 +52,7 @@ const MENU_ITEMS: ReadonlyArray<{
     action: "kill-all",
     icon: PRODUCT_ASSET__BOTTOM_BAR_TRASH_2_SVG,
     id: RESOURCE_MANAGER__KILL_ALL_ITEM_ID,
-    label: "Kill all sessions…",
+    label: "Kill all sessions",
     destructive: true,
   },
   {

@@ -201,7 +201,7 @@ export default class BottomResourceManager {
     const route = overlayRoute();
     if (route === "space-manager") return this.workspaceCleanup.render();
     if (route === "actions-menu")
-      return resourceManagerActionsMenu((action) => this.chooseAction(action));
+      return resourceManagerActionsMenu((action) => void this.chooseAction(action));
     if (route === "action-confirm") return this.renderActionConfirmation();
     if (route === "end-terminals-confirm") return this.renderEndConfirmation();
     if (route === "resource-manager") return this.renderResourcePanel();
@@ -219,7 +219,7 @@ export default class BottomResourceManager {
         closeOverlay(overlayId());
         pendingAction = null;
       },
-      destructive: pendingAction === "restart-daemon" || pendingAction === "kill-all",
+      destructive: pendingAction === "restart-daemon",
     });
   }
 
@@ -369,10 +369,14 @@ export default class BottomResourceManager {
     });
   }
 
-  private chooseAction(action: ResourceManagerAction): void {
-    pendingAction = action;
+  private async chooseAction(action: ResourceManagerAction): Promise<void> {
     actionError = null;
     closeActionsMenu();
+    if (action === "kill-all") {
+      await this.runAction(action);
+      return;
+    }
+    pendingAction = action;
     openOverlay({
       mod: MOD__BOTTOM_RESOURCE_MANAGER_ID,
       kind: "dialog",
@@ -389,6 +393,10 @@ export default class BottomResourceManager {
     pendingAction = null;
     closeOverlay(overlayId());
     if (!action) return;
+    await this.runAction(action);
+  }
+
+  private async runAction(action: ResourceManagerAction): Promise<void> {
     if (action === "restart-daemon") {
       const result = await hc(["server", "restart"]).catch(() => null);
       this.error =
