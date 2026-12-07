@@ -1,4 +1,4 @@
-import { APP_NAME } from "../../../config/definitions/app";
+import { APP_NAME } from "@/config/definitions/app";
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
@@ -14,7 +14,7 @@ import {
   checkOmpUsage,
   checkAllProviderUsage,
   type ExecFn,
-} from "../../../stores/usage/usage";
+} from "@/stores/usage/usage";
 
 test("clampUsedPercent clamps within 0 to 100 and rounds", () => {
   assert.equal(clampUsedPercent(-5), 0);

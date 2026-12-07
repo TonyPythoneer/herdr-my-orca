@@ -1,5 +1,5 @@
 import { appHome, exec, readTextFile, writeTextFile } from "herdr";
-import { AGENT_SETTINGS__LITELLM_GATEWAY_TIMEOUT_MS } from "../../config/system-settings/agent-settings-timeouts";
+import { AGENT_SETTINGS__LITELLM_GATEWAY_TIMEOUT_MS } from "@/config/system-settings/agent-settings-timeouts";
 
 export const LITELLM_MODES = ["remote", "quickstart"] as const;
 export type LiteLLMMode = (typeof LITELLM_MODES)[number];

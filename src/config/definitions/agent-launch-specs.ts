@@ -1,4 +1,4 @@
-import type { AgentLaunchOptionsKey } from "./agent-catalog";
+import type { AgentLaunchOptionsKey } from "@/config/definitions/agent-catalog";
 
 export type TemplateValue =
   | string

@@ -1,11 +1,11 @@
-import { APP_PREFIX } from "../../../../config/definitions/app";
+import { APP_PREFIX } from "@/config/definitions/app";
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
 import {
   layoutChildForView,
   viewCommands,
   viewForLayoutChild,
-} from "../../../../ui/regions/right-sidebar/right-sidebar-tool-views";
+} from "@/ui/regions/right-sidebar/right-sidebar-tool-views";
 
 test("host panel values map to distinct canonical layout children and back", () => {
   const hostViews = [

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { it, vi } from "vite-plus/test";
-import { startPortRefresh } from "../../../../ui/regions/bottom-ports/port-refresh";
-import { PORTS__SCAN_INTERVAL_MS } from "../../../../config/system-settings/ports";
+import { startPortRefresh } from "@/ui/regions/bottom-ports/port-refresh";
+import { PORTS__SCAN_INTERVAL_MS } from "@/config/system-settings/ports";
 
 type Host = typeof globalThis & { __herdrNextCommand?: () => Promise<string> };
 

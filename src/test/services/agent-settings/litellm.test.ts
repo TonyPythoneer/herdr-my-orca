@@ -6,7 +6,7 @@ import {
   saveRemoteLiteLLMSettings,
   setLiteLLMGatewayMode,
   toggleLiteLLMGateway,
-} from "../../../apis/providers/litellm";
+} from "@/apis/providers/litellm";
 
 type Exec = (
   command: string,

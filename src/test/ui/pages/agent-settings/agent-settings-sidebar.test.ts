@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { agentListRows } from "../../../../ui/pages/agent-settings/agent-settings-sidebar";
+import { agentListRows } from "@/ui/pages/agent-settings/agent-settings-sidebar";
 
 test("installed first, stable when toggling", () => {
   const rows: Array<{ key: string; installed: boolean; enabled?: boolean }> = [

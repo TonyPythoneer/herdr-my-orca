@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
-import { PROJECTS__NESTED_REPO_SCAN_MAX_REPOS_COUNT } from "../../../config/system-settings/projects-policy";
+import { PROJECTS__NESTED_REPO_SCAN_MAX_REPOS_COUNT } from "@/config/system-settings/projects-policy";
 import {
   addProjectOnHost,
   hostChoicesOf,
@@ -14,8 +14,8 @@ import {
   toggledVisibleHosts,
   workspaceHostChoices,
   workspaceMachineCount,
-} from "../../../stores/workspace/options";
-import { PROJECTS__CATALOG_SHARED_KEY } from "../../../config/system-settings/projects-policy";
+} from "@/stores/workspace/options";
+import { PROJECTS__CATALOG_SHARED_KEY } from "@/config/system-settings/projects-policy";
 
 const store = vi.hoisted(() => new Map<string, string>());
 const sharedValues = vi.hoisted(() => new Map<string, unknown>());
@@ -32,7 +32,7 @@ const inventory = vi.hoisted(() => ({
       ) => { code: number; stdout?: string; stderr?: string }),
 }));
 
-vi.mock("../../stubs/herdr.ts", () => ({
+vi.mock("@/test/stubs/herdr.ts", () => ({
   appHome: () => "/home",
   readTextFile: async () => null,
   machines: () => inventory.machines,

@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
-import { InputState } from "../../../stubs/gpui-base";
-import type { Context } from "../../../stubs/gpui-kit";
-import type { AgentInfo, SpaceInfo } from "../../../stubs/herdr";
-import { setAgentConfigRuntime } from "../../../support/agent-config-runtime";
-import Agents from "../../../../ui/regions/right-sidebar/native-right-sidebar-agents";
-import { duplicateRecordedIds } from "../../components/recorded-ids";
-import type { Session } from "../../../../apis/agents/omp-session-history";
-import { focusLiveAgent } from "../../../../services/agent/live-agent-discovery";
-import { resolveProjectScope } from "../../../../services/agent/session-scope";
+import { InputState } from "@/test/stubs/gpui-base";
+import type { Context } from "@/test/stubs/gpui-kit";
+import type { AgentInfo, SpaceInfo } from "@/test/stubs/herdr";
+import { setAgentConfigRuntime } from "@/test/support/agent-config-runtime";
+import Agents from "@/ui/regions/right-sidebar/native-right-sidebar-agents";
+import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
+import type { Session } from "@/apis/agents/omp-session-history";
+import { focusLiveAgent } from "@/services/agent/live-agent-discovery";
+import { resolveProjectScope } from "@/services/agent/session-scope";
 
 type Exec = (_cmd: string, args: string[]) => { code: number; stdout: string };
 const host = vi.hoisted((): { exec: Exec | null; agents: () => unknown[] } => ({
@@ -26,7 +26,7 @@ beforeEach(() => {
   delete globals.localStorage;
 });
 
-vi.mock("../../../stubs/herdr.ts", async (importOriginal) => {
+vi.mock("@/test/stubs/herdr.ts", async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   return {
     ...actual,

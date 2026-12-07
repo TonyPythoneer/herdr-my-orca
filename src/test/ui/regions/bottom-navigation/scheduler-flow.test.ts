@@ -1,17 +1,17 @@
-import { APP_PREFIX } from "../../../../config/definitions/app";
+import { APP_PREFIX } from "@/config/definitions/app";
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";
-import type { AsyncContext } from "../../../stubs/gpui-kit";
-import { AGENT } from "../../../../config/definitions/agent-catalog";
+import type { AsyncContext } from "@/test/stubs/gpui-kit";
+import { AGENT } from "@/config/definitions/agent-catalog";
 import {
   BOTTOM_NAVIGATION__AGENTS_BUTTON_ID,
   BOTTOM_NAVIGATION__HELP_BUTTON_ID,
   BOTTOM_NAVIGATION__SETTINGS_BUTTON_ID,
   BOTTOM_NAVIGATION__TASKS_BUTTON_ID,
-} from "../../../../config/definitions/ui-ids/bottom-navigation-ids";
-import { TASKS_VERSION } from "../../../../config/definitions/tasks-storage";
-import { parseTasks, requestTaskRun, SHARED as TASK_KEYS } from "../../../../services/tasks/tasks";
-import BottomNavigation from "../../../../ui/regions/bottom-navigation/native-bottom-navigation";
+} from "@/config/definitions/ui-ids/bottom-navigation-ids";
+import { TASKS_VERSION } from "@/config/definitions/tasks-storage";
+import { parseTasks, requestTaskRun, SHARED as TASK_KEYS } from "@/services/tasks/tasks";
+import BottomNavigation from "@/ui/regions/bottom-navigation/native-bottom-navigation";
 
 type Call = [string, unknown[]];
 
@@ -50,13 +50,13 @@ const recorder = vi.hoisted(() => {
   return { calls, builder };
 });
 
-vi.mock("../../../stubs/gpui-kit.ts", () => ({
+vi.mock("@/test/stubs/gpui-kit.ts", () => ({
   View: class {},
   PathBuilder: { fill: () => recorder.builder("path-builder") },
   div: () => recorder.builder("div"),
   svg: (path: string) => recorder.builder("svg", path),
 }));
-vi.mock("../../../stubs/gpui-base.ts", () => ({
+vi.mock("@/test/stubs/gpui-base.ts", () => ({
   h_flex: () => recorder.builder("h_flex"),
   v_flex: () => recorder.builder("v_flex"),
   HoverCard: { new: (id: string) => recorder.builder("HoverCard").id(id) },

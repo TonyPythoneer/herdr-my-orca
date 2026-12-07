@@ -1,25 +1,28 @@
-import { shortcutMatchesAction } from "../../../config/definitions/core-mod-command";
+import { shortcutMatchesAction } from "@/config/definitions/core-mod-command";
 import { div, type NativeElement } from "gpui-kit";
 import { Button, v_flex } from "gpui-base";
 import { closeOverlay, keys, props, setShared, shared, theme } from "herdr";
-import { run } from "../../../apis/native/herdr/core-routing";
-import { MOD__FLOATING_WORKSPACE_ID } from "../../../config/definitions/mod-ids";
-import { LAYOUT__BOTTOM_FLOATING_WORKSPACE_SEGMENT_ID } from "../../../config/definitions/layout-ids";
+import { run } from "@/apis/native/herdr/core-routing";
+import { MOD__FLOATING_WORKSPACE_ID } from "@/config/definitions/mod-ids";
+import { LAYOUT__BOTTOM_FLOATING_WORKSPACE_SEGMENT_ID } from "@/config/definitions/layout-ids";
 import {
   FLOATING_WORKSPACE_TOGGLE__MENU_HIDE_ID,
   FLOATING_WORKSPACE_TOGGLE__MENU_LOCATION_ID,
   FLOATING_WORKSPACE_TOGGLE__MENU_RESET_ID,
   FLOATING_WORKSPACE_TOGGLE__MENU_ID,
-} from "../../../config/definitions/ui-ids/floating-workspace-toggle-ids";
-import * as UI from "../../../config/ui-settings/bottom-floating-workspace-layout";
-import { find, layoutTree } from "../header/header-layout";
-import { hideFooterSegment, showFooterSegment } from "../bottom-status-bar/footer-segment-slots";
-import { HoverTooltipArrow } from "../../components/hover-tooltip";
-import { FooterSegmentFit } from "../bottom-status-bar/footer-segment-fit";
+} from "@/config/definitions/ui-ids/floating-workspace-toggle-ids";
+import * as UI from "@/config/ui-settings/bottom-floating-workspace-layout";
+import { find, layoutTree } from "@/ui/regions/header/header-layout";
+import {
+  hideFooterSegment,
+  showFooterSegment,
+} from "@/ui/regions/bottom-status-bar/footer-segment-slots";
+import { HoverTooltipArrow } from "@/ui/components/hover-tooltip";
+import { FooterSegmentFit } from "@/ui/regions/bottom-status-bar/footer-segment-fit";
 
-import { themeColor } from "../../runtime/theme-color";
-import { floatingWorkspaceToggle } from "./floating-workspace-toggle";
-import { openFloatingWorkspaceMenu } from "./floating-workspace-menu";
+import { themeColor } from "@/ui/runtime/theme-color";
+import { floatingWorkspaceToggle } from "@/ui/regions/bottom-floating-workspace/floating-workspace-toggle";
+import { openFloatingWorkspaceMenu } from "@/ui/regions/bottom-floating-workspace/floating-workspace-menu";
 
 const LOCATION_CHANGED_KEY = `${MOD__FLOATING_WORKSPACE_ID}.trigger-location-changed`;
 const HIDDEN_KEY = `${MOD__FLOATING_WORKSPACE_ID}.hidden`;

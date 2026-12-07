@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { callsOf } from "../../stubs/gpui-kit";
-import { SettingsToggleSwitch } from "../../../ui/components/switch/settings-toggle-switch";
+import { callsOf } from "@/test/stubs/gpui-kit";
+import { SettingsToggleSwitch } from "@/ui/components/switch/settings-toggle-switch";
 
 const theme = {
   foreground: "#111111",

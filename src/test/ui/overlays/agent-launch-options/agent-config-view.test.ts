@@ -1,27 +1,21 @@
-import { APP_PREFIX } from "../../../../config/definitions/app";
-import { enqueueSettingsWrite } from "../../../../services/agent/agent-configuration";
-import { readManagerSettings } from "../../../../services/agent/manager-config";
-import {
-  prepareGatewayRoute,
-  providerLaunchArgv,
-} from "../../../../services/provider/model-gateway";
+import { APP_PREFIX } from "@/config/definitions/app";
+import { enqueueSettingsWrite } from "@/services/agent/agent-configuration";
+import { readManagerSettings } from "@/services/agent/manager-config";
+import { prepareGatewayRoute, providerLaunchArgv } from "@/services/provider/model-gateway";
 import { afterEach, it } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { div, type Context, type Element, type ViewClass } from "../../../stubs/gpui-kit";
-import type { spaces } from "../../../stubs/herdr";
-import { createAgentConfigClass } from "../../../../ui/overlays/agent-launch-options/agent-config-view";
-import { optionEditorElements } from "../../../../ui/overlays/agent-launch-options/option-editor";
-import { hoverCardIds } from "../../../../ui/overlays/agent-launch-options/hover-card-popup";
+import { div, type Context, type Element, type ViewClass } from "@/test/stubs/gpui-kit";
+import type { spaces } from "@/test/stubs/herdr";
+import { createAgentConfigClass } from "@/ui/overlays/agent-launch-options/agent-config-view";
+import { optionEditorElements } from "@/ui/overlays/agent-launch-options/option-editor";
+import { hoverCardIds } from "@/ui/overlays/agent-launch-options/hover-card-popup";
 import {
   AGENT_LAUNCH_OPTIONS__ADD_MORE_PROVIDER_BUTTON_ID,
   AGENT_LAUNCH_OPTIONS__PROVIDER_ITEM_ID_PREFIX,
-} from "../../../../config/definitions/ui-ids/agent-launch-options-ids";
-import {
-  providerIcon,
-  providerList,
-} from "../../../../ui/overlays/agent-launch-options/provider-list";
-import { duplicateRecordedIds } from "../../components/recorded-ids";
-import { SPECS } from "../../../../services/agent/agent-launch";
+} from "@/config/definitions/ui-ids/agent-launch-options-ids";
+import { providerIcon, providerList } from "@/ui/overlays/agent-launch-options/provider-list";
+import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
+import { SPECS } from "@/services/agent/agent-launch";
 import {
   AGENT_LAUNCH_OPTIONS__MODEL_GROUP_ITEM_ID_PREFIX,
   AGENT_LAUNCH_OPTIONS__EFFORT_SELECT_TRIGGER_ID,
@@ -32,7 +26,7 @@ import {
   AGENT_LAUNCH_OPTIONS__OPTION_SELECT_ITEM_ID_PREFIX,
   AGENT_LAUNCH_OPTIONS__OUTPUT_STYLE_CREATE_NEW_ID,
   AGENT_LAUNCH_OPTIONS__OPTION_SELECT_TRIGGER_ID_PREFIX,
-} from "../../../../config/definitions/ui-ids/agent-launch-options-ids";
+} from "@/config/definitions/ui-ids/agent-launch-options-ids";
 import {
   AGENT_SETTINGS__EFFORT_SELECT_TRIGGER_ID,
   AGENT_SETTINGS__MODEL_SELECTION_ITEM_ID_PREFIX,
@@ -40,15 +34,15 @@ import {
   AGENT_SETTINGS__OPTION_SELECT_ITEM_ID_PREFIX,
   AGENT_SETTINGS__OPTION_SELECT_TRIGGER_ID_PREFIX,
   AGENT_SETTINGS__OUTPUT_STYLE_CREATE_NEW_ID,
-} from "../../../../config/definitions/ui-ids/agent-settings-ids";
+} from "@/config/definitions/ui-ids/agent-settings-ids";
 import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
   type AgentConfigContext,
   type AgentConfigRuntime,
   type AgentConfigWorld,
-} from "../../../support/agent-config-runtime";
-import { AGENT_CONFIG_WORLDS } from "../../../support/agent-config-worlds";
+} from "@/test/support/agent-config-runtime";
+import { AGENT_CONFIG_WORLDS } from "@/test/support/agent-config-worlds";
 
 type TestGlobal = typeof globalThis & {
   __herdrChecking?: () => boolean;

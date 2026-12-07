@@ -1,6 +1,6 @@
 import { setShared, shared } from "herdr";
-import { MOD__NEW_TAB_MENU_ID } from "../../config/definitions/mod-ids";
-import type { DiscoveredAgent } from "../../models/agent";
+import { MOD__NEW_TAB_MENU_ID } from "@/config/definitions/mod-ids";
+import type { DiscoveredAgent } from "@/models/agent";
 
 export type AgentBarCache = {
   at: number;

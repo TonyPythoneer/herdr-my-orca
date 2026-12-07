@@ -1,12 +1,9 @@
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { mutateFile } from "../../../apis/system/files/file-mutation";
-import { deleteTarget } from "../../../apis/system/files/delete-target";
-import {
-  resolveTreeKey,
-  parentIndex,
-} from "../../../ui/regions/right-sidebar/file-explorer/tree-nav";
-import { canEditPath, writeEditorFile } from "../../../apis/system/files/editor-path";
+import { mutateFile } from "@/apis/system/files/file-mutation";
+import { deleteTarget } from "@/apis/system/files/delete-target";
+import { resolveTreeKey, parentIndex } from "@/ui/regions/right-sidebar/file-explorer/tree-nav";
+import { canEditPath, writeEditorFile } from "@/apis/system/files/editor-path";
 
 const SCRIPT = "<script>";
 

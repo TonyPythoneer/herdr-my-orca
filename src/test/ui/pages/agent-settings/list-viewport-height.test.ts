@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { listViewportHeight } from "../../../../ui/pages/agent-settings/list-viewport-height";
+import { listViewportHeight } from "@/ui/pages/agent-settings/list-viewport-height";
 
 test("each agent group is capped at 5.5 rows", () => {
   assert.equal(listViewportHeight(5), null);

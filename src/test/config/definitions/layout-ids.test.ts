@@ -1,8 +1,8 @@
-import { APP_NAME } from "../../../config/definitions/app";
+import { APP_NAME } from "@/config/definitions/app";
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import * as layoutIds from "../../../config/definitions/layout-ids";
-import { MAIN_LAYOUT } from "../../../config/layouts/main";
+import * as layoutIds from "@/config/definitions/layout-ids";
+import { MAIN_LAYOUT } from "@/config/layouts/main";
 
 function collectIds(node: unknown, ids: string[] = []): string[] {
   if (!node || typeof node !== "object") return ids;

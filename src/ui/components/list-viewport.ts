@@ -6,7 +6,7 @@ import {
   LIST_ROW__RADIUS_PX,
   LIST_ROW__TEXT_SIZE_PX,
   LIST_VIEWPORT__FULLY_VISIBLE_ITEM_COUNT,
-} from "../../config/ui-settings/primitives/list-viewport-geometry";
+} from "@/config/ui-settings/primitives/list-viewport-geometry";
 
 export const LIST_ITEM = {
   height: LIST_ROW__HEIGHT_PX,

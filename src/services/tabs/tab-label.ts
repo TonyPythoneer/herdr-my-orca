@@ -3,8 +3,8 @@ import {
   UNOFFICIAL_APPS,
   unofficialByTerminal,
   type UnofficialApp,
-} from "../../config/definitions/unofficial-apps";
-import { stripLeadingAgentTitleDecoration } from "./tab-title";
+} from "@/config/definitions/unofficial-apps";
+import { stripLeadingAgentTitleDecoration } from "@/services/tabs/tab-title";
 
 export type TabLabelSource = { id: string; name: string; named?: boolean };
 

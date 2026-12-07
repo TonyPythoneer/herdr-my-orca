@@ -1,9 +1,9 @@
-import { PRODUCT_ASSET__WORKFLOW_PANE_HEADER_SVG } from "../../../config/definitions/product-assets";
+import { PRODUCT_ASSET__WORKFLOW_PANE_HEADER_SVG } from "@/config/definitions/product-assets";
 import {
   PANE_AGENT_GROUP__MEMBER_ITEM_ID_PREFIX,
   PANE_AGENT_GROUP__POPUP_ID,
-} from "../../../config/definitions/ui-ids/pane-agent-group-ids";
-import { PANE_HEADER__SHOW_PANE_AGENT_GROUP_ID_PREFIX } from "../../../config/definitions/ui-ids/pane-header-ids";
+} from "@/config/definitions/ui-ids/pane-agent-group-ids";
+import { PANE_HEADER__SHOW_PANE_AGENT_GROUP_ID_PREFIX } from "@/config/definitions/ui-ids/pane-header-ids";
 import { div, svg, type Color, type NativeElement } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import {
@@ -11,8 +11,8 @@ import {
   type AgentGroupMembership,
   type AgentGroupStatus,
   type TerminalInfo,
-} from "../../../stores/agent/agent-group-membership";
-import { agentLogoIcon, statusIcon, type StatusPalette } from "./status";
+} from "@/stores/agent/agent-group-membership";
+import { agentLogoIcon, statusIcon, type StatusPalette } from "@/ui/regions/pane-header/status";
 import {
   PANE_HEADER__AGENT_GROUP_CARD_HEADER_HEIGHT_PX,
   PANE_HEADER__AGENT_GROUP_CARD_HEADER_PADDING_PX,
@@ -40,7 +40,7 @@ import {
   PANE_HEADER__AGENT_GROUP_STACK_VISIBLE_COUNT,
   PANE_HEADER__BORDER_WIDTH_PX,
   PANE_HEADER__ICON_SIZE_PX,
-} from "../../../config/ui-settings/pane-header";
+} from "@/config/ui-settings/pane-header";
 
 export type AgentGroupTheme = StatusPalette & {
   surface: Color;

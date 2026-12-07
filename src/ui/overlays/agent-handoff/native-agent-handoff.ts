@@ -4,21 +4,18 @@ import {
   PRODUCT_ASSET_SOURCE__HANDOFF__X_SVG,
   PRODUCT_ASSET__COPY_SVG,
   PRODUCT_ASSET__X_CONTEXT_MENU_SVG,
-} from "../../../config/definitions/product-assets";
-import {
-  KEYBOARD__ENTER_KEY,
-  KEYBOARD__ESCAPE_KEY,
-} from "../../../config/system-settings/keyboard";
-import { forkTabName } from "../../../services/agent-handoff/fork-tab-name";
-import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands";
-import { AGENT_HANDOFF_SPECS } from "../../../config/definitions/agent-catalog";
+} from "@/config/definitions/product-assets";
+import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "@/config/system-settings/keyboard";
+import { forkTabName } from "@/services/agent-handoff/fork-tab-name";
+import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
+import { AGENT_HANDOFF_SPECS } from "@/config/definitions/agent-catalog";
 import {
   HANDOFF__COPY_PROMPT_BUTTON_ID,
   HANDOFF__DIALOG_CLOSE_BUTTON_ID,
   HANDOFF__DIALOG_ID,
   HANDOFF__START_ACTION_BUTTON_ID,
   HANDOFF__TARGET_AGENT_SELECTION_ITEM_ID_PREFIX,
-} from "../../../config/definitions/ui-ids/handoff-ids";
+} from "@/config/definitions/ui-ids/handoff-ids";
 import {
   div,
   svg,
@@ -31,14 +28,14 @@ import {
 } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { props, closeOverlay, theme, panes, agents, knownAgents, spaces, hc } from "herdr";
-import { run } from "../../../apis/native/herdr/core-routing";
-import { copyText } from "../../../apis/system/clipboard";
-import { DialogButton } from "../../components/dialog-button";
+import { run } from "@/apis/native/herdr/core-routing";
+import { copyText } from "@/apis/system/clipboard";
+import { DialogButton } from "@/ui/components/dialog-button";
 import {
   buildAgentSessionForkPrompt,
   buildAgentSessionContinuationPrompt,
-} from "../../../apis/agents/transcript";
-import { HANDOFF__COPY_CLOSE_DELAY_MS } from "../../../config/system-settings/context-handoff";
+} from "@/apis/agents/transcript";
+import { HANDOFF__COPY_CLOSE_DELAY_MS } from "@/config/system-settings/context-handoff";
 
 type AgentSpec = { id: string; name: string; run: string[] };
 

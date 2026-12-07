@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
-import NewTabMenu from "../../../../ui/overlays/new-tab-menu/native-new-tab-menu";
-import { withLocalProgramRuns } from "../../../../services/agent/manager-config";
-import type { AgentRow } from "../../../../ui/overlays/new-tab-menu/rows";
+import NewTabMenu from "@/ui/overlays/new-tab-menu/native-new-tab-menu";
+import { withLocalProgramRuns } from "@/services/agent/manager-config";
+import type { AgentRow } from "@/ui/overlays/new-tab-menu/rows";
 
 type Call = [string, unknown[]];
 const builder = vi.hoisted(() => {
@@ -31,13 +31,13 @@ const builder = vi.hoisted(() => {
   }
   return { calls, make };
 });
-vi.mock("../../../stubs/gpui-kit.ts", () => ({
+vi.mock("@/test/stubs/gpui-kit.ts", () => ({
   View: class {},
   div: () => builder.make("div"),
   svg: (path: string) => builder.make("svg", path),
   image: (path: string) => builder.make("image", path),
 }));
-vi.mock("../../../stubs/gpui-base.ts", () => ({
+vi.mock("@/test/stubs/gpui-base.ts", () => ({
   v_flex: () => builder.make("v_flex"),
   h_flex: () => builder.make("h_flex"),
   Input: { new: (state: object) => builder.make("Input", state) },
@@ -63,7 +63,7 @@ function collect(node: unknown): Call[] {
 }
 
 const host = vi.hoisted(() => ({ known: [] as AgentRow[], keys: [] }));
-vi.mock("../../../stubs/herdr.ts", async (importOriginal) => {
+vi.mock("@/test/stubs/herdr.ts", async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   return {
     ...actual,

@@ -397,8 +397,15 @@ type SourceGraph = {
 const SOURCE_EXTENSIONS = [".ts", ".tsx", ".mts", ".js", ".mjs"];
 
 function resolveImport(root: string, importer: string, specifier: string): string | undefined {
-  if (!specifier.startsWith(".")) return undefined;
-  const base = join(root, dirname(importer), specifier);
+  const sourceRoot = join(root, "src");
+  let base: string | undefined;
+  if (specifier.startsWith("@/")) base = join(sourceRoot, specifier.slice(2));
+  else if (specifier.startsWith(".")) base = join(root, dirname(importer), specifier);
+  if (!base) return undefined;
+  if (specifier.startsWith("@/")) {
+    const sourcePath = relative(sourceRoot, base);
+    if (sourcePath === ".." || sourcePath.startsWith(`..${sep}`)) return undefined;
+  }
   const extension = extname(base);
   const stems = extension ? [base.slice(0, -extension.length), base] : [base];
   const candidates = stems.flatMap((stem) => [
@@ -482,7 +489,7 @@ function sourceGraph(root: string, files: string[]): SourceGraph {
     for (const specifier of parsed.values) {
       const target = resolveImport(root, file, specifier);
       if (target) resolved.push(target);
-      else if (specifier.startsWith(".")) missing.push(specifier);
+      else if (specifier.startsWith(".") || specifier.startsWith("@/")) missing.push(specifier);
     }
     imports.set(file, unique(resolved));
     if (missing.length) unresolved.set(file, missing);

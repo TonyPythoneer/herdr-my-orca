@@ -4,8 +4,8 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { it } from "vite-plus/test";
-import { wrapperFor } from "../../../apis/agents/codex-provider";
-import { quickstartSettings } from "../../../apis/providers/litellm";
+import { wrapperFor } from "@/apis/agents/codex-provider";
+import { quickstartSettings } from "@/apis/providers/litellm";
 
 function runWrapper(envText: string, host: string): { status: number | null; key: string } {
   const dir = mkdtempSync(join(tmpdir(), "key-snippet-"));

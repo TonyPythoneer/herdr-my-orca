@@ -3,9 +3,9 @@ import { test, vi } from "vite-plus/test";
 import {
   providerModelItemId,
   providerModelNames,
-} from "../../../../ui/pages/agent-settings/provider-model-ids";
+} from "@/ui/pages/agent-settings/provider-model-ids";
 
-vi.mock("../../../stubs/herdr.ts", () => ({ appHome: () => "", theme: () => ({}) }));
+vi.mock("@/test/stubs/herdr.ts", () => ({ appHome: () => "", theme: () => ({}) }));
 
 test("provider and model identities use an unambiguous stable tuple", () => {
   assert.notEqual(providerModelItemId("a-b", "c"), providerModelItemId("a", "b-c"));

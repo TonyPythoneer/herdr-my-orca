@@ -1,6 +1,6 @@
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { sidebarEase } from "../../../services/workspace/sidebar-motion";
+import { sidebarEase } from "@/services/workspace/sidebar-motion";
 
 test("sidebar easing reaches both ends and moves monotonically", () => {
   assert.equal(sidebarEase(0), 0);

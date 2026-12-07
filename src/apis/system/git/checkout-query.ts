@@ -1,11 +1,11 @@
 import { exec, hc, type PaneInfo } from "herdr";
-import { BOTTOM_STATUS_BAR__WORKTREE_CHECKOUT_CACHE_TTL_MS } from "../../../config/system-settings/bottom-status-bar-policy";
+import { BOTTOM_STATUS_BAR__WORKTREE_CHECKOUT_CACHE_TTL_MS } from "@/config/system-settings/bottom-status-bar-policy";
 import {
   parseForegroundCwd,
   readCheckout as queryGitCheckout,
   type Checkout,
   type SpaceRef,
-} from "./wt-follow";
+} from "@/apis/system/git/wt-follow";
 
 export type CheckoutCache = Map<string, { at: number; value: Checkout | null }>;
 

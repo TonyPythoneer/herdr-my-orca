@@ -3,8 +3,8 @@ import { window as herdrWindow } from "herdr";
 import {
   TAB_BAR__WINDOW_RETRY_COUNT,
   TAB_BAR__WINDOW_RETRY_MS,
-} from "../../config/ui-settings/header/tab-bar";
-import type { WindowState } from "../../models/layout";
+} from "@/config/ui-settings/header/tab-bar";
+import type { WindowState } from "@/models/layout";
 
 export function seedWindowState(
   cx: AsyncContext,

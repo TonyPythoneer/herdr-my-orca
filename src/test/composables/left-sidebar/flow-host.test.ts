@@ -1,6 +1,6 @@
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { control, event, type FlowNode } from "./flow-host";
+import { control, event, type FlowNode } from "@/test/composables/left-sidebar/flow-host";
 
 const withId = (id: string): FlowNode => ({ c: [["id", [id]]] });
 

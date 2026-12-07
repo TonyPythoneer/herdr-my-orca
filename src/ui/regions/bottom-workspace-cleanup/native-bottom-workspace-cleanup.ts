@@ -1,35 +1,35 @@
-import { coreModRef } from "../../../config/definitions/core-mod-roles";
+import { coreModRef } from "@/config/definitions/core-mod-roles";
 import { Button, h_flex, v_flex } from "gpui-base";
 import { div, svg, type Context, type MouseButtonEvent, type NativeElement } from "gpui-kit";
 import { closeOverlay, props, setShared, shared, theme } from "herdr";
-import { LAYOUT__BOTTOM_WORKSPACE_CLEANUP_ID } from "../../../config/definitions/layout-ids";
-import { MOD__BOTTOM_WORKSPACE_CLEANUP_ID } from "../../../config/definitions/mod-ids";
+import { LAYOUT__BOTTOM_WORKSPACE_CLEANUP_ID } from "@/config/definitions/layout-ids";
+import { MOD__BOTTOM_WORKSPACE_CLEANUP_ID } from "@/config/definitions/mod-ids";
 import {
   PRODUCT_ASSET__ALERT_CIRCLE_SVG,
   PRODUCT_ASSET__CHECK_SVG,
   PRODUCT_ASSET__LOADER_CIRCLE_SVG,
-} from "../../../config/definitions/product-assets";
+} from "@/config/definitions/product-assets";
 import {
   WORKSPACE_CLEANUP_CHIP__BUTTON_ID,
   WORKSPACE_CLEANUP_CHIP__DISMISS_BUTTON_ID,
   WORKSPACE_CLEANUP_CHIP__PROGRESS_ID,
-} from "../../../config/definitions/ui-ids/workspace-cleanup-chip-ids";
+} from "@/config/definitions/ui-ids/workspace-cleanup-chip-ids";
 import {
   WORKSPACE_CLEANUP__ACTION_KEY,
   WORKSPACE_CLEANUP__SNAPSHOT_KEY,
   type WorkspaceCleanupSnapshot,
-} from "../../../config/definitions/workspace-cleanup-state";
-import * as UI from "../../../config/ui-settings/bottom-workspace-cleanup-layout";
-import { hoverTooltip } from "../../components/hover-tooltip";
-import { themeColor } from "../../runtime/theme-color";
-import { FooterSegmentFit } from "../bottom-status-bar/footer-segment-fit";
-import { footerPanelFrame, openFooterPanel } from "../bottom-status-bar/footer-panel";
-import { openVisibilityMenu } from "../bottom-status-bar/footer-visibility-menu";
+} from "@/config/definitions/workspace-cleanup-state";
+import * as UI from "@/config/ui-settings/bottom-workspace-cleanup-layout";
+import { hoverTooltip } from "@/ui/components/hover-tooltip";
+import { themeColor } from "@/ui/runtime/theme-color";
+import { FooterSegmentFit } from "@/ui/regions/bottom-status-bar/footer-segment-fit";
+import { footerPanelFrame, openFooterPanel } from "@/ui/regions/bottom-status-bar/footer-panel";
+import { openVisibilityMenu } from "@/ui/regions/bottom-status-bar/footer-visibility-menu";
 import {
   WORKSPACE_CLEANUP_CHIP_COPY as COPY,
   finishedTitle,
   progressText,
-} from "./workspace-cleanup-chip-copy";
+} from "@/ui/regions/bottom-workspace-cleanup/workspace-cleanup-chip-copy";
 
 type PopupEvent = Pick<MouseButtonEvent, "position"> & Partial<Pick<MouseButtonEvent, "bounds">>;
 

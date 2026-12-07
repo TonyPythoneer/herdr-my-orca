@@ -1,15 +1,12 @@
-import { PRODUCT_ASSET__CHECK_SVG } from "../../../config/definitions/product-assets";
-import { PANE__COMMAND_ID } from "../../../config/definitions/pane-commands";
-import {
-  KEYBOARD__ENTER_KEY,
-  KEYBOARD__ESCAPE_KEY,
-} from "../../../config/system-settings/keyboard";
+import { PRODUCT_ASSET__CHECK_SVG } from "@/config/definitions/product-assets";
+import { PANE__COMMAND_ID } from "@/config/definitions/pane-commands";
+import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "@/config/system-settings/keyboard";
 import {
   HEADER__CLOSE_DIALOG_ID,
   HEADER__CLOSE_TAB_CANCEL_BUTTON_ID,
   HEADER__CLOSE_TAB_CONFIRM_BUTTON_ID,
   HEADER__CLOSE_DIALOG_DONT_ASK_AGAIN_CHECKBOX_ID,
-} from "../../../config/definitions/ui-ids/header-ids";
+} from "@/config/definitions/ui-ids/header-ids";
 import {
   div,
   svg,
@@ -20,12 +17,12 @@ import {
 } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { closeOverlay, props, spaces } from "herdr";
-import { run } from "../../../apis/native/herdr/core-routing";
-import { closePlan } from "../../../services/tabs/close-plan";
-import { DialogButton } from "../../components/dialog-button";
-import type { HeaderTheme } from "./types";
-import type { ConfirmClose, HeaderProps } from "../../../models/layout";
-import { headerTheme } from "./theme";
+import { run } from "@/apis/native/herdr/core-routing";
+import { closePlan } from "@/services/tabs/close-plan";
+import { DialogButton } from "@/ui/components/dialog-button";
+import type { HeaderTheme } from "@/ui/regions/header/types";
+import type { ConfirmClose, HeaderProps } from "@/models/layout";
+import { headerTheme } from "@/ui/regions/header/theme";
 
 export type DialogView = {
   dontAskAgain?: boolean;

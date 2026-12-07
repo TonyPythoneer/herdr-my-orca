@@ -1,10 +1,10 @@
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { hasAgentLaunchOptions } from "../../config/definitions/agent-catalog";
+import { hasAgentLaunchOptions } from "@/config/definitions/agent-catalog";
 
-type AgentApi = typeof import("../../services/agent/agent-launch");
+type AgentApi = typeof import("@/services/agent/agent-launch");
 
-const api: AgentApi = await import("../../services/agent/agent-launch");
+const api: AgentApi = await import("@/services/agent/agent-launch");
 
 it("canonical agent settings preserve saved values, launch arguments and model catalog edge cases", () => {
   const {

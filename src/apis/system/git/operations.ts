@@ -1,6 +1,6 @@
 import type { ExecResult } from "herdr";
-import { chunkPaths } from "./options";
-import type { Resolution } from "../../../models/source-control/change-status";
+import { chunkPaths } from "@/apis/system/git/options";
+import type { Resolution } from "@/models/source-control/change-status";
 
 export type GitRunner = (args: string[]) => Promise<ExecResult>;
 

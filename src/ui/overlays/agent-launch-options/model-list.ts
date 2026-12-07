@@ -4,24 +4,24 @@ import {
   AGENT_LAUNCH_OPTIONS__REFRESH_MODEL_LIST_BUTTON_ID,
   AGENT_LAUNCH_OPTIONS__TOGGLE_MODEL_VISIBILITY_BUTTON_ID_PREFIX,
   AGENT_LAUNCH_OPTIONS__MODEL_LIST_ID,
-} from "../../../config/definitions/ui-ids/agent-launch-options-ids";
+} from "@/config/definitions/ui-ids/agent-launch-options-ids";
 import {
   AGENT_SETTINGS__HIDDEN_MODELS_COLLAPSIBLE_PANEL_ID,
   AGENT_SETTINGS__MODEL_SELECTION_ITEM_ID_PREFIX,
   AGENT_SETTINGS__REFRESH_MODEL_LIST_BUTTON_ID,
   AGENT_SETTINGS__TOGGLE_MODEL_VISIBILITY_BUTTON_ID_PREFIX,
   AGENT_SETTINGS__MODEL_LIST_ID,
-} from "../../../config/definitions/ui-ids/agent-settings-ids";
-import { hoverCardIds, hoverCardPopup } from "./hover-card-popup";
-import { ModelSelectionItem } from "./model-selection-item";
+} from "@/config/definitions/ui-ids/agent-settings-ids";
+import { hoverCardIds, hoverCardPopup } from "@/ui/overlays/agent-launch-options/hover-card-popup";
+import { ModelSelectionItem } from "@/ui/overlays/agent-launch-options/model-selection-item";
 import {
   AGENT_LAUNCH_OPTIONS__HOVER_CARD_CLOSE_DELAY_MS,
   AGENT_LAUNCH_OPTIONS__HOVER_CARD_OPEN_DELAY_MS,
-} from "../../../config/ui-settings/agent-launch-options";
-import { LIST_ITEM } from "../../components/list-viewport";
+} from "@/config/ui-settings/agent-launch-options";
+import { LIST_ITEM } from "@/ui/components/list-viewport";
 import { div, type Color, type Context, type Element } from "gpui-kit";
 import { v_flex, HoverCard } from "gpui-base";
-import type { CatalogModel } from "../../../stores/provider/model-catalog";
+import type { CatalogModel } from "@/stores/provider/model-catalog";
 
 export type ModelListTheme = Record<string, Color> & {
   accent: Color;

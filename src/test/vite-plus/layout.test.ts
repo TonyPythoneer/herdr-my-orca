@@ -1,9 +1,9 @@
-import { APP_PREFIX } from "../../config/definitions/app";
+import { APP_PREFIX } from "@/config/definitions/app";
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { loadBuildEntries } from "../../vite-plus/tasks/deploy/build-manifests";
-import { staticConfigFiles } from "../../vite-plus/tasks/deploy/static-config";
-import { SIDEBAR__WIDTH_PX } from "../../config/ui-settings/agent-settings/sidebar";
+import { loadBuildEntries } from "@/vite-plus/tasks/deploy/build-manifests";
+import { staticConfigFiles } from "@/vite-plus/tasks/deploy/static-config";
+import { SIDEBAR__WIDTH_PX } from "@/config/ui-settings/agent-settings/sidebar";
 
 type LayoutNode = {
   id?: string;

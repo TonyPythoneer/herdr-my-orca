@@ -7,12 +7,12 @@ import {
   PRODUCT_ASSET__PLUS_HEADER_SVG,
   PRODUCT_ASSET__WIN_CLOSE_SVG,
   PRODUCT_ASSET__WIN_MIN_SVG,
-} from "../../../config/definitions/product-assets";
-import { HEADER_CONTROLS__SHARED_ASSET_PATHS } from "../../../config/definitions/header-controls-assets";
-import { PANE__COMMAND_ID } from "../../../config/definitions/pane-commands";
-import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands";
-import { MOD__NEW_TAB_MENU_ID } from "../../../config/definitions/mod-ids";
-import { LAYOUT__RIGHT_SIDEBAR_ID } from "../../../config/definitions/layout-ids";
+} from "@/config/definitions/product-assets";
+import { HEADER_CONTROLS__SHARED_ASSET_PATHS } from "@/config/definitions/header-controls-assets";
+import { PANE__COMMAND_ID } from "@/config/definitions/pane-commands";
+import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
+import { MOD__NEW_TAB_MENU_ID } from "@/config/definitions/mod-ids";
+import { LAYOUT__RIGHT_SIDEBAR_ID } from "@/config/definitions/layout-ids";
 import {
   HEADER__CLOSE_WINDOW_BUTTON_ID,
   HEADER__ACTIVE_TAB_BOTTOM_CURVE_ID_PREFIX,
@@ -28,17 +28,22 @@ import {
   HEADER__TAB_SCROLL_END_BUTTON_ID,
   HEADER__TAB_SCROLL_START_BUTTON_ID,
   HEADER__UNIFIED_GAP_ID,
-} from "../../../config/definitions/ui-ids/header-ids";
+} from "@/config/definitions/ui-ids/header-ids";
 import { div, svg, type ClickEvent, type Context, type NativeElement } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { panes, type TabInfo } from "herdr";
-import { openOverlay, run } from "../../../apis/native/herdr/core-routing";
-import { IconButton } from "../../components/icon-button";
-import { find, layoutTree, toggleLeft, zoomOf } from "./header-layout";
-import { TAB_BAR__SLIDE_MS } from "../../../config/ui-settings/header/tab-bar";
-import { handleMouseDown, renderTabItem, tint, type TabBarFrame } from "./tab-item";
-import type { HeaderTheme, Tabs } from "./types";
-import type { LayoutNode, WindowState } from "../../../models/layout";
+import { openOverlay, run } from "@/apis/native/herdr/core-routing";
+import { IconButton } from "@/ui/components/icon-button";
+import { find, layoutTree, toggleLeft, zoomOf } from "@/ui/regions/header/header-layout";
+import { TAB_BAR__SLIDE_MS } from "@/config/ui-settings/header/tab-bar";
+import {
+  handleMouseDown,
+  renderTabItem,
+  tint,
+  type TabBarFrame,
+} from "@/ui/regions/header/tab-item";
+import type { HeaderTheme, Tabs } from "@/ui/regions/header/types";
+import type { LayoutNode, WindowState } from "@/models/layout";
 
 function sharedAsset(path: string): string {
   return (

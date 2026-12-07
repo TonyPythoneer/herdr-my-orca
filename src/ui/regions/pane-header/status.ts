@@ -1,16 +1,16 @@
 import { div, svg, image, type Color, type Length, type NativeElement } from "gpui-kit";
-import { AGENT } from "../../../config/definitions/agent-catalog";
+import { AGENT } from "@/config/definitions/agent-catalog";
 import {
   PANE_HEADER__AGENT_LOGO_ICON_DEFAULT_SIZE_PX,
   PANE_HEADER__STATUS_ICON_DEFAULT_SIZE_PX,
   PANE_HEADER__STATUS_ICON_SIZE_PX,
   PANE_HEADER__STATUS_ICON_SPINNER_INTERVAL_MS,
-} from "../../../config/ui-settings/pane-header";
-import { themeColor } from "../../runtime/theme-color";
-import { AGENT_STATUS } from "../../../config/definitions/agent-status";
-import { AGENT_STATUS__COLORS } from "../../../config/ui-settings/agent-status-colors";
-import { PRODUCT_ASSET_PREFIX__ASSETS } from "../../../config/definitions/product-assets";
-import type { TerminalInfo } from "../../../stores/agent/agent-group-membership";
+} from "@/config/ui-settings/pane-header";
+import { themeColor } from "@/ui/runtime/theme-color";
+import { AGENT_STATUS } from "@/config/definitions/agent-status";
+import { AGENT_STATUS__COLORS } from "@/config/ui-settings/agent-status-colors";
+import { PRODUCT_ASSET_PREFIX__ASSETS } from "@/config/definitions/product-assets";
+import type { TerminalInfo } from "@/stores/agent/agent-group-membership";
 
 export const ASSET_DIR = PRODUCT_ASSET_PREFIX__ASSETS;
 

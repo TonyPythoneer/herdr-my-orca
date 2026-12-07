@@ -1,4 +1,4 @@
-import { APP_PREFIX } from "../../config/definitions/app";
+import { APP_PREFIX } from "@/config/definitions/app";
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -17,8 +17,8 @@ import {
   cmdPages,
   cmdAudit,
   sourceImpact,
-} from "../../vite-plus/tasks/discovery/ui";
-import { buildIndex } from "../../vite-plus/tasks/discovery/ui-index";
+} from "@/vite-plus/tasks/discovery/ui";
+import { buildIndex } from "@/vite-plus/tasks/discovery/ui-index";
 
 const ROOT = fileURLToPath(new URL("../../..", import.meta.url));
 const index = await buildIndex(ROOT);

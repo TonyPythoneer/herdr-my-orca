@@ -1,8 +1,8 @@
 import { afterEach, test } from "vite-plus/test";
 import assert from "node:assert/strict";
-import type { Context } from "../../../stubs/gpui-kit";
-import Config from "../../../../ui/overlays/agent-launch-options/native-agent-launch-options";
-import { installHost, resetHost } from "./host";
+import type { Context } from "@/test/stubs/gpui-kit";
+import Config from "@/ui/overlays/agent-launch-options/native-agent-launch-options";
+import { installHost, resetHost } from "@/test/ui/overlays/agent-launch-options/host";
 
 afterEach(() => resetHost());
 

@@ -1,6 +1,6 @@
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import type { Context } from "../../../stubs/gpui-kit";
+import type { Context } from "@/test/stubs/gpui-kit";
 
 type OverlayProps = {
   overlay?: string;
@@ -26,13 +26,13 @@ const state = vi.hoisted((): State => ({
   ),
 }));
 
-vi.mock("../../../stubs/gpui-kit.ts", async () => {
-  const { recordedElement } = await import("../../../stubs/gpui-recording");
+vi.mock("@/test/stubs/gpui-kit.ts", async () => {
+  const { recordedElement } = await import("@/test/stubs/gpui-recording");
   return { View: class {}, div: () => recordedElement("div") };
 });
 
-vi.mock("../../../stubs/gpui-base.ts", async () => {
-  const { recordedElement } = await import("../../../stubs/gpui-recording");
+vi.mock("@/test/stubs/gpui-base.ts", async () => {
+  const { recordedElement } = await import("@/test/stubs/gpui-recording");
   return {
     v_flex: () => recordedElement("v_flex"),
     h_flex: () => recordedElement("h_flex"),
@@ -40,7 +40,7 @@ vi.mock("../../../stubs/gpui-base.ts", async () => {
   };
 });
 
-vi.mock("../../../stubs/herdr.ts", () => ({
+vi.mock("@/test/stubs/herdr.ts", () => ({
   props: () => state.props,
   theme: () => state.theme,
   setShared: (...args: unknown[]) => {
@@ -54,7 +54,7 @@ vi.mock("../../../stubs/herdr.ts", () => ({
   },
 }));
 
-import Confirm from "../../../../ui/overlays/dialogs/native-confirm";
+import Confirm from "@/ui/overlays/dialogs/native-confirm";
 
 const dialog = (props: OverlayProps | undefined): Confirm => {
   state.props = props;

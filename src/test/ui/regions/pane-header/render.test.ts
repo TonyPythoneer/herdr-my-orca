@@ -1,24 +1,24 @@
-import { APP_PREFIX } from "../../../../config/definitions/app";
-import { duplicateRecordedIds } from "../../components/recorded-ids";
+import { APP_PREFIX } from "@/config/definitions/app";
+import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import Pane from "../../../../ui/regions/pane-header/native-pane-header";
-import type { TerminalInfo } from "../../../../stores/agent/agent-group-membership";
+import Pane from "@/ui/regions/pane-header/native-pane-header";
+import type { TerminalInfo } from "@/stores/agent/agent-group-membership";
 import {
   asyncContext,
   resetHost,
   type TestPane,
   type TestSpace,
-} from "../../../support/pane-header-test-host";
-import { element, nodeOf } from "./recording";
+} from "@/test/support/pane-header-test-host";
+import { element, nodeOf } from "@/test/ui/regions/pane-header/recording";
 
-vi.mock("../../../stubs/gpui-kit.ts", async () => {
-  const { View, element } = await import("./recording");
+vi.mock("@/test/stubs/gpui-kit.ts", async () => {
+  const { View, element } = await import("@/test/ui/regions/pane-header/recording");
   return { View, div: element("div"), svg: element("svg"), image: element("image") };
 });
 
-vi.mock("../../../stubs/gpui-base.ts", async () => {
-  const { element } = await import("./recording");
+vi.mock("@/test/stubs/gpui-base.ts", async () => {
+  const { element } = await import("@/test/ui/regions/pane-header/recording");
   return {
     h_flex: element("h_flex"),
     v_flex: element("v_flex"),
@@ -26,8 +26,8 @@ vi.mock("../../../stubs/gpui-base.ts", async () => {
   };
 });
 
-vi.mock("../../../stubs/herdr.ts", async () => {
-  const { herdrMock } = await import("../../../support/pane-header-test-host");
+vi.mock("@/test/stubs/herdr.ts", async () => {
+  const { herdrMock } = await import("@/test/support/pane-header-test-host");
   return herdrMock();
 });
 

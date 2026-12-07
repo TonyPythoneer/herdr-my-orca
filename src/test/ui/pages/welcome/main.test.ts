@@ -1,4 +1,4 @@
-import { APP_PREFIX } from "../../../../config/definitions/app";
+import { APP_PREFIX } from "@/config/definitions/app";
 import { it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 
@@ -45,17 +45,17 @@ function builder(name: string): Node {
   return proxy;
 }
 
-vi.mock("../../../stubs/gpui-kit.ts", () => ({
+vi.mock("@/test/stubs/gpui-kit.ts", () => ({
   View: class {},
   div: () => builder("div"),
   svg: () => builder("svg"),
 }));
-vi.mock("../../../stubs/gpui-base.ts", () => ({
+vi.mock("@/test/stubs/gpui-base.ts", () => ({
   v_flex: () => builder("v_flex"),
   h_flex: () => builder("h_flex"),
   Button: { new: (id: string) => builder("Button").id(id) },
 }));
-vi.mock("../../../stubs/herdr.ts", () => ({
+vi.mock("@/test/stubs/herdr.ts", () => ({
   theme: () => state.theme,
   run: (...args: unknown[]) => {
     state.calls.push(["run", ...args]);
@@ -68,12 +68,12 @@ vi.mock("../../../stubs/herdr.ts", () => ({
   shared: () => undefined,
 }));
 
-import WelcomePage from "../../../../ui/pages/welcome/native-welcome-page";
-import { duplicateRecordedIds } from "../../components/recorded-ids";
+import WelcomePage from "@/ui/pages/welcome/native-welcome-page";
+import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
 import {
   WELCOME_PAGE__ADD_PROJECT_BUTTON_ID,
   WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID,
-} from "../../../../config/definitions/ui-ids/welcome-page-ids";
+} from "@/config/definitions/ui-ids/welcome-page-ids";
 
 function childValues([method, args]: Call): unknown[] {
   if (method === "child") return args;

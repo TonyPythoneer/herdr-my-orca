@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import type { Context, Element } from "../../../stubs/gpui-kit";
+import type { Context, Element } from "@/test/stubs/gpui-kit";
 import {
   clearAgentConfigRuntime,
   agentConfigRuntime,
   setAgentConfigRuntime,
-} from "../../../support/agent-config-runtime";
-import { recordedElement } from "../../../stubs/gpui-recording";
-import { tip, tipIcon, type TipTheme } from "../../../../ui/regions/left-sidebar/tip";
+} from "@/test/support/agent-config-runtime";
+import { recordedElement } from "@/test/stubs/gpui-recording";
+import { tip, tipIcon, type TipTheme } from "@/ui/regions/left-sidebar/tip";
 
 type Rec = { n: string; a: unknown[]; c: [string, unknown[]][] };
 const host = vi.hoisted(() => ({
@@ -15,7 +15,7 @@ const host = vi.hoisted(() => ({
   platform: "macos" as "macos" | "linux" | null,
 }));
 
-vi.mock("../../../stubs/herdr.ts", () => ({
+vi.mock("@/test/stubs/herdr.ts", () => ({
   keys: () => host.keys,
   window: () => (host.platform ? { platform: host.platform } : null),
 }));

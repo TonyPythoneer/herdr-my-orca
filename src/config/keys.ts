@@ -1,8 +1,8 @@
-import { coreCommand } from "./definitions/core-mod-command";
-import { APP_PREFIX } from "./definitions/app";
-import { HERDR__COMMAND_ID } from "./definitions/herdr-commands";
-import { PANE__COMMAND_ID } from "./definitions/pane-commands";
-import * as MOD_IDS from "./definitions/mod-ids";
+import { coreCommand } from "@/config/definitions/core-mod-command";
+import { APP_PREFIX } from "@/config/definitions/app";
+import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
+import { PANE__COMMAND_ID } from "@/config/definitions/pane-commands";
+import * as MOD_IDS from "@/config/definitions/mod-ids";
 
 export const KEYS = {
   global: {

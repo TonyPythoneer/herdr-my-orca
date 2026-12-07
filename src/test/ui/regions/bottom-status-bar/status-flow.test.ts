@@ -1,28 +1,43 @@
 import {
   BOTTOM_STATUS_BAR__CODEX_RESET_SYNC_KEY,
   BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY,
-} from "../../../../config/definitions/bottom-status-bar-state";
-import { UsagePopover } from "../../../../ui/regions/bottom-status-bar/usage-popover";
-import { watchUsageFolders } from "../../../../services/usage/usage-sources";
+} from "@/config/definitions/bottom-status-bar-state";
+import { UsagePopover } from "@/ui/regions/bottom-status-bar/usage-popover";
+import { watchUsageFolders } from "@/services/usage/usage-sources";
 import {
   usageGroupedPools,
   usageOverflowChip,
-} from "../../../../ui/regions/bottom-status-bar/usage-line-states";
-import { HERDR__COMMAND_ID } from "../../../../config/definitions/herdr-commands";
+} from "@/ui/regions/bottom-status-bar/usage-line-states";
+import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
 import {
   BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX,
   BOTTOM_STATUS_BAR__REFRESH_USAGE_TOOLTIP_ID,
-} from "../../../../config/definitions/ui-ids/bottom-status-bar-ids";
+} from "@/config/definitions/ui-ids/bottom-status-bar-ids";
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { recordedElement } from "../../../stubs/gpui-recording";
-import Status, { type Cx } from "../../../../ui/regions/bottom-status-bar/native-bottom-status-bar";
-import { FOLLOW_STATE_KEY, type Checkout, type Move } from "../../../../apis/system/git/wt-follow";
-import { bucket, fakeCx, handler, reading, resetHost, treeOf, world, type TestSpace } from "./host";
+import { recordedElement } from "@/test/stubs/gpui-recording";
+import Status, { type Cx } from "@/ui/regions/bottom-status-bar/native-bottom-status-bar";
+import { FOLLOW_STATE_KEY, type Checkout, type Move } from "@/apis/system/git/wt-follow";
+import {
+  bucket,
+  fakeCx,
+  handler,
+  reading,
+  resetHost,
+  treeOf,
+  world,
+  type TestSpace,
+} from "@/test/ui/regions/bottom-status-bar/host";
 
-vi.mock("../../../stubs/gpui-kit.ts", async () => (await import("./host")).gpuiKit());
-vi.mock("../../../stubs/gpui-base.ts", async () => (await import("./host")).gpuiBase());
-vi.mock("../../../stubs/herdr.ts", async () => (await import("./host")).herdr());
+vi.mock("@/test/stubs/gpui-kit.ts", async () =>
+  (await import("@/test/ui/regions/bottom-status-bar/host")).gpuiKit(),
+);
+vi.mock("@/test/stubs/gpui-base.ts", async () =>
+  (await import("@/test/ui/regions/bottom-status-bar/host")).gpuiBase(),
+);
+vi.mock("@/test/stubs/herdr.ts", async () =>
+  (await import("@/test/ui/regions/bottom-status-bar/host")).herdr(),
+);
 
 beforeEach(() => {
   vi.stubGlobal("window", { paint_path: () => recordedElement("tooltip-arrow") });

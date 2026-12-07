@@ -1,30 +1,30 @@
-import { APP_PREFIX } from "../../../../config/definitions/app";
+import { APP_PREFIX } from "@/config/definitions/app";
 import { afterEach, describe, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import type { Context } from "../../../stubs/gpui-kit";
-import AgentLaunchOptions from "../../../../ui/overlays/agent-launch-options/native-agent-launch-options";
-import { THEME } from "./host";
-import { createAgentConfigClass } from "../../../../ui/overlays/agent-launch-options/agent-config-view";
-import { AGENT_CONFIG_WORLDS } from "../../../support/agent-config-worlds";
+import type { Context } from "@/test/stubs/gpui-kit";
+import AgentLaunchOptions from "@/ui/overlays/agent-launch-options/native-agent-launch-options";
+import { THEME } from "@/test/ui/overlays/agent-launch-options/host";
+import { createAgentConfigClass } from "@/ui/overlays/agent-launch-options/agent-config-view";
+import { AGENT_CONFIG_WORLDS } from "@/test/support/agent-config-worlds";
 import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
   type AgentConfigWorld,
-} from "../../../support/agent-config-runtime";
+} from "@/test/support/agent-config-runtime";
 
-vi.mock("../../../stubs/herdr.ts", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../../stubs/herdr")>();
-  const { agentConfigRuntime } = await import("../../../support/agent-config-runtime");
+vi.mock("@/test/stubs/herdr.ts", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/test/stubs/herdr")>();
+  const { agentConfigRuntime } = await import("@/test/support/agent-config-runtime");
   return {
     ...actual,
     readTextFile: (path: string) => Promise.resolve(agentConfigRuntime()?.files.get(path)),
   };
 });
 
-vi.mock("../../../stubs/gpui-base.ts", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../../stubs/gpui-base")>();
-  const { recordedElement } = await import("../../../stubs/gpui-recording");
-  const { agentConfigRuntime } = await import("../../../support/agent-config-runtime");
+vi.mock("@/test/stubs/gpui-base.ts", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/test/stubs/gpui-base")>();
+  const { recordedElement } = await import("@/test/stubs/gpui-recording");
+  const { agentConfigRuntime } = await import("@/test/support/agent-config-runtime");
   type Field = {
     __v: string;
     fns?: Record<string, unknown>;

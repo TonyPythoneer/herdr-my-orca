@@ -1,6 +1,6 @@
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
-import * as UI from "../../../config/ui-settings/workspace-settings-layout";
+import * as UI from "@/config/ui-settings/workspace-settings-layout";
 
 it("workspace settings geometry and spacing settings preserve their existing values", () => {
   assert.equal(UI.WORKSPACE_SETTINGS__SEARCH_TRIGGER_HEIGHT_PX, 31.5);

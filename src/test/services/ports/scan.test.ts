@@ -8,7 +8,7 @@ import {
   sections,
   type Port,
   type PortListener,
-} from "../../../services/workspace/ports";
+} from "@/services/workspace/ports";
 
 describe("scan source behavior", () => {
   it("attributes a pane folder only when the pane's tab belongs to the space, including an empty tab id", () => {

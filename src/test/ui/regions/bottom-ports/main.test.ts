@@ -1,17 +1,17 @@
-import { PORTS__SCAN_SHARED_KEY } from "../../../../config/system-settings/ports";
-import { APP_PREFIX } from "../../../../config/definitions/app";
+import { PORTS__SCAN_SHARED_KEY } from "@/config/system-settings/ports";
+import { APP_PREFIX } from "@/config/definitions/app";
 import {
   BOTTOM_PORTS__PORTS_LIST_ID,
   BOTTOM_PORTS__PORTS_POPOVER_ID,
-} from "../../../../config/definitions/ui-ids/bottom-ports-ids";
+} from "@/config/definitions/ui-ids/bottom-ports-ids";
 import { afterEach, it, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { duplicateRecordedIds } from "../../components/recorded-ids";
-import type { AsyncContext, Context } from "../../../stubs/gpui-kit";
-import type { OverlaySpec } from "../../../stubs/herdr";
-import Ports from "../../../../ui/regions/bottom-ports/native-bottom-ports";
-import { canStopPort, type Port } from "../../../../services/workspace/ports";
-import { fillPortsCopy, PORTS_COPY } from "../../../../ui/regions/bottom-ports/ports-copy";
+import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
+import type { AsyncContext, Context } from "@/test/stubs/gpui-kit";
+import type { OverlaySpec } from "@/test/stubs/herdr";
+import Ports from "@/ui/regions/bottom-ports/native-bottom-ports";
+import { canStopPort, type Port } from "@/services/workspace/ports";
+import { fillPortsCopy, PORTS_COPY } from "@/ui/regions/bottom-ports/ports-copy";
 
 const copyCases = [
   ["title", "Ports"],
@@ -114,18 +114,18 @@ function builder(name: string, ...args: unknown[]): Node {
   return proxy;
 }
 
-vi.mock("../../../stubs/gpui-kit.ts", () => ({
+vi.mock("@/test/stubs/gpui-kit.ts", () => ({
   View: class {},
   div: () => builder("div"),
   PathBuilder: { fill: () => ({ add_polygon: (points: unknown) => ({ build: () => points }) }) },
   svg: (path: string) => builder("svg", path),
 }));
-vi.mock("../../../stubs/gpui-base.ts", () => ({
+vi.mock("@/test/stubs/gpui-base.ts", () => ({
   HoverCard: { new: (id: string) => builder("HoverCard", id) },
   h_flex: () => builder("h_flex"),
   v_flex: () => builder("v_flex"),
 }));
-vi.mock("../../../stubs/herdr.ts", () => ({
+vi.mock("@/test/stubs/herdr.ts", () => ({
   checking: () => host.__herdrChecking?.() ?? true,
   closeOverlay: (id?: string) => host.__herdrCloseOverlay?.(id) ?? null,
   exec: (command: string, args: string[] = []) =>
@@ -160,11 +160,11 @@ vi.mock("../../../stubs/herdr.ts", () => ({
         },
   window: () => (host.__herdrWindow ? host.__herdrWindow() : { platform: "linux" }),
 }));
-vi.mock("../../../../apis/system/clipboard.ts", () => ({
+vi.mock("@/apis/system/clipboard.ts", () => ({
   copyText: (value: string) => elements.copied.push(value),
 }));
-vi.mock("../../../../ui/components/icon-button.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../../../ui/components/icon-button")>()),
+vi.mock("@/ui/components/icon-button.ts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/ui/components/icon-button")>()),
   IconButton: (
     id: string,
     label: string,

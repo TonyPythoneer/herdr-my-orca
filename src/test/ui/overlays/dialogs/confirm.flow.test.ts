@@ -1,6 +1,6 @@
 import { it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import type { Context } from "../../../stubs/gpui-kit";
+import type { Context } from "@/test/stubs/gpui-kit";
 
 type Call = [string, unknown[]];
 type Node = { name: string; calls: Call[] };
@@ -39,13 +39,13 @@ function builder(name: string): Node {
   return proxy;
 }
 
-vi.mock("../../../stubs/gpui-kit.ts", () => ({ View: class {}, div: () => builder("div") }));
-vi.mock("../../../stubs/gpui-base.ts", () => ({
+vi.mock("@/test/stubs/gpui-kit.ts", () => ({ View: class {}, div: () => builder("div") }));
+vi.mock("@/test/stubs/gpui-base.ts", () => ({
   v_flex: () => builder("v_flex"),
   h_flex: () => builder("h_flex"),
   Button: { new: (id: string) => builder("Button").id(id) },
 }));
-vi.mock("../../../stubs/herdr.ts", () => ({
+vi.mock("@/test/stubs/herdr.ts", () => ({
   props: () => state.props,
   theme: () => ({}),
   closeOverlay: (id?: string) => {
@@ -59,7 +59,7 @@ vi.mock("../../../stubs/herdr.ts", () => ({
   },
 }));
 
-import Confirm from "../../../../ui/overlays/dialogs/native-confirm";
+import Confirm from "@/ui/overlays/dialogs/native-confirm";
 
 function callback(node: Node, name: string): Handler {
   const call = node.calls.find(([method]) => method === name);

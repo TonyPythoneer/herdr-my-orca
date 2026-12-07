@@ -1,16 +1,16 @@
 import { Button, Checkbox, h_flex, v_flex } from "gpui-base";
 import { div, svg, type Color, type NativeElement } from "gpui-kit";
 import { closeOverlay, props, setShared, shared, theme } from "herdr";
-import { openOverlay, run } from "../../../apis/native/herdr/core-routing";
+import { openOverlay, run } from "@/apis/native/herdr/core-routing";
 import {
   BOTTOM_STATUS_BAR__CODEX_RESET_SYNC_KEY,
   BOTTOM_STATUS_BAR__SKIP_CODEX_RESET_CONFIRM_KEY,
   BOTTOM_STATUS_BAR__USAGE_DISPLAY_KEY,
   BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY,
   BOTTOM_STATUS_BAR__USAGE_VISIBILITY_KEY,
-} from "../../../config/definitions/bottom-status-bar-state";
-import { MOD__BOTTOM_STATUS_BAR_ID } from "../../../config/definitions/mod-ids";
-import { PRODUCT_ASSET__REFRESH_CW_SVG } from "../../../config/definitions/product-assets";
+} from "@/config/definitions/bottom-status-bar-state";
+import { MOD__BOTTOM_STATUS_BAR_ID } from "@/config/definitions/mod-ids";
+import { PRODUCT_ASSET__REFRESH_CW_SVG } from "@/config/definitions/product-assets";
 import {
   PROVIDER_USAGE_DETAIL__PANEL_ID,
   PROVIDER_USAGE_DETAIL__DISPLAY_USED_ID_PREFIX,
@@ -20,25 +20,25 @@ import {
   PROVIDER_USAGE_DETAIL__CANCEL_RESET_BUTTON_ID,
   PROVIDER_USAGE_DETAIL__SKIP_RESET_CONFIRM_ID,
   PROVIDER_USAGE_DETAIL__WINDOW_ID_PREFIX,
-} from "../../../config/definitions/ui-ids/provider-usage-detail-ids";
-import * as UI from "../../../config/ui-settings/provider-usage-detail-layout";
-import * as BottomStatusBarUI from "../../../config/ui-settings/bottom-status-bar-layout";
-import { redeemAndSyncCodexUsage } from "./codex-reset-sync";
-import { readCodexResetOffer, type CodexResetOffer } from "../../../apis/agents/codex-usage";
-import { formatResetDuration } from "../../../models/usage";
+} from "@/config/definitions/ui-ids/provider-usage-detail-ids";
+import * as UI from "@/config/ui-settings/provider-usage-detail-layout";
+import * as BottomStatusBarUI from "@/config/ui-settings/bottom-status-bar-layout";
+import { redeemAndSyncCodexUsage } from "@/ui/regions/bottom-status-bar/codex-reset-sync";
+import { readCodexResetOffer, type CodexResetOffer } from "@/apis/agents/codex-usage";
+import { formatResetDuration } from "@/models/usage";
 import {
   formatWindowLabel,
   type ExtraUsage,
   type UsageBucket,
   type UsageReading,
-} from "../../../stores/usage/usage";
-import { usageBucketDetail, usageProviderLabel } from "../../../services/usage/usage-sources";
-import type { Cx } from "../../../apis/native/herdr/follow-terminal";
-import { themeColor } from "../../runtime/theme-color";
-import { hoverTooltip } from "../../components/hover-tooltip";
-import { DialogButton } from "../../components/dialog-button";
-import { providerLogoIcon, usageBar } from "./usage-meter";
-import { USAGE_LINE_COPY } from "./usage-line-states";
+} from "@/stores/usage/usage";
+import { usageBucketDetail, usageProviderLabel } from "@/services/usage/usage-sources";
+import type { Cx } from "@/apis/native/herdr/follow-terminal";
+import { themeColor } from "@/ui/runtime/theme-color";
+import { hoverTooltip } from "@/ui/components/hover-tooltip";
+import { DialogButton } from "@/ui/components/dialog-button";
+import { providerLogoIcon, usageBar } from "@/ui/regions/bottom-status-bar/usage-meter";
+import { USAGE_LINE_COPY } from "@/ui/regions/bottom-status-bar/usage-line-states";
 
 export const PROVIDER_USAGE_DETAIL_COPY = {
   systemDefault: "System default",

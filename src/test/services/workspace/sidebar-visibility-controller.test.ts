@@ -1,10 +1,10 @@
 import { expect, it } from "vite-plus/test";
-import type { AsyncContext } from "../../stubs/gpui-kit";
+import type { AsyncContext } from "@/test/stubs/gpui-kit";
 import {
   SidebarVisibilityController,
   type SidebarVisibilityEnv,
-} from "../../../services/workspace/sidebar-visibility-controller";
-import type { LayoutNode } from "../../../models/layout";
+} from "@/services/workspace/sidebar-visibility-controller";
+import type { LayoutNode } from "@/models/layout";
 
 function rig(hidden: boolean) {
   const node: LayoutNode = {

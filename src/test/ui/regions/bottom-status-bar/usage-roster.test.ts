@@ -1,13 +1,21 @@
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { recordedElement } from "../../../stubs/gpui-recording";
-import Status from "../../../../ui/regions/bottom-status-bar/native-bottom-status-bar";
-import { UsagePopover } from "../../../../ui/regions/bottom-status-bar/usage-popover";
-import { BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY } from "../../../../config/definitions/bottom-status-bar-state";
-import { bucket, fakeCx, handler, reading, resetHost, treeOf, world } from "./host";
-import { agentConfigRuntime } from "../../../support/agent-config-runtime";
-import { USAGE_ROSTER_COPY } from "../../../../ui/regions/bottom-status-bar/usage-roster-copy";
-import { BOTTOM_STATUS_BAR__USAGE_CLUSTER_ID } from "../../../../config/definitions/ui-ids/bottom-status-bar-ids";
+import { recordedElement } from "@/test/stubs/gpui-recording";
+import Status from "@/ui/regions/bottom-status-bar/native-bottom-status-bar";
+import { UsagePopover } from "@/ui/regions/bottom-status-bar/usage-popover";
+import { BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY } from "@/config/definitions/bottom-status-bar-state";
+import {
+  bucket,
+  fakeCx,
+  handler,
+  reading,
+  resetHost,
+  treeOf,
+  world,
+} from "@/test/ui/regions/bottom-status-bar/host";
+import { agentConfigRuntime } from "@/test/support/agent-config-runtime";
+import { USAGE_ROSTER_COPY } from "@/ui/regions/bottom-status-bar/usage-roster-copy";
+import { BOTTOM_STATUS_BAR__USAGE_CLUSTER_ID } from "@/config/definitions/ui-ids/bottom-status-bar-ids";
 import {
   USAGE_ROSTER__DISPLAY_USED_ID,
   USAGE_ROSTER__ANCHOR_ID,
@@ -19,15 +27,21 @@ import {
   USAGE_ROSTER__REFRESH_BUTTON_ID,
   USAGE_ROSTER__DENSITY_DETAILED_ID,
   USAGE_ROSTER__DENSITY_COMPACT_ID,
-} from "../../../../config/definitions/ui-ids/usage-roster-ids";
+} from "@/config/definitions/ui-ids/usage-roster-ids";
 import {
   BOTTOM_STATUS_BAR__USAGE_DENSITY_KEY,
   BOTTOM_STATUS_BAR__USAGE_DISPLAY_KEY,
-} from "../../../../config/definitions/bottom-status-bar-state";
+} from "@/config/definitions/bottom-status-bar-state";
 
-vi.mock("../../../stubs/gpui-kit.ts", async () => (await import("./host")).gpuiKit());
-vi.mock("../../../stubs/gpui-base.ts", async () => (await import("./host")).gpuiBase());
-vi.mock("../../../stubs/herdr.ts", async () => (await import("./host")).herdr());
+vi.mock("@/test/stubs/gpui-kit.ts", async () =>
+  (await import("@/test/ui/regions/bottom-status-bar/host")).gpuiKit(),
+);
+vi.mock("@/test/stubs/gpui-base.ts", async () =>
+  (await import("@/test/ui/regions/bottom-status-bar/host")).gpuiBase(),
+);
+vi.mock("@/test/stubs/herdr.ts", async () =>
+  (await import("@/test/ui/regions/bottom-status-bar/host")).herdr(),
+);
 
 beforeEach(() => {
   vi.stubGlobal("window", { paint_path: () => recordedElement("tooltip-arrow") });

@@ -5,8 +5,8 @@ import {
   type Permissions,
   type PermissionChoice,
   type StoredPermission,
-} from "./permissions";
-import { sameRun } from "../../models/agent-settings";
+} from "@/services/agent/permissions";
+import { sameRun } from "@/models/agent-settings";
 
 export interface PermissionRow {
   key: string;

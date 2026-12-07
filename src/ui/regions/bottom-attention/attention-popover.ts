@@ -1,14 +1,11 @@
 import { h_flex, v_flex } from "gpui-base";
 import { div, svg, type NativeElement } from "gpui-kit";
 import { closeOverlay, setShared, shared, theme, updates } from "herdr";
-import { openOverlay, run } from "../../../apis/native/herdr/core-routing";
-import { APP_NAME } from "../../../config/definitions/app";
-import { PRODUCT_ASSET__CIRCLE_CHECK_SVG } from "../../../config/definitions/product-assets";
-import {
-  MOD__BOTTOM_ATTENTION_ID,
-  MOD__BOTTOM_STATUS_BAR_ID,
-} from "../../../config/definitions/mod-ids";
-import { BOTTOM_STATUS_BAR__CLI_UPDATES_KEY } from "../../../config/definitions/bottom-status-bar-state";
+import { openOverlay, run } from "@/apis/native/herdr/core-routing";
+import { APP_NAME } from "@/config/definitions/app";
+import { PRODUCT_ASSET__CIRCLE_CHECK_SVG } from "@/config/definitions/product-assets";
+import { MOD__BOTTOM_ATTENTION_ID, MOD__BOTTOM_STATUS_BAR_ID } from "@/config/definitions/mod-ids";
+import { BOTTOM_STATUS_BAR__CLI_UPDATES_KEY } from "@/config/definitions/bottom-status-bar-state";
 import {
   ATTENTION__APP_UPDATE_ID,
   ATTENTION__CLI_UPDATE_BUTTON_ID_PREFIX,
@@ -16,17 +13,17 @@ import {
   ATTENTION__RETRY_BUTTON_ID,
   ATTENTION__UPDATE_ALL_BUTTON_ID,
   ATTENTION__UPDATE_ROW_ID_PREFIX,
-} from "../../../config/definitions/ui-ids/attention-ids";
-import * as AttentionUI from "../../../config/ui-settings/bottom-attention-layout";
-import * as RosterUI from "../../../config/ui-settings/usage-roster-layout";
-import { updateCli, type CliUpdate } from "../../../services/system/cli-updates";
-import { usageProviderLabel } from "../../../services/usage/usage-sources";
-import { providerLogoIcon } from "../bottom-status-bar/usage-meter";
-import type { Cx } from "../../../apis/native/herdr/follow-terminal";
-import { themeColor } from "../../runtime/theme-color";
-import { DialogButton } from "../../components/dialog-button";
-import { hoverTooltip } from "../../components/hover-tooltip";
-import { footerPanelFrame } from "../bottom-status-bar/footer-panel";
+} from "@/config/definitions/ui-ids/attention-ids";
+import * as AttentionUI from "@/config/ui-settings/bottom-attention-layout";
+import * as RosterUI from "@/config/ui-settings/usage-roster-layout";
+import { updateCli, type CliUpdate } from "@/services/system/cli-updates";
+import { usageProviderLabel } from "@/services/usage/usage-sources";
+import { providerLogoIcon } from "@/ui/regions/bottom-status-bar/usage-meter";
+import type { Cx } from "@/apis/native/herdr/follow-terminal";
+import { themeColor } from "@/ui/runtime/theme-color";
+import { DialogButton } from "@/ui/components/dialog-button";
+import { hoverTooltip } from "@/ui/components/hover-tooltip";
+import { footerPanelFrame } from "@/ui/regions/bottom-status-bar/footer-panel";
 
 export const ATTENTION_COPY = {
   clis: "CLIs",

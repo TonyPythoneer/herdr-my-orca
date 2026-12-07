@@ -1,8 +1,8 @@
 import {
   PRODUCT_ASSET_PREFIX__AGENT_SETTINGS,
   PRODUCT_ASSET_PREFIX__ASSETS,
-} from "../../../config/definitions/product-assets";
-import { KEYBOARD__ESCAPE_KEY } from "../../../config/system-settings/keyboard";
+} from "@/config/definitions/product-assets";
+import { KEYBOARD__ESCAPE_KEY } from "@/config/system-settings/keyboard";
 import { div, svg, type Context, type NativeElement } from "gpui-kit";
 import {
   AGENT_SETTINGS__CANCEL_AGENT_EDIT_BUTTON_ID_PREFIX,
@@ -20,7 +20,7 @@ import {
   AGENT_SETTINGS__SAVE_AGENT_BUTTON_ID_PREFIX,
   AGENT_SETTINGS__UNINSTALL_AGENT_BUTTON_ID_PREFIX,
   AGENT_SETTINGS__UNINSTALL_GUIDE_LINK_ID_PREFIX,
-} from "../../../config/definitions/ui-ids/agent-settings-ids";
+} from "@/config/definitions/ui-ids/agent-settings-ids";
 import {
   v_flex,
   h_flex,
@@ -30,27 +30,31 @@ import {
   type InputState,
   type TextareaState,
 } from "gpui-base";
-import { argsEditable, draftRun, formatArgv } from "../../../stores/agent/state";
-import { installMethodFor } from "../../../services/agent/install";
-import { sameRun } from "../../../models/agent-settings";
-import { permissionRow } from "./permission-menu";
-import { badge, monoFont, permissionBadge, type PartsTheme } from "./parts";
-import { logoIcon } from "../../components/logo-icon";
-import { IconButton } from "../../components/icon-button";
-import { themeColor } from "../../runtime/theme-color";
-import { AGENT_SETTINGS__SHARED_ASSET_PATHS } from "../../../config/definitions/agent-settings-assets";
-import type { AgentEditor, AgentSettingRow, AgentSettingsViewOwner } from "./agent-settings-types";
+import { argsEditable, draftRun, formatArgv } from "@/stores/agent/state";
+import { installMethodFor } from "@/services/agent/install";
+import { sameRun } from "@/models/agent-settings";
+import { permissionRow } from "@/ui/pages/agent-settings/permission-menu";
+import { badge, monoFont, permissionBadge, type PartsTheme } from "@/ui/pages/agent-settings/parts";
+import { logoIcon } from "@/ui/components/logo-icon";
+import { IconButton } from "@/ui/components/icon-button";
+import { themeColor } from "@/ui/runtime/theme-color";
+import { AGENT_SETTINGS__SHARED_ASSET_PATHS } from "@/config/definitions/agent-settings-assets";
+import type {
+  AgentEditor,
+  AgentSettingRow,
+  AgentSettingsViewOwner,
+} from "@/ui/pages/agent-settings/agent-settings-types";
 import {
   AGENT_SETTINGS__AGENT_ITEM_EDIT_BUTTON_SIZE_PX,
   AGENT_SETTINGS__AGENT_ITEM_INSTALL_BUTTON_HEIGHT_PX,
   AGENT_SETTINGS__AGENT_ITEM_LOGO_BUTTON_SIZE_PX,
   AGENT_SETTINGS__LIST_ITEM_HEIGHT_PX,
-} from "../../../config/ui-settings/agent-settings/agent-settings-page-layout";
+} from "@/config/ui-settings/agent-settings/agent-settings-page-layout";
 import {
   AGENT_SETTINGS__QUIET_ROW_OPACITY,
   AGENT_SETTINGS__SPINNER_FRAME_MS,
   AGENT_SETTINGS__SPINNER_FRAMES,
-} from "../../../config/ui-settings/agent-settings/agent-settings-parts-layout";
+} from "@/config/ui-settings/agent-settings/agent-settings-parts-layout";
 
 type ViewOwner = AgentSettingsViewOwner;
 type ViewRow = AgentSettingRow;

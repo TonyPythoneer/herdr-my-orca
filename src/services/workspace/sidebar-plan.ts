@@ -1,11 +1,11 @@
-import type { LayoutNode } from "../../models/layout";
+import type { LayoutNode } from "@/models/layout";
 import {
   TAB_BAR__SIDEBAR_DEFAULT_OPEN_PX,
   TAB_BAR__STEPPED_MOTION_BASE_MS,
   TAB_BAR__STEPPED_MOTION_DISTANCE_MS,
   TAB_BAR__STEPPED_MOTION_DISTANCE_WEIGHT,
   TAB_BAR__STEPPED_MOTION_TAIL_MS,
-} from "../../config/ui-settings/header/tab-bar";
+} from "@/config/ui-settings/header/tab-bar";
 
 export type PlannedSidebar = { openPx: number; busy: boolean; goal: number | undefined; p: number };
 

@@ -1,4 +1,4 @@
-import { APP_PREFIX } from "../../../config/definitions/app";
+import { APP_PREFIX } from "@/config/definitions/app";
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
@@ -15,7 +15,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawn, spawnSync } from "node:child_process";
-import { mutateFile } from "../../../apis/system/files/file-mutation";
+import { mutateFile } from "@/apis/system/files/file-mutation";
 
 test("file actions reject escapes and collisions without modifying files", async () => {
   const temp = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-mutate-`));

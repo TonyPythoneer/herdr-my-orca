@@ -7,7 +7,7 @@ import {
   writeUsageEmptyDismissal,
   type UsageChipFacts,
   type UsageRowWidths,
-} from "../../../../ui/regions/bottom-status-bar/usage-line-states";
+} from "@/ui/regions/bottom-status-bar/usage-line-states";
 
 const copyRows = [
   ["usage", "Usage"],

@@ -1,7 +1,7 @@
-import { APP_PREFIX } from "../../../config/definitions/app";
+import { APP_PREFIX } from "@/config/definitions/app";
 import { describe, expect, it } from "vite-plus/test";
-import { callsOf } from "../../stubs/gpui-kit";
-import { hoverHighlight, selectedCheck, selectionMark } from "../../../ui/components/selection-ui";
+import { callsOf } from "@/test/stubs/gpui-kit";
+import { hoverHighlight, selectedCheck, selectionMark } from "@/ui/components/selection-ui";
 
 const theme = { hover: "#222222", accent: "#aabbcc", surface: "#ffffff" } as const;
 

@@ -1,20 +1,17 @@
-import { APP_PREFIX } from "../../../../config/definitions/app";
-import {
-  changeStatusColor,
-  relPath,
-} from "../../../../ui/regions/source-control/change-presentation";
-import { conflictResolutions } from "../../../../models/source-control/change-status";
-import { GIT_OPTIONS } from "../../../../apis/system/git/options";
+import { APP_PREFIX } from "@/config/definitions/app";
+import { changeStatusColor, relPath } from "@/ui/regions/source-control/change-presentation";
+import { conflictResolutions } from "@/models/source-control/change-status";
+import { GIT_OPTIONS } from "@/apis/system/git/options";
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import type { Context } from "../../../stubs/gpui-kit";
-import type { ExecResult } from "../../../stubs/herdr";
-import type { ForcePushTarget } from "../../../../models/source-control/push-target";
-import type { OperationTarget } from "../../../../models/source-control/operation-target";
-import type { EntryLike } from "../../../../ui/regions/source-control/changes-host";
-import type { Entry } from "../../../../models/source-control/change-status";
-import type { PrSnapshot } from "../../../../services/source-control/create-pr";
-import { duplicateRecordedIds } from "../../components/recorded-ids";
+import type { Context } from "@/test/stubs/gpui-kit";
+import type { ExecResult } from "@/test/stubs/herdr";
+import type { ForcePushTarget } from "@/models/source-control/push-target";
+import type { OperationTarget } from "@/models/source-control/operation-target";
+import type { EntryLike } from "@/ui/regions/source-control/changes-host";
+import type { Entry } from "@/models/source-control/change-status";
+import type { PrSnapshot } from "@/services/source-control/create-pr";
+import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
 import {
   builder,
   cleanse,
@@ -25,7 +22,7 @@ import {
   theme,
   type HandlerRecord,
   type Rec,
-} from "./recording";
+} from "@/test/ui/regions/source-control/recording";
 
 function recFrom(value: unknown): Rec {
   const rec = recOf(value);
@@ -78,7 +75,7 @@ type Scope = {
   TextareaState: { new: () => unknown };
   InputState: { new: () => unknown };
 };
-type MainModule = typeof import("../../../../ui/regions/source-control/native-source-control");
+type MainModule = typeof import("@/ui/regions/source-control/native-source-control");
 type ChangesView = InstanceType<MainModule["default"]>;
 
 function asContext(value: unknown): Context {
@@ -138,7 +135,7 @@ async function loadChanges(scope: Scope): Promise<MainModule> {
   }));
   if (!modulePromise) {
     vi.resetModules();
-    modulePromise = import("../../../../ui/regions/source-control/native-source-control");
+    modulePromise = import("@/ui/regions/source-control/native-source-control");
   }
   return modulePromise;
 }
@@ -643,7 +640,7 @@ test("source control panel renders", async () => {
 
 test("source control tooMany banner renders", async () => {
   const env = await ready();
-  const { tooManyBanner } = await import("../../../../ui/regions/source-control/change-list-view");
+  const { tooManyBanner } = await import("@/ui/regions/source-control/change-list-view");
   const render = plain(recFrom(tooManyBanner(env.view, { ...theme, is_dark: true }, env.cx)));
   assert.ok(render);
   assert.deepEqual(duplicateRecordedIds(render), []);

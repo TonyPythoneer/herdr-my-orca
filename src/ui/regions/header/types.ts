@@ -1,7 +1,7 @@
 import type { Color, Context, MouseMoveEvent } from "gpui-kit";
 import type { PaneInfo, SpaceInfo, TabInfo } from "herdr";
-import type { TabArrows, TabSlot } from "./tab-bar-scroll";
-import type { UnofficialApp } from "../../../config/definitions/unofficial-apps";
+import type { TabArrows, TabSlot } from "@/ui/regions/header/tab-bar-scroll";
+import type { UnofficialApp } from "@/config/definitions/unofficial-apps";
 
 export type HeaderTheme = {
   surface: Color;

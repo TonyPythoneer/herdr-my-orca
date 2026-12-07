@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { viewportHeight, scrolls, LIST_ITEM } from "../../../ui/components/list-viewport";
+import { viewportHeight, scrolls, LIST_ITEM } from "@/ui/components/list-viewport";
 
 describe("typed viewport candidate", () => {
   it("preserves empty, short and overflowing list dimensions", () => {

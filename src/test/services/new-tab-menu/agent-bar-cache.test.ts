@@ -7,7 +7,7 @@ const host = vi.hoisted(() => ({
   writes: [] as unknown[],
 }));
 
-vi.mock("../../stubs/herdr.ts", () => ({
+vi.mock("@/test/stubs/herdr.ts", () => ({
   shared: (_key: string) => host.value,
   setShared: (key: string, value: unknown) => {
     host.writeKeys.push(key);
@@ -21,7 +21,7 @@ import {
   cachedAgentBar,
   rememberAgentBar,
   type AgentBarCache,
-} from "../../../stores/agent/agent-bar-cache";
+} from "@/stores/agent/agent-bar-cache";
 
 const LOCAL: AgentBarCache = {
   agents: [{ key: "codex", name: "Codex" }],

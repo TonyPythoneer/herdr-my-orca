@@ -1,10 +1,10 @@
-import { APP_NAME } from "../../../../config/definitions/app";
+import { APP_NAME } from "@/config/definitions/app";
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
   TAB_BAR__MIN_SCROLL_STEP_PX,
   TAB_BAR__SCROLL_EPSILON_PX,
-} from "../../../../config/ui-settings/header/tab-bar";
+} from "@/config/ui-settings/header/tab-bar";
 import {
   clampTabBarScroll,
   revealTabBarSlot,
@@ -17,7 +17,7 @@ import {
   tabBarOffset,
   tabBarScrollStep,
   tabBarScrollTarget,
-} from "../../../../ui/regions/header/tab-bar-scroll";
+} from "@/ui/regions/header/tab-bar-scroll";
 
 const TAB_WIDTH = 200;
 const VIEWPORT = 600;

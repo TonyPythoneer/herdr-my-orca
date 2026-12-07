@@ -1,11 +1,11 @@
-import { APP_NAME } from "../../../../config/definitions/app";
-import { APP_PREFIX } from "../../../../config/definitions/app";
+import { APP_NAME } from "@/config/definitions/app";
+import { APP_PREFIX } from "@/config/definitions/app";
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
-import RightSidebarHeader from "../../../../ui/regions/right-sidebar/native-right-sidebar-header";
-import { duplicateRecordedIds } from "../../components/recorded-ids";
-import { VIEW_REVEALS } from "../../../../ui/regions/right-sidebar/right-sidebar-tool-views";
-import { staticConfigFiles } from "../../../../vite-plus/tasks/deploy/static-config";
+import RightSidebarHeader from "@/ui/regions/right-sidebar/native-right-sidebar-header";
+import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
+import { VIEW_REVEALS } from "@/ui/regions/right-sidebar/right-sidebar-tool-views";
+import { staticConfigFiles } from "@/vite-plus/tasks/deploy/static-config";
 
 type RecordedNode = { n: string; a: unknown[]; c: [string, unknown][] };
 type Spawn = (cx: { notify: () => void }) => unknown;
@@ -72,16 +72,16 @@ const harness = vi.hoisted(() => {
   return { state, element };
 });
 
-vi.mock("../../../stubs/gpui-kit.ts", () => ({
+vi.mock("@/test/stubs/gpui-kit.ts", () => ({
   View: class {},
   div: () => harness.element("div"),
   svg: (path: string) => harness.element("svg", [path]),
 }));
-vi.mock("../../../stubs/gpui-base.ts", () => ({
+vi.mock("@/test/stubs/gpui-base.ts", () => ({
   Button: { new: (id: string) => harness.element("Button.new", [id]) },
   h_flex: () => harness.element("h_flex"),
 }));
-vi.mock("../../../stubs/herdr.ts", () => ({
+vi.mock("@/test/stubs/herdr.ts", () => ({
   theme: () => ({ foreground: "#112233", muted: "#muted" }),
   run: (name: string, args?: unknown) => harness.state.calls.push([name, [args]]),
   layout: () => harness.state.layout,

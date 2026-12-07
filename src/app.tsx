@@ -1,19 +1,19 @@
-import { coreModRef, isCoreRole } from "./config/definitions/core-mod-roles";
-import { BOTTOM_STATUS_BAR__HEIGHT_PX } from "./config/ui-settings/bottom-status-bar-layout";
+import { coreModRef, isCoreRole } from "@/config/definitions/core-mod-roles";
+import { BOTTOM_STATUS_BAR__HEIGHT_PX } from "@/config/ui-settings/bottom-status-bar-layout";
 import {
   LEFT_SIDEBAR__DEFAULT_WIDTH_PX,
   LEFT_SIDEBAR__MAX_WIDTH_PX,
-} from "./config/ui-settings/sidebar-projects-layout";
-import { SIDEBAR__WIDTH_PX } from "./config/ui-settings/agent-settings/sidebar";
-import { APP_PREFIX } from "./config/definitions/app";
-import * as MOD_IDS from "./config/definitions/mod-ids";
+} from "@/config/ui-settings/sidebar-projects-layout";
+import { SIDEBAR__WIDTH_PX } from "@/config/ui-settings/agent-settings/sidebar";
+import { APP_PREFIX } from "@/config/definitions/app";
+import * as MOD_IDS from "@/config/definitions/mod-ids";
 import {
   BOTTOM_BAR__FILL,
   BOTTOM_BAR__LEFT_REGION,
   BOTTOM_BAR__RIGHT_REGION,
   type BottomBarSlot,
-} from "./config/layouts/bottom-bar-regions";
-import { parseLayoutConfig } from "./config/layouts/layout-schema";
+} from "@/config/layouts/bottom-bar-regions";
+import { parseLayoutConfig } from "@/config/layouts/layout-schema";
 
 export const MAIN_LAYOUT_FILE_NAME = APP_PREFIX;
 

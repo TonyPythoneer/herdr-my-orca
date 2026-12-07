@@ -1,7 +1,7 @@
 import type { AsyncContext } from "gpui-kit";
-import { MOD__SPLIT_MENU_ID } from "../../../config/definitions/mod-ids";
-import { nextCommand, openOverlay } from "../../../apis/native/herdr/core-routing";
-import { openNewTabInActiveSpace } from "../../../services/tabs/new-tab";
+import { MOD__SPLIT_MENU_ID } from "@/config/definitions/mod-ids";
+import { nextCommand, openOverlay } from "@/apis/native/herdr/core-routing";
+import { openNewTabInActiveSpace } from "@/services/tabs/new-tab";
 
 export type HeaderCommandHandlers = {
   toggleAgentSettings(cx: AsyncContext): void;

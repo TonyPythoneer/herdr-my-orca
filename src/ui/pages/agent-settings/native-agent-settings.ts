@@ -1,4 +1,4 @@
-import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands";
+import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
 import {
   FREEBUFF__AGENT_NAME,
   FREEBUFF__APP_ID,
@@ -6,25 +6,22 @@ import {
   FREEBUFF__ICON_PATH,
   FREEBUFF__RUN,
   FREEBUFF__TERMINAL_LABEL,
-} from "../../../config/definitions/freebuff";
+} from "@/config/definitions/freebuff";
 import {
   LAYOUT__AGENT_SETTINGS_PAGE_ID,
   LAYOUT__MAIN_CONTENT_ID,
   LAYOUT__TERMINAL_PAGE_ID,
-} from "../../../config/definitions/layout-ids";
-import { AGENT_SETTINGS__STATUS_POLL_INTERVAL_MS } from "../../../config/system-settings/agent-settings-timeouts";
-import {
-  KEYBOARD__ENTER_KEY,
-  KEYBOARD__ESCAPE_KEY,
-} from "../../../config/system-settings/keyboard";
-import { SettingsToggleSwitch } from "../../components/switch/settings-toggle-switch";
+} from "@/config/definitions/layout-ids";
+import { AGENT_SETTINGS__STATUS_POLL_INTERVAL_MS } from "@/config/system-settings/agent-settings-timeouts";
+import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "@/config/system-settings/keyboard";
+import { SettingsToggleSwitch } from "@/ui/components/switch/settings-toggle-switch";
 import {
   ADD_PROVIDER_SELECTION_KEY,
   GLOBAL_SELECTION_KEY,
   PROVIDER_SELECTION_KEY_PREFIX,
-} from "../../../config/definitions/agent-settings-selection";
+} from "@/config/definitions/agent-settings-selection";
 import { div, type Context, type NativeElement, type Task } from "gpui-kit";
-import {} from "../../../config/definitions/agent-launch-storage";
+import {} from "@/config/definitions/agent-launch-storage";
 import {
   Button,
   v_flex,
@@ -36,19 +33,19 @@ import {
   type ColorTokens,
 } from "gpui-base";
 import { checking, props, shared, setShared, terminals, theme } from "herdr";
-import { run } from "../../../apis/native/herdr/core-routing";
+import { run } from "@/apis/native/herdr/core-routing";
 import type { ObservationTraceId } from "@/observability/contracts";
 import { BUILD_PROFILE } from "@/observability/profile";
 import { startUserAction, withObservationTrace } from "@/observability/recorder";
 import {
   AGENT_SETTINGS__AGENT_AVAILABILITY_SWITCH_ID_PREFIX,
   AGENT_SETTINGS__AGENT_CATALOG_LIST_ID_PREFIX,
-} from "../../../config/definitions/ui-ids/agent-settings-page-ids";
+} from "@/config/definitions/ui-ids/agent-settings-page-ids";
 import {
   AGENT_SETTINGS__LIST_ITEM_HEIGHT_PX,
   AGENT_SETTINGS__PERMISSION_NOTICE_DURATION_MS,
   AGENT_SETTINGS__SAVED_NOTICE_DURATION_MS,
-} from "../../../config/ui-settings/agent-settings/agent-settings-page-layout";
+} from "@/config/ui-settings/agent-settings/agent-settings-page-layout";
 import {
   argsToText,
   createRunOverrideReader,
@@ -65,9 +62,9 @@ import {
   writeRunOverride,
   writeRunOverrides,
   type ProgramsUpdate,
-} from "../../../stores/agent/state";
+} from "@/stores/agent/state";
 
-import { listViewportHeight } from "./list-viewport-height";
+import { listViewportHeight } from "@/ui/pages/agent-settings/list-viewport-height";
 import {
   PERMISSION_LABELS,
   permissionChoices,
@@ -77,12 +74,9 @@ import {
   withPermission,
   type Permissions,
   type PermissionChoice,
-} from "../../../services/agent/permissions";
-import {
-  defaultPermissionNotice,
-  planDefaultPermission,
-} from "../../../services/agent/permission-plan";
-import {} from "../../../config/system-settings/agent-settings-timeouts";
+} from "@/services/agent/permissions";
+import { defaultPermissionNotice, planDefaultPermission } from "@/services/agent/permission-plan";
+import {} from "@/config/system-settings/agent-settings-timeouts";
 import {
   addProviderRecord,
   deleteProviderRecord,
@@ -91,27 +85,38 @@ import {
   type ProviderMutation,
   type ProviderSaveInput,
   type SavedProvider,
-} from "../../../services/provider/operations";
-import { activeSessions, runNpmUninstall, uninstallCommand } from "../../../services/agent/install";
-import { errorText, sameRun, tail } from "../../../models/agent-settings";
-import { rememberAgentBar } from "../../../stores/agent/agent-bar-cache";
-import { monoFont, empty, type PartsTheme } from "./parts";
-import { logoIcon } from "../../components/logo-icon";
-import { settingsPageView, permissionsCardView } from "./page-view";
-import { agentDetailView } from "./agent-detail-view";
-import { modelProvidersView, providerCardView, providersPageView } from "./provider-view";
-import { agentSettingsListItem, agentCommandEditorForm, agentUninstallSection } from "./views";
-import { agentPermissionItems, defaultPermissionItems } from "./permission-menu";
+} from "@/services/provider/operations";
+import { activeSessions, runNpmUninstall, uninstallCommand } from "@/services/agent/install";
+import { errorText, sameRun, tail } from "@/models/agent-settings";
+import { rememberAgentBar } from "@/stores/agent/agent-bar-cache";
+import { monoFont, empty, type PartsTheme } from "@/ui/pages/agent-settings/parts";
+import { logoIcon } from "@/ui/components/logo-icon";
+import { settingsPageView, permissionsCardView } from "@/ui/pages/agent-settings/page-view";
+import { agentDetailView } from "@/ui/pages/agent-settings/agent-detail-view";
+import {
+  modelProvidersView,
+  providerCardView,
+  providersPageView,
+} from "@/ui/pages/agent-settings/provider-view";
+import {
+  agentSettingsListItem,
+  agentCommandEditorForm,
+  agentUninstallSection,
+} from "@/ui/pages/agent-settings/views";
+import {
+  agentPermissionItems,
+  defaultPermissionItems,
+} from "@/ui/pages/agent-settings/permission-menu";
 import {
   linkInfo,
   parseProviderFile,
   recordLink,
   validateHost,
-} from "../../../apis/agents/codex-provider";
+} from "@/apis/agents/codex-provider";
 
-import { agentListRows } from "./agent-settings-sidebar";
-import { createAgentConfigClass } from "../../overlays/agent-launch-options/agent-config-view";
-import { copyText } from "../../../apis/system/clipboard";
+import { agentListRows } from "@/ui/pages/agent-settings/agent-settings-sidebar";
+import { createAgentConfigClass } from "@/ui/overlays/agent-launch-options/agent-config-view";
+import { copyText } from "@/apis/system/clipboard";
 import {
   AgentToggleRow,
   AgentEditor,
@@ -127,7 +132,7 @@ import {
   ProviderRecord,
   ConfirmUninstallRequest,
   UnofficialAgentRow,
-} from "./agent-settings-types";
+} from "@/ui/pages/agent-settings/agent-settings-types";
 import {
   applyFreshInstalled,
   checkFreshlyInstalled,
@@ -135,11 +140,8 @@ import {
   splitInventory,
   type DiskRead,
   type KnownAgent,
-} from "../../../stores/agent/inventory";
-import {
-  readAgentInventoryCache,
-  writeAgentInventoryCache,
-} from "../../../stores/agent/inventory-cache";
+} from "@/stores/agent/inventory";
+import { readAgentInventoryCache, writeAgentInventoryCache } from "@/stores/agent/inventory-cache";
 import {
   LITELLM_MODES,
   readLiteLLMGatewayStatus,
@@ -148,13 +150,9 @@ import {
   toggleLiteLLMGateway,
   type LiteLLMMode,
   type LiteLLMStatus,
-} from "../../../apis/providers/litellm";
-import { downloadProviderIcon, resolveProviderIconUrl } from "../../components/provider-icon";
-import {
-  loginShellPath,
-  npmInstallStatus,
-  type NpmStatus,
-} from "../../../stores/agent/install-status";
+} from "@/apis/providers/litellm";
+import { downloadProviderIcon, resolveProviderIconUrl } from "@/ui/components/provider-icon";
+import { loginShellPath, npmInstallStatus, type NpmStatus } from "@/stores/agent/install-status";
 import {
   MANAGER_PATH,
   PROGRAMS_PATH,
@@ -165,7 +163,7 @@ import {
   readSettingsText,
   readProgramsText,
   writeSettingsText,
-} from "../../../stores/agent/settings";
+} from "@/stores/agent/settings";
 
 function loadedRunError(
   programsError: string | null,

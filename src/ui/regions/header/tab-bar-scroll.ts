@@ -2,7 +2,7 @@ import {
   TAB_BAR__MIN_SCROLL_STEP_PX,
   TAB_BAR__SCROLL_EPSILON_PX,
   TAB_BAR__SCROLL_FRACTION,
-} from "../../../config/ui-settings/header/tab-bar";
+} from "@/config/ui-settings/header/tab-bar";
 
 export function tabBarContentWidth(widths: number[]): number {
   let total = 0;

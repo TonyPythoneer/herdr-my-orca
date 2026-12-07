@@ -1,14 +1,14 @@
 import { Button, h_flex } from "gpui-base";
 import { div, svg, type NativeElement } from "gpui-kit";
 import { setShared, shared, theme } from "herdr";
-import { openOverlay } from "../../../apis/native/herdr/core-routing";
-import { PRODUCT_ASSET__HARD_DRIVE_SVG } from "../../../config/definitions/product-assets";
-import { MOD__BOTTOM_RESOURCE_MANAGER_ID } from "../../../config/definitions/mod-ids";
-import { WORKSPACE_CLEANUP__SCAN_READY_KEY } from "../../../config/definitions/workspace-cleanup-state";
+import { openOverlay } from "@/apis/native/herdr/core-routing";
+import { PRODUCT_ASSET__HARD_DRIVE_SVG } from "@/config/definitions/product-assets";
+import { MOD__BOTTOM_RESOURCE_MANAGER_ID } from "@/config/definitions/mod-ids";
+import { WORKSPACE_CLEANUP__SCAN_READY_KEY } from "@/config/definitions/workspace-cleanup-state";
 import {
   WORKSPACE_SPACE__ROW_ID,
   WORKSPACE_SPACE__WORKSPACE_ROW_ID_PREFIX,
-} from "../../../config/definitions/ui-ids/workspace-space-ids";
+} from "@/config/definitions/ui-ids/workspace-space-ids";
 import {
   WORKSPACE_SPACE__PANEL_HEIGHT_PX,
   WORKSPACE_SPACE__PANEL_HEIGHT_SHARE,
@@ -18,13 +18,13 @@ import {
   WORKSPACE_SPACE__ROW_GAP_PX,
   WORKSPACE_SPACE__ROW_PADDING_X_PX,
   WORKSPACE_SPACE__ROW_PADDING_Y_PX,
-} from "../../../config/ui-settings/workspace-space-layout";
-import { hoverTooltip, type HoverTooltipLine } from "../../components/hover-tooltip";
-import { themeColor } from "../../runtime/theme-color";
+} from "@/config/ui-settings/workspace-space-layout";
+import { hoverTooltip, type HoverTooltipLine } from "@/ui/components/hover-tooltip";
+import { themeColor } from "@/ui/runtime/theme-color";
 import {
   workspaceSpaceScan,
   type WorkspaceSpaceSnapshot,
-} from "../../../stores/workspace/workspace-space";
+} from "@/stores/workspace/workspace-space";
 
 const MANAGER_BUTTON_IDENTITY = "open-manager";
 

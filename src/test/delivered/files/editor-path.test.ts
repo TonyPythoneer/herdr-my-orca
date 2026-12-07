@@ -1,4 +1,4 @@
-import { APP_PREFIX } from "../../../config/definitions/app";
+import { APP_PREFIX } from "@/config/definitions/app";
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
@@ -14,7 +14,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { canEditPath, writeEditorFile } from "../../../apis/system/files/editor-path";
+import { canEditPath, writeEditorFile } from "@/apis/system/files/editor-path";
 
 test("only regular files reached without symlinks under the workspace are editable", async () => {
   const temp = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-editor-`));

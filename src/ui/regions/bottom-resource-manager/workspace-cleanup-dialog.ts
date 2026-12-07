@@ -1,16 +1,16 @@
 import { Button, Checkbox, Input, InputState, h_flex, v_flex } from "gpui-base";
 import { div, svg, type Context, type NativeElement } from "gpui-kit";
 import { closeOverlay, spaces, theme } from "herdr";
-import { run } from "../../../apis/native/herdr/core-routing";
+import { run } from "@/apis/native/herdr/core-routing";
 import {
   PRODUCT_ASSET__CLOSE_HEADER_SVG,
   PRODUCT_ASSET__REFRESH_CW_SVG,
   PRODUCT_ASSET__SEARCH_TAB_DROPDOWN_SVG,
   PRODUCT_ASSET__SLIDERS_HORIZONTAL_SVG,
   PRODUCT_ASSET__TRASH_SVG,
-} from "../../../config/definitions/product-assets";
-import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands";
-import * as ids from "../../../config/definitions/ui-ids/workspace-space-ids";
+} from "@/config/definitions/product-assets";
+import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
+import * as ids from "@/config/definitions/ui-ids/workspace-space-ids";
 import {
   WORKSPACE_REVIEW_GROUPS,
   removeSelectedWorktrees,
@@ -22,10 +22,10 @@ import {
   type SpaceMeasurement,
   type WorkspaceReviewGroup,
   type WorkspaceSpaceSnapshot,
-} from "../../../stores/workspace/workspace-space";
-import { themeColor } from "../../runtime/theme-color";
-import { destructiveColor } from "./resource-manager-actions-menu";
-import { formatSpaceSize } from "./workspace-space-row";
+} from "@/stores/workspace/workspace-space";
+import { themeColor } from "@/ui/runtime/theme-color";
+import { destructiveColor } from "@/ui/regions/bottom-resource-manager/resource-manager-actions-menu";
+import { formatSpaceSize } from "@/ui/regions/bottom-resource-manager/workspace-space-row";
 
 const GROUP_LABELS: Record<WorkspaceReviewGroup, string> = {
   "nothing-local": "Nothing local",

@@ -1,17 +1,17 @@
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { resetHost, world } from "../../ui/regions/bottom-status-bar/host";
+import { resetHost, world } from "@/test/ui/regions/bottom-status-bar/host";
 import {
   removeSelectedWorktrees,
   WorkspaceSpaceScan,
   workspaceIdentity,
   workspaceReviewGroup,
   type SpaceMeasurement,
-} from "../../../stores/workspace/workspace-space";
-import { WORKSPACE_CLEANUP__SNAPSHOT_KEY } from "../../../config/definitions/workspace-cleanup-state";
+} from "@/stores/workspace/workspace-space";
+import { WORKSPACE_CLEANUP__SNAPSHOT_KEY } from "@/config/definitions/workspace-cleanup-state";
 
-vi.mock("../../stubs/herdr.ts", async () =>
-  (await import("../../ui/regions/bottom-status-bar/host")).herdr({
+vi.mock("@/test/stubs/herdr.ts", async () =>
+  (await import("@/test/ui/regions/bottom-status-bar/host")).herdr({
     agents: () => [],
   }),
 );

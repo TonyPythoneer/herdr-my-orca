@@ -7,28 +7,25 @@ import {
   PRODUCT_ASSET__GIT_BRANCH_HEADER_SVG,
   PRODUCT_ASSET__MOON_SVG,
   PRODUCT_ASSET__PLUG_RIGHT_SIDEBAR_HEADER_SVG,
-} from "../../../config/definitions/product-assets";
-import { WORKSPACE_CARD__AGENT_ICON_PATHS } from "../../../config/definitions/workspace-card-assets";
-import { SIDEBAR_PROJECTS__SHARED_ASSET_PATHS } from "../../../config/definitions/sidebar-projects-assets";
-import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands";
-import { AGENT_STATUS_RANK } from "../../../config/definitions/agent-status";
-import {
-  LAYOUT__MAIN_CONTENT_ID,
-  LAYOUT__TERMINAL_PAGE_ID,
-} from "../../../config/definitions/layout-ids";
+} from "@/config/definitions/product-assets";
+import { WORKSPACE_CARD__AGENT_ICON_PATHS } from "@/config/definitions/workspace-card-assets";
+import { SIDEBAR_PROJECTS__SHARED_ASSET_PATHS } from "@/config/definitions/sidebar-projects-assets";
+import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
+import { AGENT_STATUS_RANK } from "@/config/definitions/agent-status";
+import { LAYOUT__MAIN_CONTENT_ID, LAYOUT__TERMINAL_PAGE_ID } from "@/config/definitions/layout-ids";
 import { div, svg, image, type Context, type NativeElement } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { spaces, agents, type AgentInfo, type PaneInfo, type Status } from "herdr";
-import { run } from "../../../apis/native/herdr/core-routing";
-import { statusIcon, agentStateIcon } from "./status";
+import { run } from "@/apis/native/herdr/core-routing";
+import { statusIcon, agentStateIcon } from "@/ui/regions/left-sidebar/status";
 import {
   getFolderWorkspaceRowGeometry,
   getEdgeAlignedWorktreeCardPaddingLeft,
-} from "./indentation";
+} from "@/ui/regions/left-sidebar/indentation";
 import {
   WORKTREE_CARD__SURFACE_MARGIN_PX,
   LEGACY_STATUS_LANE__WIDTH_PX,
-} from "../../../config/ui-settings/left-sidebar-indentation";
+} from "@/config/ui-settings/left-sidebar-indentation";
 import {
   WORKSPACE_CARD__AGENT_ICON_SIZE_PX,
   WORKSPACE_CARD__TITLE_LINE_HEIGHT_PX,
@@ -40,8 +37,8 @@ import {
   WORKSPACE_CARD__IDENTITY_ICON_SIZE_PX,
   WORKSPACE_CARD__MAX_CLUSTER_ICONS_COUNT,
   WORKSPACE_CARD__MAX_SUMMARY_GROUPS_COUNT,
-} from "../../../config/ui-settings/left-sidebar-workspace-card";
-import { stop } from "./focus";
+} from "@/config/ui-settings/left-sidebar-workspace-card";
+import { stop } from "@/ui/regions/left-sidebar/focus";
 import {
   place,
   base,
@@ -50,18 +47,22 @@ import {
   type GitInfo,
   type PlanRow,
   type Workspace,
-} from "../../../services/worktrees/worktree-plan";
-import { lastScannedPorts } from "../../../services/workspace/ports";
-import { fadeColor } from "../../runtime/theme-color";
-import { workspaceDetailsHoverCard } from "./workspace-details-hover-card";
-import type { Review, SidebarCardOwner, SidebarTheme } from "./sidebar-projects-types";
+} from "@/services/worktrees/worktree-plan";
+import { lastScannedPorts } from "@/services/workspace/ports";
+import { fadeColor } from "@/ui/runtime/theme-color";
+import { workspaceDetailsHoverCard } from "@/ui/regions/left-sidebar/workspace-details-hover-card";
+import type {
+  Review,
+  SidebarCardOwner,
+  SidebarTheme,
+} from "@/ui/regions/left-sidebar/sidebar-projects-types";
 import {
   SIDEBAR_PROJECTS__SPACE_AGENTS_ID_PREFIX,
   SIDEBAR_PROJECTS__WORKSPACE_PORTS_ID_PREFIX,
   SIDEBAR_PROJECTS__SPACE_UNREAD_ID_PREFIX,
   SIDEBAR_PROJECTS__SPACE_ID_PREFIX,
   SIDEBAR_PROJECTS__WORKSPACE_AGENT_ITEM_ID_PREFIX,
-} from "../../../config/definitions/ui-ids/sidebar-projects-ids";
+} from "@/config/definitions/ui-ids/sidebar-projects-ids";
 
 const SUMMARY_ORDER: Status[] = ["blocked", "working", "done", "idle"];
 

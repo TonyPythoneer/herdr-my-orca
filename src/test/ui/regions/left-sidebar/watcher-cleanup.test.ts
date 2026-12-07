@@ -1,9 +1,9 @@
 import { expect, test, vi } from "vite-plus/test";
-import type { AsyncContext, Context } from "../../../stubs/gpui-kit";
+import type { AsyncContext, Context } from "@/test/stubs/gpui-kit";
 
 const host = vi.hoisted(() => ({ watches: [] as { cancelled: boolean }[] }));
 
-vi.mock("../../../stubs/herdr.ts", async (importOriginal) => ({
+vi.mock("@/test/stubs/herdr.ts", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   watchFolder: () => {
     const watch = Object.assign(new Promise<string[]>(() => undefined), {
@@ -18,7 +18,7 @@ vi.mock("../../../stubs/herdr.ts", async (importOriginal) => ({
 }));
 
 const { default: SidebarProjects } =
-  await import("../../../../ui/regions/left-sidebar/native-sidebar-projects");
+  await import("@/ui/regions/left-sidebar/native-sidebar-projects");
 
 test("closing the projects view cancels every active folder watch", () => {
   const view = Object.assign(new SidebarProjects(), {
@@ -41,14 +41,12 @@ test("closing the projects view cancels every active folder watch", () => {
 });
 
 test("discovered worktree previews toggle independently of persistent project visibility", async () => {
-  const { discoveredVisibility } =
-    await import("../../../../stores/workspace/discovered-visibility");
-  const { projectWorktreePlan, where } =
-    await import("../../../../services/worktrees/worktree-plan");
+  const { discoveredVisibility } = await import("@/stores/workspace/discovered-visibility");
+  const { projectWorktreePlan, where } = await import("@/services/worktrees/worktree-plan");
   const { setAgentConfigRuntime, clearAgentConfigRuntime } =
-    await import("../../../support/agent-config-runtime");
+    await import("@/test/support/agent-config-runtime");
   const { SIDEBAR_PROJECTS__DISCOVERED_TOGGLE_ID_PREFIX } =
-    await import("../../../../config/definitions/ui-ids/sidebar-projects-ids");
+    await import("@/config/definitions/ui-ids/sidebar-projects-ids");
   const store = new Map<string, string>();
   vi.stubGlobal("localStorage", {
     getItem: (key: string) => store.get(key) ?? null,

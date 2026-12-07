@@ -1,10 +1,10 @@
 import { exec, home } from "herdr";
-import { AGENT_CLI__TIMEOUT_MS } from "../../config/system-settings/agent-launch-policy";
+import { AGENT_CLI__TIMEOUT_MS } from "@/config/system-settings/agent-launch-policy";
 import {
   NEW_TAB_MENU__MODEL_SPECS,
   type NewTabModelRow,
-} from "../../config/definitions/new-tab-models";
-import { NEW_TAB_MENU__MODEL_CACHE_TTL_MS } from "../../config/system-settings/new-tab-menu-policy";
+} from "@/config/definitions/new-tab-models";
+import { NEW_TAB_MENU__MODEL_CACHE_TTL_MS } from "@/config/system-settings/new-tab-menu-policy";
 
 export type ModelRow = NewTabModelRow;
 

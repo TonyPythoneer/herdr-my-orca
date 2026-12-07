@@ -1,7 +1,7 @@
-import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands";
+import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
 import { agents, spaces, type AgentInfo, type SpaceInfo } from "herdr";
-import { run } from "../../apis/native/herdr/core-routing";
-import { projectRuntimeSnapshot, readUserProjects } from "../../stores/workspace/project-catalog";
+import { run } from "@/apis/native/herdr/core-routing";
+import { projectRuntimeSnapshot, readUserProjects } from "@/stores/workspace/project-catalog";
 
 export function focusLiveAgent(address: string): void {
   run(HERDR__COMMAND_ID.agentFocus, { terminal: address });

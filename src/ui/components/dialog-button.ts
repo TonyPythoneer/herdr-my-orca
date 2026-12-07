@@ -8,7 +8,7 @@ import {
   type NativeElement,
 } from "gpui-kit";
 import { Button, type ColorTokens } from "gpui-base";
-import { themeColor } from "../runtime/theme-color";
+import { themeColor } from "@/ui/runtime/theme-color";
 import {
   DIALOG_BUTTON__DISABLED_OPACITY,
   DIALOG_BUTTON__HEIGHT_PX,
@@ -17,7 +17,7 @@ import {
   DIALOG_BUTTON__PADDING_Y_PX,
   DIALOG_BUTTON__RADIUS_PX,
   DIALOG_BUTTON__TEXT_SIZE_PX,
-} from "../../config/ui-settings/primitives/dialog-button-geometry";
+} from "@/config/ui-settings/primitives/dialog-button-geometry";
 
 type DialogButtonTheme = Pick<ColorTokens, "foreground">;
 type ClickHandler = (event: ClickEvent, cx: Context) => void;

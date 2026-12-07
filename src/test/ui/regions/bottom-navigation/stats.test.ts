@@ -1,53 +1,53 @@
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { recordedElement } from "../../../stubs/gpui-recording";
+import { recordedElement } from "@/test/stubs/gpui-recording";
 import {
   BOTTOM_NAVIGATION__AGENTS_BUTTON_ID,
   BOTTOM_NAVIGATION__STATS_BUTTON_ID,
   BOTTOM_NAVIGATION__TASKS_BUTTON_ID,
-} from "../../../../config/definitions/ui-ids/bottom-navigation-ids";
+} from "@/config/definitions/ui-ids/bottom-navigation-ids";
 import {
   USAGE_STATS__BREAKDOWN_DAY_TAB_ID,
   USAGE_STATS__CHART_ID,
   USAGE_STATS__RANGE_OPTION_ID_PREFIX,
   USAGE_STATS__PROVIDER_OPTION_ID_PREFIX,
-} from "../../../../config/definitions/ui-ids/usage-stats-ids";
-import { USAGE_STATS__OVERLAY_KEY } from "../../../../config/definitions/usage-stats-storage";
-import BottomNavigation from "../../../../ui/regions/bottom-navigation/native-bottom-navigation";
-import { duplicateRecordedIds } from "../../components/recorded-ids";
+} from "@/config/definitions/ui-ids/usage-stats-ids";
+import { USAGE_STATS__OVERLAY_KEY } from "@/config/definitions/usage-stats-storage";
+import BottomNavigation from "@/ui/regions/bottom-navigation/native-bottom-navigation";
+import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
 import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
   type AgentConfigRuntime,
-} from "../../../support/agent-config-runtime";
-import { hostState, nodeOf, resetHostState } from "../../../support/header-test-host";
+} from "@/test/support/agent-config-runtime";
+import { hostState, nodeOf, resetHostState } from "@/test/support/header-test-host";
 
 const scheduler = vi.hoisted(() => ({ starts: 0 }));
 const usage = vi.hoisted(() => ({ scans: [] as string[], checking: false }));
 
-vi.mock("../../../stubs/gpui-kit.ts", async () => ({
-  ...(await import("../../../support/header-test-host")).gpuiKit(),
+vi.mock("@/test/stubs/gpui-kit.ts", async () => ({
+  ...(await import("@/test/support/header-test-host")).gpuiKit(),
   PathBuilder: {
     fill: () => recordedElement("fill"),
     stroke: (width: number) => recordedElement("stroke", width),
   },
 }));
-vi.mock("../../../stubs/gpui-base.ts", async () => ({
-  ...(await import("../../../support/header-test-host")).gpuiBase(),
+vi.mock("@/test/stubs/gpui-base.ts", async () => ({
+  ...(await import("@/test/support/header-test-host")).gpuiBase(),
   HoverCard: { new: (id: string) => recordedElement("HoverCard").id(id) },
   Popover: { new: (id: string) => recordedElement("Popover").id(id) },
 }));
-vi.mock("../../../stubs/herdr.ts", async () => ({
-  ...(await import("../../../support/header-test-host")).herdr(),
+vi.mock("@/test/stubs/herdr.ts", async () => ({
+  ...(await import("@/test/support/header-test-host")).herdr(),
   checking: () => usage.checking,
 }));
-vi.mock("../../../../ui/regions/bottom-navigation/scheduler.js", () => ({
+vi.mock("@/ui/regions/bottom-navigation/scheduler.js", () => ({
   startTaskRunner: () => {
     scheduler.starts++;
     return () => {};
   },
 }));
-vi.mock("../../../../apis/system/usage-stats-scan.js", () => {
+vi.mock("@/apis/system/usage-stats-scan.js", () => {
   const hour = Math.floor(Date.now() / 3_600_000);
   const cache = {
     version: 1,
@@ -58,7 +58,7 @@ vi.mock("../../../../apis/system/usage-stats-scan.js", () => {
   };
   return { readUsageCache: async () => ({ cache, text: "saved" }) };
 });
-vi.mock("../../../../ui/regions/bottom-navigation/usage-stats-refresh.js", () => ({
+vi.mock("@/ui/regions/bottom-navigation/usage-stats-refresh.js", () => ({
   enabledUsageAgents: async () => [
     { key: "claude", name: "Claude Code", icon: null, tint: false },
     { key: "codex", name: "Codex", icon: null, tint: false },

@@ -5,7 +5,7 @@ import {
   providerEnabled,
   setAgentSwitches,
   subscribeAgentSwitches,
-} from "../../../../stores/agent/switches";
+} from "@/stores/agent/switches";
 
 test.each([
   ["claude", ["claude"], true],

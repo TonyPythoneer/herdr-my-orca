@@ -1,4 +1,4 @@
-import { AGENT_SETTINGS__PROVIDER_MODEL_ITEM_ID_PREFIX } from "../../../config/definitions/ui-ids/agent-settings-ids";
+import { AGENT_SETTINGS__PROVIDER_MODEL_ITEM_ID_PREFIX } from "@/config/definitions/ui-ids/agent-settings-ids";
 
 export const providerModelItemId = (providerId: string, modelId: string): string =>
   `${AGENT_SETTINGS__PROVIDER_MODEL_ITEM_ID_PREFIX}${encodeURIComponent(

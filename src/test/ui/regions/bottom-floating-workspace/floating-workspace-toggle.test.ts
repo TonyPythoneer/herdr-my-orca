@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
-import { recordedElement } from "../../../stubs/gpui-recording";
-import { APP_PREFIX } from "../../../../config/definitions/app";
+import { recordedElement } from "@/test/stubs/gpui-recording";
+import { APP_PREFIX } from "@/config/definitions/app";
 import {
   FLOATING_WORKSPACE_TOGGLE__BUTTON_ID,
   FLOATING_WORKSPACE_TOGGLE__MENU_HIDE_ID,
@@ -9,26 +9,26 @@ import {
   FLOATING_WORKSPACE_TOGGLE__MENU_ID,
   FLOATING_WORKSPACE_TOGGLE__MENU_RESET_ID,
   FLOATING_WORKSPACE_TOGGLE__TOOLTIP_ID,
-} from "../../../../config/definitions/ui-ids/floating-workspace-toggle-ids";
+} from "@/config/definitions/ui-ids/floating-workspace-toggle-ids";
 import BottomFloatingWorkspace, {
   FLOATING_WORKSPACE_MENU_COPY,
-} from "../../../../ui/regions/bottom-floating-workspace/native-bottom-floating-workspace";
-import { FLOATING_WORKSPACE_TOGGLE_COPY } from "../../../../ui/regions/bottom-floating-workspace/floating-workspace-toggle";
-import FloatingWorkspace from "../../../../ui/overlays/floating-workspace/native-floating-workspace";
-import { handler, resetHost, treeOf, world } from "../bottom-status-bar/host";
+} from "@/ui/regions/bottom-floating-workspace/native-bottom-floating-workspace";
+import { FLOATING_WORKSPACE_TOGGLE_COPY } from "@/ui/regions/bottom-floating-workspace/floating-workspace-toggle";
+import FloatingWorkspace from "@/ui/overlays/floating-workspace/native-floating-workspace";
+import { handler, resetHost, treeOf, world } from "@/test/ui/regions/bottom-status-bar/host";
 
-vi.mock("../../../stubs/gpui-kit.ts", async () =>
-  (await import("../bottom-status-bar/host")).gpuiKit({
+vi.mock("@/test/stubs/gpui-kit.ts", async () =>
+  (await import("@/test/ui/regions/bottom-status-bar/host")).gpuiKit({
     PathBuilder: { fill: () => ({ add_polygon: (points: unknown) => ({ build: () => points }) }) },
   }),
 );
-vi.mock("../../../stubs/gpui-base.ts", async () => {
-  const { gpuiBase } = await import("../bottom-status-bar/host");
-  const { recordedElement } = await import("../../../stubs/gpui-recording");
+vi.mock("@/test/stubs/gpui-base.ts", async () => {
+  const { gpuiBase } = await import("@/test/ui/regions/bottom-status-bar/host");
+  const { recordedElement } = await import("@/test/stubs/gpui-recording");
   return gpuiBase({ HoverCard: { new: (id: string) => recordedElement("HoverCard", id) } });
 });
-vi.mock("../../../stubs/herdr.ts", async () =>
-  (await import("../bottom-status-bar/host")).herdr({
+vi.mock("@/test/stubs/herdr.ts", async () =>
+  (await import("@/test/ui/regions/bottom-status-bar/host")).herdr({
     layout: () =>
       (globalThis as { __herdrLayout?: () => unknown }).__herdrLayout?.() ?? {
         id: "root",

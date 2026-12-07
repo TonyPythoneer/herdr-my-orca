@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { callsOf } from "../../stubs/gpui-kit";
-import { ToggleSwitch } from "../../../ui/components/switch/toggle-switch";
+import { callsOf } from "@/test/stubs/gpui-kit";
+import { ToggleSwitch } from "@/ui/components/switch/toggle-switch";
 
 const theme = { accent: "#aa0000", ring: "#00aa00", foreground: "#0000aa" } as const;
 

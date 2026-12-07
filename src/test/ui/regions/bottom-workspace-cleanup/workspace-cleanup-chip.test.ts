@@ -1,35 +1,41 @@
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import BottomWorkspaceCleanup from "../../../../ui/regions/bottom-workspace-cleanup/native-bottom-workspace-cleanup";
+import BottomWorkspaceCleanup from "@/ui/regions/bottom-workspace-cleanup/native-bottom-workspace-cleanup";
 import {
   finishedTitle,
   progressText,
   WORKSPACE_CLEANUP_CHIP_COPY,
-} from "../../../../ui/regions/bottom-workspace-cleanup/workspace-cleanup-chip-copy";
+} from "@/ui/regions/bottom-workspace-cleanup/workspace-cleanup-chip-copy";
 import {
   WORKSPACE_CLEANUP__ACTION_KEY,
   WORKSPACE_CLEANUP__SNAPSHOT_KEY,
   type WorkspaceCleanupSnapshot,
-} from "../../../../config/definitions/workspace-cleanup-state";
+} from "@/config/definitions/workspace-cleanup-state";
 import {
   WORKSPACE_CLEANUP_CHIP__BUTTON_ID,
   WORKSPACE_CLEANUP_CHIP__DISMISS_BUTTON_ID,
-} from "../../../../config/definitions/ui-ids/workspace-cleanup-chip-ids";
+} from "@/config/definitions/ui-ids/workspace-cleanup-chip-ids";
 import {
   WORKSPACE_CLEANUP__FADE_MS,
   WORKSPACE_CLEANUP__FINISH_HOLD_MS,
-} from "../../../../config/ui-settings/bottom-workspace-cleanup-layout";
-import { agentConfigRuntime } from "../../../support/agent-config-runtime";
-import { fakeCx, handler, resetHost, treeOf, world } from "../bottom-status-bar/host";
+} from "@/config/ui-settings/bottom-workspace-cleanup-layout";
+import { agentConfigRuntime } from "@/test/support/agent-config-runtime";
+import {
+  fakeCx,
+  handler,
+  resetHost,
+  treeOf,
+  world,
+} from "@/test/ui/regions/bottom-status-bar/host";
 
-vi.mock("../../../stubs/gpui-kit.ts", async () =>
-  (await import("../bottom-status-bar/host")).gpuiKit(),
+vi.mock("@/test/stubs/gpui-kit.ts", async () =>
+  (await import("@/test/ui/regions/bottom-status-bar/host")).gpuiKit(),
 );
-vi.mock("../../../stubs/gpui-base.ts", async () =>
-  (await import("../bottom-status-bar/host")).gpuiBase(),
+vi.mock("@/test/stubs/gpui-base.ts", async () =>
+  (await import("@/test/ui/regions/bottom-status-bar/host")).gpuiBase(),
 );
-vi.mock("../../../stubs/herdr.ts", async () => {
-  const host = await import("../bottom-status-bar/host");
+vi.mock("@/test/stubs/herdr.ts", async () => {
+  const host = await import("@/test/ui/regions/bottom-status-bar/host");
   return host.herdr({
     closeOverlay: (id: string) => {
       host.world.runs.push(["closeOverlay", { id }]);

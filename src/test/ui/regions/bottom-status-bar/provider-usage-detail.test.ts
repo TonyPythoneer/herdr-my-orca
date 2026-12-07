@@ -3,13 +3,21 @@ import assert from "node:assert/strict";
 import {
   providerUsageDetail,
   PROVIDER_USAGE_DETAIL_COPY as copy,
-} from "../../../../ui/regions/bottom-status-bar/provider-usage-detail";
+} from "@/ui/regions/bottom-status-bar/provider-usage-detail";
 import {
   BOTTOM_STATUS_BAR__USAGE_DISPLAY_KEY,
   BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY,
   BOTTOM_STATUS_BAR__USAGE_VISIBILITY_KEY,
-} from "../../../../config/definitions/bottom-status-bar-state";
-import { bucket, fakeCx, handler, reading, resetHost, treeOf, world } from "./host";
+} from "@/config/definitions/bottom-status-bar-state";
+import {
+  bucket,
+  fakeCx,
+  handler,
+  reading,
+  resetHost,
+  treeOf,
+  world,
+} from "@/test/ui/regions/bottom-status-bar/host";
 import {
   PROVIDER_USAGE_DETAIL__DISPLAY_LEFT_ID_PREFIX,
   PROVIDER_USAGE_DETAIL__DISPLAY_USED_ID_PREFIX,
@@ -17,27 +25,29 @@ import {
   PROVIDER_USAGE_DETAIL__CONFIRM_RESET_BUTTON_ID,
   PROVIDER_USAGE_DETAIL__RESET_BUTTON_ID,
   PROVIDER_USAGE_DETAIL__SKIP_RESET_CONFIRM_ID,
-} from "../../../../config/definitions/ui-ids/provider-usage-detail-ids";
-import { BOTTOM_STATUS_BAR__SKIP_CODEX_RESET_CONFIRM_KEY } from "../../../../config/definitions/bottom-status-bar-state";
-import { recordedElement } from "../../../stubs/gpui-recording";
-import { setAgentSwitches } from "../../../../stores/agent/switches";
+} from "@/config/definitions/ui-ids/provider-usage-detail-ids";
+import { BOTTOM_STATUS_BAR__SKIP_CODEX_RESET_CONFIRM_KEY } from "@/config/definitions/bottom-status-bar-state";
+import { recordedElement } from "@/test/stubs/gpui-recording";
+import { setAgentSwitches } from "@/stores/agent/switches";
 
 const native = vi.hoisted(() => ({ props: {} as Record<string, unknown> }));
 
-vi.mock("../../../stubs/gpui-kit.ts", async () => (await import("./host")).gpuiKit());
-vi.mock("../../../stubs/gpui-base.ts", async () =>
-  (await import("./host")).gpuiBase({
+vi.mock("@/test/stubs/gpui-kit.ts", async () =>
+  (await import("@/test/ui/regions/bottom-status-bar/host")).gpuiKit(),
+);
+vi.mock("@/test/stubs/gpui-base.ts", async () =>
+  (await import("@/test/ui/regions/bottom-status-bar/host")).gpuiBase({
     Checkbox: { new: (id: string) => recordedElement("checkbox").id(id) },
   }),
 );
-vi.mock("../../../stubs/herdr.ts", async () =>
-  (await import("./host")).herdr({
+vi.mock("@/test/stubs/herdr.ts", async () =>
+  (await import("@/test/ui/regions/bottom-status-bar/host")).herdr({
     props: () => native.props,
     closeOverlay: (key: string) => world.runs.push(["closeOverlay", { key }]),
     theme: () => ({ ...world.theme, popover: "#171717", accent: "#404040", background: "#ffffff" }),
   }),
 );
-vi.mock("../../../../stores/usage/codex-reset-journal.js", () => ({
+vi.mock("@/stores/usage/codex-reset-journal.js", () => ({
   codexResetJournalKey: (entry: { accountId: string; cliHome: string; offerId: string }) =>
     JSON.stringify([entry.accountId, entry.cliHome, entry.offerId]),
   readCodexResetJournal: async () => [],
@@ -390,8 +400,8 @@ test("Codex reset confirmation cancels safely, shows progress, and honors the sk
 
 test("rendering cached Codex reset credits never starts a lookup or usage refresh", async () => {
   vi.resetModules();
-  const detail = await import("../../../../ui/regions/bottom-status-bar/provider-usage-detail");
-  const switches = await import("../../../../stores/agent/switches");
+  const detail = await import("@/ui/regions/bottom-status-bar/provider-usage-detail");
+  const switches = await import("@/stores/agent/switches");
   resetHost();
   switches.setAgentSwitches(new Set());
   world.shared[BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY] = [

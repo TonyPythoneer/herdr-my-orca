@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { it } from "vite-plus/test";
-import type { Context } from "../../stubs/gpui-kit";
+import type { Context } from "@/test/stubs/gpui-kit";
 import {
   loadAgentConfiguration,
   type ConfigurationLoadSteps,
-} from "../../../services/agent/configuration-loading";
-import type { LoadedAgentConfiguration } from "../../../services/agent/agent-configuration";
+} from "@/services/agent/configuration-loading";
+import type { LoadedAgentConfiguration } from "@/services/agent/agent-configuration";
 
 const model = { id: "m1", label: "Model One", efforts: [], fallbackEffort: "" };
 

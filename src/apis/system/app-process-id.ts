@@ -1,5 +1,5 @@
 import { exec } from "herdr";
-import { APP_NAME, APP_PREFIX } from "../../config/definitions/app";
+import { APP_NAME, APP_PREFIX } from "@/config/definitions/app";
 
 const RUNTIME_PROCESS_NAMES = new Set(["Herdr", "herdr-core"]);
 

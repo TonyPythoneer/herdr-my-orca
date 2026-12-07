@@ -1,4 +1,4 @@
-import { APP_PREFIX } from "../../../../config/definitions/app";
+import { APP_PREFIX } from "@/config/definitions/app";
 import { beforeEach, it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 
@@ -15,20 +15,20 @@ const state = vi.hoisted(
   }),
 );
 
-vi.mock("../../../stubs/herdr.ts", () => ({
+vi.mock("@/test/stubs/herdr.ts", () => ({
   props: () => (state.props ? state.props() : { tab: state.tab }),
   theme: () => ({ muted: state.muted, foreground: state.foreground, surface: "#333333" }),
   shared: () => 0,
   layout: () => null,
 }));
 
-vi.mock("../../../stubs/gpui-kit.ts", () => ({
+vi.mock("@/test/stubs/gpui-kit.ts", () => ({
   View: class {},
   div: () => builder("div"),
   svg: (path: string) => builder("svg", path),
 }));
 
-vi.mock("../../../stubs/gpui-base.ts", () => ({ v_flex: () => builder("v_flex") }));
+vi.mock("@/test/stubs/gpui-base.ts", () => ({ v_flex: () => builder("v_flex") }));
 
 type Call = [string, unknown[]];
 type Node = { name: string; args: unknown[]; calls: Call[] };
@@ -48,7 +48,7 @@ function builder(name: string, ...args: unknown[]): Node {
   return proxy;
 }
 
-import RightSidebarPlaceholders from "../../../../ui/regions/right-sidebar/native-right-sidebar-placeholders";
+import RightSidebarPlaceholders from "@/ui/regions/right-sidebar/native-right-sidebar-placeholders";
 
 const ASSET_PREFIX = `mods/${APP_PREFIX}/assets/`;
 const SUFFIX = "--right-sidebar-placeholders.svg";

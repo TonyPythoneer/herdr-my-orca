@@ -1,4 +1,4 @@
-import { AGENT_DEFINITIONS, type AgentKey } from "./definitions/agent-catalog";
+import { AGENT_DEFINITIONS, type AgentKey } from "@/config/definitions/agent-catalog";
 
 const PROGRAM_ORDER: readonly AgentKey[] = [
   "omp",

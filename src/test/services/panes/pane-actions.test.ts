@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, it } from "vite-plus/test";
-import { closePaneOrTab, focusPane, splitPane } from "../../../apis/native/herdr/pane-actions";
+import { closePaneOrTab, focusPane, splitPane } from "@/apis/native/herdr/pane-actions";
 
 type Host = typeof globalThis & { __herdrRun?: (...args: unknown[]) => void };
 const host: Host = globalThis;

@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
-import { cachedModels, checkModels, rememberModels } from "../../../stores/provider/model-cache";
+import { cachedModels, checkModels, rememberModels } from "@/stores/provider/model-cache";
 
 type Exec = (command: string, args?: string[]) => Promise<{ code: number; stdout?: string }>;
 const host = vi.hoisted(() => ({ exec: undefined as Exec | undefined }));
 const storage = vi.hoisted(() => new Map<string, string>());
 
-vi.mock("../../stubs/herdr.ts", () => ({
+vi.mock("@/test/stubs/herdr.ts", () => ({
   exec: (command: string, args?: string[]) =>
     host.exec?.(command, args) ?? Promise.resolve({ code: 0 }),
   home: () => "/home/test",

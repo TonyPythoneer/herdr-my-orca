@@ -6,7 +6,7 @@ import {
   TOGGLE_SWITCH_THUMB__INSET_PX,
   TOGGLE_SWITCH_THUMB__SIZE_PX,
   TOGGLE_SWITCH_THUMB__TRANSITION_DURATION_MS,
-} from "../../../config/ui-settings/primitives/toggle-switch-geometry";
+} from "@/config/ui-settings/primitives/toggle-switch-geometry";
 
 export type ToggleSwitchTheme = {
   accent: Color;

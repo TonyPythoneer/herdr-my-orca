@@ -1,6 +1,6 @@
-import { PRODUCT_ASSET_PREFIX__CHANGES } from "../../../config/definitions/product-assets";
-import { MOD__CHANGES_ID } from "../../../config/definitions/mod-ids";
-import { KEYBOARD__ENTER_KEY } from "../../../config/system-settings/keyboard";
+import { PRODUCT_ASSET_PREFIX__CHANGES } from "@/config/definitions/product-assets";
+import { MOD__CHANGES_ID } from "@/config/definitions/mod-ids";
+import { KEYBOARD__ENTER_KEY } from "@/config/system-settings/keyboard";
 import {
   SOURCE_CONTROL__ACTION_BUTTON_SIZE_PX,
   SOURCE_CONTROL__DISABLED_OPACITY,
@@ -12,12 +12,12 @@ import {
   SOURCE_CONTROL__ROW_HEIGHT_PX,
   SOURCE_CONTROL__ROW_PADDING_RIGHT_PX,
   SOURCE_CONTROL__ENTRY_MENU_WIDTH_PX,
-} from "../../../config/ui-settings/source-control-layout";
+} from "@/config/ui-settings/source-control-layout";
 import {
   CHANGES__FILE_ASSET_PATH,
   CHANGES__TRIANGLE_ALERT_ASSET_PATH,
-} from "../../../config/definitions/changes-assets";
-import { openOverlay } from "../../../apis/native/herdr/core-routing";
+} from "@/config/definitions/changes-assets";
+import { openOverlay } from "@/apis/native/herdr/core-routing";
 import {
   SOURCE_CONTROL__FILE_LIST_ITEM_ID_PREFIX,
   SOURCE_CONTROL__DISCARD_ALL_BUTTON_ID_PREFIX,
@@ -32,7 +32,7 @@ import {
   SOURCE_CONTROL__VIEW_ALL_BUTTON_ID_PREFIX,
   SOURCE_CONTROL__STAGE_ALL_BANNER_BUTTON_ID,
   SOURCE_CONTROL__RETRY_BANNER_BUTTON_ID,
-} from "../../../config/definitions/ui-ids/source-control-ids";
+} from "@/config/definitions/ui-ids/source-control-ids";
 import { div, svg, type ClickEvent, type Context, type NativeElement } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import {
@@ -40,21 +40,25 @@ import {
   isKeepDeletion,
   type Entry,
   type Section,
-} from "../../../models/source-control/change-status";
-import { SOURCE_CONTROL__MAX_STATUS_ENTRIES_COUNT } from "../../../config/system-settings/source-control";
-import type { Palette } from "./palette";
-import { themeColor } from "../../runtime/theme-color";
+} from "@/models/source-control/change-status";
+import { SOURCE_CONTROL__MAX_STATUS_ENTRIES_COUNT } from "@/config/system-settings/source-control";
+import type { Palette } from "@/ui/regions/source-control/palette";
+import { themeColor } from "@/ui/runtime/theme-color";
 
-import { location } from "./workspace-location";
-import { stageAllCommands } from "../../../apis/system/git/operations";
-import { changeStatusColor, RESOLUTION, sharedAsset } from "./change-presentation";
+import { location } from "@/ui/regions/source-control/workspace-location";
+import { stageAllCommands } from "@/apis/system/git/operations";
+import {
+  changeStatusColor,
+  RESOLUTION,
+  sharedAsset,
+} from "@/ui/regions/source-control/change-presentation";
 import {
   SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ACCENT_DARK_COLOR,
   SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_ACCENT_LIGHT_COLOR,
   SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_BACKGROUND_COLOR,
   SOURCE_CONTROL__TOO_MANY_CHANGES_NOTICE_BORDER_COLOR,
-} from "../../../config/ui-settings/source-control-status-colors";
-import type { ChangesHost } from "./changes-host";
+} from "@/config/ui-settings/source-control-status-colors";
+import type { ChangesHost } from "@/ui/regions/source-control/changes-host";
 
 function pathLabel(name: string, parts: string[], t: Palette): NativeElement {
   return h_flex()

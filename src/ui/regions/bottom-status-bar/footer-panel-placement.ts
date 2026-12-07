@@ -2,8 +2,8 @@ import type { Point, Size } from "gpui-kit";
 import {
   FOOTER_PANEL__OFFSET_PX,
   FOOTER_PANEL__WINDOW_MARGIN_PX,
-} from "../../../config/ui-settings/bottom-footer-segments-layout";
-import { BOTTOM_STATUS_BAR__HEIGHT_PX } from "../../../config/ui-settings/bottom-status-bar-layout";
+} from "@/config/ui-settings/bottom-footer-segments-layout";
+import { BOTTOM_STATUS_BAR__HEIGHT_PX } from "@/config/ui-settings/bottom-status-bar-layout";
 
 export type FooterPanelPlacement = { at: Point; width: number; height: number };
 

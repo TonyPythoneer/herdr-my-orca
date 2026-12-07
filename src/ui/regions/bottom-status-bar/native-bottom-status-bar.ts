@@ -4,13 +4,17 @@ import {
   BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY,
   BOTTOM_STATUS_BAR__REFRESH_REQUEST_KEY,
   BOTTOM_STATUS_BAR__USAGE_VISIBILITY_KEY,
-} from "../../../config/definitions/bottom-status-bar-state";
-import { providerLogoIcon, sharedAsset, usageBar } from "./usage-meter";
+} from "@/config/definitions/bottom-status-bar-state";
+import {
+  providerLogoIcon,
+  sharedAsset,
+  usageBar,
+} from "@/ui/regions/bottom-status-bar/usage-meter";
 import {
   PRODUCT_ASSET_PREFIX__BOTTOM_STATUS_BAR,
   PRODUCT_ASSET__REFRESH_CW_SVG,
   PRODUCT_ASSET__TRIANGLE_ALERT_SVG,
-} from "../../../config/definitions/product-assets";
+} from "@/config/definitions/product-assets";
 import {
   BOTTOM_STATUS_BAR__CORE_UPDATE_FAILED_SEGMENT_ID,
   BOTTOM_STATUS_BAR__CORE_UPDATING_SEGMENT_ID,
@@ -18,38 +22,41 @@ import {
   BOTTOM_STATUS_BAR__REFRESH_USAGE_BUTTON_ID,
   BOTTOM_STATUS_BAR__REFRESH_USAGE_TOOLTIP_ID,
   BOTTOM_STATUS_BAR__USAGE_CLUSTER_ID,
-} from "../../../config/definitions/ui-ids/bottom-status-bar-ids";
+} from "@/config/definitions/ui-ids/bottom-status-bar-ids";
 import { div, svg, type Color, type NativeElement } from "gpui-kit";
 import { Button, Popover, h_flex } from "gpui-base";
 import { machines, props, setShared, shared, theme, updates } from "herdr";
-import { run } from "../../../apis/native/herdr/core-routing";
-import { themeColor } from "../../runtime/theme-color";
-import { USAGE_ROSTER_COPY } from "./usage-roster-copy";
-import { HoverTooltipArrow, hoverTooltip } from "../../components/hover-tooltip";
-import { footerVisibilityMenu, openVisibilityMenu } from "./footer-visibility-menu";
-import * as BottomStatusBarUI from "../../../config/ui-settings/bottom-status-bar-layout";
-import { SPINNER__PERIOD_MS } from "../../../config/ui-settings/primitives/ui-settings";
-import { StatusUsageCoordinator } from "./status-polling";
-import { WorktreeFollow } from "./worktree-follow";
-import { ResetCountdownClock } from "./reset-countdown-clock";
-import type { Cx } from "../../../apis/native/herdr/follow-terminal";
+import { run } from "@/apis/native/herdr/core-routing";
+import { themeColor } from "@/ui/runtime/theme-color";
+import { USAGE_ROSTER_COPY } from "@/ui/regions/bottom-status-bar/usage-roster-copy";
+import { HoverTooltipArrow, hoverTooltip } from "@/ui/components/hover-tooltip";
+import {
+  footerVisibilityMenu,
+  openVisibilityMenu,
+} from "@/ui/regions/bottom-status-bar/footer-visibility-menu";
+import * as BottomStatusBarUI from "@/config/ui-settings/bottom-status-bar-layout";
+import { SPINNER__PERIOD_MS } from "@/config/ui-settings/primitives/ui-settings";
+import { StatusUsageCoordinator } from "@/ui/regions/bottom-status-bar/status-polling";
+import { WorktreeFollow } from "@/ui/regions/bottom-status-bar/worktree-follow";
+import { ResetCountdownClock } from "@/ui/regions/bottom-status-bar/reset-countdown-clock";
+import type { Cx } from "@/apis/native/herdr/follow-terminal";
 import {
   formatBucketChipLabel,
   getTightestUsageBucket,
   type UsageReading,
-} from "../../../stores/usage/usage";
+} from "@/stores/usage/usage";
 import {
   formatUsageDetailParts,
   visibleUsageReadings,
   usageProviderLabel,
   type UsageDetailPart,
-} from "../../../services/usage/usage-sources";
+} from "@/services/usage/usage-sources";
 
-import { USAGE_ROSTER__ANCHOR_ID } from "../../../config/definitions/ui-ids/usage-roster-ids";
+import { USAGE_ROSTER__ANCHOR_ID } from "@/config/definitions/ui-ids/usage-roster-ids";
 
-export type { Cx } from "../../../apis/native/herdr/follow-terminal";
-import { UsagePopover } from "./usage-popover";
-import { footerControlHover } from "./footer-segment-fit";
+export type { Cx } from "@/apis/native/herdr/follow-terminal";
+import { UsagePopover } from "@/ui/regions/bottom-status-bar/usage-popover";
+import { footerControlHover } from "@/ui/regions/bottom-status-bar/footer-segment-fit";
 import {
   chooseUsageRowLayout,
   usageEmptyStateCard,
@@ -58,7 +65,7 @@ import {
   usageOverflowChip,
   USAGE_LINE_COPY,
   type UsageRowWidths,
-} from "./usage-line-states";
+} from "@/ui/regions/bottom-status-bar/usage-line-states";
 
 function hostSummary(): { connected: number; known: boolean } {
   const hosts = (machines() ?? []).filter((machine) => machine.name !== null);

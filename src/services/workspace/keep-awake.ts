@@ -1,15 +1,15 @@
 import { agents, appHome, exec, setShared, spaces, window } from "herdr";
-import { AGENT_STATUS } from "../../config/definitions/agent-status";
-import { MOD__BOTTOM_KEEP_AWAKE_ID } from "../../config/definitions/mod-ids";
+import { AGENT_STATUS } from "@/config/definitions/agent-status";
+import { MOD__BOTTOM_KEEP_AWAKE_ID } from "@/config/definitions/mod-ids";
 import {
   KEEP_AWAKE__LEASE_RENEW_MS,
   KEEP_AWAKE__LEASE_SECONDS,
   KEEP_AWAKE__MAX_RETRY_FACTOR,
   KEEP_AWAKE__RETRY_MS,
-} from "../../config/system-settings/keep-awake-policy";
-import { readSettingsText, writeSettingsText } from "../../storage/disk/agent-settings";
-import { appProcessId } from "../../apis/system/app-process-id";
-import { projectRuntimeSnapshot, readUserProjects } from "../../stores/workspace/project-catalog";
+} from "@/config/system-settings/keep-awake-policy";
+import { readSettingsText, writeSettingsText } from "@/storage/disk/agent-settings";
+import { appProcessId } from "@/apis/system/app-process-id";
+import { projectRuntimeSnapshot, readUserProjects } from "@/stores/workspace/project-catalog";
 
 export type KeepAwakeMode = "off" | "on" | "agent";
 export type KeepAwakeStatus = { mode: KeepAwakeMode; active: boolean };

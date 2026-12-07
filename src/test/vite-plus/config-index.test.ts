@@ -1,11 +1,7 @@
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
-import {
-  auditConfig,
-  findConfig,
-  readConfigIndex,
-} from "../../vite-plus/tasks/discovery/config-index";
+import { auditConfig, findConfig, readConfigIndex } from "@/vite-plus/tasks/discovery/config-index";
 
 const root = fileURLToPath(new URL("../../..", import.meta.url));
 

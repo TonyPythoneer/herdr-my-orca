@@ -2,12 +2,12 @@ import {
   rowButtons,
   sectionBulkButtons,
   sourceControlChangeGroup,
-} from "../../../../ui/regions/source-control/change-list-view";
+} from "@/ui/regions/source-control/change-list-view";
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import type { Context } from "../../../stubs/gpui-kit";
-import type { ExecResult } from "../../../stubs/herdr";
-import Changes from "../../../../ui/regions/source-control/native-source-control";
+import type { Context } from "@/test/stubs/gpui-kit";
+import type { ExecResult } from "@/test/stubs/herdr";
+import Changes from "@/ui/regions/source-control/native-source-control";
 
 type Space = { active: boolean; folder: string; machine: string; id: string };
 
@@ -74,16 +74,16 @@ const dom = vi.hoisted(() => {
 
 const host = vi.hoisted(() => ({ spaces: (): Space[] => [] }));
 
-vi.mock("../../../stubs/gpui-kit.ts", () => ({
+vi.mock("@/test/stubs/gpui-kit.ts", () => ({
   View: class {},
   div: () => dom.make(),
   svg: () => dom.make(),
 }));
-vi.mock("../../../stubs/gpui-base.ts", () => ({
+vi.mock("@/test/stubs/gpui-base.ts", () => ({
   h_flex: () => dom.make(),
   v_flex: () => dom.make(),
 }));
-vi.mock("../../../stubs/herdr.ts", () => ({
+vi.mock("@/test/stubs/herdr.ts", () => ({
   spaces: () => host.spaces(),
   exec: async (): Promise<ExecResult> => ({ code: 0, stdout: "", stderr: "" }),
 }));

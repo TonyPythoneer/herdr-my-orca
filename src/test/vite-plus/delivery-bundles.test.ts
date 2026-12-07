@@ -3,11 +3,11 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { it, vi } from "vite-plus/test";
-import { APP_PREFIX } from "../../config/definitions/app";
-import { callsOf as kitCalls } from "../stubs/gpui-kit";
-import { callsOf as baseCalls } from "../stubs/gpui-base";
-import { loadBuildEntries } from "../../vite-plus/tasks/deploy/build-manifests";
-import { runPiProviderContract } from "../../vite-plus/tasks/deploy/verify-output";
+import { APP_PREFIX } from "@/config/definitions/app";
+import { callsOf as kitCalls } from "@/test/stubs/gpui-kit";
+import { callsOf as baseCalls } from "@/test/stubs/gpui-base";
+import { loadBuildEntries } from "@/vite-plus/tasks/deploy/build-manifests";
+import { runPiProviderContract } from "@/vite-plus/tasks/deploy/verify-output";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const candidate = process.env.HERDR_DELIVERY_CANDIDATE ?? join(root, "dist");

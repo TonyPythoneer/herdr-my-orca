@@ -7,7 +7,7 @@ import {
   AGENT_KEYS,
   OFFICIAL_AGENT_KEYS,
   isAgentKey,
-} from "../../../config/definitions/agent-catalog";
+} from "@/config/definitions/agent-catalog";
 
 const LEGACY_OFFICIAL_ORDER =
   "claude codex pi opencode cursor copilot amp gemini grok antigravity boldcreate crush dsh-tui empryo goose hermes kimi kiro omp pig qoder swival".split(

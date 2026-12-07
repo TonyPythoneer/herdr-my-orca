@@ -1,6 +1,6 @@
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { stripLeadingAgentTitleDecoration as strip } from "../../../services/tabs/tab-title";
+import { stripLeadingAgentTitleDecoration as strip } from "@/services/tabs/tab-title";
 
 test("drops a leading status symbol", () => {
   assert.equal(strip("✳ fix bug"), "fix bug");

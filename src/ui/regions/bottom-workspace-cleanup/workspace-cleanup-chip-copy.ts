@@ -1,4 +1,4 @@
-import type { WorkspaceCleanupSnapshot } from "../../../config/definitions/workspace-cleanup-state";
+import type { WorkspaceCleanupSnapshot } from "@/config/definitions/workspace-cleanup-state";
 
 export const WORKSPACE_CLEANUP_CHIP_COPY = {
   deleting: "Deleting workspaces",

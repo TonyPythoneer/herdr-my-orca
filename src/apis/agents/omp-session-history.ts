@@ -1,13 +1,13 @@
-import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands";
+import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
 import { exec } from "herdr";
-import { run } from "../native/herdr/core-routing";
-import { AGENT } from "../../config/definitions/agent-catalog";
+import { run } from "@/apis/native/herdr/core-routing";
+import { AGENT } from "@/config/definitions/agent-catalog";
 import {
   SESSION_HISTORY__HEAD_BYTES,
   SESSION_HISTORY__SCAN_COUNT,
   SESSION_HISTORY__SCAN_TIMEOUT_MS,
   SESSION_HISTORY__TAIL_BYTES,
-} from "../../config/system-settings/session-history";
+} from "@/config/system-settings/session-history";
 
 const ROLE = { user: "user", assistant: "assistant" } as const;
 type Role = (typeof ROLE)[keyof typeof ROLE];

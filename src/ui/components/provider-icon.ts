@@ -5,9 +5,9 @@ import {
   AGENT_SETTINGS__ICON_MAGIC_CHECK_BYTES,
   AGENT_SETTINGS__PROVIDER_ICON_HTML_MAX_BYTES,
   AGENT_SETTINGS__PROVIDER_ICON_MAX_BYTES,
-} from "../../config/system-settings/agent-settings-timeouts";
-import { iconFromHtml } from "../../apis/agents/codex-provider";
-import { PROVIDER_ICON_DIR, removeSettingsFile } from "../../stores/agent/settings";
+} from "@/config/system-settings/agent-settings-timeouts";
+import { iconFromHtml } from "@/apis/agents/codex-provider";
+import { PROVIDER_ICON_DIR, removeSettingsFile } from "@/stores/agent/settings";
 
 const ICO_MAGIC = "00000100";
 const IMAGE_MAGIC = ["89504e47", "ffd8ff", ICO_MAGIC];

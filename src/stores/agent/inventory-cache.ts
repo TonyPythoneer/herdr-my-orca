@@ -1,4 +1,4 @@
-import type { KnownAgent } from "./inventory";
+import type { KnownAgent } from "@/stores/agent/inventory";
 
 const CACHE_KEY = "agent-manager.inventory.v1";
 

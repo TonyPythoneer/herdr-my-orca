@@ -1,17 +1,17 @@
-import { PANE__COMMAND_ID } from "../../../config/definitions/pane-commands";
-import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands";
+import { PANE__COMMAND_ID } from "@/config/definitions/pane-commands";
+import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
 import { notify, panes, setShared, shared, spaces } from "herdr";
-import { run } from "./core-routing";
+import { run } from "@/apis/native/herdr/core-routing";
 import {
   BOTTOM_STATUS_BAR__WORKTREE_FOLLOW_POLL_INTERVAL_MS,
   BOTTOM_STATUS_BAR__WORKTREE_FOLLOW_WAIT_MS,
-} from "../../../config/system-settings/bottom-status-bar-policy";
+} from "@/config/system-settings/bottom-status-bar-policy";
 import {
   FOLLOW_STATE_KEY,
   type Checkout,
   type Move,
   type SpaceRef,
-} from "../../system/git/wt-follow";
+} from "@/apis/system/git/wt-follow";
 
 export type Cx = {
   notify(): void;

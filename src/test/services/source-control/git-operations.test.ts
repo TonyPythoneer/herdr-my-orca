@@ -1,11 +1,11 @@
 import { expect, it } from "vite-plus/test";
-import type { ExecResult } from "../../stubs/herdr";
+import type { ExecResult } from "@/test/stubs/herdr";
 import {
   discardPathsInTree,
   rebaseOntoRemoteBase,
   resolveConflictFile,
   runGitSequence,
-} from "../../../apis/system/git/operations";
+} from "@/apis/system/git/operations";
 
 const ok = (stdout = ""): ExecResult => ({ code: 0, stdout, stderr: "" });
 

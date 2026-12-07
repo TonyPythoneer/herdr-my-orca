@@ -1,13 +1,13 @@
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { newTabArgs, openNewTabInActiveSpace } from "../../../services/tabs/new-tab";
+import { newTabArgs, openNewTabInActiveSpace } from "@/services/tabs/new-tab";
 
 const herdr = vi.hoisted(() => ({
   calls: [] as unknown[][],
   spaces: [] as unknown[],
   focus: null as unknown,
 }));
-vi.mock("../../stubs/herdr.ts", () => ({
+vi.mock("@/test/stubs/herdr.ts", () => ({
   run: (...call: unknown[]) => herdr.calls.push(call),
   spaces: () => herdr.spaces,
   focused: () => herdr.focus,

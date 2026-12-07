@@ -13,7 +13,7 @@ import {
   saveReviewCache,
   type ReviewCache,
   type ReviewEntry,
-} from "../../../stores/workspace/review-store";
+} from "@/stores/workspace/review-store";
 
 type StorageLike = Pick<Storage, "getItem" | "setItem">;
 type TestGlobal = {

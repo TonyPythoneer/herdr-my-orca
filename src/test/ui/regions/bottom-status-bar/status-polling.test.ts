@@ -1,19 +1,21 @@
-import { BOTTOM_STATUS_BAR__REFRESH_REQUEST_KEY } from "../../../../config/definitions/bottom-status-bar-state";
+import { BOTTOM_STATUS_BAR__REFRESH_REQUEST_KEY } from "@/config/definitions/bottom-status-bar-state";
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
   StatusUsageCoordinator,
   startStatusPolling,
-} from "../../../../ui/regions/bottom-status-bar/status-polling";
-import { CLI_UPDATE_AGENTS } from "../../../../services/system/cli-updates";
-import { fakeCx, resetHost, world } from "./host";
-import type { Cx } from "../../../../apis/native/herdr/follow-terminal";
+} from "@/ui/regions/bottom-status-bar/status-polling";
+import { CLI_UPDATE_AGENTS } from "@/services/system/cli-updates";
+import { fakeCx, resetHost, world } from "@/test/ui/regions/bottom-status-bar/host";
+import type { Cx } from "@/apis/native/herdr/follow-terminal";
 
-vi.mock("../../../stubs/herdr.ts", async () => (await import("./host")).herdr());
+vi.mock("@/test/stubs/herdr.ts", async () =>
+  (await import("@/test/ui/regions/bottom-status-bar/host")).herdr(),
+);
 
 const { cliUpdateCheck } = vi.hoisted(() => ({ cliUpdateCheck: vi.fn() }));
-vi.mock("../../../../services/system/cli-updates.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../../../services/system/cli-updates")>()),
+vi.mock("@/services/system/cli-updates.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/services/system/cli-updates")>()),
   checkCliUpdate: cliUpdateCheck,
 }));
 

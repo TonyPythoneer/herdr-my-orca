@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { APP_NAME, APP_PREFIX } from "../../config/definitions/app";
-import { MAIN_LAYOUT } from "../../config/layouts/main";
-import { THEMES } from "../../config/themes/index";
+import { APP_NAME, APP_PREFIX } from "@/config/definitions/app";
+import { MAIN_LAYOUT } from "@/config/layouts/main";
+import { THEMES } from "@/config/themes/index";
 import {
   generateLayoutSvg,
   type LayoutNode,
   type LayoutTheme,
-} from "../../vite-plus/tasks/deploy/layout-svg";
+} from "@/vite-plus/tasks/deploy/layout-svg";
 
 const theme = THEMES[`${APP_PREFIX}-dark`];
 

@@ -7,8 +7,8 @@ import {
   resolveLaunchProvider,
   saveSettingsMutation,
   settingsFilePath,
-} from "../../../services/agent/agent-configuration";
-import { PROVIDER_FILE } from "../../../apis/agents/codex-provider";
+} from "@/services/agent/agent-configuration";
+import { PROVIDER_FILE } from "@/apis/agents/codex-provider";
 
 const env = vi.hoisted(() => ({
   files: new Map<string, string>(),
@@ -16,7 +16,7 @@ const env = vi.hoisted(() => ({
   failWrite: false,
 }));
 
-vi.mock("../../stubs/herdr.ts", () => ({
+vi.mock("@/test/stubs/herdr.ts", () => ({
   appHome: () => "/home",
   home: () => "/home",
   exec: async () => ({ code: 0, stdout: "/home/.provider-write.stage", stderr: "" }),

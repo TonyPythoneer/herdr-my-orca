@@ -1,4 +1,4 @@
-import { GIT_READ_OPTIONS } from "./options";
+import { GIT_READ_OPTIONS } from "@/apis/system/git/options";
 import { exec, type ExecResult } from "herdr";
 
 export async function isGitWorkTree(location: {

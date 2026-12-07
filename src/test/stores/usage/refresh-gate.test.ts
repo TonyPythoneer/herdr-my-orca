@@ -1,5 +1,5 @@
 import { expect, it } from "vite-plus/test";
-import { canStartUsageRefresh } from "../../../stores/usage/refresh-gate";
+import { canStartUsageRefresh } from "@/stores/usage/refresh-gate";
 
 it("a refresh in flight blocks even a forced refresh", () => {
   expect(canStartUsageRefresh({ isRefreshing: true, lastRefresh: 0 }, 10_000, true)).toBe(false);

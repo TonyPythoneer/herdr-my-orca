@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
-import Nav from "../../../../ui/pages/workspace-settings/native-workspace-settings";
+import Nav from "@/ui/pages/workspace-settings/native-workspace-settings";
 
 type Row = Parameters<Nav["act"]>[0];
 type Theme = Parameters<Nav["menuRow"]>[2];
@@ -12,7 +12,7 @@ const host = vi.hoisted(() => {
   } = { machines: [], pick: null };
   return state;
 });
-vi.mock("../../../stubs/herdr.ts", async (importOriginal) => {
+vi.mock("@/test/stubs/herdr.ts", async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   return {
     ...actual,

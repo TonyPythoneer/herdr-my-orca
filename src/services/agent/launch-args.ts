@@ -1,5 +1,5 @@
-import { NEW_TAB_MENU__MODEL_SPECS } from "../../config/definitions/new-tab-models";
-import { withHerdrEnvArgv } from "./manager-config";
+import { NEW_TAB_MENU__MODEL_SPECS } from "@/config/definitions/new-tab-models";
+import { withHerdrEnvArgv } from "@/services/agent/manager-config";
 
 export function buildLaunchArgv(
   target: { key?: string; run?: string[] },

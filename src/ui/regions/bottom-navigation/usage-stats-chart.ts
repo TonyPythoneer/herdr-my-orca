@@ -8,7 +8,7 @@ import {
   type Window as GpuiWindow,
 } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { USAGE_STATS__CHART_ID } from "../../../config/definitions/ui-ids/usage-stats-ids";
+import { USAGE_STATS__CHART_ID } from "@/config/definitions/ui-ids/usage-stats-ids";
 import {
   USAGE_STATS__CHART_AXIS_HEIGHT_PX,
   USAGE_STATS__CHART_AXIS_WIDTH_PX,
@@ -19,9 +19,9 @@ import {
   USAGE_STATS__RADIUS_PX,
   USAGE_STATS__SMALL_TEXT_PX,
   USAGE_STATS__TOOLTIP_WIDTH_PX,
-} from "../../../config/ui-settings/usage-stats-layout";
-import { fadeColor } from "../../runtime/theme-color";
-import { formatCompactTokens, niceAxisMax, type UsageBucket } from "../../../models/usage-stats";
+} from "@/config/ui-settings/usage-stats-layout";
+import { fadeColor } from "@/ui/runtime/theme-color";
+import { formatCompactTokens, niceAxisMax, type UsageBucket } from "@/models/usage-stats";
 
 type Percent = `${number}%`;
 

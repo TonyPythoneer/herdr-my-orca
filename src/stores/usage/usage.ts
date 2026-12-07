@@ -5,8 +5,8 @@ import {
   type ExecResult,
   type UsageBucket,
   type UsageReading,
-} from "../../models/usage";
-export { isRecord, clampUsedPercent, usagePlanLabel } from "../../models/usage";
+} from "@/models/usage";
+export { isRecord, clampUsedPercent, usagePlanLabel } from "@/models/usage";
 export type {
   ExecFn,
   ExecResult,
@@ -16,7 +16,7 @@ export type {
   UsageRowState,
   UsageStatus,
   UsageWindowKind,
-} from "../../models/usage";
+} from "@/models/usage";
 
 import {
   USAGE__ANTIGRAVITY_CHECK_TIMEOUT_MS,
@@ -24,7 +24,7 @@ import {
   USAGE__SESSION_WINDOW_MINUTES,
   USAGE__PROVIDER_AGENT_KEYS,
   USAGE__WEEKLY_WINDOW_MINUTES,
-} from "../../config/system-settings/usage-policy";
+} from "@/config/system-settings/usage-policy";
 
 const MINUTE_MS = 60000;
 

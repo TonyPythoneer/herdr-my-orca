@@ -4,14 +4,14 @@ import { props, setShared, shared, theme } from "herdr";
 import {
   PRODUCT_ASSET__BOTTOM_BAR_CHEVRON_DOWN_SVG,
   PRODUCT_ASSET__REFRESH_CW_SVG,
-} from "../../../config/definitions/product-assets";
+} from "@/config/definitions/product-assets";
 import {
   USAGE_STATS__DEFAULT_RANGE,
   USAGE_STATS__OVERLAY_KEY,
   USAGE_STATS__RANGE_LABELS,
   USAGE_STATS__RANGES,
   type UsageStatsRange,
-} from "../../../config/definitions/usage-stats-storage";
+} from "@/config/definitions/usage-stats-storage";
 import {
   USAGE_STATS__BREAKDOWN_DAY_TAB_ID,
   USAGE_STATS__BREAKDOWN_MODEL_TAB_ID,
@@ -24,7 +24,7 @@ import {
   USAGE_STATS__RANGE_TRIGGER_ID,
   USAGE_STATS__REFRESH_BUTTON_ID,
   USAGE_STATS__SCROLL_ID,
-} from "../../../config/definitions/ui-ids/usage-stats-ids";
+} from "@/config/definitions/ui-ids/usage-stats-ids";
 import {
   USAGE_STATS__DOT_PX,
   USAGE_STATS__HEADER_HEIGHT_PX,
@@ -49,21 +49,25 @@ import {
   USAGE_STATS__TYPE_LEGEND_GAP_PX,
   USAGE_STATS__TYPE_LEGEND_SWATCH_PX,
   USAGE_STATS__VALUE_PX,
-} from "../../../config/ui-settings/usage-stats-layout";
+} from "@/config/ui-settings/usage-stats-layout";
 import {
   emptyUsageCache,
   formatCompactTokens,
   formatShare,
   summarizeUsage,
   type UsageSummary,
-} from "../../../models/usage-stats";
-import { readUsageCache, type StoredUsage } from "../../../apis/system/usage-stats-scan";
-import { enabledUsageAgents, refreshUsage, type UsageAgent } from "./usage-stats-refresh";
-import { sharedEnabledAgents } from "../../../stores/agent/switches";
-import { fadeColor, themeColor } from "../../runtime/theme-color";
-import { IconButton } from "../../components/icon-button";
-import { logoIcon } from "../../components/logo-icon";
-import { usageChart, type ChartTheme } from "./usage-stats-chart";
+} from "@/models/usage-stats";
+import { readUsageCache, type StoredUsage } from "@/apis/system/usage-stats-scan";
+import {
+  enabledUsageAgents,
+  refreshUsage,
+  type UsageAgent,
+} from "@/ui/regions/bottom-navigation/usage-stats-refresh";
+import { sharedEnabledAgents } from "@/stores/agent/switches";
+import { fadeColor, themeColor } from "@/ui/runtime/theme-color";
+import { IconButton } from "@/ui/components/icon-button";
+import { logoIcon } from "@/ui/components/logo-icon";
+import { usageChart, type ChartTheme } from "@/ui/regions/bottom-navigation/usage-stats-chart";
 
 const ALL_PROVIDERS = "all";
 type Breakdown = "model" | "day";

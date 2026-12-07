@@ -1,9 +1,9 @@
 import {
   PRODUCT_ASSET_PREFIX__ASSETS,
   PRODUCT_ASSET__CHEVRON_RIGHT_AGENT_SETTINGS_SVG,
-} from "../../../config/definitions/product-assets";
-import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands";
-import { MOD__STATUS_PORTS_ID } from "../../../config/definitions/mod-ids";
+} from "@/config/definitions/product-assets";
+import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
+import { MOD__STATUS_PORTS_ID } from "@/config/definitions/mod-ids";
 import {
   BOTTOM_PORTS__BUTTON_BORDER_RADIUS_PX,
   BOTTOM_PORTS__BUTTON_COUNT_TEXT_SIZE_PX,
@@ -60,7 +60,7 @@ import {
   BOTTOM_PORTS__PANEL_TITLE_ICON_SIZE_PX,
   BOTTOM_PORTS__PANEL_TITLE_TEXT_SIZE_PX,
   BOTTOM_PORTS__PANEL_WIDTH_PX,
-} from "../../../config/ui-settings/bottom-ports-layout";
+} from "@/config/ui-settings/bottom-ports-layout";
 import {
   BOTTOM_PORTS__CLOSE_BUTTON_ID,
   BOTTOM_PORTS__COPY_PORT_ADDRESS_BUTTON_ID_PREFIX,
@@ -71,11 +71,11 @@ import {
   BOTTOM_PORTS__PORTS_POPOVER_ID,
   BOTTOM_PORTS__PORTS_TOOLTIP_ID,
   BOTTOM_PORTS__STOP_PORT_PROCESS_BUTTON_ID_PREFIX,
-} from "../../../config/definitions/ui-ids/bottom-ports-ids";
+} from "@/config/definitions/ui-ids/bottom-ports-ids";
 import {
   PORTS__EXTERNAL_PORTS_COLLAPSIBLE_TRIGGER_ID,
   PORTS__LIST_ITEM_ID_PREFIX,
-} from "../../../config/definitions/ui-ids/ports-ids";
+} from "@/config/definitions/ui-ids/ports-ids";
 import {
   div,
   svg,
@@ -89,7 +89,7 @@ import {
 } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { checking, closeOverlay, props, settings, shared, theme, window as appWindow } from "herdr";
-import { run } from "../../../apis/native/herdr/core-routing";
+import { run } from "@/apis/native/herdr/core-routing";
 import {
   cachePorts,
   cachedPorts,
@@ -105,17 +105,23 @@ import {
   sections,
   stopPortProcess,
   type Port,
-} from "../../../services/workspace/ports";
-import { startPortRefresh } from "./port-refresh";
-import { activeIconButtonStyle, IconButton } from "../../components/icon-button";
-import { fadeColor, themeColor } from "../../runtime/theme-color";
-import { footerPanelIsOpen, trackFooterPanel } from "../bottom-status-bar/footer-panel-state";
-import { HoverTooltipArrow, hoverTooltip } from "../../components/hover-tooltip";
-import { BOTTOM_STATUS_BAR__SEGMENT_VISIBILITY_KEY } from "../../../config/definitions/bottom-status-bar-state";
-import { LAYOUT__BOTTOM_PORTS_ID } from "../../../config/definitions/layout-ids";
-import { FooterSegmentFit, footerControlHover } from "../bottom-status-bar/footer-segment-fit";
-import { footerPanelFrame, openFooterPanel } from "../bottom-status-bar/footer-panel";
-import { fillPortsCopy, PORTS_COPY as COPY } from "./ports-copy";
+} from "@/services/workspace/ports";
+import { startPortRefresh } from "@/ui/regions/bottom-ports/port-refresh";
+import { activeIconButtonStyle, IconButton } from "@/ui/components/icon-button";
+import { fadeColor, themeColor } from "@/ui/runtime/theme-color";
+import {
+  footerPanelIsOpen,
+  trackFooterPanel,
+} from "@/ui/regions/bottom-status-bar/footer-panel-state";
+import { HoverTooltipArrow, hoverTooltip } from "@/ui/components/hover-tooltip";
+import { BOTTOM_STATUS_BAR__SEGMENT_VISIBILITY_KEY } from "@/config/definitions/bottom-status-bar-state";
+import { LAYOUT__BOTTOM_PORTS_ID } from "@/config/definitions/layout-ids";
+import {
+  FooterSegmentFit,
+  footerControlHover,
+} from "@/ui/regions/bottom-status-bar/footer-segment-fit";
+import { footerPanelFrame, openFooterPanel } from "@/ui/regions/bottom-status-bar/footer-panel";
+import { fillPortsCopy, PORTS_COPY as COPY } from "@/ui/regions/bottom-ports/ports-copy";
 
 const MOD = MOD__STATUS_PORTS_ID;
 const ICON = PRODUCT_ASSET_PREFIX__ASSETS;

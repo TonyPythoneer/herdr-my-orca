@@ -3,7 +3,7 @@ import { test } from "vite-plus/test";
 import {
   nextResetCountdownTickDelay,
   ResetCountdownClock,
-} from "../../../../ui/regions/bottom-status-bar/reset-countdown-clock";
+} from "@/ui/regions/bottom-status-bar/reset-countdown-clock";
 
 const minute = 60_000;
 test("the shared clock aligns minute and hour refreshes just after boundaries", () => {

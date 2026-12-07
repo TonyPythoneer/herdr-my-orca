@@ -10,7 +10,7 @@ import {
   RESOURCE_MANAGER__RESOURCES_BODY_ID,
   RESOURCE_MANAGER__SPACE_ROW_ID,
   RESOURCE_MANAGER__TERMINAL_ROW_ID_PREFIX,
-} from "../../../config/definitions/ui-ids/resource-manager-ids";
+} from "@/config/definitions/ui-ids/resource-manager-ids";
 import {
   PRODUCT_ASSET__BOTTOM_BAR_ACTIVITY_SVG,
   PRODUCT_ASSET__BOTTOM_BAR_ELLIPSIS_SVG,
@@ -19,7 +19,7 @@ import {
   PRODUCT_ASSET__TERMINAL_SVG,
   PRODUCT_ASSET__FOLDER_OPEN_SVG,
   PRODUCT_ASSET__REFRESH_CW_SVG,
-} from "../../../config/definitions/product-assets";
+} from "@/config/definitions/product-assets";
 import {
   RESOURCE_MANAGER__ACTION_SIZE_PX,
   RESOURCE_MANAGER__AGENT_COLOR,
@@ -46,25 +46,31 @@ import {
   RESOURCE_MANAGER__SUMMARY_PADDING_X_PX,
   RESOURCE_MANAGER__SUMMARY_PADDING_Y_PX,
   RESOURCE_MANAGER__SWATCH_SIZE_PX,
-} from "../../../config/ui-settings/bottom-resource-manager-layout";
-import { FULLY_VISIBLE_ITEM_COUNT } from "../../components/list-viewport";
-import { DialogButton } from "../../components/dialog-button";
-import { fadeColor, themeColor } from "../../runtime/theme-color";
-import { hoverTooltip } from "../../components/hover-tooltip";
+} from "@/config/ui-settings/bottom-resource-manager-layout";
+import { FULLY_VISIBLE_ITEM_COUNT } from "@/ui/components/list-viewport";
+import { DialogButton } from "@/ui/components/dialog-button";
+import { fadeColor, themeColor } from "@/ui/runtime/theme-color";
+import { hoverTooltip } from "@/ui/components/hover-tooltip";
 import { closeOverlay, props, theme } from "herdr";
-import { RESOURCE_MANAGER_COPY as COPY, terminalCountLabel } from "./resource-manager-copy";
+import {
+  RESOURCE_MANAGER_COPY as COPY,
+  terminalCountLabel,
+} from "@/ui/regions/bottom-resource-manager/resource-manager-copy";
 import {
   openResourceManagerActionsMenu,
   rememberActionsMenuTrigger,
-} from "./resource-manager-actions-menu";
+} from "@/ui/regions/bottom-resource-manager/resource-manager-actions-menu";
 import {
   APP_RESOURCE_NAME,
   type ResourceRow,
   type ResourceSnapshot,
   type ResourceTerminal,
-} from "../../../services/workspace/resource-manager";
-import { groupsOf, resourcePtyPanel } from "./resource-pty-panel";
-import { openSpaceManager } from "./workspace-space-row";
+} from "@/services/workspace/resource-manager";
+import {
+  groupsOf,
+  resourcePtyPanel,
+} from "@/ui/regions/bottom-resource-manager/resource-pty-panel";
+import { openSpaceManager } from "@/ui/regions/bottom-resource-manager/workspace-space-row";
 
 const MORE_ACTIONS_ID = `${RESOURCE_MANAGER__END_TERMINAL_BUTTON_ID_PREFIX}more-actions`;
 

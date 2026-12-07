@@ -1,16 +1,16 @@
 import { it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { host, plain, resetHost } from "../../support/context-menu-test-host";
+import { host, plain, resetHost } from "@/test/support/context-menu-test-host";
 
-vi.mock("../../stubs/herdr.ts", async () =>
-  (await import("../../support/context-menu-test-host")).herdrMock(),
+vi.mock("@/test/stubs/herdr.ts", async () =>
+  (await import("@/test/support/context-menu-test-host")).herdrMock(),
 );
 
 import {
   closeOthersTabIds,
   closeTab,
   deleteTabsConfirmation,
-} from "../../../services/tabs/tab-context-menu-actions";
+} from "@/services/tabs/tab-context-menu-actions";
 
 it("tab action availability excludes the selected and pinned tabs", () => {
   assert.deepEqual(

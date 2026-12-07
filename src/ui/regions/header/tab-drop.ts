@@ -1,21 +1,27 @@
-import { BOTTOM_STATUS_BAR__HEIGHT_PX } from "../../../config/ui-settings/bottom-status-bar-layout";
-import { PANE__COMMAND_ID } from "../../../config/definitions/pane-commands";
-import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands";
-import { MOD__HEADER_ID } from "../../../config/definitions/mod-ids";
-import { LAYOUT__RIGHT_SIDEBAR_ID } from "../../../config/definitions/layout-ids";
+import { BOTTOM_STATUS_BAR__HEIGHT_PX } from "@/config/ui-settings/bottom-status-bar-layout";
+import { PANE__COMMAND_ID } from "@/config/definitions/pane-commands";
+import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
+import { MOD__HEADER_ID } from "@/config/definitions/mod-ids";
+import { LAYOUT__RIGHT_SIDEBAR_ID } from "@/config/definitions/layout-ids";
 import type { AsyncContext, Task } from "gpui-kit";
 import { closeOverlay, panes, shared, setShared, spaces, type PaneInfo } from "herdr";
-import { openOverlay, run } from "../../../apis/native/herdr/core-routing";
-import { edgeZone, type Box, type Zone } from "./drop-zone";
-import { find, layoutTree, scaledWidth, visibleSize, zoomOf } from "./header-layout";
-import type { Point } from "../../../models/layout";
+import { openOverlay, run } from "@/apis/native/herdr/core-routing";
+import { edgeZone, type Box, type Zone } from "@/ui/regions/header/drop-zone";
+import {
+  find,
+  layoutTree,
+  scaledWidth,
+  visibleSize,
+  zoomOf,
+} from "@/ui/regions/header/header-layout";
+import type { Point } from "@/models/layout";
 import {
   TAB_DRAG__DROP_STILL_TICK_COUNT,
   TAB_DRAG__LEFT_SIDEBAR_DEFAULT_WIDTH_PX,
   TAB_DRAG__MOUNT_POLL_LIMIT,
   TAB_DRAG__POLL_INTERVAL_MS,
-} from "../../../config/system-settings/tab-drag-policy";
-import { TAB_BAR__RIGHT_SIDEBAR_DEFAULT_OPEN_PX } from "../../../config/ui-settings/header/tab-bar";
+} from "@/config/system-settings/tab-drag-policy";
+import { TAB_BAR__RIGHT_SIDEBAR_DEFAULT_OPEN_PX } from "@/config/ui-settings/header/tab-bar";
 
 export const DROP_KEY = `${MOD__HEADER_ID}.drop`;
 

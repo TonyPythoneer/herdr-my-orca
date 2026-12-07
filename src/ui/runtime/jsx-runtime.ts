@@ -1,5 +1,9 @@
 import type { NativeElement } from "gpui-kit";
-import { renderNativeTag, type NativeIntrinsicElements, type NativeTag } from "./html-tags";
+import {
+  renderNativeTag,
+  type NativeIntrinsicElements,
+  type NativeTag,
+} from "@/ui/runtime/html-tags";
 
 export function jsx<Props>(
   component: ((props: Props) => NativeElement) | NativeTag,

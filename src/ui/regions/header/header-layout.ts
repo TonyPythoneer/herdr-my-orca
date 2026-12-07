@@ -1,10 +1,10 @@
 import { layout, settings } from "herdr";
-import type { LayoutNode, WindowState } from "../../../models/layout";
+import type { LayoutNode, WindowState } from "@/models/layout";
 import {
   TAB_BAR__SIDEBAR_TOGGLE_LEFT_FULLSCREEN_PX,
   TAB_BAR__SIDEBAR_TOGGLE_LEFT_MACOS_PX,
   TAB_BAR__SIDEBAR_TOGGLE_LEFT_NON_MACOS_PX,
-} from "../../../config/ui-settings/header/tab-bar";
+} from "@/config/ui-settings/header/tab-bar";
 
 export function layoutTree(): LayoutNode | undefined {
   return layout() as LayoutNode | undefined;

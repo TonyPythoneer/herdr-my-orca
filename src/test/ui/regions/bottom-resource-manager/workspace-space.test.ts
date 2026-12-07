@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import {
   buildWorkspaceSpaceRow,
   openSpaceManager,
-} from "../../../../ui/regions/bottom-resource-manager/workspace-space-row";
-import BottomResourceManager from "../../../../ui/regions/bottom-resource-manager/native-bottom-resource-manager";
+} from "@/ui/regions/bottom-resource-manager/workspace-space-row";
+import BottomResourceManager from "@/ui/regions/bottom-resource-manager/native-bottom-resource-manager";
 import {
   WORKSPACE_SPACE__ROW_ID,
   WORKSPACE_SPACE__CANCEL_DELETE_BUTTON_ID,
@@ -13,20 +13,26 @@ import {
   WORKSPACE_SPACE__REVIEW_DELETE_SELECTED_ID,
   WORKSPACE_SPACE__REVIEW_GROUP_ID_PREFIX,
   WORKSPACE_SPACE__REVIEW_SELECT_ALL_ID,
-} from "../../../../config/definitions/ui-ids/workspace-space-ids";
-import { fakeCx, handler, resetHost, treeOf, world } from "../bottom-status-bar/host";
-import { recordedElement } from "../../../stubs/gpui-recording";
+} from "@/config/definitions/ui-ids/workspace-space-ids";
+import {
+  fakeCx,
+  handler,
+  resetHost,
+  treeOf,
+  world,
+} from "@/test/ui/regions/bottom-status-bar/host";
+import { recordedElement } from "@/test/stubs/gpui-recording";
 
 const input = {
   change: (_event: unknown, _cx: ReturnType<typeof fakeCx>) => {},
   value: "",
 };
 
-vi.mock("../../../stubs/gpui-kit.ts", async () =>
-  (await import("../bottom-status-bar/host")).gpuiKit(),
+vi.mock("@/test/stubs/gpui-kit.ts", async () =>
+  (await import("@/test/ui/regions/bottom-status-bar/host")).gpuiKit(),
 );
-vi.mock("../../../stubs/gpui-base.ts", async () =>
-  (await import("../bottom-status-bar/host")).gpuiBase({
+vi.mock("@/test/stubs/gpui-base.ts", async () =>
+  (await import("@/test/ui/regions/bottom-status-bar/host")).gpuiBase({
     Checkbox: { new: (id: string) => recordedElement("checkbox").id(id) },
     Input: { new: () => recordedElement("input") },
     InputState: {
@@ -40,8 +46,10 @@ vi.mock("../../../stubs/gpui-base.ts", async () =>
     },
   }),
 );
-vi.mock("../../../stubs/herdr.ts", async () => {
-  const api = (await import("../bottom-status-bar/host")).herdr({ agents: () => [] });
+vi.mock("@/test/stubs/herdr.ts", async () => {
+  const api = (await import("@/test/ui/regions/bottom-status-bar/host")).herdr({
+    agents: () => [],
+  });
   return {
     ...api,
     shared: (key: string) =>

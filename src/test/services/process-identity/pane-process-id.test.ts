@@ -6,7 +6,7 @@ const host = vi.hoisted(() => ({
   hcResult: { code: 1, stdout: "", stderr: "" },
   calls: [] as string[][],
 }));
-vi.mock("../../stubs/herdr.ts", () => ({
+vi.mock("@/test/stubs/herdr.ts", () => ({
   terminals: () => host.records,
   hc: async (args: string[]) => {
     host.calls.push(args);
@@ -14,8 +14,8 @@ vi.mock("../../stubs/herdr.ts", () => ({
   },
 }));
 
-import { paneProcessId } from "../../../apis/system/pane-process-id";
-import type { PaneInfo } from "../../stubs/herdr";
+import { paneProcessId } from "@/apis/system/pane-process-id";
+import type { PaneInfo } from "@/test/stubs/herdr";
 
 const pane = { terminal: "term-1", tab: "tab-1" } as PaneInfo;
 const runtimeRecord = (pid: number) => ({

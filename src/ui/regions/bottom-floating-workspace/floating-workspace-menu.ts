@@ -1,9 +1,9 @@
-import { coreModRef } from "../../../config/definitions/core-mod-roles";
+import { coreModRef } from "@/config/definitions/core-mod-roles";
 import type { MouseButtonEvent } from "gpui-kit";
-import { openOverlay } from "../../../apis/native/herdr/core-routing";
-import { MOD__BOTTOM_FLOATING_WORKSPACE_ID } from "../../../config/definitions/mod-ids";
-import * as UI from "../../../config/ui-settings/bottom-floating-workspace-layout";
-import { footerPopoverPosition } from "../bottom-status-bar/footer-popover-placement";
+import { openOverlay } from "@/apis/native/herdr/core-routing";
+import { MOD__BOTTOM_FLOATING_WORKSPACE_ID } from "@/config/definitions/mod-ids";
+import * as UI from "@/config/ui-settings/bottom-floating-workspace-layout";
+import { footerPopoverPosition } from "@/ui/regions/bottom-status-bar/footer-popover-placement";
 
 declare const window: { viewport_size(): { width: number; height: number } };
 

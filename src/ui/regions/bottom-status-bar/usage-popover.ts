@@ -4,16 +4,16 @@ import {
   BOTTOM_STATUS_BAR__USAGE_DISPLAY_KEY,
   BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY,
   BOTTOM_STATUS_BAR__USAGE_VISIBILITY_KEY,
-} from "../../../config/definitions/bottom-status-bar-state";
-import { providerLogoIcon, usageBar } from "./usage-meter";
+} from "@/config/definitions/bottom-status-bar-state";
+import { providerLogoIcon, usageBar } from "@/ui/regions/bottom-status-bar/usage-meter";
 import {
   PRODUCT_ASSET__BOTTOM_BAR_CHEVRON_RIGHT_SVG,
   PRODUCT_ASSET__REFRESH_CW_SVG,
-} from "../../../config/definitions/product-assets";
+} from "@/config/definitions/product-assets";
 import { Button, h_flex, v_flex } from "gpui-base";
 import { div, svg, type NativeElement } from "gpui-kit";
 import { closeOverlay, props, setShared, settings, shared, theme } from "herdr";
-import { openOverlay } from "../../../apis/native/herdr/core-routing";
+import { openOverlay } from "@/apis/native/herdr/core-routing";
 import {
   USAGE_ROSTER__POPOVER_ID,
   USAGE_ROSTER__LIST_ID,
@@ -26,31 +26,34 @@ import {
   USAGE_ROSTER__DISPLAY_LEFT_ID,
   USAGE_ROSTER__DENSITY_DETAILED_ID,
   USAGE_ROSTER__DENSITY_COMPACT_ID,
-} from "../../../config/definitions/ui-ids/usage-roster-ids";
+} from "@/config/definitions/ui-ids/usage-roster-ids";
 import {
   BOTTOM_STATUS_BAR__HEIGHT_PX,
   USAGE_POPOVER__GAP_PX,
   USAGE_POPOVER__MARGIN_PX,
   PROVIDER_LOGO_ICON__SIZE_PX,
-} from "../../../config/ui-settings/bottom-status-bar-layout";
-import { MOD__BOTTOM_STATUS_BAR_ID } from "../../../config/definitions/mod-ids";
-import { PROVIDER_USAGE_DETAIL__WIDTH_PX } from "../../../config/ui-settings/provider-usage-detail-layout";
-import * as RosterUI from "../../../config/ui-settings/usage-roster-layout";
+} from "@/config/ui-settings/bottom-status-bar-layout";
+import { MOD__BOTTOM_STATUS_BAR_ID } from "@/config/definitions/mod-ids";
+import { PROVIDER_USAGE_DETAIL__WIDTH_PX } from "@/config/ui-settings/provider-usage-detail-layout";
+import * as RosterUI from "@/config/ui-settings/usage-roster-layout";
 import {
   USAGE__PROVIDER_AGENT_KEYS,
   USAGE__AGENT_SWITCH_POLL_INTERVAL_MS,
-} from "../../../config/system-settings/usage-policy";
-import { isAgentEnabled } from "../../../stores/agent/switches";
-import { openAgentSettings } from "./open-agent-settings";
-import { ResetCountdownClock } from "./reset-countdown-clock";
-import { formatResetDuration } from "../../../models/usage";
-import { usageBucketDetail, usageProviderLabel } from "../../../services/usage/usage-sources";
-import type { UsageBucket, UsageReading, UsageRowState } from "../../../stores/usage/usage";
-import type { Cx } from "../../../apis/native/herdr/follow-terminal";
-import { themeColor } from "../../runtime/theme-color";
-import { USAGE_LINE_COPY } from "./usage-line-states";
-import { USAGE_ROSTER_COPY as copy } from "./usage-roster-copy";
-import { providerUsageDetail, providerUsagePanel } from "./provider-usage-detail";
+} from "@/config/system-settings/usage-policy";
+import { isAgentEnabled } from "@/stores/agent/switches";
+import { openAgentSettings } from "@/ui/regions/bottom-status-bar/open-agent-settings";
+import { ResetCountdownClock } from "@/ui/regions/bottom-status-bar/reset-countdown-clock";
+import { formatResetDuration } from "@/models/usage";
+import { usageBucketDetail, usageProviderLabel } from "@/services/usage/usage-sources";
+import type { UsageBucket, UsageReading, UsageRowState } from "@/stores/usage/usage";
+import type { Cx } from "@/apis/native/herdr/follow-terminal";
+import { themeColor } from "@/ui/runtime/theme-color";
+import { USAGE_LINE_COPY } from "@/ui/regions/bottom-status-bar/usage-line-states";
+import { USAGE_ROSTER_COPY as copy } from "@/ui/regions/bottom-status-bar/usage-roster-copy";
+import {
+  providerUsageDetail,
+  providerUsagePanel,
+} from "@/ui/regions/bottom-status-bar/provider-usage-detail";
 
 const SIGNED_OUT =
   /not signed in|not logged in|logged out|authentication required|sign in required|log in required|please sign in|please log in|please reauthenticate/i;

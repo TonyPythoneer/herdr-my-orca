@@ -1,12 +1,12 @@
-import { APP_PREFIX } from "../../../config/definitions/app";
+import { APP_PREFIX } from "@/config/definitions/app";
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { ExecResult } from "../../stubs/herdr";
-import { commitAndPush } from "../../../services/source-control/commit-push";
+import type { ExecResult } from "@/test/stubs/herdr";
+import { commitAndPush } from "@/services/source-control/commit-push";
 
 test("failed push reports the successful commit and allows push-only retry", async () => {
   const temp = mkdtempSync(join(tmpdir(), `${APP_PREFIX}-commit-`));

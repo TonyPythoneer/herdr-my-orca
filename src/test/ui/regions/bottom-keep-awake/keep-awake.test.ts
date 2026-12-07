@@ -1,27 +1,27 @@
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";
-import type { Context } from "../../../stubs/gpui-kit";
+import type { Context } from "@/test/stubs/gpui-kit";
 import assert from "node:assert/strict";
-import { recordedElement } from "../../../stubs/gpui-recording";
-import BottomKeepAwake from "../../../../ui/regions/bottom-keep-awake/native-bottom-keep-awake";
+import { recordedElement } from "@/test/stubs/gpui-recording";
+import BottomKeepAwake from "@/ui/regions/bottom-keep-awake/native-bottom-keep-awake";
 import {
   KEEP_AWAKE__MODE_REQUEST_KEY,
   KEEP_AWAKE__STATUS_KEY,
-} from "../../../../services/workspace/keep-awake";
+} from "@/services/workspace/keep-awake";
 import {
   BOTTOM_KEEP_AWAKE__SEGMENT_ID,
   BOTTOM_KEEP_AWAKE__TOOLTIP_ID,
-} from "../../../../config/definitions/ui-ids/bottom-keep-awake-ids";
-import { agentConfigRuntime } from "../../../support/agent-config-runtime";
-import { handler, resetHost, treeOf, world } from "../bottom-status-bar/host";
+} from "@/config/definitions/ui-ids/bottom-keep-awake-ids";
+import { agentConfigRuntime } from "@/test/support/agent-config-runtime";
+import { handler, resetHost, treeOf, world } from "@/test/ui/regions/bottom-status-bar/host";
 
-vi.mock("../../../stubs/gpui-kit.ts", async () =>
-  (await import("../bottom-status-bar/host")).gpuiKit(),
+vi.mock("@/test/stubs/gpui-kit.ts", async () =>
+  (await import("@/test/ui/regions/bottom-status-bar/host")).gpuiKit(),
 );
-vi.mock("../../../stubs/gpui-base.ts", async () =>
-  (await import("../bottom-status-bar/host")).gpuiBase(),
+vi.mock("@/test/stubs/gpui-base.ts", async () =>
+  (await import("@/test/ui/regions/bottom-status-bar/host")).gpuiBase(),
 );
-vi.mock("../../../stubs/herdr.ts", async () => {
-  const { herdr, world } = await import("../bottom-status-bar/host");
+vi.mock("@/test/stubs/herdr.ts", async () => {
+  const { herdr, world } = await import("@/test/ui/regions/bottom-status-bar/host");
   return herdr({
     writeTextFile: (path: string, text: string) => {
       world.runs.push(["writeTextFile", { path, text }]);

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "vite-plus/test";
-import { createNewTabMenuModelSelection } from "../../../../ui/overlays/new-tab-menu/new-tab-menu-model-selection";
+import { createNewTabMenuModelSelection } from "@/ui/overlays/new-tab-menu/new-tab-menu-model-selection";
 
 type Exec = (command: string, args?: string[]) => Promise<{ code: number; stdout?: string }>;
 const globals = globalThis as typeof globalThis & { __herdrExec?: Exec };

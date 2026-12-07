@@ -1,9 +1,9 @@
-import { diffLines, untrackedPreview } from "../../../models/source-control/diff-rows";
+import { diffLines, untrackedPreview } from "@/models/source-control/diff-rows";
 import {
   GIT_DIFF__BATCH_BYTES,
   GIT_DIFF__BATCH_PATHS_COUNT,
   GIT_DIFF__MAX_LINES_COUNT,
-} from "../../../config/system-settings/git-diff";
+} from "@/config/system-settings/git-diff";
 
 const READ = [
   "--no-optional-locks",

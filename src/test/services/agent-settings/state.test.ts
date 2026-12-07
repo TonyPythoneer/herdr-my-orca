@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { AGENT_DEFINITIONS, AGENT_KEYS } from "../../../config/definitions/agent-catalog";
+import { AGENT_DEFINITIONS, AGENT_KEYS } from "@/config/definitions/agent-catalog";
 import {
   argsEditable,
   argsFromText,
@@ -23,7 +23,7 @@ import {
   type RunDraft,
   type RunRead,
   type RunWrite,
-} from "../../../stores/agent/state";
+} from "@/stores/agent/state";
 
 function configOf(result: ManagerParse): ManagerConfig {
   assert.ok(!("error" in result));

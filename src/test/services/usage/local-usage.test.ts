@@ -1,16 +1,12 @@
-import { APP_NAME } from "../../../config/definitions/app";
+import { APP_NAME } from "@/config/definitions/app";
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { execFile, execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import {
-  formatTokens,
-  parseClaudeStatusLine,
-  checkLocalUsage,
-} from "../../../apis/agents/local-usage";
-import type { ExecFn, ExecResult, UsageReading } from "../../../stores/usage/usage";
+import { formatTokens, parseClaudeStatusLine, checkLocalUsage } from "@/apis/agents/local-usage";
+import type { ExecFn, ExecResult, UsageReading } from "@/stores/usage/usage";
 
 const future = () => Math.floor(Date.now() / 1000) + 3600;
 
@@ -416,8 +412,7 @@ test("a check that throws or prints broken JSON reads as nothing signed in", asy
 });
 
 test("Codex uses account usage and verifies the account again before redeeming a reset", async () => {
-  const { readCodexResetOffer, redeemCodexResetCredit } =
-    await import("../../../apis/agents/codex-usage");
+  const { readCodexResetOffer, redeemCodexResetCredit } = await import("@/apis/agents/codex-usage");
   const root = mkdtempSync(join(tmpdir(), "herdr-codex-"));
   try {
     mkdirSync(join(root, "codex"));

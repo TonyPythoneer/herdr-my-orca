@@ -1,10 +1,10 @@
-import { APP_PREFIX } from "../../../../config/definitions/app";
+import { APP_PREFIX } from "@/config/definitions/app";
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import NewTabMenu from "../../../../ui/overlays/new-tab-menu/native-new-tab-menu";
-import type { AgentRow } from "../../../../ui/overlays/new-tab-menu/rows";
-import { AGENT_KEYS } from "../../../../config/definitions/agent-catalog";
-import { NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT } from "../../../../config/ui-settings/new-tab-menu";
+import NewTabMenu from "@/ui/overlays/new-tab-menu/native-new-tab-menu";
+import type { AgentRow } from "@/ui/overlays/new-tab-menu/rows";
+import { AGENT_KEYS } from "@/config/definitions/agent-catalog";
+import { NEW_TAB_MENU__AGENT_FULL_VISIBLE_COUNT } from "@/config/ui-settings/new-tab-menu";
 
 type Job = (cx: unknown) => unknown;
 type TestHost = typeof globalThis & {
@@ -17,7 +17,7 @@ type TestHost = typeof globalThis & {
 const globals = globalThis as TestHost;
 
 const host = vi.hoisted(() => ({ known: [] as AgentRow[] }));
-vi.mock("../../../stubs/herdr.ts", async (importOriginal) => ({
+vi.mock("@/test/stubs/herdr.ts", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   knownAgents: async () => host.known,
   keys: () => [],

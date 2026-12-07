@@ -1,24 +1,31 @@
 import {
   PRODUCT_ASSET_PREFIX__ASSETS,
   PRODUCT_ASSET_PREFIX__RIGHT_SIDEBAR_HEADER,
-} from "../../../config/definitions/product-assets";
-import { isGitWorkTree } from "../../../apis/system/git/repository-check";
-import { RIGHT_SIDEBAR_HEADER__SHARED_ASSET_PATHS } from "../../../config/definitions/right-sidebar-header-assets";
-import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands";
-import { RIGHT_SIDEBAR__VIEW_SWITCHER_ID } from "../../../config/definitions/ui-ids/right-sidebar-ids";
-import { RIGHT_SIDEBAR_HEADER__PANEL_TOGGLE_BUTTON_ID_PREFIX } from "../../../config/definitions/ui-ids/right-sidebar-header-ids";
-import { LAYOUT__RIGHT_SIDEBAR_CONTENT_ID } from "../../../config/definitions/layout-ids";
+} from "@/config/definitions/product-assets";
+import { isGitWorkTree } from "@/apis/system/git/repository-check";
+import { RIGHT_SIDEBAR_HEADER__SHARED_ASSET_PATHS } from "@/config/definitions/right-sidebar-header-assets";
+import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
+import { RIGHT_SIDEBAR__VIEW_SWITCHER_ID } from "@/config/definitions/ui-ids/right-sidebar-ids";
+import { RIGHT_SIDEBAR_HEADER__PANEL_TOGGLE_BUTTON_ID_PREFIX } from "@/config/definitions/ui-ids/right-sidebar-header-ids";
+import { LAYOUT__RIGHT_SIDEBAR_CONTENT_ID } from "@/config/definitions/layout-ids";
 import { div, svg, type AsyncContext, type Color, type NativeElement } from "gpui-kit";
 import { Button, h_flex } from "gpui-base";
 import { theme, layout, panes, spaces, focused, type SpaceInfo } from "herdr";
-import { run, nextCommand } from "../../../apis/native/herdr/core-routing";
-import { visibleTools, defaultVisibleTool } from "./right-sidebar-tool-gating";
-import { layoutChildForView, viewCommands, viewForLayoutChild } from "./right-sidebar-tool-views";
-import { RIGHT_SIDEBAR_HEADER__GIT_REPOSITORY_CHECK_TTL_MS } from "../../../config/system-settings/right-sidebar-header-policy";
+import { run, nextCommand } from "@/apis/native/herdr/core-routing";
+import {
+  visibleTools,
+  defaultVisibleTool,
+} from "@/ui/regions/right-sidebar/right-sidebar-tool-gating";
+import {
+  layoutChildForView,
+  viewCommands,
+  viewForLayoutChild,
+} from "@/ui/regions/right-sidebar/right-sidebar-tool-views";
+import { RIGHT_SIDEBAR_HEADER__GIT_REPOSITORY_CHECK_TTL_MS } from "@/config/system-settings/right-sidebar-header-policy";
 import {
   RIGHT_SIDEBAR_HEADER__ACTIVE_TINT_OPACITY,
   RIGHT_SIDEBAR_HEADER__HOVER_TINT_OPACITY,
-} from "../../../config/ui-settings/right-sidebar-header-layout";
+} from "@/config/ui-settings/right-sidebar-header-layout";
 
 type LayoutNode = { id?: string; active?: string; children?: LayoutNode[] };
 type Focus = ReturnType<typeof focused>;

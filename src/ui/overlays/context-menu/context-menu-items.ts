@@ -1,26 +1,26 @@
 import type { PaneInfo, SpaceInfo, TabInfo } from "herdr";
-import type { MenuProps, MenuTarget, Row } from "../../../services/tabs/context-menu-types";
+import type { MenuProps, MenuTarget, Row } from "@/services/tabs/context-menu-types";
 import {
   CONTEXT_MENU__COMMAND_ID,
   CONTEXT_MENU__ACTION_LABEL,
   CONTEXT_MENU__SUBMENU_KIND,
   CONTEXT_MENU__TARGET_KIND,
-} from "../../../config/ui-settings/context-menu";
-import type { GitKind } from "../../../models/source-control/checkout-kind";
-import { closeSideTabs } from "../../../services/tabs/close-sides";
-import { closeRows } from "../../../services/tabs/close-space";
+} from "@/config/ui-settings/context-menu";
+import type { GitKind } from "@/models/source-control/checkout-kind";
+import { closeSideTabs } from "@/services/tabs/close-sides";
+import { closeRows } from "@/services/tabs/close-space";
 import {
   groupMenuFacts,
   workspaceArgs,
   workspaceIsOpen,
-} from "../../regions/left-sidebar/workspace-context-menu-actions";
-import { tabMenuFacts, unpinnedTabs } from "../../../services/tabs/tab-context-menu-actions";
-import { worktreeFacts } from "../../../services/worktrees/worktree-context-menu";
+} from "@/ui/regions/left-sidebar/workspace-context-menu-actions";
+import { tabMenuFacts, unpinnedTabs } from "@/services/tabs/tab-context-menu-actions";
+import { worktreeFacts } from "@/services/worktrees/worktree-context-menu";
 import {
   paneMenuFacts,
   type MenuTerminal,
-} from "../../../apis/native/herdr/terminal-context-menu-actions";
-import { moveTabRows, worktreeRows } from "./context-menu";
+} from "@/apis/native/herdr/terminal-context-menu-actions";
+import { moveTabRows, worktreeRows } from "@/ui/overlays/context-menu/context-menu";
 
 function terminalRow(label: string, command: string, term: MenuTerminal, tg: MenuTarget): Row {
   return [label, command, { terminal: term.address, pane: tg.pane }];

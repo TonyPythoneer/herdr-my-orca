@@ -17,15 +17,9 @@ import {
   PRODUCT_ASSET__X_CONTEXT_MENU_SVG,
   PRODUCT_ASSET__SEARCH_RIGHT_SIDEBAR_AGENTS_SVG,
   PRODUCT_ASSET__SLIDERS_HORIZONTAL_SVG,
-} from "../../../config/definitions/product-assets";
-import {
-  MOD__WORKSPACE_SETTINGS_ID,
-  MOD__SIDEBAR_PROJECTS_ID,
-} from "../../../config/definitions/mod-ids";
-import {
-  KEYBOARD__ENTER_KEY,
-  KEYBOARD__ESCAPE_KEY,
-} from "../../../config/system-settings/keyboard";
+} from "@/config/definitions/product-assets";
+import { MOD__WORKSPACE_SETTINGS_ID, MOD__SIDEBAR_PROJECTS_ID } from "@/config/definitions/mod-ids";
+import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "@/config/system-settings/keyboard";
 import {
   WORKSPACE_OPTIONS__OPTION_ID_PREFIX,
   WORKSPACE_SETTINGS__ADD_PROJECT_BUTTON_ID,
@@ -58,8 +52,8 @@ import {
   WORKSPACE_SETTINGS__TOGGLE_ACTIVITY_BUTTON_ID,
   WORKSPACE_SETTINGS__TOGGLE_PROJECTS_SECTION_BUTTON_ID,
   WORKSPACE_SETTINGS__TOGGLE_ALL_PROJECTS_BUTTON_ID,
-} from "../../../config/definitions/ui-ids/workspace-settings-ids";
-import { LEFT_SIDEBAR__SEARCH_WORKTREES_TRIGGER_ID } from "../../../config/definitions/ui-ids/left-sidebar-ids";
+} from "@/config/definitions/ui-ids/workspace-settings-ids";
+import { LEFT_SIDEBAR__SEARCH_WORKTREES_TRIGGER_ID } from "@/config/definitions/ui-ids/left-sidebar-ids";
 import {
   WORKSPACE_SETTINGS__BADGE_HORIZONTAL_PADDING_PX,
   WORKSPACE_SETTINGS__BADGE_LINE_HEIGHT_PX,
@@ -138,7 +132,7 @@ import {
   WORKSPACE_SETTINGS__ADD_PROJECT_MENU_PADDING_PX,
   WORKSPACE_SETTINGS__ADD_PROJECT_MENU_WIDTH_PX,
   WORKSPACE_SETTINGS__ADD_PROJECT_TEXT_SIZE_PX,
-} from "../../../config/ui-settings/workspace-settings-layout";
+} from "@/config/ui-settings/workspace-settings-layout";
 import {
   div,
   svg,
@@ -162,12 +156,12 @@ import {
   pickFolder,
   setShared,
 } from "herdr";
-import { run, openOverlay } from "../../../apis/native/herdr/core-routing";
-import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands";
-import { IconButton } from "../../components/icon-button";
-import { themeColor } from "../../runtime/theme-color";
-import { projectFolderReviewView } from "./project-folder-review-view";
-import { SIDEBAR_ANIMATION__CONTENT_TRANSLATE_X_PX } from "../../../config/ui-settings/sidebar-animation";
+import { run, openOverlay } from "@/apis/native/herdr/core-routing";
+import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
+import { IconButton } from "@/ui/components/icon-button";
+import { themeColor } from "@/ui/runtime/theme-color";
+import { projectFolderReviewView } from "@/ui/pages/workspace-settings/project-folder-review-view";
+import { SIDEBAR_ANIMATION__CONTENT_TRANSLATE_X_PX } from "@/config/ui-settings/sidebar-animation";
 import {
   SIDEBAR_PROJECTS_ALL_COLLAPSED_KEY as PROJECTS_ALL_COLLAPSED_KEY,
   SIDEBAR_PROJECTS_ACTIVITY_KEY,
@@ -189,11 +183,11 @@ import {
   type ProjectFolderScan,
   type OptionKey,
   type Options,
-} from "../../../stores/workspace/options";
+} from "@/stores/workspace/options";
 import {
   initializeSharedProjectCatalog,
   registerUserProjects,
-} from "../../../stores/workspace/project-catalog";
+} from "@/stores/workspace/project-catalog";
 
 type NavTheme = {
   surface: Color;

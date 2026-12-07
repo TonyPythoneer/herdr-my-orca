@@ -10,7 +10,7 @@ import {
   shared,
   writeTextFile,
 } from "herdr";
-import { nextCommand } from "../../../apis/native/herdr/core-routing";
+import { nextCommand } from "@/apis/native/herdr/core-routing";
 import {
   RESET_SCRIPT,
   SHARED as TASK_KEYS,
@@ -26,13 +26,13 @@ import {
   type ResetSnapshot,
   type Task,
   type TaskConfig,
-} from "../../../services/tasks/tasks";
+} from "@/services/tasks/tasks";
 import {
   BOTTOM_NAVIGATION__USAGE_CHECK_TIMEOUT_MS,
   BOTTOM_NAVIGATION__TICK_INTERVAL_MS,
-} from "../../../config/system-settings/bottom-navigation-policy";
-import { TASKS_FILE } from "../../../config/definitions/tasks-storage";
-import { TASK__USAGE_RESET_CHECK_MAX_AGE_MS } from "../../../config/system-settings/task-policy";
+} from "@/config/system-settings/bottom-navigation-policy";
+import { TASKS_FILE } from "@/config/definitions/tasks-storage";
+import { TASK__USAGE_RESET_CHECK_MAX_AGE_MS } from "@/config/system-settings/task-policy";
 
 const FILE = `${appHome()}/${TASKS_FILE}`;
 const SHELL = "sh";

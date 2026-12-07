@@ -1,5 +1,5 @@
 import type { Color } from "gpui-kit";
-import { themeColor } from "../../../runtime/theme-color";
+import { themeColor } from "@/ui/runtime/theme-color";
 
 export function fade(color: Color, factor: number): Color {
   const alpha = color.length === 9 ? parseInt(color.slice(7), 16) : 255;

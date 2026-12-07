@@ -1,13 +1,13 @@
-import { APP_PREFIX } from "../../../config/definitions/app";
+import { APP_PREFIX } from "@/config/definitions/app";
 import assert from "node:assert/strict";
-import { TASKS_FILE } from "../../../config/definitions/tasks-storage";
+import { TASKS_FILE } from "@/config/definitions/tasks-storage";
 import { beforeEach, test, vi } from "vite-plus/test";
 import {
   TASK__CLAUDE_PING_ARGV,
   TASK__NEW_TASK_NAME,
   TASK__NEW_TASK_TIME_OF_DAY,
   TASK__WRITE_ATTEMPT_COUNT,
-} from "../../../config/system-settings/task-policy";
+} from "@/config/system-settings/task-policy";
 import {
   CHANGED_WHILE_EDITING,
   CHANGED_WHILE_SAVING,
@@ -23,7 +23,7 @@ import {
   serializeTasks,
   toggleTask,
   type TaskConfig,
-} from "../../../services/tasks/tasks";
+} from "@/services/tasks/tasks";
 
 const env = vi.hoisted(() => ({
   shared: new Map<string, unknown>(),
@@ -34,7 +34,7 @@ const env = vi.hoisted(() => ({
   beforeWrite: undefined as undefined | ((path: string) => void),
 }));
 
-vi.mock("../../stubs/herdr.ts", () => ({
+vi.mock("@/test/stubs/herdr.ts", () => ({
   appHome: () => "/home",
   readTextFile: async (path: string) => {
     const text = env.files.get(path);

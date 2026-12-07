@@ -4,18 +4,18 @@ import {
   PRODUCT_ASSET__WIN_MAX_SVG,
   PRODUCT_ASSET__WIN_MIN_SVG,
   PRODUCT_ASSET__WIN_RESTORE_SVG,
-} from "../../../config/definitions/product-assets";
-import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands";
-import { KEYBOARD__ESCAPE_KEY } from "../../../config/system-settings/keyboard";
+} from "@/config/definitions/product-assets";
+import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
+import { KEYBOARD__ESCAPE_KEY } from "@/config/system-settings/keyboard";
 import {
   HEADER__SETTINGS_MINIMIZE_WINDOW_BUTTON_ID,
   HEADER__SETTINGS_MAXIMIZE_WINDOW_BUTTON_ID,
   HEADER__SETTINGS_CLOSE_WINDOW_BUTTON_ID,
   HEADER__TAB_DRAG_DROP_TARGET_ID_PREFIX,
-} from "../../../config/definitions/ui-ids/header-ids";
-import { LEFT_SIDEBAR__WIDTH_TRANSITION_DRIVER_ID } from "../../../config/definitions/ui-ids/left-sidebar-ids";
-import { RIGHT_SIDEBAR__WIDTH_TRANSITION_DRIVER_ID } from "../../../config/definitions/ui-ids/right-sidebar-ids";
-import { AGENT_SETTINGS__EXIT_AGENT_SETTINGS_BUTTON_ID } from "../../../config/definitions/ui-ids/agent-settings-ids";
+} from "@/config/definitions/ui-ids/header-ids";
+import { LEFT_SIDEBAR__WIDTH_TRANSITION_DRIVER_ID } from "@/config/definitions/ui-ids/left-sidebar-ids";
+import { RIGHT_SIDEBAR__WIDTH_TRANSITION_DRIVER_ID } from "@/config/definitions/ui-ids/right-sidebar-ids";
+import { AGENT_SETTINGS__EXIT_AGENT_SETTINGS_BUTTON_ID } from "@/config/definitions/ui-ids/agent-settings-ids";
 import {
   LAYOUT__AGENT_SETTINGS_PAGE_ID,
   LAYOUT__HEADER_TAB_BAR_ID,
@@ -25,7 +25,7 @@ import {
   LAYOUT__RIGHT_SIDEBAR_ID,
   LAYOUT__TERMINAL_PAGE_ID,
   LAYOUT__WELCOME_PAGE_ID,
-} from "../../../config/definitions/layout-ids";
+} from "@/config/definitions/layout-ids";
 import {
   div,
   svg,
@@ -52,26 +52,26 @@ import {
   type SpaceInfo,
   type TabInfo,
 } from "herdr";
-import { run } from "../../../apis/native/herdr/core-routing";
-import { selectTabPanes } from "../../../services/tabs/tab-panes";
-import { edgeZone, type Box, type Zone } from "./drop-zone";
+import { run } from "@/apis/native/herdr/core-routing";
+import { selectTabPanes } from "@/services/tabs/tab-panes";
+import { edgeZone, type Box, type Zone } from "@/ui/regions/header/drop-zone";
 import {
   planRightSidebarRestore,
   storedRightSidebarTools,
-} from "../../../ui/regions/right-sidebar/right-sidebar-restore";
-import { viewForLayoutChild } from "../right-sidebar/right-sidebar-tool-views";
+} from "@/ui/regions/right-sidebar/right-sidebar-restore";
+import { viewForLayoutChild } from "@/ui/regions/right-sidebar/right-sidebar-tool-views";
 import {
   paneForLabel,
   tabLabel,
   unofficialAppOf,
   type TabLabelSource,
-} from "../../../services/tabs/tab-label";
-import { insertionSide, reorderedTabPosition } from "./tab-reorder";
-import { listenForHeaderCommands } from "./header-commands";
+} from "@/services/tabs/tab-label";
+import { insertionSide, reorderedTabPosition } from "@/ui/regions/header/tab-reorder";
+import { listenForHeaderCommands } from "@/ui/regions/header/header-commands";
 import {
   SidebarVisibilityController,
   type SidebarVisibilityEnv,
-} from "../../../services/workspace/sidebar-visibility-controller";
+} from "@/services/workspace/sidebar-visibility-controller";
 import {
   isCollapsed,
   settingsHoldPx,
@@ -79,17 +79,21 @@ import {
   settingsReturnPage,
   settingsSidebarPlan,
   type SidebarPlan,
-} from "../../pages/agent-settings/agent-settings-route";
-import { addEndControls, addSidebarToggle, addTabTrack } from "./header-controls";
-import { find, layoutTree, scaledWidth, toggleLeft, visibleSize, zoomOf } from "./header-layout";
-import { renderCloseDialog, type DialogView } from "./close-dialog";
-import { seedWindowState } from "../../../stores/workspace/window-state";
-import { migrateLayoutClickState } from "../../../services/workspace/layout-click-state-migration";
-import { requestTabClose } from "../../../services/tabs/close-request";
+} from "@/ui/pages/agent-settings/agent-settings-route";
+import { addEndControls, addSidebarToggle, addTabTrack } from "@/ui/regions/header/header-controls";
 import {
-  unofficialByTerminal,
-  type UnofficialApp,
-} from "../../../config/definitions/unofficial-apps";
+  find,
+  layoutTree,
+  scaledWidth,
+  toggleLeft,
+  visibleSize,
+  zoomOf,
+} from "@/ui/regions/header/header-layout";
+import { renderCloseDialog, type DialogView } from "@/ui/regions/header/close-dialog";
+import { seedWindowState } from "@/stores/workspace/window-state";
+import { migrateLayoutClickState } from "@/services/workspace/layout-click-state-migration";
+import { requestTabClose } from "@/services/tabs/close-request";
+import { unofficialByTerminal, type UnofficialApp } from "@/config/definitions/unofficial-apps";
 import {
   clampTabBarScroll,
   revealTabBarSlot,
@@ -98,8 +102,8 @@ import {
   tabBarContentWidth,
   tabBarOffset,
   tabBarScrollTarget,
-} from "./tab-bar-scroll";
-import { headerTheme } from "./theme";
+} from "@/ui/regions/header/tab-bar-scroll";
+import { headerTheme } from "@/ui/regions/header/theme";
 import {
   dragRecord,
   dropHalf,
@@ -111,9 +115,9 @@ import {
   unsplitPaneToTab,
   DROP_KEY,
   type DropRecord,
-} from "./tab-drop";
-import type { HeaderTheme, TabBarFrame, TabGeometry } from "./types";
-import type { Flag, HeaderProps, LayoutNode, Point, WindowState } from "../../../models/layout";
+} from "@/ui/regions/header/tab-drop";
+import type { HeaderTheme, TabBarFrame, TabGeometry } from "@/ui/regions/header/types";
+import type { Flag, HeaderProps, LayoutNode, Point, WindowState } from "@/models/layout";
 import {
   TAB_BAR__SLIDE_MS,
   TAB_BAR__HEIGHT_PX,
@@ -141,14 +145,10 @@ import {
   TAB_BAR__NEW_SPLIT_LABEL_RADIUS_PX,
   TAB_BAR__NEW_SPLIT_LABEL_TEXT_SIZE_PX,
   TAB_BAR__TRAFFIC_LIGHT_RESERVED_WIDTH_PX,
-} from "../../../config/ui-settings/header/tab-bar";
-import { SIDEBAR_ANIMATION__DURATION_MS } from "../../../config/ui-settings/sidebar-animation";
-import {
-  settingsFrom,
-  settingsStabilized,
-  sidebarPlan,
-} from "../../../services/workspace/sidebar-plan";
-import { MOD__HEADER_ID } from "../../../config/definitions/mod-ids";
+} from "@/config/ui-settings/header/tab-bar";
+import { SIDEBAR_ANIMATION__DURATION_MS } from "@/config/ui-settings/sidebar-animation";
+import { settingsFrom, settingsStabilized, sidebarPlan } from "@/services/workspace/sidebar-plan";
+import { MOD__HEADER_ID } from "@/config/definitions/mod-ids";
 
 type SidebarVisibilityControllers = {
   sidebar: SidebarVisibilityController;

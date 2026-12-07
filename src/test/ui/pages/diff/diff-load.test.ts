@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { test, vi } from "vite-plus/test";
-import type { AsyncContext } from "../../../stubs/gpui-kit";
-import Diff from "../../../../ui/pages/diff/native-diff";
-import { fake } from "../../../support/agent-config-test-host";
+import type { AsyncContext } from "@/test/stubs/gpui-kit";
+import Diff from "@/ui/pages/diff/native-diff";
+import { fake } from "@/test/support/agent-config-test-host";
 
 const pending = vi.hoisted((): ((rows: string[]) => void)[] => []);
 
-vi.mock("../../../../apis/system/git/diff-data.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../../../apis/system/git/diff-data")>()),
+vi.mock("@/apis/system/git/diff-data.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/apis/system/git/diff-data")>()),
   loadDiff: () => new Promise<string[]>((resolve) => pending.push(resolve)),
 }));
 

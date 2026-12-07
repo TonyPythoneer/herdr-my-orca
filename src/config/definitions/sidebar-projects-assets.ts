@@ -17,7 +17,7 @@ import {
   PRODUCT_ASSET__GIT_BRANCH_HEADER_SVG,
   PRODUCT_ASSET__PLUS_FLOAT_WORKSPACE_SVG,
   PRODUCT_ASSET__SQUARE_PEN_SIDEBAR_PROJECTS_SVG,
-} from "./product-assets";
+} from "@/config/definitions/product-assets";
 export const SIDEBAR_PROJECTS__SHARED_ASSET_PATHS: Readonly<Record<string, string>> = Object.freeze(
   {
     [PRODUCT_ASSET_SOURCE__SIDEBAR_PROJECTS__BELL_SVG]: PRODUCT_ASSET__BELL_CONTEXT_MENU_SVG,

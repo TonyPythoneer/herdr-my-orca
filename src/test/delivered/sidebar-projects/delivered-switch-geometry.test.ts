@@ -1,16 +1,16 @@
-import { APP_PREFIX } from "../../../config/definitions/app";
+import { APP_PREFIX } from "@/config/definitions/app";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
   TOGGLE_SWITCH__HEIGHT_PX,
   TOGGLE_SWITCH__WIDTH_PX,
-} from "../../../config/ui-settings/primitives/toggle-switch-geometry";
+} from "@/config/ui-settings/primitives/toggle-switch-geometry";
 import {
   AGENT_LIST_ITEM__LOGO_BUTTON_SIZE_PX,
   ENABLE_SWITCH__TOP_OFFSET_PX,
   SIDEBAR__WIDTH_PX,
-} from "../../../config/ui-settings/agent-settings/sidebar";
+} from "@/config/ui-settings/agent-settings/sidebar";
 
 const mod = new URL(`../../../../dist/mods/${APP_PREFIX}/`, import.meta.url);
 const delivered = readFileSync(new URL("main.js", mod), "utf8");

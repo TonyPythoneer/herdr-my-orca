@@ -1,6 +1,6 @@
 import { div, image, svg, type Color, type NativeElement } from "gpui-kit";
-import { themeColor } from "../runtime/theme-color";
-import { AGENT_SETTINGS__ICON_BORDER_RADIUS_PX } from "../../config/ui-settings/agent-settings/agent-settings-parts-layout";
+import { themeColor } from "@/ui/runtime/theme-color";
+import { AGENT_SETTINGS__ICON_BORDER_RADIUS_PX } from "@/config/ui-settings/agent-settings/agent-settings-parts-layout";
 
 export type LogoRecord = { icon?: string | null; tint?: boolean; name?: string };
 export type LogoTheme = { muted: Color; raised: Color };
