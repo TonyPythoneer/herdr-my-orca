@@ -163,6 +163,7 @@ type TrackedSelection = {
   runtimeInstanceId: number;
   sourceId: string;
   occurrence: number;
+  viewRoot: boolean;
   target?: NodeBounds;
   root?: NodeBounds;
 };
@@ -173,6 +174,7 @@ let selectedNeedsBounds = false;
 let currentRender: number | undefined;
 let seenBuilders = new WeakMap<object, string>();
 let selectedTriggerOwner: object | undefined;
+let pendingRootOutline: object | undefined;
 
 function trackSelectionBounds(part: "target" | "root", tracked: TrackedSelection) {
   return (event: MouseMoveEvent): void => {
@@ -209,20 +211,21 @@ function trackSelectedBuilder(
     tracked.occurrence !== occurrence
   )
     return occurrence;
-  if (!debugComponentTree.isPicking())
-    outlineSelectedBuilder(builder, kind, tracked.runtimeInstanceId);
+  if (!debugComponentTree.isPicking()) outlineSelectedBuilder(builder, kind, tracked);
   return occurrence;
 }
 
-function outlineSelectedBuilder(builder: object, kind: string, runtimeInstanceId: number): void {
+function outlineSelectedBuilder(builder: object, kind: string, tracked: TrackedSelection): void {
   if (kind === "HoverCard" || kind === "Popover") {
     selectedTriggerOwner = builder;
     return;
   }
   const attach: unknown = Reflect.get(builder, "child");
   if (typeof attach === "function" && kind !== "svg" && kind !== "image" && kind !== "path") {
+    const runtimeInstanceId = tracked.runtimeInstanceId;
     if (highlightedView === runtimeInstanceId) setOnlyHighlight(runtimeInstanceId, undefined);
-    Reflect.apply(attach, builder, [selectionOutline()]);
+    if (tracked.viewRoot) pendingRootOutline = builder;
+    else Reflect.apply(attach, builder, [selectionOutline()]);
     return;
   }
   selectedNeedsBounds = true;
@@ -230,7 +233,16 @@ function outlineSelectedBuilder(builder: object, kind: string, runtimeInstanceId
 }
 
 const capturedOccurrences = new Map<number, Map<number, number>>();
+const capturedNodeCounts = new Map<number, number>();
 let renderNodeOccurrences = new Map<number, number>();
+
+function attachRootOutline(output: unknown): void {
+  const builder = pendingRootOutline;
+  pendingRootOutline = undefined;
+  if (!builder || builder !== output) return;
+  const attach: unknown = Reflect.get(builder, "child");
+  if (typeof attach === "function") Reflect.apply(attach, builder, [selectionOutline()]);
+}
 
 function beginRender(runtimeInstanceId: number): void {
   currentRender = runtimeInstanceId;
@@ -239,6 +251,7 @@ function beginRender(runtimeInstanceId: number): void {
   seenBuilders = new WeakMap();
   selectedTriggerOwner = undefined;
   selectedNeedsBounds = false;
+  pendingRootOutline = undefined;
 }
 
 function endRender(runtimeInstanceId: number): void {
@@ -246,6 +259,7 @@ function endRender(runtimeInstanceId: number): void {
   capturingRenders.delete(runtimeInstanceId);
   currentRender = undefined;
   selectedTriggerOwner = undefined;
+  pendingRootOutline = undefined;
 }
 
 function retryInterruptedViews(runtimeInstanceId: number): void {
@@ -405,6 +419,7 @@ export function highlightDevtoolsSelection(reference: ComponentTreeNodeReference
       runtimeInstanceId,
       sourceId: node.sourceId,
       occurrence,
+      viewRoot: node.nodeId === view.rootId,
       target: node.bounds,
       root,
     };
@@ -569,11 +584,10 @@ class ObservedAttachment {
     const selection = trackedSelection;
     if (selection && this.receiver === selectedTriggerOwner && isReceiverObject(argument)) {
       selectedTriggerOwner = undefined;
-      outlineSelectedBuilder(
-        argument,
-        seenBuilders.get(argument) ?? "",
-        selection.runtimeInstanceId,
-      );
+      outlineSelectedBuilder(argument, seenBuilders.get(argument) ?? "", {
+        ...selection,
+        viewRoot: false,
+      });
     }
     return Reflect.apply(this.attach, this.receiver, [argument]);
   }
@@ -677,12 +691,17 @@ export default class DebugOrca extends ObservedOrca {
     return roleId !== MOD__DEVTOOLS_ID;
   }
 
+  protected renderNodeCount(instanceId: number): number | undefined {
+    return capturedNodeCounts.get(instanceId);
+  }
+
   protected captureRender(
     roleId: CoreRole,
     runtimeInstanceId: number,
     render: () => ReturnType<View["render"]>,
   ): ReturnType<View["render"]> {
     if (roleId === MOD__DEVTOOLS_ID) return debugComponentTree.withoutCapture(render);
+    capturedNodeCounts.delete(runtimeInstanceId);
     const viewContext = liveViewContexts.get(this);
     if (viewContext) instanceContexts.set(runtimeInstanceId, viewContext);
     debugComponentTree.resetScope();
@@ -692,6 +711,7 @@ export default class DebugOrca extends ObservedOrca {
     beginRender(runtimeInstanceId);
     const decorated = () => {
       const output = render();
+      attachRootOutline(output);
       applyStyleOverrides(output);
       markSelectionBounds(runtimeInstanceId, output);
       return output;
@@ -716,12 +736,19 @@ export default class DebugOrca extends ObservedOrca {
       throw error;
     }
     endRender(runtimeInstanceId);
-    if (!plain) capturedOccurrences.set(runtimeInstanceId, renderNodeOccurrences);
+    if (!plain) {
+      capturedOccurrences.set(runtimeInstanceId, renderNodeOccurrences);
+      const view = debugComponentTree
+        .snapshot()
+        .views.find((item) => item.runtimeInstanceId === runtimeInstanceId);
+      if (view) capturedNodeCounts.set(runtimeInstanceId, view.nodes.length + view.droppedNodes);
+    }
     return withPickHighlight(runtimeInstanceId, root);
   }
 
   protected closeCapture(instanceId: number): void {
     capturedOccurrences.delete(instanceId);
+    capturedNodeCounts.delete(instanceId);
     debugComponentTree.closeView(instanceId);
   }
 }

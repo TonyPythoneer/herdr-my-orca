@@ -78,7 +78,7 @@ const RECORDING = {
       kind: "invalidation.request",
       target: {
         kind: "invalidation-callsite",
-        sourceId: "src/ui/pages/workspace-settings/native-workspace-settings.ts#L899:C7",
+        sourceId: "src/ui/pages/workspace-settings/native-workspace-settings.tsx#L899:C7",
       },
       durationMs: 1,
       outcome: "success",
@@ -127,11 +127,11 @@ test.concurrent("reports view lifecycle events by role and source entry", async 
       "herdr.exec and herdr.run calls are counted; other host APIs and task cancellation completion state are not observed.",
     );
     expect(linked.sources[`role:${MOD__HEADER_ID}`]).toEqual({
-      file: "src/ui/regions/header/native-tab-bar.ts",
+      file: "src/ui/regions/header/native-tab-bar.tsx",
       output: `mods/${MOD__CORE_ID}/main.js`,
     });
     expect(formatRecordingReport(linked)).toContain(
-      `role:${MOD__HEADER_ID}  src/ui/regions/header/native-tab-bar.ts`,
+      `role:${MOD__HEADER_ID}  src/ui/regions/header/native-tab-bar.tsx`,
     );
     expect(formatRecordingReport(linked)).toContain(
       "view.render: n=2 median=35.00 ms p95=50.00 ms max=50.00 ms",
@@ -140,6 +140,48 @@ test.concurrent("reports view lifecycle events by role and source entry", async 
       `#2  1002 ms  view.render  role ${MOD__HEADER_ID} #1  50.00 ms  error`,
     );
     expect(formatRecordingReport(linked)).toContain("coverage notes:");
+  });
+});
+
+test.concurrent("reports node count and latency summaries for each view", async ({ expect }) => {
+  const recording = {
+    ...RECORDING,
+    schemaVersion: 5,
+    events: [
+      {
+        sequence: 1,
+        timestampMs: 1001,
+        kind: "view.render",
+        target: { kind: "view", roleId: MOD__HEADER_ID, runtimeInstanceId: 1 },
+        durationMs: 2,
+        outcome: "success",
+        nodeCount: 5,
+      },
+      {
+        sequence: 2,
+        timestampMs: 1002,
+        kind: "view.render",
+        target: { kind: "view", roleId: MOD__HEADER_ID, runtimeInstanceId: 1 },
+        durationMs: 4,
+        outcome: "success",
+        nodeCount: 7,
+      },
+    ],
+  };
+  await withRecording(recording, async (path) => {
+    const report = recordingReport(path, ROOT);
+    expect(report.viewRenders[MOD__HEADER_ID]).toEqual({
+      renderCount: 2,
+      nodeCountMedian: 6,
+      nodeCountMax: 7,
+      renderP50Ms: 2,
+      renderP95Ms: 4,
+    });
+    const text = formatRecordingReport(linkRecordingSources(INDEX, report));
+    expect(text).toContain("view renders (node count and render latency):");
+    expect(text).toContain(
+      `${MOD__HEADER_ID}: renders=2 nodeCount median=6 max=7 render p50=2.00 ms p95=4.00 ms`,
+    );
   });
 });
 
@@ -175,12 +217,12 @@ test.concurrent("links invalidation requests to their compiled source callsites"
   expect,
 }) => {
   await withRecording(RECORDING, async (path) => {
-    const sourceId = "src/ui/pages/workspace-settings/native-workspace-settings.ts#L899:C7";
+    const sourceId = "src/ui/pages/workspace-settings/native-workspace-settings.tsx#L899:C7";
     const report = linkRecordingSources(INDEX, recordingReport(path, ROOT, { symbol: sourceId }));
 
     expect(report.events).toHaveLength(1);
     expect(report.sources[`invalidation:${sourceId}`]).toEqual({
-      file: "src/ui/pages/workspace-settings/native-workspace-settings.ts",
+      file: "src/ui/pages/workspace-settings/native-workspace-settings.tsx",
       line: 899,
       column: 7,
       output: `mods/${MOD__CORE_ID}/main.js`,
@@ -339,7 +381,8 @@ test.concurrent("role filters include component events owned by the matching vie
 test.concurrent("rejects unsupported schemas and recordings from another build", async ({
   expect,
 }) => {
-  expect(() => parseRecording({ ...RECORDING, schemaVersion: 5 })).toThrow(/unsupported schema/);
+  expect(() => parseRecording({ ...RECORDING, schemaVersion: 6 })).toThrow(/unsupported schema/);
+  expect(parseRecording({ ...RECORDING, schemaVersion: 4 }).schemaVersion).toBe(5);
   const schemaTwo = parseRecording({
     ...RECORDING,
     schemaVersion: 2,

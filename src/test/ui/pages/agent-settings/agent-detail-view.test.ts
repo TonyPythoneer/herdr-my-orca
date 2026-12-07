@@ -10,7 +10,7 @@ import {
 
 vi.mock("@/services/agent/agent-launch.js", () => ({ SPECS: { claude: {}, freebuff: {} } }));
 vi.mock("@/apis/system/clipboard.js", () => ({ copyText: () => undefined }));
-vi.mock("@/ui/pages/agent-settings/permission-menu.js", () => ({
+vi.mock("@/ui/pages/agent-settings/permission-menu.tsx", () => ({
   permissionRow: () => recordedElement("permissionRow"),
 }));
 

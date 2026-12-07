@@ -5,7 +5,6 @@ import {
   FREEBUFF__HOMEPAGE,
   FREEBUFF__ICON_PATH,
   FREEBUFF__RUN,
-  FREEBUFF__TERMINAL_LABEL,
 } from "@/config/definitions/freebuff";
 import {
   LAYOUT__AGENT_SETTINGS_PAGE_ID,
@@ -20,18 +19,9 @@ import {
   GLOBAL_SELECTION_KEY,
   PROVIDER_SELECTION_KEY_PREFIX,
 } from "@/config/definitions/agent-settings-selection";
-import { div, type Context, type NativeElement, type Task } from "gpui-kit";
+import { type Context, type NativeElement, type Task } from "gpui-kit";
 import {} from "@/config/definitions/agent-launch-storage";
-import {
-  Button,
-  v_flex,
-  h_flex,
-  InputState,
-  TextareaState,
-  ScrollHandle,
-  Scrollbar,
-  type ColorTokens,
-} from "gpui-base";
+import { InputState, TextareaState, ScrollHandle } from "gpui-base";
 import { checking, props, shared, setShared, terminals, theme } from "herdr";
 import { run } from "@/apis/native/herdr/core-routing";
 import {
@@ -39,7 +29,6 @@ import {
   AGENT_SETTINGS__AGENT_CATALOG_LIST_ID_PREFIX,
 } from "@/config/definitions/ui-ids/agent-settings-page-ids";
 import {
-  AGENT_SETTINGS__LIST_ITEM_HEIGHT_PX,
   AGENT_SETTINGS__PERMISSION_NOTICE_DURATION_MS,
   AGENT_SETTINGS__SAVED_NOTICE_DURATION_MS,
 } from "@/config/ui-settings/agent-settings/agent-settings-page-layout";
@@ -86,8 +75,7 @@ import {
 import { activeSessions, runNpmUninstall, uninstallCommand } from "@/services/agent/install";
 import { errorText, sameRun, tail } from "@/models/agent-settings";
 import { rememberAgentBar } from "@/stores/agent/agent-bar-cache";
-import { monoFont, empty, type PartsTheme } from "@/ui/pages/agent-settings/parts";
-import { logoIcon } from "@/ui/components/logo-icon";
+import { empty, type PartsTheme } from "@/ui/pages/agent-settings/parts";
 import { settingsPageView, permissionsCardView } from "@/ui/pages/agent-settings/page-view";
 import { agentDetailView } from "@/ui/pages/agent-settings/agent-detail-view";
 import {
@@ -104,6 +92,13 @@ import {
   agentPermissionItems,
   defaultPermissionItems,
 } from "@/ui/pages/agent-settings/permission-menu";
+import {
+  agentButton,
+  agentCatalog,
+  agentCommandLine,
+  unofficialAgentRow,
+  type AgentButtonOptions,
+} from "@/ui/pages/agent-settings/native-agent-settings-view";
 import {
   linkInfo,
   parseProviderFile,
@@ -1693,49 +1688,19 @@ export default class AgentManager {
     label: string,
     t: PartsTheme,
     onActivate: (event: unknown, cx: Context) => void,
-    options: {
-      disabled?: boolean;
-      height?: number;
-      px?: number;
-      primary?: boolean;
-      color?: ColorTokens["foreground"];
-      size?: number;
-    } = {},
+    options?: AgentButtonOptions,
   ) {
-    return Button.new(id)
-      .disabled(Boolean(options.disabled))
-      .h(options.height ?? 28)
-      .px(options.px ?? 10)
-      .gap(6)
-      .flex_none()
-      .items_center()
-      .justify_center()
-      .rounded(6)
-      .border_1()
-      .border_color(options.primary ? t.accent : t.border)
-      .bg(options.primary ? t.solid : "#00000000")
-      .text_size(options.size ?? 12)
-      .font_medium()
-      .text_color(options.primary ? t.solid_foreground : (options.color ?? t.foreground))
-      .when(!options.disabled, (el) =>
-        el.cursor_pointer().hover((s) => s.bg(options.primary ? t.solid : t.hover)),
-      )
-      .when(options.disabled, (el) => el.opacity(0.45))
-      .role("button")
-      .accessibility_label(label)
-      .tooltip(label)
-      .when(!options.disabled, (el) => el.on_click((event, cx) => onActivate(event, cx)))
-      .child(label);
+    return agentButton(id, label, t, onActivate, options);
   }
 
   toggle(row: AgentToggleRow, t: PartsTheme): NativeElement {
     const installed = Boolean(row.installed);
     const on = installed && row.enabled;
     const verb = on ? "Disable" : "Enable";
-    return SettingsToggleSwitch(
-      `${AGENT_SETTINGS__AGENT_AVAILABILITY_SWITCH_ID_PREFIX}${row.key}`,
-      installed ? `${row.name} availability` : `${row.name} is unavailable; not installed`,
-      {
+    return SettingsToggleSwitch({
+      id: `${AGENT_SETTINGS__AGENT_AVAILABILITY_SWITCH_ID_PREFIX}${row.key}`,
+      label: installed ? `${row.name} availability` : `${row.name} is unavailable; not installed`,
+      ...{
         t,
         checked: on,
         disabled: !installed,
@@ -1747,7 +1712,7 @@ export default class AgentManager {
           this.toggleEnabled(row, cx);
         },
       },
-    );
+    });
   }
 
   catalog(
@@ -1760,118 +1725,23 @@ export default class AgentManager {
       rows.some((row) => this.expanded.has(row.key)),
     );
     const id = `${AGENT_SETTINGS__AGENT_CATALOG_LIST_ID_PREFIX}${listName}`;
-    const list = v_flex()
-      .id(id)
-      .track_scroll(listName === "installed" ? this.installedScroll : this.availableScroll)
-      .w_full()
-      .pl(10)
-      .pr(18)
-      .when(viewport, (el) => el.absolute().inset_0().overflow_y_scroll())
-      .children(rows.map((row, index) => this.row(row, t, index === rows.length - 1)));
-    return div()
-      .w_full()
-      .flex_none()
-      .relative()
-      .rounded(10)
-      .border_1()
-      .border_color(t.border)
-      .bg(t.surface)
-      .overflow_hidden()
-
-      .when(viewport, (el) =>
-        el.h(viewport ?? 0).on_scroll_wheel((_e, cx) => cx.stop_propagation()),
-      )
-      .child(list)
-      .when(viewport, (el) => el.child(Scrollbar.vertical(id).absolute().inset_0()));
+    return agentCatalog({
+      id,
+      t,
+      viewport,
+      scroll: listName === "installed" ? this.installedScroll : this.availableScroll,
+      rows: rows.map((row, index) => this.row(row, t, index === rows.length - 1)),
+    });
   }
 
   unofficialRow(t: PartsTheme, installed: boolean): NativeElement {
     const enabled = Boolean(installed) && !this.disabled.has(FREEBUFF__APP_ID);
     const row = { key: FREEBUFF__APP_ID, name: FREEBUFF__AGENT_NAME, installed, enabled };
-    const mono = monoFont();
-    return div()
-      .w_full()
-      .flex_none()
-      .rounded(10)
-      .border_1()
-      .border_color(t.border)
-      .bg(t.surface)
-      .child(
-        h_flex()
-          .w_full()
-          .h(AGENT_SETTINGS__LIST_ITEM_HEIGHT_PX - 12)
-          .my(6)
-          .px(18)
-          .gap(12)
-          .items_center()
-          .child(
-            h_flex()
-              .w(32)
-              .h(32)
-              .flex_none()
-              .items_center()
-              .justify_center()
-              .rounded(8)
-              .border_1()
-              .border_color(t.border)
-              .child(
-                logoIcon({ name: FREEBUFF__TERMINAL_LABEL, icon: FREEBUFF__ICON_PATH }, 18, t),
-              ),
-          )
-          .child(
-            v_flex()
-              .flex_1()
-              .min_w(0)
-              .gap(3)
-              .child(
-                div()
-                  .text_size(13)
-                  .font_medium()
-                  .text_color(t.foreground)
-                  .child(FREEBUFF__TERMINAL_LABEL),
-              )
-              .child(
-                div()
-                  .min_w(0)
-                  .truncate()
-                  .font_family(mono)
-                  .text_size(11)
-                  .text_color(t.muted)
-                  .child(FREEBUFF__TERMINAL_LABEL),
-              ),
-          )
-          .child(this.toggle(row, t)),
-      );
+    return unofficialAgentRow(t, this.toggle(row, t));
   }
 
   commandLine(row: AgentSettingRow, t: PartsTheme, quiet: boolean): NativeElement {
-    const mono = monoFont();
-    const effective = formatArgv(row.run);
-    const commandText = () =>
-      div().min_w(0).truncate().font_family(mono).text_size(11).text_color(t.muted);
-    if (!row.customized || !row.defaultCmd)
-      return commandText()
-        .when(quiet, (el) => el.opacity(0.45))
-        .child(effective);
-    const effectiveCommandText = commandText().child(effective);
-    return h_flex()
-      .min_w(0)
-      .gap(6)
-      .when(quiet, (el) => el.opacity(0.45))
-      .child(
-        div()
-          .flex_none()
-          .font_family(mono)
-          .text_size(11)
-          .text_color(t.dim)
-          .line_through()
-          .child(formatArgv(row.defaultCmd)),
-      )
-      .when(row.override, (el) =>
-        el
-          .child(div().flex_none().text_size(11).text_color(t.dim).child("→"))
-          .child(effectiveCommandText),
-      );
+    return agentCommandLine(row, t, quiet);
   }
 
   row(row: AgentSettingRow, t: PartsTheme, last = false): NativeElement {

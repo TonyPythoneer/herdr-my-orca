@@ -102,15 +102,16 @@ function resolveUiIdReferences(body: string): string {
       return value === undefined ? name : `"${value}"`;
     });
 }
-const SKIP_FILE = /\.test\.(?:js|mjs|ts|mts)$|\.loader\.(?:js|mjs|ts|mts)$|\.json$/;
+const SKIP_FILE = /\.test\.(?:js|mjs|ts|tsx|mts)$|\.loader\.(?:js|mjs|ts|tsx|mts)$|\.json$/;
 
 const DECL =
   /^(export\s+)?(?:(?:default|async)\s+)*(function|class|const|let|var)\s+([A-Za-z_$][\w$]*)?/;
 const METHOD = /^  (?:static\s+)?(?:async\s+)?(?:get\s+|set\s+)?([A-Za-z_$][\w$]*)\s*\(/;
 const UI_CALL =
   /\b(?:div|h_flex|v_flex|svg|image|Button|IconButton|Input|InputState|TextareaState|Table|List|Link|Scrollbar)\s*\(/;
-const CLICK = /\.on_click\s*\(/;
-const NATIVE_EVENT = /\.on_([a-z][a-z0-9_]*)\s*\(/g;
+const COMPONENT_TAG = /<\s*[A-Z][A-Za-z0-9_$]*\b/;
+const CLICK = /(?:\.on_click\s*\(|\bon_click\s*=)/;
+const NATIVE_EVENT = /(?:\.on_([a-z][a-z0-9_]*)\s*\(|\bon_([a-z][a-z0-9_]*)\s*=)/g;
 
 export const SHARED_CONTROLS = [
   "IconButton",
@@ -120,20 +121,40 @@ export const SHARED_CONTROLS = [
 ];
 
 export const SHARED_CONTROL_FILES = new Set([
-  "src/ui/components/icon-button.ts",
-  "src/ui/components/dialog-button.ts",
-  "src/ui/components/switch/toggle-switch.ts",
-  "src/ui/components/switch/settings-toggle-switch.ts",
+  "src/ui/components/icon-button.tsx",
+  "src/ui/components/dialog-button.tsx",
+  "src/ui/components/switch/toggle-switch.tsx",
+  "src/ui/components/switch/settings-toggle-switch.tsx",
 ]);
 function sharedControlRoles(body: string): string[] {
-  if (!CONTROL_CALL.test(body)) return [];
-  return /(?<!function\s+)\b(?:Settings)?ToggleSwitch\s*\(/.test(body) ? ["switch"] : ["button"];
+  if (!CONTROL_CALL.test(body) && !SHARED_CONTROL_TAG.test(body)) return [];
+  return /(?<!function\s+)\b(?:Settings)?ToggleSwitch\s*\(|<\s*(?:Settings)?ToggleSwitch\b/.test(
+    body,
+  )
+    ? ["switch"]
+    : ["button"];
 }
 
 const CONTROL_CALL = new RegExp(`(?<!function\\s+)\\b(?:${SHARED_CONTROLS.join("|")})\\s*\\(`);
+const SHARED_CONTROL_TAG = new RegExp(`<\\s*(?:${SHARED_CONTROLS.join("|")})\\b`);
+const NATIVE_CONTROL_TAG =
+  /<\s*(?:Button|Checkbox|HoverCard|Link|Popover|Switch|Tab|Tabs|Input|Textarea|Editor|TextView)\b/;
+const JSX_ATTRIBUTE = (name: string) =>
+  new RegExp(
+    "\\b" +
+      name +
+      "\\s*=\\s*(?:\\{\\s*`([^`]+)`\\s*\\}|\\{\\s*\"([^\"]+)\"\\s*\\}|\\{\\s*'([^']+)'\\s*\\}|\"([^\"]+)\"|'([^']+)'|`([^`]+)`)",
+    "g",
+  );
 
 const CONTROL_LITERALS = new RegExp(
   `(?<!function\\s+)\\b(?:${SHARED_CONTROLS.join("|")})\\s*\\(\\s*(["'\`])([^"'\`]+)\\1(?:\\s*,\\s*(["'\`])([^"'\`]+)\\3)?`,
+  "g",
+);
+const CONTROL_OBJECT_LITERALS = new RegExp(
+  "(?<!function\\s+)\\b(?:" +
+    SHARED_CONTROLS.join("|") +
+    ")\\s*\\(\\s*\\{\\s*id:\\s*([\\s\\S]*?),\\s*label:\\s*([\"'`])([^\"'`]+)\\2",
   "g",
 );
 const ICON_TOOLTIP = /\btooltip:\s*(["'`])([^"'`]+)\1/g;
@@ -141,6 +162,7 @@ const QUOTED = (name: string) => new RegExp(`\\.${name}\\(\\s*["'\`]([^"'\`]+)["
 const CALL_START = (name: string) => new RegExp(`\\.${name}\\(`, "g");
 const NATIVE_BUTTON_ID = /\bButton\.new\(\s*`([^`]+)`/g;
 const STRING_LITERAL = /(["'`])([^"'`\n]+)\1/g;
+const OBJECT_ID = /\bid\s*:\s*(["'`])([^"'`\n]+)\1/g;
 function callArguments(body: string, name: string): string[] {
   return [...body.matchAll(CALL_START(name))].map((start) => {
     let depth = 1;
@@ -158,20 +180,39 @@ const attr = (body: string, name: string): string[] =>
         .flatMap((args) => [...args.matchAll(STRING_LITERAL)].map((m) => m[2].trim()))
         .filter(Boolean)
     : [...body.matchAll(QUOTED(name))].map((m) => m[1].trim()).filter(Boolean);
-const iconButtonIds = (body: string): string[] =>
-  [...body.matchAll(CONTROL_LITERALS)].map((m) => m[2].trim());
+function controlLiterals(body: string): [string, string][] {
+  const positional = [...body.matchAll(CONTROL_LITERALS)].map(
+    (match) => [match[2].trim(), match[4]?.trim() ?? ""] as [string, string],
+  );
+  const objectProps = [...body.matchAll(CONTROL_OBJECT_LITERALS)].flatMap((match) => {
+    const ids = [...(match[1] ?? "").matchAll(STRING_LITERAL)].map((id) => id[2].trim());
+    return ids.map((id) => [id, match[3]?.trim() ?? ""] as [string, string]);
+  });
+  return [...positional, ...objectProps];
+}
+
+const iconButtonIds = (body: string): string[] => controlLiterals(body).map(([id]) => id);
 const iconButtonLabels = (body: string): string[] =>
-  [...body.matchAll(CONTROL_LITERALS)]
-    .map((m) => m[4]?.trim())
-    .filter((text): text is string => Boolean(text && !text.includes("${")));
+  controlLiterals(body)
+    .map(([, label]) => label)
+    .filter((text) => Boolean(text && !text.includes("${")));
 
 const controlLabelFor = (body: string): Record<string, string> =>
   Object.fromEntries(
-    [...body.matchAll(CONTROL_LITERALS)].map((m) => [
-      m[2].trim(),
-      m[4] && !m[4].includes("${") ? m[4].trim() : "",
-    ]),
+    controlLiterals(body).map(([id, label]) => [id, label.includes("${") ? "" : label]),
   );
+const jsxAttr = (body: string, name: string): string[] =>
+  [...body.matchAll(JSX_ATTRIBUTE(name))]
+    .map(
+      (match) =>
+        match
+          .slice(1)
+          .find((value) => value !== undefined)
+          ?.trim() ?? "",
+    )
+    .filter(Boolean);
+const jsxText = (body: string): string[] =>
+  [...body.matchAll(/>([^<{]+)</g)].map((match) => match[1].trim()).filter(Boolean);
 const iconButtonTooltips = (body: string): string[] =>
   [...body.matchAll(ICON_TOOLTIP)].map((m) => m[2].trim()).filter((text) => !text.includes("${"));
 const unique = <T>(values: T[]): T[] => [...new Set(values)];
@@ -203,7 +244,7 @@ function readDirFiles(dir: string, prefix = ""): string[] {
       const file = `${prefix}${entry.name}`;
       if (entry.isDirectory()) return readDirFiles(join(dir, entry.name), `${file}/`);
       return entry.isFile() &&
-        /\.(?:js|mjs|ts|mts)$/.test(entry.name) &&
+        /\.(?:js|mjs|ts|tsx|mts)$/.test(entry.name) &&
         !SKIP_FILE.test(entry.name)
         ? [file]
         : [];
@@ -217,7 +258,7 @@ function readTestFiles(dir: string, prefix = ""): string[] {
     .flatMap((entry) => {
       const file = `${prefix}${entry.name}`;
       if (entry.isDirectory()) return readTestFiles(join(dir, entry.name), `${file}/`);
-      return entry.isFile() && /\.test\.(?:js|mjs|ts|mts)$/.test(entry.name) ? [file] : [];
+      return entry.isFile() && /\.test\.(?:js|mjs|ts|tsx|mts)$/.test(entry.name) ? [file] : [];
     })
     .sort();
 }
@@ -229,6 +270,30 @@ function declarationAt(lines: string[], index: number): Decl | null {
   return { sort: match[2], name: match[3], exported };
 }
 
+function isObjectDeclaration(line: string): boolean {
+  return /(?:const|let|var)\s+[\w$]+\s*=\s*\{\s*$/.test(line);
+}
+
+function appendObjectMembers(input: {
+  lines: string[];
+  decl: Decl;
+  mod: string;
+  file: string;
+  start: number;
+  end: number;
+  out: Component[];
+}): void {
+  const { lines, decl, mod, file, start, end, out } = input;
+  if (decl.sort === "class" || !isObjectDeclaration(lines[start])) return;
+  classMembers(
+    lines,
+    { mod, file, fileName: basename(file), className: decl.name },
+    start,
+    end,
+    out,
+  );
+}
+
 function endOfBlock(lines: string[], start: number, stopAtColumnZero: boolean): number {
   for (let at = start + 1; at < lines.length; at++) {
     if (stopAtColumnZero ? lines[at] === "}" : DECL.test(lines[at])) return at;
@@ -237,8 +302,14 @@ function endOfBlock(lines: string[], start: number, stopAtColumnZero: boolean): 
 }
 
 function kindOf(body: string): string {
-  if (CLICK.test(body) || CONTROL_CALL.test(body)) return "control";
-  if (UI_CALL.test(body)) return "view";
+  if (
+    CLICK.test(body) ||
+    CONTROL_CALL.test(body) ||
+    SHARED_CONTROL_TAG.test(body) ||
+    NATIVE_CONTROL_TAG.test(body)
+  )
+    return "control";
+  if (UI_CALL.test(body) || COMPONENT_TAG.test(body)) return "view";
   if (/=>|\bfunction\b/.test(body)) return "logic";
   return "data";
 }
@@ -270,22 +341,37 @@ function component(parts: ComponentParts): Component {
     description: "",
     ids: unique([
       ...attr(body, "id"),
+      ...jsxAttr(body, "id"),
+      ...[...body.matchAll(OBJECT_ID)].map((match) => match[2].trim()),
       ...declaredUiIds(body, parts.file),
       ...iconButtonIds(body),
       ...[...body.matchAll(NATIVE_BUTTON_ID)].map((match) => match[1]),
     ]),
-    roles: unique([...attr(body, "role"), ...sharedControlRoles(body)]),
-    labels: unique([...attr(body, "accessibility_label"), ...iconButtonLabels(body)]),
+    roles: unique([...attr(body, "role"), ...jsxAttr(body, "role"), ...sharedControlRoles(body)]),
+    labels: unique([
+      ...attr(body, "accessibility_label"),
+      ...jsxAttr(body, "accessibility_label"),
+      ...iconButtonLabels(body),
+    ]),
     labelFor: controlLabelFor(body),
     controlIds: unique(iconButtonIds(body)),
     tooltips: unique([
       ...attr(body, "tooltip"),
+      ...jsxAttr(body, "tooltip"),
       ...(CONTROL_CALL.test(body) ? iconButtonTooltips(body) : []),
     ]),
-    texts: unique([...attr(body, "child"), ...attr(body, "placeholder")])
+    texts: unique([
+      ...attr(body, "child"),
+      ...jsxAttr(body, "child"),
+      ...attr(body, "placeholder"),
+      ...jsxAttr(body, "placeholder"),
+      ...jsxText(body),
+    ])
       .filter((text) => !text.includes("${"))
       .slice(0, 12),
-    events: unique([...body.matchAll(NATIVE_EVENT)].map((match) => match[1])),
+    events: unique(
+      [...body.matchAll(NATIVE_EVENT)].map((match) => match[1] ?? match[2] ?? ""),
+    ).filter(Boolean),
     lines: parts.end - parts.start,
   };
 }
@@ -383,6 +469,7 @@ export function parseComponents(source: string, mod: string, file: string): Comp
           exported: decl.exported,
         }),
       );
+      appendObjectMembers({ lines, decl, mod, file, start: at, end, out });
     }
     at = end - 1;
   }
@@ -849,7 +936,7 @@ export function searchIndex(
       mod: name,
       name,
       description: mod.description ?? "",
-      file: canonicalModSource(mod) ?? `mods/${name}`,
+      file: canonicalModSource(index.root, mod) ?? `mods/${name}`,
       line: 0,
       score,
     });
@@ -869,7 +956,12 @@ export function searchIndex(
     .slice(0, limit);
 }
 
-function canonicalModSource(mod: Mod): string | undefined {
+function canonicalModSource(root: string, mod: Mod): string | undefined {
+  const entry = loadSourceEntries(root).find(
+    (candidate) =>
+      candidate.output.startsWith(`mods/${mod.name}/`) && mod.files.includes(candidate.source),
+  );
+  if (entry) return entry.source;
   return (
     mod.files.find((file) => file.startsWith("src/") && /\/native-[^/]+\.tsx?$/.test(file)) ??
     mod.files.find((file) => file.startsWith("src/"))
@@ -880,7 +972,7 @@ export function canonicalModEntry(
   root: string,
   mod: Mod,
 ): { source: string; output: string } | undefined {
-  const source = canonicalModSource(mod);
+  const source = canonicalModSource(root, mod);
   if (!source) return undefined;
   const entries = loadSourceEntries(root);
   const entry = entries.find(

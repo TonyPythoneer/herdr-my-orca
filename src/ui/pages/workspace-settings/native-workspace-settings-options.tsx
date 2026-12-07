@@ -1,0 +1,343 @@
+import { PRODUCT_ASSET__X_CONTEXT_MENU_SVG } from "@/config/definitions/product-assets";
+import {
+  WORKSPACE_OPTIONS__OPTION_ID_PREFIX,
+  WORKSPACE_SETTINGS__PROJECT_FILTER_INPUT_ID,
+  WORKSPACE_SETTINGS__REMOVE_PROJECT_FILTER_ID_PREFIX,
+} from "@/config/definitions/ui-ids/workspace-settings-ids";
+import {
+  WORKSPACE_SETTINGS__ADD_PROJECT_FIELD_HEIGHT_PX,
+  WORKSPACE_SETTINGS__FILTER_ROW_HEIGHT_PX,
+  WORKSPACE_SETTINGS__FILTER_ROW_TEXT_SIZE_PX,
+  WORKSPACE_SETTINGS__GROUP_TOGGLE_BORDER_RADIUS_PX,
+  WORKSPACE_SETTINGS__GROUP_TOGGLE_BOTTOM_MARGIN_PX,
+  WORKSPACE_SETTINGS__GROUP_TOGGLE_HEIGHT_PX,
+  WORKSPACE_SETTINGS__GROUP_TOGGLE_HORIZONTAL_MARGIN_PX,
+  WORKSPACE_SETTINGS__GROUP_TOGGLE_TOP_MARGIN_PX,
+  WORKSPACE_SETTINGS__OPTION_DISABLED_OPACITY,
+  WORKSPACE_SETTINGS__OPTION_MARK_TEXT_SIZE_PX,
+  WORKSPACE_SETTINGS__OPTION_MARK_WIDTH_PX,
+  WORKSPACE_SETTINGS__OPTION_ROW_BORDER_RADIUS_PX,
+  WORKSPACE_SETTINGS__OPTION_ROW_GAP_PX,
+  WORKSPACE_SETTINGS__OPTION_ROW_HEIGHT_PX,
+  WORKSPACE_SETTINGS__OPTION_ROW_HORIZONTAL_PADDING_PX,
+  WORKSPACE_SETTINGS__OPTION_ROW_LINE_HEIGHT_PX,
+  WORKSPACE_SETTINGS__OPTION_ROW_TEXT_SIZE_PX,
+  WORKSPACE_SETTINGS__OPTION_VALUE_MAX_WIDTH_PX,
+  WORKSPACE_SETTINGS__OPTION_VALUE_TEXT_SIZE_PX,
+  WORKSPACE_SETTINGS__OPTIONS_VIEW_PADDING_PX,
+  WORKSPACE_SETTINGS__OPTIONS_VIEW_TEXT_SIZE_PX,
+  WORKSPACE_SETTINGS__PROJECT_FILTER_RESULTS_HEIGHT_PX,
+  WORKSPACE_SETTINGS__PROJECT_FILTER_SELECTION_HEIGHT_PX,
+} from "@/config/ui-settings/workspace-settings-layout";
+import { h_flex } from "gpui-base";
+import type { NativeElement } from "gpui-kit";
+import { IconButton } from "@/ui/components/icon-button";
+import { readOptions, readProjectChoices, type Options } from "@/stores/workspace/options";
+import type Nav from "@/ui/pages/workspace-settings/native-workspace-settings";
+import {
+  BACK_LABEL,
+  CHECK_KINDS,
+  GROUP_BY_CHOICES,
+  NON_NAV_KINDS,
+  PAGE,
+  PROJECTS_LABEL,
+  SETTINGS_ROW_KIND,
+  WORKSPACE_OPTIONS_MENU,
+  checkMark,
+  optionIdentity,
+  valueText,
+  type NavTheme,
+  type Row,
+} from "@/ui/pages/workspace-settings/workspace-settings-model";
+import {
+  groupToggleItem,
+  staticRow,
+} from "@/ui/pages/workspace-settings/native-workspace-settings-chrome";
+
+export function renderOptionsView(nav: Nav, t: NavTheme): NativeElement {
+  if (nav.page === PAGE.projects && nav.projectQuery) {
+    return (
+      <v_flex
+        id={WORKSPACE_OPTIONS_MENU}
+        track_focus={nav.handle}
+        w_full
+        p={WORKSPACE_SETTINGS__OPTIONS_VIEW_PADDING_PX}
+        bg={t.popover}
+        text_color={t.foreground}
+        on_key_down={(e, eventCx) => nav.projectFilterKey(e, eventCx)}
+      >
+        {renderOptionRow(nav, { kind: SETTINGS_ROW_KIND.back, label: BACK_LABEL }, -2, t)}
+        {renderProjectFilterView(nav, t)}
+      </v_flex>
+    );
+  }
+  const rows = nav.page ? nav.pageRows(nav.page) : nav.rootRows();
+  const selectable = rows.filter((r) => !NON_NAV_KINDS.has(r.kind) && !r.disabled);
+  if (!selectable.includes(rows[nav.at])) nav.at = rows.indexOf(selectable[0] ?? rows[0]);
+  return (
+    <v_flex
+      id={WORKSPACE_OPTIONS_MENU}
+      track_focus={nav.handle}
+      w_full
+      min_h={0}
+      p={WORKSPACE_SETTINGS__OPTIONS_VIEW_PADDING_PX}
+      bg={t.popover}
+      text_size={WORKSPACE_SETTINGS__OPTIONS_VIEW_TEXT_SIZE_PX}
+      on_key_down={(e, eventCx) => nav.optionsKey(e, eventCx, rows, selectable)}
+    >
+      {rows.map((row, i) => renderMenuRow(nav, row, i, t))}
+    </v_flex>
+  );
+}
+
+export function renderMenuRow(nav: Nav, row: Row, i: number, t: NavTheme): NativeElement {
+  if (row.kind === SETTINGS_ROW_KIND.groupby) return renderGroupToggle(readOptions(), t);
+  if (row.kind === SETTINGS_ROW_KIND.filter) return renderFilterRow(nav, row, t);
+  return staticRow(row, t) ?? renderOptionRow(nav, row, i, t);
+}
+
+export function renderProjectFilterView(nav: Nav, t: NavTheme): NativeElement {
+  const projects = readProjectChoices();
+  const selected = projects.filter((project) => readOptions().filterRepoIds.includes(project.id));
+  const rows = nav.availableProjects();
+  return (
+    <v_flex gap={4}>
+      {renderProjectFilterHeading(nav, selected.length, t)}
+      {selected.length > 0 && renderSelectedProjectFilters(nav, selected, t)}
+      {renderProjectFilterInput(nav, t)}
+      <v_flex max_h={WORKSPACE_SETTINGS__PROJECT_FILTER_RESULTS_HEIGHT_PX} overflow_y_scroll>
+        {rows.length === 0 && (
+          <div p={8} text_size={11} text_color={t.muted}>
+            {selected.length ? "No unselected projects match" : "No projects match"}
+          </div>
+        )}
+        {rows.map(({ id, label }, i) =>
+          renderOptionRow(nav, { kind: SETTINGS_ROW_KIND.project, project: id, label }, i, t),
+        )}
+      </v_flex>
+    </v_flex>
+  );
+}
+
+function renderSelectedProjectFilters(
+  nav: Nav,
+  selected: ReturnType<typeof readProjectChoices>,
+  t: NavTheme,
+): NativeElement {
+  return (
+    <h_flex
+      flex_wrap
+      gap={4}
+      p={4}
+      rounded={7}
+      border_1
+      border_color={t.border}
+      max_h={WORKSPACE_SETTINGS__PROJECT_FILTER_SELECTION_HEIGHT_PX}
+      overflow_y_scroll
+    >
+      {selected.map(({ id, label }) =>
+        IconButton({
+          id: `${WORKSPACE_SETTINGS__REMOVE_PROJECT_FILTER_ID_PREFIX}${encodeURIComponent(id)}`,
+          label: `Remove ${label} filter`,
+          icon: (
+            <h_flex items_center gap={4}>
+              <div truncate>{label}</div>
+              <svg path={PRODUCT_ASSET__X_CONTEXT_MENU_SVG} size={10} flex_none />
+            </h_flex>
+          ),
+          ...{
+            t,
+            w: "auto",
+            h: 20,
+            border: t.border,
+            textSize: 11,
+            onActivate: (_e, cx) =>
+              nav.act({ kind: SETTINGS_ROW_KIND.project, project: id, checked: true }, cx),
+          },
+        }).px(6),
+      )}
+    </h_flex>
+  );
+}
+
+function renderProjectFilterHeading(nav: Nav, count: number, t: NavTheme): NativeElement {
+  return (
+    <h_flex items_center justify_between px={8}>
+      <div font_semibold text_size={11} text_color={t.muted}>
+        {count ? `Projects · ${count}` : PROJECTS_LABEL}
+      </div>
+      {renderOptionRow(
+        nav,
+        { kind: SETTINGS_ROW_KIND.projectClear, label: "Clear", disabled: count === 0 },
+        -2,
+        t,
+      )}
+    </h_flex>
+  );
+}
+
+function renderProjectFilterInput(nav: Nav, t: NavTheme): NativeElement {
+  if (!nav.projectQuery) return <div />;
+  return (
+    <Input
+      state={nav.projectQuery}
+      id={WORKSPACE_SETTINGS__PROJECT_FILTER_INPUT_ID}
+      accessibility_label="Filter projects"
+      h={WORKSPACE_SETTINGS__ADD_PROJECT_FIELD_HEIGHT_PX}
+      px={8}
+      rounded={7}
+      border_1
+      border_color={t.border}
+      on_key_down={(e, cx) => {
+        if (e.key === "backspace" && nav.projectQuery?.value() === "") {
+          const project = readProjectChoices()
+            .filter(({ id }) => readOptions().filterRepoIds.includes(id))
+            .at(-1);
+          if (project)
+            nav.act({ kind: SETTINGS_ROW_KIND.project, project: project.id, checked: true }, cx);
+          cx.stop_propagation();
+        }
+      }}
+    />
+  );
+}
+
+function renderFilterRow(nav: Nav, row: Row, t: NavTheme): NativeElement {
+  const checked = Boolean(!row.disabled && row.key && readOptions()[row.key]);
+  const disabled = Boolean(row.disabled);
+  const track = checked ? t.foreground : t.border;
+  const knob = checked ? t.background : t.muted;
+  return h_flex()
+    .id(`${WORKSPACE_OPTIONS__OPTION_ID_PREFIX}${optionIdentity(row)}`)
+    .h(WORKSPACE_SETTINGS__FILTER_ROW_HEIGHT_PX)
+    .px(WORKSPACE_SETTINGS__OPTION_ROW_HORIZONTAL_PADDING_PX)
+    .gap(WORKSPACE_SETTINGS__OPTION_ROW_GAP_PX)
+    .items_center()
+    .rounded(WORKSPACE_SETTINGS__OPTION_ROW_BORDER_RADIUS_PX)
+    .role("switch")
+    .checked(checked)
+    .accessibility_label(row.label as string)
+    .when(disabled, (el) =>
+      el.opacity(WORKSPACE_SETTINGS__OPTION_DISABLED_OPACITY).tooltip(row.note as string),
+    )
+    .when(!disabled, (el) =>
+      el
+        .cursor_pointer()
+        .hover((s) => s.bg(t.hover))
+        .on_click((_e, clickCx) => nav.act(row, clickCx)),
+    )
+    .child(
+      <div size={14} flex_none text_color={t.muted}>
+        <svg path={row.icon as string} size={14} />
+      </div>,
+    )
+    .child(
+      <div
+        flex_1
+        min_w={0}
+        truncate
+        text_size={WORKSPACE_SETTINGS__FILTER_ROW_TEXT_SIZE_PX}
+        font_medium
+      >
+        {row.label as string}
+      </div>,
+    )
+    .child(
+      <div
+        w={28}
+        h={16}
+        p={2}
+        flex_none
+        rounded_full
+        bg={track}
+        flex
+        items_center
+        justify_end={checked}
+      >
+        <div size={12} rounded_full bg={knob} />
+      </div>,
+    );
+}
+
+function renderOptionRow(nav: Nav, row: Row, i: number, t: NavTheme): NativeElement {
+  const disabled = row.kind === SETTINGS_ROW_KIND.gap || Boolean(row.disabled);
+  return h_flex()
+    .when(row.kind !== SETTINGS_ROW_KIND.gap, (el) =>
+      el
+        .id(`${WORKSPACE_OPTIONS__OPTION_ID_PREFIX}${optionIdentity(row)}`)
+        .role("menu_item")
+        .accessibility_label(row.label ?? ""),
+    )
+    .h(WORKSPACE_SETTINGS__OPTION_ROW_HEIGHT_PX)
+    .px(WORKSPACE_SETTINGS__OPTION_ROW_HORIZONTAL_PADDING_PX)
+    .gap(WORKSPACE_SETTINGS__OPTION_ROW_GAP_PX)
+    .items_center()
+    .rounded(WORKSPACE_SETTINGS__OPTION_ROW_BORDER_RADIUS_PX)
+    .text_size(WORKSPACE_SETTINGS__OPTION_ROW_TEXT_SIZE_PX)
+    .line_height(`${WORKSPACE_SETTINGS__OPTION_ROW_LINE_HEIGHT_PX}px`)
+    .text_color(disabled ? t.muted : t.foreground)
+    .when(disabled, (el) =>
+      el.opacity(WORKSPACE_SETTINGS__OPTION_DISABLED_OPACITY).tooltip(row.note as string),
+    )
+    .when(nav.at === i && !disabled, (el) => el.bg(t.selected))
+    .when(!disabled, (el) =>
+      el
+        .cursor_pointer()
+        .hover((s) => s.bg(t.hover))
+        .on_hover((isHovered, hoverCx) => {
+          if (isHovered && nav.at !== i) {
+            nav.at = i;
+            hoverCx.notify();
+          }
+        })
+        .on_click((_e, clickCx) => nav.act(row, clickCx)),
+    )
+    .when(CHECK_KINDS.has(row.kind), (el) =>
+      el.child(
+        <div
+          w={WORKSPACE_SETTINGS__OPTION_MARK_WIDTH_PX}
+          flex_none
+          text_size={WORKSPACE_SETTINGS__OPTION_MARK_TEXT_SIZE_PX}
+        >
+          {checkMark(row)}
+        </div>,
+      ),
+    )
+    .child(
+      <div flex_1 min_w={0} truncate>
+        {row.label as string}
+      </div>,
+    )
+    .child(renderOptionValue(row, t));
+}
+
+function renderOptionValue(row: Row, t: NavTheme): NativeElement {
+  return (
+    <div
+      flex_none
+      max_w={WORKSPACE_SETTINGS__OPTION_VALUE_MAX_WIDTH_PX}
+      truncate
+      text_size={WORKSPACE_SETTINGS__OPTION_VALUE_TEXT_SIZE_PX}
+      font_medium
+      text_color={t.muted}
+    >
+      {valueText(row)}
+    </div>
+  );
+}
+
+function renderGroupToggle(o: Options, t: NavTheme): NativeElement {
+  return (
+    <h_flex
+      mx={WORKSPACE_SETTINGS__GROUP_TOGGLE_HORIZONTAL_MARGIN_PX}
+      mt={WORKSPACE_SETTINGS__GROUP_TOGGLE_TOP_MARGIN_PX}
+      mb={WORKSPACE_SETTINGS__GROUP_TOGGLE_BOTTOM_MARGIN_PX}
+      h={WORKSPACE_SETTINGS__GROUP_TOGGLE_HEIGHT_PX}
+      rounded={WORKSPACE_SETTINGS__GROUP_TOGGLE_BORDER_RADIUS_PX}
+      border_1
+      border_color={t.border}
+    >
+      {GROUP_BY_CHOICES.map(([value, label]) => groupToggleItem(value, label, o, t))}
+    </h_flex>
+  );
+}

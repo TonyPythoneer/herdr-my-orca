@@ -33,8 +33,8 @@ function harness(profile: BuildProfile) {
     root,
     buildStart: () => plugin.buildStart.call(context),
     buildEnd: () => plugin.buildEnd.call(context),
-    transform: (code: string) =>
-      plugin.transform.handler.call(context, code, join(root, "src/ui/view.tsx")),
+    transform: (code: string, file = "src/ui/view.tsx") =>
+      plugin.transform.handler.call(context, code, join(root, file)),
   };
 }
 
@@ -109,5 +109,19 @@ describe("native-jsx diagnostics channel", () => {
     );
     harnessed.buildEnd();
     expect(read(harnessed.root, "production")).toEqual([]);
+  });
+});
+
+describe("observation scope", () => {
+  test.for([
+    ["src/ui/view.tsx", true],
+    ["src/vite-plus/inject/devtools/view.tsx", false],
+    ["src/ui/runtime/view.tsx", false],
+  ] as const)("debug observation of %s is %s", ([file, observed]) => {
+    const source =
+      'import { h_flex } from "gpui-base";\nconst el = h_flex().gap(2);\n' + SOURCES.clean;
+    const result = harness("debug").transform(source, file) as { code: string } | null;
+    expect(result?.code.includes("observeNativeBuilder")).toBe(observed);
+    expect(result?.code.includes("__orcaObserveNativeBuilder")).toBe(observed);
   });
 });

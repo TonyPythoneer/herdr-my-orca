@@ -761,7 +761,7 @@ test("inspector refresh does not recursively record its instrumented notify", ()
   const focus = { focus: vi.fn(), release: vi.fn() } as unknown as FocusHandle;
   const notify = vi.fn(() =>
     observeInvalidationRequest(
-      "src/vite-plus/inject/devtools/native-devtools.ts#L1:C1",
+      "src/vite-plus/inject/devtools/native-devtools.tsx#L1:C1",
       {},
       () => undefined,
     ),

@@ -45,12 +45,22 @@ const taskIdentities = new WeakMap<
 >();
 const recordingListeners = new Set<() => void>();
 
+function optionalEventDetails(details?: { traceId?: ObservationTraceId; nodeCount?: number }): {
+  traceId?: ObservationTraceId;
+  nodeCount?: number;
+} {
+  return {
+    ...(details?.traceId ? { traceId: details.traceId } : {}),
+    ...(details?.nodeCount === undefined ? {} : { nodeCount: details.nodeCount }),
+  };
+}
+
 function saveEvent(
   kind: ObservationEventKind,
   target: ObservationTarget,
   durationMs: number,
   outcome: EventOutcome,
-  traceId?: ObservationTraceId,
+  details?: { traceId?: ObservationTraceId; nodeCount?: number },
 ): void {
   if (observationSuppressionDepth > 0) return;
   try {
@@ -61,7 +71,7 @@ function saveEvent(
       target,
       durationMs,
       outcome,
-      ...(traceId ? { traceId } : {}),
+      ...optionalEventDetails(details),
     } as ObservationEvent;
     if ("ownerView" in target && target.ownerView) Object.freeze(target.ownerView);
     Object.freeze(target);
@@ -224,7 +234,7 @@ function recordTask(
   outcome: EventOutcome,
   traceId?: ObservationTraceId,
 ): void {
-  saveEvent(kind, target, durationMs, outcome, traceId);
+  saveEvent(kind, target, durationMs, outcome, { traceId });
 }
 
 function observeSettlement<T>(result: T, finish: (outcome: EventOutcome) => void): T {
@@ -280,7 +290,7 @@ export function startUserAction(actionId: string, owner: object): ObservationTra
     actionId,
     ...(ownerView ? { ownerView } : {}),
   };
-  saveEvent("user.action", target, 0, "success", traceId);
+  saveEvent("user.action", target, 0, "success", { traceId });
   return traceId;
 }
 
@@ -406,11 +416,29 @@ export function observeViewRender<T>(
   roleId: string,
   runtimeInstanceId: number,
   operation: () => T,
+  nodeCount?: () => number | undefined,
 ): T {
   const previous = currentViewRender;
   currentViewRender = { roleId, runtimeInstanceId };
+  const started = Date.now();
   try {
-    return observeLifecycle("view.render", roleId, runtimeInstanceId, operation);
+    const result = operation();
+    saveEvent(
+      "view.render",
+      { kind: "view", roleId, runtimeInstanceId },
+      elapsedMs(started),
+      "success",
+      { nodeCount: nodeCount?.() },
+    );
+    return result;
+  } catch (error) {
+    saveEvent(
+      "view.render",
+      { kind: "view", roleId, runtimeInstanceId },
+      elapsedMs(started),
+      "error",
+    );
+    throw error;
   } finally {
     currentViewRender = previous;
   }
@@ -427,11 +455,11 @@ function observeOperation<T>(
   try {
     result = operation();
   } catch (error) {
-    saveEvent(kind, target, elapsedMs(started), "error", traceId);
+    saveEvent(kind, target, elapsedMs(started), "error", { traceId });
     throw error;
   }
   return observeSettlement(result, (outcome) =>
-    saveEvent(kind, target, elapsedMs(started), outcome, traceId),
+    saveEvent(kind, target, elapsedMs(started), outcome, { traceId }),
   );
 }
 
@@ -480,10 +508,10 @@ export function observeInvalidationRequest<T>(
   const started = Date.now();
   try {
     const result = operation();
-    saveEvent("invalidation.request", target, elapsedMs(started), "success", traceId);
+    saveEvent("invalidation.request", target, elapsedMs(started), "success", { traceId });
     return result;
   } catch (error) {
-    saveEvent("invalidation.request", target, elapsedMs(started), "error", traceId);
+    saveEvent("invalidation.request", target, elapsedMs(started), "error", { traceId });
     throw error;
   }
 }

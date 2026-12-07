@@ -149,7 +149,10 @@ it("passes theme tokens through unchanged when missing or not #-prefixed", () =>
     argOf(byId(tree, WELCOME_PAGE__ADD_PROJECT_BUTTON_ID) as Builder, "text_color"),
     "rgb(1, 2, 3)",
   );
-  assert.equal(argOf(tree, "bg"), undefined);
+  assert.deepEqual(
+    calls(tree, "bg").filter(([value]) => value !== undefined),
+    [],
+  );
   assert.ok(nodes(tree).some((n) => calls(n, "text_color").some(([value]) => value === "")));
 });
 

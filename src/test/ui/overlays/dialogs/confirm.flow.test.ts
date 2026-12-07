@@ -84,7 +84,7 @@ it("dialog focuses, confirms in order, cancels, and consumes only Enter and Esca
   ];
   press("enter");
   assert.deepEqual(state.calls.splice(0), [...confirmed, "stop"]);
-  assert.deepEqual(calls(root, "bg"), [[undefined]]);
+  assert.deepEqual(calls(root, "bg"), []);
   const actions = children(root).at(-1);
   assert.ok(actions);
   const buttons = children(actions);

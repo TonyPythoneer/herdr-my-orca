@@ -5,11 +5,11 @@ import {
   setAgentConfigRuntime,
 } from "@/test/support/agent-config-runtime";
 import { calls, child, children, clickRecorded, hovered } from "@/test/stubs/gpui-recording";
-import { DialogButton } from "@/ui/components/dialog-button";
+import { DialogButton, type DialogButtonProps } from "@/ui/components/dialog-button";
 
 const theme = { foreground: "#111111" } as const;
 
-type Options = Parameters<typeof DialogButton>[2];
+type Options = Omit<DialogButtonProps, "id" | "label">;
 
 type Row = {
   name: string;
@@ -148,11 +148,15 @@ describe("dialog button source behavior", () => {
   ] as Row[])("$name", (row) => {
     const onActivate = vi.fn();
     const icon = row.iconId ? div().id(row.iconId) : null;
-    const button = DialogButton(row.id, row.label, {
-      t: theme,
-      onActivate,
-      ...row.options,
-      ...(icon ? { icon } : {}),
+    const button = DialogButton({
+      id: row.id,
+      label: row.label,
+      ...{
+        t: theme,
+        onActivate,
+        ...row.options,
+        ...(icon ? { icon } : {}),
+      },
     });
 
     for (const [method, args] of Object.entries(row.expected ?? {})) {

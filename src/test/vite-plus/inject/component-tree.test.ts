@@ -6,10 +6,8 @@ import {
   type MouseButtonEvent,
   type MouseMoveEvent,
 } from "gpui-kit";
-import { parseSync } from "vite-plus";
-import { Rolldown } from "vite-plus/pack";
 import { expect, test, vi } from "vite-plus/test";
-import { createDevtoolsInstrumentationPlugin } from "@/vite-plus/config/instrumentation";
+import { compileNativeJsx } from "@/vite-plus/compiler/native-jsx/compile";
 import { MOD__DEVTOOLS_ID, MOD__HEADER_ID } from "@/config/definitions/mod-ids";
 import { APP_PREFIX } from "@/config/definitions/app";
 import { enableCoreRouting } from "@/apis/native/herdr/core-routing";
@@ -21,12 +19,12 @@ import {
 } from "@/config/definitions/ui-ids/header-ids";
 import DebugOrca, {
   debugComponentTree,
-  observeComponent,
   openNativeDevtools,
   observeNativeBuilder,
   observeNativeBuilderId,
   observeNativeBuilderMethod,
 } from "@/vite-plus/inject/entries/debug";
+import { createComponentTreeCollector } from "@/vite-plus/inject/observability/component-tree";
 import NativeDevtools from "@/vite-plus/inject/devtools/native-devtools";
 import type { CoreRoleView } from "@/ui/runtime/native-orca";
 
@@ -102,6 +100,24 @@ test("retains only linked builder metadata from native child and children calls"
   } finally {
     debugComponentTree.closeView(view.runtimeInstanceId);
   }
+});
+
+test("counts captured and dropped nodes when the collector limit is reached", ({ expect }) => {
+  const collector = createComponentTreeCollector({
+    sourceFiles: ["src/ui/example.tsx"],
+    limits: { maxNodes: 4 },
+  });
+  collector.captureView({ roleId, runtimeInstanceId: 91 }, () => {
+    const nodes = Array.from({ length: 10 }, () =>
+      collector.markBuilder({}, { kind: "div", sourceId }),
+    );
+    for (let index = 0; index < nodes.length - 1; index++)
+      collector.attachChild(nodes[index], nodes[index + 1]);
+    return nodes[0];
+  });
+  const view = collector.snapshot().views.find((item) => item.runtimeInstanceId === 91);
+  expect(view).toBeDefined();
+  expect(view!.nodes.length + view!.droppedNodes).toBe(10);
 });
 
 test("a failed attachment preserves the thrown error and the last successful render", () => {
@@ -441,28 +457,17 @@ function fakeBuilder(): object {
 }
 
 function instrumentedRender(source: string): (...args: unknown[]) => unknown {
-  const id = "/repo/src/ui/example.tsx";
-  const { program } = parseSync(id, source);
-  const magicString = new Rolldown.RolldownMagicString(source);
-  createDevtoolsInstrumentationPlugin("/repo", "debug").transform.handler.call(
-    {
-      parse: () => program,
-      error: (message) => {
-        throw new Error(message);
-      },
-    },
-    source,
-    id,
-    { ast: program, magicString },
-  );
-  const output = magicString.toString();
+  const { code: output } = compileNativeJsx(source, "src/ui/example.tsx", {
+    profile: "debug",
+    layout: false,
+    arity: new Map(),
+  });
   const bindings =
     output.match(/import \{ ([^}]+) \} from "@\/vite-plus\/inject\/entries\/debug";/)?.[1] ?? "";
   const helpers = Object.fromEntries(
     bindings.split(", ").map((binding) => binding.split(" as ").reverse()),
   );
   const runtime: Record<string, unknown> = {
-    observeComponent,
     observeNativeBuilder,
     observeNativeBuilderId,
     observeNativeBuilderMethod,
@@ -485,18 +490,19 @@ test("instrumented styling chains, callbacks, variables and mapped children publ
       "function render(items, flag) {",
       "  const panel = div().relative().mt(4).pt(7).child(h_flex());",
       "  panel.children(items.map(() => div()));",
-      "  return panel.when(flag, (el) => el.child(div()));",
+      "  return panel.when(flag, (el) => el.child(div())).when(flag, (el) => el.child(h_flex()));",
       "}",
     ].join("\n"),
   );
   try {
     debugComponentTree.captureView(view, () => render([1, 2], true));
     expect(debugComponentTree.snapshot().views[0]?.nodes).toMatchObject([
-      { nodeId: 1, kind: "div", childIds: [2, 3, 4, 5], coverage: "opaque" },
+      { nodeId: 1, kind: "div", childIds: [2, 3, 4, 5, 6], coverage: "opaque" },
       { nodeId: 2, kind: "h_flex", childIds: [] },
       { nodeId: 3, kind: "div", childIds: [] },
       { nodeId: 4, kind: "div", childIds: [] },
       { nodeId: 5, kind: "div", childIds: [] },
+      { nodeId: 6, kind: "h_flex", childIds: [] },
     ]);
   } finally {
     debugComponentTree.closeView(view.runtimeInstanceId);

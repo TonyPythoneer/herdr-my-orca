@@ -53,6 +53,20 @@ const ROWS: CompileRow[] = [
     rules: [],
   },
   {
+    name: "evaluates a computed prop once and keeps its precedence",
+    source: "const el = <div opacity={a ? undefined : x} />;",
+    output:
+      'import { div } from "gpui-kit"; const el = ((el, value) => (value === undefined ? el : el.opacity(value)))(div(), a ? undefined : x);',
+    rules: [],
+  },
+  {
+    name: "evaluates a called prop value once",
+    source: "const el = <div px={f()} />;",
+    output:
+      'import { div } from "gpui-kit"; const el = ((el, value) => (value === undefined ? el : el.px(value)))(div(), f());',
+    rules: [],
+  },
+  {
     name: "guards a dynamic prop against undefined",
     source: "const el = <div px={v} />;",
     output:
@@ -417,6 +431,8 @@ describe("native-jsx source maps", () => {
   });
 });
 
+const elementFn = Object.assign(() => undefined, { kind: "element" });
+
 describe("native-jsx runtime helper", () => {
   test.each([
     { name: "null", value: null, calls: [] },
@@ -425,6 +441,7 @@ describe("native-jsx runtime helper", () => {
     { name: "true", value: true, calls: [] },
     { name: "zero", value: 0, calls: [["child", [0]]] },
     { name: "string", value: "text", calls: [["child", ["text"]]] },
+    { name: "function-shaped element", value: elementFn, calls: [["child", [elementFn]]] },
   ])("appends $name", ({ value, calls }) => {
     expect(callsOf(appendChild(div(), value))).toEqual(calls);
   });
@@ -552,6 +569,54 @@ function originalPositionFor(
   return found;
 }
 describe("native-jsx profile instrumentation", () => {
+  test.for([
+    {
+      name: "observes a fluent factory with its original source and style",
+      profile: "debug",
+      source: 'import { h_flex } from "gpui-base";\nconst el = h_flex().gap(2);',
+      statement:
+        'const el = __orcaObserveNativeBuilder(h_flex(), "h_flex", "src/ui/example.tsx#L2:C12", ".gap(2)").gap(2);',
+      observations: 1,
+    },
+    {
+      name: "observes the child attached to a constructor-built node",
+      profile: "debug",
+      source: 'import { Button } from "gpui-base";\nconst el = Button.new(id).child(x);',
+      statement:
+        'const el = __orcaObserveNativeBuilderMethod(__orcaObserveNativeBuilder(Button.new(id), "Button", "src/ui/example.tsx#L2:C12"), "child").child(x);',
+      observations: 1,
+    },
+    {
+      name: "observes each JSX and source builder once in a mixed expression",
+      profile: "debug",
+      source: 'import { h_flex } from "gpui-base";\nconst el = <h_flex>{h_flex().gap(2)}</h_flex>;',
+      statement:
+        'const el = observeComponentRender("src/ui/example.tsx#L2:C12", () => appendChild(observeNativeBuilder(applyNativeProps(h_flex(), overrideJsxProps("src/ui/example.tsx#L2:C12", {})), "h_flex", "src/ui/example.tsx#L2:C12", ""), __orcaObserveNativeBuilder(h_flex(), "h_flex", "src/ui/example.tsx#L2:C21", ".gap(2)").gap(2)));',
+      observations: 2,
+    },
+    {
+      name: "leaves fluent builders unchanged in production",
+      profile: "production",
+      source: 'import { h_flex } from "gpui-base";\nconst el = h_flex().gap(2);',
+      statement: "const el = h_flex().gap(2);",
+      observations: 0,
+    },
+    {
+      name: "leaves fluent builders unchanged in profiling",
+      profile: "profiling",
+      source: 'import { h_flex } from "gpui-base";\nconst el = h_flex().gap(2);',
+      statement: "const el = h_flex().gap(2);",
+      observations: 0,
+    },
+  ] as const)("$name", ({ source, profile, statement, observations }) => {
+    const { code } = compile(source, profile);
+    expect(code.split("\n").at(-1)).toBe(statement);
+    expect([
+      ...code.matchAll(/(?:observeNativeBuilder|__orcaObserveNativeBuilder)\(/g),
+    ]).toHaveLength(observations);
+    if (profile !== "debug") expect(code).toBe(source);
+  });
+
   const ROWS = [
     {
       name: "production emits a bare builder chain",

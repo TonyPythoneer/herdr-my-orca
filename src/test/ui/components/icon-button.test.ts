@@ -5,7 +5,8 @@ import {
   setAgentConfigRuntime,
 } from "@/test/support/agent-config-runtime";
 import { calls, children, clickRecorded, hovered } from "@/test/stubs/gpui-recording";
-import { IconButton } from "@/ui/components/icon-button";
+import { countNodes } from "@/test/support/node-count";
+import { IconButton, type IconButtonProps } from "@/ui/components/icon-button";
 
 const theme = {
   muted: "#111111",
@@ -15,7 +16,7 @@ const theme = {
   dim: "#555555",
 } as const;
 
-type Options = Parameters<typeof IconButton>[3];
+type Options = Omit<IconButtonProps, "id" | "label" | "icon">;
 
 type Row = {
   name: string;
@@ -38,6 +39,19 @@ afterEach(() => {
 });
 
 describe("icon button source behavior", () => {
+  test("accepts a single props object", () => {
+    const button = IconButton({
+      id: "icon-object",
+      label: "Refresh",
+      icon: "↻",
+      t: theme,
+      onActivate: vi.fn(),
+    });
+    expect(calls(button, "id")).toEqual([["icon-object"]]);
+    expect(calls(button, "accessibility_label")).toEqual([["Refresh"]]);
+    expect(countNodes(button)).toBe(1);
+  });
+
   test.for([
     {
       name: "default frame, tooltip and icon",
@@ -151,10 +165,15 @@ describe("icon button source behavior", () => {
   ] as Row[])("$name", (row) => {
     const onActivate = vi.fn();
     const graphic = row.iconId ? div().id(row.iconId) : (row.icon as string);
-    const button = IconButton(row.id, row.label, graphic, {
-      t: theme,
-      onActivate,
-      ...row.options,
+    const button = IconButton({
+      id: row.id,
+      label: row.label,
+      icon: graphic,
+      ...{
+        t: theme,
+        onActivate,
+        ...row.options,
+      },
     });
 
     expect(button.name).toBe("Button");

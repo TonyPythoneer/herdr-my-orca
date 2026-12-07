@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { parseSync } from "vite-plus";
 import { Rolldown } from "vite-plus/pack";
 import { test } from "vite-plus/test";
+import { compileNativeJsx } from "@/vite-plus/compiler/native-jsx/compile";
 import { createDevtoolsInstrumentationPlugin } from "@/vite-plus/config/instrumentation";
 
 function transform(root: string, source: string): string {
@@ -28,32 +29,35 @@ function transform(root: string, source: string): string {
   return output;
 }
 
-function styleOf(output: string): string | undefined {
-  const match = output.match(
-    /__orcaObserveNativeBuilder\(div\(\), "div", "[^"]+", ("(?:[^"\\]|\\.)*")\)/,
+test("does not inject builder observations into UI TypeScript", () => {
+  const output = transform(
+    "/repo",
+    'import { div } from "gpui-kit";\ndiv().p(16).gap(10).child("content");',
   );
-  return match?.[1] ? (JSON.parse(match[1]) as string) : undefined;
-}
-
-test.for([
-  ["no chained methods", "div().child(x);", undefined],
-  ["style methods", "div().p(16).gap(10).bg(theme.popover);", ".p(16).gap(10).bg(theme.popover)"],
-  ["zero-argument methods", "div().relative().flex_1();", ".relative().flex_1()"],
-  ["skipped attachments", "div().child(x).p(4).children([y]);", ".p(4)"],
-  [
-    "hidden handler arguments",
-    "div().on_click(go).when(open, (el) => el);",
-    ".on_click(…).when(…)",
-  ],
-  [
-    "a long argument",
-    `div().id(${JSON.stringify("x".repeat(50))});`,
-    `.id(${JSON.stringify("x".repeat(50)).slice(0, 40)}…)`,
-  ],
-] as const)("records the style chain for %s", ([, statement, expected]) => {
-  const output = transform("/repo", `import { div } from "gpui-kit";\n${statement}`);
-  assert.equal(styleOf(output), expected);
+  assert.equal(output, 'import { div } from "gpui-kit";\ndiv().p(16).gap(10).child("content");');
 });
+
+test.each([
+  [
+    "a styled native builder",
+    "div().p(16).gap(10).bg(theme.popover);",
+    ".p(16).gap(10).bg(theme.popover)",
+  ],
+  ["a JSX builder", "const el = <div />;", undefined],
+] as const)(
+  "keeps fluent style capture scoped to source builders: %s",
+  (_name, statement, expected) => {
+    const { code: output } = compileNativeJsx(
+      `import { div } from "gpui-kit";\n${statement}`,
+      "src/ui/builders.tsx",
+      { profile: "debug", layout: false, arity: new Map() },
+    );
+    const match = output.match(
+      /__orcaObserveNativeBuilder\(div\(\), "div", "[^"]+", ("(?:[^"\\]|\\.)*")\)/,
+    );
+    assert.equal(match?.[1] ? (JSON.parse(match[1]) as string) : undefined, expected);
+  },
+);
 
 test("inserts configured logpoints before block statements only", async () => {
   const root = await mkdtemp(join(tmpdir(), "logpoints-"));
@@ -132,7 +136,7 @@ test.for([
 test("keeps runtime and DevTools files free of component markers", () => {
   for (const file of [
     "src/ui/runtime/native-orca.ts",
-    "src/vite-plus/inject/devtools/pick-highlight.ts",
+    "src/vite-plus/inject/devtools/pick-highlight.tsx",
   ]) {
     const id = join("/repo", file);
     const source = 'import { div } from "gpui-kit";\nexport function box() { return div(); }';

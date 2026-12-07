@@ -29,7 +29,7 @@ const theme = new Proxy({}, { get: () => "#112233" }) as never;
 const hits: SearchResults = {
   totalMatches: 1,
   fileCount: 1,
-  files: [{ path: "src/app.ts", matches: [{ line: 4, column: 9, text: "needle" }] }],
+  files: [{ path: "src/app.tsx", matches: [{ line: 4, column: 9, text: "needle" }] }],
   truncated: false,
 };
 
@@ -80,17 +80,17 @@ test("content search rows preserve stable IDs and their independent actions", ()
     },
     onOpenMatch: (path) => opened.push(path),
   }) as Element[];
-  const fileId = "files--search-file-result-src/app.ts";
-  const matchId = "files--search-match-result-src/app.ts-4-9";
+  const fileId = "files--search-file-result-src/app.tsx";
+  const matchId = "files--search-match-result-src/app.tsx-4-9";
 
   assert.deepEqual(rows.map(nodeId), [fileId, matchId]);
   assert.equal(
     node(rows[0]).c.find(([method]) => method === "accessibility_label")?.[1][0],
-    "Collapse src/app.ts",
+    "Collapse src/app.tsx",
   );
   assert.equal(
     node(rows[1]).c.find(([method]) => method === "accessibility_label")?.[1][0],
-    "Open src/app.ts, line 4",
+    "Open src/app.tsx, line 4",
   );
   assert.ok(rows.every(isKeyboardFocusable));
 
@@ -113,16 +113,16 @@ test("content search rows preserve stable IDs and their independent actions", ()
   matchKey({ key: "space" }, context);
 
   assert.deepEqual(collapsed, [
-    ["src/app.ts", true],
-    ["src/app.ts", true],
+    ["src/app.tsx", true],
+    ["src/app.tsx", true],
   ]);
-  assert.deepEqual(opened, ["src/app.ts", "src/app.ts"]);
+  assert.deepEqual(opened, ["src/app.tsx", "src/app.tsx"]);
 });
 
 test("collapsed content search files hide their matches", () => {
   const rows = contentSearchResultRows({
     hits,
-    collapsed: new Set(["src/app.ts"]),
+    collapsed: new Set(["src/app.tsx"]),
     theme,
     fade: (color) => color,
     fileIcon: () => "file-code",
@@ -131,5 +131,5 @@ test("collapsed content search files hide their matches", () => {
     onOpenMatch() {},
   }) as Element[];
 
-  assert.deepEqual(rows.map(nodeId), ["files--search-file-result-src/app.ts"]);
+  assert.deepEqual(rows.map(nodeId), ["files--search-file-result-src/app.tsx"]);
 });

@@ -28,7 +28,7 @@ vi.mock("@/test/stubs/herdr.ts", () => ({
   settings: () => ({ zoom: 1 }),
   shared: () => null,
 }));
-vi.mock("@/ui/components/switch/settings-toggle-switch.js", () => ({
+vi.mock("@/ui/components/switch/settings-toggle-switch.tsx", () => ({
   SettingsToggleSwitch: () => recordedElement("SettingsToggleSwitch"),
 }));
 

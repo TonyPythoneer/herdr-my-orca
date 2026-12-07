@@ -3,12 +3,16 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { NATIVE_TAGS } from "@/vite-plus/config/native-tags";
 
 const root = fileURLToPath(new URL("../../../../", import.meta.url));
 
 const runtimeLayers = ["app", "ui", "models", "stores", "storage", "services", "apis", "config"];
 const sourceLayers = [...runtimeLayers, "types", "test", "vite-plus"];
 const uiLibraries = ["gpui-kit", "gpui-base"];
+const nativeElementFactories = new Set(
+  Object.values(NATIVE_TAGS).map(({ factory }) => factory.split(".")[0]!),
+);
 const nonUiLayers = ["app", "models", "stores", "storage", "services", "config"];
 const PYTHON_COMMAND_LITERAL = /(["'`])python3?\1/;
 const PYTHON_SHELL_INVOCATION = /\bpython3?\s+-[cI]\b/;
@@ -55,7 +59,7 @@ const valueImportRules = [
   { rule: "ui-import-storage", from: ["ui"], to: ["storage"] },
 ];
 
-type Module = { specifier: string; typeOnly: boolean };
+type Module = { specifier: string; typeOnly: boolean; importedValues?: string[] };
 type AstNode = { type: string } & Record<string, unknown>;
 type Visit = { index: number; low: number };
 type ArchitectureDependencies = {
@@ -106,10 +110,32 @@ const sourced = (value: unknown, typeOnly: boolean): Module | undefined => {
   return specifier === undefined ? undefined : { specifier, typeOnly };
 };
 
+function importModule(node: AstNode): Module | undefined {
+  const module = sourced(node.source, isTypeOnly(node.importKind, node.specifiers, "importKind"));
+  if (!module || !Array.isArray(node.specifiers)) return module;
+  module.importedValues = node.specifiers.flatMap((specifier) => {
+    if (
+      !isNode(specifier) ||
+      specifier.type !== "ImportSpecifier" ||
+      specifier.importKind === "type"
+    )
+      return [];
+    const name = importedName(specifier.imported);
+    return name ? [name] : [];
+  });
+  return module;
+}
+
+function importedName(value: unknown): string | undefined {
+  if (!isNode(value)) return;
+  if (typeof value.name === "string") return value.name;
+  if (typeof value.value === "string") return value.value;
+}
+
 function moduleOf(node: AstNode): Module | undefined {
   switch (node.type) {
     case "ImportDeclaration":
-      return sourced(node.source, isTypeOnly(node.importKind, node.specifiers, "importKind"));
+      return importModule(node);
     case "ExportNamedDeclaration":
       return sourced(node.source, isTypeOnly(node.exportKind, node.specifiers, "exportKind"));
     case "ExportAllDeclaration":
@@ -267,6 +293,7 @@ function checkSourceFile(
     errors.push(`unparseable: ${path}: ${errorText(error)}`);
     return 0;
   }
+  checkUiTsElements(path, modules, errors);
   const layer = layerOf(path);
   let runtimeEdges = 0;
   for (const { specifier, typeOnly } of modules) {
@@ -344,6 +371,18 @@ function checkPythonRuntimeDependency(path: string, text: string, errors: string
       (content) => PYTHON_COMMAND_LITERAL.test(content) || PYTHON_SHELL_INVOCATION.test(content),
     );
   if (line !== -1) errors.push(`python-runtime-dependency: ${path}:${line + 1}`);
+}
+
+function checkUiTsElements(path: string, modules: readonly Module[], errors: string[]): void {
+  if (!path.startsWith("src/ui/") || !path.endsWith(".ts")) return;
+  for (const { specifier, importedValues } of modules)
+    if (
+      uiLibraries.includes(specifier) &&
+      importedValues?.some((name) => nativeElementFactories.has(name))
+    ) {
+      errors.push(`ui-ts-builds-elements: ${path}: value import of ${specifier}`);
+      return;
+    }
 }
 
 function isTestFile(path: string): boolean {

@@ -16,7 +16,7 @@ export function createObservationTraceId(runtimeId: string, sequence: number): O
   return value;
 }
 
-export const RECORDING_SCHEMA_VERSION = 4;
+export const RECORDING_SCHEMA_VERSION = 5;
 
 export type ViewEventKind = "view.init" | "view.update" | "view.render" | "view.close";
 export type ObservationEventKind =
@@ -66,6 +66,7 @@ export type ObservationEvent =
   | (ObservationEventBase & {
       kind: ViewEventKind;
       target: Extract<ObservationTarget, { kind: "view" }>;
+      nodeCount?: number;
     })
   | (ObservationEventBase & {
       kind: "component.render";

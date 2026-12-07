@@ -8,7 +8,7 @@ import { assertAppNaming, validateConfig } from "@/vite-plus/tasks/check/check-c
 
 function fixture(mod: string): string {
   const root = mkdtempSync(join(tmpdir(), "source-config-validation-"));
-  const source = "src/ui/regions/header/native-tab-bar.ts";
+  const source = "src/ui/regions/header/native-tab-bar.tsx";
   mkdirSync(join(root, dirname(source)), { recursive: true });
   writeFileSync(join(root, source), "export const entry = true;\n");
   mkdirSync(join(root, "src"), { recursive: true });

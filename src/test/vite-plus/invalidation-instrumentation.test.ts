@@ -1,8 +1,13 @@
 import assert from "node:assert/strict";
+import { SourceMap } from "node:module";
 import { parseSync } from "vite-plus";
 import { Rolldown } from "vite-plus/pack";
 import { test } from "vite-plus/test";
-import { createDevtoolsInstrumentationPlugin } from "@/vite-plus/config/instrumentation";
+import { compileNativeJsx } from "@/vite-plus/compiler/native-jsx/compile";
+import {
+  createDevtoolsInstrumentationPlugin,
+  planNativeBuilderInstrumentation,
+} from "@/vite-plus/config/instrumentation";
 
 type Edit = { start: number; end: number; text: string; order: number };
 
@@ -293,28 +298,19 @@ test("instruments task lifecycles and imported Herdr command APIs", () => {
   assert.match(output, /__orcaObserveTaskCancellation\("src\/ui\/sample\.ts#L3:C1", task/);
 });
 
-const builderFixture = "/repo/src/ui/builders.ts";
+const builderFixture = "src/ui/builders.tsx";
 
 function transformBuilders(
   source: string,
   profile: "production" | "profiling" | "debug" = "debug",
-  preserveParens = true,
 ) {
-  const { program, errors } = parseSync(builderFixture, source, { preserveParens });
-  assert.deepEqual(errors, []);
-  const magicString = new Rolldown.RolldownMagicString(source);
-  const result = createDevtoolsInstrumentationPlugin("/repo", profile).transform.handler.call(
-    {
-      parse: () => program,
-      error: (message) => {
-        throw new Error(message);
-      },
-    },
-    source,
-    builderFixture,
-    { ast: program, magicString },
-  );
-  return { result, output: magicString.toString(), magicString };
+  const { code: output, map } = compileNativeJsx(source, builderFixture, {
+    profile,
+    layout: false,
+    arity: new Map(),
+  });
+  assert.deepEqual(parseSync(builderFixture, output).errors, []);
+  return { output, map };
 }
 
 test("resolves aliased host factories across functions and excludes shadowed bindings", () => {
@@ -331,13 +327,13 @@ test("resolves aliased host factories across functions and excludes shadowed bin
 
   const { output } = transformBuilders(source);
   const factoryLocations = [
-    ...output.matchAll(/, "(?:div|Button|h_flex)", "(src\/ui\/builders\.ts#L\d+:C\d+)"/g),
+    ...output.matchAll(/, "(?:div|Button|h_flex)", "(src\/ui\/builders\.tsx#L\d+:C\d+)"/g),
   ].map((match) => match[1]);
   assert.deepEqual(factoryLocations, [
-    "src/ui/builders.ts#L4:C1",
-    "src/ui/builders.ts#L4:C8",
-    "src/ui/builders.ts#L4:C30",
-    "src/ui/builders.ts#L7:C59",
+    "src/ui/builders.tsx#L4:C1",
+    "src/ui/builders.tsx#L4:C8",
+    "src/ui/builders.tsx#L4:C30",
+    "src/ui/builders.tsx#L7:C59",
   ]);
 });
 
@@ -346,13 +342,11 @@ test("keeps nested attachment spans mapped to their original receiver, method, a
     'import { div as box } from "gpui-kit";',
     "box().child(box()).children([box(), box()]);",
   ].join("\n");
-  const { output, magicString } = transformBuilders(source);
-  assert.match(output, /src\/ui\/builders\.ts#L2:C37/);
+  const { output, map } = transformBuilders(source);
+  assert.match(output, /src\/ui\/builders\.tsx#L2:C37/);
   const generated = output.split("\n").findIndex((line) => line.includes(".child("));
   const line = output.split("\n")[generated] ?? "";
-  const mappings = magicString.generateDecodedMap({ source: builderFixture, hires: true }).mappings[
-    generated
-  ];
+  const sourceMap = new SourceMap(JSON.parse(map.toString()));
   for (const [text, originalColumn] of [
     ["box()", 0],
     [".child", 5],
@@ -361,48 +355,70 @@ test("keeps nested attachment spans mapped to their original receiver, method, a
   ] as const) {
     const generatedColumn = originalColumn === 36 ? line.lastIndexOf(text) : line.indexOf(text);
     assert.notEqual(generatedColumn, -1);
-    assert.deepEqual(
-      mappings?.find(([column]) => column === generatedColumn),
-      [generatedColumn, 0, 1, originalColumn],
-    );
+    assert.deepEqual(sourceMap.findEntry(generated, generatedColumn), {
+      name: undefined,
+      generatedLine: generated,
+      generatedColumn,
+      originalLine: 1,
+      originalColumn,
+      originalSource: builderFixture,
+    });
   }
 });
 
 test.for([
-  ["an unknown call receiver", "custom().child(div());", true, 1],
-  [
-    "a variable receiver",
-    "const element = div(); element.children(nativeChildren(children));",
-    true,
-    1,
-  ],
-  ["a callback receiver", "div().when(flag, (el) => el.child(div()));", true, 1],
-  ["a styling chain", "div().relative().mt(4).pt(7).child(div());", true, 1],
-  ["a mapped children argument", "div().children(items.map(render));", true, 1],
-  ["a semantic ID on an unknown receiver", 'custom().id("header--root");', true, 1],
-  ["a sequence receiver", "(first, div()).child(div());", true, 1],
-  ["a sequence receiver", "(first, div()).child(div());", false, 0],
-  ["an optional member", "div()?.child(div());", true, 0],
-  ["an optional call", "div().child?.(div());", true, 0],
-  ["an earlier optional link", "maybe?.el.child(div());", true, 0],
-  ["a receiver after an optional call", "maybe?.child(div()).child(div());", true, 0],
-  ["a super receiver", "class Row extends Base { m() { return super.child(div()); } }", true, 0],
-  ["a spread argument", "div().children(...rows);", true, 0],
-  ["two arguments", "div().child(div(), extra);", true, 0],
-  ["a computed member", 'div()["child"](div());', true, 0],
-] as const)(
-  "%s `%s` (preserved parentheses: %s) wraps %i receivers",
-  ([, statement, preserveParens, wrapped]) => {
-    const source = `import { div } from "gpui-kit";\n${statement}`;
-    const { output } = transformBuilders(source, "debug", preserveParens);
-    assert.equal(output.match(/__orcaObserveNativeBuilder(?:Method|Id)\(/g)?.length ?? 0, wrapped);
-    assert.equal(transformBuilders(output, "debug", preserveParens).result, null);
-  },
-);
+  ["an unknown call receiver", "custom().child(div());", 1],
+  ["a variable receiver", "const element = div(); element.children(nativeChildren(children));", 1],
+  ["a callback receiver", "div().when(flag, (el) => el.child(div()));", 1],
+  ["a styling chain", "div().relative().mt(4).pt(7).child(div());", 1],
+  ["a mapped children argument", "div().children(items.map(render));", 1],
+  ["a semantic ID on an unknown receiver", 'custom().id("header--root");', 1],
+  ["a sequence receiver", "(first, div()).child(div());", 1],
+  ["an optional member", "div()?.child(div());", 0],
+  ["an optional call", "div().child?.(div());", 0],
+  ["an earlier optional link", "maybe?.el.child(div());", 0],
+  ["a receiver after an optional call", "maybe?.child(div()).child(div());", 0],
+  ["a super receiver", "class Row extends Base { m() { return super.child(div()); } }", 0],
+  ["a spread argument", "div().children(...rows);", 0],
+  ["two arguments", "div().child(div(), extra);", 0],
+  ["a computed member", 'div()["child"](div());', 0],
+] as const)("%s `%s` wraps %i receivers", ([, statement, wrapped]) => {
+  const source = `import { div } from "gpui-kit";\n${statement}`;
+  const { output } = transformBuilders(source);
+  assert.equal(output.match(/__orcaObserveNativeBuilder(?:Method|Id)\(/g)?.length ?? 0, wrapped);
+  assert.equal(transformBuilders(output).output, output);
+});
+
+test("leaves an unparenthesized sequence receiver unwrapped", () => {
+  const source = 'import { div } from "gpui-kit";\n(first, div()).child(div());';
+  const { program } = parseSync(builderFixture, source, { preserveParens: false });
+  const { bindings } = planNativeBuilderInstrumentation(program, source, String);
+  assert.deepEqual(bindings, [["observeNativeBuilder", "__orcaObserveNativeBuilder"]]);
+});
 
 test.for(["production", "profiling"] as const)("leaves builder code alone in %s", (profile) => {
   const source = 'import { div } from "gpui-kit";\ndiv().child(div());';
   assert.equal(transformBuilders(source, profile).output, source);
+});
+
+test("leaves native builder chains in TypeScript for the JSX compiler", () => {
+  const source = 'import { div } from "gpui-kit";\ndiv().child(div());';
+  const { program } = parseSync("/repo/src/ui/builders.ts", source);
+  const magicString = new Rolldown.RolldownMagicString(source);
+  const result = createDevtoolsInstrumentationPlugin("/repo").transform.handler.call(
+    {
+      parse: () => program,
+      error: (message) => {
+        throw new Error(message);
+      },
+    },
+    source,
+    "/repo/src/ui/builders.ts",
+    { ast: program, magicString },
+  );
+
+  assert.equal(result, null);
+  assert.equal(magicString.toString(), source);
 });
 
 test("preserves receiver, argument order, method return, and thrown value in transformed code", () => {
@@ -507,7 +523,7 @@ test("tracks a root through the app's fluent chain and keeps semantic ID wrappin
   const { output } = transformBuilders(source);
   assert.match(
     output,
-    /__orcaObserveNativeBuilderId\(__orcaObserveNativeBuilder\(div\(\), "div", "src\/ui\/builders\.ts#L2:C14", "\.id\(\\"header--root\\"\)\.track_focus\(focus\)\.size_full\(\)\.on_key_down\(…\)\.when\(…\)"\)\)\.id\("header--root"\)/,
+    /__orcaObserveNativeBuilderId\(__orcaObserveNativeBuilder\(div\(\), "div", "src\/ui\/builders\.tsx#L2:C14", "\.id\(\\"header--root\\"\)\.track_focus\(focus\)\.size_full\(\)\.on_key_down\(…\)\.when\(…\)"\)\)\.id\("header--root"\)/,
   );
   assert.match(output, /__orcaObserveNativeBuilderMethod\([^\n]+, "child"\)\.child\(/);
 
@@ -576,10 +592,24 @@ test("tracks a root through the app's fluent chain and keeps semantic ID wrappin
 
 test("keeps debug builder wrapping nested inside existing profiling instrumentation", () => {
   const source = 'import { div } from "gpui-kit";\ncx.spawn(div());';
-  const { output } = transformBuilders(source);
+  const { output: compiled } = transformBuilders(source);
+  const { program } = parseSync(builderFixture, compiled);
+  const magicString = new Rolldown.RolldownMagicString(compiled);
+  createDevtoolsInstrumentationPlugin("/repo", "debug").transform.handler.call(
+    {
+      parse: () => program,
+      error: (message) => {
+        throw new Error(message);
+      },
+    },
+    compiled,
+    `/repo/${builderFixture}`,
+    { ast: program, magicString },
+  );
+  const output = magicString.toString();
   assert.match(
     output,
-    /__orcaObserveTaskCallback\([^\n]+\(__orcaObserveNativeBuilder\(div\(\), "div", "src\/ui\/builders\.ts#L2:C10"\)\)\)/,
+    /__orcaObserveTaskCallback\([^\n]+\(__orcaObserveNativeBuilder\(div\(\), "div", "src\/ui\/builders\.tsx#L2:C10"\)\)\)/,
   );
-  assert.equal(transformBuilders(output).result, null);
+  assert.equal(transformBuilders(output).output, output);
 });

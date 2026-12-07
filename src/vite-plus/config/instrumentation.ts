@@ -642,7 +642,7 @@ function transformDevelopment(options: DevelopmentTransformOptions): TransformRe
   const parsed = meta.ast ?? context.parse(code);
   if (!isAstRecord(parsed) || parsed.type !== "Program")
     return context.error(`invalid Oxc AST for ${path}`);
-  if (debugUi && hasBuilderInstrumentation(parsed)) return null;
+  if (debugUi && hasDebugUiInstrumentation(parsed)) return null;
   const scan = scanAst(parsed);
   const points = telemetrySites(parsed, path);
   const missingPoint = missingTelemetryPoint(points, path);
@@ -651,9 +651,8 @@ function transformDevelopment(options: DevelopmentTransformOptions): TransformRe
       `telemetry point ${telemetryTarget(missingPoint)} is missing from ${path}`,
     );
   const starts = lineStarts(code);
-  const { builders, logpointSites, components } = debugUiSites(parsed, code, path, starts, debugUi);
+  const { logpointSites, components } = debugUiSites(parsed, path, starts, debugUi);
   const sites = [
-    builders,
     logpointSites,
     components,
     scan.invalidations,
@@ -667,24 +666,20 @@ function transformDevelopment(options: DevelopmentTransformOptions): TransformRe
   if (!magicString) return context.error(`Vite+ did not provide MagicString for ${path}`);
   const plan = instrumentationPlan(scan);
   const telemetry = planTelemetryInstrumentation(points, scan, plan, profile);
-  const builderPlan = planBuilderInstrumentation(builders, scan.identifiers, {
-    logpoints: logpointSites.length > 0,
-    components: components.length > 0,
-  });
+  const debug = planDebugUiInstrumentation(scan.identifiers, logpointSites, components);
   const importIndex = importOffset(code, parsed);
   const declarations = addApiWrappers(magicString, path, plan.apiBindings);
   const observerImports = importText(code, importIndex, plan.importBindings);
-  const builderImports = importText(code, importIndex, builderPlan.bindings, DEBUG_RUNTIME);
-  const generated = `${observerImports}${builderImports}${declarations ? `${declarations}\n` : ""}`;
+  const debugImports = importText(code, importIndex, debug.bindings, DEBUG_RUNTIME);
+  const generated = `${observerImports}${debugImports}${declarations ? `${declarations}\n` : ""}`;
   if (generated) magicString.appendLeft(importIndex, generated);
-  insertLogpoints(magicString, logpointSites, builderPlan.logpointAlias);
-  openComponents(magicString, components, builderPlan.componentAlias);
+  insertLogpoints(magicString, logpointSites, debug.logpointAlias);
+  openComponents(magicString, components, debug.componentAlias);
   wrapInvalidations(magicString, path, starts, scan.invalidations, plan.invalidationAlias);
   wrapTasks(magicString, path, starts, scan.tasks, plan);
   wrapTaskCancellations(magicString, path, starts, scan.cancellations, plan.taskCancellationAlias);
   wrapTelemetry(magicString, telemetry.sites);
   wrapAwaitNodes(magicString, telemetry.awaitExpressions, telemetry.awaitAlias);
-  wrapBuilders({ builders, magicString, path, starts, aliases: builderPlan });
   closeComponents(magicString, components);
   return { code: magicString };
 }
@@ -745,13 +740,13 @@ type Scope = {
 type ScopedCall = { call: AstRecord; scope: Scope };
 type HostFactory = { kind: string; member: boolean };
 
-type FactoryCall = { kind: string; start: number; end: number; style?: string };
+type FactoryCall = { kind: string; call: AstRecord; style?: string };
 type Logpoint = Readonly<{ file: string; line: number; expression: string }>;
 type LogpointSite = Readonly<{ offset: number; id: string; expression: string }>;
 type DebugUiOptions = Readonly<{ logpoints: readonly Logpoint[]; components: boolean }>;
 type ComponentSite = Readonly<{ start: number; end: number; name: string; sourceId: string }>;
 
-const COMPONENT_EXCLUDED_PREFIXES = ["src/ui/runtime/", "src/vite-plus/inject/devtools/"];
+export const COMPONENT_EXCLUDED_PREFIXES = ["src/ui/runtime/", "src/vite-plus/inject/devtools/"];
 const NESTED_FUNCTIONS = new Set([
   "FunctionDeclaration",
   "FunctionExpression",
@@ -775,6 +770,16 @@ function returnArguments(node: unknown, found: AstRecord[]): void {
   if (!isAstRecord(node) || NESTED_FUNCTIONS.has(node.type)) return;
   if (node.type === "ReturnStatement" && isAstRecord(node.argument)) found.push(node.argument);
   for (const child of astChildren(node)) returnArguments(child, found);
+}
+
+function chainRoot(node: AstRecord): AstRecord {
+  let current = node;
+  for (;;) {
+    if (current.type !== "CallExpression") return current;
+    const member = directMember(current.callee);
+    if (!member) return current;
+    current = member.receiver;
+  }
 }
 
 function functionReturns(fn: AstRecord): AstRecord[] {
@@ -865,23 +870,31 @@ function closeComponents(magicString: MagicStringLike, sites: readonly Component
 
 function debugUiSites(
   program: AstRecord,
-  code: string,
   path: string,
   starts: readonly number[],
   debugUi: DebugUiOptions | undefined,
-): { builders: BuilderCall[]; logpointSites: LogpointSite[]; components: ComponentSite[] } {
-  if (!debugUi) return { builders: [], logpointSites: [], components: [] };
+): { logpointSites: LogpointSite[]; components: ComponentSite[] } {
+  if (!debugUi) return { logpointSites: [], components: [] };
   return {
-    builders: scanBuilderCalls(program, code),
     logpointSites: logpointStatements(program, debugUi.logpoints, path, starts),
     components: debugUi.components ? componentSites(program, path, starts) : [],
   };
 }
 
-const STYLE_SKIPPED_METHODS = new Set(["child", "children", "trigger"]);
-const STYLE_HIDDEN_ARGUMENT_METHODS = new Set(["when", "map"]);
-const STYLE_ARGUMENT_LIMIT = 40;
-const STYLE_LIMIT = 600;
+function planDebugUiInstrumentation(
+  identifiers: Set<string>,
+  logpointSites: readonly LogpointSite[],
+  components: readonly ComponentSite[],
+) {
+  const bindings: [string, string][] = [];
+  const logpointAlias = logpointSites.length
+    ? addAlias("observeLogpoint", "__orcaObserveNativeBuilderLogpoint", identifiers, bindings)
+    : "";
+  const componentAlias = components.length
+    ? addAlias("observeComponent", "__orcaObserveNativeBuilderComponent", identifiers, bindings)
+    : "";
+  return { bindings, logpointAlias, componentAlias };
+}
 
 function readLogpoints(root: string): Logpoint[] {
   try {
@@ -947,51 +960,11 @@ function insertLogpoints(
     magicString.appendLeft(offset, `${alias}(${JSON.stringify(id)}, () => (${expression}));\n`);
 }
 
-function chainRoot(node: AstRecord): AstRecord {
-  let current = node;
-  for (;;) {
-    if (current.type !== "CallExpression") return current;
-    const member = directMember(current.callee);
-    if (!member) return current;
-    current = member.receiver;
-  }
-}
+const STYLE_SKIPPED_METHODS = new Set(["child", "children", "trigger"]);
+const STYLE_HIDDEN_ARGUMENT_METHODS = new Set(["when", "map"]);
+const STYLE_ARGUMENT_LIMIT = 40;
+const STYLE_LIMIT = 600;
 
-function styleStep(call: AstRecord, name: string, code: string): string | undefined {
-  if (STYLE_SKIPPED_METHODS.has(name)) return;
-  const args = Array.isArray(call.arguments) ? call.arguments.filter(isAstRecord) : [];
-  const first = args[0];
-  const last = args.at(-1);
-  if (!first || !last) return `.${name}()`;
-  if (name.startsWith("on_") || STYLE_HIDDEN_ARGUMENT_METHODS.has(name)) return `.${name}(…)`;
-  const text = code.slice(first.start, last.end).replace(/\s+/g, " ");
-  return `.${name}(${text.length > STYLE_ARGUMENT_LIMIT ? `${text.slice(0, STYLE_ARGUMENT_LIMIT)}…` : text})`;
-}
-
-function chainStyles(
-  calls: readonly ScopedCall[],
-  factories: ReadonlyMap<AstRecord, FactoryCall>,
-  code: string,
-): void {
-  const steps = new Map<FactoryCall, { end: number; text: string }[]>();
-  for (const { call } of calls) {
-    const member = directMember(call.callee);
-    if (!member) continue;
-    const factory = factories.get(chainRoot(member.receiver));
-    const text = factory ? styleStep(call, member.name, code) : undefined;
-    if (!factory || !text) continue;
-    const list = steps.get(factory) ?? [];
-    list.push({ end: call.end, text });
-    steps.set(factory, list);
-  }
-  for (const [factory, list] of steps) {
-    const style = list
-      .sort((left, right) => left.end - right.end)
-      .map(({ text }) => text)
-      .join("");
-    factory.style = style.length > STYLE_LIMIT ? `${style.slice(0, STYLE_LIMIT)}…` : style;
-  }
-}
 type AttachmentCall = { receiver: AstRecord; method: "child" | "children" | "trigger" | "id" };
 type BuilderCall = FactoryCall | AttachmentCall;
 
@@ -1136,6 +1109,42 @@ function directMember(node: unknown): { receiver: AstRecord; name: string } | un
   return { receiver: node.object, name: node.property.name };
 }
 
+function styleStep(call: AstRecord, name: string, code: string): string | undefined {
+  if (STYLE_SKIPPED_METHODS.has(name)) return;
+  const args = Array.isArray(call.arguments) ? call.arguments.filter(isAstRecord) : [];
+  const first = args[0];
+  const last = args.at(-1);
+  if (!first || !last) return `.${name}()`;
+  if (name.startsWith("on_") || STYLE_HIDDEN_ARGUMENT_METHODS.has(name)) return `.${name}(…)`;
+  const text = code.slice(first.start, last.end).replace(/\s+/g, " ");
+  return `.${name}(${text.length > STYLE_ARGUMENT_LIMIT ? `${text.slice(0, STYLE_ARGUMENT_LIMIT)}…` : text})`;
+}
+
+function chainStyles(
+  calls: readonly ScopedCall[],
+  factories: ReadonlyMap<AstRecord, FactoryCall>,
+  code: string,
+): void {
+  const steps = new Map<FactoryCall, { end: number; text: string }[]>();
+  for (const { call } of calls) {
+    const member = directMember(call.callee);
+    if (!member) continue;
+    const factory = factories.get(chainRoot(member.receiver));
+    const text = factory ? styleStep(call, member.name, code) : undefined;
+    if (!factory || !text) continue;
+    const list = steps.get(factory) ?? [];
+    list.push({ end: call.end, text });
+    steps.set(factory, list);
+  }
+  for (const [factory, list] of steps) {
+    const style = list
+      .sort((left, right) => left.end - right.end)
+      .map(({ text }) => text)
+      .join("");
+    factory.style = style.length > STYLE_LIMIT ? `${style.slice(0, STYLE_LIMIT)}…` : style;
+  }
+}
+
 function singleArgument(call: AstRecord): AstRecord | undefined {
   if (!Array.isArray(call.arguments) || call.arguments.length !== 1) return;
   const [argument] = call.arguments;
@@ -1168,10 +1177,10 @@ function factoryCall(
     member?.name === "new"
       ? factoryName(factories, scope, member.receiver, true)
       : factoryName(factories, scope, call.callee, false);
-  if (kind) return { kind, start: call.start, end: call.end };
+  if (kind) return { kind, call };
 }
 
-function hasBuilderInstrumentation(program: AstRecord): boolean {
+function hasDebugUiInstrumentation(program: AstRecord): boolean {
   return astChildren(program).some(
     (node) =>
       productionImportSource(node) === DEBUG_RUNTIME &&
@@ -1180,12 +1189,35 @@ function hasBuilderInstrumentation(program: AstRecord): boolean {
         (specifier) =>
           isAstRecord(specifier) &&
           isIdentifier(specifier.local) &&
-          specifier.local.name.startsWith("__orcaObserveNativeBuilder"),
+          (specifier.local.name.startsWith("__orcaObserveNativeBuilderLogpoint") ||
+            specifier.local.name.startsWith("__orcaObserveNativeBuilderComponent")),
       ),
   );
 }
 
+function hasNativeBuilderInstrumentation(program: AstRecord): boolean {
+  return astChildren(program).some(
+    (node) =>
+      productionImportSource(node) === DEBUG_RUNTIME &&
+      Array.isArray(node.specifiers) &&
+      node.specifiers.some(
+        (specifier) =>
+          isAstRecord(specifier) &&
+          isIdentifier(specifier.local) &&
+          specifier.local.name.startsWith("__orcaObserveNativeBuilder") &&
+          OBSERVED_BUILDERS.has(importedName(specifier.imported) ?? ""),
+      ),
+  );
+}
+
+const OBSERVED_BUILDERS = new Set([
+  "observeNativeBuilder",
+  "observeNativeBuilderId",
+  "observeNativeBuilderMethod",
+]);
+
 function scanBuilderCalls(program: AstRecord, code: string): BuilderCall[] {
+  if (hasNativeBuilderInstrumentation(program)) return [];
   const factories = importedFactories(program);
   if (factories.size === 0) return [];
 
@@ -1202,62 +1234,52 @@ function scanBuilderCalls(program: AstRecord, code: string): BuilderCall[] {
     .flatMap((scoped) => factoryCalls.get(scoped.call) ?? attachmentCall(scoped.call) ?? []);
 }
 
-function planBuilderInstrumentation(
-  builders: BuilderCall[],
-  identifiers: Set<string>,
-  extras: Readonly<{ logpoints: boolean; components: boolean }>,
-) {
-  const bindings: [string, string][] = [];
-  const logpointAlias = extras.logpoints
-    ? addAlias("observeLogpoint", "__orcaObserveNativeBuilderLogpoint", identifiers, bindings)
-    : "";
-  const componentAlias = extras.components
-    ? addAlias("observeComponent", "__orcaObserveNativeBuilderComponent", identifiers, bindings)
-    : "";
-  const markAlias = builders.length
-    ? addAlias("observeNativeBuilder", "__orcaObserveNativeBuilder", identifiers, bindings)
-    : "";
-  const stepAlias = builders.some((builder) => "method" in builder && builder.method !== "id")
-    ? addAlias(
-        "observeNativeBuilderMethod",
-        "__orcaObserveNativeBuilderMethod",
-        identifiers,
-        bindings,
-      )
-    : "";
-  const idAlias = builders.some((builder) => "method" in builder && builder.method === "id")
-    ? addAlias("observeNativeBuilderId", "__orcaObserveNativeBuilderId", identifiers, bindings)
-    : "";
-  return { bindings, markAlias, stepAlias, idAlias, logpointAlias, componentAlias };
+type BuilderWrapper = { prefix: string; suffix: string };
+
+function builderObservation(builder: BuilderCall, locationOf: (offset: number) => string) {
+  if ("kind" in builder) {
+    const args = [builder.kind, locationOf(builder.call.start)];
+    if (builder.style) args.push(builder.style);
+    return { node: builder.call, helper: "observeNativeBuilder", args };
+  }
+  if (builder.method === "id")
+    return { node: builder.receiver, helper: "observeNativeBuilderId", args: [] };
+  return { node: builder.receiver, helper: "observeNativeBuilderMethod", args: [builder.method] };
 }
 
-type BuilderEdits = {
-  builders: BuilderCall[];
-  magicString: MagicStringLike;
-  path: string;
-  starts: readonly number[];
-  aliases: ReturnType<typeof planBuilderInstrumentation>;
-};
+export function planNativeBuilderInstrumentation(
+  program: AstRecord,
+  code: string,
+  locationOf: (offset: number) => string,
+) {
+  const wrappers = new Map<AstRecord, BuilderWrapper>();
+  const bindings: [string, string][] = [];
+  const builders = scanBuilderCalls(program, code);
+  if (builders.length === 0) return { wrappers, bindings };
 
-function wrapBuilders({ builders, magicString, path, starts, aliases }: BuilderEdits): void {
-  const { markAlias, stepAlias, idAlias } = aliases;
-  const edits = builders.map((builder) => {
-    if ("kind" in builder) {
-      const { kind, start, end, style } = builder;
-      const location = JSON.stringify(sourceId(path, start, starts));
-      const metadata = `${JSON.stringify(kind)}, ${location}${style ? `, ${JSON.stringify(style)}` : ""}`;
-      return { start, end, prefix: markAlias, suffix: `, ${metadata})` };
-    }
-    const { receiver, method } = builder;
-    return {
-      start: receiver.start,
-      end: receiver.end,
-      prefix: method === "id" ? idAlias : stepAlias,
-      suffix: method === "id" ? ")" : `, ${JSON.stringify(method)})`,
-    };
-  });
-  for (const edit of [...edits].reverse()) magicString.appendLeft(edit.start, `${edit.prefix}(`);
-  for (const edit of edits) magicString.appendLeft(edit.end, edit.suffix);
+  const identifiers = new Set<string>();
+  visitAst(
+    program,
+    (node) => {
+      if (isIdentifier(node)) identifiers.add(node.name);
+    },
+    new WeakSet(),
+  );
+  const aliases = new Map<string, string>();
+  for (const builder of builders) {
+    const { node, helper, args } = builderObservation(builder, locationOf);
+    const alias =
+      aliases.get(helper) ??
+      addAlias(helper, helper.replace("observe", "__orcaObserve"), identifiers, bindings);
+    aliases.set(helper, alias);
+    const inner = wrappers.get(node);
+    const argumentsText = args.map((argument) => `, ${JSON.stringify(argument)}`).join("");
+    wrappers.set(node, {
+      prefix: `${alias}(${inner?.prefix ?? ""}`,
+      suffix: `${inner?.suffix ?? ""}${argumentsText})`,
+    });
+  }
+  return { wrappers, bindings };
 }
 
 function exportedIdLiterals(path: string): [string, string][] {
