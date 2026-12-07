@@ -130,7 +130,10 @@ test.for([
 });
 
 test("keeps runtime and DevTools files free of component markers", () => {
-  for (const file of ["src/ui/runtime/jsx.ts", "src/ui/overlays/devtools/pick-highlight.ts"]) {
+  for (const file of [
+    "src/ui/runtime/native-orca.ts",
+    "src/vite-plus/inject/devtools/pick-highlight.ts",
+  ]) {
     const id = join("/repo", file);
     const source = 'import { div } from "gpui-kit";\nexport function box() { return div(); }';
     const { program } = parseSync(id, source);

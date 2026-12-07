@@ -191,71 +191,6 @@ function devtoolsProgramFor(source: string): Record<string, unknown> {
   };
 }
 
-function productionProgramFor(source: string, observer: string): Record<string, unknown> {
-  const profileImportEnd = source.indexOf("\n");
-  const recorderImportStart = profileImportEnd + 1;
-  const recorderImportEnd = source.indexOf("\n", recorderImportStart);
-  const testStart = source.indexOf("BUILD_PROFILE", recorderImportEnd);
-  const productionStart = source.indexOf('"production"', testStart);
-  const productionEnd = productionStart + '"production"'.length;
-  const conditionalEnd = source.indexOf(";", testStart);
-  const consequentStart = source.indexOf("write()", testStart);
-  const alternateStart = source.indexOf(`${observer}("id", write)`, testStart);
-  const alternateEnd = alternateStart + `${observer}("id", write)`.length;
-  const identifier = (name: string, start: number): Record<string, unknown> => ({
-    type: "Identifier",
-    name,
-    start,
-    end: start + name.length,
-  });
-  const call = (callee: string, start: number, end: number): Record<string, unknown> => ({
-    type: "CallExpression",
-    callee: identifier(callee, start),
-    arguments: [],
-    start,
-    end,
-  });
-  return {
-    type: "Program",
-    start: 0,
-    end: source.length,
-    body: [
-      {
-        type: "ImportDeclaration",
-        start: 0,
-        end: profileImportEnd,
-        source: { type: "Literal", value: "@/observability/profile", start: 0, end: 0 },
-      },
-      {
-        type: "ImportDeclaration",
-        start: recorderImportStart,
-        end: recorderImportEnd,
-        source: { type: "Literal", value: "@/observability/recorder", start: 0, end: 0 },
-      },
-      {
-        type: "ConditionalExpression",
-        start: testStart,
-        end: conditionalEnd,
-        test: {
-          type: "BinaryExpression",
-          left: identifier("BUILD_PROFILE", testStart),
-          operator: "===",
-          right: {
-            type: "Literal",
-            value: "production",
-            start: productionStart,
-            end: productionEnd,
-          },
-          start: testStart,
-          end: productionEnd,
-        },
-        consequent: call("write", consequentStart, consequentStart + "write()".length),
-        alternate: call(observer, alternateStart, alternateEnd),
-      },
-    ],
-  };
-}
-
 function transform(source: string, id: string): { output: string; original: FakeMagicString } {
   const plugin = createDevtoolsInstrumentationPlugin("/repo");
   const original = new FakeMagicString(source);
@@ -274,26 +209,6 @@ function transform(source: string, id: string): { output: string; original: Fake
   assert.ok(result);
   assert.equal(result.code, original);
   return { output: original.toString(), original };
-}
-
-function transformProduction(source: string, id: string, observer: string): string {
-  const plugin = createDevtoolsInstrumentationPlugin("/repo", "production");
-  const original = new FakeMagicString(source);
-  const program = productionProgramFor(source, observer);
-  const result = plugin.transform.handler.call(
-    {
-      parse: () => program,
-      error: (message: string): never => {
-        throw new Error(message);
-      },
-    },
-    source,
-    id,
-    { ast: program, magicString: original },
-  );
-  assert.ok(result);
-  assert.equal(result.code, original);
-  return original.toString();
 }
 
 test("rewrites only direct context notify calls with collision-safe source ids", () => {
@@ -329,7 +244,10 @@ test("does not instrument tests or the recorder module", () => {
       throw new Error(message);
     },
   };
-  for (const id of ["/repo/src/test/example.test.ts", "/repo/src/observability/recorder.ts"]) {
+  for (const id of [
+    "/repo/src/test/example.test.ts",
+    "/repo/src/vite-plus/inject/observability/recorder.ts",
+  ]) {
     const magicString = new FakeMagicString(source);
     const result = plugin.transform.handler.call(context, source, id, {
       ast: program,
@@ -373,104 +291,6 @@ test("instruments task lifecycles and imported Herdr command APIs", () => {
   );
   assert.match(output, /__orcaObserveInvalidationRequest\("src\/ui\/sample\.ts#L2:C/);
   assert.match(output, /__orcaObserveTaskCancellation\("src\/ui\/sample\.ts#L3:C1", task/);
-});
-
-test.for([
-  { file: "src/stores/workspace/options.ts", observer: "observeStoreAction" },
-  { file: "src/storage/disk/agent-settings.ts", observer: "observeStorageOperation" },
-])("prunes production observability branches for $file", ({ file, observer }) => {
-  const source = [
-    'import { BUILD_PROFILE } from "@/observability/profile";',
-    `import { ${observer} } from "@/observability/recorder";`,
-    `const result = BUILD_PROFILE === "production" ? write() : ${observer}("id", write);`,
-  ].join("\n");
-  const output = transformProduction(source, `/repo/${file}`, observer);
-
-  assert.match(output, /const result = write\(\);/);
-  assert.equal(output.includes("BUILD_PROFILE"), false);
-  assert.equal(output.includes(observer), false);
-  assert.equal(output.includes("@/observability/"), false);
-});
-
-test("prunes the debug action trace branch from production output", () => {
-  const source = [
-    'import { BUILD_PROFILE } from "@/observability/profile";',
-    'import { startUserAction, withObservationTrace } from "@/observability/recorder";',
-    'if (BUILD_PROFILE === "production") { save(); } else { withObservationTrace(startUserAction("action", this), save); }',
-  ].join("\n");
-  const firstImportEnd = source.indexOf("\n");
-  const secondImportStart = firstImportEnd + 1;
-  const secondImportEnd = source.indexOf("\n", secondImportStart);
-  const ifStart = source.indexOf("if (");
-  const testStart = source.indexOf("BUILD_PROFILE", ifStart);
-  const productionStart = source.indexOf('"production"', testStart);
-  const productionEnd = productionStart + '"production"'.length;
-  const consequentStart = source.indexOf("{", testStart);
-  const consequentEnd = source.indexOf("}", consequentStart) + 1;
-  const alternateStart = source.indexOf("{", source.indexOf("else", consequentEnd));
-  const alternateEnd = source.indexOf("}", alternateStart) + 1;
-  const program = {
-    type: "Program",
-    start: 0,
-    end: source.length,
-    body: [
-      {
-        type: "ImportDeclaration",
-        start: 0,
-        end: firstImportEnd,
-        source: { type: "Literal", value: "@/observability/profile", start: 0, end: 0 },
-      },
-      {
-        type: "ImportDeclaration",
-        start: secondImportStart,
-        end: secondImportEnd,
-        source: { type: "Literal", value: "@/observability/recorder", start: 0, end: 0 },
-      },
-      {
-        type: "IfStatement",
-        start: ifStart,
-        end: alternateEnd,
-        test: {
-          type: "BinaryExpression",
-          start: testStart,
-          end: productionEnd,
-          operator: "===",
-          left: {
-            type: "Identifier",
-            name: "BUILD_PROFILE",
-            start: testStart,
-            end: testStart + 12,
-          },
-          right: {
-            type: "Literal",
-            value: "production",
-            start: productionStart,
-            end: productionEnd,
-          },
-        },
-        consequent: { type: "BlockStatement", start: consequentStart, end: consequentEnd },
-        alternate: { type: "BlockStatement", start: alternateStart, end: alternateEnd },
-      },
-    ],
-  };
-  const original = new FakeMagicString(source);
-  const plugin = createDevtoolsInstrumentationPlugin("/repo", "production");
-  const result = plugin.transform.handler.call(
-    {
-      parse: () => program,
-      error: (message: string): never => {
-        throw new Error(message);
-      },
-    },
-    source,
-    "/repo/src/ui/pages/agent-settings/native-agent-settings.ts",
-    { ast: program, magicString: original },
-  );
-
-  assert.ok(result);
-  assert.match(original.toString(), /\{ save\(\); \}/);
-  assert.equal(original.toString().includes("startUserAction"), false);
-  assert.equal(original.toString().includes("@/observability/"), false);
 });
 
 const builderFixture = "/repo/src/ui/builders.ts";
@@ -591,7 +411,7 @@ test("preserves receiver, argument order, method return, and thrown value in tra
     "const result = box().child(arg()).children([arg(), arg()]);",
   ].join("\n");
   const { output } = transformBuilders(source);
-  const from = output.match(/import \{ ([^}]+) \} from "@\/ui\/runtime\/native-orca-debug";/);
+  const from = output.match(/import \{ ([^}]+) \} from "@\/vite-plus\/inject\/entries\/debug";/);
   assert.ok(from);
   const helpers = Object.fromEntries(
     (from[1] ?? "").split(", ").map((binding) => binding.split(" as ").reverse()),
@@ -693,7 +513,7 @@ test("tracks a root through the app's fluent chain and keeps semantic ID wrappin
 
   const importLine = output
     .split("\n")
-    .find((line) => line.includes("@/ui/runtime/native-orca-debug"));
+    .find((line) => line.includes("@/vite-plus/inject/entries/debug"));
   assert.ok(importLine);
   const helpers = Object.fromEntries(
     (importLine?.match(/\{ (.+) \}/)?.[1] ?? "")

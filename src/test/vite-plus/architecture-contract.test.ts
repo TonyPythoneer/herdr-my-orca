@@ -55,6 +55,19 @@ it("rejects runtime layers that value-import tooling and accepts tooling importi
   );
 });
 
+it("rejects product imports from injected runtime", () => {
+  assert.deepEqual(
+    ruleErrors(
+      [
+        ["src/ui/x.ts", 'import { record } from "@/vite-plus/inject/observability/recorder";'],
+        ["src/vite-plus/inject/observability/recorder.ts", "export const record = () => {};"],
+      ],
+      "product-imports-inject",
+    ),
+    ["product-imports-inject: src/ui/x.ts: imports src/vite-plus/inject/observability/recorder.ts"],
+  );
+});
+
 it("rejects runtime value imports from tests and type declarations", () => {
   for (const layer of ["test", "types"]) {
     const errors = ruleErrors(
@@ -338,6 +351,19 @@ it("rejects a relative import in src that resolves to no file and accepts one th
     errorsFor([
       ["src/services/a.ts", 'import { x } from "./b.js";\nexport const a = x;'],
       ["src/services/b.ts", "export const x = 1;"],
+    ]),
+    [],
+  );
+});
+
+it("resolves internal JSON modules through the src alias", () => {
+  assert.deepEqual(
+    errorsFor([
+      [
+        "src/vite-plus/runtime.ts",
+        'import methods from "@/vite-plus/compiler/native-jsx/methods.json";',
+      ],
+      ["src/vite-plus/compiler/native-jsx/methods.json", "{}"],
     ]),
     [],
   );

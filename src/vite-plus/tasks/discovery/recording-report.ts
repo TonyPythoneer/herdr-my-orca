@@ -10,7 +10,7 @@ import {
   type ObservationTraceId,
   type ObservationTarget,
   type ViewEventKind,
-} from "@/observability/contracts";
+} from "@/vite-plus/inject/observability/contracts";
 import { canonicalModEntry, type LinkedIndex } from "@/vite-plus/tasks/discovery/ui-index";
 
 const EVENT_KINDS = new Set<ObservationEventKind>([

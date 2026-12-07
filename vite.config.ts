@@ -5,25 +5,32 @@ import { resolve } from "node:path";
 const root = fileURLToPath(new URL(".", import.meta.url));
 await import("vite-plus/register");
 const loadSourceModule = (path: string) => import(pathToFileURL(resolve(root, path)).href);
-const [buildIdModule, buildProfileModule, instrumentationModule, buildManifestsModule] =
-  await Promise.all([
-    loadSourceModule("src/vite-plus/config/build-id.ts"),
-    loadSourceModule("src/vite-plus/config/build-profile.ts"),
-    loadSourceModule("src/vite-plus/config/instrumentation.ts"),
-    loadSourceModule("src/vite-plus/tasks/deploy/build-manifests.ts"),
-  ]);
+const [
+  buildIdModule,
+  buildProfileModule,
+  instrumentationModule,
+  buildManifestsModule,
+  nativeJsxModule,
+] = await Promise.all([
+  loadSourceModule("src/vite-plus/config/build-id.ts"),
+  loadSourceModule("src/vite-plus/config/build-profile.ts"),
+  loadSourceModule("src/vite-plus/config/instrumentation.ts"),
+  loadSourceModule("src/vite-plus/tasks/deploy/build-manifests.ts"),
+  loadSourceModule("src/vite-plus/compiler/native-jsx/plugin.ts"),
+]);
 const { buildId: createBuildId } = buildIdModule;
 const { parseBuildProfile } = buildProfileModule;
 const { componentTreeBuildOptions, createDevtoolsInstrumentationPlugin } = instrumentationModule;
 const { HOST_MODULES, loadBuildEntries } = buildManifestsModule;
+const nativeJsxPlugin = nativeJsxModule.default;
 const buildEntries = loadBuildEntries(root);
 const buildProfile = parseBuildProfile(process.env.ORCA_BUILD_PROFILE);
 
 const buildId = createBuildId(root, buildProfile);
 const nativeOrcaEntries = {
   production: "src/ui/runtime/native-orca.ts",
-  profiling: "src/ui/runtime/native-orca-observed.ts",
-  debug: "src/ui/runtime/native-orca-debug.ts",
+  profiling: "src/vite-plus/inject/entries/observed.ts",
+  debug: "src/vite-plus/inject/entries/debug.ts",
 };
 const profileBuildEntries = buildEntries.map((entry) =>
   entry.source === nativeOrcaEntries.production
@@ -37,21 +44,13 @@ const componentTreeDefine =
 const generatedOutputs = buildEntries.map(({ output }) => output);
 const outputDirectory =
   buildProfile === "production" ? ".vite/typed" : `.vite/${buildProfile}/typed`;
+const nativeJsx = nativeJsxPlugin({ root, profile: buildProfile });
 const instrumentationPlugins = [createDevtoolsInstrumentationPlugin(root, buildProfile)];
 
 export default defineConfig({
-  oxc: {
-    jsx: {
-      runtime: "automatic",
-      importSource: "orca-native",
-    },
-  },
+  plugins: [nativeJsx],
   resolve: {
-    alias: {
-      "@": `${root}/src`,
-      "orca-native/jsx-runtime": `${root}/src/ui/runtime/jsx-runtime.ts`,
-      "orca-native/jsx-dev-runtime": `${root}/src/ui/runtime/jsx-dev-runtime.ts`,
-    },
+    alias: { "@": `${root}/src` },
   },
   staged: {
     "*.{ts,tsx}": "vp lint --fix",
@@ -119,7 +118,7 @@ export default defineConfig({
     },
   },
   fmt: {
-    ignorePatterns: ["src/types/herdr/host.d.ts"],
+    ignorePatterns: ["src/types/herdr/host.d.ts", "src/types/herdr/native-jsx.d.ts"],
   },
   lint: {
     categories: { correctness: "off" },
@@ -154,6 +153,7 @@ export default defineConfig({
       "egm/**",
       "**/dist/**",
       "**/node_modules/**",
+      "src/types/herdr/native-jsx.d.ts",
       ...generatedOutputs,
     ],
   },
@@ -174,12 +174,12 @@ export default defineConfig({
     sourcemap: "hidden",
     outDir: outputDirectory,
     clean: false,
-    plugins: instrumentationPlugins,
+    plugins: [nativeJsx, ...instrumentationPlugins],
   })),
   test: {
     testTimeout: 30000,
     pool: "threads",
-    include: ["src/**/*.test.ts", ".github/scripts/**/*.test.ts"],
+    include: ["src/**/*.test.ts", "src/**/*.test.tsx", ".github/scripts/**/*.test.ts"],
     alias: {
       "gpui-kit": new URL("./src/test/stubs/gpui-kit.ts", import.meta.url).pathname,
       "gpui-base": new URL("./src/test/stubs/gpui-base.ts", import.meta.url).pathname,
