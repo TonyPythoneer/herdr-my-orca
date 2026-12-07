@@ -365,8 +365,11 @@ export function rescueStuckViews(): number {
   return stuck.length;
 }
 
+let inspectorSnapshotDue = false;
+
 function refreshAllViews(): number {
   slowViews.clear();
+  inspectorSnapshotDue = true;
   for (const view of debugComponentTree.snapshot().views)
     viewsToRefresh.add(view.runtimeInstanceId);
   let delayMs = RENDER_REQUEST_DELAY_MS;
@@ -700,7 +703,8 @@ export default class DebugOrca extends ObservedOrca {
     runtimeInstanceId: number,
     render: () => ReturnType<View["render"]>,
   ): ReturnType<View["render"]> {
-    if (roleId === MOD__DEVTOOLS_ID) return debugComponentTree.withoutCapture(render);
+    if (roleId === MOD__DEVTOOLS_ID)
+      return withoutObservation(() => this.captureInspector(roleId, runtimeInstanceId, render));
     capturedNodeCounts.delete(runtimeInstanceId);
     const viewContext = liveViewContexts.get(this);
     if (viewContext) instanceContexts.set(runtimeInstanceId, viewContext);
@@ -744,6 +748,21 @@ export default class DebugOrca extends ObservedOrca {
       if (view) capturedNodeCounts.set(runtimeInstanceId, view.nodes.length + view.droppedNodes);
     }
     return withPickHighlight(runtimeInstanceId, root);
+  }
+
+  private captureInspector(
+    roleId: CoreRole,
+    runtimeInstanceId: number,
+    render: () => ReturnType<View["render"]>,
+  ): ReturnType<View["render"]> {
+    if (!inspectorSnapshotDue || !recording()) return debugComponentTree.withoutCapture(render);
+    inspectorSnapshotDue = false;
+    return debugComponentTree.captureView(
+      { roleId, runtimeInstanceId },
+      render,
+      () => this.role,
+      () => hostProps(),
+    );
   }
 
   protected closeCapture(instanceId: number): void {

@@ -12,7 +12,11 @@ import { MOD__DEVTOOLS_ID, MOD__HEADER_ID } from "@/config/definitions/mod-ids";
 import { APP_PREFIX } from "@/config/definitions/app";
 import { enableCoreRouting } from "@/apis/native/herdr/core-routing";
 import type { CoreRole } from "@/config/definitions/core-mod-roles";
-import { getObservationRecording } from "@/vite-plus/inject/observability/recorder";
+import {
+  getObservationRecording,
+  observeComponentRender,
+  subscribeObservationRecording,
+} from "@/vite-plus/inject/observability/recorder";
 import {
   HEADER__TAB_ACTIVE_ID_PREFIX,
   HEADER__TAB_BAR_LIST_ID,
@@ -23,8 +27,10 @@ import DebugOrca, {
   observeNativeBuilder,
   observeNativeBuilderId,
   observeNativeBuilderMethod,
+  refreshDevtoolsTargets,
 } from "@/vite-plus/inject/entries/debug";
 import { createComponentTreeCollector } from "@/vite-plus/inject/observability/component-tree";
+import { createDevtoolsModel } from "@/vite-plus/inject/devtools/devtools-model";
 import NativeDevtools from "@/vite-plus/inject/devtools/native-devtools";
 import type { CoreRoleView } from "@/ui/runtime/native-orca";
 
@@ -39,6 +45,7 @@ vi.hoisted(() => {
 const roleId = MOD__HEADER_ID;
 debugComponentTree.setRecording(true);
 const sourceId = "src/ui/example.tsx#L1:C1";
+const childSourceId = "src/ui/example.tsx#L2:C1";
 
 type JsxSource = { fileName: string; lineNumber: number; columnNumber: number };
 
@@ -337,26 +344,192 @@ test("publishes from the debug view entry and removes the capture when the role 
   expect(debugComponentTree.snapshot().views).toEqual([]);
 });
 
-test("the DevTools role bypasses its own builder collection", () => {
-  const roleId = MOD__DEVTOOLS_ID;
+test.each([
+  {
+    name: "a plain render before any refresh is not collected",
+    refresh: false,
+    kinds: [],
+    notifications: 0,
+  },
+  {
+    name: "the first render after an explicit refresh collects the native tree",
+    refresh: true,
+    kinds: ["div", "span"],
+    notifications: 1,
+  },
+])(
+  "the DevTools role collects its own tree only on explicit refresh: $name",
+  ({ refresh, kinds, notifications }) => {
+    const parent = {
+      child() {
+        return this;
+      },
+    };
+    const child = {};
+    class TestView extends DebugOrca {
+      protected initRole() {
+        this.role = {
+          render: () =>
+            observeNativeBuilderMethod(
+              observeNativeBuilder(parent, "div", sourceId),
+              "child",
+            ).child(observeNativeBuilder(child, "span", childSourceId)),
+        };
+      }
+    }
+    const view = new TestView();
+    const cx = {} as Context;
+    const asyncCx = { spawn: (run: (cx: AsyncContext) => void) => run(asyncCx) } as AsyncContext;
+    const listener = vi.fn();
+    const unsubscribe = debugComponentTree.subscribe(listener);
+    view.init({ role: MOD__DEVTOOLS_ID }, asyncCx);
+    try {
+      if (refresh) refreshDevtoolsTargets();
+      const eventCount = getObservationRecording().events.length;
+      view.render(cx);
+      expect(getObservationRecording().events).toHaveLength(eventCount);
+      const collected = debugComponentTree.snapshot().views;
+      expect(collected.map((item) => item.roleId)).toEqual(refresh ? [MOD__DEVTOOLS_ID] : []);
+      expect(collected.flatMap((item) => item.nodes.map((node) => node.kind))).toEqual(kinds);
+      const afterFirstRender = debugComponentTree.snapshot();
+
+      view.render(cx);
+      expect(debugComponentTree.snapshot()).toBe(afterFirstRender);
+      expect(listener).toHaveBeenCalledTimes(notifications);
+    } finally {
+      unsubscribe();
+      view.close(asyncCx);
+    }
+    expect(debugComponentTree.snapshot().views).toEqual([]);
+  },
+);
+
+test.each([
+  { name: "DevTools", viewRole: MOD__DEVTOOLS_ID, recorded: 0 },
+  { name: "another mod", viewRole: MOD__HEADER_ID, recorded: 2 },
+])("component renders in the $name role record $recorded events", ({ viewRole, recorded }) => {
   const root = Object.assign(div(), { then: undefined });
-  let initialized = 0;
   class TestView extends DebugOrca {
     protected initRole() {
-      initialized++;
+      this.role = {
+        render: () =>
+          observeComponentRender("src/vite-plus/inject/devtools/native-devtools.tsx#L1:C1", () =>
+            observeNativeBuilder(root, "div", sourceId),
+          ),
+      };
+    }
+  }
+  const view = new TestView();
+  const cx = {} as Context;
+  const asyncCx = { spawn: (run: (cx: AsyncContext) => void) => run(asyncCx) } as AsyncContext;
+  const lastSequence = () => getObservationRecording().events.at(-1)?.sequence ?? 0;
+  view.init({ role: viewRole }, asyncCx);
+  const listener = vi.fn();
+  const unsubscribe = subscribeObservationRecording(listener);
+  try {
+    refreshDevtoolsTargets();
+    const before = lastSequence();
+    expect(view.render(cx)).toBe(root);
+    expect(lastSequence() - before).toBe(recorded);
+    expect(listener).toHaveBeenCalledTimes(recorded);
+  } finally {
+    unsubscribe();
+    view.close(asyncCx);
+  }
+});
+
+test("the DevTools view is listed under Overlays in the Components tab", () => {
+  const root = Object.assign(div(), { then: undefined });
+  class TestView extends DebugOrca {
+    protected initRole() {
       this.role = { render: () => observeNativeBuilder(root, "div", sourceId) };
     }
   }
   const view = new TestView();
   const cx = {} as Context;
   const asyncCx = { spawn: (run: (cx: AsyncContext) => void) => run(asyncCx) } as AsyncContext;
-  view.init({ role: roleId }, asyncCx);
+  view.init({ role: MOD__DEVTOOLS_ID }, asyncCx);
   try {
-    expect(initialized).toBe(1);
-    const eventCount = getObservationRecording().events.length;
-    expect(view.render(cx)).toBe(root);
-    expect(getObservationRecording().events).toHaveLength(eventCount);
-    expect(debugComponentTree.snapshot().views).toEqual([]);
+    refreshDevtoolsTargets();
+    view.render(cx);
+    const model = createDevtoolsModel({
+      snapshot: debugComponentTree.snapshot(),
+      recording: getObservationRecording(),
+      mode: "components",
+      query: "",
+    });
+    expect(model.rows.slice(-2).map(({ label, depth }) => ({ label, depth }))).toEqual([
+      { label: "Overlays", depth: 0 },
+      { label: "Devtools", depth: 1 },
+    ]);
+  } finally {
+    view.close(asyncCx);
+  }
+});
+
+test("the DevTools Builders tab lists its own native tags with their nesting", () => {
+  const parent = {
+    child() {
+      return this;
+    },
+  };
+  const child = {};
+  class TestView extends DebugOrca {
+    protected initRole() {
+      this.role = {
+        render: () =>
+          observeNativeBuilderMethod(observeNativeBuilder(parent, "div", sourceId), "child").child(
+            observeNativeBuilder(child, "span", childSourceId),
+          ),
+      };
+    }
+  }
+  const view = new TestView();
+  const cx = {} as Context;
+  const asyncCx = { spawn: (run: (cx: AsyncContext) => void) => run(asyncCx) } as AsyncContext;
+  view.init({ role: MOD__DEVTOOLS_ID }, asyncCx);
+  try {
+    refreshDevtoolsTargets();
+    view.render(cx);
+    const model = createDevtoolsModel({
+      snapshot: debugComponentTree.snapshot(),
+      recording: getObservationRecording(),
+      mode: "builders",
+      query: "",
+    });
+    expect(model.rows.map(({ label, depth }) => ({ label, depth }))).toEqual([
+      { label: "div #1", depth: 0 },
+      { label: "span #2", depth: 1 },
+    ]);
+  } finally {
+    view.close(asyncCx);
+  }
+});
+
+test("the DevTools view captures its own tree once per refresh and not on its own renders", () => {
+  const root = Object.assign(div(), { then: undefined });
+  class TestView extends DebugOrca {
+    protected initRole() {
+      this.role = { render: () => observeNativeBuilder(root, "div", sourceId) };
+    }
+  }
+  const view = new TestView();
+  const cx = {} as Context;
+  const asyncCx = { spawn: (run: (cx: AsyncContext) => void) => run(asyncCx) } as AsyncContext;
+  const inspectorCaptured = () =>
+    debugComponentTree.snapshot().views.some((candidate) => candidate.roleId === MOD__DEVTOOLS_ID);
+  const publishes = () => debugComponentTree.snapshot().revision;
+  view.init({ role: MOD__DEVTOOLS_ID }, asyncCx);
+  try {
+    refreshDevtoolsTargets();
+    view.render(cx);
+    expect(inspectorCaptured()).toBe(true);
+    const firstRevision = publishes();
+    view.render(cx);
+    expect(publishes()).toBe(firstRevision);
+    refreshDevtoolsTargets();
+    view.render(cx);
+    expect(publishes()).toBeGreaterThan(firstRevision);
   } finally {
     view.close(asyncCx);
   }

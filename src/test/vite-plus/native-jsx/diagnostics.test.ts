@@ -115,7 +115,7 @@ describe("native-jsx diagnostics channel", () => {
 describe("observation scope", () => {
   test.for([
     ["src/ui/view.tsx", true],
-    ["src/vite-plus/inject/devtools/view.tsx", false],
+    ["src/vite-plus/inject/devtools/view.tsx", true],
     ["src/ui/runtime/view.tsx", false],
   ] as const)("debug observation of %s is %s", ([file, observed]) => {
     const source =

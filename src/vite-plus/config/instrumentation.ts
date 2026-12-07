@@ -704,7 +704,8 @@ export function createDevtoolsInstrumentationPlugin(
           context: this,
           profile,
           debugUi:
-            profile === "debug" && path.startsWith("src/ui/")
+            profile === "debug" &&
+            COMPONENT_MARKED_PREFIXES.some((prefix) => path.startsWith(prefix))
               ? {
                   logpoints: logpoints.filter((logpoint) => logpoint.file === path),
                   components: true,
@@ -746,7 +747,8 @@ type LogpointSite = Readonly<{ offset: number; id: string; expression: string }>
 type DebugUiOptions = Readonly<{ logpoints: readonly Logpoint[]; components: boolean }>;
 type ComponentSite = Readonly<{ start: number; end: number; name: string; sourceId: string }>;
 
-export const COMPONENT_EXCLUDED_PREFIXES = ["src/ui/runtime/", "src/vite-plus/inject/devtools/"];
+export const COMPONENT_MARKED_PREFIXES = ["src/ui/", "src/vite-plus/inject/devtools/"];
+export const COMPONENT_EXCLUDED_PREFIXES = ["src/ui/runtime/"];
 const NESTED_FUNCTIONS = new Set([
   "FunctionDeclaration",
   "FunctionExpression",

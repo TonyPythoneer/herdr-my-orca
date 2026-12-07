@@ -208,7 +208,7 @@ export class DevtoolsRows {
     snapshot: ComponentTreeSnapshot,
     private readonly layout: LayoutTreeNode,
   ) {
-    this.views = snapshot.views.filter((view) => view.roleId !== MOD__DEVTOOLS_ID);
+    this.views = snapshot.views;
   }
 
   componentRows(collecting: boolean): DevtoolsRow[] {
