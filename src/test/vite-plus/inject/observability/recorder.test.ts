@@ -118,6 +118,22 @@ test("bounds recording memory and counts overwritten events", async ({ expect })
   expect(recording.droppedEvents).toBe(8);
 });
 
+test("records the captured node count on a view render", ({ expect }) => {
+  observeViewRender(
+    "role--workspace",
+    2,
+    () => "rendered",
+    () => 10,
+  );
+  const event = getObservationRecording().events.find(
+    (item) =>
+      item.kind === "view.render" &&
+      item.target.kind === "view" &&
+      item.target.runtimeInstanceId === 2,
+  );
+  expect(event).toMatchObject({ kind: "view.render", nodeCount: 10 });
+});
+
 test("publishes bounded recording snapshots to removable local subscribers", async ({ expect }) => {
   const before = getObservationRecording();
   let notifications = 0;
@@ -307,7 +323,7 @@ test("DevTools refreshes once per app event without recording its own render or 
   const unsubscribe = subscribeObservationRecording(() =>
     withoutObservation(() =>
       observeInvalidationRequest(
-        "src/vite-plus/inject/devtools/native-devtools.ts#L1:C1",
+        "src/vite-plus/inject/devtools/native-devtools.tsx#L1:C1",
         {},
         () => {
           refreshes++;

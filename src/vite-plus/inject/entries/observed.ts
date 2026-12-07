@@ -43,6 +43,10 @@ export default class ObservedOrca extends Orca {
     return true;
   }
 
+  protected renderNodeCount(_instanceId: number): number | undefined {
+    return undefined;
+  }
+
   protected closeCapture(_instanceId: number): void {}
 
   render(cx: Context): ReturnType<View["render"]> {
@@ -52,8 +56,11 @@ export default class ObservedOrca extends Orca {
     const instanceId = this.instanceId;
     if (!this.shouldRecordRender(roleId))
       return this.captureRender(roleId, instanceId, () => role.render(cx));
-    return observeViewRender(roleId, instanceId, () =>
-      this.captureRender(roleId, instanceId, () => role.render(cx)),
+    return observeViewRender(
+      roleId,
+      instanceId,
+      () => this.captureRender(roleId, instanceId, () => role.render(cx)),
+      () => this.renderNodeCount(instanceId),
     );
   }
 

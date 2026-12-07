@@ -34,6 +34,20 @@ it("rejects config that value-imports implementation and accepts type-only refer
   );
 });
 
+it.each([
+  ["value import of a native element factory", 'import { div } from "gpui-kit";', 1],
+  [
+    "type-only import from a native UI library",
+    'import type { NativeElement } from "gpui-kit";',
+    0,
+  ],
+] as const)("checks UI TypeScript element imports: %s", (_name, source, expectedCount) => {
+  assert.equal(
+    ruleErrors([["src/ui/x.ts", source]], "ui-ts-builds-elements").length,
+    expectedCount,
+  );
+});
+
 it("rejects runtime layers that value-import tooling and accepts tooling importing runtime", () => {
   const rule = "runtime-imports-tooling";
   assert.equal(

@@ -36,7 +36,7 @@ vi.mock("@/test/stubs/herdr.ts", () => ({
   settings: () => ({}),
   exec: async () => ({ code: 0, stdout: un.execOutput, stderr: "" }),
 }));
-vi.mock("@/ui/components/switch/settings-toggle-switch.js", () => ({
+vi.mock("@/ui/components/switch/settings-toggle-switch.tsx", () => ({
   SettingsToggleSwitch: () => recordedElement("SettingsToggleSwitch"),
 }));
 vi.mock("@/ui/overlays/agent-launch-options/agent-config-view.js", () => ({
@@ -50,16 +50,16 @@ vi.mock("@/ui/overlays/agent-launch-options/agent-config-view.js", () => ({
     },
 }));
 vi.mock("@/services/agent/agent-launch.js", () => ({ SPECS: {} }));
-vi.mock("@/ui/pages/agent-settings/page-view.js", () => ({
+vi.mock("@/ui/pages/agent-settings/page-view.tsx", () => ({
   settingsPageView: () => recordedElement("settingsPageView"),
   permissionsCardView: () => recordedElement("permissionsCardView"),
 }));
-vi.mock("@/ui/pages/agent-settings/provider-view.js", () => ({
+vi.mock("@/ui/pages/agent-settings/provider-view.tsx", () => ({
   modelProvidersView: () => recordedElement("modelProvidersView"),
   providerCardView: () => recordedElement("providerCardView"),
   providersPageView: () => recordedElement("providersPageView"),
 }));
-vi.mock("@/ui/pages/agent-settings/views.js", () => ({
+vi.mock("@/ui/pages/agent-settings/views.tsx", () => ({
   agentSettingsListItem: () => recordedElement("agentSettingsListItem"),
   agentCommandEditorForm: () => recordedElement("agentCommandEditorForm"),
   agentUninstallSection: () => recordedElement("agentUninstallSection"),
@@ -109,7 +109,7 @@ vi.mock("@/stores/agent/install-status.js", async (importOriginal) => {
     npmInstallStatus: async () => un.statuses.shift(),
   };
 });
-vi.mock("@/ui/pages/agent-settings/permission-menu.js", () => ({
+vi.mock("@/ui/pages/agent-settings/permission-menu.tsx", () => ({
   agentPermissionItems: (_owner: unknown, row: { key: string }) => [
     { label: "Own", onPick: () => picks.values.push(row.key) },
   ],

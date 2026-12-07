@@ -101,7 +101,7 @@ it("references returns empty for empty needle", () => {
 
 it("references lists canonical src consumers before delivered mod copies", () => {
   const hits = references(index, "HEADER__CLOSE_TAB_ID_PREFIX", 4);
-  assert.ok(hits.some((hit) => hit.startsWith("src/ui/regions/header/tab-item.ts:")));
+  assert.ok(hits.some((hit) => hit.startsWith("src/ui/regions/header/tab-item.tsx:")));
   assert.ok(hits[0].startsWith("src/"));
 });
 
@@ -184,7 +184,7 @@ it("cmdWhere reports the canonical definition and runtime consumer for a UI ID",
   cmdWhere(index, { _: ["sidebar-projects--workspace-list"] });
   releaseLog();
   assert.ok(
-    logged.some((line) => line.includes("src/ui/regions/left-sidebar/native-sidebar-projects.ts")),
+    logged.some((line) => line.includes("src/ui/regions/left-sidebar/native-sidebar-projects.tsx")),
   );
   assert.ok(
     logged.some((line) => line.includes("src/config/definitions/ui-ids/sidebar-projects-ids.ts")),
@@ -194,11 +194,11 @@ it("cmdWhere reports the canonical definition and runtime consumer for a UI ID",
 it("cmdWhere resolves a UI ID chosen by a conditional and one passed through a helper argument", () => {
   const expected: Record<string, string> = {
     "agent-launch-options--launch-agent-button":
-      "src/ui/overlays/agent-launch-options/agent-config-view.ts",
+      "src/ui/overlays/agent-launch-options/agent-config-view-shell.tsx",
     "agent-settings--launch-agent-button":
-      "src/ui/overlays/agent-launch-options/agent-config-view.ts",
+      "src/ui/overlays/agent-launch-options/agent-config-view-shell.tsx",
     "bottom-status-bar--hosts-segment":
-      "src/ui/regions/bottom-status-bar/native-bottom-status-bar.ts",
+      "src/ui/regions/bottom-status-bar/native-bottom-status-bar.tsx",
   };
   for (const [id, source] of Object.entries(expected)) {
     logged.length = 0;

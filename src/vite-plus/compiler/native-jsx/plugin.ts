@@ -2,8 +2,12 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite-plus";
-import type { BuildProfile } from "../../config/build-profile";
-import { compileNativeJsx, type NativeJsxDiagnostic } from "./compile";
+import type { BuildProfile } from "@/vite-plus/config/build-profile";
+import { COMPONENT_EXCLUDED_PREFIXES } from "@/vite-plus/config/instrumentation";
+import {
+  compileNativeJsx,
+  type NativeJsxDiagnostic,
+} from "@/vite-plus/compiler/native-jsx/compile";
 
 export type NativeJsxPluginOptions = { root: string; profile: BuildProfile };
 
@@ -31,6 +35,12 @@ function nativeSourcePath(root: string, id: string): string | null {
   const path = (isAbsolute(file) ? relative(root, file) : file).split(sep).join("/");
   if (!path.startsWith("src/") || !path.endsWith(".tsx")) return null;
   return path;
+}
+
+function observedProfile(path: string, profile: BuildProfile): BuildProfile {
+  return COMPONENT_EXCLUDED_PREFIXES.some((prefix) => path.startsWith(prefix))
+    ? "production"
+    : profile;
 }
 
 function isLayoutPath(path: string): boolean {
@@ -71,7 +81,7 @@ export default function nativeJsxPlugin({ root, profile }: NativeJsxPluginOption
         const path = nativeSourcePath(root, id);
         if (!path) return null;
         const result = compileNativeJsx(code, path, {
-          profile,
+          profile: observedProfile(path, profile),
           layout: isLayoutPath(path),
           arity: methodArity(),
         });

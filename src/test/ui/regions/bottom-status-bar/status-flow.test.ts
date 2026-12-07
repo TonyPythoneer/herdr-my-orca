@@ -500,7 +500,7 @@ test("a theme token is passed through unchanged, and a missing token stays undef
 
   resetHost({ theme: { foreground: "#040404" } });
   const missing = treeOf(new Status().render());
-  assert.ok(missing.includes('["bg",[null]]'));
+  assert.ok(!missing.includes('["bg",[null]]'));
 });
 
 test.for([

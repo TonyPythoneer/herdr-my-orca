@@ -153,7 +153,7 @@ test("closing the owner drops a late result and does not claim to stop host I/O"
   run.fire();
   search.close();
 
-  resolveSearch?.({ code: 0, stdout: "src/app.ts\u00004:9:needle\n" });
+  resolveSearch?.({ code: 0, stdout: "src/app.tsx\u00004:9:needle\n" });
   await run.done();
 
   assert.equal(search.hits, null);

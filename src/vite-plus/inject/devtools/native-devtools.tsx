@@ -1,0 +1,522 @@
+import { InputState } from "gpui-base";
+import { closeOverlay, layout as hostLayout, props, settings, window as appWindow } from "herdr";
+import type {
+  AsyncContext,
+  Context,
+  FocusHandle,
+  KeyEvent,
+  Task,
+  View,
+  Window as GpuiWindow,
+} from "gpui-kit";
+import { copyText } from "@/apis/system/clipboard";
+import {
+  DEVTOOLS__EDIT_INPUT_ID,
+  DEVTOOLS__LAYOUT_OUTLINE_ID,
+  DEVTOOLS__SEARCH_INPUT_ID,
+} from "@/config/definitions/ui-ids/devtools-ids";
+import {
+  getConsoleEntries,
+  subscribeConsoleEntries,
+} from "@/vite-plus/inject/observability/console-capture";
+import {
+  type ComponentTreeSnapshot,
+  type ComponentTreeNodeReference,
+  type createComponentTreeCollector,
+} from "@/vite-plus/inject/observability/component-tree";
+import {
+  getObservationRecording,
+  subscribeObservationRecording,
+  withoutObservation,
+} from "@/vite-plus/inject/observability/recorder";
+import { KEYBOARD__ESCAPE_KEY } from "@/config/system-settings/keyboard";
+import { parseLayoutConfig } from "@/config/layouts/layout-schema";
+import {
+  type LayoutRect,
+  windowLayoutBounds,
+  windowZoom,
+} from "@/vite-plus/inject/devtools/layout-bounds";
+import { windowOutline } from "@/vite-plus/inject/devtools/pick-highlight";
+import { currentLayoutTree } from "@/vite-plus/inject/devtools/layout-tree";
+import {
+  devtoolsView,
+  type DevtoolsEditTarget,
+  type DevtoolsMode,
+  type DevtoolsRow,
+  type DevtoolsSelection,
+  type DevtoolsViewModel,
+} from "@/vite-plus/inject/devtools/devtools-view";
+import {
+  ancestorKeys,
+  buildDevtoolsModel,
+  DevtoolsRows,
+  matchesQuery,
+  parseEdit,
+  sameSelection,
+  treeRowOpen,
+} from "@/vite-plus/inject/devtools/devtools-model";
+
+export { createDevtoolsModel, parseEdit } from "@/vite-plus/inject/devtools/devtools-model";
+
+type ComponentTreeCollector = ReturnType<typeof createComponentTreeCollector>;
+
+export type DevtoolsActions = Readonly<{
+  setOverride(target: DevtoolsEditTarget, key: string, value: unknown): void;
+  clearOverrides(): void;
+  highlight(reference: ComponentTreeNodeReference): void;
+  clearHighlights(): void;
+  refreshTargets(): number | void;
+  rescueStuckViews?(): number;
+  clearPickHighlight?(): void;
+  warmupMs?(): number;
+}>;
+
+const NO_ACTIONS: DevtoolsActions = Object.freeze({
+  setOverride: () => undefined,
+  clearOverrides: () => undefined,
+  highlight: () => undefined,
+  clearHighlights: () => undefined,
+  refreshTargets: () => undefined,
+});
+
+const REFRESH_DELAY_MS = 150;
+const OUTLINE_REFRESH_MS = 250;
+const POPUP_WINDOW_MARGIN_PX = 8;
+
+function liveLayout(): unknown {
+  try {
+    return hostLayout();
+  } catch {
+    return undefined;
+  }
+}
+
+type LayoutOutline = Readonly<{ rect: LayoutRect; origin: Readonly<{ x: number; y: number }> }>;
+
+function layoutOutline(layoutId: string): LayoutOutline | undefined {
+  const live = liveLayout();
+  const state = appWindow();
+  if (live === undefined || live === null || !state) return;
+  const zoom = windowZoom(settings().zoom);
+  const viewport = (globalThis.window as unknown as GpuiWindow).viewport_size();
+  try {
+    const rect = windowLayoutBounds(parseLayoutConfig(live), layoutId, {
+      viewport,
+      zoom,
+      platform: state.platform,
+      titlebar: state.titlebar,
+    });
+    const origin = {
+      x: (viewport.width - POPUP_WINDOW_MARGIN_PX) / zoom,
+      y: (viewport.height - POPUP_WINDOW_MARGIN_PX) / zoom,
+    };
+    return rect && { rect, origin };
+  } catch {
+    return;
+  }
+}
+
+function selectionForMode(
+  selection: DevtoolsSelection | undefined,
+  mode: DevtoolsMode,
+): DevtoolsSelection | undefined {
+  if (!selection) return;
+  if (mode === "builders" && selection.kind === "jsx")
+    return {
+      kind: "builder",
+      runtimeInstanceId: selection.runtimeInstanceId,
+      renderId: selection.renderId,
+      nodeId: selection.nodeId,
+      ...(selection.builderSourceId ? { builderSourceId: selection.builderSourceId } : {}),
+      ...(selection.semanticId ? { semanticId: selection.semanticId } : {}),
+    };
+  if (mode === "builders") return selection.kind === "builder" ? selection : undefined;
+  return selection.kind === "builder" ? undefined : selection;
+}
+
+function overlayId(): string | undefined {
+  const input: unknown = props();
+  if (typeof input !== "object" || input === null || !("overlay" in input)) return;
+  return typeof input.overlay === "string" ? input.overlay : undefined;
+}
+
+function notifyInspector(cx: Context): void {
+  withoutObservation(() => cx.notify());
+}
+
+function sameReference(
+  left: ComponentTreeNodeReference,
+  right: ComponentTreeNodeReference,
+): boolean {
+  return (
+    left.runtimeInstanceId === right.runtimeInstanceId &&
+    left.renderId === right.renderId &&
+    left.nodeId === right.nodeId
+  );
+}
+
+export default class NativeDevtools {
+  private readonly collector: ComponentTreeCollector;
+  private readonly actions: DevtoolsActions;
+  private search?: InputState;
+  private edit?: InputState;
+  private stopConsoleSubscription?: () => void;
+  private refreshTask?: Task;
+  private outlineTask?: Task;
+  private outlineKey?: string;
+  private focusHandle?: FocusHandle;
+  private stopTreeSubscription?: () => void;
+  private stopRecordingSubscription?: () => void;
+  private currentOverlay?: string;
+  private mode: DevtoolsMode = "components";
+  private selection?: DevtoolsSelection;
+  private readonly expanded = new Set<string>();
+  private collectingUntil = 0;
+  private treePage = 0;
+  private closed = false;
+  private treeCache?: { snapshot: ComponentTreeSnapshot; layoutKey: string; rows: DevtoolsRows };
+
+  constructor(collector: ComponentTreeCollector, actions: DevtoolsActions = NO_ACTIONS) {
+    this.collector = collector;
+    this.actions = actions;
+  }
+
+  init(_input: unknown, cx: AsyncContext): void {
+    this.closed = false;
+    this.currentOverlay = overlayId();
+    this.focusHandle = cx.focus_handle();
+    this.focusHandle.focus();
+    this.search = InputState.new({ placeholder: "Search components and builders" });
+    this.search.on("change", (_event, eventCx) => {
+      this.treePage = 0;
+      notifyInspector(eventCx);
+    });
+    this.search.focus();
+    this.edit = InputState.new({ placeholder: "key=value" });
+    this.startRecording(cx);
+    this.collector.setPicking(false);
+    cx.spawn((owner) => this.subscribe(owner));
+  }
+
+  private subscribe(cx: AsyncContext): void {
+    this.stopTreeSubscription = this.collector.subscribe(() => {
+      if (this.closed) return;
+      const pinned = this.collector.snapshot().picker.candidates.find((item) => item.pinned);
+      if (pinned) this.confirmPick(pinned.reference, cx);
+      else this.scheduleRefresh(cx);
+    });
+    this.stopConsoleSubscription = subscribeConsoleEntries(() => {
+      if (this.mode === "console") this.scheduleRefresh(cx);
+    });
+    this.stopRecordingSubscription = subscribeObservationRecording(() => {
+      if (this.mode === "events") this.scheduleRefresh(cx);
+    });
+  }
+
+  private startRecording(cx: AsyncContext): void {
+    const cached = this.collector.snapshot().views.length > 0;
+    const warmupMs = this.actions.warmupMs?.() ?? 0;
+    if (warmupMs <= 0) {
+      this.collector.setRecording(true);
+      this.waitForCollection(this.actions.refreshTargets() ?? 0, cx, !cached);
+      return;
+    }
+    if (!cached) this.collectingUntil = Date.now() + warmupMs + REFRESH_DELAY_MS;
+    cx.timer.after(warmupMs, (timerCx) => {
+      if (!this.closed) this.startRecording(timerCx);
+    });
+  }
+
+  private waitForCollection(collectMs: number, cx: AsyncContext, showCollecting: boolean): void {
+    if (collectMs <= 0) return;
+    const waitMs = collectMs + REFRESH_DELAY_MS;
+    if (showCollecting) this.collectingUntil = Date.now() + waitMs;
+    cx.timer.after(waitMs, (timerCx) => {
+      if (this.closed) return;
+      this.actions.rescueStuckViews?.();
+      withoutObservation(() => timerCx.notify());
+    });
+  }
+
+  private scheduleRefresh(cx: AsyncContext): void {
+    if (this.closed || (this.refreshTask && !this.refreshTask.is_done())) return;
+    const task = cx.timer.after(
+      REFRESH_DELAY_MS,
+      () => {
+        this.refreshTask = undefined;
+        if (this.closed) return;
+        this.actions.rescueStuckViews?.();
+        notifyInspector(cx);
+      },
+      { owner: null },
+    );
+    this.refreshTask = task.is_done() ? undefined : task;
+  }
+
+  close(_cx: AsyncContext): void {
+    this.closed = true;
+    this.treeCache = undefined;
+    this.refreshTask?.cancel();
+    this.refreshTask = undefined;
+    this.stopOutlineWatch();
+    this.collector.setPicking(false);
+    this.stopTreeSubscription?.();
+    this.stopRecordingSubscription?.();
+    this.stopConsoleSubscription?.();
+    this.actions.clearHighlights();
+    this.collector.setRecording(false);
+    this.search?.release();
+    this.edit?.release();
+    this.focusHandle?.release();
+    this.search = undefined;
+    this.edit = undefined;
+    this.focusHandle = undefined;
+  }
+
+  private rowsFor(snapshot: ComponentTreeSnapshot): DevtoolsRows {
+    const layout = currentLayoutTree(liveLayout());
+    const layoutKey = JSON.stringify(layout);
+    const cached = this.treeCache;
+    if (cached?.snapshot === snapshot && cached.layoutKey === layoutKey) return cached.rows;
+    const rows = new DevtoolsRows(snapshot, layout);
+    this.treeCache = { snapshot, layoutKey, rows };
+    return rows;
+  }
+
+  private model(): DevtoolsViewModel {
+    const snapshot = this.collector.snapshot();
+    return buildDevtoolsModel(
+      {
+        snapshot,
+        recording: getObservationRecording(),
+        mode: this.mode,
+        query: this.search?.value() ?? "",
+        ...(this.selection ? { selection: this.selection } : {}),
+        console: getConsoleEntries(),
+        expanded: this.expanded,
+        collecting: Date.now() < this.collectingUntil,
+      },
+      this.rowsFor(snapshot),
+    );
+  }
+
+  private toggleKey(treeKey: string): void {
+    if (!this.expanded.delete(treeKey)) this.expanded.add(treeKey);
+  }
+
+  private toggleExpanded(treeKey: string, cx: Context): void {
+    this.toggleKey(treeKey);
+    notifyInspector(cx);
+  }
+
+  private highlightSelection(row: DevtoolsRow): void {
+    const selection = row.selection;
+    if (selection.kind === "layout") {
+      this.actions.clearHighlights();
+      return;
+    }
+    const { runtimeInstanceId, renderId, nodeId } = selection;
+    this.actions.highlight({ runtimeInstanceId, renderId, nodeId });
+  }
+
+  private applyEdit(cx: Context): void {
+    const edit = parseEdit(this.edit?.value() ?? "");
+    const target = this.model().details?.editTarget;
+    if (!edit || !target) return;
+    this.actions.setOverride(target, edit.key, edit.value);
+    this.edit?.set_value("");
+    notifyInspector(cx);
+  }
+
+  private clearEdits(cx: Context): void {
+    this.actions.clearOverrides();
+    notifyInspector(cx);
+  }
+
+  private keepSelectionVisible(): void {
+    if (!this.selection || this.model().selectedRow) return;
+    if (this.search?.value()) this.search.set_value("");
+    if (!this.model().selectedRow) this.selection = undefined;
+  }
+
+  private clearSelection(): void {
+    this.selection = undefined;
+    if (!this.collector.snapshot().picker.enabled) this.actions.clearHighlights();
+  }
+
+  private setMode(mode: DevtoolsMode, cx: Context): void {
+    if (this.mode === mode) return;
+    this.treePage = 0;
+    if (mode === "console" || mode === "events") {
+      this.mode = mode;
+      notifyInspector(cx);
+      return;
+    }
+    const previous = this.selection;
+    this.selection = selectionForMode(previous, mode);
+    this.mode = mode;
+    this.keepSelectionVisible();
+    if (previous && !this.selection) this.clearSelection();
+    notifyInspector(cx);
+  }
+
+  private expandAncestors(row: DevtoolsRow, rows: readonly DevtoolsRow[]): void {
+    if (row.treeKey === undefined) return;
+    const ancestors = ancestorKeys(row.treeKey);
+    for (const ancestor of rows) {
+      if (ancestor === row) break;
+      const key = ancestor.treeKey;
+      if (key && ancestors.has(key) && !treeRowOpen(ancestor, this.expanded)) this.toggleKey(key);
+    }
+  }
+
+  private select(selection: DevtoolsSelection, cx: Context): void {
+    const mode = selection.kind === "builder" ? "builders" : "components";
+    const tree = this.rowsFor(this.collector.snapshot());
+    const rows =
+      mode === "builders"
+        ? tree.builderRows()
+        : tree.componentRows(Date.now() < this.collectingUntil);
+    const row = rows.find((candidate) => sameSelection(candidate.selection, selection));
+    if (!row) return;
+    const query = this.search?.value();
+    if (query && !matchesQuery(row, query)) this.search?.set_value("");
+    this.expandAncestors(row, rows);
+    this.selection = row.selection;
+    if (this.mode !== mode) this.treePage = 0;
+    this.mode = mode;
+    this.highlightSelection(row);
+    notifyInspector(cx);
+  }
+
+  private confirmPick(reference: ComponentTreeNodeReference, cx: Context): void {
+    const current = this.collector.snapshot();
+    const candidate = current.picker.candidates.find(
+      (item) => item.pinned && sameReference(item.reference, reference),
+    );
+    if (!candidate) return;
+    const row = this.rowsFor(current)
+      .builderRows()
+      .find(({ selection }) => sameReference(selection, reference));
+    if (!row) return;
+    this.mode = "builders";
+    this.treePage = 0;
+    this.selection = row.selection;
+    this.collector.setPicking(false);
+    this.keepSelectionVisible();
+    if (this.selection) this.actions.highlight(reference);
+    notifyInspector(cx);
+  }
+
+  private stopPicking(): void {
+    this.collector.setPicking(false);
+    if (this.selection) this.actions.clearPickHighlight?.();
+    else this.actions.clearHighlights();
+  }
+
+  private togglePicking(cx: Context): void {
+    if (this.collector.snapshot().picker.enabled) this.stopPicking();
+    else this.collector.setPicking(true);
+    this.actions.refreshTargets();
+    notifyInspector(cx);
+  }
+
+  private closeWindow(cx: Context): void {
+    this.stopPicking();
+    if (this.currentOverlay) closeOverlay(this.currentOverlay);
+    notifyInspector(cx);
+  }
+
+  private handleEscape(cx: Context): void {
+    if (this.collector.snapshot().picker.enabled) this.stopPicking();
+    else this.closeWindow(cx);
+    cx.stop_propagation();
+    notifyInspector(cx);
+  }
+
+  private onKeyDown(event: KeyEvent, cx: Context): void {
+    if (event.key === KEYBOARD__ESCAPE_KEY) this.handleEscape(cx);
+  }
+
+  private selectedOutline(): LayoutOutline | undefined {
+    const selection = this.selection;
+    if (selection?.kind !== "layout" || this.mode !== "components") return;
+    if (this.collector.snapshot().picker.enabled) return;
+    return layoutOutline(selection.layoutId);
+  }
+
+  private stopOutlineWatch(): void {
+    this.outlineTask?.cancel();
+    this.outlineTask = undefined;
+    this.outlineKey = undefined;
+  }
+
+  private watchOutline(outline: LayoutOutline | undefined, cx: Context): void {
+    if (!outline) {
+      this.stopOutlineWatch();
+      return;
+    }
+    this.outlineKey = JSON.stringify(outline);
+    if (this.outlineTask && !this.outlineTask.is_done()) return;
+    this.outlineTask = cx.timer.every(OUTLINE_REFRESH_MS, (timerCx) => {
+      if (this.closed) return;
+      if (JSON.stringify(this.selectedOutline()) !== this.outlineKey) notifyInspector(timerCx);
+    });
+  }
+
+  render(renderCx: Context): ReturnType<View["render"]> {
+    if (!this.search || !this.edit || !this.focusHandle) return "Orca DevTools is not initialized";
+    const focusHandle = this.focusHandle;
+    const model = this.model();
+    const treeMode = this.mode === "components" || this.mode === "builders";
+    if (treeMode && this.selection && !model.selectedRow) this.clearSelection();
+    const outline = this.selectedOutline();
+    this.watchOutline(outline, renderCx);
+    const searchInput = (
+      <Input
+        state={this.search}
+        id={DEVTOOLS__SEARCH_INPUT_ID}
+        accessibility_label="Search observed components and builders"
+        flex_1
+        min_w={120}
+        on_key_down={(event, cx) => this.onKeyDown(event, cx)}
+      />
+    );
+    const editInput = (
+      <Input
+        state={this.edit}
+        id={DEVTOOLS__EDIT_INPUT_ID}
+        accessibility_label="Override for the selected item, as key=value"
+        flex_1
+        min_w={120}
+      />
+    );
+    return withoutObservation(() => {
+      const view = devtoolsView({
+        model,
+        pagination: {
+          page: this.treePage,
+          selectPage: (page, cx) => {
+            this.treePage = page;
+            notifyInspector(cx);
+          },
+        },
+        searchInput,
+        editInput,
+        onApplyEdit: (cx) => this.applyEdit(cx),
+        onClearEdits: (cx) => this.clearEdits(cx),
+        onModeChange: (mode, cx) => this.setMode(mode, cx),
+        onSelect: (selection, cx) => this.select(selection, cx),
+        onToggleExpanded: (treeKey, cx) => this.toggleExpanded(treeKey, cx),
+        onPickToggle: (cx) => this.togglePicking(cx),
+        onConfirmPick: (reference, cx) => this.confirmPick(reference, cx),
+        onCopySource: (sourceId, cx) => withoutObservation(() => copyText(sourceId, cx)),
+        onClose: (cx) => this.closeWindow(cx),
+      })
+        .track_focus(focusHandle)
+        .on_key_down((event, cx) => this.onKeyDown(event, cx));
+      if (!outline) return view;
+      return view.child(windowOutline(DEVTOOLS__LAYOUT_OUTLINE_ID, outline.rect, outline.origin));
+    });
+  }
+}

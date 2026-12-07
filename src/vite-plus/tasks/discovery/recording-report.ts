@@ -273,6 +273,7 @@ function parseEvent(value: unknown, schemaVersion: number): ObservationEvent {
   if (!targetMatchesEventKind(kind, parsedTarget))
     throw new Error("recording event kind does not match its target");
   const traceId = parseTraceId(value.traceId, schemaVersion);
+  const nodeCount = parseNodeCount(value.nodeCount, schemaVersion);
   return {
     sequence: sequence as number,
     timestampMs: timestampMs as number,
@@ -281,7 +282,15 @@ function parseEvent(value: unknown, schemaVersion: number): ObservationEvent {
     durationMs: durationMs as number,
     outcome,
     ...(traceId ? { traceId } : {}),
+    ...(schemaVersion >= 5 && typeof nodeCount === "number" ? { nodeCount } : {}),
   } as ObservationEvent;
+}
+
+function parseNodeCount(value: unknown, schemaVersion: number): number | undefined {
+  if (schemaVersion < 5 || value === undefined) return;
+  if (!Number.isInteger(value) || (value as number) < 0)
+    throw new Error("recording node count has invalid fields");
+  return value as number;
 }
 
 function parseTraceId(value: unknown, schemaVersion: number): ObservationTraceId | undefined {
@@ -291,7 +300,7 @@ function parseTraceId(value: unknown, schemaVersion: number): ObservationTraceId
 }
 
 type RecordingMetadata = {
-  schemaVersion: 1 | 2 | 3 | typeof RECORDING_SCHEMA_VERSION;
+  schemaVersion: 1 | 2 | 3 | 4 | typeof RECORDING_SCHEMA_VERSION;
   buildId: string;
   profile: "debug" | "profiling";
   runtimeId: string;
@@ -302,7 +311,9 @@ type RecordingMetadata = {
 };
 
 function isSupportedSchemaVersion(value: unknown): value is RecordingMetadata["schemaVersion"] {
-  return value === 1 || value === 2 || value === 3 || value === RECORDING_SCHEMA_VERSION;
+  return (
+    value === 1 || value === 2 || value === 3 || value === 4 || value === RECORDING_SCHEMA_VERSION
+  );
 }
 
 function hasRecordingIdentity(value: Record<string, unknown>): boolean {
@@ -367,6 +378,13 @@ export type RecordingQuery = {
   trace?: string;
 };
 type DurationSummary = { count: number; medianMs: number; p95Ms: number; maxMs: number };
+type ViewRenderSummary = {
+  renderCount: number;
+  nodeCountMedian: number | null;
+  nodeCountMax: number | null;
+  renderP50Ms: number;
+  renderP95Ms: number;
+};
 
 type SourceLocation = { file: string; line?: number; column?: number; output?: string };
 type SourceKey =
@@ -468,6 +486,44 @@ function durationSummaries(events: readonly ObservationEvent[]): Record<string, 
   );
 }
 
+function viewRenderSummaries(
+  events: readonly ObservationEvent[],
+): Record<string, ViewRenderSummary> {
+  const views = new Map<string, ObservationEvent[]>();
+  for (const event of events) {
+    if (event.kind !== "view.render" || event.target.kind !== "view") continue;
+    const renders = views.get(event.target.roleId) ?? [];
+    renders.push(event);
+    views.set(event.target.roleId, renders);
+  }
+  return Object.fromEntries(
+    [...views].map(([roleId, renders]) => {
+      const counts = renders
+        .flatMap((event) =>
+          event.kind === "view.render" && event.nodeCount !== undefined ? [event.nodeCount] : [],
+        )
+        .sort((a, b) => a - b);
+      const durations = renders.map((event) => event.durationMs).sort((a, b) => a - b);
+      const middle = Math.floor(counts.length / 2);
+      let nodeCountMedian: number | null = null;
+      if (counts.length > 0) {
+        if (counts.length % 2 === 0) nodeCountMedian = (counts[middle - 1]! + counts[middle]!) / 2;
+        else nodeCountMedian = counts[middle]!;
+      }
+      return [
+        roleId,
+        {
+          renderCount: renders.length,
+          nodeCountMedian,
+          nodeCountMax: counts.at(-1) ?? null,
+          renderP50Ms: durations[Math.max(0, Math.ceil(durations.length * 0.5) - 1)]!,
+          renderP95Ms: durations[Math.max(0, Math.ceil(durations.length * 0.95) - 1)]!,
+        },
+      ];
+    }),
+  );
+}
+
 function ownerViewRenders(
   recording: ObservationRecording,
   events: readonly ObservationEvent[],
@@ -498,6 +554,7 @@ export function recordingReport(
   ownerViewRenders: ObservationEvent[];
   counts: Record<string, number>;
   durations: Record<string, DurationSummary>;
+  viewRenders: Record<string, ViewRenderSummary>;
   coverageNotes: readonly string[];
   errors: number;
   slowest: ObservationEvent[];
@@ -528,6 +585,7 @@ export function recordingReport(
     ownerViewRenders: ownerViewRenders(recording, events),
     counts,
     durations: durationSummaries(events),
+    viewRenders: viewRenderSummaries(events),
     coverageNotes: COVERAGE_NOTES,
     errors: events.filter((event) => event.outcome === "error").length,
     slowest: [...events].sort((a, b) => b.durationMs - a.durationMs).slice(0, 10),
@@ -665,6 +723,12 @@ export function formatRecordingReport(report: LinkedRecordingReport): string {
       ([kind, timing]) =>
         `  ${kind}: n=${timing.count} median=${timing.medianMs.toFixed(2)} ms p95=${timing.p95Ms.toFixed(2)} ms max=${timing.maxMs.toFixed(2)} ms`,
     );
+  const viewRenders = Object.entries(report.viewRenders)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(
+      ([roleId, viewSummary]) =>
+        `  ${roleId}: renders=${viewSummary.renderCount} nodeCount median=${viewSummary.nodeCountMedian ?? "n/a"} max=${viewSummary.nodeCountMax ?? "n/a"} render p50=${viewSummary.renderP50Ms.toFixed(2)} ms p95=${viewSummary.renderP95Ms.toFixed(2)} ms`,
+    );
   const slowest = report.slowest.map(
     (event) =>
       `  ${event.durationMs.toFixed(2)} ms  ${event.kind}  ${targetLabel(event.target)}  ${event.outcome}`,
@@ -692,6 +756,8 @@ export function formatRecordingReport(report: LinkedRecordingReport): string {
     ...summary,
     "durations (wall-clock milliseconds):",
     ...(durations.length ? durations : ["  none"]),
+    "view renders (node count and render latency):",
+    ...(viewRenders.length ? viewRenders : ["  none"]),
     "event timeline (sequence and clock time; no causal links inferred):",
     ...(omitted ? [`  ${omitted} older events omitted; use --json to inspect all`] : []),
     ...(timeline.length ? timeline : ["  none"]),

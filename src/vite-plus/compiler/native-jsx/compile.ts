@@ -1,8 +1,12 @@
 import MagicString from "magic-string";
 import { parseSync } from "vite-plus";
-import type { BuildProfile } from "../../config/build-profile";
-import { DEBUG_RUNTIME, RECORDER_RUNTIME } from "../../config/instrumentation";
-import { NATIVE_TAGS, type NativeTagSpec } from "../../config/native-tags";
+import type { BuildProfile } from "@/vite-plus/config/build-profile";
+import {
+  DEBUG_RUNTIME,
+  planNativeBuilderInstrumentation,
+  RECORDER_RUNTIME,
+} from "@/vite-plus/config/instrumentation";
+import { NATIVE_TAGS, type NativeTagSpec } from "@/vite-plus/config/native-tags";
 
 export type NativeJsxDiagnostic = {
   rule: "R2" | "R3" | "spread" | "unregistered";
@@ -44,6 +48,8 @@ const DYNAMIC_TYPES = new Set([
   "AwaitExpression",
 ]);
 
+const READ_TYPES = new Set(["Identifier", "MemberExpression"]);
+
 type AstNode = { type: string; start: number; end: number } & Record<string, any>;
 
 type PendingDiagnostic = { rule: NativeJsxDiagnostic["rule"]; offset: number; message: string };
@@ -58,9 +64,10 @@ type CompileContext = {
   imports: Map<string, Set<string>>;
   sources: NativeJsxSource[];
   starts: number[];
+  builderWrappers?: ReturnType<typeof planNativeBuilderInstrumentation>["wrappers"];
 };
 
-type Overwrite = { start: number; end: number; text: string };
+type SourceEdit = { start: number; end: number; text: string };
 
 function isNode(value: unknown): value is AstNode {
   return (
@@ -118,7 +125,7 @@ function report(
   ctx.diagnostics.push({ rule, offset, message });
 }
 
-function sourceId(ctx: CompileContext, offset: number): string {
+function sourceId(ctx: Pick<CompileContext, "file" | "starts">, offset: number): string {
   const { line, column } = positionAt(ctx.starts, offset);
   return `${ctx.file}#L${line}:C${column}`;
 }
@@ -178,24 +185,8 @@ function isArrayProducer(node: AstNode): boolean {
 }
 
 function renderRaw(ctx: CompileContext, node: AstNode): string {
-  const edits: Overwrite[] = [];
-  const collect = (value: unknown): void => {
-    if (Array.isArray(value)) {
-      for (const item of value) collect(item);
-      return;
-    }
-    if (!isNode(value)) return;
-    if (value.type === "JSXElement") {
-      edits.push({ start: value.start, end: value.end, text: renderElement(ctx, value) });
-      return;
-    }
-    if (value.type === "JSXFragment") {
-      edits.push({ start: value.start, end: value.end, text: fragmentArray(ctx, value).value });
-      return;
-    }
-    for (const [key, child] of Object.entries(value)) if (key !== "parent") collect(child);
-  };
-  collect(node);
+  const edits: SourceEdit[] = [];
+  collectEdits(node, ctx, edits);
   if (edits.length === 0) return ctx.code.slice(node.start, node.end);
   edits.sort((left, right) => left.start - right.start);
   let text = "";
@@ -226,6 +217,19 @@ function attributeValue(ctx: CompileContext, attribute: AstNode): string {
   return renderRaw(ctx, value);
 }
 
+function applyValueProp(
+  expression: string,
+  method: string,
+  inner: AstNode,
+  argument: string,
+): string {
+  if (READ_TYPES.has(inner.type))
+    return `${expression}.when(${argument} !== undefined, (el) => el.${method}(${argument}))`;
+  if (isDynamic(inner))
+    return `((el, value) => (value === undefined ? el : el.${method}(value)))(${expression}, ${argument})`;
+  return `${expression}.${method}(${argument})`;
+}
+
 function applyProp(ctx: CompileContext, expression: string, attribute: AstNode): string {
   const method = nameOf(attribute.name);
   if (!method) return expression;
@@ -243,10 +247,7 @@ function applyProp(ctx: CompileContext, expression: string, attribute: AstNode):
       return `${expression}.${method}(${ctx.code.slice(inner.start, inner.end)})`;
     }
     if (flag) return `${expression}.when(${renderRaw(ctx, inner)}, (el) => el.${method}())`;
-    const argument = renderArgument(ctx, inner);
-    if (isDynamic(inner))
-      return `${expression}.when(${argument} !== undefined, (el) => el.${method}(${argument}))`;
-    return `${expression}.${method}(${argument})`;
+    return applyValueProp(expression, method, inner, renderArgument(ctx, inner));
   }
   return `${expression}.${method}(${renderRaw(ctx, value)})`;
 }
@@ -555,26 +556,24 @@ function componentProps(
   return entries.join(", ");
 }
 
-function renderFragmentValue(ctx: CompileContext, node: AstNode): string {
-  return fragmentArray(ctx, node).value;
-}
-
-function collectJsx(value: unknown, ctx: CompileContext, overwrites: Overwrite[]): void {
+function collectEdits(value: unknown, ctx: CompileContext, edits: SourceEdit[]): void {
   if (Array.isArray(value)) {
-    for (const item of value) collectJsx(item, ctx, overwrites);
+    for (const item of value) collectEdits(item, ctx, edits);
     return;
   }
   if (!isNode(value)) return;
+  const { start, end } = value;
+  const wrapper = ctx.builderWrappers?.get(value);
+  if (wrapper) edits.push({ start, end: start, text: wrapper.prefix });
   if (value.type === "JSXElement") {
-    overwrites.push({ start: value.start, end: value.end, text: renderElement(ctx, value) });
-    return;
+    edits.push({ start, end, text: renderElement(ctx, value) });
+  } else if (value.type === "JSXFragment") {
+    edits.push({ start, end, text: fragmentArray(ctx, value).value });
+  } else {
+    for (const [key, child] of Object.entries(value))
+      if (key !== "parent") collectEdits(child, ctx, edits);
   }
-  if (value.type === "JSXFragment") {
-    overwrites.push({ start: value.start, end: value.end, text: renderFragmentValue(ctx, value) });
-    return;
-  }
-  for (const [key, child] of Object.entries(value))
-    if (key !== "parent") collectJsx(child, ctx, overwrites);
+  if (wrapper) edits.push({ start: end, end, text: wrapper.suffix });
 }
 
 function collectBindings(node: unknown, names: Set<string>): void {
@@ -659,6 +658,13 @@ export function compileNativeJsx(
 ): NativeJsxResult {
   const parsed = parseSync(id, code, { lang: "tsx", sourceType: "module" });
   const program = parsed.program as unknown as AstNode;
+  const starts = lineStarts(code);
+  const builderPlan =
+    options.profile === "debug"
+      ? planNativeBuilderInstrumentation(program, code, (offset) =>
+          sourceId({ file: id, starts }, offset),
+        )
+      : undefined;
   const ctx: CompileContext = {
     code,
     file: id,
@@ -668,15 +674,19 @@ export function compileNativeJsx(
     diagnostics: [],
     imports: new Map(),
     sources: [],
-    starts: lineStarts(code),
+    starts,
+    builderWrappers: builderPlan?.wrappers,
   };
+  for (const [helper, alias] of builderPlan?.bindings ?? [])
+    addImport(ctx, DEBUG_RUNTIME, `${helper} as ${alias}`);
   const magic = new MagicString(code);
-  const overwrites: Overwrite[] = [];
-  collectJsx(program.body, ctx, overwrites);
-  overwrites.sort((left, right) => left.start - right.start);
-  for (const overwrite of overwrites)
-    magic.overwrite(overwrite.start, overwrite.end, overwrite.text);
+  const edits: SourceEdit[] = [];
+  collectEdits(program.body, ctx, edits);
   applyImports(magic, program, ctx);
+  for (const { start, end, text } of edits) {
+    if (start === end) magic.appendLeft(start, text);
+    else magic.overwrite(start, end, text);
+  }
   const diagnostics = ctx.diagnostics
     .slice()
     .sort((left, right) => left.offset - right.offset)

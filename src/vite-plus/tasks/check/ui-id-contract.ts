@@ -155,6 +155,8 @@ function collectDynamicIdentityViolations(
 }
 
 const injectedBindingPattern = /\b([a-z][A-Za-z0-9]*IdPrefix)\s*:\s*([^;{}]*?),\n/g;
+const injectedJsxBindingPattern = /\b([a-z][A-Za-z0-9]*IdPrefix)\s*=\s*\{([^}]*)\}/g;
+const injectedVariablePattern = /\b(?:const|let|var)\s+([a-z][A-Za-z0-9]*IdPrefix)\s*=\s*([^;]+);/g;
 const injectedUsePattern = /`\$\{\s*([a-z][A-Za-z0-9]*IdPrefix)\s*\}/g;
 
 function checkInjectedPrefixes(
@@ -197,11 +199,15 @@ export function checkContract(files: Map<string, string>): ContractReport {
       for (const [, name, initializer] of text.matchAll(definitionPattern))
         checkDefinition(path, name, initializer, owners, report);
     }
-    if (!scannedDirs.some((dir) => path.startsWith(dir)) || !path.endsWith(".ts")) continue;
+    if (!scannedDirs.some((dir) => path.startsWith(dir)) || !/\.tsx?$/.test(path)) continue;
     checkImports(path, text, files, report);
     collectHardcodedSites(path, text, report);
     collectDynamicIdentityViolations(path, text, report);
     for (const [, name, expression] of text.matchAll(injectedBindingPattern))
+      injectedBindings.push([path, name, expression]);
+    for (const [, name, expression] of text.matchAll(injectedJsxBindingPattern))
+      injectedBindings.push([path, name, expression]);
+    for (const [, name, expression] of text.matchAll(injectedVariablePattern))
       injectedBindings.push([path, name, expression]);
     for (const [, name] of text.matchAll(injectedUsePattern)) injectedUses.push([path, name]);
   }

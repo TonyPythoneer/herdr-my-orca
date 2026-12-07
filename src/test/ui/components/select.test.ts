@@ -58,7 +58,7 @@ function fireHandler(handler: unknown, event: unknown, context: unknown): void {
 
 describe("selection primitives", () => {
   it("builds list rows with stable ids, configured horizontal margin, and hover styling", () => {
-    const item = SelectionListItem("provider--codex", theme, 4);
+    const item = SelectionListItem({ id: "provider--codex", t: theme, horizontalMargin: 4 });
     const hover = callsNamed(item, "hover")[0]?.[1][0];
 
     expect(callsNamed(item, "id")[0]?.[1]).toEqual(["provider--codex"]);
@@ -71,8 +71,8 @@ describe("selection primitives", () => {
 
   it("renders short lists without a scroll viewport and fixed lists with the requested id", () => {
     const rows = [div(), div()];
-    const natural = SelectionScrollArea("select-natural", rows);
-    const fixed = SelectionScrollArea("select-fixed", rows, true);
+    const natural = SelectionScrollArea({ id: "select-natural", rows: rows });
+    const fixed = SelectionScrollArea({ id: "select-fixed", rows: rows, fixedHeight: true });
 
     expect(callsNamed(natural, "w_full")).toHaveLength(1);
     expect(callsNamed(natural, "children")[0]?.[1]).toEqual([rows]);
@@ -87,7 +87,7 @@ describe("selection primitives", () => {
 
   it("uses an isolated scroll viewport and scrollbar when the rows overflow", () => {
     const rows = Array.from({ length: 6 }, () => div());
-    const area = SelectionScrollArea("select-overflow", rows);
+    const area = SelectionScrollArea({ id: "select-overflow", rows: rows });
     const nested = callsNamed(area, "child")
       .map(([, args]) => args[0])
       .filter(isObject);

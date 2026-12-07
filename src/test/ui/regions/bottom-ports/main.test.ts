@@ -163,19 +163,24 @@ vi.mock("@/test/stubs/herdr.ts", () => ({
 vi.mock("@/apis/system/clipboard.ts", () => ({
   copyText: (value: string) => elements.copied.push(value),
 }));
-vi.mock("@/ui/components/icon-button.ts", async (importOriginal) => ({
+vi.mock("@/ui/components/icon-button.tsx", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/ui/components/icon-button")>()),
-  IconButton: (
-    id: string,
-    label: string,
-    icon: unknown,
-    options: { onActivate: (...args: unknown[]) => void },
-  ) => {
+  IconButton: ({
+    id,
+    label,
+    icon,
+    onActivate,
+  }: {
+    id: string;
+    label: string;
+    icon: unknown;
+    onActivate: (...args: unknown[]) => void;
+  }) => {
     const node = builder("button");
     node.calls.push(
       ["id", [id]],
       ["accessibility_label", [label]],
-      ["on_click", [options.onActivate]],
+      ["on_click", [onActivate]],
       ["child", [icon]],
     );
     return node;

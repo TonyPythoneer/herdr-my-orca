@@ -1,12 +1,15 @@
 import { expect, test, vi } from "vite-plus/test";
+import { callsOf } from "@/test/stubs/gpui-kit";
 import { MOD__HEADER_ID } from "@/config/definitions/mod-ids";
 import type { CoreRole } from "@/config/definitions/core-mod-roles";
+import { compileNativeJsx } from "@/vite-plus/compiler/native-jsx/compile";
 import { getConsoleEntries } from "@/vite-plus/inject/observability/console-capture";
 import DebugOrca, {
   clearDevtoolsHighlights,
   clearDevtoolsOverrides,
   highlightDevtoolsSelection,
   debugComponentTree,
+  observeComponent,
   observeLogpoint,
   observeNativeBuilder,
   observeNativeBuilderMethod,
@@ -512,6 +515,82 @@ function probeWithTimer(after?: (ms: number, run: () => void) => void) {
 
 const renderIdFor = (id: number) =>
   debugComponentTree.snapshot().views.find((view) => view.runtimeInstanceId === id)?.renderId ?? 0;
+
+test("the selection outline is attached after the selected builder's own children", () => {
+  const id = 111;
+  const { probe, cx } = probeWithTimer();
+  const attached: unknown[] = [];
+  const sourceId = "src/ui/example.tsx#L1:C1";
+  const run = () =>
+    probe.run(MOD__HEADER_ID, id, () => {
+      const root = observeNativeBuilder(boundsBuilder([], [], attached), "h_flex", sourceId);
+      Reflect.apply(Reflect.get(root, "child") as (value: unknown) => object, root, ["tab"]);
+      return root as never;
+    });
+  try {
+    run();
+    attached.length = 0;
+    highlightDevtoolsSelection({ runtimeInstanceId: id, renderId: renderIdFor(id), nodeId: 1 });
+    run();
+    expect(attached).toHaveLength(2);
+    expect(attached[0]).toBe("tab");
+    expect(callsOf(attached[1] as object)).toEqual([
+      ["absolute", []],
+      ["inset_0", []],
+      ["border_2", []],
+      ["border_color", ["#3b82f6"]],
+    ]);
+  } finally {
+    clearDevtoolsHighlights();
+    void probe.close(cx as never);
+  }
+});
+
+test("selecting a component built with fluent calls outlines its root on the next render", () => {
+  const id = 110;
+  const { probe, cx } = probeWithTimer();
+  const attached: object[] = [];
+  const { code } = compileNativeJsx(
+    'import { h_flex } from "gpui-base";\nfunction Header() { return h_flex().gap(2); }',
+    "src/ui/example.tsx",
+    { profile: "debug", layout: false, arity: new Map() },
+  );
+  const Header = new Function(
+    "h_flex",
+    "__orcaObserveNativeBuilder",
+    code.replace(/^import[^\n]+\n/gm, "") + "\nreturn Header;",
+  )(() => {
+    const builder = { ...boundsBuilder([], [], attached), gap: () => builder };
+    return builder;
+  }, observeNativeBuilder);
+  const componentSource = "src/ui/example.tsx#L2:C1";
+  const run = () =>
+    probe.run(MOD__HEADER_ID, id, () => observeComponent("Header", componentSource, Header()));
+  try {
+    run();
+    const view = debugComponentTree.snapshot().views.find((item) => item.runtimeInstanceId === id);
+    expect(view).toMatchObject({
+      nodes: [{ nodeId: 1, kind: "h_flex", sourceId: "src/ui/example.tsx#L2:C28" }],
+      jsxCallsites: [{ nodeId: 1, kind: "component", name: "Header", sourceId: componentSource }],
+    });
+    expect(attached).toHaveLength(0);
+    highlightDevtoolsSelection({ runtimeInstanceId: id, renderId: renderIdFor(id), nodeId: 1 });
+    run();
+    expect(attached).toHaveLength(1);
+    expect(attached.map(callsOf)).toEqual([
+      [
+        ["absolute", []],
+        ["inset_0", []],
+        ["border_2", []],
+        ["border_color", ["#3b82f6"]],
+      ],
+    ]);
+  } finally {
+    clearDevtoolsHighlights();
+    void probe.close(cx as never);
+    debugComponentTree.closeView(id);
+  }
+});
 
 test("a plain render queued before DevTools closes does not skip the next capture", () => {
   const { probe, cx } = probeWithTimer();

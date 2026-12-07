@@ -281,7 +281,7 @@ it("a theme token reaches the panel unchanged, even when missing or not #-prefix
   ]);
   const root = treeOf(view.render());
   assert.ok(colorArgs(root, "text_color").includes("red"));
-  assert.ok(colorArgs(root, "border_color").includes(undefined));
+  assert.ok(!colorArgs(root, "border_color").some((value) => value !== undefined));
   assert.ok(colorArgs(root, "bg").includes("oklch(0.5 0 0)66"));
   assert.ok(colorArgs(root, "bg").includes("undefined99"));
   assert.ok(!colorArgs(root, "text_color").includes("#808080"));

@@ -19,7 +19,11 @@ function thumb(element: object) {
 describe("toggle switch primitive", () => {
   it("keeps the 27x17 geometry and switch semantics", () => {
     const onActivate = () => undefined;
-    const el = ToggleSwitch("sw", "Enable Claude", { t: theme, checked: true, onActivate });
+    const el = ToggleSwitch({
+      id: "sw",
+      label: "Enable Claude",
+      ...{ t: theme, checked: true, onActivate },
+    });
     expect(find(el, "id")?.[1]).toEqual(["sw"]);
     expect(find(el, "w")?.[1]).toEqual([27]);
     expect(find(el, "h")?.[1]).toEqual([17]);
@@ -34,10 +38,14 @@ describe("toggle switch primitive", () => {
   });
 
   it("moves the thumb left and uses the ring color when unchecked", () => {
-    const el = ToggleSwitch("sw", "Enable", {
-      t: theme,
-      checked: false,
-      onActivate: () => undefined,
+    const el = ToggleSwitch({
+      id: "sw",
+      label: "Enable",
+      ...{
+        t: theme,
+        checked: false,
+        onActivate: () => undefined,
+      },
     });
     expect(find(el, "checked")?.[1]).toEqual([false]);
     expect(find(track(el), "bg")?.[1]).toEqual([theme.ring]);
@@ -46,11 +54,15 @@ describe("toggle switch primitive", () => {
 
   it("forwards hover changes only when a handler is given", () => {
     const seen: boolean[] = [];
-    const el = ToggleSwitch("sw", "x", {
-      t: theme,
-      checked: false,
-      onActivate: () => undefined,
-      onHoverChange: (hovered) => seen.push(hovered),
+    const el = ToggleSwitch({
+      id: "sw",
+      label: "x",
+      ...{
+        t: theme,
+        checked: false,
+        onActivate: () => undefined,
+        onHoverChange: (hovered) => seen.push(hovered),
+      },
     });
     (find(el, "on_hover")?.[1][0] as (h: boolean, cx: object) => void)(true, {});
     expect(seen).toEqual([true]);

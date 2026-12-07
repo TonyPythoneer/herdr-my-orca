@@ -89,7 +89,7 @@ it("checks feature owners for canonical UI IDs", () => {
     new Map([
       [`${definitions}search-ids.ts`, 'export const SEARCH__INPUT_ID = "search--input";'],
       [
-        "src/ui/regions/right-sidebar/file-explorer/search-view.ts",
+        "src/ui/regions/right-sidebar/file-explorer/search-view.tsx",
         [
           'import { SEARCH__INPUT_ID } from "../../../../config/definitions/ui-ids/search-ids.js";',
           'div().id("search--input");',
@@ -101,7 +101,7 @@ it("checks feature owners for canonical UI IDs", () => {
 
   assert.deepEqual(report.errors, []);
   assert.deepEqual(report.hardcodedSites, [
-    'src/ui/regions/right-sidebar/file-explorer/search-view.ts: .id("search--input")',
+    'src/ui/regions/right-sidebar/file-explorer/search-view.tsx: .id("search--input")',
   ]);
 });
 

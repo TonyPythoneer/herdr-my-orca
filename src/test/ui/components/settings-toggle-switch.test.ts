@@ -43,12 +43,16 @@ describe("settings toggle switch primitive", () => {
     },
   ])("keeps the 36x20 track, switch semantics and click when $name", (row) => {
     const onActivate = vi.fn();
-    const el = SettingsToggleSwitch("sw", "Label", {
-      t: theme,
-      checked: row.checked,
-      disabled: row.disabled,
-      tooltip: "Tip",
-      onActivate,
+    const el = SettingsToggleSwitch({
+      id: "sw",
+      label: "Label",
+      ...{
+        t: theme,
+        checked: row.checked,
+        disabled: row.disabled,
+        tooltip: "Tip",
+        onActivate,
+      },
     });
 
     expect(calls(el, "id")).toEqual([["sw"]]);

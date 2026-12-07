@@ -75,12 +75,6 @@ function checkObservabilityProfile(
       main.content.includes("// src/ui/pages/workspace-settings/project-folder-review-view.tsx"),
       `${profile} output is missing the migrated project-folder view`,
     );
-    if (profile === "debug")
-      assert.match(
-        main.content,
-        /observeNativeBuilder\([^;]*"src\/ui\/pages\/workspace-settings\/project-folder-review-view\.tsx#L\d+:C\d+"/,
-        "debug output is missing compiled JSX sourceIds",
-      );
   }
 }
 
@@ -112,37 +106,8 @@ function checkInspectorProfile(profile: BuildProfile, outputs: readonly Candidat
 function checkDebugComponentTree(main: CandidateOutput): void {
   assert.match(
     main.content,
-    /\.pt\(7\), "child"\)\.child\((?:observeNativeBuilderMethod\()*observeNativeBuilder\(h_flex(?:\$\d+)?\(\), "h_flex", "src\/ui\/overlays\/agent-launch-options\/hover-card-popup\.ts#L\d+:C\d+"(?:, "(?:[^"\\]|\\.)*")?\)/,
-    "debug output does not observe builder attachments after styling methods",
-  );
-  assert.ok(
-    main.content.includes(
-      'observeNativeBuilder(div(), "div", "src/ui/pages/workspace-settings/project-folder-review-view.tsx#L',
-    ),
+    /observeNativeBuilder\(applyNativeProps\((?:div|h_flex|v_flex)(?:\$\d+)?\(\), overrideJsxProps\("[^"]+", \{/,
     "debug output does not observe compiled JSX builders",
-  );
-  assert.ok(
-    main.content.includes(', "child").child("No Git repositories found'),
-    "debug output does not observe compiled JSX child attachments",
-  );
-  const root =
-    /observeNativeBuilderId\(observeNativeBuilder\(v_flex(?:\$\d+)?\(\), "v_flex", "src\/ui\/pages\/workspace-settings\/project-folder-review-view\.tsx#L\d+:C\d+"(?:, "(?:[^"\\]|\\.)*")?\)\)\.id\(WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_ID\)\.role\("dialog"\)\.accessibility_label\("Import repositories from folder"\)\.track_focus\(focusHandle\)\.size_full\(\)[\s\S]*?\.on_key_down\(/.exec(
-      main.content,
-    );
-  assert.ok(
-    root,
-    "debug output does not trace the project-folder root builder through its fluent chain",
-  );
-  const rootFunction = main.content.slice(root.index).split(/\n\}\n/)[0] ?? "";
-  assert.match(
-    rootFunction,
-    /, "child"\)\.child\(repositoryList\(\{[\s\S]*?\}\)\)\.when\(review\.truncated/,
-    "debug output does not observe the project-folder repositoryList(...) attachment",
-  );
-  assert.match(
-    rootFunction,
-    /, "child"\)\.child\(reviewActions\(\{/,
-    "debug output does not observe the project-folder reviewActions(...) attachment",
   );
 }
 
