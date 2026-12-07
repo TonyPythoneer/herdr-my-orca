@@ -50,6 +50,15 @@ in `src/config/definitions/app.ts`.
 built files into the live Herdr home, preserves user-edited settings, keys and programs, and removes
 stale files from Orca-owned mods and layouts. Set `HERDR_APP_HOME` to target an isolated app home.
 
+The debug build registers `orca.header--devtools` in the command palette. It opens a separate,
+non-modal Orca DevTools window with Components and Builders views, source locations, observed
+bounds, recorder events and a Pick mode. Use Pick while the app view remains visible,
+hover an observed app element and Shift-click it to pin the candidate, then confirm it in DevTools.
+The inspector reports only JSX calls and Herdr builders whose metadata and attachment paths were
+captured; it cannot inspect host-owned terminal internals or arbitrary native hit-test results.
+Profiling keeps recording without the
+inspector; production includes neither.
+
 Use `vp run discovery find <term>` and related commands to inspect the static UI index, source ownership, IDs, tests and delivery impact. Use `vp run discovery where '<UI ID>'` to find the source for a native control without a visual picker.
 
 Profiling and debug builds collect a bounded local recording of View init/update/render/close, JSX component render callsites, `Context.spawn` task lifecycles, imported `herdr.exec` and `herdr.run` command calls, invalidation requests from `Context.notify()` callsites, the named `workspace.options.writeOptions` store action, and reads/writes through the agent-settings storage boundary. The Agent Settings enabled toggle is a named user action whose trace links its spawned task, settings persistence and task-context invalidation. Actions record the owning View role and runtime instance. The trace report also lists renders from that same View instance as unlinked context; it does not claim the invalidation caused them. The host does not expose an Entity identity through this Context API. The recorder holds at most 2,048 events, writes every 256 events, and flushes when a View closes.

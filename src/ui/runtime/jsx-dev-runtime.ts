@@ -1,4 +1,5 @@
 import type { NativeElement } from "gpui-kit";
+import type { BuildProfile } from "@/observability/profile";
 import { observeComponentRender } from "@/observability/recorder";
 import { jsxDEV as createLayoutNode } from "@/config/layouts/jsx-dev-runtime";
 import type { LayoutProps } from "@/config/layouts/jsx-runtime";
@@ -9,8 +10,29 @@ import {
   type NativeTag,
 } from "@/ui/runtime/html-tags";
 
+declare const __ORCA_BUILD_PROFILE__: BuildProfile;
+
 type Component<Props> = (props: Props) => NativeElement;
 type JSXType<Props> = Component<Props> | NativeTag | LayoutKind;
+type JsxBuilderObserver = (
+  builder: NativeElement,
+  kind: NativeTag | "component",
+  sourceId: string,
+  props: unknown,
+) => void;
+type JsxPropsOverride = <Props>(sourceId: string, props: Props) => Props;
+
+let observeJsxBuilder: JsxBuilderObserver | undefined;
+let overrideJsxProps: JsxPropsOverride | undefined;
+
+export function installJsxBuilderObserver(observer: JsxBuilderObserver): void {
+  observeJsxBuilder = observer;
+}
+
+export function installJsxPropsOverride(override: JsxPropsOverride): void {
+  overrideJsxProps = override;
+}
+
 type JSXSource = { fileName: string; lineNumber: number; columnNumber: number };
 
 function sourceSymbolId(source: JSXSource | undefined): string | undefined {
@@ -51,9 +73,21 @@ export function jsxDEV<Props>(
     return createLayoutNode(component, props);
 
   const symbolId = sourceSymbolId(source);
+  const effectiveProps = symbolId && overrideJsxProps ? overrideJsxProps(symbolId, props) : props;
   const render = () =>
-    typeof component === "string" ? renderNativeTag(component, props) : component(props);
-  return symbolId ? observeComponentRender(symbolId, render) : render();
+    typeof component === "string"
+      ? renderNativeTag(component, effectiveProps)
+      : component(effectiveProps);
+  if (!symbolId) return render();
+  const builder = observeComponentRender(symbolId, render);
+  if (typeof __ORCA_BUILD_PROFILE__ === "undefined" || __ORCA_BUILD_PROFILE__ === "debug")
+    observeJsxBuilder?.(
+      builder,
+      typeof component === "string" ? component : "component",
+      symbolId,
+      effectiveProps,
+    );
+  return builder;
 }
 
 export { jsxDEV as jsx, jsxDEV as jsxs };

@@ -13,6 +13,10 @@ import {
 } from "@/observability/contracts";
 import { BUILD_ID, BUILD_PROFILE } from "@/observability/profile";
 
+export type ObservationRecordingSnapshot = Readonly<
+  Omit<ObservationRecording, "events"> & { events: readonly ObservationEvent[] }
+>;
+
 const EVENT_CAPACITY = 2048;
 const EXPORT_EVENT_INTERVAL = 256;
 const startedAtMs = Date.now();
@@ -27,16 +31,19 @@ let nextTaskId = 1;
 let nextTraceId = 1;
 let currentViewRender: { roleId: string; runtimeInstanceId: number } | undefined;
 let activeTraceId: ObservationTraceId | undefined;
+let activeStoreActionId: string | undefined;
 let droppedEvents = 0;
 let exportQueue: Promise<void> = Promise.resolve();
 let lastExport: string | null = null;
 let recordingFile: string | undefined;
+let observationSuppressionDepth = 0;
 const viewOwners = new WeakMap<object, { roleId: string; runtimeInstanceId: number }>();
 const taskContextTraces = new WeakMap<object, ObservationTraceId>();
 const taskIdentities = new WeakMap<
   object,
   { taskId: number; sourceId: string; traceId?: ObservationTraceId }
 >();
+const recordingListeners = new Set<() => void>();
 
 function saveEvent(
   kind: ObservationEventKind,
@@ -45,6 +52,7 @@ function saveEvent(
   outcome: EventOutcome,
   traceId?: ObservationTraceId,
 ): void {
+  if (observationSuppressionDepth > 0) return;
   try {
     const event = {
       sequence: nextSequence++,
@@ -55,6 +63,9 @@ function saveEvent(
       outcome,
       ...(traceId ? { traceId } : {}),
     } as ObservationEvent;
+    if ("ownerView" in target && target.ownerView) Object.freeze(target.ownerView);
+    Object.freeze(target);
+    Object.freeze(event);
     const index = (head + size) % EVENT_CAPACITY;
     if (size === EVENT_CAPACITY) {
       events[head] = event;
@@ -63,6 +74,13 @@ function saveEvent(
     } else {
       events[index] = event;
       size++;
+    }
+    for (const listener of [...recordingListeners]) {
+      try {
+        listener();
+      } catch {
+        continue;
+      }
     }
     if ((nextSequence - 1) % EXPORT_EVENT_INTERVAL === 0) void exportRecording();
   } catch {
@@ -104,6 +122,25 @@ function exportRecording(): Promise<void> {
 
 export function flushRecording(): Promise<void> {
   return exportRecording();
+}
+
+export function getObservationRecording(): ObservationRecordingSnapshot {
+  const current = snapshot();
+  return Object.freeze({ ...current, events: Object.freeze([...current.events]) });
+}
+
+export function subscribeObservationRecording(listener: () => void): () => void {
+  recordingListeners.add(listener);
+  return () => recordingListeners.delete(listener);
+}
+
+export function withoutObservation<T>(operation: () => T): T {
+  observationSuppressionDepth++;
+  try {
+    return operation();
+  } finally {
+    observationSuppressionDepth--;
+  }
 }
 
 export function nextViewInstanceId(): number {
@@ -364,7 +401,13 @@ function observeOperation<T>(
 }
 
 export function observeStoreAction<T>(actionId: string, operation: () => T): T {
-  return observeOperation("store.action", { kind: "store-action", actionId }, operation);
+  const previous = activeStoreActionId;
+  activeStoreActionId = actionId;
+  try {
+    return observeOperation("store.action", { kind: "store-action", actionId }, operation);
+  } finally {
+    activeStoreActionId = previous;
+  }
 }
 
 export function observeStorageOperation<T>(
@@ -389,25 +432,18 @@ export function observeInvalidationRequest<T>(
 ): T {
   if (optional && (context === null || context === undefined)) return operation();
   const traceId = eventObject(context) ? taskContextTraces.get(context) : undefined;
+  const target: ObservationTarget = {
+    kind: "invalidation-callsite",
+    sourceId,
+    ...(activeStoreActionId ? { causeActionId: activeStoreActionId } : {}),
+  };
   const started = Date.now();
   try {
     const result = operation();
-    saveEvent(
-      "invalidation.request",
-      { kind: "invalidation-callsite", sourceId },
-      elapsedMs(started),
-      "success",
-      traceId,
-    );
+    saveEvent("invalidation.request", target, elapsedMs(started), "success", traceId);
     return result;
   } catch (error) {
-    saveEvent(
-      "invalidation.request",
-      { kind: "invalidation-callsite", sourceId },
-      elapsedMs(started),
-      "error",
-      traceId,
-    );
+    saveEvent("invalidation.request", target, elapsedMs(started), "error", traceId);
     throw error;
   }
 }

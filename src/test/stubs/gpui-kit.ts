@@ -27,3 +27,7 @@ export const svg = (path: string): Builder => element("svg", path);
 export const image = (path: string): Builder => element("image", path);
 export const callsOf = (value: object): Call[] => callsByElement.get(value) ?? [];
 export class View {}
+export const PathBuilder = {
+  fill: (): Builder => element("PathBuilder.fill"),
+  stroke: (width: number): Builder => element("PathBuilder.stroke", width),
+};

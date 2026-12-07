@@ -127,7 +127,12 @@ jobs:
           tar -xzf "$RUNNER_TEMP/base.tar.gz" -C "$base_dir" --strip-components=1
           cd "$base_dir"
           vp install --frozen-lockfile
-          vp run build
+          build_path="$(printf '%s' "$PATH" | tr ':' '\n' | grep -vxF "$RUNNER_TEMP/bin" | paste -sd: -)"
+          if grep -Eq '^[[:space:]]*deploy:' vite.config.ts; then
+            PATH="$build_path" vp run deploy
+          else
+            PATH="$build_path" vp run build
+          fi
           export HOME="$(mktemp -d)" HERDR_APP_HOME="$(mktemp -d)"
           node_modules/.bin/vp test run src --coverage
           mkdir -p "$RUNNER_TEMP/baseline"

@@ -1,5 +1,5 @@
 import { readCoreRole } from "@/config/definitions/core-mod-roles";
-import { MOD__CORE_ID } from "@/config/definitions/mod-ids";
+import { MOD__CORE_ID, MOD__DEVTOOLS_ID } from "@/config/definitions/mod-ids";
 import { APP_PREFIX } from "@/config/definitions/app";
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
@@ -49,6 +49,12 @@ it("indexes feature UI, owner, runtime delivery and colocated behavior tests", (
       "src/test/ui/regions/right-sidebar/file-explorer/search/search.test.ts",
     ),
   );
+});
+
+it("indexes DevTools as a grouped role in the core delivery", () => {
+  const source = "src/ui/overlays/devtools/native-devtools.ts";
+  assert.ok(index.sourceRelations.owners[source].includes(MOD__DEVTOOLS_ID));
+  assert.ok(index.sourceRelations.delivery[source].includes(`mods/${APP_PREFIX}/main.js`));
 });
 
 it("a control label resolves to its real source line", () => {

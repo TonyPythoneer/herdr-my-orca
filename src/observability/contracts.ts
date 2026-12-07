@@ -52,7 +52,7 @@ export type ObservationTarget =
   | { kind: "api-call"; apiId: "herdr.exec" | "herdr.run"; sourceId: string }
   | { kind: "task"; taskId: number; sourceId: string }
   | { kind: "storage-operation"; operationId: string }
-  | { kind: "invalidation-callsite"; sourceId: string };
+  | { kind: "invalidation-callsite"; sourceId: string; causeActionId?: string };
 
 type ObservationEventBase = {
   sequence: number;

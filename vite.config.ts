@@ -14,20 +14,26 @@ const [buildIdModule, buildProfileModule, instrumentationModule, buildManifestsM
   ]);
 const { buildId: createBuildId } = buildIdModule;
 const { parseBuildProfile } = buildProfileModule;
-const { createDevtoolsInstrumentationPlugin } = instrumentationModule;
+const { componentTreeBuildOptions, createDevtoolsInstrumentationPlugin } = instrumentationModule;
 const { HOST_MODULES, loadBuildEntries } = buildManifestsModule;
 const buildEntries = loadBuildEntries(root);
 const buildProfile = parseBuildProfile(process.env.ORCA_BUILD_PROFILE);
 
 const buildId = createBuildId(root, buildProfile);
-const profileBuildEntries =
-  buildProfile === "production"
-    ? buildEntries
-    : buildEntries.map((entry) =>
-        entry.source === "src/ui/runtime/native-orca.ts"
-          ? { ...entry, source: "src/ui/runtime/native-orca-observed.ts" }
-          : entry,
-      );
+const nativeOrcaEntries = {
+  production: "src/ui/runtime/native-orca.ts",
+  profiling: "src/ui/runtime/native-orca-observed.ts",
+  debug: "src/ui/runtime/native-orca-debug.ts",
+};
+const profileBuildEntries = buildEntries.map((entry) =>
+  entry.source === nativeOrcaEntries.production
+    ? { ...entry, source: nativeOrcaEntries[buildProfile] }
+    : entry,
+);
+const componentTreeDefine =
+  buildProfile === "debug"
+    ? { __ORCA_COMPONENT_TREE_OPTIONS__: JSON.stringify(componentTreeBuildOptions(root)) }
+    : {};
 const generatedOutputs = buildEntries.map(({ output }) => output);
 const outputDirectory =
   buildProfile === "production" ? ".vite/typed" : `.vite/${buildProfile}/typed`;
@@ -88,19 +94,22 @@ export default defineConfig({
         cache: false,
       },
       apply: {
-        command: "vpx src/vite-plus/tasks/deploy/apply.ts --profile production",
+        command:
+          "vpx --tsconfig tsconfig.layout.json src/vite-plus/tasks/deploy/apply.ts --profile production",
         cache: false,
       },
       "apply:profiling": {
-        command: "vpx src/vite-plus/tasks/deploy/apply.ts --profile profiling",
+        command:
+          "vpx --tsconfig tsconfig.layout.json src/vite-plus/tasks/deploy/apply.ts --profile profiling",
         cache: false,
       },
       "apply:debug": {
-        command: "vpx src/vite-plus/tasks/deploy/apply.ts --profile debug",
+        command:
+          "vpx --tsconfig tsconfig.layout.json src/vite-plus/tasks/deploy/apply.ts --profile debug",
         cache: false,
       },
       "remove-live": {
-        command: "vpx src/vite-plus/tasks/deploy/apply.ts --delete",
+        command: "vpx --tsconfig tsconfig.layout.json src/vite-plus/tasks/deploy/apply.ts --delete",
         cache: false,
       },
       "benchmark:git-status": {
@@ -157,6 +166,7 @@ export default defineConfig({
     define: {
       __ORCA_BUILD_PROFILE__: JSON.stringify(buildProfile),
       __ORCA_BUILD_ID__: JSON.stringify(buildId),
+      ...componentTreeDefine,
     },
     format: "esm",
     unbundle: false,

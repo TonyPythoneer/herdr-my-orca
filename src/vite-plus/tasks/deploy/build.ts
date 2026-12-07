@@ -1,14 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import {
-  cpSync,
-  existsSync,
-  mkdtempSync,
-  readFileSync,
-  readdirSync,
-  realpathSync,
-  rmSync,
-} from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readdirSync, realpathSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -19,6 +11,7 @@ import { deliverVerified, type DeliveryPaths } from "@/vite-plus/tasks/deploy/pa
 import { staticAssetSources } from "@/vite-plus/tasks/deploy/static-assets";
 import { staticConfigFiles } from "@/vite-plus/tasks/deploy/static-config";
 import { verifyCandidate } from "@/vite-plus/tasks/deploy/verify-output";
+import { verifyProfileArtifact } from "@/vite-plus/tasks/deploy/verify-profile";
 
 const root = fileURLToPath(new URL("../../../../", import.meta.url));
 
@@ -70,54 +63,6 @@ function checkQuickJs(candidate: string): void {
   }
 }
 
-function checkProfileArtifact(
-  candidate: string,
-  profile: BuildProfile,
-  entries: readonly { file: string; output: string }[],
-): void {
-  const outputs = entries.map((entry) => ({
-    ...entry,
-    content: readFileSync(join(candidate, entry.output), "utf8"),
-  }));
-  const main = outputs.find(({ file }) => file === "main.js");
-  assert.ok(main, "delivery has no main View entry");
-  const observabilityMarkers = [
-    "wall-clock-epoch-ms",
-    "view.update",
-    "component.render",
-    "store.action",
-    "invalidation.request",
-    "storage.read",
-    "storage.write",
-    "Orca DevTools recording saved",
-  ];
-  if (profile === "production") {
-    for (const output of outputs)
-      for (const marker of observabilityMarkers)
-        assert.equal(
-          output.content.includes(marker),
-          false,
-          `production output ${output.output} contains ${marker}`,
-        );
-  } else {
-    for (const marker of observabilityMarkers)
-      assert.equal(
-        outputs.some((output) => output.content.includes(marker)),
-        true,
-        `${profile} outputs are missing ${marker}`,
-      );
-    assert.match(
-      main.content,
-      /observeInvalidationRequest\("src\/.+?#L\d+:C\d+",/,
-      `${profile} output is missing compiled Context.notify callsites`,
-    );
-    assert.ok(
-      main.content.includes("src/ui/pages/workspace-settings/project-folder-review-view.tsx"),
-      `${profile} output is missing JSX source locations`,
-    );
-  }
-}
-
 export async function build(profile: BuildProfile): Promise<void> {
   const paths = deliveryPaths(root, profile);
   rmSync(paths.typedDir, { recursive: true, force: true });
@@ -127,12 +72,12 @@ export async function build(profile: BuildProfile): Promise<void> {
     {
       entries,
       assets: staticAssetSources(root),
-      generated: new Map([...staticConfigFiles(), ...modManifestFiles()]),
+      generated: new Map([...staticConfigFiles(), ...modManifestFiles(profile)]),
     },
     paths,
     async (candidate, candidateEntries, candidateFiles) => {
       await verifyCandidate(candidate, candidateEntries, candidateFiles);
-      checkProfileArtifact(candidate, profile, candidateEntries);
+      verifyProfileArtifact(candidate, profile, candidateEntries);
       checkQuickJs(candidate);
     },
   );
