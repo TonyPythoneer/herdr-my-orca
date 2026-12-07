@@ -379,24 +379,22 @@ async function record(scn: Scenario): Promise<Record<string, unknown>> {
   return out;
 }
 
-for (const [name, scn] of Object.entries(SCENARIOS)) {
-  test(`context menu renders correctly: ${name}`, async () => {
-    const out = await record(scn);
-    assert.ok(out.rows);
-    assert.ok(Array.isArray(out.rows));
-    assert.ok(out.init);
-    assert.ok(out.render);
-    assert.ok(Array.isArray(out.render));
-    for (const r of out.render) {
-      assert.ok(typeof r === "string");
-    }
-    assert.ok(out.keys);
-    assert.ok(Array.isArray(out.keys));
-    assert.ok(out.choose);
-    assert.ok(Array.isArray(out.choose));
-    assert.ok(out.click);
-  });
-}
+test.each(Object.entries(SCENARIOS))("context menu renders correctly: %s", async (_name, scn) => {
+  const out = await record(scn);
+  assert.ok(out.rows);
+  assert.ok(Array.isArray(out.rows));
+  assert.ok(out.init);
+  assert.ok(out.render);
+  assert.ok(Array.isArray(out.render));
+  for (const r of out.render) {
+    assert.ok(typeof r === "string");
+  }
+  assert.ok(out.keys);
+  assert.ok(Array.isArray(out.keys));
+  assert.ok(out.choose);
+  assert.ok(Array.isArray(out.choose));
+  assert.ok(out.click);
+});
 
 test("copy and transcript rows act on their own data", async () => {
   const effects: Effect[] = [];

@@ -9,7 +9,7 @@ import {
   handlers,
   plain,
   type Rec,
-} from "@/test/ui/overlays/worktree-dialog/recording";
+} from "@/test/support/recording";
 
 type ExecOptions = { cwd?: string; on?: string | null; timeout?: number };
 type ExecResult = { code: number; stdout?: string; stderr?: string };
@@ -64,11 +64,11 @@ const current = vi.hoisted(() => ({
 }));
 
 vi.mock("@/test/stubs/gpui-kit.ts", async () => {
-  const { element } = await import("@/test/ui/overlays/worktree-dialog/recording");
+  const { element } = await import("@/test/support/recording");
   return { View: class View {}, div: element("div") };
 });
 vi.mock("@/test/stubs/gpui-base.ts", async () => {
-  const { element } = await import("@/test/ui/overlays/worktree-dialog/recording");
+  const { element } = await import("@/test/support/recording");
   return {
     v_flex: element("v_flex"),
     h_flex: element("h_flex"),
@@ -78,7 +78,7 @@ vi.mock("@/test/stubs/gpui-base.ts", async () => {
   };
 });
 vi.mock("@/test/stubs/herdr.ts", async () => {
-  const { theme } = await import("@/test/ui/overlays/worktree-dialog/recording");
+  const { theme } = await import("@/test/support/recording");
   return {
     run: (name: string, args?: unknown) => current.run(name, args),
     props: () => current.props(),
@@ -319,8 +319,6 @@ test("worktree dialog renders for each mode", async () => {
     const tree = plain(recOf(env.view.render(env.cx)));
     assert.ok(tree);
     assert.deepEqual(duplicateRecordedIds(JSON.parse(JSON.stringify(tree))), []);
-    const view = viewState(env.view);
-    assert.ok(typeof view === "object");
   }
 });
 
@@ -688,17 +686,20 @@ test("worktree dialog key handling", async () => {
   await settle();
   assertFlow("key-nav-empty", envNavEmpty);
 
-  const envUpWrap = await opened({ props: MODES.open });
-  await envUpWrap.view.handleKeyDown({ key: "up" }, envUpWrap.cx);
-  await settle();
-  const idx = envUpWrap.view.selectedIndex(envUpWrap.view.visible());
-  assert.ok(typeof idx === "number");
-
-  const envDownWrap = await opened({ props: MODES.open });
-  for (let i = 0; i < 4; i++) await envDownWrap.view.handleKeyDown({ key: "down" }, envDownWrap.cx);
-  await settle();
-  const idx2 = envDownWrap.view.selectedIndex(envDownWrap.view.visible());
-  assert.ok(typeof idx2 === "number");
+  for (const { keys, expected } of [
+    { keys: ["up"], expected: [3] },
+    { keys: ["down", "down", "down", "down"], expected: [1, 2, 3, 0] },
+    { keys: ["down", "down", "down", "down", "down"], expected: [1, 2, 3, 0, 1] },
+  ]) {
+    const env = await opened({ props: MODES.open });
+    const visited: number[] = [];
+    for (const key of keys) {
+      await env.view.handleKeyDown({ key }, env.cx);
+      await settle();
+      visited.push(env.view.selectedIndex(env.view.visible()));
+    }
+    assert.deepEqual(visited, expected);
+  }
 
   const envEnterRemove = await opened({ props: MODES.remove });
   await envEnterRemove.view.handleKeyDown({ key: "enter" }, envEnterRemove.cx);

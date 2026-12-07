@@ -1,25 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
 import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
 } from "@/test/support/agent-config-runtime";
-import { handler } from "@/test/support/agent-config-test-host";
+import { calls, children, clickRecorded, hovered } from "@/test/stubs/gpui-recording";
 import { saveOptionEditorButton } from "@/ui/overlays/agent-launch-options/option-editor";
-
-type Rec = { n: string; a: unknown[]; c: [string, unknown[]][] };
-
-function nodeOf(element: unknown): Rec {
-  return (element as { __node: Rec }).__node;
-}
-
-function callOf(node: Rec, name: string): [string, unknown[]] | undefined {
-  return node.c.find(([call]) => call === name);
-}
-
-function hoverOf(node: Rec): [string, unknown[]][] {
-  const inner = node.c.find(([call]) => call === "hover")?.[1] as Rec | undefined;
-  return inner ? inner.c : [];
-}
 
 const t = {
   accent: "#111111",
@@ -28,11 +13,8 @@ const t = {
   hover: "#333333",
 } as const;
 
-function menu(over: { settingsContext?: boolean } = {}): unknown {
-  return {
-    settingsContext: over.settingsContext,
-    saveOptionEditor: vi.fn(),
-  };
+function menu(settingsContext?: unknown) {
+  return { settingsContext, saveOptionEditor: vi.fn() };
 }
 
 beforeEach(() => {
@@ -44,42 +26,33 @@ afterEach(() => {
 });
 
 describe("save option editor button", () => {
-  it("renders a square save action in the agent-launch-options surface", () => {
-    const node = nodeOf(saveOptionEditorButton(menu(), "option", t));
+  test.for([
+    { surface: "agent-launch-options", settingsContext: undefined },
+    { surface: "agent-settings", settingsContext: {} },
+  ])("renders a square save action in the $surface surface", ({ settingsContext }) => {
+    const state = menu(settingsContext);
+    const node = saveOptionEditorButton(state, "option", t);
 
-    expect(callOf(node, "id")?.[1]).toEqual([
-      "agent-launch-options--save-option-editor-button-option",
-    ]);
-    expect(callOf(node, "items_center")).toBeDefined();
-    expect(callOf(node, "justify_center")).toBeDefined();
-    expect(callOf(node, "size")?.[1]).toEqual([22]);
-    expect(callOf(node, "rounded")?.[1]).toEqual([5]);
-    expect(callOf(node, "bg")?.[1]).toEqual([t.accent]);
-    expect(callOf(node, "text_color")?.[1]).toEqual([t.accent_foreground]);
-    expect(callOf(node, "cursor_pointer")).toBeDefined();
-    expect(callOf(node, "tooltip")?.[1]).toEqual(["Save"]);
-    expect(callOf(node, "accessibility_label")?.[1]).toEqual(["Save"]);
-    expect(callOf(node, "on_click")).toBeDefined();
-    expect(hoverOf(node)).toEqual([]);
-    const icon = node.c.find(([call]) => call === "child")?.[1][0] as Rec;
-    expect(icon.n).toBe("svg");
-    expect(callOf(icon, "size")?.[1]).toEqual([14]);
-  });
+    expect(calls(node, "id")).toEqual([[`${idPrefix(state)}--save-option-editor-button-option`]]);
+    expect(calls(node, "items_center")).toHaveLength(1);
+    expect(calls(node, "justify_center")).toHaveLength(1);
+    expect(calls(node, "size")).toEqual([[22]]);
+    expect(calls(node, "rounded")).toEqual([[5]]);
+    expect(calls(node, "bg")).toEqual([[t.accent]]);
+    expect(calls(node, "text_color")).toEqual([[t.accent_foreground]]);
+    expect(calls(node, "cursor_pointer")).toHaveLength(1);
+    expect(calls(node, "tooltip")).toEqual([["Save"]]);
+    expect(calls(node, "accessibility_label")).toEqual([["Save"]]);
+    expect(hovered(node)).toBeUndefined();
+    const [icon] = children(node);
+    expect(icon.name).toBe("svg");
+    expect(calls(icon, "size")).toEqual([[14]]);
 
-  it("uses the agent-settings id prefix in the settings surface", () => {
-    const node = nodeOf(saveOptionEditorButton(menu({ settingsContext: true }), "option", t));
-
-    expect(callOf(node, "id")?.[1]).toEqual(["agent-settings--save-option-editor-button-option"]);
-  });
-
-  it("invokes menu.saveOptionEditor with the id on click", () => {
-    const saveOptionEditor = vi.fn();
-    const node = nodeOf(saveOptionEditorButton({ ...menu(), saveOptionEditor }, "option", t));
-    const id = callOf(node, "id")?.[1][0];
-    const press = handler(id, "on_click");
-    expect(typeof press).toBe("function");
-
-    press({}, { notify: () => undefined });
-    expect(saveOptionEditor).toHaveBeenCalledWith("option", expect.anything());
+    clickRecorded(node);
+    expect(state.saveOptionEditor).toHaveBeenCalledWith("option", expect.anything());
   });
 });
+
+function idPrefix({ settingsContext }: { settingsContext?: unknown }): string {
+  return settingsContext ? "agent-settings" : "agent-launch-options";
+}

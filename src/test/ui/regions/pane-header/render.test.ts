@@ -10,15 +10,15 @@ import {
   type TestPane,
   type TestSpace,
 } from "@/test/support/pane-header-test-host";
-import { element, nodeOf } from "@/test/ui/regions/pane-header/recording";
+import { element, nodeOf } from "@/test/support/recording";
 
 vi.mock("@/test/stubs/gpui-kit.ts", async () => {
-  const { View, element } = await import("@/test/ui/regions/pane-header/recording");
+  const { View, element } = await import("@/test/support/recording");
   return { View, div: element("div"), svg: element("svg"), image: element("image") };
 });
 
 vi.mock("@/test/stubs/gpui-base.ts", async () => {
-  const { element } = await import("@/test/ui/regions/pane-header/recording");
+  const { element } = await import("@/test/support/recording");
   return {
     h_flex: element("h_flex"),
     v_flex: element("v_flex"),
@@ -182,21 +182,18 @@ const EMPTY_RENDERS = new Set([
   "popup, no space",
 ]);
 
-for (const [name, options] of SCENARIOS) {
-  test(`pane header renders correctly: ${name}`, () => {
-    const { trees, log } = scenario(name, options);
-    if (EMPTY_RENDERS.has(name) && name.startsWith("popup"))
-      assert.ok(log.some(([kind, id]) => kind === "closeOverlay" && id === "ov"));
-    for (const tree of trees) {
-      assert.ok(tree);
-      const text = JSON.stringify(tree);
-      if (EMPTY_RENDERS.has(name)) assert.equal(text, JSON.stringify(nodeOf(element("div")())));
-      else assert.ok(text.includes("h_flex") || text.includes("v_flex"));
-      // Should not have duplicate IDs
-      assert.deepEqual(duplicateRecordedIds(JSON.parse(JSON.stringify(tree))), []);
-    }
-  });
-}
+test.each(SCENARIOS)("pane header renders correctly: %s", (name, options) => {
+  const { trees, log } = scenario(name, options);
+  if (EMPTY_RENDERS.has(name) && name.startsWith("popup"))
+    assert.ok(log.some(([kind, id]) => kind === "closeOverlay" && id === "ov"));
+  for (const tree of trees) {
+    assert.ok(tree);
+    const text = JSON.stringify(tree);
+    if (EMPTY_RENDERS.has(name)) assert.equal(text, JSON.stringify(nodeOf(element("div")())));
+    else assert.ok(text.includes("h_flex") || text.includes("v_flex"));
+    assert.deepEqual(duplicateRecordedIds(JSON.parse(JSON.stringify(tree))), []);
+  }
+});
 
 test("pane header logs expected interactions for agent group scenarios", () => {
   const { log } = scenario("agent group chip with every status", {

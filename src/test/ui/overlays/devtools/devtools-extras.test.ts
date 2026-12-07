@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vite-plus/test";
-import { escapeHtml } from "@/ui/overlays/devtools/devtools-view";
+import { type DevtoolsViewModel, escapeHtml } from "@/ui/overlays/devtools/devtools-view";
 import { MOD__HEADER_ID } from "@/config/definitions/mod-ids";
 import { createComponentTreeCollector } from "@/observability/component-tree";
 import { getObservationRecording } from "@/observability/recorder";
@@ -253,25 +253,27 @@ test("the tree waits for the opening render round before listing components", ()
   });
   inspector.init({}, cx as never);
   const model = () =>
-    Reflect.apply(Reflect.get(inspector, "model") as () => unknown, inspector, []);
+    Reflect.apply(
+      Reflect.get(inspector, "model") as () => DevtoolsViewModel,
+      inspector,
+      [],
+    ) as DevtoolsViewModel;
   expect(model()).toMatchObject({ collecting: true });
-  expect(Reflect.get(model() as object, "rows").map((row: { label: string }) => row.label)).toEqual(
-    [
-      "App",
-      "Header",
-      "Body",
-      "LeftArea",
-      "Under",
-      "LeftSidebar",
-      "WorkBody",
-      "MainContent",
-      "TerminalPage",
-      "PaneHeader",
-      "RightSidebar",
-      "FloatingWorkspace",
-      "BottomBar",
-    ],
-  );
+  expect(model().rows.map((row) => row.label)).toEqual([
+    "App",
+    "Header",
+    "Body",
+    "LeftArea",
+    "Under",
+    "LeftSidebar",
+    "WorkBody",
+    "MainContent",
+    "TerminalPage",
+    "PaneHeader",
+    "RightSidebar",
+    "FloatingWorkspace",
+    "BottomBar",
+  ]);
   expect(pending.map(([ms]) => ms)).toEqual([550]);
   Reflect.set(inspector, "collectingUntil", 0);
   pending[0]?.[1]({ notify: timerNotify });
@@ -349,10 +351,14 @@ test("reopening DevTools shows the last captured tree at once while it refreshes
     refreshTargets,
   });
   inspector.init({}, cx as never);
-  const model = Reflect.apply(Reflect.get(inspector, "model") as () => unknown, inspector, []);
+  const model = Reflect.apply(
+    Reflect.get(inspector, "model") as () => DevtoolsViewModel,
+    inspector,
+    [],
+  ) as DevtoolsViewModel;
   expect(refreshTargets).toHaveBeenCalledOnce();
   expect(model).toMatchObject({ collecting: false });
-  expect(Reflect.get(model as object, "rows").map((row: { label: string }) => row.label)).toEqual([
+  expect(model.rows.map((row) => row.label)).toEqual([
     "App",
     "Header",
     "Body",

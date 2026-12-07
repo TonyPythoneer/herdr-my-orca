@@ -13,10 +13,10 @@ import {
   clearPointer,
   type TestPane,
 } from "@/test/support/pane-header-test-host";
-import { nodeOf, type RecordedNode } from "@/test/ui/regions/pane-header/recording";
+import { isHandler, nodeOf, type RecordedNode } from "@/test/support/recording";
 
 vi.mock("@/test/stubs/gpui-kit.ts", async () => {
-  const { View, element } = await import("@/test/ui/regions/pane-header/recording");
+  const { View, element } = await import("@/test/support/recording");
   return {
     View,
     div: element("div", true),
@@ -26,7 +26,7 @@ vi.mock("@/test/stubs/gpui-kit.ts", async () => {
 });
 
 vi.mock("@/test/stubs/gpui-base.ts", async () => {
-  const { element } = await import("@/test/ui/regions/pane-header/recording");
+  const { element } = await import("@/test/support/recording");
   return {
     h_flex: element("h_flex", true),
     v_flex: element("v_flex", true),
@@ -61,7 +61,6 @@ function argsOf(entry: unknown): unknown[] {
   return Array.isArray(entry) ? entry : [];
 }
 
-const isHandler = (value: unknown): value is Handler => typeof value === "function";
 const inTabBarOf = (value: unknown): unknown =>
   typeof value === "object" && value !== null && "inTabBar" in value ? value.inTabBar : undefined;
 

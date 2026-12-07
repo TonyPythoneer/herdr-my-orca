@@ -1,9 +1,11 @@
-import { describe, expect, it } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
 import { div } from "@/test/stubs/gpui-kit";
-import { callsOf } from "@/test/stubs/gpui-kit";
+import {
+  clearAgentConfigRuntime,
+  setAgentConfigRuntime,
+} from "@/test/support/agent-config-runtime";
+import { calls, children, clickRecorded, hovered } from "@/test/stubs/gpui-recording";
 import { IconButton } from "@/ui/components/icon-button";
-
-type Call = ReturnType<typeof callsOf>[number];
 
 const theme = {
   muted: "#111111",
@@ -13,165 +15,166 @@ const theme = {
   dim: "#555555",
 } as const;
 
-function call(element: object, name: string): Call | undefined {
-  return callsOf(element).find(([method]) => method === name);
-}
+type Options = Parameters<typeof IconButton>[3];
 
-function isHoverCallback(value: unknown): value is (style: object) => unknown {
-  return typeof value === "function";
-}
+type Row = {
+  name: string;
+  id: string;
+  label: string;
+  options?: Partial<Options>;
+  expected?: Record<string, unknown[]>;
+  absent?: string[];
+  hover?: [string, unknown[]][];
+  iconId?: string;
+  icon?: string;
+};
 
-function hoverCalls(element: object): Call[] {
-  const callback = call(element, "hover")?.[1][0];
-  if (!isHoverCallback(callback)) return [];
-  const style = div();
-  callback(style);
-  return callsOf(style);
-}
+beforeEach(() => {
+  setAgentConfigRuntime({ key: "icon", argv: [] });
+});
+
+afterEach(() => {
+  clearAgentConfigRuntime();
+});
 
 describe("icon button source behavior", () => {
-  it("builds a labeled button with default frame, tooltip, click handler, and icon", () => {
-    const onActivate = () => undefined;
-    const icon = div().id("icon");
-    const button = IconButton("icon-refresh", "Refresh", icon, {
+  test.for([
+    {
+      name: "default frame, tooltip and icon",
+      id: "icon-refresh",
+      label: "Refresh",
+      iconId: "icon",
+      options: { tooltip: "Refresh now" },
+      expected: {
+        id: ["icon-refresh"],
+        size: [24],
+        rounded: [6],
+        role: ["button"],
+        accessibility_label: ["Refresh"],
+        tooltip: ["Refresh now"],
+        cursor_pointer: [],
+        text_color: [theme.muted],
+      },
+      hover: [
+        ["bg", [theme.hover]],
+        ["text_color", [theme.foreground]],
+      ],
+    },
+    {
+      name: "explicit width, full height, border, fill, text size and full rounding",
+      id: "icon-close",
+      label: "Close",
+      icon: "×",
+      options: {
+        w: 32,
+        h: "full",
+        radius: "full",
+        border: "#666666",
+        bg: "#777777",
+        textSize: 14,
+        tooltip: "",
+      },
+      expected: {
+        w: [32],
+        h_full: [],
+        rounded_full: [],
+        border_color: ["#666666"],
+        bg: ["#777777"],
+        text_size: [14],
+      },
+      absent: ["tooltip"],
+    },
+    {
+      name: "active styling ahead of disabled styling",
+      id: "icon-active",
+      label: "Active",
+      icon: "✓",
+      options: { active: true, disabled: true },
+      expected: {
+        bg: [theme.foreground],
+        text_color: [theme.background],
+      },
+      absent: ["cursor_pointer", "hover"],
+    },
+    {
+      name: "disabled dimming without hover or pointer",
+      id: "icon-disabled",
+      label: "Unavailable",
+      icon: "×",
+      options: { disabled: true, hoverBg: "#888888" },
+      expected: { text_color: [theme.dim] },
+      absent: ["cursor_pointer", "hover"],
+    },
+    {
+      name: "suppressed hover background with retained hover foreground",
+      id: "icon-transparent",
+      label: "Transparent",
+      icon: "○",
+      options: { color: "#999999", hoverBg: null, hoverFg: "#aaaaaa" },
+      expected: { text_color: ["#999999"] },
+      hover: [["text_color", ["#aaaaaa"]]],
+    },
+    {
+      name: "null height on a width-only box",
+      id: "icon-wide",
+      label: "Wide",
+      icon: "▭",
+      options: { w: 40 },
+      expected: { w: [40], h: [null] },
+      absent: ["h_full", "size"],
+    },
+    {
+      name: "square box from the explicit size",
+      id: "icon-square",
+      label: "Square",
+      icon: "□",
+      options: { size: 16 },
+      expected: { size: [16] },
+      absent: ["w", "h"],
+    },
+    {
+      name: "square corners when radius is null",
+      id: "icon-square-corners",
+      label: "Square corners",
+      icon: "□",
+      options: { radius: null },
+      absent: ["rounded", "rounded_full"],
+    },
+    {
+      name: "no tooltip or outline for omitted or null values",
+      id: "icon-plain",
+      label: "Plain",
+      icon: "·",
+      options: { tooltip: undefined, border: null, bg: null, textSize: null },
+      absent: ["tooltip", "border_1", "border_color", "text_size", "bg"],
+    },
+  ] as Row[])("$name", (row) => {
+    const onActivate = vi.fn();
+    const graphic = row.iconId ? div().id(row.iconId) : (row.icon as string);
+    const button = IconButton(row.id, row.label, graphic, {
       t: theme,
       onActivate,
-      tooltip: "Refresh now",
+      ...row.options,
     });
 
-    expect(button).toMatchObject({ name: "Button" });
-    expect(call(button, "id")?.[1]).toEqual(["icon-refresh"]);
-    expect(call(button, "size")?.[1]).toEqual([24]);
-    expect(call(button, "rounded")?.[1]).toEqual([6]);
-    expect(call(button, "role")?.[1]).toEqual(["button"]);
-    expect(call(button, "accessibility_label")?.[1]).toEqual(["Refresh"]);
-    expect(call(button, "tooltip")?.[1]).toEqual(["Refresh now"]);
-    expect(call(button, "on_click")?.[1]).toEqual([onActivate]);
-    expect(call(button, "child")?.[1][0]).toBe(icon);
-    expect(call(button, "cursor_pointer")).toBeDefined();
-    expect(call(button, "text_color")?.[1]).toEqual([theme.muted]);
-    expect(hoverCalls(button)).toEqual([
-      ["bg", [theme.hover]],
-      ["text_color", [theme.foreground]],
-    ]);
-  });
-
-  it("uses explicit width and full height while applying optional border, fill, text size, and full rounding", () => {
-    const button = IconButton("icon-close", "Close", "×", {
-      t: theme,
-      onActivate: () => undefined,
-      w: 32,
-      h: "full",
-      radius: "full",
-      border: "#666666",
-      bg: "#777777",
-      textSize: 14,
-      tooltip: "",
-    });
-    const methods = callsOf(button).map(([name]) => name);
-
-    expect(methods).toContain("w");
-    expect(call(button, "w")?.[1]).toEqual([32]);
-    expect(methods).toContain("h_full");
-    expect(methods).toContain("rounded_full");
-    expect(call(button, "border_color")?.[1]).toEqual(["#666666"]);
-    expect(call(button, "bg")?.[1]).toEqual(["#777777"]);
-    expect(call(button, "text_size")?.[1]).toEqual([14]);
-    expect(call(button, "tooltip")).toBeUndefined();
-  });
-
-  it("keeps active styling ahead of disabled styling and avoids hover behavior", () => {
-    const button = IconButton("icon-active", "Active", "✓", {
-      t: theme,
-      onActivate: () => undefined,
-      active: true,
-      disabled: true,
-    });
-
-    expect(call(button, "bg")?.[1]).toEqual([theme.foreground]);
-    expect(call(button, "text_color")?.[1]).toEqual([theme.background]);
-    expect(call(button, "cursor_pointer")).toBeUndefined();
-    expect(call(button, "hover")).toBeUndefined();
-    expect(call(button, "on_click")).toBeDefined();
-  });
-
-  it("dims disabled buttons without adding a hover style or pointer cursor", () => {
-    const button = IconButton("icon-disabled", "Unavailable", "×", {
-      t: theme,
-      onActivate: () => undefined,
-      disabled: true,
-      hoverBg: "#888888",
-    });
-
-    expect(call(button, "text_color")?.[1]).toEqual([theme.dim]);
-    expect(call(button, "cursor_pointer")).toBeUndefined();
-    expect(call(button, "hover")).toBeUndefined();
-    expect(call(button, "on_click")).toBeDefined();
-  });
-
-  it("allows suppressing only the hover background while retaining the hover foreground", () => {
-    const button = IconButton("icon-transparent", "Transparent", "○", {
-      t: theme,
-      onActivate: () => undefined,
-      color: "#999999",
-      hoverBg: null,
-      hoverFg: "#aaaaaa",
-    });
-
-    expect(call(button, "text_color")?.[1]).toEqual(["#999999"]);
-    expect(hoverCalls(button)).toEqual([["text_color", ["#aaaaaa"]]]);
-  });
-
-  it("passes a null height through to a width-only box as the legacy source did", () => {
-    const button = IconButton("icon-wide", "Wide", "▭", {
-      t: theme,
-      onActivate: () => undefined,
-      w: 40,
-    });
-
-    expect(call(button, "w")?.[1]).toEqual([40]);
-    expect(call(button, "h")?.[1]).toEqual([null]);
-    expect(call(button, "h_full")).toBeUndefined();
-    expect(call(button, "size")).toBeUndefined();
-  });
-
-  it("sizes a square box from the explicit size and omits the width and height calls", () => {
-    const button = IconButton("icon-square", "Square", "□", {
-      t: theme,
-      onActivate: () => undefined,
-      size: 16,
-    });
-
-    expect(call(button, "size")?.[1]).toEqual([16]);
-    expect(call(button, "w")).toBeUndefined();
-    expect(call(button, "h")).toBeUndefined();
-  });
-
-  it("keeps the square corners when radius is null and never adds the rounded default", () => {
-    const button = IconButton("icon-square-corners", "Square corners", "□", {
-      t: theme,
-      onActivate: () => undefined,
-      radius: null,
-    });
-
-    expect(call(button, "rounded")).toBeUndefined();
-    expect(call(button, "rounded_full")).toBeUndefined();
-  });
-
-  it("adds no tooltip for an omitted or empty tooltip and no outline calls for null outline values", () => {
-    const button = IconButton("icon-plain", "Plain", "·", {
-      t: theme,
-      onActivate: () => undefined,
-      tooltip: undefined,
-      border: null,
-      bg: null,
-      textSize: null,
-    });
-
-    expect(call(button, "tooltip")).toBeUndefined();
-    expect(call(button, "border_1")).toBeUndefined();
-    expect(call(button, "border_color")).toBeUndefined();
-    expect(call(button, "text_size")).toBeUndefined();
-    expect(call(button, "bg")).toBeUndefined();
+    expect(button.name).toBe("Button");
+    if (row.iconId) expect(children(button)[0]).toBe(graphic);
+    else expect(calls(button, "child")[0]).toEqual([graphic]);
+    for (const [method, args] of Object.entries(row.expected ?? {})) {
+      expect(calls(button, method)).toEqual([args]);
+    }
+    for (const method of row.absent ?? []) {
+      expect(calls(button, method)).toHaveLength(0);
+    }
+    for (const [method, args] of row.hover ?? []) {
+      expect(calls(hovered(button) as never, method)).toEqual([args]);
+    }
+    if (row.options?.disabled) {
+      expect(calls(button, "on_click")).toHaveLength(1);
+      expect(calls(button, "hover")).toHaveLength(0);
+      return;
+    }
+    clickRecorded(button);
+    expect(onActivate).toHaveBeenCalledTimes(1);
   });
 });

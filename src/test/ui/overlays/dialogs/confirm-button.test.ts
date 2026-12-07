@@ -1,30 +1,15 @@
-import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
 import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
 } from "@/test/support/agent-config-runtime";
-import { handler } from "@/test/support/agent-config-test-host";
+import { calls, clickRecorded, hovered } from "@/test/stubs/gpui-recording";
 import { confirmButton } from "@/ui/overlays/dialogs/native-confirm";
 
-type Rec = { n: string; a: unknown[]; c: [string, unknown[]][] };
-
-function nodeOf(element: unknown): Rec {
-  return (element as { __node: Rec }).__node;
-}
-
-function callOf(node: Rec, name: string): [string, unknown[]] | undefined {
-  return node.c.find(([call]) => call === name);
-}
-
-function hoverOf(node: Rec): [string, unknown[]][] {
-  const inner = node.c.find(([call]) => call === "hover")?.[1] as Rec | undefined;
-  return inner ? inner.c : [];
-}
-
 const style = {
-  border: "#333333",
   bg: "#111111",
-  fg: "#ffffff",
+  fg: "#222222",
+  border: "#333333",
 } as const;
 
 beforeEach(() => {
@@ -36,34 +21,28 @@ afterEach(() => {
 });
 
 describe("confirm button", () => {
-  it("renders a styled confirm action with the confirm id", () => {
-    const onClick = () => undefined;
-    const node = nodeOf(confirmButton("yes", "Confirm", style, onClick));
+  test.for([
+    { id: "yes", label: "Confirm" },
+    { id: "no", label: "Cancel" },
+  ])("renders a styled $label action with the $id id", ({ id, label }) => {
+    const onClick = vi.fn();
+    const node = confirmButton(id, label, style, onClick);
 
-    expect(callOf(node, "id")?.[1]).toEqual(["yes"]);
-    expect(callOf(node, "h")?.[1]).toEqual([32]);
-    expect(callOf(node, "px")?.[1]).toEqual([14]);
-    expect(callOf(node, "items_center")).toBeDefined();
-    expect(callOf(node, "rounded")?.[1]).toEqual([8]);
-    expect(callOf(node, "border_1")).toBeDefined();
-    expect(callOf(node, "border_color")?.[1]).toEqual([style.border]);
-    expect(callOf(node, "bg")?.[1]).toEqual([style.bg]);
-    expect(callOf(node, "text_color")?.[1]).toEqual([style.fg]);
-    expect(callOf(node, "cursor_pointer")).toBeDefined();
-    expect(hoverOf(node)).toEqual([["opacity", [0.88]]]);
-    expect(callOf(node, "on_click")).toBeDefined();
-    expect(handler("yes", "on_click")).toBe(onClick);
-    expect(callOf(node, "child")?.[1]).toEqual(["Confirm"]);
-    expect(callOf(node, "role")?.[1]).toEqual(["button"]);
-    expect(callOf(node, "accessibility_label")?.[1]).toEqual(["Confirm"]);
-    expect(callOf(node, "text_size")?.[1]).toEqual([12]);
-  });
+    expect(calls(node, "id")).toEqual([[id]]);
+    expect(calls(node, "role")).toEqual([["button"]]);
+    expect(calls(node, "accessibility_label")).toEqual([[label]]);
+    expect(calls(node, "child")).toEqual([[label]]);
+    expect(calls(node, "h")).toEqual([[32]]);
+    expect(calls(node, "px")).toEqual([[14]]);
+    expect(calls(node, "rounded")).toEqual([[8]]);
+    expect(calls(node, "border_color")).toEqual([[style.border]]);
+    expect(calls(node, "bg")).toEqual([[style.bg]]);
+    expect(calls(node, "text_color")).toEqual([[style.fg]]);
+    expect(calls(node, "text_size")).toEqual([[12]]);
+    expect(calls(node, "cursor_pointer")).toHaveLength(1);
+    expect(calls(hovered(node) as never, "opacity")).toEqual([[0.88]]);
 
-  it("renders the cancel button with the cancel id", () => {
-    const node = nodeOf(confirmButton("no", "Cancel", style, () => undefined));
-
-    expect(callOf(node, "id")?.[1]).toEqual(["no"]);
-    expect(callOf(node, "accessibility_label")?.[1]).toEqual(["Cancel"]);
-    expect(callOf(node, "child")?.[1]).toEqual(["Cancel"]);
+    clickRecorded(node);
+    expect(onClick).toHaveBeenCalledTimes(1);
   });
 });

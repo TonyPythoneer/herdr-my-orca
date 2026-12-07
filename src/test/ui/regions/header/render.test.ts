@@ -545,22 +545,19 @@ const HISTORICAL_ID_VALUES = new Map([
   [HEADER__SETTINGS_CLOSE_WINDOW_BUTTON_ID, "header--close-window-button"],
 ]);
 
-for (const [name, options] of SCENARIOS) {
-  test(`header renders correctly: ${name}`, () => {
-    const { trees } = scenario(name, options);
-    for (const [index, tree] of trees.entries()) {
-      assert.ok(tree, `${name} tree ${index} should exist`);
-      // No duplicate IDs
-      assert.deepEqual(
-        duplicateRecordedIds(JSON.parse(JSON.stringify(tree))),
-        [],
-        `duplicate ids in ${name} render ${index}`,
-      );
-      const text = JSON.stringify(tree);
-      assert.ok(text.length > 0, `${name} tree ${index} should have content`);
-    }
-  });
-}
+test.each(SCENARIOS)("header renders correctly: %s", (name, options) => {
+  const { trees } = scenario(name, options);
+  for (const [index, tree] of trees.entries()) {
+    assert.ok(tree, `${name} tree ${index} should exist`);
+    assert.deepEqual(
+      duplicateRecordedIds(JSON.parse(JSON.stringify(tree))),
+      [],
+      `duplicate ids in ${name} render ${index}`,
+    );
+    const text = JSON.stringify(tree);
+    assert.ok(text.length > 0, `${name} tree ${index} should have content`);
+  }
+});
 
 test("historical ID prefixes are unique", () => {
   const previousIds = [...HISTORICAL_ID_PREFIXES.values(), ...HISTORICAL_ID_VALUES.values()];

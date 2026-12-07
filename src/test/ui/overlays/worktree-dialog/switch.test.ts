@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, basename } from "node:path";
-import { asContext } from "@/test/ui/overlays/worktree-dialog/recording";
+import { asContext } from "@/test/support/recording";
 
 type ExecOptions = { cwd?: string; timeout?: number; on?: string | null };
 type ExecResult = { code: number; stdout: string; stderr: string };

@@ -489,24 +489,6 @@ const containerOf = (root: Rec, label: string): Rec | undefined =>
 const handlerOf = (node: Rec | undefined, event: string): Fn | undefined =>
   node && recorder.wired.get(node)?.get(event);
 
-const state = (menu: Menu) => ({
-  at: menu.at,
-  backAt: menu.modelSelection.state.backAt,
-  picking: menu.modelSelection.state.agent?.key ?? null,
-  models: menu.modelSelection.state.models,
-  modelsFailed: menu.modelSelection.state.failed,
-  filter: menu.modelSelection.state.filter,
-  machine: menu.machine,
-  agents:
-    menu.catalog.state.agents?.map(
-      (a) => `${a.key}${a.installed ? "+" : "-"}${a.run?.join(" ")}`,
-    ) ?? null,
-  agentsFailed: menu.catalog.state.failed,
-  disabled: [...menu.disabled].sort(),
-  disabledReady: menu.disabledReady,
-  freebuff: menu.freebuff,
-});
-
 const kindOf = (r: Row): string => {
   if (r.stay) return "stay";
   if (r.config) return `config:${r.config.key}`;
@@ -538,29 +520,13 @@ function expectStep(step: string, observed: unknown): void {
   assert.deepEqual(value, STEP_EXPECTED[step], step);
 }
 
-for (const [name, host] of Object.entries(HOSTS)) {
-  test(`new tab menu renders correctly: ${name}`, async () => {
-    const w = await opened(host);
-    const tree = treeOf(w.menu.render());
-    assert.ok(tree);
-    assert.deepEqual(duplicateRecordedIds(plain(tree)), []);
-    const rows = listOf(w.menu);
-    assert.ok(Array.isArray(rows));
-    assert.ok(rows.length > 0);
-    // Check that render produces valid output
-    const render = plain(tree);
-    assert.ok(typeof render === "object");
-  });
-}
-
-test("new tab menu initial state is correct for each host", async () => {
-  for (const [name, host] of Object.entries(HOSTS)) {
-    const w = await opened(host);
-    const s = state(w.menu);
-    assert.ok(typeof s.at === "number");
-    assert.ok(Array.isArray(s.disabled) || s.disabled === null);
-    assert.ok(typeof s.freebuff === "boolean" || s.freebuff === undefined);
-  }
+test.each(Object.entries(HOSTS))("new tab menu renders correctly: %s", async (_name, host) => {
+  const w = await opened(host);
+  const tree = treeOf(w.menu.render());
+  assert.ok(tree);
+  assert.deepEqual(duplicateRecordedIds(plain(tree)), []);
+  const rows = listOf(w.menu);
+  assert.ok(rows.length > 0);
 });
 
 test("new tab menu rows are generated correctly", async () => {

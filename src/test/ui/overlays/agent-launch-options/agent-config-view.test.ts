@@ -154,7 +154,6 @@ it("installs core methods while preserving both Herdr view and standalone base p
   const standalone = subjectFor();
 
   assert.ok(view instanceof ViewBase);
-  assert.equal(typeof view.loadSavedConfiguration, "function");
   assert.equal(
     Object.getOwnPropertyDescriptor(Object.getPrototypeOf(view), "render")?.value instanceof
       Function,

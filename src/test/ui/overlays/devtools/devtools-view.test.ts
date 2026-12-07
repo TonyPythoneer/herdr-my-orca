@@ -4,15 +4,10 @@ import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
 } from "@/test/support/agent-config-runtime";
+import { nodeOf } from "@/test/support/agent-config-test-host";
+import { devtoolsView } from "@/ui/overlays/devtools/devtools-view";
 
-test("renders accessible native DevTools controls and routes inspector actions", async () => {
-  const module = await import("@/ui/overlays/devtools/devtools-view").catch(() => undefined);
-  expect(module).toBeDefined();
-  if (!module) return;
-  const render = Reflect.get(module, "devtoolsView");
-  expect(typeof render).toBe("function");
-  if (typeof render !== "function") return;
-
+test("renders accessible native DevTools controls and routes inspector actions", () => {
   const runtime = setAgentConfigRuntime({ key: "devtools-test", argv: [] });
   const sourceId = "src/ui/header.tsx#L7:C2";
   const selection = { kind: "jsx", runtimeInstanceId: 11, renderId: 3, instanceId: 1, nodeId: 2 };
@@ -77,9 +72,10 @@ test("renders accessible native DevTools controls and routes inspector actions",
     onCopySource: (value: string) => actions.push(["copy", value]),
     onClose: () => actions.push(["close"]),
   };
-  const view = Reflect.apply(render, module, [renderProps]);
+  const props = renderProps as never;
+  const view = devtoolsView(props);
   try {
-    const tree = JSON.stringify(Reflect.get(view, "__node"));
+    const tree = JSON.stringify(nodeOf(view));
     expect(tree).toContain("Component #1");
     expect(tree).toContain(sourceId);
     expect(tree).not.toContain("component.render");
@@ -97,13 +93,11 @@ test("renders accessible native DevTools controls and routes inspector actions",
       description: "layout terminal-page",
       selection: layoutSelection,
     };
-    const layoutView = Reflect.apply(render, module, [
-      {
-        ...renderProps,
-        model: { ...model, rows: [], selectedRow: layoutRow, details: undefined },
-      },
-    ]);
-    const layoutDetails = JSON.stringify(Reflect.get(layoutView, "__node"));
+    const layoutView = devtoolsView({
+      ...props,
+      model: { ...model, rows: [], selectedRow: layoutRow, details: undefined },
+    } as never);
+    const layoutDetails = JSON.stringify(nodeOf(layoutView));
     expect(layoutDetails).toContain("<TerminalPage>");
     expect(layoutDetails).toContain("layout terminal-page");
     expect(layoutDetails).not.toContain("Select an element in the tree");
@@ -111,10 +105,7 @@ test("renders accessible native DevTools controls and routes inspector actions",
       expect(tree).toContain(`"n":"Button","a":[],"c":[["id",["${id}"]]`);
     }
     const profiler = JSON.stringify(
-      Reflect.get(
-        Reflect.apply(render, module, [{ ...renderProps, model: { ...model, mode: "events" } }]),
-        "__node",
-      ),
+      nodeOf(devtoolsView({ ...props, model: { ...model, mode: "events" } } as never)),
     );
     expect(profiler).toContain("component.render");
     expect(profiler).toContain("4 ms");
@@ -123,11 +114,7 @@ test("renders accessible native DevTools controls and routes inspector actions",
       runtime.handlers.find(([name, , targetId]) => name === "on_click" && targetId === id)?.[1];
     const disclosure = byId(`${linkedRow.id}-toggle`);
     expect(disclosure).toBeDefined();
-    if (disclosure)
-      Reflect.apply(disclosure, undefined, [
-        {},
-        { stop_propagation: () => actions.push(["stop propagation"]) },
-      ]);
+    disclosure?.({}, { stop_propagation: () => actions.push(["stop propagation"]) });
     for (const id of [
       linkedRow.id,
       "devtools--builders-tab-button",
@@ -138,7 +125,7 @@ test("renders accessible native DevTools controls and routes inspector actions",
     ]) {
       const handler = byId(id);
       expect(handler).toBeDefined();
-      if (handler) Reflect.apply(handler, undefined, [{}, {}]);
+      handler?.({}, {});
     }
 
     expect(actions).toEqual([
@@ -158,23 +145,21 @@ test("renders accessible native DevTools controls and routes inspector actions",
       label: `Component ${index + 20}`,
       selection: { ...selection, instanceId: index + 20 },
     }));
-    Reflect.apply(render, module, [{ ...renderProps, model: { ...model, rows } }]);
+    devtoolsView({ ...props, model: { ...model, rows } } as never);
     const nextPage = byId("devtools--tree-next");
     expect(nextPage).toBeDefined();
-    if (nextPage) Reflect.apply(nextPage, undefined, [{}, {}]);
+    nextPage?.({}, {});
     expect(actions.at(-1)).toEqual(["page", 1]);
-    Reflect.apply(render, module, [
-      {
-        ...renderProps,
-        model: { ...model, rows },
-        pagination: { ...renderProps.pagination, page: 3 },
-      },
-    ]);
+    devtoolsView({
+      ...props,
+      model: { ...model, rows },
+      pagination: { ...renderProps.pagination, page: 3 },
+    } as never);
     const last = rows.at(-1);
     if (!last) throw new Error("Missing last test row");
     const lastClick = byId(last.id);
     expect(lastClick).toBeDefined();
-    if (lastClick) Reflect.apply(lastClick, undefined, [{}, {}]);
+    lastClick?.({}, {});
     expect(actions.at(-1)).toEqual(["select", last.selection]);
   } finally {
     clearAgentConfigRuntime();
