@@ -1,0 +1,113 @@
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, test } from "vitest";
+import type { BuildProfile } from "@/vite-plus/config/build-profile";
+import nativeJsxPlugin from "@/vite-plus/compiler/native-jsx/plugin";
+
+type Hooks = {
+  buildStart: (this: unknown) => void;
+  buildEnd: (this: unknown) => void;
+  transform: { handler: (this: unknown, code: string, id: string) => unknown };
+};
+
+const SOURCES = {
+  redundant: "const el = <div><h_flex /></div>;",
+  unregistered: "const el = <div><span /></div>;",
+  clean: "const el = <div px={2} />;",
+  spread: "const el = <div {...p} />;",
+};
+
+const roots: string[] = [];
+
+function harness(profile: BuildProfile) {
+  const root = mkdtempSync(join(tmpdir(), "native-jsx-diagnostics-"));
+  roots.push(root);
+  const plugin = nativeJsxPlugin({ root, profile }) as unknown as Hooks;
+  const context = {
+    error(message: string): never {
+      throw new Error(message);
+    },
+  };
+  return {
+    root,
+    buildStart: () => plugin.buildStart.call(context),
+    buildEnd: () => plugin.buildEnd.call(context),
+    transform: (code: string) =>
+      plugin.transform.handler.call(context, code, join(root, "src/ui/view.tsx")),
+  };
+}
+
+function read(root: string, profile: BuildProfile): { rule: string; file: string }[] {
+  const base = profile === "production" ? ".vite" : `.vite/${profile}`;
+  return JSON.parse(readFileSync(join(root, base, "native-jsx-diagnostics.json"), "utf8"));
+}
+
+afterEach(() => {
+  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
+});
+
+describe("native-jsx diagnostics channel", () => {
+  test.for([
+    [SOURCES.redundant, ["R2"]],
+    [SOURCES.unregistered, ["R2", "unregistered"]],
+    [SOURCES.clean, []],
+  ] as const)("records the diagnostics of a compiled view", ([source, rules]) => {
+    const harnessed = harness("production");
+    harnessed.buildStart();
+    harnessed.transform(source);
+    harnessed.buildEnd();
+    const diagnostics = read(harnessed.root, "production");
+    expect(diagnostics.map((diagnostic) => diagnostic.rule).sort()).toEqual([...rules].sort());
+    for (const diagnostic of diagnostics) expect(diagnostic.file).toBe("src/ui/view.tsx");
+  });
+
+  test.for([
+    ["production", ".vite"],
+    ["debug", ".vite/debug"],
+    ["profiling", ".vite/profiling"],
+  ] as const)("writes the diagnostics beside the artifacts of each profile", ([profile, base]) => {
+    const harnessed = harness(profile);
+    harnessed.buildStart();
+    harnessed.transform(SOURCES.unregistered);
+    harnessed.buildEnd();
+    const text = readFileSync(join(harnessed.root, base, "native-jsx-diagnostics.json"), "utf8");
+    expect(JSON.parse(text)).toHaveLength(2);
+  });
+
+  test("writes an empty array for a clean build", () => {
+    const harnessed = harness("production");
+    harnessed.buildStart();
+    harnessed.buildEnd();
+    expect(read(harnessed.root, "production")).toEqual([]);
+  });
+
+  test("deduplicates repeated diagnostics within one build", () => {
+    const harnessed = harness("production");
+    harnessed.buildStart();
+    harnessed.transform(SOURCES.unregistered);
+    harnessed.transform(SOURCES.unregistered);
+    harnessed.buildEnd();
+    expect(read(harnessed.root, "production")).toHaveLength(2);
+  });
+
+  test("starts each build from an empty set", () => {
+    const harnessed = harness("production");
+    harnessed.buildStart();
+    harnessed.transform(SOURCES.unregistered);
+    harnessed.buildEnd();
+    harnessed.buildStart();
+    harnessed.buildEnd();
+    expect(read(harnessed.root, "production")).toEqual([]);
+  });
+
+  test("fails the build on a spread prop without recording it", () => {
+    const harnessed = harness("production");
+    harnessed.buildStart();
+    expect(() => harnessed.transform(SOURCES.spread)).toThrow(
+      "spread props are not supported on <div>; pass named props instead",
+    );
+    harnessed.buildEnd();
+    expect(read(harnessed.root, "production")).toEqual([]);
+  });
+});

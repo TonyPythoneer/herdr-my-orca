@@ -223,6 +223,11 @@ function isUiPrimitiveProductImport(path: string, target: string, targetLayer: s
   return ["stores", "storage", "services", "apis"].includes(targetLayer);
 }
 
+function checkProductImport(path: string, layer: string, target: string, errors: string[]): void {
+  if (runtimeLayers.includes(layer) && target.startsWith("src/vite-plus/inject/"))
+    errors.push(`product-imports-inject: ${path}: imports ${target}`);
+}
+
 function checkResolvedImport(
   path: string,
   layer: string | undefined,
@@ -232,6 +237,7 @@ function checkResolvedImport(
 ): number {
   const targetLayer = layerOf(target);
   if (!layer || !targetLayer) return 0;
+  checkProductImport(path, layer, target, errors);
   if (isUiPrimitiveProductImport(path, target, targetLayer))
     errors.push(`ui-primitives-import-product: ${path}: imports ${target}`);
   for (const { rule, from, to } of valueImportRules)
@@ -388,7 +394,7 @@ function loadFiles(): Map<string, string> {
     .filter(
       (path) =>
         existsSync(resolve(root, path)) &&
-        [".ts", ".tsx", ".js", ".py", ".sh"].some((extension) => path.endsWith(extension)),
+        [".ts", ".tsx", ".js", ".json", ".py", ".sh"].some((extension) => path.endsWith(extension)),
     );
   return new Map(sourceFiles.map((path) => [path, readFileSync(resolve(root, path), "utf8")]));
 }

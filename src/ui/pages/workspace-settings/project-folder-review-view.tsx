@@ -83,16 +83,7 @@ function repositoryRow(
 
 function repositoryList({ review, selectedPaths, theme, onToggleRepository }: ReviewRowsProps) {
   return (
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        gap: 4,
-        flex: 1,
-        minHeight: 0,
-        overflowY: "auto",
-      }}
-    >
+    <v_flex gap={4} flex_1 min_h={0} overflow_y_scroll>
       {review.repositories.map((repository) =>
         repositoryRow(repository, selectedPaths.has(repository.path), {
           theme,
@@ -100,11 +91,11 @@ function repositoryList({ review, selectedPaths, theme, onToggleRepository }: Re
         }),
       )}
       {review.repositories.length === 0 ? (
-        <p style={{ fontSize: 12, color: theme.muted, padding: 8 }}>
+        <div p={8} text_size={12} text_color={theme.muted} role="paragraph">
           No Git repositories found. Open this folder as a folder project?
-        </p>
+        </div>
       ) : null}
-    </div>
+    </v_flex>
   );
 }
 
@@ -182,19 +173,11 @@ function importButton({
 
 function reviewActions(props: ReviewActionsProps) {
   return (
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "row",
-        gap: 8,
-        justifyContent: "flex-end",
-        alignItems: "center",
-      }}
-    >
+    <h_flex gap={8} items_center justify_end>
       {cancelButton(props)}
       {openFolderButton(props)}
       {importButton(props)}
-    </div>
+    </h_flex>
   );
 }
 

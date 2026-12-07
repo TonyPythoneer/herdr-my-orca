@@ -1,9 +1,6 @@
 import { appHome, exec, readTextFile, writeTextFile } from "herdr";
 import { AGENT_MANAGER_FILE } from "@/config/definitions/agent-launch-storage";
 import { PROVIDER_FILE, writeProviderFile } from "@/apis/agents/codex-provider";
-import { BUILD_PROFILE } from "@/observability/profile";
-import type { ObservationTraceId } from "@/observability/contracts";
-import { observeStorageOperation } from "@/observability/recorder";
 
 export const PROGRAMS_PATH = `${appHome()}/programs.json`;
 export const MANAGER_PATH = `${appHome()}/${AGENT_MANAGER_FILE}`;
@@ -30,19 +27,8 @@ export const removeSettingsFile = (path: string): Promise<unknown> =>
 export const readSettingsText = (
   path: string,
   defaultText: string | null | undefined,
-  traceId?: ObservationTraceId,
 ): Promise<string | null | undefined> => {
-  const read = () => readTextFile(path);
-  const result =
-    BUILD_PROFILE === "production"
-      ? read()
-      : observeStorageOperation(
-          "storage.read",
-          "src/storage/disk/agent-settings.ts#readSettingsText",
-          read,
-          traceId,
-        );
-  return result.catch(() => defaultText);
+  return readTextFile(path).catch(() => defaultText);
 };
 
 export const readProgramsText = (): Promise<string | null | undefined> =>
@@ -52,17 +38,8 @@ export const writeSettingsText = (
   path: string,
   text: string,
   base: string | null | undefined,
-  traceId?: ObservationTraceId,
 ): Promise<null> => {
-  const write = () => writeTextFile(path, text, base ?? null);
-  return BUILD_PROFILE === "production"
-    ? write()
-    : observeStorageOperation(
-        "storage.write",
-        "src/storage/disk/agent-settings.ts#writeSettingsText",
-        write,
-        traceId,
-      );
+  return writeTextFile(path, text, base ?? null);
 };
 
 export const readProvidersText = (): Promise<string | null> =>

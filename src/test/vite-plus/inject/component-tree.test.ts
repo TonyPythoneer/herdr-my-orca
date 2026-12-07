@@ -1,0 +1,538 @@
+import {
+  div,
+  View,
+  type AsyncContext,
+  type Context,
+  type MouseButtonEvent,
+  type MouseMoveEvent,
+} from "gpui-kit";
+import { parseSync } from "vite-plus";
+import { Rolldown } from "vite-plus/pack";
+import { expect, test, vi } from "vite-plus/test";
+import { createDevtoolsInstrumentationPlugin } from "@/vite-plus/config/instrumentation";
+import { MOD__DEVTOOLS_ID, MOD__HEADER_ID } from "@/config/definitions/mod-ids";
+import { APP_PREFIX } from "@/config/definitions/app";
+import { enableCoreRouting } from "@/apis/native/herdr/core-routing";
+import type { CoreRole } from "@/config/definitions/core-mod-roles";
+import { getObservationRecording } from "@/vite-plus/inject/observability/recorder";
+import {
+  HEADER__TAB_ACTIVE_ID_PREFIX,
+  HEADER__TAB_BAR_LIST_ID,
+} from "@/config/definitions/ui-ids/header-ids";
+import DebugOrca, {
+  debugComponentTree,
+  observeComponent,
+  openNativeDevtools,
+  observeNativeBuilder,
+  observeNativeBuilderId,
+  observeNativeBuilderMethod,
+} from "@/vite-plus/inject/entries/debug";
+import NativeDevtools from "@/vite-plus/inject/devtools/native-devtools";
+import type { CoreRoleView } from "@/ui/runtime/native-orca";
+
+vi.hoisted(() => {
+  vi.stubGlobal("__ORCA_COMPONENT_TREE_OPTIONS__", {
+    sourceFiles: ["src/ui/example.tsx"],
+    staticIds: ["header--tab-bar-list"],
+    idPrefixes: ["header--tab-active-"],
+  });
+});
+
+const roleId = MOD__HEADER_ID;
+debugComponentTree.setRecording(true);
+const sourceId = "src/ui/example.tsx#L1:C1";
+
+type JsxSource = { fileName: string; lineNumber: number; columnNumber: number };
+
+function jsxDEV(
+  component: string | ((props: object) => ReturnType<typeof div>),
+  props: object,
+  _key?: unknown,
+  _isStaticChildren?: boolean,
+  source?: JsxSource,
+): ReturnType<typeof div> {
+  const builder = typeof component === "string" ? div() : component(props);
+  if (source)
+    debugComponentTree.markJsx(
+      builder,
+      typeof component === "string" ? component : "component",
+      `${source.fileName}#L${source.lineNumber}:C${source.columnNumber}`,
+      props,
+    );
+  return builder;
+}
+
+test("retains only linked builder metadata from native child and children calls", () => {
+  const view = { roleId, runtimeInstanceId: 1 };
+  const parent = {
+    child(_child: unknown) {
+      return this;
+    },
+    children(_children: unknown) {
+      return this;
+    },
+    id(_id: unknown) {
+      return this;
+    },
+  };
+  try {
+    const output = debugComponentTree.captureView(view, () => {
+      const root = observeNativeBuilder(parent, "div", sourceId);
+      observeNativeBuilder({ privateLabel: "disconnected secret" }, "div", sourceId);
+      const child = observeNativeBuilder({}, "span", sourceId);
+      const other = observeNativeBuilder({}, "p", sourceId);
+      const next = observeNativeBuilderMethod(root, "child").child(child);
+      observeNativeBuilderId(next).id(HEADER__TAB_ACTIVE_ID_PREFIX + "private terminal");
+      return observeNativeBuilderMethod(next, "children").children([other, "private text"]);
+    });
+
+    expect(output).toBe(parent);
+    const nodes = debugComponentTree.snapshot().views[0]?.nodes;
+    expect(nodes).toMatchObject([
+      {
+        kind: "div",
+        childIds: [3, 4],
+        semanticId: HEADER__TAB_ACTIVE_ID_PREFIX,
+        coverage: "opaque",
+      },
+      { kind: "span", childIds: [] },
+      { kind: "p", childIds: [] },
+    ]);
+    expect(JSON.stringify(nodes)).not.toContain("private");
+  } finally {
+    debugComponentTree.closeView(view.runtimeInstanceId);
+  }
+});
+
+test("a failed attachment preserves the thrown error and the last successful render", () => {
+  const view = { roleId, runtimeInstanceId: 2 };
+  const exception = new Error("native render failed");
+  const parent = {
+    child() {
+      throw exception;
+    },
+  };
+  try {
+    debugComponentTree.captureView(view, () => observeNativeBuilder({}, "div", sourceId));
+    const previous = debugComponentTree.snapshot();
+    expect(() =>
+      debugComponentTree.captureView(view, () =>
+        observeNativeBuilderMethod(observeNativeBuilder(parent, "div", sourceId), "child").child(
+          {},
+        ),
+      ),
+    ).toThrow(exception);
+    expect(debugComponentTree.snapshot()).toBe(previous);
+  } finally {
+    debugComponentTree.closeView(view.runtimeInstanceId);
+  }
+});
+
+test("records finite move bounds without consuming input and ignores old events after closing", () => {
+  const view = { roleId, runtimeInstanceId: 3 };
+  const moveHandlers: Array<
+    (event: Pick<MouseMoveEvent, "bounds">, cx: Pick<Context, "stop_propagation">) => void
+  > = [];
+  const observerFailure = new Error("from the native registration");
+  const order: string[] = [];
+  const builder = {
+    on_mouse_move(handler: (typeof moveHandlers)[number]) {
+      moveHandlers.push(handler);
+      return this;
+    },
+  };
+  const failed = {
+    on_mouse_move() {
+      throw observerFailure;
+    },
+  };
+  const bounds = { x: 1, y: 2, width: 3, height: 4 };
+  try {
+    debugComponentTree.captureView(view, () => {
+      expect(observeNativeBuilder(failed, "div", sourceId)).toBe(failed);
+      expect(observeNativeBuilder(builder, "div", sourceId)).toBe(builder);
+      builder.on_mouse_move(() => order.push("product"));
+      return builder;
+    });
+    const cx = { stop_propagation: vi.fn() };
+    for (const handler of moveHandlers) handler({ bounds }, cx);
+    expect(order).toEqual(["product"]);
+    expect(cx.stop_propagation).not.toHaveBeenCalled();
+    expect(debugComponentTree.snapshot().views[0]?.nodes[0]?.bounds).toEqual(bounds);
+    debugComponentTree.closeView(view.runtimeInstanceId);
+    const closed = debugComponentTree.snapshot();
+    moveHandlers[0]?.({ bounds: { ...bounds, width: 5 } }, cx);
+    expect(debugComponentTree.snapshot()).toBe(closed);
+  } finally {
+    debugComponentTree.closeView(view.runtimeInstanceId);
+  }
+});
+
+test("builders rendered outside pick mode skip the pick handlers", () => {
+  const view = { roleId, runtimeInstanceId: 33 };
+  const registered: string[] = [];
+  const builder = {
+    on_mouse_move() {
+      registered.push("on_mouse_move");
+      return this;
+    },
+    on_hover() {
+      registered.push("on_hover");
+      return this;
+    },
+    on_mouse_down() {
+      registered.push("on_mouse_down");
+      return this;
+    },
+  };
+  try {
+    debugComponentTree.captureView(view, () => observeNativeBuilder(builder, "div", sourceId));
+    expect(registered).toEqual(["on_mouse_move"]);
+  } finally {
+    debugComponentTree.closeView(view.runtimeInstanceId);
+  }
+});
+
+test("pick mode pins a hovered builder on Shift-click without consuming product callbacks", () => {
+  const view = { roleId, runtimeInstanceId: 31 };
+  const hoverHandlers: Array<(hovered: boolean, cx: Context) => void> = [];
+  const mouseDownHandlers: Array<(event: MouseButtonEvent, cx: Context) => void> = [];
+  const order: string[] = [];
+  const builder = {
+    on_mouse_move() {
+      return this;
+    },
+    on_hover(handler: (hovered: boolean, cx: Context) => void) {
+      hoverHandlers.push(handler);
+      return this;
+    },
+    on_mouse_down(button: string, handler: (event: MouseButtonEvent, cx: Context) => void) {
+      expect(button).toBe("left");
+      mouseDownHandlers.push(handler);
+      return this;
+    },
+  };
+  const cx = { stop_propagation: vi.fn() } as unknown as Context;
+
+  try {
+    debugComponentTree.setPicking(true);
+    debugComponentTree.captureView(view, () => observeNativeBuilder(builder, "div", sourceId));
+    builder.on_hover(() => order.push("product"));
+
+    const observeHover = hoverHandlers[0];
+    expect(typeof observeHover).toBe("function");
+    if (!observeHover) return;
+    for (const handler of [...hoverHandlers]) handler(true, cx);
+
+    expect(debugComponentTree.snapshot().picker).toMatchObject({
+      enabled: true,
+      candidates: [{ reference: { runtimeInstanceId: 31, nodeId: 1 }, pinned: false }],
+    });
+    expect(order).toEqual(["product"]);
+    expect(cx.stop_propagation).not.toHaveBeenCalled();
+    const shiftClick: MouseButtonEvent = {
+      button: "left",
+      click_count: 1,
+      position: { x: 1, y: 2 },
+      modifiers: { shift: true, control: false, alt: false, platform: false, function: false },
+    };
+    builder.on_mouse_down("left", () => order.push("product click"));
+    for (const handler of [...mouseDownHandlers]) handler(shiftClick, cx);
+    for (const handler of [...hoverHandlers]) handler(false, cx);
+    expect(order).toEqual(["product", "product click", "product"]);
+    expect(debugComponentTree.snapshot().picker.candidates).toMatchObject([
+      { reference: { runtimeInstanceId: 31, nodeId: 1 }, pinned: true },
+    ]);
+  } finally {
+    debugComponentTree.setPicking(false);
+    debugComponentTree.closeView(view.runtimeInstanceId);
+  }
+});
+
+test("distinct JSX component instances can share a callsite and keep proven links", () => {
+  const view = { roleId, runtimeInstanceId: 4 };
+  const source = { fileName: "src/ui/example.tsx", lineNumber: 10, columnNumber: 4 };
+  const root = {
+    children(_children: unknown) {
+      return this;
+    },
+    id(_id: unknown) {
+      return this;
+    },
+  };
+  const component = () => Object.assign(div(), { then: undefined });
+  try {
+    debugComponentTree.captureView(view, () => {
+      const parent = observeNativeBuilder(root, "div", sourceId);
+      observeNativeBuilderId(parent).id(HEADER__TAB_BAR_LIST_ID);
+      return observeNativeBuilderMethod(parent, "children").children([
+        jsxDEV(component, {}, undefined, false, source),
+        jsxDEV(component, {}, undefined, false, source),
+      ]);
+    });
+    expect(debugComponentTree.snapshot().views[0]).toMatchObject({
+      nodes: [
+        { kind: "div", childIds: [2, 3], semanticId: HEADER__TAB_BAR_LIST_ID },
+        { kind: "unobserved", nodeId: 2, coverage: "unobserved" },
+        { kind: "unobserved", nodeId: 3, coverage: "unobserved" },
+      ],
+      jsxCallsites: [
+        { instanceId: 1, nodeId: 2, kind: "component", sourceId: "src/ui/example.tsx#L10:C4" },
+        { instanceId: 2, nodeId: 3, kind: "component", sourceId: "src/ui/example.tsx#L10:C4" },
+      ],
+    });
+  } finally {
+    debugComponentTree.closeView(view.runtimeInstanceId);
+  }
+});
+
+test("publishes from the debug view entry and removes the capture when the role closes", () => {
+  const exception = new Error("view render failed");
+  const closed = vi.fn();
+  const root = Object.assign(div(), { then: undefined });
+  let failing = false;
+  class TestView extends DebugOrca {
+    protected initRole() {
+      this.role = {
+        render: () => {
+          const result = observeNativeBuilder(root, "div", sourceId);
+          if (failing) throw exception;
+          return result;
+        },
+        close: closed,
+      };
+    }
+  }
+  const view = new TestView();
+  const cx = {} as Context;
+  const asyncCx = { spawn: (run: (cx: AsyncContext) => void) => run(asyncCx) } as AsyncContext;
+  view.init({ role: roleId }, asyncCx);
+  try {
+    expect(view.render(cx)).toBe(root);
+    const previous = debugComponentTree.snapshot();
+    expect(previous.views[0]).toMatchObject({ roleId, nodes: [{ kind: "div", sourceId }] });
+    failing = true;
+    expect(() => view.render(cx)).toThrow(exception);
+    expect(debugComponentTree.snapshot()).toBe(previous);
+  } finally {
+    view.close(asyncCx);
+  }
+  expect(closed).toHaveBeenCalledWith(asyncCx);
+  expect(debugComponentTree.snapshot().views).toEqual([]);
+});
+
+test("the DevTools role bypasses its own builder collection", () => {
+  const roleId = MOD__DEVTOOLS_ID;
+  const root = Object.assign(div(), { then: undefined });
+  let initialized = 0;
+  class TestView extends DebugOrca {
+    protected initRole() {
+      initialized++;
+      this.role = { render: () => observeNativeBuilder(root, "div", sourceId) };
+    }
+  }
+  const view = new TestView();
+  const cx = {} as Context;
+  const asyncCx = { spawn: (run: (cx: AsyncContext) => void) => run(asyncCx) } as AsyncContext;
+  view.init({ role: roleId }, asyncCx);
+  try {
+    expect(initialized).toBe(1);
+    const eventCount = getObservationRecording().events.length;
+    expect(view.render(cx)).toBe(root);
+    expect(getObservationRecording().events).toHaveLength(eventCount);
+    expect(debugComponentTree.snapshot().views).toEqual([]);
+  } finally {
+    view.close(asyncCx);
+  }
+});
+
+test("creates the debug DevTools role and opens it as a non-modal core window", () => {
+  class RoleFactory extends DebugOrca {
+    create(role: CoreRole): CoreRoleView | undefined {
+      return this.createRole(role);
+    }
+  }
+
+  expect(new RoleFactory().create(MOD__DEVTOOLS_ID)).toBeInstanceOf(NativeDevtools);
+  expect(new RoleFactory().create(MOD__DEVTOOLS_ID)).not.toBeInstanceOf(View);
+
+  const host = globalThis as typeof globalThis & {
+    __herdrOpenOverlay?: (spec: unknown) => string;
+  };
+  const previous = Object.getOwnPropertyDescriptor(host, "__herdrOpenOverlay");
+  let opened: unknown;
+  Object.defineProperty(host, "__herdrOpenOverlay", {
+    configurable: true,
+    value: (spec: unknown) => {
+      opened = spec;
+      return "devtools-window";
+    },
+  });
+  try {
+    enableCoreRouting();
+    openNativeDevtools();
+    expect(opened).toEqual({
+      mod: APP_PREFIX,
+      props: { role: MOD__DEVTOOLS_ID },
+      kind: "window",
+      modal: false,
+      key: "orca-devtools",
+      width: 1024,
+      height: 680,
+    });
+  } finally {
+    if (previous) Object.defineProperty(host, "__herdrOpenOverlay", previous);
+    else delete host.__herdrOpenOverlay;
+  }
+});
+
+test("native JSX tags and function components associate with the original observed builder", () => {
+  const view = { roleId, runtimeInstanceId: 5 };
+  const location = (lineNumber: number) => ({
+    fileName: "src/ui/example.tsx",
+    lineNumber,
+    columnNumber: 1,
+  });
+  const nativeResult = Object.assign(div(), { then: undefined });
+  const inner = () => observeNativeBuilder(nativeResult, "div", sourceId);
+  const outer = () => {
+    const renderInner = () => jsxDEV(inner, {}, undefined, false, location(10));
+    renderInner();
+    return renderInner();
+  };
+  try {
+    debugComponentTree.captureView(view, () => jsxDEV(outer, {}, undefined, false, location(11)));
+    expect(debugComponentTree.snapshot().views[0]).toMatchObject({
+      nodes: [{ nodeId: 1, kind: "div", sourceId }],
+      jsxCallsites: [
+        { instanceId: 1, nodeId: 1, kind: "component", sourceId: "src/ui/example.tsx#L10:C1" },
+        { instanceId: 2, nodeId: 1, kind: "component", sourceId: "src/ui/example.tsx#L10:C1" },
+        { instanceId: 3, nodeId: 1, kind: "component", sourceId: "src/ui/example.tsx#L11:C1" },
+      ],
+    });
+    debugComponentTree.captureView(view, () =>
+      Object.assign(jsxDEV("span", {}, undefined, false, location(12)), { then: undefined }),
+    );
+    expect(debugComponentTree.snapshot().views[0]).toMatchObject({
+      nodes: [{ nodeId: 1, kind: "unobserved", coverage: "unobserved" }],
+      jsxCallsites: [
+        { instanceId: 1, nodeId: 1, kind: "span", sourceId: "src/ui/example.tsx#L12:C1" },
+      ],
+    });
+  } finally {
+    debugComponentTree.closeView(view.runtimeInstanceId);
+  }
+});
+
+function fakeBuilder(): object {
+  const builder: object = new Proxy(
+    {},
+    {
+      get(_target, key) {
+        if (key === "then" || typeof key === "symbol") return undefined;
+        if (key === "when")
+          return (condition: unknown, branch: (element: object) => object) =>
+            condition ? branch(builder) : builder;
+        return () => builder;
+      },
+    },
+  );
+  return builder;
+}
+
+function instrumentedRender(source: string): (...args: unknown[]) => unknown {
+  const id = "/repo/src/ui/example.tsx";
+  const { program } = parseSync(id, source);
+  const magicString = new Rolldown.RolldownMagicString(source);
+  createDevtoolsInstrumentationPlugin("/repo", "debug").transform.handler.call(
+    {
+      parse: () => program,
+      error: (message) => {
+        throw new Error(message);
+      },
+    },
+    source,
+    id,
+    { ast: program, magicString },
+  );
+  const output = magicString.toString();
+  const bindings =
+    output.match(/import \{ ([^}]+) \} from "@\/vite-plus\/inject\/entries\/debug";/)?.[1] ?? "";
+  const helpers = Object.fromEntries(
+    bindings.split(", ").map((binding) => binding.split(" as ").reverse()),
+  );
+  const runtime: Record<string, unknown> = {
+    observeComponent,
+    observeNativeBuilder,
+    observeNativeBuilderId,
+    observeNativeBuilderMethod,
+  };
+  const execute = new Function(
+    "div",
+    "h_flex",
+    ...Object.keys(helpers),
+    output.replace(/^import[^\n]+\n/gm, "") + "\nreturn render;",
+  );
+  return execute(fakeBuilder, fakeBuilder, ...Object.values(helpers).map((name) => runtime[name]));
+}
+
+test("instrumented styling chains, callbacks, variables and mapped children publish their edges", () => {
+  const view = { roleId, runtimeInstanceId: 31 };
+  const render = instrumentedRender(
+    [
+      'import { div } from "gpui-kit";',
+      'import { h_flex } from "gpui-base";',
+      "function render(items, flag) {",
+      "  const panel = div().relative().mt(4).pt(7).child(h_flex());",
+      "  panel.children(items.map(() => div()));",
+      "  return panel.when(flag, (el) => el.child(div()));",
+      "}",
+    ].join("\n"),
+  );
+  try {
+    debugComponentTree.captureView(view, () => render([1, 2], true));
+    expect(debugComponentTree.snapshot().views[0]?.nodes).toMatchObject([
+      { nodeId: 1, kind: "div", childIds: [2, 3, 4, 5], coverage: "opaque" },
+      { nodeId: 2, kind: "h_flex", childIds: [] },
+      { nodeId: 3, kind: "div", childIds: [] },
+      { nodeId: 4, kind: "div", childIds: [] },
+      { nodeId: 5, kind: "div", childIds: [] },
+    ]);
+  } finally {
+    debugComponentTree.closeView(view.runtimeInstanceId);
+  }
+});
+
+test.for([
+  ["a string", "text"],
+  ["a number", 7],
+  ["undefined", undefined],
+  ["null", null],
+] as const)("debug attachment observers pass %s receivers through unchanged", ([, receiver]) => {
+  expect(observeNativeBuilderMethod(receiver, "child")).toBe(receiver);
+  expect(observeNativeBuilderId(receiver)).toBe(receiver);
+});
+
+test("debug attachment observers call non-builder objects natively and record nothing", () => {
+  const view = { roleId, runtimeInstanceId: 32 };
+  const calls: unknown[] = [];
+  const plain = {
+    child(argument: unknown) {
+      calls.push(argument);
+      return plain;
+    },
+  };
+  try {
+    const output = debugComponentTree.captureView(view, () => {
+      const root = observeNativeBuilder(fakeBuilder(), "div", sourceId);
+      expect(observeNativeBuilderMethod(plain, "child").child(root)).toBe(plain);
+      return root;
+    });
+    expect(calls).toEqual([output]);
+    expect(debugComponentTree.snapshot().views[0]?.nodes).toMatchObject([
+      { nodeId: 1, kind: "div", childIds: [] },
+    ]);
+  } finally {
+    debugComponentTree.closeView(view.runtimeInstanceId);
+  }
+});

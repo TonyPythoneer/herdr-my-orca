@@ -3,11 +3,13 @@
     "target": "ES2022",
     "module": "ESNext",
     "moduleResolution": "Bundler",
+    "resolveJsonModule": true,
     "jsx": "react-jsx",
     "jsxImportSource": "orca-native",
     "paths": {
       "@/*": ["./src/*"],
-      "orca-native/jsx-runtime": ["./src/ui/runtime/jsx-runtime.ts"]
+      "orca-native/jsx-runtime": ["./src/types/herdr/native-jsx.d.ts"],
+      "orca-native/jsx-dev-runtime": ["./src/types/herdr/native-jsx.d.ts"]
     },
     "strict": true,
     "noEmit": true,

@@ -34,9 +34,6 @@ import {
 } from "gpui-base";
 import { checking, props, shared, setShared, terminals, theme } from "herdr";
 import { run } from "@/apis/native/herdr/core-routing";
-import type { ObservationTraceId } from "@/observability/contracts";
-import { BUILD_PROFILE } from "@/observability/profile";
-import { startUserAction, withObservationTrace } from "@/observability/recorder";
 import {
   AGENT_SETTINGS__AGENT_AVAILABILITY_SWITCH_ID_PREFIX,
   AGENT_SETTINGS__AGENT_CATALOG_LIST_ID_PREFIX,
@@ -1031,9 +1028,9 @@ export default class AgentManager {
   toggleEnabled(row: Pick<AgentToggleRow, "key"> & { installed?: boolean }, cx: Context): void {
     if (!row.installed || this.herdrEnvSaving) return;
     if (this.managerError) return;
-    const saveEnabledToggle = (traceId?: ObservationTraceId) =>
+    const saveEnabledToggle = () =>
       cx.spawn(async (taskCx) => {
-        const latest = await readSettingsText(MANAGER_PATH, this.managerText, traceId);
+        const latest = await readSettingsText(MANAGER_PATH, this.managerText);
         const base = latest === undefined ? this.managerText : latest;
         const parsed = parseManagerConfig(base);
         if ("error" in parsed) {
@@ -1046,7 +1043,7 @@ export default class AgentManager {
         else next.add(row.key);
         const text = serializeManagerConfig(next, parsed.permissions, parsed.herdrEnv);
         try {
-          await writeSettingsText(MANAGER_PATH, text, base ?? null, traceId);
+          await writeSettingsText(MANAGER_PATH, text, base ?? null);
         } catch (error) {
           this.writeError = `Could not save agent-manager.json: ${errorText(error)}`;
           taskCx.notify();
@@ -1061,15 +1058,7 @@ export default class AgentManager {
         this.shareInventory();
         taskCx.notify();
       });
-    if (BUILD_PROFILE === "production") {
-      saveEnabledToggle();
-    } else {
-      const traceId = startUserAction(
-        "src/ui/pages/agent-settings/native-agent-settings.ts#toggleEnabled",
-        this,
-      );
-      withObservationTrace(traceId, () => saveEnabledToggle(traceId));
-    }
+    saveEnabledToggle();
   }
 
   setHerdrEnv(enabled: boolean, cx: Context): void {

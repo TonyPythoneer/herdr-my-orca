@@ -32,7 +32,6 @@ import {
   MOD__BOTTOM_STATUS_BAR_ID,
   MOD__CHANGES_ID,
   MOD__HEADER_ID,
-  MOD__DEVTOOLS_ID,
 } from "@/config/definitions/mod-ids";
 import AgentLaunchOptions from "@/ui/overlays/agent-launch-options/native-agent-launch-options";
 import RightSidebarPlaceholders from "@/ui/regions/right-sidebar/native-right-sidebar-placeholders";
@@ -66,7 +65,7 @@ import Tabs from "@/ui/regions/header/native-tab-bar";
 
 export type CoreRoleView = Pick<View, "init" | "render" | "close">;
 
-const roles: Record<Exclude<CoreRole, typeof MOD__DEVTOOLS_ID>, new () => CoreRoleView> = {
+const roles: Partial<Record<CoreRole, new () => CoreRoleView>> = {
   [MOD__AGENT_LAUNCH_OPTIONS_ID]: AgentLaunchOptions,
   [MOD__RIGHT_SIDEBAR_PLACEHOLDERS_ID]: RightSidebarPlaceholders,
   [MOD__SIDEBAR_PROJECTS_ID]: Spaces,
@@ -109,8 +108,8 @@ export default class Orca extends View {
   protected role?: CoreRoleView;
 
   protected createRole(role: CoreRole): CoreRoleView | undefined {
-    if (role === MOD__DEVTOOLS_ID) return;
-    return new roles[role]();
+    const Role = roles[role];
+    return Role ? new Role() : undefined;
   }
 
   protected resolveRole(input: unknown): CoreRole | undefined {

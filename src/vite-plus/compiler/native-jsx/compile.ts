@@ -1,0 +1,700 @@
+import MagicString from "magic-string";
+import { parseSync } from "vite-plus";
+import type { BuildProfile } from "../../config/build-profile";
+import { DEBUG_RUNTIME, RECORDER_RUNTIME } from "../../config/instrumentation";
+import { NATIVE_TAGS, type NativeTagSpec } from "../../config/native-tags";
+
+export type NativeJsxDiagnostic = {
+  rule: "R2" | "R3" | "spread" | "unregistered";
+  file: string;
+  line: number;
+  column: number;
+  message: string;
+};
+
+export type NativeJsxMap = ReturnType<MagicString["generateMap"]>;
+
+export type NativeJsxSource = { id: string; start: number };
+
+export type NativeJsxOptions = {
+  profile: BuildProfile;
+  layout: boolean;
+  arity: ReadonlyMap<string, number>;
+};
+
+export type NativeJsxResult = {
+  code: string;
+  map: NativeJsxMap;
+  diagnostics: NativeJsxDiagnostic[];
+  sources: NativeJsxSource[];
+};
+
+const RUNTIME_MODULE = "@/vite-plus/compiler/native-jsx/runtime";
+const LAYOUT_RUNTIME_MODULE = "@/config/layouts/jsx-runtime";
+const LAYOUT_TAGS = new Set(["block", "column", "row", "stack"]);
+const COMPONENT_TAG = /^[A-Z]/;
+const FLAG_ARITY = 1;
+const DYNAMIC_TYPES = new Set([
+  "Identifier",
+  "CallExpression",
+  "MemberExpression",
+  "ChainExpression",
+  "ConditionalExpression",
+  "LogicalExpression",
+  "AwaitExpression",
+]);
+
+type AstNode = { type: string; start: number; end: number } & Record<string, any>;
+
+type PendingDiagnostic = { rule: NativeJsxDiagnostic["rule"]; offset: number; message: string };
+
+type CompileContext = {
+  code: string;
+  file: string;
+  profile: BuildProfile;
+  layout: boolean;
+  arity: ReadonlyMap<string, number>;
+  diagnostics: PendingDiagnostic[];
+  imports: Map<string, Set<string>>;
+  sources: NativeJsxSource[];
+  starts: number[];
+};
+
+type Overwrite = { start: number; end: number; text: string };
+
+function isNode(value: unknown): value is AstNode {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    typeof (value as AstNode).type === "string" &&
+    typeof (value as AstNode).start === "number" &&
+    typeof (value as AstNode).end === "number"
+  );
+}
+
+function childNodes(value: unknown): AstNode[] {
+  return Array.isArray(value) ? value.filter(isNode) : [];
+}
+
+function nameOf(node: unknown): string | undefined {
+  if (!isNode(node)) return undefined;
+  if (node.type === "JSXIdentifier" || node.type === "Identifier") return node.name as string;
+  if (node.type === "JSXMemberExpression") {
+    const object = nameOf(node.object);
+    const property = nameOf(node.property);
+    return object && property ? `${object}.${property}` : undefined;
+  }
+  return undefined;
+}
+
+function stringValue(node: unknown): string | undefined {
+  return isNode(node) && typeof node.value === "string" ? (node.value as string) : undefined;
+}
+
+function lineStarts(code: string): number[] {
+  const starts = [0];
+  for (let offset = 0; offset < code.length; offset += 1)
+    if (code[offset] === "\n") starts.push(offset + 1);
+  return starts;
+}
+
+function lineIndex(starts: number[], offset: number): number {
+  let index = 0;
+  while (index + 1 < starts.length && starts[index + 1] <= offset) index += 1;
+  return index;
+}
+
+function positionAt(starts: number[], offset: number): { line: number; column: number } {
+  const line = lineIndex(starts, offset);
+  return { line: line + 1, column: offset - starts[line] + 1 };
+}
+
+function report(
+  ctx: CompileContext,
+  rule: PendingDiagnostic["rule"],
+  offset: number,
+  message: string,
+): void {
+  ctx.diagnostics.push({ rule, offset, message });
+}
+
+function sourceId(ctx: CompileContext, offset: number): string {
+  const { line, column } = positionAt(ctx.starts, offset);
+  return `${ctx.file}#L${line}:C${column}`;
+}
+
+function addImport(ctx: CompileContext, source: string, name: string): void {
+  const names = ctx.imports.get(source);
+  if (names) names.add(name);
+  else ctx.imports.set(source, new Set([name]));
+}
+
+function appendChildCall(ctx: CompileContext, el: string, value: string): string {
+  addImport(ctx, RUNTIME_MODULE, "appendChild");
+  return `appendChild(${el}, ${value})`;
+}
+
+function factoryImport(factory: string): string {
+  return factory.split(".")[0];
+}
+
+function jsxText(raw: string): string {
+  const lines = raw.split(/\r\n|\r|\n/);
+  let last = 0;
+  for (let index = 0; index < lines.length; index += 1)
+    if (/[^ \t]/.test(lines[index])) last = index;
+  let text = "";
+  for (let index = 0; index < lines.length; index += 1) {
+    let line = lines[index].replace(/\t/g, " ");
+    if (index > 0) line = line.replace(/^ +/, "");
+    if (index < lines.length - 1) line = line.replace(/ +$/, "");
+    if (!line) continue;
+    text += index === last ? line : `${line} `;
+  }
+  return text;
+}
+
+function isUndefined(node: AstNode): boolean {
+  return (
+    (node.type === "Identifier" && node.name === "undefined") ||
+    (node.type === "UnaryExpression" && node.operator === "void")
+  );
+}
+
+function isNull(node: AstNode): boolean {
+  return node.type === "Literal" && node.value === null;
+}
+
+function isDynamic(node: AstNode): boolean {
+  return DYNAMIC_TYPES.has(node.type);
+}
+
+function isArrayProducer(node: AstNode): boolean {
+  if (node.type !== "CallExpression") return false;
+  const callee = node.callee;
+  if (!isNode(callee) || callee.type !== "MemberExpression") return false;
+  const property = nameOf(callee.property);
+  return property === "map" || property === "flatMap";
+}
+
+function renderRaw(ctx: CompileContext, node: AstNode): string {
+  const edits: Overwrite[] = [];
+  const collect = (value: unknown): void => {
+    if (Array.isArray(value)) {
+      for (const item of value) collect(item);
+      return;
+    }
+    if (!isNode(value)) return;
+    if (value.type === "JSXElement") {
+      edits.push({ start: value.start, end: value.end, text: renderElement(ctx, value) });
+      return;
+    }
+    if (value.type === "JSXFragment") {
+      edits.push({ start: value.start, end: value.end, text: fragmentArray(ctx, value).value });
+      return;
+    }
+    for (const [key, child] of Object.entries(value)) if (key !== "parent") collect(child);
+  };
+  collect(node);
+  if (edits.length === 0) return ctx.code.slice(node.start, node.end);
+  edits.sort((left, right) => left.start - right.start);
+  let text = "";
+  let cursor = node.start;
+  for (const edit of edits) {
+    text += ctx.code.slice(cursor, edit.start) + edit.text;
+    cursor = edit.end;
+  }
+  return text + ctx.code.slice(cursor, node.end);
+}
+
+function renderArray(ctx: CompileContext, node: AstNode): string {
+  const elements = childNodes(node.elements).map((element) => renderRaw(ctx, element));
+  return `[${elements.join(", ")}]`;
+}
+
+function renderArgument(ctx: CompileContext, node: AstNode): string {
+  if (node.type !== "ArrayExpression") return renderRaw(ctx, node);
+  return childNodes(node.elements)
+    .map((element) => renderRaw(ctx, element))
+    .join(", ");
+}
+
+function attributeValue(ctx: CompileContext, attribute: AstNode): string {
+  const value = attribute.value;
+  if (!isNode(value)) return "true";
+  if (value.type === "JSXExpressionContainer") return renderRaw(ctx, value.expression as AstNode);
+  return renderRaw(ctx, value);
+}
+
+function applyProp(ctx: CompileContext, expression: string, attribute: AstNode): string {
+  const method = nameOf(attribute.name);
+  if (!method) return expression;
+  const flag = ctx.arity.get(method) === FLAG_ARITY;
+  const value = attribute.value;
+  if (!isNode(value)) return `${expression}.${method}()`;
+  if (value.type === "JSXExpressionContainer") {
+    const inner = value.expression as AstNode;
+    if (isUndefined(inner) || isNull(inner)) return expression;
+    if (inner.type === "Literal") {
+      if (typeof inner.value === "boolean") {
+        if (!flag) return `${expression}.${method}(${String(inner.value)})`;
+        return inner.value ? `${expression}.${method}()` : expression;
+      }
+      return `${expression}.${method}(${ctx.code.slice(inner.start, inner.end)})`;
+    }
+    if (flag) return `${expression}.when(${renderRaw(ctx, inner)}, (el) => el.${method}())`;
+    const argument = renderArgument(ctx, inner);
+    if (isDynamic(inner))
+      return `${expression}.when(${argument} !== undefined, (el) => el.${method}(${argument}))`;
+    return `${expression}.${method}(${argument})`;
+  }
+  return `${expression}.${method}(${renderRaw(ctx, value)})`;
+}
+
+function applyFragmentChild(ctx: CompileContext, expression: string, fragment: AstNode): string {
+  const fragmentValue = fragmentArray(ctx, fragment);
+  return fragmentValue.dynamic
+    ? appendChildCall(ctx, expression, fragmentValue.value)
+    : `${expression}.children(${fragmentValue.value})`;
+}
+
+function applyChildren(ctx: CompileContext, expression: string, children: AstNode[]): string {
+  let result = expression;
+  for (const child of children) result = applyChild(ctx, result, child);
+  return result;
+}
+
+function applyChild(ctx: CompileContext, expression: string, child: AstNode): string {
+  if (child.type === "JSXText") {
+    const text = jsxText(child.value as string);
+    return text ? `${expression}.child(${JSON.stringify(text)})` : expression;
+  }
+  if (child.type === "JSXElement") return `${expression}.child(${renderElement(ctx, child)})`;
+  if (child.type === "JSXFragment") return applyFragmentChild(ctx, expression, child);
+  if (child.type === "JSXSpreadChild")
+    return appendChildCall(ctx, expression, renderRaw(ctx, child.expression as AstNode));
+  if (child.type !== "JSXExpressionContainer") return expression;
+  return applyExpressionChild(ctx, expression, child.expression as AstNode, child.start);
+}
+
+function applyExpressionChild(
+  ctx: CompileContext,
+  expression: string,
+  inner: AstNode,
+  start: number,
+): string {
+  if (inner.type === "JSXElement") return `${expression}.child(${renderElement(ctx, inner)})`;
+  if (inner.type === "JSXFragment") return applyFragmentChild(ctx, expression, inner);
+  if (isUndefined(inner) || isNull(inner)) return expression;
+  if (inner.type === "Literal") {
+    if (typeof inner.value === "boolean") return expression;
+    return `${expression}.child(${ctx.code.slice(inner.start, inner.end)})`;
+  }
+  if (inner.type === "ArrayExpression") {
+    if (childNodes(inner.elements).length === 1)
+      report(ctx, "R3", start, "single-element array child; pass the element directly instead");
+    return `${expression}.children(${renderArray(ctx, inner)})`;
+  }
+  if (isArrayProducer(inner)) return `${expression}.children(${renderRaw(ctx, inner)})`;
+  return appendChildCall(ctx, expression, renderRaw(ctx, inner));
+}
+
+function fragmentEntries(
+  ctx: CompileContext,
+  node: AstNode,
+): { entries: string[]; dynamic: boolean } {
+  const entries: string[] = [];
+  let dynamic = false;
+  for (const child of childNodes(node.children)) {
+    const entry = fragmentEntry(ctx, child);
+    if (!entry) continue;
+    entries.push(entry.value);
+    dynamic = dynamic || entry.dynamic;
+  }
+  return { entries, dynamic };
+}
+
+function fragmentEntry(
+  ctx: CompileContext,
+  child: AstNode,
+): { value: string; dynamic: boolean } | null {
+  if (child.type === "JSXText") {
+    const text = jsxText(child.value as string);
+    return text ? { value: JSON.stringify(text), dynamic: false } : null;
+  }
+  if (child.type === "JSXElement") return { value: renderElement(ctx, child), dynamic: false };
+  if (child.type === "JSXFragment") return fragmentArray(ctx, child);
+  if (child.type === "JSXSpreadChild")
+    return { value: renderRaw(ctx, child.expression as AstNode), dynamic: true };
+  if (child.type !== "JSXExpressionContainer") return null;
+  return expressionEntry(ctx, child.expression as AstNode);
+}
+
+function expressionEntry(
+  ctx: CompileContext,
+  inner: AstNode,
+): { value: string; dynamic: boolean } | null {
+  if (inner.type === "JSXElement") return { value: renderElement(ctx, inner), dynamic: false };
+  if (inner.type === "JSXFragment") return fragmentArray(ctx, inner);
+  if (isUndefined(inner) || isNull(inner)) return null;
+  if (inner.type === "Literal") {
+    if (typeof inner.value === "boolean") return null;
+    return { value: ctx.code.slice(inner.start, inner.end), dynamic: false };
+  }
+  if (inner.type === "ArrayExpression") return { value: renderArray(ctx, inner), dynamic: true };
+  return { value: renderRaw(ctx, inner), dynamic: true };
+}
+
+function fragmentArray(ctx: CompileContext, node: AstNode): { value: string; dynamic: boolean } {
+  const { entries, dynamic } = fragmentEntries(ctx, node);
+  return { value: `[${entries.join(", ")}]`, dynamic };
+}
+
+function reportRedundantWrapper(
+  ctx: CompileContext,
+  node: AstNode,
+  name: string,
+  attributes: AstNode[],
+): void {
+  const meaningful = childNodes(node.children).filter(
+    (child) => child.type !== "JSXText" || jsxText(child.value as string) !== "",
+  );
+  if (attributes.length > 0 || meaningful.length !== 1 || meaningful[0].type !== "JSXElement")
+    return;
+  report(
+    ctx,
+    "R2",
+    node.start,
+    `redundant wrapper: <${name}> has no props and a single child element`,
+  );
+}
+
+function renderLayout(
+  ctx: CompileContext,
+  name: string,
+  attributes: AstNode[],
+  children: AstNode[],
+): string {
+  addImport(ctx, LAYOUT_RUNTIME_MODULE, "jsx");
+  const props = componentProps(ctx, attributes, componentChildren(ctx, children));
+  const type = `type: "${name}"`;
+  return `jsx("${name}", { ${props === "" ? type : `${type}, ${props}`} })`;
+}
+
+function renderElement(ctx: CompileContext, node: AstNode): string {
+  const opening = node.openingElement as AstNode;
+  const name = nameOf(opening.name);
+  if (!name) return ctx.code.slice(node.start, node.end);
+  ctx.sources.push({ id: sourceId(ctx, node.start), start: node.start });
+  const attributes = childNodes(opening.attributes);
+  const children = childNodes(node.children);
+  if (ctx.layout && LAYOUT_TAGS.has(name)) return renderLayout(ctx, name, attributes, children);
+  const spec = NATIVE_TAGS[name];
+  if (spec) return instrumentRender(ctx, node, renderTag(ctx, node, spec, attributes, children));
+  if (COMPONENT_TAG.test(name) || name.includes("."))
+    return instrumentRender(ctx, node, renderComponent(ctx, node, name, attributes, children));
+  report(ctx, "unregistered", node.start, `<${name}> has no factory in the native tag registry`);
+  return ctx.code.slice(node.start, node.end);
+}
+
+type FactoryArguments = { args: string[]; consumed: Set<AstNode> };
+
+function factoryArguments(
+  ctx: CompileContext,
+  spec: NativeTagSpec,
+  attributes: AstNode[],
+): FactoryArguments {
+  const consumed = new Set<AstNode>();
+  const args: string[] = [];
+  for (const argument of spec.args) {
+    const attribute = attributes.find(
+      (candidate) => candidate.type === "JSXAttribute" && nameOf(candidate.name) === argument,
+    );
+    if (!attribute) continue;
+    consumed.add(attribute);
+    args.push(attributeValue(ctx, attribute));
+  }
+  return { args, consumed };
+}
+
+function styling(
+  ctx: CompileContext,
+  expression: string,
+  attributes: AstNode[],
+  consumed: Set<AstNode>,
+): string {
+  let result = expression;
+  for (const attribute of attributes) {
+    if (consumed.has(attribute) || attribute.type !== "JSXAttribute") continue;
+    result = applyProp(ctx, result, attribute);
+  }
+  return result;
+}
+
+function propsObject(ctx: CompileContext, attributes: AstNode[], consumed: Set<AstNode>): string {
+  const entries: string[] = [];
+  for (const attribute of attributes) {
+    if (consumed.has(attribute) || attribute.type !== "JSXAttribute") continue;
+    const prop = nameOf(attribute.name);
+    if (prop) entries.push(`${prop}: ${attributeValue(ctx, attribute)}`);
+  }
+  if (entries.length === 0) return "{}";
+  return `{ ${entries.join(", ")} }`;
+}
+
+function propsSummary(ctx: CompileContext, attributes: AstNode[], consumed: Set<AstNode>): string {
+  return attributes
+    .filter((attribute) => !consumed.has(attribute) && attribute.type === "JSXAttribute")
+    .map((attribute) => `${nameOf(attribute.name)}=${attributeValue(ctx, attribute)}`)
+    .join(" ");
+}
+
+function debugBuilder(
+  ctx: CompileContext,
+  node: AstNode,
+  tag: Readonly<{ name: string; builder: string }>,
+  attributes: AstNode[],
+  consumed: Set<AstNode>,
+): string {
+  const id = sourceId(ctx, node.start);
+  addImport(ctx, RUNTIME_MODULE, "applyNativeProps");
+  addImport(ctx, DEBUG_RUNTIME, "overrideJsxProps");
+  addImport(ctx, DEBUG_RUNTIME, "observeNativeBuilder");
+  return `observeNativeBuilder(applyNativeProps(${tag.builder}, overrideJsxProps("${id}", ${propsObject(ctx, attributes, consumed)})), "${tag.name}", "${id}", ${JSON.stringify(propsSummary(ctx, attributes, consumed))})`;
+}
+
+function instrumentRender(ctx: CompileContext, node: AstNode, expression: string): string {
+  if (ctx.profile === "production") return expression;
+  const id = sourceId(ctx, node.start);
+  addImport(ctx, RECORDER_RUNTIME, "observeComponentRender");
+  return `observeComponentRender("${id}", () => ${expression})`;
+}
+
+function renderTag(
+  ctx: CompileContext,
+  node: AstNode,
+  spec: NativeTagSpec,
+  attributes: AstNode[],
+  children: AstNode[],
+): string {
+  const name = nameOf((node.openingElement as AstNode).name) ?? spec.factory;
+  if (attributes.some((attribute) => attribute.type === "JSXSpreadAttribute")) {
+    report(
+      ctx,
+      "spread",
+      node.start,
+      `spread props are not supported on <${name}>; pass named props instead`,
+    );
+    return ctx.code.slice(node.start, node.end);
+  }
+  const { args, consumed } = factoryArguments(ctx, spec, attributes);
+  addImport(ctx, spec.from, factoryImport(spec.factory));
+  const builder = `${spec.factory}(${args.join(", ")})`;
+  const styled =
+    ctx.profile === "debug"
+      ? debugBuilder(ctx, node, { name, builder }, attributes, consumed)
+      : styling(ctx, builder, attributes, consumed);
+  const expression = applyChildren(ctx, styled, children);
+  reportRedundantWrapper(ctx, node, name, attributes);
+  return expression;
+}
+
+function componentChildren(ctx: CompileContext, children: AstNode[]): string[] {
+  const entries: string[] = [];
+  for (const child of children) {
+    const entry = componentChild(ctx, child);
+    if (entry !== null) entries.push(entry);
+  }
+  return entries;
+}
+
+function componentChild(ctx: CompileContext, child: AstNode): string | null {
+  if (child.type === "JSXText") {
+    const text = jsxText(child.value as string);
+    return text ? JSON.stringify(text) : null;
+  }
+  if (child.type === "JSXElement") return renderElement(ctx, child);
+  if (child.type === "JSXFragment") return fragmentArray(ctx, child).value;
+  if (child.type === "JSXSpreadChild") return renderRaw(ctx, child.expression as AstNode);
+  if (child.type !== "JSXExpressionContainer") return null;
+  const entry = expressionEntry(ctx, child.expression as AstNode);
+  return entry ? entry.value : null;
+}
+
+function renderComponent(
+  ctx: CompileContext,
+  node: AstNode,
+  name: string,
+  attributes: AstNode[],
+  children: AstNode[],
+): string {
+  const props = componentProps(ctx, attributes, componentChildren(ctx, children));
+  const call = props === "" ? `${name}({})` : `${name}({ ${props} })`;
+  if (ctx.profile !== "debug") return call;
+  addImport(ctx, DEBUG_RUNTIME, "observeComponent");
+  return `observeComponent("${name}", "${sourceId(ctx, node.start)}", ${name})(${props === "" ? "{}" : `{ ${props} }`})`;
+}
+
+function componentProps(
+  ctx: CompileContext,
+  attributes: AstNode[],
+  children: string[] = [],
+): string {
+  const entries: string[] = [];
+  for (const attribute of attributes) {
+    if (attribute.type === "JSXSpreadAttribute") {
+      entries.push(`...${renderRaw(ctx, attribute.argument as AstNode)}`);
+      continue;
+    }
+    const prop = nameOf(attribute.name);
+    if (!prop) continue;
+    entries.push(`${prop}: ${attributeValue(ctx, attribute)}`);
+  }
+  if (children.length === 1) entries.push(`children: ${children[0]}`);
+  else if (children.length > 1) entries.push(`children: [${children.join(", ")}]`);
+  return entries.join(", ");
+}
+
+function renderFragmentValue(ctx: CompileContext, node: AstNode): string {
+  return fragmentArray(ctx, node).value;
+}
+
+function collectJsx(value: unknown, ctx: CompileContext, overwrites: Overwrite[]): void {
+  if (Array.isArray(value)) {
+    for (const item of value) collectJsx(item, ctx, overwrites);
+    return;
+  }
+  if (!isNode(value)) return;
+  if (value.type === "JSXElement") {
+    overwrites.push({ start: value.start, end: value.end, text: renderElement(ctx, value) });
+    return;
+  }
+  if (value.type === "JSXFragment") {
+    overwrites.push({ start: value.start, end: value.end, text: renderFragmentValue(ctx, value) });
+    return;
+  }
+  for (const [key, child] of Object.entries(value))
+    if (key !== "parent") collectJsx(child, ctx, overwrites);
+}
+
+function collectBindings(node: unknown, names: Set<string>): void {
+  if (!isNode(node)) return;
+  if (node.type === "Identifier") {
+    names.add(node.name as string);
+    return;
+  }
+  if (node.type === "ObjectPattern") {
+    for (const property of childNodes(node.properties))
+      collectBindings(property.type === "Property" ? property.value : property, names);
+    return;
+  }
+  if (node.type === "ArrayPattern") {
+    for (const element of childNodes(node.elements)) collectBindings(element, names);
+    return;
+  }
+  if (node.type === "RestElement") collectBindings(node.argument, names);
+  if (node.type === "AssignmentPattern") collectBindings(node.left, names);
+}
+
+function boundNames(program: AstNode): Set<string> {
+  const names = new Set<string>();
+  for (const statement of childNodes(program.body)) {
+    if (statement.type === "ImportDeclaration") {
+      for (const specifier of childNodes(statement.specifiers)) {
+        const local = specifier.local;
+        if (isNode(local) && typeof local.name === "string") names.add(local.name as string);
+      }
+    } else if (statement.type === "VariableDeclaration") {
+      for (const declarator of childNodes(statement.declarations))
+        collectBindings(declarator.id, names);
+    } else if (statement.type === "FunctionDeclaration" || statement.type === "ClassDeclaration") {
+      const id = statement.id;
+      if (isNode(id) && typeof id.name === "string") names.add(id.name as string);
+    }
+  }
+  return names;
+}
+
+function importStatements(program: AstNode): { end: number; mergeable: Map<string, AstNode> } {
+  let end = 0;
+  const mergeable = new Map<string, AstNode>();
+  for (const statement of childNodes(program.body)) {
+    if (statement.type !== "ImportDeclaration") continue;
+    end = statement.end;
+    const source = stringValue(statement.source);
+    if (!source || mergeable.has(source) || statement.importKind === "type") continue;
+    const hasSpecifiers = childNodes(statement.specifiers).some(
+      (specifier) => specifier.type === "ImportSpecifier",
+    );
+    if (hasSpecifiers) mergeable.set(source, statement);
+  }
+  return { end, mergeable };
+}
+
+function applyImports(magic: MagicString, program: AstNode, ctx: CompileContext): void {
+  if (ctx.imports.size === 0) return;
+  const bound = boundNames(program);
+  const { end, mergeable } = importStatements(program);
+  const lines: string[] = [];
+  const sources = [...ctx.imports].sort(([left], [right]) => left.localeCompare(right));
+  for (const [source, names] of sources) {
+    const missing = [...names].filter((name) => !bound.has(name)).sort();
+    if (missing.length === 0) continue;
+    const target = mergeable.get(source);
+    if (!target) {
+      lines.push(`import { ${missing.join(", ")} } from "${source}";`);
+      continue;
+    }
+    const specifiers = childNodes(target.specifiers);
+    magic.appendLeft(specifiers[specifiers.length - 1].end, `, ${missing.join(", ")}`);
+  }
+  if (lines.length === 0) return;
+  magic.appendLeft(end, end > 0 ? `\n${lines.join("\n")}` : `${lines.join("\n")}\n`);
+}
+
+export function compileNativeJsx(
+  code: string,
+  id: string,
+  options: NativeJsxOptions,
+): NativeJsxResult {
+  const parsed = parseSync(id, code, { lang: "tsx", sourceType: "module" });
+  const program = parsed.program as unknown as AstNode;
+  const ctx: CompileContext = {
+    code,
+    file: id,
+    profile: options.profile,
+    layout: options.layout,
+    arity: options.arity,
+    diagnostics: [],
+    imports: new Map(),
+    sources: [],
+    starts: lineStarts(code),
+  };
+  const magic = new MagicString(code);
+  const overwrites: Overwrite[] = [];
+  collectJsx(program.body, ctx, overwrites);
+  overwrites.sort((left, right) => left.start - right.start);
+  for (const overwrite of overwrites)
+    magic.overwrite(overwrite.start, overwrite.end, overwrite.text);
+  applyImports(magic, program, ctx);
+  const diagnostics = ctx.diagnostics
+    .slice()
+    .sort((left, right) => left.offset - right.offset)
+    .map((diagnostic) => ({
+      rule: diagnostic.rule,
+      file: ctx.file,
+      ...positionAt(ctx.starts, diagnostic.offset),
+      message: diagnostic.message,
+    }));
+  const seen = new Set<number>();
+  const sources = ctx.sources
+    .slice()
+    .sort((left, right) => left.start - right.start)
+    .filter((source) => !seen.has(source.start) && seen.add(source.start));
+  return {
+    code: magic.toString(),
+    map: magic.generateMap({ source: id, hires: "boundary", includeContent: true }),
+    diagnostics,
+    sources,
+  };
+}

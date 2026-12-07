@@ -33,10 +33,10 @@ function checkObservabilityProfile(
   outputs: readonly CandidateOutput[],
   main: CandidateOutput,
 ): void {
+  const componentRenderMarker = "component.render";
   const observabilityMarkers = [
     "wall-clock-epoch-ms",
     "view.update",
-    "component.render",
     "store.action",
     "invalidation.request",
     "storage.read",
@@ -45,13 +45,17 @@ function checkObservabilityProfile(
   ];
   if (profile === "production") {
     for (const output of outputs)
-      for (const marker of observabilityMarkers)
+      for (const marker of [componentRenderMarker, ...observabilityMarkers])
         assert.equal(
           output.content.includes(marker),
           false,
           `production output ${output.output} contains ${marker}`,
         );
   } else {
+    assert.ok(
+      outputs.some((output) => output.content.includes(componentRenderMarker)),
+      `${profile} outputs are missing ${componentRenderMarker}`,
+    );
     for (const marker of observabilityMarkers)
       assert.ok(
         outputs.some((output) => output.content.includes(marker)),
@@ -62,10 +66,21 @@ function checkObservabilityProfile(
       /observeInvalidationRequest\("src\/.+?#L\d+:C\d+",/,
       `${profile} output is missing compiled Context.notify callsites`,
     );
-    assert.ok(
-      main.content.includes("src/ui/pages/workspace-settings/project-folder-review-view.tsx"),
-      `${profile} output is missing JSX source locations`,
+    assert.match(
+      main.content,
+      /observeComponentRender\("src\/[^"\n]+\.tsx#L\d+:C\d+",/,
+      `${profile} output is missing compiled JSX sourceIds`,
     );
+    assert.ok(
+      main.content.includes("// src/ui/pages/workspace-settings/project-folder-review-view.tsx"),
+      `${profile} output is missing the migrated project-folder view`,
+    );
+    if (profile === "debug")
+      assert.match(
+        main.content,
+        /observeNativeBuilder\([^;]*"src\/ui\/pages\/workspace-settings\/project-folder-review-view\.tsx#L\d+:C\d+"/,
+        "debug output is missing compiled JSX sourceIds",
+      );
   }
 }
 
@@ -97,16 +112,21 @@ function checkInspectorProfile(profile: BuildProfile, outputs: readonly Candidat
 function checkDebugComponentTree(main: CandidateOutput): void {
   assert.match(
     main.content,
-    /\.pt\(7\), "child"\)\.child\((?:observeNativeBuilderMethod\()*observeNativeBuilder\(h_flex\(\), "h_flex", "src\/ui\/overlays\/agent-launch-options\/hover-card-popup\.ts#L\d+:C\d+"(?:, "(?:[^"\\]|\\.)*")?\)/,
+    /\.pt\(7\), "child"\)\.child\((?:observeNativeBuilderMethod\()*observeNativeBuilder\(h_flex(?:\$\d+)?\(\), "h_flex", "src\/ui\/overlays\/agent-launch-options\/hover-card-popup\.ts#L\d+:C\d+"(?:, "(?:[^"\\]|\\.)*")?\)/,
     "debug output does not observe builder attachments after styling methods",
   );
-  assert.match(
-    main.content,
-    /, "children"\)\.children\(nativeChildren\(props\.children\)\)/,
-    "debug output does not observe native JSX tag children attachments",
+  assert.ok(
+    main.content.includes(
+      'observeNativeBuilder(div(), "div", "src/ui/pages/workspace-settings/project-folder-review-view.tsx#L',
+    ),
+    "debug output does not observe compiled JSX builders",
+  );
+  assert.ok(
+    main.content.includes(', "child").child("No Git repositories found'),
+    "debug output does not observe compiled JSX child attachments",
   );
   const root =
-    /observeNativeBuilderId\(observeNativeBuilder\(v_flex\(\), "v_flex", "src\/ui\/pages\/workspace-settings\/project-folder-review-view\.tsx#L\d+:C\d+"(?:, "(?:[^"\\]|\\.)*")?\)\)\.id\(WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_ID\)\.role\("dialog"\)\.accessibility_label\("Import repositories from folder"\)\.track_focus\(focusHandle\)\.size_full\(\)[\s\S]*?\.on_key_down\(/.exec(
+    /observeNativeBuilderId\(observeNativeBuilder\(v_flex(?:\$\d+)?\(\), "v_flex", "src\/ui\/pages\/workspace-settings\/project-folder-review-view\.tsx#L\d+:C\d+"(?:, "(?:[^"\\]|\\.)*")?\)\)\.id\(WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_ID\)\.role\("dialog"\)\.accessibility_label\("Import repositories from folder"\)\.track_focus\(focusHandle\)\.size_full\(\)[\s\S]*?\.on_key_down\(/.exec(
       main.content,
     );
   assert.ok(

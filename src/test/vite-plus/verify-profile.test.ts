@@ -16,9 +16,9 @@ const entry: BuildEntry = {
 };
 
 const observabilityMarkers = [
+  "component.render",
   "wall-clock-epoch-ms",
   "view.update",
-  "component.render",
   "store.action",
   "invalidation.request",
   "storage.read",
@@ -39,12 +39,14 @@ function bundleFor(profile: BuildProfile): string {
   return [
     ...observabilityMarkers,
     'observeInvalidationRequest("src/ui/main.ts#L1:C1",',
-    "src/ui/pages/workspace-settings/project-folder-review-view.tsx",
+    'observeComponentRender("src/ui/pages/workspace-settings/project-folder-review-view.tsx#L1:C1",',
+    "// src/ui/pages/workspace-settings/project-folder-review-view.tsx",
     ...(profile === "debug"
       ? [
           ...inspectorMarkers,
           'observeNativeBuilderMethod(observeNativeBuilder(div(), "div", "src/ui/overlays/agent-launch-options/hover-card-popup.ts#L48:C10").relative().mt(4).pt(7), "child").child(observeNativeBuilderMethod(observeNativeBuilder(h_flex(), "h_flex", "src/ui/overlays/agent-launch-options/hover-card-popup.ts#L53:C7").min_h(30), "child").child(label));',
-          'return observeNativeBuilderMethod(element, "children").children(nativeChildren(props.children));',
+          'const paragraph = observeNativeBuilder(div(), "div", "src/ui/pages/workspace-settings/project-folder-review-view.tsx#L93:C9");',
+          'observeNativeBuilderMethod(paragraph, "child").child("No Git repositories found");',
           'observeNativeBuilderMethod(observeNativeBuilderMethod(observeNativeBuilderId(observeNativeBuilder(v_flex(), "v_flex", "src/ui/pages/workspace-settings/project-folder-review-view.tsx#L215:C10")).id(WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_ID).role("dialog").accessibility_label("Import repositories from folder").track_focus(focusHandle).size_full().on_key_down(handler), "child").child(repositoryList({ review })).when(review.truncated, appendNotice), "child").child(reviewActions({ review }));',
           "}",
           'const laterModule = observeNativeBuilderMethod(panel, "child").child(reviewActions({ review }));',
@@ -100,6 +102,20 @@ test.concurrent.for([
 
 test.concurrent.for([
   [
+    "a profiling artifact without compiled JSX source IDs",
+    (bundle: string) =>
+      bundle.replace(
+        'observeComponentRender("src/ui/pages/workspace-settings/project-folder-review-view.tsx#L1:C1",',
+        "observeComponentRender(sourceId,",
+      ),
+    /compiled JSX sourceIds/,
+  ],
+  [
+    "a profiling artifact without component render telemetry",
+    (bundle: string) => bundle.replace("component.render", "component.draw"),
+    /component\.render/,
+  ],
+  [
     "a root without child attachments",
     (bundle: string) =>
       bundle
@@ -119,10 +135,18 @@ test.concurrent.for([
     /after styling methods/,
   ],
   [
-    "an unobserved native JSX tag children attachment",
+    "an unobserved compiled JSX child attachment",
+    (bundle: string) => bundle.replace("No Git repositories found", "No repositories found"),
+    /compiled JSX child attachments/,
+  ],
+  [
+    "an unobserved compiled JSX builder",
     (bundle: string) =>
-      bundle.replace(', "children").children(nativeChildren', ".children(nativeChildren"),
-    /native JSX tag children/,
+      bundle.replace(
+        'observeNativeBuilder(div(), "div", "src/ui/pages/workspace-settings/project-folder-review-view.tsx#L93:C9")',
+        "observeNativeBuilder(div(), sourceId)",
+      ),
+    /observe compiled JSX builders/,
   ],
   [
     "an unobserved reviewActions attachment",

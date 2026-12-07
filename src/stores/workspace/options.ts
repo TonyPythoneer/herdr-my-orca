@@ -15,8 +15,6 @@ import {
   readUserProjects,
   registerUserProjects,
 } from "@/stores/workspace/project-catalog";
-import { BUILD_PROFILE } from "@/observability/profile";
-import { observeStoreAction } from "@/observability/recorder";
 
 export type Options = {
   groupBy: string;
@@ -74,15 +72,10 @@ export function readOptions(): Options {
 }
 
 export function writeOptions(patch: Partial<Options>): Options {
-  const write = () => {
-    const next = { ...readOptions(), ...patch };
-    localStorage.setItem(OPTIONS_KEY, JSON.stringify(next));
-    setShared(OPTIONS_KEY, next);
-    return next;
-  };
-  return BUILD_PROFILE === "production"
-    ? write()
-    : observeStoreAction("src/stores/workspace/options.ts#writeOptions", write);
+  const next = { ...readOptions(), ...patch };
+  localStorage.setItem(OPTIONS_KEY, JSON.stringify(next));
+  setShared(OPTIONS_KEY, next);
+  return next;
 }
 
 export function migrateLegacyProjectsShared(): void {

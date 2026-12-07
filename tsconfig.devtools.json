@@ -1,11 +1,4 @@
 {
   "extends": "./tsconfig.json",
-  "compilerOptions": {
-    "jsx": "react-jsxdev",
-    "paths": {
-      "@/*": ["./src/*"],
-      "orca-native/jsx-runtime": ["./src/ui/runtime/jsx-runtime.ts"],
-      "orca-native/jsx-dev-runtime": ["./src/ui/runtime/jsx-dev-runtime.ts"]
-    }
-  }
+  "compilerOptions": { "jsx": "react-jsxdev" }
 }
