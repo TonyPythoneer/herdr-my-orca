@@ -80,6 +80,7 @@ export const Textarea = { new: (state: TextInputState): Builder => builder("Text
 export const Input = { new: (state: TextInputState): Builder => builder("Input", state) };
 export const Scrollbar = { vertical: (id: string): Builder => builder("Scrollbar.vertical", id) };
 export const Button = { new: (id: string): Builder => element("Button").id(id) as Builder };
+export const Link = { new: (id: string): Builder => builder("Link", id) };
 export const HoverCard = { new: (id: string): Builder => builder("HoverCard", id) };
 export const Popup = {
   new: (id: string, trigger: unknown): Builder => builder("Popup", id, trigger),

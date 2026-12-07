@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
 import type { Context } from "@/test/stubs/gpui-kit";
 import { TextareaState } from "@/test/stubs/gpui-base";
+import { isHandler } from "@/test/support/recording";
 import { AGENT } from "@/config/definitions/agent-catalog";
 import Tasks, {
   describeTrigger,
@@ -240,8 +241,6 @@ function calls(node: unknown): Call[] {
 }
 
 type Handler = (event: unknown, cx: unknown) => void;
-const isHandler = (value: unknown): value is Handler => typeof value === "function";
-
 function clickHandler(node: unknown, id: string): Handler | null {
   if (!node || typeof node !== "object") return null;
   if (Array.isArray(node)) {

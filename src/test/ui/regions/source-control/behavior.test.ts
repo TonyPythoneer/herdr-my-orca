@@ -22,7 +22,7 @@ import {
   theme,
   type HandlerRecord,
   type Rec,
-} from "@/test/ui/regions/source-control/recording";
+} from "@/test/support/recording";
 
 function recFrom(value: unknown): Rec {
   const rec = recOf(value);
@@ -588,14 +588,12 @@ const renderScenarios = [
   ["menu-no-root", { isCommitMenuOpen: true, root: null, files: [] }, undefined],
 ] as const;
 
-for (const [name, patch, options] of renderScenarios) {
-  test(`source control renders: ${name}`, async () => {
-    const env = await ready(options, patch);
-    const render = plain(recFrom(env.view.renderBody(env.cx)));
-    assert.ok(render);
-    assert.deepEqual(duplicateRecordedIds(render), [], `duplicate ids in render ${name}`);
-  });
-}
+test.each(renderScenarios)("source control renders: %s", async (name, patch, options) => {
+  const env = await ready(options, patch);
+  const render = plain(recFrom(env.view.renderBody(env.cx)));
+  assert.ok(render);
+  assert.deepEqual(duplicateRecordedIds(render), [], `duplicate ids in render ${name}`);
+});
 
 const entryRenders: [string, Entry, string | null][] = [
   ["changes", FILES[0], "/repo"],
@@ -608,21 +606,19 @@ const entryRenders: [string, Entry, string | null][] = [
   ["no-root", FILES[0], null],
 ];
 
-for (const [label, entry, root] of entryRenders) {
-  test(`source control entry menu renders: ${label}`, async () => {
-    const env = await ready({
-      props: {
-        tab: "entry-menu",
-        entry,
-        target: { root, on: "host", context: "c" },
-        overlay: "ov",
-      },
-    });
-    const render = plain(recFrom(env.view.renderBody(env.cx)));
-    assert.ok(render);
-    assert.deepEqual(duplicateRecordedIds(render), [], `duplicate ids in entry-menu-${label}`);
+test.each(entryRenders)("source control entry menu renders: %s", async (label, entry, root) => {
+  const env = await ready({
+    props: {
+      tab: "entry-menu",
+      entry,
+      target: { root, on: "host", context: "c" },
+      overlay: "ov",
+    },
   });
-}
+  const render = plain(recFrom(env.view.renderBody(env.cx)));
+  assert.ok(render);
+  assert.deepEqual(duplicateRecordedIds(render), [], `duplicate ids in entry-menu-${label}`);
+});
 
 test("source control entry menu empty renders", async () => {
   const env = await ready({ props: { tab: "entry-menu" } });
@@ -655,13 +651,14 @@ const primaryPatches: Record<string, Record<string, unknown> | undefined> = {
   none: { files: [] },
 };
 
-for (const [name, patch] of Object.entries(primaryPatches)) {
-  test(`source control primaryAction: ${name}`, async () => {
+test.each(Object.entries(primaryPatches))(
+  "source control primaryAction: %s",
+  async (_name, patch) => {
     const env = await ready(undefined, patch);
     const action = plain(env.view.primaryAction());
     assert.ok(action);
-  });
-}
+  },
+);
 
 const handlerScenarios = [
   ["panel", {}, {}],
@@ -696,13 +693,11 @@ const handlerScenarios = [
   ],
 ] as const;
 
-for (const [label, options, patch] of handlerScenarios) {
-  test(`source control handlers: ${label}`, async () => {
-    const results = await explore(label, options, patch);
-    assert.ok(typeof results === "object");
-    assert.ok(Object.keys(results).length > 0);
-  });
-}
+test.each(handlerScenarios)("source control handlers: %s", async (label, options, patch) => {
+  const results = await explore(label, options, patch);
+  assert.ok(typeof results === "object");
+  assert.ok(Object.keys(results).length > 0);
+});
 
 const entryHandlers: [string, Entry][] = [
   ["changes", FILES[0]],
@@ -711,29 +706,27 @@ const entryHandlers: [string, Entry][] = [
   ["deleted", FILES[2]],
 ];
 
-for (const [label, entry] of entryHandlers) {
-  test(`source control entry handlers: ${label}`, async () => {
-    const results = await explore(
-      `entry-${label}`,
-      {
-        props: {
-          tab: "entry-menu",
-          entry,
-          target: {
-            root: "/repo",
-            on: "host",
-            context: JSON.stringify({ cwd: "/repo", on: "host", space: "s" }),
-          },
-          overlay: "ov",
+test.each(entryHandlers)("source control entry handlers: %s", async (label, entry) => {
+  const results = await explore(
+    `entry-${label}`,
+    {
+      props: {
+        tab: "entry-menu",
+        entry,
+        target: {
+          root: "/repo",
+          on: "host",
+          context: JSON.stringify({ cwd: "/repo", on: "host", space: "s" }),
         },
-        withMain: true,
+        overlay: "ov",
       },
-      {},
-    );
-    assert.ok(typeof results === "object");
-    assert.ok(Object.keys(results).length > 0);
-  });
-}
+      withMain: true,
+    },
+    {},
+  );
+  assert.ok(typeof results === "object");
+  assert.ok(Object.keys(results).length > 0);
+});
 
 test("source control entry handlers: mismatch", async () => {
   const results = await explore(
@@ -773,32 +766,21 @@ const guarded: Record<string, Record<string, unknown>> = {
 };
 
 const stagedFiles = FILES.filter((f) => f.section === "staged");
-const guardedEntries = Object.entries(guarded);
-const guardedScenarios = [["ok", { message: "m", files: stagedFiles }]];
-for (const entry of guardedEntries) {
-  guardedScenarios.push(entry);
-}
-for (const method of guardedMethods) {
-  let i = 0;
-  while (i < guardedScenarios.length) {
-    const scenario = guardedScenarios[i];
-    const g = scenario[0];
-    const patch = scenario[1];
-    test("source control flow: " + method + "-" + g, async () => {
-      const env = await ready(undefined, patch);
-      let thrown: string | null = null;
-      try {
-        await env.view[method](env.cx);
-        await settle();
-      } catch (e) {
-        thrown = String(e);
-      }
-      // Should handle guarded state appropriately
-      assertFlow(method + "-" + g, env, thrown);
-    });
-    i++;
+const guardedScenarios = [["ok", { message: "m", files: stagedFiles }], ...Object.entries(guarded)];
+const flowScenarios = guardedMethods.flatMap((method) =>
+  guardedScenarios.map(([name, patch]) => [method, name, patch] as const),
+);
+test.each(flowScenarios)("source control flow: %s-%s", async (method, name, patch) => {
+  const env = await ready(undefined, patch);
+  let thrown: string | null = null;
+  try {
+    await env.view[method](env.cx);
+    await settle();
+  } catch (e) {
+    thrown = String(e);
   }
-}
+  assertFlow(`${method}-${name}`, env, thrown);
+});
 
 test("source control flow: runPrimary-stage", async () => {
   const env = await ready(undefined, { files: FILES.filter((f) => f.section === "changes") });
@@ -1103,71 +1085,69 @@ const discardPatches: [string, Record<string, unknown>][] = [
   ["mismatch", { context: "x" }],
 ];
 
-for (const [name, patch] of discardPatches) {
-  test(`source control flow: prepare-discard-${name}`, async () => {
-    const env = await ready(undefined, patch);
-    let thrown: string | null = null;
-    try {
-      await env.view.prepareDiscard(env.view.operationTarget(), ["a"], env.cx, (s) =>
-        env.log.exec.push(["open", plain(s)]),
-      );
-      await settle();
-    } catch (e) {
-      thrown = String(e);
-    }
-    assertFlow(`prepare-discard-${name}`, env, thrown);
-  });
+test.each(discardPatches)("source control flow: prepare-discard-%s", async (name, patch) => {
+  const env = await ready(undefined, patch);
+  let thrown: string | null = null;
+  try {
+    await env.view.prepareDiscard(env.view.operationTarget(), ["a"], env.cx, (s) =>
+      env.log.exec.push(["open", plain(s)]),
+    );
+    await settle();
+  } catch (e) {
+    thrown = String(e);
+  }
+  assertFlow(`prepare-discard-${name}`, env, thrown);
+});
 
-  test(`source control flow: verify-discard-${name}`, async () => {
-    const env = await ready(undefined, patch);
-    let thrown: string | null = null;
-    try {
-      await env.view.verifyDiscard(env.view.operationTarget(), ["a"], "{}", env.cx, () =>
-        env.log.exec.push(["perform"]),
-      );
-      await settle();
-    } catch (e) {
-      thrown = String(e);
-    }
-    assertFlow(`verify-discard-${name}`, env, thrown);
-  });
+test.each(discardPatches)("source control flow: verify-discard-%s", async (name, patch) => {
+  const env = await ready(undefined, patch);
+  let thrown: string | null = null;
+  try {
+    await env.view.verifyDiscard(env.view.operationTarget(), ["a"], "{}", env.cx, () =>
+      env.log.exec.push(["perform"]),
+    );
+    await settle();
+  } catch (e) {
+    thrown = String(e);
+  }
+  assertFlow(`verify-discard-${name}`, env, thrown);
+});
 
-  test(`source control flow: discard-paths-${name}`, async () => {
-    const env = await ready(undefined, patch);
-    let thrown: string | null = null;
-    try {
-      await env.view.discardPaths(["src/a.js", "new.txt"], "staged", env.cx);
-      await settle();
-    } catch (e) {
-      thrown = String(e);
-    }
-    assertFlow(`discard-paths-${name}`, env, thrown);
-  });
+test.each(discardPatches)("source control flow: discard-paths-%s", async (name, patch) => {
+  const env = await ready(undefined, patch);
+  let thrown: string | null = null;
+  try {
+    await env.view.discardPaths(["src/a.js", "new.txt"], "staged", env.cx);
+    await settle();
+  } catch (e) {
+    thrown = String(e);
+  }
+  assertFlow(`discard-paths-${name}`, env, thrown);
+});
 
-  test(`source control flow: resolve-${name}`, async () => {
-    const env = await ready(undefined, patch);
-    let thrown: string | null = null;
-    try {
-      await env.view.resolveConflict(FILES[7], "mark_resolved", env.cx);
-      await settle();
-    } catch (e) {
-      thrown = String(e);
-    }
-    assertFlow(`resolve-${name}`, env, thrown);
-  });
+test.each(discardPatches)("source control flow: resolve-%s", async (name, patch) => {
+  const env = await ready(undefined, patch);
+  let thrown: string | null = null;
+  try {
+    await env.view.resolveConflict(FILES[7], "mark_resolved", env.cx);
+    await settle();
+  } catch (e) {
+    thrown = String(e);
+  }
+  assertFlow(`resolve-${name}`, env, thrown);
+});
 
-  test(`source control flow: confirm-discard-all-${name}`, async () => {
-    const env = await ready(undefined, patch);
-    let thrown: string | null = null;
-    try {
-      await env.view.confirmDiscardAll("changes", ["a", "b"], env.cx);
-      await settle();
-    } catch (e) {
-      thrown = String(e);
-    }
-    assertFlow(`confirm-discard-all-${name}`, env, thrown);
-  });
-}
+test.each(discardPatches)("source control flow: confirm-discard-all-%s", async (name, patch) => {
+  const env = await ready(undefined, patch);
+  let thrown: string | null = null;
+  try {
+    await env.view.confirmDiscardAll("changes", ["a", "b"], env.cx);
+    await settle();
+  } catch (e) {
+    thrown = String(e);
+  }
+  assertFlow(`confirm-discard-all-${name}`, env, thrown);
+});
 
 test("source control flow: discard-paths-clean", async () => {
   const env = await ready({ script: { "clean -f": { code: 1, stderr: "no", stdout: "" } } });
@@ -1287,19 +1267,17 @@ const diffCases: [string, EntryLike, string | null, Record<string, unknown>][] =
   ["noroot", FILES[0], null, { root: null }],
 ];
 
-for (const [name, f, root, extra] of diffCases) {
-  test(`source control flow: open-diff-${name}`, async () => {
-    const env = await ready(undefined, extra);
-    let thrown: string | null = null;
-    try {
-      await env.view.openDiff(f, root ?? undefined, "host");
-      await settle();
-    } catch (e) {
-      thrown = String(e);
-    }
-    assertFlow(`open-diff-${name}`, env, thrown);
-  });
-}
+test.each(diffCases)("source control flow: open-diff-%s", async (name, f, root, extra) => {
+  const env = await ready(undefined, extra);
+  let thrown: string | null = null;
+  try {
+    await env.view.openDiff(f, root ?? undefined, "host");
+    await settle();
+  } catch (e) {
+    thrown = String(e);
+  }
+  assertFlow(`open-diff-${name}`, env, thrown);
+});
 
 test("source control flow: open-diff-default-args", async () => {
   const env = await ready();
@@ -1359,19 +1337,17 @@ const refreshScenarios = [
   ["new-context", undefined, { context: "other", message: "m" }],
 ] as const;
 
-for (const [name, options, patch] of refreshScenarios) {
-  test(`source control flow: refresh-${name}`, async () => {
-    const env = await ready(options, patch);
-    let thrown: string | null = null;
-    try {
-      await env.view.refresh(env.cx);
-      await settle();
-    } catch (e) {
-      thrown = String(e);
-    }
-    assertFlow(`refresh-${name}`, env, thrown);
-  });
-}
+test.each(refreshScenarios)("source control flow: refresh-%s", async (name, options, patch) => {
+  const env = await ready(options, patch);
+  let thrown: string | null = null;
+  try {
+    await env.view.refresh(env.cx);
+    await settle();
+  } catch (e) {
+    thrown = String(e);
+  }
+  assertFlow(`refresh-${name}`, env, thrown);
+});
 
 test("source control flow: watch-twice", async () => {
   const env = await ready();

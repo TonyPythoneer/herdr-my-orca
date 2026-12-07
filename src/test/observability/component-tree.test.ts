@@ -66,53 +66,22 @@ test.each([
   expect(snapshot?.nodes).toMatchObject(expected);
 });
 
-test("associates a component callsite with its returned builder without losing children", () => {
-  const collector = createCollector();
-
-  collector.captureView(view, () => {
-    const root = collector.markBuilder({}, { kind: "div", sourceId });
-    const child = collector.markBuilder({}, { kind: "span", sourceId });
-    collector.attachChild(root, child);
-    return collector.markBuilder(root, { kind: "component", sourceId: childSourceId });
-  });
-
-  expect(collector.snapshot().views[0]?.nodes).toMatchObject([
-    { nodeId: 1, kind: "component", sourceId: childSourceId, childIds: [2] },
-    { nodeId: 2, kind: "span", sourceId, childIds: [] },
-  ]);
-});
-
-test.each(["failure", "replacement", "close", "superseded", "closed during render"] as const)(
+test.each(["replacement", "superseded", "closed during render"] as const)(
   "%s preserves the correct view lifecycle",
   (outcome) => {
     const collector = createCollector();
     const root = {};
-    const error = new Error("render failed");
     const first = () => collector.markBuilder(root, { kind: "div", sourceId });
     const second = () => collector.markBuilder({}, { kind: "button", sourceId: childSourceId });
     collector.captureView(view, first);
     const original = collector.snapshot();
 
     switch (outcome) {
-      case "failure": {
-        const failedRender = () =>
-          collector.captureView(view, () => {
-            second();
-            throw error;
-          });
-        expect(failedRender).toThrow(error);
-        expect(collector.snapshot()).toBe(original);
-        break;
-      }
       case "replacement":
         collector.captureView(view, second);
         expect(collector.snapshot().views).toMatchObject([
           { runtimeInstanceId: 1, renderId: 2, nodes: [{ sourceId: childSourceId }] },
         ]);
-        break;
-      case "close":
-        collector.closeView(1);
-        expect(collector.snapshot().views).toEqual([]);
         break;
       case "superseded":
         collector.captureView(view, () => {

@@ -64,7 +64,9 @@ describe("selection primitives", () => {
     expect(callsNamed(item, "id")[0]?.[1]).toEqual(["provider--codex"]);
     expect(callsNamed(item, "mx")[0]?.[1]).toEqual([4]);
     expect(callsNamed(item, "cursor_pointer")).toHaveLength(1);
-    expect(typeof hover).toBe("function");
+    const styled = div();
+    fireHandler(hover, styled, undefined);
+    expect(callsNamed(styled, "bg")).toEqual([["bg", [theme.hover]]]);
   });
 
   it("renders short lists without a scroll viewport and fixed lists with the requested id", () => {

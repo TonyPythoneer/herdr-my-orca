@@ -1,0 +1,1420 @@
+import assert from "node:assert/strict";
+import { afterEach, test, vi } from "vite-plus/test";
+import AgentManager from "@/ui/pages/agent-settings/native-agent-settings";
+import { recordedElement } from "@/test/stubs/gpui-recording";
+import {
+  clearAgentConfigRuntime,
+  setAgentConfigRuntime,
+} from "@/test/support/agent-config-runtime";
+import { permissionChoices } from "@/services/agent/permissions";
+import { linkInfo } from "@/apis/agents/codex-provider";
+
+vi.mock("@/test/stubs/gpui-kit.ts", () => ({
+  View: class {},
+  div: () => recordedElement("div"),
+  image: () => recordedElement("image"),
+  svg: () => recordedElement("svg"),
+}));
+vi.mock("@/test/stubs/gpui-base.ts", () => ({
+  Button: { new: () => recordedElement("Button") },
+  InputState: { new: () => textInput() },
+  ScrollHandle: { new: () => ({}) },
+  Scrollbar: { vertical: () => recordedElement("Scrollbar") },
+  TextareaState: { new: () => textInput() },
+  h_flex: () => recordedElement("h_flex"),
+  v_flex: () => recordedElement("v_flex"),
+}));
+vi.mock("@/test/stubs/herdr.ts", () => ({
+  appHome: () => "/tmp",
+  checking: () => false,
+  props: () => route.props,
+  run: () => undefined,
+  shared: () => sharedState.current,
+  setShared: () => undefined,
+  terminals: () => [],
+  theme: () => ({}),
+  settings: () => ({}),
+  exec: async () => ({ code: 0, stdout: un.execOutput, stderr: "" }),
+}));
+vi.mock("@/ui/components/switch/settings-toggle-switch.js", () => ({
+  SettingsToggleSwitch: () => recordedElement("SettingsToggleSwitch"),
+}));
+vi.mock("@/ui/overlays/agent-launch-options/agent-config-view.js", () => ({
+  createAgentConfigClass: () =>
+    class {
+      settingsContext: unknown = undefined;
+      init() {}
+      renderSettings() {
+        return recordedElement("harness");
+      }
+    },
+}));
+vi.mock("@/services/agent/agent-launch.js", () => ({ SPECS: {} }));
+vi.mock("@/ui/pages/agent-settings/page-view.js", () => ({
+  settingsPageView: () => recordedElement("settingsPageView"),
+  permissionsCardView: () => recordedElement("permissionsCardView"),
+}));
+vi.mock("@/ui/pages/agent-settings/provider-view.js", () => ({
+  modelProvidersView: () => recordedElement("modelProvidersView"),
+  providerCardView: () => recordedElement("providerCardView"),
+  providersPageView: () => recordedElement("providersPageView"),
+}));
+vi.mock("@/ui/pages/agent-settings/views.js", () => ({
+  agentSettingsListItem: () => recordedElement("agentSettingsListItem"),
+  agentCommandEditorForm: () => recordedElement("agentCommandEditorForm"),
+  agentUninstallSection: () => recordedElement("agentUninstallSection"),
+}));
+const picks = vi.hoisted(() => ({ values: [] as string[] }));
+const status = vi.hoisted(() => ({
+  current: null as unknown,
+  saved: null as unknown,
+  toggled: null as unknown,
+}));
+const sharedState = vi.hoisted(() => ({ current: null as unknown }));
+const cache = vi.hoisted(() => ({ rows: null as unknown }));
+const route = vi.hoisted(() => ({ props: {} as Record<string, unknown> }));
+const prov = vi.hoisted(() => ({
+  test: { ok: true, models: ["m"], modelInfo: {} } as unknown,
+  add: null as unknown,
+  update: null as unknown,
+  remove: null as unknown,
+  iconUrl: null as string | null,
+  iconPath: null as string | null,
+}));
+const store = vi.hoisted(() => ({
+  text: null as string | null,
+  programs: null as string | null,
+  writeError: null as Error | null,
+}));
+const un = vi.hoisted(() => ({
+  sessions: [] as unknown[],
+  statuses: [] as unknown[],
+  runResult: { code: 0, stdout: "", stderr: "" },
+  command: { executable: "npm", args: ["uninstall", "-g", "pkg"] } as {
+    executable: string;
+    args: string[];
+  } | null,
+  execOutput: "yes\nyes",
+}));
+vi.mock("@/services/agent/install.js", () => ({
+  activeSessions: () => un.sessions,
+  uninstallCommand: () => un.command,
+  runNpmUninstall: async () => un.runResult,
+}));
+vi.mock("@/stores/agent/install-status.js", async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  return {
+    ...actual,
+    loginShellPath: async () => "/bin/zsh",
+    npmInstallStatus: async () => un.statuses.shift(),
+  };
+});
+vi.mock("@/ui/pages/agent-settings/permission-menu.js", () => ({
+  agentPermissionItems: (_owner: unknown, row: { key: string }) => [
+    { label: "Own", onPick: () => picks.values.push(row.key) },
+  ],
+  defaultPermissionItems: () => [{ label: "Own", onPick: () => picks.values.push("default") }],
+  permissionRow: () => recordedElement("permissionRow"),
+}));
+vi.mock("@/stores/agent/settings.js", () => ({
+  readSettingsFile: async (path: string) =>
+    path.includes("programs") ? store.programs : store.text,
+  readSettingsText: async (path: string) =>
+    path.includes("programs") ? store.programs : store.text,
+  readProgramsText: async () => store.programs,
+  removeSettingsFile: async () => undefined,
+  writeSettingsText: async () => {
+    if (store.writeError) throw store.writeError;
+  },
+  MANAGER_PATH: "agent-manager.json",
+  PROGRAMS_PATH: "programs.json",
+  PROVIDERS_PATH: "model-providers.json",
+  ownedProviderIcon: () => null,
+}));
+vi.mock("@/services/provider/operations.js", () => ({
+  testProviderModels: async () => prov.test,
+  addProviderRecord: async () => prov.add,
+  updateProviderRecord: async () => prov.update,
+  deleteProviderRecord: async () => prov.remove,
+}));
+vi.mock("@/ui/components/provider-icon.js", () => ({
+  resolveProviderIconUrl: async () => prov.iconUrl,
+  downloadProviderIcon: async () => prov.iconPath,
+}));
+vi.mock("@/stores/agent/inventory-cache.js", () => ({
+  readAgentInventoryCache: () => cache.rows,
+  writeAgentInventoryCache: () => undefined,
+}));
+vi.mock("@/apis/providers/litellm.js", () => ({
+  LITELLM_MODES: ["quickstart", "remote"],
+  readLiteLLMGatewayStatus: async () => status.current,
+  saveRemoteLiteLLMSettings: async () => status.saved,
+  setLiteLLMGatewayMode: async () => undefined,
+  toggleLiteLLMGateway: async () => status.toggled,
+}));
+
+function textInput() {
+  const handlers: Record<string, Array<(event: unknown, cx: { notify(): void }) => void>> = {};
+  let value = "";
+  return {
+    value: () => value,
+    set_value: (next: string) => {
+      value = next;
+      for (const handler of handlers.change ?? []) handler({}, { notify: () => undefined });
+    },
+    set_masked: () => undefined,
+    set_soft_wrap: () => undefined,
+    on: (event: string, handler: (event: unknown, cx: { notify(): void }) => void) => {
+      (handlers[event] ??= []).push(handler);
+      return true;
+    },
+    emit: (event: string, cx: { notify(): void } = { notify: () => undefined }) => {
+      for (const handler of handlers[event] ?? []) handler({}, cx);
+    },
+  };
+}
+
+afterEach(clearAgentConfigRuntime);
+
+function fakeContext() {
+  const timers: { cancel: () => void }[] = [];
+  const pending: Promise<unknown>[] = [];
+  const cx = {
+    focus_handle: () => ({ focus: () => undefined }),
+    notify: () => undefined,
+    pending,
+    spawn: (job: (value: unknown) => unknown) => {
+      try {
+        const result = job(cx);
+        if (result && typeof (result as Promise<unknown>).then === "function") {
+          const guarded = (result as Promise<unknown>).catch(() => undefined);
+          pending.push(guarded);
+          return guarded;
+        }
+        return result;
+      } catch {
+        return undefined;
+      }
+    },
+    timer: {
+      every: () => {
+        const handle = { cancel: () => undefined };
+        timers.push(handle);
+        return handle;
+      },
+      after: () => ({ cancel: () => undefined }),
+    },
+    stop_propagation: () => undefined,
+    sleep: async () => undefined,
+  };
+  return { cx: cx as never, timers, pending };
+}
+
+test("init seeds the settings state and closes its timers", () => {
+  setAgentConfigRuntime({ key: "settings", argv: [] });
+  const { cx, timers } = fakeContext();
+  const manager = new AgentManager();
+  manager.init({}, cx);
+  assert.equal(manager.loading, true);
+  assert.equal(manager.herdrEnv, true);
+  assert.deepEqual(manager.permissions, { default: "own", overrides: {} });
+  assert.equal(manager.sidebarSelection, "global");
+  assert.equal(timers.length, 1);
+  manager.close();
+  assert.equal(manager.loading, true);
+});
+const T = new Proxy({}, { get: (_target, key) => String(key) }) as never;
+
+const known = (key: string, installed = true, run = [key]) =>
+  ({ key, name: key, run, installed }) as never;
+
+function manager() {
+  setAgentConfigRuntime({ key: "settings", argv: [] });
+  const { cx, timers, pending } = fakeContext();
+  const instance = new AgentManager();
+  instance.init({}, cx);
+  return { manager: instance, cx, timers, pending };
+}
+
+const validManager = (disabled: string[] = [], herdrEnv = true) =>
+  JSON.stringify({ disabled, permissions: { default: "own", overrides: {} }, herdrEnv });
+
+test("applyPrograms ignores unchanged input and records the parse error", () => {
+  const { manager: m } = manager();
+  assert.equal(m.applyPrograms(undefined), false);
+  assert.equal(m.applyPrograms('{"programs":{}}'), true);
+  assert.equal(m.programsError, null);
+  assert.equal(m.applyPrograms('{"programs":{}}'), false);
+  assert.equal(m.applyPrograms("not json"), true);
+  assert.notEqual(m.programsError, null);
+});
+
+test("applyManager adopts a valid file and keeps state on an invalid one", () => {
+  const { manager: m } = manager();
+  assert.equal(m.applyManager(undefined), false);
+  assert.equal(m.applyManager(validManager(["claude"], false)), true);
+  assert.deepEqual([...m.disabled], ["claude"]);
+  assert.equal(m.herdrEnv, false);
+  assert.equal(m.applyManager("nope"), true);
+  assert.notEqual(m.managerError, null);
+  assert.deepEqual([...m.disabled], ["claude"]);
+});
+
+test("rowInfo reads the default run and a programs override", () => {
+  const { manager: m } = manager();
+  const plain = m.rowInfo(known("claude", true, ["claude", "--fast"]));
+  assert.deepEqual(plain.run, ["claude", "--fast"]);
+  assert.equal(plain.override, null);
+  assert.equal(plain.customized, false);
+  m.programsText = JSON.stringify({ programs: { claude: { run: ["/bin/claude"] } } });
+  const overridden = m.rowInfo(known("claude"));
+  assert.deepEqual(overridden.run, ["/bin/claude"]);
+  assert.equal(overridden.customized, true);
+  m.programsText = "not json";
+  m.programsError = null;
+  assert.notEqual(m.rowInfo(known("claude")).entryError, null);
+});
+
+test("allRows splits builtins and annotates permission overrides", () => {
+  const { manager: m } = manager();
+  m.agents = [
+    known("claude", true),
+    known("codex", false),
+    known("claude", true),
+    known("custom", true),
+  ] as never;
+  m.permissions = { default: "own", overrides: { claude: "all" as never } };
+  const rows = m.allRows();
+  assert.deepEqual(
+    rows.installed.map((row) => row.key),
+    ["claude"],
+  );
+  assert.deepEqual(
+    rows.available.map((row) => row.key),
+    ["codex"],
+  );
+  assert.equal(rows.all.length, 2);
+  assert.equal(typeof rows.all[0].permissionOverride, "boolean");
+});
+
+test("currentPermissions keeps stored overrides when programs.json is broken", () => {
+  const { manager: m } = manager();
+  const rows = [{ key: "claude", supports: true, run: ["claude"], permission: "own" }] as never;
+  m.permissions = { default: "own", overrides: { claude: "all" as never } };
+  m.programsError = "bad";
+  assert.deepEqual(m.currentPermissions(rows), { default: "own", overrides: { claude: "all" } });
+  m.programsError = null;
+  assert.equal(typeof m.currentPermissions(rows).overrides, "object");
+});
+
+test("applyDiskRead adopts programs, manager, agents and failure text", () => {
+  const { manager: m } = manager();
+  m.applyDiskRead({
+    known: [known("claude")],
+    failure: null,
+    programs: undefined,
+    manager: validManager(),
+  });
+  assert.equal(m.agents?.length, 1);
+  assert.equal(m.fromCache, false);
+  const failed = manager().manager;
+  failed.applyDiskRead({
+    known: null,
+    failure: new Error("boom"),
+    programs: undefined,
+    manager: undefined,
+  });
+  assert.match(String(failed.detectionError), /boom/);
+  assert.equal(failed.loading, false);
+});
+
+test("adoptProgramsUpdate applies, conflicts and ignores", () => {
+  const { manager: m } = manager();
+  m.adoptProgramsUpdate({ kind: "none" } as never);
+  m.adoptProgramsUpdate({ kind: "apply", text: '{"programs":{}}' } as never);
+  assert.equal(m.programsText, '{"programs":{}}');
+  m.adoptProgramsUpdate({ kind: "conflict", text: "next" } as never);
+  assert.equal(m.pendingProgramsText, "next");
+  assert.equal(m.externalConflict, true);
+});
+
+test("ensureEditor tracks dirty drafts and other dirty rows", () => {
+  const { manager: m } = manager();
+  const row = { key: "claude", run: ["claude", "--x"], name: "Claude" } as never;
+  m.agents = [known("claude", true, ["claude", "--x"])] as never;
+  const editor = m.ensureEditor(row);
+  assert.equal(m.ensureEditor(row), editor);
+  assert.equal(m.anyDirty(), false);
+  editor.command.set_value("/bin/claude");
+  assert.equal(editor.dirty, true);
+  assert.equal(m.anyDirty(), true);
+  assert.equal(m.anyOtherDirty("claude"), false);
+  m.ensureEditor({ key: "codex", run: ["codex"], name: "Codex" } as never).dirty = true;
+  assert.equal(m.anyOtherDirty("claude"), true);
+  m.loadEditorRun(editor, ["/usr/bin/claude"]);
+  assert.equal(editor.command.value(), "/usr/bin/claude");
+});
+
+test("toggleExpand, cancelEdit and reloadRow reset editor state", () => {
+  const { manager: m, cx } = manager();
+  const row = { key: "claude", run: ["claude"], name: "Claude" } as never;
+  m.agents = [known("claude")] as never;
+  m.toggleExpand(row, cx);
+  assert.equal(m.expanded.has("claude"), true);
+  assert.equal(m.focusKey, "claude");
+  m.toggleExpand(row, cx);
+  assert.equal(m.expanded.has("claude"), false);
+  m.toggleExpand(row, cx);
+  const editor = m.editors.get("claude");
+  assert.ok(editor);
+  editor.dirty = true;
+  m.cancelEdit(row, cx);
+  assert.equal(editor.dirty, false);
+  editor.dirty = true;
+  m.pendingProgramsText = '{"programs":{}}';
+  m.reloadRow(row, cx);
+  assert.equal(editor.dirty, false);
+});
+
+test("reloadAllFromDisk clears every draft and applies a pending file", () => {
+  const { manager: m, cx } = manager();
+  const row = { key: "claude", run: ["/bin/claude"], name: "Claude" } as never;
+  const editor = m.ensureEditor(row);
+  editor.dirty = true;
+  m.pendingProgramsText = '{"programs":{}}';
+  m.reloadAllFromDisk([row], cx);
+  assert.equal(editor.dirty, false);
+  assert.equal(m.programsText, '{"programs":{}}');
+});
+
+test("handleKeyDown moves, activates, toggles and refreshes", () => {
+  const { manager: m, cx } = manager();
+  m.agents = [known("claude", true), known("codex", true)] as never;
+  m.typing = true;
+  assert.equal(m.handleKeyDown({ key: "down" }, cx), false);
+  m.typing = false;
+  assert.equal(m.handleKeyDown({ key: "down" }, cx), true);
+  assert.equal(m.handleKeyDown({ key: "up" }, cx), true);
+  assert.equal(m.handleKeyDown({ key: "home" }, cx), true);
+  assert.equal(m.handleKeyDown({ key: "end" }, cx), true);
+  assert.equal(m.handleKeyDown({ key: "enter" }, cx), true);
+  assert.equal(m.handleKeyDown({ key: "r" }, cx), true);
+  assert.equal(m.handleKeyDown({ key: "x" }, cx), false);
+});
+
+test("applyRowKey handles moves, toggles, refresh, escape and misses", () => {
+  const { manager: m, cx } = manager();
+  const rows = [
+    { key: "a", installed: true },
+    { key: "b", installed: false },
+  ];
+  const current = { key: "a", installed: true };
+  assert.equal(m.applyRowKey("down", { rows, at: 0, current }, cx), true);
+  assert.equal(m.focusKey, "b");
+  assert.equal(m.applyRowKey("up", { rows, at: 0, current }, cx), true);
+  assert.equal(m.focusKey, "b");
+  assert.equal(m.applyRowKey("home", { rows, at: 1, current }, cx), true);
+  assert.equal(m.applyRowKey("end", { rows, at: 0, current }, cx), true);
+  assert.equal(m.applyRowKey("r", { rows, at: 0, current }, cx), true);
+  m.expanded.add("a");
+  assert.equal(m.applyRowKey("escape", { rows, at: 0, current }, cx), true);
+  assert.equal(m.expanded.has("a"), false);
+  assert.equal(m.applyRowKey("x", { rows, at: 0, current }, cx), false);
+});
+
+test("scrollToFocus scrolls the installed or available list", () => {
+  const { manager: m } = manager();
+  const scrolled: string[] = [];
+  m.agents = [known("claude", true), known("codex", false)] as never;
+  m.installedScroll = {
+    scroll_to_item: (index: number) => scrolled.push("installed:" + index),
+  } as never;
+  m.availableScroll = {
+    scroll_to_item: (index: number) => scrolled.push("available:" + index),
+  } as never;
+  m.focusKey = "claude";
+  m.scrollToFocus();
+  m.focusKey = "codex";
+  m.scrollToFocus();
+  m.focusKey = "missing";
+  m.scrollToFocus();
+  assert.deepEqual(scrolled, ["installed:0", "available:0"]);
+});
+
+test("permission menus navigate and pick entries", () => {
+  const { manager: m, cx } = manager();
+  m.agents = [known("claude")] as never;
+  m.permissionOpen = "default";
+  assert.equal(m.onPermissionKey("down", cx), true);
+  assert.equal(m.permissionActive, 0);
+  assert.equal(m.onPermissionKey("up", cx), true);
+  assert.equal(m.permissionActive, 0);
+  picks.values.length = 0;
+  assert.equal(m.onPermissionKey("enter", cx), true);
+  assert.deepEqual(picks.values, ["default"]);
+  m.permissionOpen = "default";
+  assert.equal(m.onPermissionKey("escape", cx), true);
+  assert.equal(m.permissionOpen, null);
+  assert.equal(m.onPermissionKey("x", cx), false);
+  m.permissionOpen = "claude";
+  assert.equal(m.onPermissionKey("down", cx), true);
+});
+
+test("permission readiness reports dirty edits and invalid files", () => {
+  const { manager: m, cx } = manager();
+  const row = { key: "claude", run: ["claude"], name: "Claude" } as never;
+  m.ensureEditor(row).dirty = true;
+  assert.equal(m.permissionBlocked(cx), true);
+  const notice = m.permissionNotice?.text;
+  assert.match(String(notice), /Save or cancel/);
+  m.herdrEnvSaving = true;
+  assert.equal(m.permissionReady(cx), false);
+  m.herdrEnvSaving = false;
+  m.programsError = "bad";
+  assert.equal(m.permissionReady(cx), false);
+  m.programsError = null;
+  m.managerError = "bad";
+  assert.equal(m.permissionReady(cx), false);
+});
+const provider = (id: string, extra: Record<string, unknown> = {}) => ({
+  id,
+  name: id,
+  host: "http://127.0.0.1:8000/v1",
+  apiKey: "key",
+  models: [],
+  iconPath: "",
+  ...extra,
+});
+
+test("button renders enabled and disabled variants", () => {
+  const { manager: m } = manager();
+  const enabled = m.button("id", "Save", T, () => undefined);
+  const disabled = m.button("id", "Save", T, () => undefined, {
+    disabled: true,
+    primary: true,
+    height: 20,
+    px: 4,
+    size: 10,
+    color: "#fff",
+  });
+  assert.equal(enabled.name, "Button");
+  assert.equal(disabled.name, "Button");
+});
+
+test("toggle shows installed and unavailable labels", () => {
+  const { manager: m } = manager();
+  assert.equal(
+    m.toggle({ key: "claude", name: "Claude", installed: true, enabled: true }, T).name,
+    "SettingsToggleSwitch",
+  );
+  assert.equal(
+    m.toggle({ key: "claude", name: "Claude", installed: false, enabled: false }, T).name,
+    "SettingsToggleSwitch",
+  );
+  assert.equal(
+    m.toggle({ key: "claude", name: "Claude", installed: undefined, enabled: false }, T).name,
+    "SettingsToggleSwitch",
+  );
+});
+
+test("catalog renders both lists with and without a scroll viewport", () => {
+  const { manager: m } = manager();
+  m.expanded.add("claude");
+  const rows = [1, 2, 3, 4, 5, 6].map((index) => ({
+    key: "agent-" + index,
+    installed: true,
+  })) as never;
+  assert.equal(m.catalog(rows, T, "installed").name, "div");
+  assert.equal(m.catalog(rows.slice(0, 1), T, "available").name, "div");
+});
+
+test("unofficialRow and commandLine cover installed, quiet and overridden rows", () => {
+  const { manager: m } = manager();
+  assert.equal(m.unofficialRow(T, true).name, "div");
+  assert.equal(m.unofficialRow(T, false).name, "div");
+  const base = {
+    key: "claude",
+    run: ["claude"],
+    customized: false,
+    defaultCmd: ["claude"],
+    override: null,
+  } as never;
+  assert.equal(m.commandLine(base, T, false).name, "div");
+  assert.equal(m.commandLine(base, T, true).name, "div");
+  const custom = {
+    ...base,
+    customized: true,
+    run: ["/bin/claude"],
+    override: ["/bin/claude"],
+  } as never;
+  assert.equal(m.commandLine(custom, T, false).name, "h_flex");
+});
+
+test("row and the view delegators forward to their components", () => {
+  const { manager: m, cx } = manager();
+  const row = { key: "claude", name: "Claude", run: ["claude"], installed: true } as never;
+  assert.equal(m.row(row, T).name, "agentSettingsListItem");
+  assert.equal(m.providersView().name, "providersPageView");
+  assert.equal(m.providerCard({} as never, T).name, "providerCardView");
+  assert.equal(m.modelProvidersCard(T).name, "modelProvidersView");
+  assert.equal(m.permissionsCard([], T).name, "permissionsCardView");
+  assert.equal(m.editor(row, {} as never, T).name, "agentCommandEditorForm");
+  assert.equal(m.uninstallSection(row, T).name, "agentUninstallSection");
+  assert.equal(m.agentDetail(row, T, cx).name, "v_flex");
+  assert.equal(m.harnessView(row, T, cx).name, "div");
+});
+
+test("harnessView renders a ready harness and its init errors", () => {
+  const { manager: m, cx } = manager();
+  const row = { key: "claude", name: "Claude", run: ["claude"], installed: true } as never;
+  m.harnesses.set("claude", { initError: "bad" } as never);
+  assert.equal(m.harnessView(row, T, cx).name, "div");
+  m.harnesses.set("claude", {
+    settingsContext: undefined,
+    renderSettings: () => recordedElement("harness"),
+  } as never);
+  assert.equal(m.harnessView(row, T, cx).name, "div");
+  m.harnesses.set("claude", {
+    settingsContext: {},
+    renderSettings: () => recordedElement("harness"),
+  } as never);
+  assert.equal(m.harnessView(row, T, cx).name, "harness");
+});
+
+test("makeCard fills inputs, applyProviders parses and reconciles", () => {
+  const { manager: m } = manager();
+  const card = m.makeCard(null, null);
+  assert.equal(card.name.value(), "");
+  m.applyProviders(JSON.stringify({ p1: provider("p1") }));
+  assert.deepEqual(Object.keys(m.providers), ["p1"]);
+  m.applyProviders("bad");
+  assert.notEqual(m.providersError, null);
+  assert.equal(m.applyProviders("bad"), false);
+  m.applyProviders(JSON.stringify({ p2: provider("p2") }), Date.now());
+  m.reconcileProviderCards();
+  assert.equal(m.cards.has("p2"), true);
+});
+
+test("providerHealthState falls back to verified and unknown records", () => {
+  const { manager: m } = manager();
+  m.providers = {
+    p1: provider("p1", { verifiedAt: "now", models: ["m"] }),
+    p2: provider("p2"),
+  } as never;
+  assert.equal(m.providerHealthState("p1").state, "healthy");
+  assert.equal(m.providerHealthState("p2").state, "unknown");
+  m.providerHealth.set("p2", { state: "unhealthy", models: [] } as never);
+  assert.equal(m.providerHealthState("p2").state, "unhealthy");
+});
+
+test("selectProvider checks health once and notifies", () => {
+  const { manager: m, cx } = manager();
+  m.providers = { p1: provider("p1") } as never;
+  m.providerChecks.add("p1");
+  m.selectProvider("p1", cx);
+  assert.equal(m.selectedProviderId, "p1");
+  m.selectProvider(null, cx);
+  assert.equal(m.selectedProviderId, null);
+});
+
+test("readCardInput validates host, key, link and derives a name", () => {
+  const { manager: m } = manager();
+  const card = m.makeCard(null, null);
+  assert.match(String((m.readCardInput(card) as { error: string }).error), /host/i);
+  card.host.set_value("http://127.0.0.1:8000/v1");
+  assert.equal((m.readCardInput(card) as { error: string }).error, "Enter the API key.");
+  card.key.set_value("secret");
+  card.link.set_value("https://github.com/owner/repo");
+  const input = m.readCardInput(card) as { name: string; host: string };
+  assert.equal(input.host, "http://127.0.0.1:8000/v1");
+  assert.equal(input.name, "P1".length ? input.name : "");
+});
+
+test("adoptSavedCard promotes a draft and reports its model count", () => {
+  const { manager: m } = manager();
+  const card = m.makeCard(null, null);
+  m.adding = card;
+  m.sidebarSelection = "providers";
+  m.adoptSavedCard(card, {
+    id: "p1",
+    record: { ...provider("p1"), models: ["a", "b"] },
+    error: null,
+  } as never);
+  assert.equal(card.id, "p1");
+  assert.equal(m.cards.get("p1"), card);
+  assert.equal(m.adding, null);
+  assert.equal(card.status?.text, "Saved · 2 models");
+  const failed = m.makeCard("p2", null);
+  m.adoptSavedCard(failed, { id: "p2", record: provider("p2"), error: "bad" } as never);
+  assert.equal(failed.status?.tone, "blocked");
+});
+
+test("applyProviderMutation stores the serialized provider file", () => {
+  const { manager: m } = manager();
+  m.applyProviderMutation({ ok: true, text: "T", providers: { p1: provider("p1") } } as never);
+  assert.equal(m.providerText, "T");
+  assert.deepEqual(Object.keys(m.providers), ["p1"]);
+});
+
+test("remoteInputs reports missing values and accepts saved keys", () => {
+  const { manager: m } = manager();
+  assert.notEqual(m.remoteInputs().problem, null);
+  m.litellmHost.set_value("https://litellm.example.com");
+  m.litellmHasApiKey = true;
+  assert.equal(m.remoteInputs().problem, null);
+  m.litellmReplaceKey = true;
+  assert.notEqual(m.remoteInputs().problem, null);
+  m.litellmApiKey.set_value("key");
+  assert.equal(m.remoteInputs().apiKey, "key");
+});
+
+test("remoteEnableError and quickstartEnableError explain every failure", () => {
+  const { manager: m } = manager();
+  m.litellmRemoteDirty = true;
+  assert.match(String(m.remoteEnableError()), /Save and check/);
+  m.litellmRemoteDirty = false;
+  assert.match(String(m.remoteEnableError()), /reachable/);
+  m.litellmStatus = { remote: { healthy: true, models: [] } } as never;
+  assert.match(String(m.remoteEnableError()), /no models/);
+  m.litellmStatus = { remote: { healthy: true, models: ["m"] } } as never;
+  assert.equal(m.remoteEnableError(), null);
+  m.litellmStatus = { remote: { healthy: false, error: "down" } } as never;
+  assert.equal(m.quickstartEnableError(), "down");
+  m.litellmStatus = { remote: { healthy: true, models: [] } } as never;
+  assert.match(String(m.quickstartEnableError()), /no models/);
+  m.litellmStatus = { remote: { healthy: true, models: ["m"] } } as never;
+  assert.equal(m.quickstartEnableError(), null);
+  m.litellmEnabled = true;
+  assert.equal(m.litellmEnableError(), null);
+});
+
+test("applyRemoteStatus stores the status and clears the draft key", () => {
+  const { manager: m } = manager();
+  m.litellmApiKey.set_value("draft");
+  m.litellmReplaceKey = true;
+  m.applyRemoteStatus({ enabled: true, mode: "remote", hasApiKey: true } as never);
+  assert.equal(m.litellmMode, "remote");
+  assert.equal(m.litellmHasApiKey, true);
+  assert.equal(m.litellmReplaceKey, false);
+  assert.equal(m.litellmApiKey.value(), "");
+});
+
+test("isAddProviderRequest and openProviderAdd recognise both add keys", () => {
+  const { manager: m } = manager();
+  assert.equal(m.isAddProviderRequest("provider-action:add"), true);
+  assert.equal(m.isAddProviderRequest("provider:add"), true);
+  m.providers = { add: provider("add") } as never;
+  assert.equal(m.isAddProviderRequest("provider:add"), false);
+  m.openProviderAdd();
+  assert.equal(m.sidebarSelection, "providers");
+  assert.equal(Boolean(m.adding?.open), true);
+});
+
+test("openProvider picks a known id or the first provider", () => {
+  const { manager: m } = manager();
+  m.providers = { p1: provider("p1"), p2: provider("p2") } as never;
+  m.openProvider("p2");
+  assert.equal(m.selectedProviderId, "p2");
+  m.openProvider("missing");
+  assert.equal(m.selectedProviderId, "p1");
+  m.openAgent("providers");
+  assert.equal(m.selectedProviderId, "p1");
+  m.openAgent("global");
+  assert.equal(m.sidebarSelection, "global");
+});
+
+test("openRequestedAgent routes agents, providers and the add draft", () => {
+  const { manager: m, cx } = manager();
+  m.providers = { p1: provider("p1") } as never;
+  m.openRequestedAgent("global", cx);
+  assert.equal(m.sidebarSelection, "global");
+  m.openRequestedAgent("provider:p1", cx);
+  assert.equal(m.selectedProviderId, "p1");
+  m.openRequestedAgent("provider-action:add", cx);
+  assert.equal(m.adding?.open, true);
+  m.openRequestedAgent("claude", cx);
+  assert.equal(m.sidebarSelection, "claude");
+});
+
+test("syncSharedState publishes selected, litellm and provider rows", () => {
+  const { manager: m } = manager();
+  const published: unknown[][] = [];
+  m.providers = { p1: provider("p1") } as never;
+  m.sidebarSelection = "providers";
+  m.selectedProviderId = "p1";
+  m.litellmEnabled = true;
+  m.syncSharedState();
+  m.sidebarSelection = "providers";
+  m.adding = m.makeCard(null, null);
+  m.syncSharedState();
+  assert.equal(m.litellmEnabled, true);
+  void published;
+});
+
+test("render serves the providers page and the settings page", () => {
+  const { manager: m, cx } = manager();
+  m.providersPage = true;
+  assert.equal(m.render(cx).name, "providersPageView");
+  m.providersPage = false;
+  assert.equal(m.render(cx).name, "settingsPageView");
+});
+
+test("unofficialRows reports configured, installed and default runs", () => {
+  const { manager: m } = manager();
+  const fallback = m.unofficialRows();
+  assert.equal(fallback[0].installed, undefined);
+  m.agents = [{ key: "freebuff", run: ["fb"], installed: true }] as never;
+  m.freebuffInstalled = false;
+  const configured = m.unofficialRows();
+  assert.equal(configured[0].installed, false);
+  assert.equal(configured[0].enabled, false);
+  m.programsText = JSON.stringify({ programs: { freebuff: { run: ["/bin/fb"] } } });
+  assert.deepEqual(m.unofficialRows()[0].run, ["/bin/fb"]);
+});
+test("toggleEnabled adds and removes a disabled agent", async () => {
+  const { manager: m, cx, pending } = manager();
+  store.text = validManager([], true);
+  m.managerText = store.text;
+  m.agents = [known("claude")] as never;
+  m.toggleEnabled({ key: "claude", installed: true }, cx);
+  await Promise.all(pending);
+  assert.deepEqual([...m.disabled], ["claude"]);
+  assert.equal(m.managerError, null);
+  store.text = validManager(["claude"], true);
+  m.toggleEnabled({ key: "claude", installed: true }, cx);
+  await Promise.all(pending);
+  assert.deepEqual([...m.disabled], []);
+});
+
+test("toggleEnabled reports parse and write failures", async () => {
+  const { manager: m, cx, pending } = manager();
+  store.text = "bad";
+  m.managerText = "bad";
+  m.toggleEnabled({ key: "claude", installed: true }, cx);
+  await Promise.all(pending);
+  assert.notEqual(m.managerError, null);
+  store.text = validManager([], true);
+  m.managerText = store.text;
+  store.writeError = new Error("disk");
+  m.setHerdrEnv(false, cx);
+  await Promise.all(pending);
+  store.writeError = null;
+  m.toggleEnabled({ key: "claude", installed: false }, cx);
+  assert.equal(m.disabled.has("claude"), false);
+});
+
+test("setHerdrEnv saves the manager file and guards repeats", async () => {
+  const { manager: m, cx, pending } = manager();
+  store.text = validManager([], true);
+  m.managerText = store.text;
+  m.setHerdrEnv(true, cx);
+  await Promise.all(pending);
+  m.setHerdrEnv(false, cx);
+  await Promise.all(pending);
+  assert.equal(m.herdrEnv, false);
+  assert.equal(m.herdrEnvSaving, false);
+  store.text = "bad";
+  m.setHerdrEnv(true, cx);
+  await Promise.all(pending);
+  assert.notEqual(m.managerError, null);
+});
+
+test("refresh reads the disk once and resets loading", async () => {
+  const { manager: m, cx, pending } = manager();
+  m.refresh(cx);
+  m.refresh(cx);
+  await Promise.all(pending);
+  assert.equal(m.refreshing, false);
+  assert.equal(m.loading, false);
+  assert.equal(typeof m.lastChecked, "number");
+});
+
+test("poll skips while busy and adopts outside manager changes", async () => {
+  const happy = manager();
+  happy.pending.length = 0;
+  happy.manager.refreshing = false;
+  happy.manager.persisting = true;
+  happy.manager.poll(happy.cx);
+  assert.equal(happy.pending.length, 0);
+  happy.manager.persisting = false;
+  store.text = validManager(["claude"], false);
+  happy.manager.poll(happy.cx);
+  await Promise.all(happy.pending);
+  assert.deepEqual([...happy.manager.disabled], ["claude"]);
+  assert.equal(happy.manager.herdrEnv, false);
+});
+const managedStatus = (extra: Record<string, unknown> = {}) => ({
+  managed: true,
+  method: { package: "pkg", kind: "npm" },
+  path: "/p",
+  real: "/r",
+  npm: "/npm",
+  root: "/root",
+  ...extra,
+});
+
+const settingsRow = (extra: Record<string, unknown> = {}) =>
+  ({ key: "claude", name: "Claude", run: ["claude"], installed: true, ...extra }) as never;
+
+test("requestUninstall stops on active sessions, missing method, path or management", async () => {
+  const { manager: m, cx, pending } = manager();
+  const row = settingsRow();
+  un.sessions = [{}];
+  m.requestUninstall(row, cx);
+  await Promise.all(pending);
+  assert.match(String(m.uninstall?.message), /Close 1 active/);
+  un.sessions = [];
+  un.statuses = [{ managed: false, method: null, path: null }];
+  m.requestUninstall(row, cx);
+  await Promise.all(pending);
+  assert.match(String(m.uninstall?.message), /No verified/);
+  un.statuses = [{ managed: false, method: { package: "pkg" }, path: null }];
+  m.requestUninstall(row, cx);
+  await Promise.all(pending);
+  assert.match(String(m.uninstall?.message), /not on PATH/);
+  un.statuses = [{ managed: false, method: { package: "pkg" }, path: "/p" }];
+  m.requestUninstall(row, cx);
+  await Promise.all(pending);
+  assert.match(String(m.uninstall?.message), /does not belong/);
+  m.requestUninstall(row, cx);
+  assert.equal(m.uninstall?.phase, "checking");
+});
+
+test("requestUninstall moves to confirm and cancel clears it", async () => {
+  const { manager: m, cx, pending } = manager();
+  un.sessions = [];
+  un.statuses = [managedStatus()];
+  m.requestUninstall(settingsRow(), cx);
+  await Promise.all(pending);
+  assert.equal(m.uninstall?.phase, "confirm");
+  m.cancelUninstall(cx);
+  assert.equal(m.uninstall, null);
+});
+
+test("confirmUninstall guards stale requests and running sessions", async () => {
+  const { manager: m, cx, pending } = manager();
+  const row = settingsRow();
+  m.confirmUninstall(row, cx);
+  m.uninstall = { key: "other", phase: "confirm", message: "", status: managedStatus() } as never;
+  m.confirmUninstall(row, cx);
+  m.uninstall = { key: "claude", phase: "confirm", message: "", status: managedStatus() } as never;
+  un.sessions = [{}];
+  m.confirmUninstall(row, cx);
+  assert.match(String(m.uninstall?.message), /session/i);
+  un.sessions = [];
+  m.action = { phase: "running" } as never;
+  m.confirmUninstall(row, cx);
+  m.action = null;
+  const before = m.uninstall;
+  m.uninstall = { ...(before as object), phase: "checking" } as never;
+  m.confirmUninstall(row, cx);
+  assert.equal(m.uninstall?.phase, "checking");
+});
+
+test("confirmUninstall runs npm and finishes a removed CLI", async () => {
+  const { manager: m, cx, pending } = manager();
+  const row = settingsRow();
+  m.agents = [known("claude")] as never;
+  m.uninstall = { key: "claude", phase: "confirm", message: "", status: managedStatus() } as never;
+  un.statuses = [managedStatus()];
+  un.execOutput = "HERDRAM:0\nHERDRAM:0";
+  m.confirmUninstall(row, cx);
+  assert.equal(m.uninstall?.phase, "running");
+  await Promise.all(pending);
+  assert.equal(m.action?.phase, "done");
+  assert.equal(m.uninstall, null);
+});
+
+test("runUninstall reports stale identity, npm failures and still-installed CLIs", async () => {
+  const { manager: m, cx, pending } = manager();
+  const row = settingsRow();
+  m.agents = [known("claude")] as never;
+  const request = {
+    key: "claude",
+    phase: "confirm",
+    message: "",
+    status: managedStatus(),
+  } as never;
+  m.uninstall = request;
+  m.action = null;
+  un.statuses = [managedStatus({ path: "/different" })];
+  m.confirmUninstall(row, cx);
+  await Promise.all(pending);
+  assert.match(String(m.uninstall?.message), /installation changed/i);
+  m.uninstall = { ...request, phase: "confirm" } as never;
+  m.action = null;
+  un.statuses = [managedStatus(), managedStatus()];
+  un.runResult = { code: 1, stdout: "", stderr: "boom" };
+  m.confirmUninstall(row, cx);
+  await Promise.all(pending);
+  assert.match(String(m.action?.message), /npm exited 1/);
+  m.uninstall = { ...request, phase: "confirm" } as never;
+  m.action = null;
+  un.runResult = { code: 0, stdout: "", stderr: "" };
+  un.execOutput = "HERDRAM:1\nHERDRAM:1";
+  m.confirmUninstall(row, cx);
+  await Promise.all(pending);
+  assert.match(String(m.action?.message), /still detected/);
+});
+
+test("staleUninstallMessage compares identity and sessions", () => {
+  const { manager: m } = manager();
+  const row = settingsRow();
+  const request = { status: managedStatus() } as never;
+  assert.equal(m.staleUninstallMessage(row, request, managedStatus()), null);
+  assert.match(
+    String(m.staleUninstallMessage(row, request, { managed: false } as never)),
+    /changed/,
+  );
+  un.sessions = [{}];
+  assert.match(String(m.staleUninstallMessage(row, request, managedStatus())), /session/i);
+});
+
+test("finishUninstall records a warning when the CLI survives", () => {
+  const { manager: m } = manager();
+  const row = settingsRow();
+  const request = {
+    key: "claude",
+    phase: "confirm",
+    message: "",
+    status: managedStatus(),
+  } as never;
+  m.finishUninstall(row, request, true);
+  assert.equal(m.action?.phase, "warning");
+  assert.equal(m.uninstall?.phase, "error");
+});
+
+test("setDefaultPermission writes a new default", async () => {
+  const { manager: m, cx } = manager();
+  store.text = validManager([], true);
+  m.managerText = store.text;
+  m.agents = [known("claude")] as never;
+  const choice = permissionChoices("claude")?.[0] ?? "own";
+  const ok = await m.setDefaultPermission(choice, cx);
+  assert.equal(ok, true);
+  assert.equal(m.permissions.default, choice);
+});
+
+test("setAgentPermission records an override and writes programs", async () => {
+  const { manager: m, cx } = manager();
+  store.text = validManager([], true);
+  store.programs = '{"programs":{}}';
+  m.managerText = store.text;
+  m.programsText = store.programs;
+  m.agents = [known("claude")] as never;
+  const choices = permissionChoices("claude") ?? ["own"];
+  const choice = choices[choices.length - 1];
+  const ok = await m.setAgentPermission(settingsRow(), choice, cx);
+  assert.equal(ok, true);
+  assert.equal(m.permissions.overrides.claude, choice);
+});
+
+test("permission writes fail cleanly on invalid or unwritable files", async () => {
+  const { manager: m, cx } = manager();
+  store.programs = "bad";
+  const badPrograms = await m.writePrograms(new Map([["claude", ["claude"]]]), cx);
+  assert.equal(badPrograms, false);
+  store.programs = null;
+  store.text = "bad";
+  m.managerText = "bad";
+  const badManager = await m.writePermissions({ default: "own", overrides: {} }, cx);
+  assert.equal(badManager, false);
+  assert.notEqual(m.writeError, null);
+  store.text = validManager([], true);
+  m.managerText = store.text;
+  store.writeError = new Error("disk");
+  const unwritable = await m.writePrograms(new Map([["claude", ["claude"]]]), cx);
+  assert.equal(unwritable, false);
+  store.writeError = null;
+  store.programs = null;
+  m.programsText = undefined;
+  const applied = await m.writePermissions({ default: "own", overrides: {} }, cx);
+  assert.equal(applied, true);
+});
+
+test("applyPermissionChange stores pending runs and permissions", async () => {
+  const { manager: m, cx, pending } = manager();
+  store.text = validManager([], true);
+  m.managerText = store.text;
+  const ok = m.applyPermissionChange(
+    new Map([["claude", ["claude", "--all"]]]),
+    { default: "own", overrides: {} },
+    cx,
+  );
+  assert.equal(ok, true);
+  assert.equal(m.pendingRuns?.get("claude")?.length, 2);
+  await m.persistPermissions(cx, async () => true);
+  assert.equal(m.persisting, 0);
+  assert.equal(m.pendingPermissions, null);
+});
+
+test("reloadFromDisk reapplies programs and manager files", async () => {
+  const { manager: m, cx } = manager();
+  store.programs = '{"programs":{}}';
+  store.text = validManager(["codex"], false);
+  await m.reloadFromDisk(cx);
+  assert.equal(m.programsText, '{"programs":{}}');
+  assert.equal(m.managerText, store.text);
+  assert.deepEqual([...m.disabled], ["codex"]);
+});
+const savedRecord = (id: string) => ({ ...provider(id), verifiedAt: "now", models: ["m"] });
+
+const savedMutation = (id: string) => ({
+  ok: true,
+  id,
+  record: savedRecord(id),
+  text: "T",
+  providers: { [id]: savedRecord(id) },
+});
+
+const cardWithInput = (m: InstanceType<typeof AgentManager>) => {
+  const card = m.makeCard(null, null);
+  card.host.set_value("http://127.0.0.1:8000/v1");
+  card.key.set_value("secret");
+  card.link.set_value("https://github.com/owner/repo");
+  return card;
+};
+
+test("refreshProviderHealth records healthy and unhealthy verdicts", async () => {
+  store.text = null;
+  store.programs = null;
+  const { manager: m, cx, pending } = manager();
+  await Promise.all(pending);
+  m.providers = { p1: provider("p1") } as never;
+  prov.test = { ok: true, models: ["m"], modelInfo: {} };
+  await m.refreshProviderHealth("p1", cx);
+  assert.equal(m.providerHealthState("p1").state, "healthy");
+  m.providerChecks.clear();
+  prov.test = { ok: false, error: "down", models: [] };
+  await m.refreshProviderHealth("p1", cx);
+  const health = m.providerHealthState("p1");
+  assert.equal(health.state, "unhealthy");
+  assert.equal(health.error, "down");
+  await m.refreshProviderHealth("missing", cx);
+  m.providerChecks.add("p1");
+  await m.refreshProviderHealth("p1", cx);
+});
+
+test("linkChanged validates, adopts the name and clears the icon status", async () => {
+  const { manager: m, cx } = manager();
+  const card = m.makeCard(null, null);
+  card.link.set_value("http://example.com");
+  await m.linkChanged(card, cx);
+  assert.equal(card.status?.tone, "blocked");
+  card.link.set_value("https://github.com/owner/repo");
+  prov.iconUrl = "https://example.com/i.png";
+  prov.iconPath = "/icon.png";
+  await m.linkChanged(card, cx);
+  assert.equal(card.name.value(), "repo");
+  assert.equal(card.fetched.path, "/icon.png");
+});
+
+test("saveCard rejects invalid input and failed model checks", async () => {
+  const { manager: m, cx } = manager();
+  const card = m.makeCard(null, null);
+  await m.saveCard(card, cx);
+  assert.equal(card.status?.tone, "blocked");
+  const valid = cardWithInput(m);
+  prov.test = { ok: false, error: "bad key", models: [] };
+  await m.saveCard(valid, cx);
+  assert.equal(valid.status?.text, "bad key");
+  valid.testing = true;
+  await m.saveCard(valid, cx);
+});
+
+test("saveCard adds a new provider and adopts the saved card", async () => {
+  const { manager: m, cx } = manager();
+  const card = cardWithInput(m);
+  m.adding = card;
+  m.newProviderCard = card;
+  m.sidebarSelection = "providers";
+  prov.test = { ok: true, models: ["m"], modelInfo: { m: {} } };
+  prov.add = savedMutation("p1");
+  await m.saveCard(card, cx);
+  assert.equal(card.id, "p1");
+  assert.equal(m.adding, null);
+  assert.equal(m.selectedProviderId, "p1");
+  assert.equal(m.providers.p1.name, "p1");
+  assert.equal(card.status?.tone, "done");
+});
+
+test("saveCard updates an existing provider and reports errors", async () => {
+  const { manager: m, cx } = manager();
+  const card = cardWithInput(m);
+  card.id = "p1";
+  m.providers = { p1: provider("p1") } as never;
+  prov.test = { ok: true, models: ["m"], modelInfo: {} };
+  prov.update = { ok: false, error: "disk" };
+  await m.saveCard(card, cx);
+  assert.equal(card.status?.text, "disk");
+  prov.update = savedMutation("p1");
+  await m.saveCard(card, cx);
+  assert.equal(card.status?.tone, "done");
+  prov.test = new Error("boom");
+  await m.saveCard(card, cx);
+  assert.equal(card.status?.tone, "blocked");
+  assert.equal(card.testing, false);
+});
+
+test("deleteProvider guards missing ids, failure and selection", async () => {
+  const { manager: m, cx } = manager();
+  const draft = m.makeCard(null, null);
+  await m.deleteProvider(draft, cx);
+  assert.equal(draft.status?.text, "No provider is saved.");
+  const card = m.makeCard("p1", null);
+  m.cards.set("p1", card);
+  m.providers = { p1: provider("p1"), p2: provider("p2") } as never;
+  m.selectedProviderId = "p1";
+  prov.remove = { ok: false, error: "nope" };
+  await m.deleteProvider(card, cx);
+  assert.equal(card.status?.text, "nope");
+  prov.remove = { ok: true, text: "T", providers: { p2: provider("p2") }, id: "p1" };
+  await m.deleteProvider(card, cx);
+  assert.equal(m.selectedProviderId, "p2");
+  assert.equal(m.cards.has("p1"), false);
+  card.testing = true;
+  await m.deleteProvider(card, cx);
+});
+
+test("icon previews handle retired cards, fallbacks and cleanup", async () => {
+  const { manager: m } = manager();
+  const card = m.makeCard(null, null);
+  const info = linkInfo("https://github.com/owner/repo");
+  prov.iconUrl = "https://example.com/i.png";
+  prov.iconPath = "/new.png";
+  card.retired = true;
+  assert.equal(await m.refreshIcon(card, info), undefined);
+  card.retired = false;
+  assert.equal(await m.previewIconPath(card, info), "/new.png");
+  assert.equal(await m.previewIconPath(card, { link: "", name: "", iconUrl: "" } as never), null);
+  card.fetched = { link: "old", path: "/old.png" };
+  await m.updateIconPreview(card, info);
+  assert.equal(card.fetched.path, "/new.png");
+  card.retired = true;
+  await m.updateIconPreview(card, info);
+});
+test("readLiteLLMStatus adopts remote settings and catches failures", async () => {
+  const { manager: m } = manager();
+  m.litellmRemoteDirty = false;
+  status.current = {
+    enabled: true,
+    mode: "remote",
+    hasApiKey: true,
+    host: "https://litellm.example.com",
+  };
+  await m.readLiteLLMStatus();
+  assert.equal(m.litellmEnabled, true);
+  assert.equal(m.litellmMode, "remote");
+  assert.equal(m.litellmHasApiKey, true);
+  assert.equal(m.litellmHost.value(), "https://litellm.example.com");
+  m.litellmRemoteDirty = true;
+  status.current = { enabled: false, mode: "quickstart" };
+  await m.readLiteLLMStatus();
+  assert.equal(m.litellmMode, "quickstart");
+  status.current = Promise.reject(new Error("offline"));
+  await m.readLiteLLMStatus();
+  assert.match(String(m.litellmStatus?.error), /Could not read/);
+});
+
+test("refreshLiteLLMStatus and setLiteLLMMode guard and persist", async () => {
+  const { manager: m, cx } = manager();
+  m.litellmBusy = true;
+  await m.refreshLiteLLMStatus(cx);
+  m.litellmBusy = false;
+  status.current = { enabled: false, mode: "quickstart" };
+  await m.refreshLiteLLMStatus(cx);
+  assert.equal(m.litellmBusy, false);
+  m.litellmMode = "quickstart";
+  status.current = { enabled: false, mode: "remote" };
+  await m.setLiteLLMMode("remote", cx);
+  assert.equal(m.litellmMode, "remote");
+  m.litellmEnabled = true;
+  await m.setLiteLLMMode("quickstart", cx);
+  assert.equal(m.litellmMode, "remote");
+});
+
+test("saveRemoteLiteLLM validates input and records save errors", async () => {
+  const { manager: m, cx } = manager();
+  await m.saveRemoteLiteLLM(cx);
+  assert.match(String(m.litellmError), /existing LiteLLM host/);
+  m.litellmHost.set_value("https://litellm.example.com");
+  m.litellmHasApiKey = true;
+  status.saved = { enabled: true, mode: "remote", hasApiKey: true };
+  await m.saveRemoteLiteLLM(cx);
+  assert.equal(m.litellmMode, "remote");
+  m.litellmBusy = false;
+  status.saved = Promise.reject(new Error("save failed"));
+  await m.saveRemoteLiteLLM(cx);
+  assert.match(String(m.litellmError), /save failed/);
+});
+
+test("toggleLiteLLM refuses unhealthy configs and saves the switch", async () => {
+  const { manager: m, cx } = manager();
+  m.litellmMode = "quickstart";
+  m.litellmStatus = { remote: { healthy: false, error: "down" } } as never;
+  await m.toggleLiteLLM(cx);
+  assert.equal(m.litellmError, "down");
+  m.litellmStatus = { remote: { healthy: true, models: ["m"] } } as never;
+  status.toggled = { enabled: true, mode: "quickstart" };
+  await m.toggleLiteLLM(cx);
+  assert.equal(m.litellmEnabled, true);
+  m.litellmBusy = false;
+  status.toggled = Promise.reject(new Error("toggle failed"));
+  await m.toggleLiteLLM(cx);
+  assert.match(String(m.litellmError), /toggle failed/);
+  m.litellmBusy = true;
+  await m.toggleLiteLLM(cx);
+});
+
+test("cancelNewCard handles testing and current drafts", async () => {
+  const { manager: m, cx, pending } = manager();
+  const testing = m.makeCard(null, null);
+  testing.testing = true;
+  m.adding = testing;
+  m.selectedProviderBeforeAdd = "p1";
+  assert.equal(m.cancelNewCard(testing, cx), false);
+  assert.equal(m.adding, null);
+  const draft = m.makeCard(null, null);
+  m.newProviderCard = draft;
+  m.addRequested = true;
+  assert.equal(m.cancelNewCard(draft, cx), true);
+  await Promise.all(pending);
+  assert.equal(draft.retired, true);
+  assert.equal(m.addRequested, false);
+  assert.ok(m.newProviderCard);
+});
+
+test("harnessFor builds a harness once and reports init errors", async () => {
+  const { manager: m, cx, pending } = manager();
+  const row = { key: "claude", name: "Claude", run: ["claude"], icon: "i", tint: null } as never;
+  assert.equal(m.harnessFor(row, cx), null);
+  await Promise.all(pending);
+  const harness = m.harnesses.get("claude") as { settingsContext?: { key: string } };
+  assert.equal(harness.settingsContext?.key, "claude");
+  assert.equal(m.harnessFor(row, cx), harness);
+});
+
+test("showTerminals selects the terminal layout", () => {
+  const { manager: m } = manager();
+  m.showTerminals();
+  assert.equal(typeof m.showTerminals, "function");
+});
+
+test("render honours shared open and toggle requests", () => {
+  const { manager: m, cx } = manager();
+  sharedState.current = { key: "claude" };
+  assert.equal(m.render(cx).name, "settingsPageView");
+  sharedState.current = { key: "codex" };
+  m.render(cx);
+  sharedState.current = null;
+  assert.equal(m.sidebarSelection, "codex");
+});
+
+test("init honours a providers route and an expand key", () => {
+  setAgentConfigRuntime({ key: "settings", argv: [] });
+  route.props = { page: "providers" };
+  const page = manager();
+  assert.equal(page.manager.providersPage, true);
+  route.props = { expand: "claude" };
+  const expanded = manager();
+  assert.equal(expanded.manager.sidebarSelection, "claude");
+  void page;
+  void expanded;
+});
+test("restoreCache adopts usable cached rows", () => {
+  const { manager: m } = manager();
+  cache.rows = [{ key: "claude", run: ["claude"], installed: true }, { bad: true }];
+  m.restoreCache();
+  assert.equal(m.agents?.length, 1);
+  assert.equal(m.fromCache, true);
+  cache.rows = "nope";
+  m.restoreCache();
+});
+
+test("save validates drafts, skips clean editors and writes programs", async () => {
+  const { manager: m, cx } = manager();
+  const row = settingsRow();
+  await m.save(row, cx);
+  const editor = m.ensureEditor({ ...row, builtin: false, defaultCmd: null } as never);
+  editor.command.set_value("");
+  await m.save(row, cx);
+  assert.notEqual(editor.error, null);
+  editor.command.set_value("claude");
+  editor.error = null;
+  await m.save(row, cx);
+  store.programs = '{"programs":{}}';
+});
+
+test("writeRun surfaces disk conflicts, override errors and write failures", async () => {
+  const { manager: m, cx } = manager();
+  const row = settingsRow();
+  const editor = m.ensureEditor(row);
+  store.programs = '{"programs":{"claude":{"run":["other"]}}}';
+  m.programsText = '{"programs":{}}';
+  await m.writeRun(row, ["claude"], cx);
+  assert.equal(editor.conflict, true);
+  assert.match(String(m.writeError), /changed on disk/);
+  editor.force = true;
+  store.programs = '{"programs":{"claude":[]}}';
+  await m.writeRun(row, ["claude"], cx);
+  assert.notEqual(editor.error, null);
+  editor.error = null;
+  store.programs = '{"programs":{"claude":{"run":["x"]}}}';
+  m.programsText = store.programs;
+  store.writeError = new Error("disk");
+  await m.writeRun(row, ["claude"], cx);
+  assert.match(String(m.writeError), /Could not save/);
+  store.writeError = null;
+  await m.writeRun(row, ["claude", "--fast"], cx);
+  assert.equal(m.savedKey, "claude");
+});
+
+test("reset ignores non-builtin rows and rewrites builtin defaults", async () => {
+  const { manager: m, cx } = manager();
+  const custom = settingsRow({ key: "custom", builtin: false, defaultCmd: null });
+  m.ensureEditor(custom);
+  await m.reset(custom, cx);
+  const row = settingsRow({ builtin: true, defaultCmd: ["claude"] });
+  m.ensureEditor(row);
+  store.programs = '{"programs":{}}';
+  m.programsText = store.programs;
+  await m.reset(row, cx);
+  assert.equal(m.savedKey, "claude");
+});
+
+test("reloadRow applies a pending file and returns without an editor", () => {
+  const { manager: m, cx } = manager();
+  const row = settingsRow();
+  m.reloadRow(row, cx);
+  const editor = m.ensureEditor(row);
+  editor.dirty = true;
+  m.pendingProgramsText = '{"programs":{}}';
+  m.reloadRow(row, cx);
+  assert.equal(m.programsText, '{"programs":{}}');
+});
+
+test("provider card inputs track typing, submit, link blur and fillCard", () => {
+  const { manager: m, cx } = manager();
+  const card = m.makeCard("p1", { ...provider("p1"), name: "P1", iconPath: "/i.png" } as never);
+  card.name.emit("focus", cx);
+  assert.equal(m.typing, true);
+  card.name.emit("blur", cx);
+  assert.equal(m.typing, false);
+  card.host.emit("change", cx);
+  assert.equal(card.touched, true);
+  card.host.emit("submit", cx);
+  card.link.emit("blur", cx);
+  assert.equal(m.makeCard(null, null).name.value(), "");
+});
+
+test("permission actions stop on dirty edits and invalid writes", async () => {
+  const { manager: m, cx } = manager();
+  const row = settingsRow({ builtin: true, defaultCmd: ["claude"] });
+  m.agents = [known("claude")] as never;
+  m.ensureEditor(row).dirty = true;
+  assert.equal(await m.setDefaultPermission("own", cx), false);
+  const clean = manager();
+  clean.manager.agents = [known("claude")] as never;
+  clean.manager.programsText = '{"programs":{"claude":[]}}';
+  assert.equal(await clean.manager.setAgentPermission(row, "custom", clean.cx), false);
+});

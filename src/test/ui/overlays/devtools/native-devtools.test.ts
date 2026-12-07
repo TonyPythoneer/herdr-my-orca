@@ -14,6 +14,7 @@ import {
   observeLifecycle,
   observeStoreAction,
 } from "@/observability/recorder";
+import type { DevtoolsViewModel } from "@/ui/overlays/devtools/devtools-view";
 import NativeDevtools, { createDevtoolsModel } from "@/ui/overlays/devtools/native-devtools";
 
 const source = "src/ui/Component.tsx#L10:C3";
@@ -163,14 +164,8 @@ test("the Components tab reveals the active terminal under Body by default", () 
   expect(collapsed.rows.map(({ label }) => label)).toEqual(["App", "Body"]);
 });
 
-async function buildModel(input: unknown): Promise<unknown> {
-  const module = await import("@/ui/overlays/devtools/native-devtools").catch(() => undefined);
-  expect(module).toBeDefined();
-  if (!module) return undefined;
-  const create = Reflect.get(module, "createDevtoolsModel");
-  expect(typeof create).toBe("function");
-  if (typeof create !== "function") return undefined;
-  return Reflect.apply(create, module, [input]);
+function buildModel(input: Parameters<typeof createDevtoolsModel>[0]): DevtoolsViewModel {
+  return createDevtoolsModel(input);
 }
 
 test("component and builder selections follow explicit links without inventing parents", async () => {
@@ -184,7 +179,7 @@ test("component and builder selections follow explicit links without inventing p
   expect(model).toBeDefined();
   if (model === undefined) return;
 
-  expect(Reflect.get(model, "rows")).toMatchObject([
+  expect(model.rows).toMatchObject([
     {
       group: "",
       label: "Component #1",
@@ -198,19 +193,19 @@ test("component and builder selections follow explicit links without inventing p
       depth: 2,
     },
   ]);
-  expect(Reflect.get(model, "details")).toMatchObject({
+  expect(model.details).toMatchObject({
     sourceId: source,
     nodeId: 2,
     coverage: "observed",
     linkedRows: [{ label: "Component #1" }, { label: "<div> #2" }],
   });
-  expect(Reflect.get(Reflect.get(model, "details"), "bounds")).toBeUndefined();
-  expect(Reflect.get(model, "events")).toMatchObject([
+  expect(model.details?.bounds).toBeUndefined();
+  expect(model.events).toMatchObject([
     { sequence: 1, title: "component.render", durationMs: 4 },
     { sequence: 2, title: "view.render", durationMs: 8 },
     { sequence: 5, title: "component.render", durationMs: 2 },
   ]);
-  expect(Reflect.get(model, "picker")).toMatchObject({
+  expect(model.picker).toMatchObject({
     enabled: false,
     candidates: [],
   });
@@ -227,17 +222,17 @@ test("builder mode follows observed edges and filters recorder events to the own
   expect(model).toBeDefined();
   if (model === undefined) return;
 
-  expect(Reflect.get(model, "rows")).toMatchObject([
+  expect(model.rows).toMatchObject([
     { label: "v_flex #1", depth: 0, coverage: "opaque" },
     { label: "div #2", depth: 1, coverage: "observed" },
     { label: "Unobserved node #3", depth: 1, coverage: "unobserved" },
   ]);
-  expect(Reflect.get(model, "details")).toMatchObject({
+  expect(model.details).toMatchObject({
     nodeId: 1,
     childIds: [2, 3],
     linkedRows: [],
   });
-  expect(Reflect.get(model, "events")).toMatchObject([
+  expect(model.events).toMatchObject([
     { sequence: 1, title: "component.render" },
     { sequence: 2, title: "view.render" },
     { sequence: 5, title: "component.render" },
@@ -255,9 +250,7 @@ test("search finds approved semantic UI IDs in the builder view", async () => {
   expect(model).toBeDefined();
   if (model === undefined) return;
 
-  expect(Reflect.get(model, "rows")).toMatchObject([
-    { label: "v_flex #1", semanticId: "header--tabs" },
-  ]);
+  expect(model.rows).toMatchObject([{ label: "v_flex #1", semanticId: "header--tabs" }]);
 });
 
 test("unscoped recorder rows omit private storage arguments and inspector renders", async () => {
@@ -265,7 +258,7 @@ test("unscoped recorder rows omit private storage arguments and inspector render
   expect(model).toBeDefined();
   if (model === undefined) return;
 
-  expect(Reflect.get(model, "events")).toMatchObject([
+  expect(model.events).toMatchObject([
     { sequence: 1, detail: source },
     { sequence: 2, detail: "orca-header" },
     { sequence: 3, detail: source },
@@ -277,13 +270,6 @@ test("unscoped recorder rows omit private storage arguments and inspector render
 });
 
 test("builder details preserve every JSX occurrence and event history keeps only recent rows", async () => {
-  const module = await import("@/ui/overlays/devtools/native-devtools").catch(() => undefined);
-  expect(module).toBeDefined();
-  if (!module) return;
-  const create = Reflect.get(module, "createDevtoolsModel");
-  expect(typeof create).toBe("function");
-  if (typeof create !== "function") return;
-
   const repeatedEvents = Array.from({ length: 50 }, (_, index) => ({
     ...recording.events[0],
     sequence: index + 1,
@@ -294,25 +280,23 @@ test("builder details preserve every JSX occurrence and event history keeps only
       ownerView: { roleId: "orca-header", runtimeInstanceId: 11 },
     },
   }));
-  const model = Reflect.apply(create, module, [
-    {
-      snapshot,
-      recording: { ...recording, events: repeatedEvents, droppedEvents: 3 },
-      mode: "builders",
-      query: "",
-      selection: { kind: "builder", runtimeInstanceId: 11, renderId: 3, nodeId: 2 },
-    },
-  ]);
+  const model = createDevtoolsModel({
+    snapshot,
+    recording: { ...recording, events: repeatedEvents, droppedEvents: 3 },
+    mode: "builders",
+    query: "",
+    selection: { kind: "builder", runtimeInstanceId: 11, renderId: 3, nodeId: 2 },
+  });
 
-  expect(Reflect.get(Reflect.get(model, "details"), "linkedRows")).toMatchObject([
+  expect(model.details?.linkedRows).toMatchObject([
     { label: "Component #1" },
     { label: "<div> #2" },
   ]);
-  const events = Reflect.get(model, "events") as Array<{ sequence: number }>;
+  const events = model.events as Array<{ sequence: number }>;
   expect(events).toHaveLength(40);
   expect(events[0]?.sequence).toBe(11);
   expect(events.at(-1)?.sequence).toBe(50);
-  expect(Reflect.get(Reflect.get(model, "dropped"), "events")).toBe(3);
+  expect(model.dropped.events).toBe(3);
 });
 
 test("one hovered candidate previews its builder while ambiguous candidates stay unselected", async () => {
@@ -332,7 +316,7 @@ test("one hovered candidate previews its builder while ambiguous candidates stay
   });
   expect(preview).toBeDefined();
   if (preview === undefined) return;
-  expect(Reflect.get(preview, "details")).toMatchObject({
+  expect(preview.details).toMatchObject({
     title: "div #2",
     builderSourceId: source,
     linkedRows: [{ label: "Component #1" }, { label: "<div> #2" }],
@@ -356,8 +340,8 @@ test("one hovered candidate previews its builder while ambiguous candidates stay
   });
   expect(ambiguous).toBeDefined();
   if (ambiguous === undefined) return;
-  expect(Reflect.get(ambiguous, "details")).toBeUndefined();
-  expect(Reflect.get(Reflect.get(ambiguous, "picker"), "candidates")).toHaveLength(2);
+  expect(ambiguous.details).toBeUndefined();
+  expect(ambiguous.picker.candidates).toHaveLength(2);
 });
 
 test("Pick confirms only a Shift-click pinned candidate", () => {
@@ -606,9 +590,9 @@ test("a stale selection is cleared after a render replacement", async () => {
   expect(model).toBeDefined();
   if (model === undefined) return;
 
-  expect(Reflect.get(model, "rows")).toEqual([]);
-  expect(Reflect.get(model, "selectedRow")).toBeUndefined();
-  expect(Reflect.get(model, "details")).toBeUndefined();
+  expect(model.rows).toEqual([]);
+  expect(model.selectedRow).toBeUndefined();
+  expect(model.details).toBeUndefined();
 });
 
 test.each([

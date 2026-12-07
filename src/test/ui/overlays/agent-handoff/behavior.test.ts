@@ -8,7 +8,7 @@ import {
   plain,
   type HandlerRecord,
   type Rec,
-} from "@/test/ui/overlays/agent-handoff/recording";
+} from "@/test/support/recording";
 import {
   buildAgentSessionForkPrompt,
   buildAgentSessionContinuationPrompt,
@@ -70,11 +70,11 @@ function harness(): Harness {
 }
 
 vi.mock("@/test/stubs/gpui-kit.ts", async () => {
-  const { element } = await import("@/test/ui/overlays/agent-handoff/recording");
+  const { element } = await import("@/test/support/recording");
   return { View: class View {}, div: element("div"), svg: element("svg") };
 });
 vi.mock("@/test/stubs/gpui-base.ts", async () => {
-  const { element } = await import("@/test/ui/overlays/agent-handoff/recording");
+  const { element } = await import("@/test/support/recording");
   return {
     v_flex: element("v_flex"),
     h_flex: element("h_flex"),
@@ -82,7 +82,7 @@ vi.mock("@/test/stubs/gpui-base.ts", async () => {
   };
 });
 vi.mock("@/test/stubs/herdr.ts", async () => {
-  const { theme } = await import("@/test/ui/overlays/agent-handoff/recording");
+  const { theme } = await import("@/test/support/recording");
   return {
     run: (name: string, args?: Record<string, unknown>) => harness().run(name, args),
     props: () => harness().props(),
@@ -299,22 +299,13 @@ const states: Record<string, Options> = {
   noProps: { props: { terminal: undefined, pane: undefined } },
 };
 
-for (const [name, options] of Object.entries(states)) {
-  test(`handoff dialog renders: ${name}`, async () => {
-    const env = await opened(options);
-    const tree = plain(recOf(env.view.render(asContext(env.cx))));
-    assert.ok(tree);
-    const view = viewState(env.view);
-    assert.ok(typeof view === "object");
-    const cont = env.view.getContinuationPrompt();
-    const fork = env.view.getForkPrompt();
-    // These may return various types depending on state
-    assert.ok(cont !== undefined || cont === undefined);
-    assert.ok(fork !== undefined || fork === undefined);
-    const handlersResult = await explore(name, options, {});
-    assert.ok(typeof handlersResult === "object");
-  });
-}
+test.each(Object.entries(states))("handoff dialog renders: %s", async (name, options) => {
+  const env = await opened(options);
+  const tree = plain(recOf(env.view.render(asContext(env.cx))));
+  assert.ok(tree);
+  const handlersResult = await explore(name, options, {});
+  assert.ok(Object.keys(handlersResult).length > 0);
+});
 
 const patches: Record<string, Record<string, unknown>> = {
   loading: { loading: true },
@@ -325,18 +316,17 @@ const patches: Record<string, Record<string, unknown>> = {
   noCwd: { cwd: "", paneTitle: "" },
 };
 
-for (const [name, patch] of Object.entries(patches)) {
-  for (const mode of ["handoff", "fork"]) {
-    const options = states[mode];
-    test(`handoff dialog renders: ${mode}-${name}`, async () => {
-      const env = await opened(options, patch);
-      const tree = plain(recOf(env.view.render(asContext(env.cx))));
-      assert.ok(tree);
-      const handlersResult = await explore(`${mode}-${name}`, options, patch);
-      assert.ok(typeof handlersResult === "object");
-    });
-  }
-}
+test.each(
+  Object.entries(patches).flatMap(([name, patch]) =>
+    ["handoff", "fork"].map((mode) => ({ name: `${mode}-${name}`, mode, patch })),
+  ),
+)("handoff dialog renders: %s", async ({ name, mode, patch }) => {
+  const env = await opened(states[mode], patch);
+  const tree = plain(recOf(env.view.render(asContext(env.cx))));
+  assert.ok(tree);
+  const handlersResult = await explore(name, states[mode], patch);
+  assert.ok(Object.keys(handlersResult).length > 0);
+});
 
 const flow = async (
   name: string,
@@ -444,14 +434,12 @@ const forks: Record<string, Options> = {
   noCwd: { panes: [] },
 };
 
-for (const [name, options] of Object.entries(forks)) {
-  test(`handoff dialog flow: fork-${name}`, async () => {
-    await flow(`fork-${name}`, (env) => env.view.executeFork(asContext(env.cx)), {
-      props: { action: "fork" },
-      ...options,
-    });
+test.each(Object.entries(forks))("handoff dialog flow: fork-%s", async (name, options) => {
+  await flow(`fork-${name}`, (env) => env.view.executeFork(asContext(env.cx)), {
+    props: { action: "fork" },
+    ...options,
   });
-}
+});
 
 test("handoff dialog flow: fork-busy", async () => {
   await flow(

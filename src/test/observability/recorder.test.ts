@@ -17,6 +17,7 @@ vi.mock("@/observability/profile", () => ({
 
 import {
   flushRecording,
+  getObservationRecording,
   observeClose,
   observeComponentRender,
   observeInvalidationRequest,
@@ -30,8 +31,10 @@ import {
   observeViewRender,
   registerViewOwner,
   startUserAction,
+  subscribeObservationRecording,
   unregisterViewOwner,
   withObservationTrace,
+  withoutObservation,
 } from "@/observability/recorder";
 
 test("records scoped source identities and preserves operation results and failures", async ({
@@ -116,24 +119,13 @@ test("bounds recording memory and counts overwritten events", async ({ expect })
 });
 
 test("publishes bounded recording snapshots to removable local subscribers", async ({ expect }) => {
-  const recorder = await import("@/observability/recorder");
-  const readSnapshot = Reflect.get(recorder, "getObservationRecording");
-  const subscribe = Reflect.get(recorder, "subscribeObservationRecording");
-  expect(typeof readSnapshot).toBe("function");
-  expect(typeof subscribe).toBe("function");
-  if (typeof readSnapshot !== "function" || typeof subscribe !== "function") return;
-
-  const before = Reflect.apply(readSnapshot, recorder, []) as {
-    events: readonly { kind: string; target: unknown }[];
-  };
+  const before = getObservationRecording();
   let notifications = 0;
-  const unsubscribe = Reflect.apply(subscribe, recorder, [() => notifications++]) as () => void;
+  const unsubscribe = subscribeObservationRecording(() => notifications++);
   observeLifecycle("view.init", "role--inspector", 29, () => undefined);
   unsubscribe();
   observeLifecycle("view.close", "role--inspector", 29, () => undefined);
-  const after = Reflect.apply(readSnapshot, recorder, []) as {
-    events: readonly { kind: string; target: unknown }[];
-  };
+  const after = getObservationRecording();
 
   expect(notifications).toBe(1);
   expect(after.events.at(-2)).toMatchObject({ kind: "view.init" });
@@ -310,39 +302,25 @@ test("records exec and run API timing without retaining arguments or results", a
 test("DevTools refreshes once per app event without recording its own render or notify", async ({
   expect,
 }) => {
-  const module = await import("@/observability/recorder");
-  const withoutObservation = Reflect.get(module, "withoutObservation");
-  expect(typeof withoutObservation).toBe("function");
-  if (typeof withoutObservation !== "function") return;
-
-  const before = module.getObservationRecording().events.at(-1)?.sequence ?? 0;
+  const before = getObservationRecording().events.at(-1)?.sequence ?? 0;
   let refreshes = 0;
-  const unsubscribe = module.subscribeObservationRecording(() =>
-    Reflect.apply(withoutObservation, module, [
-      () =>
-        module.observeInvalidationRequest(
-          "src/ui/overlays/devtools/native-devtools.ts#L1:C1",
-          {},
-          () => {
-            refreshes++;
-          },
-        ),
-    ]),
+  const unsubscribe = subscribeObservationRecording(() =>
+    withoutObservation(() =>
+      observeInvalidationRequest("src/ui/overlays/devtools/native-devtools.ts#L1:C1", {}, () => {
+        refreshes++;
+      }),
+    ),
   );
   try {
-    Reflect.apply(withoutObservation, module, [
-      () =>
-        module.observeComponentRender(
-          "src/ui/overlays/devtools/devtools-view.tsx#L1:C1",
-          () => "view",
-        ),
-    ]);
-    expect(module.getObservationRecording().events.at(-1)?.sequence ?? 0).toBe(before);
+    withoutObservation(() =>
+      observeComponentRender("src/ui/overlays/devtools/devtools-view.tsx#L1:C1", () => "view"),
+    );
+    expect(getObservationRecording().events.at(-1)?.sequence ?? 0).toBe(before);
 
-    module.observeStoreAction("app.action", () => undefined);
+    observeStoreAction("app.action", () => undefined);
 
     expect(refreshes).toBe(1);
-    expect(module.getObservationRecording().events.at(-1)?.sequence).toBe(before + 1);
+    expect(getObservationRecording().events.at(-1)?.sequence).toBe(before + 1);
   } finally {
     unsubscribe();
   }

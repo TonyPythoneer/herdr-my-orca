@@ -1,7 +1,7 @@
 import { beforeEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import type { Context } from "@/test/stubs/gpui-kit";
-import { asContext, asRecorder, type Rec } from "@/test/ui/overlays/worktree-dialog/recording";
+import { asContext, asRecorder, type Rec } from "@/test/support/recording";
 
 type ExecOptions = { cwd?: string | null; on?: string | null; timeout?: number };
 type Reply = { code: number; stdout: string; stderr: string };
@@ -28,11 +28,11 @@ function reply(args: string[]): Reply {
 }
 
 vi.mock("@/test/stubs/gpui-kit.ts", async () => {
-  const { element } = await import("@/test/ui/overlays/worktree-dialog/recording");
+  const { element } = await import("@/test/support/recording");
   return { View: class View {}, div: element("div") };
 });
 vi.mock("@/test/stubs/gpui-base.ts", async () => {
-  const { element } = await import("@/test/ui/overlays/worktree-dialog/recording");
+  const { element } = await import("@/test/support/recording");
   return {
     v_flex: element("v_flex"),
     h_flex: element("h_flex"),

@@ -1,29 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
 import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
 } from "@/test/support/agent-config-runtime";
-import { handler } from "@/test/support/agent-config-test-host";
+import { calls, children, clickRecorded, hovered } from "@/test/stubs/gpui-recording";
 import { resetDefaultsButton } from "@/ui/overlays/agent-launch-options/agent-config-view";
-
-type Rec = { n: string; a: unknown[]; c: [string, unknown[]][] };
-
-function nodeOf(element: unknown): Rec {
-  return (element as { __node: Rec }).__node;
-}
-
-function callOf(node: Rec, name: string): [string, unknown[]] | undefined {
-  return node.c.find(([call]) => call === name);
-}
-
-function callsOf(node: Rec, name: string): [string, unknown[]][] {
-  return node.c.filter(([call]) => call === name);
-}
-
-function hoverOf(node: Rec): [string, unknown[]][] {
-  const inner = node.c.find(([call]) => call === "hover")?.[1] as Rec | undefined;
-  return inner ? inner.c : [];
-}
 
 const t = {
   muted: "#222222",
@@ -39,38 +20,40 @@ afterEach(() => {
 });
 
 describe("reset defaults button", () => {
-  it("renders a muted compact reset action in the agent-launch-options surface", () => {
+  test.for([
+    {
+      name: "launch options",
+      settingsContext: undefined,
+      id: "agent-launch-options--reset-launch-defaults-button",
+    },
+    {
+      name: "agent settings",
+      settingsContext: {},
+      id: "agent-settings--reset-launch-defaults-button",
+    },
+  ])("renders a muted compact reset action in the $name surface", ({ settingsContext, id }) => {
     const onReset = vi.fn();
-    const node = nodeOf(resetDefaultsButton(undefined, t, onReset));
+    const node = resetDefaultsButton(settingsContext as never, t, onReset);
 
-    expect(callOf(node, "id")?.[1]).toEqual(["agent-launch-options--reset-launch-defaults-button"]);
-    expect(callOf(node, "h")?.[1]).toEqual([24]);
-    expect(callOf(node, "px")?.[1]).toEqual([6]);
-    expect(callOf(node, "gap")?.[1]).toEqual([6]);
-    expect(callOf(node, "items_center")).toBeDefined();
-    expect(callOf(node, "rounded")?.[1]).toEqual([6]);
-    expect(callOf(node, "cursor_pointer")).toBeDefined();
-    expect(hoverOf(node)).toEqual([["bg", [t.hover]]]);
-    expect(callOf(node, "on_click")).toBeDefined();
-    expect(handler("agent-launch-options--reset-launch-defaults-button", "on_click")).toBe(onReset);
+    expect(calls(node, "id")).toEqual([[id]]);
+    expect(calls(node, "h")).toEqual([[24]]);
+    expect(calls(node, "px")).toEqual([[6]]);
+    expect(calls(node, "gap")).toEqual([[6]]);
+    expect(calls(node, "items_center")).toHaveLength(1);
+    expect(calls(node, "rounded")).toEqual([[6]]);
+    expect(calls(node, "cursor_pointer")).toHaveLength(1);
+    expect(calls(hovered(node) as never, "bg")).toEqual([[t.hover]]);
 
-    const children = callsOf(node, "child");
-    expect(children).toHaveLength(2);
-    const [labelChild, iconChild] = children;
-    const label = labelChild[1][0] as Rec;
-    expect(label.n).toBe("div");
-    expect(callOf(label, "text_size")?.[1]).toEqual([10]);
-    expect(callOf(label, "text_color")?.[1]).toEqual([t.muted]);
-    expect(callOf(label, "child")?.[1]).toEqual(["Reset defaults"]);
-    const icon = iconChild[1][0] as Rec;
-    expect(icon.n).toBe("svg");
-    expect(callOf(icon, "size")?.[1]).toEqual([14]);
-    expect(callOf(icon, "text_color")?.[1]).toEqual([t.muted]);
-  });
+    const [label, icon] = children(node);
+    expect(children(node)).toHaveLength(2);
+    expect(calls(label, "text_size")).toEqual([[10]]);
+    expect(calls(label, "text_color")).toEqual([[t.muted]]);
+    expect(calls(label, "child")).toEqual([["Reset defaults"]]);
+    expect(icon.name).toBe("svg");
+    expect(calls(icon, "size")).toEqual([[14]]);
+    expect(calls(icon, "text_color")).toEqual([[t.muted]]);
 
-  it("uses the agent-settings id when a settings context is present", () => {
-    const node = nodeOf(resetDefaultsButton({} as never, t, () => undefined));
-
-    expect(callOf(node, "id")?.[1]).toEqual(["agent-settings--reset-launch-defaults-button"]);
+    clickRecorded(node);
+    expect(onReset).toHaveBeenCalledTimes(1);
   });
 });

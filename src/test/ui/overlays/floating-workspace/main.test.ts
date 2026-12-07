@@ -1,25 +1,17 @@
 import { APP_PREFIX } from "@/config/definitions/app";
-import { it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
+import {
+  clearAgentConfigRuntime,
+  setAgentConfigRuntime,
+} from "@/test/support/agent-config-runtime";
+import { handler } from "@/test/support/agent-config-test-host";
 import type { Context } from "@/test/stubs/gpui-kit";
+import { byId, calls, children, clickRecorded, type Builder } from "@/test/stubs/gpui-recording";
 import { FLOAT_WORKSPACE__START_AGENT_BUTTON_ID } from "@/config/definitions/ui-ids/float-workspace-ids";
 
-type Call = [string, unknown[]];
-type Node = { name: string; calls: Call[] };
-type Handler = (...args: unknown[]) => unknown;
-type Branch = (el: Node) => Node;
-const isHandler = (value: unknown): value is Handler => typeof value === "function";
-const isBranch = (value: unknown): value is Branch => typeof value === "function";
-const isNode = (value: unknown): value is Node =>
-  typeof value === "object" && value !== null && "calls" in value && "name" in value;
-const asNode = (value: unknown): Node => {
-  assert.ok(isNode(value));
-  assert.deepEqual(duplicateRecordedIds(value), []);
-  return value;
-};
 type TestState = {
-  handlers: Handler[];
   log: unknown[][];
   agents: Array<Record<string, unknown>>;
   keys: Array<{ action: string; keys: string }>;
@@ -30,7 +22,6 @@ type TestState = {
   theme: Record<string, string>;
 };
 const state = vi.hoisted((): TestState => ({
-  handlers: [],
   log: [],
   agents: [],
   keys: [],
@@ -41,40 +32,23 @@ const state = vi.hoisted((): TestState => ({
   theme: {},
 }));
 
-function builder(name: string): Node {
-  const node: Node = { name, calls: [] };
-  let proxy: Node;
-  proxy = new Proxy(node, {
-    get(target, key: string | symbol) {
-      if (typeof key === "symbol" || key === "toJSON") return undefined;
-      if (key === "name" || key === "calls") return target[key];
-      return (...values: unknown[]) => {
-        target.calls.push([
-          String(key),
-          values.map((value) => (isHandler(value) ? state.handlers.push(value) - 1 : value)),
-        ]);
-        if (key === "when") {
-          const [condition, branch] = values;
-          return condition && isBranch(branch) ? branch(proxy) : proxy;
-        }
-        return proxy;
-      };
-    },
-  });
-  return proxy;
-}
-
-vi.mock("@/test/stubs/gpui-kit.ts", () => ({
-  View: class {},
-  div: () => builder("div"),
-  svg: () => builder("svg"),
-  image: () => builder("image"),
-}));
-vi.mock("@/test/stubs/gpui-base.ts", () => ({
-  v_flex: () => builder("v_flex"),
-  h_flex: () => builder("h_flex"),
-  Button: { new: (id: string) => builder("Button").id(id) },
-}));
+vi.mock("@/test/stubs/gpui-kit.ts", async () => {
+  const { recordedElement } = await import("@/test/stubs/gpui-recording");
+  return {
+    View: class {},
+    div: () => recordedElement("div"),
+    svg: () => recordedElement("svg"),
+    image: () => recordedElement("image"),
+  };
+});
+vi.mock("@/test/stubs/gpui-base.ts", async () => {
+  const { recordedElement } = await import("@/test/stubs/gpui-recording");
+  return {
+    v_flex: () => recordedElement("v_flex"),
+    h_flex: () => recordedElement("h_flex"),
+    Button: { new: (id: string) => recordedElement("Button").id(id) },
+  };
+});
 vi.mock("@/test/stubs/herdr.ts", () => ({
   agents: () => state.agents,
   keys: () => state.keys,
@@ -97,40 +71,33 @@ vi.mock("@/test/stubs/herdr.ts", () => ({
 }));
 vi.stubGlobal("window", { viewport_size: () => state.viewport });
 
+beforeEach(() => {
+  setAgentConfigRuntime({ key: "floating-workspace", argv: [] });
+});
+
+afterEach(() => {
+  clearAgentConfigRuntime();
+});
+
 import Workspace from "@/ui/overlays/floating-workspace/native-floating-workspace";
 
-function childrenOf([method, args]: Call): unknown[] {
-  if (method === "child") return args;
-  const [first] = args;
-  return method === "children" && Array.isArray(first) ? first : [];
+function nodes(root: Builder): Builder[] {
+  return [root, ...children(root).flatMap(nodes)];
 }
 
-function nodes(root: Node): Node[] {
-  const children = root.calls.flatMap(childrenOf);
-  return [
-    root,
-    ...children
-      .filter((child): child is Node =>
-        Boolean(child && typeof child === "object" && "calls" in child),
-      )
-      .flatMap(nodes),
-  ];
+function treeOf(value: unknown): Builder {
+  const tree = value as Builder;
+  assert.ok(tree.__node);
+  assert.deepEqual(duplicateRecordedIds(tree), []);
+  return tree;
 }
 
-function byId(tree: Node, id: string): Node {
-  const node = nodes(tree).find((n) =>
-    n.calls.some(([key, args]) => key === "id" && args[0] === id),
-  );
-  assert.ok(node, id);
-  return node;
-}
-
-function click(node: Node, cx: Context): void {
-  const call = node.calls.find(([key]) => key === "on_click");
-  assert.ok(call);
-  const [handler] = call[1];
-  assert.ok(typeof handler === "number");
-  state.handlers[handler]({}, cx);
+function click(node: Builder, cx: Context): void {
+  const id = calls(node, "id")[0]?.[0];
+  const fn = handler(id as string, "on_click");
+  assert.ok(fn, String(id));
+  clickRecorded(node, {}, cx);
+  assert.ok(fn);
 }
 
 let tick: ((tickCx: Context) => void) | undefined;
@@ -169,7 +136,7 @@ function setTrackedAgents(agents: Array<Record<string, unknown>>): void {
 it("every control of an open panel does its one job and hides the panel where it should", () => {
   const { view, cx, log } = setup([{ id: "s1", active: true, folder: "/proj" }]);
   view.open = true;
-  const controls = asNode(view.render());
+  const controls = treeOf(view.render());
   click(byId(controls, "orca-float-new"), cx);
   assert.deepEqual(log.splice(0), [
     ["run", "tab.new", { space: "s1", folder: "/proj" }],
@@ -195,17 +162,17 @@ it("every control of an open panel does its one job and hides the panel where it
 it("new terminal opens a bare tab without an active folder", () => {
   const none = setup([]);
   none.view.open = true;
-  click(byId(asNode(none.view.render()), "orca-float-new"), none.cx);
+  click(byId(treeOf(none.view.render()), "orca-float-new"), none.cx);
   assert.deepEqual(none.log[0], ["run", "tab.new", {}]);
   const bare = setup([{ id: "s2", active: true }]);
   bare.view.open = true;
-  click(byId(asNode(bare.view.render()), "orca-float-new"), bare.cx);
+  click(byId(treeOf(bare.view.render()), "orca-float-new"), bare.cx);
   assert.deepEqual(bare.log[0], ["run", "tab.new", { space: "s2" }]);
 });
 
 it("an agent row focuses that agent and a closed panel draws nothing", () => {
   const { view, cx, log } = setup();
-  assert.deepEqual(asNode(view.render()).calls, []);
+  assert.deepEqual(calls(treeOf(view.render()), "child"), []);
   view.open = true;
   setTrackedAgents([
     {
@@ -220,7 +187,7 @@ it("an agent row focuses that agent and a closed panel draws nothing", () => {
       tab_index: 0,
     },
   ]);
-  click(byId(asNode(view.render()), "float-workspace--agent-t1"), cx);
+  click(byId(treeOf(view.render()), "float-workspace--agent-t1"), cx);
   assert.deepEqual(log.at(-1), ["run", "agent.focus", { terminal: "t1" }]);
   view.setOpen(true, cx);
   assert.equal(log.filter(([kind]) => kind === "notify").length, 0);
@@ -245,10 +212,8 @@ it("publishing writes only a change in visibility or attention", () => {
   ]);
 });
 
-function colorArgs(root: Node, method: string): unknown[] {
-  return nodes(root).flatMap((n) =>
-    n.calls.filter(([key]) => key === method).map(([, args]) => args[0]),
-  );
+function colorArgs(root: Builder, method: string): unknown[] {
+  return nodes(root).flatMap((n) => calls(n, method).map(([value]) => value));
 }
 
 it("the poll timer publishes and repaints only when the agent list changes", () => {
@@ -284,7 +249,7 @@ it("each agent state draws its dot and each mark path draws its own mark", () =>
     { address: "n", status: "idle", app: "", program: { icon: "y.png", tint: false }, title: "n" },
     { address: "q", status: "idle", app: "", program: {}, title: "q" },
   ]);
-  const root = asNode(view.render());
+  const root = treeOf(view.render());
   const kinds = (address: string): string[] =>
     nodes(byId(root, `float-workspace--agent-${address}`)).map((n) => n.name);
   assert.ok(kinds("w").includes("svg"));
@@ -314,7 +279,7 @@ it("a theme token reaches the panel unchanged, even when missing or not #-prefix
       tab_index: 0,
     },
   ]);
-  const root = asNode(view.render());
+  const root = treeOf(view.render());
   assert.ok(colorArgs(root, "text_color").includes("red"));
   assert.ok(colorArgs(root, "border_color").includes(undefined));
   assert.ok(colorArgs(root, "bg").includes("oklch(0.5 0 0)66"));
