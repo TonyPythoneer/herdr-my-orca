@@ -1,18 +1,14 @@
-import { HERDR__COMMAND_ID } from "../../config/definitions/herdr-commands";
-import { run } from "../../apis/native/herdr/core-routing";
+import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
+import { run } from "@/apis/native/herdr/core-routing";
 import {
   PI_THINKING,
   type TemplateValue,
   type OptionSpec,
   type AgentSpec,
   type ModelEntry,
-} from "../../config/definitions/agent-launch-specs";
-import {
-  piModelLimits,
-  supportsCodingModel,
-  type ModelInfo,
-} from "../../apis/agents/codex-provider";
-import { focusedNewTabArgs } from "../tabs/new-tab";
+} from "@/config/definitions/agent-launch-specs";
+import { piModelLimits, supportsCodingModel, type ModelInfo } from "@/apis/agents/codex-provider";
+import { focusedNewTabArgs } from "@/services/tabs/new-tab";
 export {
   SPECS,
   PI_THINKING,
@@ -22,7 +18,7 @@ export {
   type OptionSpec,
   type AgentSpec,
   type ModelEntry,
-} from "../../config/definitions/agent-launch-specs";
+} from "@/config/definitions/agent-launch-specs";
 
 type ModelParser = (stdout: string) => ModelEntry[];
 

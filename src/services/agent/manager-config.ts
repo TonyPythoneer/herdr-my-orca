@@ -1,5 +1,5 @@
 import { appHome, readTextFile } from "herdr";
-import { AGENT_MANAGER_FILE } from "../../config/definitions/agent-launch-storage";
+import { AGENT_MANAGER_FILE } from "@/config/definitions/agent-launch-storage";
 
 export type ManagerSettings = { disabled: Set<string>; herdrEnv: boolean };
 

@@ -1,7 +1,7 @@
 import type { Context } from "gpui-kit";
-import { InputState } from "../../../stubs/gpui-base";
-import AgentLaunchOptions from "../../../../ui/overlays/agent-launch-options/native-agent-launch-options";
-import { SPECS, defaultValues } from "../../../../services/agent/agent-launch";
+import { InputState } from "@/test/stubs/gpui-base";
+import AgentLaunchOptions from "@/ui/overlays/agent-launch-options/native-agent-launch-options";
+import { SPECS, defaultValues } from "@/services/agent/agent-launch";
 
 export type AgentLaunchOptionsView = InstanceType<typeof AgentLaunchOptions>;
 export type Theme = Parameters<AgentLaunchOptionsView["modelList"]>[0];

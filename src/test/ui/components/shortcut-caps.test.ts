@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { formatShortcut, shortcutCaps } from "../../../ui/components/shortcut-caps";
+import { formatShortcut, shortcutCaps } from "@/ui/components/shortcut-caps";
 
 test.for([
   ["ctrl-alt-a", true, "⌃⌥A", ["⌃", "⌥", "A"]],

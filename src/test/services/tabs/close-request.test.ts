@@ -2,13 +2,13 @@ import { beforeEach, expect, it, vi } from "vite-plus/test";
 
 const host = vi.hoisted(() => ({ runs: [] as unknown[][], overlays: [] as unknown[] }));
 
-vi.mock("../../stubs/herdr.ts", () => ({
+vi.mock("@/test/stubs/herdr.ts", () => ({
   run: (...args: unknown[]) => host.runs.push(args),
   openOverlay: (options: unknown) => host.overlays.push(options),
 }));
 
 const { requestTabClose, PINNED_TAB_CLOSE_CONFIRMATION_KEY } =
-  await import("../../../services/tabs/close-request");
+  await import("@/services/tabs/close-request");
 
 beforeEach(() => {
   host.runs.length = 0;

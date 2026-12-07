@@ -1,6 +1,6 @@
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
-import * as worktreePlan from "../../services/worktrees/worktree-plan";
+import * as worktreePlan from "@/services/worktrees/worktree-plan";
 import {
   BASELINE_DEPENDENCIES,
   BASELINE_ENTRY,
@@ -21,7 +21,7 @@ import {
   type Clock,
   type Implementation,
   type ModuleLoader,
-} from "./benchmark-worktree-plan";
+} from "@/test/benchmark/benchmark-worktree-plan";
 
 const SHA = "a".repeat(40);
 

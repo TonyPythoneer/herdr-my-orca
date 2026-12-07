@@ -15,7 +15,7 @@ import {
   serializeProviderFile,
   slugId,
   validateHost,
-} from "../../../apis/agents/codex-provider";
+} from "@/apis/agents/codex-provider";
 test("validateHost accepts base URLs and trims them", () => {
   assert.deepEqual(validateHost("http://127.0.0.1:8000/v1"), { host: "http://127.0.0.1:8000/v1" });
   assert.deepEqual(validateHost("  http://127.0.0.1:8000/v1/  "), {

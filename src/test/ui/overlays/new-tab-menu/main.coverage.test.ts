@@ -1,8 +1,8 @@
-import { APP_PREFIX } from "../../../../config/definitions/app";
+import { APP_PREFIX } from "@/config/definitions/app";
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test, vi } from "vite-plus/test";
-import { InputState } from "../../../stubs/gpui-base";
-import NewTabMenu from "../../../../ui/overlays/new-tab-menu/native-new-tab-menu";
+import { InputState } from "@/test/stubs/gpui-base";
+import NewTabMenu from "@/ui/overlays/new-tab-menu/native-new-tab-menu";
 import {
   NEW_TAB_MENU__BACK_TO_AGENT_LIST_ID,
   NEW_TAB_MENU__MODEL_PICKER_ID,
@@ -12,9 +12,9 @@ import {
   NEW_TAB_MENU__POPUP_ID,
   NEW_TAB_MENU__SELECT_MODEL_ID_PREFIX,
   NEW_TAB_MENU__TIP_ID_PREFIX,
-} from "../../../../config/definitions/ui-ids/new-tab-menu-ids";
-import { withLocalProgramRuns } from "../../../../services/agent/manager-config";
-import type { AgentRow } from "../../../../ui/overlays/new-tab-menu/rows";
+} from "@/config/definitions/ui-ids/new-tab-menu-ids";
+import { withLocalProgramRuns } from "@/services/agent/manager-config";
+import type { AgentRow } from "@/ui/overlays/new-tab-menu/rows";
 
 type Calls = [string, unknown[]][];
 type Built = { name: string; args: unknown[]; calls: Calls };
@@ -82,14 +82,14 @@ const host = vi.hoisted(() => ({
   inputHandlers: new Map<string, (...args: unknown[]) => unknown>(),
 }));
 
-vi.mock("../../../stubs/gpui-kit.ts", () => ({
+vi.mock("@/test/stubs/gpui-kit.ts", () => ({
   View: class {},
   div: () => builder.make("div"),
   svg: (path: string) => builder.make("svg", path),
   image: (path: string) => builder.make("image", path),
 }));
 
-vi.mock("../../../stubs/gpui-base.ts", () => ({
+vi.mock("@/test/stubs/gpui-base.ts", () => ({
   v_flex: () => builder.make("v_flex"),
   h_flex: () => builder.make("h_flex"),
   Input: { new: (state: object) => builder.make("Input", state) },
@@ -108,7 +108,7 @@ vi.mock("../../../stubs/gpui-base.ts", () => ({
   },
 }));
 
-vi.mock("../../../stubs/herdr.ts", async (importOriginal) => {
+vi.mock("@/test/stubs/herdr.ts", async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   return {
     ...actual,

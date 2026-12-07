@@ -1,13 +1,13 @@
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
-import * as SidebarUI from "../../../../config/ui-settings/agent-settings/sidebar";
+import * as SidebarUI from "@/config/ui-settings/agent-settings/sidebar";
 import {
   agentListGeometry,
   agentListViewport,
   agentListRows,
   agentListControl,
   type AgentListRow,
-} from "../../../../ui/regions/left-sidebar/agent-list";
+} from "@/ui/regions/left-sidebar/agent-list";
 
 it("global and every agent indicator are centered on the rounded-square logo button", () => {
   for (const offset of [0, 60, 120, 330, -180]) {

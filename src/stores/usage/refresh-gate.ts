@@ -1,4 +1,4 @@
-import { BOTTOM_STATUS_BAR__MIN_REFRESH_INTERVAL_MS } from "../../config/system-settings/bottom-status-bar-policy";
+import { BOTTOM_STATUS_BAR__MIN_REFRESH_INTERVAL_MS } from "@/config/system-settings/bottom-status-bar-policy";
 
 export type RefreshGate = { isRefreshing: boolean; lastRefresh: number };
 

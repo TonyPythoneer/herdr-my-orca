@@ -1,10 +1,7 @@
-import { PANE__COMMAND_ID } from "../../../config/definitions/pane-commands";
-import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands";
-import { MOD__DIFF_ID, MOD__FILES_ID, MOD__CHANGES_ID } from "../../../config/definitions/mod-ids";
-import {
-  KEYBOARD__ENTER_KEY,
-  KEYBOARD__ESCAPE_KEY,
-} from "../../../config/system-settings/keyboard";
+import { PANE__COMMAND_ID } from "@/config/definitions/pane-commands";
+import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
+import { MOD__DIFF_ID, MOD__FILES_ID, MOD__CHANGES_ID } from "@/config/definitions/mod-ids";
+import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "@/config/system-settings/keyboard";
 import {
   SOURCE_CONTROL__CHANGES_SECTION_ID,
   SOURCE_CONTROL__CHANGE_LIST_VIEWPORT_ID,
@@ -14,7 +11,7 @@ import {
   SOURCE_CONTROL__DISCARD_CONFIRM_BUTTON_ID,
   SOURCE_CONTROL__FORCE_PUSH_CANCEL_BUTTON_ID,
   SOURCE_CONTROL__FORCE_PUSH_CONFIRM_BUTTON_ID,
-} from "../../../config/definitions/ui-ids/source-control-ids";
+} from "@/config/definitions/ui-ids/source-control-ids";
 import {
   div,
   type Context,
@@ -25,19 +22,15 @@ import {
 } from "gpui-kit";
 import { v_flex, h_flex, InputState, TextareaState } from "gpui-base";
 import { focused, panes, setShared, shared, theme, watchFolder } from "herdr";
-import { nextCommand, run } from "../../../apis/native/herdr/core-routing";
-import { commitAndPush, commitArgs } from "../../../services/source-control/commit-push";
-import {
-  prepareCreatePr,
-  createPr,
-  type PrSnapshot,
-} from "../../../services/source-control/create-pr";
+import { nextCommand, run } from "@/apis/native/herdr/core-routing";
+import { commitAndPush, commitArgs } from "@/services/source-control/commit-push";
+import { prepareCreatePr, createPr, type PrSnapshot } from "@/services/source-control/create-pr";
 import {
   sameOperationTarget,
   type CapturedTarget,
   type OperationTarget,
-} from "../../../models/source-control/operation-target";
-import { gitIn, ghIn, runGit } from "../../../apis/system/git/commands";
+} from "@/models/source-control/operation-target";
+import { gitIn, ghIn, runGit } from "@/apis/system/git/commands";
 import {
   REMOTE_COMMANDS,
   discardFileCommands,
@@ -48,55 +41,62 @@ import {
   stageAllCommands,
   stageCommands,
   unstageCommands,
-} from "../../../apis/system/git/operations";
-import { commitActionFor, type CommitAction } from "../../../services/source-control/commit-action";
+} from "@/apis/system/git/operations";
+import { commitActionFor, type CommitAction } from "@/services/source-control/commit-action";
 import {
   isKeepDeletion,
   type Entry,
   type Resolution,
   type Section,
-} from "../../../models/source-control/change-status";
+} from "@/models/source-control/change-status";
 import {
   assertDiscardUnchanged,
   discardSnapshot,
-} from "../../../services/source-control/discard-snapshot";
+} from "@/services/source-control/discard-snapshot";
 import {
   displayPushDestination,
   forcePushConfirmed,
   forcePushTarget,
   pushConfigured,
   type ForcePushTarget,
-} from "../../../models/source-control/push-target";
-import { loadRepositoryStatus } from "../../../stores/workspace/repository-status";
-import { beginOperation, endOperation } from "./operation-state";
-import { rightSidebarFrame } from "../right-sidebar/right-sidebar-motion";
-import { DialogButton } from "../../components/dialog-button";
+} from "@/models/source-control/push-target";
+import { loadRepositoryStatus } from "@/stores/workspace/repository-status";
+import { beginOperation, endOperation } from "@/ui/regions/source-control/operation-state";
+import { rightSidebarFrame } from "@/ui/regions/right-sidebar/right-sidebar-motion";
+import { DialogButton } from "@/ui/components/dialog-button";
 import {
   SOURCE_CONTROL__DIALOG_BUTTON_HEIGHT_PX,
   SOURCE_CONTROL__DISCARD_DIALOG_WIDTH_PX,
   SOURCE_CONTROL__FORCE_PUSH_DIALOG_WIDTH_PX,
-} from "../../../config/ui-settings/source-control-dialogs";
+} from "@/config/ui-settings/source-control-dialogs";
 import {
   SOURCE_CONTROL__DISCARD_LIST_MAX_HEIGHT_PX,
   SOURCE_CONTROL__NOTE_PADDING_BOTTOM_PX,
   SOURCE_CONTROL__NOTE_PADDING_X_PX,
   SOURCE_CONTROL__NOTE_TEXT_SIZE_PX,
-} from "../../../config/ui-settings/source-control-layout";
+} from "@/config/ui-settings/source-control-layout";
 import {
   SOURCE_CONTROL__MAX_STATUS_ENTRIES_COUNT,
   SOURCE_CONTROL__REFRESH_INTERVAL_MS,
-} from "../../../config/system-settings/source-control";
-import { themeColor } from "../../runtime/theme-color";
-import { dialogShell, windowHandle } from "./dialog-shell";
-import { relPath } from "./change-presentation";
-import { commitForm } from "./commit-form-view";
-import { emptyState, sectionNodes, tooManyBanner } from "./change-list-view";
-import { entryMenuView } from "./entry-menu-view";
-import { createPrDialog } from "./create-pr-dialog";
-import { getMainChangesView, setMainChangesView } from "./main-changes-view";
-import type { OpenTarget, EntryLike } from "./changes-host";
-import type { Palette } from "./palette";
-import { hostProps, key, location } from "./workspace-location";
+} from "@/config/system-settings/source-control";
+import { themeColor } from "@/ui/runtime/theme-color";
+import { dialogShell, windowHandle } from "@/ui/regions/source-control/dialog-shell";
+import { relPath } from "@/ui/regions/source-control/change-presentation";
+import { commitForm } from "@/ui/regions/source-control/commit-form-view";
+import {
+  emptyState,
+  sectionNodes,
+  tooManyBanner,
+} from "@/ui/regions/source-control/change-list-view";
+import { entryMenuView } from "@/ui/regions/source-control/entry-menu-view";
+import { createPrDialog } from "@/ui/regions/source-control/create-pr-dialog";
+import {
+  getMainChangesView,
+  setMainChangesView,
+} from "@/ui/regions/source-control/main-changes-view";
+import type { OpenTarget, EntryLike } from "@/ui/regions/source-control/changes-host";
+import type { Palette } from "@/ui/regions/source-control/palette";
+import { hostProps, key, location } from "@/ui/regions/source-control/workspace-location";
 
 const discardCancelButton = (t: Palette) =>
   DialogButton(SOURCE_CONTROL__DISCARD_CANCEL_BUTTON_ID, "Cancel", {

@@ -1,10 +1,10 @@
-import { AGENT_KEYS } from "../../config/definitions/agent-catalog";
+import { AGENT_KEYS } from "@/config/definitions/agent-catalog";
 import {
   CLI_UPDATES__CHECK_TIMEOUT_MS,
   CLI_UPDATES__INSTALL_TIMEOUT_MS,
-} from "../../config/system-settings/cli-update-policy";
-import { isAgentEnabled } from "../../stores/agent/switches";
-import { isRecord } from "../../stores/usage/usage";
+} from "@/config/system-settings/cli-update-policy";
+import { isAgentEnabled } from "@/stores/agent/switches";
+import { isRecord } from "@/stores/usage/usage";
 import { exec, home, readTextFile, window } from "herdr";
 import {
   checkArgs,
@@ -12,7 +12,7 @@ import {
   isFish,
   loginShellPath,
   realPathOf,
-} from "../../stores/agent/install-status";
+} from "@/stores/agent/install-status";
 
 export const CLI_UPDATE_AGENTS = [
   "claude",

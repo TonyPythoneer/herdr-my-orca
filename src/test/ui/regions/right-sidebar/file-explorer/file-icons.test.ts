@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { fileIcon } from "../../../../../ui/regions/right-sidebar/file-explorer/file-icons";
+import { fileIcon } from "@/ui/regions/right-sidebar/file-explorer/file-icons";
 
 test.each([
   ["App.TS", "file-code"],

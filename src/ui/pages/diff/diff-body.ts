@@ -1,17 +1,17 @@
 import {
   DIFF__HORIZONTAL_SCROLL_AREA_ID,
   DIFF__ROWS_LIST_ID,
-} from "../../../config/definitions/ui-ids/diff-ids";
+} from "@/config/definitions/ui-ids/diff-ids";
 import { div, type Color, type NativeElement } from "gpui-kit";
 import { h_flex, Scrollbar, v_virtual_list } from "gpui-base";
-import { DIFF_ROW_KIND, type DiffRow } from "../../../models/source-control/diff-rows";
+import { DIFF_ROW_KIND, type DiffRow } from "@/models/source-control/diff-rows";
 import {
   DIFF_VIEWER__FONT_SIZE_PX,
   DIFF_VIEWER__ROW_GAP_PX,
   DIFF_VIEWER__ROW_GUTTER_WIDTH_PX,
   DIFF_VIEWER__ROW_HEIGHT_PX,
   DIFF_VIEWER__ROW_PADDING_PX,
-} from "../../../config/ui-settings/diff-viewer";
+} from "@/config/ui-settings/diff-viewer";
 
 export type DiffBodyTheme = {
   raised: Color;

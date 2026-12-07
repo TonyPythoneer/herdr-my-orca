@@ -2,7 +2,7 @@ import { exec, type ExecResult } from "herdr";
 import {
   WORKTREE__ADD_TIMEOUT_MS,
   WORKTREE__ROOT_FOLDER,
-} from "../../config/system-settings/worktree-policy";
+} from "@/config/system-settings/worktree-policy";
 
 export const ROOT = (home: string): string => `${home}/${WORKTREE__ROOT_FOLDER}`;
 

@@ -1,4 +1,4 @@
-import { shortcutMatchesAction } from "../../../config/definitions/core-mod-command";
+import { shortcutMatchesAction } from "@/config/definitions/core-mod-command";
 import {
   PRODUCT_ASSET_PREFIX__ASSETS,
   PRODUCT_ASSET_PREFIX__NEW_TAB_MENU,
@@ -6,17 +6,14 @@ import {
   PRODUCT_ASSET__CHEVRON_RIGHT_HEADER_SVG,
   PRODUCT_ASSET__SEARCH_TAB_DROPDOWN_SVG,
   PRODUCT_ASSET__TIP_ARROW_TAB_DROPDOWN_SVG,
-} from "../../../config/definitions/product-assets";
-import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands";
+} from "@/config/definitions/product-assets";
+import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
 import {
   MOD__AGENT_LAUNCH_OPTIONS_ID,
   MOD__HEADER_ID,
   MOD__NEW_TAB_MENU_ID,
-} from "../../../config/definitions/mod-ids";
-import {
-  KEYBOARD__ENTER_KEY,
-  KEYBOARD__ESCAPE_KEY,
-} from "../../../config/system-settings/keyboard";
+} from "@/config/definitions/mod-ids";
+import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "@/config/system-settings/keyboard";
 import {
   NEW_TAB_MENU__BACK_TO_AGENT_LIST_ID,
   NEW_TAB_MENU__MODEL_PICKER_ID,
@@ -28,18 +25,18 @@ import {
   NEW_TAB_MENU__TIP_ID_PREFIX,
   NEW_TAB_MENU__PREVIOUS_AGENTS_BUTTON_ID,
   NEW_TAB_MENU__MORE_AGENTS_BUTTON_ID,
-} from "../../../config/definitions/ui-ids/new-tab-menu-ids";
-import { formatShortcut, shortcutCaps } from "../../components/shortcut-caps";
-import { NEW_TAB_MENU__ASSET_PATHS } from "../../../config/definitions/new-tab-menu-assets";
+} from "@/config/definitions/ui-ids/new-tab-menu-ids";
+import { formatShortcut, shortcutCaps } from "@/ui/components/shortcut-caps";
+import { NEW_TAB_MENU__ASSET_PATHS } from "@/config/definitions/new-tab-menu-assets";
 import {
   FREEBUFF__AGENT_NAME,
   FREEBUFF__APP_ID,
   FREEBUFF__TERMINAL_LABEL,
-} from "../../../config/definitions/freebuff";
+} from "@/config/definitions/freebuff";
 import {
   LAYOUT__AGENT_SETTINGS_PAGE_ID,
   LAYOUT__MAIN_CONTENT_ID,
-} from "../../../config/definitions/layout-ids";
+} from "@/config/definitions/layout-ids";
 import {
   div,
   svg,
@@ -65,27 +62,27 @@ import {
   setShared,
   exec,
 } from "herdr";
-import { run, openOverlay } from "../../../apis/native/herdr/core-routing";
-import { NEW_TAB_MENU__MODEL_SPECS } from "../../../config/definitions/new-tab-models";
-import { hasAgentLaunchOptions } from "../../../config/definitions/agent-catalog";
-import { detectFreebuff } from "../../../apis/agents/freebuff";
+import { run, openOverlay } from "@/apis/native/herdr/core-routing";
+import { NEW_TAB_MENU__MODEL_SPECS } from "@/config/definitions/new-tab-models";
+import { hasAgentLaunchOptions } from "@/config/definitions/agent-catalog";
+import { detectFreebuff } from "@/apis/agents/freebuff";
 import {
   createNewTabMenuAgentCatalog,
   type NewTabMenuInventory,
-} from "./new-tab-menu-agent-catalog";
-import { createNewTabMenuModelSelection } from "./new-tab-menu-model-selection";
+} from "@/ui/overlays/new-tab-menu/new-tab-menu-agent-catalog";
+import { createNewTabMenuModelSelection } from "@/ui/overlays/new-tab-menu/new-tab-menu-model-selection";
 import {
   emptyAgentState,
   freebuffRun,
   freebuffVisible,
   installedEnabledAgents,
   type AgentRow,
-} from "./rows";
-import { readManagerSettings } from "../../../services/agent/manager-config";
-import type { ModelRow } from "../../../stores/provider/model-cache";
-import { cachedAgentBar, rememberAgentBar } from "../../../stores/agent/agent-bar-cache";
-import { buildLaunchArgv } from "../../../services/agent/launch-args";
-import { openNewTabInActiveSpace } from "../../../services/tabs/new-tab";
+} from "@/ui/overlays/new-tab-menu/rows";
+import { readManagerSettings } from "@/services/agent/manager-config";
+import type { ModelRow } from "@/stores/provider/model-cache";
+import { cachedAgentBar, rememberAgentBar } from "@/stores/agent/agent-bar-cache";
+import { buildLaunchArgv } from "@/services/agent/launch-args";
+import { openNewTabInActiveSpace } from "@/services/tabs/new-tab";
 import {
   NEW_TAB_MENU__AGENT_MENU_WIDTH_PX,
   NEW_TAB_MENU__AGENT_ARROW_ICON_SIZE_PX,
@@ -147,7 +144,7 @@ import {
   NEW_TAB_MENU__AGENT_LIST_TRANSITION_MS,
   NEW_TAB_MENU__VISIBLE_MODEL_COUNT,
   NEW_TAB_MENU__WINDOW_MARGIN_PX,
-} from "../../../config/ui-settings/new-tab-menu";
+} from "@/config/ui-settings/new-tab-menu";
 
 type MenuTheme = {
   popover: Color;

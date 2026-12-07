@@ -1,6 +1,6 @@
-import { viewportHeight, scrolls } from "../../components/list-viewport";
+import { viewportHeight, scrolls } from "@/ui/components/list-viewport";
 
-import * as SidebarUI from "../../../config/ui-settings/agent-settings/sidebar";
+import * as SidebarUI from "@/config/ui-settings/agent-settings/sidebar";
 
 export type AgentListRow = {
   key: string;

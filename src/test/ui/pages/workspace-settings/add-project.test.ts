@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
-import { callsOf } from "../../../stubs/gpui-kit";
-import Nav from "../../../../ui/pages/workspace-settings/native-workspace-settings";
-import Sidebar from "../../../../ui/regions/left-sidebar/native-sidebar-projects";
-import { readUserProjects } from "../../../../stores/workspace/project-catalog";
-import { PROJECTS__CATALOG_SHARED_KEY } from "../../../../config/system-settings/projects-policy";
+import { callsOf } from "@/test/stubs/gpui-kit";
+import Nav from "@/ui/pages/workspace-settings/native-workspace-settings";
+import Sidebar from "@/ui/regions/left-sidebar/native-sidebar-projects";
+import { readUserProjects } from "@/stores/workspace/project-catalog";
+import { PROJECTS__CATALOG_SHARED_KEY } from "@/config/system-settings/projects-policy";
 import {
   WORKSPACE_SETTINGS__ADD_PROJECT_BROWSE_ID,
   WORKSPACE_SETTINGS__ADD_PROJECT_CLONE_ID,
@@ -20,7 +20,7 @@ import {
   WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_REPOSITORY_ID_PREFIX,
   WORKSPACE_SETTINGS__CREATE_FORM_ID,
   WORKSPACE_SETTINGS__CREATE_SUBMIT_ID,
-} from "../../../../config/definitions/ui-ids/workspace-settings-ids";
+} from "@/config/definitions/ui-ids/workspace-settings-ids";
 
 type Ctx = Parameters<Nav["render"]>[0];
 
@@ -44,7 +44,7 @@ const host = vi.hoisted(() => ({
   machines: [] as { name: string }[],
 }));
 
-vi.mock("../../../stubs/herdr.ts", async (importOriginal) => {
+vi.mock("@/test/stubs/herdr.ts", async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   return {
     ...actual,
@@ -65,8 +65,8 @@ vi.mock("../../../stubs/herdr.ts", async (importOriginal) => {
   };
 });
 
-vi.mock("../../../stubs/gpui-base.ts", async () => {
-  const kit = await import("../../../stubs/gpui-kit");
+vi.mock("@/test/stubs/gpui-base.ts", async () => {
+  const kit = await import("@/test/stubs/gpui-kit");
   class FakeInput {
     private text: string;
     constructor(value = "") {

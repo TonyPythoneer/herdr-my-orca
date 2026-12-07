@@ -1,5 +1,5 @@
 import { expect, it } from "vite-plus/test";
-import { planRightSidebarRestore } from "../../../ui/regions/right-sidebar/right-sidebar-restore";
+import { planRightSidebarRestore } from "@/ui/regions/right-sidebar/right-sidebar-restore";
 
 const base = {
   known: true,

@@ -5,9 +5,9 @@ import {
   PORTS__MAX_COUNT,
   PORTS__OVERLAY_SHARED_KEY,
   PORTS__SCAN_SHARED_KEY,
-} from "../../config/system-settings/ports";
-import { copyText } from "../../apis/system/clipboard";
-import { projectRuntimeSnapshot, readUserProjects } from "../../stores/workspace/project-catalog";
+} from "@/config/system-settings/ports";
+import { copyText } from "@/apis/system/clipboard";
+import { projectRuntimeSnapshot, readUserProjects } from "@/stores/workspace/project-catalog";
 
 const HTTPS_PORTS = new Set([443, 8443]);
 const HTTP_PORTS = new Set([80, 3000, 3001, 4200, 5000, 5173, 5174, 8000, 8080, 8888]);

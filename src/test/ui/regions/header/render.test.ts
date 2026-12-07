@@ -1,8 +1,8 @@
-import { APP_PREFIX } from "../../../../config/definitions/app";
-import { duplicateRecordedIds } from "../../components/recorded-ids";
+import { APP_PREFIX } from "@/config/definitions/app";
+import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import type { AsyncContext } from "../../../stubs/gpui-kit";
+import type { AsyncContext } from "@/test/stubs/gpui-kit";
 import {
   HEADER__SETTINGS_CLOSE_WINDOW_BUTTON_ID,
   HEADER__SETTINGS_MAXIMIZE_WINDOW_BUTTON_ID,
@@ -23,20 +23,20 @@ import {
   HEADER__NEW_TAB_MENU_TRIGGER_ID,
   HEADER__RIGHT_SIDEBAR_VISIBILITY_TOGGLE_BUTTON_ID,
   HEADER__TITLEBAR_COLLAPSE_BUTTON_ID_PREFIX,
-} from "../../../../config/definitions/ui-ids/header-ids";
-import { LEFT_SIDEBAR__WIDTH_TRANSITION_DRIVER_ID } from "../../../../config/definitions/ui-ids/left-sidebar-ids";
-import { RIGHT_SIDEBAR__WIDTH_TRANSITION_DRIVER_ID } from "../../../../config/definitions/ui-ids/right-sidebar-ids";
-import Tabs from "../../../../ui/regions/header/native-tab-bar";
-import { hostState, nodeOf } from "../../../support/header-test-host";
+} from "@/config/definitions/ui-ids/header-ids";
+import { LEFT_SIDEBAR__WIDTH_TRANSITION_DRIVER_ID } from "@/config/definitions/ui-ids/left-sidebar-ids";
+import { RIGHT_SIDEBAR__WIDTH_TRANSITION_DRIVER_ID } from "@/config/definitions/ui-ids/right-sidebar-ids";
+import Tabs from "@/ui/regions/header/native-tab-bar";
+import { hostState, nodeOf } from "@/test/support/header-test-host";
 
-vi.mock("../../../stubs/gpui-kit.ts", async () =>
-  (await import("../../../support/header-test-host")).gpuiKit(),
+vi.mock("@/test/stubs/gpui-kit.ts", async () =>
+  (await import("@/test/support/header-test-host")).gpuiKit(),
 );
-vi.mock("../../../stubs/gpui-base.ts", async () =>
-  (await import("../../../support/header-test-host")).gpuiBase(),
+vi.mock("@/test/stubs/gpui-base.ts", async () =>
+  (await import("@/test/support/header-test-host")).gpuiBase(),
 );
-vi.mock("../../../stubs/herdr.ts", async () =>
-  (await import("../../../support/header-test-host")).herdr(),
+vi.mock("@/test/stubs/herdr.ts", async () =>
+  (await import("@/test/support/header-test-host")).herdr(),
 );
 
 type Step = (t: Tabs, o: Opts) => void;

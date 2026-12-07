@@ -2,13 +2,13 @@ import { type Context, type Task } from "gpui-kit";
 import {
   SESSION_HISTORY__REPAINT_INTERVAL_MS,
   SESSION_HISTORY__RESCAN_INTERVAL_MS,
-} from "../../../config/system-settings/session-history";
-import { discoverLiveAgents } from "../../../services/agent/live-agent-discovery";
+} from "@/config/system-settings/session-history";
+import { discoverLiveAgents } from "@/services/agent/live-agent-discovery";
 import {
   scanSessionHistory,
   type SessionHistoryCache,
   type Session,
-} from "../../../apis/agents/omp-session-history";
+} from "@/apis/agents/omp-session-history";
 
 export class AgentSessionCoordination {
   timers: Task[] = [];

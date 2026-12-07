@@ -1,7 +1,7 @@
 import { beforeEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import type { Context } from "../../../stubs/gpui-kit";
-import { asContext, asRecorder, type Rec } from "./recording";
+import type { Context } from "@/test/stubs/gpui-kit";
+import { asContext, asRecorder, type Rec } from "@/test/ui/overlays/worktree-dialog/recording";
 
 type ExecOptions = { cwd?: string | null; on?: string | null; timeout?: number };
 type Reply = { code: number; stdout: string; stderr: string };
@@ -27,12 +27,12 @@ function reply(args: string[]): Reply {
   return { code: 0, stdout: "", stderr: "" };
 }
 
-vi.mock("../../../stubs/gpui-kit.ts", async () => {
-  const { element } = await import("./recording");
+vi.mock("@/test/stubs/gpui-kit.ts", async () => {
+  const { element } = await import("@/test/ui/overlays/worktree-dialog/recording");
   return { View: class View {}, div: element("div") };
 });
-vi.mock("../../../stubs/gpui-base.ts", async () => {
-  const { element } = await import("./recording");
+vi.mock("@/test/stubs/gpui-base.ts", async () => {
+  const { element } = await import("@/test/ui/overlays/worktree-dialog/recording");
   return {
     v_flex: element("v_flex"),
     h_flex: element("h_flex"),
@@ -41,7 +41,7 @@ vi.mock("../../../stubs/gpui-base.ts", async () => {
     InputState: { new: () => ({ on() {}, value: () => "", focus() {} }) },
   };
 });
-vi.mock("../../../stubs/herdr.ts", () => ({
+vi.mock("@/test/stubs/herdr.ts", () => ({
   run: (name: string, args?: unknown) => {
     host.runs.push([name, args]);
   },
@@ -61,7 +61,7 @@ vi.mock("../../../stubs/herdr.ts", () => ({
   home: () => host.home,
 }));
 
-import Worktree from "../../../../ui/overlays/worktree-dialog/native-worktree-dialog";
+import Worktree from "@/ui/overlays/worktree-dialog/native-worktree-dialog";
 
 beforeEach(() => {
   host.props = null;

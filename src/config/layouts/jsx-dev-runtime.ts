@@ -1,4 +1,4 @@
-import { jsx as createLayoutNode, type LayoutProps } from "./jsx-runtime";
+import { jsx as createLayoutNode, type LayoutProps } from "@/config/layouts/jsx-runtime";
 import type { LayoutConfigNode } from "@/config/layouts/layout-schema";
 
 export function jsxDEV(
@@ -14,4 +14,4 @@ export function jsxDEV(
 }
 
 export { jsxDEV as jsx, jsxDEV as jsxs };
-export type { JSX } from "./jsx-runtime";
+export type { JSX } from "@/config/layouts/jsx-runtime";

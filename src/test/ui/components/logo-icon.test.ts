@@ -1,8 +1,8 @@
-import { APP_PREFIX } from "../../../config/definitions/app";
+import { APP_PREFIX } from "@/config/definitions/app";
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { callsOf } from "../../stubs/gpui-kit";
-import { logoIcon } from "../../../ui/components/logo-icon";
+import { callsOf } from "@/test/stubs/gpui-kit";
+import { logoIcon } from "@/ui/components/logo-icon";
 
 const theme = { muted: "muted", raised: "raised" } as never;
 

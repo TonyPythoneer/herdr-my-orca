@@ -1,10 +1,10 @@
-import { AGENT_STATUS } from "../definitions/agent-status";
-import { PANE__COMMAND_ID } from "../definitions/pane-commands";
+import { AGENT_STATUS } from "@/config/definitions/agent-status";
+import { PANE__COMMAND_ID } from "@/config/definitions/pane-commands";
 import {
   MOD__CONTEXT_MENU_ID,
   MOD__HEADER_ID,
   MOD__SIDEBAR_PROJECTS_ID,
-} from "../definitions/mod-ids";
+} from "@/config/definitions/mod-ids";
 
 export const CONTEXT_MENU__COMMAND_ID = {
   appHelp: "app.help",

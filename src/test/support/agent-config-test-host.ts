@@ -1,10 +1,10 @@
-import { APP_PREFIX } from "../../config/definitions/app";
+import { APP_PREFIX } from "@/config/definitions/app";
 import {
   agentConfigRuntime,
   setAgentConfigRuntime,
   type AgentConfigHandler,
-} from "./agent-config-runtime";
-import { recordedElement } from "../stubs/gpui-recording";
+} from "@/test/support/agent-config-runtime";
+import { recordedElement } from "@/test/stubs/gpui-recording";
 
 export type TestRange = { start: number; end: number };
 export type TestExecResult = { code: number; stdout: string; stderr: string };

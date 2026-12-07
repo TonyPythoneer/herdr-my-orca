@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { it } from "vite-plus/test";
-import { mergeAgentFields, mergeLaunchPreset } from "../../../services/agent/agent-configuration";
+import { mergeAgentFields, mergeLaunchPreset } from "@/services/agent/agent-configuration";
 
 type Settings = Parameters<typeof mergeLaunchPreset>[0];
 

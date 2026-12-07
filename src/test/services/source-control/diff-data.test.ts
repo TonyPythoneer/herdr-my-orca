@@ -1,12 +1,12 @@
-import { APP_PREFIX } from "../../../config/definitions/app";
+import { APP_PREFIX } from "@/config/definitions/app";
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
 import { mkdirSync, mkdtempSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFile, spawnSync } from "node:child_process";
-import { loadDiff, type Exec, type ExecOptions } from "../../../apis/system/git/diff-data";
-import { diffRows } from "../../../models/source-control/diff-rows";
+import { loadDiff, type Exec, type ExecOptions } from "@/apis/system/git/diff-data";
+import { diffRows } from "@/models/source-control/diff-rows";
 
 const gitExec: Exec = (cmd, args, opts: ExecOptions) =>
   new Promise((resolve) =>

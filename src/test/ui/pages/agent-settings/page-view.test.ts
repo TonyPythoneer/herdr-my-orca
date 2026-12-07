@@ -1,21 +1,21 @@
 import assert from "node:assert/strict";
 import { afterEach, test, vi } from "vite-plus/test";
-import type { AgentSettingsViewOwner } from "../../../../ui/pages/agent-settings/agent-settings-types";
-import { settingsPageView } from "../../../../ui/pages/agent-settings/page-view";
-import { AGENT_SETTINGS__PAGE_ROOT_ID } from "../../../../config/definitions/ui-ids/agent-settings-ids";
-import { AGENT_SETTINGS__KEYBOARD_FOCUS_TARGET_ID } from "../../../../config/definitions/ui-ids/agent-settings-page-ids";
-import { recordedElement } from "../../../stubs/gpui-recording";
+import type { AgentSettingsViewOwner } from "@/ui/pages/agent-settings/agent-settings-types";
+import { settingsPageView } from "@/ui/pages/agent-settings/page-view";
+import { AGENT_SETTINGS__PAGE_ROOT_ID } from "@/config/definitions/ui-ids/agent-settings-ids";
+import { AGENT_SETTINGS__KEYBOARD_FOCUS_TARGET_ID } from "@/config/definitions/ui-ids/agent-settings-page-ids";
+import { recordedElement } from "@/test/stubs/gpui-recording";
 import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
-} from "../../../support/agent-config-runtime";
+} from "@/test/support/agent-config-runtime";
 
-vi.mock("../../../stubs/gpui-kit.ts", () => ({
+vi.mock("@/test/stubs/gpui-kit.ts", () => ({
   div: () => recordedElement("div"),
   image: () => recordedElement("image"),
   svg: () => recordedElement("svg"),
 }));
-vi.mock("../../../stubs/gpui-base.ts", () => ({
+vi.mock("@/test/stubs/gpui-base.ts", () => ({
   Button: { new: () => recordedElement("Button") },
   Input: { new: () => recordedElement("Input") },
   Link: { new: () => recordedElement("Link") },
@@ -23,12 +23,12 @@ vi.mock("../../../stubs/gpui-base.ts", () => ({
   h_flex: () => recordedElement("h_flex"),
   v_flex: () => recordedElement("v_flex"),
 }));
-vi.mock("../../../stubs/herdr.ts", () => ({
+vi.mock("@/test/stubs/herdr.ts", () => ({
   layout: () => ({}),
   settings: () => ({ zoom: 1 }),
   shared: () => null,
 }));
-vi.mock("../../../../ui/components/switch/settings-toggle-switch.js", () => ({
+vi.mock("@/ui/components/switch/settings-toggle-switch.js", () => ({
   SettingsToggleSwitch: () => recordedElement("SettingsToggleSwitch"),
 }));
 

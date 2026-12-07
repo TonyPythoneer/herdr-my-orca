@@ -1,6 +1,6 @@
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { copyText, reveal } from "../../../apis/system/clipboard";
+import { copyText, reveal } from "@/apis/system/clipboard";
 
 type ExecCall = { command: string; args: string[] };
 type ExecHook = (command: string, args?: string[]) => Promise<{ code: number }>;

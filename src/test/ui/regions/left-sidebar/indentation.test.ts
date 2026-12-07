@@ -11,7 +11,7 @@ import {
   getProjectGroupHeaderPaddingLeft,
   getWorktreeCardContentIndent,
   getWorktreeCardSurfaceOffset,
-} from "../../../../ui/regions/left-sidebar/indentation";
+} from "@/ui/regions/left-sidebar/indentation";
 
 test("worktree hierarchy constants derive from the tree indent and card surface offset", () => {
   assert.equal(WORKTREE_HIERARCHY_IMMEDIATE_PARENT_STEP, 20);

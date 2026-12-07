@@ -2,14 +2,14 @@ import {
   PRODUCT_ASSET_PREFIX__AGENT_SETTINGS,
   PRODUCT_ASSET_PREFIX__ASSETS,
   PRODUCT_ASSET__CHEVRON_DOWN_AGENT_SETTINGS_SVG,
-} from "../../../config/definitions/product-assets";
+} from "@/config/definitions/product-assets";
 import { div, svg, type Color, type Context, type NativeElement } from "gpui-kit";
 import {
   AGENT_SETTINGS__PERMISSION_ITEM_ID_PREFIX,
   AGENT_SETTINGS__PERMISSION_MENU_ITEM_ID_PREFIX,
   AGENT_SETTINGS__PERMISSION_POPOVER_ID_PREFIX,
-} from "../../../config/definitions/ui-ids/agent-settings-ids";
-import { AGENT_SETTINGS__SHARED_ASSET_PATHS } from "../../../config/definitions/agent-settings-assets";
+} from "@/config/definitions/ui-ids/agent-settings-ids";
+import { AGENT_SETTINGS__SHARED_ASSET_PATHS } from "@/config/definitions/agent-settings-assets";
 import { h_flex, v_flex, Popover } from "gpui-base";
 import {
   PERMISSION_DESCRIPTIONS,
@@ -17,14 +17,14 @@ import {
   permissionChoices,
   type Permissions,
   type PermissionChoice,
-} from "../../../services/agent/permissions";
-import { type PartsTheme } from "./parts";
-import type { AgentSettingRow } from "./agent-settings-types";
+} from "@/services/agent/permissions";
+import { type PartsTheme } from "@/ui/pages/agent-settings/parts";
+import type { AgentSettingRow } from "@/ui/pages/agent-settings/agent-settings-types";
 import {
   AGENT_SETTINGS__PERMISSION_MENU_DEFAULT_WIDTH_PX,
   AGENT_SETTINGS__PERMISSION_ROW_ACTION_HEIGHT_PX,
   AGENT_SETTINGS__PERMISSION_ROW_NOTE_MIN_WIDTH_PX,
-} from "../../../config/ui-settings/agent-settings/agent-settings-page-layout";
+} from "@/config/ui-settings/agent-settings/agent-settings-page-layout";
 
 const AGENT_OWN = "Terminals and chats follow the agent's own permission settings.";
 const DETAIL_NAMES = 3;

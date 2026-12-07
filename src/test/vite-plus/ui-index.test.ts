@@ -1,6 +1,6 @@
-import { readCoreRole } from "../../config/definitions/core-mod-roles";
-import { MOD__CORE_ID } from "../../config/definitions/mod-ids";
-import { APP_PREFIX } from "../../config/definitions/app";
+import { readCoreRole } from "@/config/definitions/core-mod-roles";
+import { MOD__CORE_ID } from "@/config/definitions/mod-ids";
+import { APP_PREFIX } from "@/config/definitions/app";
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -20,8 +20,8 @@ import {
   staticUiId,
   textMap,
   SHARED_CONTROLS,
-} from "../../vite-plus/tasks/discovery/ui-index";
-import { cmdFind, cmdOutline, cmdWhere } from "../../vite-plus/tasks/discovery/ui";
+} from "@/vite-plus/tasks/discovery/ui-index";
+import { cmdFind, cmdOutline, cmdWhere } from "@/vite-plus/tasks/discovery/ui";
 
 const ROOT = fileURLToPath(new URL("../../..", import.meta.url));
 const index = await buildIndex(ROOT);
@@ -180,12 +180,12 @@ it("discovers imports and test paths without generated output or legacy maps", a
   try {
     write(
       "src/ui/demo/main.ts",
-      'import { helper } from "./helper.js";\nexport function typedMain() { return div().child(helper()); }',
+      'import { helper } from "@/ui/demo/helper.js";\nexport function typedMain() { return div().child(helper()); }',
     );
     write("src/ui/demo/helper.ts", 'export function helper() { return "demo-helper"; }');
     write(
       "src/test/ui/demo/main.test.ts",
-      'import { typedMain } from "../../../ui/demo/main.js"; void typedMain;',
+      'import { typedMain } from "@/ui/demo/main.js"; void typedMain;',
     );
     write(
       "src/build-entries.json",

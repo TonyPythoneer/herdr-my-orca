@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
-import { createNewTabMenuAgentCatalog } from "../../../../ui/overlays/new-tab-menu/new-tab-menu-agent-catalog";
+import { createNewTabMenuAgentCatalog } from "@/ui/overlays/new-tab-menu/new-tab-menu-agent-catalog";
 
 const host = vi.hoisted(() => ({
   requests: [] as Array<(result: { agents: { key: string }[]; failed: boolean }) => void>,
 }));
 
-vi.mock("../../../../stores/agent/catalog.js", () => ({
+vi.mock("@/stores/agent/catalog.js", () => ({
   agentCatalogSnapshot: () => ({ agents: null, failed: false }),
   currentInventory: (value: unknown) => value,
   mergeInventory: (known: unknown[]) => known,

@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import { test, vi } from "vite-plus/test";
-import { callsOf } from "../../../stubs/gpui-kit";
-import Nav from "../../../../ui/pages/workspace-settings/native-workspace-settings";
-import { WORKSPACE_OPTIONS__OPTION_ID_PREFIX } from "../../../../config/definitions/ui-ids/workspace-settings-ids";
-import { duplicateRecordedIds } from "../../components/recorded-ids";
+import { callsOf } from "@/test/stubs/gpui-kit";
+import Nav from "@/ui/pages/workspace-settings/native-workspace-settings";
+import { WORKSPACE_OPTIONS__OPTION_ID_PREFIX } from "@/config/definitions/ui-ids/workspace-settings-ids";
+import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
 
 type Theme = Parameters<Nav["menuRow"]>[2];
 
 const host = vi.hoisted(() => ({ machines: [] as Array<{ name: string | null }> }));
 
-vi.mock("../../../stubs/herdr.ts", async (importOriginal) => {
+vi.mock("@/test/stubs/herdr.ts", async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   return {
     ...actual,
@@ -18,8 +18,8 @@ vi.mock("../../../stubs/herdr.ts", async (importOriginal) => {
   };
 });
 
-vi.mock("../../../stubs/gpui-base.ts", async () => {
-  const kit = await import("../../../stubs/gpui-kit");
+vi.mock("@/test/stubs/gpui-base.ts", async () => {
+  const kit = await import("@/test/stubs/gpui-kit");
   return { h_flex: () => kit.div(), v_flex: () => kit.div() };
 });
 

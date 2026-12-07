@@ -1,14 +1,14 @@
 import {
   USAGE__SESSION_WINDOW_MINUTES,
   USAGE__WEEKLY_WINDOW_MINUTES,
-} from "../../config/system-settings/usage-policy";
+} from "@/config/system-settings/usage-policy";
 import { exec, home, knownAgents, watchFolder } from "herdr";
-import { PROVIDER_ORDER } from "../../config/definitions/status-bar-provider-logo-icons";
-import { BOTTOM_STATUS_BAR__WATCHED_USAGE_FOLDERS } from "../../config/system-settings/bottom-status-bar-policy";
-import type { Cx } from "../../apis/native/herdr/follow-terminal";
-import { checkLocalUsage } from "../../apis/agents/local-usage";
-import { checkAllProviderUsage, type UsageReading } from "../../stores/usage/usage";
-import { readCodexResetOffer } from "../../apis/agents/codex-usage";
+import { PROVIDER_ORDER } from "@/config/definitions/status-bar-provider-logo-icons";
+import { BOTTOM_STATUS_BAR__WATCHED_USAGE_FOLDERS } from "@/config/system-settings/bottom-status-bar-policy";
+import type { Cx } from "@/apis/native/herdr/follow-terminal";
+import { checkLocalUsage } from "@/apis/agents/local-usage";
+import { checkAllProviderUsage, type UsageReading } from "@/stores/usage/usage";
+import { readCodexResetOffer } from "@/apis/agents/codex-usage";
 
 export function readExtendedUsage(
   enabledAgents?: ReadonlySet<string> | null,

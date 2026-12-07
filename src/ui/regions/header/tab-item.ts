@@ -17,10 +17,10 @@ import {
   PRODUCT_ASSET__PIN_SVG,
   PRODUCT_ASSET__QODER_PNG,
   PRODUCT_ASSET__SPINNER_SVG,
-} from "../../../config/definitions/product-assets";
-import { PANE__COMMAND_ID } from "../../../config/definitions/pane-commands";
-import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands";
-import { MOD__CONTEXT_MENU_ID } from "../../../config/definitions/mod-ids";
+} from "@/config/definitions/product-assets";
+import { PANE__COMMAND_ID } from "@/config/definitions/pane-commands";
+import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
+import { MOD__CONTEXT_MENU_ID } from "@/config/definitions/mod-ids";
 import {
   HEADER__CLOSE_TAB_ID_PREFIX,
   HEADER__TAB_ACTIVE_ID_PREFIX,
@@ -32,7 +32,7 @@ import {
   HEADER__STICKY_ACTIVE_TAB_HOVER_LAYER_ID_PREFIX,
   HEADER__STICKY_ACTIVE_TAB_CLOSE_TAB_ID_PREFIX,
   HEADER__STICKY_ACTIVE_TAB_COLLAPSE_PANE_ID_PREFIX,
-} from "../../../config/definitions/ui-ids/header-ids";
+} from "@/config/definitions/ui-ids/header-ids";
 import {
   div,
   image,
@@ -51,11 +51,11 @@ import {
   type Status,
   type TabInfo,
 } from "herdr";
-import { openOverlay, run } from "../../../apis/native/herdr/core-routing";
-import { IconButton } from "../../components/icon-button";
-import { AGENT } from "../../../config/definitions/agent-catalog";
-import type { UnofficialApp } from "../../../config/definitions/unofficial-apps";
-import type { TabArrows, TabSlot } from "./tab-bar-scroll";
+import { openOverlay, run } from "@/apis/native/herdr/core-routing";
+import { IconButton } from "@/ui/components/icon-button";
+import { AGENT } from "@/config/definitions/agent-catalog";
+import type { UnofficialApp } from "@/config/definitions/unofficial-apps";
+import type { TabArrows, TabSlot } from "@/ui/regions/header/tab-bar-scroll";
 import {
   TAB_BAR__DIVIDER_HEIGHT_PX,
   TAB_BAR__DIVIDER_WIDTH_PX,
@@ -78,8 +78,8 @@ import {
   TAB_BAR__TAB_ROOT_PADDING_X_PX,
   TAB_BAR__TAB_STATUS_SLOT_SIZE_PX,
   TAB_BAR__TAB_TEXT_SIZE_PX,
-} from "../../../config/ui-settings/header/tab-bar";
-import type { HeaderTheme, Tabs } from "./types";
+} from "@/config/ui-settings/header/tab-bar";
+import type { HeaderTheme, Tabs } from "@/ui/regions/header/types";
 
 export function tint(hex: Color, alpha: number): Color {
   const a = Math.round(Math.max(0, Math.min(1, alpha)) * 255)

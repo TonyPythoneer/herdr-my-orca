@@ -1,12 +1,19 @@
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import type { AsyncContext, Context } from "../../../stubs/gpui-kit";
-import { asRecorder, cleanse, handlers, plain, type HandlerRecord, type Rec } from "./recording";
+import type { AsyncContext, Context } from "@/test/stubs/gpui-kit";
+import {
+  asRecorder,
+  cleanse,
+  handlers,
+  plain,
+  type HandlerRecord,
+  type Rec,
+} from "@/test/ui/overlays/agent-handoff/recording";
 import {
   buildAgentSessionForkPrompt,
   buildAgentSessionContinuationPrompt,
-} from "../../../../apis/agents/transcript";
-import HandoffDialog from "../../../../ui/overlays/agent-handoff/native-agent-handoff";
+} from "@/apis/agents/transcript";
+import HandoffDialog from "@/ui/overlays/agent-handoff/native-agent-handoff";
 
 type InventoryAgent = { key: string; name: string; run: string[]; installed: boolean };
 type Options = {
@@ -62,20 +69,20 @@ function harness(): Harness {
   return value;
 }
 
-vi.mock("../../../stubs/gpui-kit.ts", async () => {
-  const { element } = await import("./recording");
+vi.mock("@/test/stubs/gpui-kit.ts", async () => {
+  const { element } = await import("@/test/ui/overlays/agent-handoff/recording");
   return { View: class View {}, div: element("div"), svg: element("svg") };
 });
-vi.mock("../../../stubs/gpui-base.ts", async () => {
-  const { element } = await import("./recording");
+vi.mock("@/test/stubs/gpui-base.ts", async () => {
+  const { element } = await import("@/test/ui/overlays/agent-handoff/recording");
   return {
     v_flex: element("v_flex"),
     h_flex: element("h_flex"),
     Button: { new: (id: string) => element("Button")().id(id) },
   };
 });
-vi.mock("../../../stubs/herdr.ts", async () => {
-  const { theme } = await import("./recording");
+vi.mock("@/test/stubs/herdr.ts", async () => {
+  const { theme } = await import("@/test/ui/overlays/agent-handoff/recording");
   return {
     run: (name: string, args?: Record<string, unknown>) => harness().run(name, args),
     props: () => harness().props(),
@@ -90,7 +97,7 @@ vi.mock("../../../stubs/herdr.ts", async () => {
       harness().exec(command, args ?? [], options),
   };
 });
-vi.mock("../../../../apis/system/clipboard.ts", () => ({
+vi.mock("@/apis/system/clipboard.ts", () => ({
   copyText: (text: string) => harness().copyText(text),
 }));
 

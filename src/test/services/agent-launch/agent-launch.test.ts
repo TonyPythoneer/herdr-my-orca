@@ -1,6 +1,6 @@
 import { describe, test, vi, beforeEach } from "vite-plus/test";
 import assert from "node:assert/strict";
-import type { AgentSpec } from "../../../services/agent/agent-launch";
+import type { AgentSpec } from "@/services/agent/agent-launch";
 import {
   DEFAULT_AGENTS_TEXT,
   DEFAULT_PROMPT,
@@ -17,8 +17,8 @@ import {
   sectionsOf,
   agentDisabledMessage,
   openAgentTab,
-} from "../../../services/agent/agent-launch";
-import { hasAgentLaunchOptions } from "../../../config/definitions/agent-catalog";
+} from "@/services/agent/agent-launch";
+import { hasAgentLaunchOptions } from "@/config/definitions/agent-catalog";
 describe("agent launch options specs", () => {
   const SOURCES = new Set(["claudeOutputStyles"]);
   const EXPANSIONS = new Set(["codexMcp"]);
@@ -618,7 +618,7 @@ const target = vi.hoisted(() => ({
   spaces: [] as { id: string; folder: string; active: boolean }[],
   focus: null as { space: string; cwd: string | null } | null,
 }));
-vi.mock("../../stubs/herdr.ts", () => ({
+vi.mock("@/test/stubs/herdr.ts", () => ({
   focused: () => target.focus,
   spaces: () => target.spaces,
   run: vi.fn((req: string, props: Record<string, unknown>) => {

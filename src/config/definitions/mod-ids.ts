@@ -1,4 +1,4 @@
-import { APP_PREFIX } from "./app";
+import { APP_PREFIX } from "@/config/definitions/app";
 
 export const MOD__AGENT_LAUNCH_OPTIONS_ID = `${APP_PREFIX}-agent-launch-options`;
 export const MOD__AGENT_SETTINGS_ID = `${APP_PREFIX}-agent-settings`;

@@ -1,13 +1,13 @@
 import { exec, knownAgents, type Program } from "herdr";
-import { FREEBUFF__APP_ID } from "../../config/definitions/freebuff";
-import { AGENT_SETTINGS__INSTALL_CHECK_TIMEOUT_MS } from "../../config/system-settings/agent-settings-timeouts";
+import { FREEBUFF__APP_ID } from "@/config/definitions/freebuff";
+import { AGENT_SETTINGS__INSTALL_CHECK_TIMEOUT_MS } from "@/config/system-settings/agent-settings-timeouts";
 import {
   checkArgs,
   commandCheckScript,
   executableNames,
   parseCommandCheck,
-} from "./install-status";
-import { MANAGER_PATH, PROGRAMS_PATH, readSettingsFile } from "../../storage/disk/agent-settings";
+} from "@/stores/agent/install-status";
+import { MANAGER_PATH, PROGRAMS_PATH, readSettingsFile } from "@/storage/disk/agent-settings";
 
 export type KnownAgent = Program & { run: string[]; installed: boolean };
 export type DiskRead = {

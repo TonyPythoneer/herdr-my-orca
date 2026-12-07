@@ -1,4 +1,4 @@
-import { NEW_TAB_MENU__AGENT_DISCOVERY_TIMEOUT_MS } from "../../config/system-settings/new-tab-menu-policy";
+import { NEW_TAB_MENU__AGENT_DISCOVERY_TIMEOUT_MS } from "@/config/system-settings/new-tab-menu-policy";
 
 type Exec = (
   command: string,

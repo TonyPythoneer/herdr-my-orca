@@ -1,19 +1,16 @@
 import {
   BOTTOM_STATUS_BAR__CODEX_RESET_SYNC_KEY,
   BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY,
-} from "../../../../config/definitions/bottom-status-bar-state";
+} from "@/config/definitions/bottom-status-bar-state";
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { isAgentEnabled, setAgentSwitches } from "../../../../stores/agent/switches";
+import { isAgentEnabled, setAgentSwitches } from "@/stores/agent/switches";
 import {
   reconcilePendingCodexReset,
   redeemAndSyncCodexUsage,
-} from "../../../../ui/regions/bottom-status-bar/codex-reset-sync";
-import {
-  readCodexResetJournal,
-  updateCodexResetJournal,
-} from "../../../../stores/usage/codex-reset-journal";
-import type { CodexResetOffer } from "../../../../apis/agents/codex-usage";
+} from "@/ui/regions/bottom-status-bar/codex-reset-sync";
+import { readCodexResetJournal, updateCodexResetJournal } from "@/stores/usage/codex-reset-journal";
+import type { CodexResetOffer } from "@/apis/agents/codex-usage";
 import type { UsageReading } from "@/stores/usage/usage";
 
 const state = vi.hoisted(() => ({
@@ -38,7 +35,7 @@ const state = vi.hoisted(() => ({
   reading: null as UsageReading | null,
 }));
 
-vi.mock("../../../stubs/herdr.ts", () => ({
+vi.mock("@/test/stubs/herdr.ts", () => ({
   appHome: () => "/app",
   exec: async () => ({ code: 0, stdout: "" }),
   readTextFile: async (path: string) => {
@@ -62,7 +59,7 @@ vi.mock("../../../stubs/herdr.ts", () => ({
   knownAgents: async () => [],
 }));
 
-vi.mock("../../../../apis/agents/codex-usage.js", () => ({
+vi.mock("@/apis/agents/codex-usage.js", () => ({
   readCodexResetOffer: async () => {
     state.reads++;
     return { ...state.offer };
@@ -75,14 +72,14 @@ vi.mock("../../../../apis/agents/codex-usage.js", () => ({
   },
 }));
 
-vi.mock("../../../../apis/agents/local-usage.js", () => ({
+vi.mock("@/apis/agents/local-usage.js", () => ({
   readCodexUsageForAccount: async () => {
     state.usageReads++;
     return state.reading ? { ...state.reading, updatedAt: new Date().toISOString() } : null;
   },
 }));
 
-import { CODEX_RESET_JOURNAL_PATH } from "../../../../stores/usage/codex-reset-journal";
+import { CODEX_RESET_JOURNAL_PATH } from "@/stores/usage/codex-reset-journal";
 
 const baseline = (): UsageReading => ({
   provider: "codex",
@@ -264,7 +261,7 @@ test("independent sync instances reuse one attempt for the same offer", async ()
   });
   state.journalReadGateRelease = releaseReads;
   await vi.resetModules();
-  const secondSync = await import("../../../../ui/regions/bottom-status-bar/codex-reset-sync");
+  const secondSync = await import("@/ui/regions/bottom-status-bar/codex-reset-sync");
   const offer: CodexResetOffer = { ...state.offer };
 
   await Promise.all([

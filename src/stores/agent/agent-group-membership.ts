@@ -1,5 +1,5 @@
 import type { PaneInfo, SpaceInfo } from "herdr";
-import { AGENT_STATUS_ORDER } from "../../config/definitions/agent-status";
+import { AGENT_STATUS_ORDER } from "@/config/definitions/agent-status";
 
 export type AgentGroupStatus = (typeof AGENT_STATUS_ORDER)[number];
 

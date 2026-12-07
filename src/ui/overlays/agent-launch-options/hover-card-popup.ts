@@ -1,4 +1,4 @@
-import { PRODUCT_ASSET__TIP_ARROW_TAB_DROPDOWN_SVG } from "../../../config/definitions/product-assets";
+import { PRODUCT_ASSET__TIP_ARROW_TAB_DROPDOWN_SVG } from "@/config/definitions/product-assets";
 import {
   AGENT_LAUNCH_OPTIONS__CONTROL_HOVER_CARD_POPUP_ID_PREFIX,
   AGENT_LAUNCH_OPTIONS__CONTROL_HOVER_CARD_TRIGGER_ID_PREFIX,
@@ -6,7 +6,7 @@ import {
   AGENT_LAUNCH_OPTIONS__MODEL_HOVER_CARD_TRIGGER_ID_PREFIX,
   AGENT_LAUNCH_OPTIONS__SOURCE_HOVER_CARD_POPUP_ID_PREFIX,
   AGENT_LAUNCH_OPTIONS__SOURCE_HOVER_CARD_TRIGGER_ID_PREFIX,
-} from "../../../config/definitions/ui-ids/agent-launch-options-ids";
+} from "@/config/definitions/ui-ids/agent-launch-options-ids";
 import {
   AGENT_SETTINGS__CONTROL_HOVER_CARD_POPUP_ID_PREFIX,
   AGENT_SETTINGS__CONTROL_HOVER_CARD_TRIGGER_ID_PREFIX,
@@ -14,7 +14,7 @@ import {
   AGENT_SETTINGS__MODEL_HOVER_CARD_TRIGGER_ID_PREFIX,
   AGENT_SETTINGS__SOURCE_HOVER_CARD_POPUP_ID_PREFIX,
   AGENT_SETTINGS__SOURCE_HOVER_CARD_TRIGGER_ID_PREFIX,
-} from "../../../config/definitions/ui-ids/agent-settings-ids";
+} from "@/config/definitions/ui-ids/agent-settings-ids";
 import { div, svg, type Element } from "gpui-kit";
 import { h_flex } from "gpui-base";
 

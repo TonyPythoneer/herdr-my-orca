@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { it } from "vite-plus/test";
-import { PaneDrag } from "../../../../ui/regions/pane-header/pane-drag";
+import { PaneDrag } from "@/ui/regions/pane-header/pane-drag";
 
 const cx = {
   timer: { every: () => ({ cancel() {} }) },

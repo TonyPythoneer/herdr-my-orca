@@ -7,19 +7,19 @@ import {
   readUserProjects,
   registerUserProjects,
   removeUserProject,
-} from "../../../stores/workspace/project-catalog";
+} from "@/stores/workspace/project-catalog";
 
 import {
   PROJECTS__CATALOG_SHARED_KEY,
   PROJECTS__GIT_SCOPE_KEY,
-} from "../../../config/system-settings/projects-policy";
+} from "@/config/system-settings/projects-policy";
 
 const host = vi.hoisted(() => ({
   shared: new Map<string, unknown>(),
   files: new Map<string, string>(),
   unreadableDirectories: new Set<string>(),
 }));
-vi.mock("../../stubs/herdr.ts", () => {
+vi.mock("@/test/stubs/herdr.ts", () => {
   return {
     appHome: () => "/app",
     window: () => ({ platform: "macos" }),

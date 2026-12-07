@@ -1,6 +1,6 @@
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
-import * as UI from "../../../config/ui-settings/confirm-dialog-layout";
+import * as UI from "@/config/ui-settings/confirm-dialog-layout";
 
 it("confirm dialog geometry and spacing settings preserve their existing values", () => {
   assert.equal(UI.CONFIRM_DIALOG__RADIUS_PX, 8);

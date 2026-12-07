@@ -1,10 +1,10 @@
-import { PANE__COMMAND_ID } from "../../config/definitions/pane-commands";
-import { MOD__HEADER_ID } from "../../config/definitions/mod-ids";
-import { openOverlay, run } from "../../apis/native/herdr/core-routing";
+import { PANE__COMMAND_ID } from "@/config/definitions/pane-commands";
+import { MOD__HEADER_ID } from "@/config/definitions/mod-ids";
+import { openOverlay, run } from "@/apis/native/herdr/core-routing";
 import {
   TAB_BAR__CLOSE_DIALOG_HEIGHT_PX,
   TAB_BAR__CLOSE_DIALOG_WIDTH_PX,
-} from "../../config/ui-settings/header/tab-bar";
+} from "@/config/ui-settings/header/tab-bar";
 
 export const PINNED_TAB_CLOSE_CONFIRMATION_KEY = "orca.confirmClosePinnedTab";
 

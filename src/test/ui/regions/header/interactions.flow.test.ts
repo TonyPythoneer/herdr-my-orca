@@ -1,8 +1,8 @@
-import { APP_PREFIX } from "../../../../config/definitions/app";
+import { APP_PREFIX } from "@/config/definitions/app";
 import { afterEach, test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import type { AsyncContext } from "../../../stubs/gpui-kit";
-import Tabs from "../../../../ui/regions/header/native-tab-bar";
+import type { AsyncContext } from "@/test/stubs/gpui-kit";
+import Tabs from "@/ui/regions/header/native-tab-bar";
 import {
   HEADER__CLOSE_WINDOW_BUTTON_ID,
   HEADER__MAXIMIZE_WINDOW_BUTTON_ID,
@@ -13,17 +13,17 @@ import {
   HEADER__TAB_ID_PREFIX,
   HEADER__STICKY_ACTIVE_TAB_ROOT_ID_PREFIX,
   HEADER__TITLEBAR_COLLAPSE_BUTTON_ID_PREFIX,
-} from "../../../../config/definitions/ui-ids/header-ids";
-import { hostState, nodeOf } from "../../../support/header-test-host";
+} from "@/config/definitions/ui-ids/header-ids";
+import { hostState, nodeOf } from "@/test/support/header-test-host";
 
-vi.mock("../../../stubs/gpui-kit.ts", async () =>
-  (await import("../../../support/header-test-host")).flowGpuiKit(),
+vi.mock("@/test/stubs/gpui-kit.ts", async () =>
+  (await import("@/test/support/header-test-host")).flowGpuiKit(),
 );
-vi.mock("../../../stubs/gpui-base.ts", async () =>
-  (await import("../../../support/header-test-host")).flowGpuiBase(),
+vi.mock("@/test/stubs/gpui-base.ts", async () =>
+  (await import("@/test/support/header-test-host")).flowGpuiBase(),
 );
-vi.mock("../../../stubs/herdr.ts", async () =>
-  (await import("../../../support/header-test-host")).herdr(),
+vi.mock("@/test/stubs/herdr.ts", async () =>
+  (await import("@/test/support/header-test-host")).herdr(),
 );
 
 type Entry = [string, unknown];

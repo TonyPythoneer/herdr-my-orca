@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
-import { div } from "../../stubs/gpui-kit";
-import { callsOf } from "../../stubs/gpui-kit";
-import { DialogButton } from "../../../ui/components/dialog-button";
+import { div } from "@/test/stubs/gpui-kit";
+import { callsOf } from "@/test/stubs/gpui-kit";
+import { DialogButton } from "@/ui/components/dialog-button";
 
 type Call = ReturnType<typeof callsOf>[number];
 

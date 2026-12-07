@@ -1,7 +1,7 @@
 import {
   GIT_DIFF__MAX_ARGUMENT_BYTES,
   GIT_DIFF__MAX_PATHS_PER_COMMAND_COUNT,
-} from "../../../config/system-settings/git-diff";
+} from "@/config/system-settings/git-diff";
 
 const NO_OPTIONAL_LOCKS = "--no-optional-locks";
 const GIT_READ_CONFIG = ["-c", "core.fsmonitor=false", "-c", "diff.autoRefreshIndex=false"];

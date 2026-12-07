@@ -1,5 +1,5 @@
 import { props, spaces } from "herdr";
-import type { ChangesProps } from "./changes-host";
+import type { ChangesProps } from "@/ui/regions/source-control/changes-host";
 
 export function location() {
   const space = (spaces() ?? []).find((s) => s.active);

@@ -1,6 +1,6 @@
 import { theme } from "herdr";
-import { themeColor } from "../../runtime/theme-color";
-import type { HeaderTheme } from "./types";
+import { themeColor } from "@/ui/runtime/theme-color";
+import type { HeaderTheme } from "@/ui/regions/header/types";
 
 export function headerTheme(): HeaderTheme {
   const raw = theme();

@@ -1,10 +1,10 @@
-import { APP_PREFIX } from "../../../../config/definitions/app";
+import { APP_PREFIX } from "@/config/definitions/app";
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { duplicateRecordedIds } from "../../components/recorded-ids";
-import type MenuClass from "../../../../ui/overlays/new-tab-menu/native-new-tab-menu";
-import type { AgentRow } from "../../../../ui/overlays/new-tab-menu/rows";
-import { AGENT_BAR_CACHE_KEY } from "../../../../stores/agent/agent-bar-cache";
+import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
+import type MenuClass from "@/ui/overlays/new-tab-menu/native-new-tab-menu";
+import type { AgentRow } from "@/ui/overlays/new-tab-menu/rows";
+import { AGENT_BAR_CACHE_KEY } from "@/stores/agent/agent-bar-cache";
 
 type Fn = (...args: unknown[]) => unknown;
 type Rec = { n: string; a: unknown[]; c: unknown[] };
@@ -135,14 +135,14 @@ const recorder = vi.hoisted(() => {
   return { node, el, wired };
 });
 
-vi.mock("../../../stubs/gpui-kit.ts", () => ({
+vi.mock("@/test/stubs/gpui-kit.ts", () => ({
   View: class {},
   div: recorder.el("div"),
   svg: recorder.el("svg"),
   image: recorder.el("image"),
 }));
 
-vi.mock("../../../stubs/gpui-base.ts", () => ({
+vi.mock("@/test/stubs/gpui-base.ts", () => ({
   v_flex: recorder.el("v_flex"),
   h_flex: recorder.el("h_flex"),
   InputState: { new: () => rig.current().input },
@@ -150,7 +150,7 @@ vi.mock("../../../stubs/gpui-base.ts", () => ({
   HoverCard: { new: (id: unknown) => recorder.node("HoverCard.new", [id]) },
 }));
 
-vi.mock("../../../stubs/herdr.ts", () => {
+vi.mock("@/test/stubs/herdr.ts", () => {
   const theme = {
     popover: "pop",
     foreground: "fg",
@@ -425,8 +425,7 @@ async function start(host: Host, effects: Effects): Promise<Opened> {
   live.world = world;
   stubBrowserGlobals(world);
   vi.resetModules();
-  const { default: NewTabMenu } =
-    await import("../../../../ui/overlays/new-tab-menu/native-new-tab-menu");
+  const { default: NewTabMenu } = await import("@/ui/overlays/new-tab-menu/native-new-tab-menu");
   const jobs: Job[] = [];
   const timers: [number, () => void][] = [];
   const cx: Cx = {

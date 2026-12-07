@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { callsOf as gpuiCalls, div } from "../../stubs/gpui-kit";
-import { callsOf as layoutCalls } from "../../stubs/gpui-base";
-import { jsx } from "../../../ui/runtime/jsx-runtime";
-import { jsxDEV } from "../../../ui/runtime/jsx-dev-runtime";
+import { callsOf as gpuiCalls, div } from "@/test/stubs/gpui-kit";
+import { callsOf as layoutCalls } from "@/test/stubs/gpui-base";
+import { jsx } from "@/ui/runtime/jsx-runtime";
+import { jsxDEV } from "@/ui/runtime/jsx-dev-runtime";
 
 test("function components continue to receive their typed props", () => {
   const element = jsx(({ value }: { value: string }) => div().child(value), { value: "Custom" });

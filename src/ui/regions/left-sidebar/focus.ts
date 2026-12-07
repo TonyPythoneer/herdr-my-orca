@@ -1,9 +1,9 @@
-import { KEYBOARD__ENTER_KEY } from "../../../config/system-settings/keyboard";
+import { KEYBOARD__ENTER_KEY } from "@/config/system-settings/keyboard";
 import {
   LEFT_SIDEBAR__FOCUS_LOST_TICK_LIMIT_COUNT,
   LEFT_SIDEBAR__FOCUS_WATCH_INTERVAL_MS,
-} from "../../../config/system-settings/left-sidebar-focus-policy";
-import { LEFT_SIDEBAR__TYPE_AHEAD_RESET_MS } from "../../../config/ui-settings/left-sidebar-focus";
+} from "@/config/system-settings/left-sidebar-focus-policy";
+import { LEFT_SIDEBAR__TYPE_AHEAD_RESET_MS } from "@/config/ui-settings/left-sidebar-focus";
 import {
   div,
   type Color,

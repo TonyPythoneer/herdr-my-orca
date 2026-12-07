@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "vite-plus/test";
-import { downloadProviderIcon, resolveProviderIconUrl } from "../../../ui/components/provider-icon";
+import { downloadProviderIcon, resolveProviderIconUrl } from "@/ui/components/provider-icon";
 
 type Exec = (command: string, args: string[]) => Promise<{ code: number; stdout?: string }>;
 const globals = globalThis as typeof globalThis & { __herdrExec?: Exec };

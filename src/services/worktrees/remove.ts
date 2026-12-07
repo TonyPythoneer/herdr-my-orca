@@ -1,5 +1,5 @@
 import { agents, panes, spaces } from "herdr";
-import { git, inside, type WorktreeRepo } from "./helpers";
+import { git, inside, type WorktreeRepo } from "@/services/worktrees/helpers";
 
 export type WorktreeRemoval = { changed: string[]; ignored: string[] };
 

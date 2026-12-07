@@ -1,25 +1,25 @@
 import { it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { cleanse, contextOf, host, resetHost } from "../../support/context-menu-test-host";
+import { cleanse, contextOf, host, resetHost } from "@/test/support/context-menu-test-host";
 
-vi.mock("../../stubs/gpui-kit.ts", async () => {
-  const { element } = await import("../../support/context-menu-test-host");
+vi.mock("@/test/stubs/gpui-kit.ts", async () => {
+  const { element } = await import("@/test/support/context-menu-test-host");
   return { View: class {}, div: element("div"), svg: element("svg") };
 });
-vi.mock("../../stubs/gpui-base.ts", async () => {
-  const { element } = await import("../../support/context-menu-test-host");
+vi.mock("@/test/stubs/gpui-base.ts", async () => {
+  const { element } = await import("@/test/support/context-menu-test-host");
   return { h_flex: element("h_flex"), v_flex: element("v_flex") };
 });
-vi.mock("../../stubs/herdr.ts", async () =>
-  (await import("../../support/context-menu-test-host")).herdrMock(),
+vi.mock("@/test/stubs/herdr.ts", async () =>
+  (await import("@/test/support/context-menu-test-host")).herdrMock(),
 );
-vi.mock("../../../apis/system/clipboard.ts", () => ({ copyText: () => {} }));
-vi.mock("../../../apis/agents/transcript.ts", () => ({
+vi.mock("@/apis/system/clipboard.ts", () => ({ copyText: () => {} }));
+vi.mock("@/apis/agents/transcript.ts", () => ({
   buildBoundedSessionTranscript: () => null,
 }));
 
-import Menu from "../../../ui/overlays/context-menu/native-context-menu";
-import { items } from "../../../ui/overlays/context-menu/context-menu-items";
+import Menu from "@/ui/overlays/context-menu/native-context-menu";
+import { items } from "@/ui/overlays/context-menu/context-menu-items";
 
 Object.assign(globalThis, { window: { appearance: () => "dark" } });
 

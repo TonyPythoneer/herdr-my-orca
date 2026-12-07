@@ -1,4 +1,4 @@
-import { AGENT_STATUS_ORDER } from "../../../config/definitions/agent-status";
+import { AGENT_STATUS_ORDER } from "@/config/definitions/agent-status";
 import { describe, it } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
@@ -9,7 +9,7 @@ import {
   paneAddressOf,
   paneIsGone,
   type TerminalInfo,
-} from "../../../stores/agent/agent-group-membership";
+} from "@/stores/agent/agent-group-membership";
 
 const term = (
   address: string,

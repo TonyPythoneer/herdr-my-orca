@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { beforeEach, test, vi } from "vite-plus/test";
-import { classifyCheckout } from "../../../models/source-control/checkout-kind";
+import { classifyCheckout } from "@/models/source-control/checkout-kind";
 
 const env = vi.hoisted(() => ({
   top: { code: 0, stdout: "/r\n" },
   common: { code: 0, stdout: "/r/.git\n" },
 }));
 
-vi.mock("../../stubs/herdr.ts", () => ({
+vi.mock("@/test/stubs/herdr.ts", () => ({
   exec: async (_cmd: string, args: string[]) =>
     args.includes("--show-toplevel") ? env.top : env.common,
 }));

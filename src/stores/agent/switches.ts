@@ -1,8 +1,8 @@
 import { knownAgents, shared } from "herdr";
-import { AGENT_DEFINITIONS, AGENT_KEYS } from "../../config/definitions/agent-catalog";
-import { USAGE__PROVIDER_AGENT_KEYS } from "../../config/system-settings/usage-policy";
-import { MANAGER_PATH, readSettingsText } from "../../storage/disk/agent-settings";
-import { parseManagerConfig } from "./state";
+import { AGENT_DEFINITIONS, AGENT_KEYS } from "@/config/definitions/agent-catalog";
+import { USAGE__PROVIDER_AGENT_KEYS } from "@/config/system-settings/usage-policy";
+import { MANAGER_PATH, readSettingsText } from "@/storage/disk/agent-settings";
+import { parseManagerConfig } from "@/stores/agent/state";
 
 const AGENT_INVENTORY_KEY = "agent-manager.inventory";
 type AgentSwitchListener = (enabled: ReadonlySet<string>) => void;

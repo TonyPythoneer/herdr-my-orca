@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test, vi } from "vite-plus/test";
-import type { Context } from "../../../stubs/gpui-kit";
-import { asRecorder, theme, type Rec } from "./recording";
-import { duplicateRecordedIds } from "../../components/recorded-ids";
-import HandoffDialog from "../../../../ui/overlays/agent-handoff/native-agent-handoff";
+import type { Context } from "@/test/stubs/gpui-kit";
+import { asRecorder, theme, type Rec } from "@/test/ui/overlays/agent-handoff/recording";
+import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
+import HandoffDialog from "@/ui/overlays/agent-handoff/native-agent-handoff";
 
 type ExecOptions = { cwd?: string };
 type RunArgs = Record<string, unknown> | undefined;
@@ -20,20 +20,20 @@ const host = vi.hoisted(() => ({
   hc: async (_args: string[]) => ({ code: 0, stdout: "" }),
 }));
 
-vi.mock("../../../stubs/gpui-kit.ts", async () => {
-  const { element } = await import("./recording");
+vi.mock("@/test/stubs/gpui-kit.ts", async () => {
+  const { element } = await import("@/test/ui/overlays/agent-handoff/recording");
   return { View: class View {}, div: element("div"), svg: element("svg") };
 });
-vi.mock("../../../stubs/gpui-base.ts", async () => {
-  const { element } = await import("./recording");
+vi.mock("@/test/stubs/gpui-base.ts", async () => {
+  const { element } = await import("@/test/ui/overlays/agent-handoff/recording");
   return {
     v_flex: element("v_flex"),
     h_flex: element("h_flex"),
     Button: { new: (id: string) => element("Button")().id(id) },
   };
 });
-vi.mock("../../../stubs/herdr.ts", async () => {
-  const { theme } = await import("./recording");
+vi.mock("@/test/stubs/herdr.ts", async () => {
+  const { theme } = await import("@/test/ui/overlays/agent-handoff/recording");
   return {
     run: (cmd: string, args?: RunArgs) => host.run(cmd, args),
     props: () => host.props(),
@@ -48,7 +48,7 @@ vi.mock("../../../stubs/herdr.ts", async () => {
       host.exec(cmd, args ?? [], opts),
   };
 });
-vi.mock("../../../../apis/system/clipboard.ts", () => ({ copyText: () => {} }));
+vi.mock("@/apis/system/clipboard.ts", () => ({ copyText: () => {} }));
 
 function recOf(value: unknown): Rec {
   const rec = asRecorder(value);

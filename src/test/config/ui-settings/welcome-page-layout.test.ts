@@ -1,6 +1,6 @@
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
-import * as UI from "../../../config/ui-settings/welcome-page-layout";
+import * as UI from "@/config/ui-settings/welcome-page-layout";
 
 it("welcome page geometry and spacing settings preserve their existing values", () => {
   assert.equal(UI.WELCOME_PAGE__TEXT_SMALL_PX, 12);

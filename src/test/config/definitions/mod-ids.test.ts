@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { isCoreRole } from "../../../config/definitions/core-mod-roles";
-import { APP_PREFIX } from "../../../config/definitions/app";
+import { isCoreRole } from "@/config/definitions/core-mod-roles";
+import { APP_PREFIX } from "@/config/definitions/app";
 import { existsSync, readdirSync } from "node:fs";
 import { test } from "vite-plus/test";
-import * as modIds from "../../../config/definitions/mod-ids";
-import { MAIN_LAYOUT } from "../../../config/layouts/main";
+import * as modIds from "@/config/definitions/mod-ids";
+import { MAIN_LAYOUT } from "@/config/layouts/main";
 
 const deliveredMods = new URL("../../../../dist/mods/", import.meta.url);
 

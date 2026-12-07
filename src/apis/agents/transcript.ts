@@ -1,8 +1,8 @@
-import { APP_NAME } from "../../config/definitions/app";
+import { APP_NAME } from "@/config/definitions/app";
 import {
   CONTEXT_HANDOFF__CAPTURE_SANITIZE_MULTIPLIER_COUNT,
   CONTEXT_HANDOFF__FORK_CONTEXT_LENGTH,
-} from "../../config/system-settings/context-handoff";
+} from "@/config/system-settings/context-handoff";
 
 const MAX_FORK_CONTEXT_CHARS = CONTEXT_HANDOFF__FORK_CONTEXT_LENGTH;
 const MAX_FORK_CAPTURE_SANITIZE_CHARS =

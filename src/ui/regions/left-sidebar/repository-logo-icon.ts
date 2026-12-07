@@ -1,13 +1,13 @@
 import { div, image, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { REPOSITORY_LOGO_ICON__FOLDER_ICON_ASSET_PATH } from "../../../config/definitions/repository-logo-icon-assets";
+import { REPOSITORY_LOGO_ICON__FOLDER_ICON_ASSET_PATH } from "@/config/definitions/repository-logo-icon-assets";
 import {
   REPOSITORY_LOGO_ICON__BADGE_COLOR,
   REPOSITORY_LOGO_ICON__FOLDER_ICON_SIZE_PX,
-} from "../../../config/ui-settings/repository-logo-icon-style";
-import { themeColor } from "../../runtime/theme-color";
-import { tint } from "../../../models/project";
-import { avatarFile } from "../../../services/workspace/project-avatar";
+} from "@/config/ui-settings/repository-logo-icon-style";
+import { themeColor } from "@/ui/runtime/theme-color";
+import { tint } from "@/models/project";
+import { avatarFile } from "@/services/workspace/project-avatar";
 
 export function repositoryLogoIcon(
   size: number,

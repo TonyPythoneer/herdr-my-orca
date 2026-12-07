@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 const state = vi.hoisted(() => ({ files: new Map<string, string>() }));
 
-vi.mock("../../stubs/herdr.ts", () => ({
+vi.mock("@/test/stubs/herdr.ts", () => ({
   appHome: () => "/app",
   readTextFile: async (path: string) => state.files.get(path) ?? null,
   writeTextFile: async (path: string, text: string, expected: string | null) => {
@@ -18,7 +18,7 @@ import {
   CODEX_RESET_JOURNAL_PATH,
   readCodexResetJournal,
   updateCodexResetJournal,
-} from "../../../stores/usage/codex-reset-journal";
+} from "@/stores/usage/codex-reset-journal";
 
 test("parallel journal updates preserve both durable attempts", async () => {
   state.files.clear();

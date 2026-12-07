@@ -1,16 +1,16 @@
 import assert from "node:assert/strict";
 import { afterEach, test, vi } from "vite-plus/test";
-import { hostState, resetHostState } from "../../../support/header-test-host";
+import { hostState, resetHostState } from "@/test/support/header-test-host";
 
-vi.mock("../../../stubs/herdr.ts", async () =>
-  (await import("../../../support/header-test-host")).herdr(),
+vi.mock("@/test/stubs/herdr.ts", async () =>
+  (await import("@/test/support/header-test-host")).herdr(),
 );
 
 import {
   hideFooterSegment,
   resizeFooterSegment,
   showFooterSegment,
-} from "../../../../ui/regions/bottom-status-bar/footer-segment-slots";
+} from "@/ui/regions/bottom-status-bar/footer-segment-slots";
 
 afterEach(() => {
   resetHostState();

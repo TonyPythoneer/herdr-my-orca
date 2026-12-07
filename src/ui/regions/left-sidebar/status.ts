@@ -2,10 +2,10 @@ import {
   PRODUCT_ASSET__AGENT_WORKING_SPINNER_SVG,
   PRODUCT_ASSET__CIRCLE_CHECK_SVG,
   PRODUCT_ASSET__MESSAGE_CIRCLE_QUESTION_SVG,
-} from "../../../config/definitions/product-assets";
+} from "@/config/definitions/product-assets";
 import { div, svg, type Color } from "gpui-kit";
-import { AGENT_STATUS } from "../../../config/definitions/agent-status";
-import { AGENT_STATUS__COLORS } from "../../../config/ui-settings/agent-status-colors";
+import { AGENT_STATUS } from "@/config/definitions/agent-status";
+import { AGENT_STATUS__COLORS } from "@/config/ui-settings/agent-status-colors";
 
 export type StatusColors = Partial<Record<string, Color>>;
 

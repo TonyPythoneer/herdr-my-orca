@@ -4,9 +4,9 @@ import {
   AGENT_SETTINGS__NPM_ROOT_TIMEOUT_MS,
   AGENT_SETTINGS__REAL_PATH_TIMEOUT_MS,
   AGENT_SETTINGS__SHELL_CHECK_TIMEOUT_MS,
-} from "../../config/system-settings/agent-settings-timeouts";
-import { installMethodFor, isPackageName, type InstallMethod } from "../../services/agent/install";
-import { readRunOverride } from "./state";
+} from "@/config/system-settings/agent-settings-timeouts";
+import { installMethodFor, isPackageName, type InstallMethod } from "@/services/agent/install";
+import { readRunOverride } from "@/stores/agent/state";
 
 export function isFish(shellPath: unknown): boolean {
   return /(^|[/\\])fish$/.test(String(shellPath ?? ""));

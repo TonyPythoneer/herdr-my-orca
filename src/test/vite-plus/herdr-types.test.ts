@@ -3,7 +3,7 @@ import { parse } from "@babel/parser";
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { buildHostTypes, writeOrCheckHostTypes } from "../../vite-plus/tasks/check/herdr-types";
+import { buildHostTypes, writeOrCheckHostTypes } from "@/vite-plus/tasks/check/herdr-types";
 
 const moduleNames = [
   "gpui-kit",
@@ -118,7 +118,6 @@ describe("Herdr host declaration extraction", () => {
 
 describe("Herdr host declaration extraction edge cases", () => {
   it("exactReplace throws when anchor appears zero or multiple times", () => {
-    const { buildHostTypes } = require("../../vite-plus/tasks/check/herdr-types.ts");
     // Build a fixture with two heritage anchors to trigger the count !== 1 error
     const dupFixture = fixture().replace(
       'export interface ElementBounds extends import("gpui-kit").Point {',
@@ -130,7 +129,6 @@ describe("Herdr host declaration extraction edge cases", () => {
   });
 
   it("stripComments skips comments without start/end", () => {
-    const { buildHostTypes } = require("../../vite-plus/tasks/check/herdr-types.ts");
     // Comments with undefined start/end should be skipped - this is exercised through
     // a fixture where babel produces comments without proper ranges
     const output = buildHostTypes(fixture());
@@ -138,7 +136,6 @@ describe("Herdr host declaration extraction edge cases", () => {
   });
 
   it("buildHostTypes throws on duplicate module declaration", () => {
-    const { buildHostTypes } = require("../../vite-plus/tasks/check/herdr-types.ts");
     const dupFixture = fixture().replace(
       'declare module "gpui-kit"',
       'declare module "gpui-kit"\ndeclare module "gpui-kit"',

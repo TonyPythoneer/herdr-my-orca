@@ -1,5 +1,5 @@
-import { run } from "./core-routing";
-import { PANE__COMMAND_ID } from "../../../config/definitions/pane-commands";
+import { run } from "@/apis/native/herdr/core-routing";
+import { PANE__COMMAND_ID } from "@/config/definitions/pane-commands";
 
 export type SplitDirection = "right" | "down";
 

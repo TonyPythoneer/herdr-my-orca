@@ -1,5 +1,5 @@
 import type { AsyncContext } from "gpui-kit";
-import { recordedElement } from "../stubs/gpui-recording";
+import { recordedElement } from "@/test/stubs/gpui-recording";
 
 type RawNode = { n: string; a: unknown[]; c: [string, unknown][] };
 

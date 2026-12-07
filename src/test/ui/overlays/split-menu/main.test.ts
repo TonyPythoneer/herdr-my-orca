@@ -1,8 +1,8 @@
 import { it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { duplicateRecordedIds } from "../../components/recorded-ids";
+import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
 import { createHash } from "node:crypto";
-import type { Context, KeyEvent } from "../../../stubs/gpui-kit";
+import type { Context, KeyEvent } from "@/test/stubs/gpui-kit";
 
 type Call = [string, unknown[]];
 type RecordNode = { n: string; a: unknown[]; c: Call[] };
@@ -73,16 +73,16 @@ function builder(name: string, args: unknown[] = []): Node {
   return proxy;
 }
 
-vi.mock("../../../stubs/gpui-kit.ts", () => ({
+vi.mock("@/test/stubs/gpui-kit.ts", () => ({
   View: class {},
   div: (...args: unknown[]) => builder("div", args),
   svg: (...args: unknown[]) => builder("svg", args),
 }));
-vi.mock("../../../stubs/gpui-base.ts", () => ({
+vi.mock("@/test/stubs/gpui-base.ts", () => ({
   v_flex: (...args: unknown[]) => builder("v_flex", args),
   h_flex: (...args: unknown[]) => builder("h_flex", args),
 }));
-vi.mock("../../../stubs/herdr.ts", () => ({
+vi.mock("@/test/stubs/herdr.ts", () => ({
   props: () => state.props,
   panes: () => state.panes,
   theme: () => ({
@@ -102,7 +102,7 @@ vi.mock("../../../stubs/herdr.ts", () => ({
   },
 }));
 
-import SplitMenu from "../../../../ui/overlays/split-menu/native-split-menu";
+import SplitMenu from "@/ui/overlays/split-menu/native-split-menu";
 
 const pane = (id: string, tab: string, more: Record<string, unknown> = {}): Pane => ({
   pane: id,

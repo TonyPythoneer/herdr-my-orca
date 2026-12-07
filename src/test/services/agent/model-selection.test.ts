@@ -4,8 +4,8 @@ import {
   SPECS,
   getAvailableModelsForSource,
   getSelectedModel,
-} from "../../../services/agent/agent-launch";
-import { selectModelAndEffort, type ValueState } from "../../../services/agent/model-selection";
+} from "@/services/agent/agent-launch";
+import { selectModelAndEffort, type ValueState } from "@/services/agent/model-selection";
 
 it("keeps valid effort and clears unsupported fast mode for a new model", () => {
   const values: ValueState = { model: "old", effort: "high", fast: true };

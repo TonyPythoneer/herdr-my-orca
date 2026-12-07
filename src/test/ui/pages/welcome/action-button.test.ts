@@ -2,13 +2,13 @@ import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
-} from "../../../support/agent-config-runtime";
-import { handler } from "../../../support/agent-config-test-host";
-import { actionButton } from "../../../../ui/pages/welcome/native-welcome-page";
+} from "@/test/support/agent-config-runtime";
+import { handler } from "@/test/support/agent-config-test-host";
+import { actionButton } from "@/ui/pages/welcome/native-welcome-page";
 import {
   WELCOME_PAGE__ADD_PROJECT_BUTTON_ID,
   WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID,
-} from "../../../../config/definitions/ui-ids/welcome-page-ids";
+} from "@/config/definitions/ui-ids/welcome-page-ids";
 
 type Rec = { n: string; a: unknown[]; c: [string, unknown[]][] };
 

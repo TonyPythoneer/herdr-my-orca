@@ -151,8 +151,11 @@ function resolveSource(
   specifier: string,
   files: Map<string, string>,
 ): string | undefined {
-  if (!specifier.startsWith(".")) return undefined;
-  const base = posix.normalize(posix.join(posix.dirname(from), specifier));
+  let base: string | undefined;
+  if (specifier.startsWith("@/")) base = posix.normalize(posix.join("src", specifier.slice(2)));
+  else if (specifier.startsWith("."))
+    base = posix.normalize(posix.join(posix.dirname(from), specifier));
+  if (!base || !base.startsWith("src/")) return undefined;
   const stem = base.replace(/\.(js|ts|tsx)$/, "");
   return [`${stem}.ts`, `${stem}.tsx`, `${stem}/index.ts`, `${stem}/index.tsx`, base].find(
     (candidate) => files.has(candidate),
@@ -262,7 +265,7 @@ function checkSourceFile(
   let runtimeEdges = 0;
   for (const { specifier, typeOnly } of modules) {
     if (typeOnly) continue;
-    if (!specifier.startsWith(".")) {
+    if (!specifier.startsWith(".") && !specifier.startsWith("@/")) {
       checkExternalImport(path, layer, specifier, errors);
       if (uiLibraries.includes(specifier))
         dependencies.uiImports.set(path, [...(dependencies.uiImports.get(path) ?? []), specifier]);

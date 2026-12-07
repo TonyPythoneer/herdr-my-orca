@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { it } from "vite-plus/test";
-import { MODEL_PROVIDER_LAUNCH_KEY__TTL_MINUTES } from "../../../config/system-settings/model-provider-policy";
+import { MODEL_PROVIDER_LAUNCH_KEY__TTL_MINUTES } from "@/config/system-settings/model-provider-policy";
 import {
   launchArgv,
   stageLaunchKey,
   writeProviderFile,
   type LaunchKeyServices,
-} from "../../../apis/agents/codex-provider";
+} from "@/apis/agents/codex-provider";
 
 const HOME = "/home";
 const PROVIDERS = `${HOME}/model-providers.json`;

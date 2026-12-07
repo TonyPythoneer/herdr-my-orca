@@ -28,13 +28,13 @@ import {
   HOVER_TOOLTIP__PADDING_Y_PX,
   HOVER_TOOLTIP__POPUP_WINDOW_MARGIN_PX,
   HOVER_TOOLTIP__RADIUS_PX,
-} from "../../config/ui-settings/primitives/hover-tooltip-geometry";
-import { formatShortcut, shortcutCaps } from "./shortcut-caps";
-import { themeColor } from "../runtime/theme-color";
+} from "@/config/ui-settings/primitives/hover-tooltip-geometry";
+import { formatShortcut, shortcutCaps } from "@/ui/components/shortcut-caps";
+import { themeColor } from "@/ui/runtime/theme-color";
 import {
   BOTTOM_STATUS_BAR__HOVER_TOOLTIP_ID_PREFIX,
   HOVER_TOOLTIP__MEASUREMENT_ID_PREFIX,
-} from "../../config/definitions/ui-ids/bottom-status-bar-ids";
+} from "@/config/definitions/ui-ids/bottom-status-bar-ids";
 
 export type HoverTooltipLine = { text: string; emphasis?: boolean };
 export class HoverTooltipArrow {

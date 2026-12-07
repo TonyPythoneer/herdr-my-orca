@@ -1,7 +1,7 @@
-import { discoverAgents } from "../../apis/agents/catalog";
-import { withLocalProgramRuns } from "../../services/agent/manager-config";
-import type { AgentInventory, DiscoveredAgent } from "../../models/agent";
-import { NEW_TAB_MENU__INVENTORY_CACHE_TTL_MS } from "../../config/system-settings/new-tab-menu-policy";
+import { discoverAgents } from "@/apis/agents/catalog";
+import { withLocalProgramRuns } from "@/services/agent/manager-config";
+import type { AgentInventory, DiscoveredAgent } from "@/models/agent";
+import { NEW_TAB_MENU__INVENTORY_CACHE_TTL_MS } from "@/config/system-settings/new-tab-menu-policy";
 
 export type AgentCatalogSnapshot = { agents: DiscoveredAgent[] | null; failed: boolean };
 

@@ -1,4 +1,4 @@
-import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands";
+import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
 import {
   LAYOUT__RIGHT_SIDEBAR_AGENT_SESSIONS_ID,
   LAYOUT__RIGHT_SIDEBAR_ATTACHED_WORKTREES_ID,
@@ -9,8 +9,8 @@ import {
   LAYOUT__RIGHT_SIDEBAR_PORTS_ID,
   LAYOUT__RIGHT_SIDEBAR_PR_CHECKS_ID,
   LAYOUT__RIGHT_SIDEBAR_SOURCE_CONTROL_ID,
-} from "../../../config/definitions/layout-ids";
-import { MOD__FILES_ID } from "../../../config/definitions/mod-ids";
+} from "@/config/definitions/layout-ids";
+import { MOD__FILES_ID } from "@/config/definitions/mod-ids";
 
 type ViewTarget = { mod?: string };
 type ViewCommand = { name: string; args?: Record<string, string> };

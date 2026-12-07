@@ -4,15 +4,15 @@ import {
   WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_IMPORT_ID,
   WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_OPEN_FOLDER_ID,
   WORKSPACE_SETTINGS__ADD_PROJECT_REVIEW_REPOSITORY_ID_PREFIX,
-} from "../../../config/definitions/ui-ids/workspace-settings-ids";
-import { KEYBOARD__ESCAPE_KEY } from "../../../config/system-settings/keyboard";
+} from "@/config/definitions/ui-ids/workspace-settings-ids";
+import { KEYBOARD__ESCAPE_KEY } from "@/config/system-settings/keyboard";
 import {
   WORKSPACE_SETTINGS__ADD_PROJECT_FORM_PADDING_PX,
   WORKSPACE_SETTINGS__OPTION_DISABLED_OPACITY,
-} from "../../../config/ui-settings/workspace-settings-layout";
+} from "@/config/ui-settings/workspace-settings-layout";
 import { Button, v_flex } from "gpui-base";
 import { div, type Color, type Context, type FocusHandle, type NativeElement } from "gpui-kit";
-import type { ProjectFolderReview } from "../../../stores/workspace/options";
+import type { ProjectFolderReview } from "@/stores/workspace/options";
 
 type ProjectReviewTheme = {
   popover: Color;

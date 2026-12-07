@@ -1,8 +1,8 @@
-import { APP_PREFIX } from "../../config/definitions/app";
+import { APP_PREFIX } from "@/config/definitions/app";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { it } from "vite-plus/test";
-import { checkArchitecture } from "../../vite-plus/tasks/check/architecture-contract";
+import { checkArchitecture } from "@/vite-plus/tasks/check/architecture-contract";
 
 const errorsFor = (entries: [string, string][]): string[] =>
   checkArchitecture(new Map(entries)).errors;
@@ -149,6 +149,21 @@ it("rejects services that value-import UI and accepts service-to-service imports
       ["src/services/t/b.ts", "export const b = 1;"],
     ]),
     [],
+  );
+});
+
+it("resolves source aliases for layer contracts and reports missing alias targets", () => {
+  const forbiddenImport = ruleErrors(
+    [
+      ["src/services/s.ts", 'import { c } from "@/ui/components/c.js";'],
+      ["src/ui/components/c.ts", "export const c = 1;"],
+    ],
+    "services-import-ui",
+  );
+  assert.equal(forbiddenImport.length, 1);
+  assert.deepEqual(
+    errorsFor([["src/services/s.ts", 'import { missing } from "@/ui/missing.js";']]),
+    ["unresolved-import: src/services/s.ts: @/ui/missing.js"],
   );
 });
 

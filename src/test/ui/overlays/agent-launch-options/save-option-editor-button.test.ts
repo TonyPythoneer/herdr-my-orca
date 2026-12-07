@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
-} from "../../../support/agent-config-runtime";
-import { handler } from "../../../support/agent-config-test-host";
-import { saveOptionEditorButton } from "../../../../ui/overlays/agent-launch-options/option-editor";
+} from "@/test/support/agent-config-runtime";
+import { handler } from "@/test/support/agent-config-test-host";
+import { saveOptionEditorButton } from "@/ui/overlays/agent-launch-options/option-editor";
 
 type Rec = { n: string; a: unknown[]; c: [string, unknown[]][] };
 

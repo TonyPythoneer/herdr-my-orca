@@ -2,21 +2,21 @@ import {
   SOURCE_CONTROL__CREATE_PR_BODY_INPUT_HEIGHT_PX,
   SOURCE_CONTROL__CREATE_PR_TITLE_INPUT_HEIGHT_PX,
   SOURCE_CONTROL__ICON_SIZE_PX,
-} from "../../../config/ui-settings/source-control-layout";
+} from "@/config/ui-settings/source-control-layout";
 import { div, type Context, type NativeElement } from "gpui-kit";
 import { h_flex, Input, type InputState } from "gpui-base";
-import { SOURCE_CONTROL__CREATE_PR_DIALOG_WIDTH_PX } from "../../../config/ui-settings/source-control-dialogs";
+import { SOURCE_CONTROL__CREATE_PR_DIALOG_WIDTH_PX } from "@/config/ui-settings/source-control-dialogs";
 import {
   SOURCE_CONTROL__CREATE_PR_CANCEL_BUTTON_ID,
   SOURCE_CONTROL__CREATE_PR_CONFIRM_BUTTON_ID,
   SOURCE_CONTROL__CREATE_PR_DRAFT_TOGGLE_ID,
-} from "../../../config/definitions/ui-ids/source-control-ids";
-import { DialogButton } from "../../components/dialog-button";
-import { themeColor } from "../../runtime/theme-color";
-import type { PrSnapshot } from "../../../services/source-control/create-pr";
-import type { CapturedTarget } from "../../../models/source-control/operation-target";
-import { dialogShell, windowHandle } from "./dialog-shell";
-import type { Palette } from "./palette";
+} from "@/config/definitions/ui-ids/source-control-ids";
+import { DialogButton } from "@/ui/components/dialog-button";
+import { themeColor } from "@/ui/runtime/theme-color";
+import type { PrSnapshot } from "@/services/source-control/create-pr";
+import type { CapturedTarget } from "@/models/source-control/operation-target";
+import { dialogShell, windowHandle } from "@/ui/regions/source-control/dialog-shell";
+import type { Palette } from "@/ui/regions/source-control/palette";
 
 export type CreatePrSubmitter = {
   submitCreatePr(

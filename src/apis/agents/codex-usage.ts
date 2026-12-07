@@ -2,8 +2,8 @@ import { exec } from "herdr";
 import {
   USAGE__CODEX_REQUEST_TIMEOUT_SECONDS,
   USAGE__CODEX_RESET_TIMEOUT_SECONDS,
-} from "../../config/system-settings/usage-policy";
-import { isRecord, type ExecFn } from "../../models/usage";
+} from "@/config/system-settings/usage-policy";
+import { isRecord, type ExecFn } from "@/models/usage";
 
 const request = (timeoutSeconds: number) => `
 codex_home="\${CODEX_HOME:-$HOME/.codex}"

@@ -1,5 +1,5 @@
 import { appHome, exec } from "herdr";
-import { PROJECT__AVATAR_FETCH_MAX_SECONDS } from "../../config/system-settings/projects-policy";
+import { PROJECT__AVATAR_FETCH_MAX_SECONDS } from "@/config/system-settings/projects-policy";
 import type { Context } from "gpui-kit";
 
 const avatarPath = (url: string): string => `avatars/${url.replace(/[^A-Za-z0-9.-]+/g, "_")}.png`;

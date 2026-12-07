@@ -1,13 +1,13 @@
 import { it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { listenForHeaderCommands } from "../../../../ui/regions/header/header-commands";
-import type { AsyncContext } from "../../../stubs/gpui-kit";
+import { listenForHeaderCommands } from "@/ui/regions/header/header-commands";
+import type { AsyncContext } from "@/test/stubs/gpui-kit";
 
 let deliverCommand!: (command: string) => void;
-vi.mock("../../../stubs/herdr.ts", () => ({
+vi.mock("@/test/stubs/herdr.ts", () => ({
   nextCommand: () => new Promise<string>((resolve) => (deliverCommand = resolve)),
 }));
-vi.mock("../../../../services/tabs/new-tab.js", () => ({
+vi.mock("@/services/tabs/new-tab.js", () => ({
   openNewTabInActiveSpace: vi.fn(),
 }));
 

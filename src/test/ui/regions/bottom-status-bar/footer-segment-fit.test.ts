@@ -1,16 +1,22 @@
 import assert from "node:assert/strict";
 import { test, vi } from "vite-plus/test";
-import { recordedElement } from "../../../stubs/gpui-recording";
+import { recordedElement } from "@/test/stubs/gpui-recording";
 import {
   FooterSegmentFit,
   footerControlHover,
-} from "../../../../ui/regions/bottom-status-bar/footer-segment-fit";
-import { MAIN_LAYOUT } from "../../../../config/layouts/main";
-import { handler, resetHost, treeOf, world } from "./host";
+} from "@/ui/regions/bottom-status-bar/footer-segment-fit";
+import { MAIN_LAYOUT } from "@/config/layouts/main";
+import { handler, resetHost, treeOf, world } from "@/test/ui/regions/bottom-status-bar/host";
 
-vi.mock("../../../stubs/gpui-kit.ts", async () => (await import("./host")).gpuiKit());
-vi.mock("../../../stubs/gpui-base.ts", async () => (await import("./host")).gpuiBase());
-vi.mock("../../../stubs/herdr.ts", async () => (await import("./host")).herdr());
+vi.mock("@/test/stubs/gpui-kit.ts", async () =>
+  (await import("@/test/ui/regions/bottom-status-bar/host")).gpuiKit(),
+);
+vi.mock("@/test/stubs/gpui-base.ts", async () =>
+  (await import("@/test/ui/regions/bottom-status-bar/host")).gpuiBase(),
+);
+vi.mock("@/test/stubs/herdr.ts", async () =>
+  (await import("@/test/ui/regions/bottom-status-bar/host")).herdr(),
+);
 
 const SLOT = "bottom-ports";
 const FIT_ID = `bottom-status-bar--segment-fit-${SLOT}`;

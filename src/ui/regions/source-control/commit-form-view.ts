@@ -28,24 +28,24 @@ import {
   SOURCE_CONTROL__COMMIT_MESSAGE_PADDING_Y_PX,
   SOURCE_CONTROL__COMMIT_MESSAGE_TEXT_SIZE_PX,
   SOURCE_CONTROL__COMMIT_REASON_TEXT_SIZE_PX,
-} from "../../../config/ui-settings/source-control-layout";
+} from "@/config/ui-settings/source-control-layout";
 import {
   SOURCE_CONTROL__COMMIT_ACTION_MENU_ITEM_ID_PREFIX,
   SOURCE_CONTROL__COMMIT_ACTIONS_TRIGGER_ID,
   SOURCE_CONTROL__COMMIT_MESSAGE_INPUT_ID,
   SOURCE_CONTROL__COMMIT_PRIMARY_BUTTON_ID,
-} from "../../../config/definitions/ui-ids/source-control-ids";
+} from "@/config/definitions/ui-ids/source-control-ids";
 import { div, svg, type Context, type NativeElement } from "gpui-kit";
 import { v_flex, h_flex, Textarea } from "gpui-base";
-import { type CommitAction } from "../../../services/source-control/commit-action";
-import type { Palette } from "./palette";
+import { type CommitAction } from "@/services/source-control/commit-action";
+import type { Palette } from "@/ui/regions/source-control/palette";
 import {
   CHANGES__COMMIT_MENU_CHEVRON_ASSET_PATH,
   CHANGES__PULL_REQUEST_ASSET_PATH,
-} from "../../../config/definitions/changes-assets";
-import { themeColor } from "../../runtime/theme-color";
+} from "@/config/definitions/changes-assets";
+import { themeColor } from "@/ui/runtime/theme-color";
 
-import type { ChangesHost } from "./changes-host";
+import type { ChangesHost } from "@/ui/regions/source-control/changes-host";
 
 export function commitForm(
   host: ChangesHost,

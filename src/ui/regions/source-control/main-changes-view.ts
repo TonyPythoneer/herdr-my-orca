@@ -1,4 +1,4 @@
-import type { ChangesHost } from "./changes-host";
+import type { ChangesHost } from "@/ui/regions/source-control/changes-host";
 
 type MainChangesView = Pick<
   ChangesHost,

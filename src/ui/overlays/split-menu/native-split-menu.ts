@@ -1,14 +1,11 @@
 import {
   PRODUCT_ASSET_PREFIX__ASSETS,
   PRODUCT_ASSET_PREFIX__SPLIT_MENU,
-} from "../../../config/definitions/product-assets";
-import { SPLIT_MENU__SHARED_ASSET_PATHS } from "../../../config/definitions/split-menu-assets";
-import { PANE__COMMAND_ID } from "../../../config/definitions/pane-commands";
-import { MOD__CHANGES_ID, MOD__FILES_ID } from "../../../config/definitions/mod-ids";
-import {
-  KEYBOARD__ENTER_KEY,
-  KEYBOARD__ESCAPE_KEY,
-} from "../../../config/system-settings/keyboard";
+} from "@/config/definitions/product-assets";
+import { SPLIT_MENU__SHARED_ASSET_PATHS } from "@/config/definitions/split-menu-assets";
+import { PANE__COMMAND_ID } from "@/config/definitions/pane-commands";
+import { MOD__CHANGES_ID, MOD__FILES_ID } from "@/config/definitions/mod-ids";
+import { KEYBOARD__ENTER_KEY, KEYBOARD__ESCAPE_KEY } from "@/config/system-settings/keyboard";
 import {
   SPLIT_MENU__ROOT_ID,
   SPLIT_MENU__SPLIT_TERMINAL_RIGHT_ID,
@@ -23,7 +20,7 @@ import {
   SPLIT_MENU__SPLIT_IN_FOLDER_DOWN_ID,
   SPLIT_MENU__TOGGLE_PANE_EXPANSION_ID,
   SPLIT_MENU__CLOSE_SPLIT_PANE_ID,
-} from "../../../config/definitions/ui-ids/split-menu-ids";
+} from "@/config/definitions/ui-ids/split-menu-ids";
 import {
   SPLIT_MENU__ROW_HEIGHT_PX,
   SPLIT_MENU__ROW_PADDING_X_PX,
@@ -43,7 +40,7 @@ import {
   SPLIT_MENU__HEADER_PADDING_BOTTOM_PX,
   SPLIT_MENU__HEADER_LABEL_TEXT_SIZE_PX,
   SPLIT_MENU__HEADER_HINT_TEXT_SIZE_PX,
-} from "../../../config/ui-settings/split-menu-layout";
+} from "@/config/ui-settings/split-menu-layout";
 import {
   div,
   svg,
@@ -55,7 +52,7 @@ import {
 } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { panes, closeOverlay, theme, props, pickFolder, type PaneInfo } from "herdr";
-import { run } from "../../../apis/native/herdr/core-routing";
+import { run } from "@/apis/native/herdr/core-routing";
 
 type SplitTheme = {
   appearance: string;

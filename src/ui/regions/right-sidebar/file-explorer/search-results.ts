@@ -2,8 +2,8 @@ import {
   FILES__SEARCH_FILE_RESULT_ID_PREFIX,
   FILES__SEARCH_MATCH_RESULT_ID_PREFIX,
   FILES__SEARCH_SUMMARY_ID,
-} from "../../../../config/definitions/ui-ids/files-ids";
-import type { SearchResults } from "../../../../apis/system/files/text-search";
+} from "@/config/definitions/ui-ids/files-ids";
+import type { SearchResults } from "@/apis/system/files/text-search";
 import { h_flex } from "gpui-base";
 import { div, svg, type Color, type Context as UiContext, type NativeElement } from "gpui-kit";
 

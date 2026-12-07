@@ -3,7 +3,7 @@ import {
   FILES__DIRECTORY_BATCH_ARGUMENT_MAX_CHARACTERS,
   FILES__DIRECTORY_BATCH_RESPONSE_TARGET_BYTES,
   FILES__LIST_ENTRIES_PER_FOLDER_COUNT,
-} from "../../../config/system-settings/files-policy";
+} from "@/config/system-settings/files-policy";
 
 export type FileEntry = { name: string; dir: boolean; link?: boolean };
 export type DirectoryListingError = Error & { code?: "ENOENT" };

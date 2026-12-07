@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test, vi } from "vite-plus/test";
-import { EXPANSIONS, resolveSelectedExpansions } from "../../../services/agent/option-expansions";
+import { EXPANSIONS, resolveSelectedExpansions } from "@/services/agent/option-expansions";
 
 const options = {
   tools: { items: [{ id: "codex-mcp", expand: "codexMcp" }, { id: "plain" }] },

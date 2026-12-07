@@ -1,6 +1,6 @@
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
-import type { ExecResult } from "../../stubs/herdr";
+import type { ExecResult } from "@/test/stubs/herdr";
 import {
   displayPushDestination,
   forcePushConfirmed,
@@ -11,12 +11,8 @@ import {
   resolvePushTarget,
   type ForcePushTarget,
   type PushGit,
-} from "../../../models/source-control/push-target";
-import {
-  prepareCreatePr,
-  createPr,
-  type PrSnapshot,
-} from "../../../services/source-control/create-pr";
+} from "@/models/source-control/push-target";
+import { prepareCreatePr, createPr, type PrSnapshot } from "@/services/source-control/create-pr";
 
 type Answer = ExecResult | (() => ExecResult);
 type Answers = Record<string, Answer>;

@@ -1,17 +1,17 @@
 import assert from "node:assert/strict";
 import { afterEach, test, vi } from "vite-plus/test";
-import AgentManager from "../../../../ui/pages/agent-settings/native-agent-settings";
-import { recordedElement } from "../../../stubs/gpui-recording";
+import AgentManager from "@/ui/pages/agent-settings/native-agent-settings";
+import { recordedElement } from "@/test/stubs/gpui-recording";
 import {
   clearAgentConfigRuntime,
   setAgentConfigRuntime,
-} from "../../../support/agent-config-runtime";
+} from "@/test/support/agent-config-runtime";
 
-vi.mock("../../../stubs/gpui-kit.ts", () => ({
+vi.mock("@/test/stubs/gpui-kit.ts", () => ({
   View: class {},
   div: () => recordedElement("div"),
 }));
-vi.mock("../../../stubs/gpui-base.ts", () => ({
+vi.mock("@/test/stubs/gpui-base.ts", () => ({
   Button: { new: () => recordedElement("Button") },
   InputState: { new: () => ({}) },
   Link: { new: () => recordedElement("Link") },
@@ -21,7 +21,7 @@ vi.mock("../../../stubs/gpui-base.ts", () => ({
   h_flex: () => recordedElement("h_flex"),
   v_flex: () => recordedElement("v_flex"),
 }));
-vi.mock("../../../stubs/herdr.ts", () => ({
+vi.mock("@/test/stubs/herdr.ts", () => ({
   appHome: () => "/tmp",
   checking: () => false,
   props: () => ({}),
@@ -32,28 +32,28 @@ vi.mock("../../../stubs/herdr.ts", () => ({
   theme: () => ({}),
   settings: () => ({}),
 }));
-vi.mock("../../../../ui/components/switch/settings-toggle-switch.js", () => ({
+vi.mock("@/ui/components/switch/settings-toggle-switch.js", () => ({
   SettingsToggleSwitch: () => recordedElement("SettingsToggleSwitch"),
 }));
-vi.mock("../../../../ui/overlays/agent-launch-options/agent-config-view.js", () => ({
+vi.mock("@/ui/overlays/agent-launch-options/agent-config-view.js", () => ({
   createAgentConfigClass: () => class {},
 }));
-vi.mock("../../../../services/agent/agent-launch.js", () => ({ SPECS: {} }));
-vi.mock("../../../../ui/pages/agent-settings/page-view.js", () => ({
+vi.mock("@/services/agent/agent-launch.js", () => ({ SPECS: {} }));
+vi.mock("@/ui/pages/agent-settings/page-view.js", () => ({
   settingsPageView: () => recordedElement("settingsPageView"),
   permissionsCardView: () => recordedElement("permissionsCardView"),
 }));
-vi.mock("../../../../ui/pages/agent-settings/provider-view.js", () => ({
+vi.mock("@/ui/pages/agent-settings/provider-view.js", () => ({
   modelProvidersView: () => recordedElement("modelProvidersView"),
   providerCardView: () => recordedElement("providerCardView"),
   providersPageView: () => recordedElement("providersPageView"),
 }));
-vi.mock("../../../../ui/pages/agent-settings/views.js", () => ({
+vi.mock("@/ui/pages/agent-settings/views.js", () => ({
   agentSettingsListItem: () => recordedElement("agentSettingsListItem"),
   agentCommandEditorForm: () => recordedElement("agentCommandEditorForm"),
   agentUninstallSection: () => recordedElement("agentUninstallSection"),
 }));
-vi.mock("../../../../ui/pages/agent-settings/permission-menu.js", () => ({
+vi.mock("@/ui/pages/agent-settings/permission-menu.js", () => ({
   agentPermissionItems: () => [],
   defaultPermissionItems: () => [],
   permissionRow: () => recordedElement("permissionRow"),

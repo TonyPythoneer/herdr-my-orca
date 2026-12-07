@@ -1,9 +1,9 @@
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import type { Context } from "../../../stubs/gpui-kit";
-import type { ExecResult } from "../../../stubs/herdr";
-import Changes from "../../../../ui/regions/source-control/native-source-control";
-import { SOURCE_CONTROL__MAX_STATUS_ENTRIES_COUNT } from "../../../../config/system-settings/source-control";
+import type { Context } from "@/test/stubs/gpui-kit";
+import type { ExecResult } from "@/test/stubs/herdr";
+import Changes from "@/ui/regions/source-control/native-source-control";
+import { SOURCE_CONTROL__MAX_STATUS_ENTRIES_COUNT } from "@/config/system-settings/source-control";
 
 type Space = { active: boolean; folder: string; machine: string; id: string };
 type Exec = (command: string, args: string[], options?: unknown) => Promise<ExecResult>;
@@ -14,7 +14,7 @@ const host = vi.hoisted((): { exec: Exec; spaces: () => Space[]; watchFolder: ()
   watchFolder: () => new Promise(() => {}),
 }));
 
-vi.mock("../../../stubs/herdr.ts", () => ({
+vi.mock("@/test/stubs/herdr.ts", () => ({
   exec: (command: string, args: string[], options?: unknown) => host.exec(command, args, options),
   spaces: () => host.spaces(),
   watchFolder: () => host.watchFolder(),

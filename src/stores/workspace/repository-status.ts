@@ -5,7 +5,7 @@ import {
   statusSections,
   type Entry,
   type Section,
-} from "../../models/source-control/change-status";
+} from "@/models/source-control/change-status";
 
 type GitRunner = (
   args: string[],

@@ -1,5 +1,5 @@
-import { MOD__CORE_ID } from "./mod-ids";
-import { isCoreRole, type CoreRole } from "./core-mod-roles";
+import { MOD__CORE_ID } from "@/config/definitions/mod-ids";
+import { isCoreRole, type CoreRole } from "@/config/definitions/core-mod-roles";
 
 function commandPrefix(role: CoreRole): string {
   return role.slice(MOD__CORE_ID.length + 1) + "--";

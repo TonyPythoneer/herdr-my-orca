@@ -1,5 +1,5 @@
 import type { NativeElement } from "gpui-kit";
-import type { NativeChild } from "../runtime/jsx";
+import type { NativeChild } from "@/ui/runtime/jsx";
 
 type ColumnProps = {
   gap?: number;

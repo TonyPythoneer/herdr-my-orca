@@ -3,7 +3,11 @@ import { observeComponentRender } from "@/observability/recorder";
 import { jsxDEV as createLayoutNode } from "@/config/layouts/jsx-dev-runtime";
 import type { LayoutProps } from "@/config/layouts/jsx-runtime";
 import type { LayoutConfigNode, LayoutKind } from "@/config/layouts/layout-schema";
-import { renderNativeTag, type NativeIntrinsicElements, type NativeTag } from "./html-tags";
+import {
+  renderNativeTag,
+  type NativeIntrinsicElements,
+  type NativeTag,
+} from "@/ui/runtime/html-tags";
 
 type Component<Props> = (props: Props) => NativeElement;
 type JSXType<Props> = Component<Props> | NativeTag | LayoutKind;

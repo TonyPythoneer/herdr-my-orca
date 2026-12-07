@@ -1,9 +1,9 @@
-import { AGENT_LAUNCH_OPTIONS__COPY_LAUNCH_COMMAND_BUTTON_ID } from "../../../config/definitions/ui-ids/agent-launch-options-ids";
-import { AGENT_SETTINGS__COPY_LAUNCH_COMMAND_BUTTON_ID } from "../../../config/definitions/ui-ids/agent-settings-ids";
+import { AGENT_LAUNCH_OPTIONS__COPY_LAUNCH_COMMAND_BUTTON_ID } from "@/config/definitions/ui-ids/agent-launch-options-ids";
+import { AGENT_SETTINGS__COPY_LAUNCH_COMMAND_BUTTON_ID } from "@/config/definitions/ui-ids/agent-settings-ids";
 import { settings } from "herdr";
 import { div, type Color, type Context, type Element } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { DialogButton } from "../../components/dialog-button";
+import { DialogButton } from "@/ui/components/dialog-button";
 
 export type CommandPreviewTheme = Record<string, Color> & { hover: Color };
 

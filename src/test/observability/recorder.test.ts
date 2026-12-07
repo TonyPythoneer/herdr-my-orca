@@ -2,7 +2,7 @@ import { test, vi } from "vite-plus/test";
 
 const writes = vi.hoisted(() => [] as [string, string, string | null | undefined][]);
 
-vi.mock("../stubs/herdr.ts", () => ({
+vi.mock("@/test/stubs/herdr.ts", () => ({
   appHome: () => "/tmp/herdr-recording",
   writeTextFile: async (...args: [string, string, string | null | undefined]) => {
     writes.push(args);

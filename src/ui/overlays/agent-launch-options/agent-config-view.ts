@@ -3,15 +3,15 @@ import {
   PRODUCT_ASSET__BOT_SVG,
   PRODUCT_ASSET__ROTATE_CCW_AGENT_FLYOUT_SVG,
   PRODUCT_ASSET__SQUARE_TERMINAL_AGENT_FLYOUT_SVG,
-} from "../../../config/definitions/product-assets";
-import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands";
+} from "@/config/definitions/product-assets";
+import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
 import {
   MOD__FILES_ID,
   MOD__AGENT_LAUNCH_OPTIONS_ID,
   MOD__HEADER_ID,
   MOD__NEW_TAB_MENU_ID,
-} from "../../../config/definitions/mod-ids";
-import { KEYBOARD__ESCAPE_KEY } from "../../../config/system-settings/keyboard";
+} from "@/config/definitions/mod-ids";
+import { KEYBOARD__ESCAPE_KEY } from "@/config/system-settings/keyboard";
 import {
   AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_POPUP_ID,
   AGENT_LAUNCH_OPTIONS__FAST_HOVER_CARD_TRIGGER_ID,
@@ -40,7 +40,7 @@ import {
   AGENT_LAUNCH_OPTIONS__ADVANCED_ARGUMENTS_TOGGLE_ID,
   AGENT_LAUNCH_OPTIONS__FAST_MODE_TOGGLE_ID,
   AGENT_LAUNCH_OPTIONS__OPTION_BOOLEAN_TOGGLE_ID_PREFIX,
-} from "../../../config/definitions/ui-ids/agent-launch-options-ids";
+} from "@/config/definitions/ui-ids/agent-launch-options-ids";
 import {
   AGENT_SETTINGS__FAST_HOVER_CARD_POPUP_ID,
   AGENT_SETTINGS__FAST_HOVER_CARD_TRIGGER_ID,
@@ -70,59 +70,66 @@ import {
   AGENT_SETTINGS__FAST_MODE_TOGGLE_ID,
   AGENT_SETTINGS__HARNESS_OPTIONS_ROOT_ID,
   AGENT_SETTINGS__OPTION_BOOLEAN_TOGGLE_ID_PREFIX,
-} from "../../../config/definitions/ui-ids/agent-settings-ids";
-import { booleanOptionToggle, fastModeButton } from "./option-toggles";
-import { modelList } from "./model-list";
-import { launchCommandPreview } from "./command-preview";
-import { hoverCardPopup, hoverCardIds, type HoverCardIds } from "./hover-card-popup";
-import { providerIcon } from "./provider-list";
+} from "@/config/definitions/ui-ids/agent-settings-ids";
+import {
+  booleanOptionToggle,
+  fastModeButton,
+} from "@/ui/overlays/agent-launch-options/option-toggles";
+import { modelList } from "@/ui/overlays/agent-launch-options/model-list";
+import { launchCommandPreview } from "@/ui/overlays/agent-launch-options/command-preview";
+import {
+  hoverCardPopup,
+  hoverCardIds,
+  type HoverCardIds,
+} from "@/ui/overlays/agent-launch-options/hover-card-popup";
+import { providerIcon } from "@/ui/overlays/agent-launch-options/provider-list";
 import {
   LAYOUT__MAIN_CONTENT_ID,
   LAYOUT__MODEL_PROVIDERS_PAGE_ID,
   LAYOUT__TERMINAL_PAGE_ID,
-} from "../../../config/definitions/layout-ids";
-import { selectModelAndEffort, type ValueState } from "../../../services/agent/model-selection";
+} from "@/config/definitions/layout-ids";
+import { selectModelAndEffort, type ValueState } from "@/services/agent/model-selection";
 import {
   SelectionListItem,
   SelectionScrollArea,
   SelectTrigger,
   SelectList,
   type SelectTriggerOptions,
-} from "../../components/select";
+} from "@/ui/components/select";
 import {
   styleDir,
   isValidOutputStyleName,
   listCustomOutputStyles,
   ensureOutputStyleFile,
-} from "../../../services/agent/output-style";
-import { readManagerSettings, withHerdrEnvArgv } from "../../../services/agent/manager-config";
+} from "@/services/agent/output-style";
+import { readManagerSettings, withHerdrEnvArgv } from "@/services/agent/manager-config";
 import {
   errorMessage,
   formatJson,
   describeJsonError,
   normalizeJson,
   validateJsonText,
-} from "../../../services/agent/option-json";
-import { buildLaunchCommand, type LaunchResult } from "../../../services/provider/model-gateway";
+} from "@/services/agent/option-json";
+import { buildLaunchCommand, type LaunchResult } from "@/services/provider/model-gateway";
 import {
   AGENT_LOGO_ICON_FILES,
   EFFORT_LABEL,
   BUILTIN_STYLES,
   NEW_STYLE,
   MODEL_CATALOG__SCHEMA_VERSION,
-} from "../../../config/definitions/agent-launch-storage";
+} from "@/config/definitions/agent-launch-storage";
 import {
   AGENT_LAUNCH_OPTIONS__HOVER_CARD_CLOSE_DELAY_MS,
   AGENT_LAUNCH_OPTIONS__HOVER_CARD_OPEN_DELAY_MS,
   STYLE_NAME_INPUT__MOUNT_DELAY_MS,
-} from "../../../config/ui-settings/agent-launch-options";
+} from "@/config/ui-settings/agent-launch-options";
 import {
   discoverModelCatalog,
   fetchAgentCLIModels,
   type CatalogEntry,
   type CatalogModel,
   modelListErrorMessage,
-} from "../../../stores/provider/model-catalog";
+} from "@/stores/provider/model-catalog";
 import {
   mergeAgentFields,
   mergeLaunchPreset,
@@ -134,7 +141,7 @@ import {
   rememberSelectedProviderModel,
   enqueueSettingsWrite,
   setCatalogEntry,
-} from "../../../services/agent/agent-configuration";
+} from "@/services/agent/agent-configuration";
 import {
   div,
   svg,
@@ -147,17 +154,24 @@ import {
 } from "gpui-kit";
 import { v_flex, h_flex, TextareaState, InputState, Input, HoverCard } from "gpui-base";
 import { checking, props, closeOverlay, shared, setShared, spaces } from "herdr";
-import { run } from "../../../apis/native/herdr/core-routing";
-import { type ModelInfo } from "../../../apis/agents/codex-provider";
-import { IconButton } from "../../components/icon-button";
-import { LIST_ITEM } from "../../components/list-viewport";
-import { selectionMark } from "../../components/selection-ui";
-import { dangerColor, themeTokens, type ThemeTokens } from "./theme-tokens";
-import { optionEditorElements, type EditorState } from "./option-editor";
+import { run } from "@/apis/native/herdr/core-routing";
+import { type ModelInfo } from "@/apis/agents/codex-provider";
+import { IconButton } from "@/ui/components/icon-button";
+import { LIST_ITEM } from "@/ui/components/list-viewport";
+import { selectionMark } from "@/ui/components/selection-ui";
+import {
+  dangerColor,
+  themeTokens,
+  type ThemeTokens,
+} from "@/ui/overlays/agent-launch-options/theme-tokens";
+import {
+  optionEditorElements,
+  type EditorState,
+} from "@/ui/overlays/agent-launch-options/option-editor";
 import {
   loadAgentConfiguration,
   type ConfigurationLoadSteps,
-} from "../../../services/agent/configuration-loading";
+} from "@/services/agent/configuration-loading";
 import {
   SPECS,
   defaultValues,
@@ -176,7 +190,7 @@ import {
   openAgentTab,
   type AgentSpec,
   type OptionSpec,
-} from "../../../services/agent/agent-launch";
+} from "@/services/agent/agent-launch";
 
 type AgentKey = keyof typeof SPECS;
 type GroupOption = OptionSpec & { groups: Array<{ id: string; label: string }> };

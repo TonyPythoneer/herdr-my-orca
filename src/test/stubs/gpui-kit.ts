@@ -1,8 +1,8 @@
 type Call = [string, unknown[]];
 type Builder = { name: string; args: unknown[] } & Record<string, (...args: unknown[]) => Builder>;
 const callsByElement = new WeakMap<object, Call[]>();
-import { agentConfigRuntime } from "../support/agent-config-runtime";
-import { recordedElement } from "./gpui-recording";
+import { agentConfigRuntime } from "@/test/support/agent-config-runtime";
+import { recordedElement } from "@/test/stubs/gpui-recording";
 
 export function element(name: string, ...args: unknown[]): Builder {
   if (agentConfigRuntime()) return recordedElement(name, ...args) as unknown as Builder;

@@ -2,12 +2,12 @@ import {
   agentConfigRuntime,
   setAgentConfigRuntime,
   type AgentConfigHandler,
-} from "../../../support/agent-config-runtime";
+} from "@/test/support/agent-config-runtime";
 import assert from "node:assert/strict";
-import { recordedElement } from "../../../stubs/gpui-recording";
-import { duplicateRecordedIds } from "../../components/recorded-ids";
-import type { Cx } from "../../../../apis/native/herdr/follow-terminal";
-import type { UsageBucket, UsageReading } from "../../../../stores/usage/usage";
+import { recordedElement } from "@/test/stubs/gpui-recording";
+import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
+import type { Cx } from "@/apis/native/herdr/follow-terminal";
+import type { UsageBucket, UsageReading } from "@/stores/usage/usage";
 
 export type ExecResult = { code: number; stdout: string; stderr: string };
 export type ExecCall = (command: string, args: string[]) => Promise<ExecResult>;

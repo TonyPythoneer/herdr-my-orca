@@ -1,6 +1,6 @@
-import { GIT_READ_OPTIONS } from "../git/options";
+import { GIT_READ_OPTIONS } from "@/apis/system/git/options";
 import { exec } from "herdr";
-import { parseStatus } from "../git/status";
+import { parseStatus } from "@/apis/system/git/status";
 
 const normalizeSlashes = (path: string): string => path.replace(/\\/g, "/").replace(/\/+$/, "");
 

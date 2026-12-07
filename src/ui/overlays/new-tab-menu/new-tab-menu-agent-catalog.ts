@@ -3,8 +3,8 @@ import {
   currentInventory,
   mergeInventory,
   refreshAgentCatalog,
-} from "../../../stores/agent/catalog";
-import type { AgentInventory, DiscoveredAgent } from "../../../models/agent";
+} from "@/stores/agent/catalog";
+import type { AgentInventory, DiscoveredAgent } from "@/models/agent";
 
 export type NewTabMenuInventory = AgentInventory & {
   disabled?: string[];

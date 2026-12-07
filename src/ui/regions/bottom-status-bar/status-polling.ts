@@ -1,32 +1,28 @@
-import { CLI_UPDATES__CHECK_INTERVAL_MS } from "../../../config/system-settings/cli-update-policy";
-import {
-  checkCliUpdate,
-  CLI_UPDATE_AGENTS,
-  type CliUpdate,
-} from "../../../services/system/cli-updates";
+import { CLI_UPDATES__CHECK_INTERVAL_MS } from "@/config/system-settings/cli-update-policy";
+import { checkCliUpdate, CLI_UPDATE_AGENTS, type CliUpdate } from "@/services/system/cli-updates";
 import { shared, setShared, window as appWindow } from "herdr";
-import { nextCommand } from "../../../apis/native/herdr/core-routing";
+import { nextCommand } from "@/apis/native/herdr/core-routing";
 import {
   BOTTOM_STATUS_BAR__CODEX_RESET_SYNC_KEY,
   BOTTOM_STATUS_BAR__CLI_UPDATES_KEY,
   BOTTOM_STATUS_BAR__REFRESH_REQUEST_KEY,
   BOTTOM_STATUS_BAR__USAGE_SNAPSHOT_KEY,
-} from "../../../config/definitions/bottom-status-bar-state";
-import { USAGE__AGENT_SWITCH_POLL_INTERVAL_MS } from "../../../config/system-settings/usage-policy";
-import { PROVIDER_ORDER } from "../../../config/definitions/status-bar-provider-logo-icons";
+} from "@/config/definitions/bottom-status-bar-state";
+import { USAGE__AGENT_SWITCH_POLL_INTERVAL_MS } from "@/config/system-settings/usage-policy";
+import { PROVIDER_ORDER } from "@/config/definitions/status-bar-provider-logo-icons";
 import {
   BOTTOM_STATUS_BAR__FALLBACK_REFRESH_INTERVAL_MS,
   BOTTOM_STATUS_BAR__LOCAL_POLL_INTERVAL_MS,
-} from "../../../config/system-settings/bottom-status-bar-policy";
+} from "@/config/system-settings/bottom-status-bar-policy";
 import {
   readExtendedUsage,
   readLocalUsage,
   watchUsageFolders,
-} from "../../../services/usage/usage-sources";
-import type { UsageReading } from "../../../stores/usage/usage";
-import { canStartUsageRefresh } from "../../../stores/usage/refresh-gate";
-import type { Cx } from "../../../apis/native/herdr/follow-terminal";
-import { reconcilePendingCodexReset } from "./codex-reset-sync";
+} from "@/services/usage/usage-sources";
+import type { UsageReading } from "@/stores/usage/usage";
+import { canStartUsageRefresh } from "@/stores/usage/refresh-gate";
+import type { Cx } from "@/apis/native/herdr/follow-terminal";
+import { reconcilePendingCodexReset } from "@/ui/regions/bottom-status-bar/codex-reset-sync";
 import {
   enabledAgents,
   isAgentEnabled,
@@ -34,7 +30,7 @@ import {
   readAgentSwitchState,
   setAgentSwitches,
   type AgentSwitchState,
-} from "../../../stores/agent/switches";
+} from "@/stores/agent/switches";
 
 export type StatusPollingHandlers = {
   refreshUsage(cx: Cx, force?: boolean): void;

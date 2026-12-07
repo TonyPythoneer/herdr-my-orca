@@ -1,10 +1,10 @@
-import { APP_PREFIX } from "../../../../config/definitions/app";
+import { APP_PREFIX } from "@/config/definitions/app";
 import { it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import type { AsyncContext } from "../../../stubs/gpui-kit";
-import Pane from "../../../../ui/regions/pane-header/native-pane-header";
-import { agentLogoIcon } from "../../../../ui/regions/pane-header/status";
-import type { TerminalInfo } from "../../../../stores/agent/agent-group-membership";
+import type { AsyncContext } from "@/test/stubs/gpui-kit";
+import Pane from "@/ui/regions/pane-header/native-pane-header";
+import { agentLogoIcon } from "@/ui/regions/pane-header/status";
+import type { TerminalInfo } from "@/stores/agent/agent-group-membership";
 import {
   asyncContext,
   host,
@@ -12,11 +12,11 @@ import {
   setPointer,
   clearPointer,
   type TestPane,
-} from "../../../support/pane-header-test-host";
-import { nodeOf, type RecordedNode } from "./recording";
+} from "@/test/support/pane-header-test-host";
+import { nodeOf, type RecordedNode } from "@/test/ui/regions/pane-header/recording";
 
-vi.mock("../../../stubs/gpui-kit.ts", async () => {
-  const { View, element } = await import("./recording");
+vi.mock("@/test/stubs/gpui-kit.ts", async () => {
+  const { View, element } = await import("@/test/ui/regions/pane-header/recording");
   return {
     View,
     div: element("div", true),
@@ -25,8 +25,8 @@ vi.mock("../../../stubs/gpui-kit.ts", async () => {
   };
 });
 
-vi.mock("../../../stubs/gpui-base.ts", async () => {
-  const { element } = await import("./recording");
+vi.mock("@/test/stubs/gpui-base.ts", async () => {
+  const { element } = await import("@/test/ui/regions/pane-header/recording");
   return {
     h_flex: element("h_flex", true),
     v_flex: element("v_flex", true),
@@ -34,8 +34,8 @@ vi.mock("../../../stubs/gpui-base.ts", async () => {
   };
 });
 
-vi.mock("../../../stubs/herdr.ts", async () => {
-  const { herdrMock } = await import("../../../support/pane-header-test-host");
+vi.mock("@/test/stubs/herdr.ts", async () => {
+  const { herdrMock } = await import("@/test/support/pane-header-test-host");
   return herdrMock();
 });
 

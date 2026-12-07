@@ -1,11 +1,11 @@
 import { exec } from "herdr";
-import { errorMessage } from "../../services/agent/option-json";
-import { parseModels, type AgentSpec, type ModelEntry } from "../../services/agent/agent-launch";
+import { errorMessage } from "@/services/agent/option-json";
+import { parseModels, type AgentSpec, type ModelEntry } from "@/services/agent/agent-launch";
 import {
   AGENT_CLI__TIMEOUT_MS,
   MODEL_CATALOG__TTL_MS,
-} from "../../config/system-settings/agent-launch-policy";
-import { MODEL_CATALOG__SCHEMA_VERSION } from "../../config/definitions/agent-launch-storage";
+} from "@/config/system-settings/agent-launch-policy";
+import { MODEL_CATALOG__SCHEMA_VERSION } from "@/config/definitions/agent-launch-storage";
 
 export type CatalogModel = ModelEntry;
 export type CatalogEntry = {

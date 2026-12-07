@@ -1,15 +1,15 @@
 import { hc, panes, spaces, terminals, type PaneInfo, type TabInfo } from "herdr";
-import { run } from "./core-routing";
+import { run } from "@/apis/native/herdr/core-routing";
 import {
   CONTEXT_MENU__COMMAND_ID,
   CONTEXT_MENU__EXTERNAL_KEY,
-} from "../../../config/ui-settings/context-menu";
+} from "@/config/ui-settings/context-menu";
 import {
   CONTEXT_MENU__COPIED_CONTEXT_LINE_COUNT,
   CONTEXT_MENU__TERMINAL_BUFFER_LINE_COUNT,
-} from "../../../config/system-settings/context-menu-policy";
-import { buildBoundedSessionTranscript } from "../../agents/transcript";
-import type { MenuTarget, RowArgs } from "../../../services/tabs/context-menu-types";
+} from "@/config/system-settings/context-menu-policy";
+import { buildBoundedSessionTranscript } from "@/apis/agents/transcript";
+import type { MenuTarget, RowArgs } from "@/services/tabs/context-menu-types";
 
 export type MenuTerminal = ReturnType<typeof terminals>[number];
 

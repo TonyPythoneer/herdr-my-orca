@@ -1,6 +1,6 @@
 import { Button, h_flex, v_flex } from "gpui-base";
 import { div, type ClickEvent, type Color, type Context, type NativeElement } from "gpui-kit";
-import { nativeChildren, type NativeChild } from "./jsx";
+import { nativeChildren, type NativeChild } from "@/ui/runtime/jsx";
 
 export type NativeStyle = {
   display?: "flex";

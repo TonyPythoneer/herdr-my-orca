@@ -1,10 +1,10 @@
-import { APP_PREFIX } from "../../../config/definitions/app";
+import { APP_PREFIX } from "@/config/definitions/app";
 import { it, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { host, plain, resetHost } from "../../support/context-menu-test-host";
+import { host, plain, resetHost } from "@/test/support/context-menu-test-host";
 
-vi.mock("../../stubs/herdr.ts", async () =>
-  (await import("../../support/context-menu-test-host")).herdrMock(),
+vi.mock("@/test/stubs/herdr.ts", async () =>
+  (await import("@/test/support/context-menu-test-host")).herdrMock(),
 );
 
 import {
@@ -15,7 +15,7 @@ import {
   openTerminalInSpace,
   toggleUnread,
   workspaceArgs,
-} from "../../../ui/regions/left-sidebar/workspace-context-menu-actions";
+} from "@/ui/regions/left-sidebar/workspace-context-menu-actions";
 
 it("workspace context actions preserve selection, persistence, and clipboard values", () => {
   const effects: unknown[] = [];

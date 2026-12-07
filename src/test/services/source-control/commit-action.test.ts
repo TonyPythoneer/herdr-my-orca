@@ -1,6 +1,6 @@
 import { expect, it } from "vite-plus/test";
-import type { Entry } from "../../../models/source-control/change-status";
-import { commitActionFor } from "../../../services/source-control/commit-action";
+import type { Entry } from "@/models/source-control/change-status";
+import { commitActionFor } from "@/services/source-control/commit-action";
 
 const file = (section: Entry["section"]): Entry => ({
   path: "a",

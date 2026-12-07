@@ -1,8 +1,8 @@
 import { knownAgents } from "herdr";
-import { AGENT_DEFINITIONS } from "../../../config/definitions/agent-catalog";
-import { USAGE_STATS__AGENTS } from "../../../config/definitions/usage-stats-storage";
-import { enabledAgents, readAgentSwitchState } from "../../../stores/agent/switches";
-import { readUsageCache, scanUsage, type StoredUsage } from "../../../apis/system/usage-stats-scan";
+import { AGENT_DEFINITIONS } from "@/config/definitions/agent-catalog";
+import { USAGE_STATS__AGENTS } from "@/config/definitions/usage-stats-storage";
+import { enabledAgents, readAgentSwitchState } from "@/stores/agent/switches";
+import { readUsageCache, scanUsage, type StoredUsage } from "@/apis/system/usage-stats-scan";
 
 export type UsageAgent = { key: string; name: string; icon: string | null; tint: boolean };
 

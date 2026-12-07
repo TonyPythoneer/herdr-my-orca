@@ -1,8 +1,15 @@
-import { duplicateRecordedIds } from "../../components/recorded-ids";
+import { duplicateRecordedIds } from "@/test/ui/components/recorded-ids";
 import { test, vi } from "vite-plus/test";
 import assert from "node:assert/strict";
-import type { Context } from "../../../stubs/gpui-kit";
-import { asContext, asRecorder, cleanse, handlers, plain, type Rec } from "./recording";
+import type { Context } from "@/test/stubs/gpui-kit";
+import {
+  asContext,
+  asRecorder,
+  cleanse,
+  handlers,
+  plain,
+  type Rec,
+} from "@/test/ui/overlays/worktree-dialog/recording";
 
 type ExecOptions = { cwd?: string; on?: string | null; timeout?: number };
 type ExecResult = { code: number; stdout?: string; stderr?: string };
@@ -56,12 +63,12 @@ const current = vi.hoisted(() => ({
   newInput: (_opts: { value?: string; placeholder?: string }): unknown => ({}),
 }));
 
-vi.mock("../../../stubs/gpui-kit.ts", async () => {
-  const { element } = await import("./recording");
+vi.mock("@/test/stubs/gpui-kit.ts", async () => {
+  const { element } = await import("@/test/ui/overlays/worktree-dialog/recording");
   return { View: class View {}, div: element("div") };
 });
-vi.mock("../../../stubs/gpui-base.ts", async () => {
-  const { element } = await import("./recording");
+vi.mock("@/test/stubs/gpui-base.ts", async () => {
+  const { element } = await import("@/test/ui/overlays/worktree-dialog/recording");
   return {
     v_flex: element("v_flex"),
     h_flex: element("h_flex"),
@@ -70,8 +77,8 @@ vi.mock("../../../stubs/gpui-base.ts", async () => {
     InputState: { new: (opts: { value?: string; placeholder?: string }) => current.newInput(opts) },
   };
 });
-vi.mock("../../../stubs/herdr.ts", async () => {
-  const { theme } = await import("./recording");
+vi.mock("@/test/stubs/herdr.ts", async () => {
+  const { theme } = await import("@/test/ui/overlays/worktree-dialog/recording");
   return {
     run: (name: string, args?: unknown) => current.run(name, args),
     props: () => current.props(),
@@ -85,7 +92,7 @@ vi.mock("../../../stubs/herdr.ts", async () => {
   };
 });
 
-import Worktree from "../../../../ui/overlays/worktree-dialog/native-worktree-dialog";
+import Worktree from "@/ui/overlays/worktree-dialog/native-worktree-dialog";
 
 const settle = async () => {
   for (let i = 0; i < 40; i++) await new Promise((resolve) => setImmediate(resolve));

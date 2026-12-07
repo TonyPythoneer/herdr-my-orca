@@ -1,4 +1,4 @@
-import { APP_NAME } from "../../../config/definitions/app";
+import { APP_NAME } from "@/config/definitions/app";
 import { it } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
@@ -14,7 +14,7 @@ import {
   parseCwds,
   parseListeners,
   sections,
-} from "../../../services/workspace/ports";
+} from "@/services/workspace/ports";
 
 const LSOF = [
   "p1097",

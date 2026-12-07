@@ -1,11 +1,11 @@
-import * as LAYOUT_IDS from "../definitions/layout-ids";
-import * as MOD_IDS from "../definitions/mod-ids";
+import * as LAYOUT_IDS from "@/config/definitions/layout-ids";
+import * as MOD_IDS from "@/config/definitions/mod-ids";
 import {
   FOOTER_SEGMENTS__ATTENTION_PILL_PULL_PX,
   FOOTER_SEGMENTS__BAR_PADDING_X_PX,
   FOOTER_SEGMENTS__GROUP_GAP_PX,
   FOOTER_SEGMENTS__STRIP_GAP_PX,
-} from "../ui-settings/bottom-footer-segments-layout";
+} from "@/config/ui-settings/bottom-footer-segments-layout";
 
 export type BottomBarSlot = { id: string; mod: string; gap: number; px: number };
 

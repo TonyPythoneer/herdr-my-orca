@@ -1,4 +1,4 @@
-import * as MOD_IDS from "./mod-ids";
+import * as MOD_IDS from "@/config/definitions/mod-ids";
 
 type ModId = (typeof MOD_IDS)[keyof typeof MOD_IDS];
 export type CoreRole = Exclude<ModId, typeof MOD_IDS.MOD__CORE_ID>;

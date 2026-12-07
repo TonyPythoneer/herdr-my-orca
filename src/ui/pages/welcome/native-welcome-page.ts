@@ -1,30 +1,27 @@
-import { shortcutMatchesAction } from "../../../config/definitions/core-mod-command";
-import { APP_NAME } from "../../../config/definitions/app";
-import { WELCOME_PAGE__SHARED_ASSET_PATHS } from "../../../config/definitions/welcome-page-assets";
+import { shortcutMatchesAction } from "@/config/definitions/core-mod-command";
+import { APP_NAME } from "@/config/definitions/app";
+import { WELCOME_PAGE__SHARED_ASSET_PATHS } from "@/config/definitions/welcome-page-assets";
 import {
   PRODUCT_ASSET_PREFIX__ASSETS,
   PRODUCT_ASSET_PREFIX__WELCOME_PAGE,
-} from "../../../config/definitions/product-assets";
-import { HERDR__COMMAND_ID } from "../../../config/definitions/herdr-commands";
-import {
-  MOD__NEW_TAB_MENU_ID,
-  MOD__WORKSPACE_SETTINGS_ID,
-} from "../../../config/definitions/mod-ids";
+} from "@/config/definitions/product-assets";
+import { HERDR__COMMAND_ID } from "@/config/definitions/herdr-commands";
+import { MOD__NEW_TAB_MENU_ID, MOD__WORKSPACE_SETTINGS_ID } from "@/config/definitions/mod-ids";
 import { div, svg, type Color } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { theme, keys } from "herdr";
-import { openOverlay } from "../../../apis/native/herdr/core-routing";
-import { DialogButton } from "../../components/dialog-button";
-import { themeColor } from "../../runtime/theme-color";
+import { openOverlay } from "@/apis/native/herdr/core-routing";
+import { DialogButton } from "@/ui/components/dialog-button";
+import { themeColor } from "@/ui/runtime/theme-color";
 import {
   WELCOME_PAGE__ADD_PROJECT_BUTTON_ID,
   WELCOME_PAGE__CREATE_WORKSPACE_BUTTON_ID,
-} from "../../../config/definitions/ui-ids/welcome-page-ids";
-import { readUserProjects } from "../../../stores/workspace/project-catalog";
+} from "@/config/definitions/ui-ids/welcome-page-ids";
+import { readUserProjects } from "@/stores/workspace/project-catalog";
 import {
   WORKSPACE_SETTINGS__ADD_PROJECT_MENU_HEIGHT_PX,
   WORKSPACE_SETTINGS__ADD_PROJECT_MENU_WIDTH_PX,
-} from "../../../config/ui-settings/workspace-settings-layout";
+} from "@/config/ui-settings/workspace-settings-layout";
 import {
   WELCOME_PAGE__TEXT_SMALL_PX,
   WELCOME_PAGE__TEXT_BODY_PX,
@@ -53,7 +50,7 @@ import {
   WELCOME_PAGE__HEADING_TEXT_SIZE_PX,
   WELCOME_PAGE__COLUMN_WIDTH_PX,
   WELCOME_PAGE__COLUMN_PADDING_X_PX,
-} from "../../../config/ui-settings/welcome-page-layout";
+} from "@/config/ui-settings/welcome-page-layout";
 
 type WelcomePageTheme = { border: Color; muted: Color; foreground: Color; appBackground: Color };
 

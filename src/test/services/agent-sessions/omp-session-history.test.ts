@@ -4,10 +4,10 @@ import { mkdirSync, mkdtempSync, rmSync, unlinkSync, writeFileSync } from "node:
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, vi } from "vite-plus/test";
-import { scanSessionHistory } from "../../../apis/agents/omp-session-history";
+import { scanSessionHistory } from "@/apis/agents/omp-session-history";
 
 const host = vi.hoisted(() => ({ exec: vi.fn() }));
-vi.mock("../../stubs/herdr.ts", async (importOriginal) => {
+vi.mock("@/test/stubs/herdr.ts", async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   return { ...actual, exec: host.exec };
 });

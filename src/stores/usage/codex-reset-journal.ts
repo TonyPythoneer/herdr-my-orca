@@ -1,6 +1,6 @@
 import { appHome } from "herdr";
-import { readSettingsText, writeSettingsText } from "../../storage/disk/agent-settings";
-import type { UsageBucket, UsageReading } from "./usage";
+import { readSettingsText, writeSettingsText } from "@/storage/disk/agent-settings";
+import type { UsageBucket, UsageReading } from "@/stores/usage/usage";
 
 export const CODEX_RESET_JOURNAL_PATH = `${appHome()}/codex-reset-journal.json`;
 

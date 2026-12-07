@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vite-plus/test";
-import { diffWidth } from "../../../../ui/pages/diff/native-diff";
+import { diffWidth } from "@/ui/pages/diff/native-diff";
 
 test("diff width never drops below the minimum and grows with the longest row", () => {
   assert.equal(diffWidth([]), 300);

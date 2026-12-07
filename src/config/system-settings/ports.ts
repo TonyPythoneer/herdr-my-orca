@@ -1,4 +1,4 @@
-import { MOD__STATUS_PORTS_ID } from "../definitions/mod-ids";
+import { MOD__STATUS_PORTS_ID } from "@/config/definitions/mod-ids";
 export const PORTS__SCAN_INTERVAL_MS = 30_000;
 export const PORTS__CACHE_TTL_MS = 30_000;
 export const PORTS__MAX_COUNT = 200;

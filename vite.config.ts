@@ -1,11 +1,21 @@
 import { defineConfig } from "vite-plus";
-import { fileURLToPath } from "node:url";
-import { buildId as createBuildId } from "./src/vite-plus/config/build-id";
-import { parseBuildProfile } from "./src/vite-plus/config/build-profile";
-import { createDevtoolsInstrumentationPlugin } from "./src/vite-plus/config/instrumentation";
-import { HOST_MODULES, loadBuildEntries } from "./src/vite-plus/tasks/deploy/build-manifests";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { resolve } from "node:path";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
+await import("vite-plus/register");
+const loadSourceModule = (path: string) => import(pathToFileURL(resolve(root, path)).href);
+const [buildIdModule, buildProfileModule, instrumentationModule, buildManifestsModule] =
+  await Promise.all([
+    loadSourceModule("src/vite-plus/config/build-id.ts"),
+    loadSourceModule("src/vite-plus/config/build-profile.ts"),
+    loadSourceModule("src/vite-plus/config/instrumentation.ts"),
+    loadSourceModule("src/vite-plus/tasks/deploy/build-manifests.ts"),
+  ]);
+const { buildId: createBuildId } = buildIdModule;
+const { parseBuildProfile } = buildProfileModule;
+const { createDevtoolsInstrumentationPlugin } = instrumentationModule;
+const { HOST_MODULES, loadBuildEntries } = buildManifestsModule;
 const buildEntries = loadBuildEntries(root);
 const buildProfile = parseBuildProfile(process.env.ORCA_BUILD_PROFILE);
 

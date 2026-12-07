@@ -7,8 +7,8 @@ import {
   freebuffVisible,
   installedEnabledAgents,
   type AgentRow,
-} from "../../../../ui/overlays/new-tab-menu/rows";
-import { FREEBUFF__RUN } from "../../../../config/definitions/freebuff";
+} from "@/ui/overlays/new-tab-menu/rows";
+import { FREEBUFF__RUN } from "@/config/definitions/freebuff";
 
 const AGENTS: AgentRow[] = [
   { key: "claude", name: "Claude", installed: true, run: ["claude"] },

@@ -5,34 +5,26 @@ import {
   settingsButtonLeft,
   settingsReturnPage,
   settingsSidebarPlan,
-} from "../../../../ui/pages/agent-settings/agent-settings-route";
-import { SIDEBAR__WIDTH_PX } from "../../../../config/ui-settings/agent-settings/sidebar";
-import { closePlan } from "../../../../services/tabs/close-plan";
-import { SidebarVisibilityController } from "../../../../services/workspace/sidebar-visibility-controller";
-import {
-  find,
-  scaledWidth,
-  toggleLeft,
-  visibleSize,
-} from "../../../../ui/regions/header/header-layout";
-import { newTabArgs } from "../../../../services/tabs/new-tab";
-import {
-  matchUnofficialApp,
-  unofficialByTerminal,
-} from "../../../../config/definitions/unofficial-apps";
-import { stripLeadingAgentTitleDecoration } from "../../../../services/tabs/tab-title";
-import { tint } from "../../../../ui/regions/header/tab-item";
-import { headerTheme } from "../../../../ui/regions/header/theme";
-import { hostState, resetHostState } from "../../../support/header-test-host";
+} from "@/ui/pages/agent-settings/agent-settings-route";
+import { SIDEBAR__WIDTH_PX } from "@/config/ui-settings/agent-settings/sidebar";
+import { closePlan } from "@/services/tabs/close-plan";
+import { SidebarVisibilityController } from "@/services/workspace/sidebar-visibility-controller";
+import { find, scaledWidth, toggleLeft, visibleSize } from "@/ui/regions/header/header-layout";
+import { newTabArgs } from "@/services/tabs/new-tab";
+import { matchUnofficialApp, unofficialByTerminal } from "@/config/definitions/unofficial-apps";
+import { stripLeadingAgentTitleDecoration } from "@/services/tabs/tab-title";
+import { tint } from "@/ui/regions/header/tab-item";
+import { headerTheme } from "@/ui/regions/header/theme";
+import { hostState, resetHostState } from "@/test/support/header-test-host";
 
-vi.mock("../../../stubs/gpui-kit.ts", async () =>
-  (await import("../../../support/header-test-host")).gpuiKit(),
+vi.mock("@/test/stubs/gpui-kit.ts", async () =>
+  (await import("@/test/support/header-test-host")).gpuiKit(),
 );
-vi.mock("../../../stubs/gpui-base.ts", async () =>
-  (await import("../../../support/header-test-host")).gpuiBase(),
+vi.mock("@/test/stubs/gpui-base.ts", async () =>
+  (await import("@/test/support/header-test-host")).gpuiBase(),
 );
-vi.mock("../../../stubs/herdr.ts", async () =>
-  (await import("../../../support/header-test-host")).herdr(),
+vi.mock("@/test/stubs/herdr.ts", async () =>
+  (await import("@/test/support/header-test-host")).herdr(),
 );
 
 beforeEach(() => {
