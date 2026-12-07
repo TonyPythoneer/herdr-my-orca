@@ -1,6 +1,7 @@
 import { exec } from "herdr";
 import {
   AGENT_SETTINGS__COMMAND_PATH_TIMEOUT_MS,
+  AGENT_SETTINGS__NPM_ROOT_CACHE_MS,
   AGENT_SETTINGS__NPM_ROOT_TIMEOUT_MS,
   AGENT_SETTINGS__REAL_PATH_TIMEOUT_MS,
   AGENT_SETTINGS__SHELL_CHECK_TIMEOUT_MS,
@@ -23,6 +24,26 @@ export function parseCommandPath(stdout: unknown): string | null {
     .map((part) => part.trim())
     .find((part) => part.startsWith("/"));
   return line ?? null;
+}
+
+export function commandPathsScript(shellPath: unknown): string {
+  if (isFish(shellPath))
+    return "for c in $argv; set -l p (command -v -- $c 2>/dev/null); if test -n \"$p\"; printf 'HERDRAM:%s\\n' $p; printf 'HERDRAMR:%s\\n' (realpath $p 2>/dev/null); end; end";
+  return 'for c in "$@"; do p=$(command -v -- "$c" 2>/dev/null); if [ -n "$p" ]; then printf \'HERDRAM:%s\\n\' "$p"; printf \'HERDRAMR:%s\\n\' "$(realpath "$p" 2>/dev/null)"; fi; done';
+}
+
+export function parseCommandPaths(stdout: unknown, expected: number): (string | null)[] {
+  const values = String(stdout ?? "")
+    .split("\n")
+    .filter((line) => line.startsWith("HERDRAM:"))
+    .map((line) => {
+      const value = line.slice("HERDRAM:".length).trim();
+      return value.startsWith("/") ? value : null;
+    });
+  if (values.length !== expected) {
+    throw new Error(`command path probe answered ${values.length} of ${expected} commands`);
+  }
+  return values;
 }
 
 export function commandCheckScript(shellPath: unknown): string {
@@ -134,30 +155,96 @@ export async function commandPathOf(command: string, shell: string): Promise<str
   }
 }
 
+export function parseCommandReals(stdout: string): string[] {
+  return stdout
+    .split("\n")
+    .filter((line) => line.startsWith("HERDRAMR:"))
+    .map((line) => line.slice("HERDRAMR:".length).trim());
+}
+
+export async function commandPathsAndRealsOf(
+  commands: readonly string[],
+  shell: string,
+): Promise<({ path: string; real: string } | null)[]> {
+  try {
+    const result = await exec(shell, checkArgs(shell, commandPathsScript(shell), commands), {
+      timeout: AGENT_SETTINGS__COMMAND_PATH_TIMEOUT_MS,
+    });
+    if (result.code !== 0) return commands.map(() => null);
+    const paths = parseCommandPaths(result.stdout, commands.length);
+    const reals = parseCommandReals(result.stdout);
+    return paths.map((path, index) => (path === null ? null : { path, real: reals[index] ?? "" }));
+  } catch {
+    return commands.map(() => null);
+  }
+}
+
+export async function commandPathsOf(
+  commands: readonly string[],
+  shell: string,
+): Promise<(string | null)[]> {
+  try {
+    const result = await exec(shell, checkArgs(shell, commandPathsScript(shell), commands), {
+      timeout: AGENT_SETTINGS__COMMAND_PATH_TIMEOUT_MS,
+    });
+    if (result.code !== 0) return commands.map(() => null);
+    return parseCommandPaths(result.stdout, commands.length);
+  } catch {
+    return commands.map(() => null);
+  }
+}
+
 export async function realPathOf(path: string | null | undefined): Promise<string | null> {
   if (!path?.startsWith("/")) return null;
   const result = await exec("realpath", [path], { timeout: AGENT_SETTINGS__REAL_PATH_TIMEOUT_MS });
   return result.code === 0 ? parseCommandPath(result.stdout) : null;
 }
 
+let npmRootCache: { npm: string; root: string | null; at: number } | null = null;
+
+type NpmRootCachePolicy = "default" | "bypass";
+
+async function globalNpmRoot(npm: string, cache: NpmRootCachePolicy): Promise<string | null> {
+  const now = Date.now();
+  if (
+    cache === "default" &&
+    npmRootCache?.npm === npm &&
+    now - npmRootCache.at < AGENT_SETTINGS__NPM_ROOT_CACHE_MS
+  )
+    return npmRootCache.root;
+  const result = await exec(npm, ["root", "-g"], {
+    timeout: AGENT_SETTINGS__NPM_ROOT_TIMEOUT_MS,
+  }).catch(() => null);
+  const root = result?.code === 0 ? result.stdout.trim() : null;
+  if (cache === "default") npmRootCache = { npm, root, at: now };
+  return root;
+}
+
+type NpmRow = { key: string; run: readonly string[]; defaultCmd?: readonly string[] | null };
+
+function executableOf(row: NpmRow, programsText: string | null | undefined): string {
+  const override = readRunOverride(programsText, row.key);
+  if ("error" in override) throw new Error(override.error);
+  return (override.run ?? row.defaultCmd ?? row.run)[0];
+}
+
 export async function npmInstallStatus(
-  row: { key: string; run: readonly string[]; defaultCmd?: readonly string[] | null },
+  row: NpmRow,
   shell: string,
   programsText: string | null | undefined,
+  { npmRootCache: cachePolicy = "default" }: { npmRootCache?: NpmRootCachePolicy } = {},
 ): Promise<NpmStatus> {
   const method = installMethodFor(row.key);
   if (!method) return { method: null, managed: false };
-  const override = readRunOverride(programsText, row.key);
-  if ("error" in override) throw new Error(override.error);
-  const executable = (override.run ?? row.defaultCmd ?? row.run)[0];
-  const path = await commandPathOf(executable, shell);
-  if (!path) return { method, path: null, managed: false };
-  const npm = await commandPathOf("npm", shell);
+  const executable = executableOf(row, programsText);
+  const [executablePath, npmPath] = await commandPathsAndRealsOf([executable, "npm"], shell);
+  if (!executablePath?.path) return { method, path: null, managed: false };
+  const path = executablePath.path;
+  const npm = npmPath?.path;
   if (!npm) return { method, path, managed: false };
-  const global = await exec(npm, ["root", "-g"], { timeout: AGENT_SETTINGS__NPM_ROOT_TIMEOUT_MS });
   const [real, root] = await Promise.all([
-    realPathOf(path),
-    realPathOf(global.code === 0 ? global.stdout.trim() : null),
+    executablePath.real || realPathOf(path),
+    realPathOf(await globalNpmRoot(npm, cachePolicy)),
   ]);
   const managed = npmManaged(path, real, root, method.package);
   if (managed && root && real) return { method, path, npm, root, real, managed: true };

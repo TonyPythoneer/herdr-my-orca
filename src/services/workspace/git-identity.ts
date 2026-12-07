@@ -31,15 +31,15 @@ export type PullRequest = {
 };
 
 async function readGitIdentity(cwd: string, on: string | null): Promise<GitIdentity> {
-  const top = await exec("git", ["rev-parse", "--show-toplevel"], { cwd, on });
-  const topDir = top.stdout.trim();
-  const common = await exec("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], {
+  const paths = await exec("git", ["rev-parse", "--show-toplevel", "--git-common-dir"], {
     cwd,
     on,
   });
-  const commonDir = common.stdout.trim();
-  if (top.code !== 0 || common.code !== 0 || !topDir || !commonDir)
-    throw new Error("Incomplete git identity");
+  const [topDir = "", reported = ""] = paths.stdout.trim().split("\n");
+  if (paths.code !== 0 || !topDir || !reported) throw new Error("Incomplete git identity");
+  const commonDir = reported.startsWith("/")
+    ? reported
+    : new URL(reported, `file://${cwd.replace(/\/+$/, "")}/`).pathname;
   const name = commonDir.endsWith("/.git")
     ? base(commonDir.slice(0, -5))
     : base(commonDir).replace(/\.git$/, "");
@@ -67,11 +67,11 @@ async function fillRemoteIdentity(
   cwd: string,
   on: string | null,
 ): Promise<void> {
-  const origin = await exec("git", ["remote", "get-url", "origin"], { cwd, on });
-  const o = origin.code === 0 ? parseRemote(origin.stdout) : null;
+  const remotes = await readRemotes(cwd, on);
+  const o = parseRemote(remotes.get("origin"));
   if (!o) return;
   found.head = o.owner;
-  const u = await upstreamRemote(cwd, on);
+  const u = parseRemote(remotes.get("upstream"));
   found.baseRepo = `${(u ?? o).owner}/${(u ?? o).repo}`;
   let slug = u && !(u.owner === o.owner && u.repo === o.repo) ? u : null;
 
@@ -88,9 +88,19 @@ function avatarOwner(origin: RemoteRepo, slug: RemoteRepo | null): string | null
   return avatarUrlFor(slug && slug.repo !== origin.repo ? origin : (slug ?? origin));
 }
 
-async function upstreamRemote(cwd: string, on: string | null): Promise<RemoteRepo | null> {
-  const up = await exec("git", ["remote", "get-url", "upstream"], { cwd, on }).catch(() => null);
-  return up?.code === 0 ? parseRemote(up.stdout) : null;
+export function parseRemotes(stdout: string): Map<string, string> {
+  const urls = new Map<string, string>();
+  for (const line of stdout.split("\n")) {
+    const [name, url] = line.split("\t");
+    if (!name || !url?.endsWith("(fetch)")) continue;
+    urls.set(name, url.replace(/\s+\(fetch\)$/, ""));
+  }
+  return urls;
+}
+
+async function readRemotes(cwd: string, on: string | null): Promise<Map<string, string>> {
+  const list = await exec("git", ["remote", "-v"], { cwd, on }).catch(() => null);
+  return list?.code === 0 ? parseRemotes(list.stdout) : new Map<string, string>();
 }
 
 async function readRemoteIdentity(cwd: string, on: string | null): Promise<RemoteIdentity> {

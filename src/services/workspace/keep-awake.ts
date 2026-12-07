@@ -4,6 +4,7 @@ import { MOD__BOTTOM_KEEP_AWAKE_ID } from "@/config/definitions/mod-ids";
 import {
   KEEP_AWAKE__LEASE_RENEW_MS,
   KEEP_AWAKE__LEASE_SECONDS,
+  KEEP_AWAKE__VERIFY_INTERVAL_MS,
   KEEP_AWAKE__MAX_RETRY_FACTOR,
   KEEP_AWAKE__RETRY_MS,
 } from "@/config/system-settings/keep-awake-policy";
@@ -35,6 +36,7 @@ export class KeepAwakeController {
   private appPid: number | null = null;
   private caffeinatePid: number | null = null;
   private startedAt = 0;
+  private verifiedAt = 0;
   private retryAt = 0;
   private failures = 0;
   private lease = false;
@@ -96,13 +98,18 @@ export class KeepAwakeController {
   private async reconcileRecordedProcess(): Promise<boolean> {
     const pid = this.caffeinatePid;
     if (pid === null) return false;
-    const leaseExpired =
-      this.lease && this.deps.now() - this.startedAt >= KEEP_AWAKE__LEASE_RENEW_MS;
+    const now = this.deps.now();
+    const leaseExpired = this.lease && now - this.startedAt >= KEEP_AWAKE__LEASE_RENEW_MS;
     if (leaseExpired) {
       await this.stopRecorded();
       this.publish(false);
       return false;
     }
+    if (now - this.verifiedAt < KEEP_AWAKE__VERIFY_INTERVAL_MS) {
+      this.publish(true);
+      return true;
+    }
+    this.verifiedAt = now;
     if (await this.isCaffeinate(pid)) {
       this.resetRecoveredRetry();
       this.publish(true);
@@ -145,6 +152,7 @@ export class KeepAwakeController {
         throw new Error("invalid pid");
       this.caffeinatePid = pid;
       this.startedAt = this.deps.now();
+      this.verifiedAt = this.startedAt;
       this.publish(true);
     } catch {
       this.scheduleRetry();

@@ -119,6 +119,10 @@ export default defineConfig({
         command: "vpx src/test/benchmark/benchmark-git-status.ts",
         cache: false,
       },
+      "benchmark:host-calls": {
+        command: "vpx src/test/benchmark/benchmark-host-calls.ts",
+        cache: false,
+      },
     },
   },
   fmt: {

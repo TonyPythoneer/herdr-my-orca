@@ -872,11 +872,10 @@ export default class AgentManager {
           };
           return;
         }
-        const status = await npmInstallStatus(
-          row,
-          await this.shellPath(),
-          await readProgramsText(),
-        );
+        const shell = await this.shellPath();
+        const status = await npmInstallStatus(row, shell, await readProgramsText(), {
+          npmRootCache: "bypass",
+        });
         if (!status.method) {
           this.uninstall = {
             key: row.key,
@@ -952,7 +951,9 @@ export default class AgentManager {
   ): Promise<void> {
     let removed = false;
     try {
-      const status = await npmInstallStatus(row, await this.shellPath(), await readProgramsText());
+      const status = await npmInstallStatus(row, await this.shellPath(), await readProgramsText(), {
+        npmRootCache: "bypass",
+      });
       const stale = this.staleUninstallMessage(row, request, status);
       if (stale) {
         this.action = null;
