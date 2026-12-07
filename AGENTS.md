@@ -6,7 +6,7 @@
 - `main` holds released source. Merging `develop` into `main` with a merge commit publishes a release.
 - `distribution` is the installable Herdr tree. Only the CI publisher may update it with a verified artifact. Keep Git history and publish by fast-forward. Keep source and distribution commits on their respective branches.
 - Keep product UI in `src/ui` by surface and reuse business-independent controls from `src/ui/primitives` and `src/ui/components`. Put authoritative product state in domain-specific stores, persistence mechanics in storage, native and external integrations in APIs, and substantive internal workflows in services. Keep config static and runtime independent of tooling. Give each reusable setting one owner and explicit units. Preserve defaults unless the change calls for new ones.
-- Keep CI-only scripts in `.github/scripts` as standalone TypeScript using Node’s standard library. Workflows call them with `vpx`. Epic utilities stay in Python.
+- Keep CI-only scripts in `.github/scripts` as standalone TypeScript using Node’s standard library. Workflows call them with `vpx`.
 - Module specifiers in `src/` that resolve to files inside `src/` MUST use the `@/` alias rooted at `src` (for example, `@/ui/runtime/jsx`). Do not use relative `./` or `../` specifiers for those internal modules. This applies to ESM imports and re-exports, dynamic `import()`, `require()`, type-only imports, and JSON modules; leave package, Node built-in, virtual, external URL, and relative specifiers that resolve outside `src/` unchanged.
 
 ## Preserve contracts
@@ -35,7 +35,7 @@
 
 ## Verify the change
 
-- Run the applicable non-native contract, type, lint, unit and build checks. Epic source migrations run their listed tests and necessary compile checks. Inspect exact golden changes under the active configuration before accepting them.
+- Run the applicable non-native contract, type, lint, unit and build checks. Inspect exact golden changes under the active configuration before accepting them.
 - Run tests and coverage with `node_modules/.bin/vp`. A global npm or Homebrew `vp` runs its bundled Vitest and cannot load `@vitest/coverage-v8`.
 - Never weaken a check or test to make CI pass.
 - Report commands, results and remaining gaps. Live native acceptance, screenshots and native benchmarks are retired. Record them as `NOT RUN`. Keep the approved readability benchmark outside routine CI.

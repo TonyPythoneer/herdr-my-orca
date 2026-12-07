@@ -119,10 +119,7 @@ export default defineConfig({
     },
   },
   fmt: {
-    ignorePatterns: [
-      "src/types/herdr/host.d.ts",
-      ".agents/skills/epic-management/scripts/templates/report.html",
-    ],
+    ignorePatterns: ["src/types/herdr/host.d.ts"],
   },
   lint: {
     categories: { correctness: "off" },
